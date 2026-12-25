@@ -906,6 +906,75 @@ body.dark #odstudio {
     white-space: nowrap;
     color: var(--sub);
 }
+/* Linha de Pessoas: a ficha e, ao lado, o Resumo do caso. */
+#odstudio #results.indexlist { overflow: visible; }
+#odstudio .pessoaLinha {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-right: 16px;
+    border-bottom: 1px solid var(--edge);
+}
+#odstudio .pessoaLinha:last-of-type { border-bottom: 0; }
+#odstudio .pessoaLinha > .line { flex: 1; min-width: 0; border: 0; }
+#odstudio :is(.pessoaCaso, .pessoaSemCaso) {
+    box-sizing: border-box;
+    flex: none;
+    width: 140px;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px;
+    font-size: 14px;
+}
+#odstudio .pessoaSemCaso { color: var(--sub); }
+#odstudio .pessoaCaso {
+    border: 1px solid color-mix(in srgb, var(--blue) 25%, var(--edge));
+    border-radius: 8px;
+    background: var(--icone-bloco-fundo);
+    color: var(--blue);
+    font-weight: 600;
+    cursor: pointer;
+}
+#odstudio .pessoaCaso:is(:hover, :focus-visible) { border-color: var(--blue); }
+#odstudio .pessoaCasos { position: relative; flex: none; margin: 0; padding: 0; border: 0; }
+#odstudio .pessoaCasos summary { list-style: none; margin: 0; }
+#odstudio .pessoaCasos summary::-webkit-details-marker { display: none; }
+#odstudio .pessoaCasos summary::after {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: translateY(-2px) rotate(45deg);
+}
+#odstudio .pessoaCasos > div {
+    position: absolute;
+    z-index: 20;
+    top: calc(100% + 4px);
+    right: 0;
+    width: max-content;
+    min-width: 100%;
+    max-width: min(320px, 80vw);
+    padding: 6px;
+    border: 1px solid var(--edge);
+    border-radius: 10px;
+    background: var(--paper);
+    box-shadow: 0 8px 24px #0e1a2b33;
+}
+#odstudio .pessoaCasos > div a {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    min-height: 44px;
+    padding: 0 10px;
+    border-radius: 6px;
+    color: var(--ink);
+    font-size: 14px;
+    text-align: left;
+}
+#odstudio .pessoaCasos > div a:is(:hover, :focus-visible) { background: var(--icone-bloco-fundo); color: var(--blue); }
 #odstudio .openLabel {
     flex: none;
     color: var(--blue);
@@ -1164,6 +1233,18 @@ body.acervo #odstudio {
         margin-right: 3px;
     }
     #odstudio .indexlist [data-row]:hover { background: var(--tint); }
+    #odstudio .indexlist .pessoaLinha {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0;
+        padding: 0 0 12px;
+        border: 1px solid var(--edge);
+        border-radius: 16px;
+        background: var(--paper);
+    }
+    #odstudio .indexlist .pessoaLinha :is([data-row], .es-pessoa) { border: 0; background: transparent; grid-template-areas: "avatar title title" ". . open"; }
+    #odstudio .indexlist .pessoaLinha > :not([data-row], .es-pessoa) { margin-inline: 14px; }
+    #odstudio .indexlist .pessoaLinha :is(.pessoaCaso, .pessoaSemCaso) { width: auto; }
 }
 #odstudio #results od-paginacao {
     display: flex;

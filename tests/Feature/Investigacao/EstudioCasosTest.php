@@ -685,3 +685,24 @@ it('não lê nem grava o caso de outra conta', function () {
     $this->patchJson(CASOS_ESTUDIO."/caso/$id", ['valor_divida' => 100])->assertNotFound();
     $this->assertDatabaseCount('investigacao_painel', 0);
 });
+
+it('leva cada porta ao Resumo: casos da pessoa na lista e na ficha, e a Próxima Ação na lista', function () {
+    $u = $this->admin->id;
+    $doc = '52998224725';
+    $antigo = casoEstudio($u, $doc, 'Cobrança', 3, ['tarefa' => 'Avaliar a doação']);
+    $pessoa = DB::table('pessoas')->where(['user_id' => $u, 'documento' => $doc])->value('id');
+    $outro = DB::table('investigacoes')->insertGetId(['user_id' => $u, 'nome' => 'Compra de Imóvel', 'updated_at' => now()]);
+    DB::table('investigacao_pessoa')->insert([
+        ['user_id' => $u, 'investigacao_id' => $antigo, 'pessoa_id' => $pessoa, 'raiz' => true],
+        ['user_id' => $u, 'investigacao_id' => $outro, 'pessoa_id' => $pessoa, 'raiz' => false],
+    ]);
+    DB::table('pessoa_origens')->insert([
+        'user_id' => $u, 'pessoa_id' => $pessoa, 'tipo' => 'manual', 'referencia' => 'cadastro',
+        'papel' => 'Alvo', 'fonte' => 'Cadastro manual', 'evento' => hash('sha256', 'portas'), 'created_at' => now(),
+    ]);
+    $esperado = [['id' => $antigo, 'nome' => 'Cobrança'], ['id' => $outro, 'nome' => 'Compra de Imóvel']];
+    $this->getJson(CASOS_ESTUDIO.'/lista?modo=lista')->assertOk()->assertJsonPath('pessoas.0.casos_lista', $esperado);
+    $this->getJson(CASOS_ESTUDIO.'/ficha/'.$pessoa)->assertOk()->assertJsonPath('casos', $esperado);
+    $lista = collect($this->getJson(CASOS_ESTUDIO.'/lista?modo=casos&page=1')->assertOk()->json('casos'))->keyBy('id');
+    expect($lista[$antigo]['tarefa'])->toBe('Avaliar a doação');
+});

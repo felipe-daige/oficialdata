@@ -366,7 +366,8 @@
         if (e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
         const link = e.target.closest('a[href^="#perfil/"]');
         if (!link || link.target || link.hasAttribute("download")) return;
-        const caso = link.closest("tr[data-caso]")?.dataset.caso || location.hash.match(/^#(?:caso|resumo)\/(\d+)/)?.[1];
+        const linha = link.closest("tr[data-caso], tr[data-previa]")?.dataset;
+        const caso = linha?.caso || linha?.previa || location.hash.match(/^#(?:caso|resumo)\/(\d+)/)?.[1];
         if (!caso) return;
         e.preventDefault();
         abrirFicha(link.hash.split("/")[1], caso);

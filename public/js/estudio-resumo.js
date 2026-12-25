@@ -2,6 +2,13 @@
 // Resumo do Caso: a leitura que o servidor faz do caso (`leitura`), ao vivo e sem cobrar.
 // O estado do caso, a gaveta e as ações de Próxima Ação, Anotações, Arquivar e Responsável
 // continuam em estudio-acervo.js; aqui só se desenha a tela e o que é dela.
+// As abas do caso, no Resumo e no Quadro.
+window.estudioAbasCaso = function (id, atual) {
+    const aba = (chave, rotulo, href) =>
+        `<a href="${href}"${chave === atual ? ' aria-current="page"' : ""}>${rotulo}</a>`;
+    return `<nav class="rsmAbas" aria-label="Vista do Caso">${aba("resumo", "Resumo", "#resumo/" + Number(id))}${aba("quadro", "Quadro", "#caso/" + Number(id))}</nav>`;
+};
+
 window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consultas }) {
     const P = {
         alfinete: "M20 10c0 5-8 12-8 12s-8-7-8-12a8 8 0 0 1 16 0Z M12 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z",
@@ -215,19 +222,12 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
         }
     }
 
-    // As abas do caso. O Quadro usa as mesmas.
-    function abas(id, atual) {
-        const aba = (chave, rotulo, href) =>
-            `<a href="${href}"${chave === atual ? ' aria-current="page"' : ""}>${rotulo}</a>`;
-        return `<nav class="rsmAbas" aria-label="Vista do Caso">${aba("resumo", "Resumo", "#resumo/" + Number(id))}${aba("quadro", "Quadro", "#caso/" + Number(id))}</nav>`;
-    }
-
     function topo(c) {
         const dossie = document.body.dataset.dossie === "1"
             ? `<a class="rsmBotao rsmDossie" href="/app/investigacao/${Number(c.id)}/dossie">${ico("documento")}Gerar Dossiê em PDF</a>` : "";
         const item = (acao, rotulo, simbolo, extra = "") =>
             `<button type="button" data-act="${acao}" ${extra}>${icon(simbolo)}${rotulo}</button>`;
-        return `<div class="rsmTopo">${abas(c.id, "resumo")}<div class="rsmTopoAcoes">${dossie}
+        return `<div class="rsmTopo">${window.estudioAbasCaso(c.id, "resumo")}<div class="rsmTopoAcoes">${dossie}
             <details class="resumoMais"><summary aria-label="Mais Ações">${icon("more")}</summary><div>
             ${dossie ? `<a class="rsmSoCelular" href="/app/investigacao/${Number(c.id)}/dossie">${icon("report")}Gerar Dossiê em PDF</a>` : ""}
             ${c.membros ? item("responsavel", "Definir Responsável", "users", 'aria-haspopup="dialog"') : ""}
@@ -597,5 +597,5 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
         }
     }
 
-    return { desenhar, atualizarLigacoes, abas };
+    return { desenhar, atualizarLigacoes };
 };

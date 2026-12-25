@@ -175,7 +175,9 @@ try {
             } }));
             await page.route("**/estudio/resumo/48/ligacoes", route => route.fulfill({ status: 500, json: {} }));
             await start();
-            await page.locator('#caseLinks [data-act="retryLinks"]').waitFor();
+            await page.locator("#rsmTitulo").waitFor();
+            await page.click('[data-rsm="pessoas"]');
+            await page.locator("#casePeople").getByText("ABC-1234").waitFor();
             assert.match(await page.locator("#casePeople").innerText(), /ABC-1234/);
         });
 

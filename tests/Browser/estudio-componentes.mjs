@@ -275,3 +275,21 @@ export async function conferirCaixa(raiz, seletor = "h3, h4, dt, button, [data-t
         .map(n => n.innerText.replace(/\s+/g, " ").trim())
         .filter(t => t && !t.endsWith(".") && globalThis.tituloEstudio(t) !== t), seletor);
 }
+
+// A leitura do Resumo (contrato de `resumo/{id}?leitura=1`) com o mínimo para a tela inteira.
+export function leituraMinima(pessoa) {
+    const pergunta = {
+        familia: "processos", pergunta: "Há processos contra ele?", icone: "balanca", respondida: true,
+        fato: "1 execução ativa", detalhe: "no TJSP", selo: "Achou", tom: "alerta", fonte: "Busca Nacional",
+        consultado_em: "24/12/2026", indicio: false, novo: true, alcance: null, prova: null,
+        consultas: [{ fonte: "busca_processual_nacional", nome: "Busca Nacional", estado: "Achou", data: "24/12/2026", prova: null }],
+    };
+    return {
+        motivo: "Cobrança de Dívida", motivo_livre: null, papel: "Devedor",
+        raiz: { nome: pessoa.nome, documento: pessoa.documento, documento_formatado: pessoa.documento, tipo: pessoa.documento.length === 14 ? "PJ" : "PF" },
+        pessoas: 1, ultima_consulta: "24/12/2026 10:00", consultas: 1, valor_divida: null,
+        conclusao: { tipo: "cobrar", titulo: "O Que Dá Para Cobrar", numeros: [], itens: [] },
+        perguntas: [pergunta], mais_perguntas: [], linha: { eventos: [], total: 0 }, esperando: [],
+        bens: { em_nome: [], saiu: [], outros: [] }, sisbajud: true,
+    };
+}

@@ -1,4 +1,4 @@
-import { componentes, conferirCor, paginaCasos, conferirGaveta, escaparGaveta } from "./estudio-componentes.mjs";
+import { componentes, conferirCor, paginaCasos, conferirGaveta, escaparGaveta, leituraMinima } from "./estudio-componentes.mjs";
 import { chromium } from "./Admin/playwright.mjs";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
@@ -356,7 +356,8 @@ try {
             if (path.endsWith("/lista") && searchParams.get("modo") === "casos")
                 return route.fulfill({ json: paginaCasos(responses.lista.casos, searchParams) });
             if (path.endsWith("/resumo/1"))
-                return route.fulfill({ json: { id: 1, nome: caso.nome, layout: {}, revisao: 0, fichas: [responses.ficha.p] } });
+                return route.fulfill({ json: { id: 1, nome: caso.nome, layout: {}, revisao: 0, fichas: [responses.ficha.p],
+                    leitura: leituraMinima(responses.ficha.p) } });
             if (path.endsWith("/resumo/1/ligacoes"))
                 return route.fulfill({ json: { ...responses.caso, fichas: [responses.ficha.p] } });
             if (path.endsWith("/estudio/inicio")) {
@@ -394,8 +395,15 @@ try {
             await resposta;
             await p.waitForSelector("#results:not([aria-busy]) .casoNome");
         };
-        // A linha leva a dois destinos fixos: Ver Ficha e Ver Quadro.
-        const verQuadro = id => p.click(`tr[data-caso="${id}"] .casoQuadro`);
+        // Os destinos da linha ficam na prévia do ⋯.
+        const previaDe = id => p.locator(`tr[data-previa="${id}"]`);
+        const abrirPrevia = async id => {
+            if (!await previaDe(id).count()) await p.click(`tr[data-caso="${id}"] .casoMais`);
+        };
+        const verQuadro = async id => {
+            await abrirPrevia(id);
+            await previaDe(id).locator(".casoQuadro").click();
+        };
         const fecharGaveta = async () => {
             await p.click('dialog.gaveta[open] [data-a="close"]');
             await p.waitForSelector("dialog.gaveta[open]", { state: "detached" });
@@ -542,8 +550,12 @@ try {
                 const resumo = await p.locator("#recent a").first().getAttribute("href");
                 await p.evaluate(h => { location.hash = h; }, resumo);
             }
-            await p.waitForSelector(".caseTitle");
+            await p.waitForSelector("#rsmTitulo");
+            await p.click('[data-rsm="pessoas"]');
             assert.ok(await p.locator(".paths .stack .sub").first().evaluate(oneLine));
+            // No celular as três últimas seções começam dobradas.
+            const dobradas = p.locator('.rsmDobrar[aria-expanded="false"]');
+            while (await dobradas.count()) await dobradas.first().click();
             await capture("resumo-" + theme);
             await act("clue:0");
             await conferirGaveta(p, "Comparar Fontes");
@@ -566,7 +578,7 @@ try {
                 const registro = await conferirGaveta(p, titulo, "Salvar no Caso");
                 assert.equal(await registro.locator(".kick").innerText(), "Registrar");
                 assert.deepEqual(await registro.locator("dt").allInnerTexts(), ["Quando", "Caso"]);
-                assert.equal(await registro.locator("dd").last().innerText(), await p.innerText(".caseTitle h1"));
+                assert.equal(await registro.locator("dd").last().innerText(), await p.innerText("#rsmTitulo"));
                 assert.equal(await registro.locator("#memo").getAttribute("maxlength"), modo === "note" ? "10000" : "140");
                 await escaparGaveta(p, origem);
                 await origem.click();
@@ -616,10 +628,14 @@ try {
                 const linha = p.locator(`tr[data-caso="${c.id}"]`);
                 const ficha = c.ficha_id ? "#perfil/" + c.ficha_id : null;
                 assert.equal(await linha.locator(".casoPessoa").getAttribute("href"), ficha);
-                assert.equal(await linha.locator(".casoVerFicha").getAttribute("href"), ficha);
-                assert.equal(await linha.locator(".casoVerFicha").getAttribute("aria-disabled"), ficha ? null : "true");
-                assert.equal(await linha.locator(".casoQuadro").getAttribute("href"), "#caso/" + c.id);
-                assert.equal(await linha.locator(":disabled, .casoMais, .casoMenu, .casoPasso").count(), 0);
+                assert.equal(await linha.locator(":disabled, .casoMenu, .casoPasso").count(), 0);
+                await abrirPrevia(c.id);
+                const previa = previaDe(c.id);
+                assert.equal(await previa.locator(".casoVerResumo").getAttribute("href"), "#resumo/" + c.id);
+                assert.equal(await previa.locator(".casoVerFicha").getAttribute("href"), ficha);
+                assert.equal(await previa.locator(".casoVerFicha").getAttribute("aria-disabled"), ficha ? null : "true");
+                assert.equal(await previa.locator(".casoQuadro").getAttribute("href"), "#caso/" + c.id);
+                await linha.locator(".casoMais").click();
             }
             const colunas = await p.locator(".casosTabela tr").evaluateAll(linhas =>
                 linhas.map(linha => [...linha.cells].map(celula => {
@@ -628,15 +644,12 @@ try {
                 })));
             assert.equal(colunas[0].length, 5);
             if (width > 760) for (const linha of colunas) assert.deepEqual(linha, colunas[0]);
-            const controles = await p.locator(".casoAbrir").evaluateAll(grupos =>
-                grupos.map(grupo => [...grupo.children].map(item => {
-                    const { x, width, height } = item.getBoundingClientRect();
-                    if (height < (innerWidth <= 760 ? 44 : 38) || item.scrollWidth > item.clientWidth ||
-                        item.scrollHeight > item.clientHeight || !item.querySelector("svg")?.clientWidth)
-                        throw new Error("Link sem espaço ou sem ícone");
-                    return [x, width, height];
-                })));
-            assert.equal(controles[0].length, 2);
+            const controles = await p.locator(".casoMais").evaluateAll(botoes => botoes.map(item => {
+                const { x, width, height } = item.getBoundingClientRect();
+                if (height < 44 || width < 44 || !item.querySelector("svg")?.clientWidth)
+                    throw new Error("Botão sem espaço ou sem ícone");
+                return [x, width, height];
+            }));
             for (const linha of controles) assert.deepEqual(linha, controles[0]);
             assert.deepEqual(await p.locator(".casoAvatar").evaluateAll(itens => itens.map(el => el.dataset.tipo)),
                 ["PF", "veiculo", "PF", "PJ", "PJ", "telefone"]);
@@ -766,7 +779,8 @@ try {
                 await linhasCasos.first().waitFor();
                 assert.equal(await linhasCasos.count(), responses.lista.casos.length);
             }
-            await p.click('tr[data-caso="1"] .casoVerFicha');
+            await abrirPrevia(1);
+            await previaDe(1).locator(".casoVerFicha").click();
             await p.waitForSelector(".pfIdentity");
             assert.equal(await p.evaluate(() => history.state?.caso), 1);
             await profileIcons("PF");
@@ -781,16 +795,16 @@ try {
             await p.goBack();
             // O Resumo saiu da lista: abre pelo endereço, como o Quadro faz.
             await p.evaluate(() => { location.hash = "#resumo/42"; });
-            await p.waitForSelector(".caseTitle");
+            await p.waitForSelector("#rsmTitulo");
             assert.equal(await p.locator(".qPerson.root").count(), 0);
-            assert.equal(await p.innerText("#studioHeading .studioTitle"), "Resumo");
-            assert.equal(await p.getAttribute("#studioActions a", "href"), "#caso/42");
+            assert.equal(await p.innerText("#studioHeading .studioTitle"), "Caso 42");
+            assert.equal(await p.getAttribute('.rsmAbas a:not([aria-current])', "href"), "#caso/42");
             await p.click('#studioHeading [href="#casos"]');
             await verQuadro(42);
             await p.waitForSelector(".qPerson.root");
             assert.match(await p.innerText(".qPerson.root"), /ABC1D23/);
             assert.equal(await p.locator(".qPerson.root .odAvatar").count(), 0);
-            assert.equal(await p.getAttribute("#studioHeading #summaryCase", "href"), "#resumo/42");
+            assert.equal(await p.locator(".rsmAbas:visible a:not([aria-current])").getAttribute("href"), "#resumo/42");
             assert.ok(await p.locator(".qFilters [data-filter]").evaluateAll(items =>
                 items.length >= 2 && items.every(item => item.scrollWidth <= item.clientWidth)));
             await capture("quadro-" + theme);
@@ -885,15 +899,7 @@ try {
             await p.locator("#results od-paginacao select").selectOption("2");
             await p.waitForSelector('#results od-paginacao[pagina="2"]');
             const row = p.locator('[data-row="3"]');
-            assert.equal(await row.locator(".linked").textContent(), "0 casos");
-            assert.ok(await row.evaluate((el) => {
-                const cases = el.querySelector(".linked");
-                const icon = cases.querySelector("svg").getBoundingClientRect();
-                const text = document.createRange();
-                text.selectNodeContents(cases.lastChild);
-                const label = text.getBoundingClientRect();
-                return icon.right < label.left && Math.abs(icon.y + icon.height / 2 - label.y - label.height / 2) < 2;
-            }));
+            assert.equal(await p.locator(".pessoaLinha").filter({ has: row }).locator(".pessoaSemCaso").innerText(), "Sem caso");
             for (const field of [row.locator("b"), row.locator(".place")]) {
                 if (!(await field.isVisible())) continue;
                 assert.ok(await field.evaluate((el) => {

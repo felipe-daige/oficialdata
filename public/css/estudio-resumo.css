@@ -45,6 +45,37 @@
 :is(#odstudio .rsm, .gaveta .rsmGaveta) [data-tom="restricao"] { --t-fundo: var(--r-rsf); --t-borda: var(--r-rsb); --t-cor: var(--r-rs); --t-ponto: var(--r-rs); }
 :is(#odstudio .rsm, .gaveta .rsmGaveta) [data-tom="ok"] { --t-fundo: var(--r-okf); --t-borda: var(--r-okb); --t-cor: var(--r-ok); --t-ponto: var(--r-ok); }
 
+/* As mesmas abas no Quadro: no cabeçalho e, no celular, acima da barra do quadro. */
+:is(#studioActions, .qAbas) .rsmAbas {
+    display: flex;
+    gap: 2px;
+    padding: 2px;
+    border-radius: 10px;
+    background: var(--pale);
+}
+:is(#studioActions, .qAbas) .rsmAbas a {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 8px;
+    color: var(--sub);
+    font-size: 14px;
+    font-weight: 600;
+}
+:is(#studioActions, .qAbas) .rsmAbas a:hover { color: var(--ink); }
+:is(#studioActions, .qAbas) .rsmAbas a[aria-current="page"] {
+    color: var(--ink);
+    background: var(--paper);
+    box-shadow: 0 1px 2px #0e1a2b1f;
+}
+.qAbas { display: none; }
+@media (max-width: 760px) {
+    #studioActions .rsmAbas { display: none; }
+    .qAbas { display: block; flex: none; padding: 8px 12px 0; }
+    .qAbas .rsmAbas a { flex: 1; }
+}
 /* Topo: abas, Dossiê e Mais Ações. */
 #odstudio .rsmTopo {
     max-width: 900px;

@@ -1,0 +1,158 @@
+// As quatro portas do Resumo do Caso: Casos, Ficha, Pessoas e Quadro. PRINTS=pasta guarda as telas.
+import assert from "node:assert/strict";
+import { readFileSync, mkdirSync } from "node:fs";
+import { chromium } from "./Admin/playwright.mjs";
+import { amostras } from "./estudio-amostras.mjs";
+import { componentes, leituraMinima, paginaCasos } from "./estudio-componentes.mjs";
+import { caminhoPublico, evidencias } from "../Frontend/support/caminhos.mjs";
+
+const base = "/app/investigacao/estudio";
+const html = componentes(readFileSync("resources/views/autenticado/investigacao/estudio.blade.php", "utf8"))
+    .replace(/{{.*?}}/g, "test");
+const pasta = process.env.PRINTS || evidencias("estudio-portas");
+mkdirSync(pasta, { recursive: true });
+const dados = amostras();
+const marina = dados.busca.pessoas[0];
+const casos = [
+    { id: 1, nome: "Cobrança Marina Teles", situacao: "novidade", alvo_tipo: "documento", alvo_documento: marina.documento,
+        nome_ficha: marina.nome, ficha_id: marina.id, pessoas: 2, updated_at: "2026-12-24T12:00:00Z", revisao: 1,
+        tarefa: "Avaliar a doação da matrícula 18.733", fontes: [
+            { chave: "cadastro_quod", resumo: "Rua das Acácias, 210, Campinas/SP", data: "2026-12-24T12:00:00Z", achou: true },
+            { chave: "pgfn_devedores", resumo: "Nada Consta", data: "2026-12-22T12:00:00Z", achou: false },
+        ] },
+];
+const listaCasos = [{ id: 1, nome: "Cobrança Marina Teles" }, { id: 2, nome: "Compra de Imóvel" }];
+const pessoas = [
+    { ...marina, papel: "Alvo", fonte: "Busca direta", casos: 2, casos_lista: listaCasos },
+    { id: 902, documento: "04252011000110", nome: "Empresa Exemplo LTDA", papel: "Sócia", fonte: "cadastro", casos: 1, casos_lista: [listaCasos[0]] },
+    { id: 903, documento: "11144477735", nome: "Bia Teste", papel: "Proprietária", fonte: "confirmacao_veicular", casos: 0, casos_lista: [] },
+];
+const raiz = { id: "raiz", rotulo: marina.nome, documento: marina.documento, tipo_pessoa: "PF", estado: "raiz" };
+
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+async function cenario(width, tema) {
+    const celular = width <= 760;
+    const p = await browser.newPage({ viewport: { width, height: celular ? 844 : 900 }, hasTouch: celular, reducedMotion: "reduce" });
+    p.setDefaultTimeout(10000);
+    const erros = [];
+    p.on("pageerror", e => erros.push(e.message));
+    await p.addInitScript(valor => localStorage.setItem("od-estudio-tema", valor), tema);
+    await p.route("**/*", r => {
+        const { pathname, searchParams: q } = new URL(r.request().url());
+        const json = valor => r.fulfill({ json: valor });
+        if (/^\/(js|css|images|binary_files|build)\//.test(pathname)) return r.fulfill({ path: caminhoPublico(pathname) });
+        if (pathname === base) return r.fulfill({ contentType: "text/html", body: html });
+        const path = pathname.slice(base.length);
+        if (path === "/lista") return json(q.get("modo") === "casos" ? paginaCasos(casos, q) : { pessoas, paginas: 1 });
+        if (path === "/sincronizar") return json({ mais: false, apos: 0, alterado: false });
+        if (path === "/resumo/1" || path === "/resumo/2") {
+            const id = Number(path.split("/")[2]);
+            return json({ id, nome: listaCasos[id - 1].nome, layout: {}, revisao: 1, fichas: [{ id: marina.id, ...marina }],
+                leitura: leituraMinima(marina) });
+        }
+        if (/^\/resumo\/\d+\/ligacoes$/.test(path))
+            return json({ rede: { raiz: "raiz", nos: [raiz], arestas: [] }, pistas: [], pessoas: {}, fichas: [{ id: marina.id, ...marina }] });
+        if (/^\/caso\/\d+$/.test(path))
+            return json({ id: 1, nome: listaCasos[0].nome, rede: { raiz: "raiz", nos: [raiz], arestas: [] },
+                pessoas: { raiz: marina.id }, pistas: [], historico: [], layout: {}, revisao: 1 });
+        if (path === "/ficha/" + marina.id) return json({ ...dados.ficha[marina.id], casos: listaCasos });
+        if (path === "/perfil/" + marina.id) return json({ ...dados.perfil[marina.id], caso: 1 });
+        if (path.startsWith("/catalogo/")) return json(dados.catalogoFicha);
+        if (path === "/consultas" && q.get("modo") === "familias") return json(dados.catalogo[q.get("tipo_pessoa")]);
+        return r.abort();
+    });
+    const ir = hash => p.evaluate(h => { location.hash = h; }, hash);
+    const tema_ = tema === "light" ? "claro" : "escuro";
+    const print = async nome => {
+        await p.evaluate(() => document.fonts.ready);
+        await p.screenshot({ path: `${pasta}/${nome}-${width}-${tema_}.png`, animations: "disabled" });
+        assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${nome}: rolagem lateral`);
+    };
+    const alvo44 = async seletor => {
+        const baixos = await p.locator(seletor).evaluateAll(els => els.filter(el => el.checkVisibility())
+            .map(el => [el.textContent.trim(), el.getBoundingClientRect().height]).filter(([, h]) => h < 44));
+        assert.deepEqual(baixos, [], `${seletor} abaixo de 44 px`);
+    };
+    const noResumo = async id => {
+        await p.locator("#rsmTitulo").waitFor();
+        assert.equal(new URL(p.url()).hash, "#resumo/" + id);
+    };
+
+    // 1. Casos: a prévia na linha leva ao Resumo. Depois, a gaveta de uma pergunta.
+    await p.goto("http://localhost" + base + "#casos");
+    await p.mouse.move(width - 2, 2);
+    await p.locator('tr[data-caso="1"] .casoMais').click();
+    await alvo44(".casoDestinos a, .casoMais");
+    await print("casos");
+    await p.locator(".casoVerResumo").click();
+    await noResumo(1);
+    await p.getByRole("button", { name: "Há processos contra ele?" }).click();
+    const gaveta = p.locator("dialog.gaveta[open]");
+    await gaveta.locator(".rsmGaveta").first().waitFor();
+    assert.match(await gaveta.innerText(), /Há processos contra ele\?[\s\S]*1 execução ativa/i);
+    await p.keyboard.press("Escape");
+    await gaveta.waitFor({ state: "detached" });
+
+    // 2. Ficha: a aba Resumo abre o caso escolhido no seletor.
+    await ir("perfil/" + marina.id);
+    const aba = p.locator("#pfV4 #pfResumo");
+    await p.locator("#pfV4 #pfCaso").waitFor();
+    assert.deepEqual((await p.locator("#pfV4 .vTabs > *").allInnerTexts()).map(t => t.trim()),
+        ["Ficha", "Resumo", "Quadro", "Origens", "Anotações"]);
+    assert.equal(await aba.getAttribute("href"), "#resumo/1");
+    await p.selectOption("#pfCaso", "2");
+    assert.equal(await aba.getAttribute("href"), "#resumo/2");
+    assert.equal(await p.innerText("#pfCasoConta"), "2 de 2 casos");
+    await alvo44("#pfV4 .vTabs > *, #pfCaso");
+    await print("ficha");
+    await aba.click();
+    await noResumo(2);
+
+    // 3. Pessoas: um caso abre direto, dois ou mais mostram a lista, nenhum diz "Sem caso".
+    await ir("pessoas");
+    const linha = id => p.locator(".pessoaLinha").filter({ has: p.locator(`[data-row="${id}"]`) });
+    await linha(marina.id).waitFor();
+    assert.equal(await linha(903).locator(".pessoaSemCaso").innerText(), "Sem caso");
+    assert.equal(await linha(902).locator("a.pessoaCaso").getAttribute("href"), "#resumo/1");
+    assert.equal((await linha(marina.id).locator("summary").innerText()).trim(), "2 Casos");
+    await alvo44(".pessoaCaso");
+    await linha(marina.id).locator("summary").click();
+    await alvo44(".pessoaCasos > div a");
+    const menu = await linha(marina.id).locator(".pessoaCasos > div").boundingBox();
+    assert.ok(menu.x >= 0 && menu.x + menu.width <= width, "Lista de casos dentro da tela");
+    // Nenhum controle sai do cartão da pessoa.
+    assert.ok(await p.locator(".pessoaLinha").evaluateAll(els => els.every(el => [...el.querySelectorAll(":scope > a, :scope > details, :scope > span")]
+        .every(c => c.getBoundingClientRect().right <= el.getBoundingClientRect().right + 1))), "Controle fora da linha");
+    await print("pessoas");
+    await p.keyboard.press("Escape");
+    assert.equal(await p.locator(".pessoaCasos[open]").count(), 0);
+    await linha(marina.id).locator("summary").click();
+    await linha(marina.id).getByRole("link", { name: "Compra de Imóvel" }).click();
+    await noResumo(2);
+
+    // 4. Quadro: as abas Resumo e Quadro no lugar do link pequeno.
+    await p.locator(".rsmAbas").getByRole("link", { name: "Quadro" }).click();
+    await p.locator(".qPerson.root").waitFor();
+    const abas = p.locator(".rsmAbas:visible");
+    assert.equal(await abas.count(), 1);
+    assert.deepEqual(await abas.locator("a").allInnerTexts(), ["Resumo", "Quadro"]);
+    assert.equal(await abas.locator("[aria-current=page]").innerText(), "Quadro");
+    assert.equal(await p.getAttribute("#studioHeading .studioBack", "href"), "#casos");
+    assert.equal(await p.locator("#summaryCase").count(), 0);
+    await alvo44(".rsmAbas a");
+    const fora = await p.locator("#studioActions > *").evaluateAll(els => els.filter(el => el.getBoundingClientRect().right > innerWidth).length);
+    assert.equal(fora, 0, "Ações do Quadro dentro da tela");
+    await print("quadro");
+    await abas.getByRole("link", { name: "Resumo" }).click();
+    await noResumo(1);
+
+    assert.deepEqual(erros, []);
+    await p.close();
+    console.log(width, tema, "Resumo, gaveta da pergunta e as quatro portas OK");
+}
+
+try {
+    for (const width of [390, 768, 1440]) for (const tema of ["light", "dark"]) await cenario(width, tema);
+} finally {
+    await browser.close();
+}

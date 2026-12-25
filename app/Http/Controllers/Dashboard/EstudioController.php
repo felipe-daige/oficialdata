@@ -218,15 +218,27 @@ class EstudioController
             ->when(! $seletor, fn ($b) => $b->join('pessoa_origens as o', 'o.id', '=', 'f.origem')
                 ->addSelect(['f.ultima', 'f.origens', 'o.papel', 'o.fonte'])
                 ->selectSub(DB::table('investigacao_pessoa')->selectRaw('count(*)')->where('user_id', $u)
-                    ->whereColumn('pessoa_id', 'f.pessoa_id'), 'casos'))
+                    ->whereColumn('pessoa_id', 'f.pessoa_id'), 'casos')
+                ->selectSub($this->casosDaPessoa($u)->whereColumn('ip.pessoa_id', 'f.pessoa_id')
+                    ->selectRaw("json_agg(json_build_object('id', i.id, 'nome', i.nome) order by ip.raiz desc, i.updated_at desc, i.id desc)"), 'casos_lista'))
             ->orderByDesc('f.ultima')->orderByDesc('f.pessoa_id')->get();
         $total = $pessoas->first()->total ?? ($pagina > 1 ? $base->distinct()->count('o.pessoa_id') : 0);
         foreach ($pessoas as $pessoa) {
             unset($pessoa->total);
+            if (! $seletor) {
+                $pessoa->casos_lista = json_decode($pessoa->casos_lista ?? '[]', true);
+            }
         }
         $paginas = max(1, (int) ceil($total / $tamanho));
 
         return ['pessoas' => $pessoas, 'paginas' => $paginas, 'mais' => $pagina < $paginas];
+    }
+
+    /** Os casos em que a ficha está. A ordem das colunas fica com quem lê. */
+    private function casosDaPessoa(int $u)
+    {
+        return DB::table('investigacao_pessoa as ip')->join('investigacoes as i', 'i.id', '=', 'ip.investigacao_id')
+            ->where(['ip.user_id' => $u, 'i.user_id' => $u]);
     }
 
     private function listarCasos(Request $request, int $u): array
@@ -246,9 +258,8 @@ class EstudioController
         $pessoas = DB::table('investigacao_pessoa')->selectRaw('count(*)')->where('user_id', $u)
             ->whereColumn('investigacao_id', 'investigacoes.id');
         $base->selectSub($pessoas, $paginado ? 'pessoas' : 'fichas');
-        if (! $paginado) {
-            $base->selectRaw("painel.layout->>'tarefa' tarefa");
-        }
+        // A prévia do caso na lista mostra a Próxima Ação.
+        $base->selectRaw("painel.layout->>'tarefa' tarefa");
 
         $dados = [];
         if ($paginado) {
@@ -981,7 +992,11 @@ class EstudioController
             ->filter(fn ($chave) => is_string($chave) && preg_match('/^[a-z0-9_]+$/D', $chave))
             ->unique()->mapWithKeys(fn ($chave) => [$chave => $this->marcaFonte($catalogo, $chave)]);
 
-        return response()->json(compact('p', 'origens', 'dados', 'marcas'))->header('Cache-Control', 'private, no-store');
+        // A aba Resumo da ficha abre o caso da pessoa; o alvo do caso vem primeiro.
+        $casos = $this->casosDaPessoa($u)->where('ip.pessoa_id', $id)
+            ->orderByDesc('ip.raiz')->orderByDesc('i.updated_at')->orderByDesc('i.id')->get(['i.id', 'i.nome']);
+
+        return response()->json(compact('p', 'origens', 'dados', 'marcas', 'casos'))->header('Cache-Control', 'private, no-store');
     }
 
     /** A ficha em PDF: o mesmo perfil e o mesmo histórico da tela, com os comprovantes anexados. */

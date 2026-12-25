@@ -257,13 +257,13 @@ window.estudioAcervo = function ({
     function pessoasPendentes() {
         const { barra, caixa, linha, repetir } = esqueletoEstudio;
         if (!quantidadePessoas) return nenhumaPessoa(true);
-        return repetir(quantidadePessoas, j => linha(
+        return repetir(quantidadePessoas, j => `<div class="pessoaLinha">${linha(
             `<span class="avatar">${caixa(40, 40, "50%")}</span>
             <span class="grow stack"><b>${barra([211, 167, 187, 145][j % 4], 13)}</b><span class="sub">${barra(138, 10)}</span></span>
             <span class="place sub">${barra(j % 2 ? "57%" : "72%")}</span>
-            <span class="linked">${barra(76)}</span><span class="openLabel">${caixa(89, 24)}</span>`,
+            <span class="openLabel">${caixa(89, 24)}</span>`,
             "line es-pessoa",
-        )) + (paginasPessoas === 1 ? "" : `<div class="es-paginacao" aria-hidden="true">${caixa(156, "100%")}</div>`);
+        )}<span class="pessoaSemCaso">${barra(76)}</span></div>`) + (paginasPessoas === 1 ? "" : `<div class="es-paginacao" aria-hidden="true">${caixa(156, "100%")}</div>`);
     }
     async function queryPeople(params, current, render, destino, sincronizar = true) {
         const picker = params.modo === "seletor";
@@ -340,6 +340,15 @@ window.estudioAcervo = function ({
             'data-row="' + Number(p.id) + '"',
         );
     }
+    function casoDaPessoa(p) {
+        const lista = p.casos_lista || [];
+        const nome = esc(personName(p));
+        if (!lista.length) return '<span class="pessoaSemCaso">Sem caso</span>';
+        if (lista.length === 1)
+            return link("#resumo/" + Number(lista[0].id), "Ver Resumo", "pessoaCaso", `aria-label="Ver Resumo de ${nome}"`);
+        return `<details class="pessoaCasos"><summary class="pessoaCaso" aria-label="${lista.length} Casos de ${nome}">${lista.length} Casos</summary>
+            <div>${lista.map(c => link("#resumo/" + Number(c.id), esc(tituloEstudio(c.nome || "Caso " + c.id)), "")).join("")}</div></details>`;
+    }
     function peopleList() {
         clearTimeout(delay);
         const turn = epoch,
@@ -360,10 +369,7 @@ window.estudioAcervo = function ({
                     (r.pessoas
                         .map((p) => {
                             const origin = esc(tituloEstudio(p.papel)) + ", " + esc(tituloEstudio(src(p.fonte)));
-                            return profileLink(
-                                p,
-                                `<span class="place sub" title="${origin}">${origin}</span><span class="linked">${icon("folder")}${Number(p.casos || 0)} ${Number(p.casos) === 1 ? "caso" : "casos"}</span>`,
-                            );
+                            return `<div class="pessoaLinha">${profileLink(p, `<span class="place sub" title="${origin}">${origin}</span>`)}${casoDaPessoa(p)}</div>`;
                         })
                         .join("") || (secao.hidden ? nenhumaPessoa() : "")) +
                     paginacaoEstudio(peoplePage, r.paginas);
@@ -1001,7 +1007,7 @@ window.estudioAcervo = function ({
         }
     }
     root.onclick = async (e) => {
-        const menu = $(".resumoMais[open]");
+        const menu = $(".resumoMais[open], .pessoaCasos[open]");
         if (menu && !menu.querySelector("div").contains(e.target) && !menu.querySelector("summary").contains(e.target)) menu.open = false;
         const btn = e.target.closest("[data-act]");
         if (!btn) {
@@ -1088,28 +1094,38 @@ window.estudioAcervo = function ({
             e.preventDefault();
             busca.focus();
         } else if (activeRoute === "casos") {
-            const linha = alvo.closest?.("tr[data-caso]");
-            if (e.key.toLowerCase() === "n" && !e.repeat) {
+            const linha = alvo.closest?.("tr[data-caso]") || alvo.closest?.("tr[data-previa]")?.previousElementSibling;
+            if (e.key === "Enter" && !e.repeat && alvo.matches("tr[data-caso]")) {
+                e.preventDefault();
+                location.hash = "#caso/" + Number(alvo.dataset.caso);
+            } else if (e.key.toLowerCase() === "r" && !e.repeat && linha) {
+                e.preventDefault();
+                location.hash = "#resumo/" + Number(linha.dataset.caso);
+            } else if (e.key.toLowerCase() === "n" && !e.repeat) {
                 e.preventDefault();
                 openNew();
             } else if (e.key.toLowerCase() === "f" && !e.repeat) {
-                // F abre a Ficha da linha em foco pelo próprio Ver Ficha, que leva o caso junto.
+                // F abre a Ficha da linha em foco pelo link da pessoa, que leva o caso junto.
                 // Sem ficha, nada acontece.
-                const ficha = linha?.querySelector(".casoVerFicha[href]");
+                const ficha = linha?.querySelector("a.casoPessoa[href]");
                 if (!ficha) return;
                 e.preventDefault();
                 ficha.click();
             } else if (["ArrowUp", "ArrowDown"].includes(e.key)) {
                 if (!linha && !naBusca) return;
-                const destino = naBusca ? $("#results tr[data-caso]") :
-                    e.key === "ArrowDown" ? linha.nextElementSibling : linha.previousElementSibling;
+                const linhas = [...document.querySelectorAll("#results tr[data-caso]")];
+                const destino = linhas[naBusca ? 0 : linhas.indexOf(linha) + (e.key === "ArrowDown" ? 1 : -1)];
                 e.preventDefault();
-                // As setas param em Ver Quadro, e Enter abre o Quadro pelo próprio link.
-                destino?.querySelector(".casoQuadro")?.focus();
+                destino?.focus();
             }
         }
     });
     root.onkeydown = (e) => {
+        const casosDaLinha = e.key === "Escape" && e.target.closest(".pessoaCasos[open]");
+        if (casosDaLinha) {
+            casosDaLinha.open = false;
+            casosDaLinha.querySelector("summary").focus();
+        }
         if (e.target.id === "findPerson" && ["Enter", "ArrowDown"].includes(e.key)) {
             e.preventDefault();
             $("#pickList button:not([disabled])")?.focus();

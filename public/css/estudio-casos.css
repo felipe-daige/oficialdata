@@ -3,8 +3,6 @@
     --altura-caso: 104px;
     --lado-fonte: 28px;
     --espaco-caso: 12px;
-    --controle-abrir: 38px;
-    --lado-abrir: 122px;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     align-content: start;
@@ -152,11 +150,10 @@
     height: 40px;
     font-weight: 600;
 }
-#odstudio .casosTabela th:nth-child(1) { width: 24%; }
-#odstudio .casosTabela th:nth-child(2) { width: 18%; }
-#odstudio .casosTabela th:nth-child(3) { width: 19%; }
-#odstudio .casosTabela th:nth-child(4) { width: 15%; }
-#odstudio .casosTabela th:nth-child(5) { width: 24%; }
+#odstudio .casosTabela th:nth-child(1) { width: 29%; }
+#odstudio .casosTabela th:nth-child(2) { width: 22%; }
+#odstudio .casosTabela th:nth-child(3) { width: 25%; }
+#odstudio .casosTabela th:nth-child(5) { width: 84px; }
 #odstudio .casosTabela tbody tr { height: var(--altura-caso); }
 /* Qualquer ponto da linha abre o Quadro (estudio-casos.js, abrirLinha). */
 #odstudio .casosTabela tbody tr[data-caso] { cursor: pointer; }
@@ -367,51 +364,66 @@
 #odstudio .casoEstado progress::-webkit-progress-bar { background: var(--icone-bloco-fundo); }
 #odstudio .casoEstado progress::-webkit-progress-value { background: var(--blue); }
 
-/* Ver Ficha e Ver Quadro lado a lado. Sem espaço, um embaixo do outro, com a mesma
-   grade no esqueleto. */
-#odstudio .casoAbrir {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(var(--lado-abrir), 1fr));
-    gap: 6px;
-    max-width: calc(2 * var(--lado-abrir) + 6px);
-}
-#odstudio .casoAbrir > * { height: var(--controle-abrir); }
-/* No esqueleto os dois links ficam só no contorno, como os de verdade: caixa cheia
-   pesava mais que o resto da linha. */
+/* A linha só tem o botão de prévia; os destinos ficam dentro dela. */
+#odstudio .casoAbrir { display: flex; justify-content: flex-end; }
+/* No esqueleto o botão fica só no contorno. */
 #odstudio .casoAbrir > .es-caixa {
     box-sizing: border-box;
     background-color: transparent;
     border: 1px solid color-mix(in srgb, var(--edge) 85%, var(--icone));
 }
-#odstudio .listaCasos :is(.casoVerFicha, .casoQuadro) {
-    gap: 6px;
-    padding: 0 8px;
-    border: 1px solid;
+#odstudio .listaCasos .casoMais {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid color-mix(in srgb, var(--blue) 25%, var(--edge));
     border-radius: 9px;
-    font-size: 14px;
-    font-weight: 600;
-    white-space: nowrap;
-    transition: background .12s, color .12s, border-color .12s;
-}
-#odstudio .casoAbrir svg { width: 16px; height: 16px; stroke-width: 1.9; }
-#odstudio .listaCasos .casoVerFicha {
-    color: var(--ink);
-    background: var(--paper);
-    border-color: color-mix(in srgb, var(--icone) 30%, var(--edge));
-}
-#odstudio .listaCasos .casoVerFicha[aria-disabled=true] { opacity: .45; }
-#odstudio .listaCasos .casoQuadro {
-    color: var(--blue);
     background: var(--icone-bloco-fundo);
-    border-color: color-mix(in srgb, var(--blue) 25%, var(--edge));
+    color: var(--blue);
 }
-/* Azul forte na linha escolhida pelo teclado e no foco. */
-#odstudio .casosTabela [data-caso]:has(:focus-visible) .casoQuadro,
-#odstudio .listaCasos .casoQuadro:focus-visible {
+#odstudio .listaCasos .casoMais svg { width: 20px; height: 20px; stroke-width: 3; }
+#odstudio .listaCasos .casoMais:is(:focus-visible, [aria-expanded=true]) {
     color: var(--paper);
     background: var(--blue);
     border-color: var(--blue);
 }
+#odstudio .casosTabela tr[data-caso]:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+#odstudio .casosTabela tr:is([data-caso]:has(+ .casoPrevia), .casoPrevia) {
+    background: color-mix(in srgb, var(--tint) 45%, var(--paper));
+}
+#odstudio .casosTabela tbody tr.casoPrevia { height: auto; }
+#odstudio .casosTabela .casoPrevia > td { padding: 16px 20px 18px; border-top: 1px dashed var(--edge); }
+#odstudio .casoPrevia td > div { display: flex; flex-wrap: wrap; gap: 24px; font-size: 14px; }
+#odstudio .casoProxima { flex: 1 1 240px; display: flex; flex-direction: column; gap: 2px; }
+#odstudio .casoProxima b { font-size: 15px; overflow-wrap: anywhere; }
+#odstudio .casoRastro { flex: 2 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+#odstudio :is(.casoProxima, .casoRastro) > span { color: var(--sub); }
+#odstudio .casoRastro ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+#odstudio .casoRastro li { display: flex; gap: 10px; }
+#odstudio .casoRastro li span { min-width: 0; overflow-wrap: anywhere; }
+#odstudio .casoRastro time { flex: none; width: 40px; color: var(--sub); font-variant-numeric: tabular-nums; }
+#odstudio .casoDestinos { flex: 0 0 180px; display: flex; flex-direction: column; gap: 8px; margin-left: auto; }
+#odstudio .listaCasos .casoDestinos a {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid color-mix(in srgb, var(--icone) 30%, var(--edge));
+    border-radius: 9px;
+    background: var(--paper);
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 600;
+}
+#odstudio .listaCasos .casoDestinos a svg { width: 16px; height: 16px; stroke-width: 1.9; }
+#odstudio .listaCasos .casoDestinos .casoVerResumo { background: var(--blue); border-color: var(--blue); color: var(--paper); }
+#odstudio .listaCasos .casoDestinos .casoVerFicha[aria-disabled=true] { opacity: .45; }
+#odstudio .listaCasos .casoDestinos a[href]:is(:hover, :focus-visible) { border-color: var(--blue); }
 @media (hover: hover) {
     #odstudio .casosTabela [data-caso]:hover {
         background: color-mix(in srgb, var(--tint) 45%, var(--paper));
@@ -435,23 +447,7 @@
         color: var(--blue);
         background: var(--icone-bloco-fundo);
     }
-    #odstudio .casosTabela [data-caso]:hover .casoQuadro {
-        color: var(--paper);
-        background: var(--blue);
-        border-color: var(--blue);
-    }
-    /* Sobre a pessoa ou sobre Ver Ficha, o destino passa a ser a Ficha. */
-    #odstudio .casosTabela [data-caso]:has(a.casoPessoa:hover, .casoVerFicha[href]:hover) .casoQuadro {
-        color: var(--blue);
-        background: var(--icone-bloco-fundo);
-        border-color: color-mix(in srgb, var(--blue) 25%, var(--edge));
-    }
-    #odstudio .casosTabela [data-caso]:has(a.casoPessoa:hover) .casoVerFicha[href],
-    #odstudio .listaCasos .casoVerFicha[href]:hover {
-        color: var(--paper);
-        background: var(--ink);
-        border-color: var(--ink);
-    }
+    #odstudio .listaCasos .casoMais:hover { border-color: var(--blue); }
     #odstudio .casosAviso button:hover { background: var(--icone-bloco-fundo); }
     #odstudio .casosInicio .goals button:hover {
         border-color: var(--blue);
@@ -459,7 +455,7 @@
     }
 }
 @media (prefers-reduced-motion: reduce) {
-    #odstudio .listaCasos :is(.casoVerFicha, .casoQuadro, a.casoPessoa .casoAvatar) { transition: none; }
+    #odstudio .listaCasos a.casoPessoa .casoAvatar { transition: none; }
 }
 #odstudio .casosRodape,
 #odstudio .casosTeclas,
@@ -539,11 +535,9 @@
     #odstudio .casoFontes { grid-template-columns: repeat(3, 28px); }
     #odstudio .casosOpcoes label { margin-right: auto; }
     #odstudio .casosTabela thead th { height: 50px; }
-    #odstudio .casosTabela th:nth-child(1) { width: 26%; }
-    #odstudio .casosTabela th:nth-child(2) { width: 14%; }
-    #odstudio .casosTabela th:nth-child(3) { width: 21%; }
-    #odstudio .casosTabela th:nth-child(4) { width: 18%; }
-    #odstudio .casosTabela th:nth-child(5) { width: 21%; }
+    #odstudio .casosTabela th:nth-child(1) { width: 31%; }
+    #odstudio .casosTabela th:nth-child(2) { width: 18%; }
+    #odstudio .casosTabela th:nth-child(3) { width: 25%; }
     #odstudio .listaCasos .casoNome { font-size: 15px; }
     #odstudio .listaCasos .casoMaisPessoas { margin-left: calc(32px + var(--espaco-caso)); }
     #odstudio .casoDocumento { overflow-wrap: anywhere; }
@@ -599,7 +593,6 @@
     #odstudio .wrap.page.listaCasos {
         --lado-fonte: 32px;
         --espaco-caso: 12px;
-        --controle-abrir: 44px;
         padding-inline: 14px;
         gap: 12px;
     }
@@ -635,10 +628,10 @@
         display: grid;
         gap: 12px;
     }
-    #odstudio .casosTabela tbody tr {
+    #odstudio .casosTabela tbody tr:not(.casoPrevia) {
         display: grid;
-        grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: 60px 30px var(--lado-fonte) 92px var(--controle-abrir);
+        grid-template-columns: minmax(0, 1fr) 44px;
+        grid-template-rows: 60px 30px var(--lado-fonte) 92px;
         gap: 8px;
         height: auto;
         border: 1px solid var(--edge);
@@ -646,17 +639,20 @@
         padding: 12px 14px;
         background: var(--paper);
     }
-    #odstudio .casosTabela tbody tr > :nth-child(n) {
+    #odstudio .casosTabela tbody tr:not(.casoPrevia) > :nth-child(n) {
         display: grid;
         align-content: center;
         width: 100%;
         border: none;
         padding: 0;
         min-width: 0;
+        grid-column: 1 / -1;
     }
-    #odstudio .casosTabela tbody tr > :nth-child(4) { grid-row: 2; }
+    #odstudio .casosTabela tbody tr:not(.casoPrevia) > :nth-child(1) { grid-area: 1 / 1; }
+    #odstudio .casosTabela tbody tr:not(.casoPrevia) > :nth-child(5) { grid-area: 1 / 2; }
+    #odstudio .casosTabela tbody tr:not(.casoPrevia) > :nth-child(4) { grid-row: 2; }
     /* Quadradinhos só informam no celular: o toque cai no cartão e abre o Quadro. */
-    #odstudio .casosTabela tbody tr > :nth-child(2) {
+    #odstudio .casosTabela tbody tr:not(.casoPrevia) > :nth-child(2) {
         grid-template-columns: minmax(0, 1fr) auto;
         align-items: center;
         gap: 8px;
@@ -687,7 +683,7 @@
     #odstudio .casosTabela .casoEstado span { -webkit-line-clamp: 1; }
     /* Com Responsável, a linha dos quadradinhos ganha o dado embaixo. */
     #odstudio .casosTabela tbody tr:has(.casoResponsavel) {
-        grid-template-rows: 60px 30px auto 92px var(--controle-abrir);
+        grid-template-rows: 60px 30px auto 92px;
     }
     #odstudio .casoResponsavel { grid-column: 1 / -1; margin-top: 2px; }
     #odstudio .casoFontes {
@@ -703,18 +699,18 @@
         align-content: center;
         min-height: 76px;
     }
-    #odstudio .casoAbrir {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 8px;
-        max-width: none;
+    #odstudio .casosTabela tbody tr.casoPrevia {
+        display: block;
+        margin-top: -12px;
+        border: 1px solid var(--edge);
+        border-top: 0;
+        border-radius: 0 0 14px 14px;
     }
-    #odstudio .listaCasos :is(.casoVerFicha, .casoQuadro) { font-size: 15px; border-radius: 10px; }
-    /* No celular não há passar o mouse: Ver Quadro fica sempre em azul forte. */
-    #odstudio .listaCasos .casoQuadro {
-        color: var(--paper);
-        background: var(--blue);
-        border-color: var(--blue);
-    }
+    #odstudio .casosTabela tbody tr[data-caso]:has(+ .casoPrevia) { border-radius: 14px 14px 0 0; }
+    #odstudio .casosTabela .casoPrevia > td { display: block; padding: 14px; }
+    #odstudio .casoPrevia td > div { flex-direction: column; gap: 16px; }
+    #odstudio :is(.casoProxima, .casoRastro, .casoDestinos) { flex: none; }
+    #odstudio .casoDestinos { margin: 0; }
     #odstudio .casosInicio { margin-block: 14px; }
     #odstudio .casosInicio h2 { font-size: 24px; }
     #odstudio .casosInicio .goals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
