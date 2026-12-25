@@ -115,9 +115,12 @@
         return fields;
     }
     function identityBadges(pj, status, obito, interactive = false) {
-        const tag = (key, label, tone) => interactive
-            ? `<button class="pfPill pfCheck" type="button" data-check="${key}" aria-haspopup="dialog" data-tone="${tone}">${esc(tituloEstudio(label))}</button>`
-            : badge(tituloEstudio(label), tone);
+        // Na ficha, o que ainda falta é uma ação: contorno, lupa e o nome do dado.
+        const tag = (key, label, tone, missing) => !interactive
+            ? badge(tituloEstudio(label), tone)
+            : missing
+              ? `<button class="pfPill pfCheck" type="button" data-check="${key}" data-falta aria-haspopup="dialog" aria-label="${esc(tituloEstudio(label))}. Consultar ${missing}">${icon("busca")}${missing}</button>`
+              : `<button class="pfPill pfCheck" type="button" data-check="${key}" aria-haspopup="dialog" data-tone="${tone}">${esc(tituloEstudio(label))}</button>`;
         return (
             tag("cadastro",
                 status
@@ -128,12 +131,14 @@
                     : /^(regular|ativa)$/i.test(status)
                       ? "green"
                       : "orange",
+                status ? "" : pj ? "Situação do CNPJ" : "Situação do CPF",
             ) +
             (pj
                 ? ""
                 : tag("obito",
                       obito || "Óbito não informado",
                       obito === "Óbito registrado" ? "orange" : "gray",
+                      obito ? "" : "Óbito",
                   ))
         );
     }

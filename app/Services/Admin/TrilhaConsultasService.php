@@ -142,14 +142,17 @@ class TrilhaConsultasService
             ORDER BY max(r.consultado_em) DESC NULLS LAST, l.id DESC", $bind);
 
         $loteIds = array_map(fn ($r) => (int) $r->id, $registros);
-        $desfechos = $this->desfechosPorLote($filtros, $loteIds);
+        // "Com falha" escolhe QUAIS pedidos aparecem, não o que se conta dentro deles: com o filtro
+        // nos desfechos, o pedido de 10 fontes com 1 falha leria "Falhou" em vez de falha parcial.
+        $desfechos = $this->desfechosPorLote(array_diff_key($filtros, ['falha' => true]), $loteIds);
         $custos = $this->custoDoProvedor($loteIds);
         $estornos = $this->estornosPorLote($loteIds);
         $bonus = $this->bonusPorLote($loteIds);
         $internos = array_flip($this->lotesInternos($loteIds));
         $nacionais = $this->nacionais($registros);
         // Filtro de LINHA aberto: o que sobrou dentro do pedido não é o pedido inteiro.
-        $recortado = array_filter(array_intersect_key($filtros, array_flip(['fonte', 'status', 'codigo'])), 'filled') !== [];
+        $recortado = array_filter(array_intersect_key($filtros, array_flip(['fonte', 'status', 'codigo'])), 'filled') !== []
+            || ! empty($filtros['falha']);
 
         $itens = collect($registros)->map(fn ($r) => $this->montarCabecalho(
             $r,

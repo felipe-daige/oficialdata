@@ -942,6 +942,7 @@ return [
         'nirf_imovel' => 'receita_federal',
         'nirf_imovel_direta' => 'receita_federal',
         'sncr_ccir' => 'incra',
+        'sncr_ccir_direta' => 'incra',
         'onr_mapa_registro' => 'onr',
         'registradores_matricula' => 'onr',
         'registradores_certidao' => 'onr',

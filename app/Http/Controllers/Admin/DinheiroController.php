@@ -57,7 +57,9 @@ class DinheiroController extends Controller
                 ->whereNotIn('titular.id', $auditoria->usuariosInternos())->sum('titular.credits'),
             'analytics' => $gaveta === 'analytics' && ! $pagamento
                 ? $analytics->executivo($dias, is_string($agrupar) ? $agrupar : null) : null,
-            'caixa' => $custos ? $provedores->dados($request, lerOrigem: false) : $provedores->caixa(),
+            // Como a tela antiga: sem ler a IPRoyal, o pagamento registrado vencido marcava a
+            // mensalidade "vencida" com os proxies no ar. A leitura tem cache curto e falha calada.
+            'caixa' => $custos ? $provedores->dados($request, lerOrigem: true) : $provedores->caixa(lerOrigem: true),
             'pagamentos' => $detalhesNotas ? $detalhesNotas['pagamentos']->take(5) : $notas->pagamentos(limite: 5),
             'notas' => $detalhesNotas,
             'emissao' => $pagamento ? $notas->dadosEmissao($pagamento) : null,

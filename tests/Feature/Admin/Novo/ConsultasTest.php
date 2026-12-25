@@ -85,6 +85,28 @@ it('renderiza a lista nova, os filtros e os totais pelo dia de Brasília', funct
     expect($csv)->toContain('Pedido;')->toContain("'=nome_teste");
 });
 
+it('Com falha mostra a falha parcial e não dá ao pedido o nome da fonte que falhou', function () {
+    [$id, $alvo] = montarLoteParticipante();
+    DB::table('consulta_lotes')->where('id', $id)->update(['status' => ConsultaLote::STATUS_CONCLUIDO, 'created_at' => now()]);
+    $meta = ['cnd_federal' => ['status' => 'fatal', 'codigo' => 620]];
+    foreach (['cndt', 'cnd_estadual', 'cnd_municipal', 'crf_fgts', 'sintegra', 'certidao_tcu', 'cgu_cnc', 'protestos', 'devedores_pgfn'] as $fonte) {
+        $meta[$fonte] = ['status' => 'sucesso', 'codigo' => 200];
+    }
+    DB::table('consulta_resultados')->insert([
+        'consulta_lote_id' => $id, 'participante_id' => $alvo, 'consultado_em' => now(),
+        'resultado_dados' => json_encode(['_fontes_meta' => $meta]),
+        'created_at' => now(), 'updated_at' => now(),
+    ]);
+
+    $this->actingAs($this->admin)->get(route('app.admin.consultas', ['periodo' => '7dias', 'falha' => 1]))
+        ->assertOk()->assertViewHas('recorte', 'falha')
+        ->assertViewHas('lotes', fn ($lista) => $lista->total() === 1
+            && $lista->first()->situacao === 'Falha parcial'
+            && $lista->first()->produto === null
+            && array_sum($lista->first()->desfechos) === 10)
+        ->assertSee('Falha parcial')->assertDontSee('>Falhou<', false);
+});
+
 it('links antigos de lote, aba e gasto sem cliente continuam na trilha detalhada', function () {
     $this->actingAs($this->admin);
     foreach ([['lote' => 1], ['aba' => 'fora'], ['execucao' => 'sem_cliente']] as $parametros) {

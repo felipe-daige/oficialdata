@@ -628,6 +628,23 @@ class DocumentosApiController extends Controller
 
             return $dados;
         }
+        if ($doc === 'ccir') {
+            // Código do imóvel no SNCR (13 dígitos), UF e município da sede, e o titular declarante, que o Incra confere.
+            // A natureza jurídica do titular PJ é opcional: sem ela, sai do cadastro público da Receita.
+            $dados = $request->validate($comum + [
+                'imovel.codigo' => ['required', 'string', 'max:20'],
+                'imovel.uf' => ['required', Rule::in(ComposicaoEssencial::UFS)],
+                'imovel.municipio' => ['required', 'string', 'min:2', 'max:80'],
+                'titular.documento' => ['required', 'string', 'max:20'],
+                'titular.nome' => ['nullable', 'string', 'max:200'],
+                'titular.natureza' => ['nullable', 'string', 'max:120'],
+            ]);
+            if (strlen((string) preg_replace('/\D/', '', (string) data_get($dados, 'imovel.codigo'))) !== 13) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['imovel.codigo' => 'Confira o código do imóvel no Incra: 13 números, como 908.070.000.175-6.']);
+            }
+
+            return $dados;
+        }
         if ($doc === 'certidao-iptu') {
             // A cidade é uma da lista de `/v1/relatorios/opcoes` (`cidades_iptu`); o proprietário vai junto porque
             // algumas prefeituras só acham o imóvel pelo par inscrição + CPF ou CNPJ do dono.

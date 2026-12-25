@@ -1,3 +1,10 @@
+// Uma consulta dos últimos 30 dias não entra em Completar, na ficha nem na categoria.
+const idadeConsulta = data => {
+  const [, d, m, a] = data?.match(/(\d{2})\/(\d{2})\/(\d{4})/) || [];
+  return a ? Date.now() - new Date(a, m - 1, d) : Infinity;
+};
+const consultaRecente = data => idadeConsulta(data) <= 30 * 86400000;
+window.consultaRecenteEstudio = consultaRecente;
 "use strict";
 // As famílias só organizam o que a conta pode consultar. A oferta, o preço,
 // os requisitos e a cobertura de cada chave continuam no catálogo.
@@ -285,7 +292,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
   }
 
   function consultarPessoa({ pessoaId, casoId, familia, fonte, fontes, uf, municipio, titulo, rotulos, resultado, nova, motivo, motivoCaso,
-    listaFontes, origem, voltar, confirmarSugestao, completar }) {
+    listaFontes, origem, voltar, confirmarSugestao, completar, desmarcadas, simbolo }) {
     if (listaFontes) {
       return gaveta.abrir({ titulo, selo: icone("list"), etapa: 0, corpo: listaFontes, origem });
     }
@@ -301,7 +308,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     }
     return escolher({
       p: { id: pessoaId, casoId }, chave: familia, fixa: true, uf, municipio, titulo, rotulos, voltar, nova, motivo, motivoCaso, recorte: !!fontes,
-      pedidas: new Set(fontes || (fonte ? [fonte] : [])), confirmarSugestao, completar,
+      pedidas: new Set(fontes || (fonte ? [fonte] : [])), confirmarSugestao, completar, desmarcadas, simbolo,
     });
   }
 
@@ -467,7 +474,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     if (entrada.nova || pacote || entrada.motivoCaso) espera.classList.add("motivoPrimeiro");
     const voltar = entrada.voltar || (fixa ? () => mostrarObjetivos(p, null, entrada.motivoCaso) : () => buscar(chave, q, destaque));
     gaveta.abrir({ titulo: completar ? "Completar Ficha" : inicial?.titulo || entrada.titulo || "Nova Consulta", apoio: inicial?.rotulo,
-      etapa: 0, selo: icone(completar ? "brilho" : inicial?.simbolo || "busca"), corpo, pe, voltar: entrada.voltar });
+      etapa: 0, selo: icone(completar ? "brilho" : entrada.simbolo || inicial?.simbolo || "busca"), corpo, pe, voltar: entrada.voltar });
     try {
       // Ficha, catálogo, endereços e cadastro saem juntos. A prévia do cadastro
       // aceita só o id da ficha, e o documento vem da própria conta.
@@ -510,7 +517,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       chave ||= familiaDaFonte(fonte, tipo) || "avulsa";
       const def = familias[chave] || {
         titulo: entrada.titulo || texto(tituloEstudio(fonte?.nome)) || "Consulta Avulsa",
-        rotulo: pedidas.size === 1 ? texto(fonte?.esfera) : "", simbolo: "doc",
+        rotulo: pedidas.size === 1 ? texto(fonte?.esfera) : "", simbolo: entrada.simbolo || "doc",
         pergunta: "O que consultar?", iniciais: [], opcoes: () => [],
       };
       const info = {
@@ -602,7 +609,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     let jaTem = "";
     itens.forEach((f, i) => {
       const h = salvas.get(f.chave);
-      f.marcada = f.disponivel && (pedidas?.size ? pedidas.has(f.chave) :
+      f.marcada = f.disponivel && (pedidas?.size ? pedidas.has(f.chave) && !info.desmarcadas?.includes(f.chave) :
         !h && !info.manual && i < 6 && (destaque ? f.chave === destaque : def.iniciais.includes(f.chave)));
       if (!h) return;
       const data = h.data ? "Consultado em " + h.data + ". " : "";
@@ -706,7 +713,6 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
   // Completar Ficha: o mesmo pacote com todas as famílias. Já vem marcado o que
   // falta. O que foi consultado há pouco fica desmarcado e pode ser atualizado.
   // O cartório fica à parte, desmarcado, uma UF por pedido.
-  const RECENTE = 30 * 86400000;
   const nomesCompletar = {
     [quod]: "Cadastro Quod", [privada]: "Base Privada", [socios]: "Empresas", cadastro: "Sócios",
     [nacional]: "Busca Nacional", protestos: "Protestos", pgfn_devedores: "PGFN",
@@ -716,10 +722,6 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
   function montarCompletar(info, origem) {
     const { p, historico, tipo, alvo, enderecos: locais } = info;
     const salvas = anteriores(historico, null, true);
-    const idade = data => {
-      const [d, m, a] = data?.split("/").map(Number) || [];
-      return a ? Date.now() - new Date(a, m - 1, d) : Infinity;
-    };
     const linhas = [
       ...["localizar", "vinculos", "processos", "dividas", "certidoes", "credito"].map(chave => ({ chave, def: familias[chave] })),
       { chave: "veiculos", familia: "bens", nome: "Veículos", simbolo: "car", def: familias.bens, so: "historico_veicular" },
@@ -732,9 +734,9 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       const prontas = itens.filter(f => f.disponivel);
       const pendente = itens.some(f => f.pendente);
       if (!prontas.length && !pendente) continue;
-      const faltam = prontas.filter(f => !(idade(salvas.get(f.chave)?.data) <= RECENTE));
+      const faltam = prontas.filter(f => !consultaRecente(salvas.get(f.chave)?.data));
       const datas = prontas.map(f => salvas.get(f.chave)?.data).filter(Boolean);
-      const recente = prontas.length && !faltam.length && datas.sort((a, b) => idade(a) - idade(b))[0];
+      const recente = prontas.length && !faltam.length && datas.sort((a, b) => idadeConsulta(a) - idadeConsulta(b))[0];
       grupos.push({
         chave, familia: linha.familia, nome: linha.nome || def.titulo, simbolo: linha.simbolo || def.simbolo, pendente,
         consultado: recente ? "Consultado em " + recente : "", falta: !recente, iniciais: recente ? prontas : faltam,
@@ -764,7 +766,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
         const nomes = g.fontes.map(f => nomesCompletar[f.chave] || texto(tituloEstudio(f.nome)));
         g.descricao = g.consultado || lista.format(nomes);
         // No celular, só as duas primeiras fontes: a linha não quebra.
-        if (!g.cartorio) g.curta = g.consultado || lista.format(nomes.slice(0, 2));
+        if (!g.cartorio) g.curta = g.consultado.replace(/\/\d{4}$/, "") || lista.format(nomes.slice(0, 2));
         g.disponivel = g.fontes.length > 0;
       }
     }
