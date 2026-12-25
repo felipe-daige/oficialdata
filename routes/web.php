@@ -1522,7 +1522,7 @@ Route::middleware([
     // (integracao_statuses) na mesma linha. Absorveu /app/admin/integracoes em 2026-08-10.
     Route::prefix('app/admin/fontes')->name('app.admin.fontes.')
         ->middleware(\App\Http\Middleware\EnsureAdmin::class)->group(function () {
-            Route::get('/', [\App\Http\Controllers\Dashboard\AdminFontesController::class, 'index'])->name('index');
+            Route::get('/catalogo', [\App\Http\Controllers\Dashboard\AdminFontesController::class, 'index'])->name('index');
             // Quanto cada fonte demora (chamada à origem e entrega de duas etapas). Antes do
             // `/{chave}` para o literal não ser lido como chave de fonte.
             Route::get('/tempos', \App\Http\Controllers\Dashboard\AdminTemposFontesController::class)->name('tempos');
@@ -1533,10 +1533,17 @@ Route::middleware([
                 ->name('salvar')->where('chave', '[a-z0-9_\-]+');
         });
 
+    Route::get('/app/admin/fontes', \App\Http\Controllers\Admin\FontesController::class)
+        ->middleware(\App\Http\Middleware\EnsureAdmin::class)->name('app.admin.fontes');
+    Route::get('/app/admin/dinheiro', \App\Http\Controllers\Admin\DinheiroController::class)
+        ->middleware(\App\Http\Middleware\EnsureAdmin::class)->name('app.admin.dinheiro');
+
     // Painel admin — trilha global das consultas, uma linha por FONTE. Read-only: o suporte
     // responde "a CND Estadual voltou 620" sem impersonar (a tela do cliente não mostra código).
-    Route::get('/app/admin/consultas', [\App\Http\Controllers\Dashboard\AdminTrilhaConsultasController::class, 'index'])
+    Route::get('/app/admin/consultas', \App\Http\Controllers\Admin\ConsultasController::class)
         ->middleware(\App\Http\Middleware\EnsureAdmin::class)->name('app.admin.consultas');
+    Route::get('/app/admin/consultas/trilha', [\App\Http\Controllers\Dashboard\AdminTrilhaConsultasController::class, 'index'])
+        ->middleware(\App\Http\Middleware\EnsureAdmin::class)->name('app.admin.consultas.trilha');
 
     // Painel admin — o CAIXA da OficialData nos provedores externos: saldo, consumo e margem real
     // por fonte. Vizinho da fila de crédito e distinto dela: lá é o que ficou represado esperando

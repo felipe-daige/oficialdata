@@ -5,6 +5,10 @@ owner: Codex
 tags: [produtos, admin]
 ---
 
+- [x] 25/12/2026: [Admin novo](#admin-novo-do-zero), entrega 2 com Consultas, Dinheiro e Fontes.
+
+Log 25/12/2026: entrega 2 do admin novo (Consultas com recortes Hoje, 7 dias, API e falha e as gavetas de penduradas e certidões compartilhadas com Hoje; Dinheiro com entradas, assinaturas, notas e caixa dos provedores; Fontes com sessões, problemas, tempos, catálogo e editor em `?fonte=`). A trilha e o catálogo antigos seguem em `/app/admin/consultas/trilha` e `/app/admin/fontes/catalogo`.
+
 - [x] 25/12/2026: [Admin novo](#admin-novo-do-zero), entrega 1: casca própria com 7 abas, Hoje, Clientes e ficha do cliente com as ações em gavetas.
 
 Log 25/12/2026: admin novo, entrega 1, com Hoje, Clientes e a ficha do cliente; a Central antiga segue em `/app/admin/central`.
@@ -32,9 +36,16 @@ Casca própria (`resources/views/admin/`, `public/css/admin.css`), em páginas i
 | Hoje | `/app/admin` | No ar nesta entrega |
 | Clientes | `/app/admin/clientes` | No ar nesta entrega |
 | Ficha do cliente | `/app/admin/clientes/{user}` | No ar nesta entrega |
-| Consultas | a aba abre a tela antiga | Tela antiga até a Entrega 2 |
-| Dinheiro | a aba abre a tela antiga | Tela antiga até a Entrega 2 |
-| Fontes | a aba abre a tela antiga | Tela antiga até a Entrega 2 |
+| Consultas | `/app/admin/consultas` | Entrega 2 |
+| Dinheiro | `/app/admin/dinheiro` | Entrega 2 |
+| Fontes | `/app/admin/fontes` | Entrega 2 |
+
+Entrega 2, o que cada tela faz:
+
+- Consultas: chips Hoje, 7 dias, Pela API e Com falha recortam a lista (dia de São Paulo, pela criação do pedido); sem chip nem filtro a tela abre em Hoje, e filtro explícito do formulário vale para todo o histórico. Planilha CSV da página. Penduradas trazem Retentar na própria linha; a gaveta das penduradas (retentar, estornar, encerrar) e a das certidões por e-mail (baixar PDF, ligar ao pedido, descartar) são as mesmas de Hoje (`admin/partials/fila-consultas`). Link de lote antigo (`?lote=`, `?aba=`) cai na trilha detalhada.
+- Dinheiro: entrou no mês (data do pagamento Asaas), assinaturas pagantes, gasto com provedores e saldo parado nos clientes. Gavetas para todas as assinaturas, analytics, notas fiscais (busca, emissão por `?nota=`, cancelamento com motivo), custos e margens e o caixa de cada provedor (saldo, mensalidade, pós-pago, lançar custo). A página não chama provedor nem Asaas ao abrir; só as gavetas de notas e de emissão leem o Asaas.
+- Fontes: chips de estado, sessões dos robôs (a que caiu mostra como religar), com problema, tempo por fonte, catálogo paginado e o editor da fonte em gaveta larga por `?fonte=<chave>`, com os mesmos campos de `/fontes/{chave}/edicao`. Prova de vida (`?ver=proprias` ou `atencao`) e inventário (`?ver=inventario`) em gavetas.
+- O `/app/admin/consultas` e o `/app/admin/fontes` passaram para as telas novas; as antigas seguem inteiras em `/consultas/trilha` e `/fontes/catalogo` até a Entrega 4.
 | Ofertas | a aba abre a tela antiga | Tela antiga até a Entrega 3 |
 | Sistema | a aba abre a tela antiga | Tela antiga até a Entrega 3 |
 

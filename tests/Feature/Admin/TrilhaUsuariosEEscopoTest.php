@@ -129,7 +129,7 @@ it('a tela lista a conta e os assentos dela, cada um com o escopo que aplica', f
     $assento = $membros['a6@escritorio.test'];
     loteDoAtor($owner, $assento, $assento->user);
 
-    $html = $this->actingAs($admin)->get('/app/admin/consultas')->assertOk()->getContent();
+    $html = $this->actingAs($admin)->get('/app/admin/consultas/trilha')->assertOk()->getContent();
 
     // A linha da conta aplica o escopo `conta`; a do assento, `pessoa`. É o alvo do clique que
     // diz o recorte — não existe um segundo campo para isso.
@@ -144,7 +144,7 @@ it('assento sem consulta aparece com travessão, não some da lista', function (
     $admin = User::factory()->create(['is_admin' => true]);
     [, , $membros] = contaDoEscritorio('dona9@escritorio.test', ['quieto9@escritorio.test']);
 
-    $html = $this->actingAs($admin)->get('/app/admin/consultas')->assertOk()->getContent();
+    $html = $this->actingAs($admin)->get('/app/admin/consultas/trilha')->assertOk()->getContent();
 
     expect($html)->toContain('data-user="'.$membros['quieto9@escritorio.test']->user_id.'"')
         ->toContain('title="nenhuma consulta"');
@@ -208,7 +208,7 @@ it('abrir o lote muito depois é leitura, não autoria', function () {
 it('os hidden que guardam filtro se declaram para o contador do celular', function () {
     $admin = User::factory()->create(['is_admin' => true]);
 
-    $html = $this->actingAs($admin)->get('/app/admin/consultas')->assertOk()->getContent();
+    $html = $this->actingAs($admin)->get('/app/admin/consultas/trilha')->assertOk()->getContent();
 
     expect($html)->toContain('name="user" value="" data-pessoa-user data-filtro')
         ->toContain('name="lote" value="" data-filtro');

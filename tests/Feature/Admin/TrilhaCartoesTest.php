@@ -35,14 +35,14 @@ test('cartões da aba Pedidos trazem os números do resumo', function () {
         'consulta_lote_id' => $loteId, 'origem' => 'consulta', 'created_at' => now(),
     ]);
 
-    $this->actingAs($this->admin)->get('/app/admin/consultas')->assertOk()
+    $this->actingAs($this->admin)->get('/app/admin/consultas/trilha')->assertOk()
         ->assertSee('data-trilha-cartoes', false)
         ->assertSeeInOrder(['data-cartao="Custo provedor"', "R$\u{A0}1,00", 'data-cartao="Cobrado"', "R$\u{A0}3,00",
             'data-cartao="Margem"', "R$\u{A0}2,00"], false);
 });
 
 test('cada aba mostra os seus cartões', function (string $aba, array $rotulos) {
-    $html = $this->actingAs($this->admin)->get('/app/admin/consultas?aba='.$aba)->assertOk()->getContent();
+    $html = $this->actingAs($this->admin)->get('/app/admin/consultas/trilha?aba='.$aba)->assertOk()->getContent();
 
     foreach ($rotulos as $rotulo) {
         expect($html)->toContain('data-cartao="'.$rotulo.'"');
@@ -54,18 +54,18 @@ test('cada aba mostra os seus cartões', function (string $aba, array $rotulos) 
 ]);
 
 test('a situação dos monitorados é filtro da faixa, não seletor solto', function () {
-    $this->actingAs($this->admin)->get('/app/admin/consultas?aba=processos&monitoramento_situacao=encerrado')->assertOk()
+    $this->actingAs($this->admin)->get('/app/admin/consultas/trilha?aba=processos&monitoramento_situacao=encerrado')->assertOk()
         ->assertSee('<select name="monitoramento_situacao"', false)
         ->assertSee('<option value="encerrado" selected', false)
         ->assertDontSee('data-situacoes-monitoramento', false);
 });
 
 test('código mora em Mais filtros e abre quando preenchido', function () {
-    $this->actingAs($this->admin)->get('/app/admin/consultas')->assertOk()
+    $this->actingAs($this->admin)->get('/app/admin/consultas/trilha')->assertOk()
         ->assertSee('<details class="trilha-mais-filtros"', false)
         ->assertDontSee('<details class="trilha-mais-filtros" open', false);
 
-    $this->actingAs($this->admin)->get('/app/admin/consultas?codigo=620')->assertOk()
+    $this->actingAs($this->admin)->get('/app/admin/consultas/trilha?codigo=620')->assertOk()
         ->assertSee('<details class="trilha-mais-filtros" open', false);
 });
 
@@ -77,6 +77,6 @@ test('o cartão de monitorados separa processos, partes e OAB', function () {
 
     expect(app(\App\Services\Admin\TrilhaMonitoramentoService::class)->contagemMonitoramentos([])->por_tipo)
         ->toBe(['processo' => 1, 'parte' => 0, 'oab' => 1]);
-    $this->actingAs($this->admin)->get('/app/admin/consultas?aba=processos')->assertOk()
+    $this->actingAs($this->admin)->get('/app/admin/consultas/trilha?aba=processos')->assertOk()
         ->assertSee('1 processo · 0 partes · 1 OAB');
 });

@@ -505,7 +505,7 @@ body.adm:has(dialog[open]) {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    min-height: 40px;
+    min-height: 44px;
     padding: 0 14px;
     border: 1px solid var(--edge);
     border-radius: 8px;
@@ -984,4 +984,207 @@ body.adm:has(dialog[open]) {
     .adm .adm-gaveta[open] {
         animation: none;
     }
+}
+
+.adm .adm-resumo {
+    margin-bottom: 20px;
+}
+.adm .adm-item {
+    display: grid;
+    gap: 10px;
+    padding: 16px;
+}
+.adm .adm-item + .adm-item {
+    margin-top: 12px;
+}
+.adm .adm-item h3,
+.adm .adm-item p {
+    margin: 0;
+}
+.adm .adm-item h3 {
+    font-size: 16px;
+}
+.adm .adm-item .adm-acoes,
+.adm .adm-item form + form {
+    margin-top: 6px;
+}
+.adm .adm-item .rt {
+    overflow-wrap: anywhere;
+}
+.adm .adm-item summary {
+    min-height: 44px;
+    cursor: pointer;
+    align-content: center;
+    font-weight: 650;
+}
+.adm .adm-item summary:focus-visible {
+    outline: 2px solid var(--blue);
+}
+
+.adm .adm-editor :is(label, fieldset) {
+    display: block;
+    min-width: 0;
+}
+.adm .adm-editor :is(form, section, fieldset, details) {
+    margin-block: 12px;
+}
+.adm .adm-editor :is(fieldset, .af-bloco) {
+    border: 1px solid var(--edge);
+    border-radius: 10px;
+    padding: 12px;
+}
+.adm .adm-editor label {
+    margin-block: 8px;
+}
+.adm .adm-editor :is(input, select, textarea):not([type="checkbox"], [type="radio"], [type="hidden"], [type="submit"]) {
+    margin-top: 4px;
+}
+.adm .adm-editor :is(.af-btn, [data-admin-button]) {
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid var(--edge);
+    border-radius: 10px;
+    background: var(--paper);
+    color: var(--ink);
+    font: inherit;
+    cursor: pointer;
+}
+.adm .adm-editor summary {
+    min-height: 44px;
+    cursor: pointer;
+}
+.adm .adm-editor :is(code, dd, a) {
+    overflow-wrap: anywhere;
+}
+.adm .adm-editor .af-alerta {
+    padding: 10px;
+    border: 1px solid var(--edge);
+    border-radius: 10px;
+}
+
+.adm .adm-aviso.at {
+    background: var(--atbg);
+    color: var(--at);
+}
+.adm .bt {
+    flex-wrap: wrap;
+}
+.adm .bt h2 {
+    flex-basis: 130px;
+}
+.adm .adm-item {
+    grid-template-columns: minmax(0, 1fr);
+    overflow-wrap: anywhere;
+}
+.adm .adm-editor :is(.af-btn, [data-admin-button]):hover {
+    border-color: var(--blue);
+}
+.adm .adm-editor :is(.af-btn--primario, [data-admin-button="primary"]) {
+    background: var(--blue);
+    color: #fff;
+}
+.dark .adm .adm-editor :is(.af-btn--primario, [data-admin-button="primary"]) {
+    color: #0c1728;
+}
+.adm :is(.adm-item, .adm-form) :is(input, select, textarea, label) {
+    min-width: 0;
+    max-width: 100%;
+}
+.adm :is(.adm-form, .adm-editor) label:has(input:is([type=checkbox], [type=radio])) {
+    min-height: 44px;
+    align-content: center;
+}
+.adm .adm-gaveta-corpo :is(form, details) {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.adm .adm-gaveta-corpo summary {
+    min-height: 44px;
+    align-content: center;
+    cursor: pointer;
+}
+
+.adm .adm-conteudo > .adm-resumo {
+    width: 100%;
+}
+.adm .adm-resumo .nums .big {
+    color: var(--ink);
+    overflow-wrap: anywhere;
+}
+.adm .adm-resumo .nums > div {
+    min-width: 0;
+}
+@media (min-width: 1200px) {
+    .adm .adm-resumo .nums > div {
+        flex-basis: 0;
+    }
+}
+@media (max-width: 760px) {
+    .adm .adm-resumo .nums > div:last-child:nth-child(odd) {
+        flex-basis: 100%;
+    }
+    .adm .adm-resumo .nums > div {
+        padding: 12px;
+    }
+}
+
+/* Valor à direita da linha (Consultas): sem rótulo, como no desenho; não quebra. */
+.adm .adm-valor {
+    min-width: 96px;
+    text-align: right;
+    color: var(--sub);
+    font-size: 15px;
+    white-space: nowrap;
+}
+.adm .ln > form {
+    margin: 0;
+}
+@media (max-width: 760px) {
+    .adm .adm-valor {
+        min-width: 0;
+        text-align: left;
+    }
+}
+
+/* Bloco que abre (filtros, competências, detalhes de custo): seta à direita diz que abre. */
+.adm details.adm-item > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    list-style: none;
+    color: var(--blue);
+}
+.adm details.adm-item > summary::-webkit-details-marker {
+    display: none;
+}
+.adm details.adm-item > summary::after {
+    content: "";
+    flex: none;
+    width: 9px;
+    height: 9px;
+    margin-right: 4px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(45deg);
+}
+.adm details.adm-item[open] > summary::after {
+    transform: rotate(-135deg);
+}
+
+/* Dados em ficha dentro de um item de gaveta: rótulo em cima, valor embaixo. */
+.adm .adm-dados {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px 16px;
+}
+.adm .adm-dados .rt {
+    display: block;
+}
+.adm .adm-dados strong {
+    display: block;
+    font-weight: 600;
+}
+.adm .adm-item > .chip {
+    justify-self: start;
 }

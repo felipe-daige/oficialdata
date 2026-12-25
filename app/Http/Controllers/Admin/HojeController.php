@@ -9,6 +9,7 @@ use App\Models\TrialQualificacao;
 use App\Services\Admin\AuditoriaReceitaService;
 use App\Services\Admin\ConsoleOperacao;
 use App\Services\Admin\FilaHoje;
+use App\Services\Admin\FilasConsultasAdmin;
 use App\Services\Admin\MargemDiariaService;
 use App\Services\Comercial\BonusQualificacaoService;
 use App\Services\Entitlements\EntitlementService;
@@ -37,6 +38,7 @@ class HojeController extends Controller
         EntitlementService $entitlements,
         AuditoriaReceitaService $auditoria,
         BonusQualificacaoService $bonus,
+        FilasConsultasAdmin $filasConsultas,
     ) {
         // Hoje é página inteira, fora do SPA. O SPA do console antigo pede por XHR e enfiaria a
         // página inteira no #app; resposta não OK faz o spa.js recarregar a URL do jeito normal.
@@ -83,7 +85,7 @@ class HojeController extends Controller
 
         $itens = [];
         foreach ($linhas as $linha) {
-            if ($linha['tipo'] !== null) {
+            if ($linha['tipo'] !== null && ! in_array($linha['chave'], [FilasConsultasAdmin::PENDURADAS, FilasConsultasAdmin::CERTIDOES], true)) {
                 $pagina = $console->painel(['fila' => $linha['tipo']])['itens'];
                 $itens[$linha['chave']] = ['lista' => $pagina->items(), 'total' => $pagina->total()];
             }
@@ -101,6 +103,8 @@ class HojeController extends Controller
             'fontes' => $porChave['fontes'] ?? null,
             'numeros' => $numeros,
             'clientes' => $clientes,
+            'penduradas' => isset($porChave[FilasConsultasAdmin::PENDURADAS]) ? $filasConsultas->penduradas() : collect(),
+            'quarentena' => isset($porChave[FilasConsultasAdmin::CERTIDOES]) ? $filasConsultas->certidoes(limite: self::ITENS_POR_GAVETA, historico: false) : [],
             'trials' => $trials,
             'duplicados' => $duplicados,
             'itens' => $itens,
