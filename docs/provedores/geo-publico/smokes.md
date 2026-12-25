@@ -64,3 +64,18 @@ separa os registros por estabelecimento na apresentação.
 A equipe confirmou os cruzamentos com embargos, autos, PRODES, unidades de conservação e
 terras indígenas. A revisão local cobre os anos dos recortes e a resolução da grade quando
 uma feição confirmada não cobre pontos de amostra. A fonte segue fechada.
+
+## 24/12/2026, mapa v2 com o código da worktree contra as origens reais, R$ 0
+
+SICAR/BA ainda em manutenção; o polígono saiu da cópia do CAR no Ibama nos dois CARs públicos.
+
+- `BA-2917359-1E24...` (Jaborandi): versão vigente de 06/2026, 25.111 ha calculados contra
+  25.002,6 ha informados. 1 embargo e 3 autos da SLC, 8 parcelas do SIGEF (7 matrículas, CNS
+  00.756-7 e 00.820-1, Piratini I e II na matrícula 5187), PRODES 2009 em diante cerca de
+  15.360 ha, 5 CARs sobrepostos, sem UC, TI, assentamento, quilombola ou supressão. 28 chamadas
+  em 8,2 s.
+- `BA-2917359-78A2...`: versão de 05/2026, 7 parcelas do SIGEF, PRODES 2009 em diante cerca de
+  553 ha, 8 CARs sobrepostos. 26 chamadas em 7,1 s.
+- Defeitos achados e corrigidos antes do PR: `ultimo_valido=1` sem CAST dá 400; `flg_ativo='t'`
+  sozinho repetia o mesmo CAR 3 vezes; o `resultOffset` do PAMGIA repetia feições; anéis de 2
+  pontos derrubavam o tema de CARs vizinhos. Prova em produção pendente do deploy.
