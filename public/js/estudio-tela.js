@@ -146,5 +146,8 @@
     };
   }
 
-  window.EstudioTela = { definir: (nome, Classe) => classes.set(nome, Classe), montar, ilustrar, arte, Processando, Resultado };
+  window.EstudioTela = {
+    definir: (nome, Classe) => classes.set(nome, Classe), tem: nome => classes.has(nome),
+    montar, ilustrar, arte, Processando, Resultado,
+  };
 })();

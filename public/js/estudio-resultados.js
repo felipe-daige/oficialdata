@@ -29,8 +29,9 @@
     }
   }
 
+  // Também para processos de um tribunal: o título é o da primeira fonte.
   class BuscaNacional extends Processando {
-    static molde = `<h3>Busca Nacional</h3>
+    static molde = `<h3>{{titulo}}</h3>
       <sc-if value="{{progresso}}">
         <b class="feitas">{{progresso}}</b>
         <progress class="barraNacional" value="{{percentual}}" max="100" aria-label="{{progresso}}"></progress>
@@ -56,8 +57,9 @@
         </div>
       </sc-if>`;
     valores() {
-      const { detalhe, mensagem } = this.dados;
-      const valores = { andamento: mensagem === "Reconectando" ? mensagem : "Procurando nos tribunais" };
+      const { detalhe, mensagem, nacional, fontes } = this.dados;
+      const valores = { andamento: mensagem === "Reconectando" ? mensagem : "Procurando nos tribunais",
+        titulo: nacional ? "Busca Nacional" : fontes?.[0]?.nome || "Processos" };
       if (!detalhe) return valores;
       const { processos, resumo: r } = detalhe;
       if (r.previstas) {
