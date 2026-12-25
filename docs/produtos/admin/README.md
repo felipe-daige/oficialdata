@@ -7,6 +7,22 @@ tags: [produtos, admin]
 
 - [x] 25/12/2026: [Admin novo](#admin-novo-do-zero), entrega 1: casca própria com 7 abas, Hoje, Clientes e ficha do cliente com as ações em gavetas.
 
+Log 25/12/2026: admin novo, entrega 1, com Hoje, Clientes e a ficha do cliente; a Central antiga segue em `/app/admin/central`.
+
+- [x] 08/12/2026 — [Notas fiscais](notas-fiscais.md): emissão de NFS-e sob pedido por pagamento Asaas, com conferência do tomador e cancelamento (Comercial → Notas fiscais).
+
+Log 08/12/2026 — Tela de notas fiscais no console.
+
+- [x] 07/12/2026 — O Analytics mostra a receita de hoje (depósitos e planos aprovados) e o lucro bruto por origem, da meia-noite de Brasília até agora. A margem soma a parcela paga do consumo, líquida de estornos, e desconta os custos diretos no dia do lançamento, inclusive tentativas cobradas e IA medida dos relatórios. Contas internas, recargas, bônus e despesas fixas ficam fora da margem. A franquia gera custo quando acionada e nenhuma receita avulsa. Cada movimento aparece em uma só linha. O canal API prevalece quando identificado, inclusive em pedidos de relatório. Origem ausente fica discriminada e medições pendentes sinalizam resultado parcial. A receita diária usa a data do pagamento Asaas ou do crédito do depósito, com recurso à criação da cobrança nos registros antigos. Layout conferido com dados de exemplo em Chromium a 390 e 1440 px nos temas claro e escuro.
+
+Log 07/12/2026 — Receita e margem do dia com composição por origem no Analytics executivo.
+
+- [x] 26/11/2026 — Analytics executivo reúne MRR auditado, assinaturas pagantes e comparação dos últimos 7, 30 ou 90 dias completos com o intervalo anterior.
+- [x] 26/11/2026 — Analytics executivo redesenhado: MRR em destaque, variação em % contra o período anterior, receita por comprador e gráficos de receita (assinatura × saldo pré-pago) e novos titulares por dia ou por semana.
+- [x] 26/11/2026 — A trilha administrativa compartilha a contagem de alvos por lote entre cartões e paginação e detalha apenas os pedidos da página.
+- [x] 26/11/2026 — Console com links e submenus de 16 px, linhas de 44 px e textos auxiliares da trilha a partir de 14 px.
+- [x] 26/11/2026 — Despesas incluem vencimentos da VPS Hostinger (R$ 196,99 desde 12/12/2026), domínio anual (R$ 64,99 desde 15/07/2027) e diferença positiva entre faturamento diário Sollos e consumo local no mesmo dia UTC. Sincronização às 04h15 de São Paulo, desde 26/11/2026.
+
 ## Admin novo (do zero)
 
 Casca própria (`resources/views/admin/`, `public/css/admin.css`), em páginas inteiras, só para admin. As ações continuam nas mesmas rotas e serviços.
@@ -22,21 +38,14 @@ Casca própria (`resources/views/admin/`, `public/css/admin.css`), em páginas i
 | Ofertas | a aba abre a tela antiga | Tela antiga até a Entrega 3 |
 | Sistema | a aba abre a tela antiga | Tela antiga até a Entrega 3 |
 
-A Central antiga fica em `/app/admin/central` até sua substituição. A Entrega 4 apaga o admin antigo e redireciona as URLs antigas.
+A Central antiga fica em `/app/admin/central` até sua substituição: abre pelo item Central do console antigo e pelo link "Central antiga (auditoria de receita)" no bloco de números de Hoje. A Entrega 4 apaga o admin antigo e redireciona as URLs antigas.
 
-- [x] 08/12/2026 — [Notas fiscais](notas-fiscais.md): emissão de NFS-e sob pedido por pagamento Asaas, com conferência do tomador e cancelamento (Comercial → Notas fiscais).
+A busca da lista de contas do console antigo também acha membros da equipe e CPF, e as ações de conta iniciadas na ficha nova voltam para ela.
 
-Log 08/12/2026 — Tela de notas fiscais no console.
+- Hoje: a fila de integrações ignora a fonte pausada de propósito no env (`CONSULTAS_FONTES_PAUSADAS`, mapa ONR fechado), que segue visível no console antigo. O pedido de trial mostra outros cadastros com o mesmo telefone, CPF ou documento ("teve trial") e a aprovação pede confirmação, como na tela antiga.
+- Clientes: busca com uma conta só, sem recorte e sem pessoa sem conta, abre a ficha direto.
+- Ficha: Creditar e Debitar são gavetas separadas com valor positivo (a de débito manda `operacao=debitar`); Bloquear na gaveta da pessoa fica à parte e pede confirmação.
 
-- [x] 07/12/2026 — O Analytics mostra a receita de hoje (depósitos e planos aprovados) e o lucro bruto por origem, da meia-noite de Brasília até agora. A margem soma a parcela paga do consumo, líquida de estornos, e desconta os custos diretos no dia do lançamento, inclusive tentativas cobradas e IA medida dos relatórios. Contas internas, recargas, bônus e despesas fixas ficam fora da margem. A franquia gera custo quando acionada e nenhuma receita avulsa. Cada movimento aparece em uma só linha. O canal API prevalece quando identificado, inclusive em pedidos de relatório. Origem ausente fica discriminada e medições pendentes sinalizam resultado parcial. A receita diária usa a data do pagamento Asaas ou do crédito do depósito, com recurso à criação da cobrança nos registros antigos. Layout conferido com dados de exemplo em Chromium a 390 e 1440 px nos temas claro e escuro.
-
-Log 07/12/2026 — Receita e margem do dia com composição por origem no Analytics executivo.
-
-- [x] 26/11/2026 — Analytics executivo reúne MRR auditado, assinaturas pagantes e comparação dos últimos 7, 30 ou 90 dias completos com o intervalo anterior.
-- [x] 26/11/2026 — Analytics executivo redesenhado: MRR em destaque, variação em % contra o período anterior, receita por comprador e gráficos de receita (assinatura × saldo pré-pago) e novos titulares por dia ou por semana.
-- [x] 26/11/2026 — A trilha administrativa compartilha a contagem de alvos por lote entre cartões e paginação e detalha apenas os pedidos da página.
-- [x] 26/11/2026 — Console com links e submenus de 16 px, linhas de 44 px e textos auxiliares da trilha a partir de 14 px.
-- [x] 26/11/2026 — Despesas incluem vencimentos da VPS Hostinger (R$ 196,99 desde 12/12/2026), domínio anual (R$ 64,99 desde 15/07/2027) e diferença positiva entre faturamento diário Sollos e consumo local no mesmo dia UTC. Sincronização às 04h15 de São Paulo, desde 26/11/2026.
 ## Analytics executivo: redesenho e gráficos — 26/11/2026
 
 - [x] `/app/admin/analytics?periodo=7|30|90&agrupar=dia|semana`. Sem `agrupar`, 90 dias abre por semana e os demais por dia; 7 dias não oferece semana.
