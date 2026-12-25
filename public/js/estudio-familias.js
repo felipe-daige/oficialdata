@@ -6,6 +6,31 @@ const idadeConsulta = data => {
 const consultaRecente = data => idadeConsulta(data) <= 30 * 86400000;
 window.consultaRecenteEstudio = consultaRecente;
 "use strict";
+// Nome e desenho de cada família. A regra chave → família é do servidor (FamiliaEstudio).
+window.familiasEstudio = (() => {
+  const DEFINICOES = {
+    localizar: { titulo: "Onde Encontrar", simbolo: "pin" },
+    bens: { titulo: "Bens", simbolo: "home" },
+    rural: { titulo: "Imóvel Rural", simbolo: "rural" },
+    dividas: { titulo: "Dívidas e Protestos", simbolo: "wallet" },
+    vinculos: { titulo: "Vínculos", simbolo: "rede" },
+    processos: { titulo: "Processos", simbolo: "processo" },
+    certidoes: { titulo: "Certidões", simbolo: "certificate" },
+    credito: { titulo: "Crédito e Renda", simbolo: "report" },
+    matricula: { titulo: "Matrícula do Imóvel", simbolo: "registro" },
+    outras: { titulo: "Outras Consultas", simbolo: "doc" },
+  };
+  let mapa;
+  function daFonte(chave) {
+    if (!mapa) {
+      try { mapa = JSON.parse(document.getElementById("consultasAssets").dataset.familias); } catch {}
+      mapa ||= {};
+    }
+    return Object.hasOwn(mapa, chave) ? mapa[chave] : undefined;
+  }
+  const definicao = familia => DEFINICOES[familia] || DEFINICOES.outras;
+  return { daFonte, definicao, titulo: familia => definicao(familia).titulo, simbolo: familia => definicao(familia).simbolo };
+})();
 // As famílias só organizam o que a conta pode consultar. A oferta, o preço,
 // os requisitos e a cobertura de cada chave continuam no catálogo.
 window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedido, open, gaveta, icone, icon, esc, fmt, queryPeople, invalidar, novoCaso, objetivos, verResultado, precarregar }) {
@@ -13,9 +38,10 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
   const socios = "participacao_societaria", privada = "investigativa_cpf", imoveis = "pesquisa_previa_bens";
   const empresa = [socios, "Participações Societárias", "Receita Federal"];
   const score = tipo => tipo === "PF" ? "credito_score_pf" : "credito_score_pj";
+  const { daFonte, definicao } = window.familiasEstudio;
   const familias = {
     localizar: {
-      titulo: "Onde Encontrar", rotulo: "Localizar", simbolo: "pin", pergunta: "Que contatos procurar?",
+      ...definicao("localizar"), rotulo: "Localizar", pergunta: "Que contatos procurar?",
       recomendada: quod, iniciais: [quod],
       opcoes: () => [
         [quod, "Endereços e Telefones", "Quod, com a data em que cada contato foi visto"],
@@ -24,12 +50,12 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       ],
     },
     bens: {
-      titulo: "Bens", rotulo: "Buscar Bens", simbolo: "home", pergunta: "Que bens procurar?",
+      ...definicao("bens"), rotulo: "Buscar Bens", pergunta: "Que bens procurar?",
       recomendada: imoveis, iniciais: [imoveis, socios],
       opcoes: () => [[imoveis, "Imóveis", "Matrículas por estado"], empresa, ["historico_veicular", "Veículos", "Histórico de veículos"]],
     },
     rural: {
-      titulo: "Imóvel Rural", rotulo: "Ver Imóvel Rural", simbolo: "rural", pergunta: "Como achar o imóvel?",
+      ...definicao("rural"), rotulo: "Ver Imóvel Rural", pergunta: "Como achar o imóvel?",
       iniciais: ["sigef_parcelas"],
       opcoes: ({ tipo, sexo, parcela }) => parcela
         ? [["sigef_detalhes_parcela", "Detalhes da Parcela", "Município, cartório e situação do registro no SIGEF"]]
@@ -44,7 +70,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
         ],
     },
     dividas: {
-      titulo: "Dívidas e Protestos", rotulo: "Ver Dívidas", simbolo: "wallet", pergunta: "Onde procurar dívidas?",
+      ...definicao("dividas"), rotulo: "Ver Dívidas", pergunta: "Onde procurar dívidas?",
       iniciais: ["protestos", "pgfn_devedores", "pge_sp_divida_ativa"],
       opcoes: ({ uf, manual }) => [
         ["protestos", "Protestos em Cartório", "CENPROT"],
@@ -53,13 +79,13 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       ],
     },
     vinculos: {
-      titulo: "Vínculos", rotulo: "Ver Vínculos", simbolo: "rede", pergunta: "Que vínculos procurar?",
+      ...definicao("vinculos"), rotulo: "Ver Vínculos", pergunta: "Que vínculos procurar?",
       recomendada: socios, iniciais: [socios, privada, "cadastro"],
       opcoes: () => [empresa, ["cadastro", "Sócios da Empresa", "Quadro societário"],
         [privada, "Parentes e Contatos", "Base Privada"], ["vinculos_societarios", "Vínculos Societários", "Cargos e datas"]],
     },
     processos: {
-      titulo: "Processos", rotulo: "Ver Processos", simbolo: "processo", pergunta: "Onde procurar?",
+      ...definicao("processos"), rotulo: "Ver Processos", pergunta: "Onde procurar?",
       recomendada: nacional, iniciais: [nacional],
       opcoes: ({ catalogo, uf, manual }) => [
         [nacional, "Busca Nacional", "Uma consulta nos tribunais de todo o Brasil"],
@@ -71,7 +97,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       ],
     },
     certidoes: {
-      titulo: "Certidões", rotulo: "Emitir Certidões", simbolo: "certificate", pergunta: "Quais certidões emitir?",
+      ...definicao("certidoes"), rotulo: "Emitir Certidões", pergunta: "Quais certidões emitir?",
       iniciais: ["cnd_federal", "cndt"],
       opcoes: ({ catalogo, uf, manual }) => {
         const locais = manual || uf ? catalogo.filter(f =>
@@ -84,7 +110,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       },
     },
     credito: {
-      titulo: "Crédito e Renda", rotulo: "Score de Crédito", simbolo: "report", pergunta: "O que consultar?",
+      ...definicao("credito"), rotulo: "Score de Crédito", pergunta: "O que consultar?",
       iniciais: ["credito_score_pf", "credito_score_pj"],
       opcoes: ({ tipo }) => [[score(tipo), "Score de Crédito", tipo === "PF" ? "Pessoa física" : "Pessoa jurídica"],
         ["renda_presumida", "Renda Presumida", "Estimativa de renda"]],
@@ -266,30 +292,15 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
   // Reutilize a lista da família sem o recorte do endereço mais recente.
   function familiaDaFonte(fonte, tipo, { historico = false } = {}) {
     if (!fonte) return;
-    if (fonte.chave === "sigef_detalhes_parcela") return "rural";
-    if (fonte.chave === imoveis) return "bens";
-    if (fonte.chave === socios) return "vinculos";
+    const familia = daFonte(fonte.chave);
+    if (historico) return familias[familia] ? familia : undefined;
     // Uma consulta avulsa da ficha mantém o título e o preço daquela oferta.
-    // Só o histórico agrupa também as chaves sem metadados do catálogo.
-    if (historico) {
-      if (/^(tj|trf|pdpj_processos_|mp_sp_inquerito_civil|carf_processo|cvm_processo_administrativo)/.test(fonte.chave))
-        return "processos";
-      if (/^(certidao_|cnd|crf_fgts|ceat_trt|svma_certidao_ambiental|cetesb_cnd)/.test(fonte.chave))
-        return "certidoes";
-      if (/^(cadin_nacional|sefaz_sp_cadin|pref_sp_cadin|pref_sp_multas_unai|falencias)$/.test(fonte.chave))
-        return "dividas";
-      if (fonte.chave === "titular_telefone") return "localizar";
-      if (fonte.chave === "confirmacao_veicular") return "bens";
-    }
-    const info = { tipo, catalogo: [fonte], manual: true };
-    return Object.keys(familias).find(k => familias[k].opcoes(info).some(([chave]) => chave === fonte.chave));
+    const info = { tipo, catalogo: [fonte], manual: true, parcela: fonte.chave === "sigef_detalhes_parcela" };
+    if (familias[familia]?.opcoes(info).some(([chave]) => chave === fonte.chave)) return familia;
   }
 
   // Tela de família de uma fonte do catálogo. A Prévia e o pedido do catálogo leem daqui.
-  function familiaDoCatalogo(chave, tipo) {
-    if (/^registradores_matricula(?:_direta)?$/.test(chave)) return "matricula";
-    return familiaDaFonte({ chave }, tipo, { historico: true });
-  }
+  const familiaDoCatalogo = daFonte;
 
   function consultarPessoa({ pessoaId, casoId, familia, fonte, fontes, uf, municipio, titulo, rotulos, resultado, nova, motivo, motivoCaso,
     listaFontes, origem, voltar, confirmarSugestao, completar, desmarcadas, simbolo, documento, nome }) {

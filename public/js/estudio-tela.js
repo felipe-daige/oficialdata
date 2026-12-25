@@ -39,6 +39,24 @@
     pai.append(el);
   }
 
+  const chave = no => no.nodeType === Node.ELEMENT_NODE ? no.getAttribute("data-chave") : null;
+  // Filhos com data-chave casam pela chave, não pela posição: a linha que sai some,
+  // a que entra nasce (e anima), e as outras ficam onde estão, sem repintar o desenho.
+  function casarPorChave(antes, novos, chaves) {
+    const velhos = new Map();
+    for (const no of [...antes.childNodes]) {
+      const c = chave(no);
+      if (c !== null && chaves.includes(c) && !velhos.has(c)) velhos.set(c, no);
+      else no.remove();
+    }
+    novos.forEach((novo, i) => {
+      const velho = velhos.get(chaves[i]), lugar = antes.childNodes[i] || null;
+      if (!velho) return antes.insertBefore(novo, lugar);
+      if (velho !== lugar) antes.insertBefore(velho, lugar);
+      casar(velho, novo);
+    });
+  }
+
   // Preserva foco, rolagem e animações nas linhas que não mudaram.
   function casar(antes, depois) {
     if (antes.nodeName !== depois.nodeName) return antes.replaceWith(depois);
@@ -46,16 +64,41 @@
       if (antes.data !== depois.data) antes.data = depois.data;
       return;
     }
+    // Desenho já posto fica: o molde chega sempre vazio e não pode apagar nem reiniciar.
+    const desenhado = antes.dataset?.arte && antes.dataset.arte === depois.dataset.arte;
     for (const a of depois.attributes)
       if (antes.getAttribute(a.name) !== a.value) antes.setAttribute(a.name, a.value);
     for (const a of [...antes.attributes])
       if (!depois.hasAttribute(a.name)) antes.removeAttribute(a.name);
+    // data-manter guarda o lugar de outra tela montada dentro desta.
+    if (desenhado || antes.hasAttribute("data-manter")) return;
     const novos = [...depois.childNodes];
+    const chaves = novos.map(chave);
+    if (novos.length && chaves.every(c => c !== null) && new Set(chaves).size === chaves.length)
+      return casarPorChave(antes, novos, chaves);
     novos.forEach((filho, i) => {
       if (antes.childNodes[i]) casar(antes.childNodes[i], filho);
       else antes.append(filho);
     });
     while (antes.childNodes.length > novos.length) antes.lastChild.remove();
+  }
+
+  // Família que tem o desenho com outro nome no módulo.
+  const ARTES = { localizar: "nome", processos: "processo", bens: "placa", matricula: "imovel" };
+  const arte = familia => ARTES[familia] || familia;
+
+  function ilustrar(el) {
+    const vazios = () => el.querySelectorAll("[data-arte]:empty");
+    if (!vazios().length) return;
+    Promise.resolve()
+      .then(() => window.carregarModuloEstudio(document.getElementById("consultasAssets").dataset.ilustracoes))
+      .then(({ ilustracoes }) => {
+        // Somente desenhos do módulo local, nunca marcação recebida do lote.
+        for (const lugar of vazios()) lugar.innerHTML = ilustracoes[lugar.dataset.arte] || ilustracoes.cpf;
+      })
+      .catch(() => {
+        for (const lugar of vazios()) lugar.innerHTML = window.iconeEstudio("doc");
+      });
   }
 
   class Tela {
@@ -77,6 +120,7 @@
     </sc-for>
   </ul>`;
   class Processando extends Tela {
+    static linhas = linhas;
     static molde = `<h3>Andamento da Consulta</h3>${linhas}
       <p class="apoio" role="status">{{mensagem}}</p>`;
   }
@@ -96,6 +140,7 @@
       if (!Classe.molde) throw Error("Molde ausente");
       molde.innerHTML = Classe.molde;
       const atual = tela = new Classe(dados);
+      el.dataset.tela = Classe === classes.get(nome) ? nome : "simples";
       atual.pinta = () => {
         if (tela !== atual) return;
         try {
@@ -103,6 +148,7 @@
           const novo = el.cloneNode(false);
           molde.content.childNodes.forEach(no => gerar(no, valores, novo));
           casar(el, novo);
+          ilustrar(el);
         } catch (erro) {
           if (Classe === Simples) throw erro;
           iniciar(Simples);
@@ -123,5 +169,8 @@
     };
   }
 
-  window.EstudioTela = { definir: (nome, Classe) => classes.set(nome, Classe), montar, Processando, Resultado };
+  window.EstudioTela = {
+    definir: (nome, Classe) => classes.set(nome, Classe), tem: nome => classes.has(nome),
+    montar, ilustrar, arte, Processando, Resultado,
+  };
 })();
