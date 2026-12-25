@@ -46,6 +46,14 @@ class ClientesController extends Controller
         $segmento = is_string($segmento) && in_array($segmento, ConsoleContas::SEGMENTOS, true) ? $segmento : 'todas';
 
         $pagina = $contas->lista(['q' => $busca, 'segmento' => $segmento], self::POR_PAGINA);
+        $pessoasSemConta = $busca === '' ? collect() : $contas->pessoasSemConta($busca, self::PESSOAS_SEM_CONTA);
+
+        // A busca do cabeçalho que acha uma conta só, sem recorte e sem pessoa sem conta, abre a
+        // ficha direto (o admin buscou alguém, não uma lista).
+        if ($busca !== '' && $segmento === 'todas' && $pagina->total() === 1 && $pessoasSemConta->isEmpty()) {
+            return redirect()->route('app.admin.cliente', $pagina->first()->owner_user_id);
+        }
+
         $atividade = $contas->ultimaAtividade($pagina->pluck('owner_user_id')->all());
         $contagens = $contas->segmentos($busca);
         $agora = CarbonImmutable::now(HoraBr::FUSO);
@@ -79,13 +87,12 @@ class ClientesController extends Controller
             ];
         });
 
-        $semConta = $busca === '' ? collect() : $contas->pessoasSemConta($busca, self::PESSOAS_SEM_CONTA)
-            ->map(fn (User $pessoa) => [
-                'nome' => trim($pessoa->name.' '.$pessoa->sobrenome),
-                'email' => $pessoa->email,
-                'cadastro' => HoraBr::de($pessoa->created_at, 'd/m/Y'),
-                'ficha' => route('app.admin.cliente', $pessoa->id),
-            ]);
+        $semConta = $pessoasSemConta->map(fn (User $pessoa) => [
+            'nome' => trim($pessoa->name.' '.$pessoa->sobrenome),
+            'email' => $pessoa->email,
+            'cadastro' => HoraBr::de($pessoa->created_at, 'd/m/Y'),
+            'ficha' => route('app.admin.cliente', $pessoa->id),
+        ]);
 
         return view('admin.clientes', [
             'aba' => 'clientes',

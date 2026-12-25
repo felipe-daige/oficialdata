@@ -201,42 +201,68 @@ it('a linha diz a última atividade pela sessão da equipe ou pelo último lote'
 });
 
 it('busca por CPF pontuado acha a conta', function () {
-    clientesConta('Conta do CPF', ['cpf' => '52998224725']);
+    [$dono] = clientesConta('Conta do CPF', ['cpf' => '52998224725']);
     clientesConta('Conta de Outro CPF', ['cpf' => '11144477735']);
 
+    // Uma conta só: a busca abre a ficha dela (a outra não casou).
     $this->actingAs(clientesAdmin())->get('/app/admin/clientes?q='.urlencode('529.982.247-25'))
-        ->assertOk()
-        ->assertSee('Conta do CPF')
-        ->assertDontSee('Conta de Outro CPF');
+        ->assertRedirect(route('app.admin.cliente', $dono));
 });
 
 it('busca por CNPJ pontuado acha a conta', function () {
-    clientesConta('Conta do CNPJ', ['cnpj' => '11222333000181']);
+    [$dono] = clientesConta('Conta do CNPJ', ['cnpj' => '11222333000181']);
     clientesConta('Conta Sem CNPJ');
 
     $this->actingAs(clientesAdmin())->get('/app/admin/clientes?q='.urlencode('11.222.333/0001-81'))
-        ->assertOk()
-        ->assertSee('Conta do CNPJ')
-        ->assertDontSee('Conta Sem CNPJ');
+        ->assertRedirect(route('app.admin.cliente', $dono));
 });
 
 it('busca pelo nome ou e-mail de alguém da equipe acha a conta dele', function () {
-    [, $equipe] = clientesConta('Escritório Com Equipe');
+    [$donoEquipe, $equipe] = clientesConta('Escritório Com Equipe');
     clientesConta('Escritório Sem Ninguém');
     $membro = User::factory()->create(['name' => 'Ricardo', 'sobrenome' => 'Assistente', 'email' => 'ricardo.assistente@exemplo.com']);
     \App\Models\AccountMember::create(['account_id' => $equipe->id, 'user_id' => $membro->id, 'papel' => \App\Models\AccountMember::PAPEL_OPERADOR]);
     $admin = clientesAdmin();
 
+    // Só a conta da equipe casa (e o membro não é "pessoa sem conta"): a busca abre a ficha do dono.
     foreach (['ricardo.assistente', 'Assistente'] as $termo) {
-        $html = $this->actingAs($admin)->get('/app/admin/clientes?q='.urlencode($termo))->assertOk()
-            ->assertSee('Escritório Com Equipe')
-            ->assertDontSee('Escritório Sem Ninguém')
-            ->assertDontSee('Nenhuma conta encontrada')
-            ->assertDontSee('Pessoas sem conta')
-            ->getContent();
-
-        expect(clientesTexto($html, 'nav', 'clientes-filtros'))->toStartWith('Todas 1 ');
+        $this->actingAs($admin)->get('/app/admin/clientes?q='.urlencode($termo))
+            ->assertRedirect(route('app.admin.cliente', $donoEquipe));
     }
+
+    // Num recorte, a mesma busca mostra a lista com a conta da equipe e o chip Todas com 1.
+    $html = $this->actingAs($admin)->get('/app/admin/clientes?segmento=gratuito&q=Assistente')->assertOk()
+        ->assertSee('Escritório Com Equipe')
+        ->assertDontSee('Escritório Sem Ninguém')
+        ->assertDontSee('Pessoas sem conta')
+        ->getContent();
+    expect(clientesTexto($html, 'nav', 'clientes-filtros'))->toStartWith('Todas 1 ');
+});
+
+it('busca com uma conta só abre a ficha do dono', function () {
+    [$dono] = clientesConta('Escritório Único');
+    clientesConta('Imobiliária Vizinha');
+
+    $this->actingAs(clientesAdmin())->get('/app/admin/clientes?q='.urlencode('Único'))
+        ->assertRedirect(route('app.admin.cliente', $dono));
+});
+
+it('busca segue na lista com recorte, com mais de uma conta ou com pessoa sem conta', function () {
+    clientesConta('Escritório Único');
+    $admin = clientesAdmin();
+
+    // Com recorte escolhido, o admin pediu a lista.
+    $this->actingAs($admin)->get('/app/admin/clientes?segmento=gratuito&q='.urlencode('Único'))->assertOk();
+
+    // Duas contas: a lista decide.
+    clientesConta('Escritório Duplo');
+    $this->actingAs($admin)->get('/app/admin/clientes?q=Escritório')->assertOk()
+        ->assertSee('Escritório Único')->assertSee('Escritório Duplo');
+
+    // Uma conta e uma pessoa sem conta: as duas aparecem.
+    User::factory()->create(['name' => 'Único', 'sobrenome' => 'Sem Conta']);
+    $this->actingAs($admin)->get('/app/admin/clientes?q='.urlencode('Único'))->assertOk()
+        ->assertSee('Escritório Único')->assertSee('Pessoas sem conta')->assertSee('Único Sem Conta');
 });
 
 it('busca longa é cortada em 120 caracteres', function () {
