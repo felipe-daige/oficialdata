@@ -58,6 +58,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
   const familiaDaEspera = lote => temDetalhe(lote.familia) ? lote.familia : lote.familiaTela;
   function cenaDaEspera(lote) {
     const familia = familiaDaEspera(lote);
+    if (familia === "matricula") return; // A jornada depende do estado do pedido.
     if (familia && !lote.descobrir && EstudioTela.tem("processando:" + familia)) return familia;
   }
   const fontesDaRede = rede => (rede?.alvos || []).flatMap(a => a.fontes || []).filter(f => f.estado !== "nao_aplicada");
@@ -132,7 +133,8 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
       if (grupo.every(x => x.texto === primeira.texto)) return { ...primeira, respondida, quantidade: null,
         veredito: grupo.every(x => x.veredito === primeira.veredito) ? primeira.veredito : null };
       const avisos = grupo.some(x => x.tom === "aviso");
-      return { nome: primeira.nome, respondida, texto: avisos ? "Com Ressalvas" : "Resposta Recebida", tom: avisos ? "aviso" : "ok" };
+      return { ...primeira, respondida, quantidade: null, veredito: null,
+        texto: avisos ? "Com Ressalvas" : "Resposta Recebida", tom: avisos ? "aviso" : "ok" };
     });
   }
 
@@ -161,6 +163,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
   // "concluido" no cache pode ser só o fim de uma etapa. A rede lê o lote no banco.
   const situacaoDo = r => r.status === "concluido" && r.rede?.status ? r.rede.status : r.status;
   const encerrou = r => ["erro", "falha", "timeout", "finalizado", "concluido"].includes(situacaoDo(r));
+  const doCartorio = f => /^registradores_/.test(f.chave);
   function resumo(lote, r) {
     const status = situacaoDo(r);
     const erro = ["erro", "falha", "timeout"].includes(status);
@@ -178,11 +181,13 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     // Uma pendência sobrevive ao fechamento do lote. Só a rede confirma o
     // retorno da fonte. O resultado parcial continua no mesmo acompanhamento.
     const fila = fontes.some(f => f.estado === "aguardando_retorno");
-    const emissao = fontes.some(f => f.estado === "em_emissao");
+    const emitindo = fontes.filter(f => f.estado === "em_emissao");
+    const emCurso = emitindo.length ? emitindo : fontes.filter(f => f.ativa);
+    const cartorio = !lote.descobrir && emCurso.length > 0 && emCurso.every(doCartorio);
     // O CCIR pode chegar depois do fechamento. A gaveta rural mostra o que
     // já chegou e mantém o mesmo acompanhamento da fila.
     const telaFila = familiaDaEspera(lote) === "rural" ? (encerrado ? "resultado:rural" : null) : (encerrado ? "parcial" : "fila");
-    const tela = fila ? telaFila : emissao ? "emissao" : null;
+    const tela = fila ? telaFila : emitindo.length ? "emissao" : null;
     const filaRural = tela === "resultado:rural" && fontes.find(f =>
       f.estado === "aguardando_retorno" && (fontesRurais[f.chave] || fontesRurais[f.executada]));
     const final = encerrado && !tela;
@@ -208,7 +213,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     const vazio = final && !erro && (!temDetalhe(lote.familia) || lote.familia === "rural") &&
       (!r.rede?.total_alvos || r.rede.total_alvos === alvos.length) && ausencia(alvos, fim);
     return {
-      final, fontes, erro, tela: vazio ? "vazio" : tela, vazio, filaRural,
+      final, fontes, erro, cartorio, tela: vazio ? "vazio" : tela, vazio, filaRural,
       ...(final && lote.familia === "bens" && alvos.length === 1 && !(r.rede.total_alvos > 1) &&
         { titular: { nome: alvos[0].nome, documento: alvos[0].documento } }),
       processos: lote.familia === "processos" || lote.simbolo === "processo",
@@ -662,7 +667,8 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     // ausente ainda precisa da tela genérica, sem dados de imóvel.
     const tipo = propria ? cena || lote.familia
       : lote.simbolo === lote.familia && temDetalhe(lote.familia) ? "doc" : lote.simbolo;
-    const molde = lote.dados.tela || (final ? "resultado:" : "processando:") + tipo;
+    const cartorio = lote.dados.cartorio && (!lote.dados.tela || lote.dados.tela === "emissao");
+    const molde = cartorio ? "processando:matricula" : lote.dados.tela || (final ? "resultado:" : "processando:") + tipo;
     // A lista simples dá lugar à cena da família, ou à sequência, quando a rede a revela.
     const novaCena = !final && !!lote.tela && (!lote.dados.tela || sequencia) && cena !== lote.cena;
     lote.cena = cena;
@@ -758,7 +764,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
   }
   function atualizar(lote, dados) {
     const mudou = lote.dados.fontes !== dados.fontes;
-    const trocouTela = lote.dados.tela !== dados.tela || lote.dados.filaRural?.chave !== dados.filaRural?.chave ||
+    const trocouTela = lote.dados.tela !== dados.tela || lote.dados.cartorio !== dados.cartorio || lote.dados.filaRural?.chave !== dados.filaRural?.chave ||
       (!dados.tela && lote.cena !== cenaDaEspera(lote));
     lote.dados = dados;
     if (lote.avisoRural) {
@@ -790,6 +796,13 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
         return;
       }
       return detalhar(lote);
+    }
+    // Só carimbe a entrega quando a rede confirmar o sucesso de cada pedido em emissão.
+    if (aberto === lote && lote.tela?.el.dataset.tela === "processando:matricula" && !lote.fimDaCena && !lote.terminal.erro &&
+        lote.dados.fontes.filter(f => doCartorio(f) && (f.ativa || f.estado === "em_emissao")).every(f =>
+          lote.terminal.fontes.some(r => r.chave === f.chave && r.respondida && r.tom === "ok" && r.texto !== "Nada Encontrado"))) {
+      lote.tela.recebe({ ...lote.dados, chegou: true });
+      lote.fimDaCena = Date.now() + (matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1500);
     }
     // O último status pode fechar o lote e entregar a última fonte de uma vez.
     // Mostre o último carimbo ou a soma antes de trocar a cena pelo resultado.
@@ -980,7 +993,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     lote.relerDocumentos = Date.now() + 60000;
     try {
       const r = await lerStatus(lote.id, leitura.signal, "?espera_documentos=1");
-      if (lote.leitura !== leitura || !r?.success || !Array.isArray(r.espera_documentos?.itens)) return;
+      if (lote.leitura !== leitura || lote.terminal || !r?.success || !Array.isArray(r.espera_documentos?.itens)) return;
       const documentos = r.espera_documentos.itens.filter(item => item.lote_id === lote.id);
       atualizar(lote, { ...lote.dados, documentos });
     } catch { /* O status continua acompanhando a emissão mesmo sem a previsão. */ }
@@ -1041,6 +1054,8 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
         }
         // Com várias pessoas a cena anda só com a rede, sem leitura de detalhe.
         const espera = !lote.varios && familiaDaEspera(lote);
+        if (dados.cartorio && !lote.varios)
+          dados.pessoa = lote.apoio?.replace(/^Para /, "");
         if (emSequencia) {
           // Uma leitura a cada nova fonte recebida, nunca com mais de uma pessoa.
           lote.ultimoStatus = r;

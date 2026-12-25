@@ -79,8 +79,8 @@
     return dia + " às " + data.toLocaleTimeString("pt-BR", { timeZone: fuso, hour: "2-digit", minute: "2-digit" });
   }
 
-  function pedidos({ fontes, documentos = [] }) {
-    return fontes.filter(f => f.estado === "em_emissao").flatMap(f => {
+  function pedidos({ fontes, documentos = [] }, incluir = f => f.estado === "em_emissao") {
+    return fontes.filter(incluir).flatMap(f => {
       const chave = f.chave.replace(/_direta$/, "");
       const itens = documentos.filter(d => d.chave === chave);
       const registro = chave.startsWith("registradores_") || chave === "pesquisa_previa_bens";
@@ -90,7 +90,7 @@
         const ate = dataHora(d.previsao_iso);
         const horas = Math.ceil((Date.parse(d.previsao_iso) - Date.now()) / 3600000);
         return {
-          nome: f.nome, alvo: d.alvo, destino, inicio: d.inicio, ate,
+          nome: f.nome, alvo: d.alvo, local: d.local, emitindo: f.estado === "em_emissao", destino, inicio: d.inicio, ate,
           prazo: registro ? "Prazo do Cartório" : "Prazo da Fonte",
           preparo: d.finalizando ? "Finalizando Entrega" : registro ? "Cartório Preparando" : "Em Emissão",
           faltam: !ate ? "" : d.atrasado || horas <= 0 ? "Prazo Ultrapassado" : horas === 1 ? "Falta 1 h" : "Faltam " + horas + " h",
@@ -125,6 +125,49 @@
     }
   }
   EstudioTela.definir("emissao", Emissao);
+
+  const horaCartorio = data => data.toLocaleTimeString("pt-BR", { timeZone: fuso, hour: "2-digit", minute: "2-digit" });
+  class Cartorio extends EstudioTela.Processando {
+    static molde = `<div class="estadoConsulta cenaCartorio">
+      <h3 role="status">{{titulo}}</h3>
+      <sc-for list="{{pedidos}}" as="p">
+        <sc-if value="{{varios}}"><h3>{{p.nome}}<span class="apoio">{{p.alvo}}</span></h3></sc-if>
+        <div class="jornadaCartorio {{fase}}">
+          <div class="trilhoCartorio" aria-hidden="true"></div>
+          <div class="parada"><span data-arte="voce"></span><b>Você</b><span>Pediu</span></div>
+          <div class="parada"><span data-arte="central"></span><b>Central dos Cartórios</b><span>Encaminha</span></div>
+          <div class="parada"><span data-arte="cartorioJornada"></span><b>Cartório</b><span>{{p.local}}</span></div>
+          <div class="parada"><span data-arte="fichaPasta"></span><b>{{ficha}}</b><span>Guarda</span></div>
+          <div class="selosCartorio">
+            <sc-if value="{{p.emitindo}}"><span class="seloCartorio">{{p.enviado}}</span><span class="seloCartorio">Recebido</span></sc-if>
+            <sc-if value="{{chegou}}"><span class="seloCartorio pronta">Pronta {{hora}}</span></sc-if>
+          </div>
+          <sc-if value="{{chegou}}"><span class="chegou" aria-hidden="true">${visto}</span></sc-if>
+          <i class="papelCartorio" aria-hidden="true"></i>
+        </div>
+        <sc-if value="{{p.ate}}"><div class="prazoCartorio">
+          <span class="apoio">Prazo do Cartório</span><b>{{p.faltam}}</b><span class="apoio">Até {{p.ate}}</span>
+        </div></sc-if>
+      </sc-for>
+      <p class="apoio">{{apoio}}</p>
+    </div>`;
+    valores() {
+      const { chegou, pessoa, mensagem } = this.dados;
+      const lista = pedidos(this.dados, f => /^registradores_/.test(f.chave) && (f.ativa || f.estado === "em_emissao")).map(p => {
+        const hora = p.inicio?.match(/(\d{2})[:h](\d{2})/);
+        return { ...p, local: p.local || "Emite e Assina", enviado: hora ? "Enviado " + hora[1] + ":" + hora[2] : "Enviado" };
+      });
+      const emitindo = lista.some(p => p.emitindo);
+      return {
+        pedidos: lista, varios: lista.length > 1, ficha: pessoa ? "Ficha de " + pessoa : "Ficha",
+        titulo: chegou ? "Matrícula Chegou" : emitindo ? "Cartório Preparando" : "Preparando o Pedido",
+        fase: chegou ? "entregue" : emitindo ? "preparando" : "enviando",
+        chegou, hora: chegou && horaCartorio(new Date()),
+        apoio: chegou ? "Documento recebido." : mensagem === "Reconectando" ? mensagem : emitindo ? "Pode fechar, avisamos no sino." : mensagem,
+      };
+    }
+  }
+  EstudioTela.definir("processando:matricula", Cartorio);
 
   class NadaEncontrado extends EstudioTela.Resultado {
     static molde = `<div class="estadoConsulta">

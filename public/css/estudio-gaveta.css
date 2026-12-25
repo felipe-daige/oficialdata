@@ -217,6 +217,139 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu .22s ease reverse both; }
 .gaveta .prazoDocumento .fundo { fill: var(--ilustra-fundo, var(--pale)); }
 .gaveta .prazoDocumento .telhado { fill: light-dark(#f2a33a, #f5b04e); }
 .gaveta .prazoDocumento b { display: block; font-size: 26px; letter-spacing: -.03em; line-height: 1.1; }
+/* O trilho percorre os centros das quatro colunas. O nome e o local podem quebrar linha. */
+.gaveta .cenaCartorio { text-align: center; }
+.gaveta .jornadaCartorio {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: 1fr auto;
+  position: relative;
+  gap: 23px 0;
+  padding: 24px 0 18px;
+  background: var(--bg);
+  border-radius: 16px;
+  color: var(--ink);
+  font-size: 14px;
+}
+.gaveta .trilhoCartorio {
+  position: absolute;
+  inset: 112px 12.5% auto;
+  border-top: 3px dashed var(--edge);
+}
+.gaveta .trilhoCartorio::after {
+  content: "";
+  display: block;
+  background: var(--blue);
+  height: 3px;
+  margin-top: -3px;
+  transform-origin: left;
+  transform: scaleX(.6667);
+}
+.gaveta .enviando .trilhoCartorio::after { transform: scaleX(0); }
+.gaveta .entregue .trilhoCartorio::after { transform: scaleX(1); }
+.gaveta .jornadaCartorio .parada {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 0 3px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.gaveta .parada [data-arte] { display: grid; place-items: end center; height: 78px; width: 100%; margin-bottom: 20px; }
+.gaveta .parada svg { width: min(78px, 100%); height: auto; color: var(--ilustra-traco, var(--blue)); }
+.gaveta .parada .sheet { fill: var(--paper); }
+.gaveta .parada .wash { fill: var(--pale); }
+.gaveta .parada .solid { fill: var(--blue); }
+.gaveta .parada span { color: var(--sub); }
+.gaveta .selosCartorio {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
+  justify-items: center;
+  gap: 6px;
+  padding: 0 8px;
+}
+.gaveta .jornadaCartorio .seloCartorio {
+  border: 2px solid currentColor;
+  color: var(--hint);
+  background: var(--paper);
+  padding: 4px 3px;
+  font-weight: 700;
+  border-radius: 6px;
+  transform: rotate(-5deg);
+}
+.gaveta .jornadaCartorio .seloCartorio.pronta, .gaveta .jornadaCartorio .chegou { color: var(--conforme, var(--blue)); }
+.gaveta .jornadaCartorio .chegou {
+  position: absolute;
+  top: 26px;
+  left: 87.5%;
+  margin-left: 6px;
+  padding: 4px;
+  display: grid;
+  background: var(--paper);
+  border: 2px solid;
+  border-radius: 50%;
+}
+.gaveta .papelCartorio {
+  position: absolute;
+  top: 72px;
+  left: 62.5%;
+  margin-left: -12px;
+  width: 24px;
+  height: 30px;
+  border: 2px solid var(--blue);
+  background: var(--paper);
+  border-radius: 4px;
+  box-shadow: var(--shadow);
+}
+.gaveta .papelCartorio::before {
+  content: "";
+  position: absolute;
+  inset: 6px 4px;
+  background: repeating-linear-gradient(var(--line) 0 2px, transparent 2px 5px);
+}
+.gaveta .enviando .papelCartorio { left: 12.5%; }
+.gaveta .entregue .papelCartorio { left: 87.5%; }
+.gaveta .prazoCartorio {
+  padding: 14px;
+  display: grid;
+  text-align: left;
+  gap: 3px;
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+}
+.gaveta .prazoCartorio b { font-size: 22px; }
+.gaveta .cenaCartorio .apoio { font-size: 14px; }
+@media (prefers-reduced-motion: no-preference) {
+  .gaveta .trilhoCartorio::after { transition: transform 1.2s var(--entra); }
+  .gaveta .preparando .janela { animation: cartorio-janela 1.4s ease-in-out infinite; }
+  .gaveta .preparando .janela:nth-of-type(2n) { animation-delay: .5s; }
+  .gaveta .preparando .janela:nth-of-type(3n) { animation-delay: .9s; }
+  .gaveta .preparando .onda { animation: cartorio-onda 1.6s ease-out infinite; transform-origin: 39px 22px; }
+  .gaveta .preparando .onda + .onda { animation-delay: .5s; }
+  .gaveta .jornadaCartorio .seloCartorio { animation: cartorio-bate .42s var(--entra) both; }
+  .gaveta .preparando .papelCartorio { animation: cartorio-boia 1.5s ease-in-out infinite; }
+  .gaveta .entregue .papelCartorio { animation: cartorio-viaja 1.2s var(--entra) both; }
+  .gaveta .jornadaCartorio .chegou { animation: cartorio-bate .42s .9s var(--entra) both; }
+}
+@keyframes cartorio-janela { 50% { opacity: .3; } }
+@keyframes cartorio-onda {
+  from { opacity: 0; transform: scale(.6); }
+  40% { opacity: 1; }
+  to { opacity: 0; transform: scale(1.25); }
+}
+@keyframes cartorio-bate {
+  from { transform: rotate(-6deg) scale(1.7); opacity: 0; }
+  60% { transform: rotate(-6deg) scale(.94); opacity: 1; }
+}
+@keyframes cartorio-boia { 50% { transform: translateY(-9px) rotate(4deg); } }
+@keyframes cartorio-viaja {
+  from { left: 62.5%; transform: translateY(-14px) rotate(-6deg); }
+  to { left: 87.5%; transform: translateY(-4px); }
+}
+
 .gaveta .etapasDocumento { list-style: none; margin: 6px 0 0; padding: 0; font-size: 14px; }
 .gaveta .etapasDocumento li { position: relative; display: flex; gap: 12px; padding-bottom: 18px; }
 .gaveta .etapasDocumento li:not(:last-child)::before {

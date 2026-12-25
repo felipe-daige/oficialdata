@@ -168,35 +168,70 @@ async function testarEspera(opcoes, comPrazo) {
     const l = consulta(amostra, "Matrícula de Imóvel", "home");
     await testar(opcoes, [l], async ({ p, g, pilula, conferir }) => {
         await pilula.click();
-        const etapas = g.locator(".etapasDocumento");
-        await etapas.getByText("21/12/2026 às 11h30").waitFor();
-        assert.equal(await g.locator(".etapas [aria-current]").innerText(), "Consultando");
-        assert.deepEqual(await etapas.locator("b").allInnerTexts(),
-            ["Pedido Enviado e Recebido", "Cartório Preparando", "Matrícula Pronta"]);
-        assert.equal(await etapas.locator("[aria-current] .bolinha").evaluate(el =>
-            el.getAnimations().some(a => a.animationName === "gaveta-gira")), !opcoes.reduzir);
+        const jornada = g.locator('[data-tela="processando:matricula"] .jornadaCartorio');
+        await jornada.getByText("Enviado 11:30").waitFor();
+        assert.equal(await jornada.locator(".parada").count(), 4);
+        assert.match(await g.locator(".etapas [aria-current]").textContent(), /Consultando/);
+        assert.deepEqual(await jornada.locator(".seloCartorio").allInnerTexts(), ["Enviado 11:30", "Recebido"]);
+        assert.equal(await jornada.locator(".janela").first().evaluate(el => el.getAnimations().length > 0), !opcoes.reduzir);
         if (comPrazo) {
-            const prazo = g.locator(".prazoDocumento");
-            assert.deepEqual(await prazo.locator("svg").evaluate(el => [el.clientWidth, el.clientHeight]), [92, 77]);
-            assert.deepEqual(await prazo.locator(".arteFamilia").evaluate(el => [el.offsetWidth, el.offsetHeight]), [92, 77]);
+            const prazo = g.locator(".prazoCartorio");
             assert.equal(await prazo.locator("b").innerText(), "Faltam 4 h");
             assert.deepEqual(await prazo.locator(".apoio").allInnerTexts(), ["Prazo do Cartório", "Até 21/12 às 15:30"]);
         } else {
-            assert.equal(await g.locator(".prazoDocumento").count(), 0);
+            assert.equal(await g.locator(".prazoCartorio").count(), 0);
             assert.doesNotMatch(await g.innerText(), /Até |Faltam|Prazo/);
         }
-        await conferir(comPrazo && "espera-longa");
+        assert.ok(await jornada.evaluate(el => {
+            const selos = [...el.querySelectorAll(".seloCartorio")].map(no => no.getBoundingClientRect());
+            return selos[0].right <= selos[1].left && selos[0].top >= el.querySelectorAll(".parada b")[3].getBoundingClientRect().bottom;
+        }));
+        await conferir(comPrazo ? "cartorio" : "cartorio-sem-prazo");
         await g.getByText("Fechar, a Espera Continua").click();
         await pilula.waitFor();
         assert.ok(await p.evaluate(id => sessionStorage.getItem("estudio:lote:test:" + id), l.info.id));
         if (comPrazo) await p.clock.fastForward("01:01:00");
         await pilula.click();
         if (comPrazo) await g.getByText("Faltam 3 h").waitFor();
-        else await etapas.waitFor();
+        else await jornada.waitFor();
         l.status = amostra.final;
+        if (!opcoes.reduzir) {
+            await jornada.locator(".chegou").waitFor();
+            assert.match(await jornada.locator(".pronta").innerText(), /^Pronta \d{2}:\d{2}$/);
+            if (prints) await g.screenshot({ path: prints + "/matricula-chegou-" + opcoes.width + "-" + opcoes.tema + ".png", animations: "disabled" });
+        }
         await g.locator(".resumo.ok").waitFor();
-        assert.equal(await etapas.count(), 0);
+        assert.equal(await jornada.count(), 0);
         assert.ok(l.leituras >= 2 && l.prazos >= 1 && l.prazos <= (comPrazo ? 2 : 1));
+    });
+}
+
+async function testarPedidoEmEnvio() {
+    const amostra = structuredClone(dados.estados.registradores_matricula);
+    const l = consulta(amostra, "Matrícula de Imóvel", "home");
+    l.status = structuredClone(l.status);
+    l.status.status = l.status.rede.status = "processando";
+    l.status.rede.alvos[0].fontes[0].estado = "processando";
+    await testar({ width: 390, tema: "claro" }, [l], async ({ g, pilula }) => {
+        await pilula.click();
+        const cartorio = g.locator('[data-tela="processando:matricula"]');
+        await cartorio.getByText("Preparando o Pedido").waitFor();
+        assert.equal(await cartorio.locator(".seloCartorio").count(), 0);
+        assert.equal(l.prazos || 0, 0);
+        l.status = amostra.emCurso;
+        await cartorio.getByText("Enviado 11:30").waitFor();
+    });
+}
+
+async function testarPesquisaPrevia() {
+    const amostra = structuredClone(dados.estados.registradores_matricula);
+    const fonte = amostra.emCurso.rede.alvos[0].fontes[0];
+    fonte.chave = fonte.executada = "pesquisa_previa_bens";
+    const l = consulta(amostra, "Pesquisa Prévia", "home");
+    await testar({ width: 390, tema: "claro" }, [l], async ({ g, pilula }) => {
+        await pilula.click();
+        await g.locator('[data-tela="emissao"] .etapasDocumento').waitFor();
+        assert.equal(await g.locator(".jornadaCartorio").count(), 0);
     });
 }
 
@@ -267,7 +302,7 @@ async function testarGrupo(opcoes, comEmissao) {
             assert.equal(await g.getAttribute("data-tamanho"), "largo");
             assert.equal(await g.locator("h2").innerText(), l.info.titulo);
             assert.equal(await g.locator(".kick").innerText(), "Para " + alvo);
-            assert.equal(await g.locator(".etapas [aria-current]").innerText(), etapa);
+            assert.equal(await g.locator(".etapas [aria-current]").textContent(), etapa);
             await p.keyboard.press("Escape");
             await g.waitFor({ state: "hidden" });
             await p.waitForSelector(".pilulas .pil:focus");
@@ -286,7 +321,7 @@ async function testarGrupo(opcoes, comEmissao) {
         await retomar(fila, "Marina Teles Andrade", "Consultando", ".fontesFila");
         await abrirLista(lotes.length);
         if (comEmissao) {
-            await retomar(emissao, "Marina Teles Andrade", "Consultando", ".prazoDocumento");
+            await retomar(emissao, "Marina Teles Andrade", "Consultando", ".prazoCartorio");
             await abrirLista(lotes.length);
         }
         // Uma resposta em segundo plano atualiza apenas a linha. Nem o foco nem
@@ -331,6 +366,8 @@ try {
         await testarVazio({ width: 390, tema: "escuro", reduzir: true }, arquivo, caso);
     }
     await testarFila({ width: 390, tema: "escuro", reduzir: true }, "certidoes");
+    await testarPedidoEmEnvio();
+    await testarPesquisaPrevia();
     await testarEspera({ width: 390, tema: "claro", reduzir: true }, false);
     console.log("Certidões e matrícula sem prazo com movimento reduzido OK");
 } finally {
