@@ -199,9 +199,8 @@ async function todosOsExemplos() {
         const u = r.url();
         if (!u.startsWith("data:") && !u.startsWith("http://localhost/images/") && u !== "http://localhost/") pedidos.push(atual + " " + u);
     });
-    // Fontes com família cujo exemplo ainda é só texto: o catálogo mostra o cartão de texto delas.
-    const soTexto = ["cnj_seeu_processos", "mte_certidao_debitos", "nirf_imovel", "pge_sp_cndt", "sefaz_mg_cadin",
-        "sefaz_mg_protesto", "siam_processos", "tse_processos"];
+    // Fonte com família cujo exemplo ainda é só texto: o catálogo mostra o cartão de texto dela.
+    const soTexto = ["pge_sp_cndt"];
     let n = 0;
     for (const [chave, pj] of chaves) {
         atual = chave + (pj ? " (pj)" : "");
