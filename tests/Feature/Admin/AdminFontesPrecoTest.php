@@ -32,10 +32,10 @@ it('fonte desativada no admin (ativo=false) some do catalogo de selecao', functi
 
 it('admin salva preco e desativa fonte; nao-admin bloqueado', function () {
     $comum = User::factory()->create(['is_admin' => false]);
-    $this->actingAs($comum)->get('/app/admin/fontes')->assertStatus(403);
+    $this->actingAs($comum)->get(route('app.admin.fontes.index'))->assertStatus(403);
 
     $admin = User::factory()->create(['is_admin' => true]);
-    $this->actingAs($admin)->get('/app/admin/fontes?q=PGFN')
+    $this->actingAs($admin)->get(route('app.admin.fontes.index', ['q' => 'PGFN']))
         ->assertOk()
         ->assertSee('Fontes e provedores')
         ->assertSee('Dívida Ativa: Lista de Devedores PGFN')

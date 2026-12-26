@@ -127,6 +127,7 @@ class AndamentoApi
         $iptu = null;
         $cib = null;
         $mapa = null;
+        $ccir = null;
         foreach (ConsultaResultado::with(['cliente', 'participante'])->whereIn('consulta_lote_id', $ids)->get() as $r) {
             $dados = (array) $r->resultado_dados;
             if (is_array($dados['cib_imovel'] ?? null)) {
@@ -134,6 +135,11 @@ class AndamentoApi
             }
             if (is_array($dados[DocumentosApi::MAPA] ?? null)) {
                 $mapa = self::mapa($dados[DocumentosApi::MAPA]);
+            }
+            foreach (['sncr_ccir_direta', DocumentosApi::CCIR] as $c) {
+                if ($ccir === null && is_array($dados[$c] ?? null) && $dados[$c] !== []) {
+                    $ccir = self::ccir($dados[$c]);
+                }
             }
             if (is_array($dados['cnd_imovel_municipal'] ?? null)) {
                 $iptu = $this->leitor->situacao($dados, 'cnd_imovel_municipal');
@@ -157,6 +163,9 @@ class AndamentoApi
         if ($mapa !== null) {
             return $mapa;
         }
+        if ($ccir !== null) {
+            return $ccir;
+        }
 
         return $ufs !== [] ? ['bens' => array_slice($bens, 0, 200), 'ufs' => $ufs] : ($iptu !== null ? ['situacao' => $iptu] : null);
     }
@@ -174,89 +183,65 @@ class AndamentoApi
             return ['encontrado' => false, 'mensagem' => (string) ($bloco['mensagem'] ?? 'Nenhum CIB foi localizado para este imóvel.'), 'aviso_dono' => $aviso];
         }
         $campos = ['cib', 'situacao', 'inscricao_imobiliaria', 'municipio', 'uf', 'ibge', 'endereco', 'cep', 'tipo_imovel', 'tipologia',
-            'ano_construcao', 'area_terreno', 'area_construida', 'area_privativa', 'area_comum', 'fracao_ideal', 'origem_dados'];
+            'ano_construcao', 'area_terreno', 'area_construida', 'area_privativa', 'area_comum', 'fracao_ideal', 'origem_dados',
+            // Imóvel rural (25/12/2026): `tipo_cadastro` = rural; no urbano esses campos saem nulos.
+            'tipo_cadastro', 'denominacao', 'localizacao', 'area_total_ha', 'codigo_incra', 'parcelas', 'georreferenciado', 'certificacao', 'certificacao_data'];
 
         return ['encontrado' => true] + array_combine($campos, array_map(fn ($c) => $bloco[$c] ?? null, $campos))
             + ['aviso_dono' => $aviso, 'consultado_em' => $bloco['consultado_em'] ?? null];
     }
 
     /**
-     * O mapa da propriedade como o parceiro mostra: uma frase por tema (`resumo` da fonte, na ordem dela) e a área.
-     * O detalhe (feições, operações de crédito, pessoas) fica no PDF: o CPF de terceiros não sai em campo.
+     * O CCIR como o parceiro mostra: o imóvel, a situação do certificado e as matrículas (cartório, CNS, número e área),
+     * que levam direto ao pedido da matrícula. Dos titulares saem nome, condição e percentual: o documento de
+     * co-titular é dado de terceiro e fica só no PDF do Incra.
      *
      * @return array<string, mixed>
      */
+    public static function ccir(array $bloco): array
+    {
+        if (($bloco['status_consulta'] ?? null) !== 'SUCESSO') {
+            return ['encontrado' => false, 'mensagem' => (string) ($bloco['mensagem'] ?? 'O Incra não emitiu o CCIR deste imóvel.')];
+        }
+        $d = (array) ($bloco['dados'] ?? []);
+        $id = (array) ($bloco['identificadores'] ?? []);
+        $campos = ['denominacao_imovel', 'municipio_sede', 'uf', 'localizacao_imovel', 'classificacao_fundiaria', 'area_total_ha',
+            'area_certificada_ha', 'area_registrada_ha', 'modulo_fiscal_ha', 'numero_modulos_fiscais', 'fracao_minima_parcelamento_ha',
+            'ultima_declaracao', 'exercicio', 'situacao_ccir', 'situacao_pagamento', 'data_lancamento', 'data_geracao_ccir',
+            'taxa_valor_total', 'cib_vinculado', 'car_vinculado'];
+
+        return ['encontrado' => true, 'codigo_imovel' => $id['codigo_imovel'] ?? null, 'numero_ccir' => $id['numero_ccir'] ?? null,
+            'numero_autenticidade' => $id['numero_autenticidade'] ?? null]
+            + array_combine($campos, array_map(fn ($c) => $d[$c] ?? null, $campos))
+            + ['matriculas' => array_values(array_map(fn ($r) => [
+                'local' => $r['cartorio_uf_municipio'] ?? null, 'cns' => $r['cns_oficio'] ?? null, 'matricula' => $r['matricula'] ?? null,
+                'data_registro' => $r['data_registro'] ?? null, 'area_ha' => $r['area'] ?? null,
+                'cartorio' => self::serventiaCcir((string) ($r['cns_oficio'] ?? '')),
+            ], array_filter((array) ($d['registros'] ?? []), 'is_array'))),
+                'titulares' => array_values(array_map(fn ($t) => ['nome' => $t['nome'] ?? null, 'condicao' => $t['condicao'] ?? null,
+                    'percentual' => $t['detencao_percentual'] ?? null], array_filter((array) ($d['titulares'] ?? []), 'is_array'))),
+                'consultado_em' => $bloco['consultado_em'] ?? null];
+    }
+
+    /**
+     * O cartório da matrícula do CCIR pelo CNS, como no mapa (CNJ + catálogo do ONR): o Incra imprime o CNS sem o zero
+     * à esquerda ("61606" é o 06.160-6), então completa para 6 dígitos. Sem resposta da CNJ, nulo: fica o `local`.
+     *
+     * @return array{cns: string, nome: string, cidade: string, uf: string, cartorio: ?int}|null
+     */
+    private static function serventiaCcir(string $cns): ?array
+    {
+        $digitos = (string) preg_replace('/\D/', '', $cns);
+        if ($digitos === '' || strlen($digitos) > 6) {
+            return null;
+        }
+
+        return rescue(fn () => app(\App\Services\Consultas\Cartorio\ServentiaPorCns::class)->resolver(str_pad($digitos, 6, '0', STR_PAD_LEFT)), null, report: false);
+    }
+
     public static function mapa(array $bloco): array
     {
-        $imovel = (array) ($bloco['imovel'] ?? []);
-        $car = $bloco['identificadores']['car'] ?? $imovel['car'] ?? null;
-        $prodes = (array) data_get($bloco, 'temas.prodes.feicoes', []);
-        $pessoas = (array) ($bloco['pessoas'] ?? []);
-
-        return [
-            'car' => $car,
-            'uf' => is_string($car) ? substr($car, 0, 2) : null,
-            'municipio' => $imovel['municipio'] ?? null,
-            'area_ha' => $imovel['area_sicar_ha'] ?? $imovel['area_calculada_ha'] ?? null,
-            'parcial' => (bool) ($bloco['parcial'] ?? false),
-            'resumo' => array_map(fn ($tema, $texto) => ['tema' => (string) $tema, 'texto' => (string) $texto],
-                array_keys((array) ($bloco['resumo'] ?? [])), array_values((array) ($bloco['resumo'] ?? []))),
-            // Desenho e números da tela do parceiro (25/12/2026): o contorno do CAR, as manchas de desmatamento depois
-            // do marco de 22/07/2008 (PRODES 2009 em diante) e cada tema com os registros, sem a geometria deles.
-            'contorno' => self::anel($imovel['geometria'] ?? null),
-            'manchas' => array_values(array_filter(array_map(
-                fn ($f) => (int) ($f['ano'] ?? 0) >= 2009 ? self::anel($f['geometria'] ?? null) : null, array_slice($prodes, 0, 40)))),
-            'resolucao_ha' => $imovel['resolucao_estimativa_ha'] ?? null,
-            'temas' => self::comCartorio(array_map(fn ($t) => array_diff_key((array) $t, ['feicoes' => 1, 'camadas_selecionadas' => 1, 'reserva' => 1])
-                + ['itens' => array_map(fn ($f) => array_diff_key((array) $f, ['geometria' => 1]), array_slice((array) ($t['feicoes'] ?? []), 0, 50))],
-                array_intersect_key((array) ($bloco['temas'] ?? []), \App\Services\Consultas\Geo\ConsultaMapaRural::TEMAS))),
-            'pessoas' => $pessoas === [] ? null : ['total' => (int) ($pessoas['total'] ?? 0), 'faltantes' => (array) ($pessoas['faltantes'] ?? []),
-                'lista' => array_slice((array) ($pessoas['lista'] ?? []), 0, 20)],
-            'consultado_em' => $bloco['consultado_em'] ?? null,
-        ];
-    }
-
-    /**
-     * Cada parcela do SIGEF ganha `cartorio` (nome, cidade, UF e número para o pedido de matrícula) pelo CNS, uma consulta
-     * por CNS (25/12/2026). Sem resposta da CNJ, a parcela segue só com o CNS.
-     */
-    private static function comCartorio(array $temas): array
-    {
-        $resolvidos = [];
-        foreach ($temas['sigef']['itens'] ?? [] as $i => $parcela) {
-            $cns = (string) ($parcela['cns'] ?? '');
-            if ($cns !== '') {
-                if (! array_key_exists($cns, $resolvidos)) {
-                    $resolvidos[$cns] = app(\App\Services\Consultas\Cartorio\ServentiaPorCns::class)->resolver($cns);
-                }
-                $temas['sigef']['itens'][$i]['cartorio'] = $resolvidos[$cns];
-            }
-        }
-
-        return $temas;
-    }
-
-    /**
-     * O anel externo da maior parte de um Polygon/MultiPolygon, em [lon, lat] com 5 casas (~1 m).
-     *
-     * @return list<array{0: float, 1: float}>|null
-     */
-    private static function anel(mixed $geo): ?array
-    {
-        $partes = match ($geo['type'] ?? null) {
-            'Polygon' => [$geo['coordinates'] ?? []],
-            'MultiPolygon' => $geo['coordinates'] ?? [],
-            default => [],
-        };
-        $anel = collect($partes)->map(fn ($p) => (array) ($p[0] ?? []))->sortByDesc(fn ($a) => count($a))->first() ?? [];
-        $pontos = [];
-        foreach ($anel as $p) {
-            if (is_numeric($p[0] ?? null) && is_numeric($p[1] ?? null)) {
-                $pontos[] = [round((float) $p[0], 5), round((float) $p[1], 5)];
-            }
-        }
-
-        return count($pontos) >= 4 ? $pontos : null;
+        return \App\Support\Consultas\MapaPropriedade::de($bloco);
     }
 
     /** A consulta avulsa não grava o plano da busca nacional: monta em memória, sem salvar. */

@@ -47,6 +47,9 @@ class RelatoriosApi
      */
     public function orcar(Account $conta, string $tipo, array $dados): array
     {
+        if ($tipo === 'imovel') {
+            PedidoRelatorioImovel::exigirModoDisponivel((int) $conta->id, $dados);
+        }
         $preco = $this->preco($conta->owner, $tipo, $dados);
         $motivo = $this->bloqueio($conta, $tipo, $dados, $preco['emolumento']);
 
@@ -61,6 +64,10 @@ class RelatoriosApi
      */
     public function pedir(Account $conta, string $tipo, array $dados, string $referencia, ?string $marca, ?float $emolumentoMax = null, ?array $marcaCliente = null): RelatorioPedido
     {
+        if ($tipo === 'imovel') {
+            PedidoRelatorioImovel::exigirModoDisponivel((int) $conta->id, $dados);
+        }
+
         return Cache::lock('relatorios-api:'.$conta->id, 60)->block(20, function () use ($conta, $tipo, $dados, $referencia, $marca, $emolumentoMax, $marcaCliente) {
             $owner = $conta->owner;
             if (($existente = RelatorioPedidoService::daReferencia($owner, $referencia)) !== null) {
@@ -124,10 +131,11 @@ class RelatoriosApi
             return ['nosso' => (float) $p['nosso'], 'emolumento' => (float) $p['emolumentos'], 'total' => (float) $p['total'],
                 'desconto_sobre' => (float) $p['nosso'], 'piso' => round((float) $p['custo_estimado'], 2)];
         }
-        $p = $this->imovel->orcar($owner, $dados)['preco'];
+        $orcamento = $this->imovel->orcar($owner, $dados);
+        $p = $orcamento['preco'];
 
         return ['nosso' => (float) $p['nosso'], 'emolumento' => (float) $p['emolumento'], 'total' => (float) $p['total'],
-            'desconto_sobre' => (float) $p['nosso'], 'piso' => round((float) $p['custo_estimado'], 2)];
+            'desconto_sobre' => round((float) $p['nosso'] - (float) ($p['adicional_'.$orcamento['modo']] ?? 0), 2), 'piso' => round((float) $p['custo_estimado'], 2)];
     }
 
     /** Por que não vende agora. Antes de o cliente do parceiro pagar: depois, o cartório não devolve. */

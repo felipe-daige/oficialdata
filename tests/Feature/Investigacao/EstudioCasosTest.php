@@ -1,9 +1,13 @@
 <?php
 
+use App\Models\BemEncontrado;
 use App\Models\ConsultaLote;
 use App\Models\ConsultaResultado;
 use App\Models\Participante;
 use App\Models\User;
+use App\Support\Bem;
+use App\Support\HoraBr;
+use App\Support\NomeFonte;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 
@@ -154,11 +158,12 @@ it('registra visto_em em ambas as aberturas sem mudar a revisão nem permitir su
     $id = casoEstudio($this->admin->id, $doc, 'Exemplo', 9);
     $url = CASOS_ESTUDIO.'/caso/'.$id;
     $abrir = fn () => $tela === 'resumo' ? $this->getJson(CASOS_ESTUDIO.'/resumo/'.$id.'?leitura=1') : $this->postJson($url);
-    $leitura = fn () => DB::table('investigacao_painel')->where('investigacao_id', $id)->value('layout->visto_em');
+    $leitura = fn () => marcasDoCaso($id)['visto'][$this->admin->id] ?? null;
     resultadoCasoEstudio($this->admin->id, $doc, ['cadastro_pf' => ['situacao_cadastral' => 'Regular']], 1);
     $this->getJson(LISTA_CASOS.'1')->assertJsonPath('casos.0.situacao', 'novidade');
     $this->assertDatabaseCount('investigacao_painel', 0);
-    $abrir()->assertOk()->assertJsonPath('revisao', 0)->assertJsonMissingPath('layout.visto_em');
+    $abrir()->assertOk()->assertJsonPath('revisao', 0)->assertJsonMissingPath('layout.visto')
+        ->assertJsonMissingPath('layout.visto_em');
     expect($leitura())->toBe(now()->toISOString());
     $this->getJson(LISTA_CASOS.'1')->assertJsonPath('casos.0.situacao', 'andamento');
     $this->travel(2)->minutes();
@@ -445,14 +450,15 @@ it('arquiva sem apagar nem parar a consulta, tira dos outros filtros e desarquiv
 
 it('salvar o caso pelo quadro ou pelo resumo não apaga arquivado, responsável nem visto_em', function () {
     $membro = membroCasoEstudio($this->admin);
-    $id = casoEstudio($this->admin->id, '52998224725', 'Marcas', 2, ['nota' => 'Antes']);
+    $id = casoEstudio($this->admin->id, '52998224725', 'Marcas', 2, ['nota' => 'Antes', 'visto_em' => now()->toISOString()]);
     $url = CASOS_ESTUDIO.'/caso/'.$id;
-    $this->patchJson($url, ['arquivado' => true, 'responsavel' => $membro->id])->assertOk()
+    $this->patchJson($url, ['arquivado' => true, 'responsavel' => $membro->id, 'valor_divida' => 100])->assertOk()
         ->assertJsonPath('responsavel', ['id' => $membro->id, 'nome' => 'Bruna Costa']);
     $quadro = $this->postJson($url)->assertOk()->assertJsonMissingPath('layout.arquivado')
-        ->assertJsonMissingPath('layout.responsavel')->assertJsonMissingPath('layout.visto_em')->json();
-    $marcas = array_intersect_key(marcasDoCaso($id), array_flip(['arquivado', 'responsavel', 'visto_em']));
-    expect($marcas)->toHaveKeys(['arquivado', 'responsavel', 'visto_em']);
+        ->assertJsonMissingPath('layout.responsavel')->assertJsonMissingPath('layout.visto_em')
+        ->assertJsonMissingPath('layout.visto')->assertJsonMissingPath('layout.valor_divida')->json();
+    $marcas = array_intersect_key(marcasDoCaso($id), array_flip(['arquivado', 'responsavel', 'visto_em', 'visto', 'valor_divida']));
+    expect($marcas)->toHaveKeys(['arquivado', 'responsavel', 'visto_em', 'visto', 'valor_divida']);
 
     $this->putJson($url, ['layout' => ['nota' => 'Depois'] + (array) $quadro['layout'], 'revisao' => 0])->assertOk();
     $this->putJson($url, ['resumo' => true, 'layout' => ['situacao' => 'concluido'], 'revisao' => 1])->assertOk();
@@ -547,4 +553,156 @@ it('acha o caso pelo endereço, empresa, CNPJ, placa, processo e matrícula acha
     $buscar('Cobrança', $marina, null);
     $this->getJson(LISTA_CASOS.'1&q=acacias')->assertJsonPath('casos.0.achado_busca.chave', 'cadastro_quod');
     $this->getJson(LISTA_CASOS.'1&q=Rua das Flores')->assertOk()->assertJsonCount(0, 'casos');
+});
+
+it('só devolve a leitura quando pedida e marca o Novo com o visto anterior de quem lê', function () {
+    $u = $this->admin->id;
+    $doc = '52998224725';
+    $id = casoEstudio($u, $doc, 'Exemplo', 9);
+    resultadoCasoEstudio($u, $doc, ['protestos' => ['nada_consta' => true]], 3);
+    $url = CASOS_ESTUDIO.'/resumo/'.$id;
+
+    $this->getJson($url)->assertOk()->assertJsonMissingPath('leitura');
+    $this->assertDatabaseCount('investigacao_painel', 0);
+    $primeira = $this->getJson($url.'?leitura=1')->assertOk()->assertJsonPath('leitura.raiz.documento', $doc)
+        ->assertJsonPath('leitura.valor_divida', null)->json('leitura');
+    expect(array_column(array_merge($primeira['perguntas'], $primeira['mais_perguntas']), 'novo'))->not->toContain(true)
+        ->and(marcasDoCaso($id)['visto'])->toBe([$u => now()->toISOString()]);
+
+    $this->travel(2)->minutes();
+    resultadoCasoEstudio($u, $doc, ['protestos' => ['nada_consta' => true]]);
+    $novo = fn () => collect($this->getJson($url.'?leitura=1')->assertOk()->json('leitura'))->only(['perguntas', 'mais_perguntas'])
+        ->flatten(1)->firstWhere('familia', 'dividas')['novo'];
+    $this->travel(1)->minute();
+    expect($novo())->toBeTrue();
+    expect($novo())->toBeFalse();
+});
+
+it('marca como visto o instante anterior à leitura, para o resultado que chega durante ela', function () {
+    $u = $this->admin->id;
+    $doc = '52998224725';
+    $id = casoEstudio($u, $doc, 'Exemplo', 9);
+    resultadoCasoEstudio($u, $doc, ['protestos' => ['nada_consta' => true]], 3);
+    $antes = now()->toISOString();
+    $andou = false;
+    // O relógio anda enquanto a leitura consulta os resultados.
+    DB::listen(function ($query) use (&$andou) {
+        if (! $andou && str_contains($query->sql, 'consulta_resultados')) {
+            $andou = true;
+            $this->travel(1)->minute();
+        }
+    });
+    $this->getJson(CASOS_ESTUDIO."/resumo/$id?leitura=1")->assertOk();
+    expect($andou)->toBeTrue()->and(marcasDoCaso($id)['visto'])->toBe([$u => $antes]);
+});
+
+it('guarda o visto de cada pessoa, sem um apagar o Resultado Novo do outro, e usa o visto antigo como reserva', function () {
+    $u = $this->admin->id;
+    $membro = membroCasoEstudio($this->admin);
+    $doc = '52998224725';
+    $agora = now()->toISOString();
+    $id = casoEstudio($u, $doc, 'Exemplo', 9, ['visto' => [$membro->id => $agora]]);
+    resultadoCasoEstudio($u, $doc, ['cadastro_pf' => ['situacao_cadastral' => 'Regular']], 1);
+    $antigo = casoEstudio($u, '11144477735', 'Antigo', 9, ['visto_em' => $agora]);
+    resultadoCasoEstudio($u, '11144477735', ['cadastro_pf' => ['situacao_cadastral' => 'Regular']], 1);
+    $situacoes = fn () => collect($this->getJson(LISTA_CASOS.'1')->assertOk()->json('casos'))->pluck('situacao', 'id')->all();
+
+    // O membro já viu; o titular não. O caso antigo só tem `visto_em`.
+    expect($situacoes())->toEqual([$id => 'novidade', $antigo => 'andamento']);
+    $this->travel(1)->minute();
+    $this->getJson(CASOS_ESTUDIO.'/resumo/'.$id.'?leitura=1')->assertOk();
+    expect(marcasDoCaso($id)['visto'])->toEqual([$membro->id => $agora, $u => now()->toISOString()])
+        ->and($situacoes())->toEqual([$id => 'andamento', $antigo => 'andamento']);
+});
+
+it('devolve todos os fatos da linha sem marcar a leitura, e não quebra no caso sem CPF ou CNPJ', function () {
+    $u = $this->admin->id;
+    $doc = '52998224725';
+    $id = casoEstudio($u, $doc, 'Exemplo', 9);
+    $resultado = resultadoCasoEstudio($u, $doc, ['cadastro_quod' => ['registros' => [
+        ['tipo' => 'Endereço', 'contato' => 'Rua das Acácias, 210, Campinas/SP', 'visto_em' => '10/12/2026'],
+    ]], 'protestos' => ['registros' => [['data_protesto' => '2025-08-19', 'valor_protestado' => 7340]]]], 1);
+    $resposta = $this->getJson(CASOS_ESTUDIO."/resumo/$id/linha")->assertOk()->assertJsonStructure(['eventos', 'total', 'provas']);
+    // A gaveta abre a prova pelo lote do resultado, e sabe de quem ele é.
+    expect($this->getJson(CASOS_ESTUDIO."/resumo/$id?leitura=1")->json("leitura.provas.{$resultado->id}"))
+        ->toBe(['lote' => $resultado->consulta_lote_id, 'documento' => $doc]);
+    expect($resposta->headers->get('Cache-Control'))->toContain('private', 'no-store')
+        ->and($resposta->json('total'))->toBe(count($resposta->json('eventos')))
+        ->toBe($this->getJson(CASOS_ESTUDIO."/resumo/$id?leitura=1")->json('leitura.linha.total'))
+        ->and($resposta->json("provas.{$resultado->id}"))->toBe(['lote' => $resultado->consulta_lote_id, 'documento' => $doc]);
+    DB::table('investigacao_painel')->delete();
+    $this->getJson(CASOS_ESTUDIO."/resumo/$id/linha")->assertOk();
+    $this->assertDatabaseCount('investigacao_painel', 0);
+
+    $semDocumento = DB::table('investigacoes')->insertGetId(['user_id' => $u, 'nome' => 'Só Nome', 'alvo_tipo' => 'nome',
+        'alvo_nome' => 'Maria Souza', 'alvo_nome_canonico' => 'MARIA SOUZA']);
+    $this->getJson(CASOS_ESTUDIO."/resumo/$semDocumento?leitura=1")->assertOk()->assertJsonPath('leitura', null);
+    $this->getJson(CASOS_ESTUDIO."/resumo/$semDocumento/linha")->assertOk()->assertExactJson(['eventos' => [], 'total' => 0]);
+});
+
+it('diz a fonte, a data e a prova do bem de outra pessoa do caso', function () {
+    $u = $this->admin->id;
+    [$doc, $outro] = ['52998224725', '11144477735'];
+    $id = casoEstudio($u, $doc, 'Exemplo');
+    $pessoa = DB::table('pessoas')->insertGetId(['user_id' => $u, 'documento' => $outro, 'nome' => 'João Souza']);
+    DB::table('investigacao_pessoa')->insert(['user_id' => $u, 'investigacao_id' => $id, 'pessoa_id' => $pessoa, 'raiz' => false]);
+    $resultado = resultadoCasoEstudio($u, $outro, ['historico_veicular' => ['veiculos' => [['placa' => 'FTR4E21']]]], 1);
+    BemEncontrado::create(['user_id' => $u, 'alvo_tipo' => 'participante', 'alvo_documento' => $outro, 'tipo' => Bem::TIPO_VEICULO, 'identificador' => 'FTR4E21',
+        'chave_bem' => 'FTR4E21', 'vinculo' => Bem::VINCULO_PROPRIETARIO, 'confianca' => Bem::CONFIANCA_INDICIO,
+        'fonte' => 'historico_veicular', 'consultado_em' => now()]);
+
+    $leitura = $this->getJson(CASOS_ESTUDIO."/resumo/$id?leitura=1")->assertOk()->json('leitura');
+    expect($leitura['bens']['outros'][0])->toMatchArray(['prova' => "{$resultado->id}:historico_veicular",
+        'fonte' => NomeFonte::de('historico_veicular'), 'data' => HoraBr::de($resultado->consultado_em, 'd/m/Y')])
+        ->and($leitura['provas'][$resultado->id])->toBe(['lote' => $resultado->consulta_lote_id, 'documento' => $outro]);
+});
+
+it('grava e apaga o valor da dívida, recusa negativo e texto', function () {
+    $u = $this->admin->id;
+    $id = casoEstudio($u, '52998224725', 'Cobrança', 1, ['nota' => 'fica']);
+    $url = CASOS_ESTUDIO.'/caso/'.$id;
+    $gravado = ['centavos' => 5200000, 'por' => $u, 'em' => now()->toISOString()];
+
+    $this->patchJson($url, ['valor_divida' => 5200000])->assertOk()->assertJsonPath('valor_divida.centavos', 5200000);
+    expect(marcasDoCaso($id)['valor_divida'])->toEqual($gravado)
+        ->and(marcasDoCaso($id)['nota'])->toBe('fica');
+    expect($this->getJson(CASOS_ESTUDIO."/resumo/$id?leitura=1")->assertOk()->json('leitura.valor_divida'))->toEqual($gravado);
+    // Outra marca não apaga o valor.
+    $this->patchJson($url, ['arquivado' => true])->assertOk()->assertJsonPath('valor_divida.centavos', 5200000);
+    foreach ([-1, 'muito', 100000000001, 10.5] as $ruim) {
+        $this->patchJson($url, ['valor_divida' => $ruim])->assertUnprocessable()->assertJsonValidationErrors('valor_divida');
+    }
+    $this->patchJson($url, [])->assertUnprocessable();
+    $this->patchJson($url, ['valor_divida' => null])->assertOk()->assertJsonPath('valor_divida', null);
+    expect(marcasDoCaso($id))->not->toHaveKey('valor_divida')->toHaveKey('arquivado');
+});
+
+it('não lê nem grava o caso de outra conta', function () {
+    $outra = User::factory()->create();
+    $id = casoEstudio($outra->id, '52998224725', 'Alheio');
+    $this->getJson(CASOS_ESTUDIO."/resumo/$id?leitura=1")->assertNotFound();
+    $this->getJson(CASOS_ESTUDIO."/resumo/$id/linha")->assertNotFound();
+    $this->patchJson(CASOS_ESTUDIO."/caso/$id", ['valor_divida' => 100])->assertNotFound();
+    $this->assertDatabaseCount('investigacao_painel', 0);
+});
+
+it('leva cada porta ao Resumo: casos da pessoa na lista e na ficha, e a Próxima Ação na lista', function () {
+    $u = $this->admin->id;
+    $doc = '52998224725';
+    $antigo = casoEstudio($u, $doc, 'Cobrança', 3, ['tarefa' => 'Avaliar a doação']);
+    $pessoa = DB::table('pessoas')->where(['user_id' => $u, 'documento' => $doc])->value('id');
+    $outro = DB::table('investigacoes')->insertGetId(['user_id' => $u, 'nome' => 'Compra de Imóvel', 'updated_at' => now()]);
+    DB::table('investigacao_pessoa')->insert([
+        ['user_id' => $u, 'investigacao_id' => $antigo, 'pessoa_id' => $pessoa, 'raiz' => true],
+        ['user_id' => $u, 'investigacao_id' => $outro, 'pessoa_id' => $pessoa, 'raiz' => false],
+    ]);
+    DB::table('pessoa_origens')->insert([
+        'user_id' => $u, 'pessoa_id' => $pessoa, 'tipo' => 'manual', 'referencia' => 'cadastro',
+        'papel' => 'Alvo', 'fonte' => 'Cadastro manual', 'evento' => hash('sha256', 'portas'), 'created_at' => now(),
+    ]);
+    $esperado = [['id' => $antigo, 'nome' => 'Cobrança'], ['id' => $outro, 'nome' => 'Compra de Imóvel']];
+    $this->getJson(CASOS_ESTUDIO.'/lista?modo=lista')->assertOk()->assertJsonPath('pessoas.0.casos_lista', $esperado);
+    $this->getJson(CASOS_ESTUDIO.'/ficha/'.$pessoa)->assertOk()->assertJsonPath('casos', $esperado);
+    $lista = collect($this->getJson(CASOS_ESTUDIO.'/lista?modo=casos&page=1')->assertOk()->json('casos'))->keyBy('id');
+    expect($lista[$antigo]['tarefa'])->toBe('Avaliar a doação');
 });

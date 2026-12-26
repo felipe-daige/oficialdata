@@ -14,7 +14,9 @@
     $anunciar = $modo === 'anunciar';
     // Meu imóvel está regular? (22/12/2026): quem pede é o dono, sem certidão de pessoa.
     $regular = $modo === 'regular';
-    $papel = ($anunciar || $regular) ? 'Dono' : 'Vendedor';
+    $rural = in_array($modo, \App\Services\Relatorios\ComposicaoImovel::MODOS_RURAIS, true);
+    $proprietario = in_array($modo, \App\Services\Relatorios\ComposicaoImovel::MODOS_COM_PROPRIETARIOS, true);
+    $papel = $proprietario ? 'Proprietário' : (($anunciar || $regular) ? 'Dono' : 'Vendedor');
     $cib ??= null;
     $conferenciaCib ??= null;
     $daFicha = (bool) (($marcaPdf ?? null)?->ficha);
@@ -38,7 +40,14 @@
 .ressalva-leitura p { margin: 0; }
 </style>
 @endpush
-@section('titulo', $regular ? 'Meu imóvel está regular?' : ($anunciar ? 'Pronto para anunciar' : ((($marcaPdf ?? null)?->ficha) ? 'Posso comprar?' : 'Compra de imóvel')))
+@section('titulo', match (true) {
+    $proprietario => \App\Services\Relatorios\PedidoRelatorioImovel::rotulo($modo),
+    $rural => 'Posso comprar esta terra?',
+    $regular => 'Meu imóvel está regular?',
+    $anunciar => 'Pronto para anunciar',
+    $daFicha => 'Posso comprar?',
+    default => 'Compra de imóvel',
+})
 @if(($marcaPdf ?? null)?->ficha)
 @section('cabecalho_direita', 'Matrícula '.($imovel['matricula'] ?? '-'))
 @endif
@@ -60,7 +69,9 @@ Matrícula {{ $imovel['matricula'] ?? '-' }} · {{ $imovel['municipio'] ?? '' }}
 @endsection
 @section('conteudo')
 @php $n = 0; @endphp
-@if($laudo)
+@if($rural)
+@include('reports.relatorio._terra-imovel', ['numeroTerra' => ++$n])
+@elseif($laudo)
 @include('reports.relatorio._laudo-imovel')
 @else
 @include('reports.relatorio._editorial-abertura', ['edicao' => $regular ? 'MEU IMÓVEL ESTÁ REGULAR?' : ($anunciar ? 'PRONTO PARA ANUNCIAR' : 'COMPRA DE IMÓVEL'), 'nomeAbertura' => 'Matrícula '.($imovel['matricula'] ?? '-'), 'documentoAbertura' => ($imovel['cartorio'] ?? '-').'º RI · '.($imovel['municipio'] ?? '').'/'.($imovel['uf'] ?? ''), 'abrangenciaAbertura' => $papel.': '.($nome ?: $pedido->documentoFormatado())])
@@ -68,7 +79,7 @@ Matrícula {{ $imovel['matricula'] ?? '-' }} · {{ $imovel['municipio'] ?? '' }}
 
 @include('reports.relatorio._editorial-resultado', ['numero' => ++$n, 'titulo' => 'Pontos para conferir', 'resultadoCor' => $semaforo['cor'], 'resultadoRotulo' => $semaforo['rotulo']])
 <div class="sintese-editorial">
-    <p class="nota">Fonte: Matrícula arquivada, leitura armazenada e consultas {{ $regular ? 'do CIB e da prefeitura' : ($anunciar ? 'do dono' : 'dos vendedores') }}. Emissão: {{ $emitidoEm }}. Cada resposta/ato mantém sua data nos detalhes.</p>
+    <p class="nota">Fonte: Matrícula arquivada, leitura armazenada e consultas {{ $regular ? 'do CIB e da prefeitura' : ($proprietario ? 'dos proprietários' : ($anunciar ? 'do dono' : 'dos vendedores')) }}. Emissão: {{ $emitidoEm }}. Cada resposta/ato mantém sua data nos detalhes.</p>
     @php
         $gruposGatilhos = \App\Support\Reports\SinteseFontesPdf::gatilhos($semaforo['gatilhos']);
     @endphp
@@ -84,7 +95,7 @@ Matrícula {{ $imovel['matricula'] ?? '-' }} · {{ $imovel['municipio'] ?? '' }}
     @endif
 </div>
 @include('reports.relatorio._editorial-indicadores', ['indicadores' => [
-    ['valor' => count(array_filter((array) ($conferencia['vendedores'] ?? []), fn ($v) => ($v['resultado'] ?? '') === 'confere')).'/'.count((array) ($conferencia['vendedores'] ?? [])), 'rotulo' => ($anunciar || $regular) ? 'Donos conferidos' : 'Vendedores conferidos', 'nota' => $papel.' × matrícula'],
+    ['valor' => count(array_filter((array) ($conferencia['vendedores'] ?? []), fn ($v) => ($v['resultado'] ?? '') === 'confere')).'/'.count((array) ($conferencia['vendedores'] ?? [])), 'rotulo' => ($anunciar || $regular || $proprietario) ? 'Donos conferidos' : 'Vendedores conferidos', 'nota' => $papel.' × matrícula'],
     ['valor' => $leituraDados !== null ? count($leituraDados['onus_vigentes'] ?? []) : '-', 'rotulo' => 'Ônus vigentes', 'nota' => $leituraDados !== null ? 'Constam na leitura' : 'Leitura indisponível'],
     ['valor' => count($semResposta), 'rotulo' => 'Fontes sem resposta', 'nota' => 'Cobertura ao final'],
 ]])
@@ -223,6 +234,7 @@ Matrícula {{ $imovel['matricula'] ?? '-' }} · {{ $imovel['municipio'] ?? '' }}
 @endforeach
 @endunless
 
+@if(! $rural || $prefeitura !== [])
 @include('reports.relatorio._secao', ['numero' => ++$n, 'titulo' => 'Prefeitura', 'icone' => 'predio'])
 @if($prefeitura !== [])
     <table class="table"><thead><tr><th style="width:60%">Consulta</th><th style="width:40%">Resultado</th></tr></thead><tbody>
@@ -232,12 +244,14 @@ Matrícula {{ $imovel['matricula'] ?? '-' }} · {{ $imovel['municipio'] ?? '' }}
     <p>Não temos consulta automática à prefeitura de {{ $municipioImovel ?: 'deste município' }}{{ $prefeituraSolicitada ? ' para este imóvel' : '' }}; {{ $regular ? 'tire na prefeitura' : 'peça '.($anunciar ? 'ao dono' : 'ao vendedor') }} a certidão negativa de débitos do IPTU.</p>
 @endif
 
-@unless($laudo)
-@include('reports.relatorio._secao', ['numero' => ++$n, 'titulo' => $regular ? 'Para deixar em ordem' : ($anunciar ? 'Antes de anunciar' : 'Checklist antes de assinar')])
+@endif
+
+@if(($rural && $checklist !== []) || (! $rural && ! $laudo))
+@include('reports.relatorio._secao', ['numero' => ++$n, 'titulo' => $rural ? 'Antes de assinar' : ($regular ? 'Para deixar em ordem' : ($anunciar ? 'Antes de anunciar' : 'Checklist antes de assinar'))])
 <table class="table"><tbody>
-@foreach($checklist as [$item, $porque])<tr><td style="width:6%"><span style="display:inline-block;width:3mm;height:3mm;border:0.8pt solid #0f1a29"></span></td><td><strong>{{ $item }}</strong><br><span class="nota">{{ $porque }}</span></td></tr>@endforeach
+@foreach($checklist as [$item, $porque])<tr><td style="width:6%"><span style="display:inline-block;width:3mm;height:3mm;border:0.8pt solid #0f1a29"></span></td><td><strong>{{ $item }}</strong>@if($porque !== '')<br><span class="nota">{{ $porque }}</span>@endif</td></tr>@endforeach
 </tbody></table>
-@endunless
+@endif
 
 @if($semResposta !== [] && ! $laudo)
     @include('reports.relatorio._secao', ['numero' => ++$n, 'titulo' => 'Fontes que não responderam'])

@@ -19,7 +19,7 @@ it('bloqueia usuário não-admin com 403', function () {
     actingAs($u)->get('/app/admin')->assertStatus(403);
 });
 
-it('admin vê o dashboard de analytics', function () {
+it('admin vê a Central antiga em /app/admin/central', function () {
     $admin = User::factory()->create(['is_admin' => true]);
     AdminPendencia::create([
         'titulo' => 'Pendência vencida',
@@ -48,7 +48,7 @@ it('admin vê o dashboard de analytics', function () {
             'status_cor' => '#047857',
         ]);
 
-    $resposta = actingAs($admin)->get('/app/admin')->assertOk();
+    $resposta = actingAs($admin)->get('/app/admin/central')->assertOk();
     $html = $resposta->getContent();
 
     expect($html)->toContain('Central do dia')
@@ -64,12 +64,23 @@ it('admin vê o dashboard de analytics', function () {
         ->not->toContain('apexcharts.min.js');
 });
 
+it('o item Central do console antigo abre a Central antiga, não Hoje', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+
+    expect(\App\Support\AdminNav::grupos()['visao']['href'])->toBe('/app/admin/central')
+        ->and(\App\Support\AdminNav::grupoDoCaminho('/app/admin/central'))->toBe('visao');
+
+    $html = actingAs($admin)->get('/app/admin/central')->assertOk()->getContent();
+    preg_match('/<aside\b.*?<\/aside>/s', $html, $sidebar);
+    expect($sidebar[0] ?? '')->toMatch('/<a\b[^>]*href="\/app\/admin\/central"[^>]*>(?:(?!<\/a>).)*Central/s');
+});
+
 it('entrega somente o partial da visão geral para navegação SPA', function () {
     $admin = User::factory()->create(['is_admin' => true]);
 
     actingAs($admin)
         ->withHeader('X-Requested-With', 'XMLHttpRequest')
-        ->get('/app/admin')
+        ->get('/app/admin/central')
         ->assertOk()
         ->assertSee('Precisa de você agora')
         ->assertDontSee('<!DOCTYPE html>', false);

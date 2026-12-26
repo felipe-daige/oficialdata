@@ -54,13 +54,15 @@ liberada e token `consultas:todas`. Outra conta recebe `403`. Listas vazias = fe
 | `GET /v1/relatorios/opcoes` | cidades com IPTU, preço por estado da busca de bens e `escritura_ufs` (mapa do kit da escritura) | não |
 | `POST /v1/orcamento/relatorio-imovel` · `relatorio-bens` · `relatorio-inquilino` | `nosso`, `emolumento`, `total`, `desconto_sobre`, `piso`, `liberado`, `motivo` | não |
 | `POST /v1/relatorios/relatorio-imovel` · `relatorio-bens` · `relatorio-inquilino` | abre o relatório, `202` com o protocolo | sim, menos a conta isenta |
-| `GET /v1/relatorios/{protocolo}` | status, etapa, motivo, `devolvido`, `devolvido_cartorio`, `em_conferencia`, `documento_url` e, pronto, `resultado` (`semaforo`, `gatilhos[]{cor,texto}`, `termometro{faixa,contagens}`, `iptu_negativa`, `paginas`; no Posso comprar? (`modo=compra`) também `pessoas[]` e `processos_onus[]`, ver abaixo; no kit da escritura, `documentos[]` sem `semaforo`; no inquilino também `rotulo`, `fiador{cor,rotulo,gatilhos[]}` e `garantia`); no inquilino, `fiador_em_conferencia` (a matrícula do fiador ficou em conferência no cartório e o PDF saiu sem ela) e `fiador_documento_tardio` (ela chegou depois, e fica no pedido) | não |
+| `GET /v1/relatorios/{protocolo}` | status, etapa, motivo, `devolvido`, `devolvido_cartorio`, `em_conferencia`, `documento_url` e, pronto, `resultado` (`semaforo`, `gatilhos[]{cor,texto}`, `termometro{faixa,contagens}`, `iptu_negativa`, `paginas`; no Posso comprar? e nos modos rurais também `pessoas[]` e `processos_onus[]`, ver abaixo; no rural, `mapa`, `papeis`, `perguntas` e `antes_de_assinar`; no kit da escritura, `documentos[]` sem `semaforo`; no inquilino também `rotulo`, `fiador{cor,rotulo,gatilhos[]}` e `garantia`); no inquilino, `fiador_em_conferencia` (a matrícula do fiador ficou em conferência no cartório e o PDF saiu sem ela) e `fiador_documento_tardio` (ela chegou depois, e fica no pedido) | não |
 | `GET /v1/relatorios/{protocolo}/documento` | o PDF arquivado | não |
 | `POST /v1/relatorios/{protocolo}/marca` | relatório da Ficha pronto (`marca: ficha`): o PDF de novo com `marca_cliente` (nome, contato, logo em base64), montado do que já está guardado (`RelatorioComMarca`, sem consulta); o pedido e o PDF entregue não mudam; só para as contas de `api.relatorios.marca_ficha` (16/12/2026) | não |
 
-Imóvel: `modo` (`compra`, `anunciar` ou `escritura`), `imovel{matricula,cartorio,municipio,uf}`,
+Imóvel: `modo` (`compra`, `anunciar`, `escritura`, `vigia`, `regular`, `terra`, `arrendar`, `garantia`), `imovel{matricula,cartorio,municipio,uf}`,
 `vendedores[]{documento,nome,nascimento?,uf?}`, `iptu_prefeitura?`, `iptu_inscricao?`. `uf` do vendedor é o
-domicílio dele e só pesa no kit da escritura.
+domicílio dele. Em `modo=terra`, informe também `car` no formato UF-IBGE7-HASH32, com
+`nirf` opcional de oito dígitos e `ccir{codigo_imovel,uf_sede,municipio_sede}` opcional.
+Veja [o contrato do modo terra](#posso-comprar-esta-terra-25122026) e [as entradas de arrendamento e garantia](#arrendamento-e-garantia-rural).
 Bens: `documento`, `nome`, `finalidade`, `ufs[]`.
 Inquilino (R4, "Posso alugar?"): `documento`, `nome?`, `uf`, `aluguel`, `aceite` (só no pedido), `finalidade?`
 (padrão `relatorios.inquilino.finalidade_padrao`) e `fiador?{documento,nome,nascimento?,imovel{matricula,cartorio,municipio,uf}}`.
@@ -272,7 +274,8 @@ Pesquisa prévia, matrícula e inteiro teor avulsos, para a Ficha do Imóvel ven
 (`imovel{matricula,cartorio,municipio,uf}`, `solicitante{documento,nome}`), e `certidao-iptu`
 (`imovel{prefeitura,inscricao}`, `proprietario{documento,nome?}`; `prefeitura` é um `valor` de `cidades_iptu`
 em `GET /v1/relatorios/opcoes`), e `cib` (`imovel{cib}` ou `imovel{municipio,uf,inscricao}`,
-`solicitante?{documento?,nome?}`), e `mapa-propriedade` (`imovel{car}`, `solicitante?{documento?,nome?}`).
+`solicitante?{documento?,nome?}`), e `mapa-propriedade` (`imovel{car}`, `solicitante?{documento?,nome?}`), e `ccir`
+(`imovel{codigo,uf,municipio}`, `titular{documento,nome?,natureza?}`).
 
 - **Certidão de IPTU (07/12/2026):** é da prefeitura (`cnd_imovel_municipal`), não do cartório. Preço fechado de
   R$ 7,90 (`api.relatorios.preco_certidao_iptu`, Felipe), `emolumento` 0, sem desconto de plano
@@ -325,6 +328,22 @@ em `GET /v1/relatorios/opcoes`), e `cib` (`imovel{cib}` ou `imovel{municipio,uf,
       pronto para o pedido de matrícula; nulo quando a CNJ não respondeu ou o CNS não é de registro de imóveis.
   - Indeterminado (um tema fora do ar e nada achado) fecha sem PDF: `falhou`, `devolvido = preco`, nunca em
     conferência, motivo "Os órgãos públicos não responderam ao mapa da propriedade." quando a fonte não deu um.
+
+- **CCIR do Incra (25/12/2026):** o Certificado de Cadastro de Imóvel Rural pela tela pública do SNCR, por robô
+  próprio (`sncr_ccir`, caminho direto `sncr_ccir_direta`, `docs/provedores/incra/ccir.md`). Sem cartório e sem custo
+  de origem: preço fechado de R$ 4,90 (`api.relatorios.preco_ccir`); o lote abre a R$ 0. Entra pelo código do imóvel
+  no SNCR (13 números; fora disso, 422 "Confira o código do imóvel no Incra..."), UF e município da sede, e o
+  titular declarante, que é a pessoa do lote e que o Incra confere contra o cadastro. Titular PJ: `natureza` é a da
+  Receita ("Sociedade Anônima Fechada"); sem ela, sai do cadastro público do CNPJ. Titular PF não precisa.
+  - `pronto` com o PDF oficial do Incra. `resultado` traz `encontrado: true`, `codigo_imovel`, `numero_ccir`,
+    `numero_autenticidade`, `denominacao_imovel`, `municipio_sede`, `uf`, `localizacao_imovel`,
+    `classificacao_fundiaria`, as áreas em ha, `modulo_fiscal_ha`, `numero_modulos_fiscais`, `exercicio`,
+    `situacao_ccir`, `situacao_pagamento`, `taxa_valor_total`, `cib_vinculado`, `car_vinculado`, `matriculas[]`
+    {`local` ("MS/SONORA"), `cns`, `matricula`, `data_registro`, `area_ha`, `cartorio`} (`cartorio` como no mapa:
+    `cns`, `nome`, `cidade`, `uf` e o número; o CNS do Incra vem sem o zero e é completado; nulo sem resposta da CNJ) e `titulares[]` {`nome`, `condicao`, `percentual`}
+    (o documento do co-titular fica só no PDF).
+  - Recusa do Incra ("dados divergentes", imóvel inativo) ou robô parado: `falhou`, `devolvido = preco`, nunca em
+    conferência, com o recado do Incra no `motivo`. Orçamento com o robô parado: `liberado: false`.
 
 - **Preço = o do Gratuito na tela da OficialData** (Felipe, 03/12/2026): `PrecoOnr::detalhar` com `user_id` 0,
   nunca pelo plano da conta parceira. Taxa 29,90 (prévia e matrícula) ou 39,90 (inteiro teor), mais o cartório.
@@ -479,6 +498,9 @@ Doze consultas de pessoa previstas para venda avulsa pela Ficha conforme a dispo
 | `contatos-enderecos` | só `investigativa_cpf`, PF, R$ 19,90 (18/12/2026) | endereços sem data, telefones e e-mails, em laudo; exige `finalidade` e conta liberada |
 | `endereco-completo` | `cadastro_quod` + `investigativa_cpf`, PF, R$ 24,90 fechado (18/12/2026) | as duas juntas, com a data da Quod; exige `finalidade` e conta liberada |
 | `cpf-pelo-nome` | só `busca_cpf_por_nome`, R$ 9,90 (18/12/2026) | as pessoas que a base tem com aquele nome, em laudo; corpo sem `documento`; exige `finalidade` e conta liberada |
+| `ambiental` | `ambiental_documento` (embargos e autos do Ibama e do ICMBio, bases abertas, caminho nosso) + `ibama_debitos` quando a revenda voltar; sem estado (25/12/2026) | o PDF do lote |
+| `trabalho-escravo` | `sit_trabalho_escravo` (lista do MTE, base própria); sem estado (25/12/2026) | o PDF do lote |
+| `terras-sigef` | `sigef_parcelas` (parcelas certificadas no SIGEF em nome do CPF ou CNPJ, robô próprio); sem estado (25/12/2026) | o PDF do lote |
 | `debitos-federais` | `cnd_federal` (fora desde 02/12/2026: nasce indisponível) | a certidão |
 | `processos` | a busca nacional: as fontes de `EspecificacaoBuscaProcessualNacional::fontesPara` (sem estado; `uf` opcional e ignorado), R$ 4,90 fechado (`api.consultas_pessoa.preco_fixo`) rateado entre as fontes em partes iguais (o centavo que sobra vai de um em um). Inclui a Justiça do Trabalho (CEAT por região, `FonteForaDoCatalogo`) desde 15/12/2026; em `pessoas[]` toda fonte sai no tema `processos` | o PDF do lote |
 
@@ -612,6 +634,67 @@ Em `modo=compra`, `modo=anunciar` e `modo=escritura` (14/12/2026; o vigia tem bl
   tribunal não informa), `valor`, `partes[]`, `ultima_movimentacao{data,texto}`, `ato`, `tipo_onus`,
   `credor`. Até 5 por pedido.
 
+### Posso comprar esta terra? (25/12/2026)
+
+O modo `terra` usa as rotas de orçamento, pedido e acompanhamento de relatório do imóvel. A conta precisa
+também estar em `relatorios.terra.contas`, configurada com `RELATORIO_TERRA_CONTAS`. A lista vazia fecha o modo. Uma conta fora dela
+recebe 422 com o motivo “modo indisponível”. Vale a referência idempotente do pedido.
+
+O preço é o de `compra` mais `relatorios.terra.adicional` (`RELATORIO_TERRA_ADICIONAL`, padrão R$ 0), somado depois do desconto. A isenção
+da conta continua valendo.
+
+O resultado conserva os campos da compra, incluindo `pessoas[]` e `processos_onus[]`. Também devolve:
+
+- `mapa` com o formato de `mapa-propriedade` na API de documentos, incluindo contorno, manchas, temas, pessoas
+  e o cartório de cada parcela SIGEF quando identificado pelo CNS. Vem nulo quando o cruzamento do CAR
+  está indisponível.
+- `papeis{ccir,cafir}` com `{situacao,texto,informado}`. As situações são `nao_informado`, `sem_resposta` ou `localizado`. O texto do CCIR
+  traz a situação do certificado e do pagamento. O do CAFIR traz o veredito da fonte própria para o ITR.
+- `perguntas[]` com `dono`, `onus`, `ambiental`, `garantias`, `papeis`, `vendedor`, `divisa`, nessa ordem. Cada item traz `{chave,pergunta,cor,resposta,significa,fazer,fonte,trecho}`.
+  A cor pode ser verde, amarelo, vermelho ou cinza. Cinza indica dado ausente ou sem confirmação.
+- `antes_de_assinar[]` com um item por gatilho amarelo ou vermelho, em ordem de gravidade.
+
+O semáforo reúne os gatilhos de `compra` e os riscos próprios do modo rural. A cor final segue a
+maior gravidade. Perguntas em cinza nos temas `dono`, `onus`, `ambiental`, `garantias` e `vendedor`
+também geram um gatilho amarelo e um item em `antes_de_assinar[]` com a frase “Não deu para confirmar:” seguida da pergunta.
+Papéis opcionais ausentes e divisa sem cartório identificado ficam em cinza na pergunta.
+
+O PDF arquivado inclui o mapa e a seção A terra. A régua do semáforo e as fontes consultadas estão na
+[documentação do produto](../../produtos/relatorios/terra-comprar.md).
+
+### Arrendamento e garantia rural
+
+Os modos `arrendar` (Posso arrendar?) e `garantia` (A garantia rural está limpa?) usam o orçamento e o pedido de
+`relatorio-imovel` e o acompanhamento pelo protocolo. Em ambos, envie `imovel{matricula,cartorio,municipio,uf}`,
+`car` (UF-IBGE7-HASH32) e `proprietarios[]{documento,nome,nascimento?,uf?}` no formato dos vendedores da compra.
+O opcional `ccir{codigo,uf,municipio}` contém os 13 dígitos do imóvel no Incra e a UF e município da sede.
+O titular da consulta é o primeiro proprietário da lista. O pedido segue a regra da referência idempotente.
+
+A liberação é por conta em `RELATORIO_ARRENDAR_CONTAS` ou `RELATORIO_GARANTIA_CONTAS`, respectivamente.
+As listas vazias fecham os modos. Uma conta habilitada na API de relatórios e fora da lista do modo recebe
+`422` com o motivo “modo indisponível”. O preço é o de `compra` mais `RELATORIO_ARRENDAR_ADICIONAL` ou
+`RELATORIO_GARANTIA_ADICIONAL` (padrão R$ 0), após desconto. A isenção da conta segue a mesma regra.
+
+O resultado inclui `perguntas[]`, `antes_de_assinar[]`, `mapa` e `papeis.ccir`. As perguntas usam
+`{chave,pergunta,cor,resposta,significa,fazer,fonte,trecho}`. O mapa fica nulo se a consulta não localizou
+o CAR. O papel do CCIR pode vir `nao_informado`, `sem_resposta`, `recusado` ou `localizado`.
+
+| Modo | Perguntas em ordem |
+|---|---|
+| `arrendar` | `dono` (direito de arrendar), `bloqueio` (embargo ou área protegida), `car` (situação do CAR), `onus` (penhora ou bloqueio), `processos` (risco à posse), `divisa` (sobreposição ou disputa) |
+| `garantia` | `dono` (proprietário na matrícula), `onus` (hipoteca, alienação fiduciária ou cédula), `outra_cpr` (CPR em aberto), `impedimentos` (restrições pesquisadas), `indisponibilidade` (indisponibilidade ou penhora), `ccir` (emissão e quitação) |
+
+O semáforo combina os gatilhos da compra e os do modo rural, na ordem de gravidade. Uma pergunta essencial
+sem confirmação fica cinza e acrescenta um gatilho amarelo. O CCIR ausente na entrada e as lacunas que
+dependem de fonte da AppConsultaAI ainda não registrada ficam em cinza sem acrescentar gatilho. No modo
+`garantia`, outras matrículas identificadas no CCIR também entram em `antes_de_assinar[]`.
+
+A integração futura vai normalizar vínculos para `{status_consulta,vinculos:[{documento,tipo}]}` e CPR para
+`{status_consulta,cedulas:[{numero?,situacao,imovel?:{car?,matricula?,cartorio?,uf?,municipio?}}]}`. Esses
+formatos são internos e cobertos por fontes simuladas. A confirmação do contrato do provedor fica no smoke.
+Veja [Posso arrendar?](../../produtos/relatorios/arrendar.md) e
+[A garantia rural está limpa?](../../produtos/relatorios/garantia-rural.md).
+
 ### Andamento e campos do resultado (16/12/2026)
 
 Para o parceiro mostrar a tela dele sem abrir o PDF. Tudo opcional: relatório montado antes desta data não traz as chaves novas.
@@ -630,8 +713,12 @@ Para o parceiro mostrar a tela dele sem abrir o PDF. Tudo opcional: relatório m
 
 ## Log
 
+- [x] 25/12/2026 — Rural por pessoa nas consultas avulsas: `ambiental`, `trabalho-escravo` e `terras-sigef`, nacionais e só caminho nosso. No "Posso comprar esta terra?", a certidão do ITR passa a sair pelo produto `nirf_imovel` (o `CaminhoDiretoResolver` escolhe o robô próprio quando liberado), e não mais pela chave do robô, fechado.
+- 25/12/2026 | Arrendamento e garantia rural ganham orçamento, pedido, perguntas próprias e PDF. As portas de ambos começam fechadas.
+- 25/12/2026 | Relatório rural Posso comprar esta terra? com acesso por conta, mapa, papéis, perguntas e PDF.
 - 25/12/2026 | Mapa: cada parcela do SIGEF leva o cartório do CNS (nome, cidade, UF e número), pela CNJ.
 - 25/12/2026 | Mapa: `uf`, `municipio`, `contorno`, `manchas`, `temas` e `pessoas` no resultado, para a tela da Ficha.
+- 25/12/2026 | `ccir` nos documentos (CCIR do Incra por robô próprio, R$ 4,90), titular PF ou PJ.
 - 24/12/2026 | `mapa-propriedade` nos documentos (mapa da propriedade rural pelo CAR, R$ 4,90), fonte já aberta.
 - 23/12/2026 | Fila própria para a emissão e as retomadas, CIB com solicitante opcional e limite configurável por conta.
 - 23/12/2026 | Teto diário com espera, retomada e avisos operacionais.

@@ -99,7 +99,8 @@ it('pagina as fichas uma vez e só consulta os casos quando a tela pede', functi
     DB::disableQueryLog();
     expect($lista->headers->get('Cache-Control'))->toContain('private', 'no-store')
         ->and($sql->filter(fn ($q) => str_contains($q, '"pessoa_origens"')))->toHaveCount(1)
-        ->and($sql->implode(' '))->not->toContain('"investigacoes"');
+        // Os casos de cada pessoa vêm na própria consulta das fichas, sem uma por linha.
+        ->and($sql->filter(fn ($q) => str_contains($q, '"investigacoes"')))->toHaveCount(1);
 
     $this->getJson(ESTUDIO.'/lista?modo=lista&page=2')->assertOk()->assertJsonCount(2, 'pessoas')->assertJsonPath('mais', false);
     $this->getJson(ESTUDIO.'/lista?modo=lista&page=3')->assertOk()->assertJsonCount(0, 'pessoas')->assertJsonPath('paginas', 2);
@@ -373,7 +374,7 @@ it('os filtros de Casos alcançam outras páginas e só leem casos da conta', fu
     // A situação "revisar" antiga não esconde o caso nem cria um filtro na lista nova.
     $this->getJson($url.'1&situacao=todos')->assertOk()->assertJsonPath('contagens.todos', 42);
     $this->getJson($url.'1&q=quitacao')->assertJsonPath('casos.0.situacao', 'andamento')
-        ->assertJsonMissingPath('casos.0.tarefa');
+        ->assertJsonPath('casos.0.tarefa', 'Apurar quitação')->assertJsonMissingPath('casos.0.nota');
 });
 
 it('lê o resumo sem materializar a rede e edita notas sem perder o quadro', function () {
@@ -383,14 +384,17 @@ it('lê o resumo sem materializar a rede e edita notas sem perder o quadro', fun
     $url = ESTUDIO.'/resumo/'.$id;
     $quadro = ESTUDIO.'/caso/'.$id;
     DB::enableQueryLog();
-    // A tela do caso pede a leitura. A marca cria o painel sem mudar a revisão.
-    $response = $this->getJson($url.'?leitura=1')->assertOk()->assertJsonPath('revisao', 0)
+    // Sem pedir a leitura, a resposta é leve e nada é gravado.
+    $response = $this->getJson($url)->assertOk()->assertJsonPath('revisao', 0)
         ->assertJsonMissingPath('rede')->assertJsonMissingPath('historico')->assertJsonCount(0, 'fichas');
     expect($response->headers->get('Cache-Control'))->toContain('private', 'no-store')
         ->and(collect(DB::getQueryLog())->pluck('query')->implode(' '))->not->toContain(
             'for update', 'pessoa_origens', 'investigacao_relacoes', 'consulta_resultados', 'bens_encontrados'
         );
     DB::disableQueryLog();
+    // A tela do caso pede a leitura. A marca cria o painel sem mudar a revisão.
+    $this->assertDatabaseCount('investigacao_painel', 0);
+    $this->getJson($url.'?leitura=1')->assertOk()->assertJsonPath('revisao', 0)->assertJsonPath('leitura.raiz.tipo', 'PF');
     $this->assertDatabaseCount('investigacao_painel', 1);
     $this->assertDatabaseHas('investigacao_painel', ['investigacao_id' => $id, 'user_id' => $u, 'revisao' => 0]);
     $this->putJson($quadro, ['resumo' => true, 'layout' => ['tarefa' => 'Ligar'], 'revisao' => 0])->assertOk();

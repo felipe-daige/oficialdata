@@ -241,7 +241,7 @@ it('o dashboard abre os dois modais de auditoria com as linhas que somam cada ca
         'created_at' => now()->subDay(), 'updated_at' => now(),
     ]);
 
-    $html = \Pest\Laravel\actingAs($admin)->get('/app/admin')->assertOk()->getContent();
+    $html = \Pest\Laravel\actingAs($admin)->get('/app/admin/central')->assertOk()->getContent();
 
     // O card grande passa a valer só o cliente; a conta de operador e a vencida ficam visíveis,
     // mas fora da soma — é a diferença entre auditar e esconder.
@@ -260,7 +260,7 @@ it('o dashboard abre os dois modais de auditoria com as linhas que somam cada ca
 it('não-admin não alcança a auditoria', function () {
     $u = User::factory()->create(['is_admin' => false]);
 
-    \Pest\Laravel\actingAs($u)->get('/app/admin')->assertStatus(403);
+    \Pest\Laravel\actingAs($u)->get('/app/admin/central')->assertStatus(403);
 });
 
 it('separa cliente COM mensalidade de cliente em cortesia administrativa', function () {

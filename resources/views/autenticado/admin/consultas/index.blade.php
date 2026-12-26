@@ -73,10 +73,10 @@
             $_comum = array_filter(array_intersect_key($filtros, array_flip(['user', 'de', 'ate', 'q'])))
                 + (($filtros['escopo'] ?? null) === \App\Services\Admin\TrilhaConsultasService::ESCOPO_PESSOA ? ['escopo' => $filtros['escopo']] : []);
             $_abas = [
-                'trilha-pedidos' => ['Pedidos', route('app.admin.consultas', $_comum)],
-                'trilha-certidoes' => ['Certidões monitoradas', route('app.admin.consultas', ['aba' => 'certidoes'] + $_comum)],
-                'trilha-processos' => ['Processos e OAB monitorados', route('app.admin.consultas', ['aba' => 'processos'] + $_comum)],
-                'trilha-fora' => ['Fora de pedido', route('app.admin.consultas', ['aba' => 'fora'] + $_comum)],
+                'trilha-pedidos' => ['Pedidos', route('app.admin.consultas.trilha', $_comum)],
+                'trilha-certidoes' => ['Certidões monitoradas', route('app.admin.consultas.trilha', ['aba' => 'certidoes'] + $_comum)],
+                'trilha-processos' => ['Processos e OAB monitorados', route('app.admin.consultas.trilha', ['aba' => 'processos'] + $_comum)],
+                'trilha-fora' => ['Fora de pedido', route('app.admin.consultas.trilha', ['aba' => 'fora'] + $_comum)],
             ];
         @endphp
         <x-admin.abas :abas="$_abas" :ativa="'trilha-'.$aba" rotulo="Abas da trilha de consultas" class="mb-4"
@@ -88,7 +88,7 @@
         @if(filled($filtros['lote'] ?? null))
             <div class="mb-3 flex items-center gap-2">
                 <span class="px-2 py-0.5 rounded text-sm font-mono" style="color:var(--ui-tint-action-text);background-color:var(--ui-tint-action-bg)">lote #{{ $filtros['lote'] }}</span>
-                <a href="{{ route('app.admin.consultas', array_filter(array_merge($filtros, ['lote' => null]))) }}" class="text-sm text-gray-500 hover:text-gray-900">soltar o lote</a>
+                <a href="{{ route('app.admin.consultas.trilha', array_filter(array_merge($filtros, ['lote' => null]))) }}" class="text-sm text-gray-500 hover:text-gray-900">soltar o lote</a>
             </div>
         @endif
 

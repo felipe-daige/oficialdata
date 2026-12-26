@@ -15,6 +15,9 @@ const anterior = {
     chave: "cadastro_quod", resumo: "2 telefones", detalhes: "/app/consulta/lote/77?fonte=cadastro_quod",
     comprovante: "/app/consulta/comprovante/77", alerta: false, data: "2026-12-20T20:00:00Z",
 };
+const outros = ["confirmacao_veicular", "cadastro_pf", "cadastro_pj"].map(chave => ({
+    ...anterior, chave, detalhes: "/app/consulta/lote/77?fonte=" + chave, comprovante: null,
+}));
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 try {
     for (const width of [1440, 390]) {
@@ -25,6 +28,8 @@ try {
         let failNext = true, failPeople = true, holdHistory = false;
         page.setDefaultTimeout(30000);
         page.on("pageerror", (e) => errors.push(e.message));
+        await page.context().route(/^http:\/\/localhost\/app\/(consulta\/|investigacao\/estudio$)/,
+            route => route.fulfill({ contentType: "text/html", body: "<title>Destino simulado</title>" }));
         await page.route("**/*", async (route) => {
             const { pathname, searchParams } = new URL(route.request().url());
             if (/^\/(js|css|images|binary_files)\//.test(pathname)) {
@@ -47,9 +52,10 @@ try {
                 }
                 if (params.q === "lenta") await slow.promise;
                 const nome = params.q || "Página " + (params.page ?? 1);
+                const resultados = params.q === "Quod" ? [anterior, ...outros] : [anterior];
                 return route.fulfill({ json: {
                     itens: [{ ...pessoa, nome, lote: 77, pedido: "/app/consulta/lote/77", data: anterior.data,
-                        ficha: 33, fontes: [anterior], total: 1 }],
+                        ficha: 33, fontes: resultados, total: resultados.length }],
                     paginas: 2, ...(params.indice ? { indice: [fontes[0]] } : {}),
                 } });
             }
@@ -101,6 +107,24 @@ try {
         assert.deepEqual(calls, ["/consultas/historico"]);
         assert.equal(await row.locator(".archiveResult").getAttribute("href"), anterior.detalhes);
         assert.equal(await row.locator(".archiveProof").getAttribute("href"), anterior.comprovante);
+        const conferirDestino = async (acao, destino) => {
+            const [nova] = await Promise.all([page.waitForEvent("popup"), acao()]);
+            await nova.waitForURL("http://localhost" + destino);
+            await nova.close();
+        };
+        const clicarNoNome = async () => {
+            const nome = row.locator(".archiveIdentity b");
+            await nome.scrollIntoViewIfNeeded();
+            const { x, y, width: largura, height } = await nome.boundingBox();
+            await (width < 800 ? page.touchscreen.tap(x + largura / 2, y + height / 2)
+                : page.mouse.click(x + largura / 2, y + height / 2));
+        };
+        await conferirDestino(clicarNoNome, anterior.detalhes);
+        await conferirDestino(() => row.click({ position: { x: 6, y: 6 } }), anterior.detalhes);
+        await conferirDestino(() => row.locator(".archiveResult").press("Enter"), anterior.detalhes);
+        await conferirDestino(() => row.getByRole("link", { name: /^Abrir ficha/ }).click(), base + "#perfil/33");
+        await conferirDestino(() => row.getByRole("link", { name: /Pedido/ }).click(), "/app/consulta/lote/77");
+        await conferirDestino(() => row.locator(".archiveProof").click(), anterior.comprovante);
         assert.ok(!scripts.some((s) => /estudio-(exemplos|consultas-diretas)\.js|estudio-consultas\.css/.test(s)));
 
         await page.keyboard.press("/");
@@ -123,6 +147,10 @@ try {
         await page.fill("#findOld", "Quod");
         await row.locator(".archiveIdentity b").filter({ hasText: "Quod" }).waitFor();
         assert.deepEqual(requests.at(-1).fontes, ["cadastro_quod"]);
+        await conferirDestino(() => row.locator(".archiveResult").nth(1).click(), outros[0].detalhes);
+        await row.locator("summary").click();
+        assert.equal(await row.locator("details").getAttribute("open"), "");
+        await conferirDestino(() => row.locator(".archiveMore .archiveResult").click(), outros.at(-1).detalhes);
         slow.resolve();
         await page.click("#proofOnly");
         await page.locator("#recent:not([aria-busy])").waitFor();
@@ -179,6 +207,8 @@ try {
         await conferirOpcoes();
         await page.click("#history");
         await aguardarLinha();
+        await conferirDestino(clicarNoNome, anterior.detalhes);
+        await conferirDestino(() => row.locator(".archiveProof").click(), anterior.comprovante);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
         // Sair e voltar à mesma leitura antes da resposta não deve duplicar a requisição.
         const go = (hash) => page.evaluate((value) => { location.hash = value; }, hash);

@@ -203,15 +203,20 @@ class ExecutarRelatorioImovel
         // Quem já é consultado como vendedor, co-dono ou cônjuge não entra de novo como dono anterior.
         $jaConsultados = array_merge(array_column($vendedores, 'documento'), array_column((array) ($plano['pessoas'] ?? []), 'documento'));
         // Pronto para anunciar, o kit e o vigia não consultam donos anteriores (o kit já abriu as pessoas).
-        $donos = in_array($modo, ['anunciar', 'escritura', 'vigia', 'regular'], true) ? ['consultar' => [], 'sem_documento' => []]
+        $donos = in_array($modo, ['anunciar', 'escritura', 'vigia', 'regular', ...ComposicaoImovel::MODOS_COM_PROPRIETARIOS], true) ? ['consultar' => [], 'sem_documento' => []]
             : $this->composicao->donosAnteriores($dadosLeitura, $jaConsultados);
 
         if ($modo !== 'escritura') {
-            $this->abrirPessoas($pedido, $modo, $donos, $plano);
+            if (! in_array($modo, ComposicaoImovel::MODOS_RURAIS, true) || ! array_key_exists('pessoas', (array) $pedido->composicao)) {
+                $this->abrirPessoas($pedido, $modo, $donos, $plano);
+            }
         } elseif ($plano !== null) {
             $this->abrirAchadosDoKit($pedido, $plano, $uf);
         }
         $this->abrirCib($pedido);
+        if (in_array($modo, ComposicaoImovel::MODOS_RURAIS, true)) {
+            $this->abrirRural($pedido, $opcoes, $vendedores[0], $uf);
+        }
 
         $comp = (array) $pedido->fresh()->composicao;
         $comp['conferencia'] = $conf;
@@ -288,7 +293,7 @@ class ExecutarRelatorioImovel
             $pessoas[] = ['papel' => 'vendedor', 'origem' => 'informado', 'indice' => $i, 'documento' => $v['documento'], 'nome' => $v['nome'], 'tipo_pessoa' => $v['tipo_pessoa'], 'fontes' => $mapa, 'lotes' => $lotes];
         }
         // Vigia e anunciar: o pacote do próprio modo (o vigia repete no começo e na véspera).
-        $pessoas = array_merge($pessoas, $this->pessoasDoPlano($pedido, in_array($modo, ['vigia', 'anunciar'], true) ? $modo : 'compra', (array) ($plano['pessoas'] ?? []), $uf));
+        $pessoas = array_merge($pessoas, $this->pessoasDoPlano($pedido, in_array($modo, ['vigia', 'anunciar', ...ComposicaoImovel::MODOS_RURAIS], true) ? $modo : 'compra', (array) ($plano['pessoas'] ?? []), $uf));
         foreach ($donos['consultar'] as $d) {
             $fontes = $this->composicao->donoAnterior($d['tipo_pessoa'], $uf);
             $lotes = $fontes === [] ? [] : [$this->lotes->abrir($pedido, $this->pedidos->alvoPessoa($pedido, $d, $uf), $fontes, RelatorioPedido::ETAPA_PROCESSOS)->id];
@@ -344,6 +349,28 @@ class ExecutarRelatorioImovel
         $comp = (array) $pedido->composicao;
         $comp['cib_lotes'] = ['fontes' => $fontes, 'lotes' => [$lote->id]];
         $pedido->update(['composicao' => $comp]);
+    }
+
+    private function abrirRural(RelatorioPedido $pedido, array $opcoes, array $vendedor, string $uf): void
+    {
+        foreach ($this->composicao->alvosTerra($opcoes, $vendedor['tipo_pessoa']) as $chave => $consulta) {
+            $pedido->refresh();
+            if (data_get($pedido->composicao, 'terra_lotes.'.$chave) !== null) {
+                continue;
+            }
+
+            \Illuminate\Support\Facades\DB::transaction(function () use ($pedido, $vendedor, $uf, $chave, $consulta) {
+                $campos = $consulta['campos'];
+                if ($chave === ComposicaoImovel::CCIR && data_get($pedido->composicao, 'opcoes.modo') !== 'terra') {
+                    $campos['imovel_uf'] = $campos['uf_sede'];
+                }
+                $alvo = $this->pedidos->alvoPessoa($pedido, $vendedor, $uf, $campos);
+                $lote = $this->lotes->abrir($pedido, $alvo, $consulta['fontes'], RelatorioPedido::ETAPA_PROCESSOS);
+                $comp = (array) $pedido->fresh()->composicao;
+                $comp['terra_lotes'][$chave] = $lote->id;
+                $pedido->update(['composicao' => $comp]);
+            });
+        }
     }
 
     // ── 4.4 a 4.6 Espera ───────────────────────────────────────────────────────────────────────

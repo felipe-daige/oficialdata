@@ -875,6 +875,124 @@ it('mapa pronto devolve o resumo por tema e o PDF; sem PDF, falha e devolve tudo
         ->assertJsonPath('data.0.devolvido', 74.48)->assertJsonPath('data.0.motivo', 'Os órgãos públicos não responderam ao mapa da propriedade.');
 });
 
+/* CCIR do Incra (25/12/2026): robô próprio pelo código do imóvel, sede e titular; sem cartório, preço fechado. */
+
+/** A vendida real e a direta com a fila do atendente falsa (viva ou parada), no registro e no catálogo do teste. */
+function ccirDoc(bool $vivo = true, bool $liberada = true): void
+{
+    $fila = new class($vivo) extends App\Services\Consultas\Incra\CcirFila
+    {
+        public function __construct(private bool $vivo) {}
+
+        public function atendenteVivo(): bool
+        {
+            return $this->vivo;
+        }
+    };
+    $vendida = new App\Services\Consultas\Fontes\Advocacia\SncrCcirFonte;
+    $direta = new App\Services\Consultas\Fontes\Advocacia\SncrCcirDiretaFonte($fila);
+    $registry = app(FonteRegistry::class);
+    $outro = Mockery::mock(FonteRegistry::class)->makePartial();
+    $outro->shouldReceive('get')->andReturnUsing(fn (string $chave) => match ($chave) {
+        'sncr_ccir' => $vendida, 'sncr_ccir_direta' => $direta, default => $registry->get($chave),
+    });
+    $outro->shouldReceive('bloqueioHumano')->andReturn(false);
+    app()->instance(FonteRegistry::class, $outro);
+    $cat = Mockery::mock(CatalogoFontesAvulsas::class, [app(FonteRegistry::class)])->makePartial();
+    $cat->shouldReceive('chavesDisponiveis')->andReturn($liberada ? ['sncr_ccir'] : []);
+    app()->instance(CatalogoFontesAvulsas::class, $cat);
+    config(['advocacia.fontes_publicas_liberadas' => ['sncr_ccir_direta']]);
+}
+
+function corpoCcirDoc(array $s = []): array
+{
+    return array_replace_recursive(['imovel' => ['codigo' => '908.070.000.175-6', 'uf' => 'MS', 'municipio' => 'Sonora'],
+        'titular' => ['documento' => '11144477735', 'nome' => 'JOSE DA SILVA']], $s);
+}
+
+it('orça o CCIR a R$ 4,90 fechado com o robô vivo; parado ou sem código válido, não vende', function () {
+    ccirDoc();
+    [, , $t] = contaDocumentos();
+    $this->postJson('/v1/orcamento/documento/ccir', corpoCcirDoc(), hDocumentos($t))->assertOk()
+        ->assertJsonPath('data.0.motivo', null)->assertJsonPath('data.0.total', 4.9)->assertJsonPath('data.0.emolumento', 0.0)->assertJsonPath('data.0.liberado', true);
+    $this->postJson('/v1/orcamento/documento/ccir', corpoCcirDoc(['imovel' => ['codigo' => '123']]), hDocumentos($t))->assertStatus(422)
+        ->assertJsonFragment(['Confira o código do imóvel no Incra: 13 números, como 908.070.000.175-6.']);
+    $this->postJson('/v1/orcamento/documento/ccir', ['imovel' => ['codigo' => '9080700001756', 'uf' => 'MS', 'municipio' => 'Sonora']], hDocumentos($t))
+        ->assertStatus(422)->assertJsonValidationErrors('titular.documento');
+
+    ccirDoc(vivo: false);
+    $this->postJson('/v1/orcamento/documento/ccir', corpoCcirDoc(), hDocumentos($t))->assertOk()->assertJsonPath('data.0.liberado', false);
+    expect(ConsultaLote::count())->toBe(0);
+});
+
+it('titular PJ sem natureza: busca no cadastro da Receita; com ela, usa a que veio', function () {
+    ccirDoc();
+    Http::fake(['*' => Http::response(['cnpj' => '11222333000181', 'razao_social' => 'AGRO EXEMPLO', 'natureza_juridica' => 'Sociedade Anônima Fechada'])]);
+    [$conta] = contaDocumentos();
+    $api = app(App\Services\Api\DocumentosApi::class);
+
+    $alvo = $api->alvo($conta, 'ccir', corpoCcirDoc(['titular' => ['documento' => '11.222.333/0001-81']]));
+    expect($alvo['natureza_juridica'])->toBe('Sociedade Anônima Fechada')->and($alvo['cnpj'])->toBe('11222333000181')
+        ->and($alvo['codigo_imovel'])->toBe('9080700001756')->and($alvo['uf_sede'])->toBe('MS');
+
+    $alvo = $api->alvo($conta, 'ccir', corpoCcirDoc(['titular' => ['documento' => '11222333000181', 'natureza' => '2062 - Sociedade Empresária Limitada']]));
+    expect((new App\Services\Consultas\Fontes\Advocacia\SncrCcirDiretaFonte)->params($alvo)['natureza_juridica'])->toBe('Sociedade Empresária Limitada');
+});
+
+it('pede o CCIR: lote a R$ 0 na fila parceira, com o titular como pessoa e o imóvel no alvo', function () {
+    Bus::fake();
+    ccirDoc();
+    [, $owner, $t] = contaDocumentos();
+    config(['api.relatorios.fila' => 'parceiro']);
+    $corpo = corpoCcirDoc(['referencia' => 'ficha-ccir-1', 'emolumento_max' => 0]);
+    $protocolo = $this->postJson('/v1/documentos/ccir', $corpo, hDocumentos($t))->assertStatus(202)->json('data.0.protocolo');
+    $this->postJson('/v1/documentos/ccir', $corpo, hDocumentos($t))->assertStatus(202)->assertJsonPath('data.0.protocolo', $protocolo);
+
+    $lote = ConsultaLote::findOrFail((int) $protocolo);
+    expect(ConsultaLote::count())->toBe(1)->and($lote->fontes_selecionadas)->toBe(['sncr_ccir'])
+        ->and((float) $lote->creditos_cobrados)->toBe(0.0)
+        ->and((float) data_get($lote->resultado_resumo, 'documento_parceiro.preco.total'))->toBe(4.9)
+        ->and(app(SaldoService::class)->getBalance($owner->fresh()))->toEqual(0.0);
+    Bus::assertBatched(fn ($batch) => $batch->queue() === 'parceiro'
+        && (new App\Services\Consultas\Fontes\Advocacia\SncrCcirFonte)->params($batch->jobs->first()->alvo) === ['codigo_imovel' => '9080700001756',
+            'uf_sede' => 'MS', 'municipio_sede' => 'Sonora', 'cpf_titular' => '11144477735', 'natureza_juridica' => 'Produtor Rural (Pessoa Física)']
+        && $batch->jobs->first()->alvo['uf'] === 'MS' && $batch->jobs->first()->alvo['documento'] === '11144477735');
+});
+
+it('CCIR pronto devolve o imóvel, as matrículas e o PDF do Incra; recusa falha e devolve tudo', function () {
+    [, $owner, $t] = contaDocumentos();
+    // O Incra imprime o CNS sem o zero: a consulta à serventia vai com 6 dígitos.
+    $serventia = Mockery::mock(App\Services\Consultas\Cartorio\ServentiaPorCns::class);
+    $serventia->shouldReceive('resolver')->with('012345')->andReturn(['cns' => '01.234-5', 'nome' => 'Registro de Imóveis de Sonora', 'cidade' => 'Sonora', 'uf' => 'MS', 'cartorio' => 1]);
+    app()->instance(App\Services\Consultas\Cartorio\ServentiaPorCns::class, $serventia);
+    $caminho = "comprovantes/{$owner->id}/ccir.pdf";
+    Storage::disk('local')->put($caminho, '%PDF-1.4 ccir');
+    $lote = loteDocumento($owner, 'sncr_ccir', [], ['billable' => false, 'status' => 'sucesso']);
+    App\Models\ConsultaResultado::where('consulta_lote_id', $lote->id)->update(['resultado_dados' => ['sncr_ccir_direta' => ['status_consulta' => 'SUCESSO',
+        'identificadores' => ['codigo_imovel' => '908.070.000.175-6', 'numero_ccir' => '12345678901'],
+        'dados' => ['denominacao_imovel' => 'Fazenda Exemplo', 'municipio_sede' => 'SONORA', 'uf' => 'MS', 'area_total_ha' => '15.979,5893',
+            'situacao_ccir' => 'CCIR Quitado', 'registros' => [['cartorio_uf_municipio' => 'MS/SONORA', 'cns_oficio' => '12345', 'matricula' => '515',
+                'data_registro' => '24/07/2012', 'area' => '1.195,3791', 'registro' => 'R-0']],
+            'titulares' => [['cpf_cnpj' => '11.222.333/0001-81', 'nome' => 'AGRO EXEMPLO', 'condicao' => 'Proprietario', 'detencao_percentual' => '100,00']]],
+        'comprovante_arquivo' => $caminho]]]);
+
+    $this->getJson('/v1/documentos/'.$lote->id, hDocumentos($t))->assertOk()
+        ->assertJsonPath('data.0.status', 'pronto')->assertJsonPath('data.0.devolvido', 0.0)
+        ->assertJsonPath('data.0.resultado.numero_ccir', '12345678901')->assertJsonPath('data.0.resultado.area_total_ha', '15.979,5893')
+        ->assertJsonPath('data.0.resultado.matriculas.0', ['local' => 'MS/SONORA', 'cns' => '12345', 'matricula' => '515', 'data_registro' => '24/07/2012', 'area_ha' => '1.195,3791',
+            'cartorio' => ['cns' => '01.234-5', 'nome' => 'Registro de Imóveis de Sonora', 'cidade' => 'Sonora', 'uf' => 'MS', 'cartorio' => 1]])
+        ->assertJsonPath('data.0.resultado.titulares.0', ['nome' => 'AGRO EXEMPLO', 'condicao' => 'Proprietario', 'percentual' => '100,00'])
+        ->assertJsonPath('data.0.documento_url', "/v1/documentos/{$lote->id}/arquivo");
+
+    $falhou = loteDocumento($owner, 'sncr_ccir', [], ['billable' => false, 'status' => 'fatal']);
+    App\Models\ConsultaResultado::where('consulta_lote_id', $falhou->id)->update(['resultado_dados' => ['sncr_ccir_direta' => ['status_consulta' => 'FALHA',
+        'mensagem' => 'O Incra não emitiu o CCIR: "Dados informados divergentes com o cadastro." Nada foi cobrado.'],
+        '_fontes_meta' => ['sncr_ccir_direta' => ['billable' => false, 'status' => 'fatal']]]]);
+    $this->getJson('/v1/documentos/'.$falhou->id, hDocumentos($t))->assertOk()
+        ->assertJsonPath('data.0.status', 'falhou')->assertJsonPath('data.0.em_conferencia', false)->assertJsonPath('data.0.devolvido', 74.48)
+        ->assertJsonPath('data.0.motivo', 'O Incra não emitiu o CCIR: "Dados informados divergentes com o cadastro." Nada foi cobrado.');
+});
+
 it('o teto libera na ordem no dia de SP e avisa por janela', function () {
     Bus::fake();
     \Illuminate\Support\Facades\Notification::fake();

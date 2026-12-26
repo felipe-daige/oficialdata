@@ -1,10 +1,18 @@
 ---
 status: em-andamento
-atualizado: 2026-12-24
+atualizado: 2026-12-25
 owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 25/12/2026 | [Consultando canônico do Estúdio](produtos/investigacao/README.md#gaveta-de-consultas), com sequência por família e jornada da Matrícula.
+- [x] 25/12/2026 | [Resumo do Caso ao vivo](produtos/investigacao/README.md#log-de-progresso): leitura no servidor, tela nova, gaveta da pergunta e portas em Casos, Ficha, Pessoas e Quadro.
+- [x] 25/12/2026 | [Cartão clicável no histórico de Consultas do Estúdio](produtos/investigacao/README.md#log-de-progresso), com os atalhos preservados.
+- [x] 25/12/2026 | [CCIR por robô próprio](provedores/incra/ccir.md): `sncr_ccir_direta` liberada, tela pública do SNCR, PDF oficial; a revenda está desligada.
+- [ ] 25/12/2026 | [Admin novo do zero, entregas 2 a 4](produtos/admin/README.md#admin-novo-do-zero): Consultas, Dinheiro e Fontes na main; Ofertas e Sistema com revisão das gavetas no [PR #854](https://github.com/felipe-daige/oficialdata/pull/854); falta apagar o admin antigo com redirecionamentos.
+- [ ] 25/12/2026 | [Admin novo do zero, entregas 2 a 4](produtos/admin/README.md#admin-novo-do-zero): Consultas, Dinheiro e Fontes; Ofertas e Sistema; apagar o admin antigo com redirecionamentos.
+- [ ] 25/12/2026 | [Arrendamento](produtos/relatorios/arrendar.md) e [garantia rural](produtos/relatorios/garantia-rural.md): motor, API e PDF implementados, com portas fechadas. Faltam smoke pago da AppConsultaAI e preço na Ficha.
+- [ ] 25/12/2026 | [Posso comprar esta terra?](produtos/relatorios/terra-comprar.md) com motor, API e PDF na OficialData. Vitrine, pedido e tela seguem no PR da Ficha.
 - [x] 25/12/2026 | [Cartório da parcela do SIGEF pelo CNS](provedores/cnj/README.md#serventia-por-cns-justiça-aberta-público--25122026), pela API pública do Justiça Aberta, para o "Pedir" da matrícula na Ficha.
 - [x] 25/12/2026 | [Mapa da propriedade com contorno, manchas e temas na API de documentos](plataforma/api/relatorios.md#log), para a tela nova da Ficha.
 - [x] 25/12/2026 | [Marca Pingo do i nas telas](plataforma/design-system/README.md#marca-pingo-do-i-archivo-e-cores-2026-12-25): Archivo, cores claro e grafite, símbolo novo e favicon.
@@ -2788,3 +2796,5 @@ tags: [backlog]
 - [x] 24/12/2026. Ficha automática da carteira em todo vínculo: consulta, vínculo manual (`vincularParte`), carteira da OAB e monitorar por número, pelos eventos do `Processo`. [Processos](produtos/monitoramento-processos/README.md#estúdio-de-processos).
 - [ ] 23/12/2026. [KYC de empresa](produtos/kyc-empresa.md): abrir depois do smoke pago e de decidir a fila própria; módulos sócios e protestos.
 - [x] 25/12/2026 · SIGEF pelo proxy ISP: Chrome `:92` e CIB com `"proxy": "isp"` no manifesto, relançamento sobe a ponte sozinho ([incra](provedores/incra/smokes.md)).
+- [x] 25/12/2026 · Rural avulso por pessoa na API (ambiental, trabalho escravo, terras do SIGEF) e certidão do ITR do relatório da terra pelo produto ([relatorios](plataforma/api/relatorios.md#consultas-avulsas-de-pessoa-11122026)).
+- [x] 25/12/2026 · CIB de imóvel rural pelo atendente da Receita: cadastro com área, situação e código do CCIR, sem captcha ([cib](provedores/receita-federal/cib.md)).

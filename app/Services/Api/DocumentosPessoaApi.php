@@ -52,7 +52,14 @@ class DocumentosPessoaApi
 {
     /** Os slugs da rota, na ordem do catálogo da Ficha. */
     public const DOCS = ['certidao-trabalhista', 'certidao-civel-tj', 'certidao-justica-federal', 'protestos', 'debitos-federais', 'dividas', 'sancoes', 'processos', 'endereco-recente',
-        'contatos-enderecos', 'endereco-completo', 'cpf-pelo-nome', self::EMPRESAS];
+        'contatos-enderecos', 'endereco-completo', 'cpf-pelo-nome', self::EMPRESAS, ...self::RURAIS];
+
+    /**
+     * Rural por pessoa (25/12/2026), só caminho nosso: embargos e autos do Ibama e do ICMBio nas bases abertas (os débitos do
+     * Ibama entram quando a revenda voltar), a lista de trabalho escravo do MTE e as parcelas do SIGEF em nome do CPF ou CNPJ.
+     * Nacionais, sem estado.
+     */
+    public const RURAIS = ['ambiental', 'trabalho-escravo', 'terras-sigef'];
 
     public const EMPRESAS = 'empresas-socio';
 
@@ -111,7 +118,7 @@ class DocumentosPessoaApi
     /** A abrangência não muda a fila e o rateio exclusivos da busca processual. */
     public static function semEstado(string $doc): bool
     {
-        return in_array($doc, [self::NACIONAL, 'certidao-justica-federal', 'protestos', 'dividas', 'sancoes', self::EMPRESAS, ...self::LOCALIZAR], true);
+        return in_array($doc, [self::NACIONAL, 'certidao-justica-federal', 'protestos', 'dividas', 'sancoes', self::EMPRESAS, ...self::LOCALIZAR, ...self::RURAIS], true);
     }
 
     public static function localiza(string $doc): bool
@@ -392,6 +399,9 @@ class DocumentosPessoaApi
             'debitos-federais' => ['cnd_federal'],
             self::ENDERECO, self::CONTATOS, self::COMPLETO, self::NOME => self::FONTES_LOCALIZAR[$doc],
             self::EMPRESAS => ['participacao_societaria'],
+            'ambiental' => ['ambiental_documento', 'ibama_debitos'],
+            'trabalho-escravo' => ['sit_trabalho_escravo'],
+            'terras-sigef' => ['sigef_parcelas'],
             'dividas', 'sancoes' => (array) config("relatorios.composicao.{$doc}.{$tipoPessoa}", []),
             self::NACIONAL => $fontesNacionais ?? ($this->nacional[$tipoPessoa] ??= app(EspecificacaoBuscaProcessualNacional::class)->fontesPara($tipoPessoa, 0)),
             default => [],

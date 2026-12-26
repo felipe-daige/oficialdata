@@ -103,6 +103,27 @@ test('CIB direto: confirma e lê o cadastro', async () => {
   assert.deepEqual(o.vistos, ['cib/VQ9GCFQ1', 'imovel/urbano/VQ9GCFQ1']);
 });
 
+test('CIB rural: o cdIncra leva ao cadastro rural, sem passar pelo urbano', async () => {
+  const RURAL = { incra: '9500502138613', denominacao: 'Fazenda Exemplo', localizacao: 'Rodovia, km 10', areaTotal: '2099.525', situacao: 'Ativa', cibs: ['65176820'],
+    municipios: [{ ibge: 5108006, descricao: 'Tapurah-MT', sede: true }], parcelas: [{ numero: '1', area: '2099.525', sigef: null }],
+    snci: { nome: 'FAZENDA EXEMPLO', status: 'certificado', dataAprovacao: '2006-03-28', area: '2103.0935' }, temGeo: true, relacoesDireitosReais: null, message: null };
+  const o = origem({ 'cib/65176820': { cib: '65176820', cdIncra: '9500502138613', idLote: null, sinter2: false }, 'imovel/rural/cib/65176820': RURAL });
+  const r = await consultar({ chamar: o.chamar, pedido: { id: 'a1b2c3d4e5', cib: '65176820' }, ...semEspera });
+  assert.equal(r.status, 'sucesso');
+  assert.deepEqual(o.vistos, ['cib/65176820', 'imovel/rural/cib/65176820']);
+  assert.equal(r.imovel.tipoCadastro, 'rural');
+  assert.equal(r.imovel.codigoIncra, '9500502138613');
+  assert.equal(r.imovel.areaTotalHa, 2099.525);
+  assert.equal(r.imovel.municipio, 'Tapurah');
+  assert.equal(r.imovel.uf, 'MT');
+  assert.equal(r.imovel.situacaoCadastral, 'Ativa');
+  assert.deepEqual(r.imovel.certificacao, { status: 'certificado', dataAprovacao: '2006-03-28', areaHa: 2103.0935 });
+
+  const vazio = origem({ 'cib/65176820': { cib: '65176820', cdIncra: '9500502138613' }, 'imovel/rural/cib/65176820': {} });
+  const s = await consultar({ chamar: vazio.chamar, pedido: { id: 'a1b2c3d4e5', cib: '65176820' }, ...semEspera });
+  assert.equal(s.status, 'nao_encontrado');
+});
+
 test('cidade e inscrição: município, lista de inscrições, cadastro', async () => {
   const o = origem({
     'urbano/municipio/Dourados': { list: [{ codigoIbge: 5003702, nome: 'Dourados', siglaUf: 'MS' }] },

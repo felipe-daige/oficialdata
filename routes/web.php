@@ -1063,6 +1063,7 @@ Route::middleware([
                 Route::post('sincronizar', 'sincronizar')->name('sincronizar');
                 Route::post('novo', 'novo')->name('novo');
                 Route::get('resumo/{id}', 'resumo')->whereNumber('id')->name('resumo');
+                Route::get('resumo/{id}/linha', 'linha')->whereNumber('id')->name('resumo.linha');
                 Route::post('resumo/{id}/ligacoes', 'ligacoes')->whereNumber('id')->name('resumo.ligacoes');
                 Route::post('caso/{id}', 'caso')->whereNumber('id')->name('caso');
                 Route::post('perfil/{id}', 'perfil')->whereNumber('id')->middleware($tempo)->name('perfil');
@@ -1317,10 +1318,21 @@ Route::middleware([
     // Painel admin — analytics + usuários (read-only, somente operador OficialData)
     Route::prefix('app/admin')->name('app.admin.')
         ->middleware(\App\Http\Middleware\EnsureAdmin::class)->group(function () {
-            Route::get('/', [\App\Http\Controllers\Dashboard\AdminAnalyticsController::class, 'index'])->name('index');
+            // Hoje, a tela inicial do admin novo. A Central antiga segue em /central até a Entrega 4
+            // levar a auditoria para Dinheiro e o resto para Sistema e Fontes.
+            Route::get('/', \App\Http\Controllers\Admin\HojeController::class)->name('index');
+            Route::get('/central', [\App\Http\Controllers\Dashboard\AdminAnalyticsController::class, 'index'])->name('central');
+            // Clientes do admin novo: contas com busca, recortes e o funil da semana.
+            Route::get('/clientes', \App\Http\Controllers\Admin\ClientesController::class)->name('clientes');
+            // Ficha do cliente, pelo id do usuário DONO (a linha de accounts só nasce no 1º acesso).
+            Route::get('/clientes/{user}', \App\Http\Controllers\Admin\ClienteController::class)->name('cliente')->whereNumber('user');
             Route::get('/analytics', [\App\Http\Controllers\Dashboard\AdminAnalyticsController::class, 'executivo'])->name('analytics');
             Route::get('/operacao', [\App\Http\Controllers\Dashboard\AdminConsoleController::class, 'operacao'])->name('operacao');
-            Route::get('/sistema', [\App\Http\Controllers\Dashboard\AdminConsoleController::class, 'sistema'])->name('sistema');
+            // Sistema do admin novo (entrega 3). A visão geral antiga segue em /sistema/visao-geral até a Entrega 4.
+            Route::get('/sistema', \App\Http\Controllers\Admin\SistemaController::class)->name('sistema');
+            Route::get('/sistema/visao-geral', [\App\Http\Controllers\Dashboard\AdminConsoleController::class, 'sistema'])->name('sistema.visao');
+            // Ofertas do admin novo (entrega 3): planos, comparativo, kits, perguntas e pautas, parâmetros e materiais.
+            Route::get('/ofertas', \App\Http\Controllers\Admin\OfertasController::class)->name('ofertas');
             Route::get('/busca', [\App\Http\Controllers\Dashboard\AdminConsoleController::class, 'busca'])->name('busca');
             Route::get('/contexto/{tipo}/{id}', [\App\Http\Controllers\Dashboard\AdminConsoleController::class, 'contexto'])->whereNumber('id')->name('contexto');
             Route::get('/usuarios', [\App\Http\Controllers\Dashboard\AdminUsuariosController::class, 'index'])->name('usuarios.index');
@@ -1517,7 +1529,7 @@ Route::middleware([
     // (integracao_statuses) na mesma linha. Absorveu /app/admin/integracoes em 2026-08-10.
     Route::prefix('app/admin/fontes')->name('app.admin.fontes.')
         ->middleware(\App\Http\Middleware\EnsureAdmin::class)->group(function () {
-            Route::get('/', [\App\Http\Controllers\Dashboard\AdminFontesController::class, 'index'])->name('index');
+            Route::get('/catalogo', [\App\Http\Controllers\Dashboard\AdminFontesController::class, 'index'])->name('index');
             // Quanto cada fonte demora (chamada à origem e entrega de duas etapas). Antes do
             // `/{chave}` para o literal não ser lido como chave de fonte.
             Route::get('/tempos', \App\Http\Controllers\Dashboard\AdminTemposFontesController::class)->name('tempos');
@@ -1528,10 +1540,17 @@ Route::middleware([
                 ->name('salvar')->where('chave', '[a-z0-9_\-]+');
         });
 
+    Route::get('/app/admin/fontes', \App\Http\Controllers\Admin\FontesController::class)
+        ->middleware(\App\Http\Middleware\EnsureAdmin::class)->name('app.admin.fontes');
+    Route::get('/app/admin/dinheiro', \App\Http\Controllers\Admin\DinheiroController::class)
+        ->middleware(\App\Http\Middleware\EnsureAdmin::class)->name('app.admin.dinheiro');
+
     // Painel admin — trilha global das consultas, uma linha por FONTE. Read-only: o suporte
     // responde "a CND Estadual voltou 620" sem impersonar (a tela do cliente não mostra código).
-    Route::get('/app/admin/consultas', [\App\Http\Controllers\Dashboard\AdminTrilhaConsultasController::class, 'index'])
+    Route::get('/app/admin/consultas', \App\Http\Controllers\Admin\ConsultasController::class)
         ->middleware(\App\Http\Middleware\EnsureAdmin::class)->name('app.admin.consultas');
+    Route::get('/app/admin/consultas/trilha', [\App\Http\Controllers\Dashboard\AdminTrilhaConsultasController::class, 'index'])
+        ->middleware(\App\Http\Middleware\EnsureAdmin::class)->name('app.admin.consultas.trilha');
 
     // Painel admin — o CAIXA da OficialData nos provedores externos: saldo, consumo e margem real
     // por fonte. Vizinho da fila de crédito e distinto dela: lá é o que ficou represado esperando

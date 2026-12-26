@@ -46,27 +46,47 @@ class AdminPerguntasController extends Controller
 
     public function index(Request $request)
     {
+        return $this->render($request, 'autenticado.admin.perguntas', $this->dadosLista());
+    }
+
+    /**
+     * Pautas, perguntas do banco e derivadas do catálogo: esta tela e a gaveta de Ofertas (admin novo).
+     *
+     * @return array<string, mixed>
+     */
+    public function dadosLista(): array
+    {
         $doBanco = ConsultaPergunta::pluck('chave')->flip();
         $derivadas = array_values(array_filter(
             $this->perguntas->indexadas(),
             fn ($p) => ! isset($doBanco[$p->chave]),
         ));
 
-        return $this->render($request, 'autenticado.admin.perguntas', [
+        return [
             'derivadas' => $derivadas,
             'perguntas' => ConsultaPergunta::orderBy('ordem')->orderBy('chave')->get(),
             'pautas' => ConsultaPauta::withCount('perguntas')->orderBy('ordem')->get(),
             'totalUniverso' => count($this->perguntas->indexadas()),
-        ]);
+        ];
     }
 
     public function edit(Request $request, ?int $id = null)
+    {
+        return $this->render($request, 'autenticado.admin.perguntas-editar', $this->dadosEditor($request, $id));
+    }
+
+    /**
+     * O formulário da pergunta (nova, `?corrigir=` de uma derivada ou existente), igual nas duas telas.
+     *
+     * @return array<string, mixed>
+     */
+    public function dadosEditor(Request $request, ?int $id = null): array
     {
         $pergunta = $id !== null ? ConsultaPergunta::findOrFail($id) : $this->prefillDerivada($request);
         $catalogo = $this->fontesCatalogo();
         $fontesPergunta = (array) ($pergunta?->fontes ?? []);
 
-        return $this->render($request, 'autenticado.admin.perguntas-editar', [
+        return [
             'pergunta' => $pergunta,
             // Na derivada pré-enchida o `padrao` já vem filtrado; o que caiu é recomputado da original.
             'padraoCaiu' => $this->padraoQueCaiu($pergunta, $request, $catalogo),
@@ -75,7 +95,7 @@ class AdminPerguntasController extends Controller
             'fontesCatalogo' => $this->fontesCatalogo(),
             'chavesDerivadas' => array_keys($this->perguntas->indexadas()),
             'coberturas' => self::COBERTURAS,
-        ]);
+        ];
     }
 
     public function save(Request $request, ?int $id = null)
@@ -153,7 +173,7 @@ class AdminPerguntasController extends Controller
         $this->logar($request, $anterior === null ? 'pergunta_criar' : 'pergunta_editar',
             "Pergunta {$pergunta->chave}", ['antes' => $anterior, 'depois' => $pergunta->only(array_keys($dados))]);
 
-        return redirect()->route('app.admin.perguntas.index')->with('status', "Pergunta \"{$pergunta->rotulo}\" salva.");
+        return $this->voltar($request)->with('status', "Pergunta \"{$pergunta->rotulo}\" salva.");
     }
 
     public function destroy(Request $request, int $id)
@@ -163,19 +183,24 @@ class AdminPerguntasController extends Controller
 
         $this->logar($request, 'pergunta_excluir', "Exclusão da pergunta {$pergunta->chave}", ['antes' => $pergunta->toArray()]);
 
-        return redirect()->route('app.admin.perguntas.index')->with('status', "Pergunta \"{$pergunta->rotulo}\" excluída.");
+        return $this->voltar($request)->with('status', "Pergunta \"{$pergunta->rotulo}\" excluída.");
     }
 
     public function editPauta(Request $request, ?int $id = null)
     {
-        $pauta = $id !== null ? ConsultaPauta::with('perguntas')->findOrFail($id) : null;
-        $indexadas = $this->perguntas->indexadas();
+        return $this->render($request, 'autenticado.admin.perguntas-pauta-editar', $this->dadosEditorPauta($id));
+    }
 
-        return $this->render($request, 'autenticado.admin.perguntas-pauta-editar', [
+    /** @return array<string, mixed> o formulário da pauta, igual nas duas telas */
+    public function dadosEditorPauta(?int $id = null): array
+    {
+        $pauta = $id !== null ? ConsultaPauta::with('perguntas')->findOrFail($id) : null;
+
+        return [
             'pauta' => $pauta,
             'perguntasPauta' => $pauta?->perguntas->pluck('pergunta_chave')->all() ?? [],
-            'chavesUniverso' => array_keys($indexadas),
-        ]);
+            'chavesUniverso' => array_keys($this->perguntas->indexadas()),
+        ];
     }
 
     public function savePauta(Request $request, ?int $id = null)
@@ -227,7 +252,7 @@ class AdminPerguntasController extends Controller
         $this->logar($request, $anterior === null ? 'pauta_criar' : 'pauta_editar', "Pauta {$pauta->chave}",
             ['antes' => $anterior, 'depois' => $dados]);
 
-        return redirect()->route('app.admin.perguntas.index')->with('status', "Pauta \"{$pauta->rotulo}\" salva.");
+        return $this->voltar($request)->with('status', "Pauta \"{$pauta->rotulo}\" salva.");
     }
 
     public function destroyPauta(Request $request, int $id)
@@ -237,7 +262,15 @@ class AdminPerguntasController extends Controller
 
         $this->logar($request, 'pauta_excluir', "Exclusão da pauta {$pauta->chave}", ['antes' => $pauta->toArray()]);
 
-        return redirect()->route('app.admin.perguntas.index')->with('status', "Pauta \"{$pauta->rotulo}\" excluída.");
+        return $this->voltar($request)->with('status', "Pauta \"{$pauta->rotulo}\" excluída.");
+    }
+
+    /** As gavetas de Ofertas (admin novo) voltam para a lista de perguntas de lá; a tela antiga, para a dela. */
+    private function voltar(Request $request): \Illuminate\Http\RedirectResponse
+    {
+        return in_array($request->input('_gaveta'), ['editar-pergunta', 'editar-pauta'], true)
+            ? redirect()->route('app.admin.ofertas', ['gaveta' => 'perguntas'])
+            : redirect()->route('app.admin.perguntas.index');
     }
 
     /**

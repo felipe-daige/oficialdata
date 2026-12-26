@@ -336,6 +336,9 @@ body:has(#relatorios-container [data-estudio-alvos]) .gaveta:has(.alvoTela) :foc
 /* Busca disponível no cabeçalho de todas as áreas do Estúdio. */
 @media (max-width: 430px) {
   #studioHeading:has(+ #buscarNoEstudio:not([hidden])) .studioBack.compact + .studioTitle {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
     white-space: normal;
     overflow-wrap: anywhere;
   }

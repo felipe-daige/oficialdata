@@ -42,7 +42,7 @@ class DocumentosApi
 {
     /** Documento da rota => chave da fonte. */
     public const DOCS = ['pesquisa-previa' => 'pesquisa_previa_bens', 'matricula' => 'registradores_matricula', 'inteiro-teor' => 'registradores_certidao',
-        'certidao-iptu' => self::IPTU, 'cib' => self::CIB, 'mapa-propriedade' => self::MAPA];
+        'certidao-iptu' => self::IPTU, 'cib' => self::CIB, 'mapa-propriedade' => self::MAPA, 'ccir' => self::CCIR];
 
     /** Certidão de débitos do imóvel na prefeitura: sem cartório, preço fechado e falha sempre devolvida. */
     public const IPTU = 'cnd_imovel_municipal';
@@ -53,8 +53,11 @@ class DocumentosApi
     /** Mapa da propriedade rural pelo CAR (24/12/2026): bases públicas, sem cartório, como o CIB. */
     public const MAPA = 'mapa_propriedade';
 
+    /** CCIR do Incra (25/12/2026): pelo código do imóvel no SNCR, sede e titular; robô próprio, sem cartório. */
+    public const CCIR = 'sncr_ccir';
+
     /** Documentos sem cartório: preço fechado, emolumento zero e falha devolvida inteira, sem conferência. */
-    private const SEM_CARTORIO = [self::IPTU, self::CIB, self::MAPA];
+    private const SEM_CARTORIO = [self::IPTU, self::CIB, self::MAPA, self::CCIR];
 
     /** Pesquisa prévia no Brasil inteiro (09/12/2026): um protocolo que junta um lote de prévia por estado. */
     public const NACIONAL = 'pesquisa-nacional';
@@ -71,6 +74,8 @@ class DocumentosApi
     private const FINALIDADE_SOLICITANTE = 'Solicitante do documento do imóvel';
 
     private const FINALIDADE_IPTU = 'Proprietário do imóvel da certidão de IPTU';
+
+    private const FINALIDADE_CCIR = 'Titular declarante do imóvel rural do CCIR';
 
     public function __construct(
         private FonteRegistry $fontes,
@@ -567,7 +572,9 @@ class DocumentosApi
         $previa = $chave === 'pesquisa_previa_bens';
         // IPTU: a pessoa do lote é o proprietário, que algumas prefeituras pedem junto da inscrição.
         $iptu = $chave === self::IPTU;
-        $pessoa = $previa ? ['documento' => $alvo['documento'], 'nome' => $alvo['nome']] : (array) ($dados[$iptu ? 'proprietario' : 'solicitante'] ?? []);
+        // CCIR: a pessoa do lote é o titular declarante, que o Incra confere contra o cadastro do imóvel.
+        $ccir = $chave === self::CCIR;
+        $pessoa = $previa ? ['documento' => $alvo['documento'], 'nome' => $alvo['nome']] : (array) ($dados[$iptu ? 'proprietario' : ($ccir ? 'titular' : 'solicitante')] ?? []);
         $documento = Documento::normalizar((string) ($pessoa['documento'] ?? ''));
         // A Receita recebe apenas o imóvel. Sem solicitante, vincula o lote à conta sem
         // atribuir a ela o nome (eventualmente avulso) que veio no pedido.
@@ -581,10 +588,14 @@ class DocumentosApi
             }
         }
         if (! Documento::valido($documento)) {
-            throw new RuntimeException($iptu ? 'Confira o CPF ou CNPJ do proprietário do imóvel.' : 'Confira o CPF ou CNPJ de quem pede o documento.');
+            throw new RuntimeException(match (true) {
+                $iptu => 'Confira o CPF ou CNPJ do proprietário do imóvel.',
+                $ccir => 'Confira o CPF ou CNPJ do titular do imóvel no Incra.',
+                default => 'Confira o CPF ou CNPJ de quem pede o documento.',
+            });
         }
         $tipoPessoa = strlen($documento) === 11 ? 'PF' : 'PJ';
-        $finalidade = $previa ? (string) $dados['finalidade'] : ($iptu ? self::FINALIDADE_IPTU : self::FINALIDADE_SOLICITANTE);
+        $finalidade = $previa ? (string) $dados['finalidade'] : ($iptu ? self::FINALIDADE_IPTU : ($ccir ? self::FINALIDADE_CCIR : self::FINALIDADE_SOLICITANTE));
         $nome = trim((string) ($pessoa['nome'] ?? ''));
         $ref = $this->alvos->resolver($conta->owner, $documento, $tipoPessoa, $nome !== '' ? $nome : null, $finalidade);
         $uf = $previa ? $alvo['uf'] : ($iptu ? $alvo['uf_imovel'] : $alvo['imovel_uf']);
@@ -957,6 +968,7 @@ class DocumentosApi
                 self::IPTU => 'A prefeitura não emitiu a certidão.',
                 self::CIB => 'A Receita não respondeu à consulta do CIB.',
                 self::MAPA => 'Os órgãos públicos não responderam ao mapa da propriedade.',
+                self::CCIR => 'O Incra não emitiu o CCIR.',
                 default => 'O cartório não entregou o documento.',
             }]);
     }
@@ -1035,6 +1047,22 @@ class DocumentosApi
 
             return $base + ['car' => $car, 'imovel_uf' => substr($car, 0, 2)];
         }
+        if ($this->chave($doc) === self::CCIR) {
+            // O titular vai no alvo: o Incra só emite com o documento e, se PJ, a natureza jurídica da Receita, que
+            // sai do cadastro público quando o parceiro não manda (o rótulo da RFB é o mesmo do select do SNCR).
+            $titular = Documento::normalizar((string) data_get($dados, 'titular.documento', ''));
+            $pj = strlen($titular) === 14;
+            $natureza = trim((string) data_get($dados, 'titular.natureza', ''));
+            if ($pj && $natureza === '' && Documento::valido($titular)) {
+                $natureza = (string) (rescue(fn () => app(\App\Services\Publico\ConsultaCnpjPublicaService::class)->consultar($titular), [], report: false)['dados']['natureza_juridica'] ?? '');
+            }
+
+            return $base + ['codigo_imovel' => (string) preg_replace('/\D/', '', (string) ($imovel['codigo'] ?? '')),
+                'uf_sede' => strtoupper(trim((string) ($imovel['uf'] ?? ''))), 'imovel_uf' => strtoupper(trim((string) ($imovel['uf'] ?? ''))),
+                'municipio_sede' => trim((string) preg_replace('/\s+/', ' ', (string) ($imovel['municipio'] ?? ''))),
+                'documento' => $titular, 'tipo_pessoa' => $pj ? 'PJ' : 'PF', 'cpf' => $pj ? null : $titular, 'cnpj' => $pj ? $titular : null]
+                + ($pj && $natureza !== '' ? ['natureza_juridica' => $natureza] : []);
+        }
         if ($this->chave($doc) === self::IPTU) {
             // A cidade é a chave do mapa das prefeituras (`es:vila-velha`), escolhida na lista publicada.
             $prefeitura = strtolower(trim((string) ($imovel['prefeitura'] ?? '')));
@@ -1059,6 +1087,7 @@ class DocumentosApi
             $taxa = round((float) match ($chave) {
                 self::CIB => config('api.relatorios.preco_cib', 4.90),
                 self::MAPA => config('api.relatorios.preco_mapa_propriedade', 4.90),
+                self::CCIR => config('api.relatorios.preco_ccir', 4.90),
                 default => config('api.relatorios.preco_certidao_iptu', 7.90),
             }, 2);
 
@@ -1109,8 +1138,11 @@ class DocumentosApi
         if ($fonte instanceof \App\Services\Consultas\Contracts\FonteVendaBloqueada) {
             return $fonte->motivoVendaBloqueada($alvo);
         }
-        // IPTU, CIB e mapa: sem caixa de cartório; vende quando a origem atende e o imóvel informado serve para ela.
+        // IPTU, CIB, mapa e CCIR: sem caixa de cartório; vende quando a origem atende e o imóvel informado serve para ela.
+        // Quem atende é o caminho que o job vai rodar (o CCIR sai pelo robô próprio, não pela revenda vendida).
         if (in_array($chave, self::SEM_CARTORIO, true) && $fonte instanceof \App\Services\Consultas\Contracts\Fonte) {
+            $fonte = app(\App\Services\Consultas\CaminhoDiretoResolver::class)->efetiva($fonte, $alvo);
+
             return $fonte->pronta() && $fonte->aplicavelPara($alvo) ? null : $fonte->motivoIndisponivel($alvo);
         }
 

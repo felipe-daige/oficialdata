@@ -1,14 +1,15 @@
 @extends('autenticado.investigacao._painel-estudio', ['titulo' => 'Dossiê do Caso', 'descricao' => 'O caso em cinco páginas, com os comprovantes anexados e um ZIP com os originais e o SHA-256 de cada arquivo.'])
 
 @php
-    $voltar = auth()->user()->is_admin
+    // Outro nome: `$voltar` é o contrato do painel (array com href e rotulo).
+    $voltarCaso = auth()->user()->is_admin
         ? route('app.investigacao.estudio.index').'#resumo/'.$caso->id
         : route('app.investigacao.show', ['id' => $caso->id]);
     $ia = $aberto?->status === \App\Models\DossiePedido::STATUS_REVISAO ? ($aberto->opcoes['ia'] ?? []) : null;
 @endphp
 
 @section('acao')
-    <a class="secondary" href="{{ $voltar }}">Voltar ao Caso</a>
+    <a class="secondary" href="{{ $voltarCaso }}">Voltar ao Caso</a>
 @endsection
 
 @section('resumo')

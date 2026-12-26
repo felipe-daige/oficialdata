@@ -1,4 +1,36 @@
+// Uma consulta dos últimos 30 dias não entra em Completar, na ficha nem na categoria.
+const idadeConsulta = data => {
+  const [, d, m, a] = data?.match(/(\d{2})\/(\d{2})\/(\d{4})/) || [];
+  return a ? Date.now() - new Date(a, m - 1, d) : Infinity;
+};
+const consultaRecente = data => idadeConsulta(data) <= 30 * 86400000;
+window.consultaRecenteEstudio = consultaRecente;
 "use strict";
+// Nome e desenho de cada família. A regra chave → família é do servidor (FamiliaEstudio).
+window.familiasEstudio = (() => {
+  const DEFINICOES = {
+    localizar: { titulo: "Onde Encontrar", simbolo: "pin" },
+    bens: { titulo: "Bens", simbolo: "home" },
+    rural: { titulo: "Imóvel Rural", simbolo: "rural" },
+    dividas: { titulo: "Dívidas e Protestos", simbolo: "wallet" },
+    vinculos: { titulo: "Vínculos", simbolo: "rede" },
+    processos: { titulo: "Processos", simbolo: "processo" },
+    certidoes: { titulo: "Certidões", simbolo: "certificate" },
+    credito: { titulo: "Crédito e Renda", simbolo: "report" },
+    matricula: { titulo: "Matrícula do Imóvel", simbolo: "registro" },
+    outras: { titulo: "Outras Consultas", simbolo: "doc" },
+  };
+  let mapa;
+  function daFonte(chave) {
+    if (!mapa) {
+      try { mapa = JSON.parse(document.getElementById("consultasAssets").dataset.familias); } catch {}
+      mapa ||= {};
+    }
+    return Object.hasOwn(mapa, chave) ? mapa[chave] : undefined;
+  }
+  const definicao = familia => DEFINICOES[familia] || DEFINICOES.outras;
+  return { daFonte, definicao, titulo: familia => definicao(familia).titulo, simbolo: familia => definicao(familia).simbolo };
+})();
 // As famílias só organizam o que a conta pode consultar. A oferta, o preço,
 // os requisitos e a cobertura de cada chave continuam no catálogo.
 window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedido, open, gaveta, icone, icon, esc, fmt, queryPeople, invalidar, novoCaso, objetivos, verResultado, precarregar }) {
@@ -6,9 +38,10 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
   const socios = "participacao_societaria", privada = "investigativa_cpf", imoveis = "pesquisa_previa_bens";
   const empresa = [socios, "Participações Societárias", "Receita Federal"];
   const score = tipo => tipo === "PF" ? "credito_score_pf" : "credito_score_pj";
+  const { daFonte, definicao } = window.familiasEstudio;
   const familias = {
     localizar: {
-      titulo: "Onde Encontrar", rotulo: "Localizar", simbolo: "pin", pergunta: "Que contatos procurar?",
+      ...definicao("localizar"), rotulo: "Localizar", pergunta: "Que contatos procurar?",
       recomendada: quod, iniciais: [quod],
       opcoes: () => [
         [quod, "Endereços e Telefones", "Quod, com a data em que cada contato foi visto"],
@@ -17,12 +50,12 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       ],
     },
     bens: {
-      titulo: "Bens", rotulo: "Buscar Bens", simbolo: "home", pergunta: "Que bens procurar?",
+      ...definicao("bens"), rotulo: "Buscar Bens", pergunta: "Que bens procurar?",
       recomendada: imoveis, iniciais: [imoveis, socios],
       opcoes: () => [[imoveis, "Imóveis", "Matrículas por estado"], empresa, ["historico_veicular", "Veículos", "Histórico de veículos"]],
     },
     rural: {
-      titulo: "Imóvel Rural", rotulo: "Ver Imóvel Rural", simbolo: "rural", pergunta: "Como achar o imóvel?",
+      ...definicao("rural"), rotulo: "Ver Imóvel Rural", pergunta: "Como achar o imóvel?",
       iniciais: ["sigef_parcelas"],
       opcoes: ({ tipo, sexo, parcela }) => parcela
         ? [["sigef_detalhes_parcela", "Detalhes da Parcela", "Município, cartório e situação do registro no SIGEF"]]
@@ -37,7 +70,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
         ],
     },
     dividas: {
-      titulo: "Dívidas e Protestos", rotulo: "Ver Dívidas", simbolo: "wallet", pergunta: "Onde procurar dívidas?",
+      ...definicao("dividas"), rotulo: "Ver Dívidas", pergunta: "Onde procurar dívidas?",
       iniciais: ["protestos", "pgfn_devedores", "pge_sp_divida_ativa"],
       opcoes: ({ uf, manual }) => [
         ["protestos", "Protestos em Cartório", "CENPROT"],
@@ -46,13 +79,13 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       ],
     },
     vinculos: {
-      titulo: "Vínculos", rotulo: "Ver Vínculos", simbolo: "rede", pergunta: "Que vínculos procurar?",
+      ...definicao("vinculos"), rotulo: "Ver Vínculos", pergunta: "Que vínculos procurar?",
       recomendada: socios, iniciais: [socios, privada, "cadastro"],
       opcoes: () => [empresa, ["cadastro", "Sócios da Empresa", "Quadro societário"],
         [privada, "Parentes e Contatos", "Base Privada"], ["vinculos_societarios", "Vínculos Societários", "Cargos e datas"]],
     },
     processos: {
-      titulo: "Processos", rotulo: "Ver Processos", simbolo: "processo", pergunta: "Onde procurar?",
+      ...definicao("processos"), rotulo: "Ver Processos", pergunta: "Onde procurar?",
       recomendada: nacional, iniciais: [nacional],
       opcoes: ({ catalogo, uf, manual }) => [
         [nacional, "Busca Nacional", "Uma consulta nos tribunais de todo o Brasil"],
@@ -64,7 +97,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       ],
     },
     certidoes: {
-      titulo: "Certidões", rotulo: "Emitir Certidões", simbolo: "certificate", pergunta: "Quais certidões emitir?",
+      ...definicao("certidoes"), rotulo: "Emitir Certidões", pergunta: "Quais certidões emitir?",
       iniciais: ["cnd_federal", "cndt"],
       opcoes: ({ catalogo, uf, manual }) => {
         const locais = manual || uf ? catalogo.filter(f =>
@@ -77,7 +110,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       },
     },
     credito: {
-      titulo: "Crédito e Renda", rotulo: "Score de Crédito", simbolo: "report", pergunta: "O que consultar?",
+      ...definicao("credito"), rotulo: "Score de Crédito", pergunta: "O que consultar?",
       iniciais: ["credito_score_pf", "credito_score_pj"],
       opcoes: ({ tipo }) => [[score(tipo), "Score de Crédito", tipo === "PF" ? "Pessoa física" : "Pessoa jurídica"],
         ["renda_presumida", "Renda Presumida", "Estimativa de renda"]],
@@ -259,30 +292,15 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
   // Reutilize a lista da família sem o recorte do endereço mais recente.
   function familiaDaFonte(fonte, tipo, { historico = false } = {}) {
     if (!fonte) return;
-    if (fonte.chave === "sigef_detalhes_parcela") return "rural";
-    if (fonte.chave === imoveis) return "bens";
-    if (fonte.chave === socios) return "vinculos";
+    const familia = daFonte(fonte.chave);
+    if (historico) return familias[familia] ? familia : undefined;
     // Uma consulta avulsa da ficha mantém o título e o preço daquela oferta.
-    // Só o histórico agrupa também as chaves sem metadados do catálogo.
-    if (historico) {
-      if (/^(tj|trf|pdpj_processos_|mp_sp_inquerito_civil|carf_processo|cvm_processo_administrativo)/.test(fonte.chave))
-        return "processos";
-      if (/^(certidao_|cnd|crf_fgts|ceat_trt|svma_certidao_ambiental|cetesb_cnd)/.test(fonte.chave))
-        return "certidoes";
-      if (/^(cadin_nacional|sefaz_sp_cadin|pref_sp_cadin|pref_sp_multas_unai|falencias)$/.test(fonte.chave))
-        return "dividas";
-      if (fonte.chave === "titular_telefone") return "localizar";
-      if (fonte.chave === "confirmacao_veicular") return "bens";
-    }
-    const info = { tipo, catalogo: [fonte], manual: true };
-    return Object.keys(familias).find(k => familias[k].opcoes(info).some(([chave]) => chave === fonte.chave));
+    const info = { tipo, catalogo: [fonte], manual: true, parcela: fonte.chave === "sigef_detalhes_parcela" };
+    if (familias[familia]?.opcoes(info).some(([chave]) => chave === fonte.chave)) return familia;
   }
 
   // Tela de família de uma fonte do catálogo. A Prévia e o pedido do catálogo leem daqui.
-  function familiaDoCatalogo(chave, tipo) {
-    if (/^registradores_matricula(?:_direta)?$/.test(chave)) return "matricula";
-    return familiaDaFonte({ chave }, tipo, { historico: true });
-  }
+  const familiaDoCatalogo = daFonte;
 
   // Todas as famílias em que a fonte entra, a principal primeiro: a Base Privada é de Onde Encontrar e de Vínculos.
   function familiasDaFonte(chave, tipo) {
@@ -292,7 +310,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
   }
 
   function consultarPessoa({ pessoaId, casoId, familia, fonte, fontes, uf, municipio, titulo, rotulos, resultado, nova, motivo, motivoCaso,
-    listaFontes, origem, voltar, confirmarSugestao, completar }) {
+    listaFontes, origem, voltar, confirmarSugestao, completar, desmarcadas, simbolo, documento, nome }) {
     if (listaFontes) {
       return gaveta.abrir({ titulo, selo: icone("list"), etapa: 0, corpo: listaFontes, origem });
     }
@@ -307,8 +325,9 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       });
     }
     return escolher({
-      p: { id: pessoaId, casoId }, chave: familia, fixa: true, uf, municipio, titulo, rotulos, voltar, nova, motivo, motivoCaso, recorte: !!fontes,
-      pedidas: new Set(fontes || (fonte ? [fonte] : [])), confirmarSugestao, completar,
+      // Sem ficha, o documento basta: a consulta cria a ficha.
+      p: { id: pessoaId, casoId, documento, nome }, chave: familia, fixa: true, uf, municipio, titulo, rotulos, voltar, nova, motivo, motivoCaso, recorte: !!fontes,
+      pedidas: new Set(fontes || (fonte ? [fonte] : [])), confirmarSugestao, completar, desmarcadas, simbolo,
     });
   }
 
@@ -474,7 +493,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     if (entrada.nova || pacote || entrada.motivoCaso) espera.classList.add("motivoPrimeiro");
     const voltar = entrada.voltar || (fixa ? () => mostrarObjetivos(p, null, entrada.motivoCaso) : () => buscar(chave, q, destaque));
     gaveta.abrir({ titulo: completar ? "Completar Ficha" : inicial?.titulo || entrada.titulo || "Nova Consulta", apoio: inicial?.rotulo,
-      etapa: 0, selo: icone(completar ? "brilho" : inicial?.simbolo || "busca"), corpo, pe, voltar: entrada.voltar });
+      etapa: 0, selo: icone(completar ? "brilho" : entrada.simbolo || inicial?.simbolo || "busca"), corpo, pe, voltar: entrada.voltar });
     try {
       // Ficha, catálogo, endereços e cadastro saem juntos. A prévia do cadastro
       // aceita só o id da ficha, e o documento vem da própria conta.
@@ -517,7 +536,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       chave ||= familiaDaFonte(fonte, tipo) || "avulsa";
       const def = familias[chave] || {
         titulo: entrada.titulo || texto(tituloEstudio(fonte?.nome)) || "Consulta Avulsa",
-        rotulo: pedidas.size === 1 ? texto(fonte?.esfera) : "", simbolo: "doc",
+        rotulo: pedidas.size === 1 ? texto(fonte?.esfera) : "", simbolo: entrada.simbolo || "doc",
         pergunta: "O que consultar?", iniciais: [], opcoes: () => [],
       };
       const info = {
@@ -609,7 +628,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     let jaTem = "";
     itens.forEach((f, i) => {
       const h = salvas.get(f.chave);
-      f.marcada = f.disponivel && (pedidas?.size ? pedidas.has(f.chave) :
+      f.marcada = f.disponivel && (pedidas?.size ? pedidas.has(f.chave) && !info.desmarcadas?.includes(f.chave) :
         !h && !info.manual && i < 6 && (destaque ? f.chave === destaque : def.iniciais.includes(f.chave)));
       if (!h) return;
       const data = h.data ? "Consultado em " + h.data + ". " : "";
@@ -713,7 +732,6 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
   // Completar Ficha: o mesmo pacote com todas as famílias. Já vem marcado o que
   // falta. O que foi consultado há pouco fica desmarcado e pode ser atualizado.
   // O cartório fica à parte, desmarcado, uma UF por pedido.
-  const RECENTE = 30 * 86400000;
   const nomesCompletar = {
     [quod]: "Cadastro Quod", [privada]: "Base Privada", [socios]: "Empresas", cadastro: "Sócios",
     [nacional]: "Busca Nacional", protestos: "Protestos", pgfn_devedores: "PGFN",
@@ -723,10 +741,6 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
   function montarCompletar(info, origem) {
     const { p, historico, tipo, alvo, enderecos: locais } = info;
     const salvas = anteriores(historico, null, true);
-    const idade = data => {
-      const [d, m, a] = data?.split("/").map(Number) || [];
-      return a ? Date.now() - new Date(a, m - 1, d) : Infinity;
-    };
     const linhas = [
       ...["localizar", "vinculos", "processos", "dividas", "certidoes", "credito"].map(chave => ({ chave, def: familias[chave] })),
       { chave: "veiculos", familia: "bens", nome: "Veículos", simbolo: "car", def: familias.bens, so: "historico_veicular" },
@@ -739,9 +753,9 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       const prontas = itens.filter(f => f.disponivel);
       const pendente = itens.some(f => f.pendente);
       if (!prontas.length && !pendente) continue;
-      const faltam = prontas.filter(f => !(idade(salvas.get(f.chave)?.data) <= RECENTE));
+      const faltam = prontas.filter(f => !consultaRecente(salvas.get(f.chave)?.data));
       const datas = prontas.map(f => salvas.get(f.chave)?.data).filter(Boolean);
-      const recente = prontas.length && !faltam.length && datas.sort((a, b) => idade(a) - idade(b))[0];
+      const recente = prontas.length && !faltam.length && datas.sort((a, b) => idadeConsulta(a) - idadeConsulta(b))[0];
       grupos.push({
         chave, familia: linha.familia, nome: linha.nome || def.titulo, simbolo: linha.simbolo || def.simbolo, pendente,
         consultado: recente ? "Consultado em " + recente : "", falta: !recente, iniciais: recente ? prontas : faltam,
@@ -771,7 +785,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
         const nomes = g.fontes.map(f => nomesCompletar[f.chave] || texto(tituloEstudio(f.nome)));
         g.descricao = g.consultado || lista.format(nomes);
         // No celular, só as duas primeiras fontes: a linha não quebra.
-        if (!g.cartorio) g.curta = g.consultado || lista.format(nomes.slice(0, 2));
+        if (!g.cartorio) g.curta = g.consultado.replace(/\/\d{4}$/, "") || lista.format(nomes.slice(0, 2));
         g.disponivel = g.fontes.length > 0;
       }
     }
@@ -980,6 +994,14 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     return open(contexto, origem);
   }
 
+  // O que a conta pode consultar de uma família para este tipo de pessoa, sem depender de UF.
+  async function opcoesDe(chave, tipo) {
+    const catalogo = await api("/consultas?modo=familias&tipo_pessoa=" + tipo);
+    const disponiveis = new Set(catalogo.filter(f => !f.tipos?.length || f.tipos.includes(tipo)).map(f => f.chave));
+    return familias[chave].opcoes({ catalogo, tipo }).filter(([fonte]) => disponiveis.has(fonte))
+      .map(([fonte, titulo]) => [fonte, titulo]);
+  }
+
   function reabrir(lote, descoberta, parcela) {
     invalidar();
     if (!lote.familia || lote.familia === "pacote" || lote.familia === "avulsa") return consultarPessoa({ pessoaId: lote.pessoaId, casoId: lote.casoId, nova: true });
@@ -987,7 +1009,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       motivoCaso: lote.motivoCaso, parcela, destaque: parcela && "sigef_detalhes_parcela" });
   }
   return {
-    buscar, consultarPessoa, consultadas, prepararSugestao, sexoDaFicha, ofertasQuadro, familiaDaFonte, familiaDoCatalogo, familiasDaFonte, motivos: motivos.map(m => m.nome),
+    buscar, consultarPessoa, consultadas, prepararSugestao, sexoDaFicha, ofertasQuadro, familiaDaFonte, familiaDoCatalogo, familiasDaFonte, opcoesDe, motivos: motivos.map(m => m.nome),
     esquecer,
     titulo: chave => familias[chave].titulo,
     definicao: chave => familias[chave] && { titulo: familias[chave].titulo, simbolo: familias[chave].simbolo },

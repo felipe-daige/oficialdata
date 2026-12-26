@@ -66,6 +66,8 @@ async function cenario(width) {
         if (pathname === base + "/consultas/alvos") return json(body.previa ? d.alvos : d.confirmada);
         if (pathname === "/app/consulta/nova/fontes/calcular-custo") {
             cotacoes.push(body);
+            // A categoria cota as próprias fontes. Aqui interessa o pedido, não o valor.
+            if (sim.categoria) return json(completarCota);
             const cotacao = [completar, completarCota, completarCartorio]
                 .find(c => chaves(fontesDe(c)) === chaves(body.fontes));
             if (cotacao) return json(cotacao);
@@ -114,7 +116,7 @@ async function cenario(width) {
             assert.deepEqual(await separadoresVisiveis(page, nome), []);
             const dentro = await page.evaluate(() => {
                 const gaveta = document.querySelector("dialog.gaveta[open]");
-                const caixas = gaveta ? [gaveta, ...gaveta.querySelectorAll(".corpo, .pe, .op, .op b, .op .apoio, .atalhosCompletar button, .familiasPacote li, .proximoPasso")]
+                const caixas = gaveta ? [gaveta, ...gaveta.querySelectorAll(".corpo, .pe, .op, .op b, .op .apoio, .atalhosCompletar button, .linhaSequencia, .palco, .proximoPasso")]
                     : [...document.querySelectorAll("#pfV4 .vHero, #pfCompletar, #pfV4 .pfName")];
                 const largo = caixas.filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.className || e.id);
                 // Título, fontes e preço de cada linha numa linha só.
@@ -144,7 +146,58 @@ async function cenario(width) {
             const [caixa, nome] = await Promise.all([botao.boundingBox(), page.locator("#pfV4 .pfName").boundingBox()]);
             assert.ok(caixa.y > nome.y + nome.height && caixa.width > 300);
         }
+        // Topo: um raio só, estados abaixo do documento, ações com a mesma altura.
+        const topo = await page.evaluate(() => {
+            const visiveis = [...document.querySelectorAll("#pfV4 .vTags button, #pfCompletar, #pfV4 .vOptions summary")];
+            const [completar, menu] = ["#pfCompletar", "#pfV4 .vOptions summary"].map(s => document.querySelector(s).getBoundingClientRect().height);
+            return { raios: [...new Set(visiveis.map(e => getComputedStyle(e).borderRadius))], completar, menu,
+                abaixo: document.querySelector("#pfV4 .vTags").getBoundingClientRect().top >= document.querySelector("#pfV4 .vDocument").getBoundingClientRect().bottom };
+        });
+        const estados = await page.locator("#pfV4 .vTags button").evaluateAll(bs => bs.map(b => b.getBoundingClientRect().top));
+        assert.equal(new Set(estados).size, 1, "Estados em uma linha só");
+        const altura = width === 390 ? 44 : 40;
+        assert.deepEqual(topo, { raios: ["9px"], completar: altura, menu: altura, abaixo: true });
         await capturar("01-ficha");
+
+        await page.locator('[data-completar="Dívidas e Restrições"]').evaluate(b => b.scrollIntoView({ block: "center" }));
+        await capturar("01-categorias");
+        // Completar por categoria: só o que falta, cartório e CND sem região desmarcados.
+        const catalogo = new Set(d.catalogosPacote.plano.map(f => f.chave));
+        const categorias = page.locator("#pfV4 .pfCategoria:visible");
+        const titulos = await categorias.evaluateAll(bs => bs.map(b => b.dataset.completar));
+        assert.ok(titulos.includes("Dívidas e Restrições") && !titulos.includes("Outras Consultas"), titulos.join());
+        const abrirCategoria = async titulo => {
+            await page.locator('[data-completar="' + titulo + '"]').click();
+            await g.locator("#direct").waitFor();
+            assert.equal(await g.locator(".gt h2").innerText(), "Completar " + titulo);
+            return g.locator(".op[data-fonte]").evaluateAll(bs => bs.map(b => [b.dataset.fonte, b.ariaPressed === "true"]));
+        };
+        const fecharCategoria = async () => {
+            await g.locator('[data-a="close"]').click();
+            await g.waitFor({ state: "detached" });
+        };
+        const marcar = (...lista) => lista.filter(([chave]) => catalogo.has(chave));
+        // A Quod de 21/12 é recente e não volta.
+        if (titulos.includes("Onde Encontrar")) {
+            assert.deepEqual(await abrirCategoria("Onde Encontrar"), marcar(["investigativa_cpf", true]));
+            await fecharCategoria();
+        }
+        assert.deepEqual(await abrirCategoria("Patrimônio e Ativos"),
+            marcar(["sigef_parcelas", true], ["inpi_marcas_titular", true], [imoveis, false]));
+        await fecharCategoria();
+        const dividas = marcar(["pgfn_devedores", true], ["cadin_nacional", true], ["protestos", true], ["credito_score_pf", true]);
+        assert.deepEqual(await abrirCategoria("Dívidas e Restrições"), dividas);
+        assert.equal(cotacoes.length, 0);
+        await capturar("01-categoria");
+        sim.categoria = true;
+        await g.locator(".mt button", { hasText: "Cobrança de Dívida" }).click();
+        await page.waitForTimeout(100);
+        for (let i = 0; i < 100 && !cotacoes.length; i++) await page.waitForTimeout(50);
+        assert.equal(chaves(cotacoes.at(-1).fontes), chaves(dividas.map(([chave]) => chave)));
+        await fecharCategoria();
+        assert.equal(pedidos.length, 0);
+        cotacoes.length = 0;
+        sim.categoria = false;
 
         await botao.click();
         await g.locator(".atalhosCompletar").waitFor();
@@ -156,7 +209,7 @@ async function cenario(width) {
         // A Quod de 21/12 fica desmarcada e pode ser atualizada. O cartório começa desmarcado.
         await marcadas("vinculos", "processos", "dividas", "credito");
         await pressionado("Tudo que Falta");
-        assert.equal(await linha("localizar").locator(".apoio").innerText(), "Consultado em 21/12/2026");
+        assert.equal(await linha("localizar").locator(".apoio").innerText(), width === 390 ? "Consultado em 21/12" : "Consultado em 21/12/2026");
         assert.ok(await linha("localizar").isEnabled());
         // No celular, o subtítulo curto: as duas primeiras fontes, sem quebrar a linha.
         assert.equal(await linha("dividas").locator(".apoio").innerText(), width === 390 ? "Protestos e PGFN" : "Protestos, PGFN e PGE-SP");
@@ -174,7 +227,7 @@ async function cenario(width) {
         // A barra fina da cota da escolha, com as usadas depois deste pedido (24/12/2026).
         assert.match(await g.locator(".precoConsumoTopo").innerText(), /^Consultas Depois Desta\n\d+ de 25 Usadas$/);
         assert.match(await linha("processos").locator(".pr").innerText(), /R\$\s3,90/);
-        assert.match(await linha("dividas").locator(".pr").innerText(), /^Na Cota\n\d+\/25$/);
+        assert.match(await linha("dividas").locator(".pr").innerText(), /^Na Cota\n\d+\/25\nno Mês$/);
         assert.equal(await linha("dividas").locator(".pr[data-cota]").count(), 1);
         assert.match(await linha("imoveisSP").locator(".pr").innerText(), /^A Partir de R\$\s11,62$/);
         await linha("imoveisPR").scrollIntoViewIfNeeded();
@@ -242,12 +295,15 @@ async function cenario(width) {
         assert.equal(chaves(pedidos[0].fontes), chaves(fontesDe(completarCartorio)));
         assert.equal(pedidos[0].dados_pf[0].uf, "SP");
         await g.locator(".topoPacote h3", { hasText: "Completando a Ficha" }).waitFor();
-        const grupo = k => g.locator('.familiasPacote [data-grupo="' + k + '"]');
-        assert.deepEqual(await g.locator(".familiasPacote li").evaluateAll(ls => ls.map(l => l.dataset.grupo)),
-            ["vinculos", "processos", "dividas", "credito", "bens"]);
-        assert.equal(await grupo("bens").locator("b").innerText(), "Imóveis em SP");
-        await grupo("dividas").locator(".seloPacote", { hasText: /R\$/ }).waitFor();
-        assert.equal(await grupo("bens").locator(".seloPacote").innerText(), "Na Fila");
+        // Só o cartório falta: as outras quatro sobem prontas e Imóveis em SP fica no palco.
+        const pronta = k => g.locator('.linhaSequencia.pronta[data-grupo="' + k + '"]');
+        await pronta("dividas").locator(".seloPacote", { hasText: /R\$/ }).waitFor();
+        assert.deepEqual(await g.locator(".linhaSequencia.pronta").evaluateAll(ls => ls.map(l => l.dataset.grupo)),
+            ["vinculos", "processos", "dividas", "credito"]);
+        const palco = g.locator('.palco[data-grupo="bens"]');
+        assert.equal(await palco.locator(".palcoTopo h3").innerText(), "Imóveis em SP");
+        await palco.locator('.passo[data-tela="processando:bens"]').waitFor();
+        assert.equal(await g.locator(".linhaSequencia.fila").count(), 0);
         assert.equal(await g.locator(".pe .proximoPasso").count(), 0);
         await capturar("05-consultando");
 

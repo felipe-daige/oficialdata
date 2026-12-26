@@ -168,7 +168,18 @@ body.dark #pfV4 {
     white-space: normal;
     overflow-wrap: anywhere;
     border: 1px solid transparent;
-    border-radius: 99px;
+    border-radius: 9px;
+}
+/* O que falta na ficha: contorno e lupa. O que já se sabe tem fundo. */
+#pfV4 .pfPill[data-falta] {
+    gap: 6px;
+    background: none;
+    border-color: var(--b);
+}
+#pfV4 .pfPill[data-falta] svg {
+    width: 16px;
+    height: 16px;
+    color: var(--link, var(--blue));
 }
 #pfV4 .pfPill[data-tone="green"] {
     color: var(--ok, var(--green));
@@ -267,13 +278,14 @@ body.dark #pfV4 {
 #pfV4 .vTags {
     display: flex;
     gap: 8px;
+    margin-top: 6px;
     flex-wrap: wrap;
 }
 #pfV4 .vTabs {
     gap: 6px;
     margin-top: 10px;
 }
-#pfV4 .vTabs button {
+#pfV4 .vTabs :is(button, a) {
     gap: 8px;
     min-height: 50px;
     border: 0;
@@ -298,9 +310,38 @@ body.dark #pfV4 {
 #pfV4 .vTabs .on svg {
     color: var(--icone-bloco);
 }
-#pfV4 .vTabs button:is(:hover, :focus-visible) {
+#pfV4 .vTabs :is(button, a):is(:hover, :focus-visible) {
     border-color: var(--link, var(--blue));
     color: var(--link, var(--blue));
+}
+#pfV4 .vTabs a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+}
+/* Qual caso a aba Resumo abre, quando a pessoa está em mais de um. */
+#pfV4 .pfCaso {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 0;
+    font-size: 14px;
+    color: var(--tinta-suave, var(--m));
+}
+#pfV4 .pfCaso :is(label, span) { margin: 0; }
+#pfV4 .pfCaso select {
+    width: auto;
+    min-height: 44px;
+    max-width: 100%;
+    padding: 0 12px;
+    border: 1px solid var(--edge);
+    border-radius: 8px;
+    background: var(--paper);
+    color: var(--ink);
+    font: inherit;
+    font-weight: 600;
 }
 #pfV4 .vLayout {
     display: grid;
@@ -562,7 +603,7 @@ body.dark #pfV4 {
         gap: 17px;
         margin-top: 8px;
     }
-    #pfV4 .vTabs button {
+    #pfV4 .vTabs :is(button, a) {
         font-size: 14px;
         gap: 6px;
         padding-inline: 3px;
@@ -609,6 +650,8 @@ body.dark #pfV4 {
     }
     #pfV4 .vTags {
         gap: 6px;
+        /* Abaixo do menu de ações sobra espaço: os estados usam a largura toda. */
+        margin-right: -54px;
     }
 }
 #pfV4 button:disabled {
@@ -686,7 +729,9 @@ body.dark #pfV4 {
         justify-content: space-between;
         gap: 2px;
     }
-    #pfV4 .vTabs button {
+    #pfV4 .vTabs :is(button, a) {
+        flex: 1;
+        min-width: 0;
         flex-direction: column;
         gap: 4px;
         padding: 9px 0;
@@ -703,7 +748,7 @@ body.dark #pfV4 {
         padding-left: 8px;
         padding-right: 8px;
     }
-    #pfV4 .vTabs button {
+    #pfV4 .vTabs :is(button, a) {
         letter-spacing: -0.04em;
     }
 }
@@ -1100,6 +1145,40 @@ body.dark #pfV4 {
     font-weight: 600;
 }
 #pfV4 #pfAddressHistory:is(:hover, :focus-visible) { color: var(--link, var(--blue)); }
+/* Completar a categoria: azul suave. O azul cheio é só de Completar Ficha. */
+#pfV4 .vHeading h2 { margin-right: auto; }
+#pfV4 .vHeading .pfCategoria {
+    flex: none;
+    gap: 6px;
+    min-height: 40px;
+    /* O cabeçalho mantém a altura do título, com ou sem o botão. */
+    margin-block: -8px;
+    padding: 0 12px;
+    border-radius: 9px;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--a);
+    background: var(--soft);
+}
+#pfV4 .pfCategoria svg { width: 16px; height: 16px; }
+#pfV4 .pfCategoria:is(:hover, :focus-visible) { border-color: var(--a); }
+#pfV4 .pfCategoria:disabled { visibility: hidden; }
+@media (max-width: 820px) {
+    #pfV4 .vHeading .pfCategoria { min-height: 44px; }
+}
+@media (max-width: 680px) {
+    /* Título, Histórico e Completar numa linha só: o Histórico fica com o ícone. */
+    #pfV4 #pfAddressHistory:has(+ .pfCategoria) {
+        justify-content: center;
+        gap: 0;
+        width: 44px;
+        min-height: 44px;
+        margin-block: -8px;
+        font-size: 0;
+    }
+    #pfV4 #pfAddressHistory svg { width: 18px; height: 18px; }
+}
 #pfV4 .pfMore,
 #pfV4 .pfUndo {
     border: none;
@@ -1149,7 +1228,7 @@ body.dark #pfV4 {
         min-height: 44px;
         min-width: 44px;
     }
-    #pfV4 button.pfPill { min-height: 40px; }
+    #pfV4 button.pfPill { min-height: 44px; }
     #pfV4 .pfFields dt,
     #pfV4 .pfOriginLine .seenDate,
     #pfV4 .pfOriginLine,
@@ -1290,11 +1369,11 @@ body.dark #pfV4 {
 #pfV4 .vOptions summary {
     display: flex;
     justify-content: center;
-    width: 44px;
-    height: 44px;
+    width: 40px;
+    height: 40px;
     color: var(--icone);
     border: 1px solid var(--b);
-    border-radius: 8px;
+    border-radius: 9px;
 }
 #pfV4 .vOptions summary:is(:hover, :focus-visible), #pfV4 .vOptions[open] summary {
     background: var(--soft);
@@ -1351,6 +1430,7 @@ body.dark #pfV4 {
 #pfV4 .es-assunto :last-child { margin-left: auto; }
 @media (max-width: 820px) {
     #pfV4.es-ficha :is(.vDocument, .pfTools) .es-caixa { min-width: 44px; min-height: 44px; }
-    #pfV4.es-ficha .pfOverview .es-caixa { min-height: 40px; }
+    #pfV4.es-ficha .vTags .es-caixa { min-height: 44px; }
+    #pfV4 .vOptions summary { width: 44px; height: 44px; }
     #pfV4.es-ficha .es-quod { min-height: 44px; display: flex; align-items: center; }
 }

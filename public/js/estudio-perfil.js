@@ -46,7 +46,15 @@ export function createProfile({
         observer = reload = passo = null;
     }
     const { barra, caixa, linha, repetir, aguardar } = esqueletoEstudio;
-    const abas = () => `<div class="vTabs">${["Ficha", "Quadro", "Origens", "Anotações"].map((t, i) => `<button class="${i ? "" : "on"}" data-view="${i}" aria-pressed="${!i}">${icon(["list", "rede", "doc", "note"][i])}${t}</button>`).join("")}</div>`;
+    // Sem caso, sem a aba Resumo. Com dois ou mais, o seletor diz qual deles ela abre.
+    const abas = (casos = [], caso) => {
+        const botoes = ["Ficha", "Quadro", "Origens", "Anotações"].map((t, i) => `<button class="${i ? "" : "on"}" data-view="${i}" aria-pressed="${!i}">${icon(["list", "rede", "doc", "note"][i])}${t}</button>`);
+        if (caso) botoes.splice(1, 0, `<a id="pfResumo" href="#resumo/${Number(caso.id)}">${icon("report")}Resumo</a>`);
+        const seletor = casos.length > 1 ? `<div class="pfCaso"><label for="pfCaso">Caso</label>
+            <select id="pfCaso">${casos.map(c => `<option value="${Number(c.id)}"${c === caso ? " selected" : ""}>${esc(tituloEstudio(c.nome || "Caso " + c.id))}</option>`).join("")}</select>
+            <span id="pfCasoConta">${casos.indexOf(caso) + 1} de ${casos.length} casos</span></div>` : "";
+        return `<div class="vTabs">${botoes.join("")}</div>${seletor}`;
+    };
     const filtros = () => `<div class="vBar pfFilters" id="pfNav">
         <div class="modes" role="group" aria-label="Mostrar na ficha"><button data-mode="all" aria-pressed="true">Tudo</button><button data-mode="results" aria-pressed="false">Resultados</button><button data-mode="new" aria-pressed="false">Consultar</button></div>
         <label class="vFind">${icon("busca")}<input type="search" id="pfFind" placeholder="Buscar" aria-label="Buscar na ficha"></label>
@@ -84,10 +92,10 @@ export function createProfile({
                     <small class="pfKicker">${barra(92)}</small>
                     <div class="pfName"><h1>${barra("10em")}</h1></div>
                     <div class="vDocument">${barra(148)}${caixa(32)}<small>${barra(53)}</small></div>
+                    <div class="vTags">${caixa(150, 32, 9)}${caixa(84, 32, 9)}</div>
                 </div>
-                <div class="pfOverview"><div class="vTags">${caixa(106, 32, 18)}${caixa(166, 32, 18)}</div></div>
                 <span class="pfCompletar" aria-hidden="true">${caixa("100%", 40, 9)}</span>
-                <div class="vOptions">${caixa(44)}</div>
+                <div class="vOptions">${caixa(40, 40, 9)}</div>
             </div>
             <div class="pfMeter"><span>${barra(50)} consultas previstas concluídas</span><progress value="0" aria-hidden="true"></progress></div>
             ${abas()}</article>
@@ -370,8 +378,17 @@ export function createProfile({
             items.length || footer
                 ? `<div class="pfRow" data-kind="${glyph}" data-limit="${limit}"><div class="pfLabel"><span class="symbol">${icon(title === "Endereços" || title === "Sede" ? "pin" : glyph)}</span>${esc(title)}</div><div class="pfData">${items.map((item) => `<div class="pfItem">${item}</div>`).join("")}${footer}</div></div>`
                 : "";
-        const section = (glyph, title, body) =>
-            `<article class="pfSection vSheet" data-kind="${glyph}"><div class="vHeading"><h2>${title}</h2>${title === "Onde Encontrar" && groups.home.length ? `<button id="pfAddressHistory" class="plain">${icon("clock")} Histórico</button>` : ""}</div>${body}</article>`;
+        // Completar abre a gaveta só com o que falta na categoria. O espaço fica
+        // reservado e o botão aparece quando o catálogo confirma as fontes.
+        const faltas = new Map();
+        const section = (glyph, title, body, fontes = []) => {
+            const faltam = fontes.filter(([chave]) => results.get(chave)?.estado !== "Consulta em andamento"
+                && !window.consultaRecenteEstudio(completed.get(chave)?.consultado_em));
+            if (faltam.length) faltas.set(title, faltam);
+            const completar = faltam.length
+                ? `<button type="button" class="pfCategoria" data-completar="${title}" aria-label="Completar ${title}" aria-haspopup="dialog" disabled>${icon("brilho")}Completar</button>` : "";
+            return `<article class="pfSection vSheet" data-kind="${glyph}"><div class="vHeading"><h2>${title}</h2>${title === "Onde Encontrar" && groups.home.length ? `<button id="pfAddressHistory" class="plain">${icon("clock")} Histórico</button>` : ""}${completar}</div>${body}</article>`;
+        };
         const sharedWith = (n) =>
             (linksByNode.get(n.id) || [])
                 .map((edge) => adjacent(edge, n.id))
@@ -653,6 +670,9 @@ export function createProfile({
             ["cnep", "CNEP", "Empresas punidas"],
             ["tcu_contas_irregulares", "TCU", "Contas irregulares"],
         ];
+        const privada = ["investigativa_cpf", "Contatos e Parentes", "Contatos, endereços e parentes pelo CPF"];
+        const societaria = ["participacao_societaria", "Empresas", "Participação societária na base nacional da Receita"];
+        const renda = ["renda_presumida", "Renda Presumida", "Renda Presumida e classe econômica"];
         const rowsFor = (entries, glyph) =>
             entries.map(([key, title, source]) => preset(key, title, glyph, source)).join("");
         const historyRows = (court) => row("doc", "Histórico", [...results.values()]
@@ -661,32 +681,37 @@ export function createProfile({
         const body =
             section("pin", "Onde Encontrar",
                 contacts("home", pj ? "Sede" : "Endereços") +
-                contacts("telefone", "Telefones") + contacts("email", "E-mails")) +
+                contacts("telefone", "Telefones") + contacts("email", "E-mails"),
+                [["cadastro_quod", "Endereços e Telefones", "Quod"], ...(pj ? [] : [privada])]) +
             section(pj ? "empresa" : "pessoa", pj ? "Cadastro da Empresa" : "Identidade e Dados Pessoais",
                 (pj ? preset("cadastro", "CNPJ e Sócios", "doc", "Cadastro e quadro societário")
                     : preset("cadastro_pf", "Situação do CPF", "doc", "Receita Federal")) +
                 (pj ? row("doc", "CNPJ", [
                     status ? info(status) : "",
                     ...identity.filter((v) => v.valor && !sameValue(v.valor, name)).map((v) => info(identityValue(v), tituloEstudio(v.label))),
-                ].filter(Boolean), 1) : personalRows())) +
+                ].filter(Boolean), 1) : personalRows()),
+                pj ? [["cadastro", "CNPJ e Sócios", "Cadastro e quadro societário"]]
+                    : [["cadastro_pf", "Situação do CPF", "Receita Federal"], ...complements.filter(([chave]) => chave !== "cadastro_pf")]) +
             section("users", pj ? "Relacionamentos" : "Família e Relacionamentos",
                 relatedRow("family", "Parentes", "pessoa", familyAction) +
                 relatedRow("others", "Vínculos", "rede") +
-                (pj || familyHistory ? "" : preset("investigativa_cpf", "Contatos e Parentes", "email", "Contatos, endereços e parentes pelo CPF"))) +
+                (pj || familyHistory ? "" : preset(privada[0], privada[1], "email", privada[2])),
+                pj ? [] : [privada]) +
             section("empresa", "Empresas e Vínculos Societários",
                 relatedRow("company", pj ? "Sócios e Empresas" : "Empresas", "empresa") +
-                preset("participacao_societaria", "Empresas", "empresa", "Participação societária na base nacional da Receita")) +
-            section("home", "Patrimônio e Ativos", relatedRow("asset", "Bens", "home", proximoEmBens) + rowsFor(assets, "home")) +
+                preset(societaria[0], societaria[1], "empresa", societaria[2]), [societaria]) +
+            section("home", "Patrimônio e Ativos", relatedRow("asset", "Bens", "home", proximoEmBens) + rowsFor(assets, "home"), assets) +
             section("wallet", "Perfil Econômico",
                 (d.renda != null ? row("wallet", "Renda Presumida", [info(d.renda, "Estimativa")]) : "") +
-                (pj ? "" : preset("renda_presumida", "Renda Presumida", "wallet", "Renda Presumida e classe econômica"))) +
-            section("wallet", "Dívidas e Restrições", rowsFor(debts, "wallet")) +
-            section("doc", "Regularidade Fiscal e Trabalhista", rowsFor(fiscal, "doc") + localLinks) +
+                (pj ? "" : preset(renda[0], renda[1], "wallet", renda[2])), pj ? [] : [renda]) +
+            section("wallet", "Dívidas e Restrições", rowsFor(debts, "wallet"), debts) +
+            section("doc", "Regularidade Fiscal e Trabalhista", rowsFor(fiscal, "doc") + localLinks, fiscal) +
             section("processo", "Processos Judiciais",
                 relatedRow("law", "Processos", "processo") +
                 preset("tjsp_eproc_distribuicao_primeiro_grau", "TJSP", "processo", "eproc, Distribuição de 1º grau") +
-                historyRows(true) + shortcuts("Por Finalidade", "busca", judicialLinks)) +
-            section("list", "Integridade e Sanções", rowsFor(integrity, "doc")) +
+                historyRows(true) + shortcuts("Por Finalidade", "busca", judicialLinks),
+                [["busca_processual_nacional", "Busca Nacional", "Uma consulta nos tribunais de todo o Brasil"]]) +
+            section("list", "Integridade e Sanções", rowsFor(integrity, "doc"), integrity) +
             section("doc", "Outras Consultas", historyRows(false));
         const progress = [...presets].filter((key) => completed.has(key)).length;
         const monitor = "/app/monitoramento?estudio=1#acompanhar/" + Number(p.id);
@@ -739,6 +764,9 @@ export function createProfile({
             if (index !== 0) $("#pfConsult").onclick = novaConsulta;
         }
         profileHeader(0);
+        // O caso de onde a pessoa veio; sem ele, o que o perfil resolveu; por último, o primeiro da lista.
+        const casoDe = id => f.casos?.find(c => c.id === Number(id));
+        const casoAberto = casoDe(position?.caso) || casoDe(history.state?.caso) || casoDe(data.caso) || f.casos?.[0];
         el.innerHTML = `<div id="pfV4"><div class="vMain">
         <article class="vHero">
         <div class="vFlex"><span class="vAvatar" aria-hidden="true">${avatar}</span>
@@ -750,8 +778,6 @@ export function createProfile({
                 <button type="button" data-copy="${esc(p.documento)}" title="Copiar sem pontuação" aria-label="Copiar ${docType}">${icon("copiar")}</button>
                 ${!conflictingBirth && d.resumo?.idade ? "<small>" + esc(d.resumo.idade) + " anos</small>" : ""}
             </div>
-        </div>
-        <div class="pfOverview">
             <div class="vTags">${tags.join("")}</div>
         </div>
         <button type="button" id="pfCompletar" class="pfCompletar" aria-haspopup="dialog">${icon("brilho")}Completar Ficha</button>
@@ -764,7 +790,7 @@ export function createProfile({
         ${signals ? `<div class="pfSignals" aria-label="Consultas com resultado irregular">${signals}</div>` : ""}
         <div class="pfMeter"><span><b>${progress} de ${presets.size}</b> consultas previstas concluídas</span>
             <progress max="${presets.size}" value="${progress}" aria-label="Consultas previstas concluídas"></progress></div>
-        ${abas()}</article>
+        ${abas(f.casos, casoAberto)}</article>
         <div data-page="0">
         ${filtros()}
         <div class="vLayout profile"><div class="pfPaper">
@@ -799,6 +825,11 @@ export function createProfile({
         </div>
         </div>`;
         profileNav();
+        const seletorCaso = $("#pfCaso");
+        if (seletorCaso) seletorCaso.onchange = () => {
+            $("#pfResumo").href = "#resumo/" + Number(seletorCaso.value);
+            $("#pfCasoConta").textContent = `${seletorCaso.selectedIndex + 1} de ${seletorCaso.length} casos`;
+        };
         const note = $("#pfNote"),
             saved = $("#pfSaved"),
             save = $("#saveNote");
@@ -873,6 +904,7 @@ export function createProfile({
             };
         const capture = () => ({
             top: el.scrollTop,
+            caso: $("#pfCaso")?.value,
             draft: note.value !== (estado.nota ?? "") ? note.value : undefined,
             revision,
             term: find.value,
@@ -1187,8 +1219,32 @@ export function createProfile({
                 });
             };
         }
+        // A região da CND vem dos endereços da ficha, de preferência com município.
+        const regiao = (data.locais || []).find((l) => l.municipio) || data.locais?.[0];
+        const semRegiao = {
+            cnd_estadual: !data.locais?.some((l) => l.chave === "cnd_estadual" && l.uf === regiao?.uf),
+            cnd_municipal: !regiao?.municipio,
+        };
+        function updateCategorias(byKey) {
+            for (const button of el.querySelectorAll("[data-completar]")) {
+                const title = button.dataset.completar;
+                const fontes = faltas.get(title).filter(([chave]) => byKey.has(chave));
+                // Sem fonte, o botão some e o espaço fica: a ficha não pula com o catálogo.
+                button.disabled = !fontes.length;
+                const chaves = fontes.map(([chave]) => chave);
+                const local = chaves.some((chave) => chave in semRegiao) ? regiao : null;
+                button.onclick = () => consultarPessoa({
+                    familia: "avulsa", titulo: "Completar " + title, simbolo: "brilho", fontes: chaves,
+                    uf: local?.uf, municipio: local?.municipio,
+                    // O cartório cobra emolumento. A CND sem endereço na ficha não tem região.
+                    desmarcadas: chaves.filter((chave) => chave === "pesquisa_previa_bens" || semRegiao[chave]),
+                    rotulos: Object.fromEntries(fontes.map(([chave, ...detalhes]) => [chave, detalhes])),
+                });
+            }
+        }
         function updatePresets(catalog) {
             const byKey = new Map(catalog?.map((c) => [c.chave, c]));
+            updateCategorias(byKey);
             const quota = (source) => source?.cota ? offerAmount(source) : "";
             for (const button of el.querySelectorAll("[data-judicial]")) {
                 const index = button.dataset.judicial;
@@ -1284,7 +1340,7 @@ export function createProfile({
                 filterProfile();
             };
         }
-        const needsCatalog = "[data-preset], [data-judicial], #pfPlaces, [data-check=quod], .pfOffers";
+        const needsCatalog = "[data-preset], [data-completar], [data-judicial], #pfPlaces, [data-check=quod], .pfOffers";
         if (initialCatalog) {
             stock = Promise.resolve(initialCatalog);
             updatePresets(initialCatalog);
@@ -1376,7 +1432,7 @@ export function createProfile({
                 ]);
                 if (!offers.isConnected) return;
                 const active = document.activeElement;
-                const keys = ["consultar", "uf", "municipio", "check", "judicial"].filter(k => k in active.dataset);
+                const keys = ["consultar", "uf", "municipio", "check", "judicial", "completar"].filter(k => k in active.dataset);
                 const focus = active.id ? "#" + CSS.escape(active.id) :
                     keys.map(k => `[data-${k}="${CSS.escape(active.dataset[k])}"]`).join("");
                 const state = {

@@ -110,14 +110,19 @@ class PainelBasesLocais
         return self::BASES[$base] ?? throw new NotFoundHttpException("Base desconhecida: {$base}");
     }
 
-    /** @return list<array<string,mixed>> */
-    public function bases(): array
+    /**
+     * Com $semRede, a versão da origem sai só do cache: a tela Sistema do admin novo não pode
+     * esperar a Receita (PROPFIND de até 120 s) nem a PGFN a cada abertura.
+     *
+     * @return list<array<string,mixed>>
+     */
+    public function bases(bool $semRede = false): array
     {
-        return array_map(fn ($base) => $this->estado($base), array_keys(self::BASES));
+        return array_map(fn ($base) => $this->estado($base, $semRede), array_keys(self::BASES));
     }
 
     /** @return array<string,mixed> */
-    public function estado(string $base): array
+    public function estado(string $base, bool $semRede = false): array
     {
         $def = $this->definicao($base);
         $tabela = $this->tabelaDaView($def['view']);
@@ -125,7 +130,7 @@ class PainelBasesLocais
         $publicada = $tabela === null ? null : $historico->firstWhere('tabela', $tabela)
             ?? $this->ledger($base)->where('tabela', $tabela)->orderByDesc('id')->first();
         $versao = $publicada->{$def['versao']} ?? null;
-        $origem = $this->versaoNaOrigem($base);
+        $origem = $this->versaoNaOrigem($base, $semRede);
 
         return [
             'chave' => $base,
@@ -138,6 +143,8 @@ class PainelBasesLocais
             'tamanho' => $tabela !== null ? $this->tamanho($tabela) : null,
             'origem' => $origem,
             'origem_rotulo' => $this->rotuloVersao($base, $origem),
+            // Base que tem versão na origem mas cuja leitura não está no cache (só com $semRede).
+            'origem_sem_leitura' => $semRede && $origem === null && ! str_starts_with($base, 'lista_'),
             'desatualizada' => $origem !== null && $versao !== null && strcmp($origem, $versao) > 0,
             'ultima' => $historico->first(),
             'historico' => $historico,
@@ -176,11 +183,16 @@ class PainelBasesLocais
      * Versão mais nova publicada pela ORIGEM. É rede (PGFN por HEAD, RFB por WebDAV), então vai para
      * o cache por 1 h e falha calada: a tela diz "não verificado", nunca derruba o painel.
      */
-    public function versaoNaOrigem(string $base): ?string
+    public function versaoNaOrigem(string $base, bool $semRede = false): ?string
     {
         // Lista pública: a versão só se sabe baixando o arquivo, e é isso que a carga diária faz.
         if (str_starts_with($base, 'lista_')) {
             return null;
+        }
+
+        // Só a leitura já guardada: quem vai à rede é a tela antiga de bases locais.
+        if ($semRede) {
+            return Cache::get("bases-locais:origem:{$base}");
         }
 
         return Cache::remember("bases-locais:origem:{$base}", 3600, function () use ($base) {

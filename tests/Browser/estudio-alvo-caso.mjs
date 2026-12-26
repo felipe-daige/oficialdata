@@ -342,10 +342,13 @@ async function cenario(browser, width, tema) {
       pessoa: helena, caso, criada: false, ligada: true });
     await fechar();
     assert.equal(paginas, 1);
-    await p.click("#summaryCase");
+    await p.locator('.rsmAbas a[href^="#resumo"]:visible').click();
+    await p.click('[data-rsm="pessoas"]');
     await p.locator("#casePeople").getByText(helena.nome).waitFor();
     await foto("resumo");
-    await adicionar.click();
+    // No Resumo o botão do painel de pessoas; o caso sem documento repete o rótulo na conclusão.
+    const adicionarNoResumo = p.locator("#rsmPessoas").getByRole("button", { name: "Adicionar ao Caso" });
+    await adicionarNoResumo.click();
     await campo.fill("abc-1234");
     await g.locator("[data-atalho]").filter({ hasText: "Descobrir Dono e Modelo" }).waitFor();
     await g.locator('[data-campo="modelo"]').fill("Veículo de Entrega");
@@ -356,7 +359,7 @@ async function cenario(browser, width, tema) {
     await g.getByRole("button", { name: "Desfazer" }).click();
     await linhaAlvo.waitFor({ state: "detached" });
     await fechar();
-    await adicionar.click();
+    await adicionarNoResumo.click();
     await campo.fill("ABC1234");
     await g.locator('[data-campo="modelo"]').fill("Veículo de Entrega");
     await g.getByRole("button", { name: "Guardar Veículo no Caso", exact: true }).click();
@@ -368,14 +371,14 @@ async function cenario(browser, width, tema) {
     await g.getByRole("button", { name: "Consultar Veículo" }).waitFor();
     assert.ok(await g.locator("[data-desfazer]").count() === 0);
     await fechar();
-    await adicionar.click();
+    await adicionarNoResumo.click();
     await campo.fill("11144477735");
     await g.locator('[data-campo="nome"]').fill("Caio Prado");
     await principal.click();
     await p.locator("#casePeople").getByText("Caio Prado").waitFor();
     assert.equal(await linhaAlvo.count(), 1, "O alvo permanece junto às pessoas ao atualizar as ligações");
     await fechar();
-    await p.click('[aria-label="Abrir quadro"]');
+    await p.locator('.rsmAbas a[href^="#caso/"]:visible').click();
     await p.locator(".qPerson").filter({ hasText: "Caio Prado" }).waitFor();
     assert.equal(await p.locator(".qPerson.root").count(), 1);
     assert.equal(await p.locator(".qPerson").count(), 4);

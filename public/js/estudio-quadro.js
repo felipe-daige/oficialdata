@@ -327,18 +327,15 @@ export function createBoard({
         coords = {};
         const a = active;
         setHeader((a.rede.truncado ? "Parcial, " : "") + displayText(tituloEstudio(a.nome)), {
-            back: {
-                label: "Caso " + a.id,
-                href: "#resumo/" + Number(a.id),
-                id: "summaryCase",
-            },
-            actions: `<button type="button" class="secondary" id="notes" aria-label="Caderno" title="Caderno">${icon("doc")}<span class="studioWide">Caderno</span></button>
+            back: { label: "Casos", href: "#casos" },
+            actions: `${window.estudioAbasCaso(a.id, "quadro")}<button type="button" class="secondary" id="notes" aria-label="Caderno" title="Caderno">${icon("doc")}<span class="studioWide">Caderno</span></button>
             <button type="button" class="primary" id="add" aria-label="Nova investigação" title="Nova investigação">${icon("plus")}<span class="studioWide">Nova investigação</span></button>`,
         });
         $("#add").onclick = () => start();
         $("#notes").onclick = notes;
         $("#content").innerHTML =
             `<div class="board" data-caso-atual="${Number(a.id)}" data-caso-nome="${esc(a.nome)}"><div class="space">
+            <div class="qAbas">${window.estudioAbasCaso(a.id, "quadro")}</div>
             <div class="qBar">
                 <div class="qFilters" role="group" aria-label="Filtrar Quadro">
                     <button data-filter="tudo">Tudo</button>

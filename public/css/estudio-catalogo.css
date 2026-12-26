@@ -2506,6 +2506,15 @@ button.peek:hover,
   overflow-wrap: anywhere;
   scroll-margin-top: 90px;
 }
+.historyEntry:has(.archivePrimary) { position: relative; isolation: isolate; }
+.archivePrimary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.historyEntry:has(.archivePrimary) :is(a:not(.archivePrimary), summary) { position: relative; z-index: 1; }
+.historyEntry:has(.archivePrimary:is(:hover, :focus-visible)) { border-color: var(--link, var(--accent)); }
 .archiveIdentity { align-items: flex-start; }
 .archiveIdentity b { display: block; font-size: 18px; line-height: 1.35; color: var(--tinta, var(--ink)); }
 .archiveIdentity small {

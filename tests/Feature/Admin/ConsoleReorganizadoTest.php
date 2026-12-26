@@ -33,7 +33,7 @@ function fonteMonitorada(string $chave, string $status = IntegracaoStatus::STATU
 // ── Navegação ────────────────────────────────────────────────────────────────────────────────
 
 it('a navegação tem sete grupos e mostra a subaba só do grupo ativo', function () {
-    $html = actingAs(adminConsole())->get('/app/admin/fontes')->assertOk()->getContent();
+    $html = actingAs(adminConsole())->get(route('app.admin.fontes.index'))->assertOk()->getContent();
 
     foreach (['Central', 'Contas e pessoas', 'Fontes e provedores', 'Comercial', 'Operação', 'Comunicação', 'Sistema'] as $grupo) {
         expect($html)->toContain($grupo);
@@ -185,7 +185,7 @@ it('a Visão Geral lista a fila inteira, inclusive as zeradas', function () {
         'criado_por' => adminConsole()->id,
     ]);
 
-    $html = actingAs(adminConsole())->get('/app/admin')->assertOk()->getContent();
+    $html = actingAs(adminConsole())->get('/app/admin/central')->assertOk()->getContent();
 
     expect($html)->toContain('Precisa de você agora')
         ->toContain('Consultas penduradas')
@@ -220,7 +220,7 @@ it('parâmetro ativo não pode ser removido pela rota de órfãos', function () 
 it('fonte saudável não traz o form no índice: ele vem de /edicao ao abrir a linha', function () {
     fonteMonitorada('cnd_federal');
 
-    $html = actingAs(adminConsole())->get('/app/admin/fontes')->assertOk()->getContent();
+    $html = actingAs(adminConsole())->get(route('app.admin.fontes.index'))->assertOk()->getContent();
 
     // A linha existe e aponta para o painel; o form de salvar dela não está no HTML.
     expect($html)->toContain('data-fonte="cnd_federal"')

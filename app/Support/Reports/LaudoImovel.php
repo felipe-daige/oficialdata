@@ -4,6 +4,7 @@ namespace App\Support\Reports;
 
 use App\Models\Processo;
 use App\Services\Cartorio\LeituraMatricula;
+use App\Services\Relatorios\ComposicaoImovel;
 use App\Services\Relatorios\LeitorResultados;
 use App\Services\Relatorios\Semaforo;
 use App\Services\Relatorios\SemaforoImovel;
@@ -366,17 +367,75 @@ final class LaudoImovel
      */
     public static function tela(array $d, bool $anunciar = false): array
     {
-        $pontos = self::pontos($d, $anunciar);
+        $terra = $d['terra'] ?? null;
+        $pontos = $terra === null ? self::pontos($d, $anunciar) : array_map(
+            fn ($g) => ['cor' => $g['cor'], 'icone' => 'mapa', 'titulo' => $g['texto'], 'detalhe' => []],
+            $d['semaforo']['gatilhos'],
+        );
         $lido = (array) ($d['leituraDados']['imovel'] ?? []);
+        $sinal = self::sinal((array) $d['semaforo'], $pontos, $anunciar, ($d['modo'] ?? null) === 'regular');
+        if ($terra !== null && $d['semaforo']['texto'] !== null) {
+            $sinal['frase'] = $d['semaforo']['texto'];
+        } elseif ($sinal['cor'] === 'vermelho' && in_array($d['modo'] ?? null, ComposicaoImovel::MODOS_COM_PROPRIETARIOS, true)) {
+            $sinal['frase'] = $d['modo'] === 'arrendar'
+                ? 'Confira os apontamentos antes de assinar o contrato de arrendamento.'
+                : 'Confira os apontamentos antes de aceitar o imóvel como garantia.';
+        }
 
         return [
-            'sinal' => self::sinal((array) $d['semaforo'], $pontos, $anunciar, ($d['modo'] ?? null) === 'regular'),
-            'perguntas' => self::quadros($d, $anunciar),
+            'sinal' => $sinal,
+            'perguntas' => $terra['perguntas'] ?? self::quadros($d, $anunciar),
             'pontos' => array_map(fn (array $p) => ['detalhe' => array_values(array_filter((array) $p['detalhe']))] + $p, $pontos),
             'lista' => array_map(self::itemDaLista(...), (array) ($d['checklist'] ?? [])),
             'imovel' => array_map(fn ($v) => filled($v) && is_scalar($v) ? (string) $v : null, array_intersect_key($lido, array_flip(['matricula', 'cartorio', 'endereco', 'descricao', 'area']))
                 + ['matricula' => null, 'cartorio' => null, 'endereco' => null, 'descricao' => null, 'area' => null]),
         ];
+    }
+
+    public static function trechoTerra(string $trecho): string
+    {
+        return preg_replace_callback('/(?<![\\dA-Z])(?:\\d{3}\\.?\\d{3}\\.?\\d{3}-?\\d{2}|[A-Z0-9]{2}\\.?[A-Z0-9]{3}\\.?[A-Z0-9]{3}\\/?[A-Z0-9]{4}-?\\d{2})(?![\\dA-Z])/i',
+            fn ($m) => \App\Support\Documento::valido($m[0]) ? (\App\Support\Documento::formatar($m[0]) ?? $m[0]) : $m[0], $trecho) ?? $trecho;
+    }
+
+    /** Projeta longitude e latitude na mesma escala para o contorno do CAR e o recorte das manchas. */
+    public static function desenhoTerra(?array $mapa): ?string
+    {
+        $anel = (array) ($mapa['contorno'] ?? []);
+        if (count($anel) < 4) {
+            return null;
+        }
+
+        $x = array_column($anel, 0);
+        $y = array_column($anel, 1);
+        $oeste = min($x);
+        $norte = max($y);
+        $longitude = cos(deg2rad(($norte + min($y)) / 2));
+        $largura = (max($x) - $oeste) * $longitude;
+        $altura = $norte - min($y);
+        if ($largura <= 0 || $altura <= 0) {
+            return null;
+        }
+
+        $escala = min(464 / $largura, 208 / $altura);
+        $margemX = (480 - $largura * $escala) / 2;
+        $margemY = (224 - $altura * $escala) / 2;
+        $projetar = fn (array $pontos) => implode(' ', array_map(fn ($p) => sprintf('%.2F,%.2F',
+            $margemX + ($p[0] - $oeste) * $longitude * $escala,
+            $margemY + ($norte - $p[1]) * $escala,
+        ), $pontos));
+
+        $contorno = $projetar($anel);
+        $svg = '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="224" viewBox="0 0 480 224">'
+            .'<defs><clipPath id="car"><polygon points="'.$contorno.'"/></clipPath></defs>'
+            .'<polygon points="'.$contorno.'" fill="#e7f6ec"/>'
+            .'<g clip-path="url(#car)" fill="#d97706" fill-opacity=".6">';
+        foreach ($mapa['manchas'] ?? [] as $mancha) {
+            $svg .= '<polygon points="'.$projetar($mancha).'"/>';
+        }
+        $svg .= '</g><polygon points="'.$contorno.'" fill="none" stroke="#166534" stroke-width="2"/></svg>';
+
+        return 'data:image/svg+xml;base64,'.base64_encode($svg);
     }
 
     /** A cor da bolinha de uma linha de fonte, pela régua do semáforo. Positiva fora do risco é só para saber. */

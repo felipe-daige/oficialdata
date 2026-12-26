@@ -1885,14 +1885,12 @@ body.dark .odAvatar[data-avatar] {
     gap: 4px 10px;
 }
 #pfV4 .pfKicker { color: var(--tinta-suave, var(--m)); font-weight: 500; margin: 0; }
-#pfV4 .pfOverview,
 #pfV4 .pfLinks, #pfV4 .pfLinks > *, #pfV4 :is(#pfSummaryConsult, #pfCompletar) {
     display: flex;
     align-items: center;
     gap: 8px;
     flex-wrap: wrap;
 }
-#pfV4 .pfOverview { justify-content: flex-end; max-width: 45%; }
 #pfV4 :is(#pfSummaryConsult, #pfCompletar) {
     flex: none;
     flex-wrap: nowrap;
@@ -1956,7 +1954,6 @@ body.dark .odAvatar[data-avatar] {
 #pfV4 .pfLinks > * { min-height: 40px; padding: 5px 10px; }
 #pfV4 aside { max-height: calc(100dvh - 96px); overflow: auto; }
 @media (max-width: 1024px) {
-    #pfV4 .pfOverview { order: 1; flex-basis: 100%; max-width: none; justify-content: space-between; }
     #pfV4 .vOptions { align-self: flex-start; }
 }
 @media (max-width: 820px) {

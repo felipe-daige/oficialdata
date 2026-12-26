@@ -184,14 +184,14 @@ class MensalidadeProvedorService
      *   fontes: list<string>, fontes_fora: int
      * }
      */
-    public function situacao(string $provedor): array
+    public function situacao(string $provedor, bool $lerOrigem = true): array
     {
         $ultima = ProvedorSaldo::ultimaMensalidadeDe($provedor);
         $validoAte = $ultima?->valido_ate;
 
         // IPRoyal com token (01/12/2026): o saldo REAL vence a estimativa pela data do pagamento
         // registrado, que mandou "vencida" por um mês com os dois proxies no ar.
-        $api = $this->lerApi($provedor);
+        $api = $lerOrigem ? $this->lerApi($provedor) : [];
         $saldoGb = $api['saldo_gb'] ?? null;
         $renovacaoAutomatica = $api['renovacao_automatica'] ?? null;
         $validoAte = $api['expira'] ?? $validoAte;
@@ -316,9 +316,9 @@ class MensalidadeProvedorService
     }
 
     /** @return list<array<string, mixed>> */
-    public function situacoes(): array
+    public function situacoes(bool $lerOrigem = true): array
     {
-        return array_map(fn (string $p) => $this->situacao($p), $this->provedores());
+        return array_map(fn (string $p) => $this->situacao($p, $lerOrigem), $this->provedores());
     }
 
     /**

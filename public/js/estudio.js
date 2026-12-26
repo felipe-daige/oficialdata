@@ -17,6 +17,9 @@
         modules.set(src, entry);
         return entry.promise;
     };
+    // Os desenhos de categoria já vêm no boot, antes da primeira gaveta. Se falhar, a tela pede de novo.
+    const desenhos = document.getElementById("consultasAssets")?.dataset.ilustracoes;
+    if (desenhos) window.carregarModuloEstudio(desenhos).catch(() => {});
     const $ = (s) => document.querySelector(s),
         all = (s) => [...document.querySelectorAll(s)],
         base = "/app/investigacao/estudio";
@@ -115,9 +118,12 @@
         return fields;
     }
     function identityBadges(pj, status, obito, interactive = false) {
-        const tag = (key, label, tone) => interactive
-            ? `<button class="pfPill pfCheck" type="button" data-check="${key}" aria-haspopup="dialog" data-tone="${tone}">${esc(tituloEstudio(label))}</button>`
-            : badge(tituloEstudio(label), tone);
+        // Na ficha, o que ainda falta é uma ação: contorno, lupa e o nome do dado.
+        const tag = (key, label, tone, missing) => !interactive
+            ? badge(tituloEstudio(label), tone)
+            : missing
+              ? `<button class="pfPill pfCheck" type="button" data-check="${key}" data-falta aria-haspopup="dialog" aria-label="${esc(tituloEstudio(label))}. Consultar ${missing}">${icon("busca")}${missing}</button>`
+              : `<button class="pfPill pfCheck" type="button" data-check="${key}" aria-haspopup="dialog" data-tone="${tone}">${esc(tituloEstudio(label))}</button>`;
         return (
             tag("cadastro",
                 status
@@ -128,12 +134,14 @@
                     : /^(regular|ativa)$/i.test(status)
                       ? "green"
                       : "orange",
+                status ? "" : pj ? "Situação do CNPJ" : "Situação do CPF",
             ) +
             (pj
                 ? ""
                 : tag("obito",
                       obito || "Óbito não informado",
                       obito === "Óbito registrado" ? "orange" : "gray",
+                      obito ? "" : "Óbito",
                   ))
         );
     }
@@ -361,7 +369,8 @@
         if (e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
         const link = e.target.closest('a[href^="#perfil/"]');
         if (!link || link.target || link.hasAttribute("download")) return;
-        const caso = link.closest("tr[data-caso]")?.dataset.caso || location.hash.match(/^#(?:caso|resumo)\/(\d+)/)?.[1];
+        const linha = link.closest("tr[data-caso], tr[data-previa]")?.dataset;
+        const caso = linha?.caso || linha?.previa || location.hash.match(/^#(?:caso|resumo)\/(\d+)/)?.[1];
         if (!caso) return;
         e.preventDefault();
         abrirFicha(link.hash.split("/")[1], caso);

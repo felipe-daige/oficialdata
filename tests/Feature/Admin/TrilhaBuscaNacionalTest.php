@@ -70,7 +70,7 @@ it('diz o nome do produto e quantas fontes pedidas não rodaram', function () {
         ->and($lote->nacional->faltando)->toHaveCount(2)
         ->and($lote->nacional->interrompida)->toBeFalse();
 
-    $this->actingAs($this->admin)->get('/app/admin/consultas')->assertOk()
+    $this->actingAs($this->admin)->get('/app/admin/consultas/trilha')->assertOk()
         ->assertSee('Busca processual nacional')
         ->assertSee('10 de 13 responderam')
         ->assertSee('2 não consultadas')
@@ -85,14 +85,14 @@ it('acusa a busca interrompida quando o batch foi cancelado na fila', function (
     ]);
 
     expect(($this->lote)()->nacional->interrompida)->toBeTrue();
-    $this->actingAs($this->admin)->get('/app/admin/consultas?lote='.$this->loteId)->assertOk()
+    $this->actingAs($this->admin)->get('/app/admin/consultas/trilha?lote='.$this->loteId)->assertOk()
         ->assertSee('busca interrompida');
 });
 
 it('fonte ainda na fila não vira "não consultada" enquanto o pedido está aberto', function () {
     DB::table('consulta_lotes')->where('id', $this->loteId)->update(['status' => 'processando', 'processado_em' => null]);
 
-    $this->actingAs($this->admin)->get('/app/admin/consultas')->assertOk()
+    $this->actingAs($this->admin)->get('/app/admin/consultas/trilha')->assertOk()
         ->assertSee('2 na fila')
         ->assertDontSee('não consultadas');
 });
@@ -105,7 +105,7 @@ it('separa o custo do que falhou e diz qual fonte concentrou o gasto', function 
         ->and($lote->maior_custo->pct)->toBe(78)
         ->and($lote->maior_custo->nome)->toContain('TJBA');
 
-    $this->actingAs($this->admin)->get('/app/admin/consultas')->assertOk()
+    $this->actingAs($this->admin)->get('/app/admin/consultas/trilha')->assertOk()
         ->assertSee(\App\Support\Dinheiro::brl(4.6).' em falha')
         ->assertSee('78% em');
 });
@@ -117,14 +117,14 @@ it('chamada que falhou com HTTP 200 aparece como falha, não como 200', function
         ->and($linha->codigo_rotulo)->toBe('falha')
         ->and($linha->chamadas_rotulos)->toBe(['falha ×3']);
 
-    $html = $this->actingAs($this->admin)->get('/app/admin/consultas?lote='.$this->loteId)->assertOk()->getContent();
+    $html = $this->actingAs($this->admin)->get('/app/admin/consultas/trilha?lote='.$this->loteId)->assertOk()->getContent();
     expect($html)->not->toContain('200 → 200')
         ->and($html)->toContain('falha ×3')
         ->and($html)->toContain('HTTP 200');
 });
 
 it('agrupa o pedido grande por desfecho, com a falha primeiro e aberta', function () {
-    $html = $this->actingAs($this->admin)->get('/app/admin/consultas?lote='.$this->loteId)->assertOk()->getContent();
+    $html = $this->actingAs($this->admin)->get('/app/admin/consultas/trilha?lote='.$this->loteId)->assertOk()->getContent();
     preg_match_all('/<details[^>]*data-trilha-grupo="([a-z_]+)"([^>]*)>/', $html, $grupos);
 
     expect($grupos[1])->toBe(['falhou', 'nao_consultada', 'sucesso', 'nada_consta'])
@@ -138,7 +138,7 @@ it('o filtro de linha não faz fonte filtrada passar por não consultada', funct
     $lote = ($this->lote)(['status' => 'retry']);
 
     expect($lote->fontes)->toBe(1)->and($lote->nacional->recortado)->toBeTrue();
-    $this->actingAs($this->admin)->get('/app/admin/consultas?status=retry')->assertOk()
+    $this->actingAs($this->admin)->get('/app/admin/consultas/trilha?status=retry')->assertOk()
         ->assertSee('1 de 13 fontes')
         ->assertDontSee('responderam')
         ->assertDontSee('não consultadas');
@@ -147,7 +147,7 @@ it('o filtro de linha não faz fonte filtrada passar por não consultada', funct
 it('a faixa de pedidos em andamento diz que é a busca nacional', function () {
     DB::table('consulta_lotes')->where('id', $this->loteId)->update(['status' => 'processando']);
 
-    $this->actingAs($this->admin)->get('/app/admin/consultas')->assertOk()
+    $this->actingAs($this->admin)->get('/app/admin/consultas/trilha')->assertOk()
         ->assertSeeInOrder(['data-em-andamento="'.$this->loteId.'"', 'Busca processual nacional'], false);
 });
 

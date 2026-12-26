@@ -1,9 +1,25 @@
 ---
-status: concluido
-atualizado: 2026-12-08
+status: em-andamento
+atualizado: 2026-12-25
 owner: Codex
 tags: [produtos, admin]
 ---
+
+- [x] 25/12/2026: [Admin novo](#admin-novo-do-zero), entrega 3 com Ofertas e Sistema.
+
+- [x] 25/12/2026: ao fechar a gaveta, o endereço perde os parâmetros dela. A leitura da Clara fica registrada uma vez por abertura.
+
+Log 25/12/2026: Sistema passou a consultar a versão das bases no cache e a respeitar a pausa de fontes pelo servidor. O cadastro exibe a confirmação de gravação.
+
+Log 25/12/2026: entrega 3 do admin novo (Ofertas com planos, kits, perguntas e pautas, parâmetros e materiais, editores em gaveta larga nas rotas de sempre; Sistema com auditoria, bases locais e os outros recursos em gavetas, e a conversa da Clara em `?conversa={id}` com a mesma trilha de leitura). A visão geral antiga de Sistema segue em `/app/admin/sistema/visao-geral`.
+
+- [x] 25/12/2026: [Admin novo](#admin-novo-do-zero), entrega 2 com Consultas, Dinheiro e Fontes.
+
+Log 25/12/2026: entrega 2 do admin novo (Consultas com recortes Hoje, 7 dias, API e falha e as gavetas de penduradas e certidões compartilhadas com Hoje; Dinheiro com entradas, assinaturas, notas e caixa dos provedores; Fontes com sessões, problemas, tempos, catálogo e editor em `?fonte=`). A trilha e o catálogo antigos seguem em `/app/admin/consultas/trilha` e `/app/admin/fontes/catalogo`.
+
+- [x] 25/12/2026: [Admin novo](#admin-novo-do-zero), entrega 1: casca própria com 7 abas, Hoje, Clientes e ficha do cliente com as ações em gavetas.
+
+Log 25/12/2026: admin novo, entrega 1, com Hoje, Clientes e a ficha do cliente; a Central antiga segue em `/app/admin/central`.
 
 - [x] 08/12/2026 — [Notas fiscais](notas-fiscais.md): emissão de NFS-e sob pedido por pagamento Asaas, com conferência do tomador e cancelamento (Comercial → Notas fiscais).
 
@@ -18,6 +34,43 @@ Log 07/12/2026 — Receita e margem do dia com composição por origem no Analyt
 - [x] 26/11/2026 — A trilha administrativa compartilha a contagem de alvos por lote entre cartões e paginação e detalha apenas os pedidos da página.
 - [x] 26/11/2026 — Console com links e submenus de 16 px, linhas de 44 px e textos auxiliares da trilha a partir de 14 px.
 - [x] 26/11/2026 — Despesas incluem vencimentos da VPS Hostinger (R$ 196,99 desde 12/12/2026), domínio anual (R$ 64,99 desde 15/07/2027) e diferença positiva entre faturamento diário Sollos e consumo local no mesmo dia UTC. Sincronização às 04h15 de São Paulo, desde 26/11/2026.
+
+## Admin novo (do zero)
+
+Casca própria (`resources/views/admin/`, `public/css/admin.css`), em páginas inteiras, só para admin. As ações continuam nas mesmas rotas e serviços.
+
+| Tela | Rota | Estado |
+|---|---|---|
+| Hoje | `/app/admin` | No ar nesta entrega |
+| Clientes | `/app/admin/clientes` | No ar nesta entrega |
+| Ficha do cliente | `/app/admin/clientes/{user}` | No ar nesta entrega |
+| Consultas | `/app/admin/consultas` | Entrega 2 |
+| Dinheiro | `/app/admin/dinheiro` | Entrega 2 |
+| Fontes | `/app/admin/fontes` | Entrega 2 |
+| Ofertas | `/app/admin/ofertas` | Entrega 3 |
+| Sistema | `/app/admin/sistema` | Entrega 3 |
+
+Entrega 2, o que cada tela faz:
+
+- Consultas: chips Hoje, 7 dias, Pela API e Com falha recortam a lista (dia de São Paulo, pela criação do pedido); sem chip nem filtro a tela abre em Hoje, e filtro explícito do formulário vale para todo o histórico. Planilha CSV da página. Penduradas trazem Retentar na própria linha; a gaveta das penduradas (retentar, estornar, encerrar) e a das certidões por e-mail (baixar PDF, ligar ao pedido, descartar) são as mesmas de Hoje (`admin/partials/fila-consultas`). Link de lote antigo (`?lote=`, `?aba=`) cai na trilha detalhada.
+- Dinheiro: entrou no mês (data do pagamento Asaas), assinaturas pagantes, gasto com provedores e saldo parado nos clientes. Gavetas para todas as assinaturas, analytics, notas fiscais (busca, emissão por `?nota=`, cancelamento com motivo), custos e margens e o caixa de cada provedor (saldo, mensalidade, pós-pago, lançar custo). A página não chama provedor nem Asaas ao abrir; só as gavetas de notas e de emissão leem o Asaas.
+- Fontes: chips de estado, sessões dos robôs (a que caiu mostra como religar), com problema, tempo por fonte, catálogo paginado e o editor da fonte em gaveta larga por `?fonte=<chave>`, com os mesmos campos de `/fontes/{chave}/edicao`. Prova de vida (`?ver=proprias` ou `atencao`) e inventário (`?ver=inventario`) em gavetas.
+- O `/app/admin/consultas` e o `/app/admin/fontes` passaram para as telas novas; as antigas seguem inteiras em `/consultas/trilha` e `/fontes/catalogo` até a Entrega 4.
+
+Entrega 3, o que cada tela faz:
+
+- Ofertas: planos da vitrine com preço e cota, kits, perguntas e pautas, parâmetros comerciais, trial (só leitura, vem de `config/trial.php`) e materiais comerciais para baixar. Editores em gaveta larga com os mesmos campos das telas antigas e postando nas mesmas rotas: plano por `?plano={id}`, kit por `?kit=novo|{id}`, pergunta por `?pergunta=novo|{id}` (com `&corrigir={chave}` para sobrescrever uma derivada), pauta por `?pauta=nova|{id}` e um parâmetro por gaveta. Com o campo `_gaveta`, os controllers antigos voltam para Ofertas; sem ele, para a tela antiga. A lista de perguntas (`?gaveta=perguntas`) e o comparativo de planos (`?gaveta=comparativo&dias=&user=`) só são calculados quando a gaveta é pedida.
+- Sistema: Auditoria com as cinco últimas ações e a trilha inteira paginada em gaveta (`?gaveta=auditoria`); Bases locais com o estado de cada carga e gaveta por base com Atualizar e Refazer (a tela não cai se a lista não puder ser lida). Em Outros, cada recurso abre em gaveta por `?gaveta=`: armazenamento, uso da Clara (conversas e pedidos), novidades (editor em `?novidade=nova|{id}`), rótulos processuais, mapas e teto do mês, opções de cadastro e saúde das fontes (status manual, limiares e automação das rotas de `/integracoes`). A conversa da Clara abre em `?conversa={id}` e grava a mesma linha de auditoria da tela antiga, pelo mesmo método; a ficha do cliente passou a levar para ela. Os formulários postam nas rotas de sempre e voltam para Sistema com `_gaveta`.
+- Ofertas e Sistema não moveram tela antiga de endereço, com uma exceção: a visão geral antiga de Sistema saiu de `/app/admin/sistema` para `/app/admin/sistema/visao-geral`. As telas de planos, kits, perguntas, parâmetros, comparativo, auditoria, bases locais, armazenamento, mapas, novidades, rótulos, cadastro, integrações e Clara seguem nos endereços delas até a Entrega 4.
+
+A Central antiga fica em `/app/admin/central` até sua substituição: abre pelo item Central do console antigo e pelo link "Central antiga (auditoria de receita)" no bloco de números de Hoje. A Entrega 4 apaga o admin antigo e redireciona as URLs antigas.
+
+A busca da lista de contas do console antigo também acha membros da equipe e CPF, e as ações de conta iniciadas na ficha nova voltam para ela.
+
+- Hoje: a fila de integrações ignora a fonte pausada de propósito no env (`CONSULTAS_FONTES_PAUSADAS`, mapa ONR fechado), que segue visível no console antigo. O pedido de trial mostra outros cadastros com o mesmo telefone, CPF ou documento ("teve trial") e a aprovação pede confirmação, como na tela antiga.
+- Clientes: busca com uma conta só, sem recorte e sem pessoa sem conta, abre a ficha direto.
+- Ficha: Creditar e Debitar são gavetas separadas com valor positivo (a de débito manda `operacao=debitar`); Bloquear na gaveta da pessoa fica à parte e pede confirmação.
+
 ## Analytics executivo: redesenho e gráficos — 26/11/2026
 
 - [x] `/app/admin/analytics?periodo=7|30|90&agrupar=dia|semana`. Sem `agrupar`, 90 dias abre por semana e os demais por dia; 7 dias não oferece semana.

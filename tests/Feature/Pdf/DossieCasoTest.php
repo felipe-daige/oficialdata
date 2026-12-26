@@ -1,8 +1,11 @@
 <?php
 
+use App\Models\ConsultaResultado;
 use App\Models\User;
+use App\Services\Consultas\Cartorio\DocumentoSemRequerente;
 use App\Services\Investigacao\DossieCaso;
 use App\Services\Investigacao\LeituraAssistida;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\Process\Process;
@@ -67,13 +70,40 @@ it('monta o caso de cobrança com as páginas que o Neste Dossiê promete, sem a
             'Neste Dossiê', 'Quem Está no Caso e Rede Pág. 2', 'Patrimônio e Linha do Tempo Pág. 3', 'Lacunas e Anexos Pág. 4', 'Comprovantes Pág. 5 a 14')
         ->not->toContain('Leitura com IA', 'Recortado', 'Síntese do Caso')
         ->and($paginas[1])->toContain('Quem Está no Caso', '2 Pessoas e 1 Empresa', 'Rede Prado', 'Sócia Administradora', 'Cônjuge', 'A Rede do Caso', 'Matrícula 48.213', 'Base Comercial, Indício')
-        ->and($paginas[2])->toContain('Patrimônio no Caso', 'Bens em Nome do Devedor', 'FTR4E21', 'Linha do Tempo do Caso', '02/01/2026', '12/04/2026', '100 Dias Depois da Execução')
+        ->and($paginas[2])->toContain('Patrimônio no Caso', 'Bens do Devedor e os Que Saíram do Nome Dele', 'FTR4E21', 'Linha do Tempo do Caso', '02/01/2026', '12/04/2026', '100 Dias Depois da Execução')
         ->and($paginas[3])->toContain('O Que Este Dossiê Não Cobre', 'Contas e Aplicações', 'Pedir Sisbajud no Processo', 'Anexos', '10 Comprovantes', 'Impressão Digital do Dossiê', 'Confira este Documento')
         ->and($paginas[4])->toContain('Comprovante fictício da consulta');
     // A página citada na resposta e na tabela é a página real do comprovante.
     $pgfn = collect($dados['arquivos'])->firstWhere('chave', 'pgfn_devedores');
     expect(collect($dados['atencao'])->firstWhere('selo', 'Ajuizada')['pagina'])->toBe($pgfn['inicio'])
         ->and($paginas[$pgfn['inicio'] - 1])->toContain('Comprovante fictício');
+});
+
+it('lê o caso como o PDF imprime, sem preparar anexo nem criar arquivo', function () {
+    // Com comprovante de cartório no caso, passar pelos anexos chamaria a cópia sem requerente.
+    $matricula = ConsultaResultado::all()
+        ->first(fn ($r) => isset($r->resultado_dados['registradores_matricula']));
+    $path = "comprovantes/{$this->caso->user_id}/matricula.pdf";
+    Storage::disk('local')->put($path, '%PDF-1.4');
+    $dadosMatricula = $matricula->resultado_dados;
+    $dadosMatricula['registradores_matricula']['comprovante_arquivo'] = $path;
+    $matricula->update(['resultado_dados' => $dadosMatricula]);
+    $this->mock(DocumentoSemRequerente::class)->shouldNotReceive('gerar');
+    $arquivos = Storage::disk('local')->allFiles();
+
+    $pecas = app(DossieCaso::class)->leitura($this->caso);
+    expect(Storage::disk('local')->allFiles())->toBe($arquivos);
+
+    $this->mock(DocumentoSemRequerente::class)->shouldReceive('gerar')->once()->andReturnNull();
+    $dados = app(DossieCaso::class)->montar($this->caso);
+    $semPagina = fn (array $itens) => array_map(fn ($i) => Arr::except($i, 'pagina'), $itens);
+
+    expect($pecas['respostas'])->not->toBeEmpty()
+        ->and($pecas['atencao'])->not->toBeEmpty()
+        ->and($pecas['linha'])->not->toBeEmpty()
+        ->and($semPagina($dados['respostas']))->toEqual(array_slice($pecas['respostas'], 0, 6))
+        ->and($semPagina($dados['atencao']))->toEqual($pecas['atencao'])
+        ->and($semPagina($dados['linha']))->toEqual($pecas['linha']);
 });
 
 it('tira a frase com número inventado, cita a página real e avisa que não foi revisada', function () {

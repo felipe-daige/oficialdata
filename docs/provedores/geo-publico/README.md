@@ -122,6 +122,8 @@ ficha diz de onde veio o polígono (`imovel.fonte_poligono`, "Ibama, cópia do C
 `NAO_ENCONTRADO`: a cópia é de meses atrás, e CAR ausente nela (talvez só mais novo) gera
 `INDETERMINADO`, como as duas fora do ar, antes dos cruzamentos.
 
+O bloco interno do imóvel conserva a situação do CAR publicada pela camada de origem. O relatório rural usa esse dado para sinalizar cadastro pendente ou cancelado.
+
 Temas, na ordem da ficha: embargos, autos, parcelas certificadas no SIGEF (matrícula e CNS no
 resumo), unidades de conservação (CNUC com esfera, mais a camada federal do ICMBio sem repetir
 `cd_cnuc`), terras indígenas, assentamentos do Incra, territórios quilombolas (IBGE como reserva,

@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
@@ -20,6 +21,20 @@ export async function conferirCor(elemento, referencia, propriedade = "color") {
     }, [referencia, propriedade]);
     assert.equal(atual, esperada, `${elemento} deve usar ${referencia} em ${propriedade}`);
 }
+
+// O mapa chave → família é o do servidor, lido uma vez por processo. ESTUDIO_FAMILIAS
+// aceita o JSON exportado, para várias suítes dividirem a mesma leitura.
+let mapa;
+function atributoFamilias() {
+    mapa ||= process.env.ESTUDIO_FAMILIAS ? readFileSync(process.env.ESTUDIO_FAMILIAS, "utf8") : execFileSync(
+        "scripts/agente/container", ["php", "artisan", "tinker",
+            "--execute=echo 'MAPA '.json_encode(\\App\\Support\\Estudio\\FamiliaEstudio::mapa()).PHP_EOL;"],
+        { encoding: "utf8" }).match(/^MAPA (.*)$/m)[1];
+    return mapa.trim().replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+}
+
+// Para as páginas de teste montadas sem o Blade do Estúdio.
+export const assetsConsultas = () => `<div id="consultasAssets" data-campos="" data-familias="${atributoFamilias()}"></div>`;
 
 // Fixtures sem sessão. O Pest valida permissões, cotas reais, rotas e CSRF.
 export function componentes(html, consumo) {
@@ -59,7 +74,8 @@ export function componentes(html, consumo) {
     // Os atalhos de motivo e o último motivo usado, como o partial do Blade os entrega.
     const motivos = { min: 10, ultimo: null, usado: "Cobrança extrajudicial do contrato de locação",
         atalhos: [{ rotulo: "Citação", texto: "Localização da parte para citação no processo nº " }] };
-    return html.replace("<x-estudio.sidebar />", sidebar)
+    return html.replace("{{ json_encode(\\App\\Support\\Estudio\\FamiliaEstudio::mapa()) }}", atributoFamilias)
+        .replace("<x-estudio.sidebar />", sidebar)
         .replace("@include('partials.motivo-atalhos')",
             `<script type="application/json" id="motivo-atalhos-dados">${JSON.stringify(motivos)}</script>`)
         .replace(/data-relogio-cota="{{.*?}}"/, `data-relogio-cota='${JSON.stringify(relogio)}'`)
@@ -274,4 +290,22 @@ export async function conferirCaixa(raiz, seletor = "h3, h4, dt, button, [data-t
         .filter(n => n.getClientRects().length)
         .map(n => n.innerText.replace(/\s+/g, " ").trim())
         .filter(t => t && !t.endsWith(".") && globalThis.tituloEstudio(t) !== t), seletor);
+}
+
+// A leitura do Resumo (contrato de `resumo/{id}?leitura=1`) com o mínimo para a tela inteira.
+export function leituraMinima(pessoa) {
+    const pergunta = {
+        familia: "processos", pergunta: "Há processos contra ele?", icone: "balanca", respondida: true,
+        fato: "1 execução ativa", detalhe: "no TJSP", selo: "Achou", tom: "alerta", fonte: "Busca Nacional",
+        consultado_em: "24/12/2026", indicio: false, novo: true, alcance: null, prova: null,
+        consultas: [{ fonte: "busca_processual_nacional", nome: "Busca Nacional", estado: "Achou", data: "24/12/2026", prova: null }],
+    };
+    return {
+        motivo: "Cobrança de Dívida", motivo_livre: null, papel: "Devedor",
+        raiz: { nome: pessoa.nome, documento: pessoa.documento, documento_formatado: pessoa.documento, tipo: pessoa.documento.length === 14 ? "PJ" : "PF" },
+        pessoas: 1, ultima_consulta: "24/12/2026 10:00", consultas: 1, valor_divida: null,
+        conclusao: { tipo: "cobrar", titulo: "O Que Dá Para Cobrar", numeros: [], itens: [] },
+        perguntas: [pergunta], mais_perguntas: [], linha: { eventos: [], total: 0 }, esperando: [],
+        bens: { em_nome: [], saiu: [], outros: [] }, sisbajud: true,
+    };
 }

@@ -815,6 +815,9 @@ $fontesPublicasValidadas = [
     // Histórico das duas quedas de 2026-09-04 e da cota por IP:
     // docs/provedores/receita-federal/cnd-federal.md §"POR QUE FOI DESLIGADA" e §"Medição 2026-09-04".
     'cnd_federal_direta',
+    // CCIR do Incra por robô próprio (25/12/2026): tela pública do SNCR, Chrome honesto novo por pedido, hCaptcha
+    // liberado sem desafio. Prova: CCIR real com PDF e titular divergente recusado (docs/provedores/incra/ccir.md).
+    'sncr_ccir_direta',
 
     // Justiça Federal pelo robô próprio no portal do CJF (2026-09-27), caminho direto das
     // `certidao_trf` / `certidao_trf_criminal`. PROVADA em PJ (docs/provedores/cjf/cjf-certidao-unificada.md),
@@ -1293,6 +1296,9 @@ $fontesPesquisaProcessual = [
 // tribunal, então é esta linha que faz aquele produto existir pela primeira vez.
 // Evidência: `assets-privados/smokes/2026-09-12-tjsp-sco-pf/`.
 $fontesPfValidadas = [
+    // CCIR do Incra (25/12/2026): o robô próprio emite para titular PF (CPF, natureza "Produtor Rural"). Medido com
+    // CPF que não é do imóvel: o Incra recebeu e recusou com "dados divergentes", R$ 0. Produtor rural é quase sempre PF.
+    'sncr_ccir',
     // PF TJMS: criminal homologada em 12/10/2026 (664117, sem SEEU). Cível, falência e inventários
     // pelo portal eproc em 23/11/2026 (pedidos 13763, 13765 e 13767, PDF aberto, CPF do dono).
     'certidao_tjms_direta',
@@ -2060,6 +2066,7 @@ return [
         // O CCIR endereça o imóvel, não o titular: a doc pública diz "todos opcionais", mas o
         // smoke de 2026-07-28 provou 606 FATURADO sem este trio.
         'sncr_ccir' => ['codigo_imovel', 'uf_sede', 'municipio_sede'],
+        'sncr_ccir_direta' => ['codigo_imovel', 'uf_sede', 'municipio_sede'],
         // Drill-down da parcela certificada: o alvo do lote segue sendo o CPF/CNPJ investigado, e
         // quem endereça a consulta é o CÓDIGO DA PARCELA — que vem por prefill do bem descoberto
         // pela `sigef_parcelas`, nunca da cabeça do usuário. Mesmo desenho da `confirmacao_veicular`
@@ -2601,6 +2608,7 @@ return [
         'nirf_imovel' => 'federal',
         'nirf_imovel_direta' => 'federal',
         'sncr_ccir' => 'federal',
+        'sncr_ccir_direta' => 'federal',
         'car_demonstrativo' => 'federal',
         'onr_mapa_registro' => 'cartorio',
         'registradores_matricula' => 'cartorio',
