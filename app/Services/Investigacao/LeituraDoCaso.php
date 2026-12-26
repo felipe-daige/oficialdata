@@ -58,7 +58,7 @@ final class LeituraDoCaso
         ['motivo' => $motivo, 'motivoTexto' => $motivoTexto, 'raiz' => $raiz, 'blocos' => $blocos, 'bens' => $bens] = $pecas;
         $doDevedor = $blocos[$raiz['documento']] ?? [];
         $falharam = $pecas['semBloco'][$raiz['documento']] ?? [];
-        $tipo = $doDevedor === [] ? 'comece' : match ($motivo) {
+        $tipo = $doDevedor === [] && $falharam === [] ? 'comece' : match ($motivo) {
             'Cobrança de Dívida' => 'cobrar',
             'Localizar Parte de Processo' => 'citar',
             'Análise de Risco' => 'risco',
@@ -152,13 +152,18 @@ final class LeituraDoCaso
     {
         $raiz = $pecas['raiz'];
         $blocos = $pecas['blocos'][$raiz['documento']] ?? [];
-        $r = $this->dossie->resposta($familia, $raiz, $blocos, $pecas['bens'], $pecas['transferencias']);
+        $semBloco = $pecas['semBloco'][$raiz['documento']] ?? [];
+        $r = $this->dossie->resposta($familia, $raiz, $blocos, $pecas['bens'], $pecas['transferencias'], $semBloco);
         $daFamilia = array_filter($blocos, fn ($chave) => DossieCaso::familia($chave) === $familia, ARRAY_FILTER_USE_KEY);
         $consultas = collect($daFamilia)->map(fn ($item, $chave) => [
             'fonte' => $chave, 'nome' => NomeFonte::de($chave), 'estado' => ResultadoFonte::de($chave, $item['bloco'])->estado,
             'data' => HoraBr::de($item['consultado_em'], 'd/m/Y'), 'prova' => $item['resultado'].':'.$chave,
         ])->sortBy(fn ($c) => DossieCaso::GRAVIDADE[$c['estado']])->values();
-        $principal = $consultas->firstWhere('prova', $r['anexo']);
+        foreach (array_filter($semBloco, fn ($fonte) => DossieCaso::familia($fonte) === $familia) as $fonte) {
+            $consultas->push(['fonte' => $fonte, 'nome' => NomeFonte::de($fonte), 'estado' => 'Fora do Ar',
+                'data' => null, 'prova' => null]);
+        }
+        $principal = $r['anexo'] === null ? null : $consultas->firstWhere('prova', $r['anexo']);
 
         $visto = $vistoEm === null ? null : CarbonImmutable::parse($vistoEm);
         // O banco guarda UTC sem fuso.
@@ -172,7 +177,7 @@ final class LeituraDoCaso
 
         return [
             'familia' => $familia, 'pergunta' => $r['pergunta'], 'icone' => $r['icone'], 'respondida' => $daFamilia !== [],
-            'fato' => $r['fato'], 'detalhe' => $r['detalhe'], 'selo' => $r['selo'], 'tom' => $r['tom'],
+            'fato' => $r['fato'], 'detalhe' => $r['detalhe'], 'sem_resposta' => $r['sem_resposta'], 'selo' => $r['selo'], 'tom' => $r['tom'],
             'fonte' => $principal['nome'] ?? null, 'consultado_em' => $principal['data'] ?? null,
             'indicio' => (bool) $r['comercial'], 'novo' => $novo,
             'alcance' => $alcance === null ? null : ['texto' => $alcance, 'familia' => $familia],

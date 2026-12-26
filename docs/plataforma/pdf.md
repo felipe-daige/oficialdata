@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-12-24
+atualizado: 2026-12-25
 owner: felipe
 tags: [pdf, design-system, relatorios]
 ---
@@ -306,7 +306,7 @@ origem. `montar()` entrega os dados das folhas, os anexos e os `fatos` que a IA 
   linha, pedidos na origem e bens) e `linhaInteira()` (todos os fatos). "Bem Livre Achado" só conta imóvel com
   matrícula lida que mostra o devedor como dono e sem ônus, ou veículo de cadastro oficial sem restrição.
   A tela recebe os textos inteiros (o corte por largura é só da folha) e o resumo não afirma além da prova: zero só
-  quando a fonte respondeu, e "réu" só com o papel publicado. O Estúdio a pede por
+  quando a fonte respondeu, e "réu" só com o papel publicado. Nos cards e no PDF, falhas com e sem bloco contam como fontes sem resposta. Quando outra fonte confirma um fato, ele continua visível com a contagem de falhas. O Estúdio a pede por
   `GET estudio/resumo/{id}?leitura=1`, que calcula o "Novo" pelo visto anterior de quem lê antes de gravar o novo;
   o valor da dívida informado na tela (`investigacao_painel.layout.valor_divida`) aparece só nela, não no PDF.
 - Imóvel rural (CAR, SIGEF, CCIR, CIB) tem pergunta própria, fora das listas de motivo.

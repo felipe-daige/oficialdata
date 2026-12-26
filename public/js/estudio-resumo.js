@@ -133,28 +133,36 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
             .join("");
     }
 
+    const SEM_RESPOSTA = { "Em Andamento": ["andando", P.relogio], "Fora do Ar": ["falhou", P.alerta], "Sem Emissão": ["falhou", P.alerta] };
+    const falhou = (consulta) => SEM_RESPOSTA[consulta?.estado]?.[0] === "falhou";
+
     function consultasDaGaveta(p) {
-        return `<section class="rsmGrupo"><h3>Respostas</h3>${p.consultas.map((q) => `<button type="button" class="rsmBem" data-prova="${esc(q.prova)}">
-            <span class="rsmIco">${ico(p.icone)}</span>
-            <span class="rsmBemTexto"><b>${esc(tituloEstudio(q.nome))}</b><span class="rsmSelos">${selo(q.estado, ESTADOS[q.estado])}</span></span>
-            <span class="rsmBemFonte">${esc(q.data)}</span></button>`).join("")}</section>`;
+        const linhas = p.consultas.map((q) => {
+            const acao = falhou(q) ? `<button type="button" class="rsmLink" data-fonte="${esc(q.fonte)}">Tentar de Novo</button>`
+                : q.prova ? `<button type="button" class="rsmLink" data-prova="${esc(q.prova)}">Ver Prova</button>` : "";
+            return `<div class="rsmBem"><span class="rsmIco">${ico(p.icone)}</span>
+                <span class="rsmBemTexto"><b>${esc(tituloEstudio(q.nome))}</b><span class="rsmSelos">${selo(q.estado, ESTADOS[q.estado])}</span></span>
+                ${q.data ? `<span class="rsmBemFonte">${esc(q.data)}</span>` : ""}${acao}</div>`;
+        }).join("");
+        return `<section class="rsmGrupo"><h3>Respostas</h3>${linhas}</section>`;
     }
 
     // Só resposta de verdade ganha o visto. Pendente e falha dizem o estado.
-    const SEM_RESPOSTA = { "Em Andamento": ["andando", P.relogio], "Fora do Ar": ["falhou", P.alerta], "Sem Emissão": ["falhou", P.alerta] };
     function chip(nome, consulta, fonte) {
         const [classe, traco] = consulta ? SEM_RESPOSTA[consulta.estado] || ["feita", "M20 6L9 17l-5-5"] : ["", P.mais];
-        return `<button type="button" class="rsmFonteChip ${classe}" ${consulta ? `data-prova="${esc(consulta.prova)}"` : `data-fonte="${esc(fonte)}"`}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${traco}"/></svg>${esc(tituloEstudio(nome))}${SEM_RESPOSTA[consulta?.estado] ? ", " + esc(consulta.estado) : ""}</button>`;
+        const acao = consulta?.prova && !falhou(consulta) ? `data-prova="${esc(consulta.prova)}"`
+            : `data-fonte="${esc(consulta?.fonte || fonte)}"`;
+        return `<button type="button" class="rsmFonteChip ${classe}" ${acao}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${traco}"/></svg>${esc(tituloEstudio(nome))}${falhou(consulta) ? ", Tentar de Novo" : SEM_RESPOSTA[consulta?.estado] ? ", " + esc(consulta.estado) : ""}</button>`;
     }
 
     function abrirPergunta(c, familia) {
         const l = c.leitura, p = porFamilia(l, familia);
         const voltar = () => abrirPergunta(atual() || c, familia);
         const bens = familia === "bens" ? bensDaGaveta(l) : "";
-        const resposta = familia === "bens" ? "" : `<p class="rsmRespostaGaveta"><b>${esc(p.fato)}</b>${p.detalhe ? " " + esc(p.detalhe) : ""}</p>`;
+        const resposta = familia === "bens" && !p.sem_resposta ? "" : `<p class="rsmRespostaGaveta"><b>${esc(p.fato)}</b>${p.detalhe ? " " + esc(p.detalhe) : ""}</p>`;
         const corpo = no(`<div class="rsmGaveta">${resposta}${p.alcance ? `<p class="rsmAlcanceGaveta">${esc(p.alcance.texto)}</p>` : ""}
-            ${familia === "bens" ? bens : p.consultas.length ? consultasDaGaveta(p) : ""}
+            ${bens}${p.consultas.length && (familia !== "bens" || p.sem_resposta) ? consultasDaGaveta(p) : ""}
             <section class="rsmGrupo" data-fontes${p.consultas.length ? "" : " hidden"}><h3>Consultas desta Pergunta</h3>
                 <div class="rsmFontes">${p.consultas.map((q) => chip(q.nome, q)).join("")}</div></section></div>`);
         const ficha = fichaDe(c, l.raiz.documento);
@@ -364,7 +372,7 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
         const mais = l.mais_perguntas.map((p) => {
             const consultada = p.respondida || p.consultas.length > 0;
             return `<button type="button" class="rsmChip${consultada ? " consultada" : ""}" data-rsm="${consultada ? "pergunta" : "consultar"}"
-                data-familia="${esc(p.familia)}">${ico(p.icone)}${esc(p.pergunta)}${p.novo ? '<i class="rsmPonto" aria-label="Novo"></i>' : ""}</button>`;
+                data-familia="${esc(p.familia)}">${ico(p.icone)}${esc(p.pergunta)}${p.sem_resposta ? `<span class="rsmApoio">${esc(p.selo === "Sem Resposta" ? p.fato : quantos(p.sem_resposta, "Fonte Sem Resposta", "Fontes Sem Resposta"))}</span>` : ""}${p.novo ? '<i class="rsmPonto" aria-label="Novo"></i>' : ""}</button>`;
         }).join("");
         return `<section class="rsmSecao" aria-labelledby="rsmTSabemos">
             <div class="rsmSecaoCab"><span class="rsmIco">${ico("lampada")}</span><h2 id="rsmTSabemos">O Que Já Sabemos</h2><span class="rsmApoio">${esc(apoio)}</span></div>

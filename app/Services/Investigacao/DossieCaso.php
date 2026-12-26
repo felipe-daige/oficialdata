@@ -61,6 +61,8 @@ final class DossieCaso
         'Análise de Risco' => ['Analisado', ['certidoes', 'processos', 'dividas', 'credito']],
     ];
 
+    public const FALHAS = ['Fora do Ar', 'Sem Emissão'];
+
     public const GRAVIDADE = ['Consta' => 0, 'Encontrado' => 1, 'Sem Emissão' => 2, 'Em Andamento' => 3, 'Nada Consta' => 4, 'Não Encontrado' => 5, 'Fora do Ar' => 6];
 
     /** Forma da cadeia => o que aconteceu com a matrícula, antes do nome de quem recebeu. */
@@ -114,8 +116,9 @@ final class DossieCaso
             }
         }
         $raiz = $pessoas[0];
+        $falharam = $semBloco[$raiz['documento']] ?? [];
         $familias = $familias ?: array_values(array_unique(array_filter(array_map(
-            self::familia(...), array_keys($blocos[$raiz['documento']] ?? [])))));
+            self::familia(...), [...array_keys($blocos[$raiz['documento']] ?? []), ...$falharam]))));
         $familias = array_values(array_intersect(array_keys(self::FAMILIAS), $familias));
 
         $matriculas = $this->matriculas($u, $raiz);
@@ -149,7 +152,7 @@ final class DossieCaso
                 .' '.$quem['nome'].($quem['papel'] === 'No Caso' ? '' : ', '.mb_strtolower($quem['papel']));
         }
 
-        $respostas = array_map(fn ($f) => $this->resposta($f, $raiz, $blocos[$raiz['documento']] ?? [], $bens, $transferencias), $familias);
+        $respostas = array_map(fn ($f) => $this->resposta($f, $raiz, $blocos[$raiz['documento']] ?? [], $bens, $transferencias, $falharam), $familias);
         $atencao = $this->atencao($raiz, $blocos[$raiz['documento']] ?? [], $transferencias, $execucao, $matriculas);
         $fatosDaLinha = $this->fatosDaLinha($pessoas, $blocos, $transferencias, $execucao);
         $linha = self::cortarLinha($fatosDaLinha);
@@ -843,13 +846,19 @@ final class DossieCaso
     }
 
     /** Uma resposta por pergunta do motivo, sempre sobre o devedor. */
-    public function resposta(string $familia, array $raiz, array $blocos, array $bens, array $transferencias): array
+    public function resposta(string $familia, array $raiz, array $blocos, array $bens, array $transferencias, array $semBloco = []): array
     {
         [$titulo, $pergunta, $icone] = self::FAMILIAS[$familia];
         $daFamilia = array_filter($blocos, fn ($chave) => self::familia($chave) === $familia, ARRAY_FILTER_USE_KEY);
         $base = ['familia' => $familia, 'titulo' => $titulo, 'pergunta' => $pergunta, 'icone' => $icone,
             'comercial' => $daFamilia && collect(array_keys($daFamilia))->every(fn ($f) => OrigemComprovante::comercial($f))];
+        $falharam = self::fontesSemResposta($familia, $daFamilia, $semBloco);
+        $base['sem_resposta'] = count($falharam);
         if ($daFamilia === []) {
+            if ($falharam) {
+                return $base + self::respostaIncompleta(count($falharam));
+            }
+
             return $base + ['fato' => 'Não Consultado', 'detalhe' => 'Nenhuma consulta desta pergunta no caso.', 'selo' => 'Sem Consulta', 'tom' => 'neutro', 'anexo' => null];
         }
         $lidos = [];
@@ -970,7 +979,31 @@ final class DossieCaso
                 break;
         }
 
+        if ($falharam) {
+            $n = count($falharam);
+            $encontrou = in_array($selo, ['Consta', 'Encontrado', 'Localizado', 'Sem Data'], true)
+                || ($familia === 'bens' && $bens['saiu'] > 0);
+            if (! $encontrou) {
+                return $base + self::respostaIncompleta($n);
+            }
+            $detalhe = self::quantos($n, 'Fonte Sem Resposta', 'Fontes Sem Resposta').'. '.$detalhe;
+        }
+
         return $base + ['fato' => $fato, 'detalhe' => $detalhe, 'selo' => $selo, 'tom' => $tom, 'anexo' => $anexo];
+    }
+
+    public static function fontesSemResposta(string $familia, array $blocos, array $semBloco): array
+    {
+        $falharam = array_keys(array_filter($blocos, fn ($item, $fonte) => self::familia($fonte) === $familia
+            && in_array(ResultadoFonte::de($fonte, $item['bloco'])->estado, self::FALHAS, true), ARRAY_FILTER_USE_BOTH));
+
+        return array_values(array_unique([...$falharam, ...array_filter($semBloco, fn ($fonte) => self::familia($fonte) === $familia)]));
+    }
+
+    private static function respostaIncompleta(int $n): array
+    {
+        return ['fato' => 'Sem Resposta de '.self::quantos($n, 'Fonte', 'Fontes'), 'detalhe' => '',
+            'selo' => 'Sem Resposta', 'tom' => 'neutro', 'anexo' => null];
     }
 
     /** O que pede atenção, do mais grave ao menos grave. Sempre do devedor. */

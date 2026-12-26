@@ -264,7 +264,7 @@ it('devolve o contrato inteiro da leitura da cobrança', function () {
     $r = resumoDoCaso($this->caso);
 
     expect(array_keys($r))->toBe(['motivo', 'motivo_livre', 'papel', 'raiz', 'pessoas', 'ultima_consulta', 'consultas', 'valor_divida',
-        'conclusao', 'perguntas', 'mais_perguntas', 'linha', 'esperando', 'bens', 'sisbajud', 'provas'])
+        'conclusao', 'perguntas', 'mais_perguntas', 'linha', 'esperando', 'rastro', 'bens', 'sisbajud', 'provas'])
         ->and($r)->toMatchArray(['motivo' => 'Cobrança de Dívida', 'motivo_livre' => null, 'papel' => 'Devedor', 'pessoas' => 3, 'consultas' => 12, 'valor_divida' => null, 'sisbajud' => true])
         ->and($r['raiz'])->toBe(['nome' => 'Marina Albuquerque Teles', 'documento' => '12345678909', 'documento_formatado' => '123.456.789-09', 'tipo' => 'PF'])
         ->and($r['ultima_consulta'])->toMatch('#^\d{2}/\d{2}/\d{4} \d{2}:\d{2}$#')
@@ -536,4 +536,31 @@ it('não repete o ônus da mesma matrícula com o cartório escrito de outro jei
     expect($titulos->filter(fn ($t) => $t === 'O Imóvel 51904 Tem Hipoteca'))->toHaveCount(1)
         ->and($titulos->implode('|'))->not->toContain('O Imóvel 51.904 Tem', 'Tem Penhora')
         ->and(numeros($r)['Em Disputa'])->toStartWith('1 imóvel com hipoteca');
+});
+
+it('leva falhas com e sem bloco para as duas listas de perguntas e para as respostas do PDF', function () {
+    $this->caso->update(['finalidade_lgpd' => 'Análise de Risco']);
+    ConsultaResultado::query()->where('alvo_documento', '12345678909')->update(['resultado_dados' => '{}']);
+    resultadoRaiz([
+        'pgfn_devedores' => ['status' => 'Negativa'],
+        'cnd_federal' => ['status_consulta' => 'timeout'],
+        '_fontes_erro' => ['protesto_nacional' => 'timeout', 'cadastro_quod' => 'timeout'],
+    ]);
+    $leitura = app(App\Services\Investigacao\LeituraDoCaso::class)->resumo($this->caso);
+    $perguntas = collect($leitura['perguntas'])->keyBy('familia');
+    $outras = collect($leitura['mais_perguntas'])->keyBy('familia');
+    expect($perguntas['dividas']['fato'])->toBe('Sem Resposta de 1 Fonte')
+        ->and($perguntas['certidoes']['tom'])->toBe('neutro')
+        ->and($outras['localizar']['fato'])->toBe('Sem Resposta de 1 Fonte')
+        ->and($outras['localizar']['consultas'][0]['fonte'])->toBe('cadastro_quod');
+
+    $dossie = app(App\Services\Investigacao\DossieCaso::class);
+    $respostas = collect($dossie->leitura($this->caso)['respostas'])->keyBy('familia');
+    expect($respostas['dividas']['fato'])->toBe('Sem Resposta de 1 Fonte')
+        ->and($respostas['certidoes']['fato'])->toBe('Sem Resposta de 1 Fonte');
+
+    resultadoRaiz(['pgfn_devedores' => ['status' => 'Positiva', 'total_registros' => 1]]);
+    $resposta = collect($dossie->leitura($this->caso)['respostas'])->firstWhere('familia', 'dividas');
+    expect($resposta['fato'])->toBe('Há Dívida Ativa')
+        ->and($resposta['detalhe'])->toContain('1 Fonte Sem Resposta');
 });
