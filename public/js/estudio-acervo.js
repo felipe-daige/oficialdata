@@ -641,20 +641,6 @@ window.estudioAcervo = function ({
             corpo.inert = false;
         }
     }
-    function compare(i) {
-        const c = caseData,
-            p = c.pistas[i],
-            n = c.rede.nos.find((n) => n.id === p.meio);
-        const entries = c.rede.arestas.filter((a) => a.para === p.meio && p.pessoas.includes(a.de));
-        panel(
-            openPanel("clue"),
-            "Comparar Fontes",
-            `<h3>${esc(n?.sub || n?.rotulo)}</h3><p>Uma coincidência de contato é uma pista. Confira a origem antes de concluir que existe um vínculo.</p>
- ${entries.map((a) => link("#perfil/" + Number(c.pessoas[a.de]), pair(tituloEstudio(c.rede.nos.find((n) => n.id === a.de)?.rotulo), [(a.fontes || [a.fonte]).map(src).join(", "), a.visto_em].filter(Boolean).join(", ")) + icon("arrow"), "line")).join("")}
- ${(p.outros_casos || []).map((o) => link("#resumo/" + Number(o.id), pair(tituloEstudio(o.nome), "Outro caso com o mesmo contato") + icon("arrow"), "line")).join("")}`,
-            action("close", "Voltar") + link("#caso/" + Number(c.id), "Abrir Quadro", "primary"),
-        );
-    }
     let fees;
     async function propertyPanel() {
         const d = openPanel("fees");
@@ -964,7 +950,7 @@ window.estudioAcervo = function ({
                 await loadLinks(caseData);
                 break;
             case "clue":
-                compare(i);
+                resumo.compararFontes(caseData, i);
                 break;
             case "addCaseTarget":
                 window.EstudioAlvos.abrir({ caso: { id: caseData.id, nome: caseData.nome }, origem: $('[data-act="addCaseTarget"]') });

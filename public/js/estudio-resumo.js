@@ -432,6 +432,40 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
     }
 
     // Contato em comum entre as pessoas do caso, e o mesmo contato em outro caso da conta.
+    function compararFontes(c, i) {
+        const p = c.pistas[i];
+        const nos = new Map(c.rede.nos.map((n) => [n.id, n]));
+        const contato = nos.get(p.meio);
+        const voltar = () => compararFontes(atual() || c, i);
+        const provas = [];
+        const grupos = p.pessoas.map((id) => {
+            const apoios = c.rede.arestas.filter((a) => a.de === id && a.para === p.meio)
+                .flatMap((a) => a.apoios || []);
+            const vistos = new Set();
+            const linhas = apoios.filter((a) => {
+                const chave = JSON.stringify(a);
+                if (vistos.has(chave)) return false;
+                vistos.add(chave);
+                return true;
+            }).map((a) => {
+                const prova = a.lote ? provas.push({ ...a, pessoaId: c.pessoas[id] }) - 1 : null;
+                return `<div class="rsmBem"><span class="rsmBemTexto"><b>${esc(tituloEstudio(a.nome))}</b>
+                    <span class="rsmBemOnde">${esc(a.data || "Sem Data Registrada")}</span></span>
+                    ${prova === null ? "" : `<button type="button" class="rsmLink" data-apoio="${prova}">Ver Prova</button>`}</div>`;
+            }).join("");
+            return `<section class="rsmGrupo"><h3>${esc(tituloEstudio(nos.get(id)?.rotulo))}</h3>${linhas}</section>`;
+        }).join("");
+        const corpo = no(`<div class="rsmGaveta"><p class="rsmRespostaGaveta">O contato em comum é uma pista. Confira as fontes de cada pessoa.</p>${grupos}</div>`);
+        corpo.onclick = (e) => {
+            const alvo = e.target.closest("[data-apoio]");
+            if (!alvo) return;
+            const { pessoaId, fonte, lote } = provas[alvo.dataset.apoio];
+            consultas.consultarPessoa({ pessoaId, casoId: c.id, fonte, voltar,
+                resultado: "/app/consulta/lote/" + Number(lote) + "?fonte=" + encodeURIComponent(fonte) });
+        };
+        gaveta.abrir({ titulo: "Comparar Fontes", apoio: contato?.sub || contato?.rotulo, selo: selado("link"), corpo });
+    }
+
     function conteudoPistas(c) {
         if (!c.rede) return '<p class="rsmVazio">Atualizando ligações…</p>';
         const nos = new Map(c.rede.nos.map((n) => [n.id, n]));
@@ -443,6 +477,7 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
             const comum = nomes.length > 1 ? [`<div class="rsmPista">
                 <span class="rsmPilha">${nomes.slice(0, 3).map((n) => avatar(n)).join("")}</span>
                 <span class="rsmPistaTexto">${esc(nomes.map(primeiroNome).join(" e "))} usam ${tipos[p.tipo] || "o mesmo contato"}, <span class="rsmDoc">${esc(contato)}</span></span>
+                ${p.indicio ? indicio : ""}
                 <button type="button" class="rsmLink" data-act="clue:${i}" aria-haspopup="dialog">Comparar Fontes</button></div>`] : [];
             return comum.concat((p.outros_casos || []).map((o) => `<div class="rsmPista outroCaso">${ico("pasta")}
                 <span class="rsmPistaTexto">${tipos[p.tipo] ? tipos[p.tipo][0].toUpperCase() + tipos[p.tipo].slice(1) : "O mesmo contato"} aparece no seu caso <b>${esc(tituloEstudio(o.nome))}</b></span>
@@ -603,5 +638,5 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
         }
     }
 
-    return { desenhar, atualizarLigacoes };
+    return { desenhar, atualizarLigacoes, compararFontes };
 };

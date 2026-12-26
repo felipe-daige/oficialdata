@@ -9,6 +9,8 @@ use App\Models\Processo;
 use App\Services\Monitoramento\Estudio\CarteiraEstudio;
 use App\Services\Monitoramento\PolosProcesso;
 use App\Support\Documento;
+use App\Support\NomeFonte;
+use App\Support\Pdf\OrigemComprovante;
 use App\Support\TrilhaConta;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -352,7 +354,7 @@ final class AcervoInvestigativo
                 $evidencia = ['fontes' => $fontes, 'data' => $a['visto_em'] ?? null, 'desde' => $a['desde'] ?? null, 'ate' => $a['ate'] ?? null, 'confianca' => $a['confianca'] ?? null, 'rotulo' => $a['rotulo'] ?? $a['vinculo'], 'de' => $nos[$de]['rotulo'], 'para' => ! empty($nos[$para]['tipo_informacao']) ? ($nos[$para]['sub'] ?? $nos[$para]['rotulo']) : $nos[$para]['rotulo']];
                 $evento = $this->relacao($arestas, $chave, $de, $para, $a['vinculo'], 'origem', $evidencia);
                 if (isset($pessoas[$de]) && in_array($nos[$para]['tipo_informacao'] ?? '', ['telefone', 'email', 'localizacao', 'endereco'], true)) {
-                    $contatos[$para][$de] = $evento;
+                    $contatos[$para][$de][] = $evento;
                 }
             }
             foreach (array_chunk($origens, 500) as $bloco) {
@@ -366,7 +368,7 @@ final class AcervoInvestigativo
                 ->where('r.user_id', $conta)->where('r.investigacao_id', '<>', $id)
                 ->whereNull('r.encerrada_em')->where('r.natureza', 'origem')
                 ->whereIn('r.para', array_keys($contatos))->orderBy('r.id')
-                ->get(['r.de', 'r.para', 'r.evento', 'i.id', 'i.nome', 'r.created_at'])
+                ->get(['r.de', 'r.para', 'r.evento', 'i.id', 'i.nome', 'r.created_at', 'r.evidencia'])
                 ->groupBy('para');
             foreach ($contatos as $meio => $apoios) {
                 $outras = collect($externas->get($meio, []))->filter(fn ($r) => ! isset($apoios[$r->de]) && preg_match('/^(pf|pj)_/', $r->de))->values();
@@ -375,10 +377,15 @@ final class AcervoInvestigativo
                 }
                 ksort($apoios);
                 $tipo = $nos[$meio]['tipo_informacao'];
-                $pistas[] = ['meio' => $meio, 'pessoas' => array_keys($apoios), 'tipo' => $tipo, 'outros_casos' => $outras->unique('id')->values()->map(fn ($r) => ['id' => $r->id, 'nome' => $r->nome, 'observado' => $r->created_at])];
+                $locais = array_merge(...array_values($apoios));
+                $fontes = collect($locais)->flatMap(fn ($evento) => json_decode($arestas[$evento]['evidencia'], true)['fontes'] ?? [])
+                    ->concat($outras->flatMap(fn ($r) => json_decode($r->evidencia, true)['fontes'] ?? []))->unique()->all();
+                $pistas[] = ['meio' => $meio, 'pessoas' => array_keys($apoios), 'tipo' => $tipo,
+                    'indicio' => self::indicio($fontes),
+                    'outros_casos' => $outras->unique('id')->values()->map(fn ($r) => ['id' => $r->id, 'nome' => $r->nome, 'observado' => $r->created_at])];
                 foreach ($apoios as $de => $evento) {
                     $this->relacao($arestas, $chave, $de, $meio, $tipo.'_compartilhado', 'cruzamento', [
-                        'regra' => 'contato_comum_v1', 'apoios' => array_values($apoios),
+                        'regra' => 'contato_comum_v1', 'apoios' => $locais,
                         'externos' => $outras->map(fn ($r) => ['caso' => $r->id, 'evento' => $r->evento])->all(),
                         'de' => $nos[$de]['rotulo'], 'para' => $nos[$meio]['rotulo'], 'rotulo' => 'Contato em comum',
                     ]);
@@ -466,7 +473,16 @@ final class AcervoInvestigativo
                 continue;
             }
             $ids[$de] = $ids[$para] = true;
-            $arestas[] = array_intersect_key($a, array_flip(['de', 'para', 'rotulo', 'vinculo', 'fonte', 'fontes', 'visto_em']));
+            $item = array_intersect_key($a, array_flip(['de', 'para', 'rotulo', 'vinculo', 'fonte', 'fontes', 'visto_em']));
+            if (isset($apoios[$para][$de])) {
+                $item['apoios'] = [];
+                foreach (array_unique(array_filter($a['fontes'] ?? [$a['fonte'] ?? $a['origem'] ?? null])) as $fonte) {
+                    $dado = $a['apoios_contato'][$fonte] ?? [];
+                    $item['apoios'][] = ['fonte' => $fonte, 'nome' => NomeFonte::de($fonte),
+                        'data' => $dado['data'] ?? null, 'lote' => $dado['lote'] ?? null];
+                }
+            }
+            $arestas[] = $item;
         }
         foreach ($rede['nos'] as $no) {
             if (isset($ids[$no['id']])) {
@@ -475,6 +491,12 @@ final class AcervoInvestigativo
         }
 
         return ['rede' => compact('nos', 'arestas'), 'pessoas' => array_intersect_key($pessoas, $ids), 'pistas' => $pistas];
+    }
+
+    /** Classifica a origem de cada apoio pela mesma regra das perguntas do Dossiê. */
+    public static function indicio(array $fontes): bool
+    {
+        return $fontes !== [] && collect($fontes)->every(fn ($fonte) => OrigemComprovante::comercial($fonte));
     }
 
     public function vincular(int $conta, int $id, array $dados): void

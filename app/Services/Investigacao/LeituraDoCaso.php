@@ -49,7 +49,7 @@ final class LeituraDoCaso
      * @param  ?array{centavos:int, por:int, em:string}  $valorDivida
      *                                                                 `provas` diz, por resultado citado numa prova, o lote que o abre e o documento de quem é.
      *                                                                 Cada item de `bens` traz `livre` (provado sem ônus ou restrição) e `matricula_lida`.
-     *                                                                 `rastro` lista fatos datados em ordem decrescente, com tipo, título, meta, autor da conta, data, prova e selo.
+     *                                                                 `rastro` lista fatos datados em ordem decrescente, com tipo, título, meta, autor da conta, data, prova e selo. As pistas das ligações trazem `indicio` e os apoios por pessoa.
      * @return array<string,mixed>
      */
     public function resumo(Investigacao $caso, ?string $vistoEm = null, ?array $valorDivida = null): array
