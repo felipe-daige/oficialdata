@@ -1,6 +1,9 @@
 <?php
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Blade;
+
+uses(RefreshDatabase::class);
 
 /**
  * Indicador "↓ Role para ver mais" em TODOS os modais (2026-09-30, pedido do Felipe: "em todos os
@@ -37,12 +40,26 @@ it('os modais fora do x-modal-painel também marcam a área rolável', function 
 })->with([
     'resources/views/components/modal-cobertura.blade.php',
     'resources/views/components/legal-leitor.blade.php',
-    'resources/views/autenticado/admin/usuarios/_delete_zone.blade.php',
-    'resources/views/autenticado/admin/usuarios/_action_confirm_modal.blade.php',
+    'resources/views/admin/partials/gaveta.blade.php',
     'resources/views/autenticado/investigacao/index.blade.php',
     'resources/views/autenticado/investigacao/canvas.blade.php',
     'public/js/monitorar-do-card.js',
 ]);
+
+it('a gaveta de pessoa mantém a confirmação de bloqueio e a anonimização na área rolável', function () {
+    $admin = \App\Models\User::factory()->create(['is_admin' => true]);
+    $alvo = \App\Models\User::factory()->create(['is_admin' => false]);
+    $html = $this->actingAs($admin)->get(route('app.admin.cliente', $alvo))->assertOk()->getContent();
+
+    preg_match('/<dialog\b[^>]*id="pessoa-'.$alvo->id.'".*?<\/dialog>/s', $html, $gaveta);
+    preg_match('/<dialog\b[^>]*id="anonimizar-'.$alvo->id.'".*?<\/dialog>/s', $html, $anonimizar);
+    expect($html)->toContain('window.__mpRolagemLigada = true')
+        ->and($gaveta[0])
+        ->toContain('class="adm-gaveta-corpo" data-mp-corpo', 'data-confirmar=', 'data-abrir="anonimizar-'.$alvo->id.'"')
+        ->and($anonimizar[0])
+        ->toContain('class="adm-gaveta-corpo" data-mp-corpo', 'data-confirmar=', 'value="DELETE"',
+            route('app.admin.usuarios.destroy', $alvo), 'pattern="ANONIMIZAR"', 'name="motivo"');
+});
 
 it('a consulta não desenha mais um aviso próprio de rolagem', function () {
     expect(file_get_contents(resource_path('views/autenticado/consulta/fontes.blade.php')))->not->toContain('alvo-dados-rolar')

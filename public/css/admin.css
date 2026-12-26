@@ -647,6 +647,15 @@ body.adm:has(dialog[open]) {
 .adm .adm-gaveta-topo h2:focus {
     outline: none;
 }
+.adm .adm-gaveta .mp-rolar-ancora {
+    --ui-surface: var(--paper);
+}
+.adm .adm-gaveta .mp-rolar {
+    min-height: 44px;
+    font-size: 14px;
+    background: var(--acao, #1e40af);
+    color: #fff;
+}
 .adm-gaveta-corpo {
     flex: 1;
     min-height: 0;

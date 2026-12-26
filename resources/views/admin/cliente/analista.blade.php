@@ -51,7 +51,7 @@ Pareceres do analista esperando a sua decisão, agrupados por estado. Nada é en
                         <span class="text-sm adm-secundario">{{ $linhas->count() }} com parecer · {{ $pessoasPorEstado[$estado] ?? 0 }} no estado</span>
                     </h2>
                     @forelse($linhas as $p)
-                        <a class="ln" href="/app/admin/analista/{{ $p->user_id }}">
+                        <a class="ln" href="{{ route('app.admin.cliente', ['user' => $p->user_id, 'parecer' => $p->user_id]) }}">
                             <strong>{{ $p->user?->name }}</strong>
                             <p class="break-words">{{ $p->user?->email }}</p>
                             <small>

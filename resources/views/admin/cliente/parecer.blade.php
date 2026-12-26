@@ -23,7 +23,7 @@ O dossiê traz só agregados e chaves de fonte, sem documentos. Aprovar não env
 
         <div class="adm-form">
             <section class="bloco adm-item" style="border-left:3px solid var(--ui-action)">
-                <a data-admin-button="secondary" class="ac-btn" href="/app/admin/analista">← Voltar à fila</a>
+                <a data-admin-button="secondary" class="ac-btn" href="{{ route('app.admin.clientes', ['gaveta' => 'analista']) }}">← Voltar à fila</a>
                 <div class="flex flex-wrap items-baseline justify-between gap-2 mt-3">
                     <p class="text-sm font-semibold adm-tinta">{{ $alvo->name }} {{ $alvo->sobrenome }}</p>
                     @if($estadoAberto)

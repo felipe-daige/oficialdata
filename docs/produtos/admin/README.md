@@ -52,6 +52,10 @@ A suíte de administração cobre leitura, autorização, trilha de auditoria e 
 
 Log 26/12/2026. A entrega 4 unificou a navegação, migrou endereços e recuperou as informações de telefone confirmado, bloqueio da equipe, evidência de aceite, pedido de trial, resumo por perfil, dados do caixa e contadores das fontes próprias. [PR #856](https://github.com/felipe-daige/oficialdata/pull/856).
 
+- [x] 26/12/2026. A gaveta da equipe dá acesso à confirmação de anonimização. O operador informa o motivo, digita ANONIMIZAR e confirma. O serviço valida a solicitação e registra a ação em admin_action_logs.
+
+Log 26/12/2026. A paleta usa Clientes e a gaveta de pessoa mantém o indicador de rolagem nas ações de acesso e de anonimização.
+
 ## Registros anteriores à entrega 4
 
 As seções a seguir preservam os contratos de domínio, as decisões e as medições das entregas anteriores. Endereços, nomes de abas e referências a componentes do console anteriores à entrega 4 descrevem a interface da data do registro.

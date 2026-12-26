@@ -1,5 +1,5 @@
 {{--
-    Gaveta de uma pessoa da equipe (pessoa-<id>): as ações de usuário dela num formulário só, com um
+    Gaveta de uma pessoa da equipe (pessoa-<id>): as ações de acesso dela compartilham um
     motivo e um botão por ação; cada botão posta na sua rota (formaction) e a ação volta para a ficha
     do dono. Recebe $pessoa (item de equipe, com o User em 'usuario').
 --}}
@@ -81,9 +81,30 @@
             <button type="submit" class="ac perigo" formaction="{{ route('app.admin.usuarios.bloquear', $u->id) }}" @if ($confirmaBloqueio) data-confirmar="{{ $confirmaBloqueio }}" @endif @disabled($souEu)>{{ $u->bloqueado_em ? 'Desbloquear' : 'Bloquear' }} {{ $ehDono ? 'a conta' : 'esta pessoa' }}</button>
         </div>
     </form>
+    @if (! $souEu && ! $u->is_admin && ! $u->anonimizado_em)
+        <button type="button" class="ac perigo" data-abrir="anonimizar-{{ $u->id }}">Anonimizar usuário</button>
+    @endif
     @slot('rodape')
         <a class="ac" href="{{ route('app.admin.consultas', ['gaveta' => 'trilha', 'user' => $u->id, 'escopo' => 'pessoa']) }}">Ver trilha da pessoa</a>
         <a class="ac" href="{{ route('app.admin.cliente', ['user' => $u->id, 'editar' => $u->id]) }}">Editar cadastro</a>
         <button type="button" class="ac" data-fechar>Fechar</button>
     @endslot
 @endcomponent
+
+@if (! $souEu && ! $u->is_admin && ! $u->anonimizado_em)
+    @component('admin.partials.gaveta', ['id' => 'anonimizar-'.$u->id, 'titulo' => 'Anonimizar '.$pessoa['nome'], 'icone' => 'equipe'])
+        <form class="adm-form" method="post" action="{{ route('app.admin.usuarios.destroy', $u->id) }}"
+              data-confirmar="Anonimizar {{ $pessoa['nome'] }} permanentemente?">
+            @csrf
+            @method('DELETE')
+            <input type="hidden" name="_gaveta" value="anonimizar-{{ $u->id }}">
+            <p class="adm-aviso at">Esta ação irreversível anonimiza dados pessoais, bloqueia o acesso e cancela a assinatura local. Os registros fiscais ficam preservados.</p>
+            <p class="rt">{{ $u->email }}</p>
+            @include('admin.cliente.motivo', ['gaveta' => 'anonimizar-'.$u->id])
+            <label>Digite ANONIMIZAR para confirmar
+                <input name="confirmacao" required pattern="ANONIMIZAR" autocomplete="off">
+            </label>
+            <button class="ac perigo" type="submit">Anonimizar usuário</button>
+        </form>
+    @endcomponent
+@endif

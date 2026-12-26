@@ -55,7 +55,7 @@
                 })
                 : null;
 
-            // Cria a âncora como irmã da área rolável. O pai vira `relative` só se estava estático —
+            // Cria a âncora como irmã da área rolável. O pai vira `relative` só se estava estático,
             // é o que ancora o `top` calculado abaixo (offsetParent da área = o pai).
             const garantir = function (corpo) {
                 if (corpo.__mpAncora && corpo.__mpAncora.isConnected && corpo.__mpAncora.previousElementSibling === corpo) {

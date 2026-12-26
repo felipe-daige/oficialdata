@@ -24,7 +24,9 @@ it('não expõe destinos admin no registry de usuário comum', function () {
 
     $html = actingAs($user)->get('/app/dashboard')->assertOk()->getContent();
 
-    expect($html)->not->toContain('\/app\/admin\/usuarios');
+    expect($html)->not->toContain('\/app\/admin\/usuarios', '\/app\/admin\/clientes');
+    expect(collect(\App\Support\PaletteRegistry::build($user))->pluck('href')
+        ->contains(fn ($href) => str_starts_with(parse_url($href, PHP_URL_PATH), '/app/admin')))->toBeFalse();
 });
 
 it('expõe destinos admin no registry de admin', function () {
@@ -32,7 +34,9 @@ it('expõe destinos admin no registry de admin', function () {
 
     $html = actingAs($user)->get('/app/dashboard')->assertOk()->getContent();
 
-    expect($html)->toContain('\/app\/admin\/usuarios');
+    expect($html)->toContain('\/app\/admin\/clientes')->not->toContain('\/app\/admin\/usuarios');
+    expect(array_column(\App\Support\PaletteRegistry::build($user), 'href'))
+        ->toContain('/app/admin/clientes', '/app/admin/ofertas?gaveta=kits', '/app/admin/fontes?ver=tempos');
 });
 
 it('respeita a flag da busca avulsa no registry', function () {

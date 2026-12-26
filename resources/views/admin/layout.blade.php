@@ -45,5 +45,6 @@
     </div>
 </div>
 @stack('gavetas')
+<x-modal-rolagem />
 </body>
 </html>
