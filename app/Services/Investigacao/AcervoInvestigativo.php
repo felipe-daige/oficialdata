@@ -9,6 +9,7 @@ use App\Models\Processo;
 use App\Services\Monitoramento\Estudio\CarteiraEstudio;
 use App\Services\Monitoramento\PolosProcesso;
 use App\Support\Documento;
+use App\Support\TrilhaConta;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -274,12 +275,20 @@ final class AcervoInvestigativo
         if (! $membros) {
             return;
         }
-        DB::statement('
+        $membros = json_encode(array_values($membros), JSON_THROW_ON_ERROR);
+        $entraram = DB::select('
             insert into investigacao_pessoa (user_id, investigacao_id, pessoa_id, raiz)
             select ?, ?, pessoa_id, raiz from jsonb_to_recordset(?::jsonb) as f(pessoa_id bigint, raiz boolean)
-            on conflict (user_id, investigacao_id, pessoa_id) do update set raiz = excluded.raiz
-            where investigacao_pessoa.raiz <> excluded.raiz
-        ', [$conta, $id, json_encode(array_values($membros), JSON_THROW_ON_ERROR)]);
+            on conflict do nothing returning pessoa_id
+        ', [$conta, $id, $membros]);
+        DB::update('
+            update investigacao_pessoa ip set raiz = f.raiz
+            from jsonb_to_recordset(?::jsonb) as f(pessoa_id bigint, raiz boolean)
+            where ip.user_id = ? and ip.investigacao_id = ? and ip.pessoa_id = f.pessoa_id and ip.raiz <> f.raiz
+        ', [$membros, $conta, $id]);
+        foreach ($entraram as $pessoa) {
+            TrilhaConta::registrarCaso($conta, $id, TrilhaConta::CASO_PESSOA_ENTROU, ['pessoa_id' => $pessoa->pessoa_id]);
+        }
     }
 
     public function abrir(int $conta, int $id): array

@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\Entitlements\EntitlementService;
 use App\Services\SaldoService;
 use App\Support\HoraBr;
+use App\Support\TrilhaConta;
 
 /**
  * Quem pode pedir o Dossiê do Caso, quanto custa, e o que impede um segundo pedido igual.
@@ -100,6 +101,7 @@ final class DossiePedidoService
             return ['pedido' => $pedido, 'erro' => 'sem_saldo'];
         }
 
+        TrilhaConta::registrarCaso($user->id, $investigacao->id, TrilhaConta::CASO_DOSSIE_PEDIDO, ['pedido_id' => $pedido->id]);
         GerarDossieInvestigacaoJob::dispatch($pedido->id);
 
         return ['pedido' => $pedido, 'erro' => null];

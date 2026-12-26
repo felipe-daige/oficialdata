@@ -541,9 +541,10 @@
     font-weight: 400;
     text-align: left;
 }
-#odstudio .rsm .rsmRastroItem:hover:not(:disabled) { color: var(--r-tinta); background: var(--r-faixa); box-shadow: -8px 0 var(--r-faixa), 8px 0 var(--r-faixa); }
-#odstudio .rsm .rsmRastroItem:disabled { cursor: default; opacity: 1; }
+#odstudio .rsm button.rsmRastroItem:hover { color: var(--r-tinta); background: var(--r-faixa); box-shadow: -8px 0 var(--r-faixa), 8px 0 var(--r-faixa); }
+#odstudio .rsm div.rsmRastroItem { cursor: default; opacity: 1; }
 #odstudio .rsm .rsmRastroItem .rsmIco { border-radius: 50%; }
+#odstudio .rsm .rsmRastroItem:not([data-tipo="consulta"]) .rsmIco { background: var(--r-faixa); color: var(--r-ts); }
 #odstudio .rsmRastroTexto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 #odstudio .rsmRastroMeta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
 #odstudio .rsmRastroTexto b { font-weight: 600; }

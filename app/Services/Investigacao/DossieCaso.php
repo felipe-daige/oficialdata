@@ -408,7 +408,7 @@ final class DossieCaso
             ->leftJoin('participantes as p', fn ($j) => $j->on('p.id', '=', 'r.participante_id')->where('p.user_id', $u))
             ->where('l.user_id', $u)
             ->whereRaw("{$chave} in (".implode(',', array_fill(0, count($docs), '?')).')', $docs)
-            ->selectRaw("r.id, r.resultado_dados, coalesce(r.consultado_em, r.created_at) as em, {$chave} as doc")
+            ->selectRaw("r.id, r.consulta_lote_id, r.resultado_dados, coalesce(r.consultado_em, r.created_at) as em, {$chave} as doc")
             ->orderByDesc('em')->orderByDesc('r.id')
             ->limit(400)->cursor();
         $blocos = array_fill_keys($docs, []);
@@ -431,7 +431,7 @@ final class DossieCaso
                 if (array_is_list($bloco) || NomeFonte::de($fonte) === $fonte && self::familia($fonte) === null) {
                     continue;
                 }
-                $blocos[$linha->doc][$fonte] = ['bloco' => $bloco, 'resultado' => (int) $linha->id, 'consultado_em' => $linha->em];
+                $blocos[$linha->doc][$fonte] = ['bloco' => $bloco, 'resultado' => (int) $linha->id, 'lote' => (int) $linha->consulta_lote_id, 'consultado_em' => $linha->em];
             }
         }
         $semBloco = [];
@@ -665,14 +665,14 @@ final class DossieCaso
             ->join('consulta_lotes as l', 'l.id', '=', 'r.consulta_lote_id')
             ->where('l.user_id', $u)->where('m.status', 'concluida')
             ->where(fn ($q) => $q->whereRaw('m.leitura::text like ?', ['%'.$doc.'%'])->orWhereRaw('m.leitura::text like ?', ['%'.$formatado.'%']))
-            ->orderByDesc('m.id')->limit(20)->get(['m.leitura', 'm.consulta_resultado_id', 'r.resultado_dados'])
+            ->orderByDesc('m.id')->limit(20)->get(['m.leitura', 'm.consulta_resultado_id', 'm.updated_at', 'r.resultado_dados'])
             ->map(function ($l) {
                 $fonte = collect(array_keys((array) json_decode((string) $l->resultado_dados, true)))->first(fn ($f) => DocumentoSemRequerente::aceitaFonte((string) $f));
 
                 $leitura = (array) json_decode((string) $l->leitura, true);
 
                 return ['leitura' => $leitura, 'anexo' => $fonte ? $l->consulta_resultado_id.':'.$fonte : null,
-                    'imovel' => self::chaveDoImovel((array) ($leitura['imovel'] ?? []))];
+                    'lida_em' => $l->updated_at, 'imovel' => self::chaveDoImovel((array) ($leitura['imovel'] ?? []))];
             });
         $donos = $leituras->unique('imovel')->mapWithKeys(fn ($m) => [$m['imovel'] => self::cita((array) ($m['leitura']['proprietarios_atuais'] ?? []), $doc)]);
 

@@ -39,6 +39,7 @@ final class LeituraDoCaso
     public function __construct(
         private DossieCaso $dossie,
         private EnderecoMaisProvavel $enderecos,
+        private RastroDoCaso $rastro,
     ) {}
 
     /**
@@ -48,6 +49,7 @@ final class LeituraDoCaso
      * @param  ?array{centavos:int, por:int, em:string}  $valorDivida
      *                                                                 `provas` diz, por resultado citado numa prova, o lote que o abre e o documento de quem é.
      *                                                                 Cada item de `bens` traz `livre` (provado sem ônus ou restrição) e `matricula_lida`.
+     *                                                                 `rastro` lista fatos datados em ordem decrescente, com tipo, título, meta, autor da conta, data, prova e selo.
      * @return array<string,mixed>
      */
     public function resumo(Investigacao $caso, ?string $vistoEm = null, ?array $valorDivida = null): array
@@ -92,6 +94,7 @@ final class LeituraDoCaso
             'mais_perguntas' => array_map($pergunta, array_values(array_diff(array_keys(DossieCaso::FAMILIAS), $doMotivo))),
             'linha' => ['eventos' => array_map(self::evento(...), $pecas['linha']), 'total' => count($pecas['fatosDaLinha'])],
             'esperando' => $this->esperando((int) $caso->user_id, $pecas['pessoas']),
+            'rastro' => $this->rastro->ler($caso, $pecas),
             'bens' => $this->bensDaTela($bens['lista'], $pecas['pessoas'], $blocos),
             'sisbajud' => $motivo === 'Cobrança de Dívida',
         ], $blocos));

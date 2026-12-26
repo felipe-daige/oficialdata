@@ -63,7 +63,6 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
     // Do ano corrente basta o dia e o mês, como no desenho ("Quod, 19/12").
     const anoAtual = String(new Date().getFullYear());
     const curta = (data) => (data && data.endsWith("/" + anoAtual) ? data.slice(0, 5) : data || "");
-    const ordemData = (data) => String(data || "").replace(/^(\d{2})\/(\d{2})\/(\d{4}).*$/, "$3$2$1");
     const hoje = new Date().toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
     const quantos = (n, um, varios) => n + " " + (n === 1 ? um : varios);
 
@@ -177,7 +176,7 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
             apoio: (tituloEstudio(l.raiz.nome) || l.raiz.documento_formatado) + ", " + l.papel.toLowerCase(),
         });
         // As que faltam dependem do catálogo da conta, que diz o que ela pode consultar para este tipo.
-        const feitas = new Map(rastro(l).map((q) => [q.fonte, q]));
+        const feitas = new Map([...l.perguntas, ...l.mais_perguntas].flatMap((p) => p.consultas).map((q) => [q.fonte, q]));
         consultas.familias.opcoesDe(familia, l.raiz.tipo).then((opcoes) => {
             if (!corpo.isConnected) return;
             const nomes = new Map(opcoes);
@@ -387,12 +386,11 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
         </section>`;
     }
 
-    // As consultas da leitura, da mais recente para a mais antiga, uma vez cada.
+    const iconeRastro = { consulta: "busca", pessoa_entrou: "pessoas", pessoa_saiu: "pessoas",
+        anotacao: "lapis", dossie: "documento", matricula_lida: "documento", caso_criado: "pasta" };
+
     function rastro(l) {
-        const vistas = new Map();
-        for (const p of [...l.perguntas, ...l.mais_perguntas])
-            for (const q of p.consultas) vistas.set(q.prova || q.fonte + q.data, q);
-        return [...vistas.values()].sort((a, b) => ordemData(b.data).localeCompare(ordemData(a.data)));
+        return l.rastro || [];
     }
 
     // No celular as três últimas seções viram linhas que abrem no lugar.
@@ -410,10 +408,15 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
     function rodape(c, l) {
         const todos = l ? rastro(l) : [];
         const visiveis = aberto.rastro ? todos : todos.slice(0, 3);
-        const quem = l ? primeiroNome(l.raiz.nome) : "";
-        const registros = visiveis.map((q) => `<li><button type="button" class="rsmRastroItem" data-rsm="prova" data-prova="${esc(q.prova || "")}"${q.prova ? "" : " disabled"}>
-            <span class="rsmIco">${ico("busca")}</span><span class="rsmRastroTexto"><b>${esc(tituloEstudio(q.nome))}</b>
-            <span class="rsmRastroMeta">${selo(q.estado, ESTADOS[q.estado])}<span class="rsmApoio">${esc(quem)}</span></span></span><span class="rsmQuando">${esc(q.data)}</span></button></li>`).join("");
+        const registros = visiveis.map((q) => {
+            const tag = q.prova ? "button" : "div";
+            const acao = q.prova ? ` type="button" data-rsm="prova" data-prova="${esc(q.prova)}" aria-label="${esc(q.titulo)}, Ver Prova"` : "";
+            const meta = [q.meta, q.quem && "por " + q.quem].filter(Boolean).join(", ");
+            return `<li><${tag} class="rsmRastroItem" data-tipo="${esc(q.tipo)}"${acao}>
+                <span class="rsmIco">${ico(iconeRastro[q.tipo])}</span><span class="rsmRastroTexto">
+                <span class="rsmRastroMeta"><b>${esc(tituloEstudio(q.titulo))}</b>${q.selo ? selo(q.selo.texto, ESTADOS[q.selo.estado]) : ""}</span>
+                ${meta ? `<span class="rsmApoio">${esc(meta)}</span>` : ""}</span><span class="rsmQuando">${esc(q.quando)}</span></${tag}></li>`;
+        }).join("");
         const inteiro = todos.length > 3
             ? `<button type="button" class="rsmLink rsmRastroTodos" data-rsm="rastro" aria-expanded="${!!aberto.rastro}">${aberto.rastro ? "Ver Menos" : "Ver Rastro Inteiro, " + quantos(todos.length, "registro", "registros")}</button>` : "";
         const nota = c.layout.nota;
@@ -421,7 +424,7 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
         return `${l ? dobra("Pistas", "link", "Pistas", pistas, `<div class="rsmPistas" id="caseLinks" aria-live="polite">${conteudoPistas(c)}</div>`) : ""}
             <div class="rsmRodape">
             ${l ? dobra("Rastro", "relogio", "Rastro do Caso", todos.length,
-                registros ? `<ol class="rsmRastro">${registros}</ol>${inteiro}` : '<p class="rsmVazio">Nenhuma consulta no caso ainda.</p>') : ""}
+                registros ? `<ol class="rsmRastro">${registros}</ol>${inteiro}` : '<p class="rsmVazio">Nenhum registro datado no caso ainda.</p>') : ""}
             ${dobra("Notas", "lapis", "Anotações", nota ? 1 : 0,
                 `<p class="rsmNota${nota ? "" : " vazia"}">${esc(nota || "Registre aqui o que já foi verificado.")}</p>`,
                 `<button type="button" class="rsmLink" data-act="note" aria-haspopup="dialog">${nota ? "Editar" : "Anotar"}</button>`)}

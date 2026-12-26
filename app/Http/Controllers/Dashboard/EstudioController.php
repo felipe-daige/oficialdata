@@ -1169,6 +1169,9 @@ class EstudioController
             $json = json_encode($layout, JSON_THROW_ON_ERROR);
             abort_if(strlen($json) > 100000, 422);
             abort_unless($query->where('revisao', $dados['revisao'])->update(['layout' => $json, 'revisao' => $dados['revisao'] + 1]), 409, 'Este caso mudou em outra janela. Reabra antes de editar.');
+            if (filled($layout['nota'] ?? null) && blank($anterior['nota'] ?? null)) {
+                \App\Support\TrilhaConta::registrarCaso($u, $id, \App\Support\TrilhaConta::CASO_ANOTACAO_CRIADA);
+            }
             $caso->touch();
         });
 

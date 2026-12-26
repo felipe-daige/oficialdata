@@ -1014,15 +1014,14 @@ class TrilhaConsultasService
     {
         $tipo = DB::getPdo()->quote(\App\Models\ConsultaLote::class);
 
+        $trilha = \App\Models\AccountActivityLog::autoriaDasConsultas()
+            ->selectRaw('a.subject_id AS lote_id, a.actor_user_id')->toRawSql();
+
         return "SELECT t.source_id AS lote_id, t.actor_user_id
             FROM credit_transactions t JOIN consulta_lotes origem ON origem.id = t.source_id AND origem.user_id = t.user_id
             WHERE t.source_type = {$tipo} AND t.actor_user_id IS NOT NULL
             UNION
-            SELECT a.subject_id AS lote_id, a.actor_user_id
-            FROM account_activity_logs a
-            JOIN accounts conta ON conta.id = a.account_id
-            JOIN consulta_lotes origem ON origem.id = a.subject_id AND origem.user_id = conta.owner_user_id
-            WHERE a.subject_type = {$tipo} AND a.acao = 'consulta_criada' AND a.actor_user_id IS NOT NULL
+            {$trilha}
             UNION
             {$this->autoriaPeloRedirectSql()}";
     }
