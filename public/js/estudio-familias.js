@@ -130,7 +130,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
   };
   const ativo = el => el.isConnected && gaveta.el.open && !gaveta.el.classList.contains("sai");
   const documento = p => (p.documento.length === 11 ? "CPF " : "CNPJ ") + fmt(p.documento);
-  const nome = p => p.nome && FichaMascaras.normalizarDocumento(p.nome) !== p.documento ? tituloEstudio(p.nome) : "";
+  const nome = p => p.nome && FichaMascaras.normalizarDocumento(p.nome) !== p.documento ? nomeEstudio(p.nome, p.documento || p.tipo_pessoa) : "";
   const avatar = p => identidadeEstudio.avatar(identidadeEstudio.tipo(null, p.documento));
   const texto = t => String(t || "").replace(/\s*(?:·|—)\s*/g, ", ");
   const pessoa = (p, escolhida = false) => `${avatar(p)}<span class="pessoaDados">
@@ -987,11 +987,17 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     return open(contexto, origem);
   }
 
-  // O que a conta pode consultar de uma família para este tipo de pessoa, sem depender de UF.
-  async function opcoesDe(chave, tipo) {
-    const catalogo = await api("/consultas?modo=familias&tipo_pessoa=" + tipo);
-    const disponiveis = new Set(catalogo.filter(f => !f.tipos?.length || f.tipos.includes(tipo)).map(f => f.chave));
-    return familias[chave].opcoes({ catalogo, tipo }).filter(([fonte]) => disponiveis.has(fonte))
+  // A mesma UF sugerida na Ficha quando há um endereço para o alvo.
+  async function opcoesDe(chave, tipo, pessoaId) {
+    const [catalogo, perfil] = await Promise.all([
+      api("/consultas?modo=familias&tipo_pessoa=" + tipo),
+      pessoaId && ["processos", "dividas", "certidoes"].includes(chave)
+        && daPessoa(pessoaId, "locais", () => api("/perfil/" + pessoaId, { somente_locais: true })),
+    ]);
+    const uf = estados(perfil?.rede)[0];
+    const disponiveis = new Set(catalogo.filter(f => (!f.tipos?.length || f.tipos.includes(tipo))
+      && (!f.ufs?.length || f.ufs.includes(uf))).map(f => f.chave));
+    return familias[chave].opcoes({ catalogo, tipo, uf }).filter(([fonte]) => disponiveis.has(fonte))
       .map(([fonte, titulo]) => [fonte, titulo]);
   }
 

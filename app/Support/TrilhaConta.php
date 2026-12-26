@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\AccountActivityLog;
+use App\Models\Investigacao;
 
 /**
  * Vocabulário da trilha da conta — o que uma linha de `account_activity_logs` significa em
@@ -36,6 +37,43 @@ class TrilhaConta
     public const CONSUMO = 'saldo_consumido';
 
     public const CONSULTA_CRIADA = 'consulta_criada';
+
+    public const CASO_CRIADO = 'caso_criado';
+
+    public const CASO_PESSOA_ENTROU = 'caso_pessoa_entrou';
+
+    public const CASO_PESSOA_SAIU = 'caso_pessoa_saiu';
+
+    public const CASO_ANOTACAO_CRIADA = 'caso_anotacao_criada';
+
+    public const CASO_DOSSIE_PEDIDO = 'caso_dossie_pedido';
+
+    public const ACOES_DO_CASO = [
+        self::CASO_CRIADO => 'Caso Criado',
+        self::CASO_PESSOA_ENTROU => 'Entrou no Caso',
+        self::CASO_PESSOA_SAIU => 'Saiu do Caso',
+        self::CASO_ANOTACAO_CRIADA => 'Anotação Criada',
+        self::CASO_DOSSIE_PEDIDO => 'Dossiê Pedido',
+    ];
+
+    public static function registrarCaso(int $conta, int $casoId, string $acao, array $detalhes = []): void
+    {
+        if (! app()->bound(AccountContext::class)) {
+            return;
+        }
+        $contexto = app(AccountContext::class);
+        if ((int) $contexto->account()->owner_user_id !== $conta) {
+            return;
+        }
+        AccountActivityLog::create([
+            'account_id' => $contexto->account()->id,
+            'actor_user_id' => $contexto->actor()->id,
+            'acao' => $acao,
+            'subject_type' => Investigacao::class,
+            'subject_id' => $casoId,
+            'detalhes' => $detalhes + ['titulo' => self::ACOES_DO_CASO[$acao]],
+        ]);
+    }
 
     /**
      * Alguém ativou um monitoramento (processo, parte, OAB, certidão). Existe para a trilha admin
@@ -161,7 +199,7 @@ class TrilhaConta
     /** Verbo curto do selo ("Abriu", "Baixou", "Consumiu"). */
     public static function verbo(string $acao): string
     {
-        return self::ACOES[$acao]['label'] ?? ucfirst(str_replace('_', ' ', $acao));
+        return self::ACOES[$acao]['label'] ?? self::ACOES_DO_CASO[$acao] ?? ucfirst(str_replace('_', ' ', $acao));
     }
 
     /** Rótulo de um `type` do ledger, para a linha de consumo. */

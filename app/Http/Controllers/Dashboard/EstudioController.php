@@ -819,7 +819,12 @@ class EstudioController
         $dados = $request->validate([
             'arquivado' => [Rule::requiredIf(! $request->hasAny(['responsavel', 'valor_divida'])), 'boolean'],
             'responsavel' => 'sometimes|integer',
-            'valor_divida' => 'sometimes|nullable|integer|min:0|max:100000000000',
+            'valor_divida' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:100000000000',
+                function ($atributo, $valor, $falhar) {
+                    if (! is_int($valor)) {
+                        $falhar('Informe um valor inteiro em centavos.');
+                    }
+                }],
         ]);
         Investigacao::where('user_id', $u)->findOrFail($id, ['id']);
         $membros = $this->membros();
@@ -1169,6 +1174,9 @@ class EstudioController
             $json = json_encode($layout, JSON_THROW_ON_ERROR);
             abort_if(strlen($json) > 100000, 422);
             abort_unless($query->where('revisao', $dados['revisao'])->update(['layout' => $json, 'revisao' => $dados['revisao'] + 1]), 409, 'Este caso mudou em outra janela. Reabra antes de editar.');
+            if (filled($layout['nota'] ?? null) && blank($anterior['nota'] ?? null)) {
+                \App\Support\TrilhaConta::registrarCaso($u, $id, \App\Support\TrilhaConta::CASO_ANOTACAO_CRIADA);
+            }
             $caso->touch();
         });
 

@@ -23,7 +23,7 @@ export function createBoard({
         && (n.id === active.rede.raiz || active.pessoas[n.id] || identidadeEstudio.tipo(n.tipo_pessoa, n.documento));
     function valueOf(n) {
         // Sem documento, o grafo traz o nome no rótulo e o grau em sub.
-        if (n.tipo_informacao === "pessoa_relacionada") return clean(tituloEstudio(n.rotulo));
+        if (n.tipo_informacao === "pessoa_relacionada") return clean(nomeEstudio(n.rotulo, n.documento || n.tipo_pessoa || n.id));
         if (n.estado === "processo") return clean(n.sub || n.rotulo);
         return clean(n.tipo_informacao ? n.sub || n.rotulo : label(n));
     }
@@ -940,7 +940,7 @@ export function createBoard({
         const fields = identityFields(data, n, edges(focusId).filter(familyEdge), other);
         if (data.renda) fields.push({ label: "Renda Presumida", valor: data.renda });
         return fields.filter(v => !/^(mae|pai|nome d[ao] (mae|pai))$/.test(normalizeText(v.label)))
-            .map(v => ({ label: tituloEstudio(v.label), value: clean(identityValue(v)) }));
+            .map(v => ({ label: tituloEstudio(v.label), value: clean(identityValue(v, n.documento || n.tipo_pessoa || n.id)) }));
     }
     function topicRow(group) {
         const { first } = summary(group);
@@ -975,7 +975,7 @@ export function createBoard({
                 ${fields.length ? `<details class="qData"><summary>Dados da Pessoa</summary>${fields.map(v => field(v.label, v.value)).join("")}</details>` : ""}`;
             updatePersonOffers();
             const name = f?.p.nome || data.resumo?.nome;
-            if (name) drawer.el.querySelector("h2").textContent = clean(tituloEstudio(name));
+            if (name) drawer.el.querySelector("h2").textContent = clean(nomeEstudio(name, n.documento || n.id));
         } catch (err) {
             failure(sheet, err, personPanel);
         }
@@ -1191,7 +1191,7 @@ export function createBoard({
                 : o.investigacao_id && o.investigacao_id !== activeId
                   ? "#caso/" + Number(o.investigacao_id)
                   : "";
-            const title = tituloEstudio(o.nome || o.papel);
+            const title = o.nome ? nomeEstudio(o.nome, o.documento) : tituloEstudio(o.papel);
             const details = [
                 o.nome && tituloEstudio(o.papel),
                 brand?.nome || src(o.fonte),
@@ -1202,7 +1202,7 @@ export function createBoard({
                 .push(`<${tag} class="item trail" data-fonte="${esc(o.fonte)}" ${href ? `href="${href}"` : ""}>
                 ${mark(brand, batch ? "busca" : o.partida_doc ? "link" : "rede")}
                 <div class="grow">${esc(title)}
-                ${o.partida_doc ? `<small>Via ${esc(tituloEstudio(o.partida) || fmt(o.partida_doc))}</small>` : ""}
+                ${o.partida_doc ? `<small>Via ${esc(nomeEstudio(o.partida, o.partida_doc) || fmt(o.partida_doc))}</small>` : ""}
                 <small>${esc(details.join(", "))}</small>
                 ${o.investigacao_id === activeId ? badge("Neste caso") : ""}</div>${href ? icon("arrow") : ""}</${tag}>`);
         }

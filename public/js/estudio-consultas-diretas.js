@@ -917,7 +917,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       const doc = /^(?:\d{11}|[A-Z0-9]{12}\d{2})$/.test(c.documento)
         ? FichaMascaras.formatar("documento", c.documento)
         : c.documento_formatado || c.documento || "Documento não informado";
-      return `<li><b>${esc(tituloEstudio(c.nome))}</b><div>${esc(doc)}
+      return `<li><b>${esc(nomeEstudio(c.nome, c.documento))}</b><div>${esc(doc)}
         <small class="apoio">${esc(c.nascimento || "Data não informada")}</small>
         ${window.EstudioAlvos?.botaoAchado(doc, c.nome, contexto.titulo) || ""}</div></li>`;
     }).join("");

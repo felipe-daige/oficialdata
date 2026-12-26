@@ -75,6 +75,30 @@ it('avisa a venda depois da penhora como restrição, antes dos alertas e das in
     expect($ordem)->toBe(collect($ordem)->sort()->values()->all());
 });
 
+it('mantém duas constrições datadas com o mesmo identificador de ato', function () {
+    mudarLeitura(['onus_vigentes' => [
+        ['ato' => 'R.2', 'tipo' => 'penhora', 'data' => '10/01/2026'],
+        ['ato' => 'R.2', 'tipo' => 'arresto', 'data' => '15/01/2026'],
+    ]]);
+
+    expect(array_column(pecasDoCaso($this->caso)['atencao'], 'titulo'))->toContain(
+        'Imóvel Saiu do Nome Dele Depois da Penhora',
+        'Imóvel Saiu do Nome Dele Depois do Arresto',
+    );
+});
+
+it('mantém a transferência como histórica se o devedor adquiriu o imóvel de novo', function () {
+    $cadeia = MatriculaLeitura::firstOrFail()->leitura['cadeia'];
+    $cadeia[] = ['ato' => 'R.4', 'forma' => 'compra_e_venda', 'data' => '20/05/2026',
+        'adquirentes' => [['nome' => 'MARINA ALBUQUERQUE TELES', 'documento' => '123.456.789-09']]];
+    devedorEhDono(['cadeia' => $cadeia]);
+
+    $pecas = pecasDoCaso($this->caso);
+    expect($pecas['transferencias'][0]['frase'])->toStartWith('Matrícula 48.213 doada')
+        ->and($pecas['transferencias'][0]['recomprou'])->toBeTrue()
+        ->and(collect($pecas['bens']['lista'])->firstWhere('bem', '48.213')['grupo'])->toBe('em_nome');
+});
+
 it('diz para quem da família o imóvel foi, na atenção e na linha', function () {
     $pecas = pecasDoCaso($this->caso);
     $frase = 'Matrícula 48.213 doada para João Teles, cônjuge';
@@ -264,7 +288,7 @@ it('devolve o contrato inteiro da leitura da cobrança', function () {
     $r = resumoDoCaso($this->caso);
 
     expect(array_keys($r))->toBe(['motivo', 'motivo_livre', 'papel', 'raiz', 'pessoas', 'ultima_consulta', 'consultas', 'valor_divida',
-        'conclusao', 'perguntas', 'mais_perguntas', 'linha', 'esperando', 'bens', 'sisbajud', 'provas'])
+        'conclusao', 'perguntas', 'mais_perguntas', 'linha', 'esperando', 'rastro', 'bens', 'sisbajud', 'provas'])
         ->and($r)->toMatchArray(['motivo' => 'Cobrança de Dívida', 'motivo_livre' => null, 'papel' => 'Devedor', 'pessoas' => 3, 'consultas' => 12, 'valor_divida' => null, 'sisbajud' => true])
         ->and($r['raiz'])->toBe(['nome' => 'Marina Albuquerque Teles', 'documento' => '12345678909', 'documento_formatado' => '123.456.789-09', 'tipo' => 'PF'])
         ->and($r['ultima_consulta'])->toMatch('#^\d{2}/\d{2}/\d{4} \d{2}:\d{2}$#')
@@ -273,7 +297,7 @@ it('devolve o contrato inteiro da leitura da cobrança', function () {
         ->and(chavesDe($r['conclusao']['itens'][0]))->toBe(['detalhe', 'icone', 'prova', 'selo', 'titulo', 'tom'])
         ->and(array_column($r['perguntas'], 'familia'))->toBe(['localizar', 'bens', 'dividas', 'processos', 'vinculos', 'credito'])
         ->and(array_column($r['mais_perguntas'], 'familia'))->toBe(['rural', 'certidoes'])
-        ->and(chavesDe($r['perguntas'][0]))->toBe(['alcance', 'consultado_em', 'consultas', 'detalhe', 'familia', 'fato', 'fonte', 'icone', 'indicio', 'novo', 'pergunta', 'prova', 'respondida', 'selo', 'tom'])
+        ->and(chavesDe($r['perguntas'][0]))->toBe(['alcance', 'consultado_em', 'consultas', 'detalhe', 'familia', 'fato', 'fonte', 'icone', 'indicio', 'novo', 'pergunta', 'prova', 'respondida', 'selo', 'sem_resposta', 'tom'])
         ->and(chavesDe($r['perguntas'][0]['consultas'][0]))->toBe(['data', 'estado', 'fonte', 'nome', 'prova'])
         ->and(chavesDe($r['linha']['eventos'][0]))->toBe(['data', 'fonte', 'marca', 'prova', 'titulo', 'tom'])
         ->and($r['mais_perguntas'][0])->toMatchArray(['respondida' => false, 'fonte' => null, 'consultado_em' => null, 'prova' => null, 'consultas' => []])
@@ -365,6 +389,15 @@ it('diz que só o estado de SP foi pesquisado, e quantos quando há mais', funct
     $alcance = fn () => collect(resumoDoCaso($this->caso)['perguntas'])->firstWhere('familia', 'bens')['alcance'];
     expect($alcance())->toBe(['texto' => 'Só o estado de SP foi pesquisado.', 'familia' => 'bens']);
 
+    resultadoRaiz(['pesquisa_previa_bens' => ['ufs_pesquisadas' => ['MG'], 'imoveis' => []]]);
+    expect($alcance()['texto'])->toBe('Só 2 estados foram pesquisados.');
+
+    $consulta = ['consulta_lote_id' => ConsultaResultado::firstOrFail()->consulta_lote_id,
+        'alvo_documento' => $this->caso->alvo_documento, 'resultado_dados' => '{}',
+        'status' => 'concluido', 'consultado_em' => now()->addSecond()];
+    ConsultaResultado::query()->insert(array_fill(0, 400, $consulta));
+    expect($alcance()['texto'])->toBe('Só 2 estados foram pesquisados.');
+
     resultadoRaiz(['pesquisa_previa_bens' => ['ufs_pesquisadas' => ['SP', 'MG', 'PR'], 'imoveis' => []]]);
     expect($alcance()['texto'])->toBe('Só 3 estados foram pesquisados.');
 });
@@ -401,7 +434,9 @@ it('entrega os bens em três grupos com os selos', function () {
         ->and(array_column($bens['outros'], 'titulo'))->toBe(['Matrícula 12.880'])
         ->and($bens['saiu'][0])->toMatchArray(['selos' => [['texto' => 'Após a Ação', 'tom' => 'alerta']], 'detalhe' => 'Doação em 12/04/2026', 'indicio' => false])
         ->and($bens['saiu'][0]['prova'])->toEndWith(':registradores_matricula')
-        ->and($bens['outros'][0]['detalhe'])->toStartWith('De Rede Prado')
+        ->and($bens['saiu'][0]['fonte'])->toBe(App\Support\NomeFonte::de('registradores_matricula'))
+        ->and($bens['saiu'][0]['data'])->toBe(App\Support\HoraBr::de(ConsultaResultado::findOrFail(MatriculaLeitura::firstOrFail()->consulta_resultado_id)->consultado_em, 'd/m/Y'))
+        ->and($bens['outros'][0]['detalhe'])->toStartWith('De REDE PRADO')
         ->and($bens['outros'][0]['selos'])->toBe([['texto' => 'Registro Oficial', 'tom' => 'info']]);
     $carro = collect($bens['em_nome'])->firstWhere('tipo', 'veiculo');
     expect($carro['indicio'])->toBeTrue()
@@ -436,6 +471,18 @@ it('não diz que ele não é réu quando o papel não veio ou há processo fora 
     'réu com páginas a mais' => [['registros' => [['processo' => '1', 'polo' => 'Passivo']], 'total_registros' => 5], '1 ou Mais', 'restricao'],
     'só autor' => [['registros' => [['processo' => '1', 'polo' => 'Autor']]], '0', 'ok'],
 ]);
+
+it('preserva o papel conhecido quando outra fonte omite o papel do mesmo processo', function () {
+    $this->caso->update(['finalidade_lgpd' => 'Análise de Risco']);
+    resultadoRaiz([
+        'processos' => ['registros' => [['processo' => '1', 'tribunal' => 'TJSP', 'polo' => 'Autor']]],
+        'processos_tjsp' => ['registros' => [['processo' => '1', 'tribunal' => 'TJSP']]],
+    ]);
+
+    expect(resumoDoCaso($this->caso)['conclusao']['numeros'][1])->toMatchArray([
+        'rotulo' => 'Processos Como Réu', 'valor' => '0', 'tom' => 'ok',
+    ]);
+});
 
 it('na citação sem consulta de localização, diz que não consultou', function () {
     $this->caso->update(['finalidade_lgpd' => 'Localizar Parte de Processo']);
@@ -536,4 +583,31 @@ it('não repete o ônus da mesma matrícula com o cartório escrito de outro jei
     expect($titulos->filter(fn ($t) => $t === 'O Imóvel 51904 Tem Hipoteca'))->toHaveCount(1)
         ->and($titulos->implode('|'))->not->toContain('O Imóvel 51.904 Tem', 'Tem Penhora')
         ->and(numeros($r)['Em Disputa'])->toStartWith('1 imóvel com hipoteca');
+});
+
+it('leva falhas com e sem bloco para as duas listas de perguntas e para as respostas do PDF', function () {
+    $this->caso->update(['finalidade_lgpd' => 'Análise de Risco']);
+    ConsultaResultado::query()->where('alvo_documento', $this->caso->alvo_documento)->update(['resultado_dados' => '{}']);
+    resultadoRaiz([
+        'pgfn_devedores' => ['status' => 'Negativa'],
+        'cnd_federal' => ['status_consulta' => 'timeout'],
+        '_fontes_erro' => ['protesto_nacional' => 'timeout', 'cadastro_quod' => 'timeout'],
+    ]);
+    $leitura = app(App\Services\Investigacao\LeituraDoCaso::class)->resumo($this->caso);
+    $perguntas = collect($leitura['perguntas'])->keyBy('familia');
+    $outras = collect($leitura['mais_perguntas'])->keyBy('familia');
+    expect($perguntas['dividas']['fato'])->toBe('Sem Resposta de 1 Fonte')
+        ->and($perguntas['certidoes']['tom'])->toBe('neutro')
+        ->and($outras['localizar']['fato'])->toBe('Sem Resposta de 1 Fonte')
+        ->and($outras['localizar']['consultas'][0]['fonte'])->toBe('cadastro_quod');
+
+    $dossie = app(App\Services\Investigacao\DossieCaso::class);
+    $respostas = collect($dossie->leitura($this->caso)['respostas'])->keyBy('familia');
+    expect($respostas['dividas']['fato'])->toBe('Sem Resposta de 1 Fonte')
+        ->and($respostas['certidoes']['fato'])->toBe('Sem Resposta de 1 Fonte');
+
+    resultadoRaiz(['pgfn_devedores' => ['status' => 'Positiva', 'total_registros' => 1]]);
+    $resposta = collect($dossie->leitura($this->caso)['respostas'])->firstWhere('familia', 'dividas');
+    expect($resposta['fato'])->toBe('Há Dívida Ativa')
+        ->and($resposta['detalhe'])->toContain('1 Fonte Sem Resposta');
 });

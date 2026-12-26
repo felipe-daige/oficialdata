@@ -152,8 +152,9 @@ body.dark #odstudio .inicioFaixa {
     text-overflow: ellipsis;
 }
 #odstudio .inicioPilula .casoAvatar {
-    width: 22px;
-    height: 22px;
+    width: 32px;
+    height: 32px;
+    flex: none;
     border-radius: 50%;
     background: #1e4a8a;
     color: #cfe0ff;

@@ -562,6 +562,8 @@ it('guarda a origem e o cruzamento sem duplicar ao reabrir', function () {
     expect(DB::table('investigacao_relacoes')->where('natureza', 'cruzamento')->count())->toBe(2);
     $ligacoes = ESTUDIO.'/resumo/'.$res['id'].'/ligacoes';
     $this->postJson($ligacoes)->assertOk()->assertJsonCount(1, 'pistas')->assertJsonCount(2, 'fichas')
+        ->assertJsonPath('pistas.0.indicio', true)
+        ->assertJsonFragment(['fonte' => 'cadastro_quod', 'data' => '03/12/2026', 'lote' => $l->id])
         ->assertJsonMissingPath('rede.nos.0.meta')->assertJsonMissingPath('historico')
         ->assertJsonFragment(['rotulo' => 'Participação a conferir']);
     $cr->update(['resultado_dados' => ['cadastro_quod' => ['status' => 'Negativa', 'registros' => []]]]);
@@ -830,3 +832,11 @@ it('separa o tema do cabeçalho e os acessos de conta e cotas da barra lateral',
     $pagina->assertSee('data-relogio-cota=', false)->assertSee('estudio-consumo.js');
     expect(str($pagina->getContent())->between('<aside id="rail"', '</aside>')->toString())->not->toContain('Alternar tema', 'studioMeter');
 });
+
+it('reserva o selo Indício para pistas sustentadas só por fontes comerciais', function (array $fontes, bool $indicio) {
+    expect(App\Services\Investigacao\AcervoInvestigativo::indicio($fontes))->toBe($indicio);
+})->with([
+    'comercial' => [['cadastro_quod', 'investigativa_cpf'], true],
+    'oficial' => [['matricula_inteiro_teor'], false],
+    'mista' => [['cadastro_quod', 'matricula_inteiro_teor'], false],
+]);

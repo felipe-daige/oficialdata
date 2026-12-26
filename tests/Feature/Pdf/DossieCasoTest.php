@@ -69,7 +69,7 @@ it('monta o caso de cobrança com as páginas que o Neste Dossiê promete, sem a
             'Respostas do Caso', '6 Perguntas da Cobrança', 'Onde Encontrar', 'Campinas', 'Pedem Atenção', 'Após a Ação', 'Protestado', 'Ajuizada',
             'Neste Dossiê', 'Quem Está no Caso e Rede Pág. 2', 'Patrimônio e Linha do Tempo Pág. 3', 'Lacunas e Anexos Pág. 4', 'Comprovantes Pág. 5 a 14')
         ->not->toContain('Leitura com IA', 'Recortado', 'Síntese do Caso')
-        ->and($paginas[1])->toContain('Quem Está no Caso', '2 Pessoas e 1 Empresa', 'Rede Prado', 'Sócia Administradora', 'Cônjuge', 'A Rede do Caso', 'Matrícula 48.213', 'Base Comercial, Indício')
+        ->and($paginas[1])->toContain('Quem Está no Caso', '2 Pessoas e 1 Empresa', 'REDE PRADO', 'Sócia Administradora', 'Cônjuge', 'A Rede do Caso', 'Matrícula 48.213', 'Base Comercial, Indício')
         ->and($paginas[2])->toContain('Patrimônio no Caso', 'Bens do Devedor e os Que Saíram do Nome Dele', 'FTR4E21', 'Linha do Tempo do Caso', '02/01/2026', '12/04/2026', '100 Dias Depois da Execução')
         ->and($paginas[3])->toContain('O Que Este Dossiê Não Cobre', 'Contas e Aplicações', 'Pedir Sisbajud no Processo', 'Anexos', '10 Comprovantes', 'Impressão Digital do Dossiê', 'Confira este Documento')
         ->and($paginas[4])->toContain('Comprovante fictício da consulta');

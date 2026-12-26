@@ -669,7 +669,7 @@ it('grava e apaga o valor da dívida, recusa negativo e texto', function () {
     expect($this->getJson(CASOS_ESTUDIO."/resumo/$id?leitura=1")->assertOk()->json('leitura.valor_divida'))->toEqual($gravado);
     // Outra marca não apaga o valor.
     $this->patchJson($url, ['arquivado' => true])->assertOk()->assertJsonPath('valor_divida.centavos', 5200000);
-    foreach ([-1, 'muito', 100000000001, 10.5] as $ruim) {
+    foreach ([-1, 'muito', 100000000001, 10.5, '100', true, false] as $ruim) {
         $this->patchJson($url, ['valor_divida' => $ruim])->assertUnprocessable()->assertJsonValidationErrors('valor_divida');
     }
     $this->patchJson($url, [])->assertUnprocessable();
@@ -705,4 +705,54 @@ it('leva cada porta ao Resumo: casos da pessoa na lista e na ficha, e a Próxima
     $this->getJson(CASOS_ESTUDIO.'/ficha/'.$pessoa)->assertOk()->assertJsonPath('casos', $esperado);
     $lista = collect($this->getJson(CASOS_ESTUDIO.'/lista?modo=casos&page=1')->assertOk()->json('casos'))->keyBy('id');
     expect($lista[$antigo]['tarefa'])->toBe('Avaliar a doação');
+});
+
+it('atribui as consultas ao autor registrado da conta e mantém o histórico datado', function () {
+    $dono = $this->admin->id;
+    $doc = '52998224725';
+    $casoId = casoEstudio($dono, $doc, 'Cobrança');
+    DB::table('investigacoes')->where('id', $casoId)->update(['created_at' => now()->subDays(3)]);
+    $this->getJson(CASOS_ESTUDIO."/resumo/$casoId")->assertOk();
+    $conta = App\Models\Account::where('owner_user_id', $dono)->firstOrFail();
+    $membro = User::factory()->create(['name' => 'ANA', 'sobrenome' => 'SOUZA']);
+    $estranho = User::factory()->create(['name' => 'Nome Estranho']);
+    $conta->members()->create(['user_id' => $membro->id, 'papel' => App\Models\AccountMember::PAPEL_ADMIN]);
+    $autor = fn ($r, $u) => App\Models\AccountActivityLog::create([
+        'account_id' => $conta->id, 'actor_user_id' => $u, 'acao' => App\Support\TrilhaConta::CONSULTA_CRIADA,
+        'subject_type' => ConsultaLote::class, 'subject_id' => $r->consulta_lote_id,
+    ]);
+    $r = resultadoCasoEstudio($dono, $doc, ['pgfn_devedores' => ['total_registros' => 0]], 1);
+    $autor($r, $membro->id);
+    $s = resultadoCasoEstudio($dono, $doc, ['pesquisa_previa_bens' => ['total_registros' => 0]], 2);
+    $autor($s, $estranho->id);
+
+    DB::enableQueryLog();
+    $rastro = collect($this->getJson(CASOS_ESTUDIO."/resumo/$casoId?leitura=1")->assertOk()->json('leitura.rastro'));
+    $esperados = $rastro->where('tipo', 'consulta')->keyBy('prova');
+    expect($esperados[$r->id.':pgfn_devedores']['quem'])->toBe('Ana Souza')
+        ->and($esperados[$s->id.':pesquisa_previa_bens']['quem'])->toBeNull()
+        ->and($rastro->firstWhere('tipo', 'caso_criado')['quem'])->toBeNull();
+    $queries = collect(DB::getQueryLog())->filter(fn ($q) => str_contains($q['query'], "'ficha' as tipo"));
+    expect($queries)->toHaveCount(1);
+    if (getenv('EXPLAIN_RASTRO')) {
+        $q = $queries->first();
+        foreach (DB::select('EXPLAIN (ANALYZE, BUFFERS) '.$q['query'], $q['bindings']) as $linha) {
+            fwrite(STDERR, $linha->{'QUERY PLAN'}.PHP_EOL);
+        }
+    }
+});
+
+it('registra criação de caso e anotação e conserva as ações do caso por mais de 120 dias', function () {
+    $caso = $this->postJson(CASOS_ESTUDIO.'/novo', [
+        'documento' => '52998224725', 'nome' => 'Caso com trilha', 'finalidade' => 'Cobrança de Dívida',
+    ])->assertOk()->json();
+    $this->putJson(CASOS_ESTUDIO.'/caso/'.$caso['id'], [
+        'revisao' => $caso['revisao'], 'resumo' => true, 'layout' => ['nota' => 'Anotação do caso'],
+    ])->assertOk();
+
+    $logs = App\Models\AccountActivityLog::where('subject_type', App\Models\Investigacao::class)->where('subject_id', $caso['id']);
+    expect($logs->pluck('acao')->all())->toContain('caso_criado', 'caso_pessoa_entrou', 'caso_anotacao_criada');
+    $logs->update(['created_at' => now()->subDays(121)]);
+    $this->artisan('trilha:podar', ['--dias' => 120, '--dias-auditoria' => 730])->assertSuccessful();
+    expect($logs->count())->toBe(3);
 });

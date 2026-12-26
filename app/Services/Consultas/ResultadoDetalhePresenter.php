@@ -5446,7 +5446,12 @@ class ResultadoDetalhePresenter
                 // idempotente — por isso é seguro num mapa compartilhado por dezenas de fontes.
                 // Normaliza na LEITURA, como o grau acima: o lote 557 já foi pago com o valor cru.
                 if ($valor !== null && in_array($campo, self::CAMPOS_NOME_PROPRIO, true)) {
-                    $valor = TextoOficial::nomeProprio($valor) ?? $valor;
+                    $tipo = match ($campo) {
+                        'razao_social', 'empresas', 'empregador' => 'PJ',
+                        'nome_informado', 'cadastro_receita', 'nome_beneficiario', 'detentor', 'titular' => data_get($registro, 'documento') ?? data_get($registro, 'cnpj') ?? data_get($registro, 'cpf'),
+                        default => null,
+                    };
+                    $valor = TextoOficial::nomeEntidade($valor, is_string($tipo) ? $tipo : null) ?? $valor;
                 }
 
                 // Vocabulário FECHADO do CEPIM (21 valores medidos): a tabela devolve o que o campo

@@ -27,6 +27,7 @@ use App\Support\Mapas\EnderecoTexto;
 use App\Support\Mapas\PreviaLocalizacao;
 use App\Support\NomeFonte;
 use App\Support\Parentesco;
+use App\Support\Pdf\TextoComprovante;
 use App\Support\TelefoneBr;
 use App\Support\Veiculo;
 use Illuminate\Support\Carbon;
@@ -2637,6 +2638,7 @@ class GrafoService
                 'investigativa_cpf',
                 ['fonte' => 'investigativa_cpf'],
             );
+            $aresta['apoios_contato']['investigativa_cpf'] = $ficha['_prova_contato'] ?? [];
             $arestas[$aresta['id']] ??= $aresta;
         }
 
@@ -2872,6 +2874,9 @@ class GrafoService
             $aresta['fontes'] = $anterior ? [$anterior['fonte'], 'cadastro_quod'] : ['cadastro_quod'];
             $aresta['fonte_rotulo'] = $anterior ? 'Fonte privada + Quod' : 'Quod';
             $aresta['visto_em'] = $this->data($item['data']);
+            $aresta['apoios_contato'] = $anterior['apoios_contato'] ?? [];
+            $aresta['apoios_contato']['cadastro_quod'] = array_filter(['data' => $aresta['visto_em']])
+                + ($bloco['_prova_contato'] ?? []);
             $aresta['explicacao'] = $telefone
                 ? 'O telefone aparece associado ao documento. A associação não comprova titularidade da linha.'
                 : 'O endereço aparece associado ao documento. A associação não comprova residência atual nem propriedade.';
@@ -3016,7 +3021,10 @@ class GrafoService
             $dados = (array) ($resultados->get($linha->id)?->resultado_dados ?? []);
 
             if ($dados !== []) {
-                $mapa[(string) $linha->documento][] = $dados;
+                $r = $resultados->get($linha->id);
+                $mapa[(string) $linha->documento][] = $dados + ['_prova_contato' => [
+                    'lote' => $r->consulta_lote_id, 'data' => TextoComprovante::data($r->consultado_em ?? $r->created_at),
+                ]];
             }
         }
 
@@ -3056,7 +3064,8 @@ class GrafoService
                     $bloco = $dados[$chave] ?? null;
 
                     if (is_array($bloco) && $bloco !== []) {
-                        $mapa[$doc][$chave] = $bloco;
+                        $mapa[$doc][$chave] = in_array($chave, ['investigativa_cpf', 'cadastro_quod'], true)
+                            ? $bloco + ['_prova_contato' => $dados['_prova_contato']] : $bloco;
                     }
                 }
             }
