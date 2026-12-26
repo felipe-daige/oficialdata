@@ -76,10 +76,17 @@ class EstudioController
 
     public function conta(): int
     {
-        $ctx = app(AccountContext::class);
-        abort_unless($ctx->isOwner() && $ctx->actor()->is_admin && $ctx->actor()->id === auth()->id() && $ctx->permits('consultas'), 403);
+        abort_unless(self::liberado(), 403);
 
-        return $ctx->owner()->id;
+        return app(AccountContext::class)->owner()->id;
+    }
+
+    /** Quem abre o Estúdio. A página antiga do lote pergunta aqui antes de mandar para a gaveta. */
+    public static function liberado(): bool
+    {
+        $ctx = app(AccountContext::class);
+
+        return $ctx->isOwner() && (bool) $ctx->actor()?->is_admin && $ctx->actor()->id === auth()->id() && $ctx->permits('consultas');
     }
 
     /**

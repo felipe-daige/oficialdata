@@ -224,7 +224,7 @@ final class ResultadoPorPessoa
                         'ref' => $campo('numero_cnj', 'cnj', 'numero') ?: null, '_parte' => 'reu'] + $base;
                 }
             } elseif (in_array($assunto, ['imoveis', 'veiculos'], true)) {
-                foreach ($itens as $item) {
+                foreach ($this->itensDeBem($r['bloco'], $itens) as $item) {
                     $bem = $this->bem($base, $item);
                     if ($bem === null) {
                         continue;
@@ -286,6 +286,23 @@ final class ResultadoPorPessoa
     }
 
     /** @return array{string, array}|null */
+    /**
+     * Bens que não chegam em lista: o veículo único da confirmação veicular (bloco plano, com as
+     * restrições nele) e as parcelas do SIGEF. Sem isto, um carro bloqueado lia como limpo.
+     */
+    private function itensDeBem(array $bloco, array $itens): array
+    {
+        if ($itens !== []) {
+            return $itens;
+        }
+        $parcelas = array_values(array_filter((array) ($bloco['parcelas'] ?? []), 'is_array'));
+        if ($parcelas !== []) {
+            return $parcelas;
+        }
+
+        return filled($bloco['placa'] ?? null) ? [$bloco] : [];
+    }
+
     private function bem(array $base, array $item): ?array
     {
         // Na prévia, indisponibilidade da serventia descreve a busca, e não um ônus do bem.
@@ -298,6 +315,14 @@ final class ResultadoPorPessoa
         $uf = TextoComprovante::valor('uf', $item['uf'] ?? '');
         $cidade = TextoComprovante::valor('cidade', $item['cidade'] ?? $item['municipio'] ?? '');
         $local = implode('/', array_filter([$cidade, $uf]));
+        $parcela = trim((string) ($item['codigo_parcela'] ?? ''));
+        if ($placa === '' && $matricula === '' && $parcela !== '') {
+            $nome = TextoComprovante::valor('denominacao', $item['denominacao'] ?? '');
+            $id = 'parcela:'.Str::slug($parcela);
+
+            return [$id, $base + ['titulo' => $nome !== '' ? 'Imóvel rural '.$nome : 'Parcela rural certificada',
+                'frase' => $local, 'onde' => $local, 'ref' => $parcela, 'bem_id' => $id, 'tom' => 'info', 'selo' => 'Encontrado']];
+        }
         $titulo = AchadoEstudio::daBusca($placa !== ''
             ? ['campo' => 'placa', 'valor' => $placa, 'extra' => ['modelo' => $item['modelo'] ?? $item['marca_modelo'] ?? null]]
             : ['campo' => 'matricula', 'valor' => $matricula, 'extra' => ['cartorio' => $cartorio, 'uf' => $uf]]);

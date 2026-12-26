@@ -159,6 +159,42 @@ it('veículo com renajud vira achado de alerta', function () {
         ->and(array_column($p['bens'], 'ref'))->toBe(['XYZ9A87']);
 });
 
+it('veículo único sem lista, com restrição, vira achado de alerta', function () {
+    $lote = resultadoPorPessoaLote($this->titular->id, ['confirmacao_veicular'], [
+        ['alvo_documento' => '52998224725', 'resultado_dados' => ['confirmacao_veicular' => [
+            'placa' => 'ABC1D23', 'marca_modelo' => 'Fiat Uno', 'restricoes' => ['Bloqueio Judicial'],
+            'total_registros' => 1, 'total_restricoes' => 1,
+        ]]],
+    ]);
+
+    $p = app(ResultadoPorPessoa::class)->ler($lote)['pessoas'][0];
+
+    expect($p['achados'])->toHaveCount(1)
+        ->and($p['achados'][0]['tom'])->toBe('alerta')
+        ->and($p['achados'][0]['ref'])->toBe('ABC1D23')
+        ->and($p['nivel'])->not->toBe('limpo')
+        ->and($p['bens'])->toBe([]);
+});
+
+it('parcelas do SIGEF contam como bens encontrados', function () {
+    $lote = resultadoPorPessoaLote($this->titular->id, ['sigef_parcelas'], [
+        ['alvo_documento' => '52998224725', 'resultado_dados' => ['sigef_parcelas' => [
+            'status' => 'Positiva', 'total_registros' => 2, 'parcelas' => [
+                ['codigo_parcela' => 'a1b2-c3d4', 'denominacao' => 'Fazenda Boa Vista', 'municipio' => 'Unaí', 'uf' => 'MG'],
+                ['codigo_parcela' => 'e5f6-a7b8', 'municipio' => 'Unaí', 'uf' => 'MG'],
+            ],
+        ]]],
+    ]);
+
+    $p = app(ResultadoPorPessoa::class)->ler($lote)['pessoas'][0];
+
+    expect($p['achados'])->toBe([])
+        ->and($p['bens'])->toHaveCount(2)
+        ->and(array_column($p['bens'], 'ref'))->toBe(['a1b2-c3d4', 'e5f6-a7b8'])
+        ->and($p['bens'][0]['titulo'])->toBe('Imóvel rural Fazenda Boa Vista')
+        ->and($p['inventario']['quantidade'])->toBe(2);
+});
+
 it('manchete conta os achados do lote', function () {
     $u = $this->titular->id;
     $servico = app(ResultadoPorPessoa::class);

@@ -5490,7 +5490,8 @@ class ConsultaController extends Controller
             abort(404);
         }
 
-        if (! $request->boolean('antiga') && EnsureAdmin::permite(app(AccountContext::class)->actor())) {
+        // `?antiga=1` e `?visao=completa` (Ver cada pesquisa) ficam na página de sempre.
+        if (! $request->boolean('antiga') && $request->query('visao') !== 'completa' && EstudioController::liberado()) {
             $fonte = $request->query('fonte');
             $detalhe = is_string($fonte) && preg_match('/^\w+(?::[A-Z]{2})?$/D', $fonte) ? '/'.$fonte : '';
             $destino = route('app.investigacao.estudio.index').'#consulta/'.$lote->id.$detalhe;

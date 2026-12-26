@@ -26,6 +26,7 @@ it('leva o admin para o resultado da gaveta e preserva a fonte pedida', function
     $this->get($antiga.'?fonte=protestos')->assertRedirect($estudio.'/protestos');
     $this->get($antiga.'?fonte=cnd_estadual%3AMG')->assertRedirect($estudio.'/cnd_estadual:MG');
     $this->get($antiga.'?antiga=1')->assertOk();
+    $this->get($antiga.'?visao=completa')->assertOk();
 });
 
 it('entrega o endereço com fragmento ao SPA', function () {
