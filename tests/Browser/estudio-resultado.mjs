@@ -104,9 +104,10 @@ const lote = (id, pessoas, manchete) => {
     if (pessoas.length > 1) manchete = pessoas_atencao + " de " + pessoas.length + " Pessoas Pedem Cuidado";
     const fontes = pessoas.reduce((n, p) => n + p.contagem.fontes, 0);
     const numero = id.toLocaleString("pt-BR");
+    const achados = pessoas.reduce((n, p) => n + p.contagem.achados, 0);
     return { lote: { id, numero, criado_em: "2026-12-24T15:00:00-03:00", final: true, pessoas: pessoas.length, fontes,
-        achados: pessoas.reduce((n, p) => n + p.contagem.achados, 0), manchete, pessoas_atencao, falhas: 0,
-        apoio: "Consulta nº " + numero + ", " + fontes + " fontes, 4 pontos de atenção" },
+        achados, manchete, pessoas_atencao, falhas: 0,
+        apoio: "Consulta nº " + numero + ", " + fontes + " fontes, " + achados + " pontos de atenção" },
     pessoas };
 };
 const nomes = [["Carla Mendes", "restricao"], ["João Pereira", "alerta"], ["Bruno Alves", "limpo"], ["Diego Rocha", "limpo"],
@@ -549,7 +550,7 @@ async function testar(width, tema) {
         const pessoaAtual = chegada.pessoas[0];
         pessoaAtual.assuntos[0].fontes[1].estado = "Encontrado";
         pessoaAtual.inventario.quantidade = 2;
-        pessoaAtual.bens.push({ ...pessoaAtual.bens[0], chave: "registradores_matricula", ref: "529" });
+        pessoaAtual.bens.push({ ...pessoaAtual.bens[0], chave: "registradores_matricula", titulo: "Matrícula 529", ref: "529" });
         lotes[1284] = chegada;
         await p.evaluate(() => { window.chegou = true; });
         await g.locator(".rpLinhaFonte[data-novo] .rpSelo").waitFor();
