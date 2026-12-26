@@ -45,11 +45,14 @@ final class LeituraDoCaso
     /**
      * A leitura no formato da tela do Resumo do Caso (chave `leitura` do JSON).
      *
+     * `leitura.rastro` lista `{tipo, titulo, meta, quem, quando, prova, selo}` em ordem decrescente.
+     * `tipo`: consulta, pessoa_entrou, pessoa_saiu, anotacao, dossie, matricula_lida ou caso_criado.
+     * A resposta de ligações informa `pistas[].indicio` e os apoios por pessoa.
+     * `provas` informa o lote que abre cada resultado citado e o documento a que pertence.
+     * Cada item de `bens` traz `livre` (provado sem ônus ou restrição) e `matricula_lida`.
+     *
      * @param  ?string  $vistoEm  ISO da visita anterior de quem lê; null = nada é novo.
      * @param  ?array{centavos:int, por:int, em:string}  $valorDivida
-     *                                                                 `provas` diz, por resultado citado numa prova, o lote que o abre e o documento de quem é.
-     *                                                                 Cada item de `bens` traz `livre` (provado sem ônus ou restrição) e `matricula_lida`.
-     *                                                                 `rastro` lista fatos datados em ordem decrescente, com tipo, título, meta, autor da conta, data, prova e selo. As pistas das ligações trazem `indicio` e os apoios por pessoa.
      * @return array<string,mixed>
      */
     public function resumo(Investigacao $caso, ?string $vistoEm = null, ?array $valorDivida = null): array
@@ -285,7 +288,7 @@ final class LeituraDoCaso
     private function numeroComoReu(array $processos, int $semResposta): array
     {
         $reus = [];
-        $semPapel = [];
+        $semPapel = $naoReus = [];
         $incompleto = false;
         foreach ($processos as $chave => $item) {
             $bloco = $item['bloco'];
@@ -302,11 +305,11 @@ final class LeituraDoCaso
                 } elseif (! in_array(Str::slug(ResultadoFonte::papel($p)), self::PAPEIS_QUE_NAO_SAO_REU, true)) {
                     $semPapel[$numero] = true;
                 } else {
-                    $semPapel[$numero] ??= false;
+                    $naoReus[$numero] = true;
                 }
             }
         }
-        $incompleto = $incompleto || array_diff_key(array_filter($semPapel), $reus) !== [];
+        $incompleto = $incompleto || array_diff_key($semPapel, $reus, $naoReus) !== [];
         $n = count($reus);
 
         if ($n) {

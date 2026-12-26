@@ -669,7 +669,7 @@ it('grava e apaga o valor da dívida, recusa negativo e texto', function () {
     expect($this->getJson(CASOS_ESTUDIO."/resumo/$id?leitura=1")->assertOk()->json('leitura.valor_divida'))->toEqual($gravado);
     // Outra marca não apaga o valor.
     $this->patchJson($url, ['arquivado' => true])->assertOk()->assertJsonPath('valor_divida.centavos', 5200000);
-    foreach ([-1, 'muito', 100000000001, 10.5] as $ruim) {
+    foreach ([-1, 'muito', 100000000001, 10.5, '100', true, false] as $ruim) {
         $this->patchJson($url, ['valor_divida' => $ruim])->assertUnprocessable()->assertJsonValidationErrors('valor_divida');
     }
     $this->patchJson($url, [])->assertUnprocessable();

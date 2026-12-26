@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-25
+atualizado: 2026-12-26
 owner: OficialData
 tags: [produtos, investigacao, busca-de-bens, advocacia]
 ---
@@ -534,7 +534,7 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 
 ### Log de progresso
 
-- 25/12/2026 | [x] O Resumo recebe `leitura.rastro`, em ordem decrescente: `{tipo, titulo, meta, quem, quando, prova, selo}`. O autor só aparece para membros atuais da conta. O histórico usa datas gravadas e as novas ações do caso ficam na retenção longa da trilha. `pistas[].indicio` marca apoios exclusivamente comerciais. Comparar Fontes mostra os apoios por pessoa, com data e acesso ao resultado quando disponível.
+- 26/12/2026 | [x] O Resumo recebe `leitura.rastro`, em ordem decrescente: `{tipo, titulo, meta, quem, quando, prova, selo}`. O autor só aparece para membros atuais da conta. O histórico usa datas gravadas e as novas ações do caso ficam na retenção longa da trilha. `pistas[].indicio` marca apoios exclusivamente comerciais. Comparar Fontes mostra os apoios por pessoa, com data e acesso ao resultado quando disponível.
 
 - 25/12/2026 | Consultando canônico com família pela rede, sequência nas gavetas e jornada do cartório da Matrícula. Os desenhos compartilhados ficam em `public/js/estudio-alvo-ilustracoes.js`. [PR #855](https://github.com/felipe-daige/oficialdata/pull/855)
 - 25/12/2026 | Resumo do Caso, tela nova e portas de entrada: a tela (conclusão, perguntas com gaveta, linha do tempo, pistas, rastro e anotações) abre por Casos (⋯, **Abrir Resumo**, tecla R), pela aba **Resumo** da Ficha (com seletor quando a pessoa está em dois casos ou mais), por **Ver Resumo** em Pessoas e pelas abas Resumo e Quadro do Quadro. `estudio/lista?modo=lista` devolve `casos_lista` por pessoa, `estudio/ficha/{id}` devolve `casos` e a lista paginada de casos devolve `tarefa`. Testes em `EstudioTest.php`, `EstudioCasosTest.php` e `tests/Browser/estudio-portas.mjs`.

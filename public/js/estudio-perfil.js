@@ -98,7 +98,8 @@ export function createProfile({
                 <div class="vOptions">${caixa(40, 40, 9)}</div>
             </div>
             <div class="pfMeter"><span>${barra(50)} consultas previstas concluídas</span><progress value="0" aria-hidden="true"></progress></div>
-            ${abas()}</article>
+            ${abas()}
+            <div class="pfCaso" aria-hidden="true">${barra(38)}${caixa("min(14em, 60%)", 44, 8)}${barra(96)}</div></article>
             <div id="profileWait">${filtros()}
                 <div class="vLayout profile"><div class="pfPaper">
                     <article class="pfSection vSheet" data-kind="pin">
@@ -827,6 +828,7 @@ export function createProfile({
         profileNav();
         const seletorCaso = $("#pfCaso");
         if (seletorCaso) seletorCaso.onchange = () => {
+            history.replaceState({ ...history.state, caso: Number(seletorCaso.value) }, "");
             $("#pfResumo").href = "#resumo/" + Number(seletorCaso.value);
             $("#pfCasoConta").textContent = `${seletorCaso.selectedIndex + 1} de ${seletorCaso.length} casos`;
         };

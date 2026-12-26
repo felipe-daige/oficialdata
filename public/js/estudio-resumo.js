@@ -184,8 +184,13 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
             apoio: (nomeEstudio(l.raiz.nome, l.raiz.tipo) || l.raiz.documento_formatado) + ", " + l.papel.toLowerCase(),
         });
         // As que faltam dependem do catálogo da conta, que diz o que ela pode consultar para este tipo.
-        const feitas = new Map([...l.perguntas, ...l.mais_perguntas].flatMap((p) => p.consultas).map((q) => [q.fonte, q]));
-        consultas.familias.opcoesDe(familia, l.raiz.tipo).then((opcoes) => {
+        const feitas = new Map();
+        for (const registro of rastro(l)) {
+            if (registro.tipo !== "consulta" || !registro.prova) continue;
+            const fonte = registro.prova.split(":")[1];
+            feitas.set(fonte, { fonte, estado: registro.selo?.estado, prova: registro.prova });
+        }
+        consultas.familias.opcoesDe(familia, l.raiz.tipo, ficha?.id).then((opcoes) => {
             if (!corpo.isConnected) return;
             const nomes = new Map(opcoes);
             const daPergunta = new Set(p.consultas.map((q) => q.fonte));
@@ -444,7 +449,7 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
         const p = c.pistas[i];
         const nos = new Map(c.rede.nos.map((n) => [n.id, n]));
         const contato = nos.get(p.meio);
-        const voltar = () => compararFontes(atual() || c, i);
+        const voltar = () => compararFontes(casoAtual(c.id) || c, i);
         const provas = [];
         const grupos = p.pessoas.map((id) => {
             const apoios = c.rede.arestas.filter((a) => a.de === id && a.para === p.meio)

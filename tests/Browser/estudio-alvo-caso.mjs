@@ -490,6 +490,7 @@ async function cenario(browser, width, tema) {
     await seletores.nth(2).selectOption("2");
     assert.equal(await g.locator(".alvoImovel input").inputValue(), "045210");
     await g.locator(".alvoImovel input").press("Tab");
+    await usar.and(p.locator(":focus-visible")).waitFor();
     assert.ok(await usar.evaluate(b => b.matches(":focus-visible") && getComputedStyle(b).outlineStyle !== "none"));
     if (width === 1440) await usar.hover();
     await foto("imovel");

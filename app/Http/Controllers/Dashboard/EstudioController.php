@@ -819,7 +819,12 @@ class EstudioController
         $dados = $request->validate([
             'arquivado' => [Rule::requiredIf(! $request->hasAny(['responsavel', 'valor_divida'])), 'boolean'],
             'responsavel' => 'sometimes|integer',
-            'valor_divida' => 'sometimes|nullable|integer|min:0|max:100000000000',
+            'valor_divida' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:100000000000',
+                function ($atributo, $valor, $falhar) {
+                    if (! is_int($valor)) {
+                        $falhar('Informe um valor inteiro em centavos.');
+                    }
+                }],
         ]);
         Investigacao::where('user_id', $u)->findOrFail($id, ['id']);
         $membros = $this->membros();

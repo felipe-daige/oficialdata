@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-12-25
+atualizado: 2026-12-26
 owner: felipe
 tags: [pdf, design-system, relatorios]
 ---
@@ -309,9 +309,9 @@ origem. `montar()` entrega os dados das folhas, os anexos e os `fatos` que a IA 
   quando a fonte respondeu, e "réu" só com o papel publicado. Nos cards e no PDF, falhas com e sem bloco contam como fontes sem resposta. Quando outra fonte confirma um fato, ele continua visível com a contagem de falhas. O Estúdio a pede por
   `GET estudio/resumo/{id}?leitura=1`, que calcula o "Novo" pelo visto anterior de quem lê antes de gravar o novo;
   o valor da dívida informado na tela (`investigacao_painel.layout.valor_divida`) aparece só nela, não no PDF.
-- Imóvel rural (CAR, SIGEF, CCIR, CIB) tem pergunta própria, fora das listas de motivo.
+- A capa prioriza as perguntas do motivo. A família rural entra quando há imóvel rural ou quando o motivo menciona o tema. As respostas que excedem seis aparecem na folha de lacunas e anexos.
 - Tetos: 12 pessoas lidas, 40 comprovantes anexados (o excesso vira "Recortado" na folha 1, "Fim do Recorte, N de M"
-  depois da tabela e uma lacuna), 6 respostas, 3 linhas de atenção, 6 pessoas na tabela (3 com a síntese da IA),
+  depois da tabela e uma lacuna), 6 respostas na capa, 3 linhas de atenção, 6 pessoas na tabela (3 com a síntese da IA),
   5 bens, 5 eventos (execução e transferência sempre entram), 4 lacunas e 3 pessoas nomeadas na tabela de anexos
   mais "Demais Comprovantes".
 - "Valor Cobrado" do desenho virou "Última Consulta": o PDF não imprime o valor da dívida.
