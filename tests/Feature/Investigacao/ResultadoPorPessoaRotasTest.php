@@ -144,3 +144,15 @@ it('numa reconsulta da mesma pessoa vence a resposta concluída e cada fonte ent
 
     expect($resp->json('resumo.consultado_em'))->toStartWith(now()->toDateString());
 });
+
+it('limita os comprovantes às linhas da pessoa escolhida e recusa chaves de fora', function () {
+    [$lote, $a, $b] = rotasResultadoDuasPessoas($this->titular->id);
+    $url = '/app/consulta/lote/'.$lote->id.'/baixar?pessoa=';
+    $this->get($url.'p:999999')->assertNotFound();
+    $ids = app(ResultadoPorPessoa::class)->agrupar($lote)[$a]->modelKeys();
+    $documentos = \App\Support\Pdf\Resultado::documentos($lote, $ids);
+    expect(array_merge(...array_column($documentos, 'ids')))->toBe([$lote->resultados()->first()->id]);
+    $this->get($url.urlencode($a))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+    $this->actingAs(User::factory()->create(['is_admin' => true]));
+    $this->get($url.urlencode($b))->assertNotFound();
+});

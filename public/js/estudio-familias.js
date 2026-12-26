@@ -29,7 +29,7 @@ window.familiasEstudio = (() => {
     return Object.hasOwn(mapa, chave) ? mapa[chave] : undefined;
   }
   const definicao = familia => DEFINICOES[familia] || DEFINICOES.outras;
-  return { daFonte, definicao, titulo: familia => definicao(familia).titulo, simbolo: familia => definicao(familia).simbolo };
+  return { daFonte, definicao, ordem: Object.keys(DEFINICOES), titulo: familia => definicao(familia).titulo, simbolo: familia => definicao(familia).simbolo };
 })();
 // As famílias só organizam o que a conta pode consultar. A oferta, o preço,
 // os requisitos e a cobertura de cada chave continuam no catálogo.

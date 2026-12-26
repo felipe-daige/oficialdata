@@ -2,12 +2,11 @@
 
 namespace App\Http\Controllers\Dashboard;
 
-use App\Http\Middleware\EnsureAdmin;
-use App\Support\AccountContext;
 use App\Actions\Consultas\AtualizarNomeAlvoPf;
 use App\Actions\Consultas\CorrigirDocumentoAlvoPf;
 use App\Http\Controllers\Concerns\RespondeAjax;
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\EnsureAdmin;
 use App\Models\Cliente;
 use App\Models\ConsultaLote;
 use App\Models\ConsultaResultado;
@@ -22,10 +21,12 @@ use App\Services\Consultas\CadastroAlvoConsulta;
 use App\Services\Consultas\DesfechoLoteResolver;
 use App\Services\Consultas\DocumentosNomeados;
 use App\Services\Consultas\HistoricoConsultaPresenter;
+use App\Services\Investigacao\ResultadoPorPessoa;
 use App\Services\ParecerFiscalService;
 use App\Services\PricingCatalogService;
 use App\Services\RiskScoreService;
 use App\Services\SaldoService;
+use App\Support\AccountContext;
 use App\Support\BuscaAlvos;
 use App\Support\CertidaoBadge;
 use App\Support\CndFederal;
@@ -4792,7 +4793,18 @@ class ConsultaController extends Controller
         }
 
         // Senha de abertura: o documento da empresa própria, anunciado na tela antes do download (SenhaPdf).
-        $plano = Resultado::plano($lote, $request->boolean('senha') ? SenhaPdf::documento() : null);
+        $senha = $request->boolean('senha') ? SenhaPdf::documento() : null;
+        if ($request->has('pessoa')) {
+            abort_unless(EnsureAdmin::permite(app(AccountContext::class)->actor()), 403);
+            $chave = $request->query('pessoa');
+            abort_unless(is_string($chave), 404);
+            $grupo = app(ResultadoPorPessoa::class)->agrupar($lote)[$chave] ?? abort(404);
+            // A fila e o arquivo em cache são do lote inteiro. A gaveta exporta só as linhas desta pessoa.
+            $documentos = Resultado::documentos($lote, $grupo->modelKeys());
+            $plano = compact('documentos', 'senha') + ['zip' => false, 'fila' => false];
+        } else {
+            $plano = Resultado::plano($lote, $senha);
+        }
         if (! $plano['fila']) {
             return $this->comTokenDownload(response(app(Resultado::class)->pdf($lote, $plano), 200, [
                 'Content-Type' => 'application/pdf',

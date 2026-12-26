@@ -119,7 +119,7 @@ it('falha e sem emissão nunca são achado', function () {
 
     expect($p['achados'])->toBe([])
         ->and($p['contagem']['sem_resposta'])->toBe(2)
-        ->and($p['veredito'])->toBe('Nada de atenção, 2 fontes sem resposta');
+        ->and($p['veredito'])->toBe('Nada de atenção em 0 de 2 fontes');
 });
 
 it('imóvel encontrado sem restrição não é achado', function () {
@@ -132,7 +132,9 @@ it('imóvel encontrado sem restrição não é achado', function () {
 
     expect($p['achados'])->toBe([])
         ->and($p['nivel'])->toBe('limpo')
-        ->and($p['veredito'])->toBe('Nada de atenção na 1 fonte')
+        ->and($p['veredito'])->toBe('3 bens encontrados')
+        ->and($p['inventario']['quantidade'])->toBe(3)
+        ->and($p['bens'])->toHaveCount(3)
         ->and($p['assuntos'][0]['fontes'][0]['fato'])->toBe('3 Imóveis')
         ->and($p['assuntos'][0]['fontes'][0]['itens'])->toHaveCount(3)->each->toBeString();
 });
@@ -152,7 +154,9 @@ it('veículo com renajud vira achado de alerta', function () {
         ->and($p['achados'][0]['selo'])->toBe('Renajud')
         ->and($p['achados'][0]['ref'])->toBe('ABC1D23')
         ->and($p['nivel'])->toBe('alerta')
-        ->and($p['veredito'])->toBe('1 bem com restrição');
+        ->and($p['veredito'])->toBe('1 bem com restrição, com 1 bem encontrado')
+        ->and($p['inventario']['quantidade'])->toBe(2)
+        ->and(array_column($p['bens'], 'ref'))->toBe(['XYZ9A87']);
 });
 
 it('manchete conta os achados do lote', function () {
@@ -172,12 +176,12 @@ it('manchete conta os achados do lote', function () {
 
     $lido = $servico->ler($dois);
 
-    expect($lido['lote']['manchete'])->toBe('4 pontos de atenção')
+    expect($lido['lote']['manchete'])->toBe('2 de 2 Pessoas Pedem Cuidado')
         ->and($lido['lote']['achados'])->toBe(4)
-        ->and($lido['lote']['apoio'])->toBe('Consulta nº '.number_format($dois->id, 0, ',', '.').', 2 pessoas, 2 fontes')
-        ->and($servico->ler($limpo)['lote']['manchete'])->toBe('Nada de atenção')
-        ->and($servico->ler($limpo)['lote']['apoio'])->toBe('Consulta nº '.number_format($limpo->id, 0, ',', '.').', 1 pessoa, 1 fonte')
-        ->and($servico->ler($um)['lote']['manchete'])->toBe('1 ponto de atenção');
+        ->and($lido['lote']['apoio'])->toBe('Consulta nº '.number_format($dois->id, 0, ',', '.').', 2 fontes, 4 pontos de atenção')
+        ->and($servico->ler($limpo)['lote']['manchete'])->toBe('Nada de Atenção')
+        ->and($servico->ler($limpo)['lote']['apoio'])->toBe('Consulta nº '.number_format($limpo->id, 0, ',', '.').', 1 fonte, 0 pontos de atenção')
+        ->and($servico->ler($um)['lote']['manchete'])->toBe('1 Ponto de Atenção');
 });
 
 it('fonte repetida na mesma pessoa vira uma linha e vence a concluída', function () {
@@ -281,4 +285,38 @@ it('assuntos seguem a ordem da ficha', function () {
     $p = app(ResultadoPorPessoa::class)->ler($lote)['pessoas'][0];
 
     expect(array_column($p['assuntos'], 'chave'))->toBe(['protestos', 'processos']);
+});
+
+it('soma somente dívidas informadas e distingue os bens dos pontos de atenção', function () {
+    $lote = resultadoPorPessoaLote($this->titular->id, ['protestos', 'pesquisa_previa_bens'], [
+        ['alvo_documento' => '52998224725', 'resultado_dados' => [
+            'protestos' => resultadoPorPessoaProtesto(),
+            'pesquisa_previa_bens' => ['registros' => [['matricula' => '785', 'cidade' => 'Curitiba', 'uf' => 'PR']]],
+        ]],
+    ]);
+    $p = app(ResultadoPorPessoa::class)->ler($lote)['pessoas'][0];
+
+    expect($p['dividas']['centavos'])->toBe(230000)
+        ->and($p['inventario']['locais'])->toBe(['Curitiba/PR'])
+        ->and($p['veredito'])->toContain('Protesto', '1 bem encontrado')
+        ->and($p['cobertura']['respondidas'])->toBe(2)
+        ->and(collect($p['assuntos'])->pluck('fontes')->collapse()->pluck('familia')->sort()->values()->all())
+        ->toBe(['bens', 'dividas']);
+});
+
+it('devolve a contagem se a dívida não traz valor e distingue fonte pendente de resultado negativo', function () {
+    $lote = resultadoPorPessoaLote($this->titular->id, ['protestos', 'ofac'], [
+        ['alvo_documento' => '52998224725', 'resultado_dados' => [
+            'protestos' => ['registros' => [['cartorio' => 'Campinas', 'data_protesto' => '2025-03-10']], 'total_registros' => 1],
+            'ofac' => ['status_consulta' => 'EM_ANDAMENTO'],
+        ]],
+    ]);
+    $p = app(ResultadoPorPessoa::class)->ler($lote)['pessoas'][0];
+    $fonte = collect($p['assuntos'])->pluck('fontes')->collapse()->firstWhere('chave', 'ofac');
+
+    expect($p['dividas']['centavos'])->toBeNull()
+        ->and($p['dividas']['quantidade'])->toBe(1)
+        ->and($p['cobertura']['andamento'])->toBe(1)
+        ->and($p['inventario']['buscou'])->toBeFalse()
+        ->and($fonte)->toHaveKey('familia', null);
 });

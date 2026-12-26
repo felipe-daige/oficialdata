@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-25
+atualizado: 2026-12-26
 owner: OficialData
 tags: [produtos, investigacao, busca-de-bens, advocacia]
 ---
@@ -533,6 +533,8 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 </details>
 
 ### Log de progresso
+
+- 2026-12-26. Resultado por pessoa na gaveta do Estúdio. A manchete distingue pontos de atenção de bens, mostra a cobertura por fonte e atualiza a chegada de documentos com a gaveta aberta. A visão do lote permite buscar por nome ou documento e abrir o recorte de cada pessoa. As famílias são as mesmas do Consultando, e os selos são os mesmos do Resumo do Caso. Na gaveta de uma pessoa, a exportação inclui apenas o seu recorte. A página antiga tem acesso explícito com `?antiga=1`.
 
 - 25/12/2026 | Consultando canônico com família pela rede, sequência nas gavetas e jornada do cartório da Matrícula. Os desenhos compartilhados ficam em `public/js/estudio-alvo-ilustracoes.js`. [PR #855](https://github.com/felipe-daige/oficialdata/pull/855)
 - 25/12/2026 | Resumo do Caso, tela nova e portas de entrada: a tela (conclusão, perguntas com gaveta, linha do tempo, pistas, rastro e anotações) abre por Casos (⋯, **Abrir Resumo**, tecla R), pela aba **Resumo** da Ficha (com seletor quando a pessoa está em dois casos ou mais), por **Ver Resumo** em Pessoas e pelas abas Resumo e Quadro do Quadro. `estudio/lista?modo=lista` devolve `casos_lista` por pessoa, `estudio/ficha/{id}` devolve `casos` e a lista paginada de casos devolve `tarefa`. Testes em `EstudioTest.php`, `EstudioCasosTest.php` e `tests/Browser/estudio-portas.mjs`.

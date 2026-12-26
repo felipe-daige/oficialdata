@@ -33,49 +33,95 @@
       ini, simbolo: ini ? undefined : p.pj ? "empresa" : p.documento ? "pessoa" : "doc", documento: p.nome ? documento(p) : "" };
   }
 
-  // Selo cheio para restrição, ponto de atenção e dado encontrado; os demais só com o ícone do estado.
-  function resposta(f, comAchado) {
-    const tom = f.tom === "restricao" ? "restricao" : comAchado ? "alerta" : f.estado === "Encontrado" ? "info" : null;
-    if (tom) return { selo: f.fato, tom };
-    if (f.tom === "ok") return { estado: f.fato, tom: "ok", icone: "check" };
-    if (f.estado === "Em Andamento") return { estado: f.fato, tom: "andamento", icone: "clock" };
-    return { estado: f.fato, tom: "neutro", icone: "info" };
+  const reais = n => (n / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const frases = new Intl.ListFormat("pt-BR");
+  const plural = (n, um, muitos) => numero(n) + " " + (n === 1 ? um : muitos);
+  const comprovanteValido = /^\/app\/consulta\/resultado\/\d+\/comprovante\/[\w-]+(?:(?::|%3A)[A-Z]{2})?$/;
+  function caminhoPdf(url) {
+    if (!url) return;
+    try {
+      const caminho = new URL(url, location.origin).pathname;
+      if (comprovanteValido.test(caminho)) return caminho + "?preview=1";
+    } catch { /* Comprovante indisponível. */ }
   }
-  const respostaMolde = v => `<sc-if value="{{${v}.selo}}"><span class="rpSelo" data-tom="{{${v}.tom}}">{{${v}.selo}}</span></sc-if>
-    <sc-if value="{{${v}.estado}}"><span class="rpEstado" data-tom="{{${v}.tom}}"><span data-icone="{{${v}.icone}}"
-      aria-hidden="true"></span>{{${v}.estado}}</span></sc-if>`;
+
+  const respostaMolde = v => `<span class="rpSelo" data-tom="{{${v}.tom}}">{{${v}.rotulo}}</span>`;
+  const movimento = matchMedia("(prefers-reduced-motion: reduce)");
+  function contar(el, valor, formata = numero, substituir = String) {
+    if (movimento.matches || !Number.isFinite(valor) || valor <= 0) return;
+    const inicio = performance.now();
+    el.setAttribute("aria-label", substituir(formata(valor)));
+    const quadro = agora => {
+      if (!el.isConnected || movimento.matches) {
+        el.textContent = substituir(formata(valor));
+        return;
+      }
+      const t = Math.min(1, (agora - inicio) / 800);
+      el.textContent = substituir(formata(Math.round(valor * (1 - (1 - t) ** 3))));
+      if (t < 1) requestAnimationFrame(quadro);
+    };
+    requestAnimationFrame(quadro);
+  }
+
+  function porFamilia(pessoa) {
+    const grupos = new Map();
+    for (const f of pessoa.assuntos.flatMap(a => a.fontes)) {
+      const familia = (Object.hasOwn(f, "familia") ? f.familia : familiasEstudio.daFonte(f.chave.split(":")[0])) || "outras";
+      if (!grupos.has(familia)) grupos.set(familia, []);
+      grupos.get(familia).push(f);
+    }
+    return grupos;
+  }
+
+  function sinais(p) {
+    const grupos = porFamilia(p);
+    const atencao = new Set(p.achados.map(a => a.chave));
+    const bens = new Set((p.bens || []).map(a => a.chave));
+    return familiasEstudio.ordem.filter(k => k !== "outras" || grupos.has(k)).map(k => {
+      const fontes = grupos.get(k);
+      const situacao = !fontes ? "Não Consultada" : fontes.some(f => atencao.has(f.chave)) ? "Atenção"
+        : fontes.some(f => bens.has(f.chave)) ? "Bem Encontrado"
+          : fontes.some(f => EstudioTela.estadoFonte(f.estado).pendencia) ? "Resposta Pendente" : "Consultada";
+      return { simbolo: familiasEstudio.simbolo(k), rotulo: familiasEstudio.titulo(k) + ", " + situacao,
+        tom: situacao === "Atenção" ? "alerta" : situacao === "Bem Encontrado" ? "info" : situacao === "Não Consultada" ? "" : "neutro" };
+    });
+  }
 
   function achado(a, i) {
     const processo = a.selo === "Parte ré";
     // Na fonte com Consta, o fato pode repetir o selo. O nome da consulta diz mais.
     const titulo = a.titulo && a.titulo !== a.selo ? a.titulo : a.nome;
     return { ...a, i, titulo,
-      onde: a.mais ? "" : processo || a.selo === "Ônus" ? a.frase || a.orgao : a.orgao,
+      onde: a.mais ? "" : processo || a.selo === "Ônus" || a.selo === "Encontrado" ? a.frase || a.orgao : a.orgao,
       quando: a.data && !a.mais ? (processo ? "Distribuído em " : "Consultado em ") + dia(a.data) : "" };
   }
 
   // Só desenhos locais e logos da pasta de órgãos. A cor do tom vai no estilo da própria peça.
   function decorar(el) {
-    for (const lugar of el.querySelectorAll("[data-icone]")) lugar.innerHTML = window.iconeEstudio(lugar.dataset.icone, extras);
+    for (const lugar of el.querySelectorAll("[data-icone]")) {
+      const nome = lugar.dataset.icone;
+      if (!lugar.firstElementChild || lugar.desenho !== nome) lugar.innerHTML = window.iconeEstudio(nome, extras);
+      lugar.desenho = nome;
+    }
     for (const lugar of el.querySelectorAll(".rpLogo")) {
       const caminho = lugar.dataset.logo;
+      if (lugar.firstElementChild && lugar.desenho === caminho) continue;
+      lugar.desenho = caminho;
       if (!caminho || !logoValido.test(caminho)) {
         lugar.innerHTML = window.iconeEstudio("doc");
         continue;
       }
       const img = new Image();
       img.alt = "";
-      img.onerror = () => { lugar.innerHTML = window.iconeEstudio("doc"); };
+      img.onerror = () => { if (lugar.contains(img)) lugar.innerHTML = window.iconeEstudio("doc"); };
       img.src = "/" + caminho.replace(/^\//, "");
       lugar.replaceChildren(img);
     }
+    for (const pdf of el.querySelectorAll("[data-pdf]")) pdf.href = caminhoPdf(pdf.dataset.pdf);
+    for (const barra of el.querySelectorAll("[data-proporcao]")) barra.style.width = barra.dataset.proporcao + "%";
     for (const lugar of el.querySelectorAll("[data-tom]")) {
       const cor = cores[lugar.dataset.tom] || "cz";
-      if (lugar.matches(".rpPonto")) {
-        lugar.style.backgroundColor = `var(--rp-${cor})`;
-        continue;
-      }
-      lugar.style.color = `var(--rp-${cor})`;
+      lugar.style.color = "var(--rp-" + cor + ")";
       if (lugar.matches(".rpSelo, .rpLimpo")) lugar.style.backgroundColor = `var(--rp-${cor}-fundo)`;
     }
   }
@@ -84,25 +130,26 @@
     aria-hidden="true">{{${v}.ini}}</span>`;
 
   class TrocaPessoas extends EstudioTela.Resultado {
-    static molde = `<sc-if value="{{fichas}}"><div class="rpTroca" role="group" aria-label="Pessoas da consulta">
+    static molde = `<sc-if value="{{fichas}}"><div class="rpTroca" role="group" aria-label="Pessoas da Consulta">
+        <button type="button" class="rpVerLote" aria-label="Ver Todas as Pessoas"><span data-icone="list" aria-hidden="true"></span></button>
         <sc-for list="{{pessoas}}" as="x"><button type="button" class="rpFicha" data-chave="{{x.chave}}"
           aria-pressed="{{x.atual}}" title="{{x.nome}}">${avatar("x")}<span>{{x.curto}}</span>
-          <span class="rpPonto" data-tom="{{x.nivel}}" aria-hidden="true"></span></button></sc-for>
+          <span class="rpContador" data-tom="{{x.nivel}}" aria-label="{{x.rotuloContagem}}">
+            <sc-if value="{{x.temAchados}}">{{x.contagem}}</sc-if>
+            <sc-if value="{{x.semAchados}}"><span data-icone="check" aria-hidden="true"></span></sc-if>
+            <sc-if value="{{x.pendente}}"><span data-icone="clock" aria-hidden="true"></span></sc-if>
+          </span></button></sc-for>
       </div></sc-if>
-      <sc-if value="{{lista}}"><div class="rpSeletor">
-        <button type="button" class="rpAtual" aria-expanded="false">${avatar("atual")}
-          <span class="rpTexto"><b>{{atual.nome}}</b><span class="apoio">{{posicao}}</span></span>
-          <span class="rpPonto" data-tom="{{atual.nivel}}" aria-hidden="true"></span>
-          <span class="rpSeta" data-icone="baixo" aria-hidden="true"></span></button>
-        <div class="rpListaPessoas" hidden>
-          <input type="search" class="rpBusca" placeholder="Nome, CPF ou CNPJ" aria-label="Buscar pessoa por nome ou documento">
-          <ul><sc-for list="{{pessoas}}" as="x"><li><button type="button" class="rpOpcao" data-chave="{{x.chave}}"
-            data-nome="{{x.busca}}" data-doc="{{x.digitos}}" aria-current="{{x.atual}}">${avatar("x")}
-            <span class="rpTexto"><b class="rpOpcaoNome">{{x.nome}}</b>
-              <sc-if value="{{x.documento}}"><span class="apoio">{{x.documento}}</span></sc-if></span>
-            <span class="rpPonto" data-tom="{{x.nivel}}" aria-hidden="true"></span></button></li></sc-for></ul>
-          <p class="apoio rpNenhuma" role="status" hidden>Nenhuma pessoa com esse nome ou documento.</p>
-        </div>
+      <sc-if value="{{voltar}}"><button type="button" class="rpVoltarLote rpVerLote"><span data-icone="list" aria-hidden="true"></span> Todas as Pessoas</button></sc-if>
+      <sc-if value="{{lista}}"><div class="rpListaPessoas">
+        <sc-if value="{{buscavel}}"><input type="search" class="rpBusca" placeholder="Nome, CPF ou CNPJ" aria-label="Buscar Pessoa por Nome ou Documento"></sc-if>
+        <ul><sc-for list="{{pessoas}}" as="x"><li><button type="button" class="rpOpcao" data-chave="{{x.chave}}"
+          data-nome="{{x.busca}}" data-doc="{{x.digitos}}">${avatar("x")}
+          <span class="rpTexto"><b class="rpOpcaoNome">{{x.nome}}</b><span class="apoio">{{x.veredito}}</span>
+            <span class="rpSinais"><sc-for list="{{x.sinais}}" as="s"><span role="img" data-icone="{{s.simbolo}}" data-tom="{{s.tom}}"
+              title="{{s.rotulo}}" aria-label="{{s.rotulo}}"></span></sc-for></span></span>
+          <span class="rpConta">{{x.rotuloContagem}}</span></button></li></sc-for></ul>
+        <p class="apoio rpNenhuma" role="status" hidden>Nenhuma pessoa com esse nome ou documento.</p>
       </div></sc-if>`;
     aoMontar(el) {
       el.className = "rpTopo";
@@ -111,41 +158,66 @@
   }
   EstudioTela.definir("resultado:pessoas", TrocaPessoas);
 
+  const achadosMolde = (lista, classe) => `<ul class="rpLista"><sc-for list="{{${lista}}}" as="a"><li data-chave="{{a.id}}" data-novo="{{a.novo}}" data-cascata>
+    <button type="button" class="rpAchado" data-fonte="{{a.chave}}" data-indice="{{a.i}}" data-tipo="${classe}">
+      <span class="rpLogo" data-logo="{{a.logo}}" data-manter></span>
+      <span class="rpTexto"><b>{{a.titulo}}</b><sc-if value="{{a.onde}}"><span class="apoio">{{a.onde}}</span></sc-if>
+        <sc-if value="{{a.quando}}"><span class="apoio">{{a.quando}}</span></sc-if></span>
+      <sc-if value="{{a.selo}}"><span class="rpSelo rpCarimbo" data-tom="{{a.tom}}">{{a.selo}}</span></sc-if>
+      <span class="rpSeta" data-icone="arrow" aria-hidden="true"></span>
+    </button></li></sc-for></ul>`;
   class PessoaResultado extends EstudioTela.Resultado {
-    static molde = `<header class="rpCabecalho">${avatar("p", "maior")}
+    static molde = `<header class="rpCabecalho" data-cascata>${avatar("p", "maior")}
         <div><h3>{{p.nome}}</h3><sc-if value="{{p.documento}}"><p class="apoio rpDoc">{{p.documento}}</p></sc-if>
-          <p class="rpVeredito" data-tom="{{p.nivel}}"><span class="rpPonto" data-tom="{{p.nivel}}" aria-hidden="true"></span>{{p.veredito}}</p>
+          <p class="rpVeredito">{{p.veredito}}</p>
         </div></header>
-      <section class="rpAchados"><h4>O que achamos <span class="rpConta">{{conta}}</span></h4>
-        <sc-if value="{{achados.length}}"><ul class="rpLista"><sc-for list="{{achados}}" as="a"><li>
-          <button type="button" class="rpAchado" data-fonte="{{a.chave}}" data-indice="{{a.i}}">
-            <span class="rpLogo" data-logo="{{a.logo}}"></span>
-            <span class="rpTexto"><sc-if value="{{a.selo}}"><span class="rpSelo" data-tom="{{a.tom}}">{{a.selo}}</span></sc-if>
-              <b>{{a.titulo}}</b><sc-if value="{{a.onde}}"><span class="apoio">{{a.onde}}</span></sc-if>
-              <sc-if value="{{a.quando}}"><span class="apoio">{{a.quando}}</span></sc-if></span>
-            <span class="rpSeta" data-icone="arrow" aria-hidden="true"></span>
-          </button></li></sc-for></ul></sc-if>
-        <sc-if value="{{limpo}}"><p class="rpLimpo" data-tom="limpo"><span data-icone="limpo"
-          aria-hidden="true"></span>Nada de atenção nas fontes consultadas</p></sc-if>
+      <dl class="rpFaixas" data-cascata>
+        <div data-tom="{{dividas.tom}}"><dt>Dívidas Encontradas</dt><dd><b data-centavos="{{dividas.centavos}}">{{dividas.valor}}</b><span>{{dividas.apoio}}</span></dd></div>
+        <div data-tom="{{inventario.tom}}"><dt>Bens Encontrados</dt><dd><b data-conta="{{inventario.conta}}">{{inventario.valor}}</b><span>{{inventario.apoio}}</span></dd></div>
+      </dl>
+      <div class="rpCobertura" data-cascata>
+        <div class="rpBarra" aria-hidden="true"><i data-proporcao="{{cobertura.respondidas}}"></i><i data-proporcao="{{cobertura.andamento}}"></i><i data-proporcao="{{cobertura.faltou}}"></i></div>
+        <p class="apoio">{{cobertura.texto}}</p>
+      </div>
+      <section class="rpAchados" aria-label="Pontos de Atenção">
+        <sc-if value="{{achados.length}}"><h4>Pontos de Atenção <span class="rpConta">{{conta}}</span></h4>
+          ${achadosMolde("achados", "atencao")}</sc-if>
+        <sc-if value="{{limpo}}"><p class="rpLimpo" data-tom="{{limpo.tom}}"><span data-icone="{{limpo.icone}}" aria-hidden="true"></span>{{limpo.texto}}</p></sc-if>
       </section>
-      <div class="rpProximo"></div>
+      <section class="rpAchados" aria-label="Bens Encontrados" hidden="{{semBens}}">
+        <h4>Bens Encontrados <span class="rpConta">{{bens.length}}</span></h4>${achadosMolde("bens", "bem")}
+      </section>
+      <div class="rpProximo" data-manter></div>
       <section class="rpFontes">
-        <button type="button" class="rpAbrirFontes" aria-expanded="false" data-total="{{total}}">
-          <span class="rpPilha" aria-hidden="true"><sc-for list="{{pilha}}" as="l"><span class="rpLogo mini" data-logo="{{l}}"></span></sc-for></span>
+        <button type="button" class="rpAbrirFontes" aria-expanded="{{abertas}}" aria-controls="{{idFontes}}" data-total="{{total}}">
+          <span class="rpPilha" aria-hidden="true"><sc-for list="{{pilha}}" as="l"><span class="rpLogo mini" data-logo="{{l}}" data-manter></span></sc-for></span>
           <span class="rpAbrirTexto">{{ver}}</span><span class="rpSeta" data-icone="baixo" aria-hidden="true"></span>
         </button>
-        <div class="rpGrupos" hidden><sc-for list="{{assuntos}}" as="g">
-          <h4 class="rpAssunto">{{g.titulo}}</h4>
-          <ul class="rpLista"><sc-for list="{{g.fontes}}" as="f"><li><button type="button" class="rpFonte" data-fonte="{{f.chave}}">
-            <span class="rpLogo" data-logo="{{f.logo}}"></span>
-            <span class="rpTexto"><b>{{f.nome}}</b><sc-if value="{{f.orgao}}"><span class="apoio">{{f.orgao}}</span></sc-if></span>
-            <span class="rpResposta">${respostaMolde("f.r")}</span>
-          </button></li></sc-for></ul>
-        </sc-for></div>
+        <div class="rpGrupos" hidden="{{recolhidas}}"><sc-for list="{{grupos}}" as="g"><section data-chave="{{g.familia}}">
+          <h4 class="rpAssunto"><span data-icone="{{g.simbolo}}" aria-hidden="true"></span>{{g.titulo}}</h4>
+          <ul class="rpLista"><sc-for list="{{g.fontes}}" as="f"><li class="rpLinhaFonte" data-chave="{{f.chave}}" data-novo="{{f.nova}}">
+            <button type="button" class="rpFonte" data-fonte="{{f.chave}}">
+              <span class="rpLogo" data-logo="{{f.logo}}" data-manter></span>
+              <span class="rpTexto"><b>{{f.nome}}</b><span class="apoio">{{f.orgao}}</span></span>
+              <span class="rpFonteMeta">${respostaMolde("f.r")}<sc-if value="{{f.abaixo}}"><span class="apoio">{{f.abaixo}}</span></sc-if></span>
+            </button>
+            <sc-if value="{{f.pdf}}"><a class="rpPdf" data-pdf="{{f.pdf}}" target="_blank" rel="noopener" aria-label="Abrir Comprovante de {{f.nome}} em PDF">
+              <span data-icone="doc" aria-hidden="true"></span></a></sc-if>
+          </li></sc-for></ul></section></sc-for></div>
       </section>`;
     aoMontar(el) {
       el.classList.add("rpPessoa");
-      decorar(el);
+      this.el = el;
+      this.decora();
+    }
+    decora() {
+      const fontes = this.el.querySelector(".rpGrupos");
+      if (fontes) fontes.id = this.dados.idFontes;
+      decorar(this.el);
+    }
+    recebe(dados) {
+      super.recebe(dados);
+      this.decora();
     }
   }
   EstudioTela.definir("resultado:pessoa", PessoaResultado);
@@ -201,14 +273,14 @@
     });
   }
 
-  window.estudioResultado = function ({ gaveta, icone, api, familias, proximoPasso, abrirFonte, novaConsulta, toast = () => {} }) {
+  window.estudioResultado = function ({ gaveta, icone, api, familias, proximoPasso, abrirFonte, novaConsulta, lerStatus, toast = () => {} }) {
     const chaveValida = /^[pdr]:[0-9A-Za-z]+$/;
-    const comprovanteValido = /^\/app\/consulta\/resultado\/\d+\/comprovante\/[\w-]+$/;
     let vez = 0, ativo = null, sequencia = 0;
-    const temFicha = p => Number.isSafeInteger(p.pessoa_id) && p.pessoa_id > 0;
+    const temFicha = p => Number.isSafeInteger(p?.pessoa_id) && p.pessoa_id > 0;
     const fonteDe = (p, chave) => p.assuntos.flatMap(a => a.fontes).find(f => f.chave === chave);
     const pessoaDe = (estado, chave) => estado.dados.pessoas.find(p => p.chave === chave);
     gaveta.el.addEventListener("gaveta:fechada", () => {
+      parar(ativo);
       ativo = null;
       vez++;
     });
@@ -235,6 +307,7 @@
 
     async function abrir(id, opcoes = {}) {
       const minha = ++vez;
+      parar(ativo);
       ativo = null;
       const espera = elemento("div", "passo", "Abrindo Resultado…");
       espera.setAttribute("role", "status");
@@ -247,10 +320,10 @@
         if (dados?.lote?.id === id && dados.lote.final === false && opcoes.emAndamento) return opcoes.emAndamento();
         if (!valido(dados, id)) throw Error("Resultado inválido");
         const casoId = Number.isSafeInteger(opcoes.casoId) && opcoes.casoId > 0 ? opcoes.casoId : undefined;
-        const estado = { id, dados, voltar: opcoes.voltar, casoId, sugestoes: new Map() };
+        const estado = { id, dados, voltar: opcoes.voltar, casoId, sugestoes: new Map(), desde: Date.now(), busca: "" };
         const pessoa = pessoaDe(estado, opcoes.pessoa) ||
           (opcoes.fonte && dados.pessoas.find(p => fonteDe(p, opcoes.fonte))) || dados.pessoas[0];
-        mostrar(estado, pessoa.chave);
+        mostrar(estado, pessoa.chave, { lote: dados.pessoas.length >= 7 && !opcoes.fonte && !opcoes.pessoa });
         if (opcoes.fonte && (abrirFonte || fonteDe(pessoa, opcoes.fonte))) tocar(estado, pessoa, opcoes.fonte);
       } catch {
         if (minha !== vez || !espera.isConnected) return;
@@ -266,78 +339,129 @@
       const raiz = elemento("div", "rp resultadoPessoas");
       const pessoa = pessoaDe(estado, chave) || estado.dados.pessoas[0];
       estado.raiz = raiz;
-      estado.topo = estado.dados.pessoas.length > 1 ? montarTopo(estado, pessoa.chave) : null;
+      estado.chave = pessoa.chave;
+      estado.vista = null;
+      estado.verLote = !!lembrar.lote;
+      estado.topo = estado.dados.pessoas.length > 1 ? montarTopo(estado) : null;
       if (estado.topo) raiz.append(estado.topo);
-      raiz.append(montarPessoa(estado, pessoa));
+      if (!estado.verLote) raiz.append(montarPessoa(estado, pessoa, lembrar.abertas));
       raiz.addEventListener("click", e => clique(estado, e));
-      raiz.addEventListener("input", e => filtrar(estado, e));
-      raiz.addEventListener("keydown", e => {
-        if (e.key !== "Escape" || !e.target.closest(".rpListaPessoas")) return;
-        e.preventDefault();
-        e.stopPropagation();
-        alternarLista(estado, false);
+      raiz.addEventListener("input", e => {
+        if (!e.target.matches(".rpBusca")) return;
+        estado.busca = e.target.value;
+        filtrar(estado);
       });
-      const { manchete, apoio } = estado.dados.lote;
-      gaveta.abrir({ titulo: manchete, apoio, selo: icone("busca"), corpo: raiz, pe: rodape(estado, pessoa), voltar: estado.voltar });
-      if (lembrar.abertas) alternarFontes(estado.vista, true);
+      const { manchete, apoio, achados, pessoas_atencao } = estado.dados.lote;
+      gaveta.abrir({ titulo: manchete, apoio, selo: icone("busca"), corpo: raiz,
+        pe: rodape(estado, estado.verLote ? null : pessoa), voltar: estado.voltar });
+      const n = estado.dados.pessoas.length > 1 ? pessoas_atencao : achados;
+      const titulo = gaveta.el.querySelector("h2");
+      if (!lembrar.foco && titulo && /^\d/.test(manchete)) contar(titulo, n, numero, valor => manchete.replace(/^[\d.]+/, valor));
       if (lembrar.rolagem) gaveta.el.querySelector(".corpo").scrollTop = lembrar.rolagem;
       if (lembrar.foco) raiz.querySelector(lembrar.foco)?.focus({ preventScroll: true });
+      animar(raiz);
+      acompanhar(estado);
     }
 
-    function montarTopo(estado, chave) {
+    function montarTopo(estado) {
       const { pessoas } = estado.dados;
-      const lista = pessoas.length >= 7;
-      const itens = pessoas.map(p => ({ ...identidade(p), atual: p.chave === chave,
-        busca: normalizar([p.nome, p.rotulo].filter(Boolean).join(" ")), digitos: String(p.documento || "").replace(/\W/g, "") }));
-      const indice = itens.findIndex(x => x.atual);
-      const tela = EstudioTela.montar("resultado:pessoas", { fichas: !lista, lista, pessoas: itens, atual: itens[indice],
-        posicao: `Pessoa ${indice + 1} de ${itens.length}` }, EstudioTela.Resultado);
-      const painel = tela.el.querySelector(".rpListaPessoas");
-      if (painel) {
-        painel.id = "rpPessoas" + ++sequencia;
-        tela.el.querySelector(".rpAtual").setAttribute("aria-controls", painel.id);
-      }
+      const itens = pessoas.map(p => {
+        const n = p.contagem?.achados ?? p.achados.length;
+        const pendente = !n && !!p.contagem?.sem_resposta;
+        return { ...identidade(p), atual: !estado.verLote && p.chave === estado.chave,
+          contagem: numero(n), veredito: p.veredito, temAchados: n > 0, semAchados: !n && !pendente, pendente,
+          rotuloContagem: n ? plural(n, "Ponto", "Pontos") : pendente ? "Resposta Pendente" : "Nada de Atenção",
+          sinais: estado.verLote ? sinais(p) : [],
+          busca: normalizar(nomeDe(p)), digitos: String(p.documento || "").replace(/\W/g, "").toLowerCase() };
+      });
+      const tela = EstudioTela.montar("resultado:pessoas", { fichas: !estado.verLote && itens.length < 7,
+        voltar: !estado.verLote && itens.length >= 7, lista: estado.verLote, buscavel: itens.length >= 7,
+        pessoas: itens }, EstudioTela.Resultado);
+      const busca = tela.el.querySelector(".rpBusca");
+      if (busca) busca.value = estado.busca;
+      filtrar(estado, tela.el);
       return tela.el;
     }
 
-    function montarPessoa(estado, pessoa) {
-      const fontes = pessoa.assuntos.flatMap(a => a.fontes);
-      const comAchado = new Set(pessoa.achados.map(a => a.chave));
-      const total = Number.isInteger(pessoa.contagem?.fontes) ? pessoa.contagem.fontes : fontes.length;
-      const tela = EstudioTela.montar("resultado:pessoa", {
-        p: { ...identidade(pessoa), veredito: pessoa.veredito },
-        conta: numero(pessoa.contagem?.achados ?? pessoa.achados.length),
-        achados: pessoa.achados.map(achado), limpo: !pessoa.achados.length,
-        pilha: [...new Set(fontes.map(f => f.logo || null))].slice(0, 3), total, ver: textoFontes(total, false),
-        assuntos: pessoa.assuntos.map(a => ({ titulo: a.titulo,
-          fontes: a.fontes.map(f => ({ ...f, r: resposta(f, comAchado.has(f.chave)) })) })),
-      }, EstudioTela.Resultado);
-      const grupos = tela.el.querySelector(".rpGrupos");
-      if (grupos) {
-        grupos.id = "rpFontes" + ++sequencia;
-        tela.el.querySelector(".rpAbrirFontes").setAttribute("aria-controls", grupos.id);
-      }
-      tela.el.querySelector(".rpProximo")?.replaceWith(vaga(estado, pessoa));
+    function contagemCobertura(p, fontes, devolvido) {
+      const andamento = p.cobertura?.andamento ?? fontes.filter(f => f.estado === "Em Andamento").length;
+      const fora = p.cobertura?.fora ?? fontes.filter(f => f.estado === "Fora do Ar").length;
+      const semEmissao = p.cobertura?.sem_emissao ?? fontes.filter(f => f.estado === "Sem Emissão").length;
+      const total = fontes.length;
+      const respondidas = p.cobertura?.respondidas ?? total - andamento - fora - semEmissao;
+      const proporcao = n => total ? 100 * n / total : 0;
+      const texto = [];
+      texto.push(`${respondidas} de ${plural(total, "fonte respondeu", "fontes responderam")}`);
+      if (andamento) texto.push(andamento + " em andamento");
+      if (fora) texto.push(fora + " fora do ar");
+      if (semEmissao) texto.push(semEmissao + " sem emissão");
+      if (devolvido > 0) texto.push(reais(devolvido) + " devolvidos no lote");
+      return { texto: texto.join(", "), respondidas: proporcao(respondidas), andamento: proporcao(andamento),
+        faltou: proporcao(fora + semEmissao), prontas: respondidas, completo: total > 0 && respondidas === total };
+    }
+
+    function valoresPessoa(estado, p, abertas, novas = new Set()) {
+      const fontes = p.assuntos.flatMap(a => a.fontes);
+      const total = fontes.length;
+      const grupos = porFamilia(p);
+      const cobertura = contagemCobertura(p, fontes, estado.dados.lote.devolvido_centavos);
+      const d = p.dividas || {}, b = p.inventario || {};
+      const faixa = (g, nenhuma) => g.respondeu ? nenhuma : g.buscou ? "Sem Resposta" : "Sem Busca";
+      const inventario = { valor: b.quantidade ? plural(b.quantidade, "Bem", "Bens") : faixa(b, "Nenhum"),
+        conta: b.quantidade || undefined, tom: b.quantidade ? "info" : "neutro", apoio: frases.format(b.locais || []) };
+      const dividas = { valor: Number.isFinite(d.centavos) ? reais(d.centavos)
+        : d.quantidade ? plural(d.quantidade, "Registro", "Registros") : faixa(d, "Nenhuma"),
+        centavos: d.centavos ?? undefined, tom: d.quantidade ? "restricao" : "neutro", apoio: frases.format(d.origens || []) };
+      const limpo = !p.achados.length && { tom: cobertura.completo ? "limpo" : "neutro", icone: cobertura.completo ? "limpo" : "info",
+        texto: cobertura.completo ? total === 1 ? "Nada de atenção na fonte consultada" : "Nada de atenção nas " + plural(total, "fonte", "fontes")
+          : "Nada de atenção em " + cobertura.prontas + " de " + plural(total, "fonte", "fontes") };
+      const apresentar = (a, i) => ({ ...achado(a, i), id: a.resultado_id + ":" + a.chave + ":" + (a.ref || i),
+        novo: novas.has(a.chave) ? "sim" : undefined });
+      return {
+        p: { ...identidade(p), veredito: p.veredito },
+        conta: numero(p.contagem?.achados ?? p.achados.length), achados: p.achados.map(apresentar), bens: (p.bens || []).map(apresentar),
+        semBens: !p.bens?.length, limpo, dividas, inventario, cobertura, abertas, recolhidas: !abertas, idFontes: estado.idFontes,
+        pilha: [...new Set(fontes.map(f => f.logo || null))].slice(0, 3), total, ver: textoFontes(total, abertas),
+        grupos: familiasEstudio.ordem.filter(k => grupos.has(k)).map(k => ({ familia: k, simbolo: familiasEstudio.simbolo(k),
+          titulo: familiasEstudio.titulo(k), fontes: grupos.get(k).map(f => ({ ...f, r: EstudioTela.estadoFonte(f.estado),
+            abaixo: f.estado === "Em Andamento" ? "Te avisamos quando chegar" : f.validade ? "Válida até " + f.validade
+              : f.fato && f.fato !== f.estado && f.fato !== "Não Encontrado" ? f.fato : f.data ? "Consultado em " + dia(f.data).slice(0, 5) : "",
+            pdf: caminhoPdf(f.comprovante_url) ? f.comprovante_url : undefined, nova: novas.has(f.chave) ? "sim" : undefined,
+          })) })),
+      };
+    }
+
+    function montarPessoa(estado, pessoa, abertas = false) {
+      estado.idFontes = "rpFontes" + ++sequencia;
+      const tela = EstudioTela.montar("resultado:pessoa", valoresPessoa(estado, pessoa, abertas), EstudioTela.Resultado);
+      tela.el.querySelector(".rpProximo")?.append(vaga(estado, pessoa));
+      estado.tela = tela;
       estado.vista = tela.el;
       estado.chave = pessoa.chave;
       return tela.el;
     }
 
+    function animar(raiz, troca = false) {
+      if (movimento.matches) return;
+      raiz.classList.add(troca ? "rpTrocando" : "rpEntrando");
+      for (const [i, linha] of [...raiz.querySelectorAll("[data-cascata]")].slice(0, 12).entries()) {
+        linha.style.setProperty("--rp-atraso", 50 * i + "ms");
+        linha.classList.add("rpCascata");
+      }
+      for (const el of raiz.querySelectorAll("[data-centavos]")) contar(el, Number(el.dataset.centavos), reais);
+      for (const el of raiz.querySelectorAll("[data-conta]")) contar(el, Number(el.dataset.conta), n => plural(n, "Bem", "Bens"));
+    }
+
     function trocar(estado, chave) {
       const pessoa = pessoaDe(estado, chave);
-      if (pessoa && pessoa.chave !== estado.chave) {
-        const anterior = estado.vista;
-        anterior.replaceWith(montarPessoa(estado, pessoa));
-        gaveta.pe(rodape(estado, pessoa));
-        gaveta.el.querySelector(".corpo").scrollTop = 0;
-      }
-      if (estado.topo?.querySelector(".rpSeletor")) {
-        const topo = montarTopo(estado, estado.chave);
-        estado.topo.replaceWith(topo);
-        estado.topo = topo;
-        topo.querySelector(".rpAtual").focus({ preventScroll: true });
-        return;
-      }
+      if (!pessoa) return;
+      if (estado.verLote) return mostrar(estado, chave, { foco: ".rpVerLote" });
+      if (pessoa.chave === estado.chave) return;
+      const anterior = estado.vista;
+      anterior.replaceWith(montarPessoa(estado, pessoa));
+      animar(estado.vista, true);
+      gaveta.pe(rodape(estado, pessoa));
+      gaveta.el.querySelector(".corpo").scrollTop = 0;
       for (const ficha of estado.topo?.querySelectorAll(".rpFicha") || []) {
         const atual = ficha.dataset.chave === estado.chave;
         ficha.setAttribute("aria-pressed", String(atual));
@@ -349,34 +473,23 @@
       const alvo = e.target.closest("button");
       if (!alvo || !estado.raiz.contains(alvo)) return;
       if (alvo.matches(".rpFicha, .rpOpcao")) trocar(estado, alvo.dataset.chave);
-      else if (alvo.matches(".rpAtual")) alternarLista(estado);
+      else if (alvo.matches(".rpVerLote")) mostrar(estado, estado.chave, { lote: true, foco: ".rpBusca, .rpOpcao" });
       else if (alvo.matches(".rpAbrirFontes")) alternarFontes(estado.vista);
       else if (alvo.matches("[data-fonte]")) tocar(estado, pessoaDe(estado, estado.chave), alvo.dataset.fonte, alvo);
     }
 
-    function alternarLista(estado, abrirLista) {
-      const botao = estado.topo?.querySelector(".rpAtual");
-      if (!botao) return;
-      const aberta = abrirLista ?? botao.getAttribute("aria-expanded") !== "true";
-      botao.setAttribute("aria-expanded", String(aberta));
-      const painel = estado.topo.querySelector(".rpListaPessoas");
-      painel.hidden = !aberta;
-      if (aberta) painel.querySelector(".rpBusca").focus({ preventScroll: true });
-      else botao.focus({ preventScroll: true });
-    }
-
-    // Nome sem acento, e o documento só pelos números: "joão" acha João, "529.982" acha 52998224725.
-    function filtrar(estado, e) {
-      if (!e.target.matches(".rpBusca")) return;
-      const busca = normalizar(e.target.value), digitos = busca.replace(/\D/g, "");
+    function filtrar(estado, topo = estado.topo) {
+      const aviso = topo?.querySelector(".rpNenhuma");
+      if (!aviso) return;
+      const busca = normalizar(estado.busca), documento = busca.replace(/[^a-z0-9]/g, "");
       let achou = 0;
-      for (const opcao of estado.topo.querySelectorAll(".rpOpcao")) {
+      for (const opcao of topo.querySelectorAll(".rpOpcao")) {
         const { nome = "", doc = "" } = opcao.dataset;
-        const casa = !busca || nome.includes(busca) || (digitos.length >= 3 && doc.includes(digitos));
+        const casa = !busca || nome.includes(busca) || (documento.length >= 3 && /\d/.test(documento) && doc.includes(documento));
         opcao.closest("li").hidden = !casa;
         achou += casa;
       }
-      estado.topo.querySelector(".rpNenhuma").hidden = achou > 0;
+      aviso.hidden = achou > 0;
     }
 
     function alternarFontes(vista, abrirLista) {
@@ -387,44 +500,121 @@
       botao.querySelector(".rpAbrirTexto").textContent = textoFontes(Number(botao.dataset.total), aberta);
     }
 
+    function parar(estado) {
+      if (!estado) return;
+      clearTimeout(estado.timer);
+      estado.leitura?.abort();
+      estado.leitura = null;
+    }
+
+    function acompanhar(estado) {
+      parar(estado);
+      const vivo = () => ativo === estado && estado.raiz.isConnected && gaveta.el.open && !gaveta.el.classList.contains("sai");
+      if (!lerStatus || !vivo() || !estado.dados.pessoas.some(p =>
+        p.assuntos.some(g => g.fontes.some(f => f.estado === "Em Andamento")))) return;
+      estado.timer = setTimeout(async () => {
+        if (!vivo()) return;
+        if (document.hidden) return acompanhar(estado);
+        const leitura = estado.leitura = new AbortController();
+        const sinal = AbortSignal.any([leitura.signal, AbortSignal.timeout(8000)]);
+        try {
+          const status = await lerStatus(estado.id, sinal);
+          const fontes = status?.rede?.alvos;
+          if (!vivo() || estado.leitura !== leitura || !fontes?.length) return;
+          const revisao = JSON.stringify(fontes.map(a => a.fontes?.map(f => [f.chave, f.estado, f.desfecho, f.veredito, f.em])));
+          if (revisao === estado.revisao) return;
+          const atual = await api("/consultas/lote/" + estado.id + "/resultado");
+          if (!vivo() || estado.leitura !== leitura || !valido(atual, estado.id)) return;
+          const antes = pessoaDe(estado, estado.chave);
+          const depois = atual.pessoas.find(p => p.chave === estado.chave);
+          if (!depois) return;
+          const pendentes = new Set(antes.assuntos.flatMap(a => a.fontes).filter(f => f.estado === "Em Andamento").map(f => f.chave));
+          const novas = new Set(depois.assuntos.flatMap(a => a.fontes).filter(f => f.estado !== "Em Andamento"
+            && pendentes.has(f.chave)).map(f => f.chave));
+          // A rede pode ficar pronta um instante antes de o documento ser gravado.
+          const emCurso = new Set(fontes.flatMap(a => a.fontes || []).filter(f =>
+            ["aguardando_retorno", "em_emissao", "pendente", "processando"].includes(f.estado)).map(f => f.chave));
+          const pendenciaNova = atual.pessoas.some(p => p.assuntos.some(a => a.fontes.some(f =>
+            f.estado === "Em Andamento" && !emCurso.has(f.chave.split(":")[0]))));
+          if (!pendenciaNova) estado.revisao = revisao;
+          if (JSON.stringify(atual) === JSON.stringify(estado.dados)) return;
+          estado.dados = atual;
+          if (estado.vista) {
+            const abertas = estado.vista.querySelector(".rpAbrirFontes")?.getAttribute("aria-expanded") === "true";
+            estado.tela.recebe(valoresPessoa(estado, depois, abertas, novas));
+          }
+          if (estado.topo) {
+            const foco = estado.topo.contains(document.activeElement) && document.activeElement;
+            const rolagem = estado.topo.querySelector(".rpTroca")?.scrollLeft;
+            const topo = montarTopo(estado);
+            estado.topo.replaceWith(topo);
+            estado.topo = topo;
+            if (rolagem) topo.querySelector(".rpTroca").scrollLeft = rolagem;
+            if (foco?.matches(".rpBusca")) topo.querySelector(".rpBusca")?.focus({ preventScroll: true });
+            else if (foco?.dataset.chave) topo.querySelector('[data-chave="' + CSS.escape(foco.dataset.chave) + '"]')?.focus({ preventScroll: true });
+          }
+          const titulo = gaveta.el.querySelector("h2");
+          titulo.textContent = atual.lote.manchete;
+          titulo.removeAttribute("aria-label");
+          gaveta.apoio(atual.lote.apoio);
+          const pe = gaveta.el.querySelector(".pe");
+          const menu = pe.querySelector(".rpMais")?.getAttribute("aria-expanded") === "true";
+          const foco = pe.contains(document.activeElement) && document.activeElement;
+          gaveta.pe(rodape(estado, estado.verLote ? null : depois));
+          if (menu) pe.querySelector(".rpMais").click();
+          if (foco) [...pe.querySelectorAll("button, a")].find(el => el.textContent === foco.textContent)?.focus({ preventScroll: true });
+        } catch { /* A última resposta confirmada continua visível. */ }
+        finally { if (estado.leitura === leitura && vivo()) acompanhar(estado); }
+      }, Date.now() - estado.desde >= 120000 ? 5000 : 1500);
+    }
+
     // Quem decide entre a tela da família e a folha da fonte é abrirFonte. Sem ele, a folha.
     // Uma fonte fora da lista (a Busca Nacional, que responde por tribunal) só tem a tela da família.
     function tocar(estado, pessoa, chave, origem) {
       const fonte = fonteDe(pessoa, chave);
+      const itens = origem?.dataset.tipo === "bem" ? pessoa.bens : pessoa.achados;
+      const achado = itens?.[Number(origem?.dataset.indice)];
       if (!fonte && !abrirFonte) return;
       const lembrar = {
         rolagem: gaveta.el.querySelector(".corpo")?.scrollTop || 0,
         abertas: estado.vista?.querySelector(".rpAbrirFontes")?.getAttribute("aria-expanded") === "true",
-        foco: origem?.matches(".rpAchado") ? `.rpAchado[data-indice="${origem.dataset.indice}"]`
+        foco: origem?.matches(".rpAchado") ? `.rpAchado[data-tipo="${origem.dataset.tipo}"][data-indice="${origem.dataset.indice}"]`
           : origem ? `.rpFonte[data-fonte="${CSS.escape(chave)}"]` : null,
       };
       const voltar = () => mostrar(estado, pessoa.chave, lembrar);
       const info = { id: estado.id, pessoa: pessoa.chave, fonte: chave, unicaPessoa: estado.dados.pessoas.length === 1, voltar,
         pj: !!pessoa.pj, pessoaId: temFicha(pessoa) ? pessoa.pessoa_id : undefined, casoId: estado.casoId,
-        folha: fonte ? (outro = voltar) => folha(fonte, pessoa, outro) : null };
+        folha: fonte ? (outro = voltar) => folha(fonte, pessoa, outro, achado) : null };
       if (abrirFonte) abrirFonte(info);
       else info.folha();
     }
 
-    function folha(fonte, pessoa, voltar) {
-      const comAchado = pessoa.achados?.some(a => a.chave === fonte.chave);
-      const campos = [fonte.data && { icone: "clock", rotulo: "Consultado em", valor: dia(fonte.data) },
+    function folha(fonte, pessoa, voltar, achado) {
+      const campos = [
+        achado?.onde && { icone: "pin", rotulo: "Onde", valor: achado.onde },
+        achado?.ref && { icone: "doc", rotulo: "Referência", valor: achado.ref },
+        achado?.quando && { icone: "clock", rotulo: "Quando", valor: dia(achado.quando) },
+        fonte.data && { icone: "clock", rotulo: "Consultado em", valor: dia(fonte.data) },
         ...(fonte.linhas || []).map(l => ({ icone: simbolos[l.icone] || "doc", rotulo: l.rotulo, valor: l.valor }))].filter(Boolean);
-      const tela = EstudioTela.montar("resultado:fonte", { f: fonte, r: resposta(fonte, comAchado), campos,
+      const tela = EstudioTela.montar("resultado:fonte", { f: fonte, r: EstudioTela.estadoFonte(fonte.estado), campos,
         itens: Array.isArray(fonte.itens) ? fonte.itens : [] }, EstudioTela.Resultado);
       const acoes = elemento("div", "rp rpAcoesFolha");
-      const caminho = fonte.comprovante_url ? new URL(fonte.comprovante_url, location.origin).pathname : "";
-      if (comprovanteValido.test(caminho)) {
-        const pdf = link("Abrir comprovante em PDF", caminho + "?preview=1", "grande");
+      const caminho = caminhoPdf(fonte.comprovante_url);
+      if (caminho) {
+        const pdf = link("Abrir Comprovante em PDF", caminho, "grande");
         pdf.target = "_blank";
         pdf.rel = "noopener";
         acoes.append(pdf);
       }
       if (temFicha(pessoa)) {
-        const ficha = link("Ver na ficha", "#perfil/" + pessoa.pessoa_id, "grande bp");
+        const ficha = link("Abrir na Ficha", "#perfil/" + pessoa.pessoa_id, "grande bp");
         ficha.onclick = () => gaveta.fechar();
         acoes.append(ficha);
       }
+      const retorno = elemento("button", "rpRetorno", "Voltar para " + (palavras(pessoa.nome)[0] || "o Resultado"));
+      retorno.prepend(icone("back"));
+      retorno.onclick = voltar;
+      tela.el.prepend(retorno);
       gaveta.abrir({ titulo: fonte.nome || "Fonte Consultada", apoio: nomeDe(pessoa), selo: icone("doc"), corpo: tela.el,
         pe: acoes.childElementCount ? acoes : null, voltar });
     }
@@ -432,7 +622,7 @@
     // O PDF vem por fetch e sai como download, sem trocar a página: a gaveta continua aberta.
     // Lote grande é montado na fila (202) e erro ou limite de pedidos (429) vira aviso.
     const sobrecarga = "Muitos pedidos seguidos. Aguarde um minuto e tente novamente.";
-    function baixavel(a, { inicio, falha, nome }) {
+    function baixavel(a, { inicio, falha, nome, zip = false }) {
       a.addEventListener("click", async e => {
         if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
         e.preventDefault();
@@ -451,7 +641,8 @@
             const corpo = await r.json().catch(() => null);
             return toast(typeof corpo?.message === "string" && corpo.message ? corpo.message : falha);
           }
-          if (!r.ok || !(r.headers.get("Content-Type") || "").includes("application/pdf")) return toast(falha);
+          const tipo = r.headers.get("Content-Type") || "";
+          if (!r.ok || !(tipo.includes("application/pdf") || (zip && tipo.includes("application/zip")))) return toast(falha);
           const salvar = Object.assign(document.createElement("a"), {
             href: URL.createObjectURL(await r.blob()),
             download: (r.headers.get("Content-Disposition") || "").match(/filename="([^"]+)"/)?.[1] || nome,
@@ -472,33 +663,45 @@
       const menu = elemento("div", "rpMenu");
       menu.id = "rpMenu" + ++sequencia;
       menu.hidden = true;
-      if (temFicha(pessoa)) menu.append(baixavel(link("Gerar relatório", "/app/investigacao/estudio/ficha/" + pessoa.pessoa_id + "/pdf", "", "report"), {
-        inicio: "Gerando o relatório.", falha: "Não foi possível gerar o relatório. Tente novamente.", nome: "ficha.pdf" }));
-      menu.append(baixavel(link("Baixar comprovantes", "/app/consulta/lote/" + estado.id + "/baixar", "", "download"), {
-        inicio: "Preparando os comprovantes.", falha: "Não foi possível baixar os comprovantes. Tente novamente.",
-        nome: "resultado_lote_" + estado.id + ".pdf" }),
-        link("Abrir página antiga", "/app/consulta/lote/" + estado.id + "?antiga=1", "", "expandir"));
-      const botoes = elemento("div", "rpBotoes");
-      if (novaConsulta) {
-        const nova = elemento("button", "grande", "Nova Consulta");
+      if (novaConsulta && pessoa) {
+        const nova = elemento("button", "", "Nova Consulta");
+        nova.prepend(icone("plus"));
         nova.onclick = () => novaConsulta(pessoa);
-        botoes.append(nova);
+        menu.append(nova);
+      }
+      if (temFicha(pessoa)) menu.append(baixavel(link("Gerar Relatório em PDF", "/app/investigacao/estudio/ficha/" + pessoa.pessoa_id + "/pdf", "", "report"), {
+        inicio: "Gerando o relatório.", falha: "Não foi possível gerar o relatório. Tente novamente.", nome: "ficha.pdf" }));
+      menu.append(link("Abrir Página Antiga", "/app/consulta/lote/" + estado.id + "?antiga=1", "", "expandir"));
+
+      const botoes = elemento("div", "rpBotoes");
+      const escopo = pessoa ? [pessoa] : estado.dados.pessoas;
+      const n = escopo.flatMap(p => p.assuntos.flatMap(a => a.fontes)).filter(f => caminhoPdf(f.comprovante_url)).length;
+      const rotulo = plural(n, "Comprovante", "Comprovantes");
+      const query = pessoa && estado.dados.pessoas.length > 1 ? "?pessoa=" + encodeURIComponent(pessoa.chave) : "";
+      if (n > 0) botoes.append(baixavel(link(rotulo, "/app/consulta/lote/" + estado.id + "/baixar" + query, "grande", "download"), {
+        inicio: "Preparando os comprovantes.", falha: "Não foi possível baixar os comprovantes. Tente novamente.",
+        nome: "resultado_lote_" + estado.id + ".pdf", zip: true }));
+      else {
+        const sem = elemento("button", "grande", rotulo);
+        sem.disabled = true;
+        botoes.append(sem);
       }
       if (temFicha(pessoa)) {
         const ficha = link("Abrir na Ficha", "#perfil/" + pessoa.pessoa_id, "grande bp");
         ficha.onclick = () => gaveta.fechar();
         botoes.append(ficha);
       }
-      const mais = elemento("button", "rpMais");
+      const mais = elemento("button", "rpMais", "Mais");
       mais.setAttribute("aria-label", "Mais ações");
       mais.setAttribute("aria-expanded", "false");
       mais.setAttribute("aria-controls", menu.id);
-      mais.append(icone("more"));
+      mais.prepend(icone("more"));
       const alternar = aberto => {
         mais.setAttribute("aria-expanded", String(aberto));
         menu.hidden = !aberto;
       };
       mais.onclick = () => alternar(menu.hidden);
+      botoes.addEventListener("click", e => { if (!mais.contains(e.target)) alternar(false); });
       menu.onclick = () => alternar(false);
       caixa.addEventListener("keydown", e => {
         if (e.key !== "Escape" || menu.hidden) return;
@@ -516,7 +719,7 @@
     // pessoa nas trocas, e o cartão que chega depois da troca espera a pessoa voltar.
     function vaga(estado, pessoa) {
       if (estado.sugestoes.has(pessoa.chave)) return estado.sugestoes.get(pessoa.chave);
-      const caixa = elemento("div", "rpProximo");
+      const caixa = elemento("div", "rpProximoConteudo");
       const ancora = elemento("span");
       ancora.hidden = true;
       caixa.append(ancora);

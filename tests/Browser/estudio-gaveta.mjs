@@ -394,8 +394,8 @@ try {
     };
     const reconectando = painel.locator('[role="status"]', { hasText: "Reconectando" });
     const tentativas = id => consultas.filter(c => c.url === "/app/consulta/lote/" + id + "/status").length;
-    const verificarDestino = async id => {
-        await p.waitForURL("**/lote/" + id + "?origem=teste&antiga=1");
+    const verificarDestino = async (id, antiga = true) => {
+        await p.waitForURL("**/lote/" + id + "?origem=teste" + (antiga ? "&antiga=1" : ""));
         assert.equal(await salvo("estudio:lote:test:" + id), null);
     };
     // Uma desconexão não reenvia o pedido. SUCESSO sem quantidade não informa quantos achados houve.
@@ -445,7 +445,7 @@ try {
         assert.equal(tentativas(id), 1);
     }
     await iniciar(50, null, [50, 51]);
-    await verificarDestino(50);
+    await verificarDestino(50, false);
     assert.equal(tentativas(50), 0);
 
     // Após dois minutos, os próximos retornos pendentes ficam separados por 5 s.
@@ -498,6 +498,7 @@ try {
     // família e duas fichas são várias pessoas, então todos abrem a tela por pessoa. A falha mantém o aviso.
     const comQuantidade = (item, quantidade) => ({ ...fonte(item, "recebida", "SUCESSO"), quantidade });
     const resultado = async (id, alvos, situacao = "finalizado") => {
+        await abrir();
         await p.evaluate(id => sessionStorage.setItem("estudio:lote:test:" + id, JSON.stringify({
             id, inicio: Date.now() - 2000, titulo: "Processos", simbolo: "processo", fontes: ["1º Grau", "2º Grau"],
         })), id);
