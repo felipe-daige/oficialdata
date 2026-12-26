@@ -84,7 +84,8 @@ export function createProfile({
             </div></div>${glyph === "pin" ? `<div class="es-quod">${barra(130)}</div>` : ""}</div>
         </div>`;
     }
-    function opening(el) {
+    const esperaCaso = () => `<div class="pfCaso" aria-hidden="true">${barra(38)}${caixa("min(14em, 60%)", 44, 8)}${barra(96)}</div>`;
+    function opening(el, casos = []) {
         el.innerHTML = `<div id="pfV4" class="es-ficha"><div class="vMain">
             <article class="vHero"><div class="vFlex">
                 <span class="vAvatar" aria-hidden="true">${caixa("100%", "100%", "inherit")}</span>
@@ -99,7 +100,7 @@ export function createProfile({
             </div>
             <div class="pfMeter"><span>${barra(50)} consultas previstas concluídas</span><progress value="0" aria-hidden="true"></progress></div>
             ${abas()}
-            <div class="pfCaso" aria-hidden="true">${barra(38)}${caixa("min(14em, 60%)", 44, 8)}${barra(96)}</div></article>
+            ${casos.length > 1 ? esperaCaso() : ""}</article>
             <div id="profileWait">${filtros()}
                 <div class="vLayout profile"><div class="pfPaper">
                     <article class="pfSection vSheet" data-kind="pin">
@@ -114,7 +115,11 @@ export function createProfile({
         el.querySelector(".pfIndex").innerHTML = categorias(false);
         el.querySelectorAll("button, input").forEach(c => c.inert = true);
     }
-    function identify(el, { p, dados }) {
+    function identify(el, { p, dados, casos = [] }) {
+        const hero = el.querySelector(".vHero");
+        const reserva = hero.querySelector(".pfCaso");
+        if (casos.length > 1 && !reserva) hero.insertAdjacentHTML("beforeend", esperaCaso());
+        else if (casos.length < 2) reserva?.remove();
         const pj = identidadeEstudio.tipo(p.tipo_pessoa, p.documento) === "PJ";
         el.querySelector(".es-identidade").dataset.pronta = "";
         el.querySelector(".pfKicker").textContent = pj ? "Pessoa Jurídica" : "Pessoa Física";

@@ -399,8 +399,8 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
         </section>`;
     }
 
-    const iconeRastro = { consulta: "busca", pessoa_entrou: "pessoas", pessoa_saiu: "pessoas",
-        anotacao: "lapis", dossie: "documento", matricula_lida: "documento", caso_criado: "pasta" };
+    const iconeRastro = { consulta: "busca", pessoa_entrou: "rede", pessoa_saiu: "rede",
+        anotacao: "note", dossie: "documento", matricula_lida: "documento", caso_criado: "pasta" };
 
     function rastro(l) {
         return l.rastro || [];
@@ -426,7 +426,7 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
             const acao = q.prova ? ` type="button" data-rsm="prova" data-prova="${esc(q.prova)}" aria-label="${esc(q.titulo)}, Ver Prova"` : "";
             const meta = [q.meta, q.quem && "por " + q.quem].filter(Boolean).join(", ");
             return `<li><${tag} class="rsmRastroItem" data-tipo="${esc(q.tipo)}"${acao}>
-                <span class="rsmIco">${ico(iconeRastro[q.tipo])}</span><span class="rsmRastroTexto">
+                <span class="rsmIco">${icon(iconeRastro[q.tipo], P)}</span><span class="rsmRastroTexto">
                 <span class="rsmRastroMeta"><b>${esc(q.tipo === "consulta" ? tituloEstudio(q.titulo) : q.titulo)}</b>${q.selo ? selo(q.selo.texto, ESTADOS[q.selo.estado]) : ""}</span>
                 ${meta ? `<span class="rsmApoio">${esc(meta)}</span>` : ""}</span><span class="rsmQuando">${esc(q.quando)}</span></${tag}></li>`;
         }).join("");

@@ -4195,6 +4195,14 @@ class ResultadoDetalhePresenter
         return $alvo['nome'].' ('.$papel.')';
     }
 
+    private function empregador(array $dados): array
+    {
+        $nome = $this->textoRegistro($dados['empregador'] ?? null);
+        $tipo = (string) (($dados['documento'] ?? null) ?: 'PJ');
+
+        return $this->item('Empregador', TextoOficial::nomeEntidade($nome, $tipo));
+    }
+
     private function item(string $label, mixed $valor, ?string $tooltip = null): array
     {
         return ['label' => $label, 'valor' => \App\Support\RegistroImoveisApresentacao::texto($this->texto($valor)), 'tooltip' => $this->limpar($tooltip)];
@@ -5447,7 +5455,8 @@ class ResultadoDetalhePresenter
                 // Normaliza na LEITURA, como o grau acima: o lote 557 já foi pago com o valor cru.
                 if ($valor !== null && in_array($campo, self::CAMPOS_NOME_PROPRIO, true)) {
                     $tipo = match ($campo) {
-                        'razao_social', 'empresas', 'empregador' => 'PJ',
+                        'razao_social', 'empresas' => 'PJ',
+                        'empregador' => data_get($registro, 'documento') ?: 'PJ',
                         'nome_informado', 'cadastro_receita', 'nome_beneficiario', 'detentor', 'titular' => data_get($registro, 'documento') ?? data_get($registro, 'cnpj') ?? data_get($registro, 'cpf'),
                         default => null,
                     };
@@ -5535,7 +5544,7 @@ class ResultadoDetalhePresenter
             $this->item('Fonte de renda', $d['fonte_renda'] ?? null),
             $this->item('Profissão', $d['profissao'] ?? null),
             $this->item('Documento', $d['documento'] ?? $d['cpf_cnpj'] ?? $d['numero_documento'] ?? null),
-            $this->item('Empregador', $d['empregador'] ?? null),
+            $this->empregador($d),
             $this->item('Placa', $d['placa'] ?? null),
             $this->item('Certidão nº', $d['certidao_codigo'] ?? null),
             $this->item('Emissão', $d['emissao_data'] ?? null),
@@ -7630,6 +7639,7 @@ class ResultadoDetalhePresenter
             // que foi pedido), mas as de origem PRÓPRIA trazem — e é o que confirma, olhando o
             // card, que o documento emitido é do alvo certo e não de um homônimo.
             $this->item('Contribuinte', $d['contribuinte'] ?? null),
+            $this->empregador($d),
             // Certidão de OBRA: o sujeito certificado é a obra, não quem consultou. Sem estas duas
             // linhas o card não diria DE QUAL obra ele fala — e quem consultou três no mesmo lote
             // não teria como distinguir os documentos. Só a `cnd_obra` traz os campos; nas demais

@@ -22,12 +22,12 @@ use App\Support\Cnpj;
 use App\Support\Cpf;
 use App\Support\DataBr;
 use App\Support\Documento;
+use App\Support\HoraBr;
 use App\Support\Investigacao\NomeCompativel;
 use App\Support\Mapas\EnderecoTexto;
 use App\Support\Mapas\PreviaLocalizacao;
 use App\Support\NomeFonte;
 use App\Support\Parentesco;
-use App\Support\Pdf\TextoComprovante;
 use App\Support\TelefoneBr;
 use App\Support\Veiculo;
 use Illuminate\Support\Carbon;
@@ -3023,7 +3023,7 @@ class GrafoService
             if ($dados !== []) {
                 $r = $resultados->get($linha->id);
                 $mapa[(string) $linha->documento][] = $dados + ['_prova_contato' => [
-                    'lote' => $r->consulta_lote_id, 'data' => TextoComprovante::data($r->consultado_em ?? $r->created_at),
+                    'lote' => $r->consulta_lote_id, 'data' => HoraBr::de($r->consultado_em ?? $r->created_at, 'd/m/Y'),
                 ]];
             }
         }

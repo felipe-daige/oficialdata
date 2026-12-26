@@ -687,10 +687,10 @@ final class DossieCaso
     }
 
     /**
-     * As leituras de matrícula da conta que citam o devedor, da mais nova para a mais antiga. `dono` diz se a
+     * Até 200 leituras de matrícula da conta que citam o devedor, da mais nova para a mais antiga. `dono` diz se a
      * leitura mais nova do mesmo imóvel ainda o mostra como proprietário.
      *
-     * @return Collection<int, array{leitura: array<string,mixed>, anexo: ?string, imovel: string, dono: bool}>
+     * @return Collection<int, array{leitura: array<string,mixed>, anexo: ?string, imovel: string, dono: bool, resultado: int, consultado_em: ?string}>
      */
     private function matriculas(int $u, array $raiz): Collection
     {
@@ -702,15 +702,26 @@ final class DossieCaso
             ->join('consulta_lotes as l', 'l.id', '=', 'r.consulta_lote_id')
             ->where('l.user_id', $u)->where('m.status', 'concluida')
             ->where(fn ($q) => $q->whereRaw('m.leitura::text like ?', ['%'.$doc.'%'])->orWhereRaw('m.leitura::text like ?', ['%'.$formatado.'%']))
-            ->orderByDesc('m.id')->select(['m.leitura', 'm.consulta_resultado_id', 'm.updated_at', 'r.consultado_em', 'r.created_at', 'r.resultado_dados'])->cursor()
-            ->map(function ($l) {
-                $fonte = collect(array_keys((array) json_decode((string) $l->resultado_dados, true)))->first(fn ($f) => DocumentoSemRequerente::aceitaFonte((string) $f));
-
+            ->orderByDesc('m.id')->limit(200)
+            ->select(['m.consulta_resultado_id', 'r.consultado_em', 'r.created_at'])
+            ->selectRaw("jsonb_strip_nulls(jsonb_build_object(
+                'imovel', m.leitura->'imovel', 'cadeia', m.leitura->'cadeia',
+                'proprietarios_atuais', m.leitura->'proprietarios_atuais',
+                'onus_vigentes', m.leitura->'onus_vigentes', 'onus_cancelados', m.leitura->'onus_cancelados'
+            )) as leitura")
+            ->selectRaw("(
+                select json_agg(chave) from jsonb_object_keys(case when jsonb_typeof(r.resultado_dados) = 'object'
+                    then r.resultado_dados else '{}'::jsonb end) as chave
+                where chave like 'registradores_%'
+            ) as fontes")
+            ->get()->map(function ($l) {
+                $fonte = collect((array) json_decode((string) $l->fontes, true))->first(DocumentoSemRequerente::aceitaFonte(...));
                 $leitura = (array) json_decode((string) $l->leitura, true);
 
                 return ['leitura' => $leitura, 'anexo' => $fonte ? $l->consulta_resultado_id.':'.$fonte : null,
-                    'consultado_em' => $l->consultado_em ?? $l->created_at, 'lida_em' => $l->updated_at, 'imovel' => self::chaveDoImovel((array) ($leitura['imovel'] ?? []))];
-            })->collect();
+                    'consultado_em' => $l->consultado_em ?? $l->created_at, 'resultado' => (int) $l->consulta_resultado_id,
+                    'imovel' => self::chaveDoImovel((array) ($leitura['imovel'] ?? []))];
+            });
         $donos = $leituras->unique('imovel')->mapWithKeys(fn ($m) => [$m['imovel'] => self::cita((array) ($m['leitura']['proprietarios_atuais'] ?? []), $doc)]);
 
         return $leituras->map(fn ($m) => $m + ['dono' => $donos[$m['imovel']]]);

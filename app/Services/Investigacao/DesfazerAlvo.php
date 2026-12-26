@@ -79,7 +79,7 @@ final class DesfazerAlvo
             if ($caso) {
                 $vinculos->where('investigacao_id', $caso->id)->delete();
                 TrilhaConta::registrarCaso($conta, $caso->id, TrilhaConta::CASO_PESSOA_SAIU, [
-                    'pessoa_id' => $id, 'nome' => $pessoa->nome, 'documento' => $pessoa->documento,
+                    'pessoa_id' => $id, 'papel' => 'Incluída Manualmente',
                 ]);
             }
             $ficha->delete(); // As origens saem pela FK.

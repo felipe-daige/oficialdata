@@ -810,13 +810,14 @@
                 // Uma prévia do quadro ainda não tem o estado completo da ficha.
                 const contexto = contextoPerfil();
                 if (!saved("POST /perfil/" + id + JSON.stringify(contexto))) recent.delete("GET /ficha/" + id);
+                const casosConhecidos = saved("GET /ficha/" + id)?.casos;
                 const atual = () => turn === ticket;
                 const abertura = el.firstElementChild;
                 const area = abertura.firstElementChild;
                 const modulo = features("perfil").then(view => {
                     if (atual()) {
                         el.scrollTop = 0;
-                        view.opening(area);
+                        view.opening(area, casosConhecidos);
                     }
                     return view;
                 });

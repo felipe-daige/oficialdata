@@ -36,7 +36,7 @@ final class FichasComprovante
             if (! empty($dados['qsa'])) {
                 $fichas[] = ['titulo' => 'Quadro de Sócios', 'listas' => [[
                     'linhas' => array_map(static fn ($s) => implode(', ', array_filter([
-                        TextoOficial::nomeEntidade($s['nome_socio'] ?? $s['nome'] ?? null, $s['cpf_cnpj_socio'] ?? $s['documento'] ?? null),
+                        TextoOficial::nomeEntidade($s['nome_socio'] ?? $s['nome'] ?? null, $s['tipo'] ?? $s['cpf_cnpj'] ?? $s['cnpj_cpf_do_socio'] ?? $s['cpf_cnpj_socio'] ?? $s['documento'] ?? null),
                         $s['qualificacao_socio'] ?? $s['qualificacao'] ?? null,
                     ])), (array) $dados['qsa']),
                 ]]];

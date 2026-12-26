@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-25
+atualizado: 2026-12-26
 owner: OficialData
 tags: [plataforma, design-system]
 ---

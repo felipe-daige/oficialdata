@@ -58,12 +58,17 @@ async function cenario(width, tema) {
     const erros = [];
     p.on("pageerror", e => erros.push(e.message));
     await p.addInitScript(valor => localStorage.setItem("od-estudio-tema", valor), tema);
-    await p.route("**/*", r => {
+    let liberarPerfil, aguardoPerfil;
+    function segurarPerfil() {
+        aguardoPerfil = new Promise(resolve => { liberarPerfil = resolve; });
+    }
+    await p.route("**/*", async r => {
         const { pathname, searchParams: q } = new URL(r.request().url());
         const json = valor => r.fulfill({ json: valor });
         if (/^\/(js|css|images|binary_files|build)\//.test(pathname)) return r.fulfill({ path: caminhoPublico(pathname) });
         if (pathname === base) return r.fulfill({ contentType: "text/html", body: html });
         const path = pathname.slice(base.length);
+        if (r.request().method() === "POST" && /^\/perfil\/\d+$/.test(path)) await aguardoPerfil;
         if (path === "/lista") return json(q.get("modo") === "casos" ? paginaCasos(casos, q) : { pessoas, paginas: 1 });
         if (path === "/sincronizar") return json({ mais: false, apos: 0, alterado: false });
         if (path === "/resumo/1" || path === "/resumo/2") {
@@ -165,10 +170,19 @@ async function cenario(width, tema) {
     await fecharGaveta();
 
     // 2. Ficha: a aba Resumo abre o caso escolhido no seletor.
+    const esqueleto = p.locator(".es-abertura");
+    segurarPerfil();
     await ir("perfil/" + empresa.id);
+    await esqueleto.locator(".es-identidade[data-pronta]").waitFor();
+    assert.equal(await esqueleto.locator(".pfCaso").count(), 0);
+    liberarPerfil();
+    await esqueleto.waitFor({ state: "detached" });
     await p.locator("#pfV4 h1").filter({ hasText: empresa.nome }).waitFor();
     await print("empresa");
+    segurarPerfil();
     await ir("perfil/" + marina.id);
+    await esqueleto.locator(".pfCaso[aria-hidden=true]").waitFor();
+    liberarPerfil();
     const aba = p.locator("#pfV4 #pfResumo");
     await p.locator("#pfV4 #pfCaso").waitFor();
     assert.deepEqual((await p.locator("#pfV4 .vTabs > *").allInnerTexts()).map(t => t.trim()),

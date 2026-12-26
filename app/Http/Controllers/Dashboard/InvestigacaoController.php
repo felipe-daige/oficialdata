@@ -1514,7 +1514,7 @@ class InvestigacaoController extends Controller
         }
 
         $nomeRaiz = trim($nomeAlvo) ?: ($nomeDoAcervo ?: (string) $nomeAutomatico);
-        $this->acervo->ligarAlvo($investigacao, $nomeRaiz);
+        $this->acervo->ligarAlvo($investigacao, $nomeRaiz, automatico: ! $novaInvestigacao);
         $guarda = $this->guardarRaiz->execute($user, $investigacao, $nomeRaiz, $validated['nascimento'] ?? null);
 
         return response()->json([

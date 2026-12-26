@@ -250,15 +250,15 @@ final class AcervoInvestigativo
      * A ficha do alvo entra no caso na criação, por qualquer tela. Antes só a abertura no Estúdio
      * gravava o vínculo, e o caso criado em Investigação ficava sem a pessoa até ser aberto lá.
      */
-    public function ligarAlvo(Investigacao $caso, ?string $nome = null): void
+    public function ligarAlvo(Investigacao $caso, ?string $nome = null, bool $automatico = false): void
     {
         $doc = Documento::normalizar((string) $caso->alvo_documento);
         if (! $caso->alvoTemDocumento() || ! Documento::valido($doc)) {
             return;
         }
-        DB::transaction(function () use ($caso, $doc, $nome) {
+        DB::transaction(function () use ($caso, $doc, $nome, $automatico) {
             [$ids] = $this->registrarLote($caso->user_id, [$this->noCaso($caso->id, $doc, $nome, true)], $caso->id);
-            $this->ligar($caso->user_id, $caso->id, [['pessoa_id' => $ids[$doc], 'raiz' => true]]);
+            $this->ligar($caso->user_id, $caso->id, [['pessoa_id' => $ids[$doc], 'raiz' => true]], automatico: $automatico);
         });
     }
 
@@ -272,7 +272,7 @@ final class AcervoInvestigativo
     }
 
     /** @param  array<array{pessoa_id:int,raiz:bool}>  $membros */
-    private function ligar(int $conta, int $id, array $membros): void
+    private function ligar(int $conta, int $id, array $membros, bool $automatico = true): void
     {
         if (! $membros) {
             return;
@@ -281,16 +281,17 @@ final class AcervoInvestigativo
         $entraram = DB::select('
             insert into investigacao_pessoa (user_id, investigacao_id, pessoa_id, raiz)
             select ?, ?, pessoa_id, raiz from jsonb_to_recordset(?::jsonb) as f(pessoa_id bigint, raiz boolean)
-            on conflict do nothing returning pessoa_id
+            on conflict do nothing returning pessoa_id, raiz
         ', [$conta, $id, $membros]);
         DB::update('
             update investigacao_pessoa ip set raiz = f.raiz
             from jsonb_to_recordset(?::jsonb) as f(pessoa_id bigint, raiz boolean)
             where ip.user_id = ? and ip.investigacao_id = ? and ip.pessoa_id = f.pessoa_id and ip.raiz <> f.raiz
         ', [$membros, $conta, $id]);
-        foreach ($entraram as $pessoa) {
-            TrilhaConta::registrarCaso($conta, $id, TrilhaConta::CASO_PESSOA_ENTROU, ['pessoa_id' => $pessoa->pessoa_id]);
-        }
+        TrilhaConta::registrarCasoEmLote($conta, $id, TrilhaConta::CASO_PESSOA_ENTROU, array_map(
+            fn ($pessoa) => ['pessoa_id' => $pessoa->pessoa_id, 'papel' => $pessoa->raiz ? 'Alvo' : 'Descoberta'],
+            $entraram,
+        ), automatico: $automatico);
     }
 
     public function abrir(int $conta, int $id): array
@@ -368,7 +369,7 @@ final class AcervoInvestigativo
                 ->where('r.user_id', $conta)->where('r.investigacao_id', '<>', $id)
                 ->whereNull('r.encerrada_em')->where('r.natureza', 'origem')
                 ->whereIn('r.para', array_keys($contatos))->orderBy('r.id')
-                ->get(['r.de', 'r.para', 'r.evento', 'i.id', 'i.nome', 'r.created_at', 'r.evidencia'])
+                ->get(['r.de', 'r.para', 'r.evento', 'i.id', 'i.nome', 'r.created_at'])
                 ->groupBy('para');
             foreach ($contatos as $meio => $apoios) {
                 $outras = collect($externas->get($meio, []))->filter(fn ($r) => ! isset($apoios[$r->de]) && preg_match('/^(pf|pj)_/', $r->de))->values();
@@ -379,7 +380,7 @@ final class AcervoInvestigativo
                 $tipo = $nos[$meio]['tipo_informacao'];
                 $locais = array_merge(...array_values($apoios));
                 $fontes = collect($locais)->flatMap(fn ($evento) => json_decode($arestas[$evento]['evidencia'], true)['fontes'] ?? [])
-                    ->concat($outras->flatMap(fn ($r) => json_decode($r->evidencia, true)['fontes'] ?? []))->unique()->all();
+                    ->unique()->all();
                 $pistas[] = ['meio' => $meio, 'pessoas' => array_keys($apoios), 'tipo' => $tipo,
                     'indicio' => self::indicio($fontes),
                     'outros_casos' => $outras->unique('id')->values()->map(fn ($r) => ['id' => $r->id, 'nome' => $r->nome, 'observado' => $r->created_at])];
@@ -479,7 +480,7 @@ final class AcervoInvestigativo
                 foreach (array_unique(array_filter($a['fontes'] ?? [$a['fonte'] ?? $a['origem'] ?? null])) as $fonte) {
                     $dado = $a['apoios_contato'][$fonte] ?? [];
                     $item['apoios'][] = ['fonte' => $fonte, 'nome' => NomeFonte::de($fonte),
-                        'data' => $dado['data'] ?? null, 'lote' => $dado['lote'] ?? null];
+                        'data' => $dado['data'] ?? $a['visto_em'] ?? null, 'lote' => $dado['lote'] ?? null];
                 }
             }
             $arestas[] = $item;

@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 26/12/2026 | [Correções do Resumo do Caso](produtos/investigacao/README.md#log-de-progresso), com horário, autoria da rede, privacidade, leitura de matrícula e regressão de paginação.
 - [x] 26/12/2026 | [Segunda rodada do Resumo do Caso](produtos/investigacao/README.md#log-de-progresso), com Rastro, pistas, fontes sem resposta, nomes, avatares e ajustes na Ficha e no PDF.
 - [x] 25/12/2026 | [Consultando canônico do Estúdio](produtos/investigacao/README.md#gaveta-de-consultas), com sequência por família e jornada da Matrícula.
 - [x] 25/12/2026 | [Resumo do Caso ao vivo](produtos/investigacao/README.md#log-de-progresso): leitura no servidor, tela nova, gaveta da pergunta e portas em Casos, Ficha, Pessoas e Quadro.

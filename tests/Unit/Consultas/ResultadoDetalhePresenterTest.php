@@ -991,3 +991,16 @@ it('pedido das telas próprias do RI aparece no lote: protocolo da certidão por
     expect($monitor->get('Matrícula')['valor'])->toBe('21916')
         ->and($monitor->get('Cartório')['valor'])->toBe('1º RI de Taquaritinga/SP');
 });
+
+it('usa o documento para capitalizar o empregador na certidão do MTE', function (?string $documento, string $nome, string $esperado) {
+    $resultado = resultadoComDados(['mte_certidao_debitos' => [
+        'status' => 'Negativa', 'conseguiu_emitir' => true, 'empregador' => $nome, 'documento' => $documento,
+    ]]);
+    $apresentado = bloco((new ResultadoDetalhePresenter)->blocos($resultado), 'mte_certidao_debitos');
+
+    expect(collect($apresentado['itens'])->firstWhere('label', 'Empregador')['valor'])->toBe($esperado);
+})->with([
+    ['52998224725', 'PEDRO DA SILVA', 'Pedro da Silva'],
+    ['11222333000181', 'EMPRESA EXEMPLO LTDA', 'EMPRESA EXEMPLO LTDA'],
+    [null, 'EMPRESA EXEMPLO LTDA', 'EMPRESA EXEMPLO LTDA'],
+]);

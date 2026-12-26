@@ -446,7 +446,9 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
       confirmar.disabled = cancelar.disabled = true;
       aviso("");
       try {
-        const { leitura } = await request("/app/matricula/leituras", { consulta_resultado_id: m.resultado_id });
+        const { leitura } = await request("/app/matricula/leituras", {
+          consulta_resultado_id: m.resultado_id, caso_id: lote.casoId,
+        });
         if (!ativa()) return;
         if (!Number.isSafeInteger(leitura?.id)) throw Error("Confira o andamento da leitura na página da consulta.");
         window.consumoEstudio?.recarregar();

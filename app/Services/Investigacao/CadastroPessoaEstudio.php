@@ -116,9 +116,10 @@ final class CadastroPessoaEstudio
             $origens = array_map(fn ($v) => $this->acervo->origem($conta, $v->pessoa_id, 'caso',
                 (string) $caso->id, 'Caderno', 'Incluída manualmente', $caso->id, null), $vinculos);
             DB::table('pessoa_origens')->insertOrIgnore($origens);
-            foreach ($vinculos as $vinculo) {
-                TrilhaConta::registrarCaso($conta, $caso->id, TrilhaConta::CASO_PESSOA_ENTROU, ['pessoa_id' => $vinculo->pessoa_id]);
-            }
+            TrilhaConta::registrarCasoEmLote($conta, $caso->id, TrilhaConta::CASO_PESSOA_ENTROU, array_map(
+                fn ($vinculo) => ['pessoa_id' => $vinculo->pessoa_id, 'papel' => 'Incluída Manualmente'],
+                $vinculos,
+            ));
             $caso->touch();
         }
     }

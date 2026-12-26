@@ -4,6 +4,8 @@ namespace App\Support;
 
 use App\Models\AccountActivityLog;
 use App\Models\Investigacao;
+use Illuminate\Support\Facades\DB;
+use Throwable;
 
 /**
  * Vocabulário da trilha da conta — o que uma linha de `account_activity_logs` significa em
@@ -58,21 +60,44 @@ class TrilhaConta
 
     public static function registrarCaso(int $conta, int $casoId, string $acao, array $detalhes = []): void
     {
-        if (! app()->bound(AccountContext::class)) {
+        self::registrarCasoEmLote($conta, $casoId, $acao, [$detalhes]);
+    }
+
+    /** @param  list<array<string, mixed>>  $registros */
+    public static function registrarCasoEmLote(int $conta, int $casoId, string $acao, array $registros, bool $automatico = false): void
+    {
+        if ($registros === [] || ! app()->bound(AccountContext::class)) {
             return;
         }
         $contexto = app(AccountContext::class);
         if ((int) $contexto->account()->owner_user_id !== $conta) {
             return;
         }
-        AccountActivityLog::create([
-            'account_id' => $contexto->account()->id,
-            'actor_user_id' => $contexto->actor()->id,
-            'acao' => $acao,
-            'subject_type' => Investigacao::class,
-            'subject_id' => $casoId,
-            'detalhes' => $detalhes + ['titulo' => self::ACOES_DO_CASO[$acao]],
-        ]);
+        try {
+            DB::transaction(function () use ($contexto, $casoId, $acao, $registros, $automatico) {
+                $evento = [
+                    'account_id' => $contexto->account()->id,
+                    'actor_user_id' => $automatico ? null : $contexto->actor()->id,
+                    'acao' => $acao,
+                    'subject_type' => Investigacao::class,
+                    'subject_id' => $casoId,
+                    'created_at' => now(),
+                ];
+                $pessoa = in_array($acao, [self::CASO_PESSOA_ENTROU, self::CASO_PESSOA_SAIU], true);
+                AccountActivityLog::query()->insert(array_map(function (array $detalhes) use ($evento, $acao, $pessoa, $automatico) {
+                    $dados = $pessoa
+                        ? array_intersect_key($detalhes, array_flip(['pessoa_id', 'papel']))
+                        : $detalhes + ['titulo' => self::ACOES_DO_CASO[$acao]];
+                    if ($automatico) {
+                        $dados['automatico'] = true;
+                    }
+
+                    return $evento + ['detalhes' => json_encode($dados, JSON_THROW_ON_ERROR)];
+                }, $registros));
+            });
+        } catch (Throwable $e) {
+            report($e);
+        }
     }
 
     /**

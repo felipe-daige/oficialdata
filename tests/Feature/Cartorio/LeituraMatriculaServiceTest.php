@@ -188,9 +188,13 @@ it('rota: admin pede, recebe o card e baixa o PDF da leitura concluída', functi
     $dono = lmsAdmin();
     $resultado = lmsResultado($dono);
 
-    $resp = $this->actingAs($dono)->postJson('/app/matricula/leituras', ['consulta_resultado_id' => $resultado->id])
+    $this->actingAs($dono);
+    $caso = $this->postJson('/app/investigacao/estudio/novo', ['documento' => '52998224725', 'finalidade' => 'Avaliação patrimonial'])->assertOk()->json('id');
+    $resp = $this->postJson('/app/matricula/leituras', ['consulta_resultado_id' => $resultado->id, 'caso_id' => $caso])
         ->assertOk()->assertJsonPath('success', true);
     $id = $resp->json('leitura.id');
+    $this->assertDatabaseHas('pessoa_origens', ['investigacao_id' => $caso, 'tipo' => 'resultado', 'referencia' => (string) $resultado->id]);
+    expect(MatriculaLeitura::findOrFail($id)->leitura['lida_em'])->toMatch('/^\d{4}-\d\d-\d\dT/u');
 
     $this->actingAs($dono)->getJson("/app/matricula/leituras/{$id}")
         ->assertOk()->assertJsonPath('leitura.status', 'concluida');

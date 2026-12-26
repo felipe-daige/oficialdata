@@ -181,3 +181,33 @@ it('recorta os comprovantes acima do teto e diz quantos ficaram de fora', functi
         ->and($paginas[0])->toContain('Recortado', 'Anexamos 40 de 42 comprovantes')
         ->and($paginas[3])->toContain('Fim do Recorte, 40 de 42.', 'Comprovantes de Marina Albuquerque Teles', 'Pessoa, 40 Comprovantes', 'Comprovantes Fora do Anexo');
 });
+
+it('mantém as referências com oito perguntas, quatro lacunas visíveis e quarenta anexos', function () {
+    $caso = (require base_path('tests/Fixtures/pdf/dossie.php'))(User::factory()->create(), DossieCaso::MAX_ANEXOS, transferencia: false);
+    $caso->update(['finalidade_lgpd' => 'Avaliação de Imóvel Rural']);
+    $lote = ConsultaResultado::where('alvo_documento', $caso->alvo_documento)->latest('id')->firstOrFail()->consulta_lote_id;
+    $pdf = new Dompdf\Dompdf;
+    $pdf->loadHtml('<p>Prova da parcela rural do caso</p>');
+    $pdf->render();
+    $arquivo = "comprovantes/{$caso->user_id}/prova-rural.pdf";
+    Storage::disk('local')->put($arquivo, $pdf->output());
+    $rural = ConsultaResultado::create([
+        'consulta_lote_id' => $lote, 'alvo_documento' => $caso->alvo_documento, 'status' => 'concluido', 'consultado_em' => now(),
+        'resultado_dados' => ['sigef_parcelas' => [
+            'status' => 'Positiva', 'total_registros' => 1, 'parcelas' => [['nome' => 'Sítio Boa Vista']], 'comprovante_arquivo' => $arquivo,
+        ]] + array_fill_keys(['cndt', 'cnd_federal', 'crf_fgts', 'certidao_tjms'], ['status_consulta' => 'timeout']),
+    ]);
+    $dossie = app(DossieCaso::class);
+    $dados = $dossie->montar($caso);
+    $paginas = reguaDossie($dossie->pdf($dados), DossieCaso::MAX_ANEXOS);
+    $paginaDaProva = collect($dados['arquivos'])->firstWhere('id', $rural->id.':sigef_parcelas')['inicio'];
+
+    expect([...$dados['respostas'], ...$dados['demaisRespostas']])->toHaveCount(8)
+        ->and(count($dados['lacunas']))->toBeGreaterThanOrEqual(4)
+        ->and($paginas)->toHaveCount(44)
+        ->and($paginas[0])->toContain('Lacunas e Anexos Pág. 4', 'Comprovantes Pág. 5 a 44')
+        ->and($paginas[3])->toContain('Outras Respostas do Caso', 'Imóvel Rural, 1 Imóvel Rural', 'Anexos')
+        ->and($paginas[3])->toMatch('/Imóvel Rural, 1 Imóvel Rural.*Pág\. ?'.$paginaDaProva.'\b/u')
+        ->and($paginas[$paginaDaProva - 1])->toContain('Prova da parcela rural do caso')
+        ->and($paginas[43])->toContain('Comprovante fictício da consulta');
+});
