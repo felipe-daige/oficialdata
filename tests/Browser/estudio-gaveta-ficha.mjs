@@ -486,7 +486,8 @@ async function cenario(width) {
     await g.locator(".resultadoFamilia").waitFor();
     await sugestaoSP.waitFor();
     await fechar();
-    assert.equal(page.url(), "http://localhost" + base + "#" + caso);
+    // Fechar volta pelo histórico, que termina depois do clique.
+    await page.waitForURL("http://localhost" + base + "#" + caso);
     await page.click("#world [data-id=empresa]");
     await painel.getByText("CNPJ Ativa").waitFor();
     assert.equal(await painel.locator("#sub").innerText(), "CNPJ 19.131.243/0001-97");
