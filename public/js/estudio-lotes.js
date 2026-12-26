@@ -322,7 +322,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
   const tituloLista = n => n + " Consultas em Andamento";
   let lista;
   function abrirLote(lote) {
-    try { lote.dados.final ? concluido(lote, { pelaPilula: true }) : exibir(lote, true); } catch { location.assign(lote.url); }
+    try { lote.dados.final ? concluido(lote, { pelaPilula: true }) : exibir(lote, true); } catch { location.assign(antiga(lote.url)); }
   }
   botao.onclick = () => {
     const grupo = emSegundoPlano();
@@ -649,7 +649,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
   }
 
   function exibir(lote, pelaPilula = false, restaurar = false) {
-    if (lote.fallback) return location.assign(lote.url);
+    if (lote.fallback) return location.assign(antiga(lote.url));
     const daLista = !!lista;
     lista = null;
     if (lote.descobrir && lote.dados.final && lote.dados.detalhe && !lote.dados.erro) {
@@ -762,7 +762,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     const visivel = aberto === lote && gaveta.el.open && !gaveta.el.classList.contains("sai");
     if (visivel) {
       retirar(lote);
-      return location.assign(lote.url);
+      return location.assign(antiga(lote.url));
     }
     // Se o status cair em segundo plano, oferecer a página do lote na
     // própria lista, sem repetir a leitura nem retomar o erro na recarga.
@@ -897,7 +897,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
 
   let casoAtual;
   const resultado = window.estudioResultado({
-    gaveta, icone, api, familias, toast, proximoPasso, abrirFonte,
+    gaveta, icone, api, familias, toast, proximoPasso, abrirFonte, lerStatus,
     novaConsulta(pessoa) {
       invalidar?.();
       if (Number.isSafeInteger(pessoa.pessoa_id) && pessoa.pessoa_id > 0)

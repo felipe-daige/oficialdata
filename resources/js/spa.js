@@ -930,6 +930,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 const isApiRoute = urlPath.startsWith('/api/');
                 
                 if (data.redirect && !isApiRoute) {
+                    // Uma rota com fragmento precisa chegar inteira ao roteador da página.
+                    if (data.redirect.includes('#')) {
+                        window.location.href = data.redirect;
+                        return;
+                    }
                     // Se a mensagem indica mudança de contexto (login/logout), recarregar página completa
                     // para garantir que o header seja trocado corretamente
                     if (data.message && (data.message.includes('logado') || data.message.includes('logout') || data.message.includes('não está logado'))) {

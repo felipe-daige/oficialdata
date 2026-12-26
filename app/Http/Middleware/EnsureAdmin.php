@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
 use App\Support\AccountContext;
 use Closure;
 use Illuminate\Http\Request;
@@ -16,6 +17,11 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class EnsureAdmin
 {
+    public static function permite(?User $ator): bool
+    {
+        return (bool) $ator?->is_admin;
+    }
+
     public function handle(Request $request, Closure $next): Response
     {
         if (! Auth::check()) {
@@ -26,7 +32,7 @@ class EnsureAdmin
             ? app(AccountContext::class)->actor()
             : Auth::user();
 
-        if (! $actor?->is_admin) {
+        if (! self::permite($actor)) {
             abort(403, 'Acesso restrito ao operador OficialData.');
         }
 

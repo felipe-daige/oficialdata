@@ -395,7 +395,7 @@ try {
     const reconectando = painel.locator('[role="status"]', { hasText: "Reconectando" });
     const tentativas = id => consultas.filter(c => c.url === "/app/consulta/lote/" + id + "/status").length;
     const verificarDestino = async id => {
-        await p.waitForURL("**/lote/" + id + "?origem=teste");
+        await p.waitForURL("**/lote/" + id + "?origem=teste&antiga=1");
         assert.equal(await salvo("estudio:lote:test:" + id), null);
     };
     // Uma desconexão não reenvia o pedido. SUCESSO sem quantidade não informa quantos achados houve.

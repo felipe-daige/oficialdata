@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Dashboard;
 
+use App\Http\Middleware\EnsureAdmin;
+use App\Support\AccountContext;
 use App\Actions\Consultas\AtualizarNomeAlvoPf;
 use App\Actions\Consultas\CorrigirDocumentoAlvoPf;
 use App\Http\Controllers\Concerns\RespondeAjax;
@@ -5474,6 +5476,16 @@ class ConsultaController extends Controller
 
         if (! $lote) {
             abort(404);
+        }
+
+        if (! $request->boolean('antiga') && EnsureAdmin::permite(app(AccountContext::class)->actor())) {
+            $fonte = $request->query('fonte');
+            $detalhe = is_string($fonte) && preg_match('/^\w+(?::[A-Z]{2})?$/D', $fonte) ? '/'.$fonte : '';
+            $destino = route('app.investigacao.estudio.index').'#consulta/'.$lote->id.$detalhe;
+
+            return $request->ajax() || $request->expectsJson()
+                ? response()->json(['redirect' => $destino])->header('Cache-Control', 'private, no-store')
+                : redirect()->to($destino);
         }
 
         // Busca processual nacional (20/11/2026): ~97 pesquisas viravam ~97 cards. A tela própria é
