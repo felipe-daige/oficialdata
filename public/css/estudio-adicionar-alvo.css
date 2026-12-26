@@ -167,7 +167,7 @@ body:has(#relatorios-container [data-estudio-alvos]) .gaveta:has(.alvoTela) :foc
 }
 .alvoTela .alvoVarios { padding: 10px 12px; align-items: center; }
 .alvoVarios .alvoIcone, .alvoMini { color: var(--icone); background: var(--icone-fundo); }
-.alvoMini { font-size: 11.5px; font-weight: 700; border-radius: 50%; }
+.alvoMini { font-size: 14px; font-weight: 700; border-radius: 50%; }
 .alvoCampo, .alvoTela .alvoInput {
   color: var(--ink);
   min-width: 0;

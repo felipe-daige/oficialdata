@@ -192,7 +192,7 @@
 #processos-page .acervo-carteira__linha--conserto { background:var(--ui-surface-muted); border-top:1px solid var(--ui-border); }
 .acervo-carteira__linha > span { min-width:0; }
 .acervo-carteira__cliente { display:flex; align-items:center; gap:12px; }
-.acervo-carteira__avatar { flex:0 0 36px; height:36px; border-radius:999px; display:inline-flex; align-items:center; justify-content:center; background:var(--ui-surface-strong); color:var(--ui-text-soft); font-size:13px; font-weight:700; }
+.acervo-carteira__avatar { flex:0 0 36px; height:36px; border-radius:999px; display:inline-flex; align-items:center; justify-content:center; background:var(--ui-surface-strong); color:var(--ui-text-soft); font-size:14px; font-weight:700; }
 .acervo-carteira__nome { min-width:0; display:flex; flex-direction:column; gap:2px; }
 .acervo-carteira__nome strong { font-size:15px; font-weight:600; line-height:1.35; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .acervo-carteira__linha small { display:block; font-size:13px; line-height:1.4; color:var(--ui-text-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
