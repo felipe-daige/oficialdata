@@ -15,7 +15,7 @@ beforeEach(function () {
     (new Database\Seeders\SubscriptionPlanSeeder)->run();
 });
 
-it('protege a tela e entrega o partial SPA somente para admin', function () {
+it('protege a tela e redireciona o admin para a gaveta', function () {
     $this->get('/app/admin/armazenamento')->assertRedirect(route('login'));
 
     $this->actingAs(User::factory()->create(['is_admin' => false]))
@@ -24,21 +24,19 @@ it('protege a tela e entrega o partial SPA somente para admin', function () {
 
     $admin = User::factory()->create(['is_admin' => true]);
     $resposta = $this->actingAs($admin)
-        ->get(route('app.admin.armazenamento.index'));
+        ->get(route('app.admin.sistema', ['gaveta' => 'armazenamento']));
     $resposta
         ->assertOk()
-        ->assertSee('Admin: Armazenamento')
+        ->assertSee('Armazenamento')
         ->assertSee('Capacidade física da VPS')
-        ->assertSee('usados de')
+        ->assertSee('Usado')->assertSee('Total')->assertSee('Livre')->assertSee('Ocupação')
         ->assertSee('Uso por conta');
-    expect($resposta->getContent())->toMatch('/class="[^"]*whitespace-nowrap[^"]*"[^>]*>Dentro da quota<\/span>/');
+    $resposta->assertSee('Quotas dos planos');
 
     $this->actingAs($admin)
         ->withHeader('X-Requested-With', 'XMLHttpRequest')
         ->get(route('app.admin.armazenamento.index'))
-        ->assertOk()
-        ->assertSee('Admin: Armazenamento')
-        ->assertDontSee('<!DOCTYPE html>', false);
+        ->assertRedirect(route('app.admin.sistema', ['gaveta' => 'armazenamento']));
 });
 
 it('soma as origens por conta e mantém paridade com meus arquivos', function () {
@@ -71,7 +69,7 @@ it('soma as origens por conta e mantém paridade com meus arquivos', function ()
         ->and($painel['resumo']['nao_atribuido_bytes'])->toBe(7);
 
     $this->actingAs($admin)
-        ->get(route('app.admin.armazenamento.index', ['q' => 'armazenamento@example.com']))
+        ->get(route('app.admin.sistema', ['gaveta' => 'armazenamento', 'q' => 'armazenamento@example.com']))
         ->assertOk()
         ->assertSee('Conta Alvo')
         ->assertDontSee('Outra Conta');

@@ -15,7 +15,7 @@
 
         <div class="flex flex-wrap gap-2 mb-4 text-sm">
             @foreach($filtros as $f)
-                <a data-admin-button="secondary" href="/app/admin/qualificacoes?status={{ $f }}"
+                <a data-admin-button="secondary" href="{{ route('app.admin.index', ['fila' => 'qualificacoes', 'detalhes' => 1, 'status' => $f]) }}"
                    class="px-3 py-1 rounded border adm-borda {{ $status === $f ? 'font-semibold adm-tinta adm-superficie' : 'adm-secundario' }}">{{ $f }}</a>
             @endforeach
         </div>
@@ -55,7 +55,7 @@
             <aside id="pedido-{{ $q->id }}" class="adm-form ac-card" style="border-left:3px solid var(--ui-action)">
                 <a data-admin-button="secondary" class="ac-btn" href="{{ request()->fullUrlWithQuery(['pedido'=>null]) }}">← Voltar à lista</a>
                 @if($q->account_id)<p class="ac-note">Conta #{{ $q->account_id }} · solicitante #{{ $q->user_id }}</p>@endif
-                @if($u)<div class="ac-actions"><a data-admin-button="secondary" class="ac-btn" href="/app/admin/usuarios/{{ $u->id }}">Abrir ficha da conta</a><a data-admin-button="secondary" class="ac-btn" href="/app/admin/consultas?user={{ $u->id }}&escopo=conta">Ver histórico da conta</a></div>@endif
+                @if($u)<div class="ac-actions"><a data-admin-button="secondary" class="ac-btn" href="{{ route('app.admin.cliente', $u) }}">Abrir ficha da conta</a><a data-admin-button="secondary" class="ac-btn" href="/app/admin/consultas?user={{ $u->id }}&escopo=conta">Ver histórico da conta</a></div>@endif
                 <div class="flex flex-wrap items-baseline justify-between gap-2">
                     <p class="text-sm font-semibold adm-tinta">#{{ $q->id }} · {{ $u?->name }} {{ $u?->sobrenome }} · {{ $u?->empresa }}</p>
                     <span class="px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color:#374151">{{ $q->status }}</span>

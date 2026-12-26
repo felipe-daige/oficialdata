@@ -143,7 +143,7 @@ class MensalidadeProvedorAdmin extends Notification implements ShouldQueue
         ]), $grave ? 'Ocorrência' : 'Situação'));
 
         return $mail
-            ->action('Registrar o pagamento', url('/app/admin/provedores'))
+            ->action('Registrar o pagamento', route('app.admin.dinheiro', ['gaveta' => 'caixa-mensalidades-'.$this->provedor]))
             ->line('Depois de pagar, registre no painel: é o registro que **destrava as fontes** e '
                 .'reinicia a contagem dos 30 dias.');
     }
@@ -180,6 +180,6 @@ class MensalidadeProvedorAdmin extends Notification implements ShouldQueue
             'A origem disse' => $this->evidencia,
         ]));
 
-        return $msg->link('Registrar pagamento', url('/app/admin/provedores'));
+        return $msg->link('Registrar pagamento', route('app.admin.dinheiro', ['gaveta' => 'caixa-mensalidades-'.$this->provedor]));
     }
 }

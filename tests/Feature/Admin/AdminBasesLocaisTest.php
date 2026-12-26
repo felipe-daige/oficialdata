@@ -81,6 +81,8 @@ it('mostra versão carregada, versão nova na origem, a falha em vermelho e a pr
     ]);
 
     $this->actingAs($this->admin)->get('/app/admin/bases-locais')
+        ->assertRedirect(route('app.admin.sistema'));
+    $this->get(route('app.admin.sistema', ['verificar-base' => 'pgfn']))
         ->assertOk()
         ->assertSee('Dívida Ativa (PGFN)')
         ->assertSee('06/2026')                       // posição carregada
@@ -178,7 +180,7 @@ it('lista pública publicada aparece com a data da versão e o tamanho em MB', f
         'iniciada_em' => now()->subMinutes(3), 'terminada_em' => now()->subMinutes(2), 'bytes' => 2000000, 'linhas' => 1234,
     ]);
 
-    $this->actingAs($this->admin)->get('/app/admin/bases-locais')
+    $this->actingAs($this->admin)->get(route('app.admin.sistema'))
         ->assertOk()
         ->assertSee('Sanções ONU')
         ->assertSee('05/12/2026')

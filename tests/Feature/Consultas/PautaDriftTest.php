@@ -197,17 +197,17 @@ it('pauta desativada continua na lista da tela do kit, marcada como inativa', fu
     $kit = kitDePauta($this->pauta, ['cadastro_pf'], 'inativa');
     ConsultaPauta::where('id', $this->pauta->id)->update(['ativo' => false]);
 
-    $this->actingAs($this->admin)->get("/app/admin/kits/{$kit->id}/editar")
+    $this->actingAs($this->admin)->get(route('app.admin.ofertas', ['kit' => $kit->id]))
         ->assertOk()->assertSee('inativa', false);
 });
 
 it('a grade de fontes é desabilitada e avisada quando o kit tem pauta', function () {
     $kit = kitDePauta($this->pauta, ['cadastro_pf'], 'grade');
 
-    $this->actingAs($this->admin)->get("/app/admin/kits/{$kit->id}/editar")
+    $this->actingAs($this->admin)->get(route('app.admin.ofertas', ['kit' => $kit->id]))
         ->assertOk()
         ->assertSee('as fontes vêm da pauta', false)
-        ->assertSee('id="kit-grade" disabled', false);
+        ->assertSee('id="kit-grade" class="adm-grade-fontes" disabled', false);
 });
 
 it('pauta:drift avisa a pergunta cuja cobertura declarada já não vale', function () {

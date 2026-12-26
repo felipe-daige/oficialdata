@@ -39,8 +39,8 @@ function fakeSaldoOnr(float $saldo): void
 it('abrir o painel NÃO consulta a origem — isso custava dinheiro por refresh', function () {
     fakeSaldoOnr(14.88);
 
-    $this->actingAs($this->admin)->get('/app/admin/fila-credito')->assertOk();
-    $this->actingAs($this->admin)->get('/app/admin/fila-credito')->assertOk();
+    $this->actingAs($this->admin)->get(route('app.admin.index', ['fila' => 'credito', 'detalhes' => 1]))->assertOk();
+    $this->actingAs($this->admin)->get(route('app.admin.index', ['fila' => 'credito', 'detalhes' => 1]))->assertOk();
 
     Http::assertNothingSent();
 });
@@ -60,7 +60,7 @@ it('a leitura fica em cache — recarregar a tela depois do botão não paga de 
     fakeSaldoOnr(76.98);
 
     $this->actingAs($this->admin)->post('/app/admin/fila-credito/ri_digital/saldo');
-    $this->actingAs($this->admin)->get('/app/admin/fila-credito')->assertOk()->assertSee('76,98');
+    $this->actingAs($this->admin)->get(route('app.admin.index', ['fila' => 'credito', 'detalhes' => 1]))->assertOk()->assertSee('76,98');
 
     Http::assertSentCount(1);
 });

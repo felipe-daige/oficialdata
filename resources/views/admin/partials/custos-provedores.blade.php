@@ -55,6 +55,7 @@
             <div class="ln"><div class="tx">{{ $linha['dia'] }}</div><strong>{{ Dinheiro::brl($linha['total']) }}</strong></div>
         @endforeach
     </details>
+    @php($rotulosCeat = ['direto' => 'Caminho próprio', 'revenda' => 'Revenda', 'nenhum' => 'Não emite'])
     <details class="bloco adm-item">
         <summary>Caminhos da CEAT por tribunal</summary>
         @foreach ($caixa['caminhosCeat'] as $linha)
@@ -62,7 +63,7 @@
                 <div class="tx">
                     <span class="dd">TRT{{ $linha['trt'] }}, {{ implode(', ', $linha['ufs']) }}</span>
                     @foreach (['fisica' => 'Física', 'digital' => 'Digital'] as $lado => $rotulo)
-                        <span class="rt">{{ $rotulo }}, {{ $linha[$lado]['caminho'] }}, {{ $linha[$lado]['nota'] }}</span>
+                        <span class="rt">{{ $rotulo }}, {{ $rotulosCeat[$linha[$lado]['caminho']] }}, {{ $linha[$lado]['nota'] }}</span>
                     @endforeach
                 </div>
             </div>

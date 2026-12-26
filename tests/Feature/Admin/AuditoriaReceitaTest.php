@@ -222,7 +222,7 @@ it('sem recorte de período a receita aprovada lista tudo', function () {
     expect($r['total'])->toBe(50.00)->and($r['linhas'])->toHaveCount(1);
 });
 
-it('o dashboard abre os dois modais de auditoria com as linhas que somam cada card', function () {
+it('Dinheiro mostra a auditoria do MRR e da receita com as linhas que somam os totais', function () {
     $admin = User::factory()->create(['email' => 'op@gmail.com', 'is_admin' => true]);
     assinarPlanoTeste($admin, 'enterprise');
 
@@ -241,13 +241,13 @@ it('o dashboard abre os dois modais de auditoria com as linhas que somam cada ca
         'created_at' => now()->subDay(), 'updated_at' => now(),
     ]);
 
-    $html = \Pest\Laravel\actingAs($admin)->get('/app/admin/central')->assertOk()->getContent();
+    $html = \Pest\Laravel\actingAs($admin)->get(route('app.admin.dinheiro', ['gaveta' => 'receita']))->assertOk()->getContent();
 
     // O card grande passa a valer só o cliente; a conta de operador e a vencida ficam visíveis,
     // mas fora da soma — é a diferença entre auditar e esconder.
     expect($html)
-        ->toContain('modal-auditoria-mrr')
-        ->toContain('modal-auditoria-receita')
+        ->toContain('MRR confirmado')
+        ->toContain('Auditoria de receita')
         ->toContain('Clientes pagantes')
         ->toContain('Contas internas')
         ->toContain('Vencidas')

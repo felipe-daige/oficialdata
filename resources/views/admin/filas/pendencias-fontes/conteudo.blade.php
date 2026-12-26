@@ -11,7 +11,7 @@
     $nomeFonte = fn (string $f) => config("consultas.fonte_nome.{$f}", $f);
     $totalGeral = (int) $contagemStatus->sum();
     $filtrado = $filtroStatus !== ConsultaPendencia::STATUS_AGUARDANDO || $filtroFonte !== '';
-    $url = fn (array $q) => route('app.admin.pendencias-fontes.index', array_filter(
+    $url = fn (array $q) => route('app.admin.index', ['fila' => 'pendencias-fontes', 'detalhes' => 1] + array_filter(
         array_merge(['status' => $filtroStatus, 'fonte' => $filtroFonte], $q),
         fn ($v) => $v !== '' && $v !== null,
     ));
@@ -99,8 +99,10 @@
             </dl>
 
             {{-- Filtros: status em chips (1 toque), fonte em select que aplica ao trocar. --}}
-            <form method="GET" action="{{ route('app.admin.pendencias-fontes.index') }}"
+            <form method="GET" action="{{ route('app.admin.index') }}"
                   class="flex flex-col md:flex-row md:items-center gap-3" aria-label="Filtros">
+                <input type="hidden" name="fila" value="pendencias-fontes">
+                <input type="hidden" name="detalhes" value="1">
                 <nav class="pf-chips" aria-label="Status">
                     @foreach(array_merge(['todas' => 'Todas'], $statusLabels) as $valor => $rotulo)
                         <a href="{{ $url(['status' => $valor]) }}" class="pf-chip"
@@ -120,7 +122,7 @@
                 </select>
                 <noscript><button data-admin-button="secondary" class="pf-btn">Filtrar</button></noscript>
                 @if($filtrado)
-                    <a href="{{ route('app.admin.pendencias-fontes.index') }}" class="pf-btn pf-btn--texto">Limpar filtros</a>
+                    <a href="{{ route('app.admin.index', ['fila' => 'pendencias-fontes', 'detalhes' => 1]) }}" class="pf-btn pf-btn--texto">Limpar filtros</a>
                 @endif
             </form>
 
@@ -146,7 +148,7 @@
                     <div class="px-4 py-10 text-center">
                         <p class="text-sm adm-tinta">Nenhuma pendência com estes filtros.</p>
                         @if($filtrado)
-                            <a href="{{ route('app.admin.pendencias-fontes.index') }}"
+                            <a href="{{ route('app.admin.index', ['fila' => 'pendencias-fontes', 'detalhes' => 1]) }}"
                                class="inline-block mt-2 text-sm font-semibold" style="color: var(--ui-action)">Ver as que aguardam</a>
                         @endif
                     </div>

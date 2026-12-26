@@ -29,7 +29,7 @@ it('bloqueia não-admin (403) e lista para admin', function () {
         ->get('/app/admin/certidoes-quarentena')->assertForbidden();
 
     actingAs(User::factory()->create(['is_admin' => true]))
-        ->get('/app/admin/certidoes-quarentena')->assertOk()->assertSee('quarentena');
+        ->get(route('app.admin.index', ['fila' => 'certidoes-quarentena', 'detalhes' => 1]))->assertOk()->assertSee('quarentena');
 });
 
 it('casar finaliza o pedido pelo caminho comum (certidoes + notifica) e resolve o item', function () {

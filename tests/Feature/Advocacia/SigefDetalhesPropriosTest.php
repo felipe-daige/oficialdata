@@ -41,7 +41,7 @@ it('admin distingue custo do captcha base comercial e preço de venda das duas f
         'rpa.token' => 'teste', 'rpa.ativo' => true]);
     $admin = App\Models\User::factory()->create(['is_admin' => true]);
     foreach (['sigef_parcelas', 'sigef_detalhes_parcela'] as $chave) {
-        $this->actingAs($admin)->get('/app/admin/fontes/'.$chave.'/edicao')->assertOk()
+        $this->actingAs($admin)->get(route('app.admin.fontes', ['fonte' => $chave]))->assertOk()
             ->assertSee('Fonte própria OficialData')->assertSee('USD 0.006')->assertSee('USD 0.024')
             ->assertSee('Base comercial para cobrança ao custo')->assertSee('R$ 0,00')
             ->assertSee('Falhas também podem consumir tarefas');
@@ -50,7 +50,7 @@ it('admin distingue custo do captcha base comercial e preço de venda das duas f
     }
     config(['sigef.provider' => 'infosimples', 'sigef.detalhes.provider' => 'infosimples']);
     foreach (['sigef_parcelas', 'sigef_detalhes_parcela'] as $chave) {
-        $this->actingAs($admin)->get('/app/admin/fontes/'.$chave.'/edicao')->assertOk()
+        $this->actingAs($admin)->get(route('app.admin.fontes', ['fonte' => $chave]))->assertOk()
             ->assertDontSee('Fonte própria OficialData');
     }
 });

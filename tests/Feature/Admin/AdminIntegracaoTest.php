@@ -26,9 +26,9 @@ it('admin abre o índice', function () {
 
 // A tela de Integrações foi absorvida por /app/admin/fontes: o endereço antigo redireciona em vez
 // de 404, porque estava linkado em e-mail de alerta e em bookmark de operador.
-it('endereço antigo de integrações redireciona para fontes', function () {
+it('endereço antigo de integrações redireciona para a saúde das fontes', function () {
     actingAs(adminIntegUser())->get('/app/admin/integracoes')
-        ->assertRedirect(route('app.admin.fontes.index'));
+        ->assertRedirect(route('app.admin.sistema', ['gaveta' => 'saude-fontes']));
 });
 
 it('admin atualiza status e mensagem e grava atualizado_por', function () {

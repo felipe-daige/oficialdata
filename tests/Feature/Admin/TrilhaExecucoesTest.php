@@ -71,7 +71,7 @@ it('a tela da trilha mostra o bloco com o pedido sem cliente em destaque', funct
     $this->actingAs($admin)->get(route('app.admin.consultas', ['aba' => 'fora']))
         ->assertOk()
         // O nome leva à trilha detalhada da pessoa, não à lista compacta da tela nova.
-        ->assertSee('href="'.route('app.admin.consultas.trilha', ['user' => $dono->id]).'"', false)
+        ->assertSee('href="'.e(route('app.admin.consultas', ['gaveta' => 'trilha', 'user' => $dono->id])).'"', false)
         ->assertSee('Fora de pedido: chamadas a fornecedor sem pedido nem monitoramento')
         ->assertSee('SEM CLIENTE')
         ->assertSee('Linha de comando: tinker')

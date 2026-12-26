@@ -108,8 +108,8 @@ class PaletteRegistry
         $itens[] = ['label' => 'Marketing: Materiais comerciais', 'href' => '/app/marketing/materiais', 'grupo' => 'Marketing', 'keywords' => ['proposta', 'catálogo'], 'gate' => 'marketing'];
         $itens[] = ['label' => 'Marketing: Funil', 'href' => '/app/marketing/funil', 'grupo' => 'Marketing', 'keywords' => ['funil', 'conversao', 'origem', 'persona', 'metrica', 'lead'], 'gate' => 'marketing'];
 
-        $itens[] = ['label' => 'Admin: Visão Geral', 'href' => '/app/admin', 'grupo' => 'Admin', 'keywords' => ['console', 'analytics'], 'gate' => 'admin'];
-        $itens[] = ['label' => 'Admin: Usuários', 'href' => '/app/admin/clientes', 'grupo' => 'Admin', 'keywords' => ['console', 'contas'], 'gate' => 'admin'];
+        $itens[] = ['label' => 'Admin: Hoje', 'href' => '/app/admin', 'grupo' => 'Admin', 'keywords' => ['console', 'analytics'], 'gate' => 'admin'];
+        $itens[] = ['label' => 'Admin: Clientes', 'href' => '/app/admin/clientes', 'grupo' => 'Admin', 'keywords' => ['console', 'contas'], 'gate' => 'admin'];
         $itens[] = ['label' => 'Admin: Comercial', 'href' => '/app/admin/ofertas#ofertas-parametros', 'grupo' => 'Admin', 'keywords' => ['precos', 'parametros', 'override'], 'gate' => 'admin'];
         $itens[] = ['label' => 'Admin: Planos', 'href' => '/app/admin/ofertas', 'grupo' => 'Admin', 'keywords' => ['assinatura', 'subscription plans', 'capabilities', 'limites'], 'gate' => 'admin'];
         $itens[] = ['label' => 'Admin: Preço por fonte', 'href' => '/app/admin/fontes', 'grupo' => 'Admin', 'keywords' => ['fonte precos', 'a la carte', 'consulta', 'ativar'], 'gate' => 'admin'];

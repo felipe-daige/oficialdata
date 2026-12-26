@@ -165,14 +165,14 @@ it('consulta pendurada vira linha bloqueante com link para resolver', function (
     preg_match('/<div class="ln"[^>]*data-fila="pendencias-fontes".*?<\/a>\s*<\/div>/s', $html, $linha);
     expect($linha[0] ?? '')->toContain('Consultas penduradas')
         ->toContain('class="chip rs"')
-        ->toContain('href="'.url('/app/admin/pendencias-fontes').'"')
+        ->toContain('href="'.e(route('app.admin.index', ['fila' => 'pendencias-fontes', 'detalhes' => 1])).'"')
         ->toContain('data-abrir="fila-pendencias-fontes"');
 
     $gaveta = hojeTrecho($html, 'dialog', 'fila-pendencias-fontes');
     expect($gaveta)->toContain(e(\App\Support\NomeFonte::de('cnd_federal')))
         ->toContain('R$'."\u{A0}".'6,00 retidos')
         ->toContain('Resolver')
-        ->toContain('href="'.url('/app/admin/pendencias-fontes').'"');
+        ->toContain('href="'.e(route('app.admin.index', ['fila' => 'pendencias-fontes', 'detalhes' => 1])).'"');
 });
 
 it('fila que não bloqueia leva chip âmbar', function () {

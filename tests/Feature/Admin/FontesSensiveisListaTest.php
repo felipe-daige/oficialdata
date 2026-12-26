@@ -65,14 +65,14 @@ it('conta as duas quando as duas foram liberadas', function () {
     expect((int) linhaDe($dono->id)->sensiveis_liberadas)->toBe(2);
 });
 
-it('mostra o selo de liberado na tela da lista', function () {
+it('mostra o selo de liberado na ficha da conta', function () {
     [$admin, $dono] = listaAdminCom(['investigativa_cpf']);
 
-    $this->actingAs($admin)->get('/app/admin/usuarios')->assertOk()->assertSee('Sensíveis 1');
+    $this->actingAs($admin)->get(route('app.admin.cliente', $dono))->assertOk()->assertSee('1 liberada')->assertSee('Fontes sensíveis desta conta');
 });
 
-it('mostra o selo de gated na tela da lista', function () {
+it('mostra o selo de gated na ficha da conta', function () {
     [$admin, $dono] = listaAdminCom([]);
 
-    $this->actingAs($admin)->get('/app/admin/usuarios')->assertOk()->assertSee('Sensíveis -');
+    $this->actingAs($admin)->get(route('app.admin.cliente', $dono))->assertOk()->assertSee('Nenhuma liberada')->assertSee('Fontes sensíveis desta conta');
 });

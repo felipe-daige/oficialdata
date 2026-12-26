@@ -796,8 +796,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            // A sidebar fica fora de #app. Console e Comunicação compartilham a árvore
-            // AdminNav do ator; cruzar para o produto exige carregar o layout completo.
+            // A sidebar fica fora de #app. Entre áreas com menus distintos, carregue
+            // o layout inteiro para atualizar a navegação.
             // As permissões continuam sendo verificadas nas rotas.
             const cascaDoCaminho = (path) => /^\/app\/(admin|marketing|whatsapp)(?:\/|$)/.test(path)
                 ? 'console' : 'cliente';

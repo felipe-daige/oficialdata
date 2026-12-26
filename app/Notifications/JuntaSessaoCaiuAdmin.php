@@ -155,7 +155,7 @@ class JuntaSessaoCaiuAdmin extends Notification implements ShouldQueue
             $mensagem->line($this->passos());
         }
 
-        return $mensagem->action('Abrir painel de sessões', url('/app/admin/sessoes'));
+        return $mensagem->action('Abrir painel de sessões', route('app.admin.fontes', ['ver' => 'inventario']));
     }
 
     public function toTelegram(object $notifiable): Mensagem
@@ -166,6 +166,6 @@ class JuntaSessaoCaiuAdmin extends Notification implements ShouldQueue
         )
             ->linha($this->abertura())
             ->linha(implode("\n", $this->porAlvo()) ?: ($this->motivo === 'recuperou' ? 'Incidente encerrado.' : 'Preserve o Chrome e confira o motivo antes de agir.'))
-            ->linha('Painel: '.url('/app/admin/sessoes'));
+            ->linha('Painel: '.route('app.admin.fontes', ['ver' => 'inventario']));
     }
 }

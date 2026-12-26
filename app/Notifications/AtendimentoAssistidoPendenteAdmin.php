@@ -88,7 +88,7 @@ class AtendimentoAssistidoPendenteAdmin extends Notification implements ShouldQu
             $mail->line("Portal da origem: {$this->portal}");
         }
 
-        return $mail->action('Abrir a fila', url('/app/admin/atendimento-assistido'));
+        return $mail->action('Abrir a fila', route('app.admin.index', ['fila' => 'assistido', 'detalhes' => 1]));
     }
 
     public function toTelegram(object $notifiable): Mensagem
@@ -103,6 +103,6 @@ class AtendimentoAssistidoPendenteAdmin extends Notification implements ShouldQu
             'Onde' => $this->balcao !== '' ? $this->balcao : null,
         ]));
 
-        return $msg->link('Abrir a fila', url('/app/admin/atendimento-assistido'));
+        return $msg->link('Abrir a fila', route('app.admin.index', ['fila' => 'assistido', 'detalhes' => 1]));
     }
 }

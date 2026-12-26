@@ -124,7 +124,7 @@ it('o painel conta a conversa que parou sem resultado como lacuna', function () 
     $pedido($emCurso, false, 5);
 
     $admin = User::factory()->create(['is_admin' => true]);
-    $resposta = $this->actingAs($admin)->get('/app/admin/assistente/pedidos')->assertOk();
+    $resposta = $this->actingAs($admin)->get(route('app.admin.sistema', ['gaveta' => 'clara-pedidos']))->assertOk();
 
-    expect($resposta->viewData('lacunas'))->toContain(['lacuna' => 'parou_sem_resultado', 'total' => 1]);
+    expect($resposta->viewData('claraPedidos')['lacunas'])->toContain(['lacuna' => 'parou_sem_resultado', 'total' => 1]);
 });

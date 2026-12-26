@@ -32,7 +32,7 @@ O dossiê traz só agregados e chaves de fonte, sem documentos. Aprovar não env
                 </div>
                 <p class="text-sm adm-secundario break-words">{{ $alvo->email }}@if($alvo->telefone) · {{ $alvo->telefone }}@endif · conta criada em {{ $dossie['conta_criada_em'] }}</p>
                 <p class="text-sm mt-2">
-                    <a href="/app/admin/usuarios/{{ $alvo->id }}" class="underline">Abrir ficha da conta</a>
+                    <a href="{{ route('app.admin.cliente', $alvo) }}" class="underline">Abrir ficha da conta</a>
                     · <a href="/app/admin/consultas?user={{ $alvo->id }}&escopo=conta" class="underline">Histórico de consultas</a>
                 </p>
             </section>

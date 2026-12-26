@@ -1334,6 +1334,12 @@ Route::middleware([
             // Ofertas do admin novo (entrega 3): planos, comparativo, kits, perguntas e pautas, parâmetros e materiais.
             Route::get('/ofertas', \App\Http\Controllers\Admin\OfertasController::class)->name('ofertas');
             Route::get('/busca', \App\Http\Controllers\Admin\BuscaController::class)->name('busca');
+            // Favoritos do contexto antigo seguem a mesma resolução de titular da ficha.
+            Route::get('/contexto/{tipo}/{id}', function (string $tipo, int $id) {
+                $user = $tipo === 'conta' ? \App\Models\Account::findOrFail($id)->owner_user_id : $id;
+
+                return redirect()->route('app.admin.cliente', $user);
+            })->whereIn('tipo', ['conta', 'pessoa'])->whereNumber('id')->name('contexto');
             Route::get('/usuarios', function (\Illuminate\Http\Request $request) {
                 $pessoa = $request->integer('pessoa');
                 $conta = $request->integer('conta');

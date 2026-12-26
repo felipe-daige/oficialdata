@@ -49,7 +49,7 @@ class FilaOperacionalService
                 'rotulo' => 'Pedidos de trial',
                 'quantidade' => \App\Models\TrialQualificacao::aguardando()->count(),
                 'detalhe' => 'Aprovação manual, sem concessão de saldo',
-                'rota' => route('app.admin.qualificacoes.index'),
+                'rota' => route('app.admin.index', ['fila' => 'qualificacoes', 'detalhes' => 1]),
                 'bloqueante' => false,
             ],
             [
@@ -59,7 +59,7 @@ class FilaOperacionalService
                 'detalhe' => $penduradas > 0
                     ? \App\Support\Dinheiro::brl($retido).' retidos aguardando entrega ou estorno'
                     : 'nenhum valor de cliente retido',
-                'rota' => route('app.admin.pendencias-fontes.index'),
+                'rota' => route('app.admin.index', ['fila' => 'pendencias-fontes', 'detalhes' => 1]),
                 'bloqueante' => true,
             ],
             [
@@ -74,7 +74,7 @@ class FilaOperacionalService
                     ? $foraDoAr['fora'].' fora do ar · '.$foraDoAr['instaveis'].' instável(is) · '
                         .$foraDoAr['publicadas_fora'].' publicada(s) no catálogo e bloqueada(s)'
                     : 'todas as origens respondendo',
-                'rota' => route('app.admin.fontes.index'),
+                'rota' => route('app.admin.fontes', ['estado' => 'problema']),
                 'bloqueante' => $foraDoAr['fora'] > 0,
             ],
             [
@@ -84,7 +84,7 @@ class FilaOperacionalService
                 'detalhe' => $quarentena > 0
                     ? 'PDF de tribunal já pago sem pedido identificado'
                     : 'tudo que chegou casou sozinho',
-                'rota' => route('app.admin.certidoes-quarentena.index'),
+                'rota' => route('app.admin.index', ['fila' => 'certidoes-quarentena', 'detalhes' => 1]),
                 'bloqueante' => true,
             ],
             [
@@ -92,7 +92,7 @@ class FilaOperacionalService
                 'rotulo' => 'Pendências vencidas',
                 'quantidade' => $vencidas,
                 'detalhe' => $abertas.' aberta(s) no total',
-                'rota' => route('app.admin.pendencias.index'),
+                'rota' => route('app.admin.index', ['fila' => 'pendencias', 'detalhes' => 1]),
                 'bloqueante' => true,
             ],
             [
@@ -104,7 +104,7 @@ class FilaOperacionalService
                 'detalhe' => $rotulos > 0
                     ? 'já notificam como relevante; triar reduz ruído no alerta'
                     : 'vocabulário todo classificado',
-                'rota' => route('app.admin.movimentacao-rotulos.index'),
+                'rota' => route('app.admin.sistema', ['gaveta' => 'rotulos']),
                 'bloqueante' => false,
             ],
         ];

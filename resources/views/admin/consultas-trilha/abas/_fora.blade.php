@@ -35,7 +35,7 @@
                                     @include('admin.consultas-trilha._quem', ['ator' => (object) ['id' => $ex->ator_id, 'nome' => $ex->ator_nome, 'email' => $ex->ator_email, 'membro' => $ex->ator_membro],
                                         'dono' => (object) ['id' => $ex->quem_id, 'nome' => $ex->quem_nome, 'email' => $ex->quem_email], 'semAutor' => null, 'aba' => 'fora'])
                                 @elseif($ex->quem_id !== null)
-                                    <a href="{{ route('app.admin.consultas.trilha', ['user' => $ex->quem_id]) }}" class="adm-tinta hover:underline">{{ $ex->quem_nome }}</a>
+                                    <a href="{{ route('app.admin.consultas', ['gaveta' => 'trilha'] + ['user' => $ex->quem_id]) }}" class="adm-tinta hover:underline">{{ $ex->quem_nome }}</a>
                                     <div class="text-sm adm-secundario">{{ $ex->quem_email }}@if($ex->categoria === 'interno') · interno @endif</div>
                                     @if($_planoFora = ($planos ?? [])[$ex->quem_id] ?? null)
                                         <div class="text-sm adm-secundario">@include('admin.consultas-trilha._plano', ['plano' => $_planoFora])</div>

@@ -143,7 +143,7 @@ it('lista os pedidos para o admin', function () {
     $this->post('/consulta/'.CNPJ_REMOCAO.'/remocao', pedidoValido());
     $admin = User::factory()->create(['is_admin' => true]);
 
-    $this->actingAs($admin)->get('/app/admin/remocoes-lgpd')->assertOk()
+    $this->actingAs($admin)->get(route('app.admin.index', ['fila' => 'lgpd', 'detalhes' => 1]))->assertOk()
         ->assertSee('MARIA DA SILVA SOUZA')
         ->assertSee('maria@exemplo.com.br');
 });

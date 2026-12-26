@@ -20,7 +20,7 @@
 @component('admin.partials.gaveta', ['id' => $idGaveta, 'titulo' => $pessoa['nome'], 'icone' => 'equipe'])
     <div class="adm-estado">
         <span class="dd">{{ $pessoa['papel'] }}</span>
-        <span class="rt">{!! str_replace('@', '<wbr>@', e($u->email)) !!} · <span class="nq">{{ $telefone !== '' ? $telefone : 'sem celular' }}</span></span>
+        <span class="rt">{!! str_replace('@', '<wbr>@', e($u->email)) !!} <span class="nq">{{ $telefone !== '' ? $telefone : 'Sem telefone' }}</span></span>
         <div class="ficha-chips">
             @if ($u->telefone_verificado_em)
                 <span class="chip ok">Celular confirmado em {{ \App\Support\HoraBr::de($u->telefone_verificado_em, 'd/m/Y') }}</span>
@@ -34,7 +34,12 @@
                 <span class="chip rs">Suspeita</span>
             @endif
             @if ($u->bloqueado_em)
-                <span class="chip rs">Bloqueada</span>
+                <span class="chip rs">Bloqueada desde {{ \App\Support\HoraBr::de($u->bloqueado_em, 'd/m/Y') }}</span>
+            @else
+                <span class="chip ok">Ativa</span>
+            @endif
+            @if (! $ehDono && $dono->bloqueado_em)
+                <span class="chip rs">Responsável da conta bloqueado</span>
             @endif
             @if ($u->is_admin)
                 <span class="chip ci">Admin</span>
@@ -77,6 +82,7 @@
         </div>
     </form>
     @slot('rodape')
+        <a class="ac" href="{{ route('app.admin.consultas', ['gaveta' => 'trilha', 'user' => $u->id, 'escopo' => 'pessoa']) }}">Ver trilha da pessoa</a>
         <a class="ac" href="{{ route('app.admin.cliente', ['user' => $u->id, 'editar' => $u->id]) }}">Editar cadastro</a>
         <button type="button" class="ac" data-fechar>Fechar</button>
     @endslot

@@ -118,7 +118,7 @@ it('a trilha do admin diz a tela do pedido, e não chuta a de lote sem registro'
         ]);
     }
 
-    $html = $this->actingAs($admin)->get('/app/admin/consultas?user='.$user->id)->assertOk()->getContent();
+    $html = $this->actingAs($admin)->get(route('app.admin.consultas', ['gaveta' => 'trilha', 'user' => $user->id]))->assertOk()->getContent();
 
     expect($html)->toContain('via Processos')->toContain('via tela não registrada');
 

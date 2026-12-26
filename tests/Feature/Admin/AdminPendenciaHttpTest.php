@@ -26,7 +26,7 @@ it('bloqueia não-admin no índice de pendências', function () {
 });
 
 it('admin abre o índice', function () {
-    actingAs(adminUser())->get('/app/admin/pendencias')->assertOk();
+    actingAs(adminUser())->get('/app/admin/pendencias')->assertRedirect('/app/admin?fila=pendencias&detalhes=1');
 });
 
 it('cria pendência com criado_por do admin logado', function () {
@@ -51,14 +51,14 @@ it('índice ordena vencidas antes de futuras', function () {
     $a = adminUser();
     novaPendencia($a, ['titulo' => 'futura', 'lembrar_em' => now()->addMonth()]);
     novaPendencia($a, ['titulo' => 'vencida', 'lembrar_em' => now()->subMonth()]);
-    $html = actingAs($a)->get('/app/admin/pendencias')->getContent();
+    $html = actingAs($a)->get('/app/admin?fila=pendencias&detalhes=1')->getContent();
     expect(strpos($html, 'vencida'))->toBeLessThan(strpos($html, 'futura'));
 });
 
 it('renderiza form, badge de vencida e botão resolver', function () {
     $a = adminUser();
     novaPendencia($a, ['titulo' => 'pend vencida', 'lembrar_em' => now()->subDay()]);
-    $html = actingAs($a)->get('/app/admin/pendencias')->assertOk()->getContent();
+    $html = actingAs($a)->get('/app/admin?fila=pendencias&detalhes=1')->assertOk()->getContent();
     expect($html)->toContain('pend vencida');
     expect($html)->toContain('vencida em');
     expect($html)->toContain(route('app.admin.pendencias.store'));
@@ -100,9 +100,9 @@ it('bloqueia não-admin de resolver', function () {
 it('nav admin mostra aba pendencias e badge de vencidas', function () {
     $a = adminUser();
     novaPendencia($a, ['titulo' => 'pend no badge', 'lembrar_em' => now()->subDay()]);
-    $html = actingAs($a)->get('/app/admin/pendencias')->assertOk()->getContent();
-    expect($html)->toContain('/app/admin/pendencias');   // aba presente
-    expect($html)->toMatch('/admin-tabs__count" style="background-color: #dc2626/'); // badge de vencida (hex inline: compatibilidade Tailwind v4)
+    $html = actingAs($a)->get('/app/admin?fila=pendencias&detalhes=1')->assertOk()->getContent();
+    expect($html)->toContain('data-fila="pendencias"')
+        ->toMatch('/data-fila="pendencias".*?class="chip rs">1<\/span>/s');
 });
 
 it('move tarefas entre etapas e mantém a trilha de conclusão', function () {
@@ -128,7 +128,7 @@ it('valida a etapa e impede edição por não admin', function () {
     expect($p->fresh()->status)->toBe('aberta');
 });
 
-it('edita contexto sem alterar autor ou etapa e renderiza todas as colunas via SPA', function () {
+it('edita contexto sem alterar autor ou etapa e renderiza todas as colunas em Hoje', function () {
     $a = adminUser();
     $p = novaPendencia($a, ['status' => 'em_revisao']);
     actingAs($a)->patchJson("/app/admin/pendencias/{$p->id}", [
@@ -137,7 +137,7 @@ it('edita contexto sem alterar autor ou etapa e renderiza todas as colunas via S
     ])->assertOk();
     expect($p->fresh()->criado_por)->toBe($a->id);
     expect($p->fresh()->status)->toBe('em_revisao');
-    actingAs($a)->get('/app/admin/pendencias', ['X-Requested-With' => 'XMLHttpRequest'])
+    actingAs($a)->get('/app/admin?fila=pendencias&detalhes=1')
         ->assertOk()->assertSee('Revisar importação')->assertSee('Validar totais')
         ->assertSee('Backlog')->assertSee('Em desenvolvimento')->assertSee('Em revisão')->assertSee('Concluído');
 });

@@ -20,6 +20,10 @@ final class NavegacaoComunicacao
             ];
         }
 
+        if ($ator?->is_admin) {
+            $itens['novidades'] = ['Novidades', route('app.admin.sistema', ['gaveta' => 'novidades'], absolute: false)];
+        }
+
         return $itens;
     }
 }

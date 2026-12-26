@@ -18,27 +18,18 @@ it('nega acesso a usuário não-admin (403)', function () {
     actingAs($user)->get('/app/admin/comercial')->assertForbidden();
 });
 
-it('permite acesso ao admin e lista os parâmetros', function () {
-    $admin = User::factory()->create(['is_admin' => true]);
-
-    actingAs($admin)
-        ->get('/app/admin/comercial')
-        ->assertOk()
-        ->assertSee('Parâmetros comerciais')
-        ->assertSee('Depósito mínimo (R$)')
-        ->assertDontSee('Preço Compliance (R$)');
+it('redireciona o admin de Comercial para Ofertas', function () {
+    actingAs(User::factory()->create(['is_admin' => true]))->get('/app/admin/comercial')
+        ->assertRedirect(route('app.admin.ofertas'));
 });
 
-it('renderiza o painel comercial no design system e em largura total', function () {
-    $admin = User::factory()->create(['is_admin' => true]);
-
-    actingAs($admin)
-        ->get('/app/admin/comercial')
+it('mostra o editor de depósito mínimo na gaveta de parâmetros de Ofertas', function () {
+    actingAs(User::factory()->create(['is_admin' => true]))->get(route('app.admin.ofertas'))
         ->assertOk()
-        ->assertSee('class="admin-page w-full max-w-none', false)
-        ->assertDontSee('max-w-5xl', false)
-        ->assertSee('Parâmetros globais')
-        ->assertSee('auth-control', false);
+        ->assertSee('Parâmetros')
+        ->assertSee('Depósito mínimo')
+        ->assertSee('id="parametro-minimum_deposit"', false)
+        ->assertSee(route('app.admin.comercial.update', 'minimum_deposit'), false);
 });
 
 it('admin grava override e o PricingCatalogService passa a lê-lo', function () {

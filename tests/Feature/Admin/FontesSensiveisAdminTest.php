@@ -89,7 +89,7 @@ it('mostra as caixas das fontes sensíveis na ficha', function () {
     $conta->forceFill(['fontes_sensiveis_liberadas' => ['investigativa_cpf' => ['em' => now()->toIso8601String(), 'por' => $admin->id]]])->save();
 
     $this->actingAs($admin)
-        ->get("/app/admin/usuarios/{$dono->id}")
+        ->get(route('app.admin.cliente', $dono))
         ->assertOk()
         ->assertSee('investigativa_cpf')
         ->assertSee('titular_telefone');

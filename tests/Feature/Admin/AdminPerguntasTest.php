@@ -126,7 +126,7 @@ it('editar o texto de pergunta derivada vale em CatalogoPerguntas sem deploy', f
 });
 
 it('avisa na tela de criacao que a chave sobrescreve derivada', function () {
-    $this->actingAs($this->admin)->get('/app/admin/perguntas/novo')
+    $this->actingAs($this->admin)->get('/app/admin/ofertas?pergunta=novo')
         ->assertOk()->assertSee('sobrescreve');
 });
 
@@ -152,11 +152,11 @@ it('aceita o token {uf} como pergunta de pauta e grava na ordem', function () {
 it('lista perguntas e pautas e abre a edicao', function () {
     $this->seed(ConsultaPerguntaSeeder::class);
 
-    $this->actingAs($this->admin)->get('/app/admin/perguntas')->assertOk()->assertSee('Perguntas');
+    $this->actingAs($this->admin)->get('/app/admin/ofertas?gaveta=perguntas')->assertOk()->assertSee('Perguntas');
     $id = ConsultaPergunta::first()->id;
-    $this->actingAs($this->admin)->get("/app/admin/perguntas/{$id}/editar")->assertOk();
+    $this->actingAs($this->admin)->get("/app/admin/perguntas/{$id}/editar")->assertRedirect(route('app.admin.ofertas', ['pergunta' => $id]));
     $pid = ConsultaPauta::first()->id;
-    $this->actingAs($this->admin)->get("/app/admin/perguntas/pautas/{$pid}/editar")->assertOk();
+    $this->actingAs($this->admin)->get("/app/admin/perguntas/pautas/{$pid}/editar")->assertRedirect(route('app.admin.ofertas', ['pauta' => $pid]));
 });
 
 it('nega acesso a quem nao e admin', function () {
@@ -182,12 +182,12 @@ it('recusa token de pauta fora do formato prefixo_{uf}', function () {
 });
 
 it('lista as derivadas, pre-enche o corrigir esta e a gravacao vale no catalogo', function () {
-    $this->actingAs($this->admin)->get('/app/admin/perguntas')
+    $this->actingAs($this->admin)->get('/app/admin/ofertas?gaveta=perguntas')
         ->assertOk()->assertSee('Derivadas do catálogo')->assertSee('certidoes_tjgo_outras')
         ->assertSee('corrigir=certidoes_tjgo_outras', false);
 
     $d = app(CatalogoPerguntas::class)->de('certidoes_tjgo_outras');
-    $this->actingAs($this->admin)->get('/app/admin/perguntas/novo?corrigir=certidoes_tjgo_outras')
+    $this->actingAs($this->admin)->get('/app/admin/ofertas?pergunta=novo&corrigir=certidoes_tjgo_outras')
         ->assertOk()
         ->assertSee('value="certidoes_tjgo_outras"', false)
         ->assertSee($d->rotulo)
@@ -201,11 +201,11 @@ it('lista as derivadas, pre-enche o corrigir esta e a gravacao vale no catalogo'
 
     expect(app(CatalogoPerguntas::class)->de('certidoes_tjgo_outras')->texto)->toBe('Texto novo do TJGO?');
     // Corrigida, deixa de ser listada como derivada sem linha.
-    $this->actingAs($this->admin)->get('/app/admin/perguntas')->assertDontSee('corrigir=certidoes_tjgo_outras', false);
+    $this->actingAs($this->admin)->get('/app/admin/ofertas?gaveta=perguntas')->assertDontSee('corrigir=certidoes_tjgo_outras', false);
 });
 
 it('corrigir derivada de tribunal pre-seleciona o eixo justica e grava', function () {
-    $resp = $this->actingAs($this->admin)->get('/app/admin/perguntas/novo?corrigir=certidoes_tjgo_outras')->assertOk();
+    $resp = $this->actingAs($this->admin)->get('/app/admin/ofertas?pergunta=novo&corrigir=certidoes_tjgo_outras')->assertOk();
     expect($resp->getContent())->toMatch('/<option value="justica"\s+selected/');
 
     $d = app(CatalogoPerguntas::class)->de('certidoes_tjgo_outras');
@@ -271,8 +271,8 @@ it('preserva em silencio-zero a fonte da derivada que o catalogo nao lista', fun
     expect($d)->not->toBeNull();
     $orfas = array_values(array_filter($d->fontes, fn ($f) => ! isset($catalogo[$f])));
 
-    $this->actingAs($this->admin)->get('/app/admin/perguntas/novo?corrigir='.$d->chave)
-        ->assertOk()->assertSee($orfas[0])->assertSee('não é editável aqui');
+    $this->actingAs($this->admin)->get('/app/admin/ofertas?pergunta=novo&corrigir='.$d->chave)
+        ->assertOk()->assertSee($orfas[0])->assertSee('Fontes fora do catálogo, somente leitura. Fazem parte da pergunta e são preservadas ao salvar.');
 
     // O formulário só envia as fontes listadas; a órfã tem de sobreviver no override.
     $visiveis = array_values(array_filter($d->fontes, fn ($f) => isset($catalogo[$f])));
@@ -308,12 +308,12 @@ it('avisa qual fonte saiu do padrao por nao entregar', function () {
         'fontes' => [$indisp], 'padrao' => [$indisp],
     ]);
 
-    $this->actingAs($this->admin)->get("/app/admin/perguntas/{$p->id}/editar")
+    $this->actingAs($this->admin)->get(route('app.admin.ofertas', ['pergunta' => $p->id]))
         ->assertOk()->assertSee('saiu do padrão')->assertSee($indisp);
 });
 
 it('a busca das derivadas esconde por style.display, nao por hidden', function () {
-    $html = $this->actingAs($this->admin)->get('/app/admin/perguntas')->getContent();
+    $html = $this->actingAs($this->admin)->get('/app/admin/ofertas?gaveta=perguntas')->getContent();
     expect($html)->toContain('style.display')->and($html)->not->toContain('r.hidden');
 });
 

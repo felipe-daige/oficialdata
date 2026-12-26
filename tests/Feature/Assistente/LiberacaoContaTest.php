@@ -80,7 +80,7 @@ it('mostra o controle da Clara na ficha do usuario', function () {
     $admin = User::factory()->create(['is_admin' => true]);
     [$dono] = liberacaoConta(false);
 
-    $this->actingAs($admin)->get("/app/admin/usuarios/{$dono->id}")->assertOk()
+    $this->actingAs($admin)->get(route('app.admin.cliente', $dono))->assertOk()
         ->assertSee('data-acesso-assistente', false)->assertSee('Liberar a Clara');
 });
 

@@ -100,7 +100,7 @@ it('oferece o perfil completo ao administrador na ficha', function () {
         ->get("/app/marketing/ficha/{$this->lead->id}")
         ->assertOk()
         ->assertSee('Perfil completo')
-        ->assertSee(route('app.admin.usuarios.show', $this->lead->id), false)
+        ->assertSee(route('app.admin.cliente', $this->lead->id), false)
         ->assertSee('marketing-console.css', false);
 });
 
@@ -109,7 +109,7 @@ it('preserva a fronteira administrativa para o operador de marketing', function 
         ->get("/app/marketing/ficha/{$this->lead->id}")
         ->assertOk()
         ->assertDontSee('Perfil completo')
-        ->assertDontSee(route('app.admin.usuarios.show', $this->lead->id), false);
+        ->assertDontSee(route('app.admin.cliente', $this->lead->id), false);
 
     actingAs($this->marketing)
         ->get(route('app.admin.usuarios.show', $this->lead->id))

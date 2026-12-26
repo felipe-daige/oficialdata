@@ -560,7 +560,7 @@ it('aviso de queda diz o ultimo sinal bom em horario de Sao Paulo e o passo do c
     Cache::forever('rpa:juntas:estado:tjto_atendente', ['estado' => 'PROCESSO_PARADO', 'em' => '2026-10-17T12:32:35+00:00', 'vivo_em' => '2026-10-17T12:32:35+00:00']);
     $html = (new JuntaSessaoCaiuAdmin(['tjto_atendente'], 'processo_parado'))->toMail(new User)->render();
 
-    expect((string) $html)->toContain('17/10 09:32')->toContain('tjto-atendente.sh')->toContain('/app/admin/sessoes');
+    expect((string) $html)->toContain('17/10 09:32')->toContain('tjto-atendente.sh')->toContain('/app/admin/fontes?ver=inventario');
 });
 
 it('aviso de recuperacao diz quanto tempo ficou fora', function () {

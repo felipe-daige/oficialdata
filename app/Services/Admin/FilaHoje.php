@@ -11,8 +11,7 @@ namespace App\Services\Admin;
  * gaveta própria (pedidos de trial) ou não passa pelo console (saúde das integrações).
  *
  * Fonte pausada de propósito no env não é ação: fica fora da linha `fontes`, do número do menu e da
- * gaveta (as duas leem `FilaOperacionalService` com `ignorarPausaPorEnv`). O console antigo segue
- * mostrando a pausa.
+ * gaveta. A aba Fontes mostra a pausa ao editar a fonte.
  */
 class FilaHoje
 {

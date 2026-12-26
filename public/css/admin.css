@@ -1248,6 +1248,10 @@ body.adm:has(dialog[open]) {
     grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
     gap: 10px 16px;
 }
+.adm .adm-dados dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
 .adm .adm-dados .rt {
     display: block;
 }
