@@ -55,6 +55,24 @@ const statusLote = (id, status, alvos, mensagem = null) => ({
     success: true, consulta_lote_id: id, status, mensagem, total_resultados: alvos.length,
     rede: { status, total_alvos: alvos.length, alvos },
 });
+// Tela por pessoa do lote dos graus, com duas pessoas (formato de ResultadoPorPessoa).
+const fonteNoResultado = ({ chave, nome }) => ({ chave, nome, orgao: "Origem", logo: null, estado: "Nada Consta", tom: "ok",
+    fato: "Nada Encontrado", frase: "", data: "2026-12-24", comprovante_url: null, resultado_id: 9001, linhas: [], itens: [] });
+const alvoNoResultado = (chave, pessoa_id, documento, nome, lista) => ({ chave, pessoa_id, documento, pj: false, nome, rotulo: null,
+    nivel: "limpo", veredito: "Nada de atenção", achados: [], contagem: { fontes: lista.length, achados: 0, sem_resposta: 0 },
+    assuntos: [{ chave: "outras", titulo: "Outras", fontes: lista.map(fonteNoResultado) }] });
+const porPessoa = (id, pessoas) => ({ pessoas, lote: { id, numero: String(id), criado_em: "2026-12-24T15:00:00-03:00", final: true,
+    pessoas: pessoas.length, fontes: 1, achados: 0, manchete: "Nada de atenção", falhas: 0, apoio: "Consulta nº " + id } });
+// Os lotes de somas (55 a 59) têm uma fonte sem tela de família ou duas fichas: tela por pessoa.
+const fichasDe = { 55: 2, 56: 1, 57: 1, 58: 1, 59: 2 };
+const resultados = {
+    ...Object.fromEntries(Object.entries(fichasDe).map(([id, n]) => [id, porPessoa(Number(id), [
+        alvoNoResultado("p:" + pessoa.id, pessoa.id, pessoa.documento, pessoa.nome, [fontes[3], fontes[4]]),
+        alvoNoResultado("d:11144477735", null, "11144477735", "Rafael Ribeiro Lima", [fontes[3], fontes[4]]),
+    ].slice(0, n))])),
+    43: porPessoa(43, [alvoNoResultado("p:" + pessoa.id, pessoa.id, pessoa.documento, pessoa.nome, [fontes[3], fontes[4]]),
+        alvoNoResultado("d:11144477735", null, "11144477735", "Rafael Ribeiro Lima", [fontes[3], fontes[4]])]),
+};
 const umaFonte = (id, veredito) => ({
     ...(veredito === "NAO_ENCONTRADO" ? lotes.semProtestos : lotes.semTotal).final,
     consulta_lote_id: id,
@@ -94,6 +112,14 @@ try {
             return status(json, route);
         }
         if (/^\/app\/consulta\/lote\/\d+$/.test(pathname)) return route.fulfill({ body: "Lote" });
+        // O telefone é de Onde Encontrar e Protestos é de Dívidas: uma pessoa e uma família abrem a tela dela.
+        if (pathname === base + "/consultas/lote/42") return json(lotes.zero.resultado);
+        if (pathname === base + "/consultas/lote/52") return json(lotes.semProtestos.resultado);
+        if ([45, 53].some(id => pathname === base + "/consultas/lote/" + id)) return json(lotes.semTotal.resultado);
+        const porLote = pathname.match(/^\/app\/investigacao\/estudio\/consultas\/lote\/(\d+)\/resultado$/);
+        if (porLote && resultados[porLote[1]]) return json(resultados[porLote[1]]);
+        // O próximo passo da tela por pessoa fica fora deste roteiro.
+        if (/^\/app\/investigacao\/estudio\/consultas\/lote\/\d+\/pessoa\//.test(pathname)) return json({}, 404);
         erros.push(pathname + searchParams);
         return route.abort();
     });
@@ -222,13 +248,13 @@ try {
     assert.equal(await atual(), "Consultando");
     assert.equal(await salvo(chave), null);
     assert.deepEqual(pedidos, [{ cotacao_token: "atual" }, { cotacao_token: "atual" }]);
-    await p.waitForSelector(".gaveta .nadaConsulta");
+    // Uma pessoa e uma família (o telefone é de Onde Encontrar): ao concluir, a tela da família, no endereço da fonte.
+    await painel.locator(".resultadoCompleto").waitFor();
     assert.ok(Date.now() - inicio >= 1200);
     assert.equal(await subtitulo(), "Para 529.982.247-25");
-    assert.equal(await painel.locator(".nadaConsulta h3").innerText(), "Nada Encontrado");
-    assert.match(await painel.locator(".nadaConsulta p").innerText(), /Procuramos em Telefone\./);
-    assert.doesNotMatch(await painel.innerText(), /Achou 1|1 [Rr]esultado|Alvo da consulta/);
-    assert.equal(await painel.locator(".pe a, .pe button").count(), 0);
+    assert.equal(await p.evaluate(() => location.hash), "#consulta/42/titular_telefone");
+    assert.equal(await painel.locator(".resultadoCompleto").getAttribute("href"), "#consulta/42");
+    assert.doesNotMatch(await painel.innerText(), /Alvo da consulta/);
     await fechar();
     assert.equal(await p.locator('[data-a="special:2"]:focus').count(), 1);
     assert.equal(await salvo("estudio:lote:test:42"), null);
@@ -304,12 +330,11 @@ try {
     status = json => json(statusLote(43, "finalizado", [graus("recebida"), graus("recebida")]));
     await p.waitForSelector('.pil[data-final="true"]');
     const fim = consultas.length;
+    // Duas pessoas: a pílula do lote concluído abre a tela por pessoa, sem ler o status de novo.
     await p.click(".pil");
-    assert.equal(await atual(), "Resultado");
-    assert.deepEqual(await painel.locator(".fontes .ok").allInnerTexts(), ["Resposta Recebida", "Nada Encontrado"]);
-    assert.equal(await painel.locator(".resumo p").count(), 0);
-    assert.equal(await painel.locator(".pe a").innerText(), "Ver o Resultado Completo");
-    assert.equal(await painel.locator(".pe a").getAttribute("href"), "#consulta/43", "O resultado completo abre na gaveta");
+    await painel.locator(".rpPessoa").waitFor();
+    assert.equal(await painel.locator(".rpFicha").count(), 2);
+    assert.equal(await p.evaluate(() => location.hash), "#consulta/43");
     await p.waitForTimeout(1600);
     assert.equal(consultas.length, fim);
     await fechar();
@@ -374,6 +399,8 @@ try {
         assert.equal(await salvo("estudio:lote:test:" + id), null);
     };
     // Uma desconexão não reenvia o pedido. SUCESSO sem quantidade não informa quantos achados houve.
+    // Ao concluir vale a regra de entrada (Protestos é de Dívidas), sem ler o status outra vez; sem o
+    // detalhe da família, a tela é o resumo das fontes.
     const envios = pedidos.length;
     await iniciar(45, (json, route) => tentativas(45) === 1 ? route.abort() : json(umaFonte(45, "SUCESSO")));
     await reconectando.waitFor();
@@ -383,9 +410,9 @@ try {
     await avancar(1999);
     assert.equal(tentativas(45), 1);
     await avancar(1);
-    await painel.locator(".resumo").waitFor();
+    await painel.getByText("Ver o Resultado Completo").waitFor();
     assert.equal(await atual(), "Resultado");
-    assert.equal(await subtitulo(), paraTelefone);
+    assert.equal(await p.evaluate(() => location.hash), "#consulta/45/protestos");
     assert.equal(await painel.locator(".fontes .ok").innerText(), "Resposta Recebida");
     assert.equal(await painel.locator(".resumo p").count(), 0);
     assert.equal(pedidos.length, envios + 1);
@@ -436,8 +463,8 @@ try {
     await avancar(4999);
     assert.equal(tentativas(52), 1);
     await avancar(1);
-    await painel.locator(".nadaConsulta").waitFor();
-    assert.match(await painel.locator(".nadaConsulta p").innerText(), /Protestos Nacionais.*21\/12\/2026/);
+    await painel.getByText("Ver o Resultado Completo").waitFor();
+    assert.equal(await p.evaluate(() => location.hash), "#consulta/52/protestos");
     assert.doesNotMatch(await painel.innerText(), /Achou 1|1 [Rr]esultado/);
     assert.equal(tentativas(52), 2);
     await fechar();
@@ -460,13 +487,15 @@ try {
     await avancar(999);
     assert.equal(tentativas(53), 3);
     await avancar(1);
-    await painel.locator(".resumo").waitFor();
+    await painel.getByText("Ver o Resultado Completo").waitFor();
+    assert.equal(await p.evaluate(() => location.hash), "#consulta/53/protestos");
     assert.equal(await painel.locator(".fontes .ok").innerText(), "Resposta Recebida");
     assert.equal(tentativas(53), 4);
     await fechar();
     assert.equal(await salvo("estudio:lote:test:53"), null);
 
-    // Só quantidades explícitas permitem somar as fontes e as fichas.
+    // Pílula de lote concluído depois de recarregar: a regra de entrada. O "tribunal" não tem tela de
+    // família e duas fichas são várias pessoas, então todos abrem a tela por pessoa. A falha mantém o aviso.
     const comQuantidade = (item, quantidade) => ({ ...fonte(item, "recebida", "SUCESSO"), quantidade });
     const resultado = async (id, alvos, situacao = "finalizado") => {
         await p.evaluate(id => sessionStorage.setItem("estudio:lote:test:" + id, JSON.stringify({
@@ -475,42 +504,30 @@ try {
         status = json => json(statusLote(id, situacao, alvos));
         await p.reload();
         await p.click('.pil[data-final="true"]');
-        await painel.locator(".resumo, .nadaConsulta").waitFor();
+        await painel.locator(situacao === "erro" ? ".resumo" : ".rpPessoa").waitFor();
+        if (situacao === "erro") return;
+        assert.equal(await p.evaluate(() => location.hash), "#consulta/" + id);
+        assert.equal(await painel.locator(".rpFicha").count(), fichasDe[id] > 1 ? fichasDe[id] : 0);
     };
     await resultado(55, [
         ficha(comQuantidade(fontes[3], 2), comQuantidade(fontes[4], 1)),
         ficha(comQuantidade(fontes[3], 2), comQuantidade(fontes[4], 0)),
     ]);
-    assert.deepEqual(await painel.locator(".fontes .ok").allInnerTexts(), ["Achou 4", "Achou 1"]);
-    assert.equal(await painel.locator(".resumo p").innerText(), "5 Resultados");
     await fechar();
-
-    await resultado(56, [ficha(comQuantidade(fontes[3], 0), comQuantidade(fontes[4], 0))]);
-    assert.equal(await painel.locator(".nadaConsulta h3").innerText(), "Nada em Nome de Pessoa Sintética");
-    assert.match(await painel.locator(".nadaConsulta p").innerText(), /1º Grau e Processos do 2º Grau/);
-    await fechar();
-
-    await resultado(57, [ficha(comQuantidade(fontes[3], 3), fonte(fontes[4], "recebida", "SUCESSO"))]);
-    assert.deepEqual(await painel.locator(".fontes .ok").allInnerTexts(), ["Achou 3", "Resposta Recebida"]);
-    assert.equal(await painel.locator(".resumo p").count(), 0);
-    await fechar();
-
-    await resultado(58, [ficha(comQuantidade(fontes[3], 1), comQuantidade(fontes[4], 0))]);
-    assert.equal(await painel.locator(".resumo p").innerText(), "1 Resultado");
-    await fechar();
-
-    // A mesma linha pode dizer "Nada Encontrado" em duas fichas, mas só uma informar zero.
+    for (const id of [56, 57, 58]) {
+        await resultado(id, [ficha(comQuantidade(fontes[3], 0), comQuantidade(fontes[4], 0))]);
+        await fechar();
+    }
     await resultado(59, [
         ficha(comQuantidade(fontes[3], 0), comQuantidade(fontes[4], 2)),
         ficha(fonte(fontes[3], "recebida", "NAO_ENCONTRADO"), comQuantidade(fontes[4], 1)),
     ]);
-    assert.deepEqual(await painel.locator(".fontes .ok").allInnerTexts(), ["Nada Encontrado", "Achou 3"]);
-    assert.equal(await painel.locator(".resumo p").count(), 0);
     await fechar();
 
     await resultado(60, [ficha(comQuantidade(fontes[3], 2), comQuantidade(fontes[4], 1))], "erro");
     assert.equal(await painel.locator(".resumo h3").innerText(), "A Consulta Falhou");
     assert.equal(await painel.locator(".resumo p").count(), 0);
+    assert.equal(await painel.locator(".pe a").getAttribute("href"), "#consulta/60");
     await fechar();
 
     assert.deepEqual(erros, []);

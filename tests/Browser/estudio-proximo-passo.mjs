@@ -18,6 +18,16 @@ const nomes = {
     vinculos: ["Vínculos", "rede"], credito: ["Crédito e Renda", "report"],
 };
 const imoveis = ["pesquisa_previa_bens", "participacao_societaria"];
+// Tela por pessoa do lote (formato de ResultadoPorPessoa): Marina, sem pontos de atenção.
+const porPessoa = id => ({
+    lote: { id, numero: String(id), criado_em: "2026-12-24T15:00:00-03:00", final: true, pessoas: 1, fontes: 1, achados: 0,
+        manchete: "Nada de atenção", falhas: 0, apoio: `Consulta nº ${id}, 1 pessoa, 1 fonte` },
+    pessoas: [{ chave: "p:" + pf.id, pessoa_id: pf.id, documento: pf.documento, pj: false, nome: pf.nome, rotulo: null, nivel: "limpo",
+        veredito: "Nada de atenção", achados: [], contagem: { fontes: 1, achados: 0, sem_resposta: 0 },
+        assuntos: [{ chave: "protestos", titulo: "Protestos", fontes: [{ chave: "protestos", nome: "Protestos em Cartório",
+            orgao: "Cartórios de Protesto (CENPROT)", logo: null, estado: "Nada Consta", tom: "ok", fato: "Nada Consta", frase: "",
+            data: "2026-12-24", comprovante_url: null, resultado_id: 9001, linhas: [], itens: [] }] }] }],
+});
 const tribunais = ["tjsp_esaj_primeiro_grau", "tjsp_esaj_segundo_grau"];
 
 async function testar(width, sim, roteiro) {
@@ -106,6 +116,11 @@ async function testar(width, sim, roteiro) {
                 return json({ success: true, consulta_lote_id: pacote.final.consulta_lote_id, redirect_url: pacote.pagina });
             }
             if (pathname === pacote.pagina + "/status") return json(sim.status);
+            if (pathname === base + "/consultas/lote/" + pacote.final.consulta_lote_id + "/resultado")
+                return json(porPessoa(pacote.final.consulta_lote_id));
+            // O próximo passo da tela por pessoa fica fora deste roteiro: sem o recorte, ela segue sem sugestão.
+            if (pathname === base + "/consultas/lote/" + pacote.final.consulta_lote_id + "/pessoa/p:" + pf.id)
+                return r.fulfill({ status: 404, json: {} });
             if (pathname === base + "/consultas/lote/" + pacote.final.consulta_lote_id) return json(sim.detalhe);
         }
         if (pathname === base + "/lista") return json(d.lista);
@@ -438,36 +453,42 @@ async function pacote(width) {
             assert.ok(await abrir.evaluate(b => document.activeElement === b));
         }
         assert.equal(pedidos.length, 1);
-        await g.getByRole("button", { name: "Nova Consulta", exact: true }).click();
-        await g.getByText("Para que é esta investigação?").waitFor();
+        // O resumo é o da hora; a consulta inteira fica na tela por pessoa.
+        const completo = g.locator(".pe .completoPacote");
+        const idPacote = lote.pagina.match(/lote\/(\d+)/)[1];
+        assert.equal(await completo.innerText(), "Ver o Resultado Completo");
+        assert.equal(await completo.getAttribute("href"), "#consulta/" + idPacote);
+        if (width === 390) {
+            await completo.click();
+            await g.locator(".rpPessoa").waitFor();
+            assert.equal(await p.evaluate(() => location.hash), "#consulta/" + idPacote);
+        } else {
+            await g.getByRole("button", { name: "Nova Consulta", exact: true }).click();
+            await g.getByText("Para que é esta investigação?").waitFor();
+        }
         await g.locator('[data-a="close"]').click();
         await g.waitFor({ state: "detached" });
 
-        // O histórico guarda a referência a um lote, não o conteúdo do resumo.
+        // Pelo histórico, o pacote abre a tela por pessoa: ele junta famílias.
         sim.ficha = structuredClone(d.comProtestos);
         sim.ficha.dados.historico = [{ ...sim.ficha.dados.historico[0], chave: "protestos", origem: "Protestos",
             estado: "Consultado", detalhes_url: lote.pagina + "?fonte=protestos" }];
-        sim.detalhe = structuredClone(lote.resultado);
-        sim.detalhe.credito.renda = { fonte: "renda_presumida", faixa: "R$ 6.800 a R$ 8.400" };
-        if (width === 390) {
-            const vazio = d.lotes.dividasVazio;
-            sim.status = structuredClone(lote.final);
-            for (const f of vazio.final.rede.alvos[0].fontes) Object.assign(fonte(sim.status, f.chave), f);
-            sim.detalhe.dividas = vazio.resultado.dividas;
-            Object.assign(sim.detalhe.resumo, { dividas: 0, credores: 0, total_aberto: null });
-        }
         await p.reload();
         await p.click("#allSources");
         await g.locator('[data-mode="past"]').click();
         await g.locator('.sourceOpen[data-fonte="protestos"]').click();
-        await resumo.waitFor();
-        assert.equal(await bloco("credito").locator("dd").last().innerText(), "R$ 6.800 a R$ 8.400");
-        if (width === 390) {
-            assert.equal(await bloco("dividas").locator(".seloPacote").innerText(), "Nada Encontrado");
-            assert.equal(await resumo.locator(".vermelho").count(), 0);
-        }
+        await g.locator(".rpPessoa").waitFor();
+        assert.equal(await p.evaluate(() => location.hash), "#consulta/" + idPacote);
         assert.equal(await p.locator(".pil").count(), 0);
         assert.equal(pedidos.length, 1);
+        await g.locator('[data-a="close"]').click();
+        await g.waitFor({ state: "detached" });
+        // A pílula do pacote já concluído, depois de recarregar, também.
+        await p.evaluate(([chave, valor]) => sessionStorage.setItem(chave, valor), guardado[0]);
+        await p.reload();
+        await p.locator('.pilulas .pil[data-final="true"]').click();
+        await g.locator(".rpPessoa").waitFor();
+        assert.equal(await p.evaluate(() => location.hash), "#consulta/" + idPacote);
         console.log("Resumo, resultados individuais e reabertura pelo histórico", width, "OK");
     });
 }

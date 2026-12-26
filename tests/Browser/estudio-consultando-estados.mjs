@@ -73,6 +73,12 @@ async function testar({ width, tema, reduzir = false }, lotes, executar) {
                 l.leituras++;
                 return json(l.status);
             }
+            if (pathname === base + "/consultas/lote/" + l.info.id + "/resultado" && l.porPessoa) return json(l.porPessoa);
+            // O próximo passo da tela por pessoa fica fora destes roteiros.
+            if (pathname.startsWith(base + "/consultas/lote/" + l.info.id + "/pessoa/") && l.porPessoa)
+                return route.fulfill({ status: 404, json: {} });
+            if (pathname === l.amostra.resultado?.matricula?.pdf && searchParams.get("miniatura") === "1")
+                return route.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 4"/>' });
             if (req.method() === "GET" && pathname === base + "/consultas/lote/" + l.info.id) {
                 l.detalhes++;
                 return json(l.status === l.amostra.final ? l.amostra.resultado : l.amostra.andamento);
@@ -163,9 +169,24 @@ async function testarFila(opcoes, familia) {
     });
 }
 
+// Ao concluir, a regra de entrada: a matrícula (uma pessoa, família com tela própria) abre a tela
+// dela; a certidão do cartório não tem tela de família e vai à tela por pessoa.
+const porPessoa = (id, chave, nome) => ({
+    lote: { id, numero: String(id), criado_em: "2026-12-21T11:30:00-03:00", final: true, pessoas: 1, fontes: 1, achados: 0,
+        manchete: "Nada de atenção", falhas: 0, apoio: "Consulta nº " + id },
+    pessoas: [{ chave: "p:" + pessoaId, pessoa_id: pessoaId, documento: dados.busca.pessoas[0].documento, pj: false,
+        nome: dados.busca.pessoas[0].nome, rotulo: null, nivel: "limpo", veredito: "Nada de atenção", achados: [],
+        contagem: { fontes: 1, achados: 0, sem_resposta: 0 }, assuntos: [{ chave: "outras", titulo: "Outras", fontes: [{ chave, nome,
+            orgao: "Registro de Imóveis do Brasil (ONR)", logo: null, estado: "Encontrado", tom: "info", fato: "Documento entregue",
+            frase: "", data: "2026-12-21", comprovante_url: null, resultado_id: 9001, linhas: [], itens: [] }] }] }],
+});
+
 async function testarEspera(opcoes, comPrazo) {
-    const amostra = dados.estados[comPrazo ? "registradores_certidao" : "registradores_matricula"];
+    const amostra = { ...dados.estados[comPrazo ? "registradores_certidao" : "registradores_matricula"] };
+    if (!comPrazo) amostra.resultado = dados.lotes.matricula.resultado;
     const l = consulta(amostra, "Matrícula de Imóvel", "home");
+    const id = amostra.final.consulta_lote_id;
+    if (comPrazo) l.porPessoa = porPessoa(id, "registradores_certidao", "Certidão de Matrícula");
     await testar(opcoes, [l], async ({ p, g, pilula, conferir }) => {
         await pilula.click();
         const etapas = g.locator(".etapasDocumento");
@@ -193,15 +214,27 @@ async function testarEspera(opcoes, comPrazo) {
         if (comPrazo) await g.getByText("Faltam 3 h").waitFor();
         else await etapas.waitFor();
         l.status = amostra.final;
-        await g.locator(".resumo.ok").waitFor();
+        if (comPrazo) await g.locator(".rpPessoa").waitFor();
+        else await g.getByText("Matrícula Chegou").waitFor();
+        assert.equal(await p.evaluate(() => location.hash), "#consulta/" + id + (comPrazo ? "" : "/registradores_matricula"));
         assert.equal(await etapas.count(), 0);
         assert.ok(l.leituras >= 2 && l.prazos >= 1 && l.prazos <= (comPrazo ? 2 : 1));
     });
 }
 
+// Lote sem família, ou de uma família com tela própria, vai à tela por pessoa ou à da família
+// (regra de entrada). A tela "Nada em Nome de" segue no Imóvel Rural: CAR e CCIR no lugar dos graus.
+function comoRural(amostra) {
+    const rural = structuredClone(amostra);
+    const chaves = { tjsp_esaj_primeiro_grau: "car_imovel", tjsp_esaj_segundo_grau: "sncr_ccir" };
+    for (const status of [rural.final, rural.semArquivo])
+        for (const f of status.rede.alvos[0].fontes) f.chave = f.executada = chaves[f.chave];
+    return rural;
+}
+
 async function testarVazio(opcoes, comArquivo, comCaso) {
-    const v = dados.estados.vazio;
-    const l = consulta(v, "Processos", "processo");
+    const v = comoRural(dados.estados.vazio);
+    const l = consulta(v, "Imóvel Rural", "rural", "rural");
     l.status = comArquivo ? v.final : v.semArquivo;
     l.ficha = comCaso ? v.comCaso : v.semCaso;
     l.alteracoes = [];
@@ -211,8 +244,7 @@ async function testarVazio(opcoes, comArquivo, comCaso) {
         await g.locator(".nadaConsulta").waitFor();
         await (await ficha).finished();
         assert.equal(await g.locator(".nadaConsulta h3").innerText(), "Nada em Nome de Marina Teles Andrade");
-        assert.equal(await g.locator(".nadaConsulta p").innerText(),
-            "Procuramos em TJSP 1º Grau e TJSP 2º Grau em 21/12/2026 às 11:30.");
+        assert.equal(await g.locator(".nadaConsulta p").innerText(), "Procuramos em CAR e CCIR em 21/12/2026 às 11:30.");
         assert.doesNotMatch(await g.innerText(), /Achou|1 resultado|0 resultados/);
         const baixar = g.getByText("Baixar Comprovante");
         const registrar = g.getByText("Registrar no Caso");
@@ -227,7 +259,7 @@ async function testarVazio(opcoes, comArquivo, comCaso) {
             await registrar.click();
             const nota = await p.locator("#memo").inputValue();
             assert.match(nota, /^Verificar contrato\.\n\nNada em Nome de Marina Teles Andrade/);
-            assert.match(nota, /TJSP 1º Grau e TJSP 2º Grau em 21\/12\/2026 às 11:30/);
+            assert.match(nota, /CAR e CCIR em 21\/12\/2026 às 11:30/);
             assert.deepEqual(l.alteracoes, []);
             await p.click('[data-act="commit"]');
             await p.locator("#memo").waitFor({ state: "hidden" });

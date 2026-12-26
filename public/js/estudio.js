@@ -773,7 +773,7 @@
             location.hash.slice(1) || "inicio"
         ).split("/");
         // O resultado mantém a tela de baixo. Na entrada direta, o Início fica por baixo.
-        const consulta = name === "consulta" && { id: Number(id), fonte: /^\w+$/.test(objective || "") ? objective : undefined };
+        const consulta = name === "consulta" && { id: Number(id), fonte: /^[\w:]+$/.test(objective || "") ? objective : undefined };
         if (consulta && fundo) return workspace.verConsulta(consulta.id, consulta.fonte, { fundo });
         if (consulta) [name, id, objective] = ["inicio"];
         fundo = consulta ? "#inicio" : location.hash || "#inicio";
