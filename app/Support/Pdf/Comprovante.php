@@ -6,6 +6,7 @@ use App\Support\Documento as Identificador;
 use App\Support\HoraBr;
 use App\Support\PdfReport;
 use App\Support\Reports\AnexosPdf;
+use App\Support\TextoOficial;
 use App\Support\Uf;
 use Carbon\CarbonImmutable;
 
@@ -144,7 +145,7 @@ class Comprovante
         $nome = $dados['alvo_nome'] ?? $dados['pesquisado_nome'] ?? $dados['razao_social'] ?? $dados['nome'] ?? '';
 
         return [
-            'nome' => TextoComprovante::nome($nome) ?: ($empresa ? 'Pessoa Jurídica' : 'Alvo da Consulta'),
+            'nome' => TextoOficial::nomeEntidade($nome, $documento) ?: ($empresa ? 'Pessoa Jurídica' : 'Alvo da Consulta'),
             'identificador' => trim($rotulo.' '.Identificador::formatar($documento)),
             'icone' => $empresa ? 'predio' : 'perfil',
         ];

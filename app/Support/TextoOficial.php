@@ -100,6 +100,21 @@ final class TextoOficial
         'gestora' => 'gestora', 'holding' => 'holding', 'comercial' => 'comercial',
     ];
 
+    /** Preserva a grafia da razão social. Sem documento ou tipo, vale a regra anterior. */
+    public static function nomeEntidade(?string $bruto, ?string $documentoOuTipo = null): ?string
+    {
+        $tipo = strtoupper(trim((string) $documentoOuTipo));
+        if (in_array($tipo, ['PJ', 'CNPJ', 'RAZAO_SOCIAL'], true) || str_starts_with($tipo, 'PJ_')
+            || (! str_starts_with($tipo, 'PF_') && Documento::ehCnpj($tipo))) {
+            return self::transcricao($bruto);
+        }
+        if (in_array($tipo, ['PF', 'CPF'], true) || str_starts_with($tipo, 'PF_') || Documento::ehCpf($tipo)) {
+            return self::nomePessoa($bruto);
+        }
+
+        return self::nomeProprio($bruto);
+    }
+
     /**
      * Nome de gente, empresa ou órgão. Devolve `null` para vazio — nunca `''`, que o presenter
      * imprimiria como rótulo órfão.

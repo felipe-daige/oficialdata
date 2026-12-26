@@ -24,7 +24,7 @@ const casos = [
 const listaCasos = [{ id: 1, nome: "Cobrança Marina Teles" }, { id: 2, nome: "Compra de Imóvel" }];
 const pessoas = [
     { ...marina, papel: "Alvo", fonte: "Busca direta", casos: 2, casos_lista: listaCasos },
-    { id: 902, documento: "04252011000110", nome: "Empresa Exemplo LTDA", papel: "Sócia", fonte: "cadastro", casos: 1, casos_lista: [listaCasos[0]] },
+    { id: 902, documento: "04252011000110", nome: "EMPRESA EXEMPLO LTDA", papel: "Sócia", fonte: "cadastro", casos: 1, casos_lista: [listaCasos[0]] },
     { id: 903, documento: "11144477735", nome: "Bia Teste", papel: "Proprietária", fonte: "confirmacao_veicular", casos: 0, casos_lista: [] },
 ];
 const raiz = { id: "raiz", rotulo: marina.nome, documento: marina.documento, tipo_pessoa: "PF", estado: "raiz" };

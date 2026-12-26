@@ -587,7 +587,7 @@ async function vinculos(width) {
         const { p, cartao, cotacoes, cadastros } = ctx;
         // O primeiro nome da pista tem CPF mascarado. Só o segundo permite abrir a ficha.
         const botao = await conferirSugestao(ctx, "Abrir a Ficha de Pedro Lima", "06-em-comum");
-        assert.match(await cartao.locator(".apoio").innerText(), /^Pedro também aparece no quadro de Ponte Projetos Ltda/);
+        assert.match(await cartao.locator(".apoio").innerText(), /^Pedro também aparece no quadro de PONTE PROJETOS LTDA/);
         assert.equal(await botao.innerText(), "Abrir");
         assert.deepEqual(cadastros, []);
         await botao.evaluate(b => { b.click(); b.click(); });

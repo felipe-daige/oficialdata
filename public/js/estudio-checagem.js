@@ -135,7 +135,7 @@ function abrirChecagem(origem) {
       try {
         const r = await pedir("/alvos/previa", { valor: cnpj });
         const nome = r.existente?.nome || r.empresa?.razao_social || "";
-        empresa.nome = window.tituloEstudio ? window.tituloEstudio(nome) : nome;
+        empresa.nome = window.nomeEstudio(nome, cnpj);
       } catch {
         empresa.nome = false;
       }

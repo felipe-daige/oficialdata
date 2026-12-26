@@ -5,6 +5,11 @@ owner: OficialData
 tags: [plataforma, design-system]
 ---
 
+## Nomes de Pessoas e Empresas
+
+- [x] Em 25/12/2026, o Estúdio e os PDFs de investigação passaram a aplicar Capital Case aos nomes de pessoas físicas. Razões sociais conservam a caixa, os acentos e a pontuação publicados pela origem, com os espaços normalizados.
+- Passe o documento, o tipo ou a chave do nó a `nomeEstudio()` no navegador e a `TextoOficial::nomeEntidade()` no PHP. Inclua o CNPJ alfanumérico. Títulos, órgãos, fontes e demais rótulos seguem sua formatação habitual.
+
 ## Rodapé de preço do Estúdio
 
 - [x] O total aparece na ação. A faixa acima dela aceita até dois campos ou um aviso âmbar. O valor zero aparece como **Na Cota**. O Estúdio conserva o botão original e seus eventos.

@@ -111,7 +111,7 @@ window.estudioAcervo = function ({
         identidadeEstudio.avatar(identidadeEstudio.tipo(p.tipo_pessoa, p.documento));
     const personName = (p) => {
         const nome = p.nome?.trim();
-        if (nome && compactDocument(nome) !== p.documento) return tituloEstudio(nome);
+        if (nome && compactDocument(nome) !== p.documento) return nomeEstudio(nome, p.documento || p.tipo_pessoa);
         return p.documento.length === 11 ? "Nome não informado" : "Razão social não informada";
     };
     const personLabel = (p) => (p.documento.length === 11 ? "CPF " : "CNPJ ") + fmt(p.documento);
@@ -197,9 +197,9 @@ window.estudioAcervo = function ({
             .map((v) => v?.trim())
             .find((v) => v && compactDocument(v) !== compactDocument(doc || ""));
         if (c.alvo_tipo === "documento" && doc)
-            return [tituloEstudio(name) || personName({ documento: doc }), personLabel({ documento: doc })];
+            return [nomeEstudio(name, doc) || personName({ documento: doc }), personLabel({ documento: doc })];
         const pending = { nome: "CPF a identificar", razao_social: "CNPJ a identificar" };
-        return [tituloEstudio(name) || "Caso " + c.id, pending[c.alvo_tipo] || [category(c), doc].filter(Boolean).join(" ")];
+        return [nomeEstudio(name, c.alvo_tipo) || "Caso " + c.id, pending[c.alvo_tipo] || [category(c), doc].filter(Boolean).join(" ")];
     }
     const types = { "": "Todos", PF: "Pessoas Físicas", PJ: "Empresas" };
     const compactList = matchMedia("(max-width: 374px)");
@@ -823,7 +823,7 @@ window.estudioAcervo = function ({
             const sources = edge.fontes || [edge.fonte || edge.origem];
             if (!(n.estado === "bem" || n.bem) || !sources.includes("pesquisa_previa_bens")) continue;
             const label = info ? n.sub || n.rotulo
-                : ["PF", "PJ"].includes(n.tipo_pessoa) ? tituloEstudio(n.rotulo) : n.rotulo;
+                : ["PF", "PJ"].includes(n.tipo_pessoa) ? nomeEstudio(n.rotulo, n.documento || n.tipo_pessoa || n.id) : n.rotulo;
             const meta = [edge.rotulo, ...sources.map(src), edge.visto_em].filter(Boolean).join(", ");
             const related = profile.pessoas[n.id];
             rows.set(

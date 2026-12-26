@@ -32,7 +32,7 @@ final class RastroDoCaso
         foreach ($linhas->whereIn('tipo', array_keys(TrilhaConta::ACOES_DO_CASO)) as $linha) {
             $dados = json_decode($linha->dados, true, flags: JSON_THROW_ON_ERROR);
             $pessoa = $pessoas->get($dados['pessoa_id'] ?? null);
-            $quem = $linha->ator ? TextoOficial::nomeProprio($linha->ator) : null;
+            $quem = $linha->ator ? TextoOficial::nomeEntidade($linha->ator, 'PF') : null;
             $titulo = TrilhaConta::ACOES_DO_CASO[$linha->tipo];
             switch ($linha->tipo) {
                 case TrilhaConta::CASO_CRIADO:
@@ -47,7 +47,7 @@ final class RastroDoCaso
                     $ficha = $pessoa ? json_decode($pessoa->dados, true, flags: JSON_THROW_ON_ERROR) : $dados;
                     $doc = $ficha['documento'] ?? null;
                     $papel = $this->papel($papeis[$doc] ?? null, $raiz['nome']);
-                    $nome = filled($ficha['nome'] ?? null) ? TextoOficial::nomeProprio($ficha['nome']) : 'Pessoa';
+                    $nome = filled($ficha['nome'] ?? null) ? TextoOficial::nomeEntidade($ficha['nome'], $ficha['documento'] ?? null) : 'Pessoa';
                     $registros[] = $this->registro($entrou ? 'pessoa_entrou' : 'pessoa_saiu', "$nome $titulo", $papel, $quem, $linha->em);
                     break;
                 case TrilhaConta::CASO_DOSSIE_PEDIDO:
@@ -64,12 +64,12 @@ final class RastroDoCaso
             $estado = ResultadoFonte::de($fonte, $item['bloco']);
             $ator = $autores->get($item['lote'])?->ator;
             $registros[] = $this->registro('consulta', NomeFonte::de($fonte), $raiz['nome'],
-                $ator ? TextoOficial::nomeProprio($ator) : null, $item['consultado_em'], $item['resultado'].':'.$fonte,
+                $ator ? TextoOficial::nomeEntidade($ator, 'PF') : null, $item['consultado_em'], $item['resultado'].':'.$fonte,
                 ['texto' => $estado->fato, 'estado' => $estado->estado]);
         }
         foreach ($pessoas->except(array_keys($pessoasComEvento)) as $pessoa) {
             $ficha = json_decode($pessoa->dados, true, flags: JSON_THROW_ON_ERROR);
-            $nome = filled($ficha['nome']) ? TextoOficial::nomeProprio($ficha['nome']) : 'Pessoa';
+            $nome = filled($ficha['nome']) ? TextoOficial::nomeEntidade($ficha['nome'], $ficha['documento'] ?? null) : 'Pessoa';
             $registros[] = $this->registro('pessoa_entrou', "$nome Entrou no Caso",
                 $this->papel($papeis[$ficha['documento']] ?? null, $raiz['nome']), null, $pessoa->em);
         }

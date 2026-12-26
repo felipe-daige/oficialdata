@@ -15,6 +15,7 @@ use App\Support\Pdf\Documento as DocumentoPdf;
 use App\Support\Pdf\OrigemComprovante;
 use App\Support\Pdf\ResultadoFonte;
 use App\Support\Pdf\TextoComprovante;
+use App\Support\TextoOficial;
 use App\Support\PdfReport;
 use App\Support\Reports\AnexosPdf;
 use App\Support\Veiculo;
@@ -112,7 +113,7 @@ final class DossieCaso
         foreach ($pessoas as $i => $p) {
             if ($p['nome'] === null) {
                 $b = $blocos[$p['documento']]['cadastro']['bloco'] ?? [];
-                $pessoas[$i]['nome'] = TextoComprovante::nome((string) ($b['razao_social'] ?? $b['nome'] ?? '')) ?: Documento::formatar($p['documento']);
+                $pessoas[$i]['nome'] = TextoOficial::nomeEntidade($b['razao_social'] ?? $b['nome'] ?? null, $p['documento']) ?: Documento::formatar($p['documento']);
             }
         }
         $raiz = $pessoas[0];
@@ -378,14 +379,14 @@ final class DossieCaso
             $doc = Documento::normalizar((string) $linha->documento);
             if (! Documento::valido($doc) || isset($lista[$doc])) {
                 if (isset($lista[$doc]) && $lista[$doc]['nome'] === null && filled($linha->nome)) {
-                    $lista[$doc]['nome'] = TextoComprovante::nome((string) $linha->nome);
+                    $lista[$doc]['nome'] = TextoOficial::nomeEntidade((string) $linha->nome, $doc);
                 }
 
                 continue;
             }
             $lista[$doc] = [
                 'documento' => $doc,
-                'nome' => filled($linha->nome) && Documento::normalizar((string) $linha->nome) !== $doc ? TextoComprovante::nome((string) $linha->nome) : null,
+                'nome' => filled($linha->nome) && Documento::normalizar((string) $linha->nome) !== $doc ? TextoOficial::nomeEntidade((string) $linha->nome, $doc) : null,
                 'tipo' => strlen($doc) === 11 ? 'PF' : 'PJ',
                 'papel' => in_array($linha->papel, [null, 'Descoberta', 'Alvo'], true) ? 'No Caso' : self::rotulo((string) $linha->papel),
                 'no' => (strlen($doc) === 11 ? 'pf_' : 'pj_').$doc,
@@ -776,7 +777,7 @@ final class DossieCaso
                     'data' => $data, 'matricula' => (string) ($imovel['matricula'] ?? ''), 'cartorio' => (string) ($imovel['cartorio'] ?? ''),
                     'forma_chave' => (string) ($t['forma'] ?? ''),
                     'forma' => self::rotulo(LeituraMatricula::FORMAS[$t['forma'] ?? ''] ?? 'Transferência'),
-                    'para' => $para ? TextoComprovante::nome((string) ($para['nome'] ?? '')) : null,
+                    'para' => $para ? TextoOficial::nomeEntidade($para['nome'] ?? null, $para['documento'] ?? null) : null,
                     'para_documento' => $para ? Documento::normalizar((string) ($para['documento'] ?? '')) : null,
                     'anexo' => $anexo, 'ficou' => $dono,
                 ];
@@ -956,7 +957,7 @@ final class DossieCaso
                     $fato = 'Sócio em '.self::quantos($n, 'Empresa', 'Empresas');
                     $primeira = (array) (((array) $s['participacoes'])[0] ?? []);
                     $nome = $primeira['razao_social'] ?? $primeira['nome'] ?? $primeira['empresa'] ?? null;
-                    $detalhe = $nome ? 'Inclusive '.TextoComprovante::nome((string) $nome) : $detalhe;
+                    $detalhe = $nome ? 'Inclusive '.TextoOficial::nomeEntidade((string) $nome, 'PJ') : $detalhe;
                     [$selo, $tom] = ['Encontrado', 'info'];
                     $anexo = $daFamilia['participacao_societaria']['resultado'].':participacao_societaria';
                 }
@@ -1074,7 +1075,7 @@ final class DossieCaso
             foreach (array_values((array) ($s['bloco']['participacoes'] ?? [])) as $i => $e) {
                 $nome = is_array($e) ? ($e['razao_social'] ?? $e['nome'] ?? $e['empresa'] ?? null) : null;
                 if ($nome && is_array($e)) {
-                    $evento($e['data_entrada'] ?? null, 'Entra na Sociedade '.TextoComprovante::nome((string) $nome), 'Receita Federal', 'neutro', $s['resultado'].':participacao_societaria', extra: $i >= 3);
+                    $evento($e['data_entrada'] ?? null, 'Entra na Sociedade '.TextoOficial::nomeEntidade((string) $nome, 'PJ'), 'Receita Federal', 'neutro', $s['resultado'].':participacao_societaria', extra: $i >= 3);
                 }
             }
         }

@@ -80,9 +80,10 @@
         return `<span class="badge pfAgreement" data-tone="green" style="${badgeStyle("green")}" title="${esc(description)}" aria-label="${esc(description)}">${icon("check")}${unique.length} fontes</span>`;
     }
     const fieldKey = (value) => normalizeText(value).trim().replace(/\s+/g, " ");
-    const identityValue = ({ label, valor }) =>
+    const identityValue = ({ label, valor }, tipo) =>
         /^(?:nome|nome completo|nome empresarial|nome fantasia|razao social|mae|pai|nome da mae|nome do pai|representante legal)$/.test(fieldKey(label))
-            ? tituloEstudio(valor) : valor;
+            ? nomeEstudio(valor, /^(?:nome empresarial|nome fantasia|razao social)$/.test(fieldKey(label)) ? "PJ"
+                : /^(?:mae|pai|nome da mae|nome do pai|representante legal)$/.test(fieldKey(label)) ? "PF" : tipo) : valor;
     function identityFields(data, node, family, neighbor) {
         const seen = new Set();
         const fields = [];
@@ -499,7 +500,7 @@
         n.tipo_informacao &&
         ["telefone", "email", "localizacao"].includes(n.tipo_informacao)
             ? n.sub || n.rotulo
-            : ["pessoa", "empresa"].includes(kind(n)) ? tituloEstudio(n.rotulo) : n.rotulo;
+            : ["pessoa", "empresa"].includes(kind(n)) ? nomeEstudio(n.rotulo, n.documento || n.tipo_pessoa || n.id) : n.rotulo;
     function simple(k, v) {
         return `<div class="item identity"><small>${esc(k)}</small><span class="grow">${esc(v)}</span></div>`;
     }

@@ -15,6 +15,7 @@ use App\Support\Documento\Conferencia;
 use App\Support\HoraBr;
 use App\Support\PdfReport;
 use App\Support\Reports\AnexosPdf;
+use App\Support\TextoOficial;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
@@ -106,8 +107,8 @@ final class Resultado
             $chave = $busca ? 'busca' : ($documento ?: 'r'.$linha->id);
             $atual = $documentos[$chave] ?? ['ids' => [], 'documento' => $documento, 'nome' => '', 'partes' => 1, 'fontes' => []];
             $atual['ids'][] = $linha->id;
-            $atual['nome'] = $atual['nome'] ?: TextoComprovante::nome((string) ($linha->participante?->razao_social ?: $linha->cliente?->razao_social
-                ?: $linha->cliente?->nome ?: $contexto['nome'] ?: ($dados['razao_social'] ?? '')));
+            $atual['nome'] = $atual['nome'] ?: TextoOficial::nomeEntidade((string) ($linha->participante?->razao_social ?: $linha->cliente?->razao_social
+                ?: $linha->cliente?->nome ?: $contexto['nome'] ?: ($dados['razao_social'] ?? '')), $documento);
             foreach (self::fontes($dados) as $fonte => $bloco) {
                 $resultado = ResultadoFonte::de($fonte, $bloco);
                 $anterior = $atual['fontes'][$fonte] ?? null;

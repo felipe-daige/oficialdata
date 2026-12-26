@@ -3,6 +3,7 @@
 namespace App\Support\Pdf;
 
 use App\Support\HoraBr;
+use App\Support\TextoOficial;
 use App\Support\Uf;
 
 /** Prepara seções de rótulos, valores e listas, inclusive as de FonteComprovanteFicha. */
@@ -35,7 +36,7 @@ final class FichasComprovante
             if (! empty($dados['qsa'])) {
                 $fichas[] = ['titulo' => 'Quadro de Sócios', 'listas' => [[
                     'linhas' => array_map(static fn ($s) => implode(', ', array_filter([
-                        TextoComprovante::nome($s['nome_socio'] ?? $s['nome'] ?? ''),
+                        TextoOficial::nomeEntidade($s['nome_socio'] ?? $s['nome'] ?? null, $s['cpf_cnpj_socio'] ?? $s['documento'] ?? null),
                         $s['qualificacao_socio'] ?? $s['qualificacao'] ?? null,
                     ])), (array) $dados['qsa']),
                 ]]];

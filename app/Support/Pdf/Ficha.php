@@ -8,6 +8,7 @@ use App\Support\HoraBr;
 use App\Support\PdfReport;
 use App\Support\Reports\AnexosPdf;
 use App\Support\TelefoneBr;
+use App\Support\TextoOficial;
 use App\Support\Uf;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Str;
@@ -86,7 +87,7 @@ final class Ficha
         $grupos = self::grupos($rede);
         $fontes = self::fontes((array) ($dados['historico'] ?? []), $pj, $conta);
 
-        $nome = TextoComprovante::nome((string) ($pessoa->nome ?: ($dados['resumo']['nome'] ?? '') ?: ($raiz['rotulo'] ?? '')))
+        $nome = TextoOficial::nomeEntidade((string) ($pessoa->nome ?: ($dados['resumo']['nome'] ?? '') ?: ($raiz['rotulo'] ?? '')), $documento)
             ?: ($pj ? 'Empresa' : 'Pessoa');
         $identificador = ($pj ? 'CNPJ ' : 'CPF ').Identificador::formatar($documento);
 
@@ -408,7 +409,7 @@ final class Ficha
             $idade = is_numeric($n['meta']['idade'] ?? null) ? (int) $n['meta']['idade'] : null;
             $documento = Identificador::ehCpf($n['documento'] ?? '') ? 'CPF '.Identificador::formatar($n['documento']) : null;
             $familia[] = [
-                'nome' => TextoComprovante::nome((string) ($n['rotulo'] ?? '')),
+                'nome' => TextoOficial::nomeEntidade($n['rotulo'] ?? null, $n['documento'] ?? $n['tipo_pessoa'] ?? $n['id']),
                 'papel' => TextoComprovante::nome(str_replace('(o)', '', (string) $papel)),
                 'detalhe' => $idade ? $idade.' Anos' : $documento,
                 'comercial' => self::fonteComercial($item['arestas']),
@@ -435,7 +436,7 @@ final class Ficha
                 $capital += $centavos ?? 0;
                 $empresas[] = [
                     'documento' => Identificador::formatar($n['documento'] ?? '') ?? '',
-                    'nome' => TextoComprovante::nome((string) ($n['rotulo'] ?? '')),
+                    'nome' => TextoOficial::nomeEntidade($n['rotulo'] ?? null, $n['documento'] ?? $n['tipo_pessoa'] ?? $n['id']),
                     'papel' => $papel ?: 'Sócio', 'situacao' => $situacao, 'inicio' => $inicio, 'fim' => $fim,
                     'tom' => match (Str::slug($situacao)) {
                         'ativa' => 'info',
@@ -447,7 +448,7 @@ final class Ficha
             } elseif ($pj) {
                 $documento = Identificador::ehCpf($n['documento'] ?? '') ? Identificador::formatar($n['documento']) : ($n['mascara'] ?? null);
                 $socios[] = [
-                    'nome' => TextoComprovante::nome((string) ($n['rotulo'] ?? '')),
+                    'nome' => TextoOficial::nomeEntidade($n['rotulo'] ?? null, $n['documento'] ?? $n['tipo_pessoa'] ?? $n['id']),
                     'documento' => $documento ? 'CPF '.$documento : '',
                     'papel' => $papel ?: 'Sócio', 'inicio' => $inicio, 'fim' => $fim,
                     'ficha' => isset($pessoas[$n['id']]),

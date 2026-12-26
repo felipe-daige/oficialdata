@@ -71,4 +71,14 @@
             });
         });
     };
+
+    // O tipo pode vir da ficha, do nó da rede ou do documento com ou sem máscara.
+    globalThis.nomeEstudio = (nome, documentoOuTipo) => {
+        const texto = String(nome ?? "").trim().replace(/\s+/g, " ");
+        const tipo = String(documentoOuTipo ?? "").trim().toUpperCase();
+        const doc = tipo.replace(/[.\s/-]/g, "");
+        if (/^(?:PJ|CNPJ|RAZAO_SOCIAL)$/.test(tipo) || tipo.startsWith("PJ_")
+            || (!tipo.startsWith("PF_") && /^[A-Z0-9]{12}\d{2}$/.test(doc))) return texto;
+        return globalThis.tituloEstudio(texto);
+    };
 })();

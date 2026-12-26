@@ -559,7 +559,7 @@ function vinculosDoEstudio(): array
             ['nome_socio' => 'Pedro Lima', 'cnpj_cpf_do_socio' => '12345678909', 'qualificacao_socio' => 'Sócio'],
         ],
     ]);
-    $outra = ['razao_social' => 'Ponte Projetos Ltda.', 'cnpj' => '11222333000181', 'situacao_cadastral' => 'Ativa',
+    $outra = ['razao_social' => 'PONTE PROJETOS LTDA', 'cnpj' => '11222333000181', 'situacao_cadastral' => 'Ativa',
         'socios' => [
             ['nome' => 'MARINA TELES ANDRADE', 'cpf_cnpj' => '***982247**'],
             ['nome' => 'Pedro Lima', 'cpf_cnpj' => '123.456.789-09'],
@@ -574,7 +574,7 @@ function vinculosDoEstudio(): array
         ]],
         'vinculos_societarios' => ['status' => 'Positiva', 'relacionamentos' => [
             ['nivel' => 1, 'nome' => 'Pedro Lima', 'documento' => '12345678909'],
-            ['nivel' => 2, 'nome' => 'Ponte Projetos Ltda.', 'documento' => '11222333000181'],
+            ['nivel' => 2, 'nome' => 'PONTE PROJETOS LTDA', 'documento' => '11222333000181'],
         ]],
     ];
 }
@@ -602,7 +602,7 @@ it('cruza os dois quadros do CNPJ sem expor os demais sócios nem cadastrar fich
         ->assertJsonPath('vinculos.socios.1.cargo', 'Sócio')->assertJsonPath('vinculos.socios.1.participacao', null)
         ->assertJsonPath('resumo.socios', 2)->assertJsonPath('resumo.empresas_vinculos', 3)->assertJsonPath('resumo.pistas', 1)
         ->assertJsonPath('vinculos.pistas.0.socios', ['Marina Teles Andrade', 'Pedro Lima'])
-        ->assertJsonPath('vinculos.pistas.0.empresa', 'Ponte Projetos Ltda.')->assertDontSee('Terceiro omitido');
+        ->assertJsonPath('vinculos.pistas.0.empresa', 'PONTE PROJETOS LTDA')->assertDontSee('Terceiro omitido');
     // Só as pessoas espelhadas dos cadastros (o alvo e a empresa do teste), nenhuma ficha de sócio.
     expect(DB::table('pessoas')->orderBy('documento')->pluck('documento')->all())->toBe(['00000000000191', '19131243000197']);
     $this->actingAs(User::factory()->create(['is_admin' => true]))
@@ -638,7 +638,7 @@ it('separa os parentes da Base Privada das empresas da pessoa e de outros blocos
         'investigativa_cpf' => ['status' => 'Positiva', 'parentes' => [['nome' => 'Ana Lima', 'cpf' => '***444777**', 'parentesco' => 'MAE']]],
         'obito_parentescos' => ['parentes' => [['nome' => 'Não incluir']]],
         'participacao_societaria' => ['participacoes' => [['cnpj' => '19131243000197', 'razao_social' => 'Horizonte Serviços Ltda.']]],
-        'vinculos_societarios' => ['relacionamentos' => [['nivel' => 1, 'documento' => '11222333000181', 'nome' => 'Ponte Projetos Ltda.']]],
+        'vinculos_societarios' => ['relacionamentos' => [['nivel' => 1, 'documento' => '11222333000181', 'nome' => 'PONTE PROJETOS LTDA']]],
     ];
     $lote = loteDoEstudio($this->admin, $dados, array_keys($dados));
     $this->getJson(ESTUDIO_LOTE."/consultas/lote/$lote->id")->assertOk()
@@ -920,7 +920,7 @@ it('gera exemplos para o navegador a partir dos controllers, sem executar consul
     $credito['credito_score_pf'] += ['score_minimo' => 0, 'score_maximo' => 900];
     $cenario('creditoEscala', array_keys($credito + $situacao), $credito + $situacao, ['credito_score_pf' => $credito['credito_score_pf']]);
     $cenario('creditoClasse', array_keys($credito + $situacao), $credito + $situacao, ['renda_presumida' => $credito['renda_presumida']]);
-    foreach (['12345678909' => 'Pedro Lima', '11222333000181' => 'Ponte Projetos Ltda.'] as $doc => $nome) {
+    foreach (['12345678909' => 'Pedro Lima', '11222333000181' => 'PONTE PROJETOS LTDA'] as $doc => $nome) {
         $pessoa = $post("$base/pessoas", ['documento' => (string) $doc, 'nome' => $nome]);
         $amostras['vinculadas'][$doc] = $pessoa;
         $amostras['ficha'][$pessoa['id']] = $get("$base/ficha/{$pessoa['id']}");

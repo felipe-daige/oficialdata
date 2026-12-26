@@ -117,7 +117,7 @@ export function createProfile({
         const pj = identidadeEstudio.tipo(p.tipo_pessoa, p.documento) === "PJ";
         el.querySelector(".es-identidade").dataset.pronta = "";
         el.querySelector(".pfKicker").textContent = pj ? "Pessoa Jurídica" : "Pessoa Física";
-        el.querySelector("h1").textContent = tituloEstudio(textoFicha(p.nome || dados.resumo?.nome || fmt(p.documento)));
+        el.querySelector("h1").textContent = nomeEstudio(p.nome || dados.resumo?.nome || fmt(p.documento), p.documento || p.tipo_pessoa);
         el.querySelector(".vDocument").innerHTML = `<b>${pj ? "CNPJ" : "CPF"} ${esc(fmt(p.documento))}</b>${caixa(32)}` +
             (dados.resumo?.idade ? `<small>${esc(dados.resumo.idade)} anos</small>` : "");
         if (pj) el.querySelector(".pfIndex").innerHTML = categorias(true);
@@ -325,7 +325,7 @@ export function createProfile({
             d.resumo?.nome ||
             root.rotulo ||
             (pj ? "Empresa" : "Pessoa");
-        const displayName = tituloEstudio(textoFicha(name));
+        const displayName = nomeEstudio(name, profileType);
         const path = "/perfil/" + p.id,
             marks = { ...estado.marcas };
         const docType = pj ? "CNPJ" : "CPF";
@@ -420,7 +420,7 @@ export function createProfile({
             const de = papel === "Mãe" ? "da Mãe, " : papel === "Pai" ? "do Pai, " : "de ";
             const dado = { telefone: "Número", home: "Endereço", email: "E-mail" }[k];
             const mais = outros.length > 1 ? " e mais " + (outros.length - 1) : "";
-            const pista = hint("Mesmo " + dado + " " + de + tituloEstudio(outro.rotulo) + mais);
+            const pista = hint("Mesmo " + dado + " " + de + nomeEstudio(outro.rotulo, outro.documento || outro.tipo_pessoa || outro.id) + mais);
             return pessoas[outro.id] ? `<a href="#perfil/${Number(pessoas[outro.id])}">${pista}</a>` : pista;
         }
         const contacts = (k, title) => {
@@ -621,7 +621,7 @@ export function createProfile({
                     fontes.some((f) => f.chave === "renda_presumida") ? badge("Estimativa Sollos", "gray") : "",
                 ].join("");
                 return `<div class="pfFact"><div class="pfFactTitle">${esc(tituloEstudio(label))}${tags}</div>
-                    ${info(identityValue(field))}
+                    ${info(identityValue(field, profileType))}
                     ${evidence(field) || "<small>Quadro, data não informada</small>"}</div>`;
             });
             const action = complements.length
@@ -688,7 +688,7 @@ export function createProfile({
                     : preset("cadastro_pf", "Situação do CPF", "doc", "Receita Federal")) +
                 (pj ? row("doc", "CNPJ", [
                     status ? info(status) : "",
-                    ...identity.filter((v) => v.valor && !sameValue(v.valor, name)).map((v) => info(identityValue(v), tituloEstudio(v.label))),
+                    ...identity.filter((v) => v.valor && !sameValue(v.valor, name)).map((v) => info(identityValue(v, profileType), tituloEstudio(v.label))),
                 ].filter(Boolean), 1) : personalRows()),
                 pj ? [["cadastro", "CNPJ e Sócios", "Cadastro e quadro societário"]]
                     : [["cadastro_pf", "Situação do CPF", "Receita Federal"], ...complements.filter(([chave]) => chave !== "cadastro_pf")]) +

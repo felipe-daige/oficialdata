@@ -273,7 +273,7 @@ it('devolve o contrato inteiro da leitura da cobrança', function () {
         ->and(chavesDe($r['conclusao']['itens'][0]))->toBe(['detalhe', 'icone', 'prova', 'selo', 'titulo', 'tom'])
         ->and(array_column($r['perguntas'], 'familia'))->toBe(['localizar', 'bens', 'dividas', 'processos', 'vinculos', 'credito'])
         ->and(array_column($r['mais_perguntas'], 'familia'))->toBe(['rural', 'certidoes'])
-        ->and(chavesDe($r['perguntas'][0]))->toBe(['alcance', 'consultado_em', 'consultas', 'detalhe', 'familia', 'fato', 'fonte', 'icone', 'indicio', 'novo', 'pergunta', 'prova', 'respondida', 'selo', 'tom'])
+        ->and(chavesDe($r['perguntas'][0]))->toBe(['alcance', 'consultado_em', 'consultas', 'detalhe', 'familia', 'fato', 'fonte', 'icone', 'indicio', 'novo', 'pergunta', 'prova', 'respondida', 'selo', 'sem_resposta', 'tom'])
         ->and(chavesDe($r['perguntas'][0]['consultas'][0]))->toBe(['data', 'estado', 'fonte', 'nome', 'prova'])
         ->and(chavesDe($r['linha']['eventos'][0]))->toBe(['data', 'fonte', 'marca', 'prova', 'titulo', 'tom'])
         ->and($r['mais_perguntas'][0])->toMatchArray(['respondida' => false, 'fonte' => null, 'consultado_em' => null, 'prova' => null, 'consultas' => []])
@@ -401,7 +401,7 @@ it('entrega os bens em três grupos com os selos', function () {
         ->and(array_column($bens['outros'], 'titulo'))->toBe(['Matrícula 12.880'])
         ->and($bens['saiu'][0])->toMatchArray(['selos' => [['texto' => 'Após a Ação', 'tom' => 'alerta']], 'detalhe' => 'Doação em 12/04/2026', 'indicio' => false])
         ->and($bens['saiu'][0]['prova'])->toEndWith(':registradores_matricula')
-        ->and($bens['outros'][0]['detalhe'])->toStartWith('De Rede Prado')
+        ->and($bens['outros'][0]['detalhe'])->toStartWith('De REDE PRADO')
         ->and($bens['outros'][0]['selos'])->toBe([['texto' => 'Registro Oficial', 'tom' => 'info']]);
     $carro = collect($bens['em_nome'])->firstWhere('tipo', 'veiculo');
     expect($carro['indicio'])->toBeTrue()
