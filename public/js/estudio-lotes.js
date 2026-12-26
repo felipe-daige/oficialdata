@@ -907,13 +907,13 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
   });
 
   // #consulta/{id} é sempre a tela por pessoa. Com a fonte, abre nela o detalhe daquela fonte.
-  function verConsulta(id, fonte, { voltar, pessoa, casoId, fundo } = {}) {
+  function verConsulta(id, fonte, { voltar, pessoa, casoId, fundo, manterCena } = {}) {
     deixar();
     gravar(id, fonte, fundo);
     casoAtual = Number.isSafeInteger(casoId) && casoId > 0 ? casoId : undefined;
     // Em andamento, a tela de processamento de sempre, pelo mesmo caminho do histórico.
     const emAndamento = () => verResultado({ url: new URL(caminho(id), location.origin), voltar, casoId: casoAtual, daConsulta: true });
-    return resultado.abrir(id, { voltar, pessoa, fonte, casoId: casoAtual, emAndamento });
+    return resultado.abrir(id, { voltar, pessoa, fonte, casoId: casoAtual, emAndamento, manterCena });
   }
 
   // Fonte tocada na tela por pessoa: lote de uma pessoa com tela própria da família abre essa tela;
@@ -987,11 +987,12 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
       return gravar(lote.id, fontePrincipal(familia, lote.rede, lote.fonte, lote.nacional));
     }
     const { id, casoId, pessoaId, nacional: busca } = lote;
+    const manterCena = aberto === lote && Boolean(lote.ultimaCena);
     voltar ||= lote.voltar;
     if (aberto === lote) aberto = null;
     retirar(lote);
     if (pessoaId) resultadoVisto = pessoaId;
-    if (!temDetalhe(familia)) return verConsulta(id, undefined, { voltar, casoId, pessoa: pessoaId ? "p:" + pessoaId : undefined });
+    if (!temDetalhe(familia)) return verConsulta(id, undefined, { voltar, casoId, manterCena, pessoa: pessoaId ? "p:" + pessoaId : undefined });
     // Pedido sem família, mas de uma família só: a tela dela, lida como no histórico.
     const marca = marcaDaFamilia(familia) || lote;
     verResultado({ url: new URL(caminho(id), location.origin), voltar, casoId, pessoaId, familia,

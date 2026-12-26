@@ -150,6 +150,7 @@ const lotes = {
     1300: lote(1300, dezoito, "2 pontos de atenção"),
     1310: lote(1310, [placa], "Nada de Atenção"),
     1320: lote(1320, [paulo, lucia], "Nada de atenção"),
+    1330: lote(1330, [mariana], "3 Pontos de Atenção"),
 };
 
 // O recorte de LoteEstudio para uma pessoa: o que o próximo passo lê.
@@ -272,7 +273,7 @@ async function testar(width, tema) {
                 esc: s => s, fmt: s => s });
             window.resultadoEstudio = window.estudioResultado({
                 gaveta: window.EstudioGaveta, icone, api, familias, toast: msg => window.chamadas.avisos.push(msg),
-                lerStatus: (id, signal) => window.chegou
+                lerStatus: (id, signal) => window.chegou && id === 1284
                     ? fetch("/app/consulta/lote/" + id + "/status", { signal }).then(r => r.json()) : null,
                 novaConsulta: pessoa => window.chamadas.nova.push(pessoa.chave),
                 abrirFonte: info => {
@@ -557,6 +558,13 @@ async function testar(width, tema) {
         assert.equal(await cartao.evaluate(el => el.isConnected), true);
         await fotografar("chegada");
         lotes[1284] = lote(1284, [mariana, empresa, rafael], "");
+
+        await p.evaluate(() => window.resultadoEstudio.abrir(1330));
+        await g.locator(".rpPessoa").waitFor();
+        await p.waitForFunction(() => document.querySelector(".gt h2").textContent === "3 Pontos de Atenção");
+        assert.equal(await g.locator(".rpTopo").count(), 0);
+        await conferirTela("uma pessoa " + nome);
+        await fotografar("uma-pessoa");
 
         // Lote inexistente ou de outra conta.
         await p.evaluate(() => window.resultadoEstudio.abrir(999));

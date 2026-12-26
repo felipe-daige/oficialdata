@@ -309,13 +309,16 @@
       const minha = ++vez;
       parar(ativo);
       ativo = null;
+      const cena = opcoes.manterCena ? gaveta.el.querySelector(".corpo")?.firstElementChild : null;
       const espera = elemento("div", "passo", "Abrindo Resultado…");
       espera.setAttribute("role", "status");
-      gaveta.abrir({ titulo: "Resultado da Consulta", selo: icone("busca"), corpo: espera, voltar: opcoes.voltar });
+      const exibirEspera = () => gaveta.abrir({ titulo: "Resultado da Consulta", selo: icone("busca"), corpo: espera, voltar: opcoes.voltar });
+      const naGaveta = () => minha === vez && (cena || espera).isConnected && gaveta.el.open && !gaveta.el.classList.contains("sai");
+      if (!cena) exibirEspera();
       try {
         if (!Number.isSafeInteger(id) || id <= 0) throw Error("Consulta inválida");
         const dados = await api("/consultas/lote/" + id + "/resultado");
-        if (minha !== vez || !espera.isConnected) return;
+        if (!naGaveta()) return;
         // Lote ainda em andamento fica na tela de processamento de quem abriu.
         if (dados?.lote?.id === id && dados.lote.final === false && opcoes.emAndamento) return opcoes.emAndamento();
         if (!valido(dados, id)) throw Error("Resultado inválido");
@@ -326,7 +329,8 @@
         mostrar(estado, pessoa.chave, { lote: dados.pessoas.length >= 7 && !opcoes.fonte && !opcoes.pessoa });
         if (opcoes.fonte && (abrirFonte || fonteDe(pessoa, opcoes.fonte))) tocar(estado, pessoa, opcoes.fonte);
       } catch {
-        if (minha !== vez || !espera.isConnected) return;
+        if (!naGaveta()) return;
+        if (cena) exibirEspera();
         espera.textContent = "Não foi possível abrir o resultado desta consulta.";
         const tentar = elemento("button", "grande", "Tentar Novamente");
         tentar.onclick = () => abrir(id, opcoes);

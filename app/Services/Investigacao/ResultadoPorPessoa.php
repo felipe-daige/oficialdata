@@ -6,6 +6,7 @@ use App\Models\ConsultaLote;
 use App\Models\ConsultaResultado;
 use App\Models\Pessoa;
 use App\Models\User;
+use App\Services\Cartorio\LeituraMatricula;
 use App\Services\Consultas\Cartorio\DocumentoSemRequerente;
 use App\Support\AccountContext;
 use App\Support\Documento;
@@ -251,9 +252,10 @@ final class ResultadoPorPessoa
                     if ($bem !== null) {
                         [$id, $cartao] = $bem;
                         $todosBens[$id] = $cartao;
-                        if (empty($leitura['onus']) && ! in_array($id, array_column($achados, 'bem_id'), true)) {
+                        if ($leitura['status'] === LeituraMatricula::STATUS_CONCLUIDA
+                            && empty($leitura['onus']) && ! in_array($id, array_column($achados, 'bem_id'), true)) {
                             $bens[$id] ??= $cartao;
-                        } else {
+                        } elseif (! empty($leitura['onus'])) {
                             unset($bens[$id]);
                         }
                     }
