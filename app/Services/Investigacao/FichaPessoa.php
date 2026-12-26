@@ -13,6 +13,7 @@ use App\Support\Mapas\EnderecoTexto;
 use App\Support\NomeFonte;
 use App\Support\Parentesco;
 use App\Support\Uf;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -73,44 +74,18 @@ class FichaPessoa
                     'situacao' => $this->texto($dados['situacao_cadastral'] ?? null),
                 ];
             }
-            $chaves = array_unique(array_merge(
-                (array) ($resultado->lote?->fontes_selecionadas ?? []),
-                array_keys((array) ($dados['_fontes_meta'] ?? [])),
-                array_values(array_filter(array_keys($dados), fn ($chave) => isset(self::ORIGENS[$chave]) || $chave === 'cadastro_quod')),
-            ));
+            $chaves = $this->chaves($resultado);
             $indicadores = [];
             if ($presenter) {
                 foreach ($presenter->blocos($resultado, $chaves, somenteClassificacao: true) as $card) {
                     $indicadores[$card['chave']] = EstadoFonteConsulta::resultado($card);
                 }
             }
-            foreach ($chaves as $chave) {
-                if (! is_string($chave) || str_starts_with($chave, '_')) {
-                    continue;
-                }
+            foreach ($this->respostas($userId, $resultado, $documento) as $linha) {
+                $chave = $linha['chave'];
+                $estado = $linha['estado'];
                 $bloco = is_array($dados[$chave] ?? null) ? $dados[$chave] : [];
-                $meta = (array) ($dados['_fontes_meta'][$chave] ?? []);
-                $estado = $this->estado($resultado, $bloco, $meta);
-                $resposta = [
-                    'chave' => $chave,
-                    'titulo' => NomeFonte::de($chave) ?? $chave,
-                    'origem' => self::ORIGENS[$chave] ?? NomeFonte::de($chave) ?? $chave,
-                    'estado' => $estado,
-                    'resultado_rotulo' => $estado === 'Consultado' ? $this->resultadoRotulo($chave, $bloco) : null,
-                    'cpf_consultado' => Documento::formatar($resultado->alvo_documento
-                        ?: ($dados['_alvo_contexto']['documento'] ?? $documento)),
-                    'cpf_retornado' => ($retornado = $this->texto($bloco['cpf'] ?? null)) !== null
-                        ? Documento::formatar($retornado) : null,
-                    'situacao_publicada' => $chave === 'cadastro_pf' && $estado === 'Consultado'
-                        ? $this->texto($bloco['situacao_cadastral'] ?? null) : null,
-                    'consultado_em' => $this->dataHora($meta['em'] ?? null, $resultado),
-                    'data_resposta' => $this->texto($bloco['consulta_em'] ?? null),
-                    'detalhes_url' => route('app.consulta.lote.show', ['id' => $resultado->consulta_lote_id])
-                        .'?fonte='.rawurlencode($chave),
-                    'comprovante_url' => $this->comprovanteUrl($userId, $resultado, $chave, $bloco),
-                    'comprovante_estado' => ! empty($bloco['comprovante_excluido_em'])
-                        ? 'Comprovante excluído do acervo' : null,
-                ];
+                $resposta = Arr::except($linha, ['bloco', 'resultado_id']);
                 if ($presenter) {
                     $direta = CaminhoDiretoResolver::CAMINHOS_DIRETOS[$chave] ?? null;
                     $indicador = $indicadores[$chave] ?? $indicadores[$direta] ?? null;
@@ -129,9 +104,7 @@ class FichaPessoa
                     }
                     $resposta['indicador'] = $indicador;
                 }
-                // O cadastro do CNPJ fica na raiz do resultado, junto dos blocos das outras fontes.
-                $historico[] = $comBlocos ? $resposta + ['bloco' => $bloco ?: ($chave === 'cadastro' ? $dados : []),
-                    'resultado_id' => $resultado->id] : $resposta;
+                $historico[] = $comBlocos ? $resposta + Arr::only($linha, ['bloco', 'resultado_id']) : $resposta;
                 // Preserva a última resposta concluída em caso de falha na reconsulta.
                 if ($comIndicadores && strlen($documento) === 11 && $estado === 'Consultado'
                     && isset(self::CAMPOS_ESTUDIO[$chave]) && ! isset($evidencias[$chave])) {
@@ -222,6 +195,59 @@ class FichaPessoa
                 && (($fonte['dados']['consta_obito'] ?? null) === true || ($fonte['dados']['falecido'] ?? null) === true))),
             'historico' => $historico,
         ];
+    }
+
+    /**
+     * As linhas de histórico de um resultado, uma por fonte, com o bloco guardado. Sem indicador.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function respostas(int $userId, ConsultaResultado $resultado, string $documento): array
+    {
+        $dados = (array) ($resultado->resultado_dados ?? []);
+        $linhas = [];
+        foreach ($this->chaves($resultado) as $chave) {
+            $bloco = is_array($dados[$chave] ?? null) ? $dados[$chave] : [];
+            $meta = (array) ($dados['_fontes_meta'][$chave] ?? []);
+            $estado = $this->estado($resultado, $bloco, $meta);
+            $linhas[] = [
+                'chave' => $chave,
+                'titulo' => NomeFonte::de($chave) ?? $chave,
+                'origem' => self::ORIGENS[$chave] ?? NomeFonte::de($chave) ?? $chave,
+                'estado' => $estado,
+                'resultado_rotulo' => $estado === 'Consultado' ? $this->resultadoRotulo($chave, $bloco) : null,
+                'cpf_consultado' => Documento::formatar($resultado->alvo_documento
+                    ?: ($dados['_alvo_contexto']['documento'] ?? $documento)),
+                'cpf_retornado' => ($retornado = $this->texto($bloco['cpf'] ?? null)) !== null
+                    ? Documento::formatar($retornado) : null,
+                'situacao_publicada' => $chave === 'cadastro_pf' && $estado === 'Consultado'
+                    ? $this->texto($bloco['situacao_cadastral'] ?? null) : null,
+                'consultado_em' => $this->dataHora($meta['em'] ?? null, $resultado),
+                'data_resposta' => $this->texto($bloco['consulta_em'] ?? null),
+                'detalhes_url' => route('app.consulta.lote.show', ['id' => $resultado->consulta_lote_id])
+                    .'?fonte='.rawurlencode($chave),
+                'comprovante_url' => $this->comprovanteUrl($userId, $resultado, $chave, $bloco),
+                'comprovante_estado' => ! empty($bloco['comprovante_excluido_em'])
+                    ? 'Comprovante excluído do acervo' : null,
+                // O cadastro do CNPJ fica na raiz do resultado, junto dos blocos das outras fontes.
+                'bloco' => $bloco ?: ($chave === 'cadastro' ? $dados : []),
+                'resultado_id' => $resultado->id,
+            ];
+        }
+
+        return $linhas;
+    }
+
+    /** As fontes que este resultado respondeu ou que o lote pediu. */
+    private function chaves(ConsultaResultado $resultado): array
+    {
+        $dados = (array) ($resultado->resultado_dados ?? []);
+
+        return array_values(array_filter(array_unique(array_merge(
+            (array) ($resultado->lote?->fontes_selecionadas ?? []),
+            array_keys((array) ($dados['_fontes_meta'] ?? [])),
+            array_values(array_filter(array_keys($dados), fn ($chave) => isset(self::ORIGENS[$chave]) || $chave === 'cadastro_quod')),
+        )), fn ($chave) => is_string($chave) && ! str_starts_with($chave, '_')));
     }
 
     private function camposEstudio(array $evidencias): array

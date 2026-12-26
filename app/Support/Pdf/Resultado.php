@@ -92,11 +92,12 @@ final class Resultado
      *
      * @return list<array{ids: list<int>, documento: string, nome: string, partes: int, fontes: array<string, array{nome: string, estado: string}>}>
      */
-    public static function documentos(ConsultaLote $lote): array
+    public static function documentos(ConsultaLote $lote, ?array $ids = null): array
     {
         $busca = PainelBuscaNacional::ehBuscaNacional($lote);
         $documentos = [];
         $linhas = ConsultaResultado::query()->where('consulta_lote_id', $lote->id)
+            ->when($ids !== null, fn ($query) => $query->whereKey($ids))
             ->with(['participante:id,documento,razao_social', 'cliente:id,documento,razao_social,nome']);
         foreach ($linhas->lazyById(50) as $linha) {
             $dados = (array) $linha->resultado_dados;

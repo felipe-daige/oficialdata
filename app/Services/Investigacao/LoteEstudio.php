@@ -3,6 +3,7 @@
 namespace App\Services\Investigacao;
 
 use App\Models\ConsultaLote;
+use App\Models\ConsultaResultado;
 use App\Services\Api\BuscaNacional\PainelBuscaNacional;
 use App\Services\Api\BuscaNacional\ProjecaoBuscaNacional;
 use App\Services\Api\BuscaNacional\ResultadoBuscaNacional;
@@ -12,8 +13,10 @@ use App\Support\AccountContext;
 use App\Support\Api\ChavesDaFonte;
 use App\Support\Dinheiro;
 use App\Support\Mapas\EnderecoTexto;
+use App\Support\Pdf\Ficha;
 use App\Support\TelefoneBr;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 
 /** Recorte do lote autorizado. Não consulta o histórico da pessoa nem devolve blocos brutos. */
 final class LoteEstudio
@@ -26,26 +29,48 @@ final class LoteEstudio
         private readonly FamiliasLoteEstudio $familias,
         private readonly MatriculaLoteEstudio $matricula,
         private readonly RuralLoteEstudio $rural,
+        private readonly FichaPessoa $ficha,
     ) {}
 
-    public function ler(ConsultaLote $lote): array
+    /**
+     * `$resultados` recorta o lote numa pessoa: as linhas de um único grupo de
+     * `ResultadoPorPessoa::agrupar()`. Quem chama garante o grupo único, por isso o recorte não
+     * vazio é sempre lido como individual, com uma resposta por fonte. Sem ele, ou com a coleção
+     * vazia, o lote inteiro.
+     *
+     * @param  Collection<int, ConsultaResultado>|null  $resultados
+     */
+    public function ler(ConsultaLote $lote, ?Collection $resultados = null): array
     {
         $dados = $contatos = $tribunais = [];
         $data = null;
         $nacional = PainelBuscaNacional::ehBuscaNacional($lote);
-        $resultados = $lote->resultados()->get([
+        $recorte = $resultados !== null && $resultados->isNotEmpty();
+        $resultados = $recorte ? $this->respostasEfetivas($lote, $resultados) : $lote->resultados()->get([
             'id', 'consulta_lote_id', 'status', 'resultado_dados', 'consultado_em',
             'alvo_documento', 'participante_id', 'cliente_id',
         ]);
         foreach ($resultados as $linha) {
             $blocos = (array) $linha->resultado_dados;
+            // `_fontes_meta`, `_fontes_erro` e afins são mapas por fonte: unem, não se substituem.
+            foreach ($blocos as $chave => $bloco) {
+                if ($recorte && str_starts_with($chave, '_') && is_array($bloco)) {
+                    $dados[$chave] = ($dados[$chave] ?? []) + $bloco;
+                }
+            }
             $dados += $blocos;
             $data ??= $linha->consultado_em;
             if (! $nacional) {
                 array_push($contatos, ...$this->contatos($blocos));
-                $fontes = $lote->fontes_selecionadas ?? array_keys($blocos);
-                array_push($tribunais, ...$this->projecao->avulsas($fontes, $blocos));
+                if (! $recorte) {
+                    $fontes = $lote->fontes_selecionadas ?? array_keys($blocos);
+                    array_push($tribunais, ...$this->projecao->avulsas($fontes, $blocos));
+                }
             }
+        }
+        // No recorte, os tribunais saem do conjunto unido: por linha, a fonte ausente numa delas falharia.
+        if ($recorte && ! $nacional) {
+            $tribunais = $this->projecao->avulsas($lote->fontes_selecionadas ?? array_keys($dados), $dados);
         }
         if ($nacional) {
             $projetados = $this->projecao->projetar($lote, $dados, $data)['tribunais'];
@@ -54,7 +79,7 @@ final class LoteEstudio
         $andamento = $this->painel->andamento($lote, $dados, $tribunais);
         $resultado = $this->resultado->consolidar($tribunais, $dados);
         $porFonte = array_column($andamento, null, 'fonte');
-        $partes = $resultados->count() === 1 && $lote->total_participantes === 1
+        $partes = $resultados->count() === 1 && ($recorte || $lote->total_participantes === 1)
             ? $this->partesConsultadas($tribunais, $dados) : [];
         $processos = [];
         foreach ($resultado['processos'] as $processo) {
@@ -90,10 +115,13 @@ final class LoteEstudio
         ];
 
         // Não cruzar quadros societários nem combinar score e renda de pessoas diferentes.
-        $individual = $lote->total_participantes <= 1 && $resultados->count() === 1;
+        $individual = $recorte || ($lote->total_participantes <= 1 && $resultados->count() === 1);
         $familias = $this->familias->ler($lote->user_id, $resultados, $individual);
         if ($individual && (isset($dados['registradores_matricula']) || isset($dados['registradores_matricula_direta']))) {
-            $matricula = $this->matricula->ler($resultados->first(), app(AccountContext::class));
+            // No recorte, a pessoa pode ter outras linhas antes da linha da matrícula.
+            $linha = $resultados->first(fn ($r) => isset($r->resultado_dados['registradores_matricula'])
+                || isset($r->resultado_dados['registradores_matricula_direta']));
+            $matricula = $this->matricula->ler($linha, app(AccountContext::class));
             if ($matricula) {
                 $familias['matricula'] = $matricula;
             }
@@ -106,6 +134,42 @@ final class LoteEstudio
         $motivo = $lote->sensivel_finalidade;
 
         return compact('contatos', 'processos', 'resumo', 'motivo') + $familias;
+    }
+
+    /**
+     * As linhas da pessoa, da mais recente para a mais antiga, cada uma só com as fontes em que a
+     * resposta dela é a escolhida por `Ficha::escolherRespostas`, como na lista por pessoa.
+     *
+     * @param  Collection<int, ConsultaResultado>  $linhas
+     * @return Collection<int, ConsultaResultado>
+     */
+    private function respostasEfetivas(ConsultaLote $lote, Collection $linhas): Collection
+    {
+        $linhas = $linhas->sortByDesc(fn ($r) => [$r->consultado_em?->getTimestamp() ?? 0, $r->id])->values();
+        if ($linhas->count() === 1) {
+            return $linhas;
+        }
+        $historico = [];
+        foreach ($linhas as $linha) {
+            array_push($historico, ...$this->ficha->respostas($lote->user_id, $linha, ''));
+        }
+        $escolhidas = Ficha::escolherRespostas($historico);
+
+        return $linhas->map(function (ConsultaResultado $linha) use ($escolhidas) {
+            $dados = (array) $linha->resultado_dados;
+            foreach ($escolhidas as $fonte => $escolhida) {
+                if ($escolhida['resultado_id'] === $linha->id) {
+                    continue;
+                }
+                unset($dados[$fonte], $dados['_fontes_meta'][$fonte], $dados['_fontes_erro'][$fonte], $dados['_fontes_excluidas'][$fonte]);
+                // O cadastro do CNPJ fica na raiz do resultado.
+                if ($fonte === 'cadastro') {
+                    unset($dados['razao_social'], $dados['qsa']);
+                }
+            }
+
+            return (clone $linha)->setAttribute('resultado_dados', $dados);
+        });
     }
 
     /** O consolidado não expõe as partes. Só ligar o papel explícito do alvo ao mesmo CNJ, sem nomes. */

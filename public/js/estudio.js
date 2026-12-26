@@ -380,7 +380,11 @@
         history.pushState(null, "", caseHash(data.id, goal));
         render(data);
     }
+    // A tela montada sob a gaveta. O resultado de uma consulta (#consulta/...) abre por cima dela.
+    let fundo = null;
     function route(event) {
+        // Fechar ou voltar de um resultado não remonta a tela que ficou por baixo.
+        if (event?.oldURL && new URL(event.oldURL).hash.startsWith("#consulta/") && (location.hash || "#inicio") === fundo) return;
         // Alternar o histórico não deve desmontar o pedido que está em edição.
         const catalog = $("#workspace");
         const tabs = ["#consultas", "#consultas/historico"];
@@ -757,7 +761,9 @@
     };
     let board, profile;
     window.EstudioGaveta.el.addEventListener("estudio:resultado-fechado", ({ detail }) => {
-        if (location.hash !== "#perfil/" + detail.pessoaId) return;
+        // Com o resultado no endereço (#consulta/...), a ficha é a tela que ficou por baixo.
+        const tela = location.hash.startsWith("#consulta/") ? fundo : location.hash;
+        if (tela !== "#perfil/" + detail.pessoaId) return;
         invalidate();
         profile?.refresh();
     });
@@ -772,11 +778,16 @@
     }
     async function render(data) {
         if (window.EstudioGaveta.el.querySelector("#create")) window.EstudioGaveta.dispensar();
-        $("#content").onscroll = null;
-        const turn = ++ticket;
-        const [name, id, objective] = (
+        let [name, id, objective] = (
             location.hash.slice(1) || "inicio"
         ).split("/");
+        // O resultado mantém a tela de baixo. Na entrada direta, o Início fica por baixo.
+        const consulta = name === "consulta" && { id: Number(id), fonte: /^[\w:]+$/.test(objective || "") ? objective : undefined };
+        if (consulta && fundo) return workspace.verConsulta(consulta.id, consulta.fonte, { fundo });
+        if (consulta) [name, id, objective] = ["inicio"];
+        fundo = consulta ? "#inicio" : location.hash || "#inicio";
+        $("#content").onscroll = null;
+        const turn = ++ticket;
         if (
             name !== "perfil" ||
             ![profileTrail.at(-1)?.from, profileTrail.at(-1)?.to].includes(
@@ -802,7 +813,11 @@
         profile?.leave();
         if (saving) await saving;
         if (turn !== ticket) return;
-        if (!legacy) return workspace.show(name, id);
+        if (!legacy) {
+            const montada = workspace.show(name, id);
+            if (consulta) workspace.verConsulta(consulta.id, consulta.fonte, { fundo });
+            return montada;
+        }
         try {
             if (name === "perfil") {
                 setHeader("Ficha", { back: { label: "Pessoas", href: "#pessoas" } });

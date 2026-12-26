@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-25
+atualizado: 2026-12-26
 owner: OficialData
 tags: [produtos, investigacao, busca-de-bens, advocacia]
 ---
@@ -533,6 +533,8 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 </details>
 
 ### Log de progresso
+
+- 2026-12-26. Resultado por pessoa na gaveta do Estúdio. A manchete distingue pontos de atenção de bens, mostra a cobertura por fonte e atualiza a chegada de documentos com a gaveta aberta. A visão do lote permite buscar por nome ou documento e abrir o recorte de cada pessoa. As famílias são as mesmas do Consultando, e os selos são os mesmos do Resumo do Caso. Na gaveta de uma pessoa, a exportação inclui apenas o seu recorte. A página antiga tem acesso explícito com `?antiga=1`.
 
 - 25/12/2026 | Consultando canônico com família pela rede, sequência nas gavetas e jornada do cartório da Matrícula. Os desenhos compartilhados ficam em `public/js/estudio-alvo-ilustracoes.js`. [PR #855](https://github.com/felipe-daige/oficialdata/pull/855)
 - 25/12/2026 | Resumo do Caso, tela nova e portas de entrada: a tela (conclusão, perguntas com gaveta, linha do tempo, pistas, rastro e anotações) abre por Casos (⋯, **Abrir Resumo**, tecla R), pela aba **Resumo** da Ficha (com seletor quando a pessoa está em dois casos ou mais), por **Ver Resumo** em Pessoas e pelas abas Resumo e Quadro do Quadro. `estudio/lista?modo=lista` devolve `casos_lista` por pessoa, `estudio/ficha/{id}` devolve `casos` e a lista paginada de casos devolve `tarefa`. Testes em `EstudioTest.php`, `EstudioCasosTest.php` e `tests/Browser/estudio-portas.mjs`.
@@ -3550,6 +3552,7 @@ quadro (que também troca o título da investigação quando ele era o nome abre
 
 ## Log de progresso
 
+- 2026-12-25: Resultado da consulta abre na gaveta com endereço próprio: `#consulta/{id}` mostra a tela por pessoa sobre a tela de onde veio (entrada direta ou recarga monta o Início por baixo, e fechar volta para ela) e `#consulta/{id}/{fonte}` abre o detalhe da fonte. Pelo histórico, lote de uma pessoa e uma família abre a tela da família no endereço da fonte principal; lote em andamento segue na tela de processamento. "Ver o Resultado Completo" leva à tela por pessoa (`verConsulta`) e o link para `/app/consulta/lote/{id}` saiu da gaveta; "Abrir em Tela Cheia" usa `?antiga=1`. A mesma regra vale ao concluir ao vivo e na pílula; só o resumo do pacote visto na hora continua, com "Ver o Resultado Completo" no rodapé. Fonte sem tela de família (OFAC, Sintegra) leva à tela por pessoa, e o endereço aceita a fonte por UF (`cnd_estadual:MG`). Teste `tests/Browser/estudio-resultado-rota.mjs`.
 - 2026-12-25. O cartão do histórico abre a primeira fonte também pelo cabeçalho e pelas margens. Os atalhos e as outras fontes continuam acessíveis separadamente.
 - 2026-12-25: Dois bugs do Estúdio. Na gaveta do Escolher, a linha marcada sozinha (preço oculto) quebrava o nome a cada três letras: a regra `.pr[hidden] + .ck { grid-column: -2 }`, do leiaute antigo com a caixa no fim, mandava a caixa para a coluna do preço e o nome caía na de 22 px; saiu. No catálogo, com uma ficha escolhida, a consulta que nenhuma ficha aceita (só CPF para um CNPJ) não fica mais marcada: abre a troca de ficha e só entra se a nova ficha a aceitar (antes ficava marcada sozinha ao retirar a outra). Testes `incompativelNaoMarca` e `linhaMarcadaNaoEspreme` em `tests/Browser/estudio-selecao.mjs`.
 - 2026-12-24: Prévia do catálogo, ajustes da revisão: com uma ficha de tipo que a fonte não aceita escolhida primeiro, a Prévia usa a primeira ficha que a fonte aceita (antes sumia); o teste de tela monta também as 85 variantes `pj`; nomes e telefones dos exemplos agora se veem fictícios (Marina Exemplo, Pedro Exemplo, DDD 00); `tituloEstudio` só escreve SE e ME em maiúsculas quando vieram assim, fecham o texto ou vêm depois da barra ("Confira se a Matrícula", não "Confira SE"); exemplos para `ambiental_documento`, `mapa_propriedade` e `garantia_safra`, que entraram no catálogo sem um.

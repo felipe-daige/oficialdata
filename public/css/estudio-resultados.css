@@ -189,6 +189,7 @@
 .gaveta .resultadoCompleto { display: flex; justify-content: center; margin: 0 20px 20px; min-height: 44px; align-items: center; }
 .gaveta .acoesResultado { display: grid; grid-template-columns: 1fr 1.3fr; gap: 10px; }
 .gaveta .acoesResultado .grande { padding: 8px; display: grid; place-items: center; }
+.gaveta .acoesResultado > .completoPacote { grid-column: 1 / -1; }
 .gaveta :is(.copiarContato, .acoesResultado button):hover { background: var(--acao-suave, var(--pale)); }
 .gaveta [data-item]:focus-visible { outline: 2px solid var(--link, var(--blue)); outline-offset: -2px; }
 @media (max-width: 370px) {
