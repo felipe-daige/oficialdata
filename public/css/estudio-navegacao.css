@@ -30,7 +30,7 @@ body.acervo #odstudio { min-height: calc(100dvh - var(--studio-height)); }
 }
 #studioHeading > :is(h1, .studioTitle) {
     margin: 0;
-    font: 560 15px/1.4 Archivo, sans-serif;
+    font: 600 15px/1.4 Archivo, sans-serif;
     letter-spacing: -.015em;
     color: inherit;
     white-space: nowrap;
@@ -43,7 +43,7 @@ body.acervo #odstudio { min-height: calc(100dvh - var(--studio-height)); }
     min-height: 40px;
     gap: 10px;
     color: var(--sub);
-    font: 450 14px/1.4 Archivo, sans-serif;
+    font: 400 14px/1.4 Archivo, sans-serif;
     border: 0;
     border-radius: 4px;
 }
@@ -87,8 +87,9 @@ body.acervo #odstudio { min-height: calc(100dvh - var(--studio-height)); }
 #studioActions .secondary { color: var(--blue); background: var(--pale); border: 1px solid var(--dot); }
 #studioActions .secondary:is(:hover, :focus-visible) { background: var(--paper); border-color: var(--blue); }
 #studioActions > :is(button, a) svg { width: 17px; height: 17px; stroke-width: 2; }
+#studioSuporte { position: relative; flex: none; }
 #studioHeader #theme { position: relative; margin-right: -10px; }
-#studioActions:not(:empty) + #theme::before {
+#studioActions:not(:empty) + #studioSuporte::before {
     content: "";
     height: 22px;
     width: 1px;
@@ -371,12 +372,14 @@ body:not(.expanded) #rail :is(span, strong) { display: none; }
 @media (max-width: 820px) {
     :root { --studio-height: 56px; }
     body > #menu { display: grid; position: fixed; top: 6px; left: 8px; z-index: 8; }
+    #studioSuporte { width: var(--od-altura); padding: 0; }
+    #studioSuporte span { display: none; }
     .studioBar { padding-inline: 57px 8px; gap: 6px; }
     #studioHeading { gap: 8px; }
     #studioHeading > :is(h1, .studioTitle) { font-size: 14px; }
     #studioHeading :is(.studioHome, .studioBack) { min-height: 44px; gap: 7px; }
     #studioActions { gap: 4px; }
-    #studioActions:not(:empty) + #theme::before { display: none; }
+    #studioActions:not(:empty) + #studioSuporte::before { display: none; }
     #studioHeader #theme { margin: 0; }
     #studioActions > :is(button, a) { min-height: 44px; min-width: 44px; padding: 0 11px; gap: 5px; }
     body:not(.expanded) #rail { display: none; }
