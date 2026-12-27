@@ -171,9 +171,9 @@
         <div><h3>{{p.nome}}</h3><sc-if value="{{p.documento}}"><p class="apoio rpDoc">{{p.documento}}</p></sc-if>
           <p class="rpVeredito">{{p.veredito}}</p>
         </div></header>
-      <dl class="rpFaixas" data-cascata>
-        <div data-tom="{{dividas.tom}}"><dt>Dívidas Encontradas</dt><dd><b data-centavos="{{dividas.centavos}}">{{dividas.valor}}</b><span>{{dividas.apoio}}</span></dd></div>
-        <div data-tom="{{inventario.tom}}"><dt>Bens Encontrados</dt><dd><b data-conta="{{inventario.conta}}">{{inventario.valor}}</b><span>{{inventario.apoio}}</span></dd></div>
+      <dl class="rpFaixas" data-cascata hidden="{{semFaixas}}">
+        <div data-tom="{{dividas.tom}}" hidden="{{dividas.oculta}}"><dt>Dívidas Encontradas</dt><dd><b data-centavos="{{dividas.centavos}}">{{dividas.valor}}</b><span>{{dividas.apoio}}</span></dd></div>
+        <div data-tom="{{inventario.tom}}" hidden="{{inventario.oculta}}"><dt>Bens Encontrados</dt><dd><b data-conta="{{inventario.conta}}">{{inventario.valor}}</b><span>{{inventario.apoio}}</span></dd></div>
       </dl>
       <div class="rpCobertura" data-cascata>
         <div class="rpBarra" aria-hidden="true"><i data-proporcao="{{cobertura.respondidas}}"></i><i data-proporcao="{{cobertura.andamento}}"></i><i data-proporcao="{{cobertura.faltou}}"></i></div>
@@ -412,10 +412,12 @@
       const d = p.dividas || {}, b = p.inventario || {};
       const faixa = (g, nenhuma) => g.respondeu ? nenhuma : g.buscou ? "Sem Resposta" : "Sem Busca";
       const inventario = { valor: b.quantidade ? plural(b.quantidade, "Bem", "Bens") : faixa(b, "Nenhum"),
-        conta: b.quantidade || undefined, tom: b.quantidade ? "info" : "neutro", apoio: frases.format(b.locais || []) };
+        conta: b.quantidade || undefined, tom: b.quantidade ? "info" : "neutro", apoio: frases.format(b.locais || []),
+        oculta: !b.buscou && !b.quantidade };
       const dividas = { valor: Number.isFinite(d.centavos) ? reais(d.centavos)
         : d.quantidade ? plural(d.quantidade, "Registro", "Registros") : faixa(d, "Nenhuma"),
-        centavos: d.centavos ?? undefined, tom: d.quantidade ? "restricao" : "neutro", apoio: frases.format(d.origens || []) };
+        centavos: d.centavos ?? undefined, tom: d.quantidade ? "restricao" : "neutro", apoio: frases.format(d.origens || []),
+        oculta: !d.buscou && !d.quantidade };
       const limpo = !p.achados.length && { tom: cobertura.completo ? "limpo" : "neutro", icone: cobertura.completo ? "limpo" : "info",
         texto: cobertura.completo ? total === 1 ? "Nada de atenção na fonte consultada" : "Nada de atenção nas " + plural(total, "fonte", "fontes")
           : "Nada de atenção em " + cobertura.prontas + " de " + plural(total, "fonte", "fontes") };
@@ -424,7 +426,7 @@
       return {
         p: { ...identidade(p), veredito: p.veredito },
         conta: numero(p.contagem?.achados ?? p.achados.length), achados: p.achados.map(apresentar), bens: (p.bens || []).map(apresentar),
-        semBens: !p.bens?.length, limpo, dividas, inventario, cobertura, abertas, recolhidas: !abertas, idFontes: estado.idFontes,
+        semBens: !p.bens?.length, semFaixas: dividas.oculta && inventario.oculta, limpo, dividas, inventario, cobertura, abertas, recolhidas: !abertas, idFontes: estado.idFontes,
         pilha: [...new Set(fontes.map(f => f.logo || null))].slice(0, 3), total, ver: textoFontes(total, abertas),
         grupos: familiasEstudio.ordem.filter(k => grupos.has(k)).map(k => ({ familia: k, simbolo: familiasEstudio.simbolo(k),
           titulo: familiasEstudio.titulo(k), fontes: grupos.get(k).map(f => ({ ...f, r: EstudioTela.estadoFonte(f.estado),
@@ -435,7 +437,7 @@
       };
     }
 
-    function montarPessoa(estado, pessoa, abertas = false) {
+    function montarPessoa(estado, pessoa, abertas = true) {
       estado.idFontes = "rpFontes" + ++sequencia;
       const tela = EstudioTela.montar("resultado:pessoa", valoresPessoa(estado, pessoa, abertas), EstudioTela.Resultado);
       tela.el.querySelector(".rpProximo")?.append(vaga(estado, pessoa));

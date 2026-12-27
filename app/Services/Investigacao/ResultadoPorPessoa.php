@@ -66,7 +66,7 @@ final class ResultadoPorPessoa
                 'id' => $lote->id, 'numero' => $numero, 'criado_em' => $lote->created_at?->toIso8601String(),
                 'final' => $lote->isFinalizado() || $lote->isErro(),
                 'pessoas' => count($pessoas), 'fontes' => $fontes, 'achados' => $achados,
-                'manchete' => count($pessoas) > 1
+                'manchete' => count($pessoas) > 1 && $atencao > 0
                     ? number_format($atencao, 0, ',', '.').' de '.count($pessoas).' Pessoas Pedem Cuidado'
                     : ($achados ? self::contar($achados, 'Ponto de Atenção', 'Pontos de Atenção') : 'Nada de Atenção'),
                 'apoio' => 'Consulta nº '.$numero.', '.self::contar($fontes, 'fonte', 'fontes').', '.self::contar($achados, 'ponto de atenção', 'pontos de atenção'),

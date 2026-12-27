@@ -202,7 +202,6 @@ try {
         assert.equal(await g.locator(".gt h2").innerText(), "Nada de atenção");
         assert.equal(await g.locator(".rpFicha").count(), 0);
         // Na lista, a fonte da família abre de novo a tela da matrícula, com Voltar para a lista.
-        await g.locator(".rpAbrirFontes").click();
         await g.locator('.rpFonte[data-fonte="registradores_matricula"]').click();
         await g.getByText("Matrícula Chegou").waitFor();
         assert.equal(await hash(p), "#consulta/77/registradores_matricula");
@@ -282,7 +281,6 @@ try {
         const { p, erros, g } = await abrirPagina("#consulta/77", { sessao: [["estudio:pacote:test:77", { id: 77, titulo: "Pacote",
             simbolo: "pacote", familia: "pacote", pacote: [{ id: 77, familia: "matricula" }], pessoaId, fontes: ["Matrícula do Imóvel"] }]] });
         await g.locator(".rpPessoa").waitFor();
-        await g.locator(".rpAbrirFontes").click();
         await g.locator('.rpFonte[data-fonte="registradores_matricula"]').click();
         await g.getByText("Matrícula Chegou").waitFor();
         assert.equal(await hash(p), "#consulta/77/registradores_matricula");
@@ -301,7 +299,6 @@ try {
         await p.evaluate(id => window.estudioAcervo.alvos.consultarPessoa({ pessoaId: id, resultado: "/app/consulta/lote/88" }), pessoaId);
         await g.locator(".rpPessoa").waitFor();
         assert.equal(await hash(p), "#consulta/88");
-        await g.locator(".rpAbrirFontes").click();
         assert.equal(await g.locator('.rpFonte[data-fonte="ofac"]').count(), 1);
         assert.deepEqual(erros, []);
         await p.close();
