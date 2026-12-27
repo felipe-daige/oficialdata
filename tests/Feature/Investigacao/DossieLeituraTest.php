@@ -301,9 +301,9 @@ it('devolve o contrato inteiro da leitura da cobrança', function () {
         ->and(chavesDe($r['conclusao']['itens'][0]))->toBe(['detalhe', 'detalhe_completo', 'icone', 'prova', 'selo', 'titulo', 'titulo_completo', 'tom'])
         ->and(array_column($r['perguntas'], 'familia'))->toBe(['localizar', 'bens', 'dividas', 'processos', 'vinculos', 'credito'])
         ->and(array_column($r['mais_perguntas'], 'familia'))->toBe(['rural', 'certidoes'])
-        ->and(chavesDe($r['perguntas'][0]))->toBe(['alcance', 'consultado_em', 'consultas', 'detalhe', 'detalhe_completo', 'familia', 'fato', 'fato_completo', 'fonte', 'icone', 'indicio', 'novo', 'pergunta', 'prova', 'respondida', 'selo', 'sem_resposta', 'tom'])
-        ->and(chavesDe($r['perguntas'][0]['consultas'][0]))->toBe(['data', 'estado', 'fonte', 'nome', 'prova'])
-        ->and(chavesDe($r['linha']['eventos'][0]))->toBe(['data', 'fonte', 'marca', 'prova', 'titulo', 'titulo_completo', 'tom'])
+        ->and(chavesDe($r['perguntas'][0]))->toBe(['alcance', 'consultado_em', 'consultas', 'detalhe', 'familia', 'fato', 'fato_completo', 'fonte', 'icone', 'indicio', 'novo', 'pergunta', 'prova', 'respondida', 'selo', 'sem_resposta', 'tom'])
+        ->and(chavesDe($r['perguntas'][0]['consultas'][0]))->toBe(['data', 'estado', 'fonte', 'nome', 'nome_curto', 'prova'])
+        ->and(chavesDe($r['linha']['eventos'][0]))->toBe(['data', 'fonte', 'fonte_completa', 'marca', 'prova', 'titulo', 'titulo_completo', 'tom'])
         ->and($r['mais_perguntas'][0])->toMatchArray(['respondida' => false, 'fonte' => null, 'consultado_em' => null, 'prova' => null, 'consultas' => []])
         ->and(json_encode($r, JSON_UNESCAPED_UNICODE))->not->toContain('—', ' · ');
 });
@@ -458,7 +458,7 @@ it('lista o que ainda está na origem para as pessoas do caso', function () {
     $esperando = resumoDoCaso($this->caso)['esperando'];
 
     expect($esperando)->toHaveCount(2)
-        ->and($esperando[0])->toMatchArray(['desde' => '20/12/2026 10:30', 'detalhe' => 'Pedido para Marina Albuquerque Teles. Avisamos quando chegar.'])
+        ->and($esperando[0])->toMatchArray(['desde' => '20/12/2026 10:30', 'detalhe_completo' => 'Pedido para Marina Albuquerque Teles. Avisamos quando chegar.'])
         ->and($esperando[1]['titulo'])->toBe('Pesquisa Prévia de Imóveis em MG');
 });
 
@@ -533,6 +533,15 @@ it('entrega o texto inteiro à gaveta e conserva as versões curtas da tela', fu
     expect(collect($dados['respostas'])->firstWhere('familia', 'localizar')['fato'])->toEndWith('...')
         ->and(collect($dados['bens']['lista'])->firstWhere('grupo', 'saiu')['onde'])->toEndWith('...')
         ->and(collect($dados['linha'])->pluck('titulo')->implode('|'))->toContain('...');
+});
+
+it('usa o bairro e a cidade sem perder o endereço ao abrir a pergunta', function () {
+    $endereco = 'RUA PROFESSORA MARIA DE LOURDES, 120, CENTRO, CAMPINAS/SP';
+    resultadoRaiz(['cadastro_quod' => ['registros' => [['tipo' => 'Endereço', 'contato' => $endereco, 'visto_em' => '05/11/2026']]]]);
+    $onde = collect(resumoDoCaso($this->caso)['perguntas'])->firstWhere('familia', 'localizar');
+
+    expect($onde['fato'])->toBe('Centro, Campinas/SP')
+        ->and(mb_strtoupper($onde['fato_completo']))->toContain('RUA PROFESSORA MARIA DE LOURDES');
 });
 
 it('com fonte sem resposta, o zero do risco não é verde', function () {
@@ -682,11 +691,39 @@ it('gera a leitura legível com nomes longos, doze processos, seis bens e cinco 
         ->and($perguntas['vinculos']['fato'])->toBe('Sócio em 2 Empresas')
         ->and($perguntas['vinculos']['detalhe'])->toBe('')
         ->and($perguntas['vinculos']['nomes'])->toBe([$empresa, 'OUTRA PARTICIPAÇÃO EMPRESARIAL LTDA']);
+    $conferir = function (?string $texto, int $limite): void {
+        expect(mb_strlen($texto ?? ''))->toBeLessThanOrEqual($limite)
+            ->and($texto ?? '')->not->toMatch('/…|\\.{3}|[•—·]|[,;:]$|\\s(?:e|de|do|da|dos|das|para|por|em|o|a|com)$/iu');
+    };
     foreach (DossieCaso::FAMILIAS as $familia => [, $pergunta, $icone]) {
-        expect($perguntas[$familia])->toMatchArray(compact('pergunta', 'icone'))
-            ->and(mb_strlen($perguntas[$familia]['fato']))->toBeLessThanOrEqual(32);
+        $p = $perguntas[$familia];
+        expect($p)->toMatchArray(compact('pergunta', 'icone'));
+        $conferir($p['fato'], 30);
+        $conferir($p['detalhe'], 38);
+        $conferir($p['fonte'], 22);
+        foreach ($p['consultas'] as $consulta) {
+            $conferir($consulta['nome_curto'], 22);
+        }
     }
+    expect($perguntas['dividas']['detalhe'])->toBe('1 Protesto, em 19/08/2025')
+        ->and($perguntas['localizar']['detalhe'])->toBe('Endereço Visto em 05/11/2026')
+        ->and($perguntas['vinculos']['fonte'])->toBe('Receita Federal')
+        ->and($resumo['rastro'][0]['autor'])->toBe('Ana Souza');
 
+    foreach ($resumo['rastro'] as $registro) {
+        $conferir($registro['titulo_curto'] ?? $registro['titulo'], 30);
+        $conferir($registro['detalhe_curto'] ?? null, 38);
+        $conferir($registro['autor'] ?? null, 16);
+    }
+    foreach ($resumo['bens'] as $grupo) {
+        foreach ($grupo as $bem) {
+            $conferir($bem['fonte_curta'], 22);
+        }
+    }
+    foreach ($resumo['esperando'] as $pedido) {
+        $conferir($pedido['titulo'], 32);
+        $conferir($pedido['detalhe'], 38);
+    }
     $numeros = $resumo['conclusao']['numeros'];
     expect($numeros[0]['valor'])->toBe('R$ 999.999.999.999,99')
         ->and($numeros[0])->not->toHaveKey('apoio');
@@ -694,12 +731,18 @@ it('gera a leitura legível com nomes longos, doze processos, seis bens e cinco 
         expect(mb_strlen($numero['valor']))->toBeLessThanOrEqual(18);
     }
     foreach ($resumo['conclusao']['itens'] as $item) {
+        $conferir($item['titulo'], 30);
+        $conferir($item['detalhe'], 38);
         expect($item['titulo'])->not->toBe($item['detalhe']);
     }
     foreach ($resumo['linha']['eventos'] as $evento) {
-        expect($evento['titulo'])->not->toBeEmpty()
-            ->and(mb_strlen($evento['titulo']))->toBeLessThanOrEqual(32);
+        $conferir($evento['titulo'], 32);
+        $conferir($evento['fonte'], 22);
+        expect($evento['titulo'])->not->toBeEmpty();
     }
+    $execucao = collect($resumo['linha']['eventos'])->firstWhere('titulo', 'Execução Ajuizada');
+    expect($execucao['fonte'])->toBe('TJSP')
+        ->and($execucao['fonte_completa'])->toContain($processos[0]['processo']);
     expect($resumo['rastro'][0])->toMatchArray([
         'tipo' => 'consulta', 'titulo' => App\Support\NomeFonte::de('busca_processual_nacional'),
         'detalhe' => '12 Processos, 1 Execução', 'quem' => 'Ana Souza',

@@ -261,8 +261,6 @@
 #odstudio .rsmNovos { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: 14px; color: var(--r-tf); }
 #odstudio .rsmSeloNovo { display: inline-flex; align-items: center; gap: 6px; color: var(--r-pt); font-weight: 600; white-space: nowrap; }
 #odstudio .rsmSeloNovo { padding: 4px 12px; border: 1px solid var(--r-pb); border-radius: 999px; background: var(--r-pfu); }
-#odstudio .rsmSeloNovo i,
-#odstudio .rsmPonto { width: 8px; height: 8px; border-radius: 50%; background: var(--r-pingo); flex: none; }
 #odstudio .rsmFichas {
     margin: 0;
     padding-top: 18px;
@@ -400,6 +398,8 @@
     font-size: 14px;
     font-weight: 600;
 }
+#odstudio .rsm .odGradeChips { grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); }
+#odstudio .rsmChip .rsmSelo { flex: none; padding-inline: 6px; }
 #odstudio .rsmChipRotulo { min-width: 0; white-space: nowrap; }
 #odstudio .rsmChip .rsmChipAlerta { display: flex; flex: none; margin-left: auto; }
 #odstudio .rsm .rsmChip:hover { color: var(--r-link); background: var(--r-as); border-color: var(--r-asb); }
@@ -428,8 +428,9 @@
 }
 #odstudio .rsm .rsmEventoCartao {
     width: 100%;
-    padding: 5px 10px;
+    padding: 5px 6px;
     border: 1px solid var(--r-pauta);
+    border-left: 3px solid var(--t-ponto);
     border-radius: 8px;
     height: auto;
     grid-row: span 3;
@@ -438,17 +439,8 @@
     font-size: 16px;
     text-align: left;
 }
-#odstudio .rsm .rsmEventoCartao:hover { color: var(--r-tinta); border-color: var(--r-link); background: var(--r-faixa); }
+#odstudio .rsm .rsmEventoCartao:hover { color: var(--r-tinta); border-color: var(--r-link); border-left-color: var(--t-ponto); background: var(--r-faixa); }
 #odstudio .rsmDataCartao { color: var(--r-ts); font-size: 14px; line-height: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
-#odstudio .rsmDataCartao::before {
-    content: "";
-    display: inline-block;
-    width: 8px;
-    height: 8px;
-    margin-right: 7px;
-    border-radius: 50%;
-    background: var(--t-ponto);
-}
 #odstudio .rsmEventoTitulo { min-width: 0; line-height: 20px; font-weight: 600; }
 #odstudio .rsmEventoFonte { color: var(--r-tf); font-size: 14px; line-height: 20px; }
 .gaveta .rsmDetalheInteiro { white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -607,11 +599,9 @@
 .gaveta .rsmGaveta .rsmBotao:hover { border-color: var(--r-link); }
 .gaveta .rsmGaveta .rsmVazio { font-size: 14px; color: var(--r-tf); }
 .gaveta .rsmGaveta .rsmTempo { list-style: none; }
-.gaveta .rsmTempo li { position: relative; display: grid; grid-template-columns: 16px minmax(0, 1fr); grid-template-areas: "marco data" "marco evento"; justify-items: start; gap: 2px 14px; padding: 0 0 18px; }
-.gaveta .rsmTempo li:not(:last-child)::before { content: ""; position: absolute; left: 7px; top: 26px; bottom: 0; width: 2px; background: var(--r-pauta); }
-.gaveta .rsmData { grid-area: data; font-size: 14px; font-weight: 600; color: var(--r-ts); font-variant-numeric: tabular-nums; }
-.gaveta .rsmMarco { grid-area: marco; width: 14px; height: 14px; margin-top: 4px; border: 2px solid var(--t-ponto); border-radius: 50%; background: var(--r-folha); box-sizing: border-box; }
-.gaveta .rsmEvento { grid-area: evento; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; padding: 0; border: 0; color: var(--r-tinta); background: transparent; font: inherit; text-align: left; overflow-wrap: anywhere; }
+.gaveta .rsmTempo li { display: grid; gap: 2px; border-left: 3px solid var(--t-ponto); padding-left: 12px; margin-bottom: 18px; }
+.gaveta .rsmData { font-size: 14px; font-weight: 600; color: var(--r-ts); font-variant-numeric: tabular-nums; }
+.gaveta .rsmEvento { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; padding: 0; border: 0; color: var(--r-tinta); background: transparent; font: inherit; text-align: left; overflow-wrap: anywhere; }
 .gaveta button.rsmEvento { min-height: 44px; cursor: pointer; }
 .gaveta button.rsmEvento:hover b { color: var(--r-link); }
 .gaveta .rsmEvento b { font-weight: 600; line-height: 1.35; }

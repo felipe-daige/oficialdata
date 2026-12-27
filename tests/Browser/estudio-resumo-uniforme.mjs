@@ -42,7 +42,7 @@ async function conferirCaixas(p, seletores) {
         const essenciais = ".odLinhaRotulo:not(.odReticencias), .odLinhaFato, .rsmSelo, .rsmValor, .rsmEventoTitulo, .rsmChipRotulo, .rsmNumero dt, .rsmRastroItem .odLinhaFonte";
         for (const bloco of grupos) {
             const caixa = bloco.getBoundingClientRect();
-            for (const el of bloco.querySelectorAll("*")) {
+            for (const el of [bloco, ...bloco.querySelectorAll("*")]) {
                 if (!(el instanceof HTMLElement) || !el.checkVisibility()) continue;
                 const estilo = getComputedStyle(el);
                 const limite = el.getBoundingClientRect();
@@ -52,12 +52,23 @@ async function conferirCaixas(p, seletores) {
                     limite.top < caixa.top - 1 || limite.bottom > caixa.bottom + 1) {
                     problemas.push([el.className, "Fora do Bloco", texto]);
                 }
-                if (preservar && (estilo.textOverflow === "ellipsis" || el.scrollWidth > el.clientWidth ||
-                    el.scrollHeight > el.clientHeight)) {
-                    problemas.push([el.className, "Conteúdo Principal Cortado", texto, el.scrollWidth, el.clientWidth, estilo.fontSize]);
-                } else if (texto && el.clientWidth && el.scrollWidth > el.clientWidth + 1 &&
-                    (!el.matches(".odReticencias") || estilo.textOverflow !== "ellipsis" || estilo.overflowX !== "hidden")) {
-                    problemas.push([el.className, "Texto Sem Reticências", texto]);
+                if (estilo.textOverflow === "ellipsis" && el.scrollWidth > el.clientWidth) {
+                    problemas.push([el.className, "Reticências Ativas", texto]);
+                }
+                if (texto && el.clientWidth && (el.scrollWidth > el.clientWidth ||
+                    el.scrollHeight > el.clientHeight || (preservar && estilo.textOverflow === "ellipsis"))) {
+                    problemas.push([el.className, "Texto Cortado", texto, el.scrollWidth, el.clientWidth, estilo.fontSize]);
+                }
+                if (el.matches(".rsmPonto, .rsmMarco, .rsmSeloNovo i") || /[•…]|\.\.\./.test(texto)) {
+                    problemas.push([el.className, "Ponto ou Reticências", texto]);
+                }
+                for (const pseudo of ["::before", "::after"]) {
+                    const decoracao = getComputedStyle(el, pseudo);
+                    if (/[•●⬤]/.test(decoracao.content) || (decoracao.content === '""' &&
+                        decoracao.width === decoracao.height && parseFloat(decoracao.width) > 0 &&
+                        parseFloat(decoracao.borderRadius) >= (decoracao.borderRadius.endsWith("%") ? 50 : parseFloat(decoracao.width) / 2))) {
+                        problemas.push([el.className, pseudo, "Ponto Decorativo"]);
+                    }
                 }
             }
         }
@@ -106,10 +117,19 @@ async function medir(p, width, tema) {
     const fontesDosValores = await p.locator(".rsmValor").evaluateAll(els => els.map(el => getComputedStyle(el).fontSize));
     assert.equal(new Set(fontesDosValores).size, 1, "Os cartões devem usar o mesmo tamanho de texto");
     assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
-    await conferirCaixas(p, Object.values(grupos).join(", "));
+    await conferirCaixas(p, [...Object.values(grupos), ".rsmNovos", ".rsmConclusao", ".rsmProxima"].join(", "));
+    for (const pergunta of leitura.mais_perguntas.filter(q => q.novo)) {
+        const chip = p.locator('.rsmChip[data-familia="' + pergunta.familia + '"]');
+        assert.equal(await chip.locator(".rsmSelo").innerText(), "Novo");
+        assert.equal(await chip.locator(".rsmChipRotulo").innerText(), pergunta.pergunta);
+    }
+    const faixas = await p.locator(".rsmEventoCartao").evaluateAll(cartoes =>
+        cartoes.map(el => [getComputedStyle(el).borderLeftWidth, getComputedStyle(el).borderLeftColor]));
+    assert.ok(faixas.every(([largura]) => largura === "3px"));
+    assert.equal(new Set(faixas.map(([, cor]) => cor)).size, 4, "Os quatro tons da Linha do Tempo");
 }
 
-async function conferirConteudo(p, width) {
+async function conferirConteudo(p, width, tema) {
     const bens = p.locator('.rsmPerg[data-familia="bens"]');
     assert.equal(await bens.locator(".odLinhaRotulo").innerText(), "O que ele tem?");
     assert.doesNotMatch(await bens.locator(".odLinhaDetalhe").innerText(), /Fonte Sem Resposta/i);
@@ -123,8 +143,8 @@ async function conferirConteudo(p, width) {
     assert.ok(alinhados, "Título e detalhe da Conclusão empilhados e selo alinhado no desktop");
     assert.match(await bens.getAttribute("title"), /Só 5 estados/);
     const meta = bens.locator(".odLinhaMeta");
-    assert.deepEqual(await meta.locator(".rsmSelo").allTextContents(), ["Novo", "Sem Resposta", "+1"]);
-    assert.match(await meta.getByText("+1", { exact: true }).getAttribute("title"), /Só 5 estados/);
+    assert.deepEqual(await meta.locator(".rsmSelo").allTextContents(), width === 390 ? ["Novo", "+2"] : ["Novo", "Sem Resposta", "+1"]);
+    assert.match(await meta.getByText(width === 390 ? "+2" : "+1", { exact: true }).getAttribute("title"), /Só 5 estados/);
     assert.ok(await meta.locator(".odLinhaFonte").innerText());
     await meta.locator(".rsmDataFonte").waitFor();
     if (width !== 390) assert.equal(await meta.evaluate(el => el.offsetWidth), 240);
@@ -153,7 +173,10 @@ async function conferirConteudo(p, width) {
         assert.ok(alturas.length >= 2, classe);
         assert.deepEqual([...new Set(alturas)], [72], classe);
     }
-    await conferirCaixas(p, ".gaveta .rsmBem");
+    await conferirCaixas(p, ".gaveta .rsmGaveta, .gaveta .rsmBem");
+    if (width !== 768) {
+        await gaveta.screenshot({ path: join(pasta, "gaveta-" + width + "-" + tema + ".png") });
+    }
     await gaveta.locator("button[data-bem]").first().click();
     await gaveta.locator(".rsmDetalheInteiro").waitFor();
     await gaveta.getByRole("button", { name: "Voltar" }).click();
@@ -167,7 +190,10 @@ async function conferirConteudo(p, width) {
     await conferirCor(alerta.locator("svg"), "var(--r-pt)");
     await certidoes.click();
     await gaveta.getByText("Aguardando a Resposta").waitFor();
+    await conferirCaixas(p, ".gaveta .rsmGaveta, .gaveta .rsmBem");
     await fechar();
+    await p.locator(".rsmMaisItens").click();
+    await conferirCaixas(p, ".rsmItem");
     await p.locator(".rsmItem").first().click();
     await gaveta.locator(".rsmDetalheInteiro").waitFor();
     await fechar();
@@ -175,6 +201,18 @@ async function conferirConteudo(p, width) {
     await evento.click();
     assert.match(await gaveta.getByRole("heading").innerText(), /Execução de Título Extrajudicial/i);
     await fechar();
+    await p.locator('[data-rsm="linha"]').click();
+    await gaveta.locator(".rsmTempo li").first().waitFor();
+    await conferirCaixas(p, ".gaveta .rsmTempo li");
+    assert.ok(await gaveta.locator(".rsmTempo li").evaluateAll(itens =>
+        itens.every(el => getComputedStyle(el).borderLeftWidth === "3px")));
+    await fechar();
+    await p.locator('.rsmPerg[data-familia="localizar"]').click();
+    await gaveta.locator(".rsmRespostaGaveta").waitFor();
+    assert.ok((await gaveta.innerText()).includes(leitura.perguntas.find(p => p.familia === "localizar").fato_completo));
+    await conferirCaixas(p, ".gaveta .rsmGaveta, .gaveta .rsmBem");
+    await fechar();
+
     const divida = p.locator(".rsmNumero").filter({ has: p.locator('[data-rsm="valor"]') });
     assert.equal(await divida.locator(".rsmValor").innerText(), "R$ 999.999.999.999,99");
     assert.equal(await divida.locator(".rsmNumeroApoio").innerText(), "Editar");
@@ -242,7 +280,7 @@ try {
                 for (const [bloco, seletor] of Object.entries({
                     sabemos: "#rsmTSabemos >> xpath=../..", conclusao: ".rsmConclusao",
                     rastro: '[aria-label="Rastro do Caso"]',
-                    ...(width === 390 ? { tempo: "#rsmTTempo >> xpath=../.." } : {}),
+                    tempo: "#rsmTTempo >> xpath=../..",
                 })) {
                     await p.locator(seletor).screenshot({
                         path: join(pasta, bloco + "-" + width + "-" + tema + ".png"),
@@ -250,7 +288,7 @@ try {
                     });
                 }
             }
-            await conferirConteudo(p, width);
+            await conferirConteudo(p, width, tema);
             assert.deepEqual(erros, []);
             await p.close();
             console.log(width, tema, "Medidas, Conteúdo Principal, Selos e Gavetas OK");
