@@ -223,7 +223,10 @@
 .gaveta .rpGrupos { padding: 0 14px 6px; border-top: 1px solid var(--edge); }
 .gaveta .rpAssunto { display: flex; align-items: center; gap: 7px; padding: 14px 0 2px; color: var(--sub); font-size: 14px; font-weight: 700; }
 .gaveta .rpAssunto svg { display: block; width: 17px; height: 17px; color: var(--icone-bloco); }
-.gaveta .rpLinhaFonte { display: flex; align-items: center; gap: 5px; }
+.gaveta .rpLinhaFonte { display: flex; align-items: center; gap: 5px; padding-right: 5px; border-radius: 10px; }
+/* O destaque pega a linha toda, com o botão do comprovante dentro. */
+.gaveta .rpLinhaFonte:hover { background: var(--icone-fundo); }
+.gaveta .rpLinhaFonte .rpFonte:hover { background: transparent; }
 .gaveta .rpFonte { display: grid; grid-template-columns: 34px minmax(0, 1fr) minmax(0, auto); padding: 10px 5px; min-width: 0; text-align: left; }
 .gaveta .rpFonteMeta { display: grid; justify-items: end; gap: 4px; max-width: 142px; text-align: right; overflow-wrap: anywhere; }
 .gaveta .rpFonteMeta .apoio { font-size: 14px; line-height: 1.25; }
