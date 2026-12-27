@@ -69,6 +69,7 @@ async function cenario(browser, width, tema) {
     const catalogo = dados.catalogo.PF.filter(f => fontes.includes(f.chave)).map(f =>
         f.chave === "pgfn_devedores" ? { ...f, valor: 12.5, preco_label: "R$ 12,50" } : f);
     let pendente = true, leituras = 0;
+    const abertura = Promise.withResolvers();
     page.on("pageerror", e => erros.push(e.message));
     await page.route("**/*", async route => {
         const req = route.request(), { hostname, pathname } = new URL(req.url());
@@ -89,6 +90,7 @@ async function cenario(browser, width, tema) {
                 return json({ revisao: ++caso.revisao });
             }
             leituras++;
+            await abertura.promise;
             return json(caso);
         }
         for (const p of [pf, mae]) {
@@ -127,8 +129,27 @@ async function cenario(browser, width, tema) {
     const salvo = () => page.waitForResponse(r => r.url().endsWith("/caso/1") && r.request().method() === "PUT");
     try {
         await page.goto("http://localhost" + base + "#caso/1");
+        // A espera tem a forma do quadro: a pessoa no centro não muda de lugar quando o caso chega.
+        await page.locator(".es-abertura[data-esqueleto] .qTopic").first().waitFor();
+        assert.equal(await page.locator(".es-abertura .qTopic").count(), 6);
+        assert.match(await page.locator(".es-abertura .qBar").innerText(), /Tudo[\s\S]*Pistas[\s\S]*Falta Consultar/);
+        assert.equal(await page.locator(".es-abertura .es-leitor").textContent(), "Carregando Quadro");
+        assert.doesNotMatch(await page.locator("#content").innerText(), /Abrindo/);
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+        // A animação de chegada escala o cartão; o centro não muda.
+        const centro = async () => {
+            const r = await page.locator("#world .qPerson.root").boundingBox();
+            return { x: r.x + r.width / 2, y: r.y + (width > 760 ? r.height / 2 : 0) };
+        };
+        await page.waitForTimeout(500);
+        await shot("abertura");
+        const antes = await centro();
+        abertura.resolve();
         const end = page.locator('[data-topic="enderecos"]');
         await end.waitFor();
+        assert.equal(await page.locator(".es-abertura").count(), 0);
+        const depois = await centro();
+        assert.ok(Math.abs(depois.x - antes.x) <= 3, `Centro do quadro andou ${depois.x - antes.x} px`);
         if (tema === "escuro") await page.click("#theme");
         await page.locator(".qOffer.missing").first().waitFor();
         assert.equal(await page.locator(".qOffer.missing").count(), 4);

@@ -202,11 +202,15 @@ try {
             const erros = [];
             p.on("pageerror", e => erros.push(e.message));
             await p.addInitScript(t => localStorage.setItem("od-estudio-tema", t), tema);
+            const abertura = Promise.withResolvers();
             await p.route("**/*", async r => {
                 const { pathname } = new URL(r.request().url());
                 if (/^\/(js|css|images|binary_files|build)\//.test(pathname)) return r.fulfill({ path: caminhoPublico(pathname) });
                 if (pathname === base) return r.fulfill({ contentType: "text/html", body: html });
-                if (pathname === base + "/resumo/1") return r.fulfill({ json: caso });
+                if (pathname === base + "/resumo/1") {
+                    await abertura.promise;
+                    return r.fulfill({ json: caso });
+                }
                 if (pathname === base + "/resumo/1/ligacoes") return r.fulfill({ json: { rede, pistas, fichas, pessoas: {} } });
                 if (pathname === base + "/resumo/1/linha") return r.fulfill({ json: linhaInteira });
                 if (pathname === base + "/caso/1" && r.request().method() === "PATCH") {
@@ -217,7 +221,16 @@ try {
                 return r.abort();
             });
             await p.goto("http://localhost" + base + "#resumo/1");
+            await p.locator("[data-esqueleto] > .rsmAbertura").waitFor();
+            await p.evaluate(() => document.fonts.ready);
+            const folha = await p.locator(".rsm").boundingBox();
+            assert.doesNotMatch(await p.locator("#workspace").innerText(), /Abrindo/);
+            await p.screenshot({ path: join(pasta, "abertura-" + width + "-" + tema + ".png") });
+            abertura.resolve();
             await p.locator("#rsmTSabemos").waitFor();
+            assert.equal(await p.locator(".rsmAbertura").count(), 0);
+            const { x, y, width: largura } = await p.locator(".rsm").boundingBox();
+            assert.deepEqual([x, y, largura], [folha.x, folha.y, folha.width]);
             await p.evaluate(() => document.fonts.ready);
             assert.equal(await p.locator("body").evaluate(el => el.classList.contains("dark")), tema === "dark");
             if (width === 390) {

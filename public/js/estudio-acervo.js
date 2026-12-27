@@ -403,14 +403,16 @@ window.estudioAcervo = function ({
         try {
             if (activeRoute === "resumo") {
                 setHeader("Caso " + Number(id), { back: { label: "Casos", href: "#casos" }, pageTitle: false });
-                main.innerHTML = empty("Abrindo caso…");
-                const data = await api("/resumo/" + id + "?leitura=1");
-                if (turn !== epoch) return;
-                caseData = data;
-                resumo.desenhar(main);
-                if (anotacao?.id === data.id) anotarConsulta(anotacao.pessoaId, anotacao.texto);
-                if (!data.rede) loadLinks(data);
-                return;
+                resumo.abertura(main, id);
+                return await esqueletoEstudio.aguardar(main, api("/resumo/" + id + "?leitura=1"), {
+                    nome: "Caso", atual: () => turn === epoch,
+                    pronto(data) {
+                        caseData = data;
+                        resumo.desenhar(main);
+                        if (anotacao?.id === data.id) anotarConsulta(anotacao.pessoaId, anotacao.texto);
+                        if (!data.rede) loadLinks(data);
+                    },
+                });
             }
             if (activeRoute === "consultas") {
                 catalogHeader();
