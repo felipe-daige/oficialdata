@@ -313,42 +313,51 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
             aria-expanded="${!!aberto.pessoas}" aria-controls="rsmPessoas">${rotulo}</button>`;
     }
 
-    function numero(c, l, n) {
-        const longo = String(n.valor).length > 22;
-        let valor = `<span class="rsmValor${longo ? " longo" : ""}" data-tom="${esc(n.tom)}">${esc(n.valor)}</span>`;
-        if (n.acao === "valor_divida") {
-            if (aberto.valor) {
-                const atual = l.valor_divida ? reais(l.valor_divida.centavos) : "";
-                valor = `<form class="rsmValorForm" data-rsm-form="valor">
-                    <input id="rsmValorCampo" inputmode="numeric" autocomplete="off" aria-label="${esc(n.rotulo)}" placeholder="R$ 0,00" value="${esc(atual)}">
-                    <button type="submit" class="rsmBotao rsmPrimario">Salvar</button>
-                    <button type="button" class="rsmLink" data-rsm="valorCancelar">Cancelar</button>
-                    <span class="rsmErro" role="alert"></span></form>`;
-            } else if (l.valor_divida == null) {
-                valor = `<button type="button" class="rsmValor rsmInformar" data-rsm="valor">Informar</button>`;
-            } else {
-                valor += `<button type="button" class="rsmLink" data-rsm="valor" aria-label="Editar ${esc(n.rotulo)}">Editar</button>`;
-            }
-        }
-        return `<div><dt>${esc(n.rotulo)}</dt><dd>${valor}</dd></div>`;
+    function numero(n) {
+        const valor = esc(n.valor);
+        const editar = n.acao === "valor_divida";
+        const rotuloAcao = n.valor === "Informar" ? "Informar" : "Editar";
+        return `<div class="odCartao rsmNumero" data-tom="${esc(n.tom)}" title="${esc(junte(n.rotulo, n.valor, n.apoio))}">
+            <dt class="odReticencias">${esc(n.rotulo)}</dt>
+            <dd class="rsmValor odReticencias">${valor}</dd>
+            <dd class="rsmNumeroApoio odReticencias">${editar ? rotuloAcao : esc(n.apoio || "")}</dd>
+            ${editar ? `<button type="button" class="rsmNumeroAcao" data-rsm="valor" aria-label="${rotuloAcao} ${esc(n.rotulo)}"></button>` : ""}</div>`;
+    }
+
+    function formValor(l) {
+        const atual = l.valor_divida ? reais(l.valor_divida.centavos) : "";
+        return `<form class="rsmValorForm" data-rsm-form="valor">
+            <input id="rsmValorCampo" inputmode="numeric" autocomplete="off" aria-label="Dívida a Recuperar" placeholder="R$ 0,00" value="${esc(atual)}">
+            <button type="submit" class="rsmBotao rsmPrimario">Salvar</button>
+            <button type="button" class="rsmLink" data-rsm="valorCancelar">Cancelar</button>
+            <span class="rsmErro" role="alert"></span></form>`;
     }
 
     function itemConclusao(item, i) {
-        const conteudo = `<span class="rsmIco" data-tom="${esc(item.tom)}">${ico(item.icone)}</span>
-            <span class="rsmItemTexto"><b>${esc(item.titulo)}</b><span>${esc(item.detalhe)}</span></span>`;
-        return item.prova
-            ? `<button type="button" class="rsmItem" data-rsm="prova" data-prova="${esc(item.prova)}">${conteudo}<span class="rsmVerProva">Ver Prova</span></button>`
-            : `<div class="rsmItem">${conteudo}</div>`;
+        return linhaDado({ classe: "rsmItem", tag: "button", atributos: ` data-rsm="item" data-item="${i}" aria-haspopup="dialog"`,
+            simbolo: `<span class="rsmIco" data-tom="${esc(item.tom)}">${ico(item.icone)}</span>`, rotulo: esc(item.titulo),
+            valor: esc(item.detalhe), meta: item.selo ? selo(item.selo, item.tom) : "",
+            titulo: junte(item.titulo_completo ?? item.titulo, item.detalhe, item.selo) });
     }
 
-    function conclusao(c, l) {
+    function abrirItem(c, indice) {
+        const item = c.leitura.conclusao.itens[indice];
+        const corpo = no(`<div class="rsmGaveta"><p>${esc(item.detalhe)}</p>
+            ${item.selo ? `<p>${esc(item.selo)}</p>` : ""}
+            ${item.prova ? '<button type="button" class="rsmBotao">Ver Prova</button>' : ""}</div>`);
+        if (item.prova) corpo.querySelector("button").onclick = () => verProva(c, item.prova, () => abrirItem(c, indice));
+        gaveta.abrir({ titulo: item.titulo_completo ?? item.titulo, selo: selado(item.icone), corpo });
+    }
+
+    function conclusao(l) {
         const k = l.conclusao;
         const comece = k.tipo === "comece";
         const visiveis = aberto.itens ? k.itens : k.itens.slice(0, 3);
         const resto = k.itens.length - 3;
         const corpo = comece
             ? `<p class="rsmComece">Nada foi consultado ainda sobre ${esc(nomeEstudio(l.raiz.nome, l.raiz.tipo) || l.raiz.documento_formatado)}. Comece por uma das perguntas abaixo: cada uma tem o seu Consultar.</p>`
-            : `${k.numeros.length ? `<dl class="rsmNumeros">${k.numeros.map((n) => numero(c, l, n)).join("")}</dl>` : ""}
+            : `${k.numeros.length ? `<dl class="rsmNumeros">${k.numeros.map(numero).join("")}</dl>` : ""}
+               ${aberto.valor ? formValor(l) : ""}
                ${visiveis.map(itemConclusao).join("") || '<p class="rsmVazio">Nada grave no acervo do caso até agora.</p>'}
                ${resto > 0 ? `<button type="button" class="rsmMaisItens" data-rsm="itens" aria-expanded="${!!aberto.itens}">${aberto.itens ? "Ver Menos" : "Ver Mais " + resto}</button>` : ""}`;
         return `<section class="rsmConclusao${comece ? " comece" : ""}" aria-labelledby="rsmTConclusao">
@@ -548,7 +557,7 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
         const l = c.leitura;
         area.innerHTML = `${topo(c)}<article class="rsm" aria-labelledby="rsmTitulo" data-caso-atual="${Number(c.id)}" data-caso-nome="${esc(c.nome)}">
             ${cabecalho(c, l)}
-            ${l ? conclusao(c, l) : semDocumento(c)}
+            ${l ? conclusao(l) : semDocumento(c)}
             ${proxima(c, l)}
             ${l ? sabemos(c, l) + linha(c, l) : ""}
             ${rodape(c, l)}
@@ -667,6 +676,9 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
                 break;
             case "feita":
                 marcarFeita(alvo);
+                break;
+            case "item":
+                abrirItem(c, Number(alvo.dataset.item));
                 break;
             case "pergunta":
                 abrirPergunta(c, familia);

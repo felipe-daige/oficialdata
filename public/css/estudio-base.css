@@ -423,3 +423,14 @@ strong {
     }
     .odLinhaRotulo { font-size: 14px; line-height: 20px; }
 }
+
+/* Cartão lado a lado. Os três campos têm a mesma posição em cada coluna. */
+.odCartao {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 20px 26px 20px;
+    align-content: center;
+    gap: 2px;
+    min-width: 0;
+    height: 88px;
+}
