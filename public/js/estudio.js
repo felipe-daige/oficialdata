@@ -809,7 +809,7 @@
         railOpen(false);
         const saving = board?.leave();
         workspace.leave();
-        el.innerHTML = name === "perfil" ? '<div class="es-abertura"><div></div></div>' : '<div class="empty">Abrindo acervo…</div>';
+        el.innerHTML = legacy ? '<div class="es-abertura"><div></div></div>' : "";
         clearReads();
         profile?.leave();
         if (saving) await saving;
@@ -820,15 +820,15 @@
             return montada;
         }
         try {
+            const atual = () => turn === ticket;
+            const abertura = el.firstElementChild;
+            const area = abertura.firstElementChild;
             if (name === "perfil") {
                 setHeader("Ficha", { back: { label: "Pessoas", href: "#pessoas" } });
                 // Uma prévia do quadro ainda não tem o estado completo da ficha.
                 const contexto = contextoPerfil();
                 if (!saved("POST /perfil/" + id + JSON.stringify(contexto))) recent.delete("GET /ficha/" + id);
                 const casosConhecidos = saved("GET /ficha/" + id)?.casos;
-                const atual = () => turn === ticket;
-                const abertura = el.firstElementChild;
-                const area = abertura.firstElementChild;
                 const modulo = features("perfil").then(view => {
                     if (atual()) {
                         el.scrollTop = 0;
@@ -852,8 +852,14 @@
                 return;
             }
             setHeader("Quadro", { back: { label: "Casos", href: "#casos" } });
-            const [view, payload] = await Promise.all([features("quadro"), data || api("/caso/" + id, {})]);
-            if (turn === ticket) view.show(payload, goalFor(objective));
+            const modulo = features("quadro").then(view => {
+                if (atual()) view.opening(area, id);
+                return view;
+            });
+            await esqueletoEstudio.aguardar(abertura, Promise.all([modulo, data || api("/caso/" + id, {})]), {
+                nome: "Quadro", atual,
+                pronto: ([view, payload]) => view.show(payload, goalFor(objective)),
+            });
         } catch (e) {
             if (turn !== ticket || e.name === "AbortError") return;
             // Em caso de erro de vínculos só permanece a identificação já recebida.

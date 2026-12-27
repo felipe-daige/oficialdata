@@ -322,20 +322,16 @@ export function createBoard({
         });
         consultarPessoa({ familia: key, fonte: o.menor.fonte });
     }
-    function board(goal) {
-        filter = "tudo";
-        coords = {};
-        const a = active;
-        setHeader((a.rede.truncado ? "Parcial, " : "") + displayText(tituloEstudio(a.nome)), {
+    function cabecalho(id, titulo) {
+        setHeader(titulo, {
             back: { label: "Casos", href: "#casos" },
-            actions: `${window.estudioAbasCaso(a.id, "quadro")}<button type="button" class="secondary" id="notes" aria-label="Caderno" title="Caderno">${icon("doc")}<span class="studioWide">Caderno</span></button>
+            actions: `${window.estudioAbasCaso(id, "quadro")}<button type="button" class="secondary" id="notes" aria-label="Caderno" title="Caderno">${icon("doc")}<span class="studioWide">Caderno</span></button>
             <button type="button" class="primary" id="add" aria-label="Nova investigação" title="Nova investigação">${icon("plus")}<span class="studioWide">Nova investigação</span></button>`,
         });
-        $("#add").onclick = () => start();
-        $("#notes").onclick = notes;
-        $("#content").innerHTML =
-            `<div class="board" data-caso-atual="${Number(a.id)}" data-caso-nome="${esc(a.nome)}"><div class="space">
-            <div class="qAbas">${window.estudioAbasCaso(a.id, "quadro")}</div>
+    }
+    const moldura = (id, nome = "", mundo = "") =>
+        `<div class="board" data-caso-atual="${Number(id)}" data-caso-nome="${esc(nome)}"><div class="space">
+            <div class="qAbas">${window.estudioAbasCaso(id, "quadro")}</div>
             <div class="qBar">
                 <div class="qFilters" role="group" aria-label="Filtrar Quadro">
                     <button data-filter="tudo">Tudo</button>
@@ -352,9 +348,51 @@ export function createBoard({
                     <button title="Organizar" aria-label="Organizar" id="organize">${icon("organizar")}</button>
                 </div>
             </div>
-            <div id="viewport"><div id="world"></div></div>
+            <div id="viewport"><div id="world">${mundo}</div></div>
             <button id="qOffersError" class="secondary" hidden>Tentar Carregar Consultas Novamente</button>
             </div></div>`;
+    // A abertura usa a barra e os cartões do quadro. A pessoa fica no centro,
+    // as ligações saem dela e cada cartão acende quando a luz chega.
+    function opening(el, id) {
+        const { barra } = esqueletoEstudio;
+        const assuntos = [["pin", 0, 0], ["telefone", 0, 1], ["email", 0, 2], ["pessoa", 660, 0], ["empresa", 660, 1], ["home", 660, 2]];
+        const ligacoes = assuntos.map(([, x, linha], i) => {
+            const y = linha * 166 + 78;
+            const d = x ? `M580 244C620 244 620 ${y} 660 ${y}` : `M340 244C300 244 300 ${y} 260 ${y}`;
+            return `<g style="--i:${i}"><path pathLength="100" d="${d}"/><path class="qLuz" pathLength="100" d="${d}"/></g>`;
+        }).join("");
+        const cartoes = assuntos.map(([glyph, x, linha], i) => `<div class="qTopic" data-id="" style="--i:${i};left:${x}px;top:${linha * 166}px">
+            <span class="qTitle"><span class="qIcon">${icon(glyph)}</span>${barra(i % 2 ? 84 : 104)}</span>
+            <span class="qPreview">${barra(i % 2 ? "88%" : "72%", 16)}<span class="qTags">${barra(76, 26)}${barra(104, 26)}</span></span>
+            <span class="qMore">${barra(i % 2 ? 128 : 156)}</span></div>`).join("");
+        cabecalho(id, "Quadro");
+        el.innerHTML = moldura(id, "", `<svg aria-hidden="true">${ligacoes}</svg>
+            <div class="qPerson root" data-id="" style="left:340px;top:188px"><span class="qInitials">${icon("rede")}</span>
+            <span>${barra(82)}${barra(138, 18)}${barra(116)}</span></div>${cartoes}`);
+        for (const c of [$("#notes"), $("#add"), el.querySelector(".qBar")]) c.inert = true;
+        $("#qMissingCount").style.visibility = "hidden";
+        const mundo = el.querySelector("#world");
+        mundo.setAttribute("aria-hidden", "true");
+        const { zoom, x, y } = enquadrar($("#viewport"), { left: 0, top: 0, w: 920, h: 488 }, { x: 460, y: 244 });
+        mundo.style.transform = `translate(${x}px,${y}px) scale(${zoom})`;
+        $("#scale").textContent = Math.round(zoom * 100) + "%";
+    }
+    // A pessoa já estava no centro. O resto chega em volta dela, sem piscar.
+    function entrar() {
+        if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        const surgir = (el, delay) => el?.animate([{ opacity: 0 }, { opacity: 1 }],
+            { duration: 280, delay, easing: "ease-out", fill: "backwards" });
+        surgir($("#world>svg"), 60);
+        [...cards.values()].slice(1).forEach((el, i) => surgir(el, Math.min(i * 35, 350)));
+    }
+    function board(goal) {
+        filter = "tudo";
+        coords = {};
+        const a = active;
+        cabecalho(a.id, (a.rede.truncado ? "Parcial, " : "") + displayText(tituloEstudio(a.nome)));
+        $("#add").onclick = () => start();
+        $("#notes").onclick = notes;
+        $("#content").innerHTML = moldura(a.id, a.nome);
         $("#qOffersError").onclick = () => {
             $("#qOffersError").hidden = true;
             loadOffers();
@@ -838,6 +876,12 @@ export function createBoard({
         $("#world").style.transform = `translate(${x}px,${y}px) scale(${zoom})`;
         $("#scale").textContent = Math.round(zoom * 100) + "%";
     }
+    function enquadrar(vp, { left, top, w, h }, centro) {
+        const zoom = Math.max(0.5, Math.min(1, (vp.clientWidth - 8) / w, (vp.clientHeight - 24) / h));
+        if (w * zoom > vp.clientWidth || h * zoom > vp.clientHeight)
+            return { zoom, x: vp.clientWidth / 2 - centro.x * zoom, y: vp.clientHeight / 2 - centro.y * zoom };
+        return { zoom, x: (vp.clientWidth - w * zoom) / 2 - left * zoom, y: (vp.clientHeight - h * zoom) / 2 - top * zoom };
+    }
     function fit() {
         const vp = $("#viewport");
         if (!active || !vp || !sizes.size || column.matches) return;
@@ -846,14 +890,7 @@ export function createBoard({
         const top = Math.min(...ids.map(id => coords[id].y), ...all(".qHint").map(el => parseFloat(el.style.top) - 18));
         const w = Math.max(...ids.map(id => coords[id].x + sizes.get(id).w)) - left;
         const h = Math.max(...ids.map(id => coords[id].y + sizes.get(id).h)) - top;
-        zoom = Math.max(0.5, Math.min(1, (vp.clientWidth - 8) / w, (vp.clientHeight - 24) / h));
-        x = (vp.clientWidth - w * zoom) / 2 - left * zoom;
-        y = (vp.clientHeight - h * zoom) / 2 - top * zoom;
-        if (w * zoom > vp.clientWidth || h * zoom > vp.clientHeight) {
-            const r = midpoint(focusId);
-            x = vp.clientWidth / 2 - r.x * zoom;
-            y = vp.clientHeight / 2 - r.y * zoom;
-        }
+        ({ zoom, x, y } = enquadrar(vp, { left, top, w, h }, midpoint(focusId)));
         transform();
     }
     function scale(f) {
@@ -1334,11 +1371,12 @@ export function createBoard({
         return saveChain;
     }
     return {
-        leave,
+        leave, opening,
         show(payload, goal) {
             active = { ...payload, layout: { ...payload.layout } };
             indexNetwork(active);
             board(goal);
+            entrar();
         },
     };
 }
