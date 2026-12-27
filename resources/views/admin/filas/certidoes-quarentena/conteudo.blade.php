@@ -61,6 +61,8 @@
                         @if($pedidosDoItem->isNotEmpty())
                             <form method="POST" action="/app/admin/certidoes-quarentena/{{ $item->id }}/casar" class="inline-flex flex-wrap items-center gap-2">
                                 @csrf
+                                <input type="hidden" name="_admin_tela" value="hoje">
+                                <input type="hidden" name="detalhes" value="1">
                                 <select name="pedido_id" required class="rounded border adm-borda px-2 py-1.5 text-sm">
                                     <option value="">Casar com pedido…</option>
                                     @foreach($pedidosDoItem as $pd)
@@ -80,6 +82,8 @@
                         <form method="POST" action="/app/admin/certidoes-quarentena/{{ $item->id }}/descartar" class="inline"
                               onsubmit="return confirm('Descartar este e-mail da quarentena?')">
                             @csrf
+                            <input type="hidden" name="_admin_tela" value="hoje">
+                            <input type="hidden" name="detalhes" value="1">
                             <button data-admin-button="secondary" type="submit" class="text-sm cursor-pointer">Descartar</button>
                         </form>
                     </div>
@@ -110,6 +114,8 @@
                         <form method="POST" action="/app/admin/certidoes-quarentena/descartar-sem-anexo"
                               onsubmit="return confirm('Arquivar os {{ $semAnexo->count() }} e-mails sem anexo?')">
                             @csrf
+                            <input type="hidden" name="_admin_tela" value="hoje">
+                            <input type="hidden" name="detalhes" value="1">
                             <button data-admin-button="primary" type="submit" class="text-sm cursor-pointer">Arquivar todos</button>
                         </form>
                     </div>

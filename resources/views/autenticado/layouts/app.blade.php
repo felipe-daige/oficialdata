@@ -212,9 +212,6 @@
     <script>
         window.topbarRegistro = @json(\App\Support\Breadcrumb::registro());
         window.topbarHome = @json(isset($accountContext) ? $accountContext->rotaInicial() : '/app/dashboard');
-        @if(auth()->user()?->is_admin)
-
-        @endif
     </script>
     <x-modal-painel id="modal-colaboracao" titulo="Criar tarefa" largura="46rem" fechar="fecharColaboracao()" fundo="confirma" :z="80">
         <div id="colaboracao-modal-corpo" aria-live="polite"></div>

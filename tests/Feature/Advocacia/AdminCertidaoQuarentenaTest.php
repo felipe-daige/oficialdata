@@ -66,7 +66,12 @@ it('descartar resolve sem casar; item já resolvido não reprocessa (422)', func
     $admin = User::factory()->create(['is_admin' => true]);
     $item = quarentena();
 
-    actingAs($admin)->post("/app/admin/certidoes-quarentena/{$item->id}/descartar")->assertRedirect();
+    actingAs($admin)
+        ->followingRedirects()
+        ->post(route('app.admin.certidoes-quarentena.descartar', $item), ['_admin_tela' => 'hoje', 'detalhes' => '1'])
+        ->assertOk()
+        ->assertSee('E-mail descartado da quarentena.')
+        ->assertSee('id="detalhes-fila"', false);
     expect($item->refresh()->resolvido_em)->not->toBeNull()
         ->and($item->resolvido_pedido_id)->toBeNull();
 

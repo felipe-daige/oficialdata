@@ -26,6 +26,40 @@ try {
     const ficha = await pagina.locator('a[href*="/app/admin/clientes/"]').first().getAttribute('href');
     const usuario = new URL(ficha, base).pathname.split('/').pop();
 
+    const novidades = '/app/admin/sistema?gaveta=novidades';
+    for (const width of [1440, 390]) {
+        for (const tema of ['claro', 'escuro']) {
+            await pagina.setViewportSize({ width, height: 900 });
+            await pagina.evaluate(valor => localStorage.setItem('od-admin-tema', valor), tema);
+            await pagina.goto(base + '/app/marketing');
+            assert.equal(await pagina.locator('body.adm').count(), 0);
+            await pagina.waitForFunction(() => typeof window.navigateTo === 'function');
+            await Promise.all([
+                pagina.waitForRequest(req => req.isNavigationRequest() && req.url() === base + novidades),
+                pagina.locator('[data-admin-tabs] [data-comunicacao-destino="novidades"]').click(),
+            ]);
+            await pagina.locator('body.adm #novidades[open]').waitFor();
+            assert.equal(await pagina.locator('link[rel="stylesheet"][href^="/css/admin.css"]').count(), 1);
+            assert.equal(await pagina.locator('body').evaluate(el => el.classList.contains('dark')), tema === 'escuro');
+            await pagina.screenshot({ path: `${destino}/marketing-novidades-${width}-${tema}.png`, animations: 'disabled' });
+            await pagina.keyboard.press('Escape');
+            await pagina.locator('#novidades').waitFor({ state: 'hidden' });
+            console.log(`marketing-novidades-${width}-${tema}`);
+        }
+    }
+
+    // Exercita também um destino do Admin alcançado por um 302 da requisição SPA.
+    const origem = base + '/app/marketing/atalho-teste-admin';
+    await pagina.goto(base + '/app/marketing');
+    await pagina.waitForFunction(() => typeof window.navigateTo === 'function');
+    await pagina.route(origem, rota => rota.fulfill({ status: 302, headers: { location: novidades } }));
+    await Promise.all([
+        pagina.waitForRequest(req => req.isNavigationRequest() && req.url() === base + novidades && !req.redirectedFrom()),
+        pagina.evaluate(url => { window.navigateTo(url); }, origem),
+    ]);
+    await pagina.locator('body.adm #novidades[open]').waitFor();
+    console.log('marketing-redirect-admin');
+
     for (const [antiga, aba, gaveta] of [
         ['usuarios/novo', 'clientes', 'criar-conta'],
         [`usuarios/${usuario}/editar`, `clientes/${usuario}`, 'editar-cadastro'],

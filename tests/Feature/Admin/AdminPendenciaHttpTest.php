@@ -31,15 +31,31 @@ it('admin abre o índice', function () {
 
 it('cria pendência com criado_por do admin logado', function () {
     $a = adminUser();
-    actingAs($a)->post('/app/admin/pendencias', [
-        'titulo' => 'Revisar X', 'nota' => 'contexto', 'lembrar_em' => '2026-11-03',
-    ])->assertRedirect();
+    actingAs($a)
+        ->followingRedirects()
+        ->post('/app/admin/pendencias', [
+            'titulo' => 'Revisar X', 'nota' => 'contexto', 'lembrar_em' => '2026-11-03',
+        ])
+        ->assertOk()
+        ->assertSee('Pendência criada.');
 
     $p = AdminPendencia::first();
     expect($p->titulo)->toBe('Revisar X');
     expect($p->status)->toBe('aberta');
     expect($p->criado_por)->toBe($a->id);
     expect($p->lembrar_em->format('Y-m-d'))->toBe('2026-11-03');
+});
+
+it('confirma a edição de uma pendência no formulário', function () {
+    $a = adminUser();
+    $pendencia = novaPendencia($a);
+
+    actingAs($a)
+        ->followingRedirects()
+        ->patch(route('app.admin.pendencias.update', $pendencia), ['titulo' => 'Revisar cadastro'])
+        ->assertOk()
+        ->assertSee('Tarefa atualizada.')
+        ->assertSee('Revisar cadastro');
 });
 
 it('rejeita pendência sem título', function () {

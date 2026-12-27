@@ -24,7 +24,7 @@ class AdminUsuariosController extends Controller
 
         $usuario = $this->acoes->criarUsuario($request->user(), $dados, $dados['motivo']);
 
-        return redirect()->route('app.admin.usuarios.show', $usuario->id)
+        return redirect()->route('app.admin.cliente', $usuario->id)
             ->with('status', 'Usuário criado.');
     }
 
@@ -39,7 +39,7 @@ class AdminUsuariosController extends Controller
             return back()->withErrors(['motivo' => $e->getMessage()])->withInput();
         }
 
-        return redirect()->route('app.admin.usuarios.show', $usuario->id)
+        return redirect()->route('app.admin.cliente', $usuario->id)
             ->with('status', 'Usuário atualizado.');
     }
 
@@ -57,7 +57,7 @@ class AdminUsuariosController extends Controller
             return back()->withErrors(['confirmacao' => $e->getMessage()]);
         }
 
-        return redirect()->route('app.admin.usuarios.show', $usuario->id)
+        return redirect()->route('app.admin.cliente', $usuario->id)
             ->with('status', 'Usuário anonimizado e acesso bloqueado.');
     }
 

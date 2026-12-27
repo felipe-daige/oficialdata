@@ -17,7 +17,7 @@ class AdminUsuarioAcaoController extends Controller
     /**
      * Para onde a ação volta depois de aplicada. A ficha do cliente do admin novo
      * (/app/admin/clientes/{dono}) abre o formulário numa gaveta e espera voltar para ela, também
-     * quando a ação é de um membro da equipe; de qualquer outro lugar segue a ficha antiga do usuário.
+     * quando a ação é de um membro da equipe; de qualquer outro lugar segue a ficha do usuário.
      */
     private function voltar(int $id): RedirectResponse
     {
@@ -25,7 +25,7 @@ class AdminUsuarioAcaoController extends Controller
 
         return str_starts_with($anterior, url('/app/admin/clientes').'/')
             ? redirect($anterior)
-            : redirect("/app/admin/usuarios/{$id}");
+            : redirect()->route('app.admin.cliente', $id);
     }
 
     public function creditar(Request $request, int $id)
@@ -298,7 +298,7 @@ class AdminUsuarioAcaoController extends Controller
             $request->session()->regenerate();
             $this->acoes->registrar($admin, User::find($alvoId), 'impersonar_sair', 'fim da impersonação');
 
-            return redirect("/app/admin/usuarios/{$alvoId}");
+            return redirect()->route('app.admin.cliente', $alvoId);
         }
 
         return redirect(\App\Support\AccountContext::rotaInicialParaUsuario($request->user()));

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-26
+atualizado: 2026-12-27
 owner: Codex
 tags: [produtos, admin]
 ---
@@ -51,6 +51,8 @@ O desenho de referência fica em docs/superpowers/specs/2026-12-24-admin-do-zero
 A suíte de administração cobre leitura, autorização, trilha de auditoria e ações. Scripts de navegador em tests/Browser/Admin/entrega-2.mjs, entrega-3.mjs e entrega-4.mjs usam dados de teste e percorrem os temas claro e escuro em 1440 e 390 px. O roteiro 4 confere o destino, a abertura e o fechamento de cada gaveta e a largura do conteúdo.
 
 Log 26/12/2026. A entrega 4 unificou a navegação, migrou endereços e recuperou as informações de telefone confirmado, bloqueio da equipe, evidência de aceite, pedido de trial, resumo por perfil, dados do caixa e contadores das fontes próprias. [PR #856](https://github.com/felipe-daige/oficialdata/pull/856).
+
+Log 27/12/2026. Os atalhos para o Admin carregam o layout completo e as confirmações das ações são exibidas nas telas de destino.
 
 - [x] 26/12/2026. A gaveta da equipe dá acesso à confirmação de anonimização. O operador informa o motivo, digita ANONIMIZAR e confirma. O serviço valida a solicitação e registra a ação em admin_action_logs.
 

@@ -35,6 +35,8 @@ class ClienteController extends Controller
             ->with('account:id,owner_user_id')
             ->first();
         if ($vinculo !== null) {
+            $request->session()->reflash();
+
             return redirect()->route('app.admin.cliente', ['user' => $vinculo->account->owner_user_id] + $request->only(['editar', 'acordo', 'oferta', 'parecer']))->withFragment('equipe');
         }
 

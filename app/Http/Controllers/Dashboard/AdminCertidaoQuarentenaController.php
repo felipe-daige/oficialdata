@@ -105,12 +105,12 @@ class AdminCertidaoQuarentenaController extends Controller
 
     private function voltarParaFila(Request $request): \Illuminate\Http\RedirectResponse
     {
-        $tela = $request->input('_admin_tela');
+        $fila = ['fila' => 'certidoes-quarentena'];
 
-        return match ($tela) {
-            'hoje' => redirect()->route('app.admin.index', ['fila' => 'certidoes-quarentena']),
-            'consultas' => redirect()->route('app.admin.consultas', ['fila' => 'certidoes-quarentena']),
-            default => redirect()->route('app.admin.certidoes-quarentena.index'),
+        return match ($request->input('_admin_tela')) {
+            'hoje' => redirect()->route('app.admin.index', $fila + $request->only('detalhes')),
+            'consultas' => redirect()->route('app.admin.consultas', $fila),
+            default => redirect()->route('app.admin.index', $fila + ['detalhes' => 1]),
         };
     }
 }

@@ -319,24 +319,36 @@ it('ação que voltava para a ficha antiga volta para a nova quando saiu dela', 
     expect($membro->fresh()->exige_celular_em)->not->toBeNull();
 });
 
-it('fora da ficha nova a ação segue voltando para a ficha antiga', function () {
+it('ação fora da ficha redireciona para a ficha do cliente', function () {
     [$dono] = fcliConta('Escritório Aurora');
     $admin = fcliAdmin();
 
     $this->actingAs($admin)
         ->post(route('app.admin.usuarios.acesso-api', $dono), ['motivo' => 'liberar sem origem'])
-        ->assertRedirect('/app/admin/usuarios/'.$dono->id);
+        ->assertRedirect(route('app.admin.cliente', $dono));
 
     $this->actingAs($admin)
         ->from('/app/admin/usuarios/'.$dono->id)
         ->post(route('app.admin.usuarios.acesso-api', $dono), ['motivo' => 'retirar pela tela antiga'])
-        ->assertRedirect('/app/admin/usuarios/'.$dono->id);
+        ->assertRedirect(route('app.admin.cliente', $dono));
 
     // A lista de Clientes não é ficha: só /app/admin/clientes/{id} volta para a origem.
     $this->actingAs($admin)
         ->from(route('app.admin.clientes', ['q' => 'aurora']))
         ->post(route('app.admin.usuarios.acesso-api', $dono), ['motivo' => 'liberar pela lista'])
-        ->assertRedirect('/app/admin/usuarios/'.$dono->id);
+        ->assertRedirect(route('app.admin.cliente', $dono));
+});
+
+it('preserva o aviso quando a ficha de um membro redireciona para a do titular', function () {
+    [, $conta] = fcliConta('Escritório Aurora');
+    $membro = fcliMembro($conta, 'Bruno');
+
+    $this->actingAs(fcliAdmin())
+        ->followingRedirects()
+        ->post(route('app.admin.usuarios.exigir-celular', $membro), ['motivo' => 'conferir número'])
+        ->assertOk()
+        ->assertSee('Exigência de celular atualizada.')
+        ->assertSee('Escritório Aurora');
 });
 
 it('motivo curto volta para a ficha com o erro e a gaveta aberta', function () {

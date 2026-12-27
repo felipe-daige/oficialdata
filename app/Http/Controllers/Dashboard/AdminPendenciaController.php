@@ -38,7 +38,7 @@ class AdminPendenciaController extends Controller
         $data['criado_por'] = $request->user()->id;
         AdminPendencia::create($data);
 
-        return redirect()->route('app.admin.pendencias.index')->with('ok', 'Pendência criada.');
+        return redirect()->route('app.admin.index', ['fila' => 'pendencias', 'detalhes' => 1])->with('ok', 'Pendência criada.');
     }
 
     public function update(AdminPendencia $pendencia, Request $request)
@@ -62,7 +62,7 @@ class AdminPendenciaController extends Controller
             return response()->json(['message' => 'Tarefa atualizada.']);
         }
 
-        return redirect()->route('app.admin.pendencias.index')->with('ok', 'Tarefa atualizada.');
+        return redirect()->route('app.admin.index', ['fila' => 'pendencias', 'detalhes' => 1])->with('ok', 'Tarefa atualizada.');
     }
 
     public function resolver(AdminPendencia $pendencia, Request $request)
