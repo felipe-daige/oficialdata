@@ -449,6 +449,14 @@ async function cenario(browser, width, tema) {
         assert.ok(empresa.y + empresa.height < imovel.y);
         assert.equal(await page.locator('[data-topic="processos"]').count(), 1);
         assert.equal(await page.locator('[data-offer="processos"]').count(), 0);
+        // A mãe foi arrastada e fica onde está. O assunto novo não cai em cima dela, nem nenhum outro cartão.
+        const sobrepostos = await page.locator("#world > [data-id]").evaluateAll(els => {
+            const r = els.map(el => [el.dataset.id, el.getBoundingClientRect()]);
+            return r.flatMap(([a, x], i) => r.slice(i + 1).filter(([, y]) => x.left < y.right - 1 && y.left < x.right - 1 &&
+                x.top < y.bottom - 1 && y.top < x.bottom - 1).map(([b]) => a + " e " + b));
+        });
+        assert.deepEqual(sobrepostos, []);
+        await shot("sem-sobrepor");
         await page.click('[data-topic="processos"] .qOpen');
         const processo = drawer.locator(".qRecord");
         assert.equal(await processo.locator("[data-copy]").getAttribute("data-copy"), cnj);
