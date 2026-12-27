@@ -533,12 +533,16 @@
 .gaveta .rsmGrupo { display: flex; flex-direction: column; }
 .gaveta .rsmGrupo h3 { padding-bottom: 8px; font-size: 14px; font-weight: 700; letter-spacing: normal; color: var(--r-ts); }
 .gaveta .rsmBem {
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr) 18px;
+    grid-template-rows: 22px 20px;
+    grid-template-areas: "ico titulo seta" "ico detalhe seta";
+    align-content: center;
+    align-items: center;
+    gap: 3px 10px;
     width: 100%;
-    min-height: 44px;
-    padding: 12px 0;
+    height: 72px;
+    padding: 0;
     border: 0;
     border-top: 1px solid var(--r-pauta);
     border-radius: 0;
@@ -547,42 +551,28 @@
     font: inherit;
     text-align: left;
 }
-.gaveta button.rsmBem { cursor: pointer; }
-.gaveta button.rsmBem:hover b { color: var(--r-link); }
-.gaveta .rsmGaveta .rsmIco { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 8px; color: var(--r-ts); background: var(--r-faixa); }
-.gaveta button.rsmBem .rsmIco { color: var(--r-link); }
-.gaveta .rsmGaveta .rsmIco svg { width: 18px; height: 18px; }
-.gaveta .rsmBemTexto { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
-.gaveta .rsmBemTexto b { font-weight: 600; }
-.gaveta .rsmBemOnde { font-size: 14px; color: var(--r-ts); }
-.gaveta .rsmSelos { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
-.gaveta .rsmSelos :is(.rsmSelo, .rsmIndicio) { padding: 0 9px; border: 1px solid var(--t-borda, var(--r-pauta)); border-radius: 999px; color: var(--t-cor, var(--r-ts)); background: var(--t-fundo, var(--r-faixa)); font-size: 14px; font-weight: 600; }
-.gaveta .rsmSelos .rsmIndicio { border: 1px dashed var(--r-pforte); background: transparent; }
-.gaveta .rsmBemFonte { flex: none; max-width: 32%; font-size: 14px; color: var(--r-tf); text-align: right; }
-.gaveta .rsmFontes { display: flex; flex-wrap: wrap; gap: 8px; }
-.gaveta .rsmFonteChip {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 44px;
-    padding: 4px 14px 4px 11px;
-    border: 1px solid var(--r-asb);
+.gaveta button.rsmBem:hover { background: var(--r-faixa); color: var(--r-link); }
+.gaveta .rsmGaveta .rsmIco { grid-area: ico; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; color: var(--r-ts); background: var(--r-faixa); }
+.gaveta .rsmGaveta .rsmIco svg,
+.gaveta .rsmBem > svg { width: 18px; height: 18px; }
+.gaveta button.rsmBem > svg { grid-area: seta; color: var(--r-link); }
+.gaveta .rsmBem > b { grid-area: titulo; font-weight: 600; }
+.gaveta .rsmBemOnde { grid-area: detalhe; display: flex; gap: 6px; min-width: 0; align-items: center; font-size: 14px; line-height: 20px; color: var(--r-ts); }
+.gaveta .rsmBemOnde > .odReticencias { flex: 1; }
+.gaveta .rsmBemOnde .rsmSelo {
+    overflow: hidden;
+    max-width: 50%;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    padding-inline: 6px;
+    border: 1px solid var(--t-borda, var(--r-pauta));
     border-radius: 999px;
-    color: var(--r-link);
-    background: var(--r-folha);
-    font: inherit;
-    font-size: 14px;
+    color: var(--t-cor, var(--r-ts));
+    background: var(--t-fundo, var(--r-faixa));
     font-weight: 600;
-    text-align: left;
-    cursor: pointer;
 }
-.gaveta .rsmFonteChip.feita { color: var(--r-ok); background: var(--r-okf); border-color: var(--r-okb); }
-.gaveta .rsmFonteChip.andando { color: var(--r-ts); background: var(--r-faixa); border-color: var(--r-pauta); }
-.gaveta .rsmFonteChip.falhou { color: var(--r-pt); background: var(--r-pfu); border-color: var(--r-pb); }
-.gaveta .rsmFonteChip:hover { border-color: currentColor; }
 .gaveta .rsmGrupo[hidden] { display: none; }
 .gaveta .rsmAguardando { display: inline-flex; align-items: center; min-height: 44px; color: var(--r-ts); font-size: 14px; font-weight: 600; }
-.gaveta .rsmFonteChip svg { flex: none; width: 16px; height: 16px; stroke-width: 2.2; }
 .gaveta .pe > .rsmGavetaPe { display: flex; flex-wrap: wrap; gap: 8px; }
 .gaveta .rsmGaveta .rsmBotao {
     display: inline-flex;
@@ -616,7 +606,5 @@
 @media (max-width: 720px) {
     .gaveta:has(.rsmGaveta) .gt { padding: 14px 16px; }
     .gaveta .corpo > .rsmGaveta { padding: 16px; }
-    .gaveta .rsmBem { flex-wrap: wrap; }
-    .gaveta .rsmBemFonte { flex-basis: 100%; max-width: none; padding-left: 48px; text-align: left; }
     .gaveta .pe > .rsmGavetaPe > * { flex: 1 1 100%; }
 }

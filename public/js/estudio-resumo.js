@@ -110,56 +110,66 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
         });
     }
 
-    function bemDaGaveta(bem, grupo) {
-        // O que sustenta "Bem Livre Achado" aparece no próprio bem, e o imóvel sem leitura diz que não foi lido.
-        const prova = bem.livre === true ? selo("Livre", "ok")
-            : grupo === "em_nome" && bem.tipo === "imovel" && bem.matricula_lida === false ? selo("Matrícula Não Lida", "neutro") : "";
-        const selos = prova + bem.selos.map((s) => (bem.indicio && s.texto === "Indício" ? indicio : selo(s.texto, s.tom))).join("");
-        const tag = bem.prova ? "button" : "div";
-        return `<${tag} class="rsmBem"${bem.prova ? ` type="button" data-prova="${esc(bem.prova)}"` : ""}>
-            <span class="rsmIco">${ico(ICONE_DO_BEM[bem.tipo] || "documento")}</span>
-            <span class="rsmBemTexto"><b>${esc(bem.titulo)}</b>
-                <span class="rsmBemOnde">${esc([bem.onde, bem.detalhe].filter(Boolean).join(". "))}</span>
-                ${selos ? `<span class="rsmSelos">${selos}</span>` : ""}</span>
-            ${bem.fonte ? `<span class="rsmBemFonte">${esc(bem.fonte)}${bem.data ? ", " + esc(curta(bem.data)) : ""}</span>` : ""}</${tag}>`;
+    function linhaDaGaveta({ classe = "", icone, titulo, detalhe, meta = "", inteiro, acao = "" }) {
+        const tag = acao ? "button" : "div";
+        return `<${tag} class="rsmBem ${classe}"${acao ? ' type="button" ' + acao : ""} title="${esc(inteiro || junte(titulo, detalhe))}">
+            <span class="rsmIco">${ico(icone)}</span>
+            <b class="odReticencias">${esc(titulo)}</b>
+            <span class="rsmBemOnde"><span class="odReticencias">${esc(detalhe)}</span>${meta}</span>
+            ${acao ? ico("seta") : ""}</${tag}>`;
+    }
+
+    function detalheBem(bem) {
+        return junte(bem.onde, bem.detalhe, fonteBem(bem), ...bem.selos.map((s) => s.texto));
+    }
+
+    const fonteBem = (bem) => junte(bem.fonte, bem.data && curta(bem.data));
+    const estadoBem = (bem, grupo) => bem.livre === true ? "Livre"
+        : grupo === "em_nome" && bem.tipo === "imovel" && bem.matricula_lida === false ? "Matrícula Não Lida" : "";
+
+    function bemDaGaveta(bem, grupo, indice) {
+        const estado = estadoBem(bem, grupo);
+        const seloPrincipal = estado ? selo(estado, bem.livre ? "ok" : "neutro")
+            : bem.selos.length ? selo(bem.selos[0].texto, bem.selos[0].tom) : "";
+        return linhaDaGaveta({ icone: ICONE_DO_BEM[bem.tipo] || "documento", titulo: bem.titulo,
+            detalhe: junte(fonteBem(bem), bem.onde, bem.detalhe), meta: seloPrincipal,
+            inteiro: junte(bem.titulo, detalheBem(bem), estado), acao: `data-bem="${grupo}:${indice}"` });
     }
 
     function bensDaGaveta(l) {
         const dele = l.raiz.tipo === "PJ" ? "da Empresa" : "Dele";
         return [["em_nome", "Em Nome " + dele], ["saiu", "Saiu do Nome " + dele], ["outros", "De Outros no Caso"]]
             .filter(([chave]) => l.bens[chave].length)
-            .map(([chave, titulo]) => `<section class="rsmGrupo"><h3>${titulo}</h3>${l.bens[chave].map((b) => bemDaGaveta(b, chave)).join("")}</section>`)
+            .map(([chave, titulo]) => `<section class="rsmGrupo"><h3>${titulo}</h3>${l.bens[chave].map((b, i) => bemDaGaveta(b, chave, i)).join("")}</section>`)
             .join("");
+    }
+
+    function abrirBem(c, referencia, voltar) {
+        const [grupo, indice] = referencia.split(":");
+        const bem = c.leitura.bens[grupo][indice];
+        abrirDetalhe(c, { ...bem, detalhe: junte(detalheBem(bem), estadoBem(bem, grupo)), apoio: fonteBem(bem),
+            icone: ICONE_DO_BEM[bem.tipo] || "documento" }, () => abrirBem(c, referencia, voltar), voltar);
     }
 
     const falhou = (consulta) => !!consulta && EstudioTela.estadoFonte(consulta.estado).pendencia === "falhou";
 
     function consultasDaGaveta(p) {
         const linhas = p.consultas.map((q) => {
-            const acao = falhou(q) ? `<button type="button" class="rsmLink" data-fonte="${esc(q.fonte)}">Tentar de Novo</button>`
-                : q.prova ? `<button type="button" class="rsmLink" data-prova="${esc(q.prova)}">Ver Prova</button>` : "";
-            return `<div class="rsmBem"><span class="rsmIco">${ico(p.icone)}</span>
-                <span class="rsmBemTexto"><b>${esc(tituloEstudio(q.nome))}</b><span class="rsmSelos">${seloFonte(q.estado)}</span></span>
-                ${q.data ? `<span class="rsmBemFonte">${esc(q.data)}</span>` : ""}${acao}</div>`;
-        }).join("");
-        return `<section class="rsmGrupo"><h3>Respostas</h3>${linhas}</section>`;
-    }
-
-    // Só resposta de verdade ganha o visto. Pendente e falha dizem o estado.
-    function seloFonte(estado) {
-        const { rotulo, tom } = EstudioTela.estadoFonte(estado);
-        return selo(rotulo, tom);
+            const estado = EstudioTela.estadoFonte(q.estado);
+            const acao = falhou(q) ? `data-fonte="${esc(q.fonte)}"` : q.prova ? `data-prova="${esc(q.prova)}"` : "";
+            const acaoTexto = falhou(q) ? "Tentar de Novo" : q.prova ? "Ver Prova" : "";
+            return linhaDaGaveta({ icone: p.icone, titulo: tituloEstudio(q.nome), detalhe: junte(estado.rotulo, q.data, acaoTexto), acao });
+        });
+        return `<section class="rsmGrupo"><h3>Respostas</h3>${linhas.join("")}</section>`;
     }
 
     function chip(nome, consulta, fonte) {
         const estado = consulta && EstudioTela.estadoFonte(consulta.estado);
-        const classe = estado ? estado.pendencia || "feita" : "";
-        const traco = !estado ? P.mais : estado.pendencia ? (estado.icone === "clock" ? P.relogio : P.alerta) : "M20 6L9 17l-5-5";
         const acao = consulta?.prova && !falhou(consulta) ? `data-prova="${esc(consulta.prova)}"`
             : `data-fonte="${esc(consulta?.fonte || fonte)}"`;
-        const sufixo = falhou(consulta) ? ", Tentar de Novo" : estado?.pendencia ? ", " + esc(estado.rotulo) : "";
-        return `<button type="button" class="rsmFonteChip ${classe}" ${acao}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${traco}"/></svg>${esc(tituloEstudio(nome))}${sufixo}</button>`;
+        const detalhe = junte(estado?.rotulo, falhou(consulta) ? "Tentar de Novo" : !estado ? "Consultar" : "");
+        return linhaDaGaveta({ classe: "rsmFonteChip", icone: estado ? estado.pendencia ? "alerta" : "documento" : "mais",
+            titulo: tituloEstudio(nome), acao, detalhe: detalhe || "Ver Consulta" });
     }
 
     function abrirPergunta(c, familia) {
@@ -185,6 +195,7 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
         corpo.onclick = (e) => {
             const alvo = e.target.closest("button");
             if (alvo?.hasAttribute("data-principal")) consultar(c, familia, fonteDoAlcance(p.alcance), voltar);
+            else if (alvo?.dataset.bem) abrirBem(c, alvo.dataset.bem, voltar);
             else if (alvo?.dataset.prova) verProva(c, alvo.dataset.prova, voltar);
             else if (alvo?.dataset.fonte) consultar(c, familia, alvo.dataset.fonte, voltar);
         };
@@ -340,11 +351,11 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
             titulo: junte(item.titulo_completo ?? item.titulo, item.detalhe, item.selo) });
     }
 
-    function abrirDetalhe(c, { titulo, detalhe, apoio, icone, prova }, voltar) {
+    function abrirDetalhe(c, { titulo, detalhe, apoio, icone, prova }, voltar, voltarAnterior) {
         const corpo = no(`<div class="rsmGaveta"><p class="rsmDetalheInteiro">${esc(detalhe)}</p>
             ${prova ? '<button type="button" class="rsmBotao">Ver Prova</button>' : ""}</div>`);
         if (prova) corpo.querySelector("button").onclick = () => verProva(c, prova, voltar);
-        gaveta.abrir({ titulo, apoio, selo: selado(icone), corpo });
+        gaveta.abrir({ titulo, apoio, selo: selado(icone), corpo, voltar: voltarAnterior });
     }
 
     function abrirItem(c, indice) {
@@ -531,9 +542,9 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
                 return true;
             }).map((a) => {
                 const prova = a.lote ? provas.push({ ...a, pessoaId: c.pessoas[id] }) - 1 : null;
-                return `<div class="rsmBem"><span class="rsmBemTexto"><b>${esc(tituloEstudio(a.nome))}</b>
-                    <span class="rsmBemOnde">${esc(a.data || "Sem Data Registrada")}</span></span>
-                    ${prova === null ? "" : `<button type="button" class="rsmLink" data-apoio="${prova}">Ver Prova</button>`}</div>`;
+                return linhaDaGaveta({ icone: "documento", titulo: tituloEstudio(a.nome),
+                    detalhe: junte(a.data || "Sem Data Registrada", prova !== null && "Ver Prova"),
+                    acao: prova === null ? "" : `data-apoio="${prova}"` });
             }).join("");
             return `<section class="rsmGrupo"><h3>${esc(nomeEstudio(nos.get(id)?.rotulo, id))}</h3>${linhas}</section>`;
         }).join("");
