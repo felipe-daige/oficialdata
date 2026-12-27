@@ -225,6 +225,10 @@ it('manchete conta os achados do lote', function () {
         ->and($servico->ler($limpo)['lote']['manchete'])->toBe('Nada de Atenção')
         ->and($servico->ler($limpo)['lote']['apoio'])->toBe('Consulta nº '.number_format($limpo->id, 0, ',', '.').', 1 fonte, 0 pontos de atenção')
         ->and($servico->ler($um)['lote']['manchete'])->toBe('1 Ponto de Atenção');
+
+    // A logo vai como caminho servido (a do PDF é data URI e a tela não a carrega).
+    $logo = $servico->ler($um)['pessoas'][0]['assuntos'][0]['fontes'][0]['logo'];
+    expect($logo)->toStartWith('/images/orgaos/')->and($servico->ler($um)['pessoas'][0]['achados'][0]['logo'])->toBe($logo);
 });
 
 it('fonte repetida na mesma pessoa vira uma linha e vence a concluída', function () {

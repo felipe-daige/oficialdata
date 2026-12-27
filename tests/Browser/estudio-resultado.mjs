@@ -358,6 +358,16 @@ async function testar(width, tema) {
         assert.equal(await g.locator(".rpGrupos").isVisible(), false);
         await alternar.click();
         assert.equal(await alternar.getAttribute("aria-expanded"), "true");
+        // O destaque do hover cobre a linha inteira, com o botão do comprovante dentro.
+        const linhaPdf = g.locator(".rpLinhaFonte", { has: p.locator(".rpPdf") }).first();
+        await linhaPdf.locator(".rpFonte").hover();
+        const destaque = await linhaPdf.evaluate(li => {
+            const caixa = li.getBoundingClientRect(), pdf = li.querySelector(".rpPdf").getBoundingClientRect();
+            return { fundo: getComputedStyle(li).backgroundColor, dentro: pdf.left >= caixa.left && pdf.right <= caixa.right };
+        });
+        assert.notEqual(destaque.fundo, "rgba(0, 0, 0, 0)");
+        assert.equal(destaque.dentro, true);
+        await fotografar("hover");
         assert.deepEqual(await g.locator(".rpAssunto").allInnerTexts(),
             ["Bens", "Dívidas e Protestos", "Processos", "Certidões", "Matrícula do Imóvel"]);
         assert.equal(await g.locator(".rpFonte").count(), 9);
