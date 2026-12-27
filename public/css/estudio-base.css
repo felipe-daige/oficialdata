@@ -367,3 +367,59 @@ strong {
         gap: 6px;
     }
 }
+
+
+/* Linha de dado do Estúdio. O conteúdo se adapta às colunas e às linhas fixas. */
+.odReticencias {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.odLinha {
+    display: grid;
+    grid-template-columns: 32px 196px minmax(0, 1fr) 220px 18px;
+    grid-template-areas: "icone rotulo valor meta seta";
+    align-items: center;
+    gap: 0 12px;
+    width: 100%;
+    height: 64px;
+    padding: 0;
+    border: 0;
+    border-top: 1px solid var(--edge);
+    border-radius: 0;
+    background: transparent;
+    color: var(--ink);
+    text-align: left;
+    font-size: 16px;
+    line-height: 22px;
+}
+.odLinhaIcone { grid-area: icone; display: grid; place-items: center; }
+.odLinhaRotulo { grid-area: rotulo; font-weight: 600; }
+.odLinhaValor { grid-area: valor; }
+.odLinhaMeta {
+    grid-area: meta;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--sub);
+}
+.odLinhaSeta { grid-area: seta; display: grid; place-items: center; color: var(--sub); }
+.odLinhaSeta > svg { width: 18px; height: 18px; }
+@media (max-width: 720px) {
+    .odLinha {
+        grid-template-columns: 32px minmax(0, 1fr) 18px;
+        grid-template-rows: 20px 22px 20px;
+        grid-template-areas: "icone rotulo seta" "icone valor seta" "icone meta seta";
+        align-content: center;
+        gap: 2px 8px;
+        height: 88px;
+    }
+    .odLinhaRotulo { font-size: 14px; line-height: 20px; }
+}

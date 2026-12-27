@@ -77,10 +77,10 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
     const porFamilia = (l, familia) => [...l.perguntas, ...l.mais_perguntas].find((p) => p.familia === familia);
     const fichaDe = (c, documento) => c.fichas.find((f) => f.documento === documento);
     // Só a busca de imóveis em parte dos estados se amplia. Fonte que falhou se consulta de novo.
-    const cobertura = (alcance) => /^Só .*pesquisad/.test(alcance.texto);
+    const cobertura = (alcance) => alcance?.parcial ?? /^Só .*pesquisad/.test(alcance?.texto || "");
     // Com fonte ainda respondendo não há botão: ele convidaria a pagar o mesmo pedido de novo.
     const esperando = (p) => p.consultas.some((q) => q.estado === "Em Andamento");
-    const rotuloAlcance = (p) => (p.alcance && cobertura(p.alcance) ? "Ampliar a Busca" : esperando(p) ? null : p.consultas.length ? "Nova Consulta" : "Consultar");
+    const rotuloAlcance = (p) => (esperando(p) ? null : cobertura(p.alcance) ? "Ampliar a Busca" : p.consultas.length ? "Nova Consulta" : "Consultar");
     const fonteDoAlcance = (alcance) => (alcance && cobertura(alcance) ? "pesquisa_previa_bens" : undefined);
     const no = (html) => {
         const t = document.createElement("template");
@@ -166,19 +166,26 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
         const l = c.leitura, p = porFamilia(l, familia);
         const voltar = () => abrirPergunta(atual() || c, familia);
         const bens = familia === "bens" ? bensDaGaveta(l) : "";
-        const resposta = familia === "bens" && !p.sem_resposta ? "" : `<p class="rsmRespostaGaveta"><b>${esc(p.fato)}</b>${p.detalhe ? " " + esc(p.detalhe) : ""}</p>`;
-        const corpo = no(`<div class="rsmGaveta">${resposta}${p.alcance ? `<p class="rsmAlcanceGaveta">${esc(p.alcance.texto)}</p>` : ""}
-            ${bens}${p.consultas.length && (familia !== "bens" || p.sem_resposta) ? consultasDaGaveta(p) : ""}
+        const fato = p.fato_completo ?? p.fato, detalhe = p.detalhe_completo ?? p.detalhe;
+        const resposta = `<p class="rsmRespostaGaveta"><b>${esc(fato)}</b>${detalhe ? " " + esc(detalhe) : ""}</p>`;
+        const principal = rotuloAlcance(p), parcial = cobertura(p.alcance);
+        const acao = principal ? `<button type="button" class="rsmBotao rsmPrimario" data-principal>${principal}</button>`
+            : '<span class="rsmAguardando">Aguardando a Resposta</span>';
+        const acaoNoTopo = parcial || !principal;
+        const corpo = no(`<div class="rsmGaveta"><div class="rsmGavetaResumo">${resposta}
+            ${p.alcance ? `<p class="rsmAlcanceGaveta">${esc(p.alcance.texto)}</p>` : ""}
+            ${acaoNoTopo ? acao : ""}</div>
+            ${bens}${p.consultas.length ? consultasDaGaveta(p) : ""}
             <section class="rsmGrupo" data-fontes${p.consultas.length ? "" : " hidden"}><h3>Consultas desta Pergunta</h3>
                 <div class="rsmFontes">${p.consultas.map((q) => chip(q.nome, q)).join("")}</div></section></div>`);
         const ficha = fichaDe(c, l.raiz.documento);
-        const principal = rotuloAlcance(p);
         const pe = no(`<div class="rsmGaveta rsmGavetaPe">
-            ${principal ? `<button type="button" class="rsmBotao rsmPrimario" data-principal>${principal}</button>` : '<span class="rsmAguardando">Aguardando a Resposta</span>'}
+            ${acaoNoTopo ? "" : acao}
             ${ficha ? `<a class="rsmBotao" href="#perfil/${Number(ficha.id)}">Ver na Ficha</a>` : ""}</div>`);
         corpo.onclick = (e) => {
             const alvo = e.target.closest("button");
-            if (alvo?.dataset.prova) verProva(c, alvo.dataset.prova, voltar);
+            if (alvo?.hasAttribute("data-principal")) consultar(c, familia, fonteDoAlcance(p.alcance), voltar);
+            else if (alvo?.dataset.prova) verProva(c, alvo.dataset.prova, voltar);
             else if (alvo?.dataset.fonte) consultar(c, familia, alvo.dataset.fonte, voltar);
         };
         pe.onclick = (e) => {
@@ -364,18 +371,37 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
             </div>${espera}</div>`;
     }
 
+    function linhaDado({ classe, simbolo, rotulo, valor = "", meta = "", titulo, atributos = "", tag = "div", seta = tag !== "div" }) {
+        return `<${tag} class="odLinha ${classe}"${tag === "button" ? ' type="button"' : ""}${atributos} title="${esc(titulo)}">
+            <span class="odLinhaIcone">${simbolo}</span>
+            <span class="odLinhaRotulo odReticencias">${rotulo}</span>
+            <span class="odLinhaValor odReticencias">${valor}</span>
+            <span class="odLinhaMeta">${meta}</span>
+            <span class="odLinhaSeta">${seta ? ico("seta") : ""}</span></${tag}>`;
+    }
+
+    const junte = (...textos) => textos.filter(Boolean).join(", ");
+
     function pergunta(p) {
         const consultada = p.respondida || p.consultas.length > 0;
+        const fonte = junte(p.fonte, p.fonte && curta(p.consultado_em));
+        const parcial = cobertura(p.alcance);
+        const uf = parcial && p.alcance.texto.match(/^Só o estado de ([A-Z]{2})\b/)?.[1];
+        const falta = p.sem_resposta ? selo("Sem Resposta", "alerta") : "";
+        const limite = parcial ? selo(uf ? "Só " + uf : "Busca Parcial", "alerta") : "";
+        const estados = junte(p.novo && "Novo", p.indicio && "Indício", p.sem_resposta && "Sem Resposta");
+        const juntos = p.novo && p.indicio || p.sem_resposta && parcial;
+        const seloNovo = p.novo ? (juntos ? '<i class="rsmPonto" title="Novo" role="img" aria-label="Novo"></i>' : novo) : "";
+        const seloIndicio = p.indicio ? (juntos ? `<span class="rsmIndicioCompacto" title="Indício" role="img" aria-label="Indício">${ico("alerta")}</span>` : indicio) : "";
         const meta = consultada
-            ? `<span class="rsmPergMeta">${p.novo ? novo : ""}${p.indicio ? indicio : ""}${p.fonte ? `<span class="rsmFonte" title="${esc(p.fonte)}">${esc(p.fonte)}${p.consultado_em ? ", " + esc(curta(p.consultado_em)) : ""}</span>` : ""}</span>${ico("seta")}`
-            : `<span class="rsmConsultar">${ico("mais")}Consultar</span>`;
-        const alcance = p.alcance ? `<span class="rsmAlcance">${esc(p.alcance.texto)}
-            ${rotuloAlcance(p) ? `<button type="button" class="rsmLink" data-rsm="consultar" data-familia="${esc(p.alcance.familia)}" data-fonte="${fonteDoAlcance(p.alcance) || ""}">${rotuloAlcance(p)}</button>` : "<span>Aguardando a Resposta</span>"}</span>` : "";
-        return `<div class="rsmPerg${consultada ? "" : " vazia"}">
-            <span class="rsmIco">${ico(p.icone)}</span>
-            <button type="button" class="rsmPergAbrir" data-rsm="${consultada ? "pergunta" : "consultar"}" data-familia="${esc(p.familia)}">${esc(p.pergunta)}</button>
-            <span class="rsmResposta"><span class="rsmFato"><b>${esc(p.fato)}</b>${p.detalhe ? " " + esc(p.detalhe) : ""}</span>${alcance}</span>
-            ${meta}</div>`;
+            ? seloNovo + seloIndicio + falta + limite + (fonte ? `<span class="rsmFonte odReticencias">${esc(fonte)}</span>` : "")
+            : '<span class="rsmConsultar">Consultar</span>';
+        const fato = p.fato_completo ?? p.fato, detalhe = p.detalhe_completo ?? p.detalhe;
+        return linhaDado({ classe: "rsmPerg" + (consultada ? "" : " vazia"), tag: "button",
+            atributos: ` data-rsm="pergunta" data-familia="${esc(p.familia)}" aria-label="${esc(p.pergunta)}" aria-haspopup="dialog"`,
+            simbolo: `<span class="rsmIco">${ico(p.icone)}</span>`, rotulo: esc(p.pergunta),
+            valor: `<b>${esc(p.fato)}</b>${p.detalhe ? " " + esc(p.detalhe) : ""}`, meta,
+            titulo: junte(p.pergunta, [fato, detalhe].filter(Boolean).join(" "), estados, p.alcance?.texto, fonte) });
     }
 
     function sabemos(c, l) {
