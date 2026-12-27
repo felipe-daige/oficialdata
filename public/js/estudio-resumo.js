@@ -481,14 +481,13 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
     function rodape(c, l) {
         const todos = l ? rastro(l) : [];
         const visiveis = aberto.rastro ? todos : todos.slice(0, 3);
-        const registros = visiveis.map((q) => {
-            const tag = q.prova ? "button" : "div";
-            const acao = q.prova ? ` type="button" data-rsm="prova" data-prova="${esc(q.prova)}" aria-label="${esc(q.titulo)}, Ver Prova"` : "";
-            const meta = [q.meta, q.quem && "por " + q.quem].filter(Boolean).join(", ");
-            return `<li><${tag} class="rsmRastroItem" data-tipo="${esc(q.tipo)}"${acao}>
-                <span class="rsmIco">${icon(iconeRastro[q.tipo], P)}</span><span class="rsmRastroTexto">
-                <span class="rsmRastroMeta"><b>${esc(q.tipo === "consulta" ? tituloEstudio(q.titulo) : q.titulo)}</b>${q.selo ? selo(q.selo.texto, EstudioTela.estadoFonte(q.selo.estado).tom) : ""}</span>
-                ${meta ? `<span class="rsmApoio">${esc(meta)}</span>` : ""}</span><span class="rsmQuando">${esc(q.quando)}</span></${tag}></li>`;
+        const registros = visiveis.map((q, i) => {
+            const meta = (q.selo ? selo(q.selo.texto, EstudioTela.estadoFonte(q.selo.estado).tom) : "")
+                + `<span class="rsmQuando odReticencias">${esc(q.quando)}</span>`;
+            return `<li>${linhaDado({ classe: "rsmRastroItem", tag: "button",
+                atributos: ` data-rsm="registro" data-registro="${i}" data-tipo="${esc(q.tipo)}" aria-haspopup="dialog"`,
+                simbolo: `<span class="rsmIco">${icon(iconeRastro[q.tipo], P)}</span>`, rotulo: esc(tituloRegistro(q)),
+                valor: esc(detalheRegistro(q)), meta, titulo: junte(tituloRegistro(q), detalheRegistro(q), q.quando, q.selo?.texto) })}</li>`;
         }).join("");
         const inteiro = todos.length > 3
             ? `<button type="button" class="rsmLink rsmRastroTodos" data-rsm="rastro" aria-expanded="${!!aberto.rastro}">${aberto.rastro ? "Ver Menos" : "Ver Rastro Inteiro, " + quantos(todos.length, "registro", "registros")}</button>` : "";
@@ -498,10 +497,20 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
             <div class="rsmRodape">
             ${l ? dobra("Rastro", "relogio", "Rastro do Caso", todos.length,
                 registros ? `<ol class="rsmRastro">${registros}</ol>${inteiro}` : '<p class="rsmVazio">Nenhum registro datado no caso ainda.</p>') : ""}
-            ${dobra("Notas", "lapis", "Anotações", nota ? 1 : 0,
-                `<p class="rsmNota${nota ? "" : " vazia"}">${esc(nota || "Registre aqui o que já foi verificado.")}</p>`,
-                `<button type="button" class="rsmLink" data-act="note" aria-haspopup="dialog">${nota ? "Editar" : "Anotar"}</button>`)}
+            ${dobra("Notas", "lapis", "Anotações", nota ? 1 : 0, linhaDado({ classe: "rsmNota", tag: "button",
+                atributos: ' data-act="note" aria-haspopup="dialog"', simbolo: `<span class="rsmIco">${ico("note")}</span>`,
+                rotulo: "Anotação do Caso", valor: esc(nota || "Registre Aqui o Que Já Foi Verificado"),
+                meta: esc(nota ? "Editar" : "Anotar"), titulo: nota || "Anotar" }))}
             </div>`;
+    }
+
+    const tituloRegistro = (q) => q.tipo === "consulta" ? tituloEstudio(q.titulo) : q.titulo;
+    const detalheRegistro = (q) => junte(q.meta, q.quem && "por " + q.quem);
+
+    function abrirRegistro(c, indice) {
+        const q = rastro(c.leitura)[indice];
+        abrirDetalhe(c, { ...q, titulo: tituloRegistro(q), detalhe: junte(detalheRegistro(q), q.selo?.texto),
+            apoio: q.quando, icone: iconeRastro[q.tipo] }, () => abrirRegistro(c, indice));
     }
 
     // Contato em comum entre as pessoas do caso, e o mesmo contato em outro caso da conta.
@@ -542,19 +551,22 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
     function conteudoPistas(c) {
         if (!c.rede) return '<p class="rsmVazio">Atualizando ligações…</p>';
         const nos = new Map(c.rede.nos.map((n) => [n.id, n]));
-        const tipos = { telefone: "o mesmo telefone", email: "o mesmo e-mail", localizacao: "o mesmo endereço", endereco: "o mesmo endereço" };
+        const tipos = { telefone: "Telefone", email: "E-mail", localizacao: "Endereço", endereco: "Endereço" };
         const linhas = c.pistas.flatMap((p, i) => {
             const meio = nos.get(p.meio);
             const nomes = p.pessoas.map((id) => ({ id, nome: nos.get(id)?.rotulo })).filter((pessoa) => pessoa.nome);
             const contato = meio?.sub || meio?.rotulo || "";
-            const comum = nomes.length > 1 ? [`<div class="rsmPista">
-                <span class="rsmPilha">${nomes.slice(0, 3).map(({ id, nome }) => avatar(nome, id.startsWith("pj_"))).join("")}</span>
-                <span class="rsmPistaTexto">${esc(nomes.map(({ id, nome }) => id.startsWith("pj_") ? nomeEstudio(nome, id) : primeiroNome(nome)).join(" e "))} usam ${tipos[p.tipo] || "o mesmo contato"}, <span class="rsmDoc">${esc(contato)}</span></span>
-                ${p.indicio ? indicio : ""}
-                <button type="button" class="rsmLink" data-act="clue:${i}" aria-haspopup="dialog">Comparar Fontes</button></div>`] : [];
-            return comum.concat((p.outros_casos || []).map((o) => `<div class="rsmPista outroCaso">${ico("pasta")}
-                <span class="rsmPistaTexto">${tipos[p.tipo] ? tipos[p.tipo][0].toUpperCase() + tipos[p.tipo].slice(1) : "O mesmo contato"} aparece no seu caso <b>${esc(tituloEstudio(o.nome))}</b></span>
-                <a class="rsmLink" href="#resumo/${Number(o.id)}">Abrir Caso ${Number(o.id)}</a></div>`));
+            const tipo = tipos[p.tipo] || "Contato";
+            const rotulo = tipo + " em Comum";
+            const pessoas = nomes.map(({ id, nome }) => nomeEstudio(nome, id)).join(", ");
+            const comum = nomes.length > 1 ? [linhaDado({ classe: "rsmPista", tag: "button",
+                atributos: ` data-act="clue:${i}" aria-haspopup="dialog"`, simbolo: `<span class="rsmIco">${ico("link")}</span>`,
+                rotulo, valor: esc(junte(contato, pessoas)), titulo: junte(rotulo, contato, pessoas, p.indicio && "Indício"),
+                meta: (p.indicio ? indicio : "") + '<span class="odReticencias">Comparar Fontes</span>' })] : [];
+            return comum.concat((p.outros_casos || []).map((o) => linhaDado({ classe: "rsmPista outroCaso", tag: "a",
+                atributos: ` href="#resumo/${Number(o.id)}"`, simbolo: `<span class="rsmIco">${ico("pasta")}</span>`,
+                rotulo: tipo + " em Outro Caso", valor: esc(tituloEstudio(o.nome)), meta: "Abrir Caso",
+                titulo: junte(tituloEstudio(o.nome), contato) })));
         });
         return linhas.join("") || '<p class="rsmVazio">Nenhuma pista até agora. Contato em comum entre as pessoas do caso aparece aqui.</p>';
     }
@@ -707,6 +719,9 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
                 break;
             case "prova":
                 verProva(c, alvo.dataset.prova);
+                break;
+            case "registro":
+                abrirRegistro(c, Number(alvo.dataset.registro));
                 break;
             case "evento":
                 abrirEvento(c, Number(alvo.dataset.evento));

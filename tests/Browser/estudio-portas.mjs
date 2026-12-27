@@ -152,7 +152,7 @@ async function cenario(width, tema) {
         await p.locator('[data-dobra="Pistas"]').click();
         await p.locator('[data-dobra="Rastro"]').click();
     }
-    const comparar = p.locator(".rsmPista button").first();
+    const comparar = p.locator("button.rsmPista").first();
     await comparar.waitFor();
     await p.locator(".rsmPista .rsmIndicio").first().waitFor();
     assert.equal(await p.locator(".rsmRastroItem").count(), 3);

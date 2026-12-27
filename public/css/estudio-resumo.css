@@ -436,51 +436,16 @@
 /* Pistas, Rastro do Caso e Anotações. */
 #odstudio .rsmPistas { display: flex; flex-direction: column; gap: 8px; }
 #odstudio .rsmSemDocAcoes:empty { display: none; }
-#odstudio .rsmPista {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 12px;
-    padding: 10px 14px;
-    border: 1px solid var(--r-pb);
-    border-radius: 10px;
-    background: var(--r-pfu);
-}
-#odstudio .rsm .rsmPista .rsmPilha .rsmAvatar { border-color: var(--r-pfu); }
-#odstudio .rsmPista.outroCaso { border-color: transparent; background: var(--r-faixa); }
-#odstudio .rsm .rsmPista.outroCaso > svg { color: var(--r-ts); }
-#odstudio .rsmPistaTexto { flex: 1 1 300px; min-width: 0; overflow-wrap: anywhere; }
-#odstudio .rsm .rsmPista .rsmLink { margin-block: -8px; }
-#odstudio .rsmRodape { display: flex; flex-wrap: wrap; gap: 32px 40px; }
-#odstudio .rsmRodape > .rsmDobra { flex: 1 1 260px; min-width: 0; }
-#odstudio .rsmRodape > .rsmDobra:first-child:not(:last-child) { flex: 1.4 1 400px; }
+#odstudio .rsm .rsmPista { padding-inline: 12px; border: 1px solid var(--r-pb); border-radius: 10px; background: var(--r-pfu); }
+#odstudio .rsm .rsmPista.outroCaso { border-color: var(--r-pauta); background: var(--r-faixa); }
+#odstudio .rsmRodape { display: grid; gap: 28px; }
 #odstudio .rsmRastro { margin: 0; padding: 0; list-style: none; }
-#odstudio .rsm .rsmRastroItem {
-    width: 100%;
-    display: flex;
-    align-items: flex-start;
-    justify-content: flex-start;
-    gap: 12px;
-    padding: 10px 0;
-    border-top: 1px solid var(--r-pauta);
-    border-radius: 0;
-    color: var(--r-tinta);
-    background: transparent;
-    font-size: 16px;
-    font-weight: 400;
-    text-align: left;
-}
-#odstudio .rsm button.rsmRastroItem:hover { color: var(--r-tinta); background: var(--r-faixa); box-shadow: -8px 0 var(--r-faixa), 8px 0 var(--r-faixa); }
-#odstudio .rsm div.rsmRastroItem { cursor: default; opacity: 1; }
 #odstudio .rsm .rsmRastroItem .rsmIco { border-radius: 50%; }
 #odstudio .rsm .rsmRastroItem:not([data-tipo="consulta"]) .rsmIco { background: var(--r-faixa); color: var(--r-ts); }
-#odstudio .rsmRastroTexto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-#odstudio .rsmRastroMeta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
-#odstudio .rsmRastroTexto b { font-weight: 600; }
-#odstudio .rsmQuando { flex: none; padding-top: 2px; font-size: 14px; color: var(--r-tf); font-variant-numeric: tabular-nums; }
+#odstudio .rsmRastroItem .rsmSelo { overflow: hidden; text-overflow: ellipsis; }
+#odstudio .rsmQuando { flex: none; font-variant-numeric: tabular-nums; }
 #odstudio .rsm .rsmRastroTodos { width: 100%; margin: 0; justify-content: flex-start; border-top: 1px solid var(--r-pauta); }
-#odstudio .rsmNota { margin: 0; padding-top: 12px; border-top: 1px solid var(--r-pauta); white-space: pre-wrap; overflow-wrap: anywhere; }
-#odstudio .rsmNota.vazia { color: var(--r-tf); }
+#odstudio .rsmNota .odLinhaMeta { color: var(--r-link); }
 #odstudio .rsmRodape .rsmVazio { padding-top: 12px; border-top: 1px solid var(--r-pauta); }
 
 /* Celular: a folha ocupa a largura, a linha do tempo desce na vertical e o rodapé vira linhas que abrem. */
@@ -525,9 +490,7 @@
     #odstudio .rsm > .rsmDobra + .rsmRodape { margin-top: -24px; }
     #odstudio .rsm > .rsmDobra,
     #odstudio .rsm > :not(.rsmDobra) + .rsmRodape > .rsmDobra:first-child { border-top: 1px solid var(--r-pauta); }
-    #odstudio .rsmRodape { flex-direction: column; gap: 0; }
-    #odstudio .rsmRodape > .rsmDobra,
-    #odstudio .rsmRodape > .rsmDobra:first-child:not(:last-child) { flex: none; }
+    #odstudio .rsmRodape { gap: 0; }
     #odstudio .rsm .rsmDobrar {
         width: 100%;
         min-height: 52px;
@@ -548,7 +511,7 @@
     #odstudio .rsmDobraCorpo { padding: 12px 0; border-bottom: 1px solid var(--r-pauta); }
     #odstudio .rsmDobraAcao { display: flex; justify-content: flex-end; margin-bottom: 8px; }
     #odstudio .rsm .rsmDobraAcao .rsmLink { margin-block: 0; }
-    #odstudio :is(.rsmNota, .rsmRodape .rsmVazio) { padding-top: 0; border: 0; }
+    #odstudio .rsmRodape .rsmVazio { padding-top: 0; border: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
     #odstudio .rsm .rsmDobrar > svg:last-child { transition: none; }
