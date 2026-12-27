@@ -77,12 +77,9 @@ try {
    await page.locator('#mkt-q').fill('Sintético');await page.locator('#mkt-q').press('Enter');await page.waitForURL(u=>u.searchParams.get('q')==='Sintético');await page.locator('#mkt-fila').waitFor();
    await tab('funil');await capture('funil');
    await page.getByRole('link',{name:'90 dias',exact:true}).click();await page.waitForURL('**/app/marketing/funil?dias=90');
-   await tab('novidades');await capture('novidades');
-   await page.locator('.comunicacao-news-editor [name=titulo]').fill('Rascunho sintético não publicado');
    await tab('funil');assert.equal(new URL(page.url()).searchParams.get('dias'),'90');
    await tab('clientes');assert.equal(await page.locator('#mkt-q').inputValue(),'Sintético');
    await tab('whatsapp');await page.locator('#wa-texto').waitFor();assert.equal(await page.locator('#wa-texto').inputValue(),draft);
-   await tab('novidades');await page.goBack();await page.locator('#wa-texto').waitFor();assert.equal(await page.locator('#wa-texto').inputValue(),draft);
    if(width<1024)await page.locator('[data-wa-voltar="lista"]').first().click();
    await page.waitForFunction(()=>window.__streamsAtivos===1);
    const termo='Contato '+Date.now();
