@@ -416,17 +416,21 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
             titulo: junte(p.pergunta, [fato, detalhe].filter(Boolean).join(" "), estados, p.alcance?.texto, fonte) });
     }
 
-    function sabemos(c, l) {
+    function sabemos(l) {
         const apoio = MOTIVOS[l.motivo]?.[1] || "o que já foi consultado sobre " + (l.raiz.tipo === "PJ" ? "a empresa" : "a pessoa");
         const mais = l.mais_perguntas.map((p) => {
             const consultada = p.respondida || p.consultas.length > 0;
-            return `<button type="button" class="rsmChip${consultada ? " consultada" : ""}" data-rsm="${consultada ? "pergunta" : "consultar"}"
-                data-familia="${esc(p.familia)}">${ico(p.icone)}${esc(p.pergunta)}${p.sem_resposta ? `<span class="rsmApoio">${esc(p.selo === "Sem Resposta" ? p.fato : quantos(p.sem_resposta, "Fonte Sem Resposta", "Fontes Sem Resposta"))}</span>` : ""}${p.novo ? '<i class="rsmPonto" aria-label="Novo"></i>' : ""}</button>`;
+            const semResposta = p.sem_resposta ? quantos(p.sem_resposta, "Fonte Sem Resposta", "Fontes Sem Resposta") : "";
+            return `<button type="button" class="odChip rsmChip${consultada ? " consultada" : ""}" data-rsm="pergunta"
+                data-familia="${esc(p.familia)}" aria-haspopup="dialog" title="${esc(junte(p.pergunta, semResposta, p.novo && "Novo"))}">
+                ${ico(p.icone)}<span class="odReticencias">${esc(p.pergunta)}</span>
+                ${semResposta ? selo("Sem Resposta", "alerta") : ""}
+                ${p.novo ? '<i class="rsmPonto" title="Novo" role="img" aria-label="Novo"></i>' : ""}</button>`;
         }).join("");
         return `<section class="rsmSecao" aria-labelledby="rsmTSabemos">
             <div class="rsmSecaoCab"><span class="rsmIco">${ico("lampada")}</span><h2 id="rsmTSabemos">O Que Já Sabemos</h2><span class="rsmApoio">${esc(apoio)}</span></div>
             <div class="rsmPerguntas">${l.perguntas.map(pergunta).join("")}</div>
-            ${mais ? `<div class="rsmMaisPerguntas"><span>Mais Perguntas</span>${mais}</div>` : ""}
+            ${mais ? `<div class="rsmMaisPerguntas"><h3>Mais Perguntas</h3><div class="odGradeChips">${mais}</div></div>` : ""}
             ${l.sisbajud ? `<p class="rsmSisbajud">${ico("banco")}Conta bancária e aplicação não aparecem aqui: só saem por Sisbajud, pedido no processo.</p>` : ""}
         </section>`;
     }
@@ -562,7 +566,7 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
             ${cabecalho(c, l)}
             ${l ? conclusao(l) : semDocumento(c)}
             ${proxima(c, l)}
-            ${l ? sabemos(c, l) + linha(c, l) : ""}
+            ${l ? sabemos(l) + linha(c, l) : ""}
             ${rodape(c, l)}
         </article>`;
         area.onclick = clique;

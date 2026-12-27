@@ -378,11 +378,11 @@
 #odstudio .rsm .rsmIndicioCompacto svg { width: 14px; height: 14px; }
 #odstudio .rsmConsultar { color: var(--r-link); font-weight: 600; }
 #odstudio .rsmPerg .odLinhaMeta .rsmSelo { flex: none; padding-inline: 5px; }
-#odstudio .rsmMaisPerguntas { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 12px; border-top: 1px solid var(--r-pauta); }
-#odstudio .rsmMaisPerguntas > span { font-size: 14px; color: var(--r-tf); margin-right: 4px; }
+#odstudio .rsmMaisPerguntas { padding-top: 12px; border-top: 1px solid var(--r-pauta); }
+#odstudio .rsmMaisPerguntas h3 { margin: 0 0 8px; font-size: 14px; font-weight: 600; color: var(--r-tf); }
 #odstudio .rsm .rsmChip {
-    min-height: 44px;
-    padding: 0 14px 0 10px;
+    justify-content: flex-start;
+    padding: 0 10px;
     gap: 6px;
     border: 1px solid var(--r-pauta);
     border-radius: 999px;
@@ -391,8 +391,9 @@
     font-size: 14px;
     font-weight: 600;
 }
+#odstudio .rsmChip .rsmSelo { flex: none; margin-left: auto; }
 #odstudio .rsm .rsmChip:hover { color: var(--r-link); background: var(--r-as); border-color: var(--r-asb); }
-#odstudio .rsm .rsmChip svg { width: 17px; height: 17px; color: var(--r-tf); }
+#odstudio .rsm .rsmChip svg { flex: none; width: 17px; height: 17px; color: var(--r-tf); }
 #odstudio .rsm .rsmChip.consultada svg { color: var(--r-azs); }
 #odstudio .rsmSisbajud { margin: 10px 0 0; display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--r-tf); }
 #odstudio .rsm .rsmSisbajud svg { width: 16px; height: 16px; flex: none; }

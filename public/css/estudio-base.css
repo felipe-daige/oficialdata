@@ -434,3 +434,16 @@ strong {
     min-width: 0;
     height: 88px;
 }
+
+/* Chips de tamanho uniforme, inclusive quando a última linha está incompleta. */
+.odGradeChips {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+    gap: 8px;
+}
+.odChip {
+    display: flex;
+    align-items: center;
+    height: 44px;
+    min-width: 0;
+}
