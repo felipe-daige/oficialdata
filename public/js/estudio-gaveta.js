@@ -34,8 +34,11 @@
       });
       buscar(".gavetaAviso").textContent = passos[n] ? `Etapa ${n + 1} de 3, ${passos[n]}` : "";
     }
+    const esperando = () => !!buscar(".corpo [data-espera]");
     function corpo(node) {
       const caixa = buscar(".corpo");
+      // O que chega depois da espera acende no lugar, sem deslizar outra vez.
+      el.toggleAttribute("data-chegou", esperando());
       caixa.replaceChildren(node);
       caixa.scrollTop = 0;
     }
@@ -57,6 +60,8 @@
     }
     function abrir({ titulo, apoio, selo, etapa: n = null, corpo: conteudo, pe: rodape, voltar,
       tamanho = "largo", aoLado = destino, modo = aoLado ? "preso" : "flutuante", origem }) {
+      // A tela pronta entra na gaveta que já mostrava a espera dela: o selo, o título e os botões ficam.
+      const continua = el.open && !saida && esperando();
       clearTimeout(saida);
       saida = null;
       el.classList.remove("sai");
@@ -71,7 +76,7 @@
         } else if (!el.isConnected) document.body.append(el);
         el.dataset.modo = modo;
       }
-      el.innerHTML = `
+      if (!continua) el.innerHTML = `
         <div class="alca" aria-hidden="true"></div>
         <div class="gt dtop">
           <button type="button" class="round" aria-label="Voltar" data-a="back">←</button>
@@ -87,7 +92,9 @@
       const cabecalho = buscar("h2");
       cabecalho.id = tituloId;
       cabecalho.textContent = titulo;
-      if (selo) buscar(".selo").append(selo);
+      const marca = document.createElement("div");
+      if (selo) marca.append(selo);
+      if (marca.innerHTML !== buscar(".selo").innerHTML) buscar(".selo").replaceChildren(...marca.childNodes);
       const anterior = buscar('[data-a="back"]');
       anterior.hidden = !voltar;
       anterior.onclick = (e) => { e.stopPropagation(); voltar?.(); };

@@ -38,12 +38,22 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
     gaveta.abrir({ titulo, apoio, voltar, selo: selo || icone(simbolo), etapa, corpo: node(corpo), pe: pe && node(pe) });
     return el.querySelector(".corpo").firstElementChild;
   }
+  // O formulário que vem aí, com os títulos dele e os campos em barras.
+  function esperaDireta(i) {
+    const { barra, caixa, repetir, naGaveta } = esqueletoEstudio;
+    const campo = rotulo => `<div class="esCampo"><span>${rotulo}</span>${caixa("100%", 48, 10)}</div>`;
+    return naGaveta(other[i][1], `${i ? "" : `<h3>Qual documento você quer?</h3><div class="esLinhas" aria-hidden="true">${repetir(2, () =>
+      `<div class="esLinha">${caixa(22, 22, 6)}<span class="es-texto">${barra(168, 15)}${barra(186, 12)}</span>${caixa(84, 28, 99)}</div>`)}</div>`}
+      ${campo(fieldsDirect[i])}${i ? "" : `<div class="cityRow">${campo("UF")}${campo("Município")}</div>${campo("Nº do Registro de Imóveis")}`}
+      <h3>Para que é esta consulta?</h3><div class="mt" aria-hidden="true">${motivos.map(m => caixa(m.length * 8 + 26, 40, 99)).join("")}</div>`);
+  }
   const vigente = (ancora) => el.open && ancora.isConnected && !el.classList.contains("sai");
   async function open(k, entrada) {
     const catalogo = typeof k === "object" ? k : null;
     const i = k === 4 ? 0 : k;
     const contexto = catalogo || { simbolo: other[i][0], titulo: other[i][1], pessoaId: entrada?.pessoaId };
-    const carregando = catalogo ? null : abrir(contexto, '<div class="passo" role="status">Conferindo disponibilidade…</div>');
+    const carregando = catalogo ? null : abrir(contexto, esperaDireta(i), '<div class="esRodape" aria-hidden="true">' + esqueletoEstudio.barra("100%", 14) +
+      esqueletoEstudio.barra(150, 14) + esqueletoEstudio.barra(210, 14) + esqueletoEstudio.caixa("100%", 44, 11) + '</div>');
     try {
       const token = sessionStorage.getItem(pending);
       if (token && k !== 3) return recuperar(token);
@@ -54,7 +64,11 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         throw Error("Esta consulta está indisponível para a conta. Escolha outra fonte no catálogo.");
       escolher(contexto, data, i, k === 4 || (k === 0 && !source(data, 0)?.disponivel), entrada);
     } catch (e) {
-      if (carregando && vigente(carregando)) carregando.textContent = e.message;
+      if (carregando && vigente(carregando)) {
+        carregando.removeAttribute("aria-busy");
+        carregando.textContent = e.message;
+        gaveta.pe();
+      }
       else if (el.open) toast(e.message);
     }
   }

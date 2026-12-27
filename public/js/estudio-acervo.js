@@ -673,7 +673,7 @@ window.estudioAcervo = function ({
         panel(
             d,
             previa[0],
-            `<div class="fees${espera ? " es-taxas" : ""}"><p>Localize matrículas que mencionam um CPF ou CNPJ no estado escolhido.</p>
+            `<div class="fees${espera ? " es-taxas" : ""}"${espera ? " data-espera" : ""}><p>Localize matrículas que mencionam um CPF ou CNPJ no estado escolhido.</p>
  <div class="feegrid"><label>Estado${espera ? caixa("100%", 46) : `<select id="uf">${estados}</select>`}</label></div>
  <div class="amount"><span>Pesquisa Prévia ${espera ? barra(20) : esc(d.uf)}</span><b>${espera ? barra(78) : Number(valor) > 0 ? Number(valor).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "Sem referência"}</b></div>
  <p>ONR / RI Digital. O valor final depende do cartório e do plano. Confira antes de confirmar.</p></div>`,
@@ -725,7 +725,9 @@ window.estudioAcervo = function ({
     function loadChoices(d) {
         clearTimeout(d.delay);
         const seq = ++d.seq;
-        $("#pickList").innerHTML = empty("Buscando fichas…");
+        const lista = $("#pickList");
+        if (lista.querySelector("[data-pick-id]")) lista.inert = true;
+        else lista.innerHTML = esqueletoEstudio.fichas();
         $(".dpages").innerHTML = "";
         return queryPeople(
             { q: d.query, tipo: d.type, page: d.page, modo: "seletor" },
@@ -735,7 +737,7 @@ window.estudioAcervo = function ({
                 d.pages = r.paginas;
                 showChoices(d, refresh);
             },
-        );
+        ).finally(() => { if (seq === d.seq) lista.inert = false; });
     }
     function showChoices(d, refresh) {
         const body = d.el.querySelector(".corpo");
@@ -744,6 +746,7 @@ window.estudioAcervo = function ({
         const focus = document.activeElement?.dataset.pickId;
         if (!refresh) body.scrollTop = 0;
         let stop = 0;
+        box.inert = false;
         box.replaceChildren();
         const taken = new Set((caseData?.fichas || []).map((p) => p.id));
         while (stop < d.rows.length) {
@@ -785,7 +788,7 @@ window.estudioAcervo = function ({
         }
         d.p = p;
         d.step = 1;
-        flowPanel(d, target(d) + empty("Conferindo o catálogo da conta…"), action("swap", "Voltar"));
+        flowPanel(d, target(d) + esqueletoEstudio.naGaveta("Catálogo", `<div class="esOpcoes" aria-hidden="true"><div class="esOpcao">${esqueletoEstudio.caixa(40, 30, 8)}<span class="es-texto">${esqueletoEstudio.barra(168, 15)}${esqueletoEstudio.barra(196, 12)}</span>${esqueletoEstudio.barra(64, 15)}</div></div>`), action("swap", "Voltar"));
         const catalog = await api("/catalogo/" + p.id);
         if (d !== dialogState || d.step !== 1 || d.p !== p) return;
         d.items = catalog.filter((c) =>

@@ -207,9 +207,12 @@ export function createBoard({
         if (!pid) return;
         try {
             const [f, cat] = await Promise.all([readPerson(id), api("/catalogo/" + pid + "?familias=1")]);
+            await entrada;
             if (request !== offersRequest) return;
+            const antes = !$("#world .qOffer") && $("#world").style.transform;
             offers = ofertasQuadro(isCompany(nodeBy(id)) ? "PJ" : "PF", cat, f.dados?.historico || []);
             if (offers.some(o => o.menor || o.resultados.length) || jobs.size || $("#world .qOffer")) draw();
+            if (antes !== false) chegar(antes);
             updatePersonOffers();
         } catch (error) {
             if (request !== offersRequest || error.name === "AbortError") return;
@@ -377,13 +380,39 @@ export function createBoard({
         mundo.style.transform = `translate(${x}px,${y}px) scale(${zoom})`;
         $("#scale").textContent = Math.round(zoom * 100) + "%";
     }
+    // As consultas que faltam chegam depois da rede. A câmera desliza até o novo
+    // enquadramento, uma luz desce da pessoa e cada cartão acende quando ela chega.
+    let entrada, camera;
+    function chegar(antes) {
+        const mundo = $("#world"), ofertas = [...mundo.querySelectorAll(".qOffer")];
+        if (!ofertas.length || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        const suave = "cubic-bezier(.22, .8, .3, 1)";
+        if (antes && !column.matches)
+            camera = mundo.animate([{ transform: antes }, { transform: mundo.style.transform }], { duration: 620, easing: suave });
+        ofertas.forEach((el, i) => {
+            const delay = 220 + i * 90;
+            el.animate([{ opacity: 0, translate: "0 -18px" }, { opacity: 1, translate: "0 0" }],
+                { duration: 460, delay: delay + 160, easing: suave, fill: "backwards" });
+            const linha = paths.get((connections.get(el.dataset.id) || [])[0]);
+            if (!linha) return;
+            linha.animate([{ opacity: 0 }, {}], { duration: 420, delay: delay + 120, fill: "backwards" });
+            const luz = linha.cloneNode();
+            luz.setAttribute("class", "qLuz");
+            luz.setAttribute("pathLength", 100);
+            linha.after(luz);
+            luz.animate([{ strokeDashoffset: 19 }, { strokeDashoffset: -101 }],
+                { duration: 620, delay, easing: "ease-in-out" }).finished.catch(() => {}).then(() => luz.remove());
+        });
+    }
     // A pessoa já estava no centro. O resto chega em volta dela, sem piscar.
     function entrar() {
+        entrada = null;
         if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
         const surgir = (el, delay) => el?.animate([{ opacity: 0 }, { opacity: 1 }],
             { duration: 280, delay, easing: "ease-out", fill: "backwards" });
-        surgir($("#world>svg"), 60);
-        [...cards.values()].slice(1).forEach((el, i) => surgir(el, Math.min(i * 35, 350)));
+        // As ofertas redesenham os cartões: esperam a entrada acabar para não cortá-la.
+        entrada = Promise.allSettled([surgir($("#world>svg"), 60),
+            ...[...cards.values()].slice(1).map((el, i) => surgir(el, Math.min(i * 35, 350)))].map(a => a?.finished));
     }
     function board(goal) {
         filter = "tudo";
@@ -873,6 +902,9 @@ export function createBoard({
         });
     }
     function transform() {
+        // Mover ou ampliar durante o deslize assume a câmera na hora.
+        camera?.cancel();
+        camera = null;
         $("#world").style.transform = `translate(${x}px,${y}px) scale(${zoom})`;
         $("#scale").textContent = Math.round(zoom * 100) + "%";
     }

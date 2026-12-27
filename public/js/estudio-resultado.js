@@ -309,9 +309,11 @@
       const minha = ++vez;
       parar(ativo);
       ativo = null;
-      const cena = opcoes.manterCena ? gaveta.el.querySelector(".corpo")?.firstElementChild : null;
-      const espera = elemento("div", "passo", "Abrindo Resultado…");
-      espera.setAttribute("role", "status");
+      // Quem chamou pode já ter posto a mesma espera na gaveta.
+      const cena = gaveta.el.querySelector(opcoes.manterCena ? ".corpo > *" : ".corpo > .esqueletoGaveta[aria-busy]");
+      const molde = elemento("template");
+      molde.innerHTML = esqueletoEstudio.resultado();
+      const espera = molde.content.firstElementChild;
       const exibirEspera = () => gaveta.abrir({ titulo: "Resultado da Consulta", selo: icone("busca"), corpo: espera, voltar: opcoes.voltar });
       const naGaveta = () => minha === vez && (cena || espera).isConnected && gaveta.el.open && !gaveta.el.classList.contains("sai");
       if (!cena) exibirEspera();
@@ -331,6 +333,7 @@
       } catch {
         if (!naGaveta()) return;
         if (cena) exibirEspera();
+        espera.removeAttribute("aria-busy");
         espera.textContent = "Não foi possível abrir o resultado desta consulta.";
         const tentar = elemento("button", "grande", "Tentar Novamente");
         tentar.onclick = () => abrir(id, opcoes);
