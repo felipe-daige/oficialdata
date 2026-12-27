@@ -67,8 +67,13 @@ class MatriculaLeituraController extends Controller
     private function vincularAoCaso(AcervoInvestigativo $acervo, Investigacao $caso, int $resultado): void
     {
         try {
-            $pessoa = DB::table('investigacao_pessoa')->where(['user_id' => $caso->user_id, 'investigacao_id' => $caso->id, 'raiz' => true])
-                ->value('pessoa_id');
+            // A leitura entra no caso pela pessoa dona da matrícula consultada. Sem ela no caso, nada é
+            // atribuído: pôr a origem na raiz faria a matrícula de outra pessoa aparecer como dela.
+            $pessoa = DB::table('investigacao_pessoa as ip')->join('pessoas as p', 'p.id', '=', 'ip.pessoa_id')
+                ->join('consulta_resultados as r', fn ($j) => $j->where('r.id', $resultado)
+                    ->whereRaw("upper(regexp_replace(r.alvo_documento, '[^0-9A-Za-z]', '', 'g')) = upper(regexp_replace(p.documento, '[^0-9A-Za-z]', '', 'g'))"))
+                ->where(['ip.user_id' => $caso->user_id, 'ip.investigacao_id' => $caso->id])
+                ->value('ip.pessoa_id');
             if ($pessoa !== null) {
                 DB::table('pessoa_origens')->insertOrIgnore($acervo->origem($caso->user_id, $pessoa, 'resultado',
                     (string) $resultado, 'registradores_matricula', 'Matrícula Lida', $caso->id, null));
