@@ -166,7 +166,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
   function esqueleto({ def, linhas, preco }) {
     const { barra, caixa, repetir } = esqueletoEstudio;
     const larguras = [[148, 212], [176, 168], [132, 196], [164, 150], [120, 184], [156, 140]];
-    const corpo = fragmento(`<div class="passo esqueletoGaveta" role="status" aria-busy="true">
+    const corpo = fragmento(`<div class="passo esqueletoGaveta" role="status" aria-busy="true" data-espera>
       <span class="es-leitor">Conferindo a ficha e as consultas…</span>
       <div class="esPessoa" aria-hidden="true">${caixa(40, 40, "50%")}<span class="es-texto">${barra(168, 15)}${barra(132, 12)}</span></div>
       <h3 aria-hidden="true">${def?.pergunta ? esc(def.pergunta) : barra(190, 17)}</h3>
@@ -212,12 +212,15 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       const doc = q.toUpperCase().replace(/[.\s/-]/g, "");
       const valido = /^(?:\d{11}|[A-Z0-9]{12}\d{2})$/.test(doc) && FichaMascaras.documentoValido(doc);
       nova.hidden = true;
-      lista.textContent = "Buscando fichas…";
+      // Ao digitar, a lista anterior fica apagada até a nova chegar.
+      if (lista.querySelector("[data-pick-id]")) lista.inert = true;
+      else lista.innerHTML = esqueletoEstudio.fichas();
       paginas.replaceChildren();
       timer = setTimeout(() => {
         if (!atual()) return;
         queryPeople({ q, modo: "seletor", page }, atual, ({ pessoas, paginas: total }) => {
           const foco = document.activeElement?.dataset.pickId;
+          lista.inert = false;
           lista.replaceChildren();
           for (const p of pessoas) {
             const botao = document.createElement("button");
@@ -254,7 +257,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
               q ? "Abrir com o dado informado." : "Escolha o tipo ou cole o número."}</span></span>${icon("arrow")}`;
           adicionar.onclick = () => window.EstudioAlvos.abrir({ valor: q });
           nova.append(adicionar);
-        }, lista, !objetivo);
+        }, lista, !objetivo).finally(() => { if (atual()) lista.inert = false; });
       }, atraso);
     }
     input.oninput = () => carregar(1, 180);

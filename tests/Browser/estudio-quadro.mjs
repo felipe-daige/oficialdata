@@ -69,7 +69,7 @@ async function cenario(browser, width, tema) {
     const catalogo = dados.catalogo.PF.filter(f => fontes.includes(f.chave)).map(f =>
         f.chave === "pgfn_devedores" ? { ...f, valor: 12.5, preco_label: "R$ 12,50" } : f);
     let pendente = true, leituras = 0;
-    const abertura = Promise.withResolvers();
+    const abertura = Promise.withResolvers(), ofertas = Promise.withResolvers();
     page.on("pageerror", e => erros.push(e.message));
     await page.route("**/*", async route => {
         const req = route.request(), { hostname, pathname } = new URL(req.url());
@@ -97,6 +97,7 @@ async function cenario(browser, width, tema) {
             if (pathname === base + "/ficha/" + p.id) return json({
                 p, dados: { historico: p === pf ? historico : [], situacao: "regular", obito: "Sem registro de óbito" }, origens: [],
             });
+            if (pathname === base + "/catalogo/" + p.id) await ofertas.promise;
             if (pathname === base + "/catalogo/" + p.id) return json(p === pf ? catalogo : []);
             if (pathname === base + "/perfil/" + p.id && req.postDataJSON().somente_locais) return json(dados.comEndereco);
         }
@@ -151,6 +152,31 @@ async function cenario(browser, width, tema) {
         const depois = await centro();
         assert.ok(Math.abs(depois.x - antes.x) <= 3, `Centro do quadro andou ${depois.x - antes.x} px`);
         if (tema === "escuro") await page.click("#theme");
+        // As consultas que faltam chegam depois da rede: a câmera desliza e os cartões acendem em sequência.
+        assert.equal(await page.locator(".qOffer").count(), 0);
+        await page.waitForTimeout(700);
+        const quadros = page.evaluate(() => new Promise(pronto => {
+            const lista = [];
+            (function medir() {
+                const r = document.querySelector("#world .qPerson.root").getBoundingClientRect();
+                const cartoes = [...document.querySelectorAll("#world .qOffer")];
+                if (cartoes.length) lista.fim ??= performance.now() + 1500;
+                lista.push({ t: Math.round(performance.now()), y: r.top + r.height / 2, luz: !!document.querySelector("#world .qLuz"),
+                    opacos: cartoes.map(el => +getComputedStyle(el).opacity) });
+                performance.now() > lista.fim ? pronto(lista) : requestAnimationFrame(medir);
+            })();
+        }));
+        ofertas.resolve();
+        const chegada = await quadros, com = chegada.filter(q => q.opacos.length);
+        assert.ok(com[0].opacos.every(o => o < .1), "Os cartões não podem aparecer prontos: " + com[0].opacos);
+        assert.ok(com.some(q => q.opacos[0] > q.opacos[3] + .2), "Os cartões acendem em sequência");
+        assert.deepEqual(com.at(-1).opacos, [1, 1, 1, 1]);
+        const total = Math.abs(chegada.at(-1).y - chegada[0].y);
+        const parado = chegada.find(q => q.opacos.length);
+        assert.ok(Math.abs(parado.y - chegada[0].y) <= Math.max(4, total * .4), "O quadro pulou em vez de deslizar");
+        if (width > 760) assert.ok(com.some(q => q.luz), "A luz desce da pessoa");
+        assert.equal(com.at(-1).luz, false);
+        console.log(width, tema, "ofertas", { quadros: com.length, deslize: Math.round(total) });
         await page.locator(".qOffer.missing").first().waitFor();
         assert.equal(await page.locator(".qOffer.missing").count(), 4);
         assert.equal(await page.textContent("#qMissingCount"), "4");
