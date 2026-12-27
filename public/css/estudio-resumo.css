@@ -301,7 +301,7 @@
 #odstudio .rsmNumero dt,
 #odstudio .rsmNumeroApoio { font-size: 14px; line-height: 20px; color: var(--r-tf); }
 #odstudio .rsmNumero dd { margin: 0; }
-#odstudio .rsmValor { font-size: clamp(14px, 9cqi, 20px); font-weight: 700; line-height: 26px; font-variant-numeric: tabular-nums; color: var(--t-cor, var(--r-tinta)); }
+#odstudio .rsmValor { font-size: clamp(14px, 8.5cqi, 20px); font-weight: 700; line-height: 26px; font-variant-numeric: tabular-nums; color: var(--t-cor, var(--r-tinta)); }
 #odstudio .rsmNumero:has(.rsmNumeroAcao) .rsmNumeroApoio { color: var(--r-link); }
 #odstudio .rsm .rsmNumeroAcao { position: absolute; inset: 0; width: 100%; border-radius: 8px; padding: 0; }
 #odstudio .rsm .rsmNumeroAcao:hover { background: transparent; box-shadow: inset 0 0 0 1px var(--r-link); }
@@ -493,7 +493,7 @@
     #odstudio .rsmConclusao { margin-inline: -4px; }
     #odstudio .rsmConclusaoCab { padding: 14px 16px; }
     #odstudio .rsmConclusaoCab .rsmApoio { display: none; }
-    #odstudio .rsmNumeros { grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 8px; padding: 12px 8px; background: var(--r-as); }
+    #odstudio .rsmNumeros { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 12px 8px; background: var(--r-as); }
     #odstudio .rsmNumero { padding-inline: 6px; }
     #odstudio .rsm .rsmItem { padding-inline: 16px; }
     #odstudio .rsm .rsmMaisItens { padding: 0 16px; }
