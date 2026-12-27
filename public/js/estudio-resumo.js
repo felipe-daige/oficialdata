@@ -48,7 +48,6 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
         "Localizar Parte de Processo": ["alfinete", "as perguntas para achar a parte"],
         "Análise de Risco": ["escudo", "as perguntas da análise de risco"],
     };
-    const ESTADOS = { Consta: "restricao", Encontrado: "info", "Nada Consta": "ok", "Fora do Ar": "alerta", "Sem Emissão": "alerta" };
     const celular = matchMedia("(max-width: 720px)");
     let area = null, aberto = {};
 
@@ -133,27 +132,34 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
             .join("");
     }
 
-    const SEM_RESPOSTA = { "Em Andamento": ["andando", P.relogio], "Fora do Ar": ["falhou", P.alerta], "Sem Emissão": ["falhou", P.alerta] };
-    const falhou = (consulta) => SEM_RESPOSTA[consulta?.estado]?.[0] === "falhou";
+    const falhou = (consulta) => !!consulta && EstudioTela.estadoFonte(consulta.estado).pendencia === "falhou";
 
     function consultasDaGaveta(p) {
         const linhas = p.consultas.map((q) => {
             const acao = falhou(q) ? `<button type="button" class="rsmLink" data-fonte="${esc(q.fonte)}">Tentar de Novo</button>`
                 : q.prova ? `<button type="button" class="rsmLink" data-prova="${esc(q.prova)}">Ver Prova</button>` : "";
             return `<div class="rsmBem"><span class="rsmIco">${ico(p.icone)}</span>
-                <span class="rsmBemTexto"><b>${esc(tituloEstudio(q.nome))}</b><span class="rsmSelos">${selo(q.estado, ESTADOS[q.estado])}</span></span>
+                <span class="rsmBemTexto"><b>${esc(tituloEstudio(q.nome))}</b><span class="rsmSelos">${seloFonte(q.estado)}</span></span>
                 ${q.data ? `<span class="rsmBemFonte">${esc(q.data)}</span>` : ""}${acao}</div>`;
         }).join("");
         return `<section class="rsmGrupo"><h3>Respostas</h3>${linhas}</section>`;
     }
 
     // Só resposta de verdade ganha o visto. Pendente e falha dizem o estado.
+    function seloFonte(estado) {
+        const { rotulo, tom } = EstudioTela.estadoFonte(estado);
+        return selo(rotulo, tom);
+    }
+
     function chip(nome, consulta, fonte) {
-        const [classe, traco] = consulta ? SEM_RESPOSTA[consulta.estado] || ["feita", "M20 6L9 17l-5-5"] : ["", P.mais];
+        const estado = consulta && EstudioTela.estadoFonte(consulta.estado);
+        const classe = estado ? estado.pendencia || "feita" : "";
+        const traco = !estado ? P.mais : estado.pendencia ? (estado.icone === "clock" ? P.relogio : P.alerta) : "M20 6L9 17l-5-5";
         const acao = consulta?.prova && !falhou(consulta) ? `data-prova="${esc(consulta.prova)}"`
             : `data-fonte="${esc(consulta?.fonte || fonte)}"`;
+        const sufixo = falhou(consulta) ? ", Tentar de Novo" : estado?.pendencia ? ", " + esc(estado.rotulo) : "";
         return `<button type="button" class="rsmFonteChip ${classe}" ${acao}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${traco}"/></svg>${esc(tituloEstudio(nome))}${falhou(consulta) ? ", Tentar de Novo" : SEM_RESPOSTA[consulta?.estado] ? ", " + esc(consulta.estado) : ""}</button>`;
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${traco}"/></svg>${esc(tituloEstudio(nome))}${sufixo}</button>`;
     }
 
     function abrirPergunta(c, familia) {
@@ -427,7 +433,7 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
             const meta = [q.meta, q.quem && "por " + q.quem].filter(Boolean).join(", ");
             return `<li><${tag} class="rsmRastroItem" data-tipo="${esc(q.tipo)}"${acao}>
                 <span class="rsmIco">${icon(iconeRastro[q.tipo], P)}</span><span class="rsmRastroTexto">
-                <span class="rsmRastroMeta"><b>${esc(q.tipo === "consulta" ? tituloEstudio(q.titulo) : q.titulo)}</b>${q.selo ? selo(q.selo.texto, ESTADOS[q.selo.estado]) : ""}</span>
+                <span class="rsmRastroMeta"><b>${esc(q.tipo === "consulta" ? tituloEstudio(q.titulo) : q.titulo)}</b>${q.selo ? selo(q.selo.texto, EstudioTela.estadoFonte(q.selo.estado).tom) : ""}</span>
                 ${meta ? `<span class="rsmApoio">${esc(meta)}</span>` : ""}</span><span class="rsmQuando">${esc(q.quando)}</span></${tag}></li>`;
         }).join("");
         const inteiro = todos.length > 3

@@ -24,12 +24,7 @@ final readonly class ResultadoFonte
             $chave === 'cnd_federal_direta' => 'cnd_federal',
             default => $chave,
         };
-        $itens = $bloco['registros'] ?? $bloco['imoveis'] ?? $bloco['processos'] ?? $bloco['veiculos']
-            ?? array_merge((array) ($bloco['participacoes'] ?? []), (array) ($bloco['encerradas'] ?? []));
-        $itens = array_values(array_filter((array) $itens, 'is_array'));
-        if (! $itens && str_contains($chave, 'protesto') && filled($bloco['data_protesto'] ?? null)) {
-            $itens[] = $bloco;
-        }
+        $itens = self::itens($chave, $bloco);
         $total = max(count($itens), (int) ($bloco['total_registros'] ?? 0));
         $qtd = number_format($total, 0, ',', '.');
         $processual = self::processual($chave, $itens[0] ?? []);
@@ -119,6 +114,19 @@ final readonly class ResultadoFonte
         }
 
         return new self($estado, $tom, $fato, $frase, $linhas);
+    }
+
+    /** Os itens da resposta (registros, imóveis, processos, veículos ou participações), na ordem da fonte. */
+    public static function itens(string $chave, array $bloco): array
+    {
+        $itens = $bloco['registros'] ?? $bloco['imoveis'] ?? $bloco['processos'] ?? $bloco['veiculos']
+            ?? array_merge((array) ($bloco['participacoes'] ?? []), (array) ($bloco['encerradas'] ?? []));
+        $itens = array_values(array_filter((array) $itens, 'is_array'));
+        if (! $itens && str_contains($chave, 'protesto') && filled($bloco['data_protesto'] ?? null)) {
+            $itens[] = $bloco;
+        }
+
+        return $itens;
     }
 
     private static function estado(string $chave, array $bloco, int $total, bool $processual, bool $protesto): string

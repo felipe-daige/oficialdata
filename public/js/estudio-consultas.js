@@ -21,8 +21,8 @@ window.estudioConsultas = function ({
     verResultado: info => verResultado(info), precarregar: () => carregarAtalhos().catch(() => {}),
   });
   const proximoPasso = window.estudioProximoPasso({ familias, gaveta, icone, esc, precoMatricula, pedirMatriculas });
-  const { acompanhar, verResultado, observarLotes } = window.estudioLotes(gaveta, icone, familias.reabrir,
-    invalidar, pedirMatriculas, { api: read, registrarNoCaso, request, proximoPasso, toast });
+  const { acompanhar, verResultado, verConsulta, observarLotes } = window.estudioLotes(gaveta, icone, familias.reabrir,
+    invalidar, pedirMatriculas, { api: read, registrarNoCaso, request, proximoPasso, toast, familias });
   // Mesma chave usada por consulta-especifica.js para recuperar um envio incerto.
   const pending =
     "consulta-alvos:" +
@@ -340,5 +340,5 @@ window.estudioConsultas = function ({
     },
     true,
   );
-  return { show, open, familias, consultarPessoa: familias.consultarPessoa, observarLotes, proximoPasso };
+  return { show, open, familias, consultarPessoa: familias.consultarPessoa, observarLotes, proximoPasso, verConsulta };
 };
