@@ -65,11 +65,9 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
     const hoje = new Date().toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
     const quantos = (n, um, varios) => n + " " + (n === 1 ? um : varios);
 
-    function selo(texto, tom) {
-        return `<span class="rsmSelo" data-tom="${esc(tom || "neutro")}">${esc(texto)}</span>`;
+    function selo(texto, tom, titulo = texto) {
+        return `<span class="rsmSelo" data-tom="${esc(tom || "neutro")}" title="${esc(titulo)}">${esc(texto)}</span>`;
     }
-    const indicio = '<span class="rsmIndicio" title="Base comercial, sem fé pública">Indício</span>';
-    const novo = '<span class="rsmNovo"><i aria-hidden="true"></i>Novo</span>';
 
     // A gaveta única do Estúdio: a da consulta e a do resultado, para o Voltar funcionar.
     const gaveta = window.EstudioGaveta;
@@ -129,8 +127,10 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
 
     function bemDaGaveta(bem, grupo, indice) {
         const estado = estadoBem(bem, grupo);
+        const primeiroSelo = bem.selos[0];
+        const seloBreve = primeiroSelo?.texto.length > 22 ? "Ver Estado" : primeiroSelo?.texto;
         const seloPrincipal = estado ? selo(estado, bem.livre ? "ok" : "neutro")
-            : bem.selos.length ? selo(bem.selos[0].texto, bem.selos[0].tom) : "";
+            : primeiroSelo ? selo(seloBreve, primeiroSelo.tom, primeiroSelo.texto) : "";
         return linhaDaGaveta({ icone: ICONE_DO_BEM[bem.tipo] || "documento", titulo: bem.titulo,
             detalhe: junte(fonteBem(bem), bem.onde, bem.detalhe), meta: seloPrincipal,
             inteiro: junte(bem.titulo, detalheBem(bem), estado), acao: `data-bem="${grupo}:${indice}"` });
@@ -184,7 +184,9 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
         const acao = principal ? `<button type="button" class="rsmBotao rsmPrimario" data-principal>${principal}</button>`
             : '<span class="rsmAguardando">Aguardando a Resposta</span>';
         const acaoNoTopo = parcial || !principal;
+        const estados = estadosVisiveis(p);
         const corpo = no(`<div class="rsmGaveta"><div class="rsmGavetaResumo">${resposta}
+            ${estados.length ? `<div class="rsmEstadosGaveta">${estados.map(([texto, tom, inteiro]) => selo(texto, tom, inteiro)).join("")}</div>` : ""}
             ${p.alcance ? `<p class="rsmAlcanceGaveta">${esc(p.alcance.texto)}</p>` : ""}
             ${acaoNoTopo ? acao : ""}</div>
             ${nomes}${bens}${p.consultas.length ? consultasDaGaveta(p) : ""}
@@ -327,15 +329,16 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
     }
 
     function numero(n, i) {
-        const valor = esc(n.valor);
         const editar = n.acao === "valor_divida";
         const rotuloAcao = n.valor === "Informar" ? "Informar" : "Editar";
-        return `<div class="odCartao rsmNumero" data-tom="${esc(n.tom)}" title="${esc(junte(n.rotulo, n.valor, n.apoio))}">
-            <dt class="odReticencias">${esc(n.rotulo)}</dt>
-            <dd class="rsmValor odReticencias">${valor}</dd>
-            <dd class="rsmNumeroApoio"><span class="odReticencias">${editar && n.valor !== "Informar" ? "Editar" : esc(n.apoio || "")}</span>
+        const valorCompleto = n.valor_completo ?? n.valor;
+        const apoio = junte(n.apoio, editar && n.valor !== "Informar" && "Editar");
+        return `<div class="odCartao rsmNumero" data-tom="${esc(n.tom)}" title="${esc(junte(n.rotulo, valorCompleto, n.apoio))}">
+            <dt>${esc(n.rotulo)}</dt>
+            <dd class="rsmValor">${esc(n.valor)}</dd>
+            <dd class="rsmNumeroApoio"><span>${esc(apoio)}</span>
                 <button type="button" class="rsmNumeroAcao" data-rsm="${editar ? "valor" : "numero"}" data-numero="${i}"
-                    aria-label="${esc(editar ? rotuloAcao + " " + n.rotulo : junte(n.rotulo, n.valor))}"></button></dd></div>`;
+                    aria-label="${esc(editar ? rotuloAcao + " " + n.rotulo : junte(n.rotulo, valorCompleto))}"></button></dd></div>`;
     }
 
     function formValor(l) {
@@ -350,7 +353,7 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
     function itemConclusao(item, i) {
         return linhaDado({ classe: "rsmItem", tag: "button", atributos: ` data-rsm="item" data-item="${i}" aria-haspopup="dialog"`,
             simbolo: `<span class="rsmIco" data-tom="${esc(item.tom)}">${ico(item.icone)}</span>`, rotulo: esc(item.titulo),
-            valor: esc(item.detalhe), meta: item.selo ? selo(item.selo, item.tom) : "",
+            detalhe: esc(item.detalhe), selos: item.selo ? selo(item.selo, item.tom) : "",
             titulo: junte(item.titulo_completo ?? item.titulo, item.detalhe_completo ?? item.detalhe, item.selo) });
     }
 
@@ -389,50 +392,61 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
         const texto = tarefa || "Defina o Próximo Passo do Caso";
         const editar = `<button type="button" class="rsmBotao${tarefa ? "" : " rsmPrimario"}" data-act="task" aria-haspopup="dialog">${tarefa ? "Editar" : "Definir"}</button>`;
         const check = '<button type="button" class="rsmCheck" data-rsm="feita" aria-label="Marcar como Feita"></button>';
-        const proximaLinha = linhaDado({ classe: "rsmTarefa", titulo: texto, rotulo, valor: esc(texto), meta: editar,
+        const proximaLinha = linhaDado({ classe: "rsmTarefa", titulo: texto, rotulo, detalhe: esc(texto), acao: editar,
             simbolo: tarefa ? check : `<span class="rsmIco">${ico("bandeira")}</span>` });
         const espera = (l?.esperando || []).map((e, i) => {
             const desde = e.desde ? "Desde " + e.desde : "";
             return linhaDado({ classe: "rsmEspera", tag: "button", atributos: ` data-rsm="espera" data-espera="${i}" aria-haspopup="dialog"`, simbolo: `<span class="rsmIco">${ico("ampulheta")}</span>`,
-                rotulo: "Esperando", valor: esc(e.titulo), meta: `<span class="odReticencias">${esc(desde)}</span>`,
+                rotulo: "Esperando", detalhe: esc(e.titulo), meta: `<span class="odReticencias">${esc(desde)}</span>`,
                 titulo: junte(e.titulo_completo ?? e.titulo, desde, e.detalhe_completo ?? e.detalhe) });
         }).join("");
         return `<div class="rsmProxima">${proximaLinha}${espera}</div>`;
     }
 
-    function linhaDado({ classe, simbolo, rotulo, valor = "", meta = "", titulo, atributos = "", tag = "div", seta = tag !== "div" }) {
+    function linhaDado({ classe, simbolo, rotulo, fato = "", detalhe = "", meta = "", selos = "", acao = "",
+        titulo, atributos = "", tag = "div", fonteNoRotulo = false, metaReticencias = true }) {
         return `<${tag} class="odLinha ${classe}"${tag === "button" ? ' type="button"' : ""}${atributos} title="${esc(titulo)}">
             <span class="odLinhaIcone">${simbolo}</span>
-            <span class="odLinhaRotulo odReticencias">${rotulo}</span>
-            <span class="odLinhaValor odReticencias">${valor}</span>
-            <span class="odLinhaMeta">${meta}</span>
-            <span class="odLinhaSeta">${seta ? ico("seta") : ""}</span></${tag}>`;
+            <span class="odLinhaRotulo${fonteNoRotulo ? " odReticencias" : ""}">${rotulo}</span>
+            <span class="odLinhaDados"><b class="odLinhaFato">${fato}</b><span class="odLinhaDetalhe odReticencias">${detalhe}</span></span>
+            <span class="odLinhaMeta"><span class="odLinhaFonte${metaReticencias ? " odReticencias" : ""}">${meta}</span><span class="odLinhaSelos">${selos}</span></span>
+            ${acao ? `<span class="odLinhaAcao">${acao}</span>` : `<span class="odLinhaSeta">${tag !== "div" ? ico("seta") : ""}</span>`}</${tag}>`;
     }
 
     const junte = (...textos) => textos.filter(Boolean).join(", ");
 
+    function estadosVisiveis({ novo, sem_resposta, indicio, alcance }) {
+        const parcial = cobertura(alcance);
+        const uf = parcial && alcance.texto.match(/^Só o estado de ([A-Z]{2})\b/)?.[1];
+        return [
+            novo && ["Novo", "info"],
+            sem_resposta && ["Sem Resposta", "alerta"],
+            indicio && ["Indício", "neutro"],
+            parcial && [uf ? "Só " + uf : "Busca Parcial", "alerta", alcance.texto],
+        ].filter(Boolean);
+    }
+
+    const nomesDosEstados = (estados) => estados.map(([texto, , inteiro]) => junte(texto, inteiro)).join(", ");
+
+    function selosDaLinha(estados) {
+        const extras = estados.slice(2);
+        return estados.slice(0, 2).map(([texto, tom, inteiro]) => selo(texto, tom, inteiro)).join("")
+            + (extras.length ? selo("+" + extras.length, "neutro", nomesDosEstados(extras)) : "");
+    }
+
     function pergunta(p) {
         const consultada = p.respondida || p.consultas.length > 0;
-        const fonte = junte(p.fonte, p.fonte && curta(p.consultado_em));
-        const parcial = cobertura(p.alcance);
-        const uf = parcial && p.alcance.texto.match(/^Só o estado de ([A-Z]{2})\b/)?.[1];
-        const falta = p.sem_resposta ? selo("Sem Resposta", "alerta") : "";
-        const limite = parcial ? selo(uf ? "Só " + uf : "Busca Parcial", "alerta") : "";
-        const estados = junte(p.novo && "Novo", p.indicio && "Indício", p.sem_resposta && "Sem Resposta");
-        const juntos = Boolean(p.sem_resposta && parcial);
-        const seloNovo = p.novo ? (juntos ? '<i class="rsmPonto" title="Novo" role="img" aria-label="Novo"></i>' : novo) : "";
-        const seloIndicio = p.indicio ? (juntos ? `<span class="rsmIndicioCompacto" title="Indício" role="img" aria-label="Indício">${ico("alerta")}</span>` : indicio) : "";
-        const sinais = juntos && (seloNovo || seloIndicio)
-            ? `<span class="rsmSinais">${seloIndicio}${seloNovo}</span>` : seloNovo + seloIndicio;
-        const meta = consultada
-            ? sinais + falta + limite + (fonte && !juntos ? `<span class="rsmFonte odReticencias">${esc(fonte)}</span>` : "")
-            : '<span class="rsmConsultar">Consultar</span>';
+        const data = p.fonte && curta(p.consultado_em);
+        const fonte = p.fonte ? `<span class="rsmMetaFonte"><span class="odReticencias">${esc(p.fonte)}</span>
+            ${data ? `<span class="rsmDataFonte">${esc(data)}</span>` : ""}</span>` : "";
+        const estados = estadosVisiveis(p);
         const fato = p.fato_completo ?? p.fato, detalhe = p.detalhe_completo ?? p.detalhe;
-        return linhaDado({ classe: "rsmPerg" + (consultada ? "" : " vazia") + (juntos ? " selosJuntos" : ""), tag: "button",
+        return linhaDado({ classe: "rsmPerg" + (consultada ? "" : " vazia"), tag: "button",
             atributos: ` data-rsm="pergunta" data-familia="${esc(p.familia)}" aria-label="${esc(p.pergunta)}" aria-haspopup="dialog"`,
             simbolo: `<span class="rsmIco">${ico(p.icone)}</span>`, rotulo: esc(p.pergunta),
-            valor: `<b>${esc(p.fato)}</b>${p.detalhe ? " " + esc(p.detalhe) : ""}`, meta,
-            titulo: junte(p.pergunta, [fato, detalhe].filter(Boolean).join(" "), estados, p.alcance?.texto, fonte) });
+            fato: esc(p.fato), detalhe: esc(p.detalhe), selos: selosDaLinha(estados),
+            meta: consultada ? fonte : '<span class="rsmConsultar">Consultar</span>', metaReticencias: false,
+            titulo: junte(p.pergunta, fato, detalhe, nomesDosEstados(estados), p.fonte, data) });
     }
 
     function sabemos(l) {
@@ -442,8 +456,8 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
             const semResposta = p.sem_resposta ? quantos(p.sem_resposta, "Fonte Sem Resposta", "Fontes Sem Resposta") : "";
             return `<button type="button" class="odChip rsmChip${consultada ? " consultada" : ""}" data-rsm="pergunta"
                 data-familia="${esc(p.familia)}" aria-haspopup="dialog" title="${esc(junte(p.pergunta, semResposta, p.novo && "Novo"))}">
-                ${ico(p.icone)}<span class="odReticencias">${esc(p.pergunta)}</span>
-                ${semResposta ? selo("Sem Resposta", "alerta") : ""}
+                ${ico(p.icone)}<span class="rsmChipRotulo">${esc(p.pergunta)}</span>
+                ${semResposta ? `<span class="rsmChipAlerta" title="Sem Resposta" role="img" aria-label="Sem Resposta">${ico("alerta")}</span>` : ""}
                 ${p.novo ? '<i class="rsmPonto" title="Novo" role="img" aria-label="Novo"></i>' : ""}</button>`;
         }).join("");
         return `<section class="rsmSecao" aria-labelledby="rsmTSabemos">
@@ -460,7 +474,7 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
             ? `<button type="button" class="rsmLink" data-rsm="linha">Ver Linha do Tempo Inteira, ${quantos(total, "Fato", "Fatos")}</button>` : "";
         const lista = eventos.map((e, i) => `<li data-tom="${esc(e.tom)}"><button type="button" class="odCartao rsmEventoCartao"
             data-rsm="evento" data-evento="${i}" aria-haspopup="dialog" title="${esc(junte(e.data, e.titulo_completo ?? e.titulo, e.fonte, e.marca))}">
-            <span class="rsmDataCartao odReticencias">${esc(e.data)}</span><b class="odReticencias">${esc(e.titulo)}</b>
+            <span class="rsmDataCartao">${esc(e.data)}</span><b class="rsmEventoTitulo">${esc(e.titulo)}</b>
             <span class="rsmEventoFonte odReticencias">${esc(junte(e.fonte, e.marca))}</span></button></li>`).join("");
         return `<section class="rsmSecao" aria-labelledby="rsmTTempo">
             <div class="rsmSecaoCab"><span class="rsmIco">${ico("calendario")}</span><h2 id="rsmTTempo">Linha do Tempo ${esc(donoDaLinha(l))}</h2>
@@ -494,16 +508,32 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
             <div class="rsmDobraCorpo" id="${id}"${aberta ? "" : " hidden"}>${corpo}</div></section>`;
     }
 
+    function metaRegistro(q, estados) {
+        const [data, hora] = q.quando.split(" ");
+        const compacta = celular.matches && estados.length > 1;
+        const dataHora = celular.matches && estados.length ? hora : [curta(data), hora].filter(Boolean).join(" ");
+        if (!q.quem) return dataHora;
+        const primeiro = primeiroNome(q.quem);
+        if (compacta) {
+            const curto = primeiro.length <= 9 && estados.length === 2 ? primeiro : iniciais(q.quem);
+            return junte(dataHora, curto);
+        }
+        const autor = q.quem.length <= 16 ? q.quem : primeiro.length <= 16 ? primeiro : iniciais(q.quem);
+        return junte(dataHora, "por " + autor);
+    }
+
     function rodape(c, l) {
         const todos = l ? rastro(l) : [];
         const visiveis = aberto.rastro ? todos : todos.slice(0, 3);
         const registros = visiveis.map((q, i) => {
-            const meta = (q.selo ? selo(q.selo.texto, EstudioTela.estadoFonte(q.selo.estado).tom) : "")
-                + `<span class="rsmQuando odReticencias">${esc(q.quando)}</span>`;
+            const estados = estadosVisiveis(q);
+            const meta = metaRegistro(q, estados);
             return `<li>${linhaDado({ classe: "rsmRastroItem", tag: "button",
                 atributos: ` data-rsm="registro" data-registro="${i}" data-tipo="${esc(q.tipo)}" aria-haspopup="dialog"`,
-                simbolo: `<span class="rsmIco">${icon(iconeRastro[q.tipo], P)}</span>`, rotulo: esc(tituloRegistro(q)),
-                valor: esc(detalheRegistro(q)), meta, titulo: junte(tituloRegistro(q), detalheRegistro(q), q.quando, q.selo?.texto) })}</li>`;
+                simbolo: `<span class="rsmIco">${icon(iconeRastro[q.tipo], P)}</span>`,
+                rotulo: esc(q.titulo_curto ?? tituloRegistro(q)), fonteNoRotulo: q.tipo === "consulta",
+                detalhe: esc(detalheRegistro(q)), meta: esc(meta), metaReticencias: false, selos: selosDaLinha(estados),
+                titulo: junte(tituloRegistro(q), detalheRegistro(q), q.quando, q.quem && "por " + q.quem, nomesDosEstados(estados)) })}</li>`;
         }).join("");
         const inteiro = todos.length > 3
             ? `<button type="button" class="rsmLink rsmRastroTodos" data-rsm="rastro" aria-expanded="${!!aberto.rastro}">${aberto.rastro ? "Ver Menos" : "Ver Rastro Inteiro, " + quantos(todos.length, "registro", "registros")}</button>` : "";
@@ -515,18 +545,18 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
                 registros ? `<ol class="rsmRastro">${registros}</ol>${inteiro}` : '<p class="rsmVazio">Nenhum registro datado no caso ainda.</p>') : ""}
             ${dobra("Notas", "lapis", "Anotações", nota ? 1 : 0, linhaDado({ classe: "rsmNota", tag: "button",
                 atributos: ' data-act="note" aria-haspopup="dialog"', simbolo: `<span class="rsmIco">${ico("note")}</span>`,
-                rotulo: "Anotação do Caso", valor: esc(nota || "Registre Aqui o Que Já Foi Verificado"),
+                rotulo: "Anotação do Caso", detalhe: esc(nota || "Registre Aqui o Que Já Foi Verificado"),
                 meta: esc(nota ? "Editar" : "Anotar"), titulo: nota || "Anotar" }))}
             </div>`;
     }
 
     const tituloRegistro = (q) => q.tipo === "consulta" ? tituloEstudio(q.titulo) : q.titulo;
-    const detalheRegistro = (q) => junte(q.meta, q.quem && "por " + q.quem);
+    const detalheRegistro = (q) => q.tipo === "consulta" ? (q.detalhe ?? q.selo?.texto ?? "") : junte(q.detalhe, q.meta);
 
     function abrirRegistro(c, indice) {
         const q = rastro(c.leitura)[indice];
-        abrirDetalhe(c, { ...q, titulo: tituloRegistro(q), detalhe: junte(detalheRegistro(q), q.selo?.texto),
-            apoio: q.quando, icone: iconeRastro[q.tipo] }, () => abrirRegistro(c, indice));
+        abrirDetalhe(c, { ...q, titulo: tituloRegistro(q), detalhe: junte(detalheRegistro(q), q.tipo === "consulta" && q.meta, nomesDosEstados(estadosVisiveis(q))),
+            apoio: junte(q.quando, q.quem && "por " + q.quem), icone: iconeRastro[q.tipo] }, () => abrirRegistro(c, indice));
     }
 
     // Contato em comum entre as pessoas do caso, e o mesmo contato em outro caso da conta.
@@ -577,11 +607,11 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
             const pessoas = nomes.map(({ id, nome }) => nomeEstudio(nome, id)).join(", ");
             const comum = nomes.length > 1 ? [linhaDado({ classe: "rsmPista", tag: "button",
                 atributos: ` data-act="clue:${i}" aria-haspopup="dialog"`, simbolo: `<span class="rsmIco">${ico("link")}</span>`,
-                rotulo, valor: esc(junte(contato, pessoas)), titulo: junte(rotulo, contato, pessoas, p.indicio && "Indício"),
-                meta: (p.indicio ? indicio : "") + '<span class="odReticencias">Comparar Fontes</span>' })] : [];
+                rotulo, detalhe: esc(junte(contato, pessoas)), titulo: junte(rotulo, contato, pessoas, p.indicio && "Indício"),
+                selos: p.indicio ? selo("Indício", "neutro", "Base Comercial, sem Fé Pública") : "", meta: "Comparar Fontes" })] : [];
             return comum.concat((p.outros_casos || []).map((o) => linhaDado({ classe: "rsmPista outroCaso", tag: "a",
                 atributos: ` href="#resumo/${Number(o.id)}"`, simbolo: `<span class="rsmIco">${ico("pasta")}</span>`,
-                rotulo: tipo + " em Outro Caso", valor: esc(tituloEstudio(o.nome)), meta: "Abrir Caso",
+                rotulo: tipo + " em Outro Caso", detalhe: esc(tituloEstudio(o.nome)), meta: "Abrir Caso",
                 titulo: junte(tituloEstudio(o.nome), contato) })));
         });
         return linhas.join("") || '<p class="rsmVazio">Nenhuma pista até agora. Contato em comum entre as pessoas do caso aparece aqui.</p>';
@@ -663,7 +693,17 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
             const l = c.leitura;
             l.valor_divida = r.valor_divida;
             const n = l.conclusao.numeros.find((x) => x.acao === "valor_divida");
-            if (n) n.valor = r.valor_divida ? reais(r.valor_divida.centavos) : "Informar";
+            if (n) {
+                const valor = r.valor_divida ? reais(r.valor_divida.centavos) : "Informar";
+                n.valor_completo = undefined;
+                n.apoio = undefined;
+                n.valor = valor;
+                if (valor.length > 18) {
+                    n.valor = valor.replace(/^R\$ /, "");
+                    n.valor_completo = valor;
+                    n.apoio = "Em Reais";
+                }
+            }
             if (montado() === c) fecharValor();
         } catch (err) {
             form.inert = false;
@@ -715,7 +755,7 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
             }
             case "numero": {
                 const n = c.leitura.conclusao.numeros[Number(alvo.dataset.numero)];
-                abrirDetalhe(c, { titulo: n.rotulo, detalhe: n.valor, apoio: n.apoio, icone: "alvo" });
+                abrirDetalhe(c, { titulo: n.rotulo, detalhe: n.valor_completo ?? n.valor, apoio: n.apoio, icone: "alvo" });
                 break;
             }
             case "valor":

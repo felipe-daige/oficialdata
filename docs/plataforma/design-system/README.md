@@ -11,14 +11,16 @@ tags: [plataforma, design-system]
 
 | Formato | Acima de 720 px | Até 720 px |
 |---|---|---|
-| Linha de dado (`.odLinha`) | 64 px de altura. Colunas de 32 px para o ícone, 196 px para o rótulo, valor flexível, 220 px para a meta e 18 px para a seta. | 88 px de altura. Rótulo de 14 px, valor de 16 px e meta de 14 px, em três linhas reservadas. |
-| Cartão lado a lado (`.odCartao`) | 88 px de altura, colunas de mesma largura. Rótulo, valor e apoio com uma linha cada. | A mesma altura e os mesmos campos. A Linha do Tempo passa para uma só coluna. |
+| Linha de dado (`.odLinha`) | 72 px de altura. Ícone de 32 px, rótulo de 220 px, fato e detalhe em duas linhas, meta de 240 px em duas linhas e seta de 18 px. Quando o espaço útil é de até 760 px, o rótulo fica acima do fato e a meta conserva a largura. | 96 px de altura em quatro linhas reservadas para rótulo, fato, detalhe e meta. A meta começa pelos selos. |
+| Cartão lado a lado (`.odCartao`) | Números com 88 px e valor de até 18 caracteres. Fatos da linha do tempo com 96 px, data no topo, título de até 32 caracteres em duas linhas e fonte abaixo. Colunas de mesma largura. | As mesmas alturas. A Linha do Tempo passa para uma só coluna. |
 | Chip (`.odChip`, `.odGradeChips`) | 44 px de altura em colunas iguais de pelo menos 220 px, limitadas à largura disponível. | Uma coluna quando só cabe um chip. |
 
-Aplique `.odReticencias` a campos de uma linha. Conserve o texto completo no `title` e na gaveta ou no editor.
-Os selos ficam na meta. Quando há falha e busca parcial na mesma linha, Novo e Indício usam símbolos identificados e a fonte completa fica no `title` e na gaveta.
+Aplique `.odReticencias` ao texto livre de detalhe, fonte, endereço e anotação. Pergunta, fato, selo, valor do cartão e título de fato cabem por inteiro.
+Conserve o conteúdo completo no `title` e na gaveta ou no editor. Mesmo vazia, uma linha reservada conserva a altura.
+Exiba até dois selos com fundo e intervalo de 6 px, pela ordem Novo, Sem Resposta, Indício e Busca Parcial. Os restantes aparecem no `title` de `+N` e na gaveta.
+Nos chips, Sem Resposta é um alerta âmbar identificado por texto acessível.
 As linhas de bens, respostas e fontes da gaveta do Resumo medem 72 px, com duas linhas reservadas para texto.
-A prévia usa fato de até 40 caracteres, detalhe de até 70 e título de até 60 na conclusão e na linha do tempo.
+A prévia usa fato curto em Title Case, detalhe de até 70 caracteres e títulos formulados para cada tipo de fato.
 O texto íntegro vem nos campos opcionais com sufixo `_completo` ou no conteúdo próprio da gaveta.
 
 ## Nomes de Pessoas e Empresas

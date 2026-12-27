@@ -91,16 +91,13 @@ final class LeituraDoCaso
                     'risco' => $this->numerosDoRisco($doDevedor, $falharam),
                     default => [],
                 },
-                'itens' => $tipo === 'comece' ? [] : array_map(fn ($a) => self::limitarCampos([
-                    'icone' => $a['icone'], 'titulo' => $a['titulo'], 'detalhe' => $a['detalhe'],
-                    'selo' => $a['selo'], 'tom' => $a['tom'], 'prova' => $a['anexo'],
-                ], ['titulo' => 60, 'detalhe' => 70]), $pecas['atencao']),
+                'itens' => $tipo === 'comece' ? [] : array_map(self::itemConclusao(...), $pecas['atencao']),
             ],
             'perguntas' => array_map($pergunta, $doMotivo),
             'mais_perguntas' => array_map($pergunta, array_values(array_diff(array_keys(DossieCaso::FAMILIAS), $doMotivo))),
-            'linha' => ['eventos' => array_map(fn ($e) => self::limitarCampos(self::evento($e), ['titulo' => 60]), $pecas['linha']), 'total' => count($pecas['fatosDaLinha'])],
+            'linha' => ['eventos' => array_map(fn ($e) => self::evento($e, compacto: true), $pecas['linha']), 'total' => count($pecas['fatosDaLinha'])],
             'esperando' => $this->esperando((int) $caso->user_id, $pecas['pessoas']),
-            'rastro' => $this->rastro->ler($caso, $pecas),
+            'rastro' => $this->rastro->ler($caso, $pecas, $vistoEm),
             'bens' => $this->bensDaTela($bens['lista'], $pecas['pessoas'], $blocos),
             'sisbajud' => $motivo === 'Cobrança de Dívida',
         ], $blocos));
@@ -148,9 +145,23 @@ final class LeituraDoCaso
         return $dados;
     }
 
-    private static function evento(array $e): array
+    private static function itemConclusao(array $a): array
     {
-        return ['data' => $e['data'], 'titulo' => $e['titulo'], 'fonte' => $e['detalhe'], 'tom' => $e['cor'], 'marca' => $e['marca'], 'prova' => $e['anexo']];
+        $detalhe = $a['detalhe_resumo'] ?? $a['detalhe'];
+
+        return self::limitarCampos([
+            'icone' => $a['icone'], 'titulo' => $a['titulo_resumo'], 'titulo_completo' => $a['titulo'],
+            'detalhe' => $detalhe, 'detalhe_completo' => $a['detalhe'],
+            'selo' => $a['selo'], 'tom' => $a['tom'], 'prova' => $a['anexo'],
+        ], ['detalhe' => 70]);
+    }
+
+    private static function evento(array $e, bool $compacto = false): array
+    {
+        $evento = ['data' => $e['data'], 'titulo' => $e['titulo'], 'fonte' => $e['detalhe'],
+            'tom' => $e['cor'], 'marca' => $e['marca'], 'prova' => $e['anexo']];
+
+        return $compacto ? array_replace($evento, ['titulo' => $e['titulo_resumo'], 'titulo_completo' => $e['titulo']]) : $evento;
     }
 
     /** Uma pergunta da tela: a resposta, de onde veio e o que a busca não cobriu. */
@@ -216,13 +227,26 @@ final class LeituraDoCaso
             $reus = $this->numeroComoReu($respondidos, 0);
             if ($reus['tom'] === 'restricao') {
                 $n = $reus['valor'];
-                $texto = ['fato' => $n.($n === '1' ? ' Processo' : ' Processos').' Como Réu', 'detalhe' => $inteiro['fato'].' no Total'];
+                $processos = $n.($n === '1' ? ' Processo' : ' Processos');
+                $texto = ['fato' => $processos.' Como Réu',
+                    'detalhe' => $processos === $inteiro['fato'] ? '' : $inteiro['fato'].' no Total'];
             }
         } elseif ($familia === 'bens' && $resposta['selo'] !== 'Sem Resposta' && $bens['imoveis'] && $bens['veiculos']) {
             $texto['fato'] = DossieCaso::quantos($bens['imoveis'], 'Imóvel', 'Imóveis').', '.DossieCaso::quantos($bens['veiculos'], 'Veículo', 'Veículos');
         }
 
-        $texto = self::limitarCampos($texto, ['fato' => 40, 'detalhe' => 70]);
+        $fato = $texto['fato'];
+        if (mb_strlen($fato) > 32) {
+            $texto['fato'] = match ($familia) {
+                'localizar' => $resposta['selo'] === 'Localizado' ? 'Endereço Localizado' : $resposta['selo'],
+                'dividas' => str_contains($fato, 'Dívida Ativa') ? 'Dívida Ativa' : 'Protesto Registrado',
+                'rural' => $resposta['selo'] === 'Encontrado' ? 'Imóveis Rurais' : $resposta['selo'],
+                default => $resposta['selo'],
+            };
+            $texto['detalhe'] = $fato.'. '.$texto['detalhe'];
+        }
+        $texto['fato'] = TextoOficial::nomeProprio(mb_strtoupper($texto['fato'])) ?? $texto['fato'];
+        $texto = self::limitarCampos($texto, ['detalhe' => 70]);
         foreach ($inteiro as $campo => $valor) {
             if ($valor !== $texto[$campo]) {
                 $texto[$campo.'_completo'] = $valor;
@@ -238,7 +262,7 @@ final class LeituraDoCaso
         foreach ($limites as $campo => $limite) {
             $texto = $item[$campo];
             if (mb_strlen($texto) > $limite) {
-                $item[$campo.'_completo'] = $texto;
+                $item[$campo.'_completo'] ??= $texto;
                 $item[$campo] = self::atePalavra($texto, $limite);
             }
         }
@@ -254,9 +278,34 @@ final class LeituraDoCaso
         return trim($corte[0] ?? '') ?: '…';
     }
 
-    private static function numero(string $rotulo, string $valor, string $tom = 'neutro', ?string $acao = null): array
+    private static function numero(string $rotulo, string $valor, string $tom = 'neutro', ?string $acao = null,
+        ?string $curto = null, ?string $apoio = null): array
     {
-        return compact('rotulo', 'valor', 'tom', 'acao');
+        $numero = compact('rotulo', 'valor', 'tom', 'acao');
+        if ($curto !== null && $curto !== $valor) {
+            $numero['valor_completo'] = $valor;
+            $numero['valor'] = $curto;
+        }
+        if ($apoio !== null) {
+            $numero['apoio'] = $apoio;
+        }
+
+        return $numero;
+    }
+
+    private static function numeroEmReais(string $rotulo, int $centavos, string $tom = 'neutro', ?string $acao = null): array
+    {
+        $quantia = number_format($centavos / 100, 2, ',', '.');
+        $valor = 'R$ '.$quantia;
+
+        if (mb_strlen($valor) <= 18) {
+            return self::numero($rotulo, $valor, $tom, $acao);
+        }
+        if (mb_strlen($quantia) <= 18) {
+            return self::numero($rotulo, $valor, $tom, $acao, $quantia, 'Em Reais');
+        }
+
+        return self::numero($rotulo, $valor, $tom, $acao, '≈ R$ '.number_format($centavos / 100_000_000_000_000, 1, ',', '.').' Tri');
     }
 
     private function numerosDaCobranca(array $pecas, ?array $valorDivida): array
@@ -267,25 +316,41 @@ final class LeituraDoCaso
         $livres = implode(', ', array_filter([$imoveis ? DossieCaso::quantos($imoveis, 'Imóvel', 'Imóveis') : null,
             $veiculos ? DossieCaso::quantos($veiculos, 'Veículo', 'Veículos') : null]));
         $numeros = [
-            self::numero('Dívida a Recuperar', $valorDivida ? 'R$ '.number_format($valorDivida['centavos'] / 100, 2, ',', '.') : 'Informar', acao: 'valor_divida'),
-            self::numero('Bem Livre Achado', $livres ?: 'Nenhum até agora', $livres ? 'ok' : 'restricao'),
+            $valorDivida ? self::numeroEmReais('Dívida a Recuperar', $valorDivida['centavos'], acao: 'valor_divida')
+                : self::numero('Dívida a Recuperar', 'Informar', acao: 'valor_divida'),
+            self::numero('Bem Livre Achado', $livres ?: 'Nenhum Até Agora', $livres ? 'ok' : 'restricao',
+                curto: match (true) {
+                    $livres === '' => 'Nenhum',
+                    $imoveis && $veiculos => DossieCaso::quantos($imoveis + $veiculos, 'Bem Livre', 'Bens Livres'),
+                    default => null,
+                }),
         ];
 
         $gravados = $pecas['matriculas']->unique('imovel')->filter(fn ($m) => $m['dono'] && ! empty($m['leitura']['onus_vigentes']));
         $tipos = $gravados->flatMap(fn ($m) => array_column((array) $m['leitura']['onus_vigentes'], 'tipo'))->unique()->values();
+        $restritos = $lista->filter(fn ($b) => $b['tipo'] === 'veiculo' && $b['grupo'] === 'em_nome' && ($b['restricao'] ?? '') !== '')->count();
+        $saidos = $pecas['bens']['saiu'];
+        $imoveisComOnus = $gravados->count();
+        $onus = $tipos->count() === 1 ? DossieCaso::nomeDoOnus((string) $tipos[0]) : 'Ônus';
         $disputa = [];
-        if ($n = $gravados->count()) {
-            $disputa[] = DossieCaso::quantos($n, 'imóvel', 'imóveis').' com '.($tipos->count() === 1 ? mb_strtolower(DossieCaso::nomeDoOnus((string) $tipos[0])) : 'ônus');
+        if ($imoveisComOnus) {
+            $disputa[] = DossieCaso::quantos($imoveisComOnus, 'imóvel', 'imóveis').' com '.mb_strtolower($onus);
         }
-        if ($n = $lista->filter(fn ($b) => $b['tipo'] === 'veiculo' && $b['grupo'] === 'em_nome' && ($b['restricao'] ?? '') !== '')->count()) {
-            $disputa[] = DossieCaso::quantos($n, 'veículo', 'veículos').' com restrição';
+        if ($restritos) {
+            $disputa[] = DossieCaso::quantos($restritos, 'veículo', 'veículos').' com restrição';
         }
-        if ($n = $pecas['bens']['saiu']) {
-            $disputa[] = ($disputa ? number_format($n, 0, ',', '.').' ' : DossieCaso::quantos($n, 'bem', 'bens').' ').($n === 1 ? 'que saiu' : 'que saíram').' do nome dele';
+        if ($saidos) {
+            $disputa[] = ($disputa ? number_format($saidos, 0, ',', '.').' ' : DossieCaso::quantos($saidos, 'bem', 'bens').' ').($saidos === 1 ? 'que saiu' : 'que saíram').' do nome dele';
         }
         if ($disputa) {
+            $curto = match (true) {
+                count($disputa) > 1 => DossieCaso::quantos($imoveisComOnus + $restritos + $saidos, 'Ocorrência', 'Ocorrências'),
+                $imoveisComOnus > 0 => $imoveisComOnus.' com '.(mb_strlen($onus) <= 10 ? $onus : 'Ônus'),
+                $restritos > 0 => $restritos.' com Restrição',
+                default => DossieCaso::quantos($saidos, 'Transferido', 'Transferidos'),
+            };
             $ultimo = array_pop($disputa);
-            $numeros[] = self::numero('Em Disputa', $disputa ? implode(', ', $disputa).' e '.$ultimo : $ultimo, 'alerta');
+            $numeros[] = self::numero('Em Disputa', $disputa ? implode(', ', $disputa).' e '.$ultimo : $ultimo, 'alerta', curto: $curto);
         }
 
         return $numeros;
@@ -306,11 +371,12 @@ final class LeituraDoCaso
                 return [self::numero('Endereço Mais Provável', 'Sem Resposta')];
             }
 
-            return [self::numero('Endereço Mais Provável', ($end['total'] ?? 0) ? 'Sem Data' : 'Nenhum até agora', 'alerta')];
+            return [self::numero('Endereço Mais Provável', ($end['total'] ?? 0) ? 'Sem Data' : 'Nenhum Até Agora', 'alerta')];
         }
 
         return [
-            self::numero('Endereço Mais Provável', $principal['endereco']),
+            self::numero('Endereço Mais Provável', $principal['endereco'],
+                curto: mb_strlen($principal['endereco']) > 18 ? 'Endereço Visto' : null),
             self::numero('Visto Lá Em', $principal['visto_em']),
             self::numero('Bases Que Confirmam', (string) $principal['bases'], $principal['bases'] > 1 ? 'ok' : 'neutro'),
         ];
@@ -346,7 +412,8 @@ final class LeituraDoCaso
     private static function zero(string $rotulo, string $valor, int $semResposta): array
     {
         return $semResposta
-            ? self::numero($rotulo, $valor.', '.number_format($semResposta, 0, ',', '.').' Sem Resposta')
+            ? self::numero($rotulo, $valor.', '.number_format($semResposta, 0, ',', '.').' Sem Resposta',
+                curto: $valor, apoio: DossieCaso::quantos($semResposta, 'Sem Resposta', 'Sem Resposta'))
             : self::numero($rotulo, $valor, 'ok');
     }
 
@@ -382,7 +449,7 @@ final class LeituraDoCaso
             return self::numero('Processos Como Réu', number_format($n, 0, ',', '.').($incompleto ? ' ou Mais' : ''), 'restricao');
         }
 
-        return $incompleto ? self::numero('Processos Como Réu', 'Papel Não Informado') : self::zero('Processos Como Réu', '0', $semResposta);
+        return $incompleto ? self::numero('Processos Como Réu', 'Papel Não Informado', curto: 'Papel Desconhecido') : self::zero('Processos Como Réu', '0', $semResposta);
     }
 
     /** Soma quando todas as fontes detalharam os valores; senão conta os registros. */
@@ -413,8 +480,9 @@ final class LeituraDoCaso
         }
         $somas = array_column($dividas, 1);
 
-        return self::numero('Dívidas', in_array(null, $somas, true) ? DossieCaso::quantos(array_sum(array_column($dividas, 0)), 'Registro', 'Registros')
-            : 'R$ '.number_format(array_sum($somas) / 100, 2, ',', '.'), 'restricao');
+        return in_array(null, $somas, true)
+            ? self::numero('Dívidas', DossieCaso::quantos(array_sum(array_column($dividas, 0)), 'Registro', 'Registros'), 'restricao')
+            : self::numeroEmReais('Dívidas', array_sum($somas), 'restricao');
     }
 
     /** Pedidos ainda na origem para as pessoas do caso: os dois que {@see NovidadesDosCasos} acompanha. */

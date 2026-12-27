@@ -379,12 +379,12 @@ strong {
 }
 #odstudio .odLinha {
     display: grid;
-    grid-template-columns: 32px 196px minmax(0, 1fr) 220px 18px;
-    grid-template-areas: "icone rotulo valor meta seta";
+    grid-template-columns: 32px 220px minmax(0, 1fr) 240px 18px;
+    grid-template-areas: "icone rotulo dados meta seta";
     align-items: center;
-    gap: 0 12px;
+    gap: 0 10px;
     width: 100%;
-    height: 64px;
+    height: 72px;
     padding: 0;
     border: 0;
     border-top: 1px solid var(--edge);
@@ -393,35 +393,42 @@ strong {
     color: var(--ink);
     text-align: left;
     font-size: 16px;
-    line-height: 22px;
+    line-height: 20px;
 }
 .odLinhaIcone { grid-area: icone; display: grid; place-items: center; }
-.odLinhaRotulo { grid-area: rotulo; font-weight: 600; }
-.odLinhaValor { grid-area: valor; }
+.odLinhaRotulo { grid-area: rotulo; min-width: 0; white-space: nowrap; font-weight: 600; }
+.odLinhaDados { grid-area: dados; display: grid; grid-template-rows: 22px 20px; min-width: 0; }
+.odLinhaFato { min-width: 0; white-space: nowrap; }
+.odLinhaDetalhe { font-size: 14px; color: var(--sub); }
 .odLinhaMeta {
     grid-area: meta;
-    display: flex;
+    display: grid;
+    grid-template-rows: 20px 24px;
     align-items: center;
-    gap: 4px;
     min-width: 0;
-    overflow: hidden;
-    white-space: nowrap;
     font-size: 14px;
     line-height: 20px;
     color: var(--sub);
 }
+.odLinhaFonte { min-width: 0; white-space: nowrap; }
+.odLinhaSelos { display: flex; align-items: center; gap: 6px; }
+.odLinhaAcao { grid-area: meta; justify-self: end; }
 .odLinhaSeta { grid-area: seta; display: grid; place-items: center; color: var(--sub); }
 .odLinhaSeta > svg { width: 18px; height: 18px; }
 @media (max-width: 720px) {
     #odstudio .odLinha {
         grid-template-columns: 32px minmax(0, 1fr) 18px;
-        grid-template-rows: 20px 22px 20px;
-        grid-template-areas: "icone rotulo seta" "icone valor seta" "icone meta seta";
+        grid-template-rows: 20px 42px 24px;
+        grid-template-areas: "icone rotulo seta" "icone dados seta" "icone meta seta";
         align-content: center;
-        gap: 2px 8px;
-        height: 88px;
+        gap: 1px 8px;
+        height: 96px;
     }
-    .odLinhaRotulo { font-size: 14px; line-height: 20px; }
+    .odLinhaRotulo { font-size: 14px; }
+    .odLinhaMeta { display: flex; gap: 6px; }
+    .odLinhaSelos { flex: none; order: -1; }
+    .odLinhaSelos:empty { display: none; }
+    .odLinhaAcao { grid-area: seta; }
 }
 
 /* Cartão lado a lado. Os três campos têm a mesma posição em cada coluna. */

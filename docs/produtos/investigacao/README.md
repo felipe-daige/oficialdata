@@ -534,6 +534,7 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 
 ### Log de progresso
 
+- 27/12/2026 | [x] Resumo do Caso com linhas de 72/96 px e espaço reservado para fato, detalhe, fonte e selos. Perguntas, números e títulos curtos são exibidos por inteiro. A prova visual usa o JSON gerado por Pest e verifica 1440, 768 e 390 px nos dois temas.
 - 27/12/2026 | [x] Resumo do Caso com linhas de dado de 64/88 px, cartões de 88 px e chips de 44 px. A gaveta de pergunta reúne o alcance, a ação de ampliação ou a espera, e as fontes com linhas de 72 px. A prévia compacta da conclusão e da linha do tempo preserva o texto inteiro na gaveta. Medidas conferidas em `tests/Browser/estudio-resumo-uniforme.mjs`.
 
 - 26/12/2026 | [x] O Resumo recebe `leitura.rastro`, em ordem decrescente: `{tipo, titulo, meta, quem, quando, prova, selo}`. O autor só aparece para membros atuais da conta. O histórico usa datas gravadas e as novas ações do caso ficam na retenção longa da trilha. As pessoas encontradas pela rede entram sem atribuição à pessoa que abriu a tela. O evento de matrícula usa a conclusão gravada pela leitura e o vínculo explícito com aquele caso. `pistas[].indicio` considera os apoios comerciais deste caso. Comparar Fontes mostra os apoios por pessoa, com data e acesso ao resultado quando disponível.

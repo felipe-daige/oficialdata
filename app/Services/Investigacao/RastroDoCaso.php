@@ -8,16 +8,18 @@ use App\Models\Investigacao;
 use App\Models\MatriculaLeitura;
 use App\Support\HoraBr;
 use App\Support\NomeFonte;
+use App\Support\Pdf\OrigemComprovante;
 use App\Support\Pdf\ResultadoFonte;
 use App\Support\TextoOficial;
 use App\Support\TrilhaConta;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 final class RastroDoCaso
 {
     /** A leitura do dossiê já carrega as consultas e provas disponíveis. Os eventos do caso vêm em uma só consulta. */
-    public function ler(Investigacao $caso, array $pecas): array
+    public function ler(Investigacao $caso, array $pecas, ?string $vistoEm = null): array
     {
         $raiz = $pecas['raiz'];
         $consultas = array_filter($pecas['blocos'][$raiz['documento']] ?? [],
@@ -28,6 +30,7 @@ final class RastroDoCaso
         $pedidos = $linhas->where('tipo', 'pedido')->keyBy('ref');
         $papeis = array_column($pecas['pessoas'], 'papel', 'documento');
         $registros = [];
+        $visto = $vistoEm === null ? null : CarbonImmutable::parse($vistoEm);
         $criado = false;
         $pessoasComEvento = [];
         foreach ($linhas->whereIn('tipo', array_keys(TrilhaConta::ACOES_DO_CASO)) as $linha) {
@@ -50,7 +53,13 @@ final class RastroDoCaso
                     $nome = TextoOficial::nomeEntidade($ficha['nome'] ?? null, $doc) ?? 'Pessoa';
                     $acao = ! empty($dados['automatico']) && $entrou ? 'Entrou no Caso pela Rede' : $titulo;
                     $rotulo = $ficha === null ? 'Pessoa Removida do Caso' : "$nome $acao";
-                    $registros[] = $this->registro($entrou ? 'pessoa_entrou' : 'pessoa_saiu', $rotulo, $papel, $quem, $linha->em);
+                    $curto = match (true) {
+                        $ficha === null => $rotulo,
+                        ! empty($dados['automatico']) && $entrou => 'Entrada pela Rede',
+                        default => 'Pessoa '.$acao,
+                    };
+                    $registros[] = $this->registro($entrou ? 'pessoa_entrou' : 'pessoa_saiu', $rotulo, $papel, $quem, $linha->em)
+                        + ['titulo_curto' => $curto, 'detalhe' => $ficha === null ? null : $nome];
                     break;
                 case TrilhaConta::CASO_DOSSIE_PEDIDO:
                     $pedidos->forget($dados['pedido_id'] ?? null);
@@ -67,13 +76,19 @@ final class RastroDoCaso
             $ator = $autores->get($item['lote'])?->ator;
             $registros[] = $this->registro('consulta', NomeFonte::de($fonte), $raiz['nome'],
                 $ator ? TextoOficial::nomeEntidade($ator, 'PF') : null, $item['consultado_em'], $item['resultado'].':'.$fonte,
-                ['texto' => $estado->fato, 'estado' => $estado->estado]);
+                ['texto' => $estado->fato, 'estado' => $estado->estado]) + [
+                    'detalhe' => $this->resumoConsulta($fonte, $item['bloco'], $estado),
+                    'novo' => $visto !== null && CarbonImmutable::parse($item['consultado_em'], 'UTC')->greaterThan($visto),
+                    'indicio' => OrigemComprovante::comercial($fonte),
+                    'sem_resposta' => in_array($estado->estado, DossieCaso::FALHAS, true),
+                ];
         }
         foreach ($pessoas->except(array_keys($pessoasComEvento)) as $pessoa) {
             $ficha = json_decode($pessoa->dados, true, flags: JSON_THROW_ON_ERROR);
             $nome = filled($ficha['nome']) ? TextoOficial::nomeEntidade($ficha['nome'], $ficha['documento'] ?? null) : 'Pessoa';
             $registros[] = $this->registro('pessoa_entrou', "$nome Entrou no Caso",
-                $this->papel($papeis[$ficha['documento']] ?? null, $raiz['nome']), null, $pessoa->em);
+                $this->papel($papeis[$ficha['documento']] ?? null, $raiz['nome']), null, $pessoa->em)
+                + ['titulo_curto' => 'Pessoa Entrou no Caso', 'detalhe' => $nome];
         }
         foreach ($pedidos as $pedido) {
             $registros[] = $this->registro('dossie', 'Dossiê Gerado', null, null, $pedido->em);
@@ -90,6 +105,20 @@ final class RastroDoCaso
 
         return collect($registros)->filter(fn ($r) => $r['quando'] !== null)->sortByDesc('quando')->values()
             ->map(fn ($r) => array_replace($r, ['quando' => HoraBr::de($r['quando'], 'd/m/Y H:i')]))->all();
+    }
+
+    private function resumoConsulta(string $fonte, array $bloco, ResultadoFonte $resultado): string
+    {
+        $partes = [$resultado->fato];
+        if (DossieCaso::familia($fonte) === 'processos' && in_array($resultado->estado, ['Consta', 'Encontrado'], true)) {
+            $itens = ResultadoFonte::itens($fonte, $bloco);
+            $execucoes = count(array_filter($itens, fn ($p) => preg_match('/execu|cumprimento/iu', (string) ($p['classe'] ?? '')) === 1));
+            if ($execucoes) {
+                $partes[] = DossieCaso::quantos($execucoes, 'Execução', 'Execuções');
+            }
+        }
+
+        return TextoOficial::nomeProprio(mb_strtoupper(implode(', ', $partes))) ?? $resultado->fato;
     }
 
     private function consulta(Investigacao $caso, array $lotes): Builder

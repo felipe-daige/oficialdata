@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 27/12/2026 | [Legibilidade do Resumo do Caso](produtos/investigacao/README.md#log-de-progresso), com conteúdo principal integral, selos e prova do layout em seis cenários.
 - [x] 27/12/2026 | [Layout uniforme do Resumo do Caso](produtos/investigacao/README.md#log-de-progresso), com medidas fixas, textos compactos, gaveta e validação visual dos dois temas.
 
 - [x] 26/12/2026 | [Correções do Resumo do Caso](produtos/investigacao/README.md#log-de-progresso), com horário, autoria da rede, privacidade, leitura de matrícula e regressão de paginação.
