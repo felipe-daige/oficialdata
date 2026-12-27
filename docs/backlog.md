@@ -1,10 +1,12 @@
 ---
 status: em-andamento
-atualizado: 2026-12-25
+atualizado: 2026-12-26
 owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 26/12/2026 | [Correções do Resumo do Caso](produtos/investigacao/README.md#log-de-progresso), com horário, autoria da rede, privacidade, leitura de matrícula e regressão de paginação.
+- [x] 26/12/2026 | [Segunda rodada do Resumo do Caso](produtos/investigacao/README.md#log-de-progresso), com Rastro, pistas, fontes sem resposta, nomes, avatares e ajustes na Ficha e no PDF.
 - [x] 25/12/2026 | [Consultando canônico do Estúdio](produtos/investigacao/README.md#gaveta-de-consultas), com sequência por família e jornada da Matrícula.
 - [x] 25/12/2026 | [Resumo do Caso ao vivo](produtos/investigacao/README.md#log-de-progresso): leitura no servidor, tela nova, gaveta da pergunta e portas em Casos, Ficha, Pessoas e Quadro.
 - [x] 25/12/2026 | [Cartão clicável no histórico de Consultas do Estúdio](produtos/investigacao/README.md#log-de-progresso), com os atalhos preservados.
@@ -2799,3 +2801,5 @@ tags: [backlog]
 - [x] 25/12/2026 · SIGEF pelo proxy ISP: Chrome `:92` e CIB com `"proxy": "isp"` no manifesto, relançamento sobe a ponte sozinho ([incra](provedores/incra/smokes.md)).
 - [x] 25/12/2026 · Rural avulso por pessoa na API (ambiental, trabalho escravo, terras do SIGEF) e certidão do ITR do relatório da terra pelo produto ([relatorios](plataforma/api/relatorios.md#consultas-avulsas-de-pessoa-11122026)).
 - [x] 25/12/2026 · CIB de imóvel rural pelo atendente da Receita: cadastro com área, situação e código do CCIR, sem captcha ([cib](provedores/receita-federal/cib.md)).
+
+- [x] 26/12/2026. Resultado da consulta na gaveta do Estúdio, com visão do lote, recorte por pessoa, cobertura e atualização de fontes pendentes. [Registro](produtos/investigacao/README.md#log-de-progresso).

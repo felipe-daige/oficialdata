@@ -4103,7 +4103,7 @@ html:not(.od-js) .od-target-alert {
 .od-case__entity { position: absolute; z-index: 1; display: grid; justify-items: center; gap: 2px; width: 145px; padding: 9px 5px; border: 1px solid #d7e3ef; border-radius: 10px; background: #fff; text-align: center; box-shadow: 0 6px 18px #16345112; transform: translate(-50%, -50%); }
 .od-case__entity strong { color: #213b59; font-size: 14px; font-weight: 650; line-height: 1.15; }
 .od-case__entity small { color: #62748b; font-size: 14px; line-height: 1.2; }
-.od-case__avatar { display: grid; place-items: center; width: 31px; height: 31px; margin-bottom: 2px; border-radius: 9px; background: #e8f1fa; color: #285787; font-size: 14px; font-weight: 700; }
+.od-case__avatar { display: grid; place-items: center; width: 32px; height: 32px; margin-bottom: 2px; border-radius: 9px; background: #e8f1fa; color: #285787; font-size: 14px; font-weight: 700; }
 .od-case__entity--main { top: 50%; left: 50%; width: 170px; border-color: #88afd6; box-shadow: 0 9px 24px #1d4f9126; }
 .od-case__entity--main .od-case__avatar { background: #1e4679; color: #fff; }
 .od-case__risk { margin-top: 5px; padding: 3px 8px; border-radius: 6px; background: #fff0e9; color: #944e2e; font-size: 14px; font-weight: 650; }
@@ -4147,7 +4147,7 @@ html:not(.od-js) .od-target-alert {
  .od-case__entity--company { top: 56%; left: 75%; }
  .od-case__entity--property { top: 86%; left: 50%; width: 130px; }
  .od-case__entity--pending { display: none; }
- .od-case__avatar { width: 26px; height: 26px; margin-bottom: 0; }
+ .od-case__avatar { margin-bottom: 0; }
 }
 .od-story { --story-accent: #285787; --story-soft: #edf4fb; display: flex; flex: 1; flex-direction: column; color: #24344b; background: #fff; }
 .od-story--calculos { --story-accent: #276d62; --story-soft: #eaf6f1; }

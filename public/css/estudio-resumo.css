@@ -236,13 +236,13 @@
     border-radius: 50%;
     color: var(--r-azs);
     background: var(--r-ilf);
-    font-size: 12px;
+    font-size: 14px;
     font-weight: 700;
     letter-spacing: 0;
 }
 #odstudio .rsm .rsmAvatar[data-pj] { border-radius: 8px; color: var(--r-pj); background: var(--r-pjf); }
 #odstudio .rsm .rsmPilha { display: inline-flex; }
-#odstudio .rsm .rsmPilha .rsmAvatar { width: 30px; height: 30px; font-size: 11px; border: 2px solid var(--r-folha); }
+#odstudio .rsm .rsmPilha .rsmAvatar { width: 36px; height: 36px; border: 2px solid var(--r-folha); }
 #odstudio .rsm .rsmPilha .rsmAvatar + .rsmAvatar { margin-left: -8px; }
 
 /* Cabeçalho. */
@@ -255,7 +255,7 @@
 #odstudio .rsmMeta { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; color: var(--r-ts); }
 #odstudio .rsmMeta > span { display: inline-flex; align-items: center; gap: 6px; }
 #odstudio .rsm .rsmMeta svg { width: 16px; height: 16px; }
-#odstudio .rsm .rsmMeta .rsmAvatar { width: 22px; height: 22px; font-size: 10px; color: var(--r-ts); background: var(--r-faixa); }
+#odstudio .rsm .rsmMeta .rsmAvatar { width: 32px; height: 32px; color: var(--r-ts); background: var(--r-faixa); }
 #odstudio .rsmNovos { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: 14px; color: var(--r-tf); }
 #odstudio .rsmSeloNovo,
 #odstudio .rsmNovo { display: inline-flex; align-items: center; gap: 6px; color: var(--r-pt); font-weight: 600; white-space: nowrap; }
@@ -517,7 +517,7 @@
     border-radius: 10px;
     background: var(--r-pfu);
 }
-#odstudio .rsm .rsmPista .rsmPilha .rsmAvatar { width: 28px; height: 28px; border-color: var(--r-pfu); }
+#odstudio .rsm .rsmPista .rsmPilha .rsmAvatar { border-color: var(--r-pfu); }
 #odstudio .rsmPista.outroCaso { border-color: transparent; background: var(--r-faixa); }
 #odstudio .rsm .rsmPista.outroCaso > svg { color: var(--r-ts); }
 #odstudio .rsmPistaTexto { flex: 1 1 300px; min-width: 0; overflow-wrap: anywhere; }
@@ -541,9 +541,10 @@
     font-weight: 400;
     text-align: left;
 }
-#odstudio .rsm .rsmRastroItem:hover:not(:disabled) { color: var(--r-tinta); background: var(--r-faixa); box-shadow: -8px 0 var(--r-faixa), 8px 0 var(--r-faixa); }
-#odstudio .rsm .rsmRastroItem:disabled { cursor: default; opacity: 1; }
+#odstudio .rsm button.rsmRastroItem:hover { color: var(--r-tinta); background: var(--r-faixa); box-shadow: -8px 0 var(--r-faixa), 8px 0 var(--r-faixa); }
+#odstudio .rsm div.rsmRastroItem { cursor: default; opacity: 1; }
 #odstudio .rsm .rsmRastroItem .rsmIco { border-radius: 50%; }
+#odstudio .rsm .rsmRastroItem:not([data-tipo="consulta"]) .rsmIco { background: var(--r-faixa); color: var(--r-ts); }
 #odstudio .rsmRastroTexto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 #odstudio .rsmRastroMeta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
 #odstudio .rsmRastroTexto b { font-weight: 600; }

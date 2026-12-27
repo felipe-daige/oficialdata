@@ -522,9 +522,11 @@ it('guarda a origem e o cruzamento sem duplicar ao reabrir', function () {
         $dados = ['cadastro_quod' => ['status' => 'Positiva', 'registros' => [['tipo' => 'Telefone', 'contato' => '(11) 98765-4321', 'visto_em' => '03/12/2026']]]];
         if ($cpf === $doc) {
             $dados['investigativa_cpf'] = ['status' => 'Positiva', 'parentes' => [['nome' => 'Irmão Teste', 'cpf' => $irmao, 'parentesco' => 'IRMAO']]];
+        } else {
+            unset($dados['cadastro_quod']['registros'][0]['visto_em']);
         }
         $l = ConsultaLote::create(['user_id' => $this->admin->id, 'status' => 'concluido', 'total_participantes' => 1]);
-        $cr = ConsultaResultado::create(['consulta_lote_id' => $l->id, 'participante_id' => $p->id, 'status' => ConsultaResultado::STATUS_SUCESSO, 'consultado_em' => now(), 'resultado_dados' => $dados]);
+        $cr = ConsultaResultado::create(['consulta_lote_id' => $l->id, 'participante_id' => $p->id, 'status' => ConsultaResultado::STATUS_SUCESSO, 'consultado_em' => '2026-12-05 01:20:00', 'resultado_dados' => $dados]);
     }
     $l->update(['fontes_selecionadas' => ['cadastro_quod']]);
     $this->postJson(ESTUDIO.'/sincronizar', ['apos' => 0])->assertOk()->assertJsonPath('mais', false);
@@ -562,6 +564,8 @@ it('guarda a origem e o cruzamento sem duplicar ao reabrir', function () {
     expect(DB::table('investigacao_relacoes')->where('natureza', 'cruzamento')->count())->toBe(2);
     $ligacoes = ESTUDIO.'/resumo/'.$res['id'].'/ligacoes';
     $this->postJson($ligacoes)->assertOk()->assertJsonCount(1, 'pistas')->assertJsonCount(2, 'fichas')
+        ->assertJsonPath('pistas.0.indicio', true)
+        ->assertJsonFragment(['fonte' => 'cadastro_quod', 'data' => '04/12/2026', 'lote' => $l->id])
         ->assertJsonMissingPath('rede.nos.0.meta')->assertJsonMissingPath('historico')
         ->assertJsonFragment(['rotulo' => 'Participação a conferir']);
     $cr->update(['resultado_dados' => ['cadastro_quod' => ['status' => 'Negativa', 'registros' => []]]]);
@@ -581,7 +585,10 @@ it('cruza casos diferentes sem ligar o mesmo documento a si próprio no esquema 
     }
     expect($casos[0]['pistas'])->toBeEmpty()
         ->and($casos[1]['pistas'][0]['outros_casos'][0]['id'])->toBe($casos[0]['id']);
-    $this->postJson(ESTUDIO.'/caso/'.$casos[0]['id'])->assertJsonPath('pistas.0.outros_casos.0.id', $casos[1]['id']);
+    DB::table('investigacao_relacoes')->where('investigacao_id', $casos[1]['id'])->where('natureza', 'origem')
+        ->update(['evidencia' => DB::raw("jsonb_set(evidencia, '{fontes}', '[\"registradores_matricula\"]')")]);
+    $this->postJson(ESTUDIO.'/caso/'.$casos[0]['id'])->assertJsonPath('pistas.0.outros_casos.0.id', $casos[1]['id'])
+        ->assertJsonPath('pistas.0.indicio', true);
     Http::assertNothingSent();
 });
 
@@ -830,3 +837,11 @@ it('separa o tema do cabeçalho e os acessos de conta e cotas da barra lateral',
     $pagina->assertSee('data-relogio-cota=', false)->assertSee('estudio-consumo.js');
     expect(str($pagina->getContent())->between('<aside id="rail"', '</aside>')->toString())->not->toContain('Alternar tema', 'studioMeter');
 });
+
+it('reserva o selo Indício para pistas sustentadas só por fontes comerciais', function (array $fontes, bool $indicio) {
+    expect(App\Services\Investigacao\AcervoInvestigativo::indicio($fontes))->toBe($indicio);
+})->with([
+    'comercial' => [['cadastro_quod', 'investigativa_cpf'], true],
+    'oficial' => [['matricula_inteiro_teor'], false],
+    'mista' => [['cadastro_quod', 'matricula_inteiro_teor'], false],
+]);

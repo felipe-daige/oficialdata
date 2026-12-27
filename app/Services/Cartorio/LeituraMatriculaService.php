@@ -231,9 +231,13 @@ class LeituraMatriculaService
         }
 
         $m = (array) $saida['medicao'];
+        $leituraConcluida = $saida['leitura'];
+        if ($saida['status'] === LeituraMatricula::STATUS_CONCLUIDA) {
+            $leituraConcluida['lida_em'] = now()->toISOString();
+        }
         $linha->update([
             'status' => $saida['status'],
-            'leitura' => $saida['leitura'],
+            'leitura' => $leituraConcluida,
             'alertas' => $saida['leitura'] !== null ? $this->leitor->alertas($saida['leitura']) : null,
             'recusados' => (int) $saida['recusados'],
             'motivo' => $saida['motivo'],
@@ -285,7 +289,7 @@ class LeituraMatriculaService
         }
 
         $leitura->update([
-            'leitura' => $saida['leitura'],
+            'leitura' => array_intersect_key($leitura->leitura, ['lida_em' => true]) + $saida['leitura'],
             'alertas' => $this->leitor->alertas($saida['leitura']),
             'recusados' => (int) $saida['recusados'],
         ]);

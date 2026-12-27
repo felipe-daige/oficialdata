@@ -69,7 +69,7 @@ it('monta o caso de cobrança com as páginas que o Neste Dossiê promete, sem a
             'Respostas do Caso', '6 Perguntas da Cobrança', 'Onde Encontrar', 'Campinas', 'Pedem Atenção', 'Após a Ação', 'Protestado', 'Ajuizada',
             'Neste Dossiê', 'Quem Está no Caso e Rede Pág. 2', 'Patrimônio e Linha do Tempo Pág. 3', 'Lacunas e Anexos Pág. 4', 'Comprovantes Pág. 5 a 14')
         ->not->toContain('Leitura com IA', 'Recortado', 'Síntese do Caso')
-        ->and($paginas[1])->toContain('Quem Está no Caso', '2 Pessoas e 1 Empresa', 'Rede Prado', 'Sócia Administradora', 'Cônjuge', 'A Rede do Caso', 'Matrícula 48.213', 'Base Comercial, Indício')
+        ->and($paginas[1])->toContain('Quem Está no Caso', '2 Pessoas e 1 Empresa', 'REDE PRADO', 'Sócia Administradora', 'Cônjuge', 'A Rede do Caso', 'Matrícula 48.213', 'Base Comercial, Indício')
         ->and($paginas[2])->toContain('Patrimônio no Caso', 'Bens do Devedor e os Que Saíram do Nome Dele', 'FTR4E21', 'Linha do Tempo do Caso', '02/01/2026', '12/04/2026', '100 Dias Depois da Execução')
         ->and($paginas[3])->toContain('O Que Este Dossiê Não Cobre', 'Contas e Aplicações', 'Pedir Sisbajud no Processo', 'Anexos', '10 Comprovantes', 'Impressão Digital do Dossiê', 'Confira este Documento')
         ->and($paginas[4])->toContain('Comprovante fictício da consulta');
@@ -180,4 +180,34 @@ it('recorta os comprovantes acima do teto e diz quantos ficaram de fora', functi
     expect($paginas)->toHaveCount(4 + DossieCaso::MAX_ANEXOS)
         ->and($paginas[0])->toContain('Recortado', 'Anexamos 40 de 42 comprovantes')
         ->and($paginas[3])->toContain('Fim do Recorte, 40 de 42.', 'Comprovantes de Marina Albuquerque Teles', 'Pessoa, 40 Comprovantes', 'Comprovantes Fora do Anexo');
+});
+
+it('mantém as referências com oito perguntas, quatro lacunas visíveis e quarenta anexos', function () {
+    $caso = (require base_path('tests/Fixtures/pdf/dossie.php'))(User::factory()->create(), DossieCaso::MAX_ANEXOS, transferencia: false);
+    $caso->update(['finalidade_lgpd' => 'Avaliação de Imóvel Rural']);
+    $lote = ConsultaResultado::where('alvo_documento', $caso->alvo_documento)->latest('id')->firstOrFail()->consulta_lote_id;
+    $pdf = new Dompdf\Dompdf;
+    $pdf->loadHtml('<p>Prova da parcela rural do caso</p>');
+    $pdf->render();
+    $arquivo = "comprovantes/{$caso->user_id}/prova-rural.pdf";
+    Storage::disk('local')->put($arquivo, $pdf->output());
+    $rural = ConsultaResultado::create([
+        'consulta_lote_id' => $lote, 'alvo_documento' => $caso->alvo_documento, 'status' => 'concluido', 'consultado_em' => now(),
+        'resultado_dados' => ['sigef_parcelas' => [
+            'status' => 'Positiva', 'total_registros' => 1, 'parcelas' => [['nome' => 'Sítio Boa Vista']], 'comprovante_arquivo' => $arquivo,
+        ]] + array_fill_keys(['cndt', 'cnd_federal', 'crf_fgts', 'certidao_tjms'], ['status_consulta' => 'timeout']),
+    ]);
+    $dossie = app(DossieCaso::class);
+    $dados = $dossie->montar($caso);
+    $paginas = reguaDossie($dossie->pdf($dados), DossieCaso::MAX_ANEXOS);
+    $paginaDaProva = collect($dados['arquivos'])->firstWhere('id', $rural->id.':sigef_parcelas')['inicio'];
+
+    expect([...$dados['respostas'], ...$dados['demaisRespostas']])->toHaveCount(8)
+        ->and(count($dados['lacunas']))->toBeGreaterThanOrEqual(4)
+        ->and($paginas)->toHaveCount(44)
+        ->and($paginas[0])->toContain('Lacunas e Anexos Pág. 4', 'Comprovantes Pág. 5 a 44')
+        ->and($paginas[3])->toContain('Outras Respostas do Caso', 'Imóvel Rural, 1 Imóvel Rural', 'Anexos')
+        ->and($paginas[3])->toMatch('/Imóvel Rural, 1 Imóvel Rural.*Pág\. ?'.$paginaDaProva.'\b/u')
+        ->and($paginas[$paginaDaProva - 1])->toContain('Prova da parcela rural do caso')
+        ->and($paginas[43])->toContain('Comprovante fictício da consulta');
 });

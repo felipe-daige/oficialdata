@@ -24,6 +24,7 @@ use App\Services\Investigacao\ListaCasosEstudio;
 use App\Services\Investigacao\LoteEstudio;
 use App\Services\Investigacao\PontePessoaEstudio;
 use App\Services\Investigacao\ResolverAlvoPorSemente;
+use App\Services\Investigacao\ResultadoPorPessoa;
 use App\Services\Investigacao\SincronizarAcervo;
 use App\Services\Monitoramento\MonitoramentoEstudio;
 use App\Services\Rfb\NomeCanonico;
@@ -75,10 +76,17 @@ class EstudioController
 
     public function conta(): int
     {
-        $ctx = app(AccountContext::class);
-        abort_unless($ctx->isOwner() && $ctx->actor()->is_admin && $ctx->actor()->id === auth()->id() && $ctx->permits('consultas'), 403);
+        abort_unless(self::liberado(), 403);
 
-        return $ctx->owner()->id;
+        return app(AccountContext::class)->owner()->id;
+    }
+
+    /** Quem abre o Estúdio. A página antiga do lote pergunta aqui antes de mandar para a gaveta. */
+    public static function liberado(): bool
+    {
+        $ctx = app(AccountContext::class);
+
+        return $ctx->isOwner() && (bool) $ctx->actor()?->is_admin && $ctx->actor()->id === auth()->id() && $ctx->permits('consultas');
     }
 
     /**
@@ -819,7 +827,12 @@ class EstudioController
         $dados = $request->validate([
             'arquivado' => [Rule::requiredIf(! $request->hasAny(['responsavel', 'valor_divida'])), 'boolean'],
             'responsavel' => 'sometimes|integer',
-            'valor_divida' => 'sometimes|nullable|integer|min:0|max:100000000000',
+            'valor_divida' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:100000000000',
+                function ($atributo, $valor, $falhar) {
+                    if (! is_int($valor)) {
+                        $falhar('Informe um valor inteiro em centavos.');
+                    }
+                }],
         ]);
         Investigacao::where('user_id', $u)->findOrFail($id, ['id']);
         $membros = $this->membros();
@@ -1137,6 +1150,21 @@ class EstudioController
         return response()->json($leitura->ler($lote))->header('Cache-Control', 'private, no-store');
     }
 
+    public function resultadoLote(int $id, ResultadoPorPessoa $pessoas)
+    {
+        $lote = ConsultaLote::where('user_id', $this->conta())->findOrFail($id);
+
+        return response()->json($pessoas->ler($lote))->header('Cache-Control', 'private, no-store');
+    }
+
+    public function pessoaLote(int $id, string $chave, ResultadoPorPessoa $pessoas, LoteEstudio $leitura)
+    {
+        $lote = ConsultaLote::where('user_id', $this->conta())->findOrFail($id);
+        $linhas = $pessoas->agrupar($lote)[$chave] ?? abort(404);
+
+        return response()->json($leitura->ler($lote, $linhas))->header('Cache-Control', 'private, no-store');
+    }
+
     public function vinculo(Request $request, AcervoInvestigativo $acervo, int $id)
     {
         $dados = $request->validate(['de' => 'required|integer', 'para' => 'required|integer|different:de', 'rotulo' => 'required|string|min:2|max:120']);
@@ -1169,6 +1197,9 @@ class EstudioController
             $json = json_encode($layout, JSON_THROW_ON_ERROR);
             abort_if(strlen($json) > 100000, 422);
             abort_unless($query->where('revisao', $dados['revisao'])->update(['layout' => $json, 'revisao' => $dados['revisao'] + 1]), 409, 'Este caso mudou em outra janela. Reabra antes de editar.');
+            if (filled($layout['nota'] ?? null) && blank($anterior['nota'] ?? null)) {
+                \App\Support\TrilhaConta::registrarCaso($u, $id, \App\Support\TrilhaConta::CASO_ANOTACAO_CRIADA);
+            }
             $caso->touch();
         });
 

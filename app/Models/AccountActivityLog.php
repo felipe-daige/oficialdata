@@ -6,6 +6,8 @@ use App\Support\TrilhaConta;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Uma linha da trilha da conta: quem fez o quê, quando, de onde.
@@ -29,6 +31,16 @@ class AccountActivityLog extends Model
     protected function casts(): array
     {
         return ['detalhes' => 'array', 'created_at' => 'datetime'];
+    }
+
+    /** Autoria gravada na criação do lote, conferida contra a conta que possui o lote. */
+    public static function autoriaDasConsultas(): QueryBuilder
+    {
+        return DB::table('account_activity_logs as a')
+            ->join('accounts as conta', 'conta.id', '=', 'a.account_id')
+            ->join('consulta_lotes as origem', fn ($j) => $j->on('origem.id', '=', 'a.subject_id')->on('origem.user_id', '=', 'conta.owner_user_id'))
+            ->where('a.subject_type', ConsultaLote::class)
+            ->where('a.acao', TrilhaConta::CONSULTA_CRIADA)->whereNotNull('a.actor_user_id');
     }
 
     public function account(): BelongsTo

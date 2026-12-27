@@ -236,7 +236,7 @@ function abrir({
         const doc = tipos[tipo][3] + " " + formatar({ tipo, valor: p.documento });
         return `<button type="button" class="linha" data-pessoa-acompanhar="${i}">
           <span class="ic cinza">${icone(tipo === "cpf" ? "pessoa" : "empresa")}</span>
-          <span class="tx"><b>${esc(nome(p.nome) || doc)}</b><small>${esc(doc)}</small></span>${icone("arrow")}</button>`;
+          <span class="tx"><b>${esc(nome(p.nome, p.documento || atual.tipo) || doc)}</b><small>${esc(doc)}</small></span>${icone("arrow")}</button>`;
       }).join("") : `<p role="status">${esc(mensagem)}</p>`}
       </div>`;
   }
@@ -414,7 +414,7 @@ function abrir({
 
   function linhaDado(k, rotulo, dica, simbolo) {
     const v = atual.d[k];
-    const conteudo = v ? `<b class="num sobe">${esc(["nome", "razao", "mae"].includes(k) ? nome(v) : v)}</b><em class="sobe">${esc(atual.orig[k] || "")}, agora</em>` :
+    const conteudo = v ? `<b class="num sobe">${esc(["nome", "razao", "mae"].includes(k) ? nome(v, k === "razao" ? "PJ" : "PF") : v)}</b><em class="sobe">${esc(atual.orig[k] || "")}, agora</em>` :
       ocupado(k) ? '<span class="sk" role="img" aria-label="Buscando"></span>' :
         atual.tipo === "cnpj" ? `<b class="falta">${atual.previa?.gratis?.mensagem ? "A Busca Grátis Volta Amanhã" : "A Receita completa ao criar"}</b>` :
           `<input class="inp" data-campo="${k}" aria-label="${esc(rotulo)}" placeholder="${esc(dica)}" autocomplete="off"
@@ -603,7 +603,7 @@ function abrir({
     // Com o aviso de caso repetido, a ficha aparece só pelo nome: o aviso já diz onde ela está.
     const repetido = casoRepetido();
     return `<div class="para"><span class="ic ok">${icone(p.documento.length === 11 ? "pessoa" : "empresa")}</span>
-        <span class="tx"><small>Já Está nas Suas Pessoas</small><b>${esc(nome(p.nome) || formatar(atual.alvo))}</b></span></div>
+        <span class="tx"><small>Já Está nas Suas Pessoas</small><b>${esc(nome(p.nome, p.documento || atual.tipo) || formatar(atual.alvo))}</b></span></div>
       ${repetido ? "" : `<div class="dados">
         <div class="dado"><span class="ic cinza">${icone("identidade")}</span><span class="tx"><small>${tipos[atual.tipo][3]}</small>
           <b class="num">${esc(formatar(atual.alvo))}</b></span></div>
@@ -639,7 +639,7 @@ function abrir({
     const mais = s.itens.length - vistos.length;
     return `<p class="rot topo">${plural(s.total, "Sócio", "Sócios")} na Receita Federal</p>
       <div class="dados lista socios">${vistos.map(x => `<div class="cand"><span class="ini" aria-hidden="true">${esc(iniciais(x.nome))}</span>
-        <span class="tx"><b title="${esc(nome(x.nome))}">${esc(nome(x.nome))}</b>${x.qualificacao ? `<small>${esc(x.qualificacao)}</small>` : ""}
+        <span class="tx"><b title="${esc(nome(x.nome, x.documento || x.cnpj))}">${esc(nome(x.nome, x.documento || x.cnpj))}</b>${x.qualificacao ? `<small>${esc(x.qualificacao)}</small>` : ""}
         ${docSocio(x) ? `<small class="num">${esc(docSocio(x))}</small>` : ""}</span></div>`).join("")}
         ${mais > 0 ? `<button type="button" class="maisSocios" data-mais-socios>${icone("plus")}Ver Mais ${mais}</button>` : ""}</div>
       <p class="auto junto"><span>Vêm Junto para a Ficha</span>${seloGratis()}</p>`;
@@ -748,7 +748,7 @@ function abrir({
     else if (!tipo) sinal("digitando", { texto: atual.texto });
     else if (atual.cand) sinal("cand", { idades: atual.cand.map(c => idade(c.nascimento)) });
     else if (atual.busca || (tipo === "cnpj" && !atual.previa)) sinal("busca");
-    else if (atual.d.nome || atual.d.razao || (tipo === "nome" && atual.escolhido)) sinal("achou", { nome: nome(nomeFicha()) });
+    else if (atual.d.nome || atual.d.razao || (tipo === "nome" && atual.escolhido)) sinal("achou", { nome: nome(nomeFicha(), tipo) });
     else sinal("tipo");
   }
 
@@ -925,7 +925,7 @@ function abrir({
       if (!(estado.casos || []).some(c => String(c.id) === String(r.caso.id))) estado.casos = [...(estado.casos || []), r.caso];
       estado.destino = String(r.caso.id);
     }
-    const principalNome = imovel ? "Matrícula " + imovel.valor : nome(r.nome);
+    const principalNome = imovel ? "Matrícula " + imovel.valor : nome(r.nome, r.tipo);
     $("[data-conteudo]").innerHTML = `<div class="centro"><h3>${esc(titulo)}</h3>
         <p class="nomeP">${esc(principalNome || sub)}</p>${principalNome ? `<p class="apoio num">${esc(sub)}</p>` : ""}</div>
       <p class="rot topo">Já Aparece Em</p>

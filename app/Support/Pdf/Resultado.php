@@ -15,6 +15,7 @@ use App\Support\Documento\Conferencia;
 use App\Support\HoraBr;
 use App\Support\PdfReport;
 use App\Support\Reports\AnexosPdf;
+use App\Support\TextoOficial;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
@@ -92,11 +93,12 @@ final class Resultado
      *
      * @return list<array{ids: list<int>, documento: string, nome: string, partes: int, fontes: array<string, array{nome: string, estado: string}>}>
      */
-    public static function documentos(ConsultaLote $lote): array
+    public static function documentos(ConsultaLote $lote, ?array $ids = null): array
     {
         $busca = PainelBuscaNacional::ehBuscaNacional($lote);
         $documentos = [];
         $linhas = ConsultaResultado::query()->where('consulta_lote_id', $lote->id)
+            ->when($ids !== null, fn ($query) => $query->whereKey($ids))
             ->with(['participante:id,documento,razao_social', 'cliente:id,documento,razao_social,nome']);
         foreach ($linhas->lazyById(50) as $linha) {
             $dados = (array) $linha->resultado_dados;
@@ -106,8 +108,8 @@ final class Resultado
             $chave = $busca ? 'busca' : ($documento ?: 'r'.$linha->id);
             $atual = $documentos[$chave] ?? ['ids' => [], 'documento' => $documento, 'nome' => '', 'partes' => 1, 'fontes' => []];
             $atual['ids'][] = $linha->id;
-            $atual['nome'] = $atual['nome'] ?: TextoComprovante::nome((string) ($linha->participante?->razao_social ?: $linha->cliente?->razao_social
-                ?: $linha->cliente?->nome ?: $contexto['nome'] ?: ($dados['razao_social'] ?? '')));
+            $atual['nome'] = $atual['nome'] ?: TextoOficial::nomeEntidade((string) ($linha->participante?->razao_social ?: $linha->cliente?->razao_social
+                ?: $linha->cliente?->nome ?: $contexto['nome'] ?: ($dados['razao_social'] ?? '')), $documento);
             foreach (self::fontes($dados) as $fonte => $bloco) {
                 $resultado = ResultadoFonte::de($fonte, $bloco);
                 $anterior = $atual['fontes'][$fonte] ?? null;

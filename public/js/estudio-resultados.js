@@ -591,7 +591,7 @@
   const percentual = valor => Number.isFinite(valor) ? valor.toLocaleString("pt-BR") + "%" : valor;
   const cnpj = numero => numero ? FichaMascaras.formatar("documento", String(numero)) : "";
   function empresas(lista) {
-    return lista.map(e => ({ ...e, cnpj: cnpj(e.cnpj), nome: e.razao_social || cnpj(e.cnpj),
+    return lista.map(e => ({ ...e, cnpj: cnpj(e.cnpj), nome: nomeEstudio(e.razao_social, "PJ") || cnpj(e.cnpj),
       percentual: percentual(e.participacao), situacao: e.situacao || (e.encerrada ? "Encerrada" : "") }));
   }
 
@@ -771,7 +771,7 @@
       outras.forEach((e, i) => {
         const posicao = outras.length === 1 ? "d" : ["c", "d", "e"][i];
         const destaque = pista && e.cnpj === pista.cnpj;
-        nos.push({ nome: e.razao_social || cnpj(e.cnpj), dado: e.situacao, posicao,
+        nos.push({ nome: nomeEstudio(e.razao_social, "PJ") || cnpj(e.cnpj), dado: e.situacao, posicao,
           classe: destaque ? "empresaTeia comum" : "empresaTeia" });
         if (!pj) fios["raiz" + posicao] = "direto";
         else pessoas.forEach((p, j) => {
@@ -787,7 +787,7 @@
     const valor = String(empresa ? item.cnpj ?? "" : item.documento ?? "");
     const doc = valor.toUpperCase().replace(/[.\s/-]/g, "");
     const completo = /^(?:\d{11}|[A-Z0-9]{12}\d{2})$/.test(doc) && FichaMascaras.documentoValido(doc);
-    const nome = (empresa ? item.razao_social : item.nome) || "";
+    const nome = nomeEstudio(empresa ? item.razao_social : item.nome, empresa ? "PJ" : doc);
     const documento = completo ? FichaMascaras.formatar("documento", doc) : valor;
     return { ...item, nome, documento, tipo: empresa || doc.length === 14 ? "CNPJ" : "CPF",
       iniciais: nome.split(/\s+/).slice(0, 2).map(t => t[0]).join("").toUpperCase(),
@@ -849,7 +849,7 @@
       const sucesso = !!(totais.length || empresa);
       return {
         sucesso, totais, titulo: totais.length ? "" : empresa?.razao_social || (sucesso ? "Dados da Empresa" : "Nada Encontrado"),
-        apoio: totais.length ? tituloEstudio(empresa?.razao_social) : "", vazias: sem,
+        apoio: totais.length ? nomeEstudio(empresa?.razao_social, "PJ") : "", vazias: sem,
         dadosEmpresa: empresa && [empresa.situacao, empresa.abertura, empresa.capital, empresa.cidade, empresa.uf].some(x => x != null && x !== ""),
         empresa: { ...empresa, capital: dinheiro(empresa?.capital), ativa: /^ativa$/i.test(empresa?.situacao) ? "ativa" : "" },
         pistas: v.pistas.map(textoPista), rotuloPistas: porExtenso(v.pistas.length, "Pista"),
@@ -926,7 +926,7 @@
       const m = this.dados.detalhe.matricula;
       const lendo = ["pendente", "processando"].includes(m.status);
       const donos = m.donos.map(p => ({
-        ...p, nome: tituloEstudio(p.nome), iniciais: p.nome.trim().split(/\s+/).slice(0, 2).map(s => s[0]).join("").toUpperCase(),
+        ...p, nome: nomeEstudio(p.nome, p.documento || p.tipo_pessoa), iniciais: p.nome.trim().split(/\s+/).slice(0, 2).map(s => s[0]).join("").toUpperCase(),
       }));
       const onus = m.onus.map(o => ({
         ...o, campos: o.valor || o.desde, rotulo: tituloEstudio(o.tipo) + " em Aberto",

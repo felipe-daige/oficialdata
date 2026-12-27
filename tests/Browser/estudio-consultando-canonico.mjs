@@ -100,6 +100,12 @@ async function testar({ width, tema, reduzir = false }, lotes, executar) {
                 if (l.status === 503) return route.fulfill({ status: 503, body: "" });
                 return json(l.status);
             }
+            if (req.method() === "GET" && pathname === base + "/consultas/lote/" + l.info.id + "/resultado") {
+                const fontes = l.status.rede.alvos[0].fontes.map(f => ({ chave: f.chave, nome: f.nome, estado: f.veredito, familia: f.familia }));
+                return json({ lote: { id: l.info.id, final: true, manchete: "Resultado da Consulta" }, pessoas: [
+                    { chave: "r:1", rotulo: "Consulta", achados: [], assuntos: [{ fontes }] },
+                ] });
+            }
             if (req.method() === "GET" && pathname === base + "/consultas/lote/" + l.info.id) {
                 l.detalhes++;
                 if (l.detalheFalha) return route.fulfill({ status: 500, body: "" });
@@ -389,7 +395,8 @@ async function testarRecarga(opcoes) {
         await leituras(l);
         await conferir(nome && "sequencia-pronta");
         l.status = status(["recebida", 1, 33], ["recebida", 2, 31], ["recebida", 3, 35], true);
-        await g.locator('.passo[data-tela="simples"] .resumo').waitFor();
+        await g.locator(".rpPessoa").waitFor();
+        assert.equal(await p.evaluate(() => location.hash), "#consulta/" + l.info.id);
         assert.equal(await tela("processando:sequencia").count(), 0);
     });
 }

@@ -4,15 +4,18 @@ namespace App\Http\Controllers\Dashboard;
 
 use App\Http\Controllers\Concerns\RespondeAjax;
 use App\Http\Controllers\Controller;
+use App\Models\Investigacao;
 use App\Models\MatriculaLeitura;
 use App\Models\User;
 use App\Services\Accounts\AccountService;
 use App\Services\Cartorio\LeituraMatriculaService;
+use App\Services\Investigacao\AcervoInvestigativo;
 use App\Support\AccountContext;
 use App\Support\PdfReport;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
@@ -28,10 +31,13 @@ class MatriculaLeituraController extends Controller
 
     public function __construct(private LeituraMatriculaService $servico) {}
 
-    public function store(Request $request): JsonResponse
+    public function store(Request $request, AcervoInvestigativo $acervo): JsonResponse
     {
         abort_unless(LeituraMatriculaService::liberadoPara($this->ator()), 403);
-        $dados = $request->validate(['consulta_resultado_id' => ['required', 'integer']]);
+        $dados = $request->validate(['consulta_resultado_id' => ['required', 'integer'], 'caso_id' => ['nullable', 'integer', 'min:1']]);
+        $caso = filled($dados['caso_id'] ?? null)
+            ? Investigacao::where('user_id', app(AccountContext::class)->owner()->id)->findOrFail($dados['caso_id'])
+            : null;
 
         try {
             $leitura = $this->servico->pedir($this->ator(), (int) $dados['consulta_resultado_id'], 'resultado');
@@ -47,11 +53,34 @@ class MatriculaLeituraController extends Controller
             throw $e;
         }
 
+        if ($caso !== null) {
+            $this->vincularAoCaso($acervo, $caso, (int) $dados['consulta_resultado_id']);
+        }
+
         return response()->json([
             'success' => true,
             'leitura' => $this->paraTela($leitura),
             'html' => view('autenticado.consulta.partials._leitura-matricula', ['leitura' => $leitura])->render(),
         ]);
+    }
+
+    private function vincularAoCaso(AcervoInvestigativo $acervo, Investigacao $caso, int $resultado): void
+    {
+        try {
+            // A leitura entra no caso pela pessoa dona da matrícula consultada. Sem ela no caso, nada é
+            // atribuído: pôr a origem na raiz faria a matrícula de outra pessoa aparecer como dela.
+            $pessoa = DB::table('investigacao_pessoa as ip')->join('pessoas as p', 'p.id', '=', 'ip.pessoa_id')
+                ->join('consulta_resultados as r', fn ($j) => $j->where('r.id', $resultado)
+                    ->whereRaw("upper(regexp_replace(r.alvo_documento, '[^0-9A-Za-z]', '', 'g')) = upper(regexp_replace(p.documento, '[^0-9A-Za-z]', '', 'g'))"))
+                ->where(['ip.user_id' => $caso->user_id, 'ip.investigacao_id' => $caso->id])
+                ->value('ip.pessoa_id');
+            if ($pessoa !== null) {
+                DB::table('pessoa_origens')->insertOrIgnore($acervo->origem($caso->user_id, $pessoa, 'resultado',
+                    (string) $resultado, 'registradores_matricula', 'Matrícula Lida', $caso->id, null));
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 
     public function show(Request $request, MatriculaLeitura $leitura)

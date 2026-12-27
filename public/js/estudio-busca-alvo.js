@@ -48,7 +48,7 @@ export function instalarBusca(abrir) {
   function ficha(p) {
     const tipo = p.documento.length === 11 ? "cpf" : "cnpj";
     const documento = tipos[tipo][3] + " " + formatar({ tipo, valor: p.documento });
-    const rotulo = nome(p.nome);
+    const rotulo = nome(p.nome, p.documento);
     const avatar = rotulo ? esc(iniciais(rotulo)) : icone(tipos[tipo][2]);
     return opcao(`<span class="alvoMini">${avatar}</span>`, rotulo || documento, rotulo ? documento : "", () => abrirFicha(p.id));
   }

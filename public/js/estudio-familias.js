@@ -29,7 +29,7 @@ window.familiasEstudio = (() => {
     return Object.hasOwn(mapa, chave) ? mapa[chave] : undefined;
   }
   const definicao = familia => DEFINICOES[familia] || DEFINICOES.outras;
-  return { daFonte, definicao, titulo: familia => definicao(familia).titulo, simbolo: familia => definicao(familia).simbolo };
+  return { daFonte, definicao, ordem: Object.keys(DEFINICOES), titulo: familia => definicao(familia).titulo, simbolo: familia => definicao(familia).simbolo };
 })();
 // As famílias só organizam o que a conta pode consultar. A oferta, o preço,
 // os requisitos e a cobertura de cada chave continuam no catálogo.
@@ -130,7 +130,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
   };
   const ativo = el => el.isConnected && gaveta.el.open && !gaveta.el.classList.contains("sai");
   const documento = p => (p.documento.length === 11 ? "CPF " : "CNPJ ") + fmt(p.documento);
-  const nome = p => p.nome && FichaMascaras.normalizarDocumento(p.nome) !== p.documento ? tituloEstudio(p.nome) : "";
+  const nome = p => p.nome && FichaMascaras.normalizarDocumento(p.nome) !== p.documento ? nomeEstudio(p.nome, p.documento || p.tipo_pessoa) : "";
   const avatar = p => identidadeEstudio.avatar(identidadeEstudio.tipo(null, p.documento));
   const texto = t => String(t || "").replace(/\s*(?:·|—)\s*/g, ", ");
   const pessoa = (p, escolhida = false) => `${avatar(p)}<span class="pessoaDados">
@@ -302,6 +302,13 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
   // Tela de família de uma fonte do catálogo. A Prévia e o pedido do catálogo leem daqui.
   const familiaDoCatalogo = daFonte;
 
+  // Todas as famílias em que a fonte entra, a principal primeiro: a Base Privada é de Onde Encontrar e de Vínculos.
+  function familiasDaFonte(chave, tipo) {
+    const info = { tipo, catalogo: [{ chave }], manual: true };
+    const todas = Object.keys(familias).filter(k => familias[k].opcoes(info).some(([c]) => c === chave));
+    return [...new Set([familiaDoCatalogo(chave, tipo), ...todas].filter(Boolean))];
+  }
+
   function consultarPessoa({ pessoaId, casoId, familia, fonte, fontes, uf, municipio, titulo, rotulos, resultado, nova, motivo, motivoCaso,
     listaFontes, origem, voltar, confirmarSugestao, completar, desmarcadas, simbolo, documento, nome }) {
     if (listaFontes) {
@@ -313,7 +320,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       const grupo = familia || familiaDaFonte({ chave });
       const def = familias[grupo];
       return verResultado({
-        pessoaId, casoId, url, voltar, familia: grupo, fixa: true, simbolo: def?.simbolo || "doc",
+        pessoaId, casoId, url, voltar, familia: grupo, fixa: true, simbolo: def?.simbolo || "doc", fonte: chave || undefined,
         titulo: def?.titulo || titulo || "Resultado da Consulta", nacional: chave === nacional,
       });
     }
@@ -987,11 +994,17 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     return open(contexto, origem);
   }
 
-  // O que a conta pode consultar de uma família para este tipo de pessoa, sem depender de UF.
-  async function opcoesDe(chave, tipo) {
-    const catalogo = await api("/consultas?modo=familias&tipo_pessoa=" + tipo);
-    const disponiveis = new Set(catalogo.filter(f => !f.tipos?.length || f.tipos.includes(tipo)).map(f => f.chave));
-    return familias[chave].opcoes({ catalogo, tipo }).filter(([fonte]) => disponiveis.has(fonte))
+  // A mesma UF sugerida na Ficha quando há um endereço para o alvo.
+  async function opcoesDe(chave, tipo, pessoaId) {
+    const [catalogo, perfil] = await Promise.all([
+      api("/consultas?modo=familias&tipo_pessoa=" + tipo),
+      pessoaId && ["processos", "dividas", "certidoes"].includes(chave)
+        && daPessoa(pessoaId, "locais", () => api("/perfil/" + pessoaId, { somente_locais: true })),
+    ]);
+    const uf = estados(perfil?.rede)[0];
+    const disponiveis = new Set(catalogo.filter(f => (!f.tipos?.length || f.tipos.includes(tipo))
+      && (!f.ufs?.length || f.ufs.includes(uf))).map(f => f.chave));
+    return familias[chave].opcoes({ catalogo, tipo, uf }).filter(([fonte]) => disponiveis.has(fonte))
       .map(([fonte, titulo]) => [fonte, titulo]);
   }
 
@@ -1002,9 +1015,10 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       motivoCaso: lote.motivoCaso, parcela, destaque: parcela && "sigef_detalhes_parcela" });
   }
   return {
-    buscar, consultarPessoa, consultadas, prepararSugestao, sexoDaFicha, ofertasQuadro, familiaDaFonte, familiaDoCatalogo, opcoesDe, motivos: motivos.map(m => m.nome),
+    buscar, consultarPessoa, consultadas, prepararSugestao, sexoDaFicha, ofertasQuadro, familiaDaFonte, familiaDoCatalogo, familiasDaFonte, opcoesDe, motivos: motivos.map(m => m.nome),
     esquecer,
     titulo: chave => familias[chave].titulo,
+    definicao: chave => familias[chave] && { titulo: familias[chave].titulo, simbolo: familias[chave].simbolo },
     reabrir,
   };
 };

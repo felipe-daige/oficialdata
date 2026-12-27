@@ -43,3 +43,9 @@ const casos = [
 ];
 for (const [entrada, esperado] of casos) assert.equal(tituloEstudio(entrada), esperado, entrada);
 console.log("estudio-titulos OK", casos.length);
+
+const { nomeEstudio } = contexto;
+assert.equal(nomeEstudio(" ANA  DA SILVA ", "529.982.247-25"), "Ana da Silva");
+assert.equal(nomeEstudio(" OFICIALDATA  TECNOLOGIA LTDA ", "12.ABC.345/01DE-35"), "OFICIALDATA TECNOLOGIA LTDA");
+assert.equal(nomeEstudio("Empresa EXEMPLO S.A.", "pj_04252011000110"), "Empresa EXEMPLO S.A.");
+assert.equal(nomeEstudio("COMÉRCIO DO BRASIL S.A.", "PJ"), "COMÉRCIO DO BRASIL S.A.");

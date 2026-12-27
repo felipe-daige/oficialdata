@@ -169,8 +169,21 @@
     };
   }
 
+  const estadosFonte = {
+    Consta: { tom: "restricao", icone: "alerta" },
+    Encontrado: { tom: "info", icone: "check" },
+    "Nada Consta": { tom: "ok", icone: "check" },
+    "Em Andamento": { tom: "andamento", icone: "clock", pendencia: "andando" },
+    "Fora do Ar": { tom: "alerta", icone: "alerta", pendencia: "falhou" },
+    "Sem Emissão": { tom: "alerta", icone: "alerta", pendencia: "falhou" },
+  };
+  function estadoFonte(estado) {
+    const rotulo = estado === "Não Encontrado" ? "Nada Consta" : estado;
+    return { rotulo, ...(Object.hasOwn(estadosFonte, rotulo) ? estadosFonte[rotulo] : { tom: "neutro", icone: "info" }) };
+  }
+
   window.EstudioTela = {
     definir: (nome, Classe) => classes.set(nome, Classe), tem: nome => classes.has(nome),
-    montar, ilustrar, arte, Processando, Resultado,
+    montar, estadoFonte, ilustrar, arte, Processando, Resultado,
   };
 })();

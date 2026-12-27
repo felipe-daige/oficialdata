@@ -317,7 +317,7 @@ async function testar(width, tema, familia, variante) {
                 assert.equal(await resultado.locator(".empresas .abrirVinculo").count(), 3);
                 assert.match(await resultado.locator(".socios").innerText(), /\*\*\*\.982\.247-\*\*/);
                 assert.doesNotMatch(await resultado.locator(".socios").innerText(), /%/);
-                assert.match(await resultado.locator(".pistaVinculos").innerText(), /Marina Teles Andrade e Pedro Lima.*Ponte Projetos/);
+                assert.match(await resultado.locator(".pistaVinculos").innerText(), /Marina Teles Andrade e Pedro Lima.*PONTE PROJETOS LTDA/);
                 await resultado.locator(".socios .marcaFonte img").waitFor();
             } else if (muitos) {
                 assert.equal(await resultado.locator(".socios .destaque").count(), 15);
@@ -424,7 +424,7 @@ async function testar(width, tema, familia, variante) {
             assert.equal(await resultado.locator("h3").innerText(), "Nada Encontrado");
             assert.equal(await resultado.locator(".semResultados .linhaFonte").count(), 1);
             assert.equal(await resultado.locator(".seloData").innerText(), "21/12/2026");
-            assert.equal(await g.locator(".resultadoCompleto").getAttribute("href"), dados.lotes.semProtestos.pagina + "?fonte=protestos");
+            assert.equal(await g.locator(".resultadoCompleto").getAttribute("href"), "#consulta/" + dados.lotes.semProtestos.pagina.match(/lote\/(\d+)/)[1]);
             assert.equal(await g.locator(".pe a").getAttribute("href"), "#perfil/" + pessoaId);
             assert.equal(await p.locator(".pil").count(), 0);
             assert.ok(!chamadas.some(path => path.endsWith("/cotar")));
