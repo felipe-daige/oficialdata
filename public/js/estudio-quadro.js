@@ -804,9 +804,17 @@ export function createBoard({
         // Medir juntos antes de posicionar. Um cargo comprido, uma matrícula
         // ou uma segunda linha de selos aumentam a altura da linha inteira.
         for (const [id, el] of cards) sizes.set(id, { w: el.offsetWidth, h: el.offsetHeight });
+        // Quem foi arrastado fica onde a pessoa deixou. O cartão automático que cairia
+        // em cima dele desce até a primeira vaga livre. Devolve onde o cartão termina.
+        const salva = id => active.layout.posicoes?.[positionKey(id)];
+        const arrastados = [...cards.keys()].filter(salva).map(id => ({ ...salva(id), ...sizes.get(id) })).sort((a, b) => a.y - b.y);
         const position = (id, x, y) => {
-            coords[id] = active.layout.posicoes?.[positionKey(id)] || { x, y };
+            const { w, h } = sizes.get(id), fixa = salva(id);
+            if (!fixa) for (const a of arrastados)
+                if (x < a.x + a.w && a.x < x + w && y < a.y + a.h && a.y < y + h) y = a.y + a.h + 10;
+            coords[id] = fixa || { x, y };
             place(cards.get(id));
+            return y + h;
         };
         const left = [], right = [];
         for (const { key } of groups) {
@@ -816,9 +824,7 @@ export function createBoard({
         const rows = Math.max(2, left.length, right.length);
         let bottom = 0, free = 0;
         for (let i = 0; i < rows; i++) {
-            if (left[i]) position(left[i], 0, bottom);
-            if (right[i]) position(right[i], 660, bottom);
-            bottom += Math.max(156, sizes.get(left[i])?.h || 0, sizes.get(right[i])?.h || 0) + 10;
+            bottom = Math.max(bottom + 156, left[i] ? position(left[i], 0, bottom) : 0, right[i] ? position(right[i], 660, bottom) : 0) + 10;
             if (left[i]) free = bottom;
         }
         position(focusId, 340, Math.round((bottom - 10 - sizes.get(focusId).h) / 2));
@@ -826,14 +832,12 @@ export function createBoard({
         // Aproveitar a coluna livre antes de abrir linhas para outras pessoas.
         let i = 0;
         while (i < people.length && free + sizes.get(people[i]).h <= bottom) {
-            position(people[i], 10, free);
-            free += sizes.get(people[i]).h + 10;
+            free = position(people[i], 10, free) + 10;
             i++;
         }
         for (; i < people.length; i += 3) {
             const row = people.slice(i, i + 3);
-            row.forEach((id, j) => position(id, 70 + j * 270, bottom));
-            bottom += Math.max(...row.map(id => sizes.get(id).h)) + 10;
+            bottom = Math.max(...row.map((id, j) => position(id, 70 + j * 270, bottom))) + 10;
         }
         visible.forEach((o, j) => position(topicId(o.chave), (4 - visible.length) * 117.5 + j * 235, bottom + 17));
     }
