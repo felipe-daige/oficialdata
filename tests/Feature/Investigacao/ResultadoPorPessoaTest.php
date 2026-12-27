@@ -210,8 +210,15 @@ it('manchete conta os achados do lote', function () {
         ['alvo_documento' => '52998224725', 'resultado_dados' => ['protestos' => resultadoPorPessoaProtesto()]],
     ]);
 
+    $doisLimpos = resultadoPorPessoaLote($u, ['protestos'], [
+        ['alvo_documento' => '52998224725', 'resultado_dados' => ['protestos' => ['registros' => []]]],
+        ['alvo_documento' => '11144477735', 'resultado_dados' => ['protestos' => ['registros' => []]]],
+    ]);
+
     $lido = $servico->ler($dois);
 
+    // Ninguém pedindo cuidado não vira "0 de 2 Pessoas Pedem Cuidado".
+    expect($servico->ler($doisLimpos)['lote']['manchete'])->toBe('Nada de Atenção');
     expect($lido['lote']['manchete'])->toBe('2 de 2 Pessoas Pedem Cuidado')
         ->and($lido['lote']['achados'])->toBe(4)
         ->and($lido['lote']['apoio'])->toBe('Consulta nº '.number_format($dois->id, 0, ',', '.').', 2 fontes, 4 pontos de atenção')
