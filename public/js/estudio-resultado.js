@@ -414,9 +414,12 @@
       const inventario = { valor: b.quantidade ? plural(b.quantidade, "Bem", "Bens") : faixa(b, "Nenhum"),
         conta: b.quantidade || undefined, tom: b.quantidade ? "info" : "neutro", apoio: frases.format(b.locais || []),
         oculta: !b.buscou && !b.quantidade };
+      // Uma fonte de dívida sem resposta deixa o valor aberto: o apoio diz quantas faltam.
+      const faltam = d.respondeu && d.sem_resposta ? plural(d.sem_resposta, "Fonte Sem Resposta", "Fontes Sem Resposta") : null;
       const dividas = { valor: Number.isFinite(d.centavos) ? reais(d.centavos)
-        : d.quantidade ? plural(d.quantidade, "Registro", "Registros") : faixa(d, "Nenhuma"),
-        centavos: d.centavos ?? undefined, tom: d.quantidade ? "restricao" : "neutro", apoio: frases.format(d.origens || []),
+        : d.quantidade ? plural(d.quantidade, "Registro", "Registros") : faixa(d, faltam ? "Nenhuma Até Agora" : "Nenhuma"),
+        centavos: d.centavos ?? undefined, tom: d.quantidade ? "restricao" : "neutro",
+        apoio: frases.format([...(d.origens || []), ...(faltam ? [faltam] : [])]),
         oculta: !d.buscou && !d.quantidade };
       const limpo = !p.achados.length && { tom: cobertura.completo ? "limpo" : "neutro", icone: cobertura.completo ? "limpo" : "info",
         texto: cobertura.completo ? total === 1 ? "Nada de atenção na fonte consultada" : "Nada de atenção nas " + plural(total, "fonte", "fontes")
@@ -525,6 +528,7 @@
         const sinal = AbortSignal.any([leitura.signal, AbortSignal.timeout(8000)]);
         try {
           const status = await lerStatus(estado.id, sinal);
+          estado.falhas = 0;
           const fontes = status?.rede?.alvos;
           if (!vivo() || estado.leitura !== leitura || !fontes?.length) return;
           const revisao = JSON.stringify(fontes.map(a => a.fontes?.map(f => [f.chave, f.estado, f.desfecho, f.veredito, f.em])));
@@ -569,8 +573,12 @@
           gaveta.pe(rodape(estado, estado.verLote ? null : depois));
           if (menu) pe.querySelector(".rpMais").click();
           if (foco) [...pe.querySelectorAll("button, a")].find(el => el.textContent === foco.textContent)?.focus({ preventScroll: true });
-        } catch { /* A última resposta confirmada continua visível. */ }
-        finally { if (estado.leitura === leitura && vivo()) acompanhar(estado); }
+        } catch (erro) {
+          // A última resposta confirmada continua visível. Recusa do servidor (404, 419) não se repete
+          // para sempre: depois de três seguidas, a gaveta para de acompanhar. Rede lenta não conta.
+          if (!["AbortError", "TimeoutError"].includes(erro?.name)) estado.falhas = (estado.falhas || 0) + 1;
+        }
+        finally { if (estado.leitura === leitura && vivo() && (estado.falhas || 0) < 3) acompanhar(estado); }
       }, Date.now() - estado.desde >= 120000 ? 5000 : 1500);
     }
 
