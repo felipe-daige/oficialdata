@@ -54,7 +54,7 @@ async function conferirCaixas(p, seletores) {
                 }
                 if (preservar && (estilo.textOverflow === "ellipsis" || el.scrollWidth > el.clientWidth ||
                     el.scrollHeight > el.clientHeight)) {
-                    problemas.push([el.className, "Conteúdo Principal Cortado", texto]);
+                    problemas.push([el.className, "Conteúdo Principal Cortado", texto, el.scrollWidth, el.clientWidth, estilo.fontSize]);
                 } else if (texto && el.clientWidth && el.scrollWidth > el.clientWidth + 1 &&
                     (!el.matches(".odReticencias") || estilo.textOverflow !== "ellipsis" || estilo.overflowX !== "hidden")) {
                     problemas.push([el.className, "Texto Sem Reticências", texto]);
@@ -66,12 +66,22 @@ async function conferirCaixas(p, seletores) {
     assert.deepEqual(problemas, []);
 }
 
+async function conferirFaixas(p, seletor) {
+    const faixasVazias = await p.locator(seletor).evaluateAll(linhas => [
+        ".odLinhaRotulo", ".odLinhaFato", ".odLinhaDetalhe", ".odLinhaFonte", ".odLinhaSelos",
+    ].filter(classe => {
+        const campos = linhas.flatMap(linha => [...linha.querySelectorAll(classe)]);
+        return campos.length && campos.every(campo => !campo.textContent.trim());
+    }));
+    assert.deepEqual(faixasVazias, [], seletor + " reserva uma faixa vazia em todos os registros");
+}
+
 async function medir(p, width, tema) {
     const medidas = await p.evaluate(seletores => Object.fromEntries(Object.entries(seletores).map(([nome, seletor]) => [
         nome, [...document.querySelectorAll(seletor)].map(e => [e.offsetHeight, e.offsetWidth]),
     ])), grupos);
     console.log(width, tema, JSON.stringify(medidas));
-    const alturaLinha = width === 390 ? 96 : 72;
+    const alturaPergunta = width === 390 ? 96 : 72;
     for (const [nome, grupo] of Object.entries(medidas)) {
         assert.ok(grupo.length, nome);
         assert.equal(new Set(grupo.map(([h]) => h)).size, 1, nome + " varia em altura");
@@ -79,13 +89,22 @@ async function medir(p, width, tema) {
             assert.ok(Math.max(...grupo.map(([, w]) => w)) - Math.min(...grupo.map(([, w]) => w)) <= 1, nome + " varia em largura");
         }
         if (["perguntas", "itens", "proxima", "esperando", "pistas", "rastro", "notas"].includes(nome)) {
-            assert.equal(grupo[0][0], alturaLinha, nome);
+            assert.equal(grupo[0][0], nome === "perguntas" ? alturaPergunta : 72, nome);
+            await conferirFaixas(p, grupos[nome]);
         }
     }
     assert.equal(medidas.chips[0][0], 44);
-    assert.equal(medidas.tempo[0][0], 96);
-    const linhas = await p.locator(".rsmPerg .odLinhaDados").evaluateAll(els => els.map(el => getComputedStyle(el).gridTemplateRows));
-    assert.ok(linhas.every(faixas => faixas === "22px 20px"), "As linhas de fato e detalhe ficam reservadas");
+    if (width === 390) assert.equal(medidas.tempo[0][0], 72);
+    const titulosDosFatos = await p.locator(".rsmEventoTitulo").evaluateAll(els => els.map(el => {
+        const texto = document.createRange();
+        texto.selectNodeContents(el);
+        const linhas = new Set([...texto.getClientRects()].map(retangulo => retangulo.top)).size;
+        return { linhas, altura: el.offsetHeight };
+    }));
+    assert.ok(titulosDosFatos.every(({ altura }) => altura <= 20 * Math.max(...titulosDosFatos.map(e => e.linhas))),
+        "A Linha do Tempo só reserva a segunda linha se algum título a usa");
+    const fontesDosValores = await p.locator(".rsmValor").evaluateAll(els => els.map(el => getComputedStyle(el).fontSize));
+    assert.equal(new Set(fontesDosValores).size, 1, "Os cartões devem usar o mesmo tamanho de texto");
     assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     await conferirCaixas(p, Object.values(grupos).join(", "));
 }
@@ -93,6 +112,15 @@ async function medir(p, width, tema) {
 async function conferirConteudo(p, width) {
     const bens = p.locator('.rsmPerg[data-familia="bens"]');
     assert.equal(await bens.locator(".odLinhaRotulo").innerText(), "O que ele tem?");
+    assert.doesNotMatch(await bens.locator(".odLinhaDetalhe").innerText(), /Fonte Sem Resposta/i);
+    const alinhados = await p.locator(".rsmItem").evaluateAll(els => els.every(el => {
+        const titulo = el.querySelector(".odLinhaRotulo").getBoundingClientRect();
+        const detalhe = el.querySelector(".odLinhaDetalhe").getBoundingClientRect();
+        const selo = el.querySelector(".rsmSelo")?.getBoundingClientRect();
+        return Math.abs(titulo.left - detalhe.left) <= 1 && detalhe.top - titulo.bottom <= 1 &&
+            (innerWidth <= 720 || !selo || Math.abs(titulo.top - selo.top) <= 4);
+    }));
+    assert.ok(alinhados, "Título e detalhe da Conclusão empilhados e selo alinhado no desktop");
     assert.match(await bens.getAttribute("title"), /Só 5 estados/);
     const meta = bens.locator(".odLinhaMeta");
     assert.deepEqual(await meta.locator(".rsmSelo").allTextContents(), ["Novo", "Sem Resposta", "+1"]);
@@ -106,6 +134,8 @@ async function conferirConteudo(p, width) {
     await p.locator(".rsmRastroTodos").click();
     assert.equal(await p.locator(".rsmRastroItem").count(), leitura.rastro.length);
     await conferirCaixas(p, ".rsmRastroItem");
+    await conferirFaixas(p, ".rsmRastroItem");
+    assert.equal(await p.locator(".rsmRastroItem .odLinhaFato").count(), 0);
     await p.locator(".rsmRastroTodos").click();
 
     const gaveta = p.locator("dialog.gaveta[open]");
@@ -145,10 +175,16 @@ async function conferirConteudo(p, width) {
     await evento.click();
     assert.match(await gaveta.getByRole("heading").innerText(), /Execução de Título Extrajudicial/i);
     await fechar();
-    await p.locator('.rsmNumero [data-rsm="valor"]').click();
-    assert.equal(await p.inputValue("#rsmValorCampo"), "R$ 1.000.000.000,00");
-    await p.keyboard.press("Escape");
+    const divida = p.locator(".rsmNumero").filter({ has: p.locator('[data-rsm="valor"]') });
+    assert.equal(await divida.locator(".rsmValor").innerText(), "R$ 999.999.999.999,99");
+    assert.equal(await divida.locator(".rsmNumeroApoio").innerText(), "Editar");
+    await divida.locator('[data-rsm="valor"]').click();
+    assert.equal(await p.inputValue("#rsmValorCampo"), "R$ 999.999.999.999,99");
+    await p.locator("#rsmValorCampo").fill("100000000000");
+    await p.locator(".rsmValorForm").getByRole("button", { name: "Salvar" }).click();
     await p.locator("#rsmValorCampo").waitFor({ state: "detached" });
+    assert.equal(await divida.locator(".rsmValor").innerText(), "R$ 1.000.000.000,00");
+    assert.equal(await divida.locator(".rsmNumeroApoio").innerText(), "Editar");
     await p.locator('.rsmTarefa [data-act="task"]').click();
     assert.equal(await gaveta.locator("textarea").inputValue(), tarefa);
     await fechar();
@@ -159,7 +195,7 @@ async function conferirConteudo(p, width) {
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 try {
-    for (const width of [1440, 768, 390]) {
+    for (const width of [390, 768, 1440]) {
         for (const tema of ["light", "dark"]) {
             const p = await browser.newPage({ viewport: { width, height: 960 }, hasTouch: width === 390, reducedMotion: "reduce" });
             p.setDefaultTimeout(10000);
@@ -173,6 +209,10 @@ try {
                 if (pathname === base + "/resumo/1") return r.fulfill({ json: caso });
                 if (pathname === base + "/resumo/1/ligacoes") return r.fulfill({ json: { rede, pistas, fichas, pessoas: {} } });
                 if (pathname === base + "/resumo/1/linha") return r.fulfill({ json: linhaInteira });
+                if (pathname === base + "/caso/1" && r.request().method() === "PATCH") {
+                    assert.equal(r.request().postDataJSON().valor_divida, 100000000000);
+                    return r.fulfill({ json: { valor_divida: { centavos: 100000000000 } } });
+                }
                 if (pathname === base + "/consultas") return r.fulfill({ json: [] });
                 return r.abort();
             });
@@ -185,18 +225,19 @@ try {
             }
             await p.locator(".rsmPista").last().waitFor();
             await medir(p, width, tema);
-            await conferirConteudo(p, width);
             if (width !== 768) {
                 for (const [bloco, seletor] of Object.entries({
                     sabemos: "#rsmTSabemos >> xpath=../..", conclusao: ".rsmConclusao",
-                    tempo: "#rsmTTempo >> xpath=../..", rastro: '[aria-label="Rastro do Caso"]',
+                    rastro: '[aria-label="Rastro do Caso"]',
+                    ...(width === 390 ? { tempo: "#rsmTTempo >> xpath=../.." } : {}),
                 })) {
                     await p.locator(seletor).screenshot({
                         path: join(pasta, bloco + "-" + width + "-" + tema + ".png"),
-                        style: "#studioHeader { visibility: hidden }",
+                        style: "#studioHeader, body > #menu { visibility: hidden }",
                     });
                 }
             }
+            await conferirConteudo(p, width);
             assert.deepEqual(erros, []);
             await p.close();
             console.log(width, tema, "Medidas, Conteúdo Principal, Selos e Gavetas OK");

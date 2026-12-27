@@ -43,7 +43,7 @@ leitura.rastro = [
     { tipo: "caso_criado", titulo: "Caso Criado", quando: "20/12/2026 08:00" },
 ];
 leitura.perguntas.push({ ...leitura.perguntas[0], familia: "certidoes", icone: "certificado",
-    pergunta: "Há certidão positiva?", fato: "Sem Resposta de 1 Fonte", detalhe: "", tom: "neutro", fonte: null, novo: false,
+    pergunta: "Há certidão positiva?", fato: "1 Fonte", fato_completo: "Sem Resposta de 1 Fonte", detalhe: "", tom: "neutro", fonte: null, novo: false,
     sem_resposta: 1, selo: "Sem Resposta", consultas: [{ nome: "Receita Federal", estado: "Fora do Ar", fonte: "cnd_federal", prova: null }] });
 leitura.perguntas.push({ ...leitura.perguntas[0], familia: "bens", icone: "casa",
     pergunta: "O que ele tem?", fato: "1 imóvel transferido", detalhe: "", novo: false, fonte: "Registro de Imóveis", consultas: [] });
@@ -137,7 +137,8 @@ async function cenario(width, tema) {
     };
     const certidoes = p.locator('[data-rsm="pergunta"][data-familia="certidoes"]');
     await certidoes.scrollIntoViewIfNeeded();
-    assert.match(await certidoes.innerText(), /Sem Resposta de 1 Fonte/);
+    assert.equal(await certidoes.locator(".odLinhaFato").innerText(), "1 Fonte");
+    assert.equal(await certidoes.locator(".rsmSelo").innerText(), "Sem Resposta");
     await print("card-sem-resposta");
     await certidoes.click();
     await gaveta.locator("button[data-fonte=cnd_federal]").first().waitFor();

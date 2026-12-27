@@ -601,9 +601,10 @@ it('leva falhas com e sem bloco para as duas listas de perguntas e para as respo
     $leitura = app(App\Services\Investigacao\LeituraDoCaso::class)->resumo($this->caso);
     $perguntas = collect($leitura['perguntas'])->keyBy('familia');
     $outras = collect($leitura['mais_perguntas'])->keyBy('familia');
-    expect($perguntas['dividas']['fato'])->toBe('Sem Resposta de 1 Fonte')
+    expect($perguntas['dividas']['fato'])->toBe('1 Fonte')
+        ->and($perguntas['dividas']['fato_completo'])->toBe('Sem Resposta de 1 Fonte')
         ->and($perguntas['certidoes']['tom'])->toBe('neutro')
-        ->and($outras['localizar']['fato'])->toBe('Sem Resposta de 1 Fonte')
+        ->and($outras['localizar']['fato'])->toBe('1 Fonte')
         ->and($outras['localizar']['consultas'][0]['fonte'])->toBe('cadastro_quod');
 
     $dossie = app(App\Services\Investigacao\DossieCaso::class);
@@ -661,7 +662,7 @@ it('gera a leitura legível com nomes longos, doze processos, seis bens e cinco 
     CertidaoPedido::create(['user_id' => $this->user->id, 'alvo_tipo' => 'participante', 'alvo_documento' => $this->caso->alvo_documento,
         'tipo' => 'certidao_trf', 'entrega' => 'email', 'estado' => CertidaoPedido::SOLICITADA, 'solicitado_em' => now()]);
 
-    $resumo = resumoDoCaso($this->caso, $visto, ['centavos' => 100000000000, 'por' => $this->user->id, 'em' => now()->toIso8601String()]);
+    $resumo = resumoDoCaso($this->caso, $visto, ['centavos' => 99_999_999_999_999, 'por' => $this->user->id, 'em' => now()->toIso8601String()]);
     $linhaInteira = app(LeituraDoCaso::class)->linhaInteira($this->caso);
     if (getenv('ESTUDIO_RESUMO_EXEMPLO')) {
         $fichas = DB::table('pessoas')->where('user_id', $this->user->id)->get(['id', 'nome', 'documento']);
@@ -673,6 +674,8 @@ it('gera a leitura legível com nomes longos, doze processos, seis bens e cinco 
         ->and($perguntas['bens']['fato'])->toBe('2 Imóveis, 2 Veículos')
         ->and($perguntas['bens'])->toMatchArray(['novo' => true, 'sem_resposta' => 1])
         ->and($perguntas['bens']['alcance']['texto'])->toBe('Só 5 estados foram pesquisados.')
+        ->and($perguntas['bens']['detalhe'])->not->toContain('Fonte Sem Resposta')
+        ->and($perguntas['bens']['detalhe_completo'])->toContain('1 Fonte Sem Resposta')
         ->and($perguntas['localizar']['fato'])->toBe('Endereço Localizado')
         ->and($perguntas['localizar']['fato_completo'])->toContain($endereco)
         ->and(array_sum(array_map('count', $resumo['bens'])))->toBe(6)
@@ -685,8 +688,9 @@ it('gera a leitura legível com nomes longos, doze processos, seis bens e cinco 
     }
 
     $numeros = $resumo['conclusao']['numeros'];
-    expect($numeros[0])->toMatchArray(['valor' => '1.000.000.000,00', 'valor_completo' => 'R$ 1.000.000.000,00', 'apoio' => 'Em Reais']);
-    foreach ($numeros as $numero) {
+    expect($numeros[0]['valor'])->toBe('R$ 999.999.999.999,99')
+        ->and($numeros[0])->not->toHaveKey('apoio');
+    foreach (array_slice($numeros, 1) as $numero) {
         expect(mb_strlen($numero['valor']))->toBeLessThanOrEqual(18);
     }
     foreach ($resumo['conclusao']['itens'] as $item) {

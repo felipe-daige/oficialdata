@@ -148,11 +148,16 @@ final class LeituraDoCaso
     private static function itemConclusao(array $a): array
     {
         $detalhe = $a['detalhe_resumo'] ?? $a['detalhe'];
+        $titulo = $a['titulo_resumo'];
+        $selo = $a['selo'];
+        if ($selo && (mb_stripos(' '.$titulo.' ', ' '.$selo.' ') !== false || $titulo === 'Protesto Registrado')) {
+            $selo = null;
+        }
 
         return self::limitarCampos([
-            'icone' => $a['icone'], 'titulo' => $a['titulo_resumo'], 'titulo_completo' => $a['titulo'],
+            'icone' => $a['icone'], 'titulo' => $titulo, 'titulo_completo' => $a['titulo'],
             'detalhe' => $detalhe, 'detalhe_completo' => $a['detalhe'],
-            'selo' => $a['selo'], 'tom' => $a['tom'], 'prova' => $a['anexo'],
+            'selo' => $selo, 'tom' => $a['tom'], 'prova' => $a['anexo'],
         ], ['detalhe' => 70]);
     }
 
@@ -209,6 +214,15 @@ final class LeituraDoCaso
     {
         $inteiro = array_intersect_key($resposta, ['fato' => true, 'detalhe' => true]);
         $texto = $inteiro;
+        if ($n = $resposta['sem_resposta']) {
+            $aviso = DossieCaso::quantos($n, 'Fonte Sem Resposta', 'Fontes Sem Resposta').'. ';
+            if (str_starts_with($texto['detalhe'], $aviso)) {
+                $texto['detalhe'] = substr($texto['detalhe'], strlen($aviso));
+            }
+            if ($resposta['selo'] === 'Sem Resposta') {
+                $texto['fato'] = DossieCaso::quantos($n, 'Fonte', 'Fontes');
+            }
+        }
         $nomes = [];
         if ($familia === 'vinculos') {
             $participacoes = (array) ($blocos['participacao_societaria']['bloco']['participacoes'] ?? []);
@@ -295,17 +309,7 @@ final class LeituraDoCaso
 
     private static function numeroEmReais(string $rotulo, int $centavos, string $tom = 'neutro', ?string $acao = null): array
     {
-        $quantia = number_format($centavos / 100, 2, ',', '.');
-        $valor = 'R$ '.$quantia;
-
-        if (mb_strlen($valor) <= 18) {
-            return self::numero($rotulo, $valor, $tom, $acao);
-        }
-        if (mb_strlen($quantia) <= 18) {
-            return self::numero($rotulo, $valor, $tom, $acao, $quantia, 'Em Reais');
-        }
-
-        return self::numero($rotulo, $valor, $tom, $acao, '≈ R$ '.number_format($centavos / 100_000_000_000_000, 1, ',', '.').' Tri');
+        return self::numero($rotulo, 'R$ '.number_format($centavos / 100, 2, ',', '.'), $tom, $acao);
     }
 
     private function numerosDaCobranca(array $pecas, ?array $valorDivida): array

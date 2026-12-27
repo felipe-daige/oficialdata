@@ -534,6 +534,7 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 
 ### Log de progresso
 
+- 27/12/2026 | [x] Conclusão e Rastro empilham título e detalhe na mesma coluna. Cada bloco reserva apenas as faixas que usa. Os selos têm informação própria e os cartões mostram dinheiro com R$ e centavos.
 - 27/12/2026 | [x] Resumo do Caso com linhas de 72/96 px e espaço reservado para fato, detalhe, fonte e selos. Perguntas, números e títulos curtos são exibidos por inteiro. A prova visual usa o JSON gerado por Pest e verifica 1440, 768 e 390 px nos dois temas.
 - 27/12/2026 | [x] Resumo do Caso com linhas de dado de 64/88 px, cartões de 88 px e chips de 44 px. A gaveta de pergunta reúne o alcance, a ação de ampliação ou a espera, e as fontes com linhas de 72 px. A prévia compacta da conclusão e da linha do tempo preserva o texto inteiro na gaveta. Medidas conferidas em `tests/Browser/estudio-resumo-uniforme.mjs`.
 

@@ -395,35 +395,42 @@ strong {
     font-size: 16px;
     line-height: 20px;
 }
+#odstudio .odLinhaEmpilhada {
+    grid-template-columns: 32px minmax(0, 1fr) 240px 18px;
+    grid-template-rows: 20px auto;
+    grid-template-areas: "icone rotulo meta seta" "icone dados meta seta";
+    align-content: center;
+}
+.odLinhaEmpilhada .odLinhaMeta { align-self: start; }
 .odLinhaIcone { grid-area: icone; display: grid; place-items: center; }
 .odLinhaRotulo { grid-area: rotulo; min-width: 0; white-space: nowrap; font-weight: 600; }
-.odLinhaDados { grid-area: dados; display: grid; grid-template-rows: 22px 20px; min-width: 0; }
-.odLinhaFato { min-width: 0; white-space: nowrap; }
-.odLinhaDetalhe { font-size: 14px; color: var(--sub); }
+.odLinhaDados { grid-area: dados; display: grid; min-width: 0; }
+.odLinhaFato { min-height: 22px; min-width: 0; white-space: nowrap; }
+.odLinhaDetalhe { min-height: 20px; font-size: 14px; color: var(--sub); }
 .odLinhaMeta {
     grid-area: meta;
     display: grid;
-    grid-template-rows: 20px 24px;
     align-items: center;
     min-width: 0;
     font-size: 14px;
     line-height: 20px;
     color: var(--sub);
 }
-.odLinhaFonte { min-width: 0; white-space: nowrap; }
-.odLinhaSelos { display: flex; align-items: center; gap: 6px; }
+.odLinhaFonte { min-height: 20px; min-width: 0; white-space: nowrap; }
+.odLinhaSelos { display: flex; min-height: 24px; align-items: center; gap: 6px; }
 .odLinhaAcao { grid-area: meta; justify-self: end; }
 .odLinhaSeta { grid-area: seta; display: grid; place-items: center; color: var(--sub); }
 .odLinhaSeta > svg { width: 18px; height: 18px; }
 @media (max-width: 720px) {
     #odstudio .odLinha {
         grid-template-columns: 32px minmax(0, 1fr) 18px;
-        grid-template-rows: 20px 42px 24px;
+        grid-template-rows: 20px auto auto;
         grid-template-areas: "icone rotulo seta" "icone dados seta" "icone meta seta";
         align-content: center;
-        gap: 1px 8px;
-        height: 96px;
+        gap: 0 8px;
+        height: 72px;
     }
+    #odstudio .odLinha:has(.odLinhaFato + .odLinhaDetalhe) { height: 96px; }
     .odLinhaRotulo { font-size: 14px; }
     .odLinhaMeta { display: flex; gap: 6px; }
     .odLinhaSelos { flex: none; order: -1; }
