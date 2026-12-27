@@ -363,3 +363,31 @@ it('devolve a contagem se a dívida não traz valor e distingue fonte pendente d
         ->and($p['inventario']['buscou'])->toBeFalse()
         ->and($fonte)->toHaveKey('familia', null);
 });
+
+it('fonte de dívida sem resposta deixa a faixa em aberto', function () {
+    $lote = resultadoPorPessoaLote($this->titular->id, ['protestos', 'pgfn_devedores'], [
+        ['alvo_documento' => '52998224725', 'resultado_dados' => [
+            'protestos' => resultadoPorPessoaProtesto(),
+            'pgfn_devedores' => ['status_consulta' => 'EM_ANDAMENTO'],
+        ]],
+    ]);
+    $d = app(ResultadoPorPessoa::class)->ler($lote)['pessoas'][0]['dividas'];
+
+    expect($d['respondeu'])->toBeTrue()
+        ->and($d['sem_resposta'])->toBe(1)
+        ->and($d['centavos'])->toBe(230000);
+});
+
+it('total zerado com registros do CADIN cai para a contagem', function () {
+    $lote = resultadoPorPessoaLote($this->titular->id, ['cadin_nacional'], [
+        ['alvo_documento' => '52998224725', 'resultado_dados' => ['cadin_nacional' => [
+            'status' => 'Positiva', 'nada_consta' => false, 'total_registros' => 2, 'valor_total' => 'R$ 0,00',
+            'registros' => [['origem' => 'Receita Federal'], ['origem' => 'INSS']],
+        ]]],
+    ]);
+    $d = app(ResultadoPorPessoa::class)->ler($lote)['pessoas'][0]['dividas'];
+
+    expect($d['centavos'])->toBeNull()
+        ->and($d['quantidade'])->toBe(2)
+        ->and($d['sem_resposta'])->toBe(0);
+});
