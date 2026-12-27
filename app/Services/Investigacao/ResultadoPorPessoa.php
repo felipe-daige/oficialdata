@@ -2,10 +2,12 @@
 
 namespace App\Services\Investigacao;
 
+use App\Http\Controllers\Dashboard\EstudioController;
 use App\Models\ConsultaLote;
 use App\Models\ConsultaResultado;
 use App\Models\Pessoa;
 use App\Models\User;
+use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Services\Cartorio\LeituraMatricula;
 use App\Services\Consultas\Cartorio\DocumentoSemRequerente;
 use App\Support\AccountContext;
@@ -144,6 +146,7 @@ final class ResultadoPorPessoa
         $lidas = [];
         foreach (Ficha::escolherRespostas($historico) as $fonte => $h) {
             if ($r = Ficha::resultadoDaFonte($fonte, $h)) {
+                $r['logo'] = $this->logo($fonte);
                 $lidas[] = ['chave' => $fonte, 'h' => $h, 'r' => $r, 'assunto' => Ficha::assuntoDa($fonte, $pj) ?? 'outras'];
             }
         }
@@ -498,5 +501,20 @@ final class ResultadoPorPessoa
     private static function contar(int $n, string $um, string $varios): string
     {
         return number_format($n, 0, ',', '.').' '.($n === 1 ? $um : $varios);
+    }
+
+    /** @var array<string, ?string> */
+    private array $logos = [];
+
+    /**
+     * A logo do órgão como o resto do Estúdio a mostra: caminho servido em /images/orgaos.
+     * A ficha do PDF devolve a mesma logo embutida (data URI), que a tela não carrega.
+     */
+    private function logo(string $fonte): ?string
+    {
+        $chave = Str::before($fonte, ':');
+
+        return $this->logos[$chave] ??= app(EstudioController::class)
+            ->marcaFonte(app(CatalogoFontesAvulsas::class), $chave)['logo'];
     }
 }
