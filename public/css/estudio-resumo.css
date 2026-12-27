@@ -340,18 +340,14 @@
 #odstudio .rsmSemDocAcoes { padding: 0 20px 16px; }
 
 /* Próxima Ação e Esperando. */
-#odstudio .rsmProxima { display: flex; flex-direction: column; gap: 8px; }
-#odstudio .rsmTarefa {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 12px 16px;
-    padding: 14px 16px;
-    border: 1px solid var(--r-asb);
-    border-radius: 10px;
-    background: var(--r-as);
-}
-#odstudio .rsm .rsmCheck { width: 44px; height: 44px; margin: -9px -6px -9px -9px; padding: 0; flex: none; }
+#odstudio .rsmProxima { display: grid; gap: 8px; }
+#odstudio .rsm .rsmTarefa,
+#odstudio .rsm .rsmEspera { padding-inline: 12px; border: 1px solid var(--r-pauta); border-radius: 10px; }
+#odstudio .rsm .rsmTarefa { border-color: var(--r-asb); background: var(--r-as); }
+#odstudio .rsm .rsmTarefa .odLinhaValor { font-weight: 600; }
+#odstudio .rsm .rsmEspera { background: var(--r-faixa); }
+#odstudio .rsmTarefa .odLinhaMeta { justify-content: flex-end; overflow: visible; }
+#odstudio .rsm .rsmCheck { width: 44px; height: 44px; margin-inline: -6px; padding: 0; }
 #odstudio .rsm .rsmCheck::before {
     content: "";
     width: 26px;
@@ -362,13 +358,10 @@
 }
 #odstudio .rsm .rsmCheck:hover { background: none; }
 #odstudio .rsm .rsmCheck:hover::before { border-color: var(--r-link); }
-#odstudio .rsmTarefaTexto { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
-#odstudio .rsmRotulo { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--r-azs); }
-#odstudio .rsm .rsmRotulo svg { width: 16px; height: 16px; }
-#odstudio .rsm .rsmSemTarefa { font-weight: 500; color: var(--r-ts); }
-#odstudio .rsmEspera { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 10px; background: var(--r-faixa); font-size: 14px; color: var(--r-ts); }
-#odstudio .rsm .rsmEspera svg { flex: none; color: var(--r-ts); }
-#odstudio .rsmEspera b { color: var(--r-tinta); }
+@media (max-width: 720px) {
+    #odstudio .rsmTarefa { grid-template-columns: 32px minmax(0, 1fr) 80px; }
+    #odstudio .rsmTarefa .odLinhaMeta { grid-area: seta; }
+}
 
 /* O Que Já Sabemos: uma linha por pergunta. */
 #odstudio .rsmPerguntas { display: flex; flex-direction: column; }

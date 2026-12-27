@@ -368,16 +368,19 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
 
     function proxima(c, l) {
         const tarefa = c.layout.tarefa;
-        const encerrado = c.layout.situacao === "concluido";
-        const espera = (l?.esperando || []).map((e) => `<div class="rsmEspera">${ico("ampulheta")}<span><b>Esperando:</b>
-            ${esc(e.titulo)}, desde ${esc(e.desde)}. ${esc(e.detalhe)}</span></div>`).join("");
-        return `<div class="rsmProxima">
-            <div class="rsmTarefa">
-                ${tarefa ? '<button type="button" class="rsmCheck" data-rsm="feita" aria-label="Marcar como Feita"></button>' : ""}
-                <div class="rsmTarefaTexto"><span class="rsmRotulo">${ico("bandeira")}${encerrado ? "Encerramento" : "Próxima Ação"}</span>
-                    <b${tarefa ? "" : ' class="rsmSemTarefa"'}>${esc(tarefa || "Defina o próximo passo do caso.")}</b></div>
-                <button type="button" class="rsmBotao${tarefa ? "" : " rsmPrimario"}" data-act="task" aria-haspopup="dialog">${tarefa ? "Editar" : "Definir"}</button>
-            </div>${espera}</div>`;
+        const rotulo = c.layout.situacao === "concluido" ? "Encerramento" : "Próxima Ação";
+        const texto = tarefa || "Defina o Próximo Passo do Caso";
+        const editar = `<button type="button" class="rsmBotao${tarefa ? "" : " rsmPrimario"}" data-act="task" aria-haspopup="dialog">${tarefa ? "Editar" : "Definir"}</button>`;
+        const check = '<button type="button" class="rsmCheck" data-rsm="feita" aria-label="Marcar como Feita"></button>';
+        const proximaLinha = linhaDado({ classe: "rsmTarefa", titulo: texto, rotulo, valor: esc(texto), meta: editar,
+            simbolo: tarefa ? check : `<span class="rsmIco">${ico("bandeira")}</span>` });
+        const espera = (l?.esperando || []).map((e) => {
+            const desde = e.desde ? "Desde " + e.desde : "";
+            return linhaDado({ classe: "rsmEspera", simbolo: `<span class="rsmIco">${ico("ampulheta")}</span>`,
+                rotulo: "Esperando", valor: esc(e.titulo), meta: `<span class="odReticencias">${esc(desde)}</span>`,
+                titulo: junte(e.titulo, desde, e.detalhe) });
+        }).join("");
+        return `<div class="rsmProxima">${proximaLinha}${espera}</div>`;
     }
 
     function linhaDado({ classe, simbolo, rotulo, valor = "", meta = "", titulo, atributos = "", tag = "div", seta = tag !== "div" }) {
