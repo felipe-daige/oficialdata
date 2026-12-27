@@ -398,48 +398,40 @@
 #odstudio .rsmSisbajud { margin: 10px 0 0; display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--r-tf); }
 #odstudio .rsm .rsmSisbajud svg { width: 16px; height: 16px; flex: none; }
 
-/* Linha do Tempo: na horizontal no computador. */
+/* Linha do Tempo. Os cartões conservam três campos, em ambas as orientações. */
 #odstudio .rsmTempo {
-    position: relative;
     margin: 4px 0 0;
     padding: 0;
     list-style: none;
     display: grid;
     grid-auto-flow: column;
     grid-auto-columns: minmax(0, 1fr);
+    gap: 8px;
 }
-#odstudio .rsmTempo::before {
+#odstudio .rsmTempo li { min-width: 0; }
+#odstudio .rsm .rsmEventoCartao {
+    width: 100%;
+    padding: 0 10px;
+    border: 1px solid var(--r-pauta);
+    border-radius: 8px;
+    color: var(--r-tinta);
+    font-size: 16px;
+    text-align: left;
+}
+#odstudio .rsm .rsmEventoCartao:hover { color: var(--r-tinta); border-color: var(--r-link); background: var(--r-faixa); }
+#odstudio .rsmDataCartao { color: var(--r-ts); font-size: 14px; line-height: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+#odstudio .rsmDataCartao::before {
     content: "";
-    position: absolute;
-    top: 35px;
-    left: calc(50% / var(--eventos));
-    right: calc(50% / var(--eventos));
-    border-top: 2px solid var(--r-pauta);
-}
-#odstudio .rsmTempo li {
-    --cor: var(--t-ponto);
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-    padding: 0 8px;
-    text-align: center;
-}
-#odstudio .rsmData { font-size: 14px; font-weight: 600; color: var(--r-ts); font-variant-numeric: tabular-nums; }
-#odstudio .rsmMarco {
-    position: relative;
-    width: 16px;
-    height: 16px;
-    border: 3px solid var(--r-folha);
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 7px;
     border-radius: 50%;
-    background: var(--cor);
-    box-shadow: 0 0 0 2px var(--cor);
+    background: var(--t-ponto);
 }
-#odstudio .rsmEvento { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
-#odstudio .rsmEvento b { font-weight: 600; line-height: 1.35; }
-#odstudio .rsmEventoFonte { font-size: 14px; color: var(--r-tf); }
-#odstudio .rsmMarca { padding: 1px 10px; border: 1px solid var(--r-pb); border-radius: 999px; color: var(--r-pt); background: var(--r-pfu); font-size: 14px; font-weight: 600; }
+#odstudio .rsmEventoCartao b { font-weight: 600; }
+#odstudio .rsmEventoFonte { color: var(--r-tf); font-size: 14px; line-height: 20px; }
+.gaveta .rsmDetalheInteiro { white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* Pistas, Rastro do Caso e Anotações. */
 #odstudio .rsmPistas { display: flex; flex-direction: column; gap: 8px; }
@@ -529,29 +521,7 @@
     #odstudio .rsmTarefaTexto { flex-basis: calc(100% - 60px); }
     #odstudio .rsmTarefa > .rsmBotao { flex: 1 1 100%; }
     #odstudio .rsmSecaoCab .rsmApoio { display: none; }
-    #odstudio .rsmTempo { display: block; margin: 0; padding-left: 4px; }
-    #odstudio .rsmTempo::before { display: none; }
-    #odstudio .rsmTempo li {
-        display: grid;
-        grid-template-columns: 16px minmax(0, 1fr);
-        grid-template-areas: "marco data" "marco evento";
-        justify-items: start;
-        gap: 2px 14px;
-        padding: 0 0 18px;
-        text-align: left;
-    }
-    #odstudio .rsmTempo li:not(:last-child)::before {
-        content: "";
-        position: absolute;
-        left: 7px;
-        top: 26px;
-        bottom: 0;
-        width: 2px;
-        background: var(--r-pauta);
-    }
-    #odstudio .rsmData { grid-area: data; }
-    #odstudio .rsmMarco { grid-area: marco; width: 14px; height: 14px; margin-top: 4px; border-width: 2px; }
-    #odstudio .rsmEvento { grid-area: evento; align-items: flex-start; gap: 2px; }
+    #odstudio .rsmTempo { grid-auto-flow: row; margin: 0; }
     #odstudio .rsm > .rsmDobra + .rsmRodape { margin-top: -24px; }
     #odstudio .rsm > .rsmDobra,
     #odstudio .rsm > :not(.rsmDobra) + .rsmRodape > .rsmDobra:first-child { border-top: 1px solid var(--r-pauta); }

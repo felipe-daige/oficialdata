@@ -340,13 +340,16 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
             titulo: junte(item.titulo_completo ?? item.titulo, item.detalhe, item.selo) });
     }
 
+    function abrirDetalhe(c, { titulo, detalhe, apoio, icone, prova }, voltar) {
+        const corpo = no(`<div class="rsmGaveta"><p class="rsmDetalheInteiro">${esc(detalhe)}</p>
+            ${prova ? '<button type="button" class="rsmBotao">Ver Prova</button>' : ""}</div>`);
+        if (prova) corpo.querySelector("button").onclick = () => verProva(c, prova, voltar);
+        gaveta.abrir({ titulo, apoio, selo: selado(icone), corpo });
+    }
+
     function abrirItem(c, indice) {
         const item = c.leitura.conclusao.itens[indice];
-        const corpo = no(`<div class="rsmGaveta"><p>${esc(item.detalhe)}</p>
-            ${item.selo ? `<p>${esc(item.selo)}</p>` : ""}
-            ${item.prova ? '<button type="button" class="rsmBotao">Ver Prova</button>' : ""}</div>`);
-        if (item.prova) corpo.querySelector("button").onclick = () => verProva(c, item.prova, () => abrirItem(c, indice));
-        gaveta.abrir({ titulo: item.titulo_completo ?? item.titulo, selo: selado(item.icone), corpo });
+        abrirDetalhe(c, { ...item, titulo: item.titulo_completo ?? item.titulo, apoio: item.selo }, () => abrirItem(c, indice));
     }
 
     function conclusao(l) {
@@ -435,16 +438,25 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
         </section>`;
     }
 
-    function linha(c, l) {
+    function linha(l) {
         const { eventos, total } = l.linha;
         const inteira = total > eventos.length
-            ? `<button type="button" class="rsmLink" data-rsm="linha">Ver Linha do Tempo Inteira, ${quantos(total, "fato", "fatos")}</button>` : "";
-        const lista = eventos.map((e) => `<li data-tom="${esc(e.tom)}">${eventoDaLinha(e)}</li>`).join("");
+            ? `<button type="button" class="rsmLink" data-rsm="linha">Ver Linha do Tempo Inteira, ${quantos(total, "Fato", "Fatos")}</button>` : "";
+        const lista = eventos.map((e, i) => `<li data-tom="${esc(e.tom)}"><button type="button" class="odCartao rsmEventoCartao"
+            data-rsm="evento" data-evento="${i}" aria-haspopup="dialog" title="${esc(junte(e.data, e.titulo_completo ?? e.titulo, e.fonte, e.marca))}">
+            <span class="rsmDataCartao odReticencias">${esc(e.data)}</span><b class="odReticencias">${esc(e.titulo)}</b>
+            <span class="rsmEventoFonte odReticencias">${esc(junte(e.fonte, e.marca))}</span></button></li>`).join("");
         return `<section class="rsmSecao" aria-labelledby="rsmTTempo">
             <div class="rsmSecaoCab"><span class="rsmIco">${ico("calendario")}</span><h2 id="rsmTTempo">Linha do Tempo ${esc(donoDaLinha(l))}</h2>
-                <span class="rsmApoio">a data dos fatos, não das consultas</span>${inteira}</div>
-            ${lista ? `<ol class="rsmTempo" style="--eventos:${eventos.length}">${lista}</ol>` : '<p class="rsmVazio">Nenhum fato com data no caso até agora.</p>'}
+                <span class="rsmApoio">Data dos Fatos</span>${inteira}</div>
+            ${lista ? `<ol class="rsmTempo">${lista}</ol>` : '<p class="rsmVazio">Nenhum Fato com Data no Caso Até Agora</p>'}
         </section>`;
+    }
+
+    function abrirEvento(c, indice) {
+        const e = c.leitura.linha.eventos[indice];
+        abrirDetalhe(c, { ...e, titulo: e.titulo_completo ?? e.titulo, detalhe: junte(e.fonte, e.marca),
+            apoio: e.data, icone: "calendario" }, () => abrirEvento(c, indice));
     }
 
     const iconeRastro = { consulta: "busca", pessoa_entrou: "rede", pessoa_saiu: "rede",
@@ -566,7 +578,7 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
             ${cabecalho(c, l)}
             ${l ? conclusao(l) : semDocumento(c)}
             ${proxima(c, l)}
-            ${l ? sabemos(l) + linha(c, l) : ""}
+            ${l ? sabemos(l) + linha(l) : ""}
             ${rodape(c, l)}
         </article>`;
         area.onclick = clique;
@@ -695,6 +707,9 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
                 break;
             case "prova":
                 verProva(c, alvo.dataset.prova);
+                break;
+            case "evento":
+                abrirEvento(c, Number(alvo.dataset.evento));
                 break;
             case "linha":
                 abrirLinhaInteira(c);
