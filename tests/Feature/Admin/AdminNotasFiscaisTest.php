@@ -237,10 +237,10 @@ it('lista pagamentos e mostra a nota emitida', function () {
     ]]]);
 
     $this->actingAs(User::factory()->create(['is_admin' => true]))
-        ->get('/app/admin/notas-fiscais')
+        ->get(route('app.admin.dinheiro', ['gaveta' => 'notas-fiscais']))
         ->assertOk()
         ->assertSee('Cliente Pagador')
-        ->assertSee('nº 1')
+        ->assertSee('1, Emitida')
         ->assertSee('https://www.asaas.com/nota-1.pdf', false);
 });
 
@@ -249,9 +249,9 @@ it('mostra aviso quando o Asaas está fora', function () {
     Http::fake(['*' => Http::response(['errors' => []], 503)]);
 
     $this->actingAs(User::factory()->create(['is_admin' => true]))
-        ->get('/app/admin/notas-fiscais')
+        ->get(route('app.admin.dinheiro', ['gaveta' => 'notas-fiscais']))
         ->assertOk()
-        ->assertSee('notas indisponíveis')
+        ->assertSee('Notas indisponíveis')
         ->assertSee('Cliente Pagador');
 });
 
@@ -260,8 +260,8 @@ it('não abre emissão de pagamento não aprovado ou de outro gateway', function
     $pendente = pagamentoNfse(['status' => MercadoPagoPayment::STATUS_PENDING]);
     $mp = pagamentoNfse(['gateway' => MercadoPagoPayment::GATEWAY_MERCADOPAGO, 'mp_payment_id' => 'mp_1']);
 
-    $this->actingAs($admin)->get('/app/admin/notas-fiscais/emitir/'.$pendente->id)->assertNotFound();
-    $this->actingAs($admin)->get('/app/admin/notas-fiscais/emitir/'.$mp->id)->assertNotFound();
+    $this->actingAs($admin)->get(route('app.admin.dinheiro', ['nota' => $pendente->id]))->assertNotFound();
+    $this->actingAs($admin)->get(route('app.admin.dinheiro', ['nota' => $mp->id]))->assertNotFound();
 });
 
 it('abre o formulário com o tomador do pagamento', function () {
@@ -269,7 +269,7 @@ it('abre o formulário com o tomador do pagamento', function () {
     fakeAsaasNfse();
 
     $this->actingAs(User::factory()->create(['is_admin' => true]))
-        ->get('/app/admin/notas-fiscais/emitir/'.$p->id)
+        ->get(route('app.admin.dinheiro', ['nota' => $p->id]))
         ->assertOk()
         ->assertSee('FILIAL BAIXADA LTDA')
         ->assertSee('11.222.333/0002-62')
@@ -305,8 +305,9 @@ it('recusa valor acima do pago', function () {
     Http::assertNotSent(fn ($r) => $r->method() === 'POST' && str_ends_with(parse_url($r->url(), PHP_URL_PATH), '/v3/invoices'));
 });
 
-it('tem o item no menu Comercial', function () {
-    expect(\App\Support\AdminNav::grupos()['comercial']['filhos'])->toHaveKey('notas-fiscais');
+it('leva a lista antiga de notas à gaveta de Dinheiro', function () {
+    $this->actingAs(User::factory()->create(['is_admin' => true]))->get('/app/admin/notas-fiscais')
+        ->assertRedirect(route('app.admin.dinheiro', ['gaveta' => 'notas-fiscais']));
 });
 
 it('reusa o tomador criado antes para nota', function () {

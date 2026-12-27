@@ -7,9 +7,13 @@ use App\Models\AccountMember;
 use App\Models\AccountSubscription;
 use App\Models\AdminActionLog;
 use App\Models\AssistenteConversa;
+use App\Models\ConsentLog;
 use App\Models\ConsultaLote;
 use App\Models\SubscriptionPlan;
+use App\Models\TrialQualificacao;
 use App\Models\User;
+use App\Services\Cadastro\CadastroOpcoesService;
+use App\Services\Comercial\BonusQualificacaoService;
 use App\Services\Consultas\FranquiaCota;
 use App\Services\Entitlements\EntitlementService;
 use App\Support\Consultas\EixoFranquia;
@@ -18,8 +22,10 @@ use App\Support\Financeiro\TipoSaldo;
 use App\Support\FonteSensivel;
 use App\Support\HoraBr;
 use App\Support\NomeFonte;
+use App\Support\TelefoneBr;
 use App\Support\TrialOferta;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -55,7 +61,9 @@ final class FichaClienteAdmin
 
     /**
      * @return array{dono: User, conta: ?Account, nome: string, desde: CarbonImmutable, documento: ?string,
-     *     whatsapp: ?string, plano: SubscriptionPlan, plano_nome: string, saldo: ?float, consultas_hoje: int,
+     *     whatsapp: ?string, telefonesConfirmados: Collection<int, User>,
+     *     perfilCadastro: array{dados: array<string, mixed>, documentos: list<array{string, ?string, string, ?ConsentLog}>},
+     *     pedidoTrial: ?TrialQualificacao, plano: SubscriptionPlan, plano_nome: string, saldo: ?float, consultas_hoje: int,
      *     cota: ?array{usado: int, limite: int, diaria: bool}, gasto_mes: float, pagas_mes: int,
      *     trial: array{ativo: bool, expira_em: ?CarbonImmutable, origem: ?string, usado: bool, inicio: ?CarbonImmutable, plano: ?string, dias: ?int},
      *     api: array{liberada: bool, desde: ?CarbonImmutable, pedida_em: ?CarbonImmutable, tokens: int},
@@ -93,6 +101,8 @@ final class FichaClienteAdmin
             'desde' => CarbonImmutable::instance($conta?->created_at ?? $dono->created_at),
             'documento' => $this->documento($dono),
             'whatsapp' => ($digitos = preg_replace('/\D/', '', (string) $dono->telefone)) !== '' ? $digitos : null,
+            'telefonesConfirmados' => $this->outrosComTelefoneConfirmado($dono),
+            'perfilCadastro' => $this->perfilCadastro($dono),
             'plano' => $plano,
             // No trial o plano emprestado já vem com "(trial)" no nome; o chip de trial diz o resto.
             'plano_nome' => $trial['ativo'] && $trial['plano'] !== null ? $trial['plano'] : $plano->nome,
@@ -104,6 +114,7 @@ final class FichaClienteAdmin
             'pagas_mes' => $lotesDaConta()->where('creditos_cobrados', '>', 0)
                 ->where('consulta_lotes.created_at', '>=', $mes->utc())->where('consulta_lotes.created_at', '<', $mes->addMonth()->utc())->count(),
             'trial' => $trial,
+            'pedidoTrial' => $conta ? app(BonusQualificacaoService::class)->daConta($dono) : null,
             'api' => [
                 'liberada' => $conta?->api_liberada_em !== null,
                 'desde' => $this->instante($conta?->api_liberada_em),
@@ -127,6 +138,48 @@ final class FichaClienteAdmin
             'conversas' => $this->conversas($dono, $agora),
             'trilha_admin' => $this->trilha($dono, $pessoas, $agora),
         ];
+    }
+
+    private function perfilCadastro(User $dono): array
+    {
+        $opcoes = app(CadastroOpcoesService::class);
+        $persona = $dono->persona;
+        $aceites = ConsentLog::where('user_id', $dono->id)->where('acao', ConsentLog::ACAO_ACEITE)
+            ->whereIn('tipo', [ConsentLog::TIPO_TERMOS, ConsentLog::TIPO_PRIVACIDADE])
+            ->orderByDesc('id')->get()->unique('tipo')->keyBy('tipo');
+
+        return [
+            'dados' => [
+                'Profissão' => $persona ? (collect($opcoes->personas())->pluck('label', 'slug')->get($persona)
+                    ?? config("cadastro.personas.{$persona}.label") ?? $persona) : null,
+                'CPF' => $dono->cpf ? Documento::formatar($dono->cpf) : null,
+                'Faturamento anual' => $opcoes->faturamentos()[$dono->faturamento_anual] ?? $dono->faturamento_anual,
+                'Consultas por mês' => $opcoes->volumes()[$dono->volume_consultas_mes] ?? $dono->volume_consultas_mes,
+                'Objetivo inicial' => $opcoes->objetivos((string) $persona)[$dono->objetivo_inicial]['label'] ?? $dono->objetivo_inicial,
+                'Como conheceu' => config('cadastro.origens.'.$dono->origem_cadastro) ?? $dono->origem_cadastro,
+                'Campanha' => implode(', ', array_filter([$dono->origem_utm['utm_source'] ?? null, $dono->origem_utm['utm_campaign'] ?? null])),
+                'OAB' => $dono->oab_numero ? $dono->oab_numero.'/'.$dono->oab_uf : null,
+            ],
+            'documentos' => [
+                ['Termos', $dono->terms_version, (string) config('legal.terms_version'), $aceites->get(ConsentLog::TIPO_TERMOS)],
+                ['Privacidade', $dono->privacy_version, (string) config('legal.privacy_version'), $aceites->get(ConsentLog::TIPO_PRIVACIDADE)],
+            ],
+        ];
+    }
+
+    private function outrosComTelefoneConfirmado(User $dono): Collection
+    {
+        $canonico = TelefoneBr::canonico($dono->telefone);
+        if (strlen($canonico) < 8) {
+            return collect();
+        }
+
+        return User::query()
+            ->whereKeyNot($dono->id)
+            ->whereNotNull('telefone_verificado_em')
+            ->whereRaw("regexp_replace(telefone, '[^0-9]', '', 'g') LIKE ?", ['%'.substr($canonico, -8)])
+            ->get(['id', 'email', 'telefone'])
+            ->filter(fn (User $outro) => TelefoneBr::canonico($outro->telefone) === $canonico);
     }
 
     private function trial(User $dono): array

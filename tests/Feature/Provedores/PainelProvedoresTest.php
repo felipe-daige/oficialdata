@@ -29,7 +29,7 @@ it('só admin abre o painel', function () {
     app(AccountService::class)->ensureForOwner($comum);
 
     $this->actingAs($comum)->get('/app/admin/provedores')->assertForbidden();
-    $this->actingAs(admin())->get('/app/admin/provedores')->assertOk();
+    $this->actingAs(admin())->get(route('app.admin.dinheiro', ['gaveta' => 'custos']))->assertOk();
 });
 
 it('mostra saldo estimado e o quanto ele é velho', function () {
@@ -40,7 +40,7 @@ it('mostra saldo estimado e o quanto ele é velho', function () {
         'provedor' => 'infosimples', 'slug' => 'x/y', 'custo_reais' => 2.52, 'billable' => true, 'created_at' => now(),
     ]);
 
-    $this->actingAs($a)->get('/app/admin/provedores')
+    $this->actingAs($a)->get(route('app.admin.dinheiro', ['gaveta' => 'custos']))
         ->assertOk()
         ->assertSee('120,00')      // 122,52 − 2,52
         ->assertSee('estimado');   // o número nunca se apresenta como leitura
@@ -192,9 +192,9 @@ it('volta a avisar depois que o saldo se recupera e cai de novo', function () {
 });
 
 it('mostra por onde a CEAT de cada TRT sai (caminho próprio × revenda)', function () {
-    $this->actingAs(admin())->get('/app/admin/provedores')
+    $this->actingAs(admin())->get(route('app.admin.dinheiro', ['gaveta' => 'custos']))
         ->assertOk()
-        ->assertSee('CEAT por TRT: por onde sai agora')
+        ->assertSee('Caminhos da CEAT por tribunal')
         ->assertSee('TRT22')
         ->assertSee('Não emite');
 });
@@ -264,14 +264,14 @@ it('exibe tabela de quanto já foi gasto por provedor e extrato recente', functi
         'created_at' => now(),
     ]);
 
-    $this->actingAs($a)->get('/app/admin/provedores')
+    $this->actingAs($a)->get(route('app.admin.dinheiro', ['gaveta' => 'custos']))
         ->assertOk()
-        ->assertSee('Quanto já foi gasto por provedor')
+        ->assertSee('Gastos por provedor')
         ->assertSee('RI Digital (ONR)')
         ->assertSee('34,37')
         ->assertSee('IPRoyal residencial (Proxy BR)')
         ->assertSee('45,00')
-        ->assertSee('Últimos custos registrados (extrato)')
+        ->assertSee('Últimos custos')
         ->assertSee('Compra 5 GB');
 });
 
@@ -294,11 +294,11 @@ it('filtra despesas e extrato sem duplicar recarga ou acerto nem somar dólares'
     foreach ([['skynet', 'mensalidade', 40], ['iproyal_isp', 'mensalidade', 2.80], ['infosimples', 'recarga', 100], ['sollos', 'acerto_pos_pago', 50]] as [$provedor, $tipo, $valor]) {
         ProvedorSaldo::create(['provedor' => $provedor, 'tipo' => $tipo, 'saldo_reais' => $valor, 'referencia_em' => now()]);
     }
-    $resposta = $this->actingAs($a)->get('/app/admin/provedores?dias=7')->assertOk();
-    $grupos = $resposta->viewData('gastosPorProvedor');
+    $resposta = $this->actingAs($a)->get(route('app.admin.dinheiro', ['gaveta' => 'custos', 'dias' => 7]))->assertOk();
+    $grupos = $resposta->viewData('caixa')['gastosPorProvedor'];
     expect(array_sum(array_column($grupos, 'total')))->toBe(55.0)
         ->and(array_column($grupos, 'provedor'))->toBe(['skynet', 'infosimples'])
-        ->and($resposta->viewData('ultimosCustos'))->toHaveCount(2);
+        ->and($resposta->viewData('caixa')['ultimosCustos'])->toHaveCount(2);
 });
 
 it('aceita descrição no limite e preserva data local de gasto anterior ao marco', function () {

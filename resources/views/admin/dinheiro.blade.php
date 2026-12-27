@@ -98,6 +98,7 @@
 @endsection
 
 @push('gavetas')
+    @includeWhen($receita, 'admin.partials.receita')
     @component('admin.partials.gaveta', ['id' => 'assinaturas', 'titulo' => 'Assinaturas', 'icone' => 'equipe', 'larga' => true])
         @foreach ($mrr['grupos'] as $grupo)
             <section class="bloco">
@@ -130,7 +131,7 @@
         @component('admin.partials.gaveta', ['id' => 'emitir-nota', 'parametros' => ['nota'], 'titulo' => 'Emitir nota fiscal', 'icone' => 'doc', 'larga' => true])
             <p class="adm-nota">Pagamento #{{ $emissao['pagamento']->id }} de {{ $emissao['pagamento']->user?->name ?? 'titular sem cadastro' }}.</p>
             <div class="adm-editor">
-                @include('autenticado.admin.notas-fiscais._form-emissao', $emissao + ['noAdminNovo' => true])
+                @include('admin.partials.form-emissao', $emissao + ['noAdminNovo' => true])
             </div>
         @endcomponent
     @endif

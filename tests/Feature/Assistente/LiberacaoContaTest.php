@@ -55,7 +55,7 @@ it('admin libera e retira pela ficha com motivo, e cada ato vai para a trilha', 
     $this->actingAs($dono)->get('/app/assistente')->assertForbidden();
 
     $this->actingAs($admin)->post("/app/admin/usuarios/{$dono->id}/acesso-assistente", ['motivo' => 'piloto com cliente'])
-        ->assertRedirect("/app/admin/usuarios/{$dono->id}");
+        ->assertRedirect(route('app.admin.cliente', $dono->id));
     expect($conta->fresh()->assistente_liberado_em)->not->toBeNull()
         ->and($conta->fresh()->assistente_liberado_por)->toBe($admin->id);
     $this->actingAs($dono->fresh())->get('/app/assistente')->assertOk();
@@ -80,7 +80,7 @@ it('mostra o controle da Clara na ficha do usuario', function () {
     $admin = User::factory()->create(['is_admin' => true]);
     [$dono] = liberacaoConta(false);
 
-    $this->actingAs($admin)->get("/app/admin/usuarios/{$dono->id}")->assertOk()
+    $this->actingAs($admin)->get(route('app.admin.cliente', $dono))->assertOk()
         ->assertSee('data-acesso-assistente', false)->assertSee('Liberar a Clara');
 });
 

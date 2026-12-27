@@ -4,7 +4,6 @@ use App\Models\AssistenteConversa;
 use App\Models\AssistentePedido;
 use App\Models\ConsentLog;
 use App\Models\User;
-use App\Support\AdminNav;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 
 uses(DatabaseTransactions::class);
@@ -26,11 +25,11 @@ it('pedidos mostram quem pediu e deixam a equipe fora por padrao', function () {
     usoRealPedido($admin, 'pedido de teste da equipe');
     usoRealPedido($cliente, 'quero a certidao do cliente');
 
-    $this->actingAs($admin)->get('/app/admin/assistente/pedidos')->assertOk()
-        ->assertSee('Cliente Real Omega')->assertSee('quero a certidao do cliente')->assertSee('ver conversa')
+    $this->actingAs($admin)->get(route('app.admin.sistema', ['gaveta' => 'clara-pedidos']))->assertOk()
+        ->assertSee('Cliente Real Omega')->assertSee('quero a certidao do cliente')->assertSee('Ver conversa')
         ->assertDontSee('pedido de teste da equipe');
 
-    $this->actingAs($admin)->get('/app/admin/assistente/pedidos?equipe=1')->assertOk()
+    $this->actingAs($admin)->get(route('app.admin.sistema', ['gaveta' => 'clara-pedidos', 'equipe' => 1]))->assertOk()
         ->assertSee('pedido de teste da equipe')->assertSee('Equipe incluída');
 });
 
@@ -42,21 +41,16 @@ it('conversas deixam a equipe fora por padrao', function () {
         $c->mensagens()->create(['papel' => 'usuario', 'texto' => 'oi']);
     }
 
-    $this->actingAs($admin)->get('/app/admin/assistente/conversas')->assertOk()
+    $this->actingAs($admin)->get(route('app.admin.sistema', ['gaveta' => 'clara']))->assertOk()
         ->assertSee('Conversa do cliente Sigma')->assertDontSee('Conversa da equipe Kappa');
-    $this->actingAs($admin)->get('/app/admin/assistente/conversas?equipe=1')->assertOk()
+    $this->actingAs($admin)->get(route('app.admin.sistema', ['gaveta' => 'clara', 'equipe' => 1]))->assertOk()
         ->assertSee('Conversa da equipe Kappa');
 });
 
-it('console tem grupo proprio da Clara e nao leva atalho para o chat', function () {
-    $grupos = AdminNav::grupos();
-    expect($grupos['assistente']['filhos'])->toHaveKeys(['assistente-conversas', 'assistente-pedidos'])
-        ->and($grupos['sistema']['filhos'])->not->toHaveKey('assistente-pedidos');
-
+it('Sistema oferece a leitura da Clara e do corpus', function () {
     $admin = User::factory()->create(['is_admin' => true]);
-    $html = $this->actingAs($admin)->get('/app/admin/assistente/conversas')->assertOk()->getContent();
-    $sidebar = substr($html, strpos($html, 'id="sidebar"'));
-    expect($sidebar)->toContain('Clara · uso')->not->toContain('href="/app/assistente"');
+    $html = $this->actingAs($admin)->get(route('app.admin.sistema', ['gaveta' => 'clara']))->assertOk()->getContent();
+    expect($html)->toContain('Uso da Clara')->toContain('gaveta=clara-pedidos')->not->toContain('href="/app/assistente"');
 });
 
 it('ficha do usuario mostra profissao, cadastro e a versao dos termos que a pessoa aceitou', function () {
@@ -67,7 +61,7 @@ it('ficha do usuario mostra profissao, cadastro e a versao dos termos que a pess
     config(['legal.terms_version' => '1.2']);
 
     $label = config('cadastro.personas.advogado.label');
-    $this->actingAs($admin)->get("/app/admin/usuarios/{$pessoa->id}")->assertOk()
+    $this->actingAs($admin)->get(route('app.admin.cliente', $pessoa))->assertOk()
         ->assertSee('data-ficha-profissao', false)->assertSee($label)
         ->assertSee('123.456.789-09')
         ->assertSee('Termos v1.1')->assertSee('vigente é v1.2: aceita de novo no próximo acesso')

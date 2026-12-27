@@ -31,20 +31,6 @@ class AdminProvedoresController extends Controller
         private \App\Services\Provedores\PosPagoProvedorService $posPago,
     ) {}
 
-    public function index(Request $request)
-    {
-        $dados = $this->dados($request, lerOrigem: true);
-
-        // Fragmento para o SPA; página inteira para quem abre o endereço direto (favorito, link
-        // de e-mail do fechamento do pós-pago). Antes devolvia sempre o fragmento: aberta direto,
-        // a tela saía sem layout nem CSS.
-        if ($request->ajax() || $request->wantsJson()) {
-            return response(view('autenticado.admin.provedores.index', $dados)->render())->header('Content-Type', 'text/html');
-        }
-
-        return view('autenticado.layouts.app', array_merge(['initialView' => 'autenticado.admin.provedores.index'], $dados));
-    }
-
     public function dados(Request $request, bool $lerOrigem = false): array
     {
         [$de, $ate] = $this->periodo($request);

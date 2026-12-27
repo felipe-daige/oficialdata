@@ -54,7 +54,7 @@ class AvisarPedidoAcessoApiAdminJob implements ShouldBeUnique, ShouldQueue
         $texto = 'Pedido de liberação da API: '.$dono->name.'.'
             ."\nE-mail: ".$dono->email
             ."\nTelefone: ".($dono->telefone ?: 'não informado')
-            ."\nConta #".$conta->id.'. Liberar em: '.url('/app/admin/usuarios/'.$dono->id).' (bloco Acesso à API).'
+            ."\nConta #".$conta->id.'. Liberar em: '.route('app.admin.cliente', $dono).' (bloco Acesso à API).'
             ."\nNada foi liberado automaticamente.";
 
         $whatsapp->enviarTexto($telefone, $texto);

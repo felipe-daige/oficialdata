@@ -57,7 +57,7 @@ it('mantém o status histórico sem contar como problema ou publicar em status e
 
     $this->actingAs(User::factory()->create(['is_admin' => true]));
     $this->get('/app/admin/fontes?q=Resumo+antigo')->assertOk()->assertDontSee($chave);
-    $this->get("/app/admin/fontes/{$chave}/edicao")->assertNotFound();
+    $this->followingRedirects()->get("/app/admin/fontes/{$chave}/edicao")->assertNotFound();
     $this->post("/app/admin/fontes/{$chave}", ['ativo' => true])->assertNotFound();
 })->with(['protestos_resumo', 'cenprot_sp_protestos']);
 

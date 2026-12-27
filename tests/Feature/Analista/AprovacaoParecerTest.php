@@ -208,7 +208,7 @@ it('a fila exclui ativo e ordena dentro de cada estado', function () {
     parecerParaDecidir(UsuarioEstado::PAROU_POS_FALHA, ParecerUso::ACAO_CONSERTO, 10, 'falha-baixa@x.com');
     parecerParaDecidir(UsuarioEstado::PAROU_POS_FALHA, ParecerUso::ACAO_CONSERTO, 90, 'falha-alta@x.com');
 
-    $html = $this->actingAs($this->admin)->get('/app/admin/analista')->assertOk()->getContent();
+    $html = $this->actingAs($this->admin)->get(route('app.admin.clientes', ['gaveta' => 'analista']))->assertOk()->getContent();
 
     expect($html)->not->toContain('ativo@x.com')->toContain('nunca@x.com');
     $ordem = fn (string $e) => strpos($html, $e);
@@ -219,11 +219,11 @@ it('a fila exclui ativo e ordena dentro de cada estado', function () {
 it('a ficha abre pelo link do WhatsApp e mostra a mensagem e os tres botoes', function () {
     $p = parecerParaDecidir();
 
-    $this->actingAs($this->admin)->get("/app/admin/analista/{$p->user_id}")->assertOk()
+    $this->actingAs($this->admin)->get(route('app.admin.cliente', ['user' => $p->user_id, 'parecer' => $p->user_id]))->assertOk()
         ->assertSee('Oi, tudo bem?')->assertSee('Aprovar')->assertSee('Recusar')->assertSee('Aprovar com a mensagem editada');
 });
 
 it('o item aparece na navegacao do console', function () {
-    $achou = collect(\App\Support\AdminNav::grupos()['comercial']['filhos'])->contains(fn ($f) => $f[1] === '/app/admin/analista' && $f[0] === 'Analista de uso');
-    expect($achou)->toBeTrue();
+    $this->actingAs($this->admin)->get(route('app.admin.clientes'))->assertOk()
+        ->assertSee('Analista de uso')->assertSee(route('app.admin.clientes', ['gaveta' => 'analista']));
 });

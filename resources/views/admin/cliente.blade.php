@@ -38,6 +38,12 @@
     <a class="adm-trilha" href="{{ route('app.admin.clientes') }}">Clientes</a> › {{ $nome }}
 @endsection
 
+@if ($editorParecer)
+    @push('estilos')
+        @vite('resources/css/app.css')
+    @endpush
+@endif
+
 @section('conteudo')
     <div class="grade">
         <div class="col">
@@ -60,6 +66,9 @@
                         @if ($dono->bloqueado_em)
                             <span class="chip rs">Bloqueada</span>
                         @endif
+                        <span data-selo-whatsapp class="chip {{ $dono->telefone_verificado_em ? 'ok' : 'at' }}">
+                            {{ $dono->telefone_verificado_em ? 'WhatsApp confirmado' : 'WhatsApp não confirmado' }}
+                        </span>
                         @if ($dono->suspeita_em)
                             <span class="chip rs">Suspeita</span>
                         @endif
@@ -70,6 +79,13 @@
                             <span class="chip ci">Admin</span>
                         @endif
                     </div>
+                    @if ($telefonesConfirmados->isNotEmpty())
+                        <p class="rt">Também confirmado em:
+                            @foreach ($telefonesConfirmados as $outro)
+                                <a class="adm-link" href="{{ route('app.admin.cliente', $outro) }}">{{ $outro->email }}</a>@unless ($loop->last), @endunless
+                            @endforeach
+                        </p>
+                    @endif
                 </div>
                 <div class="ficha-botoes">
                     @if ($podeEntrar)
@@ -135,6 +151,13 @@
                     </div>
                     <button type="button" class="ac" data-abrir="trial">Editar</button>
                 </div>
+                @if ($pedidoTrial)
+                    <div class="ln">
+                        <span class="ic">@include('admin.partials.icone', ['nome' => 'estrela', 'tamanho' => 20])</span>
+                        <div class="tx"><span class="dd">Pedido de trial</span><span class="rt">{{ $pedidoTrial->rotuloStatus() }}</span></div>
+                        <a class="ac" href="{{ route('app.admin.index', ['fila' => 'qualificacoes', 'detalhes' => 1, 'pedido' => $pedidoTrial->id]) }}">Abrir pedido</a>
+                    </div>
+                @endif
                 <div class="ln">
                     <span class="ic">@include('admin.partials.icone', ['nome' => 'chave', 'tamanho' => 20])</span>
                     <div class="tx">
@@ -192,7 +215,7 @@
                         @endif
                     </div>
                     @if ($conta)
-                        <button type="button" class="ac" data-abrir="assistente">{{ $assistente_liberado ? 'Retirar' : 'Liberar' }}</button>
+                        <button type="button" class="ac" data-abrir="assistente" data-acesso-assistente>{{ $assistente_liberado ? 'Retirar' : 'Liberar' }}</button>
                     @endif
                 </div>
             </section>
@@ -238,15 +261,46 @@
                             <span class="rt">{{ $acordo['mensalidade_centavos'] === null ? 'Mensalidade indeterminada' : ($acordo['mensalidade_centavos'] === 0 ? 'Sem mensalidade' : \App\Support\Dinheiro::brl($acordo['mensalidade_centavos'] / 100).' por mês') }} · {{ $acordo['termina_em'] ? 'até '.$data($acordo['termina_em']) : 'sem prazo' }}</span>
                         </div>
                         <span class="chip {{ $acordo['vigente'] ? 'ok' : 'ci' }}">{{ $acordo['vigente'] ? 'Vigente' : 'Fora da vigência' }}</span>
-                        <a class="ac" href="{{ route('app.admin.acordos.edit', $dono->id) }}">Editar acordo</a>
+                        <a class="ac" href="{{ route('app.admin.cliente', ['user' => $dono->id, 'acordo' => 1]) }}">Editar acordo</a>
                     @else
                         <div class="tx">
                             <span class="dd">Sem acordo personalizado</span>
                             <span class="rt">Condições negociadas, prazo e preço por fonte</span>
                         </div>
-                        <a class="ac" href="{{ route('app.admin.acordos.edit', $dono->id) }}">Criar acordo</a>
+                        <a class="ac" href="{{ route('app.admin.cliente', ['user' => $dono->id, 'acordo' => 1]) }}">Criar acordo</a>
                     @endif
                 </div>
+            </section>
+
+            <section class="bloco" aria-label="Perfil de cadastro">
+                <details class="adm-item" data-ficha-cadastro>
+                    <summary>Perfil de cadastro</summary>
+                    <dl class="adm-dados">
+                        @foreach ($perfilCadastro['dados'] as $campo => $valor)
+                            <div>
+                                <dt class="rt">{{ $campo }}</dt>
+                                <dd @if ($campo === 'Profissão') data-ficha-profissao @endif>{{ $valor ?: 'Não informado' }}</dd>
+                            </div>
+                        @endforeach
+                        @foreach ($perfilCadastro['documentos'] as [$rotulo, $aceita, $vigente, $logAceite])
+                            <div>
+                                <dt class="rt">{{ $rotulo }}</dt>
+                                <dd>
+                                    <strong>{{ $rotulo }} {{ $aceita ? 'v'.$aceita : 'pendente de aceite' }}</strong>
+                                    @if ($logAceite)
+                                        <span class="rt">{{ \App\Support\HoraBr::de($logAceite->created_at) }}</span>
+                                    @endif
+                                    @if ($aceita && $aceita !== $vigente)
+                                        <span class="rt">A versão vigente é v{{ $vigente }}: aceita de novo no próximo acesso.</span>
+                                    @endif
+                                    @if ($logAceite?->ip)
+                                        <span class="rt">IP {{ $logAceite->ip }}</span>
+                                    @endif
+                                </dd>
+                            </div>
+                        @endforeach
+                    </dl>
+                </details>
             </section>
 
             <section class="bloco" id="ficha-consultas" aria-labelledby="ficha-consultas-titulo">
@@ -383,6 +437,9 @@
 @endsection
 
 @push('gavetas')
+    @if ($editorParecer)
+        @include('admin.cliente.parecer', $editorParecer)
+    @endif
     @php
         // O que o formulário que voltou com erro digitou só volta na gaveta dele: o campo motivo
         // existe em todas, e old() sozinho o repetiria em cada uma.
@@ -425,5 +482,14 @@
                 @endforeach
             </div>
         @endcomponent
+    @endif
+@endpush
+
+@push('gavetas')
+    @if ($edicaoCadastro)
+        @include('admin.cliente.cadastro', $edicaoCadastro + ['gavetaCadastro' => 'editar-cadastro'])
+    @endif
+    @if ($editorAcordo)
+        @include('admin.cliente.acordo', $editorAcordo)
     @endif
 @endpush

@@ -68,7 +68,7 @@ class FechamentoPosPagoAdmin extends Notification implements ShouldQueue
                 .$this->rotulo.' informa para o mês. Pague, ou fale com eles se algo não bater, e '
                 .'registre o pagamento no painel.')
             ->line(Blocos::ficha($this->ficha(), 'Resumo'))
-            ->action('Registrar o pagamento', url('/app/admin/provedores'));
+            ->action('Registrar o pagamento', route('app.admin.dinheiro', ['gaveta' => 'custos']));
     }
 
     public function toTelegram(object $notifiable): Mensagem
@@ -77,6 +77,6 @@ class FechamentoPosPagoAdmin extends Notification implements ShouldQueue
         $msg->linha('Conta pós-paga: pague ou acerte com eles e registre no painel.');
         $msg->ficha($this->ficha());
 
-        return $msg->link('Registrar pagamento', url('/app/admin/provedores'));
+        return $msg->link('Registrar pagamento', route('app.admin.dinheiro', ['gaveta' => 'custos']));
     }
 }

@@ -24,24 +24,10 @@ use Illuminate\Validation\Rule;
  */
 class AdminCadastroController extends Controller
 {
-    private const AUTH_LAYOUT_VIEW = 'autenticado.layouts.app';
-
     public function __construct(
         private readonly CadastroOpcoesService $opcoes,
         private readonly AdminAcaoService $acoes,
     ) {}
-
-    public function index(Request $request)
-    {
-        $data = $this->dados($request);
-        $view = 'autenticado.admin.cadastro';
-
-        if ($request->ajax()) {
-            return response(view($view, $data)->render())->header('Content-Type', 'text/html');
-        }
-
-        return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => $view], $data));
-    }
 
     /** Funil e opções, também lidos pela gaveta "Cadastro" do Sistema novo. */
     public function dados(Request $request): array

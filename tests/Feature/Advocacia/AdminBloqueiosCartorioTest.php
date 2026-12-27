@@ -43,7 +43,7 @@ it('lista o que bloqueia agora, com prazo e protocolo', function () {
     bloqueioVigente();
 
     $this->actingAs(User::factory()->create(['is_admin' => true]))
-        ->get('/app/admin/bloqueios-cartorio')
+        ->get(route('app.admin.index', ['fila' => 'cartorio', 'detalhes' => 1]))
         ->assertOk()
         ->assertSee('Matrícula 21916')
         ->assertSee('1º RI de Taquaritinga/SP')
@@ -59,7 +59,7 @@ it('separa o que já venceu do que ainda bloqueia', function () {
     bloqueioVigente(['matricula' => '111', 'observado_em' => now()->subDays(30)]);
 
     $this->actingAs(User::factory()->create(['is_admin' => true]))
-        ->get('/app/admin/bloqueios-cartorio')
+        ->get(route('app.admin.index', ['fila' => 'cartorio', 'detalhes' => 1]))
         ->assertOk()
         ->assertSee('Bloqueando agora (0)')
         ->assertSee('Já liberados pelo tempo');

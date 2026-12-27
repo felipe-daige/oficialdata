@@ -17,7 +17,7 @@ await page.locator('[name=email]').fill('admin@admin-e2e.example');
 await page.locator('[name=password]').fill(credentials.password);
 await page.locator('button[type=submit]').click();
 await page.waitForURL('**/app/admin', {timeout:30000});
-await page.getByRole('heading',{name:'Central do dia',exact:true}).waitFor();
+await page.getByRole('heading',{name:'Hoje',exact:true}).waitFor();
 await page.evaluate(() => document.fonts.ready);
 await page.screenshot({path:out+'/baseline-central.png',fullPage:true,animations:'disabled'});
 await writeFile(out+'/baseline-browser.json', JSON.stringify({url:page.url(),errors},null,2));

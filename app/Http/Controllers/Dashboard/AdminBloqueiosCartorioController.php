@@ -37,7 +37,7 @@ class AdminBloqueiosCartorioController extends Controller
 
     public function __construct(private RegistroPedidosCartorio $registro) {}
 
-    public function index()
+    public function dados(): array
     {
         $janela = $this->registro->janelaDias();
         $desde = now()->subDays($janela);
@@ -49,7 +49,7 @@ class AdminBloqueiosCartorioController extends Controller
             ->get()
             ->map(fn (CartorioDocumentoPedido $b) => $this->linha($b, $janela));
 
-        return $this->adminView('autenticado.admin.bloqueios-cartorio.index', [
+        return [
             'janela' => $janela,
             'vigentes' => $vigentes,
             // Histórico recente: o bloqueio que já venceu não impede venda, mas explica um "por que
@@ -60,7 +60,7 @@ class AdminBloqueiosCartorioController extends Controller
                 ->limit(30)
                 ->get()
                 ->map(fn (CartorioDocumentoPedido $b) => $this->linha($b, $janela)),
-        ]);
+        ];
     }
 
     /**

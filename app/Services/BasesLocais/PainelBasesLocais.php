@@ -190,7 +190,7 @@ class PainelBasesLocais
             return null;
         }
 
-        // Só a leitura já guardada: quem vai à rede é a tela antiga de bases locais.
+        // Só a leitura já guardada: consulta explícita da origem passa pelo mesmo cache.
         if ($semRede) {
             return Cache::get("bases-locais:origem:{$base}");
         }

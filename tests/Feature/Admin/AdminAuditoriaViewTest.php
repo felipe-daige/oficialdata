@@ -18,6 +18,8 @@ it('lista a trilha global para admin e barra não-admin', function () {
     ]);
 
     actingAs($admin)->get('/app/admin/auditoria')
+        ->assertRedirect(route('app.admin.sistema', ['gaveta' => 'auditoria']));
+    $this->get(route('app.admin.sistema', ['gaveta' => 'auditoria']))
         ->assertOk()->assertSee('teste trilha')->assertSee('Fulano Alvo');
 
     actingAs(User::factory()->create(['is_admin' => false]))

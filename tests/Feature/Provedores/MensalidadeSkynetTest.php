@@ -203,7 +203,7 @@ it('painel mostra a mensalidade e registra o pagamento', function () {
         'provedor' => 'skynet', 'valor_reais' => 40, 'pago_em' => '2026-09-14',
     ])->assertForbidden();
 
-    $this->actingAs($admin)->get('/app/admin/provedores')
+    $this->actingAs($admin)->get(route('app.admin.dinheiro', ['gaveta' => 'custos']))
         ->assertOk()
         ->assertSee('Bot do Telegram');
 

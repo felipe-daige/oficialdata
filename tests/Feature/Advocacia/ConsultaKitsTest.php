@@ -317,8 +317,8 @@ it('kit DO SISTEMA nao pode ser excluido pelo CRUD admin; preset pessoal fica fo
         'fontes' => ['certidao_stj'], 'desconto_percentual' => 0, 'ativo' => true, 'ordem' => 0,
     ]);
 
-    $this->actingAs($admin)->get('/app/admin/kits')->assertOk()->assertDontSee('Meu plano');
-    $this->actingAs($admin)->get("/app/admin/kits/{$preset->id}/editar")->assertStatus(404);
+    $this->actingAs($admin)->get(route('app.admin.ofertas', ['gaveta' => 'kits']))->assertOk()->assertDontSee('Meu plano');
+    $this->actingAs($admin)->followingRedirects()->get("/app/admin/kits/{$preset->id}/editar")->assertStatus(404);
     $this->actingAs($admin)->post("/app/admin/kits/{$preset->id}/excluir")->assertStatus(404);
     expect(ConsultaKit::find($preset->id))->not->toBeNull();
 });

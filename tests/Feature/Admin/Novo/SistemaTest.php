@@ -190,14 +190,13 @@ it('abre a conversa da Clara por ?conversa= e grava a mesma trilha da tela antig
         ->assertSee('Quero a matrícula da casa')
         ->assertSee('Posso pedir a visualização.');
 
-    $this->get(route('app.admin.assistente.conversas.show', $conversa->id))->assertOk();
+    $this->get(route('app.admin.assistente.conversas.show', $conversa->id))
+        ->assertRedirect(route('app.admin.sistema', ['conversa' => $conversa->id]));
 
     $trilha = AdminActionLog::where('acao', 'ver_conversa_assistente')->orderBy('id')->get();
-    expect($trilha)->toHaveCount(2);
-    [$nova, $antiga] = $trilha->all();
-    expect($nova->only(['admin_user_id', 'target_user_id', 'acao', 'motivo', 'detalhe']))
-        ->toBe($antiga->only(['admin_user_id', 'target_user_id', 'acao', 'motivo', 'detalhe']))
-        // jsonb guarda as chaves na ordem dele: compara o conteúdo, estrito nos tipos.
+    expect($trilha)->toHaveCount(1);
+    $nova = $trilha->first();
+    expect($nova->target_user_id)->toBe($cliente->id)
         ->and(collect($nova->detalhe)->sortKeys()->all())->toBe(['conversa_id' => $conversa->id, 'dono_id' => $cliente->id]);
 
     $this->get(route('app.admin.sistema', ['conversa' => 999999]))->assertNotFound();
@@ -396,7 +395,7 @@ it('saúde das fontes: fonte pausada pelo servidor fica travada na gaveta e no s
     expect($fonte->fresh()->status)->toBe(IntegracaoStatus::STATUS_FORA);
 });
 
-it('as telas antigas de Sistema seguem respondendo nos endereços delas', function () {
+it('encaminha os endereços antigos de Sistema', function () {
     $conversa = AssistenteConversa::create(['user_id' => $this->admin->id, 'ator_id' => $this->admin->id, 'titulo' => 't']);
 
     foreach ([
@@ -405,6 +404,6 @@ it('as telas antigas de Sistema seguem respondendo nos endereços delas', functi
         route('app.admin.auditoria'), route('app.admin.assistente.conversas'), route('app.admin.assistente.pedidos'),
         route('app.admin.assistente.conversas.show', $conversa->id), route('app.admin.bases-locais.index'),
     ] as $url) {
-        $this->get($url)->assertOk();
+        $this->followingRedirects()->get($url)->assertOk()->assertViewIs('admin.sistema');
     }
 });

@@ -97,6 +97,10 @@ class ClientesController extends Controller
 
         return view('admin.clientes', [
             'aba' => 'clientes',
+            'analista' => $request->query('gaveta') === 'analista'
+                ? app(\App\Http\Controllers\Dashboard\AdminAnalistaController::class)->dados() : null,
+            'formCadastro' => in_array('criar-conta', [$request->query('gaveta'), $request->old('_gaveta')], true)
+                ? app(\App\Http\Controllers\Dashboard\AdminUsuariosController::class)->formData() : null,
             'busca' => $busca,
             'segmento' => $segmento,
             'total' => $contagens['todas'],

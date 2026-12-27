@@ -23,11 +23,6 @@ class AdminBasesLocaisController extends Controller
         private readonly PedidosCarga $pedidos,
     ) {}
 
-    public function index()
-    {
-        return $this->adminView('autenticado.admin.bases-locais.index', ['bases' => $this->dados()]);
-    }
-
     /** Estado de cada base com o pedido pendente, também lido pelo bloco "Bases locais" do Sistema novo. */
     public function dados(bool $semRede = false): array
     {
@@ -35,6 +30,12 @@ class AdminBasesLocaisController extends Controller
             'pedido' => $this->pedidos->pendente($b['chave']),
             'ultima_saida' => $this->pedidos->ultimaSaida($b['chave']),
         ], $this->painel->bases($semRede));
+    }
+
+    public function verificarOrigem(string $base): void
+    {
+        $this->painel->definicao($base);
+        $this->painel->versaoNaOrigem($base);
     }
 
     public function atualizar(Request $request, string $base)

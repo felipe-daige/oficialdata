@@ -305,13 +305,6 @@ class AdminUsuariosService
     {
         $q = app(\App\Services\Comercial\BonusQualificacaoService::class)->daConta($usuario->accountOwner());
 
-        return match ($q?->status) {
-            null => 'Sem pedido',
-            'respondido' => 'Em análise',
-            'reuniao' => 'Reunião',
-            'whatsapp' => 'WhatsApp',
-            'concluido' => \App\Support\TrialOferta::ehManual($q->user?->trial_source) ? 'Trial aprovado' : 'Atendimento concluído',
-            default => 'Negado',
-        };
+        return $q?->rotuloStatus() ?? 'Sem pedido';
     }
 }

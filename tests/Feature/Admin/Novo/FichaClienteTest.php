@@ -9,6 +9,7 @@ use App\Models\ConsultaLote;
 use App\Models\SubscriptionPlan;
 use App\Models\TrialQualificacao;
 use App\Models\User;
+use App\Services\Accounts\AccountService;
 use App\Services\Admin\ConsoleContas;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -130,7 +131,7 @@ it('admin abre a ficha do dono com saldo, plano e equipe', function () {
         ->assertSee('id="equipe"', false)
         ->assertSee('href="/app/whatsapp?telefone=11987654321"', false)
         ->assertSee('href="/app/admin/consultas?user='.$dono->id.'&amp;escopo=conta"', false)
-        ->assertSee('href="'.route('app.admin.acordos.edit', $dono->id).'"', false)
+        ->assertSee('href="'.e(route('app.admin.cliente', ['user' => $dono->id, 'acordo' => 1])).'"', false)
         ->getContent();
 
     // O menu marca Clientes como aba atual; a ficha não tem travessão.
@@ -318,24 +319,36 @@ it('ação que voltava para a ficha antiga volta para a nova quando saiu dela', 
     expect($membro->fresh()->exige_celular_em)->not->toBeNull();
 });
 
-it('fora da ficha nova a ação segue voltando para a ficha antiga', function () {
+it('ação fora da ficha redireciona para a ficha do cliente', function () {
     [$dono] = fcliConta('Escritório Aurora');
     $admin = fcliAdmin();
 
     $this->actingAs($admin)
         ->post(route('app.admin.usuarios.acesso-api', $dono), ['motivo' => 'liberar sem origem'])
-        ->assertRedirect('/app/admin/usuarios/'.$dono->id);
+        ->assertRedirect(route('app.admin.cliente', $dono));
 
     $this->actingAs($admin)
         ->from('/app/admin/usuarios/'.$dono->id)
         ->post(route('app.admin.usuarios.acesso-api', $dono), ['motivo' => 'retirar pela tela antiga'])
-        ->assertRedirect('/app/admin/usuarios/'.$dono->id);
+        ->assertRedirect(route('app.admin.cliente', $dono));
 
     // A lista de Clientes não é ficha: só /app/admin/clientes/{id} volta para a origem.
     $this->actingAs($admin)
         ->from(route('app.admin.clientes', ['q' => 'aurora']))
         ->post(route('app.admin.usuarios.acesso-api', $dono), ['motivo' => 'liberar pela lista'])
-        ->assertRedirect('/app/admin/usuarios/'.$dono->id);
+        ->assertRedirect(route('app.admin.cliente', $dono));
+});
+
+it('preserva o aviso quando a ficha de um membro redireciona para a do titular', function () {
+    [, $conta] = fcliConta('Escritório Aurora');
+    $membro = fcliMembro($conta, 'Bruno');
+
+    $this->actingAs(fcliAdmin())
+        ->followingRedirects()
+        ->post(route('app.admin.usuarios.exigir-celular', $membro), ['motivo' => 'conferir número'])
+        ->assertOk()
+        ->assertSee('Exigência de celular atualizada.')
+        ->assertSee('Escritório Aurora');
 });
 
 it('motivo curto volta para a ficha com o erro e a gaveta aberta', function () {
@@ -581,4 +594,53 @@ it('fontes sensíveis marcam as liberadas e a gaveta posta a lista inteira', fun
 
     expect($form['dados']['fontes'] ?? [])->toBe(['titular_telefone'])
         ->and(fcliTexto(fcliTrecho($html, 'section', 'ficha-acesso')))->toContain('1 liberada');
+});
+
+it('mostra o saldo da conta e links da trilha da conta e da pessoa', function () {
+    [$owner, $account] = fcliConta('Aurora', ['credits' => 420]);
+    $member = fcliMembro($account, 'Membro');
+
+    $this->actingAs(fcliAdmin())->get(route('app.admin.cliente', $owner))->assertOk()
+        ->assertSee(\App\Support\Dinheiro::brl(420))->assertSee('Aurora')->assertSee('Membro')
+        ->assertSee('/app/admin/consultas?user='.$owner->id.'&amp;escopo=conta', false)
+        ->assertSee(route('app.admin.consultas', ['gaveta' => 'trilha', 'user' => $member->id, 'escopo' => 'pessoa']));
+});
+
+it('mostra na ficha o caixa do responsável em vez do saldo legado do membro', function () {
+    $admin = User::factory()->create(['is_admin' => true, 'credits' => 9999]);
+    $owner = User::factory()->create(['credits' => 123.45]);
+    $account = app(AccountService::class)->ensureForOwner($owner)->account;
+    $member = User::factory()->create(['credits' => 888]);
+    $account->members()->create(['user_id' => $member->id, 'papel' => 'operador']);
+    $internal = User::factory()->create(['credits' => 777]);
+    $adminAccount = app(AccountService::class)->ensureForOwner($admin)->account;
+    $adminAccount->members()->create(['user_id' => $internal->id, 'papel' => 'operador']);
+
+    $this->actingAs($admin);
+    foreach ([$owner, $member, $internal] as $person) {
+        $html = $this->followingRedirects()->get(route('app.admin.cliente', $person))->assertOk()
+            ->assertSee('id="pessoa-'.$person->id.'"', false)->getContent();
+        expect(fcliTexto($html))->toContain($person->id === $internal->id ? 'Conta interna' : '123,45')
+            ->not->toContain('888,00')->not->toContain('777,00')->not->toContain('9.999,00');
+    }
+});
+
+it('mostra na ficha o telefone e se a pessoa ou o responsável está bloqueado', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    $owner = User::factory()->create(['telefone' => '67981625058', 'bloqueado_em' => '2026-10-20 15:00:00']);
+    $account = app(AccountService::class)->ensureForOwner($owner)->account;
+    $member = User::factory()->create(['telefone' => '']);
+    $account->members()->create(['user_id' => $member->id, 'papel' => 'operador']);
+    $livre = User::factory()->create(['telefone' => '(11) 3333-4444']);
+
+    $html = $this->actingAs($admin)->get(route('app.admin.cliente', $owner))->assertOk()->getContent();
+    $outra = $this->get(route('app.admin.cliente', $livre))->assertOk()->getContent();
+    $celula = fn (User $u) => fcliTexto(fcliTrecho($u->is($livre) ? $outra : $html, 'dialog', 'pessoa-'.$u->id));
+
+    expect($celula($owner))->toContain('(67) 98162-5058')->toContain('Bloqueada desde 20/10/2026')
+        ->and($celula($member))->toContain('Sem telefone')->toContain('Ativa')->toContain('Responsável da conta bloqueado')
+        ->and($celula($livre))->toContain('(11) 3333-4444')->toContain('Ativa')->not->toContain('bloquead');
+    $this->get(route('app.admin.clientes', ['segmento' => 'bloqueadas']))->assertOk()
+        ->assertSee(route('app.admin.cliente', $owner), false)
+        ->assertDontSee(route('app.admin.cliente', $livre), false);
 });

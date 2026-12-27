@@ -272,7 +272,7 @@ it('login do perfil marketing cai no painel de marketing', function () {
 it('admin promove e rebaixa o perfil de marketing', function () {
     actingAs($this->admin)
         ->post("/app/admin/usuarios/{$this->cliente->id}/marketing", ['motivo' => 'contratado'])
-        ->assertRedirect("/app/admin/usuarios/{$this->cliente->id}");
+        ->assertRedirect(route('app.admin.cliente', $this->cliente->id));
 
     expect($this->cliente->fresh()->ehMarketing())->toBeTrue();
 

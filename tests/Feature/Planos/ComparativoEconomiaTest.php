@@ -67,6 +67,6 @@ it('a prévia é só de admin', function () {
     $this->actingAs($cliente)->get('/app/admin/comparativo-planos')->assertStatus(403);
 
     $admin = User::factory()->create(['is_admin' => true]);
-    $this->actingAs($admin)->get('/app/admin/comparativo-planos?user='.$cliente->id)
-        ->assertOk()->assertSee('Como o cliente veria')->assertSee('Economia de');
+    $this->actingAs($admin)->get(route('app.admin.ofertas', ['gaveta' => 'comparativo', 'user' => $cliente->id]))
+        ->assertOk()->assertSee('O cartão é o que o cliente veria.')->assertSee('Economia de');
 });

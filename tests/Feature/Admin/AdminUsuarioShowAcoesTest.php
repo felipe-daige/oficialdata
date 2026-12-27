@@ -17,19 +17,19 @@ it('show mostra os cards de ação e a trilha do alvo', function () {
         'acao' => 'creditar', 'motivo' => 'log do alvo', 'created_at' => now(),
     ]);
 
-    actingAs($admin)->get("/app/admin/usuarios/{$alvo->id}")
+    actingAs($admin)->get(route('app.admin.cliente', $alvo))
         ->assertOk()
-        ->assertSee('Ações administrativas')
-        ->assertSee('Trilha administrativa')
+        ->assertSee('Creditar')
+        ->assertSee('Ações do admin')
         ->assertSee('log do alvo');
 });
 
 it('show sinaliza ações bloqueadas quando o alvo é o próprio admin', function () {
     $admin = User::factory()->create(['is_admin' => true]);
 
-    actingAs($admin)->get("/app/admin/usuarios/{$admin->id}")
+    actingAs($admin)->get(route('app.admin.cliente', $admin))
         ->assertOk()
-        ->assertSee('Operador não pode bloquear a própria conta')
-        ->assertSee('Operador não pode rebaixar a própria conta')
-        ->assertSee('Não é possível impersonar a própria conta');
+        ->assertSee('Você não pode bloquear a própria conta')
+        ->assertSee('Você não pode mudar a própria permissão')
+        ->assertSee('Não dá para entrar como a própria conta.');
 });

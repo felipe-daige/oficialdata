@@ -227,7 +227,8 @@ it('menu do usuário mostra uma única entrada para o Console', function () {
 
     $html = actingAs($user)->get('/app/dashboard')->assertOk()->getContent();
 
-    expect($html)->toContain('href="/app/admin"')
+    preg_match('/<details[^>]*sidebar__user-panel.*?<\/details>/s', $html, $menu);
+    expect($menu[0] ?? '')->toContain('href="/app/admin"')
         ->toContain('>Admin</span>')
         ->not->toContain('>Marketing</span>')
         ->not->toContain('href="/app/admin/usuarios"')

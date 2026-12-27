@@ -35,7 +35,15 @@ foreach (Illuminate\Support\Facades\Route::getRoutes() as $route) {
         continue;
     }
     $path = '/'.$route->uri();
-    $group = App\Support\AdminNav::grupoDoCaminho($path);
+    $destinosAdmin = array_reverse(App\Support\Admin\MenuAdmin::destinos(), true);
+    $group = null;
+    foreach ($destinosAdmin as $href => $rotulo) {
+        $prefixo = parse_url($href, PHP_URL_PATH);
+        if ($path === $prefixo || str_starts_with($path, $prefixo.'/')) {
+            $group = $rotulo;
+            break;
+        }
+    }
     $method = implode('|', $route->methods());
     $kind = ! in_array('GET', $route->methods()) ? 'acao' : (preg_match('~(anexo|comprovante|exportar|download)~', $path) ? 'download' : (str_ends_with($path, 'integracoes') ? 'redirecionamento' : (preg_match('~(novo|editar)~', $path) ? 'formulario' : 'pagina-ou-dados')));
     $familia = explode('/', trim($path, '/'))[2] ?? '';

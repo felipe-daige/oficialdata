@@ -265,7 +265,7 @@ it('lista pedidos agrupados por intencao somente para admin', function () {
 
     $admin = User::factory()->create(['is_admin' => true]);
     // A conversa do fixture é de admin (piloto): por padrão a tela só conta clientes, então inclui a equipe.
-    $resposta = $this->actingAs($admin)->get('/app/admin/assistente/pedidos?equipe=1')->assertOk();
+    $resposta = $this->actingAs($admin)->get(route('app.admin.sistema', ['gaveta' => 'clara-pedidos', 'equipe' => 1]))->assertOk();
     $resposta->assertSee('idoneidade')->assertSee('calculo_custo')
         ->assertSee('consulta a empresa [CNPJ]')->assertDontSee('11.222.333')
         ->assertSee('sem_ferramenta');

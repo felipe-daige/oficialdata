@@ -20,7 +20,9 @@ it('lista rascunho e publicada para o operador', function () {
     Novidade::create(['titulo' => 'Já no ar', 'resumo' => 'r', 'tipo' => 'novidade', 'publicado_em' => now()]);
     Novidade::create(['titulo' => 'Em rascunho', 'resumo' => 'r', 'tipo' => 'melhoria', 'publicado_em' => null]);
 
-    actingAs($admin)->get('/app/admin/novidades')->assertOk()
+    actingAs($admin)->get('/app/admin/novidades')
+        ->assertRedirect(route('app.admin.sistema', ['gaveta' => 'novidades']));
+    $this->get(route('app.admin.sistema', ['gaveta' => 'novidades']))->assertOk()
         ->assertSee('Já no ar')
         ->assertSee('Em rascunho')
         ->assertSee('Rascunho');

@@ -19,6 +19,7 @@ beforeEach(function () {
 
 it('admin cria usuário manualmente com trilha de auditoria', function () {
     actingAs($this->admin)
+        ->followingRedirects()
         ->post(route('app.admin.usuarios.store'), [
             'name' => 'Maria',
             'sobrenome' => 'Operacao',
@@ -30,7 +31,8 @@ it('admin cria usuário manualmente com trilha de auditoria', function () {
             'email_verified' => '1',
             'motivo' => 'criação solicitada pelo suporte',
         ])
-        ->assertRedirect();
+        ->assertOk()
+        ->assertSee('Usuário criado.');
 
     $usuario = User::where('email', 'maria.ops@example.com')->firstOrFail();
 
@@ -48,6 +50,7 @@ it('admin edita cadastro do usuário e registra auditoria', function () {
     $alvo = User::factory()->create(['email' => 'antes@example.com', 'empresa' => 'Antes']);
 
     actingAs($this->admin)
+        ->followingRedirects()
         ->put(route('app.admin.usuarios.update', $alvo->id), [
             'name' => 'Nome Novo',
             'sobrenome' => 'Sobrenome Novo',
@@ -62,7 +65,8 @@ it('admin edita cadastro do usuário e registra auditoria', function () {
             'resumo_periodico' => '0',
             'motivo' => 'correção cadastral',
         ])
-        ->assertRedirect(route('app.admin.usuarios.show', $alvo->id));
+        ->assertOk()
+        ->assertSee('Usuário atualizado.');
 
     $alvo->refresh();
     expect($alvo->email)->toBe('depois@example.com');
@@ -191,11 +195,13 @@ it('admin anonimiza usuário comum preservando linha e cancelando assinatura loc
     ]);
 
     actingAs($this->admin)
+        ->followingRedirects()
         ->delete(route('app.admin.usuarios.destroy', $alvo->id), [
             'motivo' => 'pedido LGPD processado pelo suporte',
             'confirmacao' => 'ANONIMIZAR',
         ])
-        ->assertRedirect(route('app.admin.usuarios.show', $alvo->id));
+        ->assertOk()
+        ->assertSee('Usuário anonimizado e acesso bloqueado.');
 
     $alvo->refresh();
     expect($alvo->email)->toBe('anon-'.$alvo->id.'@anonimizado.invalid');

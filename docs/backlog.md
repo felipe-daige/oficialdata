@@ -14,6 +14,8 @@ tags: [backlog]
 - [x] 25/12/2026 | [Resumo do Caso ao vivo](produtos/investigacao/README.md#log-de-progresso): leitura no servidor, tela nova, gaveta da pergunta e portas em Casos, Ficha, Pessoas e Quadro.
 - [x] 25/12/2026 | [Cartão clicável no histórico de Consultas do Estúdio](produtos/investigacao/README.md#log-de-progresso), com os atalhos preservados.
 - [x] 25/12/2026 | [CCIR por robô próprio](provedores/incra/ccir.md): `sncr_ccir_direta` liberada, tela pública do SNCR, PDF oficial; a revenda está desligada.
+- [ ] 26/12/2026 | [Admin novo, entrega 4](produtos/admin/README.md#admin-novo-do-zero) migra a cobertura, os favoritos e os avisos e recupera a anonimização na ficha. [PR #856](https://github.com/felipe-daige/oficialdata/pull/856).
+- [ ] 27/12/2026 | [Revisão da entrega 4](produtos/admin/README.md#validação-da-entrega-4) corrige as confirmações após ações e a navegação de Comunicação para o Admin.
 - [ ] 25/12/2026 | [Admin novo do zero, entregas 2 a 4](produtos/admin/README.md#admin-novo-do-zero): Consultas, Dinheiro e Fontes na main; Ofertas e Sistema com revisão das gavetas no [PR #854](https://github.com/felipe-daige/oficialdata/pull/854); falta apagar o admin antigo com redirecionamentos.
 - [ ] 25/12/2026 | [Admin novo do zero, entregas 2 a 4](produtos/admin/README.md#admin-novo-do-zero): Consultas, Dinheiro e Fontes; Ofertas e Sistema; apagar o admin antigo com redirecionamentos.
 - [ ] 25/12/2026 | [Arrendamento](produtos/relatorios/arrendar.md) e [garantia rural](produtos/relatorios/garantia-rural.md): motor, API e PDF implementados, com portas fechadas. Faltam smoke pago da AppConsultaAI e preço na Ficha.

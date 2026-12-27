@@ -67,7 +67,7 @@ it('o painel mostra o consumo e o valor em dólar', function () {
     app(MensalidadeProvedorService::class)->registrarPagamento('iproyal_residencial', 7.00, now());
     gastarResidencial(100);
 
-    $this->actingAs($admin)->get('/app/admin/provedores')
+    $this->actingAs($admin)->get(route('app.admin.dinheiro', ['gaveta' => 'custos']))
         ->assertOk()
         ->assertSee('IPRoyal residencial')
         ->assertSee('US$ 7,00')
@@ -188,9 +188,9 @@ it('o painel mostra o tráfego lido na IPRoyal', function () {
     fakeIproyal(gb: 1.46511);
     $admin = User::factory()->create(['is_admin' => true]);
 
-    $this->actingAs($admin)->get('/app/admin/provedores')
+    $this->actingAs($admin)->get(route('app.admin.dinheiro', ['gaveta' => 'custos']))
         ->assertOk()
         ->assertSee('1,47 GB')
-        ->assertSee('Carteira da conta: US$ 0,20')
+        ->assertSeeInOrder(['Carteira da conta', 'US$ 0,20'])
         ->assertSee('Renovação automática ligada.');
 });

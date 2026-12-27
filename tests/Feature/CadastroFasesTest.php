@@ -330,9 +330,9 @@ it('abre o painel do cadastro com o funil e as opcoes', function () {
     App\Models\SignupFunilDia::registrar(1, 'empresa');
     App\Models\SignupFunilDia::registrar(4, 'empresa');
 
-    $this->actingAs($admin)->get('/app/admin/cadastro')
+    $this->actingAs($admin)->get(route('app.admin.sistema', ['gaveta' => 'cadastro']))
         ->assertOk()
-        ->assertSee('Admin: Cadastro', false)
+        ->assertSee('data-gaveta-aberta="cadastro"', false)
         ->assertSee('Funil')
         ->assertSee('Importar padrão para edição', false);
 });
@@ -405,7 +405,7 @@ it('persona sem objetivo nao vai para a tela, e o painel avisa', function () {
 
     // Oferecer a persona levaria o visitante a uma etapa 5 sem nenhuma opção — e o
     // `objetivo_inicial` é obrigatório, então ele não conseguiria criar conta de jeito nenhum.
-    $this->actingAs($admin)->get('/app/admin/cadastro')->assertOk()->assertSee('Perfis fora do ar');
+    $this->actingAs($admin)->get(route('app.admin.sistema', ['gaveta' => 'cadastro']))->assertOk()->assertSee('Perfis fora do ar');
 
     auth()->logout();
     $this->get('/cadastro')->assertOk()->assertDontSee('Sou cartório', false);
@@ -431,10 +431,10 @@ it('conta criada no funil ignora membro convidado e usuario criado pelo admin', 
     App\Models\User::factory()->create(['objetivo_inicial' => null]); // convidado/admin
     App\Models\User::factory()->create(['objetivo_inicial' => 'regularidade-propria']); // veio do cadastro
 
-    $resposta = $this->actingAs($admin)->get('/app/admin/cadastro');
+    $resposta = $this->actingAs($admin)->get(route('app.admin.sistema', ['gaveta' => 'cadastro']));
 
     $resposta->assertOk();
-    expect($resposta->viewData('contasCriadas'))->toBe(1);
+    expect($resposta->viewData('cadastro')['contasCriadas'])->toBe(1);
 });
 
 it('avisa quando a regra do faturamento aponta para perfil que nao existe mais', function () {
@@ -445,7 +445,7 @@ it('avisa quando a regra do faturamento aponta para perfil que nao existe mais',
     App\Models\CadastroOpcao::where('tipo', 'objetivo')->where('persona', 'contador')->update(['persona' => 'contabilidade']);
     app(App\Services\Cadastro\CadastroOpcoesService::class)->esquecer();
 
-    $this->actingAs($admin)->get('/app/admin/cadastro')->assertOk()->assertSee('Faturamento sem dono');
+    $this->actingAs($admin)->get(route('app.admin.sistema', ['gaveta' => 'cadastro']))->assertOk()->assertSee('Faturamento sem dono');
 });
 
 it('o blade nao sombreia o servico de opcoes', function () {

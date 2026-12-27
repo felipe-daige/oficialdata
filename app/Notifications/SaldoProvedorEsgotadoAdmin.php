@@ -58,7 +58,7 @@ class SaldoProvedorEsgotadoAdmin extends Notification implements ShouldQueue
             ]), 'Situação'))
             ->line('O que fazer, nesta ordem: **1)** depositar crédito no portal do provedor; '
                 .'**2)** abrir a fila no painel e mandar processar.')
-            ->action('Abrir a fila de créditos', url('/app/admin/fila-credito'))
+            ->action('Abrir a fila de créditos', route('app.admin.index', ['fila' => 'credito', 'detalhes' => 1]))
             ->line('Enquanto o crédito não entra, novos pedidos continuam entrando na fila, não há '
                 .'perda, só espera.');
     }
@@ -83,6 +83,6 @@ class SaldoProvedorEsgotadoAdmin extends Notification implements ShouldQueue
                 'Custo para liberar' => $this->custoEstimado > 0 ? Dinheiro::brl($this->custoEstimado) : null,
             ])
             ->linha('1) depositar crédito no portal do provedor; 2) abrir a fila e mandar processar.')
-            ->link('Abrir a fila de créditos', url('/app/admin/fila-credito'));
+            ->link('Abrir a fila de créditos', route('app.admin.index', ['fila' => 'credito', 'detalhes' => 1]));
     }
 }
