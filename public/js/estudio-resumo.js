@@ -48,7 +48,6 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
         "Localizar Parte de Processo": ["alfinete", "as perguntas para achar a parte"],
         "Análise de Risco": ["escudo", "as perguntas da análise de risco"],
     };
-    const ESTADOS = { Consta: "restricao", Encontrado: "info", "Nada Consta": "ok", "Fora do Ar": "alerta", "Sem Emissão": "alerta" };
     const celular = matchMedia("(max-width: 720px)");
     let area = null, aberto = {};
 
@@ -137,16 +136,22 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
     function consultasDaGaveta(p) {
         return `<section class="rsmGrupo"><h3>Respostas</h3>${p.consultas.map((q) => `<button type="button" class="rsmBem" data-prova="${esc(q.prova)}">
             <span class="rsmIco">${ico(p.icone)}</span>
-            <span class="rsmBemTexto"><b>${esc(tituloEstudio(q.nome))}</b><span class="rsmSelos">${selo(q.estado, ESTADOS[q.estado])}</span></span>
+            <span class="rsmBemTexto"><b>${esc(tituloEstudio(q.nome))}</b><span class="rsmSelos">${seloFonte(q.estado)}</span></span>
             <span class="rsmBemFonte">${esc(q.data)}</span></button>`).join("")}</section>`;
     }
 
     // Só resposta de verdade ganha o visto. Pendente e falha dizem o estado.
-    const SEM_RESPOSTA = { "Em Andamento": ["andando", P.relogio], "Fora do Ar": ["falhou", P.alerta], "Sem Emissão": ["falhou", P.alerta] };
+    function seloFonte(estado) {
+        const { rotulo, tom } = EstudioTela.estadoFonte(estado);
+        return selo(rotulo, tom);
+    }
+
     function chip(nome, consulta, fonte) {
-        const [classe, traco] = consulta ? SEM_RESPOSTA[consulta.estado] || ["feita", "M20 6L9 17l-5-5"] : ["", P.mais];
+        const estado = consulta && EstudioTela.estadoFonte(consulta.estado);
+        const classe = estado ? estado.pendencia || "feita" : "";
+        const traco = !estado ? P.mais : estado.pendencia ? (estado.icone === "clock" ? P.relogio : P.alerta) : "M20 6L9 17l-5-5";
         return `<button type="button" class="rsmFonteChip ${classe}" ${consulta ? `data-prova="${esc(consulta.prova)}"` : `data-fonte="${esc(fonte)}"`}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${traco}"/></svg>${esc(tituloEstudio(nome))}${SEM_RESPOSTA[consulta?.estado] ? ", " + esc(consulta.estado) : ""}</button>`;
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${traco}"/></svg>${esc(tituloEstudio(nome))}${estado?.pendencia ? ", " + esc(estado.rotulo) : ""}</button>`;
     }
 
     function abrirPergunta(c, familia) {
@@ -413,7 +418,7 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
         const quem = l ? primeiroNome(l.raiz.nome) : "";
         const registros = visiveis.map((q) => `<li><button type="button" class="rsmRastroItem" data-rsm="prova" data-prova="${esc(q.prova || "")}"${q.prova ? "" : " disabled"}>
             <span class="rsmIco">${ico("busca")}</span><span class="rsmRastroTexto"><b>${esc(tituloEstudio(q.nome))}</b>
-            <span class="rsmRastroMeta">${selo(q.estado, ESTADOS[q.estado])}<span class="rsmApoio">${esc(quem)}</span></span></span><span class="rsmQuando">${esc(q.data)}</span></button></li>`).join("");
+            <span class="rsmRastroMeta">${seloFonte(q.estado)}<span class="rsmApoio">${esc(quem)}</span></span></span><span class="rsmQuando">${esc(q.data)}</span></button></li>`).join("");
         const inteiro = todos.length > 3
             ? `<button type="button" class="rsmLink rsmRastroTodos" data-rsm="rastro" aria-expanded="${!!aberto.rastro}">${aberto.rastro ? "Ver Menos" : "Ver Rastro Inteiro, " + quantos(todos.length, "registro", "registros")}</button>` : "";
         const nota = c.layout.nota;

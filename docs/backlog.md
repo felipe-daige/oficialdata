@@ -2798,3 +2798,5 @@ tags: [backlog]
 - [x] 25/12/2026 · SIGEF pelo proxy ISP: Chrome `:92` e CIB com `"proxy": "isp"` no manifesto, relançamento sobe a ponte sozinho ([incra](provedores/incra/smokes.md)).
 - [x] 25/12/2026 · Rural avulso por pessoa na API (ambiental, trabalho escravo, terras do SIGEF) e certidão do ITR do relatório da terra pelo produto ([relatorios](plataforma/api/relatorios.md#consultas-avulsas-de-pessoa-11122026)).
 - [x] 25/12/2026 · CIB de imóvel rural pelo atendente da Receita: cadastro com área, situação e código do CCIR, sem captcha ([cib](provedores/receita-federal/cib.md)).
+
+- [x] 26/12/2026. Resultado da consulta na gaveta do Estúdio, com visão do lote, recorte por pessoa, cobertura e atualização de fontes pendentes. [Registro](produtos/investigacao/README.md#log-de-progresso).

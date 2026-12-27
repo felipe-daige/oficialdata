@@ -24,6 +24,7 @@ use App\Services\Investigacao\ListaCasosEstudio;
 use App\Services\Investigacao\LoteEstudio;
 use App\Services\Investigacao\PontePessoaEstudio;
 use App\Services\Investigacao\ResolverAlvoPorSemente;
+use App\Services\Investigacao\ResultadoPorPessoa;
 use App\Services\Investigacao\SincronizarAcervo;
 use App\Services\Monitoramento\MonitoramentoEstudio;
 use App\Services\Rfb\NomeCanonico;
@@ -75,10 +76,17 @@ class EstudioController
 
     public function conta(): int
     {
-        $ctx = app(AccountContext::class);
-        abort_unless($ctx->isOwner() && $ctx->actor()->is_admin && $ctx->actor()->id === auth()->id() && $ctx->permits('consultas'), 403);
+        abort_unless(self::liberado(), 403);
 
-        return $ctx->owner()->id;
+        return app(AccountContext::class)->owner()->id;
+    }
+
+    /** Quem abre o Estúdio. A página antiga do lote pergunta aqui antes de mandar para a gaveta. */
+    public static function liberado(): bool
+    {
+        $ctx = app(AccountContext::class);
+
+        return $ctx->isOwner() && (bool) $ctx->actor()?->is_admin && $ctx->actor()->id === auth()->id() && $ctx->permits('consultas');
     }
 
     /**
@@ -1135,6 +1143,21 @@ class EstudioController
         $lote = ConsultaLote::where('user_id', $this->conta())->findOrFail($id);
 
         return response()->json($leitura->ler($lote))->header('Cache-Control', 'private, no-store');
+    }
+
+    public function resultadoLote(int $id, ResultadoPorPessoa $pessoas)
+    {
+        $lote = ConsultaLote::where('user_id', $this->conta())->findOrFail($id);
+
+        return response()->json($pessoas->ler($lote))->header('Cache-Control', 'private, no-store');
+    }
+
+    public function pessoaLote(int $id, string $chave, ResultadoPorPessoa $pessoas, LoteEstudio $leitura)
+    {
+        $lote = ConsultaLote::where('user_id', $this->conta())->findOrFail($id);
+        $linhas = $pessoas->agrupar($lote)[$chave] ?? abort(404);
+
+        return response()->json($leitura->ler($lote, $linhas))->header('Cache-Control', 'private, no-store');
     }
 
     public function vinculo(Request $request, AcervoInvestigativo $acervo, int $id)

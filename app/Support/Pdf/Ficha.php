@@ -232,8 +232,32 @@ final class Ficha
         };
     }
 
-    /** A última resposta concluída de cada fonte vence; sem ela, a última tentativa. */
     private static function fontes(array $historico, bool $pj, int $conta): array
+    {
+        $porAssunto = [];
+        foreach (self::escolherRespostas($historico) as $chave => $h) {
+            if (! $r = self::resultadoDaFonte($chave, $h)) {
+                continue;
+            }
+            unset($r['frase']);
+            $r['linhas'] = array_column($r['linhas'], 'valor', 'rotulo');
+            $porAssunto[self::assuntoDa($chave, $pj) ?? 'outras'][$chave] = $r + [
+                'chave' => $chave, 'data' => substr((string) ($h['consultado_em'] ?? ''), 0, 10),
+                'resultado_id' => $h['resultado_id'] ?? null, 'total' => self::total($r['bloco']),
+                'anexo' => $r['comercial'] ? null : self::anexo($r['bloco'], $conta),
+            ];
+        }
+
+        return $porAssunto;
+    }
+
+    /**
+     * Uma linha de histórico por fonte, a mais recente primeiro: a última resposta concluída vence;
+     * sem ela, a última tentativa. O PDF da ficha e a gaveta do Estúdio escolhem por aqui.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public static function escolherRespostas(array $historico): array
     {
         $escolhidas = [];
         foreach ($historico as $h) {
@@ -245,35 +269,41 @@ final class Ficha
                 $escolhidas[$chave] = $h;
             }
         }
-        $porAssunto = [];
-        foreach ($escolhidas as $chave => $h) {
-            $bloco = (array) ($h['bloco'] ?? []);
-            if ($bloco === [] && ($h['estado'] ?? '') === 'Sem informação') {
-                continue;
-            }
-            $bloco = match ($h['estado'] ?? '') {
-                'Consulta em andamento' => ['status_consulta' => 'EM_ANDAMENTO'] + $bloco,
-                'Consulta indisponível' => strtoupper((string) ($bloco['status_consulta'] ?? '')) === 'INDETERMINADO'
-                    ? $bloco : ['status_consulta' => 'INDISPONIVEL'] + $bloco,
-                default => $bloco,
-            };
-            $comercial = OrigemComprovante::comercial($chave, $bloco);
-            if ($bloco === []) {
-                $r = ['estado' => 'Não Encontrado', 'tom' => 'neutro', 'fato' => 'Sem Informação', 'linhas' => []];
-            } else {
-                $rf = ResultadoFonte::de($chave, $bloco);
-                $r = ['estado' => $rf->estado, 'tom' => $rf->tom, 'fato' => $rf->fato, 'linhas' => array_column($rf->linhas, 'valor', 'rotulo')];
-            }
-            $origem = OrigemComprovante::identificar($chave, $comercial);
-            $porAssunto[self::assuntoDa($chave, $pj) ?? 'outras'][$chave] = $r + [
-                'chave' => $chave, 'comercial' => $comercial, 'nome' => $origem['nome'], 'orgao' => $origem['orgao'],
-                'logo' => $origem['logo'], 'data' => substr((string) ($h['consultado_em'] ?? ''), 0, 10),
-                'resultado_id' => $h['resultado_id'] ?? null, 'total' => self::total($bloco),
-                'bloco' => $bloco, 'anexo' => $comercial ? null : self::anexo($bloco, $conta),
-            ];
-        }
 
-        return $porAssunto;
+        return $escolhidas;
+    }
+
+    /**
+     * Leitura de uma fonte, a partir da linha de histórico do `FichaPessoa`. O PDF da ficha e a gaveta
+     * do Estúdio passam por aqui. `null` quando não há nada a mostrar.
+     *
+     * @return array{estado:string, tom:string, fato:string, frase:string, linhas:list<array{icone:string, rotulo:string, valor:string}>,
+     *     comercial:bool, nome:string, orgao:?string, logo:?string, bloco:array}|null
+     */
+    public static function resultadoDaFonte(string $chave, array $historico): ?array
+    {
+        $bloco = (array) ($historico['bloco'] ?? []);
+        $estado = $historico['estado'] ?? '';
+        if ($bloco === [] && $estado === 'Sem informação') {
+            return null;
+        }
+        $bloco = match ($estado) {
+            'Consulta em andamento' => ['status_consulta' => 'EM_ANDAMENTO'] + $bloco,
+            'Consulta indisponível' => strtoupper((string) ($bloco['status_consulta'] ?? '')) === 'INDETERMINADO'
+                ? $bloco : ['status_consulta' => 'INDISPONIVEL'] + $bloco,
+            default => $bloco,
+        };
+        $comercial = OrigemComprovante::comercial($chave, $bloco);
+        if ($bloco === []) {
+            $r = ['estado' => 'Não Encontrado', 'tom' => 'neutro', 'fato' => 'Sem Informação', 'frase' => '', 'linhas' => []];
+        } else {
+            $rf = ResultadoFonte::de($chave, $bloco);
+            $r = ['estado' => $rf->estado, 'tom' => $rf->tom, 'fato' => $rf->fato, 'frase' => $rf->frase, 'linhas' => $rf->linhas];
+        }
+        $origem = OrigemComprovante::identificar($chave, $comercial);
+
+        return $r + ['comercial' => $comercial, 'nome' => $origem['nome'], 'orgao' => $origem['orgao'],
+            'logo' => $origem['logo'], 'bloco' => $bloco];
     }
 
     private static function anexo(array $bloco, int $conta): ?string
