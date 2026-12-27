@@ -348,12 +348,16 @@ final class ResultadoPorPessoa
         $incompleto = false;
         $origens = [];
         $buscou = $respondeu = false;
+        $semResposta = 0;
         foreach ($lidas as ['chave' => $chave, 'r' => $r]) {
             if ($chave === 'falencias' || FamiliaEstudio::daFonte($chave) !== 'dividas') {
                 continue;
             }
             $buscou = true;
             if (in_array($r['estado'], self::SEM_RESPOSTA, true)) {
+                // A faixa não pode dizer "Nenhuma" nem um total fechado com uma fonte de dívida sem resposta.
+                $semResposta++;
+
                 continue;
             }
             $respondeu = true;
@@ -367,6 +371,10 @@ final class ResultadoPorPessoa
             $quantidade += $total;
             $origens[] = $r['orgao'] ?: $r['nome'];
             $valor = TextoComprovante::centavos($bloco['valor_total'] ?? $bloco['total_divida'] ?? $bloco['total_protestado'] ?? null);
+            // Total zerado com registro é a origem sem o valor (o CADIN omite o total), não dívida de R$ 0.
+            if ($valor === 0) {
+                $valor = null;
+            }
             if ($valor === null) {
                 $valores = array_filter(array_map(fn ($item) => is_array($item) ? TextoComprovante::centavos(
                     $item['valor_protestado'] ?? $item['valor_divida'] ?? $item['normalizado_valor_atualizado']
@@ -385,7 +393,7 @@ final class ResultadoPorPessoa
             $centavos = null;
         }
 
-        return compact('buscou', 'respondeu', 'quantidade', 'centavos') + ['origens' => array_values(array_unique($origens))];
+        return compact('buscou', 'respondeu', 'quantidade', 'centavos') + ['sem_resposta' => $semResposta, 'origens' => array_values(array_unique($origens))];
     }
 
     private function veredito(array $achados, int $reu, int $fontes, int $respondidas, array $bens): string

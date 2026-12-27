@@ -274,8 +274,8 @@ async function testar(width, tema) {
                 esc: s => s, fmt: s => s });
             window.resultadoEstudio = window.estudioResultado({
                 gaveta: window.EstudioGaveta, icone, api, familias, toast: msg => window.chamadas.avisos.push(msg),
-                lerStatus: (id, signal) => window.chegou && id === 1284
-                    ? fetch("/app/consulta/lote/" + id + "/status", { signal }).then(r => r.json()) : null,
+                lerStatus: (id, signal) => window.recusa !== undefined ? (window.recusa++, Promise.reject(Error("Status indisponível")))
+                    : window.chegou && id === 1284 ? fetch("/app/consulta/lote/" + id + "/status", { signal }).then(r => r.json()) : null,
                 novaConsulta: pessoa => window.chamadas.nova.push(pessoa.chave),
                 abrirFonte: info => {
                     window.chamadas.fonte.push({ id: info.id, pessoa: info.pessoa, fonte: info.fonte, unicaPessoa: info.unicaPessoa });
@@ -585,6 +585,14 @@ async function testar(width, tema) {
         await p.evaluate(() => window.resultadoEstudio.abrir(999));
         await g.getByText("Não foi possível abrir o resultado desta consulta.").waitFor();
         assert.equal(await g.locator(".pe").getByRole("button", { name: "Tentar Novamente" }).count(), 1);
+
+        // Recusa do servidor (404, 419) não se repete para sempre: três seguidas e a gaveta para de acompanhar.
+        assert.ok(JSON.stringify(lotes[1284]).includes('"Em Andamento"'));
+        await p.evaluate(() => { window.recusa = 0; window.resultadoEstudio.abrir(1284); });
+        await p.waitForFunction(() => window.recusa >= 3);
+        await p.waitForTimeout(3500);
+        assert.equal(await p.evaluate(() => window.recusa), 3);
+        await p.evaluate(() => { delete window.recusa; });
 
         assert.deepEqual(erros, []);
         console.log("Resultado na gaveta", nome, "OK");
