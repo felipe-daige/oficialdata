@@ -13,15 +13,17 @@ tags: [plataforma, design-system]
 |---|---|---|
 | Linha de dado (`.odLinha`) | 72 px de altura. Ícone de 32 px, rótulo de 220 px, fato e detalhe em duas linhas, meta de 240 px em duas linhas e seta de 18 px. A Conclusão e o Rastro empilham título e detalhe. Quando o espaço útil é de até 760 px, a pergunta também fica acima do fato. | 72 px para título, detalhe e meta. Perguntas com quatro linhas de rótulo, fato, detalhe e meta medem 96 px. A meta começa pelos selos. |
 | Cartão lado a lado (`.odCartao`) | Números com 88 px e valores em dinheiro com R$ e centavos. Na linha do tempo, os cartões compartilham as faixas de data, título e fonte. Colunas de mesma largura. | A Linha do Tempo passa para uma coluna e usa 72 px por fato, com uma linha para o título. |
-| Chip (`.odChip`, `.odGradeChips`) | 44 px de altura em colunas iguais de pelo menos 220 px, limitadas à largura disponível. | Uma coluna quando só cabe um chip. |
+| Chip (`.odChip`, `.odGradeChips`) | 44 px de altura em colunas iguais de pelo menos 220 px (270 px no Resumo com o selo Novo), limitadas à largura disponível. | Uma coluna quando só cabe um chip. |
 
-Aplique `.odReticencias` ao texto livre de detalhe, fonte, endereço e anotação. Pergunta, fato, selo, valor do cartão e título de fato cabem por inteiro.
-Conserve o conteúdo completo no `title` e na gaveta ou no editor. Reserve a faixa somente quando algum registro do bloco a usa. O detalhe acrescenta informação aos selos.
-Exiba até dois selos com fundo e intervalo de 6 px, pela ordem Novo, Sem Resposta, Indício e Busca Parcial. Os restantes aparecem no `title` de `+N` e na gaveta.
-Nos chips, Sem Resposta é um alerta âmbar identificado por texto acessível.
-As linhas de bens, respostas e fontes da gaveta do Resumo medem 72 px, com duas linhas reservadas para texto.
-A prévia usa fato curto em Title Case, detalhe de até 70 caracteres e títulos formulados para cada tipo de fato.
-O texto íntegro vem nos campos opcionais com sufixo `_completo` ou no conteúdo próprio da gaveta.
+- [x] Em 27/12/2026, o Resumo do Caso adotou a regra **sem reticência e sem bolinha dentro do card, com texto escrito para caber**. A regra inclui os chips e a gaveta.
+
+Escreva a prévia em Title Case com informações completas. Use até 30 caracteres para o fato e o título da Conclusão, 38 para o detalhe, 22 para a origem e 32 para o título da Linha do Tempo em até duas linhas. No Rastro, use primeiro nome e sobrenome quando couberem em 16 caracteres. No celular o título da Linha do Tempo ocupa uma linha. Confira os limites em pixels com a fonte carregada.
+
+Monte o detalhe com informações completas e pare antes da primeira que exceda o limite. Preserve datas, valores e identificadores como unidades. O endereço mostra bairro e cidade/UF. Mantenha o original nos campos com sufixo `_completo` ou `_completa`, na gaveta ou no editor. A classe `.odReticencias` serve de proteção para um dado imprevisto. Reserve a faixa somente quando algum registro do bloco a usa.
+
+Exiba até dois selos com fundo e intervalo de 6 px, pela ordem Novo, Sem Resposta, Indício e Busca Parcial. Com fonte e data no celular, exiba um selo e agrupe os demais em `+N`, com texto inteiro no `title` e na gaveta. Nos chips de 44 px, reserve pelo menos 270 px por coluna quando houver espaço. Use a pílula Novo e conserve o alerta âmbar de Sem Resposta com texto acessível.
+A Linha do Tempo indica o tom pela borda esquerda de 3 px em `var(--t-ponto)` nos dois temas. Os cartões compartilham as alturas das faixas de título e fonte.
+As linhas de bens, respostas e fontes da gaveta medem 72 px, com duas linhas reservadas para texto.
 
 ## Nomes de Pessoas e Empresas
 

@@ -16,6 +16,7 @@ use App\Support\Pdf\TextoComprovante;
 use App\Support\TextoOficial;
 use App\Support\Veiculo;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 
 /**
@@ -97,7 +98,7 @@ final class LeituraDoCaso
             'mais_perguntas' => array_map($pergunta, array_values(array_diff(array_keys(DossieCaso::FAMILIAS), $doMotivo))),
             'linha' => ['eventos' => array_map(fn ($e) => self::evento($e, compacto: true), $pecas['linha']), 'total' => count($pecas['fatosDaLinha'])],
             'esperando' => $this->esperando((int) $caso->user_id, $pecas['pessoas']),
-            'rastro' => $this->rastro->ler($caso, $pecas, $vistoEm),
+            'rastro' => array_map(self::registro(...), $this->rastro->ler($caso, $pecas, $vistoEm)),
             'bens' => $this->bensDaTela($bens['lista'], $pecas['pessoas'], $blocos),
             'sisbajud' => $motivo === 'Cobrança de Dívida',
         ], $blocos));
@@ -137,12 +138,90 @@ final class LeituraDoCaso
                 [$id, $fonte] = explode(':', (string) $bem['prova'], 2) + [1 => ''];
                 if ($r = $resultados->get((int) $id)) {
                     $dados['bens'][$grupo][$i]['fonte'] = NomeFonte::de($fonte);
+                    $dados['bens'][$grupo][$i]['fonte_curta'] = self::fonteCurta($fonte);
                     $dados['bens'][$grupo][$i]['data'] = HoraBr::de($r->consultado_em ?? $r->created_at, 'd/m/Y');
                 }
             }
         }
 
         return $dados;
+    }
+
+    /** No catálogo, o nome de venda também descreve a cobertura. A meta identifica apenas a origem. */
+    private static function fonteCurta(string $chave): string
+    {
+        $nome = NomeFonte::de($chave);
+        if (preg_match('/^(TJ[A-Z]{2,3}|TR[FT]\s*\d+)\b/', $nome, $m)) {
+            return $m[1];
+        }
+
+        return match ($chave) {
+            'cadastro_quod' => 'Bureau de Crédito',
+            'pesquisa_previa_bens' => 'Pesquisa de Imóveis',
+            'registradores_matricula' => 'Matrícula',
+            'participacao_societaria', 'cadastro' => 'Receita Federal',
+            'protestos', 'protesto_nacional' => 'Protestos Nacionais',
+            'busca_processual_nacional' => 'Busca Nacional',
+            'historico_veicular' => 'Histórico Veicular',
+            'confirmacao_veicular' => 'Propriedade Veicular',
+            'sigef_parcelas' => 'Parcelas do SIGEF',
+            'pgfn_devedores' => 'Dívida Ativa da União',
+            'renda_presumida' => 'Renda Presumida',
+            'pge_sp_divida_ativa' => 'PGE-SP',
+            'credito_score_pf', 'credito_score_pj' => 'Score de Crédito',
+            'cnd_federal' => 'CND Federal',
+            'cndt' => 'CNDT',
+            default => mb_strlen($nome) <= 22 ? TextoOficial::nomeProprio(mb_strtoupper($nome)) ?? $nome
+                : (DossieCaso::FAMILIAS[DossieCaso::familia($chave)][0] ?? 'Consulta'),
+        };
+    }
+
+    private static function registro(array $q): array
+    {
+        if ($q['tipo'] === 'consulta') {
+            $q['titulo_curto'] = self::fonteCurta(explode(':', $q['prova'], 2)[1]);
+        }
+        if ($q['quem']) {
+            $nomes = explode(' ', $q['quem']);
+            $autor = $nomes[0].' '.end($nomes);
+            $q['autor'] = match (true) {
+                count($nomes) > 1 && mb_strlen($autor) <= 16 => $autor,
+                mb_strlen($nomes[0]) <= 16 => $nomes[0],
+                default => mb_substr($nomes[0], 0, 1).'.',
+            };
+        }
+        if (isset($q['detalhe'])) {
+            $q['detalhe_curto'] = self::detalheCurto($q['detalhe']);
+            if ($q['detalhe_curto'] === '') {
+                $q['detalhe_curto'] = match (true) {
+                    isset($q['selo']['estado']) => $q['selo']['estado'],
+                    $q['meta'] && mb_strlen($q['meta']) <= 38 => $q['meta'],
+                    default => 'Ver Registro',
+                };
+            }
+        }
+
+        return $q;
+    }
+
+    /** Cada parcela é uma informação completa. Data, valor e número de processo são indivisíveis. */
+    private static function detalheCurto(string $texto): string
+    {
+        $texto = preg_replace('/^(\d+ protestos?), o Mais Recente em (\d{2}\/\d{2}\/\d{4}).*/iu', '$1, em $2', $texto);
+        if (preg_match('/^(TJ[A-Z]{2,3}|TR[FT]\s*\d+)\b/', $texto, $tribunal)) {
+            return $tribunal[1];
+        }
+        $partes = preg_split('/,\s+|\.\s+/u', $texto);
+        $linha = '';
+        foreach ($partes as $parte) {
+            $candidato = $linha === '' ? $parte : $linha.', '.$parte;
+            if (mb_strlen($candidato) > 38) {
+                break;
+            }
+            $linha = $candidato;
+        }
+
+        return TextoOficial::nomeProprio(mb_strtoupper($linha)) ?? '';
     }
 
     private static function itemConclusao(array $a): array
@@ -154,11 +233,11 @@ final class LeituraDoCaso
             $selo = null;
         }
 
-        return self::limitarCampos([
+        return [
             'icone' => $a['icone'], 'titulo' => $titulo, 'titulo_completo' => $a['titulo'],
-            'detalhe' => $detalhe, 'detalhe_completo' => $a['detalhe'],
+            'detalhe' => self::detalheCurto($detalhe), 'detalhe_completo' => $a['detalhe'],
             'selo' => $selo, 'tom' => $a['tom'], 'prova' => $a['anexo'],
-        ], ['detalhe' => 70]);
+        ];
     }
 
     private static function evento(array $e, bool $compacto = false): array
@@ -166,7 +245,21 @@ final class LeituraDoCaso
         $evento = ['data' => $e['data'], 'titulo' => $e['titulo'], 'fonte' => $e['detalhe'],
             'tom' => $e['cor'], 'marca' => $e['marca'], 'prova' => $e['anexo']];
 
-        return $compacto ? array_replace($evento, ['titulo' => $e['titulo_resumo'], 'titulo_completo' => $e['titulo']]) : $evento;
+        if (! $compacto) {
+            return $evento;
+        }
+
+        $fonte = explode(', ', $e['detalhe'])[0];
+        if (preg_match('/^(\\d+º) (Registro de Imóveis|Tabelião|Tabelionato)/iu', $fonte, $m)) {
+            $fonte = $m[1].' '.$m[2];
+        }
+        if (mb_strlen($fonte) > 22 || $fonte === '') {
+            $chave = explode(':', (string) $e['anexo'], 2)[1] ?? null;
+            $fonte = $chave ? self::fonteCurta($chave) : 'Cartório';
+        }
+
+        return array_replace($evento, ['titulo' => $e['titulo_resumo'], 'titulo_completo' => $e['titulo'],
+            'fonte' => $fonte, 'fonte_completa' => $e['detalhe']]);
     }
 
     /** Uma pergunta da tela: a resposta, de onde veio e o que a busca não cobriu. */
@@ -178,11 +271,11 @@ final class LeituraDoCaso
         $r = $this->dossie->resposta($familia, $raiz, $blocos, $pecas['bens'], $pecas['transferencias'], $semBloco);
         $daFamilia = array_filter($blocos, fn ($chave) => DossieCaso::familia($chave) === $familia, ARRAY_FILTER_USE_KEY);
         $consultas = collect($daFamilia)->map(fn ($item, $chave) => [
-            'fonte' => $chave, 'nome' => NomeFonte::de($chave), 'estado' => ResultadoFonte::de($chave, $item['bloco'])->estado,
+            'fonte' => $chave, 'nome' => NomeFonte::de($chave), 'nome_curto' => self::fonteCurta($chave), 'estado' => ResultadoFonte::de($chave, $item['bloco'])->estado,
             'data' => HoraBr::de($item['consultado_em'], 'd/m/Y'), 'prova' => $item['resultado'].':'.$chave,
         ])->sortBy(fn ($c) => DossieCaso::GRAVIDADE[$c['estado']])->values();
         foreach (array_filter($semBloco, fn ($fonte) => DossieCaso::familia($fonte) === $familia) as $fonte) {
-            $consultas->push(['fonte' => $fonte, 'nome' => NomeFonte::de($fonte), 'estado' => 'Fora do Ar',
+            $consultas->push(['fonte' => $fonte, 'nome' => NomeFonte::de($fonte), 'nome_curto' => self::fonteCurta($fonte), 'estado' => 'Fora do Ar',
                 'data' => null, 'prova' => null]);
         }
         $principal = $r['anexo'] === null ? null : $consultas->firstWhere('prova', $r['anexo']);
@@ -197,12 +290,12 @@ final class LeituraDoCaso
             $alcance = (isset($l['nome']) ? $l['nome'] : $l['titulo']).'. '.$l['detalhe'];
         }
 
-        $texto = $this->textoDaPergunta($familia, $r, $daFamilia, $pecas['bens']);
+        $texto = $this->textoDaPergunta($familia, $r, $daFamilia, $pecas['bens'], $raiz['documento']);
 
         return [
             'familia' => $familia, 'pergunta' => $r['pergunta'], 'icone' => $r['icone'], 'respondida' => $daFamilia !== [],
             'sem_resposta' => $r['sem_resposta'], 'selo' => $r['selo'], 'tom' => $r['tom'],
-            'fonte' => $principal['nome'] ?? null, 'consultado_em' => $principal['data'] ?? null,
+            'fonte' => $principal['nome_curto'] ?? null, 'consultado_em' => $principal['data'] ?? null,
             'indicio' => (bool) $r['comercial'], 'novo' => $novo,
             'alcance' => $alcance === null ? null : ['texto' => $alcance, 'familia' => $familia],
             'prova' => $r['anexo'], 'consultas' => $consultas->all(),
@@ -210,7 +303,7 @@ final class LeituraDoCaso
     }
 
     /** Os agregados ocupam a linha. Os nomes e o texto de origem ficam disponíveis na pergunta. */
-    private function textoDaPergunta(string $familia, array $resposta, array $blocos, array $bens): array
+    private function textoDaPergunta(string $familia, array $resposta, array $blocos, array $bens, string $documento): array
     {
         $inteiro = array_intersect_key($resposta, ['fato' => true, 'detalhe' => true]);
         $texto = $inteiro;
@@ -250,17 +343,22 @@ final class LeituraDoCaso
         }
 
         $fato = $texto['fato'];
-        if (mb_strlen($fato) > 32) {
+        if ($familia === 'localizar' && $resposta['selo'] === 'Localizado') {
+            $principal = $this->enderecoDoCaso($blocos, $documento)['principal'] ?? null;
+            $texto['fato'] = self::localDoEndereco($principal['campos'] ?? []);
+            $inteiro['fato'] = $principal['endereco'] ?? $fato;
+        } elseif (mb_strlen($fato) > 30) {
             $texto['fato'] = match ($familia) {
-                'localizar' => $resposta['selo'] === 'Localizado' ? 'Endereço Localizado' : $resposta['selo'],
                 'dividas' => str_contains($fato, 'Dívida Ativa') ? 'Dívida Ativa' : 'Protesto Registrado',
                 'rural' => $resposta['selo'] === 'Encontrado' ? 'Imóveis Rurais' : $resposta['selo'],
                 default => $resposta['selo'],
             };
-            $texto['detalhe'] = $fato.'. '.$texto['detalhe'];
+            $texto['detalhe'] = mb_strlen($fato) <= 38 ? $fato : $texto['detalhe'];
         }
-        $texto['fato'] = TextoOficial::nomeProprio(mb_strtoupper($texto['fato'])) ?? $texto['fato'];
-        $texto = self::limitarCampos($texto, ['detalhe' => 70]);
+        if ($familia !== 'localizar') {
+            $texto['fato'] = TextoOficial::nomeProprio(mb_strtoupper($texto['fato'])) ?? $texto['fato'];
+        }
+        $texto['detalhe'] = self::detalheCurto($texto['detalhe']);
         foreach ($inteiro as $campo => $valor) {
             if ($valor !== $texto[$campo]) {
                 $texto[$campo.'_completo'] = $valor;
@@ -268,28 +366,6 @@ final class LeituraDoCaso
         }
 
         return $nomes === [] ? $texto : $texto + ['nomes' => array_values(array_unique($nomes))];
-    }
-
-    /** Conserva o texto original quando a linha precisar de uma versão curta. */
-    private static function limitarCampos(array $item, array $limites): array
-    {
-        foreach ($limites as $campo => $limite) {
-            $texto = $item[$campo];
-            if (mb_strlen($texto) > $limite) {
-                $item[$campo.'_completo'] ??= $texto;
-                $item[$campo] = self::atePalavra($texto, $limite);
-            }
-        }
-
-        return $item;
-    }
-
-    private static function atePalavra(string $texto, int $limite): string
-    {
-        // O limite coincide com uma fronteira de espaço, inclusive em identificadores com pontos e hífens.
-        preg_match('/^.{1,'.$limite.'}(?=\s|$)/us', $texto, $corte);
-
-        return trim($corte[0] ?? '') ?: '…';
     }
 
     private static function numero(string $rotulo, string $valor, string $tom = 'neutro', ?string $acao = null,
@@ -360,14 +436,33 @@ final class LeituraDoCaso
         return $numeros;
     }
 
+    private static function localDoEndereco(array $campos): string
+    {
+        $cidade = TextoOficial::nomeProprio(mb_strtoupper($campos['cidade'] ?? ''));
+        $bairro = TextoOficial::nomeProprio(mb_strtoupper($campos['bairro'] ?? ''));
+        $local = $cidade.(! empty($campos['uf']) ? '/'.$campos['uf'] : '');
+
+        return match (true) {
+            ! $cidade || mb_strlen($local) > 30 => 'Endereço Localizado',
+            $bairro && mb_strlen($bairro.', '.$local) <= 30 => $bairro.', '.$local,
+            default => $local,
+        };
+    }
+
+    private function enderecoDoCaso(array $blocos, string $documento): ?array
+    {
+        $porFonte = array_map(fn ($i) => $i['bloco'], array_intersect_key($blocos, EnderecoMaisProvavel::FONTES));
+
+        return $porFonte ? $this->enderecos->montar($porFonte, $documento) : null;
+    }
+
     private function numerosDaCitacao(array $raiz, array $blocos, array $falharam): array
     {
         $daFamilia = fn (string $chave) => DossieCaso::familia($chave) === 'localizar';
         if (! array_filter(array_keys($blocos), $daFamilia)) {
             return [self::numero('Endereço Mais Provável', array_filter($falharam, $daFamilia) ? 'Sem Resposta' : 'Não Consultado')];
         }
-        $porFonte = array_map(fn ($i) => $i['bloco'], array_intersect_key($blocos, EnderecoMaisProvavel::FONTES));
-        $end = $porFonte ? $this->enderecos->montar($porFonte, $raiz['documento']) : null;
+        $end = $this->enderecoDoCaso($blocos, $raiz['documento']);
         $principal = $end['principal'] ?? null;
         if ($principal === null) {
             $localizar = array_filter($blocos, fn ($chave) => DossieCaso::familia($chave) === 'localizar', ARRAY_FILTER_USE_KEY);
@@ -494,8 +589,17 @@ final class LeituraDoCaso
     {
         $nomes = array_column($pessoas, 'nome', 'documento');
         $docs = array_column($pessoas, 'documento');
-        $item = fn (string $titulo, string $doc, $desde) => ['titulo' => $titulo, 'detalhe' => 'Pedido para '.($nomes[$doc] ?? Documento::formatar($doc)).'. Avisamos quando chegar.',
-            'desde' => HoraBr::de($desde, 'd/m/Y H:i'), 'ordem' => $desde?->getTimestamp() ?? 0];
+        $item = function (string $titulo, string $doc, $desde) use ($nomes) {
+            $pessoa = $nomes[$doc] ?? Documento::formatar($doc);
+
+            return [
+                'titulo' => mb_strlen($titulo) <= 32 ? $titulo : 'Certidão Solicitada',
+                'titulo_completo' => $titulo,
+                'detalhe' => mb_strlen($pessoa) <= 25 ? 'Pedido para '.$pessoa : 'Pedido em Andamento',
+                'detalhe_completo' => 'Pedido para '.$pessoa.'. Avisamos quando chegar.',
+                'desde' => HoraBr::de($desde, 'd/m/Y H:i'), 'ordem' => $desde?->getTimestamp() ?? 0,
+            ];
+        };
 
         $certidoes = CertidaoPedido::query()->where('user_id', $u)->whereIn('estado', CertidaoPedido::ABERTOS)->whereIn('alvo_documento', $docs)
             ->get(['tipo', 'alvo_documento', 'solicitado_em', 'created_at'])
@@ -505,7 +609,7 @@ final class LeituraDoCaso
             ->map(fn ($p) => $item('Pesquisa Prévia de Imóveis'.($p->uf ? ' em '.$p->uf : ''), (string) $p->documento, $p->created_at));
 
         return collect($certidoes->all())->concat($pesquisas->all())->sortBy('ordem')
-            ->map(fn ($i) => self::limitarCampos(array_intersect_key($i, ['titulo' => true, 'detalhe' => true, 'desde' => true]), ['titulo' => 60, 'detalhe' => 70]))->values()->all();
+            ->map(fn ($i) => Arr::except($i, 'ordem'))->values()->all();
     }
 
     /** @return array{em_nome: list<array>, saiu: list<array>, outros: list<array>} */
@@ -561,6 +665,7 @@ final class LeituraDoCaso
                 'selos' => array_values(array_filter($selos)), 'indicio' => $confianca === Bem::CONFIANCA_INDICIO,
                 'livre' => (bool) ($b['livre'] ?? false), 'matricula_lida' => (bool) ($b['matricula_lida'] ?? false),
                 'fonte' => $b['fonte'] === '' ? null : NomeFonte::de($b['fonte']),
+                'fonte_curta' => $b['fonte'] === '' ? null : self::fonteCurta($b['fonte']),
                 'data' => isset($b['consultado_em']) ? HoraBr::de($b['consultado_em'], 'd/m/Y') : null,
                 'prova' => $b['anexo'] ?? ($fonte ? $fonte['resultado'].':'.$b['fonte'] : null),
             ];
