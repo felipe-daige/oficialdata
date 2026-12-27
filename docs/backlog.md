@@ -1,9 +1,13 @@
 ---
 status: em-andamento
-atualizado: 2026-12-26
+atualizado: 2026-12-27
 owner: OficialData
 tags: [backlog]
 ---
+
+- [x] 27/12/2026 | [Ajuste de alinhamento e valores no Resumo do Caso](produtos/investigacao/README.md#log-de-progresso).
+- [x] 27/12/2026 | [Legibilidade do Resumo do Caso](produtos/investigacao/README.md#log-de-progresso), com conteúdo principal integral, selos e prova do layout em seis cenários.
+- [x] 27/12/2026 | [Layout uniforme do Resumo do Caso](produtos/investigacao/README.md#log-de-progresso), com medidas fixas, textos compactos, gaveta e validação visual dos dois temas.
 
 - [x] 26/12/2026 | [Correções do Resumo do Caso](produtos/investigacao/README.md#log-de-progresso), com horário, autoria da rede, privacidade, leitura de matrícula e regressão de paginação.
 - [x] 26/12/2026 | [Segunda rodada do Resumo do Caso](produtos/investigacao/README.md#log-de-progresso), com Rastro, pistas, fontes sem resposta, nomes, avatares e ajustes na Ficha e no PDF.

@@ -175,6 +175,7 @@
 
 /* A folha do caso. */
 #odstudio .rsm {
+    container: resumo / inline-size;
     max-width: 900px;
     margin: 0 auto;
     padding: 32px 40px;
@@ -217,7 +218,8 @@
 #odstudio .rsm .rsmSecaoCab { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding-bottom: 12px; }
 #odstudio .rsm .rsmSecaoCab .rsmApoio { flex: 1 1 auto; }
 #odstudio .rsm .rsmSecaoCab .rsmLink { margin-left: auto; }
-#odstudio .rsm .rsmSelo {
+#odstudio .rsm .rsmSelo,
+.gaveta .rsmEstadosGaveta .rsmSelo {
     padding: 0 8px;
     border: 1px solid var(--t-borda);
     border-radius: 999px;
@@ -257,10 +259,9 @@
 #odstudio .rsm .rsmMeta svg { width: 16px; height: 16px; }
 #odstudio .rsm .rsmMeta .rsmAvatar { width: 32px; height: 32px; color: var(--r-ts); background: var(--r-faixa); }
 #odstudio .rsmNovos { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: 14px; color: var(--r-tf); }
-#odstudio .rsmSeloNovo,
-#odstudio .rsmNovo { display: inline-flex; align-items: center; gap: 6px; color: var(--r-pt); font-weight: 600; white-space: nowrap; }
+#odstudio .rsmSeloNovo { display: inline-flex; align-items: center; gap: 6px; color: var(--r-pt); font-weight: 600; white-space: nowrap; }
 #odstudio .rsmSeloNovo { padding: 4px 12px; border: 1px solid var(--r-pb); border-radius: 999px; background: var(--r-pfu); }
-#odstudio :is(.rsmSeloNovo, .rsmNovo) i,
+#odstudio .rsmSeloNovo i,
 #odstudio .rsmPonto { width: 8px; height: 8px; border-radius: 50%; background: var(--r-pingo); flex: none; }
 #odstudio .rsmFichas {
     margin: 0;
@@ -290,26 +291,21 @@
 #odstudio .rsmConclusaoCab .rsmApoio { flex: 1 1 auto; color: var(--r-ts); }
 #odstudio .rsmNumeros {
     margin: 0;
-    padding: 16px 20px;
+    padding: 8px 20px;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 12px 24px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+    gap: 8px 16px;
 }
-#odstudio .rsmNumeros > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-#odstudio .rsmNumeros dt { font-size: 14px; color: var(--r-tf); }
-#odstudio .rsmNumeros dd { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
-#odstudio .rsm .rsmValor {
-    font-size: 22px;
-    font-weight: 700;
-    line-height: 1.3;
-    font-variant-numeric: tabular-nums;
-    color: var(--t-cor, var(--r-tinta));
-    overflow-wrap: anywhere;
-}
-#odstudio .rsm .rsmValor.longo { font-size: 16px; font-weight: 600; }
-#odstudio .rsm .rsmInformar { min-height: 44px; margin-block: -8px; padding: 0; justify-content: flex-start; color: var(--r-link); }
-#odstudio .rsm .rsmInformar:hover { color: var(--r-link); background: none; text-decoration: underline; }
-#odstudio .rsmValorForm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+#odstudio .rsmNumero { container-type: inline-size; position: relative; padding-inline: 10px; border: 1px solid var(--r-pauta); border-radius: 8px; }
+#odstudio .rsmNumero :is(dt, dd) { min-width: 0; white-space: nowrap; }
+#odstudio .rsmNumero dt,
+#odstudio .rsmNumeroApoio { font-size: 14px; line-height: 20px; color: var(--r-tf); }
+#odstudio .rsmNumero dd { margin: 0; }
+#odstudio .rsmValor { font-size: clamp(14px, 9cqi, 20px); font-weight: 700; line-height: 26px; font-variant-numeric: tabular-nums; color: var(--t-cor, var(--r-tinta)); }
+#odstudio .rsmNumero:has(.rsmNumeroAcao) .rsmNumeroApoio { color: var(--r-link); }
+#odstudio .rsm .rsmNumeroAcao { position: absolute; inset: 0; width: 100%; border-radius: 8px; padding: 0; }
+#odstudio .rsm .rsmNumeroAcao:hover { background: transparent; box-shadow: inset 0 0 0 1px var(--r-link); }
+#odstudio .rsmValorForm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 20px 12px; }
 #odstudio .rsm .rsmValorForm input {
     width: 200px;
     min-height: 44px;
@@ -325,26 +321,8 @@
 #odstudio .rsm .rsmValorForm input:focus { outline: 3px solid #4c8df0; outline-offset: 1px; }
 #odstudio .rsm .rsmValorForm .rsmLink { margin-block: 0; }
 #odstudio .rsmErro:not(:empty) { flex-basis: 100%; font-size: 14px; color: var(--r-rs); }
-#odstudio .rsm .rsmItem {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 14px;
-    padding: 12px 20px;
-    border-top: 1px solid var(--r-pauta);
-    color: var(--r-tinta);
-    background: transparent;
-    font-size: 16px;
-    font-weight: 400;
-    text-align: left;
-}
-#odstudio .rsm button.rsmItem:hover { color: var(--r-tinta); background: var(--r-faixa); }
-#odstudio .rsm .rsmItem .rsmIco { width: 36px; height: 36px; border-radius: 9px; color: var(--t-cor); background: var(--t-fundo); }
-#odstudio .rsm .rsmItem .rsmIco svg { width: 19px; height: 19px; }
-#odstudio .rsmItemTexto { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-#odstudio .rsmItemTexto span { font-size: 14px; color: var(--r-ts); }
-#odstudio .rsmVerProva { flex: none; font-size: 14px; font-weight: 600; color: var(--r-link); }
+#odstudio .rsm .rsmItem { padding-inline: 20px; }
+#odstudio .rsm .rsmItem .rsmIco { color: var(--t-cor); background: var(--t-fundo); }
 #odstudio .rsm .rsmMaisItens {
     width: 100%;
     min-height: 44px;
@@ -362,18 +340,13 @@
 #odstudio .rsmSemDocAcoes { padding: 0 20px 16px; }
 
 /* Próxima Ação e Esperando. */
-#odstudio .rsmProxima { display: flex; flex-direction: column; gap: 8px; }
-#odstudio .rsmTarefa {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 12px 16px;
-    padding: 14px 16px;
-    border: 1px solid var(--r-asb);
-    border-radius: 10px;
-    background: var(--r-as);
-}
-#odstudio .rsm .rsmCheck { width: 44px; height: 44px; margin: -9px -6px -9px -9px; padding: 0; flex: none; }
+#odstudio .rsmProxima { display: grid; gap: 8px; }
+#odstudio .rsm .rsmTarefa,
+#odstudio .rsm .rsmEspera { padding-inline: 12px; border: 1px solid var(--r-pauta); border-radius: 10px; }
+#odstudio .rsm .rsmTarefa { border-color: var(--r-asb); background: var(--r-as); }
+#odstudio .rsm .rsmTarefa .odLinhaDetalhe { font-weight: 600; }
+#odstudio .rsm .rsmEspera { background: var(--r-faixa); }
+#odstudio .rsm .rsmCheck { width: 44px; height: 44px; margin-inline: -6px; padding: 0; }
 #odstudio .rsm .rsmCheck::before {
     content: "";
     width: 26px;
@@ -384,69 +357,41 @@
 }
 #odstudio .rsm .rsmCheck:hover { background: none; }
 #odstudio .rsm .rsmCheck:hover::before { border-color: var(--r-link); }
-#odstudio .rsmTarefaTexto { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
-#odstudio .rsmRotulo { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--r-azs); }
-#odstudio .rsm .rsmRotulo svg { width: 16px; height: 16px; }
-#odstudio .rsm .rsmSemTarefa { font-weight: 500; color: var(--r-ts); }
-#odstudio .rsmEspera { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 10px; background: var(--r-faixa); font-size: 14px; color: var(--r-ts); }
-#odstudio .rsm .rsmEspera svg { flex: none; color: var(--r-ts); }
-#odstudio .rsmEspera b { color: var(--r-tinta); }
+@media (max-width: 720px) {
+    #odstudio .rsmTarefa { grid-template-columns: 32px minmax(0, 1fr) 80px; }
+}
 
 /* O Que Já Sabemos: uma linha por pergunta. */
 #odstudio .rsmPerguntas { display: flex; flex-direction: column; }
-#odstudio .rsmPerg {
-    position: relative;
-    display: grid;
-    grid-template-columns: 32px 196px minmax(0, 1fr) auto 18px;
-    align-items: center;
-    gap: 14px;
-    min-height: 56px;
-    padding: 8px 0;
-    border-top: 1px solid var(--r-pauta);
-    transition: background 0.12s, box-shadow 0.12s;
-}
-/* O fundo do hover passa da coluna sem tirar a linha divisória do alinhamento. */
-#odstudio .rsmPerg:hover { background: var(--r-faixa); box-shadow: -10px 0 var(--r-faixa), 10px 0 var(--r-faixa); }
-#odstudio .rsmPerg.vazia { grid-template-columns: 32px 196px minmax(0, 1fr) auto; }
+#odstudio .rsm .odLinha { border-color: var(--r-pauta); color: var(--r-tinta); }
+#odstudio .rsm button.odLinha:hover,
+#odstudio .rsm a.odLinha:hover { color: var(--r-tinta); background: var(--r-faixa); }
 #odstudio .rsm .rsmPerg.vazia .rsmIco { color: var(--r-tf); background: var(--r-faixa); }
-#odstudio .rsm .rsmPergAbrir {
-    position: static;
-    justify-content: flex-start;
-    padding: 0;
-    color: var(--r-tinta);
-    background: none;
-    font-size: 16px;
-    font-weight: 600;
-    text-align: left;
+#odstudio .rsm .odLinhaDetalhe { color: var(--r-ts); }
+#odstudio .rsmItem .odLinhaRotulo { font-weight: 700; }
+#odstudio .rsmPerg.vazia .odLinhaFato { color: var(--r-tf); font-weight: 500; }
+#odstudio .rsm .odLinhaFato { font-weight: 700; }
+#odstudio .rsmMetaFonte { display: flex; gap: 4px; min-width: 0; }
+#odstudio .rsmDataFonte { flex: none; font-variant-numeric: tabular-nums; }
+#odstudio .rsmConsultar { color: var(--r-link); font-weight: 600; }
+#odstudio .rsm .odLinhaSelos .rsmSelo { flex: none; padding-inline: 6px; }
+
+/* Na faixa intermediária, o rótulo fica acima do valor e a meta conserva a largura. */
+@media (width > 720px) {
+    @container resumo (max-width: 760px) {
+        #odstudio .rsm .odLinha {
+            grid-template-columns: 32px minmax(0, 1fr) 240px 18px;
+            grid-template-rows: 20px auto;
+            grid-template-areas: "icone rotulo meta seta" "icone dados meta seta";
+            align-content: center;
+        }
+    }
 }
-#odstudio .rsm .rsmPergAbrir:hover { color: var(--r-tinta); background: none; }
-#odstudio .rsm .rsmPergAbrir::after { content: ""; position: absolute; inset: 0 -10px; }
-#odstudio .rsm .rsmPergAbrir:focus-visible { outline: none; }
-#odstudio .rsm .rsmPergAbrir:focus-visible::after { outline: 3px solid #4c8df0; outline-offset: -2px; }
-#odstudio .rsmResposta { min-width: 0; display: flex; flex-direction: column; }
-#odstudio .rsmFato {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    overflow: hidden;
-    color: var(--r-ts);
-}
-#odstudio .rsmFato b { color: var(--r-tinta); }
-#odstudio .rsmPerg.vazia .rsmFato,
-#odstudio .rsmPerg.vazia .rsmFato b { color: var(--r-tf); font-weight: 500; }
-#odstudio .rsmAlcance { font-size: 14px; color: var(--r-tf); }
-#odstudio .rsm .rsmAlcance .rsmLink { position: relative; z-index: 1; margin-left: 4px; }
-#odstudio .rsmPergMeta { display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 250px; font-size: 14px; color: var(--r-tf); }
-#odstudio .rsmFonte { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#odstudio .rsmIndicio { flex: none; padding: 0 8px; border: 1px dashed var(--r-pforte); border-radius: 999px; color: var(--r-ts); font-weight: 600; }
-#odstudio .rsm .rsmPerg > svg { color: var(--r-tf); }
-#odstudio .rsmConsultar { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--r-link); white-space: nowrap; }
-#odstudio .rsm .rsmConsultar svg { width: 16px; height: 16px; stroke-width: 2.2; }
-#odstudio .rsmMaisPerguntas { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 12px; border-top: 1px solid var(--r-pauta); }
-#odstudio .rsmMaisPerguntas > span { font-size: 14px; color: var(--r-tf); margin-right: 4px; }
+#odstudio .rsmMaisPerguntas { padding-top: 12px; border-top: 1px solid var(--r-pauta); }
+#odstudio .rsmMaisPerguntas h3 { margin: 0 0 8px; font-size: 14px; font-weight: 600; color: var(--r-tf); }
 #odstudio .rsm .rsmChip {
-    min-height: 44px;
-    padding: 0 14px 0 10px;
+    justify-content: flex-start;
+    padding: 0 10px;
     gap: 6px;
     border: 1px solid var(--r-pauta);
     border-radius: 999px;
@@ -455,103 +400,71 @@
     font-size: 14px;
     font-weight: 600;
 }
+#odstudio .rsmChipRotulo { min-width: 0; white-space: nowrap; }
+#odstudio .rsmChip .rsmChipAlerta { display: flex; flex: none; margin-left: auto; }
 #odstudio .rsm .rsmChip:hover { color: var(--r-link); background: var(--r-as); border-color: var(--r-asb); }
-#odstudio .rsm .rsmChip svg { width: 17px; height: 17px; color: var(--r-tf); }
+#odstudio .rsm .rsmChip svg { flex: none; width: 17px; height: 17px; color: var(--r-tf); }
 #odstudio .rsm .rsmChip.consultada svg { color: var(--r-azs); }
+#odstudio .rsm .rsmChip .rsmChipAlerta svg { color: var(--r-pt); }
 #odstudio .rsmSisbajud { margin: 10px 0 0; display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--r-tf); }
 #odstudio .rsm .rsmSisbajud svg { width: 16px; height: 16px; flex: none; }
 
-/* Linha do Tempo: na horizontal no computador. */
+/* Linha do Tempo. Os cartões conservam três campos, em ambas as orientações. */
 #odstudio .rsmTempo {
-    position: relative;
     margin: 4px 0 0;
     padding: 0;
     list-style: none;
     display: grid;
     grid-auto-flow: column;
     grid-auto-columns: minmax(0, 1fr);
-}
-#odstudio .rsmTempo::before {
-    content: "";
-    position: absolute;
-    top: 35px;
-    left: calc(50% / var(--eventos));
-    right: calc(50% / var(--eventos));
-    border-top: 2px solid var(--r-pauta);
+    grid-template-rows: repeat(3, auto);
+    gap: 2px 8px;
 }
 #odstudio .rsmTempo li {
-    --cor: var(--t-ponto);
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-    padding: 0 8px;
-    text-align: center;
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    min-width: 0;
 }
-#odstudio .rsmData { font-size: 14px; font-weight: 600; color: var(--r-ts); font-variant-numeric: tabular-nums; }
-#odstudio .rsmMarco {
-    position: relative;
-    width: 16px;
-    height: 16px;
-    border: 3px solid var(--r-folha);
+#odstudio .rsm .rsmEventoCartao {
+    width: 100%;
+    padding: 5px 10px;
+    border: 1px solid var(--r-pauta);
+    border-radius: 8px;
+    height: auto;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    color: var(--r-tinta);
+    font-size: 16px;
+    text-align: left;
+}
+#odstudio .rsm .rsmEventoCartao:hover { color: var(--r-tinta); border-color: var(--r-link); background: var(--r-faixa); }
+#odstudio .rsmDataCartao { color: var(--r-ts); font-size: 14px; line-height: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+#odstudio .rsmDataCartao::before {
+    content: "";
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 7px;
     border-radius: 50%;
-    background: var(--cor);
-    box-shadow: 0 0 0 2px var(--cor);
+    background: var(--t-ponto);
 }
-#odstudio .rsmEvento { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
-#odstudio .rsmEvento b { font-weight: 600; line-height: 1.35; }
-#odstudio .rsmEventoFonte { font-size: 14px; color: var(--r-tf); }
-#odstudio .rsmMarca { padding: 1px 10px; border: 1px solid var(--r-pb); border-radius: 999px; color: var(--r-pt); background: var(--r-pfu); font-size: 14px; font-weight: 600; }
+#odstudio .rsmEventoTitulo { min-width: 0; line-height: 20px; font-weight: 600; }
+#odstudio .rsmEventoFonte { color: var(--r-tf); font-size: 14px; line-height: 20px; }
+.gaveta .rsmDetalheInteiro { white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* Pistas, Rastro do Caso e Anotações. */
 #odstudio .rsmPistas { display: flex; flex-direction: column; gap: 8px; }
 #odstudio .rsmSemDocAcoes:empty { display: none; }
-#odstudio .rsmPista {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 12px;
-    padding: 10px 14px;
-    border: 1px solid var(--r-pb);
-    border-radius: 10px;
-    background: var(--r-pfu);
-}
-#odstudio .rsm .rsmPista .rsmPilha .rsmAvatar { border-color: var(--r-pfu); }
-#odstudio .rsmPista.outroCaso { border-color: transparent; background: var(--r-faixa); }
-#odstudio .rsm .rsmPista.outroCaso > svg { color: var(--r-ts); }
-#odstudio .rsmPistaTexto { flex: 1 1 300px; min-width: 0; overflow-wrap: anywhere; }
-#odstudio .rsm .rsmPista .rsmLink { margin-block: -8px; }
-#odstudio .rsmRodape { display: flex; flex-wrap: wrap; gap: 32px 40px; }
-#odstudio .rsmRodape > .rsmDobra { flex: 1 1 260px; min-width: 0; }
-#odstudio .rsmRodape > .rsmDobra:first-child:not(:last-child) { flex: 1.4 1 400px; }
+#odstudio .rsm .rsmPista { padding-inline: 12px; border: 1px solid var(--r-pb); border-radius: 10px; background: var(--r-pfu); }
+#odstudio .rsm .rsmPista.outroCaso { border-color: var(--r-pauta); background: var(--r-faixa); }
+#odstudio .rsmRodape { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
 #odstudio .rsmRastro { margin: 0; padding: 0; list-style: none; }
-#odstudio .rsm .rsmRastroItem {
-    width: 100%;
-    display: flex;
-    align-items: flex-start;
-    justify-content: flex-start;
-    gap: 12px;
-    padding: 10px 0;
-    border-top: 1px solid var(--r-pauta);
-    border-radius: 0;
-    color: var(--r-tinta);
-    background: transparent;
-    font-size: 16px;
-    font-weight: 400;
-    text-align: left;
-}
-#odstudio .rsm button.rsmRastroItem:hover { color: var(--r-tinta); background: var(--r-faixa); box-shadow: -8px 0 var(--r-faixa), 8px 0 var(--r-faixa); }
-#odstudio .rsm div.rsmRastroItem { cursor: default; opacity: 1; }
 #odstudio .rsm .rsmRastroItem .rsmIco { border-radius: 50%; }
 #odstudio .rsm .rsmRastroItem:not([data-tipo="consulta"]) .rsmIco { background: var(--r-faixa); color: var(--r-ts); }
-#odstudio .rsmRastroTexto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-#odstudio .rsmRastroMeta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
-#odstudio .rsmRastroTexto b { font-weight: 600; }
-#odstudio .rsmQuando { flex: none; padding-top: 2px; font-size: 14px; color: var(--r-tf); font-variant-numeric: tabular-nums; }
+#odstudio .rsmRastroItem .odLinhaFonte { font-variant-numeric: tabular-nums; }
 #odstudio .rsm .rsmRastroTodos { width: 100%; margin: 0; justify-content: flex-start; border-top: 1px solid var(--r-pauta); }
-#odstudio .rsmNota { margin: 0; padding-top: 12px; border-top: 1px solid var(--r-pauta); white-space: pre-wrap; overflow-wrap: anywhere; }
-#odstudio .rsmNota.vazia { color: var(--r-tf); }
+#odstudio .rsmNota .odLinhaMeta { color: var(--r-link); }
 #odstudio .rsmRodape .rsmVazio { padding-top: 12px; border-top: 1px solid var(--r-pauta); }
 
 /* Celular: a folha ocupa a largura, a linha do tempo desce na vertical e o rodapé vira linhas que abrem. */
@@ -580,72 +493,21 @@
     #odstudio .rsmConclusao { margin-inline: -4px; }
     #odstudio .rsmConclusaoCab { padding: 14px 16px; }
     #odstudio .rsmConclusaoCab .rsmApoio { display: none; }
-    #odstudio .rsmNumeros { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; padding: 12px 16px; background: var(--r-as); }
-    #odstudio .rsmConclusao.comece .rsmNumeros { background: none; }
-    #odstudio .rsmNumeros > div:has(.longo) { grid-column: 1 / -1; }
-    #odstudio .rsm .rsmValor { font-size: 18px; }
-    #odstudio .rsm .rsmValor.longo { font-size: 15px; }
-    #odstudio .rsmValorForm { grid-column: 1 / -1; }
-    #odstudio .rsm .rsmItem { flex-wrap: wrap; align-items: flex-start; gap: 4px 12px; padding: 12px 16px; }
-    #odstudio .rsm .rsmItem .rsmIco { width: 32px; height: 32px; }
-    #odstudio .rsmItemTexto { flex: 1 1 calc(100% - 44px); }
-    #odstudio .rsmVerProva { flex-basis: 100%; padding-left: 44px; }
+    #odstudio .rsmNumeros { grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 8px; padding: 12px 8px; background: var(--r-as); }
+    #odstudio .rsmNumero { padding-inline: 6px; }
+    #odstudio .rsm .rsmItem { padding-inline: 16px; }
     #odstudio .rsm .rsmMaisItens { padding: 0 16px; }
     #odstudio .rsmConclusao > .rsmVazio,
     #odstudio .rsmComece { padding: 12px 16px; }
     #odstudio .rsmSemDocAcoes { padding: 0 16px 14px; }
-    #odstudio .rsmTarefa { align-items: flex-start; padding: 14px; }
-    #odstudio .rsm .rsmCheck { margin-top: -7px; }
-    #odstudio .rsmTarefaTexto { flex-basis: calc(100% - 60px); }
-    #odstudio .rsmTarefa > .rsmBotao { flex: 1 1 100%; }
     #odstudio .rsmSecaoCab .rsmApoio { display: none; }
-    #odstudio .rsmPerg,
-    #odstudio .rsmPerg.vazia {
-        grid-template-columns: 32px minmax(0, 1fr);
-        grid-template-areas: "ico perg" "ico resp" "ico meta";
-        align-items: start;
-        gap: 2px 12px;
-        margin: 0;
-        padding: 12px 0;
-        border-radius: 0;
-    }
-    #odstudio .rsmPerg > .rsmIco { grid-area: ico; }
-    #odstudio .rsm .rsmPergAbrir { grid-area: perg; font-size: 14px; color: var(--r-ts); }
-    #odstudio .rsmResposta { grid-area: resp; }
-    #odstudio .rsmFato { -webkit-line-clamp: 3; }
-    #odstudio :is(.rsmPergMeta, .rsmConsultar) { grid-area: meta; }
-    #odstudio .rsmPergMeta { flex-wrap: wrap; max-width: none; gap: 4px 8px; }
-    #odstudio .rsmFonte { white-space: normal; }
-    #odstudio .rsm .rsmPerg > svg { display: none; }
-    #odstudio .rsmTempo { display: block; margin: 0; padding-left: 4px; }
-    #odstudio .rsmTempo::before { display: none; }
-    #odstudio .rsmTempo li {
-        display: grid;
-        grid-template-columns: 16px minmax(0, 1fr);
-        grid-template-areas: "marco data" "marco evento";
-        justify-items: start;
-        gap: 2px 14px;
-        padding: 0 0 18px;
-        text-align: left;
-    }
-    #odstudio .rsmTempo li:not(:last-child)::before {
-        content: "";
-        position: absolute;
-        left: 7px;
-        top: 26px;
-        bottom: 0;
-        width: 2px;
-        background: var(--r-pauta);
-    }
-    #odstudio .rsmData { grid-area: data; }
-    #odstudio .rsmMarco { grid-area: marco; width: 14px; height: 14px; margin-top: 4px; border-width: 2px; }
-    #odstudio .rsmEvento { grid-area: evento; align-items: flex-start; gap: 2px; }
+    #odstudio .rsmTempo { grid-auto-flow: row; grid-template: none / minmax(0, 1fr); gap: 8px; margin: 0; }
+    #odstudio .rsmTempo li { display: block; grid-row: auto; }
+    #odstudio .rsm .rsmEventoCartao { height: 72px; grid-row: auto; grid-template-rows: repeat(3, 20px); }
     #odstudio .rsm > .rsmDobra + .rsmRodape { margin-top: -24px; }
     #odstudio .rsm > .rsmDobra,
     #odstudio .rsm > :not(.rsmDobra) + .rsmRodape > .rsmDobra:first-child { border-top: 1px solid var(--r-pauta); }
-    #odstudio .rsmRodape { flex-direction: column; gap: 0; }
-    #odstudio .rsmRodape > .rsmDobra,
-    #odstudio .rsmRodape > .rsmDobra:first-child:not(:last-child) { flex: none; }
+    #odstudio .rsmRodape { gap: 0; }
     #odstudio .rsm .rsmDobrar {
         width: 100%;
         min-height: 52px;
@@ -664,12 +526,9 @@
     #odstudio .rsm .rsmDobrar > svg:last-child { color: var(--r-tf); transition: transform 0.15s; }
     #odstudio .rsm .rsmDobrar[aria-expanded="true"] > svg:last-child { transform: rotate(90deg); }
     #odstudio .rsmDobraCorpo { padding: 12px 0; border-bottom: 1px solid var(--r-pauta); }
-    #odstudio .rsmDobraAcao { display: flex; justify-content: flex-end; margin-bottom: 8px; }
-    #odstudio .rsm .rsmDobraAcao .rsmLink { margin-block: 0; }
-    #odstudio :is(.rsmNota, .rsmRodape .rsmVazio) { padding-top: 0; border: 0; }
+    #odstudio .rsmRodape .rsmVazio { padding-top: 0; border: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-    #odstudio .rsmPerg,
     #odstudio .rsm .rsmDobrar > svg:last-child { transition: none; }
 }
 
@@ -684,16 +543,22 @@
 .gaveta .rsmGaveta :is(svg), .gaveta:has(.rsmGaveta) .rsmSeloGaveta svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .gaveta .corpo > .rsmGaveta { display: flex; flex-direction: column; gap: 24px; padding: 24px; font-size: 16px; line-height: 1.5; }
 :where(.gaveta .rsmGaveta) :is(p, h3, ol) { margin: 0; padding: 0; }
+.gaveta .rsmGavetaResumo { overflow-wrap: anywhere; display: grid; justify-items: start; gap: 10px; }
+.gaveta .rsmEstadosGaveta { display: flex; flex-wrap: wrap; gap: 6px; }
 .gaveta .rsmAlcanceGaveta { padding: 10px 14px; border: 1px solid var(--r-pb); border-radius: 10px; color: var(--r-pt); background: var(--r-pfu); font-size: 14px; }
-.gaveta .rsmGrupo { display: flex; flex-direction: column; }
+.gaveta .rsmGrupo { display: flex; min-width: 0; flex-direction: column; overflow-wrap: anywhere; }
 .gaveta .rsmGrupo h3 { padding-bottom: 8px; font-size: 14px; font-weight: 700; letter-spacing: normal; color: var(--r-ts); }
 .gaveta .rsmBem {
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr) 18px;
+    grid-template-rows: 22px 20px;
+    grid-template-areas: "ico titulo seta" "ico detalhe seta";
+    align-content: center;
+    align-items: center;
+    gap: 3px 10px;
     width: 100%;
-    min-height: 44px;
-    padding: 12px 0;
+    height: 72px;
+    padding: 0;
     border: 0;
     border-top: 1px solid var(--r-pauta);
     border-radius: 0;
@@ -702,42 +567,26 @@
     font: inherit;
     text-align: left;
 }
-.gaveta button.rsmBem { cursor: pointer; }
-.gaveta button.rsmBem:hover b { color: var(--r-link); }
-.gaveta .rsmGaveta .rsmIco { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 8px; color: var(--r-ts); background: var(--r-faixa); }
-.gaveta button.rsmBem .rsmIco { color: var(--r-link); }
-.gaveta .rsmGaveta .rsmIco svg { width: 18px; height: 18px; }
-.gaveta .rsmBemTexto { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
-.gaveta .rsmBemTexto b { font-weight: 600; }
-.gaveta .rsmBemOnde { font-size: 14px; color: var(--r-ts); }
-.gaveta .rsmSelos { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
-.gaveta .rsmSelos :is(.rsmSelo, .rsmIndicio) { padding: 0 9px; border: 1px solid var(--t-borda, var(--r-pauta)); border-radius: 999px; color: var(--t-cor, var(--r-ts)); background: var(--t-fundo, var(--r-faixa)); font-size: 14px; font-weight: 600; }
-.gaveta .rsmSelos .rsmIndicio { border: 1px dashed var(--r-pforte); background: transparent; }
-.gaveta .rsmBemFonte { flex: none; max-width: 32%; font-size: 14px; color: var(--r-tf); text-align: right; }
-.gaveta .rsmFontes { display: flex; flex-wrap: wrap; gap: 8px; }
-.gaveta .rsmFonteChip {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 44px;
-    padding: 4px 14px 4px 11px;
-    border: 1px solid var(--r-asb);
+.gaveta button.rsmBem:hover { background: var(--r-faixa); color: var(--r-link); }
+.gaveta .rsmGaveta .rsmIco { grid-area: ico; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; color: var(--r-ts); background: var(--r-faixa); }
+.gaveta .rsmGaveta .rsmIco svg,
+.gaveta .rsmBem > svg { width: 18px; height: 18px; }
+.gaveta button.rsmBem > svg { grid-area: seta; color: var(--r-link); }
+.gaveta .rsmBem > b { grid-area: titulo; font-weight: 600; }
+.gaveta .rsmBemOnde { grid-area: detalhe; display: flex; gap: 6px; min-width: 0; align-items: center; font-size: 14px; line-height: 20px; color: var(--r-ts); }
+.gaveta .rsmBemOnde > .odReticencias { flex: 1; }
+.gaveta .rsmBemOnde .rsmSelo {
+    flex: none;
+    white-space: nowrap;
+    padding-inline: 6px;
+    border: 1px solid var(--t-borda, var(--r-pauta));
     border-radius: 999px;
-    color: var(--r-link);
-    background: var(--r-folha);
-    font: inherit;
-    font-size: 14px;
+    color: var(--t-cor, var(--r-ts));
+    background: var(--t-fundo, var(--r-faixa));
     font-weight: 600;
-    text-align: left;
-    cursor: pointer;
 }
-.gaveta .rsmFonteChip.feita { color: var(--r-ok); background: var(--r-okf); border-color: var(--r-okb); }
-.gaveta .rsmFonteChip.andando { color: var(--r-ts); background: var(--r-faixa); border-color: var(--r-pauta); }
-.gaveta .rsmFonteChip.falhou { color: var(--r-pt); background: var(--r-pfu); border-color: var(--r-pb); }
-.gaveta .rsmFonteChip:hover { border-color: currentColor; }
 .gaveta .rsmGrupo[hidden] { display: none; }
 .gaveta .rsmAguardando { display: inline-flex; align-items: center; min-height: 44px; color: var(--r-ts); font-size: 14px; font-weight: 600; }
-.gaveta .rsmFonteChip svg { flex: none; width: 16px; height: 16px; stroke-width: 2.2; }
 .gaveta .pe > .rsmGavetaPe { display: flex; flex-wrap: wrap; gap: 8px; }
 .gaveta .rsmGaveta .rsmBotao {
     display: inline-flex;
@@ -771,7 +620,5 @@
 @media (max-width: 720px) {
     .gaveta:has(.rsmGaveta) .gt { padding: 14px 16px; }
     .gaveta .corpo > .rsmGaveta { padding: 16px; }
-    .gaveta .rsmBem { flex-wrap: wrap; }
-    .gaveta .rsmBemFonte { flex-basis: 100%; max-width: none; padding-left: 48px; text-align: left; }
     .gaveta .pe > .rsmGavetaPe > * { flex: 1 1 100%; }
 }

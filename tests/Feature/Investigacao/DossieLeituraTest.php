@@ -1,7 +1,9 @@
 <?php
 
+use App\Models\AccountActivityLog;
 use App\Models\BemEncontrado;
 use App\Models\CertidaoPedido;
+use App\Models\ConsultaLote;
 use App\Models\ConsultaResultado;
 use App\Models\MatriculaLeitura;
 use App\Models\PesquisaPreviaPedido;
@@ -9,6 +11,8 @@ use App\Models\User;
 use App\Services\Investigacao\DossieCaso;
 use App\Services\Investigacao\LeituraDoCaso;
 use App\Support\Bem;
+use App\Support\TrilhaConta;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 
@@ -262,7 +266,7 @@ function resumoDoCaso($caso, ?string $vistoEm = null, ?array $valorDivida = null
 /** Valor de um número da conclusão pelo rótulo. */
 function numeros(array $resumo): array
 {
-    return array_column($resumo['conclusao']['numeros'], 'valor', 'rotulo');
+    return collect($resumo['conclusao']['numeros'])->mapWithKeys(fn ($n) => [$n['rotulo'] => $n['valor_completo'] ?? $n['valor']])->all();
 }
 
 /** A matrícula 51.904, lida, com o devedor como dono. */
@@ -294,12 +298,12 @@ it('devolve o contrato inteiro da leitura da cobrança', function () {
         ->and($r['ultima_consulta'])->toMatch('#^\d{2}/\d{2}/\d{4} \d{2}:\d{2}$#')
         ->and($r['conclusao']['tipo'])->toBe('cobrar')
         ->and($r['conclusao']['titulo'])->toBe('O Que Dá Para Cobrar')
-        ->and(chavesDe($r['conclusao']['itens'][0]))->toBe(['detalhe', 'icone', 'prova', 'selo', 'titulo', 'tom'])
+        ->and(chavesDe($r['conclusao']['itens'][0]))->toBe(['detalhe', 'detalhe_completo', 'icone', 'prova', 'selo', 'titulo', 'titulo_completo', 'tom'])
         ->and(array_column($r['perguntas'], 'familia'))->toBe(['localizar', 'bens', 'dividas', 'processos', 'vinculos', 'credito'])
         ->and(array_column($r['mais_perguntas'], 'familia'))->toBe(['rural', 'certidoes'])
-        ->and(chavesDe($r['perguntas'][0]))->toBe(['alcance', 'consultado_em', 'consultas', 'detalhe', 'familia', 'fato', 'fonte', 'icone', 'indicio', 'novo', 'pergunta', 'prova', 'respondida', 'selo', 'sem_resposta', 'tom'])
+        ->and(chavesDe($r['perguntas'][0]))->toBe(['alcance', 'consultado_em', 'consultas', 'detalhe', 'detalhe_completo', 'familia', 'fato', 'fato_completo', 'fonte', 'icone', 'indicio', 'novo', 'pergunta', 'prova', 'respondida', 'selo', 'sem_resposta', 'tom'])
         ->and(chavesDe($r['perguntas'][0]['consultas'][0]))->toBe(['data', 'estado', 'fonte', 'nome', 'prova'])
-        ->and(chavesDe($r['linha']['eventos'][0]))->toBe(['data', 'fonte', 'marca', 'prova', 'titulo', 'tom'])
+        ->and(chavesDe($r['linha']['eventos'][0]))->toBe(['data', 'fonte', 'marca', 'prova', 'titulo', 'titulo_completo', 'tom'])
         ->and($r['mais_perguntas'][0])->toMatchArray(['respondida' => false, 'fonte' => null, 'consultado_em' => null, 'prova' => null, 'consultas' => []])
         ->and(json_encode($r, JSON_UNESCAPED_UNICODE))->not->toContain('—', ' · ');
 });
@@ -317,7 +321,7 @@ it('na cobrança, pede o valor da dívida e mostra o informado', function () {
 
 it('não chama de livre o imóvel sem leitura da matrícula, só o lido e sem ônus', function () {
     // A 51.904 está em nome dela, mas ninguém leu a matrícula.
-    expect(resumoDoCaso($this->caso)['conclusao']['numeros'][1])->toMatchArray(['rotulo' => 'Bem Livre Achado', 'valor' => 'Nenhum até agora', 'tom' => 'restricao']);
+    expect(resumoDoCaso($this->caso)['conclusao']['numeros'][1])->toMatchArray(['rotulo' => 'Bem Livre Achado', 'valor' => 'Nenhum', 'valor_completo' => 'Nenhum Até Agora', 'tom' => 'restricao']);
 
     lerMatricula51904();
     expect(resumoDoCaso($this->caso)['conclusao']['numeros'][1])->toMatchArray(['valor' => '1 Imóvel', 'tom' => 'ok']);
@@ -327,7 +331,7 @@ it('não chama de livre o imóvel com ônus e o conta em disputa', function () {
     lerMatricula51904([['ato' => 'R.5', 'tipo' => 'hipoteca', 'data' => '10/01/2020']]);
     $r = resumoDoCaso($this->caso);
 
-    expect(numeros($r)['Bem Livre Achado'])->toBe('Nenhum até agora')
+    expect(numeros($r)['Bem Livre Achado'])->toBe('Nenhum Até Agora')
         ->and(numeros($r)['Em Disputa'])->toBe('1 imóvel com hipoteca, 1 veículo com restrição e 1 que saiu do nome dele')
         ->and(collect($r['bens']['em_nome'])->firstWhere('titulo', 'Matrícula 51.904')['selos'])->toContain(['texto' => 'Hipoteca Vigente', 'tom' => 'alerta']);
 });
@@ -335,7 +339,7 @@ it('não chama de livre o imóvel com ônus e o conta em disputa', function () {
 it('não chama de livre o veículo de base comercial', function () {
     $carro = BemEncontrado::where('identificador', 'FTR4E21')->firstOrFail();
     $carro->update(['detalhes' => []]);
-    expect(numeros(resumoDoCaso($this->caso))['Bem Livre Achado'])->toBe('Nenhum até agora');
+    expect(numeros(resumoDoCaso($this->caso))['Bem Livre Achado'])->toBe('Nenhum Até Agora');
 
     $carro->update(['confianca' => Bem::CONFIANCA_REGISTRO_OFICIAL]);
     expect(numeros(resumoDoCaso($this->caso))['Bem Livre Achado'])->toBe('1 Veículo');
@@ -414,7 +418,7 @@ it('conta todos os fatos da linha e mantém execução e transferência no corte
     resultadoRaiz(['protestos' => ['registros' => array_map(fn ($d) => ['data_protesto' => "2025-0{$d}-10", 'valor_protestado' => 100 * $d], range(1, 6))]]);
     $r = resumoDoCaso($this->caso);
     $inteira = app(LeituraDoCaso::class)->linhaInteira($this->caso);
-    $titulos = implode('|', array_column($r['linha']['eventos'], 'titulo'));
+    $titulos = implode('|', array_column($r['linha']['eventos'], 'titulo_completo'));
 
     expect($r['linha']['eventos'])->toHaveCount(5)
         ->and($r['linha']['total'])->toBeGreaterThan(5)
@@ -462,7 +466,7 @@ it('não diz que ele não é réu quando o papel não veio ou há processo fora 
     $this->caso->update(['finalidade_lgpd' => 'Análise de Risco']);
     resultadoRaiz(['processos' => $bloco]);
 
-    expect(resumoDoCaso($this->caso)['conclusao']['numeros'][1])->toMatchArray(['rotulo' => 'Processos Como Réu', 'valor' => $valor, 'tom' => $tom]);
+    expect(resumoDoCaso($this->caso)['conclusao']['numeros'][1])->toMatchArray(['rotulo' => 'Processos Como Réu', 'valor' => $valor === 'Papel Não Informado' ? 'Papel Desconhecido' : $valor, 'tom' => $tom]);
 })->with([
     'sem papel' => [['registros' => [['processo' => '1', 'tribunal' => 'TJSP']]], 'Papel Não Informado', 'neutro'],
     'só o total' => [['total_registros' => 3], 'Papel Não Informado', 'neutro'],
@@ -499,14 +503,14 @@ it('só chama de livre o veículo do cadastro em situação normal', function (?
     $r = resumoDoCaso($this->caso);
     $selos = array_column(collect($r['bens']['em_nome'])->firstWhere('tipo', 'veiculo')['selos'], 'texto');
 
-    expect(numeros($r)['Bem Livre Achado'])->toBe($livre ? '1 Veículo' : 'Nenhum até agora')
+    expect(numeros($r)['Bem Livre Achado'])->toBe($livre ? '1 Veículo' : 'Nenhum Até Agora')
         ->and($selos)->toHaveCount($livre ? 1 : 2);
 })->with([
     'vazia' => [null, true], 'enum' => ['EM_CIRCULACAO', true], 'legível' => ['Em circulação', true], 'sem restrição' => ['SEM RESTRIÇÃO', true],
     'baixado' => ['BAIXADO', false], 'roubo' => ['ROUBO_FURTO', false],
 ]);
 
-it('entrega o texto inteiro à tela e corta só na folha', function () {
+it('entrega o texto inteiro à gaveta e conserva as versões curtas da tela', function () {
     $longo = 'Rua Professora Maria de Lourdes Albuquerque Vasconcelos Sobrinho';
     resultadoRaiz(['cadastro_quod' => ['registros' => [['tipo' => 'Endereço', 'contato' => $longo.', 120', 'visto_em' => '05/11/2026']]],
         'participacao_societaria' => ['participacoes' => [['razao_social' => $longo.' LTDA', 'data_entrada' => '2019-05-02']]]]);
@@ -518,10 +522,11 @@ it('entrega o texto inteiro à tela e corta só na folha', function () {
     $inteira = app(LeituraDoCaso::class)->linhaInteira($this->caso);
     $onde = collect($r['perguntas'])->firstWhere('familia', 'localizar');
 
-    expect($onde['fato'])->toContain('Vasconcelos Sobrinho')
+    expect($onde['fato'])->toBe('Endereço Localizado')
+        ->and($onde['fato_completo'])->toContain('Vasconcelos Sobrinho')
         ->and(implode('|', array_column($inteira['eventos'], 'titulo')))->toContain('Vasconcelos Sobrinho')->not->toContain('...')
         ->and($r['bens']['saiu'][0]['onde'])->toBe($longo.' Registro de Imóveis')
-        ->and($r['conclusao']['itens'][2]['detalhe'])->toEndWith('Doação em 12/04/2026')
+        ->and($r['conclusao']['itens'][2]['detalhe_completo'])->toEndWith('Doação em 12/04/2026')
         ->and(json_encode($r, JSON_UNESCAPED_UNICODE))->not->toContain('...');
 
     $dados = app(DossieCaso::class)->montar($this->caso);
@@ -544,7 +549,7 @@ it('com fonte sem resposta, o zero do risco não é verde', function () {
 
     $gravar(['_fontes_erro' => ['cnd_federal' => 'fora', 'processos_tjsp' => 'fora', 'pgfn_devedores' => 'fora']]
         + ['cnd_federal' => [], 'processos_tjsp' => [], 'pgfn_devedores' => []]);
-    expect($numeros())->toBe([['0, 1 Sem Resposta', 'neutro'], ['0, 1 Sem Resposta', 'neutro'], ['Nenhuma, 1 Sem Resposta', 'neutro']]);
+    expect($numeros())->toBe([['0', 'neutro'], ['0', 'neutro'], ['Nenhuma', 'neutro']]);
 });
 
 it('na citação com a localização sem resposta, não diz que não achou', function () {
@@ -578,7 +583,7 @@ it('não repete o ônus da mesma matrícula com o cartório escrito de outro jei
         'onus_vigentes' => [['ato' => 'R.5', 'tipo' => 'hipoteca', 'data' => '10/01/2020']],
     ] + $velha->leitura] + $velha->only(['account_id', 'user_id', 'consulta_resultado_id', 'arquivo_path', 'status', 'origem']));
     $r = resumoDoCaso($this->caso);
-    $titulos = collect($r['conclusao']['itens'])->pluck('titulo');
+    $titulos = collect($r['conclusao']['itens'])->pluck('titulo_completo');
 
     expect($titulos->filter(fn ($t) => $t === 'O Imóvel 51904 Tem Hipoteca'))->toHaveCount(1)
         ->and($titulos->implode('|'))->not->toContain('O Imóvel 51.904 Tem', 'Tem Penhora')
@@ -596,9 +601,10 @@ it('leva falhas com e sem bloco para as duas listas de perguntas e para as respo
     $leitura = app(App\Services\Investigacao\LeituraDoCaso::class)->resumo($this->caso);
     $perguntas = collect($leitura['perguntas'])->keyBy('familia');
     $outras = collect($leitura['mais_perguntas'])->keyBy('familia');
-    expect($perguntas['dividas']['fato'])->toBe('Sem Resposta de 1 Fonte')
+    expect($perguntas['dividas']['fato'])->toBe('1 Fonte')
+        ->and($perguntas['dividas']['fato_completo'])->toBe('Sem Resposta de 1 Fonte')
         ->and($perguntas['certidoes']['tom'])->toBe('neutro')
-        ->and($outras['localizar']['fato'])->toBe('Sem Resposta de 1 Fonte')
+        ->and($outras['localizar']['fato'])->toBe('1 Fonte')
         ->and($outras['localizar']['consultas'][0]['fonte'])->toBe('cadastro_quod');
 
     $dossie = app(App\Services\Investigacao\DossieCaso::class);
@@ -610,4 +616,93 @@ it('leva falhas com e sem bloco para as duas listas de perguntas e para as respo
     $resposta = collect($dossie->leitura($this->caso)['respostas'])->firstWhere('familia', 'dividas');
     expect($resposta['fato'])->toBe('Há Dívida Ativa')
         ->and($resposta['detalhe'])->toContain('1 Fonte Sem Resposta');
+});
+
+it('gera a leitura legível com nomes longos, doze processos, seis bens e cinco UFs', function () {
+    $nome = 'João Augusto Albuquerque Rodrigues de Vasconcellos e Monteiro de Alcântara';
+    $empresa = 'HORIZONTE ADMINISTRAÇÃO INTERNACIONAL DE ATIVOS IMOBILIÁRIOS E PARTICIPAÇÕES LTDA';
+    $endereco = 'Rua Professora Maria de Lourdes Albuquerque Vasconcelos Sobrinho, 120';
+    $visto = now()->subMinutes(10)->toIso8601String();
+    DB::table('investigacao_pessoa')->where('investigacao_id', $this->caso->id)
+        ->update(['created_at' => now()->subDay()->setTimezone('America/Sao_Paulo')->toDateTimeString()]);
+    DB::table('pessoas')->where('user_id', $this->user->id)->where('documento', '98765432100')->update(['nome' => $nome]);
+    foreach (['51.904' => '53.177', 'FTR4E21' => 'FTR4E22'] as $original => $novo) {
+        BemEncontrado::where('identificador', $original)->firstOrFail()
+            ->replicate()->fill(['identificador' => $novo])->save();
+    }
+    $processos = array_map(fn ($i) => [
+        'processo' => sprintf('100%04d-67.2026.8.26.0114', $i),
+        'classe' => $i === 1 ? 'EXECUÇÃO DE TÍTULO EXTRAJUDICIAL DE CONTRATO DE GARANTIA DE ATIVOS IMOBILIÁRIOS' : 'AÇÃO DE COBRANÇA',
+        'tribunal' => 'TJSP', 'polo' => 'Executada', 'situacao' => 'Ativo', 'distribuicao' => '2026-01-02',
+    ], range(1, 12));
+    ConsultaResultado::query()->where('alvo_documento', $this->caso->alvo_documento)
+        ->whereNotNull('resultado_dados->processos')->update(['resultado_dados' => '{}']);
+    resultadoRaiz([
+        'cadastro_quod' => ['registros' => [['tipo' => 'Endereço', 'contato' => $endereco, 'visto_em' => '05/11/2026']]],
+        'pesquisa_previa_bens' => ['ufs_pesquisadas' => ['SP', 'MG', 'RJ', 'PR', 'SC'], 'imoveis' => [
+            ['matricula' => '51.904', 'cartorio' => '2º Registro de Imóveis de Campinas', 'cidade' => 'Campinas', 'uf' => 'SP'],
+            ['matricula' => '53.177', 'cartorio' => '2º Registro de Imóveis de Campinas', 'cidade' => 'Campinas', 'uf' => 'SP'],
+        ], 'ocorrencia' => true],
+        'participacao_societaria' => ['participacoes' => [
+            ['razao_social' => $empresa, 'cnpj' => '45987321000160', 'data_entrada' => '2026-12-15'],
+            ['razao_social' => 'OUTRA PARTICIPAÇÃO EMPRESARIAL LTDA', 'data_entrada' => '2026-12-14'],
+        ]],
+        'sigef_parcelas' => ['registros' => [], 'total_registros' => 0],
+        'cndt' => ['status_consulta' => 'timeout'],
+        'cnd_federal' => ['status_consulta' => 'em_andamento'],
+        'confirmacao_veicular' => ['status_consulta' => 'timeout'],
+    ]);
+    $this->travel(2)->seconds();
+    resultadoRaiz(['busca_processual_nacional' => ['registros' => $processos, 'total_registros' => 12]]);
+    $resultado = ConsultaResultado::query()->latest('id')->firstOrFail();
+    $conta = app(App\Services\Accounts\AccountService::class)->ensureForOwner($this->user);
+    $this->user->update(['name' => 'Ana', 'sobrenome' => 'Souza']);
+    AccountActivityLog::create(['account_id' => $conta->account_id, 'actor_user_id' => $this->user->id,
+        'acao' => TrilhaConta::CONSULTA_CRIADA, 'subject_type' => ConsultaLote::class, 'subject_id' => $resultado->consulta_lote_id]);
+    CertidaoPedido::create(['user_id' => $this->user->id, 'alvo_tipo' => 'participante', 'alvo_documento' => $this->caso->alvo_documento,
+        'tipo' => 'certidao_trf', 'entrega' => 'email', 'estado' => CertidaoPedido::SOLICITADA, 'solicitado_em' => now()]);
+
+    $resumo = resumoDoCaso($this->caso, $visto, ['centavos' => 99_999_999_999_999, 'por' => $this->user->id, 'em' => now()->toIso8601String()]);
+    $linhaInteira = app(LeituraDoCaso::class)->linhaInteira($this->caso);
+    if (getenv('ESTUDIO_RESUMO_EXEMPLO')) {
+        $fichas = DB::table('pessoas')->where('user_id', $this->user->id)->get(['id', 'nome', 'documento']);
+        fwrite(STDOUT, 'RESUMO_JSON '.json_encode(compact('resumo', 'linhaInteira', 'fichas'), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE).PHP_EOL);
+    }
+
+    $perguntas = collect([...$resumo['perguntas'], ...$resumo['mais_perguntas']])->keyBy('familia');
+    expect($perguntas['processos']['fato'])->toBe('12 Processos Como Réu')
+        ->and($perguntas['bens']['fato'])->toBe('2 Imóveis, 2 Veículos')
+        ->and($perguntas['bens'])->toMatchArray(['novo' => true, 'sem_resposta' => 1])
+        ->and($perguntas['bens']['alcance']['texto'])->toBe('Só 5 estados foram pesquisados.')
+        ->and($perguntas['bens']['detalhe'])->not->toContain('Fonte Sem Resposta')
+        ->and($perguntas['bens']['detalhe_completo'])->toContain('1 Fonte Sem Resposta')
+        ->and($perguntas['localizar']['fato'])->toBe('Endereço Localizado')
+        ->and($perguntas['localizar']['fato_completo'])->toContain($endereco)
+        ->and(array_sum(array_map('count', $resumo['bens'])))->toBe(6)
+        ->and($perguntas['vinculos']['fato'])->toBe('Sócio em 2 Empresas')
+        ->and($perguntas['vinculos']['detalhe'])->toBe('')
+        ->and($perguntas['vinculos']['nomes'])->toBe([$empresa, 'OUTRA PARTICIPAÇÃO EMPRESARIAL LTDA']);
+    foreach (DossieCaso::FAMILIAS as $familia => [, $pergunta, $icone]) {
+        expect($perguntas[$familia])->toMatchArray(compact('pergunta', 'icone'))
+            ->and(mb_strlen($perguntas[$familia]['fato']))->toBeLessThanOrEqual(32);
+    }
+
+    $numeros = $resumo['conclusao']['numeros'];
+    expect($numeros[0]['valor'])->toBe('R$ 999.999.999.999,99')
+        ->and($numeros[0])->not->toHaveKey('apoio');
+    foreach (array_slice($numeros, 1) as $numero) {
+        expect(mb_strlen($numero['valor']))->toBeLessThanOrEqual(18);
+    }
+    foreach ($resumo['conclusao']['itens'] as $item) {
+        expect($item['titulo'])->not->toBe($item['detalhe']);
+    }
+    foreach ($resumo['linha']['eventos'] as $evento) {
+        expect($evento['titulo'])->not->toBeEmpty()
+            ->and(mb_strlen($evento['titulo']))->toBeLessThanOrEqual(32);
+    }
+    expect($resumo['rastro'][0])->toMatchArray([
+        'tipo' => 'consulta', 'titulo' => App\Support\NomeFonte::de('busca_processual_nacional'),
+        'detalhe' => '12 Processos, 1 Execução', 'quem' => 'Ana Souza',
+    ])->and(implode(' ', array_column($linhaInteira['eventos'], 'titulo')))->toContain($empresa)
+        ->and(implode(' ', array_column(pecasDoCaso($this->caso)['fatosDaLinha'], 'titulo')))->toContain($empresa);
 });

@@ -21,6 +21,7 @@ use App\Support\TextoOficial;
 use App\Support\Uf;
 use App\Support\Veiculo;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -172,7 +173,8 @@ final class DossieCaso
 
         if (! $inteira) {
             $respostas = self::cortar(array_map(fn ($r) => $r + ['cortes' => ['fato' => 34, 'detalhe' => 96]], $respostas));
-            $atencao = self::cortar($atencao);
+            $atencao = self::cortar(array_map(fn ($a) => Arr::except($a, ['titulo_resumo', 'detalhe_resumo']), $atencao));
+            $fatosDaLinha = array_map(fn ($e) => Arr::except($e, 'titulo_resumo'), $fatosDaLinha);
             $bens['lista'] = self::cortar($bens['lista']);
             // Dois fatos que só diferem depois do corte saem uma vez na folha.
             $linha = self::cortarLinha(collect(self::cortar($fatosDaLinha))->unique(fn ($e) => $e['ordem'].$e['titulo'])->values()->all());
@@ -768,6 +770,7 @@ final class DossieCaso
                 $nome = self::nomeDoOnus($tipo);
                 $atos = $onus->pluck('ato')->filter()->implode(' e ');
                 $itens[] = ['icone' => 'casa', 'titulo' => 'O Imóvel '.$numero.' Tem '.$nome,
+                    'titulo_resumo' => mb_strlen($nome) <= 18 ? $nome.' Vigente' : 'Imóvel com Ônus',
                     'detalhe' => implode(', ', array_filter([...$onde, $atos ? 'Em Vigor no '.$atos : null])),
                     'selo' => $nome, 'tom' => 'alerta', 'anexo' => $anexo, 'cortes' => ['titulo' => 90, 'detalhe' => 90, 'selo' => 24]];
             }
@@ -784,6 +787,7 @@ final class DossieCaso
                 }
                 $vistos[$chave] = true;
                 $itens[] = ['icone' => 'casa', 'titulo' => ($dono ? 'Imóvel Transferido Depois ' : 'Imóvel Saiu do Nome Dele Depois ').self::CONSTRICOES[$tipo],
+                    'titulo_resumo' => 'Transferência Após Ônus',
                     'detalhe' => implode(', ', array_filter([...$onde, 'Transmissão '.$atoVenda.($atoOnus !== '' ? ' Depois do '.$atoOnus : '')])),
                     'selo' => self::rotulo(LeituraMatricula::TIPOS_ONUS[$tipo]), 'tom' => 'restricao', 'anexo' => $anexo,
                     'cortes' => ['detalhe' => 90]];
@@ -1055,6 +1059,12 @@ final class DossieCaso
         foreach ($transferencias as $t) {
             $depois = $execucao && $t['data']->greaterThan($execucao['data']);
             $itens[] = ['icone' => 'casa', 'titulo' => $t['frase'] ?? 'Imóvel Transferido '.($depois ? 'Depois da Ação' : 'por '.$t['forma']),
+                'titulo_resumo' => match (true) {
+                    $t['recomprou'] => 'Imóvel Transferido',
+                    $t['ficou'] => 'Transferência de Parte',
+                    default => 'Imóvel Saiu do Nome Dele',
+                },
+                'detalhe_resumo' => implode(', ', array_filter(['Matrícula '.$t['matricula'], $t['data']->format('d/m/Y'), $t['para'] ?? null])),
                 'detalhe' => implode(', ', array_filter(['Matrícula '.$t['matricula'], $t['cartorio'], $t['forma'].' em '.$t['data']->format('d/m/Y')])),
                 'selo' => $depois ? 'Após a Ação' : 'Transferido', 'tom' => 'alerta', 'anexo' => $t['anexo'], 'cortes' => ['titulo' => 110, 'detalhe' => 90]];
         }
@@ -1062,6 +1072,8 @@ final class DossieCaso
             $metricas = array_column($r->linhas, 'valor', 'rotulo');
             $ajuizadas = (int) ($metricas['Já na Justiça'] ?? 0);
             $itens[] = ['icone' => 'dinheiro', 'titulo' => 'Dívida Ativa da União'.(isset($metricas['Valor Somado']) ? ', '.$metricas['Valor Somado'] : ''),
+                'titulo_resumo' => 'Dívida Ativa da União',
+                'detalhe_resumo' => implode(', ', array_filter([$metricas['Valor Somado'] ?? null, isset($metricas['Inscrições']) ? $metricas['Inscrições'].' Inscrições' : null])),
                 'detalhe' => 'PGFN, '.implode(', ', array_filter([isset($metricas['Inscrições']) ? $metricas['Inscrições'].' Inscrições' : null, $ajuizadas ? $ajuizadas.' Já na Justiça' : null])),
                 'selo' => $ajuizadas ? 'Ajuizada' : 'Em Cobrança', 'tom' => 'restricao', 'anexo' => $pgfn['resultado'].':pgfn_devedores'];
         }
@@ -1070,17 +1082,18 @@ final class DossieCaso
                 continue;
             }
             $cartorios = collect($r->linhas)->firstWhere('rotulo', 'Cartórios')['valor'] ?? null;
-            $itens[] = ['icone' => 'documento', 'titulo' => $r->fato, 'detalhe' => $r->frase.($cartorios ? ' Em '.self::quantos((int) $cartorios, 'Cartório', 'Cartórios').'.' : ''),
+            $itens[] = ['icone' => 'documento', 'titulo' => $r->fato, 'titulo_resumo' => 'Protesto Registrado', 'detalhe' => $r->frase.($cartorios ? ' Em '.self::quantos((int) $cartorios, 'Cartório', 'Cartórios').'.' : ''),
                 'selo' => 'Protestado', 'tom' => 'restricao', 'anexo' => $item['resultado'].':'.$fonte, 'cortes' => ['titulo' => 60, 'detalhe' => 90]];
         }
         foreach ($blocos as $fonte => $item) {
             if (self::familia($fonte) === 'certidoes' && ResultadoFonte::de($fonte, $item['bloco'])->estado === 'Consta') {
-                $itens[] = ['icone' => 'certificado', 'titulo' => NomeFonte::de($fonte), 'detalhe' => 'A certidão saiu positiva.',
+                $itens[] = ['icone' => 'certificado', 'titulo' => NomeFonte::de($fonte), 'titulo_resumo' => 'Certidão Positiva', 'detalhe_resumo' => NomeFonte::de($fonte), 'detalhe' => 'A certidão saiu positiva.',
                     'selo' => 'Positiva', 'tom' => 'restricao', 'anexo' => $item['resultado'].':'.$fonte, 'cortes' => ['titulo' => 60]];
             }
         }
         if ($execucao) {
             $itens[] = ['icone' => 'balanca', 'titulo' => $execucao['classe'].' Contra '.($raiz['tipo'] === 'PF' ? 'Ele' : 'a Empresa'),
+                'titulo_resumo' => $execucao['execucao'] ? 'Execução Ajuizada' : 'Processo Distribuído',
                 'detalhe' => implode(', ', array_filter([$execucao['tribunal'], $execucao['processo'], 'Distribuída em '.$execucao['data']->format('d/m/Y')])),
                 'selo' => $execucao['execucao'] ? 'Execução' : 'Réu', 'tom' => 'info', 'anexo' => $execucao['anexo'], 'cortes' => ['titulo' => 60, 'detalhe' => 90]];
         }
@@ -1098,10 +1111,10 @@ final class DossieCaso
     private function fatosDaLinha(array $pessoas, array $blocos, array $transferencias, ?array $execucao): array
     {
         $eventos = [];
-        $evento = function (?string $data, string $titulo, string $detalhe, string $cor, ?string $anexo, ?string $marca = null, bool $fixo = false, int $limite = 56, bool $extra = false) use (&$eventos) {
+        $evento = function (?string $data, string $titulo, string $detalhe, string $cor, ?string $anexo, ?string $marca = null, bool $fixo = false, int $limite = 56, bool $extra = false, string $tituloResumo = '') use (&$eventos) {
             $ordem = TextoComprovante::ordemData($data);
             if ($ordem !== '') {
-                $eventos[] = ['ordem' => $ordem, 'data' => CarbonImmutable::createFromFormat('Ymd', $ordem)->format('d/m/Y'), 'titulo' => $titulo,
+                $eventos[] = ['ordem' => $ordem, 'data' => CarbonImmutable::createFromFormat('Ymd', $ordem)->format('d/m/Y'), 'titulo' => $titulo, 'titulo_resumo' => $tituloResumo,
                     'detalhe' => $detalhe, 'cor' => $cor, 'anexo' => $anexo, 'marca' => $marca, 'fixo' => $fixo, 'extra' => $extra, 'cortes' => ['titulo' => $limite, 'detalhe' => 80]];
             }
         };
@@ -1109,31 +1122,31 @@ final class DossieCaso
         foreach ($pessoas as $p) {
             $cadastro = $blocos[$p['documento']]['cadastro'] ?? null;
             if ($p['tipo'] === 'PJ' && $cadastro) {
-                $evento($cadastro['bloco']['data_inicio_atividade'] ?? $cadastro['bloco']['abertura'] ?? null, 'Abertura de '.$p['nome'], 'Receita Federal', 'neutro', $cadastro['resultado'].':cadastro');
+                $evento($cadastro['bloco']['data_inicio_atividade'] ?? $cadastro['bloco']['abertura'] ?? null, 'Abertura de '.$p['nome'], 'Receita Federal', 'neutro', $cadastro['resultado'].':cadastro', tituloResumo: 'Empresa Aberta');
             }
         }
         if ($s = $blocos[$raiz]['participacao_societaria'] ?? null) {
             foreach (array_values((array) ($s['bloco']['participacoes'] ?? [])) as $i => $e) {
                 $nome = is_array($e) ? ($e['razao_social'] ?? $e['nome'] ?? $e['empresa'] ?? null) : null;
                 if ($nome && is_array($e)) {
-                    $evento($e['data_entrada'] ?? null, 'Entra na Sociedade '.TextoOficial::nomeEntidade((string) $nome, 'PJ'), 'Receita Federal', 'neutro', $s['resultado'].':participacao_societaria', extra: $i >= 3);
+                    $evento($e['data_entrada'] ?? null, 'Entra na Sociedade '.TextoOficial::nomeEntidade((string) $nome, 'PJ'), 'Receita Federal', 'neutro', $s['resultado'].':participacao_societaria', extra: $i >= 3, tituloResumo: 'Entrada na Sociedade');
                 }
             }
         }
         if ($execucao) {
-            $evento($execucao['data']->format('Y-m-d'), $execucao['classe'].' Distribuída', trim($execucao['tribunal'].', '.$execucao['processo'], ', '), 'info', $execucao['anexo'], null, true);
+            $evento($execucao['data']->format('Y-m-d'), $execucao['classe'].' Distribuída', trim($execucao['tribunal'].', '.$execucao['processo'], ', '), 'info', $execucao['anexo'], null, true, tituloResumo: $execucao['execucao'] ? 'Execução Ajuizada' : 'Processo Distribuído');
         }
         foreach ($transferencias as $t) {
             $dias = $execucao && $t['data']->greaterThan($execucao['data']) ? (int) $execucao['data']->diffInDays($t['data']) : null;
             $evento($t['data']->format('Y-m-d'), $t['frase'] ?? $t['forma'].' da Matrícula '.$t['matricula'].($t['para'] ? ' para '.$t['para'] : ''), $t['cartorio'] ?: 'Registro de Imóveis', 'alerta', $t['anexo'],
-                $dias !== null ? number_format($dias, 0, ',', '.').($dias === 1 ? ' Dia Depois da ' : ' Dias Depois da ').($execucao['execucao'] ? 'Execução' : 'Ação') : null, true, $t['frase'] ? 90 : 56);
+                $dias !== null ? number_format($dias, 0, ',', '.').($dias === 1 ? ' Dia Depois da ' : ' Dias Depois da ').($execucao['execucao'] ? 'Execução' : 'Ação') : null, true, $t['frase'] ? 90 : 56, tituloResumo: 'Imóvel Transferido');
         }
         foreach ($blocos[$raiz] ?? [] as $fonte => $item) {
             if (str_contains($fonte, 'protesto')) {
                 foreach (array_values((array) ($item['bloco']['registros'] ?? [])) as $i => $p) {
                     if (is_array($p)) {
                         $valor = TextoComprovante::reais($p['valor_protestado'] ?? $p['valor'] ?? null);
-                        $evento($p['data_protesto'] ?? $p['data'] ?? null, 'Protesto'.($valor ? ' de '.$valor : ''), (string) ($p['cartorio'] ?? 'Cartório de Protesto'), 'restricao', $item['resultado'].':'.$fonte, extra: $i >= 2);
+                        $evento($p['data_protesto'] ?? $p['data'] ?? null, 'Protesto'.($valor ? ' de '.$valor : ''), (string) ($p['cartorio'] ?? 'Cartório de Protesto'), 'restricao', $item['resultado'].':'.$fonte, extra: $i >= 2, tituloResumo: 'Protesto Registrado');
                     }
                 }
             }
@@ -1141,7 +1154,7 @@ final class DossieCaso
         if ($pgfn = $blocos[$raiz]['pgfn_devedores'] ?? null) {
             $datas = collect((array) ($pgfn['bloco']['registros'] ?? []))->filter(fn ($i) => is_array($i))->sortBy(fn ($i) => TextoComprovante::ordemData($i['inscrita_em'] ?? $i['data_inscricao'] ?? null));
             if ($primeira = $datas->first()) {
-                $evento($primeira['inscrita_em'] ?? $primeira['data_inscricao'] ?? null, 'Primeira Inscrição em Dívida Ativa', 'PGFN, '.($primeira['natureza'] ?? 'Dívida Ativa da União'), 'restricao', $pgfn['resultado'].':pgfn_devedores');
+                $evento($primeira['inscrita_em'] ?? $primeira['data_inscricao'] ?? null, 'Primeira Inscrição em Dívida Ativa', 'PGFN, '.($primeira['natureza'] ?? 'Dívida Ativa da União'), 'restricao', $pgfn['resultado'].':pgfn_devedores', tituloResumo: 'Inscrição em Dívida Ativa');
             }
         }
 

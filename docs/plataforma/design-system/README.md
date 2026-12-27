@@ -1,9 +1,27 @@
 ---
 status: em-andamento
-atualizado: 2026-12-26
+atualizado: 2026-12-27
 owner: OficialData
 tags: [plataforma, design-system]
 ---
+
+## Linhas de Dado, Cartões e Chips do Estúdio
+
+- [x] Em 27/12/2026, o Resumo do Caso passou a usar os três formatos de `public/css/estudio-base.css`.
+
+| Formato | Acima de 720 px | Até 720 px |
+|---|---|---|
+| Linha de dado (`.odLinha`) | 72 px de altura. Ícone de 32 px, rótulo de 220 px, fato e detalhe em duas linhas, meta de 240 px em duas linhas e seta de 18 px. A Conclusão e o Rastro empilham título e detalhe. Quando o espaço útil é de até 760 px, a pergunta também fica acima do fato. | 72 px para título, detalhe e meta. Perguntas com quatro linhas de rótulo, fato, detalhe e meta medem 96 px. A meta começa pelos selos. |
+| Cartão lado a lado (`.odCartao`) | Números com 88 px e valores em dinheiro com R$ e centavos. Na linha do tempo, os cartões compartilham as faixas de data, título e fonte. Colunas de mesma largura. | A Linha do Tempo passa para uma coluna e usa 72 px por fato, com uma linha para o título. |
+| Chip (`.odChip`, `.odGradeChips`) | 44 px de altura em colunas iguais de pelo menos 220 px, limitadas à largura disponível. | Uma coluna quando só cabe um chip. |
+
+Aplique `.odReticencias` ao texto livre de detalhe, fonte, endereço e anotação. Pergunta, fato, selo, valor do cartão e título de fato cabem por inteiro.
+Conserve o conteúdo completo no `title` e na gaveta ou no editor. Reserve a faixa somente quando algum registro do bloco a usa. O detalhe acrescenta informação aos selos.
+Exiba até dois selos com fundo e intervalo de 6 px, pela ordem Novo, Sem Resposta, Indício e Busca Parcial. Os restantes aparecem no `title` de `+N` e na gaveta.
+Nos chips, Sem Resposta é um alerta âmbar identificado por texto acessível.
+As linhas de bens, respostas e fontes da gaveta do Resumo medem 72 px, com duas linhas reservadas para texto.
+A prévia usa fato curto em Title Case, detalhe de até 70 caracteres e títulos formulados para cada tipo de fato.
+O texto íntegro vem nos campos opcionais com sufixo `_completo` ou no conteúdo próprio da gaveta.
 
 ## Nomes de Pessoas e Empresas
 

@@ -43,7 +43,7 @@ leitura.rastro = [
     { tipo: "caso_criado", titulo: "Caso Criado", quando: "20/12/2026 08:00" },
 ];
 leitura.perguntas.push({ ...leitura.perguntas[0], familia: "certidoes", icone: "certificado",
-    pergunta: "Há certidão positiva?", fato: "Sem Resposta de 1 Fonte", detalhe: "", tom: "neutro", fonte: null, novo: false,
+    pergunta: "Há certidão positiva?", fato: "1 Fonte", fato_completo: "Sem Resposta de 1 Fonte", detalhe: "", tom: "neutro", fonte: null, novo: false,
     sem_resposta: 1, selo: "Sem Resposta", consultas: [{ nome: "Receita Federal", estado: "Fora do Ar", fonte: "cnd_federal", prova: null }] });
 leitura.perguntas.push({ ...leitura.perguntas[0], familia: "bens", icone: "casa",
     pergunta: "O que ele tem?", fato: "1 imóvel transferido", detalhe: "", novo: false, fonte: "Registro de Imóveis", consultas: [] });
@@ -137,7 +137,8 @@ async function cenario(width, tema) {
     };
     const certidoes = p.locator('[data-rsm="pergunta"][data-familia="certidoes"]');
     await certidoes.scrollIntoViewIfNeeded();
-    assert.match(await certidoes.locator("..").innerText(), /Sem Resposta de 1 Fonte/);
+    assert.equal(await certidoes.locator(".odLinhaFato").innerText(), "1 Fonte");
+    assert.equal(await certidoes.locator(".rsmSelo").innerText(), "Sem Resposta");
     await print("card-sem-resposta");
     await certidoes.click();
     await gaveta.locator("button[data-fonte=cnd_federal]").first().waitFor();
@@ -152,9 +153,9 @@ async function cenario(width, tema) {
         await p.locator('[data-dobra="Pistas"]').click();
         await p.locator('[data-dobra="Rastro"]').click();
     }
-    const comparar = p.locator(".rsmPista button").first();
+    const comparar = p.locator("button.rsmPista").first();
     await comparar.waitFor();
-    await p.locator(".rsmPista .rsmIndicio").first().waitFor();
+    await p.locator(".rsmPista .rsmSelo").getByText("Indício", { exact: true }).first().waitFor();
     assert.equal(await p.locator(".rsmRastroItem").count(), 3);
     await p.locator(".rsmRastroTodos").click();
     assert.equal(await p.locator(".rsmRastroItem").count(), 4);
