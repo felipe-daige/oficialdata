@@ -163,7 +163,7 @@ test('membro de leitura consegue enviar o codigo', function () {
 test('admin travado ainda alcanca o painel admin', function () {
     $admin = usuarioTravado(['is_admin' => true]);
 
-    $this->actingAs($admin)->get("/app/admin/usuarios/{$admin->id}")->assertOk();
+    $this->actingAs($admin)->get(route('app.admin.cliente', $admin))->assertOk();
     $this->actingAs($admin)->get('/app/perfil')->assertRedirect();
 });
 

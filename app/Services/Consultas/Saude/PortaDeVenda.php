@@ -103,7 +103,7 @@ class PortaDeVenda
 
         $linhas = array_map(fn ($l) => '- '.$l, [...$this->sairam, ...$this->voltaram]);
         AvisarPortaAdminJob::dispatch("OficialData: teste de porta das fontes próprias.\n".implode("\n", $linhas)
-            ."\nPainel: ".url('/app/admin/sessoes/fontes'));
+            ."\nPainel: ".route('app.admin.fontes', ['ver' => 'atencao']));
         $this->sairam = $this->voltaram = [];
     }
 

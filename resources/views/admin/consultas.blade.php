@@ -14,6 +14,7 @@
         @foreach ($chips as $chip)
             <a class="adm-filtro" href="{{ $chip['href'] }}" @if ($chip['atual']) aria-current="true" @endif>{{ $chip['rotulo'] }}@if ($chip['contagem'] !== null) <b>{{ number_format($chip['contagem'], 0, ',', '.') }}</b>@endif</a>
         @endforeach
+        <a class="adm-filtro" href="{{ route('app.admin.consultas', ['gaveta' => 'trilha']) }}">Trilha completa</a>
         <a class="adm-filtro" href="{{ route('app.admin.consultas', ['fila' => 'pendencias-fontes']) }}" data-abrir="fila-pendencias-fontes">Penduradas <b>{{ number_format($quantidades['pendencias-fontes'], 0, ',', '.') }}</b></a>
     </nav>
 
@@ -72,7 +73,7 @@
                         <span class="ic">@include('admin.partials.icone', ['nome' => 'relogio', 'tamanho' => 20])</span>
                         <div class="tx"><span class="dd">{{ $andamento->produto ?? 'Consulta #'.$andamento->id }}</span><span class="rt">{{ $andamento->user_nome }}</span></div>
                         <span class="chip at">Em andamento</span>
-                        <a class="ac" href="{{ route('app.admin.consultas.trilha', ['lote' => $andamento->id]) }}" aria-label="Abrir o pedido #{{ $andamento->id }}">Abrir</a>
+                        <a class="ac" href="{{ route('app.admin.consultas', ['gaveta' => 'trilha'] + ['lote' => $andamento->id]) }}" aria-label="Abrir o pedido #{{ $andamento->id }}">Abrir</a>
                     </div>
                 @endforeach
                 @forelse ($lotes as $lote)
@@ -89,7 +90,7 @@
                         </div>
                         <span class="chip {{ $lote->tom }}">{{ $lote->situacao }}</span>
                         <span class="adm-valor">{{ $lote->cobrado > 0 ? Dinheiro::brl($lote->cobrado) : 'Sem cobrança' }}</span>
-                        <a class="ac" href="{{ route('app.admin.consultas.trilha', ['lote' => $lote->id]) }}" aria-label="Detalhes do pedido #{{ $lote->id }}">Detalhes</a>
+                        <a class="ac" href="{{ route('app.admin.consultas', ['gaveta' => 'trilha'] + ['lote' => $lote->id]) }}" aria-label="Detalhes do pedido #{{ $lote->id }}">Detalhes</a>
                     </div>
                 @empty
                     @if ($emAndamento->isEmpty())
@@ -98,7 +99,7 @@
                 @endforelse
                 @include('admin.partials.paginacao', ['lista' => $lotes])
                 <div class="ln">
-                    <a class="ac" href="{{ route('app.admin.consultas.trilha', array_filter($filtros)) }}">Trilha detalhada e monitoramentos</a>
+                    <a class="ac" href="{{ route('app.admin.consultas', ['gaveta' => 'trilha'] + array_filter($filtros)) }}">Trilha detalhada e monitoramentos</a>
                 </div>
             </section>
         </div>

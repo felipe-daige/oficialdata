@@ -36,7 +36,7 @@ it('renderiza o console com procedência, evidência e trilha', function () {
         $saude->registrar('cnd_federal', falhaOrigem(615), $cnpj);
     }
 
-    $resp = $this->actingAs($this->admin)->get('/app/admin/fontes/cnd_federal/edicao');
+    $resp = $this->actingAs($this->admin)->get(route('app.admin.fontes', ['fonte' => 'cnd_federal']));
 
     $resp->assertOk()
         ->assertSee('Indisponível no momento')
@@ -198,13 +198,13 @@ it('não-admin não acessa o console', function () {
 });
 
 it('usa rótulo suave também no seletor do admin', function () {
-    $resp = $this->actingAs($this->admin)->get(route('app.admin.fontes.index'));
+    $resp = $this->actingAs($this->admin)->get(route('app.admin.fontes', ['fonte' => 'cnd_federal']));
 
     $resp->assertOk()->assertDontSee('>Degradado<', false)->assertDontSee('>Fora<', false);
 });
 
 it('fontes registradas sem linha de saúde aparecem sem medição', function () {
-    $resp = $this->actingAs($this->admin)->get(route('app.admin.fontes.index'))->assertOk();
+    $resp = $this->actingAs($this->admin)->get(route('app.admin.fontes'))->assertOk();
 
     $fontes = collect($resp->viewData('grupos'))->flatMap(fn ($g) => $g['fontes'])->keyBy('chave');
 

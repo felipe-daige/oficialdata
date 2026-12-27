@@ -24,7 +24,7 @@
                 </div>
             </div>
             @if($ator?->is_admin)
-                <a href="{{ route('app.admin.usuarios.show', $cliente->id) }}" data-link class="mkt-record-profile">
+                <a href="{{ route('app.admin.cliente', $cliente->id) }}" class="mkt-record-profile">
                     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m17-13v6m-3-3h6"/><circle cx="9" cy="7" r="4"/></svg>
                     Perfil completo <span aria-hidden="true">↗</span>
                 </a>

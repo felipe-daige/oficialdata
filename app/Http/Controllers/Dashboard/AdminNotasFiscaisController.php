@@ -36,11 +36,6 @@ class AdminNotasFiscaisController extends Controller
 
     public function __construct(private EmissorNfse $emissor) {}
 
-    public function index(Request $request)
-    {
-        return $this->adminView('autenticado.admin.notas-fiscais.index', $this->dados($request));
-    }
-
     public function dados(Request $request): array
     {
         $q = trim((string) $request->query('q', ''));
@@ -79,11 +74,6 @@ class AdminNotasFiscaisController extends Controller
             ->orderByDesc('id')
             ->limit($limite)
             ->get();
-    }
-
-    public function emitir(int $pagamento)
-    {
-        return $this->adminView('autenticado.admin.notas-fiscais.emitir', $this->dadosEmissao($pagamento));
     }
 
     public function dadosEmissao(int $pagamento): array

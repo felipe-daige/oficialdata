@@ -65,7 +65,7 @@ test('a tela só oferece pedidos compatíveis com o PDF em mãos', function () {
     $incompativel = pedidoDeTipo(User::factory()->create()->id, 'certidao_florestal_mg');
     itemQuarentena();
 
-    $html = $this->actingAs($admin)->get('/app/admin/certidoes-quarentena')->assertOk()->getContent();
+    $html = $this->actingAs($admin)->get(route('app.admin.index', ['fila' => 'certidoes-quarentena', 'detalhes' => 1]))->assertOk()->getContent();
 
     expect($html)->toContain('#'.$compativel->id)
         ->and($html)->not->toContain('#'.$incompativel->id);

@@ -64,7 +64,7 @@ it('conta desistencia por fonte, uma por sessao', function () {
     $r = \App\Services\Analista\DesistenciaPorFonte::agregar();
     expect($r)->toHaveCount(1)->and($r[0])->toMatchArray(['fonte' => 'pesquisa_previa_bens', 'sessoes' => 3, 'pessoas' => 2]);
 
-    $this->actingAs($admin)->get('/app/admin/analista')->assertOk()->assertSee('pesquisa_previa_bens');
+    $this->actingAs($admin)->get(route('app.admin.clientes', ['gaveta' => 'analista']))->assertOk()->assertSee('pesquisa_previa_bens');
 });
 
 it('o extrato lido e o do DONO da conta, nao o do membro', function () {
@@ -99,7 +99,7 @@ it('o placar mostra o concedido do EXTRATO, nunca o valor que a IA propos', func
     $concessao->forceFill(['created_at' => now()->subDays(20)])->save();
 
     $admin = User::factory()->create(['is_admin' => true]);
-    $html = $this->actingAs($admin)->get('/app/admin/analista')->assertOk()->getContent();
+    $html = $this->actingAs($admin)->get(route('app.admin.clientes', ['gaveta' => 'analista']))->assertOk()->getContent();
 
     expect($html)->toContain('R$ 18,00 gastos em 14 dias de R$ 20,00 concedidos')
         ->and($html)->not->toContain('de R$ 5,00 concedidos');

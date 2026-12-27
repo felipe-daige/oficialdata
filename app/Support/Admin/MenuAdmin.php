@@ -24,6 +24,12 @@ final class MenuAdmin
         ['sistema', 'Sistema', 'escudo', 'app.admin.sistema'],
     ];
 
+    /** @return array<string, string> */
+    public static function destinos(): array
+    {
+        return array_column(array_map(fn (array $aba) => [route($aba[3]), $aba[1]], self::ABAS), 1, 0);
+    }
+
     /** Endereço de uma aba, para link de tela que leva a ela (ex.: "Ver todos" de Hoje para Clientes). */
     public static function href(string $chave): string
     {

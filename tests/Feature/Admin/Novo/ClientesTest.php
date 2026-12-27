@@ -67,7 +67,7 @@ it('lista as contas com link para a ficha nova', function () {
         ->assertSee('href="'.url('/app/admin/clientes/'.$outro->id).'"', false)
         ->assertSee('Abrir ficha')
         ->assertSee("R$\u{A0}125,50")
-        ->assertSee('href="'.route('app.admin.usuarios.create').'"', false)
+        ->assertSee('href="'.route('app.admin.clientes', ['gaveta' => 'criar-conta']).'"', false)
         ->assertSee('Criar conta')
         ->assertSeeInOrder(['Todas', 'Pagantes', 'Em trial', 'Gratuito', 'API liberada', 'Bloqueadas', 'Com acordo'])
         ->assertSee('Últimos 7 dias')

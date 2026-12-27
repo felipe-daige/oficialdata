@@ -80,7 +80,7 @@ it('o formulário do acordo mostra a cota diária da oferta', function () {
     $alvo = User::factory()->create();
 
     $this->actingAs($admin)
-        ->get(route('app.admin.acordos.edit', ['id' => $alvo->id, 'oferta' => 'parceiro_brasil_salomao']))
+        ->get(route('app.admin.cliente', ['user' => $alvo->id, 'acordo' => 1, 'oferta' => 'parceiro_brasil_salomao']))
         ->assertOk()
         ->assertSee('name="condicoes[beneficios][consultas_inclusas_dia]"', false)
         ->assertSee('value="175"', false)

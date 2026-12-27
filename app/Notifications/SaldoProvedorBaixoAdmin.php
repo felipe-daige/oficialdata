@@ -76,7 +76,7 @@ class SaldoProvedorBaixoAdmin extends Notification implements ShouldQueue
         }
 
         return $mail
-            ->action('Abrir o painel de provedores', url('/app/admin/provedores'))
+            ->action('Abrir o painel de provedores', route('app.admin.dinheiro', ['gaveta' => 'caixa-provedores-'.$this->provedor]))
             ->line('Depois de recarregar, registre o novo saldo no painel: é o que faz a estimativa '
                 .'voltar a valer.');
     }
@@ -101,6 +101,6 @@ class SaldoProvedorBaixoAdmin extends Notification implements ShouldQueue
 
         $msg->ficha($ficha);
 
-        return $msg->link('Painel de provedores', url('/app/admin/provedores'));
+        return $msg->link('Painel de provedores', route('app.admin.dinheiro', ['gaveta' => 'caixa-provedores-'.$this->provedor]));
     }
 }

@@ -18,11 +18,19 @@
     $comoPorta = ['automatico' => 'teste automático', 'tela' => 'tela conferida', 'manual' => 'teste manual'];
     $comoConsulta = ['consulta' => 'consulta real', 'canario' => 'canário de consulta'];
 @endphp
+<div class="adm-dados" aria-label="Estado de todas as fontes próprias">
+    @foreach ($rotulos as $chave => $rotulo)
+        <div>
+            <span class="rt">{{ $rotulo }}</span>
+            <strong>{{ $fontesProprias['contadores'][$chave] }}</strong>
+        </div>
+    @endforeach
+</div>
 @forelse ($linhas as $linha)
     @php
         $opcao = $verificacao->opcao($linha['chave']);
     @endphp
-    <article class="bloco adm-item">
+    <article class="bloco adm-item" data-fonte="{{ $linha['chave'] }}">
         <h3>{{ $linha['nome'] }}</h3>
         <p class="rt">{{ implode(', ', array_filter([$linha['chave'], $linha['portal']])) }}</p>
         <span class="chip {{ $tons[$linha['estado']] ?? 'ci' }}">{{ $rotulos[$linha['estado']] ?? $linha['estado'] }}@if ($linha['desde'] && $linha['estado'] !== 'funciona') desde {{ PainelSessoes::hora($linha['desde']) }}@endif</span>
@@ -43,15 +51,21 @@
             @php
                 $custo = $opcao['custo_rotulo'] ?? ($opcao['custo'] > 0 ? 'até '.\App\Support\Dinheiro::brl($opcao['custo']) : 'grátis');
                 $paga = ($opcao['pago'] ?? false) || $opcao['custo'] > 0;
-                $aviso = 'Pedir verificação com custo '.$custo.'?';
+                $testePorta = ($opcao['tipo'] ?? null) === 'porta';
+                $aviso = $testePorta
+                    ? 'Teste de PORTA. A verificação usa '.$custo.' e mede apenas se a origem responde. Rodar agora?'
+                    : 'Pedir verificação com custo '.$custo.'?';
             @endphp
             <form method="POST" action="{{ route('app.admin.sessoes.fontes.verificar', $linha['chave']) }}"
                 @if ($paga) onsubmit="if (!confirm(@js($aviso))) return false; this.elements.confirmado.value = '1';" @endif>
                 @csrf
                 <input type="hidden" name="_gaveta" value="fontes-proprias">
                 <input type="hidden" name="confirmado" value="0">
-                <button type="submit" class="ac">{{ ($opcao['tipo'] ?? null) === 'porta' ? 'Testar porta' : 'Verificar agora' }}</button>
+                <button type="submit" class="ac">{{ $testePorta ? 'Testar porta' : 'Verificar agora' }}</button>
                 <span class="rt">{{ $custo }}</span>
+                @if ($testePorta)
+                    <span class="rt">A prova de porta não prova consulta.</span>
+                @endif
             </form>
         @endif
     </article>

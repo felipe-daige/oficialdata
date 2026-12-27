@@ -41,6 +41,11 @@
                 @empty
                     <p class="vazio">Nada esperando você agora.</p>
                 @endforelse
+                <div class="adm-acoes adm-item">
+                    <a class="ac" href="{{ route('app.admin.index', ['fila' => 'pendencias', 'detalhes' => 1]) }}">Tarefas da equipe</a>
+                    <a class="ac" href="{{ route('app.admin.index', ['fila' => 'lgpd', 'detalhes' => 1]) }}">Remoções LGPD</a>
+                    <a class="ac" href="{{ route('app.admin.index', ['fila' => 'cartorio', 'detalhes' => 1]) }}">Bloqueios de cartório</a>
+                </div>
             </section>
 
             <section class="bloco" aria-label="Números do dia">
@@ -52,7 +57,7 @@
                 </div>
                 {{-- A auditoria de receita segue na Central antiga até a Entrega 4 levá-la para Dinheiro. --}}
                 <div class="nums-rodape">
-                    <a class="adm-link" href="{{ route('app.admin.central') }}">Central antiga (auditoria de receita)</a>
+                    <a class="adm-link" href="{{ route('app.admin.dinheiro', ['gaveta' => 'receita']) }}">Auditoria de receita</a>
                 </div>
             </section>
 
@@ -108,7 +113,19 @@
     </div>
 @endsection
 
+@if ($detalhesFila)
+    @push('estilos')
+        @vite('resources/css/app.css')
+    @endpush
+@endif
+
 @push('gavetas')
+    @if ($detalhesFila)
+        @component('admin.partials.gaveta', ['id' => 'detalhes-fila', 'parametros' => ['fila', 'detalhes', 'page', 'status', 'fonte', 'q', 'pedido'], 'titulo' => $detalhesFila[0], 'icone' => 'lista', 'larga' => true])
+            @include('admin.filas.'.$chaveDetalhesFila.'.conteudo', $detalhesFila[1])
+        @endcomponent
+    @endif
+
     @foreach ($linhas as $linha)
         @php $idGaveta = 'fila-'.$linha['chave']; @endphp
         @if ($linha['chave'] === 'qualificacoes')

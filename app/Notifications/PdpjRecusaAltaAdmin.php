@@ -31,7 +31,7 @@ class PdpjRecusaAltaAdmin extends Notification implements ShouldQueue
 
     public static function acao(): string
     {
-        return 'Com as sessões do PDPJ verdes em /app/admin/sessoes, quem recusa é o CNJ: nada a fazer além '
+        return 'Com as sessões do PDPJ verdes em /app/admin/fontes?ver=inventario, quem recusa é o CNJ: nada a fazer além '
             .'de esperar, e a busca nacional sai com mais tribunais sem resposta. Com sessão vermelha, é o relogin.';
     }
 

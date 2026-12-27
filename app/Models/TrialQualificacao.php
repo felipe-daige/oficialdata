@@ -51,6 +51,17 @@ class TrialQualificacao extends Model
         return $q->whereIn('status', [self::RESPONDIDO, ...self::EM_ATENDIMENTO]);
     }
 
+    public function rotuloStatus(): string
+    {
+        return match ($this->status) {
+            self::RESPONDIDO => 'Em análise',
+            self::REUNIAO => 'Reunião',
+            self::WHATSAPP => 'WhatsApp',
+            self::CONCLUIDO => \App\Support\TrialOferta::ehManual($this->user?->trial_source) ? 'Trial aprovado' : 'Atendimento concluído',
+            default => 'Negado',
+        };
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

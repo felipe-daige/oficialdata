@@ -148,7 +148,7 @@ it('a tela de tempos abre para admin e fecha para quem não é', function () {
     ]);
 
     $admin = User::factory()->create(['is_admin' => true]);
-    $this->actingAs($admin)->get('/app/admin/fontes/tempos')
+    $this->actingAs($admin)->get(route('app.admin.fontes', ['ver' => 'tempos']))
         ->assertOk()
         ->assertSee('Tempo por fonte')
         ->assertSee('Visualização da matrícula')
@@ -218,12 +218,12 @@ it('a tela mostra o bloco de matrículas por UF', function () {
     pedidoMatriculaUf(User::factory()->create(), 'registradores_matricula', 'MT', 0, CertidaoPedido::BAIXADA, '2026-11-10 13:00:00');
     CertidaoPedido::query()->update(['concluido_em' => '2026-11-10 13:02:05']);
 
-    $this->actingAs(User::factory()->create(['is_admin' => true]))->get('/app/admin/fontes/tempos')
+    $this->actingAs(User::factory()->create(['is_admin' => true]))->get(route('app.admin.fontes', ['ver' => 'tempos']))
         ->assertOk()
         ->assertSee('Matrículas por UF')
-        ->assertSee('>MT</td>', false)
+        ->assertSee('MT, Visualização')
         ->assertSee('2 min 5 s')
-        ->assertSee('última entrega 10/11/2026');
+        ->assertSee('Última em 10/11/2026');
 });
 
 it('UF fora do formato de duas letras cai em sem UF', function () {

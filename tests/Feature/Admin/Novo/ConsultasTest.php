@@ -49,7 +49,7 @@ it('renderiza a lista nova, os filtros e os totais pelo dia de Brasília', funct
         ->assertSee('href="'.e(route('app.admin.consultas', ['periodo' => '7dias', 'origem' => 'api'])).'"', false)
         ->assertSee('href="'.e(route('app.admin.consultas', ['periodo' => '7dias', 'falha' => 1])).'"', false)
         ->assertViewHas('lotes', fn ($lista) => $lista->total() === 1 && $lista->first()->id === $lotes[0])
-        ->assertSee(route('app.admin.consultas.trilha', ['lote' => $lotes[0]]), false);
+        ->assertSee(route('app.admin.consultas', ['gaveta' => 'trilha', 'lote' => $lotes[0]]));
 
     $this->get(route('app.admin.consultas', ['periodo' => '7dias']))
         ->assertOk()->assertViewHas('recorte', '7dias')->assertViewHas('lotes', fn ($lista) => $lista->total() === 2);
@@ -111,7 +111,7 @@ it('links antigos de lote, aba e gasto sem cliente continuam na trilha detalhada
     $this->actingAs($this->admin);
     foreach ([['lote' => 1], ['aba' => 'fora'], ['execucao' => 'sem_cliente']] as $parametros) {
         $this->get(route('app.admin.consultas', $parametros))
-            ->assertOk()->assertViewHas('initialView', 'autenticado.admin.consultas.index');
+            ->assertOk()->assertViewIs('admin.trilha')->assertSee('data-gaveta-aberta="trilha"', false);
     }
 });
 

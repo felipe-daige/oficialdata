@@ -143,7 +143,7 @@
                 <p role="status" class="adm-aviso ok">{{ session('status') }}</p>
             @endif
             <div class="adm-editor fontes-editor">
-                @include('autenticado.admin.partials.fonte-edicao', ['f' => $fonteSelecionada, 'noAdminNovo' => true])
+                @include('admin.partials.fonte-edicao', ['f' => $fonteSelecionada, 'noAdminNovo' => true])
             </div>
         @endcomponent
     @endif

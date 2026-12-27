@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Dashboard;
 
-use App\Http\Controllers\Concerns\RespondeAjax;
 use App\Http\Controllers\Controller;
 use App\Models\AdminActionLog;
 use App\Models\ConsultaKit;
@@ -22,40 +21,7 @@ use Illuminate\Support\Str;
  */
 class AdminKitsController extends Controller
 {
-    use RespondeAjax;
-
-    private const AUTH_LAYOUT_VIEW = 'autenticado.layouts.app';
-
     public function __construct(private CatalogoFontesAvulsas $catalogo) {}
-
-    public function index(Request $request)
-    {
-        $view = 'autenticado.admin.kits';
-        $data = [
-            'kits' => ConsultaKit::globais()->orderBy('ordem')->get(),
-            'catalogoPrecos' => $this->catalogo,
-        ];
-
-        if ($this->isAjaxRequest($request)) {
-            return response(view($view, $data)->render())->header('Content-Type', 'text/html');
-        }
-
-        return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => $view], $data));
-    }
-
-    public function edit(Request $request, ?int $id = null)
-    {
-        $view = 'autenticado.admin.kits-editar';
-        // `globais()`: o admin cura a vitrine, nunca o preset PESSOAL de um usuário (user_id
-        // preenchido) — sem o escopo, um id qualquer abriria o "meu plano" de um cliente.
-        $data = $this->dadosEditor($id !== null ? ConsultaKit::globais()->findOrFail($id) : null);
-
-        if ($this->isAjaxRequest($request)) {
-            return response(view($view, $data)->render())->header('Content-Type', 'text/html');
-        }
-
-        return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => $view], $data));
-    }
 
     /**
      * O que o formulário do kit precisa: esta tela e a gaveta de Ofertas (admin novo) usam o mesmo.

@@ -17,14 +17,14 @@ use Illuminate\Support\Facades\DB;
 class ConsoleOperacao
 {
     public const TIPOS = [
-        'consulta' => ['Consultas penduradas', '/app/admin/pendencias-fontes'],
-        'documento' => ['Certidões por e-mail', '/app/admin/certidoes-quarentena'],
-        'assistido' => ['Atendimento assistido', '/app/admin/atendimento-assistido'],
-        'credito' => ['Fila de crédito', '/app/admin/fila-credito'],
-        'tarefa' => ['Pendências', '/app/admin/pendencias'],
-        'cartorio' => ['Bloqueios de cartório', '/app/admin/bloqueios-cartorio'],
-        'lgpd' => ['Remoções LGPD', '/app/admin/remocoes-lgpd'],
-        'rotulo' => ['Rótulos processuais', '/app/admin/movimentacao-rotulos'],
+        'consulta' => ['Consultas penduradas', '/app/admin?fila=pendencias-fontes&detalhes=1'],
+        'documento' => ['Certidões por e-mail', '/app/admin?fila=certidoes-quarentena&detalhes=1'],
+        'assistido' => ['Atendimento assistido', '/app/admin?fila=assistido&detalhes=1'],
+        'credito' => ['Fila de crédito', '/app/admin?fila=credito&detalhes=1'],
+        'tarefa' => ['Pendências', '/app/admin?fila=pendencias&detalhes=1'],
+        'cartorio' => ['Bloqueios de cartório', '/app/admin?fila=cartorio&detalhes=1'],
+        'lgpd' => ['Remoções LGPD', '/app/admin?fila=lgpd&detalhes=1'],
+        'rotulo' => ['Rótulos processuais', '/app/admin/sistema?gaveta=rotulos'],
     ];
 
     public function bases(): array

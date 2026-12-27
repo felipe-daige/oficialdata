@@ -33,7 +33,7 @@
             <p class="vazio">Nenhuma consulta pendurada.</p>
         @endforelse
         @slot('rodape')
-            <a class="ac" href="{{ route('app.admin.pendencias-fontes.index') }}">Resolver em lote e ver histórico</a>
+            <a class="ac" href="{{ route('app.admin.index', ['fila' => 'pendencias-fontes', 'detalhes' => 1]) }}">Resolver em lote e ver histórico</a>
         @endslot
     @endcomponent
 @else
@@ -81,7 +81,7 @@
             <p class="vazio">Nenhuma certidão para ligar ao pedido.</p>
         @endforelse
         @slot('rodape')
-            <a class="ac" href="{{ route('app.admin.certidoes-quarentena.index') }}">Resolver na quarentena e ver histórico</a>
+            <a class="ac" href="{{ route('app.admin.index', ['fila' => 'certidoes-quarentena', 'detalhes' => 1]) }}">Resolver na quarentena e ver histórico</a>
         @endslot
     @endcomponent
 @endif

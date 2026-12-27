@@ -39,6 +39,22 @@
         @endif
     </section>
 
+    @if ($cadastro['porPersona'])
+        <details class="bloco adm-item">
+            <summary>Funil por perfil</summary>
+            @foreach ($cadastro['porPersona'] as $perfil => $contagens)
+                <article class="adm-item">
+                    <h3>{{ $perfil === 'nao_informado' ? 'Não informado' : $perfil }}</h3>
+                    <dl class="adm-dados">
+                        @foreach ($cadastro['etapas'] as $numero => $rotulo)
+                            <div><dt class="rt">{{ $rotulo }}</dt><dd>{{ $numFunil($contagens[$numero] ?? 0) }}</dd></div>
+                        @endforeach
+                    </dl>
+                </article>
+            @endforeach
+        </details>
+    @endif
+
     @if ($cadastro['personasSemObjetivo'])
         <p class="adm-aviso at">Perfis fora do ar: {{ implode(', ', $cadastro['personasSemObjetivo']) }}. Perfil sem objetivo ativo não aparece no cadastro. Cadastre ao menos um objetivo para cada um.</p>
     @endif

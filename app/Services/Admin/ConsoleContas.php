@@ -285,7 +285,7 @@ class ConsoleContas
             'vinculo' => $pessoa->accountMembership, 'propria' => $pessoa->ownedAccount,
             'consumo' => abs((float) DB::table('credit_transactions')->where('actor_user_id', $id)->where('amount', '<', 0)->where('created_at', '>=', now()->subDays(30))->sum('amount')),
             'ultima' => DB::table('account_activity_logs')->where('actor_user_id', $id)->max('created_at'),
-            'ficha' => '/app/admin/usuarios/'.$id,
+            'ficha' => route('app.admin.cliente', $id),
             'trilha' => '/app/admin/consultas?user='.$id.'&escopo=pessoa',
         ];
     }

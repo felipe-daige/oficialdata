@@ -76,7 +76,7 @@ class FrotaForaDoPadraoAdmin extends Notification implements ShouldQueue
             $mensagem->line($linha);
         }
 
-        return $mensagem->line($this->passos())->action('Abrir painel de sessões', url('/app/admin/sessoes'));
+        return $mensagem->line($this->passos())->action('Abrir painel de sessões', route('app.admin.fontes', ['ver' => 'inventario']));
     }
 
     public function toTelegram(object $notifiable): Mensagem

@@ -17,7 +17,7 @@ it('nega acesso a não-admin e a visitante', function () {
 
 it('admin lista os planos', function () {
     actingAs(User::factory()->create(['is_admin' => true]))
-        ->get('/app/admin/planos')
+        ->get(route('app.admin.ofertas'))
         ->assertOk()
         ->assertSee('Essencial')
         // Escada 2026-10: `codigo` ≠ rótulo só sobra em dois tiers agora — `profissional` = Pro,
@@ -26,13 +26,16 @@ it('admin lista os planos', function () {
         ->assertSee('Profissional')
         ->assertSee('Escritório')
         ->assertSee('Comercial')
-        ->assertSee('Anual')
-        ->assertSee('Acessos')
-        ->assertSee('Assento extra')
+        ->assertSee('Editar o plano Profissional')
         // Preços da escada 2026-10 (Pro R$ 109, Escritório R$ 297).
         ->assertSee("R$\u{A0}109,00")
-        ->assertSee("R$\u{A0}297,00")
-        ->assertSee("R$\u{A0}39,00");
+        ->assertSee("R$\u{A0}297,00");
+
+    $profissional = SubscriptionPlan::where('codigo', 'profissional')->firstOrFail();
+    $this->get(route('app.admin.ofertas', ['plano' => $profissional->id]))
+        ->assertOk()->assertSee('Preço anual')->assertSee('Acessos')
+        ->assertSee('Acesso extra por mês')->assertSee('name="preco_assento_extra_reais" value="39.00"', false)
+        ->assertSee('name="preco_anual_reais" value="1308.00"', false);
 });
 
 it('separa planos internos da oferta e impede sua edição', function () {
@@ -45,18 +48,18 @@ it('separa planos internos da oferta e impede sua edição', function () {
     $legado->ordem = 8;
     $legado->save();
 
-    actingAs($admin)->get('/app/admin/planos')
+    actingAs($admin)->get(route('app.admin.ofertas'))
         ->assertOk()
-        ->assertSee('Registros fora da oferta atual')
+        ->assertSee('Registros fora da oferta')
         ->assertSee('Legado')
-        ->assertDontSee(route('app.admin.planos.edit', $trial->id))
-        ->assertDontSee(route('app.admin.planos.edit', $legado->id));
+        ->assertDontSee(route('app.admin.ofertas', ['plano' => $trial->id]))
+        ->assertDontSee(route('app.admin.ofertas', ['plano' => $legado->id]));
 
     expect(SubscriptionPlan::allActive()->pluck('codigo')->all())->not->toContain('legado');
 
-    actingAs($admin)->get(route('app.admin.planos.edit', $trial->id))->assertNotFound();
+    actingAs($admin)->get(route('app.admin.ofertas', ['plano' => $trial->id]))->assertNotFound();
     actingAs($admin)->post(route('app.admin.planos.update', $trial->id), [])->assertNotFound();
-    actingAs($admin)->get(route('app.admin.planos.edit', $legado->id))->assertNotFound();
+    actingAs($admin)->get(route('app.admin.ofertas', ['plano' => $legado->id]))->assertNotFound();
 });
 
 it('admin edita limites e capabilities e persiste no catálogo', function () {
@@ -116,11 +119,11 @@ it('renderiza a tela de edição com os valores atuais', function () {
     $admin = User::factory()->create(['is_admin' => true]);
     $prof = SubscriptionPlan::where('codigo', 'profissional')->first();
 
-    actingAs($admin)->get(route('app.admin.planos.edit', $prof->id))
+    actingAs($admin)->get(route('app.admin.ofertas', ['plano' => $prof->id]))
         ->assertOk()
         ->assertSee($prof->nome)          // cabeçalho mostra o nome do plano
         ->assertSee('Comercial')
-        ->assertSee('Capabilities')
+        ->assertSee('name="cap_preco_avulsa_infosimples"', false)
         ->assertDontSee('preapproval_plan_id');
 });
 

@@ -30,11 +30,6 @@ class AdminIntegracaoController extends Controller
 
     public function __construct(private IntegracaoStatusEditor $editor) {}
 
-    public function index()
-    {
-        return redirect()->route('app.admin.fontes.index', [], 301);
-    }
-
     public function update(Request $request, IntegracaoStatus $integracao)
     {
         abort_if(FontesRetiradas::contem($integracao->chave), 404);

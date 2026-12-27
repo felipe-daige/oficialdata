@@ -83,7 +83,7 @@ it('lista conversas de qualquer conta com turnos, custo e quem falou', function 
     $conversa->mensagens()->create(['papel' => 'usuario', 'texto' => 'quanto custa?']);
     $conversa->mensagens()->create(['papel' => 'assistente', 'texto' => 'R$ 1', 'tokens_entrada' => 100, 'tokens_saida' => 10, 'custo_reais' => 0.0123]);
 
-    $r = $this->actingAs($this->admin)->get('/app/admin/assistente/conversas?dias=7');
+    $r = $this->actingAs($this->admin)->get(route('app.admin.sistema', ['gaveta' => 'clara', 'dias' => 7]));
 
     $r->assertOk()->assertSee('Cliente Piloto Zeta')->assertSee('Conversa do cliente')->assertSee('0,0123');
 });
@@ -97,17 +97,17 @@ it('abre a transcricao com pergunta, resposta e ferramentas, e registra a leitur
         'payload' => [['ferramenta' => 'processos_movimentados', 'status' => 'ok', 'resultado' => ['total' => 3]]],
         'tokens_entrada' => 900, 'tokens_saida' => 80, 'custo_reais' => 0.004, 'incompleta' => true]);
 
-    $r = $this->actingAs($this->admin)->get('/app/admin/assistente/conversas/'.$conversa->id);
+    $r = $this->actingAs($this->admin)->get(route('app.admin.sistema', ['conversa' => $conversa->id]));
 
     $r->assertOk()->assertSee('meus processos mexeram?')->assertSee('Três processos se movimentaram.')
-        ->assertSee('processos_movimentados')->assertSee('Arquivada pela pessoa')->assertSee('incompleta');
+        ->assertSee('processos_movimentados')->assertSee('Arquivada pela pessoa')->assertSee('Incompleta');
     expect(AdminActionLog::where('admin_user_id', $this->admin->id)->where('acao', 'ver_conversa_assistente')
         ->where('target_user_id', $cliente->id)->exists())->toBeTrue();
 });
 
 it('mostra o atalho do painel de uso na barra da Clara so para admin', function () {
     $this->actingAs($this->admin)->get('/app/assistente')->assertOk()
-        ->assertSee('data-uso-admin', false)->assertSee('/app/admin/assistente/conversas', false);
+        ->assertSee('data-uso-admin', false)->assertSee(route('app.admin.sistema', ['gaveta' => 'clara']), false);
 
     // Cliente ainda não abre a Clara (piloto); renderiza a view direto para provar que, quando abrir,
     // o atalho não vaza para quem não é admin.

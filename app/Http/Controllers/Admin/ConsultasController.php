@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Dashboard\AdminTrilhaConsultasController;
 use App\Models\ConsultaLote;
 use App\Services\Admin\FilasConsultasAdmin;
 use App\Services\Admin\TrilhaAdmin;
@@ -15,20 +14,26 @@ class ConsultasController extends Controller
     public function __construct(
         private TrilhaAdmin $trilha,
         private FilasConsultasAdmin $filas,
-        private AdminTrilhaConsultasController $detalhada,
     ) {}
 
     public function __invoke(Request $request)
     {
-        // As URLs de suporte ainda abrem os detalhes e recortes que já eram compartilhados,
-        // inclusive o link do aviso de gasto no ONR sem cliente (`?execucao=sem_cliente`).
-        if ($request->filled('lote') || $request->filled('execucao')
-            || in_array($request->query('aba'), [TrilhaAdmin::ABA_CERTIDOES, TrilhaAdmin::ABA_PROCESSOS, TrilhaAdmin::ABA_FORA], true)) {
-            return $this->detalhada->index($request);
-        }
-
         if ($request->ajax()) {
             return response()->noContent(409);
+        }
+
+        $trilhaCompleta = $request->query('gaveta') === 'trilha'
+            || $request->anyFilled(['lote', 'execucao'])
+            || in_array($request->query('aba'), [TrilhaAdmin::ABA_CERTIDOES, TrilhaAdmin::ABA_PROCESSOS, TrilhaAdmin::ABA_FORA], true);
+
+        if ($trilhaCompleta) {
+            $request->query->set('gaveta', 'trilha');
+
+            return view('admin.trilha', [
+                'aba' => 'consultas',
+                'dados' => $this->trilha->dados($request),
+                'gavetaAberta' => 'trilha',
+            ]);
         }
 
         $request->validate([

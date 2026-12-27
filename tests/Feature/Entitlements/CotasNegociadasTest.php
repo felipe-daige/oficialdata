@@ -59,7 +59,7 @@ it('recusa cotas negativas e chaves desconhecidas', function ($cotas) {
 })->with([[['consultas_inclusas_mes' => -1]], [['nao_existe' => 300]]]);
 
 it('modelo Empresarial é uma prévia e só o POST administrativo aplica suas cotas', function () {
-    $this->actingAs($this->admin)->get('/app/admin/acordos/'.$this->dono->id.'/editar?oferta=empresarial')
+    $this->actingAs($this->admin)->get(route('app.admin.cliente', ['user' => $this->dono->id, 'acordo' => 1, 'oferta' => 'empresarial']))
         ->assertOk()->assertSee('Cotas negociadas')->assertSee('value="480"', false)->assertSee('value="150"', false);
     expect($this->dono->fresh()->subscription)->toBeNull();
     $payload = [

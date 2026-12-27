@@ -26,7 +26,7 @@
             @include('admin.partials.icone', ['nome' => 'x', 'tamanho' => 20])
         </button>
     </div>
-    <div class="adm-gaveta-corpo">{{ $slot }}</div>
+    <div class="adm-gaveta-corpo" data-mp-corpo>{{ $slot }}</div>
     @if ($rodapeGaveta !== '')
         <div class="adm-gaveta-pe">{!! $rodapeGaveta !!}</div>
     @endif

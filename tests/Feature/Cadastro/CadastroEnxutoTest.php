@@ -167,7 +167,7 @@ it('painel do cadastro mostra a persona neutra como Nao informado', function () 
     App\Models\SignupFunilDia::registrar(1, 'nao_informado');
     $admin = User::factory()->create(['is_admin' => true]);
 
-    $this->actingAs($admin)->get('/app/admin/cadastro')->assertOk()->assertSee('Não informado');
+    $this->actingAs($admin)->get(route('app.admin.sistema', ['gaveta' => 'cadastro']))->assertOk()->assertSee('Não informado');
 });
 
 it('sem CNPJ usa o CPF como documento e o nome como empresa', function () {
@@ -244,7 +244,7 @@ it('conta criada pelo formulario novo entra no funil do painel', function () {
     User::factory()->create(['objetivo_inicial' => null, 'origem_cadastro' => 'google']); // v2
     User::factory()->create(['objetivo_inicial' => 'regularidade-propria']); // v1
 
-    expect($this->actingAs($admin)->get('/app/admin/cadastro')->assertOk()->viewData('contasCriadas'))->toBe(2);
+    expect($this->actingAs($admin)->get(route('app.admin.sistema', ['gaveta' => 'cadastro']))->assertOk()->viewData('cadastro')['contasCriadas'])->toBe(2);
 });
 
 it('mostra origem e OAB na ficha do usuario no admin', function () {
@@ -256,7 +256,7 @@ it('mostra origem e OAB na ficha do usuario no admin', function () {
         'oab_uf' => 'MS',
     ]);
 
-    $this->actingAs($admin)->get('/app/admin/usuarios/'.$alvo->id)
+    $this->actingAs($admin)->get(route('app.admin.cliente', $alvo))
         ->assertOk()
         ->assertSee('Como conheceu')
         ->assertSee('Instagram')
@@ -288,5 +288,5 @@ it('traduz o canal de IA na ficha do usuario no admin', function () {
 
     // Sem a guarda o assertSee(null) passaria vazio — asserção que não pode falhar.
     expect($rotulo)->toBeString()->not->toBeEmpty();
-    test()->actingAs($admin)->get('/app/admin/usuarios/'.$alvo->id)->assertOk()->assertSee($rotulo, false);
+    test()->actingAs($admin)->get(route('app.admin.cliente', $alvo))->assertOk()->assertSee($rotulo, false);
 });

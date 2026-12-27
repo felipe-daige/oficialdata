@@ -35,14 +35,14 @@ it('admin salva preco e desativa fonte; nao-admin bloqueado', function () {
     $this->actingAs($comum)->get(route('app.admin.fontes.index'))->assertStatus(403);
 
     $admin = User::factory()->create(['is_admin' => true]);
-    $this->actingAs($admin)->get(route('app.admin.fontes.index', ['q' => 'PGFN']))
+    $this->actingAs($admin)->get(route('app.admin.fontes', ['q' => 'PGFN']))
         ->assertOk()
-        ->assertSee('Fontes e provedores')
+        ->assertSee('Fontes')
         ->assertSee('Dívida Ativa: Lista de Devedores PGFN')
         ->assertSee('Não vendável (em manutenção)');
 
     // O aviso de autenticação mora no painel de edição, buscado sob demanda ao abrir a linha.
-    $this->actingAs($admin)->get('/app/admin/fontes/mte_certidao_debitos/edicao')
+    $this->actingAs($admin)->get(route('app.admin.fontes', ['fonte' => 'mte_certidao_debitos']))
         ->assertOk()
         ->assertSee('Exige GOV.BR, certificado A1 ou conta externa');
 

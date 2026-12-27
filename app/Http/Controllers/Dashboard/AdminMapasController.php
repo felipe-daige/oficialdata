@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Dashboard;
 
-use App\Http\Controllers\Concerns\RespondeAjax;
 use App\Http\Controllers\Controller;
 use App\Services\Admin\ComercialParametroService;
 use App\Services\Mapas\ConsumoMapasService;
@@ -27,28 +26,10 @@ use Illuminate\Support\Facades\Auth;
  */
 class AdminMapasController extends Controller
 {
-    use RespondeAjax;
-
-    private const AUTH_LAYOUT_VIEW = 'autenticado.layouts.app';
-
     public function __construct(
         private ConsumoMapasService $consumo,
         private ComercialParametroService $parametros,
     ) {}
-
-    public function index(Request $request)
-    {
-        $view = 'autenticado.admin.mapas.index';
-        $data = $this->dados($request);
-
-        // A view é PARCIAL: sem o layout autenticado ela sai como HTML cru, sem CSS nem sidebar —
-        // o SPA troca só o `#app`, então o mesmo arquivo serve aos dois caminhos.
-        if ($this->isAjaxRequest($request)) {
-            return response(view($view, $data)->render())->header('Content-Type', 'text/html');
-        }
-
-        return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => $view], $data));
-    }
 
     /** Consumo, teto e estado do recurso no mês, também lidos pela gaveta "Mapas" do Sistema novo. */
     public function dados(Request $request): array

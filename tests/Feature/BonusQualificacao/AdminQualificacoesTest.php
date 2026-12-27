@@ -25,7 +25,7 @@ beforeEach(function () {
 });
 
 it('seleção do pedido mostra respostas, disponibilidade e whatsapp', function () {
-    $this->actingAs($this->admin)->get('/app/admin/qualificacoes?pedido='.$this->q->id)->assertOk()
+    $this->actingAs($this->admin)->get(route('app.admin.index', ['fila' => 'qualificacoes', 'detalhes' => 1, 'pedido' => $this->q->id]))->assertOk()
         ->assertSee('Monitorar 40 processos.')
         ->assertSee('Jusfy')
         ->assertSee('Ter tarde')
@@ -35,7 +35,7 @@ it('seleção do pedido mostra respostas, disponibilidade e whatsapp', function 
 it('mostra outros cadastros com o mesmo telefone', function () {
     User::factory()->create(['telefone' => '67999990000', 'email' => 'gemeo@x.com']);
 
-    $this->actingAs($this->admin)->get('/app/admin/qualificacoes?pedido='.$this->q->id)->assertOk()
+    $this->actingAs($this->admin)->get(route('app.admin.index', ['fila' => 'qualificacoes', 'detalhes' => 1, 'pedido' => $this->q->id]))->assertOk()
         ->assertSee('gemeo@x.com');
 });
 
@@ -44,7 +44,7 @@ it('não mostra duplicado quando o usuário não tem telefone, CPF nem documento
     $this->dono->forceFill(['telefone' => '', 'cpf' => null, 'cnpj' => null])->save();
     User::factory()->create(['email' => 'qualquer@x.com', 'telefone' => '']);
 
-    $this->actingAs($this->admin)->get('/app/admin/qualificacoes?pedido='.$this->q->id)->assertOk()
+    $this->actingAs($this->admin)->get(route('app.admin.index', ['fila' => 'qualificacoes', 'detalhes' => 1, 'pedido' => $this->q->id]))->assertOk()
         ->assertDontSee('qualquer@x.com');
 });
 
@@ -82,7 +82,7 @@ it('recusa segunda aprovação sem quebrar a tela', function () {
 });
 
 it('ficha do usuário mostra o status do bônus', function () {
-    $this->actingAs($this->admin)->get('/app/admin/usuarios/'.$this->dono->id)->assertOk()
+    $this->actingAs($this->admin)->get(route('app.admin.cliente', $this->dono))->assertOk()
         ->assertSee('Pedido de trial')->assertSee('Em análise');
 });
 

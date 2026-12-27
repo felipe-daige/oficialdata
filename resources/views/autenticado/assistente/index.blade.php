@@ -32,7 +32,7 @@
                      quando a Clara abrir para todos, cliente não vê este botão; a rota segue barrada pelo EnsureAdmin. --}}
                 @php $atorAssistente = app()->bound(\App\Support\AccountContext::class) ? app(\App\Support\AccountContext::class)->actor() : auth()->user(); @endphp
                 @if($atorAssistente?->is_admin)
-                    <a href="{{ route('app.admin.assistente.conversas') }}" data-link data-no-active data-uso-admin
+                    <a href="{{ route('app.admin.sistema', ['gaveta' => 'clara']) }}" data-no-active data-uso-admin
                        class="assistente__icone" aria-label="Uso do assistente (admin)" title="Uso do assistente (admin)">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
                     </a>

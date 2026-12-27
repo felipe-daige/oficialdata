@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Dashboard;
 
-use App\Http\Controllers\Concerns\RespondeAjax;
 use App\Http\Controllers\Controller;
 use App\Models\ContatoMarketing;
 use App\Models\ParecerUso;
@@ -30,11 +29,7 @@ use Illuminate\Validation\Rule;
  */
 class AdminAnalistaController extends Controller
 {
-    use RespondeAjax;
-
     /** 🔴 View PARCIAL envolvida pelo layout autenticado — ver AdminQualificacoesController. */
-    private const AUTH_LAYOUT_VIEW = 'autenticado.layouts.app';
-
     private const FUSO = 'America/Sao_Paulo';
 
     /** Ordem dos grupos da fila: do que mais pede ação humana ao que menos pede. */
@@ -61,7 +56,7 @@ class AdminAnalistaController extends Controller
         private readonly AdminAcaoService $acoes,
     ) {}
 
-    public function index(Request $request)
+    public function dados(): array
     {
         $abertos = ParecerUso::query()
             ->join('usuario_estados as e', function ($j) {
@@ -82,7 +77,7 @@ class AdminAnalistaController extends Controller
             ->whereIn('estado', self::ORDEM_ESTADOS)
             ->selectRaw('estado, count(*) as total')->groupBy('estado')->pluck('total', 'estado')->all();
 
-        $data = [
+        return [
             'grupos' => $grupos,
             'pessoasPorEstado' => $pessoasPorEstado,
             'desistenciaPorFonte' => DesistenciaPorFonte::agregar(),
@@ -96,20 +91,16 @@ class AdminAnalistaController extends Controller
             'concedido' => $this->creditoConcedido(),
             'tetoCampanha' => (float) config('analista.teto_campanha'),
         ];
-
-        return $this->responder($request, 'autenticado.admin.analista.index', $data);
     }
 
-    public function ficha(Request $request, int $user)
+    public function dadosFicha(User $alvo): array
     {
-        $alvo = User::findOrFail($user);
-
         $parecer = ParecerUso::where('user_id', $alvo->id)
             ->orderByRaw("CASE WHEN decisao = 'pendente' THEN 0 ELSE 1 END")->orderByDesc('id')->first();
         $estadoAberto = UsuarioEstado::where('user_id', $alvo->id)->whereNull('saiu_em')->first();
         $fone = preg_replace('/\D/', '', (string) $alvo->telefone);
 
-        $data = [
+        return [
             'alvo' => $alvo,
             'parecer' => $parecer,
             'historicoPareceres' => ParecerUso::where('user_id', $alvo->id)->when($parecer, fn ($q) => $q->where('id', '!=', $parecer->id))->orderByDesc('id')->limit(10)->get(),
@@ -125,8 +116,6 @@ class AdminAnalistaController extends Controller
             'aprovadosHoje' => $this->aprovadosHoje(),
             'tetoDia' => (int) config('analista.aprovacoes_dia'),
         ];
-
-        return $this->responder($request, 'autenticado.admin.analista.ficha', $data);
     }
 
     public function decidir(Request $request, int $parecer)
@@ -287,14 +276,5 @@ class AdminAnalistaController extends Controller
             UsuarioEstado::NUNCA_RODOU => '#1d4ed8',
             UsuarioEstado::ATIVO => '#15803d',
         ];
-    }
-
-    private function responder(Request $request, string $view, array $data)
-    {
-        if ($this->isAjaxRequest($request)) {
-            return response(view($view, $data)->render())->header('Content-Type', 'text/html');
-        }
-
-        return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => $view], $data));
     }
 }
