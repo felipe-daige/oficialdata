@@ -659,6 +659,25 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
             </div><div class="rsmPessoasAcoes rsmSemDocAcoes" id="rsmLigacoesFalha" aria-live="polite"></div></section>`;
     }
 
+    // A folha do caso em barras: abas e títulos fixos já valem, as linhas chegam em cascata.
+    function abertura(destino, id) {
+        const { barra, caixa, repetir } = esqueletoEstudio;
+        const linhas = (n, classe = "") => linhasDeDados(Array.from({ length: n }, (_, i) => ({ classe: "rsmEsp " + classe, titulo: "",
+            atributos: ` style="--i:${i}"`, simbolo: caixa(32, 32, 8), rotulo: barra(i % 2 ? 128 : 160),
+            fato: barra(i % 2 ? "56%" : "72%"), meta: barra(112) }))).join("");
+        destino.innerHTML = `${topo({ id })}<article class="rsm rsmAbertura">
+            <header class="rsmCab"><div class="rsmCabTopo"><div class="rsmIdent"><span class="rsmPasta">${ico("pasta")}</span>
+                <div class="rsmIdentTexto"><h1>${barra("9em")}</h1><div class="rsmMeta">${barra(148)}${barra(176)}</div></div></div></div>
+                <dl class="rsmFichas">${repetir(2, () => `<div><dt>${barra(72)}</dt><dd>${caixa(32, 32, 16)}<span class="rsmQuem">${barra(168)}</span></dd></div>`)}</dl>
+            </header>
+            <section class="rsmConclusao"><div class="rsmConclusaoCab"><span class="rsmIco">${ico("alvo")}</span><h2>${barra("11em")}</h2></div>
+                <dl class="rsmNumeros">${repetir(4, () => `<div class="rsmNumero"><dt>${barra("70%")}</dt><dd class="rsmValor">${barra("50%")}</dd><dd class="rsmNumeroApoio">${barra("84%")}</dd></div>`)}</dl>
+                ${linhas(3, "rsmItem")}</section>
+            <section class="rsmSecao"><div class="rsmSecaoCab"><span class="rsmIco">${ico("lampada")}</span><h2>O Que Já Sabemos</h2></div>${linhas(5)}</section>
+        </article>`;
+        destino.querySelector(".rsmTopoAcoes").inert = true;
+    }
+
     function desenhar(destino = area) {
         const c = atual();
         area = destino;
@@ -815,5 +834,5 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
         }
     }
 
-    return { desenhar, atualizarLigacoes, compararFontes };
+    return { abertura, desenhar, atualizarLigacoes, compararFontes };
 };

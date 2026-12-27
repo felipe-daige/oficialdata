@@ -976,8 +976,11 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
   // recarregar, ou aberto pelo histórico, o pacote vai à tela por pessoa.
   function concluido(lote, { pelaPilula = false, restaurar = false, historico = false, voltar } = {}) {
     const pacoteAoVivo = lote.pacote && !historico && (!lote.restaurado || lote.vistoEmCurso);
+    // A tela por pessoa lê um lote só. No pacote com a Busca Nacional (outro lote), o resumo do pacote,
+    // que lê os dois, continua a entrada; o "Ver o Resultado Completo" dele leva à tela por pessoa.
+    const misto = Boolean(lote.pacote && lote.nacionalId && lote.nacionalId !== lote.id);
     // A falha do lote mostra o aviso de sempre, que leva à tela por pessoa pelo "Ver o Resultado Completo".
-    if (lote.fallback || lote.descobrir || lote.dados.erro || pacoteAoVivo || (!lote.pacote && !lote.rede?.alvos?.length)) {
+    if (lote.fallback || lote.descobrir || lote.dados.erro || pacoteAoVivo || misto || (!lote.pacote && !lote.rede?.alvos?.length)) {
       if (voltar) lote.voltar = voltar;
       return exibir(lote, pelaPilula, restaurar);
     }
