@@ -44,3 +44,12 @@ it('não aplica sigla nem UF, ao contrário do nomeProprio', function () {
     expect(TextoOficial::nomePessoa('joao sa'))->toBe('Joao Sa');
     expect(TextoOficial::nomePessoa('maria ba souza'))->toBe('Maria Ba Souza');
 });
+
+it('preserva a grafia da pessoa jurídica mesmo com CNPJ alfanumérico', function () {
+    expect(TextoOficial::nomeEntidade(' OFICIALDATA  TECNOLOGIA LTDA ', '12.ABC.345/01DE-35'))
+        ->toBe('OFICIALDATA TECNOLOGIA LTDA')
+        ->and(TextoOficial::nomeEntidade('Empresa EXEMPLO S.A.', 'pj_04252011000110'))
+        ->toBe('Empresa EXEMPLO S.A.')
+        ->and(TextoOficial::nomeEntidade(' ANA  DA SILVA ', '529.982.247-25'))
+        ->toBe('Ana da Silva');
+});

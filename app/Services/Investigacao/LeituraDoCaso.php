@@ -39,15 +39,20 @@ final class LeituraDoCaso
     public function __construct(
         private DossieCaso $dossie,
         private EnderecoMaisProvavel $enderecos,
+        private RastroDoCaso $rastro,
     ) {}
 
     /**
      * A leitura no formato da tela do Resumo do Caso (chave `leitura` do JSON).
      *
+     * `leitura.rastro` lista `{tipo, titulo, meta, quem, quando, prova, selo}` em ordem decrescente.
+     * `tipo`: consulta, pessoa_entrou, pessoa_saiu, anotacao, dossie, matricula_lida ou caso_criado.
+     * A resposta de ligações informa `pistas[].indicio` e os apoios por pessoa.
+     * `provas` informa o lote que abre cada resultado citado e o documento a que pertence.
+     * Cada item de `bens` traz `livre` (provado sem ônus ou restrição) e `matricula_lida`.
+     *
      * @param  ?string  $vistoEm  ISO da visita anterior de quem lê; null = nada é novo.
      * @param  ?array{centavos:int, por:int, em:string}  $valorDivida
-     *                                                                 `provas` diz, por resultado citado numa prova, o lote que o abre e o documento de quem é.
-     *                                                                 Cada item de `bens` traz `livre` (provado sem ônus ou restrição) e `matricula_lida`.
      * @return array<string,mixed>
      */
     public function resumo(Investigacao $caso, ?string $vistoEm = null, ?array $valorDivida = null): array
@@ -56,7 +61,7 @@ final class LeituraDoCaso
         ['motivo' => $motivo, 'motivoTexto' => $motivoTexto, 'raiz' => $raiz, 'blocos' => $blocos, 'bens' => $bens] = $pecas;
         $doDevedor = $blocos[$raiz['documento']] ?? [];
         $falharam = $pecas['semBloco'][$raiz['documento']] ?? [];
-        $tipo = $doDevedor === [] ? 'comece' : match ($motivo) {
+        $tipo = $doDevedor === [] && $falharam === [] ? 'comece' : match ($motivo) {
             'Cobrança de Dívida' => 'cobrar',
             'Localizar Parte de Processo' => 'citar',
             'Análise de Risco' => 'risco',
@@ -92,6 +97,7 @@ final class LeituraDoCaso
             'mais_perguntas' => array_map($pergunta, array_values(array_diff(array_keys(DossieCaso::FAMILIAS), $doMotivo))),
             'linha' => ['eventos' => array_map(self::evento(...), $pecas['linha']), 'total' => count($pecas['fatosDaLinha'])],
             'esperando' => $this->esperando((int) $caso->user_id, $pecas['pessoas']),
+            'rastro' => $this->rastro->ler($caso, $pecas),
             'bens' => $this->bensDaTela($bens['lista'], $pecas['pessoas'], $blocos),
             'sisbajud' => $motivo === 'Cobrança de Dívida',
         ], $blocos));
@@ -149,13 +155,18 @@ final class LeituraDoCaso
     {
         $raiz = $pecas['raiz'];
         $blocos = $pecas['blocos'][$raiz['documento']] ?? [];
-        $r = $this->dossie->resposta($familia, $raiz, $blocos, $pecas['bens'], $pecas['transferencias']);
+        $semBloco = $pecas['semBloco'][$raiz['documento']] ?? [];
+        $r = $this->dossie->resposta($familia, $raiz, $blocos, $pecas['bens'], $pecas['transferencias'], $semBloco);
         $daFamilia = array_filter($blocos, fn ($chave) => DossieCaso::familia($chave) === $familia, ARRAY_FILTER_USE_KEY);
         $consultas = collect($daFamilia)->map(fn ($item, $chave) => [
             'fonte' => $chave, 'nome' => NomeFonte::de($chave), 'estado' => ResultadoFonte::de($chave, $item['bloco'])->estado,
             'data' => HoraBr::de($item['consultado_em'], 'd/m/Y'), 'prova' => $item['resultado'].':'.$chave,
         ])->sortBy(fn ($c) => DossieCaso::GRAVIDADE[$c['estado']])->values();
-        $principal = $consultas->firstWhere('prova', $r['anexo']);
+        foreach (array_filter($semBloco, fn ($fonte) => DossieCaso::familia($fonte) === $familia) as $fonte) {
+            $consultas->push(['fonte' => $fonte, 'nome' => NomeFonte::de($fonte), 'estado' => 'Fora do Ar',
+                'data' => null, 'prova' => null]);
+        }
+        $principal = $r['anexo'] === null ? null : $consultas->firstWhere('prova', $r['anexo']);
 
         $visto = $vistoEm === null ? null : CarbonImmutable::parse($vistoEm);
         // O banco guarda UTC sem fuso.
@@ -169,7 +180,7 @@ final class LeituraDoCaso
 
         return [
             'familia' => $familia, 'pergunta' => $r['pergunta'], 'icone' => $r['icone'], 'respondida' => $daFamilia !== [],
-            'fato' => $r['fato'], 'detalhe' => $r['detalhe'], 'selo' => $r['selo'], 'tom' => $r['tom'],
+            'fato' => $r['fato'], 'detalhe' => $r['detalhe'], 'sem_resposta' => $r['sem_resposta'], 'selo' => $r['selo'], 'tom' => $r['tom'],
             'fonte' => $principal['nome'] ?? null, 'consultado_em' => $principal['data'] ?? null,
             'indicio' => (bool) $r['comercial'], 'novo' => $novo,
             'alcance' => $alcance === null ? null : ['texto' => $alcance, 'familia' => $familia],
@@ -277,7 +288,7 @@ final class LeituraDoCaso
     private function numeroComoReu(array $processos, int $semResposta): array
     {
         $reus = [];
-        $semPapel = [];
+        $semPapel = $naoReus = [];
         $incompleto = false;
         foreach ($processos as $chave => $item) {
             $bloco = $item['bloco'];
@@ -294,11 +305,11 @@ final class LeituraDoCaso
                 } elseif (! in_array(Str::slug(ResultadoFonte::papel($p)), self::PAPEIS_QUE_NAO_SAO_REU, true)) {
                     $semPapel[$numero] = true;
                 } else {
-                    $semPapel[$numero] ??= false;
+                    $naoReus[$numero] = true;
                 }
             }
         }
-        $incompleto = $incompleto || array_diff_key(array_filter($semPapel), $reus) !== [];
+        $incompleto = $incompleto || array_diff_key($semPapel, $reus, $naoReus) !== [];
         $n = count($reus);
 
         if ($n) {

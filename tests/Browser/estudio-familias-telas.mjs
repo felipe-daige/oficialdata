@@ -317,7 +317,7 @@ async function testar(width, tema, familia, variante) {
                 assert.equal(await resultado.locator(".empresas .abrirVinculo").count(), 3);
                 assert.match(await resultado.locator(".socios").innerText(), /\*\*\*\.982\.247-\*\*/);
                 assert.doesNotMatch(await resultado.locator(".socios").innerText(), /%/);
-                assert.match(await resultado.locator(".pistaVinculos").innerText(), /Marina Teles Andrade e Pedro Lima.*Ponte Projetos/);
+                assert.match(await resultado.locator(".pistaVinculos").innerText(), /Marina Teles Andrade e Pedro Lima.*PONTE PROJETOS LTDA/);
                 await resultado.locator(".socios .marcaFonte img").waitFor();
             } else if (muitos) {
                 assert.equal(await resultado.locator(".socios .destaque").count(), 15);

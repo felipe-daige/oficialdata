@@ -162,7 +162,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
       }
     }
     const [alvo] = alvos;
-    const pessoa = alvos.length === 1 && alvo.nome !== "Alvo da consulta" ? tituloEstudio(alvo.nome) : "";
+    const pessoa = alvos.length === 1 && alvo.nome !== "Alvo da consulta" ? nomeEstudio(alvo.nome, alvo.documento || alvo.tipo_pessoa) : "";
     return { pessoa, fim, comprovantes, documento: alvos.length === 1 ? alvo.documento : null };
   }
 
@@ -254,7 +254,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
       api("/ficha/" + lote.pessoaId).then(({ p }) => {
         if (lotes.get(lote.id) !== lote || p?.id !== lote.pessoaId || !p.documento) return;
         const nome = p.nome && FichaMascaras.normalizarDocumento(p.nome) !== p.documento
-          ? tituloEstudio(p.nome) : FichaMascaras.formatar("documento", p.documento);
+          ? nomeEstudio(p.nome, p.documento) : FichaMascaras.formatar("documento", p.documento);
         lote.apoio = "Para " + nome;
         if (aberto === lote && gaveta.el.open) gaveta.apoio(lote.apoio);
       }).catch(() => { /* A empresa de execução não identifica o titular. */ });
@@ -262,7 +262,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     }
     const [alvo] = rede.alvos;
     const n = rede.total_alvos || rede.alvos.length;
-    const nome = alvo.nome && alvo.nome !== "Alvo da consulta" ? tituloEstudio(alvo.nome) : alvo.documento;
+    const nome = alvo.nome && alvo.nome !== "Alvo da consulta" ? nomeEstudio(alvo.nome, alvo.documento || alvo.tipo_pessoa) : alvo.documento;
     if (n > 1) lote.apoio = "Para " + n + " fichas";
     else if (nome) lote.apoio = "Para " + nome;
     if (lote.apoio && aberto === lote && gaveta.el.open) gaveta.apoio(lote.apoio);
@@ -452,7 +452,9 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
       confirmar.disabled = cancelar.disabled = true;
       aviso("");
       try {
-        const { leitura } = await request("/app/matricula/leituras", { consulta_resultado_id: m.resultado_id });
+        const { leitura } = await request("/app/matricula/leituras", {
+          consulta_resultado_id: m.resultado_id, caso_id: lote.casoId,
+        });
         if (!ativa()) return;
         if (!Number.isSafeInteger(leitura?.id)) throw Error("Confira o andamento da leitura na página da consulta.");
         window.consumoEstudio?.recarregar();

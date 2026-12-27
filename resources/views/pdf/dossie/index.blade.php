@@ -123,7 +123,7 @@
                 <tr class="inteiro">
                     <td class="icone"><img src="{{ $ico($p['tipo'] === 'PF' ? 'perfil' : 'predio') }}" width="16" height="16" alt="" style="margin-top: 2px"></td>
                     <td><div class="titulo-linha" style="white-space: nowrap; overflow: hidden; width: 196px">{{ \Illuminate\Support\Str::limit($p['nome'], 24) }}</div><div class="doc">{{ $docDe($p['documento']) }}</div></td>
-                    <td>@include('pdf._pilula', ['texto' => \Illuminate\Support\Str::limit($p['papel'], 20)])</td>
+                    <td>@include('pdf._pilula', ['texto' => \Illuminate\Support\Str::limit($p['papel'], 20, preserveWords: true)])</td>
                     <td><div style="font-weight: 600; white-space: nowrap; overflow: hidden; width: 170px">{{ \Illuminate\Support\Str::limit($p['achado'], 22) }}</div><div class="apoio" style="white-space: nowrap; overflow: hidden; width: 170px">{{ \Illuminate\Support\Str::limit($p['achado_detalhe'], 27) }}</div></td>
                     <td style="text-align: right">{!! $pag($p['pagina']) !!}</td>
                 </tr>
@@ -274,6 +274,12 @@
         @break
 
     @case('lacunas')
+        @if ($demaisRespostas)
+            @include('pdf._secao', ['titulo' => 'Outras Respostas do Caso', 'icone' => 'alvo'])
+            @foreach ($demaisRespostas as $r)
+                <p><strong>{{ $r['titulo'] }}, {{ $r['fato'] }}</strong> {{ $r['detalhe'] }} {!! $pag($r['pagina']) !!}</p>
+            @endforeach
+        @endif
         @php($listaLacunas = array_slice($lacunas, 0, 4))
         @include('pdf._secao', ['titulo' => 'O Que Este Dossiê Não Cobre', 'icone' => 'lupa', 'notaSecao' => '"Não Procuramos" Não É "Não Achamos"'])
         @if ($listaLacunas)

@@ -143,7 +143,7 @@ window.estudioCatalogo = function ({
       if (j < 0) {
         j = people.length;
         people.push([
-          tituloEstudio(p.nome) || "Sem nome",
+          nomeEstudio(p.nome, p.documento) || "Sem nome",
           FichaMascaras.formatar("documento", p.documento),
           p.documento.length === 11 ? "PF" : "PJ",
           p.documento,
@@ -1385,7 +1385,7 @@ window.estudioCatalogo = function ({
         if (j < 0)
           j =
             people.push([
-              tituloEstudio(p?.nome) || "Novo Documento",
+              nomeEstudio(p?.nome, doc) || "Novo Documento",
               FichaMascaras.formatar("documento", doc),
               doc.length === 11 ? "PF" : "PJ",
               doc,
@@ -1916,7 +1916,7 @@ window.estudioCatalogo = function ({
     const doc = entry.documento || "";
     const formatted = /^(?:\d{11}|[A-Z0-9]{12}\d{2})$/.test(doc)
       ? (doc.length === 11 ? "CPF " : "CNPJ ") + FichaMascaras.formatar("documento", doc) : "";
-    const name = entry.nome && entry.nome !== doc ? tituloEstudio(entry.nome) : formatted ? "Ficha sem nome" : "Consulta avulsa";
+    const name = entry.nome && entry.nome !== doc ? nomeEstudio(entry.nome, doc) : formatted ? "Ficha sem nome" : "Consulta avulsa";
     const count = (entry.total > entry.fontes.length ? entry.fontes.length + " de " : "") + qty(entry.total, "fonte", "fontes");
     const time = date ? '<time datetime="' + date.toISOString() + '">' + I("clock") + hourFormat.format(date) + '</time>' : "";
     const extra = entry.fontes.slice(3);

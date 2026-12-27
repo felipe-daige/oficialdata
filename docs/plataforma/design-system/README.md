@@ -1,9 +1,14 @@
 ---
 status: em-andamento
-atualizado: 2026-12-25
+atualizado: 2026-12-26
 owner: OficialData
 tags: [plataforma, design-system]
 ---
+
+## Nomes de Pessoas e Empresas
+
+- [x] Em 25/12/2026, o Estúdio e os PDFs de investigação passaram a aplicar Capital Case aos nomes de pessoas físicas. Razões sociais conservam a caixa, os acentos e a pontuação publicados pela origem, com os espaços normalizados.
+- Passe o documento, o tipo ou a chave do nó a `nomeEstudio()` no navegador e a `TextoOficial::nomeEntidade()` no PHP. Inclua o CNPJ alfanumérico. Títulos, órgãos, fontes e demais rótulos seguem sua formatação habitual.
 
 ## Rodapé de preço do Estúdio
 

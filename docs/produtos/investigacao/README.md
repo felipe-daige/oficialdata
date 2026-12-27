@@ -534,6 +534,7 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 
 ### Log de progresso
 
+- 26/12/2026 | [x] O Resumo recebe `leitura.rastro`, em ordem decrescente: `{tipo, titulo, meta, quem, quando, prova, selo}`. O autor só aparece para membros atuais da conta. O histórico usa datas gravadas e as novas ações do caso ficam na retenção longa da trilha. As pessoas encontradas pela rede entram sem atribuição à pessoa que abriu a tela. O evento de matrícula usa a conclusão gravada pela leitura e o vínculo explícito com aquele caso. `pistas[].indicio` considera os apoios comerciais deste caso. Comparar Fontes mostra os apoios por pessoa, com data e acesso ao resultado quando disponível.
 - 2026-12-26. Resultado por pessoa na gaveta do Estúdio. A manchete distingue pontos de atenção de bens, mostra a cobertura por fonte e atualiza a chegada de documentos com a gaveta aberta. A visão do lote permite buscar por nome ou documento e abrir o recorte de cada pessoa. As famílias são as mesmas do Consultando, e os selos são os mesmos do Resumo do Caso. Na gaveta de uma pessoa, a exportação inclui apenas o seu recorte. A página antiga tem acesso explícito com `?antiga=1`.
 
 - 25/12/2026 | Consultando canônico com família pela rede, sequência nas gavetas e jornada do cartório da Matrícula. Os desenhos compartilhados ficam em `public/js/estudio-alvo-ilustracoes.js`. [PR #855](https://github.com/felipe-daige/oficialdata/pull/855)

@@ -28,6 +28,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class Investigacao extends Model
 {
+    protected static function booted(): void
+    {
+        static::created(fn (self $caso) => \App\Support\TrilhaConta::registrarCaso(
+            (int) $caso->user_id, (int) $caso->id, \App\Support\TrilhaConta::CASO_CRIADO,
+        ));
+    }
+
     public const ALVO_DOCUMENTO = 'documento';
 
     public const ALVO_CPF_MASCARADO = 'cpf_mascarado';

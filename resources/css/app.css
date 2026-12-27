@@ -960,7 +960,7 @@ table, .tabular-nums {
                leading-none select-none uppercase tracking-tight;
     }
     .avatar-usuario--sm {
-        @apply w-7 h-7 text-sm;
+        @apply w-8 h-8 text-sm;
     }
     .avatar-usuario--md {
         @apply w-9 h-9 text-sm;
@@ -968,7 +968,7 @@ table, .tabular-nums {
     .avatar-usuario--lg {
         @apply w-14 h-14 text-lg;
     }
-    /* O avatar do rodapé é `.avatar-usuario--sm` (28px). Aqui sobra só o que é do CONTEXTO da
+    /* O avatar do rodapé é `.avatar-usuario--sm` (32px). Aqui sobra só o que é do CONTEXTO da
        sidebar — no rail de 64px ele é o único conteúdo do trigger, e conteúdo mínimo em item flex
        com `overflow: hidden` precisa de `flex-shrink: 0` para não ser esmagado. */
     .sidebar__user-avatar {

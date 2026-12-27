@@ -115,15 +115,20 @@ it('não declara recorte quando a lista cabe no teto', function () {
     expect($texto)->not->toContain('Recortado', 'Fim do Recorte');
 });
 
-it('compõe a ficha cadastral e o quadro societário sem perder o nome ou os zeros do CNPJ', function () {
+it('compõe a ficha cadastral e o quadro societário sem perder o nome ou os zeros do CNPJ', function (array $identificacao) {
     [$chave, $dados] = ($this->amostra)('ficha');
     $dados['documento'] = '00ABCDEF000195';
+    $dados['qsa'][0] = ['nome_socio' => 'SÓCIA EXEMPLO LTDA'] + $identificacao;
     $paginas = conferirReguaComprovante(app(Comprovante::class)->gerar(7, $chave, $dados));
 
     expect($paginas)->toHaveCount(1);
-    expect($paginas[0])->toContain('Empresa Ativa', 'Teles & Prado Comércio LTDA', '00.ABC.DEF/0001-95',
-        'Dados Cadastrais', 'R$ 150.000,00', 'Quadro de Sócios', 'Pedro da Silva');
-});
+    expect(preg_replace('/\s+/u', ' ', $paginas[0]))->toContain('Empresa Ativa', $dados['alvo_nome'], '00.ABC.DEF/0001-95',
+        'Dados Cadastrais', 'R$ 150.000,00', 'Quadro de Sócios', 'Pedro da Silva', 'SÓCIA EXEMPLO LTDA');
+})->with([
+    'tipo normalizado' => [['tipo' => 'PJ', 'cpf_cnpj' => '**.***.***/****-**']],
+    'documento normalizado' => [['cpf_cnpj' => '11.222.333/0001-81']],
+    'documento bruto' => [['cnpj_cpf_do_socio' => '04.252.011/0001-10']],
+]);
 
 it('agrupa as matrículas de três cartórios, mostra o mapa e omite o requerente', function (int $n) {
     [$chave, $dados] = ($this->amostra)('imoveis', $n);
@@ -210,7 +215,7 @@ it('reserva tabela para três partes do mesmo polo e mantém os outros nomes e d
     [$chave, $dados] = ($this->amostra)('partes');
     $texto = implode("\n", conferirReguaComprovante(app(Comprovante::class)->gerar(7, $chave, $dados)));
     expect(preg_replace('/\s+/u', ' ', $texto))->toContain(
-        'Cooperativa de Transporte e de Serviços de Campinas e Região LTDA', $dados['registros'][0]['classe'],
+        $dados['alvo_nome'], $dados['registros'][0]['classe'],
         'Partes do Processo Nº 1', '00.ABC.DEF/0001-95', 'Fundição do Vale S.A.', 'Agropecuária EIRELI',
         'Ferragens ME', 'Juçara Silva', 'Bia de Sousa', 'Bruna Lima', 'Comércio EPP',
     )->not->toContain('Partes do Processo Nº 2');

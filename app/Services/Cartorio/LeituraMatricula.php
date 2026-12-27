@@ -268,19 +268,12 @@ class LeituraMatricula
         return $this->saida(self::STATUS_CONCLUIDA, $leitura, $recusados, null, $medicao);
     }
 
-    /**
-     * Alertas do §2.6, regra pura sobre a leitura validada. O modelo não escreve alerta.
-     *
-     * @param  array<string,mixed>  $leitura
-     * @return list<array{codigo: string, nivel: string, texto: string, atos: list<string>}>
-     */
-    public function alertas(array $leitura): array
+    /** Preserva o par que gerou o alerta, mesmo quando o identificador do ato se repete. */
+    public static function transmissoesAposConstricao(array $leitura): \Generator
     {
-        $alertas = [];
         $cadeia = (array) ($leitura['cadeia'] ?? []);
         $vigentes = (array) ($leitura['onus_vigentes'] ?? []);
         $cancelados = (array) ($leitura['onus_cancelados'] ?? []);
-        $donos = (array) ($leitura['proprietarios_atuais'] ?? []);
 
         // Venda depois de penhora/indisponibilidade que ainda valia na data da venda.
         foreach (array_merge($vigentes, $cancelados) as $onus) {
@@ -296,14 +289,33 @@ class LeituraMatricula
             foreach ($cadeia as $t) {
                 $quando = self::data($t['data'] ?? null);
                 if ($quando !== null && $quando->greaterThan($inicio) && ($fim === null || $quando->lessThan($fim))) {
-                    $alertas[] = [
-                        'codigo' => 'venda_apos_constricao',
-                        'nivel' => 'vermelho',
-                        'texto' => 'Transmissão registrada ('.$t['ato'].') depois de '.mb_strtolower(self::TIPOS_ONUS[$onus['tipo']]).' ('.$onus['ato'].') que ainda valia na data.',
-                        'atos' => [$onus['ato'], $t['ato']],
-                    ];
+                    yield [$onus, $t];
                 }
             }
+        }
+    }
+
+    /**
+     * Alertas do §2.6, regra pura sobre a leitura validada. O modelo não escreve alerta.
+     *
+     * @param  array<string,mixed>  $leitura
+     * @return list<array{codigo: string, nivel: string, texto: string, atos: list<string>}>
+     */
+    public function alertas(array $leitura): array
+    {
+        $alertas = [];
+        $cadeia = (array) ($leitura['cadeia'] ?? []);
+        $vigentes = (array) ($leitura['onus_vigentes'] ?? []);
+        $cancelados = (array) ($leitura['onus_cancelados'] ?? []);
+        $donos = (array) ($leitura['proprietarios_atuais'] ?? []);
+
+        foreach (self::transmissoesAposConstricao($leitura) as [$onus, $t]) {
+            $alertas[] = [
+                'codigo' => 'venda_apos_constricao',
+                'nivel' => 'vermelho',
+                'texto' => 'Transmissão registrada ('.$t['ato'].') depois de '.mb_strtolower(self::TIPOS_ONUS[$onus['tipo']]).' ('.$onus['ato'].') que ainda valia na data.',
+                'atos' => [$onus['ato'], $t['ato']],
+            ];
         }
 
         foreach ($donos as $dono) {

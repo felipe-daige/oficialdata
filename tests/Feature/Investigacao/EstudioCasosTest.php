@@ -669,7 +669,7 @@ it('grava e apaga o valor da dívida, recusa negativo e texto', function () {
     expect($this->getJson(CASOS_ESTUDIO."/resumo/$id?leitura=1")->assertOk()->json('leitura.valor_divida'))->toEqual($gravado);
     // Outra marca não apaga o valor.
     $this->patchJson($url, ['arquivado' => true])->assertOk()->assertJsonPath('valor_divida.centavos', 5200000);
-    foreach ([-1, 'muito', 100000000001, 10.5] as $ruim) {
+    foreach ([-1, 'muito', 100000000001, 10.5, '100', true, false] as $ruim) {
         $this->patchJson($url, ['valor_divida' => $ruim])->assertUnprocessable()->assertJsonValidationErrors('valor_divida');
     }
     $this->patchJson($url, [])->assertUnprocessable();
@@ -705,4 +705,136 @@ it('leva cada porta ao Resumo: casos da pessoa na lista e na ficha, e a Próxima
     $this->getJson(CASOS_ESTUDIO.'/ficha/'.$pessoa)->assertOk()->assertJsonPath('casos', $esperado);
     $lista = collect($this->getJson(CASOS_ESTUDIO.'/lista?modo=casos&page=1')->assertOk()->json('casos'))->keyBy('id');
     expect($lista[$antigo]['tarefa'])->toBe('Avaliar a doação');
+});
+
+it('atribui as consultas ao autor registrado da conta e mantém o histórico datado', function () {
+    $dono = $this->admin->id;
+    $doc = '52998224725';
+    $casoId = casoEstudio($dono, $doc, 'Cobrança');
+    DB::table('investigacoes')->where('id', $casoId)->update(['created_at' => now()->subDays(3)]);
+    $this->getJson(CASOS_ESTUDIO."/resumo/$casoId")->assertOk();
+    $conta = App\Models\Account::where('owner_user_id', $dono)->firstOrFail();
+    $membro = User::factory()->create(['name' => 'ANA', 'sobrenome' => 'SOUZA']);
+    $estranho = User::factory()->create(['name' => 'Nome Estranho']);
+    $conta->members()->create(['user_id' => $membro->id, 'papel' => App\Models\AccountMember::PAPEL_ADMIN]);
+    $autor = fn ($r, $u) => App\Models\AccountActivityLog::create([
+        'account_id' => $conta->id, 'actor_user_id' => $u, 'acao' => App\Support\TrilhaConta::CONSULTA_CRIADA,
+        'subject_type' => ConsultaLote::class, 'subject_id' => $r->consulta_lote_id,
+    ]);
+    $r = resultadoCasoEstudio($dono, $doc, ['pgfn_devedores' => ['total_registros' => 0]], 1);
+    $autor($r, $membro->id);
+    $s = resultadoCasoEstudio($dono, $doc, ['pesquisa_previa_bens' => ['total_registros' => 0]], 2);
+    $autor($s, $estranho->id);
+
+    DB::enableQueryLog();
+    $rastro = collect($this->getJson(CASOS_ESTUDIO."/resumo/$casoId?leitura=1")->assertOk()->json('leitura.rastro'));
+    $esperados = $rastro->where('tipo', 'consulta')->keyBy('prova');
+    expect($esperados[$r->id.':pgfn_devedores']['quem'])->toBe('Ana Souza')
+        ->and($esperados[$s->id.':pesquisa_previa_bens']['quem'])->toBeNull()
+        ->and($rastro->firstWhere('tipo', 'caso_criado')['quem'])->toBeNull();
+    $queries = collect(DB::getQueryLog())->filter(fn ($q) => str_contains($q['query'], "'ficha' as tipo"));
+    expect($queries)->toHaveCount(1);
+    if (getenv('EXPLAIN_RASTRO')) {
+        $q = $queries->first();
+        foreach (DB::select('EXPLAIN (ANALYZE, BUFFERS) '.$q['query'], $q['bindings']) as $linha) {
+            fwrite(STDERR, $linha->{'QUERY PLAN'}.PHP_EOL);
+        }
+    }
+});
+
+it('registra criação de caso e anotação e conserva as ações do caso por mais de 120 dias', function () {
+    $caso = $this->postJson(CASOS_ESTUDIO.'/novo', [
+        'documento' => '52998224725', 'nome' => 'Caso com trilha', 'finalidade' => 'Cobrança de Dívida',
+    ])->assertOk()->json();
+    $this->putJson(CASOS_ESTUDIO.'/caso/'.$caso['id'], [
+        'revisao' => $caso['revisao'], 'resumo' => true, 'layout' => ['nota' => 'Anotação do caso'],
+    ])->assertOk();
+
+    $logs = App\Models\AccountActivityLog::where('subject_type', App\Models\Investigacao::class)->where('subject_id', $caso['id']);
+    expect($logs->pluck('acao')->all())->toContain('caso_criado', 'caso_pessoa_entrou', 'caso_anotacao_criada');
+    $logs->update(['created_at' => now()->subDays(121)]);
+    $this->artisan('trilha:podar', ['--dias' => 120, '--dias-auditoria' => 730])->assertSuccessful();
+    expect($logs->count())->toBe(3);
+});
+
+it('mostra o horário local do vínculo antigo e ordena com os fatos gravados em UTC', function () {
+    DB::statement("set local time zone 'America/Sao_Paulo'");
+    $u = $this->admin->id;
+    $doc = '52998224725';
+    $caso = casoEstudio($u, $doc, 'Com Horário');
+    $pessoa = DB::table('pessoas')->where(['user_id' => $u, 'documento' => $doc])->value('id');
+    DB::table('investigacoes')->where('id', $caso)->update(['created_at' => '2026-12-20 15:00:00']);
+    DB::table('investigacao_pessoa')->insert([
+        'user_id' => $u, 'investigacao_id' => $caso, 'pessoa_id' => $pessoa, 'raiz' => true,
+        'created_at' => '2026-12-20 12:30:00',
+    ]);
+
+    $rastro = $this->getJson(CASOS_ESTUDIO."/resumo/$caso?leitura=1")->assertOk()->json('leitura.rastro');
+    expect(array_column($rastro, 'tipo'))->toBe(['pessoa_entrou', 'caso_criado'])
+        ->and($rastro[0])->toMatchArray(['quando' => '20/12/2026 12:30', 'quem' => null]);
+});
+
+it('grava a inclusão da rede sem autor em lote e passa a ler o nome atual da ficha', function () {
+    $u = $this->admin->id;
+    $doc = '52998224725';
+    $caso = casoEstudio($u, $doc, 'Com Rede');
+    $pessoa = DB::table('pessoas')->where(['user_id' => $u, 'documento' => $doc])->value('id');
+    DB::enableQueryLog();
+    $this->postJson(CASOS_ESTUDIO."/resumo/$caso/ligacoes")->assertOk();
+    $inserts = collect(DB::getQueryLog())->filter(fn ($q) => str_starts_with($q['query'], 'insert into "account_activity_logs"')
+        && in_array(App\Support\TrilhaConta::CASO_PESSOA_ENTROU, $q['bindings'], true));
+    expect($inserts)->toHaveCount(1);
+
+    $registro = App\Models\AccountActivityLog::where('subject_id', $caso)->where('acao', App\Support\TrilhaConta::CASO_PESSOA_ENTROU)->firstOrFail();
+    expect($registro->actor_user_id)->toBeNull()
+        ->and($registro->detalhes)->toMatchArray(['pessoa_id' => $pessoa, 'papel' => 'Alvo', 'automatico' => true])
+        ->and(array_keys($registro->detalhes))->toEqualCanonicalizing(['pessoa_id', 'papel', 'automatico']);
+    $entrada = fn () => collect($this->getJson(CASOS_ESTUDIO."/resumo/$caso?leitura=1")->assertOk()->json('leitura.rastro'))->firstWhere('tipo', 'pessoa_entrou');
+    DB::table('pessoas')->where('id', $pessoa)->update(['nome' => 'Nome Atual']);
+    expect($entrada())->toMatchArray(['titulo' => 'Nome Atual Entrou no Caso pela Rede', 'quem' => null]);
+
+    $registro->update(['detalhes' => $registro->detalhes + ['nome' => 'Nome Antigo', 'documento' => $doc]]);
+    DB::table('pessoas')->where('id', $pessoa)->delete();
+    expect($entrada())->toMatchArray(['titulo' => 'Pessoa Removida do Caso', 'quem' => null]);
+});
+
+it('preserva a transação do caso quando a trilha falha no PostgreSQL', function () {
+    $caso = casoEstudio($this->admin->id, '52998224725', 'Com Savepoint');
+    $this->getJson(CASOS_ESTUDIO."/resumo/$caso")->assertOk();
+    $contexto = app(App\Support\AccountContext::class);
+    $ator = clone $contexto->actor();
+    $ator->id = 99999999;
+    $this->app->instance(App\Support\AccountContext::class, new App\Support\AccountContext(
+        $ator, $contexto->owner(), $contexto->account(), $contexto->membership(),
+    ));
+
+    DB::transaction(function () use ($caso) {
+        App\Support\TrilhaConta::registrarCaso($this->admin->id, $caso, App\Support\TrilhaConta::CASO_ANOTACAO_CRIADA);
+        DB::table('investigacoes')->where('id', $caso)->update(['nome' => 'Operação Preservada']);
+    });
+    expect(DB::table('investigacoes')->where('id', $caso)->value('nome'))->toBe('Operação Preservada')
+        ->and(App\Models\AccountActivityLog::where('acao', App\Support\TrilhaConta::CASO_ANOTACAO_CRIADA)->exists())->toBeFalse();
+});
+
+it('mostra a conclusão da leitura da matrícula só no caso vinculado ao resultado', function () {
+    $u = $this->admin->id;
+    $doc = '52998224725';
+    $caso = casoEstudio($u, $doc, 'Com Matrícula');
+    $outroCaso = casoEstudio($u, $doc, 'Outra Investigação');
+    $pessoa = DB::table('pessoas')->where(['user_id' => $u, 'documento' => $doc])->value('id');
+    $conta = app(App\Services\Accounts\AccountService::class)->ensureForOwner($this->admin)->account_id;
+    $resultado = resultadoCasoEstudio($u, $doc, ['registradores_matricula' => ['matricula' => '42']]);
+    $leitura = App\Models\MatriculaLeitura::create([
+        'user_id' => $u, 'account_id' => $conta, 'consulta_resultado_id' => $resultado->id,
+        'arquivo_path' => 'exemplo.pdf', 'arquivo_sha256' => str_repeat('a', 64), 'status' => 'concluida',
+        'leitura' => ['imovel' => ['matricula' => '42'], 'lida_em' => '2026-12-19T01:30:00.000Z'],
+    ]);
+    DB::table('matricula_leituras')->where('id', $leitura->id)->update(['updated_at' => '2026-12-21 15:00:00']);
+    DB::table('pessoa_origens')->insert(app(App\Services\Investigacao\AcervoInvestigativo::class)->origem(
+        $u, $pessoa, 'resultado', (string) $resultado->id, 'registradores_matricula', 'Matrícula Lida', $caso, null,
+    ));
+
+    $matriculas = fn ($id) => collect($this->getJson(CASOS_ESTUDIO."/resumo/$id?leitura=1")->assertOk()->json('leitura.rastro'))->where('tipo', 'matricula_lida');
+    expect($matriculas($caso)->sole())->toMatchArray(['meta' => 'Matrícula 42', 'quando' => '18/12/2026 22:30'])
+        ->and($matriculas($outroCaso))->toBeEmpty();
 });

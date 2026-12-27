@@ -2,6 +2,8 @@
 
 namespace App\Support\Pdf;
 
+use App\Support\TextoOficial;
+
 /** A largura das colunas é comum a todas as partes da lista, inclusive a última. */
 final class ListaComprovante
 {
@@ -157,7 +159,7 @@ final class ListaComprovante
             foreach ($entradas as $parte) {
                 if (is_array($parte)) {
                     $papel = $parte['polo'] ?? $parte['papel'] ?? $parte['tipo'] ?? $polo;
-                    $nome = TextoComprovante::nome($parte['nome'] ?? $parte['nome_parte'] ?? '');
+                    $nome = TextoOficial::nomeEntidade($parte['nome'] ?? $parte['nome_parte'] ?? null, $parte['documento'] ?? $parte['cnpj'] ?? $parte['cpf'] ?? null);
                     $doc = TextoComprovante::valor('documento', $parte['documento'] ?? $parte['cpf_cnpj'] ?? '');
                     $texto = implode(', ', array_filter([$nome, $doc]));
                 } else {
