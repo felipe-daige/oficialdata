@@ -1,9 +1,25 @@
 ---
 status: em-andamento
-atualizado: 2026-12-26
+atualizado: 2026-12-27
 owner: OficialData
 tags: [plataforma, design-system]
 ---
+
+## Linhas de Dado, Cartões e Chips do Estúdio
+
+- [x] Em 27/12/2026, o Resumo do Caso passou a usar os três formatos de `public/css/estudio-base.css`.
+
+| Formato | Acima de 720 px | Até 720 px |
+|---|---|---|
+| Linha de dado (`.odLinha`) | 64 px de altura. Colunas de 32 px para o ícone, 196 px para o rótulo, valor flexível, 220 px para a meta e 18 px para a seta. | 88 px de altura. Rótulo de 14 px, valor de 16 px e meta de 14 px, em três linhas reservadas. |
+| Cartão lado a lado (`.odCartao`) | 88 px de altura, colunas de mesma largura. Rótulo, valor e apoio com uma linha cada. | A mesma altura e os mesmos campos. A Linha do Tempo passa para uma só coluna. |
+| Chip (`.odChip`, `.odGradeChips`) | 44 px de altura em colunas iguais de pelo menos 220 px, limitadas à largura disponível. | Uma coluna quando só cabe um chip. |
+
+Aplique `.odReticencias` a campos de uma linha. Conserve o texto completo no `title` e na gaveta ou no editor.
+Os selos ficam na meta. Quando há falha e busca parcial na mesma linha, Novo e Indício usam símbolos identificados e a fonte completa fica no `title` e na gaveta.
+As linhas de bens, respostas e fontes da gaveta do Resumo medem 72 px, com duas linhas reservadas para texto.
+A prévia usa fato de até 40 caracteres, detalhe de até 70 e título de até 60 na conclusão e na linha do tempo.
+O texto íntegro vem nos campos opcionais com sufixo `_completo` ou no conteúdo próprio da gaveta.
 
 ## Nomes de Pessoas e Empresas
 

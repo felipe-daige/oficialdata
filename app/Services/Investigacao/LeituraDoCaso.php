@@ -13,13 +13,14 @@ use App\Support\HoraBr;
 use App\Support\NomeFonte;
 use App\Support\Pdf\ResultadoFonte;
 use App\Support\Pdf\TextoComprovante;
+use App\Support\TextoOficial;
 use App\Support\Veiculo;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Str;
 
 /**
  * A leitura do Dossiê do Caso no formato da tela do Resumo do Caso. Só formata o que
- * {@see DossieCaso::leitura()} já leu, com os textos inteiros: não consulta origem, não cobra e não cria arquivo.
+ * {@see DossieCaso::leitura()} já leu, com textos breves na tela e inteiros na gaveta: não consulta origem, não cobra e não cria arquivo.
  */
 final class LeituraDoCaso
 {
@@ -90,12 +91,14 @@ final class LeituraDoCaso
                     'risco' => $this->numerosDoRisco($doDevedor, $falharam),
                     default => [],
                 },
-                'itens' => $tipo === 'comece' ? [] : array_map(fn ($a) => ['icone' => $a['icone'], 'titulo' => $a['titulo'], 'detalhe' => $a['detalhe'],
-                    'selo' => $a['selo'], 'tom' => $a['tom'], 'prova' => $a['anexo']], $pecas['atencao']),
+                'itens' => $tipo === 'comece' ? [] : array_map(fn ($a) => self::limitarCampos([
+                    'icone' => $a['icone'], 'titulo' => $a['titulo'], 'detalhe' => $a['detalhe'],
+                    'selo' => $a['selo'], 'tom' => $a['tom'], 'prova' => $a['anexo'],
+                ], ['titulo' => 60, 'detalhe' => 70]), $pecas['atencao']),
             ],
             'perguntas' => array_map($pergunta, $doMotivo),
             'mais_perguntas' => array_map($pergunta, array_values(array_diff(array_keys(DossieCaso::FAMILIAS), $doMotivo))),
-            'linha' => ['eventos' => array_map(self::evento(...), $pecas['linha']), 'total' => count($pecas['fatosDaLinha'])],
+            'linha' => ['eventos' => array_map(fn ($e) => self::limitarCampos(self::evento($e), ['titulo' => 60]), $pecas['linha']), 'total' => count($pecas['fatosDaLinha'])],
             'esperando' => $this->esperando((int) $caso->user_id, $pecas['pessoas']),
             'rastro' => $this->rastro->ler($caso, $pecas),
             'bens' => $this->bensDaTela($bens['lista'], $pecas['pessoas'], $blocos),
@@ -178,14 +181,77 @@ final class LeituraDoCaso
             $alcance = (isset($l['nome']) ? $l['nome'] : $l['titulo']).'. '.$l['detalhe'];
         }
 
+        $texto = $this->textoDaPergunta($familia, $r, $daFamilia, $pecas['bens']);
+
         return [
             'familia' => $familia, 'pergunta' => $r['pergunta'], 'icone' => $r['icone'], 'respondida' => $daFamilia !== [],
-            'fato' => $r['fato'], 'detalhe' => $r['detalhe'], 'sem_resposta' => $r['sem_resposta'], 'selo' => $r['selo'], 'tom' => $r['tom'],
+            'sem_resposta' => $r['sem_resposta'], 'selo' => $r['selo'], 'tom' => $r['tom'],
             'fonte' => $principal['nome'] ?? null, 'consultado_em' => $principal['data'] ?? null,
             'indicio' => (bool) $r['comercial'], 'novo' => $novo,
             'alcance' => $alcance === null ? null : ['texto' => $alcance, 'familia' => $familia],
             'prova' => $r['anexo'], 'consultas' => $consultas->all(),
-        ];
+        ] + $texto;
+    }
+
+    /** Os agregados ocupam a linha. Os nomes e o texto de origem ficam disponíveis na pergunta. */
+    private function textoDaPergunta(string $familia, array $resposta, array $blocos, array $bens): array
+    {
+        $inteiro = array_intersect_key($resposta, ['fato' => true, 'detalhe' => true]);
+        $texto = $inteiro;
+        $nomes = [];
+        if ($familia === 'vinculos') {
+            $participacoes = (array) ($blocos['participacao_societaria']['bloco']['participacoes'] ?? []);
+            foreach ($participacoes as $empresa) {
+                $empresa = (array) $empresa;
+                $nome = $empresa['razao_social'] ?? $empresa['nome'] ?? $empresa['empresa'] ?? null;
+                if (is_string($nome) && ($formatado = TextoOficial::nomeEntidade($nome, 'PJ'))) {
+                    $nomes[] = $formatado;
+                }
+            }
+            if ($nomes !== []) {
+                $texto['detalhe'] = '';
+            }
+        } elseif ($familia === 'processos' && $resposta['selo'] !== 'Sem Resposta') {
+            $respondidos = array_filter($blocos, fn ($item, $fonte) => in_array(ResultadoFonte::de($fonte, $item['bloco'])->estado, self::RESPONDIDOS, true), ARRAY_FILTER_USE_BOTH);
+            $reus = $this->numeroComoReu($respondidos, 0);
+            if ($reus['tom'] === 'restricao') {
+                $n = $reus['valor'];
+                $texto = ['fato' => $n.($n === '1' ? ' Processo' : ' Processos').' Como Réu', 'detalhe' => $inteiro['fato'].' no Total'];
+            }
+        } elseif ($familia === 'bens' && $resposta['selo'] !== 'Sem Resposta' && $bens['imoveis'] && $bens['veiculos']) {
+            $texto['fato'] = DossieCaso::quantos($bens['imoveis'], 'Imóvel', 'Imóveis').', '.DossieCaso::quantos($bens['veiculos'], 'Veículo', 'Veículos');
+        }
+
+        $texto = self::limitarCampos($texto, ['fato' => 40, 'detalhe' => 70]);
+        foreach ($inteiro as $campo => $valor) {
+            if ($valor !== $texto[$campo]) {
+                $texto[$campo.'_completo'] = $valor;
+            }
+        }
+
+        return $nomes === [] ? $texto : $texto + ['nomes' => array_values(array_unique($nomes))];
+    }
+
+    /** Conserva o texto original quando a linha precisar de uma versão curta. */
+    private static function limitarCampos(array $item, array $limites): array
+    {
+        foreach ($limites as $campo => $limite) {
+            $texto = $item[$campo];
+            if (mb_strlen($texto) > $limite) {
+                $item[$campo.'_completo'] = $texto;
+                $item[$campo] = self::atePalavra($texto, $limite);
+            }
+        }
+
+        return $item;
+    }
+
+    private static function atePalavra(string $texto, int $limite): string
+    {
+        // O limite coincide com uma fronteira de espaço, inclusive em identificadores com pontos e hífens.
+        preg_match('/^.{1,'.$limite.'}(?=\s|$)/us', $texto, $corte);
+
+        return trim($corte[0] ?? '') ?: '…';
     }
 
     private static function numero(string $rotulo, string $valor, string $tom = 'neutro', ?string $acao = null): array
@@ -367,7 +433,7 @@ final class LeituraDoCaso
             ->map(fn ($p) => $item('Pesquisa Prévia de Imóveis'.($p->uf ? ' em '.$p->uf : ''), (string) $p->documento, $p->created_at));
 
         return collect($certidoes->all())->concat($pesquisas->all())->sortBy('ordem')
-            ->map(fn ($i) => ['titulo' => $i['titulo'], 'detalhe' => $i['detalhe'], 'desde' => $i['desde']])->values()->all();
+            ->map(fn ($i) => self::limitarCampos(array_intersect_key($i, ['titulo' => true, 'detalhe' => true, 'desde' => true]), ['titulo' => 60, 'detalhe' => 70]))->values()->all();
     }
 
     /** @return array{em_nome: list<array>, saiu: list<array>, outros: list<array>} */

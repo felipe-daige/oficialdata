@@ -297,7 +297,7 @@ it('devolve o contrato inteiro da leitura da cobrança', function () {
         ->and(chavesDe($r['conclusao']['itens'][0]))->toBe(['detalhe', 'icone', 'prova', 'selo', 'titulo', 'tom'])
         ->and(array_column($r['perguntas'], 'familia'))->toBe(['localizar', 'bens', 'dividas', 'processos', 'vinculos', 'credito'])
         ->and(array_column($r['mais_perguntas'], 'familia'))->toBe(['rural', 'certidoes'])
-        ->and(chavesDe($r['perguntas'][0]))->toBe(['alcance', 'consultado_em', 'consultas', 'detalhe', 'familia', 'fato', 'fonte', 'icone', 'indicio', 'novo', 'pergunta', 'prova', 'respondida', 'selo', 'sem_resposta', 'tom'])
+        ->and(chavesDe($r['perguntas'][0]))->toBe(['alcance', 'consultado_em', 'consultas', 'detalhe', 'familia', 'fato', 'fato_completo', 'fonte', 'icone', 'indicio', 'novo', 'pergunta', 'prova', 'respondida', 'selo', 'sem_resposta', 'tom'])
         ->and(chavesDe($r['perguntas'][0]['consultas'][0]))->toBe(['data', 'estado', 'fonte', 'nome', 'prova'])
         ->and(chavesDe($r['linha']['eventos'][0]))->toBe(['data', 'fonte', 'marca', 'prova', 'titulo', 'tom'])
         ->and($r['mais_perguntas'][0])->toMatchArray(['respondida' => false, 'fonte' => null, 'consultado_em' => null, 'prova' => null, 'consultas' => []])
@@ -506,7 +506,7 @@ it('só chama de livre o veículo do cadastro em situação normal', function (?
     'baixado' => ['BAIXADO', false], 'roubo' => ['ROUBO_FURTO', false],
 ]);
 
-it('entrega o texto inteiro à tela e corta só na folha', function () {
+it('entrega o texto inteiro à gaveta e conserva as versões curtas da tela', function () {
     $longo = 'Rua Professora Maria de Lourdes Albuquerque Vasconcelos Sobrinho';
     resultadoRaiz(['cadastro_quod' => ['registros' => [['tipo' => 'Endereço', 'contato' => $longo.', 120', 'visto_em' => '05/11/2026']]],
         'participacao_societaria' => ['participacoes' => [['razao_social' => $longo.' LTDA', 'data_entrada' => '2019-05-02']]]]);
@@ -518,10 +518,11 @@ it('entrega o texto inteiro à tela e corta só na folha', function () {
     $inteira = app(LeituraDoCaso::class)->linhaInteira($this->caso);
     $onde = collect($r['perguntas'])->firstWhere('familia', 'localizar');
 
-    expect($onde['fato'])->toContain('Vasconcelos Sobrinho')
+    expect($onde['fato'])->toBe('Rua Professora Maria de Lourdes')
+        ->and($onde['fato_completo'])->toContain('Vasconcelos Sobrinho')
         ->and(implode('|', array_column($inteira['eventos'], 'titulo')))->toContain('Vasconcelos Sobrinho')->not->toContain('...')
         ->and($r['bens']['saiu'][0]['onde'])->toBe($longo.' Registro de Imóveis')
-        ->and($r['conclusao']['itens'][2]['detalhe'])->toEndWith('Doação em 12/04/2026')
+        ->and($r['conclusao']['itens'][2]['detalhe_completo'])->toEndWith('Doação em 12/04/2026')
         ->and(json_encode($r, JSON_UNESCAPED_UNICODE))->not->toContain('...');
 
     $dados = app(DossieCaso::class)->montar($this->caso);
@@ -610,4 +611,57 @@ it('leva falhas com e sem bloco para as duas listas de perguntas e para as respo
     $resposta = collect($dossie->leitura($this->caso)['respostas'])->firstWhere('familia', 'dividas');
     expect($resposta['fato'])->toBe('Há Dívida Ativa')
         ->and($resposta['detalhe'])->toContain('1 Fonte Sem Resposta');
+});
+
+it('mantém os textos do Resumo nos limites com nomes longos, doze processos, seis bens e cinco UFs', function () {
+    $nome = 'João Augusto Albuquerque Rodrigues de Vasconcellos e Monteiro de Alcântara';
+    $empresa = 'HORIZONTE ADMINISTRAÇÃO INTERNACIONAL DE ATIVOS IMOBILIÁRIOS E PARTICIPAÇÕES LTDA';
+    Illuminate\Support\Facades\DB::table('pessoas')->where('user_id', $this->user->id)
+        ->where('documento', '98765432100')->update(['nome' => $nome]);
+    foreach (['51.904' => '53.177', 'FTR4E21' => 'FTR4E22'] as $original => $novo) {
+        BemEncontrado::where('identificador', $original)->firstOrFail()
+            ->replicate()->fill(['identificador' => $novo, 'descricao' => $nome])->save();
+    }
+    $processos = array_map(fn ($i) => [
+        'processo' => sprintf('100%04d-67.2026.8.26.0114', $i),
+        'classe' => 'EXECUÇÃO DE TÍTULO EXTRAJUDICIAL DE CONTRATO DE GARANTIA DE ATIVOS IMOBILIÁRIOS',
+        'tribunal' => 'TJSP', 'polo' => 'Executada', 'situacao' => 'Ativo', 'distribuicao' => '2026-01-02',
+    ], range(1, 12));
+    resultadoRaiz([
+        'processos' => ['registros' => $processos, 'total_registros' => 12],
+        'pesquisa_previa_bens' => ['ufs_pesquisadas' => ['SP', 'MG', 'RJ', 'PR', 'SC'], 'imoveis' => [], 'ocorrencia' => true],
+        'participacao_societaria' => ['participacoes' => [
+            ['razao_social' => $empresa, 'cnpj' => '45987321000160', 'data_entrada' => '2026-12-15'],
+            ['razao_social' => 'OUTRA PARTICIPAÇÃO EMPRESARIAL LTDA', 'data_entrada' => '2026-12-14'],
+        ]],
+    ]);
+
+    $resumo = resumoDoCaso($this->caso);
+    $perguntas = collect([...$resumo['perguntas'], ...$resumo['mais_perguntas']])->keyBy('familia');
+    expect($perguntas['processos']['fato'])->toBe('12 Processos Como Réu')
+        ->and($perguntas['bens']['fato'])->toBe('2 Imóveis, 2 Veículos')
+        ->and($perguntas['bens']['alcance']['texto'])->toBe('Só 5 estados foram pesquisados.')
+        ->and(array_sum(array_map('count', $resumo['bens'])))->toBe(6)
+        ->and($perguntas['vinculos']['fato'])->toBe('Sócio em 2 Empresas')
+        ->and($perguntas['vinculos']['detalhe'])->toBe('')
+        ->and($perguntas['vinculos']['nomes'])->toBe([$empresa, 'OUTRA PARTICIPAÇÃO EMPRESARIAL LTDA']);
+
+    foreach ($perguntas as $pergunta) {
+        expect(mb_strlen($pergunta['fato']))->toBeLessThanOrEqual(40)
+            ->and(mb_strlen($pergunta['detalhe']))->toBeLessThanOrEqual(70);
+    }
+    $itens = [...$resumo['conclusao']['itens'], ...$resumo['linha']['eventos']];
+    expect(collect($itens)->pluck('titulo_completo')->filter()->implode(' '))->toContain($empresa);
+    foreach ($itens as $item) {
+        expect(mb_strlen($item['titulo']))->toBeLessThanOrEqual(60);
+        if (isset($item['titulo_completo'])) {
+            expect($item['titulo_completo'])->toStartWith($item['titulo'].' ');
+        }
+        if (isset($item['detalhe'])) {
+            expect(mb_strlen($item['detalhe']))->toBeLessThanOrEqual(70);
+        }
+    }
+    $linhaInteira = app(LeituraDoCaso::class)->linhaInteira($this->caso);
+    expect(implode(' ', array_column($linhaInteira['eventos'], 'titulo')))->toContain($empresa)
+        ->and(implode(' ', array_column(pecasDoCaso($this->caso)['fatosDaLinha'], 'titulo')))->toContain($empresa);
 });

@@ -377,7 +377,7 @@ strong {
     white-space: nowrap;
     text-overflow: ellipsis;
 }
-.odLinha {
+#odstudio .odLinha {
     display: grid;
     grid-template-columns: 32px 196px minmax(0, 1fr) 220px 18px;
     grid-template-areas: "icone rotulo valor meta seta";
@@ -413,7 +413,7 @@ strong {
 .odLinhaSeta { grid-area: seta; display: grid; place-items: center; color: var(--sub); }
 .odLinhaSeta > svg { width: 18px; height: 18px; }
 @media (max-width: 720px) {
-    .odLinha {
+    #odstudio .odLinha {
         grid-template-columns: 32px minmax(0, 1fr) 18px;
         grid-template-rows: 20px 22px 20px;
         grid-template-areas: "icone rotulo seta" "icone valor seta" "icone meta seta";
@@ -425,7 +425,7 @@ strong {
 }
 
 /* Cartão lado a lado. Os três campos têm a mesma posição em cada coluna. */
-.odCartao {
+#odstudio .odCartao {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: 20px 26px 20px;
@@ -441,7 +441,7 @@ strong {
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
     gap: 8px;
 }
-.odChip {
+#odstudio .odChip {
     display: flex;
     align-items: center;
     height: 44px;

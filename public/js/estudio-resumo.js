@@ -177,7 +177,9 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
         const voltar = () => abrirPergunta(atual() || c, familia);
         const bens = familia === "bens" ? bensDaGaveta(l) : "";
         const fato = p.fato_completo ?? p.fato, detalhe = p.detalhe_completo ?? p.detalhe;
-        const resposta = `<p class="rsmRespostaGaveta"><b>${esc(fato)}</b>${detalhe ? " " + esc(detalhe) : ""}</p>`;
+        const resposta = `<p class="rsmRespostaGaveta"><b>${esc(fato)}</b>${detalhe && !p.nomes?.length ? " " + esc(detalhe) : ""}</p>`;
+        const nomes = p.nomes?.length ? `<section class="rsmGrupo"><h3>Empresas Encontradas</h3>
+            <ul>${p.nomes.map((nome) => `<li>${esc(nome)}</li>`).join("")}</ul></section>` : "";
         const principal = rotuloAlcance(p), parcial = cobertura(p.alcance);
         const acao = principal ? `<button type="button" class="rsmBotao rsmPrimario" data-principal>${principal}</button>`
             : '<span class="rsmAguardando">Aguardando a Resposta</span>';
@@ -185,7 +187,7 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
         const corpo = no(`<div class="rsmGaveta"><div class="rsmGavetaResumo">${resposta}
             ${p.alcance ? `<p class="rsmAlcanceGaveta">${esc(p.alcance.texto)}</p>` : ""}
             ${acaoNoTopo ? acao : ""}</div>
-            ${bens}${p.consultas.length ? consultasDaGaveta(p) : ""}
+            ${nomes}${bens}${p.consultas.length ? consultasDaGaveta(p) : ""}
             <section class="rsmGrupo" data-fontes${p.consultas.length ? "" : " hidden"}><h3>Consultas desta Pergunta</h3>
                 <div class="rsmFontes">${p.consultas.map((q) => chip(q.nome, q)).join("")}</div></section></div>`);
         const ficha = fichaDe(c, l.raiz.documento);
@@ -324,15 +326,16 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
             aria-expanded="${!!aberto.pessoas}" aria-controls="rsmPessoas">${rotulo}</button>`;
     }
 
-    function numero(n) {
+    function numero(n, i) {
         const valor = esc(n.valor);
         const editar = n.acao === "valor_divida";
         const rotuloAcao = n.valor === "Informar" ? "Informar" : "Editar";
         return `<div class="odCartao rsmNumero" data-tom="${esc(n.tom)}" title="${esc(junte(n.rotulo, n.valor, n.apoio))}">
             <dt class="odReticencias">${esc(n.rotulo)}</dt>
             <dd class="rsmValor odReticencias">${valor}</dd>
-            <dd class="rsmNumeroApoio odReticencias">${editar ? rotuloAcao : esc(n.apoio || "")}</dd>
-            ${editar ? `<button type="button" class="rsmNumeroAcao" data-rsm="valor" aria-label="${rotuloAcao} ${esc(n.rotulo)}"></button>` : ""}</div>`;
+            <dd class="rsmNumeroApoio"><span class="odReticencias">${editar && n.valor !== "Informar" ? "Editar" : esc(n.apoio || "")}</span>
+                <button type="button" class="rsmNumeroAcao" data-rsm="${editar ? "valor" : "numero"}" data-numero="${i}"
+                    aria-label="${esc(editar ? rotuloAcao + " " + n.rotulo : junte(n.rotulo, n.valor))}"></button></dd></div>`;
     }
 
     function formValor(l) {
@@ -348,7 +351,7 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
         return linhaDado({ classe: "rsmItem", tag: "button", atributos: ` data-rsm="item" data-item="${i}" aria-haspopup="dialog"`,
             simbolo: `<span class="rsmIco" data-tom="${esc(item.tom)}">${ico(item.icone)}</span>`, rotulo: esc(item.titulo),
             valor: esc(item.detalhe), meta: item.selo ? selo(item.selo, item.tom) : "",
-            titulo: junte(item.titulo_completo ?? item.titulo, item.detalhe, item.selo) });
+            titulo: junte(item.titulo_completo ?? item.titulo, item.detalhe_completo ?? item.detalhe, item.selo) });
     }
 
     function abrirDetalhe(c, { titulo, detalhe, apoio, icone, prova }, voltar, voltarAnterior) {
@@ -360,7 +363,7 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
 
     function abrirItem(c, indice) {
         const item = c.leitura.conclusao.itens[indice];
-        abrirDetalhe(c, { ...item, titulo: item.titulo_completo ?? item.titulo, apoio: item.selo }, () => abrirItem(c, indice));
+        abrirDetalhe(c, { ...item, titulo: item.titulo_completo ?? item.titulo, detalhe: item.detalhe_completo ?? item.detalhe, apoio: item.selo }, () => abrirItem(c, indice));
     }
 
     function conclusao(l) {
@@ -388,11 +391,11 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
         const check = '<button type="button" class="rsmCheck" data-rsm="feita" aria-label="Marcar como Feita"></button>';
         const proximaLinha = linhaDado({ classe: "rsmTarefa", titulo: texto, rotulo, valor: esc(texto), meta: editar,
             simbolo: tarefa ? check : `<span class="rsmIco">${ico("bandeira")}</span>` });
-        const espera = (l?.esperando || []).map((e) => {
+        const espera = (l?.esperando || []).map((e, i) => {
             const desde = e.desde ? "Desde " + e.desde : "";
-            return linhaDado({ classe: "rsmEspera", simbolo: `<span class="rsmIco">${ico("ampulheta")}</span>`,
+            return linhaDado({ classe: "rsmEspera", tag: "button", atributos: ` data-rsm="espera" data-espera="${i}" aria-haspopup="dialog"`, simbolo: `<span class="rsmIco">${ico("ampulheta")}</span>`,
                 rotulo: "Esperando", valor: esc(e.titulo), meta: `<span class="odReticencias">${esc(desde)}</span>`,
-                titulo: junte(e.titulo, desde, e.detalhe) });
+                titulo: junte(e.titulo_completo ?? e.titulo, desde, e.detalhe_completo ?? e.detalhe) });
         }).join("");
         return `<div class="rsmProxima">${proximaLinha}${espera}</div>`;
     }
@@ -416,14 +419,16 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
         const falta = p.sem_resposta ? selo("Sem Resposta", "alerta") : "";
         const limite = parcial ? selo(uf ? "Só " + uf : "Busca Parcial", "alerta") : "";
         const estados = junte(p.novo && "Novo", p.indicio && "Indício", p.sem_resposta && "Sem Resposta");
-        const juntos = p.novo && p.indicio || p.sem_resposta && parcial;
+        const juntos = Boolean(p.sem_resposta && parcial);
         const seloNovo = p.novo ? (juntos ? '<i class="rsmPonto" title="Novo" role="img" aria-label="Novo"></i>' : novo) : "";
         const seloIndicio = p.indicio ? (juntos ? `<span class="rsmIndicioCompacto" title="Indício" role="img" aria-label="Indício">${ico("alerta")}</span>` : indicio) : "";
+        const sinais = juntos && (seloNovo || seloIndicio)
+            ? `<span class="rsmSinais">${seloIndicio}${seloNovo}</span>` : seloNovo + seloIndicio;
         const meta = consultada
-            ? seloNovo + seloIndicio + falta + limite + (fonte ? `<span class="rsmFonte odReticencias">${esc(fonte)}</span>` : "")
+            ? sinais + falta + limite + (fonte && !juntos ? `<span class="rsmFonte odReticencias">${esc(fonte)}</span>` : "")
             : '<span class="rsmConsultar">Consultar</span>';
         const fato = p.fato_completo ?? p.fato, detalhe = p.detalhe_completo ?? p.detalhe;
-        return linhaDado({ classe: "rsmPerg" + (consultada ? "" : " vazia"), tag: "button",
+        return linhaDado({ classe: "rsmPerg" + (consultada ? "" : " vazia") + (juntos ? " selosJuntos" : ""), tag: "button",
             atributos: ` data-rsm="pergunta" data-familia="${esc(p.familia)}" aria-label="${esc(p.pergunta)}" aria-haspopup="dialog"`,
             simbolo: `<span class="rsmIco">${ico(p.icone)}</span>`, rotulo: esc(p.pergunta),
             valor: `<b>${esc(p.fato)}</b>${p.detalhe ? " " + esc(p.detalhe) : ""}`, meta,
@@ -478,15 +483,15 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
     }
 
     // No celular as três últimas seções viram linhas que abrem no lugar.
-    function dobra(chave, simbolo, titulo, qtd, corpo, acao = "") {
+    function dobra(chave, simbolo, titulo, qtd, corpo) {
         const id = "rsmCorpo" + chave;
         const aberta = !celular.matches || aberto[chave];
         const cab = celular.matches
             ? `<button type="button" class="rsmDobrar" data-rsm="dobra" data-dobra="${chave}" aria-expanded="${!!aberto[chave]}" aria-controls="${id}">
                 <span class="rsmIco">${ico(simbolo)}</span><b>${titulo}</b><span class="rsmQtd">${qtd}</span>${ico("seta")}</button>`
-            : `<div class="rsmSecaoCab"><span class="rsmIco">${ico(simbolo)}</span><h2>${titulo}</h2>${acao}</div>`;
+            : `<div class="rsmSecaoCab"><span class="rsmIco">${ico(simbolo)}</span><h2>${titulo}</h2></div>`;
         return `<section class="rsmSecao rsmDobra" aria-label="${titulo}">${cab}
-            <div class="rsmDobraCorpo" id="${id}"${aberta ? "" : " hidden"}>${celular.matches && acao ? `<div class="rsmDobraAcao">${acao}</div>` : ""}${corpo}</div></section>`;
+            <div class="rsmDobraCorpo" id="${id}"${aberta ? "" : " hidden"}>${corpo}</div></section>`;
     }
 
     function rodape(c, l) {
@@ -708,6 +713,11 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
                 area.querySelector(alvo.dataset.dobra ? `[data-dobra="${chave}"]` : `[data-rsm="${chave}"]`)?.focus({ preventScroll: true });
                 break;
             }
+            case "numero": {
+                const n = c.leitura.conclusao.numeros[Number(alvo.dataset.numero)];
+                abrirDetalhe(c, { titulo: n.rotulo, detalhe: n.valor, apoio: n.apoio, icone: "alvo" });
+                break;
+            }
             case "valor":
                 aberto.valor = true;
                 desenhar();
@@ -716,6 +726,12 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
             case "valorCancelar":
                 fecharValor();
                 break;
+            case "espera": {
+                const pedido = c.leitura.esperando[Number(alvo.dataset.espera)];
+                abrirDetalhe(c, { titulo: pedido.titulo_completo ?? pedido.titulo, detalhe: pedido.detalhe_completo ?? pedido.detalhe,
+                    apoio: pedido.desde && "Desde " + pedido.desde, icone: "ampulheta" });
+                break;
+            }
             case "feita":
                 marcarFeita(alvo);
                 break;
@@ -724,12 +740,6 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
                 break;
             case "pergunta":
                 abrirPergunta(c, familia);
-                break;
-            case "consultar":
-                consultar(c, familia, alvo.dataset.fonte || undefined);
-                break;
-            case "prova":
-                verProva(c, alvo.dataset.prova);
                 break;
             case "registro":
                 abrirRegistro(c, Number(alvo.dataset.registro));

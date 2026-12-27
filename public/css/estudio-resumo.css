@@ -378,6 +378,11 @@
 #odstudio .rsm .rsmIndicioCompacto svg { width: 14px; height: 14px; }
 #odstudio .rsmConsultar { color: var(--r-link); font-weight: 600; }
 #odstudio .rsmPerg .odLinhaMeta .rsmSelo { flex: none; padding-inline: 5px; }
+#odstudio .rsmPerg.selosJuntos .odLinhaMeta { gap: 2px; }
+#odstudio .rsmPerg.selosJuntos .odLinhaMeta .rsmSelo { border: 0; padding-inline: 1px; }
+#odstudio .rsmSinais { flex: none; display: inline-flex; align-items: center; gap: 2px; }
+#odstudio .rsmSinais .rsmPonto { width: 6px; height: 6px; }
+#odstudio .rsm .rsmSinais .rsmIndicioCompacto svg { width: 12px; height: 12px; }
 #odstudio .rsmMaisPerguntas { padding-top: 12px; border-top: 1px solid var(--r-pauta); }
 #odstudio .rsmMaisPerguntas h3 { margin: 0 0 8px; font-size: 14px; font-weight: 600; color: var(--r-tf); }
 #odstudio .rsm .rsmChip {
@@ -438,7 +443,7 @@
 #odstudio .rsmSemDocAcoes:empty { display: none; }
 #odstudio .rsm .rsmPista { padding-inline: 12px; border: 1px solid var(--r-pb); border-radius: 10px; background: var(--r-pfu); }
 #odstudio .rsm .rsmPista.outroCaso { border-color: var(--r-pauta); background: var(--r-faixa); }
-#odstudio .rsmRodape { display: grid; gap: 28px; }
+#odstudio .rsmRodape { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
 #odstudio .rsmRastro { margin: 0; padding: 0; list-style: none; }
 #odstudio .rsm .rsmRastroItem .rsmIco { border-radius: 50%; }
 #odstudio .rsm .rsmRastroItem:not([data-tipo="consulta"]) .rsmIco { background: var(--r-faixa); color: var(--r-ts); }
@@ -509,8 +514,6 @@
     #odstudio .rsm .rsmDobrar > svg:last-child { color: var(--r-tf); transition: transform 0.15s; }
     #odstudio .rsm .rsmDobrar[aria-expanded="true"] > svg:last-child { transform: rotate(90deg); }
     #odstudio .rsmDobraCorpo { padding: 12px 0; border-bottom: 1px solid var(--r-pauta); }
-    #odstudio .rsmDobraAcao { display: flex; justify-content: flex-end; margin-bottom: 8px; }
-    #odstudio .rsm .rsmDobraAcao .rsmLink { margin-block: 0; }
     #odstudio .rsmRodape .rsmVazio { padding-top: 0; border: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -528,9 +531,9 @@
 .gaveta .rsmGaveta :is(svg), .gaveta:has(.rsmGaveta) .rsmSeloGaveta svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .gaveta .corpo > .rsmGaveta { display: flex; flex-direction: column; gap: 24px; padding: 24px; font-size: 16px; line-height: 1.5; }
 :where(.gaveta .rsmGaveta) :is(p, h3, ol) { margin: 0; padding: 0; }
-.gaveta .rsmGavetaResumo { display: grid; justify-items: start; gap: 10px; }
+.gaveta .rsmGavetaResumo { overflow-wrap: anywhere; display: grid; justify-items: start; gap: 10px; }
 .gaveta .rsmAlcanceGaveta { padding: 10px 14px; border: 1px solid var(--r-pb); border-radius: 10px; color: var(--r-pt); background: var(--r-pfu); font-size: 14px; }
-.gaveta .rsmGrupo { display: flex; flex-direction: column; }
+.gaveta .rsmGrupo { display: flex; min-width: 0; flex-direction: column; overflow-wrap: anywhere; }
 .gaveta .rsmGrupo h3 { padding-bottom: 8px; font-size: 14px; font-weight: 700; letter-spacing: normal; color: var(--r-ts); }
 .gaveta .rsmBem {
     display: grid;

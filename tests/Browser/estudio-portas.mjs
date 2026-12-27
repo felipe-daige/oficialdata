@@ -137,7 +137,7 @@ async function cenario(width, tema) {
     };
     const certidoes = p.locator('[data-rsm="pergunta"][data-familia="certidoes"]');
     await certidoes.scrollIntoViewIfNeeded();
-    assert.match(await certidoes.locator("..").innerText(), /Sem Resposta de 1 Fonte/);
+    assert.match(await certidoes.innerText(), /Sem Resposta de 1 Fonte/);
     await print("card-sem-resposta");
     await certidoes.click();
     await gaveta.locator("button[data-fonte=cnd_federal]").first().waitFor();
