@@ -1026,6 +1026,7 @@ Route::middleware([
         Route::prefix('estudio')->name('estudio.')->middleware(\App\Http\Middleware\EnsureAdmin::class)
             ->controller(\App\Http\Controllers\Dashboard\EstudioController::class)->group(function () {
                 Route::get('/', 'index')->name('index');
+                Route::get('conta/saldo', [\App\Http\Controllers\Dashboard\EstudioContaController::class, 'saldo'])->name('conta.saldo');
                 Route::get('conta', [\App\Http\Controllers\Dashboard\EstudioContaController::class, 'perfil'])->name('conta');
                 Route::delete('conta/aparelhos', [\App\Http\Controllers\Dashboard\EstudioContaController::class, 'sairDosOutros'])
                     ->middleware('throttle:5,1,estudio-aparelhos')->name('conta.aparelhos');

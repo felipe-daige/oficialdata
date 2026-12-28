@@ -47,3 +47,17 @@ it('lista apenas sessões ativas e encerra apenas as outras do titular com senha
     $this->assertDatabaseHas('sessions', ['id' => 'vizinho']);
     $this->assertDatabaseHas('sessions', ['id' => $atual]);
 });
+
+it('filtra o extrato do titular sem consultar o gateway', function () {
+    $outro = User::factory()->create();
+    foreach ([[$this->titular, 100, 'Depósito próprio'], [$this->titular, -20, 'Consulta própria'], [$outro, 90, 'Depósito alheio']] as [$user, $valor, $descricao]) {
+        \App\Models\SaldoTransacao::create([
+            'user_id' => $user->id, 'amount' => $valor, 'balance_after' => 100,
+            'type' => $valor > 0 ? 'purchase' : 'consulta', 'description' => $descricao,
+        ]);
+    }
+    $this->getJson('/app/investigacao/estudio/conta/saldo?mostrar=entradas')->assertOk()
+        ->assertJsonCount(1, 'extrato')->assertJsonPath('extrato.0.descricao', 'Depósito próprio');
+    $this->getJson('/app/investigacao/estudio/conta/saldo?mostrar=saidas')->assertOk()
+        ->assertJsonCount(1, 'extrato')->assertJsonPath('extrato.0.descricao', 'Consulta própria');
+});

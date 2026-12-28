@@ -2,6 +2,15 @@
 
 namespace App\Http\Controllers\Dashboard;
 
+use App\Models\CertidaoPedido;
+use App\Models\ConsultaLote;
+use App\Models\MercadoPagoPayment;
+use App\Models\RecargaAutomatica;
+use App\Models\SaldoTransacao;
+use App\Services\Advocacia\CatalogoFontesAvulsas;
+use App\Services\Entitlements\EntitlementService;
+use App\Services\Pagamentos\CarteiraCartoes;
+use App\Services\PricingCatalogService;
 use App\Support\AccountContext;
 use App\Support\Consultas\FranquiaConsumo;
 use App\Support\Planos\NomePlano;
@@ -48,6 +57,55 @@ class EstudioContaController
                 },
             ]),
         ])->header('Cache-Control', 'private, no-store');
+    }
+
+    public function saldo(Request $request, PricingCatalogService $precos, CatalogoFontesAvulsas $catalogo): JsonResponse
+    {
+        abort_unless(EstudioController::liberado(), 403);
+        $user = $request->user();
+        $filtro = $request->validate(['mostrar' => ['nullable', 'in:entradas,saidas']])['mostrar'] ?? null;
+        $extrato = SaldoTransacao::where('user_id', $user->id)
+            ->when($filtro, fn ($query) => $query->where('amount', $filtro === 'entradas' ? '>' : '<', 0))
+            ->latest()->orderByDesc('id')->limit(5)->get();
+        $recarga = RecargaAutomatica::where('user_id', $user->id)->whereIn('status', [
+            RecargaAutomatica::STATUS_ATIVA, RecargaAutomatica::STATUS_PENDENTE, RecargaAutomatica::STATUS_INADIMPLENTE,
+        ])->first();
+        $plano = app(EntitlementService::class)->planFor($user);
+
+        return response()->json([
+            'saldo' => $user->credits,
+            'plano' => NomePlano::de($user, $plano),
+            'mensalidade' => $plano->preco_mensal_centavos / 100,
+            'cota' => FranquiaConsumo::paraUsuario($user->id)['consultas'],
+            'minimo' => $precos->minimoPara($user),
+            'documento' => ! $user->cpf && ! $user->cnpj,
+            'cartao' => app(CarteiraCartoes::class)->ativo($user)?->rotulo(),
+            'recarga' => $recarga?->only('status', 'valor', 'limite_creditos'),
+            'extrato' => $extrato->map(fn ($t) => $this->transacao($t, $catalogo)),
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
+    private function transacao(SaldoTransacao $t, CatalogoFontesAvulsas $catalogo): array
+    {
+        $origem = in_array($t->source_type, [ConsultaLote::class, CertidaoPedido::class, MercadoPagoPayment::class], true)
+            ? $t->source()->where('user_id', $t->user_id)->first() : null;
+        $fonte = match (true) {
+            $origem instanceof ConsultaLote && count($origem->fontes_selecionadas ?? []) === 1 => $origem->fontes_selecionadas[0],
+            $origem instanceof CertidaoPedido => $origem->fonte,
+            default => null,
+        };
+        $marca = is_string($fonte) ? $catalogo->marcaOrgao($fonte) : [];
+        $logo = \App\Support\LogoMiniatura::caminho($marca['logo'] ?? null);
+        $pix = $t->type === 'purchase' && $origem instanceof MercadoPagoPayment && $origem->payment_method === 'pix';
+
+        return [
+            'data' => $t->created_at?->format('d/m/Y'),
+            'valor' => $t->amount,
+            'descricao' => $pix ? 'Depósito por Pix' : $t->description,
+            'pix' => $pix,
+            'logo' => $logo ? '/'.ltrim($logo, '/') : null,
+            'orgao' => $marca['nome'] ?? null,
+        ];
     }
 
     public function sairDosOutros(Request $request): JsonResponse

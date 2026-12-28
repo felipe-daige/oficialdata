@@ -22,12 +22,12 @@
         });
         const json = await resposta.json().catch(() => null);
         if (!resposta.ok || !json || json.success === false)
-            throw Error(Object.values(json?.errors ?? {}).flat()[0] || json?.message || "Não foi possível concluir. Tente novamente.");
+            throw Error(Object.values(json?.errors ?? {}).flat()[0] || json?.message || json?.error || "Não foi possível concluir. Tente novamente.");
         return json;
     }
     function abas(ativa) {
         return '<nav class="odAbas" aria-label="Minha Conta">' + [
-            ["Perfil", "identidade", "#conta"], ["Saldo", "wallet", "/app/saldo"],
+            ["Perfil", "identidade", "#conta"], ["Saldo", "wallet", "#conta/saldo"],
             ["Planos", "star", "/app/planos?estudio=1"], ["Equipe", "users", "/app/perfil/equipe?estudio=1"],
             ["Suporte", "suporte", "/app/suporte"],
         ].map(([nome, svg, url]) => `<a class="odAba" href="${url}" ${ativa === nome ? 'aria-current="page"' : ""}>${icone(svg)}${nome}</a>`).join("") + "</nav>";
@@ -69,7 +69,7 @@
         </div><div>
             ${bloco("wallet", "Sua Conta", `
                 <div class="contaPar">Plano<b>${esc(p.plano)}</b></div>
-                <div class="contaPar">Saldo<b>${dinheiro(p.saldo)}</b>${link("+ Depositar", "/app/saldo")}</div>
+                <div class="contaPar">Saldo<b>${dinheiro(p.saldo)}</b>${link("+ Depositar", "#conta/saldo/depositar")}</div>
                 ${c.limite == null ? "" : `<div class="contaPar">Consultas ${c.diaria ? "de Hoje" : "no Ciclo"}<b>${livres} de ${c.limite} livres</b>
                     <meter min="0" max="${c.limite || 1}" value="${livres}" aria-label="Consultas livres"></meter></div>`}
                 <div class="contaFim">${link("Ver Cotas e Benefícios", "/app/planos?estudio=1")}</div>`)}
@@ -123,10 +123,11 @@
         };
     }
 
-    window.estudioConta = async function (el, esc, atual) {
+    window.estudioConta = async function (el, esc, atual, aba, acao) {
         const raiz = document.createElement("div");
         raiz.className = "contaStudio";
         el.replaceChildren(raiz);
+        if (aba === "saldo") return window.estudioSaldo(raiz, { esc, atual, abas, acao, pedir, dinheiro, icone, bloco, link });
         const tema = document.querySelector("#theme");
         function sincronizar() {
             for (const botao of raiz.querySelectorAll("[data-tema]"))

@@ -68,7 +68,7 @@
                     <x-selo-consumo tipo="cota" :cota="['usado' => $e['limite'] - $e['livres'], 'limite' => $e['limite'], 'diaria' => $e['sufixo'] === 'hoje', 'teste' => $e['sufixo'] === 'no teste']" :periodo="false" />
                 </div>
             @endforeach
-            <a href="/app/saldo">Ver Plano e Saldo
+            <a href="/app/investigacao/estudio#conta/saldo">Ver Plano e Saldo
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg>
             </a>
         </section>

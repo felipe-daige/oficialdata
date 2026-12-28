@@ -24,6 +24,14 @@ try {
             const path = new URL(route.request().url()).pathname;
             if (/^\/(css|js|images|build|binary_files)\//.test(path)) return route.fulfill({path:"public"+path});
             if (path.endsWith("/estudio")) return route.fulfill({contentType:"text/html",body:html});
+            if (path.endsWith("/estudio/conta/saldo")) return route.fulfill({json:{
+                ...perfil, mensalidade:109, minimo:1, documento:false, cartao:"Visa •••• 4821",
+                extrato:[{data:"23/12/2026",valor:200,descricao:"Depósito por Pix",pix:true}],
+            }});
+            if (path === "/app/pagamento/asaas") {
+                assert.deepEqual(route.request().postDataJSON(), {amount:100,forma:"pix"});
+                return route.fulfill({json:{saldo_liberado:false, point_of_interaction:{transaction_data:{qr_code:"pix-teste"}}}});
+            }
             if (path.endsWith("/estudio/conta")) return route.fulfill({json:perfil});
             if (path === "/app/perfil" && route.request().method()==="PATCH") {
                 perfil.name = route.request().postDataJSON().name;
@@ -60,6 +68,31 @@ try {
         await p.getByText("Salvar",{exact:true}).click();
         await p.locator(".contaPessoa h2").filter({hasText:"Rosa Costa"}).waitFor();
         perfil.name = "Marina";
+        await p.getByRole("link", {name:"Saldo",exact:true}).click();
+        await p.locator(".saldoHero").waitFor();
+        for (const tema of ["escuro","claro"]) {
+            if (tema==="claro") await p.click("#theme");
+            const foto = nome => p.screenshot({path:pasta+"/"+nome+"-"+width+"-"+tema+".png"});
+            await foto("saldo");
+            if (width === 390) {
+                await p.getByRole("button",{name:"Mais Ações"}).click();
+                await foto("saldo-mais");
+                await p.keyboard.press("Escape");
+            }
+            await p.getByRole("button",{name:"Entradas"}).click();
+            assert.equal(await p.getByRole("button",{name:"Entradas"}).getAttribute("aria-pressed"),"true");
+            await foto("saldo-entradas");
+            await p.getByRole("button",{name:"R$ 100",exact:true}).click();
+            assert.equal(await p.locator("dialog input[name=amount]").inputValue(),"100");
+            await p.getByRole("button",{name:"Continuar",exact:true}).click();
+            await p.getByRole("radio",{name:"Pix",exact:true}).waitFor();
+            await foto("saldo-pagamento");
+            await p.getByRole("button",{name:"Gerar Pagamento",exact:true}).click();
+            await p.getByText("Pix Copia e Cola").waitFor();
+            await foto("saldo-pronto");
+            await p.keyboard.press("Escape");
+            await p.locator("dialog[open]").waitFor({state:"hidden"});
+        }
         assert.deepEqual(erros,[]);
         await p.close();
     }

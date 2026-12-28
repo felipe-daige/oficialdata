@@ -816,8 +816,8 @@
         if (turn !== ticket) return;
         if (window.EstudioGaveta.el.querySelector(".contaForm")) window.EstudioGaveta.dispensar();
         if (name === "conta") {
-            setHeader("Perfil", { back: { label: "Minha Conta", href: "#inicio" } });
-            return window.estudioConta(el, escapeHtml, () => turn === ticket);
+            setHeader(id === "saldo" ? "Saldo" : "Perfil", { back: { label: "Minha Conta", href: "#conta" } });
+            return window.estudioConta(el, escapeHtml, () => turn === ticket, id, objective);
         }
         if (!legacy) {
             const montada = workspace.show(name, id);

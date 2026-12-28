@@ -88,3 +88,44 @@
     .contaLinha .odPilulas { margin-left: auto; }
     .contaLinha:has(.odPilulas) > div:nth-child(2) { flex-basis: 70%; }
 }
+.saldoHero {
+    display: grid;
+    grid-template-columns: 3fr 2fr;
+    gap: 22px;
+    padding: 22px;
+}
+.saldoHero > div:last-child:not(:first-child) {
+    align-content: center;
+    border: 0;
+    border-left: 1px solid var(--edge);
+}
+.saldoHero strong { display: block; margin: 12px 0; color: var(--ink); font: var(--od-numero); }
+.saldoAcoes, .saldoCartoes { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.saldoCartoes { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: stretch; gap: 20px; }
+.saldoCartoes .contaBloco { display: flex; flex-direction: column; }
+.saldoCartoes .contaFim { margin-top: auto; justify-content: flex-start; }
+.saldoCartoes .odChave, .saldoFiltros { margin-left: auto; }
+.saldoDescricao { padding: 18px 22px; border-top: 1px solid var(--edge); }
+.saldoDescricao p, .saldoHero p { margin: 12px 0 0; }
+.saldoTransacao {
+    display: grid;
+    grid-template-columns: 96px 36px minmax(0,1fr) auto;
+    align-items: center;
+    gap: 14px;
+    border-top: 1px solid var(--edge);
+    padding: 14px 22px;
+    color: var(--ink);
+}
+.saldoTransacao > .odLogo { --logo: 36px; }
+.saldoTransacao b.entrada { color: var(--ok); }
+.saldoOpcoes { display: grid; gap: 8px; }
+.saldoQr { width: min(200px,100%); align-self: center; background: white; padding: 8px; }
+@media (max-width: 720px) {
+    .saldoStudio { padding-bottom: 72px; }
+    .saldoHero, .saldoCartoes { grid-template-columns: minmax(0,1fr); }
+    .saldoHero > div:last-child:not(:first-child) { border: 0; border-top: 1px solid var(--edge); padding: 12px 0 0; }
+    .saldoAcoes > .principal { display: none; }
+    .saldoFiltros { margin-left: 0; width: 100%; }
+    .saldoTransacao { grid-template-columns: 36px minmax(0,1fr) auto; padding: 12px 14px; gap: 8px; }
+    .saldoTransacao time { grid-column: 2 / -1; grid-row: 2; }
+}
