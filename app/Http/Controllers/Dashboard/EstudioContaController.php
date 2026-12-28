@@ -3,20 +3,32 @@
 namespace App\Http\Controllers\Dashboard;
 
 use App\Models\CertidaoPedido;
+use App\Models\Cliente;
 use App\Models\ConsultaLote;
+use App\Models\ConsultaResultado;
+use App\Models\FranquiaConsumoRegistro;
 use App\Models\MercadoPagoPayment;
+use App\Models\Participante;
 use App\Models\RecargaAutomatica;
 use App\Models\SaldoTransacao;
+use App\Models\User;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
+use App\Services\Consultas\FranquiaCota;
 use App\Services\Entitlements\EntitlementService;
 use App\Services\Pagamentos\CarteiraCartoes;
 use App\Services\PricingCatalogService;
 use App\Support\AccountContext;
+use App\Support\Consultas\EixoFranquia;
 use App\Support\Consultas\FranquiaConsumo;
+use App\Support\Cpf;
 use App\Support\Documento;
+use App\Support\NomeFonte;
+use App\Support\NomeParte;
+use App\Support\Planos\MatrizPlanos;
 use App\Support\Planos\NomePlano;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class EstudioContaController
@@ -44,6 +56,7 @@ class EstudioContaController
             'desde' => $user->created_at?->format('d/m/Y'),
             'cpf' => $user->cpf, 'telefone' => \App\Support\TelefoneBr::formatar($user->telefone),
             'celular_confirmado' => (bool) $user->telefone_verificado_em,
+            'cpf_conferido' => $this->cpfConferido($user, $context),
             'email' => $user->email, 'verificado' => $user->hasVerifiedEmail(),
             'empresa' => $user->empresa, 'cnpj' => Documento::formatar($user->cnpj),
             'whatsapp' => $user->whatsapp_avisos,
@@ -67,23 +80,131 @@ class EstudioContaController
         $filtro = $request->validate(['mostrar' => ['nullable', 'in:entradas,saidas']])['mostrar'] ?? null;
         $extrato = SaldoTransacao::where('user_id', $user->id)
             ->when($filtro, fn ($query) => $query->where('amount', $filtro === 'entradas' ? '>' : '<', 0))
-            ->latest()->orderByDesc('id')->limit(5)->get();
+            ->latest()->orderByDesc('id')->limit(5)->get()
+            ->map(fn ($t) => $this->transacao($t, $catalogo));
+        if ($filtro !== 'entradas') {
+            // O que a cota cobriu não passa pelo saldo, mas o desenho do extrato o lista junto.
+            $extrato = $extrato->concat($this->usosDaCota($user, $catalogo))
+                ->sortByDesc('quando')->take(5)->values();
+        }
         $recarga = RecargaAutomatica::where('user_id', $user->id)->whereIn('status', [
             RecargaAutomatica::STATUS_ATIVA, RecargaAutomatica::STATUS_PENDENTE, RecargaAutomatica::STATUS_INADIMPLENTE,
         ])->first();
         $plano = app(EntitlementService::class)->planFor($user);
+        $franquia = FranquiaConsumo::paraUsuario($user->id);
+        $cartao = app(CarteiraCartoes::class)->ativo($user);
 
         return response()->json([
             'saldo' => $user->credits,
             'plano' => NomePlano::de($user, $plano),
             'mensalidade' => $plano->preco_mensal_centavos / 100,
-            'cota' => FranquiaConsumo::paraUsuario($user->id)['consultas'],
+            'cota' => $franquia['consultas'],
+            'fora_da_cota' => $franquia['consultas']['limite'] === null ? null
+                : MatrizPlanos::cobrancaConsultas((array) $plano->capabilities),
+            // A mesma data do "Renova em" da tela antiga: o fim do ciclo, ou do teste.
+            'renova_em' => $franquia['renova_em']?->format('d/m/Y'),
             'minimo' => $precos->minimoPara($user),
             'documento' => ! $user->cpf && ! $user->cnpj,
-            'cartao' => app(CarteiraCartoes::class)->ativo($user)?->rotulo(),
+            // Só bandeira e final: o Asaas não devolve a validade, e o contrato proíbe guardá-la.
+            'cartao' => $cartao ? ['rotulo' => $cartao->rotulo(), 'bandeira' => $cartao->bandeira, 'final' => $cartao->final] : null,
             'recarga' => $recarga?->only('status', 'valor', 'limite_creditos'),
-            'extrato' => $extrato->map(fn ($t) => $this->transacao($t, $catalogo)),
+            'extrato' => $extrato->map(fn ($linha) => array_diff_key($linha, ['quando' => true]))->values(),
         ])->header('Cache-Control', 'private, no-store');
+    }
+
+    /**
+     * Uma linha por lote coberto pela cota, lida do ledger da franquia. Só o titular tem o ledger
+     * da conta; o membro continua vendo só as transações dele.
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function usosDaCota(User $user, CatalogoFontesAvulsas $catalogo): Collection
+    {
+        $conta = $user->ownedAccount;
+        if ($conta === null) {
+            return collect();
+        }
+        $grupos = FranquiaConsumoRegistro::where('account_id', $conta->id)->whereNull('estornado_em')
+            ->where('unidades', '>', 0)
+            // O ato de cartório na cota ainda paga o emolumento: a transação dele já está no extrato.
+            ->whereIn('eixo', array_diff(EixoFranquia::TODOS, [EixoFranquia::CARTORIO]))
+            ->latest()->orderByDesc('id')->limit(40)->get()
+            ->groupBy(fn ($r) => $r->consulta_lote_id ? 'lote:'.$r->consulta_lote_id : 'linha:'.$r->id)
+            ->take(5);
+        $nomes = $this->nomesDosAlvos($user, $grupos->collapse()->pluck('alvo_chave'));
+        $franquia = app(FranquiaCota::class);
+
+        return $grupos->map(function (Collection $linhas) use ($catalogo, $nomes, $franquia, $user) {
+            $primeira = $linhas->first();
+            $fontes = $linhas->pluck('fonte_chave')->unique()->values();
+            $alvos = $linhas->pluck('alvo_chave')->unique();
+            $nome = $alvos->count() === 1 ? ($nomes[$alvos->first()] ?? null) : null;
+            $marca = $fontes->count() === 1 ? $catalogo->marcaOrgao($fontes[0]) : [];
+            $logo = \App\Support\LogoMiniatura::caminho($marca['logo'] ?? null);
+            $consultas = $fontes->count() === 1 ? NomeFonte::de($fontes[0]) : $fontes->count().' Consultas';
+
+            return [
+                'quando' => $primeira->created_at?->getTimestamp(),
+                'data' => $primeira->created_at?->timezone('America/Sao_Paulo')->format('d/m/Y'),
+                'valor' => 0,
+                'descricao' => $consultas.($nome ? ', '.$nome : ($alvos->count() > 1 ? ', '.$alvos->count().' Pessoas' : '')),
+                'cota' => $franquia->janelaDiaria($user, $primeira->eixo) ? 'Cota do Dia' : 'Cota do Mês',
+                'logo' => $logo ? '/'.ltrim($logo, '/') : null,
+                'orgao' => $marca['nome'] ?? null,
+            ];
+        })->values();
+    }
+
+    /**
+     * Nomes dos cadastros apontados pelo ledger (`participante:31`, `cliente:5`), só da conta.
+     *
+     * @param  Collection<int, string>  $chaves
+     * @return array<string, string>
+     */
+    private function nomesDosAlvos(User $user, Collection $chaves): array
+    {
+        $ids = ['participante' => [], 'cliente' => []];
+        foreach ($chaves->unique() as $chave) {
+            [$tipo, $id] = array_pad(explode(':', (string) $chave, 2), 2, null);
+            if (isset($ids[$tipo]) && ctype_digit((string) $id)) {
+                $ids[$tipo][] = (int) $id;
+            }
+        }
+        $nomes = [];
+        foreach (Participante::where('user_id', $user->id)->whereKey($ids['participante'])->get(['id', 'razao_social']) as $p) {
+            $nomes['participante:'.$p->id] = $p->razao_social;
+        }
+        foreach (Cliente::where('user_id', $user->id)->whereKey($ids['cliente'])->get(['id', 'nome', 'razao_social']) as $c) {
+            $nomes['cliente:'.$c->id] = $c->nome ?: $c->razao_social;
+        }
+
+        return array_filter($nomes);
+    }
+
+    /**
+     * O selo "CPF Conferido na Receita" só repete uma conferência JÁ gravada: resultado `cadastro_pf`
+     * (Receita Federal) de um lote da própria conta, no CPF do cadastro, situação regular e o mesmo
+     * nome. Nunca dispara consulta, paga ou gratuita.
+     */
+    private function cpfConferido(User $user, AccountContext $context): bool
+    {
+        $nome = NomeParte::normalizar($user->name.' '.$user->sobrenome);
+        if (! Cpf::valido($user->cpf) || $nome === '') {
+            return false;
+        }
+
+        return ConsultaResultado::query()
+            ->join('consulta_lotes', 'consulta_lotes.id', '=', 'consulta_resultados.consulta_lote_id')
+            ->where('consulta_lotes.user_id', $context->account()->owner_user_id)
+            ->where('consulta_resultados.alvo_documento', Cpf::digitos($user->cpf))
+            ->whereRaw("jsonb_typeof(consulta_resultados.resultado_dados->'cadastro_pf') = 'object'")
+            ->orderByDesc('consulta_resultados.id')->limit(10)
+            ->selectRaw("consulta_resultados.resultado_dados->'cadastro_pf'->>'situacao_cadastral' as situacao")
+            ->selectRaw("consulta_resultados.resultado_dados->'cadastro_pf'->>'nome' as nome")
+            ->selectRaw("consulta_resultados.resultado_dados->'cadastro_pf'->>'nome_civil' as nome_civil")
+            ->toBase()->get()
+            ->contains(fn ($r) => mb_strtoupper(trim((string) $r->situacao)) === 'REGULAR'
+                && in_array($nome, [NomeParte::normalizar($r->nome), NomeParte::normalizar($r->nome_civil)], true));
     }
 
     private function transacao(SaldoTransacao $t, CatalogoFontesAvulsas $catalogo): array
@@ -97,13 +218,20 @@ class EstudioContaController
         };
         $marca = is_string($fonte) ? $catalogo->marcaOrgao($fonte) : [];
         $logo = \App\Support\LogoMiniatura::caminho($marca['logo'] ?? null);
-        $pix = $t->type === 'purchase' && $origem instanceof MercadoPagoPayment && $origem->payment_method === 'pix';
+        // Depósito diz por onde entrou, com o símbolo do meio (Pix, cartão ou boleto).
+        $meio = $t->type === 'purchase' && $origem instanceof MercadoPagoPayment ? match ($origem->payment_method) {
+            'pix' => 'pix', 'boleto' => 'boleto', 'credit_card', 'debit_card' => 'cartao', default => null,
+        } : null;
 
         return [
-            'data' => $t->created_at?->format('d/m/Y'),
+            'quando' => $t->created_at?->getTimestamp(),
+            'data' => $t->created_at?->timezone('America/Sao_Paulo')->format('d/m/Y'),
             'valor' => $t->amount,
-            'descricao' => $pix ? 'Depósito por Pix' : $t->description,
-            'pix' => $pix,
+            // Descrições antigas separavam com " · "; a tela usa vírgula.
+            'descricao' => $meio ? 'Depósito por '.['pix' => 'Pix', 'cartao' => 'Cartão', 'boleto' => 'Boleto'][$meio]
+                : ($t->description === null ? null : str_replace(' · ', ', ', $t->description)),
+            'pix' => $meio === 'pix',
+            'meio' => $meio,
             'logo' => $logo ? '/'.ltrim($logo, '/') : null,
             'orgao' => $marca['nome'] ?? null,
         ];
