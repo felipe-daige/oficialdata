@@ -11,8 +11,8 @@ window.initRecarga = function () {
 
     var cancelarBtn = document.getElementById('recarga-cancelar');
     if (cancelarBtn) {
-        cancelarBtn.addEventListener('click', function () {
-            if (!confirm('Desligar a recarga automática? O cartão continua salvo em Meios de pagamento.')) return;
+        cancelarBtn.addEventListener('click', async function () {
+            if (!await window.confirmarAcao('Desligar a recarga automática? O cartão continua salvo em Meios de pagamento.', 'Desligar Recarga')) return;
             fetch(window.__RECARGA_CANCELAR_URL, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': window.__CSRF, 'Accept': 'application/json' },

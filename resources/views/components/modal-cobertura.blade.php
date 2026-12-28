@@ -414,9 +414,9 @@
     {{-- No celular a caixa encosta no rodapé e ocupa a largura inteira: com margem dos quatro
          lados sobravam 358px para uma lista de duas colunas de dado, e o polegar alcança o topo
          flutuante pior do que a base. Do `sm` para cima volta a ser modal centralizado. --}}
-    <div @class(['w-full flex flex-col overflow-hidden', 'max-w-2xl bg-gray-100 rounded' => ! $denso,
-                 'max-w-3xl bg-white rounded-t sm:rounded' => $denso])
-         style="box-shadow: 0 20px 50px rgba(15, 23, 42, 0.28); max-height: {{ $denso ? '85vh' : '90vh' }}">
+    <div @class(['w-full flex flex-col overflow-hidden', 'bg-gray-100 rounded' => ! $denso,
+                 'bg-white rounded-t sm:rounded' => $denso])
+         style="max-width: 720px; box-shadow: 0 20px 50px rgba(15, 23, 42, 0.28); max-height: {{ $denso ? '85vh' : '90vh' }}">
 
         {{-- Faixa navy: é o mesmo cabeçalho das telas que abrem este modal, então ele lê como
              continuação da página e não como caixa de sistema. Antes era header branco sobre corpo

@@ -681,7 +681,7 @@
          aqui: ela se confirma na etapa de revisão. --}}
     <x-modal-painel id="vigilancia-confirma"
                     titulo="Confirmar"
-                    largura="28rem"
+                    tamanho="pequena"
                     :z="60"
                     fechar="window.vigilanciaConfirmaFechar && window.vigilanciaConfirmaFechar()">
         <div id="vigilancia-confirma-corpo" class="vig-confirma"></div>

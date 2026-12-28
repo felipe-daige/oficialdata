@@ -4,7 +4,7 @@
 @once
     <style>
         .mc-caixa { border-radius: 16px 16px 0 0; overflow: hidden; }
-        .mc-caixa--centro { border-radius: 12px; }
+        .mc-caixa--centro { max-width: 480px; border-radius: 12px; }
         .mc-topo { flex-shrink: 0; background-color: var(--ui-action-solido, #1e4679); padding: 10px 16px 16px; }
         .mc-topo--sem-alca { padding-top: 16px; }
         .mc-alca { display: block; width: 40px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.45); margin: 0 auto 10px; }

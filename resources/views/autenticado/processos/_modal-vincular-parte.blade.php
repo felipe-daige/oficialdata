@@ -15,7 +15,7 @@
 <x-modal-painel id="modal-vincular-parte"
                 titulo="Vincular a um cliente"
                 subtitulo="De quem é este processo."
-                largura="32rem"
+                tamanho="pequena"
                 fechar-id="btn-fechar-vincular"
                 :esc-externo="false"
                 fundo="confirma">

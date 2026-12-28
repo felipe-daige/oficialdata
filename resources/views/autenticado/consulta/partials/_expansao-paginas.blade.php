@@ -147,7 +147,7 @@ window.expandirPaginasEnviar = window.expandirPaginasEnviar || function (botao) 
          elemento de fora (display:none vs flex brigariam na mesma classe) e o wrapper rola
          sozinho se a tela for baixa demais para o card. --}}
     <div class="relative flex min-h-full items-center justify-center p-4 overflow-y-auto">
-    <div class="w-full max-w-md bg-white mc-caixa mc-caixa--centro shadow-xl">
+    <div class="w-full bg-white mc-caixa mc-caixa--centro shadow-xl">
         <x-modal-cabecalho titulo="Carregar páginas adicionais" titulo-id="expandir-modal-titulo" :alca="false"
                            fechar="window.expandirPaginasFechar && window.expandirPaginasFechar()" />
 

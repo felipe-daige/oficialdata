@@ -10,7 +10,8 @@ try{
 for(const width of [1440,1024,390,320])for(const theme of ['light','dark']){
  const page=await browser.newPage({viewport:{width,height:980},reducedMotion:'reduce'}),errors=[],calls=[];
  let quoteFailure=false,postFailure=false,sessionExpired=false,invalidPost=false,receiptPending=false;
- page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
+ page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>errors.push('Caixa do navegador: '+d.message()));
+ await page.addLocatorHandler(page.locator('dialog.confirmarAcao'),async caixa=>{assert.match(await caixa.innerText(),/rascunho/);await caixa.locator('button').last().click();});
  await page.addInitScript(t=>localStorage.setItem('oficialdata-theme',t),theme);
  await page.route('**/*',async route=>{const req=route.request(),u=new URL(req.url()),p=u.pathname;calls.push([req.method(),p]);
   if(/^\/(build|js|css|images|binary_files)\//.test(p)){try{return route.fulfill({body:publico(p),contentType:p.endsWith('.js')?'application/javascript':p.endsWith('.css')?'text/css':p.endsWith('.woff2')?'font/woff2':p.endsWith('.png')?'image/png':'image/svg+xml'});}catch{return route.fulfill({status:404,body:''});}}

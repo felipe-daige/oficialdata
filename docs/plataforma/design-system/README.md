@@ -5,6 +5,21 @@ owner: OficialData
 tags: [plataforma, design-system]
 ---
 
+## Janelas e confirmação do sistema
+
+- [x] 28/12/2026 | Uma medida por tipo de janela em todas as telas, variando só pelo aparelho.
+
+| Janela | Medida |
+|---|---|
+| Pequena: aviso, confirmação, formulário curto | 480 px. `<x-modal>`, `<x-modal-painel>` (padrão) e `.mc-caixa--centro` |
+| Média: formulário, cobertura, escolha | 720 px. `<x-modal-painel tamanho="media">` |
+| Grande: tabela, documento, comparação | 1200 px. `<x-modal-painel tamanho="grande">` |
+| Gaveta lateral | 560 px no Estúdio, no Admin e em Processos. A `.larga` do Admin segue em 760 px |
+
+No celular o `x-modal-painel` é folha na largura toda. O componente só aceita os três tamanhos: não há largura livre.
+
+**Confirmação:** `public/js/confirmar.js` no lugar do `confirm()` do navegador. Em script, `await confirmarAcao("Pergunta? Consequência.", "Nome da Ação")`. Na tela, `data-confirmar="Pergunta? Consequência."` no formulário ou no botão, com `data-confirmar-acao` quando o texto do botão não basta e `{campo}` para mostrar o valor preenchido. O botão repete a ação e fica vermelho quando ela apaga ou encerra algo; nesse caso o foco começa em Cancelar. `tests/Frontend/confirmar.test.mjs` recusa `confirm()` novo.
+
 ## Padrão do Sistema no Estúdio
 
 - [x] 27/12/2026 | Componentes em `public/css/estudio-base.css`. Amostra local interativa da folha e prova dos dois temas em `tests/Browser/estudio-padrao.mjs`.
@@ -690,7 +705,7 @@ saía da tela sem jeito de alcançar.
 
 | Peça | Componente |
 |---|---|
-| Esqueleto do modal | `<x-modal-painel id titulo subtitulo largura z fechar fechar-id fundo :esc-externo>` (slots `titulo`, `subtitulo`, `chip`, `corpo`, `rodape`); `fundo` = `true` (padrão) · `"confirma"` · `false` |
+| Esqueleto do modal | `<x-modal-painel id titulo subtitulo tamanho z fechar fechar-id fundo :esc-externo>` (slots `titulo`, `subtitulo`, `chip`, `corpo`, `rodape`); `fundo` = `true` (padrão) · `"confirma"` · `false` |
 | Botão do rodapé | `<x-botao-modal variante="principal\|saida\|perigo\|perigo-saida" tipo href>` |
 | Fileira do rodapé | `<x-acoes-modal fechar\|fechar-id rotulo-cancelar>` |
 | Botão na faixa navy | `<x-botao-faixa variante="principal\|secundaria" href>` |

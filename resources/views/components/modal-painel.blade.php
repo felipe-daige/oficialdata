@@ -2,9 +2,8 @@
     'id',
     'titulo',
     'subtitulo' => null,
-    // Largura máxima da caixa em CSS (`max-width`), não em classe: `sm:max-w-xl` e afins não estão
-    // todos no CSS compilado, e classe ausente falha em silêncio, a caixa iria a largura cheia.
-    'largura' => '36rem',
+    // Três tamanhos no sistema inteiro (28/12/2026): pequena 480, media 720, grande 1200.
+    'tamanho' => 'pequena',
     'z' => 50,
     // Expressão JS de fechamento. Quem tem controlador próprio passa o dele (a vigilância devolve
     // o scroll e coordena três caixas); quem não tem herda o `modalPainel(id, false)` daqui.
@@ -188,7 +187,7 @@
     {{-- `dvh` depois de `vh`: no Safari a barra de endereço entra na conta do `vh` e o rodapé com o
          botão principal fica atrás dela. --}}
     <div class="mp-rico bg-white w-full flex flex-col overflow-hidden"
-         style="max-width: {{ $largura }}; box-shadow: 0 20px 50px rgba(15, 23, 42, 0.28); max-height: 92vh; max-height: 92dvh">
+         style="max-width: {{ ['pequena' => 480, 'media' => 720, 'grande' => 1200][$tamanho] }}px; box-shadow: 0 20px 50px rgba(15, 23, 42, 0.28); max-height: 92vh; max-height: 92dvh">
 
         {{-- Faixa navy: é o mesmo cabeçalho da tela que abriu o modal, então ele lê como
              continuação da página e não como caixa de sistema. O rótulo cinza de 10px que estava

@@ -139,7 +139,7 @@
    Topo e ações ficam presos; quem rola é o meio. `dvh` acompanha a barra do navegador móvel. */
 .invl-modal-nome-cartao {
     display: flex; flex-direction: column; max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px);
-    width: 100%; max-width: 34rem; background: var(--ui-surface); overflow: hidden;
+    width: 100%; max-width: 480px; background: var(--ui-surface); overflow: hidden;
     border: 1px solid var(--ui-border); border-radius: 12px;
     box-shadow: 0 20px 46px rgba(15,23,42,.24);
     animation: invl-modal-entra .14s ease-out;
@@ -734,7 +734,7 @@
    Peça própria (o design system não tem modal destrutivo) com os tokens dele:
    #b91c1c destrutivo, #b45309/#fffbeb âmbar de atenção, cor SEMPRE em hex. */
 .invl-modal-cartao {
-    width: 100%; max-width: 34rem; background: var(--ui-surface);
+    width: 100%; max-width: 480px; background: var(--ui-surface);
     border: 1px solid var(--ui-border); border-radius: 12px; overflow: hidden;
     box-shadow: 0 18px 40px rgba(15,23,42,.22);
     animation: invl-modal-entra .14s ease-out;
@@ -838,7 +838,7 @@
    uma linha de status que diz se foi entendido, um resumo de duas linhas, a finalidade e, no
    rodapé, preço ao lado da ação. O único ornamento é a placa Mercosul, e ela informa o formato.
    Fica no FIM do <style> de propósito: vence as regras antigas sem precisar de especificidade. */
-.invl-modal-nome-cartao { border-radius: 14px; max-width: 32rem; }
+.invl-modal-nome-cartao { border-radius: 14px; max-width: 480px; }
 .invl-modal-nome-topo {
     align-items: center; gap: 12px; padding: 18px 20px 14px;
     background: var(--ui-surface); border-bottom: 0;

@@ -704,7 +704,7 @@
         <div class="absolute inset-0 bg-black/50" id="cfa-confirmar-backdrop"></div>
         <div class="absolute inset-0 overflow-y-auto">
             <div class="flex min-h-full items-center justify-center p-4">
-                <div class="relative w-full max-w-md mc-caixa mc-caixa--centro bg-white shadow-2xl">
+                <div class="relative w-full mc-caixa mc-caixa--centro bg-white shadow-2xl">
                     <x-modal-cabecalho titulo="Confirmar a consulta" titulo-id="cfa-confirmar-titulo" :alca="false"
                                        fechar="document.getElementById('cfa-confirmar-backdrop').click()" />
                     <div class="space-y-3 px-5 py-4">
@@ -750,7 +750,7 @@
         <div class="absolute inset-0 bg-black/50 overflow-y-auto"
              onclick="if (event.target.closest('[data-mp-caixa]')) { window.modalPainelFundoDesarmar(this) } else if (window.modalPainelFundoArmado(this)) { document.getElementById('corrigir-cpf-fechar').click() }">
             <div class="flex min-h-full items-start sm:items-center justify-center p-0 sm:p-4">
-                <div data-mp-caixa class="relative w-full max-w-md bg-white mc-caixa mc-caixa--centro shadow-2xl flex flex-col" style="max-height: 88vh">
+                <div data-mp-caixa class="relative w-full bg-white mc-caixa mc-caixa--centro shadow-2xl flex flex-col" style="max-height: 88vh">
                     <x-modal-cabecalho titulo="Corrigir CPF do cadastro" :alca="false" fecharId="corrigir-cpf-fechar"
                                        subtitulo="Use somente quando o documento foi digitado errado ao criar este alvo." />
 
@@ -857,7 +857,7 @@
         #alvo-dados-proximo { background-color: var(--ui-action-solido) !important; }
         @media (max-width: 767px) { .modal-linha-botoes > #alvo-dados-proximo { flex: 1; } }
     </style>
-    <x-modal-painel id="modal-alvo-dados" data-modal-linha largura="720px" :z="55"
+    <x-modal-painel id="modal-alvo-dados" data-modal-linha tamanho="media" :z="55"
                     fechar-id="alvo-dados-fechar" fundo="confirma" :esc-externo="true">
         {{-- O ASSUNTO da janela é a pessoa, não a categoria: o nome era `text-sm font-bold` abaixo de
              um rótulo cinza que pesava igual. O propósito desceu para o subtítulo, junto do progresso
@@ -924,7 +924,7 @@
     <div id="modal-excluir-plano" class="fixed inset-0 z-[60] hidden">
         <div class="absolute inset-0 bg-black/50" id="modal-excluir-backdrop"></div>
         <div class="absolute inset-0 flex items-center justify-center p-4">
-            <div class="relative w-full max-w-sm bg-white mc-caixa mc-caixa--centro shadow-2xl">
+            <div class="relative w-full bg-white mc-caixa mc-caixa--centro shadow-2xl">
                 {{-- O X aciona o "Cancelar" existente: um handler só para desistir. --}}
                 <x-modal-cabecalho titulo="Excluir plano?" :alca="false"
                                    fechar="document.getElementById('excluir-plano-cancelar').click()" />
@@ -961,7 +961,7 @@
         <div class="absolute inset-0 bg-black/50" id="modal-sem-alvo-backdrop"></div>
         <div class="absolute inset-0 overflow-y-auto">
             <div class="flex min-h-full items-center justify-center p-4">
-                <div class="relative w-full max-w-md mc-caixa mc-caixa--centro bg-white shadow-2xl">
+                <div class="relative w-full mc-caixa mc-caixa--centro bg-white shadow-2xl">
                     {{-- Título preenchido pelo JS (`#modal-sem-alvo-titulo`); o X aciona o fundo. --}}
                     <x-modal-cabecalho titulo="Falta um CPF" titulo-id="modal-sem-alvo-titulo" :alca="false"
                                        fechar="document.getElementById('modal-sem-alvo-backdrop').click()" />
@@ -1035,7 +1035,7 @@
     <div id="modal-aviso" class="fixed inset-0 z-[70] hidden">
         <div class="absolute inset-0 bg-black/50" id="modal-aviso-backdrop"></div>
         <div class="absolute inset-0 flex items-center justify-center p-4">
-            <div class="relative w-full max-w-md bg-white mc-caixa mc-caixa--centro shadow-2xl">
+            <div class="relative w-full bg-white mc-caixa mc-caixa--centro shadow-2xl">
                 {{-- Título preenchido pelo JS (`#modal-aviso-titulo`). O ícone de TOM (alerta/sucesso)
                      fica no corpo: é ele que diferencia "travou" de "pronto". --}}
                 <x-modal-cabecalho titulo="Não foi possível continuar" titulo-id="modal-aviso-titulo" :alca="false"

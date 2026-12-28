@@ -10,8 +10,7 @@
 // Ao fechar, a gaveta sai do endereço (history.replaceState): ?gaveta=<id> e as chaves de
 // data-parametros (ex.: ?plano=, ?conversa=). Sem isso, o back() de um formulário de outra gaveta
 // voltaria para a URL antiga, reabriria esta e, na conversa da Clara, gravaria outra leitura.
-// Confirmação: data-confirmar="<pergunta>" no formulário ou no botão que envia (o do botão vence)
-// abre um confirm() antes do envio; recusado, o envio não sai.
+// Confirmação antes do envio: data-confirmar, no confirmar.js.
 (() => {
     const raiz = document.documentElement;
     const corpo = document.body;
@@ -94,13 +93,6 @@
         chaves.forEach((chave) => url.searchParams.delete(chave));
         if (url.search !== antes) history.replaceState(history.state, "", url.pathname + url.search + url.hash);
     }, true);
-
-    document.addEventListener("submit", (evento) => {
-        const form = evento.target;
-        if (!(form instanceof HTMLFormElement)) return;
-        const pergunta = evento.submitter?.getAttribute("data-confirmar") || form.getAttribute("data-confirmar");
-        if (pergunta && !window.confirm(pergunta)) evento.preventDefault();
-    });
 
     aplicarTema(raiz.classList.contains("dark"));
     abrirGaveta(corpo.dataset.gavetaAberta || new URLSearchParams(location.search).get("gaveta"));

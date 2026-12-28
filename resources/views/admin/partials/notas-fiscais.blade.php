@@ -38,7 +38,7 @@
                 @endforeach
                 @if (($nota['status'] ?? '') === 'AUTHORIZED')
                     <form class="adm-form" method="POST" action="{{ route('app.admin.notas-fiscais.cancelar', $nota['id']) }}"
-                        onsubmit="return confirm('Pedir o cancelamento definitivo desta nota à prefeitura?')">
+                        data-confirmar="Pedir o cancelamento definitivo desta nota à prefeitura?">
                         @csrf
                         <input type="hidden" name="_gaveta" value="notas-fiscais">
                         <label>Motivo <input name="motivo" maxlength="200" minlength="5" required></label>

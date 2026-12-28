@@ -92,7 +92,7 @@
                 data-processos-drawer="1"
                 titulo="Colar vários processos"
                 subtitulo="Cole a lista como estiver. Conferimos na hora, sem cobrar."
-                largura="640px"
+                tamanho="media"
                 fechar-id="btn-fechar-lote-cnj"
                 :esc-externo="true"
                 fundo="confirma">

@@ -293,8 +293,8 @@ window.registrarValorSvr = window.registrarValorSvr || function (evento, form) {
     return false;
 };
 
-window.removerValorSvr = window.removerValorSvr || function (botao) {
-    if (!window.confirm('Remover o valor ' + (botao.dataset.svrRotulo || '') + '?')) {
+window.removerValorSvr = window.removerValorSvr || async function (botao) {
+    if (!await window.confirmarAcao('Remover o valor ' + (botao.dataset.svrRotulo || '') + '?', 'Remover Valor')) {
         return;
     }
     botao.disabled = true;
