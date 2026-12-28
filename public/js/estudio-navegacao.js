@@ -1,5 +1,30 @@
 (() => {
     "use strict";
+    // A folha pode ser criada após a navegação para a tela. Só o puxador
+    // captura o gesto, preservando a rolagem da lista de ações.
+    document.addEventListener("pointerdown", evento => {
+        const titulo = evento.target.closest("dialog.odFolha[open] > h2");
+        if (!titulo || !evento.isPrimary || evento.button !== 0) return;
+        const folha = titulo.parentElement;
+        const inicio = evento.clientY;
+        titulo.setPointerCapture(evento.pointerId);
+        function mover(e) {
+            if (e.pointerId !== evento.pointerId) return;
+            folha.style.translate = "0 " + Math.max(0, e.clientY - inicio) + "px";
+        }
+        function terminar(e) {
+            if (e.pointerId !== evento.pointerId) return;
+            titulo.removeEventListener("pointermove", mover);
+            titulo.removeEventListener("pointerup", terminar);
+            titulo.removeEventListener("lostpointercapture", terminar);
+            folha.style.removeProperty("translate");
+            if (e.type === "pointerup" && e.clientY - inicio >= 48) folha.close();
+        }
+        titulo.addEventListener("pointermove", mover);
+        titulo.addEventListener("pointerup", terminar);
+        titulo.addEventListener("lostpointercapture", terminar);
+    });
+
     const paths = {
         pause: "M8 5h2v14H8zM14 5h2v14h-2z",
         play: "M7 4v16l13-8Z",

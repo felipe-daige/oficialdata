@@ -11,6 +11,7 @@ const icone = '<svg aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="4" wid
 const html = `<!doctype html><html lang="pt-BR"><meta charset="utf-8">
 <link rel="stylesheet" href="/css/estudio-base.css">
 <link rel="stylesheet" href="/css/estudio-navegacao.css">
+<script defer src="/js/estudio-navegacao.js"></script>
 <style>
 :root { --rail: 0px }
 article { max-width: 1060px; padding: 24px 16px 100px; margin: auto }
@@ -52,9 +53,10 @@ h2 { font: var(--od-bloco) }
 </article>
 <div class="odBarraCelular"><button class="odBotao" commandfor="acoes" command="show-modal">Mais Ações</button>
 <button class="odBotao principal">${mais} Investigar</button></div>
-<dialog class="odFolha" id="acoes" aria-label="Mais Ações">
+<dialog class="odFolha" id="acoes" aria-labelledby="folhaTitulo" closedby="any">
+<h2 id="folhaTitulo">Mais Ações</h2>
 <button>${icone}Gerar PDF</button><button>${mais}Adicionar a um Caso</button>
-<button commandfor="acoes" command="close">Fechar</button></dialog>
+</dialog>
 </body></html>`;
 
 const browser = await chromium.launch();
@@ -73,6 +75,7 @@ try {
         await page.setViewportSize({ width, height: celular ? 844 : 900 });
         for (const tema of ["claro", "escuro"]) {
             await page.evaluate(dark => document.body.classList.toggle("dark", dark), tema === "escuro");
+            await page.evaluate(() => Promise.allSettled(document.getAnimations().map(a => a.finished)));
             const altura = celular ? 48 : 44;
             const falhas = await page.evaluate(altura => {
                 const erros = [];
@@ -81,7 +84,7 @@ try {
                     const css = getComputedStyle(el);
                     if (parseFloat(css.fontSize) < 14 ||
                         ![400, 600, 700].includes(+css.fontWeight) &&
-                        !(+css.fontWeight === 500 && el.matches(".odAba[aria-current], .odPilula[aria-pressed=true]"))) erros.push(el.outerHTML);
+                        !(+css.fontWeight === 500 && el.matches(".odAba, .odPilula"))) erros.push(el.outerHTML);
                 }
                 for (const el of document.querySelectorAll(".odBotao, .odPilula, .odLink, .odCampo, .odChave")) {
                     if (el.offsetHeight &&
@@ -94,6 +97,22 @@ try {
             const traco = seletor => page.locator(seletor).evaluate(el => getComputedStyle(el, "::after").height);
             assert.equal(await traco(".odAba[aria-current]"), "3px");
             assert.equal(await traco(".odPilula[aria-pressed=true]"), "auto");
+            const abas = page.locator(".odAbas");
+            const aba = abas.locator(".odAba").first();
+            const selecionada = page.locator(".odPilula[aria-pressed=true]");
+            assert.equal(await selecionada.evaluate(el => getComputedStyle(el).backgroundColor),
+                tema === "claro" ? "rgb(226, 235, 250)" : "rgb(27, 52, 87)");
+            assert.equal(await aba.evaluate(el => getComputedStyle(el).fontWeight), "600");
+            if (celular) {
+                assert.equal(await aba.evaluate(el => getComputedStyle(el).flexDirection), "row");
+                assert.equal(await abas.evaluate(el => new Set([...el.children].map(a => a.offsetTop)).size), 1);
+                assert.ok(await abas.evaluate(el => el.scrollWidth > el.clientWidth));
+                await abas.evaluate(el => el.classList.add("colunas"));
+                assert.equal(await aba.evaluate(el => getComputedStyle(el).flexDirection), "column");
+                assert.equal(await abas.evaluate(el => new Set([...el.children].map(a => a.offsetWidth)).size), 1);
+                await page.screenshot({ path: `${pasta}/colunas-${tema}.png`, fullPage: true });
+                await abas.evaluate(el => el.classList.remove("colunas"));
+            }
             const chave = page.getByRole("switch");
             await chave.evaluate(el => el.setAttribute("aria-checked", "false"));
             await page.evaluate(() => window.scrollTo(0, 0));
@@ -101,14 +120,27 @@ try {
             await chave.evaluate(el => el.setAttribute("aria-checked", "true"));
             await page.locator(".odCampo").focus();
             await page.locator("article .odBotao.principal").hover();
-            await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished)));
+            await page.evaluate(() => Promise.allSettled(document.getAnimations().map(a => a.finished)));
             if (celular) await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
             await page.screenshot({ path: `${pasta}/estados-${width}-${tema}.png` });
             if (celular) {
-                await page.getByText("Mais Ações").click();
+                const abrir = page.getByRole("button", { name: "Mais Ações" });
+                await abrir.click();
                 await page.getByRole("dialog").waitFor();
-                await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished)));
+                await page.evaluate(() => Promise.allSettled(document.getAnimations().map(a => a.finished)));
                 await page.screenshot({ path: `${pasta}/folha-${tema}.png` });
+                await page.mouse.click(40, 30);
+                const folha = page.getByRole("dialog");
+                await folha.waitFor({ state: "hidden" });
+                await abrir.click();
+                await page.evaluate(() => Promise.allSettled(document.getAnimations().map(a => a.finished)));
+                const titulo = await page.locator("#folhaTitulo").boundingBox();
+                await page.mouse.move(195, titulo.y + 2);
+                await page.mouse.down();
+                await page.mouse.move(195, titulo.y + 80, { steps: 5 });
+                await page.mouse.up();
+                await folha.waitFor({ state: "hidden" });
+                await abrir.click();
                 await page.keyboard.press("Escape");
                 await page.getByRole("dialog").waitFor({ state: "hidden" });
             }
