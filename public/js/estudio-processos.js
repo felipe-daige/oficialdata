@@ -876,7 +876,7 @@ function compromissosPendentes(n, linhas = null) {
     if (linhas) return repetir(n, j => `<div class="dayTask compact" aria-hidden="true">
         <button type="button" class="taskTime" tabindex="-1">${barra(38)}</button>
         <button type="button" class="taskName" tabindex="-1" style="--cat:var(--edge)"><b>${linhasPendentes(linhas[j], j % 2 ? "66%" : "83%")}</b><small>${barra("52%")}</small></button>
-        <span class="complete ib"></span></div>`);
+        <span class="odBotao icone ib complete"></span></div>`);
     return repetir(n, j => linha(caixa(32) + `<span class="es-texto">${barra(j % 2 ? "66%" : "83%")}${barra("45%", 9)}</span>`, "dayTask compact"));
 }
 // Uma barra por linha do texto da última resposta. A última linha é mais curta.

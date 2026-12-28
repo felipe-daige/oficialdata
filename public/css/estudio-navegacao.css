@@ -460,9 +460,11 @@ body:not(.expanded) #rail :is(span, strong) { display: none; }
 }
 
 @media (max-width: 820px) {
-    #studioHeader:has(.acompanhar) #studioHeading :is(.studioHome, .studioBack),
-    #studioHeader:has(.acompanhar) #buscarNoEstudio { display: none; }
-    #studioActions > .acompanhar {
+    /* No celular o principal da tela desce para uma barra fixa, e o topo fica com o título inteiro. */
+    #studioHeader:has(.principalEmbaixo) #studioHeading :is(.studioHome, .studioBack),
+    #studioHeader:has(.principalEmbaixo) #buscarNoEstudio { display: none; }
+    body:has(#studioActions > .principalEmbaixo) .workspace { padding-bottom: calc(64px + max(12px, env(safe-area-inset-bottom))); }
+    #studioActions > .principalEmbaixo {
         position: fixed;
         bottom: max(12px, env(safe-area-inset-bottom));
         left: 14px;
@@ -472,8 +474,8 @@ body:not(.expanded) #rail :is(span, strong) { display: none; }
         font-size: 16px;
         white-space: nowrap;
     }
-    #studioActions > .acompanhar:focus-visible { outline-offset: 3px; }
+    #studioActions > .principalEmbaixo:focus-visible { outline-offset: 3px; }
 }
 @media (max-width: 374px) {
-    #studioActions > .acompanhar { font-size: 14px; }
+    #studioActions > .principalEmbaixo { font-size: 14px; }
 }

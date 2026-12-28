@@ -349,7 +349,8 @@ async function testarCarteiraPessoas({ page, segurar, capturar, medir, width }) 
         const espera = await capturar("carteira-pessoas", ".peoplePane");
         assert.equal(await page.locator(".peoplePane .peopleList .personLink").count(), 8);
         carteira();
-        await page.locator(".peoplePane button.personLink").first().waitFor();
+        // A espera repete as pessoas com o mesmo botão, inerte: só a lista real encerra a espera.
+        await page.locator("#content:not([aria-busy]) .peoplePane button.personLink:not([aria-hidden])").first().waitFor();
         medir("carteira-pessoas", espera, await capturar("carteira-pessoas", ".peoplePane", true));
     }
     const filtro = segurar("/carteira");
@@ -771,6 +772,9 @@ function textosVisiveis(raiz, carregada) {
             const trechos = carregada && el.closest("#studioActions, #summary")
                 ? texto.split(/(?<=\()[\d.]+(?=\))|\s+[\d.,]+ [KMGT]?B$|\s+·$/) : [texto];
             for (const trecho of trechos) if (trecho) textos.push({ tipo, texto: trecho });
+        } else if (el.matches("button[aria-label], a[aria-label]") && !el.innerText.trim()) {
+            // No celular, a ação do topo fica só com o ícone: vale o nome dela.
+            textos.push({ tipo: "ação", texto: el.getAttribute("aria-label") });
         } else if (el.matches("input:placeholder-shown")) {
             textos.push({ tipo: "busca", texto: el.placeholder });
         } else if (el.matches("select")) {
