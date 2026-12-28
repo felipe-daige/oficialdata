@@ -141,7 +141,7 @@ it('mostra cotação na fila, não permite protocolar antes de aprovar e respeit
     $u = User::factory()->create();
     $p = pedidoTjgoAtendimento($u);
     $admin = User::factory()->create(['is_admin' => true]);
-    $this->actingAs($admin)->get(route('app.admin.index', ['fila' => 'assistido', 'detalhes' => 1]))->assertOk()->assertSee('Precisa de orçamento');
+    $this->actingAs($admin)->get(route('app.admin.index', ['fila' => 'assistido', 'detalhes' => 1]))->assertOk()->assertSee('Precisa de Orçamento');
     $this->post(route('app.admin.atendimento-assistido.protocolar', $p), ['protocolo' => 'TESTE'])->assertStatus(422);
     config()->set('advocacia.fontes_em_manutencao', [$p->tipo]);
     $a = alvoTjgoAtendimento($u, '63112970000107');
@@ -184,7 +184,7 @@ it('renderiza orçamento pendente e aprovado, catálogo e fila com os controles 
     expect($catalogo)->toContain('Solicitar orçamento')->toContain('Sob consulta');
     $admin = User::factory()->create(['is_admin' => true]);
     $fila = $this->actingAs($admin)->get(route('app.admin.index', ['fila' => 'assistido', 'detalhes' => 1]))
-        ->assertOk()->assertSee('Enviar orçamento para aprovação');
+        ->assertOk()->assertSee('Enviar Orçamento para Aprovação');
     $this->actingAs($u)->post(route('app.consulta.tjgo-assistidas.aprovar', $p), [
         'versao' => $o['versao'], 'aceite' => 1,
     ])->assertSessionHasNoErrors();

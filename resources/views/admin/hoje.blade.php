@@ -16,10 +16,7 @@
 
 @if ($temAtendimentos)
     @push('estilos')
-        <link rel="stylesheet" href="/css/estudio-gaveta.css?v={{ filemtime(public_path('css/estudio-gaveta.css')) }}">
-        <link rel="stylesheet" href="/css/estudio-conta.css?v={{ filemtime(public_path('css/estudio-conta.css')) }}">
-        <script defer src="/js/estudio-gaveta.js?v={{ filemtime(public_path('js/estudio-gaveta.js')) }}"></script>
-        <script defer src="/js/suporte-atendimentos.js?v={{ filemtime(public_path('js/suporte-atendimentos.js')) }}"></script>
+        @include('admin.partials.atendimentos-assets')
     @endpush
 @endif
 
@@ -32,9 +29,9 @@
             <section class="bloco" aria-labelledby="hoje-fila">
                 <div class="bt">
                     <span class="ib">@include('admin.partials.icone', ['nome' => 'relogio', 'tamanho' => 20])</span>
-                    <h2 id="hoje-fila">Precisa de você</h2>
+                    <h2 id="hoje-fila">Precisa de Você</h2>
                     @if ($linhas !== [])
-                        <span class="chip {{ $temBloqueante ? 'rs' : 'at' }}">{{ count($linhas) }} {{ count($linhas) === 1 ? 'assunto' : 'assuntos' }}</span>
+                        <span class="chip {{ $temBloqueante ? 'rs' : 'at' }}">{{ count($linhas) }} {{ count($linhas) === 1 ? 'Assunto' : 'Assuntos' }}</span>
                     @endif
                 </div>
                 @forelse ($linhas as $linha)
@@ -52,41 +49,41 @@
                 @endforelse
                 <div class="adm-acoes adm-item">
                     @if ($temAtendimentos)
-                        <a class="odBotao" data-abrir="fila-atendimentos" data-todos data-admin-atendimentos href="{{ route('app.admin.index', ['fila' => 'atendimentos', 'todos' => 1]) }}">Todos os atendimentos</a>
+                        <a class="odBotao" data-admin-atendimentos href="{{ route('app.admin.atendimentos.index', ['situacao' => 'todos']) }}">Todos os Atendimentos</a>
                     @endif
-                    <a class="odBotao" href="{{ route('app.admin.index', ['fila' => 'pendencias', 'detalhes' => 1]) }}">Tarefas da equipe</a>
+                    <a class="odBotao" href="{{ route('app.admin.index', ['fila' => 'pendencias', 'detalhes' => 1]) }}">Tarefas da Equipe</a>
                     <a class="odBotao" href="{{ route('app.admin.index', ['fila' => 'lgpd', 'detalhes' => 1]) }}">Remoções LGPD</a>
-                    <a class="odBotao" href="{{ route('app.admin.index', ['fila' => 'cartorio', 'detalhes' => 1]) }}">Bloqueios de cartório</a>
+                    <a class="odBotao" href="{{ route('app.admin.index', ['fila' => 'cartorio', 'detalhes' => 1]) }}">Bloqueios de Cartório</a>
                 </div>
             </section>
 
             <section class="bloco" aria-label="Números do dia">
                 <div class="nums">
-                    <div><span class="rt">Consultas hoje</span><span class="big">{{ number_format($numeros['consultas'], 0, ',', '.') }}</span></div>
-                    <div><span class="rt">Contas novas, 7 dias</span><span class="big">{{ number_format($numeros['contas'], 0, ',', '.') }}</span></div>
-                    <div><span class="rt">Entrou hoje</span><span class="big">{{ \App\Support\Dinheiro::brl($numeros['entrou']) }}</span></div>
-                    <div><span class="rt">Gasto com provedores hoje</span><span class="big">{{ \App\Support\Dinheiro::brl($numeros['gasto']) }}</span></div>
+                    <div><span class="rt">Consultas Hoje</span><span class="big">{{ number_format($numeros['consultas'], 0, ',', '.') }}</span></div>
+                    <div><span class="rt">Contas Novas, 7 Dias</span><span class="big">{{ number_format($numeros['contas'], 0, ',', '.') }}</span></div>
+                    <div><span class="rt">Entrou Hoje</span><span class="big">{{ \App\Support\Dinheiro::brl($numeros['entrou']) }}</span></div>
+                    <div><span class="rt">Gasto com Provedores Hoje</span><span class="big">{{ \App\Support\Dinheiro::brl($numeros['gasto']) }}</span></div>
                 </div>
                 {{-- A auditoria de receita segue na Central antiga até a Entrega 4 levá-la para Dinheiro. --}}
                 <div class="nums-rodape">
-                    <a class="adm-link" href="{{ route('app.admin.dinheiro', ['gaveta' => 'receita']) }}">Auditoria de receita</a>
+                    <a class="adm-link" href="{{ route('app.admin.dinheiro', ['gaveta' => 'receita']) }}">Auditoria de Receita</a>
                 </div>
             </section>
 
             <section class="bloco" aria-labelledby="hoje-clientes">
                 <div class="bt">
                     <span class="ib">@include('admin.partials.icone', ['nome' => 'equipe', 'tamanho' => 20])</span>
-                    <h2 id="hoje-clientes">Clientes novos</h2>
-                    <a class="odBotao" href="{{ \App\Support\Admin\MenuAdmin::href('clientes') }}">Ver todos</a>
+                    <h2 id="hoje-clientes">Clientes Novos</h2>
+                    <a class="odBotao" href="{{ \App\Support\Admin\MenuAdmin::href('clientes') }}">Ver Todos</a>
                 </div>
                 @forelse ($clientes as $cliente)
                     <div class="ln">
                         <span class="ic">@include('admin.partials.icone', ['nome' => 'predio', 'tamanho' => 20])</span>
                         <div class="tx">
                             <span class="dd">{{ $cliente['nome'] }}</span>
-                            <span class="rt">{{ $cliente['plano'] }} · {{ $cliente['criada'] }}</span>
+                            <span class="rt">{{ $cliente['plano'] }}, {{ $cliente['criada'] }}</span>
                         </div>
-                        <a class="odBotao" href="{{ $cliente['ficha'] }}">Abrir ficha</a>
+                        <a class="odBotao" href="{{ $cliente['ficha'] }}">Abrir Ficha</a>
                     </div>
                 @empty
                     <p class="vazio">Nenhuma conta de cliente ainda.</p>
@@ -99,7 +96,7 @@
                 <div class="bt">
                     <span class="ib">@include('admin.partials.icone', ['nome' => 'tela', 'tamanho' => 20])</span>
                     <h2 id="hoje-fontes">Fontes</h2>
-                    <a class="odBotao" href="{{ route('app.admin.fontes') }}">Ver fontes</a>
+                    <a class="odBotao" href="{{ route('app.admin.fontes') }}">Ver Fontes</a>
                 </div>
                 @if ($fontes)
                     <div class="ln">
@@ -115,9 +112,9 @@
                         <span class="ic">@include('admin.partials.icone', ['nome' => 'okc', 'tamanho' => 20])</span>
                         <div class="tx">
                             <span class="dd">Respondendo</span>
-                            <span class="rt">Robôs próprios e provedores</span>
+                            <span class="rt">Robôs Próprios e Provedores</span>
                         </div>
-                        <span class="chip ok">Em dia</span>
+                        <span class="chip ok">Em Dia</span>
                     </div>
                 @endif
             </section>
@@ -152,7 +149,7 @@
                     @include('admin.partials.fila-trial', ['q' => $q, 'ofertas' => $ofertasTrial, 'gaveta' => $idGaveta, 'duplicados' => $duplicados[$q->id] ?? collect()])
                 @endforeach
                 @slot('rodape')
-                    <a class="odBotao" href="{{ $linha['rota'] }}">Ver todos os pedidos</a>
+                    <a class="odBotao" href="{{ $linha['rota'] }}">Ver Todos os Pedidos</a>
                 @endslot
             @endcomponent
         @elseif (in_array($linha['chave'], ['pendencias-fontes', 'certidoes-quarentena'], true))
@@ -165,7 +162,7 @@
                         <div class="ln">
                             <div class="tx">
                                 <span class="dd">{{ $integracao->nome }}</span>
-                                <span class="rt">{{ \App\Models\IntegracaoStatus::statusLabels()[$integracao->status] ?? $integracao->status }}@if ($integracao->mensagem) · {{ $integracao->mensagem }}@endif</span>
+                                <span class="rt">{{ \App\Models\IntegracaoStatus::statusLabels()[$integracao->status] ?? $integracao->status }}@if ($integracao->mensagem), {{ $integracao->mensagem }}@endif</span>
                             </div>
                             <span class="chip {{ $integracao->status === \App\Models\IntegracaoStatus::STATUS_DEGRADADO ? 'at' : 'rs' }}">{{ $integracao->status === \App\Models\IntegracaoStatus::STATUS_DEGRADADO ? 'Instável' : 'Fora' }}</span>
                         </div>
@@ -184,7 +181,7 @@
                         <div class="ln">
                             <div class="tx">
                                 <span class="dd">{{ in_array($item->tipo, ['consulta', 'assistido'], true) ? \App\Support\NomeFonte::de($item->titulo) : ($item->titulo ?: 'Sem título informado') }}</span>
-                                <span class="rt">{{ $item->titular_nome ?? 'Sem titular vinculado' }} · recebido {{ \App\Support\HoraBr::de($item->recebido) ?? 'sem data' }}@if ($item->retido !== null) · {{ \App\Support\Dinheiro::brl((float) $item->retido) }} retidos @endif</span>
+                                <span class="rt">{{ $item->titular_nome ?? 'Sem Titular Vinculado' }}, recebido {{ \App\Support\HoraBr::de($item->recebido) ?? 'sem data' }}@if ($item->retido !== null), {{ \App\Support\Dinheiro::brl((float) $item->retido) }} retidos @endif</span>
                             </div>
                         </div>
                     @empty

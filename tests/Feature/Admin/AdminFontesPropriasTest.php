@@ -52,9 +52,9 @@ it('mostra os contadores e os estados por extenso', function () {
         'status' => IntegracaoStatus::STATUS_FORA, 'origem' => 'auto']);
 
     $this->actingAs($this->admin)->get(route('app.admin.fontes', ['ver' => 'atencao']))->assertOk()
-        ->assertSee('Funcionando')->assertSee('Acessível, consulta não comprovada')->assertSee('Fora da venda')->assertSee('Sem prova')
-        ->assertSee('Fora pelo breaker')->assertSee('Porta de entrada')->assertSee('Consulta funcional')
-        ->assertSee('Saúde técnica')->assertSee('Falha publicada');
+        ->assertSee('Funcionando')->assertSee('Acessível, Consulta Não Comprovada')->assertSee('Fora da Venda')->assertSee('Sem Prova')
+        ->assertSee('Fora pelo Breaker')->assertSee('Porta de Entrada')->assertSee('Consulta Funcional')
+        ->assertSee('Saúde Técnica')->assertSee('Falha Publicada');
 });
 
 it('preserva os destinos antigos de inventário, atenção e todas as fontes', function () {

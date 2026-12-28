@@ -8,9 +8,13 @@ use App\Models\AssistentePedido;
 use App\Models\ContatoMarketing;
 use App\Models\EventoUso;
 use App\Models\ParecerUso;
+use App\Models\SuporteAtendimento;
+use App\Models\SuporteMensagem;
 use App\Models\User;
 use App\Models\UsuarioEstado;
 use App\Services\SaldoService;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * O que o Analista de uso sabe de uma pessoa, do ponto de vista da LGPD
@@ -47,6 +51,7 @@ class LimpezaLgpdAnalista
         // Assistente: o texto digitado é a conversa da pessoa (inclui documentos de terceiros) e o pedido
         // mascarado é o corpus dela. `users` é anonimizado, nunca apagado, então o cascade das FKs não dispara:
         // as mensagens saem junto com a conversa.
+        $this->apagarAnexosDoSuporte($user);
         AssistentePedido::where('ator_id', $user->id)->delete();
         AssistenteConversa::doAtor($user->id)->delete();
 
@@ -110,5 +115,21 @@ class LimpezaLgpdAnalista
                     'texto' => $p->texto_mascarado, 'intencao' => $p->intencao, 'produto' => $p->produto, 'em' => $iso($p->created_at),
                 ])->all(),
         ];
+    }
+
+    /**
+     * Anexo do Suporte é documento do titular no disco, e nem o cascade apaga arquivo. Só depois do
+     * commit: rollback não pode deixar a linha apontando para um arquivo que já sumiu.
+     */
+    private function apagarAnexosDoSuporte(User $user): void
+    {
+        $mensagens = SuporteMensagem::whereNotNull('anexo')->whereIn('atendimento_id', SuporteAtendimento::query()
+            ->select('id')->where(fn ($q) => $q->where('user_id', $user->id)->orWhere('titular_id', $user->id)));
+        $arquivos = (clone $mensagens)->pluck('anexo')->all();
+        if ($arquivos === []) {
+            return;
+        }
+        $mensagens->update(['anexo' => null, 'anexo_nome' => null]);
+        DB::afterCommit(fn () => Storage::disk('local')->delete($arquivos));
     }
 }

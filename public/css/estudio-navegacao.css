@@ -401,14 +401,16 @@ body:not(.expanded) #rail :is(span, strong) { display: none; }
 }
 @media (max-width: 600px) {
     #studioActions .studioWide, #studioActions .studioSearchLabel { display: none; }
-    #studioActions > .odBotao:has(.studioSearchLabel) { width: var(--od-altura); padding-inline: 0; }
+    /* Ação mais estreita, ou só ícone: com o botão largo o título da tela ficava cortado no celular. */
+    #studioActions > .odBotao { padding-inline: 11px; font-size: 14px; }
+    #studioActions > .odBotao:is(:has(.studioSearchLabel), #history, #allOrders) { width: var(--od-altura); padding-inline: 0; }
     #studioActions .studioShort { display: inline; }
 }
 @media (max-width: 374px) {
     .studioBar { padding-inline: 49px 4px; gap: 4px; }
     body > #menu { left: 4px; }
     #studioActions > :is(button, a):not(.odBotao, .odLink) { padding-inline: 8px; }
-    #studioActions :is([data-act=newPerson], [data-act=new], #history) svg { display: none; }
+    #studioActions :is([data-act=newPerson], [data-act=new]) svg { display: none; }
     /* 320 px: como no desenho do celular, o topo fica com voltar, título, ação, Suporte e tema.
        A busca global e o atalho secundário saem para não cobrir o Voltar. */
     #studioHeader #buscarNoEstudio, #studioActions .studioOpcional,

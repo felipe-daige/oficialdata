@@ -16,17 +16,17 @@
         return mb_strlen($texto) > $conversa['payloadMax'] ? mb_substr($texto, 0, $conversa['payloadMax'])."\n(cortado)" : $texto;
     };
 @endphp
-@component('admin.partials.gaveta', ['id' => 'conversa', 'parametros' => ['conversa'], 'titulo' => $registroConversa->titulo ?: 'Conversa sem título', 'icone' => 'balao', 'larga' => true])
+@component('admin.partials.gaveta', ['id' => 'conversa', 'parametros' => ['conversa'], 'titulo' => $registroConversa->titulo ?: 'Conversa sem Título', 'icone' => 'balao', 'larga' => true])
     <p class="adm-nota">A conversa como a pessoa viu. Documentos aparecem sem máscara, e esta leitura foi registrada na Auditoria.</p>
     <section class="bloco adm-item">
         <div class="adm-dados">
             <div>
                 <span class="rt">Pessoa</span>
-                <strong>{{ $atorConversa?->name ?? 'Usuário removido' }}</strong>
+                <strong>{{ $atorConversa?->name ?? 'Usuário Removido' }}</strong>
                 <span class="rt">{{ implode(', ', array_filter([$atorConversa?->email, 'id '.$registroConversa->ator_id])) }}</span>
             </div>
             @if ((int) $registroConversa->ator_id !== (int) $registroConversa->user_id)
-                <div><span class="rt">Conta</span><strong>{{ $donoConversa?->name ?? 'Conta removida' }}</strong><span class="rt">id {{ $registroConversa->user_id }}</span></div>
+                <div><span class="rt">Conta</span><strong>{{ $donoConversa?->name ?? 'Conta Removida' }}</strong><span class="rt">id {{ $registroConversa->user_id }}</span></div>
             @endif
             <div><span class="rt">Aberta em</span><strong>{{ $horaConversa($registroConversa->created_at) }}</strong></div>
             <div><span class="rt">Turnos</span><strong>{{ $resumoConversa['turnos'] }}</strong><span class="rt">{{ $resumoConversa['incompletas'] }} incompletos</span></div>
@@ -67,10 +67,10 @@
                         $mensagem->rodadas ? $mensagem->rodadas.' '.((int) $mensagem->rodadas === 1 ? 'rodada' : 'rodadas') : null,
                         $mensagem->duracao_ms !== null ? number_format($mensagem->duracao_ms / 1000, 1, ',', '.').' s' : null,
                         $mensagem->modelo,
-                    ])) : 'Custo não medido' }}</p>
+                    ])) : 'Custo Não Medido' }}</p>
                     @if ($cartoes !== [])
                         <details>
-                            <summary>Dados dos cartões</summary>
+                            <summary>Dados dos Cartões</summary>
                             <pre class="sistema-pre">{{ $jsonConversa($cartoes) }}</pre>
                         </details>
                     @endif
@@ -89,8 +89,8 @@
     </ol>
     @slot('rodape')
         @if ($atorConversa)
-            <a class="odBotao" href="{{ route('app.admin.cliente', $atorConversa->id) }}">Ficha da pessoa</a>
+            <a class="odBotao" href="{{ route('app.admin.cliente', $atorConversa->id) }}">Ficha da Pessoa</a>
         @endif
-        <a class="odBotao" href="{{ route('app.admin.sistema', ['gaveta' => 'clara']) }}">Todas as conversas</a>
+        <a class="odBotao" href="{{ route('app.admin.sistema', ['gaveta' => 'clara']) }}">Todas as Conversas</a>
     @endslot
 @endcomponent

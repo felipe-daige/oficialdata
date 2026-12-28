@@ -1,5 +1,5 @@
 {{-- Gaveta entrar: entrar como o dono em modo de leitura (app.admin.usuarios.impersonar), com motivo. --}}
-@component('admin.partials.gaveta', ['id' => 'entrar', 'titulo' => 'Entrar como cliente', 'icone' => 'equipe'])
+@component('admin.partials.gaveta', ['id' => 'entrar', 'titulo' => 'Entrar como Cliente', 'icone' => 'equipe'])
     <form class="adm-form" id="form-entrar" method="post" action="{{ route('app.admin.usuarios.impersonar', $dono->id) }}">
         @csrf
         <input type="hidden" name="_gaveta" value="entrar">
@@ -8,6 +8,6 @@
     </form>
     @slot('rodape')
         <button type="button" class="odBotao" data-fechar>Cancelar</button>
-        <button type="submit" class="odBotao principal" form="form-entrar">Entrar como cliente</button>
+        <button type="submit" class="odBotao principal" form="form-entrar">Entrar como Cliente</button>
     @endslot
 @endcomponent

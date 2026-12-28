@@ -52,7 +52,7 @@ class FilaHoje
         if ($atendimentos > 0) {
             $linhas[] = [
                 'chave' => 'atendimentos',
-                'rotulo' => $atendimentos.($atendimentos === 1 ? ' atendimento' : ' atendimentos'),
+                'rotulo' => $atendimentos.($atendimentos === 1 ? ' Atendimento' : ' Atendimentos'),
                 'detalhe' => 'Clientes esperando resposta da equipe',
                 'quantidade' => $atendimentos,
                 'bloqueante' => false,

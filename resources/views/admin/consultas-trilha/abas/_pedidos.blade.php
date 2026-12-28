@@ -10,12 +10,12 @@
                     @foreach($emAndamento as $voo)
                         <li data-em-andamento="{{ $voo->id }}">
                             <a href="{{ route('app.admin.consultas', ['lote' => $voo->id]) }}" data-no-active class="font-mono hover:underline">#{{ $voo->id }}</a>
-                            @if($voo->produto)· <strong>{{ $voo->produto }}</strong>@endif
+                            @if($voo->produto)<span class="adm-sep">,</span> <strong>{{ $voo->produto }}</strong>@endif
 
-                            · {{ $voo->concluidos }} de {{ $voo->total }} alvos · {{ $voo->fontes }} {{ $voo->fontes === 1 ? 'fonte' : 'fontes' }}
-                            · <a href="{{ route('app.admin.consultas', ['gaveta' => 'trilha'] + ['user' => $voo->user_id]) }}" data-no-active class="hover:underline" title="{{ $voo->user_email }}">{{ $voo->user_nome }}</a>
-                            · {{ Dinheiro::brl($voo->cobrado) }} cobrado
-                            · <span @if($voo->minutos >= 30) style="color:var(--ui-tint-amber-text)" @endif title="Pedido em {{ $_fmt($voo->criado_em, 'd/m H:i') }}">há {{ $voo->minutos }} min</span>
+                            <span class="adm-sep">,</span> {{ $voo->concluidos }} de {{ $voo->total }} alvos, {{ $voo->fontes }} {{ $voo->fontes === 1 ? 'fonte' : 'fontes' }}
+                            <span class="adm-sep">,</span> <a href="{{ route('app.admin.consultas', ['gaveta' => 'trilha'] + ['user' => $voo->user_id]) }}" data-no-active class="hover:underline" title="{{ $voo->user_email }}">{{ $voo->user_nome }}</a>
+                            <span class="adm-sep">,</span> {{ Dinheiro::brl($voo->cobrado) }} cobrado
+                            <span class="adm-sep">,</span> <span @if($voo->minutos >= 30) style="color:var(--ui-tint-amber-text)" @endif title="Pedido em {{ $_fmt($voo->criado_em, 'd/m H:i') }}">há {{ $voo->minutos }} min</span>
                         </li>
                     @endforeach
                 </ul>

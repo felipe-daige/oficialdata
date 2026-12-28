@@ -9,7 +9,7 @@
 @endphp
 
 @section('acao')
-    <a class="secondary" href="{{ $voltarCaso }}">Voltar ao Caso</a>
+    <a class="odBotao" href="{{ $voltarCaso }}">Voltar ao Caso</a>
 @endsection
 
 @section('resumo')
@@ -49,8 +49,8 @@
                 <p class="nota">{{ $ia['recusadas'] === 1 ? 'Uma frase da IA citava número' : $ia['recusadas'].' frases da IA citavam números' }} fora do dossiê e já foram apagadas.</p>
             @endif
             <div class="botoes">
-                <button type="submit" name="acao" value="revisei" class="primary">Revisei, Gerar o Dossiê</button>
-                <button type="submit" name="acao" value="sem_revisar" class="secondary">Gerar sem Revisar</button>
+                <button type="submit" name="acao" value="revisei" class="odBotao principal">Revisei, Gerar o Dossiê</button>
+                <button type="submit" name="acao" value="sem_revisar" class="odBotao">Gerar sem Revisar</button>
             </div>
         </form>
     @elseif ($aberto)
@@ -69,7 +69,7 @@
                 <span><b>Incluir Leitura com IA</b><br><small>Síntese, hipóteses de trabalho e próximos passos, escritos só a partir do dossiê. Você revisa o texto antes de o PDF sair.</small></span>
             </label>
             <div class="botoes">
-                <button type="submit" class="primary">Gerar Dossiê ({{ $preco > 0 ? \App\Support\Dinheiro::brl($preco) : 'Incluso no Plano' }})</button>
+                <button type="submit" class="odBotao principal">Gerar Dossiê ({{ $preco > 0 ? \App\Support\Dinheiro::brl($preco) : 'Incluso no Plano' }})</button>
             </div>
         </form>
     @endif
@@ -88,8 +88,8 @@
                         <small>{{ number_format((int) $p->paginas, 0, ',', '.') }} páginas{{ array_key_exists('ia', $p->opcoes ?? []) && ($p->opcoes['ia'] ?? null) ? ', com Leitura com IA' : '' }}</small>
                     </div>
                     <div class="reportActions">
-                        <a class="secondary" href="{{ route('app.investigacao.dossie.baixar', ['id' => $caso->id, 'pedido' => $p->id, 'formato' => 'pdf']) }}">Baixar PDF</a>
-                        <a class="secondary" href="{{ route('app.investigacao.dossie.baixar', ['id' => $caso->id, 'pedido' => $p->id]) }}">Baixar ZIP</a>
+                        <a class="odBotao" href="{{ route('app.investigacao.dossie.baixar', ['id' => $caso->id, 'pedido' => $p->id, 'formato' => 'pdf']) }}">Baixar PDF</a>
+                        <a class="odBotao" href="{{ route('app.investigacao.dossie.baixar', ['id' => $caso->id, 'pedido' => $p->id]) }}">Baixar ZIP</a>
                     </div>
                 </article>
             @endforeach

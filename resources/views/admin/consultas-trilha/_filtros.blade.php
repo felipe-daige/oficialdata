@@ -39,9 +39,9 @@
                        style="border:1px solid var(--ui-border)" class="auth-control mt-1 w-full rounded text-sm px-2">
             </label>
             <label class="block" style="flex:1 1 14rem">
-                <span class="text-sm font-semibold adm-secundario">Alvo ou e-mail</span>
+                <span class="text-sm font-semibold adm-secundario">Alvo ou E-mail</span>
                 <input type="text" name="q" value="{{ $filtros['q'] ?? '' }}"
-                       placeholder="{{ $aba === 'processos' ? 'Número do processo, OAB, parte ou e-mail' : 'CNPJ, razão social ou e-mail' }}"
+                       placeholder="{{ $aba === 'processos' ? 'Número do Processo, OAB, Parte ou E-mail' : 'CNPJ, Razão Social ou E-mail' }}"
                        style="border:1px solid var(--ui-border)" class="auth-control mt-1 w-full rounded text-sm px-2">
             </label>
             @if($aba === 'processos')
@@ -61,7 +61,7 @@
                 <span class="text-sm font-semibold adm-secundario">Situação</span>
                 <select name="monitoramento_situacao" style="border:1px solid var(--ui-border)" class="auth-control mt-1 w-full rounded text-sm">
                     <option value="">Todas</option>
-                    @foreach(['ativo' => 'Em monitoramento', 'pausado' => $aba === 'certidoes' ? 'Pausadas' : 'Pausados', 'encerrado' => $aba === 'certidoes' ? 'Encerradas' : 'Encerrados'] as $_valor => $_nome)
+                    @foreach(['ativo' => 'Em Monitoramento', 'pausado' => $aba === 'certidoes' ? 'Pausadas' : 'Pausados', 'encerrado' => $aba === 'certidoes' ? 'Encerradas' : 'Encerrados'] as $_valor => $_nome)
                         <option value="{{ $_valor }}" @selected(($filtros['monitoramento_situacao'] ?? '') === $_valor)>{{ $_nome }}</option>
                     @endforeach
                 </select>
@@ -69,17 +69,17 @@
             @endif
             @if($aba === 'fora')
             <label class="block" style="flex:0 0 11rem">
-                <span class="text-sm font-semibold adm-secundario">Quem pediu</span>
+                <span class="text-sm font-semibold adm-secundario">Quem Pediu</span>
                 <select name="execucao" style="border:1px solid var(--ui-border)" class="auth-control mt-1 w-full rounded text-sm">
                     <option value="">Todos</option>
-                    <option value="sem_cliente" @selected(($filtros['execucao'] ?? '') === 'sem_cliente')>Só sem cliente</option>
+                    <option value="sem_cliente" @selected(($filtros['execucao'] ?? '') === 'sem_cliente')>Só sem Cliente</option>
                 </select>
             </label>
             @endif
             {{-- O raro fica guardado: código do provedor é pergunta de suporte, não de todo dia. --}}
             @if(in_array($aba, ['pedidos', 'certidoes'], true))
             <details class="trilha-mais-filtros"{{ filled($filtros['codigo'] ?? null) ? ' open' : '' }}>
-                <summary class="auth-control text-sm">Mais filtros</summary>
+                <summary class="auth-control text-sm">Mais Filtros</summary>
                 <label class="block trilha-mais-filtros__campo">
                     <span class="text-sm font-semibold adm-secundario">Código</span>
                     <input type="text" name="codigo" value="{{ $filtros['codigo'] ?? '' }}" placeholder="620"

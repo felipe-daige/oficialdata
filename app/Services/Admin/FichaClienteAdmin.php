@@ -281,7 +281,7 @@ final class FichaClienteAdmin
                 $outros = max(0, (int) $lote->total_participantes - 1);
                 $fontes = collect((array) $lote->fontes_selecionadas)->map(fn ($chave) => NomeFonte::de((string) $chave));
                 [$situacao, $cor] = match ($lote->status) {
-                    ConsultaLote::STATUS_PENDENTE, ConsultaLote::STATUS_PROCESSANDO => ['Em andamento', 'at'],
+                    ConsultaLote::STATUS_PENDENTE, ConsultaLote::STATUS_PROCESSANDO => ['Em Andamento', 'at'],
                     ConsultaLote::STATUS_CONCLUIDO, ConsultaLote::STATUS_FINALIZADO => ['Concluída', 'ok'],
                     ConsultaLote::STATUS_ERRO => ['Erro', 'rs'],
                     default => [ucfirst((string) $lote->status), 'ci'],
@@ -296,7 +296,7 @@ final class FichaClienteAdmin
 
                 return [
                     'titulo' => ($alvo ?: 'Consulta nº '.$lote->id).($outros > 0 ? ' e mais '.$outros : ''),
-                    'detalhe' => implode(' · ', $partes),
+                    'detalhe' => implode(', ', $partes),
                     'situacao' => $situacao,
                     'cor' => $cor,
                 ];
@@ -316,7 +316,7 @@ final class FichaClienteAdmin
             ->map(fn (AssistenteConversa $c) => [
                 'id' => (int) $c->id,
                 'titulo' => trim((string) $c->titulo) ?: 'Conversa sem título',
-                'detalhe' => (trim($c->ator_nome.' '.$c->ator_sobrenome) ?: ($c->ator_email ?? 'Pessoa removida')).' · '.$this->quando($c->updated_at, $agora),
+                'detalhe' => (trim($c->ator_nome.' '.$c->ator_sobrenome) ?: ($c->ator_email ?? 'Pessoa Removida')).', '.$this->quando($c->updated_at, $agora),
             ])->all();
     }
 
@@ -328,7 +328,7 @@ final class FichaClienteAdmin
             ->limit(self::TRILHA)->get()
             ->map(fn (AdminActionLog $log) => [
                 'acao' => $log->acao_label,
-                'detalhe' => implode(' · ', array_filter([
+                'detalhe' => implode(', ', array_filter([
                     $log->admin ? 'por '.$this->nomeDe($log->admin) : null,
                     (int) $log->target_user_id !== (int) $dono->id && $log->alvo ? 'em '.$this->nomeDe($log->alvo) : null,
                     $this->quando($log->created_at, $agora),

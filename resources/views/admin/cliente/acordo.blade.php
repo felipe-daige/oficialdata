@@ -7,7 +7,7 @@
         ? $assinatura->iniciada_em
         : ($alvo->created_at ?? now());
 @endphp
-@component('admin.partials.gaveta', ['id' => 'acordo', 'parametros' => ['acordo', 'oferta'], 'titulo' => 'Acordo personalizado', 'icone' => 'estrela', 'larga' => true])
+@component('admin.partials.gaveta', ['id' => 'acordo', 'parametros' => ['acordo', 'oferta'], 'titulo' => 'Acordo Personalizado', 'icone' => 'estrela', 'larga' => true])
     @if ($planoPersonalizado)
         <p class="adm-nota">Assentos ocupados: {{ $assentos['usados'] }} de {{ $assentos['inclusos'] }}.</p>
         @if ($assinatura && ! $ehPersonalizado)
@@ -33,10 +33,10 @@
                     <label>
                         Início
                         <input type="datetime-local" name="iniciada_em" value="{{ old('iniciada_em', $inicio->format('Y-m-d\TH:i')) }}">
-                        <span class="block rt mt-1">Conta criada em {{ optional($alvo->created_at)->format('d/m/Y H:i') ?? '-' }}.</span>
+                        <span class="block rt mt-1">Conta Criada em {{ optional($alvo->created_at)->format('d/m/Y H:i') ?? '-' }}.</span>
                     </label>
                     <label>
-                        Assentos extras cobrados
+                        Assentos Extras Cobrados
                         <input type="number" min="0" step="1" name="assentos_extras" value="{{ old('assentos_extras', $ehPersonalizado ? (int) $assinatura->assentos_extras : 0) }}">
                     </label>
                 </div>
@@ -47,7 +47,7 @@
                 <p class="mt-1 rt">O modelo preenche preço, cobrança e cotas. Revise e salve para aplicar.</p>
                 <div class="mt-3 flex flex-wrap gap-3">
                     @foreach(config('ofertas', []) as $chave => $oferta)
-                        <a href="{{ route('app.admin.cliente', ['user' => $alvo->id, 'acordo' => 1, 'oferta' => $chave]) }}" class="odBotao">{{ $oferta['rotulo'] }} · R$ {{ number_format($oferta['mensalidade'], 0, ',', '.') }}</a>
+                        <a href="{{ route('app.admin.cliente', ['user' => $alvo->id, 'acordo' => 1, 'oferta' => $chave]) }}" class="odBotao">{{ $oferta['rotulo'] }}, R$ {{ number_format($oferta['mensalidade'], 0, ',', '.') }}</a>
                     @endforeach
                 </div>
             </div>
@@ -55,12 +55,12 @@
 
             <div class="adm-form">
                 <label>
-                    Motivo (fica na trilha administrativa)
+                    Motivo (Fica na Trilha Administrativa)
                     <input type="text" name="motivo" required minlength="3" maxlength="500" value="{{ old('motivo') }}" placeholder="Ex.: piloto comercial de 30 dias">
                 </label>
 
             </div>
-            <button type="submit" class="odBotao principal">Salvar acordo</button>
+            <button type="submit" class="odBotao principal">Salvar Acordo</button>
         </form>
     @else
         <p class="adm-aviso at">O plano Personalizado precisa estar no catálogo para criar um acordo.</p>

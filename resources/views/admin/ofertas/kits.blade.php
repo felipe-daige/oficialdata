@@ -31,6 +31,6 @@
     </section>
     @slot('rodape')
         <button type="button" class="odBotao" data-fechar>Fechar</button>
-        <a class="odBotao principal" href="{{ route('app.admin.ofertas', ['kit' => 'novo']) }}">@include('admin.partials.icone', ['nome' => 'mais', 'tamanho' => 18]) Criar kit</a>
+        <a class="odBotao principal" href="{{ route('app.admin.ofertas', ['kit' => 'novo']) }}">@include('admin.partials.icone', ['nome' => 'mais', 'tamanho' => 18]) Criar Kit</a>
     @endslot
 @endcomponent

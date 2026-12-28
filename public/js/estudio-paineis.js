@@ -35,7 +35,7 @@
             erro() {
                 frame.remove();
                 alvo.querySelector(".es-documento")?.remove();
-                alvo.insertAdjacentHTML("beforeend", '<div role="alert">Não foi possível abrir a prévia. <button type="button" class="secondary">Tentar novamente</button></div>');
+                alvo.insertAdjacentHTML("beforeend", '<div role="alert">Não foi possível abrir a prévia. <button type="button" class="odBotao">Tentar novamente</button></div>');
                 alvo.querySelector("button").onclick = () => preview(card);
             },
         });
@@ -44,7 +44,7 @@
     // Havendo mais de um, cada ação continua no cartão do próprio arquivo.
     function documentos(corpo) {
         const acoes = [...corpo.querySelectorAll(".file-card")].map(card => ({
-            card, caixa: card.querySelector(".file-actions"), baixar: card.querySelector(".file-actions a.primary"),
+            card, caixa: card.querySelector(".file-actions"), baixar: card.querySelector(".file-actions a[data-baixar]"),
         }));
         function atualizar() {
             if (!corpo.isConnected) return;
@@ -54,7 +54,7 @@
                 if (card.open) preview(card);
                 if (!baixar) continue;
                 const unico = abertos.length === 1 && card.open;
-                baixar.className = unico ? "grande bp" : "primary";
+                baixar.className = unico ? "odBotao principal grande" : "odBotao";
                 if (unico) pe = baixar;
                 else if (baixar.parentElement !== caixa) caixa.prepend(baixar);
             }
@@ -71,7 +71,7 @@
         const form = botao.form;
         form.id = "acao-" + id;
         botao.setAttribute("form", form.id);
-        botao.className = "grande bp";
+        botao.className = "odBotao principal grande";
         EstudioGaveta.pe(botao);
     }
 

@@ -14,7 +14,7 @@
     $padraoSel = (array) $velho($g, 'padrao', (array) ($pergunta->padrao ?? []));
     $porGrupo = collect($fontesCatalogo)->groupBy('grupo');
 @endphp
-@component('admin.partials.gaveta', ['id' => $g, 'parametros' => ['pergunta', 'corrigir'], 'titulo' => $novo ? 'Nova pergunta' : $pergunta->rotulo, 'icone' => 'balao', 'larga' => true])
+@component('admin.partials.gaveta', ['id' => $g, 'parametros' => ['pergunta', 'corrigir'], 'titulo' => $novo ? 'Nova Pergunta' : $pergunta->rotulo, 'icone' => 'balao', 'larga' => true])
     @include('admin.ofertas.erros', ['gaveta' => $g])
     @if ($novo && ($pergunta?->chave ?? '') !== '' && in_array($pergunta->chave, $chavesDerivadas, true))
         <p class="adm-aviso at">Esta pergunta é derivada do catálogo. Salvar com a chave {{ $pergunta->chave }} sobrescreve a derivada com a linha do banco. Revise o eixo antes de salvar.</p>
@@ -33,7 +33,7 @@
             </label>
             <label>Eixo
                 <select name="eixo" required>
-                    <option value="" @selected($eixo === '')>Escolha o eixo</option>
+                    <option value="" @selected($eixo === '')>Escolha o Eixo</option>
                     @foreach ($eixos as $e)
                         <option value="{{ $e }}" @selected($eixo === $e)>{{ $e }}</option>
                     @endforeach
@@ -43,7 +43,7 @@
         <label>Rótulo
             <input type="text" name="rotulo" value="{{ $velho($g, 'rotulo', $pergunta->rotulo ?? '') }}" required maxlength="120">
         </label>
-        <label>Texto da pergunta
+        <label>Texto da Pergunta
             <input type="text" name="texto" value="{{ $velho($g, 'texto', $pergunta->texto ?? '') }}" required maxlength="255">
         </label>
         <div class="adm-dois">
@@ -54,7 +54,7 @@
                     @endforeach
                 </select>
             </label>
-            <label>Tipo de pessoa
+            <label>Tipo de Pessoa
                 <select name="tipo_pessoa">
                     <option value="" @selected($tipoPessoa === '')>Todas</option>
                     <option value="PF" @selected($tipoPessoa === 'PF')>PF</option>
@@ -70,7 +70,7 @@
                 </select>
             </label>
         </div>
-        <label>Resposta quando não entregamos
+        <label>Resposta Quando Não Entregamos
             <textarea name="resposta" rows="3" maxlength="2000">{{ $velho($g, 'resposta', $pergunta->resposta ?? '') }}</textarea>
             <span class="adm-ajuda">Texto falado ao cliente pela Clara. Sem emoji.</span>
         </label>
@@ -95,7 +95,7 @@
         @endif
 
         <fieldset>
-            <legend>Fontes e padrão</legend>
+            <legend>Fontes e Padrão</legend>
             <span class="adm-ajuda">Marque a fonte de tudo o que responde a pergunta e o padrão no que vem marcado de início. Só fonte que entrega hoje entra no padrão.</span>
             <div class="adm-caixas colunas">
                 @foreach ($porGrupo as $grupo => $fontes)
@@ -127,7 +127,7 @@
                 <input type="hidden" name="ativo" value="0">
                 <label class="adm-caixa">
                     <input type="checkbox" name="ativo" value="1" @checked((bool) $velho($g, 'ativo', $pergunta->ativo ?? true))>
-                    <span>Pergunta ativa</span>
+                    <span>Pergunta Ativa</span>
                 </label>
             </div>
         </div>
@@ -138,12 +138,12 @@
             <form method="POST" action="{{ route('app.admin.perguntas.destroy', $pergunta->id) }}" data-confirmar="Excluir a pergunta {{ $pergunta->chave }}? Se existir uma derivada com a mesma chave, ela volta a valer.">
                 @csrf
                 <input type="hidden" name="_gaveta" value="{{ $g }}">
-                <button type="submit" class="odBotao perigo">Excluir pergunta</button>
+                <button type="submit" class="odBotao perigo">Excluir Pergunta</button>
             </form>
         </div>
     @endunless
     @slot('rodape')
         <a class="odBotao" href="{{ route('app.admin.ofertas', ['gaveta' => 'perguntas']) }}">Cancelar</a>
-        <button type="submit" class="odBotao principal" form="form-pergunta">Salvar pergunta</button>
+        <button type="submit" class="odBotao principal" form="form-pergunta">Salvar Pergunta</button>
     @endslot
 @endcomponent

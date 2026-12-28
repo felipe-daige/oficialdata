@@ -38,10 +38,10 @@ class AuditoriaReceitaService
     public function mrr(): array
     {
         $grupos = [
-            self::CLASSE_CLIENTE => ['rotulo' => 'Clientes pagantes', 'total' => 0.0, 'linhas' => []],
-            self::CLASSE_INTERNA => ['rotulo' => 'Contas internas', 'total' => 0.0, 'linhas' => []],
+            self::CLASSE_CLIENTE => ['rotulo' => 'Clientes Pagantes', 'total' => 0.0, 'linhas' => []],
+            self::CLASSE_INTERNA => ['rotulo' => 'Contas Internas', 'total' => 0.0, 'linhas' => []],
             self::CLASSE_VENCIDA => ['rotulo' => 'Vencidas', 'total' => 0.0, 'linhas' => []],
-            self::CLASSE_SEM_PAGAMENTO => ['rotulo' => 'Sem pagamento confirmado', 'total' => 0.0, 'linhas' => []],
+            self::CLASSE_SEM_PAGAMENTO => ['rotulo' => 'Sem Pagamento Confirmado', 'total' => 0.0, 'linhas' => []],
         ];
 
         $assinaturas = AccountSubscription::query()
@@ -194,7 +194,7 @@ class AuditoriaReceitaService
             // O contrato/tabela pode ter mudado depois da cobrança. MRR vem do valor pago.
             $centavos = (float) $pagamento->valor * 100 / ($assinatura->ciclo === self::CICLO_ANUAL ? 12 : 1);
             $origem = 'pagamento';
-            $sinais[] = 'Pagamento aprovado #'.$pagamento->id.' · '.$pagamento->gatewayNome();
+            $sinais[] = 'Pagamento aprovado #'.$pagamento->id.', '.$pagamento->gatewayNome();
         }
         if ($classe === self::CLASSE_INTERNA) {
             $centavos = 0; // Dinheiro administrativo não compõe nenhum total financeiro.

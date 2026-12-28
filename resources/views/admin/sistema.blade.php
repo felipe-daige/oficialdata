@@ -34,19 +34,19 @@
         (bool) $base['em_andamento'] => ['Carregando', 'az'],
         ! empty($base['pedido']) => ['Pedida', 'az'],
         (bool) ($base['ultima']?->erro ?? null) => ['Falhou', 'rs'],
-        (bool) $base['desatualizada'] => ['Versão nova', 'at'],
-        (bool) $base['versao'] => ['Em dia', 'ok'],
-        default => ['Nunca carregada', 'ci'],
+        (bool) $base['desatualizada'] => ['Versão Nova', 'at'],
+        (bool) $base['versao'] => ['Em Dia', 'ok'],
+        default => ['Nunca Carregada', 'ci'],
     };
     $plural = fn (int $n, string $um, string $varios) => $n.' '.($n === 1 ? $um : $varios);
     $outros = [
         ['armazenamento', 'Armazenamento', 'doc', $disco['disponivel'] ? $disco['usado_formatado'].' de '.$disco['total_formatado'].' usados' : 'Medição do disco indisponível'],
         ['clara', 'Uso da Clara', 'balao', 'Conversas e custo por cliente'],
         ['novidades', 'Novidades', 'estrela', $novidadesPublicadas === 0 ? 'Nenhuma publicada' : $plural($novidadesPublicadas, 'publicada', 'publicadas')],
-        ['rotulos', 'Rótulos processuais', 'tarefa', $rotulosPendentes === 0 ? 'Nomes das movimentações, nada na fila' : $plural($rotulosPendentes, 'aguarda classificação', 'aguardam classificação')],
+        ['rotulos', 'Rótulos Processuais', 'tarefa', $rotulosPendentes === 0 ? 'Nomes das movimentações, nada na fila' : $plural($rotulosPendentes, 'aguarda classificação', 'aguardam classificação')],
         ['mapas', 'Mapas e geolocalização', 'predio', Dinheiro::brl($custoMapas).' neste mês, '.($tetoMapas > 0 ? 'teto de '.Dinheiro::brl($tetoMapas) : 'sem teto')],
         ['cadastro', 'Cadastro', 'equipe', $opcoesCadastro === 0 ? 'Formulário no padrão do código' : $plural($opcoesCadastro, 'opção ativa no formulário', 'opções ativas no formulário')],
-        ['saude-fontes', 'Saúde das fontes', 'alerta', $fontesAMao->isEmpty() ? 'Todas no controle automático' : $plural($fontesAMao->count(), 'fonte com ajuste manual', 'fontes com ajuste manual')],
+        ['saude-fontes', 'Saúde das Fontes', 'alerta', $fontesAMao->isEmpty() ? 'Todas no controle automático' : $plural($fontesAMao->count(), 'fonte com ajuste manual', 'fontes com ajuste manual')],
     ];
 @endphp
 
@@ -57,7 +57,7 @@
                 <div class="bt">
                     <span class="ib">@include('admin.partials.icone', ['nome' => 'escudo', 'tamanho' => 20])</span>
                     <h2 id="sistema-auditoria-titulo">Auditoria</h2>
-                    <a class="odBotao" href="{{ route('app.admin.sistema', ['gaveta' => 'auditoria']) }}" data-abrir="auditoria">Ver tudo</a>
+                    <a class="odBotao" href="{{ route('app.admin.sistema', ['gaveta' => 'auditoria']) }}" data-abrir="auditoria">Ver Tudo</a>
                 </div>
                 @forelse ($auditoriaRecente as $log)
                     <div class="ln">
@@ -75,7 +75,7 @@
             <section class="bloco" aria-labelledby="sistema-bases-titulo">
                 <div class="bt">
                     <span class="ib">@include('admin.partials.icone', ['nome' => 'lista', 'tamanho' => 20])</span>
-                    <h2 id="sistema-bases-titulo">Bases locais</h2>
+                    <h2 id="sistema-bases-titulo">Bases Locais</h2>
                 </div>
                 @if ($bases === null)
                     <p class="vazio">Não foi possível ler as bases locais agora.</p>

@@ -110,7 +110,7 @@ it('a tela do admin abre e mostra o consumo', function () {
         ->get(route('app.admin.sistema', ['gaveta' => 'mapas']))
         ->assertOk()
         ->assertSee('Mapas e geolocalização', false)
-        ->assertSee('Teto de gasto mensal', false);
+        ->assertSee('Teto de Gasto Mensal', false);
 });
 
 it('avisa que sem a chave de servidor nenhuma fachada aparece', function () {

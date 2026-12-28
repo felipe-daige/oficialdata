@@ -1424,10 +1424,10 @@ body {
     .relPreco { grid-area: preco; text-align: right; }
     .relPreco .dado { font-size: 15px; }
     .relPreco s { display: none; }
-    /* A linha inteira é o link Pedir. */
-    .relBotao { position: absolute; inset: 0; min-height: 0; padding: 0; border: 0; border-radius: 0; background: transparent; color: transparent; font-size: 0; }
-    .relBotao:hover { background: color-mix(in srgb, var(--blue) 5%, transparent); }
-    .relBotao:focus-visible { outline-offset: -3px; }
+    /* A linha inteira é o link Pedir. O pai no seletor vence o .odBotao, que carrega depois. */
+    .relPe .relBotao { position: absolute; inset: 0; min-height: 0; padding: 0; border: 0; border-radius: 0; background: transparent; color: transparent; font-size: 0; }
+    .relPe .relBotao:hover { background: color-mix(in srgb, var(--blue) 5%, transparent); }
+    .relPe .relBotao:focus-visible { outline-offset: -3px; }
     .relMeus { margin-top: 24px; }
     .relMeusTopo { flex-wrap: wrap; }
     .relBusca { width: 100%; }

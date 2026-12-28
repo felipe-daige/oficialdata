@@ -150,7 +150,7 @@ it('a tela de tempos abre para admin e fecha para quem não é', function () {
     $admin = User::factory()->create(['is_admin' => true]);
     $this->actingAs($admin)->get(route('app.admin.fontes', ['ver' => 'tempos']))
         ->assertOk()
-        ->assertSee('Tempo por fonte')
+        ->assertSee('Tempo por Fonte')
         ->assertSee('Visualização da matrícula')
         ->assertSee('2 min 5 s');
 

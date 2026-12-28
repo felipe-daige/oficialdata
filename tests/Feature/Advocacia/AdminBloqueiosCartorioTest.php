@@ -61,8 +61,8 @@ it('separa o que já venceu do que ainda bloqueia', function () {
     $this->actingAs(User::factory()->create(['is_admin' => true]))
         ->get(route('app.admin.index', ['fila' => 'cartorio', 'detalhes' => 1]))
         ->assertOk()
-        ->assertSee('Bloqueando agora (0)')
-        ->assertSee('Já liberados pelo tempo');
+        ->assertSee('Bloqueando Agora (0)')
+        ->assertSee('Já Liberados pelo Tempo');
 });
 
 it('libera o bloqueio e devolve a matrícula para venda', function () {

@@ -142,7 +142,7 @@ it('admin abre a ficha do dono com saldo, plano e equipe', function () {
     expect($equipe)->toContain('Dona de Escritório Aurora')->toContain('Dono')
         ->toContain('Bruno Membro')->toContain('Operador');
     expect(fcliTexto(fcliTrecho($html, 'section', 'ficha-plano')))
-        ->toContain('Escritório · R$ 297,00 por mês')->toContain('Em dia')->toContain('Sem acordo personalizado');
+        ->toContain('Escritório, R$ 297,00 por mês')->toContain('Em Dia')->toContain('Sem Acordo Personalizado');
 });
 
 it('sem telefone a ficha não oferece o WhatsApp', function () {
@@ -250,7 +250,7 @@ it('debitar pela gaveta tira do saldo o valor positivo digitado', function () {
 
     $html = $this->actingAs($admin)->get(route('app.admin.cliente', $dono))->assertOk()->getContent();
     $gaveta = fcliTrecho($html, 'dialog', 'saldo-debitar');
-    expect($gaveta)->toContain('Debitar saldo')
+    expect($gaveta)->toContain('Debitar Saldo')
         ->toMatch('/<input\b[^>]*name="valor"[^>]*min="0.01"/')
         ->and($html)->toContain('data-abrir="saldo-debitar"');
 
@@ -272,7 +272,7 @@ it('creditar pela gaveta soma ao saldo o valor digitado', function () {
 
     $html = $this->actingAs($admin)->get(route('app.admin.cliente', $dono))->assertOk()->getContent();
     $gaveta = fcliTrecho($html, 'dialog', 'saldo-creditar');
-    expect($gaveta)->toContain('Creditar saldo')
+    expect($gaveta)->toContain('Creditar Saldo')
         ->toMatch('/<input\b[^>]*name="valor"[^>]*min="0.01"/')
         ->not->toContain('name="operacao"')
         ->and($html)->toContain('data-abrir="saldo-creditar"');
@@ -474,7 +474,7 @@ it('a gaveta de plano preserva as condições do acordo personalizado', function
 
     $html = $this->actingAs($admin)->get(route('app.admin.cliente', $dono))->assertOk()->getContent();
     expect(fcliTexto(fcliTrecho($html, 'section', 'ficha-plano')))->toContain('Parceria Aurora')->toContain('R$ 509,00 por mês')
-        ->toContain('até 03/11/2027')->toContain('Editar acordo');
+        ->toContain('até 03/11/2027')->toContain('Editar Acordo');
 
     $form = fcliFormulario($html, 'assinatura');
     expect($form['dados']['mensalidade_reais'])->toBe('509.00');
@@ -525,8 +525,8 @@ it('números do dia contam o dono e a equipe no dia de São Paulo e o gasto do m
     $html = $this->actingAs(fcliAdmin())->get(route('app.admin.cliente', $dono))->assertOk()->getContent();
     $numeros = fcliTexto(fcliTrecho($html, 'section', 'ficha-numeros'));
 
-    expect($numeros)->toContain('Consultas hoje 2')
-        ->toContain('Gastou no mês R$ 7,00')
+    expect($numeros)->toContain('Consultas Hoje 2')
+        ->toContain('Gastou no Mês R$ 7,00')
         ->toContain('2 consultas pagas');
 });
 
@@ -593,7 +593,7 @@ it('fontes sensíveis marcam as liberadas e a gaveta posta a lista inteira', fun
     $form = fcliFormulario($html, 'fontes-sensiveis');
 
     expect($form['dados']['fontes'] ?? [])->toBe(['titular_telefone'])
-        ->and(fcliTexto(fcliTrecho($html, 'section', 'ficha-acesso')))->toContain('1 liberada');
+        ->and(fcliTexto(fcliTrecho($html, 'section', 'ficha-acesso')))->toContain('1 Liberada');
 });
 
 it('mostra o saldo da conta e links da trilha da conta e da pessoa', function () {
@@ -620,7 +620,7 @@ it('mostra na ficha o caixa do responsável em vez do saldo legado do membro', f
     foreach ([$owner, $member, $internal] as $person) {
         $html = $this->followingRedirects()->get(route('app.admin.cliente', $person))->assertOk()
             ->assertSee('id="pessoa-'.$person->id.'"', false)->getContent();
-        expect(fcliTexto($html))->toContain($person->id === $internal->id ? 'Conta interna' : '123,45')
+        expect(fcliTexto($html))->toContain($person->id === $internal->id ? 'Conta Interna' : '123,45')
             ->not->toContain('888,00')->not->toContain('777,00')->not->toContain('9.999,00');
     }
 });
@@ -638,7 +638,7 @@ it('mostra na ficha o telefone e se a pessoa ou o responsável está bloqueado',
     $celula = fn (User $u) => fcliTexto(fcliTrecho($u->is($livre) ? $outra : $html, 'dialog', 'pessoa-'.$u->id));
 
     expect($celula($owner))->toContain('(67) 98162-5058')->toContain('Bloqueada desde 20/10/2026')
-        ->and($celula($member))->toContain('Sem telefone')->toContain('Ativa')->toContain('Responsável da conta bloqueado')
+        ->and($celula($member))->toContain('Sem telefone')->toContain('Ativa')->toContain('Responsável da Conta Bloqueado')
         ->and($celula($livre))->toContain('(11) 3333-4444')->toContain('Ativa')->not->toContain('bloquead');
     $this->get(route('app.admin.clientes', ['segmento' => 'bloqueadas']))->assertOk()
         ->assertSee(route('app.admin.cliente', $owner), false)

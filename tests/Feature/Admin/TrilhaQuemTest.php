@@ -74,7 +74,7 @@ test('a lista de monitorados diz quem ativou, e a conta de quem', function () {
 
     $html = $this->actingAs($this->admin)->get('/app/admin/consultas?gaveta=trilha&aba=processos')->assertOk()->getContent();
     preg_match('/data-monitoramento-alvo="processo:'.$doMembro->id.'".*?data-col="quem"[^>]*>(.*?)<\/td>/s', $html, $m);
-    expect(preg_replace('/\s+/', ' ', strip_tags($m[1] ?? '')))->toContain('Cecília Assento')->toContain('membro · conta de Mariana Titular');
+    expect(preg_replace('/\s+/', ' ', strip_tags($m[1] ?? '')))->toContain('Cecília Assento')->toContain('membro, conta de Mariana Titular');
     preg_match('/data-monitoramento-alvo="processo:'.$semRegistro->id.'".*?data-col="quem"[^>]*>(.*?)<\/td>/s', $html, $m);
     expect(preg_replace('/\s+/', ' ', strip_tags($m[1] ?? '')))->toContain('Mariana Titular')->toContain('quem ativou não registrado');
 });
@@ -88,7 +88,7 @@ test('fora de pedido diz quem pediu pela atividade da conta no momento da chamad
         'acao' => 'pagina_vista', 'detalhes' => json_encode(['metodo' => 'GET']), 'created_at' => '2026-10-20 15:00:20']);
 
     $this->actingAs($this->admin)->get('/app/admin/consultas?gaveta=trilha&aba=fora&de=2026-10-20&ate=2026-10-20')->assertOk()
-        ->assertSeeText('Cecília Assento')->assertSeeText('membro · conta de Mariana Titular');
+        ->assertSeeText('Cecília Assento')->assertSeeText('membro, conta de Mariana Titular');
 });
 
 test('na linha do pedido, quem pediu e a tela vêm antes do alvo', function () {

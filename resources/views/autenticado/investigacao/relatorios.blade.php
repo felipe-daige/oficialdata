@@ -5,7 +5,7 @@
 @endpush
 
 @section('acao')
-    <a href="#pedidos" class="secondary">Meus Pedidos ({{ $paginacao->total() }})</a>
+    <a href="#pedidos" id="meusPedidos" class="odBotao" aria-label="Meus Pedidos ({{ $paginacao->total() }})" title="Meus Pedidos"><span class="studioWide">Meus Pedidos ({{ $paginacao->total() }})</span><span class="studioShort">Pedidos</span></a>
 @endsection
 
 @section('painel')
@@ -43,7 +43,7 @@
                         @if($cartao['tipo'] === 'checagem')
                             <div class="relPrazo"><p class="rot">Pronto em</p><p class="dado">Até 5 Min</p></div>
                         @endif
-                        <a class="primary relBotao" href="{{ $cartao['href'] }}" aria-label="Pedir {{ $cartao['nome'] }}"
+                        <a class="odBotao relBotao" href="{{ $cartao['href'] }}" aria-label="Pedir {{ $cartao['nome'] }}"
                             @if($cartao['tipo'] === 'checagem') data-checagem data-tribunais="{{ count(\App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::chaves()) }}" aria-haspopup="dialog" @endif>Pedir</a>
                         <span class="relSeta" data-icon="arrow"></span>
                     </div>

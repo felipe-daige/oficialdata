@@ -83,7 +83,7 @@ it('recusa segunda aprovação sem quebrar a tela', function () {
 
 it('ficha do usuário mostra o status do bônus', function () {
     $this->actingAs($this->admin)->get(route('app.admin.cliente', $this->dono))->assertOk()
-        ->assertSee('Pedido de trial')->assertSee('Em análise');
+        ->assertSee('Pedido de Trial')->assertSee('Em análise');
 });
 
 it('marcar reunião sem horário não muda nada', function () {

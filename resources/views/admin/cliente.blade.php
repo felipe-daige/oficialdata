@@ -51,14 +51,14 @@
                 <span class="ib ficha-iniciais" aria-hidden="true">{{ $iniciais }}</span>
                 <div class="ficha-quem">
                     <span class="ficha-nome">{{ $nome }}</span>
-                    <span class="rt">{!! str_replace('@', '<wbr>@', e($dono->email)) !!} · {{ $conta ? 'conta desde' : 'cadastro em' }} {{ $data($desde) }}@if ($documento) · {{ $documento }}@endif</span>
+                    <span class="rt">{!! str_replace('@', '<wbr>@', e($dono->email)) !!}, {{ $conta ? 'conta desde' : 'cadastro em' }} {{ $data($desde) }}@if ($documento), {{ $documento }}@endif</span>
                     <div class="ficha-chips">
                         <span class="chip az">{{ $plano_nome }}</span>
                         @if ($trial['ativo'])
                             <span class="chip at">Trial até {{ $data($trial['expira_em'], 'd/m') }}</span>
                         @endif
                         @if ($api['liberada'])
-                            <span class="chip ok">API liberada</span>
+                            <span class="chip ok">API Liberada</span>
                         @endif
                         @if ($conta)
                             <span class="chip ci">{{ count($equipe) }} {{ count($equipe) === 1 ? 'pessoa' : 'pessoas' }}</span>
@@ -67,13 +67,13 @@
                             <span class="chip rs">Bloqueada</span>
                         @endif
                         <span data-selo-whatsapp class="chip {{ $dono->telefone_verificado_em ? 'ok' : 'at' }}">
-                            {{ $dono->telefone_verificado_em ? 'WhatsApp confirmado' : 'WhatsApp não confirmado' }}
+                            {{ $dono->telefone_verificado_em ? 'WhatsApp Confirmado' : 'WhatsApp Não Confirmado' }}
                         </span>
                         @if ($dono->suspeita_em)
                             <span class="chip rs">Suspeita</span>
                         @endif
                         @if ($dono->deletion_requested_at)
-                            <span class="chip rs">Pediu exclusão</span>
+                            <span class="chip rs">Pediu Exclusão</span>
                         @endif
                         @if ($dono->is_admin)
                             <span class="chip ci">Admin</span>
@@ -89,9 +89,9 @@
                 </div>
                 <div class="ficha-botoes">
                     @if ($podeEntrar)
-                        <button type="button" class="odBotao" data-abrir="entrar">Entrar como cliente</button>
+                        <button type="button" class="odBotao" data-abrir="entrar">Entrar como Cliente</button>
                     @else
-                        <button type="button" class="odBotao" disabled title="{{ $motivoSemEntrar }}">Entrar como cliente</button>
+                        <button type="button" class="odBotao" disabled title="{{ $motivoSemEntrar }}">Entrar como Cliente</button>
                     @endif
                     @if ($whatsapp)
                         <a class="odBotao principal" href="/app/whatsapp?telefone={{ $whatsapp }}">@include('admin.partials.icone', ['nome' => 'whatsapp', 'tamanho' => 18]) Falar no WhatsApp</a>
@@ -103,14 +103,14 @@
                 <div class="nums">
                     <div>
                         <span class="rt">Saldo</span>
-                        <span class="big">{{ $saldo === null ? 'Conta interna' : \App\Support\Dinheiro::brl($saldo) }}</span>
+                        <span class="big">{{ $saldo === null ? 'Conta Interna' : \App\Support\Dinheiro::brl($saldo) }}</span>
                         <div class="ficha-saldo-acoes">
                             <button type="button" class="odBotao" data-abrir="saldo-creditar">Creditar</button>
                             <button type="button" class="odBotao" data-abrir="saldo-debitar">Debitar</button>
                         </div>
                     </div>
                     <div>
-                        <span class="rt">Consultas hoje</span>
+                        <span class="rt">Consultas Hoje</span>
                         <span class="big">{{ number_format($consultas_hoje, 0, ',', '.') }}</span>
                         <span class="rt">
                             @if (! $conta)
@@ -123,7 +123,7 @@
                         </span>
                     </div>
                     <div>
-                        <span class="rt">Gastou no mês</span>
+                        <span class="rt">Gastou no Mês</span>
                         <span class="big">{{ \App\Support\Dinheiro::brl($gasto_mes) }}</span>
                         <span class="rt">{{ $pagas_mes === 0 ? 'nenhuma consulta paga' : number_format($pagas_mes, 0, ',', '.').' '.($pagas_mes === 1 ? 'consulta paga' : 'consultas pagas') }}</span>
                     </div>
@@ -140,12 +140,12 @@
                     <div class="tx">
                         @if ($trial['ativo'])
                             <span class="dd">Trial até {{ $data($trial['expira_em'], 'd/m') }}</span>
-                            <span class="rt">{{ $trial['plano'] ? $trial['dias'].' dias do '.$trial['plano'] : 'Trial legado' }}@if ($trial['inicio']), começou em {{ $data($trial['inicio'], 'd/m') }}@endif</span>
+                            <span class="rt">{{ $trial['plano'] ? $trial['dias'].' dias do '.$trial['plano'] : 'Trial Legado' }}@if ($trial['inicio']), começou em {{ $data($trial['inicio'], 'd/m') }}@endif</span>
                         @elseif ($trial['expira_em'])
-                            <span class="dd">Trial vencido em {{ $data($trial['expira_em']) }}</span>
+                            <span class="dd">Trial Vencido em {{ $data($trial['expira_em']) }}</span>
                             <span class="rt">Para estender, mude a data em Editar</span>
                         @else
-                            <span class="dd">Sem trial</span>
+                            <span class="dd">Sem Trial</span>
                             <span class="rt">O pedido chega em Hoje; aprovado, libera {{ (int) config('trial.validade_dias') }} dias do {{ \App\Support\TrialOferta::plano() }}</span>
                         @endif
                     </div>
@@ -154,8 +154,8 @@
                 @if ($pedidoTrial)
                     <div class="ln">
                         <span class="ic">@include('admin.partials.icone', ['nome' => 'estrela', 'tamanho' => 20])</span>
-                        <div class="tx"><span class="dd">Pedido de trial</span><span class="rt">{{ $pedidoTrial->rotuloStatus() }}</span></div>
-                        <a class="odBotao" href="{{ route('app.admin.index', ['fila' => 'qualificacoes', 'detalhes' => 1, 'pedido' => $pedidoTrial->id]) }}">Abrir pedido</a>
+                        <div class="tx"><span class="dd">Pedido de Trial</span><span class="rt">{{ $pedidoTrial->rotuloStatus() }}</span></div>
+                        <a class="odBotao" href="{{ route('app.admin.index', ['fila' => 'qualificacoes', 'detalhes' => 1, 'pedido' => $pedidoTrial->id]) }}">Abrir Pedido</a>
                     </div>
                 @endif
                 <div class="ln">
@@ -165,13 +165,13 @@
                             <span class="dd">{{ $semConta }}</span>
                             <span class="rt">A API é liberada para a conta, não para a pessoa</span>
                         @elseif ($api['liberada'])
-                            <span class="dd">API liberada desde {{ $data($api['desde']) }}</span>
-                            <span class="rt">{{ $api['tokens'] === 0 ? 'Nenhum token emitido' : $api['tokens'].' '.($api['tokens'] === 1 ? 'token emitido' : 'tokens emitidos') }}</span>
+                            <span class="dd">API Liberada desde {{ $data($api['desde']) }}</span>
+                            <span class="rt">{{ $api['tokens'] === 0 ? 'Nenhum Token Emitido' : $api['tokens'].' '.($api['tokens'] === 1 ? 'Token Emitido' : 'Tokens Emitidos') }}</span>
                         @elseif ($api['pedida_em'])
-                            <span class="dd">API pedida em {{ $data($api['pedida_em']) }}</span>
+                            <span class="dd">API Pedida em {{ $data($api['pedida_em']) }}</span>
                             <span class="rt">O cliente pediu; liberar atende o pedido</span>
                         @else
-                            <span class="dd">API fechada</span>
+                            <span class="dd">API Fechada</span>
                             <span class="rt">Sem liberação, a API responde 403 sem cobrar</span>
                         @endif
                     </div>
@@ -189,9 +189,9 @@
                             <span class="dd">{{ $semConta }}</span>
                         @else
                             @php $nLiberadas = count($fontes_sensiveis); @endphp
-                            <span class="dd">{{ $nLiberadas === 0 ? 'Nenhuma liberada' : $nLiberadas.' '.($nLiberadas === 1 ? 'liberada' : 'liberadas') }}</span>
+                            <span class="dd">{{ $nLiberadas === 0 ? 'Nenhuma Liberada' : $nLiberadas.' '.($nLiberadas === 1 ? 'Liberada' : 'Liberadas') }}</span>
                         @endif
-                        <span class="rt">Fontes sensíveis desta conta</span>
+                        <span class="rt">Fontes Sensíveis Desta Conta</span>
                     </div>
                     @if ($conta)
                         <button type="button" class="odBotao" data-abrir="fontes-sensiveis">Definir</button>
@@ -207,7 +207,7 @@
                             <span class="dd">Liberada desde {{ $data($assistente_desde) }}</span>
                             <span class="rt">Assistente Clara</span>
                         @elseif ($assistente_aberto)
-                            <span class="dd">Aberta a todas as contas</span>
+                            <span class="dd">Aberta a Todas as Contas</span>
                             <span class="rt">Assistente Clara, sem liberação própria desta conta</span>
                         @else
                             <span class="dd">Fechada</span>
@@ -223,7 +223,7 @@
             <section class="bloco" id="ficha-plano" aria-labelledby="ficha-plano-titulo">
                 <div class="bt">
                     <span class="ib">@include('admin.partials.icone', ['nome' => 'carteira', 'tamanho' => 20])</span>
-                    <h2 id="ficha-plano-titulo">Plano e acordo</h2>
+                    <h2 id="ficha-plano-titulo">Plano e Acordo</h2>
                 </div>
                 <div class="ln">
                     <span class="ic">@include('admin.partials.icone', ['nome' => 'estrela', 'tamanho' => 20])</span>
@@ -234,14 +234,14 @@
                             $ondeCobra = $assinatura->asaas_subscription_id ? 'no Asaas' : ($assinatura->mp_preapproval_id ? 'no Mercado Pago' : 'lançada pelo admin');
                             [$situacaoPlano, $corPlano] = match (true) {
                                 $assinatura->cancelamentoAgendado() => ['Cancela em '.$data($assinatura->cancela_em, 'd/m'), 'at'],
-                                $assinatura->status === \App\Models\AccountSubscription::STATUS_ATIVA => ['Em dia', 'ok'],
+                                $assinatura->status === \App\Models\AccountSubscription::STATUS_ATIVA => ['Em Dia', 'ok'],
                                 $assinatura->status === \App\Models\AccountSubscription::STATUS_INADIMPLENTE => ['Inadimplente', 'rs'],
                                 $assinatura->status === \App\Models\AccountSubscription::STATUS_PENDENTE => ['Pendente', 'at'],
                                 default => ['Cancelada', 'ci'],
                             };
                         @endphp
                         <div class="tx">
-                            <span class="dd">{{ $assinatura->plan->nome }}@if ($centavos > 0 && ! $acordo) · {{ \App\Support\Dinheiro::brl($centavos / 100) }} por {{ $anual ? 'ano' : 'mês' }}@endif</span>
+                            <span class="dd">{{ $assinatura->plan->nome }}@if ($centavos > 0 && ! $acordo), {{ \App\Support\Dinheiro::brl($centavos / 100) }} por {{ $anual ? 'ano' : 'mês' }}@endif</span>
                             <span class="rt">Assinatura {{ $anual ? 'anual' : 'mensal' }} {{ $ondeCobra }}@if ($assinatura->renova_em && ! $acordo), renova em {{ $data($assinatura->renova_em) }}@endif</span>
                         </div>
                         <span class="chip {{ $corPlano }}">{{ $situacaoPlano }}</span>
@@ -251,30 +251,30 @@
                             <span class="rt">Sem assinatura: a conta usa o Gratuito</span>
                         </div>
                     @endif
-                    <button type="button" class="odBotao" data-abrir="assinatura">Trocar plano</button>
+                    <button type="button" class="odBotao" data-abrir="assinatura">Trocar Plano</button>
                 </div>
                 <div class="ln">
                     <span class="ic">@include('admin.partials.icone', ['nome' => 'doc', 'tamanho' => 20])</span>
                     @if ($acordo)
                         <div class="tx">
                             <span class="dd">{{ $acordo['rotulo'] }}</span>
-                            <span class="rt">{{ $acordo['mensalidade_centavos'] === null ? 'Mensalidade indeterminada' : ($acordo['mensalidade_centavos'] === 0 ? 'Sem mensalidade' : \App\Support\Dinheiro::brl($acordo['mensalidade_centavos'] / 100).' por mês') }} · {{ $acordo['termina_em'] ? 'até '.$data($acordo['termina_em']) : 'sem prazo' }}</span>
+                            <span class="rt">{{ $acordo['mensalidade_centavos'] === null ? 'Mensalidade Indeterminada' : ($acordo['mensalidade_centavos'] === 0 ? 'Sem Mensalidade' : \App\Support\Dinheiro::brl($acordo['mensalidade_centavos'] / 100).' por mês') }}, {{ $acordo['termina_em'] ? 'até '.$data($acordo['termina_em']) : 'sem prazo' }}</span>
                         </div>
-                        <span class="chip {{ $acordo['vigente'] ? 'ok' : 'ci' }}">{{ $acordo['vigente'] ? 'Vigente' : 'Fora da vigência' }}</span>
-                        <a class="odBotao" href="{{ route('app.admin.cliente', ['user' => $dono->id, 'acordo' => 1]) }}">Editar acordo</a>
+                        <span class="chip {{ $acordo['vigente'] ? 'ok' : 'ci' }}">{{ $acordo['vigente'] ? 'Vigente' : 'Fora da Vigência' }}</span>
+                        <a class="odBotao" href="{{ route('app.admin.cliente', ['user' => $dono->id, 'acordo' => 1]) }}">Editar Acordo</a>
                     @else
                         <div class="tx">
-                            <span class="dd">Sem acordo personalizado</span>
+                            <span class="dd">Sem Acordo Personalizado</span>
                             <span class="rt">Condições negociadas, prazo e preço por fonte</span>
                         </div>
-                        <a class="odBotao" href="{{ route('app.admin.cliente', ['user' => $dono->id, 'acordo' => 1]) }}">Criar acordo</a>
+                        <a class="odBotao" href="{{ route('app.admin.cliente', ['user' => $dono->id, 'acordo' => 1]) }}">Criar Acordo</a>
                     @endif
                 </div>
             </section>
 
             <section class="bloco" aria-label="Perfil de cadastro">
                 <details class="adm-item" data-ficha-cadastro>
-                    <summary>Perfil de cadastro</summary>
+                    <summary>Perfil de Cadastro</summary>
                     <dl class="adm-dados">
                         @foreach ($perfilCadastro['dados'] as $campo => $valor)
                             <div>
@@ -306,8 +306,8 @@
             <section class="bloco" id="ficha-consultas" aria-labelledby="ficha-consultas-titulo">
                 <div class="bt">
                     <span class="ib">@include('admin.partials.icone', ['nome' => 'lista', 'tamanho' => 20])</span>
-                    <h2 id="ficha-consultas-titulo">Últimas consultas</h2>
-                    <a class="odBotao" href="/app/admin/consultas?user={{ $dono->id }}&amp;escopo=conta">Ver todas</a>
+                    <h2 id="ficha-consultas-titulo">Últimas Consultas</h2>
+                    <a class="odBotao" href="/app/admin/consultas?user={{ $dono->id }}&amp;escopo=conta">Ver Todas</a>
                 </div>
                 @forelse ($consultas as $consulta)
                     <div class="ln">
@@ -328,7 +328,7 @@
                     <span class="ib">@include('admin.partials.icone', ['nome' => 'balao', 'tamanho' => 20])</span>
                     <h2 id="ficha-conversas-titulo">Conversas com a Clara</h2>
                     @if ($conversas !== [])
-                        <a class="odBotao" href="{{ route('app.admin.sistema', ['gaveta' => 'clara', 'busca' => $dono->email]) }}">Ver todas</a>
+                        <a class="odBotao" href="{{ route('app.admin.sistema', ['gaveta' => 'clara', 'busca' => $dono->email]) }}">Ver Todas</a>
                     @endif
                 </div>
                 @forelse ($conversas as $conversa)
@@ -370,7 +370,7 @@
                     <button type="button" class="ln ln-botao" data-abrir="equipe-toda">
                         <span class="tx">
                             <span class="dd">e mais {{ $equipeResto }} {{ $equipeResto === 1 ? 'pessoa' : 'pessoas' }}</span>
-                            <span class="rt">Ver a equipe toda</span>
+                            <span class="rt">Ver a Equipe Toda</span>
                         </span>
                         @include('admin.partials.icone', ['nome' => 'seta', 'tamanho' => 18])
                     </button>
@@ -393,7 +393,7 @@
             <section class="bloco" id="ficha-trilha" aria-labelledby="ficha-trilha-titulo">
                 <div class="bt">
                     <span class="ib">@include('admin.partials.icone', ['nome' => 'tarefa', 'tamanho' => 20])</span>
-                    <h2 id="ficha-trilha-titulo">Ações do admin</h2>
+                    <h2 id="ficha-trilha-titulo">Ações do Admin</h2>
                 </div>
                 @forelse ($trilha_admin as $registro)
                     <div class="ln">
@@ -418,7 +418,7 @@
                 <div class="ln">
                     <span class="ic">@include('admin.partials.icone', ['nome' => 'cadeado', 'tamanho' => 20])</span>
                     <div class="tx">
-                        <span class="dd">{{ $dono->bloqueado_em ? 'Conta bloqueada desde '.$data($dono->bloqueado_em) : 'Bloquear conta' }}</span>
+                        <span class="dd">{{ $dono->bloqueado_em ? 'Conta Bloqueada desde '.$data($dono->bloqueado_em) : 'Bloquear Conta' }}</span>
                         <span class="rt">{{ $ehEu ? 'Você não pode bloquear a própria conta' : ($dono->bloqueado_em ? 'Desbloquear devolve o acesso ao dono e à equipe' : 'A conta para de entrar e de consultar') }}</span>
                     </div>
                     <button type="button" class="odBotao perigo" data-abrir="bloquear" @disabled($ehEu)>{{ $dono->bloqueado_em ? 'Desbloquear' : 'Bloquear' }}</button>
@@ -426,7 +426,7 @@
                 <div class="ln">
                     <span class="ic">@include('admin.partials.icone', ['nome' => 'escudo', 'tamanho' => 20])</span>
                     <div class="tx">
-                        <span class="dd">{{ $dono->is_admin ? 'É admin' : 'Tornar admin' }}</span>
+                        <span class="dd">{{ $dono->is_admin ? 'É Admin' : 'Tornar Admin' }}</span>
                         <span class="rt">{{ $ehEu ? 'Você não pode mudar a própria permissão' : ($dono->is_admin ? 'Tem acesso a este admin' : 'Dá acesso a este admin') }}</span>
                     </div>
                     <button type="button" class="odBotao" data-abrir="admin" @disabled($ehEu)>{{ $dono->is_admin ? 'Remover' : 'Promover' }}</button>
@@ -475,7 +475,7 @@
                     <button type="button" class="ln ln-botao" data-abrir="pessoa-{{ $pessoa['id'] }}" aria-label="Ações de {{ $pessoa['nome'] }}">
                         <span class="tx">
                             <span class="dd">{{ $pessoa['nome'] }}</span>
-                            <span class="rt">{{ $pessoa['papel'] }} · {{ $acesso($pessoa['ultimo_acesso']) }}</span>
+                            <span class="rt">{{ $pessoa['papel'] }}, {{ $acesso($pessoa['ultimo_acesso']) }}</span>
                         </span>
                         @include('admin.partials.icone', ['nome' => 'seta', 'tamanho' => 18])
                     </button>

@@ -278,7 +278,7 @@
         function limpar() {
             const url = new URL(location.href);
             url.searchParams.delete("fila");
-            url.searchParams.delete("todos");
+            url.searchParams.delete("atendimento");
             history.replaceState(history.state, "", url);
         }
         window.EstudioGaveta.el.addEventListener("gaveta:fechada", () => {
@@ -286,20 +286,19 @@
             // A linha "N atendimentos" mudou enquanto a gaveta estava aberta.
             if (mudou) location.reload();
         });
-        function lista(todos) {
-            const corpo = no('<div class="suportePainel lista">' + (todos ? '<div class="odPilulas suporteFiltros" aria-label="Mostrar Atendimentos"></div>' : "") + '<div></div></div>');
-            const pe = todos ? null : no('<div class="suportePe">O mais antigo fica em cima. Respondidos e resolvidos saem desta lista.</div>');
-            naGaveta.mostrar({ titulo: "Atendimentos", apoio: todos ? "Suporte" : "Precisa de Você", corpo, pe });
-            navegador(corpo.lastChild, baseAdmin, async id => {
-                try {
-                    const item = await pedir(baseAdmin + "/" + id);
-                    if (corpo.isConnected) conversa(naGaveta, item, baseAdmin, { voltar: () => lista(todos), mudou: () => { mudou = true; } });
-                } catch (erro) { msg(corpo, erro.message); }
-            }, {
-                filtros: corpo.querySelector(".suporteFiltros"),
-                esperando: !todos,
+        async function abrir(id, caixa, voltar) {
+            try {
+                const item = await pedir(baseAdmin + "/" + id);
+                if (!caixa || caixa.isConnected) conversa(naGaveta, item, baseAdmin, { voltar, mudou: () => { mudou = true; } });
+            } catch (erro) { if (caixa) msg(caixa, erro.message); else alert(erro.message); }
+        }
+        function lista() {
+            const corpo = no('<div class="suportePainel lista"><div></div></div>');
+            const pe = no('<div class="suportePe">O mais antigo fica em cima. Respondidos e resolvidos saem desta lista.</div>');
+            naGaveta.mostrar({ titulo: "Atendimentos", apoio: "Precisa de Você", corpo, pe });
+            navegador(corpo.lastChild, baseAdmin, id => abrir(id, corpo, lista), {
+                esperando: true,
                 aoListar(dados) {
-                    if (todos) return;
                     naGaveta.titulo(dados.total
                         ? dados.total + (dados.total === 1 ? " Atendimento Esperando Resposta" : " Atendimentos Esperando Resposta")
                         : "Ninguém Esperando Resposta");
@@ -307,13 +306,17 @@
             });
         }
         document.addEventListener("click", e => {
+            // Linha da tela Atendimentos: vai direto para a conversa.
+            const linha = e.target.closest("[data-atendimento]");
+            if (linha) return abrir(linha.dataset.atendimento);
             const gatilho = e.target.closest('[data-abrir="fila-atendimentos"]');
             if (!gatilho) return;
             e.preventDefault();
-            lista("todos" in gatilho.dataset);
+            lista();
         });
         const url = new URL(location.href);
-        if (url.searchParams.get("fila") === "atendimentos") lista(url.searchParams.has("todos"));
+        if (url.searchParams.get("fila") === "atendimentos") lista();
+        else if (/^\d+$/.test(url.searchParams.get("atendimento") || "")) abrir(url.searchParams.get("atendimento"));
     }
     if (equipe) gavetaDaEquipe();
     function iniciarLegado() {

@@ -328,8 +328,8 @@ export function createBoard({
     function cabecalho(id, titulo) {
         setHeader(titulo, {
             back: { label: "Casos", href: "#casos" },
-            actions: `${window.estudioAbasCaso(id, "quadro")}<button type="button" class="secondary" id="notes" aria-label="Caderno" title="Caderno">${icon("doc")}<span class="studioWide">Caderno</span></button>
-            <button type="button" class="primary" id="add" aria-label="Nova investigação" title="Nova investigação">${icon("plus")}<span class="studioWide">Nova investigação</span></button>`,
+            actions: `${window.estudioAbasCaso(id, "quadro")}<button type="button" class="odBotao" id="notes" aria-label="Caderno" title="Caderno">${icon("doc")}<span class="studioWide">Caderno</span></button>
+            <button type="button" class="odBotao principal" id="add" aria-label="Nova investigação" title="Nova investigação">${icon("plus")}<span class="studioWide">Nova investigação</span></button>`,
         });
     }
     const moldura = (id, nome = "", mundo = "") =>
@@ -352,7 +352,7 @@ export function createBoard({
                 </div>
             </div>
             <div id="viewport"><div id="world">${mundo}</div></div>
-            <button id="qOffersError" class="secondary" hidden>Tentar Carregar Consultas Novamente</button>
+            <button id="qOffersError" class="odBotao" hidden>Tentar Carregar Consultas Novamente</button>
             </div></div>`;
     // A abertura usa a barra e os cartões do quadro. A pessoa fica no centro,
     // as ligações saem dela e cada cartão acende quando a luz chega.
@@ -989,9 +989,9 @@ export function createBoard({
     }
     function profileLink(id = focusId) {
         const pid = active.pessoas[id];
-        return pid ? `<a class="primary profileLink" href="#perfil/${Number(pid)}">Abrir a Ficha</a>` : "";
+        return pid ? `<a class="odBotao principal profileLink" href="#perfil/${Number(pid)}">Abrir a Ficha</a>` : "";
     }
-    const personFooter = () => `<button class="secondary" data-note>${icon("note")}Anotar</button>${profileLink()}`;
+    const personFooter = () => `<button class="odBotao" data-note>${icon("note")}Anotar</button>${profileLink()}`;
     function failure(sheet, error, retry) {
         if (!sheet.isConnected || error.name === "AbortError") return;
         sheet.innerHTML = `<p class="notice" role="alert">${esc(error.message)}</p><button class="link">Tentar Novamente</button>`;
@@ -1109,7 +1109,7 @@ export function createBoard({
         const pid = active.pessoas[focusId];
         const family = { familia: "vinculos", enderecos: "localizar", telefones: "localizar", emails: "localizar",
             empresas: "vinculos", imoveis: "bens", bens: "bens", processos: "processos" }[key];
-        const footer = pid && family ? `<button class="primary" data-family="${family}">${key === "familia" ? "Buscar Outros Parentes" : "Consultar"}${icon("arrow")}</button>` : "";
+        const footer = pid && family ? `<button class="odBotao principal" data-family="${family}">${key === "familia" ? "Buscar Outros Parentes" : "Consultar"}${icon("arrow")}</button>` : "";
         const sheet = panel({
             title: group.title + " (" + group.items.length + ")", subtitle: valueOf(nodeBy(focusId)),
             glyph: group.glyph, card: topicId(key), footer, back,
@@ -1144,7 +1144,7 @@ export function createBoard({
         const external = p.outros_casos || [];
         const option = (choice, title) => {
             const pressed = status === choice;
-            return `<button class="${choice === "confirmado" ? "primary" : "secondary"}" data-decision="${choice}" data-id-pista="${esc(meio)}" aria-pressed="${pressed}">
+            return `<button class="odBotao${choice === "confirmado" ? " principal" : ""}" data-decision="${choice}" data-id-pista="${esc(meio)}" aria-pressed="${pressed}">
                 ${icon(choice === "confirmado" ? "check" : "cross")}${pressed ? "Desfazer" : title}</button>`;
         };
         panel({
@@ -1251,7 +1251,7 @@ export function createBoard({
         panel({
             title: tituloEstudio(goal.title), subtitle: valueOf(nodeBy(focusId)), glyph: goal.icon,
             body: `<div class="qRows" data-goal-kind="${goal.kind}">${existing || '<p class="quiet">Nenhum registro deste assunto no quadro.</p>'}</div>`,
-            footer: active.pessoas[focusId] ? `<button class="primary" data-objective="${goal.key}">Ver Consultas ${icon("arrow")}</button>` : personFooter(),
+            footer: active.pessoas[focusId] ? `<button class="odBotao principal" data-objective="${goal.key}">Ver Consultas ${icon("arrow")}</button>` : personFooter(),
         });
     }
     function sourceTrail(sheet, f, history, activeId) {
@@ -1337,8 +1337,8 @@ export function createBoard({
                     <form id="rel"><p>${esc(valueOf(nodeBy(id)))}</p><label>Relacionar com<select name="para">${options.map(v =>
                         `<option value="${Number(a.pessoas[v.id])}">${esc(valueOf(v))}, ${esc(documentOf(v))}</option>`).join("")}</select></label>
                     <label>Relação Observada<input name="rotulo" data-mascara="nome" required minlength="2" maxlength="120" placeholder="Descreva o vínculo"></label>
-                    <button class="secondary">Adicionar ao Caso</button></form></details>` : ""}`,
-            footer: '<button class="primary" id="save">Salvar Anotação</button>',
+                    <button class="odBotao">Adicionar ao Caso</button></form></details>` : ""}`,
+            footer: '<button class="odBotao principal" id="save">Salvar Anotação</button>',
         });
         $("#note").oninput = e => { noteDraft = e.target.value; };
         $("#save").onclick = async e => {

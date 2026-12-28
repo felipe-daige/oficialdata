@@ -83,9 +83,9 @@ it('reúne auditoria, bases locais e os outros recursos na tela Sistema', functi
     Novidade::create(['titulo' => 'Rascunho', 'resumo' => 'r', 'tipo' => 'novidade']);
 
     $resposta = $this->get(route('app.admin.sistema'))->assertOk()
-        ->assertSeeInOrder(['Auditoria', 'Bases locais', 'Outros'])
+        ->assertSeeInOrder(['Auditoria', 'Bases Locais', 'Outros'])
         ->assertSee('Saldo adicionado')->assertSee('Cliente Auditado')
-        ->assertSee('Dívida Ativa (PGFN)')->assertSee('Em dia')
+        ->assertSee('Dívida Ativa (PGFN)')->assertSee('Em Dia')
         ->assertSee('1 publicada')
         ->assertDontSee('admin-console.css')
         ->assertDontSee('data-gaveta-aberta=', false);
@@ -93,7 +93,7 @@ it('reúne auditoria, bases locais e os outros recursos na tela Sistema', functi
     foreach (['auditoria', 'armazenamento', 'clara', 'novidades', 'rotulos', 'mapas', 'cadastro', 'saude-fontes'] as $gaveta) {
         $resposta->assertSee('href="'.e(route('app.admin.sistema', ['gaveta' => $gaveta])).'"', false);
     }
-    foreach (['Armazenamento', 'Uso da Clara', 'Novidades', 'Rótulos processuais', 'Mapas e geolocalização', 'Cadastro', 'Saúde das fontes'] as $linha) {
+    foreach (['Armazenamento', 'Uso da Clara', 'Novidades', 'Rótulos Processuais', 'Mapas e geolocalização', 'Cadastro', 'Saúde das Fontes'] as $linha) {
         $resposta->assertSee($linha);
     }
 
@@ -121,7 +121,7 @@ it('mostra o estado de cada base e a gaveta com as ações de atualizar de hoje'
     ]);
 
     $html = $this->get(route('app.admin.sistema'))->assertOk()
-        ->assertSee('Falhou')->assertSee('Versão nova')->assertSee('Em dia')
+        ->assertSee('Falhou')->assertSee('Versão Nova')->assertSee('Em Dia')
         ->assertSee('data-abrir="base-pgfn"', false)
         ->assertSee('id="base-pgfn"', false)
         ->assertSee('Download falhou')
@@ -167,7 +167,7 @@ it('a tela Sistema lê a versão da origem só do cache, sem chamar a Receita ne
 
     $this->get(route('app.admin.sistema', ['gaveta' => 'base-rfb_socios']))->assertOk()
         ->assertSee('data-gaveta-aberta="base-rfb_socios"', false)
-        ->assertSee('Sem leitura recente')
+        ->assertSee('Sem Leitura Recente')
         ->assertSee('2026_trimestre_03');
     Http::assertNothingSent();
     expect(app(PainelBasesLocais::class)->pediuSemRede)->toBeTrue();
@@ -321,7 +321,7 @@ it('mapas e armazenamento abrem em gavetas e o teto posta na rota de hoje', func
 
     $this->get(route('app.admin.sistema', ['gaveta' => 'armazenamento']))->assertOk()
         ->assertSee('data-gaveta-aberta="armazenamento"', false)
-        ->assertSee('Capacidade física da VPS')->assertSee('Uso por conta');
+        ->assertSee('Capacidade Física da VPS')->assertSee('Uso por Conta');
 });
 
 it('auditoria completa abre em gaveta larga com paginação', function () {
@@ -374,7 +374,7 @@ it('saúde das fontes: fonte pausada pelo servidor fica travada na gaveta e no s
     ]);
     $gaveta = route('app.admin.sistema', ['gaveta' => 'saude-fontes']);
 
-    $this->get($gaveta)->assertOk()->assertSee('CND Federal')->assertSee('Pausada pelo servidor')
+    $this->get($gaveta)->assertOk()->assertSee('CND Federal')->assertSee('Pausada pelo Servidor')
         ->assertDontSee('action="'.route('app.admin.integracoes.update', $fonte).'"', false)
         ->assertDontSee('action="'.route('app.admin.integracoes.automatizar', $fonte).'"', false)
         ->assertSee('action="'.route('app.admin.integracoes.limiares', $fonte).'"', false);

@@ -191,6 +191,6 @@ it('o painel mostra o tráfego lido na IPRoyal', function () {
     $this->actingAs($admin)->get(route('app.admin.dinheiro', ['gaveta' => 'custos']))
         ->assertOk()
         ->assertSee('1,47 GB')
-        ->assertSeeInOrder(['Carteira da conta', 'US$ 0,20'])
+        ->assertSeeInOrder(['Carteira da Conta', 'US$ 0,20'])
         ->assertSee('Renovação automática ligada.');
 });

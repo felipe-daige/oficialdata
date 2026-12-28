@@ -38,6 +38,6 @@
         <p class="vazio">Nenhuma novidade escrita ainda. O foguete fica sem badge até a primeira publicação.</p>
     @endforelse
     @slot('rodape')
-        <a class="odBotao principal" href="{{ route('app.admin.sistema', ['novidade' => 'nova']) }}">Nova novidade</a>
+        <a class="odBotao principal" href="{{ route('app.admin.sistema', ['novidade' => 'nova']) }}">Nova Novidade</a>
     @endslot
 @endcomponent

@@ -62,11 +62,11 @@ it('reúne planos, kits, perguntas e pautas, parâmetros e materiais', function 
     $essencial = SubscriptionPlan::where('codigo', 'essencial')->firstOrFail();
 
     $resposta = $this->get(route('app.admin.ofertas'))->assertOk()
-        ->assertSeeInOrder(['Planos', 'Kits', 'Perguntas e pautas', 'Parâmetros', 'Materiais comerciais'])
+        ->assertSeeInOrder(['Planos', 'Kits', 'Perguntas e Pautas', 'Parâmetros', 'Materiais Comerciais'])
         ->assertSee('Essencial')
         ->assertSee('href="'.route('app.admin.ofertas', ['plano' => $essencial->id]).'"', false)
-        ->assertSee('Comparar planos')
-        ->assertSee('Depósito mínimo')
+        ->assertSee('Comparar Planos')
+        ->assertSee('Depósito Mínimo')
         ->assertDontSee('data-gaveta-aberta=', false)
         ->assertDontSee('admin-console.css');
 
@@ -168,7 +168,7 @@ it('lista perguntas e pautas e abre os editores em gaveta com os campos antigos'
     $this->get(route('app.admin.ofertas', ['gaveta' => 'perguntas']))->assertOk()
         ->assertSee('<dialog class="adm-gaveta larga" id="perguntas"', false)
         ->assertSee($pauta->rotulo)->assertSee($pergunta->rotulo)
-        ->assertSee('Derivadas do catálogo')
+        ->assertSee('Derivadas do Catálogo')
         ->assertSee(e(route('app.admin.ofertas', ['pergunta' => 'novo', 'corrigir' => 'certidoes_tjgo_outras'])), false)
         ->assertSee('href="'.route('app.admin.ofertas', ['pauta' => 'nova']).'"', false);
 
@@ -215,7 +215,7 @@ it('edita os parâmetros comerciais em gaveta pelas rotas de sempre', function (
         ->assertSee('id="parametro-celular_obrigatorio"', false)
         ->assertSee('id="parametro-custo_api_repasse_cartorio"', false)
         ->assertDontSee('id="parametro-mapas_teto_mensal_reais"', false)
-        ->assertSee('Prévia com os valores em uso')
+        ->assertSee('Prévia com os Valores em Uso')
         ->getContent();
     expect(ofertasCamposDoFormulario($tela, $acao, 'parametro-minimum_deposit'))
         ->toContain('valor');
@@ -252,7 +252,7 @@ it('mostra o comparativo de planos só quando a gaveta é pedida', function () {
 
     $this->get(route('app.admin.ofertas', ['gaveta' => 'comparativo', 'dias' => 60]))->assertOk()
         ->assertSee('<dialog class="adm-gaveta larga" id="comparativo"', false)
-        ->assertSee('Clientes por economia possível')
+        ->assertSee('Clientes por Economia Possível')
         ->assertSee('Nenhum cliente fez consultas nos últimos 60 dias.');
 });
 

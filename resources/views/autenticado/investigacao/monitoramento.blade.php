@@ -5,7 +5,7 @@
 @endpush
 
 @section('acao')
-    <button type="button" class="primary acompanhar" id="add" aria-haspopup="dialog"><span data-icon="plus"></span>Acompanhar Pessoa ou Empresa</button>
+    <button type="button" class="odBotao principal acompanhar" id="add" aria-haspopup="dialog"><span data-icon="plus"></span>Acompanhar Pessoa ou Empresa</button>
 @endsection
 
 @section('painel')
@@ -57,7 +57,7 @@
                 <div><dt>Gasto Neste Ciclo</dt><dd>{{ Dinheiro::brl($consumoCiclo) }}</dd></div>
             </dl>
             <p role="alert"></p>
-            <button type="submit" class="primary">Salvar Limite</button>
+            <button type="submit" class="odBotao principal">Salvar Limite</button>
         </form>
     </template>
 

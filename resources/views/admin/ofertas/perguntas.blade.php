@@ -5,15 +5,15 @@
     Recebe o retorno de AdminPerguntasController::dadosLista().
 --}}
 @php
-    $coberturaChip = ['nacional' => ['ok', 'Nacional'], 'por_uf' => ['az', 'Por UF'], 'sem_entrega' => ['at', 'Sem entrega'], 'fora_do_catalogo' => ['ci', 'Fora do catálogo']];
+    $coberturaChip = ['nacional' => ['ok', 'Nacional'], 'por_uf' => ['az', 'Por UF'], 'sem_entrega' => ['at', 'Sem Entrega'], 'fora_do_catalogo' => ['ci', 'Fora do Catálogo']];
 @endphp
-@component('admin.partials.gaveta', ['id' => 'perguntas', 'titulo' => 'Perguntas e pautas', 'icone' => 'balao', 'larga' => true])
+@component('admin.partials.gaveta', ['id' => 'perguntas', 'titulo' => 'Perguntas e Pautas', 'icone' => 'balao', 'larga' => true])
     <p class="adm-nota">Pergunta de negócio aponta para as fontes que a respondem; pauta é uma lista ordenada de perguntas. As {{ $totalUniverso }} perguntas do universo incluem as derivadas do catálogo. Para corrigir uma derivada, grave uma pergunta com a mesma chave: a do banco vence, sem deploy.</p>
 
     <section class="bloco">
         <div class="bt">
             <h2>Pautas</h2>
-            <a class="odBotao" href="{{ route('app.admin.ofertas', ['pauta' => 'nova']) }}">@include('admin.partials.icone', ['nome' => 'mais', 'tamanho' => 18]) Nova pauta</a>
+            <a class="odBotao" href="{{ route('app.admin.ofertas', ['pauta' => 'nova']) }}">@include('admin.partials.icone', ['nome' => 'mais', 'tamanho' => 18]) Nova Pauta</a>
         </div>
         @forelse ($pautas as $p)
             <div class="ln">
@@ -31,8 +31,8 @@
 
     <section class="bloco">
         <div class="bt">
-            <h2>Perguntas gravadas no banco</h2>
-            <a class="odBotao" href="{{ route('app.admin.ofertas', ['pergunta' => 'novo']) }}">@include('admin.partials.icone', ['nome' => 'mais', 'tamanho' => 18]) Nova pergunta</a>
+            <h2>Perguntas Gravadas no Banco</h2>
+            <a class="odBotao" href="{{ route('app.admin.ofertas', ['pergunta' => 'novo']) }}">@include('admin.partials.icone', ['nome' => 'mais', 'tamanho' => 18]) Nova Pergunta</a>
         </div>
         @forelse ($perguntas as $q)
             @php
@@ -56,7 +56,7 @@
 
     <section class="bloco" id="perguntas-derivadas">
         <div class="bt">
-            <h2>Derivadas do catálogo</h2>
+            <h2>Derivadas do Catálogo</h2>
         </div>
         <div class="ln">
             <div class="tx">
@@ -64,7 +64,7 @@
             </div>
         </div>
         <div class="ln">
-            <label class="tx">Buscar derivada
+            <label class="tx">Buscar Derivada
                 <input type="search" placeholder="Rótulo, chave ou texto" autocomplete="off"
                        oninput="var q=this.value.toLowerCase();document.querySelectorAll('#perguntas-derivadas [data-busca]').forEach(function(r){r.style.display=(q!==''&&r.dataset.busca.indexOf(q)<0)?'none':''})">
             </label>

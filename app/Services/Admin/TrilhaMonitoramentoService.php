@@ -197,7 +197,7 @@ class TrilhaMonitoramentoService
             $m->fonte_nome = match (true) {
                 (bool) $m->fonte_chave => $this->nomeFonte($m->fonte_chave),
                 filled($m->parte_tribunal) => \App\Support\Monitoramento\TribunalCnj::sigla($m->parte_tribunal)
-                    .($m->parte_grau ? " · {$m->parte_grau}º grau" : ''),
+                    .($m->parte_grau ? ", {$m->parte_grau}º grau" : ''),
                 default => null,
             };
             $m->fim_aproximado = (bool) $m->fim_aproximado;
@@ -554,11 +554,11 @@ class TrilhaMonitoramentoService
             Execucao::SEM_RESPOSTA => ($tipo === Execucao::TIPO_OAB ? 'DJEN não respondeu'
                 // O tribunal disse "não tenho" pelo CNPJ ou num sistema, e o número não abriu.
                 : (($detalhes['tribunal_respondeu'] ?? false) ? 'tribunal respondeu, processo não aberto' : 'tribunal não respondeu'))
-                .($novidades > 0 ? " · {$novas} antes da falha" : ''),
-            Execucao::INDISPONIVEL => 'tribunal fora do ar · adiado',
+                .($novidades > 0 ? ", {$novas} antes da falha" : ''),
+            Execucao::INDISPONIVEL => 'tribunal fora do ar, adiado',
             Execucao::SEM_PROCESSOS => 'nenhum processo retornado',
-            Execucao::PARCIAL => 'coleta parcial · retomada pendente',
-            Execucao::NAO_EXECUTADA => 'não executada · '.match ($detalhes['motivo'] ?? null) {
+            Execucao::PARCIAL => 'coleta parcial, retomada pendente',
+            Execucao::NAO_EXECUTADA => 'não executada, '.match ($detalhes['motivo'] ?? null) {
                 'cobertura' => 'tribunal fora do ar',
                 'documento' => 'documento inválido',
                 default => 'sem cota ou sem documento',

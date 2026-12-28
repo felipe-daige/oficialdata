@@ -76,7 +76,7 @@ it('a aba de pedidos não mostra o disparo, e a de certidões mostra a assinatur
         ->not->toContain('data-trilha-execucoes');
 
     $this->actingAs($this->admin)->get('/app/admin/consultas?gaveta=trilha&aba=certidoes')->assertOk()
-        ->assertSee('Certidões monitoradas: CNPJ e CPF')
+        ->assertSee('Certidões Monitoradas: CNPJ e CPF')
         ->assertSee('data-certidao-monitorada="'.$this->assinatura.'"', false)
         // O disparo mora dentro da assinatura (redesenho de 21/10/2026), não numa segunda lista.
         ->assertSee('data-disparo="'.$this->disparo.'"', false)
@@ -141,7 +141,7 @@ it('fora de pedido não repete a chamada do lote nem a da varredura', function (
 it('as abas levam pessoa e período, e a de processos mostra o custo do fornecedor', function () {
     $html = $this->actingAs($this->admin)->get('/app/admin/consultas?gaveta=trilha&aba=processos&user='.$this->dono.'&de=2026-10-01')
         ->assertOk()
-        ->assertSee('Monitoramentos: processos, partes e OAB')
+        ->assertSee('Monitoramentos: Processos, Partes e OAB')
         // O custo do fornecedor mora no cartão "Cobrado líquido" desde o redesenho (21/10/2026).
         ->assertSee('data-cartao="Cobrado líquido"', false)
         ->assertSee("custo R$\u{A0}", false)
@@ -177,7 +177,7 @@ it('certidões mostram uma lista, com os disparos dentro da assinatura', functio
 
     $html = $this->actingAs($this->admin)->get('/app/admin/consultas?gaveta=trilha&aba=certidoes')->assertOk()
         ->assertDontSee('Disparos — um lote por execução')
-        ->assertSee('Quem ativou')
+        ->assertSee('Quem Ativou')
         ->getContent();
     expect(tabBlocoDaAssinatura($html, $this->assinatura))->toContain('data-disparo="'.$this->disparo.'"')
         ->toContain('data-disparo="'.$segundo.'"');

@@ -1,7 +1,7 @@
 @extends('autenticado.investigacao._painel-estudio', ['titulo' => 'Tarefas'])
 
 @section('acao')
-    <a class="primary" id="add" href="{{ route('app.tarefas.create') }}" aria-label="Nova tarefa"><span data-icon="plus"></span>Nova<span class="studioWide">tarefa</span></a>
+    <a class="odBotao principal" id="add" href="{{ route('app.tarefas.create') }}" aria-label="Nova tarefa"><span data-icon="plus"></span>Nova<span class="studioWide">tarefa</span></a>
 @endsection
 
 @section('resumo')
@@ -25,7 +25,7 @@
             @endforeach
         </select>
         <div class="flex">
-            <button class="primary">Filtrar</button>
+            <button class="odBotao">Filtrar</button>
             <a href="{{ route('app.tarefas.index', ['estudio' => 1]) }}">Limpar</a>
         </div>
     </form>
@@ -40,7 +40,7 @@
                     {{ \App\Models\ColaboracaoAssunto::STATUS[$tarefa->status] }}
                     <small>{{ $tarefa->atrasada() ? 'Em atraso · ' : '' }}{{ $tarefa->prazo?->format('d/m/Y') ?? 'Sem prazo' }}</small>
                 </div>
-                <a class="secondary" href="{{ route('app.tarefas.show', $tarefa->id) }}">Abrir tarefa</a>
+                <a class="odBotao" href="{{ route('app.tarefas.show', $tarefa->id) }}">Abrir tarefa</a>
             </article>
         @empty
             <div class="empty">Nenhuma tarefa com esses filtros.</div>

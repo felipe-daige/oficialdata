@@ -6,28 +6,28 @@
     @csrf
     {{-- O passo é "2" na fila (depois de protocolar) e único no bloco dos expirados, que não tem
      formulário de protocolo — numerar "2" ali sugeriria um passo 1 que não está na tela. --}}
-<p class="text-sm font-semibold adm-tinta mb-2">{{ ($passo ?? '2 · ').'Entregar ao cliente' }}</p>
+<p class="text-sm font-semibold adm-tinta mb-2">{{ ($passo ?? '2. ').'Entregar ao Cliente' }}</p>
 
-    <label class="block text-sm adm-secundario mb-0.5" for="status-{{ $pedido->id }}">Resultado da certidão</label>
+    <label class="block text-sm adm-secundario mb-0.5" for="status-{{ $pedido->id }}">Resultado da Certidão</label>
     {{-- As três modalidades do art. 5º da Portaria IEF 114/2017. A do meio é
          REGULAR (débito não vencido, suspenso, em análise) — reduzi-la a
          "Positiva" marcaria como devedor quem está em dia. --}}
     @php $tjgoAssistida = array_key_exists($pedido->tipo, \App\Services\Consultas\Tjgo\CertidoesAssistidas::MODALIDADES); @endphp
     <select id="status-{{ $pedido->id }}" name="status" required class="w-full text-sm border adm-borda rounded px-2 py-1.5">
         @if($tjgoAssistida)
-        <option value="Emitida">Emitida: documento descritivo, sem veredito presumido</option>
-        <option value="Negativa">Negativa: conforme o documento</option>
-        <option value="Positiva">Positiva: conforme o documento</option>
+        <option value="Emitida">Emitida: Documento Descritivo, sem Veredito Presumido</option>
+        <option value="Negativa">Negativa: Conforme o Documento</option>
+        <option value="Positiva">Positiva: Conforme o Documento</option>
         @else
-        <option value="Negativa">Negativa, sem débito</option>
-        <option value="Positiva com efeitos de negativa">Positiva com efeitos de negativa: regular</option>
-        <option value="Positiva">Positiva: consta débito</option>
+        <option value="Negativa">Negativa, sem Débito</option>
+        <option value="Positiva com efeitos de negativa">Positiva com Efeitos de Negativa: Regular</option>
+        <option value="Positiva">Positiva: Consta Débito</option>
         @endif
     </select>
 
     <div class="mt-2 grid grid-cols-2 gap-2">
         <div>
-            <label class="block text-sm adm-secundario mb-0.5" for="cod-{{ $pedido->id }}">Nº da certidão</label>
+            <label class="block text-sm adm-secundario mb-0.5" for="cod-{{ $pedido->id }}">Nº da Certidão</label>
             <input id="cod-{{ $pedido->id }}" type="text" name="certidao_codigo" maxlength="120"
                    placeholder="do documento"
                    class="w-full text-sm border adm-borda rounded px-2 py-1.5">
@@ -41,7 +41,7 @@
     </div>
 
     <label class="block text-sm adm-secundario mt-2 mb-0.5" for="pdf-{{ $pedido->id }}">
-        PDF da certidão <span class="text-red-600">*</span>
+        PDF da Certidão <span class="text-red-600">*</span>
     <span class="adm-secundario">(até {{ intdiv(\App\Services\Consultas\ComprovanteArquivador::tamanhoMaximoDe($pedido->tipo), 1048576) }} MB)</span>
     </label>
     {{-- Estilizado: o controle nativo entrega "Choose File" em inglês e sem
@@ -54,6 +54,6 @@
     @if($tjgoAssistida)
         <label class="mt-3 block text-sm adm-tinta"><input type="checkbox" name="conferencia_tjgo" value="1" required> Conferi identidade, modalidade, grau, conteúdo e autenticidade do PDF oficial. O arquivo é a certidão, não uma guia ou boleto.</label>
     @endif
-    <button data-admin-button="primary" type="submit" class="mt-3 text-sm cursor-pointer" >Entregar documento</button>
+    <button data-admin-button="primary" type="submit" class="mt-3 text-sm cursor-pointer" >Entregar Documento</button>
     <p class="mt-1.5 text-sm adm-secundario leading-snug">Entrega o documento, avisa o cliente e encerra o pedido.</p>
 </form>

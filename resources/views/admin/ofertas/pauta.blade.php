@@ -11,7 +11,7 @@
     $linhas = array_values((array) $velho($g, 'perguntas', $perguntasPauta));
     $linhas = array_pad($linhas, count($linhas) + 3, '');
 @endphp
-@component('admin.partials.gaveta', ['id' => $g, 'parametros' => ['pauta'], 'titulo' => $novo ? 'Nova pauta' : $pauta->rotulo, 'icone' => 'balao', 'larga' => true])
+@component('admin.partials.gaveta', ['id' => $g, 'parametros' => ['pauta'], 'titulo' => $novo ? 'Nova Pauta' : $pauta->rotulo, 'icone' => 'balao', 'larga' => true])
     @include('admin.ofertas.erros', ['gaveta' => $g])
     <p class="adm-nota">Pauta é uma lista ordenada de chaves de pergunta, nunca de fonte. O token {uf} faz a pergunta mudar com o estado do processo, como em processos_{uf} e certidoes_{uf}_civel. Qualquer outra chave precisa existir no universo de perguntas.</p>
     <form class="adm-form" id="form-pauta" method="POST" action="{{ $novo ? route('app.admin.perguntas.pautas.store') : route('app.admin.perguntas.pautas.update', $pauta->id) }}">
@@ -26,10 +26,10 @@
                 <input type="text" name="rotulo" value="{{ $velho($g, 'rotulo', $pauta->rotulo ?? '') }}" required maxlength="120">
             </label>
         </div>
-        <label>Texto (opcional)
+        <label>Texto (Opcional)
             <input type="text" name="texto" value="{{ $velho($g, 'texto', $pauta->texto ?? '') }}" maxlength="255">
         </label>
-        <label>Tipo de pessoa
+        <label>Tipo de Pessoa
             <select name="tipo_pessoa">
                 <option value="" @selected($tipoPessoa === '')>Todas</option>
                 <option value="PF" @selected($tipoPessoa === 'PF')>PF</option>
@@ -38,7 +38,7 @@
         </label>
 
         <fieldset>
-            <legend>Perguntas, na ordem</legend>
+            <legend>Perguntas, na Ordem</legend>
             <datalist id="chaves-universo">
                 <option value="processos_{uf}">
                 <option value="certidoes_{uf}_civel">
@@ -50,7 +50,7 @@
                 @endforeach
             </div>
             <div class="adm-acoes">
-                <button type="button" class="odBotao" onclick="var l=document.getElementById('pauta-linhas');l.appendChild(l.lastElementChild.cloneNode()).value=''">@include('admin.partials.icone', ['nome' => 'mais', 'tamanho' => 18]) Adicionar linha</button>
+                <button type="button" class="odBotao" onclick="var l=document.getElementById('pauta-linhas');l.appendChild(l.lastElementChild.cloneNode()).value=''">@include('admin.partials.icone', ['nome' => 'mais', 'tamanho' => 18]) Adicionar Linha</button>
             </div>
             <span class="adm-ajuda">Linhas em branco são ignoradas.</span>
         </fieldset>
@@ -63,7 +63,7 @@
                 <input type="hidden" name="ativo" value="0">
                 <label class="adm-caixa">
                     <input type="checkbox" name="ativo" value="1" @checked((bool) $velho($g, 'ativo', $pauta->ativo ?? true))>
-                    <span>Pauta ativa</span>
+                    <span>Pauta Ativa</span>
                 </label>
             </div>
         </div>
@@ -74,12 +74,12 @@
             <form method="POST" action="{{ route('app.admin.perguntas.pautas.destroy', $pauta->id) }}" data-confirmar="Excluir a pauta {{ $pauta->rotulo }}?">
                 @csrf
                 <input type="hidden" name="_gaveta" value="{{ $g }}">
-                <button type="submit" class="odBotao perigo">Excluir pauta</button>
+                <button type="submit" class="odBotao perigo">Excluir Pauta</button>
             </form>
         </div>
     @endunless
     @slot('rodape')
         <a class="odBotao" href="{{ route('app.admin.ofertas', ['gaveta' => 'perguntas']) }}">Cancelar</a>
-        <button type="submit" class="odBotao principal" form="form-pauta">Salvar pauta</button>
+        <button type="submit" class="odBotao principal" form="form-pauta">Salvar Pauta</button>
     @endslot
 @endcomponent

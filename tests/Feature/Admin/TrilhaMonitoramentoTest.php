@@ -389,7 +389,7 @@ test('filtro de pessoa e busca valem para o monitoramento; filtro de lote o esco
         ->and($svc->aplicavel([]))->toBeTrue();
 
     $this->actingAs($admin)->get('/app/admin/consultas?gaveta=trilha&status=fatal')->assertOk()
-        ->assertDontSee('Verificações do monitoramento')->assertDontSee('Monitoramentos: processos, partes e OAB');
+        ->assertDontSee('Verificações do monitoramento')->assertDontSee('Monitoramentos: Processos, Partes e OAB');
 });
 
 test('🔴 alvo que deixou de ser monitorado sai marcado na trilha, com filtro e contagem — o histórico fica', function () {
@@ -532,7 +532,7 @@ test('🔴 a trilha lista um monitoramento por alvo, com início e encerramento,
         ->and((int) $de('oab', 999)->verificacoes)->toBe(2)
         ->and($de('oab', $oab->id)->rotulo)->toBe('OAB 117177/SP')
         ->and($de('parte', $vigiada->id)->rotulo)->toBe('Acme Comércio')
-        ->and($de('parte', $vigiada->id)->fonte_nome)->toBe('TJSP · 1º grau')
+        ->and($de('parte', $vigiada->id)->fonte_nome)->toBe('TJSP, 1º grau')
         ->and($de('parte', $cancelada->id)->fim)->not->toBeNull()
         ->and($lista->where('tipo', 'processo')->count())->toBe(3)
         ->and($svc->monitoramentos(['monitoramento_situacao' => 'encerrado'])->total())->toBe(3)
@@ -560,10 +560,10 @@ test('a ficha do usuário resume o monitoramento por dia, sem afogar a timeline'
     $tl = app(AdminUsuariosService::class)->timeline($u->id)->where('tipo', 'monitoramento')->values();
 
     expect($tl)->toHaveCount(2)
-        ->and($tl[0]['titulo'])->toBe('Monitoramento de processos · 1 verificação')
+        ->and($tl[0]['titulo'])->toBe('Monitoramento de processos, 1 verificação')
         ->and($tl[0]['detalhe'])->toContain('1 sem resposta')
-        ->and($tl[1]['titulo'])->toBe('Monitoramento de processos · 38 verificações')
-        ->and($tl[1]['detalhe'])->toBe('2 com novidade · R$ 1,80 cobrados');
+        ->and($tl[1]['titulo'])->toBe('Monitoramento de processos, 38 verificações')
+        ->and($tl[1]['detalhe'])->toBe('2 com novidade, R$ 1,80 cobrados');
 });
 
 // ------------------------------------------------------------------ aba de processos: uma lista

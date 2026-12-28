@@ -106,7 +106,7 @@ class ConsultasController extends Controller
             'hoje' => ['Hoje', (int) $contagem->hoje, []],
             '7dias' => ['7 dias', (int) $contagem->semana, ['periodo' => '7dias']],
             'api' => ['Pela API', (int) $contagem->api, ['periodo' => '7dias', 'origem' => ConsultaLote::ORIGEM_API]],
-            'falha' => ['Com falha', null, ['periodo' => '7dias', 'falha' => 1]],
+            'falha' => ['Com Falha', null, ['periodo' => '7dias', 'falha' => 1]],
         ] as $chave => [$rotulo, $numero, $parametros]) {
             $chips[$chave] = ['rotulo' => $rotulo, 'contagem' => $numero, 'atual' => $recorte === $chave,
                 'href' => route('app.admin.consultas', $parametros)];
@@ -117,9 +117,9 @@ class ConsultasController extends Controller
             'recorte' => $recorte,
             'chips' => $chips,
             'tituloLista' => [
-                'hoje' => 'Hoje', '7dias' => 'Últimos 7 dias', 'api' => 'Pela API nos últimos 7 dias',
-                'falha' => 'Com falha nos últimos 7 dias',
-            ][$recorte] ?? 'Resultado do filtro',
+                'hoje' => 'Hoje', '7dias' => 'Últimos 7 Dias', 'api' => 'Pela API nos Últimos 7 Dias',
+                'falha' => 'Com Falha nos Últimos 7 Dias',
+            ][$recorte] ?? 'Resultado do Filtro',
             'quantidades' => $quantidades,
             'penduradas' => $quantidades[FilasConsultasAdmin::PENDURADAS] > 0 ? $this->filas->penduradas() : collect(),
             'quarentena' => $quantidades[FilasConsultasAdmin::CERTIDOES] > 0 ? $this->filas->certidoes(limite: 20, historico: false) : ['pendentes' => collect()],
@@ -135,7 +135,7 @@ class ConsultasController extends Controller
 
         $falhas = array_sum(array_intersect_key($lote->desfechos, array_flip(['fatal', 'retry', 'erro_participante'])));
         if ($falhas > 0) {
-            return $falhas === array_sum($lote->desfechos) ? 'Falhou' : 'Falha parcial';
+            return $falhas === array_sum($lote->desfechos) ? 'Falhou' : 'Falha Parcial';
         }
         if (($lote->desfechos['em_emissao'] ?? 0) > 0 || ($lote->desfechos['em_orcamento'] ?? 0) > 0) {
             return 'Aguardando emissão';

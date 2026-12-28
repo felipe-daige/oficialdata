@@ -30,9 +30,9 @@
     $podeAutomatizar = $s !== null && ! $f['pausada'] && ($s->origem !== \App\Models\IntegracaoStatus::ORIGEM_AUTO || $s->fixado());
 @endphp
 <dl class="ac-note" style="margin:12px 0">
-    <dt>Chave comercial</dt><dd>{{ $f['chave'] }}</dd>
-    <dt>Execução configurada</dt><dd>{{ $f['provider'] ?? 'Sem execução registrada' }}</dd>
-    <dt>Controle da disponibilidade</dt><dd>{{ $s?->origem_label ?? 'Sem decisão registrada' }}</dd>
+    <dt>Chave Comercial</dt><dd>{{ $f['chave'] }}</dd>
+    <dt>Execução Configurada</dt><dd>{{ $f['provider'] ?? 'Sem Execução Registrada' }}</dd>
+    <dt>Controle da Disponibilidade</dt><dd>{{ $s?->origem_label ?? 'Sem Decisão Registrada' }}</dd>
 </dl>
 <p class="ac-note">Caminhos diretos podem depender do alvo e da configuração. Confira a execução efetiva na trilha. Disponibilidade não comprova homologação integral.</p>
 
@@ -71,7 +71,7 @@
             <div class="flex flex-col gap-3 min-w-0">
                 @if($f['no_catalogo_comercial'])
                     <section class="af-bloco">
-                        <h3>O que vendemos
+                        <h3>O que Vendemos
                             <small>Aceita {{ $f['tipos_planejados_label'] }}.
                                 @if($f['requer_autenticacao'])Exige GOV.BR, certificado A1 ou conta externa. @endif
                                 @if(! $f['registrada'])Classe Laravel ainda não registrada, não é executável. @endif
@@ -88,7 +88,7 @@
                             <label class="af-switch">
                                 <input type="checkbox" name="ativo" value="1" @checked($f['publicada'])>
                                 <span class="af-switch__trilho" aria-hidden="true"></span>
-                                <span>Aparece no catálogo do usuário</span>
+                                <span>Aparece no Catálogo do Usuário</span>
                             </label>
                         </div>
                         <p class="af-ajuda">Preço vazio usa o padrão do sistema.</p>
@@ -115,11 +115,11 @@
                 @endif
 
                 <section class="af-bloco">
-                    <h3>Previsão para o usuário
+                    <h3>Previsão para o Usuário
                         <small>Aparece em /app/status só enquanto a data for hoje ou futura.</small>
                     </h3>
                     <label class="af-campo">
-                        <span>Disponível a partir de</span>
+                        <span>Disponível a Partir de</span>
                         <input name="previsao_disponibilidade_em" type="date"
                                value="{{ $s?->previsao_disponibilidade_em?->format('Y-m-d') }}"
                                class="af-input" style="max-width:14rem">
@@ -135,7 +135,7 @@
                  mão nunca é reaberta pelo automático. Read-only é a única
                  leitura honesta deste estado. --}}
             <section class="af-bloco af-bloco--mudo">
-                <h3>Disponibilidade: definida pelo ambiente</h3>
+                <h3>Disponibilidade: Definida pelo Ambiente</h3>
                 <p class="af-ajuda">
                     Enquanto <span class="font-mono">{{ $f['chave'] }}</span> estiver na lista, o status vem da
                     configuração: nem você nem o breaker mudam isso por aqui. Preço e publicação seguem editáveis.
@@ -143,7 +143,7 @@
             </section>
         @elseif($s !== null)
             <section class="af-bloco">
-                <h3>A origem responde?
+                <h3>A Origem Responde?
                     <small>Salvar marca a decisão como sua: o automático deixa de reabrir esta fonte sozinho.</small>
                 </h3>
                 <div class="af-campos af-campos--2">
@@ -156,13 +156,13 @@
                         </select>
                     </label>
                     <label class="af-campo">
-                        <span>Congelar por (min)</span>
+                        <span>Congelar por (Min)</span>
                         <input name="fixar_minutos" type="number" min="0" max="10080" inputmode="numeric"
                                value="{{ $s->fixado() ? (int) now()->diffInMinutes($s->fixado_ate) : '' }}"
                                placeholder="vazio = não congela" class="af-input af-input--num">
                     </label>
                     <label class="af-campo af-campo--largo">
-                        <span>Mensagem ao usuário</span>
+                        <span>Mensagem ao Usuário</span>
                         <input name="mensagem" maxlength="500" value="{{ $s->mensagem }}" placeholder="Opcional" class="af-input">
                     </label>
                 </div>
@@ -170,7 +170,7 @@
 
                 <details class="af-sub-det">
                     <summary>
-                        <span><span class="font-semibold">Limiares desta fonte</span>
+                        <span><span class="font-semibold">Limiares Desta Fonte</span>
                             <span class="af-sub">, {{ $temLimiares ? 'calibrada à parte' : 'usando os globais' }}</span></span>
                         <svg width="16" height="16" class="af-chevron" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.06l3.71-3.83a.75.75 0 111.08 1.04l-4.25 4.39a.75.75 0 01-1.08 0L5.21 8.27a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg>
                     </summary>
@@ -196,12 +196,12 @@
     @if($temEdicao || $podeAutomatizar)
         <div class="af-acoes">
             @if($temEdicao)
-                <button data-admin-button="primary" type="submit" name="acao" value="salvar" class="af-btn af-btn--primario">Salvar alterações</button>
+                <button data-admin-button="primary" type="submit" name="acao" value="salvar" class="af-btn af-btn--primario">Salvar Alterações</button>
             @endif
             {{-- Escondido na pausa por env: o botão não desfaz a pausa, e
                  oferecê-lo prometia uma ação que o servidor recusa. --}}
             @if($podeAutomatizar)
-                <button data-admin-button="secondary" type="submit" name="acao" value="automatizar" class="af-btn af-btn--sec">Devolver ao controle automático</button>
+                <button data-admin-button="secondary" type="submit" name="acao" value="automatizar" class="af-btn af-btn--sec">Devolver ao Controle Automático</button>
                 <span class="af-ajuda">reabre, solta o congelamento e zera os votos acumulados</span>
             @endif
         </div>
@@ -210,7 +210,7 @@
     @if($f['falhas']->isNotEmpty() || $f['transicoes']->isNotEmpty())
         <details class="af-sub-det">
             <summary>
-                <span><span class="font-semibold">Trilha (7 dias)</span>
+                <span><span class="font-semibold">Trilha (7 Dias)</span>
                     <span class="af-sub">, {{ $f['falhas']->count() }} falha(s), {{ $f['transicoes']->count() }} mudança(s) de status</span></span>
                 <svg width="16" height="16" class="af-chevron" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.06l3.71-3.83a.75.75 0 111.08 1.04l-4.25 4.39a.75.75 0 01-1.08 0L5.21 8.27a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg>
             </summary>
@@ -244,7 +244,7 @@
                                 <td>
                                     {{-- Faturada = a origem respondeu: não vota no breaker. --}}
                                     <span class="af-flag {{ $ev->billable ? 'af-flag--amber' : 'af-flag--cinza' }}">
-                                        {{ $ev->billable ? 'Sim, não vota' : 'Não, vota' }}
+                                        {{ $ev->billable ? 'Sim, Não Vota' : 'Não, Vota' }}
                                     </span>
                                 </td>
                                 <td class="mono af-sub whitespace-nowrap">{{ $ev->alvo_mascarado }}</td>

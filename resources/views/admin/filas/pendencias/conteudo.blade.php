@@ -14,26 +14,26 @@
             <div role="alert" class="adm-superficie border border-red-300 rounded p-3 mb-4 text-sm text-red-700">{{ $errors->first() }}</div>
         @endif
         <details class="adm-superficie border adm-borda rounded mb-4" @if($errors->any()) open @endif>
-            <summary class="p-4 cursor-pointer font-semibold text-base adm-tinta">+ Nova tarefa</summary>
+            <summary class="p-4 cursor-pointer font-semibold text-base adm-tinta">+ Nova Tarefa</summary>
             <form method="POST" action="{{ route('app.admin.pendencias.store') }}" class="p-4 pt-0 space-y-3">
                 @csrf
                 <label class="block text-sm font-semibold">Título
                     <input name="titulo" required maxlength="255" value="{{ old('titulo') }}" placeholder="Ex.: melhorar a importação de documentos" class="mt-1 w-full border adm-borda rounded px-3 py-2 text-base">
                 </label>
-                <label class="block text-sm font-semibold">Contexto e critérios de aceite
+                <label class="block text-sm font-semibold">Contexto e Critérios de Aceite
                     <textarea name="nota" rows="3" class="mt-1 w-full border adm-borda rounded px-3 py-2 text-base" placeholder="O que precisa mudar? Como verificar que está pronto?">{{ old('nota') }}</textarea>
                 </label>
                 <label class="block text-sm font-semibold">Lembrar em
                     <input type="date" name="lembrar_em" value="{{ old('lembrar_em') }}" class="mt-1 block border adm-borda rounded px-3 py-2 text-base">
                 </label>
-                <button data-admin-button="primary" class="" >Adicionar ao backlog</button>
+                <button data-admin-button="primary" class="" >Adicionar ao Backlog</button>
             </form>
         </details>
         <div class="flex flex-wrap items-end gap-4 mb-4">
-            <label class="flex-1 min-w-0 text-sm font-semibold">Buscar no quadro
+            <label class="flex-1 min-w-0 text-sm font-semibold">Buscar no Quadro
                 <input data-search type="search" placeholder="Título ou contexto da tarefa" class="mt-1 block w-full border adm-borda rounded px-3 py-3 text-base">
             </label>
-            <label class="flex items-center gap-2 py-3 text-sm"><input data-overdue type="checkbox"> Somente vencidas</label>
+            <label class="flex items-center gap-2 py-3 text-sm"><input data-overdue type="checkbox"> Somente Vencidas</label>
         </div>
         <p class="text-sm adm-secundario mb-3">Arraste os cartões entre etapas ou use “Mover para”. Vencidas aparecem primeiro em cada etapa.</p>
         <p data-feedback role="status" aria-live="polite" class="text-sm mb-3"></p>
@@ -46,7 +46,7 @@
                     <div data-cards class="p-3 space-y-3" style="min-height:160px">
                         @foreach($tarefas->where('status', $etapa) as $p)
                             <article draggable="true" data-card data-url="{{ route('app.admin.pendencias.update', $p) }}" data-status="{{ $p->status }}" data-overdue="{{ $p->esta_vencida ? '1' : '0' }}" class="adm-superficie border adm-borda rounded p-4 shadow-sm">
-                                <p class="text-sm adm-secundario mb-2">#{{ $p->id }} · {{ $p->criadoPor?->name ?? '-' }}</p>
+                                <p class="text-sm adm-secundario mb-2">#{{ $p->id }}, {{ $p->criadoPor?->name ?? '-' }}</p>
                                 <h3 data-title class="text-base font-semibold adm-tinta break-words">{{ $p->titulo }}</h3>
                                 <p data-note class="text-sm adm-secundario whitespace-pre-line break-words mt-2">{{ $p->nota }}</p>
                                 @if($p->lembrar_em)
@@ -62,19 +62,19 @@
                                     </select>
                                 </label>
                                 <details class="mt-3">
-                                    <summary class="cursor-pointer text-sm font-semibold adm-tinta py-2">Editar tarefa</summary>
+                                    <summary class="cursor-pointer text-sm font-semibold adm-tinta py-2">Editar Tarefa</summary>
                                     <form method="POST" action="{{ route('app.admin.pendencias.update', $p) }}" class="space-y-3 mt-2">
                                         @csrf
                                         @method('PATCH')
                                         <label class="block text-sm">Título<input name="titulo" value="{{ $p->titulo }}" required maxlength="255" class="w-full border adm-borda rounded p-2 text-base"></label>
-                                        <label class="block text-sm">Contexto e critérios de aceite<textarea name="nota" rows="5" maxlength="20000" class="w-full border adm-borda rounded p-2 text-base">{{ $p->nota }}</textarea></label>
+                                        <label class="block text-sm">Contexto e Critérios de Aceite<textarea name="nota" rows="5" maxlength="20000" class="w-full border adm-borda rounded p-2 text-base">{{ $p->nota }}</textarea></label>
                                         <label class="block text-sm">Lembrar em<input type="date" name="lembrar_em" value="{{ $p->lembrar_em?->format('Y-m-d') }}" class="w-full border adm-borda rounded p-2 text-base"></label>
-                                        <button data-admin-button="primary" class="text-sm" >Salvar alterações</button>
+                                        <button data-admin-button="primary" class="text-sm" >Salvar Alterações</button>
                                     </form>
                                     <form method="POST" action="{{ route('app.admin.pendencias.destroy', $p) }}" data-confirmar="Excluir esta tarefa definitivamente?" class="mt-3">
                                         @csrf
                                         @method('DELETE')
-                                        <button data-admin-button="danger" class="text-sm">Excluir tarefa</button>
+                                        <button data-admin-button="danger" class="text-sm">Excluir Tarefa</button>
                                     </form>
                                 </details>
                             </article>

@@ -28,9 +28,9 @@ it('mostra o detalhe de um usuário com KPIs', function () {
         ->assertOk()
         ->assertSee('Fulano')
         ->assertSee('Acesso')
-        ->assertSee('Últimas consultas')
+        ->assertSee('Últimas Consultas')
         ->assertSee('Saldo')
-        ->assertSee('Ações do admin');
+        ->assertSee('Ações do Admin');
 });
 
 it('detalhe de usuário inexistente dá 404', function () {

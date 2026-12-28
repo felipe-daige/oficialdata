@@ -3,10 +3,10 @@
 @use('App\Support\HoraBr')
         <div class="adm-superficie rounded border adm-borda overflow-hidden trilha-caixa">
             <div class="adm-superficie px-4 py-2 border-b adm-borda flex flex-wrap items-baseline justify-between gap-2">
-                <h2 class="text-base font-semibold adm-tinta">{{ $aba === 'certidoes' ? 'Disparos' : 'Pedidos' }} <span class="font-normal adm-secundario">· mais recentes primeiro</span></h2>
+                <h2 class="text-base font-semibold adm-tinta">{{ $aba === 'certidoes' ? 'Disparos' : 'Pedidos' }} <span class="adm-sep">,</span> <span class="font-normal adm-secundario">mais recentes primeiro</span></h2>
                 <span class="text-sm adm-secundario">
-                    {{ number_format($lotes->total(), 0, ',', '.') }} {{ $aba === 'certidoes' ? 'disparo(s)' : 'pedido(s)' }} ·
-                    {{ number_format($resumo->alvos, 0, ',', '.') }} alvo(s) em {{ number_format($resumo->lotes, 0, ',', '.') }} lote(s) · clique para ver cada fonte
+                    {{ number_format($lotes->total(), 0, ',', '.') }} {{ $aba === 'certidoes' ? 'disparo(s)' : 'pedido(s)' }},
+                    {{ number_format($resumo->alvos, 0, ',', '.') }} alvo(s) em {{ number_format($resumo->lotes, 0, ',', '.') }} lote(s), clique para ver cada fonte
                 </span>
             </div>
             <div class="overflow-x-auto">
@@ -18,7 +18,7 @@
                     <tr>
                         <th class="px-3 py-2.5"><span class="sr-only">Abrir</span></th>
                         <th class="px-3 py-2.5 text-left">Quando</th>
-                        <th class="px-3 py-2.5 text-left">Quem pediu</th>
+                        <th class="px-3 py-2.5 text-left">Quem Pediu</th>
                         <th class="px-3 py-2.5 text-left">Pedido</th>
                         <th class="px-3 py-2.5 text-left">Resultado</th>
                         <th class="px-3 py-2.5 text-left">Tempo</th>
@@ -80,8 +80,8 @@
                                     @endif
                                 </div>
                                 <div class="text-sm adm-secundario mt-0.5">
-                                    <span class="font-mono">#{{ $lote->id }}</span> · <span class="trilha-status">{{ $lote->status_label }}</span>
-                                    · @if($lote->nacional){{ $lote->fontes }} de {{ $lote->nacional->total }} fontes @else{{ $lote->fontes }} {{ $lote->fontes === 1 ? 'fonte' : 'fontes' }}@endif
+                                    <span class="font-mono">#{{ $lote->id }}</span>, <span class="trilha-status">{{ $lote->status_label }}</span>
+                                    <span class="adm-sep">,</span> @if($lote->nacional){{ $lote->fontes }} de {{ $lote->nacional->total }} fontes @else{{ $lote->fontes }} {{ $lote->fontes === 1 ? 'fonte' : 'fontes' }}@endif
 
                                 </div>
                             </td>
@@ -105,7 +105,7 @@
                             </td>
                             <td class="px-3 py-2 align-top trilha-pcel--tempo" data-col="tempo">
                                 {{-- Etapa ainda correndo: o número anda na tela a partir do decorrido do servidor. --}}
-                                <div class="font-semibold adm-tinta tabular-nums whitespace-nowrap">@if($_tempo->correndo_ms !== null)em andamento · <span data-trilha-decorrido-ms="{{ $_tempo->correndo_ms }}">{{ \App\Support\Duracao::humana($_tempo->correndo_ms) }}</span>@else{{ $_tempo->texto }}@endif</div>
+                                <div class="font-semibold adm-tinta tabular-nums whitespace-nowrap">@if($_tempo->correndo_ms !== null)em andamento, <span data-trilha-decorrido-ms="{{ $_tempo->correndo_ms }}">{{ \App\Support\Duracao::humana($_tempo->correndo_ms) }}</span>@else{{ $_tempo->texto }}@endif</div>
                                 @if($_tempo->legenda)
                                     <div class="text-sm adm-secundario">{{ $_tempo->legenda }}</div>
                                 @endif
@@ -151,7 +151,7 @@
                                     <details class="trilha-grupo" data-trilha-grupo="{{ $_grupo->chave }}" @if($_grupo->aberto) open @endif>
                                         <summary class="trilha-grupo__cab">
                                             <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold" style="color:{{ $_cor }};background-color:{{ $_fundo }}">{{ $_grupo->titulo }}</span>
-                                            <span class="trilha-grupo__conta">{{ $_grupo->linhas->count() }} {{ $_grupo->linhas->count() === 1 ? 'fonte' : 'fontes' }}@if($_grupo->custo > 0) · custo {{ Dinheiro::brl($_grupo->custo) }}@endif</span>
+                                            <span class="trilha-grupo__conta">{{ $_grupo->linhas->count() }} {{ $_grupo->linhas->count() === 1 ? 'fonte' : 'fontes' }}@if($_grupo->custo > 0), custo {{ Dinheiro::brl($_grupo->custo) }}@endif</span>
                                         </summary>
                                         @include('admin.consultas-trilha._fontes', ['_linhas' => $_grupo->linhas])
                                     </details>

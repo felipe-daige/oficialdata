@@ -27,7 +27,7 @@ it('mostra o editor de depósito mínimo na gaveta de parâmetros de Ofertas', f
     actingAs(User::factory()->create(['is_admin' => true]))->get(route('app.admin.ofertas'))
         ->assertOk()
         ->assertSee('Parâmetros')
-        ->assertSee('Depósito mínimo')
+        ->assertSee('Depósito Mínimo')
         ->assertSee('id="parametro-minimum_deposit"', false)
         ->assertSee(route('app.admin.comercial.update', 'minimum_deposit'), false);
 });

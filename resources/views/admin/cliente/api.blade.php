@@ -8,7 +8,7 @@
                 <span class="dd">Liberada em {{ \App\Support\HoraBr::de($api['desde']) }}</span>
                 <span class="rt">Retirar deixa os {{ $api['tokens'] }} tokens da conta dormentes, sem apagá-los. Liberar de novo os acorda.</span>
             @elseif ($api['pedida_em'])
-                <span class="dd">Pedida pelo cliente em {{ \App\Support\HoraBr::de($api['pedida_em']) }}</span>
+                <span class="dd">Pedida pelo Cliente em {{ \App\Support\HoraBr::de($api['pedida_em']) }}</span>
                 <span class="rt">Veio do chat ou da tela de APIs. Liberar atende o pedido; nada foi aberto sozinho.</span>
             @else
                 <span class="dd">Fechada</span>
@@ -19,6 +19,6 @@
     </form>
     @slot('rodape')
         <button type="button" class="odBotao" data-fechar>Cancelar</button>
-        <button type="submit" class="odBotao principal" form="form-api">{{ $api['liberada'] ? 'Retirar acesso à API' : 'Liberar acesso à API' }}</button>
+        <button type="submit" class="odBotao principal" form="form-api">{{ $api['liberada'] ? 'Retirar Acesso à API' : 'Liberar Acesso à API' }}</button>
     @endslot
 @endcomponent

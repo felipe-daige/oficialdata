@@ -23,7 +23,7 @@
     $rotulo = 'Toda a base';
     if ($selecionado) {
         $rotulo = $escopoAtual === 'conta'
-            ? \Illuminate\Support\Str::before($selecionado->dono_email ?: $selecionado->email, '@').' · conta inteira'
+            ? \Illuminate\Support\Str::before($selecionado->dono_email ?: $selecionado->email, '@').', conta inteira'
             : $selecionado->name;
     }
 
@@ -58,7 +58,7 @@
         <div class="max-h-[26rem] overflow-y-auto" data-pessoa-lista>
             <button data-admin-control="selection" type="button" data-pessoa-opcao data-user="" data-escopo="conta" data-busca="toda a base"
                     class="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left hover:adm-superficie {{ $userAtual === '' ? 'trilha-pessoa--ativa' : '' }}">
-                <span class="text-sm font-semibold adm-tinta">Toda a base</span>
+                <span class="text-sm font-semibold adm-tinta">Toda a Base</span>
                 <span class="text-sm adm-secundario tabular-nums">{{ $totalBase }}</span>
             </button>
 
@@ -112,7 +112,7 @@
         @if($selecionado)
             <div class="flex items-center justify-between gap-3 border-t adm-borda adm-superficie px-3 py-2 rounded-b">
                 <span class="truncate text-sm adm-secundario">
-                    {{ $escopoAtual === 'conta' ? 'Mostrando a conta inteira' : 'Mostrando só '.$selecionado->name }}
+                    {{ $escopoAtual === 'conta' ? 'Mostrando a Conta Inteira' : 'Mostrando Só '.$selecionado->name }}
                 </span>
                 <button data-admin-button="secondary" type="button" data-pessoa-opcao data-user="" data-escopo="conta"
                         class="shrink-0 text-sm" >Limpar</button>

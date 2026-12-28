@@ -14,44 +14,44 @@
 
         <div class="adm-superficie border adm-borda rounded overflow-hidden mb-6">
             <div class="px-4 py-2.5 border-b adm-borda adm-superficie">
-                <h2 class="text-sm font-bold adm-tinta">Ocultar em vários CNPJs (pedido por e-mail)</h2>
+                <h2 class="text-sm font-bold adm-tinta">Ocultar em Vários CNPJs (Pedido por E-mail)</h2>
             </div>
             <form method="POST" action="{{ route('app.admin.remocoes-lgpd.lote') }}" class="p-4 grid gap-3 sm:grid-cols-2">
                 @csrf
-                <label class="text-sm adm-tinta">Nome do sócio, como na Receita
+                <label class="text-sm adm-tinta">Nome do Sócio, como na Receita
                     <input type="text" name="nome_socio" required maxlength="200" value="{{ old('nome_socio') }}"
                            class="mt-1 w-full border adm-borda rounded px-3 py-2 text-sm">
                 </label>
-                <label class="text-sm adm-tinta">Quem pediu
+                <label class="text-sm adm-tinta">Quem Pediu
                     <input type="text" name="solicitante_nome" required maxlength="200" value="{{ old('solicitante_nome') }}"
                            class="mt-1 w-full border adm-borda rounded px-3 py-2 text-sm">
                 </label>
-                <label class="text-sm adm-tinta">E-mail de quem pediu
+                <label class="text-sm adm-tinta">E-mail de Quem Pediu
                     <input type="email" name="solicitante_email" required maxlength="200" value="{{ old('solicitante_email') }}"
                            class="mt-1 w-full border adm-borda rounded px-3 py-2 text-sm">
                 </label>
                 <label class="text-sm adm-tinta">Relação
                     <select name="relacao" class="mt-1 w-full border adm-borda rounded px-3 py-2 text-sm">
-                        <option value="titular">O próprio titular</option>
+                        <option value="titular">O Próprio Titular</option>
                         <option value="representante" @selected(old('relacao') === 'representante')>Representante</option>
                     </select>
                 </label>
                 <label class="text-sm adm-tinta sm:col-span-2">CNPJs (cole a lista; o texto em volta é ignorado; a matriz basta)
                     <textarea name="cnpjs" required rows="5" class="mt-1 w-full border adm-borda rounded px-3 py-2 text-sm">{{ old('cnpjs') }}</textarea>
                 </label>
-                <label class="text-sm adm-tinta sm:col-span-2">Nota (opcional)
+                <label class="text-sm adm-tinta sm:col-span-2">Nota (Opcional)
                     <input type="text" name="resposta" maxlength="2000" value="{{ old('resposta') }}"
                            class="mt-1 w-full border adm-borda rounded px-3 py-2 text-sm">
                 </label>
                 <div class="sm:col-span-2">
-                    <button data-admin-button="primary" type="submit" class="text-sm">Ocultar nesses CNPJs</button>
+                    <button data-admin-button="primary" type="submit" class="text-sm">Ocultar Nesses CNPJs</button>
                 </div>
             </form>
         </div>
 
         <div class="adm-superficie border adm-borda rounded overflow-hidden mb-6">
             <div class="px-4 py-2.5 border-b adm-borda adm-superficie">
-                <h2 class="text-sm font-bold adm-tinta">Pendentes de antes de 11/12/2026 ({{ $pendentes->count() }})</h2>
+                <h2 class="text-sm font-bold adm-tinta">Pendentes de Antes de 11/12/2026 ({{ $pendentes->count() }})</h2>
             </div>
 
             @if($pendentes->isEmpty())
@@ -62,7 +62,7 @@
                         <thead class="adm-superficie text-sm adm-secundario">
                             <tr>
                                 <th class="px-4 py-2 text-left font-semibold">Sócio e CNPJ</th>
-                                <th class="px-4 py-2 text-left font-semibold">Quem pediu</th>
+                                <th class="px-4 py-2 text-left font-semibold">Quem Pediu</th>
                                 <th class="px-4 py-2 text-left font-semibold">Recebido</th>
                                 <th class="px-4 py-2 text-right font-semibold">Decisão</th>
                             </tr>
@@ -78,7 +78,7 @@
                                     </td>
                                     <td class="px-4 py-3">
                                         <p class="adm-tinta">{{ $p->solicitante_nome }}</p>
-                                        <p class="text-sm adm-secundario">{{ $p->solicitante_email }} · {{ $p->relacao === 'titular' ? 'o próprio titular' : 'representante' }}</p>
+                                        <p class="text-sm adm-secundario">{{ $p->solicitante_email }}, {{ $p->relacao === 'titular' ? 'o próprio titular' : 'representante' }}</p>
                                         @if($p->mensagem)
                                             <p class="text-sm adm-tinta mt-1 whitespace-pre-line">{{ $p->mensagem }}</p>
                                         @endif
@@ -120,7 +120,7 @@
                     <tbody class="divide-y divide-gray-100">
                         @foreach($decididos as $d)
                             <tr>
-                                <td class="px-4 py-2">{{ $d->nome_socio }} · {{ \App\Support\Cnpj::formatar($d->cnpj) }}
+                                <td class="px-4 py-2">{{ $d->nome_socio }}, {{ \App\Support\Cnpj::formatar($d->cnpj) }}
                                     <span class="block adm-secundario">{{ $d->solicitante_email }}</span></td>
                                 <td class="px-4 py-2">
                                     <span class="px-2 py-0.5 rounded text-sm font-semibold text-white"
@@ -128,7 +128,7 @@
                                         {{ $d->status === 'aceita' ? 'Oculto' : 'Visível' }}
                                     </span>
                                 </td>
-                                <td class="px-4 py-2 adm-secundario">{{ $d->decisor?->name ?? 'Automático' }} · {{ $d->decidido_em ? \App\Support\HoraBr::de($d->decidido_em) : '' }}</td>
+                                <td class="px-4 py-2 adm-secundario">{{ $d->decisor?->name ?? 'Automático' }}, {{ $d->decidido_em ? \App\Support\HoraBr::de($d->decidido_em) : '' }}</td>
                                 <td class="px-4 py-2 adm-secundario">{{ $d->resposta }}</td>
                                 <td class="px-4 py-2 text-right">
                                     <form method="POST" action="/app/admin/remocoes-lgpd/{{ $d->id }}/{{ $d->status === 'aceita' ? 'recusar' : 'aceitar' }}">

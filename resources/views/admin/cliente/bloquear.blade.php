@@ -1,5 +1,5 @@
 {{-- Gaveta bloquear: bloqueia ou desbloqueia o dono (app.admin.usuarios.bloquear, que alterna). A equipe cai junto. --}}
-@component('admin.partials.gaveta', ['id' => 'bloquear', 'titulo' => $dono->bloqueado_em ? 'Desbloquear conta' : 'Bloquear conta', 'icone' => 'cadeado'])
+@component('admin.partials.gaveta', ['id' => 'bloquear', 'titulo' => $dono->bloqueado_em ? 'Desbloquear Conta' : 'Bloquear Conta', 'icone' => 'cadeado'])
     <form class="adm-form" id="form-bloquear" method="post" action="{{ route('app.admin.usuarios.bloquear', $dono->id) }}">
         @csrf
         <input type="hidden" name="_gaveta" value="bloquear">
@@ -12,6 +12,6 @@
     </form>
     @slot('rodape')
         <button type="button" class="odBotao" data-fechar>Cancelar</button>
-        <button type="submit" class="odBotao principal {{ $dono->bloqueado_em ? '' : 'perigo' }}" form="form-bloquear">{{ $dono->bloqueado_em ? 'Desbloquear conta' : 'Bloquear conta' }}</button>
+        <button type="submit" class="odBotao principal {{ $dono->bloqueado_em ? '' : 'perigo' }}" form="form-bloquear">{{ $dono->bloqueado_em ? 'Desbloquear Conta' : 'Bloquear Conta' }}</button>
     @endslot
 @endcomponent

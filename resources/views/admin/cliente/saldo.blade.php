@@ -4,7 +4,7 @@
     clicou em Debitar e digitou 20 tira R$ 20, sem depender de JS. A ficha antiga, sem operacao,
     segue com valor negativo para debitar.
 --}}
-@foreach (['creditar' => ['Creditar saldo', 'Creditar'], 'debitar' => ['Debitar saldo', 'Debitar']] as $operacao => [$tituloSaldo, $botaoSaldo])
+@foreach (['creditar' => ['Creditar Saldo', 'Creditar'], 'debitar' => ['Debitar Saldo', 'Debitar']] as $operacao => [$tituloSaldo, $botaoSaldo])
     @php $idSaldo = 'saldo-'.$operacao; @endphp
     @component('admin.partials.gaveta', ['id' => $idSaldo, 'titulo' => $tituloSaldo, 'icone' => 'carteira'])
         <form class="adm-form" id="form-{{ $idSaldo }}" method="post" action="{{ route('app.admin.usuarios.creditar', $dono->id) }}">

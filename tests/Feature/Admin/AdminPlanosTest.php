@@ -33,8 +33,8 @@ it('admin lista os planos', function () {
 
     $profissional = SubscriptionPlan::where('codigo', 'profissional')->firstOrFail();
     $this->get(route('app.admin.ofertas', ['plano' => $profissional->id]))
-        ->assertOk()->assertSee('Preço anual')->assertSee('Acessos')
-        ->assertSee('Acesso extra por mês')->assertSee('name="preco_assento_extra_reais" value="39.00"', false)
+        ->assertOk()->assertSee('Preço Anual')->assertSee('Acessos')
+        ->assertSee('Acesso Extra por Mês')->assertSee('name="preco_assento_extra_reais" value="39.00"', false)
         ->assertSee('name="preco_anual_reais" value="1308.00"', false);
 });
 
@@ -50,7 +50,7 @@ it('separa planos internos da oferta e impede sua edição', function () {
 
     actingAs($admin)->get(route('app.admin.ofertas'))
         ->assertOk()
-        ->assertSee('Registros fora da oferta')
+        ->assertSee('Registros Fora da Oferta')
         ->assertSee('Legado')
         ->assertDontSee(route('app.admin.ofertas', ['plano' => $trial->id]))
         ->assertDontSee(route('app.admin.ofertas', ['plano' => $legado->id]));

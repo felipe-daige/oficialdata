@@ -167,7 +167,7 @@ it('painel do cadastro mostra a persona neutra como Nao informado', function () 
     App\Models\SignupFunilDia::registrar(1, 'nao_informado');
     $admin = User::factory()->create(['is_admin' => true]);
 
-    $this->actingAs($admin)->get(route('app.admin.sistema', ['gaveta' => 'cadastro']))->assertOk()->assertSee('Não informado');
+    $this->actingAs($admin)->get(route('app.admin.sistema', ['gaveta' => 'cadastro']))->assertOk()->assertSee('Não Informado');
 });
 
 it('sem CNPJ usa o CPF como documento e o nome como empresa', function () {

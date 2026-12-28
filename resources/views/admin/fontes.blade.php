@@ -24,7 +24,7 @@
             <section class="bloco">
                 <div class="bt">
                     <span class="ib">@include('admin.partials.icone', ['nome' => 'chave', 'tamanho' => 20])</span>
-                    <h2>Sessões dos robôs</h2>
+                    <h2>Sessões dos Robôs</h2>
                     @if ($painelSessoes['acoes']->isNotEmpty())
                         <span class="chip rs">{{ count($painelSessoes['acoes']) === 1 ? '1 caiu' : count($painelSessoes['acoes']).' caíram' }}</span>
                     @endif
@@ -32,14 +32,14 @@
                 @forelse ($painelSessoes['sessoes'] as $chave => $sessao)
                     @php
                         $acao = $painelSessoes['acoes']->get($chave);
-                        $estado = ['ok' => 'Ativa', 'problema' => 'Atenção', 'sem_sinal' => 'Sem sinal', 'nao_vigiado' => 'Sem vigia', 'experimental' => 'Experimental'][$sessao['estado']];
+                        $estado = ['ok' => 'Ativa', 'problema' => 'Atenção', 'sem_sinal' => 'Sem Sinal', 'nao_vigiado' => 'Sem Vigia', 'experimental' => 'Experimental'][$sessao['estado']];
                     @endphp
                     @if ($acao)
                         <div class="ln">
                             <span class="ic">@include('admin.partials.icone', ['nome' => 'cadeado', 'tamanho' => 20])</span>
                             <div class="tx"><span class="dd">{{ $sessao['nome'] }}</span><span class="rt">{{ $sessao['conta'] }}{{ $sessao['religa_sozinho'] ? ', religa sozinho' : '' }}</span></div>
                             <span class="chip adm-chip-texto rs">{{ $acao['caiu_em'] ? 'Caiu em '.PainelSessoes::hora($acao['caiu_em']) : $estado }}</span>
-                            <button type="button" class="odBotao" data-abrir="sessao-{{ $chave }}">Como religar</button>
+                            <button type="button" class="odBotao" data-abrir="sessao-{{ $chave }}">Como Religar</button>
                         </div>
                     @else
                         {{-- Sessão sem ação: a linha inteira abre a gaveta, sem um botão por linha no celular. --}}
@@ -54,8 +54,8 @@
                     <p class="vazio">Nenhuma sessão registrada.</p>
                 @endforelse
                 <div class="ln">
-                    <a class="odBotao" href="{{ route('app.admin.fontes', ['ver' => 'atencao']) }}">Prova de vida das fontes próprias</a>
-                    <a class="odBotao" data-abrir="inventario" href="{{ route('app.admin.fontes', ['ver' => 'inventario']) }}">Inventário e religador</a>
+                    <a class="odBotao" href="{{ route('app.admin.fontes', ['ver' => 'atencao']) }}">Prova de Vida das Fontes Próprias</a>
+                    <a class="odBotao" data-abrir="inventario" href="{{ route('app.admin.fontes', ['ver' => 'inventario']) }}">Inventário e Religador</a>
                 </div>
             </section>
 
@@ -67,7 +67,7 @@
                 </div>
                 <form class="adm-form ln" method="GET" action="{{ route('app.admin.fontes') }}#catalogo">
                     <div class="adm-campos fontes-busca">
-                        <label>Buscar fonte
+                        <label>Buscar Fonte
                             <input type="search" name="q" value="{{ request('q') }}" placeholder="Nome, chave ou provedor">
                         </label>
                         @if (request()->filled('estado'))
@@ -79,14 +79,14 @@
                 @forelse ($fontesPagina as $fonte)
                     <div class="ln">
                         <div class="tx"><span class="dd">{{ $fonte['nome'] }}</span><span class="rt">{{ implode(', ', array_filter([
-                            $fonte['provider'] ?? 'Sem execução registrada',
-                            $fonte['no_catalogo_comercial'] ? ($fonte['publicada'] ? 'Publicada' : 'Fora do catálogo') : null,
-                            $fonte['no_catalogo_comercial'] && ! $fonte['pronta'] && ! $fonte['pausada'] ? 'Não vendável (em manutenção)' : null,
+                            $fonte['provider'] ?? 'Sem Execução Registrada',
+                            $fonte['no_catalogo_comercial'] ? ($fonte['publicada'] ? 'Publicada' : 'Fora do Catálogo') : null,
+                            $fonte['no_catalogo_comercial'] && ! $fonte['pronta'] && ! $fonte['pausada'] ? 'Não Vendável (em Manutenção)' : null,
                         ])) }}</span></div>
                         @if ($fonte['no_catalogo_comercial'])
-                            <div><span class="rt">Preço de tabela</span><strong>{{ Dinheiro::brl((float) $fonte['preco']) }}</strong></div>
+                            <div><span class="rt">Preço de Tabela</span><strong>{{ Dinheiro::brl((float) $fonte['preco']) }}</strong></div>
                         @endif
-                        <span class="chip adm-chip-texto {{ $fonte['tem_problema'] ? 'at' : 'ci' }}">{{ $fonte['pausada'] ? 'Pausada' : ($fonte['status']?->label ?? 'Sem medição') }}</span>
+                        <span class="chip adm-chip-texto {{ $fonte['tem_problema'] ? 'at' : 'ci' }}">{{ $fonte['pausada'] ? 'Pausada' : ($fonte['status']?->label ?? 'Sem Medição') }}</span>
                         <a class="odBotao" href="{{ request()->fullUrlWithQuery(['fonte' => $fonte['chave'], 'ver' => null]) }}">Editar</a>
                     </div>
                 @empty
@@ -100,35 +100,35 @@
             <section class="bloco">
                 <div class="bt">
                     <span class="ib">@include('admin.partials.icone', ['nome' => 'alerta', 'tamanho' => 20])</span>
-                    <h2>Com problema</h2>
+                    <h2>Com Problema</h2>
                 </div>
                 @forelse ($comProblema->take(5) as $fonte)
                     <div class="ln">
-                        <div class="tx"><span class="dd">{{ $fonte['nome'] }}</span><span class="rt">{{ $fonte['status']?->mensagem ?? 'Origem sem medição de saúde' }}</span></div>
+                        <div class="tx"><span class="dd">{{ $fonte['nome'] }}</span><span class="rt">{{ $fonte['status']?->mensagem ?? 'Origem sem Medição de Saúde' }}</span></div>
                         <a class="odBotao" href="{{ request()->fullUrlWithQuery(['fonte' => $fonte['chave']]) }}">Ver</a>
                     </div>
                 @empty
                     <p class="vazio">Nenhum problema registrado.</p>
                 @endforelse
                 @if ($comProblema->count() > 5)
-                    <div class="ln"><a class="odBotao" href="{{ route('app.admin.fontes', ['estado' => 'problema']) }}#catalogo">Ver todas com problema</a></div>
+                    <div class="ln"><a class="odBotao" href="{{ route('app.admin.fontes', ['estado' => 'problema']) }}#catalogo">Ver Todas com Problema</a></div>
                 @endif
             </section>
 
             <section class="bloco">
                 <div class="bt">
                     <span class="ib">@include('admin.partials.icone', ['nome' => 'relogio', 'tamanho' => 20])</span>
-                    <h2>Tempo por fonte</h2>
+                    <h2>Tempo por Fonte</h2>
                 </div>
                 @forelse (collect($tempos['entregas'])->take(3) as $entrega)
                     <div class="ln">
-                        <div class="tx"><span class="dd">{{ $entrega['rotulo'] }}</span><span class="rt">Mediana da entrega</span></div>
+                        <div class="tx"><span class="dd">{{ $entrega['rotulo'] }}</span><span class="rt">Mediana da Entrega</span></div>
                         <strong>{{ Duracao::humana($entrega['mediana_s'] === null ? null : $entrega['mediana_s'] * 1000) }}</strong>
                     </div>
                 @empty
                     <p class="vazio">Sem entregas medidas em {{ $tempos['dias'] }} dias.</p>
                 @endforelse
-                <div class="ln"><a class="odBotao" href="{{ route('app.admin.fontes', ['ver' => 'tempos', 'dias' => $tempos['dias']]) }}" data-abrir="tempos-fontes">Ver tempos</a></div>
+                <div class="ln"><a class="odBotao" href="{{ route('app.admin.fontes', ['ver' => 'tempos', 'dias' => $tempos['dias']]) }}" data-abrir="tempos-fontes">Ver Tempos</a></div>
             </section>
         </aside>
     </div>
@@ -155,50 +155,50 @@
         @component('admin.partials.gaveta', ['id' => 'sessao-'.$chave, 'titulo' => $sessao['nome'], 'icone' => 'chave'])
             @if ($acao)
                 <div class="bloco adm-item fontes-sessao">
-                    <h3>Como religar</h3>
+                    <h3>Como Religar</h3>
                     <p>{!! PainelSessoes::passoHtml($acao['passo']) !!}</p>
                     <p class="rt">{{ implode(', ', $acao['alvos']) }}</p>
                 </div>
             @endif
             <div class="bloco adm-item fontes-sessao">
-                <h3>Como a sessão se mantém</h3>
+                <h3>Como a Sessão se Mantém</h3>
                 <p>{!! PainelSessoes::passoHtml($sessao['mantem']) !!}</p>
                 @if ($sessao['teto']) <p class="rt">{{ $sessao['teto'] }}</p> @endif
                 @if ($sessao['chrome'])
-                    <p class="rt">{{ $sessao['chrome']['rotulo'] }}, {{ $sessao['chrome']['vivo'] ? 'Display '.($sessao['chrome']['vivo']['display'] ?? '?') : 'Fora do inventário' }}</p>
+                    <p class="rt">{{ $sessao['chrome']['rotulo'] }}, {{ $sessao['chrome']['vivo'] ? 'Display '.($sessao['chrome']['vivo']['display'] ?? '?') : 'Fora do Inventário' }}</p>
                 @endif
                 @if ($queda = $sessao['ultima_queda'])
                     <p class="rt">Última queda em {{ PainelSessoes::hora($queda['desde'] ?? null) }} até {{ PainelSessoes::hora($queda['ate'] ?? null) }} ({{ $queda['motivo'] }})</p>
                 @endif
                 @foreach ($sessao['sinais'] as $sinal)
-                    <p class="rt">{{ $sinal['nome'] }}, {{ $sinal['motivo'] ?? ($sinal['estado'] ?: 'Sem sinal') }}, {{ PainelSessoes::hora($sinal['vivo_em']) }}</p>
+                    <p class="rt">{{ $sinal['nome'] }}, {{ $sinal['motivo'] ?? ($sinal['estado'] ?: 'Sem Sinal') }}, {{ PainelSessoes::hora($sinal['vivo_em']) }}</p>
                 @endforeach
             </div>
             @if ($sessao['fontes'])
                 <section class="bloco adm-item fontes-sessao">
-                    <h3>Fontes dependentes</h3>
+                    <h3>Fontes Dependentes</h3>
                     @foreach ($sessao['fontes'] as $afetada)
                         <a class="odBotao" href="{{ route('app.admin.fontes', ['fonte' => $afetada['chave']]) }}">{{ $afetada['chave'] }} ({{ $statusLabels[$afetada['status']] ?? $afetada['status'] }})</a>
                     @endforeach
                 </section>
             @endif
             @slot('rodape')
-                <a class="odBotao" href="{{ route('app.admin.fontes', ['ver' => 'inventario']) }}">Ver inventário</a>
+                <a class="odBotao" href="{{ route('app.admin.fontes', ['ver' => 'inventario']) }}">Ver Inventário</a>
             @endslot
         @endcomponent
     @endforeach
 
-    @component('admin.partials.gaveta', ['id' => 'inventario', 'parametros' => ['ver'], 'titulo' => 'Inventário e religador', 'icone' => 'tela', 'larga' => true])
+    @component('admin.partials.gaveta', ['id' => 'inventario', 'parametros' => ['ver'], 'titulo' => 'Inventário e Religador', 'icone' => 'tela', 'larga' => true])
         @include('admin.partials.fontes-inventario')
     @endcomponent
 
-    @component('admin.partials.gaveta', ['id' => 'tempos-fontes', 'parametros' => ['ver'], 'titulo' => 'Tempo por fonte', 'icone' => 'relogio', 'larga' => true])
+    @component('admin.partials.gaveta', ['id' => 'tempos-fontes', 'parametros' => ['ver'], 'titulo' => 'Tempo por Fonte', 'icone' => 'relogio', 'larga' => true])
         <nav class="adm-acoes adm-resumo" aria-label="Período de medição">
             @foreach ($tempos['periodos'] as $dias)
                 <a class="{{ $dias === $tempos['dias'] ? 'odBotao principal' : 'odBotao' }}" href="{{ route('app.admin.fontes', ['ver' => 'tempos', 'dias' => $dias]) }}">{{ $dias }} dias</a>
             @endforeach
         </nav>
-        @foreach (['entregas' => 'Do pedido à entrega', 'chamadas' => 'Chamadas à origem'] as $chave => $titulo)
+        @foreach (['entregas' => 'Do Pedido à Entrega', 'chamadas' => 'Chamadas à Origem'] as $chave => $titulo)
             <section class="bloco adm-resumo">
                 <div class="bt"><h3>{{ $titulo }}</h3></div>
                 @forelse ($tempos[$chave] as $linha)
@@ -242,7 +242,7 @@
     @endcomponent
 
     @if ($fontesProprias)
-        @component('admin.partials.gaveta', ['id' => 'fontes-proprias', 'parametros' => ['ver'], 'titulo' => 'Prova de vida das fontes próprias', 'icone' => 'tela', 'larga' => true])
+        @component('admin.partials.gaveta', ['id' => 'fontes-proprias', 'parametros' => ['ver'], 'titulo' => 'Prova de Vida das Fontes Próprias', 'icone' => 'tela', 'larga' => true])
             @include('admin.partials.fontes-proprias')
         @endcomponent
     @endif

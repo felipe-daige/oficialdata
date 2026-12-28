@@ -43,7 +43,7 @@ it('mostra saldo estimado e o quanto ele é velho', function () {
     $this->actingAs($a)->get(route('app.admin.dinheiro', ['gaveta' => 'custos']))
         ->assertOk()
         ->assertSee('120,00')      // 122,52 − 2,52
-        ->assertSee('estimado');   // o número nunca se apresenta como leitura
+        ->assertSee('Estimado');   // o número nunca se apresenta como leitura
 });
 
 it('registra um marco pela tela e avisa quando diverge', function () {
@@ -194,9 +194,9 @@ it('volta a avisar depois que o saldo se recupera e cai de novo', function () {
 it('mostra por onde a CEAT de cada TRT sai (caminho próprio × revenda)', function () {
     $this->actingAs(admin())->get(route('app.admin.dinheiro', ['gaveta' => 'custos']))
         ->assertOk()
-        ->assertSee('Caminhos da CEAT por tribunal')
+        ->assertSee('Caminhos da CEAT por Tribunal')
         ->assertSee('TRT22')
-        ->assertSee('Não emite');
+        ->assertSee('Não Emite');
 });
 
 it('permite registrar um custo manual no ledger e abate do saldo estimado', function () {
@@ -266,12 +266,12 @@ it('exibe tabela de quanto já foi gasto por provedor e extrato recente', functi
 
     $this->actingAs($a)->get(route('app.admin.dinheiro', ['gaveta' => 'custos']))
         ->assertOk()
-        ->assertSee('Gastos por provedor')
+        ->assertSee('Gastos por Provedor')
         ->assertSee('RI Digital (ONR)')
         ->assertSee('34,37')
         ->assertSee('IPRoyal residencial (Proxy BR)')
         ->assertSee('45,00')
-        ->assertSee('Últimos custos')
+        ->assertSee('Últimos Custos')
         ->assertSee('Compra 5 GB');
 });
 

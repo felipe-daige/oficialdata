@@ -509,11 +509,11 @@ window.estudioAcervo = function ({
         if (location.hash === "#consultas/historico") {
             setHeader("Histórico", {
                 back: { label: "Consultas", href: "#consultas" },
-                actions: link("/app/consulta/historico", '<span class="studioWide">Todos os pedidos</span><span class="studioShort">Pedidos</span>', "odBotao studioOpcional", 'aria-label="Todos os pedidos"'),
+                actions: link("/app/consulta/historico", icon("list") + '<span class="studioWide">Todos os pedidos</span>', "odBotao studioOpcional", 'id="allOrders" aria-label="Todos os pedidos" title="Todos os pedidos"'),
             });
         } else {
             setHeader("Consultas", {
-                actions: link("#consultas/historico", icon("clock") + "Histórico", "odBotao", 'id="history"'),
+                actions: link("#consultas/historico", icon("clock") + '<span class="studioWide">Histórico</span>', "odBotao", 'id="history" aria-label="Histórico" title="Histórico"'),
             });
         }
     }

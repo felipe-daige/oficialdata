@@ -79,7 +79,7 @@ class AdminArmazenamentoService
                 'livre_formatado' => 'Indisponível',
                 'percentual' => null,
                 'status' => 'indisponivel',
-                'status_label' => 'Medição indisponível',
+                'status_label' => 'Medição Indisponível',
                 'status_cor' => '#64748b',
             ];
         }
@@ -255,7 +255,7 @@ class AdminArmazenamentoService
         if ($usado >= $quota && ($usado > 0 || $quota === 0)) {
             return [
                 'status' => 'limite',
-                'label' => $usado > $quota ? 'Acima da quota' : 'Limite atingido',
+                'label' => $usado > $quota ? 'Acima da Quota' : 'Limite Atingido',
                 'cor' => '#b91c1c',
             ];
         }
@@ -263,14 +263,14 @@ class AdminArmazenamentoService
         $faixa = $this->classificarPercentual($percentual ?? 0);
 
         if ($faixa['status'] === 'critico') {
-            return ['status' => 'critico', 'label' => 'Próximo do limite', 'cor' => '#dc2626'];
+            return ['status' => 'critico', 'label' => 'Próximo do Limite', 'cor' => '#dc2626'];
         }
 
         if ($faixa['status'] === 'atencao') {
             return ['status' => 'atencao', 'label' => 'Atenção', 'cor' => '#b45309'];
         }
 
-        return ['status' => 'saudavel', 'label' => 'Dentro da quota', 'cor' => '#047857'];
+        return ['status' => 'saudavel', 'label' => 'Dentro da Quota', 'cor' => '#047857'];
     }
 
     /**

@@ -50,7 +50,7 @@ const arquivos = html.replace('data-painel="Monitoramento"', 'data-painel="Docum
     <button data-open="doc-1">Consulta</button>
     <template data-documentos id="doc-1" data-selo="doc" data-titulo="Consulta #1">
         ${[1, 2].map(id => `<details class="file-card"><summary>Arquivo ${id}</summary>
-            <div class="file-actions"><a class="primary" href="/baixar/${id}">Baixar Arquivo</a></div>
+            <div class="file-actions"><a class="odBotao" data-baixar href="/baixar/${id}">Baixar Arquivo</a></div>
         </details>`).join("")}
     </template><script`);
 

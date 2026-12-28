@@ -26,11 +26,11 @@ it('pedidos mostram quem pediu e deixam a equipe fora por padrao', function () {
     usoRealPedido($cliente, 'quero a certidao do cliente');
 
     $this->actingAs($admin)->get(route('app.admin.sistema', ['gaveta' => 'clara-pedidos']))->assertOk()
-        ->assertSee('Cliente Real Omega')->assertSee('quero a certidao do cliente')->assertSee('Ver conversa')
+        ->assertSee('Cliente Real Omega')->assertSee('quero a certidao do cliente')->assertSee('Ver Conversa')
         ->assertDontSee('pedido de teste da equipe');
 
     $this->actingAs($admin)->get(route('app.admin.sistema', ['gaveta' => 'clara-pedidos', 'equipe' => 1]))->assertOk()
-        ->assertSee('pedido de teste da equipe')->assertSee('Equipe incluída');
+        ->assertSee('pedido de teste da equipe')->assertSee('Equipe Incluída');
 });
 
 it('conversas deixam a equipe fora por padrao', function () {

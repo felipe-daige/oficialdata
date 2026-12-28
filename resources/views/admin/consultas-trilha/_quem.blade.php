@@ -6,7 +6,7 @@
 @if($ator !== null)
     <div><a href="{{ $_rota($ator->id) }}" class="font-semibold adm-tinta hover:underline" title="{{ $ator->email }}">{{ $ator->nome }}</a></div>
     @if($ator->membro)
-        <div class="text-sm adm-secundario">membro · conta de <a href="{{ $_rota($dono->id) }}" class="hover:underline" title="{{ $dono->email }}">{{ $dono->nome }}</a> @include('admin.consultas-trilha._plano', ['plano' => $_plano])</div>
+        <div class="text-sm adm-secundario">membro, conta de <a href="{{ $_rota($dono->id) }}" class="hover:underline" title="{{ $dono->email }}">{{ $dono->nome }}</a> @include('admin.consultas-trilha._plano', ['plano' => $_plano])</div>
     @else
         <div class="text-sm adm-secundario">dono da conta @include('admin.consultas-trilha._plano', ['plano' => $_plano])</div>
     @endif

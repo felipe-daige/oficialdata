@@ -25,7 +25,7 @@
         @if ($base['em_andamento'])
             <p class="adm-aviso at" role="status">Carga em andamento agora.</p>
         @elseif (! empty($base['pedido']))
-            <p class="adm-aviso at" role="status">{{ ($base['pedido']['forcar'] ?? false) ? 'Recarga forçada' : 'Atualização' }} pedida, aguardando o scheduler.</p>
+            <p class="adm-aviso at" role="status">{{ ($base['pedido']['forcar'] ?? false) ? 'Recarga Forçada' : 'Atualização' }} pedida, aguardando o scheduler.</p>
         @endif
         <div class="bloco adm-item">
             <div class="adm-dados">
@@ -37,18 +37,18 @@
                     @endif
                 </div>
                 <div>
-                    <span class="rt">Mais nova na origem</span>
-                    <strong>{{ $base['origem'] ? $base['origem_rotulo'] : (($base['origem_sem_leitura'] ?? false) ? 'Sem leitura recente' : 'Não verificado') }}</strong>
+                    <span class="rt">Mais Nova na Origem</span>
+                    <strong>{{ $base['origem'] ? $base['origem_rotulo'] : (($base['origem_sem_leitura'] ?? false) ? 'Sem Leitura Recente' : 'Não Verificado') }}</strong>
                     @if ($base['origem_sem_leitura'] ?? false)
-                        <a class="odBotao" href="{{ route('app.admin.sistema', ['verificar-base' => $base['chave']]) }}">Verificar versão na origem</a>
+                        <a class="odBotao" href="{{ route('app.admin.sistema', ['verificar-base' => $base['chave']]) }}">Verificar Versão na Origem</a>
                     @endif
                     @if ($base['desatualizada'])
-                        <span class="rt">Ainda não carregada</span>
+                        <span class="rt">Ainda Não Carregada</span>
                     @endif
                 </div>
                 <div><span class="rt">Linhas</span><strong>{{ $base['publicada'] ? number_format((int) $base['publicada']->linhas, 0, ',', '.') : '-' }}</strong></div>
                 <div><span class="rt">Tamanho</span><strong>{{ $tamanhoBase ?? '-' }}</strong></div>
-                <div><span class="rt">Próxima execução</span><strong>{{ $base['proxima']->format('d/m/Y H:i') }}</strong></div>
+                <div><span class="rt">Próxima Execução</span><strong>{{ $base['proxima']->format('d/m/Y H:i') }}</strong></div>
             </div>
         </div>
         <p class="adm-nota">O pedido entra no scheduler em até 1 minuto. A carga da PGFN leva cerca de 17 minutos.</p>
@@ -61,7 +61,7 @@
         </form>
         @if ($base['historico']->isNotEmpty())
             <details class="bloco adm-item">
-                <summary>Últimas cargas</summary>
+                <summary>Últimas Cargas</summary>
                 @foreach ($base['historico'] as $carga)
                     <p class="rt">{{ implode(', ', array_filter([
                         $carga->versao_rotulo ?? '-',
@@ -73,13 +73,13 @@
         @endif
         @if ($base['ultima_saida'])
             <details class="bloco adm-item">
-                <summary>Saída do último pedido, {{ \Carbon\CarbonImmutable::parse($base['ultima_saida']['fim'])->setTimezone('America/Sao_Paulo')->format('d/m/Y H:i') }}, {{ $base['ultima_saida']['codigo'] === 0 ? 'ok' : 'falhou' }}</summary>
+                <summary>Saída do Último Pedido, {{ \Carbon\CarbonImmutable::parse($base['ultima_saida']['fim'])->setTimezone('America/Sao_Paulo')->format('d/m/Y H:i') }}, {{ $base['ultima_saida']['codigo'] === 0 ? 'ok' : 'falhou' }}</summary>
                 <pre class="sistema-pre">{{ $base['ultima_saida']['saida'] }}</pre>
             </details>
         @endif
         @slot('rodape')
-            <button type="submit" class="odBotao" form="{{ $idBase }}-forcar" @disabled($cargaBloqueada)>Refazer, forçando</button>
-            <button type="submit" class="odBotao principal" form="{{ $idBase }}-atualizar" @disabled($cargaBloqueada)>Atualizar agora</button>
+            <button type="submit" class="odBotao" form="{{ $idBase }}-forcar" @disabled($cargaBloqueada)>Refazer, Forçando</button>
+            <button type="submit" class="odBotao principal" form="{{ $idBase }}-atualizar" @disabled($cargaBloqueada)>Atualizar Agora</button>
         @endslot
     @endcomponent
 @endforeach

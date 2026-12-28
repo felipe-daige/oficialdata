@@ -6,7 +6,7 @@
 @php
     $marcadas = old('_gaveta') === 'fontes-sensiveis' ? (array) old('fontes', []) : $fontes_sensiveis;
 @endphp
-@component('admin.partials.gaveta', ['id' => 'fontes-sensiveis', 'titulo' => 'Fontes sensíveis', 'icone' => 'escudo'])
+@component('admin.partials.gaveta', ['id' => 'fontes-sensiveis', 'titulo' => 'Fontes Sensíveis', 'icone' => 'escudo'])
     <form class="adm-form" id="form-fontes-sensiveis" method="post" action="{{ route('app.admin.usuarios.fontes-sensiveis', $dono->id) }}">
         @csrf
         <input type="hidden" name="_gaveta" value="fontes-sensiveis">
@@ -15,7 +15,7 @@
             @forelse ($fontes_opcoes as $opcao)
                 <label class="adm-caixa">
                     <input type="checkbox" name="fontes[]" value="{{ $opcao['chave'] }}" @checked(in_array($opcao['chave'], $marcadas, true))>
-                    <span>{{ $opcao['nome'] }}<span class="adm-ajuda">{{ $opcao['chave'] }}@if ($opcao['liberada_em']) · liberada em {{ \App\Support\HoraBr::de($opcao['liberada_em'], 'd/m/Y') }}@endif</span></span>
+                    <span>{{ $opcao['nome'] }}<span class="adm-ajuda">{{ $opcao['chave'] }}@if ($opcao['liberada_em']), liberada em {{ \App\Support\HoraBr::de($opcao['liberada_em'], 'd/m/Y') }}@endif</span></span>
                 </label>
             @empty
                 <p class="adm-nota">Nenhuma fonte sensível ligada no ambiente.</p>
@@ -25,6 +25,6 @@
     </form>
     @slot('rodape')
         <button type="button" class="odBotao" data-fechar>Cancelar</button>
-        <button type="submit" class="odBotao principal" form="form-fontes-sensiveis">Salvar fontes sensíveis</button>
+        <button type="submit" class="odBotao principal" form="form-fontes-sensiveis">Salvar Fontes Sensíveis</button>
     @endslot
 @endcomponent

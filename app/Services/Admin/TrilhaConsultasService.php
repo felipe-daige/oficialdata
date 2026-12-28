@@ -268,8 +268,8 @@ class TrilhaConsultasService
                     'inicio' => $inicio,
                     'etapas' => [
                         $etapa('Pedido', $inicio, $protocolo, 'aguardando protocolo', ! $resultadoRecebido),
-                        $etapa('Resultado', $protocolo, $recebido, $resultadoRecebido ? 'recebido · tempo não medido' : 'aguardando pedido', ! $resultadoRecebido),
-                        $etapa('Repasse', $recebido, $disponivel, $resultadoRecebido ? 'disponibilizando · tempo não medido' : 'aguardando resultado'),
+                        $etapa('Resultado', $protocolo, $recebido, $resultadoRecebido ? 'recebido, tempo não medido' : 'aguardando pedido', ! $resultadoRecebido),
+                        $etapa('Repasse', $recebido, $disponivel, $resultadoRecebido ? 'disponibilizando, tempo não medido' : 'aguardando resultado'),
                     ],
                 ];
             })->groupBy('lote_id');

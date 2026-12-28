@@ -1,7 +1,7 @@
 @use('App\Services\Rpa\PainelSessoes')
 
 <section class="bloco adm-item">
-    <h3>Chromes em execução</h3>
+    <h3>Chromes em Execução</h3>
     @if ($painelSessoes['inventario']['atrasado'])
         <p class="adm-aviso at">Inventário atrasado. Confira o serviço de coleta.</p>
     @endif
@@ -24,7 +24,7 @@
 </section>
 
 <section class="bloco adm-item">
-    <h3>Religador do servidor</h3>
+    <h3>Religador do Servidor</h3>
     @if ($religador = $painelSessoes['religador'])
         <p class="rt">Último ciclo em {{ PainelSessoes::hora($religador['ts']) }}</p>
         @foreach ($religador['atendentes'] as $nome => $registro)

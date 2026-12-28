@@ -35,7 +35,7 @@ it('atendente parado aparece em precisa de voce com a hora exata, o passo e a fo
     IntegracaoStatus::create(['chave' => 'tjto_eproc_primeiro_grau', 'nome' => 'TJTO 1º grau', 'grupo' => 'consultas', 'status' => 'fora', 'origem' => 'auto']);
 
     $this->actingAs($this->admin)->get(route('app.admin.fontes', ['ver' => 'inventario']))->assertOk()
-        ->assertSee('Como religar')
+        ->assertSee('Como Religar')
         ->assertSee('TJTO eproc (1º e 2º grau)')
         ->assertSee('17/10 09:32')
         ->assertSee('tjto-atendente.sh')
@@ -45,7 +45,7 @@ it('atendente parado aparece em precisa de voce com a hora exata, o passo e a fo
 it('sessao que nunca relatou aparece como sem sinal, nunca verde', function () {
     $this->actingAs($this->admin)->get(route('app.admin.fontes', ['ver' => 'inventario']))->assertOk()
         ->assertSee('Juntas comerciais (paradas de propósito)')
-        ->assertSee('Sem sinal')
+        ->assertSee('Sem Sinal')
         ->assertViewHas('painelSessoes', fn ($painel) => $painel['acoes']->isEmpty());
 });
 
@@ -70,7 +70,7 @@ it('Fontes oferece o inventário e a prova de vida, com acesso à aba Consultas'
     $this->actingAs($this->admin)->get(route('app.admin.fontes'))->assertOk()
         ->assertSee(route('app.admin.fontes', ['ver' => 'inventario']), false)
         ->assertSee(route('app.admin.fontes', ['ver' => 'atencao']), false)
-        ->assertSee('Sessões dos robôs')->assertSee(route('app.admin.consultas'), false);
+        ->assertSee('Sessões dos Robôs')->assertSee(route('app.admin.consultas'), false);
 });
 
 it('o inventário abre com Fontes ativa e mostra a contagem de ações', function () {

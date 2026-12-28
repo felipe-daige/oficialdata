@@ -24,8 +24,8 @@ beforeEach(function () {
 it('mostra a fila com o total retido em destaque', function () {
     $this->actingAs($this->admin)->get('/app/admin?fila=pendencias-fontes&detalhes=1')
         ->assertOk()
-        ->assertSee('Consultas penduradas')
-        ->assertSee('Valor retido')
+        ->assertSee('Consultas Penduradas')
+        ->assertSee('Valor Retido')
         ->assertSee(\App\Support\Dinheiro::brl(4.00))
         ->assertSee('CND Federal (Receita/PGFN)');
 });
@@ -131,5 +131,5 @@ it('chip de status traz a contagem e marca o filtro ativo', function () {
     $this->actingAs($this->admin)->get('/app/admin?fila=pendencias-fontes&detalhes=1&status=estornada')
         ->assertOk()
         ->assertSeeInOrder(['aria-current="true"', 'Estornada', '<span>1</span>'], false)
-        ->assertSee('Limpar filtros');
+        ->assertSee('Limpar Filtros');
 });

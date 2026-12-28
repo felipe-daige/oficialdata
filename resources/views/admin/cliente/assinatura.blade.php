@@ -24,7 +24,7 @@
         <input type="hidden" name="_gaveta" value="assinatura">
         <label>Plano
             <select name="subscription_plan_id">
-                <option value="">Sem assinatura (cai no Gratuito)</option>
+                <option value="">Sem Assinatura (Cai no Gratuito)</option>
                 @foreach ($planos as $opcaoPlano)
                     <option value="{{ $opcaoPlano->id }}" @selected($planoAtual === (string) $opcaoPlano->id)>{{ $opcaoPlano->nome }} ({{ $opcaoPlano->codigo }})</option>
                 @endforeach
@@ -45,10 +45,10 @@
                 </select>
             </label>
         </div>
-        <label>Renova em, horário UTC
+        <label>Renova em, Horário UTC
             <input type="datetime-local" name="renova_em" value="{{ $velho('assinatura', 'renova_em', $campoData($assinatura?->renova_em)) }}">
         </label>
-        <label>Mensalidade do acordo em R$
+        <label>Mensalidade do Acordo em R$
             <input type="number" name="mensalidade_reais" step="0.01" min="0" inputmode="decimal" placeholder="Indeterminada" value="{{ $velho('assinatura', 'mensalidade_reais', $mensalidadeAtual) }}">
             <span class="adm-ajuda">Só vale no plano Personalizado: 0 concede sem cobrança, vazio deixa indeterminada. Cotas, prazo e preço por fonte ficam em Editar acordo.</span>
         </label>
@@ -63,6 +63,6 @@
     </form>
     @slot('rodape')
         <button type="button" class="odBotao" data-fechar>Cancelar</button>
-        <button type="submit" class="odBotao principal" form="form-assinatura">Salvar plano</button>
+        <button type="submit" class="odBotao principal" form="form-assinatura">Salvar Plano</button>
     @endslot
 @endcomponent

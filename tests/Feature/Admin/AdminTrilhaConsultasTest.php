@@ -26,7 +26,7 @@ it('inclui lotes executados em conta compartilhada sem duplicar contagens ou dep
         ->and((int) $trilha->resumo($filtro)->lotes)->toBe(1)
         ->and($trilha->usuariosDaTrilha()->firstWhere('id', $executor->id)->lotes)->toBe(1);
     $this->actingAs($this->admin)->get('/app/admin/consultas?gaveta=trilha&user='.$executor->id)
-        ->assertOk()->assertSee('executor@compartilhada.test')->assertSee('membro · conta de');
+        ->assertOk()->assertSee('executor@compartilhada.test')->assertSee('membro, conta de');
     DB::table('consulta_lotes')->where('id', $this->loteId)->update(['status' => 'processando']);
     expect($trilha->emAndamento($filtro)->pluck('id')->all())->toContain($this->loteId)->not->toContain($outroLote);
 });
@@ -52,7 +52,7 @@ it('exibe autoria somente quando o executor difere do titular', function () {
         'source_type' => \App\Models\ConsultaLote::class, 'source_id' => $this->loteId,
         'amount' => -3.0, 'balance_after' => 20, 'type' => 'consulta_lote',
     ]);
-    expect($quem())->toContain('Cecília Assento')->toContain('membro · conta de Mariana Titular');
+    expect($quem())->toContain('Cecília Assento')->toContain('membro, conta de Mariana Titular');
 
     // Quem executou foi o próprio dono: a conta não se repete.
     DB::table('credit_transactions')->where('actor_user_id', $executor->id)->update(['actor_user_id' => $dono->id]);
@@ -160,7 +160,7 @@ beforeEach(function () {
 it('mostra a fonte, o código e o usuário dono da consulta', function () {
     $this->actingAs($this->admin)->get('/app/admin/consultas?gaveta=trilha')
         ->assertOk()
-        ->assertSee('Trilha de consultas')
+        ->assertSee('Trilha de Consultas')
         ->assertSee('CND Federal (Receita/PGFN)')
         ->assertSee('200')
         ->assertSee('CND Estadual')
@@ -748,7 +748,7 @@ it('mostra o estorno por resposta da origem como sem emissão, não como falha p
     $html = $this->actingAs($this->admin)->get('/app/admin/consultas?gaveta=trilha&status=sem_emissao')->assertOk()->getContent();
     preg_match_all('/data-label="Resultado">\s*<span[^>]*>\s*(.*?)\s*<\/span>/s', $html, $selos);
 
-    expect($selos[1])->toBe(['sem emissão · estornado']);
+    expect($selos[1])->toBe(['sem emissão, estornado']);
 });
 
 it('cada fonte mostra a PRÓPRIA mensagem quando o alvo tem duas falhas', function () {
@@ -1060,7 +1060,7 @@ it('separa pedido, espera pelo documento e repasse na consulta assíncrona já e
     $pedido->update(['estado' => 'disponivel', 'concluido_em' => null]);
     $paraArquivar = $service->temposAssincronos([$this->loteId])->get($this->loteId)->first();
     expect($paraArquivar->etapas[1]->em_andamento)->toBeFalse()
-        ->and($paraArquivar->etapas[1]->espera)->toBe('recebido · tempo não medido');
+        ->and($paraArquivar->etapas[1]->espera)->toBe('recebido, tempo não medido');
 
     $this->travelTo(\Illuminate\Support\Carbon::parse('2026-10-20 19:04:09', 'UTC'));
     $pedido->update(['estado' => 'processando', 'concluido_em' => null]);

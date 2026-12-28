@@ -13,14 +13,14 @@
     $resumo = collect((array) config('bonus_qualificacao.perguntas'))
         ->filter(fn ($p, $campo) => filled($r[$campo] ?? null))
         ->map(fn ($p, $campo) => collect((array) $r[$campo])->map(fn ($v) => $p['opcoes'][$v] ?? $v)->join(', '))
-        ->join(' · ');
+        ->join(', ');
     $sugerida = isset($r['reuniao_sugerida'])
         ? \Carbon\CarbonImmutable::createFromFormat('Y-m-d H:i', $r['reuniao_sugerida'], \App\Support\HoraBr::FUSO)
         : null;
     $reuniao = $q->reuniao_em ? \App\Support\HoraBr::de($q->reuniao_em, 'Y-m-d\TH:i') : $sugerida?->format('Y-m-d\TH:i');
     [$situacao, $corSituacao] = match ($q->status) {
         \App\Models\TrialQualificacao::REUNIAO => ['Reunião '.\App\Support\HoraBr::de($q->reuniao_em, 'd/m').' às '.\App\Support\HoraBr::de($q->reuniao_em, 'H:i'), 'az'],
-        \App\Models\TrialQualificacao::WHATSAPP => ['Em conversa pelo WhatsApp', 'az'],
+        \App\Models\TrialQualificacao::WHATSAPP => ['Em Conversa pelo WhatsApp', 'az'],
         default => ['Respondido', 'at'],
     };
 @endphp
@@ -29,7 +29,7 @@
         <span class="ic">@include('admin.partials.icone', ['nome' => 'predio', 'tamanho' => 20])</span>
         <div class="tx">
             <span class="dd">{{ $q->account?->nome ?: trim($u?->name.' '.$u?->sobrenome) }}</span>
-            <span class="rt">{{ trim($u?->name.' '.$u?->sobrenome) }} · {{ $u?->email }}@if ($u?->telefone) · {{ $u->telefone }}@endif · pediu em {{ \App\Support\HoraBr::de($q->created_at, 'd/m') }}</span>
+            <span class="rt">{{ trim($u?->name.' '.$u?->sobrenome) }}, {{ $u?->email }}@if ($u?->telefone), {{ $u->telefone }}@endif, pediu em {{ \App\Support\HoraBr::de($q->created_at, 'd/m') }}</span>
         </div>
         <span class="chip {{ $corSituacao }}">{{ $situacao }}</span>
     </div>
@@ -41,7 +41,7 @@
             <p class="rt">Quer resolver: {{ $r['resolver_agora'] }}</p>
         @endif
         @if ($duplicados->isNotEmpty())
-            <p><span class="chip rs adm-chip-texto">Mesmo telefone/CPF/documento: {{ $duplicados->map(fn ($d) => (trim($d->name.' '.$d->sobrenome) ?: $d->email).($d->trial_used ? ' (teve trial)' : ''))->join(', ') }}</span></p>
+            <p><span class="chip rs adm-chip-texto">Mesmo Telefone/CPF/Documento: {{ $duplicados->map(fn ($d) => (trim($d->name.' '.$d->sobrenome) ?: $d->email).($d->trial_used ? ' (teve trial)' : ''))->join(', ') }}</span></p>
         @endif
 
         <div class="adm-acoes">
@@ -50,7 +50,7 @@
                     @csrf
                     <input type="hidden" name="_gaveta" value="{{ $gaveta }}">
                     <input type="hidden" name="tipo" value="{{ $tipo }}">
-                    <button type="submit" class="{{ $loop->first ? 'odBotao principal' : 'odBotao' }}">Aprovar trial {{ $oferta['nome'] }}, {{ $oferta['dias'] }} dias</button>
+                    <button type="submit" class="{{ $loop->first ? 'odBotao principal' : 'odBotao' }}">Aprovar Trial {{ $oferta['nome'] }}, {{ $oferta['dias'] }} dias</button>
                 </form>
             @endforeach
         </div>
@@ -61,19 +61,19 @@
             <label>Atendimento
                 <select name="status">
                     <option value="{{ \App\Models\TrialQualificacao::WHATSAPP }}" @selected($q->status === \App\Models\TrialQualificacao::WHATSAPP)>Conversar pelo WhatsApp</option>
-                    <option value="{{ \App\Models\TrialQualificacao::REUNIAO }}" @selected($q->status === \App\Models\TrialQualificacao::REUNIAO)>{{ $q->status === \App\Models\TrialQualificacao::REUNIAO ? 'Remarcar a reunião' : 'Marcar reunião' }}</option>
+                    <option value="{{ \App\Models\TrialQualificacao::REUNIAO }}" @selected($q->status === \App\Models\TrialQualificacao::REUNIAO)>{{ $q->status === \App\Models\TrialQualificacao::REUNIAO ? 'Remarcar a Reunião' : 'Marcar Reunião' }}</option>
                     @if ($q->status === \App\Models\TrialQualificacao::RESPONDIDO)
-                        <option value="{{ \App\Models\TrialQualificacao::NEGADO }}">Negar o pedido</option>
+                        <option value="{{ \App\Models\TrialQualificacao::NEGADO }}">Negar o Pedido</option>
                     @endif
                 </select>
             </label>
             <label>Reunião em (Brasília)
                 <input type="datetime-local" name="reuniao_em" value="{{ $reuniao }}">
             </label>
-            <label class="adm-campo-largo">Observação, opcional
+            <label class="adm-campo-largo">Observação, Opcional
                 <input type="text" name="observacao" maxlength="1000" value="{{ $q->observacao_admin }}">
             </label>
-            <button type="submit" class="odBotao">Marcar atendimento</button>
+            <button type="submit" class="odBotao">Marcar Atendimento</button>
         </form>
     </div>
 </article>

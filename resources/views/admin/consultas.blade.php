@@ -14,7 +14,7 @@
         @foreach ($chips as $chip)
             <a class="odPilula" href="{{ $chip['href'] }}" @if ($chip['atual']) aria-current="true" @endif>{{ $chip['rotulo'] }}@if ($chip['contagem'] !== null) <b>{{ number_format($chip['contagem'], 0, ',', '.') }}</b>@endif</a>
         @endforeach
-        <a class="odPilula" href="{{ route('app.admin.consultas', ['gaveta' => 'trilha']) }}">Trilha completa</a>
+        <a class="odPilula" href="{{ route('app.admin.consultas', ['gaveta' => 'trilha']) }}">Trilha Completa</a>
         <a class="odPilula" href="{{ route('app.admin.consultas', ['fila' => 'pendencias-fontes']) }}" data-abrir="fila-pendencias-fontes">Penduradas <b>{{ number_format($quantidades['pendencias-fontes'], 0, ',', '.') }}</b></a>
     </nav>
 
@@ -24,18 +24,18 @@
                 <div class="bt">
                     <span class="ib">@include('admin.partials.icone', ['nome' => 'lista', 'tamanho' => 20])</span>
                     <h2>{{ $tituloLista }}</h2>
-                    <a class="odBotao" href="{{ request()->fullUrlWithQuery(['exportar' => 'csv']) }}">Baixar planilha</a>
+                    <a class="odBotao" href="{{ request()->fullUrlWithQuery(['exportar' => 'csv']) }}">Baixar Planilha</a>
                 </div>
                 <details class="adm-item" @if ($recorte === 'filtro') open @endif>
-                    <summary>Filtrar por conta, fonte, resultado ou período</summary>
+                    <summary>Filtrar por Conta, Fonte, Resultado ou Período</summary>
                     <form class="adm-form adm-editor" method="GET" action="{{ route('app.admin.consultas') }}">
                         @if ($filtros['user'])
-                            <span class="rt">Filtro ativo para {{ $filtros['escopo'] === 'conta' ? 'a conta' : 'a pessoa' }} #{{ $filtros['user'] }}</span>
+                            <span class="rt">Filtro Ativo para {{ $filtros['escopo'] === 'conta' ? 'a conta' : 'a pessoa' }} #{{ $filtros['user'] }}</span>
                             <input type="hidden" name="user" value="{{ $filtros['user'] }}">
                             <input type="hidden" name="escopo" value="{{ $filtros['escopo'] }}">
                         @endif
                         <div class="adm-campos">
-                            <label>Conta ou alvo
+                            <label>Conta ou Alvo
                                 <input name="q" type="search" value="{{ $filtros['q'] }}" placeholder="Nome, documento ou e-mail">
                             </label>
                             <label>Fonte
@@ -49,7 +49,7 @@
                             <label>Resultado
                                 <select name="status">
                                     <option value="">Todos</option>
-                                    @foreach (['sucesso' => 'Entregue', 'nao_encontrado' => 'Nada consta', 'parcial' => 'Parcial', 'indeterminado' => 'Indeterminado', 'em_orcamento' => 'Em orçamento', 'em_emissao' => 'Aguardando emissão', 'sem_emissao' => 'Sem emissão', 'cancelado' => 'Cancelado', 'erro_participante' => 'Recusado', 'retry' => 'Falha temporária', 'fatal' => 'Falha permanente'] as $chave => $rotulo)
+                                    @foreach (['sucesso' => 'Entregue', 'nao_encontrado' => 'Nada Consta', 'parcial' => 'Parcial', 'indeterminado' => 'Indeterminado', 'em_orcamento' => 'Em Orçamento', 'em_emissao' => 'Aguardando Emissão', 'sem_emissao' => 'Sem Emissão', 'cancelado' => 'Cancelado', 'erro_participante' => 'Recusado', 'retry' => 'Falha Temporária', 'fatal' => 'Falha Permanente'] as $chave => $rotulo)
                                         <option value="{{ $chave }}" @selected($filtros['status'] === $chave)>{{ $rotulo }}</option>
                                     @endforeach
                                 </select>
@@ -60,7 +60,7 @@
                                     <option value="api" @selected($filtros['origem'] === 'api')>API</option>
                                 </select>
                             </label>
-                            <label>Código da fonte <input name="codigo" type="number" min="0" value="{{ $filtros['codigo'] }}"></label>
+                            <label>Código da Fonte <input name="codigo" type="number" min="0" value="{{ $filtros['codigo'] }}"></label>
                             <label>De <input type="date" name="de" value="{{ $filtros['de'] }}"></label>
                             <label>Até <input type="date" name="ate" value="{{ $filtros['ate'] }}"></label>
                             <button class="odBotao principal" type="submit">Filtrar</button>
@@ -72,7 +72,7 @@
                     <div class="ln">
                         <span class="ic">@include('admin.partials.icone', ['nome' => 'relogio', 'tamanho' => 20])</span>
                         <div class="tx"><span class="dd">{{ $andamento->produto ?? 'Consulta #'.$andamento->id }}</span><span class="rt">{{ $andamento->user_nome }}</span></div>
-                        <span class="chip at">Em andamento</span>
+                        <span class="chip at">Em Andamento</span>
                         <a class="odBotao" href="{{ route('app.admin.consultas', ['gaveta' => 'trilha'] + ['lote' => $andamento->id]) }}" aria-label="Abrir o pedido #{{ $andamento->id }}">Abrir</a>
                     </div>
                 @endforeach
@@ -89,7 +89,7 @@
                             ])) }}</span>
                         </div>
                         <span class="chip {{ $lote->tom }}">{{ $lote->situacao }}</span>
-                        <span class="adm-valor">{{ $lote->cobrado > 0 ? Dinheiro::brl($lote->cobrado) : 'Sem cobrança' }}</span>
+                        <span class="adm-valor">{{ $lote->cobrado > 0 ? Dinheiro::brl($lote->cobrado) : 'Sem Cobrança' }}</span>
                         <a class="odBotao" href="{{ route('app.admin.consultas', ['gaveta' => 'trilha'] + ['lote' => $lote->id]) }}" aria-label="Detalhes do pedido #{{ $lote->id }}">Detalhes</a>
                     </div>
                 @empty
@@ -99,7 +99,7 @@
                 @endforelse
                 @include('admin.partials.paginacao', ['lista' => $lotes])
                 <div class="ln">
-                    <a class="odBotao" href="{{ route('app.admin.consultas', ['gaveta' => 'trilha'] + array_filter($filtros)) }}">Trilha detalhada e monitoramentos</a>
+                    <a class="odBotao" href="{{ route('app.admin.consultas', ['gaveta' => 'trilha'] + array_filter($filtros)) }}">Trilha Detalhada e Monitoramentos</a>
                 </div>
             </section>
         </div>
@@ -116,7 +116,7 @@
                         <span class="ic">@include('admin.partials.icone', ['nome' => 'relogio', 'tamanho' => 20])</span>
                         <div class="tx">
                             <span class="dd">{{ \App\Support\NomeFonte::de($pendencia->fonte) }}</span>
-                            <span class="rt">{{ implode(', ', array_filter([$pendencia->user?->name ?? 'Sem titular', Dinheiro::brl((float) $pendencia->valor_retido).' retidos'])) }}</span>
+                            <span class="rt">{{ implode(', ', array_filter([$pendencia->user?->name ?? 'Sem Titular', Dinheiro::brl((float) $pendencia->valor_retido).' retidos'])) }}</span>
                         </div>
                         <form method="POST" action="{{ route('app.admin.pendencias-fontes.retestar', $pendencia) }}">
                             @csrf
@@ -128,7 +128,7 @@
                 @endforelse
                 @if ($quantidades['pendencias-fontes'] > 0)
                     <div class="ln">
-                        <a class="odBotao" href="{{ route('app.admin.consultas', ['fila' => 'pendencias-fontes']) }}" data-abrir="fila-pendencias-fontes">Ver todas e estornar</a>
+                        <a class="odBotao" href="{{ route('app.admin.consultas', ['fila' => 'pendencias-fontes']) }}" data-abrir="fila-pendencias-fontes">Ver Todas e Estornar</a>
                     </div>
                 @endif
             </section>
@@ -136,7 +136,7 @@
             <section class="bloco">
                 <div class="bt">
                     <span class="ib">@include('admin.partials.icone', ['nome' => 'doc', 'tamanho' => 20])</span>
-                    <h2>Certidões por e-mail</h2>
+                    <h2>Certidões por E-mail</h2>
                     @if ($quantidades['certidoes-quarentena'])
                         <span class="chip at">{{ $quantidades['certidoes-quarentena'] }}</span>
                     @endif

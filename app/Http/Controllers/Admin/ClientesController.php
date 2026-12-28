@@ -30,8 +30,8 @@ class ClientesController extends Controller
 
     /** Rótulo de cada recorte, na ordem de ConsoleContas::SEGMENTOS. */
     private const ROTULOS = [
-        'todas' => 'Todas', 'pagantes' => 'Pagantes', 'trial' => 'Em trial', 'gratuito' => 'Gratuito',
-        'api' => 'API liberada', 'bloqueadas' => 'Bloqueadas', 'acordo' => 'Com acordo',
+        'todas' => 'Todas', 'pagantes' => 'Pagantes', 'trial' => 'Em Trial', 'gratuito' => 'Gratuito',
+        'api' => 'API Liberada', 'bloqueadas' => 'Bloqueadas', 'acordo' => 'Com Acordo',
     ];
 
     public function __invoke(Request $request, ConsoleContas $contas, AuditoriaReceitaService $auditoria)
@@ -143,9 +143,9 @@ class ClientesController extends Controller
 
         return [
             'funil' => [
-                ['Criaram conta', (int) $numeros->criaram],
-                ['Confirmaram e-mail', (int) $numeros->confirmaram],
-                ['Fizeram a 1ª consulta', (int) $numeros->consultaram],
+                ['Criaram Conta', (int) $numeros->criaram],
+                ['Confirmaram E-mail', (int) $numeros->confirmaram],
+                ['Fizeram a 1ª Consulta', (int) $numeros->consultaram],
                 ['Pagaram', (int) $numeros->pagaram],
             ],
             'origens' => $origens,

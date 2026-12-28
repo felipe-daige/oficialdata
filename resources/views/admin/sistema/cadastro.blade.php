@@ -14,7 +14,7 @@
 @component('admin.partials.gaveta', ['id' => 'cadastro', 'parametros' => ['dias'], 'titulo' => 'Cadastro', 'icone' => 'equipe', 'larga' => true])
     <section class="bloco">
         <div class="bt">
-            <h3>Funil dos últimos {{ $cadastro['dias'] }} dias</h3>
+            <h3>Funil dos Últimos {{ $cadastro['dias'] }} dias</h3>
             <span class="rt">Desde {{ $cadastro['desde']->format('d/m/Y') }}</span>
         </div>
         <nav class="adm-filtros ln odPilulas" aria-label="Período do funil">
@@ -33,7 +33,7 @@
                 </div>
             @endforeach
             <div class="ln">
-                <div class="tx"><span class="dd">Conta criada</span><span class="rt">Quem terminou o cadastro</span></div>
+                <div class="tx"><span class="dd">Conta Criada</span><span class="rt">Quem Terminou o Cadastro</span></div>
                 <span class="adm-valor">{{ $numFunil($cadastro['contasCriadas']) }}, {{ $proporcaoFunil($cadastro['contasCriadas']) }}%</span>
             </div>
         @endif
@@ -41,10 +41,10 @@
 
     @if ($cadastro['porPersona'])
         <details class="bloco adm-item">
-            <summary>Funil por perfil</summary>
+            <summary>Funil por Perfil</summary>
             @foreach ($cadastro['porPersona'] as $perfil => $contagens)
                 <article class="adm-item">
-                    <h3>{{ $perfil === 'nao_informado' ? 'Não informado' : $perfil }}</h3>
+                    <h3>{{ $perfil === 'nao_informado' ? 'Não Informado' : $perfil }}</h3>
                     <dl class="adm-dados">
                         @foreach ($cadastro['etapas'] as $numero => $rotulo)
                             <div><dt class="rt">{{ $rotulo }}</dt><dd>{{ $numFunil($contagens[$numero] ?? 0) }}</dd></div>
@@ -64,13 +64,13 @@
 
     @if ($cadastro['usandoPadrao'])
         <section class="bloco adm-item">
-            <h3>Opções do formulário</h3>
+            <h3>Opções do Formulário</h3>
             <p>A tela pública usa o padrão do código. Importe para editar aqui: a partir daí, vale o que estiver nesta lista.</p>
             <p class="rt">A precedência é por tipo: cadastrar um perfil faz a lista inteira de perfis sair daqui. O slug fica gravado no cadastro de quem respondeu.</p>
             <form method="post" action="{{ route('app.admin.cadastro.importar') }}">
                 @csrf
                 <input type="hidden" name="_gaveta" value="cadastro">
-                <button type="submit" class="odBotao principal">Importar padrão para edição</button>
+                <button type="submit" class="odBotao principal">Importar Padrão para Edição</button>
             </form>
         </section>
     @else
@@ -93,7 +93,7 @@
                             <label>Rótulo
                                 <input type="text" name="label" maxlength="120" required value="{{ $velhoOpcao($opcao->id, 'label', $opcao->label) }}">
                             </label>
-                            <label>Ajuda, opcional
+                            <label>Ajuda, Opcional
                                 <input type="text" name="ajuda" maxlength="255" value="{{ $velhoOpcao($opcao->id, 'ajuda', $opcao->ajuda) }}">
                             </label>
                             @if ($tipoOpcao === CadastroOpcao::TIPO_OBJETIVO)
@@ -101,9 +101,9 @@
                                     <input type="text" name="destino" maxlength="120" value="{{ $velhoOpcao($opcao->id, 'destino', $opcao->destino) }}">
                                     <span class="adm-ajuda">Caminho do app, começando em /app/.</span>
                                 </label>
-                                <label>Cartão da etapa 2
+                                <label>Cartão da Etapa 2
                                     <select name="intencao">
-                                        <option value="">Fora dos cartões, saída de escape</option>
+                                        <option value="">Fora dos Cartões, Saída de Escape</option>
                                         @foreach ($intencoes as $slugIntencao => $cartao)
                                             <option value="{{ $slugIntencao }}" @selected($velhoOpcao($opcao->id, 'intencao', $opcao->intencao) === $slugIntencao)>{{ $cartao['label'] }}</option>
                                         @endforeach
@@ -117,12 +117,12 @@
                             <input type="hidden" name="ativo" value="0">
                             <label class="adm-caixa">
                                 <input type="checkbox" name="ativo" value="1" @checked($velhoOpcao($opcao->id, 'ativo', $opcao->ativo))>
-                                <span>Ativa na tela pública</span>
+                                <span>Ativa na Tela Pública</span>
                             </label>
-                            <label>Motivo, opcional
+                            <label>Motivo, Opcional
                                 <input type="text" name="motivo" maxlength="500" value="{{ $velhoOpcao($opcao->id, 'motivo') }}" placeholder="Fica na trilha do admin">
                             </label>
-                            <div class="adm-acoes"><button type="submit" class="odBotao principal">Salvar opção</button></div>
+                            <div class="adm-acoes"><button type="submit" class="odBotao principal">Salvar Opção</button></div>
                         </form>
                         @if ($opcao->ativo)
                             <form method="post" action="{{ route('app.admin.cadastro.destroy', $opcao) }}" data-confirmar="Desativar esta opção? Ela some da tela pública, e quem já respondeu continua com o rótulo.">
@@ -141,7 +141,7 @@
         @endforeach
 
         <details class="bloco adm-item" @if (old('_gaveta') === 'cadastro' && old('_opcao') === 'nova') open @endif>
-            <summary>Nova opção</summary>
+            <summary>Nova Opção</summary>
             <form class="adm-form" method="post" action="{{ route('app.admin.cadastro.store') }}">
                 @csrf
                 <input type="hidden" name="_gaveta" value="cadastro">
@@ -154,7 +154,7 @@
                             @endforeach
                         </select>
                     </label>
-                    <label>Perfil, só para objetivo
+                    <label>Perfil, Só para Objetivo
                         <select name="persona">
                             <option value="">Nenhum</option>
                             @foreach ($cadastro['personasDoServico'] as $persona)
@@ -171,16 +171,16 @@
                         <input type="text" name="label" maxlength="120" required value="{{ $velhoOpcao('nova', 'label') }}">
                     </label>
                 </div>
-                <label>Ajuda, opcional
+                <label>Ajuda, Opcional
                     <input type="text" name="ajuda" maxlength="255" value="{{ $velhoOpcao('nova', 'ajuda') }}">
                 </label>
                 <div class="adm-dois">
-                    <label>Destino, só para objetivo
+                    <label>Destino, Só para Objetivo
                         <input type="text" name="destino" maxlength="120" placeholder="/app/consultas" value="{{ $velhoOpcao('nova', 'destino') }}">
                     </label>
-                    <label>Cartão da etapa 2, só para objetivo
+                    <label>Cartão da Etapa 2, Só para Objetivo
                         <select name="intencao">
-                            <option value="">Fora dos cartões, saída de escape</option>
+                            <option value="">Fora dos Cartões, Saída de Escape</option>
                             @foreach ($intencoes as $slugIntencao => $cartao)
                                 <option value="{{ $slugIntencao }}" @selected($velhoOpcao('nova', 'intencao') === $slugIntencao)>{{ $cartao['label'] }}</option>
                             @endforeach
@@ -190,10 +190,10 @@
                 <label>Ordem
                     <input type="number" name="ordem" min="0" max="999" value="{{ $velhoOpcao('nova', 'ordem', 0) }}">
                 </label>
-                <label>Motivo, opcional
+                <label>Motivo, Opcional
                     <input type="text" name="motivo" maxlength="500" value="{{ $velhoOpcao('nova', 'motivo') }}" placeholder="Fica na trilha do admin">
                 </label>
-                <div class="adm-acoes"><button type="submit" class="odBotao principal">Criar opção</button></div>
+                <div class="adm-acoes"><button type="submit" class="odBotao principal">Criar Opção</button></div>
             </form>
         </details>
     @endif

@@ -60,12 +60,12 @@ it('quem não é admin recebe 403', function () {
 it('Hoje abre em /app/admin para admin', function () {
     $this->actingAs(hojeAdmin())->get('/app/admin')
         ->assertOk()
-        ->assertSee('Precisa de você')
-        ->assertSee('Consultas hoje')
-        ->assertSee('Contas novas, 7 dias')
-        ->assertSee('Entrou hoje')
-        ->assertSee('Gasto com provedores hoje')
-        ->assertSee('Clientes novos')
+        ->assertSee('Precisa de Você')
+        ->assertSee('Consultas Hoje')
+        ->assertSee('Contas Novas, 7 Dias')
+        ->assertSee('Entrou Hoje')
+        ->assertSee('Gasto com Provedores Hoje')
+        ->assertSee('Clientes Novos')
         ->assertSee('href="'.url('/app/admin/fontes').'"', false);
 
     expect(route('app.admin.index'))->toBe(url('/app/admin'));
@@ -75,14 +75,14 @@ it('o bloco de números leva à auditoria de receita em Dinheiro', function () {
     $html = $this->actingAs(hojeAdmin())->get('/app/admin')->assertOk()->getContent();
 
     preg_match('/<section class="bloco" aria-label="Números do dia">.*?<\/section>/s', $html, $numeros);
-    expect($numeros[0] ?? '')->toMatch('/<a\b[^>]*href="'.preg_quote(route('app.admin.dinheiro', ['gaveta' => 'receita']), '/').'"[^>]*>\s*Auditoria de receita\s*<\/a>/');
+    expect($numeros[0] ?? '')->toMatch('/<a\b[^>]*href="'.preg_quote(route('app.admin.dinheiro', ['gaveta' => 'receita']), '/').'"[^>]*>\s*Auditoria de Receita\s*<\/a>/');
 });
 
 it('fila zerada não aparece e tudo zerado mostra a frase de vazio', function () {
     $html = $this->actingAs(hojeAdmin())->get('/app/admin')->assertOk()
         ->assertSee('Nada esperando você agora')
-        ->assertDontSee('Pedidos de trial')
-        ->assertDontSee('Consultas penduradas')
+        ->assertDontSee('Pedidos de Trial')
+        ->assertDontSee('Consultas Penduradas')
         ->assertSee('Respondendo')
         ->getContent();
 
@@ -94,7 +94,7 @@ it('pedido de trial respondido vira linha com a gaveta de aprovação', function
     $q = hojeTrial();
 
     $html = $this->actingAs(hojeAdmin())->get('/app/admin')->assertOk()
-        ->assertSee('Pedidos de trial')
+        ->assertSee('Pedidos de Trial')
         ->assertDontSee('Nada esperando você agora')
         ->assertSee('data-abrir="fila-qualificacoes"', false)
         ->getContent();
@@ -108,8 +108,8 @@ it('pedido de trial respondido vira linha com a gaveta de aprovação', function
         ->toContain('Conta do Trial')
         ->toContain('Advocacia')
         ->toContain('Certidões dos clientes')
-        ->toContain('Aprovar trial')
-        ->toContain('Marcar atendimento')
+        ->toContain('Aprovar Trial')
+        ->toContain('Marcar Atendimento')
         ->and($html)->not->toContain('—');
 });
 
@@ -122,7 +122,7 @@ it('pedido de trial mostra outros cadastros com o mesmo telefone ou documento e 
 
     $gaveta = hojeTrecho($this->actingAs(hojeAdmin())->get('/app/admin')->assertOk()->getContent(), 'dialog', 'fila-qualificacoes');
 
-    preg_match('/<span class="chip rs[^"]*">\s*Mesmo telefone\/CPF\/documento:([^<]*)<\/span>/u', $gaveta, $chip);
+    preg_match('/<span class="chip rs[^"]*">\s*Mesmo Telefone\/CPF\/Documento:([^<]*)<\/span>/u', $gaveta, $chip);
     expect(trim($chip[1] ?? ''))->toContain('Gêmea Repetida (teve trial)')
         ->toContain('Prima Mesmo CPF')
         ->not->toContain('Prima Mesmo CPF (teve trial)')
@@ -134,7 +134,7 @@ it('pedido de trial sem outro cadastro igual não ganha o aviso', function () {
     $q->user->forceFill(['telefone' => '67999990000', 'cpf' => null, 'cnpj' => null])->save();
 
     $this->actingAs(hojeAdmin())->get('/app/admin')->assertOk()
-        ->assertDontSee('Mesmo telefone/CPF/documento');
+        ->assertDontSee('Mesmo Telefone/CPF/Documento');
 });
 
 it('aprovar o trial em Hoje pede confirmação com o plano e os dias', function () {
@@ -153,7 +153,7 @@ it('pedido já concluído ou negado não entra na fila', function () {
     hojeTrial(TrialQualificacao::CONCLUIDO);
 
     $this->actingAs(hojeAdmin())->get('/app/admin')->assertOk()
-        ->assertDontSee('Pedidos de trial')
+        ->assertDontSee('Pedidos de Trial')
         ->assertSee('Nada esperando você agora');
 });
 
@@ -163,7 +163,7 @@ it('consulta pendurada vira linha bloqueante com link para resolver', function (
     $html = $this->actingAs(hojeAdmin())->get('/app/admin')->assertOk()->getContent();
 
     preg_match('/<div class="ln"[^>]*data-fila="pendencias-fontes".*?<\/a>\s*<\/div>/s', $html, $linha);
-    expect($linha[0] ?? '')->toContain('Consultas penduradas')
+    expect($linha[0] ?? '')->toContain('Consultas Penduradas')
         ->toContain('class="chip rs"')
         ->toContain('href="'.e(route('app.admin.index', ['fila' => 'pendencias-fontes', 'detalhes' => 1])).'"')
         ->toContain('data-abrir="fila-pendencias-fontes"');
@@ -233,7 +233,7 @@ it('integração quebrada vira linha e a gaveta lista só ela, sem a pausada por
     $html = $this->actingAs(hojeAdmin())->get('/app/admin')->assertOk()->getContent();
 
     preg_match('/<div class="ln"[^>]*data-fila="fontes".*?<\/a>\s*<\/div>/s', $html, $linha);
-    expect($linha[0] ?? '')->toContain('Integrações com problema')
+    expect($linha[0] ?? '')->toContain('Integrações com Problema')
         ->toContain('<span class="chip rs">1</span>')
         ->toContain('data-abrir="fila-fontes"');
 
@@ -279,7 +279,7 @@ it('conta de admin não entra em clientes novos nem nas contas da semana', funct
         ->assertSee('Nenhuma conta de cliente ainda.')
         ->getContent();
 
-    expect($html)->toMatch('/Contas novas, 7 dias<\/span>\s*<span class="big">0<\/span>/');
+    expect($html)->toMatch('/Contas Novas, 7 Dias<\/span>\s*<span class="big">0<\/span>/');
 });
 
 it('?fila=qualificacoes abre a gaveta do trial', function () {
@@ -314,7 +314,7 @@ it('consultas hoje contam o dia de São Paulo, não o dia em UTC', function () {
         ->assertSee('Quinta, 24 de dezembro')
         ->getContent();
 
-    expect($html)->toMatch('/Consultas hoje<\/span>\s*<span class="big">1<\/span>/');
+    expect($html)->toMatch('/Consultas Hoje<\/span>\s*<span class="big">1<\/span>/');
 });
 
 it('a navegação SPA do console antigo recebe sinal para recarregar a página inteira', function () {

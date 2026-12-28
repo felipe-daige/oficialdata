@@ -29,7 +29,7 @@
         <div class="adm-superficie border adm-borda rounded overflow-hidden mb-6">
             <div class="px-4 py-2.5 border-b adm-borda adm-superficie">
                 <h2 class="text-sm font-bold adm-tinta">
-                    Bloqueando agora ({{ $vigentes->count() }})
+                    Bloqueando Agora ({{ $vigentes->count() }})
                 </h2>
             </div>
 
@@ -105,7 +105,7 @@
         @if($expirados->isNotEmpty())
             <div class="adm-superficie border adm-borda rounded overflow-hidden">
                 <div class="px-4 py-2.5 border-b adm-borda adm-superficie">
-                    <h2 class="text-sm font-bold adm-tinta">Já liberados pelo tempo</h2>
+                    <h2 class="text-sm font-bold adm-tinta">Já Liberados pelo Tempo</h2>
                     {{-- Não bloqueiam mais nada; ficam porque explicam "por que ontem eu não conseguia"
                          sem exigir consulta ao banco. --}}
                     <p class="text-sm adm-secundario mt-0.5">Histórico recente, não impedem venda.</p>
@@ -116,7 +116,7 @@
                             @foreach($expirados as $b)
                                 <tr class="adm-secundario">
                                     <td class="px-4 py-2 text-sm">
-                                        Matrícula {{ $b['matricula'] }} · {{ $b['cartorio'] }}º RI de {{ $b['municipio'] }}/{{ $b['uf'] }}
+                                        Matrícula {{ $b['matricula'] }}, {{ $b['cartorio'] }}º RI de {{ $b['municipio'] }}/{{ $b['uf'] }}
                                     </td>
                                     <td class="px-4 py-2 text-sm">{{ $b['origem_label'] }}</td>
                                     <td class="px-4 py-2 text-sm font-mono">{{ $b['numero_pedido'] ?? '-' }}</td>

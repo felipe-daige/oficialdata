@@ -28,10 +28,10 @@ it('protege a tela e redireciona o admin para a gaveta', function () {
     $resposta
         ->assertOk()
         ->assertSee('Armazenamento')
-        ->assertSee('Capacidade física da VPS')
+        ->assertSee('Capacidade Física da VPS')
         ->assertSee('Usado')->assertSee('Total')->assertSee('Livre')->assertSee('Ocupação')
-        ->assertSee('Uso por conta');
-    $resposta->assertSee('Quotas dos planos');
+        ->assertSee('Uso por Conta');
+    $resposta->assertSee('Quotas dos Planos');
 
     $this->actingAs($admin)
         ->withHeader('X-Requested-With', 'XMLHttpRequest')
@@ -123,7 +123,7 @@ it('sinaliza conta que ultrapassou a quota', function () {
         ->and($conta['quota_bytes'])->toBe(0)
         ->and($conta['percentual'])->toBe(100.0)
         ->and($conta['status'])->toBe('limite')
-        ->and($conta['status_label'])->toBe('Acima da quota');
+        ->and($conta['status_label'])->toBe('Acima da Quota');
 });
 
 it('classifica as bordas do alerta de disco e degrada caminho inválido', function () {

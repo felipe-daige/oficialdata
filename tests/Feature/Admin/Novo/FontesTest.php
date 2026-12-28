@@ -15,7 +15,7 @@ beforeEach(function () {
 
 it('reúne sessões, problemas, tempos e catálogo no admin de fontes', function () {
     $this->get(route('app.admin.fontes'))->assertOk()
-        ->assertSeeInOrder(['Sessões dos robôs', 'Catálogo', 'Com problema', 'Tempo por fonte'])
+        ->assertSeeInOrder(['Sessões dos Robôs', 'Catálogo', 'Com Problema', 'Tempo por Fonte'])
         ->assertSee('data-abrir="inventario"', false)
         ->assertSee('data-abrir="tempos-fontes"', false)
         ->assertDontSee('data-gaveta-aberta=', false)
@@ -26,7 +26,7 @@ it('reúne sessões, problemas, tempos e catálogo no admin de fontes', function
         ->assertSee('Matrículas por UF');
     $this->get(route('app.admin.fontes', ['ver' => 'proprias']))
         ->assertOk()->assertSee('data-gaveta-aberta="fontes-proprias"', false)
-        ->assertSee('Precisam de atenção');
+        ->assertSee('Precisam de Atenção');
     Http::assertNothingSent();
 });
 
