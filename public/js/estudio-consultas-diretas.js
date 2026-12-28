@@ -13,6 +13,15 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
     return template.content;
   };
   let enviando = false;
+  // O último motivo só recebe a etiqueta. A escolha continua sendo da pessoa.
+  let ultimoMotivo;
+  const motivoUsado = () => {
+    try {
+      ultimoMotivo ??= JSON.parse(document.getElementById("motivo-atalhos-dados")?.textContent || "{}").usado || "";
+    } catch { ultimoMotivo = ""; }
+    return ultimoMotivo;
+  };
+  const simbolosMotivo = ["moeda", "pin", "escudo", "lapis"];
   // Ordem dos atalhos. O inteiro teor (4) abre na segunda opção de Matrícula, com o formulário dela:
   // por isso as listas por posição abaixo deixam a quarta casa vazia.
   const keys = [
@@ -26,8 +35,8 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
 
   const ufs = "AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO".split(" ");
   const source = (data, k) => data.itens.find((x) => x.chave === keys[k]);
-  function abrir({ titulo, simbolo, apoio, voltar, selo }, corpo, pe, etapa = 0) {
-    gaveta.abrir({ titulo, apoio, voltar, selo: selo || icone(simbolo), etapa, corpo: node(corpo), pe: pe && node(pe) });
+  function abrir({ titulo, simbolo, apoio, voltar, selo, comMotivo }, corpo, pe, etapa = 0) {
+    gaveta.abrir({ titulo, apoio, voltar, comMotivo, selo: selo || icone(simbolo), etapa, corpo: node(corpo), pe: pe && node(pe) });
     return el.querySelector(".corpo").firstElementChild;
   }
   const vigente = (ancora) => el.open && ancora.isConnected && !el.classList.contains("sai");
@@ -38,7 +47,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
     // Um envio sem confirmação abre o Pedido Pendente no lugar do formulário.
     const token = sessionStorage.getItem(pending);
     const pendente = token && k !== 3;
-    const carregando = catalogo || pendente ? null : gaveta.esperar({ nome: contexto.titulo, titulo: contexto.titulo, selo: icone(contexto.simbolo), etapa: 0 });
+    const carregando = catalogo || pendente ? null : gaveta.esperar({ nome: contexto.titulo, titulo: contexto.titulo, selo: icone(contexto.simbolo), etapa: 0, comMotivo: true });
     try {
       if (pendente) return recuperar(token);
       if (catalogo) return escolher(contexto, { minimo: Number(document.body.dataset.minimo) || 10 }, null);
@@ -320,22 +329,33 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         <div><label for="town">Município</label><select id="town" required disabled><option value="">Escolha a UF</option></select></div></div>
         <div><label for="registry">Nº do Registro de Imóveis</label>
           <select id="registry" disabled required><option value="">Escolha o município</option></select></div>` : ""}`;
+    const motivoAceito = m => m.length >= data.minimo && m.length <= 2000 && /\p{L}/u.test(m);
+    // O motivo já respondido fica numa linha com Trocar e a etapa Justificar não aparece.
+    const respondido = pedirMotivo && (contexto.motivoCaso ||
+      (motivoAceito(contexto.motivoInicial || "") ? contexto.motivoInicial : ""));
+    const linhaMotivo = respondido && !contexto.motivoCaso ? `<div class="motivoCaso" id="motivoCaso">
+      <span class="pessoaDados"><span class="apoio">Motivo da Consulta</span><b>${esc(respondido)}</b></span>
+      <button type="button" class="odLink acaoFicha" id="trocarMotivo">Trocar</button></div>` : "";
     const f = abrir(contexto, `
       <form class="passo${contexto.familia ? " escolhaFamilia" : ""}${pacote ? " motivoPrimeiro" : ""}${completarFicha ? " completarFicha" : ""}" id="direct" novalidate autocomplete="off">
-        ${catalogo ? contexto.alvosHtml : ""}
+        ${catalogo ? contexto.alvosHtml : ""}${linhaMotivo}
         ${opcoes.length ? `<h3>${cartorio ? "Qual documento você quer?" : esc(contexto.pergunta || "O que você quer consultar?")}</h3>
           <div id="options">${pacote ? pacote.map((g, j) => linhaPacote(g, g.opcional && !pacote[j - 1]?.opcional)).join("")
             : opcoes.map((x, j) => x ? opcao(x, catalogo ? (x.marcada ?? true) : +inteiro === j,
               cartorio ? ["Imagem do registro em PDF", "Documento assinado pelo cartório"][j] : x.descricao) : "").join("")}</div>` : ""}
         ${campo}${contexto.extra || ""}
-        ${!pedirMotivo ? "" : `<h3 id="pergunta">Para que é esta consulta?</h3>
-        <div class="mt odPilulas" role="group" aria-labelledby="pergunta">
-          ${motivos.map(m => '<button type="button" class="odPilula" aria-pressed="false">' + m + '</button>').join("")}
-        </div>`}
-        <div id="outro" hidden><label for="why">Motivo da Consulta</label>
-          <textarea id="why" maxlength="2000" rows="2" aria-describedby="whyHint" placeholder="Explique por que precisa destes dados"></textarea>
-          <small id="whyHint" class="apoio"></small></div>
-        ${pacote ? "" : `<p class="apoio" id="nota">${catalogo ? contexto.nota : notas[i]}</p>`}
+        <div id="justificar">${!pedirMotivo ? "" : `<h3 id="pergunta">Para que é esta consulta?</h3>
+          <div class="motivosConsulta" role="group" aria-labelledby="pergunta">
+            ${motivos.map((m, j) => `<button type="button" class="odOpcao" data-motivo="${esc(m)}" aria-pressed="false">
+              <span class="odOpcaoIcone"></span><span><b>${esc(m)}</b>${m === motivoUsado() ? '<span class="apoio">Usado por Último</span>' : ""}</span></button>`).join("")}
+          </div>`}
+          <div id="outro" hidden><label for="why">Motivo da Consulta</label>
+            <textarea id="why" maxlength="2000" rows="2" aria-describedby="whyHint" placeholder="Explique por que precisa destes dados"></textarea>
+            <small id="whyHint" class="apoio"></small></div>
+          ${!pedirMotivo ? "" : `<div class="resumoEscolha" id="resumoPedido"><span class="pessoaDados"><b></b><span class="apoio"></span></span>
+            <button type="button" class="odLink acaoFicha" id="editarPedido">Editar</button></div>`}
+        </div>
+        ${pacote ? "" : `<p class="apoio${cartorio ? " notaCartorio" : ""}" id="nota">${catalogo ? contexto.nota : notas[i]}</p>`}
       </form>`, `
       <div id="erroPedido" role="alert" hidden></div>
       <div id="rodapePedido"><button type="submit" form="direct" id="sendOrder" disabled>Consultar</button></div>`);
@@ -348,7 +368,9 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       if (!opcoes[j].marca?.logo) b.querySelector(".marca").append(icone(opcoes[j].icone));
     });
     const servico = () => cartorio && inteiro ? 4 : i;
-    const selecionadas = () => catalogo ? opcoes.filter((x, j) => botoes[j].ariaPressed === "true") : [source(data, servico())];
+    // Descobrir o Estado passa por Justificar com a própria fonte, sem a seleção de tribunais.
+    let descobrindo = false;
+    const selecionadas = () => descobrindo ? [contexto.oferta] : catalogo ? opcoes.filter((x, j) => botoes[j].ariaPressed === "true") : [source(data, servico())];
     const fontesDe = lista => pacote ? [...new Set(lista.flatMap(g => g.fontes))] : lista;
     const marcadas = () => fontesDe(selecionadas());
     const lerCampos = catalogo ? camposDosAlvos(f, contexto, marcadas) : null;
@@ -358,11 +380,17 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       return dados;
     }
     const motivo = () => {
-      if (motivoCaso && !motivoCaso.hidden) return contexto.motivoCaso;
-      const escolha = !pedirMotivo ? contexto.motivoInicial : f.querySelector('.mt [aria-pressed="true"]')?.textContent;
+      if (motivoCaso && !motivoCaso.hidden) return respondido;
+      const escolha = !pedirMotivo ? contexto.motivoInicial : f.querySelector('#justificar [aria-pressed="true"]')?.dataset.motivo;
       return escolha === "Outro" ? cleanSpaces($("why").value) : escolha || "";
     };
+    // Sem motivo respondido, Escolher só confere os dados. A cotação e o envio ficam em Justificar.
+    const precisaMotivo = () => pedirMotivo && (!motivoCaso || motivoCaso.hidden);
+    const justificando = () => f.dataset.etapa === "justificar";
+    const continua = () => precisaMotivo() && !justificando();
     let versao = 0, timer, confirmado;
+    // Preço do cartório que veio do resultado. Vale até a pessoa mudar os dados.
+    let edicao = 0, previaCartorio = null;
     // Os preços por opção e a cotação da seleção chegam com a gaveta aberta.
     // Até a resposta, o valor estimado fica sob o brilho do esqueleto.
     let precos = contexto.precos, pendente = false;
@@ -429,13 +457,12 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         }
       }
     }
-    function motivoValido() {
-      return motivo().length >= data.minimo && motivo().length <= 2000 && /[\p{L}]/u.test(motivo());
-    }
+    const motivoValido = () => motivoAceito(motivo());
     function nomeValido() {
       return !cadastrar || (cleanSpaces(cadastrar.value).length >= 2 && /\p{L}/u.test(cadastrar.value));
     }
-    function validar() {
+    function validarDados() {
+      if (descobrindo) return nomeValido();
       if ((catalogo && !complementos()) || !marcadas().length || !nomeValido()) return false;
       if (contexto.familia && marcadas().some(x => x.campos[0].some(k => {
         const def = CamposConsulta.definicaoDe(k);
@@ -461,8 +488,9 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         sp.setAttribute("aria-invalid", String(!!ruim));
         if (erroCampo || (cartorio && !$("registry").value)) return false;
       }
-      return motivoValido();
+      return true;
     }
+    const validar = () => validarDados() && motivoValido();
 
     // Cada preço pertence a uma fonte. Na seleção manual uma fonte compartilhada
     // só soma na primeira família marcada, assim como no pedido.
@@ -516,13 +544,14 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         // O clique refaz a cotação. Só o botão de confirmar pode executar.
         tirar.onclick = () => {
           opcao.click();
-          opcao.focus();
+          (justificando() ? el.querySelector("h2") : opcao).focus();
         };
         return tirar;
       }
     }
 
     function totais(cotacao, falhou = false) {
+      cotacao ??= previaCartorio;
       const itens = marcadas();
       const celulas = catalogo ? contexto.celulas(itens) : itens.map(x => ({
         alvo: 0,
@@ -532,7 +561,9 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       const estimativa = window.estimarCotaConsultas(celulas);
       // A última unidade pode cobrir só parte da seleção. A cotação vence a estimativa local.
       const selecao = selecionadas();
-      if (pacote) {
+      if (descobrindo) {
+        // As opções de Escolher ficam como estavam.
+      } else if (pacote) {
         pacote.forEach((g, j) => {
           const preco = botoes[j].querySelector(".pr");
           preco.innerHTML = precoFamilia(g, selecao, cotacao);
@@ -560,7 +591,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
             : parcial ? "Cota Parcial" : preco;
         });
       }
-      const n = pacote ? selecao.length : celulas.length;
+      const n = pacote && !descobrindo ? selecao.length : celulas.length;
       const valor = cotacao ? Number(cotacao.custo_total_reais) :
         cartorio || estimativa.aCotar || itens.some(x => x.minimo) ? null : estimativa.total / 100;
       const saldo = centavos(cotacao?.saldo_disponivel_reais ?? (document.body.dataset.saldo || null));
@@ -573,7 +604,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       // quando outros tipos do pacote ainda têm unidades disponíveis.
       const cheia = celulas.find(c => c.cota?.cheia && !porEixo[c.cota.eixo])?.cota;
       const cota = cotacao?.cota ?? cheia ?? celulas.find(c => c.cota && (!eixo || c.cota.eixo === eixo))?.cota;
-      const falta = f.querySelector("[data-campos] label:not([hidden]) [aria-invalid=true]");
+      const falta = !descobrindo && f.querySelector("[data-campos] label:not([hidden]) [aria-invalid=true]");
       let impedimento = "";
       if (falta) {
         const campo = falta.dataset.rotulo;
@@ -587,12 +618,12 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         impedimento = "Preencha o Nome para Continuar";
       } else if (motivoCaso && !motivoCaso.hidden && !motivoValido()) {
         impedimento = "Troque o Motivo para Continuar";
-      } else if (completarFicha && !motivoValido()) {
+      } else if (justificando() && !motivoValido()) {
         impedimento = $("outro").hidden ? "Escolha o Motivo" : "Escreva o Motivo";
       }
       if (completarFicha && !itens.length) impedimento = "Marque o que Consultar";
       // No Completar Ficha o botão conta as fontes, não as famílias.
-      const acao = completarFicha ? "Consultar " + itens.length + (itens.length === 1 ? " Fonte" : " Fontes") : undefined;
+      const acao = descobrindo ? "Descobrir o Estado" : completarFicha ? "Consultar " + itens.length + (itens.length === 1 ? " Fonte" : " Fontes") : undefined;
       const uso = unidades > 0 && !cota?.cheia ? porEixo[cota?.eixo] ?? unidades : 0;
       // Cartório escolhido: o rodapé avisa que o valor inclui o cartório. A barra mostra a cota
       // principal da escolha depois deste pedido.
@@ -609,11 +640,12 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       const pix = pe.querySelector(".pixPedido");
       if (pix) pix.id = "pixPedido";
       if (pendente && !impedimento && !botao.hidden && n) botao.textContent = "Conferindo Valor…";
+      if (continua() && !impedimento && !falhou && n) botao.textContent = "Continuar";
       // Com uma única escolha o preço do botão já é o da própria opção.
       // Preserve os valores individuais ao comparar opções ou explicar o Pix.
       for (const opcao of botoes) {
         const preco = opcao.querySelector(".pr");
-        preco.hidden = !completarFicha && selecao.length === 1 && opcao.ariaPressed === "true" && !impedimento && !pix && !falhou
+        preco.hidden = !completarFicha && !precisaMotivo() && selecao.length === 1 && opcao.ariaPressed === "true" && !impedimento && !pix && !falhou
           && (custo != null || semGasto(preco));
       }
       if (rural && $("porCodigo")) {
@@ -641,6 +673,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
           descobrir: estado, motivo: motivo(),
           origemBens: cartorio && !!contexto.pessoaId,
           pacote: pacote ? familiasDoEnvio(selecionadas()) : undefined, completar: completarFicha || undefined,
+          comMotivo: precisaMotivo() || undefined,
           motivoCaso: rural && motivoCaso && !motivoCaso.hidden ? contexto.motivoCaso : undefined,
         },
       };
@@ -659,7 +692,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       try {
         let cotacao, pedido;
         if (catalogo) {
-          pedido = contexto.pedido(itens, reason, complementos());
+          pedido = contexto.pedido(itens, reason, complementos(descobrindo));
           cotacao = await request(motor + "calcular-custo", pedido);
         } else if (nome) {
           cotacao = { custo_total_reais: data.precoNome, cota: data.cotaNome };
@@ -689,7 +722,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         const corpo = catalogo ? { ...pedido, total_confirmado: cotacao.total_lote_reais ?? total }
           : nome ? { nome: cleanSpaces(sp.value.normalize("NFC")), finalidade: reason, preco_confirmado: total, idempotencia: crypto.randomUUID() }
           : { cotacao_token: cotacao.cotacao_token };
-        confirmado = envio(itens, corpo, atual);
+        confirmado = envio(itens, corpo, atual, descobrindo);
         botao.disabled = false;
         // O clique com preço só vale para o pedido inicial, sem edição nem mudança de cotação.
         if (atual === 1 && contexto.confirmarSugestao?.(pedido, total)) botao.click();
@@ -708,21 +741,62 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       confirmado = null;
       botao.disabled = true;
       aviso();
-      const valido = validar();
+      const dados = validarDados();
+      const valido = dados && !continua() && motivoValido();
       pendente = valido;
       totais();
+      if (justificando()) resumirPedido();
+      if (dados && continua()) botao.disabled = botao.hidden;
+      // Quem trocou o motivo antes de completar os dados volta para Escolher.
+      if (!dados && justificando() && motivoValido()) {
+        botao.textContent = "Completar os Dados";
+        botao.disabled = false;
+      }
       const outro = !$("outro").hidden;
       if (outro) {
         const n = motivo().length;
         $("whyHint").textContent = n + " de 2.000 caracteres. Mínimo de " + data.minimo + ".";
         $("whyHint").classList.toggle("aviso", n > 0 && n < data.minimo);
       }
-      if (descobrir) descobrir.disabled = descobrir.hidden || !nomeValido() || !motivoValido();
+      if (descobrir) descobrir.disabled = descobrir.hidden || !nomeValido() || (!precisaMotivo() && !motivoValido());
       // Só a edição espera a digitação parar. A primeira cotação sai na hora.
       if (valido) timer = setTimeout(() => cotar(atual), atual === 1 ? 0 : 300);
     }
+    function mudarEtapa(justificando) {
+      if (justificando) f.dataset.etapa = "justificar";
+      else delete f.dataset.etapa;
+      gaveta.justificar(precisaMotivo());
+      gaveta.etapa(justificando ? "justificar" : 0);
+      gaveta.voltarPara(justificando ? voltarAEscolher : contexto.voltar);
+      f.getAnimations().forEach(a => a.play());
+      el.querySelector(".corpo").scrollTop = 0;
+      el.querySelector("h2").focus({ preventScroll: true });
+      atualizar();
+    }
+    function justificarPedido(estado = false) {
+      descobrindo = estado;
+      mudarEtapa(true);
+    }
+    function resumirPedido() {
+      const itens = marcadas();
+      const n = itens.length;
+      const nomes = descobrindo ? itens.map(x => texto(tituloEstudio(x.nome)))
+        : opcoes.length ? botoes.filter(b => b.ariaPressed === "true").map(b => b.querySelector("b").textContent) : [contexto.titulo];
+      const resumo = $("resumoPedido");
+      resumo.querySelector("b").textContent = (n || "Nenhuma") + (completarFicha ? n < 2 ? " Fonte" : " Fontes" : n < 2 ? " Consulta" : " Consultas");
+      resumo.querySelector(".apoio").textContent = new Intl.ListFormat("pt-BR").format(nomes);
+    }
+    function voltarAEscolher() {
+      if (f.inert) return;
+      descobrindo = false;
+      // Desistir da troca mantém o motivo que já estava respondido.
+      if (motivoCaso && !motivoValido()) motivoCaso.hidden = false;
+      mudarEtapa(false);
+    }
     botoes.forEach((btn, j) => {
       btn.onclick = () => {
+        edicao++;
+        previaCartorio = null;
         if (cartorio) {
           inteiro = opcoes.filter(Boolean)[j].chave === keys[4];
           botoes.forEach(b => b.ariaPressed = String(b === btn));
@@ -732,15 +806,25 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         atualizar();
       };
     });
-    const escolhas = [...f.querySelectorAll(".mt button")];
+    const escolhas = [...f.querySelectorAll(".motivosConsulta button")];
+    escolhas.forEach((btn, j) => btn.querySelector(".odOpcaoIcone").append(icone(simbolosMotivo[j])));
+    if (pedirMotivo) {
+      $("resumoPedido").prepend(icone("busca"));
+      $("editarPedido").onclick = voltarAEscolher;
+      if (linhaMotivo) motivoCaso.prepend(icone("doc"));
+    }
     escolhas.forEach(btn => btn.onclick = () => {
       escolhas.forEach(b => b.ariaPressed = String(b === btn));
-      $("outro").hidden = btn.textContent !== "Outro";
+      $("outro").hidden = btn.dataset.motivo !== "Outro";
       if (!$("outro").hidden) $("why").focus();
       atualizar();
     });
     f.oninput = (e) => {
       const el = e.target;
+      if (el.id !== "why") {
+        edicao++;
+        previaCartorio = null;
+      }
       if (el === sp && !e.isComposing) {
         const a = sp.value,
           b = maskDirect(i, a),
@@ -772,7 +856,10 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
     }
     f.onsubmit = (e) => {
       e.preventDefault();
-      if (botao.disabled || f.inert || !validar()) return;
+      if (botao.disabled || f.inert) return;
+      if (continua()) return justificarPedido();
+      if (justificando() && !validarDados()) return voltarAEscolher();
+      if (!validar()) return;
       if (!confirmado || confirmado.versao !== versao) return atualizar();
       executar(confirmado, f, recusar);
     };
@@ -791,6 +878,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       }
       mostrarDescoberta();
       descobrir.onclick = async () => {
+        if (precisaMotivo()) return justificarPedido(true);
         if (!motivoValido() || !nomeValido() || enviando || descobrir.disabled) return;
         clearTimeout(timer);
         const atual = ++versao;
@@ -836,23 +924,20 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       }
     } else if (motivoCaso) {
       // Trocar invalida a confirmação desta gaveta. O perfil mantém a finalidade recebida.
-      const pergunta = $("pergunta"), atalhos = f.querySelector(".mt");
-      pergunta.hidden = atalhos.hidden = true;
       $("trocarMotivo").onclick = () => {
         motivoCaso.hidden = true;
-        motivoCaso.after(pergunta, atalhos, $("outro"));
-        pergunta.hidden = atalhos.hidden = false;
-        if (!motivos.includes(contexto.motivoCaso)) $("why").value = contexto.motivoCaso;
-        atualizar();
-        escolhas[0].focus();
+        if (!motivos.includes(respondido)) $("why").value ||= respondido;
+        justificarPedido();
       };
     } else if (contexto.motivoInicial) {
-      const inicial = escolhas.find(b => b.textContent === contexto.motivoInicial);
-      (inicial || escolhas.at(-1)).ariaPressed = "true";
-      if (!inicial) {
-        $("outro").hidden = false;
-        $("why").value = contexto.motivoInicial;
-      }
+      // Texto ainda curto, escrito antes de trocar a UF.
+      escolhas.at(-1).ariaPressed = "true";
+      $("outro").hidden = false;
+      $("why").value = contexto.motivoInicial;
+    }
+    if (precisaMotivo()) {
+      gaveta.justificar(true);
+      gaveta.etapa(0);
     }
     // O dado vem da gaveta Adicionar Alvo. O motivo e a confirmação
     // continuam no pedido original, com uma cotação para os campos visíveis.
@@ -870,10 +955,12 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
           // A prévia do resultado não autoriza o envio. Se o pedido mudar
           // antes da resposta, só a nova cotação pode atualizar o rodapé.
           if (!inteiro && $("registry").value && entrada.precoMatricula && !motivoValido()) {
-            const anterior = versao;
+            const anterior = edicao;
             const total = await entrada.precoMatricula(entrada).catch(() => null);
-            if (anterior === versao && vigente(f) && Number.isFinite(total) && total >= 0)
-              totais({ custo_total_reais: total });
+            if (anterior === edicao && vigente(f) && Number.isFinite(total) && total >= 0) {
+              previaCartorio = { custo_total_reais: total };
+              if (!motivoValido()) totais();
+            }
           }
         });
       }
@@ -930,6 +1017,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
 
   async function executar(pedido, f, recusar) {
     const { corpo, contexto, nome, catalogo } = pedido;
+    if (contexto.motivo) ultimoMotivo = contexto.motivo;
     const botao = $("sendOrder"), erro = $("erroPedido");
     if (enviando || botao.disabled || !vigente(f)) return;
     enviando = true;

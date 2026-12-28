@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
 import { amostras } from "./estudio-amostras.mjs";
-import { componentes } from "./estudio-componentes.mjs";
+import { componentes, justificar } from "./estudio-componentes.mjs";
 
 function painelBlade() {
     if (process.env.ESTUDIO_CONSUMO) return JSON.parse(readFileSync(process.env.ESTUDIO_CONSUMO, "utf8"));
@@ -87,7 +87,7 @@ async function conferir(width, height, tema) {
         if (celular) await page.click("#menu");
         else await page.hover("#brand");
         await abrir.waitFor();
-        assert.equal(await plano.locator(".studioPlanLink").getAttribute("href"), "/app/saldo");
+        assert.equal(await plano.locator(".studioPlanLink").getAttribute("href"), "/app/investigacao/estudio#conta/saldo");
         assert.equal(await plano.locator(".studioTotal").innerText(), "38 de 40");
         assert.equal(await plano.locator(".studioAvailable").innerText(), "Livres no Plano");
         assert.match(await plano.locator(".studioBalance").innerText(), /Saldo R\$\s128,70/);
@@ -106,7 +106,7 @@ async function conferir(width, height, tema) {
         assert.equal(await cotaDe("consultas").locator(".seloConsumo").getAttribute("title"), "0 de 8 Usadas Hoje");
         assert.equal(await painel.locator(".studioTrack").count(), 0);
         assert.match(await cotaDe("consultas").locator("od-relogio-cota").innerText(), /^Renova em \d+ h \d+ min \(00:00\)$/);
-        assert.equal(await painel.getByRole("link", { name: "Ver Plano e Saldo" }).getAttribute("href"), "/app/saldo");
+        assert.equal(await painel.getByRole("link", { name: "Ver Plano e Saldo" }).getAttribute("href"), "/app/investigacao/estudio#conta/saldo");
         assert.ok(await painel.evaluate(e => {
             const r = e.getBoundingClientRect();
             return r.y >= 0 && r.bottom < e.parentElement.getBoundingClientRect().top && e.scrollHeight <= e.clientHeight + 1;
@@ -154,7 +154,7 @@ async function conferir(width, height, tema) {
         await page.evaluate(() => estudioAcervo.alvos.direta(3));
         const g = page.locator("dialog.gaveta[open]");
         await g.locator("#sp").fill("Marina Teles");
-        await g.locator(".mt button").first().click();
+        await justificar(g);
         await g.locator("#sendOrder:enabled").click();
         await g.locator("#concluir").click();
         await page.waitForFunction(() => document.querySelector(".studioTotal b").textContent === "36");

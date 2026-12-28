@@ -912,7 +912,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
         <b>${descoberta ? "A Quod não trouxe um endereço com estado." : "A ficha ainda não tem endereço."}</b>
         ${oferta ? `<p>Consulte a Quod para escolher os tribunais pelo endereço mais recente.</p>
           <div id="rodapeDescoberta"><button type="button" id="descobrir" disabled>Descobrir o Estado</button></div>
-          ${motivoCaso ? "" : '<span class="apoio">Escolha o motivo abaixo para consultar.</span>'}` : ""}
+          ` : ""}
         <button type="button" class="odLink acaoFicha" id="manual">Escolher os Tribunais Um por Um</button></div>` : ""}
       ${vazio || (mostrarEstados && avulsos < 0) ? `<p class="apoio">Nenhuma opção disponível para este documento${mostrarEstados ? " no estado selecionado" : ""}.</p>` : ""}
       ${itens.length > limite ? `<button type="button" id="maisFontes" class="odLink acaoFicha">Ver Mais ${itens.length - limite}</button>` : ""}
