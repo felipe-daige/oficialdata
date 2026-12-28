@@ -12,6 +12,7 @@ use App\Models\Participante;
 use App\Models\RecargaAutomatica;
 use App\Models\SaldoTransacao;
 use App\Models\User;
+use App\Services\Accounts\CotaMembroService;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Services\Consultas\FranquiaCota;
 use App\Services\Entitlements\EntitlementService;
@@ -61,8 +62,9 @@ class EstudioContaController
             'empresa' => $user->empresa, 'cnpj' => Documento::formatar($user->cnpj),
             'whatsapp' => $user->whatsapp_avisos,
             'aparelhos' => $aparelhos,
-            'plano' => NomePlano::de($user), 'saldo' => $user->credits,
-            'cota' => FranquiaConsumo::paraUsuario($user->id)['consultas'],
+            'plano' => NomePlano::de($context->owner()),
+            ...$this->caixaDaConta($context),
+            'cota' => FranquiaConsumo::paraUsuario($context->owner()->id)['consultas'],
             'total' => $context->account()->members()->count(),
             'equipe' => $membros->map(fn ($m) => [
                 'nome' => trim($m->user->name.' '.$m->user->sobrenome),
@@ -73,29 +75,61 @@ class EstudioContaController
         ])->header('Cache-Control', 'private, no-store');
     }
 
-    public function saldo(Request $request, PricingCatalogService $precos, CatalogoFontesAvulsas $catalogo): JsonResponse
+    public function saldo(Request $request, AccountContext $context, PricingCatalogService $precos, CatalogoFontesAvulsas $catalogo): JsonResponse
     {
         abort_unless(EstudioController::liberado(), 403);
-        $user = $request->user();
         $filtro = $request->validate(['mostrar' => ['nullable', 'in:entradas,saidas']])['mostrar'] ?? null;
+
+        return response()->json($this->dadosDoSaldo($context, $filtro, $precos, $catalogo))
+            ->header('Cache-Control', 'private, no-store');
+    }
+
+    /**
+     * O caixa é um só, do dono; o membro vê o da conta e, se houver, o próprio teto de gasto.
+     *
+     * @return array{saldo: float, titular: bool, limite_membro: array{teto: float, disponivel: float}|null}
+     */
+    public function caixaDaConta(AccountContext $context): array
+    {
+        $limite = $context->isOwner() ? null : app(CotaMembroService::class)->resumo($context->membership());
+
+        return [
+            'saldo' => $context->owner()->credits,
+            'titular' => $context->isOwner(),
+            'limite_membro' => ($limite['teto'] ?? null) === null ? null
+                : ['teto' => $limite['teto'], 'disponivel' => $limite['disponivel']],
+        ];
+    }
+
+    /**
+     * Cartão e recarga são só do titular. No extrato o membro vê as linhas em que ele é o ator; o
+     * uso coberto pela cota fica de fora, porque o ledger da franquia não guarda quem pediu.
+     *
+     * @return array<string, mixed>
+     */
+    public function dadosDoSaldo(AccountContext $context, ?string $filtro, PricingCatalogService $precos, CatalogoFontesAvulsas $catalogo): array
+    {
+        $titular = $context->isOwner();
+        $user = $context->owner();
         $extrato = SaldoTransacao::where('user_id', $user->id)
+            ->when(! $titular, fn ($query) => $query->where('actor_user_id', $context->actor()->id))
             ->when($filtro, fn ($query) => $query->where('amount', $filtro === 'entradas' ? '>' : '<', 0))
             ->latest()->orderByDesc('id')->limit(5)->get()
             ->map(fn ($t) => $this->transacao($t, $catalogo));
-        if ($filtro !== 'entradas') {
+        if ($titular && $filtro !== 'entradas') {
             // O que a cota cobriu não passa pelo saldo, mas o desenho do extrato o lista junto.
             $extrato = $extrato->concat($this->usosDaCota($user, $catalogo))
                 ->sortByDesc('quando')->take(5)->values();
         }
-        $recarga = RecargaAutomatica::where('user_id', $user->id)->whereIn('status', [
+        $recarga = $titular ? RecargaAutomatica::where('user_id', $user->id)->whereIn('status', [
             RecargaAutomatica::STATUS_ATIVA, RecargaAutomatica::STATUS_PENDENTE, RecargaAutomatica::STATUS_INADIMPLENTE,
-        ])->first();
+        ])->first() : null;
         $plano = app(EntitlementService::class)->planFor($user);
         $franquia = FranquiaConsumo::paraUsuario($user->id);
-        $cartao = app(CarteiraCartoes::class)->ativo($user);
+        $cartao = $titular ? app(CarteiraCartoes::class)->ativo($user) : null;
 
-        return response()->json([
-            'saldo' => $user->credits,
+        return [
+            ...$this->caixaDaConta($context),
             'plano' => NomePlano::de($user, $plano),
             'mensalidade' => $plano->preco_mensal_centavos / 100,
             'cota' => $franquia['consultas'],
@@ -109,12 +143,11 @@ class EstudioContaController
             'cartao' => $cartao ? ['rotulo' => $cartao->rotulo(), 'bandeira' => $cartao->bandeira, 'final' => $cartao->final] : null,
             'recarga' => $recarga?->only('status', 'valor', 'limite_creditos'),
             'extrato' => $extrato->map(fn ($linha) => array_diff_key($linha, ['quando' => true]))->values(),
-        ])->header('Cache-Control', 'private, no-store');
+        ];
     }
 
     /**
-     * Uma linha por lote coberto pela cota, lida do ledger da franquia. Só o titular tem o ledger
-     * da conta; o membro continua vendo só as transações dele.
+     * Uma linha por lote coberto pela cota, lida do ledger da franquia. Só para o titular.
      *
      * @return Collection<int, array<string, mixed>>
      */

@@ -176,6 +176,29 @@ try {
             await p.locator("dialog[open] .pe").getByRole("button",{name:"Fechar"}).click();
             await p.locator("dialog[open]").waitFor({state:"hidden"});
         }
+        // Membro: caixa da conta e o próprio limite; nada de depósito, cartão, recarga ou plano.
+        Object.assign(perfil, { titular:false, limite_membro:{ teto:50, disponivel:32.5 } });
+        await p.goto("http://estudio.test/app/investigacao/estudio#conta");
+        await p.reload();
+        await p.locator(".contaPessoa").waitFor();
+        const limite = async () => assert.equal((await p.locator(".contaPar", {hasText:"Seu Limite de Gasto"}).locator("b").innerText())
+            .replace(/\s/g," "), "R$ 32,50 livres de R$ 50,00");
+        await limite();
+        assert.equal(await p.getByRole("link", {name:/Depositar|Ver Cotas/}).count(), 0);
+        await p.goto("http://estudio.test/app/investigacao/estudio#conta/saldo/depositar");
+        await p.locator(".saldoHero").waitFor();
+        await limite();
+        assert.equal(await p.locator("dialog[open]").count(), 0, "Membro não abre o depósito pelo endereço");
+        assert.equal(await p.locator("[data-depositar], [data-valor], [data-cartao], [data-recarga], [data-chave], [data-mais]").count(), 0);
+        assert.equal(await p.getByRole("link", {name:/Ver Extrato Completo|Ver Tudo do Plano/}).count(), 0);
+        for (const tema of ["claro","escuro"]) {
+            if (await p.evaluate(() => document.querySelector("#theme") !== null) && tema === "escuro") await p.click("#theme");
+            await p.evaluate(() => Promise.allSettled(document.getAnimations().filter(a => a.effect.getTiming().iterations !== Infinity).map(a => a.finished)));
+            assert.equal(await p.locator("#content").evaluate(el => el.scrollWidth <= el.clientWidth),true);
+            await p.screenshot({path:pasta+"/saldo-membro-"+width+"-"+tema+".png"});
+        }
+        delete perfil.titular;
+        delete perfil.limite_membro;
         assert.deepEqual(erros,[]);
         await p.close();
     }

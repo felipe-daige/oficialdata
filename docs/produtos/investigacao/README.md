@@ -9,6 +9,7 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Minha Conta
 
+- [x] 28/12/2026 | Rodapé de Consultas: o contador soma a escolha e mostra um selo por cota usada (Consultas, Especiais, Crédito). No celular o botão fica em uma linha.
 - [x] 27/12/2026 | Suporte no desenho aprovado: assunto em pílulas, Anexar Arquivo, conversa em balões com resposta no rodapé da gaveta e três situações na lista.
 - [x] 27/12/2026 | Revisão do Suporte: a equipe vê conta, plano e nome de quem escreveu; anexo conferido também pela extensão; limites de envio separados por rota.
 - [x] 27/12/2026 | Suporte mostra os atendimentos em aberto e resolvidos, com conversa e anexos privados. O contador do topo usa as respostas que aguardam a pessoa.
@@ -4514,3 +4515,5 @@ Em `testing`, atalhos de comprovantes do canvas podem abrir o componente de prev
 - 2026-10-05 — Contador da cota nos cards convertido em badge compacto “2 de 5 usadas”; azul com cota disponível, âmbar com “limite atingido”, restantes e regra compartilhada no tooltip.
 
 - 2026-10-05 — Badge da cota movido para a mesma linha do preço “Incluso”, em Consultas e no drawer da investigação.
+
+Log 28/12/2026: Saldo e Perfil do Estúdio mostram o saldo e a cota da conta. Para membro, mostram também o teto de gasto dele, só as transações em que ele é o ator e nenhum controle de depósito, cartão, recarga ou plano (o Estúdio segue fechado a membros por `EstudioController::liberado`). Anonimizar a conta troca o assunto e o texto dos atendimentos do Suporte do titular por "Removido a Pedido do Titular".

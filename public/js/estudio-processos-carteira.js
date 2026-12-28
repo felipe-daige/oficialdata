@@ -86,7 +86,7 @@ function portfolioItem(c) {
         newItems = c.unread;
     return `<article class="portfolioRow" draggable="true" ondragstart="dragCase(event,${c.id})">
  <div class="who"><input type="checkbox" ${view.selection.includes(c.id) ? "checked" : ""} value="${c.id}" aria-label="Selecionar ${esc(c.caption)}" onchange="selectCaseRow(${c.id},this.checked)">
- ${courtMark(c)}<div class="grow"><button class="headlineBtn" title="${esc(c.caption)}" onclick="showCase(${c.id})">${esc(c.caption)}</button><small title="${esc(c.court)}, ${esc(c.cnj)}">${esc(c.court)}, ${esc(c.cnj)}</small></div></div>
+ ${courtMark(c)}<div class="grow"><button class="headlineBtn" title="${esc(c.caption)}" onclick="showCase(${c.id})">${esc(c.caption)}</button><small class="caseId" title="${esc(c.court)}, ${esc(c.cnj)}"><span>${esc(c.court)},&nbsp;</span><span>${esc(c.cnj)}</span></small></div></div>
  <div class="dirColumn">${folderMarker(c)}</div>
  <div class="caseTrace">${originButton(c)}<small class="watchText ${tracked(c) ? "live" : ""}">${status(c)}</small></div>
  ${e ? `<button class="latestEvent" title="${esc(e.title)}" onclick="${inFeed(e) ? `openInbox(${e.id})` : `readDoc(${e.id})`}"><b>${esc(e.title)}</b><small>${relative(e.date)}${newItems ? ", " + newItems + " nova" + (newItems > 1 ? "s" : "") : ""}</small></button>` : '<small class="latestEvent">Sem movimentações</small>'}
@@ -103,15 +103,19 @@ function totalDoGrupo() {
 }
 function processosPendentes() {
     const { barra, caixa, repetir } = esProcessos;
-    const limite = innerWidth > 820 ? capacities.pageCases : 6;
+    const celular = innerWidth <= 820;
+    const limite = celular ? 6 : capacities.pageCases;
     const n = Math.min(limite, (trocaDeGrupo ? totalDoGrupo() : null) ?? portfolioRows?.length ?? payload.total ?? limite);
     if (!n) return avisoPendente();
+    // No celular, o cartão tem a altura fixa da carteira: as partes em duas linhas e as ações com a altura dos botões.
+    const partes = j => celular ? barra("94%") + barra(j % 2 ? "58%" : "72%") : barra(j % 2 ? "86%" : "72%");
+    const acoes = celular ? caixa(86, "var(--od-altura)", 12) + caixa(37, "var(--od-altura)", 12).repeat(2) : barra(80) + caixa(26) + caixa(26);
     return repetir(n, j => `<div class="portfolioRow es-processo" aria-hidden="true">
-        <div class="who">${caixa(15, 15, 3)}${caixa(32)}<div class="es-texto">${barra(j % 2 ? "86%" : "72%")}${barra("92%", 10)}</div></div>
+        <div class="who">${caixa(15, 15, 3)}${caixa(32)}<div class="es-texto">${partes(j)}${barra("92%", 10)}</div></div>
         <div class="dirColumn">${barra(68)}</div>
         <div class="caseTrace"><span class="es-texto">${barra(94)}${barra(74, 9)}</span></div>
         <div class="latestEvent"><span class="es-texto">${barra(j % 2 ? "70%" : "87%")}${barra(70, 9)}</span></div>
-        <div class="caseTools">${barra(80)}${caixa(26)}${caixa(26)}</div>
+        <div class="caseTools">${acoes}</div>
     </div>`);
 }
 // Na troca de pasta ou de pessoa, a espera já reserva a paginação que o recorte vai ter.

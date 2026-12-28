@@ -1,11 +1,13 @@
 ---
 status: em-andamento
-atualizado: 2026-12-24
+atualizado: 2026-12-28
 owner: Felipe
 tags: [produtos, monitoramento-processos]
 ---
 
 ## Estúdio de Processos
+
+- [x] 28/12/2026 | Carregamento sem pulo no celular. O cartão da carteira tem altura fixa (partes em até duas linhas, tribunal encurtado antes do CNJ, no máximo dois selos de origem e "+N", último ato numa linha). A agenda reserva a linha de cada compromisso com a altura do botão de concluir e a espera usa o mesmo controle de páginas, inerte. Em Movimentações, a ação de prazo fica sozinha na primeira linha. A entrada pelo menu do Estúdio desenha as abas, os botões e o concluir de hoje.
 
 - [x] 27/12/2026 | Ações, filtros e escala tipográfica seguem o Padrão do Sistema do Estúdio.
 
@@ -2197,6 +2199,7 @@ Teste da conta u583 (19/10): 11 de 24 processos terminaram em "o tribunal não r
 
 ## Log de progresso
 
+- 28/12/2026 | Esqueleto de Processos sem salto em 1440 e 390 px nos dois temas: carteira, pasta, agenda, movimentações, anotações e entrada pelo menu (`tests/Browser/estudio-esqueleto.mjs`, áreas `carteira,agenda,atos,entrada`).
 - 24/12/2026 | Carteira, quadro, pastas e mudanças leem a pessoa (`pessoa_id`): documento e PF/PJ vêm da ficha (participante antes do cliente). O nome segue o cadastro e, sem ele, a ficha. Processo sem cadastro entra na pessoa pelo cadastro da ficha (ficha sem cadastro segue em Sem Pessoa).
 - 24/12/2026 | Ficha automática em todo vínculo do processo, não só na consulta: o gancho saiu de `PersistenciaProcessos` para os eventos do modelo `Processo`.
 - 24/12/2026 | Carteira por pessoa: cadastro sem nome usa o nome da ficha do mesmo documento (na conta 1, o grupo de 192 processos aparecia como "Nome não informado").

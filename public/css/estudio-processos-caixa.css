@@ -341,6 +341,11 @@
     .readActions {
         gap: 6px;
     }
+    /* O prazo muda de texto com a resposta ("Agendar Prazo" ou "Na Agenda Hoje 14:00"). Sozinho
+       na primeira linha, ele não empurra Anotar e Ver Trilha para baixo depois da espera. */
+    .readActions > :first-child {
+        flex-basis: 100%;
+    }
     .readActions button {
         font-size: 14px;
         padding: 8px;
