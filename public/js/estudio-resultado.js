@@ -56,7 +56,7 @@
         el.textContent = substituir(formata(valor));
         return;
       }
-      const t = Math.min(1, (agora - inicio) / 800);
+      const t = Math.max(0, Math.min(1, (agora - inicio) / 800)); // O primeiro quadro pode ser anterior ao início.
       el.textContent = substituir(formata(Math.round(valor * (1 - (1 - t) ** 3))));
       if (t < 1) requestAnimationFrame(quadro);
     };

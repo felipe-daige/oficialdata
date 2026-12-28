@@ -135,7 +135,7 @@ try {
         await foto("resultado-2");
         assert.equal(await gaveta.locator(".gt .es-barra, .gt .es-caixa").count(), 0);
         assert.equal(await gaveta.locator("h2").innerText(), "2 Pontos de Atenção");
-        assert.equal((await p.evaluate(() => window.titulos)).filter(t => !/^(Carregando|\d Pontos de Atenção)$/.test(t)).length, 0);
+        assert.deepEqual((await p.evaluate(() => window.titulos)).filter(t => !/^(Carregando|\d Pontos de Atenção)$/.test(t)), []);
         assert.ok(Math.abs((await gaveta.locator(".gt").boundingBox()).height - cabecalho.height) <= 1, "O cabeçalho andou");
         await fechar();
         assert.deepEqual(falhas, []);

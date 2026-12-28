@@ -516,6 +516,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu .22s ease reverse both; }
   .gaveta .alca::before { content: ""; width: 40px; height: 5px; border-radius: 9px; background: var(--pauta, var(--edge)); }
   .gaveta .gt { padding: 8px 10px 10px 16px; gap: 12px; }
   .gaveta .gt h2 { font-size: 18px; }
+  .gaveta .gt .round { width: 44px; min-height: 44px; }
   .gaveta .selo { width: 46px; height: 46px; border-radius: 13px; }
   .gaveta .etapas { padding: 0 16px 12px; gap: 6px; }
   .gaveta .etapas li { gap: 6px; }
@@ -618,16 +619,8 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu .22s ease reverse both; }
 .gaveta .acaoFicha:hover, .gaveta button.linhaFicha:hover { background: var(--acao-suave, var(--pale)); color: var(--link, var(--blue)); }
 
 /* Nova Consulta da ficha. O título e as etapas ficam fora do corpo rolável. */
-@media (min-width: 761px) {
-  dialog.gaveta[data-modo="flutuante"]:has(.motivoPrimeiro) { width: 440px; }
-  .gaveta:has(.motivoPrimeiro) .pe { padding: 12px 16px 14px; gap: 10px; }
-  .gaveta:has(.motivoPrimeiro) .grande { min-height: 44px; font-size: 15px; border-radius: 11px; }
-}
 .gaveta:has(.motivoPrimeiro) { --line: #9aa8bc; }
 .dark .gaveta:has(.motivoPrimeiro) { --line: #5d6b80; }
-.gaveta:has(.motivoPrimeiro) .etapas { padding-inline: 16px; gap: 6px; }
-.gaveta .motivoPrimeiro { padding: 14px 16px 16px; gap: 10px; }
-.gaveta .motivoPrimeiro h3 { font-size: 16px; }
 .gaveta .motivoPrimeiro h3 + .apoio { margin-top: -6px; }
 .gaveta .motivos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .gaveta .motivos button {

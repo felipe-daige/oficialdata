@@ -477,7 +477,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       // "Para" e o nome vêm com a ficha. Até lá, o lugar deles espera em barra.
       apoio: entrada.motivoCaso || entrada.nova || pacote ? null : inicial?.rotulo,
       selo: simbolo ? icone(simbolo) : entrada.artes && fragmento(entrada.artes.cpf) });
-    // Estas abrem estreitas e com o cabeçalho compacto desde o clique.
+    // As cores do motivo valem desde o clique.
     if (entrada.nova || pacote || entrada.motivoCaso) espera.classList.add("motivoPrimeiro");
     try {
       // Ficha, catálogo, endereços e cadastro saem juntos. A prévia do cadastro
