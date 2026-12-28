@@ -70,7 +70,22 @@ final class AchadoEstudio
             'chave' => $chave, 'achou' => (bool) $valor, 'rotulo' => $rotulo,
             'resumo' => $valor ? Str::limit(preg_replace('/\s*[·—]\s*/u', ', ', $valor), 200) : 'Nada Consta',
             'data' => $data?->toIso8601String(), 'total' => $total,
+            // O total em reais que a própria fonte informou (`valor_total` ou `total_divida`), nunca uma soma nossa.
+            'valor' => $valor ? self::reais($bloco['valor_total'] ?? null) : null,
         ];
+    }
+
+    /** Número em reais, inclusive escrito "R$ 1.234,56". Zero, negativo ou texto livre não viram valor. */
+    private static function reais(mixed $valor): ?float
+    {
+        if (is_string($valor)) {
+            $valor = preg_replace('/[^\d,.-]/', '', $valor);
+            // Com vírgula ou só com pontos de milhar ("1.234"), a grafia é a brasileira.
+            $valor = str_contains($valor, ',') || preg_match('/^\d{1,3}(\.\d{3})+$/', $valor)
+                ? str_replace(',', '.', str_replace('.', '', $valor)) : $valor;
+        }
+
+        return is_numeric($valor) && (float) $valor > 0 ? (float) $valor : null;
     }
 
     /**

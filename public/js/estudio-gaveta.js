@@ -130,7 +130,11 @@
       espera.classList.remove("esqueletoGaveta");
       espera.removeAttribute("aria-busy");
       espera.removeAttribute("data-espera");
-      espera.textContent = mensagem;
+      // O aviso de erro é anunciado ao leitor de tela.
+      const aviso = document.createElement("p");
+      aviso.setAttribute("role", "alert");
+      aviso.textContent = mensagem;
+      espera.replaceChildren(aviso);
       if (el.hasAttribute("data-sem-titulo")) {
         el.removeAttribute("data-sem-titulo");
         buscar("h2").textContent = "Não Foi Possível Abrir";

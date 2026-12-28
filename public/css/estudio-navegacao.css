@@ -395,6 +395,8 @@ body:not(.expanded) #rail :is(span, strong) { display: none; }
         z-index: 15;
     }
     #rail #brand::after { content: "×"; margin-left: auto; font-size: 22px; }
+    /* Em 390 × 844 a lista do menu passava alguns pixels e rolava à toa. */
+    #rail :is(.accountLinks, footer) { margin-top: 4px; padding-top: 4px; }
     #rail :is(a,button) { min-height: 44px; }
 }
 @media (max-width: 600px) {
@@ -407,6 +409,11 @@ body:not(.expanded) #rail :is(span, strong) { display: none; }
     body > #menu { left: 4px; }
     #studioActions > :is(button, a):not(.odBotao, .odLink) { padding-inline: 8px; }
     #studioActions :is([data-act=newPerson], [data-act=new], #history) svg { display: none; }
+    /* 320 px: como no desenho do celular, o topo fica com voltar, título, ação, Suporte e tema.
+       A busca global e o atalho secundário saem para não cobrir o Voltar. */
+    #studioHeader #buscarNoEstudio, #studioActions .studioOpcional,
+    #studioActions:not(:has(> :not(.studioOpcional))) { display: none; }
+    #studioActions > .odBotao { padding-inline: 12px; }
 }
 @media print {
     #studioHeader, body > #menu, #rail { display: none; }
