@@ -88,19 +88,22 @@ async function incompativelNaoMarca() {
     await page.close();
     console.log("Consulta incompatível com a ficha não fica marcada OK");
 }
+// A folha base pede a letra em /css/fonts. A página de teste não tem servidor, então a rota entrega o arquivo.
+const letraDoSistema = page => page.route("http://localhost/css/fonts/**", route => route.fulfill({
+    path: "public" + new URL(route.request().url()).pathname, headers: { "Access-Control-Allow-Origin": "*" },
+}));
 // A linha marcada sozinha esconde o preço. A caixa de marcar ia para a coluna do preço e o nome
 // caía na de 22 px, quebrando a cada três letras na gaveta do Escolher (25/12/2026).
 async function linhaMarcadaNaoEspreme() {
     for (const width of [390, 1366]) {
         const page = await browser.newPage({ viewport: { width, height: 800 } });
-        await page.setContent(`<dialog class="gaveta" data-tamanho="largo" open><div class="corpo">
+        await letraDoSistema(page);
+        await page.setContent(`<base href="http://localhost/"><dialog class="gaveta" data-tamanho="largo" data-modo="flutuante" open><div class="corpo">
             <form class="passo escolhaFamilia" id="direct"><div id="options">
             <button type="button" class="op opLonga" aria-pressed="true"><span class="marca"></span>
             <span><b>TJSP / e-SAJ: Processos do 1º Grau</b><span class="apoio">Tribunal de Justiça do Estado de São Paulo (TJSP)</span></span>
             <span class="pr" hidden>R$ 1,00</span><span class="ck" aria-hidden="true">✓</span></button></div></form></div></dialog>`);
         // A largura do nome depende da letra do sistema. Sem ela o navegador mede com Arial, mais larga.
-        await page.addStyleTag({ content: `@font-face { font-family: Archivo; font-weight: 100 900; src: url(data:font/woff2;base64,${
-            readFileSync("public/css/fonts/Archivo-latin.woff2", "base64")}) } :root { --font-sans: Archivo }` });
         for (const css of ["estudio-base", "estudio-gaveta", "estudio-consultas"]) await page.addStyleTag({ path: "public/css/" + css + ".css" });
         assert.ok(await page.evaluate(async () => (await document.fonts.load("600 16px Archivo")).length));
         const [nome, ck] = await page.evaluate(() => [".op b", ".op .ck"].map(s => {
@@ -118,9 +121,7 @@ try {
     for (const width of [320, 390, 1366, 1920]) {
         const page = await browser.newPage({ viewport: { width, height: width === 1920 ? 1080 : 740 } });
         await page.route("http://localhost/images/**", route => route.fulfill({ path: "public" + new URL(route.request().url()).pathname }));
-        await page.route("http://localhost/css/fonts/**", route => route.fulfill({
-            path: "public" + new URL(route.request().url()).pathname, headers: { "Access-Control-Allow-Origin": "*" },
-        }));
+        await letraDoSistema(page);
         await page.setContent('<base href="http://localhost/">' + componentes("<x-estudio.header />") + template + '<div id="workspace"></div>');
         await page.addStyleTag({ path: "public/css/estudio-base.css" });
         await page.addStyleTag({ path: "public/css/estudio.css" });
