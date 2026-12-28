@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 27/12/2026 | [Componentes compartilhados e Suporte no topo do Estúdio](plataforma/design-system/README.md#padrão-do-sistema-no-estúdio).
 - [x] 27/12/2026 | [Textos inteiros e estados do Resumo do Caso](produtos/investigacao/README.md#log-de-progresso).
 - [x] 27/12/2026 | [Ajuste de alinhamento e valores no Resumo do Caso](produtos/investigacao/README.md#log-de-progresso).
 - [x] 27/12/2026 | [Legibilidade do Resumo do Caso](produtos/investigacao/README.md#log-de-progresso), com conteúdo principal integral, selos e prova do layout em seis cenários.
