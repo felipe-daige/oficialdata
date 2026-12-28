@@ -336,10 +336,10 @@ export function createBoard({
         `<div class="board" data-caso-atual="${Number(id)}" data-caso-nome="${esc(nome)}"><div class="space">
             <div class="qAbas">${window.estudioAbasCaso(id, "quadro")}</div>
             <div class="qBar">
-                <div class="qFilters" role="group" aria-label="Filtrar Quadro">
-                    <button data-filter="tudo">Tudo</button>
-                    <button data-filter="pistas">Pistas <span id="qHintCount"></span></button>
-                    <button data-filter="faltam">Falta Consultar <span id="qMissingCount">0</span></button>
+                <div class="qFilters odPilulas" role="group" aria-label="Filtrar Quadro">
+                    <button type="button" class="odPilula" data-filter="tudo">Tudo</button>
+                    <button type="button" class="odPilula" data-filter="pistas">Pistas <span id="qHintCount"></span></button>
+                    <button type="button" class="odPilula" data-filter="faltam">Falta Consultar <span id="qMissingCount">0</span></button>
                 </div>
                 <button id="browseNodes" aria-haspopup="dialog" title="Buscar no Quadro" aria-label="Buscar no Quadro">${icon("busca")}</button>
                 <button type="button" id="addCaseTarget" aria-haspopup="dialog">${icon("plus")}Adicionar ao Caso</button>

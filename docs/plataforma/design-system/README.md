@@ -23,12 +23,13 @@ No celular o `x-modal-painel` é folha na largura toda. O componente só aceita 
 ## Padrão do Sistema no Estúdio
 
 - [x] 27/12/2026 | Componentes em `public/css/estudio-base.css`. Amostra local interativa da folha e prova dos dois temas em `tests/Browser/estudio-padrao.mjs`.
+- [x] 28/12/2026 | Filtros de Monitoramento, Documentos, Relatórios e Quadro do Caso e abas de Movimentações e do detalhe do processo usam `.odPilulas` e `.odAbas`. O efeito do mouse mora só no padrão.
 
 | Uso | Contrato |
 |---|---|
 | Ações | `.odBotao` secundário, `.principal` para a ação principal, `.perigo` para remoção confirmada, `.icone` com nome acessível e `.odLink` com seta. Preço em `.odBotaoPreco` após o texto. Altura mínima 44 px, 48 px até 720 px, raio 12 px, borda 1,5 px. |
-| Troca de vista | `nav.odAbas > a.odAba` com ícone e `aria-current="page"` na atual. Traço de 3 px. Em um tablist use `aria-selected`. No celular, ícones à esquerda e rolagem horizontal. A Ficha usa `.odAbas.colunas` com colunas iguais, ícones acima e contador no canto. |
-| Filtro ou valor | `.odPilulas > button.odPilula`, seleção por `aria-pressed`, com `.odPilulasRotulo` para Mostrar. Ícone para tipos. |
+| Troca de vista | `nav.odAbas > a.odAba` com ícone e `aria-current="page"` na atual. Traço de 3 px. Em um tablist use `aria-selected`; em botões que trocam a vista, `aria-pressed`. Ao passar o mouse, texto e ícone azuis e traço cinza. No celular, ícones à esquerda e rolagem horizontal. A Ficha usa `.odAbas.colunas` com colunas iguais, ícones acima e contador no canto. |
+| Filtro ou valor | `.odPilulas > button.odPilula`, seleção por `aria-pressed`, com `.odPilulasRotulo` para Mostrar. Ícone para tipos e número em texto simples. Em links, `aria-current="true"`. No celular quebram linha, sem filtro escondido. Ao passar o mouse, fundo cinza; a escolhida não muda. |
 | Escolha e entrada | `.odOpcao` com role radio em radiogroup e `button.odChave` com role switch usam `aria-checked`. `.odCampo` aceita `aria-invalid`. O controlador da tela atualiza os atributos e trata o teclado. |
 | Destaque de linha | Ao passar o mouse, a linha inteira recebe `--icone-fundo`, com o botão ou atalho vizinho dentro. Declare o `:hover` na linha e deixe o link principal transparente, porque o `a:hover` e o `button:hover` de `estudio-base.css` pintariam só um pedaço. A ação vizinha mantém um realce próprio. Azul suave fica para o item escolhido. |
 | Estado e origem | `.odChip` com `ok`, `atencao`, `erro` ou `neutro`. `.odContador` indica novidade. Use `.odLogo` com `--logo` (32 px por padrão) para a marca oficial em branco nos dois temas. Reaproveite a marca da fonte em `orgaos.por_fonte`, com miniatura quando disponível. |

@@ -117,13 +117,11 @@ function inboxView(espera) {
     return `<div class="mailbox ${view.reading ? "is-reading" : ""}"><section class="messages">
  <div class="messageHead stack gap12">${head("Movimentações", ib("keyboard", "Atalhos do teclado", "shortcutHelp()", "desktopOnly"))}
  <div class="flex nowrap">${quickFind("msgSearch", "Buscar nos atos", view.query, "view.query=this.value;view.id=null;view.pageEvents=1;filterSoon()")}${filtersBtn()}</div>${filterChips()}
- <div class="miniTabs">${[
+ ${abas([
      ["all", "Todas"],
-     ["unread", "Não lidas " + countLabel(unreadCount())],
-     ["star", i("star") + " Destaques"],
- ]
-     .map(([k, t]) => btn(t, `setQueue('${k}')`, (view.by || "all") === k ? "active" : ""))
-     .join("")}</div></div>
+     ["unread", "Não Lidas" + countLabel(unreadCount())],
+     ["star", i("star") + "Destaques"],
+ ], view.by || "all", k => `setQueue('${k}')`, "Movimentações")}</div>
  <div id="messageList" data-scroll="messages">${espera ? atosPendentes() : q.map(messageLink).join("") || empty("Nenhuma movimentação nesta seleção.", "clearInbox()", "Ver todas")}${eventControls()}</div></section>
  ${espera ? `<div class="reader pad stack"><div class="readerTop">${esProcessos.barra(94)}</div>
  <div class="readingWidth stack roomy">${esProcessos.barra("50%", 22)}${esProcessos.linha(esProcessos.caixa(44) + esProcessos.barra("65%"))}
