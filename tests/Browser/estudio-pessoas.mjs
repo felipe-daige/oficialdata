@@ -12,7 +12,7 @@ const done = (alterado) => ({ json: { apos: 200, mais: false, alterado } });
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 
 async function scenario(width, initial, run) {
-    const page = await browser.newPage({ viewport: { width, height: width === 390 ? 844 : 900 }, hasTouch: width < 820 });
+    const page = await browser.newPage({ viewport: { width, height: width === 320 ? 690 : width === 390 ? 844 : 900 }, hasTouch: width < 820 });
     page.setDefaultTimeout(7000);
     const errors = [], scripts = [], calls = [], updates = [];
     page.on("pageerror", (err) => errors.push(err.message));
@@ -63,6 +63,124 @@ async function scenario(width, initial, run) {
 }
 
 try {
+    for (const width of [320, 390, 1440]) {
+        await scenario(width, "pessoas", async (s, start) => {
+            const { page, updates } = s;
+            const joao = { ...person(1, "João Silva"), ligados: 12, ultima: new Date().toISOString(),
+                casos_lista: [{ id: 1, nome: "Cobrança" }], achados: [{ texto: "3 Processos", icone: "processo" }] };
+            const atlas = { ...person(2, "Atlas Transportes LTDA"), documento: "19131243000197", ligados: 120,
+                ultima: joao.ultima, casos_lista: [1, 2, 3].map(id => ({ id, nome: "Caso " + id })), completar: true };
+            const pessoas = [joao, atlas, { ...person(3, "Clara Dias"), ligados: 1, novidades: 2, ultima: joao.ultima },
+                { ...person(4, "Bruno Reis"), ultima: joao.ultima }, person(5, "Associação " + "A".repeat(67)), person(6, null)];
+            const ligadas = ["Maria Silva", "Ana Silva", "Pedro Lima", "Lia Moura"].map((nome, i) => ({
+                ...person(i + 10, nome), investigada: false, papel: "Descoberta", completar: true,
+                vinculo: { texto: ["Possível Parente de João", "Mãe de João", "Sócio da Atlas", "Irmã de João"][i], em: "2026-12-18T01:00:00Z" },
+            }));
+            s.list = ({ tipo, page: pagina }) => ({ json: { pessoas: tipo === "ligadas" ? ligadas : pessoas, paginas: 2,
+                mais: Number(pagina) === 1,
+                contagens: { todas: 6, PF: 5, PJ: 1, novidades: 1, ligadas: 4 } } });
+            let erro = true;
+            const atrasada = Promise.withResolvers();
+            await page.route("**/ficha/*/ligados*", async r => {
+                if (erro) {
+                    erro = false;
+                    return r.fulfill({ status: 500, json: {} });
+                }
+                const { pathname, searchParams } = new URL(r.request().url());
+                const grande = pathname.endsWith("/2/ligados");
+                const q = searchParams.get("q");
+                if (q === "antiga") await atrasada.promise;
+                function grupo(chave, rotulo, total, inicio) {
+                    const pagina = Number(searchParams.get("page") || 1);
+                    const offset = (pagina - 1) * 20;
+                    const n = Math.min(total - offset, searchParams.get("grupo") ? 20 : 3);
+                    const itens = Array.from({ length: n }, (_, i) => ({
+                        ...person(100 + offset + i, q || ["Maria Silva", "Ana Martins", "Pedro Lima", "Luísa Ramos", "João Costa", "Lia Moura"][inicio + offset + i] || "Pessoa " + (offset + i)),
+                        papel: ["Possível Parente", "Sócia", "Titular do Telefone"][inicio / 2],
+                        consultada: inicio === 2 && !i, investigada: inicio === 2 && !i, outras: i === 1 ? 3 : 0, em: "2026-12-18T01:00:00Z",
+                    }));
+                    return { chave, rotulo, total, itens, mais: offset + n < total };
+                }
+                const grupos = [grupo("familia", "Família", grande ? 105 : 8, 0), grupo("sociedade", "Sociedade", grande ? 12 : 3, 2),
+                    grupo("bens_contatos", "Bens e Contatos", grande ? 3 : 1, 4)];
+                return r.fulfill({ json: { pessoa: grande ? atlas : joao, total: q ? 1 : grande ? 120 : 12, grupos: q ? [grupo("familia", "Família", 1, 0)]
+                    : grupos.filter(g => !searchParams.get("grupo") || searchParams.get("grupo") === g.chave) } });
+            });
+            await start();
+            updates[0].resolve(done(false));
+            const botao = page.getByRole("button", { name: "Ver 12 ligados de João Silva" });
+            await botao.waitFor();
+            assert.equal(await page.getByRole("button", { name: "Investigadas" }).count(), 1);
+            const medidas = await page.locator(".pessoaCartao").evaluateAll(els => els.map(el => {
+                const rodape = el.querySelector(".pessoaRodape");
+                const partes = [...rodape.children].map(n => n.getBoundingClientRect()).filter(r => r.width);
+                return { altura: el.offsetHeight, largura: el.offsetWidth,
+                    partes: partes.map(r=>[r.x,r.width]), cabe: rodape.scrollWidth <= rodape.clientWidth && partes.every((r, i) => !i || r.left >= partes[i-1].right - 1) };
+            }));
+            assert.equal(new Set(medidas.map(m => m.altura)).size, 1, JSON.stringify(medidas));
+            assert.equal(new Set(medidas.map(m => m.largura)).size, 1);
+            assert.ok(medidas.every(m => m.cabe), JSON.stringify(medidas));
+            assert.equal((await botao.boundingBox()).height, 44);
+            assert.equal(await page.locator(".pessoaRodape").first().evaluate(el=>el.offsetHeight), width <= 390 ? 46 : 54);
+            async function temas(tela) {
+                assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+                assert.ok(await page.evaluate(() => [...document.querySelectorAll("dialog[open] .corpo,.pfProcedencia")]
+                    .every(el => el.scrollWidth <= el.clientWidth + 1)));
+                if (!process.env.LIGADOS_PRINTS || width === 320) return;
+                for (const tema of ["claro", "escuro"]) {
+                    await page.mouse.move(width - 10, 3);
+                    await page.waitForSelector("#rail strong", { state: "hidden" });
+                    await page.evaluate(() => document.fonts.ready);
+                    assert.equal(await page.evaluate(() => document.body.classList.contains("dark")), tema === "escuro");
+                    await page.screenshot({ path: process.env.LIGADOS_PRINTS + "/" + tela + "-" + width + "-" + tema + ".png", animations: "disabled" });
+                    await page.evaluate(() => document.querySelector("#theme").click());
+                }
+            }
+            await temas("pessoas");
+            await page.fill("#search", "Silva");
+            await page.getByRole("button", { name: "Todas", exact: true }).waitFor();
+            await page.fill("#search", "");
+            await page.getByRole("button", { name: "Investigadas", exact: true }).waitFor();
+            await botao.click();
+            const g = page.locator("dialog.gaveta[open]");
+            await g.getByText("Tentar de Novo").click();
+            await g.getByText("Ver os 8").click();
+            assert.equal(await g.locator(".odLinha").first().evaluate(a => a.offsetHeight), 72);
+            await g.locator(".odLinha").nth(10).waitFor();
+            assert.ok(page.url().endsWith("#pessoas"));
+            await page.keyboard.press("Escape");
+            await page.waitForFunction(() => document.activeElement?.hasAttribute("data-ligados"));
+            await botao.press("Enter");
+            await g.getByText("Ver os 8").waitFor();
+            await temas("gaveta-12");
+            await page.keyboard.press("Escape");
+            await page.getByRole("button", { name: "Ver 120 ligados de Atlas Transportes LTDA" }).click();
+            const busca = g.getByPlaceholder("Buscar nos 120 Ligados");
+            await busca.waitFor();
+            await temas("gaveta-120");
+            assert.equal(await g.locator("details[open]").count(), 1);
+            await g.locator("summary").nth(1).click();
+            await g.getByText("Consultada").waitFor();
+            assert.equal(await g.locator("details[open]").count(), 2);
+            await g.locator("summary").nth(1).click();
+            await g.getByText("Ver Mais 20").click();
+            await g.locator(".odLinha:visible").nth(19).waitFor();
+            const velha = page.waitForRequest(r => r.url().includes("q=antiga"));
+            await busca.fill("antiga");
+            await velha;
+            await busca.fill("nova");
+            await g.getByText(/^nova$/i).waitFor();
+            const fim = page.waitForResponse(r => r.url().includes("q=antiga"));
+            atrasada.resolve();
+            await (await fim).finished();
+            assert.equal(await g.locator(".odLinha:visible").count(), 1);
+            await page.keyboard.press("Escape");
+            await page.getByRole("button", { name: "Só Ligadas" }).click();
+            await page.getByText("Possível Parente de João, 17/12").waitFor();
+            await temas("so-ligadas");
+        });
+    }
+
     for (const width of [390, 1440]) {
         // A primeira linha, os filtros e a paginação funcionam com a sincronização parada.
         await scenario(width, "pessoas", async (s, start) => {
@@ -118,7 +236,7 @@ try {
             // Achada como sócia de outra ficha, só com o cadastro: o rodapé diz de onde veio e o cartão completa.
             const outra = { ...person(9, "Helena Teles"), papel: "Descoberta", casos: 0, completar: true,
                 casos_lista: [{ id: 3, nome: "Cobrança Atlas" }], ultima: new Date().toISOString(),
-                vinculo: { papel: "Sócia", nome: "Atlas Logística LTDA", documento: "04252011000110", propria: false, em: "2026-12-17T15:00:00Z" },
+                vinculo: { texto: "Sócia da Atlas", papel: "Sócia", nome: "Atlas Logística LTDA", documento: "04252011000110", propria: false, em: "2026-12-17T15:00:00Z" },
                 achados: [{ texto: "Só o Cadastro", chave: "cadastro_pf" }] };
             const mais = Array.from({ length: 7 }, (_, i) => ({ ...person(20 + i, "Pessoa " + (i + 1)),
                 documento: i % 2 ? "19131243000197" : "52998224725", achados: i % 3 ? [] : [{ texto: "1 Protesto", chave: "protestos", alerta: true }] }));
@@ -155,6 +273,7 @@ try {
             // Pílulas de tipo com ícone; Todas sem.
             assert.deepEqual(await page.locator("#filters .odPilula").evaluateAll(els => els.map(el => !!el.querySelector("svg"))),
                 [false, true, true, true]);
+            assert.equal(await page.locator("[data-act='peopleType:ligadas']").count(), 0);
             const filtro = page.getByRole("button", { name: "Com Novidades" });
             assert.equal(await filtro.locator("span").innerText(), "1");
             assert.equal(await filtro.evaluate(el => el.offsetHeight), width === 390 ? 48 : 44);

@@ -53,6 +53,7 @@
 <script src="/js/estudio-familias.js?v={{ filemtime(public_path('js/estudio-familias.js')) }}" defer></script>
 <script src="/js/estudio-inicio.js?v={{ filemtime(public_path('js/estudio-inicio.js')) }}" defer></script>
 <script src="/js/estudio-resumo.js?v={{ filemtime(public_path('js/estudio-resumo.js')) }}" defer></script>
+<script src="/js/estudio-ligados.js?v={{ filemtime(public_path('js/estudio-ligados.js')) }}" defer></script>
 <script src="/js/estudio-acervo.js?v={{ filemtime(public_path('js/estudio-acervo.js')) }}" defer></script>
 <script src="/js/estudio-casos.js?v={{ filemtime(public_path('js/estudio-casos.js')) }}" defer></script>
 <script type="module" src="/js/estudio-adicionar-alvo.js?v={{ filemtime(public_path('js/estudio-adicionar-alvo.js')) }}"></script>
