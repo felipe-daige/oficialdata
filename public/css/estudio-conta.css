@@ -1,0 +1,90 @@
+.contaStudio {
+    max-width: 1392px;
+    margin: auto;
+    padding: 22px var(--studio-x) 60px;
+}
+.contaStudio .odAbas {
+    margin-bottom: 24px;
+    overflow-x: auto;
+}
+.contaStudio [role=status]:not(:empty) { margin-bottom: 16px; }
+.contaGrade {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 24%);
+    gap: 24px;
+}
+.contaGrade > div, .contaForm, .contaForm label {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 0;
+}
+.contaBloco {
+    overflow-wrap: anywhere;
+    background: var(--paper);
+    border: 1px solid var(--edge);
+    box-shadow: var(--shadow);
+    border-radius: 16px;
+    color: var(--sub);
+    font-size: 14px;
+}
+.contaBloco h2, .contaPessoa, .contaSelos, .contaLinha, .contaPar, .contaFim {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 12px 22px;
+}
+.contaBloco h2 {
+    font: 600 18px/1.25 var(--font-sans);
+    margin: 0;
+    min-height: 68px;
+    color: var(--ink);
+}
+.contaBloco h2 .odChip { margin-left: auto; }
+.contaBloco i, .contaPessoa > b {
+    background: var(--icone-bloco-fundo);
+    color: var(--icone-bloco);
+    border-radius: 10px;
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    flex: none;
+}
+.contaStudio svg { width: 19px; height: 19px; }
+.contaPessoa { padding-block: 20px; gap: 18px; }
+.contaPessoa > b { width: 56px; height: 56px; font-size: 20px; }
+.contaPessoa h2 { font-size: 22px; padding: 0; min-height: 0; }
+.contaSelos { padding: 10px 0 0; gap: 8px; }
+.contaSelos .odChip { color: var(--icone-bloco); background: var(--icone-bloco-fundo); }
+.contaSelos:empty { display: none; }
+.contaLinha i { color: var(--icone); background: var(--icone-fundo); }
+.contaLinha, .contaPar, .contaFim { border-top: 1px solid var(--edge); }
+.contaLinha { min-height: 74px; }
+.contaLinha > div:nth-child(2), .contaPessoa > div { flex: 1; min-width: 0; }
+.contaLinha strong { display: block; font: 600 16px/1.55 var(--font-sans); color: var(--ink); }
+.contaPar { min-height: 48px; justify-content: space-between; }
+.contaPar b, .contaPar span { color: var(--ink); }
+.contaPar b { margin-left: auto; }
+.contaPar meter { width: 100%; height: 6px; background: var(--dot); border: 0; border-radius: 6px; }
+.contaPar meter::-webkit-meter-bar { background: var(--dot); border: 0; }
+.contaPar meter::-webkit-meter-optimum-value { background: var(--blue); }
+.contaFim { justify-content: center; }
+.contaForm label { gap: 6px; font-weight: 600; }
+.contaForm [role=status] { color: var(--perigo); }
+.contaForm p { margin: 4px 0; color: var(--sub); }
+@media (max-width: 980px) {
+    .contaGrade { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    .contaGrade > div { gap: 16px; }
+}
+@media (max-width: 720px) {
+    .contaStudio { padding: 8px 14px 40px; }
+    .contaStudio .odAbas { margin-bottom: 16px; }
+    .contaStudio .odAba { flex-direction: column; gap: 4px; flex: 1; padding: 8px 3px; font-size: 14px; }
+    .contaBloco h2, .contaPessoa, .contaLinha, .contaPar { padding-inline: 14px; gap: 8px; }
+    .contaPessoa h2 { padding: 0; }
+    .contaPessoa > b { width: 44px; height: 44px; }
+    .contaLinha .odPilulas { margin-left: auto; }
+    .contaLinha:has(.odPilulas) > div:nth-child(2) { flex-basis: 70%; }
+}

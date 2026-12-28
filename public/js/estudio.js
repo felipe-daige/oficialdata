@@ -805,7 +805,7 @@
         });
         const el = $("#content");
         const legacy = ["perfil", "caso"].includes(name) && /^\d+$/.test(id);
-        document.body.classList.toggle("acervo", !legacy);
+        document.body.classList.toggle("acervo", !legacy && name !== "conta");
         railOpen(false);
         const saving = board?.leave();
         workspace.leave();
@@ -814,6 +814,11 @@
         profile?.leave();
         if (saving) await saving;
         if (turn !== ticket) return;
+        if (window.EstudioGaveta.el.querySelector(".contaForm")) window.EstudioGaveta.dispensar();
+        if (name === "conta") {
+            setHeader("Perfil", { back: { label: "Minha Conta", href: "#inicio" } });
+            return window.estudioConta(el, escapeHtml, () => turn === ticket);
+        }
         if (!legacy) {
             const montada = workspace.show(name, id);
             if (consulta) workspace.verConsulta(consulta.id, consulta.fonte, { fundo });

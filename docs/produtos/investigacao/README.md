@@ -7,6 +7,10 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 # Canvas de investigação — a rede de um CPF/CNPJ
 
+## Minha Conta
+
+- [x] 27/12/2026 | Perfil no rodapé do Estúdio, com abas da conta, confirmações registradas, cota e aparelhos ativos. Sair dos Outros exige senha e usa o driver de sessão em banco.
+
 ## Início
 
 - [x] 24/12/2026 | O Início do Estúdio cabe sem rolar de 1280x650 a 1440x900 (abaixo de 760 px de altura, duas linhas por lista). A faixa azul tem a busca de sempre (**Investigar** abre a gaveta de Adicionar) e **Voltar a** com até 3 casos abertos. Embaixo, 12 atalhos com o [selo de consumo](#gaveta-de-consultas): os 7 objetivos abrem a gaveta da família, **Pesquisa Prévia** e **Ver Matrícula** abrem as do cartório, **Checar Empresa** abre a de Relatórios (`#checagem`), **Acompanhar** abre a do Monitoramento (`#acompanhar`) e **Novo Caso** abre o fluxo de sempre. **Continuar de Onde Parou** traz os 3 casos mais recentes, com o estado. **O Que Mudou** traz as 3 últimas mudanças não vistas do Monitoramento, e cada uma abre a ficha dela (`#mudanca/{id}`). No celular: um caso e **Ver Casos**, 8 atalhos sem selo, **Ver Mais 4 Atalhos** e 2 mudanças.

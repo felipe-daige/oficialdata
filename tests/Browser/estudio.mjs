@@ -758,7 +758,7 @@ try {
             const footer = p.locator("#rail footer");
             const profile = footer.getByRole("link", { name: "Meu perfil" });
             const logout = footer.getByRole("button", { name: "Sair da conta" });
-            assert.equal(await profile.getAttribute("href"), "/app/perfil");
+            assert.equal(await profile.getAttribute("href"), "/app/investigacao/estudio#conta");
             assert.equal(await logout.innerText(), "Sair");
             const left = await profile.boundingBox();
             const right = await logout.boundingBox();
