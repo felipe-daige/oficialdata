@@ -22,6 +22,14 @@ tags: [plataforma, design-system]
 
 - [x] 27/12/2026 | Início, Casos, Resumo, Consultas, Processos, gavetas e Admin novo adotam a família od nos controles de ação e seleção.
 
+## Minha Conta no Estúdio
+
+As cinco abas usam a navegação do Padrão do Sistema e mostram o ícone ao lado do rótulo, em uma linha que rola no celular. Os dados pessoais, a equipe e o saldo usam cartões de linhas com rótulo acima do valor. A edição usa a gaveta menor, com os campos e botões compartilhados.
+
+As etapas de depósito usam pílulas para os valores prontos, opções em cartão para a forma de pagamento e barra fixa no celular.
+
+A conversa de suporte usa os mesmos campos, botões e chips de estado nas gavetas do Estúdio e do admin. As vistas Abertos e Resolvidos usam pílulas.
+
 ## Linhas de Dado, Cartões e Chips do Estúdio
 
 - [x] Em 27/12/2026, o Resumo do Caso passou a usar os três formatos de `public/css/estudio-base.css`.

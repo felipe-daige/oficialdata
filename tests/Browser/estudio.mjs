@@ -687,7 +687,7 @@ try {
             else await p.hover("#rail #brand");
             await p.waitForSelector("#routes .selected");
             assert.equal(await p.getAttribute("#routes .selected", "href"), "#casos");
-            assert.equal(await plan.locator(".studioPlanLink").getAttribute("href"), "/app/saldo");
+            assert.equal(await plan.locator(".studioPlanLink").getAttribute("href"), "/app/investigacao/estudio#conta/saldo");
             assert.equal(await plan.locator(".studioAvailable").innerText(), "Livres no Plano");
             // A gaveta de consulta já leu o catálogo, que informa 123 especiais livres. O selo leva as usadas.
             assert.deepEqual(await plan.locator(".studioQuota .seloApoio").allTextContents(), ["70/175", "5/8", "27/150"], `${width}px, ${theme}`);
@@ -758,7 +758,7 @@ try {
             const footer = p.locator("#rail footer");
             const profile = footer.getByRole("link", { name: "Meu perfil" });
             const logout = footer.getByRole("button", { name: "Sair da conta" });
-            assert.equal(await profile.getAttribute("href"), "/app/perfil");
+            assert.equal(await profile.getAttribute("href"), "/app/investigacao/estudio#conta");
             assert.equal(await logout.innerText(), "Sair");
             const left = await profile.boundingBox();
             const right = await logout.boundingBox();

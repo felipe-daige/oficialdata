@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-01
+atualizado: 2026-12-27
 owner: OficialData
 tags: [produtos, payments]
 ---
@@ -10,6 +10,10 @@ tags: [produtos, payments]
 > **Status:** em produção, **só Asaas desde 2026-10-20** (o Mercado Pago saiu do código; sobra o
 > webhook que aplica estorno/contestação das compras antigas até ~2027-04-13).
 > **Contrato do gateway:** [`../provedores/asaas/README.md`](../provedores/asaas/README.md)
+
+## Saldo no Estúdio
+
+- [x] 27/12/2026 | Saldo do Estúdio reúne depósito em gaveta, cartão salvo, recarga por saldo baixo e prévia filtrável do extrato. Pagamentos usam o contrato Asaas já existente.
 
 ## Contexto
 

@@ -52,10 +52,10 @@ test('envia email de suporte com payload valido', function () {
         ])
         ->assertRedirect('/app/suporte');
 
-    Mail::assertSent(SupportTicket::class, function (SupportTicket $mail) {
+    Mail::assertQueued(SupportTicket::class, function (SupportTicket $mail) {
         return $mail->user->is($this->user)
             && $mail->payload['categoria'] === 'problema_tecnico'
-            && $mail->payload['assunto'] === 'Erro ao validar XML'
+            && str_ends_with($mail->payload['assunto'], ' Erro ao validar XML')
             && $mail->payload['url_origem'] === '/app/validacao';
     });
 });
@@ -72,7 +72,7 @@ test('valida campos obrigatorios no envio de suporte', function () {
         ])
         ->assertSessionHasErrors(['categoria', 'assunto', 'mensagem']);
 
-    Mail::assertNothingSent();
+    Mail::assertNothingQueued();
 });
 
 it('abre o formulário já com o pedido escrito quando vem de um aviso da plataforma', function () {

@@ -6,6 +6,7 @@ use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Dashboard\AccountTeamController;
 use App\Http\Controllers\Dashboard\ArquivoController;
+use App\Http\Controllers\Dashboard\AtendimentoController;
 use App\Http\Controllers\Dashboard\AtualizacaoJudicialController;
 use App\Http\Controllers\Dashboard\CalculosController;
 use App\Http\Controllers\Dashboard\ClienteController;
@@ -1026,6 +1027,10 @@ Route::middleware([
         Route::prefix('estudio')->name('estudio.')->middleware(\App\Http\Middleware\EnsureAdmin::class)
             ->controller(\App\Http\Controllers\Dashboard\EstudioController::class)->group(function () {
                 Route::get('/', 'index')->name('index');
+                Route::get('conta/saldo', [\App\Http\Controllers\Dashboard\EstudioContaController::class, 'saldo'])->name('conta.saldo');
+                Route::get('conta', [\App\Http\Controllers\Dashboard\EstudioContaController::class, 'perfil'])->name('conta');
+                Route::delete('conta/aparelhos', [\App\Http\Controllers\Dashboard\EstudioContaController::class, 'sairDosOutros'])
+                    ->middleware('throttle:5,1,estudio-aparelhos')->name('conta.aparelhos');
                 Route::prefix('monitoramento')->name('monitoramento.')
                     ->controller(\App\Http\Controllers\Dashboard\AcompanhamentoEstudioController::class)->group(function () {
                         Route::post('/cotar', 'cotar')->middleware('throttle:90,1,estudio-monitoramento-cotar')->name('cotar');
@@ -1260,7 +1265,15 @@ Route::middleware([
 
     // Suporte
     Route::get('/app/suporte', [SupportController::class, 'index'])->name('app.suporte.index');
-    Route::post('/app/suporte', [SupportController::class, 'store'])->name('app.suporte.store');
+    Route::post('/app/suporte', [SupportController::class, 'store'])->middleware('throttle:10,1,suporte-abrir')->name('app.suporte.store');
+    Route::prefix('app/suporte/atendimentos')->name('app.atendimentos.')->controller(AtendimentoController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'abrir')->middleware('throttle:10,1,suporte-abrir')->name('abrir');
+        Route::get('/{atendimento}', 'show')->whereNumber('atendimento')->name('show');
+        Route::post('/{atendimento}/respostas', 'responder')->whereNumber('atendimento')->middleware('throttle:20,1,suporte-responder')->name('responder');
+        Route::post('/{atendimento}/resolver', 'resolver')->whereNumber('atendimento')->name('resolver');
+        Route::get('/{atendimento}/anexos/{mensagem}', 'anexo')->whereNumber(['atendimento', 'mensagem'])->name('anexo');
+    });
 
     // Inbox de WhatsApp (Evolution) — chat ao vivo, admin/marketing por padrão (docs/plataforma/whatsapp.md)
     Route::prefix('app/whatsapp')->name('app.whatsapp.')
@@ -1320,6 +1333,13 @@ Route::middleware([
     Route::prefix('app/admin')->name('app.admin.')
         ->middleware(\App\Http\Middleware\EnsureAdmin::class)->group(function () {
             Route::get('/', \App\Http\Controllers\Admin\HojeController::class)->name('index');
+            Route::prefix('atendimentos')->name('atendimentos.')->controller(AtendimentoController::class)->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('/{atendimento}', 'show')->whereNumber('atendimento')->name('show');
+                Route::post('/{atendimento}/respostas', 'responder')->whereNumber('atendimento')->middleware('throttle:30,1,suporte-equipe')->name('responder');
+                Route::post('/{atendimento}/resolver', 'resolver')->whereNumber('atendimento')->name('resolver');
+                Route::get('/{atendimento}/anexos/{mensagem}', 'anexo')->whereNumber(['atendimento', 'mensagem'])->name('anexo');
+            });
             Route::get('/central', fn () => RedirecionamentoLegado::para('app.admin.dinheiro', array_replace(request()->query(), ['gaveta' => 'receita'])))->name('central');
             // Clientes do admin novo: contas com busca, recortes e o funil da semana.
             Route::get('/clientes', \App\Http\Controllers\Admin\ClientesController::class)->name('clientes');
