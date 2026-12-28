@@ -7,6 +7,7 @@ use App\Support\AccountContext;
 use App\Support\Documento;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class LigadosDaPessoa
@@ -16,6 +17,10 @@ class LigadosDaPessoa
         'sociedade' => 'Sociedade',
         'bens_contatos' => 'Bens e Contatos',
         'outros' => 'Outros Vínculos',
+    ];
+
+    private const MOTIVOS = [
+        'consulta' => 'Consultada por Você', 'manual' => 'Cadastrada por Você', 'alvo' => 'Alvo de Caso', 'processo' => 'Na Sua Carteira de Processos',
     ];
 
     private readonly int $conta;
@@ -212,5 +217,4 @@ class LigadosDaPessoa
             'partida' => $partida, 'vinculo' => $v ? $this->texto($v->fonte, $v->papel, $p->documento, $partida) : null,
             'fonte' => $v?->fonte, 'outras' => max(0, $vinculos->unique('partida_id')->count() - 1), 'total' => $origens->count()];
     }
-}
 }

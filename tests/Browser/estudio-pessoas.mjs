@@ -178,6 +178,55 @@ try {
             await page.getByRole("button", { name: "Só Ligadas" }).click();
             await page.getByText("Possível Parente de João, 17/12").waitFor();
             await temas("so-ligadas");
+
+            const consultada = { titulo: "Consultada por Você", tipo: "consulta", total: 216,
+                primeira: "2026-12-01T02:00:00Z", em: "2026-12-15T15:30:00Z" };
+            const achada = { titulo: "De Onde Veio", tipo: "origem", partida: joao,
+                em: "2026-12-17T01:00:00Z", outras: 3, total: 4, vinculo: "Possível Parente", fonte: "investigativa_cpf" };
+            await page.route("**/estudio/ficha/*", r => {
+                const id = Number(new URL(r.request().url()).pathname.split("/").pop());
+                const p = [joao,...ligadas].find(p => p.id === id) || person(id,"Maria Silva");
+                return r.fulfill({ json: { p, procedencia: id === 1 ? consultada : achada, casos: [], marcas: {},
+                    origens: [{ papel: "Descoberta", fonte: "investigativa_cpf", created_at: "2026-12-16" }],
+                    dados: { historico: [], resumo: {}, identidade: [] } } });
+            });
+            await page.route("**/estudio/perfil/*", r => r.fulfill({ json: { estado: {}, revisao: 0, pessoas: [], rede: {
+                raiz: "pf", nos: [{ id:"pf", tipo_pessoa:"PF", documento:joao.documento, rotulo:"Maria Silva", nivel:0 }], arestas: [],
+            } } }));
+            await page.route("**/estudio/catalogo/*", r => r.fulfill({ json: [] }));
+            await page.locator('[data-row="10"]').click();
+            const bloco = page.locator(".pfProcedencia");
+            await bloco.getByText("De Onde Veio").waitFor();
+            assert.doesNotMatch(await bloco.innerText(), /investigativa_cpf|Fonte privada/);
+            assert.equal(await bloco.locator("a").getAttribute("href"), "#perfil/1");
+            assert.match(await bloco.innerText(), /16\/12\/2026/);
+            await temas("ficha-ligada");
+            await bloco.getByText("Mais 3 Pessoas").click();
+            await page.locator("#pfOrigens").waitFor();
+            await page.click('[data-view="0"]');
+            await bloco.getByRole("link", { name: "João Silva" }).click();
+            await bloco.getByText("Consultada por Você").waitFor();
+            assert.match(await bloco.innerText(), /30\/11\/2026/);
+            await temas("ficha-consultada");
+            await page.evaluate(() => history.back());
+            await page.waitForURL("**#perfil/10");
+            await bloco.getByText("De Onde Veio").waitFor();
+            await page.evaluate(() => history.back());
+            await page.locator('[data-row="10"]').waitFor();
+            assert.equal(await page.locator('[data-act="peopleType:ligadas"]').getAttribute("aria-pressed"), "true");
+            await page.getByRole("button", { name: "Investigadas" }).click();
+            await page.locator("#search").fill("Silva");
+            await page.getByRole("button", { name: "Todas", exact: true }).waitFor();
+            await page.getByRole("button", { name: "Próxima página" }).first().click();
+            await page.locator('#results od-paginacao[pagina="2"]').waitFor();
+            await botao.click();
+            await g.locator(".odLinha").first().click();
+            await page.waitForURL("**#perfil/100");
+            await bloco.waitFor();
+            await page.evaluate(() => history.back());
+            await botao.waitFor();
+            assert.equal(await page.inputValue("#search"), "Silva");
+            await page.locator('#results od-paginacao[pagina="2"]').waitFor();
         });
     }
 

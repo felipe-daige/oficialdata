@@ -150,8 +150,14 @@
         (d || "").length === 11
             ? d.replace(/(...)(...)(...)(..)/, "$1.$2.$3-$4")
             : (d || "").replace(/(..)(...)(...)(....)(..)/, "$1.$2.$3/$4-$5");
-    const src = (v) =>
-        ({
+    const src = (v, publica = false) => {
+        if (publica) return ({
+            investigativa_cpf: "Contatos e Parentes", cadastro: "Receita Federal", cadastro_local: "Cadastro",
+            participacao_societaria: "Participação Societária", confirmacao_veicular: "Confirmação Veicular",
+            titular_telefone: "Titular do Telefone", titular_email: "Titular do E-mail", nome_compativel: "Nome Compatível",
+            cadastro_quod: "Dados Cadastrais", cadastro_pf: "Receita Federal", manual: "Cadastro Manual",
+        })[v] || (/^(Consulta [0-9]+|Busca direta|Quadro|Cadastro manual|Caderno)$/.test(v) ? tituloEstudio(v) : "Acervo");
+        return ({
             cadastro_quod: "Quod",
             cadastro_pf: "Receita Federal",
             renda_presumida: "Sollos",
@@ -160,6 +166,7 @@
             investigativa_cpf: "Fonte privada",
             cadastro: "Receita Federal",
         })[v] || String(v || "Acervo").replaceAll("_", " ");
+    };
     let ticket = 0, timer;
     const profileTrail = [];
     const { railOpen, wide, setHeader } = window.navegacaoEstudio((dark) => {

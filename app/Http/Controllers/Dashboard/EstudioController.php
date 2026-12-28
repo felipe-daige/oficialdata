@@ -1092,13 +1092,15 @@ class EstudioController
     {
         $u = $this->conta();
         $p = DB::table('pessoas')->where(['user_id' => $u, 'id' => $id])->firstOrFail(['id', 'nome', 'documento']);
-        $origens = DB::table('pessoa_origens as o')->leftJoin('investigacoes as i', 'o.investigacao_id', '=', 'i.id')
-            ->leftJoin('consulta_resultados as r', function ($join) {
+        $origens = DB::table('pessoa_origens as o')->leftJoin('investigacoes as i', fn ($join) => $join->on('o.investigacao_id', '=', 'i.id')->where('i.user_id', $u))
+            ->leftJoin('consulta_resultados as r', function ($join) use ($u) {
                 // A origem `processo` guarda o id do processo, não de um resultado de consulta.
-                $join->on(DB::raw('r.id::text'), '=', 'o.referencia')->whereNull('o.investigacao_id')->where('o.tipo', '<>', 'processo');
+                $join->on(DB::raw('r.id::text'), '=', 'o.referencia')->whereNull('o.investigacao_id')->where('o.tipo', '<>', 'processo')
+                    ->whereIn('r.consulta_lote_id', DB::table('consulta_lotes')->where('user_id', $u)->select('id'));
             })->leftJoin('consulta_lotes as l', fn ($join) => $join->on('l.id', '=', 'r.consulta_lote_id')->where('l.user_id', $u))
-            ->leftJoin('pessoas as p', 'o.partida', '=', 'p.id')->where(['o.user_id' => $u, 'o.pessoa_id' => $id])->latest('o.id')
-            ->get(['l.id as lote', 'o.fonte', 'o.tipo', 'o.papel', 'o.created_at', 'i.nome', 'o.investigacao_id', 'p.nome as partida', 'p.documento as partida_doc']);
+            ->leftJoin('pessoas as p', fn ($join) => $join->on('o.partida', '=', 'p.id')->where('p.user_id', $u))->where(['o.user_id' => $u, 'o.pessoa_id' => $id])->latest('o.created_at')->latest('o.id')
+            ->get(['p.id as partida_id', 'l.id as lote', 'o.fonte', 'o.tipo', 'o.papel', 'o.created_at', 'i.nome', 'o.investigacao_id', 'p.nome as partida', 'p.documento as partida_doc']);
+        $procedencia = app(LigadosDaPessoa::class)->procedencia($p, $origens);
         $f = $fichas->paraDocumento($u, $p->documento, comIndicadores: true);
         $dados = $this->resumoFicha($f, $p->documento) + [
             'historico' => collect($f['historico'])->map(fn ($h) => array_intersect_key($h, array_flip(['chave', 'origem', 'estado', 'resultado_rotulo', 'indicador', 'consultado_em', 'detalhes_url', 'comprovante_url', 'comprovante_estado'])))];
@@ -1111,7 +1113,7 @@ class EstudioController
         $casos = $this->casosDaPessoa($u)->where('ip.pessoa_id', $id)
             ->orderByDesc('ip.raiz')->orderByDesc('i.updated_at')->orderByDesc('i.id')->get(['i.id', 'i.nome']);
 
-        return response()->json(compact('p', 'origens', 'dados', 'marcas', 'casos'))->header('Cache-Control', 'private, no-store');
+        return response()->json(compact('p', 'origens', 'dados', 'marcas', 'casos', 'procedencia'))->header('Cache-Control', 'private, no-store');
     }
 
     /** A ficha em PDF: o mesmo perfil e o mesmo histórico da tela, com os comprovantes anexados. */
