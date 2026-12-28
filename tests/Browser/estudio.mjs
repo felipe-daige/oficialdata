@@ -536,7 +536,7 @@ try {
                 await act("fees:0");
                 if (theme === "light") {
                     const painel = await conferirGaveta(p, "Pesquisa Prévia");
-                    const tentar = painel.getByRole("button", { name: "Tentar novamente", exact: true });
+                    const tentar = painel.getByRole("button", { name: /^Tentar Novamente$/i });
                     await tentar.waitFor();
                     assert.ok(await painel.getByRole("alert").isVisible());
                     await tentar.click();
