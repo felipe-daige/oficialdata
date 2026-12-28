@@ -94,7 +94,7 @@ function readingPane(e, q) {
 function eventExtras(e, data) {
     const c = cases[e.ci];
     const ids = new Set(data?.notes.map((n) => n.id));
-    return ` <div class="flex readActions"${data ? "" : " inert"}>${data ? taskActions(c.id, e.id) : esProcessos.caixa(148, "auto")}${btn("Anotar", `noteEditor(${c.id},${e.id})`, "secondary", "note")}${btn("Ver trilha", `showCase(${c.id},'trail',${e.id})`, "textBtn", "timeline")}</div>
+    return ` <div class="flex readActions"${data ? "" : " inert"}>${data ? taskActions(c.id, e.id) : esProcessos.caixa(148, "var(--od-altura)", 12)}${btn("Anotar", `noteEditor(${c.id},${e.id})`, "secondary", "note")}${btn("Ver trilha", `showCase(${c.id},'trail',${e.id})`, "textBtn", "timeline")}</div>
  ${eventNotes(e.id).filter((n) => ids.has(n.id))
      .map((n) => noteBlock(n, true))
      .join("")}
