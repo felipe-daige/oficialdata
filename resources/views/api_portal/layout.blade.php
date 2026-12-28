@@ -24,6 +24,8 @@
     <script src="{{ asset('js/layout.js') }}?v={{ filemtime(public_path('js/layout.js')) }}" defer></script>
     <link rel="stylesheet" href="{{ asset('css/api-portal.css') }}?v={{ filemtime(public_path('css/api-portal.css')) }}">
     <x-api-favicon />
+    <link rel="stylesheet" href="{{ asset('css/confirmar.css') }}?v={{ filemtime(public_path('css/confirmar.css')) }}">
+    <script src="{{ asset('js/confirmar.js') }}?v={{ filemtime(public_path('js/confirmar.js')) }}"></script>
     <script src="{{ asset('js/toast.js') }}?v={{ filemtime(public_path('js/toast.js')) }}"></script>
     <script src="{{ asset('js/api-portal.js') }}?v={{ filemtime(public_path('js/api-portal.js')) }}" defer></script>
 </head>

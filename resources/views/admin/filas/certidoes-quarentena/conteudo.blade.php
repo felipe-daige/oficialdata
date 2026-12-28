@@ -80,7 +80,7 @@
                         @endif
 
                         <form method="POST" action="/app/admin/certidoes-quarentena/{{ $item->id }}/descartar" class="inline"
-                              onsubmit="return confirm('Descartar este e-mail da quarentena?')">
+                              data-confirmar="Descartar este e-mail da quarentena?">
                             @csrf
                             <input type="hidden" name="_admin_tela" value="hoje">
                             <input type="hidden" name="detalhes" value="1">
@@ -112,7 +112,7 @@
                             A ingestão não grava mais e-mail sem anexo como pendente. Estes ficaram da regra antiga.
                         </p>
                         <form method="POST" action="/app/admin/certidoes-quarentena/descartar-sem-anexo"
-                              onsubmit="return confirm('Arquivar os {{ $semAnexo->count() }} e-mails sem anexo?')">
+                              data-confirmar="Arquivar os {{ $semAnexo->count() }} e-mails sem anexo?">
                             @csrf
                             <input type="hidden" name="_admin_tela" value="hoje">
                             <input type="hidden" name="detalhes" value="1">

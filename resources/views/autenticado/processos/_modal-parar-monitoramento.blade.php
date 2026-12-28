@@ -19,7 +19,7 @@
 <x-modal-painel id="modal-parar-monitoramento"
                 titulo="Parar de monitorar"
                 subtitulo="O que para de acontecer, e o que continua na sua conta."
-                largura="32rem"
+                tamanho="pequena"
                 fechar-id="btn-fechar-parar"
                 :esc-externo="true">
 

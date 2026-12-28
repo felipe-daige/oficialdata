@@ -53,11 +53,11 @@
                 $paga = ($opcao['pago'] ?? false) || $opcao['custo'] > 0;
                 $testePorta = ($opcao['tipo'] ?? null) === 'porta';
                 $aviso = $testePorta
-                    ? 'Teste de PORTA. A verificação usa '.$custo.' e mede apenas se a origem responde. Rodar agora?'
+                    ? 'Testar a porta agora? O teste usa '.$custo.' e mede apenas se a origem responde.'
                     : 'Pedir verificação com custo '.$custo.'?';
             @endphp
             <form method="POST" action="{{ route('app.admin.sessoes.fontes.verificar', $linha['chave']) }}"
-                @if ($paga) onsubmit="if (!confirm(@js($aviso))) return false; this.elements.confirmado.value = '1';" @endif>
+                @if ($paga) data-confirmar="{{ $aviso }}" onsubmit="this.elements.confirmado.value = '1';" @endif>
                 @csrf
                 <input type="hidden" name="_gaveta" value="fontes-proprias">
                 <input type="hidden" name="confirmado" value="0">

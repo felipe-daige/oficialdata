@@ -2,7 +2,7 @@
 <x-modal-painel id="modal-chave-eproc"
                 titulo="Chave de acesso do eproc"
                 subtitulo="Consulte mais detalhes com a autorização da parte."
-                largura="40rem"
+                tamanho="media"
                 fechar-id="btn-fechar-chave"
                 :esc-externo="true"
                 fundo="confirma">

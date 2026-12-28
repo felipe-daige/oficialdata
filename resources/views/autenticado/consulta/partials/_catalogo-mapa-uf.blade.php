@@ -47,7 +47,7 @@
 <script type="application/json" id="mapa-uf-cobertura">@json($mapaCobertura)</script>
 <script type="application/json" id="mapa-uf-nomes">@json(Uf::NOMES)</script>
 
-<x-modal-painel id="mapa-uf-modal" titulo="Disponibilidade por estado" largura="44rem" :z="80"
+<x-modal-painel id="mapa-uf-modal" titulo="Disponibilidade por estado" tamanho="media" :z="80"
                 :fundo="false" fechar="window.fecharMapaUf && window.fecharMapaUf()"
                 onclick="event.stopPropagation(); if (event.target === event.currentTarget) { window.fecharMapaUf && window.fecharMapaUf() }">
     <x-slot:subtitulo><span id="mapa-uf-fonte" class="font-semibold"></span> · <span id="mapa-uf-contador"></span></x-slot:subtitulo>

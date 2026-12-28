@@ -61,8 +61,8 @@
                     onclick="confirmarClienteProcesso({{ $processo->id }}, 'nao', this)">Não é</button>
             </div>
             <script>
-                window.confirmarClienteProcesso = window.confirmarClienteProcesso || function (id, resposta, botao) {
-                    if (resposta === 'nao' && !confirm('Este processo sai do seu acervo. Confirmar?')) return;
+                window.confirmarClienteProcesso = window.confirmarClienteProcesso || async function (id, resposta, botao) {
+                    if (resposta === 'nao' && !await window.confirmarAcao('Tirar este processo do seu acervo? Ele não é do seu cliente.', 'Tirar do Acervo')) return;
                     botao.disabled = true;
                     fetch('/app/processos/' + id + '/conferencia', {
                         method: 'POST',

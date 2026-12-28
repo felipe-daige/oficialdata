@@ -136,9 +136,9 @@ window.initMeiosPagamento = function () {
     ['meios-pagamento-assinatura-agora', 'meios-pagamento-assinatura-proxima'].forEach(function (id) {
         var b = document.getElementById(id);
         if (!b) return;
-        b.addEventListener('click', function () {
+        b.addEventListener('click', async function () {
             var cobrar = b.getAttribute('data-cobrar-aberta') === '1';
-            if (cobrar && !confirm('Cobrar agora no cartão a mensalidade em aberto da assinatura? O boleto dela deixa de valer.')) return;
+            if (cobrar && !await window.confirmarAcao('Cobrar agora no cartão a mensalidade em aberto da assinatura? O boleto dela deixa de valer.', 'Cobrar Agora')) return;
             b.disabled = true;
             enviar(window.__MEIOS_ASSINATURA_URL, { cobrar_aberta: cobrar }).then(function (res) {
                 b.disabled = false;
@@ -162,8 +162,8 @@ window.initMeiosPagamento = function () {
 
     var remover = document.getElementById('meios-pagamento-remover');
     if (remover) {
-        remover.addEventListener('click', function () {
-            if (!confirm('Remover o cartão? A recarga automática que usa ele é desligada e a assinatura no cartão volta para boleto ou Pix.')) return;
+        remover.addEventListener('click', async function () {
+            if (!await window.confirmarAcao('Remover o cartão? A recarga automática que usa ele é desligada e a assinatura no cartão volta para boleto ou Pix.', 'Remover Cartão')) return;
             remover.disabled = true;
             enviar(window.__MEIOS_REMOVER_URL, {}).then(function (res) {
                 remover.disabled = false;

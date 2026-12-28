@@ -133,7 +133,7 @@
                                         @if(collect($renovacoes)->contains('status', 'pausado'))
                                             <button type="button" data-acoes-item role="menuitem" onclick='painelAcaoVarias(@json($_rotas('app.monitoramento.assinatura.reativar', 'pausado')), "POST")' class="flex w-full cursor-pointer items-center gap-2 whitespace-nowrap px-3 py-2 text-left text-sm hover:bg-gray-50" style="color: var(--ui-tint-green-text)">Reativar{{ $_todas }}</button>
                                         @endif
-                                        <button type="button" data-acoes-item role="menuitem" onclick='if(confirm("{{ $nRen > 1 ? "Desligar a renovação das {$nRen} certidões?" : 'Desligar a renovação desta certidão?' }}")) painelAcaoVarias(@json($_rotas('app.monitoramento.assinatura.cancelar')), "DELETE")' class="flex w-full cursor-pointer items-center gap-2 whitespace-nowrap px-3 py-2 text-left text-sm hover:bg-red-50" style="color: var(--ui-tint-red-text)">Desligar{{ $_todas }}</button>
+                                        <button type="button" data-acoes-item role="menuitem" data-confirmar-acao="Desligar" data-confirmar="{{ $nRen > 1 ? "Desligar a renovação das {$nRen} certidões?" : 'Desligar a renovação desta certidão?' }}" onclick='painelAcaoVarias(@json($_rotas('app.monitoramento.assinatura.cancelar')), "DELETE")' class="flex w-full cursor-pointer items-center gap-2 whitespace-nowrap px-3 py-2 text-left text-sm hover:bg-red-50" style="color: var(--ui-tint-red-text)">Desligar{{ $_todas }}</button>
                                     @else
                                     @if($a['ultima'] && $a['ultima']['lote_id'])
                                         <a href="{{ route('app.consulta.lote.show', ['id' => $a['ultima']['lote_id']]) }}" data-link data-acoes-item role="menuitem" class="flex w-full items-center gap-2 whitespace-nowrap px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-50">Ver último resultado</a>
@@ -150,7 +150,7 @@
                                     @else
                                         <button type="button" data-acoes-item role="menuitem" onclick="painelAcao('{{ route('app.monitoramento.assinatura.reativar', ['id' => $a['id']]) }}', 'POST')" class="flex w-full cursor-pointer items-center gap-2 whitespace-nowrap px-3 py-2 text-left text-sm hover:bg-gray-50" style="color: var(--ui-tint-green-text)">Reativar acompanhamento</button>
                                     @endif
-                                    <button type="button" data-acoes-item role="menuitem" onclick="if(confirm('Cancelar este monitoramento?')) painelAcao('{{ route('app.monitoramento.assinatura.cancelar', ['id' => $a['id']]) }}', 'DELETE')" class="flex w-full cursor-pointer items-center gap-2 whitespace-nowrap px-3 py-2 text-left text-sm hover:bg-red-50" style="color: var(--ui-tint-red-text)">Cancelar monitoramento</button>
+                                    <button type="button" data-acoes-item role="menuitem" data-confirmar="Cancelar este monitoramento?" onclick="painelAcao('{{ route('app.monitoramento.assinatura.cancelar', ['id' => $a['id']]) }}', 'DELETE')" class="flex w-full cursor-pointer items-center gap-2 whitespace-nowrap px-3 py-2 text-left text-sm hover:bg-red-50" style="color: var(--ui-tint-red-text)">Cancelar monitoramento</button>
                                     @endif
                                 </x-acoes-menu>
                         </div>
@@ -200,7 +200,7 @@
                                             @else
                                                 <button type="button" data-acoes-item role="menuitem" onclick="painelAcao('{{ route('app.monitoramento.assinatura.reativar', ['id' => $r['id']]) }}', 'POST')" class="flex w-full cursor-pointer items-center gap-2 whitespace-nowrap px-3 py-2 text-left text-sm hover:bg-gray-50" style="color: var(--ui-tint-green-text)">Reativar</button>
                                             @endif
-                                            <button type="button" data-acoes-item role="menuitem" onclick="if(confirm('Desligar a renovação desta certidão?')) painelAcao('{{ route('app.monitoramento.assinatura.cancelar', ['id' => $r['id']]) }}', 'DELETE')" class="flex w-full cursor-pointer items-center gap-2 whitespace-nowrap px-3 py-2 text-left text-sm hover:bg-red-50" style="color: var(--ui-tint-red-text)">Desligar</button>
+                                            <button type="button" data-acoes-item role="menuitem" data-confirmar="Desligar a renovação desta certidão?" onclick="painelAcao('{{ route('app.monitoramento.assinatura.cancelar', ['id' => $r['id']]) }}', 'DELETE')" class="flex w-full cursor-pointer items-center gap-2 whitespace-nowrap px-3 py-2 text-left text-sm hover:bg-red-50" style="color: var(--ui-tint-red-text)">Desligar</button>
                                         </x-acoes-menu>
                                     </li>
                                 @endforeach

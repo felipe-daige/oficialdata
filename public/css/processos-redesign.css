@@ -34,7 +34,7 @@
 .processos-recentes>p{padding:0 20px 20px}
 #processos-monitoramentos,#processos-recentes{scroll-margin-top:90px}
 [data-processos-drawer]{padding:0!important;justify-content:flex-end!important;align-items:stretch!important}
-[data-processos-drawer]>.mp-rico{width:min(580px,100%)!important;max-width:580px!important;height:100vh;height:100dvh;max-height:100dvh!important;border-radius:0!important;background:var(--ui-surface)!important}
+[data-processos-drawer]>.mp-rico{width:min(560px,100%)!important;max-width:560px!important;height:100vh;height:100dvh;max-height:100dvh!important;border-radius:0!important;background:var(--ui-surface)!important}
 :is(#modal-busca-documento,#modal-novo-processo)[data-processos-drawer]>div>.mc-topo{padding:22px 24px;background:var(--ui-surface)!important;color:var(--ui-text);border-bottom:1px solid var(--ui-border)}
 :is(#modal-busca-documento-titulo,#modal-novo-processo-titulo){font-size:22px;color:var(--ui-text)!important}
 :is(#modal-busca-documento-titulo,#modal-novo-processo-titulo)+p{color:var(--ui-text-muted)!important;font-size:14px}

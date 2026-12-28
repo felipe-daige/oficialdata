@@ -151,7 +151,7 @@
                             @if($certificado['cnpj'])<span class="text-sm text-gray-500">CNPJ {{ $certificado['cnpj'] }}</span>@endif
                             @if($certificado['titular_nome'])<span class="text-sm text-gray-500">· {{ $certificado['titular_nome'] }}</span>@endif
                         </div>
-                        <form method="POST" action="{{ route('app.minha-empresa.certificado.remover') }}" class="mt-3" onsubmit="return confirm('Remover o certificado digital?');">
+                        <form method="POST" action="{{ route('app.minha-empresa.certificado.remover') }}" class="mt-3" data-confirmar="Remover o certificado digital?">
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="text-sm text-red-700 hover:underline">Remover certificado</button>

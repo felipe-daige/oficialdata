@@ -9,7 +9,7 @@
 <x-modal-painel id="modal-excluir-processos"
                 titulo="Excluir do acervo"
                 subtitulo="Some do acervo, da agenda de prazos e do painel."
-                largura="32rem"
+                tamanho="pequena"
                 fechar-id="btn-fechar-excluir"
                 :esc-externo="true">
 
