@@ -981,7 +981,7 @@ export function createBoard({
         const stamp = document.createElement("span");
         stamp.innerHTML = initials || icon(glyph);
         drawer.abrir({
-            titulo: clean(title), apoio: clean(subtitle), selo: stamp, corpo: sheet,
+            titulo: title == null ? null : clean(title), apoio: clean(subtitle), selo: stamp, corpo: sheet,
             pe: footer && foot, voltar: back, origem,
         });
         reveal(cards.get(card));
@@ -1022,9 +1022,11 @@ export function createBoard({
     }
     async function personPanel(back = null) {
         const id = focusId, n = nodeBy(id);
+        // Sem nome no quadro, o título é da ficha e espera por ela.
+        const conhecido = valueOf(n), temNome = /\p{L}/u.test(conhecido);
         const sheet = panel({
-            title: valueOf(n), subtitle: "No Quadro do Caso " + active.id, initials: initials(n), card: id,
-            body: '<p role="status">Carregando a Ficha…</p>', footer: personFooter(), back,
+            title: temNome ? conhecido : null, subtitle: "No Quadro do Caso " + active.id, initials: initials(n), card: id,
+            body: esqueletoEstudio.naGaveta("Ficha"), footer: personFooter(), back,
         });
         try {
             const f = await readPerson(id);
@@ -1048,7 +1050,8 @@ export function createBoard({
                 ${fields.length ? `<details class="qData"><summary>Dados da Pessoa</summary>${fields.map(v => field(v.label, v.value)).join("")}</details>` : ""}`;
             updatePersonOffers();
             const name = f?.p.nome || data.resumo?.nome;
-            if (name) drawer.el.querySelector("h2").textContent = clean(nomeEstudio(name, n.documento || n.id));
+            if (name || !temNome) drawer.el.querySelector("h2").textContent = name ? clean(nomeEstudio(name, n.documento || n.id)) : conhecido;
+            drawer.chegar();
         } catch (err) {
             failure(sheet, err, personPanel);
         }
@@ -1229,13 +1232,14 @@ export function createBoard({
         const id = focusId;
         const sheet = panel({
             title: catalog ? "Catálogo Completo" : "Fontes e Comprovantes", subtitle: valueOf(nodeBy(id)),
-            glyph: catalog ? "busca" : "doc", body: '<p role="status">Carregando…</p>',
+            glyph: catalog ? "busca" : "doc", body: esqueletoEstudio.naGaveta(catalog ? "Catálogo" : "Fontes"),
         });
         try {
             const [f, cat] = await Promise.all([readPerson(id), catalog ? api("/catalogo/" + active.pessoas[id]) : null]);
             if (!sheet.isConnected || !f) return;
             if (catalog) catalogSheet(sheet, cat, "", f, edges(id), goal, consultarPessoa);
             else sourceTrail(sheet, f, (f.dados.historico || []).map(h => outcome(h, f)), active.id);
+            drawer.chegar();
         } catch (error) {
             failure(sheet, error, () => sources(catalog, goal));
         }

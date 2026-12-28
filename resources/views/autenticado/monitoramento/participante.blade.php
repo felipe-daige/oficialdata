@@ -155,7 +155,7 @@
 </x-perfil.layout>
 
 {{-- Modal Criar Assinatura --}}
-<x-modal-painel id="modal-criar-assinatura" titulo="Criar assinatura" largura="28rem"
+<x-modal-painel id="modal-criar-assinatura" titulo="Criar assinatura" tamanho="pequena"
                 subtitulo="{{ $participante->razao_social ?? $participante->cnpj_formatado }}">
     <x-slot:corpo>
         <form id="form-criar-assinatura" class="px-4 sm:px-5 py-4 space-y-4">
@@ -293,7 +293,7 @@
         // Pausar assinatura
         document.querySelectorAll('.btn-pausar-assinatura').forEach(function(btn) {
             btn.addEventListener('click', async function() {
-                if (!confirm('Deseja pausar esta assinatura?')) return;
+                if (!await window.confirmarAcao('Pausar esta assinatura?', 'Pausar')) return;
 
                 const assinaturaId = this.dataset.assinaturaId;
                 try {
@@ -357,7 +357,7 @@
         // Cancelar assinatura
         document.querySelectorAll('.btn-cancelar-assinatura').forEach(function(btn) {
             btn.addEventListener('click', async function() {
-                if (!confirm('Tem certeza que deseja cancelar esta assinatura? Esta ação não pode ser desfeita.')) return;
+                if (!await window.confirmarAcao('Cancelar esta assinatura? Esta ação não pode ser desfeita.', 'Cancelar Assinatura')) return;
 
                 const assinaturaId = this.dataset.assinaturaId;
                 try {

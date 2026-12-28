@@ -48,7 +48,7 @@
      🔴 `:fundo="false"` + `onclick` PRÓPRIO: este painel abre POR CIMA de outro modal (a vitrine e
      o card da fonte), e sem `stopPropagation` no nó raiz um clique aqui dentro fecharia os dois —
      no card da fonte ele ainda MARCARIA a consulta, porque o clique nasce dentro do `<label>`. --}}
-<x-modal-painel id="cobertura-obito-modal" titulo="Quanto custa a certidão em cada estado" largura="42rem" :z="80"
+<x-modal-painel id="cobertura-obito-modal" titulo="Quanto custa a certidão em cada estado" tamanho="media" :z="80"
                 :fundo="false" fechar="window.fecharCoberturaObito && window.fecharCoberturaObito()"
                 onclick="event.stopPropagation(); if (event.target === event.currentTarget) { window.fecharCoberturaObito && window.fecharCoberturaObito() }">
     <x-slot:subtitulo><span class="font-semibold">{{ $obUfs->count() }}</span> estados · cobertura nacional</x-slot:subtitulo>

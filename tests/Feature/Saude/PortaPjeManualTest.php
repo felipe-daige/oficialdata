@@ -143,5 +143,5 @@ it('a linha da PJe mostra o botão de porta com custo e o aviso de que não é c
     $this->actingAs($this->admin)->get(route('app.admin.fontes', ['ver' => 'proprias']))->assertOk()
         ->assertSee('/app/admin/sessoes/fontes/trt2_pje_consulta_api_primeiro_grau/verificar', false)
         ->assertSee('Testar Porta')->assertSee('proxy pago, menos de R$ 0,01')->assertSee('não prova consulta')
-        ->assertSee('Teste de PORTA', false);
+        ->assertSee('Testar a porta agora?', false);
 });

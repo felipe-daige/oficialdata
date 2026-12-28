@@ -271,9 +271,9 @@
             });
         }
 
-        function excluir() {
+        async function excluir() {
             if (menu) { menu.open = false; menu.querySelector('summary').focus(); }
-            if (!window.confirm('Excluir a pasta ' + nome + '? Os processos continuam no acervo e seguem monitorados.')) return;
+            if (!await window.confirmarAcao('Excluir a pasta ' + nome + '? Os processos continuam no acervo e seguem monitorados.', 'Excluir Pasta')) return;
             btnExcluir.disabled = true;
             enviar(url, 'DELETE').then(function (r) {
                 if (r.ok) { irPara(cab.dataset.urlAcervo); return; }

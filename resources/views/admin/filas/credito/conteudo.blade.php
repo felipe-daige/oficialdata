@@ -65,7 +65,7 @@
                         @csrf
                         <button data-admin-button="primary" type="submit"
                                 @disabled($p['na_fila'] === 0)
-                                onclick="return confirm('Isto protocola os pedidos e paga emolumento de verdade. Confirmou que o depósito caiu no portal?')"
+                                data-confirmar="Processar a fila? Isto protocola os pedidos e paga emolumento de verdade. Confira antes se o depósito caiu no portal."
                                 class="px-3 py-1.5 text-sm font-semibold rounded {{ $p['na_fila'] === 0 ? 'bg-gray-200 adm-secundario cursor-not-allowed' : 'bg-gray-900 text-white hover:bg-gray-700' }}">
                             Processar Fila
                         </button>

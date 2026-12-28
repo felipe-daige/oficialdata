@@ -18,7 +18,8 @@
             </div>
         @else
             <form method="POST" action="/app/admin/notas-fiscais/emitir/{{ $pagamento->id }}" class="bg-white border border-gray-300 rounded p-4 space-y-4"
-                  onsubmit="if (!confirm('Emitir a nota de R$ ' + this.valor.value + ' para ' + this.nome.value + '? Ela vai para a prefeitura na hora.')) return false; this.querySelector('button[type=submit]').disabled = true; return true;">
+                  data-confirmar="Emitir a nota de R$ {valor} para {nome}? Ela vai para a prefeitura na hora."
+                  onsubmit="this.querySelector('button[type=submit]').disabled = true; return true;">
                 @csrf
                 @if ($noAdminNovo ?? false)
                     <input type="hidden" name="_gaveta" value="emitir-nota">

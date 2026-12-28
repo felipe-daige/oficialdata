@@ -158,7 +158,7 @@
         {{-- Modal de perfil — fora do #wa-thread de propósito: a troca de conversa só reescreve
              o texto do cabeçalho via JS (nunca o HTML do #wa-thread), então o modal precisa
              sobreviver a isso pra não ser recriado (e perder listener) a cada clique na lista. --}}
-        <x-modal-painel id="wa-modal-perfil" titulo="Perfil do contato" largura="30rem">
+        <x-modal-painel id="wa-modal-perfil" titulo="Perfil do contato" tamanho="pequena">
             <div class="flex flex-col items-center gap-3 text-center">
                 <div class="w-20 h-20 rounded-full overflow-hidden bg-gray-200 flex items-center justify-center shrink-0">
                     <img id="wa-perfil-foto" src="" alt="" class="w-full h-full object-cover hidden">
@@ -249,7 +249,7 @@
              leads/clientes/participantes) — ver `BuscaContatosService`. Quem não está em nenhuma
              delas entra pelo campo de número, que é o caso do lead que acabou de passar o
              contato por telefone. --}}
-        <x-modal-painel id="wa-modal-nova" titulo="Nova conversa" largura="32rem">
+        <x-modal-painel id="wa-modal-nova" titulo="Nova conversa" tamanho="pequena">
             <div class="space-y-3">
                 <div>
                     <label for="wa-nova-busca" class="block text-sm text-gray-500 mb-1">Procurar contato</label>

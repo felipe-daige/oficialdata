@@ -535,7 +535,7 @@ body.adm:has(dialog[open]) {
     inset: 0 0 0 auto;
     display: none;
     flex-direction: column;
-    width: min(480px, 100vw);
+    width: min(560px, 100vw);
     max-width: 100vw;
     height: 100dvh;
     max-height: 100dvh;

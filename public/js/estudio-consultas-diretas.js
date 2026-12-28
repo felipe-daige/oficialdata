@@ -1,5 +1,5 @@
 // O formulário só libera o envio da cotação correspondente aos dados visíveis.
-export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root, pending, request, motivos }) {
+export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root, pending, request, motivos, other }) {
   const { el } = gaveta;
   const $ = (id) => el.querySelector("#" + id);
   const base = "/app/consultas/alvos/";
@@ -24,39 +24,23 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
     "titular_email",
   ];
 
-  const other = [
-    ["home", "Matrícula de Imóvel"],
-    ["car", "Veículo por Placa"],
-    ["telefone", "Titular do Telefone"],
-    ["pessoa", "CPF pelo Nome"],
-    null,
-    ["email", "Titular do E-mail"],
-  ];
   const ufs = "AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO".split(" ");
   const source = (data, k) => data.itens.find((x) => x.chave === keys[k]);
   function abrir({ titulo, simbolo, apoio, voltar, selo }, corpo, pe, etapa = 0) {
     gaveta.abrir({ titulo, apoio, voltar, selo: selo || icone(simbolo), etapa, corpo: node(corpo), pe: pe && node(pe) });
     return el.querySelector(".corpo").firstElementChild;
   }
-  // O formulário que vem aí, com os títulos dele e os campos em barras.
-  function esperaDireta(i) {
-    const { barra, caixa, repetir, naGaveta } = esqueletoEstudio;
-    const campo = rotulo => `<div class="esCampo"><span>${rotulo}</span>${caixa("100%", 48, 10)}</div>`;
-    return naGaveta(other[i][1], `${i ? "" : `<h3>Qual documento você quer?</h3><div class="esLinhas" aria-hidden="true">${repetir(2, () =>
-      `<div class="esLinha">${caixa(22, 22, 6)}<span class="es-texto">${barra(168, 15)}${barra(186, 12)}</span>${caixa(84, 28, 99)}</div>`)}</div>`}
-      ${campo(fieldsDirect[i])}${i ? "" : `<div class="cityRow">${campo("UF")}${campo("Município")}</div>${campo("Nº do Registro de Imóveis")}`}
-      <h3>Para que é esta consulta?</h3><div class="mt odPilulas" aria-hidden="true">${motivos.map(m => caixa(m.length * 8 + 26, 40, 99)).join("")}</div>`);
-  }
   const vigente = (ancora) => el.open && ancora.isConnected && !el.classList.contains("sai");
   async function open(k, entrada) {
     const catalogo = typeof k === "object" ? k : null;
     const i = k === 4 ? 0 : k;
     const contexto = catalogo || { simbolo: other[i][0], titulo: other[i][1], pessoaId: entrada?.pessoaId };
-    const carregando = catalogo ? null : abrir(contexto, esperaDireta(i), '<div class="esRodape" aria-hidden="true">' + esqueletoEstudio.barra("100%", 14) +
-      esqueletoEstudio.barra(150, 14) + esqueletoEstudio.barra(210, 14) + esqueletoEstudio.caixa("100%", 44, 11) + '</div>');
+    // Um envio sem confirmação abre o Pedido Pendente no lugar do formulário.
+    const token = sessionStorage.getItem(pending);
+    const pendente = token && k !== 3;
+    const carregando = catalogo || pendente ? null : gaveta.esperar({ nome: contexto.titulo, titulo: contexto.titulo, selo: icone(contexto.simbolo), etapa: 0 });
     try {
-      const token = sessionStorage.getItem(pending);
-      if (token && k !== 3) return recuperar(token);
+      if (pendente) return recuperar(token);
       if (catalogo) return escolher(contexto, { minimo: Number(document.body.dataset.minimo) || 10 }, null);
       const data = await api("/consultas?modo=atalhos");
       if (!vigente(carregando)) return;
@@ -64,11 +48,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         throw Error("Esta consulta está indisponível para a conta. Escolha outra fonte no catálogo.");
       escolher(contexto, data, i, k === 4 || (k === 0 && !source(data, 0)?.disponivel), entrada);
     } catch (e) {
-      if (carregando && vigente(carregando)) {
-        carregando.removeAttribute("aria-busy");
-        carregando.textContent = e.message;
-        gaveta.pe();
-      }
+      if (carregando) gaveta.falhar(carregando, e.message, () => open(k, entrada));
       else if (el.open) toast(e.message);
     }
   }

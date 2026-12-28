@@ -128,6 +128,39 @@ it('separa os títulos novos e a validade, sem trocar a data do protesto por out
     Http::assertNothingSent();
 });
 
+it('guarda as novidades de Pessoas por quem vê e refaz a leitura quando a carteira muda', function () {
+    $antigo = ['data_protesto' => '19/12/2026', 'valor_protestado' => 500];
+    ($this->ciclo)(['protestos' => ['status' => 'Positiva', 'registros' => [$antigo]]]);
+    ($this->ciclo)(['protestos' => ['status' => 'Positiva', 'registros' => [$antigo, ['data_protesto' => '2026-12-18', 'valor_protestado' => 4380]]]]);
+    // Cada requisição monta o serviço de novo; o que fica guardado é a leitura.
+    $porDocumento = fn () => app(\App\Services\Monitoramento\MonitoramentoEstudio::class)->porDocumento($this->admin->id);
+    $primeira = $porDocumento();
+    expect($primeira[$this->alvo->documento]['novidades'])->toBe(1);
+
+    // A segunda carga da mesma conta, para o mesmo usuário, faz só a consulta da marca.
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+    expect($porDocumento())->toBe($primeira)
+        ->and(DB::getQueryLog())->toHaveCount(1);
+    DB::disableQueryLog();
+
+    // Um ciclo novo muda a marca: a resposta é a mesma de uma leitura sem nada guardado.
+    ($this->ciclo)(['protestos' => ['status' => 'Positiva', 'registros' => [$antigo, ['data_protesto' => '2026-12-18', 'valor_protestado' => 4380],
+        ['data_protesto' => '2026-12-21', 'valor_protestado' => 90]]]]);
+    $depois = $porDocumento();
+    \Illuminate\Support\Facades\Cache::flush();
+    expect($depois)->toBe($porDocumento())
+        ->and($depois[$this->alvo->documento]['novidades'])->toBe(2);
+
+    // O aviso lido baixa a contagem na hora, sem esperar o minuto guardado.
+    $aviso = $this->get($this->pagina)->assertOk()->viewData('avisos')->first();
+    expect($porDocumento()[$this->alvo->documento]['novidades'])->toBe(2);
+    DB::table('monitoramento_leituras')->insert(['user_id' => $this->admin->id, 'assinatura_id' => $this->assinatura->id,
+        'mudanca' => $aviso['id'], 'visto_em' => now()]);
+    expect($porDocumento()[$this->alvo->documento]['novidades'])->toBe(1);
+    Http::assertNothingSent();
+});
+
 it('reaproveita os alertas de origem no lote, sem duplicar o resumo nem dar baixa na Central', function () {
     foreach (['Negativa', 'Positiva'] as $i => $status) {
         $lote = ConsultaLote::create([

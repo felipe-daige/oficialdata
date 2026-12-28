@@ -1,7 +1,7 @@
 <x-modal-painel id="modal-confirmar-monitoramento"
                 titulo="Confirmar monitoramento"
                 subtitulo="Confira o custo antes de iniciar o acompanhamento."
-                largura="32rem">
+                tamanho="pequena">
     <div class="space-y-4">
         <p id="confirmar-monitoramento-numero" class="font-mono text-base font-semibold text-gray-900 break-all"></p>
         <div class="rounded border border-gray-200 px-4 py-3 space-y-3">

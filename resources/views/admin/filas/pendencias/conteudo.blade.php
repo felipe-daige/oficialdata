@@ -71,7 +71,7 @@
                                         <label class="block text-sm">Lembrar em<input type="date" name="lembrar_em" value="{{ $p->lembrar_em?->format('Y-m-d') }}" class="w-full border adm-borda rounded p-2 text-base"></label>
                                         <button data-admin-button="primary" class="text-sm" >Salvar Alterações</button>
                                     </form>
-                                    <form method="POST" action="{{ route('app.admin.pendencias.destroy', $p) }}" onsubmit="return confirm('Excluir esta tarefa definitivamente?')" class="mt-3">
+                                    <form method="POST" action="{{ route('app.admin.pendencias.destroy', $p) }}" data-confirmar="Excluir esta tarefa definitivamente?" class="mt-3">
                                         @csrf
                                         @method('DELETE')
                                         <button data-admin-button="danger" class="text-sm">Excluir Tarefa</button>

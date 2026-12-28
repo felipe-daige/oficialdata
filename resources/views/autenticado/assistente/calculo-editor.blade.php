@@ -17,6 +17,8 @@
         #editor-estado:empty { display:none; }
     </style>
     <script type="application/json" id="editor-config">{!! json_encode($configuracao, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
+    <link rel="stylesheet" href="/css/confirmar.css?v={{ filemtime(public_path('css/confirmar.css')) }}">
+    <script src="/js/confirmar.js?v={{ filemtime(public_path('js/confirmar.js')) }}"></script>
     <script src="/js/assistente-calculo-editor.js?v={{ filemtime(public_path('js/assistente-calculo-editor.js')) }}"></script>
 <script>{!! file_get_contents(resource_path('js/downloads.js')) !!}</script>
 </head>

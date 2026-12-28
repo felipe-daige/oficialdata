@@ -303,7 +303,7 @@
 
 @include('autenticado.partials.modal-novo-calculo')
 
-<x-modal-painel id="modal-excluir-calculo" titulo="Excluir cálculo?" largura="30rem"
+<x-modal-painel id="modal-excluir-calculo" titulo="Excluir cálculo?" tamanho="pequena"
     fechar="window.fecharExclusaoCalculo()" aria-describedby="calculo-excluir-aviso">
     <style>
         #modal-excluir-calculo .ce-intro { display:flex; gap:12px; align-items:flex-start; margin-bottom:20px; }

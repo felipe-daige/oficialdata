@@ -33,7 +33,7 @@
      `#modal-consultas`, cujo backdrop fecha a qualquer clique fora do `.modal-panel`. Sem o
      `stopPropagation` no nó raiz, um clique aqui dentro fecharia os dois e levaria junto a seleção
      de consultas que o usuário montava. --}}
-<x-modal-painel id="cobertura-ceat-modal" titulo="Qual TRT responde pela sede" largura="42rem" :z="80"
+<x-modal-painel id="cobertura-ceat-modal" titulo="Qual TRT responde pela sede" tamanho="media" :z="80"
                 :fundo="false" fechar="window.fecharCoberturaCeat && window.fecharCoberturaCeat()"
                 onclick="event.stopPropagation(); if (event.target === event.currentTarget) { window.fecharCoberturaCeat && window.fecharCoberturaCeat() }">
     <x-slot:subtitulo><span id="cobertura-ceat-contador" class="font-semibold">{{ $resumoCeat['ufs'] }}</span>

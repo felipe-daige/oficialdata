@@ -13,15 +13,15 @@ globalThis.esqueletoEstudio = (() => {
         `<div aria-hidden="true" class="es-linha ${classe}">${html}</div>`;
     const repetir = (quantidade, montar) => Array.from({ length: quantidade }, (_, i) => montar(i)).join("");
 
-    // As esperas da gaveta. data-espera avisa a gaveta que a próxima tela é a mesma, já pronta.
-    const naGaveta = (nome, html) => `<div class="passo esqueletoGaveta" role="status" aria-busy="true" data-espera>
-        <span class="es-leitor">Carregando ${nome}</span>${html}</div>`;
+    // A espera de toda gaveta é esta. data-espera avisa a gaveta que a próxima tela é a mesma, já pronta.
+    const naGaveta = (nome = "Conteúdo") => `<div class="passo esqueletoGaveta" role="status" aria-busy="true" data-espera>
+        <span class="es-leitor">Carregando ${nome}</span><div class="esTitulo" aria-hidden="true">${barra(190, 16)}</div>
+        ${repetir(4, i => `<div class="esOpcao" style="--i:${i}" aria-hidden="true">${caixa(40, 40, 10)}
+        <span class="es-texto">${barra([168, 136, 184, 150][i], 14)}${barra([124, 164, 104, 140][i], 11)}</span></div>`)}</div>`;
+    const peGaveta = () => caixa("100%", 52, 12);
+    // As pessoas de uma busca que já está na tela.
     const fichas = (quantas = 5) => repetir(quantas, i => `<div class="linhaFicha" aria-hidden="true" data-espera>${caixa(40, 40, "50%")}
         <span class="es-texto">${barra([168, 132, 190, 150][i % 4], 15)}${barra(124, 12)}</span></div>`);
-    const resultado = () => naGaveta("Resultado", `<div class="esPessoa" aria-hidden="true">${caixa(40, 40, "50%")}
-        <span class="es-texto">${barra(176, 15)}${barra(128, 12)}</span></div>
-        <div class="esOpcoes" aria-hidden="true">${repetir(4, i => `<div class="esOpcao esAchado">${caixa(40, 30, 8)}
-        <span class="es-texto">${barra([164, 132, 188, 148][i], 15)}${barra([120, 196, 140, 172][i], 12)}</span>${barra(72, 22)}</div>`)}</div>`);
 
     function anunciar(alvo, nome) {
         const aviso = document.createElement("span");
@@ -84,5 +84,5 @@ globalThis.esqueletoEstudio = (() => {
         }
     }
 
-    return { naGaveta, fichas, resultado, barra, caixa, linha, repetir, anunciar, aguardar };
+    return { naGaveta, peGaveta, fichas, barra, caixa, linha, repetir, anunciar, aguardar };
 })();

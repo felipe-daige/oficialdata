@@ -36,7 +36,7 @@
 {{-- Chrome canônico (`x-modal-painel`), igual aos demais painéis de cobertura. O `onclick` próprio
      com `stopPropagation` fica porque este painel abre a partir do card da fonte: sem parar o
      evento, o clique que fecha a cobertura MARCARIA a consulta (ele nasce dentro do `<label>`). --}}
-<x-modal-painel id="cobertura-trf-modal" titulo="Cobertura da Justiça Federal" largura="42rem" :z="80"
+<x-modal-painel id="cobertura-trf-modal" titulo="Cobertura da Justiça Federal" tamanho="media" :z="80"
                 :fundo="false" fechar="window.fecharCoberturaTrf && window.fecharCoberturaTrf()"
                 onclick="event.stopPropagation(); if (event.target === event.currentTarget) { window.fecharCoberturaTrf && window.fecharCoberturaTrf() }">
     <x-slot:subtitulo><span id="cobertura-trf-contador" class="font-semibold">{{ $trfUfsTotal }}</span>

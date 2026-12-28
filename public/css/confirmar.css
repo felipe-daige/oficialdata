@@ -1,0 +1,52 @@
+/* Confirmação única (confirmar.js). Usa as cores do Padrão do Sistema onde ele existe e as do app nas demais telas. */
+.confirmarAcao {
+    --cf-fundo: var(--paper, var(--ui-surface, #fff));
+    --cf-texto: var(--ink, var(--ui-text, #0e1a2b));
+    --cf-apoio: var(--sub, var(--ui-text-soft, #45536a));
+    --cf-borda: var(--edge, var(--ui-border, #dce2ea));
+    --cf-acao: #1a4fd0;
+    --cf-perigo: #b42318;
+    box-sizing: border-box;
+    width: min(480px, calc(100vw - 32px));
+    max-width: none;
+    max-height: calc(100dvh - 32px);
+    margin: auto;
+    padding: 24px;
+    overflow: auto;
+    border: 1px solid var(--cf-borda);
+    border-radius: 16px;
+    background: var(--cf-fundo);
+    color: var(--cf-texto);
+    font-family: var(--font-sans, Archivo, system-ui, sans-serif);
+    box-shadow: 0 20px 50px rgba(15, 23, 42, .28);
+}
+.dark .confirmarAcao { --cf-acao: #2f5fe0; --cf-perigo: #c8372b; }
+.confirmarAcao::backdrop { background: rgba(17, 24, 39, .55); }
+.confirmarAcao h2 { margin: 0; color: inherit; font: 600 18px/1.3 var(--font-sans, Archivo, sans-serif); overflow-wrap: anywhere; text-wrap: pretty; }
+.confirmarAcao p { margin: 8px 0 0; color: var(--cf-apoio); font-size: 16px; line-height: 1.45; overflow-wrap: anywhere; white-space: pre-line; }
+.confirmarPe { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
+.confirmarBotao {
+    min-height: 44px;
+    padding: 8px 18px;
+    border: 1.5px solid var(--cf-borda);
+    border-radius: 12px;
+    background: var(--cf-fundo);
+    color: var(--cf-texto);
+    font: 600 15px/1.2 var(--font-sans, Archivo, sans-serif);
+    text-align: center;
+    cursor: pointer;
+}
+.confirmarBotao:hover { border-color: var(--cf-apoio); }
+.confirmarBotao:is(.principal, .perigo) { border-color: transparent; background: var(--cf-acao); color: #fff; }
+.confirmarBotao.perigo { background: var(--cf-perigo); }
+.confirmarBotao:is(.principal, .perigo):hover { filter: brightness(.92); }
+.confirmarBotao:focus-visible { outline: 3px solid var(--cf-acao); outline-offset: 2px; }
+.confirmarBotao.perigo:focus-visible { outline-color: var(--cf-perigo); }
+@media (max-width: 720px) {
+    .confirmarAcao { padding: 20px; }
+    .confirmarPe > * { flex: 1; min-height: 48px; font-size: 16px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .confirmarAcao[open] { animation: confirmarEntra 200ms cubic-bezier(.2, .8, .2, 1); }
+    @keyframes confirmarEntra { from { opacity: 0; transform: translateY(8px); } }
+}

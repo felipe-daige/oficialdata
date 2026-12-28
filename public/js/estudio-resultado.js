@@ -56,7 +56,7 @@
         el.textContent = substituir(formata(valor));
         return;
       }
-      const t = Math.min(1, (agora - inicio) / 800);
+      const t = Math.max(0, Math.min(1, (agora - inicio) / 800)); // O primeiro quadro pode ser anterior ao início.
       el.textContent = substituir(formata(Math.round(valor * (1 - (1 - t) ** 3))));
       if (t < 1) requestAnimationFrame(quadro);
     };
@@ -310,13 +310,11 @@
       parar(ativo);
       ativo = null;
       // Quem chamou pode já ter posto a mesma espera na gaveta.
-      const cena = gaveta.el.querySelector(opcoes.manterCena ? ".corpo > *" : ".corpo > .esqueletoGaveta[aria-busy]");
-      const molde = elemento("template");
-      molde.innerHTML = esqueletoEstudio.resultado();
-      const espera = molde.content.firstElementChild;
-      const exibirEspera = () => gaveta.abrir({ titulo: "Resultado da Consulta", selo: icone("busca"), corpo: espera, voltar: opcoes.voltar });
-      const naGaveta = () => minha === vez && (cena || espera).isConnected && gaveta.el.open && !gaveta.el.classList.contains("sai");
-      if (!cena) exibirEspera();
+      let espera = gaveta.el.querySelector(opcoes.manterCena ? ".corpo > *" : ".corpo > .esqueletoGaveta[aria-busy]");
+      const esperar = () => gaveta.esperar({ nome: "Resultado", voltar: opcoes.voltar });
+      const cena = !!espera;
+      espera ||= esperar();
+      const naGaveta = () => minha === vez && gaveta.vigente(espera);
       try {
         if (!Number.isSafeInteger(id) || id <= 0) throw Error("Consulta inválida");
         const dados = await api("/consultas/lote/" + id + "/resultado");
@@ -332,12 +330,8 @@
         if (opcoes.fonte && (abrirFonte || fonteDe(pessoa, opcoes.fonte))) tocar(estado, pessoa, opcoes.fonte);
       } catch {
         if (!naGaveta()) return;
-        if (cena) exibirEspera();
-        espera.removeAttribute("aria-busy");
-        espera.textContent = "Não foi possível abrir o resultado desta consulta.";
-        const tentar = elemento("button", "odBotao grande", "Tentar Novamente");
-        tentar.onclick = () => abrir(id, opcoes);
-        gaveta.pe(tentar);
+        if (cena) espera = esperar();
+        gaveta.falhar(espera, "Não foi possível abrir o resultado desta consulta.", () => abrir(id, opcoes));
       }
     }
 

@@ -13,6 +13,7 @@ use App\Support\Monitoramento\RenovacaoCertidao;
 use App\Support\NomeFonte;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class MonitoramentoEstudio
@@ -183,8 +184,32 @@ class MonitoramentoEstudio
         return [$leituras, $dados];
     }
 
-    /** Uma contagem por documento, seguindo os avisos e as leituras do painel. */
+    /**
+     * Uma contagem por documento, seguindo os avisos e as leituras do painel. Pessoas pede a cada carga,
+     * busca, filtro e página; a leitura da carteira inteira fica guardada por um minuto para quem vê,
+     * e uma marca barata a refaz na hora quando muda uma assinatura, um ciclo ou uma certidão, ou um aviso é lido.
+     */
     public function porDocumento(int $conta): array
+    {
+        $ator = $this->contexto->actor()->id;
+        $marca = json_encode(DB::selectOne(<<<'SQL'
+            select (select concat(count(*), '.', max(id), '.', max(updated_at)) from monitoramento_assinaturas where user_id = ?) assinaturas,
+                (select concat(count(*), '.', max(id), '.', max(updated_at)) from monitoramento_consultas where user_id = ?) ciclos,
+                (select concat(count(*), '.', max(id), '.', max(updated_at)) from certidoes where user_id = ?) certidoes,
+                (select count(*) from monitoramento_leituras where user_id = ?) lidas
+            SQL, [$conta, $conta, $conta, $ator]));
+        $chave = "estudio:novidades:$conta:$ator";
+        $guardado = Cache::get($chave);
+        if (($guardado['marca'] ?? null) === $marca) {
+            return $guardado['pessoas'];
+        }
+        $pessoas = $this->contarPorDocumento($conta);
+        Cache::put($chave, ['marca' => $marca, 'pessoas' => $pessoas], 60);
+
+        return $pessoas;
+    }
+
+    private function contarPorDocumento(int $conta): array
     {
         $assinaturas = MonitoramentoAssinatura::query()->with([
             'participante:id,documento', 'cliente:id,documento', 'plano',

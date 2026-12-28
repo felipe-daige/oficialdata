@@ -90,7 +90,7 @@
     <x-modal-painel id="modal-buscar-processos" data-oab-liberado="{{ \App\Support\MonitoramentoOab::liberado() ? '1' : '0' }}"
                     titulo="Buscar processos"
                     subtitulo="Digite o número do processo, um CPF/CNPJ ou a OAB do advogado."
-                    largura="560px">
+                    tamanho="media">
         <div class="space-y-3">
             <label for="input-buscar-processos" class="block text-base font-semibold text-gray-900">O que você tem em mãos</label>
             {{-- `text-base` (16px): menor que isso o Safari do iPhone dá zoom ao focar. --}}

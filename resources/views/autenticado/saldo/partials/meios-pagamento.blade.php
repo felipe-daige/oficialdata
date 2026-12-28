@@ -32,7 +32,7 @@
     $pedirDocumentoMeios = ! $usuarioMeios->cpf && ! $usuarioMeios->cnpj;
     $motivosMeios = ['trocado' => 'Trocado', 'removido' => 'Removido'];
 @endphp
-<x-modal-painel id="meios-pagamento-modal" titulo="Meios de pagamento" largura="32rem"
+<x-modal-painel id="meios-pagamento-modal" titulo="Meios de pagamento" tamanho="pequena"
                 fechar-id="meios-pagamento-fechar">
     <span id="meios-pagamento-dados" hidden data-valor-cartao="{{ $valorCartaoMeios }}" data-pedir-documento="{{ $pedirDocumentoMeios ? '1' : '0' }}"></span>
     <div class="space-y-5">

@@ -55,7 +55,7 @@
         <form id="{{ $idBase }}-atualizar" method="post" action="{{ route('app.admin.bases-locais.atualizar', $base['chave']) }}">
             @csrf
         </form>
-        <form id="{{ $idBase }}-forcar" method="post" action="{{ route('app.admin.bases-locais.atualizar', $base['chave']) }}" data-confirmar="Refazer a carga mesmo que a versão já esteja publicada?">
+        <form id="{{ $idBase }}-forcar" method="post" action="{{ route('app.admin.bases-locais.atualizar', $base['chave']) }}" data-confirmar="Refazer a carga mesmo que a versão já esteja publicada?" data-confirmar-acao="Refazer Carga">
             @csrf
             <input type="hidden" name="forcar" value="1">
         </form>

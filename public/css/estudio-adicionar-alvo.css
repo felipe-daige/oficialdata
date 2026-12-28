@@ -79,28 +79,21 @@ body:has(#relatorios-container [data-estudio-alvos]) .gaveta:has(.alvoTela) :foc
   outline: 2px solid var(--blue);
   outline-offset: 2px;
 }
-.gaveta:has(.alvoTela, .motivoPrimeiro) .gt { padding: 14px 12px 12px 16px; gap: 12px; }
-.gaveta:has(.alvoTela, .motivoPrimeiro) .gt h2 { font-size: 18px; }
-.gaveta:has(.alvoTela, .motivoPrimeiro) .gt .round { width: 36px; min-height: 36px; font-size: 21px; }
 .gaveta:has(.alvoTela, .motivoPrimeiro) .gt .round:hover { color: var(--blue); }
 .gaveta:has(.alvoTela) .kick { color: var(--sub); font-size: 14px; }
 .gaveta:has(.alvoTela, .motivoPrimeiro) .selo {
-  width: 46px;
-  height: 46px;
   color: var(--art);
   background: var(--wash);
-  border-radius: 13px;
   animation: none;
 }
 .gaveta:has(.alvoTela) .selo.seloAlvo { color: var(--icone-bloco); background: var(--icone-bloco-fundo); }
-.gaveta .selo.seloAlvo > svg { width: 24px; height: 24px; }
 .alvoCampo input:not(:focus) { text-overflow: ellipsis; }
-.gaveta:has(.alvoTela) .pe { padding: 12px 16px 14px; background: var(--paper); border-color: var(--edge); }
+.gaveta:has(.alvoTela) .pe { background: var(--paper); border-color: var(--edge); }
 .gaveta .alvoArte { width: 38px; height: 32px; color: var(--art); stroke-width: 1.45; }
 .alvoArte .sheet { fill: var(--paper); }
 .alvoArte .wash { fill: var(--wash); }
 .alvoArte .solid { fill: var(--solidf); }
-.alvoTela { padding: 14px 16px 16px; }
+.alvoTela { padding: 20px 20px 24px; }
 .alvoTela :is(h3,h4,p) { margin: 0; }
 .alvoTela h3 { font-weight: 700; font-size: 15px; letter-spacing: -.02em; }
 .alvoTela h4 { font-size: 16px; letter-spacing: -.02em; }
@@ -270,8 +263,7 @@ body:has(#relatorios-container [data-estudio-alvos]) .gaveta:has(.alvoTela) :foc
     bottom: var(--teclado-alvo, 0px);
     box-shadow: 0 -14px 40px -12px #08122059;
   }
-  .gaveta:has(.alvoTela) .gt { padding-block: 2px 8px; gap: 8px; }
-  .gaveta:has(.alvoTela) .pe { padding-bottom: max(14px,env(safe-area-inset-bottom)); }
+  .alvoTela { padding: 14px 16px 16px; }
   .alvoCampo input, .alvoTela .alvoInput { font-size: 16px; }
 }
 @media (max-width: 425px) {
@@ -322,7 +314,6 @@ body:has(#relatorios-container [data-estudio-alvos]) .gaveta:has(.alvoTela) :foc
 .gaveta .fontes li:has(.alvoAchado) { flex-wrap: wrap; align-items: start; }
 .gaveta .fontes li:has(.alvoAchado) div { min-width: 0; }
 @media (max-width: 760px) {
-  .gaveta:has(.alvoTela) .gt .round { width: 44px; min-height: 44px; }
   .gaveta.alvoCompacto:has(.alvoTela) .alca { height: 12px; }
   .gaveta.alvoCompacto:has(.alvoTela) .gt { padding-block: 0 2px; }
   .gaveta.alvoCompacto:has(.alvoTela) .pe { padding-block: 5px; }

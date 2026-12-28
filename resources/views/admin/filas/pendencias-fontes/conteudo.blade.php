@@ -238,7 +238,7 @@
      `x-modal-painel` no lugar do `confirm()` nativo: faixa navy, folha no celular, fundo que NÃO
      fecha (sair sem responder é ambíguo) e peso visual no botão que PRESERVA. Um modal por tipo de
      ação, preenchido pelo gatilho da linha — N linhas não viram N modais no DOM. --}}
-<x-modal-painel id="pf-modal-estornar" titulo="Estornar pendência" largura="28rem">
+<x-modal-painel id="pf-modal-estornar" titulo="Estornar pendência" tamanho="pequena">
     <p class="text-sm adm-tinta">
         <strong data-pf="efeito"></strong>
         A consulta <span data-pf="descricao"></span> não será mais tentada.
@@ -252,7 +252,7 @@
     </x-slot:rodape>
 </x-modal-painel>
 
-<x-modal-painel id="pf-modal-liberar" titulo="Encerrar sem estornar" largura="28rem">
+<x-modal-painel id="pf-modal-liberar" titulo="Encerrar sem estornar" tamanho="pequena">
     <p class="text-sm adm-tinta">
         A consulta <span data-pf="descricao"></span> deixa de ser tentada e a cobrança é mantida.
         Use só quando o resultado já chegou ao cliente por outro caminho.
@@ -267,7 +267,7 @@
 </x-modal-painel>
 
 @if($filtroFonte !== '' && $resumo['aguardando'] > 0)
-    <x-modal-painel id="pf-modal-massa" titulo="Estornar todas" :subtitulo="$nomeFonte($filtroFonte)" largura="28rem">
+    <x-modal-painel id="pf-modal-massa" titulo="Estornar todas" :subtitulo="$nomeFonte($filtroFonte)" tamanho="pequena">
         <p class="text-sm adm-tinta">
             Todas as pendências desta fonte que ainda aguardam serão encerradas, e o valor retido volta
             ao saldo de cada cliente. Nenhuma delas será tentada de novo.
