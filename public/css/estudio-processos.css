@@ -1127,7 +1127,7 @@ button.smallBtn {
 
 /* Os controles fixos já ocupam o lugar definitivo durante os primeiros 180 ms. */
 #content[data-screen="loading"]:not([data-esqueleto]) :is(.es-barra, .es-caixa),
-:is(.eventExtras, #buildingFilters):not([data-esqueleto]) :is(.es-barra, .es-caixa) {
+.eventExtras:not([data-esqueleto]) :is(.es-barra, .es-caixa) {
     visibility: hidden;
 }
 #folderOptions .choices > * { min-height: 62px; }

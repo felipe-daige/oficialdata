@@ -1284,7 +1284,6 @@ body.acervo #odstudio {
 @media (pointer: coarse) {
     #odstudio .es-paginacao { height: 40px; }
 }
-#odstudio .drawer .corpo:not([data-esqueleto]) .es-taxas :is(.es-caixa, .es-barra) { visibility: hidden; }
 
 /* O mesmo alvo em Pessoas e na coluna estreita do Resumo do Caso. */
 #odstudio #outrosAlvos { margin-top: 28px; }

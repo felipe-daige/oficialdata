@@ -210,6 +210,15 @@ window.estudioConsultas = function ({
     }
     await load();
   }
+  // Símbolo e título dos atalhos diretos. A gaveta abre com eles antes de o módulo chegar.
+  const other = [
+    ["home", "Matrícula de Imóvel"],
+    ["car", "Veículo por Placa"],
+    ["telefone", "Titular do Telefone"],
+    ["pessoa", "CPF pelo Nome"],
+    null,
+    ["email", "Titular do E-mail"],
+  ];
   let direct, loading, openVersion = 0;
   // A gaveta da ficha pede o módulo no clique, junto com as leituras da pessoa.
   async function carregarAtalhos() {
@@ -228,7 +237,7 @@ window.estudioConsultas = function ({
       return acompanhar(r, contexto, mostrar);
     };
     loading = Promise.all([window.carregarModuloEstudio(assets.dataset.script), ready]).then(([module]) =>
-      module.criarAtalhos({ api: read, icone, esc, toast, gaveta, acompanhar: enviado, root, pending, request, motivos: familias.motivos }),
+      module.criarAtalhos({ api: read, icone, esc, toast, gaveta, acompanhar: enviado, root, pending, request, motivos: familias.motivos, other }),
     ).catch((error) => {
       styles.remove();
       loading = null;
@@ -239,14 +248,25 @@ window.estudioConsultas = function ({
   async function open(k, origem, entrada) {
     const workspace = root.querySelector("#workspace");
     const turn = ++openVersion;
+    if (!origem && !workspace) return;
     if (!direct) {
+      // A escolha por família já mostra a espera dela. Os outros caminhos abrem a gaveta antes de baixar o módulo.
+      const jaEspera = origem?.matches?.(".esqueletoGaveta") && gaveta.vigente(origem);
+      const [simbolo, titulo] = typeof k === "object" ? [k.simbolo, k.titulo] : other[k === 4 ? 0 : k];
+      const pendente = k !== 3 && sessionStorage.getItem(pending);
+      const espera = jaEspera ? origem : gaveta.esperar({ nome: titulo, etapa: 0,
+        ...(pendente ? {} : { titulo, selo: k.selo || icone(simbolo) }) });
       try {
         direct = await carregarAtalhos();
       } catch {
-        if (origem) throw Error("Não foi possível abrir a consulta.");
-        if (workspace?.isConnected && turn === openVersion) toast("Não foi possível abrir a consulta. Tente novamente.");
+        if (jaEspera) throw Error("Não foi possível abrir a consulta.");
+        const { tentar, ...dados } = entrada || {};
+        if (turn === openVersion) gaveta.falhar(espera, "Não foi possível abrir a consulta. Tente novamente.",
+          tentar || (() => open(k, null, entrada && dados)));
         return;
       }
+      if (turn === openVersion && gaveta.vigente(espera)) return direct(k, entrada);
+      return;
     }
     // Uma origem dentro da gaveta exige a gaveta ainda aberta. Da ficha, basta a origem na página.
     const fechada = !gaveta.el.open || gaveta.el.classList.contains("sai");
@@ -264,7 +284,8 @@ window.estudioConsultas = function ({
   async function pedirMatriculas(origem, imoveis, pessoaId, indice = 0) {
     const imovel = imoveis[indice];
     try {
-      await open(0, origem, { ...imovel.pedido, pessoaId, valor: String(imovel.matricula), precoMatricula });
+      await open(0, origem, { ...imovel.pedido, pessoaId, valor: String(imovel.matricula), precoMatricula,
+        tentar: () => pedirMatriculas(origem, imoveis, pessoaId, indice) });
     } catch (erro) {
       if (origem.isConnected) toast(erro.message);
       return;

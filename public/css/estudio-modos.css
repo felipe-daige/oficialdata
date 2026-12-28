@@ -1,16 +1,16 @@
 /* Ver um Item, Registrar e Começar. A moldura e a rolagem pertencem à gaveta. */
-.gaveta:has(.modoEstudio) .selo {
+.gaveta:is(.painelProcessos, :has(.modoEstudio)) .selo {
     width: 46px;
     height: 46px;
     border-radius: 13px;
     background: var(--icone-bloco-fundo);
     color: var(--icone-bloco);
 }
-.gaveta:has(.modoEstudio) .selo > svg { width: 25px; height: 25px; }
-.gaveta:has(.modoEstudio) .gt { gap: 12px; padding: 14px 12px 14px 16px; }
-.gaveta:has(.modoEstudio) .gt h2 { font-size: 18px; }
-.gaveta:has(.modoEstudio) .pe { padding: 12px 16px max(14px, env(safe-area-inset-bottom)); }
-.gaveta:has(.modoEstudio) .pe .grande { min-height: 44px; border-radius: 10px; }
+.gaveta:is(.painelProcessos, :has(.modoEstudio)) .selo > svg { width: 25px; height: 25px; }
+.gaveta:is(.painelProcessos, :has(.modoEstudio)) .gt { gap: 12px; padding: 14px 12px 14px 16px; }
+.gaveta:is(.painelProcessos, :has(.modoEstudio)) .gt h2 { font-size: 18px; }
+.gaveta:is(.painelProcessos, :has(.modoEstudio)) .pe { padding: 12px 16px max(14px, env(safe-area-inset-bottom)); }
+.gaveta:is(.painelProcessos, :has(.modoEstudio)) .pe .grande { min-height: 44px; border-radius: 10px; }
 .modoEstudio {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -81,7 +81,7 @@
 }
 @media (max-width: 760px) {
     .modoEstudio .mt button { min-height: 44px; }
-    .gaveta:has(.modoEstudio) .gt { padding-top: 6px; }
+    .gaveta:is(.painelProcessos, :has(.modoEstudio)) .gt { padding-top: 6px; }
 }
 
 #create #escolhaCaso, #create #dadosCaso { display: grid; gap: 14px; }

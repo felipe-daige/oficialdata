@@ -162,25 +162,6 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     return item.promessa.then(valor => structuredClone(valor));
   }
 
-  // As mesmas linhas da escolha, em barras, enquanto a ficha e o catálogo chegam.
-  function esqueleto({ def, linhas, preco }) {
-    const { barra, caixa, repetir } = esqueletoEstudio;
-    const larguras = [[148, 212], [176, 168], [132, 196], [164, 150], [120, 184], [156, 140]];
-    const corpo = fragmento(`<div class="passo esqueletoGaveta" role="status" aria-busy="true" data-espera>
-      <span class="es-leitor">Conferindo a ficha e as consultas…</span>
-      <div class="esPessoa" aria-hidden="true">${caixa(40, 40, "50%")}<span class="es-texto">${barra(168, 15)}${barra(132, 12)}</span></div>
-      <h3 aria-hidden="true">${def?.pergunta ? esc(def.pergunta) : barra(190, 17)}</h3>
-      <div class="esOpcoes" aria-hidden="true">${repetir(linhas, i => `<div class="esOpcao">${caixa(40, 30, 8)}
-        <span class="es-texto">${barra(larguras[i % 6][0], 15)}${barra(larguras[i % 6][1], 12)}</span>
-        ${barra(64, 15)}<span class="esMarca"></span></div>`)}</div></div>`);
-    const pe = preco ? fragmento(`<div class="rodapePreco esqueletoPreco">
-      <div class="precoFaixa" aria-hidden="true"><dl class="precoDados">
-        <div><dt>${barra(86)}</dt><dd>${barra(104, 16)}</dd></div>
-        <div><dt>${barra(64)}</dt><dd>${barra(82, 16)}</dd></div></dl></div>
-      <button type="button" class="precoPrincipal" disabled>Consultar</button></div>`) : undefined;
-    return { corpo, pe };
-  }
-
   function buscar(chave, termo = "", destaque = null) {
     const objetivo = familias[chave];
     const bloco = fragmento(`<div class="passo paraQuem">
@@ -488,15 +469,16 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       !m.nome.localeCompare(textoCaso, "pt-BR", { sensitivity: "base" })) || motivos.at(-1) : null);
     const { completar } = entrada;
     const lista = !!(chave || pedidas?.size || pacote || completar);
-    // A família também lista as próprias opções ao lado das fontes pedidas.
-    const linhas = completar ? 7 : pacote ? pacote.familias.length + (pacote.opcionais?.length || 0) || 7 :
-      Math.max(pedidas?.size || 0, inicial ? Math.max(2, inicial.opcoes({ catalogo: [] }).length) : 0) || 3;
-    const { corpo, pe } = esqueleto({ def: !pacote && inicial, linhas: Math.min(7, linhas), preco: lista });
-    const espera = corpo.firstElementChild;
-    if (entrada.nova || pacote || entrada.motivoCaso) espera.classList.add("motivoPrimeiro");
+    // O selo da Nova Consulta é a ilustração, que ainda vai chegar. Sem ela, o lugar espera em barra.
+    const simbolo = completar ? "brilho" : entrada.nova || pacote ? "" : entrada.simbolo || inicial?.simbolo || (lista ? "" : "busca");
     const voltar = entrada.voltar || (fixa ? () => mostrarObjetivos(p, null, entrada.motivoCaso) : () => buscar(chave, q, destaque));
-    gaveta.abrir({ titulo: completar ? "Completar Ficha" : inicial?.titulo || entrada.titulo || "Nova Consulta", apoio: inicial?.rotulo,
-      etapa: 0, selo: icone(completar ? "brilho" : entrada.simbolo || inicial?.simbolo || "busca"), corpo, pe, voltar: entrada.voltar });
+    const espera = gaveta.esperar({ nome: "Ficha e Consultas", etapa: 0, voltar: entrada.voltar,
+      titulo: completar ? "Completar Ficha" : inicial?.titulo || entrada.titulo || (entrada.nova || pacote || !lista ? "Nova Consulta" : undefined),
+      // "Para" e o nome vêm com a ficha. Até lá, o lugar deles espera em barra.
+      apoio: entrada.motivoCaso || entrada.nova || pacote ? null : inicial?.rotulo,
+      selo: simbolo ? icone(simbolo) : entrada.artes && fragmento(entrada.artes.cpf) });
+    // Estas abrem estreitas e com o cabeçalho compacto desde o clique.
+    if (entrada.nova || pacote || entrada.motivoCaso) espera.classList.add("motivoPrimeiro");
     try {
       // Ficha, catálogo, endereços e cadastro saem juntos. A prévia do cadastro
       // aceita só o id da ficha, e o documento vem da própria conta.
@@ -551,15 +533,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       if (chave === "rural") info.historico = info.historico?.filter(h => h.chave === "sigef_parcelas");
       await montar(info, espera);
     } catch (erro) {
-      if (!ativo(espera)) return;
-      espera.classList.remove("esqueletoGaveta");
-      espera.removeAttribute("aria-busy");
-      espera.textContent = erro.message;
-      const tentar = document.createElement("button");
-      tentar.className = "grande";
-      tentar.textContent = "Tentar Novamente";
-      tentar.onclick = () => escolher(entrada);
-      gaveta.pe(tentar);
+      gaveta.falhar(espera, erro.message, () => escolher(entrada));
     }
   }
 

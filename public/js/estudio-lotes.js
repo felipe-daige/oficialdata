@@ -1014,9 +1014,6 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     const id = Number(url.pathname.match(/^\/app\/consulta\/lote\/(\d+)\/?$/)?.[1]);
     const fonte = info.fonte || url.searchParams.get("fonte") || undefined;
     const pessoa = Number.isSafeInteger(info.pessoaId) && info.pessoaId > 0 ? "p:" + info.pessoaId : undefined;
-    const molde = document.createElement("template");
-    molde.innerHTML = esqueletoEstudio.resultado();
-    const espera = molde.content.firstElementChild;
     // O resultado salvo pode ter vindo de uma lista na própria gaveta.
     const voltar = info.voltar && (() => {
       if (aberto?.historico) {
@@ -1025,10 +1022,10 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
       }
       info.voltar();
     });
-    gaveta.abrir({ titulo: info.titulo || "Resultado da Consulta", selo: icone(info.simbolo || "busca"),
-      etapa: temDetalhe(info.familia) ? 2 : null, corpo: espera, voltar });
+    // O título é a conclusão da consulta, que só a leitura diz.
+    const espera = gaveta.esperar({ nome: "Resultado", etapa: temDetalhe(info.familia) ? 2 : null, voltar });
     if (voltar) gaveta.el.querySelector('[data-a="back"]').hidden = false;
-    const atual = () => espera.isConnected && gaveta.el.open && !gaveta.el.classList.contains("sai");
+    const atual = () => gaveta.vigente(espera);
     const leitura = new AbortController();
     const cancelar = () => leitura.abort();
     gaveta.el.addEventListener("gaveta:fechada", cancelar, { once: true });
@@ -1095,14 +1092,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
       } else gravar(id);
       exibir(lote, false, true);
     } catch {
-      if (!atual()) return;
-      espera.removeAttribute("aria-busy");
-      espera.textContent = "Não foi possível abrir o resultado desta consulta.";
-      const tentar = document.createElement("button");
-      tentar.className = "grande";
-      tentar.textContent = "Tentar Novamente";
-      tentar.onclick = () => verResultado({ ...info, url });
-      gaveta.pe(tentar);
+      gaveta.falhar(espera, "Não foi possível abrir o resultado desta consulta.", () => verResultado({ ...info, url }));
     } finally {
       clearTimeout(limite);
       gaveta.el.removeEventListener("gaveta:fechada", cancelar);

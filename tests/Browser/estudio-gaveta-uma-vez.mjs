@@ -30,9 +30,15 @@ try {
                 if (e.animationName === "gaveta-passo") window.deslizes++;
             }, true);
         }, tema);
+        // Enquanto retida, a rede só responde depois da foto da espera, por mais lenta que esteja a máquina.
+        let retida = null, soltar = () => {};
+        const reter = () => { retida = new Promise(ok => { soltar = () => { retida = null; ok(); }; }); };
+        const demorar = () => retida || new Promise(ok => setTimeout(ok, ATRASO));
         await p.route("**/*", async r => {
             const { pathname, searchParams } = new URL(r.request().url());
-            const lento = async json => { await new Promise(ok => setTimeout(ok, ATRASO)); return r.fulfill({ json }); };
+            const lento = async json => { await demorar(); return r.fulfill({ json }); };
+            // Na primeira vez, o módulo das consultas diretas também demora.
+            if (pathname === "/js/estudio-consultas-diretas.js") await demorar();
             if (/^\/(js|css|images|binary_files)\//.test(pathname)) return r.fulfill({ path: caminhoPublico(pathname) });
             if (pathname === base) return r.fulfill({ contentType: "text/html", body: html });
             if (pathname === base + "/inicio") return r.fulfill({ json: { casos: [], voltar: [], mudancas: [], atalhos: {} } });
@@ -41,6 +47,10 @@ try {
             if (pathname === base + "/consultas") return lento({ minimo: 10, itens: [
                 fonte("registradores_matricula", "Visualização da Matrícula"), fonte("registradores_certidao", "Certidão de Inteiro Teor")] });
             if (pathname === base + "/emolumentos") return lento({ SP: { previa: 7.62, medido_em: "2026-09-25", municipios: {} } });
+            if (pathname.endsWith("/consultas/lote/7/resultado")) return lento({
+                lote: { id: 7, final: true, manchete: "2 Pontos de Atenção", apoio: "Marina Teles Andrade", achados: 2, pessoas_atencao: 1 },
+                pessoas: [{ chave: "p:1", pessoa_id: 1, nome: "Marina Teles Andrade", documento: "52998224725", tipo: "PF", achados: [], assuntos: [] }],
+            });
             if (pathname.startsWith("/app/consulta/lote/") || pathname.includes("/consultas/lote/")) return lento({ success: false });
             return r.abort();
         });
@@ -52,8 +62,19 @@ try {
         async function atalho(chave, pronto) {
             if (await p.locator("[data-mais]").isVisible()) await p.click("[data-mais]");
             await p.evaluate(() => { window.selos = window.deslizes = 0; });
-            await p.click(`.inicioAtalho[data-atalho="${chave}"]`);
-            await gaveta.locator("[data-espera]").first().waitFor();
+            reter();
+            // Conta o que a rede já respondeu quando a espera aparece, e não o relógio, que varia com a máquina.
+            const chegou = await p.evaluate(k => new Promise(ok => {
+                const botao = document.querySelector(`.inicioAtalho[data-atalho="${k}"]`), inicio = performance.now();
+                new MutationObserver((_, vigia) => {
+                    if (!document.querySelector("dialog.gaveta[open] [data-espera]")) return;
+                    vigia.disconnect();
+                    ok(performance.getEntriesByType("resource").filter(r => r.startTime >= inicio && r.responseEnd
+                        && /estudio-consultas-diretas|\/app\//.test(r.name)).map(r => r.name));
+                }).observe(document.body, { childList: true, subtree: true });
+                botao.click();
+            }), chave);
+            if (chegou.length) falhas.push(`${chave}: abriu depois de ${chegou}`);
             await p.waitForTimeout(560);
             const texto = await gaveta.locator(".corpo").evaluate(el => {
                 const c = el.cloneNode(true);
@@ -63,12 +84,14 @@ try {
             if (/Buscando|Conferindo|Abrindo/.test(texto)) falhas.push(chave + ": espera em texto");
             await foto(chave + "-1");
             const topo = await gaveta.locator(".corpo").boundingBox();
+            soltar();
             await gaveta.locator(pronto).first().waitFor();
             await p.waitForTimeout(650);
             await foto(chave + "-2");
             const [selos, deslizes] = await contagem(), fim = await gaveta.locator(".corpo").boundingBox();
             console.log(width, tema, chave, { selos, deslizes, topo: fim.y - topo.y });
             if (selos !== 1 || deslizes > 1) falhas.push(`${chave}: selo ${selos}x, deslize ${deslizes}x`);
+            if (Math.abs(fim.width - topo.width) > 1) falhas.push(chave + ": a gaveta mudou de largura");
             if (Math.abs(fim.y - topo.y) > 1) falhas.push(chave + ": o corpo andou " + (fim.y - topo.y) + " px");
             assert.equal(await gaveta.locator("[data-espera]").count(), 0, chave);
         }
@@ -86,6 +109,34 @@ try {
         await atalho("previa", "#uf");
         await fechar();
         await atalho("matricula", "form#direct");
+        await fechar();
+        // Com o módulo já baixado, a segunda vez é igual.
+        await atalho("matricula", "form#direct");
+        await fechar();
+        // O título do Resultado só existe com os dados: até lá, o nome e o ícone são barras, e nada provisório aparece.
+        reter();
+        await p.evaluate(() => {
+            window.titulos = [];
+            new MutationObserver(() => {
+                const h2 = document.querySelector("dialog.gaveta[open] h2");
+                if (h2 && window.titulos.at(-1) !== h2.textContent) window.titulos.push(h2.textContent);
+            }).observe(document.body, { childList: true, subtree: true, characterData: true });
+            location.hash = "#consulta/7";
+        });
+        await gaveta.locator(".selo > .es-caixa").waitFor();
+        assert.equal(await gaveta.locator("h2 > .es-barra").count(), 1);
+        assert.equal(await gaveta.locator(".kick > .es-barra").count(), 1);
+        await p.waitForTimeout(560);
+        await foto("resultado-1");
+        const cabecalho = await gaveta.locator(".gt").boundingBox();
+        soltar();
+        await gaveta.locator(".resultadoPessoas").waitFor();
+        await p.waitForTimeout(900);
+        await foto("resultado-2");
+        assert.equal(await gaveta.locator(".gt .es-barra, .gt .es-caixa").count(), 0);
+        assert.equal(await gaveta.locator("h2").innerText(), "2 Pontos de Atenção");
+        assert.equal((await p.evaluate(() => window.titulos)).filter(t => !/^(Carregando|\d Pontos de Atenção)$/.test(t)).length, 0);
+        assert.ok(Math.abs((await gaveta.locator(".gt").boundingBox()).height - cabecalho.height) <= 1, "O cabeçalho andou");
         await fechar();
         assert.deepEqual(falhas, []);
         assert.deepEqual(erros, []);
