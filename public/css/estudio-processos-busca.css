@@ -84,7 +84,7 @@
     font-size: 17px;
     padding-inline: 0;
 }
-.lookupCase .primary {
+.lookupCase .odBotao.principal {
     font-size: 15px;
     padding: 11px 32px;
 }
@@ -92,8 +92,8 @@
     padding-left: 6px;
     gap: 18px;
 }
-.samples .textBtn {
-    font-size: 13px;
+.samples .odLink {
+    font-size: 14px;
 }
 .searchHelp {
     display: grid;
@@ -131,7 +131,7 @@
     margin-top: 0;
 }
 .searchResult p {
-    font-size: 13px;
+    font-size: 14px;
 }
 
 /* Adaptação ao espaço disponível. */
@@ -150,7 +150,7 @@
     }
     .searchBox .flex:not(.samples) button {
         padding: 6px 10px;
-        font-size: 13px;
+        font-size: 14px;
     }
     .searchBox .samples {
         gap: 5px 11px;
@@ -159,7 +159,7 @@
         padding-left: 11px;
         gap: 7px;
     }
-    .lookupCase .primary {
+    .lookupCase .odBotao.principal {
         padding: 10px 14px;
     }
     .searchHero {
@@ -167,7 +167,7 @@
         padding: 0;
     }
     .searchHero p {
-        font-size: 13px;
+        font-size: 14px;
     }
     .searchArt {
         display: none;
@@ -178,7 +178,7 @@
 }
 @media (max-width: 374px) {
     .searchBox .flex:not(.samples) button {
-        font-size: 12px;
+        font-size: 14px;
         padding: 6px;
     }
 }

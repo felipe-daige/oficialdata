@@ -253,7 +253,7 @@ try {
             }
 
             // CPF: acendem os dez atalhos que servem para pessoa, a Matrícula e a Checagem apagam.
-            const botaoBusca = p.locator("#quick .primary");
+            const botaoBusca = p.locator("#quick .odBotao.principal");
             const acesos = () => p.locator(".inicioAtalho.inicioAceso").evaluateAll(els => els.map(el => el.dataset.atalho));
             const apagados = () => p.locator(".inicioAtalho.inicioApagado").evaluateAll(els => els.map(el => el.dataset.atalho));
             await p.fill("#target", "123.456.789-09");
@@ -353,7 +353,7 @@ try {
             // Investigar abre a gaveta de Adicionar com o termo, como antes.
             await abrir();
             await p.fill("#target", "Marina");
-            await p.click("#quick .primary");
+            await p.click("#quick .odBotao.principal");
             assert.equal(await p.locator("dialog.gaveta[open] #findPerson").inputValue(), "Marina");
             await p.keyboard.press("Escape");
             await p.locator("dialog[open]").waitFor({ state: "detached" });

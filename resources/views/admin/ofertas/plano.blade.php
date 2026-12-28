@@ -206,7 +206,7 @@
         </fieldset>
     </form>
     @slot('rodape')
-        <button type="button" class="ac" data-fechar>Cancelar</button>
-        <button type="submit" class="bp" form="form-plano">Salvar plano</button>
+        <button type="button" class="odBotao" data-fechar>Cancelar</button>
+        <button type="submit" class="odBotao principal" form="form-plano">Salvar plano</button>
     @endslot
 @endcomponent

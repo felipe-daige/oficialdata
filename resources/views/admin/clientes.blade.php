@@ -21,9 +21,9 @@
         <input type="search" name="q" value="{{ $busca }}" placeholder="Buscar conta, CPF, CNPJ ou e-mail" aria-label="Buscar conta, CPF, CNPJ ou e-mail" autocomplete="off" enterkeyhint="search">
     </form>
 
-    <nav class="adm-filtros" id="clientes-filtros" aria-label="Recortes de contas">
+    <nav class="adm-filtros odPilulas" id="clientes-filtros" aria-label="Recortes de contas">
         @foreach ($filtros as $filtro)
-            <a class="adm-filtro" href="{{ $filtro['href'] }}" @if ($filtro['atual']) aria-current="true" @endif>{{ $filtro['rotulo'] }} <b>{{ number_format($filtro['contagem'], 0, ',', '.') }}</b></a>
+            <a class="odPilula" href="{{ $filtro['href'] }}" @if ($filtro['atual']) aria-current="true" @endif>{{ $filtro['rotulo'] }} <b>{{ number_format($filtro['contagem'], 0, ',', '.') }}</b></a>
         @endforeach
     </nav>
 
@@ -33,8 +33,8 @@
                 <div class="bt">
                     <span class="ib">@include('admin.partials.icone', ['nome' => 'equipe', 'tamanho' => 20])</span>
                     <h2 id="clientes-contas">Contas</h2>
-                    <a class="bp" href="{{ route('app.admin.clientes', ['gaveta' => 'criar-conta']) }}">@include('admin.partials.icone', ['nome' => 'mais', 'tamanho' => 18]) Criar conta</a>
-                    <a class="ac" href="{{ route('app.admin.clientes', ['gaveta' => 'analista']) }}">Analista de uso</a>
+                    <a class="odBotao principal" href="{{ route('app.admin.clientes', ['gaveta' => 'criar-conta']) }}">@include('admin.partials.icone', ['nome' => 'mais', 'tamanho' => 18]) Criar conta</a>
+                    <a class="odBotao" href="{{ route('app.admin.clientes', ['gaveta' => 'analista']) }}">Analista de uso</a>
                 </div>
                 @if ($busca !== '')
                     <div class="ln">
@@ -43,7 +43,7 @@
                             <span class="rt">Busca</span>
                             <span class="dd">{{ $busca }}</span>
                         </div>
-                        <a class="ac" href="{{ route('app.admin.clientes', $segmento === 'todas' ? [] : ['segmento' => $segmento]) }}">Limpar busca</a>
+                        <a class="odBotao" href="{{ route('app.admin.clientes', $segmento === 'todas' ? [] : ['segmento' => $segmento]) }}">Limpar busca</a>
                     </div>
                 @endif
                 @forelse ($linhas as $conta)
@@ -65,7 +65,7 @@
                         @if ($conta['bloqueada'])
                             <span class="chip rs">Bloqueada</span>
                         @endif
-                        <a class="ac" href="{{ $conta['ficha'] }}">Abrir ficha</a>
+                        <a class="odBotao" href="{{ $conta['ficha'] }}">Abrir ficha</a>
                     </div>
                 @empty
                     <p class="vazio">{{ $busca !== '' ? 'Nenhuma conta encontrada para esta busca.' : 'Nenhuma conta neste recorte.' }}</p>
@@ -73,15 +73,15 @@
                 @if ($pagina->lastPage() > 1)
                     <nav class="ln adm-paginas" aria-label="Páginas">
                         @if ($pagina->onFirstPage())
-                            <span class="ac" aria-disabled="true">Anterior</span>
+                            <span class="odBotao" aria-disabled="true">Anterior</span>
                         @else
-                            <a class="ac" href="{{ $pagina->previousPageUrl() }}" rel="prev">Anterior</a>
+                            <a class="odBotao" href="{{ $pagina->previousPageUrl() }}" rel="prev">Anterior</a>
                         @endif
                         <span class="rt">Página {{ $pagina->currentPage() }} de {{ $pagina->lastPage() }}</span>
                         @if ($pagina->hasMorePages())
-                            <a class="ac" href="{{ $pagina->nextPageUrl() }}" rel="next">Próxima</a>
+                            <a class="odBotao" href="{{ $pagina->nextPageUrl() }}" rel="next">Próxima</a>
                         @else
-                            <span class="ac" aria-disabled="true">Próxima</span>
+                            <span class="odBotao" aria-disabled="true">Próxima</span>
                         @endif
                     </nav>
                 @endif
@@ -100,7 +100,7 @@
                                 <span class="dd">{{ $pessoa['nome'] !== '' ? $pessoa['nome'] : $pessoa['email'] }}</span>
                                 <span class="rt">{{ $pessoa['email'] }} · cadastro em {{ $pessoa['cadastro'] }}, ainda sem conta</span>
                             </div>
-                            <a class="ac" href="{{ $pessoa['ficha'] }}">Abrir ficha</a>
+                            <a class="odBotao" href="{{ $pessoa['ficha'] }}">Abrir ficha</a>
                         </div>
                     @endforeach
                 </section>

@@ -22,7 +22,7 @@
                 <div class="bt">
                     <span class="ib">@include('admin.partials.icone', ['nome' => 'equipe'])</span>
                     <h2>Assinaturas</h2>
-                    <button class="ac" data-abrir="assinaturas">Ver todas</button>
+                    <button class="odBotao" data-abrir="assinaturas">Ver todas</button>
                 </div>
                 @forelse (array_slice($mrr['grupos'][AuditoriaReceitaService::CLASSE_CLIENTE]['linhas'], 0, 8) as $assinatura)
                     <div class="ln">
@@ -32,14 +32,14 @@
                             <span class="rt">{{ $assinatura['plano'] }}, {{ Dinheiro::brl($assinatura['valor']) }} por mês</span>
                         </div>
                         <span class="chip ok">Em dia</span>
-                        <a class="ac" href="{{ route('app.admin.cliente', $assinatura['user_id']) }}">Abrir ficha</a>
+                        <a class="odBotao" href="{{ route('app.admin.cliente', $assinatura['user_id']) }}">Abrir ficha</a>
                     </div>
                 @empty
                     <p class="vazio">Nenhuma assinatura pagante ativa.</p>
                 @endforelse
                 <div class="ln">
                     <div class="tx"><span class="rt">Receita mensal recorrente</span><span class="dd">{{ Dinheiro::brl($mrr['total']) }}</span></div>
-                    <a class="ac" href="{{ route('app.admin.dinheiro', ['gaveta' => 'analytics']) }}">Ver analytics</a>
+                    <a class="odBotao" href="{{ route('app.admin.dinheiro', ['gaveta' => 'analytics']) }}">Ver analytics</a>
                 </div>
             </section>
 
@@ -47,7 +47,7 @@
                 <div class="bt">
                     <span class="ib">@include('admin.partials.icone', ['nome' => 'doc'])</span>
                     <h2>Notas fiscais</h2>
-                    <a class="ac" href="{{ route('app.admin.dinheiro', ['gaveta' => 'notas-fiscais']) }}">Ver todas</a>
+                    <a class="odBotao" href="{{ route('app.admin.dinheiro', ['gaveta' => 'notas-fiscais']) }}">Ver todas</a>
                 </div>
                 @forelse ($pagamentos as $pagamento)
                     @include('admin.partials.nota-pagamento')
@@ -84,13 +84,13 @@
                             @elseif ($tipo === 'posPago')
                                 <strong>{{ Dinheiro::brl($provedor['atual']['ledger_total']) }}</strong>
                             @endif
-                            <button class="ac" data-abrir="caixa-{{ $tipo }}-{{ $provedor['provedor'] }}">{{ $acao }}</button>
+                            <button class="odBotao" data-abrir="caixa-{{ $tipo }}-{{ $provedor['provedor'] }}">{{ $acao }}</button>
                         </div>
                     @endforeach
                 @endforeach
                 <div class="ln">
-                    <button class="ac" data-abrir="custo-provedor">Lançar custo</button>
-                    <a class="ac" href="{{ route('app.admin.dinheiro', ['gaveta' => 'custos']) }}">Custos e margens</a>
+                    <button class="odBotao" data-abrir="custo-provedor">Lançar custo</button>
+                    <a class="odBotao" href="{{ route('app.admin.dinheiro', ['gaveta' => 'custos']) }}">Custos e margens</a>
                 </div>
             </section>
         </aside>
@@ -112,7 +112,7 @@
                             <p class="rt">{{ str_replace([" \u{00B7} ", "\u{2014}"], [', ', ','], $sinal) }}</p>
                         @endforeach
                         @if ($assinatura['user_id'])
-                            <a class="ac" href="{{ route('app.admin.cliente', $assinatura['user_id']) }}">Abrir ficha</a>
+                            <a class="odBotao" href="{{ route('app.admin.cliente', $assinatura['user_id']) }}">Abrir ficha</a>
                         @endif
                     </article>
                 @empty
@@ -158,7 +158,7 @@
             <label>Valor (R$)<input name="custo_reais" type="number" step="0.01" min="0.01" max="999999.99" required value="{{ old('custo_reais') }}"></label>
             <label>Data<input name="data" type="date" required max="{{ HoraBr::agora('Y-m-d') }}" value="{{ old('data', HoraBr::agora('Y-m-d')) }}"></label>
             <label>Descrição<input name="descricao" maxlength="112" required value="{{ old('descricao') }}"></label>
-            <button class="bp" type="submit">Registrar custo</button>
+            <button class="odBotao principal" type="submit">Registrar custo</button>
         </form>
     @endcomponent
 @endpush

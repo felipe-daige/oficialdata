@@ -149,7 +149,7 @@ function personTop() {
         : [p.doc, count(p.total, "processo", "processos"), p.tracked + " Seguindo"].filter(Boolean).join(", ");
     const marca = sem ? ico("users") : avatar(p.type || "") || ico("identidade");
     const ficha = p.profile
-        ? `<a class="secondary" href="/app/investigacao/estudio#perfil/${Number(p.profile)}">${i("open")}Abrir Ficha</a>` : "";
+        ? `<a class="odBotao" href="/app/investigacao/estudio#perfil/${Number(p.profile)}">${i("open")}Abrir Ficha</a>` : "";
     return `<section class="surface personTop" aria-label="${esc(personTitle(p))}">${marca}
         <div class="grow"><h2 title="${esc(personTitle(p))}">${esc(personTitle(p))}</h2><small>${esc(detalhe)}</small></div>
         <div class="flex">${ficha}${ib("cross", "Ver todos os processos", "selectFolder(-1)")}</div></section>`;
@@ -249,7 +249,7 @@ function furtherSearch() {
         return sectionData.found
             ? ""
             : btn("Verificar cobertura e preço", "EstudioAlvos.abrir({tipo:'processo',valor:view.q})", "primary", "busca");
-    return `<form method="post" action="${endpoint}/busca"><input type="hidden" name="_token" value="${esc($("meta[name=csrf-token]").content)}"><input type="hidden" name="termo" value="${esc(view.q)}"><button class="primary">${i("court")}Buscar nos tribunais</button></form>`;
+    return `<form method="post" action="${endpoint}/busca"><input type="hidden" name="_token" value="${esc($("meta[name=csrf-token]").content)}"><input type="hidden" name="termo" value="${esc(view.q)}"><button class="odBotao principal">${i("court")}Buscar nos tribunais</button></form>`;
 }
 function searchView(espera) {
     const mode = searches[view.type];
@@ -267,7 +267,7 @@ function searchView(espera) {
          ),
      )
      .join("")}</div>
- <form class="lookupCase" onsubmit="event.preventDefault();runSearch(this.term.value)">${i("busca")}<input type="search" name="term" id="term" oninput="this.setCustomValidity('');view.draft=this.value" required maxlength="90" aria-label="${mode}" placeholder="${mode}" value="${esc(view.draft ?? view.q)}"><button class="primary">Buscar</button></form></div>
+ <form class="lookupCase" onsubmit="event.preventDefault();runSearch(this.term.value)">${i("busca")}<input type="search" name="term" id="term" oninput="this.setCustomValidity('');view.draft=this.value" required maxlength="90" aria-label="${mode}" placeholder="${mode}" value="${esc(view.draft ?? view.q)}"><button class="odBotao principal">Buscar</button></form></div>
  <small>Buscar na carteira é grátis. Confira os valores antes de confirmar uma consulta externa.</small>
  </section>
  ${
@@ -299,7 +299,7 @@ function sourceRow(s, k, amount) {
     const status = sourceStatuses[sourceStatus(s)];
     const quantity = count(amount, "processo", "processos");
     const link = amount
-        ? `<button type="button" class="textBtn" onclick="viewSource(${k})" aria-label="Ver ${quantity} na carteira de ${esc(bar ? registration : name + ", " + detail + ", " + coverage)}">${quantity}${i("arrow")}</button>`
+        ? `<button type="button" class="odLink" onclick="viewSource(${k})" aria-label="Ver ${quantity} na carteira de ${esc(bar ? registration : name + ", " + detail + ", " + coverage)}">${quantity}${i("arrow")}</button>`
         : "<small>Sem processos</small>";
     return `<tr>
         <th scope="row"><div class="sourceIdentity">
@@ -341,7 +341,7 @@ function sourcesView(espera) {
         return n ? count(n, label, label + "s") : "";
     }).filter(Boolean).join(", ");
     const toggle = (key, label) =>
-        `<button type="button" data-focus="sources-${key}" aria-pressed="${key === (bars ? "oab" : "people")}"
+        `<button type="button" class="odPilula" data-focus="sources-${key}" aria-pressed="${key === (bars ? "oab" : "people")}"
              aria-controls="sourceList" onclick="view.type='${key}';view.pageSources=1;refresh(true)">${label}${espera ? esProcessos.barra(18) : countLabel(groups[key])}</button>`;
     const actionStyle = indices.length ? "secondary" : "primary";
     const manage = bars
@@ -351,9 +351,9 @@ function sourcesView(espera) {
         <h1 class="barTitle">${bars ? oabMark() : ico("users")}Acompanhamentos</h1>
         <div class="sourceActions">
             ${manage}
-            <a class="${indices.length ? "primary" : "secondary"}" href="/app/processos/avisos">${i("bell")}Configurar avisos</a>
+            <a class="odBotao${indices.length ? " principal" : ""}" href="/app/processos/avisos">${i("bell")}Configurar avisos</a>
         </div>
-        <div class="switch sourceTabs" role="group" aria-label="Tipo de Acompanhamento">
+        <div class="odPilulas sourceTabs" role="group" aria-label="Tipo de Acompanhamento">
             ${toggle("oab", oabMark() + '<span><span class="sourceLong">Inscrições </span>OAB</span>')}
             ${toggle("people", "Pessoas e Empresas")}
         </div>

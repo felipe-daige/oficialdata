@@ -33,7 +33,7 @@
                 <div class="bt">
                     <span class="ib">@include('admin.partials.icone', ['nome' => 'estrela', 'tamanho' => 20])</span>
                     <h2 id="ofertas-planos">Planos</h2>
-                    <a class="ac" href="{{ route('app.admin.ofertas', ['gaveta' => 'comparativo']) }}">Comparar planos</a>
+                    <a class="odBotao" href="{{ route('app.admin.ofertas', ['gaveta' => 'comparativo']) }}">Comparar planos</a>
                 </div>
                 @foreach ($planos as $linha)
                     <div class="ln">
@@ -46,7 +46,7 @@
                             <span class="chip ci">Inativo</span>
                         @endunless
                         <span class="adm-valor">{{ $linha['preco'] }}</span>
-                        <a class="ac" href="{{ route('app.admin.ofertas', ['plano' => $linha['plano']->id]) }}" aria-label="Editar o plano {{ $linha['plano']->nome }}">Editar</a>
+                        <a class="odBotao" href="{{ route('app.admin.ofertas', ['plano' => $linha['plano']->id]) }}" aria-label="Editar o plano {{ $linha['plano']->nome }}">Editar</a>
                     </div>
                 @endforeach
                 @if ($planosInternos->isNotEmpty())
@@ -72,8 +72,8 @@
                         <span class="dd">{{ $totalKits === 1 ? '1 kit' : $totalKits.' kits' }}</span>
                         <span class="rt">Pacotes de consultas prontos na tela de consultar</span>
                     </div>
-                    <a class="ac" data-abrir="kits" href="{{ route('app.admin.ofertas', ['gaveta' => 'kits']) }}">Abrir</a>
-                    <a class="bp" href="{{ route('app.admin.ofertas', ['kit' => 'novo']) }}">@include('admin.partials.icone', ['nome' => 'mais', 'tamanho' => 18]) Criar</a>
+                    <a class="odBotao" data-abrir="kits" href="{{ route('app.admin.ofertas', ['gaveta' => 'kits']) }}">Abrir</a>
+                    <a class="odBotao principal" href="{{ route('app.admin.ofertas', ['kit' => 'novo']) }}">@include('admin.partials.icone', ['nome' => 'mais', 'tamanho' => 18]) Criar</a>
                 </div>
             </section>
 
@@ -88,8 +88,8 @@
                         <span class="dd">{{ $totalPerguntas === 1 ? '1 pergunta' : $totalPerguntas.' perguntas' }} e {{ $totalPautas === 1 ? '1 pauta' : $totalPautas.' pautas' }}</span>
                         <span class="rt">Roteiros de pergunta para a Clara e relatórios</span>
                     </div>
-                    <a class="ac" data-abrir="perguntas" href="{{ route('app.admin.ofertas', ['gaveta' => 'perguntas']) }}">Abrir</a>
-                    <a class="bp" href="{{ route('app.admin.ofertas', ['pergunta' => 'novo']) }}">@include('admin.partials.icone', ['nome' => 'mais', 'tamanho' => 18]) Criar</a>
+                    <a class="odBotao" data-abrir="perguntas" href="{{ route('app.admin.ofertas', ['gaveta' => 'perguntas']) }}">Abrir</a>
+                    <a class="odBotao principal" href="{{ route('app.admin.ofertas', ['pergunta' => 'novo']) }}">@include('admin.partials.icone', ['nome' => 'mais', 'tamanho' => 18]) Criar</a>
                 </div>
             </section>
         </div>
@@ -110,7 +110,7 @@
                         @if ($p['override'] !== null)
                             <span class="chip at">Customizado</span>
                         @endif
-                        <button type="button" class="ac" data-abrir="parametro-{{ $chave }}" aria-label="Editar {{ $p['rotulo'] }}">Editar</button>
+                        <button type="button" class="odBotao" data-abrir="parametro-{{ $chave }}" aria-label="Editar {{ $p['rotulo'] }}">Editar</button>
                     </div>
                 @endforeach
                 <div class="ln">
@@ -144,13 +144,13 @@
                             <span class="dd">{{ $material['rotulo'] }}</span>
                             <span class="rt">{{ ($material['arquivo']['tipo'] ?? 'pdf') === 'video' ? 'MP4' : 'PDF' }}, de {{ $material['arquivo']['modificado_em']->timezone('America/Sao_Paulo')->format('d/m/Y') }}</span>
                         </div>
-                        <a class="ac" href="{{ route('app.marketing.materiais.baixar', ['arquivo' => $material['arquivo']['caminho']]) }}" aria-label="Baixar {{ $material['rotulo'] }}">Baixar</a>
+                        <a class="odBotao" href="{{ route('app.marketing.materiais.baixar', ['arquivo' => $material['arquivo']['caminho']]) }}" aria-label="Baixar {{ $material['rotulo'] }}">Baixar</a>
                     </div>
                 @empty
                     <p class="vazio">Nenhum material gerado ainda.</p>
                 @endforelse
                 <div class="ln">
-                    <a class="ac" href="{{ route('app.marketing.materiais') }}">Gerar e ver versões anteriores</a>
+                    <a class="odBotao" href="{{ route('app.marketing.materiais') }}">Gerar e ver versões anteriores</a>
                 </div>
             </section>
         </aside>

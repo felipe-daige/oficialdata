@@ -50,7 +50,7 @@
                 @endforeach
             </div>
             <div class="adm-acoes">
-                <button type="button" class="ac" onclick="var l=document.getElementById('pauta-linhas');l.appendChild(l.lastElementChild.cloneNode()).value=''">@include('admin.partials.icone', ['nome' => 'mais', 'tamanho' => 18]) Adicionar linha</button>
+                <button type="button" class="odBotao" onclick="var l=document.getElementById('pauta-linhas');l.appendChild(l.lastElementChild.cloneNode()).value=''">@include('admin.partials.icone', ['nome' => 'mais', 'tamanho' => 18]) Adicionar linha</button>
             </div>
             <span class="adm-ajuda">Linhas em branco são ignoradas.</span>
         </fieldset>
@@ -74,12 +74,12 @@
             <form method="POST" action="{{ route('app.admin.perguntas.pautas.destroy', $pauta->id) }}" data-confirmar="Excluir a pauta {{ $pauta->rotulo }}?">
                 @csrf
                 <input type="hidden" name="_gaveta" value="{{ $g }}">
-                <button type="submit" class="ac perigo">Excluir pauta</button>
+                <button type="submit" class="odBotao perigo">Excluir pauta</button>
             </form>
         </div>
     @endunless
     @slot('rodape')
-        <a class="ac" href="{{ route('app.admin.ofertas', ['gaveta' => 'perguntas']) }}">Cancelar</a>
-        <button type="submit" class="bp" form="form-pauta">Salvar pauta</button>
+        <a class="odBotao" href="{{ route('app.admin.ofertas', ['gaveta' => 'perguntas']) }}">Cancelar</a>
+        <button type="submit" class="odBotao principal" form="form-pauta">Salvar pauta</button>
     @endslot
 @endcomponent

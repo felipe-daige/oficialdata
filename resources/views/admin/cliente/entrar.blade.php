@@ -7,7 +7,7 @@
         @include('admin.cliente.motivo', ['gaveta' => 'entrar'])
     </form>
     @slot('rodape')
-        <button type="button" class="ac" data-fechar>Cancelar</button>
-        <button type="submit" class="bp" form="form-entrar">Entrar como cliente</button>
+        <button type="button" class="odBotao" data-fechar>Cancelar</button>
+        <button type="submit" class="odBotao principal" form="form-entrar">Entrar como cliente</button>
     @endslot
 @endcomponent

@@ -20,6 +20,8 @@ tags: [plataforma, design-system]
 | Letras | Archivo. Tela `--studio-title` 28/22, `--od-numero` 32/28, `--od-bloco` 18, `--od-dado` e `--od-texto` 16, `--od-apoio` 14 px. Pesos 400, 600 e 700, com 500 na aba e pílula escolhidas. |
 | Movimento | `--mov-rapido` 120 ms para toque, `--mov-medio` 200 ms para seleção, `--mov-lento` 280 ms para entrada, `--mov-saida` 180 ms e `--mov-curva`. Durações zeradas com movimento reduzido. |
 
+- [x] 27/12/2026 | Início, Casos, Resumo, Consultas, Processos, gavetas e Admin novo adotam a família od nos controles de ação e seleção.
+
 ## Linhas de Dado, Cartões e Chips do Estúdio
 
 - [x] Em 27/12/2026, o Resumo do Caso passou a usar os três formatos de `public/css/estudio-base.css`.

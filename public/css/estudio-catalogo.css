@@ -1,6 +1,7 @@
 * {
   box-sizing: border-box;
 }
+.surface > main { margin-left: 0; display: block; height: auto; }
 .surface {
   --page: #f6f8fc;
   --paper: white;
@@ -53,7 +54,7 @@ button {
   border: 0;
   cursor: pointer;
   padding: 0;
-  font-weight: 560;
+  font-weight: 600;
   border-radius: 10px;
   min-height: 40px;
 }
@@ -66,7 +67,7 @@ textarea:focus-visible {
   outline: 3px solid var(--link, var(--accent));
   outline-offset: 2px;
 }
-button:disabled {
+button:disabled:not(.odBotao, .odPilula) {
   cursor: default;
 }
 h1,
@@ -79,7 +80,7 @@ h1 {
   font-size: 30px;
   line-height: 1.13;
   letter-spacing: -0.045em;
-  font-weight: 690;
+  font-weight: 700;
 }
 h2 {
   font-size: 19px;
@@ -91,13 +92,13 @@ h3 {
 }
 strong,
 b {
-  font-weight: 620;
+  font-weight: 600;
 }
 small,
 .muted {
   font-size: 14px;
   color: var(--tinta-suave, var(--muted));
-  font-weight: 425;
+  font-weight: 400;
 }
 small {
   display: block;
@@ -205,7 +206,7 @@ textarea::placeholder {
   padding: 4px 9px;
   background: var(--fundo, var(--soft));
   color: var(--tinta-fraca, var(--muted));
-  font-weight: 510;
+  font-weight: 600;
   white-space: nowrap;
 }
 main {
@@ -221,33 +222,8 @@ main {
   color: var(--link, var(--accent));
   padding: 0 6px;
 }
-.primary, .selected .add, .selected .check {
+.selected .add, .selected .check {
   --blue: #1659d6;
-}
-.primary {
-  background: var(--acao, var(--blue));
-  color: var(--on-acao, #fff);
-  min-height: 48px;
-  padding: 0 17px;
-  border-radius: 11px;
-  font-size: 16px;
-  font-weight: 600;
-}
-.primary:hover {
-  background: var(--acao-hover, #0e49ba);
-}
-.primary:disabled {
-  background: var(--fundo, var(--soft));
-  color: var(--tinta-suave, var(--muted));
-  border: 1px solid var(--pauta, var(--border));
-}
-.linebtn {
-  padding: 0 13px;
-  min-height: 42px;
-  background: var(--folha, var(--paper));
-  border: 1px solid var(--pauta, var(--border));
-  color: var(--tinta, var(--ink));
-  box-shadow: var(--shadow);
 }
 .columns {
   display: grid;
@@ -264,24 +240,6 @@ main {
   margin: 16px 0;
   overflow-x: auto;
   scrollbar-width: none;
-}
-.filters button {
-  white-space: nowrap;
-  border-radius: 24px;
-  padding: 0 13px;
-  min-height: 37px;
-  border: 1px solid var(--pauta, var(--border));
-  color: var(--tinta-suave, var(--muted));
-  background: var(--folha, var(--paper));
-}
-.filters button.active {
-  background: var(--tinta, var(--ink));
-  color: var(--folha, var(--paper));
-  border-color: var(--tinta, var(--ink));
-}
-.filters button:hover:not(.active) {
-  color: var(--link, var(--accent));
-  border-color: var(--link, var(--accent));
 }
 .panel {
   background: var(--folha, var(--paper));
@@ -327,7 +285,7 @@ main {
 }
 .service .price {
   font-size: 15px;
-  font-weight: 590;
+  font-weight: 600;
   text-align: right;
   white-space: nowrap;
 }
@@ -477,11 +435,11 @@ main {
   border-top: 1px solid var(--pauta, var(--border));
 }
 .amount {
-  font-weight: 680;
+  font-weight: 700;
   font-size: 22px;
   letter-spacing: -0.04em;
 }
-.bottom .primary {
+.bottom .odBotao.principal {
   margin-top: 12px;
 }
 .pickLinks {
@@ -508,7 +466,7 @@ main {
   text-align: center;
   color: var(--tinta-suave, var(--muted));
 }
-.empty .primary {
+.empty .odBotao.principal {
   margin-top: 13px;
 }
 .mobile {
@@ -596,7 +554,7 @@ main {
   display: block;
   color: var(--tinta-fraca, var(--muted));
   margin: 17px 0 6px;
-  font-weight: 560;
+  font-weight: 600;
 }
 textarea {
   resize: vertical;
@@ -667,9 +625,6 @@ textarea {
   .wrap {
     padding-inline: 24px;
   }
-  .filters button {
-    padding-inline: 10px;
-  }
   .service {
     gap: 12px;
     padding-inline: 14px;
@@ -718,7 +673,7 @@ textarea {
     z-index: 3;
     box-shadow: 0 -5px 16px #14274408;
   }
-  .cart .primary {
+  .cart .odBotao.principal {
     font-size: 15px;
     min-height: 46px;
     padding: 0 13px;
@@ -745,9 +700,6 @@ textarea {
   .filters {
     margin: 12px -16px;
     padding: 0 16px;
-  }
-  .filters button {
-    min-height: 39px;
   }
   h1 {
     font-size: 26px;
@@ -816,7 +768,7 @@ textarea {
   .head .field input {
     font-size: 16px;
   }
-  .cart .primary svg {
+  .cart .odBotao.principal svg {
     display: none;
   }
 }
@@ -842,7 +794,7 @@ textarea {
   .cart {
     padding-inline: 10px;
   }
-  .cart .primary {
+  .cart .odBotao.principal {
     font-size: 14px;
     padding-inline: 8px;
   }
@@ -859,9 +811,6 @@ textarea {
 
 .filters .allcats {
   display: none;
-}
-.filters button {
-  padding-inline: 11px;
 }
 .filters .allcats svg {
   width: 15px;
@@ -913,7 +862,7 @@ textarea {
   .bottom {
     padding-block: 13px;
   }
-  .bottom .primary {
+  .bottom .odBotao.principal {
     margin-top: 8px;
   }
   .bottom .mini {
@@ -969,9 +918,6 @@ textarea {
   .filters .f7 {
     display: none;
   }
-  .filters button {
-    padding-inline: 10px;
-  }
   .filters {
     gap: 6px;
   }
@@ -993,9 +939,6 @@ textarea {
   .filters .f3 {
     display: none;
   }
-  .filters button {
-    padding-inline: 11px;
-  }
   .filters .allcats {
     margin-left: auto;
   }
@@ -1015,10 +958,6 @@ textarea {
   .filters {
     justify-content: space-between;
   }
-  .filters button {
-    flex: 1;
-    padding-inline: 6px;
-  }
   .filters .allcats {
     flex: 1.4;
   }
@@ -1027,9 +966,6 @@ textarea {
   }
   .filters {
     gap: 5px;
-  }
-  .filters button {
-    font-size: 14px;
   }
   .title {
     margin: 14px 0;
@@ -1071,7 +1007,7 @@ textarea {
   text-align: left;
   font-size: 14px;
   line-height: 1.24;
-  font-weight: 510;
+  font-weight: 600;
   border-radius: 6px;
   letter-spacing: -0.02em;
 }
@@ -1086,7 +1022,7 @@ textarea {
 }
 .peek.emptyPeek {
   color: var(--tinta-suave, var(--muted));
-  font-weight: 420;
+  font-weight: 400;
 }
 .peek svg,
 .pastLink svg {
@@ -1114,11 +1050,11 @@ button.peek:hover,
 }
 .pastLink span {
   color: var(--tinta-fraca, var(--muted));
-  font-weight: 430;
+  font-weight: 400;
 }
 .pastLink b {
   margin-left: 4px;
-  font-weight: 560;
+  font-weight: 600;
 }
 .svc .service.hasPast .name small {
   height: 20px;
@@ -1227,7 +1163,7 @@ button.peek:hover,
   .order .bottom {
     padding-block: 6px 10px;
   }
-  .order .bottom .primary {
+  .order .bottom .odBotao.principal {
     min-height: 42px;
     margin-top: 4px;
   }
@@ -1317,10 +1253,6 @@ button.peek:hover,
 .filters .openFilters {
   margin-left: auto;
 }
-.filters .openFilters.chosenCat {
-  color: var(--link, var(--accent));
-  background: var(--acao-suave, var(--tint));
-}
 .filters .openFilters svg {
   width: 17px;
 }
@@ -1368,7 +1300,7 @@ button.peek:hover,
 .state {
   font-size: 14px;
   color: var(--tinta-fraca, var(--muted));
-  font-weight: 510;
+  font-weight: 600;
 }
 .svc .service.hasPast small {
   margin-top: 3px;
@@ -1451,15 +1383,8 @@ button.peek:hover,
   .pastLink b {
     margin-left: auto;
   }
-  .filters button {
-    padding-inline: 8px;
-  }
 }
 @media (max-width: 370px) {
-  .filters button {
-    padding-inline: 5px;
-    gap: 4px;
-  }
   .filters .openFilters svg {
     display: none;
   }
@@ -1571,7 +1496,7 @@ button.peek:hover,
   box-shadow: 0 -5px 16px #00173b06;
   background: var(--folha, var(--paper));
 }
-#drawer .dfoot .primary {
+#drawer .dfoot .odBotao.principal {
   min-height: 50px;
 }
 #drawer .dfoot .text.full {
@@ -1580,7 +1505,7 @@ button.peek:hover,
 #drawer .dfoot .between {
   margin: 0 0 12px;
   font-size: 15px;
-  font-weight: 530;
+  font-weight: 600;
 }
 #drawer .dfoot .amount {
   font-size: 24px;
@@ -1639,7 +1564,7 @@ button.peek:hover,
   justify-content: space-between;
   gap: 8px;
   font-size: 15px;
-  font-weight: 625;
+  font-weight: 600;
 }
 #drawer .caption:first-child {
   margin-top: 0;
@@ -1659,7 +1584,7 @@ button.peek:hover,
   padding: 4px 8px;
   border-radius: 7px;
   font-size: 14px;
-  font-weight: 560;
+  font-weight: 600;
 }
 #drawer .pill svg {
   width: 15px;
@@ -1672,22 +1597,6 @@ button.peek:hover,
   gap: 3px;
   border-radius: 12px;
   margin: 10px 0 16px;
-}
-#drawer .segment button {
-  min-width: 0;
-  flex: 1;
-  min-height: 37px;
-  font-size: 14px;
-  color: var(--tinta-suave, var(--muted));
-  border-radius: 9px;
-}
-#drawer .segment button[aria-pressed="true"] {
-  color: var(--link, var(--accent));
-  background: var(--folha, var(--paper));
-  box-shadow: 0 1px 5px #10274414;
-}
-#drawer .segment button:hover {
-  color: var(--link, var(--accent));
 }
 #drawer .record {
   padding: 0;
@@ -1802,11 +1711,11 @@ button.peek:hover,
   line-height: 1.32;
 }
 #drawer .source .price {
-  font-weight: 615;
+  font-weight: 600;
   font-size: 15px;
 }
 #drawer .source .price small {
-  font-weight: 460;
+  font-weight: 400;
   margin: 0;
 }
 #drawer .source .round {
@@ -1908,7 +1817,7 @@ button.peek:hover,
 }
 #drawer .fact > b {
   text-align: right;
-  font-weight: 550;
+  font-weight: 600;
 }
 #drawer .fact svg {
   width: 17px;
@@ -1978,10 +1887,10 @@ button.peek:hover,
 #drawer .dbody :focus-visible {
   outline-offset: 1px;
 }
-#drawer .dfoot .primary:disabled {
+#drawer .dfoot .odBotao.principal:disabled {
   color: var(--tinta-suave, var(--muted));
   opacity: 1;
-  font-weight: 500;
+  font-weight: 600;
 }
 #drawer .sr {
   position: absolute;
@@ -2042,9 +1951,6 @@ button.peek:hover,
   }
 }
 @media (max-width: 375px) {
-  #drawer .segment button {
-    font-size: 14px;
-  }
   #drawer .record .person {
     padding-bottom: 43px;
   }
@@ -2095,7 +2001,7 @@ button.peek:hover,
 #drawer .serviceIntro .caption {
   margin: 0 0 8px;
   color: var(--tinta-suave, var(--muted));
-  font-weight: 510;
+  font-weight: 600;
 }
 #drawer .serviceIntro p {
   margin-bottom: 0;
@@ -2110,7 +2016,7 @@ button.peek:hover,
   min-height: 42px;
 }
 #drawer .note b {
-  font-weight: 620;
+  font-weight: 600;
 }
 #drawer .dtop h2:focus {
   outline: 0;
@@ -2145,7 +2051,7 @@ button.peek:hover,
   gap: 8px;
 }
 #shortcuts {
-  font-weight: 540;
+  font-weight: 600;
   color: var(--tinta-fraca, var(--muted));
   gap: 5px;
 }
@@ -2333,7 +2239,7 @@ button.peek:hover,
   justify-content: center;
   gap: 6px;
   color: var(--link, var(--accent));
-  font-weight: 550;
+  font-weight: 600;
   text-decoration: none;
   min-height: 40px;
 }
@@ -2351,7 +2257,7 @@ button.peek:hover,
 #drawer .dbody .full {
   width: 100%;
 }
-#drawer .primary {
+#drawer .odBotao.principal {
   color: var(--on-acao, #fff);
 }
 #people .peek span {
@@ -2406,12 +2312,12 @@ button.peek:hover,
     overflow: hidden;
   }
   #target b { font-size: 16px; }
-  #target small { margin-top: 2px; font-size: 14px; color: var(--tinta-fraca, var(--muted)); font-weight: 450; }
+  #target small { margin-top: 2px; font-size: 14px; color: var(--tinta-fraca, var(--muted)); font-weight: 400; }
   #target .openList {
     display: flex;
     align-items: center;
     gap: 2px;
-    font-weight: 650;
+    font-weight: 600;
     color: var(--link, var(--accent));
     font-size: 14px;
     flex: none;
@@ -2429,7 +2335,6 @@ button.peek:hover,
   }
   #drawer[data-view="pick"] .dbody { padding-top: 0; scroll-padding-top: 132px; }
   #drawer .pickTools .segment { margin: 10px 0 0; }
-  #drawer .pickTools .segment button { min-height: 42px; }
   #drawer .pickTools + .caption { margin-block: 2px; }
   #drawer .pickTools + .caption button { min-height: 44px; }
   #drawer .field input { font-size: 16px; }
@@ -2450,7 +2355,7 @@ button.peek:hover,
 }
 #archive a {
   color: var(--link, var(--accent));
-  font-weight: 580;
+  font-weight: 600;
   text-decoration: none;
 }
 #archive a:focus-visible { outline: 2px solid var(--link, var(--accent)); outline-offset: 2px; }
@@ -2520,7 +2425,7 @@ button.peek:hover,
 .archiveIdentity small {
   color: var(--tinta-fraca, var(--muted));
   font-size: 14px;
-  font-weight: 480;
+  font-weight: 400;
   font-variant-numeric: tabular-nums;
   margin-top: 3px;
   display: block;
@@ -2551,7 +2456,7 @@ button.peek:hover,
 .archiveMore[open] summary span:first-child { display: none; }
 .archiveMore[open] summary svg { transform: rotate(180deg); }
 .archiveMeta { margin: 4px 0 6px; flex-wrap: wrap; gap: 4px 12px; }
-.archiveMeta span { gap: 6px; font-weight: 560; color: var(--tinta-fraca, var(--muted)); }
+.archiveMeta span { gap: 6px; font-weight: 600; color: var(--tinta-fraca, var(--muted)); }
 .archiveMeta .multi {
   background: var(--acao-suave, var(--tint));
   color: var(--link, var(--accent));
@@ -2574,7 +2479,7 @@ button.peek:hover,
 .archiveResult .mark img { max-width: 90%; }
 .archiveResult .mark.square img { max-width: 34px; }
 .archiveResult b { display: block; color: var(--tinta, var(--ink)); font-size: 16px; }
-.archiveResult small { display: block; font-size: 14px; margin-top: 3px; font-weight: 460; }
+.archiveResult small { display: block; font-size: 14px; margin-top: 3px; font-weight: 400; }
 .archiveResult small:not(.warn) { color: var(--tinta-fraca, var(--muted)); }
 .archiveResult:hover b { color: var(--link, var(--accent)); }
 .archiveResult > svg { width: 18px; flex: none; }
@@ -2722,7 +2627,7 @@ od-paginacao { --blue: var(--link, var(--accent)); --edge: var(--pauta, var(--bo
     content: attr(data-dica);
     visibility: hidden;
     grid-area: 2 / 1;
-    font-weight: 425;
+    font-weight: 400;
     min-height: 1lh;
   }
   .es-servico .es-texto > :last-child { grid-area: 2 / 1; }
@@ -2755,7 +2660,7 @@ od-paginacao { --blue: var(--link, var(--accent)); --edge: var(--pauta, var(--bo
   color: #5b6676;
   background: #eef1f5;
   font-size: 16px;
-  font-weight: 650;
+  font-weight: 600;
 }
 .surface.dark .faixaPrevia { color: var(--tinta-suave, var(--muted)); background: var(--fundo, var(--soft)); }
 .faixaPrevia svg { flex: none; width: 20px; height: 20px; }
@@ -2763,10 +2668,10 @@ od-paginacao { --blue: var(--link, var(--accent)); --edge: var(--pauta, var(--bo
   margin-left: auto;
   color: var(--tinta-fraca, var(--muted));
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
 }
 #drawer .previaResultado > .passo { padding: 14px; }
-#drawer .previaResultado button:disabled { opacity: 1; cursor: default; }
+#drawer .previaResultado button:disabled:not(.odBotao, .odPilula) { opacity: 1; cursor: default; }
 #drawer .cartaoPrevia { padding: 16px; }
 #drawer .cartaoPrevia dl { display: block; }
 #drawer .cartaoPrevia h3 { margin: 0 0 12px; }
@@ -2781,7 +2686,7 @@ od-paginacao { --blue: var(--link, var(--accent)); --edge: var(--pauta, var(--bo
 }
 .cartaoPrevia dl > div + div { border-top: 1px solid var(--pauta, var(--border)); }
 .cartaoPrevia dt { color: var(--tinta-fraca, var(--muted)); }
-.cartaoPrevia dd { margin: 0; font-weight: 580; overflow-wrap: anywhere; }
+.cartaoPrevia dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 #drawer .cartaoPrevia p {
   display: flex;
   align-items: flex-start;

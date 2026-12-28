@@ -17,9 +17,9 @@
             <h3>Funil dos últimos {{ $cadastro['dias'] }} dias</h3>
             <span class="rt">Desde {{ $cadastro['desde']->format('d/m/Y') }}</span>
         </div>
-        <nav class="adm-filtros ln" aria-label="Período do funil">
+        <nav class="adm-filtros ln odPilulas" aria-label="Período do funil">
             @foreach ([7, 14, 30, 90] as $diasFunil)
-                <a class="adm-filtro" href="{{ route('app.admin.sistema', ['gaveta' => 'cadastro', 'dias' => $diasFunil]) }}" @if ($cadastro['dias'] === $diasFunil) aria-current="true" @endif>{{ $diasFunil }} dias</a>
+                <a class="odPilula" href="{{ route('app.admin.sistema', ['gaveta' => 'cadastro', 'dias' => $diasFunil]) }}" @if ($cadastro['dias'] === $diasFunil) aria-current="true" @endif>{{ $diasFunil }} dias</a>
             @endforeach
         </nav>
         @if ($etapa1 === 0)
@@ -70,7 +70,7 @@
             <form method="post" action="{{ route('app.admin.cadastro.importar') }}">
                 @csrf
                 <input type="hidden" name="_gaveta" value="cadastro">
-                <button type="submit" class="bp">Importar padrão para edição</button>
+                <button type="submit" class="odBotao principal">Importar padrão para edição</button>
             </form>
         </section>
     @else
@@ -122,7 +122,7 @@
                             <label>Motivo, opcional
                                 <input type="text" name="motivo" maxlength="500" value="{{ $velhoOpcao($opcao->id, 'motivo') }}" placeholder="Fica na trilha do admin">
                             </label>
-                            <div class="adm-acoes"><button type="submit" class="bp">Salvar opção</button></div>
+                            <div class="adm-acoes"><button type="submit" class="odBotao principal">Salvar opção</button></div>
                         </form>
                         @if ($opcao->ativo)
                             <form method="post" action="{{ route('app.admin.cadastro.destroy', $opcao) }}" data-confirmar="Desativar esta opção? Ela some da tela pública, e quem já respondeu continua com o rótulo.">
@@ -130,7 +130,7 @@
                                 @method('DELETE')
                                 <input type="hidden" name="_gaveta" value="cadastro">
                                 <input type="hidden" name="_opcao" value="{{ $opcao->id }}">
-                                <button type="submit" class="ac perigo">Desativar</button>
+                                <button type="submit" class="odBotao perigo">Desativar</button>
                             </form>
                         @endif
                     </details>
@@ -193,7 +193,7 @@
                 <label>Motivo, opcional
                     <input type="text" name="motivo" maxlength="500" value="{{ $velhoOpcao('nova', 'motivo') }}" placeholder="Fica na trilha do admin">
                 </label>
-                <div class="adm-acoes"><button type="submit" class="bp">Criar opção</button></div>
+                <div class="adm-acoes"><button type="submit" class="odBotao principal">Criar opção</button></div>
             </form>
         </details>
     @endif

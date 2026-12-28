@@ -515,9 +515,9 @@ strong {
 .odBotao.principal { background: var(--acao); border-color: transparent; color: white; }
 .odBotao.principal:hover { background: var(--acao-hover); }
 .odBotao.perigo { color: var(--perigo); }
-.odBotao.perigo:hover { background: var(--perigo-fundo); border-color: var(--perigo); }
+.odBotao.perigo:hover { color: var(--perigo); background: var(--perigo-fundo); border-color: var(--perigo); }
 .odBotao.icone { flex: none; width: var(--od-altura); padding: 0; }
-.odBotao:is(.principal, .perigo) svg, .odPilula[aria-pressed=true] svg, .odAba:is([aria-current=page], [aria-selected=true]) svg { color: inherit; }
+.odBotao:is(.principal, .perigo) svg, .odPilula:is([aria-pressed=true], [aria-current=true]) svg, .odAba:is([aria-current=page], [aria-selected=true]) svg { color: inherit; }
 .odBotaoPreco { padding-left: 10px; margin-left: 2px; border-left: 1px solid currentColor; white-space: nowrap; font-size: 14px; }
 .odBotao.principal .odBotaoPreco { border: 0; background: #ffffff30; padding: 4px 8px; border-radius: 6px; }
 .odLink, .odLink:hover { padding: 0 6px; gap: 4px; border: 0; background: transparent; color: var(--blue); }
@@ -541,6 +541,7 @@ a:is(.odBotao, .odLink):active { transform: scale(.97); }
 }
 .odAbas { gap: 2px; border-bottom: 1px solid var(--edge); }
 .odAba, .odPilula { flex: none; font-weight: 400; }
+.odBotao[aria-disabled=true] { opacity: .55; cursor: not-allowed; }
 .odAba {
     position: relative;
     min-height: 52px;
@@ -566,7 +567,7 @@ a:is(.odBotao, .odLink):active { transform: scale(.97); }
 .odAba:is([aria-current=page], [aria-selected=true])::after { transform: none; }
 .odPilulasRotulo { color: var(--sub); font: var(--od-apoio); }
 .odPilula { padding: 0 16px; border-radius: 999px; }
-.odPilula[aria-pressed=true] { color: var(--blue); background: var(--pale); border-color: var(--blue); font-weight: 500; }
+.odPilula:is([aria-pressed=true], [aria-current=true]) { color: var(--blue); background: var(--pale); border-color: var(--blue); font-weight: 500; }
 :is(.odPilula, .odAba):focus-visible { outline-offset: -3px; }
 .odOpcao { justify-content: flex-start; min-height: 64px; padding: 12px 14px; gap: 12px; border-radius: 14px; font: var(--od-dado); }
 .odOpcao > :first-child:where(svg, .odOpcaoIcone) {

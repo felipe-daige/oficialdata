@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
+import { evidencias } from "../Frontend/support/caminhos.mjs";
 import { componentes, conferirCor, paginaCasos } from "./estudio-componentes.mjs";
 
 const html = componentes(readFileSync("resources/views/autenticado/investigacao/estudio.blade.php", "utf8"))
@@ -18,6 +19,7 @@ const anterior = {
 const outros = ["confirmacao_veicular", "cadastro_pf", "cadastro_pj"].map(chave => ({
     ...anterior, chave, detalhes: "/app/consulta/lote/77?fonte=" + chave, comprovante: null,
 }));
+const pasta = evidencias("estudio-consultas");
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 try {
     for (const width of [1440, 390]) {
@@ -237,6 +239,17 @@ try {
         assert.equal(requests.length, count + 1);
         assert.equal(scripts.filter((s) => s === "/js/estudio-catalogo.js").length, 2);
         assert.deepEqual(errors, []);
+        const fotografar = async tela => {
+            for (const tema of ["claro", "escuro"]) {
+                const escuro = await page.locator("body").evaluate(el => el.classList.contains("dark"));
+                if (escuro !== (tema === "escuro")) await page.locator("#theme").click();
+                await page.screenshot({ path: `${pasta}/${tela}-${width}-${tema}.png`, animations: "disabled" });
+            }
+        };
+        await fotografar("historico");
+        await go("consultas");
+        await service.waitFor();
+        await fotografar("catalogo");
         await page.close();
         console.log("Consultas e histórico · " + width + " OK");
     }

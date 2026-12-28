@@ -93,7 +93,7 @@ window.estudioInicio = (() => {
     function montagem({ icon, field }) {
         return `<section class="inicioFaixa"><div class="inicioFaixaCorpo">
             <h1>Quem Você Quer Investigar?</h1>
-            <form id="quick">${field(placeholder(), "target", '<button class="primary">Investigar</button>', "Nome, CPF, CNPJ, Placa ou Telefone")}</form>
+            <form id="quick">${field(placeholder(), "target", '<button class="odBotao principal">Investigar</button>', "Nome, CPF, CNPJ, Placa ou Telefone")}</form>
             <div class="inicioSob">
                 <nav class="inicioVoltar" data-voltar aria-label="Voltar a um caso" hidden></nav>
                 <p class="inicioLeitura" data-leitura aria-live="polite" hidden><span class="inicioChip"></span><span class="inicioConta"></span></p>
@@ -101,7 +101,7 @@ window.estudioInicio = (() => {
         </div></section>
         <div class="inicioCorpo">
             <div class="goals inicioAtalhos">${atalhos.map((a, i) => atalho(a, icon, i)).join("")}</div>
-            <button type="button" class="inicioMais" data-mais aria-expanded="false">Ver Mais ${atalhos.length - NO_CELULAR} Atalhos</button>
+            <button type="button" class="inicioMais odBotao" data-mais aria-expanded="false">Ver Mais ${atalhos.length - NO_CELULAR} Atalhos</button>
             <div class="inicioListas">
                 <section class="inicioBloco inicioContinuar"><header><h2>Continuar de Onde Parou</h2><a href="#casos">Ver Todos os Casos</a></header>
                     <div class="inicioLinhas" id="recent" aria-live="polite"></div></section>
@@ -131,7 +131,7 @@ window.estudioInicio = (() => {
         };
         // Os casos que o Início já leu: um CPF ou CNPJ que está num deles é reconhecido sem nova chamada.
         let conhecidos = [];
-        const alvo = $("#target"), botao = $("#quick .primary"), leitura = $("[data-leitura]");
+        const alvo = $("#target"), botao = $("#quick .odBotao.principal"), leitura = $("[data-leitura]");
         function ler() {
             const q = alvo.value.trim(), tipo = q ? tipoDe(q) : null, t = TIPOS[tipo];
             const caso = ["cpf", "cnpj"].includes(tipo) ? conhecidos.find(c => compacto(c.alvo_documento) === compacto(q)) : null;
@@ -210,7 +210,7 @@ window.estudioInicio = (() => {
                 for (const selo of area.querySelectorAll("[data-selo]")) if (!LIVRES.includes(selo.dataset.selo)) selo.innerHTML = "";
                 // O aviso ocupa o lugar das duas listas, também no celular.
                 $(".inicioListas").innerHTML = `<div class="inicioErro" role="alert"><span>${esc(e.message)}</span>
-                    <button type="button" data-act="retry" class="link">Tentar Novamente</button></div>`;
+                    <button type="button" data-act="retry" class="odLink">Tentar Novamente</button></div>`;
             },
         });
     }

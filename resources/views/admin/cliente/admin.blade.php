@@ -11,7 +11,7 @@
         @include('admin.cliente.motivo', ['gaveta' => 'admin'])
     </form>
     @slot('rodape')
-        <button type="button" class="ac" data-fechar>Cancelar</button>
-        <button type="submit" class="bp" form="form-admin">{{ $dono->is_admin ? 'Remover admin' : 'Tornar admin' }}</button>
+        <button type="button" class="odBotao" data-fechar>Cancelar</button>
+        <button type="submit" class="odBotao principal" form="form-admin">{{ $dono->is_admin ? 'Remover admin' : 'Tornar admin' }}</button>
     @endslot
 @endcomponent

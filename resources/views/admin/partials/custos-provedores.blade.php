@@ -8,7 +8,7 @@
             <label>Período em dias
                 <input type="number" name="dias" min="1" max="365" required value="{{ $caixa['dias'] }}">
             </label>
-            <button class="bp" type="submit">Aplicar</button>
+            <button class="odBotao principal" type="submit">Aplicar</button>
 
         </div>
     </form>

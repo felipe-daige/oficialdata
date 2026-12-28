@@ -46,30 +46,6 @@
 :is(#odstudio .rsm, .gaveta .rsmGaveta) [data-tom="ok"] { --t-fundo: var(--r-okf); --t-borda: var(--r-okb); --t-cor: var(--r-ok); --t-ponto: var(--r-ok); }
 
 /* As mesmas abas no Quadro: no cabeçalho e, no celular, acima da barra do quadro. */
-:is(#studioActions, .qAbas) .rsmAbas {
-    display: flex;
-    gap: 2px;
-    padding: 2px;
-    border-radius: 10px;
-    background: var(--pale);
-}
-:is(#studioActions, .qAbas) .rsmAbas a {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    min-height: 44px;
-    padding: 0 14px;
-    border-radius: 8px;
-    color: var(--sub);
-    font-size: 14px;
-    font-weight: 600;
-}
-:is(#studioActions, .qAbas) .rsmAbas a:hover { color: var(--ink); }
-:is(#studioActions, .qAbas) .rsmAbas a[aria-current="page"] {
-    color: var(--ink);
-    background: var(--paper);
-    box-shadow: 0 1px 2px #0e1a2b1f;
-}
 .qAbas { display: none; }
 @media (max-width: 760px) {
     #studioActions .rsmAbas { display: none; }
@@ -86,45 +62,7 @@
     justify-content: space-between;
     gap: 12px;
 }
-#odstudio .rsmAbas {
-    display: flex;
-    gap: 4px;
-    padding: 4px;
-    border-radius: 10px;
-    background: var(--r-faixa);
-}
-#odstudio .rsmAbas a {
-    min-height: 44px;
-    padding: 0 18px;
-    border-radius: 8px;
-    color: var(--r-ts);
-    font-size: 14px;
-    font-weight: 600;
-}
-#odstudio .rsmAbas a:hover { color: var(--r-tinta); background: var(--r-folha); }
-#odstudio .rsmAbas a[aria-current="page"] {
-    color: var(--r-tinta);
-    background: var(--r-folha);
-    box-shadow: 0 1px 2px #0e1a2b1f;
-}
 #odstudio .rsmTopoAcoes { display: flex; align-items: center; gap: 8px; }
-#odstudio :is(.rsm, .rsmTopo) .rsmBotao {
-    min-height: 44px;
-    padding: 0 14px;
-    gap: 8px;
-    border: 1px solid var(--r-pforte);
-    border-radius: 8px;
-    color: var(--r-tinta);
-    background: transparent;
-    font-size: 14px;
-    font-weight: 600;
-    white-space: nowrap;
-}
-#odstudio :is(.rsm, .rsmTopo) .rsmBotao:hover { color: var(--r-link); background: var(--r-as); border-color: var(--r-link); }
-#odstudio :is(.rsm, .rsmTopo) .rsmBotao svg { width: 18px; height: 18px; }
-#odstudio .rsm .rsmPrimario,
-#odstudio .rsm .rsmPrimario:hover { color: #ffffff; background: var(--r-acao); border-color: var(--r-acao); }
-#odstudio .rsm .rsmPrimario:hover { background: light-dark(#1545b8, #4a74e8); }
 #odstudio .rsmSoCelular { display: none; }
 
 /* Mais Ações: o mesmo menu da Ficha, com as cores do Resumo. */
@@ -167,7 +105,7 @@
     border-radius: 8px;
     color: var(--r-tinta);
     font-size: 15px;
-    font-weight: 550;
+    font-weight: 600;
     white-space: nowrap;
 }
 #odstudio .resumoMais > div :is(button, a):is(:hover, :focus-visible) { color: var(--r-link); background: var(--r-as); }
@@ -191,16 +129,6 @@
 #odstudio .rsm h2 { font-size: 20px; }
 #odstudio .rsm b { font-weight: 700; }
 #odstudio .rsm svg { width: 18px; height: 18px; }
-#odstudio .rsm .rsmLink {
-    min-height: 44px;
-    margin-block: -12px;
-    padding: 0 2px;
-    color: var(--r-link);
-    font-size: 14px;
-    font-weight: 600;
-    white-space: nowrap;
-}
-#odstudio .rsm .rsmLink:hover { color: var(--r-link); background: none; text-decoration: underline; }
 #odstudio .rsm .rsmApoio { font-size: 14px; color: var(--r-tf); }
 #odstudio .rsm .rsmVazio { margin: 0; font-size: 14px; color: var(--r-tf); }
 #odstudio .rsm .rsmDoc { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 14px; color: var(--r-tf); }
@@ -217,7 +145,7 @@
 #odstudio .rsm .rsmSecao { display: flex; flex-direction: column; }
 #odstudio .rsm .rsmSecaoCab { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding-bottom: 12px; }
 #odstudio .rsm .rsmSecaoCab .rsmApoio { flex: 1 1 auto; }
-#odstudio .rsm .rsmSecaoCab .rsmLink { margin-left: auto; }
+#odstudio .rsm .rsmSecaoCab .odLink { margin-left: auto; }
 #odstudio .rsm .rsmSelo,
 .gaveta .rsmEstadosGaveta .rsmSelo {
     padding: 0 8px;
@@ -275,7 +203,7 @@
 #odstudio .rsmQuem { display: flex; flex-direction: column; min-width: 0; }
 #odstudio .rsm .rsmQuem a { min-height: 44px; margin-block: -10px; justify-content: flex-start; color: var(--r-link); font-weight: 600; overflow-wrap: anywhere; }
 #odstudio .rsm .rsmQuem a:hover { background: none; text-decoration: underline; }
-#odstudio .rsm .rsmFichas .rsmLink { font-size: 16px; }
+#odstudio .rsm .rsmFichas .odLink { font-size: 16px; }
 #odstudio .rsmPessoas { display: flex; flex-direction: column; gap: 12px; }
 #odstudio .rsmPessoasAcoes { display: flex; flex-wrap: wrap; gap: 8px; }
 #odstudio .rsm #casePeople { border-color: var(--r-pauta); border-radius: 10px; background: var(--r-folha); box-shadow: none; }
@@ -317,7 +245,7 @@
     font-variant-numeric: tabular-nums;
 }
 #odstudio .rsm .rsmValorForm input:focus { outline: 3px solid #4c8df0; outline-offset: 1px; }
-#odstudio .rsm .rsmValorForm .rsmLink { margin-block: 0; }
+#odstudio .rsm .rsmValorForm .odLink { margin-block: 0; }
 #odstudio .rsmErro:not(:empty) { flex-basis: 100%; font-size: 14px; color: var(--r-rs); }
 #odstudio .rsm .rsmItem { padding-inline: 20px; }
 #odstudio .rsm .rsmItem .rsmIco { color: var(--t-cor); background: var(--t-fundo); }
@@ -367,7 +295,7 @@
 #odstudio .rsm .rsmPerg.vazia .rsmIco { color: var(--r-tf); background: var(--r-faixa); }
 #odstudio .rsm .odLinhaDetalhe { color: var(--r-ts); }
 #odstudio .rsmItem .odLinhaRotulo { font-weight: 700; }
-#odstudio .rsmPerg.vazia .odLinhaFato { color: var(--r-tf); font-weight: 500; }
+#odstudio .rsmPerg.vazia .odLinhaFato { color: var(--r-tf); font-weight: 600; }
 #odstudio .rsm .odLinhaFato { font-weight: 700; }
 #odstudio .rsmMetaFonte { display: flex; gap: 4px; min-width: 0; }
 #odstudio .rsmDataFonte { flex: none; font-variant-numeric: tabular-nums; }
@@ -462,7 +390,6 @@
 /* Celular: a folha ocupa a largura, a linha do tempo desce na vertical e o rodapé vira linhas que abrem. */
 @media (max-width: 720px) {
     #odstudio .rsmTopo { margin-bottom: 12px; }
-    #odstudio .rsmAbas a { padding: 0 14px; }
     #odstudio .rsmTopo .rsmDossie { display: none; }
     #odstudio .rsmSoCelular { display: flex; }
     #odstudio .rsm {
@@ -580,23 +507,6 @@
 .gaveta .rsmGrupo[hidden] { display: none; }
 .gaveta .rsmAguardando { display: inline-flex; align-items: center; min-height: 44px; color: var(--r-ts); font-size: 14px; font-weight: 600; }
 .gaveta .pe > .rsmGavetaPe { display: flex; flex-wrap: wrap; gap: 8px; }
-.gaveta .rsmGaveta .rsmBotao {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 44px;
-    padding: 0 18px;
-    border: 1px solid var(--r-pforte);
-    border-radius: 8px;
-    color: var(--r-tinta);
-    background: transparent;
-    font: inherit;
-    font-weight: 600;
-    text-decoration: none;
-    cursor: pointer;
-}
-.gaveta .rsmGaveta .rsmPrimario { color: #ffffff; background: var(--r-acao); border-color: var(--r-acao); }
-.gaveta .rsmGaveta .rsmBotao:hover { border-color: var(--r-link); }
 .gaveta .rsmGaveta .rsmVazio { font-size: 14px; color: var(--r-tf); }
 .gaveta .rsmGaveta .rsmTempo { list-style: none; }
 .gaveta .rsmTempo li { display: grid; gap: 2px; border-left: 3px solid var(--t-ponto); padding-left: 12px; margin-bottom: 18px; }

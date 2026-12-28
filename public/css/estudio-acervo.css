@@ -46,7 +46,7 @@
 #odstudio b {
     font-weight: 610;
 }
-#odstudio :is(button, input, a):where(:not(.gaveta *), .drawer .corpo *, .drawer .pe *) {
+#odstudio :is(button, input, a):where(:not(.gaveta *), .drawer .corpo *, .drawer .pe *):not(:where(.odBotao, .odLink, .odAba, .odPilula, .odCampo, .odOpcao, .odChave)) {
     appearance: none;
     font: inherit;
     letter-spacing: inherit;
@@ -59,7 +59,7 @@
     padding: 0;
     border-radius: 0;
 }
-#odstudio :is(button, a):where(:not(.gaveta *), .drawer .corpo *, .drawer .pe *) {
+#odstudio :is(button, a):where(:not(.gaveta *), .drawer .corpo *, .drawer .pe *):not(:where(.odBotao, .odLink, .odAba, .odPilula, .odCampo, .odOpcao, .odChave)) {
     cursor: pointer;
     display: inline-flex;
     align-items: center;
@@ -69,7 +69,7 @@
         background 0.15s,
         color 0.15s;
 }
-#odstudio :is(button, a):hover:where(:not(.gaveta *), .drawer .corpo *, .drawer .pe *) {
+#odstudio :is(button, a):hover:where(:not(.gaveta *), .drawer .corpo *, .drawer .pe *):not(:where(.odBotao, .odLink, .odAba, .odPilula, .odCampo, .odOpcao, .odChave)) {
     color: var(--blue);
     background: var(--tint);
 }

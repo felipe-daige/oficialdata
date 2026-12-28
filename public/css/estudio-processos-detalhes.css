@@ -46,7 +46,7 @@
 .caseTop .cnj {
     font-size: 15px;
     font-variant-numeric: tabular-nums;
-    font-weight: 540;
+    font-weight: 600;
 }
 .caseTop p {
     font-size: 14px;
@@ -78,7 +78,7 @@
 .detailTabs .num {
     background: var(--edge);
     color: var(--sub);
-    font-size: 11px;
+    font-size: 14px;
 }
 .detailGrid {
     display: grid;
@@ -122,8 +122,8 @@
     color: var(--ink);
     line-height: 1.6;
 }
-.noteBlock .textBtn {
-    font-size: 12px;
+.noteBlock .odLink {
+    font-size: 14px;
     margin-top: 7px;
     padding-bottom: 0;
 }
@@ -211,7 +211,7 @@
 }
 .expandedEvent .eventBox > p:first-of-type {
     color: var(--ink);
-    font-weight: 490;
+    font-weight: 400;
 }
 .eventBox .noteBlock p {
     color: var(--ink);
@@ -223,7 +223,7 @@
 }
 .trailActions button {
     padding-block: 7px;
-    font-size: 13px;
+    font-size: 14px;
 }
 .fieldPair {
     display: grid;
@@ -301,7 +301,7 @@
         gap: 20px;
     }
     .detailTabs button {
-        font-size: 13px;
+        font-size: 14px;
     }
     .trailTools {
         gap: 8px;
@@ -320,7 +320,7 @@
         font-size: 24px;
     }
     .caseTop p {
-        font-size: 13px;
+        font-size: 14px;
     }
     .caseTop .cnj {
         font-size: 14px;
@@ -350,16 +350,16 @@
     .eventBox .chip,
     .eventBox .fresh,
     .when small {
-        font-size: 11px;
+        font-size: 14px;
     }
     .trailActions {
         gap: 8px;
     }
     .trailActions button {
-        font-size: 12.5px;
+        font-size: 14px;
         padding-inline: 6px;
     }
-    .trailActions .textBtn {
+    .trailActions .odLink {
         padding-left: 0;
     }
     .eventBox > p {
@@ -392,12 +392,12 @@
 }
 @media (max-width: 550px) {
     .detailTabs button {
-        font-size: 12px;
+        font-size: 14px;
     }
 }
 @media (max-width: 370px) {
     .detailTabs button {
-        font-size: 11px;
+        font-size: 14px;
     }
 }
 .folderMarker svg {

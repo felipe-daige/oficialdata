@@ -4,8 +4,8 @@
     <p class="adm-aviso {{ session('erro') ? 'rs' : 'ok' }}" role="status">{{ session('erro') ?? session('sucesso') }}</p>
 @endif
 <nav class="adm-acoes adm-resumo" aria-label="Filtro da prova de vida">
-    <a class="ac" href="{{ route('app.admin.fontes', ['ver' => 'atencao']) }}">Precisam de atenção</a>
-    <a class="ac" href="{{ route('app.admin.fontes', ['ver' => 'proprias']) }}">Todas</a>
+    <a class="odBotao" href="{{ route('app.admin.fontes', ['ver' => 'atencao']) }}">Precisam de atenção</a>
+    <a class="odBotao" href="{{ route('app.admin.fontes', ['ver' => 'proprias']) }}">Todas</a>
 </nav>
 @php
     $linhas = collect($fontesProprias['linhas']);
@@ -61,7 +61,7 @@
                 @csrf
                 <input type="hidden" name="_gaveta" value="fontes-proprias">
                 <input type="hidden" name="confirmado" value="0">
-                <button type="submit" class="ac">{{ $testePorta ? 'Testar porta' : 'Verificar agora' }}</button>
+                <button type="submit" class="odBotao">{{ $testePorta ? 'Testar porta' : 'Verificar agora' }}</button>
                 <span class="rt">{{ $custo }}</span>
                 @if ($testePorta)
                     <span class="rt">A prova de porta não prova consulta.</span>
