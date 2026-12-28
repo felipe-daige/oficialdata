@@ -58,7 +58,8 @@
     outline: 0;
     transition: border-color var(--mov-rapido), box-shadow var(--mov-rapido);
 }
-:is(.field, .lookup, .qbox, .alvoCampo, .buscarFicha, .entradaPedido, .vFind, #campo#campo):not(:where(.campoGrande)) {
+/* Sem o peso extra: a tela continua podendo esconder o campo. */
+:is(.field, .lookup, .qbox, .alvoCampo, .buscarFicha, .entradaPedido, .vFind):not([hidden], :where(.campoGrande)) {
     display: flex;
     align-items: center;
     gap: 9px;

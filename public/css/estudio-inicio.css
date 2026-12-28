@@ -55,6 +55,7 @@ body.dark #odstudio .inicioFaixa {
     color: #516784;
 }
 #odstudio .inicioFaixa .field input {
+    outline: 0;
     min-width: 0;
     background: transparent;
     color: #102746;
