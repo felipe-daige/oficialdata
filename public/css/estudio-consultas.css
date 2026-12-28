@@ -320,3 +320,8 @@
   .gaveta #direct.completarFicha .noCartorio,
   .gaveta #direct.completarFicha > h3:not(#pergunta) { padding-inline: 4px; }
 }
+
+/* Completar Ficha no celular: título da família numa linha ao lado do selo da cota. */
+@media (max-width: 420px) {
+  .gaveta #direct.completarFicha #options .op[data-familia] b { font-size: 15px; }
+}
