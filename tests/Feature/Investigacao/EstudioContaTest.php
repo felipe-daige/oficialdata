@@ -182,6 +182,41 @@ it('mostra ao membro o saldo da conta e só as linhas em que ele é o ator', fun
     ]);
 });
 
+it('mostra ao membro o uso da cota só nas consultas que ele criou', function () {
+    [$membro, $context] = contaMembro($this->titular);
+    $usar = function (User $ator, string $fonte) use ($context) {
+        app()->instance(AccountContext::class, new AccountContext($ator, $this->titular, $context->account(), $context->membership()));
+        $lote = ConsultaLote::create(['user_id' => $this->titular->id, 'status' => 'concluido', 'total_participantes' => 1]);
+        FranquiaConsumoRegistro::create(['account_id' => $context->account()->id, 'eixo' => 'consultas', 'unidades' => 1,
+            'fonte_chave' => $fonte, 'alvo_chave' => 'x', 'consulta_lote_id' => $lote->id, 'created_at' => now()]);
+    };
+    $usar($membro, 'cndt');
+    $usar($this->titular, 'certidao_stj');
+
+    expect(contaSaldo($context)['descricoes'])->toBe([\App\Support\NomeFonte::de('cndt')]);
+});
+
+it('mostra ao membro os dados pessoais dele e a empresa da conta', function () {
+    $this->titular->forceFill(['name' => 'Dona', 'empresa' => 'Escritório da Conta', 'credits' => 80])->save();
+    [$membro, $context] = contaMembro($this->titular);
+    $membro->forceFill(['name' => 'Pedro', 'sobrenome' => 'Lima', 'cpf' => '11144477735', 'empresa' => 'Outra'])->save();
+
+    expect(app(EstudioContaController::class)->dadosDoPerfil(request(), $context))->toMatchArray([
+        'name' => 'Pedro', 'sobrenome' => 'Lima', 'cpf' => '11144477735', 'email' => $membro->email,
+        'empresa' => 'Escritório da Conta', 'saldo' => 80.0, 'titular' => false,
+    ]);
+});
+
+it('mantém o próprio membro autenticado no Perfil, e não o dono da conta', function (string $metodo, string $rota) {
+    [$membro] = contaMembro($this->titular);
+    app()->forgetInstance(AccountContext::class);
+    $this->actingAs($membro)->json($metodo, $rota)->assertForbidden();
+    expect(auth()->id())->toBe($membro->id);
+})->with([
+    ['GET', '/app/investigacao/estudio/conta'],
+    ['DELETE', '/app/investigacao/estudio/conta/aparelhos'],
+]);
+
 it('mostra ao membro o limite de gasto dele', function () {
     $this->titular->forceFill(['credits' => 80])->save();
     [$membro, $context] = contaMembro($this->titular, 30);

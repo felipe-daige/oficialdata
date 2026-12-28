@@ -9,6 +9,8 @@ use App\Models\ConsentLog;
 use App\Models\ConsultaLote;
 use App\Models\Participante;
 use App\Models\SaldoTransacao;
+use App\Models\SuporteAtendimento;
+use App\Models\SuporteMensagem;
 use App\Models\User;
 use App\Services\Lgpd\ConsentLogService;
 use App\Support\CsvExport;
@@ -180,6 +182,22 @@ class PrivacidadeController extends Controller
             'conta' => $this->contextoDeConta($user),
             // Uso do produto e pareceres de IA escritos SOBRE o titular (LGPD, art. 18, II).
             'analise_de_uso' => app(\App\Services\Analista\LimpezaLgpdAnalista::class)->exportar($user),
+            'atendimentos_suporte' => SuporteAtendimento::where('user_id', $user->id)
+                ->with(['mensagens' => fn ($q) => $q->orderBy('id')])->orderBy('id')->get()
+                ->map(fn (SuporteAtendimento $a) => [
+                    'numero' => $a->id,
+                    'categoria' => $a->categoria,
+                    'assunto' => $a->assunto,
+                    'situacao' => $a->status,
+                    'aberto_em' => optional($a->created_at)->toIso8601String(),
+                    'resolvido_em' => optional($a->resolvido_em)->toIso8601String(),
+                    'mensagens' => $a->mensagens->map(fn (SuporteMensagem $m) => [
+                        'autor' => $m->equipe ? 'Equipe OficialData' : 'Titular',
+                        'texto' => $m->texto,
+                        'anexo' => $m->anexo_nome,
+                        'em' => optional($m->created_at)->toIso8601String(),
+                    ]),
+                ]),
             'saldo' => [
                 'valor_reais' => round($user->credits, 2),
                 'transacoes' => SaldoTransacao::where('user_id', $user->id)

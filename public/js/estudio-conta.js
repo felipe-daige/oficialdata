@@ -26,10 +26,13 @@
             throw Error(Object.values(json?.errors ?? {}).flat()[0] || json?.message || json?.error || "Não foi possível concluir. Tente novamente.");
         return json;
     }
+    // O servidor recusa Planos a quem não é titular, e Equipe e a ficha da empresa a quem não é gestor.
+    const pode = (papel) => document.body.dataset[papel] !== "0";
     function abas(ativa) {
         return '<nav class="odAbas" aria-label="Minha Conta">' + [
             ["Perfil", "identidade", "#conta"], ["Saldo", "wallet", "#conta/saldo"],
-            ["Planos", "star", "/app/planos?estudio=1"], ["Equipe", "users", "/app/perfil/equipe?estudio=1"],
+            ...(pode("titular") ? [["Planos", "star", "/app/planos?estudio=1"]] : []),
+            ...(pode("gestor") ? [["Equipe", "users", "/app/perfil/equipe?estudio=1"]] : []),
             ["Suporte", "suporte", "#conta/suporte"],
         ].map(([nome, svg, url]) => `<a class="odAba" href="${url}" ${ativa === nome ? 'aria-current="page"' : ""}>${icone(svg)}${nome}</a>`).join("") + "</nav>";
     }
@@ -70,7 +73,7 @@
         const lm = p.limite_membro;
         return `<div class="contaGrade"><div>
             <section class="contaBloco contaPessoa"><b>${esc(iniciais(nome))}</b>
-                <div><h2>${esc(nome)}</h2>Titular da conta${p.desde ? " desde " + esc(p.desde) : ""}
+                <div><h2>${esc(nome)}</h2>${titular ? "Titular" : "Membro"} da conta${p.desde ? " desde " + esc(p.desde) : ""}
                 <div class="contaSelos">${p.verificado ? selo("E-mail", "Verificado") : ""}${confirmado ? selo("Celular", "Confirmado") : ""}${
                     cpf && p.cpf_conferido ? selo("CPF", "Conferido na Receita") : ""}</div></div>
             </section>
@@ -81,7 +84,7 @@
                 linha("telefone", "Celular e WhatsApp", esc(p.telefone) || "Sem cadastro", botao("Alterar", "celular"), "",
                     confirmado ? chip("Confirmado") : ""))}
             ${p.empresa || p.cnpj ? bloco("empresa", "Sua Empresa", '<div class="contaEmpresa">' + linha("empresa", "Empresa da Conta", esc(p.empresa || p.cnpj),
-                `<a class="odBotao" href="/app/minha-empresa">${icone("list")}<span>Abrir<span class="contaResto"> Ficha</span></span></a>`,
+                pode("gestor") ? `<a class="odBotao" href="/app/minha-empresa">${icone("list")}<span>Abrir<span class="contaResto"> Ficha</span></span></a>` : "",
                 p.cnpj ? `<span class="contaDoc">CNPJ ${esc(p.cnpj)}</span>` : "") + "</div>") : ""}
             ${bloco("cadeado", "Acesso",
                 linha("email", "E-mail de Acesso", esc(p.email), botao("Trocar", "email"), "", p.verificado ? chip("Verificado") : "") +
@@ -105,7 +108,7 @@
                 ${p.total > p.equipe.length ? `<b class="mais">+${p.total - p.equipe.length}</b>` : ""}</span>
                 ${p.total} ${p.total === 1 ? "Pessoa" : "Pessoas"} na Conta</div>` +
                 p.equipe.slice(0, 3).map(m => `<div class="contaPar"><span>${esc(m.nome)}</span>${esc(m.papel)}</div>`).join("") +
-                `<div class="contaFim">${link(p.total === 1 ? "Ver Equipe" : `Ver as ${p.total} Pessoas`, "/app/perfil/equipe?estudio=1")}</div>`,
+                (pode("gestor") ? `<div class="contaFim">${link(p.total === 1 ? "Ver Equipe" : `Ver as ${p.total} Pessoas`, "/app/perfil/equipe?estudio=1")}</div>` : ""),
                 `<span class="odChip">${p.total}</span>`)}
         </div></div>`;
     }

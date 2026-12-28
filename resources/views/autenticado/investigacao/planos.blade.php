@@ -1,4 +1,4 @@
-@extends('autenticado.investigacao._painel-estudio', ['titulo' => 'Planos e preços'])
+@extends('autenticado.investigacao._painel-estudio', ['titulo' => 'Planos e Preços'])
 
 @section('acao')
     <a class="odBotao principal principalEmbaixo" id="add" href="{{ route('app.planos') }}">Assinatura</a>
@@ -16,10 +16,10 @@
                 <p><b>@brl($oferta['preco_mes'])</b> / mês</p>
                 <ul>
                     @foreach($oferta['resumo'] as $beneficio)
-                        <li>{{ $beneficio }}</li>
+                        <li>{{ str_replace(' · ', ', ', $beneficio) }}</li>
                     @endforeach
                 </ul>
-                <a class="odBotao" href="{{ route('app.planos') }}">{{ $oferta['is_atual'] ? 'Gerenciar plano' : 'Ver condições' }}</a>
+                <a class="odBotao" href="{{ route('app.planos') }}">{{ $oferta['is_atual'] ? 'Gerenciar Plano' : 'Ver Condições' }}</a>
             </article>
         @endforeach
     </div>
