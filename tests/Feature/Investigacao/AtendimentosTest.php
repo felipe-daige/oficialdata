@@ -44,7 +44,7 @@ it('registra, responde e resolve um atendimento com anexo privado', function () 
     $this->getJson(preg_replace('~atendimentos/\d+~', 'atendimentos/'.$proprio, $anexo))->assertNotFound();
     $this->getJson(ATENDIMENTOS)->assertJsonCount(1, 'itens');
 
-    $this->actingAs($this->admin)->get('/app/admin?fila=atendimentos')->assertOk()->assertSee('Atendimentos');
+    $this->actingAs($this->admin)->get('/app/admin?fila=atendimentos')->assertOk()->assertSee('data-admin-atendimentos', false);
     $this->postJson('/app/admin/atendimentos/'.$id.'/respostas', ['mensagem' => 'Verificamos a cota.'])
         ->assertOk()->assertJsonPath('status', 'respondemos')->assertJsonPath('mensagens.1.equipe', true)
         ->assertJsonPath('conta', trim($this->cliente->name.' '.$this->cliente->sobrenome));
@@ -73,4 +73,26 @@ it('recusa a consulta de outra conta e extensão de anexo fora da lista', functi
         $this->post(ATENDIMENTOS, $dados + ['anexo' => $arquivo])->assertUnprocessable()->assertJsonValidationErrors('anexo');
     }
     Mail::assertNothingQueued();
+});
+
+it('monta a fila de Hoje com quem espera há mais tempo em cima e registra quem resolveu', function () {
+    $this->travelTo(\Carbon\CarbonImmutable::parse('2026-12-27 13:12:00', 'UTC'));
+    $dados = ['categoria' => 'problema_tecnico', 'mensagem' => 'Não chegou.'];
+    $antigo = $this->actingAs($this->cliente)->postJson(ATENDIMENTOS, $dados + ['assunto' => 'Antigo'])->json('id');
+    $this->travel(2)->hours();
+    $novo = $this->postJson(ATENDIMENTOS, $dados + ['assunto' => 'Novo'])->assertJsonPath('tipo', 'Problema')->json('id');
+    $this->travel(1)->hours();
+    // Escrever de novo não zera a espera.
+    $this->postJson(ATENDIMENTOS.'/'.$antigo.'/respostas', ['mensagem' => 'Alguém?'])->assertOk();
+
+    $this->actingAs($this->admin)->get('/app/admin')->assertOk()->assertSee('2 atendimentos')->assertSee('Responder');
+    $this->getJson('/app/admin/atendimentos?esperando=1')->assertOk()->assertJsonPath('total', 2)
+        ->assertJsonPath('itens.0.id', $antigo)->assertJsonPath('itens.0.espera', 'Esperando há 3 h')
+        ->assertJsonPath('itens.1.espera', 'Esperando há 1 h');
+    $this->postJson('/app/admin/atendimentos/'.$antigo.'/respostas', ['mensagem' => 'Vendo.'])
+        ->assertJsonPath('aberto', 'hoje às 10:12');
+    $this->getJson('/app/admin/atendimentos?esperando=1')->assertJsonPath('total', 1)->assertJsonPath('itens.0.id', $novo);
+    $this->postJson('/app/admin/atendimentos/'.$novo.'/resolver')
+        ->assertJsonPath('resolvido_por', $this->admin->name)->assertJsonPath('resolvido_em', 'hoje às 13:12');
+    $this->actingAs($this->cliente)->getJson(ATENDIMENTOS.'/'.$novo)->assertJsonPath('resolvido_por', 'Suporte OficialData');
 });

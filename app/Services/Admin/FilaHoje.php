@@ -2,6 +2,8 @@
 
 namespace App\Services\Admin;
 
+use App\Models\SuporteAtendimento;
+
 /**
  * As linhas de "Precisa de você" na tela Hoje do admin novo, e o número do item Hoje no menu.
  *
@@ -45,6 +47,19 @@ class FilaHoje
     public function linhas(): array
     {
         $linhas = [];
+        // Atendimento vem primeiro: tem gente esperando resposta.
+        $atendimentos = SuporteAtendimento::where('status', SuporteAtendimento::EM_ANDAMENTO)->count();
+        if ($atendimentos > 0) {
+            $linhas[] = [
+                'chave' => 'atendimentos',
+                'rotulo' => $atendimentos.($atendimentos === 1 ? ' atendimento' : ' atendimentos'),
+                'detalhe' => 'Clientes esperando resposta da equipe',
+                'quantidade' => $atendimentos,
+                'bloqueante' => false,
+                'tipo' => null,
+                'rota' => route('app.admin.index', ['fila' => 'atendimentos']),
+            ];
+        }
         foreach ($this->filas->filas(ignorarPausaPorEnv: true) as $fila) {
             if ($fila['quantidade'] > 0) {
                 $linhas[] = [
@@ -57,19 +72,6 @@ class FilaHoje
                     'rota' => $fila['rota'],
                 ];
             }
-        }
-
-        $atendimentos = \App\Models\SuporteAtendimento::where('status', \App\Models\SuporteAtendimento::EM_ANDAMENTO)->count();
-        if ($atendimentos > 0) {
-            $linhas[] = [
-                'chave' => 'atendimentos',
-                'rotulo' => 'Atendimentos',
-                'detalhe' => 'Conversas aguardando resposta da equipe',
-                'quantidade' => $atendimentos,
-                'bloqueante' => false,
-                'tipo' => null,
-                'rota' => route('app.admin.index', ['fila' => 'atendimentos']),
-            ];
         }
 
         $contagens = $this->console->contagens();

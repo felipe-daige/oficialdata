@@ -9,15 +9,19 @@
     $iconeDaFila = [
         'qualificacoes' => 'estrela', 'pendencias-fontes' => 'alerta', 'fontes' => 'tela',
         'certidoes-quarentena' => 'doc', 'pendencias' => 'tarefa', 'movimentacao-rotulos' => 'lista',
-        'assistido' => 'equipe', 'credito' => 'carteira', 'lgpd' => 'escudo',
+        'assistido' => 'equipe', 'credito' => 'carteira', 'lgpd' => 'escudo', 'atendimentos' => 'balao',
     ];
     $temBloqueante = collect($linhas)->contains('bloqueante', true);
 @endphp
 
-@push('estilos')
-    <link rel="stylesheet" href="/css/estudio-conta.css?v={{ filemtime(public_path('css/estudio-conta.css')) }}">
-    <script defer src="/js/suporte-atendimentos.js?v={{ filemtime(public_path('js/suporte-atendimentos.js')) }}"></script>
-@endpush
+@if ($temAtendimentos)
+    @push('estilos')
+        <link rel="stylesheet" href="/css/estudio-gaveta.css?v={{ filemtime(public_path('css/estudio-gaveta.css')) }}">
+        <link rel="stylesheet" href="/css/estudio-conta.css?v={{ filemtime(public_path('css/estudio-conta.css')) }}">
+        <script defer src="/js/estudio-gaveta.js?v={{ filemtime(public_path('js/estudio-gaveta.js')) }}"></script>
+        <script defer src="/js/suporte-atendimentos.js?v={{ filemtime(public_path('js/suporte-atendimentos.js')) }}"></script>
+    @endpush
+@endif
 
 @section('titulo', 'Hoje')
 @section('subtitulo', $data)
@@ -41,14 +45,14 @@
                             <span class="rt">{{ $linha['detalhe'] }}</span>
                         </div>
                         <span class="chip {{ $linha['bloqueante'] ? 'rs' : 'at' }}">{{ $linha['quantidade'] }}</span>
-                        <a class="ac" href="{{ $linha['rota'] }}" data-abrir="fila-{{ $linha['chave'] }}">Abrir</a>
+                        <a class="ac" href="{{ $linha['rota'] }}" data-abrir="fila-{{ $linha['chave'] }}">{{ $linha['chave'] === 'atendimentos' ? 'Responder' : 'Abrir' }}</a>
                     </div>
                 @empty
                     <p class="vazio">Nada esperando você agora.</p>
                 @endforelse
                 <div class="adm-acoes adm-item">
                     @if ($temAtendimentos)
-                        <a class="ac" data-abrir="fila-atendimentos" href="{{ route('app.admin.index', ['fila' => 'atendimentos']) }}">Todos os atendimentos</a>
+                        <a class="ac" data-abrir="fila-atendimentos" data-todos data-admin-atendimentos href="{{ route('app.admin.index', ['fila' => 'atendimentos', 'todos' => 1]) }}">Todos os atendimentos</a>
                     @endif
                     <a class="ac" href="{{ route('app.admin.index', ['fila' => 'pendencias', 'detalhes' => 1]) }}">Tarefas da equipe</a>
                     <a class="ac" href="{{ route('app.admin.index', ['fila' => 'lgpd', 'detalhes' => 1]) }}">Remoções LGPD</a>
@@ -128,18 +132,14 @@
 @endif
 
 @push('gavetas')
-    @if ($temAtendimentos)
-        @component('admin.partials.gaveta', ['id' => 'fila-atendimentos', 'parametros' => ['fila'], 'titulo' => 'Atendimentos', 'icone' => 'doc', 'larga' => true])
-            <div data-admin-atendimentos></div>
-        @endcomponent
-    @endif
     @if ($detalhesFila)
         @component('admin.partials.gaveta', ['id' => 'detalhes-fila', 'parametros' => ['fila', 'detalhes', 'page', 'status', 'fonte', 'q', 'pedido'], 'titulo' => $detalhesFila[0], 'icone' => 'lista', 'larga' => true])
             @include('admin.filas.'.$chaveDetalhesFila.'.conteudo', $detalhesFila[1])
         @endcomponent
     @endif
 
-    @foreach ($linhas as $linha)
+    {{-- Atendimentos abre na gaveta do Estúdio, montada pelo suporte-atendimentos.js. --}}
+    @foreach (array_filter($linhas, fn ($l) => $l['chave'] !== 'atendimentos') as $linha)
         @php $idGaveta = 'fila-'.$linha['chave']; @endphp
         @if ($linha['chave'] === 'qualificacoes')
             @component('admin.partials.gaveta', ['id' => $idGaveta, 'parametros' => ['fila'], 'titulo' => $linha['rotulo'], 'icone' => 'estrela', 'larga' => true])

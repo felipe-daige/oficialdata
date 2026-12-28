@@ -11,7 +11,7 @@ tags: [plataforma, schema, banco, referencia]
 
 | Tabela | Modelo | Conteúdo |
 |---|---|---|
-| suporte_atendimentos | SuporteAtendimento | Número, solicitante, titular da conta, consulta opcional e estado |
+| suporte_atendimentos | SuporteAtendimento | Número, solicitante, titular da conta, consulta opcional, estado, quem resolveu e quando |
 | suporte_mensagens | SuporteMensagem | Conversa, autor, direção e referência a anexo privado |
 
 - [x] 27/12/2026 | A migration de resultados de consultas instala as duas tabelas. Em bancos existentes, aplique [suporte_atendimentos.sql](../../database/sql/suporte_atendimentos.sql) antes de publicar o código.

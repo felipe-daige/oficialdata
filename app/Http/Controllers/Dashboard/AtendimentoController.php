@@ -9,8 +9,11 @@ use App\Models\User;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Services\Entitlements\EntitlementService;
 use App\Support\AccountContext;
+use App\Support\HoraBr;
 use App\Support\LogoMiniatura;
 use App\Support\Marca;
+use Carbon\CarbonImmutable;
+use DateTimeInterface;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -23,6 +26,10 @@ use Throwable;
 
 class AtendimentoController
 {
+    private const TIPOS = [
+        'duvida' => 'Dúvida', 'problema_tecnico' => 'Problema', 'cobranca' => 'Cobrança', 'sugestao' => 'Sugestão',
+    ];
+
     public const ANEXO = ['nullable', 'file', 'max:10240', 'mimes:pdf,png,jpg,jpeg,webp', 'extensions:pdf,png,jpg,jpeg,webp'];
 
     public function index(Request $request, CatalogoFontesAvulsas $catalogo): JsonResponse
@@ -33,21 +40,39 @@ class AtendimentoController
             $query->where('user_id', $this->ator($request)->id);
         }
         $resolvidos = $request->boolean('resolvidos');
-        $itens = $query->where('status', $resolvidos ? '=' : '<>', SuporteAtendimento::RESOLVIDO)
-            ->when($admin && ! $resolvidos, fn ($q) => $q->orderByRaw("status = 'em_andamento' DESC"))
-            ->latest('updated_at')->orderByDesc('id')->paginate(15);
+        // A fila de Hoje: só quem espera a equipe, com o mais antigo em cima.
+        $esperando = $admin && $request->boolean('esperando');
+        if ($esperando) {
+            // Conta desde a primeira mensagem do cliente depois da última resposta da equipe.
+            $query->select('suporte_atendimentos.*')->selectRaw('(select min(m.created_at) from suporte_mensagens m
+                where m.atendimento_id = suporte_atendimentos.id and m.id > coalesce((select max(e.id)
+                from suporte_mensagens e where e.atendimento_id = suporte_atendimentos.id and e.equipe), 0)) as espera_desde')
+                ->where('status', SuporteAtendimento::EM_ANDAMENTO)->orderBy('espera_desde')->orderBy('id');
+        } else {
+            $query->where('status', $resolvidos ? '=' : '<>', SuporteAtendimento::RESOLVIDO)
+                ->when($admin && ! $resolvidos, fn ($q) => $q->orderByRaw("status = 'em_andamento' DESC"))
+                ->latest('updated_at')->orderByDesc('id');
+        }
+        $itens = $query->paginate(15);
+        $contas = $admin ? User::whereIn('id', $itens->pluck('titular_id')->unique())
+            ->get(['id', 'name', 'sobrenome'])->keyBy('id') : collect();
         $lotes = ConsultaLote::whereIn('id', $itens->pluck('consulta_lote_id')->filter()->unique())
             ->get(['id', 'fontes_selecionadas'])->keyBy('id');
 
         return response()->json([
-            'itens' => $itens->getCollection()->map(function (SuporteAtendimento $item) use ($catalogo, $lotes) {
+            'itens' => $itens->getCollection()->map(function (SuporteAtendimento $item) use ($catalogo, $lotes, $contas) {
                 $fontes = $lotes->get($item->consulta_lote_id)?->fontes_selecionadas ?? [];
                 $fonte = count($fontes) === 1 ? reset($fontes) : null;
                 $marca = is_string($fonte) ? $catalogo->marcaOrgao($fonte) : [];
                 $logo = LogoMiniatura::caminho($marca['logo'] ?? null);
 
-                return [...$this->resumo($item), 'logo' => $logo ? '/'.ltrim($logo, '/') : null, 'orgao' => $marca['nome'] ?? null];
+                return [
+                    ...$this->resumo($item), 'logo' => $logo ? '/'.ltrim($logo, '/') : null, 'orgao' => $marca['nome'] ?? null,
+                    'conta' => $this->nome($contas->get($item->titular_id)),
+                    'espera' => $this->espera($item->espera_desde),
+                ];
             }),
+            'total' => $itens->total(),
             'pagina' => $itens->currentPage(),
             'ultima' => $itens->lastPage(),
             'email' => Marca::emailSuporte(),
@@ -133,7 +158,13 @@ class AtendimentoController
     public function resolver(Request $request, SuporteAtendimento $atendimento): JsonResponse
     {
         $this->autorizar($request, $atendimento);
-        $atendimento->update(['status' => SuporteAtendimento::RESOLVIDO]);
+        if ($atendimento->status !== SuporteAtendimento::RESOLVIDO) {
+            $atendimento->update([
+                'status' => SuporteAtendimento::RESOLVIDO,
+                'resolvido_por' => $this->ator($request)->id,
+                'resolvido_em' => now(),
+            ]);
+        }
 
         return response()->json($this->detalhe($request, $atendimento))->header('Cache-Control', 'private, no-store');
     }
@@ -163,8 +194,47 @@ class AtendimentoController
     private function resumo(SuporteAtendimento $item): array
     {
         return [
-            'id' => $item->id, 'assunto' => $item->assunto, 'status' => $item->status, 'data' => $item->created_at?->format('d/m/Y'),
+            'id' => $item->id, 'assunto' => $item->assunto, 'status' => $item->status,
+            'data' => HoraBr::de($item->created_at, 'd/m/Y'),
+            'tipo' => self::TIPOS[$item->categoria] ?? $item->categoria,
         ];
+    }
+
+    private function nome(?User $pessoa): ?string
+    {
+        return $pessoa ? trim($pessoa->name.' '.$pessoa->sobrenome) : null;
+    }
+
+    /** "hoje às 10:12", no relógio de São Paulo. */
+    private function quando(?DateTimeInterface $data): ?string
+    {
+        if (! $data) {
+            return null;
+        }
+        $local = CarbonImmutable::instance($data)->setTimezone(HoraBr::FUSO);
+        $hoje = CarbonImmutable::now(HoraBr::FUSO);
+        $dia = match (true) {
+            $local->isSameDay($hoje) => 'hoje',
+            $local->isSameDay($hoje->subDay()) => 'ontem',
+            default => $local->format($local->year === $hoje->year ? 'd/m' : 'd/m/Y'),
+        };
+
+        return $dia.' às '.$local->format('H:i');
+    }
+
+    private function espera(?string $desde): ?string
+    {
+        if (! $desde) {
+            return null;
+        }
+        $minutos = max(1, (int) CarbonImmutable::parse($desde, 'UTC')->diffInMinutes(now()));
+        $dias = intdiv($minutos, 1440);
+
+        return 'Esperando há '.match (true) {
+            $minutos < 60 => $minutos.' min',
+            $dias < 1 => intdiv($minutos, 60).' h',
+            default => $dias.($dias === 1 ? ' dia' : ' dias'),
+        };
     }
 
     private function detalhe(Request $request, SuporteAtendimento $item): array
@@ -179,19 +249,27 @@ class AtendimentoController
         $titular = $admin ? User::find($item->titular_id) : null;
         $mensagens = $item->mensagens()->orderBy('id')->get();
         // Nomes só para a equipe: ela precisa saber quem fala sem sair da conversa.
-        $autores = $admin ? User::whereIn('id', $mensagens->pluck('autor_id')->filter()->unique())
+        $autores = $admin ? User::whereIn('id', $mensagens->pluck('autor_id')->push($item->resolvido_por)->filter()->unique())
             ->get(['id', 'name', 'sobrenome'])->keyBy('id') : collect();
-        $nome = fn (?User $u) => $u ? trim($u->name.' '.$u->sobrenome) : null;
 
         return $this->resumo($item) + [
-            'conta' => $nome($titular),
+            'aberto' => $this->quando($item->created_at),
+            'conta' => $this->nome($titular),
             'plano' => $titular ? app(EntitlementService::class)->planFor($titular)->nome : null,
             'consulta' => $item->consulta_lote_id,
             'ficha' => $admin ? route('app.admin.cliente', $item->titular_id) : null,
             'consulta_url' => $admin && $item->consulta_lote_id ? route('app.admin.consultas', ['lote' => $item->consulta_lote_id]) : null,
+            'resolvido_em' => $this->quando($item->resolvido_em),
+            // O cliente só resolve o próprio atendimento; o resto foi a equipe.
+            'resolvido_por' => match (true) {
+                $item->resolvido_por === null => null,
+                $admin => $autores->get($item->resolvido_por)?->name,
+                $item->resolvido_por === $item->user_id => 'Você',
+                default => 'Suporte OficialData',
+            },
             'mensagens' => $mensagens->map(fn ($m) => [
-                'autor' => $nome($autores->get($m->autor_id)),
-                'equipe' => $m->equipe, 'texto' => $m->texto, 'hora' => $m->created_at?->format('d/m/Y H:i'),
+                'autor' => $m->equipe ? $autores->get($m->autor_id)?->name : $this->nome($autores->get($m->autor_id)),
+                'equipe' => $m->equipe, 'texto' => $m->texto, 'hora' => $this->quando($m->created_at),
                 'anexo_nome' => $m->anexo_nome,
                 'anexo_url' => $m->anexo ? route($prefixo.'anexo', [$item->id, $m->id], false) : null,
             ]),

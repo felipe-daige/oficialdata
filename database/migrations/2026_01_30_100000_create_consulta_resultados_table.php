@@ -409,6 +409,8 @@ return new class extends Migration
             $table->string('categoria', 32);
             $table->string('assunto', 150);
             $table->string('status', 24)->default('em_andamento');
+            $table->foreignId('resolvido_por')->nullable()->constrained('users')->nullOnDelete();
+            $table->timestamp('resolvido_em')->nullable();
             $table->timestamps();
             $table->index(['user_id', 'status', 'id']);
             $table->index(['status', 'id']);

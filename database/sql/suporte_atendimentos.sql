@@ -8,6 +8,8 @@ CREATE TABLE IF NOT EXISTS suporte_atendimentos (
     categoria VARCHAR(32) NOT NULL,
     assunto VARCHAR(150) NOT NULL,
     status VARCHAR(24) NOT NULL DEFAULT 'em_andamento',
+    resolvido_por BIGINT REFERENCES users (id) ON DELETE SET NULL,
+    resolvido_em TIMESTAMP(0) WITHOUT TIME ZONE,
     created_at TIMESTAMP(0) WITHOUT TIME ZONE,
     updated_at TIMESTAMP(0) WITHOUT TIME ZONE
 );
