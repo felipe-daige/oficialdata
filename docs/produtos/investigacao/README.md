@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-27
+atualizado: 2026-12-28
 owner: OficialData
 tags: [produtos, investigacao, busca-de-bens, advocacia]
 ---
@@ -3584,6 +3584,7 @@ quadro (que também troca o título da investigação quando ele era o nome abre
 
 ## Log de progresso
 
+- 2026-12-28. Pessoas e Ficha, lacunas do desenho: dívida com o total gravado pela fonte, Completar Ficha e vínculo no cartão, Ver Exemplo, fonte fora do ar só no bloco Fora do Ar, novidades em cache de um minuto e topo de 320 px sem a busca cobrindo o Voltar ([Pessoas](../../plataforma/design-system/README.md#pessoas)).
 - 2026-12-27. [Padrão do Sistema](../../plataforma/design-system/README.md#padrão-do-sistema-no-estúdio) com controles compartilhados e acesso a Suporte pelo cabeçalho.
 
 - 2026-12-25: Resultado da consulta abre na gaveta com endereço próprio: `#consulta/{id}` mostra a tela por pessoa sobre a tela de onde veio (entrada direta ou recarga monta o Início por baixo, e fechar volta para ela) e `#consulta/{id}/{fonte}` abre o detalhe da fonte. Pelo histórico, lote de uma pessoa e uma família abre a tela da família no endereço da fonte principal; lote em andamento segue na tela de processamento. "Ver o Resultado Completo" leva à tela por pessoa (`verConsulta`) e o link para `/app/consulta/lote/{id}` saiu da gaveta; "Abrir em Tela Cheia" usa `?antiga=1`. A mesma regra vale ao concluir ao vivo e na pílula; só o resumo do pacote visto na hora continua, com "Ver o Resultado Completo" no rodapé. Fonte sem tela de família (OFAC, Sintegra) leva à tela por pessoa, e o endereço aceita a fonte por UF (`cnd_estadual:MG`). Teste `tests/Browser/estudio-resultado-rota.mjs`.

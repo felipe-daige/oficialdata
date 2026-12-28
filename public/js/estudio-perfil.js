@@ -296,7 +296,8 @@ export function createProfile({
     }
     function profileLimits() {
         for (const row of all(".pfRow")) {
-            if (row.hasAttribute("data-offer")) continue;
+            // Linha só com o link (fonte fora do ar no bloco Fora do Ar) não tem o que recolher.
+            if (row.hasAttribute("data-offer") || !row.querySelector(".pfData")) continue;
             const items = [...row.querySelectorAll(".pfItem")];
             const contact = !!row.querySelector(".pfContact");
             const limit = contact ? 1 : Number(row.dataset.limit);
@@ -703,8 +704,11 @@ export function createProfile({
         const renda = ["renda_presumida", "Renda Presumida", "Renda Presumida e classe econômica"];
         const rowsFor = (entries, glyph) =>
             entries.map(([key, title, source]) => preset(key, title, glyph, source)).join("");
+        // Fonte fora do ar sem resposta anterior fica só no bloco Fora do Ar, nunca repetida no Histórico.
+        const indisponiveis = [...results.values()].filter(h => h.estado === "Consulta indisponível" && !completed.has(h.chave));
         const historyRows = (court) => row("doc", "Histórico", [...results.values()]
-            .filter((h) => isJudicial(h.chave) === court && (!presets.has(h.chave) || completed.get(h.chave) !== h))
+            .filter((h) => isJudicial(h.chave) === court && !indisponiveis.includes(h)
+                && (!presets.has(h.chave) || completed.get(h.chave) !== h))
             .map(h => resultLink(h)));
         const body =
             section("pin", "Onde Encontrar",
@@ -742,7 +746,6 @@ export function createProfile({
             section("list", "Integridade e Sanções", rowsFor(integrity, "doc"), integrity) +
             section("doc", "Outras Consultas", historyRows(false));
         const progress = [...presets].filter((key) => completed.has(key)).length;
-        const indisponiveis = [...results.values()].filter(h => h.estado === "Consulta indisponível" && !completed.has(h.chave));
         const remaining = presets.size - progress;
         const clear = [...results.values()].filter(h => h.estado === "Consultado"
             && (h.indicador?.estado === "nao_encontrado" || h.bloco?.nada_consta

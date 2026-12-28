@@ -110,12 +110,15 @@ try {
             const { page, capture, updates } = s;
             const empresa = { id: 17, nome: "Atlas Logística LTDA", documento: "19131243000197", receita: "ATIVA",
                 certidoes: "Em Dia", processos: "Nenhum", acompanhando_desde: "2026-12-02", ultima: "2026-12-20T12:00:00Z" };
-            const pgfn = { texto: "Dívida Ativa", chave: "pgfn_devedores", alerta: true,
+            const pgfn = { texto: "R$ 48 mil em Dívida Ativa", chave: "pgfn_devedores", alerta: true,
                 marca: { logo: "/images/orgaos/mini/pgfn.webp", nome: "PGFN" } };
             const nova = { ...person(8, "Marina Teles Andrade de Albuquerque Cavalcanti"), novidades: 2, ultima: new Date().toISOString(),
                 casos_lista: [{ id: 1, nome: "Cobrança" }, { id: 2, nome: "Imóvel" }],
                 achados: [pgfn, { texto: "3 Processos", icone: "processo" }, { texto: "Nada Consta em 12", icone: "check" }] };
-            const outra = { ...person(9, "Helena Teles"), papel: "Descoberta", casos: 0,
+            // Achada como sócia de outra ficha, só com o cadastro: o rodapé diz de onde veio e o cartão completa.
+            const outra = { ...person(9, "Helena Teles"), papel: "Descoberta", casos: 0, completar: true,
+                casos_lista: [{ id: 3, nome: "Cobrança Atlas" }], ultima: new Date().toISOString(),
+                vinculo: { papel: "Sócia", nome: "Atlas Logística LTDA", documento: "04252011000110", propria: false, em: "2026-12-17T15:00:00Z" },
                 achados: [{ texto: "Só o Cadastro", chave: "cadastro_pf" }] };
             const mais = Array.from({ length: 7 }, (_, i) => ({ ...person(20 + i, "Pessoa " + (i + 1)),
                 documento: i % 2 ? "19131243000197" : "52998224725", achados: i % 3 ? [] : [{ texto: "1 Protesto", chave: "protestos", alerta: true }] }));
@@ -136,7 +139,19 @@ try {
             assert.equal(await page.locator("#pessoasContagem").innerText(), "10 Pessoas");
             assert.equal(await page.getByRole("button", { name: "Adicionar Alvo" }).count(), 0);
             assert.equal(await page.locator("#results .odLogo").count(), 1);
-            assert.equal(await page.locator("#results .odChip.atencao").first().innerText(), "Dívida Ativa");
+            assert.equal(await page.locator("#results .odChip.atencao").first().innerText(), "R$ 48 mil em Dívida Ativa");
+            assert.equal(await page.locator("[data-exemplo]").isHidden(), true);
+            const helena = page.locator(".pessoaCartao", { has: page.locator("[data-row='9']") });
+            assert.equal(await helena.locator(".pessoaQuando").innerText(), "Sócia da Atlas, 17/12");
+            const completar = helena.getByRole("button", { name: "Completar Ficha de Helena Teles" });
+            assert.equal(await completar.innerText(), "Completar Ficha");
+            assert.equal(await completar.getAttribute("data-caso"), "3");
+            assert.equal(await page.locator("#results .pessoaCompletar").count(), 1);
+            // O atalho fica por cima do link do cartão: o clique é dele, não da ficha.
+            assert.ok(await completar.evaluate(el => {
+                const r = el.getBoundingClientRect();
+                return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest("button") === el;
+            }));
             // Pílulas de tipo com ícone; Todas sem.
             assert.deepEqual(await page.locator("#filters .odPilula").evaluateAll(els => els.map(el => !!el.querySelector("svg"))),
                 [false, true, true, true]);
@@ -176,8 +191,9 @@ try {
             await page.click("#theme");
             await capture("pessoas-novidades-claro");
             await page.click('[data-act="peopleType:"]');
-            await page.fill("#search", "123.456.789-09");
+            await page.fill("#search", "111.444.777-35");
             await page.getByRole("button", { name: "Investigar", exact: true }).waitFor();
+            assert.equal(await page.locator("[data-investigar]").getAttribute("data-investigar"), "11144477735");
             assert.equal(await page.locator("#pessoasContagem").innerText(), "Pessoa Nova");
             await capture("pessoas-documento-novo-claro");
             await page.click("#theme");
@@ -202,6 +218,8 @@ try {
             updates[0].resolve(done(false));
             await page.getByText("As pessoas que você investigar aparecem aqui.").waitFor();
             assert.equal(await page.locator("#pessoasContagem").innerText(), "1 Pessoa");
+            const exemplo = page.getByRole("button", { name: "Ver Exemplo", exact: true });
+            assert.ok(await exemplo.isVisible());
             assert.deepEqual(await page.locator("#suaEmpresa dd").allTextContents(), ["Sem Consulta", "Sem Consulta", "Sem Consulta", "Não"]);
             assert.equal(await page.locator("#suaEmpresa button.pessoaAbrir").innerText(), "Felipe Teste");
             await page.mouse.move(width - 4, 1);
@@ -209,6 +227,22 @@ try {
             await page.click("#theme");
             await page.mouse.move(width - 4, 1);
             await capture("pessoas-so-empresa-escuro");
+            // Ver Exemplo mostra o convite do CPF novo, sem abrir investigação de ninguém.
+            await exemplo.click();
+            assert.equal(await page.inputValue("#search"), "123.456.789-09");
+            const convite = page.locator(".pessoaConvite.novo");
+            await convite.getByText("Exemplo. Digite o CPF ou CNPJ de quem você quer investigar.").waitFor();
+            assert.equal(await convite.getByRole("button", { name: "Investigar" }).isDisabled(), true);
+            assert.equal(await page.locator("#pessoasContagem").innerText(), "Pessoa Nova");
+            assert.equal(await exemplo.isHidden(), true);
+            await capture("pessoas-exemplo-escuro");
+            await page.click("#theme");
+            await capture("pessoas-exemplo-claro");
+            await page.press("#search", "Enter");
+            await page.waitForTimeout(300);
+            assert.equal(await page.locator(".gaveta[open]").count(), 0);
+            await page.fill("#search", "");
+            await exemplo.waitFor();
             await page.locator("#suaEmpresa .pessoaPropria").click({ position: { x: 30, y: 30 } });
             await page.locator(".gaveta[open]").waitFor();
         });

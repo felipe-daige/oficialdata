@@ -214,7 +214,7 @@ window.estudioAcervo = function ({
                 <label class="pessoasCampo">${icon("busca")}
                     <input class="odCampo" id="search" type="search" maxlength="100" autocomplete="off" placeholder="Nome, CPF ou CNPJ" aria-label="Buscar ou investigar">
                 </label>
-                <p>CPF ou CNPJ novo abre a investigação.</p>
+                <p>CPF ou CNPJ novo abre a investigação.<button type="button" class="odLink pessoasExemplo" data-exemplo hidden>Ver Exemplo</button></p>
             </form>
             <div id="filters" class="odPilulas" role="group" aria-label="Filtrar Pessoas">${filtrosPessoas()}</div>
             <div class="pessoasTitulo"><h2 id="pessoasContagem" aria-live="polite"></h2><span class="sub">Mais recentes primeiro</span></div>
@@ -407,6 +407,15 @@ window.estudioAcervo = function ({
                 <span class="pessoaIr" aria-hidden="true">Abrir Ficha ${chevron()}</span></div>
         </article>`;
     }
+    // De quem a ficha foi achada: "Sócio da Atlas" ou, com a empresa da conta, "Sócio da Sua Empresa".
+    function vinculoDaPessoa(v) {
+        const nome = nomeEstudio(v.nome, v.documento || "") || "";
+        const palavras = nome.split(/\s+/);
+        const curto = v.propria ? "Sua Empresa" : palavras[0]?.length > 2 ? palavras[0] : palavras.slice(0, 2).join(" ");
+        if (!curto) return "";
+        const de = v.propria || String(v.documento || "").length === 14 ? " da " : " de ";
+        return tituloEstudio(v.papel || "Vínculo") + de + curto + ", " + day(v.em).slice(0, 5);
+    }
     function cartaoPessoa(pessoa) {
         const novidades = Number(pessoa.novidades) || 0;
         const texto = novidades + (novidades === 1 ? " Novidade" : " Novidades");
@@ -414,19 +423,27 @@ window.estudioAcervo = function ({
         // Um selo só: a novidade vence a descoberta.
         const selo = novidades ? `<span class="odChip pessoaSelo pessoaNovidade">${icon("bell")}${texto}</span>`
             : /descobert|vínculo|sóci[oa]/i.test(pessoa.papel || "") ? '<span class="odChip neutro pessoaSelo">Descoberta</span>' : "";
+        const casos = pessoa.casos_lista || [];
+        // Só o cadastro lido, ou nada: o atalho abre o Completar Ficha da própria ficha.
+        const completar = pessoa.completar ? `<button type="button" class="pessoaCompletar" data-completar-ficha="${Number(pessoa.id)}"
+            ${casos.length === 1 ? `data-caso="${Number(casos[0].id)}"` : ""} aria-haspopup="dialog" aria-label="Completar Ficha de ${nome}">${icon("plus")}Completar Ficha</button>` : "";
+        const vinculo = pessoa.vinculo ? vinculoDaPessoa(pessoa.vinculo) : "";
+        const rodape = vinculo || (pessoa.ultima ? quando(pessoa.ultima) : "");
         return `<article class="pessoaCartao pessoaLinha">
-            <a class="pessoaFicha" data-row="${Number(pessoa.id)}" href="#perfil/${Number(pessoa.id)}"
-                aria-label="${nome}${novidades ? ", " + texto : ""}">
-                <div class="pessoaCartaoTopo"><span class="pessoaAvatar">${avatar(pessoa)}
-                    ${novidades ? `<span class="odContador pessoaBolha" aria-hidden="true">${novidades}</span>` : ""}
-                </span><div class="pessoaIdentidade"><b title="${nome}">${nome}</b>
-                    <span class="sub">${esc(personLabel(pessoa))}</span></div>${selo}
-                    <span class="pessoaChevron">${chevron()}</span>
-                </div>
-                <div class="pessoaAchados">${achadosDaPessoa(pessoa) || '<span class="sub">Sem Consulta</span>'}</div>
-            </a>
+            <div class="pessoaCorpo">
+                <a class="pessoaFicha" data-row="${Number(pessoa.id)}" href="#perfil/${Number(pessoa.id)}"
+                    aria-label="${nome}${novidades ? ", " + texto : ""}">
+                    <div class="pessoaCartaoTopo"><span class="pessoaAvatar">${avatar(pessoa)}
+                        ${novidades ? `<span class="odContador pessoaBolha" aria-hidden="true">${novidades}</span>` : ""}
+                    </span><div class="pessoaIdentidade"><b title="${nome}">${nome}</b>
+                        <span class="sub">${esc(personLabel(pessoa))}</span></div>${selo}
+                        <span class="pessoaChevron">${chevron()}</span>
+                    </div>
+                </a>
+                <div class="pessoaAchados">${achadosDaPessoa(pessoa) || (completar ? "" : '<span class="sub">Sem Consulta</span>')}${completar}</div>
+            </div>
             <div class="pessoaRodape">
-                ${pessoa.ultima ? `<span>${icon("clock")}${esc(quando(pessoa.ultima))}</span>` : ""}
+                ${rodape ? `<span class="pessoaQuando" title="${esc(rodape)}">${icon("clock")}<span>${esc(rodape)}</span></span>` : ""}
                 ${casoDaPessoa(pessoa)}
                 <span class="pessoaIr" aria-hidden="true">Abrir Ficha ${chevron()}</span>
             </div>
@@ -440,6 +457,8 @@ window.estudioAcervo = function ({
         if (propria.innerHTML !== html) propria.innerHTML = html;
     }
     let ultimaBusca = null;
+    // CPF de exemplo do desenho (dígitos válidos). Só preenche o campo.
+    const exemploPessoas = "12345678909";
     function peopleList() {
         clearTimeout(delay);
         const turn = epoch,
@@ -472,9 +491,13 @@ window.estudioAcervo = function ({
                 $("#pessoasContagem").textContent = novo ? "Pessoa Nova"
                     : count === 0 ? "Nenhuma Pessoa" : count === 1 ? "1 Pessoa" : count + " Pessoas";
                 const tipo = documento.length === 11 ? "pessoa" : "empresa";
+                $("[data-exemplo]").hidden = !!(peopleQuery || peopleType || peoplePage > 1 || r.pessoas.length);
+                // O exemplo mostra o convite, mas não abre investigação de um CPF que ninguém digitou.
+                const exemplo = documento === exemploPessoas;
                 const convite = novo ? `<article class="pessoaConvite novo">${identidadeEstudio.avatar(tipo)}<div class="pessoaIdentidade">
-                    <b>${documento.length === 11 ? "CPF" : "CNPJ"} ${esc(fmt(documento))}</b><span class="sub">Ainda não está nas suas fichas.</span></div>
-                    <button type="button" class="odBotao principal" data-investigar="${esc(documento)}">${icon("busca")}Investigar</button>
+                    <b>${documento.length === 11 ? "CPF" : "CNPJ"} ${esc(fmt(documento))}</b><span class="sub">${exemplo
+                        ? "Exemplo. Digite o CPF ou CNPJ de quem você quer investigar." : "Ainda não está nas suas fichas."}</span></div>
+                    <button type="button" class="odBotao principal" ${exemplo ? "disabled" : `data-investigar="${esc(documento)}"`}>${icon("busca")}Investigar</button>
                 </article>` : "";
                 box.innerHTML = convite + (r.pessoas.map(cartaoPessoa).join("")
                     || (secao.hidden && !novo ? nenhumaPessoa() : "")) + paginacaoEstudio(peoplePage, r.paginas);
@@ -486,7 +509,7 @@ window.estudioAcervo = function ({
         if (location.hash === "#consultas/historico") {
             setHeader("Histórico", {
                 back: { label: "Consultas", href: "#consultas" },
-                actions: link("/app/consulta/historico", '<span class="studioWide">Todos os pedidos</span><span class="studioShort">Pedidos</span>', "odBotao", 'aria-label="Todos os pedidos"'),
+                actions: link("/app/consulta/historico", '<span class="studioWide">Todos os pedidos</span><span class="studioShort">Pedidos</span>', "odBotao studioOpcional", 'aria-label="Todos os pedidos"'),
             });
         } else {
             setHeader("Consultas", {
@@ -769,7 +792,7 @@ window.estudioAcervo = function ({
             d,
             previa[0],
             `<div class="fees${espera ? " es-taxas" : ""}"${espera ? " data-espera" : ""}><p>Localize matrículas que mencionam um CPF ou CNPJ no estado escolhido.</p>
- <div class="feegrid"><label>Estado${espera ? caixa("100%", 46) : `<select id="uf">${estados}</select>`}</label></div>
+ <div class="feegrid"><label>Estado${espera ? caixa("100%", 44) : `<select id="uf">${estados}</select>`}</label></div>
  <div class="amount"><span>Pesquisa Prévia ${espera ? barra(20) : esc(d.uf)}</span><b>${espera ? barra(78) : Number(valor) > 0 ? Number(valor).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "Sem referência"}</b></div>
  <p>ONR / RI Digital. O valor final depende do cartório e do plano. Confira antes de confirmar.</p></div>`,
             action("close", "Fechar") + action("property", "Escolher Ficha", "primary"),
@@ -1107,6 +1130,17 @@ window.estudioAcervo = function ({
             campo.dispatchEvent(new Event("input", { bubbles: true }));
             return campo.focus();
         }
+        if (e.target.closest("[data-exemplo]")) {
+            const campo = $("#search");
+            campo.value = fmt(exemploPessoas);
+            campo.dispatchEvent(new Event("input", { bubbles: true }));
+            return campo.focus();
+        }
+        const completarFicha = e.target.closest("[data-completar-ficha]");
+        if (completarFicha) {
+            const caso = Number(completarFicha.dataset.caso) || undefined;
+            return consultas.consultarPessoa({ pessoaId: Number(completarFicha.dataset.completarFicha), casoId: caso, completar: true });
+        }
         const investigar = e.target.closest("[data-investigar]");
         if (investigar) {
             investigar.focus({ preventScroll: true });
@@ -1141,7 +1175,7 @@ window.estudioAcervo = function ({
             if (ultimaBusca?.termo !== termo) await peopleList();
             if (activeRoute !== "pessoas" || peopleQuery !== termo || ultimaBusca?.termo !== termo || !ultimaBusca.documento) return;
             if (ultimaBusca.id) location.hash = "#perfil/" + Number(ultimaBusca.id);
-            else start(ultimaBusca.documento);
+            else if (ultimaBusca.documento !== exemploPessoas) start(ultimaBusca.documento);
             return;
         }
         if (e.target.id !== "quick") return;

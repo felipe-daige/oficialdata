@@ -130,7 +130,8 @@ final class ListaCasosEstudio
 
     /**
      * O cartão de cada ficha em Pessoas, pela mesma leitura dos Casos: até três achados em texto curto (o que
-     * pede atenção primeiro) e, para Sua Empresa, a situação na Receita, certidões e processos.
+     * pede atenção primeiro) e, para Sua Empresa, a situação na Receita, certidões e processos. `completar`
+     * liga o atalho Completar Ficha quando só o cadastro foi lido e nenhuma consulta está em andamento.
      */
     public function cartoesPessoas(User $user, array $documentos): array
     {
@@ -144,8 +145,11 @@ final class ListaCasosEstudio
             $certidoes = $familias->get('certidoes', collect());
             $processos = $familias->has('processos') ? self::processos($familias['processos']) : false;
 
+            $achados = $this->achadosDoCartao($familias);
+
             return [
-                'achados' => $this->achadosDoCartao($familias),
+                'achados' => $achados,
+                'completar' => ! isset($raiz['andamento']) && ($fontes->isEmpty() || ($achados[0]['texto'] ?? null) === 'Só o Cadastro'),
                 'receita' => is_string($raiz['receita'] ?? null) ? $raiz['receita'] : null,
                 'certidoes' => $certidoes->isEmpty() ? null : ($certidoes->contains(self::pendente(...)) ? 'Com Pendência' : 'Em Dia'),
                 'processos' => match ($processos) {
@@ -190,7 +194,7 @@ final class ListaCasosEstudio
                     $familia === 'rural' => self::contagem($n, 'Imóvel Rural', 'Imóveis Rurais'),
                     $chave === 'falencias' => 'Falência',
                     str_contains($chave, 'cadin') => 'No Cadin',
-                    $familia === 'dividas' => 'Dívida Ativa',
+                    $familia === 'dividas' => isset($fonte['valor']) ? self::reais($fonte['valor']).' em Dívida Ativa' : 'Dívida Ativa',
                     default => Str::limit(NomeFonte::de($chave), 30),
                 }, 'alerta' => $familia === 'dividas'
                     || (bool) preg_match('/^(ibama|ceis|cnep|cepim|ceaf|cnj_improbidade|trabalho_escravo|mte_|ofac|onu_|icij)/', $chave)]);
@@ -227,6 +231,20 @@ final class ListaCasosEstudio
     private static function pendente(array $certidao): bool
     {
         return $certidao['achou'] && (bool) preg_match('/positiva(?! com efeito)|irregular/iu', (string) $certidao['resumo']);
+    }
+
+    /** O total que a fonte informou, curto para caber no cartão: R$ 850, R$ 3,3 mil, R$ 48 mil, R$ 1,4 mi. */
+    private static function reais(float $valor): string
+    {
+        [$n, $escala] = match (true) {
+            $valor >= 1e9 => [$valor / 1e9, ' bi'],
+            $valor >= 1e6 => [$valor / 1e6, ' mi'],
+            $valor >= 1e3 => [$valor / 1e3, ' mil'],
+            default => [$valor, ''],
+        };
+        $texto = number_format($n, $escala !== '' && $n < 10 ? 1 : 0, ',', '.');
+
+        return 'R$ '.preg_replace('/,0$/', '', $texto).$escala;
     }
 
     private static function contagem(?int $n, string $um, ?string $varios = null, ?string $sem = null): string
@@ -366,7 +384,7 @@ final class ListaCasosEstudio
                 'chave' => $achado['chave'], 'rotulo' => $achado['rotulo'], 'valor' => $achado['resumo'], 'data' => $achado['data'],
             ] : null;
             $raiz['fontes'] = $detalhe ? $fontes->all()
-                : $fontes->map(fn ($fonte) => array_diff_key($fonte, ['rotulo' => true, 'total' => true]))->all();
+                : $fontes->map(fn ($fonte) => array_diff_key($fonte, ['rotulo' => true, 'total' => true, 'valor' => true]))->all();
         }
 
         return $raizes;

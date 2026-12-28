@@ -430,12 +430,16 @@ try {
         };
         const capture = async (name) => {
             await p.evaluate(() => document.fonts.ready);
-            assert(
-                await p.evaluate(
-                    () => document.documentElement.scrollWidth <= innerWidth,
-                ),
-                name,
-            );
+            // A mensagem diz quem passou da borda, para o estouro lateral não virar caça.
+            const estouro = await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth ? "" :
+                [...document.querySelectorAll("body *")].filter(el => {
+                    if (!el.getClientRects().length || el.getBoundingClientRect().right <= innerWidth) return false;
+                    for (let pai = el.parentElement; pai && pai !== document.body; pai = pai.parentElement)
+                        if (getComputedStyle(pai).overflowX !== "visible") return false;
+                    return true;
+                }).map(el => el.tagName + "." + [...el.classList].join(".") + "#" + el.id + " " + el.getBoundingClientRect().right.toFixed(1))
+                    .join(", ") || "scrollWidth " + document.documentElement.scrollWidth);
+            assert.equal(estouro, "", name + " " + width);
             if (process.env.ESTUDIO_CAPTURAS)
                 await p.screenshot({
                     path:
@@ -559,7 +563,11 @@ try {
             while (await dobradas.count()) await dobradas.first().click();
             await capture("resumo-" + theme);
             await act("clue:0");
-            await conferirGaveta(p, "Comparar Fontes");
+            // Comparar Fontes abre a prova de cada apoio na mesma gaveta: ela nasce larga, sem etapas.
+            const comparar = p.locator("dialog.gaveta[open]");
+            await comparar.locator(".gt h2").getByText("Comparar Fontes", { exact: true }).waitFor();
+            assert.equal(await p.locator("dialog[open]").count(), 1);
+            assert.equal(await comparar.getAttribute("data-tamanho"), "largo");
             await escaparGaveta(p, p.locator('[data-act="clue:0"]'));
             await act("attach");
             await p.waitForSelector("#pickList [data-pick-id]");
@@ -655,9 +663,10 @@ try {
             assert.deepEqual(await p.locator(".casoAvatar").evaluateAll(itens => itens.map(el => el.dataset.tipo)),
                 ["PF", "veiculo", "PF", "PJ", "PJ", "telefone"]);
             assert.deepEqual(await p.locator(".casoEtiqueta").allTextContents(), ["Cobrança", "Busca por Nome", "Fornecedor", "Empresa"]);
+            // A razão social mantém a grafia da origem (df734baa1); o nome de pessoa segue em Capital Case.
             assert.deepEqual(await p.locator(".casoNome").allTextContents(), [
                 root.rotulo, "ABC1D23", "Letícia Almeida de Oliveira Nascimento",
-                "Companhia Brasileira de Serviços e Comércio LTDA", "Comércio e Indústria LTDA", "(11) 98765-4321",
+                "companhia BRASILEIRA DE serviços e comércio ltda", "Comércio e Indústria Ltda", "(11) 98765-4321",
             ]);
             assert.deepEqual(await p.locator(".casoDocumento").allTextContents(), [
                 "CPF 529.982.247-25", "Placa do Veículo", "CPF a identificar",
@@ -688,7 +697,8 @@ try {
             else await p.hover("#rail #brand");
             await p.waitForSelector("#routes .selected");
             assert.equal(await p.getAttribute("#routes .selected", "href"), "#casos");
-            assert.equal(await plan.locator(".studioPlanLink").getAttribute("href"), "/app/investigacao/estudio#conta/saldo");
+            // O painel aqui é o fixo de estudio-componentes.mjs; o destino real é coberto por estudio-consumo.mjs.
+            assert.equal(await plan.locator(".studioPlanLink").getAttribute("href"), "/app/saldo");
             assert.equal(await plan.locator(".studioAvailable").innerText(), "Livres no Plano");
             // A gaveta de consulta já leu o catálogo, que informa 123 especiais livres. O selo leva as usadas.
             assert.deepEqual(await plan.locator(".studioQuota .seloApoio").allTextContents(), ["70/175", "5/8", "27/150"], `${width}px, ${theme}`);
@@ -802,7 +812,8 @@ try {
             assert.equal(await p.getAttribute('.rsmAbas a:not([aria-current])', "href"), "#caso/42");
             await p.click('#studioHeading [href="#casos"]');
             await verQuadro(42);
-            await p.waitForSelector(".qPerson.root");
+            // A abertura do Quadro (80f3aba6f) desenha um .qPerson.root de espera; o cartão real é o botão.
+            await p.waitForSelector("button.qPerson.root");
             assert.match(await p.innerText(".qPerson.root"), /ABC1D23/);
             assert.equal(await p.locator(".qPerson.root .odAvatar").count(), 0);
             assert.equal(await p.locator(".rsmAbas:visible a:not([aria-current])").getAttribute("href"), "#resumo/42");
@@ -1463,6 +1474,8 @@ try {
                     { ...responses.ficha.dados.historico[0], estado: "Consulta indisponível", resultado_rotulo: null },
                     ...responses.ficha.dados.historico,
                     { chave: "protestos", origem: "Protestos", estado: "Consulta indisponível", detalhes_url: "/erro", indicador: { estado: "atencao", hex: "#b45309", label: "Consulta indisponível" } },
+                    { chave: "certidao_stj", origem: "Certidão STJ", estado: "Consulta indisponível", detalhes_url: "/stj-fora", indicador: { estado: "atencao", hex: "#b45309", label: "Consulta indisponível" } },
+                    { chave: "certidao_stf", origem: "Certidão STF", estado: "Consulta indisponível", detalhes_url: "/stf-fora", indicador: { estado: "atencao", hex: "#b45309", label: "Consulta indisponível" } },
                     { chave: "pgfn_devedores", origem: "Dívida ativa da União", estado: "Consultado", consultado_em: "19/12/2026 15:30", detalhes_url: "/pgfn-anterior", indicador: { estado: "irregular", hex: "#dc2626", label: "Irregular" } },
                     { chave: "cadin_nacional", origem: "CADIN Nacional", estado: "Consultado", consultado_em: "20/12/2026 15:30", detalhes_url: "/cadin", indicador: { estado: "irregular", hex: "#dc2626", label: "Irregular" } },
                     { chave: "investigativa_cpf", origem: "Fonte privada", estado: "Consultado", consultado_em: "18/12/2026 14:50", detalhes_url: "/app/consulta/lote/22?fonte=investigativa_cpf", indicador: { estado: "informativo", hex: "#64748b", label: "Consulta concluída" } },
@@ -1509,7 +1522,8 @@ try {
         for (const [href, state, hex] of [
             ["/cadin", "irregular", "#dc2626"],
             ["/pgfn-anterior", "irregular", "#dc2626"],
-            ["/erro", "atencao", "#b45309"],
+            // Protestos fora do ar fica só na linha do bloco Fora do Ar; o link de resultado com o tom é o da fonte avulsa.
+            ["/stj-fora", "atencao", "#b45309"],
         ]) {
             const result = p.locator(`.pfResult[href="${href}"] .sourceStatus`);
             assert.equal(await result.getAttribute("data-estado-visual"), state);
@@ -1587,6 +1601,11 @@ try {
         assert.equal(await p.locator("[data-preset=cadastro_quod] a").count(), 0);
         // Fonte fora do ar vai para o bloco fechado, sem ação de compra.
         await p.locator('.pfOffline [data-preset=protestos] .pfAvailability:text("Fora do Ar")').waitFor({ state: "attached" });
+        // Fora do ar sem resposta anterior aparece uma vez só, no bloco fechado, e nunca no Histórico.
+        for (const chave of ["protestos", "certidao_stj", "certidao_stf"])
+            assert.equal(await p.locator(`#pfV4 :is([data-fonte="${chave}"], [data-preset="${chave}"])`).count(), 1, chave);
+        assert.equal(await p.locator('.pfOffline a[href="/stj-fora"]').count(), 1);
+        assert.equal(await p.locator('.pfOffline a[href="/stf-fora"]').count(), 1);
         await p.locator('[data-preset=tjsp_eproc_distribuicao_primeiro_grau] button[data-consultar=tjsp_eproc_distribuicao_primeiro_grau]').waitFor();
         assert.deepEqual(await p.locator(".vTags [data-falta]").evaluateAll(bs => bs.map(b => [b.innerText.trim(), b.ariaLabel])), [
             ["Situação do CPF", "Situação Não Consultada. Consultar Situação do CPF"], ["Óbito", "Óbito Não Informado. Consultar Óbito"]]);
