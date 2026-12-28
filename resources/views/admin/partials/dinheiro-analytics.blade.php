@@ -42,7 +42,7 @@
         <div class="bt"><h2>Receita e Cadastros</h2></div>
         <div class="ln">
             @foreach ($analytics['agrupamentos'] as $grupo)
-                <a class="{{ $analytics['agrupar'] === $grupo ? 'odBotao principal' : 'odBotao' }}" href="{{ route('app.admin.dinheiro', ['periodo' => $analytics['dias'], 'agrupar' => $grupo, 'gaveta' => 'analytics']) }}">Por {{ $grupo }}</a>
+                <a class="{{ $analytics['agrupar'] === $grupo ? 'odBotao principal' : 'odBotao' }}" href="{{ route('app.admin.dinheiro', ['periodo' => $analytics['dias'], 'agrupar' => $grupo, 'gaveta' => 'analytics']) }}">Por {{ ucfirst($grupo) }}</a>
             @endforeach
         </div>
     </section>

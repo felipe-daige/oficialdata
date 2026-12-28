@@ -11,7 +11,7 @@
     <section class="ax-graficos" aria-label="Evolução no período">
         @include('admin.partials.grafico-colunas', [
             'id' => 'ax-receita',
-            'titulo' => 'Receita Aprovada por '.$unidade,
+            'titulo' => 'Receita Aprovada por '.ucfirst($unidade),
             'resumo' => $reais($atual['receita']).' em '.$numero($pagamentosNoPeriodo).' '.($pagamentosNoPeriodo === 1 ? 'pagamento' : 'pagamentos'),
             'baldes' => $baldes,
             'series' => [
@@ -25,7 +25,7 @@
         ])
         @include('admin.partials.grafico-colunas', [
             'id' => 'ax-cadastros',
-            'titulo' => 'Novos Titulares por '.$unidade,
+            'titulo' => 'Novos Titulares por '.ucfirst($unidade),
             'resumo' => $numero($atual['cadastros']).' '.($atual['cadastros'] === 1 ? 'conta criada' : 'contas criadas').', sem contas internas',
             'baldes' => $baldes,
             'series' => [['chave' => 'cadastros', 'rotulo' => 'Novos Titulares', 'cor' => 1]],

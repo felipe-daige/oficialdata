@@ -186,8 +186,8 @@ it('renderiza os gráficos com a tabela de dados por semana', function () {
 
     $this->actingAs($admin)->get('/app/admin/dinheiro?gaveta=analytics&periodo=30&agrupar=semana')
         ->assertOk()
-        ->assertSee('Receita aprovada por semana')
-        ->assertSee('Novos titulares por semana')
+        ->assertSee('Receita Aprovada por Semana')
+        ->assertSee('Novos Titulares por Semana')
         ->assertSee('Semana de 23/11 a 25/11/2026')
         ->assertSee('parcial', false)
         ->assertSee('agrupar=dia', false);
