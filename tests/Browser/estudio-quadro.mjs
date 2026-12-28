@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
-import { componentes, conferirCor, conferirGaveta, escaparGaveta } from "./estudio-componentes.mjs";
+import { componentes, conferirCor, conferirGaveta, escaparGaveta, justificar } from "./estudio-componentes.mjs";
 import { amostras } from "./estudio-amostras.mjs";
 
 const base = "/app/investigacao/estudio";
@@ -385,7 +385,7 @@ async function cenario(browser, width, tema) {
         }
         const before = leituras;
         const doc = await page.locator(".board").elementHandle();
-        await drawer.getByRole("button", { name: "Análise de Risco" }).click();
+        await justificar(drawer, "Análise de Risco");
         await drawer.locator("#sendOrder:enabled").click();
         await drawer.locator('[aria-current="step"]', { hasText: "Consultando" }).waitFor();
         const running = page.locator(".qOffer.busy[data-offer=dividas]");

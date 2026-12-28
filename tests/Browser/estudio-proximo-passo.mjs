@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
-import { componentes, separadoresVisiveis } from "./estudio-componentes.mjs";
+import { componentes, separadoresVisiveis, justificar } from "./estudio-componentes.mjs";
 import { amostras } from "./estudio-amostras.mjs";
 
 const d = amostras(), pf = d.busca.pessoas[0], base = "/app/investigacao/estudio";
@@ -267,11 +267,13 @@ async function regras() {
             await g.locator("#direct").waitFor();
             assert.deepEqual(await g.locator('.op[aria-pressed="true"]').evaluateAll(bs => bs.map(b => b.dataset.fonte)), imoveis);
             assert.equal(await g.locator("#alvo-0-uf").inputValue(), "SP");
-            assert.equal(await g.locator("#sendOrder").isDisabled(), true);
-            await g.getByRole("button", { name: "Cobrança de Dívida" }).click();
+            await justificar(g);
             await g.locator("#sendOrder:enabled").waitFor();
             assert.deepEqual(cotacoes.at(-1).fontes, imoveis);
             assert.deepEqual(pedidos, []);
+            // O primeiro Voltar sai de Justificar. O segundo volta ao resultado.
+            await g.locator('[data-a="back"]').click();
+            await g.locator("#options").waitFor();
             await g.locator('[data-a="back"]').click();
             await cartao.waitFor();
         });
@@ -316,7 +318,7 @@ async function regras() {
         await testar(1440, { familia: "localizar", lote: d.lotes.localizar, casoId: 42, encadear: cobranca(), catalogo, mudou },
             async ({ cartao, g, pedidos, p }) => {
                 await cartao.locator("button").click();
-                await g.getByRole("button", { name: "Cobrança de Dívida" }).click();
+                await justificar(g);
                 await g.locator("#sendOrder:enabled").click();
                 await cartao.getByText("Bens em Nome de Marina").waitFor();
                 assert.equal(pedidos.length, 1);
@@ -539,7 +541,9 @@ async function matricula(width) {
         await g.locator("#direct").waitFor();
         await g.getByText("Pedro Lima", { exact: true }).waitFor();
         await g.getByText("CPF 123.456.789-09", { exact: true }).waitFor();
-        assert.equal(await g.locator("#sendOrder").isDisabled(), true);
+        // Outra pessoa, outro motivo: a finalidade da matrícula não passa para este pedido.
+        assert.equal(await g.locator("#sendOrder").innerText(), "Continuar");
+        assert.equal(await g.locator("#motivoCaso").count(), 0);
         await g.locator('[data-a="back"]').click();
         await g.locator(".donosMatricula").waitFor();
     });
@@ -673,13 +677,13 @@ async function naFicha(width) {
             });
         }
         await passo.locator("button").click();
-        await g.locator("#sendOrder", { hasText: /R\$/ }).waitFor();
+        await g.locator(".precoDados", { hasText: /R\$/ }).waitFor();
         assert.equal(await g.locator('[aria-current="step"]').innerText(), "Escolher");
         assert.equal(await g.locator("#sp").inputValue(), "002548");
         assert.equal(await g.locator("#matriculaLote option").count(), 2);
         for (const tema of ["claro", "escuro"]) await capturar("06-ficha-pedir", tema);
         assert.deepEqual(pedidos, []);
-        await g.getByRole("button", { name: "Análise de Risco" }).click();
+        await justificar(g, "Análise de Risco");
         await g.locator("#sendOrder:enabled").click();
         await g.locator('[aria-current="step"]', { hasText: "Consultando" }).waitFor();
         assert.equal(pedidos.length, 1);

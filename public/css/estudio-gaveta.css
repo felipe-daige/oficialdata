@@ -73,6 +73,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
 .gaveta .selo > svg, .pilulas svg { width: 32px; height: 32px; }
 .gaveta .etapas { display: flex; flex: none; gap: 8px; margin: 16px 0; padding: 0 20px 16px; border-bottom: 1px solid var(--pauta, var(--edge)); }
 .gaveta .etapas li { flex: 1; display: flex; flex-direction: column; gap: 7px; color: var(--tinta-suave, var(--sub)); font-size: 14px; font-weight: 600; }
+.gaveta .etapas:has(> :nth-child(4)) li { flex: 1 0 auto; }
 .gaveta .tr { display: block; height: 4px; border-radius: 99px; background: var(--acao-suave, var(--pale)); overflow: hidden; }
 .gaveta .tr i { display: block; height: 100%; border-radius: 99px; background: var(--link, var(--blue)); transform: scaleX(0); transform-origin: left; transition: transform .5s var(--entra); }
 .gaveta li:is(.feito, [aria-current]) { color: var(--tinta, var(--ink)); }

@@ -318,3 +318,13 @@ export function leituraMinima(pessoa) {
         bens: { em_nome: [], saiu: [], outros: [] }, sisbajud: true,
     };
 }
+
+// Escolher, Continuar e o motivo em Justificar. Quem já está em Justificar só troca o motivo.
+export async function justificar(gaveta, motivo = "Cobrança de Dívida") {
+    if (!await gaveta.locator("#justificar").isVisible()) {
+        const continuar = gaveta.locator("#sendOrder:enabled", { hasText: "Continuar" });
+        await continuar.click();
+    }
+    assert.equal(await gaveta.locator('[aria-current="step"]').innerText(), "Justificar");
+    await gaveta.locator(`.motivosConsulta [data-motivo="${motivo}"]`).click();
+}
