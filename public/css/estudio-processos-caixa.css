@@ -140,8 +140,11 @@
 .msg .ib:hover {
     color: var(--gold);
 }
+.msg:not(.selected):hover {
+    background: var(--icone-fundo);
+}
 .msg .msgMain:hover {
-    background: color-mix(in srgb, var(--pale) 60%, transparent);
+    background: none;
 }
 .readerTop {
     border-bottom: 1px solid var(--edge);

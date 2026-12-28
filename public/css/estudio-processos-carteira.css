@@ -17,7 +17,7 @@
 }
 .portfolioRow:not(.colnames):hover,
 .searchResult:hover {
-    background: var(--quiet);
+    background: var(--icone-fundo);
 }
 .portfolioRow small,
 .searchResult small {

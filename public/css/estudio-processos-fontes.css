@@ -120,7 +120,7 @@
     border-bottom: none;
 }
 .sourceTable tbody tr:hover {
-    background: var(--quiet);
+    background: var(--icone-fundo);
 }
 .sourceIdentity > div {
     min-width: 0;

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
 import { evidencias } from "../Frontend/support/caminhos.mjs";
-import { componentes, conferirCor, paginaCasos } from "./estudio-componentes.mjs";
+import { componentes, conferirCor, conferirDestaque, paginaCasos } from "./estudio-componentes.mjs";
 
 const html = componentes(readFileSync("resources/views/autenticado/investigacao/estudio.blade.php", "utf8"))
     .replace(/{{.*?}}/g, "test");
@@ -127,6 +127,7 @@ try {
         await conferirDestino(() => row.getByRole("link", { name: /^Abrir ficha/ }).click(), base + "#perfil/33");
         await conferirDestino(() => row.getByRole("link", { name: /Pedido/ }).click(), "/app/consulta/lote/77");
         await conferirDestino(() => row.locator(".archiveProof").click(), anterior.comprovante);
+        if (width > 800) await conferirDestaque(row.locator(".archiveSource"), ".archiveResult", ".archiveProof");
         assert.ok(!scripts.some((s) => /estudio-(exemplos|consultas-diretas)\.js|estudio-consultas\.css/.test(s)));
 
         await page.keyboard.press("/");
