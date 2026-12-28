@@ -315,7 +315,8 @@ class FichaPessoa
     private const CAMPOS_PREVIA = <<<'SQL'
         (select jsonb_object_agg(chave, jsonb_build_object(
             'status', bloco->'status', 'status_consulta', bloco->'status_consulta',
-            'situacao_cadastral', case when chave = 'cadastro_pf' then bloco->'situacao_cadastral' end,
+            'situacao_cadastral', case when chave in ('cadastro', 'cadastro_pf')
+                then coalesce(bloco->'situacao_cadastral', bloco->'situacaoCadastral', bloco->'situacao_cnpj') end,
             'renda_presumida', case when chave = 'renda_presumida' then bloco->'renda_presumida' end,
             '_status_fonte', r.resultado_dados->'_fontes_meta'->chave->'status',
             '_protestos', case when chave = 'protestos' then

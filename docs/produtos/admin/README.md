@@ -9,6 +9,9 @@ tags: [produtos, admin]
 
 ## Admin novo (do zero)
 
+- [x] 27/12/2026 | Atendimentos em Hoje: "Responder" abre a lista de quem espera há mais tempo, a conversa volta pela seta e o resolvido registra quem e quando.
+- [x] 27/12/2026 | A fila Atendimentos em Hoje abre a conversa para responder, baixar anexo, marcar resolvido e acessar a conta ou consulta ligada.
+
 O painel em /app/admin atende ao ator com permissão de administrador. As sete abas usam o layout de resources/views/admin e o menu App\Support\Admin\MenuAdmin. As ações em gaveta passam pelas rotas de escrita e pelas validações do domínio. As permissões de WhatsApp, Clientes novos, Funil e Materiais comerciais são avaliadas por perfil em NavegacaoComunicacao.
 
 | Aba | Endereço | Operação |
@@ -51,6 +54,8 @@ O desenho de referência fica em docs/superpowers/specs/2026-12-24-admin-do-zero
 A suíte de administração cobre leitura, autorização, trilha de auditoria e ações. Scripts de navegador em tests/Browser/Admin/entrega-2.mjs, entrega-3.mjs e entrega-4.mjs usam dados de teste e percorrem os temas claro e escuro em 1440 e 390 px. O roteiro 4 confere o destino, a abertura e o fechamento de cada gaveta e a largura do conteúdo.
 
 Log 26/12/2026. A entrega 4 unificou a navegação, migrou endereços e recuperou as informações de telefone confirmado, bloqueio da equipe, evidência de aceite, pedido de trial, resumo por perfil, dados do caixa e contadores das fontes próprias. [PR #856](https://github.com/felipe-daige/oficialdata/pull/856).
+
+Log 27/12/2026. Botões e recortes do Admin novo usam o Padrão do Sistema do Estúdio.
 
 Log 27/12/2026. Os atalhos para o Admin carregam o layout completo e as confirmações das ações são exibidas nas telas de destino.
 

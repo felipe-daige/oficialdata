@@ -629,7 +629,7 @@ async function cenario(width, tema) {
     // A prévia abre na própria linha, só com o que a lista trouxe.
     const botao = await mais(1).boundingBox();
     assert.ok(botao.width >= 44 && botao.height >= 44, "Botão de prévia de 44 px");
-    await conferirCor(mais(1), "var(--blue)");
+    await conferirCor(mais(1).locator("svg"), "var(--icone)");
     await abrirPrevia(1);
     await conferirCor(mais(1), "var(--blue)", "backgroundColor");
     assert.equal(await previaDe(1).locator(".casoProxima b").innerText(), "Avaliar a doação da matrícula 18.733");

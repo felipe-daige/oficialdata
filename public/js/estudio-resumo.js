@@ -4,9 +4,13 @@
 // continuam em estudio-acervo.js; aqui só se desenha a tela e o que é dela.
 // As abas do caso, no Resumo e no Quadro.
 window.estudioAbasCaso = function (id, atual) {
+    const simbolos = {
+        resumo: '<path d="M6 3h9l3 3v15H6zM9 10h6m-6 4h6m-6 4h4"/>',
+        quadro: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M3 12h9"/>',
+    };
     const aba = (chave, rotulo, href) =>
-        `<a href="${href}"${chave === atual ? ' aria-current="page"' : ""}>${rotulo}</a>`;
-    return `<nav class="rsmAbas" aria-label="Vista do Caso">${aba("resumo", "Resumo", "#resumo/" + Number(id))}${aba("quadro", "Quadro", "#caso/" + Number(id))}</nav>`;
+        `<a class="odAba" href="${href}"${chave === atual ? ' aria-current="page"' : ""}><svg viewBox="0 0 24 24" aria-hidden="true">${simbolos[chave]}</svg>${rotulo}</a>`;
+    return `<nav class="rsmAbas odAbas" aria-label="Vista do Caso">${aba("resumo", "Resumo", "#resumo/" + Number(id))}${aba("quadro", "Quadro", "#caso/" + Number(id))}</nav>`;
 };
 
 window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consultas }) {
@@ -198,7 +202,7 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
         const nomes = p.nomes?.length ? `<section class="rsmGrupo"><h3>Empresas Encontradas</h3>
             <ul>${p.nomes.map((nome) => `<li>${esc(nome)}</li>`).join("")}</ul></section>` : "";
         const principal = rotuloAlcance(p), parcial = cobertura(p.alcance);
-        const acao = principal ? `<button type="button" class="rsmBotao rsmPrimario" data-principal>${principal}</button>`
+        const acao = principal ? `<button type="button" class="odBotao principal" data-principal>${principal}</button>`
             : '<span class="rsmAguardando">Aguardando a Resposta</span>';
         const acaoNoTopo = parcial || !principal;
         const estados = estadosVisiveis(p);
@@ -212,7 +216,7 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
         const ficha = fichaDe(c, l.raiz.documento);
         const pe = no(`<div class="rsmGaveta rsmGavetaPe">
             ${acaoNoTopo ? "" : acao}
-            ${ficha ? `<a class="rsmBotao" href="#perfil/${Number(ficha.id)}">Ver na Ficha</a>` : ""}</div>`);
+            ${ficha ? `<a class="odBotao" href="#perfil/${Number(ficha.id)}">Ver na Ficha</a>` : ""}</div>`);
         corpo.onclick = (e) => {
             const alvo = e.target.closest("button");
             if (alvo?.hasAttribute("data-principal")) consultar(c, familia, fonteDoAlcance(p.alcance), voltar);
@@ -283,7 +287,7 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
 
     function topo(c) {
         const dossie = document.body.dataset.dossie === "1"
-            ? `<a class="rsmBotao rsmDossie" href="/app/investigacao/${Number(c.id)}/dossie">${ico("documento")}Gerar Dossiê em PDF</a>` : "";
+            ? `<a class="odBotao rsmDossie" href="/app/investigacao/${Number(c.id)}/dossie">${ico("documento")}Gerar Dossiê em PDF</a>` : "";
         const item = (acao, rotulo, simbolo, extra = "") =>
             `<button type="button" data-act="${acao}" ${extra}>${icon(simbolo)}${rotulo}</button>`;
         return `<div class="rsmTopo">${window.estudioAbasCaso(c.id, "resumo")}<div class="rsmTopoAcoes">${dossie}
@@ -328,8 +332,8 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
             <div class="rsmPessoas" id="rsmPessoas"${aberto.pessoas ? "" : " hidden"}>
                 <div class="box paths" id="casePeople" aria-live="polite"></div>
                 <div class="rsmPessoasAcoes">
-                    <button type="button" class="rsmBotao" data-act="addCaseTarget" aria-haspopup="dialog">${ico("mais")}Adicionar ao Caso</button>
-                    <button type="button" class="rsmBotao" data-act="attach" aria-haspopup="dialog">${ico("busca")}Escolher Ficha Existente</button>
+                    <button type="button" class="odBotao" data-act="addCaseTarget" aria-haspopup="dialog">${ico("mais")}Adicionar ao Caso</button>
+                    <button type="button" class="odBotao" data-act="attach" aria-haspopup="dialog">${ico("busca")}Escolher Ficha Existente</button>
                 </div>
             </div>
         </header>`;
@@ -340,7 +344,7 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
         const total = fichas.length + extras;
         const pilha = fichas.slice(0, 3).map((f) => avatar(f.nome || f.documento, String(f.documento).length === 14)).join("");
         const rotulo = total ? quantos(total, "Pessoa", "Pessoas") : "Ninguém Ainda";
-        return `${pilha ? `<span class="rsmPilha">${pilha}</span>` : ""}<button type="button" class="rsmLink" data-rsm="pessoas"
+        return `${pilha ? `<span class="rsmPilha">${pilha}</span>` : ""}<button type="button" class="odLink" data-rsm="pessoas"
             aria-expanded="${!!aberto.pessoas}" aria-controls="rsmPessoas">${rotulo}</button>`;
     }
 
@@ -361,8 +365,8 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
         const atual = l.valor_divida ? reais(l.valor_divida.centavos) : "";
         return `<form class="rsmValorForm" data-rsm-form="valor">
             <input id="rsmValorCampo" inputmode="numeric" autocomplete="off" aria-label="Dívida a Recuperar" placeholder="R$ 0,00" value="${esc(atual)}">
-            <button type="submit" class="rsmBotao rsmPrimario">Salvar</button>
-            <button type="button" class="rsmLink" data-rsm="valorCancelar">Cancelar</button>
+            <button type="submit" class="odBotao principal">Salvar</button>
+            <button type="button" class="odLink" data-rsm="valorCancelar">Cancelar</button>
             <span class="rsmErro" role="alert"></span></form>`;
     }
 
@@ -375,7 +379,7 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
 
     function abrirDetalhe(c, { titulo, detalhe, apoio, icone, prova }, voltar, voltarAnterior) {
         const corpo = no(`<div class="rsmGaveta"><p class="rsmDetalheInteiro">${esc(detalhe)}</p>
-            ${prova ? '<button type="button" class="rsmBotao">Ver Prova</button>' : ""}</div>`);
+            ${prova ? '<button type="button" class="odBotao">Ver Prova</button>' : ""}</div>`);
         if (prova) corpo.querySelector("button").onclick = () => verProva(c, prova, voltar);
         gaveta.abrir({ titulo, apoio, selo: selado(icone), corpo, voltar: voltarAnterior });
     }
@@ -406,7 +410,7 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
         const tarefa = c.layout.tarefa;
         const rotulo = c.layout.situacao === "concluido" ? "Encerramento" : "Próxima Ação";
         const texto = tarefa || "Defina o Próximo Passo do Caso";
-        const editar = `<button type="button" class="rsmBotao${tarefa ? "" : " rsmPrimario"}" data-act="task" aria-haspopup="dialog">${tarefa ? "Editar" : "Definir"}</button>`;
+        const editar = `<button type="button" class="odBotao${tarefa ? "" : " principal"}" data-act="task" aria-haspopup="dialog">${tarefa ? "Editar" : "Definir"}</button>`;
         const check = '<button type="button" class="rsmCheck" data-rsm="feita" aria-label="Marcar como Feita"></button>';
         const [proximaLinha] = linhasDeDados([{ classe: "rsmTarefa", titulo: texto, rotulo, detalhe: esc(previa(texto, 26) || "Ver Próxima Ação"), acao: editar,
             simbolo: tarefa ? check : `<span class="rsmIco">${ico("bandeira")}</span>` }]);
@@ -499,7 +503,7 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
     function linha(l) {
         const { eventos, total } = l.linha;
         const inteira = total > eventos.length
-            ? `<button type="button" class="rsmLink" data-rsm="linha">Ver Linha do Tempo Inteira, ${quantos(total, "Fato", "Fatos")}</button>` : "";
+            ? `<button type="button" class="odLink" data-rsm="linha">Ver Linha do Tempo Inteira, ${quantos(total, "Fato", "Fatos")}</button>` : "";
         const lista = eventos.map((e, i) => `<li data-tom="${esc(e.tom)}"><button type="button" class="odCartao rsmEventoCartao"
             data-rsm="evento" data-evento="${i}" aria-haspopup="dialog" title="${esc(junte(e.data, e.titulo_completo ?? e.titulo, e.fonte_completa ?? e.fonte, e.marca))}">
             <span class="rsmDataCartao">${esc(e.data)}</span><b class="rsmEventoTitulo">${esc(e.titulo)}</b>
@@ -567,7 +571,7 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
         });
         const registros = linhasDeDados(linhas).map((html) => `<li>${html}</li>`).join("");
         const inteiro = todos.length > 3
-            ? `<button type="button" class="rsmLink rsmRastroTodos" data-rsm="rastro" aria-expanded="${!!aberto.rastro}">${aberto.rastro ? "Ver Menos" : "Ver Rastro Inteiro, " + quantos(todos.length, "registro", "registros")}</button>` : "";
+            ? `<button type="button" class="odLink rsmRastroTodos" data-rsm="rastro" aria-expanded="${!!aberto.rastro}">${aberto.rastro ? "Ver Menos" : "Ver Rastro Inteiro, " + quantos(todos.length, "registro", "registros")}</button>` : "";
         const nota = c.layout.nota;
         const pistas = c.rede ? c.pistas.length + c.pistas.reduce((n, p) => n + (p.outros_casos?.length || 0), 0) : "";
         return `${l ? dobra("Pistas", "link", "Pistas", pistas, `<div class="rsmPistas" id="caseLinks" aria-live="polite">${conteudoPistas(c)}</div>`) : ""}
@@ -653,8 +657,8 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
             <div class="rsmConclusaoCab"><span class="rsmIco">${ico("alvo")}</span><h2 id="rsmTSemDoc">Este Caso Ainda Não Tem CPF ou CNPJ</h2></div>
             <p class="rsmComece">A leitura do caso parte de um CPF ou CNPJ. Adicione a pessoa ou a empresa para ver o que já sabemos.</p>
             <div class="rsmPessoasAcoes rsmSemDocAcoes">
-                <button type="button" class="rsmBotao rsmPrimario" data-act="addCaseTarget" aria-haspopup="dialog">${ico("mais")}Adicionar ao Caso</button>
-                <button type="button" class="rsmBotao" data-act="attach" aria-haspopup="dialog">${ico("busca")}Escolher Ficha Existente</button>
+                <button type="button" class="odBotao principal" data-act="addCaseTarget" aria-haspopup="dialog">${ico("mais")}Adicionar ao Caso</button>
+                <button type="button" class="odBotao" data-act="attach" aria-haspopup="dialog">${ico("busca")}Escolher Ficha Existente</button>
             </div><div class="rsmPessoasAcoes rsmSemDocAcoes" id="rsmLigacoesFalha" aria-live="polite"></div></section>`;
     }
 

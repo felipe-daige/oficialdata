@@ -18,7 +18,7 @@
         @include('admin.cliente.motivo', ['gaveta' => 'api'])
     </form>
     @slot('rodape')
-        <button type="button" class="ac" data-fechar>Cancelar</button>
-        <button type="submit" class="bp" form="form-api">{{ $api['liberada'] ? 'Retirar acesso à API' : 'Liberar acesso à API' }}</button>
+        <button type="button" class="odBotao" data-fechar>Cancelar</button>
+        <button type="submit" class="odBotao principal" form="form-api">{{ $api['liberada'] ? 'Retirar acesso à API' : 'Liberar acesso à API' }}</button>
     @endslot
 @endcomponent

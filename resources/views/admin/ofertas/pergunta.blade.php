@@ -138,12 +138,12 @@
             <form method="POST" action="{{ route('app.admin.perguntas.destroy', $pergunta->id) }}" data-confirmar="Excluir a pergunta {{ $pergunta->chave }}? Se existir uma derivada com a mesma chave, ela volta a valer.">
                 @csrf
                 <input type="hidden" name="_gaveta" value="{{ $g }}">
-                <button type="submit" class="ac perigo">Excluir pergunta</button>
+                <button type="submit" class="odBotao perigo">Excluir pergunta</button>
             </form>
         </div>
     @endunless
     @slot('rodape')
-        <a class="ac" href="{{ route('app.admin.ofertas', ['gaveta' => 'perguntas']) }}">Cancelar</a>
-        <button type="submit" class="bp" form="form-pergunta">Salvar pergunta</button>
+        <a class="odBotao" href="{{ route('app.admin.ofertas', ['gaveta' => 'perguntas']) }}">Cancelar</a>
+        <button type="submit" class="odBotao principal" form="form-pergunta">Salvar pergunta</button>
     @endslot
 @endcomponent

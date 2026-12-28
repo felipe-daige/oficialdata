@@ -153,6 +153,6 @@
         </div>
     </div>
 
-    <button type="submit" class="bp">{{ $isEdit ? 'Salvar usuário' : 'Criar usuário' }}</button>
+    <button type="submit" class="odBotao principal">{{ $isEdit ? 'Salvar usuário' : 'Criar usuário' }}</button>
 </form>
 @endcomponent

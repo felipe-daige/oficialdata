@@ -21,8 +21,8 @@
             @include('admin.cliente.motivo', ['gaveta' => $idSaldo])
         </form>
         @slot('rodape')
-            <button type="button" class="ac" data-fechar>Cancelar</button>
-            <button type="submit" class="bp" form="form-{{ $idSaldo }}">{{ $botaoSaldo }}</button>
+            <button type="button" class="odBotao" data-fechar>Cancelar</button>
+            <button type="submit" class="odBotao principal" form="form-{{ $idSaldo }}">{{ $botaoSaldo }}</button>
         @endslot
     @endcomponent
 @endforeach

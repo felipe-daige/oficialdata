@@ -20,6 +20,24 @@ tags: [plataforma, design-system]
 | Letras | Archivo. Tela `--studio-title` 28/22, `--od-numero` 32/28, `--od-bloco` 18, `--od-dado` e `--od-texto` 16, `--od-apoio` 14 px. Pesos 400, 600 e 700, com 500 na aba e pílula em repouso e 600 nas escolhidas. |
 | Movimento | `--mov-rapido` 120 ms para toque, `--mov-medio` 200 ms para seleção, `--mov-lento` 280 ms para entrada, `--mov-saida` 180 ms e `--mov-curva`. Durações zeradas com movimento reduzido. |
 
+- [x] 27/12/2026 | Início, Casos, Resumo, Consultas, Processos, gavetas e Admin novo adotam a família od nos controles de ação e seleção.
+
+## Minha Conta no Estúdio
+
+As cinco abas usam a navegação do Padrão do Sistema e mostram o ícone ao lado do rótulo, em uma linha que rola no celular. Os dados pessoais, a equipe e o saldo usam cartões de linhas com rótulo acima do valor. A edição usa a gaveta menor, com os campos e botões compartilhados.
+
+As etapas de depósito usam pílulas para os valores prontos, opções em cartão para a forma de pagamento e barra fixa no celular.
+
+A conversa de suporte usa os mesmos campos, botões e chips de estado nas gavetas do Estúdio e do admin. As vistas Abertos e Resolvidos usam pílulas.
+
+### Ficha da Pessoa
+
+O cartão de identificação termina em abas de vista. As pílulas com o rótulo **Mostrar** ficam junto à busca e filtram o conteúdo da aba Ficha. **Completar Ficha** usa o botão principal, com a estimativa de cota em `.odBotaoPreco`. A cotação na gaveta confirma o consumo. No celular, o mesmo botão vai para a barra fixa e **Nova Consulta** passa para **Mais Ações**.
+
+### Pessoas
+
+O campo único (60 px, 56 no celular) busca nas fichas. Um CPF ou CNPJ novo vira o cartão tracejado com **Investigar**, o único principal da tela, e Enter abre a ficha que já existe. A faixa **Sua Empresa** vem antes da grade, com Na Receita, Certidões, Processos e Acompanhando; ela conta e filtra como as outras fichas. A grade usa colunas de 340 px no mínimo, e todo cartão tem a mesma largura e altura: nome em uma linha, duas linhas de achados reservadas e rodapé fixo com data, casos e Abrir Ficha. Um selo só por cartão (Novidades vence Descoberta). Achado de um órgão leva `.odLogo` de 24 px; o que junta fontes (Processos, Certidões, Nada Consta) leva ícone. O servidor manda o texto curto (`ListaCasosEstudio::cartoesPessoas`), sem número inventado. No celular o achado é texto com ícone, só o alerta tem fundo âmbar, e a novidade vira número no avatar. As pílulas de tipo têm ícone; Todas, não (`tests/Browser/estudio-pessoas.mjs`).
+
 ## Linhas de Dado, Cartões e Chips do Estúdio
 
 - [x] Em 27/12/2026, o Resumo do Caso passou a usar os três formatos de `public/css/estudio-base.css`.

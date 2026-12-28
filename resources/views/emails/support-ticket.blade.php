@@ -1,7 +1,12 @@
-<h1>Nova solicitação de suporte</h1>
+<h1>{{ ($payload['resposta'] ?? false) ? 'Resposta do Suporte' : 'Solicitação de Suporte' }}</h1>
+@if (!empty($payload['url_atendimento']))
+<p><a href="{{ $payload['url_atendimento'] }}">Abrir Atendimento</a></p>
+@endif
 
+@unless ($payload['resposta'] ?? false)
 <p><strong>Usuário:</strong> {{ $user->name }} {{ $user->sobrenome }}</p>
 <p><strong>Email:</strong> {{ $user->email }}</p>
+@endunless
 <p><strong>Categoria:</strong> {{ $payload['categoria'] }}</p>
 <p><strong>Assunto:</strong> {{ $payload['assunto'] }}</p>
 <p><strong>Enviado em:</strong> {{ $payload['enviado_em']->format('d/m/Y H:i:s') }}</p>

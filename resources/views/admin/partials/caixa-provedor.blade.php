@@ -90,7 +90,7 @@
             </label>
         @endif
         <label>Observação <input name="observacao" maxlength="500" value="{{ $entrada('observacao') }}"></label>
-        <button class="bp" type="submit">{{ $titulo }}</button>
+        <button class="odBotao principal" type="submit">{{ $titulo }}</button>
     </form>
     @if ($tipo === 'provedores' && $provedor['provedor'] === 'ridigital')
         @slot('rodape')
@@ -98,7 +98,7 @@
                 @csrf
                 <input type="hidden" name="_dinheiro" value="1">
                 <input type="hidden" name="provedor" value="{{ $provedor['provedor'] }}">
-                <button class="ac" type="submit">Ler saldo no portal</button>
+                <button class="odBotao" type="submit">Ler saldo no portal</button>
             </form>
         @endslot
     @endif

@@ -177,6 +177,12 @@ it('liga apenas o proprietário e o titular confirmados no próprio acervo, ante
     $this->getJson(GUARDADOS.'?q=abc-1234')->assertOk()->assertJsonPath('itens.0.dono', 'Bia Teste')
         ->assertJsonPath('itens.0.pessoa_id', $ids['11144477735']);
     $this->postJson(GUARDADOS, ['tipo' => 'nome', 'valor' => 'Caio Teste'] + $this->alvo)->assertJsonPath('pessoa_id', null);
+    // Em Pessoas, sem busca, Outros Alvos traz só o que não tem dono. A busca acha também o que tem.
+    $this->getJson(GUARDADOS.'?sem_dono=1')->assertOk()->assertJsonCount(1, 'itens')->assertJsonPath('itens.0.pessoa_id', null);
+    $this->getJson('/app/investigacao/estudio/lista?modo=lista&outros_alvos=1')->assertOk()
+        ->assertJsonCount(1, 'outros_alvos.itens')->assertJsonPath('outros_alvos.itens.0.pessoa_id', null);
+    $this->getJson('/app/investigacao/estudio/lista?modo=lista&outros_alvos=1&q=abc-1234')->assertOk()
+        ->assertJsonPath('outros_alvos.itens.0.dono', 'Bia Teste');
     DB::table('pessoas')->where('id', $ids['12345678909'])->delete();
     $this->assertDatabaseHas('alvos', ['user_id' => $conta, 'valor' => '11987654321', 'pessoa_id' => null]);
 });

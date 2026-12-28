@@ -181,6 +181,59 @@ it('entrega o primeiro bloco cedo e consolida a continuação sem pular a últim
     Http::assertNothingSent();
 });
 
+it('fixa a ficha do CPF do titular, sem duplicar no acervo ou misturar contas', function () {
+    $this->admin->forceFill(['cpf' => '52998224725', 'cnpj' => null])->save();
+    $acervo = app(\App\Services\Investigacao\AcervoInvestigativo::class);
+    $propria = $acervo->registrar($this->admin->id, '52998224725', 'Titular', 'manual', '1', 'Cadastro', 'Pessoa');
+    $outra = $acervo->registrar($this->admin->id, '19131243000197', 'Atlas', 'manual', '2', 'Cadastro', 'Empresa');
+    $acervo->registrar(User::factory()->create()->id, '52998224725', 'Outra conta', 'manual', '3', 'Cadastro', 'Pessoa');
+
+    $this->getJson(ESTUDIO.'/lista?modo=lista&cartoes=1')
+        ->assertOk()->assertJsonCount(1, 'pessoas')
+        ->assertJsonPath('pessoas.0.id', $outra)->assertJsonPath('pessoas.0.novidades', 0)
+        ->assertJsonPath('sua_empresa.id', $propria)->assertJsonPath('sua_empresa.nome', 'Titular')
+        ->assertJsonPath('sua_empresa.receita', null)->assertJsonPath('total_pessoas', 2)
+        ->assertJsonPath('contagens', ['todas' => 2, 'PF' => 1, 'PJ' => 1, 'novidades' => 0]);
+    // Como as outras fichas, Sua Empresa segue a busca e o filtro, e o CPF dela abre a ficha.
+    $this->getJson(ESTUDIO.'/lista?modo=lista&cartoes=1&tipo=novidades&q=529.982.247-25')
+        ->assertOk()->assertJsonCount(0, 'pessoas')->assertJsonPath('ficha_exata', $propria)
+        ->assertJsonPath('sua_empresa', null)->assertJsonPath('contagens.todas', 1);
+    $this->getJson(ESTUDIO.'/lista?modo=lista&cartoes=1&q=Atlas')
+        ->assertOk()->assertJsonCount(1, 'pessoas')->assertJsonPath('sua_empresa', null)
+        ->assertJsonPath('total_pessoas', 1)->assertJsonPath('contagens.todas', 1);
+    $this->getJson(ESTUDIO.'/lista?modo=lista&cartoes=1&tipo=PF')
+        ->assertOk()->assertJsonCount(0, 'pessoas')->assertJsonPath('sua_empresa.id', $propria);
+});
+
+it('resume os achados do cartão em texto curto, sem inventar número e com o alerta primeiro', function () {
+    $doc = '04252011000110';
+    $lote = ConsultaLote::create(['user_id' => $this->admin->id, 'status' => 'concluido', 'total_participantes' => 1,
+        'fontes_selecionadas' => ['protestos', 'busca_processual_nacional', 'cnd_federal', 'pgfn_devedores']]);
+    ConsultaResultado::create(['consulta_lote_id' => $lote->id, 'alvo_documento' => $doc, 'status' => ConsultaResultado::STATUS_SUCESSO,
+        'consultado_em' => now(), 'resultado_dados' => [
+            'razao_social' => 'Atlas Teste',
+            'protestos' => ['status' => 'Positiva', 'protestos' => [['cartorio' => '1º Tabelionato', 'valor_protestado' => 1200], ['cartorio' => '2º Tabelionato']]],
+            'busca_processual_nacional' => ['status' => 'Positiva', 'total_processos' => 3, 'processos' => [['numero_cnj' => '0000001-00.2026.8.26.0100', 'classe' => 'Execução Fiscal']]],
+            'cnd_federal' => ['status' => 'Negativa', 'data_validade' => '2027-01-10'],
+            'pgfn_devedores' => ['status' => 'Negativa', 'nada_consta' => true],
+        ]]);
+    $this->postJson(ESTUDIO.'/sincronizar', ['apos' => 0])->assertOk();
+    $pessoa = collect($this->getJson(ESTUDIO.'/lista?modo=lista&cartoes=1')->assertOk()->json('pessoas'))->firstWhere('documento', $doc);
+    expect(collect($pessoa['achados'])->map(fn ($a) => [$a['texto'], $a['alerta']])->all())
+        ->toBe([['2 Protestos', true], ['3 Processos', false], ['Certidões em Dia', false]])
+        ->and($pessoa['achados'][1])->toMatchArray(['icone' => 'processo'])->not->toHaveKey('chave')
+        ->and($pessoa['achados'][0]['chave'])->toBe('protestos');
+    // A Lista de Casos continua sem o rótulo e o total, que só o cartão usa.
+    $this->getJson(ESTUDIO.'/lista')->assertOk()->assertJsonMissingPath('pessoas.0.achados');
+
+    $this->admin->forceFill(['cnpj' => $doc])->save();
+    $this->getJson(ESTUDIO.'/lista?modo=lista&cartoes=1')->assertOk()
+        ->assertJsonPath('sua_empresa.documento', $doc)->assertJsonPath('sua_empresa.certidoes', 'Em Dia')
+        ->assertJsonPath('sua_empresa.processos', '3 Processos')->assertJsonPath('sua_empresa.receita', null)
+        ->assertJsonPath('sua_empresa.acompanhando_desde', null);
+    Http::assertNothingSent();
+});
+
 it('cadastra uma ficha independente, com origem manual, sem caso ou consulta', function ($entrada, $documento, $tipo, $nome) {
     $resposta = $this->postJson(ESTUDIO.'/pessoas', ['documento' => $entrada, 'nome' => $nome])->assertCreated()
         ->assertJsonPath('criada', true);
@@ -831,7 +884,7 @@ it('separa o tema do cabeçalho e os acessos de conta e cotas da barra lateral',
     $this->seed(Database\Seeders\SubscriptionPlanSeeder::class);
     $pagina = $this->get(ESTUDIO)->assertOk()
         ->assertSeeInOrder(['id="rail"', 'href="/app/tarefas?estudio=1"', 'href="/app/perfil/equipe?estudio=1"', 'href="/app/planos?estudio=1"',
-            'studioPlanLink', 'class="studioBalance"', 'href="/app/perfil"', 'aria-label="Meu perfil"', '<span>Meu perfil</span>',
+            'studioPlanLink', 'class="studioBalance"', 'href="/app/investigacao/estudio#conta"', 'aria-label="Meu perfil"', '<span>Meu perfil</span>',
             'method="POST"', 'action="'.route('logout').'"', 'name="_token"', 'type="submit"', 'id="studioLogout"',
             'aria-label="Sair da conta"', '<span>Sair</span>', '</aside>', 'id="studioHeader"', 'id="theme"'], false);
     $pagina->assertSee('data-relogio-cota=', false)->assertSee('estudio-consumo.js');

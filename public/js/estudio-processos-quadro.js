@@ -94,7 +94,7 @@ function boardFacts(c) {
             .map(([label, values]) => `<dt>${label}</dt><dd>${values.map(esc).join("<br>")}</dd>`)
             .join("")}
         ${c.origins.length ? `<dt>Origens</dt><dd>${c.origins.map((k) => originLabel(c, k)).join("")}</dd>` : ""}
-        </dl><button type="button" class="secondary" data-case="${c.id}">${i("panelView")} Ver no Quadro</button>
+        </dl><button type="button" class="odBotao" data-case="${c.id}">${i("panelView")} Ver no Quadro</button>
     </div>`;
 }
 function boardEntry(c, hub) {
@@ -164,7 +164,7 @@ function boardPicker(listOnly = false) {
             </section>
         </div>
         <div class="boardEmpty" hidden>${i("busca")}<b role="status">Nenhum processo encontrado</b>
-            <span>Tente outro nome, tribunal ou número de processo.</span><button type="button" class="secondary">Limpar Busca</button></div>
+            <span>Tente outro nome, tribunal ou número de processo.</span><button type="button" class="odBotao">Limpar Busca</button></div>
         <div class="boardHint">${i("info")}<span>Confira os dados das partes para distinguir homônimos.</span>
         <span id="boardMessage" role="status"></span></div>`,
         listOnly ? "boardPicker boardOnly" : "boardPicker",
@@ -198,9 +198,9 @@ function boardPicker(listOnly = false) {
         const summary = (data.total === data.count ? "" : data.total + " de ") +
             count(data.count, "processo", "processos");
         $("#boardHeading").innerHTML =
-            `${listOnly ? "" : `<button type="button" class="ib boardReturn" aria-label="Voltar aos Quadros">${i("back")}</button>`}
+            `${listOnly ? "" : `<button type="button" class="odBotao icone ib boardReturn" aria-label="Voltar aos Quadros">${i("back")}</button>`}
             <div class="boardWho"><h3>${esc(groupTitle(data.groups.find((g) => g.name === data.hub) || {label: data.label}))}</h3><small role="status">${summary}</small></div>
-            ${listOnly ? "" : `<button type="button" class="primary" id="boardGo">${i("map")} Abrir Quadro</button>`}`;
+            ${listOnly ? "" : `<button type="button" class="odBotao principal" id="boardGo">${i("map")} Abrir Quadro</button>`}`;
         if (!listOnly) {
             $("#boardGo").onclick = () => open(data.total < data.count ? data.cases[0].key : null);
             $(".boardReturn").onclick = () => {
@@ -251,7 +251,7 @@ function boardPicker(listOnly = false) {
         } catch (error) {
             if (!active()) return;
             display.hidden = true;
-            message.innerHTML = esc(errorText(error)) + ' <button type="button" class="textBtn">Tentar Novamente</button>';
+            message.innerHTML = esc(errorText(error)) + ' <button type="button" class="odLink">Tentar Novamente</button>';
             message.querySelector("button").onclick = () => load(group, page, detail);
         } finally {
             if (active()) for (const panel of display.children) panel.inert = false;
@@ -403,9 +403,9 @@ function abrirPainel(c) {
     const selo = document.createElement("template");
     selo.innerHTML = courtMark(c);
     const corpo = document.createElement("template");
-    corpo.innerHTML = `<div class="abasProcesso" role="group" aria-label="Detalhes do Processo">
+    corpo.innerHTML = `<div class="abasProcesso odAbas" role="group" aria-label="Detalhes do Processo">
         ${["Trilha", "Docs", "Notas", "Prazos", "Ficha"].map((label, j) =>
-            `<button type="button" data-aba="${tabKeys[j]}" onclick="drawDrawer(this.dataset.aba)">${label}</button>`
+            `<button type="button" class="odAba" data-aba="${tabKeys[j]}" onclick="drawDrawer(this.dataset.aba)">${label}</button>`
         ).join("")}
     </div>
     <section id="sheet" data-scroll="drawer">
@@ -427,8 +427,11 @@ async function drawDrawer(tab = view.drawerTab || "trail") {
     if (!painelQuadro.open || painelQuadro.dataset.case !== String(c.id)) abrirPainel(c);
     if (tab !== view.drawerTab && view.splits) view.splits.drawer = 0;
     view.drawerTab = tab;
-    for (const botao of painelQuadro.querySelectorAll("[data-aba]"))
+    for (const botao of painelQuadro.querySelectorAll("[data-aba]")) {
         botao.setAttribute("aria-pressed", String(botao.dataset.aba === tab));
+        if (botao.dataset.aba === tab) botao.setAttribute("aria-current", "page");
+        else botao.removeAttribute("aria-current");
+    }
     const abrir = estudioModos.botao(tab === "trail" ? "Abrir Trilha Completa" : "Abrir Página do Processo");
     abrir.classList.add("fullTrail");
     abrir.onclick = () => showCase(c.id, tab);

@@ -124,8 +124,8 @@ async function conferir(width, height) {
     });
     assert.deepEqual(medidas.excesso, [], nome);
     const teto = 120 + (barra ? 36 : 0) + (nota ? 16 : 0);
-    assert.ok(medidas.fim <= 2 && medidas.principal <= teto && medidas.botao >= 44, JSON.stringify(medidas));
-    assert.ok(medidas.alternativa ? medidas.alternativa >= 32 && medidas.altura <= 128 : medidas.altura <= teto, JSON.stringify(medidas));
+    assert.ok(medidas.fim <= 2 && medidas.principal <= teto && medidas.botao >= (width === 390 ? 48 : 44), JSON.stringify(medidas));
+    assert.ok(medidas.alternativa ? medidas.alternativa >= (width === 390 ? 48 : 44) && medidas.altura <= 148 : medidas.altura <= teto, JSON.stringify(medidas));
     if (destino) await page.screenshot({ path: `${destino}/${nome}-${width}x${height}-${tema}.png`, animations: "disabled" });
     if (await principal.isEnabled()) {
       await principal.focus();

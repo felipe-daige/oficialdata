@@ -31,16 +31,16 @@ dialog.gaveta[data-modo] {
 dialog.gaveta[open] {
   display: flex;
   flex-direction: column;
-  animation: gaveta-entra .46s var(--entra) both;
+  animation: gaveta-entra var(--mov-lento, 280ms) var(--mov-curva) both;
 }
-dialog.gaveta.sai { animation: gaveta-sai .22s var(--sai) both; }
+dialog.gaveta.sai { animation: gaveta-sai var(--mov-saida, 180ms) var(--mov-curva) both; }
 dialog.gaveta::backdrop {
   background: rgb(8 18 32 / 45%);
   backdrop-filter: blur(3px);
   -webkit-backdrop-filter: blur(3px);
-  animation: gaveta-veu .34s ease both;
+  animation: gaveta-veu var(--mov-lento, 280ms) var(--mov-curva) both;
 }
-dialog.gaveta.sai::backdrop { animation: gaveta-veu .22s ease reverse both; }
+dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(--mov-curva) reverse both; }
 .comGaveta { display: grid; grid-template-columns: minmax(0, 1fr) min(464px, 45%); gap: 12px; }
 .comGaveta > .gaveta[data-modo="preso"] {
   position: relative;
@@ -57,8 +57,8 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu .22s ease reverse both; }
 .gaveta .gt { display: flex; align-items: center; gap: 14px; padding: 18px 16px 16px 20px; flex: none; }
 .gaveta .titulos { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .gaveta .gt h2 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -.03em; line-height: 1.2; outline: none; }
-.gaveta .gt .round { border-radius: 50%; flex: none; width: 40px; min-height: 40px; font: inherit; font-size: 24px; color: var(--icone); padding: 0; }
-.gaveta .kick { color: var(--tinta-fraca, var(--sub)); font-size: 14px; font-weight: 500; }
+.gaveta .gt .round { border-radius: 50%; flex: none; width: 40px; min-height: 40px; font: inherit; font-size: 22px; color: var(--icone); padding: 0; }
+.gaveta .kick { color: var(--tinta-fraca, var(--sub)); font-size: 14px; font-weight: 600; }
 .gaveta .selo {
   display: grid;
   place-items: center;
@@ -87,18 +87,19 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu .22s ease reverse both; }
 /* A lista simples dá lugar à cena da família: sobe e acende, como o palco. */
 .gaveta .passo.entraCena { animation: gaveta-surge .5s var(--entra) both; }
 .gaveta .passo :is(h3, p, ul) { margin: 0; }
-.gaveta .passo h3 { font-size: 17px; line-height: 1.35; }
+.gaveta .passo h3 { font-size: 16px; line-height: 1.35; }
 .gaveta .apoio, .pilulas .apoio { display: block; font-size: 14px; color: var(--tinta-suave, var(--sub)); font-weight: 400; }
 .gaveta .pe { display: flex; flex-direction: column; flex: none; gap: 12px; padding: 16px 20px 20px; border-top: 1px solid var(--pauta, var(--edge)); background: var(--folha, var(--paper)); }
-.gaveta .grande { width: 100%; min-height: 52px; border-radius: 12px; font-size: 16px; font-weight: 600; text-align: center; border: 1px solid var(--pauta, var(--edge)); }
+.gaveta .grande:not(.odBotao) { width: 100%; min-height: 52px; border-radius: 12px; font-size: 16px; font-weight: 600; text-align: center; border: 1px solid var(--pauta, var(--edge)); }
 /* O azul antigo do tema escuro é claro para links. Só a superfície preenchida
    precisa do azul original do botão enquanto a paleta nova não está carregada. */
-.dark .gaveta :is(.bp, .mt button[aria-pressed="true"], .ck) { --blue: #195ace; }
-.gaveta .bp, .gaveta .mt button[aria-pressed="true"] { color: var(--on-acao, #fff); background: var(--acao, var(--blue)); border-color: var(--link, var(--blue)); }
-.gaveta .bp:hover:enabled, .gaveta a.bp:hover, .gaveta .mt button[aria-pressed="true"]:hover:enabled { background: var(--acao-hover, #1147ab); }
+.dark .gaveta :is(.bp, .mt button:not(.odPilula)[aria-pressed="true"], .ck) { --blue: #195ace; }
+.gaveta .bp, .gaveta .mt button:not(.odPilula)[aria-pressed="true"] { color: var(--on-acao, #fff); background: var(--acao, var(--blue)); border-color: var(--link, var(--blue)); }
+.gaveta .bp:hover:enabled, .gaveta a.bp:hover, .gaveta .mt button:not(.odPilula)[aria-pressed="true"]:hover:enabled { background: var(--acao-hover, #1147ab); }
 .gaveta .bp:disabled { background: var(--acao-suave, var(--pale)); color: var(--tinta-suave, var(--sub)); border-color: transparent; opacity: 1; cursor: default; }
 .gaveta .mt { display: flex; flex-wrap: wrap; gap: 8px; }
-.gaveta .mt button {
+.gaveta .odBotao.grande { width: 100%; }
+.gaveta .mt button:not(.odPilula) {
   min-height: 40px;
   padding: 0 14px;
   border: 1.5px solid var(--pauta, var(--edge));
@@ -121,12 +122,12 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu .22s ease reverse both; }
   text-align: left;
   transition: border-color .2s, background-color .2s, transform .12s;
 }
-.gaveta :is(.op, .mt button):not([aria-pressed="true"]):hover:enabled { border-color: var(--pauta-forte, var(--line)); }
+.gaveta :is(.op, .mt button:not(.odPilula)):not([aria-pressed="true"]):hover:enabled { border-color: var(--pauta-forte, var(--line)); }
 .gaveta .op:disabled { cursor: default; opacity: 1; color: var(--tinta-suave, var(--sub)); background: var(--fundo, var(--bg)); }
 .gaveta .op:active:enabled { transform: scale(.985); }
 .gaveta .op[aria-pressed="true"] { border-color: var(--link, var(--blue)); background: var(--acao-suave, var(--pale)); }
 .gaveta .op b { display: block; font-size: 16px; font-weight: 600; }
-.gaveta .op .pr { font-weight: 700; font-size: 15px; white-space: nowrap; }
+.gaveta .op .pr { font-weight: 700; font-size: 16px; white-space: nowrap; }
 .gaveta .ck { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--pauta-forte, var(--line)); color: transparent; }
 .gaveta .op[aria-pressed="true"] .ck { border-color: var(--link, var(--blue)); background: var(--acao, var(--blue)); color: var(--on-acao, #fff); animation: gaveta-marca .34s cubic-bezier(.3,1.6,.5,1); }
 .gaveta .fontes { list-style: none; padding: 0; }
@@ -150,7 +151,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu .22s ease reverse both; }
 .gaveta .resumo p { margin-top: 6px; color: var(--tinta, var(--ink)); }
 /* Estados comuns às famílias e às consultas avulsas. */
 .gaveta .estadoConsulta { display: flex; flex-direction: column; gap: 10px; overflow-wrap: anywhere; }
-.gaveta .estadoConsulta h3 { font-size: 15px; }
+.gaveta .estadoConsulta h3 { font-size: 16px; }
 .gaveta .fontesFila { list-style: none; padding: 0; }
 .gaveta .fontesFila li {
   display: flex;
@@ -167,7 +168,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu .22s ease reverse both; }
   align-items: center;
   gap: 7px;
   color: var(--tinta-suave, var(--sub));
-  font-size: 13px;
+  font-size: 14px;
 }
 .gaveta .fontesFila .spin { width: 15px; height: 15px; }
 .gaveta .etiquetaEstado {
@@ -177,7 +178,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu .22s ease reverse both; }
   min-height: 24px;
   padding: 3px 9px;
   border-radius: 99px;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
 }
 .gaveta .fontesFila .etiquetaEstado { align-self: center; max-width: 58%; }
@@ -219,7 +220,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu .22s ease reverse both; }
 .gaveta .prazoDocumento .papel { fill: var(--folha, var(--paper)); }
 .gaveta .prazoDocumento .fundo { fill: var(--ilustra-fundo, var(--pale)); }
 .gaveta .prazoDocumento .telhado { fill: light-dark(#f2a33a, #f5b04e); }
-.gaveta .prazoDocumento b { display: block; font-size: 26px; letter-spacing: -.03em; line-height: 1.1; }
+.gaveta .prazoDocumento b { display: block; font-size: 28px; letter-spacing: -.03em; line-height: 1.1; }
 /* O trilho percorre os centros das quatro colunas. O nome e o local podem quebrar linha. */
 .gaveta .cenaCartorio { text-align: center; }
 .gaveta .jornadaCartorio {
@@ -384,7 +385,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu .22s ease reverse both; }
   border-top-color: transparent;
   animation: gaveta-gira .8s linear infinite;
 }
-.gaveta .etapasDocumento .apoio { font-size: 12.5px; }
+.gaveta .etapasDocumento .apoio { font-size: 14px; }
 
 .gaveta .nadaConsulta {
   display: grid;
@@ -428,7 +429,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu .22s ease reverse both; }
 .gaveta .andamentoLotes button:is(:hover, :focus-visible) { background: var(--fundo, var(--bg)); }
 .gaveta .andamentoLotes button:focus-visible { outline-offset: 1px; }
 .gaveta .andamentoLotes :is(b, .percentual) { font-weight: 600; }
-.gaveta .andamentoLotes .apoio { grid-column: 1; font-size: 12.5px; }
+.gaveta .andamentoLotes .apoio { grid-column: 1; font-size: 14px; }
 .gaveta .andamentoLotes .etiquetaEstado:not(.ambar, .pronta) {
   color: var(--tinta-suave, var(--sub));
   background: var(--acao-suave, var(--pale));
@@ -482,7 +483,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu .22s ease reverse both; }
 .pilulas .pil:hover { border-color: var(--link, var(--blue)); }
 .pilulas .pil:focus-visible { outline-offset: -3px; }
 .pilulas .pil svg { color: var(--link, var(--blue)); }
-.pilulas .pil b { display: block; font-size: 14.5px; }
+.pilulas .pil b { display: block; font-size: 14px; }
 .pilulas .texto { flex: 1; overflow-wrap: anywhere; }
 .pilulas .ver { padding: 7px 14px; background: var(--acao-suave, var(--pale)); border: 1px solid var(--pauta, var(--edge)); border-radius: 9px; }
 .pilulas .barq { position: relative; display: block; width: 100%; height: 5px; margin-top: 6px; border-radius: 9px; background: var(--acao-suave, var(--pale)); overflow: hidden; }
@@ -522,13 +523,13 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu .22s ease reverse both; }
   .gaveta .etapas li { gap: 6px; }
   .gaveta .passo { padding: 14px 16px 16px; gap: 10px; }
   .gaveta .pe { padding: 12px 16px max(26px, env(safe-area-inset-bottom)); gap: 10px; }
-  .gaveta .grande { min-height: 44px; font-size: 15px; border-radius: 11px; }
+  .gaveta .grande:not(.odBotao) { min-height: 44px; font-size: 16px; border-radius: 11px; }
   .gaveta .op { grid-template-columns: minmax(0,1fr) auto 24px; gap: 10px; padding: 10px 12px; }
   .gaveta .op > :first-child { display: none; }
   .gaveta .ck { width: 24px; height: 24px; }
   .gaveta .op .pr { font-size: 14px; }
   .gaveta .mt { gap: 6px; }
-  .gaveta .mt button { min-height: 36px; padding: 0 7px; }
+  .gaveta .mt button:not(.odPilula) { min-height: 36px; padding: 0 7px; }
 }
 @media (min-width: 921px) {
   body:has(#workspace[data-catalogo-pronto]) .pilulas { left: calc(var(--rail) + 10px); right: auto; bottom: 6px; }
@@ -614,9 +615,9 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu .22s ease reverse both; }
 .gaveta button.linhaFicha:is(:hover, :focus-visible) > svg { color: var(--link, var(--blue)); }
 .gaveta .jaTem { border: 1.5px dashed var(--pauta-forte, var(--line)); border-radius: 12px; }
 .gaveta .jaTem > svg { flex: none; color: var(--ok, light-dark(#00715e, #5be3c5)); }
-.gaveta .acaoFicha { padding: 8px 4px; color: var(--link, var(--blue)); font-size: 14px; font-weight: 600; }
+.gaveta .acaoFicha:not(.odLink) { padding: 8px 4px; color: var(--link, var(--blue)); font-size: 14px; font-weight: 600; }
 .gaveta :is(.jaTem, .pessoaEscolhida) .acaoFicha { flex: none; }
-.gaveta .acaoFicha:hover, .gaveta button.linhaFicha:hover { background: var(--acao-suave, var(--pale)); color: var(--link, var(--blue)); }
+.gaveta .acaoFicha:not(.odLink):hover, .gaveta button.linhaFicha:hover { background: var(--acao-suave, var(--pale)); color: var(--link, var(--blue)); }
 
 /* Nova Consulta da ficha. O título e as etapas ficam fora do corpo rolável. */
 .gaveta:has(.motivoPrimeiro) { --line: #9aa8bc; }
@@ -625,6 +626,8 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu .22s ease reverse both; }
 .gaveta .motivos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .gaveta .motivos button {
   position: relative;
+  white-space: normal;
+  text-align: left;
   flex-direction: column;
   align-items: flex-start;
   justify-content: flex-start;
@@ -642,7 +645,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu .22s ease reverse both; }
 }
 .gaveta .motivos .ck { position: absolute; top: 10px; right: 10px; width: 24px; height: 24px; }
 .gaveta .motivos .alvoArte { width: 44px; height: 44px; }
-.gaveta .motivos b { font-size: 15px; line-height: 1.25; }
+.gaveta .motivos b { font-size: 16px; line-height: 1.25; white-space: normal; overflow-wrap: anywhere; }
 .gaveta .motivos .apoio { line-height: 1.35; }
 @media (prefers-reduced-motion: no-preference) {
   .gaveta .motivos .lift { transition: transform .3s var(--entra); }
@@ -670,7 +673,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu .22s ease reverse both; }
   gap: 7px;
   width: 100%;
   min-width: 0;
-  font: 500 14px/1.2 Archivo, sans-serif;
+  font: 600 14px/1.2 Archivo, sans-serif;
   font-variant-numeric: tabular-nums;
   letter-spacing: -.012em;
   color: var(--tinta, var(--ink, light-dark(#102746, #edf4ff)));
@@ -688,13 +691,13 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu .22s ease reverse both; }
   color: var(--tinta-fraca, var(--sub, light-dark(#516784, #b3c4dc)));
   font-size: 14px;
   line-height: 17px;
-  font-weight: 500;
+  font-weight: 600;
 }
 .rodapePreco .precoDados dd {
   margin: 2px 0 0;
   font-size: 16px;
   line-height: 19px;
-  font-weight: 650;
+  font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -707,7 +710,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu .22s ease reverse both; }
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  font: 500 14px/17px Archivo, sans-serif;
+  font: 600 14px/17px Archivo, sans-serif;
   font-variant-numeric: tabular-nums;
 }
 .precoConsumoTopo span {
@@ -728,7 +731,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu .22s ease reverse both; }
   color: var(--tinta-fraca, var(--sub, light-dark(#516784, #b3c4dc)));
   font-size: 14px;
   line-height: 17px;
-  font-weight: 500;
+  font-weight: 600;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -758,42 +761,12 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu .22s ease reverse both; }
 }
 .precoAviso strong { font-size: 16px; font-weight: 700; }
 .rodapePreco :is(.precoPrincipal, .precoAlternativa) {
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   width: 100%;
   min-width: 0;
-  padding: 0 8px;
+  padding-inline: 8px;
   margin: 0;
-  border: 0;
-  border-radius: 11px;
-  font: 650 16px/1.2 Archivo, sans-serif;
-  letter-spacing: -.015em;
   text-align: center;
-  text-decoration: none;
-  cursor: pointer;
 }
-.rodapePreco .precoPrincipal {
-  min-height: 44px;
-  color: #fff;
-  background: #1858cf;
-}
-.rodapePreco .precoPrincipal:where(:hover, :focus-visible):not(:disabled) { background: #1248ad; }
-.rodapePreco .precoPrincipal:disabled {
-  opacity: 1;
-  cursor: default;
-  color: light-dark(#435e7d, #c3d3eb);
-  background: light-dark(#eaf1fa, #243b58);
-}
-.rodapePreco .precoAlternativa {
-  min-height: 32px;
-  padding: 0;
-  font-size: 14px;
-  color: var(--link, var(--blue, light-dark(#1858cf, #99c1ff)));
-  background: transparent;
-}
-.rodapePreco .precoAlternativa:hover { text-decoration: underline; }
 .rodapePreco :is(a, button):focus-visible { outline: 2px solid var(--link, var(--blue, #6899dd)); outline-offset: 2px; }
 .rodapePreco:has(.precoAlternativa) { gap: 0; }
 .rodapePreco:has(.precoAlternativa) .precoFaixa { margin-bottom: 3px; }
@@ -810,10 +783,10 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu .22s ease reverse both; }
 @media (max-width: 760px) {
   .gaveta .pe:has(> .rodapePreco, > #rodapePedido) { padding-inline: 16px; }
   .rodapePreco .precoDados { gap: 12px; }
-  .rodapePreco .precoDados dd, .rodapePreco .precoPrincipal { font-size: 15px; }
+  .rodapePreco .precoDados dd { font-size: 16px; }
 }
 @media (max-width: 360px) {
-  .rodapePreco .precoDados dd, .rodapePreco .precoPrincipal { font-size: 14px; }
+  .rodapePreco .precoDados dd { font-size: 14px; }
 }
 
 /* A espera de toda gaveta: um título, quatro linhas e o botão. O selo e o nome entram em barra quando ainda não existem. */

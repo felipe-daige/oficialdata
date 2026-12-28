@@ -5,6 +5,10 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 27/12/2026 | [Atendimentos no Suporte e no admin](produtos/investigacao/README.md#minha-conta).
+- [x] 27/12/2026 | [Saldo e depósito em gaveta no Estúdio](produtos/payments.md#saldo-no-estúdio).
+- [x] 27/12/2026 | [Perfil e abas da conta no Estúdio](produtos/investigacao/README.md#minha-conta).
+- [x] 27/12/2026 | [Padrão de controles nas telas do Estúdio e do Admin novo](plataforma/design-system/README.md#padrão-do-sistema-no-estúdio).
 - [x] 27/12/2026 | [Componentes compartilhados e Suporte no topo do Estúdio](plataforma/design-system/README.md#padrão-do-sistema-no-estúdio).
 - [x] 27/12/2026 | [Textos inteiros e estados do Resumo do Caso](produtos/investigacao/README.md#log-de-progresso).
 - [x] 27/12/2026 | [Ajuste de alinhamento e valores no Resumo do Caso](produtos/investigacao/README.md#log-de-progresso).
@@ -2810,3 +2814,7 @@ tags: [backlog]
 - [x] 25/12/2026 · CIB de imóvel rural pelo atendente da Receita: cadastro com área, situação e código do CCIR, sem captcha ([cib](provedores/receita-federal/cib.md)).
 
 - [x] 26/12/2026. Resultado da consulta na gaveta do Estúdio, com visão do lote, recorte por pessoa, cobertura e atualização de fontes pendentes. [Registro](produtos/investigacao/README.md#log-de-progresso).
+
+- [x] 27/12/2026 | Estúdio. Ficha da Pessoa no Padrão do Sistema.
+
+- [x] 27/12/2026 | Estúdio. Pessoas com a faixa Sua Empresa e o filtro de novidades.

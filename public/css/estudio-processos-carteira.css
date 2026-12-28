@@ -33,31 +33,31 @@
     margin-left: -9px;
 }
 .portfolioRow .who .headlineBtn {
-    font-size: 15px;
+    font-size: 16px;
 }
 .portfolioRow .caseCurrent b {
     font-size: 14px;
-    font-weight: 570;
+    font-weight: 600;
 }
 .portfolioRow .caseCurrent small {
     font-variant-numeric: tabular-nums;
 }
 .caseTrace small {
-    font-size: 12px;
+    font-size: 14px;
     overflow-wrap: anywhere;
 }
 .portfolioRow .caseTools {
     gap: 4px;
 }
-.caseTools .secondary {
+.caseTools .odBotao:not(:where(.principal, .perigo, .icone)) {
     color: var(--blue);
-    font-size: 13px;
+    font-size: 14px;
     padding: 8px 11px;
 }
 .portfolioRow.colnames {
     background: var(--quiet);
     padding-block: 12px;
-    font-size: 12px;
+    font-size: 14px;
     letter-spacing: 0.015em;
     font-weight: 600;
     color: var(--sub);
@@ -73,7 +73,7 @@
     display: flex;
     gap: 12px;
     align-items: center;
-    font-weight: 650;
+    font-weight: 600;
 }
 .quietFoot {
     text-align: center;
@@ -85,7 +85,7 @@
     flex-wrap: wrap;
 }
 .originRow .chip {
-    font-size: 11.5px;
+    font-size: 14px;
     white-space: normal;
     overflow-wrap: anywhere;
 }
@@ -102,9 +102,9 @@
         grid-template-columns: minmax(200px, 1.15fr) minmax(158px, 0.9fr) 128px auto;
     }
     .portfolioRow .who small {
-        font-size: 11.5px;
+        font-size: 14px;
     }
-    .portfolioRow .caseTools .secondary svg {
+    .portfolioRow .caseTools .odBotao:not(:where(.principal, .perigo, .icone)) svg {
         display: none;
     }
     .colnames span:last-child {
@@ -131,7 +131,7 @@
         padding-left: 31px;
     }
     .portfolioRow .who .headlineBtn {
-        font-size: 14.5px;
+        font-size: 14px;
     }
     .caseTools {
         grid-row: 1/3;
@@ -141,7 +141,7 @@
         row-gap: 4px;
     }
     .caseTrace .chip {
-        font-size: 11px;
+        font-size: 14px;
     }
     .caseTrace small {
         margin: 0;
@@ -165,13 +165,13 @@
     .portfolioTools .qbox {
         flex-basis: 100%;
     }
-    .portfolioTools .secondary {
-        font-size: 12.5px;
+    .portfolioTools .odBotao:not(:where(.principal, .perigo, .icone)) {
+        font-size: 14px;
         padding-inline: 9px;
         gap: 5px;
     }
     .portfolioTools select {
-        font-size: 12px;
+        font-size: 14px;
         padding-left: 7px;
         min-width: 0;
         flex: 1;
@@ -199,7 +199,7 @@
         font-size: 16px;
     }
     .portfolioRow .who small {
-        font-size: 12.5px;
+        font-size: 14px;
     }
     .caseTrace {
         grid-row: 2;
@@ -207,10 +207,10 @@
     .caseTools {
         justify-content: space-between;
     }
-    .caseTools .secondary {
+    .caseTools .odBotao:not(:where(.principal, .perigo, .icone)) {
         margin-right: auto;
     }
-    .portfolioRow .caseTools .secondary svg {
+    .portfolioRow .caseTools .odBotao:not(:where(.principal, .perigo, .icone)) svg {
         display: inline;
     }
     .caseTools .ib {
@@ -274,10 +274,10 @@
 .folderLink {
     padding: 10px;
     justify-content: start;
-    font-size: 13px;
+    font-size: 14px;
 }
 .folderLink small {
-    font-size: 12px;
+    font-size: 14px;
 }
 .folderRow {
     gap: 0;
@@ -306,7 +306,7 @@
 }
 .fhead {
     color: var(--sub);
-    font-size: 11px;
+    font-size: 14px;
     letter-spacing: 0.1em;
     text-transform: uppercase;
     padding: 10px 2px 4px 10px;
@@ -329,7 +329,7 @@
     padding: 12px 8px 6px;
     border-top: 1px solid var(--edge);
     margin-top: auto;
-    font-size: 12px;
+    font-size: 14px;
 }
 /* Pastas e pessoas rolam juntas. Todos, Sem Pasta e a dica ficam fixos. */
 .folderScroll {
@@ -359,7 +359,7 @@
 }
 .folderLink .folderName > small {
     margin-top: 1px;
-    font-size: 11.5px;
+    font-size: 14px;
     color: var(--sub);
     font-variant-numeric: tabular-nums;
 }
@@ -412,7 +412,7 @@
 .personTop small {
     display: block;
     margin-top: 2px;
-    font-size: 13px;
+    font-size: 14px;
     font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
 }
@@ -464,7 +464,7 @@
     min-width: 0;
 }
 .libraryMain .who small {
-    font-size: 11.5px;
+    font-size: 14px;
     letter-spacing: -0.02em;
 }
 .libraryMain .who .headlineBtn {
@@ -494,11 +494,11 @@
     font-weight: 600;
     white-space: nowrap;
     padding: 7px 8px;
-    font-size: 13px;
+    font-size: 14px;
 }
 .latestEvent b {
-    font-weight: 550;
-    font-size: 13px;
+    font-weight: 600;
+    font-size: 14px;
     overflow: hidden;
     text-overflow: ellipsis;
     display: block;
@@ -506,7 +506,7 @@
 }
 .latestEvent small,
 .caseTrace .watchText {
-    font-size: 11.5px;
+    font-size: 14px;
     margin: 3px 0 0;
 }
 .watchText:before {
@@ -530,9 +530,9 @@
 }
 .portfolioFooter select {
     padding-block: 6px;
-    font-size: 12px;
+    font-size: 14px;
 }
-.portfolioFooter button.primary {
+.portfolioFooter button.odBotao.principal {
     padding: 6px 10px;
 }
 @media (min-width: 821px) and (max-height: 779px) {
@@ -573,22 +573,22 @@
         height: 28px;
     }
     .libraryMain .who small {
-        font-size: 11px;
+        font-size: 14px;
     }
     .portfolio .who .headlineBtn {
-        font-size: 13px;
+        font-size: 14px;
     }
     .portfolio .who {
         gap: 6px;
     }
     .libraryMain .portfolioRow .caseOrigins {
-        font-size: 11px;
+        font-size: 14px;
     }
     .libraryMain .folderMarker {
-        font-size: 11.5px;
+        font-size: 14px;
     }
     .libraryMain .colnames span {
-        font-size: 11px;
+        font-size: 14px;
     }
 }
 @container carteira (max-width: 996px) {
@@ -601,7 +601,7 @@
     .folderLink {
         padding: 8px 4px;
         gap: 6px;
-        font-size: 12px;
+        font-size: 14px;
     }
     .libraryMain .portfolioRow {
         grid-template-columns: minmax(222px, 1.4fr) minmax(64px, 0.64fr) minmax(100px, 1fr) 103px;
@@ -612,16 +612,16 @@
     }
     .libraryMain .caseTools button {
         padding: 4px;
-        font-size: 12px;
+        font-size: 14px;
     }
     .libraryMain .caseTools .ib {
         width: 24px;
     }
     .libraryMain .who small {
-        font-size: 10px;
+        font-size: 14px;
     }
     .libraryMain .who .headlineBtn {
-        font-size: 12px;
+        font-size: 14px;
     }
     .libraryMain .folderMarker svg {
         display: none;
@@ -726,10 +726,10 @@
     }
     .portfolioFooter select {
         padding-left: 4px;
-        font-size: 11px;
+        font-size: 14px;
     }
     .portfolioFooter .pageControls small {
-        font-size: 11px;
+        font-size: 14px;
     }
 }
 
@@ -740,7 +740,7 @@
     .libraryMain .latestEvent b {
         line-height: 1.24;
         white-space: normal;
-        font-size: 12.5px;
+        font-size: 14px;
     }
     .libraryMain .casePages .portfolioRow:last-child {
         border-bottom: none;

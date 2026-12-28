@@ -321,8 +321,9 @@ try {
                     pessoas: [], fichas: [], pistas: [], historico: [], layout: {}, revisao: 0,
                 } });
             }
+            // O CPF exato de quem já tem ficha volta com ficha_exata, e Enter abre a ficha.
             if (path.endsWith("/lista") && searchParams.get("modo") === "lista" && searchParams.get("q") === "529.982.247-25")
-                return route.fulfill({ json: { pessoas: [], paginas: 1 } });
+                return route.fulfill({ json: { pessoas: [responses.lista.pessoas[0]], paginas: 1, ficha_exata: 1 } });
             if (path.endsWith("/lista") && searchParams.get("modo") === "seletor" && searchParams.get("q") === root.documento)
                 return route.fulfill({ json: { pessoas: [], paginas: 1 } });
             // Prévia da gaveta única sem busca paga disponível: o nome fica para digitar.
@@ -467,12 +468,12 @@ try {
             await conferirCor(avatar, "var(--icone-bloco)");
             await conferirCor(avatar, "var(--icone-bloco-fundo)", "backgroundColor");
             await conferirCor(p.locator(".vDocument b"), "var(--tinta, var(--t))");
-            await conferirCor(p.locator(".vTabs .on svg"), "var(--icone-bloco)");
-            await conferirCor(p.locator(".vTabs button:not(.on) svg").first(), "var(--icone)");
+            await conferirCor(p.locator(".odAbas .on svg"), "var(--blue)");
+            await conferirCor(p.locator(".odAbas button:not(.on) svg").first(), "var(--icone)");
             await conferirCor(p.locator(".pfLabel .symbol svg").first(), "var(--icone-bloco)");
             await conferirCor(p.locator(".pfIndex button:not([aria-current]) svg").first(), "var(--icone)");
             await conferirCor(p.locator(".pfIndex button[aria-current] svg"), "var(--icone-bloco)");
-            await conferirCor(p.locator("#pfSummaryConsult"), "var(--acao, rgb(21 88 212))", "backgroundColor");
+            await conferirCor(p.locator("#pfCompletar"), "var(--acao)", "backgroundColor");
             if (type === "PF") {
                 const hint = p.locator(".pfContact .pfHint").first();
                 await conferirCor(hint, "var(--pingo-texto, var(--gold))");
@@ -687,7 +688,7 @@ try {
             else await p.hover("#rail #brand");
             await p.waitForSelector("#routes .selected");
             assert.equal(await p.getAttribute("#routes .selected", "href"), "#casos");
-            assert.equal(await plan.locator(".studioPlanLink").getAttribute("href"), "/app/saldo");
+            assert.equal(await plan.locator(".studioPlanLink").getAttribute("href"), "/app/investigacao/estudio#conta/saldo");
             assert.equal(await plan.locator(".studioAvailable").innerText(), "Livres no Plano");
             // A gaveta de consulta já leu o catálogo, que informa 123 especiais livres. O selo leva as usadas.
             assert.deepEqual(await plan.locator(".studioQuota .seloApoio").allTextContents(), ["70/175", "5/8", "27/150"], `${width}px, ${theme}`);
@@ -758,7 +759,7 @@ try {
             const footer = p.locator("#rail footer");
             const profile = footer.getByRole("link", { name: "Meu perfil" });
             const logout = footer.getByRole("button", { name: "Sair da conta" });
-            assert.equal(await profile.getAttribute("href"), "/app/perfil");
+            assert.equal(await profile.getAttribute("href"), "/app/investigacao/estudio#conta");
             assert.equal(await logout.innerText(), "Sair");
             const left = await profile.boundingBox();
             const right = await logout.boundingBox();
@@ -788,9 +789,9 @@ try {
             assert.equal(await p.getAttribute("#studioHeading .studioBack", "href"), "#pessoas");
             assert.equal(await p.innerText('#studioHeading [aria-current="page"]'), "Ficha");
             assert.equal(await p.locator("#studioActions #pfConsult").count(), 0);
-            assert.ok(await p.isVisible("#pfSummaryConsult"));
+            assert.ok(await p.isVisible("#pfCompletar"));
             assert.equal(await p.locator("#caseTools").isVisible(), false);
-            assert.ok(await p.locator('.vHero summary[aria-label="Mais Ações"]').isVisible());
+            assert.ok(await p.locator('#pfV4 summary[aria-label="Mais Ações"]').isVisible());
             assert.equal(await p.getAttribute("#routes .selected", "href"), "#pessoas");
             await p.goBack();
             // O Resumo saiu da lista: abre pelo endereço, como o Quadro faz.
@@ -821,136 +822,41 @@ try {
             assert.ok(await p.isVisible("#studioHeading .studioHome"));
             assert.ok(await p.locator("#studioHeading h1").evaluate(el =>
                 parseFloat(getComputedStyle(el).fontSize) <= 16 && el.scrollWidth <= el.clientWidth));
-            const createPerson = p.locator('#studioActions [aria-label="Adicionar Alvo"]');
-            assert.ok(await createPerson.isVisible());
-            const previews = await p.locator("[data-row] .stack").allTextContents();
-            assert.deepEqual(previews, [
-                root.rotulo + "CPF 529.982.247-25",
-                "Empresa Exemplo LTDACNPJ 04.252.011/0001-10",
-                "Bia TesteCPF 111.444.777-35",
-                "Caio TesteCPF 123.456.789-09",
+            assert.equal(await p.getByRole("button", { name: "Adicionar Alvo" }).count(), 0);
+            assert.deepEqual(await p.locator("[data-row] .pessoaIdentidade b").allTextContents(), [
+                root.rotulo, "EMPRESA exemplo LTDA", "Bia Teste", "Caio Teste",
             ]);
-            const origemPessoa = p.locator('[data-row="4"] .place').first();
-            assert.equal(await origemPessoa.textContent(), "Titular Indicado, Titular do Telefone");
-            assert.equal(await origemPessoa.getAttribute("title"), "Titular Indicado, Titular do Telefone");
             await avatar('[data-row="1"]', "PF");
             await avatar('[data-row="2"]', "PJ");
             await capture("pessoas-" + theme);
-            const beforeRegistration = registrations.length;
-            await createPerson.click();
-            const doc = p.locator(".gaveta #alvoValor");
-            const name = p.locator('.gaveta [data-campo="nome"]');
-            const add = p.locator(".gaveta .alvoPrincipal");
-            assert.ok(await doc.evaluate(el => document.activeElement === el));
-            await p.locator(".gaveta[open]").evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
-            // O CPF dispara a prévia, que redesenha os campos. O nome é medido depois dela.
-            const previa = p.waitForResponse(r => new URL(r.url()).pathname === "/app/investigacao/estudio/alvos/previa");
-            await doc.fill(root.documento);
-            await previa;
-            await p.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
-            await name.focus();
-            await capture("nova-pessoa-" + theme);
-            if (width === 390) {
-                // O teclado pode encurtar só o viewport visual e deslocar a página para cima.
-                assert.ok(await name.evaluate(field => {
-                    const vv = window.visualViewport;
-                    const drawer = field.closest("dialog");
-                    const rect = selector => drawer.querySelector(selector).getBoundingClientRect();
-                    try {
-                        Object.defineProperties(vv, {
-                            height: { configurable: true, value: 275 },
-                            offsetTop: { configurable: true, value: 28 },
-                        });
-                        vv.dispatchEvent(new Event("resize"));
-                        const body = rect(".corpo");
-                        const input = field.getBoundingClientRect();
-                        const save = rect(".alvoPrincipal");
-                        return drawer.getBoundingClientRect().top === 28 && input.top >= body.top && input.bottom <= body.bottom
-                            && save.bottom <= 303 && save.height >= 44 && rect(".gt .round:not([hidden])").width >= 44;
-                    } finally {
-                        delete vv.height;
-                        delete vv.offsetTop;
-                        vv.dispatchEvent(new Event("resize"));
-                    }
-                }));
-                await p.setViewportSize({ width: 667, height: 320 });
-                await p.waitForFunction(() => document.querySelector(".alvoPrincipal").getBoundingClientRect().bottom <= innerHeight);
-                await capture("nova-pessoa-horizontal-" + theme);
-                await p.setViewportSize({ width, height: 844 });
-                await p.waitForFunction(() => document.querySelector(".gaveta[open]").getBoundingClientRect().bottom === innerHeight);
-            }
-            await doc.fill("11111111111");
-            assert.equal(await doc.getAttribute("aria-invalid"), "true");
-            assert.ok(await add.isDisabled());
-            assert.equal(registrations.length, beforeRegistration);
-            await doc.fill("04252011000110");
-            await doc.blur();
-            assert.equal(await doc.inputValue(), "04.252.011/0001-10");
-            assert.equal(await name.count(), 0);
-            await doc.fill(root.documento);
-            await name.fill("Inválido");
-            await add.click();
-            await p.waitForSelector(".alvoErros:has-text('Confira o documento.')");
-            assert.equal(await name.inputValue(), "Inválido");
-            assert.ok(await add.isEnabled());
-            await p.keyboard.press("Escape");
-            await doc.waitFor({ state: "hidden" });
-            assert.ok(await createPerson.evaluate(el => document.activeElement === el));
             await p.locator("#results od-paginacao select").selectOption("2");
             await p.waitForSelector('#results od-paginacao[pagina="2"]');
             const row = p.locator('[data-row="3"]');
             assert.equal(await p.locator(".pessoaLinha").filter({ has: row }).locator(".pessoaSemCaso").innerText(), "Sem caso");
-            for (const field of [row.locator("b"), row.locator(".place")]) {
-                if (!(await field.isVisible())) continue;
-                assert.ok(await field.evaluate((el) => {
-                    const original = el.textContent;
-                    el.textContent = original.repeat(30);
-                    const style = getComputedStyle(el);
-                    const clipped = el.scrollWidth > el.clientWidth && style.textOverflow === "ellipsis"
-                        && style.whiteSpace === "nowrap" && style.overflow === "hidden";
-                    el.textContent = original;
-                    return clipped;
-                }));
-            }
+            assert.ok(await row.locator("b").evaluate(el => el.scrollWidth <= el.clientWidth + 1));
             if (width < 756) {
-                await p.selectOption("#mobileFilter", "PF");
+                const filtro = p.locator('[data-act="peopleType:PF"]');
+                await filtro.click();
                 await p.waitForSelector("[data-row]");
-                assert.ok(await p.locator("#mobileFilter").evaluate(select => {
-                    const available = select.clientWidth;
-                    select.style.maxWidth = "none";
-                    const needed = select.clientWidth;
-                    select.style.removeProperty("max-width");
-                    return needed <= available && parseFloat(getComputedStyle(select).fontSize) >= 16;
-                }));
                 if (width === 320) {
                     await p.fill("#search", "Bia");
                     await p.setViewportSize({ width: 667, height: 320 });
-                    await p.waitForSelector('#search[placeholder="Buscar pessoas"]');
                     await p.setViewportSize({ width, height: 690 });
-                    await p.waitForSelector('#search[placeholder="Buscar"]');
-                    assert.equal(await p.inputValue("#mobileFilter"), "PF");
+                    assert.equal(await filtro.getAttribute("aria-pressed"), "true");
                     assert.equal(await p.inputValue("#search"), "Bia");
                     await p.fill("#search", "");
                 }
-                await p.selectOption("#mobileFilter", "");
-                await p.waitForSelector("[data-row]");
+                await p.locator('[data-act="peopleType:"]').click();
             }
+            await p.fill("#search", "987.654.321-00");
+            await p.getByRole("button", { name: "Investigar", exact: true }).click();
+            await p.locator(".gaveta[open]").waitFor();
+            await p.keyboard.press("Escape");
+            // A gaveta é modal até terminar de fechar: digitar antes cairia nela.
+            await p.locator(".gaveta[open]").waitFor({ state: "detached" });
             await p.fill("#search", root.documento);
-            await p.click("#results [data-act=newPerson]");
-            assert.equal(await doc.inputValue(), "529.982.247-25");
-            await p.waitForSelector('.gaveta [data-campo="nome"]:focus');
-            await p.click('.gaveta [data-a="close"]');
-            await p.waitForSelector("#results [data-act=newPerson]:focus");
-            await p.keyboard.press("Enter");
-            await p.waitForSelector('.gaveta [data-campo="nome"]:focus');
-            await name.fill(root.rotulo);
-            await p.waitForSelector(".alvoPrincipal:enabled");
-            await name.press("Enter");
-            await p.getByRole("button", { name: "Abrir a Ficha", exact: true }).click();
-            await p.waitForSelector(".pfIdentity");
-            assert.ok(p.url().endsWith("#perfil/1"));
-            assert.equal(registrations.length, beforeRegistration + 2);
-            assert.deepEqual(registrations.at(-1), { valor: root.documento, tipo: "cpf", nome: root.rotulo });
+            await p.locator("#search").press("Enter");
+            await p.locator(".pfIdentity").waitFor();
             await p.click('#studioHeading [href="#pessoas"]');
             assert.equal(await p.inputValue("#search"), "529.982.247-25");
             await p.fill("#search", "");
@@ -1319,14 +1225,14 @@ try {
         assert.equal(await p.locator('[data-contact-id="info_1"] .seenDate').textContent(), "Sem Data");
         assert.equal(await p.locator('[data-contact-id="info_1"] .pfHint').textContent(), "Mesmo Número de Bia Nunes");
         assert.equal(await p.locator(".pfRow[data-kind=home] .pfMore").first().innerText(), "Ver Mais 16");
-        assert.equal(await p.locator(".pfProgress").textContent(), "Consultas concluídas sobre previstas, contando as indisponíveis.");
+        assert.equal(await p.locator(".pfProgress").textContent(), "Consultas feitas por seção.");
         assert.doesNotMatch(await p.locator("#pfV4").innerText(), /—| · /);
         await conferirCor(first.locator(".pfTools [data-register] svg"), "var(--icone)");
         assert.equal(
             await first
                 .locator(".seenDate")
                 .evaluate((el) => getComputedStyle(el).fontSize),
-            width <= 820 ? "14px" : "12px",
+            "14px",
         );
         const dims = await actions.evaluateAll((els) =>
             els.map((el) => el.getBoundingClientRect().toJSON()),
@@ -1679,11 +1585,12 @@ try {
         await p.locator('[data-preset=cadastro_pf] a[href="/app/consulta/lote/21?fonte=cadastro_pf"]').waitFor();
         assert.match(await p.locator("[data-preset=cadastro_pf]").innerText(), /Indisponível/);
         assert.equal(await p.locator("[data-preset=cadastro_quod] a").count(), 0);
-        await p.locator('[data-preset=protestos] button[data-consultar=protestos]').waitFor();
+        // Fonte fora do ar vai para o bloco fechado, sem ação de compra.
+        await p.locator('.pfOffline [data-preset=protestos] .pfAvailability:text("Fora do Ar")').waitFor({ state: "attached" });
         await p.locator('[data-preset=tjsp_eproc_distribuicao_primeiro_grau] button[data-consultar=tjsp_eproc_distribuicao_primeiro_grau]').waitFor();
         assert.deepEqual(await p.locator(".vTags [data-falta]").evaluateAll(bs => bs.map(b => [b.innerText.trim(), b.ariaLabel])), [
             ["Situação do CPF", "Situação Não Consultada. Consultar Situação do CPF"], ["Óbito", "Óbito Não Informado. Consultar Óbito"]]);
-        assert.equal(await p.locator(".pfIdentity .vTags button[data-check]").count(), 2);
+        assert.equal(await p.locator(".pfSummary .vTags button[data-check]").count(), 2);
         assert.equal(await p.locator(".vTags svg").count(), 2);
         await p.click('[data-check="cadastro"]');
         await p.locator(".gaveta [data-resultado=cadastro_pf]").waitFor();
@@ -1712,7 +1619,7 @@ try {
         for (const theme of ["light", "dark"]) {
             const sizes = await p.locator(".pfPaper .offerPrice:visible").evaluateAll((buttons) =>
                 buttons.map((b) => [b.offsetHeight, b.offsetWidth, b.scrollWidth <= b.clientWidth + 1]));
-            assert.ok(sizes.every(([h, w, fits]) => h === (width <= 820 ? 44 : 40) && w === sizes[0][1] && fits), JSON.stringify(sizes));
+            assert.ok(sizes.every(([h, w, fits]) => h === (width <= 720 ? 48 : 44) && w === sizes[0][1] && fits), JSON.stringify(sizes));
             const x = (await p.locator(".pfData:visible").first().boundingBox()).x;
             for (const source of await p.locator(".offerInfo:visible").all())
                 assert.ok(Math.abs((await source.boundingBox()).x - x) < 1);
@@ -1726,9 +1633,11 @@ try {
         }
         // A ação continua acessível ao chegar ao final da ficha.
         await p.locator("#allSources").scrollIntoViewIfNeeded();
-        const action = p.locator("#pfNav #pfSummaryConsult");
+        const mobile = await p.locator(".odBarraCelular").count();
+        if (mobile) await p.click(".vOptions summary");
+        const action = p.locator("#pfSummaryConsult");
         assert.equal(await action.innerText(), "Nova Consulta");
-        assert.ok(await action.evaluate((button) => {
+        if (!mobile) assert.ok(await action.evaluate((button) => {
             const rect = button.getBoundingClientRect();
             const search = document.querySelector("#pfFind").getBoundingClientRect();
             return rect.top >= 0 && rect.bottom <= innerHeight && rect.right <= innerWidth &&
@@ -1815,7 +1724,7 @@ try {
         await withHistory([alert("protestos", "regular"), alert("protestos"),
             { ...alert("pgfn_devedores"), estado: "Consulta em andamento" }, alert("pgfn_devedores"),
             alert("cadin_nacional", "regular")]);
-        assert.equal(await p.locator(".pfSignals").count(), 0);
+        assert.equal(await p.locator(".pfSignals .pfSignal").count(), 0);
         await withHistory(["protestos", "cnd_federal", "cndt", "cnd_estadual"].map((key) => alert(key)));
         assert.equal(await p.locator(".pfSignal:visible").count(), 3);
         await p.click(".pfSignals summary");

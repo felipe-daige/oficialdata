@@ -7,6 +7,14 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 # Canvas de investigação — a rede de um CPF/CNPJ
 
+## Minha Conta
+
+- [x] 27/12/2026 | Suporte no desenho aprovado: assunto em pílulas, Anexar Arquivo, conversa em balões com resposta no rodapé da gaveta e três situações na lista.
+- [x] 27/12/2026 | Revisão do Suporte: a equipe vê conta, plano e nome de quem escreveu; anexo conferido também pela extensão; limites de envio separados por rota.
+- [x] 27/12/2026 | Suporte mostra os atendimentos em aberto e resolvidos, com conversa e anexos privados. O contador do topo usa as respostas que aguardam a pessoa.
+
+- [x] 27/12/2026 | Perfil no rodapé do Estúdio, com abas da conta, confirmações registradas, cota e aparelhos ativos. Sair dos Outros exige senha e usa o driver de sessão em banco.
+
 ## Início
 
 - [x] 24/12/2026 | O Início do Estúdio cabe sem rolar de 1280x650 a 1440x900 (abaixo de 760 px de altura, duas linhas por lista). A faixa azul tem a busca de sempre (**Investigar** abre a gaveta de Adicionar) e **Voltar a** com até 3 casos abertos. Embaixo, 12 atalhos com o [selo de consumo](#gaveta-de-consultas): os 7 objetivos abrem a gaveta da família, **Pesquisa Prévia** e **Ver Matrícula** abrem as do cartório, **Checar Empresa** abre a de Relatórios (`#checagem`), **Acompanhar** abre a do Monitoramento (`#acompanhar`) e **Novo Caso** abre o fluxo de sempre. **Continuar de Onde Parou** traz os 3 casos mais recentes, com o estado. **O Que Mudou** traz as 3 últimas mudanças não vistas do Monitoramento, e cada uma abre a ficha dela (`#mudanca/{id}`). No celular: um caso e **Ver Casos**, 8 atalhos sem selo, **Ver Mais 4 Atalhos** e 2 mudanças.
@@ -17,6 +25,14 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 `GET /app/investigacao/estudio/inicio` (titular admin, `Cache-Control: private, no-store`) devolve `casos` e `voltar` pela leitura da lista de Casos, `mudancas` pelas regras do painel do Monitoramento (só as não vistas por quem olha), `atalhos`, o consumo da fonte que cada gaveta marca primeiro, e `logos`, por atalho, até 3 `{nome, logo, fundo}` das fontes que ele abre (`EstudioController::ORGAOS_DOS_ATALHOS`; a Checagem segue `ComposicaoKycEmpresa`). Só marca de `orgaos.por_fonte`: fonte de bureau não entra. Sem a Checagem liberada, `atalhos.checagem` vem nulo e o atalho some.
 
 Log 24/12/2026: o Novo Caso deixou a barra de cima do Início e virou um dos atalhos.
+
+## Ficha da Pessoa
+
+- [x] 27/12/2026 | **Log.** A Ficha recebeu abas de vista, filtros com contagem, progresso, estimativa de cota, fontes indisponíveis recolhidas e barra de ações no celular.
+
+## Pessoas
+
+- [x] 27/12/2026 | **Log.** Pessoas no Padrão do Sistema: um campo busca nas fichas e, com CPF ou CNPJ novo, oferece **Investigar** (sai Adicionar Alvo). **Sua Empresa** fica no topo (sem CNPJ do dono, vale o CPF dele) com Na Receita, Certidões, Processos e Acompanhando. Cartões de tamanho fixo com até três achados (alerta primeiro, logo do órgão), um selo e novidade do acompanhamento como selo, número no avatar do celular e filtro **Com Novidades** (`MonitoramentoEstudio::porDocumento`). Outros Alvos só para o que não tem dono.
 
 ## Piloto administrativo
 
@@ -533,6 +549,8 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 </details>
 
 ### Log de progresso
+
+- 2026-12-27. Início, Casos, Resumo e Consultas usam os controles compartilhados. As abas Resumo e Quadro ganharam ícone e traço na vista ativa.
 
 - 27/12/2026 | [x] Resumo do Caso com prévias por informação inteira, fontes curtas, selo Novo nos chips e faixa de 3 px na Linha do Tempo. A prova de navegador verifica cortes e pontos decorativos no Resumo e na gaveta nos dois temas.
 - 27/12/2026 | [x] Conclusão e Rastro empilham título e detalhe na mesma coluna. Cada bloco reserva apenas as faixas que usa. Os selos têm informação própria e os cartões mostram dinheiro com R$ e centavos.

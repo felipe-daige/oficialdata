@@ -61,11 +61,11 @@ window.rodapePrecoEstudio = function ({ campos = [], aviso, principal, secundari
     }
     faixa.append(dados);
   }
-  principal.classList.add("precoPrincipal");
+  principal.classList.add("odBotao", "principal", "precoPrincipal");
   if (faixa.hasChildNodes()) rodape.append(faixa);
   rodape.append(principal);
   if (secundaria) {
-    secundaria.classList.add("precoAlternativa");
+    secundaria.classList.add("odLink", "precoAlternativa");
     rodape.append(secundaria);
   }
   return rodape;

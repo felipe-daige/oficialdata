@@ -49,10 +49,10 @@
   flex-direction: column;
   gap: 5px;
   margin: 10px 0 0;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--tinta, var(--ink));
 }
-.gaveta #direct [data-campos] h3, .gaveta #direct[data-estado] h3 { font-size: 15px; }
+.gaveta #direct [data-campos] h3, .gaveta #direct[data-estado] h3 { font-size: 16px; }
 .gaveta .entradaPedido {
   display: flex;
   align-items: center;
@@ -70,7 +70,7 @@
   border: 0;
   outline: none;
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
 }
 .gaveta .entradaPedido:has(+ small:not([hidden])) { border-color: var(--pingo-borda, var(--hint)); }
 .gaveta .entradaPedido:focus-within {
@@ -84,7 +84,7 @@
   height: 24px;
   padding-inline: 9px;
   border-radius: 99px;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   background: var(--acao-suave, var(--pale));
   color: var(--link, var(--blue));
@@ -171,7 +171,7 @@
   .gaveta .escolhaFamilia #options { gap: 10px; }
   .gaveta .escolhaFamilia .op { grid-template-columns: 40px minmax(0,1fr) auto 24px; padding: 8px 12px; }
   .gaveta .escolhaFamilia .op .marca { display: grid; }
-  .gaveta .escolhaFamilia .op b { font-size: 15px; }
+  .gaveta .escolhaFamilia .op b { font-size: 16px; }
   .gaveta .escolhaFamilia .op:disabled .pr { max-width: 88px; }
 }
 @media (max-width: 370px) {
@@ -189,7 +189,7 @@
 }
 .gaveta #direct.motivoPrimeiro:not([data-estado]) .marca { display: grid; width: 36px; }
 .gaveta .motivoPrimeiro .op .marca svg { width: 36px; height: 36px; }
-.gaveta .motivoPrimeiro .op b { font-size: 15px; }
+.gaveta .motivoPrimeiro .op b { font-size: 16px; }
 .gaveta .motivoPrimeiro .op .apoio { line-height: 1.35; }
 .gaveta .motivoPrimeiro .op .ck { width: 24px; height: 24px; }
 .gaveta .motivoPrimeiro .op.consultada { border-style: dashed; color: var(--ink); }
@@ -225,12 +225,12 @@
   background: var(--bg);
 }
 .gaveta .motivoCaso > svg { flex: none; color: var(--blue); }
-.gaveta .motivoCaso .pessoaDados b { font-size: 15px; white-space: pre-wrap; }
+.gaveta .motivoCaso .pessoaDados b { font-size: 16px; white-space: pre-wrap; }
 .gaveta .motivoCaso .acaoFicha { flex: none; min-height: 40px; }
 .gaveta #direct:has(.motivoCaso) { padding: 14px 16px 16px; gap: 10px; }
 .gaveta #direct:has(.motivoCaso) h3 { font-size: 16px; }
 .gaveta #direct:has(.motivoCaso):not([data-estado]) .op { gap: 10px; padding: 8px 12px; }
-.gaveta #direct:has(.motivoCaso) .op b { font-size: 15px; }
+.gaveta #direct:has(.motivoCaso) .op b { font-size: 16px; }
 
 /* Completar Ficha: atalhos de marcação, lista corrida com a caixa à esquerda
    e o cartório num bloco à parte. */
@@ -260,7 +260,7 @@
 }
 .gaveta #direct.completarFicha > h3 { margin: 4px 0 -4px; font-size: 14px; font-weight: 600; color: var(--sub); }
 .gaveta #direct.completarFicha > h3:not(#pergunta) { padding-inline: 10px; }
-.gaveta #direct.completarFicha .op[data-familia] .pr { font-size: 15px; font-weight: 600; color: var(--ink); }
+.gaveta #direct.completarFicha .op[data-familia] .pr { font-size: 16px; font-weight: 600; color: var(--ink); }
 /* Lista compacta das gavetas (24/12/2026, no computador e no celular): caixa de marcar, nome e
    subtítulo, e o selo à direita, com o contador da cota da própria linha. Sem o quadrado do ícone. */
 .gaveta #direct #options { display: grid; gap: 0; }
@@ -300,7 +300,7 @@
    subtítulo curto. O texto inteiro segue na dica do selo. */
 @media (max-width: 760px) {
   .gaveta #direct #options .op { gap: 10px; min-height: 52px; padding: 9px 2px; }
-  .gaveta #direct #options .op b { font-size: 15px; }
+  .gaveta #direct #options .op b { font-size: 16px; }
   .gaveta #direct #options .op:has(.apoioCurto) .apoioLongo { display: none; }
   .gaveta #direct #options .apoioCurto { display: inline; }
   .gaveta #direct #options .seloPar > .seloConsumo:not(:last-child),
@@ -310,7 +310,7 @@
   .gaveta #direct.passo #options .op.opLonga:has(.pr:not([hidden]) .seloConsumo) > .pr { grid-row: 2; grid-column: 2 / -1; justify-self: start; margin-top: -4px; }
   .gaveta #direct.passo #options .op.opLonga:has(.pr:not([hidden]) .seloConsumo) > .ck { grid-row: 1 / span 2; grid-column: 1; }
 }
-.gaveta #direct.completarFicha .op[data-familia]:disabled .pr { color: var(--sub); font-weight: 500; }
+.gaveta #direct.completarFicha .op[data-familia]:disabled .pr { color: var(--sub); font-weight: 600; }
 .gaveta #direct.completarFicha .noCartorio { margin-top: 8px; padding: 14px 10px 4px; border-top: 1px solid var(--edge); }
 .gaveta #direct.completarFicha .noCartorio h3 { margin: 0 0 2px; font-size: 14px; font-weight: 600; color: var(--sub); }
 .gaveta #direct.completarFicha .noCartorio .apoio { font-size: 14px; }
@@ -319,4 +319,9 @@
   .gaveta #direct .op .pr .seloConsumo > .seloPeriodo { margin-left: 0; }
   .gaveta #direct.completarFicha .noCartorio,
   .gaveta #direct.completarFicha > h3:not(#pergunta) { padding-inline: 4px; }
+}
+
+/* Completar Ficha no celular: título da família numa linha ao lado do selo da cota. */
+@media (max-width: 420px) {
+  .gaveta #direct.completarFicha #options .op[data-familia] b { font-size: 15px; }
 }

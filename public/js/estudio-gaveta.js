@@ -140,7 +140,7 @@
       const botao = tentar && document.createElement("button");
       if (botao) {
         botao.type = "button";
-        botao.className = "grande";
+        botao.className = "odBotao grande";
         botao.textContent = "Tentar Novamente";
         botao.onclick = tentar;
       }
@@ -181,7 +181,7 @@
       if (!el.open || saida) return;
       if (calmo.matches) return el.close();
       el.classList.add("sai");
-      saida = setTimeout(() => el.close(), 220);
+      saida = setTimeout(() => el.close(), 180);
     }
     el.addEventListener("close", () => { if (!el.open) limpar(); });
     el.addEventListener("cancel", (e) => { e.preventDefault(); fechar(); });

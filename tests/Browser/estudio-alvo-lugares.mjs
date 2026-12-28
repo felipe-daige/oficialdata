@@ -175,11 +175,9 @@ async function cenario(width, tema) {
   await abrir("#pessoas");
   await p.waitForSelector("#results [data-row]");
   await capturar("04-pessoas");
-  await p.click("#studioActions [data-act=newPerson]");
-  assert.equal(await g.locator("h2").innerText(), "Adicionar Alvo");
-  await fechar();
+  assert.equal(await p.getByRole("button", { name: "Adicionar Alvo" }).count(), 0);
   await p.fill("#search", "11144477735");
-  await p.click("#results [data-act=newPerson]");
+  await p.getByRole("button", { name: "Investigar", exact: true }).click();
   assert.equal(await campo.inputValue(), "111.444.777-35");
   await fechar();
   await abrir("#perfil/" + marina.id);

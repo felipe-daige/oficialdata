@@ -165,6 +165,7 @@ window.estudioAcervo = function ({
     };
     function leave() {
         epoch++;
+        ultimaBusca = null;
         casos.sair();
         clearTimeout(delay);
         closePanel();
@@ -202,19 +203,27 @@ window.estudioAcervo = function ({
         return [nomeEstudio(name, c.alvo_tipo) || "Caso " + c.id, pending[c.alvo_tipo] || [category(c), doc].filter(Boolean).join(" ")];
     }
     const types = { "": "Todos", PF: "Pessoas Físicas", PJ: "Empresas" };
-    const compactList = matchMedia("(max-width: 374px)");
-    const searchHint = () => compactList.matches ? "Buscar" : "Buscar pessoas";
-    compactList.addEventListener("change", () => {
-        const input = $("#search");
-        if (input) input.placeholder = searchHint();
-    });
+    const filtrosPessoas = (contagens) => [["", "Todas"], ["PF", "Pessoas Físicas", "pessoa"], ["PJ", "Empresas", "empresa"],
+        ["novidades", "Com Novidades", "bell"]].map(([tipo, texto, simbolo]) =>
+        action("peopleType:" + tipo, (simbolo ? icon(simbolo) : "") + texto
+            + (contagens ? ` <span>${Number(contagens[tipo || "todas"])}</span>` : ""), "odPilula",
+            `aria-label="${texto}" aria-pressed="${peopleType === tipo}"`)).join("");
     function listView() {
-        const filters = { ...types, rede: "Descobertas" };
-        return `<div class="flex tools">${field(searchHint(), "search", "", "Nome, CPF, CNPJ, Caso ou Outro Alvo")}
- <select id="mobileFilter" data-kind="peopleType" aria-label="Filtrar por tipo">${Object.entries(filters).map(([key,label]) => `<option value="${key}" ${key === peopleType ? "selected" : ""}>${label}</option>`).join("")}</select>
- <div id="filters">${chips(filters, peopleType, "peopleType")}</div></div>
- <div class="box indexlist" id="results" aria-live="polite"></div>
- <section id="outrosAlvos" hidden>${heading("Outros Alvos")}<div aria-live="polite"></div></section>`;
+        return `<section class="pessoasPagina">
+            <form id="pessoasBusca">
+                <label class="pessoasCampo">${icon("busca")}
+                    <input class="odCampo" id="search" type="search" maxlength="100" autocomplete="off" placeholder="Nome, CPF ou CNPJ" aria-label="Buscar ou investigar">
+                </label>
+                <p>CPF ou CNPJ novo abre a investigação.</p>
+            </form>
+            <div id="filters" class="odPilulas" role="group" aria-label="Filtrar Pessoas">${filtrosPessoas()}</div>
+            <div class="pessoasTitulo"><h2 id="pessoasContagem" aria-live="polite"></h2><span class="sub">Mais recentes primeiro</span></div>
+            <div id="suaEmpresa" hidden></div>
+            <div class="pessoasGrade" id="results" aria-live="polite"></div>
+            <section id="outrosAlvos" hidden>${heading("Outros Alvos")}
+                <p class="sub pessoasOutros">Placa, telefone e e-mail que ainda não têm dono. Os que têm ficam na ficha da pessoa.</p>
+                <div aria-live="polite"></div></section>
+        </section>`;
     }
     // A lista e o seletor compartilham a atualização, inclusive ao trocar de tela.
     function sync() {
@@ -250,20 +259,26 @@ window.estudioAcervo = function ({
 
     let quantidadePessoas = 40, paginasPessoas;
     function nenhumaPessoa(espera = false) {
-        const texto = espera ? esqueletoEstudio.barra(172) : "Nenhuma ficha encontrada.";
-        return `<div class="blank sub">${texto}</div>` +
-            action("newPerson", "Adicionar Alvo", "link", espera ? "inert" : 'aria-haspopup="dialog"');
+        const { barra, caixa } = esqueletoEstudio;
+        // A espera de uma busca reserva o mesmo convite que a resposta vazia mostra.
+        if (espera && peopleQuery) return `<article class="pessoaConvite">${caixa(44, 44, 12)}
+            <div class="pessoaIdentidade">${barra(190, 22)}${barra(300, 18)}</div><span aria-hidden="true" class="es-caixa pessoaConviteEspera"></span></article>`;
+        if (espera) return `<div class="blank sub">${barra(172)}</div>`;
+        if (peopleQuery) {
+            return `<article class="pessoaConvite"><span class="avatar" aria-hidden="true">${icon("busca")}</span><div class="pessoaIdentidade">
+                <b>Ninguém com “${esc(peopleQuery)}”</b><span class="sub">Para investigar alguém novo, digite o CPF ou CNPJ.</span></div>
+                <button type="button" class="odBotao" data-limpar-busca>Limpar Busca</button></article>`;
+        }
+        return `<div class="blank sub">${peopleType ? "Nenhuma ficha neste filtro." : "As pessoas que você investigar aparecem aqui."}</div>`;
     }
     function pessoasPendentes() {
         const { barra, caixa, linha, repetir } = esqueletoEstudio;
         if (!quantidadePessoas) return nenhumaPessoa(true);
-        return repetir(quantidadePessoas, j => `<div class="pessoaLinha">${linha(
-            `<span class="avatar">${caixa(40, 40, "50%")}</span>
-            <span class="grow stack"><b>${barra([211, 167, 187, 145][j % 4], 13)}</b><span class="sub">${barra(138, 10)}</span></span>
-            <span class="place sub">${barra(j % 2 ? "57%" : "72%")}</span>
-            <span class="openLabel">${caixa(89, 24)}</span>`,
-            "line es-pessoa",
-        )}<span class="pessoaSemCaso">${barra(76)}</span></div>`) + (paginasPessoas === 1 ? "" : `<div class="es-paginacao" aria-hidden="true">${caixa(156, "100%")}</div>`);
+        return repetir(quantidadePessoas, j => `<article class="pessoaCartao">${linha(
+            `<div class="pessoaCartaoTopo">${caixa("var(--pessoa-avatar)", "var(--pessoa-avatar)", 12)}
+                <div class="pessoaIdentidade"><b>${barra([211, 167, 187, 145][j % 4])}</b><span class="sub">${barra(138)}</span></div></div>
+            <div class="pessoaAchados"><span class="sub">${barra(120)}</span></div>`, "es-pessoa",
+        )}<div class="pessoaRodape">${barra(90)}${barra(75)}</div></article>`) + (paginasPessoas === 1 ? "" : `<div class="es-paginacao" aria-hidden="true">${caixa(156, "100%")}</div>`);
     }
     async function queryPeople(params, current, render, destino, sincronizar = true) {
         const picker = params.modo === "seletor";
@@ -284,6 +299,7 @@ window.estudioAcervo = function ({
         // posteriores preservam a lista já disponível e o foco da pessoa.
         async function primeiroLote() {
             const resultado = await local;
+            if (!picker && current()) mostrarPropria(resultado.sua_empresa);
             if (!task || !current() || visible || temItens(resultado)) return resultado;
             await task.first;
             if (!current() || revision === task.changes) return resultado;
@@ -343,12 +359,87 @@ window.estudioAcervo = function ({
     function casoDaPessoa(p) {
         const lista = p.casos_lista || [];
         const nome = esc(personName(p));
-        if (!lista.length) return '<span class="pessoaSemCaso">Sem caso</span>';
+        if (!lista.length) return `<span class="pessoaSemCaso">${icon("folder")}Sem caso</span>`;
         if (lista.length === 1)
-            return link("#resumo/" + Number(lista[0].id), "Ver Resumo", "pessoaCaso", `aria-label="Ver Resumo de ${nome}"`);
-        return `<details class="pessoaCasos"><summary class="pessoaCaso" aria-label="${lista.length} Casos de ${nome}">${lista.length} Casos</summary>
+            return link("#resumo/" + Number(lista[0].id), icon("folder") + "1 Caso", "pessoaCaso", `aria-label="Ver Resumo de ${nome}"`);
+        return `<details class="pessoaCasos"><summary class="pessoaCaso" aria-label="${lista.length} Casos de ${nome}">${icon("folder")}${lista.length} Casos</summary>
             <div>${lista.map(c => link("#resumo/" + Number(c.id), esc(tituloEstudio(c.nome || "Caso " + c.id)), "")).join("")}</div></details>`;
     }
+    const chevron = () => icon("chevron", { chevron: "m9 6 6 6-6 6" });
+    // Hoje e Ontem com a hora; no ano corrente, dia e mês.
+    function quando(valor) {
+        if (!valor) return "";
+        const zona = { timeZone: "America/Sao_Paulo" }, data = new Date(valor), agora = new Date();
+        const dia = d => d.toLocaleDateString("pt-BR", zona);
+        const hora = data.toLocaleTimeString("pt-BR", { ...zona, hour: "2-digit", minute: "2-digit" });
+        if (dia(data) === dia(agora)) return "Hoje às " + hora;
+        if (dia(data) === dia(new Date(agora - 864e5))) return "Ontem às " + hora;
+        const [d, m, a] = dia(data).split("/");
+        return a === dia(agora).slice(-4) ? `${d}/${m} às ${hora}` : `${d}/${m}/${a}`;
+    }
+    // O servidor manda o texto curto. Logo quando o dado vem de um órgão, ícone quando junta várias fontes.
+    function achadosDaPessoa(p) {
+        return (p.achados || []).map(a => {
+            const logo = a.marca?.logo?.startsWith("/images/")
+                ? `<img class="odLogo" loading="lazy" alt="" title="${esc(a.marca.nome || "")}" src="${esc(a.marca.logo)}">`
+                : `<span class="pessoaAchadoIcone">${icon(a.icone || "doc")}</span>`;
+            return `<span class="odChip ${a.alerta ? "atencao" : "neutro"}">${logo}${esc(a.texto)}</span>`;
+        }).join("");
+    }
+    function fichaPropria(pessoa) {
+        const { id, documento, receita, certidoes, processos, acompanhando_desde, ultima } = pessoa;
+        const nome = esc(personName(pessoa));
+        const dados = [
+            ["Na Receita", receita ? tituloEstudio(receita) : "Sem Consulta"],
+            ["Certidões", certidoes || "Sem Consulta"],
+            ["Processos", processos || "Sem Consulta"],
+            ["Acompanhando", acompanhando_desde ? "Desde " + day(acompanhando_desde + "T12:00:00Z").slice(0, 5) : "Não"],
+        ];
+        const abrir = id ? `<a class="pessoaAbrir" href="#perfil/${Number(id)}" title="${nome}">${nome}</a>`
+            : `<button type="button" class="pessoaAbrir" data-ficha-propria="${esc(documento)}" title="${nome}">${nome}</button>`;
+        return `<article class="pessoaPropria">
+            <div class="pessoaCartaoTopo"><span class="pessoaAvatar">${avatar(pessoa)}</span><div class="pessoaIdentidade">
+                <span class="odChip neutro pessoaSelo">${icon("empresa")}Sua Empresa</span>
+                <b>${abrir}</b><span class="sub">${esc(personLabel(pessoa))}</span>
+            </div><span class="pessoaChevron">${chevron()}</span></div>
+            <dl>${dados.map(([rotulo, valor]) => `<div><dt>${rotulo}</dt><dd title="${esc(valor)}">${esc(valor)}</dd></div>`).join("")}</dl>
+            <div class="pessoaPropriaFim">${ultima ? `<span>${icon("clock")}Atualizada em ${esc(day(ultima).slice(0, 5))}</span>` : ""}
+                <span class="pessoaIr" aria-hidden="true">Abrir Ficha ${chevron()}</span></div>
+        </article>`;
+    }
+    function cartaoPessoa(pessoa) {
+        const novidades = Number(pessoa.novidades) || 0;
+        const texto = novidades + (novidades === 1 ? " Novidade" : " Novidades");
+        const nome = esc(personName(pessoa));
+        // Um selo só: a novidade vence a descoberta.
+        const selo = novidades ? `<span class="odChip pessoaSelo pessoaNovidade">${icon("bell")}${texto}</span>`
+            : /descobert|vínculo|sóci[oa]/i.test(pessoa.papel || "") ? '<span class="odChip neutro pessoaSelo">Descoberta</span>' : "";
+        return `<article class="pessoaCartao pessoaLinha">
+            <a class="pessoaFicha" data-row="${Number(pessoa.id)}" href="#perfil/${Number(pessoa.id)}"
+                aria-label="${nome}${novidades ? ", " + texto : ""}">
+                <div class="pessoaCartaoTopo"><span class="pessoaAvatar">${avatar(pessoa)}
+                    ${novidades ? `<span class="odContador pessoaBolha" aria-hidden="true">${novidades}</span>` : ""}
+                </span><div class="pessoaIdentidade"><b title="${nome}">${nome}</b>
+                    <span class="sub">${esc(personLabel(pessoa))}</span></div>${selo}
+                    <span class="pessoaChevron">${chevron()}</span>
+                </div>
+                <div class="pessoaAchados">${achadosDaPessoa(pessoa) || '<span class="sub">Sem Consulta</span>'}</div>
+            </a>
+            <div class="pessoaRodape">
+                ${pessoa.ultima ? `<span>${icon("clock")}${esc(quando(pessoa.ultima))}</span>` : ""}
+                ${casoDaPessoa(pessoa)}
+                <span class="pessoaIr" aria-hidden="true">Abrir Ficha ${chevron()}</span>
+            </div>
+        </article>`;
+    }
+    function mostrarPropria(pessoa) {
+        const propria = $("#suaEmpresa");
+        if (!propria) return;
+        propria.hidden = !pessoa;
+        const html = pessoa ? fichaPropria(pessoa) : "";
+        if (propria.innerHTML !== html) propria.innerHTML = html;
+    }
+    let ultimaBusca = null;
     function peopleList() {
         clearTimeout(delay);
         const turn = epoch,
@@ -356,7 +447,7 @@ window.estudioAcervo = function ({
         const box = $("#results");
         box.querySelector(".syncNotice")?.remove();
         return queryPeople(
-            { q: peopleQuery, tipo: peopleType, page: peoplePage, modo: "lista", ...(!peopleType && { outros_alvos: 1 }) },
+            { q: peopleQuery, tipo: peopleType, page: peoplePage, modo: "lista", cartoes: 1, ...(!peopleType && { outros_alvos: 1 }) },
             () => turn === epoch && seq === peopleRequest,
             (r) => {
                 const focus = document.activeElement?.dataset.row;
@@ -364,15 +455,29 @@ window.estudioAcervo = function ({
                 paginasPessoas = r.paginas;
                 const secao = $("#outrosAlvos");
                 secao.hidden = !r.outros_alvos?.itens.length;
-                window.EstudioAlvos.listarGuardados(secao.lastElementChild, r.outros_alvos, { busca: peopleQuery });
-                box.innerHTML =
-                    (r.pessoas
-                        .map((p) => {
-                            const origin = esc(tituloEstudio(p.papel)) + ", " + esc(tituloEstudio(src(p.fonte)));
-                            return `<div class="pessoaLinha">${profileLink(p, `<span class="place sub" title="${origin}">${origin}</span>`)}${casoDaPessoa(p)}</div>`;
-                        })
-                        .join("") || (secao.hidden ? nenhumaPessoa() : "")) +
-                    paginacaoEstudio(peoplePage, r.paginas);
+                window.EstudioAlvos.listarGuardados(secao.lastElementChild, r.outros_alvos, { busca: peopleQuery, semDono: true });
+                mostrarPropria(r.sua_empresa);
+                const filtro = document.activeElement?.dataset.act;
+                $("#filters").innerHTML = filtrosPessoas(r.contagens);
+                if (filtro?.startsWith("peopleType:")) {
+                    $("#filters").querySelector('[aria-pressed=true]')?.focus({ preventScroll: true });
+                }
+                const alvo = window.EstudioAlvos.reconhecer(peopleQuery);
+                const documento = ["cpf", "cnpj"].includes(alvo.tipo) ? alvo.valor : "";
+                const id = r.ficha_exata ?? (r.sua_empresa?.documento === documento ? r.sua_empresa.id : null)
+                    ?? r.pessoas.find(p => p.documento === documento)?.id;
+                ultimaBusca = { termo: peopleQuery, documento, id };
+                const novo = documento && !id && r.sua_empresa?.documento !== documento;
+                const count = r.total_pessoas ?? r.pessoas.length;
+                $("#pessoasContagem").textContent = novo ? "Pessoa Nova"
+                    : count === 0 ? "Nenhuma Pessoa" : count === 1 ? "1 Pessoa" : count + " Pessoas";
+                const tipo = documento.length === 11 ? "pessoa" : "empresa";
+                const convite = novo ? `<article class="pessoaConvite novo">${identidadeEstudio.avatar(tipo)}<div class="pessoaIdentidade">
+                    <b>${documento.length === 11 ? "CPF" : "CNPJ"} ${esc(fmt(documento))}</b><span class="sub">Ainda não está nas suas fichas.</span></div>
+                    <button type="button" class="odBotao principal" data-investigar="${esc(documento)}">${icon("busca")}Investigar</button>
+                </article>` : "";
+                box.innerHTML = convite + (r.pessoas.map(cartaoPessoa).join("")
+                    || (secao.hidden && !novo ? nenhumaPessoa() : "")) + paginacaoEstudio(peoplePage, r.paginas);
                 if (focus) $('#results [data-row="' + Number(focus) + '"]')?.focus({ preventScroll: true });
             },
         );
@@ -381,11 +486,11 @@ window.estudioAcervo = function ({
         if (location.hash === "#consultas/historico") {
             setHeader("Histórico", {
                 back: { label: "Consultas", href: "#consultas" },
-                actions: link("/app/consulta/historico", '<span class="studioWide">Todos os pedidos</span><span class="studioShort">Pedidos</span>', "secondary", 'aria-label="Todos os pedidos"'),
+                actions: link("/app/consulta/historico", '<span class="studioWide">Todos os pedidos</span><span class="studioShort">Pedidos</span>', "odBotao", 'aria-label="Todos os pedidos"'),
             });
         } else {
             setHeader("Consultas", {
-                actions: link("#consultas/historico", icon("clock") + "Histórico", "secondary", 'id="history"'),
+                actions: link("#consultas/historico", icon("clock") + "Histórico", "odBotao", 'id="history"'),
             });
         }
     }
@@ -422,16 +527,12 @@ window.estudioAcervo = function ({
             }
             const people = activeRoute === "pessoas";
             if (people) {
-                setHeader("Pessoas", {
-                    actions: action("newPerson", icon("plus") + '<span class="studioWide">Adicionar Alvo</span><span class="studioShort">Alvo</span>',
-                        "primary", 'aria-label="Adicionar Alvo" aria-haspopup="dialog"'),
-                });
-                document.querySelector("#studioActions [data-act=newPerson]").onclick = newPerson;
+                setHeader("Pessoas");
             } else if (activeRoute === "inicio") {
                 // O Novo Caso é um dos atalhos do Início.
                 setHeader("Início", { isHome: true, pageTitle: false });
             } else {
-                setHeader("Casos", { actions: action("new", icon("plus") + "Novo Caso", "primary", 'aria-haspopup="dialog"') });
+                setHeader("Casos", { actions: action("new", icon("plus") + "Novo Caso", "odBotao principal", 'aria-haspopup="dialog"') });
                 document.querySelector("#studioActions [data-act=new]").onclick = () => openNew();
             }
             if (activeRoute === "casos") return casos.mostrar(main);
@@ -579,12 +680,6 @@ window.estudioAcervo = function ({
             titulo: title, apoio: d.mode === "property" ? previa[1] : "",
             corpo, pe, selo: arte(intro || icon(d.mode === "clue" ? "rede" : d.mode === "fees" ? "report" : "pessoa")), tamanho: steps ? "largo" : "menor", voltar,
         });
-    }
-    function newPerson() {
-        const termo = peopleQuery.trim();
-        const item = window.EstudioAlvos.reconhecer(termo);
-        const valor = item.tipo || item.ambiguo || /\d/.test(termo) ? termo : "";
-        window.EstudioAlvos.abrir({ valor, tipo: valor ? undefined : "cpf", focarNome: true });
     }
     function anotarConsulta(pessoaId, texto) {
         if (!caseData.fichas.some(f => f.id === pessoaId)) return toast("A ficha não está mais neste caso.");
@@ -984,13 +1079,10 @@ window.estudioAcervo = function ({
                 break;
             case "peopleType":
                 peopleType = param;
-                $("#mobileFilter").value = peopleType;
                 peoplePage = 1;
-                $("#filters").innerHTML = chips(
-                    { ...types, rede: "Descobertas" },
-                    peopleType,
-                    "peopleType",
-                );
+                for (const filtro of $("#filters").querySelectorAll("[data-act]")) {
+                    filtro.setAttribute("aria-pressed", String(filtro.dataset.act === "peopleType:" + peopleType));
+                }
                 await peopleList();
                 break;
             case "reloadPeople":
@@ -1005,6 +1097,19 @@ window.estudioAcervo = function ({
     root.onclick = async (e) => {
         const menu = $(".resumoMais[open], .pessoaCasos[open]");
         if (menu && !menu.querySelector("div").contains(e.target) && !menu.querySelector("summary").contains(e.target)) menu.open = false;
+        const propria = e.target.closest("[data-ficha-propria]");
+        if (propria) return window.EstudioAlvos.abrir({ valor: propria.dataset.fichaPropria, origem: "alvo" });
+        if (e.target.closest("[data-limpar-busca]")) {
+            const campo = $("#search");
+            campo.value = "";
+            campo.dispatchEvent(new Event("input", { bubbles: true }));
+            return campo.focus();
+        }
+        const investigar = e.target.closest("[data-investigar]");
+        if (investigar) {
+            investigar.focus({ preventScroll: true });
+            return start(investigar.dataset.investigar);
+        }
         const btn = e.target.closest("[data-act]");
         if (!btn) {
             if (e.target.closest("a") && dialogState) closePanel();
@@ -1012,7 +1117,6 @@ window.estudioAcervo = function ({
         }
         // Mantenha o botão habilitado para o diálogo devolver o foco ao fechar.
         if (btn.dataset.act === "addTarget") return window.EstudioAlvos.abrir({ valor: $("#target").value.trim() });
-        if (btn.dataset.act === "newPerson") return newPerson();
         const [acao, indice] = btn.dataset.act.split(":");
         if (acao === "goal") return consultas.familias.buscar(consultasAvulsas[indice].key, $("#target").value.trim());
         const d = dialogState;
@@ -1028,8 +1132,16 @@ window.estudioAcervo = function ({
             btn.disabled = false;
         }
     };
-    root.onsubmit = (e) => {
+    root.onsubmit = async (e) => {
         e.preventDefault();
+        if (e.target.id === "pessoasBusca") {
+            const termo = $("#search").value.trim();
+            if (ultimaBusca?.termo !== termo) await peopleList();
+            if (activeRoute !== "pessoas" || peopleQuery !== termo || ultimaBusca?.termo !== termo || !ultimaBusca.documento) return;
+            if (ultimaBusca.id) location.hash = "#perfil/" + Number(ultimaBusca.id);
+            else start(ultimaBusca.documento);
+            return;
+        }
         if (e.target.id !== "quick") return;
         if (activeRoute === "casos") return $("#quick [data-act=addTarget]").click();
         consultas.familias.buscar(null, $("#target").value.trim());
@@ -1037,6 +1149,8 @@ window.estudioAcervo = function ({
     root.oninput = (e) => {
         const el = e.target;
         if (el.id === "search") {
+            ultimaBusca = null;
+            $("#results [data-investigar]")?.closest(".pessoaConvite")?.remove();
             peopleQuery = el.value.trim();
             peoplePage = 1;
             peopleRequest++;
@@ -1060,10 +1174,6 @@ window.estudioAcervo = function ({
     root.onchange = (e) => {
         const d = dialogState,
             el = e.target;
-        if (el.id === "mobileFilter") {
-            dispatch(el.dataset.kind + ":" + el.value, null);
-            return;
-        }
         if (el.name === "origin") {
             d.choice = el.value;
             $("[data-act=result]").textContent = d.choice === "" ? "Ver resultado" : "Revisar fonte";

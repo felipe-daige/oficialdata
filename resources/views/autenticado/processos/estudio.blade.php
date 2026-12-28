@@ -44,8 +44,8 @@
     <x-estudio.header />
     <main>
         <nav id="appbar" aria-label="Processos">
-            <div class="sectionNav"></div>
-            <a href="#alertas" class="prefs" aria-label="OAB e Alertas" title="OAB e Alertas">
+            <div class="sectionNav odAbas"></div>
+            <a href="#alertas" class="prefs odAba" aria-label="OAB e Alertas" title="OAB e Alertas">
                 <span>OAB e Alertas</span><span class="tiny">Alertas</span>
             </a>
         </nav>

@@ -77,15 +77,14 @@ h3,
 h4,
 b,
 strong {
-    font-weight: 640;
+    font-weight: 600;
 }
 h1 {
-    font-size: clamp(26px, 2.2vw, 32px);
-    line-height: 1.16;
+    font: var(--studio-title);
     letter-spacing: -0.047em;
 }
 h2 {
-    font-size: 19px;
+    font-size: 18px;
     line-height: 1.32;
     letter-spacing: -0.034em;
 }
@@ -96,14 +95,14 @@ h3 {
 }
 p {
     line-height: 1.6;
-    font-weight: 430;
+    font-weight: 400;
 }
 small {
-    font-size: 12.5px;
+    font-size: 14px;
     color: var(--sub);
     line-height: 1.5;
     letter-spacing: -0.01em;
-    font-weight: 440;
+    font-weight: 400;
 }
 hr {
     border: 0;
@@ -111,10 +110,10 @@ hr {
     width: 100%;
     margin: 0;
 }
-button,
-a {
-    font-size: 13.5px;
-    font-weight: 550;
+button:not(:where(.odBotao, .odPilula, .odAba, .odLink)),
+a:not(:where(.odBotao, .odPilula, .odAba, .odLink)) {
+    font-size: 14px;
+    font-weight: 600;
     line-height: 1.45;
     padding: 9px 13px;
     letter-spacing: -0.015em;
@@ -140,14 +139,14 @@ textarea {
     color: var(--ink);
     border-radius: 9px;
     padding: 10px 12px;
-    font-weight: 450;
+    font-weight: 400;
 }
 select {
     cursor: pointer;
     width: auto;
     max-width: 100%;
     text-overflow: ellipsis;
-    font-size: 13px;
+    font-size: 14px;
     padding: 10px 25px 10px 12px;
     appearance: none;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2,4 L6,8 L10,4' stroke='%237389a7' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");
@@ -160,8 +159,7 @@ textarea:focus {
     outline: 2px solid var(--blue);
     outline-offset: 0;
 }
-select:hover,
-.secondary:hover {
+select:hover {
     border-color: var(--line);
 }
 input[type="checkbox"] {
@@ -175,8 +173,8 @@ label {
     display: grid;
     gap: 6px;
     margin: 0;
-    font-size: 13px;
-    font-weight: 570;
+    font-size: 14px;
+    font-weight: 600;
 }
 label input {
     margin: 0;
@@ -202,33 +200,6 @@ button svg {
     width: 17px;
     height: 17px;
 }
-.primary {
-    font-weight: 590;
-    background: #1858cf;
-    box-shadow: 0 1px 3px #15459320;
-}
-.secondary {
-    border-radius: 9px;
-    border-color: var(--edge);
-    box-shadow: 0 1px 2px #142c4805;
-}
-.danger,
-.danger:hover {
-    background: #af3345;
-    color: white;
-}
-button.quiet {
-    padding: 8px 12px;
-    text-align: center;
-    color: var(--sub);
-}
-button.textBtn {
-    color: var(--blue);
-    padding: 5px 0;
-    justify-self: start;
-    gap: 6px;
-}
-button.textBtn:hover,
 .inline:hover,
 .headlineBtn:hover {
     background: none;
@@ -242,19 +213,19 @@ button.textBtn:hover,
     border: 0;
     color: var(--blue);
     font-size: inherit;
-    font-weight: 570;
+    font-weight: 600;
     border-radius: 0;
 }
 .headlineBtn {
     font-size: 16px;
-    font-weight: 635;
+    font-weight: 600;
     letter-spacing: -0.025em;
     border: 0;
     padding: 0;
     justify-self: start;
     line-height: 1.4;
 }
-button.ib {
+button.ib:not(.odBotao) {
     width: 34px;
     height: 34px;
     flex: none;
@@ -267,7 +238,7 @@ button.ib {
     color: var(--blue);
     background: var(--pale);
 }
-.ib.secondary {
+.ib:not(.odBotao) {
     width: 38px;
     height: 38px;
 }
@@ -279,7 +250,7 @@ button.ib {
     fill: color-mix(in srgb, var(--gold) 25%, transparent);
 }
 button.smallBtn {
-    font-size: 12px;
+    font-size: 14px;
 }
 .smallBtn svg {
     height: 15px;
@@ -358,7 +329,7 @@ button.smallBtn {
     padding: 15px;
 }
 .inset b {
-    font-size: 15px;
+    font-size: 16px;
 }
 .insetHead {
     padding: 18px var(--pad) 12px;
@@ -391,8 +362,8 @@ button.smallBtn {
     align-items: center;
     gap: 6px;
     border-radius: 6px;
-    font-size: 12px;
-    font-weight: 560;
+    font-size: 14px;
+    font-weight: 600;
     line-height: 1.45;
     white-space: nowrap;
     max-width: 100%;
@@ -410,15 +381,15 @@ button.smallBtn {
 .num {
     background: var(--icone-fundo);
     color: var(--icone);
-    font-size: 12px;
+    font-size: 14px;
     padding: 1px 7px;
     vertical-align: middle;
-    font-weight: 620;
+    font-weight: 600;
 }
 .fresh {
     color: var(--blue);
     padding: 0;
-    font-size: 12px;
+    font-size: 14px;
 }
 .fresh:before {
     content: "";
@@ -428,8 +399,8 @@ button.smallBtn {
     background: var(--blue);
 }
 .eyebrow {
-    font-size: 11px;
-    font-weight: 670;
+    font-size: 14px;
+    font-weight: 600;
     letter-spacing: 1.2px;
     text-transform: uppercase;
     color: var(--sub);
@@ -566,7 +537,7 @@ button.smallBtn {
     width: 100%;
     background: none;
     padding: 10px 0;
-    font-size: 13px;
+    font-size: 14px;
 }
 .qbox:focus-within {
     border-color: var(--blue);
@@ -577,39 +548,16 @@ button.smallBtn {
     width: 17px;
     height: 17px;
 }
-.switch {
-    display: inline-flex;
-    align-items: center;
-    border: 1px solid var(--edge);
-    border-radius: 10px;
-    padding: 3px;
-    gap: 2px;
-    background: var(--paper);
-    overflow: auto;
-}
-.switch button {
-    font-size: 13px;
-    color: var(--sub);
-    white-space: nowrap;
-    min-width: max-content;
-    border-radius: 7px;
-    padding: 7px 12px;
-}
-.switch .current,
-.switch button:hover {
-    background: var(--pale);
-    color: var(--blue);
-}
 .eyebrow,
 .dateGroup {
-    font-size: 11.5px;
+    font-size: 14px;
 }
 .metaRow {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
     gap: 14px;
-    font-size: 13px;
+    font-size: 14px;
     line-height: 1.5;
 }
 .metaRow > span {
@@ -619,7 +567,7 @@ button.smallBtn {
 .metaRow > b,
 .metaRow > button {
     text-align: right;
-    font-weight: 530;
+    font-weight: 600;
 }
 .summaryLink {
     width: 100%;
@@ -639,7 +587,7 @@ button.smallBtn {
     border-radius: 6px;
 }
 .metaRow kbd {
-    font: 600 13px Archivo;
+    font: 600 14px Archivo;
     padding: 1px 7px;
     border: 1px solid var(--edge);
     border-bottom-width: 3px;
@@ -673,30 +621,13 @@ button.smallBtn {
     scroll-padding-inline: 20px;
     mask-image: linear-gradient(to right, transparent, black var(--left, 0px), black calc(100% - var(--right, 0px)), transparent);
 }
+#appbar .odAbas { border: 0; }
+#appbar .odAba { flex-direction: row; font-size: 14px; min-height: var(--od-altura); padding: 0 4px; }
 .sectionNav.moreLeft { --left: 18px; }
 .sectionNav.moreRight { --right: 18px; }
 #appbar :focus-visible {
     outline: 2px solid var(--blue);
     outline-offset: -3px;
-}
-#appbar :is(button, a) {
-    font-size: 14px;
-    padding: 3px 0 0;
-    min-width: max-content;
-    text-align: center;
-    color: var(--sub);
-    border: none;
-    border-bottom: 3px solid transparent;
-    border-radius: 0;
-}
-#appbar :is(button, a):hover,
-#appbar [aria-current="page"] {
-    color: var(--blue);
-    background: none;
-}
-#appbar [aria-current="page"] {
-    border-color: var(--blue);
-    font-weight: 625;
 }
 .sectionNav .num {
     font-size: 14px;
@@ -718,7 +649,7 @@ button.smallBtn {
 #appbar .prefs .tiny {
     display: none;
 }
-.painelProcessos :is(small, .chip, .quiet, .textBtn, .danger) {
+.painelProcessos :is(small, .chip, .quiet, .odLink, .danger) {
     font-size: 14px;
 }
 .painelProcessos .modoEstudio .large {
@@ -726,8 +657,8 @@ button.smallBtn {
 }
 .painelProcessos output {
     color: var(--blue);
-    font-size: 20px;
-    font-weight: 650;
+    font-size: 18px;
+    font-weight: 600;
 }
 .painelProcessos .pe footer {
     display: flex;
@@ -737,20 +668,11 @@ button.smallBtn {
 .painelProcessos .pe footer > :is(button, a) {
     flex: 1 1 0;
     min-width: 0;
-    min-height: 44px;
+    min-height: var(--od-altura);
     padding: 9px 10px;
     line-height: 1.3;
     white-space: normal;
     overflow-wrap: anywhere;
-}
-.painelProcessos .pe :is(.quiet, .textBtn) {
-    color: var(--ink);
-    border: 1px solid var(--edge);
-    border-radius: 10px;
-}
-.painelProcessos .pe :is(.quiet, .textBtn):hover {
-    background: var(--quiet);
-    border-color: var(--blue);
 }
 .painelProcessos .pe .danger:hover {
     background: #95273a;
@@ -761,7 +683,7 @@ button.smallBtn {
 }
 .painelProcessos .modoEstudio label.checkline {
     display: flex;
-    font-weight: 500;
+    font-weight: 600;
 }
 .painelProcessos :is(.twoFields, .stack) {
     gap: 12px;
@@ -811,10 +733,10 @@ button.smallBtn {
     align-items: flex-end;
 }
 .greeting p {
-    font-size: 15px;
+    font-size: 16px;
     color: var(--sub);
 }
-.greeting > .secondary {
+.greeting > .odBotao:not(:where(.principal, .perigo, .icone)) {
     margin-bottom: 3px;
 }
 .homeGrid {
@@ -860,8 +782,8 @@ button.smallBtn {
     width: 78%;
 }
 .focusTask h2 {
-    font-size: clamp(22px, 2vw, 29px);
-    font-weight: 615;
+    font-size: 22px;
+    font-weight: 600;
     letter-spacing: -0.04em;
     line-height: 1.2;
     text-wrap: balance;
@@ -880,8 +802,8 @@ button.smallBtn {
     display: flex;
     align-items: center;
     gap: 7px;
-    font-weight: 550;
-    font-size: 13px;
+    font-weight: 600;
+    font-size: 14px;
     color: #fff2d0;
 }
 .priority svg {
@@ -897,10 +819,10 @@ button.smallBtn {
     background: #eaf3ff;
     color: #153f77;
 }
-.bareNavy {
+.odLink.bareNavy {
     color: #fff;
 }
-.bareNavy:hover {
+.odLink.bareNavy:hover {
     color: white;
     background: #fff2;
 }
@@ -937,15 +859,15 @@ button.smallBtn {
     border-radius: 0 0 15px 15px;
 }
 .newsRow b {
-    font-size: 15px;
-    font-weight: 605;
+    font-size: 16px;
+    font-weight: 600;
 }
 .newsRow small {
     margin-top: 2px;
 }
 .briefTime {
     color: var(--sub);
-    font-size: 13px;
+    font-size: 14px;
     font-variant-numeric: tabular-nums;
 }
 .newsRow > svg {
@@ -956,14 +878,14 @@ button.smallBtn {
     margin-left: 4px;
 }
 .oabSlot p {
-    font-size: 13.5px;
+    font-size: 14px;
     color: var(--sub);
 }
 .oabSlot .flex {
     justify-content: space-between;
 }
 .dayPeek .between > b {
-    font-size: 13px;
+    font-size: 14px;
 }
 .dayPeek {
     gap: 14px;
@@ -986,12 +908,12 @@ button.smallBtn {
     align-items: center;
     padding: 7px 0;
     gap: 3px;
-    font-size: 11.5px;
+    font-size: 14px;
     color: var(--sub);
 }
 .weekStrip button b {
-    font-size: 15px;
-    font-weight: 620;
+    font-size: 16px;
+    font-weight: 600;
     color: var(--ink);
 }
 .weekStrip button.isToday {
@@ -1049,10 +971,10 @@ button.smallBtn {
     width: 64px;
     font-variant-numeric: tabular-nums;
     font-size: 14px;
-    font-weight: 610;
+    font-weight: 600;
 }
 .taskTime small {
-    font-size: 12px;
+    font-size: 14px;
     margin-bottom: 2px;
 }
 .dayTask.compact .taskTime {
@@ -1071,31 +993,35 @@ button.smallBtn {
 }
 .taskName small {
     margin-top: 3px;
-    font-size: 12px;
+    font-size: 14px;
 }
 .complete.ib {
     position: relative;
-    border: 1.5px solid var(--line);
-    width: 19px;
-    height: 19px;
-    border-radius: 100%;
+    background: transparent;
+    border-color: transparent;
     color: transparent;
-    padding: 1px;
-    align-self: center;
-    margin: 5px;
 }
-.complete.ib:after {
+.complete.ib::before {
     content: "";
     position: absolute;
-    inset: -10px;
+    width: 19px;
+    height: 19px;
+    border: 1.5px solid var(--line);
+    border-radius: 50%;
 }
 .complete.ib svg {
+    position: relative;
     width: 14px;
     height: 14px;
+    color: inherit;
 }
 .complete.ib:hover,
 .finished .complete.ib {
     color: var(--teal);
+    border-color: transparent;
+    background: transparent;
+}
+:is(.complete.ib:hover, .finished .complete.ib)::before {
     border-color: var(--teal);
     background: color-mix(in srgb, var(--teal) 10%, var(--paper));
 }

@@ -77,15 +77,14 @@ try {
             const row = page.locator("#results [data-row]");
             await row.waitFor();
             assert.deepEqual(updates.map(u => u.apos), [0]);
-            assert.deepEqual(calls, [{ modo: "lista", page: "1", q: "", tipo: "", outros_alvos: "1" }]);
+            assert.deepEqual(calls, [{ modo: "lista", page: "1", q: "", tipo: "", cartoes: "1", outros_alvos: "1" }]);
             assert.ok(!scripts.some(url => /estudio-(catalogo|exemplos)\.js/.test(url)));
             const oldRequest = page.waitForRequest(req => req.url().includes("q=Antiga"));
             await page.fill("#search", "Antiga");
             await oldRequest;
             await page.fill("#search", "Nova");
             await page.getByText("Local Nova 1", { exact: true }).waitFor();
-            if (width < 820) await page.selectOption("#mobileFilter", "PF");
-            else await page.click('[data-act="peopleType:PF"]');
+            await page.click('[data-act="peopleType:PF"]');
             await page.getByRole("button", { name: "Próxima página" }).click();
             await page.getByText("Local Nova 2", { exact: true }).waitFor();
             await row.hover();
@@ -97,13 +96,121 @@ try {
             changed = true;
             updates[0].resolve(done(true));
             await page.getByText("Atualizada Nova 2", { exact: true }).waitFor();
-            assert.deepEqual(calls.at(-1), { modo: "lista", page: "2", q: "Nova", tipo: "PF" });
+            assert.deepEqual(calls.at(-1), { modo: "lista", page: "2", q: "Nova", tipo: "PF", cartoes: "1" });
             assert.equal(updates.length, 1);
             const oldResponse = page.waitForResponse(res => res.url().includes("q=Antiga"));
             stale.resolve(list(person(2, "Resposta obsoleta")));
             await (await oldResponse).finished();
             assert.match(await row.innerText(), /Atualizada Nova 2/);
             assert.ok(await row.evaluate(el => document.activeElement === el));
+        });
+
+        // Sua Empresa no topo, cartões de altura fixa, um selo só e o campo que busca ou investiga.
+        await scenario(width, "pessoas", async (s, start) => {
+            const { page, capture, updates } = s;
+            const empresa = { id: 17, nome: "Atlas Logística LTDA", documento: "19131243000197", receita: "ATIVA",
+                certidoes: "Em Dia", processos: "Nenhum", acompanhando_desde: "2026-12-02", ultima: "2026-12-20T12:00:00Z" };
+            const pgfn = { texto: "Dívida Ativa", chave: "pgfn_devedores", alerta: true,
+                marca: { logo: "/images/orgaos/mini/pgfn.webp", nome: "PGFN" } };
+            const nova = { ...person(8, "Marina Teles Andrade de Albuquerque Cavalcanti"), novidades: 2, ultima: new Date().toISOString(),
+                casos_lista: [{ id: 1, nome: "Cobrança" }, { id: 2, nome: "Imóvel" }],
+                achados: [pgfn, { texto: "3 Processos", icone: "processo" }, { texto: "Nada Consta em 12", icone: "check" }] };
+            const outra = { ...person(9, "Helena Teles"), papel: "Descoberta", casos: 0,
+                achados: [{ texto: "Só o Cadastro", chave: "cadastro_pf" }] };
+            const mais = Array.from({ length: 7 }, (_, i) => ({ ...person(20 + i, "Pessoa " + (i + 1)),
+                documento: i % 2 ? "19131243000197" : "52998224725", achados: i % 3 ? [] : [{ texto: "1 Protesto", chave: "protestos", alerta: true }] }));
+            s.list = ({ tipo, q }) => {
+                const todas = [nova, outra, ...mais];
+                const pessoas = q ? [] : tipo === "novidades" ? [nova] : todas;
+                return { json: {
+                    pessoas, sua_empresa: q ? null : empresa, paginas: 1, total_pessoas: pessoas.length + (q ? 0 : 1),
+                    contagens: { todas: todas.length + 1, PF: 6, PJ: 4, novidades: 1 },
+                } };
+            };
+            await start();
+            await page.getByText("Sua Empresa", { exact: true }).waitFor();
+            updates[0].resolve(done(false));
+            assert.equal(await page.locator("#suaEmpresa a").getAttribute("href"), "#perfil/17");
+            assert.deepEqual(await page.locator("#suaEmpresa dt").allTextContents(), ["Na Receita", "Certidões", "Processos", "Acompanhando"]);
+            assert.deepEqual(await page.locator("#suaEmpresa dd").allTextContents(), ["Ativa", "Em Dia", "Nenhum", "Desde 02/12"]);
+            assert.equal(await page.locator("#pessoasContagem").innerText(), "10 Pessoas");
+            assert.equal(await page.getByRole("button", { name: "Adicionar Alvo" }).count(), 0);
+            assert.equal(await page.locator("#results .odLogo").count(), 1);
+            assert.equal(await page.locator("#results .odChip.atencao").first().innerText(), "Dívida Ativa");
+            // Pílulas de tipo com ícone; Todas sem.
+            assert.deepEqual(await page.locator("#filters .odPilula").evaluateAll(els => els.map(el => !!el.querySelector("svg"))),
+                [false, true, true, true]);
+            const filtro = page.getByRole("button", { name: "Com Novidades" });
+            assert.equal(await filtro.locator("span").innerText(), "1");
+            assert.equal(await filtro.evaluate(el => el.offsetHeight), width === 390 ? 48 : 44);
+            assert.equal(await page.locator("#search").evaluate(el => el.offsetHeight), width === 390 ? 56 : 60);
+            // Altura e largura iguais em toda a grade, com nome longo, três achados ou nenhum; um selo por cartão.
+            const medidas = await page.locator("#results .pessoaCartao").evaluateAll(els => els.map(el => {
+                const r = el.getBoundingClientRect();
+                return { w: Math.round(r.width), h: Math.round(r.height), top: Math.round(r.top), selos: el.querySelectorAll(".pessoaSelo").length };
+            }));
+            assert.equal(medidas.length, 9);
+            assert.equal(new Set(medidas.map(m => m.w)).size, 1, JSON.stringify(medidas));
+            if (width === 1440) {
+                assert.equal(new Set(medidas.map(m => m.h)).size, 1, JSON.stringify(medidas));
+                assert.equal(medidas.filter(m => m.top === medidas[0].top).length, 3, "Três colunas no computador");
+            }
+            assert.ok(medidas.every(m => m.selos <= 1));
+            assert.ok(await page.locator("#results .pessoaCartao").evaluateAll(els => els.every(el => el.scrollWidth <= el.clientWidth + 1)));
+            assert.ok(await page.locator("#results .pessoaRodape").evaluateAll(els => els.every(el => el.offsetHeight >= 44)));
+            assert.equal(await page.locator("#results .pessoaBolha:visible").count(), Number(width === 390));
+            assert.equal(await page.locator("#results .pessoaNovidade:visible").count(), Number(width === 1440));
+            assert.deepEqual(await page.locator("#odstudio .pessoasPagina").evaluate(root => [...root.querySelectorAll("*")]
+                .filter(el => el.checkVisibility() && [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()))
+                .filter(el => parseFloat(getComputedStyle(el).fontSize) < 14).map(el => el.className + ": " + el.textContent.trim())),
+                [], "Nada abaixo de 14 px");
+            await page.mouse.move(width - 4, 1);
+            await capture("pessoas-muitas-claro");
+            await page.click("#theme");
+            await page.mouse.move(width - 4, 1);
+            await capture("pessoas-muitas-escuro");
+            await filtro.click();
+            await page.locator("#results [data-row='9']").waitFor({ state: "detached" });
+            assert.equal(await filtro.getAttribute("aria-pressed"), "true");
+            await capture("pessoas-novidades-escuro");
+            await page.click("#theme");
+            await capture("pessoas-novidades-claro");
+            await page.click('[data-act="peopleType:"]');
+            await page.fill("#search", "123.456.789-09");
+            await page.getByRole("button", { name: "Investigar", exact: true }).waitFor();
+            assert.equal(await page.locator("#pessoasContagem").innerText(), "Pessoa Nova");
+            await capture("pessoas-documento-novo-claro");
+            await page.click("#theme");
+            await capture("pessoas-documento-novo-escuro");
+            await page.click("#theme");
+            await page.fill("#search", "Ninguém Aqui");
+            await page.getByText("Ninguém com “Ninguém Aqui”").waitFor();
+            assert.equal(await page.locator("#suaEmpresa").isHidden(), true);
+            await page.getByRole("button", { name: "Limpar Busca" }).click();
+            await page.locator("#results [data-row='8']").waitFor();
+            assert.equal(await page.inputValue("#search"), "");
+            await page.locator("#suaEmpresa:not([hidden])").waitFor();
+        });
+
+        // Conta sem fichas: Sua Empresa segura a tela, e o campo investiga o primeiro CPF.
+        await scenario(width, "pessoas", async (s, start) => {
+            const { page, capture, updates } = s;
+            const dono = { id: null, nome: "Felipe Teste", documento: "52998224725" };
+            s.list = () => ({ json: { pessoas: [], sua_empresa: dono, paginas: 1, total_pessoas: 1,
+                contagens: { todas: 1, PF: 1, PJ: 0, novidades: 0 } } });
+            await start();
+            updates[0].resolve(done(false));
+            await page.getByText("As pessoas que você investigar aparecem aqui.").waitFor();
+            assert.equal(await page.locator("#pessoasContagem").innerText(), "1 Pessoa");
+            assert.deepEqual(await page.locator("#suaEmpresa dd").allTextContents(), ["Sem Consulta", "Sem Consulta", "Sem Consulta", "Não"]);
+            assert.equal(await page.locator("#suaEmpresa button.pessoaAbrir").innerText(), "Felipe Teste");
+            await page.mouse.move(width - 4, 1);
+            await capture("pessoas-so-empresa-claro");
+            await page.click("#theme");
+            await page.mouse.move(width - 4, 1);
+            await capture("pessoas-so-empresa-escuro");
+            await page.locator("#suaEmpresa .pessoaPropria").click({ position: { x: 30, y: 30 } });
+            await page.locator(".gaveta[open]").waitFor();
         });
 
         // As consultas dos alvos podem ser abertas sem recadastrar ou cobrar.
@@ -124,7 +231,7 @@ try {
             };
             await page.route("**/estudio/consultas?modo=atalhos", route =>
                 route.fulfill({ json: { itens: [{ chave: "confirmacao_veicular", disponivel: true, valor: 3.9 }] } }));
-            await page.route("**/estudio/alvos/guardados?antes=1", route =>
+            await page.route("**/estudio/alvos/guardados?antes=1&sem_dono=1", route =>
                 route.fulfill({ json: { itens: [{ id: 6, tipo: "email", valor: "outro@example.org" }], mais: false } }));
             await start();
             const secao = page.locator("#outrosAlvos");
@@ -161,8 +268,7 @@ try {
             updates[0].resolve(done(false));
             await page.fill("#search", "");
             await linhas.nth(1).waitFor();
-            if (width < 820) await page.selectOption("#mobileFilter", "PF");
-            else await page.click('[data-act="peopleType:PF"]');
+            await page.click('[data-act="peopleType:PF"]');
             await secao.waitFor({ state: "hidden" });
         });
 

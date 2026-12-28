@@ -20,17 +20,17 @@
                 $itemNovidade->publicada ? 'Publicada em '.\App\Support\HoraBr::de($itemNovidade->publicado_em).', '.$itemNovidade->leitores_count.' '.($itemNovidade->leitores_count === 1 ? 'leitura' : 'leituras') : null,
             ])) }}.</p>
             <div class="adm-acoes">
-                <a class="ac" href="{{ route('app.admin.sistema', ['novidade' => $itemNovidade->id]) }}">Editar</a>
+                <a class="odBotao" href="{{ route('app.admin.sistema', ['novidade' => $itemNovidade->id]) }}">Editar</a>
                 <form method="post" action="{{ route('app.admin.novidades.publicar', $itemNovidade) }}">
                     @csrf
                     <input type="hidden" name="_gaveta" value="novidades">
-                    <button type="submit" class="ac">{{ $itemNovidade->publicada ? 'Despublicar' : 'Publicar' }}</button>
+                    <button type="submit" class="odBotao">{{ $itemNovidade->publicada ? 'Despublicar' : 'Publicar' }}</button>
                 </form>
                 <form method="post" action="{{ route('app.admin.novidades.destroy', $itemNovidade) }}" data-confirmar="Excluir esta novidade? A ação não tem volta.">
                     @csrf
                     @method('DELETE')
                     <input type="hidden" name="_gaveta" value="novidades">
-                    <button type="submit" class="ac perigo">Excluir</button>
+                    <button type="submit" class="odBotao perigo">Excluir</button>
                 </form>
             </div>
         </section>
@@ -38,6 +38,6 @@
         <p class="vazio">Nenhuma novidade escrita ainda. O foguete fica sem badge até a primeira publicação.</p>
     @endforelse
     @slot('rodape')
-        <a class="bp" href="{{ route('app.admin.sistema', ['novidade' => 'nova']) }}">Nova novidade</a>
+        <a class="odBotao principal" href="{{ route('app.admin.sistema', ['novidade' => 'nova']) }}">Nova novidade</a>
     @endslot
 @endcomponent

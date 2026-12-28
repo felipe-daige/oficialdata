@@ -50,7 +50,7 @@
                     @csrf
                     <input type="hidden" name="_gaveta" value="{{ $gaveta }}">
                     <input type="hidden" name="tipo" value="{{ $tipo }}">
-                    <button type="submit" class="{{ $loop->first ? 'bp' : 'ac' }}">Aprovar trial {{ $oferta['nome'] }}, {{ $oferta['dias'] }} dias</button>
+                    <button type="submit" class="{{ $loop->first ? 'odBotao principal' : 'odBotao' }}">Aprovar trial {{ $oferta['nome'] }}, {{ $oferta['dias'] }} dias</button>
                 </form>
             @endforeach
         </div>
@@ -73,7 +73,7 @@
             <label class="adm-campo-largo">Observação, opcional
                 <input type="text" name="observacao" maxlength="1000" value="{{ $q->observacao_admin }}">
             </label>
-            <button type="submit" class="ac">Marcar atendimento</button>
+            <button type="submit" class="odBotao">Marcar atendimento</button>
         </form>
     </div>
 </article>

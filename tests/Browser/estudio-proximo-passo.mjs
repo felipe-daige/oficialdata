@@ -186,7 +186,7 @@ async function testar(width, sim, roteiro) {
     try {
         const perfil = sim.pacote || sim.perfil;
         await p.goto("http://localhost" + base + (perfil ? "#perfil/" + pf.id : "#inicio"));
-        await p.waitForSelector(perfil ? "#pfSummaryConsult" : ".goals");
+        await p.waitForSelector(perfil ? "#pfSummaryConsult" : ".goals", { state: perfil ? "attached" : "visible" });
         if (lote) {
             await p.locator(".pilulas .pil").click();
             await g.locator(".resultadoFamilia").waitFor();
@@ -350,6 +350,7 @@ async function pacote(width) {
     Object.assign(fonte(sim.status, credito), { estado: "aguardando_retorno", label: "Nova tentativa automática" });
     Object.assign(fonte(sim.status, "pgfn_devedores"), { estado: "consultando" });
     await testar(width, sim, async ({ p, g, pedidos, capturar, cartao }) => {
+        if (await p.locator("#pfSummaryConsult").isHidden()) await p.click(".vOptions summary");
         await p.click("#pfSummaryConsult");
         await g.locator('[data-motivo="0"]').click();
         const enviar = g.locator("#sendOrder:enabled");
@@ -690,7 +691,7 @@ async function naFicha(width) {
     if (width === 1440) await testar(width, { perfil: perfil(false), ficha: structuredClone(ficha), cartorio: [] }, async ({ p }) => {
         const linha = p.locator('.pfRow[data-preset="' + pesquisa + '"]');
         await linha.locator("[data-proximo-bens] .proximoPasso").waitFor();
-        assert.equal(await linha.locator(".pfLabel").innerText(), "Imóveis");
+        assert.match(await linha.locator(".pfLabel").innerText(), /^Imóveis/);
     });
     const pedida = structuredClone(ficha);
     pedida.dados.historico.push({ ...pedida.dados.historico[0], chave: "registradores_matricula_direta", estado: "Consultado" });

@@ -49,7 +49,7 @@ export function abrirGuardado(alvo, { caso, origem } = {}) {
 }
 
 // A linha abre o dado original. A ficha só aparece com identificação do dono pelo acervo.
-export function listarGuardados(caixa, pagina, { busca, caso } = {}) {
+export function listarGuardados(caixa, pagina, { busca, caso, semDono } = {}) {
   caixa.replaceChildren();
   caixa.hidden = !pagina?.itens?.length;
   if (caixa.hidden) return;
@@ -94,6 +94,7 @@ export function listarGuardados(caixa, pagina, { busca, caso } = {}) {
     const params = new URLSearchParams({ antes: ultimo.firstElementChild.dataset.alvo });
     if (caso) params.set("caso_id", caso);
     if (busca) params.set("q", busca.slice(0, 100));
+    else if (semDono) params.set("sem_dono", "1");
     mais.disabled = true;
     try {
       const p = await pedir(rota + "?" + params);

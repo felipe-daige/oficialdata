@@ -454,10 +454,15 @@ const painelProcessos = gavetaProcessos.el;
 const gavetaQuadro = EstudioGaveta.criar();
 const smallScreen = matchMedia("(max-width:820px)");
 const i = icon;
-const btn = (label, cmd, cls = "secondary", ic = "") =>
-    `<button type="button" class="${cls}" onclick="${esc(cmd)}">${ic ? i(ic) : ""}${label}</button>`;
+const btn = (label, cmd, cls = "", ic = "") => {
+    const nomes = { primary: "principal", secondary: "", danger: "perigo", bp: "principal", quiet: "" };
+    const classes = cls.split(" ");
+    const base = classes.includes("textBtn") || classes.includes("bareNavy") ? "odLink" : "odBotao";
+    const variantes = classes.filter(nome => nome !== "textBtn").map(nome => nomes[nome] ?? nome).filter(Boolean);
+    return `<button type="button" class="${[base, ...variantes].join(" ")}" onclick="${esc(cmd)}">${ic ? i(ic) : ""}${label}</button>`;
+};
 const ib = (ic, title, cmd, cls = "") =>
-    `<button type="button" class="ib ${cls}" aria-label="${esc(title)}" title="${esc(title)}" onclick="${esc(cmd)}">${i(ic)}</button>`;
+    `<button type="button" class="odBotao icone ib${cls && cls !== "secondary" ? " " + cls : ""}" aria-label="${esc(title)}" title="${esc(title)}" onclick="${esc(cmd)}">${i(ic)}</button>`;
 const chip = (s, color = "", ic = "") => `<span class="chip ${color}">${ic ? i(ic) : ""}${s}</span>`;
 const empty = (text, cmd = "", label = "", ic = "inbox") =>
     `<div class="empt">${i(ic)}<span>${esc(text)}</span>${cmd ? btn(label, cmd, "textBtn") : ""}</div>`;
@@ -504,7 +509,7 @@ const head = (t, action = "") => `<div class="between"><h2>${t}</h2>${action}</d
 const box = (heading, html, cls = "") =>
     `<section class="surface pad stack ${cls}">${heading}${html}</section>`;
 const menuBar = (items, active, code) =>
-    `<div class="switch">${items.map(([v, t]) => btn(t, code(v), active === v ? "current" : "")).join("")}</div>`;
+    `<div class="odPilulas">${items.map(([v, t]) => `<button type="button" class="odPilula" aria-pressed="${active === v}" onclick="${esc(code(v))}">${t}</button>`).join("")}</div>`;
 let toastTimer;
 function toast(text, undo = "") {
     clearTimeout(toastTimer);
@@ -528,7 +533,7 @@ function acoesProcessos(corpo) {
     if (form) {
         form.id = "formProcessos";
         const enviar = estudioModos.botao(pe.dataset.enviar, form);
-        enviar.classList.add("primary");
+        enviar.classList.add("odBotao", "principal");
         enviar.disabled = pe.hasAttribute("data-desativado");
         pe.inert = form.inert;
         pe.append(enviar);
@@ -633,7 +638,7 @@ const pages = {
     sources: "OAB e Alertas",
     case: "Trilha do processo",
 };
-const tabs = ["home", "inbox", "portfolio", "schedule", "board"];
+const tabs = { home: "panelView", inbox: "inbox", portfolio: "timeline", schedule: "agenda", board: "map" };
 let view = { key: "home", id: 0 },
     historyId = 0;
 const breadcrumbs = new Map();
@@ -692,14 +697,16 @@ function updateBar() {
         back: detail ? { label: previous && previous.key !== "home" ? viewLabel(previous) : "Processos", run: back } : parent,
         pageTitle: !main.querySelector("h1"),
         actions: view.key === "search" ? "" :
-            `<button type="button" class="primary" aria-label="Buscar processos" title="Buscar processos" onclick="openSearch()">${i("busca")}<span class="studioSearchLabel">Buscar</span><span class="studioWide">processos</span></button>`,
+            `<button type="button" class="odBotao principal" aria-label="Buscar processos" title="Buscar processos" onclick="openSearch()">${i("busca")}<span class="studioSearchLabel">Buscar<span class="studioWide"> processos</span></span></button>`,
     });
-    sections.innerHTML = tabs.map((t) => btn(pages[t] + (t === "inbox" && unreadCount() ? countLabel(unreadCount()) : ""), `visit('${t}')`, active === t ? "on" : "")).join("");
+    sections.innerHTML = Object.entries(tabs).map(([chave, icone]) => `<button type="button" class="odAba"
+        ${active === chave ? 'aria-current="page"' : ""} onclick="visit('${chave}')">
+        ${i(icone)}<span>${pages[chave]}</span>${chave === "inbox" && unreadCount() ? countLabel(unreadCount()) : ""}
+    </button>`).join("");
     if (active === "sources") alertsLink.setAttribute("aria-current", "page");
     else alertsLink.removeAttribute("aria-current");
-    const selected = sections.querySelector(".on");
+    const selected = sections.querySelector("[aria-current=page]");
     if (selected) {
-        selected.setAttribute("aria-current", "page");
         sections.scrollLeft = selected.offsetLeft - sections.offsetLeft - (sections.clientWidth - selected.clientWidth) / 2;
     }
     markOverflow();
@@ -859,7 +866,7 @@ let searchDelay;
 function avisoPendente(acao = true) {
     const { caixa, barra } = esProcessos;
     return `<div class="empt" aria-hidden="true">${caixa(26)}<span>${barra(195)}</span>
-        ${acao ? `<button type="button" class="textBtn" inert>${barra(86)}</button>` : ""}</div>`;
+        ${acao ? `<button type="button" class="odLink" inert>${barra(86)}</button>` : ""}</div>`;
 }
 // Com as linhas do título da última resposta, a reserva repete a linha do
 // compromisso: hora, título, processo e o círculo de concluir.
@@ -897,6 +904,9 @@ async function paint() {
     // Monte a navegação uma só vez, junto com o conteúdo disponível.
     const initial = !main.dataset.screen && view.key === "home";
     const switching = main.dataset.screen !== view.key;
+    const anterior = switching ? null : document.activeElement;
+    const focoAnterior = anterior?.dataset?.focus;
+    const selecaoAnterior = focoAnterior ? anterior.selectionStart : null;
     if (switching && !initial) {
         hideToast();
         updateBar();
@@ -938,8 +948,9 @@ async function paint() {
                 return paint();
             }
         }
-        const focus = switching ? null : document.activeElement?.dataset?.focus;
-        const prior = focus ? document.activeElement.selectionStart : null;
+        const ativo = document.activeElement;
+        const focus = switching ? null : ativo?.dataset?.focus || (ativo === document.body ? focoAnterior : null);
+        const prior = ativo === document.body ? selecaoAnterior : ativo?.selectionStart;
         status.hidden = true;
         main.dataset.screen = view.key;
         renderSection();
@@ -1248,7 +1259,7 @@ function editTask(id = null, ci = null, event = null, day = null) {
 // O seletor de compromissos e o de pastas consultam também processos que
 // nunca apareceram na carteira local. A paginação conserva a seleção múltipla.
 function caseOptions(root, initial, folder = null) {
-    const form = root.closest("form"), button = painelProcessos.querySelector(".pe .primary");
+    const form = root.closest("form"), button = painelProcessos.querySelector(".pe .principal");
     const search = root.querySelector("input[type=search]");
     const pager = root.querySelector(".caseOptions");
     const chosen = new Set();
@@ -1559,7 +1570,7 @@ function fitWorkspace() {
     if (view.key === "home") {
         ajustarNoticias();
         const daily = all(".dailyList .dayTask");
-        const cap = desk ? Math.floor($(".dailyList").clientHeight / (innerHeight < 560 ? 37 : 46)) : 4;
+        const cap = desk ? Math.floor($(".dailyList").clientHeight / 48) : 4;
         pageControls(daily, $("#dayPager"), "pageHome", cap, true);
         guardarInicio();
     }
@@ -1651,7 +1662,7 @@ function mostrarCobertura(quote, number, numero, abrir) {
  </dl></div>
  <p>O processo entrará na carteira. As verificações serão recorrentes até você pausar o acompanhamento.</p>
  <small>${m.frequencia_minima_dias > 1 ? `Intervalo mínimo de ${Number(m.frequencia_minima_dias)} dias entre verificações.` : "A frequência pode variar conforme a atividade do processo."} Confira a cobertura e os valores antes de confirmar.</small>
- <footer>${btn("Cancelar", "closePop()", "quiet")}<button type="button" id="confirmWatch" class="grande bp">Confirmar Monitoramento</button></footer>`,
+ <footer>${btn("Cancelar", "closePop()", "quiet")}<button type="button" id="confirmWatch" class="odBotao principal grande">Confirmar Monitoramento</button></footer>`,
         "registrar",
     );
     $("#confirmWatch").onclick = async function () {
@@ -1680,7 +1691,7 @@ function sourceEditor(value = "") {
     );
 }
 async function registerOab(form) {
-    const submit = painelProcessos.querySelector(".pe .primary");
+    const submit = painelProcessos.querySelector(".pe .principal");
     submit.disabled = true;
     submit.textContent = "Cadastrando…";
     const result = await api("/app/oab", { oab: form.bar.value.trim() });

@@ -214,11 +214,30 @@ async function cenario(width) {
         assert.equal(cotacoes.length, 2);
     }
     await abrir(pf);
+    if (process.env.ESTUDIO_CAPTURAS) {
+        for (const [nome, historico] of [["vazia", []], ["cheia", dados.jaTem.dados.historico]]) {
+            sim.historico = historico;
+            await page.reload();
+            await abrir(pf);
+            for (const tema of ["claro", "escuro"]) {
+                if (await page.locator("body.dark").count() !== Number(tema === "escuro")) await page.click("#theme");
+                await captura("ficha-" + nome, tema);
+                await page.locator(".pfFilters [data-mode=new]").click();
+                await captura("ficha-" + nome + "-filtro", tema);
+                await page.locator(".pfFilters [data-mode=all]").click();
+            }
+        }
+        sim.historico = [];
+        await page.click("#theme");
+        await page.reload();
+        await abrir(pf);
+    }
     for (const tema of ["claro", "escuro"]) {
         if (tema === "escuro") await page.click("#theme");
         assert.equal(await page.locator("body").evaluate(b => b.classList.contains("dark")), tema === "escuro");
         pista[tema] = await cores(page.locator(".pfHint").first());
         await page.locator("#content").evaluate(el => el.scrollTop = 0);
+        if (await page.locator("#pfSummaryConsult").isHidden()) await page.click(".vOptions summary");
         await page.click("#pfSummaryConsult");
         await g.getByText("Para que é esta investigação?").waitFor();
         assert.match(await g.locator(".kick").innerText(), /Para Marina/);
@@ -269,6 +288,7 @@ async function cenario(width) {
     assert.equal(pedidos.length, 0);
 
     await abrir(pj);
+    if (await page.locator("#pfSummaryConsult").isHidden()) await page.click(".vOptions summary");
     await page.click("#pfSummaryConsult");
     await g.getByRole("button", { name: /^Outro/ }).click();
     await conferir(pj, null, "Nova Consulta");

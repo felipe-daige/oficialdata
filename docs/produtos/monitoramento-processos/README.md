@@ -7,6 +7,8 @@ tags: [produtos, monitoramento-processos]
 
 ## Estúdio de Processos
 
+- [x] 27/12/2026 | Ações, filtros e escala tipográfica seguem o Padrão do Sistema do Estúdio.
+
 - [x] 24/12/2026 | Carteira por pessoa. A carteira guarda o que a consulta acha; seguir é escolha. "Todos" mostra o total e quantos estão em Seguindo, "Avulsos" virou "Sem Pasta" e o título diz "N processos, M Seguindo". O seletor tem a seção Pessoas (cliente ou participante com processo visível, o mesmo documento vira uma pessoa só, oito à vista e "Ver Todas", "Sem Pessoa" no fim); o filtro `pessoa` (`cliente:ID`, `participante:ID` ou `nenhuma`) é conferido contra a conta. A ficha da pessoa nasce sozinha quando o processo é criado ligado a cliente ou participante de documento válido, ou ganha esse vínculo (consulta, vínculo manual, carteira da OAB, monitorar por número; eventos `created`/`updated` do `Processo`, depois do commit, chamando `AcervoInvestigativo::registrarParteDoProcesso`, origem `processo`), e "Abrir Ficha" leva a ela. Os processos antigos entram por `AcervoInvestigativo::preencherFichasDaCarteira($conta)`, idempotente.
 
 - [x] 22/12/2026 | A carteira mostra tribunal e número separados por vírgula. As inscrições da movimentação ficam em linhas próprias. A agenda identifica compromissos sem hora marcada.

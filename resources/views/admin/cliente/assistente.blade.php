@@ -18,7 +18,7 @@
         @include('admin.cliente.motivo', ['gaveta' => 'assistente'])
     </form>
     @slot('rodape')
-        <button type="button" class="ac" data-fechar>Cancelar</button>
-        <button type="submit" class="bp" form="form-assistente">{{ $assistente_liberado ? 'Retirar a Clara' : 'Liberar a Clara' }}</button>
+        <button type="button" class="odBotao" data-fechar>Cancelar</button>
+        <button type="submit" class="odBotao principal" form="form-assistente">{{ $assistente_liberado ? 'Retirar a Clara' : 'Liberar a Clara' }}</button>
     @endslot
 @endcomponent

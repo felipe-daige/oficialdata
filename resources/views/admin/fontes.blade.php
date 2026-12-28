@@ -12,9 +12,9 @@
 @endpush
 
 @section('conteudo')
-    <nav class="adm-filtros" aria-label="Estado das fontes">
+    <nav class="adm-filtros odPilulas" aria-label="Estado das fontes">
         @foreach ($filtros as $valor => $rotulo)
-            <a class="adm-filtro" @if ((request('estado') ?? '') === $valor) aria-current="true" @endif
+            <a class="odPilula" @if ((request('estado') ?? '') === $valor) aria-current="true" @endif
                 href="{{ route('app.admin.fontes', array_filter(['estado' => $valor, 'q' => request('q')], 'filled')) }}#catalogo">{{ $rotulo }}</a>
         @endforeach
     </nav>
@@ -39,7 +39,7 @@
                             <span class="ic">@include('admin.partials.icone', ['nome' => 'cadeado', 'tamanho' => 20])</span>
                             <div class="tx"><span class="dd">{{ $sessao['nome'] }}</span><span class="rt">{{ $sessao['conta'] }}{{ $sessao['religa_sozinho'] ? ', religa sozinho' : '' }}</span></div>
                             <span class="chip adm-chip-texto rs">{{ $acao['caiu_em'] ? 'Caiu em '.PainelSessoes::hora($acao['caiu_em']) : $estado }}</span>
-                            <button type="button" class="ac" data-abrir="sessao-{{ $chave }}">Como religar</button>
+                            <button type="button" class="odBotao" data-abrir="sessao-{{ $chave }}">Como religar</button>
                         </div>
                     @else
                         {{-- Sessão sem ação: a linha inteira abre a gaveta, sem um botão por linha no celular. --}}
@@ -54,8 +54,8 @@
                     <p class="vazio">Nenhuma sessão registrada.</p>
                 @endforelse
                 <div class="ln">
-                    <a class="ac" href="{{ route('app.admin.fontes', ['ver' => 'atencao']) }}">Prova de vida das fontes próprias</a>
-                    <a class="ac" data-abrir="inventario" href="{{ route('app.admin.fontes', ['ver' => 'inventario']) }}">Inventário e religador</a>
+                    <a class="odBotao" href="{{ route('app.admin.fontes', ['ver' => 'atencao']) }}">Prova de vida das fontes próprias</a>
+                    <a class="odBotao" data-abrir="inventario" href="{{ route('app.admin.fontes', ['ver' => 'inventario']) }}">Inventário e religador</a>
                 </div>
             </section>
 
@@ -73,7 +73,7 @@
                         @if (request()->filled('estado'))
                             <input type="hidden" name="estado" value="{{ request('estado') }}">
                         @endif
-                        <button class="bp" type="submit">Buscar</button>
+                        <button class="odBotao principal" type="submit">Buscar</button>
                     </div>
                 </form>
                 @forelse ($fontesPagina as $fonte)
@@ -87,7 +87,7 @@
                             <div><span class="rt">Preço de tabela</span><strong>{{ Dinheiro::brl((float) $fonte['preco']) }}</strong></div>
                         @endif
                         <span class="chip adm-chip-texto {{ $fonte['tem_problema'] ? 'at' : 'ci' }}">{{ $fonte['pausada'] ? 'Pausada' : ($fonte['status']?->label ?? 'Sem medição') }}</span>
-                        <a class="ac" href="{{ request()->fullUrlWithQuery(['fonte' => $fonte['chave'], 'ver' => null]) }}">Editar</a>
+                        <a class="odBotao" href="{{ request()->fullUrlWithQuery(['fonte' => $fonte['chave'], 'ver' => null]) }}">Editar</a>
                     </div>
                 @empty
                     <p class="vazio">Nenhuma fonte com esses filtros.</p>
@@ -105,13 +105,13 @@
                 @forelse ($comProblema->take(5) as $fonte)
                     <div class="ln">
                         <div class="tx"><span class="dd">{{ $fonte['nome'] }}</span><span class="rt">{{ $fonte['status']?->mensagem ?? 'Origem sem medição de saúde' }}</span></div>
-                        <a class="ac" href="{{ request()->fullUrlWithQuery(['fonte' => $fonte['chave']]) }}">Ver</a>
+                        <a class="odBotao" href="{{ request()->fullUrlWithQuery(['fonte' => $fonte['chave']]) }}">Ver</a>
                     </div>
                 @empty
                     <p class="vazio">Nenhum problema registrado.</p>
                 @endforelse
                 @if ($comProblema->count() > 5)
-                    <div class="ln"><a class="ac" href="{{ route('app.admin.fontes', ['estado' => 'problema']) }}#catalogo">Ver todas com problema</a></div>
+                    <div class="ln"><a class="odBotao" href="{{ route('app.admin.fontes', ['estado' => 'problema']) }}#catalogo">Ver todas com problema</a></div>
                 @endif
             </section>
 
@@ -128,7 +128,7 @@
                 @empty
                     <p class="vazio">Sem entregas medidas em {{ $tempos['dias'] }} dias.</p>
                 @endforelse
-                <div class="ln"><a class="ac" href="{{ route('app.admin.fontes', ['ver' => 'tempos', 'dias' => $tempos['dias']]) }}" data-abrir="tempos-fontes">Ver tempos</a></div>
+                <div class="ln"><a class="odBotao" href="{{ route('app.admin.fontes', ['ver' => 'tempos', 'dias' => $tempos['dias']]) }}" data-abrir="tempos-fontes">Ver tempos</a></div>
             </section>
         </aside>
     </div>
@@ -178,12 +178,12 @@
                 <section class="bloco adm-item fontes-sessao">
                     <h3>Fontes dependentes</h3>
                     @foreach ($sessao['fontes'] as $afetada)
-                        <a class="ac" href="{{ route('app.admin.fontes', ['fonte' => $afetada['chave']]) }}">{{ $afetada['chave'] }} ({{ $statusLabels[$afetada['status']] ?? $afetada['status'] }})</a>
+                        <a class="odBotao" href="{{ route('app.admin.fontes', ['fonte' => $afetada['chave']]) }}">{{ $afetada['chave'] }} ({{ $statusLabels[$afetada['status']] ?? $afetada['status'] }})</a>
                     @endforeach
                 </section>
             @endif
             @slot('rodape')
-                <a class="ac" href="{{ route('app.admin.fontes', ['ver' => 'inventario']) }}">Ver inventário</a>
+                <a class="odBotao" href="{{ route('app.admin.fontes', ['ver' => 'inventario']) }}">Ver inventário</a>
             @endslot
         @endcomponent
     @endforeach
@@ -195,7 +195,7 @@
     @component('admin.partials.gaveta', ['id' => 'tempos-fontes', 'parametros' => ['ver'], 'titulo' => 'Tempo por fonte', 'icone' => 'relogio', 'larga' => true])
         <nav class="adm-acoes adm-resumo" aria-label="Período de medição">
             @foreach ($tempos['periodos'] as $dias)
-                <a class="{{ $dias === $tempos['dias'] ? 'bp' : 'ac' }}" href="{{ route('app.admin.fontes', ['ver' => 'tempos', 'dias' => $dias]) }}">{{ $dias }} dias</a>
+                <a class="{{ $dias === $tempos['dias'] ? 'odBotao principal' : 'odBotao' }}" href="{{ route('app.admin.fontes', ['ver' => 'tempos', 'dias' => $dias]) }}">{{ $dias }} dias</a>
             @endforeach
         </nav>
         @foreach (['entregas' => 'Do pedido à entrega', 'chamadas' => 'Chamadas à origem'] as $chave => $titulo)

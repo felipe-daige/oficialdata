@@ -12,7 +12,7 @@ window.estudioModos = (() => {
         const el = document.createElement("button");
         el.type = form ? "submit" : "button";
         if (form) el.setAttribute("form", form.id);
-        el.className = "grande bp";
+        el.className = "odBotao principal grande";
         el.textContent = texto;
         return el;
     }

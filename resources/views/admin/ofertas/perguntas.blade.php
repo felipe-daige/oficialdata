@@ -13,7 +13,7 @@
     <section class="bloco">
         <div class="bt">
             <h2>Pautas</h2>
-            <a class="ac" href="{{ route('app.admin.ofertas', ['pauta' => 'nova']) }}">@include('admin.partials.icone', ['nome' => 'mais', 'tamanho' => 18]) Nova pauta</a>
+            <a class="odBotao" href="{{ route('app.admin.ofertas', ['pauta' => 'nova']) }}">@include('admin.partials.icone', ['nome' => 'mais', 'tamanho' => 18]) Nova pauta</a>
         </div>
         @forelse ($pautas as $p)
             <div class="ln">
@@ -22,7 +22,7 @@
                     <span class="rt">{{ $p->chave }}, {{ $p->perguntas_count === 1 ? '1 pergunta' : $p->perguntas_count.' perguntas' }}, {{ $p->tipo_pessoa ?? 'PF e PJ' }}</span>
                 </div>
                 <span class="chip {{ $p->ativo ? 'ok' : 'ci' }}">{{ $p->ativo ? 'Ativa' : 'Inativa' }}</span>
-                <a class="ac" href="{{ route('app.admin.ofertas', ['pauta' => $p->id]) }}" aria-label="Editar a pauta {{ $p->rotulo }}">Editar</a>
+                <a class="odBotao" href="{{ route('app.admin.ofertas', ['pauta' => $p->id]) }}" aria-label="Editar a pauta {{ $p->rotulo }}">Editar</a>
             </div>
         @empty
             <p class="vazio">Nenhuma pauta cadastrada.</p>
@@ -32,7 +32,7 @@
     <section class="bloco">
         <div class="bt">
             <h2>Perguntas gravadas no banco</h2>
-            <a class="ac" href="{{ route('app.admin.ofertas', ['pergunta' => 'novo']) }}">@include('admin.partials.icone', ['nome' => 'mais', 'tamanho' => 18]) Nova pergunta</a>
+            <a class="odBotao" href="{{ route('app.admin.ofertas', ['pergunta' => 'novo']) }}">@include('admin.partials.icone', ['nome' => 'mais', 'tamanho' => 18]) Nova pergunta</a>
         </div>
         @forelse ($perguntas as $q)
             @php
@@ -47,7 +47,7 @@
                 @unless ($q->ativo)
                     <span class="chip ci">Inativa</span>
                 @endunless
-                <a class="ac" href="{{ route('app.admin.ofertas', ['pergunta' => $q->id]) }}" aria-label="Editar a pergunta {{ $q->rotulo }}">Editar</a>
+                <a class="odBotao" href="{{ route('app.admin.ofertas', ['pergunta' => $q->id]) }}" aria-label="Editar a pergunta {{ $q->rotulo }}">Editar</a>
             </div>
         @empty
             <p class="vazio">Nenhuma pergunta no banco.</p>
@@ -75,11 +75,11 @@
                     <span class="dd">{{ $d->rotulo }}</span>
                     <span class="rt">{{ $d->chave }}, {{ count($d->fontes) }} {{ count($d->fontes) === 1 ? 'fonte' : 'fontes' }}</span>
                 </div>
-                <a class="ac" href="{{ route('app.admin.ofertas', ['pergunta' => 'novo', 'corrigir' => $d->chave]) }}" aria-label="Corrigir a derivada {{ $d->rotulo }}">Corrigir</a>
+                <a class="odBotao" href="{{ route('app.admin.ofertas', ['pergunta' => 'novo', 'corrigir' => $d->chave]) }}" aria-label="Corrigir a derivada {{ $d->rotulo }}">Corrigir</a>
             </div>
         @endforeach
     </section>
     @slot('rodape')
-        <button type="button" class="ac" data-fechar>Fechar</button>
+        <button type="button" class="odBotao" data-fechar>Fechar</button>
     @endslot
 @endcomponent

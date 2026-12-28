@@ -20,7 +20,7 @@
     border-bottom: 1px solid var(--edge);
 }
 .messageHead h2 {
-    font-size: 21px;
+    font-size: 18px;
 }
 #messageList,
 .readerBody {
@@ -35,7 +35,7 @@
     overflow-x: auto;
 }
 .miniTabs button {
-    font-size: 12.5px;
+    font-size: 14px;
     color: var(--sub);
     padding: 3px 0 10px;
     gap: 6px;
@@ -47,14 +47,14 @@
 .miniTabs .active {
     color: var(--blue);
     border-bottom-color: currentColor;
-    font-weight: 630;
+    font-weight: 600;
 }
 .miniTabs button:hover {
     background: none;
     color: var(--blue);
 }
 .miniTabs .num {
-    font-size: 11px;
+    font-size: 14px;
     padding: 1px 5px;
 }
 .miniTabs button svg {
@@ -66,7 +66,7 @@
     border-block: 1px solid var(--edge);
     padding: 9px var(--pad);
     color: var(--sub);
-    font-weight: 620;
+    font-weight: 600;
     letter-spacing: 0.02em;
 }
 #messageList .dateGroup {
@@ -111,20 +111,20 @@
 }
 .msg .msgMain b {
     letter-spacing: -0.02em;
-    font-weight: 655;
+    font-weight: 600;
 }
 .msgMain .clip {
-    font-size: 13.5px;
-    font-weight: 490;
+    font-size: 14px;
+    font-weight: 400;
     padding-right: 26px;
 }
 .msg.seen .msgMain b {
-    font-weight: 490;
+    font-weight: 400;
     color: var(--sub);
 }
 .msg time,
 .msg small {
-    font-size: 12px;
+    font-size: 14px;
     color: var(--sub);
 }
 .msg small {
@@ -147,14 +147,14 @@
     border-bottom: 1px solid var(--edge);
     padding: 12px clamp(16px, 2.3vw, 38px);
     color: var(--sub);
-    font-size: 13px;
+    font-size: 14px;
     min-height: 57px;
 }
 .readerTop .flex > span {
     margin-right: 5px;
     font-variant-numeric: tabular-nums;
 }
-.readerTop .textBtn {
+.readerTop .odLink {
     margin-left: 9px;
 }
 .readingWidth {
@@ -163,7 +163,7 @@
     padding: clamp(30px, 3vw, 48px) 0 60px;
 }
 .readingWidth h1 {
-    font-size: clamp(28px, 2.55vw, 38px);
+    font-size: 28px;
 }
 .associated {
     display: flex;
@@ -172,7 +172,7 @@
 }
 .associated .headlineBtn {
     color: var(--blue);
-    font-size: 17px;
+    font-size: 16px;
 }
 .associated small {
     margin-top: 3px;
@@ -188,11 +188,11 @@
     font-size: 16px;
     line-height: 1.68;
     margin: 9px 0;
-    font-weight: 425;
+    font-weight: 400;
     letter-spacing: -0.012em;
 }
 .extract p:first-of-type {
-    font-weight: 535;
+    font-weight: 600;
 }
 .caseContext {
     padding-top: 20px;
@@ -225,8 +225,8 @@
     .readerTop {
         padding: 10px 14px;
     }
-    .readerTop .textBtn {
-        font-size: 12.5px;
+    .readerTop .odLink {
+        font-size: 14px;
     }
 }
 @media (min-width: 821px) and (max-width: 960px) {
@@ -237,7 +237,7 @@
         gap: 12px;
     }
     .miniTabs button {
-        font-size: 12px;
+        font-size: 14px;
     }
     .miniTabs svg {
         display: none;
@@ -262,7 +262,7 @@
         gap: 10px !important;
     }
     .messageHead h2 {
-        font-size: 20px;
+        font-size: 18px;
     }
     .miniTabs {
         gap: 22px;
@@ -281,7 +281,7 @@
         padding: 8px 12px;
         min-height: 48px;
     }
-    .readerTop .textBtn {
+    .readerTop .odLink {
         margin-left: 3px;
     }
     .readerTop .tight {
@@ -292,13 +292,13 @@
         padding: 5px;
     }
     .readingWidth h1 {
-        font-size: 27px;
+        font-size: 28px;
     }
     .extract {
         padding: 17px 18px 12px;
     }
     .extract p {
-        font-size: 15.5px;
+        font-size: 16px;
     }
     .caseContext .metaRow {
         justify-content: space-between;
@@ -319,17 +319,17 @@
         gap: 17px;
     }
     .messageHead .qbox input {
-        font-size: 15px;
+        font-size: 16px;
     }
     .readerTop {
         padding-inline: 8px;
     }
-    .readerTop .textBtn {
-        font-size: 12px;
+    .readerTop .odLink {
+        font-size: 14px;
         gap: 4px;
     }
     .readerTop .flex > span {
-        font-size: 11px;
+        font-size: 14px;
         margin: 0;
     }
     .readerTop .ib {
@@ -339,16 +339,16 @@
         gap: 6px;
     }
     .readActions button {
-        font-size: 12.5px;
+        font-size: 14px;
         padding: 8px;
         gap: 6px;
     }
-    .readActions .textBtn {
+    .readActions .odLink {
         padding-inline: 3px;
     }
 }
 @media (max-width: 374px) {
-    .readerTop .textBtn svg {
+    .readerTop .odLink svg {
         display: none;
     }
 }

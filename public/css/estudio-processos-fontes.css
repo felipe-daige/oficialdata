@@ -20,7 +20,7 @@
 .oabEditor :is(label, small) {
     font-size: 14px;
 }
-.oabEditor .primary:disabled {
+.oabEditor .odBotao.principal:disabled {
     color: var(--sub);
     background: var(--quiet);
     border-color: var(--edge);
@@ -40,11 +40,11 @@
 .sourceActions {
     justify-self: end;
 }
-.sourceActions .secondary {
+.sourceActions .odBotao:not(:where(.principal, .perigo, .icone)) {
     color: var(--blue);
     border-color: var(--line);
 }
-.sourceActions .secondary:hover {
+.sourceActions .odBotao:not(:where(.principal, .perigo, .icone)):hover {
     background: var(--pale);
     border-color: var(--blue);
 }
@@ -54,11 +54,6 @@
 .sourceTabs .oabMark,
 .sourceCoverage svg {
     display: none;
-}
-.sourceTabs [aria-pressed="true"] {
-    background: var(--pale);
-    color: var(--blue);
-    font-weight: 640;
 }
 .sourceTabs .num {
     color: var(--link, var(--blue));
@@ -70,7 +65,7 @@
 }
 .sourceTools {
     color: var(--sub);
-    font-weight: 480;
+    font-weight: 400;
     justify-self: end;
     flex-wrap: wrap;
     gap: 0 18px;
@@ -108,7 +103,7 @@
 .sourceTable thead th {
     background: var(--quiet);
     color: var(--sub);
-    font-weight: 560;
+    font-weight: 600;
     padding-block: 12px;
 }
 .sourceTable thead th:first-child { width: 36%; }
@@ -140,8 +135,8 @@
     margin-top: 2px;
 }
 .sourceCoverage,
-.sourceTable .textBtn {
-    font-size: 15px;
+.sourceTable .odLink {
+    font-size: 16px;
 }
 .sourceFooter {
     align-items: start;
@@ -179,11 +174,11 @@
 }
 @container acompanhamentos (max-width: 830px) {
     .sourceLong { display: none; }
-    .sourcePage .barTitle { font-size: 23px; }
+    .sourcePage .barTitle { font-size: 22px; }
     .sourceTable :is(th, td) { padding-inline: 9px; }
     .sourceTable tr > :where(:first-child) { padding-left: 14px; }
     .sourceTable tr > :where(:last-child) { padding-right: 14px; }
-    .sourceTable .textBtn { font-size: 14px; }
+    .sourceTable .odLink { font-size: 14px; }
 }
 @container acompanhamentos (max-width: 700px) {
     .sourcePage {

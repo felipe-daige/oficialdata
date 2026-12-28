@@ -329,8 +329,8 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
               cartorio ? ["Imagem do registro em PDF", "Documento assinado pelo cartório"][j] : x.descricao) : "").join("")}</div>` : ""}
         ${campo}${contexto.extra || ""}
         ${!pedirMotivo ? "" : `<h3 id="pergunta">Para que é esta consulta?</h3>
-        <div class="mt" role="group" aria-labelledby="pergunta">
-          ${motivos.map(m => '<button type="button" aria-pressed="false">' + m + '</button>').join("")}
+        <div class="mt odPilulas" role="group" aria-labelledby="pergunta">
+          ${motivos.map(m => '<button type="button" class="odPilula" aria-pressed="false">' + m + '</button>').join("")}
         </div>`}
         <div id="outro" hidden><label for="why">Motivo da Consulta</label>
           <textarea id="why" maxlength="2000" rows="2" aria-describedby="whyHint" placeholder="Explique por que precisa destes dados"></textarea>
@@ -885,7 +885,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
     const f = abrir(contexto,
       '<div class="passo"><p>O envio anterior ainda não foi confirmado. Recupere o mesmo pedido antes de iniciar outro.</p>' +
       '<a href="/app/consulta/historico">Ver Histórico</a></div>',
-      '<div role="alert" id="erroPedido" hidden></div><button class="bp grande" id="sendOrder">Recuperar Pedido</button>', null);
+      '<div role="alert" id="erroPedido" hidden></div><button class="odBotao principal grande" id="sendOrder">Recuperar Pedido</button>', null);
     $("sendOrder").onclick = () => executar({ corpo: { cotacao_token: token }, contexto }, f);
   }
 
@@ -921,7 +921,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       ${r.oferta?.cota ? '<p class="apoio">' + esc(texto(r.oferta.cota.rotulo)) + '</p>' : ""}
       <ul class="fontes">${linhas}</ul>
       ${r.total_origem > lista.length ? "<p>A origem informou mais resultados do que devolveu.</p>" : ""}
-      </div>`, '<button type="button" id="concluir" class="bp grande">Concluir</button>', 2);
+      </div>`, '<button type="button" id="concluir" class="odBotao principal grande">Concluir</button>', 2);
     el.querySelectorAll("[data-achado]").forEach(btn => {
       btn.onclick = () => window.EstudioAlvos.abrirAchado(btn);
     });
