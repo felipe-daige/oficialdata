@@ -66,7 +66,7 @@
                         <input type="text" name="mensagem" maxlength="500" value="{{ $velhoFonte($fonte->id, 'mensagem', $fonte->mensagem) }}">
                     </label>
                     <span class="adm-ajuda">Salvar marca a decisão como sua: o automático deixa de reabrir a fonte sozinho. Congelar impede o automático de mexer nela, nas duas direções, pelo tempo informado.</span>
-                    <div class="adm-acoes"><button type="submit" class="bp">Salvar status</button></div>
+                    <div class="adm-acoes"><button type="submit" class="odBotao principal">Salvar status</button></div>
                 </form>
             </details>
             @endif
@@ -87,7 +87,7 @@
                             </label>
                         @endforeach
                     </div>
-                    <div class="adm-acoes"><button type="submit" class="bp">Salvar limiares</button></div>
+                    <div class="adm-acoes"><button type="submit" class="odBotao principal">Salvar limiares</button></div>
                 </form>
             </details>
 
@@ -95,7 +95,7 @@
                 <form method="post" action="{{ route('app.admin.integracoes.automatizar', $fonte) }}" data-confirmar="Devolver {{ $fonte->nome }} ao controle automático? Reabre, solta o congelamento e zera os votos acumulados.">
                     @csrf
                     <input type="hidden" name="_gaveta" value="saude-fontes">
-                    <button type="submit" class="ac">Devolver ao controle automático</button>
+                    <button type="submit" class="odBotao">Devolver ao controle automático</button>
                 </form>
             @endif
         </section>
@@ -103,6 +103,6 @@
         <p class="vazio">Todas as fontes seguem o controle automático, com os limiares globais.</p>
     @endforelse
     @slot('rodape')
-        <a class="ac" href="{{ route('app.admin.fontes') }}">Abrir Fontes</a>
+        <a class="odBotao" href="{{ route('app.admin.fontes') }}">Abrir Fontes</a>
     @endslot
 @endcomponent

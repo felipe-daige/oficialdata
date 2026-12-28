@@ -3,7 +3,7 @@
 @component('admin.partials.gaveta', ['id' => 'analytics', 'parametros' => ['periodo', 'agrupar'], 'titulo' => 'Analytics executivo', 'icone' => 'carteira', 'larga' => true])
     <nav class="adm-acoes" aria-label="Período do analytics">
         @foreach ([7, 30, 90] as $dias)
-            <a class="{{ $analytics['dias'] === $dias ? 'bp' : 'ac' }}" href="{{ route('app.admin.dinheiro', ['periodo' => $dias, 'gaveta' => 'analytics']) }}">{{ $dias }} dias</a>
+            <a class="{{ $analytics['dias'] === $dias ? 'odBotao principal' : 'odBotao' }}" href="{{ route('app.admin.dinheiro', ['periodo' => $dias, 'gaveta' => 'analytics']) }}">{{ $dias }} dias</a>
         @endforeach
     </nav>
     <section class="bloco">
@@ -42,7 +42,7 @@
         <div class="bt"><h2>Receita e cadastros</h2></div>
         <div class="ln">
             @foreach ($analytics['agrupamentos'] as $grupo)
-                <a class="{{ $analytics['agrupar'] === $grupo ? 'bp' : 'ac' }}" href="{{ route('app.admin.dinheiro', ['periodo' => $analytics['dias'], 'agrupar' => $grupo, 'gaveta' => 'analytics']) }}">Por {{ $grupo }}</a>
+                <a class="{{ $analytics['agrupar'] === $grupo ? 'odBotao principal' : 'odBotao' }}" href="{{ route('app.admin.dinheiro', ['periodo' => $analytics['dias'], 'agrupar' => $grupo, 'gaveta' => 'analytics']) }}">Por {{ $grupo }}</a>
             @endforeach
         </div>
     </section>

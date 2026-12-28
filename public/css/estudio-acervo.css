@@ -30,23 +30,23 @@
     line-height: 1.25;
 }
 #odstudio h1 {
-    font-size: 30px;
+    font-size: 32px;
     letter-spacing: -0.05em;
-    font-weight: 680;
+    font-weight: 700;
 }
 #odstudio h2 {
-    font-size: 19px;
+    font-size: 18px;
     letter-spacing: -0.035em;
-    font-weight: 660;
+    font-weight: 600;
 }
 #odstudio h3 {
     font-size: 16px;
-    font-weight: 630;
+    font-weight: 600;
 }
 #odstudio b {
-    font-weight: 610;
+    font-weight: 600;
 }
-#odstudio :is(button, input, a):where(:not(.gaveta *), .drawer .corpo *, .drawer .pe *) {
+#odstudio :is(button, input, a):where(:not(.gaveta *), .drawer .corpo *, .drawer .pe *):not(:where(.odBotao, .odLink, .odAba, .odPilula, .odCampo, .odOpcao, .odChave)) {
     appearance: none;
     font: inherit;
     letter-spacing: inherit;
@@ -59,7 +59,7 @@
     padding: 0;
     border-radius: 0;
 }
-#odstudio :is(button, a):where(:not(.gaveta *), .drawer .corpo *, .drawer .pe *) {
+#odstudio :is(button, a):where(:not(.gaveta *), .drawer .corpo *, .drawer .pe *):not(:where(.odBotao, .odLink, .odAba, .odPilula, .odCampo, .odOpcao, .odChave)) {
     cursor: pointer;
     display: inline-flex;
     align-items: center;
@@ -69,7 +69,7 @@
         background 0.15s,
         color 0.15s;
 }
-#odstudio :is(button, a):hover:where(:not(.gaveta *), .drawer .corpo *, .drawer .pe *) {
+#odstudio :is(button, a):hover:where(:not(.gaveta *), .drawer .corpo *, .drawer .pe *):not(:where(.odBotao, .odLink, .odAba, .odPilula, .odCampo, .odOpcao, .odChave)) {
     color: var(--blue);
     background: var(--tint);
 }
@@ -102,7 +102,7 @@
 #odstudio .sub {
     color: var(--sub);
     font-size: 14px;
-    font-weight: 420;
+    font-weight: 400;
 }
 #odstudio .wrap {
     max-width: 1190px;
@@ -160,7 +160,7 @@
     padding: 0 18px;
     border-radius: 9px;
     min-height: 44px;
-    font-weight: 580;
+    font-weight: 600;
     white-space: nowrap;
 }
 #odstudio .primary:hover {
@@ -178,7 +178,7 @@
     border: 1px solid var(--edge);
     background: var(--paper);
     border-radius: 20px;
-    font-weight: 510;
+    font-weight: 600;
 }
 #odstudio .chips svg {
     width: 16px;
@@ -198,7 +198,7 @@
 }
 #odstudio .link {
     color: var(--blue);
-    font-weight: 570;
+    font-weight: 600;
     border-radius: 6px;
     min-height: 32px;
 }
@@ -304,7 +304,7 @@
         flex-wrap: wrap;
     }
     #odstudio h1 {
-        font-size: 25px;
+        font-size: 22px;
     }
     #odstudio h2 {
         font-size: 18px;
@@ -317,7 +317,7 @@
         width: 100%;
     }
     #odstudio .line b {
-        font-size: 15px;
+        font-size: 16px;
     }
 }
 #odstudio .fees {
@@ -376,7 +376,7 @@
     }
 }
 #odstudio .cap h2 {
-    font-size: 20px;
+    font-size: 18px;
     letter-spacing: -0.04em;
 }
 #odstudio .sheet {
@@ -441,7 +441,7 @@
     display: flex;
     align-items: center;
     gap: 7px;
-    font-weight: 550;
+    font-weight: 600;
     color: var(--sub);
 }
 #odstudio .dsteps em {
@@ -459,7 +459,7 @@
 }
 #odstudio .dsteps .now {
     color: var(--blue);
-    font-weight: 650;
+    font-weight: 600;
 }
 #odstudio .dsteps .now b {
     color: white;
@@ -478,14 +478,14 @@
     overscroll-behavior: contain;
 }
 #odstudio .drawer .corpo h3 {
-    font-size: 19px;
+    font-size: 18px;
     letter-spacing: -0.03em;
 }
 #odstudio .drawer .corpo p {
     color: var(--sub);
     line-height: 1.48;
     margin: 6px 0 14px;
-    font-size: 15px;
+    font-size: 16px;
 }
 #odstudio .drawer .field {
     margin: 14px 0 10px;
@@ -513,7 +513,7 @@
     gap: 1px;
 }
 #odstudio .drawer .line b {
-    font-size: 15px;
+    font-size: 16px;
 }
 #odstudio .drawer .avatar {
     width: 38px;
@@ -531,7 +531,7 @@
     min-height: 44px;
 }
 #odstudio .acoesAcervo .primary {
-    font-size: 15px;
+    font-size: 16px;
 }
 #odstudio .acoesAcervo button:disabled {
     opacity: 0.55;
@@ -978,7 +978,7 @@ body.dark #odstudio {
 #odstudio .openLabel {
     flex: none;
     color: var(--blue);
-    font-weight: 570;
+    font-weight: 600;
 }
 #odstudio .when {
     white-space: nowrap;
@@ -1150,7 +1150,7 @@ body.acervo #odstudio {
         max-width: calc(100% - 112px);
         font: inherit;
         font-size: 16px;
-        font-weight: 550;
+        font-weight: 600;
         color: var(--ink);
         border: 1px solid var(--edge);
         border-radius: 12px;
@@ -1332,7 +1332,7 @@ body.acervo #odstudio {
 }
 #odstudio .iconeAlvo svg { width: 21px; height: 21px; }
 #odstudio .dadoAlvo { display: grid; gap: 2px; overflow-wrap: anywhere; }
-#odstudio .dadoAlvo small { font-size: 14px; color: var(--sub); font-weight: 500; }
+#odstudio .dadoAlvo small { font-size: 14px; color: var(--sub); font-weight: 600; }
 #odstudio .dadoAlvo b { font-size: 16px; font-weight: 600; line-height: 1.35; }
 #odstudio #outrosAlvos .dadoAlvo:last-of-type { grid-column: 4; }
 #odstudio .outroAlvo > button > svg { grid-column: -2; grid-row: 1; width: 18px; color: var(--icone); }

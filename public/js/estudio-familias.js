@@ -197,8 +197,8 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     gaveta.abrir({
       tamanho: objetivo ? "largo" : "menor", titulo: objetivo?.titulo || "Pesquisar Fichas",
       apoio: objetivo?.rotulo, selo: icone(objetivo?.simbolo || "busca"), etapa: 0, corpo: bloco,
-      pe: fragmento(objetivo ? '<button type="button" class="bp grande" disabled>Escolha a Pessoa</button>' :
-        '<button type="button" class="grande" id="novoCaso">Novo Caso</button>'),
+      pe: fragmento(objetivo ? '<button type="button" class="odBotao principal grande" disabled>Escolha a Pessoa</button>' :
+        '<button type="button" class="odBotao grande" id="novoCaso">Novo Caso</button>'),
     });
     if (!objetivo) gaveta.el.querySelector("#novoCaso").onclick = () => {
       novoCaso(input.value, () => buscar(chave, input.value, destaque));
@@ -245,7 +245,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
             const p = { documento: doc };
             nova.innerHTML = `<div class="linhaFicha">${pessoa(p)}</div>
               <p class="apoio">A ficha será criada grátis quando você consultar.</p>
-              <button type="button" class="bp grande">Usar Este ${doc.length === 11 ? "CPF" : "CNPJ"}</button>`;
+              <button type="button" class="odBotao principal grande">Usar Este ${doc.length === 11 ? "CPF" : "CNPJ"}</button>`;
             nova.querySelector("button").onclick = () => escolher({ chave, p, q, destaque });
           }
           const adicionar = document.createElement("button");
@@ -340,7 +340,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     return `<div class="motivos${atual ? " compactos" : ""}" role="group" aria-label="Motivo da investigação">
       ${motivos.map((m, i) => {
         const resumo = lista.format(m.familias.map(k => curtos[k] || familias[k].titulo)) || "Você escolhe as famílias";
-        return `<button type="button" data-motivo="${i}" aria-pressed="${m === atual}">
+        return `<button type="button" class="odPilula" data-motivo="${i}" aria-pressed="${m === atual}">
           ${artes[m.arte]}<b>${esc(m.nome)}</b>
           ${atual ? "" : `<span class="apoio">${esc(resumo)}</span><span class="ck" aria-hidden="true"></span>`}
         </button>`;
@@ -392,7 +392,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     let pe;
     if (outro) {
       ligarMotivos(bloco, p, outro.artes);
-      pe = fragmento('<button type="button" class="grande">Escolher Várias Famílias</button>');
+      pe = fragmento('<button type="button" class="odBotao grande">Escolher Várias Famílias</button>');
       pe.firstElementChild.onclick = outro.abrir;
     }
     gaveta.abrir({ titulo: "Nova Consulta", selo: outro ? fragmento(outro.artes.cpf) : icone("busca"),
@@ -556,7 +556,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       espera.removeAttribute("aria-busy");
       espera.textContent = erro.message;
       const tentar = document.createElement("button");
-      tentar.className = "grande";
+      tentar.className = "odBotao grande";
       tentar.textContent = "Tentar Novamente";
       tentar.onclick = () => escolher(entrada);
       gaveta.pe(tentar);
@@ -638,8 +638,8 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       if (!info.fixa && info.chave !== "rural") f.descricao = (h.data ? "Consultado em " + h.data.slice(0, 5) + ". " : "") + "Marque para atualizar.";
       jaTem += `<div class="jaTem">${icon("check")}<div class="pessoaDados">
         <b>Já Tem ${f.chave === "sigef_parcelas" ? "Parcelas do SIGEF" : esc(f.nome)}</b><span class="apoio">${esc(data + h.resultado)}</span></div>
-        ${info.fixa ? `<button type="button" class="acaoFicha" data-resultado="${esc(f.chave)}">Ver Resultado</button>` :
-          `<a class="acaoFicha" href="${esc(h.url)}" target="_blank" rel="noopener">Ver Grátis</a>`}</div>`;
+        ${info.fixa ? `<button type="button" class="odLink acaoFicha" data-resultado="${esc(f.chave)}">Ver Resultado</button>` :
+          `<a class="odLink acaoFicha" href="${esc(h.url)}" target="_blank" rel="noopener">Ver Grátis</a>`}</div>`;
     });
     return { itens, jaTem, salvas };
   }
@@ -831,10 +831,10 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       titulo: "Completar Ficha", simbolo: "brilho", familia: "pacote", completarFicha: true,
       apoio: "Para " + (nome(p) || documento(p)), pacote: grupos, pergunta: "Já Marcado", motivoCaso,
       alvosHtml: `<div class="atalhosCompletar" role="group" aria-label="Marcar Rápido">
-        ${atalhos.map(([rotulo], j) => `<button type="button" aria-pressed="${!j}">${rotulo}</button>`).join("")}</div>`,
+        ${atalhos.map(([rotulo], j) => `<button type="button" class="odPilula" aria-pressed="${!j}">${rotulo}</button>`).join("")}</div>`,
       extra: contexto.extra + (motivoCaso ? `<div class="motivoCaso" id="motivoCaso">
         ${icon("doc")}<span class="pessoaDados"><span class="apoio">Motivo do Caso</span><b>${esc(motivoCaso)}</b></span>
-        <button type="button" class="acaoFicha" id="trocarMotivo">Trocar</button></div>` : ""),
+        <button type="button" class="odLink acaoFicha" id="trocarMotivo">Trocar</button></div>` : ""),
       configurar(f, b, _, refazer) {
         [form, botoes, atualizar] = [f, b, refazer];
         form.querySelectorAll(".atalhosCompletar button").forEach((botao, j) => botao.onclick = () => {
@@ -931,17 +931,17 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     const { motivoCaso } = info;
     const identificacao = motivoCaso ? `<div class="motivoCaso motivoPrimeiro" id="motivoCaso">
       ${icon("doc")}<span class="pessoaDados"><span class="apoio">Motivo do Caso</span><b>${esc(motivoCaso)}</b></span>
-      <button type="button" class="acaoFicha" id="trocarMotivo">Trocar</button></div>`
+      <button type="button" class="odLink acaoFicha" id="trocarMotivo">Trocar</button></div>`
       : `<div class="pessoaEscolhida">${pessoa(p, true)}
-        ${info.fixa ? "" : '<button type="button" id="trocarPessoa" class="acaoFicha">Trocar</button>'}</div>`;
+        ${info.fixa ? "" : '<button type="button" id="trocarPessoa" class="odLink acaoFicha">Trocar</button>'}</div>`;
     const extra = `${semEstado ? `<div class="descobrir">
         <b>${descoberta ? "A Quod não trouxe um endereço com estado." : "A ficha ainda não tem endereço."}</b>
         ${oferta ? `<p>Consulte a Quod para escolher os tribunais pelo endereço mais recente.</p>
           <div id="rodapeDescoberta"><button type="button" id="descobrir" disabled>Descobrir o Estado</button></div>
           ${motivoCaso ? "" : '<span class="apoio">Escolha o motivo abaixo para consultar.</span>'}` : ""}
-        <button type="button" class="acaoFicha" id="manual">Escolher os Tribunais Um por Um</button></div>` : ""}
+        <button type="button" class="odLink acaoFicha" id="manual">Escolher os Tribunais Um por Um</button></div>` : ""}
       ${vazio || (mostrarEstados && avulsos < 0) ? `<p class="apoio">Nenhuma opção disponível para este documento${mostrarEstados ? " no estado selecionado" : ""}.</p>` : ""}
-      ${itens.length > limite ? `<button type="button" id="maisFontes" class="acaoFicha">Ver Mais ${itens.length - limite}</button>` : ""}
+      ${itens.length > limite ? `<button type="button" id="maisFontes" class="odLink acaoFicha">Ver Mais ${itens.length - limite}</button>` : ""}
       ${contexto.extra}`;
     // O atalho da ficha conserva a oferta avulsa. Uma fonte com família conhecida
     // abre o mesmo resultado detalhado na pílula e no histórico.

@@ -57,19 +57,19 @@
         <input type="hidden" name="_gaveta" value="{{ $idGaveta }}">
         @include('admin.cliente.motivo', ['gaveta' => $idGaveta, 'dica' => 'Por que, em uma frase. Vale para o botão que você apertar.'])
         <div class="adm-lista-acoes">
-            <button type="submit" class="ac" formaction="{{ route('app.admin.usuarios.exigir-celular', $u->id) }}">{{ $u->exige_celular_em ? 'Dispensar a confirmação de celular' : 'Exigir confirmação de celular' }}</button>
+            <button type="submit" class="odBotao" formaction="{{ route('app.admin.usuarios.exigir-celular', $u->id) }}">{{ $u->exige_celular_em ? 'Dispensar a confirmação de celular' : 'Exigir confirmação de celular' }}</button>
             @unless ($u->telefone_verificado_em)
-                <button type="submit" class="ac" formaction="{{ route('app.admin.usuarios.confirmar-celular', $u->id) }}">Marcar celular como confirmado</button>
+                <button type="submit" class="odBotao" formaction="{{ route('app.admin.usuarios.confirmar-celular', $u->id) }}">Marcar celular como confirmado</button>
             @endunless
-            <button type="submit" class="ac" formaction="{{ route('app.admin.usuarios.suspeita', $u->id) }}" @disabled($souEu)>{{ $u->suspeita_em ? 'Remover suspeita' : 'Marcar como suspeita' }}</button>
+            <button type="submit" class="odBotao" formaction="{{ route('app.admin.usuarios.suspeita', $u->id) }}" @disabled($souEu)>{{ $u->suspeita_em ? 'Remover suspeita' : 'Marcar como suspeita' }}</button>
             <span class="adm-ajuda">Suspeita exige celular e e-mail confirmados antes de usar o sistema.</span>
-            <button type="submit" class="ac" formaction="{{ route('app.admin.usuarios.marketing', $u->id) }}" @disabled($marketingTravado)>{{ $ehMarketing ? 'Remover perfil de marketing' : 'Definir como marketing' }}</button>
+            <button type="submit" class="odBotao" formaction="{{ route('app.admin.usuarios.marketing', $u->id) }}" @disabled($marketingTravado)>{{ $ehMarketing ? 'Remover perfil de marketing' : 'Definir como marketing' }}</button>
             @if ($marketingTravado)
                 <span class="adm-ajuda">Remova o admin antes: o admin já vê o painel de marketing.</span>
             @endif
-            <button type="submit" class="ac" formaction="{{ route('app.admin.usuarios.admin', $u->id) }}" @disabled($souEu)>{{ $u->is_admin ? 'Remover admin' : 'Tornar admin' }}</button>
+            <button type="submit" class="odBotao" formaction="{{ route('app.admin.usuarios.admin', $u->id) }}" @disabled($souEu)>{{ $u->is_admin ? 'Remover admin' : 'Tornar admin' }}</button>
             @if ($entraComo)
-                <button type="submit" class="ac" formaction="{{ route('app.admin.usuarios.impersonar', $u->id) }}">Entrar como {{ trim($u->name) ?: $u->email }}</button>
+                <button type="submit" class="odBotao" formaction="{{ route('app.admin.usuarios.impersonar', $u->id) }}">Entrar como {{ trim($u->name) ?: $u->email }}</button>
             @endif
             @if ($souEu)
                 <span class="adm-ajuda">Você não pode bloquear, marcar nem mudar a permissão da própria conta.</span>
@@ -78,16 +78,16 @@
         {{-- Separado das alternâncias inofensivas acima: é o único botão que tira o acesso. --}}
         <div class="adm-zona-perigo">
             <span class="rt">Cuidado</span>
-            <button type="submit" class="ac perigo" formaction="{{ route('app.admin.usuarios.bloquear', $u->id) }}" @if ($confirmaBloqueio) data-confirmar="{{ $confirmaBloqueio }}" @endif @disabled($souEu)>{{ $u->bloqueado_em ? 'Desbloquear' : 'Bloquear' }} {{ $ehDono ? 'a conta' : 'esta pessoa' }}</button>
+            <button type="submit" class="odBotao perigo" formaction="{{ route('app.admin.usuarios.bloquear', $u->id) }}" @if ($confirmaBloqueio) data-confirmar="{{ $confirmaBloqueio }}" @endif @disabled($souEu)>{{ $u->bloqueado_em ? 'Desbloquear' : 'Bloquear' }} {{ $ehDono ? 'a conta' : 'esta pessoa' }}</button>
         </div>
     </form>
     @if (! $souEu && ! $u->is_admin && ! $u->anonimizado_em)
-        <button type="button" class="ac perigo" data-abrir="anonimizar-{{ $u->id }}">Anonimizar usuário</button>
+        <button type="button" class="odBotao perigo" data-abrir="anonimizar-{{ $u->id }}">Anonimizar usuário</button>
     @endif
     @slot('rodape')
-        <a class="ac" href="{{ route('app.admin.consultas', ['gaveta' => 'trilha', 'user' => $u->id, 'escopo' => 'pessoa']) }}">Ver trilha da pessoa</a>
-        <a class="ac" href="{{ route('app.admin.cliente', ['user' => $u->id, 'editar' => $u->id]) }}">Editar cadastro</a>
-        <button type="button" class="ac" data-fechar>Fechar</button>
+        <a class="odBotao" href="{{ route('app.admin.consultas', ['gaveta' => 'trilha', 'user' => $u->id, 'escopo' => 'pessoa']) }}">Ver trilha da pessoa</a>
+        <a class="odBotao" href="{{ route('app.admin.cliente', ['user' => $u->id, 'editar' => $u->id]) }}">Editar cadastro</a>
+        <button type="button" class="odBotao" data-fechar>Fechar</button>
     @endslot
 @endcomponent
 
@@ -104,7 +104,7 @@
             <label>Digite ANONIMIZAR para confirmar
                 <input name="confirmacao" required pattern="ANONIMIZAR" autocomplete="off">
             </label>
-            <button class="ac perigo" type="submit">Anonimizar usuário</button>
+            <button class="odBotao perigo" type="submit">Anonimizar usuário</button>
         </form>
     @endcomponent
 @endif

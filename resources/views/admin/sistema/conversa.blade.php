@@ -89,8 +89,8 @@
     </ol>
     @slot('rodape')
         @if ($atorConversa)
-            <a class="ac" href="{{ route('app.admin.cliente', $atorConversa->id) }}">Ficha da pessoa</a>
+            <a class="odBotao" href="{{ route('app.admin.cliente', $atorConversa->id) }}">Ficha da pessoa</a>
         @endif
-        <a class="ac" href="{{ route('app.admin.sistema', ['gaveta' => 'clara']) }}">Todas as conversas</a>
+        <a class="odBotao" href="{{ route('app.admin.sistema', ['gaveta' => 'clara']) }}">Todas as conversas</a>
     @endslot
 @endcomponent

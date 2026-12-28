@@ -128,7 +128,7 @@ window.estudioCasos = function ({
         const tipo = caso.situacao || "andamento";
         if (tipo === "arquivado") {
             return `<div class="casoEstado" data-estado="arquivado"><b>${icon("arquivo")}${estados.arquivado}</b>
-                <button type="button" class="link casoDesarquivar" data-desarquivar="${Number(caso.id)}">Desarquivar</button></div>`;
+                <button type="button" class="odLink casoDesarquivar" data-desarquivar="${Number(caso.id)}">Desarquivar</button></div>`;
         }
         let nome = estados[tipo] || estados.andamento;
         let detalhe = day(caso.ultima_atividade || caso.updated_at);
@@ -213,7 +213,7 @@ window.estudioCasos = function ({
 
     function abrir(caso) {
         const nome = esc(texto(caseIdentity(caso)[0]));
-        return `<div class="casoAbrir"><button type="button" class="casoMais" aria-expanded="false" aria-label="Mostrar prévia do caso de ${nome}">${icon("more")}</button></div>`;
+        return `<div class="casoAbrir"><button type="button" class="casoMais odBotao icone" aria-expanded="false" aria-label="Mostrar prévia do caso de ${nome}">${icon("more")}</button></div>`;
     }
 
     // A prévia usa só o que a lista já trouxe: a Próxima Ação e as três últimas respostas.
@@ -231,13 +231,13 @@ window.estudioCasos = function ({
                 <span><b>${rotulo(assunto)}:</b> ${esc(texto(fonte.resumo))}</span></li>`;
         }).join("");
         const ficha = caso.ficha_id
-            ? `<a class="casoVerFicha" href="#perfil/${Number(caso.ficha_id)}" aria-label="Ver Ficha de ${nome}">`
-            : `<a class="casoVerFicha" role="link" aria-disabled="true" title="Ainda sem ficha" aria-label="Ver Ficha de ${nome}, ainda sem ficha">`;
+            ? `<a class="casoVerFicha odBotao" href="#perfil/${Number(caso.ficha_id)}" aria-label="Ver Ficha de ${nome}">`
+            : `<a class="casoVerFicha odBotao" role="link" aria-disabled="true" title="Ainda sem ficha" aria-label="Ver Ficha de ${nome}, ainda sem ficha">`;
         return `<tr class="casoPrevia" id="previaCaso${id}" data-previa="${id}"><td colspan="${colunas.length}"><div>
             ${acao}${rastro ? `<div class="casoRastro"><span>Últimos no Rastro</span><ul>${rastro}</ul></div>` : ""}
-            <div class="casoDestinos"><a class="casoVerResumo" href="#resumo/${id}" aria-label="Abrir Resumo de ${nome}">${icon("report")}Abrir Resumo</a>
+            <div class="casoDestinos"><a class="casoVerResumo odBotao principal" href="#resumo/${id}" aria-label="Abrir Resumo de ${nome}">${icon("report")}Abrir Resumo</a>
                 ${ficha}${icon("ficha", folha)}Ver Ficha</a>
-                <a class="casoQuadro" href="#caso/${id}" aria-label="Ver Quadro de ${nome}">${icon("rede")}Ver Quadro</a></div>
+                <a class="casoQuadro odBotao" href="#caso/${id}" aria-label="Ver Quadro de ${nome}">${icon("rede")}Ver Quadro</a></div>
             </div></td></tr>`;
     }
 
@@ -291,7 +291,7 @@ window.estudioCasos = function ({
             <td><div class="casoFontes">${repetir(goals.length, () => caixa("100%", "var(--lado-fonte)", 7))}</div></td>
             <td><div class="casoAchado">${caixa(28, 28, 8)}${texto("54%", i % 2 ? "96%" : "82%", "38%")}</div></td>
             <td>${texto("86%", "62%")}</td>
-            <td><div class="casoAbrir">${caixa(44, 44, 9)}</div></td>
+            <td><div class="casoAbrir">${caixa("var(--od-altura)", "var(--od-altura)", 12)}</div></td>
         </tr>`)) + rodape(ultimaPaginacao ? caixa(125, 30) : "");
     }
 
@@ -421,12 +421,12 @@ window.estudioCasos = function ({
         tela = main;
         main.classList.add("listaCasos");
         main.innerHTML = `${field("Nome, CPF, CNPJ, placa ou telefone", "caseSearch", '<kbd aria-hidden="true">/</kbd>', "Buscar nos casos")}
-            <div class="casosOpcoes"><div class="casosFiltros" role="group" aria-label="Filtrar por Situação">
-                ${Object.entries(filtros).map(([chave, nome]) => `<button type="button" data-filtro="${chave}" aria-pressed="${chave === filtro}"${opcionais[chave] === false ? " hidden" : ""}>${nome}<span>${opcionais[chave] === false ? "" : barra(12)}</span></button>`).join("")}
+            <div class="casosOpcoes"><div class="casosFiltros odPilulas" role="group" aria-label="Filtrar por Situação"><span class="odPilulasRotulo">Mostrar</span>
+                ${Object.entries(filtros).map(([chave, nome]) => `<button type="button" class="odPilula" data-filtro="${chave}" aria-pressed="${chave === filtro}"${opcionais[chave] === false ? " hidden" : ""}>${nome}<span>${opcionais[chave] === false ? "" : barra(12)}</span></button>`).join("")}
             </div>
-            <label>Ordem<select id="ordemCasos"><option value="acao">O Que Pede Ação</option><option value="recentes">Mais Recentes</option></select></label>${legenda()}
+            <label>Ordem<select class="odCampo" id="ordemCasos"><option value="acao">O Que Pede Ação</option><option value="recentes">Mais Recentes</option></select></label>${legenda()}
             </div>
-            <div class="casosAviso" role="status" hidden><span class="grow"></span><button type="button" data-mostrar>Mostrar</button></div>
+            <div class="casosAviso" role="status" hidden><span class="grow"></span><button type="button" class="odBotao" data-mostrar>Mostrar</button></div>
             <div id="results" aria-live="polite">${tabela("")}</div>`;
         pararLotes = consultas.observarLotes(lote => {
             // Uma falha de rede na pílula não confirma o fim do lote.

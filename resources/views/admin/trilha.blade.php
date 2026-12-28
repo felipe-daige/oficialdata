@@ -7,7 +7,7 @@
 @endpush
 
 @section('conteudo')
-    <a class="ac" href="{{ route('app.admin.consultas') }}">Voltar às consultas</a>
+    <a class="odBotao" href="{{ route('app.admin.consultas') }}">Voltar às consultas</a>
 @endsection
 
 @push('gavetas')

@@ -224,7 +224,7 @@ it('bloquear na gaveta da pessoa pede confirmação e fica separado das ações 
     preg_match('/<div class="adm-lista-acoes">.*?<\/div>/s', $gaveta, $lista);
     preg_match('/<div class="adm-zona-perigo">.*?<\/div>/s', $gaveta, $zona);
     expect($lista[0] ?? '')->toContain(route('app.admin.usuarios.exigir-celular', $membro))->not->toContain($bloquear)
-        ->and($zona[0] ?? '')->toMatch('/<button\b[^>]*class="ac perigo"[^>]*formaction="'.preg_quote($bloquear, '/').'"[^>]*data-confirmar="'.preg_quote(e('Bloquear Bruno Membro? A pessoa deixa de entrar e consultar.'), '/').'"/');
+        ->and($zona[0] ?? '')->toMatch('/<button\b[^>]*class="odBotao perigo"[^>]*formaction="'.preg_quote($bloquear, '/').'"[^>]*data-confirmar="'.preg_quote(e('Bloquear Bruno Membro? A pessoa deixa de entrar e consultar.'), '/').'"/');
 
     // Desbloquear devolve o acesso: não pergunta.
     $membro->forceFill(['bloqueado_em' => now()])->save();

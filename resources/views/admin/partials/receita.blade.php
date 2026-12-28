@@ -2,7 +2,7 @@
 @component('admin.partials.gaveta', ['id' => 'receita', 'parametros' => ['periodo'], 'titulo' => 'Auditoria de receita', 'icone' => 'carteira', 'larga' => true])
     <nav class="adm-acoes" aria-label="Período da receita">
         @foreach ([7, 30, 90] as $dias)
-            <a class="{{ $periodoReceita === $dias ? 'bp' : 'ac' }}"
+            <a class="{{ $periodoReceita === $dias ? 'odBotao principal' : 'odBotao' }}"
                href="{{ route('app.admin.dinheiro', ['gaveta' => 'receita', 'periodo' => $dias]) }}">{{ $dias }} dias</a>
         @endforeach
     </nav>

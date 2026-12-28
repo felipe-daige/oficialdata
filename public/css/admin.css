@@ -80,7 +80,7 @@ body.adm:has(dialog[open]) {
     border-radius: 10px;
     color: inherit;
     font-size: 16px;
-    font-weight: 550;
+    font-weight: 600;
 }
 .adm-rail a:hover {
     background: #1a3558;
@@ -95,7 +95,7 @@ body.adm:has(dialog[open]) {
     min-height: 0;
     padding: 6px 10px 14px;
     color: #fff;
-    font-size: 17px;
+    font-size: 16px;
     font-weight: 700;
 }
 .adm-rail .adm-marca:hover {
@@ -159,7 +159,7 @@ body.adm:has(dialog[open]) {
 }
 .adm-cab-sub {
     color: var(--sub);
-    font-size: 15px;
+    font-size: 16px;
 }
 .adm-busca,
 .adm-busca-tela {
@@ -190,7 +190,7 @@ body.adm:has(dialog[open]) {
     border-radius: 0;
     background: transparent;
     color: var(--ink);
-    font-size: 15px;
+    font-size: 16px;
 }
 .adm .adm-busca input:focus-visible,
 .adm .adm-busca-tela input:focus-visible {
@@ -293,7 +293,7 @@ body.adm:has(dialog[open]) {
     flex: 1;
     min-width: 0;
     font-size: 18px;
-    font-weight: 650;
+    font-weight: 600;
 }
 .adm .ib,
 .adm .ic {
@@ -385,62 +385,6 @@ body.adm:has(dialog[open]) {
     line-height: 1.4;
     white-space: normal;
 }
-.adm .bp,
-.adm .ac {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    min-height: 44px;
-    padding: 0 16px;
-    border-radius: 10px;
-    font-size: 15px;
-    font-weight: 600;
-    white-space: nowrap;
-}
-.adm .bp {
-    border: 1px solid var(--blue);
-    background: var(--blue);
-    color: #fff;
-}
-.adm .bp:hover {
-    border-color: #1147ab;
-    background: #1147ab;
-    color: #fff;
-}
-.dark .adm .bp {
-    color: #0c1728;
-}
-.dark .adm .bp:hover {
-    border-color: #b8d2ff;
-    background: #b8d2ff;
-    color: #0c1728;
-}
-/* Confirmação destrutiva: vermelho cheio; no escuro o --rs é claro e o texto escurece. */
-.adm .bp.perigo {
-    border-color: var(--rs);
-    background: var(--rs);
-}
-.adm .bp.perigo:hover {
-    border-color: var(--rs);
-    background: var(--rs);
-    filter: brightness(0.9);
-}
-.dark .adm .bp.perigo,
-.dark .adm .bp.perigo:hover {
-    border-color: var(--rs);
-    background: var(--rs);
-    color: #0c1728;
-}
-.adm .ac {
-    border: 1px solid var(--edge);
-    background: var(--paper);
-    color: var(--blue);
-}
-.adm .ac:hover {
-    background: var(--pale);
-    color: var(--blue);
-}
 .adm .nums {
     display: flex;
     flex-wrap: wrap;
@@ -470,7 +414,7 @@ body.adm:has(dialog[open]) {
     border: 0;
     border-radius: 0;
     color: var(--blue);
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 600;
     text-decoration: none;
 }
@@ -482,8 +426,8 @@ body.adm:has(dialog[open]) {
 }
 .adm .big {
     display: block;
-    font-size: 30px;
-    font-weight: 720;
+    font-size: 32px;
+    font-weight: 700;
     letter-spacing: -0.03em;
     line-height: 1.15;
 }
@@ -501,35 +445,9 @@ body.adm:has(dialog[open]) {
     gap: 8px;
     margin-bottom: 20px;
 }
-.adm .adm-filtro {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 44px;
-    padding: 0 14px;
-    border: 1px solid var(--edge);
-    border-radius: 8px;
-    background: var(--paper);
-    color: var(--ink);
-    font-size: 14px;
-    font-weight: 600;
-    white-space: nowrap;
-}
-.adm .adm-filtro b {
+.adm .odPilula b {
     font-weight: 700;
     opacity: 0.8;
-}
-.adm .adm-filtro:hover {
-    background: var(--pale);
-    color: var(--blue);
-}
-.adm .adm-filtro[aria-current] {
-    border-color: var(--blue);
-    background: var(--blue);
-    color: #fff;
-}
-.dark .adm .adm-filtro[aria-current] {
-    color: #0c1728;
 }
 .adm .big.adm-big-m {
     font-size: 22px;
@@ -537,7 +455,7 @@ body.adm:has(dialog[open]) {
 .adm .adm-paginas {
     justify-content: space-between;
 }
-.adm .adm-paginas .ac[aria-disabled] {
+.adm .adm-paginas .odBotao[aria-disabled] {
     color: var(--sub);
     opacity: 0.6;
 }
@@ -564,7 +482,7 @@ body.adm:has(dialog[open]) {
 }
 .adm .adm-nota {
     color: var(--sub);
-    font-size: 15px;
+    font-size: 16px;
 }
 .adm .adm-pedido > .ln {
     border-top: 0;
@@ -642,7 +560,7 @@ body.adm:has(dialog[open]) {
     flex: 1;
     min-width: 0;
     font-size: 18px;
-    font-weight: 650;
+    font-weight: 600;
 }
 .adm .adm-gaveta-topo h2:focus {
     outline: none;
@@ -709,7 +627,7 @@ body.adm:has(dialog[open]) {
     width: 56px;
     height: 56px;
     border-radius: 14px;
-    font-size: 20px;
+    font-size: 18px;
     font-weight: 700;
 }
 .adm .ficha-quem {
@@ -718,7 +636,7 @@ body.adm:has(dialog[open]) {
 }
 .adm .ficha-nome {
     display: block;
-    font-size: 24px;
+    font-size: 22px;
     font-weight: 700;
     letter-spacing: -0.02em;
     overflow-wrap: anywhere;
@@ -767,19 +685,10 @@ body.adm:has(dialog[open]) {
 .adm .ln.ln-botao > svg {
     color: var(--icone);
 }
-.adm .ac.perigo,
-.adm .ac.perigo:hover {
-    color: var(--rs);
-}
-.adm .ac:disabled,
-.adm .bp:disabled {
-    cursor: not-allowed;
-    opacity: 0.55;
-}
 .adm .adm-aviso ul {
     margin: 6px 0 0;
     padding-left: 20px;
-    font-weight: 500;
+    font-weight: 600;
 }
 
 /* Formulários das gavetas: campos empilhados, ajuda cinza, caixas de marcar e motivo */
@@ -804,7 +713,7 @@ body.adm:has(dialog[open]) {
     margin-top: 6px;
     color: var(--sub);
     font-size: 14px;
-    font-weight: 450;
+    font-weight: 400;
 }
 .adm .adm-dois {
     display: flex;
@@ -829,8 +738,8 @@ body.adm:has(dialog[open]) {
     align-items: flex-start;
     gap: 10px;
     padding: 8px 0;
-    font-size: 15px;
-    font-weight: 500;
+    font-size: 16px;
+    font-weight: 600;
 }
 .adm .adm-form .adm-caixa input {
     flex: none;
@@ -869,7 +778,7 @@ body.adm:has(dialog[open]) {
 .adm .adm-form legend {
     padding: 0 6px;
     font-size: 16px;
-    font-weight: 650;
+    font-weight: 600;
 }
 .adm .adm-subtitulo {
     display: block;
@@ -887,7 +796,7 @@ body.adm:has(dialog[open]) {
     margin: 10px 0 2px;
     color: var(--sub);
     font-size: 14px;
-    font-weight: 650;
+    font-weight: 600;
 }
 .adm .adm-linhas {
     display: flex;
@@ -927,7 +836,7 @@ body.adm:has(dialog[open]) {
     flex-direction: column;
     gap: 8px;
 }
-.adm .adm-lista-acoes .ac {
+.adm .adm-lista-acoes .odBotao {
     justify-content: flex-start;
     width: 100%;
     white-space: normal;
@@ -944,7 +853,7 @@ body.adm:has(dialog[open]) {
     padding-top: 16px;
     border-top: 1px solid var(--edge);
 }
-.adm .adm-zona-perigo .ac {
+.adm .adm-zona-perigo .odBotao {
     justify-content: flex-start;
     width: 100%;
     border-color: var(--rs);
@@ -966,7 +875,7 @@ body.adm:has(dialog[open]) {
         padding: 8px 14px;
     }
     .adm .adm-cab h1 {
-        font-size: 20px;
+        font-size: 18px;
     }
     .adm-cab-sub,
     .adm-busca {
@@ -978,7 +887,7 @@ body.adm:has(dialog[open]) {
     .adm .adm-filtros {
         margin-bottom: 16px;
     }
-    .adm .adm-paginas.ln .ac {
+    .adm .adm-paginas.ln .odBotao {
         flex: 1 1 0;
     }
     .adm .adm-paginas .rt {
@@ -1003,7 +912,7 @@ body.adm:has(dialog[open]) {
         white-space: normal;
         overflow-wrap: break-word;
     }
-    .adm .ln .ac {
+    .adm .ln .odBotao {
         flex: 1 1 100%;
     }
     .adm .nums > div {
@@ -1014,7 +923,7 @@ body.adm:has(dialog[open]) {
         padding: 0 16px;
     }
     .adm .big {
-        font-size: 24px;
+        font-size: 22px;
     }
     .adm .adm-gaveta,
     .adm .adm-gaveta.larga {
@@ -1039,8 +948,8 @@ body.adm:has(dialog[open]) {
         padding: 12px 16px 16px;
     }
     .adm .adm-acoes > form,
-    .adm .adm-acoes .bp,
-    .adm .adm-campos .ac {
+    .adm .adm-acoes .odBotao.principal,
+    .adm .adm-campos .odBotao {
         flex: 1 1 100%;
         width: 100%;
     }
@@ -1048,7 +957,7 @@ body.adm:has(dialog[open]) {
         padding: 16px;
     }
     .adm .ficha-nome {
-        font-size: 20px;
+        font-size: 18px;
     }
     .adm .ficha-botoes > *,
     .adm .ficha-saldo-acoes > * {
@@ -1094,7 +1003,7 @@ body.adm:has(dialog[open]) {
     min-height: 44px;
     cursor: pointer;
     align-content: center;
-    font-weight: 650;
+    font-weight: 600;
 }
 .adm .adm-item summary:focus-visible {
     outline: 2px solid var(--blue);
@@ -1212,7 +1121,7 @@ body.adm:has(dialog[open]) {
     min-width: 96px;
     text-align: right;
     color: var(--sub);
-    font-size: 15px;
+    font-size: 16px;
     white-space: nowrap;
 }
 .adm .ln > form {
@@ -1310,7 +1219,7 @@ body.adm:has(dialog[open]) {
 .adm .sistema-mensagens h3 .rt {
     display: inline;
     margin-left: 8px;
-    font-weight: 450;
+    font-weight: 400;
 }
 .adm .sistema-clara {
     margin-left: 16px;
@@ -1325,7 +1234,7 @@ body.adm:has(dialog[open]) {
 /* Erro técnico dentro do aviso: legível, sem competir com a frase que explica. */
 .adm .adm-aviso .sistema-erro {
     margin-top: 6px;
-    font-weight: 500;
+    font-weight: 600;
     overflow-wrap: anywhere;
 }
 
@@ -1372,14 +1281,13 @@ body.adm:has(dialog[open]) {
 .dark .ax { --ax-s1: #338ced; --ax-s2: #e76624; }
 
 
-    margin: 0 0 24px; padding: 24px; border: 1px solid var(--ui-border); border-radius: 10px; background: var(--ui-surface); }
-.ax-heroi { font-size: 48px; font-weight: 650; letter-spacing: -.03em; line-height: 1.1; margin: 8px 0; color: var(--ui-text); }
+.ax-heroi { font-size: 32px; font-weight: 600; letter-spacing: -.03em; line-height: 1.1; margin: 8px 0; color: var(--ui-text); }
 .ax-apoio { font-size: 14px; color: var(--ui-text-muted); max-width: 60ch; }
 
 .ax-dia { margin-bottom: 24px; }
 .ax-dia-resumo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 16px 56px; }
-.ax-dia h2 { font-size: 20px; font-weight: 650; }
-.ax-dia-receita { font-size: 24px; font-weight: 600; margin: 6px 0; }
+.ax-dia h2 { font-size: 18px; font-weight: 600; }
+.ax-dia-receita { font-size: 22px; font-weight: 600; margin: 6px 0; }
 .ax-dia-regra, .ax-dia-pendente { margin-top: 16px; font-size: 14px; color: var(--ui-text-soft); }
 .ax-dia-pendente { color: var(--ui-tint-amber-text); }
 .ax-dia-tabela { margin-top: 12px; overflow-x: auto; }
@@ -1387,9 +1295,9 @@ body.adm:has(dialog[open]) {
 .ax-dia th, .ax-dia td { padding: 8px; text-align: right; border-top: 1px solid var(--ui-border-soft); }
 .ax-dia th:first-child { text-align: left; padding-left: 0; }
 .ax-dia thead th { font-size: 14px; color: var(--ui-text-soft); }
-.ax-dia tbody th { font-weight: 500; }
+.ax-dia tbody th { font-weight: 600; }
 .ax-dia td { white-space: nowrap; }
-.ax-dia tfoot { font-weight: 650; }
+.ax-dia tfoot { font-weight: 600; }
 @media (max-width: 639px) {
     .ax-dia th, .ax-dia td { padding: 8px 4px; }
     .ax-dia table { font-size: 14px; }
@@ -1400,7 +1308,7 @@ body.adm:has(dialog[open]) {
     border-radius: 10px; background: var(--ui-surface); }
 .ax-segmento-rotulo { font-size: 14px; color: var(--ui-text-muted); padding: 0 8px 0 6px; }
 .ax-segmento a, .ax-segmento-off { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 7px;
-    font-size: 15px; font-weight: 550; color: var(--ui-text-soft); text-decoration: none; white-space: nowrap; }
+    font-size: 16px; font-weight: 600; color: var(--ui-text-soft); text-decoration: none; white-space: nowrap; }
 .ax-segmento a:hover { background: var(--ui-surface-muted); color: var(--ui-text); }
 .ax-segmento a:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 .ax-segmento a[aria-current] { background: var(--ui-action-solido); color: #fff; }
@@ -1410,7 +1318,7 @@ body.adm:has(dialog[open]) {
 
 .ax-variacao { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 14px; }
 .ax-variacao > svg, .ax-variacao > span[aria-hidden] { color: inherit; }
-.ax-variacao--alta, .ax-variacao--queda, .ax-variacao--neutro { font-weight: 650; }
+.ax-variacao--alta, .ax-variacao--queda, .ax-variacao--neutro { font-weight: 600; }
 .ax-variacao--alta { color: var(--ax-alta); }
 .ax-variacao--queda { color: var(--ax-queda); }
 .ax-variacao--neutro { color: var(--ui-text-soft); }
@@ -1419,7 +1327,7 @@ body.adm:has(dialog[open]) {
 .ax-graficos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .ax-grafico { margin: 0; min-width: 0; border: 1px solid var(--ui-border); border-radius: 10px; background: var(--ui-surface); padding: 20px; }
 .ax-grafico-cabeca { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 20px; margin-bottom: 20px; }
-.ax-grafico h3 { font-size: 16px; font-weight: 650; color: var(--ui-text); }
+.ax-grafico h3 { font-size: 16px; font-weight: 600; color: var(--ui-text); }
 .ax-grafico figcaption p { font-size: 14px; color: var(--ui-text-muted); margin-top: 2px; }
 .ax-legenda { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 14px; color: var(--ui-text-soft); list-style: none; margin: 0; padding: 0; }
 .ax-legenda li { display: inline-flex; align-items: center; gap: 6px; }
@@ -1430,7 +1338,7 @@ body.adm:has(dialog[open]) {
 .ax-plot { display: grid; grid-template-columns: 40px minmax(0, 1fr); grid-template-rows: 220px auto; column-gap: 10px; }
 .ax-plot--reais { grid-template-columns: 72px minmax(0, 1fr); }
 .ax-eixo-y { position: relative; }
-.ax-eixo-y span { position: absolute; right: 0; transform: translateY(50%); font-size: 13px; line-height: 1; color: var(--ui-text-muted);
+.ax-eixo-y span { position: absolute; right: 0; transform: translateY(50%); font-size: 14px; line-height: 1; color: var(--ui-text-muted);
     font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ax-area { position: relative; border-radius: 4px; }
 .ax-area:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 4px; }
@@ -1446,7 +1354,7 @@ body.adm:has(dialog[open]) {
 .ax-coluna--parcial .ax-barra { opacity: .5; }
 .ax-vazio { position: absolute; inset: 0; display: grid; place-items: center; font-size: 14px; color: var(--ui-text-muted); pointer-events: none; }
 .ax-eixo-x { grid-column: 2; position: relative; height: 28px; }
-.ax-eixo-x span { position: absolute; top: 8px; transform: translateX(-50%); font-size: 13px; color: var(--ui-text-muted);
+.ax-eixo-x span { position: absolute; top: 8px; transform: translateX(-50%); font-size: 14px; color: var(--ui-text-muted);
     font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 .ax-dica { position: absolute; top: 0; z-index: 5; min-width: 168px; max-width: 240px; padding: 10px 12px; border-radius: 8px;
@@ -1454,14 +1362,14 @@ body.adm:has(dialog[open]) {
     font-size: 14px; color: var(--ui-text-soft); pointer-events: none; }
 .ax-dica[hidden] { display: none; }
 .ax-dica-titulo { color: var(--ui-text-muted); margin-bottom: 4px; }
-.ax-dica-total { font-size: 18px; font-weight: 650; color: var(--ui-text); font-variant-numeric: tabular-nums; }
+.ax-dica-total { font-size: 18px; font-weight: 600; color: var(--ui-text); font-variant-numeric: tabular-nums; }
 .ax-dica-linha { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
 .ax-dica-linha i { width: 12px; height: 2px; border-radius: 1px; flex: none; }
-.ax-dica-linha b { font-weight: 650; color: var(--ui-text); font-variant-numeric: tabular-nums; }
+.ax-dica-linha b { font-weight: 600; color: var(--ui-text); font-variant-numeric: tabular-nums; }
 .ax-dica-extra { margin-top: 6px; color: var(--ui-text-muted); }
 
 .ax-tabela { margin-top: 12px; border-top: 1px solid var(--ui-border-soft); }
-.ax-tabela summary { display: flex; align-items: center; min-height: 44px; font-size: 14px; font-weight: 550; color: var(--ui-action); cursor: pointer; }
+.ax-tabela summary { display: flex; align-items: center; min-height: 44px; font-size: 14px; font-weight: 600; color: var(--ui-action); cursor: pointer; }
 .ax-tabela summary:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; border-radius: 4px; }
 .ax-tabela-rolagem { max-height: 320px; overflow: auto; }
 .ax-tabela table { width: 100%; border-collapse: collapse; font-size: 14px; }
@@ -1474,7 +1382,7 @@ body.adm:has(dialog[open]) {
 
 @media (max-width: 1023px) { .ax-graficos { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 639px) {
-    .ax-heroi { font-size: 40px; }
+    .ax-heroi { font-size: 32px; }
     .ax-grafico { padding: 14px; }
     .ax-plot { grid-template-rows: 180px auto; }
     .ax-eixo-x .ax-x--alt { display: none; }

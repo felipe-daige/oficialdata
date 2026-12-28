@@ -9,9 +9,9 @@
 @endphp
 @component('admin.partials.gaveta', ['id' => 'comparativo', 'parametros' => ['dias', 'user'], 'titulo' => 'Comparar planos', 'icone' => 'estrela', 'larga' => true])
     <p class="adm-nota">Quanto cada cliente pagaria em cada plano pelas consultas que realmente fez, com os preços de hoje. O cartão é o que o cliente veria.</p>
-    <nav class="adm-filtros" aria-label="Período">
+    <nav class="adm-filtros odPilulas" aria-label="Período">
         @foreach ($periodos as $p)
-            <a class="adm-filtro" href="{{ route('app.admin.ofertas', ['gaveta' => 'comparativo', 'dias' => $p]) }}" @if ($p === $dias) aria-current="page" @endif>{{ $p }} dias</a>
+            <a class="odPilula" href="{{ route('app.admin.ofertas', ['gaveta' => 'comparativo', 'dias' => $p]) }}" @if ($p === $dias) aria-current="page" @endif>{{ $p }} dias</a>
         @endforeach
     </nav>
 
@@ -108,6 +108,6 @@
         @endforelse
     </section>
     @slot('rodape')
-        <button type="button" class="ac" data-fechar>Fechar</button>
+        <button type="button" class="odBotao" data-fechar>Fechar</button>
     @endslot
 @endcomponent

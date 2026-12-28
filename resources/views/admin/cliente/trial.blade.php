@@ -25,7 +25,7 @@
         @include('admin.cliente.motivo', ['gaveta' => 'trial'])
     </form>
     @slot('rodape')
-        <button type="button" class="ac" data-fechar>Cancelar</button>
-        <button type="submit" class="bp" form="form-trial">Salvar trial</button>
+        <button type="button" class="odBotao" data-fechar>Cancelar</button>
+        <button type="submit" class="odBotao principal" form="form-trial">Salvar trial</button>
     @endslot
 @endcomponent
