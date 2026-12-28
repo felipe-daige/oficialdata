@@ -24,6 +24,10 @@ tags: [plataforma, design-system]
 
 O cartão de identificação termina em abas de vista. As pílulas com o rótulo **Mostrar** ficam junto à busca e filtram o conteúdo da aba Ficha. **Completar Ficha** usa o botão principal, com a estimativa de cota em `.odBotaoPreco`. A cotação na gaveta confirma o consumo. No celular, o mesmo botão vai para a barra fixa e **Nova Consulta** passa para **Mais Ações**.
 
+### Pessoas
+
+O campo único (60 px, 56 no celular) busca nas fichas. Um CPF ou CNPJ novo vira o cartão tracejado com **Investigar**, o único principal da tela, e Enter abre a ficha que já existe. A faixa **Sua Empresa** vem antes da grade, com Na Receita, Certidões, Processos e Acompanhando; ela conta e filtra como as outras fichas. A grade usa colunas de 340 px no mínimo, e todo cartão tem a mesma largura e altura: nome em uma linha, duas linhas de achados reservadas e rodapé fixo com data, casos e Abrir Ficha. Um selo só por cartão (Novidades vence Descoberta). Achado de um órgão leva `.odLogo` de 24 px; o que junta fontes (Processos, Certidões, Nada Consta) leva ícone. O servidor manda o texto curto (`ListaCasosEstudio::cartoesPessoas`), sem número inventado. No celular o achado é texto com ícone, só o alerta tem fundo âmbar, e a novidade vira número no avatar. As pílulas de tipo têm ícone; Todas, não (`tests/Browser/estudio-pessoas.mjs`).
+
 ## Linhas de Dado, Cartões e Chips do Estúdio
 
 - [x] Em 27/12/2026, o Resumo do Caso passou a usar os três formatos de `public/css/estudio-base.css`.

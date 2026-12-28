@@ -103,6 +103,9 @@ it('separa os títulos novos e a validade, sem trocar a data do protesto por out
         ->assertDontSee('02/12/2026')->assertSee('Certidão Trabalhista Vencendo')->assertSee('27/12/2026');
     expect($res->viewData('avisos')->pluck('titulo')->countBy()->all())
         ->toMatchArray(['Protesto Novo' => 2, 'Certidão Trabalhista Vencendo' => 1]);
+    $porDocumento = fn () => app(\App\Services\Monitoramento\MonitoramentoEstudio::class)
+        ->porDocumento($this->admin->id)[$this->alvo->documento]['novidades'];
+    expect($porDocumento())->toBe(3);
     $avisos = $res->viewData('avisos');
     $aviso = $avisos->firstWhere('titulo', 'Protesto Novo');
     $url = URL::signedRoute('app.monitoramento.assinatura.visto', [$this->assinatura->id, $aviso['id']], absolute: false);
@@ -110,6 +113,7 @@ it('separa os títulos novos e a validade, sem trocar a data do protesto por out
     $this->postJson($url)->assertOk();
     $this->postJson($url)->assertOk();
     $this->assertDatabaseCount('monitoramento_leituras', 1);
+    expect($porDocumento())->toBe(2);
     ($this->ciclo)($dados);
     $res = $this->get($this->pagina)->assertOk()->assertDontSee($url);
     expect($res->viewData('avisos'))->toHaveCount(2)
@@ -117,6 +121,7 @@ it('separa os títulos novos e a validade, sem trocar a data do protesto por out
     foreach ($res->viewData('avisos') as $outro) {
         $this->postJson(URL::signedRoute('app.monitoramento.assinatura.visto', [$this->assinatura->id, $outro['id']], absolute: false))->assertOk();
     }
+    expect($porDocumento())->toBe(0);
     $this->get($this->pagina)->assertViewHas('comAviso', 0)->assertDontSee('data-visto=')->assertSee('Nada Novo por Enquanto')
         ->assertSee('Protestado em 18/12/2026')->assertSee('Data Não Informada pela Fonte')
         ->assertSee('Vence em 5 Dias')->assertSee('Sem Mudança')->assertSee('Histórico');

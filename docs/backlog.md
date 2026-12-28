@@ -2812,3 +2812,5 @@ tags: [backlog]
 - [x] 26/12/2026. Resultado da consulta na gaveta do Estúdio, com visão do lote, recorte por pessoa, cobertura e atualização de fontes pendentes. [Registro](produtos/investigacao/README.md#log-de-progresso).
 
 - [x] 27/12/2026 | Estúdio. Ficha da Pessoa no Padrão do Sistema.
+
+- [x] 27/12/2026 | Estúdio. Pessoas com a faixa Sua Empresa e o filtro de novidades.

@@ -321,8 +321,9 @@ try {
                     pessoas: [], fichas: [], pistas: [], historico: [], layout: {}, revisao: 0,
                 } });
             }
+            // O CPF exato de quem já tem ficha volta com ficha_exata, e Enter abre a ficha.
             if (path.endsWith("/lista") && searchParams.get("modo") === "lista" && searchParams.get("q") === "529.982.247-25")
-                return route.fulfill({ json: { pessoas: [], paginas: 1 } });
+                return route.fulfill({ json: { pessoas: [responses.lista.pessoas[0]], paginas: 1, ficha_exata: 1 } });
             if (path.endsWith("/lista") && searchParams.get("modo") === "seletor" && searchParams.get("q") === root.documento)
                 return route.fulfill({ json: { pessoas: [], paginas: 1 } });
             // Prévia da gaveta única sem busca paga disponível: o nome fica para digitar.
@@ -821,136 +822,41 @@ try {
             assert.ok(await p.isVisible("#studioHeading .studioHome"));
             assert.ok(await p.locator("#studioHeading h1").evaluate(el =>
                 parseFloat(getComputedStyle(el).fontSize) <= 16 && el.scrollWidth <= el.clientWidth));
-            const createPerson = p.locator('#studioActions [aria-label="Adicionar Alvo"]');
-            assert.ok(await createPerson.isVisible());
-            const previews = await p.locator("[data-row] .stack").allTextContents();
-            assert.deepEqual(previews, [
-                root.rotulo + "CPF 529.982.247-25",
-                "Empresa Exemplo LTDACNPJ 04.252.011/0001-10",
-                "Bia TesteCPF 111.444.777-35",
-                "Caio TesteCPF 123.456.789-09",
+            assert.equal(await p.getByRole("button", { name: "Adicionar Alvo" }).count(), 0);
+            assert.deepEqual(await p.locator("[data-row] .pessoaIdentidade b").allTextContents(), [
+                root.rotulo, "EMPRESA exemplo LTDA", "Bia Teste", "Caio Teste",
             ]);
-            const origemPessoa = p.locator('[data-row="4"] .place').first();
-            assert.equal(await origemPessoa.textContent(), "Titular Indicado, Titular do Telefone");
-            assert.equal(await origemPessoa.getAttribute("title"), "Titular Indicado, Titular do Telefone");
             await avatar('[data-row="1"]', "PF");
             await avatar('[data-row="2"]', "PJ");
             await capture("pessoas-" + theme);
-            const beforeRegistration = registrations.length;
-            await createPerson.click();
-            const doc = p.locator(".gaveta #alvoValor");
-            const name = p.locator('.gaveta [data-campo="nome"]');
-            const add = p.locator(".gaveta .alvoPrincipal");
-            assert.ok(await doc.evaluate(el => document.activeElement === el));
-            await p.locator(".gaveta[open]").evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
-            // O CPF dispara a prévia, que redesenha os campos. O nome é medido depois dela.
-            const previa = p.waitForResponse(r => new URL(r.url()).pathname === "/app/investigacao/estudio/alvos/previa");
-            await doc.fill(root.documento);
-            await previa;
-            await p.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
-            await name.focus();
-            await capture("nova-pessoa-" + theme);
-            if (width === 390) {
-                // O teclado pode encurtar só o viewport visual e deslocar a página para cima.
-                assert.ok(await name.evaluate(field => {
-                    const vv = window.visualViewport;
-                    const drawer = field.closest("dialog");
-                    const rect = selector => drawer.querySelector(selector).getBoundingClientRect();
-                    try {
-                        Object.defineProperties(vv, {
-                            height: { configurable: true, value: 275 },
-                            offsetTop: { configurable: true, value: 28 },
-                        });
-                        vv.dispatchEvent(new Event("resize"));
-                        const body = rect(".corpo");
-                        const input = field.getBoundingClientRect();
-                        const save = rect(".alvoPrincipal");
-                        return drawer.getBoundingClientRect().top === 28 && input.top >= body.top && input.bottom <= body.bottom
-                            && save.bottom <= 303 && save.height >= 44 && rect(".gt .round:not([hidden])").width >= 44;
-                    } finally {
-                        delete vv.height;
-                        delete vv.offsetTop;
-                        vv.dispatchEvent(new Event("resize"));
-                    }
-                }));
-                await p.setViewportSize({ width: 667, height: 320 });
-                await p.waitForFunction(() => document.querySelector(".alvoPrincipal").getBoundingClientRect().bottom <= innerHeight);
-                await capture("nova-pessoa-horizontal-" + theme);
-                await p.setViewportSize({ width, height: 844 });
-                await p.waitForFunction(() => document.querySelector(".gaveta[open]").getBoundingClientRect().bottom === innerHeight);
-            }
-            await doc.fill("11111111111");
-            assert.equal(await doc.getAttribute("aria-invalid"), "true");
-            assert.ok(await add.isDisabled());
-            assert.equal(registrations.length, beforeRegistration);
-            await doc.fill("04252011000110");
-            await doc.blur();
-            assert.equal(await doc.inputValue(), "04.252.011/0001-10");
-            assert.equal(await name.count(), 0);
-            await doc.fill(root.documento);
-            await name.fill("Inválido");
-            await add.click();
-            await p.waitForSelector(".alvoErros:has-text('Confira o documento.')");
-            assert.equal(await name.inputValue(), "Inválido");
-            assert.ok(await add.isEnabled());
-            await p.keyboard.press("Escape");
-            await doc.waitFor({ state: "hidden" });
-            assert.ok(await createPerson.evaluate(el => document.activeElement === el));
             await p.locator("#results od-paginacao select").selectOption("2");
             await p.waitForSelector('#results od-paginacao[pagina="2"]');
             const row = p.locator('[data-row="3"]');
             assert.equal(await p.locator(".pessoaLinha").filter({ has: row }).locator(".pessoaSemCaso").innerText(), "Sem caso");
-            for (const field of [row.locator("b"), row.locator(".place")]) {
-                if (!(await field.isVisible())) continue;
-                assert.ok(await field.evaluate((el) => {
-                    const original = el.textContent;
-                    el.textContent = original.repeat(30);
-                    const style = getComputedStyle(el);
-                    const clipped = el.scrollWidth > el.clientWidth && style.textOverflow === "ellipsis"
-                        && style.whiteSpace === "nowrap" && style.overflow === "hidden";
-                    el.textContent = original;
-                    return clipped;
-                }));
-            }
+            assert.ok(await row.locator("b").evaluate(el => el.scrollWidth <= el.clientWidth + 1));
             if (width < 756) {
-                await p.selectOption("#mobileFilter", "PF");
+                const filtro = p.locator('[data-act="peopleType:PF"]');
+                await filtro.click();
                 await p.waitForSelector("[data-row]");
-                assert.ok(await p.locator("#mobileFilter").evaluate(select => {
-                    const available = select.clientWidth;
-                    select.style.maxWidth = "none";
-                    const needed = select.clientWidth;
-                    select.style.removeProperty("max-width");
-                    return needed <= available && parseFloat(getComputedStyle(select).fontSize) >= 16;
-                }));
                 if (width === 320) {
                     await p.fill("#search", "Bia");
                     await p.setViewportSize({ width: 667, height: 320 });
-                    await p.waitForSelector('#search[placeholder="Buscar pessoas"]');
                     await p.setViewportSize({ width, height: 690 });
-                    await p.waitForSelector('#search[placeholder="Buscar"]');
-                    assert.equal(await p.inputValue("#mobileFilter"), "PF");
+                    assert.equal(await filtro.getAttribute("aria-pressed"), "true");
                     assert.equal(await p.inputValue("#search"), "Bia");
                     await p.fill("#search", "");
                 }
-                await p.selectOption("#mobileFilter", "");
-                await p.waitForSelector("[data-row]");
+                await p.locator('[data-act="peopleType:"]').click();
             }
+            await p.fill("#search", "987.654.321-00");
+            await p.getByRole("button", { name: "Investigar", exact: true }).click();
+            await p.locator(".gaveta[open]").waitFor();
+            await p.keyboard.press("Escape");
+            // A gaveta é modal até terminar de fechar: digitar antes cairia nela.
+            await p.locator(".gaveta[open]").waitFor({ state: "detached" });
             await p.fill("#search", root.documento);
-            await p.click("#results [data-act=newPerson]");
-            assert.equal(await doc.inputValue(), "529.982.247-25");
-            await p.waitForSelector('.gaveta [data-campo="nome"]:focus');
-            await p.click('.gaveta [data-a="close"]');
-            await p.waitForSelector("#results [data-act=newPerson]:focus");
-            await p.keyboard.press("Enter");
-            await p.waitForSelector('.gaveta [data-campo="nome"]:focus');
-            await name.fill(root.rotulo);
-            await p.waitForSelector(".alvoPrincipal:enabled");
-            await name.press("Enter");
-            await p.getByRole("button", { name: "Abrir a Ficha", exact: true }).click();
-            await p.waitForSelector(".pfIdentity");
-            assert.ok(p.url().endsWith("#perfil/1"));
-            assert.equal(registrations.length, beforeRegistration + 2);
-            assert.deepEqual(registrations.at(-1), { valor: root.documento, tipo: "cpf", nome: root.rotulo });
+            await p.locator("#search").press("Enter");
+            await p.locator(".pfIdentity").waitFor();
             await p.click('#studioHeading [href="#pessoas"]');
             assert.equal(await p.inputValue("#search"), "529.982.247-25");
             await p.fill("#search", "");

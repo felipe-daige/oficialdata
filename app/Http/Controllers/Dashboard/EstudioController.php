@@ -45,6 +45,7 @@ use App\Support\Uf;
 use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -180,9 +181,42 @@ class EstudioController
         $u = $this->conta();
         $modo = $request->input('modo');
         // Sem modo, conservar a resposta conjunta para os clientes anteriores.
-        $dados = $modo === 'casos' ? [] : $this->listarPessoas($request, $u);
+        $cartoes = $modo === 'lista' && $request->boolean('cartoes');
+        $monitoradas = $cartoes ? app(MonitoramentoEstudio::class)->porDocumento($u) : [];
+        $propria = $cartoes ? $this->fichaPropria($u) : null;
+        $novidades = array_map('strval', array_keys(array_filter($monitoradas, fn (array $m) => $m['novidades'] > 0)));
+        $dados = $modo === 'casos' ? [] : $this->listarPessoas($request, $u, $propria, $novidades);
+        if ($cartoes) {
+            $pessoas = $dados['pessoas']->concat($dados['sua_empresa'] ? [$propria] : []);
+            $resumos = app(ListaCasosEstudio::class)->cartoesPessoas(app(AccountContext::class)->owner(),
+                $pessoas->pluck('documento')->unique()->values()->all());
+            $catalogo = app(CatalogoFontesAvulsas::class);
+            $marcas = [];
+            foreach ($pessoas as $pessoa) {
+                $cartao = $resumos[$pessoa->documento] ?? [];
+                $pessoa->achados = array_map(function (array $achado) use (&$marcas, $catalogo) {
+                    $marca = isset($achado['chave']) ? $marcas[$achado['chave']] ??= $this->marcaFonte($catalogo, $achado['chave']) : null;
+
+                    return $achado + ($marca['logo'] ?? null ? ['marca' => $marca] : []);
+                }, $cartao['achados'] ?? []);
+                $pessoa->novidades = $monitoradas[$pessoa->documento]['novidades'] ?? 0;
+                // A origem grava em UTC. O cliente mostra a hora em São Paulo.
+                $pessoa->ultima = $pessoa->ultima ? Carbon::parse($pessoa->ultima, 'UTC')->toIso8601String() : null;
+                if ($pessoa === $propria) {
+                    $pessoa->ultima = $cartao['atualizada'] ?? null;
+                    $pessoa->acompanhando_desde = $monitoradas[$pessoa->documento]['desde'] ?? null;
+                    foreach (['receita', 'certidoes', 'processos'] as $campo) {
+                        $pessoa->{$campo} = $cartao[$campo] ?? null;
+                    }
+                }
+            }
+            $documento = Documento::normalizar(mb_substr($request->string('q')->toString(), 0, 100));
+            $dados['ficha_exata'] = Documento::valido($documento)
+                ? DB::table('pessoas')->where('user_id', $u)->where('documento', $documento)->value('id')
+                : null;
+        }
         if ($modo === 'lista' && $request->boolean('outros_alvos') && ! $request->filled('tipo')) {
-            $dados['outros_alvos'] = AlvosSemDocumento::listar($u, busca: $request->string('q')->toString());
+            $dados['outros_alvos'] = AlvosSemDocumento::listar($u, busca: $request->string('q')->toString(), semDono: true);
         }
         if (! in_array($modo, ['lista', 'seletor'], true)) {
             $dados += $this->listarCasos($request, $u);
@@ -191,15 +225,37 @@ class EstudioController
         return response()->json($dados)->header('Cache-Control', 'private, no-store');
     }
 
-    private function listarPessoas(Request $request, int $u): array
+    private function fichaPropria(int $conta): ?object
+    {
+        $dono = app(AccountContext::class)->owner();
+        $documento = Documento::normalizar($dono->cnpj);
+        if (! Documento::valido($documento)) {
+            $documento = Documento::normalizar($dono->cpf);
+        }
+        $ficha = DB::table('pessoas')->where('user_id', $conta)->where(fn ($q) => $q
+            ->where('propria', true)->when(Documento::valido($documento), fn ($q) => $q->orWhere('documento', $documento)))
+            ->orderByRaw('case when documento = ? then 0 else 1 end', [$documento])
+            ->orderByDesc('id')->first(['id', 'nome', 'documento', 'created_at as ultima']);
+        if ($ficha || ! Documento::valido($documento)) {
+            return $ficha;
+        }
+
+        return (object) ['id' => null, 'nome' => $dono->name, 'documento' => $documento, 'ultima' => null];
+    }
+
+    /** Sua Empresa fica fora da página e vai à parte, mas conta e filtra como as outras fichas. */
+    private function listarPessoas(Request $request, int $u, ?object $propria = null, array $novidades = []): array
     {
         $q = mb_substr(trim($request->string('q')->toString()), 0, 100);
         $seletor = $request->input('modo') === 'seletor';
         $tamanho = $seletor ? 5 : 40;
         $pagina = Paginator::resolveCurrentPage();
         $porTipo = in_array($request->tipo, ['PF', 'PJ'], true);
+        $cartoes = ! $seletor && $request->boolean('cartoes');
         $base = DB::table('pessoa_origens as o')->where('o.user_id', $u)
-            ->when($q !== '' || $porTipo, fn ($b) => $b->join('pessoas as p', 'p.id', '=', 'o.pessoa_id'))
+            ->when($propria?->id !== null, fn ($b) => $b->where('o.pessoa_id', '<>', $propria->id))
+            ->when($q !== '' || $porTipo || $cartoes || $request->tipo === 'novidades', fn ($b) => $b
+                ->join('pessoas as p', 'p.id', '=', 'o.pessoa_id')->where('p.user_id', $u))
             ->when($q !== '', function ($b) use ($q) {
                 $b->leftJoin('investigacoes as i', 'o.investigacao_id', '=', 'i.id')
                     ->where(function ($b) use ($q) {
@@ -211,7 +267,29 @@ class EstudioController
                             $b->orWhere('p.documento', 'like', "%$doc%");
                         }
                     });
-            })
+            });
+        $contagens = [];
+        if ($cartoes) {
+            $contagens = (array) (clone $base)->selectRaw('count(distinct o.pessoa_id) as todas,
+                count(distinct o.pessoa_id) filter (where length(p.documento) = 11) as "PF",
+                count(distinct o.pessoa_id) filter (where length(p.documento) = 14) as "PJ"')->first();
+            $contagens['novidades'] = $novidades === [] ? 0
+                : (clone $base)->whereIn('p.documento', $novidades)->distinct()->count('o.pessoa_id');
+            $contagens = array_map('intval', $contagens);
+        }
+        $tipo = $propria ? (strlen($propria->documento) === 11 ? 'PF' : 'PJ') : null;
+        $novaPropria = $propria && in_array($propria->documento, $novidades, true);
+        $empresa = $propria && ($q === '' || mb_stripos((string) $propria->nome, $q) !== false
+            || (($doc = preg_replace('/[.\/\s-]/', '', strtoupper($q))) !== '' && str_contains($propria->documento, $doc)));
+        if ($cartoes && $empresa) {
+            $contagens['todas']++;
+            $contagens[$tipo]++;
+            $contagens['novidades'] += (int) $novaPropria;
+        }
+        $empresa = $empresa && match ($request->tipo) {
+            'PF', 'PJ' => $request->tipo === $tipo, 'novidades' => $novaPropria, 'rede' => false, default => true,
+        };
+        $base->when($request->tipo === 'novidades', fn ($b) => $b->whereIn('p.documento', $novidades))
             ->when($porTipo, fn ($b) => $b->whereRaw('length(p.documento)=?', [$request->tipo === 'PF' ? 11 : 14]))
             ->when($request->tipo === 'rede', fn ($b) => $b->where('o.tipo', 'vinculo'));
 
@@ -239,7 +317,10 @@ class EstudioController
         }
         $paginas = max(1, (int) ceil($total / $tamanho));
 
-        return ['pessoas' => $pessoas, 'paginas' => $paginas, 'mais' => $pagina < $paginas];
+        return ['pessoas' => $pessoas, 'paginas' => $paginas, 'mais' => $pagina < $paginas] + ($cartoes ? [
+            'total_pessoas' => (int) $total + (int) $empresa, 'contagens' => $contagens,
+            'sua_empresa' => $empresa && $pagina === 1 ? $propria : null,
+        ] : []);
     }
 
     /** Os casos em que a ficha está. A ordem das colunas fica com quem lê. */

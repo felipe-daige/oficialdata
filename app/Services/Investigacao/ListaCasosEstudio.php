@@ -6,9 +6,11 @@ use App\Models\ConsultaLote;
 use App\Models\User;
 use App\Services\Consultas\CaminhoDiretoResolver;
 use App\Services\Consultas\HistoricoPorIdentificador;
+use App\Support\Estudio\FamiliaEstudio;
 use App\Support\NomeFonte;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -127,6 +129,112 @@ final class ListaCasosEstudio
     }
 
     /**
+     * O cartão de cada ficha em Pessoas, pela mesma leitura dos Casos: até três achados em texto curto (o que
+     * pede atenção primeiro) e, para Sua Empresa, a situação na Receita, certidões e processos.
+     */
+    public function cartoesPessoas(User $user, array $documentos): array
+    {
+        if ($documentos === []) {
+            return [];
+        }
+
+        return collect($this->raizes($user, $documentos, detalhe: true))->map(function (array $raiz) {
+            $fontes = collect($raiz['fontes'] ?? []);
+            $familias = $fontes->groupBy(fn (array $f) => FamiliaEstudio::daFonte($f['chave']) ?? $f['chave']);
+            $certidoes = $familias->get('certidoes', collect());
+            $processos = $familias->has('processos') ? self::processos($familias['processos']) : false;
+
+            return [
+                'achados' => $this->achadosDoCartao($familias),
+                'receita' => is_string($raiz['receita'] ?? null) ? $raiz['receita'] : null,
+                'certidoes' => $certidoes->isEmpty() ? null : ($certidoes->contains(self::pendente(...)) ? 'Com Pendência' : 'Em Dia'),
+                'processos' => match ($processos) {
+                    false => null, 0 => 'Nenhum', null => 'Encontrados', default => self::contagem($processos, 'Processo'),
+                },
+                'atualizada' => $fontes->first()['data'] ?? null,
+            ];
+        })->all();
+    }
+
+    /** Texto curto, sem número inventado: o cartão tem altura fixa e o detalhe fica na ficha. */
+    private function achadosDoCartao(SupportCollection $familias): array
+    {
+        $identidade = ['cadastro_pf', 'cadastro_local', 'renda_presumida'];
+        $achados = collect();
+        $negativas = 0;
+        foreach ($familias as $familia => $fontes) {
+            if (in_array($familia, ['localizar', 'credito', 'certidoes', ...$identidade], true)) {
+                continue;
+            }
+            $negativas += $fontes->where('achou', false)->count();
+            if ($familia === 'processos') {
+                $n = self::processos($fontes);
+                if ($n !== 0) {
+                    $achados->push(['texto' => $n === null ? 'Processos Encontrados' : self::contagem($n, 'Processo'), 'icone' => 'processo', 'alerta' => false]);
+                }
+
+                continue;
+            }
+            foreach ($fontes->where('achou', true) as $fonte) {
+                $chave = $fonte['chave'];
+                $n = is_numeric($fonte['total'] ?? null) && $fonte['total'] > 0 ? (int) $fonte['total'] : null;
+                $grupo = $familia === 'rural' ? 'rural' : $chave;
+                if ($achados->contains('grupo', $grupo)) {
+                    continue;
+                }
+                $achados->push(['grupo' => $grupo, 'chave' => $chave, 'texto' => match (true) {
+                    $chave === 'protestos' => self::contagem($n, 'Protesto'),
+                    $chave === 'cadastro' => self::contagem($n, 'Sócio', sem: 'Quadro de Sócios'),
+                    $chave === 'participacao_societaria' => self::contagem($n, 'Empresa', sem: 'Participação Societária'),
+                    $chave === 'pesquisa_previa_bens' => self::contagem($n, 'Imóvel', 'Imóveis', 'Indício de Imóvel'),
+                    $familia === 'rural' => self::contagem($n, 'Imóvel Rural', 'Imóveis Rurais'),
+                    $chave === 'falencias' => 'Falência',
+                    str_contains($chave, 'cadin') => 'No Cadin',
+                    $familia === 'dividas' => 'Dívida Ativa',
+                    default => Str::limit(NomeFonte::de($chave), 30),
+                }, 'alerta' => $familia === 'dividas'
+                    || (bool) preg_match('/^(ibama|ceis|cnep|cepim|ceaf|cnj_improbidade|trabalho_escravo|mte_|ofac|onu_|icij)/', $chave)]);
+            }
+        }
+        $certidoes = $familias->get('certidoes', collect());
+        if ($certidoes->isNotEmpty()) {
+            $pendente = $certidoes->contains(self::pendente(...));
+            $achados->push(['texto' => $pendente ? 'Certidão com Pendência' : 'Certidões em Dia', 'icone' => 'certificate', 'alerta' => $pendente]);
+        }
+        $chaves = $familias->collapse()->pluck('chave');
+        if ($achados->isEmpty() && $chaves->isNotEmpty() && $chaves->diff(['cadastro', ...$identidade])->isEmpty()) {
+            return [['texto' => 'Só o Cadastro', 'chave' => $chaves->first(), 'alerta' => false]];
+        }
+        if ($negativas && $achados->count() < 3) {
+            $achados->push(['texto' => 'Nada Consta em '.$negativas, 'icone' => 'check', 'alerta' => false]);
+        }
+
+        return $achados->sortByDesc('alerta')->take(3)->map(fn ($a) => array_diff_key($a, ['grupo' => true]))->values()->all();
+    }
+
+    /** 0 quando nada consta e null quando achou sem total. A busca nacional já reúne os tribunais. */
+    private static function processos(SupportCollection $fontes): ?int
+    {
+        $achou = $fontes->where('achou', true);
+        if ($achou->isEmpty()) {
+            return 0;
+        }
+        $contadas = $achou->where('chave', 'busca_processual_nacional')->whenEmpty(fn () => $achou);
+
+        return $contadas->every(fn ($f) => is_numeric($f['total'] ?? null)) ? max(1, (int) $contadas->sum('total')) : null;
+    }
+
+    private static function pendente(array $certidao): bool
+    {
+        return $certidao['achou'] && (bool) preg_match('/positiva(?! com efeito)|irregular/iu', (string) $certidao['resumo']);
+    }
+
+    private static function contagem(?int $n, string $um, ?string $varios = null, ?string $sem = null): string
+    {
+        return $n === null ? ($sem ?? $um) : $n.' '.($n === 1 ? $um : ($varios ?? $um.'s'));
+    }
+
+    /**
      * A coluna `busca` da leitura das prévias: o primeiro campo de um resultado que casa com o termo, entre
      * endereço, empresa, CNPJ, placa, número de processo e matrícula. Cada forma do termo liga só o que ela
      * pode ser: texto procura endereço e empresa; número procura CNPJ, processo e matrícula; placa, placa.
@@ -197,7 +305,7 @@ final class ListaCasosEstudio
         return [strtr($consulta, [':chaves' => "'".implode("', '", $chaves)."'", ':condicoes' => implode(' or ', $sql)]), $valores];
     }
 
-    private function raizes(User $user, array $docs, ?array $busca = null): array
+    private function raizes(User $user, array $docs, ?array $busca = null, bool $detalhe = false): array
     {
         $doc = HistoricoPorIdentificador::documentoEstudio();
         $linhas = $this->historico->resultadosEstudio($user)
@@ -222,6 +330,10 @@ final class ListaCasosEstudio
             $previas = $this->fichas->previasConsulta($user->id, $linha, paraCasos: true);
             foreach ($previas as $previa) {
                 $chave = self::chaveVendida($previa['chave']);
+                if (in_array($chave, ['cadastro', 'cadastro_pf'], true)) {
+                    $raizes[$documento]['receita'] ??= $previa['bloco']['situacao_cadastral']
+                        ?? $previa['bloco']['situacao'] ?? null;
+                }
                 // Assim como em Nesta Ficha, uma falha posterior não apaga a conclusão.
                 $raizes[$documento]['fontes'][$chave] ??= $this->achados->daFonte(
                     $chave, $previa['bloco'], $previa['resumo'], $linha
@@ -253,7 +365,8 @@ final class ListaCasosEstudio
             $raiz['ultimo_achado'] = $achado ? [
                 'chave' => $achado['chave'], 'rotulo' => $achado['rotulo'], 'valor' => $achado['resumo'], 'data' => $achado['data'],
             ] : null;
-            $raiz['fontes'] = $fontes->map(fn ($fonte) => array_diff_key($fonte, ['rotulo' => true]))->all();
+            $raiz['fontes'] = $detalhe ? $fontes->all()
+                : $fontes->map(fn ($fonte) => array_diff_key($fonte, ['rotulo' => true, 'total' => true]))->all();
         }
 
         return $raizes;
