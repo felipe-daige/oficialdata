@@ -423,8 +423,8 @@ async function testarPessoas({ page, segurar, capturar, medir }) {
     const pessoas = segurar("/lista");
     await page.goto(origem + base + "#pessoas");
     const inicio = await capturar("pessoas", "#results");
-    assert.deepEqual(await page.locator("#mobileFilter option").allTextContents(),
-        ["Todos", "Pessoas Físicas", "Empresas", "Descobertas"]);
+    assert.deepEqual(await page.locator("#filters .odPilula").allTextContents(),
+        ["Todas", "Pessoas Físicas", "Empresas", "Com Novidades"]);
     assert.equal(await page.locator("#results .es-pessoa").count(), 40);
     await page.emulateMedia({ reducedMotion: "no-preference" });
     const marca = page.locator("#results .es-barra").first();
@@ -450,15 +450,15 @@ async function testarPessoas({ page, segurar, capturar, medir }) {
     proxima();
     await page.locator("#results:not([aria-busy]) [data-row]").nth(39).waitFor();
 
-    // Uma resposta vazia reserva só o aviso. A consulta antiga termina
+    // Uma busca vazia reserva só o convite. A consulta antiga termina
     // depois da nova e não pode substituir o resultado mais recente.
     await page.route("**/lista?*", route => route.fulfill({ json: { pessoas: [], paginas: 1 } }), { times: 1 });
     await page.locator("#search").fill("Inexistente");
-    await page.locator("#results:not([aria-busy]) .blank").waitFor();
+    await page.locator("#results:not([aria-busy]) .pessoaConvite").waitFor();
     const antiga = segurar("/lista");
     const respostaAntiga = page.waitForResponse(r => new URL(r.url()).searchParams.get("q") === "Pendente");
     await page.locator("#search").fill("Pendente");
-    await page.locator("#results[data-esqueleto] .blank .es-barra").waitFor();
+    await page.locator("#results[data-esqueleto] .pessoaConvite .es-barra").first().waitFor();
     assert.equal(await page.locator("#results .es-pessoa").count(), 0);
     await page.route("**/lista?*", route => route.fulfill({ json: {
         pessoas: [{ ...pessoa, nome: "Ana Prado", papel: "Alvo", casos: 1 }], paginas: 1,
@@ -840,7 +840,7 @@ async function testarPainel({ page, segurar, capturar, medir, tema }, nome, cami
         ofertas: nome === "relatorios" ? await page.locator("#esDestino .relCards h3").allTextContents() : null,
     }));
     assert.equal(await page.locator('#rail nav [aria-current="page"]').getAttribute("title"), "Pessoas");
-    assert.ok(await page.locator("#studioActions button").isEnabled());
+    assert.ok(await page.locator("#search").isEnabled());
 
     // No segundo clique, o link abre o documento normalmente. A resposta só
     // é liberada depois da captura do quadro que o Chromium está mostrando.

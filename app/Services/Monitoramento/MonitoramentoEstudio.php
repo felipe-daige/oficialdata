@@ -146,9 +146,7 @@ class MonitoramentoEstudio
         if ($modelos->isEmpty()) {
             return [];
         }
-        $fontes = $modelos->mapWithKeys(fn ($a) => [$a->id => $this->fontes($a)])->all();
-        $leituras = $this->leituras($fontes);
-        $dados = $this->mudancas->carteira($conta, $fontes, app(RenovacaoCertidao::class)->daCarteira($conta, $modelos), $leituras);
+        [$leituras, $dados] = $this->dadosDosAvisos($conta, $modelos);
         $avisos = [];
         foreach ($modelos as $assinatura) {
             $alvo = $assinatura->alvo();
@@ -174,6 +172,48 @@ class MonitoramentoEstudio
 
             return $aviso;
         })->values()->all();
+    }
+
+    private function dadosDosAvisos(int $conta, Collection $modelos): array
+    {
+        $fontes = $modelos->mapWithKeys(fn ($a) => [$a->id => $this->fontes($a)])->all();
+        $leituras = $this->leituras($fontes);
+        $dados = $this->mudancas->carteira($conta, $fontes, app(RenovacaoCertidao::class)->daCarteira($conta, $modelos), $leituras);
+
+        return [$leituras, $dados];
+    }
+
+    /** Uma contagem por documento, seguindo os avisos e as leituras do painel. */
+    public function porDocumento(int $conta): array
+    {
+        $assinaturas = MonitoramentoAssinatura::query()->with([
+            'participante:id,documento', 'cliente:id,documento', 'plano',
+        ])->where('user_id', $conta)->whereNull('grupo_id')
+            ->whereIn('status', ['ativo', 'pausado'])->get();
+        if ($assinaturas->isEmpty()) {
+            return [];
+        }
+
+        [$leituras, $dados] = $this->dadosDosAvisos($conta, $assinaturas);
+        $pessoas = [];
+        foreach ($assinaturas as $assinatura) {
+            $documento = Documento::normalizar($assinatura->alvo()?->documento);
+            if ($documento === '') {
+                continue;
+            }
+            $pessoas[$documento] ??= ['novidades' => 0, 'desde' => null];
+            foreach ($dados[$assinatura->id]['eventos'] ?? [] as $evento) {
+                if (! isset($leituras[$assinatura->id][$evento['id']])) {
+                    $pessoas[$documento]['novidades']++;
+                }
+            }
+            if ($assinatura->status === 'ativo' && $assinatura->created_at) {
+                $desde = $assinatura->created_at->toDateString();
+                $pessoas[$documento]['desde'] = min($desde, $pessoas[$documento]['desde'] ?? $desde);
+            }
+        }
+
+        return $pessoas;
     }
 
     /** As leituras são de quem vê: um aviso visto por um usuário continua novo para os outros. */

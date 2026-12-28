@@ -267,9 +267,9 @@ final class EstudioAlvoController
     {
         $conta = $this->estudio->conta();
         $caso = $this->caso($request, $conta);
-        $dados = $request->validate(['q' => 'nullable|string|max:100', 'antes' => 'nullable|integer|min:1']);
+        $dados = $request->validate(['q' => 'nullable|string|max:100', 'antes' => 'nullable|integer|min:1', 'sem_dono' => 'nullable|boolean']);
 
-        return $this->json(AlvosSemDocumento::listar($conta, $caso, $dados['q'] ?? '', $dados['antes'] ?? null));
+        return $this->json(AlvosSemDocumento::listar($conta, $caso, $dados['q'] ?? '', $dados['antes'] ?? null, (bool) ($dados['sem_dono'] ?? false)));
     }
 
     public function ligar(Request $request, AlvosSemDocumento $alvos, int $alvo): JsonResponse

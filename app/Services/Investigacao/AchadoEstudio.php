@@ -69,7 +69,7 @@ final class AchadoEstudio
         return [
             'chave' => $chave, 'achou' => (bool) $valor, 'rotulo' => $rotulo,
             'resumo' => $valor ? Str::limit(preg_replace('/\s*[·—]\s*/u', ', ', $valor), 200) : 'Nada Consta',
-            'data' => $data?->toIso8601String(),
+            'data' => $data?->toIso8601String(), 'total' => $total,
         ];
     }
 

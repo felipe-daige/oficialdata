@@ -132,12 +132,14 @@ final class AlvosSemDocumento
         return self::apresentar(self::consulta($conta)->where('a.id', $id)->firstOrFail());
     }
 
-    public static function listar(int $conta, ?int $caso = null, string $busca = '', ?int $antes = null): array
+    /** Em Pessoas, sem busca, só o que ainda não tem dono: o resto já está na ficha da pessoa. */
+    public static function listar(int $conta, ?int $caso = null, string $busca = '', ?int $antes = null, bool $semDono = false): array
     {
         $limite = 40;
         $busca = mb_substr(trim($busca), 0, 100);
         $itens = self::consulta($conta)
             ->when($caso, fn ($q) => $q->where('a.investigacao_id', $caso))
+            ->when($semDono && $busca === '', fn ($q) => $q->whereNull('a.pessoa_id'))
             ->when($antes, fn ($q) => $q->where('a.id', '<', $antes))
             ->when($busca !== '', function ($q) use ($busca) {
                 $chave = preg_replace('/[\s()+.-]/', '', $busca);
