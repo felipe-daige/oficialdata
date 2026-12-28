@@ -1425,3 +1425,33 @@ body.dark #pfV4 {
     #pfV4 .pfFilters .odPilulas { width: 100%; }
     #pfV4 .pfFilters .vFind { flex: 1 1 0; }
 }
+
+#pfV4 .pfProcedencia {
+    background: var(--soft);
+    color: var(--t);
+    border-radius: 14px;
+    margin: 18px 0;
+    padding: 14px 16px;
+}
+#pfV4 .pfProcedencia header, #pfV4 .pfProcedencia h2 {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    margin: 0; font-size: 16px; font-weight: 600;
+}
+#pfV4 .pfProcedencia h2 svg { width: 18px; height: 18px; color: var(--a); }
+#pfV4 .pfProcedencia .odLink {
+    color: var(--a); padding: 0; min-height: 44px; margin: -10px 0 -10px auto;
+    white-space: normal; font-size: 14px; text-align: left; font-weight: 600;
+}
+#pfV4 .pfProcedencia .odLink:is(:hover,:focus-visible) { text-decoration: underline; }
+#pfV4 .pfProcedencia dl {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 16px; margin: 12px 0 0;
+}
+#pfV4 .pfProcedencia dt { font-size: 14px; color: var(--m); }
+#pfV4 .pfProcedencia dd { margin: 0; overflow-wrap: anywhere; font-size: 15px; font-weight: 600; }
+#pfV4 .pfProcedencia dd .odLink { font-size: inherit; display: inline; }
+@media (max-width: 420px) {
+    #pfV4 .pfProcedencia { padding: 12px; }
+    #pfV4 .pfProcedencia dl { gap: 10px; }
+    #pfV4 .pfProcedencia header .odLink { margin-left: 0; }
+}

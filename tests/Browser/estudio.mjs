@@ -187,6 +187,8 @@ const responses = {
         ],
     },
     ficha: {
+        procedencia: { titulo: "Consultada por Você", tipo: "consulta", primeira: "2026-12-01T01:00:00Z",
+            em: "2026-12-17T15:00:00Z", total: 216, outras: 0 },
         p: { nome: root.rotulo, documento: root.documento },
         dados: {
             situacao: "Regular",
@@ -1196,6 +1198,12 @@ try {
         await navigateRail("pessoas", "#menu");
         await p.click('[data-row="1"]');
         await p.waitForSelector(".profile");
+        const origem = p.locator(".pfProcedencia");
+        await origem.getByText("Consultada por Você").waitFor();
+        assert.match(await origem.innerText(), /30\/11\/2026/);
+        await origem.getByText("Ver as 216 Origens").click();
+        await p.waitForSelector("#pfSources");
+        await p.click('[data-view="0"]');
         await shot("light");
         await p.click("[data-view='1']");
         await p.waitForSelector(".vGraph .vShared");

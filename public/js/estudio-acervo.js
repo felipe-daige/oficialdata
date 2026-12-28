@@ -203,8 +203,11 @@ window.estudioAcervo = function ({
         return [nomeEstudio(name, c.alvo_tipo) || "Caso " + c.id, pending[c.alvo_tipo] || [category(c), doc].filter(Boolean).join(" ")];
     }
     const types = { "": "Todos", PF: "Pessoas Físicas", PJ: "Empresas" };
-    const filtrosPessoas = (contagens) => [["", "Todas"], ["PF", "Pessoas Físicas", "pessoa"], ["PJ", "Empresas", "empresa"],
-        ["novidades", "Com Novidades", "bell"]].map(([tipo, texto, simbolo]) =>
+    const filtrosPessoas = (contagens) => [
+        ["", peopleQuery ? "Todas" : "Investigadas"], ["PF", "Pessoas Físicas", "pessoa"], ["PJ", "Empresas", "empresa"],
+        ["novidades", "Com Novidades", "bell"],
+        ...(contagens?.ligadas || peopleType === "ligadas" ? [["ligadas", "Só Ligadas", "rede"]] : []),
+    ].map(([tipo, texto, simbolo]) =>
         action("peopleType:" + tipo, (simbolo ? icon(simbolo) : "") + texto
             + (contagens ? ` <span>${Number(contagens[tipo || "todas"])}</span>` : ""), "odPilula",
             `aria-label="${texto}" aria-pressed="${peopleType === tipo}"`)).join("");
@@ -274,11 +277,14 @@ window.estudioAcervo = function ({
     function pessoasPendentes() {
         const { barra, caixa, linha, repetir } = esqueletoEstudio;
         if (!quantidadePessoas) return nenhumaPessoa(true);
-        return repetir(quantidadePessoas, j => `<article class="pessoaCartao">${linha(
+        const cartoes = repetir(quantidadePessoas, j => `<article class="pessoaCartao">${linha(
             `<div class="pessoaCartaoTopo">${caixa("var(--pessoa-avatar)", "var(--pessoa-avatar)", 12)}
                 <div class="pessoaIdentidade"><b>${barra([211, 167, 187, 145][j % 4])}</b><span class="sub">${barra(138)}</span></div></div>
             <div class="pessoaAchados"><span class="sub">${barra(120)}</span></div>`, "es-pessoa",
-        )}<div class="pessoaRodape">${barra(90)}${barra(75)}</div></article>`) + (paginasPessoas === 1 ? "" : `<div class="es-paginacao" aria-hidden="true">${caixa(156, "100%")}</div>`);
+        )}<div class="pessoaRodape">${barra(90)}${barra(75)}</div></article>`);
+        // Grade própria: as linhas de altura igual não esticam a reserva da paginação.
+        return paginasPessoas === 1 ? cartoes
+            : `<div class="pessoasGrade">${cartoes}</div><div class="es-paginacao" aria-hidden="true">${caixa(156, "100%")}</div>`;
     }
     async function queryPeople(params, current, render, destino, sincronizar = true) {
         const picker = params.modo === "seletor";
@@ -366,16 +372,17 @@ window.estudioAcervo = function ({
             <div>${lista.map(c => link("#resumo/" + Number(c.id), esc(tituloEstudio(c.nome || "Caso " + c.id)), "")).join("")}</div></details>`;
     }
     const chevron = () => icon("chevron", { chevron: "m9 6 6 6-6 6" });
-    // Hoje e Ontem com a hora; no ano corrente, dia e mês.
-    function quando(valor) {
+    // Hoje e Ontem com a hora; no ano corrente, dia e mês. A forma curta perde a hora e, em outro ano, o dia.
+    function quando(valor, curta = false) {
         if (!valor) return "";
         const zona = { timeZone: "America/Sao_Paulo" }, data = new Date(valor), agora = new Date();
         const dia = d => d.toLocaleDateString("pt-BR", zona);
-        const hora = data.toLocaleTimeString("pt-BR", { ...zona, hour: "2-digit", minute: "2-digit" });
-        if (dia(data) === dia(agora)) return "Hoje às " + hora;
-        if (dia(data) === dia(new Date(agora - 864e5))) return "Ontem às " + hora;
+        const hora = curta ? "" : " às " + data.toLocaleTimeString("pt-BR", { ...zona, hour: "2-digit", minute: "2-digit" });
+        if (dia(data) === dia(agora)) return "Hoje" + hora;
+        if (dia(data) === dia(new Date(agora - 864e5))) return "Ontem" + hora;
         const [d, m, a] = dia(data).split("/");
-        return a === dia(agora).slice(-4) ? `${d}/${m} às ${hora}` : `${d}/${m}/${a}`;
+        if (a === dia(agora).slice(-4)) return `${d}/${m}${hora}`;
+        return curta ? `${m}/${a}` : `${d}/${m}/${a}`;
     }
     // O servidor manda o texto curto. Logo quando o dado vem de um órgão, ícone quando junta várias fontes.
     function achadosDaPessoa(p) {
@@ -404,17 +411,20 @@ window.estudioAcervo = function ({
             </div><span class="pessoaChevron">${chevron()}</span></div>
             <dl>${dados.map(([rotulo, valor]) => `<div><dt>${rotulo}</dt><dd title="${esc(valor)}">${esc(valor)}</dd></div>`).join("")}</dl>
             <div class="pessoaPropriaFim">${ultima ? `<span>${icon("clock")}Atualizada em ${esc(day(ultima).slice(0, 5))}</span>` : ""}
-                <span class="pessoaIr" aria-hidden="true">Abrir Ficha ${chevron()}</span></div>
+                ${abrirOuLigados(pessoa)}</div>
         </article>`;
     }
-    // De quem a ficha foi achada: "Sócio da Atlas" ou, com a empresa da conta, "Sócio da Sua Empresa".
-    function vinculoDaPessoa(v) {
-        const nome = nomeEstudio(v.nome, v.documento || "") || "";
-        const palavras = nome.split(/\s+/);
-        const curto = v.propria ? "Sua Empresa" : palavras[0]?.length > 2 ? palavras[0] : palavras.slice(0, 2).join(" ");
-        if (!curto) return "";
-        const de = v.propria || String(v.documento || "").length === 14 ? " da " : " de ";
-        return tituloEstudio(v.papel || "Vínculo") + de + curto + ", " + day(v.em).slice(0, 5);
+    function abrirOuLigados(p) {
+        const n = Number(p.ligados);
+        if (!n) return `<span class="pessoaIr" aria-hidden="true">Abrir Ficha ${chevron()}</span>`;
+        return `<button class="odLink pessoaLigados" type="button" data-ligados="${Number(p.id)}" aria-haspopup="dialog"
+            aria-label="Ver ${n} ligado${n === 1 ? "" : "s"} de ${esc(personName(p))}">
+            ${icon("rede")}${n} Ligado${n === 1 ? "" : "s"} ${chevron()}</button>`;
+    }
+    function rodapePessoa(p) {
+        const v = p.vinculo;
+        if (v?.texto) return v.texto + (v.em && !p.ligados ? ", " + day(v.em).slice(0, 5) : "");
+        return quando(p.ultima, p.ligados > 0);
     }
     function cartaoPessoa(pessoa) {
         const novidades = Number(pessoa.novidades) || 0;
@@ -422,13 +432,12 @@ window.estudioAcervo = function ({
         const nome = esc(personName(pessoa));
         // Um selo só: a novidade vence a descoberta.
         const selo = novidades ? `<span class="odChip pessoaSelo pessoaNovidade">${icon("bell")}${texto}</span>`
-            : /descobert|vínculo|sóci[oa]/i.test(pessoa.papel || "") ? '<span class="odChip neutro pessoaSelo">Descoberta</span>' : "";
+            : pessoa.investigada !== true && peopleType !== "ligadas" && /descobert|vínculo|sóci[oa]/i.test(pessoa.papel || "") ? '<span class="odChip neutro pessoaSelo">Descoberta</span>' : "";
         const casos = pessoa.casos_lista || [];
         // Só o cadastro lido, ou nada: o atalho abre o Completar Ficha da própria ficha.
         const completar = pessoa.completar ? `<button type="button" class="pessoaCompletar" data-completar-ficha="${Number(pessoa.id)}"
             ${casos.length === 1 ? `data-caso="${Number(casos[0].id)}"` : ""} aria-haspopup="dialog" aria-label="Completar Ficha de ${nome}">${icon("plus")}Completar Ficha</button>` : "";
-        const vinculo = pessoa.vinculo ? vinculoDaPessoa(pessoa.vinculo) : "";
-        const rodape = vinculo || (pessoa.ultima ? quando(pessoa.ultima) : "");
+        const rodape = rodapePessoa(pessoa);
         return `<article class="pessoaCartao pessoaLinha">
             <div class="pessoaCorpo">
                 <a class="pessoaFicha" data-row="${Number(pessoa.id)}" href="#perfil/${Number(pessoa.id)}"
@@ -444,8 +453,8 @@ window.estudioAcervo = function ({
             </div>
             <div class="pessoaRodape">
                 ${rodape ? `<span class="pessoaQuando" title="${esc(rodape)}">${icon("clock")}<span>${esc(rodape)}</span></span>` : ""}
-                ${casoDaPessoa(pessoa)}
-                <span class="pessoaIr" aria-hidden="true">Abrir Ficha ${chevron()}</span>
+                ${casos.length || !(pessoa.ligados || (pessoa.vinculo && !pessoa.investigada)) ? casoDaPessoa(pessoa) : ""}
+                ${abrirOuLigados(pessoa)}
             </div>
         </article>`;
     }
@@ -499,8 +508,10 @@ window.estudioAcervo = function ({
                         ? "Exemplo. Digite o CPF ou CNPJ de quem você quer investigar." : "Ainda não está nas suas fichas."}</span></div>
                     <button type="button" class="odBotao principal" ${exemplo ? "disabled" : `data-investigar="${esc(documento)}"`}>${icon("busca")}Investigar</button>
                 </article>` : "";
-                box.innerHTML = convite + (r.pessoas.map(cartaoPessoa).join("")
-                    || (secao.hidden && !novo ? nenhumaPessoa() : "")) + paginacaoEstudio(peoplePage, r.paginas);
+                const cartoes = r.pessoas.map(cartaoPessoa).join("");
+                const paginas = paginacaoEstudio(peoplePage, r.paginas);
+                const grade = paginas && cartoes ? '<div class="pessoasGrade">' + cartoes + '</div>' : cartoes;
+                box.innerHTML = convite + (grade || (secao.hidden && !novo ? nenhumaPessoa() : "")) + paginas;
                 if (focus) $('#results [data-row="' + Number(focus) + '"]')?.focus({ preventScroll: true });
             },
         );
@@ -1144,6 +1155,8 @@ window.estudioAcervo = function ({
             investigar.focus({ preventScroll: true });
             return start(investigar.dataset.investigar);
         }
+        const ligados = e.target.closest("[data-ligados]");
+        if (ligados) return window.estudioLigados(ligados, { api, gaveta, esc, avatar, personName, personLabel, icon, chevron, day });
         const btn = e.target.closest("[data-act]");
         if (!btn) {
             if (e.target.closest("a") && dialogState) closePanel();

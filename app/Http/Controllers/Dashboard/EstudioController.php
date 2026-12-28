@@ -20,6 +20,7 @@ use App\Services\Investigacao\CadastroPessoaEstudio;
 use App\Services\Investigacao\FichaPessoa;
 use App\Services\Investigacao\FontesInvestigacaoCompleta;
 use App\Services\Investigacao\LeituraDoCaso;
+use App\Services\Investigacao\LigadosDaPessoa;
 use App\Services\Investigacao\ListaCasosEstudio;
 use App\Services\Investigacao\LoteEstudio;
 use App\Services\Investigacao\PontePessoaEstudio;
@@ -182,10 +183,11 @@ class EstudioController
         $modo = $request->input('modo');
         // Sem modo, conservar a resposta conjunta para os clientes anteriores.
         $cartoes = $modo === 'lista' && $request->boolean('cartoes');
-        $monitoradas = $cartoes ? app(MonitoramentoEstudio::class)->porDocumento($u) : [];
-        $propria = $cartoes ? $this->fichaPropria($u) : null;
+        $rede = $cartoes ? app(LigadosDaPessoa::class) : null;
+        $monitoradas = $rede?->monitoradas() ?? [];
+        $propria = $rede?->empresa();
         $novidades = array_map('strval', array_keys(array_filter($monitoradas, fn (array $m) => $m['novidades'] > 0)));
-        $dados = $modo === 'casos' ? [] : $this->listarPessoas($request, $u, $propria, $novidades);
+        $dados = $modo === 'casos' ? [] : $this->listarPessoas($request, $u, $propria, $novidades, $rede);
         if ($cartoes) {
             $pessoas = $dados['pessoas']->concat($dados['sua_empresa'] ? [$propria] : []);
             $resumos = app(ListaCasosEstudio::class)->cartoesPessoas(app(AccountContext::class)->owner(),
@@ -228,39 +230,22 @@ class EstudioController
         return response()->json($dados)->header('Cache-Control', 'private, no-store');
     }
 
-    private function fichaPropria(int $conta): ?object
-    {
-        $dono = app(AccountContext::class)->owner();
-        $documento = Documento::normalizar($dono->cnpj);
-        if (! Documento::valido($documento)) {
-            $documento = Documento::normalizar($dono->cpf);
-        }
-        $ficha = DB::table('pessoas')->where('user_id', $conta)->where(fn ($q) => $q
-            ->where('propria', true)->when(Documento::valido($documento), fn ($q) => $q->orWhere('documento', $documento)))
-            ->orderByRaw('case when documento = ? then 0 else 1 end', [$documento])
-            ->orderByDesc('id')->first(['id', 'nome', 'documento', 'created_at as ultima']);
-        if ($ficha || ! Documento::valido($documento)) {
-            return $ficha;
-        }
-
-        return (object) ['id' => null, 'nome' => $dono->name, 'documento' => $documento, 'ultima' => null];
-    }
-
     /** Sua Empresa fica fora da página e vai à parte, mas conta e filtra como as outras fichas. */
-    private function listarPessoas(Request $request, int $u, ?object $propria = null, array $novidades = []): array
+    private function listarPessoas(Request $request, int $u, ?object $propria = null, array $novidades = [], ?LigadosDaPessoa $rede = null): array
     {
         $q = mb_substr(trim($request->string('q')->toString()), 0, 100);
         $seletor = $request->input('modo') === 'seletor';
         $tamanho = $seletor ? 5 : 40;
         $pagina = Paginator::resolveCurrentPage();
         $porTipo = in_array($request->tipo, ['PF', 'PJ'], true);
-        $cartoes = ! $seletor && $request->boolean('cartoes');
+        $cartoes = $rede !== null;
         $base = DB::table('pessoa_origens as o')->where('o.user_id', $u)
+            ->when($rede, fn ($b) => $b->joinSub($rede->situacoes(), 's', 's.pessoa_id', '=', 'o.pessoa_id'))
             ->when($propria?->id !== null, fn ($b) => $b->where('o.pessoa_id', '<>', $propria->id))
             ->when($q !== '' || $porTipo || $cartoes || $request->tipo === 'novidades', fn ($b) => $b
                 ->join('pessoas as p', 'p.id', '=', 'o.pessoa_id')->where('p.user_id', $u))
-            ->when($q !== '', function ($b) use ($q) {
-                $b->leftJoin('investigacoes as i', 'o.investigacao_id', '=', 'i.id')
+            ->when($q !== '', function ($b) use ($q, $u) {
+                $b->leftJoin('investigacoes as i', fn ($join) => $join->on('o.investigacao_id', '=', 'i.id')->where('i.user_id', $u))
                     ->where(function ($b) use ($q) {
                         foreach (['p.nome', 'o.fonte', 'o.papel', 'i.nome'] as $campo) {
                             $b->orWhere($campo, 'ilike', "%$q%");
@@ -273,11 +258,19 @@ class EstudioController
             });
         $contagens = [];
         if ($cartoes) {
+            $ligadas = (clone $base)->where('s.investigada', false);
+            if ($q === '') {
+                $base->where('s.investigada', true);
+            }
             $contagens = (array) (clone $base)->selectRaw('count(distinct o.pessoa_id) as todas,
                 count(distinct o.pessoa_id) filter (where length(p.documento) = 11) as "PF",
                 count(distinct o.pessoa_id) filter (where length(p.documento) = 14) as "PJ"')->first();
             $contagens['novidades'] = $novidades === [] ? 0
                 : (clone $base)->whereIn('p.documento', $novidades)->distinct()->count('o.pessoa_id');
+            $contagens['ligadas'] = $ligadas->distinct()->count('o.pessoa_id');
+            if ($request->tipo === 'ligadas') {
+                $base = $ligadas;
+            }
             $contagens = array_map('intval', $contagens);
         }
         $tipo = $propria ? (strlen($propria->documento) === 11 ? 'PF' : 'PJ') : null;
@@ -290,7 +283,7 @@ class EstudioController
             $contagens['novidades'] += (int) $novaPropria;
         }
         $empresa = $empresa && match ($request->tipo) {
-            'PF', 'PJ' => $request->tipo === $tipo, 'novidades' => $novaPropria, 'rede' => false, default => true,
+            'PF', 'PJ' => $request->tipo === $tipo, 'novidades' => $novaPropria, 'rede' => false, 'ligadas' => ! $cartoes, default => true,
         };
         $base->when($request->tipo === 'novidades', fn ($b) => $b->whereIn('p.documento', $novidades))
             ->when($porTipo, fn ($b) => $b->whereRaw('length(p.documento)=?', [$request->tipo === 'PF' ? 11 : 14]))
@@ -300,17 +293,20 @@ class EstudioController
         $fichas = (clone $base)->groupBy('o.pessoa_id')
             ->selectRaw('o.pessoa_id, max(o.created_at) ultima, count(*) over () total')
             ->when(! $seletor, fn ($b) => $b->selectRaw('count(*) origens, max(o.id) origem'))
+            ->when($rede, fn ($b) => $b->selectRaw('bool_or(s.investigada) investigada'))
             ->orderByDesc('ultima')->orderByDesc('o.pessoa_id')->forPage($pagina, $tamanho);
         $pessoas = DB::query()->fromSub($fichas, 'f')
             ->join('pessoas as p', 'p.id', '=', 'f.pessoa_id')->where('p.user_id', $u)
             ->select(['p.id', 'p.documento', 'p.nome', 'f.total'])
-            ->when(! $seletor, fn ($b) => $b->join('pessoa_origens as o', 'o.id', '=', 'f.origem')
+            ->when(! $seletor, fn ($b) => $b->join('pessoa_origens as o', 'o.id', '=', 'f.origem')->where('o.user_id', $u)
                 ->addSelect(['f.ultima', 'f.origens', 'o.papel', 'o.fonte'])
                 ->selectSub(DB::table('investigacao_pessoa')->selectRaw('count(*)')->where('user_id', $u)
                     ->whereColumn('pessoa_id', 'f.pessoa_id'), 'casos')
                 ->selectSub($this->casosDaPessoa($u)->whereColumn('ip.pessoa_id', 'f.pessoa_id')
                     ->selectRaw("json_agg(json_build_object('id', i.id, 'nome', i.nome) order by ip.raiz desc, i.updated_at desc, i.id desc)"), 'casos_lista'))
-            ->when($cartoes, fn ($b) => $b->selectSub($this->vinculoDoCartao($u, $propria?->id), 'vinculo'))
+            ->when($rede, fn ($b) => $b->addSelect('f.investigada')
+                ->selectSub($rede->quantidade(), 'ligados')
+                ->selectSub($rede->vinculoDoCartao(), 'vinculo'))
             ->orderByDesc('f.ultima')->orderByDesc('f.pessoa_id')->get();
         $total = $pessoas->first()->total ?? ($pagina > 1 ? $base->distinct()->count('o.pessoa_id') : 0);
         foreach ($pessoas as $pessoa) {
@@ -319,9 +315,13 @@ class EstudioController
                 $pessoa->casos_lista = json_decode($pessoa->casos_lista ?? '[]', true);
             }
             if ($cartoes) {
-                $vinculo = json_decode($pessoa->vinculo ?? 'null', true);
-                $pessoa->vinculo = $vinculo ? [...$vinculo, 'em' => Carbon::parse($vinculo['em'], 'UTC')->toIso8601String()] : null;
+                $pessoa->vinculo = $rede->cartao($pessoa);
+                $pessoa->ligados = (int) $pessoa->ligados;
             }
+        }
+        if ($empresa && $pagina === 1) {
+            $propria->ligados = (int) ($propria->ligados ?? 0);
+            $propria->investigada = true;
         }
         $paginas = max(1, (int) ceil($total / $tamanho));
 
@@ -331,19 +331,17 @@ class EstudioController
         ] : []);
     }
 
-    /**
-     * De quem a ficha foi achada, para o rodapé do cartão ("Sócio da Atlas"): o vínculo com Sua Empresa, se
-     * houver, ou a origem mais recente quando ela é um vínculo. Ficha consultada depois mostra a data dela.
-     */
-    private function vinculoDoCartao(int $u, ?int $propria)
+    public function ligados(Request $request, int $id, LigadosDaPessoa $rede)
     {
-        return DB::table('pessoa_origens as v')
-            ->join('pessoas as vp', fn ($j) => $j->on('vp.id', '=', 'v.partida')->on('vp.user_id', '=', 'v.user_id'))
-            ->where('v.user_id', $u)->where('v.tipo', 'vinculo')->whereColumn('v.pessoa_id', 'f.pessoa_id')
-            ->where(fn ($q) => $q->whereColumn('v.id', 'f.origem')->when($propria, fn ($q) => $q->orWhere('v.partida', $propria)))
-            ->selectRaw("json_build_object('papel', v.papel, 'nome', vp.nome, 'documento', vp.documento,
-                'propria', v.partida is not distinct from ?, 'em', v.created_at)", [$propria])
-            ->orderByRaw('v.partida is not distinct from ? desc', [$propria])->orderByDesc('v.id')->limit(1);
+        $this->conta();
+        $dados = $rede->gaveta(
+            $id,
+            $request->string('q')->toString(),
+            $request->string('grupo')->toString(),
+            Paginator::resolveCurrentPage(),
+        );
+
+        return response()->json($dados)->header('Cache-Control', 'private, no-store');
     }
 
     /** Os casos em que a ficha está. A ordem das colunas fica com quem lê. */
@@ -1094,13 +1092,15 @@ class EstudioController
     {
         $u = $this->conta();
         $p = DB::table('pessoas')->where(['user_id' => $u, 'id' => $id])->firstOrFail(['id', 'nome', 'documento']);
-        $origens = DB::table('pessoa_origens as o')->leftJoin('investigacoes as i', 'o.investigacao_id', '=', 'i.id')
-            ->leftJoin('consulta_resultados as r', function ($join) {
+        $origens = DB::table('pessoa_origens as o')->leftJoin('investigacoes as i', fn ($join) => $join->on('o.investigacao_id', '=', 'i.id')->where('i.user_id', $u))
+            ->leftJoin('consulta_resultados as r', function ($join) use ($u) {
                 // A origem `processo` guarda o id do processo, não de um resultado de consulta.
-                $join->on(DB::raw('r.id::text'), '=', 'o.referencia')->whereNull('o.investigacao_id')->where('o.tipo', '<>', 'processo');
+                $join->on(DB::raw('r.id::text'), '=', 'o.referencia')->whereNull('o.investigacao_id')->where('o.tipo', '<>', 'processo')
+                    ->whereIn('r.consulta_lote_id', DB::table('consulta_lotes')->where('user_id', $u)->select('id'));
             })->leftJoin('consulta_lotes as l', fn ($join) => $join->on('l.id', '=', 'r.consulta_lote_id')->where('l.user_id', $u))
-            ->leftJoin('pessoas as p', 'o.partida', '=', 'p.id')->where(['o.user_id' => $u, 'o.pessoa_id' => $id])->latest('o.id')
-            ->get(['l.id as lote', 'o.fonte', 'o.tipo', 'o.papel', 'o.created_at', 'i.nome', 'o.investigacao_id', 'p.nome as partida', 'p.documento as partida_doc']);
+            ->leftJoin('pessoas as p', fn ($join) => $join->on('o.partida', '=', 'p.id')->where('p.user_id', $u))->where(['o.user_id' => $u, 'o.pessoa_id' => $id])->latest('o.created_at')->latest('o.id')
+            ->get(['p.id as partida_id', 'l.id as lote', 'o.fonte', 'o.tipo', 'o.papel', 'o.created_at', 'i.nome', 'o.investigacao_id', 'p.nome as partida', 'p.documento as partida_doc']);
+        $procedencia = app(LigadosDaPessoa::class)->procedencia($p, $origens);
         $f = $fichas->paraDocumento($u, $p->documento, comIndicadores: true);
         $dados = $this->resumoFicha($f, $p->documento) + [
             'historico' => collect($f['historico'])->map(fn ($h) => array_intersect_key($h, array_flip(['chave', 'origem', 'estado', 'resultado_rotulo', 'indicador', 'consultado_em', 'detalhes_url', 'comprovante_url', 'comprovante_estado'])))];
@@ -1113,7 +1113,7 @@ class EstudioController
         $casos = $this->casosDaPessoa($u)->where('ip.pessoa_id', $id)
             ->orderByDesc('ip.raiz')->orderByDesc('i.updated_at')->orderByDesc('i.id')->get(['i.id', 'i.nome']);
 
-        return response()->json(compact('p', 'origens', 'dados', 'marcas', 'casos'))->header('Cache-Control', 'private, no-store');
+        return response()->json(compact('p', 'origens', 'dados', 'marcas', 'casos', 'procedencia'))->header('Cache-Control', 'private, no-store');
     }
 
     /** A ficha em PDF: o mesmo perfil e o mesmo histórico da tela, com os comprovantes anexados. */

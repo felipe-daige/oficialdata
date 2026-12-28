@@ -1353,9 +1353,72 @@ body.acervo #odstudio {
     #odstudio .pessoaPropria dl { flex: none; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; }
     #odstudio .pessoaPropria dl > div { padding-left: 10px; }
     #odstudio .pessoaPropriaFim { flex-direction: row; align-items: center; padding-top: 10px; border-top: 1px solid var(--dot); }
-    #odstudio .pessoaPropriaFim:not(:has(> span:not(.pessoaIr))) { display: none; }
+    #odstudio .pessoaPropriaFim:not(:has(> span:not(.pessoaIr), .pessoaLigados)) { display: none; }
     #odstudio .pessoaConvite { padding: 14px; }
     #odstudio .pessoaConvite :is(.odBotao, .pessoaConviteEspera) { width: 100%; margin-left: 0; }
     #odstudio .pessoaConviteEspera { height: 48px; }
     #odstudio .pessoasOutros { padding: 12px 16px; }
+}
+
+#odstudio .pessoaLigados {
+    position: relative; z-index: 1; margin-left: auto; min-width: max-content;
+    height: 44px; min-height: 44px; padding: 0; gap: 4px; font-size: 14px; white-space: nowrap;
+}
+#odstudio .pessoaLigados svg { width: 16px; height: 16px; color: currentColor; }
+#odstudio .pessoaRodape:has(.pessoaLigados) { gap: 8px; }
+#odstudio .pessoaPropriaFim:has(.pessoaLigados) .pessoaLigados { margin-block: -6px; }
+#odstudio .pessoaLigados:hover { text-decoration: underline; }
+#odstudio .pessoaLigados:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+#odstudio .pessoasGrade:has(> .pessoaCartao) { grid-auto-rows: 1fr; }
+#odstudio .pessoaCartao { container-type: inline-size; }
+@container (width < 330px) {
+    #odstudio .pessoaRodape:has(.pessoaLigados) { gap: 6px; padding-inline: 10px; }
+    #odstudio .pessoaRodape:has(.pessoaLigados) :is(.pessoaQuando, .pessoaCaso) svg { display: none; }
+    #odstudio .pessoaLigados { gap: 2px; }
+}
+
+#odstudio .ligados { display: grid; gap: 12px; min-width: 0; padding: 16px; }
+#odstudio .ligados label { display: flex; align-items: center; position: relative; }
+#odstudio .ligados label svg { position: absolute; left: 14px; width: 18px; color: var(--sub); }
+#odstudio .ligados input { width: 100%; padding-left: 40px; }
+#odstudio .ligados details {
+    min-width: 0; border: 1px solid var(--edge); border-radius: 14px; padding: 0 14px;
+    background: var(--paper); margin: 0 0 12px;
+}
+#odstudio .ligados summary {
+    display: flex; align-items: center; gap: 6px; min-height: 46px; list-style: none;
+    color: var(--ink); cursor: pointer; font-size: 15px; font-weight: 600;
+}
+#odstudio .ligados summary::-webkit-details-marker { display: none; }
+#odstudio .ligados summary:hover { color: var(--blue); }
+#odstudio .ligados summary span { margin-left: auto; color: var(--sub); }
+#odstudio .ligados summary svg { width: 16px; height: 16px; color: var(--icone); }
+#odstudio .ligados details[open] summary svg { transform: rotate(90deg); }
+#odstudio .ligados .odLinha {
+    height: 72px; overflow: hidden;
+    grid-template-columns: 36px minmax(0, 1fr) auto 16px;
+    grid-template-areas: "icone rotulo meta seta" "icone dados meta seta";
+    grid-template-rows: 22px 20px; gap: 0 12px; align-content: center;
+}
+#odstudio .ligados .odLinha:is(:hover,:focus-visible) { background: var(--icone-bloco-fundo); }
+#odstudio .ligados :is(.odLinhaRotulo,.odLinhaDados) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#odstudio .ligados .odLinhaDados { display: block; color: var(--sub); font-size: 14px; font-weight: 400; line-height: 20px; }
+#odstudio .ligados .odLinhaMeta { align-self: center; white-space: nowrap; font-size: 14px; color: var(--sub); }
+#odstudio .ligados .odChip { height: 28px; font-size: 14px; padding: 0 8px; color: var(--ink); background: var(--icone-fundo); }
+#odstudio .ligados .avatar { width: 36px; height: 36px; border-radius: 10px; }
+#odstudio .ligados .avatar svg { width: 18px; height: 18px; }
+#odstudio .ligados .odLink { width: 100%; color: var(--blue); border-radius: 0; border: 0; border-top: 1px solid var(--edge); min-height: 44px; }
+@media (max-width: 520px) {
+    #odstudio .ligados details { padding-inline: 10px; }
+    #odstudio .ligados .odLinha {
+        grid-template-columns: 36px minmax(0, 1fr) auto 14px;
+        gap: 0 8px; grid-template-areas: "icone rotulo meta seta" "icone dados dados seta";
+    }
+}
+#odstudio .ligados > div { min-width: 0; }
+
+#odstudio .ligados :is(.odLinha,summary,.odLink):focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+@media (max-width: 420px) {
+    #odstudio .ligados { padding: 12px; }
+    #odstudio .ligados .odLinhaMeta .odChip { height: 22px; min-height: 22px; padding-inline: 6px; }
 }

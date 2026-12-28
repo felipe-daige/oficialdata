@@ -330,6 +330,34 @@ export function createProfile({
         }
         filterProfile();
     }
+    function dataOrigem(iso) {
+        if (!iso) return "Data Não Registrada";
+        return new Date(iso).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+    }
+    function procedencia(d) {
+        if (!d) return "";
+        const campo = (rotulo, html) => `<div><dt>${rotulo}</dt><dd>${html}</dd></div>`;
+        const campos = [];
+        if (d.tipo === "consulta") {
+            campos.push(campo("Primeira Consulta", esc(dataOrigem(d.primeira))), campo("Última Consulta", esc(dataOrigem(d.em))));
+        } else if (d.tipo === "alvo") {
+            campos.push(campo("Caso", d.caso ? `<a class="odLink" href="#resumo/${Number(d.caso.id)}">${esc(tituloEstudio(d.caso.nome || "Abrir Caso"))}</a>` : "Caso Não Informado"));
+        }
+        if (d.partida) {
+            const nome = d.partida.nome ? nomeEstudio(d.partida.nome, d.partida.documento) : fmt(d.partida.documento);
+            campos.push(campo("Achada em", `<a class="odLink" href="#perfil/${Number(d.partida.id)}">${esc(nome)}</a>`),
+                campo("Vínculo", esc(d.vinculo)));
+            if (d.tipo === "origem") campos.push(campo("Fonte", esc(src(d.fonte, true))));
+        } else if (d.tipo === "origem") campos.push(campo("Achada em", "Origem Não Registrada"));
+        if (d.tipo !== "consulta") campos.push(campo("Data", esc(dataOrigem(d.em))));
+        const outras = Number(d.outras), total = Number(d.total);
+        const texto = outras ? "Mais " + outras + (outras === 1 ? " Pessoa" : " Pessoas") : total > 1 ? "Ver as " + total + " Origens" : "";
+        return `<section class="pfProcedencia">
+            <header><h2>${icon("rede")}${esc(d.titulo)}</h2>
+                ${texto ? `<button class="odLink" type="button" id="pfVerOrigens">${texto}</button>` : ""}</header>
+            <dl>${campos.join("")}</dl></section>`;
+    }
+
     function profilePage(el, f, data, position, initialCatalog) {
         const { rede, pessoas, caso } = data,
             estado = data.estado || {},
@@ -757,7 +785,7 @@ export function createProfile({
         const originRows = f.origens
             .map(
                 (o) =>
-                    `<div class="pfOrigin">${originLogo(o)}<div class="grow">${info(tituloEstudio(o.papel), [src(o.fonte), shortDate(o.created_at), o.partida && "Via " + tituloEstudio(o.partida)].filter(Boolean).join(", "))}${o.lote || o.investigacao_id ? `<a class="link" data-fonte="${esc(o.fonte)}" href="${o.lote ? "/app/consulta/lote/" + Number(o.lote) : "#caso/" + Number(o.investigacao_id)}">${esc(o.nome || "Ver consulta")} ${icon("arrow")}</a>` : ""}</div></div>`,
+                    `<div class="pfOrigin">${originLogo(o)}<div class="grow">${info(tituloEstudio(o.papel), [src(o.fonte, true), o.created_at && dataOrigem(o.created_at.slice(0, 19).replace(" ", "T") + "Z"), o.partida && "Via " + tituloEstudio(o.partida)].filter(Boolean).join(", "))}${o.lote || o.investigacao_id ? `<a class="link" data-fonte="${esc(o.fonte)}" href="${o.lote ? "/app/consulta/lote/" + Number(o.lote) : "#caso/" + Number(o.investigacao_id)}">${esc(o.nome || "Ver consulta")} ${icon("arrow")}</a>` : ""}</div></div>`,
             )
             .join("");
         const graph = [
@@ -824,6 +852,7 @@ export function createProfile({
 
             </div></details>
         </div></div>
+        ${procedencia(f.procedencia)}
         <div class="pfSummary">
             <div class="pfSignals" aria-label="Situação e resultados em destaque"><div class="vTags">${tags.join("")}</div>${signals}${clear ? `<span class="odChip ok">${icon("check")}Nada Consta em ${clear}</span>` : ""}</div>
             <div class="pfMeter"><span>Consultas Feitas <b>${progress} de ${presets.size}</b></span>
@@ -863,7 +892,7 @@ export function createProfile({
                     `<div class="evidence" data-proof="${esc(n.id)}">${originLogo(e)}<div class="grow proofData"><div>${esc(textoFicha(label(n)))}<small>${esc(e.fonte_rotulo || shortSource(e))}</small></div>${e.visto_em ? `<small>${esc(e.visto_em)}</small>` : ""}</div></div>`,
             )
             .join("")}
-        <h2>Consultas e Casos</h2>${originRows || "<p>Nenhuma origem registrada.</p>"}</article>
+        <h2 id="pfOrigens" tabindex="-1">Consultas e Casos</h2>${originRows || "<p>Nenhuma origem registrada.</p>"}</article>
         <article data-page="3" class="vSheet notebook" hidden><div class="vHeading"><h2>Anotações da Investigação</h2></div>
         <div id="pfHistory"></div><p>Registre tentativas de contato, visitas e próximos passos.</p><textarea id="pfNote" aria-label="Anotações da Ficha" maxlength="10000" placeholder="Escreva uma anotação…">${esc(estado.nota)}</textarea>
         <div class="line"><small id="pfSaved" role="status">Só na sua conta</small><button id="saveNote" class="primary">Salvar</button></div></article>
@@ -994,6 +1023,12 @@ export function createProfile({
         for (const b of all("#pfV4 [data-view]"))
             b.onclick = () => view(Number(b.dataset.view));
         $("#openNotes").onclick = () => view(3);
+        const verOrigens = $("#pfVerOrigens");
+        if (verOrigens) verOrigens.onclick = () => {
+            view(2);
+            $("#pfOrigens").focus({ preventScroll: true });
+            $("#pfOrigens").scrollIntoView({ block: "center" });
+        };
         for (const b of all("[data-evidence]"))
             b.onclick = () => {
                 view(2);

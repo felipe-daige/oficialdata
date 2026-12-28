@@ -1074,6 +1074,7 @@ Route::middleware([
                 Route::post('caso/{id}', 'caso')->whereNumber('id')->name('caso');
                 Route::post('perfil/{id}', 'perfil')->whereNumber('id')->middleware($tempo)->name('perfil');
                 Route::put('perfil/{id}', 'salvarPerfil')->whereNumber('id')->name('perfil.salvar');
+                Route::get('ficha/{id}/ligados', 'ligados')->whereNumber('id')->middleware($tempo)->name('ficha.ligados');
                 Route::get('ficha/{id}', 'ficha')->whereNumber('id')->middleware($tempo)->name('ficha');
                 Route::get('ficha/{id}/pdf', 'fichaPdf')->whereNumber('id')->middleware('throttle:10,1,estudio-ficha-pdf')->name('ficha.pdf');
                 Route::get('catalogo/{id}', 'catalogo')->whereNumber('id')->middleware($tempo)->name('catalogo');
