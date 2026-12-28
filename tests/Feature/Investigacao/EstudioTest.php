@@ -191,9 +191,9 @@ it('fixa a ficha do CPF do titular, sem duplicar no acervo ou misturar contas', 
     $this->getJson(ESTUDIO.'/lista?modo=lista&cartoes=1')
         ->assertOk()->assertJsonCount(1, 'pessoas')
         ->assertJsonPath('pessoas.0.id', $outra)->assertJsonPath('pessoas.0.novidades', 0)
-        ->assertJsonPath('sua_empresa.id', $propria)->assertJsonPath('sua_empresa.nome', 'Titular')
+        ->assertJsonPath('sua_empresa.id', $propria)->assertJsonPath('sua_empresa.nome', 'Titular')->assertJsonPath('sua_empresa.ligados', 0)->assertJsonPath('sua_empresa.investigada', true)
         ->assertJsonPath('sua_empresa.receita', null)->assertJsonPath('total_pessoas', 2)
-        ->assertJsonPath('contagens', ['todas' => 2, 'PF' => 1, 'PJ' => 1, 'novidades' => 0]);
+        ->assertJsonPath('contagens', ['todas' => 2, 'PF' => 1, 'PJ' => 1, 'novidades' => 0, 'ligadas' => 0]);
     // Como as outras fichas, Sua Empresa segue a busca e o filtro, e o CPF dela abre a ficha.
     $this->getJson(ESTUDIO.'/lista?modo=lista&cartoes=1&tipo=novidades&q=529.982.247-25')
         ->assertOk()->assertJsonCount(0, 'pessoas')->assertJsonPath('ficha_exata', $propria)
@@ -203,6 +203,7 @@ it('fixa a ficha do CPF do titular, sem duplicar no acervo ou misturar contas', 
         ->assertJsonPath('total_pessoas', 1)->assertJsonPath('contagens.todas', 1);
     $this->getJson(ESTUDIO.'/lista?modo=lista&cartoes=1&tipo=PF')
         ->assertOk()->assertJsonCount(0, 'pessoas')->assertJsonPath('sua_empresa.id', $propria);
+    $this->getJson(ESTUDIO.'/ficha/'.$propria)->assertJsonPath('procedencia', null);
 });
 
 it('resume os achados do cartão em texto curto, sem inventar número e com o alerta primeiro', function () {
@@ -255,6 +256,8 @@ it('leva ao cartão o total da dívida que a fonte informou, de quem a ficha foi
     $this->postJson(ESTUDIO.'/sincronizar', ['apos' => 0])->assertOk();
 
     $pessoas = collect($this->getJson(ESTUDIO.'/lista?modo=lista&cartoes=1')->assertOk()->json('pessoas'))->keyBy('documento');
+    expect($pessoas->has('52998224725'))->toBeFalse();
+    $pessoas = $pessoas->union(collect($this->getJson(CARTOES_ESTUDIO.'&tipo=ligadas')->json('pessoas'))->keyBy('documento'));
     expect($pessoas['04252011000110']['achados'][0])->toMatchArray(['texto' => 'R$ 48 mil em Dívida Ativa', 'alerta' => true])
         ->and($pessoas['04252011000110'])->toMatchArray(['completar' => false, 'vinculo' => null])
         ->and($pessoas['52998224725']['vinculo'])->toMatchArray(['papel' => 'Sócia', 'nome' => 'Atlas Logística LTDA',
@@ -931,3 +934,73 @@ it('reserva o selo Indício para pistas sustentadas só por fontes comerciais', 
     'oficial' => [['matricula_inteiro_teor'], false],
     'mista' => [['cadastro_quod', 'matricula_inteiro_teor'], false],
 ]);
+
+const CARTOES_ESTUDIO = ESTUDIO.'/lista?modo=lista&cartoes=1';
+
+function pessoaAgrupada(int $u, string $doc, string $nome, string $papel, ?int $partida = null, string $fonte = 'investigativa_cpf', string $tipo = 'vinculo'): int
+{
+    return app(\App\Services\Investigacao\AcervoInvestigativo::class)->registrar($u, $doc, $nome, $tipo, $papel, $fonte, $papel, partida: $partida);
+}
+
+it('mostra na lista só quem foi investigado e conta as ligadas à parte', function () {
+    $u = $this->admin->id;
+    $joao = pessoaAgrupada($u, '52998224725', 'João', 'Consultado', tipo: 'resultado');
+    pessoaAgrupada($u, '11144477735', 'Maria', 'Mãe', $joao);
+    pessoaAgrupada($u, '19131243000197', 'Atlas', 'Descoberta', tipo: 'caso');
+    $this->getJson(CARTOES_ESTUDIO)->assertOk()->assertJsonCount(1, 'pessoas')->assertJsonPath('contagens.todas', 1)
+        ->assertJsonPath('contagens.ligadas', 2)->assertJsonPath('pessoas.0.ligados', 1)->assertJsonPath('pessoas.0.investigada', true);
+    $this->getJson(ESTUDIO.'/lista?modo=seletor')->assertJsonCount(3, 'pessoas');
+    $this->getJson(ESTUDIO.'/lista?modo=lista')->assertJsonCount(3, 'pessoas');
+});
+
+it('dá cartão próprio a quem foi consultado, cadastrado, incluído à mão, acompanhado ou é parte de processo', function ($tipo, $papel) {
+    if ($tipo === 'ativo') {
+        $this->mock(\App\Services\Monitoramento\MonitoramentoEstudio::class)->shouldReceive('porDocumento')
+            ->andReturn(['52998224725' => ['novidades' => 0, 'desde' => '2026-12-01']]);
+    }
+    pessoaAgrupada($this->admin->id, '52998224725', 'Ana', $papel, tipo: $tipo);
+    $this->getJson(CARTOES_ESTUDIO)->assertJsonPath('pessoas.0.investigada', true);
+})->with([
+    ['resultado', 'Consultado'], ['manual', 'Pessoa'],
+    ['caso', 'Incluída manualmente'], ['caso', 'Alvo'],
+    ['ativo', 'Descoberta'], ['processo', 'Parte'],
+]);
+
+it('leitura de matrícula não transforma o dono em investigado', function () {
+    $id = pessoaAgrupada($this->admin->id, '52998224725', 'Ana', 'Proprietária', fonte: 'matricula', tipo: 'resultado');
+    $this->getJson(CARTOES_ESTUDIO)->assertJsonCount(0, 'pessoas');
+});
+
+it('a busca acha a ligada e diz de quem ela veio', function () {
+    $u = $this->admin->id;
+    $joao = pessoaAgrupada($u, '52998224725', 'João Silva', 'Consultado');
+    $id = pessoaAgrupada($u, '11144477735', 'Maria', 'Mãe', $joao);
+    pessoaAgrupada($u, '11144477735', 'Maria', 'Descoberta', tipo: 'caso');
+    $this->getJson(CARTOES_ESTUDIO.'&q=Maria&tipo=PF')->assertJsonPath('pessoas.0.investigada', false)
+        ->assertJsonPath('pessoas.0.vinculo.texto', 'Mãe de João')->assertJsonPath('contagens.todas', 1);
+});
+
+it('lista em Só Ligadas quem não tem partida e quem só tem partida ligada', function () {
+    $u = $this->admin->id;
+    $id = pessoaAgrupada($u, '52998224725', 'João', 'Descoberta', tipo: 'caso');
+    pessoaAgrupada($u, '11144477735', 'Maria', 'Mãe', $id);
+    $this->getJson(CARTOES_ESTUDIO.'&tipo=ligadas')->assertJsonCount(2, 'pessoas')->assertJsonPath('contagens.ligadas', 2);
+});
+
+it('escreve João é Sócio quando a empresa foi achada pelo sócio', function () {
+    $u = $this->admin->id;
+    $joao = pessoaAgrupada($u, '52998224725', 'João Silva', 'Alvo');
+    $id = pessoaAgrupada($u, '19131243000197', 'Atlas', 'Sócio', $joao, 'participacao_societaria');
+    $this->getJson(CARTOES_ESTUDIO.'&tipo=ligadas')->assertJsonPath('pessoas.0.vinculo.texto', 'João é Sócio');
+});
+
+it('agrupa fontes por prioridade e mantém o rótulo da participação em busca por outra origem', function () {
+    $u = $this->admin->id;
+    $joao = pessoaAgrupada($u, '52998224725', 'João Silva', 'Consultado');
+    $atlas = pessoaAgrupada($u, '19131243000197', 'Atlas', 'Sócio', $joao, 'cadastro');
+    pessoaAgrupada($u, '19131243000197', 'Atlas', 'Descoberta', tipo: 'caso');
+    $this->getJson(CARTOES_ESTUDIO.'&q=Descoberta&tipo=PJ')->assertJsonPath('pessoas.0.id', $atlas)
+        ->assertJsonPath('pessoas.0.vinculo.texto', 'João é Sócio')->assertJsonPath('contagens.ligadas', 1);
+    $this->getJson(CARTOES_ESTUDIO.'&q=Atlas&tipo=PF')->assertJsonCount(0, 'pessoas')->assertJsonPath('contagens.todas', 1)
+        ->assertJsonPath('contagens.PJ', 1)->assertJsonPath('contagens.PF', 0);
+});
