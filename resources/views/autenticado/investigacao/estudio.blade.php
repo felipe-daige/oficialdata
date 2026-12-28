@@ -75,7 +75,7 @@
 <link rel="stylesheet" href="/css/finalidade-contador.css?v={{ filemtime(public_path('css/finalidade-contador.css')) }}">
 <script src="/js/finalidade-contador.js?v={{ filemtime(public_path('js/finalidade-contador.js')) }}" defer></script>
 </head>
-<body data-account="{{ $conta }}" data-dossie="{{ \App\Support\BuscaBens::dossieLiberado() ? 1 : 0 }}" data-saldo="{{ app(\App\Services\SaldoService::class)->getBalance(auth()->user()) }}"
+<body data-account="{{ $conta }}" data-titular="{{ $accountContext->isOwner() ? 1 : 0 }}" data-gestor="{{ $accountContext->canManageTeam() ? 1 : 0 }}" data-dossie="{{ \App\Support\BuscaBens::dossieLiberado() ? 1 : 0 }}" data-saldo="{{ app(\App\Services\SaldoService::class)->getBalance(auth()->user()) }}"
       data-minimo="{{ (int) config('advocacia.sensivel.finalidade_min', 10) }}">
 <template id="catalogTemplate">
 <link rel="stylesheet" href="/css/estudio-base.css?v={{ filemtime(public_path('css/estudio-base.css')) }}">

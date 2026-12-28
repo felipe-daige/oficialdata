@@ -24,9 +24,9 @@
                 </a>
             @endif
             @if (!isset($accountContext) || $accountContext->isOwner())
-                <a href="/app/planos?estudio=1" title="Planos e preços">
+                <a href="/app/planos?estudio=1" title="Planos e Preços">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/></svg>
-                    <span>Planos e preços</span>
+                    <span>Planos e Preços</span>
                 </a>
             @endif
             <a href="/app/dashboard" title="Versão atual" id="back"></a>
