@@ -92,7 +92,9 @@ class ResolveAccountContext
             || $request->is('app/privacidade*')
             || $request->is('app/equipe*')
             || $request->is('app/reaceite*')
-            || $request->is('app/onboarding*');
+            || $request->is('app/onboarding*')
+            // Perfil do Estúdio: nome, CPF, sessões e a senha conferida são os do ator.
+            || $request->is('app/investigacao/estudio/conta', 'app/investigacao/estudio/conta/aparelhos');
 
         if ($request->is('app/*', 'consultas') && ! $personalRoute && $actor->id !== $owner->id) {
             Auth::setUser($owner);
