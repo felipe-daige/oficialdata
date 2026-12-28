@@ -277,11 +277,14 @@ window.estudioAcervo = function ({
     function pessoasPendentes() {
         const { barra, caixa, linha, repetir } = esqueletoEstudio;
         if (!quantidadePessoas) return nenhumaPessoa(true);
-        return repetir(quantidadePessoas, j => `<article class="pessoaCartao">${linha(
+        const cartoes = repetir(quantidadePessoas, j => `<article class="pessoaCartao">${linha(
             `<div class="pessoaCartaoTopo">${caixa("var(--pessoa-avatar)", "var(--pessoa-avatar)", 12)}
                 <div class="pessoaIdentidade"><b>${barra([211, 167, 187, 145][j % 4])}</b><span class="sub">${barra(138)}</span></div></div>
             <div class="pessoaAchados"><span class="sub">${barra(120)}</span></div>`, "es-pessoa",
-        )}<div class="pessoaRodape">${barra(90)}${barra(75)}</div></article>`) + (paginasPessoas === 1 ? "" : `<div class="es-paginacao" aria-hidden="true">${caixa(156, "100%")}</div>`);
+        )}<div class="pessoaRodape">${barra(90)}${barra(75)}</div></article>`);
+        // Grade própria: as linhas de altura igual não esticam a reserva da paginação.
+        return paginasPessoas === 1 ? cartoes
+            : `<div class="pessoasGrade">${cartoes}</div><div class="es-paginacao" aria-hidden="true">${caixa(156, "100%")}</div>`;
     }
     async function queryPeople(params, current, render, destino, sincronizar = true) {
         const picker = params.modo === "seletor";
