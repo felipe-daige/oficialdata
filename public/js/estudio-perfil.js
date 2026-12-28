@@ -110,7 +110,7 @@ export function createProfile({
             <div id="profileWait">${filtros()}
                 <div class="vLayout profile"><div class="pfPaper">
                     <article class="pfSection vSheet" data-kind="pin">
-                        <div class="vHeading"><h2>Onde Encontrar</h2><button id="pfAddressHistory" class="plain">${icon("clock")} Histórico</button></div>
+                        <div class="vHeading"><span class="pfBlockIcon">${icon("pin")}</span><h2>Onde Encontrar</h2><span class="pfSectionCount">${barra(42)}</span><button type="button" class="plain" inert>${icon("clock")} Histórico</button></div>
                         ${contato("pin", "Endereços", ["12em", "5em", "7em", "8em", "6em"])}
                         ${contato("telefone", "Telefones", ["8em", "4em"])}
                         ${contato("email", "E-mails", ["15em"])}

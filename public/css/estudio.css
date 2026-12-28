@@ -1955,7 +1955,6 @@ body.dark .odAvatar[data-avatar] {
     #pfV4 #pfNav input::-webkit-search-cancel-button { margin-left: 0; }
 }
 @media (max-width: 680px) {
-    #pfV4 :is(#pfCompletar, span.pfCompletar) { order: 2; flex: 1 0 100%; }
     #pfV4 .pfLinks { grid-column: 1/-1; }
     #pfV4 .pfMeter progress { flex: 1; min-width: 60px; max-width: 160px; }
 }
