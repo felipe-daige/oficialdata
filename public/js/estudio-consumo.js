@@ -56,6 +56,19 @@
         cartorio: "Cartório", certidoes: "Certidões", protesto_divida: "CADIN Nacional", processos: "Vagas",
     };
 
+    // Um selo por eixo que a escolha gasta, com as usadas depois dela. Um eixo só diz "Na Cota";
+    // vários dizem o nome de cada um. A palavra fixa mantém o contador quando a escolha fecha a cota.
+    window.selosEscolhaEstudio = function (cotas, porEixo) {
+        const eixos = Object.keys(porEixo).filter(eixo => porEixo[eixo] > 0);
+        if (!eixos.length) return "";
+        return window.seloParConsumo(...eixos.map(eixo => {
+            const { peso, por_bloco, tribunais_por_consulta, ...cota } = cotas.find(c => c?.eixo === eixo);
+            const usado = Number(cota.usado ?? cota.limite - cota.restante) + porEixo[eixo];
+            return selo({ ...cota, usado, tipo: cota.cartorio ? "cartorio" : "cota",
+                palavra: eixos.length > 1 ? nomes[eixo] || "Na Cota" : "Na Cota" }, { periodo: eixos.length === 1 });
+        }));
+    };
+
     /**
      * A barra fina do rodapé: a cota principal da escolha depois deste pedido. cota e uso vêm da
      * cotação do servidor; sobram, da conta das grátis que o servidor devolve numa escolha só grátis.
