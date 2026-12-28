@@ -200,9 +200,12 @@ class EstudioController
                     return $achado + ($marca['logo'] ?? null ? ['marca' => $marca] : []);
                 }, $cartao['achados'] ?? []);
                 $pessoa->novidades = $monitoradas[$pessoa->documento]['novidades'] ?? 0;
+                // Sem leitura nenhuma também completa: só a consulta em andamento esconde o atalho.
+                $pessoa->completar = $cartao === [] || $cartao['completar'];
                 // A origem grava em UTC. O cliente mostra a hora em São Paulo.
                 $pessoa->ultima = $pessoa->ultima ? Carbon::parse($pessoa->ultima, 'UTC')->toIso8601String() : null;
                 if ($pessoa === $propria) {
+                    unset($pessoa->completar);
                     $pessoa->ultima = $cartao['atualizada'] ?? null;
                     $pessoa->acompanhando_desde = $monitoradas[$pessoa->documento]['desde'] ?? null;
                     foreach (['receita', 'certidoes', 'processos'] as $campo) {
@@ -307,12 +310,17 @@ class EstudioController
                     ->whereColumn('pessoa_id', 'f.pessoa_id'), 'casos')
                 ->selectSub($this->casosDaPessoa($u)->whereColumn('ip.pessoa_id', 'f.pessoa_id')
                     ->selectRaw("json_agg(json_build_object('id', i.id, 'nome', i.nome) order by ip.raiz desc, i.updated_at desc, i.id desc)"), 'casos_lista'))
+            ->when($cartoes, fn ($b) => $b->selectSub($this->vinculoDoCartao($u, $propria?->id), 'vinculo'))
             ->orderByDesc('f.ultima')->orderByDesc('f.pessoa_id')->get();
         $total = $pessoas->first()->total ?? ($pagina > 1 ? $base->distinct()->count('o.pessoa_id') : 0);
         foreach ($pessoas as $pessoa) {
             unset($pessoa->total);
             if (! $seletor) {
                 $pessoa->casos_lista = json_decode($pessoa->casos_lista ?? '[]', true);
+            }
+            if ($cartoes) {
+                $vinculo = json_decode($pessoa->vinculo ?? 'null', true);
+                $pessoa->vinculo = $vinculo ? [...$vinculo, 'em' => Carbon::parse($vinculo['em'], 'UTC')->toIso8601String()] : null;
             }
         }
         $paginas = max(1, (int) ceil($total / $tamanho));
@@ -321,6 +329,21 @@ class EstudioController
             'total_pessoas' => (int) $total + (int) $empresa, 'contagens' => $contagens,
             'sua_empresa' => $empresa && $pagina === 1 ? $propria : null,
         ] : []);
+    }
+
+    /**
+     * De quem a ficha foi achada, para o rodapé do cartão ("Sócio da Atlas"): o vínculo com Sua Empresa, se
+     * houver, ou a origem mais recente quando ela é um vínculo. Ficha consultada depois mostra a data dela.
+     */
+    private function vinculoDoCartao(int $u, ?int $propria)
+    {
+        return DB::table('pessoa_origens as v')
+            ->join('pessoas as vp', fn ($j) => $j->on('vp.id', '=', 'v.partida')->on('vp.user_id', '=', 'v.user_id'))
+            ->where('v.user_id', $u)->where('v.tipo', 'vinculo')->whereColumn('v.pessoa_id', 'f.pessoa_id')
+            ->where(fn ($q) => $q->whereColumn('v.id', 'f.origem')->when($propria, fn ($q) => $q->orWhere('v.partida', $propria)))
+            ->selectRaw("json_build_object('papel', v.papel, 'nome', vp.nome, 'documento', vp.documento,
+                'propria', v.partida is not distinct from ?, 'em', v.created_at)", [$propria])
+            ->orderByRaw('v.partida is not distinct from ? desc', [$propria])->orderByDesc('v.id')->limit(1);
     }
 
     /** Os casos em que a ficha está. A ordem das colunas fica com quem lê. */
