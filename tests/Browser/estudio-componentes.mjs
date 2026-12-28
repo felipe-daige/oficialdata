@@ -177,7 +177,9 @@ export async function escaparGaveta(page, origem) {
 // nem os separadores que o CSS insere antes ou depois de uma informação.
 // As categorias da ficha nascem fechadas. Quem confere o conteúdo abre todas antes.
 export async function abrirCategorias(page) {
-    await page.locator(".pfCategorias .pfSection .pfCatAbre").first().waitFor();
+    await page.locator(".pfIdentity:not(.es-identidade)").waitFor();
+    // No celular a situação e a origem também abrem no toque.
+    if (await page.locator('.pfSelos[aria-expanded="false"]').isVisible()) await page.click(".pfSelos");
     await page.locator('.pfCatAbre[aria-expanded="false"]').evaluateAll(botoes => botoes.forEach(b => b.click()));
 }
 export async function separadoresVisiveis(page, tela) {

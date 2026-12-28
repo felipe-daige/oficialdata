@@ -1188,6 +1188,7 @@ try {
         await navigateRail("pessoas", "#menu");
         await p.click('[data-row="1"]');
         await p.waitForSelector(".pfIdentity");
+        await abrirCategorias(p);
         const origem = p.locator(".pfProcedencia");
         await origem.getByText("Consultada por Você").waitFor();
         assert.match(await origem.innerText(), /30\/11\/2026/);
@@ -1591,7 +1592,6 @@ try {
         assert.equal(await p.locator('.pfOffline a[href="/stj-fora"]').count(), 1);
         assert.equal(await p.locator('.pfOffline a[href="/stf-fora"]').count(), 1);
         await p.locator('[data-preset=tjsp_eproc_distribuicao_primeiro_grau] button[data-consultar=tjsp_eproc_distribuicao_primeiro_grau]').waitFor();
-        if (width <= 720) await p.click(".pfSelos");
         assert.deepEqual(await p.locator(".pfSituacao [data-check]").evaluateAll(bs => bs.map(b => b.innerText.split(/\n+/).map(t => t.trim()))),
             [[width < 1200 ? "CPF" : "Situação do CPF", "Consultar"], ["Óbito", "Consultar"]]);
         await p.click('[data-check="cadastro"]');

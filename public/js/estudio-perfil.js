@@ -957,8 +957,10 @@ export function createProfile({
         layoutActions();
         mobile.addEventListener("change", layoutActions, { signal: passo.signal });
         const selosBotao = $(".pfSelos");
-        selosBotao.onclick = () => selosBotao.setAttribute("aria-expanded",
-            String($(".vHero").toggleAttribute("data-aberto")));
+        const abrirCabecalho = aberto => selosBotao.setAttribute("aria-expanded",
+            String($(".vHero").toggleAttribute("data-aberto", aberto)));
+        abrirCabecalho(!!restore?.cabecalho);
+        selosBotao.onclick = () => abrirCabecalho();
         for (const button of all("[data-situacao]")) button.onclick = () => {
             view(0);
             find.value = "";
@@ -1017,6 +1019,7 @@ export function createProfile({
             term: find.value,
             mode: $(".pfFilters [aria-pressed=true]").dataset.mode,
             abertas: [...abertas],
+            cabecalho: $(".vHero").hasAttribute("data-aberto"),
             expanded: all(".pfMore").map(b => b.getAttribute("aria-expanded") === "true"),
         });
         for (const link of all('#pfV4 a[href^="#perfil/"]'))

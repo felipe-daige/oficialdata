@@ -1165,7 +1165,7 @@ body.dark #pfV4 {
     #pfV4 .vHero h1 { font-size: 20px; line-height: 1.2; letter-spacing: -.025em; text-wrap: balance; }
     #pfV4 .vHero .vDocument { flex-wrap: nowrap; gap: 0; min-height: 0; color: var(--m); }
     #pfV4 .vHero .vDocument b { font-weight: 400; }
-    #pfV4 .vHero .vDocument button { margin: -11px 0; border: 0; background: none; }
+    #pfV4 .vHero .vDocument :is(button, .es-caixa) { margin: -11px 0; border: 0; background: none; }
     #pfV4 .pfSelos { display: flex; gap: 6px; min-height: 52px; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--m); }
     #pfV4 .pfSelos:hover { background: none; }
     #pfV4 .pfSelos > svg { margin-left: auto; transform: rotate(90deg); transition: transform var(--mov-medio) var(--mov-curva); }

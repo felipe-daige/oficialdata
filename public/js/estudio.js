@@ -743,7 +743,7 @@
         consultarPessoa: workspace.consultarPessoa, abrirResultado, proximoPasso: workspace.proximoPasso,
         $, all, setHeader, api, toast, esc, escapeHtml, displayText, fmt, icon, start, src, normalizeText,
         kind, label, nodeDocument, nodeDocumentLine, nodeAvatar, nodeIcon, contactActions, copyContact, contactText, seenDate, catalogSheet,
-        mark, dateKey, familyEdge, identityFields, identityValue, badge, resultBadge, entries, shortDate, shortSource,
+        mark, dateKey, familyEdge, identityFields, identityValue, identityBadges, badge, resultBadge, entries, shortDate, shortSource,
     };
     let board, profile;
     window.EstudioGaveta.el.addEventListener("estudio:resultado-fechado", ({ detail }) => {
