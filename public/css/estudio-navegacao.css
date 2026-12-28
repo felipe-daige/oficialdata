@@ -83,9 +83,9 @@ body.acervo #odstudio { min-height: calc(100dvh - var(--studio-height)); }
     color: #fff;
     border-color: transparent;
 }
-#studioActions .primary:where(:not(.odBotao)):hover { background: #1145af; }
+#studioActions .primary:where(:not(.odBotao)):hover { background: var(--acao-hover, #1147ab); }
 #studioActions .secondary:where(:not(.odBotao)) { color: var(--blue); background: var(--pale); border: 1px solid var(--dot); }
-#studioActions .secondary:where(:not(.odBotao)):is(:hover, :focus-visible) { background: var(--paper); border-color: var(--blue); }
+#studioActions .secondary:where(:not(.odBotao)):is(:hover, :focus-visible) { background: var(--paper); border-color: var(--line); }
 #studioActions > :is(button, a):not(.odBotao, .odLink) svg { width: 17px; height: 17px; stroke-width: 2; }
 #studioSuporte { position: relative; flex: none; }
 #studioHeader #theme { position: relative; margin-right: -10px; }
@@ -111,7 +111,7 @@ body > #menu, #studioHeader #theme {
     border-radius: 50%;
 }
 body > #menu, body > #railShade { display: none; }
-body > #menu:hover, #studioHeader #theme:hover { background: var(--pale); color: var(--blue); }
+body > #menu:hover, #studioHeader #theme:hover { background: var(--icone-fundo); }
 #studioHeader svg, body > #menu svg, #rail svg {
     flex: none;
     width: 20px;

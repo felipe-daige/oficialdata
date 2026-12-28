@@ -30,8 +30,9 @@
         <input type="hidden" name="estudio" value="1">
         <input type="hidden" name="origem" value="{{ $origemArquivos }}">
         <div class="search">
+            <span data-icon="busca"></span>
             <input type="search" id="q" name="q" aria-label="Consulta, Arquivo, Nome, CPF ou CNPJ" placeholder="Buscar documentos" value="{{ $buscaArquivos }}">
-            <button type="submit" aria-label="Buscar"><span data-icon="busca"></span><span class="pc">Buscar</span></button>
+            <button type="submit" class="odBotao">Buscar</button>
         </div>
         <div class="odPilulas" id="chips" role="group" aria-label="Filtrar por origem">
             @foreach(['todos'=>'Todos','comprovante'=>'Comprovantes','relatorio'=>'Relatórios','upload'=>'Enviados'] as $key=>$label)

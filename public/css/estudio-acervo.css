@@ -1,12 +1,6 @@
 #odstudio {
     color-scheme: light;
-    --bg: light-dark(#f6f8fc, #0e1625);
-    --paper: light-dark(white, #172339);
-    --ink: light-dark(#102544, #f2f6ff);
-    --sub: light-dark(#556781, #afc1da);
-    --edge: light-dark(#dce4ef, #32435d);
-    --blue: light-dark(#1855cc, #8ebcff);
-    --tint: light-dark(#eaf1ff, #223b61);
+    --tint: var(--pale);
     --teal: light-dark(#00715e, #5be3c5);
     --warm: light-dark(#995000, #ffc080);
     --pad: 20px;
@@ -66,15 +60,14 @@
     justify-content: center;
     gap: 8px;
     transition:
-        background 0.15s,
-        color 0.15s;
+        background var(--mov-rapido),
+        color var(--mov-rapido);
 }
 #odstudio :is(button, a):hover:where(:not(.gaveta *), .drawer .corpo *, .drawer .pe *):not(:where(.odBotao, .odLink, .odAba, .odPilula, .odCampo, .odOpcao, .odChave)) {
-    color: var(--blue);
-    background: var(--tint);
+    background: var(--icone-fundo);
 }
 #odstudio :focus-visible {
-    outline: 3px solid #5498fc;
+    outline: 2px solid var(--blue);
     outline-offset: 2px;
 }
 #odstudio svg:where(:not([data-icone-ficha])) {
@@ -164,7 +157,7 @@
     white-space: nowrap;
 }
 #odstudio .primary:hover {
-    background: #1045ad;
+    background: var(--acao-hover, #1147ab);
     color: white;
 }
 #odstudio .chips {
@@ -396,7 +389,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
     #odstudio .lift {
-        transition: transform 0.2s;
+        transition: transform var(--mov-medio);
     }
     #odstudio button:is(:hover, :focus-visible) .lift {
         transform: translateY(-3px);
@@ -869,7 +862,7 @@ body.dark #odstudio {
     font-weight: 600;
     cursor: pointer;
 }
-#odstudio .pessoaCaso:is(:hover, :focus-visible) { border-color: var(--blue); }
+#odstudio .pessoaCaso:is(:hover, :focus-visible) { border-color: var(--line); }
 #odstudio .pessoaCasos { position: relative; flex: none; margin: 0; padding: 0; border: 0; }
 #odstudio .pessoaCasos summary { list-style: none; margin: 0; }
 #odstudio .pessoaCasos summary::-webkit-details-marker { display: none; }
@@ -906,7 +899,7 @@ body.dark #odstudio {
     font-size: 14px;
     text-align: left;
 }
-#odstudio .pessoaCasos > div a:is(:hover, :focus-visible) { background: var(--icone-bloco-fundo); color: var(--blue); }
+#odstudio .pessoaCasos > div a:is(:hover, :focus-visible) { background: var(--icone-fundo); }
 #odstudio .openLabel {
     flex: none;
     color: var(--blue);
@@ -1206,7 +1199,7 @@ body.acervo #odstudio {
     width: 100%; min-width: 0; min-height: 60px; padding: 0 18px 0 54px;
     border-radius: 14px; font: 500 18px/1.2 var(--font-sans); box-shadow: var(--shadow);
 }
-#odstudio .pessoasCampo input:focus { outline: 3px solid var(--dot); outline-offset: 0; }
+#odstudio .pessoasCampo input:focus { outline: 2px solid var(--blue); outline-offset: 0; }
 #odstudio .pessoasCampo input::placeholder { color: var(--sub); }
 #odstudio .pessoasPagina #filters { display: flex; }
 #odstudio .pessoasPagina .odPilula { font-size: 15px; }
@@ -1379,8 +1372,7 @@ body.acervo #odstudio {
 
 #odstudio .ligados { display: grid; gap: 12px; min-width: 0; padding: 16px; }
 #odstudio .ligados label { display: flex; align-items: center; position: relative; }
-#odstudio .ligados label svg { position: absolute; left: 14px; width: 18px; color: var(--sub); }
-#odstudio .ligados input { width: 100%; padding-left: 40px; }
+#odstudio .ligados input { width: 100%; }
 #odstudio .ligados details {
     min-width: 0; border: 1px solid var(--edge); border-radius: 14px; padding: 0 14px;
     background: var(--paper); margin: 0 0 12px;
@@ -1400,7 +1392,7 @@ body.acervo #odstudio {
     grid-template-areas: "icone rotulo meta seta" "icone dados meta seta";
     grid-template-rows: 22px 20px; gap: 0 12px; align-content: center;
 }
-#odstudio .ligados .odLinha:is(:hover,:focus-visible) { background: var(--icone-bloco-fundo); }
+#odstudio .ligados .odLinha:is(:hover,:focus-visible) { background: var(--icone-fundo); }
 #odstudio .ligados :is(.odLinhaRotulo,.odLinhaDados) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #odstudio .ligados .odLinhaDados { display: block; color: var(--sub); font-size: 14px; font-weight: 400; line-height: 20px; }
 #odstudio .ligados .odLinhaMeta { align-self: center; white-space: nowrap; font-size: 14px; color: var(--sub); }

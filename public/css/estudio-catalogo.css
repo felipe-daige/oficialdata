@@ -3,14 +3,12 @@
 }
 .surface > main { margin-left: 0; display: block; height: auto; }
 .surface {
-  --page: #f6f8fc;
-  --paper: white;
-  --ink: #122744;
-  --muted: #526581;
-  --border: #dce4ee;
-  --accent: #1458cf;
-  --tint: #eaf2ff;
-  --soft: #f2f6fb;
+  --page: var(--bg);
+  --muted: var(--sub);
+  --border: var(--edge);
+  --accent: var(--blue);
+  --tint: var(--pale);
+  --soft: var(--icone-fundo);
   --positive: #00765f;
   --warm: #92500a;
   --shadow: 0 4px 12px #17365d05;
@@ -26,14 +24,6 @@
 }
 .surface.dark {
   color-scheme: dark;
-  --page: #0b1524;
-  --paper: #142339;
-  --ink: #f2f6ff;
-  --muted: #b0c2db;
-  --border: #344760;
-  --accent: #91bbff;
-  --soft: #1c3049;
-  --tint: #203e66;
   --positive: #67dfbf;
   --warm: #ffca8a;
 }
@@ -59,12 +49,12 @@ button {
   min-height: 40px;
 }
 button:hover {
-  background: var(--fundo, var(--soft));
+  background: var(--icone-fundo);
 }
 button:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 3px solid var(--link, var(--accent));
+  outline: 2px solid var(--link, var(--blue));
   outline-offset: 2px;
 }
 button:disabled:not(.odBotao, .odPilula) {
@@ -1071,7 +1061,7 @@ textarea {
 }
 button.peek:hover,
 .pastLink:hover {
-  background: var(--acao-suave, var(--tint));
+  background: var(--icone-fundo);
   text-decoration: underline;
 }
 .pastName {
@@ -2099,27 +2089,17 @@ button.peek:hover,
   height: 17px;
   color: var(--icone);
 }
-#shortcuts button:is(:hover, :focus-visible) svg,
-.actions button:is(:hover, :focus-visible) svg,
-.detailsIcon:is(:hover, :focus-visible),
-.menuitem:is(:hover, :focus-visible) > svg {
-  color: var(--link, var(--accent));
-}
 #shortcuts button:hover,
 .actions button:hover,
 .detailsIcon:hover {
-  background: var(--acao-suave, var(--tint));
-  border-color: var(--link, var(--accent));
+  background: var(--icone-fundo);
+  border-color: var(--line);
 }
 #filters select {
   width: auto;
   max-width: 29%;
   min-width: 0;
   flex: 1;
-  background: var(--folha, var(--paper));
-  border-radius: 10px;
-  border: 1px solid var(--pauta, var(--border));
-  height: 40px;
   padding: 0 8px;
 }
 #filters {
@@ -2219,10 +2199,10 @@ button.peek:hover,
 @media (prefers-reduced-motion: no-preference) {
   button {
     transition:
-      background-color 0.16s,
-      color 0.16s,
-      border-color 0.16s,
-      box-shadow 0.16s;
+      background-color var(--mov-medio),
+      color var(--mov-medio),
+      border-color var(--mov-medio),
+      box-shadow var(--mov-medio);
   }
   #shortcuts button:hover {
     box-shadow: 0 4px 12px #17497518;
@@ -2281,7 +2261,7 @@ button.peek:hover,
   border: 1px solid var(--pauta, var(--border));
 }
 .actions a:hover {
-  background: var(--acao-suave, var(--tint));
+  background: var(--icone-fundo);
 }
 #drawer .fact b {
   overflow-wrap: anywhere;
@@ -2390,7 +2370,7 @@ button.peek:hover,
   font-weight: 600;
   text-decoration: none;
 }
-#archive a:focus-visible { outline: 2px solid var(--link, var(--accent)); outline-offset: 2px; }
+#archive a:focus-visible { outline: 2px solid var(--link, var(--blue)); outline-offset: 2px; }
 .archiveControls, .archiveOptions, .archiveIdentity, .archiveMeta, .archiveSource,
 .archiveResult, .archiveMeta a, .archiveMeta span, .archiveProof, .archiveDay {
   display: flex;
@@ -2419,7 +2399,8 @@ button.peek:hover,
   padding: 0 14px;
   border-radius: 12px;
 }
-.archiveOptions button[aria-pressed="true"], .archiveOptions button:hover {
+.archiveOptions button:hover { background: var(--icone-fundo); border-color: var(--line); }
+.archiveOptions button[aria-pressed="true"] {
   background: var(--acao-suave, var(--tint));
   border-color: var(--link, var(--accent));
   color: var(--link, var(--accent));
@@ -2452,7 +2433,7 @@ button.peek:hover,
   border-radius: inherit;
 }
 .historyEntry:has(.archivePrimary) :is(a:not(.archivePrimary), summary) { position: relative; z-index: 1; }
-.historyEntry:has(.archivePrimary:is(:hover, :focus-visible)) { border-color: var(--link, var(--accent)); }
+.historyEntry:has(.archivePrimary:is(:hover, :focus-visible)) { border-color: var(--line); }
 .archiveIdentity { align-items: flex-start; }
 .archiveIdentity b { display: block; font-size: 18px; line-height: 1.35; color: var(--tinta, var(--ink)); }
 .archiveIdentity small {

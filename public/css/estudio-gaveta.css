@@ -6,12 +6,6 @@ dialog.gaveta, .pilulas {
   font-variant-numeric: tabular-nums;
   color: var(--tinta, var(--ink));
 }
-.surface .gaveta {
-  --edge: var(--border);
-  --blue: var(--accent);
-  --sub: var(--muted);
-  --pale: var(--tint);
-}
 dialog.gaveta[data-modo] {
   position: fixed;
   inset: 12px 12px 12px auto;
@@ -82,7 +76,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
 .gaveta .corpo { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; overflow-wrap: anywhere; }
 .gaveta .passo { display: flex; flex-direction: column; gap: 12px; padding: 20px 20px 24px; animation: gaveta-passo .36s var(--entra) both; }
 .gaveta[data-chegou] .corpo > * { animation: gaveta-chega .24s ease both; }
-.gaveta #pickList { transition: opacity .15s; }
+.gaveta #pickList { transition: opacity var(--mov-rapido, 120ms); }
 .gaveta #pickList[inert] { opacity: .55; }
 /* A lista simples dá lugar à cena da família: sobe e acende, como o palco. */
 .gaveta .passo.entraCena { animation: gaveta-surge .5s var(--entra) both; }
@@ -106,7 +100,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
   border-radius: 99px;
   font-size: 14px;
   font-weight: 600;
-  transition: background-color .2s, border-color .2s;
+  transition: background-color var(--mov-medio, 200ms), border-color var(--mov-medio, 200ms);
 }
 .gaveta .op {
   display: grid;
@@ -120,7 +114,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
   background: var(--folha, var(--paper));
   color: var(--tinta, var(--ink));
   text-align: left;
-  transition: border-color .2s, background-color .2s, transform .12s;
+  transition: border-color var(--mov-medio, 200ms), background-color var(--mov-medio, 200ms), transform var(--mov-rapido, 120ms);
 }
 .gaveta :is(.op, .mt button:not(.odPilula)):not([aria-pressed="true"]):hover:enabled { border-color: var(--pauta-forte, var(--line)); }
 .gaveta .op:disabled { cursor: default; opacity: 1; color: var(--tinta-suave, var(--sub)); background: var(--fundo, var(--bg)); }
@@ -449,8 +443,8 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
 .gaveta .andamentoLotes progress::-webkit-progress-value { background: var(--link, var(--blue)); border-radius: 99px; }
 .gaveta .andamentoLotes progress::-moz-progress-bar { background: var(--link, var(--blue)); border-radius: 99px; }
 @media (prefers-reduced-motion: no-preference) {
-  .gaveta .andamentoLotes progress::-webkit-progress-value { transition: width .25s linear; }
-  .gaveta .andamentoLotes progress::-moz-progress-bar { transition: width .25s linear; }
+  .gaveta .andamentoLotes progress::-webkit-progress-value { transition: width var(--mov-medio, 200ms) linear; }
+  .gaveta .andamentoLotes progress::-moz-progress-bar { transition: width var(--mov-medio, 200ms) linear; }
 }
 
 .pilulas {
@@ -480,7 +474,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
   font-size: 14px;
   color: var(--tinta, var(--ink));
 }
-.pilulas .pil:hover { border-color: var(--link, var(--blue)); }
+.pilulas .pil:hover { border-color: var(--line); }
 .pilulas .pil:focus-visible { outline-offset: -3px; }
 .pilulas .pil svg { color: var(--link, var(--blue)); }
 .pilulas .pil b { display: block; font-size: 14px; }
@@ -617,8 +611,8 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
 .gaveta .jaTem > svg { flex: none; color: var(--ok, light-dark(#00715e, #5be3c5)); }
 .gaveta .acaoFicha:not(.odLink) { padding: 8px 4px; color: var(--link, var(--blue)); font-size: 14px; font-weight: 600; }
 .gaveta :is(.jaTem, .pessoaEscolhida) .acaoFicha { flex: none; }
-.gaveta .acaoFicha:not(.odLink):hover { background: var(--acao-suave, var(--pale)); color: var(--link, var(--blue)); }
-.gaveta button.linhaFicha:hover { background: var(--icone-fundo); color: var(--link, var(--blue)); }
+.gaveta .acaoFicha:not(.odLink):hover { background: var(--icone-fundo); }
+.gaveta button.linhaFicha:hover { background: var(--icone-fundo); }
 
 /* Nova Consulta da ficha. O título e as etapas ficam fora do corpo rolável. */
 .gaveta:has(.motivoPrimeiro) { --line: #9aa8bc; }
@@ -638,7 +632,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
   border-radius: 14px;
   background: var(--paper);
   color: var(--ink);
-  transition: background-color .2s, border-color .2s;
+  transition: background-color var(--mov-medio, 200ms), border-color var(--mov-medio, 200ms);
 }
 .gaveta .motivos button:is(:hover, :focus-visible, [aria-pressed="true"]) {
   border-color: var(--blue);
@@ -649,7 +643,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
 .gaveta .motivos b { font-size: 16px; line-height: 1.25; white-space: normal; overflow-wrap: anywhere; }
 .gaveta .motivos .apoio { line-height: 1.35; }
 @media (prefers-reduced-motion: no-preference) {
-  .gaveta .motivos .lift { transition: transform .3s var(--entra); }
+  .gaveta .motivos .lift { transition: transform var(--mov-lento, 280ms) var(--entra); }
   .gaveta .motivos button:is(:hover, :focus-visible) .lift { transform: translateY(-5px); }
 }
 
@@ -768,7 +762,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
   margin: 0;
   text-align: center;
 }
-.rodapePreco :is(a, button):focus-visible { outline: 2px solid var(--link, var(--blue, #6899dd)); outline-offset: 2px; }
+.rodapePreco :is(a, button):focus-visible { outline: 2px solid var(--link, var(--blue)); outline-offset: 2px; }
 .rodapePreco:has(.precoAlternativa) { gap: 0; }
 .rodapePreco:has(.precoAlternativa) .precoFaixa { margin-bottom: 3px; }
 .rodapePreco:has(.precoAlternativa) .precoAviso {

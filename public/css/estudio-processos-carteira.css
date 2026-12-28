@@ -13,7 +13,7 @@
     align-items: center;
     border-top: 1px solid var(--edge);
     padding: 18px var(--pad);
-    transition: background 0.15s;
+    transition: background var(--mov-rapido);
 }
 .portfolioRow:not(.colnames):hover,
 .searchResult:hover {

@@ -107,7 +107,7 @@ function abrir({
       aria-label="As partículas acompanham o que você digita e mostram o tipo reconhecido"></canvas></div>` : ""}
     <div class="alvoUnica" data-conteudo>
       <label class="rot" for="alvoValor">${aoUsar || acompanhando ? "CPF, CNPJ ou Nome" : rotuloEntrada}</label>
-      <div class="campo"><span class="tico" data-tico></span>
+      <div class="campo campoGrande"><span class="tico" data-tico></span>
         <input id="alvoValor" type="text" autocomplete="off" maxlength="255" spellcheck="false" autocorrect="off"
           placeholder="Cole ou digite aqui">
         <button type="button" class="colar" data-colar hidden>${icone("colar")}Colar</button>

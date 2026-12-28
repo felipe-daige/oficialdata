@@ -274,7 +274,7 @@
   border-radius: 0;
   background: transparent;
 }
-.gaveta #direct #options .op:hover:enabled { background: var(--fundo, var(--bg)); }
+.gaveta #direct #options .op:hover:enabled { background: var(--icone-fundo); }
 .gaveta #direct #options .op .marca { display: none; }
 .gaveta #direct #options .op .ck { order: -1; width: 22px; height: 22px; border-radius: 6px; font-size: 14px; font-weight: 700; }
 .gaveta #direct #options .op b { font-size: 16px; line-height: 1.3; }

@@ -3,13 +3,12 @@
     box-sizing: border-box;
 }
 #pfV4 {
-    --bg: #f4f6f9;
-    --p: white;
-    --t: #122945;
-    --m: #526884;
-    --b: #dce5ef;
-    --a: #1558d4;
-    --soft: #edf4ff;
+    --p: var(--paper);
+    --t: var(--ink);
+    --m: var(--sub);
+    --b: var(--edge);
+    --a: var(--blue);
+    --soft: var(--pale);
     --green: #00765e;
     --mint: #ddf7ef;
     margin: 0;
@@ -22,13 +21,6 @@
 }
 body.dark #pfV4 {
     color-scheme: dark;
-    --bg: #0a1424;
-    --p: #122239;
-    --t: #eef5ff;
-    --m: #afc0da;
-    --b: #30445e;
-    --a: #93bdff;
-    --soft: #203958;
     --green: #69e2be;
     --mint: #133d39;
 }
@@ -66,11 +58,11 @@ body.dark #pfV4 {
 }
 #pfV4 button:where(:not(.odBotao, .odPilula, .odAba, .odLink)):hover,
 #pfV4 select:hover {
-    background: var(--soft);
-    border-color: var(--a);
+    background: var(--icone-fundo);
+    border-color: var(--line);
 }
 #pfV4 :focus-visible {
-    outline: 3px solid #41adf7;
+    outline: 2px solid var(--blue);
     outline-offset: 2px;
 }
 #pfV4 svg:where(:not([data-icone-ficha])) {
@@ -189,7 +181,7 @@ body.dark #pfV4 {
     background: var(--pingo-fundo, var(--sand));
 }
 #pfV4 button.pfPill:is(:hover, :focus-visible) {
-    border-color: var(--link, var(--blue));
+    border-color: var(--line);
 }
 
 #pfV4 :is(.vHero, .pfSection, .pfOffers, aside section) {
@@ -342,7 +334,7 @@ body.dark #pfV4 {
     color: #fff;
 }
 #pfV4 .primary:hover {
-    background: #1047b2;
+    background: var(--acao-hover, #1147ab);
 }
 #pfV4 .plain,
 #pfV4 nav:not(.odAbas) button {
@@ -352,8 +344,7 @@ body.dark #pfV4 {
 }
 #pfV4 .plain:hover,
 #pfV4 nav:not(.odAbas) button:hover {
-    background: var(--soft);
-    color: var(--a);
+    background: var(--icone-fundo);
 }
 #pfV4 .strike {
     text-decoration: line-through;
@@ -400,15 +391,12 @@ body.dark #pfV4 {
     width: 17px;
     height: 17px;
 }
-#pfV4 .pfIndex button[aria-current] {
+#pfV4 .pfIndex button[aria-current], #pfV4 .pfIndex button[aria-current]:hover {
     background: var(--icone-bloco-fundo);
     font-weight: 700;
 }
 #pfV4 .pfIndex button[aria-current] svg {
     color: var(--icone-bloco);
-}
-#pfV4 .pfIndex button:is(:hover, :focus-visible) {
-    color: var(--link, var(--blue));
 }
 #pfV4 .pfIndex span {
     margin-left: auto;
@@ -835,17 +823,11 @@ body.dark #pfV4 {
         background: #f3f6fb;
     }
     body.dark:has(#pfV4) #content {
-        background: #0a1424;
+        background: var(--bg);
     }
 }
 #pfV4 {
     min-height: 100%;
-    --sub: var(--m);
-    --blue: var(--a);
-    --edge: var(--b);
-    --ink: var(--t);
-    --paper: var(--p);
-    --pale: var(--soft);
 }
 #pfV4 .vMain {
     padding: 0;
@@ -1005,11 +987,11 @@ body.dark #pfV4 {
     flex: none;
     gap: 7px;
     padding: 0 12px;
-    min-height: 36px;
+    min-height: var(--od-altura);
     height: auto;
     width: auto;
-    border: 1px solid var(--pauta, var(--b));
-    border-radius: 9px;
+    border: 1.5px solid var(--edge);
+    border-radius: 12px;
     background: var(--folha, var(--p));
     color: var(--tinta, var(--t));
     font-size: 14px;
@@ -1017,18 +999,15 @@ body.dark #pfV4 {
 }
 #pfV4 .pfTools button svg { color: var(--icone); }
 #pfV4 .pfTools button[data-copy] {
-    min-height: 32px;
-    width: 32px;
+    width: var(--od-altura);
     padding: 0;
-    border-radius: 8px;
 }
 #pfV4 .pfTools [data-copy] span { display: none; }
 #pfV4 .pfTools [data-register] span { display: inline; }
 #pfV4 .pfTools button:is(:hover, :focus-visible),
 #pfV4 .vDocument button:is(:hover, :focus-visible) {
-    border-color: var(--link, var(--blue));
-    background: var(--acao-suave, var(--soft));
-    color: var(--link, var(--blue));
+    border-color: var(--line);
+    background: var(--icone-fundo);
 }
 #pfV4 .pfTools button:is(:hover, :focus-visible) svg { color: inherit; }
 #pfV4 .vDocument button.copied,
@@ -1041,7 +1020,6 @@ body.dark #pfV4 {
     padding: 0;
     font-weight: 600;
 }
-#pfV4 #pfAddressHistory:is(:hover, :focus-visible) { color: var(--link, var(--blue)); }
 /* Completar a categoria: azul suave. O azul cheio é só de Completar Ficha. */
 #pfV4 .vHeading h2 { margin-right: auto; }
 
@@ -1153,7 +1131,7 @@ body.dark #pfV4 {
     gap: 4px;
 }
 #pfV4 .offerPrice:enabled:is(:hover, :focus-visible) {
-    border-color: var(--a);
+    border-color: var(--line);
 }
 #pfV4 .offerPrice svg,
 #pfV4 .pfContact .pfTools button svg {

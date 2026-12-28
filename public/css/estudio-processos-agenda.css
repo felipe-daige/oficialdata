@@ -98,7 +98,7 @@
 }
 .appointment:hover {
     color: var(--cat);
-    background: color-mix(in srgb, var(--cat) 18%, var(--paper));
+    background: color-mix(in srgb, var(--cat) 14%, var(--paper));
 }
 .plusTasks {
     font-size: 14px;

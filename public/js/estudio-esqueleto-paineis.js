@@ -94,8 +94,8 @@
             actions: acao("upload", "Enviar", "arquivos"),
             intro: resumo(`<div class="line"><span>Armazenamento</span><a>Gerenciar</a></div>
                 <div><b>${barra(73)}</b> usados de ${barra(56)}</div><div class="track"></div>`),
-            conteudo: `<form class="flex" id="bar"><div class="search"><input type="search" id="q" placeholder="Buscar documentos">
-                <button>${icone("busca")}<span class="pc">Buscar</span></button></div>
+            conteudo: `<form class="flex" id="bar"><div class="search">${icone("busca")}<input type="search" id="q" placeholder="Buscar documentos">
+                <button class="odBotao">Buscar</button></div>
                 ${filtros([["folder", "Todos"], ["certificate", "Comprovantes"], ["list", "Relatórios"], ["upload", "Enviados"]])}
                 </form><div class="line results">${barra(117)}<span>Mais recentes primeiro</span></div>
                 <div id="list" class="panel"><div class="columns"><span>Documento</span><span>Detalhes</span><span>Modificação</span><span>Ações</span></div>
@@ -140,9 +140,9 @@
         return {
             actions: acao("plus", "Nova", "tarefa"),
             intro: resumo(`<b>${barra(25)}</b> em aberto <b>${barra(22)}</b> em atraso`),
-            conteudo: `<div class="reportFilters">${busca("Buscar tarefa")}${selecionar("Minhas tarefas", "Toda a equipe")}
+            conteudo: `<div class="reportFilters linhaUnica">${busca("Buscar tarefa")}${selecionar("Minhas tarefas", "Toda a equipe")}
                 ${selecionar("Em aberto", "Em atraso", "Todas as situações")}
-                <div class="flex"><button class="odBotao">Filtrar</button><a>Limpar</a></div></div>
+                <div class="flex"><button class="odBotao">Filtrar</button><a class="odLink">Limpar</a></div></div>
                 <div class="reportList">${itens}</div>${pagina(n)}`,
         };
     }

@@ -108,7 +108,7 @@
     font-weight: 600;
     white-space: nowrap;
 }
-#odstudio .resumoMais > div :is(button, a):is(:hover, :focus-visible) { color: var(--r-link); background: var(--r-as); }
+#odstudio .resumoMais > div :is(button, a):is(:hover, :focus-visible) { background: var(--icone-fundo); }
 #odstudio .resumoMais > div svg { width: 18px; height: 18px; color: var(--r-tf); }
 
 /* A folha do caso. */
@@ -244,7 +244,7 @@
     font-weight: 600;
     font-variant-numeric: tabular-nums;
 }
-#odstudio .rsm .rsmValorForm input:focus { outline: 3px solid #4c8df0; outline-offset: 1px; }
+#odstudio .rsm .rsmValorForm input:focus { outline: 2px solid var(--blue); outline-offset: 1px; }
 #odstudio .rsm .rsmValorForm .odLink { margin-block: 0; }
 #odstudio .rsmErro:not(:empty) { flex-basis: 100%; font-size: 14px; color: var(--r-rs); }
 #odstudio .rsm .rsmItem { padding-inline: 20px; }
@@ -259,7 +259,7 @@
     font-size: 14px;
     font-weight: 600;
 }
-#odstudio .rsm .rsmMaisItens:hover { color: var(--r-link); background: var(--r-faixa); }
+#odstudio .rsm .rsmMaisItens:hover { background: var(--icone-fundo); }
 #odstudio .rsmConclusao > .rsmVazio,
 #odstudio .rsmComece { margin: 0; padding: 14px 20px; border-top: 1px solid var(--r-pauta); color: var(--r-ts); }
 #odstudio .rsmConclusao.comece .rsmComece { border: 0; }
@@ -282,7 +282,7 @@
     background: var(--r-folha);
 }
 #odstudio .rsm .rsmCheck:hover { background: none; }
-#odstudio .rsm .rsmCheck:hover::before { border-color: var(--r-link); }
+#odstudio .rsm .rsmCheck:hover::before { border-color: var(--line); }
 @media (max-width: 720px) {
     #odstudio .rsmTarefa { grid-template-columns: 32px minmax(0, 1fr) 80px; }
 }
@@ -291,7 +291,7 @@
 #odstudio .rsmPerguntas { display: flex; flex-direction: column; }
 #odstudio .rsm .odLinha { border-color: var(--r-pauta); color: var(--r-tinta); }
 #odstudio .rsm button.odLinha:hover,
-#odstudio .rsm a.odLinha:hover { color: var(--r-tinta); background: var(--r-faixa); }
+#odstudio .rsm a.odLinha:hover { color: var(--r-tinta); background: var(--icone-fundo); }
 #odstudio .rsm .rsmPerg.vazia .rsmIco { color: var(--r-tf); background: var(--r-faixa); }
 #odstudio .rsm .odLinhaDetalhe { color: var(--r-ts); }
 #odstudio .rsmItem .odLinhaRotulo { font-weight: 700; }
@@ -330,7 +330,7 @@
 #odstudio .rsmChip .rsmSelo { flex: none; padding-inline: 6px; }
 #odstudio .rsmChipRotulo { min-width: 0; white-space: nowrap; }
 #odstudio .rsmChip .rsmChipAlerta { display: flex; flex: none; margin-left: auto; }
-#odstudio .rsm .rsmChip:hover { color: var(--r-link); background: var(--r-as); border-color: var(--r-asb); }
+#odstudio .rsm .rsmChip:hover { background: var(--icone-fundo); border-color: var(--r-asb); }
 #odstudio .rsm .rsmChip svg { flex: none; width: 17px; height: 17px; color: var(--r-tf); }
 #odstudio .rsm .rsmChip.consultada svg { color: var(--r-azs); }
 #odstudio .rsm .rsmChip .rsmChipAlerta svg { color: var(--r-pt); }
@@ -367,7 +367,7 @@
     font-size: 16px;
     text-align: left;
 }
-#odstudio .rsm .rsmEventoCartao:hover { color: var(--r-tinta); border-color: var(--r-link); border-left-color: var(--t-ponto); background: var(--r-faixa); }
+#odstudio .rsm .rsmEventoCartao:hover { color: var(--r-tinta); border-color: var(--line); border-left-color: var(--t-ponto); background: var(--icone-fundo); }
 #odstudio .rsmDataCartao { color: var(--r-ts); font-size: 14px; line-height: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
 #odstudio .rsmEventoTitulo { min-width: 0; line-height: 20px; font-weight: 600; }
 #odstudio .rsmEventoFonte { color: var(--r-tf); font-size: 14px; line-height: 20px; }
@@ -439,10 +439,10 @@
         background: none;
         font-size: 16px;
     }
-    #odstudio .rsm .rsmDobrar:hover { color: var(--r-tinta); background: var(--r-faixa); }
+    #odstudio .rsm .rsmDobrar:hover { color: var(--r-tinta); background: var(--icone-fundo); }
     #odstudio .rsmDobrar b { flex: 1; font-weight: 600; text-align: left; }
     #odstudio .rsmQtd { font-size: 14px; color: var(--r-tf); }
-    #odstudio .rsm .rsmDobrar > svg:last-child { color: var(--r-tf); transition: transform 0.15s; }
+    #odstudio .rsm .rsmDobrar > svg:last-child { color: var(--r-tf); transition: transform var(--mov-rapido); }
     #odstudio .rsm .rsmDobrar[aria-expanded="true"] > svg:last-child { transform: rotate(90deg); }
     #odstudio .rsmDobraCorpo { padding: 12px 0; border-bottom: 1px solid var(--r-pauta); }
     #odstudio .rsmRodape .rsmVazio { padding-top: 0; border: 0; }
@@ -486,7 +486,7 @@
     font: inherit;
     text-align: left;
 }
-.gaveta button.rsmBem:hover { background: var(--r-faixa); color: var(--r-link); }
+.gaveta button.rsmBem:hover { background: var(--icone-fundo); }
 .gaveta .rsmGaveta .rsmIco { grid-area: ico; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; color: var(--r-ts); background: var(--r-faixa); }
 .gaveta .rsmGaveta .rsmIco svg,
 .gaveta .rsmBem > svg { width: 18px; height: 18px; }

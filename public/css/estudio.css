@@ -392,8 +392,7 @@ body.dark :is(#drawer, #pfV4) {
     background: var(--icone-fundo);
 }
 .sources:is(:hover, :focus-visible) {
-    color: var(--link, var(--blue));
-    background: var(--acao-suave, var(--pale));
+    background: var(--icone-fundo);
 }
 #hits svg:last-child,
 .sources svg:last-child {
@@ -1495,8 +1494,7 @@ body.dark .odAvatar[data-avatar] {
     cursor: progress;
 }
 .pfTools button[data-copy]:hover {
-    color: var(--blue);
-    background: var(--pale);
+    background: var(--icone-fundo);
 }
 .pfTools
     button:is(
@@ -1932,9 +1930,8 @@ body.dark .odAvatar[data-avatar] {
 #pfV4 .pfLinks > * svg { width: 16px; height: 16px; color: var(--icone); }
 #pfV4 .pfLinks > :is(:hover, :focus-visible) svg { color: var(--link, var(--blue)); }
 #pfV4 :is(.pfSignal,.pfSignals summary,.pfLinks > *):not(:disabled):is(:hover,:focus-visible) {
-    background: var(--soft);
-    border-color: var(--a);
-    color: var(--a);
+    background: var(--icone-fundo);
+    border-color: var(--line);
 }
 #pfV4 .pfLinks { grid-column: 2/-1; }
 #pfV4 .pfLinks > * { min-height: 40px; padding: 5px 10px; }

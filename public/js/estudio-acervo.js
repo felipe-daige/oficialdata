@@ -214,7 +214,7 @@ window.estudioAcervo = function ({
     function listView() {
         return `<section class="pessoasPagina">
             <form id="pessoasBusca">
-                <label class="pessoasCampo">${icon("busca")}
+                <label class="pessoasCampo campoGrande">${icon("busca")}
                     <input class="odCampo" id="search" type="search" maxlength="100" autocomplete="off" placeholder="Nome, CPF ou CNPJ" aria-label="Buscar ou investigar">
                 </label>
                 <p>CPF ou CNPJ novo abre a investigação.<button type="button" class="odLink pessoasExemplo" data-exemplo hidden>Ver Exemplo</button></p>

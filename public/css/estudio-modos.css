@@ -61,7 +61,7 @@
     overflow-wrap: anywhere;
 }
 .modoLista > :is(a,button) + :is(a,button) { border-top: 1px solid var(--edge); }
-.modoLista > :is(a,button):is(:hover,:focus-visible) { background: var(--icone-fundo); color: var(--blue); }
+.modoLista > :is(a,button):is(:hover,:focus-visible) { background: var(--icone-fundo); }
 .modoLista > :is(a,button) > svg:last-child { margin-left: auto; width: 16px; color: var(--icone); }
 .modoLista > :is(a,button) > svg:first-child {
     width: 32px;
