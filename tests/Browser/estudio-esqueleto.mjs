@@ -771,6 +771,9 @@ function textosVisiveis(raiz, carregada) {
             const trechos = carregada && el.closest("#studioActions, #summary")
                 ? texto.split(/(?<=\()[\d.]+(?=\))|\s+[\d.,]+ [KMGT]?B$|\s+·$/) : [texto];
             for (const trecho of trechos) if (trecho) textos.push({ tipo, texto: trecho });
+        } else if (el.matches("button[aria-label], a[aria-label]") && !el.innerText.trim()) {
+            // No celular, a ação do topo fica só com o ícone: vale o nome dela.
+            textos.push({ tipo: "ação", texto: el.getAttribute("aria-label") });
         } else if (el.matches("input:placeholder-shown")) {
             textos.push({ tipo: "busca", texto: el.placeholder });
         } else if (el.matches("select")) {

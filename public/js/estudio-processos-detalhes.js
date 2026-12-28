@@ -507,7 +507,9 @@ function originButton(c) {
         const extra = type === "OAB" && oabsOf(c).length > 1 ? " ×" + oabsOf(c).length : "";
         return `<span>${i(originIcon(type))}${esc(type)}${extra}</span>`;
     });
-    return `<button class="caseOrigins" title="${esc(sourcesOf(c).join(", "))}" onclick="originDialog(${c.id})">${labels.join("")}</button>`;
+    // Dois selos no máximo; o resto vira "+N", e a lista inteira fica no título e no clique.
+    const resto = labels.length > 2 ? `<span>+${labels.length - 2}</span>` : "";
+    return `<button class="caseOrigins" title="${esc(sourcesOf(c).join(", "))}" onclick="originDialog(${c.id})">${labels.slice(0, 2).join("")}${resto}</button>`;
 }
 function originLabel(c, k) {
     const type = originType(k);

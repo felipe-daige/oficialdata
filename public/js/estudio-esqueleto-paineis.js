@@ -189,6 +189,10 @@
         next: "M4 12h16m-7-7 7 7-7 7",
         outward: "M6 18 18 6M7 6h11v11",
         timeline: "M6 8v8M9 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM9 19a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM13 5h8M13 19h8M13 12h5",
+        panelView: "M3 4h18v16H3zM14 4v16",
+        inbox: "M3 13l3-9h12l3 9v7H3zM3 13h5l2 3h4l2-3h5",
+        agenda: "M3 5h18v16H3ZM7 3v4m10-4v4M3 10h18M7 14h1m3 0h1m3 0h1m-9 3h1m3 0h1",
+        map: "M10 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm11 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM10 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM10 7l5 4m-5 6 5-4",
     };
     const svg = nome => iconeEstudio(nome, tracosProcessos);
     const botao = (texto, classe = "odBotao", simbolo = "") => `<button type="button" class="${classe}">${simbolo ? svg(simbolo) : ""}${texto}</button>`;
@@ -212,16 +216,17 @@
         const naoLidas = n("naoLidas"), foco = n("foco", 2), destaque = n("destaque");
         const [titulo = 1, texto = 2] = n.linhas("foco"), noticias = n.linhas("noticias", [[1, 1], [1, 1], [1, 1], [1, 1]]);
         const compromissos = n.linhas("compromissos", [1, 1, 1, 1]), [destaqueTitulo = 1, destaqueTexto = 1] = n.linhas("destaque");
-        const abas = ["Visão geral", "Movimentações", "Processos", "Prazos", "Quadro"].map((aba, j) =>
-            `<button type="button" class="${j ? "" : "on"}"${j ? "" : ' aria-current="page"'}>${aba}${j === 1 && naoLidas ? num(naoLidas) : ""}</button>`).join("");
+        // As abas de updateBar(): ícone, rótulo e a contagem de não lidas.
+        const abas = [["Visão geral", "panelView"], ["Movimentações", "inbox"], ["Processos", "timeline"], ["Prazos", "agenda"], ["Quadro", "map"]]
+            .map(([aba, icone], j) => `<button type="button" class="odAba"${j ? "" : ' aria-current="page"'}>${svg(icone)}<span>${aba}</span>${j === 1 && naoLidas ? num(naoLidas) : ""}</button>`).join("");
         const resumo = n("resumo") ? `<p>${linhasDe(n.linhas("resumo", 1), Math.min(n("resumo") * 0.5, 40) + "em")}</p>` : "";
         const cartao = foco === 0
-            ? `<div class="focusTask"><div class="stack"><h2>Comece sua carteira</h2><p>Encontre um processo ou acompanhe uma inscrição da OAB.</p><div class="flex">${botao("Buscar processos", "onNavy", "busca")}${botao("Cadastrar OAB", "bareNavy")}</div></div></div>`
+            ? `<div class="focusTask"><div class="stack"><h2>Comece sua carteira</h2><p>Encontre um processo ou acompanhe uma inscrição da OAB.</p><div class="flex">${botao("Buscar processos", "odBotao onNavy", "busca")}${botao("Cadastrar OAB", "odLink bareNavy")}</div></div></div>`
             : foco === 1
-              ? `<div class="focusTask"><div class="stack"><h2>Agenda em dia</h2><p>Nenhum compromisso em aberto.</p>${botao("Novo compromisso", "onNavy", "plus")}</div></div>`
+              ? `<div class="focusTask"><div class="stack"><h2>Agenda em dia</h2><p>Nenhum compromisso em aberto.</p>${botao("Novo compromisso", "odBotao onNavy", "plus")}</div></div>`
               : `<section class="focusTask"><div class="stack"><div class="priority">${svg("clock")}<span>${barra(146)}</span></div>
                 <div><h2>${linhasDe(titulo, Math.min(n("titulo", 24), 46) * 0.55 + "em")}</h2><p>${linhasDe(texto, "58%")}</p></div>
-                <div class="flex">${botao(barra(foco === 2 ? 92 : 112), "onNavy")}${botao("Abrir trilha " + svg("outward"), "bareNavy")}</div></div></section>`;
+                <div class="flex">${botao(barra(foco === 2 ? 92 : 112), "odBotao onNavy")}${botao("Abrir trilha " + svg("outward"), "odLink bareNavy")}</div></div></section>`;
         const linhasNoticias = noticias.length ? noticias.map(([t, s], j) => `<button type="button" class="newsRow" tabindex="-1"><span class="square es-caixa" aria-hidden="true"></span>
             <span class="grow"><b>${linhasDe(t, ["72%", "58%", "80%", "64%", "52%"][j % 5])}</b><small>${linhasDe(s, ["46%", "38%", "51%"][j % 3])}</small></span>
             <span class="briefTime">${barra(38)}</span>${svg("arrow")}</button>`).join("") : pendente(false);
@@ -233,8 +238,9 @@
         const tarefas = compromissos.length ? compromissos.map((linhas, j) => `<div class="dayTask compact" aria-hidden="true">
             <button type="button" class="taskTime" tabindex="-1">${barra(38)}</button>
             <button type="button" class="taskName" tabindex="-1" style="--cat:var(--edge)"><b>${linhasDe(linhas, j % 2 ? "66%" : "83%")}</b><small>${barra("52%")}</small></button>
-            <span class="complete ib"></span></div>`).join("") : pendente(true);
-        const estreita = matchMedia("(max-width: 820px)").matches;
+            <span class="odBotao icone ib complete"></span></div>`).join("") : pendente(true);
+        // O controle de páginas cresce para 40 px com o toque (estudio-paginacao.js).
+        const estreita = matchMedia("(max-width: 820px)").matches, toque = matchMedia("(pointer: coarse)").matches;
         const oab = `<span class="institution oabMark" aria-hidden="true" style="--logo-fundo:#ffffff">
             <span><img src="/images/orgaos/oab-nacional.png" alt="" decoding="async" draggable="false"></span>${svg("certificate")}</span>`;
         const favoritos = destaque === 2
@@ -247,13 +253,13 @@
             <div class="newsSlot"><section class="surface briefing"><div class="between insetHead"><h2>${naoLidas ? "Para ler " + num(naoLidas) : "Últimas movimentações "}</h2>${botao("Ver todas " + svg("next"), "odLink")}</div>${linhasNoticias}</section></div>
             <div class="diarySlot"><section class="surface pad stack dayPeek"><div class="between"><h2>Agenda</h2><button type="button" class="odBotao icone ib" aria-label="Novo compromisso" title="Novo compromisso">${svg("plus")}</button></div>
             <div class="weekStrip">${dias}</div>
-            <div class="between"><b>Hoje, ${curto(hoje)}</b><div class="pageControls" id="dayPager">${n("paginas") ? caixa(estreita ? 104 : 96, estreita ? 40 : 30) : ""}</div></div>
+            <div class="between"><b>Hoje, ${curto(hoje)}</b><div class="pageControls" id="dayPager">${n("paginas") ? caixa(estreita ? 104 : 96, toque ? 40 : 30) : ""}</div></div>
             <div class="dailyList">${tarefas}</div>${botao("Abrir agenda " + svg("next"), "odLink wide")}</section></div>
             <div class="oabSlot">${favoritos}</div></div></div></div>`;
         return {
             actions: `<button type="button" class="odBotao principal" aria-label="Buscar processos" title="Buscar processos">${svg("busca")}<span class="studioSearchLabel">Buscar</span><span class="studioWide">processos</span></button>`,
-            html: `<main inert><nav id="appbar" aria-label="Processos"><div class="sectionNav">${abas}</div>
-                <a class="prefs" aria-label="OAB e Alertas" title="OAB e Alertas">${svg("bell")}<span>OAB e Alertas</span><span class="tiny">Alertas</span></a></nav>
+            html: `<main inert><nav id="appbar" aria-label="Processos"><div class="sectionNav odAbas">${abas}</div>
+                <a class="prefs odAba" aria-label="OAB e Alertas" title="OAB e Alertas">${svg("bell")}<span>OAB e Alertas</span><span class="tiny">Alertas</span></a></nav>
                 <section id="content" class="screen screen-home" data-screen="home" aria-label="Área de trabalho">${conteudo}</section></main>`,
         };
     }
