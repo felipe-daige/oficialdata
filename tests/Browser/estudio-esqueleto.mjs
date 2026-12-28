@@ -307,10 +307,9 @@ async function testarCarteira({ page, segurar, capturar, medir }) {
     await conferirRetorno(page, page.locator('#rail a[title="Documentos"]'));
     const filtros = segurar("/filtros");
     await page.locator(".portfolioTools button:has-text('Filtros')").click();
-    const inicio = await capturar("filtros", "#buildingFilters");
+    await conferirGavetaEspera(page, "Filtrar Processos", "Opções de Filtro");
     filtros();
-    await page.locator("#buildingFilters select[name=origin]").waitFor();
-    medir("filtros", inicio, await capturar("filtros", "#buildingFilters", true));
+    await page.locator(gaveta + " select[name=origin]").waitFor();
     await page.keyboard.press("Escape");
 
     const pasta = segurar("/carteira");
@@ -472,7 +471,7 @@ async function testarPessoas({ page, segurar, capturar, medir }) {
     assert.match(await page.locator("#results").innerText(), /Ana Prado/);
 }
 
-async function testarEmolumentos({ page, segurar, capturar, medir, width }) {
+async function testarEmolumentos({ page, segurar, width }) {
     // O emolumento de referência abre pela Pesquisa Prévia, um dos atalhos do Início.
     if (width === 390) return;
     const tabela = segurar("/emolumentos");
@@ -480,11 +479,10 @@ async function testarEmolumentos({ page, segurar, capturar, medir, width }) {
     await page.locator("#recent:not([aria-busy])").waitFor();
     await page.route("**/emolumentos", route => route.fulfill({ status: 503, json: {} }), { times: 1 });
     await page.locator('[data-act="fees:0"]').click();
-    await page.getByRole("button", { name: "Tentar novamente" }).click();
-    const inicio = await capturar("emolumentos", ".fees");
+    await page.locator("dialog.gaveta[open] .pe button", { hasText: "Tentar Novamente" }).click();
+    await page.locator("dialog.gaveta[open] .corpo > .esqueletoGaveta[aria-busy]").waitFor();
     tabela();
     await page.locator("#uf").waitFor();
-    medir("emolumentos", inicio, await capturar("emolumentos", ".fees", true));
     assert.match(await page.locator(".fees").textContent(), /7,62/);
 }
 
@@ -576,7 +574,7 @@ async function testarInicio({ page, segurar, capturar, medir }) {
     medir("inicio-dia", dia, await capturar("inicio-dia", "#content .dayPeek", true));
 }
 
-// Cada gaveta abre com o título e o esqueleto, e só o corpo troca. Nenhuma
+// Cada gaveta abre no clique com o esqueleto único, e o conteúdo chega no lugar. Nenhuma
 // fecha e reabre no caminho.
 async function contarFechamentos(page) {
     await page.evaluate(() => {
@@ -587,17 +585,20 @@ async function contarFechamentos(page) {
 }
 const gaveta = "dialog.painelProcessos[open]";
 async function conferirGavetaEspera(page, titulo, aviso) {
-    await page.locator(gaveta + "[data-esqueleto]").waitFor();
-    assert.equal(await page.locator(gaveta + " .gt h2").textContent(), titulo);
-    assert.equal(await page.locator(gaveta + ' > .es-leitor[role="status"]').textContent(), "Carregando " + aviso);
-    assert.equal(await page.locator(gaveta + " .modoEstudio").evaluate(el => el.inert), true);
+    const espera = page.locator(gaveta + " .corpo > .esqueletoGaveta[aria-busy]");
+    await espera.waitFor();
+    if (titulo) assert.equal(await page.locator(gaveta + " .gt h2").textContent(), titulo);
+    else assert.equal(await page.locator(gaveta + " .gt h2 .es-barra").count(), 1);
+    assert.equal(await espera.locator(".es-leitor").textContent(), "Carregando " + aviso);
+    assert.equal(await espera.locator(".esOpcao").count(), 4);
+    assert.equal(await page.locator(gaveta + " .pe > .es-caixa").count(), 1);
 }
 async function fecharGaveta(page) {
     await page.locator(gaveta + " [data-a=close]").click();
     await page.locator(gaveta).waitFor({ state: "detached" });
 }
 
-async function testarGavetas({ page, segurar, falhar, capturar, medir }) {
+async function testarGavetas({ page, segurar, falhar }) {
     await page.goto(origem + processos);
     await page.locator("#content .overview .dailyList .taskName").first().waitFor();
     const pedidos = [];
@@ -609,24 +610,21 @@ async function testarGavetas({ page, segurar, falhar, capturar, medir }) {
     await tarefa(0).click();
     const fechou = await contarFechamentos(page);
     await conferirGavetaEspera(page, "Prazo", "Compromisso");
-    const espera = await capturar("compromisso", gaveta + " .modoEstudio .inset");
-    assert.deepEqual(await page.locator(gaveta + " .pe button").allTextContents(), ["Editar ou Remarcar", "Concluir"]);
-    assert.equal(await page.locator(gaveta + " .pe footer").evaluate(el => el.inert), true);
     await page.screenshot({ path: pasta + "/gaveta-compromisso-" + page.viewportSize().width + "-" + (await temaDe(page)) + "-espera.png", animations: "disabled" });
+    const cabecalho = () => page.locator(gaveta).evaluate(el => [".gt", ".selo", "h2"].map(q => el.querySelector(q).offsetHeight));
+    const naEspera = await cabecalho();
     compromisso();
-    await page.locator(gaveta + ":not([aria-busy]) .modoEstudio .pre").waitFor();
+    await page.locator(gaveta + " .modoEstudio .pre").waitFor();
+    assert.ok((await cabecalho()).every((v, i) => Math.abs(v - naEspera[i]) <= 1), "O cabeçalho mudou de tamanho");
     assert.match(await page.locator(gaveta + " .modoEstudio").innerText(), /Observações privadas do compromisso/);
-    medir("compromisso", espera, await capturar("compromisso", gaveta + " .modoEstudio .inset", true));
     await page.screenshot({ path: pasta + "/gaveta-compromisso-" + page.viewportSize().width + "-" + (await temaDe(page)) + "-dados.png", animations: "disabled" });
 
     // Ato de Origem troca o corpo da mesma gaveta, sem fechar.
     const detalhes = segurar("/50/detalhes");
     await page.locator(gaveta + " .modoEstudio button", { hasText: "Ato de Origem" }).click();
     await conferirGavetaEspera(page, "Publicação do DJEN", "Documento do Processo");
-    const origemEspera = await capturar("origem", gaveta + " .docSheet > h3");
     detalhes();
-    await page.locator(gaveta + ":not([aria-busy]) .docSheet h2").waitFor();
-    medir("origem", origemEspera, await capturar("origem", gaveta + " .docSheet > h3", true));
+    await page.locator(gaveta + " .docSheet h2").waitFor();
     assert.equal(await fechou(), 0, "a gaveta fechou e reabriu");
     await fecharGaveta(page);
 
@@ -634,11 +632,11 @@ async function testarGavetas({ page, segurar, falhar, capturar, medir }) {
     await page.evaluate(() => {
         window.__esperou = false;
         new MutationObserver(() => {
-            if (document.querySelector("dialog.painelProcessos[data-esqueleto]")) window.__esperou = true;
-        }).observe(document.body, { attributes: true, subtree: true, attributeFilter: ["data-esqueleto"] });
+            if (document.querySelector("dialog.painelProcessos .esqueletoGaveta")) window.__esperou = true;
+        }).observe(document.body, { childList: true, subtree: true });
     });
     await tarefa(0).click();
-    await page.locator(gaveta + ":not([aria-busy]) .modoEstudio .pre").waitFor();
+    await page.locator(gaveta + " .modoEstudio .pre").waitFor();
     assert.equal(await page.evaluate(() => window.__esperou), false, "a gaveta rápida mostrou esqueleto");
     await fecharGaveta(page);
 
@@ -648,7 +646,7 @@ async function testarGavetas({ page, segurar, falhar, capturar, medir }) {
     await conferirGavetaEspera(page, "Audiência", "Compromisso");
     const fechouSegundo = await contarFechamentos(page);
     segundo();
-    await page.locator(gaveta + ":not([aria-busy]) .modoEstudio .pre").waitFor();
+    await page.locator(gaveta + " .modoEstudio .pre").waitFor();
     assert.equal(pedidos.filter(caminho => caminho.endsWith("/51/compromissos/2")).length, 1);
     assert.equal(await page.locator("dialog.painelProcessos[open]").count(), 1);
     assert.equal(await fechouSegundo(), 0);
@@ -660,53 +658,44 @@ async function testarGavetas({ page, segurar, falhar, capturar, medir }) {
     await tarefa(2).click();
     await conferirGavetaEspera(page, "Reunião", "Compromisso");
     terceiro();
-    await page.locator(gaveta + ":not([aria-busy]) .modoEstudio [role=alert]").waitFor();
-    assert.equal(await page.locator(gaveta + " .modoEstudio .es-barra").count(), 0);
+    await page.locator(gaveta + " .pe button", { hasText: "Tentar Novamente" }).waitFor();
+    assert.equal(await page.locator(gaveta + " .corpo .es-barra").count(), 0);
     assert.equal(await page.locator(gaveta + " .gt h2").textContent(), "Reunião");
     recusar();
-    await page.locator(gaveta + " [role=alert] button", { hasText: "Tentar novamente" }).click();
-    await page.locator(gaveta + ":not([aria-busy]) .modoEstudio .pre").waitFor();
+    await page.locator(gaveta + " .pe button", { hasText: "Tentar Novamente" }).click();
+    await page.locator(gaveta + " .modoEstudio .pre").waitFor();
     await fecharGaveta(page);
 
-    // Novo Compromisso: o formulário fica com os rótulos e espera o seletor.
+    // Novo Compromisso: o formulário chega com o seletor.
     const carteira = segurar("/carteira");
     await page.locator("#content .dayPeek .ib[aria-label='Novo compromisso']").click();
     await conferirGavetaEspera(page, "Novo Compromisso", "Novo Compromisso");
-    const formulario = await capturar("novo-compromisso", gaveta + " form");
-    assert.deepEqual(await page.locator(gaveta + " form label").evaluateAll(ls => ls.map(l => l.firstChild.data.trim())),
-        ["Filtrar Processos", "Processo", "Providência", "Tipo", "Responsável", "Data", "Horário", "Observações"]);
     carteira();
-    await page.locator(gaveta + ":not([aria-busy]) form select[name=ci] option").first().waitFor({ state: "attached" });
-    medir("novo-compromisso", formulario, await capturar("novo-compromisso", gaveta + " form", true));
+    await page.locator(gaveta + " form select[name=ci] option").first().waitFor({ state: "attached" });
     await fecharGaveta(page);
 
     // Cobertura do Tribunal.
     const cobertura = segurar("/verificar-cobertura");
     await page.evaluate(() => { quoteCNJ(cases[51].cnj); });
-    await conferirGavetaEspera(page, "Cobertura do Tribunal", "Cobertura do Tribunal");
-    const info = await capturar("cobertura", gaveta + " .modoEstudio > div");
+    await conferirGavetaEspera(page, null, "Cobertura do Tribunal");
     cobertura();
-    await page.locator(gaveta + ":not([aria-busy]) .modoEstudio > p").waitFor();
-    medir("cobertura", info, await capturar("cobertura", gaveta + " .modoEstudio > div", true));
+    await page.locator(gaveta + " .modoEstudio > p").waitFor();
     await fecharGaveta(page);
 
-    // Documento do Processo: o primeiro dá a forma do texto, o segundo espera com ela.
+    // Documento do Processo: a espera é a mesma das outras gavetas.
     await page.goto(origem + processos + "#trilha/50");
     await page.locator(".trailActions button", { hasText: "Ler" }).first().click();
-    await page.locator(gaveta + ":not([aria-busy]) .docSheet h2").waitFor();
+    await page.locator(gaveta + " .docSheet h2").waitFor();
     await fecharGaveta(page);
     await page.goto(origem + processos + "#trilha/51");
     await page.locator(".trailActions button", { hasText: "Ler" }).first().waitFor();
     const ato = segurar("/atos");
     await page.locator(".trailActions button", { hasText: "Ler" }).first().click();
     await conferirGavetaEspera(page, "Publicação do DJEN", "Documento do Processo");
-    const documento = await capturar("documento", gaveta + " .docSheet");
-    assert.equal((await page.locator(gaveta + " .pe button").first().textContent()).trim(), "Anotar");
     await page.screenshot({ path: pasta + "/gaveta-documento-" + page.viewportSize().width + "-" + (await temaDe(page)) + "-espera.png", animations: "disabled" });
     ato();
-    await page.locator(gaveta + ":not([aria-busy]) .docSheet h2").waitFor();
+    await page.locator(gaveta + " .docSheet h2").waitFor();
     assert.match(await page.locator(gaveta + " .docSheet").innerText(), /Inteiro teor do ato sintético/);
-    medir("documento", documento, await capturar("documento", gaveta + " .docSheet", true));
     await page.screenshot({ path: pasta + "/gaveta-documento-" + page.viewportSize().width + "-" + (await temaDe(page)) + "-dados.png", animations: "disabled" });
 }
 const temaDe = page => page.evaluate(() => document.body.classList.contains("dark") ? "dark" : "light");

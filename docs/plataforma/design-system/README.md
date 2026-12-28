@@ -28,6 +28,9 @@ As cinco abas usam a navegação do Padrão do Sistema e mostram o ícone ao lad
 
 As etapas de depósito usam pílulas para os valores prontos, opções em cartão para a forma de pagamento e barra fixa no celular.
 
+- [x] 28/12/2026 | Perfil: selos do topo com a primeira palavra no celular (o resto fica para o leitor de tela), chip de estado na linha ("Travado", "Confirmado", "Verificado") antes do botão no computador e embaixo do dado no celular, onde a linha perde o ícone e o nome da empresa corta com reticências. O selo "CPF Conferido na Receita" só repete conferência gravada (resultado `cadastro_pf` da própria conta, mesmo CPF e nome, situação regular); nunca consulta. Sem data gravada, a senha não mostra "Trocada em". Aparelhos com resumo na linha ("Este Chrome no Windows e um iPhone").
+- [x] 28/12/2026 | Saldo: gaveta de depósito com a trilha de 3 barras (Valor, Pagamento, Pronto; a atual e as anteriores azuis) e rodapé fixo com Cancelar ou Voltar mais o principal ("Pagar R$ 100,00"); toda gaveta do Saldo tem Cancelar. Cota com o relógio do Estúdio (`od-relogio-cota`); plano com "Fora da Cota" (`MatrizPlanos::cobrancaConsultas`) e "Renova em" (`FranquiaConsumo::renova_em`); cartão com bandeira e final, sem validade (o Asaas não a devolve e o contrato proíbe guardá-la); extrato com o meio do depósito e as linhas cobertas pela cota ("Cota do Dia"), que no celular perdem o ícone e põem a data embaixo.
+
 A conversa de suporte usa os mesmos campos, botões e chips de estado nas gavetas do Estúdio e do admin. As vistas Abertos e Resolvidos usam pílulas.
 
 ### Ficha da Pessoa

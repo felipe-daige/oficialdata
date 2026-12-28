@@ -1533,7 +1533,7 @@ export function createProfile({
                 listaFontes: sheet, titulo: "Todas as Fontes", origem,
             });
             mostrar();
-            sheet.textContent = "Carregando fontes…";
+            sheet.innerHTML = esqueletoEstudio.naGaveta("Fontes");
             try {
                 const cat = await loadCatalog();
                 if (!sheet.isConnected || !origem.isConnected) return;
@@ -1542,6 +1542,7 @@ export function createProfile({
                     sheet.querySelector("#find").focus({ preventScroll: true });
                 };
                 catalogSheet(sheet, cat, "", f, linksByNode.get(rede.raiz) || [], null, consultarPessoa, voltar);
+                EstudioGaveta.chegar();
                 sheet.querySelector("#find").focus({ preventScroll: true });
             } catch (e) {
                 if (sheet.isConnected && e.name !== "AbortError") sheet.textContent = e.message;

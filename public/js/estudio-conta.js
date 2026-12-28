@@ -6,6 +6,7 @@
         star: "M12 2l3 7h7l-6 5 2 8-6-5-6 5 2-8-6-5h7Z",
         chave: "M11 13a5 5 0 1 1-2-2L19 1l4 4-3 3-2-2-2 2 2 2-2 2-2-2Z",
         aparelho: "M2 3h20v14H2zM12 17v4m-5 0h10",
+        cartao: "M3 5h18v14H3zM3 10h18M7 15h4",
         cadeado: "M4 10h16v11H4zM7 10V7a5 5 0 1 1 10 0v3",
         suporte: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M9 9a3 3 0 1 1 4 3q-1 0-1 2m0 3h.1",
     });
@@ -35,10 +36,29 @@
     const bloco = (svg, titulo, linhas, extra = "") => `<section class="contaBloco"><h2><i>${icone(svg)}</i>${titulo}${extra}</h2>${linhas}</section>`;
     const botao = (nome, acao) => `<button class="odBotao" data-editar="${acao}">${nome}</button>`;
     const link = (nome, href) => `<a class="odBotao" href="${href}">${nome}</a>`;
-    const selo = texto => `<span class="odChip">${icone("check")}${texto}</span>`;
-    const linha = (svg, titulo, dado, acao, apoio = "") => `<div class="contaLinha"><i>${icone(svg)}</i>
-        <div><span>${titulo}</span><strong>${dado}</strong>${apoio ? `<span>${apoio}</span>` : ""}</div>${acao}</div>`;
+    // No celular o selo do topo mostra só a primeira palavra; o resto fica para o leitor de tela.
+    const selo = (curto, resto) => `<span class="odChip contaSelo">${icone("check")}<span>${curto}<span class="contaResto"> ${resto}</span></span></span>`;
+    const chip = (texto, classe = "contaSelo", svg = "check") => `<span class="odChip ${classe}">${icone(svg)}${texto}</span>`;
+    // No computador o chip fica antes do botão; no celular, embaixo do dado.
+    const linha = (svg, titulo, dado, acao, apoio = "", estado = "") => `<div class="contaLinha"><i>${icone(svg)}</i>
+        <div><span>${titulo}</span><strong>${dado}</strong>${apoio ? `<span>${apoio}</span>` : ""}</div>${estado}${acao}</div>`;
     const iniciais = nome => nome.trim().split(/\s+/).slice(0,2).map(p => p[0]).join("").toUpperCase();
+    // O mesmo nome curto na linha e na gaveta: "Chrome no Windows", "iPhone".
+    function aparelho(agente = "") {
+        const navegador = [[/Edg\//, "Edge"], [/OPR\//, "Opera"], [/Firefox\//, "Firefox"], [/Chrome/, "Chrome"], [/Safari/, "Safari"]]
+            .find(([r]) => r.test(agente))?.[1];
+        const sistema = [[/iPhone/, "iPhone"], [/iPad/, "iPad"], [/Android/, "celular Android"], [/Windows/, "Windows"], [/Mac OS/, "Mac"], [/Linux/, "Linux"]]
+            .find(([r]) => r.test(agente))?.[1];
+        if (/iPhone|iPad|Android/.test(sistema)) return sistema;
+        return [navegador || "Navegador", sistema].filter(Boolean).join(" no ");
+    }
+    function resumoAparelhos(lista) {
+        const atual = lista.find(a => a.atual);
+        const partes = [...(atual ? ["Este " + aparelho(atual.navegador)] : []),
+            ...lista.filter(a => !a.atual).map(a => "um " + aparelho(a.navegador))];
+        if (partes.length > 3) partes.splice(2, Infinity, "mais " + (partes.length - 2));
+        return partes.length > 1 ? partes.slice(0, -1).join(", ") + " e " + partes.at(-1) : partes[0] || "";
+    }
     function perfil(p, esc) {
         const nome = [p.name, p.sobrenome].filter(Boolean).join(" ");
         const confirmado = p.celular_confirmado && p.telefone;
@@ -49,19 +69,24 @@
         return `<div class="contaGrade"><div>
             <section class="contaBloco contaPessoa"><b>${esc(iniciais(nome))}</b>
                 <div><h2>${esc(nome)}</h2>Titular da conta${p.desde ? " desde " + esc(p.desde) : ""}
-                <div class="contaSelos">${p.verificado ? selo("E-mail Verificado") : ""}${confirmado ? selo("Celular Confirmado") : ""}</div></div>
+                <div class="contaSelos">${p.verificado ? selo("E-mail", "Verificado") : ""}${confirmado ? selo("Celular", "Confirmado") : ""}${
+                    cpf && p.cpf_conferido ? selo("CPF", "Conferido na Receita") : ""}</div></div>
             </section>
             ${bloco("identidade", "Dados Pessoais",
                 linha("identidade", "Nome", esc(nome), botao("Alterar", "nome")) +
-                linha("doc", "CPF", cpf || "Sem cadastro", cpf ? '<span class="odChip">' + icone("cadeado") + 'Travado</span>' : botao("Cadastrar", "cpf"),
-                    cpf ? "Para mudar, fale com o Suporte." : "") +
-                linha("telefone", "Celular e WhatsApp", esc(p.telefone) || "Sem cadastro", botao("Alterar", "celular")))}
-            ${p.empresa || p.cnpj ? bloco("empresa", "Sua Empresa", linha("empresa", "Empresa da Conta", esc(p.empresa || p.cnpj),
-                link("Abrir Ficha", "/app/minha-empresa"), p.cnpj ? `<span class="contaDoc">CNPJ ${esc(p.cnpj)}</span>` : "")) : ""}
+                linha("doc", "CPF", cpf || "Sem cadastro", cpf ? "" : botao("Cadastrar", "cpf"),
+                    cpf ? "Para mudar, fale com o Suporte." : "", cpf ? chip("Travado", "", "cadeado") : "") +
+                linha("telefone", "Celular e WhatsApp", esc(p.telefone) || "Sem cadastro", botao("Alterar", "celular"), "",
+                    confirmado ? chip("Confirmado") : ""))}
+            ${p.empresa || p.cnpj ? bloco("empresa", "Sua Empresa", '<div class="contaEmpresa">' + linha("empresa", "Empresa da Conta", esc(p.empresa || p.cnpj),
+                `<a class="odBotao" href="/app/minha-empresa">${icone("list")}<span>Abrir<span class="contaResto"> Ficha</span></span></a>`,
+                p.cnpj ? `<span class="contaDoc">CNPJ ${esc(p.cnpj)}</span>` : "") + "</div>") : ""}
             ${bloco("cadeado", "Acesso",
-                linha("email", "E-mail de Acesso", esc(p.email), botao("Trocar", "email")) +
+                linha("email", "E-mail de Acesso", esc(p.email), botao("Trocar", "email"), "", p.verificado ? chip("Verificado") : "") +
+                // "Trocada em" só com data gravada: o cadastro não guarda quando a senha mudou.
                 linha("chave", "Senha", "••••••••", botao("Trocar", "senha")) +
-                (p.aparelhos ? linha("aparelho", "Aparelhos Conectados", qtd + (qtd === 1 ? " Aparelho" : " Aparelhos"), botao("Ver", "aparelhos")) : ""))}
+                (p.aparelhos ? linha("aparelho", "Aparelhos Conectados", qtd + (qtd === 1 ? " Aparelho" : " Aparelhos"), botao("Ver", "aparelhos"),
+                    esc(resumoAparelhos(p.aparelhos))) : ""))}
             ${bloco("bell", "Avisos e Privacidade",
                 linha("bell", "Avisos", p.whatsapp ? "E-mail e WhatsApp" : "E-mail", link("Ajustar", "/app/perfil/configuracoes")) +
                 linha("arquivo", "Seus Dados", "Cópia ou Exclusão", link("Abrir", "/app/perfil/privacidade")) +
@@ -98,12 +123,8 @@
         form.id = "contaForm";
         const aparelhos = acao === "aparelhos";
         const salvar = !aparelhos || p.aparelhos.some(a => !a.atual);
-        form.innerHTML = (aparelhos ? p.aparelhos.map(a => {
-            const navegador = a.navegador?.match(/Edg|Firefox|Chrome|Safari/i)?.[0] || "Navegador";
-            const sistema = a.navegador?.match(/Android|iPhone|iPad|Windows|Mac OS|Linux/i)?.[0];
-            return `<div><strong>${esc([navegador, sistema].filter(Boolean).join(" no "))}</strong>
-                <p>${a.atual ? "Este aparelho" : new Date(a.atividade * 1000).toLocaleString("pt-BR")}</p></div>`;
-        }).join("") : "") + (salvar ? campos.map(([key, label, type = "text"]) =>
+        form.innerHTML = (aparelhos ? p.aparelhos.map(a => `<div><strong>${esc(aparelho(a.navegador || ""))}</strong>
+                <p>${a.atual ? "Este aparelho" : new Date(a.atividade * 1000).toLocaleString("pt-BR")}</p></div>`).join("") : "") + (salvar ? campos.map(([key, label, type = "text"]) =>
             `<label>${label}<input class="odCampo" type="${type}" name="${key}" value="${esc(p[key] && key !== "email" ? p[key] : "")}"
              ${key === "sobrenome" ? "" : "required"} ${type === "password" ? 'autocomplete="' + (key === "current_password" ? "current" : "new") + '-password"' : ""}></label>`).join("") : "") +
             '<div role="status"></div>';

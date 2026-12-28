@@ -569,95 +569,46 @@ function pop(title, html, cls = "", controls = "") {
     corpo.querySelector("[autofocus]")?.focus({ preventScroll: true });
     return corpo;
 }
-// No esqueleto da gaveta, o texto que a tela já conhece marca cada linha.
-// Ela vira uma barra da mesma largura antes da pintura, e o corpo não salta na troca.
-let formasGaveta = { origem: 2, cobertura: 2, documento: { titulo: 1, resumo: 1, corpo: 4 } };
-function barrasNoLugar(raiz) {
-    const faixa = document.createRange();
-    for (const el of raiz.querySelectorAll("[data-linhas]")) {
-        faixa.selectNodeContents(el);
-        const linhas = [];
-        for (const r of faixa.getClientRects()) {
-            const ultima = linhas.at(-1);
-            if (ultima && Math.abs(ultima.top - r.top) < 4) ultima.right = Math.max(ultima.right, r.right);
-            else if (r.width) linhas.push({ top: r.top, left: r.left, right: r.right });
-        }
-        el.innerHTML = linhas.map((l) => esProcessos.barra(Math.round(l.right - l.left))).join("<br>");
-        el.removeAttribute("data-linhas");
-    }
-}
-// Marca um texto conhecido para virar barras na espera.
-const dadoEspera = (texto, espera) => espera ? ` data-linhas>${esc(texto)}` : `>${esc(texto)}`;
-// Troca o corpo e o rodapé da gaveta aberta, sem fechar e reabrir.
-function trocarGaveta(title, html, cls = "") {
-    const antes = painelProcessos.className;
-    const { apoio, selo } = modoGaveta(cls);
-    if (antes !== painelProcessos.className) painelProcessos.querySelector(".gt .selo").replaceChildren(selo);
-    const titulo = painelProcessos.querySelector(".gt h2");
-    if (titulo.textContent !== title) titulo.textContent = title;
-    const corpo = corpoGaveta(html);
-    gavetaProcessos.atualizar({ apoio, corpo, pe: acoesProcessos(corpo) });
-    corpo.querySelector("[autofocus]")?.focus({ preventScroll: true });
-    return corpo;
-}
 function closePop() {
     gavetaProcessos.dispensar();
 }
-// Uma gaveta que depende de um pedido. Se a resposta chegar em 180 ms, ela
-// abre pronta. Senão, abre com o título e o corpo em esqueleto, e só o corpo
-// troca quando o dado chega. Um segundo clique no mesmo item é ignorado.
+// Uma gaveta que depende de um pedido abre no clique, com o esqueleto único, e o dado
+// chega no lugar. O que já está guardado abre pronto. Um segundo clique no mesmo item é ignorado.
 let gavetaPedida = null, manterGaveta = false, abrindoPedida = false;
-async function gavetaComDado(chave, { titulo, cls = "", nome = titulo, pedido, esqueleto, mostrar, refazer }) {
+async function gavetaComDado(chave, { titulo, cls = "", nome = titulo, pedido, mostrar, refazer }) {
     if (gavetaPedida === chave) return;
     gavetaPedida = chave;
     const vista = view;
-    // Vinda de outra gaveta, como o Ato de Origem de um compromisso, a troca é no lugar.
-    let aberta = painelProcessos.open;
-    // A gaveta fica fechada até a primeira abertura. O aviso precisa de um lugar no documento.
-    if (!painelProcessos.isConnected) document.body.append(painelProcessos);
-    let desenhada = false;
+    let espera = null;
+    const atual = () => gavetaPedida === chave && view === vista && (!espera || gavetaProcessos.vigente(espera));
     function abrir(title, html, c = cls) {
         abrindoPedida = true;
         try {
-            return aberta && painelProcessos.open ? trocarGaveta(title, html, c) : pop(title, html, c);
+            return pop(title, html, c);
         } finally {
             abrindoPedida = false;
         }
     }
-    // O aviso nasce na gaveta ainda fechada. Se a gaveta anterior terminar de fechar depois,
-    // a limpeza dela tira o aviso do documento; a referência o devolve ao desenhar.
-    let aviso = null;
     try {
-        const espera = esProcessos.aguardar(painelProcessos, Promise.resolve().then(pedido), {
-            nome,
-            atual: () => gavetaPedida === chave && view === vista && (!aberta || painelProcessos.open),
-            desenhar() {
-                const corpo = abrir(titulo, esqueleto());
-                aberta = desenhada = true;
-                barrasNoLugar(painelProcessos);
-                // Os botões do esqueleto aparecem com o texto real, mas sem clique.
-                corpo.inert = true;
-                const pe = painelProcessos.querySelector(".pe > footer");
-                if (pe) pe.inert = true;
-                if (aviso) painelProcessos.append(aviso);
-                painelProcessos.setAttribute("aria-busy", "true");
-            },
-            pronto(dado) {
-                if (dado == null) return aberta && closePop();
-                return mostrar(dado, abrir);
-            },
-            erro(error) {
-                if (!desenhada) return showError(errorText(error));
-                // O aviso fica no lugar do corpo e a gaveta continua aberta.
-                const corpo = trocarGaveta(titulo, retryBlock(error, ""), cls);
-                corpo.querySelector("[role=alert] button").onclick = () => {
-                    gavetaPedida = null;
-                    refazer();
-                };
-            },
-        });
-        aviso = painelProcessos.querySelector(":scope > .es-leitor:last-of-type");
-        await espera;
+        let respondeu = false;
+        const resposta = Promise.resolve().then(pedido).finally(() => { respondeu = true; });
+        // O erro é tratado no await abaixo, mesmo quando a gaveta é trocada antes dele.
+        resposta.catch(() => {});
+        await new Promise((resolve) => setTimeout(resolve));
+        if (!atual()) return;
+        if (!respondeu) {
+            hideToast();
+            if (gavetaQuadro.el.open) suspenderPainel();
+            espera = gavetaProcessos.esperar({ ...modoGaveta(cls), titulo, nome, tamanho: "menor" });
+        }
+        const dado = await resposta;
+        if (!atual()) return;
+        if (dado == null) return espera && closePop();
+        return mostrar(dado, abrir);
+    } catch (error) {
+        if (!atual()) return;
+        if (!espera) return showError(errorText(error));
+        gavetaProcessos.falhar(espera, errorText(error), refazer);
     } finally {
         if (gavetaPedida === chave) gavetaPedida = null;
     }
@@ -1162,22 +1113,17 @@ async function saveTask(form, id, event) {
 }
 const tituloOrigem = (t) => t.kind === 0 ? "Início de Prazo" : "Audiência";
 const tituloCompromisso = (t) => t.auto ? tituloOrigem(t) : categories[t.kind];
-// Prazos e audiências do tribunal. Na espera, o texto do tribunal ocupa as
-// linhas da última resposta, porque ele só chega com o detalhe.
-function origemHtml(t, espera = false) {
+// Prazos e audiências do tribunal.
+function origemHtml(t) {
     const c = cases[t.ci];
-    const dado = (texto) => dadoEspera(texto, espera);
-    const detalhes = espera ? `<p>${linhasPendentes(formasGaveta.origem, "70%")}</p>` : `<p>${esc(t.details)}</p>`;
-    return `<div class="stack gap8">${chip(espera ? `<span data-linhas>${fullDate(t.date)}</span>` : fullDate(t.date), kindColor[t.kind], kindIcon[t.kind])}
- <h2 class="large wraptext"${dado(t.title)}</h2>${detalhes}</div>
- <div class="inset"><b${dado(c.caption)}</b><small${dado(c.cnj)}</small>${btn("Abrir Trilha", `showCase(${c.id})`, "textBtn", "timeline")}</div>
+    return `<div class="stack gap8">${chip(fullDate(t.date), kindColor[t.kind], kindIcon[t.kind])}
+ <h2 class="large wraptext">${esc(t.title)}</h2><p>${esc(t.details)}</p></div>
+ <div class="inset"><b>${esc(c.caption)}</b><small>${esc(c.cnj)}</small>${btn("Abrir Trilha", `showCase(${c.id})`, "textBtn", "timeline")}</div>
  <p>${t.kind === 0 ? "A data indica o início do prazo. Confira o vencimento no tribunal." : "Confirme a data e o horário com o tribunal."} Este registro vem da agenda processual.</p>
  <footer>${btn("Criar Compromisso", `editTask(null,${c.id},null,'${t.date}')`, "grande bp", "plus")}</footer>`;
 }
 function sourceTask(t, abrir = pop) {
-    const corpo = abrir(tituloOrigem(t), origemHtml(t));
-    formasGaveta.origem = linhasDe(corpo.querySelector("h2 + p"));
-    return corpo;
+    return abrir(tituloOrigem(t), origemHtml(t));
 }
 
 // Formulários e detalhes compartilhados
@@ -1202,7 +1148,7 @@ async function openTaskEvent(id) {
         return turn === generation && showError(errorText(error));
     }
     if (turn !== generation || !painelProcessos.open) return;
-    return abrirAto("origem:" + id, t.ci, records[t.event] ?? null, t.ref, async () => {
+    return abrirAto("origem:" + id, records[t.event] ?? null, t.ref, async () => {
         accept(await read(detailPath(t.ci)));
         const atual = taskBy(id);
         return atual.event != null ? lerAto(atual.event) : atoVinculado(atual.ci, atual.ref);
@@ -1215,17 +1161,14 @@ async function fullTask(id) {
     mergeLinked([await read(pathOf(t.ci, "compromissos/" + t.uid), null, false)], tasks);
     return taskBy(id);
 }
-// Na espera, os dados do compromisso viram barras do tamanho do texto que
-// a lista já conhece. As observações chegam com o detalhe.
-function compromissoHtml(t, espera = false) {
+function compromissoHtml(t) {
     const c = cases[t.ci], id = t.id;
-    const dado = (texto) => dadoEspera(texto, espera);
     const quando = t.done ? "Concluído" : relative(t.date) + " às " + t.time;
     const origem = "Ato de Origem" + (t.event == null ? "" : ", " + records[t.event].title);
-    return `<div class="stack gap8">${chip(espera ? `<span data-linhas>${quando}</span>` : quando, kindColor[t.kind], kindIcon[t.kind])}<h2 class="large wraptext"${dado(t.title)}</h2><p${dado(`${cap(dayOf(t.date))}, ${fullDate(t.date)} às ${t.time}`)}</p></div>
- <div class="inset stack gap8"><div class="between"><b${dado(c.caption)}</b>${btn("Abrir Trilha", `showCase(${t.ci})`, "textBtn", "timeline")}</div><small${dado(c.cnj)}</small>${t.ref ? btn(espera ? `<span data-linhas>${esc(origem)}</span>` : esc(origem), `openTaskEvent(${id})`, "textBtn", "doc") : ""}</div>
- <div class="flex">${avatar("PF")}<div><small>Responsável</small>${espera ? esProcessos.barra(people[t.owner].length * 0.5 + "em") : esc(people[t.owner])}</div></div>
- ${!espera && t.details ? `<p class="pre">${esc(t.details)}</p>` : ""}
+    return `<div class="stack gap8">${chip(quando, kindColor[t.kind], kindIcon[t.kind])}<h2 class="large wraptext">${esc(t.title)}</h2><p>${esc(`${cap(dayOf(t.date))}, ${fullDate(t.date)} às ${t.time}`)}</p></div>
+ <div class="inset stack gap8"><div class="between"><b>${esc(c.caption)}</b>${btn("Abrir Trilha", `showCase(${t.ci})`, "textBtn", "timeline")}</div><small>${esc(c.cnj)}</small>${t.ref ? btn(esc(origem), `openTaskEvent(${id})`, "textBtn", "doc") : ""}</div>
+ <div class="flex">${avatar("PF")}<div><small>Responsável</small>${esc(people[t.owner])}</div></div>
+ ${t.details ? `<p class="pre">${esc(t.details)}</p>` : ""}
  <footer>${btn("Editar ou Remarcar", `editTask(${id})`, "secondary", "edit")}${btn(t.done ? "Reabrir" : "Concluir", `completeTask(${id})`, "grande bp", t.done ? "undo" : "check")}</footer>`;
 }
 function taskCard(id) {
@@ -1234,7 +1177,6 @@ function taskCard(id) {
     return gavetaComDado("compromisso:" + id, {
         titulo: tituloCompromisso(t), nome: "Compromisso",
         pedido: () => fullTask(id),
-        esqueleto: () => t.auto ? origemHtml(t, true) : compromissoHtml(t, true),
         mostrar(t, abrir) {
             if (t.auto) return sourceTask(t, abrir);
             // O Ato de Origem usa a folha da Trilha. Ela já vem enquanto se lê o compromisso.
@@ -1244,23 +1186,20 @@ function taskCard(id) {
         refazer: () => taskCard(id),
     });
 }
-// O formulário fica pronto com os rótulos. Na espera, os processos do seletor
-// viram linhas e o formulário não aceita clique até os dados chegarem.
-function formTarefa(t, fixed, event, day, list, espera = false) {
+function formTarefa(t, fixed, event, day, list) {
     const id = t?.id ?? null, e = records[event], isEdit = !!t;
     const owner = t?.owner ?? cases[fixed]?.lawyer ?? 0;
     const date = t?.date || day || (view.key === "schedule" ? view.day : TODAY) || TODAY;
     const initial = t?.title || (e ? "Revisar " + e.title.toLowerCase() : "");
     const origin = t?.event ?? event;
     // O filtro e a paginação aparecem quando a carteira tem mais de uma página de 30.
-    const filtro = espera ? payload.total > 30 : list.pages > 1;
-    return `<form class="stack" onsubmit="event.preventDefault();saveTask(this,${id},${origin})"${espera ? " inert" : ""}>
+    return `<form class="stack" onsubmit="event.preventDefault();saveTask(this,${id},${origin})">
  ${
      fixed == null
          ? `<div class="stack gap8" id="taskCases">
-               ${filtro ? '<label>Filtrar Processos<input type="search" maxlength="200" placeholder="Nome, CNJ ou pasta"></label>' : ""}
+               ${list.pages > 1 ? '<label>Filtrar Processos<input type="search" maxlength="200" placeholder="Nome, CNJ ou pasta"></label>' : ""}
                ${label("Processo", '<select name="ci" required onchange="this.form.owner.value=cases[+this.value].lawyer"></select>')}
-               <div class="end caseOptions">${espera && filtro ? esProcessos.caixa(150, matchMedia("(pointer: coarse)").matches ? 40 : 30) : ""}</div>
+               <div class="end caseOptions"></div>
            </div>`
          : `<div class="inset"><b>${esc(cases[fixed].caption)}</b><small>${origin != null ? "Vinculado a " + esc(records[origin].title.toLowerCase()) + ", " : ""}${esc(cases[fixed].cnj)}</small><input type="hidden" name="ci" value="${fixed}"></div>`
  }
@@ -1281,7 +1220,7 @@ function formTarefa(t, fixed, event, day, list, espera = false) {
      ),
  )}</div>
  <div class="twoFields">${label("Data", `<input required type="date" name="date" min="2000-01-01" max="2099-12-31" value="${date}">`)}${label("Horário", `<input required type="time" name="time" value="${t?.time ?? "14:00"}">`)}</div>
- ${label("Observações", `<textarea name="details" maxlength="1200"${espera && isEdit ? "" : ' placeholder="Opcional"'}>${espera ? "" : esc(t?.details || "")}</textarea>`)}
+ ${label("Observações", `<textarea name="details" maxlength="1200" placeholder="Opcional">${esc(t?.details || "")}</textarea>`)}
  <small>Confira a data no documento. Os prazos são registrados manualmente.</small>
  ${actions(isEdit ? "Salvar Alterações" : "Adicionar à Agenda")}</form>`;
 }
@@ -1308,7 +1247,6 @@ function editTask(id = null, ci = null, event = null, day = null) {
             id == null ? null : fullTask(id),
             fixed == null ? read("/carteira", { seletor: true, pagina: 1, tamanho: 30 }) : null,
         ]),
-        esqueleto: () => formTarefa(t, fixed, event, day, null, true),
         mostrar([t, list], abrir) {
             accept(list);
             const corpo = abrir(titulo, formTarefa(t, fixed, event, day, list), "registrar");
@@ -1689,20 +1627,13 @@ async function toggleWatch(ci) {
 async function pauseWatch(ci) {
     if (await api(processUrl(ci) + "/monitorar", null, "DELETE")) updatedLocation("trilha/" + cases[ci].key);
 }
-// A cobertura sai do tribunal do número. Na espera, número e tribunal
-// viram barras, e o título muda quando a resposta diz o que fazer.
-function coberturaPendente(number) {
-    const { barra, caixa } = esProcessos;
-    return `<div><h3 data-linhas>${esc(number)}</h3><small>${barra(46)}</small></div>
- <p>${linhasPendentes(formasGaveta.cobertura, "54%")}</p><footer>${caixa("100%", 44, 10)}</footer>`;
-}
 function quoteCNJ(number) {
     const numero = norm(number);
     return gavetaComDado("cobertura:" + numero, {
-        titulo: "Cobertura do Tribunal", nome: "Cobertura do Tribunal",
+        // O título diz se o processo já é monitorado, o que só a resposta sabe.
+        titulo: null, nome: "Cobertura do Tribunal",
         // A verificação é um POST e invalida as leituras guardadas, como antes.
         pedido: () => send("/app/processos/verificar-cobertura", { numero }, "POST").then((quote) => (invalidate(), quote)),
-        esqueleto: () => coberturaPendente(number),
         mostrar: (quote, abrir) => mostrarCobertura(quote, number, numero, abrir),
         refazer: () => quoteCNJ(number),
     });
@@ -1710,13 +1641,11 @@ function quoteCNJ(number) {
 function mostrarCobertura(quote, number, numero, abrir) {
     const info = `<div><h3>${esc(quote.numero_formatado || number)}</h3><small>${esc(quote.tribunal)}</small></div>`;
     if (!quote.coberto || !quote.monitoramento) {
-        const corpo = abrir(
+        return abrir(
             "Cobertura do Tribunal",
             info +
                 `<p>${esc(quote.motivo || "O acompanhamento ainda não está disponível para este processo.")}</p><footer>${btn("Fechar", "closePop()", "grande bp")}</footer>`,
         );
-        formasGaveta.cobertura = linhasDe(corpo.querySelector(":scope > p"));
-        return corpo;
     }
     if (quote.ja_monitorado)
         return abrir(

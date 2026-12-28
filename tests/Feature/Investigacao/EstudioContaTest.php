@@ -1,5 +1,12 @@
 <?php
 
+use App\Models\Account;
+use App\Models\ConsultaLote;
+use App\Models\ConsultaResultado;
+use App\Models\FranquiaConsumoRegistro;
+use App\Models\MercadoPagoPayment;
+use App\Models\Participante;
+use App\Models\SaldoTransacao;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +25,7 @@ afterEach(fn () => Http::assertNothingSent());
 it('usa apenas as confirmações do login e omite aparelhos fora do driver de banco', function () {
     $this->getJson('/app/investigacao/estudio/conta')->assertOk()
         ->assertJsonPath('aparelhos', null)->assertJsonPath('cpf', '52998224725')
-        ->assertJsonPath('celular_confirmado', false)->assertJsonMissingPath('cpf_conferido')
+        ->assertJsonPath('celular_confirmado', false)->assertJsonPath('cpf_conferido', false)
         ->assertJsonPath('verificado', $this->titular->hasVerifiedEmail());
 });
 
@@ -60,4 +67,59 @@ it('filtra o extrato do titular sem consultar o gateway', function () {
         ->assertJsonCount(1, 'extrato')->assertJsonPath('extrato.0.descricao', 'Depósito próprio');
     $this->getJson('/app/investigacao/estudio/conta/saldo?mostrar=saidas')->assertOk()
         ->assertJsonCount(1, 'extrato')->assertJsonPath('extrato.0.descricao', 'Consulta própria');
+});
+
+function contaResultadoCpf(User $dono, string $cpf, array $bloco): void
+{
+    $lote = ConsultaLote::create(['user_id' => $dono->id, 'status' => 'concluido', 'total_participantes' => 1]);
+    ConsultaResultado::create([
+        'consulta_lote_id' => $lote->id, 'status' => ConsultaResultado::STATUS_SUCESSO,
+        'alvo_tipo' => 'cpf', 'alvo_documento' => $cpf, 'resultado_dados' => ['cadastro_pf' => $bloco],
+    ]);
+}
+
+it('mostra o CPF conferido só com resultado da Receita já gravado na conta, sem consultar nada', function () {
+    $this->titular->forceFill(['name' => 'Marina', 'sobrenome' => 'Costa'])->save();
+    $lotes = ConsultaLote::count();
+    // Situação irregular, outro nome e outra conta não conferem o cadastro.
+    contaResultadoCpf($this->titular, '52998224725', ['situacao_cadastral' => 'SUSPENSA', 'nome' => 'MARINA COSTA']);
+    contaResultadoCpf($this->titular, '52998224725', ['situacao_cadastral' => 'REGULAR', 'nome' => 'OUTRA PESSOA']);
+    contaResultadoCpf(User::factory()->create(), '52998224725', ['situacao_cadastral' => 'REGULAR', 'nome' => 'MARINA COSTA']);
+    $this->getJson('/app/investigacao/estudio/conta')->assertOk()->assertJsonPath('cpf_conferido', false);
+
+    contaResultadoCpf($this->titular, '52998224725', ['situacao_cadastral' => 'REGULAR', 'nome' => 'MARINA COSTA']);
+    $this->getJson('/app/investigacao/estudio/conta')->assertOk()->assertJsonPath('cpf_conferido', true);
+    expect(ConsultaLote::count())->toBe($lotes + 4);
+});
+
+it('junta ao extrato o que a cota cobriu e diz por onde entrou o depósito', function () {
+    $user = usuarioNoPlano('profissional');
+    $user->forceFill(['is_admin' => true])->save();
+    $this->actingAs($user);
+    $conta = Account::firstOrCreate(['owner_user_id' => $user->id], ['nome' => 'Conta']);
+    $alvo = Participante::create(['cliente_id' => donoTeste($user->id), 'user_id' => $user->id,
+        'documento' => '52998224725', 'razao_social' => 'Rafael Duarte']);
+    $lote = ConsultaLote::create(['user_id' => $user->id, 'status' => 'concluido', 'total_participantes' => 1]);
+    FranquiaConsumoRegistro::create(['account_id' => $conta->id, 'eixo' => 'consultas', 'unidades' => 1,
+        'fonte_chave' => 'certidao_stj', 'alvo_chave' => 'participante:'.$alvo->id, 'consulta_lote_id' => $lote->id,
+        'created_at' => now()->subDay()]);
+    // Contador de volume e cota estornada não são uso da cota.
+    FranquiaConsumoRegistro::create(['account_id' => $conta->id, 'eixo' => 'volume_api', 'unidades' => 1,
+        'fonte_chave' => 'cndt', 'alvo_chave' => 'x', 'created_at' => now()]);
+    FranquiaConsumoRegistro::create(['account_id' => $conta->id, 'eixo' => 'consultas', 'unidades' => 1,
+        'fonte_chave' => 'cndt', 'alvo_chave' => 'x', 'estornado_em' => now(), 'created_at' => now()]);
+    $pagamento = MercadoPagoPayment::forceCreate(['user_id' => $user->id, 'gateway' => 'asaas', 'mp_payment_id' => 'pay_teste',
+        'status' => 'approved', 'valor' => 100, 'creditos' => 100, 'payment_method' => 'credit_card', 'pacote' => 'avulso', 'idempotency_key' => 'teste-cartao']);
+    SaldoTransacao::create(['user_id' => $user->id, 'amount' => 100, 'balance_after' => 100, 'type' => 'purchase',
+        'description' => 'Depósito', 'source_type' => MercadoPagoPayment::class, 'source_id' => $pagamento->id]);
+
+    $saldo = $this->getJson('/app/investigacao/estudio/conta/saldo')->assertOk()
+        ->assertJsonCount(2, 'extrato')
+        ->assertJsonPath('extrato.0.descricao', 'Depósito por Cartão')->assertJsonPath('extrato.0.meio', 'cartao')
+        ->assertJsonPath('extrato.1.valor', 0)->assertJsonPath('extrato.1.cota', 'Cota do Dia')
+        ->assertJsonPath('extrato.1.descricao', \App\Support\NomeFonte::de('certidao_stj').', Rafael Duarte')
+        ->assertJsonPath('fora_da_cota', 'R$ 0,50 por consulta')
+        ->assertJsonMissingPath('extrato.0.quando');
+    expect($saldo->json('renova_em'))->toMatch('/^\d{2}\/\d{2}\/\d{4}$/');
+    $this->getJson('/app/investigacao/estudio/conta/saldo?mostrar=entradas')->assertOk()->assertJsonCount(1, 'extrato');
 });
