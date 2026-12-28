@@ -276,7 +276,7 @@
     const estilo = nome => document.querySelector(`head > link[href^="/css/estudio-${nome}.css"]`).cloneNode();
     const painel = document.createElement("section");
     painel.className = "es-painel";
-    raiz.append(estilo("base"), folha, estilo("esqueleto"), painel);
+    raiz.append(estilo("base"), folha, estilo("identidade"), estilo("esqueleto"), painel);
     document.body.append(destino);
 
     // Processos usa as próprias folhas. Elas descrevem a página inteira, então

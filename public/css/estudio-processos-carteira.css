@@ -186,8 +186,6 @@
         gap: 5px;
     }
     .portfolioTools select {
-        font-size: 14px;
-        padding-left: 7px;
         min-width: 0;
         flex: 1;
     }
@@ -543,10 +541,6 @@
     border-top: 1px solid var(--edge);
     gap: 4px;
 }
-.portfolioFooter select {
-    padding-block: 6px;
-    font-size: 14px;
-}
 .portfolioFooter button.odBotao.principal {
     padding: 6px 10px;
 }
@@ -738,10 +732,6 @@
         padding: 7px;
         gap: 3px;
     }
-    .portfolioFooter select {
-        padding-left: 4px;
-        font-size: 14px;
-    }
     .portfolioFooter .pageControls small {
         font-size: 14px;
     }
@@ -769,7 +759,6 @@
     }
     .folderCompact select {
         width: 100%;
-        border: none;
     }
     .folderPane .folderLink,
     .folderPane .folderList,

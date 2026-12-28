@@ -297,15 +297,7 @@
     position: sticky;
     z-index: 1;
     top: 8px;
-    background: var(--paper);
-    outline: 8px solid var(--paper);
 }
-#nodePicker .lookup input {
-    border: 0;
-    padding-inline: 0;
-    outline: 0;
-}
-#nodePicker .lookup:focus-within { border-color: var(--blue); }
 #nodeResults .grow { display: grid; min-width: 0; text-align: left; }
 #nodeResults .grow small { font-size: 14px; color: var(--sub); font-weight: 400; }
 #nodeResults .ico,

@@ -133,25 +133,6 @@ textarea::placeholder {
   flex: 1;
   min-width: 0;
 }
-.field {
-  border: 1px solid var(--pauta, var(--border));
-  border-radius: 12px;
-  background: var(--folha, var(--paper));
-  padding: 0 14px;
-  color: var(--tinta-suave, var(--muted));
-}
-.field:focus-within {
-  border-color: var(--link, var(--accent));
-  box-shadow: 0 0 0 3px var(--acao-suave, var(--tint));
-}
-.field input {
-  padding: 0;
-  color: var(--tinta, var(--ink));
-  border: 0;
-  outline: 0;
-  height: 48px;
-  background: none;
-}
 .emptyPeek svg,
 .historyEntry time svg {
   color: var(--icone);
@@ -367,12 +348,7 @@ main {
 }
 .head .field {
   margin-top: 16px;
-  padding: 0 11px;
   gap: 7px;
-}
-.head input {
-  height: 44px;
-  font-size: 16px;
 }
 .head .field svg {
   width: 18px;
@@ -729,9 +705,6 @@ textarea {
   .key {
     display: none;
   }
-  .field input {
-    font-size: 16px;
-  }
   .linebtn {
     padding: 0 10px;
   }
@@ -786,9 +759,6 @@ textarea {
   .dbody,
   .dfoot {
     padding-inline: 16px;
-  }
-  .head .field input {
-    font-size: 16px;
   }
   .cart .odBotao.principal svg {
     display: none;
@@ -1181,9 +1151,6 @@ button.peek:hover,
   }
   .order .head .field {
     margin-top: 6px;
-  }
-  .order .head input {
-    height: 39px;
   }
   .order .bottom {
     padding-block: 6px 10px;
@@ -1896,10 +1863,6 @@ button.peek:hover,
 #drawer .dbody label:first-child {
   margin-top: 0;
 }
-#drawer select {
-  background: var(--folha, var(--paper));
-  height: 49px;
-}
 #drawer .alertText {
   color: var(--pingo-texto, var(--warm));
 }
@@ -2100,7 +2063,6 @@ button.peek:hover,
   max-width: 29%;
   min-width: 0;
   flex: 1;
-  padding: 0 8px;
 }
 #filters {
   gap: 6px;
@@ -2349,7 +2311,6 @@ button.peek:hover,
   #drawer .pickTools .segment { margin: 10px 0 0; }
   #drawer .pickTools + .caption { margin-block: 2px; }
   #drawer .pickTools + .caption button { min-height: 44px; }
-  #drawer .field input { font-size: 16px; }
   #drawer .check { width: 23px; height: 23px; flex: none; }
 }
 @media (max-width: 920px) and (max-height: 540px) {
@@ -2388,7 +2349,7 @@ button.peek:hover,
   background: var(--fundo, var(--page));
 }
 .archiveControls .field { flex: 1; min-width: 0; }
-.archiveControls input { min-width: 0; font-size: 16px; }
+.archiveControls input { min-width: 0; }
 .archiveOptions :is(select,button) {
   width: auto;
   min-height: 48px;

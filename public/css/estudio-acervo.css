@@ -119,12 +119,6 @@
     padding-block: 32px 24px;
 }
 #odstudio .field {
-    background: var(--paper);
-    border: 1px solid var(--edge);
-    border-radius: 11px;
-    color: var(--sub);
-    padding: 0 13px;
-    min-height: 46px;
     display: flex;
     align-items: center;
     gap: 10px;
@@ -133,16 +127,9 @@
 #odstudio .linked svg {
     color: var(--icone);
 }
-#odstudio .field:focus-within {
-    box-shadow: 0 0 0 3px #3479ef30;
-    border-color: var(--blue);
-}
 #odstudio .field input {
     flex: 1;
     width: 100%;
-    color: var(--ink);
-    outline: none;
-    font-size: 16px;
 }
 #odstudio input::placeholder {
     color: var(--sub);
@@ -329,14 +316,6 @@
 }
 /* Altura fixa: o esqueleto reserva os mesmos 44 px, e a troca não pula. */
 #odstudio .fees select {
-    height: 44px;
-    border-radius: 9px;
-    background: var(--bg);
-    color: var(--ink);
-    padding: 11px;
-    font: inherit;
-    font-size: 16px;
-    border: 1px solid var(--edge);
     width: 100%;
     min-width: 0;
 }
@@ -484,7 +463,6 @@
 }
 #odstudio .drawer .field {
     margin: 14px 0 10px;
-    min-height: 48px;
 }
 #odstudio .drawer .field svg {
     display: block;
@@ -605,9 +583,6 @@
 #odstudio .drawer :focus-visible {
     outline-offset: -2px;
 }
-#odstudio .drawer .field input:focus-visible {
-    outline: none;
-}
 @media (max-height: 730px) {
     #odstudio .dsteps {
         margin-top: 8px;
@@ -617,7 +592,6 @@
     }
     #odstudio .drawer .field {
         margin-block: 8px;
-        min-height: 42px;
     }
     #odstudio .drawer .chips {
         margin-bottom: 4px;
@@ -718,9 +692,6 @@
 #odstudio .drawer .dsteps span {
     white-space: nowrap;
 }
-#odstudio .drawer .field:focus-within {
-    border-color: var(--blue);
-}
 #odstudio .acoesAcervo .primary:disabled {
     background: var(--sub);
     color: var(--paper);
@@ -817,9 +788,6 @@ body.dark #odstudio {
 #odstudio label {
     margin: 0;
     font-weight: 400;
-}
-#odstudio .field input {
-    box-shadow: none;
 }
 #odstudio .engraving {
     stroke: none;
@@ -1072,9 +1040,6 @@ body.acervo #odstudio {
         border-width: 0 2px 2px 0;
         transform: translateY(-2px) rotate(45deg);
         pointer-events: none;
-    }
-    #odstudio .tools .field input {
-        font-size: 16px;
     }
 }
 #odstudio #results od-paginacao {

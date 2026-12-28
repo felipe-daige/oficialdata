@@ -271,15 +271,7 @@ body.dark #pfV4 {
 #pfV4 .pfCaso :is(label, span) { margin: 0; }
 #pfV4 .pfCaso select {
     width: auto;
-    min-height: 44px;
     max-width: 100%;
-    padding: 0 12px;
-    border: 1px solid var(--edge);
-    border-radius: 8px;
-    background: var(--paper);
-    color: var(--ink);
-    font: inherit;
-    font-weight: 600;
 }
 #pfV4 .vLayout {
     display: grid;
@@ -611,9 +603,6 @@ body.dark #pfV4 {
 }
 #pfV4 .notebook textarea {
     min-height: 235px;
-    font-size: 16px;
-    background: var(--bg);
-    padding: 15px;
 }
 #pfV4 .notebook p,
 #pfV4 .notebook button {
@@ -727,24 +716,14 @@ body.dark #pfV4 {
     gap: 12px;
 }
 #pfV4 .vFind {
-    background: var(--p);
-    border: 1px solid var(--b);
-    border-radius: 12px;
-    padding: 4px;
     gap: 2px;
 }
 
 #pfV4 .vFind {
     margin-left: auto;
-    padding: 0 12px;
-    min-height: 44px;
-    color: var(--m);
 }
 #pfV4 .vFind input {
-    padding: 7px;
-    border: none;
     width: 216px;
-    color: var(--t);
 }
 #pfV4 .vLayout {
     margin-top: 0;
@@ -794,10 +773,6 @@ body.dark #pfV4 {
         flex-wrap: wrap;
         gap: 6px;
         padding: 8px 0;
-    }
-
-    #pfV4 .vFind input {
-        font-size: 16px;
     }
     #pfV4 .vSheet {
         scroll-margin-top: 116px;

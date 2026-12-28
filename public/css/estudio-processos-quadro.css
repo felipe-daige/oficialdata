@@ -17,7 +17,6 @@
 .boardPicker .qbox {
     margin: 4px 16px 14px;
     flex: none;
-    background: var(--quiet);
 }
 .boardPicker #boardQuery {
     padding: 10px 0;

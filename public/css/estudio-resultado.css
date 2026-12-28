@@ -138,15 +138,6 @@
 .gaveta .rpSinais > span { display: grid; place-items: center; width: 25px; height: 25px; border-radius: 6px; background: var(--icone-fundo); }
 .gaveta .rpSinais > span:not([data-tom]) { color: var(--icone); opacity: .5; }
 .gaveta .rpSinais svg { width: 16px; height: 16px; }
-.gaveta .rpBusca {
-  min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--edge);
-  border-radius: 10px;
-  background: var(--paper);
-  color: var(--ink);
-  font-size: 16px;
-}
 .gaveta .rpBusca::placeholder { color: var(--sub); }
 .gaveta .rpListaPessoas ul { overflow: hidden; border: 1px solid var(--edge); border-radius: 12px; }
 .gaveta .rpListaPessoas li + li { border-top: 1px solid var(--edge); }

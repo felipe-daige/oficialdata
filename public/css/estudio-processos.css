@@ -505,28 +505,14 @@ button.smallBtn {
     --cat: var(--teal);
 }
 .qbox {
-    background: var(--paper);
-    border: 1px solid var(--edge);
-    border-radius: 9px;
     display: flex;
     align-items: center;
     gap: 9px;
-    padding: 0 12px;
-    color: var(--sub);
     flex: 1;
     min-width: 0;
 }
 .qbox input {
-    border: 0;
-    outline: none;
     width: 100%;
-    background: none;
-    padding: 10px 0;
-    font-size: 14px;
-}
-.qbox:focus-within {
-    border-color: var(--blue);
-    box-shadow: 0 0 0 3px var(--pale);
 }
 .qbox svg {
     color: var(--icone);
@@ -668,7 +654,6 @@ button.smallBtn {
 }
 .painelProcessos .twoFields :is(select, input) {
     max-width: 100%;
-    padding-inline: 8px;
 }
 @media (max-width: 360px) {
     .painelProcessos .twoFields {

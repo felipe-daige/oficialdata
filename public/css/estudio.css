@@ -281,19 +281,7 @@
 .lookup {
     flex: 1;
     min-width: 0;
-    color: var(--sub);
-    background: var(--paper);
-    padding: 0 12px;
     gap: 8px;
-    border-radius: 10px;
-    border: 1px solid var(--edge);
-}
-.lookup input {
-    border: 0;
-    background: transparent;
-    padding: 9px 0;
-    color: var(--ink);
-    outline: none;
 }
 .lookup:focus-within,
 #quick:focus-within {
@@ -350,12 +338,6 @@
     padding: 11px 0;
     gap: 7px;
     border-bottom: 1px solid var(--edge);
-}
-.sheettools .lookup {
-    padding: 0 7px;
-}
-.sheettools input {
-    font-size: 14px;
 }
 #pending {
     border: 1px solid var(--edge);
@@ -416,7 +398,7 @@ body.dark .odAvatar[data-avatar] {
     color: var(--icone-bloco);
 }
 #sheet details[open] .ico {
-    background: #195ace;
+    background: var(--acao);
     color: white;
 }
 #sheet summary > svg {
@@ -559,12 +541,6 @@ body.dark .odAvatar[data-avatar] {
     z-index: 1;
     border-bottom: 1px solid var(--edge);
 }
-.catalogTools .lookup {
-    padding: 1px 10px;
-}
-.catalogTools .lookup input {
-    font-size: 16px;
-}
 .switches {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -591,9 +567,6 @@ body.dark .odAvatar[data-avatar] {
 }
 .catalogTools select {
     flex: 1;
-    font-size: 14px;
-    padding: 10px 6px;
-    text-overflow: ellipsis;
 }
 #refine {
     padding: 8px 10px;
@@ -818,11 +791,6 @@ body.dark .odAvatar[data-avatar] {
 }
 .leadFilters select {
     width: auto;
-    font-size: 14px;
-    padding: 8px;
-}
-.leadFilters input {
-    font-size: 14px;
 }
 #sheet .changes summary > svg:first-child {
     transform: none;
@@ -1271,12 +1239,6 @@ body.dark .odAvatar[data-avatar] {
         -webkit-box-orient: vertical;
         overflow: hidden;
     }
-    #sheet .lookup input,
-    #sheet select,
-    #sheet textarea,
-    #sheet input {
-        font-size: 16px;
-    }
     #sheet {
         padding-bottom: max(30px, env(safe-area-inset-bottom));
         overscroll-behavior: contain;
@@ -1583,11 +1545,6 @@ body.dark .odAvatar[data-avatar] {
     flex: none;
     min-height: 0;
 }
-#pfV4 .vBar input {
-    min-height: 0;
-    border: 0;
-    padding: 7px;
-}
 #pfV4 .pfRow {
     scroll-margin-top: 82px;
 }
@@ -1611,7 +1568,6 @@ body.dark .odAvatar[data-avatar] {
 #pfV4 .vFind,
 #pfV4 .vFind input {
     margin: 0;
-    font-weight: 400;
 }
 #pfV4 summary {
     padding: 0;
@@ -1944,11 +1900,9 @@ body.dark .odAvatar[data-avatar] {
     #pfV4 .pfLinks > * { min-height: 44px; }
     #pfV4 span.pfCompletar .es-caixa { min-height: 44px; }
     #pfV4 #pfNav .indexBtn { width: 44px; min-height: 44px; justify-content: center; }
-    #pfV4 #pfNav .vFind { min-height: 44px; }
 }
 @media (max-width: 380px) {
-    #pfV4 #pfNav .vFind { padding-inline: 5px; gap: 3px; }
-    #pfV4 #pfNav input { padding-inline: 4px; }
+    #pfV4 #pfNav .vFind { gap: 3px; }
     #pfV4 #pfNav input::-webkit-search-cancel-button { margin-left: 0; }
 }
 @media (max-width: 680px) {

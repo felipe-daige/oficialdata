@@ -785,7 +785,6 @@ iframe {
     #bar { align-items: center; justify-content: space-between; }
     .search { max-width: 350px; }
     .search > span { position: absolute; pointer-events: none; }
-    .search input { height: 44px; }
     .entry small, .entry .tag { font-size: 14px; }
     .results { min-height: 35px; font-size: 14px; color: var(--sub); }
     #clearFilters { color: var(--blue); padding: 6px; }
@@ -1450,13 +1449,6 @@ body {
     min-height: 64px;
     height: 64px;
     resize: vertical;
-    padding: 8px;
-    border: 1px solid var(--edge);
-    border-radius: 9px;
-    background: var(--paper);
-    color: var(--ink);
-    font: inherit;
-    font-size: 16px;
 }
 .monRecusas { list-style: none; margin: 7px 0 0; padding: 0; font-size: 14px; }
 .monRecusas li { padding: 6px 0; border-bottom: 1px solid var(--edge); }
