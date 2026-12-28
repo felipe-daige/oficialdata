@@ -206,7 +206,7 @@ window.estudioAcervo = function ({
     const filtrosPessoas = (contagens) => [
         ["", peopleQuery ? "Todas" : "Investigadas"], ["PF", "Pessoas Físicas", "pessoa"], ["PJ", "Empresas", "empresa"],
         ["novidades", "Com Novidades", "bell"],
-        ...(contagens?.ligadas ? [["ligadas", "Só Ligadas", "rede"]] : []),
+        ...(contagens?.ligadas || peopleType === "ligadas" ? [["ligadas", "Só Ligadas", "rede"]] : []),
     ].map(([tipo, texto, simbolo]) =>
         action("peopleType:" + tipo, (simbolo ? icon(simbolo) : "") + texto
             + (contagens ? ` <span>${Number(contagens[tipo || "todas"])}</span>` : ""), "odPilula",
@@ -369,7 +369,7 @@ window.estudioAcervo = function ({
             <div>${lista.map(c => link("#resumo/" + Number(c.id), esc(tituloEstudio(c.nome || "Caso " + c.id)), "")).join("")}</div></details>`;
     }
     const chevron = () => icon("chevron", { chevron: "m9 6 6 6-6 6" });
-    // Hoje e Ontem com a hora; no ano corrente, dia e mês.
+    // Hoje e Ontem com a hora; no ano corrente, dia e mês. A forma curta perde a hora e, em outro ano, o dia.
     function quando(valor, curta = false) {
         if (!valor) return "";
         const zona = { timeZone: "America/Sao_Paulo" }, data = new Date(valor), agora = new Date();
@@ -378,7 +378,8 @@ window.estudioAcervo = function ({
         if (dia(data) === dia(agora)) return "Hoje" + hora;
         if (dia(data) === dia(new Date(agora - 864e5))) return "Ontem" + hora;
         const [d, m, a] = dia(data).split("/");
-        return curta || a === dia(agora).slice(-4) ? `${d}/${m}${hora}` : `${d}/${m}/${a}`;
+        if (a === dia(agora).slice(-4)) return `${d}/${m}${hora}`;
+        return curta ? `${m}/${a}` : `${d}/${m}/${a}`;
     }
     // O servidor manda o texto curto. Logo quando o dado vem de um órgão, ícone quando junta várias fontes.
     function achadosDaPessoa(p) {
@@ -428,7 +429,7 @@ window.estudioAcervo = function ({
         const nome = esc(personName(pessoa));
         // Um selo só: a novidade vence a descoberta.
         const selo = novidades ? `<span class="odChip pessoaSelo pessoaNovidade">${icon("bell")}${texto}</span>`
-            : pessoa.investigada !== true && /descobert|vínculo|sóci[oa]/i.test(pessoa.papel || "") ? '<span class="odChip neutro pessoaSelo">Descoberta</span>' : "";
+            : pessoa.investigada !== true && peopleType !== "ligadas" && /descobert|vínculo|sóci[oa]/i.test(pessoa.papel || "") ? '<span class="odChip neutro pessoaSelo">Descoberta</span>' : "";
         const casos = pessoa.casos_lista || [];
         // Só o cadastro lido, ou nada: o atalho abre o Completar Ficha da própria ficha.
         const completar = pessoa.completar ? `<button type="button" class="pessoaCompletar" data-completar-ficha="${Number(pessoa.id)}"
@@ -449,7 +450,7 @@ window.estudioAcervo = function ({
             </div>
             <div class="pessoaRodape">
                 ${rodape ? `<span class="pessoaQuando" title="${esc(rodape)}">${icon("clock")}<span>${esc(rodape)}</span></span>` : ""}
-                ${casos.length || !pessoa.ligados ? casoDaPessoa(pessoa) : ""}
+                ${casos.length || !(pessoa.ligados || (pessoa.vinculo && !pessoa.investigada)) ? casoDaPessoa(pessoa) : ""}
                 ${abrirOuLigados(pessoa)}
             </div>
         </article>`;

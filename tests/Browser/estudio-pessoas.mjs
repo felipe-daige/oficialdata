@@ -70,13 +70,14 @@ try {
                 casos_lista: [{ id: 1, nome: "Cobrança" }], achados: [{ texto: "3 Processos", icone: "processo" }] };
             const atlas = { ...person(2, "Atlas Transportes LTDA"), documento: "19131243000197", ligados: 120,
                 ultima: joao.ultima, casos_lista: [1, 2, 3].map(id => ({ id, nome: "Caso " + id })), completar: true };
-            const pessoas = [joao, atlas, { ...person(3, "Clara Dias"), ligados: 1, novidades: 2, ultima: joao.ultima },
+            const pessoas = [joao, atlas, { ...person(3, "Clara Dias"), ligados: 1, novidades: 2, ultima: "2020-03-16T15:00:00Z" },
                 { ...person(4, "Bruno Reis"), ultima: joao.ultima }, person(5, "Associação " + "A".repeat(67)), person(6, null)];
             const ligadas = ["Maria Silva", "Ana Silva", "Pedro Lima", "Lia Moura"].map((nome, i) => ({
                 ...person(i + 10, nome), investigada: false, papel: "Descoberta", completar: true,
                 vinculo: { texto: ["Possível Parente de João", "Mãe de João", "Sócio da Atlas", "Irmã de João"][i], em: "2026-12-18T01:00:00Z" },
             }));
-            s.list = ({ tipo, page: pagina }) => ({ json: { pessoas: tipo === "ligadas" ? ligadas : pessoas, paginas: 2,
+            s.list = ({ q, tipo, page: pagina }) => ({ json: q === "Ninguém" ? { pessoas: [], paginas: 1, mais: false,
+                contagens: { todas: 0, PF: 0, PJ: 0, novidades: 0, ligadas: 0 } } : { pessoas: tipo === "ligadas" ? ligadas : pessoas, paginas: 2,
                 mais: Number(pagina) === 1,
                 contagens: { todas: 6, PF: 5, PJ: 1, novidades: 1, ligadas: 4 } } });
             let erro = true;
@@ -121,6 +122,8 @@ try {
             assert.equal(new Set(medidas.map(m => m.largura)).size, 1);
             assert.ok(medidas.every(m => m.cabe), JSON.stringify(medidas));
             assert.equal((await botao.boundingBox()).height, 44);
+            // Sem a hora, a data de outro ano mostra o ano.
+            assert.match(await page.locator(".pessoaCartao").nth(2).locator(".pessoaQuando").innerText(), /^03\/2020$/);
             assert.equal(await page.locator(".pessoaRodape").first().evaluate(el=>el.offsetHeight), width <= 390 ? 46 : 54);
             async function temas(tela) {
                 assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -145,8 +148,14 @@ try {
             const g = page.locator("dialog.gaveta[open]");
             await g.getByText("Tentar de Novo").click();
             await g.getByText("Ver os 8").click();
-            assert.equal(await g.locator(".odLinha").first().evaluate(a => a.offsetHeight), 72);
             await g.locator(".odLinha").nth(10).waitFor();
+            assert.equal(await g.locator(".odLinha").first().evaluate(a => a.offsetHeight), 72);
+            // O avatar não encosta no nome, e o selo cabe na linha do nome.
+            assert.ok(await g.locator(".odLinha").evaluateAll(els => els.every(el => {
+                const caixa = c => el.querySelector(c).getBoundingClientRect();
+                return caixa(".odLinhaRotulo").left - caixa(".avatar").right >= 7
+                    && caixa(".odLinhaMeta").height <= 28 && caixa(".odLinhaMeta").top >= el.getBoundingClientRect().top;
+            })));
             assert.ok(page.url().endsWith("#pessoas"));
             await page.keyboard.press("Escape");
             await page.waitForFunction(() => document.activeElement?.hasAttribute("data-ligados"));
@@ -177,6 +186,8 @@ try {
             await page.keyboard.press("Escape");
             await page.getByRole("button", { name: "Só Ligadas" }).click();
             await page.getByText("Possível Parente de João, 17/12").waitFor();
+            assert.ok(await page.locator(".pessoaQuando > span").evaluateAll(els => els.every(el => el.scrollWidth <= el.clientWidth)));
+            assert.equal(await page.locator("#results .pessoaSemCaso").count(), 0);
             await temas("so-ligadas");
 
             const consultada = { titulo: "Consultada por Você", tipo: "consulta", total: 216,
@@ -214,6 +225,12 @@ try {
             await page.evaluate(() => history.back());
             await page.locator('[data-row="10"]').waitFor();
             assert.equal(await page.locator('[data-act="peopleType:ligadas"]').getAttribute("aria-pressed"), "true");
+            // A pílula escolhida continua à vista quando a busca não acha nenhuma ligada.
+            await page.locator("#search").fill("Ninguém");
+            await page.locator("#filters", { hasText: "Todas 0" }).waitFor();
+            assert.equal(await page.locator('[data-act="peopleType:ligadas"]').getAttribute("aria-pressed"), "true");
+            await page.locator("#search").fill("");
+            await page.locator('[data-row="10"]').waitFor();
             await page.getByRole("button", { name: "Investigadas" }).click();
             await page.locator("#search").fill("Silva");
             await page.getByRole("button", { name: "Todas", exact: true }).waitFor();
