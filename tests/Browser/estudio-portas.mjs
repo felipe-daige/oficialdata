@@ -186,13 +186,13 @@ async function cenario(width, tema) {
     liberarPerfil();
     const aba = p.locator("#pfV4 #pfResumo");
     await p.locator("#pfV4 #pfCaso").waitFor();
-    assert.deepEqual((await p.locator("#pfV4 .vTabs > *").allInnerTexts()).map(t => t.trim()),
+    assert.deepEqual((await p.locator("#pfV4 .odAbas > *").allInnerTexts()).map(t => t.trim()),
         ["Ficha", "Resumo", "Quadro", "Origens", "Anotações"]);
     assert.equal(await aba.getAttribute("href"), "#resumo/1");
     await p.selectOption("#pfCaso", "2");
     assert.equal(await aba.getAttribute("href"), "#resumo/2");
     assert.equal(await p.innerText("#pfCasoConta"), "2 de 2 casos");
-    await alvo44("#pfV4 .vTabs > *, #pfCaso");
+    await alvo44("#pfV4 .odAbas > *, #pfCaso");
     await print("ficha");
     await p.reload();
     await p.locator("#pfCaso").waitFor();

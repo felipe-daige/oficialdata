@@ -3,7 +3,7 @@
     box-sizing: border-box;
 }
 #pfV4 {
-    --bg: #f3f6fb;
+    --bg: #f4f6f9;
     --p: white;
     --t: #122945;
     --m: #526884;
@@ -32,7 +32,7 @@ body.dark #pfV4 {
     --green: #69e2be;
     --mint: #133d39;
 }
-#pfV4 button,
+#pfV4 button:where(:not(.odBotao, .odPilula, .odAba, .odLink)),
 #pfV4 select,
 #pfV4 textarea,
 #pfV4 input {
@@ -45,27 +45,26 @@ body.dark #pfV4 {
     border-radius: 9px;
     padding: 9px 12px;
 }
-#pfV4 button,
+#pfV4 button:where(:not(.odBotao, .odPilula, .odAba, .odLink)),
 #pfV4 select {
     cursor: pointer;
-    font-weight: 570;
+    font-weight: 600;
 }
-#pfV4 button,
+#pfV4 button:where(:not(.odBotao, .odPilula, .odAba, .odLink)),
 #pfV4 .vFlex,
 #pfV4 nav,
 #pfV4 .pfLabel,
-#pfV4 .vTabs,
 #pfV4 .pfTools {
     display: flex;
     align-items: center;
     gap: 9px;
 }
-#pfV4 button {
+#pfV4 button:where(:not(.odBotao, .odPilula, .odAba, .odLink)) {
     justify-content: center;
     color: var(--a);
     white-space: nowrap;
 }
-#pfV4 button:hover,
+#pfV4 button:where(:not(.odBotao, .odPilula, .odAba, .odLink)):hover,
 #pfV4 select:hover {
     background: var(--soft);
     border-color: var(--a);
@@ -160,7 +159,7 @@ body.dark #pfV4 {
     min-height: 32px;
     max-width: 100%;
     padding: 4px 12px;
-    font-size: 13.5px;
+    font-size: 14px;
     font-weight: 600;
     line-height: 1.35;
     background: var(--icone-fundo);
@@ -192,29 +191,7 @@ body.dark #pfV4 {
 #pfV4 button.pfPill:is(:hover, :focus-visible) {
     border-color: var(--link, var(--blue));
 }
-#pfV4 .pfMeter {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-top: 18px;
-    font-size: 14px;
-    color: var(--tinta-suave, var(--m));
-}
-#pfV4 .pfMeter b {
-    color: var(--tinta, var(--t));
-}
-#pfV4 .pfMeter progress {
-    appearance: none;
-    width: 160px;
-    height: 6px;
-    border: 0;
-    border-radius: 9px;
-    overflow: hidden;
-    background: var(--icone-fundo);
-}
-#pfV4 .pfMeter progress::-webkit-progress-bar { background: var(--icone-fundo); }
-#pfV4 .pfMeter progress::-webkit-progress-value { background: var(--icone-bloco); }
-#pfV4 .pfMeter progress::-moz-progress-bar { background: var(--icone-bloco); }
+
 #pfV4 :is(.vHero, .pfSection, .pfOffers, aside section) {
     border-radius: 18px;
 }
@@ -225,7 +202,7 @@ body.dark #pfV4 {
     color: var(--icone-bloco);
     background: var(--icone-bloco-fundo);
     font-size: 24px;
-    font-weight: 650;
+    font-weight: 600;
     flex: none;
     width: 32px;
     height: 32px;
@@ -251,7 +228,7 @@ body.dark #pfV4 {
 }
 #pfV4 b,
 #pfV4 strong {
-    font-weight: 630;
+    font-weight: 600;
 }
 #pfV4 .vHero > .vFlex {
     gap: 18px;
@@ -265,7 +242,7 @@ body.dark #pfV4 {
     padding: 4px 9px;
     border-radius: 6px;
     font-size: 14px;
-    font-weight: 570;
+    font-weight: 600;
 }
 #pfV4 .tag svg {
     width: 16px;
@@ -281,45 +258,14 @@ body.dark #pfV4 {
     margin-top: 6px;
     flex-wrap: wrap;
 }
-#pfV4 .vTabs {
-    gap: 6px;
-    margin-top: 10px;
-}
-#pfV4 .vTabs :is(button, a) {
-    gap: 8px;
-    min-height: 50px;
-    border: 0;
-    border-radius: 0;
-    border-bottom: 3px solid transparent;
-    padding: 0 14px;
-    color: var(--tinta-suave, var(--m));
-    font-size: 15px;
-    font-weight: 600;
-    background: none;
-}
+
 #pfV4 .vTabs svg,
 #pfV4 .vFind svg,
 #pfV4 .indexBtn svg,
 #pfV4 #pfAddressHistory svg {
     color: var(--icone);
 }
-#pfV4 .vTabs .on {
-    border-bottom-color: var(--link, var(--blue));
-    color: var(--tinta, var(--t));
-}
-#pfV4 .vTabs .on svg {
-    color: var(--icone-bloco);
-}
-#pfV4 .vTabs :is(button, a):is(:hover, :focus-visible) {
-    border-color: var(--link, var(--blue));
-    color: var(--link, var(--blue));
-}
-#pfV4 .vTabs a {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    text-decoration: none;
-}
+
 /* Qual caso a aba Resumo abre, quando a pessoa está em mais de um. */
 #pfV4 .pfCaso {
     display: flex;
@@ -381,7 +327,7 @@ body.dark #pfV4 {
 }
 #pfV4 .pfData > b {
     font-size: 16px;
-    font-weight: 610;
+    font-weight: 600;
 }
 #pfV4 .empty {
     color: var(--m);
@@ -399,13 +345,13 @@ body.dark #pfV4 {
     background: #1047b2;
 }
 #pfV4 .plain,
-#pfV4 nav button {
+#pfV4 nav:not(.odAbas) button {
     border: 0;
     background: none;
     padding: 6px;
 }
 #pfV4 .plain:hover,
-#pfV4 nav button:hover {
+#pfV4 nav:not(.odAbas) button:hover {
     background: var(--soft);
     color: var(--a);
 }
@@ -466,8 +412,8 @@ body.dark #pfV4 {
 }
 #pfV4 .pfIndex span {
     margin-left: auto;
-    font-size: 13px;
-    font-weight: 500;
+    font-size: 14px;
+    font-weight: 600;
     color: var(--tinta-suave, var(--m));
     font-variant-numeric: tabular-nums;
 }
@@ -599,18 +545,7 @@ body.dark #pfV4 {
     #pfV4 .tag {
         padding: 3px 6px;
     }
-    #pfV4 .vTabs {
-        gap: 17px;
-        margin-top: 8px;
-    }
-    #pfV4 .vTabs :is(button, a) {
-        font-size: 14px;
-        gap: 6px;
-        padding-inline: 3px;
-    }
-    #pfV4 .vTabs svg {
-        width: 16px;
-    }
+
     #pfV4 .vLayout {
         margin-top: 10px;
         gap: 10px;
@@ -654,7 +589,7 @@ body.dark #pfV4 {
         margin-right: -54px;
     }
 }
-#pfV4 button:disabled {
+#pfV4 button:where(:not(.odBotao, .odPilula, .odAba, .odLink)):disabled {
     opacity: 0.5;
     cursor: not-allowed;
 }
@@ -725,20 +660,7 @@ body.dark #pfV4 {
     }
 }
 @media (max-width: 680px) {
-    #pfV4 .vTabs {
-        justify-content: space-between;
-        gap: 2px;
-    }
-    #pfV4 .vTabs :is(button, a) {
-        flex: 1;
-        min-width: 0;
-        flex-direction: column;
-        gap: 4px;
-        padding: 9px 0;
-    }
-    #pfV4 .vTabs svg {
-        width: 19px;
-    }
+
     #pfV4 .notebook {
         padding-bottom: 15px;
     }
@@ -748,9 +670,7 @@ body.dark #pfV4 {
         padding-left: 8px;
         padding-right: 8px;
     }
-    #pfV4 .vTabs :is(button, a) {
-        letter-spacing: -0.04em;
-    }
+
 }
 #pfV4 .boardBar,
 #pfV4 .boardBar a,
@@ -806,7 +726,6 @@ body.dark #pfV4 {
     display: none !important;
 }
 #pfV4 .vBar,
-#pfV4 .modes,
 #pfV4 .vFind {
     display: flex;
     align-items: center;
@@ -819,7 +738,6 @@ body.dark #pfV4 {
     padding: 16px 0;
     gap: 12px;
 }
-#pfV4 .modes,
 #pfV4 .vFind {
     background: var(--p);
     border: 1px solid var(--b);
@@ -827,22 +745,7 @@ body.dark #pfV4 {
     padding: 4px;
     gap: 2px;
 }
-#pfV4 .modes button {
-    background: transparent;
-    color: var(--m);
-    border: 0;
-    padding: 0 14px;
-    min-height: 36px;
-    font-size: 14.5px;
-}
-#pfV4 .modes button[aria-pressed="true"] {
-    color: var(--tinta, var(--t));
-    background: var(--icone-fundo);
-}
-#pfV4 .modes button:hover {
-    color: var(--link, var(--blue));
-    background: var(--acao-suave, var(--soft));
-}
+
 #pfV4 .vFind {
     margin-left: auto;
     padding: 0 12px;
@@ -904,13 +807,7 @@ body.dark #pfV4 {
         gap: 6px;
         padding: 8px 0;
     }
-    #pfV4 .modes {
-        width: 100%;
-    }
-    #pfV4 .modes button {
-        flex: 1;
-        padding: 7px 5px;
-    }
+
     #pfV4 .vFind input {
         font-size: 16px;
     }
@@ -1013,8 +910,8 @@ body.dark #pfV4 {
 }
 #pfV4 .pfFields > :only-child { grid-column: 1 / -1; }
 #pfV4 .pfFields dt {
-    font-size: 12px;
-    font-weight: 500;
+    font-size: 14px;
+    font-weight: 600;
     color: var(--tinta-fraca, var(--m));
 }
 #pfV4 .pfFields dd {
@@ -1030,7 +927,7 @@ body.dark #pfV4 {
     gap: 6px 10px;
     min-width: 0;
     color: var(--tinta-fraca, var(--m));
-    font-size: 13px;
+    font-size: 14px;
 }
 #pfV4 .pfOriginLine .stamp {
     width: 34px;
@@ -1047,7 +944,7 @@ body.dark #pfV4 {
     min-height: 24px;
     padding: 0 9px;
     border-radius: 99px;
-    font-size: 12px;
+    font-size: 14px;
     font-weight: 600;
     background: var(--icone-fundo);
     color: var(--tinta-fraca, var(--m));
@@ -1076,7 +973,7 @@ body.dark #pfV4 {
     border-radius: 8px;
     background: var(--pingo-fundo, var(--sand));
     color: var(--pingo-texto, var(--gold));
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 600;
     overflow-wrap: anywhere;
 }
@@ -1092,7 +989,7 @@ body.dark #pfV4 {
     margin-top: 10px;
 }
 #pfV4 .pfValue {
-    font-weight: 610;
+    font-weight: 600;
     font-size: 16px;
 }
 #pfV4 .pfContact .pfTools {
@@ -1147,36 +1044,13 @@ body.dark #pfV4 {
 #pfV4 #pfAddressHistory:is(:hover, :focus-visible) { color: var(--link, var(--blue)); }
 /* Completar a categoria: azul suave. O azul cheio é só de Completar Ficha. */
 #pfV4 .vHeading h2 { margin-right: auto; }
-#pfV4 .vHeading .pfCategoria {
-    flex: none;
-    gap: 6px;
-    min-height: 40px;
-    /* O cabeçalho mantém a altura do título, com ou sem o botão. */
-    margin-block: -8px;
-    padding: 0 12px;
-    border-radius: 9px;
-    font-size: 14px;
-    font-weight: 600;
-    white-space: nowrap;
-    color: var(--a);
-    background: var(--soft);
-}
-#pfV4 .pfCategoria svg { width: 16px; height: 16px; }
-#pfV4 .pfCategoria:is(:hover, :focus-visible) { border-color: var(--a); }
-#pfV4 .pfCategoria:disabled { visibility: hidden; }
+
 @media (max-width: 820px) {
-    #pfV4 .vHeading .pfCategoria { min-height: 44px; }
+
 }
 @media (max-width: 680px) {
     /* Título, Histórico e Completar numa linha só: o Histórico fica com o ícone. */
-    #pfV4 #pfAddressHistory:has(+ .pfCategoria) {
-        justify-content: center;
-        gap: 0;
-        width: 44px;
-        min-height: 44px;
-        margin-block: -8px;
-        font-size: 0;
-    }
+
     #pfV4 #pfAddressHistory svg { width: 18px; height: 18px; }
 }
 #pfV4 .pfMore,
@@ -1234,7 +1108,7 @@ body.dark #pfV4 {
     #pfV4 .pfOriginLine,
     #pfV4 .pfHint { font-size: 14px; }
     #pfV4 .pfFields dd { font-size: 16px; }
-    #pfV4 .pfMeter { flex-wrap: wrap; gap: 6px; }
+
 }
 #pfV4 .offerInfo {
     font-size: 15px;
@@ -1251,7 +1125,7 @@ body.dark #pfV4 {
     padding: 6px 6px 10px;
     margin: 0;
     color: var(--tinta-suave, var(--m));
-    font-size: 13px;
+    font-size: 14px;
 }
 #pfV4 .pfAvailability {
     color: var(--m);
@@ -1259,25 +1133,13 @@ body.dark #pfV4 {
     line-height: 1.4;
 }
 #pfV4 {
-    --action-height: 40px;
+    --action-height: var(--od-altura);
     --action-width: 206px;
 }
 @media (max-width: 820px) {
-    #pfV4 { --action-height: 44px; }
+    #pfV4 { --action-height: var(--od-altura); }
 }
-#pfV4 .offerPrice {
-    color: var(--a);
-    background: var(--soft);
-    width: var(--action-width);
-    min-height: var(--action-height);
-    border-radius: 9px;
-    padding: 7px 10px;
-    gap: 7px;
-    font-size: 14px;
-    font-weight: 570;
-    line-height: 1.4;
-    white-space: nowrap;
-}
+#pfV4 .offerPrice { width: var(--action-width); max-width: 100%; }
 /* Selo de 32 px + 3 px + borda = os 40 px dos outros botões da linha. */
 #pfV4 .offerPrice:has(.seloConsumo) {
     padding: 3px 6px;
@@ -1366,21 +1228,8 @@ body.dark #pfV4 {
     cursor: pointer;
     list-style: none;
 }
-#pfV4 .vOptions summary {
-    display: flex;
-    justify-content: center;
-    width: 40px;
-    height: 40px;
-    color: var(--icone);
-    border: 1px solid var(--b);
-    border-radius: 9px;
-}
-#pfV4 .vOptions summary:is(:hover, :focus-visible), #pfV4 .vOptions[open] summary {
-    background: var(--soft);
-    color: var(--link, var(--blue));
-    border-color: currentColor;
-}
-#pfV4 .vOptions > div {
+
+#pfV4 .vOptions > div:not(.odFolha) {
     width: max-content;
     position: absolute;
     right: 0;
@@ -1431,6 +1280,111 @@ body.dark #pfV4 {
 @media (max-width: 820px) {
     #pfV4.es-ficha :is(.vDocument, .pfTools) .es-caixa { min-width: 44px; min-height: 44px; }
     #pfV4.es-ficha .vTags .es-caixa { min-height: 44px; }
-    #pfV4 .vOptions summary { width: 44px; height: 44px; }
+
     #pfV4.es-ficha .es-quod { min-height: 44px; display: flex; align-items: center; }
+}
+
+
+/* A ficha divide o cabeçalho, a lista e o índice. O Estúdio fornece os controles. */
+#pfV4 .vHero { padding: 24px 24px 0; border-radius: 16px; }
+#pfV4 .vHero > .vFlex { align-items: center; gap: 18px; }
+#pfV4 .pfActions { display: flex; margin-left: auto; align-self: flex-start; gap: 10px; }
+#pfV4 .pfActions[hidden], #pfV4 [hidden] { display: none; }
+#pfV4 .pfActions svg, #pfV4 .pfCategoria svg { width: 20px; height: 20px; }
+#pfV4 .vOptions summary { list-style: none; cursor: pointer; justify-content: center; }
+#pfV4 .vOptions summary::-webkit-details-marker { display: none; }
+#pfV4 .pfActions:not(.odBarraCelular) .vOptions > div { top: calc(100% + 6px); }
+#pfV4 .pfActions .odBotaoPreco { padding: 4px 8px; border-radius: 10px; margin: 0; background: #ffffff26; border: 0; }
+#pfV4 .pfSummary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 16px 32px;
+    margin: 20px 0;
+    padding-top: 18px;
+    border-top: 1px solid var(--b);
+}
+#pfV4 .pfSignals { flex: 1 1 300px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+#pfV4 .pfSignals .odLogo, #pfV4 .pfSignal img { --logo: 24px; }
+#pfV4 .pfMeter { display: grid; width: min(100%, 320px); gap: 8px; color: var(--m); font-size: 14px; }
+#pfV4 .pfMeter span { display: flex; justify-content: space-between; }
+#pfV4 .pfMeter b { font-size: 16px; color: var(--t); }
+#pfV4 .pfMeter progress { width: 100%; max-width: none; height: 8px; border: none; background: var(--b); accent-color: var(--blue); border-radius: 8px; overflow: hidden; }
+#pfV4 .pfMeter progress::-webkit-progress-bar { background: var(--b); }
+#pfV4 .pfMeter progress::-webkit-progress-value { background: var(--blue); border-radius: 8px; }
+#pfV4 .odAbas { margin: 0 -24px; padding: 0 14px; border-top: 1px solid var(--b); border-bottom: 0; }
+#pfV4 .pfFilters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+#pfV4 .pfFilters .odPilulas { min-width: 0; align-items: center; flex-wrap: wrap; }
+#pfV4 .pfFilters .vFind { min-width: 0; flex: 0 1 260px; }
+#pfV4 .pfFilters input { min-width: 0; }
+#pfV4 .pfSection .vHeading { justify-content: flex-start; padding-block: 14px; gap: 12px; }
+#pfV4 .pfBlockIcon { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 10px; color: var(--icone-bloco); background: var(--icone-bloco-fundo); }
+#pfV4 .vHeading h2 { flex: 1; min-width: 0; font-size: 18px; }
+#pfV4 .pfSectionCount { color: var(--m); white-space: nowrap; font-size: 14px; }
+#pfV4 .pfCategoria:disabled { display: none; }
+#pfV4 .pfRow { padding-block: 14px; }
+#pfV4 .pfRow .pfLabel, #pfV4 .pfFields dt, #pfV4 small { color: var(--m); font-size: 14px; font-weight: 400; }
+#pfV4 .pfRow .pfValue, #pfV4 .pfFields dd { font-size: 16px; font-weight: 600; }
+#pfV4 .pfRow .odLogo { --logo: 40px; }
+#pfV4 .odLogo .stamp { width: 100%; height: 100%; border: 0; padding: 0; }
+#pfV4 .pfAnswered > .pfLabel { display: none; }
+#pfV4 .pfAnswered > .pfData { grid-column: 1 / -1; }
+#pfV4 .pfResultMeta, #pfV4 .pfVer { display: flex; align-items: center; gap: 8px; }
+#pfV4 .pfResultMeta { margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
+#pfV4 .pfVer { color: var(--blue); font-size: 14px; font-weight: 600; }
+#pfV4 .pfResult .grow { min-width: 0; }
+#pfV4 .offerLine { grid-template-columns: minmax(0, 1fr) auto; }
+#pfV4 .offerLine .pfLabel small { display: block; }
+#pfV4 .pfOffline summary { display: flex; align-items: center; gap: 12px; padding: 16px 0; }
+#pfV4 .pfOffline summary span { display: grid; flex: 1; }
+#pfV4 .pfOffline[open] summary > svg:last-child { transform: rotate(90deg); }
+#pfV4 .pfOffline .pfRow { border-top: 1px solid var(--b); }
+#pfV4 .vLog { max-height: 280px; overflow: auto; }
+#pfV4 .pfIndex button { min-height: 44px; font-size: 14px; }
+@media (max-width: 960px) {
+    #pfV4 .vHero > .vFlex { flex-wrap: wrap; }
+    #pfV4 .pfActions { margin-left: 0; }
+    #pfV4 .pfMeter { width: 100%; }
+}
+@media (max-width: 720px) {
+    #pfV4 .vMain { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+    #pfV4 .vHero { padding: 18px 16px 0; }
+    #pfV4 .vHero .vTags { margin-inline: 0; width: auto; }
+    #pfV4 .odAbas { width: auto; }
+    #pfV4 .odAba { overflow-wrap: anywhere; }
+    #pfV4 .vHero > .vFlex { gap: 14px; align-items: flex-start; flex-wrap: nowrap; }
+    #pfV4 .vAvatar { width: 52px; height: 52px; border-radius: 14px; }
+    #pfV4 .pfName h1 { font-size: 22px; }
+    #pfV4 .pfSummary { margin: 16px 0; padding-top: 14px; gap: 12px; }
+    #pfV4 .pfSignals:empty { display: none; }
+    #pfV4 .odAbas { margin: 0 -16px; padding: 0; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 0; }
+    #pfV4 .odAba { min-width: 0; padding-inline: 2px; }
+    #pfV4 .odAbas:has(#pfResumo) { grid-template-columns: repeat(5,minmax(68px,1fr)); overflow-x: auto; }
+    #pfV4 .pfFilters { position: static; gap: 10px; }
+    #pfV4 .pfFilters .odPilulasRotulo { display: none; }
+    #pfV4 .pfFilters .odPilulas { width: 100%; flex-wrap: nowrap; overflow-x: auto; gap: 4px; }
+    #pfV4 .odPilula { font-size: 14px; padding-inline: 8px; gap: 4px; flex: 1 0 auto; white-space: nowrap; }
+    #pfV4 .pfFilters .vFind { flex: 1; margin: 0; }
+    #pfV4 .pfSection .vHeading { flex-wrap: wrap; gap: 8px; }
+    #pfV4 .pfSection .vHeading h2 { flex-basis: 50%; }
+    #pfV4 .pfAnswered .pfResult { flex-wrap: wrap; }
+    #pfV4 .pfResultMeta { flex-basis: 100%; justify-content: flex-start; }
+    #pfV4 .offerLine { grid-template-columns: minmax(0,1fr); }
+    #pfV4 .offerLine .offerPrice { justify-self: start; }
+    #pfV4 .vOptions { position: static; }
+    #pfV4 .vOptions .odFolha { display: none; }
+    #pfV4 .vOptions[open] .odFolha { display: grid; z-index: 2; }
+    #pfV4 .pfActions .principal { min-width: 0; }
+    #pfV4 .pfActions .odBotaoPreco { padding: 2px 4px; }
+    #pfV4 .vOptions summary.odBotao { padding-inline: 10px; }
+    #pfV4 .pfActions:has(.odFolha) .odFolha { max-height: 75dvh; overflow-y: auto; }
+    #pfV4 .odBarraCelular { flex-direction: row-reverse; align-items: center; }
+    #pfV4 .odBarraCelular .odFolha { position: fixed; bottom: 0; left: 0; right: 0; z-index: 2; }
+    #pfV4 .pfActions summary { font-size: 16px; }
+    #pfV4 .pfActions summary svg { display: none; }
+    #pfV4 .odBarraCelular .odFolha > :is(a,button) { display: flex; align-items: center; gap: 14px; color: var(--ink); background: var(--paper); }
+    #pfV4 .odBarraCelular .pfBackdrop { position: fixed; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: #0006; }
+    #pfV4 .odBarraCelular .vOptions[open] summary { position: relative; z-index: 1; }
+    #pfV4 #pfCompletar { flex-wrap: wrap; white-space: normal; gap: 4px; }
+    #pfV4 .pfActions:not([hidden]) { margin-inline: 0; }
 }

@@ -20,6 +20,10 @@ tags: [plataforma, design-system]
 | Letras | Archivo. Tela `--studio-title` 28/22, `--od-numero` 32/28, `--od-bloco` 18, `--od-dado` e `--od-texto` 16, `--od-apoio` 14 px. Pesos 400, 600 e 700, com 500 na aba e pílula escolhidas. |
 | Movimento | `--mov-rapido` 120 ms para toque, `--mov-medio` 200 ms para seleção, `--mov-lento` 280 ms para entrada, `--mov-saida` 180 ms e `--mov-curva`. Durações zeradas com movimento reduzido. |
 
+### Ficha da Pessoa
+
+O cartão de identificação termina em abas de vista. As pílulas com o rótulo **Mostrar** ficam junto à busca e filtram o conteúdo da aba Ficha. **Completar Ficha** usa o botão principal, com a estimativa de cota em `.odBotaoPreco`. A cotação na gaveta confirma o consumo. No celular, o mesmo botão vai para a barra fixa e **Nova Consulta** passa para **Mais Ações**.
+
 ## Linhas de Dado, Cartões e Chips do Estúdio
 
 - [x] Em 27/12/2026, o Resumo do Caso passou a usar os três formatos de `public/css/estudio-base.css`.

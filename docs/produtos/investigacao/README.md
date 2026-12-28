@@ -18,6 +18,10 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 Log 24/12/2026: o Novo Caso deixou a barra de cima do Início e virou um dos atalhos.
 
+## Ficha da Pessoa
+
+- [x] 27/12/2026 | **Log.** A Ficha recebeu abas de vista, filtros com contagem, progresso, estimativa de cota, fontes indisponíveis recolhidas e barra de ações no celular.
+
 ## Piloto administrativo
 
 - [x] 25/12/2026 | **Completar por categoria.** Cada categoria da ficha tem **Completar** no cabeçalho, que abre a gaveta com as fontes que faltam nela, inclusive as que Completar Ficha não cobre (Integridade, SIGEF, Marcas, CADIN e MTE). Resultado dos últimos 30 dias e consulta em andamento ficam fora. A pesquisa de matrículas vem desmarcada. CND Estadual e Municipal vêm marcadas só com a região de um endereço da ficha. Sem fonte disponível, o botão não aparece. No topo, os estados ficam abaixo do documento e as ações à direita, com o mesmo raio. O dado que falta (Situação do CPF, Óbito) tem contorno e lupa (`estudio-completar-ficha.mjs` e `estudio-gaveta-ficha.mjs`).

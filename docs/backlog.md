@@ -2810,3 +2810,5 @@ tags: [backlog]
 - [x] 25/12/2026 · CIB de imóvel rural pelo atendente da Receita: cadastro com área, situação e código do CCIR, sem captcha ([cib](provedores/receita-federal/cib.md)).
 
 - [x] 26/12/2026. Resultado da consulta na gaveta do Estúdio, com visão do lote, recorte por pessoa, cobertura e atualização de fontes pendentes. [Registro](produtos/investigacao/README.md#log-de-progresso).
+
+- [x] 27/12/2026 | Estúdio. Ficha da Pessoa no Padrão do Sistema.

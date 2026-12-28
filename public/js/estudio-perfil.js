@@ -47,20 +47,25 @@ export function createProfile({
     }
     const { barra, caixa, linha, repetir, aguardar } = esqueletoEstudio;
     // Sem caso, sem a aba Resumo. Com dois ou mais, o seletor diz qual deles ela abre.
+    const completarIcone = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8l5 5v4"/><path d="M14 3v5h5"/><path d="M8 13h5M8 17h3"/><path d="M18 15v6M15 18h6"/></svg>';
     const abas = (casos = [], caso) => {
-        const botoes = ["Ficha", "Quadro", "Origens", "Anotações"].map((t, i) => `<button class="${i ? "" : "on"}" data-view="${i}" aria-pressed="${!i}">${icon(["list", "rede", "doc", "note"][i])}${t}</button>`);
-        if (caso) botoes.splice(1, 0, `<a id="pfResumo" href="#resumo/${Number(caso.id)}">${icon("report")}Resumo</a>`);
+        const botoes = ["Ficha", "Quadro", "Origens", "Anotações"].map((t, i) => `<button class="odAba ${i ? "" : "on"}" ${i ? "" : 'aria-current="page"'} data-view="${i}" aria-pressed="${!i}">${icon(["list", "rede", "doc", "note"][i])}${t}</button>`);
+        if (caso) botoes.splice(1, 0, `<a class="odAba" id="pfResumo" href="#resumo/${Number(caso.id)}">${icon("report")}Resumo</a>`);
         const seletor = casos.length > 1 ? `<div class="pfCaso"><label for="pfCaso">Caso</label>
             <select id="pfCaso">${casos.map(c => `<option value="${Number(c.id)}"${c === caso ? " selected" : ""}>${esc(tituloEstudio(c.nome || "Caso " + c.id))}</option>`).join("")}</select>
             <span id="pfCasoConta">${casos.indexOf(caso) + 1} de ${casos.length} casos</span></div>` : "";
-        return `<div class="vTabs">${botoes.join("")}</div>${seletor}`;
+        return `<nav class="odAbas" aria-label="Vistas da ficha">${botoes.join("")}</nav>${seletor}`;
     };
     const filtros = () => `<div class="vBar pfFilters" id="pfNav">
-        <div class="modes" role="group" aria-label="Mostrar na ficha"><button data-mode="all" aria-pressed="true">Tudo</button><button data-mode="results" aria-pressed="false">Resultados</button><button data-mode="new" aria-pressed="false">Consultar</button></div>
-        <label class="vFind">${icon("busca")}<input type="search" id="pfFind" placeholder="Buscar" aria-label="Buscar na ficha"></label>
+        <div class="odPilulas" role="group" aria-label="Mostrar na ficha">
+            <span class="odPilulasRotulo">Mostrar</span>
+            ${[["all", "Tudo"], ["results", "Com Resultado"], ["new", "Falta Consultar"]].map(([mode, texto]) =>
+                `<button class="odPilula" data-mode="${mode}" aria-pressed="${mode === "all"}">${texto} <span aria-hidden="true"></span></button>`).join("")}
+        </div>
+        <label class="vFind">${icon("busca")}<input type="search" id="pfFind" placeholder="Buscar na ficha" aria-label="Buscar na ficha"></label>
         <button class="indexBtn" data-index aria-label="Ir para uma seção" aria-haspopup="dialog">${icon("list")}</button>
-        <button type="button" id="pfSummaryConsult" class="primary" aria-haspopup="dialog">${icon("plus")}Nova Consulta</button></div>`;
-    const indice = () => `<section><h3 class="vFlex">${icon("list")}Nesta Ficha</h3><p class="pfProgress">Consultas concluídas sobre previstas, contando as indisponíveis.</p><nav class="pfIndex"></nav></section>`;
+        <button type="button" id="pfSummaryConsult" class="odBotao" aria-haspopup="dialog">${icon("plus")}Nova Consulta</button></div>`;
+    const indice = () => `<section><h3 class="vFlex">${icon("list")}Nesta Ficha</h3><p class="pfProgress">Consultas feitas por seção.</p><nav class="pfIndex"></nav></section>`;
     function categorias(pj) {
         return [
             ["pin", "Onde Encontrar"],
@@ -95,10 +100,11 @@ export function createProfile({
                     <div class="vDocument">${barra(148)}${caixa(32)}<small>${barra(53)}</small></div>
                     <div class="vTags">${caixa(150, 32, 9)}${caixa(84, 32, 9)}</div>
                 </div>
-                <span class="pfCompletar" aria-hidden="true">${caixa("100%", 40, 9)}</span>
+                <span class="pfCompletar" aria-hidden="true">${caixa("100%", 44, 12)}</span>
                 <div class="vOptions">${caixa(40, 40, 9)}</div>
             </div>
-            <div class="pfMeter"><span>${barra(50)} consultas previstas concluídas</span><progress value="0" aria-hidden="true"></progress></div>
+            <div class="pfSummary"><div class="pfSignals">${caixa(124, 32)}</div>
+            <div class="pfMeter"><span>${barra(144)}${barra(64)}</span><progress value="0" aria-hidden="true"></progress><small>${barra(180)}</small></div></div>
             ${abas()}
             ${casos.length > 1 ? esperaCaso() : ""}</article>
             <div id="profileWait">${filtros()}
@@ -172,6 +178,15 @@ export function createProfile({
             }
             section.hidden = !section.querySelector(".pfRow:not([hidden])");
         }
+        const offline = $(".pfOffline");
+        if (offline) {
+            const rows = [...offline.querySelectorAll(".pfRow")];
+            for (const row of rows) row.hidden = mode === "results" || !compact(row.textContent).includes(q);
+            const n = rows.filter(row => !row.hidden).length;
+            offline.hidden = !n;
+            offline.querySelector("b").textContent = n === 1 ? "1 Fonte Fora do Ar Agora" : n + " Fontes Fora do Ar Agora";
+            if (q) offline.open = !!n;
+        }
         const extra = $(".pfOffers");
         const explore = $("#pfExplore");
         explore.closest("label").hidden = !!q || (!!extra.dataset.loaded && !$(".pfTopic"));
@@ -203,7 +218,7 @@ export function createProfile({
         extra.hidden = mode === "results" || (!!q && !matches);
 
         $("#pfEmpty").hidden = !!$(
-            ".pfSection:not([hidden]), .pfOffers:not([hidden])",
+            ".pfSection:not([hidden]), .pfOffers:not([hidden]), .pfOffline:not([hidden])",
         );
     }
     function profileNav() {
@@ -388,12 +403,12 @@ export function createProfile({
         // reservado e o botão aparece quando o catálogo confirma as fontes.
         const faltas = new Map();
         const section = (glyph, title, body, fontes = []) => {
-            const faltam = fontes.filter(([chave]) => results.get(chave)?.estado !== "Consulta em andamento"
+            const faltam = fontes.filter(([chave]) => !["Consulta em andamento", "Consulta indisponível"].includes(results.get(chave)?.estado)
                 && !window.consultaRecenteEstudio(completed.get(chave)?.consultado_em));
             if (faltam.length) faltas.set(title, faltam);
             const completar = faltam.length
-                ? `<button type="button" class="pfCategoria" data-completar="${title}" aria-label="Completar ${title}" aria-haspopup="dialog" disabled>${icon("brilho")}Completar</button>` : "";
-            return `<article class="pfSection vSheet" data-kind="${glyph}"><div class="vHeading"><h2>${title}</h2>${title === "Onde Encontrar" && groups.home.length ? `<button id="pfAddressHistory" class="plain">${icon("clock")} Histórico</button>` : ""}${completar}</div>${body}</article>`;
+                ? `<button type="button" class="pfCategoria odBotao" data-completar="${title}" aria-label="Completar ${title}" aria-haspopup="dialog" disabled>${completarIcone}Completar</button>` : "";
+            return `<article class="pfSection vSheet" data-kind="${glyph}"><div class="vHeading"><span class="pfBlockIcon">${icon(glyph)}</span><h2>${title}</h2>${title === "Onde Encontrar" && groups.home.length ? `<button id="pfAddressHistory" class="plain">${icon("clock")} Histórico</button>` : ""}${completar}</div>${body}</article>`;
         };
         const sharedWith = (n) =>
             (linksByNode.get(n.id) || [])
@@ -545,13 +560,19 @@ export function createProfile({
             .map((h) => {
                 const title = [tituloEstudio(h.origem), h.consultado_em].filter(Boolean).join(", ");
                 const name = shortNames.get(h.chave) || tituloEstudio(h.origem);
-                return `<a class="pfSignal" data-source="${esc(h.chave)}" href="${escapeHtml(h.detalhes_url)}" title="${esc(title)}">${resultBadge(h, name + " ")}</a>`;
+                return `<a class="pfSignal odChip atencao" data-source="${esc(h.chave)}" data-fonte="${esc(h.chave)}" href="${escapeHtml(h.detalhes_url)}" title="${esc(title)}">${sourceMarks([h.chave])}${resultBadge(h, name + " ")}</a>`;
             });
         const signals = alerts.slice(0, 3).join("") + (alerts.length > 3
             ? `<details><summary>+${alerts.length - 3} ${alerts.length === 4 ? "alerta" : "alertas"}</summary>${alerts.slice(3).join("")}</details>`
             : "");
-        const resultLink = (h) => {
-            return `<a class="pfRelation pfResult" data-fonte="${esc(h.chave)}" href="${escapeHtml(h.detalhes_url)}">${mark(brandFor(h.chave))}<div class="grow">${info(tituloEstudio(h.origem), h.consultado_em)}${resultBadge(h)}</div>${icon("arrow")}</a>`;
+        const resultLink = (h, title = tituloEstudio(h.origem)) => {
+            const marca = brandFor(h.chave);
+            const logo = marca?.logo ? `<span class="odLogo">${mark(marca)}</span>` : mark(marca);
+            const value = h.resumo || h.indicador?.label || h.estado;
+            return `<a class="pfRelation pfResult" data-fonte="${esc(h.chave)}" href="${escapeHtml(h.detalhes_url)}">
+                ${logo}<div class="grow"><small>${esc(title)}</small>${info(tituloEstudio(value))}</div>
+                <span class="pfResultMeta"><small>${esc(h.consultado_em)}</small>${resultBadge(h)}<span class="pfVer">Ver ${icon("arrow")}</span></span>
+            </a>`;
         };
         // O Próximo Passo das matrículas fica abaixo dos imóveis achados na linha de Bens. Sem bens
         // no quadro, fica abaixo do resultado da pesquisa no cartório.
@@ -563,11 +584,13 @@ export function createProfile({
         function preset(key, title, glyph, source) {
             presets.add(key);
             const previous = completed.get(key);
-            const label = `<div class="pfLabel"><span class="symbol">${icon(glyph)}</span>${title}</div>`;
+            const marca = brandFor(key);
+            const symbol = marca?.logo ? `<span class="odLogo">${mark(marca)}</span>` : `<span class="symbol">${icon(glyph)}</span>`;
+            const label = `<div class="pfLabel">${symbol}<div><small>${title}</small><span class="pfValue">${esc(source)}</span></div></div>`;
             const proximo = key === "pesquisa_previa_bens" && !proximoEmBens ? lugarProximo : "";
             if (previous)
-                return `<div class="pfRow" data-kind="${glyph}" data-preset="${key}" data-completed data-limit="1">${label}<div class="pfData"><div class="pfItem">${resultLink(previous)}<small class="pfAvailability"></small></div>${proximo}</div></div>`;
-            return `<div class="pfRow offerLine" data-kind="${glyph}" data-preset="${key}" data-offer>${label}<span class="offerInfo">${source}</span><span class="pfAvailability"></span></div>`;
+                return `<div class="pfRow pfAnswered" data-kind="${glyph}" data-preset="${key}" data-completed data-limit="1">${label}<div class="pfData"><div class="pfItem">${resultLink(previous, title)}<small class="pfAvailability"></small></div>${proximo}</div></div>`;
+            return `<div class="pfRow offerLine" data-kind="${glyph}" data-preset="${key}" data-offer>${label}<span class="offerInfo" hidden></span><span class="pfAvailability"></span></div>`;
         }
         const familyHistory = !pj && groups.family.length > 0 && completed.has("investigativa_cpf");
         if (familyHistory) presets.add("investigativa_cpf");
@@ -683,7 +706,7 @@ export function createProfile({
             entries.map(([key, title, source]) => preset(key, title, glyph, source)).join("");
         const historyRows = (court) => row("doc", "Histórico", [...results.values()]
             .filter((h) => isJudicial(h.chave) === court && (!presets.has(h.chave) || completed.get(h.chave) !== h))
-            .map(resultLink));
+            .map(h => resultLink(h)));
         const body =
             section("pin", "Onde Encontrar",
                 contacts("home", pj ? "Sede" : "Endereços") +
@@ -720,6 +743,11 @@ export function createProfile({
             section("list", "Integridade e Sanções", rowsFor(integrity, "doc"), integrity) +
             section("doc", "Outras Consultas", historyRows(false));
         const progress = [...presets].filter((key) => completed.has(key)).length;
+        const indisponiveis = [...results.values()].filter(h => h.estado === "Consulta indisponível" && !completed.has(h.chave));
+        const remaining = presets.size - progress;
+        const clear = [...results.values()].filter(h => h.estado === "Consultado"
+            && (h.indicador?.estado === "nao_encontrado" || h.bloco?.nada_consta
+                || /^(nada consta|sem protestos|consulta negativa|negativa)$/i.test(h.indicador?.label || h.resumo || ""))).length;
         const monitor = "/app/monitoramento?estudio=1#acompanhar/" + Number(p.id);
         const originLogo = (edge) =>
             sourceMarks([edge.fonte || edge.origem, ...(edge.fontes || [])]) ||
@@ -786,23 +814,33 @@ export function createProfile({
             </div>
             <div class="vTags">${tags.join("")}</div>
         </div>
-        <button type="button" id="pfCompletar" class="pfCompletar" aria-haspopup="dialog">${icon("brilho")}Completar Ficha</button>
-        <details class="vOptions"><summary aria-label="Mais Ações">${icon("more")}</summary><div>
-        <a href="${monitor}">${icon("bell")}Acompanhar</a>
-        <button id="pfPrint">${icon("download")}PDF</button>
-        <a href="#casos">Meus Casos</a><a href="#inicio">Início</a>
-        </div></details>
+        <div class="pfActions">
+            <button type="button" id="pfCompletar" class="odBotao principal" aria-haspopup="dialog">${completarIcone}Completar Ficha<span class="odBotaoPreco" hidden></span></button>
+            <details class="vOptions"><summary class="odBotao icone" aria-label="Mais Ações">${icon("more")}</summary><div>
+                <button id="pfPrint" class="odBotao">${icon("download")}Gerar PDF da Ficha</button>
+                ${casoAberto ? `<button class="odBotao" id="pfAttach">${icon("plus")}Adicionar a um Caso</button>` : ""}
+                <a href="${monitor}">${icon("bell")}Acompanhar Mudanças</a>
+
+            </div></details>
+        </div></div>
+        <div class="pfSummary">
+            <div class="pfSignals" aria-label="Resultados em destaque">${signals}${clear ? `<span class="odChip ok">${icon("check")}Nada Consta em ${clear}</span>` : ""}</div>
+            <div class="pfMeter"><span>Consultas Feitas <b>${progress} de ${presets.size}</b></span>
+                <progress max="${presets.size}" value="${progress}" aria-label="Consultas feitas"></progress>
+                <small id="pfMissing">${remaining ? "Faltam " + remaining : "Todas as consultas feitas"}.</small></div>
         </div>
-        ${signals ? `<div class="pfSignals" aria-label="Consultas com resultado irregular">${signals}</div>` : ""}
-        <div class="pfMeter"><span><b>${progress} de ${presets.size}</b> consultas previstas concluídas</span>
-            <progress max="${presets.size}" value="${progress}" aria-label="Consultas previstas concluídas"></progress></div>
         ${abas(f.casos, casoAberto)}</article>
         <div data-page="0">
         ${filtros()}
         <div class="vLayout profile"><div class="pfPaper">
         <div id="pfEmpty" hidden>Nenhum item neste filtro. <button id="pfClear">Mostrar Tudo</button></div>
         ${rede.truncado ? '<div class="notice">Dados parciais nesta ficha.</div>' : ""}
-        ${body}<article class="pfOffers vSheet" data-kind="organizar">
+        ${body}
+        <details class="pfOffline vSheet" hidden>
+            <summary>${icon("clock")}<span><b></b><small>Nada foi cobrado</small></span>${icon("arrow")}</summary>
+            <div></div>
+        </details>
+        <article class="pfOffers vSheet" data-kind="organizar">
             <div class="vHeading"><h2>Explorar por Assunto</h2><small id="pfExtraCount" role="status"></small></div>
             <p>Consultas disponíveis fora dos atalhos, sem histórico nesta ficha.</p>
             <label class="vFind">${icon("busca")}<input id="pfExplore" type="search" placeholder="Buscar por fonte ou órgão" aria-label="Buscar nas fontes complementares"></label>
@@ -811,7 +849,7 @@ export function createProfile({
             <button id="allSources" class="plain">Catálogo Completo ${icon("arrow")}</button>
         </article>
         </div><aside>${indice()}
-        <section class="vLog"><h3 class="vFlex">${icon("note")}Caderno</h3><div id="pfRecent"></div><button class="vInline" id="openNotes">Abrir Anotações ${icon("arrow")}</button></section>
+        <section class="vLog"><h3 class="vFlex">${icon("note")}Anotações</h3><div id="pfRecent"></div><button class="vInline odLink" id="openNotes">Abrir Anotações ${icon("arrow")}</button></section>
         </aside></div></div>
         <div data-page="1" hidden><div class="boardBar"><h2>Vínculos em Destaque</h2><button id="toBoard" class="primary">${icon("expandir")}Abrir Quadro Investigativo</button></div>
         <article class="vGraph"><div class="vNode center">${identidadeEstudio.avatar(profileType, "nodeAvatar")}<b>${esc(displayName)}</b><br>${esc(titleDoc)}</div><div class="stem"></div><div class="branches">${graphNodes}</div></article></div>
@@ -831,6 +869,34 @@ export function createProfile({
         </div>
         </div>`;
         profileNav();
+        for (const section of all(".pfSection")) {
+            const count = section.querySelectorAll("[data-preset]").length;
+            if (!count) continue;
+            const done = section.querySelectorAll("[data-completed]").length;
+            const span = document.createElement("span");
+            span.className = "pfSectionCount";
+            span.textContent = done + " de " + count;
+            section.querySelector("h2").after(span);
+        }
+        const offline = $(".pfOffline");
+        const offlineRows = new Set();
+        for (const item of el.querySelectorAll(".pfRow[data-preset]:not([data-completed])")) {
+            const key = item.dataset.preset;
+            if (results.get(key)?.estado !== "Consulta indisponível" || offlineRows.has(key)) continue;
+            offlineRows.add(key);
+            offline.querySelector("div").append(item);
+        }
+        for (const h of indisponiveis) {
+            if (offlineRows.has(h.chave)) continue;
+            const line = document.createElement("div");
+            line.className = "pfRow";
+            line.innerHTML = resultLink(h);
+            offlineRows.add(h.chave);
+            offline.querySelector("div").append(line);
+        }
+        const counts = { all: presets.size, results: progress, new: remaining };
+        for (const button of all(".pfFilters [data-mode]"))
+            button.querySelector("span").textContent = counts[button.dataset.mode];
         const seletorCaso = $("#pfCaso");
         if (seletorCaso) seletorCaso.onchange = () => {
             history.replaceState({ ...history.state, caso: Number(seletorCaso.value) }, "");
@@ -859,7 +925,40 @@ export function createProfile({
             $("#pfExplore").value = "";
             apply("all");
         };
+        passo?.abort();
+        passo = new AbortController();
         const options = $(".vOptions");
+        const nova = $("#pfSummaryConsult");
+        const trigger = options.querySelector("summary");
+        const backdrop = document.createElement("button");
+        backdrop.type = "button";
+        backdrop.className = "pfBackdrop";
+        backdrop.hidden = true;
+        backdrop.setAttribute("aria-label", "Fechar Mais Ações");
+        backdrop.onclick = () => { options.open = false; trigger.focus(); };
+        const footer = $("#pfNav");
+        const sheet = options.querySelector("div");
+        const actions = $(".pfActions");
+        const hero = actions.parentElement;
+        actions.prepend(backdrop);
+        options.addEventListener("toggle", () => {
+            backdrop.hidden = !options.open || !mobile.matches;
+        });
+        const mobile = matchMedia("(max-width: 720px)");
+        // Mantém uma única instância de cada ação, inclusive após girar a tela.
+        const layoutActions = () => {
+            if (!actions.isConnected) return;
+            actions.classList.toggle("odBarraCelular", mobile.matches);
+            (mobile.matches ? $("#pfV4") : hero).append(actions);
+            if (mobile.matches) sheet.prepend(nova);
+            else footer.append(nova);
+            sheet.classList.toggle("odFolha", mobile.matches);
+            trigger.innerHTML = icon("more") + (mobile.matches ? "Mais Ações" : "");
+            trigger.classList.toggle("icone", !mobile.matches);
+            options.open = false;
+        };
+        layoutActions();
+        mobile.addEventListener("change", layoutActions, { signal: passo.signal });
         options.onkeydown = (e) => {
             if (e.key === "Escape") {
                 options.open = false;
@@ -884,9 +983,12 @@ export function createProfile({
             for (const b of all("#pfV4 [data-view]")) {
                 const on = Number(b.dataset.view) === index;
                 b.classList.toggle("on", on);
+                if (on) b.setAttribute("aria-current", "page");
+                else b.removeAttribute("aria-current");
                 b.setAttribute("aria-pressed", String(on));
             }
             el.scrollTop = 0;
+            actions.hidden = index !== 0;
             if (index === 3) note.focus({ preventScroll: true });
         }
         for (const b of all("#pfV4 [data-view]"))
@@ -1110,6 +1212,12 @@ export function createProfile({
             (b) => (b.onclick = () => copyContact(b)),
         );
         profileLimits();
+        const attach = $("#pfAttach");
+        if (attach) attach.onclick = () => {
+            const selecionado = casoDe($("#pfCaso")?.value) || casoAberto;
+            options.open = false;
+            window.EstudioAlvos.abrir({ caso: selecionado, valor: p.documento, origem: "caso" });
+        };
         // O PDF nasce no servidor, com os comprovantes anexados.
         $("#pfPrint").onclick = async ({ currentTarget: botao }) => {
             options.open = false;
@@ -1249,9 +1357,28 @@ export function createProfile({
                 });
             }
         }
+        function updateSummary(byKey) {
+            const missing = [...presets].filter(key => !completed.has(key)
+                && !["Consulta em andamento", "Consulta indisponível"].includes(results.get(key)?.estado));
+            const pending = missing.map(key => byKey.get(key)).filter(Boolean);
+            const estimation = window.estimarCotaConsultas?.(pending.map(source => ({
+                alvo: 0, cota: source.cota, valor: source.valor == null ? null : Math.round(source.valor * 100),
+            })));
+            const covered = estimation?.cobertas || 0;
+            const price = $("#pfCompletar .odBotaoPreco");
+            price.hidden = !covered;
+            price.textContent = covered ? covered + " na Cota" : "";
+            if (remaining) {
+                const count = remaining === 1 ? "Falta 1" : "Faltam " + remaining;
+                $("#pfMissing").textContent = count + (covered === remaining
+                    ? remaining === 1 ? ", cabe na cota de hoje." : ", todas cabem na cota de hoje."
+                    : covered ? ", " + covered + " na cota de hoje." : ". Confira o valor ao completar.");
+            }
+        }
         function updatePresets(catalog) {
             const byKey = new Map(catalog?.map((c) => [c.chave, c]));
             updateCategorias(byKey);
+            if (catalog) updateSummary(byKey);
             const quota = (source) => source?.cota ? offerAmount(source) : "";
             for (const button of el.querySelectorAll("[data-judicial]")) {
                 const index = button.dataset.judicial;
@@ -1289,23 +1416,31 @@ export function createProfile({
             for (const item of el.querySelectorAll(".pfRow[data-preset]")) {
                 const key = item.dataset.preset;
                 const c = byKey.get(key);
+                if (item.closest(".pfOffline")) {
+                    item.querySelector(".pfAvailability").textContent = "Fora do Ar";
+                    continue;
+                }
                 const state = item.querySelector(".pfAvailability");
                 if (results.get(key)?.estado === "Consulta em andamento") {
                     state.textContent = "Em andamento";
                 } else if (!catalog) {
                     state.textContent = "Catálogo não carregado";
                 } else if (!c) {
-                    state.outerHTML = `<button type="button" disabled class="offerPrice" title="Indisponível para nova consulta">${icon("indisponivel")}Indisponível</button>`;
+                    state.outerHTML = `<button type="button" disabled class="offerPrice odBotao" title="Indisponível para nova consulta">${icon("indisponivel")}Indisponível</button>`;
                 } else if (completed.has(key)) {
                     const price = offerAmount(c, "Reconsultar", true);
                     const label = esc(c.preco_label || "Reconsultar");
-                    state.outerHTML = `<button class="offerPrice" type="button" data-consultar="${esc(key)}" aria-haspopup="dialog" title="Consultar Novamente, ${label}" aria-label="Consultar Novamente, ${esc(tituloEstudio(c.nome))}, ${label}">${icon("renovar")}${price}</button>`;
+                    state.outerHTML = `<button class="offerPrice odBotao" type="button" data-consultar="${esc(key)}" aria-haspopup="dialog" title="Consultar Novamente, ${label}" aria-label="Consultar Novamente, ${esc(tituloEstudio(c.nome))}, ${label}">${icon("renovar")}<span class="odBotaoPreco">${price}</span></button>`;
                 } else {
                     const name = item.querySelector(".offerInfo");
+                    if (c.marca?.logo) {
+                        const symbol = item.querySelector(".pfLabel .symbol");
+                        if (symbol) symbol.outerHTML = `<span class="odLogo">${mark(c.marca)}</span>`;
+                    }
                     name.title = tituloEstudio(c.nome);
-                    name.innerHTML = `${c.marca?.logo ? mark(c.marca) : ""}<span>${esc(tituloEstudio(c.nome))}</span>`;
+                    name.textContent = tituloEstudio(c.nome);
                     const label = esc(c.preco_label || "Consultar");
-                    state.outerHTML = `<button class="offerPrice" type="button" data-consultar="${esc(key)}" aria-haspopup="dialog" title="${label}" aria-label="Consultar, ${esc(tituloEstudio(c.nome))}, ${label}">${icon("busca")}${offerAmount(c, "Consultar", true)}</button>`;
+                    state.outerHTML = `<button class="offerPrice odBotao" type="button" data-consultar="${esc(key)}" aria-haspopup="dialog" title="${label}" aria-label="Consultar, ${esc(tituloEstudio(c.nome))}, ${label}">${icon("busca")}Consultar<span class="odBotaoPreco">${offerAmount(c, "", true)}</span></button>`;
                 }
             }
             if (!catalog) {
@@ -1362,7 +1497,10 @@ export function createProfile({
             input.addEventListener("input", requestCatalog, { once: true });
         for (const button of el.querySelectorAll(".pfFilters [data-mode], [data-index]"))
             button.addEventListener("click", requestCatalog, { once: true });
-        $("#pfSummaryConsult").onclick = () => consultarPessoa({ nova: true });
+        $("#pfSummaryConsult").onclick = () => {
+            options.open = false;
+            consultarPessoa({ nova: true });
+        };
         $("#pfCompletar").onclick = () => consultarPessoa({ completar: true });
         // O mesmo Próximo Passo da gaveta, abaixo dos imóveis. Um pedido feito na gaveta muda a
         // revisão das leituras: ao fechar, a ficha relê o histórico e o passo some.
@@ -1378,7 +1516,6 @@ export function createProfile({
                 lugarPasso.hidden = !card;
             };
             mostrar(f).catch(() => {});
-            passo = new AbortController();
             window.EstudioGaveta.el.addEventListener("gaveta:fechada", () => {
                 if (api.revisao() === revisao) return;
                 revisao = api.revisao();
@@ -1443,7 +1580,7 @@ export function createProfile({
                 const focus = active.id ? "#" + CSS.escape(active.id) :
                     keys.map(k => `[data-${k}="${CSS.escape(active.dataset[k])}"]`).join("");
                 const state = {
-                    ...capture(), focus, view: Number($(".vTabs .on").dataset.view), explore: $("#pfExplore").value,
+                    ...capture(), focus, view: Number($(".odAbas .on").dataset.view), explore: $("#pfExplore").value,
                     topics: new Map(all(".pfTopic[open]").map(t => [
                         t.querySelector("strong").textContent, { expanded: t.hasAttribute("data-expanded") },
                     ])),

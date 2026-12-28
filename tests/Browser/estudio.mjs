@@ -467,12 +467,12 @@ try {
             await conferirCor(avatar, "var(--icone-bloco)");
             await conferirCor(avatar, "var(--icone-bloco-fundo)", "backgroundColor");
             await conferirCor(p.locator(".vDocument b"), "var(--tinta, var(--t))");
-            await conferirCor(p.locator(".vTabs .on svg"), "var(--icone-bloco)");
-            await conferirCor(p.locator(".vTabs button:not(.on) svg").first(), "var(--icone)");
+            await conferirCor(p.locator(".odAbas .on svg"), "var(--blue)");
+            await conferirCor(p.locator(".odAbas button:not(.on) svg").first(), "var(--icone)");
             await conferirCor(p.locator(".pfLabel .symbol svg").first(), "var(--icone-bloco)");
             await conferirCor(p.locator(".pfIndex button:not([aria-current]) svg").first(), "var(--icone)");
             await conferirCor(p.locator(".pfIndex button[aria-current] svg"), "var(--icone-bloco)");
-            await conferirCor(p.locator("#pfSummaryConsult"), "var(--acao, rgb(21 88 212))", "backgroundColor");
+            await conferirCor(p.locator("#pfCompletar"), "var(--acao)", "backgroundColor");
             if (type === "PF") {
                 const hint = p.locator(".pfContact .pfHint").first();
                 await conferirCor(hint, "var(--pingo-texto, var(--gold))");
@@ -788,7 +788,7 @@ try {
             assert.equal(await p.getAttribute("#studioHeading .studioBack", "href"), "#pessoas");
             assert.equal(await p.innerText('#studioHeading [aria-current="page"]'), "Ficha");
             assert.equal(await p.locator("#studioActions #pfConsult").count(), 0);
-            assert.ok(await p.isVisible("#pfSummaryConsult"));
+            assert.ok(await p.isVisible("#pfCompletar"));
             assert.equal(await p.locator("#caseTools").isVisible(), false);
             assert.ok(await p.locator('.vHero summary[aria-label="Mais Ações"]').isVisible());
             assert.equal(await p.getAttribute("#routes .selected", "href"), "#pessoas");
@@ -1319,14 +1319,14 @@ try {
         assert.equal(await p.locator('[data-contact-id="info_1"] .seenDate').textContent(), "Sem Data");
         assert.equal(await p.locator('[data-contact-id="info_1"] .pfHint').textContent(), "Mesmo Número de Bia Nunes");
         assert.equal(await p.locator(".pfRow[data-kind=home] .pfMore").first().innerText(), "Ver Mais 16");
-        assert.equal(await p.locator(".pfProgress").textContent(), "Consultas concluídas sobre previstas, contando as indisponíveis.");
+        assert.equal(await p.locator(".pfProgress").textContent(), "Consultas feitas por seção.");
         assert.doesNotMatch(await p.locator("#pfV4").innerText(), /—| · /);
         await conferirCor(first.locator(".pfTools [data-register] svg"), "var(--icone)");
         assert.equal(
             await first
                 .locator(".seenDate")
                 .evaluate((el) => getComputedStyle(el).fontSize),
-            width <= 820 ? "14px" : "12px",
+            "14px",
         );
         const dims = await actions.evaluateAll((els) =>
             els.map((el) => el.getBoundingClientRect().toJSON()),
@@ -1726,9 +1726,11 @@ try {
         }
         // A ação continua acessível ao chegar ao final da ficha.
         await p.locator("#allSources").scrollIntoViewIfNeeded();
-        const action = p.locator("#pfNav #pfSummaryConsult");
+        const mobile = await p.locator(".odBarraCelular").count();
+        if (mobile) await p.click(".vOptions summary");
+        const action = p.locator("#pfSummaryConsult");
         assert.equal(await action.innerText(), "Nova Consulta");
-        assert.ok(await action.evaluate((button) => {
+        if (!mobile) assert.ok(await action.evaluate((button) => {
             const rect = button.getBoundingClientRect();
             const search = document.querySelector("#pfFind").getBoundingClientRect();
             return rect.top >= 0 && rect.bottom <= innerHeight && rect.right <= innerWidth &&
@@ -1815,7 +1817,7 @@ try {
         await withHistory([alert("protestos", "regular"), alert("protestos"),
             { ...alert("pgfn_devedores"), estado: "Consulta em andamento" }, alert("pgfn_devedores"),
             alert("cadin_nacional", "regular")]);
-        assert.equal(await p.locator(".pfSignals").count(), 0);
+        assert.equal(await p.locator(".pfSignals .pfSignal").count(), 0);
         await withHistory(["protestos", "cnd_federal", "cndt", "cnd_estadual"].map((key) => alert(key)));
         assert.equal(await p.locator(".pfSignal:visible").count(), 3);
         await p.click(".pfSignals summary");
