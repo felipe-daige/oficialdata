@@ -45,8 +45,8 @@
     border-color: var(--line);
 }
 .sourceActions .odBotao:not(:where(.principal, .perigo, .icone)):hover {
-    background: var(--pale);
-    border-color: var(--blue);
+    background: var(--icone-fundo);
+    border-color: var(--line);
 }
 .sourceTabs {
     justify-self: start;

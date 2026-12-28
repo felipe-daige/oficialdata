@@ -1,18 +1,10 @@
 /* O espaço disponível é a coluna restante após abrir a gaveta. */
 .board {
-    --bg: #f4f6f9;
-    --ink: #0f1f38;
-    --sub: #4a5a72;
-    --edge: #e1e6ee;
-    --blue: #1652c4;
-    --pale: #eef3fc;
-    --dot: #cdd6e3;
-    --line: #9aa8bc;
     --hint: #a4530a;
     --q-amber: #884600;
     --q-sand: #fff0cc;
     --q-hint-bg: #fff3e4;
-    --q-blue: #1a56cf;
+    --q-blue: var(--blue);
     --q-shadow: 0 1px 2px #111f4010, 0 4px 14px #111f400d;
     position: relative;
     height: 100%;
@@ -20,15 +12,6 @@
     min-width: 0;
 }
 .dark .board {
-    --bg: #0b1220;
-    --paper: #131c2c;
-    --ink: #eef2f8;
-    --sub: #a9b6c8;
-    --edge: #253247;
-    --blue: #8fb2ff;
-    --pale: #1b2840;
-    --dot: #33425a;
-    --line: #5d6b80;
     --hint: #fbbf77;
     --q-amber: #ffd28c;
     --q-sand: #48331c;
@@ -70,8 +53,7 @@
     white-space: nowrap;
 }
 .qBar button:not(.odPilula):hover, .qBar #browseNodes:hover {
-    background: var(--pale);
-    color: var(--blue);
+    background: var(--icone-fundo);
 }
 .qBar #browseNodes {
     width: 40px;
@@ -88,7 +70,7 @@
     border-radius: 10px;
     box-shadow: var(--q-shadow);
 }
-.qBar #addCaseTarget:hover { background: #1045ad; }
+.qBar #addCaseTarget:hover { background: var(--acao-hover, #1147ab); }
 #nodeResults button[data-add-target] {
     color: var(--blue);
     background: var(--pale);
@@ -222,7 +204,7 @@
 }
 .qIcon { width: 30px; height: 30px; border-radius: 9px; }
 .qIcon svg { width: 17px; height: 17px; }
-#world [data-id]:hover { border-color: var(--blue); }
+#world [data-id]:hover { border-color: var(--line); }
 #world [data-id].focused, #world .root:is(:hover, .focused) {
     outline: 3px solid color-mix(in srgb, var(--blue) 32%, transparent);
     border-color: var(--blue);
@@ -315,15 +297,7 @@
     position: sticky;
     z-index: 1;
     top: 8px;
-    background: var(--paper);
-    outline: 8px solid var(--paper);
 }
-#nodePicker .lookup input {
-    border: 0;
-    padding-inline: 0;
-    outline: 0;
-}
-#nodePicker .lookup:focus-within { border-color: var(--blue); }
 #nodeResults .grow { display: grid; min-width: 0; text-align: left; }
 #nodeResults .grow small { font-size: 14px; color: var(--sub); font-weight: 400; }
 #nodeResults .ico,
@@ -503,7 +477,7 @@
     align-items: flex-start;
     box-shadow: none;
 }
-#world .qOffer:hover { border-color: var(--blue); background: var(--paper); }
+#world .qOffer:hover { border-color: var(--line); background: var(--paper); }
 .qOffer strong { font-size: 14.5px; line-height: 1.3; font-weight: 700; }
 .qOffer small {
     max-width: 100%;
@@ -513,7 +487,7 @@
 }
 #world .qOffer.busy { border-color: var(--blue); background: var(--paper); }
 #world .qOffer.done { border: 1px solid var(--edge); box-shadow: var(--q-shadow); background: var(--paper); }
-#world .qOffer.done:hover { border-color: var(--blue); }
+#world .qOffer.done:hover { border-color: var(--line); }
 .qPrice {
     display: inline-flex;
     align-items: center;

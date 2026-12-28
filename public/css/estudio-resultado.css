@@ -30,7 +30,7 @@
 .gaveta .rp .rpTexto { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 2px; text-align: left; }
 .gaveta .rp .rpTexto b { font-size: 15px; font-weight: 700; line-height: 1.3; }
 .gaveta .rp .rpSeta { display: grid; flex: none; color: var(--icone); }
-.gaveta .rp .rpSeta svg { width: 18px; height: 18px; transition: rotate .2s; }
+.gaveta .rp .rpSeta svg { width: 18px; height: 18px; transition: rotate var(--mov-medio); }
 .gaveta .rp [aria-expanded="true"] > .rpSeta svg { rotate: 180deg; }
 
 /* Iniciais, ponto do nível e logos dos órgãos. */
@@ -138,15 +138,6 @@
 .gaveta .rpSinais > span { display: grid; place-items: center; width: 25px; height: 25px; border-radius: 6px; background: var(--icone-fundo); }
 .gaveta .rpSinais > span:not([data-tom]) { color: var(--icone); opacity: .5; }
 .gaveta .rpSinais svg { width: 16px; height: 16px; }
-.gaveta .rpBusca {
-  min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--edge);
-  border-radius: 10px;
-  background: var(--paper);
-  color: var(--ink);
-  font-size: 16px;
-}
 .gaveta .rpBusca::placeholder { color: var(--sub); }
 .gaveta .rpListaPessoas ul { overflow: hidden; border: 1px solid var(--edge); border-radius: 12px; }
 .gaveta .rpListaPessoas li + li { border-top: 1px solid var(--edge); }
@@ -231,7 +222,7 @@
 .gaveta .rpFonteMeta { display: grid; justify-items: end; gap: 4px; max-width: 142px; text-align: right; overflow-wrap: anywhere; }
 .gaveta .rpFonteMeta .apoio { font-size: 14px; line-height: 1.25; }
 .gaveta .rpPdf { text-decoration: none; }
-.gaveta .rpPdf:hover, .gaveta .rpVerLote:hover { background: var(--pale); }
+.gaveta .rpPdf:hover, .gaveta .rpVerLote:hover { background: var(--icone-fundo); }
 .gaveta .rpFonte .rpTexto b { font-size: 14px; font-weight: 600; }
 .gaveta .rpFonte .rpSelo { justify-content: center; text-align: center; }
 
@@ -280,7 +271,7 @@
 .gaveta .rpMenu > * + * { border-top: 1px solid var(--edge); }
 .gaveta .rpMenu svg { width: 20px; height: 20px; }
 .gaveta .rpMenu button { background: var(--paper); border: 0; }
-.gaveta .rpMenu :is(button, a):hover { background: var(--pale); }
+.gaveta .rpMenu :is(button, a):hover { background: var(--icone-fundo); }
 .gaveta .rp :is(button, a, input):focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
 
 @media (prefers-reduced-motion: no-preference) {

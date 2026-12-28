@@ -9,7 +9,7 @@
 @endsection
 
 @section('painel')
-    <form class="reportFilters" action="{{ route('app.tarefas.index') }}" method="get">
+    <form class="reportFilters linhaUnica" action="{{ route('app.tarefas.index') }}" method="get">
         <input type="hidden" name="estudio" value="1">
         <label class="search">
             <span data-icon="busca"></span>
@@ -26,7 +26,7 @@
         </select>
         <div class="flex">
             <button class="odBotao">Filtrar</button>
-            <a href="{{ route('app.tarefas.index', ['estudio' => 1]) }}">Limpar</a>
+            <a href="{{ route('app.tarefas.index', ['estudio' => 1]) }}" class="odLink">Limpar</a>
         </div>
     </form>
     <div class="reportList">

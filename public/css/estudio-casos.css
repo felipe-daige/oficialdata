@@ -174,7 +174,7 @@
 #odstudio .listaCasos a.casoPessoa .casoAvatar {
     color: var(--icone-bloco);
     background: var(--icone-bloco-fundo);
-    transition: box-shadow .12s;
+    transition: box-shadow var(--mov-rapido);
 }
 #odstudio .casoAvatar[data-iniciais] {
     font-size: 16px;
@@ -376,12 +376,11 @@
 #odstudio .listaCasos .casoDestinos a svg { width: 16px; height: 16px; stroke-width: 1.9; }
 @media (hover: hover) {
     #odstudio .casosTabela [data-caso]:hover {
-        background: color-mix(in srgb, var(--tint) 45%, var(--paper));
+        background: var(--icone-fundo);
     }
     #odstudio .listaCasos .casoFonte[aria-describedby]:hover {
-        border-color: var(--blue);
-        color: var(--blue);
-        background: var(--tint);
+        border-color: var(--line);
+        background: var(--icone-fundo);
     }
     #odstudio .listaCasos a.casoPessoa:hover .casoNome {
         color: var(--blue);
@@ -389,12 +388,11 @@
     }
     #odstudio .listaCasos a.casoPessoa:hover .casoAvatar { box-shadow: 0 0 0 2px var(--blue); }
     #odstudio .listaCasos .casoMaisPessoas:hover {
-        color: var(--blue);
-        background: var(--icone-bloco-fundo);
+        background: var(--icone-fundo);
     }
-    #odstudio .casosAviso button:hover { background: var(--icone-bloco-fundo); }
+    #odstudio .casosAviso button:hover { background: var(--icone-fundo); }
     #odstudio .casosInicio .goals button:hover {
-        border-color: var(--blue);
+        border-color: var(--line);
         color: var(--blue);
     }
 }

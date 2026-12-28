@@ -11,6 +11,7 @@ const icone = '<svg aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="4" wid
 const html = `<!doctype html><html lang="pt-BR"><meta charset="utf-8">
 <link rel="stylesheet" href="/css/estudio-base.css">
 <link rel="stylesheet" href="/css/estudio-navegacao.css">
+<link rel="stylesheet" href="/css/estudio-identidade.css">
 <script defer src="/js/estudio-navegacao.js"></script>
 <style>
 :root { --rail: 0px }
@@ -44,7 +45,9 @@ h2 { font: var(--od-bloco) }
 <button class="odOpcao" role="radio" aria-checked="true">${icone}Cartão</button>
 <button class="odOpcao" role="radio" aria-checked="false">${icone}Boleto</button></div>
 <div class="linha"><button class="odChave" role="switch" aria-checked="false" aria-label="Avisos"></button>
-<input class="odCampo" aria-label="Busca" placeholder="Buscar na Ficha"></div></section>
+<input class="odCampo" aria-label="Busca" placeholder="Buscar na Ficha">
+<select aria-label="Tipo"><option>Prazo</option></select>
+<div class="lookup">${icone}<input type="search" aria-label="Fonte" placeholder="Buscar Fonte"></div></div></section>
 <section><h2>Estados e Fontes</h2><div class="linha">
 <span class="odChip ok">Conferido</span><span class="odChip atencao">Pendente</span>
 <span class="odChip erro">Erro</span><span class="odChip neutro">Em Análise</span>
@@ -86,7 +89,7 @@ try {
                         ![400, 600, 700].includes(+css.fontWeight) &&
                         !(+css.fontWeight === 500 && el.matches(".odAba, .odPilula"))) erros.push(el.outerHTML);
                 }
-                for (const el of document.querySelectorAll(".odBotao, .odPilula, .odLink, .odCampo, .odChave")) {
+                for (const el of document.querySelectorAll(".odBotao, .odPilula, .odLink, .odCampo, .odChave, select, .lookup")) {
                     if (el.offsetHeight &&
                         el.offsetHeight !== altura) erros.push([el.outerHTML, el.offsetHeight]);
                 }
@@ -138,6 +141,26 @@ try {
             assert.equal((await cores(outra, "::after"))[1], await cor("--line"));
             assert.equal((await cores(outra, "::after"))[3], "none");
             await page.mouse.move(0, 0);
+            // Todo campo é o mesmo, solto ou dentro de um invólucro com ícone.
+            const estilo = alvo => alvo.evaluate(async el => {
+                await Promise.allSettled(document.getAnimations().map(a => a.finished));
+                const css = getComputedStyle(el);
+                return [css.borderTopColor, css.borderTopLeftRadius, css.backgroundColor, css.boxShadow === "none"];
+            });
+            const campos = [".odCampo", "select[aria-label=Tipo]", ".lookup"].map(s => page.locator(s));
+            await page.evaluate(() => document.activeElement?.blur());
+            for (const campo of campos) {
+                assert.deepEqual(await estilo(campo), [await cor("--campo-borda"), "12px", await cor("--paper"), true]);
+                await campo.hover();
+                assert.equal((await estilo(campo))[0], await cor("--line"));
+                await page.mouse.move(0, 0);
+                await campo.locator("input").or(campo).last().focus();
+                const [borda, , , semHalo] = await estilo(campo);
+                assert.deepEqual([borda, semHalo], [await cor("--blue"), false]);
+                await page.evaluate(() => document.activeElement.blur());
+            }
+            assert.equal(await page.locator(".lookup input").evaluate(el => getComputedStyle(el).borderTopWidth), "0px");
+            assert.match(await campos[1].evaluate(el => getComputedStyle(el).backgroundImage), /svg/);
             const chave = page.getByRole("switch");
             await chave.evaluate(el => el.setAttribute("aria-checked", "false"));
             await page.evaluate(() => window.scrollTo(0, 0));

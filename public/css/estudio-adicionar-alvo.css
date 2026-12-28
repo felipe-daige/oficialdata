@@ -1,5 +1,5 @@
-/* Paleta das gavetas de alvo, motivo e busca do Estúdio. */
-.gaveta:has(.alvoTela, .motivoPrimeiro), .alvoBusca {
+/* Fora do Estúdio não existe a paleta da base. */
+body:not(:has(#rail)) .gaveta:has(.alvoTela, .motivoPrimeiro) {
   --bg: #f4f6f9;
   --paper: #fff;
   --ink: #0f1f38;
@@ -8,12 +8,28 @@
   --blue: #1652c4;
   --pale: #eef3fc;
   --dot: #cdd6e3;
+  --line: #b8c8de;
+}
+:is(.dark, [data-theme="dark"]) body:not(:has(#rail)) .gaveta:has(.alvoTela, .motivoPrimeiro),
+body.dark:not(:has(#rail)) .gaveta:has(.alvoTela, .motivoPrimeiro) {
+  --bg: #0b1220;
+  --paper: #131c2c;
+  --ink: #eef2f8;
+  --sub: #a9b6c8;
+  --edge: #253247;
+  --blue: #8fb2ff;
+  --pale: #1b2840;
+  --dot: #33425a;
+  --line: #3a4b66;
+}
+/* Cores próprias das gavetas de alvo, motivo e busca. */
+.gaveta:has(.alvoTela, .motivoPrimeiro), .alvoBusca {
   --wash: #e8effb;
   --art: #1d3f78;
   --solidf: #f2a33a;
-  --acao: #1652c4;
-  --acao-h: #1244a6;
-  --acc: #1652c4;
+  --acao: var(--blue);
+  --acao-h: #1147ab;
+  --acc: var(--blue);
   --sh: 0 1px 2px #0f1f3812, 0 6px 18px #0f1f380d;
   --ok: #0d6b3a;
   --okbg: #e5f5eb;
@@ -23,27 +39,18 @@
   --rbg: #fde7e4;
   --gray: #eef2f7;
   --faint: #5d708c;
-  --line: #b8c8de;
   --btn: var(--acao);
   color: var(--ink);
   font: 400 14px/1.45 Archivo, sans-serif;
   letter-spacing: -.015em;
 }
 :is(.dark, [data-theme="dark"]) :is(.gaveta:has(.alvoTela, .motivoPrimeiro), .alvoBusca) {
-  --bg: #0b1220;
-  --paper: #131c2c;
-  --ink: #eef2f8;
-  --sub: #a9b6c8;
-  --edge: #253247;
-  --blue: #8fb2ff;
-  --pale: #1b2840;
-  --dot: #33425a;
   --wash: #1c2a44;
   --art: #b9cdf0;
   --solidf: #f5b04e;
-  --acao: #3b6fe0;
-  --acao-h: #5584ef;
-  --acc: #6f9bff;
+  --acao: #2f5fe0;
+  --acao-h: #3865df;
+  --acc: var(--blue);
   --sh: 0 1px 2px #0006, 0 8px 20px #0005;
   --ok: #8fdfb0;
   --okbg: #163a29;
@@ -53,7 +60,6 @@
   --rbg: #43211e;
   --gray: #1b2638;
   --faint: #9aa9bd;
-  --line: #3a4b66;
 }
 dialog.gaveta:has(.alvoTela) {
   background: var(--paper);
@@ -117,12 +123,12 @@ body:has(#relatorios-container [data-estudio-alvos]) .gaveta:has(.alvoTela) :foc
   font-weight: 600;
 }
 .gaveta .alvoPrincipal { color: #fff; background: var(--acao); border: 0; }
-.gaveta .alvoPrincipal:hover:enabled { background: var(--acao-h); }
+.gaveta .alvoPrincipal:hover:enabled { background: var(--acao-hover, #1147ab); }
 .gaveta .alvoPrincipal:disabled { opacity: .45; cursor: default; }
 .gaveta .alvoAcoes { display: grid; grid-template-columns: minmax(110px, 2fr) minmax(0, 3fr); gap: 10px; }
 .gaveta .alvoAcoes button { min-width: 0; min-height: 44px; padding: 8px; font-size: 15px; border-radius: 11px; font-weight: 600; }
 .gaveta .alvoAcoes .alvoSecundario { border: 1.5px solid var(--dot); color: var(--blue); }
-.gaveta .alvoAcoes .alvoSecundario:hover:enabled { background: var(--pale); border-color: var(--acc); }
+.gaveta .alvoAcoes .alvoSecundario:hover:enabled { background: var(--icone-fundo); border-color: var(--line); }
 .gaveta .alvoAcoes .alvoSecundario:disabled { cursor: default; color: var(--sub); background: var(--bg); }
 .alvoTela .alvoHistorico { display: grid; gap: 10px; }
 .alvoTela .alvoHistorico:empty, .alvoTela [data-oferta]:empty { display: none; }
@@ -143,9 +149,9 @@ body:has(#relatorios-container [data-estudio-alvos]) .gaveta:has(.alvoTela) :foc
   padding: 9px 10px;
 }
 .alvoTela :is(.alvoVarios,.alvoSecundario):hover:enabled {
-  background: var(--pale);
+  background: var(--icone-fundo);
   color: var(--ink);
-  border-color: var(--acc);
+  border-color: var(--line);
 }
 .alvoVarios > span:nth-child(2) { flex: 1; min-width: 0; }
 .alvoIcone, .alvoMini {
@@ -280,7 +286,7 @@ body:has(#relatorios-container [data-estudio-alvos]) .gaveta:has(.alvoTela) :foc
 .alvoResumo details + details { border-top: 1px solid var(--edge); }
 .alvoResumo summary { cursor: pointer; display: flex; align-items: center; gap: 12px; padding: 10px 12px; }
 .alvoResumo summary::-webkit-details-marker { display: none; }
-.alvoResumo summary:hover { background: var(--pale); border-radius: 12px; }
+.alvoResumo summary:hover { background: var(--icone-fundo); border-radius: 12px; }
 .alvoResumo summary strong { display: block; font-size: 18px; }
 .alvoResumo summary .alvoLink { margin-left: auto; }
 .alvoResumo details[open] summary .alvoLink:not(:empty) { font-size: 0; }
@@ -306,7 +312,7 @@ body:has(#relatorios-container [data-estudio-alvos]) .gaveta:has(.alvoTela) :foc
   padding: 8px 12px;
   border-radius: 10px;
 }
-.gaveta .alvoAchado:hover, #pfV4 .alvoAchado:hover { background: var(--pale); border-color: var(--blue); }
+.gaveta .alvoAchado:hover, #pfV4 .alvoAchado:hover { background: var(--icone-fundo); border-color: var(--line); }
 .gaveta .novaFicha .adicionarAlvo { width: 100%; text-align: left; min-height: 44px; }
 .gaveta .adicionarAlvo:is(:hover,:focus-visible) > svg { color: var(--blue); }
 .gaveta .alvoAchado, #pfV4 .alvoAchado { margin-top: 6px; padding: 6px 10px; min-height: 36px; }
@@ -335,7 +341,7 @@ body:has(#relatorios-container [data-estudio-alvos]) .gaveta:has(.alvoTela) :foc
   }
 }
 #buscarNoEstudio {
-  min-height: 38px;
+  min-height: var(--od-altura);
   flex: none;
   gap: 8px;
   padding: 6px 8px 6px 12px;
@@ -345,7 +351,7 @@ body:has(#relatorios-container [data-estudio-alvos]) .gaveta:has(.alvoTela) :foc
   border-radius: 10px;
   font-weight: 500;
 }
-#buscarNoEstudio:hover { background: var(--pale); color: var(--blue); border-color: var(--dot); }
+#buscarNoEstudio:hover { background: var(--icone-fundo); border-color: var(--dot); }
 #buscarNoEstudio > svg, .alvoBusca svg { width: 16px; height: 16px; }
 #buscarNoEstudio kbd, .alvoBusca kbd {
   flex: none;
@@ -427,7 +433,7 @@ dialog.alvoBusca::backdrop { background: rgb(8 18 32 / 26%); }
 
 /* Gaveta única de Adicionar (V3, 23/12/2026). */
 .alvoTela:has(.alvoUnica) { padding-top: 12px; }
-.alvoIlus { position: relative; height: 150px; margin-bottom: 14px; border-radius: 18px; background: var(--pale); overflow: hidden; transition: height .35s cubic-bezier(.2,.8,.2,1); }
+.alvoIlus { position: relative; height: 150px; margin-bottom: 14px; border-radius: 18px; background: var(--pale); overflow: hidden; transition: height var(--mov-lento, 280ms) cubic-bezier(.2,.8,.2,1); }
 .alvoIlus.compacta { height: 112px; }
 :is(.dark, [data-theme="dark"]) .alvoIlus { background: #0a1628; }
 /* Altura fixa por estado: a caixa anima, o canvas não, para a cena não se refazer a cada quadro. */
@@ -448,9 +454,9 @@ dialog.alvoBusca::backdrop { background: rgb(8 18 32 / 26%); }
 .alvoUnica .tico.on { background: var(--pale); color: var(--blue); animation: alvoPop .35s cubic-bezier(.2,1.4,.4,1); }
 .alvoTela .alvoUnica .tico svg { width: 19px; height: 19px; }
 .alvoUnica .colar { display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 36px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--btn); color: #fff; font-size: 14px; font-weight: 700; }
-.alvoUnica .colar:hover { background: var(--acao-h); }
+.alvoUnica .colar:hover { background: var(--acao-hover, #1147ab); }
 .alvoUnica .limpar { display: grid; place-items: center; flex: none; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--sub); }
-.alvoUnica .limpar:hover { background: var(--gray); color: var(--ink); }
+.alvoUnica .limpar:hover { background: var(--icone-fundo); color: var(--ink); }
 .alvoUnica :is(.colar, .limpar)[hidden] { display: none; }
 .alvoTela .alvoUnica .rec { display: flex; align-items: center; gap: 8px; min-height: 28px; margin: 8px 0 0; font-size: 14px; color: var(--sub); }
 .alvoUnica .rec.ok { color: var(--ok); font-weight: 600; }
@@ -472,7 +478,7 @@ dialog.alvoBusca::backdrop { background: rgb(8 18 32 / 26%); }
 .alvoTela .alvoUnica .ic svg { width: 18px; height: 18px; }
 .alvoUnica .tx { flex: 1; min-width: 0; }
 .alvoUnica .linha { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 12px; padding: 12px 14px; border: 1px solid var(--edge); border-radius: 14px; background: var(--paper); color: var(--ink); text-align: left; }
-.alvoUnica .linha:hover { border-color: var(--blue); background: var(--pale); }
+.alvoUnica .linha:hover { border-color: var(--line); background: var(--icone-fundo); }
 .alvoUnica .linha b { font-size: 15.5px; }
 .alvoUnica .linha > svg:last-child { flex: none; color: var(--sub); }
 .alvoUnica .para { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--gray); }
@@ -501,7 +507,7 @@ dialog.alvoBusca::backdrop { background: rgb(8 18 32 / 26%); }
 .alvoUnica .faixaConsumo a:hover { text-decoration: underline; }
 .alvoUnica .gira { display: block; width: 16px; height: 16px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: alvoGira .8s linear infinite; }
 .alvoUnica .atalho { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 12px; padding: 12px 14px; border: 1.5px solid transparent; border-radius: 14px; background: var(--pale); color: var(--ink); text-align: left; }
-.alvoUnica .atalho:hover:enabled { border-color: var(--blue); }
+.alvoUnica .atalho:hover:enabled { border-color: var(--line); }
 .alvoUnica .atalho:disabled { opacity: .7; cursor: default; }
 .alvoUnica .atalho .ic { background: var(--btn); color: #fff; }
 .alvoUnica .atalho b { font-size: 15.5px; font-weight: 700; }
@@ -531,7 +537,7 @@ dialog.alvoBusca::backdrop { background: rgb(8 18 32 / 26%); }
 .alvoUnica .cand b { font-size: 15.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .alvoUnica .socios small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .alvoUnica .maisSocios { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 0 14px; border: 0; border-top: 1px solid var(--edge); border-radius: 0 0 14px 14px; background: none; color: var(--blue); font-size: 15px; font-weight: 600; text-align: left; }
-.alvoUnica .maisSocios:hover { background: var(--pale); }
+.alvoUnica .maisSocios:hover { background: var(--icone-fundo); }
 .alvoUnica .socios + .auto { margin-top: 8px; }
 .alvoUnica .casoLinha { margin-top: 0; }
 .alvoUnica .casoLinha small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -540,7 +546,7 @@ dialog.alvoBusca::backdrop { background: rgb(8 18 32 / 26%); }
 .alvoUnica .dado select.inp { padding-right: 8px; text-overflow: ellipsis; }
 .alvoUnica .dado select.inp:disabled { color: var(--faint); background: var(--bg); }
 .alvoUnica .bs { flex: none; min-height: 40px; padding: 0 14px; border: 1.5px solid var(--blue); border-radius: 10px; background: none; color: var(--blue); font-size: 14.5px; font-weight: 700; white-space: nowrap; }
-.alvoUnica .bs:hover { background: var(--pale); }
+.alvoUnica .bs:hover { background: var(--icone-fundo); }
 .alvoUnica .sel { width: 100%; min-height: 46px; padding: 0 12px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--paper); color: var(--ink); font: 500 15.5px/1.3 Archivo, sans-serif; }
 .alvoUnica .centro { text-align: center; padding-top: 4px; }
 .alvoTela .alvoUnica .centro h3 { margin-top: 0; font-size: 20px; }

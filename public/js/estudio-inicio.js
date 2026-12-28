@@ -93,7 +93,7 @@ window.estudioInicio = (() => {
     function montagem({ icon, field }) {
         return `<section class="inicioFaixa"><div class="inicioFaixaCorpo">
             <h1>Quem Você Quer Investigar?</h1>
-            <form id="quick">${field(placeholder(), "target", '<button class="odBotao principal">Investigar</button>', "Nome, CPF, CNPJ, Placa ou Telefone")}</form>
+            <form id="quick">${field(placeholder(), "target", '<button class="odBotao principal">Investigar</button>', "Nome, CPF, CNPJ, Placa ou Telefone", "field campoGrande")}</form>
             <div class="inicioSob">
                 <nav class="inicioVoltar" data-voltar aria-label="Voltar a um caso" hidden></nav>
                 <p class="inicioLeitura" data-leitura aria-live="polite" hidden><span class="inicioChip"></span><span class="inicioConta"></span></p>

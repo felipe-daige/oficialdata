@@ -56,7 +56,7 @@
   font: 650 16px/1.2 Archivo, sans-serif;
   letter-spacing: -.015em;
 }
-#pfV4 .pfProximo .rodapePreco .precoPrincipal:where(:hover, :focus-visible):not(:disabled) { background: #1248ad; }
+#pfV4 .pfProximo .rodapePreco .precoPrincipal:where(:hover, :focus-visible):not(:disabled) { background: var(--acao-hover, #1147ab); }
 #pfV4 .pfProximo .rodapePreco .precoPrincipal:disabled {
   opacity: 1;
   cursor: default;
