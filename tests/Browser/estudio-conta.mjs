@@ -79,12 +79,19 @@ try {
         await p.locator(".saldoHero").waitFor();
         for (const tema of ["escuro","claro"]) {
             if (tema==="claro") await p.click("#theme");
-            const foto = nome => p.screenshot({path:pasta+"/"+nome+"-"+width+"-"+tema+".png"});
+            const foto = async nome => {
+                // Espera a troca de tema e a entrada da folha e da gaveta terminarem.
+                await p.evaluate(() => Promise.allSettled(document.getAnimations().filter(a => a.effect.getTiming().iterations !== Infinity).map(a => a.finished)));
+                await p.screenshot({path:pasta+"/"+nome+"-"+width+"-"+tema+".png"});
+            };
             await foto("saldo");
             if (width === 390) {
                 await p.getByRole("button",{name:"Mais Ações"}).click();
                 await foto("saldo-mais");
-                await p.keyboard.press("Escape");
+                await p.locator("dialog.odFolha h2", {hasText:"Mais Ações"}).waitFor();
+                assert.equal(await p.locator(".odFolha").getByText("Fechar").count(),0);
+                await p.mouse.click(10, 10);
+                await p.locator("dialog[open]").waitFor({state:"hidden"});
             }
             await p.getByRole("button",{name:"Entradas"}).click();
             assert.equal(await p.getByRole("button",{name:"Entradas"}).getAttribute("aria-pressed"),"true");
@@ -93,6 +100,10 @@ try {
             assert.equal(await p.locator("dialog input[name=amount]").inputValue(),"100");
             await p.getByRole("button",{name:"Continuar",exact:true}).click();
             await p.getByRole("radio",{name:"Pix",exact:true}).waitFor();
+            assert.equal(await p.locator("dialog[open] .gt h2").innerText(),"Depositar");
+            await p.getByText("Etapa 2 de 3, Pagamento").waitFor();
+            const radio = await p.getByRole("radio",{name:"Pix",exact:true}).boundingBox();
+            assert.ok(radio.x - (await p.locator("dialog[open]").boundingBox()).x >= 16, "Gaveta sem respiro lateral");
             await foto("saldo-pagamento");
             await p.getByRole("button",{name:"Gerar Pagamento",exact:true}).click();
             await p.getByText("Pix Copia e Cola").waitFor();
