@@ -12,11 +12,11 @@
 @endphp
 @component('admin.partials.gaveta', ['id' => 'clara', 'parametros' => ['dias', 'busca', 'equipe', 'page'], 'titulo' => 'Uso da Clara', 'icone' => 'balao', 'larga' => true])
     <p class="adm-nota">Por padrão só contam clientes. Abrir uma conversa grava a leitura na Auditoria.</p>
-    <nav class="adm-filtros" aria-label="Período e equipe">
+    <nav class="adm-filtros odPilulas" aria-label="Período e equipe">
         @foreach ($clara['janelas'] as $janela)
-            <a class="adm-filtro" href="{{ $filtroClara(['dias' => $janela]) }}" @if ($janela === $clara['dias']) aria-current="true" @endif>{{ $janela }} dias</a>
+            <a class="odPilula" href="{{ $filtroClara(['dias' => $janela]) }}" @if ($janela === $clara['dias']) aria-current="true" @endif>{{ $janela }} dias</a>
         @endforeach
-        <a class="adm-filtro" href="{{ $filtroClara(['equipe' => $clara['equipe'] ? null : 1]) }}" @if ($clara['equipe']) aria-current="true" @endif>{{ $clara['equipe'] ? 'Equipe incluída' : 'Incluir equipe' }}</a>
+        <a class="odPilula" href="{{ $filtroClara(['equipe' => $clara['equipe'] ? null : 1]) }}" @if ($clara['equipe']) aria-current="true" @endif>{{ $clara['equipe'] ? 'Equipe incluída' : 'Incluir equipe' }}</a>
     </nav>
     <form class="adm-form" method="get" action="{{ route('app.admin.sistema') }}">
         <input type="hidden" name="gaveta" value="clara">
@@ -28,7 +28,7 @@
             <label>Buscar conversa
                 <input type="search" name="busca" value="{{ $clara['busca'] }}" placeholder="Pessoa, e-mail ou título">
             </label>
-            <button class="bp" type="submit">Buscar</button>
+            <button class="odBotao principal" type="submit">Buscar</button>
         </div>
     </form>
     <section class="bloco adm-resumo">
@@ -67,6 +67,6 @@
         @include('admin.partials.paginacao', ['lista' => $clara['conversas']])
     </section>
     @slot('rodape')
-        <a class="ac" href="{{ route('app.admin.sistema', array_filter(['gaveta' => 'clara-pedidos', 'dias' => $clara['dias'], 'equipe' => $clara['equipe'] ? 1 : null])) }}">Pedidos e lacunas</a>
+        <a class="odBotao" href="{{ route('app.admin.sistema', array_filter(['gaveta' => 'clara-pedidos', 'dias' => $clara['dias'], 'equipe' => $clara['equipe'] ? 1 : null])) }}">Pedidos e lacunas</a>
     @endslot
 @endcomponent

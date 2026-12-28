@@ -127,12 +127,12 @@
             <form method="POST" action="{{ route('app.admin.kits.destroy', $kit->id) }}" data-confirmar="Excluir o kit {{ $kit->nome }}? A tela de consulta deixa de exibi-lo na hora.">
                 @csrf
                 <input type="hidden" name="_gaveta" value="{{ $g }}">
-                <button type="submit" class="ac perigo">Excluir kit</button>
+                <button type="submit" class="odBotao perigo">Excluir kit</button>
             </form>
         </div>
     @endunless
     @slot('rodape')
-        <a class="ac" href="{{ route('app.admin.ofertas', ['gaveta' => 'kits']) }}">Cancelar</a>
-        <button type="submit" class="bp" form="form-kit">Salvar kit</button>
+        <a class="odBotao" href="{{ route('app.admin.ofertas', ['gaveta' => 'kits']) }}">Cancelar</a>
+        <button type="submit" class="odBotao principal" form="form-kit">Salvar kit</button>
     @endslot
 @endcomponent

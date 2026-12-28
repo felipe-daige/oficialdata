@@ -534,6 +534,8 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 
 ### Log de progresso
 
+- 2026-12-27. Início, Casos, Resumo e Consultas usam os controles compartilhados. As abas Resumo e Quadro ganharam ícone e traço na vista ativa.
+
 - 27/12/2026 | [x] Resumo do Caso com prévias por informação inteira, fontes curtas, selo Novo nos chips e faixa de 3 px na Linha do Tempo. A prova de navegador verifica cortes e pontos decorativos no Resumo e na gaveta nos dois temas.
 - 27/12/2026 | [x] Conclusão e Rastro empilham título e detalhe na mesma coluna. Cada bloco reserva apenas as faixas que usa. Os selos têm informação própria e os cartões mostram dinheiro com R$ e centavos.
 - 27/12/2026 | [x] Resumo do Caso com linhas de 72/96 px e espaço reservado para fato, detalhe, fonte e selos. Perguntas, números e títulos curtos são exibidos por inteiro. A prova visual usa o JSON gerado por Pest e verifica 1440, 768 e 390 px nos dois temas.

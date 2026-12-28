@@ -336,7 +336,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
       if (lote) abrirLote(lote);
     };
     const todas = document.createElement("a");
-    todas.className = "grande";
+    todas.className = "odBotao grande";
     todas.href = "#consultas";
     todas.textContent = "Ver Todas em Consultas";
     todas.onclick = gaveta.fechar;
@@ -500,19 +500,19 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     acoes.className = "acoesResultado";
     const nova = document.createElement("button");
     nova.type = "button";
-    nova.className = "grande";
+    nova.className = "odBotao grande";
     nova.textContent = "Nova Consulta";
     nova.onclick = () => voltar(lote);
     const ficha = document.createElement("a");
     ficha.href = "#perfil/" + lote.pessoaId;
-    ficha.className = "grande bp";
+    ficha.className = "odBotao principal grande";
     ficha.textContent = lote.familia === "vinculos" && lote.dados.detalhe?.vinculos?.tipo_pessoa === "PJ"
       ? "Abrir Ficha da Empresa" : "Abrir na Ficha";
     ficha.onclick = () => gaveta.fechar();
     if (lote.familia === "matricula") {
       const pdf = document.createElement("a");
       pdf.href = lote.dados.detalhe.matricula.pdf;
-      pdf.className = "grande";
+      pdf.className = "odBotao grande";
       pdf.textContent = "Baixar PDF";
       const pessoa = lote.pessoaId || lote.dados.detalhe.matricula.pessoa_id;
       // Sem ficha, a consulta inteira fica no "Ver o Resultado Completo" da própria tela.
@@ -560,7 +560,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     }
     if (comprovantes.length) {
       const baixar = document.createElement("a");
-      baixar.className = "grande";
+      baixar.className = "odBotao grande";
       baixar.download = "";
       baixar.textContent = "Baixar Comprovante";
       escolher(comprovantes, "Comprovante", item => { baixar.href = item.url; });
@@ -577,7 +577,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
         }
         if (!casos.size) return;
         const registrar = document.createElement("button");
-        registrar.className = "grande bp";
+        registrar.className = "odBotao principal grande";
         registrar.type = "button";
         registrar.textContent = "Registrar no Caso";
         escolher([...casos.values()], "Caso", caso => {
@@ -680,7 +680,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     lote.tela = EstudioTela.montar(molde, lote.dados, classe);
     if (novaCena) lote.tela.el.classList.add("entraCena");
     const link = document.createElement("a");
-    link.className = final ? "grande bp" : "grande";
+    link.className = final ? "odBotao principal grande" : "odBotao grande";
     link.textContent = final ? "Ver o Resultado Completo" : "Abrir em Tela Cheia";
     link.href = final ? "#consulta/" + lote.id : antiga(lote.url);
     if (final) link.onclick = e => abrirCompleto(e, lote);
@@ -713,7 +713,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     } else if (lote.dados.tela === "emissao") {
       const fechar = document.createElement("button");
       fechar.type = "button";
-      fechar.className = "grande";
+      fechar.className = "odBotao grande";
       fechar.textContent = "Fechar, a Espera Continua";
       fechar.onclick = gaveta.fechar;
       conteudo.pe = fechar;
@@ -1099,7 +1099,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
       espera.removeAttribute("aria-busy");
       espera.textContent = "Não foi possível abrir o resultado desta consulta.";
       const tentar = document.createElement("button");
-      tentar.className = "grande";
+      tentar.className = "odBotao grande";
       tentar.textContent = "Tentar Novamente";
       tentar.onclick = () => verResultado({ ...info, url });
       gaveta.pe(tentar);

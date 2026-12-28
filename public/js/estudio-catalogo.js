@@ -699,7 +699,7 @@ window.estudioCatalogo = function ({
       btn(
         step,
         label + I("next"),
-        "primary full",
+        "odBotao principal full",
         !sel.length ? "disabled" : "",
       ) +
       '<div class="mini">' +
@@ -735,8 +735,8 @@ window.estudioCatalogo = function ({
           I("up"),
         "",
       ) + (!sel.length
-        ? btn("people", (selected ? "Editar Fichas" : "Escolher Ficha") + I("users"), "primary")
-        : btn(step, label + I("next"), "primary"));
+        ? btn("people", (selected ? "Editar Fichas" : "Escolher Ficha") + I("users"), "odBotao principal")
+        : btn(step, label + I("next"), "odBotao principal"));
   }
   Object.assign(paths, {
     back: "M20 12H4m7-7-7 7 7 7",
@@ -899,14 +899,14 @@ window.estudioCatalogo = function ({
       "Pessoas e Empresas",
       '<p id="pickNotice" hidden></p><div class="pickTools"><div class="field">' +
         I("lens") +
-        '<input id="look" type="search" maxlength="120" placeholder="Nome, CPF ou CNPJ" aria-label="Pesquisar fichas"></div><div class="segment">' +
+        '<input id="look" type="search" maxlength="120" placeholder="Nome, CPF ou CNPJ" aria-label="Pesquisar fichas"></div><div class="segment odPilulas">' +
         filters
-          .map(([k, t]) => btn("pickType:" + k, t, "", 'aria-pressed="' + (pickType === k) + '"'))
+          .map(([k, t]) => btn("pickType:" + k, t, "odPilula", 'aria-pressed="' + (pickType === k) + '"'))
           .join("") +
         '</div></div><div class="caption"><span id="count"></span>' +
         btn("batch", I("clip") + "Colar Lista") +
         '</div><div id="matches"></div>',
-      btn("apply", "Usar Seleção", "primary full", 'id="apply"'),
+      btn("apply", "Usar Seleção", "odBotao principal full", 'id="apply"'),
       { hint: "Escolher Fichas", symbol: sign("users"), key: "pick" },
     );
     $("look").value = $("q").value;
@@ -951,7 +951,7 @@ window.estudioCatalogo = function ({
         esc(value) +
         '</textarea><div id="error" class="err" role="alert"></div>' +
         notice("info", "Documentos repetidos entram uma vez. Até 50 documentos por pedido."),
-      btn("parse", "Conferir lista " + I("next"), "primary full"),
+      btn("parse", "Conferir lista " + I("next"), "odBotao principal full"),
       {
         symbol: sign("clip"),
         hint: "Pessoas e Empresas",
@@ -989,9 +989,9 @@ window.estudioCatalogo = function ({
             .join(""),
       )
       .join("");
-    let foot = btn("close", "Voltar ao Pedido", "linebtn full");
-    if (origin === "draft") foot = btn("backPick", "Voltar à Seleção", "primary full");
-    if (origin === "review") foot = btn("backReview", "Voltar à Seleção", "primary full");
+    let foot = btn("close", "Voltar ao Pedido", "odBotao full");
+    if (origin === "draft") foot = btn("backPick", "Voltar à Seleção", "odBotao principal full");
+    if (origin === "review") foot = btn("backReview", "Voltar à Seleção", "odBotao principal full");
     if (origin === "list" && who.length === 1 && db[i].s === "disponivel" && !spKeys.includes(db[i].k)) {
       const manter = fragmento(btn("reuse:" + i,
         sel.includes(i) ? "Retirar Nova Consulta do Pedido" : "Manter Resultado Salvo", "")).firstElementChild;
@@ -1057,7 +1057,7 @@ window.estudioCatalogo = function ({
       fact("Tipo de Documento", accepted(x)) +
       (req.length ? fact("Pode pedir", esc(req.join(", "))) : "") +
       "</div>";
-    let foot = btn("close", "Voltar ao Catálogo", "linebtn full");
+    let foot = btn("close", "Voltar ao Catálogo", "odBotao full");
     if (available && sel.includes(i)) {
       const retirar = fragmento(btn("fromInfo:" + i, "Retirar do Pedido", "")).firstElementChild;
       foot = rodapeFonte(i, "close", "Manter no Pedido", retirar);
@@ -1277,8 +1277,8 @@ window.estudioCatalogo = function ({
       ["PJ", "CNPJ"],
     ];
     let content =
-      '<div class="caption">Tipo de Documento</div><div class="segment">' +
-      docs.map(([v, t]) => btn("docType:" + v, t, "", 'aria-pressed="' + (type === v) + '"')).join("") +
+      '<div class="caption">Tipo de Documento</div><div class="segment odPilulas">' +
+      docs.map(([v, t]) => btn("docType:" + v, t, "odPilula", 'aria-pressed="' + (type === v) + '"')).join("") +
       '</div><input type="hidden" id="kind" value="' +
       type +
       '">';
@@ -1318,7 +1318,7 @@ window.estudioCatalogo = function ({
     drawer(
       "Filtrar consultas",
       content,
-      btn("applyFilters", "Aplicar Filtros", "primary full", 'id="applyFilters"') +
+      btn("applyFilters", "Aplicar Filtros", "odBotao principal full", 'id="applyFilters"') +
         btn("resetFilters", "Limpar filtros", "text full"),
     );
     const update = () => {
@@ -1469,7 +1469,7 @@ window.estudioCatalogo = function ({
       .join("");
   }
   function chosen() {
-    let foot = btn("close", "Voltar ao Catálogo", "primary full");
+    let foot = btn("close", "Voltar ao Catálogo", "odBotao principal full");
     if (sel.length) {
       const selecao = calc();
       const { rows } = selecao;
@@ -1953,8 +1953,8 @@ window.estudioCatalogo = function ({
   }
   function inlineFilters(normal, has) {
     $("filters").innerHTML =
-      btn("group:1", "Todas <span>" + db.length + "</span>", normal && cat === 1 ? "active" : "") +
-      btn("group:0", "Destaques", normal && cat === 0 ? "active" : "") +
+      btn("group:1", "Todas <span>" + db.length + "</span>", "odPilula", 'aria-pressed="' + (normal && cat === 1) + '"') +
+      btn("group:0", "Destaques", "odPilula", 'aria-pressed="' + (normal && cat === 0) + '"') +
       '<select id="byGroup" aria-label="Categoria"><option value="1">Categoria</option>' +
       groups
         .map(
@@ -1969,8 +1969,8 @@ window.estudioCatalogo = function ({
         )
         .join("") +
       "</select>" +
-      btn("free", "Grátis", state === "gratis" ? "active" : "") +
-      btn("cats", I("filter") + "Filtros" + (has ? " •" : ""), "openFilters " + (has ? "chosenCat" : ""));
+      btn("free", "Grátis", "odPilula", 'aria-pressed="' + (state === "gratis") + '"') +
+      btn("cats", I("filter") + "Filtros", "openFilters odBotao", 'aria-label="' + (has ? "Filtros Ativos" : "Filtros") + '"');
     $("byGroup").onchange = (e) => {
       cat = +e.target.value;
       renderList();

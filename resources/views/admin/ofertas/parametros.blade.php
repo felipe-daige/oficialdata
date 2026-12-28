@@ -110,13 +110,13 @@
                 <form method="POST" action="{{ route('app.admin.comercial.reset', $chave) }}" data-confirmar="Voltar este parâmetro ao padrão do sistema, {{ $valorParametro($p, $p['default']) }}?">
                     @csrf
                     <input type="hidden" name="_gaveta" value="{{ $g }}">
-                    <button type="submit" class="ac perigo">Voltar ao padrão</button>
+                    <button type="submit" class="odBotao perigo">Voltar ao padrão</button>
                 </form>
             </div>
         @endif
         @slot('rodape')
-            <button type="button" class="ac" data-fechar>Cancelar</button>
-            <button type="submit" class="bp" form="form-{{ $g }}">Salvar</button>
+            <button type="button" class="odBotao" data-fechar>Cancelar</button>
+            <button type="submit" class="odBotao principal" form="form-{{ $g }}">Salvar</button>
         @endslot
     @endcomponent
 @endforeach
@@ -133,13 +133,13 @@
                     </div>
                     <form method="POST" action="{{ route('app.admin.comercial.orfaos.limpar', $chave) }}" data-confirmar="Remover o valor órfão {{ $chave }}?">
                         @csrf
-                        <button type="submit" class="ac perigo">Remover</button>
+                        <button type="submit" class="odBotao perigo">Remover</button>
                     </form>
                 </div>
             @endforeach
         </section>
         @slot('rodape')
-            <button type="button" class="ac" data-fechar>Fechar</button>
+            <button type="button" class="odBotao" data-fechar>Fechar</button>
         @endslot
     @endcomponent
 @endif

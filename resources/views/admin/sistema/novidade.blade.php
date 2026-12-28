@@ -45,7 +45,7 @@
         @endunless
     </form>
     @slot('rodape')
-        <a class="ac" href="{{ route('app.admin.sistema', ['gaveta' => 'novidades']) }}">Voltar à lista</a>
-        <button type="submit" class="bp" form="form-novidade">{{ $registroNovidade ? 'Salvar alterações' : 'Salvar' }}</button>
+        <a class="odBotao" href="{{ route('app.admin.sistema', ['gaveta' => 'novidades']) }}">Voltar à lista</a>
+        <button type="submit" class="odBotao principal" form="form-novidade">{{ $registroNovidade ? 'Salvar alterações' : 'Salvar' }}</button>
     @endslot
 @endcomponent

@@ -12,13 +12,13 @@
     </div>
     <strong>{{ Dinheiro::brl((float) $pagamento->valor) }}</strong>
     @if (! $notas)
-        <a class="ac" href="{{ route('app.admin.dinheiro', ['nota' => $pagamento->id]) }}">Abrir</a>
+        <a class="odBotao" href="{{ route('app.admin.dinheiro', ['nota' => $pagamento->id]) }}">Abrir</a>
     @elseif ($ativa)
         <span class="chip az">{{ $notas['situacoes'][$nota['status']][0] ?? $nota['status'] }}</span>
         @if (! empty($nota['pdfUrl']))
-            <a class="ac" href="{{ $nota['pdfUrl'] }}" target="_blank" rel="noopener">PDF</a>
+            <a class="odBotao" href="{{ $nota['pdfUrl'] }}" target="_blank" rel="noopener">PDF</a>
         @endif
     @elseif (! $notas['notasIndisponiveis'])
-        <a class="ac" href="{{ route('app.admin.dinheiro', ['nota' => $pagamento->id]) }}">Emitir</a>
+        <a class="odBotao" href="{{ route('app.admin.dinheiro', ['nota' => $pagamento->id]) }}">Emitir</a>
     @endif
 </div>

@@ -452,7 +452,7 @@ function peopleSection(set) {
         const n = formaCarteira.pessoas || 0;
         return `<div class="peoplePane"><div class="between fhead"><b>Pessoas</b></div>
             <div class="peopleList">${esProcessos.repetir(n, personPending)}</div>
-            ${formaCarteira.todas ? `<button type="button" class="textBtn morePeople" aria-hidden="true" tabindex="-1" inert>${i("users")}<span>${textoPendente(86)}</span></button>` : ""}
+            ${formaCarteira.todas ? `<button type="button" class="odLink morePeople" aria-hidden="true" tabindex="-1" inert>${i("users")}<span>${textoPendente(86)}</span></button>` : ""}
             <button type="button" class="folderLink personLink" aria-hidden="true" tabindex="-1" inert><span class="folderSymbol">${i("users")}</span><span class="grow">Sem Pessoa</span><small>${textoPendente(14)}</small></button></div>`;
     }
     const visiveis = set.people.slice(0, PESSOAS_VISIVEIS);

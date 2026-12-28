@@ -21,11 +21,11 @@
                             @if ($pergunta) data-confirmar="{{ $pergunta }}" @endif>
                             @csrf
                             <input type="hidden" name="_gaveta" value="fila-pendencias-fontes">
-                            <button type="submit" class="{{ $acao === 'retestar' ? 'bp' : 'ac' }}">{{ $rotulo }}</button>
+                            <button type="submit" class="{{ $acao === 'retestar' ? 'odBotao principal' : 'odBotao' }}">{{ $rotulo }}</button>
                         </form>
                     @endforeach
                     @if ($pendencia->user_id)
-                        <a class="ac" href="{{ route('app.admin.cliente', $pendencia->user_id) }}">Abrir ficha</a>
+                        <a class="odBotao" href="{{ route('app.admin.cliente', $pendencia->user_id) }}">Abrir ficha</a>
                     @endif
                 </div>
             </article>
@@ -33,7 +33,7 @@
             <p class="vazio">Nenhuma consulta pendurada.</p>
         @endforelse
         @slot('rodape')
-            <a class="ac" href="{{ route('app.admin.index', ['fila' => 'pendencias-fontes', 'detalhes' => 1]) }}">Resolver em lote e ver histórico</a>
+            <a class="odBotao" href="{{ route('app.admin.index', ['fila' => 'pendencias-fontes', 'detalhes' => 1]) }}">Resolver em lote e ver histórico</a>
         @endslot
     @endcomponent
 @else
@@ -44,7 +44,7 @@
                 <h3>{{ $identidade['titular'] ?: ($item->assunto_legivel ?: 'Certidão sem assunto') }}</h3>
                 <p class="rt">{{ $quarentena['motivos'][$item->motivo] ?? 'Aguardando revisão' }}, {{ HoraBr::de($item->recebido_em) }}</p>
                 <p class="rt">Código de validação {{ $identidade['codigo'] ?: 'ilegível' }}, {{ $item->remetente }}</p>
-                <a class="ac" href="{{ route('app.admin.certidoes-quarentena.anexo', $item) }}">Baixar PDF para conferir</a>
+                <a class="odBotao" href="{{ route('app.admin.certidoes-quarentena.anexo', $item) }}">Baixar PDF para conferir</a>
                 @if ($quarentena['pedidosPorItem'][$item->id]->isNotEmpty())
                     <form method="POST" class="adm-form adm-editor" action="{{ route('app.admin.certidoes-quarentena.casar', $item) }}" data-confirmar="Conferiu o titular e o resultado no PDF para este pedido?">
                         @csrf
@@ -65,7 +65,7 @@
                                 <option value="Positiva">Positiva</option>
                             </select>
                         </label>
-                        <button class="bp" type="submit">Ligar ao pedido</button>
+                        <button class="odBotao principal" type="submit">Ligar ao pedido</button>
                     </form>
                 @else
                     <p class="rt">Nenhum pedido aberto do mesmo órgão.</p>
@@ -74,14 +74,14 @@
                     @csrf
                     <input type="hidden" name="_admin_tela" value="{{ $aba }}">
                     <input type="hidden" name="_gaveta" value="fila-certidoes-quarentena">
-                    <button class="ac perigo" type="submit">Descartar</button>
+                    <button class="odBotao perigo" type="submit">Descartar</button>
                 </form>
             </article>
         @empty
             <p class="vazio">Nenhuma certidão para ligar ao pedido.</p>
         @endforelse
         @slot('rodape')
-            <a class="ac" href="{{ route('app.admin.index', ['fila' => 'certidoes-quarentena', 'detalhes' => 1]) }}">Resolver na quarentena e ver histórico</a>
+            <a class="odBotao" href="{{ route('app.admin.index', ['fila' => 'certidoes-quarentena', 'detalhes' => 1]) }}">Resolver na quarentena e ver histórico</a>
         @endslot
     @endcomponent
 @endif

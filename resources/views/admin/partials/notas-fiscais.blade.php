@@ -7,8 +7,8 @@
             <label>Buscar pagamento
                 <input type="search" name="q" value="{{ $notas['q'] }}" placeholder="Nome, e-mail, CPF ou CNPJ">
             </label>
-            <button class="bp" type="submit">Buscar</button>
-            <a class="ac" href="{{ route('app.admin.dinheiro', ['gaveta' => 'notas-fiscais']) }}">Limpar</a>
+            <button class="odBotao principal" type="submit">Buscar</button>
+            <a class="odBotao" href="{{ route('app.admin.dinheiro', ['gaveta' => 'notas-fiscais']) }}">Limpar</a>
         </div>
     </form>
     @if ($notas['notasIndisponiveis'])
@@ -26,14 +26,14 @@
         <div class="bt"><h2>Notas emitidas</h2></div>
         @forelse ($notas['notas'] as $nota)
             <details class="ln">
-                <summary class="ac">{{ $nota['number'] ?? $nota['id'] }}, {{ $notas['situacoes'][$nota['status']][0] ?? $nota['status'] }}</summary>
+                <summary class="odBotao">{{ $nota['number'] ?? $nota['id'] }}, {{ $notas['situacoes'][$nota['status']][0] ?? $nota['status'] }}</summary>
                 <p class="rt">{{ $nota['effectiveDate'] ?? '' }}, {{ $nota['externalReference'] ?? $nota['id'] }}, {{ Dinheiro::brl((float) ($nota['value'] ?? 0)) }}</p>
                 @if (! empty($nota['statusDescription']))
                     <p>{{ $nota['statusDescription'] }}</p>
                 @endif
                 @foreach (['pdfUrl' => 'PDF', 'xmlUrl' => 'XML'] as $campo => $rotulo)
                     @if (! empty($nota[$campo]))
-                        <a class="ac" href="{{ $nota[$campo] }}" target="_blank" rel="noopener">{{ $rotulo }}</a>
+                        <a class="odBotao" href="{{ $nota[$campo] }}" target="_blank" rel="noopener">{{ $rotulo }}</a>
                     @endif
                 @endforeach
                 @if (($nota['status'] ?? '') === 'AUTHORIZED')
@@ -42,7 +42,7 @@
                         @csrf
                         <input type="hidden" name="_gaveta" value="notas-fiscais">
                         <label>Motivo <input name="motivo" maxlength="200" minlength="5" required></label>
-                        <button type="submit" class="ac perigo">Pedir cancelamento</button>
+                        <button type="submit" class="odBotao perigo">Pedir cancelamento</button>
                     </form>
                 @endif
             </details>

@@ -95,7 +95,7 @@
         gap: 7px;
     }
     .dayTask .taskName b {
-        font-size: 13px;
+        font-size: 14px;
     }
 }
 @media (max-width: 820px) {
@@ -118,11 +118,11 @@
         font-size: 14px;
     }
     .pageTitle p {
-        font-size: 13px;
+        font-size: 14px;
     }
     button,
     a {
-        font-size: 13px;
+        font-size: 14px;
     }
     .homeGrid {
         grid-template-columns: minmax(0, 1.28fr) minmax(282px, 1fr);
@@ -135,7 +135,7 @@
         gap: 7px;
     }
     .taskName b {
-        font-size: 13px;
+        font-size: 14px;
     }
     .agendaArt {
         width: 32%;
@@ -150,7 +150,7 @@
     .greeting p {
         font-size: 14px;
     }
-    .greeting .secondary {
+    .greeting .odBotao:not(:where(.principal, .perigo, .icone)) {
         display: none;
     }
     .newsRow {
@@ -191,7 +191,7 @@
         right: -1%;
     }
     .focusTask p {
-        font-size: 13px;
+        font-size: 14px;
     }
     .briefing .insetHead {
         padding: 12px 16px 7px;
@@ -219,7 +219,7 @@
         gap: 6px;
     }
     .taskTime {
-        font-size: 13px;
+        font-size: 14px;
     }
 }
 @media (max-width: 520px) {
@@ -235,11 +235,11 @@
     }
     .focusTask h2 {
         max-width: 75%;
-        font-size: 21px;
+        font-size: 18px;
     }
     .focusTask p {
         max-width: 100%;
-        font-size: 12px;
+        font-size: 14px;
     }
     .agendaArt {
         top: -9%;
@@ -247,15 +247,13 @@
         width: 38%;
     }
     .priority {
-        font-size: 12px;
+        font-size: 14px;
     }
     .focusTask .flex {
-        gap: 2px;
+        gap: 8px;
+        flex-wrap: wrap;
     }
-    .focusTask .flex button {
-        font-size: 12.5px;
-        padding: 8px 11px;
-    }
+    .focusTask .flex button { padding-inline: 8px; }
     .newsRow {
         gap: 10px;
         padding-inline: 14px;
@@ -268,23 +266,23 @@
         height: 34px;
     }
     .newsRow small {
-        font-size: 12px;
+        font-size: 14px;
     }
     .newsRow b {
-        font-size: 13.5px;
+        font-size: 14px;
     }
     .briefTime {
-        font-size: 12px;
+        font-size: 14px;
     }
     .between.pageTitle {
         gap: 14px;
     }
     .pageTitle p {
-        font-size: 13px;
+        font-size: 14px;
     }
     #toast {
         bottom: 12px;
-        font-size: 13px;
+        font-size: 14px;
         padding: 11px 14px;
     }
 }
@@ -306,12 +304,6 @@
 /* Ajustes de navegação e agenda */
 .agendaArt {
     right: 0;
-}
-.complete.ib:after {
-    inset: -6px;
-}
-button.complete.ib {
-    margin-inline: 7px;
 }
 @media (max-width: 550px) {
     .sectionNav .num {
@@ -359,7 +351,7 @@ button.complete.ib {
         opacity: 1;
     }
     .focusTask h2 {
-        font-size: 20px;
+        font-size: 18px;
         max-width: 71%;
     }
     .focusTask p {
@@ -438,14 +430,14 @@ button.complete.ib {
     max-width: 100%;
     justify-content: start;
     text-align: left;
-    font-size: 12.5px;
+    font-size: 14px;
     gap: 5px;
     line-height: 1.4;
 }
 .caseOrigins {
     gap: 0 10px;
     flex-wrap: wrap;
-    font-size: 11.5px;
+    font-size: 14px;
     color: var(--deep);
     font-weight: 600;
 }
@@ -503,7 +495,7 @@ button.complete.ib {
         gap: clamp(6px, 1.55vh, 18px);
     }
     .overview .focusTask h2 {
-        font-size: clamp(19px, 3.1vh, 29px);
+        font-size: 22px;
         text-wrap: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -540,7 +532,7 @@ button.complete.ib {
     }
     .overview .dailyList .dayTask {
         flex: 1;
-        min-height: 0;
+        min-height: 44px;
         padding-block: 0;
         max-height: 88px;
     }
@@ -571,15 +563,15 @@ button.complete.ib {
         gap: 5px;
     }
     .oabSlot .stack p {
-        font-size: 12px;
+        font-size: 14px;
         grid-column: 1/-1;
     }
     .oabSlot .stack h2 {
-        font-size: 15px;
+        font-size: 16px;
         color: var(--sub);
     }
     .oabSlot .stack h3 {
-        font-size: 15px;
+        font-size: 16px;
     }
     .overview .dayPeek .wide {
         padding: 6px 0 0;
@@ -597,11 +589,11 @@ button.complete.ib {
         align-items: center;
     }
     :is(.screen-schedule, .screen-portfolio) .pageTitle h1 {
-        font-size: 26px;
+        font-size: 28px;
     }
     :is(.screen-schedule, .screen-portfolio) .pageTitle p {
         margin-top: 2px;
-        font-size: 13px;
+        font-size: 14px;
     }
     .denseCells .appointment ~ .appointment,
     .dotCells .appointment {
@@ -613,7 +605,7 @@ button.complete.ib {
     }
     .denseCells .plusTasks:after {
         content: attr(data-plus);
-        font-size: 11px;
+        font-size: 14px;
     }
     .dotCells .dots {
         display: flex;
@@ -652,7 +644,7 @@ button.complete.ib {
         padding: 7px 11px;
     }
     .overview .focusTask p {
-        font-size: 13px;
+        font-size: 14px;
     }
     .portfolio .pageTitle p {
         margin: 0;
@@ -673,7 +665,7 @@ button.complete.ib {
         gap: 1px 6px;
     }
     .overview .greeting p {
-        font-size: 13px;
+        font-size: 14px;
     }
     .overview .dayPeek {
         gap: 3px;
@@ -684,10 +676,10 @@ button.complete.ib {
         width: 31px;
     }
     .overview .newsRow b {
-        font-size: 13px;
+        font-size: 14px;
     }
     .overview .newsRow small {
-        font-size: 11.5px;
+        font-size: 14px;
     }
     .overview .newsRow {
         gap: 9px;
@@ -696,7 +688,7 @@ button.complete.ib {
         gap: 6px;
     }
     .overview .focusTask button {
-        font-size: 12px;
+        font-size: 14px;
         padding: 6px 9px;
     }
     .overview .dayPeek .wide {
@@ -711,18 +703,18 @@ button.complete.ib {
     }
 }
 @media (min-width: 821px) and (max-width: 1250px) {
-    .oabSlot button.textBtn {
-        font-size: 12px;
+    .oabSlot button.odLink {
+        font-size: 14px;
     }
-    .oabSlot .flex .textBtn svg {
+    .oabSlot .flex .odLink svg {
         display: none;
     }
     .oabSlot .stack .flex {
         gap: 4px;
     }
-    .oabSlot .secondary {
+    .oabSlot .odBotao:not(:where(.principal, .perigo, .icone)) {
         padding: 6px 7px;
-        font-size: 12px;
+        font-size: 14px;
     }
 }
 @media (min-width: 821px) and (max-width: 1060px) {
@@ -731,10 +723,10 @@ button.complete.ib {
         gap: 3px;
     }
     .overview .oabSlot .stack h3 {
-        font-size: 13px;
+        font-size: 14px;
     }
     .overview .oabSlot .stack small {
-        font-size: 11px;
+        font-size: 14px;
     }
     .overview .weekStrip button {
         padding-inline: 0;
@@ -755,7 +747,7 @@ button.complete.ib {
     .overview .oabSlot .stack > .between,
     .overview .dayPeek .between:nth-child(3) > b,
     .overview .greeting p,
-    .overview .greeting > .secondary,
+    .overview .greeting > .odBotao:not(:where(.principal, .perigo, .icone)),
     .overview .focusTask .priority svg,
     .overview .newsRow small,
     .overview .insetHead .num,
@@ -776,7 +768,7 @@ button.complete.ib {
         height: 24px;
     }
     .overview .focusTask h2 {
-        font-size: 17px;
+        font-size: 16px;
     }
     .overview .focusTask .stack {
         gap: 3px;
@@ -789,7 +781,7 @@ button.complete.ib {
         display: none;
     }
     .overview .focusTask .priority {
-        font-size: 11px;
+        font-size: 14px;
     }
     .overview .focusTask button {
         padding-block: 4px;
@@ -807,7 +799,7 @@ button.complete.ib {
         display: block;
     }
     .overview .focusTask p {
-        font-size: 12px;
+        font-size: 14px;
     }
     .overview .focusTask .stack {
         gap: 5px;
@@ -954,4 +946,9 @@ button.complete.ib {
         letter-spacing: -0.04em;
         margin: 0;
     }
+}
+
+@media (min-width: 821px) and (max-height: 589px) {
+    .overview .dayPeek { position: relative; padding-block: 4px; gap: 2px; }
+    .overview .dayPeek .wide { position: absolute; inset: 4px calc(var(--od-altura) + 18px) auto auto; }
 }
