@@ -235,6 +235,14 @@ async function cenario(width, tema) {
     await alvo44(".rsmAbas a");
     const fora = await p.locator("#studioActions > *").evaluateAll(els => els.filter(el => el.getBoundingClientRect().right > innerWidth).length);
     assert.equal(fora, 0, "Ações do Quadro dentro da tela");
+    // No celular a Nova investigação sai do topo e o nome do caso ganha o lugar.
+    assert.equal(await p.locator("#studioActions #add").isVisible(), width > 600);
+    for (const largura of width === 768 ? [610, 768, 820, 1024, 1280, 1366] : [width]) {
+        await p.setViewportSize({ width: largura, height: 844 });
+        const nome = await p.locator("#studioHeading .studioTitle").evaluate(el => el.getBoundingClientRect().width);
+        assert.ok(nome >= 60, `Nome do caso espremido no topo a ${largura} px: ${nome}`);
+    }
+    await p.setViewportSize({ width, height: celular ? 844 : 900 });
     // Nome longo do caso no cabeçalho para em duas linhas.
     assert.ok(await p.locator("#studioHeading .studioTitle").evaluate(el => {
         const antes = el.textContent;
