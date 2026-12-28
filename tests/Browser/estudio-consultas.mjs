@@ -127,6 +127,14 @@ try {
         await conferirDestino(() => row.getByRole("link", { name: /^Abrir ficha/ }).click(), base + "#perfil/33");
         await conferirDestino(() => row.getByRole("link", { name: /Pedido/ }).click(), "/app/consulta/lote/77");
         await conferirDestino(() => row.locator(".archiveProof").click(), anterior.comprovante);
+        if (width > 800) {
+            const fundo = seletor => row.locator(seletor).evaluate(el => getComputedStyle(el).backgroundColor);
+            for (const alvo of [".archiveResult", ".archiveProof"]) {
+                await row.locator(alvo).hover();
+                assert.notEqual(await fundo(".archiveSource"), "rgba(0, 0, 0, 0)", "O destaque cobre a linha com o Comprovante");
+                assert.equal(await fundo(".archiveResult"), "rgba(0, 0, 0, 0)");
+            }
+        }
         assert.ok(!scripts.some((s) => /estudio-(exemplos|consultas-diretas)\.js|estudio-consultas\.css/.test(s)));
 
         await page.keyboard.press("/");
