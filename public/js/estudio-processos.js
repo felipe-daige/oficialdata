@@ -746,7 +746,7 @@ function updateBar() {
         back: detail ? { label: previous && previous.key !== "home" ? viewLabel(previous) : "Processos", run: back } : parent,
         pageTitle: !main.querySelector("h1"),
         actions: view.key === "search" ? "" :
-            `<button type="button" class="odBotao principal" aria-label="Buscar processos" title="Buscar processos" onclick="openSearch()">${i("busca")}<span class="studioSearchLabel">Buscar</span><span class="studioWide">processos</span></button>`,
+            `<button type="button" class="odBotao principal" aria-label="Buscar processos" title="Buscar processos" onclick="openSearch()">${i("busca")}<span class="studioSearchLabel">Buscar<span class="studioWide"> processos</span></span></button>`,
     });
     sections.innerHTML = Object.entries(tabs).map(([chave, icone]) => `<button type="button" class="odAba"
         ${active === chave ? 'aria-current="page"' : ""} onclick="visit('${chave}')">

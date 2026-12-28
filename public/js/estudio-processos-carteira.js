@@ -346,7 +346,7 @@ function sourcesView(espera) {
     const actionStyle = indices.length ? "secondary" : "primary";
     const manage = bars
         ? btn("Cadastrar OAB", "sourceEditor()", actionStyle, "plus")
-        : `<a class="${actionStyle}" href="/app/vigilancia">${indices.length ? i("users") + "Gerenciar partes" : i("plus") + "Adicionar parte"}</a>`;
+        : `<a class="odBotao${indices.length ? "" : " principal"}" href="/app/vigilancia">${indices.length ? i("users") + "Gerenciar partes" : i("plus") + "Adicionar parte"}</a>`;
     return `<div class="sourcePage">
         <h1 class="barTitle">${bars ? oabMark() : ico("users")}Acompanhamentos</h1>
         <div class="sourceActions">
