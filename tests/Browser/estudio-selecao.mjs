@@ -98,7 +98,11 @@ async function linhaMarcadaNaoEspreme() {
             <button type="button" class="op opLonga" aria-pressed="true"><span class="marca"></span>
             <span><b>TJSP / e-SAJ: Processos do 1º Grau</b><span class="apoio">Tribunal de Justiça do Estado de São Paulo (TJSP)</span></span>
             <span class="pr" hidden>R$ 1,00</span><span class="ck" aria-hidden="true">✓</span></button></div></form></div></dialog>`);
-        for (const css of ["estudio-gaveta", "estudio-consultas"]) await page.addStyleTag({ path: "public/css/" + css + ".css" });
+        // A largura do nome depende da letra do sistema. Sem ela o navegador mede com Arial, mais larga.
+        await page.addStyleTag({ content: `@font-face { font-family: Archivo; font-weight: 100 900; src: url(data:font/woff2;base64,${
+            readFileSync("public/css/fonts/Archivo-latin.woff2", "base64")}) } :root { --font-sans: Archivo }` });
+        for (const css of ["estudio-base", "estudio-gaveta", "estudio-consultas"]) await page.addStyleTag({ path: "public/css/" + css + ".css" });
+        assert.ok(await page.evaluate(async () => (await document.fonts.load("600 16px Archivo")).length));
         const [nome, ck] = await page.evaluate(() => [".op b", ".op .ck"].map(s => {
             const r = document.querySelector(s).getBoundingClientRect();
             return { x: r.x, largura: r.width, altura: r.height };

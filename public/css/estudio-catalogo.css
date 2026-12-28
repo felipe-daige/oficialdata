@@ -242,6 +242,8 @@ main {
   scrollbar-width: none;
 }
 .panel {
+  /* A folha base dá margem aos painéis das outras telas; aqui a coluna já espaça. */
+  margin: 0;
   background: var(--folha, var(--paper));
   border: 1px solid var(--pauta, var(--border));
   border-radius: 18px;

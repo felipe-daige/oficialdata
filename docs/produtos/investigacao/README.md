@@ -3589,6 +3589,7 @@ quadro (que também troca o título da investigação quando ele era o nome abre
 
 ## Log de progresso
 
+- 2026-12-28. Consultas: lista e painel do pedido voltam a encostar no topo e no fim da coluna. A margem de `.panel` da folha base (18 e 26 px) vazava para o catálogo desde 27/12, quando a base entrou no Shadow DOM. Teste: `tests/Browser/estudio-selecao.mjs`.
 - 2026-12-28. Sem pulo no carregamento de Consultas e do Início de Processos em 390 px (título do serviço com 16 px e círculo de concluir do tamanho do botão), espera da carteira de Pessoas medida só com a lista real, e Planos com o título inteiro no celular, com Assinatura na barra fixa de baixo (`tests/Browser/estudio-esqueleto.mjs`).
 - 2026-12-28. Pessoas e Ficha, lacunas do desenho: dívida com o total gravado pela fonte, Completar Ficha e vínculo no cartão, Ver Exemplo, fonte fora do ar só no bloco Fora do Ar, novidades em cache de um minuto e topo de 320 px sem a busca cobrindo o Voltar ([Pessoas](../../plataforma/design-system/README.md#pessoas)).
 - 2026-12-27. [Padrão do Sistema](../../plataforma/design-system/README.md#padrão-do-sistema-no-estúdio) com controles compartilhados e acesso a Suporte pelo cabeçalho.
