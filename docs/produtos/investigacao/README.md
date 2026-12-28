@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-27
+atualizado: 2026-12-28
 owner: OficialData
 tags: [produtos, investigacao, busca-de-bens, advocacia]
 ---
@@ -550,6 +550,7 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 
 ### Log de progresso
 
+- 2026-12-28: Minha Conta no Estúdio fecha as lacunas do desenho. Perfil com selo do CPF só por conferência da Receita já gravada na conta, chips nas linhas e resumo dos aparelhos; Saldo com trilha e rodapé na gaveta de depósito, relógio da cota, "Fora da Cota" e "Renova em" no plano e linhas da cota no extrato ([design system](../../plataforma/design-system/README.md#minha-conta-no-estúdio)).
 - 2026-12-27. Início, Casos, Resumo e Consultas usam os controles compartilhados. As abas Resumo e Quadro ganharam ícone e traço na vista ativa.
 
 - 27/12/2026 | [x] Resumo do Caso com prévias por informação inteira, fontes curtas, selo Novo nos chips e faixa de 3 px na Linha do Tempo. A prova de navegador verifica cortes e pontos decorativos no Resumo e na gaveta nos dois temas.
