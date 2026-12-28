@@ -47,7 +47,9 @@
                     <p class="vazio">Nada esperando você agora.</p>
                 @endforelse
                 <div class="adm-acoes adm-item">
-                    <a class="ac" data-abrir="fila-atendimentos" href="{{ route('app.admin.index', ['fila' => 'atendimentos']) }}">Todos os atendimentos</a>
+                    @if ($temAtendimentos)
+                        <a class="ac" data-abrir="fila-atendimentos" href="{{ route('app.admin.index', ['fila' => 'atendimentos']) }}">Todos os atendimentos</a>
+                    @endif
                     <a class="ac" href="{{ route('app.admin.index', ['fila' => 'pendencias', 'detalhes' => 1]) }}">Tarefas da equipe</a>
                     <a class="ac" href="{{ route('app.admin.index', ['fila' => 'lgpd', 'detalhes' => 1]) }}">Remoções LGPD</a>
                     <a class="ac" href="{{ route('app.admin.index', ['fila' => 'cartorio', 'detalhes' => 1]) }}">Bloqueios de cartório</a>
@@ -126,9 +128,11 @@
 @endif
 
 @push('gavetas')
-    @component('admin.partials.gaveta', ['id' => 'fila-atendimentos', 'parametros' => ['fila'], 'titulo' => 'Atendimentos', 'icone' => 'doc', 'larga' => true])
-        <div data-admin-atendimentos></div>
-    @endcomponent
+    @if ($temAtendimentos)
+        @component('admin.partials.gaveta', ['id' => 'fila-atendimentos', 'parametros' => ['fila'], 'titulo' => 'Atendimentos', 'icone' => 'doc', 'larga' => true])
+            <div data-admin-atendimentos></div>
+        @endcomponent
+    @endif
     @if ($detalhesFila)
         @component('admin.partials.gaveta', ['id' => 'detalhes-fila', 'parametros' => ['fila', 'detalhes', 'page', 'status', 'fonte', 'q', 'pedido'], 'titulo' => $detalhesFila[0], 'icone' => 'lista', 'larga' => true])
             @include('admin.filas.'.$chaveDetalhesFila.'.conteudo', $detalhesFila[1])

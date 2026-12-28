@@ -172,6 +172,17 @@ body:has(.suporteStudio) #studioSuporte { display: none; }
     .suporteLinha .odChip { white-space: normal; }
 }
 .suportePainel { padding: 16px 22px 24px; }
+.suporteStudio .contaBloco h2 { flex-wrap: nowrap; }
+.suporteDica > b {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: var(--icone-fundo);
+    color: var(--icone);
+}
+.suporteLinha.suporteDica > div { min-width: 0; }
 .suporteLinha > div { min-width: min(180px, 100%); }
 .suporteLinha > div > span { display: block; margin-bottom: 3px; font-size: 14px; }
 .suporteMensagem time, .suporteApoio { display: block; margin-top: 4px; }

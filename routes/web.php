@@ -1265,12 +1265,12 @@ Route::middleware([
 
     // Suporte
     Route::get('/app/suporte', [SupportController::class, 'index'])->name('app.suporte.index');
-    Route::post('/app/suporte', [SupportController::class, 'store'])->middleware('throttle:10,1')->name('app.suporte.store');
+    Route::post('/app/suporte', [SupportController::class, 'store'])->middleware('throttle:10,1,suporte-abrir')->name('app.suporte.store');
     Route::prefix('app/suporte/atendimentos')->name('app.atendimentos.')->controller(AtendimentoController::class)->group(function () {
         Route::get('/', 'index')->name('index');
-        Route::post('/', 'abrir')->middleware('throttle:10,1')->name('abrir');
+        Route::post('/', 'abrir')->middleware('throttle:10,1,suporte-abrir')->name('abrir');
         Route::get('/{atendimento}', 'show')->whereNumber('atendimento')->name('show');
-        Route::post('/{atendimento}/respostas', 'responder')->whereNumber('atendimento')->middleware('throttle:20,1')->name('responder');
+        Route::post('/{atendimento}/respostas', 'responder')->whereNumber('atendimento')->middleware('throttle:20,1,suporte-responder')->name('responder');
         Route::post('/{atendimento}/resolver', 'resolver')->whereNumber('atendimento')->name('resolver');
         Route::get('/{atendimento}/anexos/{mensagem}', 'anexo')->whereNumber(['atendimento', 'mensagem'])->name('anexo');
     });
@@ -1336,7 +1336,7 @@ Route::middleware([
             Route::prefix('atendimentos')->name('atendimentos.')->controller(AtendimentoController::class)->group(function () {
                 Route::get('/', 'index')->name('index');
                 Route::get('/{atendimento}', 'show')->whereNumber('atendimento')->name('show');
-                Route::post('/{atendimento}/respostas', 'responder')->whereNumber('atendimento')->middleware('throttle:30,1')->name('responder');
+                Route::post('/{atendimento}/respostas', 'responder')->whereNumber('atendimento')->middleware('throttle:30,1,suporte-equipe')->name('responder');
                 Route::post('/{atendimento}/resolver', 'resolver')->whereNumber('atendimento')->name('resolver');
                 Route::get('/{atendimento}/anexos/{mensagem}', 'anexo')->whereNumber(['atendimento', 'mensagem'])->name('anexo');
             });

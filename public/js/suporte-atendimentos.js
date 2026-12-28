@@ -11,7 +11,10 @@
         "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;",
     })[c]);
     const status = '<div role="status"></div>';
-    if (document.querySelector("[data-admin-atendimentos]")) estados.respondemos[0] = "Aguardando Cliente";
+    if (document.querySelector("[data-admin-atendimentos]")) {
+        estados.em_andamento = ["Esperando Você", "atencao"];
+        estados.respondemos = ["Aguardando Cliente", "neutro"];
+    }
     const chip = estado => '<span class="odChip ' + estados[estado][1] + '">' + estados[estado][0] + '</span>';
     const msg = (el, texto) => { el.querySelector('[role=status]').textContent = texto; };
     async function pedir(url, dados) {
@@ -43,14 +46,16 @@
         caixa.onclick = null;
         caixa.innerHTML = '<div class="suporteConversa"><div class="suporteLinha suporteCabecalho">' +
             (voltar ? '<button type="button" class="odBotao" data-voltar>Voltar</button>' : "") +
-            '<div><span>#' + item.id + ' | ' + esc(item.data) + '</span><h3>' + esc(item.assunto) + '</h3></div>' + chip(item.status) + '</div>' +
+            '<div><span>#' + item.id + ', enviado em ' + esc(item.data) + '</span><h3>' + esc(item.assunto) + '</h3></div>' + chip(item.status) + '</div>' +
+            (item.conta ? '<div class="suporteLinha"><div>Conta<strong>' + esc(item.conta) + '</strong></div>' +
+                '<div>Plano<strong>' + esc(item.plano) + '</strong></div></div>' : "") +
             (item.ficha || item.consulta ? '<div class="suporteLinha">' +
                 (item.ficha ? '<a class="odBotao" href="' + esc(item.ficha) + '">Abrir Ficha da Conta</a>' : "") +
                 (item.consulta_url ? '<a class="odBotao" href="' + esc(item.consulta_url) + '">Consulta #' + item.consulta + '</a>' :
                     item.consulta ? '<span>Consulta #' + item.consulta + '</span>' : "") +
                 '</div>' : "") + '<div class="suporteMensagens" aria-label="Conversa">' + item.mensagens.map(m =>
                 '<article class="suporteMensagem ' + (m.equipe ? "equipe" : "") + '"><div><strong>' +
-                (m.equipe ? "Suporte" : "Cliente") + '</strong> <time>' + esc(m.hora) + '</time></div><p>' + esc(m.texto) + '</p>' +
+                esc(m.autor ? m.autor + (m.equipe ? ", equipe OficialData" : "") : (m.equipe ? "Suporte" : document.querySelector("[data-admin-atendimentos]") ? "Cliente" : "Você")) + '</strong> <time>' + esc(m.hora) + '</time></div><p>' + esc(m.texto) + '</p>' +
                 (m.anexo_url ? '<a class="odLink" href="' + esc(m.anexo_url) + '">' + esc(m.anexo_nome) + '</a>' : "") + '</article>').join("") +
             '</div>' + (item.status === "resolvido" ? "" :
                 '<form class="contaForm">' + campoMensagem + anexo + '<div class="suporteAcoes"><button type="button" class="odBotao" data-resolver>Marcar Resolvido</button>' +
@@ -84,7 +89,7 @@
             '<button class="odPilula" data-filtro="resolvidos" aria-pressed="' + resolvidos + '">Resolvidos</button></div>' +
             dados.itens.map(t => '<div class="suporteLinha">' +
                 (t.logo ? '<span class="odLogo"><img src="' + esc(t.logo) + '" alt="' + esc(t.orgao) + '"></span>' : "") +
-                '<div><span>#' + t.id + ' | ' + esc(t.data) + '</span><strong>' + esc(t.assunto) + '</strong></div>' +
+                '<div><span>#' + t.id + ', enviado em ' + esc(t.data) + '</span><strong>' + esc(t.assunto) + '</strong></div>' +
                 chip(t.status) + '<button type="button" class="odBotao" data-ver="' + t.id + '" aria-label="Ver Atendimento #' +
                 t.id + '">Ver</button></div>').join("") +
             (dados.itens.length ? "" : '<p class="suporteVazio">Nenhum atendimento nesta vista.</p>') +
@@ -136,10 +141,11 @@
             bloco("suporte", "Falar Agora", '<div id="suporteCanais"></div>') +
             bloco("list", "Seus Atendimentos", '<div id="suporteLista"></div>') + '</div><div>' +
             bloco("suporte", "Para Resolver Mais Rápido", [
-                'Informe o número da consulta, se houver.',
+                'Diga o CPF, o CNPJ ou o número da consulta.',
                 'Conte o que esperava e o que apareceu.',
-                'Se puder, envie um print da tela.',
-            ].map(t => '<div class="suporteLinha">' + t + '</div>').join("")) +
+                'Se puder, mande um print da tela.',
+            ].map((t, i) => '<div class="suporteLinha suporteDica"><b>' + (i + 1) + '</b><div>' + t + '</div></div>').join("") +
+                '<div class="suporteLinha suporteApoio">Usamos o que você mandar só para responder ao seu pedido.</div>') +
             '</div></div><div class="odBarraCelular"><button type="button" class="odBotao" data-suporte-mais>Mais Ações</button>' +
             abrirBotao + '</div><dialog class="odFolha" aria-label="Mais Ações" closedby="any"><h2>Mais Ações</h2><button type="button" class="odBotao" data-suporte-fechar>Fechar</button></dialog>';
         const caixa = raiz.querySelector("#suporteLista");
@@ -148,7 +154,7 @@
             const contatoEmail = link("Escrever", "mailto:" + esc(dados.email));
             const whatsapp = dados.whatsapp?.startsWith("https://") ? link("Abrir Conversa", esc(dados.whatsapp)) : "";
             raiz.querySelector("#suporteCanais").innerHTML =
-                (whatsapp ? '<div class="suporteLinha"><div>WhatsApp</div>' + whatsapp + '</div>' : "") +
+                (whatsapp ? '<div class="suporteLinha"><div>WhatsApp<strong>' + esc(dados.telefone) + '</strong></div>' + whatsapp + '</div>' : "") +
                 '<div class="suporteLinha"><div>E-mail<strong>' + esc(dados.email) + '</strong></div>' + contatoEmail + '</div>';
             folha.querySelectorAll("a").forEach(a => a.remove());
             folha.insertAdjacentHTML("beforeend", whatsapp + contatoEmail);

@@ -71,7 +71,7 @@ Route::domain(Marca::dominioApi())->name('portal.api.')->group(function () {
         Route::prefix('suporte/atendimentos')->name('atendimentos.')->controller(\App\Http\Controllers\Dashboard\AtendimentoController::class)->group(function () {
             Route::get('/', 'index')->name('index');
             Route::get('/{atendimento}', 'show')->whereNumber('atendimento')->name('show');
-            Route::post('/{atendimento}/respostas', 'responder')->whereNumber('atendimento')->middleware('throttle:20,1')->name('responder');
+            Route::post('/{atendimento}/respostas', 'responder')->whereNumber('atendimento')->middleware('throttle:20,1,suporte-responder')->name('responder');
             Route::post('/{atendimento}/resolver', 'resolver')->whereNumber('atendimento')->name('resolver');
             Route::get('/{atendimento}/anexos/{mensagem}', 'anexo')->whereNumber(['atendimento', 'mensagem'])->name('anexo');
         });

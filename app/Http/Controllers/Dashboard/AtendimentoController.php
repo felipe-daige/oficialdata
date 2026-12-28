@@ -7,6 +7,7 @@ use App\Models\ConsultaLote;
 use App\Models\SuporteAtendimento;
 use App\Models\User;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
+use App\Services\Entitlements\EntitlementService;
 use App\Support\AccountContext;
 use App\Support\LogoMiniatura;
 use App\Support\Marca;
@@ -22,7 +23,7 @@ use Throwable;
 
 class AtendimentoController
 {
-    public const ANEXO = ['nullable', 'file', 'max:10240', 'mimes:pdf,png,jpg,jpeg,webp'];
+    public const ANEXO = ['nullable', 'file', 'max:10240', 'mimes:pdf,png,jpg,jpeg,webp', 'extensions:pdf,png,jpg,jpeg,webp'];
 
     public function index(Request $request, CatalogoFontesAvulsas $catalogo): JsonResponse
     {
@@ -51,6 +52,7 @@ class AtendimentoController
             'ultima' => $itens->lastPage(),
             'email' => Marca::emailSuporte(),
             'whatsapp' => config('support.whatsapp_url'),
+            'telefone' => config('support.telefone'),
             'respondemos' => $admin ? 0 : SuporteAtendimento::where('user_id', $this->ator($request)->id)
                 ->where('status', SuporteAtendimento::RESPONDEMOS)->count(),
         ])->header('Cache-Control', 'private, no-store');
@@ -174,11 +176,21 @@ class AtendimentoController
             default => 'app.atendimentos.',
         };
 
+        $titular = $admin ? User::find($item->titular_id) : null;
+        $mensagens = $item->mensagens()->orderBy('id')->get();
+        // Nomes só para a equipe: ela precisa saber quem fala sem sair da conversa.
+        $autores = $admin ? User::whereIn('id', $mensagens->pluck('autor_id')->filter()->unique())
+            ->get(['id', 'name', 'sobrenome'])->keyBy('id') : collect();
+        $nome = fn (?User $u) => $u ? trim($u->name.' '.$u->sobrenome) : null;
+
         return $this->resumo($item) + [
+            'conta' => $nome($titular),
+            'plano' => $titular ? app(EntitlementService::class)->planFor($titular)->nome : null,
             'consulta' => $item->consulta_lote_id,
             'ficha' => $admin ? route('app.admin.cliente', $item->titular_id) : null,
             'consulta_url' => $admin && $item->consulta_lote_id ? route('app.admin.consultas', ['lote' => $item->consulta_lote_id]) : null,
-            'mensagens' => $item->mensagens()->orderBy('id')->get()->map(fn ($m) => [
+            'mensagens' => $mensagens->map(fn ($m) => [
+                'autor' => $nome($autores->get($m->autor_id)),
                 'equipe' => $m->equipe, 'texto' => $m->texto, 'hora' => $m->created_at?->format('d/m/Y H:i'),
                 'anexo_nome' => $m->anexo_nome,
                 'anexo_url' => $m->anexo ? route($prefixo.'anexo', [$item->id, $m->id], false) : null,

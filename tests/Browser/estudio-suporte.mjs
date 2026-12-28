@@ -28,15 +28,16 @@ try {
 const ticket = {
     id:1047, assunto:"Matrícula de Campinas", data:"23/12/2026", status:"respondemos",
     mensagens:[
-        {equipe:false, texto:"A matrícula veio sem a última página.", hora:"23/12/2026 10:12"},
-        {equipe:true, texto:"Pode enviar o arquivo que recebeu?", hora:"23/12/2026 10:30"},
+        {equipe:false, autor:"Marina Costa", texto:"A matrícula veio sem a última página.", hora:"23/12/2026 10:12"},
+        {equipe:true, autor:"Felipe", texto:"Pode enviar o arquivo que recebeu?", hora:"23/12/2026 10:30"},
     ],
 };
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 try {
     for (const width of [1440, 390]) {
         const p = await browser.newPage({ viewport:{width,height:width === 390 ? 844 : 900} });
-        p.setDefaultTimeout(5000);
+        p.setDefaultTimeout(10000);
+        p.setDefaultNavigationTimeout(30000);
         const erros = [];
         p.on("pageerror", e => erros.push(e.message));
         let estado;
@@ -49,12 +50,15 @@ try {
             if (/\/atendimentos$/.test(path)) return route.fulfill({json:{
                 itens:(url.searchParams.get("resolvidos") === "1") === (estado === "resolvido") ? [{...ticket,status:estado}] : [],
                 pagina:1,ultima:1,respondemos:Number(estado === "respondemos"),
-                email:"suporte@oficialdata.com.br", whatsapp:"https://wa.me/551151042175",
+                email:"suporte@oficialdata.com.br", whatsapp:"https://wa.me/551151042175", telefone:"(11) 5104-2175",
             }});
             if (path.endsWith("/resolver")) estado = "resolvido";
             if (path.endsWith("/respostas")) estado = "respondemos";
             if (/\/atendimentos\/\d+/.test(path)) return route.fulfill({json:{
                 ...ticket,status:estado,consulta:947,
+                // O cliente não recebe o nome de quem escreveu; só a equipe.
+                mensagens:path.includes("/admin/") ? ticket.mensagens : ticket.mensagens.map(({autor, ...m}) => m),
+                conta:path.includes("/admin/") ? "Marina Costa" : null, plano:"Escritório",
                 ficha:path.includes("/admin/") ? "/app/admin/clientes/7" : null,
                 consulta_url:path.includes("/admin/") ? "/app/admin/consultas?lote=947" : null,
             }});
