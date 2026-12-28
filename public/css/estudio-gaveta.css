@@ -426,7 +426,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
   font-size: 14px;
 }
 .gaveta .andamentoLotes button + button { border-top: 1px solid var(--pauta, var(--edge)); }
-.gaveta .andamentoLotes button:is(:hover, :focus-visible) { background: var(--fundo, var(--bg)); }
+.gaveta .andamentoLotes button:is(:hover, :focus-visible) { background: var(--icone-fundo); }
 .gaveta .andamentoLotes button:focus-visible { outline-offset: 1px; }
 .gaveta .andamentoLotes :is(b, .percentual) { font-weight: 600; }
 .gaveta .andamentoLotes .apoio { grid-column: 1; font-size: 14px; }
@@ -617,7 +617,8 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
 .gaveta .jaTem > svg { flex: none; color: var(--ok, light-dark(#00715e, #5be3c5)); }
 .gaveta .acaoFicha:not(.odLink) { padding: 8px 4px; color: var(--link, var(--blue)); font-size: 14px; font-weight: 600; }
 .gaveta :is(.jaTem, .pessoaEscolhida) .acaoFicha { flex: none; }
-.gaveta .acaoFicha:not(.odLink):hover, .gaveta button.linhaFicha:hover { background: var(--acao-suave, var(--pale)); color: var(--link, var(--blue)); }
+.gaveta .acaoFicha:not(.odLink):hover { background: var(--acao-suave, var(--pale)); color: var(--link, var(--blue)); }
+.gaveta button.linhaFicha:hover { background: var(--icone-fundo); color: var(--link, var(--blue)); }
 
 /* Nova Consulta da ficha. O título e as etapas ficam fora do corpo rolável. */
 .gaveta:has(.motivoPrimeiro) { --line: #9aa8bc; }
