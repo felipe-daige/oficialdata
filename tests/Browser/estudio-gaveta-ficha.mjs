@@ -590,6 +590,7 @@ async function cenario(width) {
         await fechar();
         // Nova Consulta espera na mesma largura e com o mesmo cabeçalho em que chega.
         await voltarDeOutraAba();
+        if (await page.locator("#pfSummaryConsult").isHidden()) await page.click(".vOptions summary");
         await page.click("#pfSummaryConsult");
         await esqueleto.waitFor();
         const caixas = () => g.evaluate(el => [el.offsetWidth, el.querySelector(".gt").offsetHeight, el.querySelector("h2").offsetTop, el.querySelector(".selo").offsetWidth]);
