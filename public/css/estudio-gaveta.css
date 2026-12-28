@@ -633,6 +633,8 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
 .gaveta .motivos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .gaveta .motivos button {
   position: relative;
+  white-space: normal;
+  text-align: left;
   flex-direction: column;
   align-items: flex-start;
   justify-content: flex-start;
@@ -650,7 +652,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
 }
 .gaveta .motivos .ck { position: absolute; top: 10px; right: 10px; width: 24px; height: 24px; }
 .gaveta .motivos .alvoArte { width: 44px; height: 44px; }
-.gaveta .motivos b { font-size: 16px; line-height: 1.25; }
+.gaveta .motivos b { font-size: 16px; line-height: 1.25; white-space: normal; overflow-wrap: anywhere; }
 .gaveta .motivos .apoio { line-height: 1.35; }
 @media (prefers-reduced-motion: no-preference) {
   .gaveta .motivos .lift { transition: transform .3s var(--entra); }

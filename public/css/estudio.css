@@ -1581,7 +1581,7 @@ body.dark .odAvatar[data-avatar] {
     border: 0;
     flex-direction: row;
 }
-#pfV4 .vBar button {
+#pfV4 .vBar button:not(.odBotao, .odPilula) {
     flex: none;
     min-height: 0;
 }
@@ -1622,7 +1622,7 @@ body.dark .odAvatar[data-avatar] {
 #pfV4 details {
     border: 0;
 }
-#pfV4 .vOptions summary > svg {
+#pfV4 .vOptions summary:not(.odBotao) > svg {
     transform: none;
     stroke-width: 3;
 }
@@ -1885,25 +1885,12 @@ body.dark .odAvatar[data-avatar] {
     gap: 4px 10px;
 }
 #pfV4 .pfKicker { color: var(--tinta-suave, var(--m)); font-weight: 500; margin: 0; }
-#pfV4 .pfLinks, #pfV4 .pfLinks > *, #pfV4 :is(#pfSummaryConsult, #pfCompletar) {
+#pfV4 .pfLinks, #pfV4 .pfLinks > * {
     display: flex;
     align-items: center;
     gap: 8px;
     flex-wrap: wrap;
 }
-#pfV4 :is(#pfSummaryConsult, #pfCompletar) {
-    flex: none;
-    flex-wrap: nowrap;
-    white-space: nowrap;
-    background: #1558d4;
-    color: white;
-    padding: 0 14px;
-    min-height: 40px;
-    border-radius: 9px;
-    font-weight: 600;
-    justify-content: center;
-}
-#pfV4 :is(#pfSummaryConsult, #pfCompletar):hover { background: #1249ad; }
 /* Completar Ficha: ação principal da ficha. No celular ocupa a própria linha. */
 #pfV4 .pfCompletar { flex: none; }
 #pfV4 span.pfCompletar { width: 168px; }
@@ -1913,9 +1900,8 @@ body.dark .odAvatar[data-avatar] {
     flex-wrap: wrap;
     align-items: center;
     gap: 6px;
-    margin-top: 12px;
 }
-#pfV4 .pfSignals :is(.pfSignal, summary) {
+#pfV4 .pfSignals summary {
     display: inline-flex;
     align-items: center;
     max-width: 100%;
@@ -1957,21 +1943,18 @@ body.dark .odAvatar[data-avatar] {
     #pfV4 .vOptions { align-self: flex-start; }
 }
 @media (max-width: 820px) {
-    #pfV4 .pfSignals :is(.pfSignal, summary) { min-height: 40px; }
-    #pfV4 .pfLinks > *, #pfV4 :is(#pfSummaryConsult, #pfCompletar) { min-height: 44px; }
-    #pfV4 #pfSummaryConsult { padding-inline: 12px; gap: 6px; }
+    #pfV4 .pfSignals summary { min-height: 40px; }
+    #pfV4 .pfLinks > * { min-height: 44px; }
     #pfV4 span.pfCompletar .es-caixa { min-height: 44px; }
     #pfV4 #pfNav .indexBtn { width: 44px; min-height: 44px; justify-content: center; }
     #pfV4 #pfNav .vFind { min-height: 44px; }
 }
 @media (max-width: 380px) {
-    #pfV4 #pfSummaryConsult { padding-inline: 9px; gap: 4px; font-size: 14px; }
     #pfV4 #pfNav .vFind { padding-inline: 5px; gap: 3px; }
     #pfV4 #pfNav input { padding-inline: 4px; }
     #pfV4 #pfNav input::-webkit-search-cancel-button { margin-left: 0; }
 }
 @media (max-width: 680px) {
-    #pfV4 :is(#pfCompletar, span.pfCompletar) { order: 2; flex: 1 0 100%; }
     #pfV4 .pfLinks { grid-column: 1/-1; }
     #pfV4 .pfMeter progress { flex: 1; min-width: 60px; max-width: 160px; }
 }

@@ -128,10 +128,11 @@ async function cenario(width) {
                 return { largo, pagina: document.documentElement.scrollWidth <= innerWidth,
                     baixo: !gaveta || gaveta.getBoundingClientRect().bottom <= innerHeight + 1 };
             });
-            assert.deepEqual(dentro, { largo: [], pagina: true, baixo: true }, nome);
+
             if (process.env.ESTUDIO_CAPTURAS) await page.screenshot({
                 path: `${process.env.ESTUDIO_CAPTURAS}/${nome}-${width}x${height}-${await tema()}.png`, animations: "disabled",
             });
+            assert.deepEqual(dentro, { largo: [], pagina: true, baixo: true }, nome);
             await page.evaluate(() => document.getElementById("theme").click());
         }
     };
@@ -139,24 +140,23 @@ async function cenario(width) {
         await page.goto("http://localhost" + base + "#perfil/" + pf.id);
         await page.locator(".pfOffers[data-loaded]").waitFor({ state: "attached" });
         const botao = page.locator("#pfCompletar");
-        assert.equal(await botao.innerText(), "Completar Ficha");
+        assert.match(await botao.innerText(), /^Completar Ficha\s+3 na Cota$/);
         assert.equal(await botao.locator("svg").count(), 1);
+        assert.equal(await page.locator("#pfV4 .odBotao.principal:visible").count(), 1);
+        const barra = page.locator(".pfActions");
+        assert.equal(await barra.evaluate(e => getComputedStyle(e).position === "fixed"), width === 390);
+        assert.equal(await botao.evaluate(e => e.offsetHeight), width === 390 ? 48 : 44);
+        assert.equal(await page.locator(".pfFilters [data-mode=all] span").textContent(),
+            await page.locator(".pfMeter progress").getAttribute("max"));
+        await page.locator(".pfFilters [data-mode=new]").click();
+        assert.equal(await page.locator(".pfSection:visible .pfRow[data-completed]:visible").count(), 0);
+        await page.locator(".pfFilters [data-mode=all]").click();
         if (width === 390) {
-            // No celular o botão ocupa a própria linha, abaixo do nome.
-            const [caixa, nome] = await Promise.all([botao.boundingBox(), page.locator("#pfV4 .pfName").boundingBox()]);
-            assert.ok(caixa.y > nome.y + nome.height && caixa.width > 300);
+            await page.locator(".vOptions summary").click();
+            await page.locator(".odFolha [id=pfSummaryConsult]").waitFor();
+            await capturar("01-mais-acoes");
+            await page.keyboard.press("Escape");
         }
-        // Topo: um raio só, estados abaixo do documento, ações com a mesma altura.
-        const topo = await page.evaluate(() => {
-            const visiveis = [...document.querySelectorAll("#pfV4 .vTags button, #pfCompletar, #pfV4 .vOptions summary")];
-            const [completar, menu] = ["#pfCompletar", "#pfV4 .vOptions summary"].map(s => document.querySelector(s).getBoundingClientRect().height);
-            return { raios: [...new Set(visiveis.map(e => getComputedStyle(e).borderRadius))], completar, menu,
-                abaixo: document.querySelector("#pfV4 .vTags").getBoundingClientRect().top >= document.querySelector("#pfV4 .vDocument").getBoundingClientRect().bottom };
-        });
-        const estados = await page.locator("#pfV4 .vTags button").evaluateAll(bs => bs.map(b => b.getBoundingClientRect().top));
-        assert.equal(new Set(estados).size, 1, "Estados em uma linha só");
-        const altura = width === 390 ? 44 : 40;
-        assert.deepEqual(topo, { raios: ["9px"], completar: altura, menu: altura, abaixo: true });
         await capturar("01-ficha");
 
         await page.locator('[data-completar="Dívidas e Restrições"]').evaluate(b => b.scrollIntoView({ block: "center" }));

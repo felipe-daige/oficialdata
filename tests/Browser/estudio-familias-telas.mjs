@@ -21,7 +21,9 @@ const familias = {
 async function testar(width, tema, familia, variante) {
     const altura = width === 390 ? 844 : 900;
     const reduzido = ["Vazio", "Muitos", "Cpf", "SoScore", "SoRenda", "SemRenda", "SemRegistro"].includes(variante);
-    const lote = dados.lotes[familia + variante], id = lote.final.consulta_lote_id;
+    const lote = dados.lotes[familia + variante];
+    assert.ok(lote, "Amostra ausente para " + familia + variante);
+    const id = lote.final.consulta_lote_id;
     const empresa = lote.resultado.vinculos.tipo_pessoa === "PJ";
     const pessoaId = empresa ? dados.lista.pessoas.find(p => p.documento === "19131243000197").id : dados.busca.pessoas[0].id;
     const p = await browser.newPage({
