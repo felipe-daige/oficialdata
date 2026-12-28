@@ -81,11 +81,11 @@
     background: transparent;
     border: none;
     outline: 0;
-    font-size: 17px;
+    font-size: 16px;
     padding-inline: 0;
 }
 .lookupCase .odBotao.principal {
-    font-size: 15px;
+    font-size: 16px;
     padding: 11px 32px;
 }
 .searchBox .samples {
@@ -173,7 +173,7 @@
         display: none;
     }
     .lookupCase input {
-        font-size: 15px;
+        font-size: 16px;
     }
 }
 @media (max-width: 374px) {

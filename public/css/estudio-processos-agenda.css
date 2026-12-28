@@ -123,10 +123,10 @@
     border-radius: 50%;
 }
 .sideDay h2 {
-    font-size: 17px;
+    font-size: 16px;
 }
 .sideDay h3 {
-    font-size: 15px;
+    font-size: 16px;
 }
 .sideDay {
     gap: 11px;
@@ -425,7 +425,7 @@
 }
 @media (max-width: 550px) {
     .calendarHead h2 {
-        font-size: 15px;
+        font-size: 16px;
     }
     .weekView .calendarHead small {
         font-size: 14px;

@@ -33,7 +33,7 @@
     margin-left: -9px;
 }
 .portfolioRow .who .headlineBtn {
-    font-size: 15px;
+    font-size: 16px;
 }
 .portfolioRow .caseCurrent b {
     font-size: 14px;
@@ -131,7 +131,7 @@
         padding-left: 31px;
     }
     .portfolioRow .who .headlineBtn {
-        font-size: 14.5px;
+        font-size: 14px;
     }
     .caseTools {
         grid-row: 1/3;

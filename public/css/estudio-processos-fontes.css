@@ -136,7 +136,7 @@
 }
 .sourceCoverage,
 .sourceTable .odLink {
-    font-size: 15px;
+    font-size: 16px;
 }
 .sourceFooter {
     align-items: start;
@@ -174,7 +174,7 @@
 }
 @container acompanhamentos (max-width: 830px) {
     .sourceLong { display: none; }
-    .sourcePage .barTitle { font-size: 23px; }
+    .sourcePage .barTitle { font-size: 22px; }
     .sourceTable :is(th, td) { padding-inline: 9px; }
     .sourceTable tr > :where(:first-child) { padding-left: 14px; }
     .sourceTable tr > :where(:last-child) { padding-right: 14px; }

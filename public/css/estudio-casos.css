@@ -177,7 +177,7 @@
     transition: box-shadow .12s;
 }
 #odstudio .casoAvatar[data-iniciais] {
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 700;
     letter-spacing: .02em;
     line-height: 1;
@@ -365,7 +365,7 @@
 #odstudio .casosTabela .casoPrevia > td { padding: 16px 20px 18px; border-top: 1px dashed var(--edge); }
 #odstudio .casoPrevia td > div { display: flex; flex-wrap: wrap; gap: 24px; font-size: 14px; }
 #odstudio .casoProxima { flex: 1 1 240px; display: flex; flex-direction: column; gap: 2px; }
-#odstudio .casoProxima b { font-size: 15px; overflow-wrap: anywhere; }
+#odstudio .casoProxima b { font-size: 16px; overflow-wrap: anywhere; }
 #odstudio .casoRastro { flex: 2 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 #odstudio :is(.casoProxima, .casoRastro) > span { color: var(--sub); }
 #odstudio .casoRastro ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
@@ -428,7 +428,7 @@
     background: var(--paper);
     color: var(--sub);
     text-align: center;
-    font: 600 12px/1.3 Archivo, sans-serif;
+    font: 600 14px/1.3 Archivo, sans-serif;
 }
 #odstudio .casosAviso:not([hidden]) {
     display: flex;
@@ -473,7 +473,7 @@
     #odstudio .casosTabela th:nth-child(1) { width: 31%; }
     #odstudio .casosTabela th:nth-child(2) { width: 18%; }
     #odstudio .casosTabela th:nth-child(3) { width: 25%; }
-    #odstudio .listaCasos .casoNome { font-size: 15px; }
+    #odstudio .listaCasos .casoNome { font-size: 16px; }
     #odstudio .listaCasos .casoMaisPessoas { margin-left: calc(32px + var(--espaco-caso)); }
     #odstudio .casoDocumento { overflow-wrap: anywhere; }
     #odstudio .casoMeta { font-size: 14px; line-height: 1.25; }
@@ -484,7 +484,7 @@
 #odstudio .casosInicio {
     max-width: 760px;
     margin: 28px auto;
-    font-size: 15px;
+    font-size: 16px;
     text-align: center;
 }
 #odstudio .casosInicio h2 {
@@ -646,7 +646,7 @@
     #odstudio :is(.casoProxima, .casoRastro, .casoDestinos) { flex: none; }
     #odstudio .casoDestinos { margin: 0; }
     #odstudio .casosInicio { margin-block: 14px; }
-    #odstudio .casosInicio h2 { font-size: 24px; }
+    #odstudio .casosInicio h2 { font-size: 22px; }
     #odstudio .casosInicio .goals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 560px) {

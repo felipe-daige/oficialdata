@@ -73,7 +73,7 @@
     width: 100%;
     gap: 12px;
     padding: 13px 11px;
-    font-size: 15px;
+    font-size: 16px;
     color: var(--ink);
     text-align: left;
 }
@@ -116,7 +116,7 @@
     display: none;
 }
 .boardWho h3 {
-    font-size: 21px;
+    font-size: 18px;
     letter-spacing: -0.035em;
 }
 #boardGo {
@@ -266,7 +266,7 @@
     overflow: auto;
 }
 .boardEmpty b {
-    font-size: 17px;
+    font-size: 16px;
     color: var(--ink);
 }
 .boardEmpty svg {
@@ -328,7 +328,7 @@
         gap: 7px;
     }
     .boardWho h3 {
-        font-size: 17px;
+        font-size: 16px;
     }
     #boardGo {
         padding: 9px;
@@ -408,7 +408,7 @@
     justify-content: center;
 }
 .node.processo b {
-    font-size: 15px;
+    font-size: 16px;
 }
 .boardName {
     font-weight: 600;

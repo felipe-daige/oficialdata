@@ -77,13 +77,13 @@ p {
   margin: 0;
 }
 h1 {
-  font-size: 30px;
+  font-size: 32px;
   line-height: 1.13;
   letter-spacing: -0.045em;
   font-weight: 700;
 }
 h2 {
-  font-size: 19px;
+  font-size: 18px;
   letter-spacing: -0.035em;
 }
 h3 {
@@ -284,7 +284,7 @@ main {
   letter-spacing: -0.025em;
 }
 .service .price {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
   text-align: right;
   white-space: nowrap;
@@ -382,14 +382,14 @@ main {
 }
 .head input {
   height: 44px;
-  font-size: 15px;
+  font-size: 16px;
 }
 .head .field svg {
   width: 18px;
 }
 .person {
   padding: 11px 20px;
-  font-size: 15px;
+  font-size: 16px;
   gap: 12px;
 }
 .person b,
@@ -487,7 +487,7 @@ main {
 .dbody p {
   margin: 0 0 14px;
   color: var(--tinta-suave, var(--muted));
-  font-size: 15px;
+  font-size: 16px;
 }
 .dbody .person {
   padding: 13px 9px;
@@ -674,12 +674,12 @@ textarea {
     box-shadow: 0 -5px 16px #14274408;
   }
   .cart .odBotao.principal {
-    font-size: 15px;
+    font-size: 16px;
     min-height: 46px;
     padding: 0 13px;
   }
   .cart b {
-    font-size: 17px;
+    font-size: 16px;
   }
   .target {
     width: 100%;
@@ -702,7 +702,7 @@ textarea {
     padding: 0 16px;
   }
   h1 {
-    font-size: 26px;
+    font-size: 28px;
   }
   .key {
     display: none;
@@ -755,7 +755,7 @@ textarea {
     width: 31px;
   }
   .service .name {
-    font-size: 15px;
+    font-size: 16px;
   }
   .service small {
     margin: 3px 0;
@@ -991,7 +991,7 @@ textarea {
 .dbody .record .person {
   padding: 8px 17px 33px;
   gap: 10px;
-  font-size: 15px;
+  font-size: 16px;
 }
 .record .person small {
   margin: 0;
@@ -1504,14 +1504,14 @@ button.peek:hover,
 }
 #drawer .dfoot .between {
   margin: 0 0 12px;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
 }
 #drawer .dfoot .amount {
-  font-size: 24px;
+  font-size: 22px;
 }
 #drawer .dbody p {
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.56;
   color: var(--tinta-suave, var(--muted));
 }
@@ -1563,7 +1563,7 @@ button.peek:hover,
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
 }
 #drawer .caption:first-child {
@@ -1712,7 +1712,7 @@ button.peek:hover,
 }
 #drawer .source .price {
   font-weight: 600;
-  font-size: 15px;
+  font-size: 16px;
 }
 #drawer .source .price small {
   font-weight: 400;
@@ -1781,7 +1781,7 @@ button.peek:hover,
   gap: 10px;
   min-height: 44px;
   line-height: 1.45;
-  font-size: 15px;
+  font-size: 16px;
   padding-block: 5px;
 }
 #drawer .datum > svg {
@@ -1934,7 +1934,7 @@ button.peek:hover,
   }
   #drawer .record .person b,
   #drawer .source b {
-    font-size: 15px;
+    font-size: 16px;
   }
   #drawer .entry .savedReview {
     margin-left: 0;
@@ -2038,7 +2038,7 @@ button.peek:hover,
     font-size: 14px;
   }
   #drawer .dfoot .amount {
-    font-size: 21px;
+    font-size: 18px;
   }
 }
 [hidden] {
@@ -2393,7 +2393,7 @@ button.peek:hover,
   color: var(--link, var(--accent));
 }
 .archiveDay {
-  font-size: 15px;
+  font-size: 16px;
   margin: 18px 0 12px;
   color: var(--tinta-fraca, var(--muted));
   letter-spacing: -.015em;

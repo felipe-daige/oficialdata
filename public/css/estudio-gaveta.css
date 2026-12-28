@@ -57,7 +57,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
 .gaveta .gt { display: flex; align-items: center; gap: 14px; padding: 18px 16px 16px 20px; flex: none; }
 .gaveta .titulos { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .gaveta .gt h2 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -.03em; line-height: 1.2; outline: none; }
-.gaveta .gt .round { border-radius: 50%; flex: none; width: 40px; min-height: 40px; font: inherit; font-size: 24px; color: var(--icone); padding: 0; }
+.gaveta .gt .round { border-radius: 50%; flex: none; width: 40px; min-height: 40px; font: inherit; font-size: 22px; color: var(--icone); padding: 0; }
 .gaveta .kick { color: var(--tinta-fraca, var(--sub)); font-size: 14px; font-weight: 600; }
 .gaveta .selo {
   display: grid;
@@ -87,7 +87,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
 /* A lista simples dá lugar à cena da família: sobe e acende, como o palco. */
 .gaveta .passo.entraCena { animation: gaveta-surge .5s var(--entra) both; }
 .gaveta .passo :is(h3, p, ul) { margin: 0; }
-.gaveta .passo h3 { font-size: 17px; line-height: 1.35; }
+.gaveta .passo h3 { font-size: 16px; line-height: 1.35; }
 .gaveta .apoio, .pilulas .apoio { display: block; font-size: 14px; color: var(--tinta-suave, var(--sub)); font-weight: 400; }
 .gaveta .pe { display: flex; flex-direction: column; flex: none; gap: 12px; padding: 16px 20px 20px; border-top: 1px solid var(--pauta, var(--edge)); background: var(--folha, var(--paper)); }
 .gaveta .grande:not(.odBotao) { width: 100%; min-height: 52px; border-radius: 12px; font-size: 16px; font-weight: 600; text-align: center; border: 1px solid var(--pauta, var(--edge)); }
@@ -127,7 +127,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
 .gaveta .op:active:enabled { transform: scale(.985); }
 .gaveta .op[aria-pressed="true"] { border-color: var(--link, var(--blue)); background: var(--acao-suave, var(--pale)); }
 .gaveta .op b { display: block; font-size: 16px; font-weight: 600; }
-.gaveta .op .pr { font-weight: 700; font-size: 15px; white-space: nowrap; }
+.gaveta .op .pr { font-weight: 700; font-size: 16px; white-space: nowrap; }
 .gaveta .ck { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--pauta-forte, var(--line)); color: transparent; }
 .gaveta .op[aria-pressed="true"] .ck { border-color: var(--link, var(--blue)); background: var(--acao, var(--blue)); color: var(--on-acao, #fff); animation: gaveta-marca .34s cubic-bezier(.3,1.6,.5,1); }
 .gaveta .fontes { list-style: none; padding: 0; }
@@ -151,7 +151,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
 .gaveta .resumo p { margin-top: 6px; color: var(--tinta, var(--ink)); }
 /* Estados comuns às famílias e às consultas avulsas. */
 .gaveta .estadoConsulta { display: flex; flex-direction: column; gap: 10px; overflow-wrap: anywhere; }
-.gaveta .estadoConsulta h3 { font-size: 15px; }
+.gaveta .estadoConsulta h3 { font-size: 16px; }
 .gaveta .fontesFila { list-style: none; padding: 0; }
 .gaveta .fontesFila li {
   display: flex;
@@ -220,7 +220,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
 .gaveta .prazoDocumento .papel { fill: var(--folha, var(--paper)); }
 .gaveta .prazoDocumento .fundo { fill: var(--ilustra-fundo, var(--pale)); }
 .gaveta .prazoDocumento .telhado { fill: light-dark(#f2a33a, #f5b04e); }
-.gaveta .prazoDocumento b { display: block; font-size: 26px; letter-spacing: -.03em; line-height: 1.1; }
+.gaveta .prazoDocumento b { display: block; font-size: 28px; letter-spacing: -.03em; line-height: 1.1; }
 /* O trilho percorre os centros das quatro colunas. O nome e o local podem quebrar linha. */
 .gaveta .cenaCartorio { text-align: center; }
 .gaveta .jornadaCartorio {
@@ -483,7 +483,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
 .pilulas .pil:hover { border-color: var(--link, var(--blue)); }
 .pilulas .pil:focus-visible { outline-offset: -3px; }
 .pilulas .pil svg { color: var(--link, var(--blue)); }
-.pilulas .pil b { display: block; font-size: 14.5px; }
+.pilulas .pil b { display: block; font-size: 14px; }
 .pilulas .texto { flex: 1; overflow-wrap: anywhere; }
 .pilulas .ver { padding: 7px 14px; background: var(--acao-suave, var(--pale)); border: 1px solid var(--pauta, var(--edge)); border-radius: 9px; }
 .pilulas .barq { position: relative; display: block; width: 100%; height: 5px; margin-top: 6px; border-radius: 9px; background: var(--acao-suave, var(--pale)); overflow: hidden; }
@@ -522,7 +522,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
   .gaveta .etapas li { gap: 6px; }
   .gaveta .passo { padding: 14px 16px 16px; gap: 10px; }
   .gaveta .pe { padding: 12px 16px max(26px, env(safe-area-inset-bottom)); gap: 10px; }
-  .gaveta .grande:not(.odBotao) { min-height: 44px; font-size: 15px; border-radius: 11px; }
+  .gaveta .grande:not(.odBotao) { min-height: 44px; font-size: 16px; border-radius: 11px; }
   .gaveta .op { grid-template-columns: minmax(0,1fr) auto 24px; gap: 10px; padding: 10px 12px; }
   .gaveta .op > :first-child { display: none; }
   .gaveta .ck { width: 24px; height: 24px; }
@@ -622,7 +622,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
 @media (min-width: 761px) {
   dialog.gaveta[data-modo="flutuante"]:has(.motivoPrimeiro) { width: 440px; }
   .gaveta:has(.motivoPrimeiro) .pe { padding: 12px 16px 14px; gap: 10px; }
-  .gaveta:has(.motivoPrimeiro) .grande:not(.odBotao) { min-height: 44px; font-size: 15px; border-radius: 11px; }
+  .gaveta:has(.motivoPrimeiro) .grande:not(.odBotao) { min-height: 44px; font-size: 16px; border-radius: 11px; }
 }
 .gaveta:has(.motivoPrimeiro) { --line: #9aa8bc; }
 .dark .gaveta:has(.motivoPrimeiro) { --line: #5d6b80; }
@@ -650,7 +650,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
 }
 .gaveta .motivos .ck { position: absolute; top: 10px; right: 10px; width: 24px; height: 24px; }
 .gaveta .motivos .alvoArte { width: 44px; height: 44px; }
-.gaveta .motivos b { font-size: 15px; line-height: 1.25; }
+.gaveta .motivos b { font-size: 16px; line-height: 1.25; }
 .gaveta .motivos .apoio { line-height: 1.35; }
 @media (prefers-reduced-motion: no-preference) {
   .gaveta .motivos .lift { transition: transform .3s var(--entra); }
@@ -788,7 +788,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
 @media (max-width: 760px) {
   .gaveta .pe:has(> .rodapePreco, > #rodapePedido) { padding-inline: 16px; }
   .rodapePreco .precoDados { gap: 12px; }
-  .rodapePreco .precoDados dd { font-size: 15px; }
+  .rodapePreco .precoDados dd { font-size: 16px; }
 }
 @media (max-width: 360px) {
   .rodapePreco .precoDados dd { font-size: 14px; }

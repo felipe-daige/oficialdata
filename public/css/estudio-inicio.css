@@ -58,7 +58,7 @@ body.dark #odstudio .inicioFaixa {
     min-width: 0;
     background: transparent;
     color: #102746;
-    font-size: 17px;
+    font-size: 16px;
     color-scheme: light;
 }
 #odstudio .inicioFaixa .field input::placeholder {
@@ -96,7 +96,7 @@ body.dark #odstudio .inicioFaixa {
     border-radius: 999px;
     background: rgba(134, 227, 173, .14);
     color: #a8f0c6;
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 600;
     white-space: nowrap;
 }
@@ -106,12 +106,12 @@ body.dark #odstudio .inicioFaixa {
 }
 #odstudio .inicioConta {
     color: #d6e4ff;
-    font-size: 15px;
+    font-size: 16px;
     white-space: nowrap;
 }
 #odstudio .inicioRotulo {
     color: #b9c8de;
-    font-size: 15px;
+    font-size: 16px;
     white-space: nowrap;
 }
 #odstudio .inicioPilula {
@@ -126,7 +126,7 @@ body.dark #odstudio .inicioFaixa {
     border-radius: 999px;
     background: rgba(255, 255, 255, .1);
     color: #e6eeff;
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 600;
     white-space: nowrap;
 }
@@ -321,14 +321,14 @@ body.dark #odstudio .inicioAtalho.inicioAceso {
 #odstudio .inicioBloco h2 {
     flex: 1;
     margin: 0;
-    font-size: 17px;
+    font-size: 16px;
     font-weight: 700;
     line-height: 1.4;
     white-space: nowrap;
 }
 #odstudio .inicioBloco header a {
     color: var(--blue);
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 600;
     white-space: nowrap;
 }
@@ -377,7 +377,7 @@ body.dark #odstudio .inicioAtalho.inicioAceso {
     white-space: nowrap;
 }
 #odstudio .inicioTexto b {
-    font-size: 15px;
+    font-size: 16px;
     line-height: 19px;
     font-weight: 600;
 }
@@ -404,7 +404,7 @@ body.dark #odstudio .inicioAtalho.inicioAceso {
     border-radius: 14px;
     background: var(--paper);
     color: var(--sub);
-    font-size: 15px;
+    font-size: 16px;
 }
 
 /* Notebook: duas linhas em cada lista, para caber sem rolar. */
@@ -541,7 +541,7 @@ body.dark #odstudio .inicioAtalho.inicioAceso {
         display: none;
     }
     #odstudio .inicioNome b {
-        font-size: 15px;
+        font-size: 16px;
     }
     #odstudio :is(.inicioLongo, .inicioSelo, .inicioDica, .inicioContinuar),
     #odstudio .inicioAtalhos:not(.inicioTodos) > :nth-child(n + 9),
@@ -557,7 +557,7 @@ body.dark #odstudio .inicioAtalho.inicioAceso {
         min-height: 44px;
         padding: 6px 12px;
         color: var(--blue);
-        font-size: 15px;
+        font-size: 16px;
         font-weight: 600;
     }
     #odstudio .inicioListas {

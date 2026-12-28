@@ -30,7 +30,7 @@ body.acervo #odstudio { min-height: calc(100dvh - var(--studio-height)); }
 }
 #studioHeading > :is(h1, .studioTitle) {
     margin: 0;
-    font: 600 15px/1.4 Archivo, sans-serif;
+    font: 600 16px/1.4 Archivo, sans-serif;
     letter-spacing: -.015em;
     color: inherit;
     white-space: nowrap;
@@ -132,7 +132,7 @@ body > #menu:hover, #studioHeader #theme:hover { background: var(--pale); color:
     display: flex;
     flex-direction: column;
     padding: 6px 10px max(8px, env(safe-area-inset-bottom));
-    font: 500 15px/1.35 Archivo, sans-serif;
+    font: 600 16px/1.35 Archivo, sans-serif;
     letter-spacing: -.015em;
     /* A barra é azul-escura nos dois temas: o selo de consumo usa a paleta escura. */
     color-scheme: dark;
@@ -181,7 +181,7 @@ body > #menu:hover, #studioHeader #theme:hover { background: var(--pale); color:
 #rail form { margin: 0; }
 body:not(.expanded) #rail :is(span, strong) { display: none; }
 #rail footer :is(.studioProfile, button) { min-height: 44px; }
-#rail .studioProfile { color: #ffffffe6; font-weight: 550; }
+#rail .studioProfile { color: #ffffffe6; font-weight: 600; }
 #rail .studioProfile svg {
     width: 28px;
     height: 28px;
@@ -226,7 +226,7 @@ body:not(.expanded) #rail :is(span, strong) { display: none; }
 #rail .studioPlanLink {
     min-height: 48px;
     color: #fff;
-    font-weight: 650;
+    font-weight: 600;
 }
 #rail .studioPlanLink .studioPlanArrow,
 #rail .studioSummary,
@@ -241,7 +241,7 @@ body:not(.expanded) #rail :is(span, strong) { display: none; }
 .studioRingValue { stroke: var(--barra); }
 .studioPlanLow .studioRingValue { stroke: var(--alerta); }
 .studioRing text {
-    font: 700 15px Archivo, sans-serif;
+    font: 700 16px Archivo, sans-serif;
     stroke: none;
     fill: currentColor;
     font-variant-numeric: tabular-nums;
@@ -265,7 +265,7 @@ body:not(.expanded) #rail :is(span, strong) { display: none; }
     color: #c3d6ef;
 }
 .studioTotal { line-height: 1.1; }
-.studioTotal b { font-size: 30px; font-weight: 700; letter-spacing: -.035em; color: #fff; }
+.studioTotal b { font-size: 32px; font-weight: 700; letter-spacing: -.035em; color: #fff; }
 .studioTrack {
     height: 6px;
     background: #ffffff25;
@@ -275,9 +275,9 @@ body:not(.expanded) #rail :is(span, strong) { display: none; }
 }
 .studioTrack i { display: block; height: 100%; background: var(--barra); border-radius: inherit; }
 .studioBalance { margin-top: 8px; }
-.studioBalance b { color: #fff; margin-left: 3px; font-weight: 650; }
+.studioBalance b { color: #fff; margin-left: 3px; font-weight: 600; }
 .studioLimit { color: var(--alerta); margin-top: 6px; }
-.studioLimit > span, .studioQuotaLow .studioQuotaLabel { font-weight: 650; }
+.studioLimit > span, .studioQuotaLow .studioQuotaLabel { font-weight: 600; }
 .studioPlan od-relogio-cota { display: block; white-space: nowrap; }
 .expanded #rail #studioTypes {
     display: flex;
@@ -349,7 +349,7 @@ body:not(.expanded) #rail :is(span, strong) { display: none; }
 }
 @media (max-height: 580px) {
     .expanded #rail .studioSummary { margin-bottom: 4px; }
-    .expanded #rail .studioTotal b { font-size: 20px; }
+    .expanded #rail .studioTotal b { font-size: 18px; }
     .expanded #rail .studioBalance, .expanded #rail .studioTrack { margin-top: 3px; }
     .expanded #rail .studioPlan:has(#studioTypes[aria-expanded="true"]) > :is(.studioPlanLink, .studioSummary) { display: none; }
     .expanded #rail .studioPlan:has(#studioTypes[aria-expanded="true"]) #studioDetails { inset-inline: 0; }
@@ -394,7 +394,7 @@ body:not(.expanded) #rail :is(span, strong) { display: none; }
         border-radius: 0;
         z-index: 15;
     }
-    #rail #brand::after { content: "×"; margin-left: auto; font-size: 24px; }
+    #rail #brand::after { content: "×"; margin-left: auto; font-size: 22px; }
     #rail :is(a,button) { min-height: 44px; }
 }
 @media (max-width: 600px) {

@@ -235,7 +235,7 @@
     }
     .focusTask h2 {
         max-width: 75%;
-        font-size: 21px;
+        font-size: 18px;
     }
     .focusTask p {
         max-width: 100%;
@@ -351,7 +351,7 @@
         opacity: 1;
     }
     .focusTask h2 {
-        font-size: 20px;
+        font-size: 18px;
         max-width: 71%;
     }
     .focusTask p {
@@ -495,7 +495,7 @@
         gap: clamp(6px, 1.55vh, 18px);
     }
     .overview .focusTask h2 {
-        font-size: clamp(19px, 3.1vh, 29px);
+        font-size: 22px;
         text-wrap: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -567,11 +567,11 @@
         grid-column: 1/-1;
     }
     .oabSlot .stack h2 {
-        font-size: 15px;
+        font-size: 16px;
         color: var(--sub);
     }
     .oabSlot .stack h3 {
-        font-size: 15px;
+        font-size: 16px;
     }
     .overview .dayPeek .wide {
         padding: 6px 0 0;
@@ -589,7 +589,7 @@
         align-items: center;
     }
     :is(.screen-schedule, .screen-portfolio) .pageTitle h1 {
-        font-size: 26px;
+        font-size: 28px;
     }
     :is(.screen-schedule, .screen-portfolio) .pageTitle p {
         margin-top: 2px;
@@ -768,7 +768,7 @@
         height: 24px;
     }
     .overview .focusTask h2 {
-        font-size: 17px;
+        font-size: 16px;
     }
     .overview .focusTask .stack {
         gap: 3px;

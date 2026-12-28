@@ -95,7 +95,7 @@ body.adm:has(dialog[open]) {
     min-height: 0;
     padding: 6px 10px 14px;
     color: #fff;
-    font-size: 17px;
+    font-size: 16px;
     font-weight: 700;
 }
 .adm-rail .adm-marca:hover {
@@ -159,7 +159,7 @@ body.adm:has(dialog[open]) {
 }
 .adm-cab-sub {
     color: var(--sub);
-    font-size: 15px;
+    font-size: 16px;
 }
 .adm-busca,
 .adm-busca-tela {
@@ -190,7 +190,7 @@ body.adm:has(dialog[open]) {
     border-radius: 0;
     background: transparent;
     color: var(--ink);
-    font-size: 15px;
+    font-size: 16px;
 }
 .adm .adm-busca input:focus-visible,
 .adm .adm-busca-tela input:focus-visible {
@@ -414,7 +414,7 @@ body.adm:has(dialog[open]) {
     border: 0;
     border-radius: 0;
     color: var(--blue);
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 600;
     text-decoration: none;
 }
@@ -426,7 +426,7 @@ body.adm:has(dialog[open]) {
 }
 .adm .big {
     display: block;
-    font-size: 30px;
+    font-size: 32px;
     font-weight: 700;
     letter-spacing: -0.03em;
     line-height: 1.15;
@@ -482,7 +482,7 @@ body.adm:has(dialog[open]) {
 }
 .adm .adm-nota {
     color: var(--sub);
-    font-size: 15px;
+    font-size: 16px;
 }
 .adm .adm-pedido > .ln {
     border-top: 0;
@@ -627,7 +627,7 @@ body.adm:has(dialog[open]) {
     width: 56px;
     height: 56px;
     border-radius: 14px;
-    font-size: 20px;
+    font-size: 18px;
     font-weight: 700;
 }
 .adm .ficha-quem {
@@ -636,7 +636,7 @@ body.adm:has(dialog[open]) {
 }
 .adm .ficha-nome {
     display: block;
-    font-size: 24px;
+    font-size: 22px;
     font-weight: 700;
     letter-spacing: -0.02em;
     overflow-wrap: anywhere;
@@ -738,7 +738,7 @@ body.adm:has(dialog[open]) {
     align-items: flex-start;
     gap: 10px;
     padding: 8px 0;
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 600;
 }
 .adm .adm-form .adm-caixa input {
@@ -875,7 +875,7 @@ body.adm:has(dialog[open]) {
         padding: 8px 14px;
     }
     .adm .adm-cab h1 {
-        font-size: 20px;
+        font-size: 18px;
     }
     .adm-cab-sub,
     .adm-busca {
@@ -923,7 +923,7 @@ body.adm:has(dialog[open]) {
         padding: 0 16px;
     }
     .adm .big {
-        font-size: 24px;
+        font-size: 22px;
     }
     .adm .adm-gaveta,
     .adm .adm-gaveta.larga {
@@ -957,7 +957,7 @@ body.adm:has(dialog[open]) {
         padding: 16px;
     }
     .adm .ficha-nome {
-        font-size: 20px;
+        font-size: 18px;
     }
     .adm .ficha-botoes > *,
     .adm .ficha-saldo-acoes > * {
@@ -1121,7 +1121,7 @@ body.adm:has(dialog[open]) {
     min-width: 96px;
     text-align: right;
     color: var(--sub);
-    font-size: 15px;
+    font-size: 16px;
     white-space: nowrap;
 }
 .adm .ln > form {
@@ -1281,13 +1281,13 @@ body.adm:has(dialog[open]) {
 .dark .ax { --ax-s1: #338ced; --ax-s2: #e76624; }
 
 
-.ax-heroi { font-size: 48px; font-weight: 600; letter-spacing: -.03em; line-height: 1.1; margin: 8px 0; color: var(--ui-text); }
+.ax-heroi { font-size: 32px; font-weight: 600; letter-spacing: -.03em; line-height: 1.1; margin: 8px 0; color: var(--ui-text); }
 .ax-apoio { font-size: 14px; color: var(--ui-text-muted); max-width: 60ch; }
 
 .ax-dia { margin-bottom: 24px; }
 .ax-dia-resumo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 16px 56px; }
-.ax-dia h2 { font-size: 20px; font-weight: 600; }
-.ax-dia-receita { font-size: 24px; font-weight: 600; margin: 6px 0; }
+.ax-dia h2 { font-size: 18px; font-weight: 600; }
+.ax-dia-receita { font-size: 22px; font-weight: 600; margin: 6px 0; }
 .ax-dia-regra, .ax-dia-pendente { margin-top: 16px; font-size: 14px; color: var(--ui-text-soft); }
 .ax-dia-pendente { color: var(--ui-tint-amber-text); }
 .ax-dia-tabela { margin-top: 12px; overflow-x: auto; }
@@ -1308,7 +1308,7 @@ body.adm:has(dialog[open]) {
     border-radius: 10px; background: var(--ui-surface); }
 .ax-segmento-rotulo { font-size: 14px; color: var(--ui-text-muted); padding: 0 8px 0 6px; }
 .ax-segmento a, .ax-segmento-off { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 7px;
-    font-size: 15px; font-weight: 600; color: var(--ui-text-soft); text-decoration: none; white-space: nowrap; }
+    font-size: 16px; font-weight: 600; color: var(--ui-text-soft); text-decoration: none; white-space: nowrap; }
 .ax-segmento a:hover { background: var(--ui-surface-muted); color: var(--ui-text); }
 .ax-segmento a:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 .ax-segmento a[aria-current] { background: var(--ui-action-solido); color: #fff; }
@@ -1382,7 +1382,7 @@ body.adm:has(dialog[open]) {
 
 @media (max-width: 1023px) { .ax-graficos { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 639px) {
-    .ax-heroi { font-size: 40px; }
+    .ax-heroi { font-size: 32px; }
     .ax-grafico { padding: 14px; }
     .ax-plot { grid-template-rows: 180px auto; }
     .ax-eixo-x .ax-x--alt { display: none; }
