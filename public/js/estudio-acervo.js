@@ -94,8 +94,8 @@ window.estudioAcervo = function ({
     const pair = (title, sub) =>
         `<span class="grow stack"><b>${esc(title)}</b><span class="sub">${esc(sub)}</span></span>`;
     const heading = (title, right = "") => `<div class="cap flex space"><h2>${title}</h2>${right}</div>`;
-    const field = (placeholder, id, submit = "", label = placeholder) =>
-        `<div class="field">${icon("busca")}<input id="${id}" type="search" maxlength="100" autocomplete="off" aria-label="${label}" placeholder="${placeholder}">${submit}</div>`;
+    const field = (placeholder, id, submit = "", label = placeholder, classe = "field") =>
+        `<div class="${classe}">${icon("busca")}<input id="${id}" type="search" maxlength="100" autocomplete="off" aria-label="${label}" placeholder="${placeholder}">${submit}</div>`;
     const chips = (options, chosen, attr) =>
         `<div class="chips">${Object.entries(options)
             .map(([key, value]) =>
@@ -214,7 +214,7 @@ window.estudioAcervo = function ({
     function listView() {
         return `<section class="pessoasPagina">
             <form id="pessoasBusca">
-                <label class="pessoasCampo">${icon("busca")}
+                <label class="pessoasCampo campoGrande">${icon("busca")}
                     <input class="odCampo" id="search" type="search" maxlength="100" autocomplete="off" placeholder="Nome, CPF ou CNPJ" aria-label="Buscar ou investigar">
                 </label>
                 <p>CPF ou CNPJ novo abre a investigação.<button type="button" class="odLink pessoasExemplo" data-exemplo hidden>Ver Exemplo</button></p>

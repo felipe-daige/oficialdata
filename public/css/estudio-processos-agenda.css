@@ -98,7 +98,7 @@
 }
 .appointment:hover {
     color: var(--cat);
-    background: color-mix(in srgb, var(--cat) 18%, var(--paper));
+    background: color-mix(in srgb, var(--cat) 14%, var(--paper));
 }
 .plusTasks {
     font-size: 14px;
@@ -184,9 +184,6 @@
     .agendaTools > .flex {
         gap: 5px;
     }
-    .agendaTools select {
-        font-size: 14px;
-    }
     .agendaGrid {
         grid-template-columns: minmax(0, 1fr) 252px;
     }
@@ -230,9 +227,6 @@
     }
     .agendaTools select {
         width: 100%;
-        padding-left: 8px;
-        padding-right: 20px;
-        font-size: 14px;
     }
     .calendarHead {
         padding: 10px 9px 10px 15px;
@@ -448,9 +442,6 @@
     }
 }
 @media (max-width: 470px) {
-    .calendarPage .agendaTools .flex select {
-        background-position: right 6px center;
-    }
 }
 #listPager {
     justify-content: end;

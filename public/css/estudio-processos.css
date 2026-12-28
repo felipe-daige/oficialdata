@@ -2,16 +2,9 @@
 :root {
     --studio-width: 1580px;
     color-scheme: light;
-    --bg: #f5f8fd;
-    --ink: #102746;
-    --sub: #566a84;
-    --edge: #dce5f0;
-    --blue: #1555c6;
     --deep: #163963;
-    --pale: #eaf2ff;
-    --line: #9aadc8;
     --pad: 22px;
-    --quiet: #f6f9fd;
+    --quiet: var(--bg);
     --teal: #08755e;
     --orange: #a45109;
     --purple: #7347b7;
@@ -22,16 +15,8 @@
 }
 .dark {
     color-scheme: dark;
-    --bg: #0c1728;
-    --paper: #15263b;
-    --ink: #f0f5ff;
-    --sub: #b2c3dc;
-    --edge: #30435d;
-    --blue: #8cbcff;
     --deep: #a4caff;
-    --pale: #1e385b;
-    --quiet: #102036;
-    --line: #546c88;
+    --quiet: var(--bg);
     --teal: #68dfbe;
     --orange: #ffb878;
     --purple: #c8adff;
@@ -119,9 +104,9 @@ a:not(:where(.odBotao, .odPilula, .odAba, .odLink)) {
     letter-spacing: -0.015em;
     gap: 8px;
     transition:
-        background 0.14s,
-        color 0.14s,
-        border-color 0.14s;
+        background var(--mov-rapido),
+        color var(--mov-rapido),
+        border-color var(--mov-rapido);
 }
 button:disabled {
     cursor: default;
@@ -233,7 +218,7 @@ button.ib:not(.odBotao) {
     color: var(--sub);
     border-radius: 8px;
 }
-.ib:hover,
+.ib:hover { background: var(--icone-fundo); }
 .ib.selected {
     color: var(--blue);
     background: var(--pale);
@@ -520,28 +505,14 @@ button.smallBtn {
     --cat: var(--teal);
 }
 .qbox {
-    background: var(--paper);
-    border: 1px solid var(--edge);
-    border-radius: 9px;
     display: flex;
     align-items: center;
     gap: 9px;
-    padding: 0 12px;
-    color: var(--sub);
     flex: 1;
     min-width: 0;
 }
 .qbox input {
-    border: 0;
-    outline: none;
     width: 100%;
-    background: none;
-    padding: 10px 0;
-    font-size: 14px;
-}
-.qbox:focus-within {
-    border-color: var(--blue);
-    box-shadow: 0 0 0 3px var(--pale);
 }
 .qbox svg {
     color: var(--icone);
@@ -671,7 +642,7 @@ button.smallBtn {
     background: #95273a;
 }
 .painelProcessos .pe button:focus-visible {
-    outline: 2px solid var(--ink);
+    outline: 2px solid var(--blue);
     outline-offset: 2px;
 }
 .painelProcessos .modoEstudio label.checkline {
@@ -683,7 +654,6 @@ button.smallBtn {
 }
 .painelProcessos .twoFields :is(select, input) {
     max-width: 100%;
-    padding-inline: 8px;
 }
 @media (max-width: 360px) {
     .painelProcessos .twoFields {

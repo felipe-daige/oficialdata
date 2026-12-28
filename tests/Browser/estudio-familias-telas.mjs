@@ -435,7 +435,7 @@ async function testar(width, tema, familia, variante) {
             const pdf = resultado.locator(".abrirPDF").first();
             await pdf.hover();
             await pdf.focus();
-            await conferirCor(pdf, "var(--link, var(--blue))");
+            await conferirCor(pdf, "var(--icone-fundo)", "backgroundColor");
         }
         if (!variante && familia === "bens") {
             const todas = tema === "escuro";

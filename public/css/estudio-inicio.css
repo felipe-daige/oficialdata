@@ -55,6 +55,7 @@ body.dark #odstudio .inicioFaixa {
     color: #516784;
 }
 #odstudio .inicioFaixa .field input {
+    outline: 0;
     min-width: 0;
     background: transparent;
     color: #102746;
@@ -180,7 +181,7 @@ body.dark #odstudio .inicioFaixa {
     background: var(--paper);
     color: var(--ink);
     text-align: left;
-    transition: opacity .3s ease, transform .3s ease, box-shadow .3s ease, border-color .3s ease;
+    transition: opacity var(--mov-lento) ease, transform var(--mov-lento) ease, box-shadow var(--mov-lento) ease, border-color var(--mov-lento) ease;
 }
 body.dark #odstudio .inicioAtalho {
     --ink-2: #d3dff0;
@@ -220,7 +221,7 @@ body.dark #odstudio .inicioAtalho.inicioAceso {
     border-radius: 9px;
     background: var(--icone-bloco-fundo);
     color: var(--icone-bloco);
-    transition: filter .3s ease;
+    transition: filter var(--mov-lento) ease;
 }
 #odstudio .inicioIcone svg {
     width: 17px;
@@ -243,7 +244,7 @@ body.dark #odstudio .inicioAtalho.inicioAceso {
     background: #fff;
     box-shadow: 0 0 0 2px var(--paper);
     object-fit: contain;
-    transition: filter .3s ease;
+    transition: filter var(--mov-lento) ease;
 }
 #odstudio .inicioLogos img + img {
     margin-left: -8px;
@@ -269,7 +270,7 @@ body.dark #odstudio .inicioAtalho.inicioAceso {
     color: var(--sub);
     font-size: 14px;
     line-height: 18px;
-    transition: color .3s ease;
+    transition: color var(--mov-lento) ease;
 }
 #odstudio .inicioCurto,
 #odstudio .inicioMais {
@@ -347,7 +348,7 @@ body.dark #odstudio .inicioAtalho.inicioAceso {
     color: var(--ink);
 }
 #odstudio a.inicioLinha:hover {
-    background: var(--bg);
+    background: var(--icone-fundo);
 }
 #odstudio .inicioLinha .casoAvatar,
 #odstudio .inicioQ {
