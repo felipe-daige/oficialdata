@@ -28,39 +28,6 @@
     overflow: auto;
     overscroll-behavior: contain;
 }
-.miniTabs {
-    display: flex;
-    gap: 18px;
-    align-items: center;
-    overflow-x: auto;
-}
-.miniTabs button {
-    font-size: 14px;
-    color: var(--sub);
-    padding: 3px 0 10px;
-    gap: 6px;
-    border: none;
-    border-radius: 0;
-    border-bottom: 2px solid transparent;
-    white-space: nowrap;
-}
-.miniTabs .active {
-    color: var(--blue);
-    border-bottom-color: currentColor;
-    font-weight: 600;
-}
-.miniTabs button:hover {
-    background: none;
-    color: var(--blue);
-}
-.miniTabs .num {
-    font-size: 14px;
-    padding: 1px 5px;
-}
-.miniTabs button svg {
-    width: 14px;
-    height: 14px;
-}
 .dateGroup {
     background: var(--quiet);
     border-block: 1px solid var(--edge);
@@ -217,9 +184,6 @@
     .messageHead {
         padding-inline: 14px;
     }
-    .miniTabs {
-        gap: 13px;
-    }
     .readingWidth {
         width: 90%;
     }
@@ -235,15 +199,6 @@
 @media (min-width: 821px) and (max-width: 960px) {
     .screen-inbox .mailbox {
         grid-template-columns: 315px minmax(0, 1fr);
-    }
-    .miniTabs {
-        gap: 12px;
-    }
-    .miniTabs button {
-        font-size: 14px;
-    }
-    .miniTabs svg {
-        display: none;
     }
 }
 @media (max-width: 820px) {
@@ -266,9 +221,6 @@
     }
     .messageHead h2 {
         font-size: 18px;
-    }
-    .miniTabs {
-        gap: 22px;
     }
     .msg .msgMain {
         padding-block: 14px;
@@ -318,9 +270,6 @@
     }
 }
 @media (max-width: 520px) {
-    .miniTabs {
-        gap: 17px;
-    }
     .messageHead .qbox input {
         font-size: 16px;
     }

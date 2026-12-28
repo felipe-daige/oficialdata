@@ -510,6 +510,9 @@ const box = (heading, html, cls = "") =>
     `<section class="surface pad stack ${cls}">${heading}${html}</section>`;
 const menuBar = (items, active, code) =>
     `<div class="odPilulas">${items.map(([v, t]) => `<button type="button" class="odPilula" aria-pressed="${active === v}" onclick="${esc(code(v))}">${t}</button>`).join("")}</div>`;
+const abas = (items, active, code, rotulo, cls = "") =>
+    `<div class="odAbas${cls && " " + cls}" role="group" aria-label="${rotulo}">${items.map(([v, t]) =>
+        `<button type="button" class="odAba" aria-pressed="${active === v}" onclick="${esc(code(v))}">${t}</button>`).join("")}</div>`;
 let toastTimer;
 function toast(text, undo = "") {
     clearTimeout(toastTimer);
@@ -1014,7 +1017,7 @@ function renderSection() {
         });
     main.scrollTop = view.scroll || 0;
     all("#content [data-scroll]").forEach((el) => (el.scrollTop = view.splits?.[el.dataset.scroll] || 0));
-    const active = main.querySelector(".detailTabs .selected");
+    const active = main.querySelector(".detailTabs [aria-pressed=true]");
     if (active)
         active.parentElement.scrollLeft = Math.max(
             0,

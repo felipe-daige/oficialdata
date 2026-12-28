@@ -10,6 +10,9 @@ window.estudioConsultas = function ({
 }) {
   paths.rural = "m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3Zm6-3v15m6-12v15";
   paths.car = "M3 17V9l3-5h12l3 5v8zM3 10h18M6 14h2m8 0h2M5 17v3m14-3v3";
+  paths.moeda = "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M15 9q-1-1.5-3-1.5-3 0-3 2.2T12 12t3 2.3-3 2.2q-2 0-3-1.5M12 6v12";
+  paths.escudo = "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10ZM9 12l2 2 4-4";
+  paths.lapis = "m14 5 5 5M3 21l1-6L16 3q1-1 2 0l3 3q1 1 0 2L9 20Z";
   function icone(chave) {
     const modelo = document.createElement("template");
     modelo.innerHTML = icon(chave);

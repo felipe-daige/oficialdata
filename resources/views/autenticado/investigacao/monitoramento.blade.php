@@ -105,9 +105,9 @@
     </section>
 
     <div class="flex" id="bar">
-        <div class="flex" id="chips" role="group" aria-label="Filtrar por Situação">
+        <div class="odPilulas" id="chips" role="group" aria-label="Filtrar por Situação">
             @foreach(['todos' => ['Todos', $fichas->count()], 'alerta' => ['Com Aviso', $comAviso], 'pausa' => ['Pausados', $pausadas]] as $chave => [$nome, $total])
-                <button type="button" data-filter="{{ $chave }}" aria-pressed="{{ $loop->first ? 'true' : 'false' }}">{{ $nome }} <span>{{ $total }}</span></button>
+                <button type="button" class="odPilula" data-filter="{{ $chave }}" aria-pressed="{{ $loop->first ? 'true' : 'false' }}">{{ $nome }} <span>{{ $total }}</span></button>
             @endforeach
         </div>
         <div class="search"><span data-icon="busca"></span><input type="search" id="q" aria-label="Nome, CPF ou CNPJ" placeholder="Nome, CPF ou CNPJ"></div>

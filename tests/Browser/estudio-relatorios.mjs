@@ -14,7 +14,7 @@ const fim = new Promise(resolve => servidor.once("close", resolve));
 const linhas = createInterface({ input: servidor.stdout })[Symbol.asyncIterator]();
 const pasta = evidencias("estudio-relatorios");
 const url = "http://localhost/app/relatorios/historico?estudio=1";
-const nomes = { "11222333000181": "ATLAS COMERCIO DE ALIMENTOS LTDA", "11444777000161": "HORIZONTE LOGISTICA LTDA" };
+const nomes = { "11222333000181": "Atlas Comercio de Alimentos LTDA", "11444777000161": "HORIZONTE LOGISTICA LTDA" };
 let fila = Promise.resolve();
 function enviar(metodo, destino = "", dados = {}) {
     const resposta = fila.then(async () => {
@@ -74,7 +74,7 @@ async function testar(browser, width, tema) {
         assert.ok(overflow <= 1, nome + " excedeu " + overflow + " px");
         // Nada quebra linha nem corta rótulo, selo, preço ou botão. O detalhe de um processo ou cobrança
         // pode encurtar, com o texto inteiro no title.
-        const cortados = await page.locator(".selo, .rot:not(.chkItemBloco .rot), .relCard h3, .chkFaixa strong, .chkFaixa span span, .relPreco .dado, .relPe a, .relChips a, .chkContador, .chkValores dd, .pe button")
+        const cortados = await page.locator(".selo, .rot:not(.chkItemBloco .rot), .relCard h3, .chkFaixa strong, .chkFaixa span span, .relPreco .dado, .relPe a, .relMeus .odPilula, .chkContador, .chkValores dd, .pe button")
             .evaluateAll(els => els.filter(el => el.checkVisibility() && el.scrollWidth > el.clientWidth + 1).map(el => el.innerText));
         assert.deepEqual(cortados, [], nome);
         const pequenos = await page.locator(".relPedir *, .relMeus *, .chkConteudo *, .chkGaveta *").evaluateAll(els => els
@@ -103,9 +103,9 @@ async function testar(browser, width, tema) {
     await page.locator("#pedidos").evaluate(el => el.scrollIntoView());
     await print("pedidos");
 
-    await Promise.all([page.waitForURL(/situacao=apontamentos/), page.locator(".relChips").getByText("Com Apontamentos").click()]);
+    await Promise.all([page.waitForURL(/situacao=apontamentos/), page.locator(".relMeus .odPilulas").getByText("Com Apontamentos").click()]);
     assert.equal(await pedidos.count(), 3);
-    assert.equal(await page.locator('.relChips [aria-current="page"]').innerText(), "Com Apontamentos");
+    assert.equal(await page.locator('.relMeus .odPilula[aria-current="true"]').innerText(), "Com Apontamentos");
     await page.locator(".relBusca input[name=busca]").fill("lima distribuidora");
     await Promise.all([page.waitForURL(/busca=lima/), page.locator(".relBusca input[name=busca]").press("Enter")]);
     assert.equal(await pedidos.count(), 1);
@@ -126,7 +126,7 @@ async function testar(browser, width, tema) {
     await gaveta.locator("#chkCnpj").fill("11.222.333/0001-81; 11444777000161");
     await gaveta.locator("#chkCnpj").press("Enter");
     await gaveta.locator(".chkEmpresas li").nth(1).waitFor();
-    await gaveta.getByText("Horizonte Logistica LTDA", { exact: true }).waitFor();
+    await gaveta.getByText("HORIZONTE LOGISTICA LTDA", { exact: true }).waitFor();
     await page.waitForFunction(() => /^Checar 2 Empresas, R\$\s5,80$/.test(document.querySelector("dialog.gaveta[open] .pe button:last-of-type")?.innerText.trim()));
     assert.equal(previas, 2);
     assert.match(await gaveta.innerText(), /Processos em 38 Tribunais/);

@@ -146,8 +146,12 @@ async function conferir(width, height) {
     await fechar();
 
     await abrir("localizar", { [quod]: { cota: diaria, minimo: true } }, {}, { motivo: null });
-    await verificar("a-cotar", tema, "Consultar", ["Gasto Agora", "Depende dos Dados"], "Consultas Depois Desta 1 de 8 Usadas");
+    await verificar("a-cotar", tema, "Continuar", ["Gasto Agora", "Depende dos Dados"], "Consultas Depois Desta 1 de 8 Usadas");
+    await enviar.click();
+    await verificar("sem-motivo", tema, "Escolha o Motivo", ["Gasto Agora", "Depende dos Dados"], "Consultas Depois Desta 1 de 8 Usadas");
     assert.ok(await enviar.isDisabled());
+    // O ponteiro continua sobre o botão depois de Continuar: desabilitado não acende.
+    assert.equal(await enviar.evaluate(b => getComputedStyle(b).backgroundColor === getComputedStyle(b.closest(".gaveta").querySelector(".odOpcaoIcone")).backgroundColor), true);
     await fechar();
 
     const trio = Object.fromEntries(dividas.map(chave => [chave, { valor: 9.9 }]));

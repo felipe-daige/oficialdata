@@ -204,12 +204,19 @@ it('mantém a navegação e as ações de conta nos painéis do Estúdio', funct
     }
     expect(substr_count($pagina->getContent(), '<h1>'))->toBe(1);
 })->with([
-    ['/app/planos', 'Planos e preços', 'app.planos'],
+    ['/app/planos', 'Planos e Preços', 'app.planos'],
     ['/app/perfil/equipe', 'Equipe', 'app.equipe.index'],
     ['/app/tarefas', 'Tarefas', 'app.tarefas.create'],
     // Acompanhar abre a gaveta na página: o botão não leva mais à contratação antiga.
     ['/app/monitoramento', 'Monitoramento', 'Acompanhar Pessoa ou Empresa'],
 ]);
+
+it('escreve os planos do Estúdio em maiúsculas de título e sem ponto no meio dos benefícios', function () {
+    $pagina = $this->get('/app/planos?estudio=1')->assertOk()->assertSee('Gerenciar Plano')->assertSee('Ver Condições')
+        ->assertDontSee('Gerenciar plano')->assertDontSee('Ver condições')->getContent();
+    preg_match_all('/<li>(.*?)<\/li>/s', \Illuminate\Support\Str::after($pagina, 'class="studioPlans"'), $beneficios);
+    expect($beneficios[1])->not->toBeEmpty()->and(implode("\n", $beneficios[1]))->not->toContain(' · ')->toContain(', 1 OAB');
+});
 
 it('leva ao formulário de convite sem perder o acesso à gestão da equipe', function () {
     $this->get('/app/perfil/equipe?estudio=1')->assertOk()

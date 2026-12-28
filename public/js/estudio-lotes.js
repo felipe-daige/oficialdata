@@ -278,6 +278,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     // Depois de recarregar, o status pode chegar sem rede: várias pessoas continua sem detalhe.
     if (lote.varios) extra.varios = true;
     if (lote.sequencia) extra.sequencia = true;
+    if (lote.comMotivo) extra.comMotivo = true;
     sessionStorage.setItem(prefixo + id, JSON.stringify({ id, titulo, fontes, inicio, simbolo, pessoaId, casoId, familiaTela, ...extra }));
   }
   // O histórico abre o pacote também pelo lote nacional. Só reutilizamos a
@@ -734,8 +735,8 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
       conteudo.pe = acoesResultado(lote);
     }
     if (gaveta.el.open && !lote.descobrir && !daLista && !restaurar) gaveta.atualizar(conteudo);
-    else gaveta.abrir({ ...conteudo, titulo: lote.titulo, selo: icone(lote.simbolo), voltar: lote.voltar });
-    if (lote.voltar) gaveta.el.querySelector('[data-a="back"]').hidden = false;
+    else gaveta.abrir({ ...conteudo, titulo: lote.titulo, selo: icone(lote.simbolo), voltar: lote.voltar, comMotivo: lote.comMotivo });
+    if (lote.voltar) gaveta.voltarPara(lote.voltar);
     lote.pelaPilula ||= pelaPilula;
     lote.resultadoExibido = final;
     if (final && lote.familia === "bens") tituloImoveis(lote);

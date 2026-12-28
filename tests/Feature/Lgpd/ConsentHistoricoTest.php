@@ -51,3 +51,20 @@ it('inclui a trilha de consentimento no export DSAR', function () {
     expect($payload)->toHaveKey('trilha_consentimento');
     expect(collect($payload['trilha_consentimento'])->pluck('tipo'))->toContain('termos');
 });
+
+it('inclui no export só os atendimentos do Suporte abertos pelo titular', function () {
+    $user = User::factory()->create();
+    $outro = User::factory()->create();
+    foreach ([[$user, 'Meu pedido'], [$outro, 'Pedido alheio']] as [$autor, $assunto]) {
+        $item = \App\Models\SuporteAtendimento::create(['user_id' => $autor->id, 'titular_id' => $user->id,
+            'categoria' => 'duvida', 'assunto' => $assunto, 'status' => 'respondemos']);
+        $item->mensagens()->create(['autor_id' => $autor->id, 'texto' => 'Pergunta', 'anexo' => 'privado/caminho.pdf', 'anexo_nome' => 'print.pdf']);
+        $item->mensagens()->create(['equipe' => true, 'texto' => 'Resposta']);
+    }
+
+    $resposta = actingAs($user)->get('/app/privacidade/exportar')->assertOk()->assertDontSee('caminho.pdf');
+    expect($resposta->json('atendimentos_suporte'))->toHaveCount(1)
+        ->and($resposta->json('atendimentos_suporte.0.assunto'))->toBe('Meu pedido')
+        ->and($resposta->json('atendimentos_suporte.0.mensagens.*.autor'))->toBe(['Titular', 'Equipe OficialData'])
+        ->and($resposta->json('atendimentos_suporte.0.mensagens.0.anexo'))->toBe('print.pdf');
+});

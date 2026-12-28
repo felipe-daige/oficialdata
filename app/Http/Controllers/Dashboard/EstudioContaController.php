@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Dashboard;
 
+use App\Models\AccountActivityLog;
 use App\Models\CertidaoPedido;
 use App\Models\Cliente;
 use App\Models\ConsultaLote;
@@ -37,7 +38,20 @@ class EstudioContaController
     public function perfil(Request $request, AccountContext $context): JsonResponse
     {
         abort_unless(EstudioController::liberado(), 403);
-        $user = $request->user();
+
+        return response()->json($this->dadosDoPerfil($request, $context))
+            ->header('Cache-Control', 'private, no-store');
+    }
+
+    /**
+     * Os dados pessoais são de quem entrou; plano, saldo, cota e empresa são da conta.
+     *
+     * @return array<string, mixed>
+     */
+    public function dadosDoPerfil(Request $request, AccountContext $context): array
+    {
+        $user = $context->actor();
+        $dono = $context->owner();
         $membros = $context->account()->members()->with('user:id,name,sobrenome')
             ->orderByRaw("papel = 'owner' desc")->orderBy('id')->limit(4)->get();
         $aparelhos = null;
@@ -52,19 +66,19 @@ class EstudioContaController
                 ]);
         }
 
-        return response()->json([
+        return [
             'name' => $user->name, 'sobrenome' => $user->sobrenome,
-            'desde' => $user->created_at?->format('d/m/Y'),
+            'desde' => ($context->isOwner() ? $user : $context->membership())->created_at?->format('d/m/Y'),
             'cpf' => $user->cpf, 'telefone' => \App\Support\TelefoneBr::formatar($user->telefone),
             'celular_confirmado' => (bool) $user->telefone_verificado_em,
             'cpf_conferido' => $this->cpfConferido($user, $context),
             'email' => $user->email, 'verificado' => $user->hasVerifiedEmail(),
-            'empresa' => $user->empresa, 'cnpj' => Documento::formatar($user->cnpj),
+            'empresa' => $dono->empresa, 'cnpj' => Documento::formatar($dono->cnpj),
             'whatsapp' => $user->whatsapp_avisos,
             'aparelhos' => $aparelhos,
-            'plano' => NomePlano::de($context->owner()),
+            'plano' => NomePlano::de($dono),
             ...$this->caixaDaConta($context),
-            'cota' => FranquiaConsumo::paraUsuario($context->owner()->id)['consultas'],
+            'cota' => FranquiaConsumo::paraUsuario($dono->id)['consultas'],
             'total' => $context->account()->members()->count(),
             'equipe' => $membros->map(fn ($m) => [
                 'nome' => trim($m->user->name.' '.$m->user->sobrenome),
@@ -72,7 +86,7 @@ class EstudioContaController
                     'owner' => 'Titular', 'admin' => 'Gestor', 'leitura' => 'Leitura', default => 'Operador',
                 },
             ]),
-        ])->header('Cache-Control', 'private, no-store');
+        ];
     }
 
     public function saldo(Request $request, AccountContext $context, PricingCatalogService $precos, CatalogoFontesAvulsas $catalogo): JsonResponse
@@ -102,8 +116,8 @@ class EstudioContaController
     }
 
     /**
-     * Cartão e recarga são só do titular. No extrato o membro vê as linhas em que ele é o ator; o
-     * uso coberto pela cota fica de fora, porque o ledger da franquia não guarda quem pediu.
+     * Cartão e recarga são só do titular. No extrato o membro vê as linhas em que ele é o ator,
+     * e o uso da cota só dos lotes que ele criou.
      *
      * @return array<string, mixed>
      */
@@ -116,9 +130,9 @@ class EstudioContaController
             ->when($filtro, fn ($query) => $query->where('amount', $filtro === 'entradas' ? '>' : '<', 0))
             ->latest()->orderByDesc('id')->limit(5)->get()
             ->map(fn ($t) => $this->transacao($t, $catalogo));
-        if ($titular && $filtro !== 'entradas') {
+        if ($filtro !== 'entradas') {
             // O que a cota cobriu não passa pelo saldo, mas o desenho do extrato o lista junto.
-            $extrato = $extrato->concat($this->usosDaCota($user, $catalogo))
+            $extrato = $extrato->concat($this->usosDaCota($user, $catalogo, $titular ? null : $context->actor()->id))
                 ->sortByDesc('quando')->take(5)->values();
         }
         $recarga = $titular ? RecargaAutomatica::where('user_id', $user->id)->whereIn('status', [
@@ -147,11 +161,12 @@ class EstudioContaController
     }
 
     /**
-     * Uma linha por lote coberto pela cota, lida do ledger da franquia. Só para o titular.
+     * Uma linha por lote coberto pela cota, lida do ledger da franquia. O ledger não guarda quem pediu:
+     * com `$atorId`, a autoria vem da trilha de criação do lote, e uso sem lote fica de fora.
      *
      * @return Collection<int, array<string, mixed>>
      */
-    private function usosDaCota(User $user, CatalogoFontesAvulsas $catalogo): Collection
+    private function usosDaCota(User $user, CatalogoFontesAvulsas $catalogo, ?int $atorId = null): Collection
     {
         $conta = $user->ownedAccount;
         if ($conta === null) {
@@ -159,6 +174,8 @@ class EstudioContaController
         }
         $grupos = FranquiaConsumoRegistro::where('account_id', $conta->id)->whereNull('estornado_em')
             ->where('unidades', '>', 0)
+            ->when($atorId !== null, fn ($q) => $q->whereIn('consulta_lote_id', AccountActivityLog::autoriaDasConsultas()
+                ->where('a.account_id', $conta->id)->where('a.actor_user_id', $atorId)->select('a.subject_id')))
             // O ato de cartório na cota ainda paga o emolumento: a transação dele já está no extrato.
             ->whereIn('eixo', array_diff(EixoFranquia::TODOS, [EixoFranquia::CARTORIO]))
             ->latest()->orderByDesc('id')->limit(40)->get()
