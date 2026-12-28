@@ -884,7 +884,7 @@ it('separa o tema do cabeçalho e os acessos de conta e cotas da barra lateral',
     $this->seed(Database\Seeders\SubscriptionPlanSeeder::class);
     $pagina = $this->get(ESTUDIO)->assertOk()
         ->assertSeeInOrder(['id="rail"', 'href="/app/tarefas?estudio=1"', 'href="/app/perfil/equipe?estudio=1"', 'href="/app/planos?estudio=1"',
-            'studioPlanLink', 'class="studioBalance"', 'href="/app/perfil"', 'aria-label="Meu perfil"', '<span>Meu perfil</span>',
+            'studioPlanLink', 'class="studioBalance"', 'href="/app/investigacao/estudio#conta"', 'aria-label="Meu perfil"', '<span>Meu perfil</span>',
             'method="POST"', 'action="'.route('logout').'"', 'name="_token"', 'type="submit"', 'id="studioLogout"',
             'aria-label="Sair da conta"', '<span>Sair</span>', '</aside>', 'id="studioHeader"', 'id="theme"'], false);
     $pagina->assertSee('data-relogio-cota=', false)->assertSee('estudio-consumo.js');

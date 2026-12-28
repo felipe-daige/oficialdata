@@ -22,6 +22,14 @@ tags: [plataforma, design-system]
 
 - [x] 27/12/2026 | Início, Casos, Resumo, Consultas, Processos, gavetas e Admin novo adotam a família od nos controles de ação e seleção.
 
+## Minha Conta no Estúdio
+
+As cinco abas usam a navegação do Padrão do Sistema e mostram o ícone ao lado do rótulo, em uma linha que rola no celular. Os dados pessoais, a equipe e o saldo usam cartões de linhas com rótulo acima do valor. A edição usa a gaveta menor, com os campos e botões compartilhados.
+
+As etapas de depósito usam pílulas para os valores prontos, opções em cartão para a forma de pagamento e barra fixa no celular.
+
+A conversa de suporte usa os mesmos campos, botões e chips de estado nas gavetas do Estúdio e do admin. As vistas Abertos e Resolvidos usam pílulas.
+
 ### Ficha da Pessoa
 
 O cartão de identificação termina em abas de vista. As pílulas com o rótulo **Mostrar** ficam junto à busca e filtram o conteúdo da aba Ficha. **Completar Ficha** usa o botão principal, com a estimativa de cota em `.odBotaoPreco`. A cotação na gaveta confirma o consumo. No celular, o mesmo botão vai para a barra fixa e **Nova Consulta** passa para **Mais Ações**.

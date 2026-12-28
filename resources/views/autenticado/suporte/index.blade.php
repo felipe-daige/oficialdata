@@ -9,8 +9,14 @@
     $fieldClass = 'block w-full rounded border bg-white px-3 py-2.5 text-sm text-gray-900 shadow-sm outline-none transition placeholder:text-gray-400 focus:border-blue-700 focus:ring-2 focus:ring-blue-100';
 @endphp
 
+<link rel="stylesheet" href="/css/estudio-conta.css?v={{ filemtime(public_path('css/estudio-conta.css')) }}">
+<script defer src="/js/suporte-atendimentos.js?v={{ filemtime(public_path('js/suporte-atendimentos.js')) }}"></script>
 <div class="min-h-screen bg-gray-100" id="suporte-container">
     <div class="w-full px-4 py-4 sm:px-6 sm:py-8 lg:px-8">
+        <section class="mb-5 rounded bg-white p-4 text-gray-900">
+            <h2 class="mb-3 text-lg font-semibold">Seus Atendimentos</h2>
+            <div data-sup-legado data-base="{{ request()->routeIs('portal.api.*') ? '/suporte/atendimentos' : '/app/suporte/atendimentos' }}" data-inicial="{{ request()->integer('atendimento') }}"></div>
+        </section>
         {{-- A faixa dá à tela uma âncora clara e concentra o canal imediato sem competir com o formulário. --}}
         <header class="mb-5 overflow-hidden rounded" style="background-color: var(--ui-action)">
             <div class="flex flex-col gap-4 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
@@ -269,3 +275,5 @@
         </div>
     </div>
 </div>
+
+<script>window.iniciarSuporteLegado?.();</script>

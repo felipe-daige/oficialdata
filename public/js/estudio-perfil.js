@@ -98,19 +98,18 @@ export function createProfile({
                     <small class="pfKicker">${barra(92)}</small>
                     <div class="pfName"><h1>${barra("10em")}</h1></div>
                     <div class="vDocument">${barra(148)}${caixa(32)}<small>${barra(53)}</small></div>
-                    <div class="vTags">${caixa(150, 32, 9)}${caixa(84, 32, 9)}</div>
                 </div>
                 <span class="pfCompletar" aria-hidden="true">${caixa("100%", 44, 12)}</span>
                 <div class="vOptions">${caixa(40, 40, 9)}</div>
             </div>
-            <div class="pfSummary"><div class="pfSignals">${caixa(124, 32)}</div>
+            <div class="pfSummary"><div class="pfSignals">${caixa(112, 44, 9)}${caixa(160, 44, 9)}</div>
             <div class="pfMeter"><span>${barra(144)}${barra(64)}</span><progress value="0" aria-hidden="true"></progress><small>${barra(180)}</small></div></div>
             ${abas()}
             ${casos.length > 1 ? esperaCaso() : ""}</article>
             <div id="profileWait">${filtros()}
                 <div class="vLayout profile"><div class="pfPaper">
                     <article class="pfSection vSheet" data-kind="pin">
-                        <div class="vHeading"><h2>Onde Encontrar</h2><button id="pfAddressHistory" class="plain">${icon("clock")} Histórico</button></div>
+                        <div class="vHeading"><span class="pfBlockIcon">${icon("pin")}</span><h2>Onde Encontrar</h2><span class="pfSectionCount">${barra(42)}</span><button type="button" class="plain" inert>${icon("clock")} Histórico</button><button type="button" class="pfCategoria odBotao" disabled>${completarIcone}Completar</button></div>
                         ${contato("pin", "Endereços", ["12em", "5em", "7em", "8em", "6em"])}
                         ${contato("telefone", "Telefones", ["8em", "4em"])}
                         ${contato("email", "E-mails", ["15em"])}
@@ -134,8 +133,8 @@ export function createProfile({
             (dados.resumo?.idade ? `<small>${esc(dados.resumo.idade)} anos</small>` : "");
         if (pj) el.querySelector(".pfIndex").innerHTML = categorias(true);
     }
-    // O catálogo da ficha não é paginado. A primeira abertura reserva os nove grupos complementares.
-    let totalAssuntos = 9;
+    // O catálogo da ficha não é paginado. A primeira abertura reserva os dez grupos complementares.
+    let totalAssuntos = 10;
 
     function filterProfile() {
         const search = $("#pfFind");
@@ -812,7 +811,6 @@ export function createProfile({
                 <button type="button" data-copy="${esc(p.documento)}" title="Copiar sem pontuação" aria-label="Copiar ${docType}">${icon("copiar")}</button>
                 ${!conflictingBirth && d.resumo?.idade ? "<small>" + esc(d.resumo.idade) + " anos</small>" : ""}
             </div>
-            <div class="vTags">${tags.join("")}</div>
         </div>
         <div class="pfActions">
             <button type="button" id="pfCompletar" class="odBotao principal" aria-haspopup="dialog">${completarIcone}Completar Ficha<span class="odBotaoPreco" hidden></span></button>
@@ -824,7 +822,7 @@ export function createProfile({
             </div></details>
         </div></div>
         <div class="pfSummary">
-            <div class="pfSignals" aria-label="Resultados em destaque">${signals}${clear ? `<span class="odChip ok">${icon("check")}Nada Consta em ${clear}</span>` : ""}</div>
+            <div class="pfSignals" aria-label="Situação e resultados em destaque"><div class="vTags">${tags.join("")}</div>${signals}${clear ? `<span class="odChip ok">${icon("check")}Nada Consta em ${clear}</span>` : ""}</div>
             <div class="pfMeter"><span>Consultas Feitas <b>${progress} de ${presets.size}</b></span>
                 <progress max="${presets.size}" value="${progress}" aria-label="Consultas feitas"></progress>
                 <small id="pfMissing">${remaining ? "Faltam " + remaining : "Todas as consultas feitas"}.</small></div>
@@ -953,8 +951,6 @@ export function createProfile({
             if (mobile.matches) sheet.prepend(nova);
             else footer.append(nova);
             sheet.classList.toggle("odFolha", mobile.matches);
-            trigger.innerHTML = icon("more") + (mobile.matches ? "Mais Ações" : "");
-            trigger.classList.toggle("icone", !mobile.matches);
             options.open = false;
         };
         layoutActions();
@@ -988,7 +984,8 @@ export function createProfile({
                 b.setAttribute("aria-pressed", String(on));
             }
             el.scrollTop = 0;
-            actions.hidden = index !== 0;
+            // Nas outras vistas o principal é o do topo. Mais Ações continua à mão.
+            $("#pfCompletar").hidden = index !== 0;
             if (index === 3) note.focus({ preventScroll: true });
         }
         for (const b of all("#pfV4 [data-view]"))
@@ -1439,6 +1436,8 @@ export function createProfile({
                     }
                     name.title = tituloEstudio(c.nome);
                     name.textContent = tituloEstudio(c.nome);
+                    // Título, órgão e marca da linha já identificam a fonte. O nome fica só para a busca da ficha.
+                    name.hidden = true;
                     const label = esc(c.preco_label || "Consultar");
                     state.outerHTML = `<button class="offerPrice odBotao" type="button" data-consultar="${esc(key)}" aria-haspopup="dialog" title="${label}" aria-label="Consultar, ${esc(tituloEstudio(c.nome))}, ${label}">${icon("busca")}Consultar<span class="odBotaoPreco">${offerAmount(c, "", true)}</span></button>`;
                 }

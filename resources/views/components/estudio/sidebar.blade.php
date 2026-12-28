@@ -36,7 +36,7 @@
         @if (!isset($accountContext) || $accountContext->isOwner())
             <x-franquia-consumo variante="estudio" :usuario="auth()->user()->accountOwner()" />
         @endif
-        <a class="studioProfile" href="/app/perfil" aria-label="Meu perfil" title="Meu perfil">
+        <a class="studioProfile" href="/app/investigacao/estudio#conta" aria-label="Meu perfil" title="Meu perfil">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="3.75"/><path d="M4.5 20a7.5 5 0 0 1 15 0"/></svg>
             <span>Meu perfil</span>
         </a>

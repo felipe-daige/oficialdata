@@ -688,7 +688,7 @@ try {
             else await p.hover("#rail #brand");
             await p.waitForSelector("#routes .selected");
             assert.equal(await p.getAttribute("#routes .selected", "href"), "#casos");
-            assert.equal(await plan.locator(".studioPlanLink").getAttribute("href"), "/app/saldo");
+            assert.equal(await plan.locator(".studioPlanLink").getAttribute("href"), "/app/investigacao/estudio#conta/saldo");
             assert.equal(await plan.locator(".studioAvailable").innerText(), "Livres no Plano");
             // A gaveta de consulta já leu o catálogo, que informa 123 especiais livres. O selo leva as usadas.
             assert.deepEqual(await plan.locator(".studioQuota .seloApoio").allTextContents(), ["70/175", "5/8", "27/150"], `${width}px, ${theme}`);
@@ -759,7 +759,7 @@ try {
             const footer = p.locator("#rail footer");
             const profile = footer.getByRole("link", { name: "Meu perfil" });
             const logout = footer.getByRole("button", { name: "Sair da conta" });
-            assert.equal(await profile.getAttribute("href"), "/app/perfil");
+            assert.equal(await profile.getAttribute("href"), "/app/investigacao/estudio#conta");
             assert.equal(await logout.innerText(), "Sair");
             const left = await profile.boundingBox();
             const right = await logout.boundingBox();
@@ -791,7 +791,7 @@ try {
             assert.equal(await p.locator("#studioActions #pfConsult").count(), 0);
             assert.ok(await p.isVisible("#pfCompletar"));
             assert.equal(await p.locator("#caseTools").isVisible(), false);
-            assert.ok(await p.locator('.vHero summary[aria-label="Mais Ações"]').isVisible());
+            assert.ok(await p.locator('#pfV4 summary[aria-label="Mais Ações"]').isVisible());
             assert.equal(await p.getAttribute("#routes .selected", "href"), "#pessoas");
             await p.goBack();
             // O Resumo saiu da lista: abre pelo endereço, como o Quadro faz.
@@ -1585,11 +1585,12 @@ try {
         await p.locator('[data-preset=cadastro_pf] a[href="/app/consulta/lote/21?fonte=cadastro_pf"]').waitFor();
         assert.match(await p.locator("[data-preset=cadastro_pf]").innerText(), /Indisponível/);
         assert.equal(await p.locator("[data-preset=cadastro_quod] a").count(), 0);
-        await p.locator('[data-preset=protestos] button[data-consultar=protestos]').waitFor();
+        // Fonte fora do ar vai para o bloco fechado, sem ação de compra.
+        await p.locator('.pfOffline [data-preset=protestos] .pfAvailability:text("Fora do Ar")').waitFor({ state: "attached" });
         await p.locator('[data-preset=tjsp_eproc_distribuicao_primeiro_grau] button[data-consultar=tjsp_eproc_distribuicao_primeiro_grau]').waitFor();
         assert.deepEqual(await p.locator(".vTags [data-falta]").evaluateAll(bs => bs.map(b => [b.innerText.trim(), b.ariaLabel])), [
             ["Situação do CPF", "Situação Não Consultada. Consultar Situação do CPF"], ["Óbito", "Óbito Não Informado. Consultar Óbito"]]);
-        assert.equal(await p.locator(".pfIdentity .vTags button[data-check]").count(), 2);
+        assert.equal(await p.locator(".pfSummary .vTags button[data-check]").count(), 2);
         assert.equal(await p.locator(".vTags svg").count(), 2);
         await p.click('[data-check="cadastro"]');
         await p.locator(".gaveta [data-resultado=cadastro_pf]").waitFor();
@@ -1618,7 +1619,7 @@ try {
         for (const theme of ["light", "dark"]) {
             const sizes = await p.locator(".pfPaper .offerPrice:visible").evaluateAll((buttons) =>
                 buttons.map((b) => [b.offsetHeight, b.offsetWidth, b.scrollWidth <= b.clientWidth + 1]));
-            assert.ok(sizes.every(([h, w, fits]) => h === (width <= 820 ? 44 : 40) && w === sizes[0][1] && fits), JSON.stringify(sizes));
+            assert.ok(sizes.every(([h, w, fits]) => h === (width <= 720 ? 48 : 44) && w === sizes[0][1] && fits), JSON.stringify(sizes));
             const x = (await p.locator(".pfData:visible").first().boundingBox()).x;
             for (const source of await p.locator(".offerInfo:visible").all())
                 assert.ok(Math.abs((await source.boundingBox()).x - x) < 1);
