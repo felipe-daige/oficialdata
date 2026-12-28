@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 28/12/2026 | [Topo do Estúdio sem trilha no celular](plataforma/sidebar.md#navegação-do-estúdio).
 - [x] 28/12/2026 | [Pessoas agrupadas por quem trouxe e origem no topo da Ficha](produtos/investigacao/README.md#pessoas).
 - [x] 27/12/2026 | [Atendimentos no Suporte e no admin](produtos/investigacao/README.md#minha-conta).
 - [x] 27/12/2026 | [Saldo e depósito em gaveta no Estúdio](produtos/payments.md#saldo-no-estúdio).

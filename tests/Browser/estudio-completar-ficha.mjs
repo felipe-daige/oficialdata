@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
-import { componentes, separadoresVisiveis } from "./estudio-componentes.mjs";
+import { componentes, separadoresVisiveis, justificar } from "./estudio-componentes.mjs";
 import { amostras } from "./estudio-amostras.mjs";
 
 // Completar Ficha: o botão da ficha, os atalhos de marcação, o cartório à parte,
@@ -100,7 +100,10 @@ async function cenario(width) {
     const pressionado = async nome => {
         assert.deepEqual(await g.locator('.atalhosCompletar [aria-pressed="true"]').allInnerTexts(), nome ? [nome] : []);
     };
+    const editar = () => g.locator("#editarPedido").click();
+    // Com o motivo já escolhido, Continuar cota a seleção nova em Justificar.
     const cotado = async (cotacao, rotulo) => {
+        if (await enviar.innerText() === "Continuar") await enviar.click();
         await g.locator("#sendOrder:enabled").waitFor();
         assert.deepEqual(erros, []);
         assert.equal(chaves(cotacoes.at(-1).fontes), chaves(fontesDe(cotacao)));
@@ -190,7 +193,7 @@ async function cenario(width) {
         assert.equal(cotacoes.length, 0);
         await capturar("01-categoria");
         sim.categoria = true;
-        await g.locator(".mt button", { hasText: "Cobrança de Dívida" }).click();
+        await justificar(g);
         await page.waitForTimeout(100);
         for (let i = 0; i < 100 && !cotacoes.length; i++) await page.waitForTimeout(50);
         assert.equal(chaves(cotacoes.at(-1).fontes), chaves(dividas.map(([chave]) => chave)));
@@ -219,13 +222,18 @@ async function cenario(width) {
         assert.equal(await linha("imoveisSP").locator(".apoio").innerText(), width === 390 ? "Cartório de Campinas" : "Pelo endereço de Campinas");
         assert.equal(await linha("imoveisPR").locator(".apoio").innerText(), width === 390 ? "Cartório de Curitiba" : "Pelo endereço de Curitiba");
         // O motivo vem antes do preço. Sem ele não há cotação.
+        assert.equal(await enviar.innerText(), "Continuar");
+        await enviar.click();
         assert.equal(await enviar.innerText(), "Escolha o Motivo");
         assert.ok(await enviar.isDisabled());
         assert.equal(cotacoes.length, 0);
-        await g.locator(".mt button", { hasText: "Cobrança de Dívida" }).click();
+        assert.equal(await g.locator("#resumoPedido b").innerText(), "6 Fontes");
+        await justificar(g);
         await cotado(completar, /^Consultar 6 Fontes, R\$\s3,90$/);
         // A barra fina da cota da escolha, com as usadas depois deste pedido (24/12/2026).
         assert.match(await g.locator(".precoConsumoTopo").innerText(), /^Consultas Depois Desta\n\d+ de 25 Usadas$/);
+        await capturar("02-justificar");
+        await editar();
         assert.match(await linha("processos").locator(".pr").innerText(), /R\$\s3,90/);
         assert.match(await linha("dividas").locator(".pr").innerText(), /^Na Cota\n\d+\/25\nno Mês$/);
         assert.equal(await linha("dividas").locator(".pr[data-cota]").count(), 1);
@@ -239,6 +247,7 @@ async function cenario(width) {
         await marcadas("vinculos", "dividas", "credito");
         await pressionado("Só na Cota");
         await cotado(completarCota, /^Consultar 5 Fontes pela Cota$/);
+        await editar();
         await capturar("03-so-na-cota");
 
         await atalho("Nenhum").click();
@@ -260,14 +269,16 @@ async function cenario(width) {
         await marcadas("vinculos", "processos", "dividas", "credito");
         await pressionado("Tudo que Falta");
         await cotado(completar, /^Consultar 6 Fontes, R\$\s3,90$/);
+        await editar();
 
         // Uma UF de cartório por pedido. A UF escolhida vale para o pedido inteiro.
         await linha("imoveisSP").click();
         await cotado(completarCartorio, /^Consultar 7 Fontes, R\$\s15,52$/);
         assert.equal(cotacoes.at(-1).dados_pf[0].uf, "SP");
+        assert.equal((await linha("imoveisSP").locator(".pr").textContent()).replace(/\s/g, ""), "R$11,62");
+        await editar();
         assert.ok(await g.locator('label[for="alvo-0-uf"]').isHidden());
         // A outra UF continua com o próprio preço. Ela troca o cartório, não soma.
-        assert.match(await linha("imoveisSP").locator(".pr").innerText(), /^R\$\s11,62$/);
         assert.match(await linha("imoveisPR").locator(".pr").innerText(), /^A Partir de R\$\s11,62$/);
         await linha("imoveisPR").scrollIntoViewIfNeeded();
         await capturar("04-cartorio-marcado");
@@ -283,8 +294,8 @@ async function cenario(width) {
         await pressionado("Tudo que Falta");
         await atalho("Tudo que Falta").click();
         await marcadas("vinculos", "processos", "dividas", "credito", "imoveisSP");
-        await cotado(completarCartorio, /^Consultar 7 Fontes, R\$\s15,52$/);
         assert.equal(await linha("dividas").locator(".apoio").innerText(), width === 390 ? "Protestos e PGFN" : "Protestos, PGFN e PGE-SP");
+        await cotado(completarCartorio, /^Consultar 7 Fontes, R\$\s15,52$/);
         await capturar("04-com-cartorio");
 
         assert.equal(pedidos.length, 0);
@@ -332,12 +343,18 @@ async function cenario(width) {
         await page.click("#pfCompletar");
         await cotado(completar, /^Consultar 6 Fontes, R\$\s3,90$/);
         assert.equal(await g.locator("#motivoCaso b").innerText(), "Cobrança de Dívida");
-        assert.ok(await g.locator(".mt").isHidden());
+        assert.ok(await g.locator("#justificar").isHidden());
+        assert.equal(await g.locator(".etapas li").count(), 3);
         await g.locator("#trocarMotivo").click();
+        assert.equal(await g.locator(".etapas li").count(), 4);
         assert.equal(await enviar.innerText(), "Escolha o Motivo");
         assert.ok(await enviar.isDisabled());
-        await g.locator(".mt button", { hasText: "Outro" }).click();
+        await justificar(g, "Outro");
         assert.equal(await enviar.innerText(), "Escreva o Motivo");
+        // Desistir da troca devolve o motivo do caso e a barra de três etapas.
+        await g.locator('[data-a="back"]').click();
+        assert.ok(await g.locator("#motivoCaso").isVisible());
+        assert.equal(await g.locator(".etapas li").count(), 3);
         await g.locator('[data-a="close"]').click();
         assert.equal(pedidos.length, 1);
         assert.deepEqual(erros, []);

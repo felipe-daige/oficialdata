@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
-import { componentes, conferirGaveta, escaparGaveta } from "./estudio-componentes.mjs";
+import { componentes, conferirGaveta, escaparGaveta, justificar } from "./estudio-componentes.mjs";
 import { amostras } from "./estudio-amostras.mjs";
 
 // As amostras são da worktree. Nenhuma rota, nem mesmo a de execução, sai do Playwright.
@@ -181,11 +181,11 @@ async function cenario(width) {
             const ativas = g.locator('.op[aria-pressed="true"]');
             assert.deepEqual(await ativas.evaluateAll(btns => btns.map(b => b.dataset.fonte)), marcadas);
             assert.equal(await g.locator(".op[aria-pressed=true]:is(:disabled,[hidden])").count(), 0);
-            assert.ok(await g.locator("#sendOrder").isDisabled());
+            assert.equal(await g.locator("#justificar").isVisible(), false);
         }
     };
     const cotar = async () => {
-        await g.getByRole("button", { name: "Análise de Risco" }).click();
+        await justificar(g, "Análise de Risco");
         await g.locator("#sendOrder:enabled").waitFor();
         assert.equal(await g.locator("#erroPedido").isVisible(), false);
         return cotacoes.at(-1);
@@ -274,8 +274,9 @@ async function cenario(width) {
     await conferir(pf, [cadin]);
     assert.match(await g.locator("h2").innerText(), /CADIN/);
     assert.equal(await g.locator(".kick").innerText(), catalogo(pf).find(f => f.chave === cadin).esfera);
-    assert.ok(await g.locator(".op .pr").isHidden());
-    assert.match(await g.locator("#sendOrder").innerText(), /Consultar, R\$\s2,99/);
+    assert.match(await g.locator(".op .pr").innerText(), /R\$\s2,99/);
+    assert.match(await g.locator(".precoDados").innerText(), /R\$\s2,99/);
+    assert.equal(await g.locator("#sendOrder").innerText(), "Continuar");
     await g.locator('[data-a="back"]').click();
     await conferirGaveta(page, "Todas as Fontes", null, "largo");
     assert.equal(await g.locator("#find").inputValue(), "CADIN");
@@ -570,12 +571,11 @@ async function cenario(width) {
         assert.deepEqual(chegadas.map(c => c.leitura).sort(), ["alvos", "catalogo", "ficha"]);
         assert.ok(Math.max(...chegadas.map(c => c.t)) < Math.min(...respondidas.map(r => r.t)),
             "Uma leitura esperou outra " + JSON.stringify({ chegadas, respondidas }));
-        await g.getByRole("button", { name: "Análise de Risco" }).click();
+        await justificar(g, "Análise de Risco");
         await g.locator(".pe .precoDados dd[data-conferindo]").first().waitFor();
         assert.ok(await g.locator("#sendOrder").isDisabled());
         assert.equal(await g.locator("#sendOrder").innerText(), "Conferindo Valor…");
         assert.equal(await g.locator(".pe .precoFaixa").getAttribute("aria-busy"), "true");
-        assert.equal(await g.locator('.op[aria-pressed="true"] .pr[data-conferindo]').count(), 1);
         await captura("08-preco-chegando", tema);
         await g.locator("#sendOrder:enabled").waitFor();
         assert.equal(await g.locator("[data-conferindo]").count(), 0);

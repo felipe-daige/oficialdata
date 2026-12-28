@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
-import { componentes } from "./estudio-componentes.mjs";
+import { componentes, justificar } from "./estudio-componentes.mjs";
 import { amostras } from "./estudio-amostras.mjs";
 
 const dados = amostras();
@@ -243,12 +243,11 @@ async function cenario(width, falhaNacional = false) {
             assert.equal(await bloco.locator(".apoio").innerText(), "Motivo do Caso");
             assert.equal(cotacoes.at(-1).finalidade_sensivel, motivos[0]);
             assert.deepEqual(cotacoes.at(-1).fontes, [nacional]);
-            assert.ok(await g.locator(".mt").isHidden());
+            assert.ok(await g.locator("#justificar").isHidden());
             await captura("04-motivo-do-caso", tema);
             await bloco.getByRole("button", { name: "Trocar" }).click();
             assert.ok(await enviar.isDisabled());
-            assert.ok(await g.locator(".mt button").first().evaluate(b => b === document.activeElement));
-            await g.locator(".mt button").nth(2).click();
+            await justificar(g, motivos[2]);
             await g.locator("#sendOrder:enabled").waitFor();
             assert.equal(cotacoes.at(-1).finalidade_sensivel, motivos[2]);
             await fechar();
@@ -290,9 +289,9 @@ async function cenario(width, falhaNacional = false) {
         await abrir();
         await fechar();
         await divida.click();
-        await g.locator(".mt").waitFor();
+        await g.locator("#sendOrder:enabled", { hasText: "Continuar" }).waitFor();
         assert.equal(await bloco.count(), 0);
-        assert.ok(await enviar.isDisabled());
+        assert.equal(await g.locator(".etapas li").count(), 4);
         await fechar();
         assert.equal(pedidos.length, 0);
         assert.deepEqual(erros, []);

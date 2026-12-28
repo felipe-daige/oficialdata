@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { mkdirSync, readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
-import { componentes, conferirCaixa, conferirCor } from "./estudio-componentes.mjs";
+import { componentes, conferirCaixa, conferirCor, justificar } from "./estudio-componentes.mjs";
 import { amostras } from "./estudio-amostras.mjs";
 
 const dados = amostras();
@@ -92,7 +92,27 @@ async function conferirEscolher({ p, width, height, sim, gaveta, motivo, sair, c
         assert.equal(await nota(), "Consultas Depois Desta\n71 de 175 Usadas");
         assert.match(await enviar.innerText(), /^Consultar as 2, R\$\s19,90$/);
         assert.equal((await situacao.innerText()).match(/R\$\s19,90/g).length, 2, "Gasto Agora e botão");
+        // Justificar resume a escolha. Voltar preserva o motivo, os dados e a seleção.
+        assert.deepEqual(await gaveta.locator(".etapas li").allInnerTexts(), ["Escolher", "Justificar", "Consultando", "Resultado"]);
+        assert.equal(await gaveta.locator(".gavetaAviso").textContent(), "Etapa 2 de 4, Justificar");
+        assert.equal(await gaveta.locator("#resumoPedido b").innerText(), "2 Consultas");
+        assert.ok(await gaveta.locator("#options").isHidden());
+        const alturas = await gaveta.locator(".motivosConsulta button").evaluateAll(bs => bs.map(b => b.offsetHeight));
+        assert.equal(new Set(alturas).size, 1, "Motivos da mesma altura " + alturas);
         await registrar(tema, "07-pe-cota");
+        const enviadas = cotacoes.length;
+        await gaveta.locator('[data-a="back"]').click();
+        assert.equal(await gaveta.locator('[aria-current="step"]').innerText(), "Escolher");
+        assert.ok(await gaveta.locator("#justificar").isHidden());
+        assert.equal(await gaveta.locator('.op[aria-pressed="true"]').count(), 2);
+        assert.equal(await enviar.innerText(), "Continuar");
+        await registrar(tema, "07-escolher");
+        await enviar.click();
+        assert.equal(await gaveta.locator('.motivosConsulta [aria-pressed="true"]').getAttribute("data-motivo"), "Cobrança de Dívida");
+        await gaveta.locator("#sendOrder:enabled").waitFor();
+        assert.equal(cotacoes.length, enviadas + 1);
+        await gaveta.locator("#editarPedido").click();
+        assert.equal(await enviar.innerText(), "Continuar");
         await sair();
 
         sim.cotas = { [nacional]: {
@@ -101,7 +121,9 @@ async function conferirEscolher({ p, width, height, sim, gaveta, motivo, sair, c
         } };
         sim.cotacao = { ...dados.precos[nacional], saldo_disponivel_reais: 48.2 };
         await abrir([nacional], "processos");
+        await enviar.click();
         assert.ok(await enviar.isDisabled(), "A cota cheia não dispensa o motivo");
+        assert.equal(await enviar.innerText(), "Escolha o Motivo");
         await motivo();
         await gaveta.locator("#sendOrder:enabled").waitFor();
         assert.equal(await situacao.locator(".precoAviso strong").innerText(), "A cota de hoje acabou");
@@ -152,7 +174,6 @@ async function conferirEscolher({ p, width, height, sim, gaveta, motivo, sair, c
         assert.equal(await mae.inputValue(), "Helena Teles");
         assert.deepEqual(await campos.locator(".daFicha:visible").allTextContents(), ["Da Ficha", "Da Ficha"]);
         assert.match(await campos.innerText(), /Guardamos na ficha para a próxima vez\./);
-        await motivo();
         const data = campos.locator("#alvo-0-birthdate");
         await data.focus();
         assert.equal(await enviar.innerText(), "Preencha a Data para Continuar");
@@ -165,9 +186,11 @@ async function conferirEscolher({ p, width, height, sim, gaveta, motivo, sair, c
         assert.equal(await campos.locator(".daFicha:visible").count(), 2);
         assert.equal(cotacoes.length, antes);
         await data.fill("1985-10-10");
+        await motivo();
         await gaveta.locator("#sendOrder:enabled").waitFor();
         assert.equal(cotacoes.at(-1).dados_pf[0].nome_mae, "Helena Teles");
         assert.equal(cotacoes.at(-1).dados_pf[0].birthdate, "1985-10-10");
+        await gaveta.locator("#editarPedido").click();
         await data.fill("");
         assert.ok(await enviar.isDisabled());
         await sair();
@@ -295,7 +318,7 @@ async function cenario(width) {
         await p.locator("dialog.gaveta .corpo").waitFor({ state: "detached" });
         assert.equal(await gaveta.count(), 0);
     };
-    const motivo = () => gaveta.locator(".mt button").first().click();
+    const motivo = () => justificar(gaveta);
     const conferir = async () => {
         assert.equal(await p.locator("dialog[open]").count(), 1);
         assert.equal(await gaveta.evaluate(d => d.scrollWidth <= d.clientWidth + 1 &&
@@ -341,7 +364,10 @@ async function cenario(width) {
         await selecionar(botao);
         assert.equal(await gaveta.locator("h2").innerText(), titulo);
         assert.deepEqual(await selecionadas(), chaves, botao);
-        assert.equal(await gaveta.locator("#sendOrder").isDisabled(), true);
+        // Falta o motivo, não os dados: só a UF dos bens e o nascimento da Certidão Federal seguram o botão.
+        assert.equal(await gaveta.locator("#sendOrder").innerText(), {
+            "goal:1": "Preencha o Estado da Consulta para Continuar", "goal:5": "Preencha a Data para Continuar",
+        }[botao] || "Continuar");
         assert.match(await gaveta.locator(".pessoaEscolhida").innerText(), /Marina Teles Andrade/);
         await conferir();
         if (botao === "goal:0") {
@@ -440,19 +466,18 @@ async function cenario(width) {
     await inicio();
     for (const lote of ["zero", "localizar"]) {
         await selecionar("goal:4");
-        assert.ok(await gaveta.locator("#descobrir").isDisabled());
         assert.match(await gaveta.locator("#rodapeDescoberta .rodapePreco #descobrir").innerText(), /9,90/);
-        await motivo();
-        if (lote === "zero") {
-            const antes = pedidos.length;
-            sim.cotacao = { ...dados.precos[quod], custo_total_reais: 8.9 };
-            await gaveta.locator("#descobrir").click();
-            await gaveta.getByText(/O preço mudou/).waitFor();
-            assert.match(await gaveta.locator("#descobrir").innerText(), /8,90/);
-            assert.equal(pedidos.length, antes);
-        }
-        sim.lote = lote;
+        const antes = pedidos.length;
+        // O preço novo aparece no botão de Justificar antes de qualquer envio.
+        if (lote === "zero") sim.cotacao = { ...dados.precos[quod], custo_total_reais: 8.9 };
         await gaveta.locator("#descobrir").click();
+        assert.equal(await gaveta.locator("#resumoPedido b").innerText(), "1 Consulta");
+        await motivo();
+        await gaveta.locator("#sendOrder:enabled").waitFor();
+        assert.match(await gaveta.locator("#sendOrder").innerText(), lote === "zero" ? /^Descobrir o Estado, R\$\s8,90$/ : /^Descobrir o Estado, R\$\s9,90$/);
+        assert.equal(pedidos.length, antes);
+        sim.lote = lote;
+        await gaveta.locator("#sendOrder").click();
         if (lote === "zero") {
             await gaveta.getByText("A Quod não trouxe um endereço com estado.").waitFor();
             await gaveta.locator("#manual").click();
@@ -466,7 +491,8 @@ async function cenario(width) {
         if (lote === "zero") assert.equal(pedidos.at(-1).total_confirmado, 8.9);
         delete sim.cotacao;
         assert.equal(pedidos.at(-1).finalidade_sensivel, "Cobrança de Dívida");
-        assert.equal(await gaveta.locator(".mt [aria-pressed=true]").count(), 1);
+        assert.equal(await gaveta.locator("#motivoCaso").innerText(), "Motivo da Consulta\nCobrança de Dívida\nTrocar");
+        assert.equal(await gaveta.locator(".etapas li").count(), 3);
         await conferir();
         await sair();
     }

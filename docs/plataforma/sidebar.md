@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-12-24
+atualizado: 2026-12-28
 owner: Felipe / Claude
 tags: [plataforma, sidebar]
 ---
@@ -8,6 +8,8 @@ tags: [plataforma, sidebar]
 ## Navegação do produto
 
 ### Navegação do Estúdio
+
+- [x] 28/12/2026 | Até 820 px o topo não mostra a trilha (**Início › Consultas**): fica só o título da tela. Ficha, Quadro, Histórico e demais telas internas mantêm a seta de voltar, com 44 px. O Início continua no menu.
 
 - [x] 24/12/2026 | O resumo do plano ocupa 8 px a menos na abertura do menu em celulares com altura intermediária. Em 390 × 844, os 12 links cabem com alvos de toque de 44 px.
 

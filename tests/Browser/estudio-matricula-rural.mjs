@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
 import { amostras } from "./estudio-amostras.mjs";
-import { componentes, conferirCaixa, separadoresVisiveis } from "./estudio-componentes.mjs";
+import { componentes, conferirCaixa, justificar, separadoresVisiveis } from "./estudio-componentes.mjs";
 
 const dados = amostras();
 const base = "/app/investigacao/estudio";
@@ -224,23 +224,27 @@ async function testarRural(opcoes) {
         const sigef = fonte("sigef_parcelas");
         const campo = chave => g.locator("#alvo-0-" + chave);
         const enviar = g.locator("#sendOrder:enabled");
+        const editar = () => g.locator("#editarPedido").click();
+        const cotar = async () => {
+            await enviar.filter({ hasText: "Continuar" }).click();
+            await enviar.filter({ hasText: "Consultar" }).waitFor();
+        };
         await sigef.getByText("Pelo CPF da Dona").waitFor();
-        await g.getByText("Análise de Risco", { exact: true }).click();
+        await conferir("rural-escolher");
+        await justificar(g, "Análise de Risco");
         await enviar.waitFor();
-        assert.ok(await sigef.locator(".pr").isHidden());
         assert.equal(await enviar.innerText(), "Consultar pela Cota");
         assert.deepEqual((await g.locator(".pe .precoDados dd").allInnerTexts()).map(t => t.replace(/\s/g, " ")), ["R$ 0,00"]);
         assert.deepEqual(mock.cotacoes.at(-1).fontes, ["sigef_parcelas"]);
-        await conferir("rural-escolher");
+        await editar();
         await g.getByText("Pelo Código do Imóvel").click();
         assert.equal(await sigef.getAttribute("aria-pressed"), "false");
         await campo("car").fill(entrada.car);
-        await enviar.waitFor();
-        assert.ok(await fonte("car_imovel").locator(".pr").isHidden());
+        await cotar();
         assert.match(await enviar.innerText(), /0,50/);
         assert.deepEqual(mock.cotacoes.at(-1).fontes, ["car_imovel"]);
+        await editar();
         await fonte("car_demonstrativo").click();
-        await enviar.waitFor();
         await fonte("sncr_ccir").click();
         assert.equal(await enviar.count(), 0);
         await campo("codigo_imovel").fill(entrada.codigo_imovel);
@@ -248,7 +252,10 @@ async function testarRural(opcoes) {
         assert.equal(await campo("municipio_sede").inputValue(), "");
         assert.equal(await enviar.count(), 0);
         await campo("municipio_sede").fill(entrada.municipio_sede);
-        await enviar.waitFor();
+        await g.locator("#porCodigo").evaluate(el => el.scrollIntoView({ block: "start", behavior: "instant" }));
+        assert.ok(await g.locator("#porCodigo .pr").isHidden());
+        await conferir("rural-codigo");
+        await cotar();
         assert.equal(mock.pedidos.length, 0);
         // O cenário usa saldo para os dois produtos CAR e o CCIR da revenda.
         const cotacao = rural.cotacoes[mock.cotacoes.at(-1).fontes.join(",")];
@@ -259,9 +266,7 @@ async function testarRural(opcoes) {
             ? /^Volta em \d+ h \d+ min \(00:00\)$/ : /^Volta em \d\d:\d\d:\d\d \(00:00\)$/);
         const reais = cotacao.custo_total_reais.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
         assert.equal((await enviar.innerText()).replace(/\s/g, ""), "Consultaras3peloSaldo," + reais.replace(/\s/g, ""));
-        assert.ok(await g.locator("#porCodigo .pr").isHidden());
-        await g.locator("#porCodigo").evaluate(el => el.scrollIntoView({ block: "start", behavior: "instant" }));
-        await conferir("rural-codigo");
+        await conferir("rural-justificar");
         assert.ok(mock.ponte.length > 0 && mock.ponte.every(r => r.previa));
         await enviar.click();
         await g.getByText("CCIR Na Fila").waitFor();
@@ -321,7 +326,7 @@ async function testarParcelas(opcoes) {
         await codigo.waitFor();
         assert.equal(await codigo.inputValue(), entrada.parcela_codigo);
         assert.equal(await codigo.isEditable(), false);
-        await g.getByText("Análise de Risco", { exact: true }).click();
+        await justificar(g, "Análise de Risco");
         await g.locator("#sendOrder:enabled").waitFor();
         assert.deepEqual(mock.cotacoes.at(-1).fontes, ["sigef_detalhes_parcela"]);
         assert.ok(mock.ponte.length > 0 && mock.ponte.every(r => r.previa && r.caso_id === casoId));

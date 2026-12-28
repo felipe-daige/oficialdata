@@ -3,6 +3,7 @@
 // O catálogo vive numa árvore isolada. O pedido fica fora dela para continuar entre abas.
 (() => {
   const passos = ["Escolher", "Consultando", "Resultado"];
+  const passo = p => `<li><span class="tr"><i></i></span>${p}</li>`;
   const folha = matchMedia("(max-width: 760px)");
   const calmo = matchMedia("(prefers-reduced-motion: reduce)");
   let sequencia = 0;
@@ -23,16 +24,31 @@
       return () => gatilho?.isConnected || !acao ? gatilho :
         raiz.querySelector((grupo ? "#" + grupo + " " : "") + `[data-a="${CSS.escape(acao)}"]`);
     }
+    // Justificar só entra na barra quando o pedido precisa do motivo. As outras etapas mantêm os números.
+    function justificar(sim) {
+      const lista = buscar(".etapas");
+      if ((lista.children.length > passos.length) === !!sim) return;
+      if (sim) lista.firstElementChild.insertAdjacentHTML("afterend", passo("Justificar"));
+      else lista.children[1].remove();
+    }
+    // n: 0 a 2 pela lista de passos, ou "justificar".
     function etapa(n) {
       if (el.dataset.tamanho !== "largo") n = null;
       const lista = buscar(".etapas");
-      lista.hidden = !passos[n];
-      [...lista.children].forEach((item, i) => {
-        item.classList.toggle("feito", i < n || n === 2);
-        if (i === n) item.setAttribute("aria-current", "step");
+      const itens = [...lista.children];
+      const atual = n === "justificar" ? 1 : n > 0 ? n + itens.length - passos.length : n;
+      lista.hidden = !itens[atual];
+      itens.forEach((item, i) => {
+        item.classList.toggle("feito", i < atual || atual === itens.length - 1);
+        if (i === atual) item.setAttribute("aria-current", "step");
         else item.removeAttribute("aria-current");
       });
-      buscar(".gavetaAviso").textContent = passos[n] ? `Etapa ${n + 1} de 3, ${passos[n]}` : "";
+      buscar(".gavetaAviso").textContent = itens[atual] ? `Etapa ${atual + 1} de ${itens.length}, ${itens[atual].textContent}` : "";
+    }
+    function voltarPara(acao) {
+      const botao = buscar('[data-a="back"]');
+      botao.hidden = !acao;
+      botao.onclick = (e) => { e.stopPropagation(); acao?.(); };
     }
     const esperando = () => !!buscar(".corpo [data-espera]");
     function corpo(node) {
@@ -58,10 +74,10 @@
       corpo(conteudo);
       pe(rodape);
       etapa(n);
-      if (n > 0) buscar('[data-a="back"]').hidden = true;
+      if (n > 0) voltarPara(null);
       buscar("h2").focus({ preventScroll: true });
     }
-    function abrir({ titulo, apoio, selo, etapa: n = null, corpo: conteudo, pe: rodape, voltar,
+    function abrir({ titulo, apoio, selo, etapa: n = null, corpo: conteudo, pe: rodape, voltar, comMotivo = false,
       tamanho = "largo", espera = false, aoLado = destino, modo = aoLado ? "preso" : "flutuante", origem }) {
       // A tela pronta entra na gaveta que já mostrava a espera dela: o selo, o título e os botões ficam.
       const continua = el.open && !saida && esperando();
@@ -88,7 +104,7 @@
           <button type="button" class="round" aria-label="Fechar Painel" data-a="close">×</button>
         </div>
         <ol class="etapas" aria-label="Etapas da Consulta">
-          ${passos.map(p => '<li><span class="tr"><i></i></span>' + p + '</li>').join("")}
+          ${passos.map(passo).join("")}
         </ol>
         <span class="gavetaAviso" aria-live="polite" aria-atomic="true"></span>
         <div class="corpo dbody"></div><div class="pe dfoot"></div>`;
@@ -102,9 +118,8 @@
       if (selo) marca.append(selo);
       else if (espera) marca.innerHTML = esqueletoEstudio.caixa("100%", "100%", 16);
       if (marca.innerHTML !== buscar(".selo").innerHTML) buscar(".selo").replaceChildren(...marca.childNodes);
-      const anterior = buscar('[data-a="back"]');
-      anterior.hidden = !voltar;
-      anterior.onclick = (e) => { e.stopPropagation(); voltar?.(); };
+      voltarPara(voltar);
+      justificar(comMotivo);
       buscar('[data-a="close"]').onclick = (e) => { e.stopPropagation(); fechar(); };
       if (!el.open) {
         if (coluna) el.show();
@@ -226,7 +241,7 @@
       arrasto = null;
       el.style.removeProperty("--arrasto");
     });
-    const painel = { el, abrir, esperar, vigente, falhar, chegar, atualizar, apoio, etapa, corpo, pe, fechar, fixar, dispensar };
+    const painel = { el, abrir, esperar, vigente, falhar, chegar, atualizar, apoio, etapa, justificar, voltarPara, corpo, pe, fechar, fixar, dispensar };
     return painel;
   }
   window.EstudioGaveta = { criar, ...criar() };

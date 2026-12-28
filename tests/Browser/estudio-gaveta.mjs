@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
-import { componentes } from "./estudio-componentes.mjs";
+import { componentes, justificar } from "./estudio-componentes.mjs";
 import { amostras } from "./estudio-amostras.mjs";
 
 // Só o design system pode definir a paleta. As telas consomem os tokens com reserva.
@@ -211,14 +211,14 @@ try {
     assert.equal(await painel.evaluate(el => el.getAnimations({ subtree: true }).length), 0);
     await p.fill("#sp", "11987654321");
     assert.equal(await subtitulo(), paraTelefone);
-    assert.ok(await enviar.isDisabled());
-    await p.getByRole("button", { name: "Outro", exact: true }).click();
+    assert.equal(await enviar.innerText(), "Continuar");
+    await justificar(painel, "Outro");
     await p.fill("#why", "curto");
     assert.ok(await enviar.isDisabled());
-    await p.click(".mt button:nth-child(3)");
+    await justificar(painel, "Análise de Risco");
     await p.waitForTimeout(420);
     assert.equal(cotacoes.length, 1);
-    await p.click(".mt button:last-child");
+    await justificar(painel, "Outro");
     await p.fill("#why", "Conferir contrato em aberto");
     await p.waitForSelector("#sendOrder:enabled");
     primeira.resolve();
@@ -275,15 +275,17 @@ try {
     await p.click('#bottom [data-a="review"]');
     await painel.locator(".op").first().waitFor();
     assert.equal(await subtitulo(), "Para Pessoa Sintética");
-    await p.click(".mt button:first-child");
     assert.ok(await enviar.isDisabled());
     await p.click(".op:nth-child(2)");
     assert.ok(!(await p.locator("#alvo-0-birthdate").isVisible()));
+    await justificar(painel);
     await p.waitForSelector("#sendOrder:enabled");
     assert.equal(cotacoes.at(-1).dados_pf[0].birthdate, undefined);
+    await p.click("#editarPedido");
     await p.click(".op:nth-child(2)");
     await p.fill("#alvo-0-birthdate", "1985-10-10");
     await p.selectOption("#alvo-0-genero", "FEMININO");
+    await enviar.click();
     await p.waitForSelector("#sendOrder:enabled");
     assert.equal(await painel.locator("#marcadas").count(), 0);
     assert.deepEqual(await painel.locator(".precoDados dt").allTextContents(), ["Consultas", "Gasto Agora"]);
@@ -347,7 +349,7 @@ try {
     cotar = json => json(cotacaoTelefone(8, "outro"));
     executar = json => json({ success: false, pedido_recusado_sem_execucao: true, message: "O valor mudou." }, 422);
     await telefone();
-    await p.click(".mt button:first-child");
+    await justificar(painel);
     await confirmar();
     await p.waitForSelector("#erroPedido:visible");
     assert.equal(await salvo(chave), null);
@@ -370,8 +372,9 @@ try {
     // A descoberta por nome responde diretamente, fora dos lotes.
     await p.click('[data-a="special:3"]');
     await p.fill("#sp", "Pessoa Sintética");
-    assert.match(await enviar.innerText(), /2,50/);
-    await p.click(".mt button:nth-child(2)");
+    assert.match(await painel.locator(".precoDados").innerText(), /2,50/);
+    await justificar(painel, "Localizar Parte de Processo");
+    await enviar.filter({ hasText: "2,50" }).waitFor();
     executar = json => json({ success: true, candidatos: [{ nome: "<em>Teste</em>", documento: pessoa.documento }] });
     await confirmar();
     await p.waitForSelector("#concluir");
@@ -386,7 +389,7 @@ try {
     const iniciar = async (id, resposta, ids = [id]) => {
         await abrir();
         await telefone();
-        await p.click(".mt button:first-child");
+        await justificar(painel);
         await avancar(300);
         executar = json => json({ ...lote(id), redirect_url: lote(id).redirect_url + "?origem=teste", lote_ids: ids });
         status = resposta;
