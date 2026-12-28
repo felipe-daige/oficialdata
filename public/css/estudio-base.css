@@ -540,8 +540,8 @@ a:is(.odBotao, .odLink):active { transform: scale(.97); }
     max-width: 100%;
 }
 .odAbas { gap: 2px; border-bottom: 1px solid var(--edge); }
-.odAba, .odPilula { flex: none; font-weight: 400; }
 .odBotao[aria-disabled=true] { opacity: .55; cursor: not-allowed; }
+.odAba, .odPilula { flex: none; white-space: nowrap; font-weight: 500; }
 .odAba {
     position: relative;
     min-height: 52px;
@@ -553,7 +553,7 @@ a:is(.odBotao, .odLink):active { transform: scale(.97); }
     background: transparent;
 }
 .odAba:hover { background: transparent; color: var(--blue); }
-.odAba:is([aria-current=page], [aria-selected=true]) { color: var(--blue); font-weight: 500; }
+.odAba:is([aria-current=page], [aria-selected=true]) { color: var(--blue); font-weight: 600; }
 .odAba::after {
     content: "";
     position: absolute;
@@ -567,7 +567,7 @@ a:is(.odBotao, .odLink):active { transform: scale(.97); }
 .odAba:is([aria-current=page], [aria-selected=true])::after { transform: none; }
 .odPilulasRotulo { color: var(--sub); font: var(--od-apoio); }
 .odPilula { padding: 0 16px; border-radius: 999px; }
-.odPilula:is([aria-pressed=true], [aria-current=true]) { color: var(--blue); background: var(--pale); border-color: var(--blue); font-weight: 500; }
+.odPilula:is([aria-pressed=true], [aria-current=true]) { color: var(--blue); background: var(--icone-bloco-fundo); border-color: var(--blue); font-weight: 600; }
 :is(.odPilula, .odAba):focus-visible { outline-offset: -3px; }
 .odOpcao { justify-content: flex-start; min-height: 64px; padding: 12px 14px; gap: 12px; border-radius: 14px; font: var(--od-dado); }
 .odOpcao > :first-child:where(svg, .odOpcaoIcone) {
@@ -636,6 +636,23 @@ a:is(.odBotao, .odLink):active { transform: scale(.97); }
 .odFolha[open] { animation: odSubir var(--mov-lento) var(--mov-curva); }
 .odFolha > :is(button, a) { width: 100%; justify-content: flex-start; min-height: 56px; padding: 0 20px; border-top: 1px solid var(--edge); border-radius: 0; font: var(--od-dado); }
 .odFolha svg { color: var(--icone); }
+.odFolha > h2 {
+    margin: 0;
+    padding: 0 20px 10px;
+    font: var(--od-bloco);
+    touch-action: none;
+    cursor: grab;
+    user-select: none;
+}
+.odFolha > h2::before {
+    content: "";
+    display: block;
+    width: 40px;
+    height: 5px;
+    margin: 0 auto 14px;
+    background: var(--edge);
+    border-radius: 3px;
+}
 @keyframes odSubir { from { transform: translateY(100%); } }
 @media (max-width: 720px) {
     :root {
@@ -657,7 +674,10 @@ a:is(.odBotao, .odLink):active { transform: scale(.97); }
         box-shadow: 0 -6px 16px #0e1a2b12;
     }
     .odBarraCelular .principal { flex: 1; padding-inline: 8px; }
-    .odAba { flex: 1 0 auto; flex-direction: column; padding: 8px 6px; gap: 4px; font-size: 14px; }
+    .odAba { padding-inline: 10px; font-size: 14px; }
+    .odAbas.colunas { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+    .odAbas.colunas .odAba { flex-direction: column; gap: 4px; padding: 8px 0; }
+    .odAbas.colunas .odContador { position: absolute; top: 2px; right: 2px; }
 }
 @media (prefers-reduced-motion: reduce) {
     :root { --mov-rapido: 0ms; --mov-medio: 0ms; --mov-lento: 0ms; --mov-saida: 0ms; }

@@ -12,12 +12,12 @@ tags: [plataforma, design-system]
 | Uso | Contrato |
 |---|---|
 | Ações | `.odBotao` secundário, `.principal` para a ação principal, `.perigo` para remoção confirmada, `.icone` com nome acessível e `.odLink` com seta. Preço em `.odBotaoPreco` após o texto. Altura mínima 44 px, 48 px até 720 px, raio 12 px, borda 1,5 px. |
-| Troca de vista | `nav.odAbas > a.odAba` com ícone e `aria-current="page"` na atual. Traço de 3 px. Em um tablist use `aria-selected`. |
+| Troca de vista | `nav.odAbas > a.odAba` com ícone e `aria-current="page"` na atual. Traço de 3 px. Em um tablist use `aria-selected`. No celular, ícones à esquerda e rolagem horizontal. A Ficha usa `.odAbas.colunas` com colunas iguais, ícones acima e contador no canto. |
 | Filtro ou valor | `.odPilulas > button.odPilula`, seleção por `aria-pressed`, com `.odPilulasRotulo` para Mostrar. Ícone para tipos. |
 | Escolha e entrada | `.odOpcao` com role radio em radiogroup e `button.odChave` com role switch usam `aria-checked`. `.odCampo` aceita `aria-invalid`. O controlador da tela atualiza os atributos e trata o teclado. |
 | Estado e origem | `.odChip` com `ok`, `atencao`, `erro` ou `neutro`. `.odContador` indica novidade. Use `.odLogo` com `--logo` (32 px por padrão) para a marca oficial em branco nos dois temas. Reaproveite a marca da fonte em `orgaos.por_fonte`, com miniatura quando disponível. |
-| Celular | `.odBarraCelular` fixa com a ação principal e Mais Ações. Reserve espaço ao fim do conteúdo. Abra `dialog.odFolha` por `showModal()` e feche com `close()` ou Escape. |
-| Letras | Archivo. Tela `--studio-title` 28/22, `--od-numero` 32/28, `--od-bloco` 18, `--od-dado` e `--od-texto` 16, `--od-apoio` 14 px. Pesos 400, 600 e 700, com 500 na aba e pílula escolhidas. |
+| Celular | `.odBarraCelular` fixa com a ação principal e Mais Ações. Reserve espaço ao fim do conteúdo. Use `dialog.odFolha[closedby="any"]` com `h2` Mais Ações. Abra por `showModal()`. Escape, toque no véu ou arraste de 48 px para baixo pelo título fecham a folha. |
+| Letras | Archivo. Tela `--studio-title` 28/22, `--od-numero` 32/28, `--od-bloco` 18, `--od-dado` e `--od-texto` 16, `--od-apoio` 14 px. Pesos 400, 600 e 700, com 500 na aba e pílula em repouso e 600 nas escolhidas. |
 | Movimento | `--mov-rapido` 120 ms para toque, `--mov-medio` 200 ms para seleção, `--mov-lento` 280 ms para entrada, `--mov-saida` 180 ms e `--mov-curva`. Durações zeradas com movimento reduzido. |
 
 - [x] 27/12/2026 | Início, Casos, Resumo, Consultas, Processos, gavetas e Admin novo adotam a família od nos controles de ação e seleção.
