@@ -1,11 +1,20 @@
 ---
 status: concluido
-atualizado: 2026-12-24
+atualizado: 2026-12-27
 owner: Claude
 tags: [plataforma, schema, banco, referencia]
 ---
 
 # Mapa do schema — toda tabela, seu dono e onde está documentada
+
+## Atendimentos de Suporte
+
+| Tabela | Modelo | Conteúdo |
+|---|---|---|
+| suporte_atendimentos | SuporteAtendimento | Número, solicitante, titular da conta, consulta opcional e estado |
+| suporte_mensagens | SuporteMensagem | Conversa, autor, direção e referência a anexo privado |
+
+- [x] 27/12/2026 | A migration de resultados de consultas instala as duas tabelas. Em bancos existentes, aplique [suporte_atendimentos.sql](../../database/sql/suporte_atendimentos.sql) antes de publicar o código.
 
 ## Instalação limpa
 

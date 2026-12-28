@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 27/12/2026 | [Atendimentos no Suporte e no admin](produtos/investigacao/README.md#minha-conta).
 - [x] 27/12/2026 | [Saldo e depósito em gaveta no Estúdio](produtos/payments.md#saldo-no-estúdio).
 - [x] 27/12/2026 | [Perfil e abas da conta no Estúdio](produtos/investigacao/README.md#minha-conta).
 - [x] 27/12/2026 | [Componentes compartilhados e Suporte no topo do Estúdio](plataforma/design-system/README.md#padrão-do-sistema-no-estúdio).

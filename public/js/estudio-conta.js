@@ -29,7 +29,7 @@
         return '<nav class="odAbas" aria-label="Minha Conta">' + [
             ["Perfil", "identidade", "#conta"], ["Saldo", "wallet", "#conta/saldo"],
             ["Planos", "star", "/app/planos?estudio=1"], ["Equipe", "users", "/app/perfil/equipe?estudio=1"],
-            ["Suporte", "suporte", "/app/suporte"],
+            ["Suporte", "suporte", "#conta/suporte"],
         ].map(([nome, svg, url]) => `<a class="odAba" href="${url}" ${ativa === nome ? 'aria-current="page"' : ""}>${icone(svg)}${nome}</a>`).join("") + "</nav>";
     }
     const bloco = (svg, titulo, linhas, extra = "") => `<section class="contaBloco"><h2><i>${icone(svg)}</i>${titulo}${extra}</h2>${linhas}</section>`;
@@ -127,6 +127,7 @@
         const raiz = document.createElement("div");
         raiz.className = "contaStudio";
         el.replaceChildren(raiz);
+        if (aba === "suporte") return window.estudioSuporte(raiz, { abas, bloco, icone, acao, atual, link });
         if (aba === "saldo") return window.estudioSaldo(raiz, { esc, atual, abas, acao, pedir, dinheiro, icone, bloco, link });
         const tema = document.querySelector("#theme");
         function sincronizar() {

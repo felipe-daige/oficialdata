@@ -1,0 +1,114 @@
+import { execFileSync } from "node:child_process";
+import assert from "node:assert/strict";
+import { readFileSync, mkdirSync } from "node:fs";
+import { chromium } from "./Admin/playwright.mjs";
+import { componentes } from "./estudio-componentes.mjs";
+
+const pasta = ".trabalho/prints";
+mkdirSync(pasta, { recursive: true });
+const studio = componentes(readFileSync("resources/views/autenticado/investigacao/estudio.blade.php", "utf8"))
+    .replace(/{{.*?}}/g, "teste").replace('data-respondemos="teste"', 'data-respondemos="1"');
+const admin = execFileSync("scripts/agente/container", ["php", "-r", String.raw`require "vendor/autoload.php";
+$app = require "bootstrap/app.php";
+$app->make(\Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+\Illuminate\Support\Facades\Http::preventStrayRequests();
+\Illuminate\Support\Facades\DB::beginTransaction();
+try {
+    $usuario = \App\Models\User::factory()->create(["is_admin" => true]);
+    \App\Models\SuporteAtendimento::create(["user_id" => $usuario->id, "titular_id" => $usuario->id,
+        "categoria" => "duvida", "assunto" => "Matrícula de Campinas", "status" => "em_andamento"]);
+    \Illuminate\Support\Facades\Auth::setUser($usuario);
+    $request = \Illuminate\Http\Request::create("http://estudio.test/app/admin?fila=atendimentos");
+    $resposta = $app->make(\Illuminate\Contracts\Http\Kernel::class)->handle($request);
+    if ($resposta->getStatusCode() !== 200) throw new \RuntimeException("Hoje HTTP ".$resposta->getStatusCode());
+    echo $resposta->getContent();
+} finally {
+    \Illuminate\Support\Facades\DB::rollBack();
+}`], { encoding:"utf8" });
+const ticket = {
+    id:1047, assunto:"Matrícula de Campinas", data:"23/12/2026", status:"respondemos",
+    mensagens:[
+        {equipe:false, texto:"A matrícula veio sem a última página.", hora:"23/12/2026 10:12"},
+        {equipe:true, texto:"Pode enviar o arquivo que recebeu?", hora:"23/12/2026 10:30"},
+    ],
+};
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+try {
+    for (const width of [1440, 390]) {
+        const p = await browser.newPage({ viewport:{width,height:width === 390 ? 844 : 900} });
+        p.setDefaultTimeout(5000);
+        const erros = [];
+        p.on("pageerror", e => erros.push(e.message));
+        let estado;
+        await p.route("**/*", route => {
+            const url = new URL(route.request().url());
+            const path = url.pathname;
+            if (/^\/(css|js|images|build|binary_files)\//.test(path)) return route.fulfill({path:"public"+path});
+            if (path.endsWith("/estudio")) return route.fulfill({contentType:"text/html",body:studio});
+            if (path === "/app/admin") return route.fulfill({contentType:"text/html",body:admin});
+            if (/\/atendimentos$/.test(path)) return route.fulfill({json:{
+                itens:(url.searchParams.get("resolvidos") === "1") === (estado === "resolvido") ? [{...ticket,status:estado}] : [],
+                pagina:1,ultima:1,respondemos:Number(estado === "respondemos"),
+                email:"suporte@oficialdata.com.br", whatsapp:"https://wa.me/551151042175",
+            }});
+            if (path.endsWith("/resolver")) estado = "resolvido";
+            if (path.endsWith("/respostas")) estado = "respondemos";
+            if (/\/atendimentos\/\d+/.test(path)) return route.fulfill({json:{
+                ...ticket,status:estado,consulta:947,
+                ficha:path.includes("/admin/") ? "/app/admin/clientes/7" : null,
+                consulta_url:path.includes("/admin/") ? "/app/admin/consultas?lote=947" : null,
+            }});
+            return route.fulfill({status:404,json:{}});
+        });
+        const foto = async (nome, tema) => {
+            await p.evaluate(() => document.fonts.ready);
+            assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+            await p.screenshot({path:pasta+"/"+nome+"-"+width+"-"+tema+".png",animations:"disabled"});
+        };
+        for (const tema of ["claro", "escuro"]) {
+            estado = "respondemos";
+            await p.goto("http://estudio.test/app/investigacao/estudio#conta/suporte");
+            await p.evaluate(escuro => { if (document.body.classList.contains("dark") !== escuro) document.querySelector("#theme").click(); }, tema === "escuro");
+            await p.getByText(ticket.assunto, {exact:true}).waitFor();
+            assert.equal(await p.locator("#studioSuporte").isVisible(), false);
+            await foto("suporte", tema);
+            if (width === 390) {
+                await p.getByRole("button",{name:"Mais Ações"}).click();
+                await foto("suporte-mais", tema);
+                await p.keyboard.press("Escape");
+            }
+            await p.getByRole("button",{name:"Abrir Atendimento",exact:true}).click();
+            await p.getByLabel("Assunto").waitFor();
+            await foto("suporte-abrir", tema);
+            await p.keyboard.press("Escape");
+            await p.locator("dialog[open]").waitFor({state:"hidden"});
+            await p.getByRole("button",{name:/Ver Atendimento/}).click();
+            await p.getByRole("button",{name:"Enviar Resposta"}).waitFor();
+            await foto("suporte-conversa", tema);
+            await p.getByRole("button",{name:"Marcar Resolvido"}).click();
+            await p.locator("dialog").getByText("Resolvido",{exact:true}).waitFor();
+            await p.keyboard.press("Escape");
+            await p.locator("dialog[open]").waitFor({state:"hidden"});
+            await p.getByRole("button",{name:"Resolvidos",exact:true}).click();
+            await p.locator("#suporteLista").getByText("Resolvido",{exact:true}).waitFor();
+            await foto("suporte-resolvidos", tema);
+
+            estado = "em_andamento";
+            await p.goto("http://estudio.test/app/admin?fila=atendimentos");
+            await p.evaluate(escuro => {
+                if (document.body.classList.contains("dark") !== escuro) document.querySelector("[data-tema]").click();
+            }, tema === "escuro");
+            await p.getByRole("button",{name:/Ver Atendimento/}).click();
+            await p.getByRole("link",{name:"Abrir Ficha da Conta"}).waitFor();
+            assert.equal(await p.getByRole("link",{name:"Consulta #947"}).count(), 1);
+            await foto("admin-atendimento", tema);
+            await p.getByLabel("Mensagem").fill("Confira o documento anexado.");
+            await p.getByRole("button",{name:"Enviar Resposta"}).click();
+            await p.locator("dialog[open]").getByText("Aguardando Cliente",{exact:true}).waitFor();
+        }
+        assert.deepEqual(erros, []);
+        await p.close();
+    }
+} finally {
+    await browser.close();
+}

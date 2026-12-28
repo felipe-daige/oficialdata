@@ -9,6 +9,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Minha Conta
 
+- [x] 27/12/2026 | Suporte mostra os atendimentos em aberto e resolvidos, com conversa e anexos privados. O contador do topo usa as respostas que aguardam a pessoa.
+
 - [x] 27/12/2026 | Perfil no rodapé do Estúdio, com abas da conta, confirmações registradas, cota e aparelhos ativos. Sair dos Outros exige senha e usa o driver de sessão em banco.
 
 ## Início

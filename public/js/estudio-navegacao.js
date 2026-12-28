@@ -121,6 +121,17 @@ window.navegacaoEstudio ??= (onThemeChange) => {
         $("#studioActions").innerHTML = actions;
         fitPath();
     }
+    const contadorSuporte = $("#studioSuporte [data-respondemos]");
+    if (contadorSuporte) {
+        const atualizar = quantidade => {
+            const total = Number(quantidade) || 0;
+            contadorSuporte.hidden = total < 1;
+            contadorSuporte.textContent = total;
+            contadorSuporte.parentElement.setAttribute("aria-label", total ? "Suporte, " + total + " aguardando você" : "Suporte");
+        };
+        atualizar(contadorSuporte.dataset.respondemos);
+        window.addEventListener("estudio:suporte", evento => atualizar(evento.detail));
+    }
     const theme = $("#theme");
     function applyTheme(dark) {
         document.body.classList.toggle("dark", dark);

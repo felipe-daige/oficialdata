@@ -131,7 +131,7 @@ class HojeController extends Controller
             'duplicados' => $duplicados,
             'itens' => $itens,
             'integracoes' => $integracoes,
-            'gavetaAberta' => $detalhes ? 'detalhes-fila' : (is_string($pedida) && isset($porChave[$pedida]) ? 'fila-'.$pedida : null),
+            'gavetaAberta' => $detalhes ? 'detalhes-fila' : (is_string($pedida) && ($pedida === 'atendimentos' || isset($porChave[$pedida])) ? 'fila-'.$pedida : null),
         ]);
     }
 

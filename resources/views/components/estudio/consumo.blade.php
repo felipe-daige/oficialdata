@@ -25,7 +25,7 @@
 <section @class(['studioPlan', 'studioPlanLow' => $baixas]) data-saldo="{{ $saldo }}"
          @if ($gratis) data-gratis-livres="{{ $gratis['livres'] }}" data-gratis-limite="{{ $gratis['limite'] }}" @endif
          data-consumo="/app/investigacao/estudio/consultas?modo=consumo" aria-label="Consumo do Plano">
-    <a class="studioPlanLink" href="/app/saldo" aria-label="{{ $descricao }}">
+    <a class="studioPlanLink" href="/app/investigacao/estudio#conta/saldo" aria-label="{{ $descricao }}">
         @if ($limite)
             <svg class="studioRing" viewBox="0 0 44 44" aria-hidden="true">
                 <circle cx="22" cy="22" r="19" />

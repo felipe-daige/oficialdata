@@ -68,6 +68,13 @@ Route::domain(Marca::dominioApi())->name('portal.api.')->group(function () {
             Route::post('/recarga-automatica/valores', [RecargaController::class, 'editarValores'])->name('recarga.valores');
         });
         Route::get('/suporte', [PortalApiController::class, 'suporte'])->name('suporte');
+        Route::prefix('suporte/atendimentos')->name('atendimentos.')->controller(\App\Http\Controllers\Dashboard\AtendimentoController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/{atendimento}', 'show')->whereNumber('atendimento')->name('show');
+            Route::post('/{atendimento}/respostas', 'responder')->whereNumber('atendimento')->middleware('throttle:20,1')->name('responder');
+            Route::post('/{atendimento}/resolver', 'resolver')->whereNumber('atendimento')->name('resolver');
+            Route::get('/{atendimento}/anexos/{mensagem}', 'anexo')->whereNumber(['atendimento', 'mensagem'])->name('anexo');
+        });
         Route::post('/suporte', [PortalApiController::class, 'enviarSuporte'])->middleware('throttle:5,10')->name('suporte.store');
         Route::get('/webhook', [PortalApiController::class, 'webhook'])->name('webhook');
         Route::post('/webhook', [ApiTokenController::class, 'webhook'])->name('webhook.store');

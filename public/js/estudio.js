@@ -814,9 +814,10 @@
         profile?.leave();
         if (saving) await saving;
         if (turn !== ticket) return;
-        if (window.EstudioGaveta.el.querySelector(".contaForm")) window.EstudioGaveta.dispensar();
+        if (window.EstudioGaveta.el.querySelector(".contaForm, .suportePainel")) window.EstudioGaveta.dispensar();
+        if (name !== "conta" || id !== "suporte") window.origemSuporte = location.pathname + "#" + name;
         if (name === "conta") {
-            setHeader(id === "saldo" ? "Saldo" : "Perfil", { back: { label: "Minha Conta", href: "#conta" } });
+            setHeader(id === "saldo" ? "Saldo" : id === "suporte" ? "Suporte" : "Perfil", { back: { label: "Minha Conta", href: "#conta" } });
             return window.estudioConta(el, escapeHtml, () => turn === ticket, id, objective);
         }
         if (!legacy) {

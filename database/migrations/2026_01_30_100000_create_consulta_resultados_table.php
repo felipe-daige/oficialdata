@@ -400,10 +400,36 @@ return new class extends Migration
             $table->unique(['account_id', 'endpoint', 'chave']);
             $table->index('expira_em');
         });
+
+        Schema::create('suporte_atendimentos', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
+            $table->foreignId('titular_id')->constrained('users')->cascadeOnDelete();
+            $table->foreignId('consulta_lote_id')->nullable()->constrained('consulta_lotes')->nullOnDelete();
+            $table->string('categoria', 32);
+            $table->string('assunto', 150);
+            $table->string('status', 24)->default('em_andamento');
+            $table->timestamps();
+            $table->index(['user_id', 'status', 'id']);
+            $table->index(['status', 'id']);
+        });
+        Schema::create('suporte_mensagens', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('atendimento_id')->constrained('suporte_atendimentos')->cascadeOnDelete();
+            $table->foreignId('autor_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->boolean('equipe')->default(false);
+            $table->text('texto');
+            $table->string('anexo')->nullable();
+            $table->string('anexo_nome')->nullable();
+            $table->timestamps();
+            $table->index(['atendimento_id', 'id']);
+        });
     }
 
     public function down(): void
     {
+        Schema::dropIfExists('suporte_mensagens');
+        Schema::dropIfExists('suporte_atendimentos');
         Schema::dropIfExists('api_idempotencias');
         Schema::dropIfExists('sollos_faturamento_diario');
         Schema::dropIfExists('integracao_statuses');

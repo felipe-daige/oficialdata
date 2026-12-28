@@ -44,7 +44,7 @@ window.estudioSaldo = async function (raiz, { esc, atual, abas, acao, pedir, din
                 '</b></div>') + '<div class="contaFim">' + planejado() + '</div>'),
             '</div></div>',
             '<div class="odBarraCelular">' + botao(icone("more") + " Mais Ações", "data-mais") + depositar + '</div>',
-            '<dialog class="odFolha" aria-label="Mais Ações">' + botao("Fechar", "data-fechar") + planejado() + link("Ver Extrato Completo", "/app/saldo") + '</dialog>',
+            '<dialog class="odFolha" aria-label="Mais Ações" closedby="any"><h2>Mais Ações</h2>' + botao("Fechar", "data-fechar") + planejado() + link("Ver Extrato Completo", "/app/saldo") + '</dialog>',
         ].join("");
         extrato(d.extrato);
     }

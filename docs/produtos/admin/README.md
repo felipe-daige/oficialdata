@@ -9,6 +9,8 @@ tags: [produtos, admin]
 
 ## Admin novo (do zero)
 
+- [x] 27/12/2026 | A fila Atendimentos em Hoje abre a conversa para responder, baixar anexo, marcar resolvido e acessar a conta ou consulta ligada.
+
 O painel em /app/admin atende ao ator com permissão de administrador. As sete abas usam o layout de resources/views/admin e o menu App\Support\Admin\MenuAdmin. As ações em gaveta passam pelas rotas de escrita e pelas validações do domínio. As permissões de WhatsApp, Clientes novos, Funil e Materiais comerciais são avaliadas por perfil em NavegacaoComunicacao.
 
 | Aba | Endereço | Operação |

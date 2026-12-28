@@ -67,7 +67,7 @@ try {
     });
     await page.goto("http://estudio.test/");
     await page.evaluate(() => document.fonts.ready);
-    assert.equal(await page.locator("#studioSuporte").getAttribute("href"), "/app/suporte");
+    assert.equal(await page.locator("#studioSuporte").getAttribute("href"), "/app/investigacao/estudio#conta/suporte");
     for (const width of [1440, 390]) {
         const celular = width === 390;
         await page.setViewportSize({ width, height: celular ? 844 : 900 });

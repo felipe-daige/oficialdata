@@ -59,6 +59,19 @@ class FilaHoje
             }
         }
 
+        $atendimentos = \App\Models\SuporteAtendimento::where('status', \App\Models\SuporteAtendimento::EM_ANDAMENTO)->count();
+        if ($atendimentos > 0) {
+            $linhas[] = [
+                'chave' => 'atendimentos',
+                'rotulo' => 'Atendimentos',
+                'detalhe' => 'Conversas aguardando resposta da equipe',
+                'quantidade' => $atendimentos,
+                'bloqueante' => false,
+                'tipo' => null,
+                'rota' => route('app.admin.index', ['fila' => 'atendimentos']),
+            ];
+        }
+
         $contagens = $this->console->contagens();
         foreach (self::SO_NO_CONSOLE as $tipo => [$detalhe, $bloqueante]) {
             $quantidade = (int) ($contagens[$tipo] ?? 0);
