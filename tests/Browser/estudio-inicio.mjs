@@ -356,7 +356,8 @@ try {
             await p.click("#quick .odBotao.principal");
             assert.equal(await p.locator("dialog.gaveta[open] #findPerson").inputValue(), "Marina");
             await p.keyboard.press("Escape");
-            await p.locator("dialog[open]").waitFor({ state: "detached" });
+            // Vazia, a gaveta já devolveu o foco. Antes disso, limpar o campo disputa o foco com ela.
+            await p.locator("dialog.gaveta:not(:empty)").waitFor({ state: "detached" });
 
             // Voltar a e Continuar abrem o caso. Com algo digitado, Voltar a dá lugar à leitura da busca.
             await p.fill("#target", "");

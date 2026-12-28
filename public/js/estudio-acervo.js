@@ -661,6 +661,11 @@ window.estudioAcervo = function ({
         dialogState = { el: gaveta.el, mode, step: 0, query: "", type: "", page: 1, seq: 0, ...extra };
         return dialogState;
     }
+    function arte(html) {
+        const molde = document.createElement("template");
+        molde.innerHTML = html;
+        return molde.content;
+    }
     function panel(d, title, content, foot = "", intro = "", steps = false) {
         const corpo = document.createElement("div");
         corpo.innerHTML = (steps ? '<div class="dsteps">' + stages.map((v, i) =>
@@ -669,13 +674,11 @@ window.estudioAcervo = function ({
         const pe = document.createElement("div");
         pe.className = "acoesAcervo";
         pe.innerHTML = foot;
-        const selo = document.createElement("template");
-        selo.innerHTML = intro || icon(d.mode === "clue" ? "rede" : d.mode === "fees" ? "report" : "pessoa");
         const voltar = d.step === 2 ? () => review(d) : d.step === 1 ? () => pickPerson(d) : d.voltar;
         d.el.classList.add("drawer");
         gaveta.abrir({
             titulo: title, apoio: d.mode === "property" ? previa[1] : "",
-            corpo, pe, selo: selo.content, tamanho: steps ? "largo" : "menor", voltar,
+            corpo, pe, selo: arte(intro || icon(d.mode === "clue" ? "rede" : d.mode === "fees" ? "report" : "pessoa")), tamanho: steps ? "largo" : "menor", voltar,
         });
     }
     function anotarConsulta(pessoaId, texto) {
@@ -747,30 +750,25 @@ window.estudioAcervo = function ({
             renderFees(d);
         }
         if (fees) return exibir(fees);
-        renderFees(d, true);
-        const alvo = d.el.querySelector(".corpo");
-        await esqueletoEstudio.aguardar(alvo, api("/emolumentos"), {
-            nome: "Emolumentos", atual: () => d === dialogState && d.el.open,
-            pronto: exibir,
-            erro(error) {
-                alvo.querySelector(".fees").remove();
-                const aviso = alvo.querySelector(".derr");
-                aviso.textContent = error.message;
-                aviso.insertAdjacentHTML("afterend", action("fees:0", "Tentar novamente"));
-            },
-        });
+        d.el.classList.add("drawer");
+        const espera = gaveta.esperar({ nome: "Emolumentos", titulo: previa[0], selo: arte(drawings[0]), tamanho: "menor" });
+        try {
+            const valores = await api("/emolumentos");
+            if (d === dialogState && gaveta.vigente(espera)) exibir(valores);
+        } catch (error) {
+            if (d === dialogState) gaveta.falhar(espera, error.message, propertyPanel);
+        }
     }
     // A Pesquisa Prévia: o emolumento de referência do estado antes de escolher a Ficha.
-    function renderFees(d, espera = false) {
-        const valor = espera ? null : fees[d.uf].previa;
-        const { barra, caixa } = esqueletoEstudio;
-        const estados = Object.keys(fees || {}).map((v) => `<option ${v === d.uf ? "selected" : ""}>${esc(v)}</option>`).join("");
+    function renderFees(d) {
+        const valor = fees[d.uf].previa;
+        const estados = Object.keys(fees).map((v) => `<option ${v === d.uf ? "selected" : ""}>${esc(v)}</option>`).join("");
         panel(
             d,
             previa[0],
-            `<div class="fees${espera ? " es-taxas" : ""}"${espera ? " data-espera" : ""}><p>Localize matrículas que mencionam um CPF ou CNPJ no estado escolhido.</p>
- <div class="feegrid"><label>Estado${espera ? caixa("100%", 46) : `<select id="uf">${estados}</select>`}</label></div>
- <div class="amount"><span>Pesquisa Prévia ${espera ? barra(20) : esc(d.uf)}</span><b>${espera ? barra(78) : Number(valor) > 0 ? Number(valor).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "Sem referência"}</b></div>
+            `<div class="fees"><p>Localize matrículas que mencionam um CPF ou CNPJ no estado escolhido.</p>
+ <div class="feegrid"><label>Estado<select id="uf">${estados}</select></label></div>
+ <div class="amount"><span>Pesquisa Prévia ${esc(d.uf)}</span><b>${Number(valor) > 0 ? Number(valor).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "Sem referência"}</b></div>
  <p>ONR / RI Digital. O valor final depende do cartório e do plano. Confira antes de confirmar.</p></div>`,
             action("close", "Fechar") + action("property", "Escolher Ficha", "primary"),
             drawings[0],
@@ -883,7 +881,7 @@ window.estudioAcervo = function ({
         }
         d.p = p;
         d.step = 1;
-        flowPanel(d, target(d) + esqueletoEstudio.naGaveta("Catálogo", `<div class="esOpcoes" aria-hidden="true"><div class="esOpcao">${esqueletoEstudio.caixa(40, 30, 8)}<span class="es-texto">${esqueletoEstudio.barra(168, 15)}${esqueletoEstudio.barra(196, 12)}</span>${esqueletoEstudio.barra(64, 15)}</div></div>`), action("swap", "Voltar"));
+        flowPanel(d, target(d) + esqueletoEstudio.naGaveta("Catálogo"), action("swap", "Voltar"));
         const catalog = await api("/catalogo/" + p.id);
         if (d !== dialogState || d.step !== 1 || d.p !== p) return;
         d.items = catalog.filter((c) =>
@@ -1165,7 +1163,7 @@ window.estudioAcervo = function ({
             d.page = 1;
             d.rows = null;
             d.seq++;
-            $("#pickList").innerHTML = empty("Buscando…");
+            $("#pickList").innerHTML = esqueletoEstudio.fichas();
             $(".dpages").innerHTML = "";
             clearTimeout(d.delay);
             d.delay = setTimeout(() => {
