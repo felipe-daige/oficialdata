@@ -43,7 +43,7 @@
     overflow: hidden;
     background: radial-gradient(var(--dot) 1.2px, transparent 1.2px) 0 0 / 18px 18px var(--bg);
 }
-.qBar, .qFilters, .qLegend, .qZoom {
+.qBar, .qLegend, .qZoom {
     display: flex;
     align-items: center;
 }
@@ -53,14 +53,14 @@
     gap: 12px;
     z-index: 2;
 }
-.qFilters, .qZoom, .qBar #browseNodes {
+.qZoom, .qBar #browseNodes {
     border-radius: 11px;
     background: var(--paper);
     box-shadow: var(--q-shadow);
     border: 1px solid var(--edge);
     padding: 3px;
 }
-.qBar button {
+.qBar button:not(.odPilula) {
     padding: 0 12px;
     min-height: 32px;
     color: var(--sub);
@@ -69,8 +69,7 @@
     border-radius: 8px;
     white-space: nowrap;
 }
-.qFilters span { color: var(--hint); }
-.qBar button[aria-pressed="true"], .qBar button:hover, .qBar #browseNodes:hover {
+.qBar button:not(.odPilula):hover, .qBar #browseNodes:hover {
     background: var(--pale);
     color: var(--blue);
 }
@@ -121,12 +120,11 @@
 }
 @container (width < 755px) {
     .qBar { gap: 6px; inset-inline: 8px; }
-    .qFilters button { padding: 0 6px; }
     .qZoom { position: absolute; right: 0; top: 48px; }
 }
 #viewport {
     position: absolute;
-    inset: 60px 0 0;
+    inset: 68px 0 0;
     touch-action: none;
     cursor: grab;
     overflow: hidden;
@@ -488,7 +486,6 @@
 .board .qDetails .catalogTools { position: static; }
 
 .qLegend i:nth-child(3) { border-top: 2px dashed var(--dot); margin-left: 5px; }
-.qFilters button { padding-inline: 10px; }
 #qOffersError { position: absolute; bottom: 10px; left: 10px; }
 #world > svg .offer { stroke: var(--dot); stroke-width: 2; stroke-dasharray: 5 6; }
 #world > svg .offer.busy { stroke: var(--blue); stroke-width: 2.2; stroke-dasharray: 7 7; }
@@ -575,7 +572,6 @@
     .board .qZoom, .board .qLegend, #world > svg { display: none; }
     .qBar .qFilters { flex: 1 0 100%; order: 1; }
     .qBar #addCaseTarget { flex: 1; min-height: 44px; }
-    .qBar .qFilters button { padding: 0 5px; flex: auto; min-height: 38px; }
     .qBar #browseNodes { width: 44px; height: 44px; }
     #viewport {
         position: relative;
@@ -684,7 +680,6 @@
 }
 @media (max-width: 360px) {
     .board .qBar { gap: 5px; padding-inline: 7px; }
-    .qBar .qFilters button { gap: 4px; padding-inline: 3px; letter-spacing: -.025em; }
     .qDetails .qRow { gap: 6px; padding-inline: 8px; }
     .qRow .qPrice { padding-inline: 6px; }
     .qDetails .qOffers .qArt { display: none; }

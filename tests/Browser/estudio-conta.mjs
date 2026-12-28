@@ -185,6 +185,21 @@ try {
             .replace(/\s/g," "), "R$ 32,50 livres de R$ 50,00");
         await limite();
         assert.equal(await p.getByRole("link", {name:/Depositar|Ver Cotas/}).count(), 0);
+        await p.locator(".contaPessoa").getByText("Membro da conta desde").waitFor();
+        // Quem não é titular nem gestor não vê o que o servidor recusa.
+        await p.evaluate(() => { Object.assign(document.body.dataset, { titular:"0", gestor:"0" }); location.hash = "#conta/saldo"; });
+        await p.locator(".saldoHero").waitFor();
+        await p.evaluate(() => { location.hash = "#conta"; });
+        await p.locator(".contaPessoa").waitFor();
+        assert.deepEqual((await p.locator(".odAbas .odAba").allInnerTexts()).map(t => t.trim()), ["Perfil","Saldo","Suporte"]);
+        assert.equal(await p.locator('#content a[href*="/app/planos"], #content a[href*="/app/perfil/equipe"], #content a[href="/app/minha-empresa"]').count(), 0);
+        for (const tema of ["claro","escuro"]) {
+            if (tema === "escuro") await p.click("#theme");
+            await p.evaluate(() => Promise.allSettled(document.getAnimations().filter(a => a.effect.getTiming().iterations !== Infinity).map(a => a.finished)));
+            assert.equal(await p.locator("#content").evaluate(el => el.scrollWidth <= el.clientWidth),true);
+            await p.screenshot({path:pasta+"/perfil-membro-"+width+"-"+tema+".png"});
+        }
+        await p.click("#theme");
         await p.goto("http://estudio.test/app/investigacao/estudio#conta/saldo/depositar");
         await p.locator(".saldoHero").waitFor();
         await limite();

@@ -79,12 +79,12 @@
             conteudo: `<section class="relPedir"><h2>Pedir um Relatório</h2><div class="relCards">${cartoes}</div></section>
                 <section id="pedidos" class="relMeus"><div class="relMeusTopo"><h2>Meus Pedidos</h2>
                 <div class="relBusca">${busca("Nome, CPF ou CNPJ")}</div></div>
-                <nav class="relChips"><a aria-current="page">Todos</a><a>Em Andamento</a><a>Prontos</a><a>Com Apontamentos</a></nav>
+                <nav class="odPilulas"><a class="odPilula" aria-current="true">Todos</a><a class="odPilula">Em Andamento</a><a class="odPilula">Prontos</a><a class="odPilula">Com Apontamentos</a></nav>
                 <div class="relPedidos">${pedidos}</div>${pagina(n)}</section>`,
         };
     }
-    const filtros = (itens, documento = false) => `<div class="flex" id="chips">${itens.map(([id, texto], j) =>
-        `<button aria-pressed="${j === 0}">${icone(id)}${texto}${documento ? `<strong>${barra(16)}</strong>` : barra(16)}</button>`).join("")}</div>`;
+    const filtros = itens => `<div class="odPilulas" id="chips">${itens.map(([id, texto], j) =>
+        `<button class="odPilula" aria-pressed="${j === 0}">${icone(id)}${texto} ${barra(16)}</button>`).join("")}</div>`;
     function documentos(n) {
         const itens = linhas(n("itens", 20), j => `<div class="entry">
             <button class="open">${caixa(42)}<span class="file-name"><b>${nome(j)}</b></span></button>
@@ -96,7 +96,7 @@
                 <div><b>${barra(73)}</b> usados de ${barra(56)}</div><div class="track"></div>`),
             conteudo: `<form class="flex" id="bar"><div class="search"><input type="search" id="q" placeholder="Buscar documentos">
                 <button>${icone("busca")}<span class="pc">Buscar</span></button></div>
-                ${filtros([["folder", "Todos"], ["certificate", "Comprovantes"], ["list", "Relatórios"], ["upload", "Enviados"]], true)}
+                ${filtros([["folder", "Todos"], ["certificate", "Comprovantes"], ["list", "Relatórios"], ["upload", "Enviados"]])}
                 </form><div class="line results">${barra(117)}<span>Mais recentes primeiro</span></div>
                 <div id="list" class="panel"><div class="columns"><span>Documento</span><span>Detalhes</span><span>Modificação</span><span>Ações</span></div>
                 ${itens}</div>${pagina(n)}`,
@@ -125,8 +125,8 @@
             actions: botao, intro: "",
             conteudo: `<section class="monResumo">${indicadores}</section>
                 <section class="monMudancas"><h2>O Que Mudou</h2>${novidades}</section>
-                <div class="flex" id="bar"><div class="flex" id="chips">${["Todos", "Com Aviso", "Pausados"].map((texto, i) =>
-                    `<button aria-pressed="${i === 0}">${texto} <span>${barra(13)}</span></button>`).join("")}</div>
+                <div class="flex" id="bar"><div class="odPilulas" id="chips">${["Todos", "Com Aviso", "Pausados"].map((texto, i) =>
+                    `<button class="odPilula" aria-pressed="${i === 0}">${texto} <span>${barra(13)}</span></button>`).join("")}</div>
                 <div class="search">${icone("busca")}<input type="search" placeholder="Nome, CPF ou CNPJ"></div></div>
                 <div class="line results">${barra(140)}</div>
                 <div id="list" class="panel mon"><div class="columns">${colunas.map(c => `<span>${c}</span>`).join("")}</div>

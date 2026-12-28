@@ -4518,4 +4518,6 @@ Em `testing`, atalhos de comprovantes do canvas podem abrir o componente de prev
 
 - 2026-10-05 — Badge da cota movido para a mesma linha do preço “Incluso”, em Consultas e no drawer da investigação.
 
+Log 28/12/2026: Para membro, o Perfil do Estúdio mostra os dados dele (e a senha conferida é a dele), Planos e Equipe só aparecem para quem pode abrir, e o extrato lista o uso da cota das consultas que ele criou (autoria pela trilha `consulta_criada`; uso sem lote, como o monitoramento, fica só com o titular). A exportação LGPD inclui os atendimentos do Suporte. O Estúdio segue fechado a membros.
+
 Log 28/12/2026: Saldo e Perfil do Estúdio mostram o saldo e a cota da conta. Para membro, mostram também o teto de gasto dele, só as transações em que ele é o ator e nenhum controle de depósito, cartão, recarga ou plano (o Estúdio segue fechado a membros por `EstudioController::liberado`). Anonimizar a conta troca o assunto e o texto dos atendimentos do Suporte do titular por "Removido a Pedido do Titular".

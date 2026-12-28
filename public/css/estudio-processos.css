@@ -629,13 +629,6 @@ button.smallBtn {
     outline: 2px solid var(--blue);
     outline-offset: -3px;
 }
-.sectionNav .num {
-    font-size: 14px;
-    padding: 1px 6px;
-    min-width: 19px;
-    border-radius: 10px;
-    justify-content: center;
-}
 #appbar .prefs {
     flex: none;
     gap: 6px;

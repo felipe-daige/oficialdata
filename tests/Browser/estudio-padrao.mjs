@@ -113,6 +113,31 @@ try {
                 await page.screenshot({ path: `${pasta}/colunas-${tema}.png`, fullPage: true });
                 await abas.evaluate(el => el.classList.remove("colunas"));
             }
+            // O mouse destaca só o que ainda pode ser escolhido, igual em toda aba e pílula.
+            const cores = (alvo, pseudo) => alvo.evaluate(async (el, pseudo) => {
+                await Promise.allSettled(document.getAnimations().map(a => a.finished));
+                const css = getComputedStyle(el, pseudo);
+                return [css.color, css.backgroundColor, css.borderColor, css.transform];
+            }, pseudo);
+            const cor = nome => page.evaluate(nome => {
+                const el = document.body.appendChild(document.createElement("i"));
+                el.style.color = `var(${nome})`;
+                const valor = getComputedStyle(el).color;
+                el.remove();
+                return valor;
+            }, nome);
+            const livre = page.locator(".odPilula[aria-pressed=false]"), outra = abas.locator(".odAba").nth(1);
+            const marcada = await cores(selecionada);
+            await selecionada.hover();
+            assert.deepEqual(await cores(selecionada), marcada);
+            await livre.hover();
+            assert.deepEqual((await cores(livre)).slice(0, 3), [await cor("--ink"), await cor("--icone-fundo"), await cor("--line")]);
+            await outra.hover();
+            assert.equal((await cores(outra))[0], await cor("--blue"));
+            assert.equal(await outra.locator("svg").evaluate(el => getComputedStyle(el).color), await cor("--blue"));
+            assert.equal((await cores(outra, "::after"))[1], await cor("--line"));
+            assert.equal((await cores(outra, "::after"))[3], "none");
+            await page.mouse.move(0, 0);
             const chave = page.getByRole("switch");
             await chave.evaluate(el => el.setAttribute("aria-checked", "false"));
             await page.evaluate(() => window.scrollTo(0, 0));
