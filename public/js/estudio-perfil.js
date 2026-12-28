@@ -281,7 +281,7 @@ export function createProfile({
         if (d.tipo !== "consulta") campos.push(campo("Data", esc(dataOrigem(d.em))));
         const outras = Number(d.outras), total = Number(d.total);
         const texto = outras ? "Mais " + outras + (outras === 1 ? " Pessoa" : " Pessoas") : total > 1 ? "Ver as " + total + " Origens" : "";
-        return `<section class="pfProcedencia">
+        return `<section class="pfProcedencia" data-tipo="${esc(d.tipo)}">
             <header><h2>${icon("rede")}${esc(d.titulo)}</h2>
                 ${texto ? `<button class="odLink" type="button" id="pfVerOrigens">${texto}</button>` : ""}</header>
             <dl>${campos.join("")}</dl></section>`;
@@ -1251,8 +1251,8 @@ export function createProfile({
                 nome: "Catálogo",
                 desenhar() {
                     for (const item of actions) item.insertAdjacentHTML("beforeend", caixa("100%", "var(--action-height)"));
-                    if (places) places.insertAdjacentHTML("beforeend", data.locais.map(({ municipio }) =>
-                        `<span>${barra((municipio ? 6 + municipio.length * .54 : 5) + "em")}${caixa(16)}</span>`).join(""));
+                    if (places) places.insertAdjacentHTML("beforeend", data.locais.map(({ uf, municipio }) =>
+                        `<span aria-hidden="true"><span class="es-texto">CND de ${esc(municipio ? municipio + "/" + uf : uf)}</span>${caixa(16)}</span>`).join(""));
                     return repetir(totalAssuntos, i => linha(caixa(18) + barra(102 + i % 4 * 20) + barra(22), "es-assunto"));
                 },
                 pronto(catalog) {

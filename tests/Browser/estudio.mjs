@@ -1493,10 +1493,12 @@ try {
         const order = (key) => p.locator(`[data-preset="${key}"]`).locator("..").locator("[data-preset]").evaluateAll((rows) => rows.map((r) => r.dataset.preset));
         assert.deepEqual(await order("sigef_parcelas"), ["sigef_parcelas", "inpi_marcas_titular", "pesquisa_previa_bens"]);
         assert.deepEqual(await order("cnd_federal"), ["cnd_federal", "cndt", "mte_certidao_debitos", "cnd_estadual", "cnd_municipal"]);
-        const expected = ["0/1", "1/1", "1/1", "0/1", "0/3", "0/1", "2/4", "0/5", "0/1", "0/4"];
+        // Com dado na linha e nada consultado, o contador fica vazio.
+        const expected = ["1 de 1", "", "1 de 2", "", "2 de 3", "", "", "0 de 5", "0 de 4"];
         const situacao = p.locator("[data-situacao=registros] b");
         const dividas = p.locator("[data-categoria=dividas] .pfCatValor");
-        assert.equal(await situacao.textContent(), "1 Categoria");
+        // Dívidas, pelas duas fontes irregulares, e Processos, pelo que já está no quadro.
+        assert.equal(await situacao.textContent(), "2 Categorias");
         assert.equal(await dividas.textContent(), "2 Com Registro");
         assert.equal(await dividas.getAttribute("data-tom"), "at");
         assert.ok(await p.locator('[data-judicial="1"]').isDisabled());
@@ -1521,8 +1523,8 @@ try {
         assert.equal(await disabled.evaluate((b) => getComputedStyle(b).cursor), "not-allowed");
         const personal = p.locator(".pfRow").filter({ has: p.getByText("Dados Pessoais", { exact: true }) });
         assert.doesNotMatch(await p.locator(".vDocument").innerText(), /anos/);
-        const nameSources = p.locator(".pfIdentity #pfNameSources");
-        assert.equal(await nameSources.innerText(), "2 Fontes");
+        const nameSources = p.locator(width <= 720 ? "#pfMais #pfNameSources" : ".pfIdentity #pfNameSources");
+        assert.equal((await nameSources.innerText()).replace(/\s+/g, " "), width <= 720 ? "2 Fontes do Nome" : "2 Fontes");
         assert.equal(await nameSources.getAttribute("data-tone"), "gray");
         assert.equal(await personal.getByText(/^Nome( da ficha)?$/).count(), 0);
         await nameSources.focus();
@@ -1537,7 +1539,8 @@ try {
         assert.equal(await personal.getByText("Estimativa Sollos").count(), 1);
         assert.match(await personal.locator('a[href="/origem-quod"]').innerText(), /Quod, 12.12.2026/);
         const where = p.locator('.pfSection[data-categoria=localizar]');
-        assert.equal(await where.locator(".pfRow").count(), 3);
+        // Endereços, telefones, e-mails e, no Histórico, a Quod em andamento.
+        assert.equal(await where.locator(".pfRow").count(), 4);
         assert.equal(await where.locator('[data-contact-id="info_7"] .pfHint').innerText(), "Mesmo Número da Mãe, Helena Teles");
         assert.equal(await where.locator(".pfRow[data-kind=home] .pfContact").count(), 17);
         assert.equal(await where.locator(".pfRow[data-kind=telefone] .pfContact").count(), 7);
@@ -1547,13 +1550,13 @@ try {
             assert.ok(await contact.evaluate((el) => {
                 const logo = el.querySelector(".stamp").getBoundingClientRect();
                 const value = el.querySelector(".pfValue").getBoundingClientRect();
-                return logo.width === 34 && logo.height === 24 && logo.top > value.bottom;
+                return logo.width === 34 && logo.height === 24 && (innerWidth < 1200 ? logo.top > value.bottom : logo.left > value.right);
             }));
         }
         assert.equal(await personal.locator('a[href="/origem-quod"] > .stamp img').count(), 1);
         assert.equal(await where.locator(".pfRow[data-kind=email] .pfAgreement").count(), 0);
         assert.deepEqual(await where.locator(".pfAgreement").allTextContents(), ["2 fontes", "2 fontes"]);
-        const family = p.locator(".pfRow[data-kind=family]");
+        const family = p.locator(".pfRow[data-kind=pessoa]");
         assert.equal(await family.locator(".pfAgreement").innerText(), "2 fontes");
         const kin = await family.innerText();
         assert.equal(kin.match(/Mãe/g)?.length, 1);
@@ -1574,7 +1577,7 @@ try {
         await p.locator(".gaveta .op").getByText("Sollos (Estimativa)").waitFor();
         assert.doesNotMatch(await p.locator(".gaveta #options").innerText(), /Nascimento|Estado Civil|Mãe/i);
         await fecharGaveta();
-        assert.equal(await personal.locator("xpath=preceding-sibling::*[1]").getAttribute("data-preset"), "cadastro_pf");
+        assert.equal(await personal.locator("xpath=following-sibling::*[1]").getAttribute("data-preset"), "cadastro_pf");
         const details = await personal.locator("..").textContent();
         for (const value of ["01/01/1980", "02/01/1980", "Casada"])
             assert.equal(details.toLowerCase().split(value.toLowerCase()).length, 2);
@@ -1638,7 +1641,7 @@ try {
         const mobile = await p.locator(".odBarraCelular").count();
         if (mobile) await p.click(".odAcoes summary");
         const action = p.locator("#pfSummaryConsult");
-        assert.equal(await action.innerText(), "Nova Consulta");
+        assert.match(await action.innerText(), /^Nova Consulta/);
         if (!mobile) assert.ok(await action.evaluate((button) => {
             const rect = button.getBoundingClientRect();
             const search = document.querySelector("#pfFind").getBoundingClientRect();
@@ -1706,7 +1709,7 @@ try {
         };
         const privateName = { chave: "investigativa_cpf", origem: "Fonte privada", detalhes_url: "/nome-unico" };
         await withHistory([], [{ label: "Nome", valor: root.rotulo, fontes: [privateName, privateName] }]);
-        assert.equal(await nameSources.innerText(), "1 Fonte");
+        assert.equal((await nameSources.innerText()).replace(/\s+/g, " "), width <= 720 ? "1 Fonte do Nome" : "1 Fonte");
         assert.equal(await nameSources.getAttribute("data-tone"), "gray");
         await nameSources.click();
         assert.equal(await p.locator('.gaveta[open] a[href="/nome-unico"]').count(), 1);
@@ -1725,9 +1728,9 @@ try {
         await withHistory([alert("protestos", "regular"), alert("protestos"),
             { ...alert("pgfn_devedores"), estado: "Consulta em andamento" }, alert("pgfn_devedores"),
             alert("cadin_nacional", "regular")]);
-        assert.equal(await situacao.count(), 0);
+        assert.equal(await situacao.textContent(), "1 Categoria");
         await withHistory(["protestos", "cnd_federal", "cndt", "cnd_estadual"].map((key) => alert(key)));
-        assert.equal(await situacao.textContent(), "2 Categorias");
+        assert.equal(await situacao.textContent(), "3 Categorias");
         assert.equal(await dividas.textContent(), "Com Registro");
         await p.unroute("**/estudio/ficha/1");
         await p.route("**/estudio/ficha/1", (r) => r.fulfill({ json: {
@@ -1748,7 +1751,7 @@ try {
         assert.ok(await p.locator("[data-check=quod]").isDisabled());
         await p.waitForSelector("#pfExtraEmpty");
         assert.equal(await p.locator(".pfMeter b").innerText(), "0 de 20");
-        assert.deepEqual(await progress(), ["0/1","0/1","0/1","0/3","0/4","0/5","0/1","0/4"]);
+        assert.deepEqual(await progress(), ["0 de 1", "0 de 1", "0 de 1", "0 de 3", "0 de 3", "", "0 de 1", "0 de 5", "0 de 4"]);
         assert.equal(await p.locator("[data-preset=cadastro_pf], [data-preset=investigativa_cpf], [data-preset=renda_presumida]").count(), 0);
         assert.deepEqual(errors, []);
         await p.close();

@@ -1182,8 +1182,10 @@ body.dark #pfV4 {
     #pfV4 .pfCelula, #pfV4 .pfCelula + .pfCelula { min-height: 48px; padding: 2px 0; border: 0; }
     #pfV4 .pfCelula[data-tom=ok] b { color: var(--ok); }
     #pfV4 .pfCelula[data-tom=at] b { color: var(--atencao); }
-    #pfV4 .pfProcedencia { display: flex; flex-direction: column-reverse; margin: 0; padding: 0; border-radius: 0; background: none; }
-    #pfV4 .pfProcedencia h2 { display: none; }
+    #pfV4 .pfProcedencia { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; border-radius: 0; background: none; }
+    /* "Achada em" já diz a origem. Nos outros tipos só o título conta de onde a pessoa veio. */
+    #pfV4 [data-tipo=origem] { flex-direction: column-reverse; gap: 0; }
+    #pfV4 [data-tipo=origem] h2 { display: none; }
     #pfV4 .pfProcedencia header .odLink { margin: 0; }
     #pfV4 .pfProcedencia dl { grid-template-columns: 1fr 1fr; gap: 10px 14px; margin: 0; }
     #pfV4 #pfNameSources { gap: 4px; margin-top: 8px; }
@@ -1209,5 +1211,6 @@ body.dark #pfV4 {
 @media (max-width: 379px) {
     #pfV4 .pfCatNome { font-size: 15px; }
     #pfV4 .pfCategoria { padding-inline: 8px; }
+    #pfV4 .pfCategorias .pfRow { padding-inline: 14px; }
     #pfV4 .odAba { padding-inline: 3px; }
 }
