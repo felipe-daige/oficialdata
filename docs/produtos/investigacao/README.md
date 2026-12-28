@@ -4513,3 +4513,5 @@ Em `testing`, atalhos de comprovantes do canvas podem abrir o componente de prev
 - 2026-10-05 — Contador da cota nos cards convertido em badge compacto “2 de 5 usadas”; azul com cota disponível, âmbar com “limite atingido”, restantes e regra compartilhada no tooltip.
 
 - 2026-10-05 — Badge da cota movido para a mesma linha do preço “Incluso”, em Consultas e no drawer da investigação.
+
+Log 28/12/2026: Saldo e Perfil do Estúdio mostram o saldo e a cota da conta. Para membro, mostram também o teto de gasto dele, só as transações em que ele é o ator e nenhum controle de depósito, cartão, recarga ou plano (o Estúdio segue fechado a membros por `EstudioController::liberado`). Anonimizar a conta troca o assunto e o texto dos atendimentos do Suporte do titular por "Removido a Pedido do Titular".

@@ -24,18 +24,23 @@ window.estudioSaldo = async function (raiz, { esc, atual, abas, acao, pedir, din
         const r = d.recarga;
         const ativa = r?.status === "ativa";
         const livres = Math.max(0, c.limite - c.usado);
-        const depositar = botao(icone("plus") + " Depositar", "data-depositar", "principal");
+        // Membro vê o caixa da conta; depósito, cartão, recarga, plano e extrato completo são do titular.
+        const titular = d.titular !== false;
+        const lm = d.limite_membro;
+        const depositar = titular ? botao(icone("plus") + " Depositar", "data-depositar", "principal") : "";
         // Só bandeira e final: sem "Vence em", porque o Asaas não devolve a validade do cartão.
         const cartao = d.cartao ? '<div class="saldoCartao"><span class="saldoBandeira">' + esc((d.cartao.bandeira || "Cartão").toUpperCase()) +
             '</span><strong>' + (d.cartao.final ? "Final " + esc(d.cartao.final) : esc(d.cartao.rotulo)) + '</strong></div>' : "<strong>Sem Cartão Salvo</strong>";
         raiz.innerHTML = abas("Saldo") + aviso + [
             '<div class="contaGrade saldoStudio"><div>',
-            '<section class="contaBloco saldoHero"><div>Saldo Disponível<strong>' + dinheiro(d.saldo) + '</strong><div class="saldoAcoes">' +
-                depositar + atalhos() + '</div><p>Pix cai na hora. Cartão também. Boleto em até 3 dias úteis.</p></div>' + (c.limite == null ? "" :
+            '<section class="contaBloco saldoHero"><div>Saldo Disponível<strong>' + dinheiro(d.saldo) + '</strong>' + (titular ? '<div class="saldoAcoes">' +
+                depositar + atalhos() + '</div><p>Pix cai na hora. Cartão também. Boleto em até 3 dias úteis.</p>' :
+                '<p>Saldo da conta. Depósitos são feitos pelo titular.</p>') +
+                (lm ? par("Seu Limite de Gasto", dinheiro(lm.disponivel) + " livres de " + dinheiro(lm.teto)) : "") + '</div>' + (c.limite == null ? "" :
                 '<div class="saldoCota">Cota ' + (c.diaria ? "de Hoje" : "do Ciclo") + '<b>' + livres + ' de ' + c.limite +
                 ' livres</b><meter min="0" max="' + (c.limite || 1) + '" value="' + livres + '" aria-label="Consultas livres"></meter>' +
                 '<span class="saldoRelogio">' + icone("clock") + '</span></div>') + '</section>',
-            '<div class="saldoCartoes">',
+            ...(titular ? ['<div class="saldoCartoes">',
             bloco("cartao", "Cartão Salvo", '<div class="saldoDescricao">' + cartao +
                 '<p>Usado em depósitos, na recarga automática e na assinatura.</p></div><div class="contaFim">' +
                 botao(d.cartao ? "Trocar Cartão" : "Adicionar Cartão", "data-cartao") + (d.cartao ? botao("Remover", "data-remover") : "") + '</div>'),
@@ -44,18 +49,18 @@ window.estudioSaldo = async function (raiz, { esc, atual, abas, acao, pedir, din
                 (ativa ? "Adiciona " + dinheiro(r.valor) + " quando o saldo fica abaixo de " + dinheiro(r.limite_creditos) + "." :
                     "Escolha quanto depositar quando o saldo baixar.") + '</p></div><div class="contaFim">' + botao("Ajustar Valores", "data-recarga") + '</div>',
                 '<button type="button" class="odChave" role="switch" aria-label="Recarga Automática" aria-checked="' + ativa + '" data-chave></button>'),
-            '</div>',
-            bloco("list", "Extrato", '<div id="saldoExtrato"></div><div class="contaFim">' + link("Ver Extrato Completo", "/app/saldo") + "</div>",
+            '</div>'] : []),
+            bloco("list", "Extrato", '<div id="saldoExtrato"></div>' + (titular ? '<div class="contaFim">' + link("Ver Extrato Completo", "/app/saldo") + "</div>" : ""),
                 '<div class="odPilulas saldoFiltros" aria-label="Mostrar no Extrato">' + [["", "Tudo"], ["entradas", "Entradas"], ["saidas", "Saídas"]]
                     .map(([f, nome]) => '<button class="odPilula" data-filtro="' + f + '" aria-pressed="' + (filtro === f) + '">' + nome + '</button>').join("") + "</div>"),
             '</div><div>',
             bloco("star", "Plano " + esc(d.plano), par("Mensalidade", dinheiro(d.mensalidade) + " por mês") +
                 (c.limite == null ? "" : par("Consultas", c.limite + (c.diaria ? " por dia" : " no ciclo"))) +
                 (d.fora_da_cota ? par("Fora da Cota", esc(d.fora_da_cota)) : "") +
-                (d.renova_em ? par("Renova em", esc(d.renova_em)) : "") + '<div class="contaFim">' + planejado() + '</div>'),
+                (d.renova_em ? par("Renova em", esc(d.renova_em)) : "") + (titular ? '<div class="contaFim">' + planejado() + '</div>' : "")),
             '</div></div>',
-            '<div class="odBarraCelular">' + botao(icone("more") + " Mais Ações", "data-mais") + depositar + '</div>',
-            '<dialog class="odFolha" aria-labelledby="saldoFolha" closedby="any"><h2 id="saldoFolha">Mais Ações</h2>' + planejado() + link("Ver Extrato Completo", "/app/saldo") + '</dialog>',
+            ...(titular ? ['<div class="odBarraCelular">' + botao(icone("more") + " Mais Ações", "data-mais") + depositar + '</div>',
+            '<dialog class="odFolha" aria-labelledby="saldoFolha" closedby="any"><h2 id="saldoFolha">Mais Ações</h2>' + planejado() + link("Ver Extrato Completo", "/app/saldo") + '</dialog>'] : []),
         ].join("");
         extrato(d.extrato);
         // O relógio da cota é o do Estúdio (estudio-relogio-cota.js), com a referência do servidor.
@@ -263,6 +268,6 @@ window.estudioSaldo = async function (raiz, { esc, atual, abas, acao, pedir, din
     };
     try {
         await carregar();
-        if (atual() && acao === "depositar") deposito();
+        if (atual() && acao === "depositar" && dados.titular !== false) deposito();
     } catch (erro) { mensagem(raiz, erro.message); }
 };
