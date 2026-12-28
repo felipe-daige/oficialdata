@@ -32,6 +32,8 @@ Log 24/12/2026: o Novo Caso deixou a barra de cima do Início e virou um dos ata
 
 ## Pessoas
 
+- [x] 28/12/2026 | **Log.** Investigadas, busca nas duas categorias, Só Ligadas e gaveta por partida. A Ficha abre com a [procedência](../../plataforma/design-system/README.md#pessoas). A lista com cartões e `GET ficha/{id}/ligados` compartilham as regras de `LigadosDaPessoa`.
+
 - [x] 27/12/2026 | **Log.** Pessoas no Padrão do Sistema: um campo busca nas fichas e, com CPF ou CNPJ novo, oferece **Investigar** (sai Adicionar Alvo). **Sua Empresa** fica no topo (sem CNPJ do dono, vale o CPF dele) com Na Receita, Certidões, Processos e Acompanhando. Cartões de tamanho fixo com até três achados (alerta primeiro, logo do órgão), um selo e novidade do acompanhamento como selo, número no avatar do celular e filtro **Com Novidades** (`MonitoramentoEstudio::porDocumento`). Outros Alvos só para o que não tem dono.
 
 ## Piloto administrativo
