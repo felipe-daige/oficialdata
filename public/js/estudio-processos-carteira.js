@@ -32,35 +32,28 @@ function availableFilters(data = filterData) {
     return values;
 }
 function camposFiltros() {
-    const list = Object.entries(availableFilters(filterData || {}))
+    const list = Object.entries(availableFilters())
         .map(([key, values]) =>
             label(
                 filterNames[key],
-                values ? select(key, [["", "Todos"], ...values.map((o) => [o, filterLabel(key, o)])], view.filter?.[key])
-                    : esProcessos.caixa("100%", 44),
+                select(key, [["", "Todos"], ...values.map((o) => [o, filterLabel(key, o)])], view.filter?.[key]),
             ),
         )
         .join("");
-    return `<form class="stack" ${filterData ? "" : "inert"} onsubmit="event.preventDefault();applyFilters(formData(this))"><div class="twoFields">${list}</div>
+    return `<form class="stack" onsubmit="event.preventDefault();applyFilters(formData(this))"><div class="twoFields">${list}</div>
  <small>Uma publicação da OAB e um ato do tribunal podem pertencer ao mesmo processo.</small><footer data-enviar="Aplicar Filtros">${btn("Limpar Filtros", "applyFilters({})", "textBtn")}</footer></form>`;
 }
-async function filtersUI() {
-    const el = pop(view.key === "inbox" ? "Filtrar Movimentações" : "Filtrar Processos", camposFiltros(), "registrar");
-    if (filterData) return;
-    const turn = generation;
-    el.id = "buildingFilters";
-    await esProcessos.aguardar(el, read("/filtros"), {
-        nome: "Opções de Filtro", atual: () => turn === generation && painelProcessos.open,
-        pronto(result) {
-            for (const s of result.sources) src[s.key] = { ...src[s.key], ...s };
+function filtersUI() {
+    const titulo = view.key === "inbox" ? "Filtrar Movimentações" : "Filtrar Processos";
+    return gavetaComDado("filtros:" + view.key, {
+        titulo, cls: "registrar", nome: "Opções de Filtro",
+        pedido: () => filterData || read("/filtros"),
+        mostrar(result, abrir) {
+            if (result !== filterData) for (const s of result.sources) src[s.key] = { ...src[s.key], ...s };
             filterData = result;
-            el.innerHTML = camposFiltros();
-            gavetaProcessos.pe(acoesProcessos(el));
+            return abrir(titulo, camposFiltros());
         },
-        erro(error) {
-            gavetaProcessos.pe("");
-            el.innerHTML = retryBlock(error, "filtersUI()");
-        },
+        refazer: filtersUI,
     });
 }
 function applyFilters(filters) {

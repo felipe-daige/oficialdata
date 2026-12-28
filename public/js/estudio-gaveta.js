@@ -37,8 +37,11 @@
     const esperando = () => !!buscar(".corpo [data-espera]");
     function corpo(node) {
       const caixa = buscar(".corpo");
-      // O que chega depois da espera acende no lugar, sem deslizar outra vez.
-      el.toggleAttribute("data-chegou", esperando());
+      // O que chega depois da espera acende no lugar, sem deslizar outra vez. Uma espera no lugar de outra só continua.
+      const antes = esperando();
+      const ainda = !!node.querySelector?.("[data-espera]") || !!node.matches?.("[data-espera]");
+      el.toggleAttribute("data-chegou", antes && !ainda);
+      el.toggleAttribute("data-continua", antes && ainda);
       caixa.replaceChildren(node);
       caixa.scrollTop = 0;
     }
@@ -59,7 +62,7 @@
       buscar("h2").focus({ preventScroll: true });
     }
     function abrir({ titulo, apoio, selo, etapa: n = null, corpo: conteudo, pe: rodape, voltar,
-      tamanho = "largo", aoLado = destino, modo = aoLado ? "preso" : "flutuante", origem }) {
+      tamanho = "largo", espera = false, aoLado = destino, modo = aoLado ? "preso" : "flutuante", origem }) {
       // A tela pronta entra na gaveta que já mostrava a espera dela: o selo, o título e os botões ficam.
       const continua = el.open && !saida && esperando();
       clearTimeout(saida);
@@ -91,9 +94,13 @@
         <div class="corpo dbody"></div><div class="pe dfoot"></div>`;
       const cabecalho = buscar("h2");
       cabecalho.id = tituloId;
-      cabecalho.textContent = titulo;
+      // Sem título ou selo na espera, o lugar deles fica em barras. Nada provisório aparece para trocar depois.
+      if (titulo == null) cabecalho.innerHTML = '<span class="es-leitor">Carregando</span>' + esqueletoEstudio.barra(190, 18);
+      else cabecalho.textContent = titulo;
+      el.toggleAttribute("data-sem-titulo", titulo == null);
       const marca = document.createElement("div");
       if (selo) marca.append(selo);
+      else if (espera) marca.innerHTML = esqueletoEstudio.caixa("100%", "100%", 16);
       if (marca.innerHTML !== buscar(".selo").innerHTML) buscar(".selo").replaceChildren(...marca.childNodes);
       const anterior = buscar('[data-a="back"]');
       anterior.hidden = !voltar;
@@ -104,7 +111,49 @@
         else el.showModal();
       }
       atualizar({ etapa: n, apoio: apoio || "", corpo: conteudo || "", pe: rodape });
+      if (espera && !apoio && (titulo == null || apoio === null)) buscar(".kick").innerHTML = esqueletoEstudio.barra(96, 11);
       return painel;
+    }
+    // A gaveta abre no clique com o esqueleto único. Devolve a espera: enquanto ela
+    // estiver em vigor, a resposta ainda interessa. O título e o selo só vêm se já forem os finais.
+    function esperar({ nome, ...opcoes } = {}) {
+      const molde = document.createElement("template");
+      molde.innerHTML = esqueletoEstudio.naGaveta(nome) + esqueletoEstudio.peGaveta();
+      const [espera, rodape] = molde.content.children;
+      abrir({ ...opcoes, espera: true, corpo: espera, pe: opcoes.pe === undefined ? rodape : opcoes.pe });
+      return espera;
+    }
+    const vigente = (node) => !!node?.isConnected && el.open && !el.classList.contains("sai");
+    // O erro ocupa o lugar da espera e a gaveta continua aberta.
+    function falhar(espera, mensagem, tentar) {
+      if (!vigente(espera)) return;
+      espera.classList.remove("esqueletoGaveta");
+      espera.removeAttribute("aria-busy");
+      espera.removeAttribute("data-espera");
+      // O aviso de erro é anunciado ao leitor de tela.
+      const aviso = document.createElement("p");
+      aviso.setAttribute("role", "alert");
+      aviso.textContent = mensagem;
+      espera.replaceChildren(aviso);
+      if (el.hasAttribute("data-sem-titulo")) {
+        el.removeAttribute("data-sem-titulo");
+        buscar("h2").textContent = "Não Foi Possível Abrir";
+      }
+      if (buscar(".kick > .es-barra")) apoio("");
+      if (buscar(".selo > .es-caixa")) buscar(".selo").replaceChildren();
+      const botao = tentar && document.createElement("button");
+      if (botao) {
+        botao.type = "button";
+        botao.className = "odBotao grande";
+        botao.textContent = "Tentar Novamente";
+        botao.onclick = tentar;
+      }
+      pe(botao);
+    }
+    // Para quem preenche o próprio corpo, sem chamar abrir de novo.
+    function chegar() {
+      el.removeAttribute("data-continua");
+      el.setAttribute("data-chegou", "");
     }
     // A mesma gaveta recebe a consulta e os detalhes da tela. Na troca
     // imediata, o lote anterior precisa voltar à pílula antes de abrir o próximo.
@@ -177,7 +226,7 @@
       arrasto = null;
       el.style.removeProperty("--arrasto");
     });
-    const painel = { el, abrir, atualizar, apoio, etapa, corpo, pe, fechar, fixar, dispensar };
+    const painel = { el, abrir, esperar, vigente, falhar, chegar, atualizar, apoio, etapa, corpo, pe, fechar, fixar, dispensar };
     return painel;
   }
   window.EstudioGaveta = { criar, ...criar() };

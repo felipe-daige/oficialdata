@@ -2604,6 +2604,8 @@ od-paginacao { --blue: var(--link, var(--accent)); --edge: var(--pauta, var(--bo
 .es-sem-consultas { padding-block: 36px; }
 .es-historico .es-mais { display: grid; place-items: center; height: 48px; }
 .es-historico .archiveMeta { min-height: 44px; }
+/* O resultado real é um link com borda de 1 px: a espera reserva a mesma altura. */
+.es-historico .archiveResult { border: 1px solid transparent; }
 .es-historico .archiveMeta > :last-child { margin-left: auto; }
 .archiveDay[aria-hidden] { min-height: 1lh; }
 @media (max-width: 920px) {

@@ -334,7 +334,9 @@
     display: grid;
     gap: 6px;
 }
+/* Altura fixa: o esqueleto reserva os mesmos 44 px, e a troca não pula. */
 #odstudio .fees select {
+    height: 44px;
     border-radius: 9px;
     background: var(--bg);
     color: var(--ink);
@@ -1118,7 +1120,6 @@ body.acervo #odstudio {
 @media (pointer: coarse) {
     #odstudio .es-paginacao { height: 40px; }
 }
-#odstudio .drawer .corpo:not([data-esqueleto]) .es-taxas :is(.es-caixa, .es-barra) { visibility: hidden; }
 
 /* O mesmo alvo em Pessoas e na coluna estreita do Resumo do Caso. */
 #odstudio #outrosAlvos { margin-top: 28px; }
@@ -1196,7 +1197,9 @@ body.acervo #odstudio {
 #odstudio .es-pessoa :is(.pessoaIdentidade, .pessoaAchados) > :is(b, .sub) { display: flex; align-items: center; height: 1lh; }
 #odstudio .pessoasPagina .odChip { display: inline-flex; height: auto; min-width: 0; white-space: nowrap; }
 #odstudio #pessoasBusca { display: grid; gap: 8px; }
-#odstudio #pessoasBusca p { margin: 0; color: var(--sub); font-size: 14px; }
+#odstudio #pessoasBusca p { margin: 0; color: var(--sub); font-size: 14px; line-height: 24px; }
+/* Ver Exemplo cabe na linha do texto; o toque ganha altura sem empurrar o campo. */
+#odstudio #pessoasBusca .pessoasExemplo { min-height: 0; padding: 10px 0 10px 6px; margin: -10px 0; font-size: 14px; line-height: 24px; vertical-align: baseline; }
 #odstudio .pessoasCampo { position: relative; display: block; }
 #odstudio .pessoasCampo svg { position: absolute; left: 18px; top: 50%; width: 22px; height: 22px; transform: translateY(-50%); color: var(--icone); pointer-events: none; }
 #odstudio .pessoasCampo input {
@@ -1223,11 +1226,12 @@ body.acervo #odstudio {
 #odstudio .pessoasPagina :is(.pessoaCartao, .pessoaPropria):hover { border-color: var(--line); }
 /* O cartão inteiro abre a ficha. Casos do rodapé ficam por cima do link. */
 #odstudio .pessoaCartao { display: flex; flex-direction: column; }
-#odstudio .pessoaCartao > :is(.pessoaFicha, .es-pessoa) {
+#odstudio .pessoaCartao > :is(.pessoaCorpo, .es-pessoa) {
     display: flex; flex: 1; flex-direction: column; align-items: stretch; justify-content: flex-start;
     gap: 14px; padding: 18px 18px 0; color: var(--ink); border-radius: inherit;
 }
-#odstudio .pessoaCartao > .pessoaFicha:hover { background: transparent; color: var(--ink); }
+#odstudio .pessoaCartao .pessoaFicha { display: block; min-width: 0; color: var(--ink); border-radius: inherit; }
+#odstudio .pessoaCartao .pessoaFicha:hover { background: transparent; color: var(--ink); }
 #odstudio :is(.pessoaFicha, .pessoaAbrir)::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
 #odstudio :is(.pessoaFicha, .pessoaAbrir):focus-visible { outline: 0; }
 #odstudio .pessoasPagina :is(.pessoaCartao, .pessoaPropria):has(:is(.pessoaFicha, .pessoaAbrir):focus-visible) {
@@ -1262,11 +1266,22 @@ body.acervo #odstudio {
 #odstudio .odChip.atencao .pessoaAchadoIcone { color: inherit; }
 #odstudio .pessoaAchadoIcone svg { width: 16px; height: 16px; }
 #odstudio .pessoaAchados > .sub { align-self: center; font-size: 14px; }
+/* Completar Ficha no lugar dos achados (desenho: chip azul forte). Fica por cima do link do cartão. */
+#odstudio .pessoaCompletar {
+    position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 10px;
+    border: 0; border-radius: 8px; background: var(--acao); color: white; font: 600 14px/1.2 var(--font-sans);
+    white-space: nowrap; cursor: pointer; transition: background-color var(--mov-rapido), transform var(--mov-rapido) var(--mov-curva);
+}
+#odstudio .pessoaCompletar:hover { background: var(--acao-hover); color: white; }
+#odstudio .pessoaCompletar:active { transform: scale(.97); }
+#odstudio .pessoaCompletar:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+#odstudio .pessoaCompletar svg { width: 15px; height: 15px; flex: none; color: inherit; stroke-width: 2.6; }
 #odstudio .pessoaRodape {
     display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 0 18px;
     border-top: 1px solid var(--edge); color: var(--sub); font-size: 14px; white-space: nowrap;
 }
-#odstudio .pessoaRodape > span:first-child { display: inline-flex; align-items: center; gap: 6px; }
+#odstudio .pessoaQuando { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+#odstudio .pessoaQuando > span { overflow: hidden; text-overflow: ellipsis; }
 #odstudio .pessoaRodape svg { width: 16px; height: 16px; flex: none; color: var(--icone); }
 #odstudio .pessoaRodape :is(.pessoaCaso, .pessoaCasos) { position: relative; z-index: 1; }
 #odstudio .pessoaRodape :is(.pessoaCaso, .pessoaSemCaso) {
@@ -1303,6 +1318,7 @@ body.acervo #odstudio {
 #odstudio .pessoaConvite { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 18px; }
 #odstudio .pessoaConvite.novo { border: 1.5px dashed var(--blue); }
 #odstudio .pessoaConvite > .avatar { flex: none; }
+#odstudio .pessoaConvite .pessoaIdentidade .sub { white-space: normal; }
 #odstudio .pessoaConvite :is(.odBotao, .pessoaConviteEspera) { margin-left: auto; }
 #odstudio .pessoaConviteEspera { width: 140px; height: 44px; border-radius: 12px; }
 #odstudio .pessoaConvite .odBotao svg { width: 20px; height: 20px; }
@@ -1317,7 +1333,7 @@ body.acervo #odstudio {
     #odstudio .pessoasGrade { grid-template-columns: minmax(0, 1fr); gap: 10px; }
     #odstudio .pessoasPagina :is(.pessoaCartao, .pessoaPropria, .pessoaConvite) { border-radius: 14px; }
     #odstudio .pessoasPagina { --pessoa-avatar: 40px; }
-    #odstudio .pessoaCartao > :is(.pessoaFicha, .es-pessoa) { gap: 10px; padding: 14px 14px 0; }
+    #odstudio .pessoaCartao > :is(.pessoaCorpo, .es-pessoa) { gap: 10px; padding: 14px 14px 0; }
     #odstudio .pessoaCartaoTopo { gap: 10px; }
     #odstudio .pessoaAvatar .avatar { width: 40px; height: 40px; }
     #odstudio .pessoaIdentidade b { font-size: 16px; }

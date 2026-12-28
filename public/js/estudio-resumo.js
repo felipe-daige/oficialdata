@@ -265,24 +265,23 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
 
     async function abrirLinhaInteira(c) {
         const l = c.leitura;
-        const corpo = no('<div class="rsmGaveta"><p class="rsmVazio" role="status">Buscando os fatos…</p></div>');
-        gaveta.abrir({
+        const cabecalho = {
             titulo: "Linha do Tempo " + donoDaLinha(l), apoio: quantos(l.linha.total, "fato", "fatos") + ", pela data de cada um",
-            selo: selado("calendario"), corpo,
-        });
+        };
+        const espera = gaveta.esperar({ ...cabecalho, nome: "Fatos", selo: selado("calendario"), pe: null });
         try {
             const r = await api("/resumo/" + c.id + "/linha");
-            if (!aberta(corpo)) return;
+            if (!aberta(espera)) return;
+            const corpo = no('<div class="rsmGaveta"></div>');
             corpo.innerHTML = `<ol class="rsmTempo">${r.eventos.map((e) => `<li data-tom="${esc(e.tom)}">${e.prova
                 ? eventoDaLinha(e, "button", ` type="button" data-prova="${esc(e.prova)}"`) : eventoDaLinha(e)}</li>`).join("")}</ol>`;
             corpo.onclick = (e) => {
                 const alvo = e.target.closest("[data-prova]");
                 if (alvo) verProva(c, alvo.dataset.prova, () => abrirLinhaInteira(c), r.provas);
             };
+            gaveta.abrir({ ...cabecalho, selo: selado("calendario"), corpo });
         } catch (erro) {
-            if (!aberta(corpo)) return;
-            corpo.innerHTML = `<p class="rsmVazio" role="alert">${esc(erro.message)}</p><button type="button" class="odBotao">Tentar Novamente</button>`;
-            corpo.querySelector("button").onclick = () => abrirLinhaInteira(c);
+            gaveta.falhar(espera, erro.message, () => abrirLinhaInteira(c));
         }
     }
 

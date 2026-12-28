@@ -57,7 +57,8 @@
 .contaPessoa > b { width: 56px; height: 56px; font-size: 20px; }
 .contaPessoa h2 { font-size: 22px; padding: 0; min-height: 0; }
 .contaSelos { padding: 10px 0 0; gap: 8px; }
-.contaSelos .odChip { color: var(--icone-bloco); background: var(--icone-bloco-fundo); }
+.contaSelos .odChip, .contaSelo { color: var(--icone-bloco); background: var(--icone-bloco-fundo); }
+.contaLinha > .odChip { flex: none; }
 .contaSelos:empty { display: none; }
 .contaLinha i { color: var(--icone); background: var(--icone-fundo); }
 .contaLinha, .contaPar, .contaFim { border-top: 1px solid var(--edge); }
@@ -94,8 +95,15 @@
     .contaBloco h2, .contaPessoa, .contaLinha, .contaPar, .contaAvatares { padding-inline: 14px; gap: 8px; }
     .contaPessoa h2 { padding: 0; }
     .contaPessoa > b { width: 44px; height: 44px; }
-    .contaLinha .odPilulas { margin-left: auto; }
-    .contaLinha:has(.odPilulas) > div:nth-child(2) { flex-basis: 70%; }
+    /* Como no desenho: sem o ícone da linha, o chip embaixo do dado e o botão à direita. */
+    .contaLinha { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; }
+    .contaLinha > i { display: none; }
+    .contaLinha > div { grid-area: 1 / 1; }
+    .contaLinha > .odChip { grid-area: 2 / 1; justify-self: start; }
+    .contaLinha > :is(.odBotao, .odPilulas) { grid-area: 1 / 2 / span 2; }
+    .contaEmpresa .contaLinha strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .contaResto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .contaSelos .odChip { padding-inline: 8px; gap: 4px; }
 }
 .saldoHero {
     display: grid;
@@ -127,8 +135,43 @@
 }
 .saldoTransacao > .odLogo { --logo: 36px; }
 .saldoTransacao b.entrada { color: var(--ok); }
+.saldoTransacao b.cota { color: var(--sub); font: var(--od-apoio); font-weight: 600; }
+.saldoHero > .saldoCota { display: flex; flex-direction: column; gap: 6px; justify-content: center; padding-left: 22px; }
+.saldoCota b { color: var(--ink); font: var(--od-dado); }
+.saldoCota meter { width: 100%; height: 8px; margin: 6px 0 2px; background: var(--dot); border: 0; border-radius: 8px; }
+.saldoCota meter::-webkit-meter-bar { background: var(--dot); border: 0; }
+.saldoCota meter::-webkit-meter-optimum-value { background: var(--blue); }
+.saldoRelogio { display: flex; align-items: center; gap: 6px; font-size: 14px; }
+.saldoStudio .saldoRelogio svg { width: 16px; height: 16px; flex: none; }
+.saldoCartao { display: flex; align-items: center; gap: 14px; }
+.saldoCartao strong { color: var(--ink); font: var(--od-dado); }
+.saldoBandeira {
+    display: grid;
+    place-items: center;
+    flex: none;
+    min-width: 56px;
+    height: 38px;
+    padding: 0 8px;
+    border-radius: 8px;
+    background: var(--ink);
+    color: var(--paper);
+    font: 700 14px/1 var(--font-sans);
+    letter-spacing: .06em;
+}
 .saldoOpcoes { display: grid; gap: 8px; }
-.contaForm .saldoEtapa { margin: 0; font-size: 14px; }
+.saldoPassos { display: flex; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.saldoPassos li { flex: 1; display: flex; flex-direction: column; gap: 7px; color: var(--sub); font: 600 14px/1.2 var(--font-sans); }
+.gaveta .saldoPassos li.feito { color: var(--blue); }
+.saldoDepois { border: 1px solid var(--edge); border-radius: 12px; }
+.saldoDepois .contaPar { padding-inline: 14px; color: var(--sub); font-size: 14px; font-weight: 400; }
+.saldoDepois .contaPar b { color: var(--ink); font: var(--od-dado); }
+.saldoDepois .contaPar:first-child { border-top: 0; }
+.saldoDepois output { font-variant-numeric: tabular-nums; }
+.saldoPronto { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 24px 0; text-align: center; }
+.saldoPronto > span { display: grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; background: var(--ok-fundo); color: var(--ok); }
+.saldoPronto > span svg { width: 32px; height: 32px; }
+.saldoPronto h3 { margin: 0; color: var(--ink); font: 700 24px/1.2 var(--font-sans); }
+.saldoPronto p { margin: 0; font-size: 16px; }
 .saldoQr { width: min(200px,100%); align-self: center; background: white; padding: 8px; }
 @media (max-width: 720px) {
     .saldoStudio { padding-bottom: 72px; }
@@ -136,8 +179,12 @@
     .saldoHero > div:last-child:not(:first-child) { border: 0; border-top: 1px solid var(--edge); padding: 12px 0 0; }
     .saldoAcoes > .principal { display: none; }
     .saldoFiltros { margin-left: 0; width: 100%; }
-    .saldoTransacao { grid-template-columns: 36px minmax(0,1fr) auto; padding: 12px 14px; gap: 8px; }
-    .saldoTransacao time { grid-column: 2 / -1; grid-row: 2; }
+    /* Como no desenho: sem ícone, a descrição numa linha só e a data embaixo. */
+    .saldoTransacao { grid-template-columns: minmax(0,1fr) auto; padding: 12px 14px; gap: 2px 12px; }
+    .saldoTransacao > :is(i, .odLogo) { display: none; }
+    .saldoTransacao strong { grid-area: 1 / 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .saldoTransacao > b { grid-area: 1 / 2; }
+    .saldoTransacao time { grid-area: 2 / 1; font-size: 14px; color: var(--sub); }
 }
 .suporteLinha {
     display: flex;
@@ -250,8 +297,8 @@ button.suporteItem {
 .suportePe textarea { width: 100%; min-height: 76px; margin: 0; resize: none; }
 .suportePe > strong { color: var(--ink); font: var(--od-dado); }
 .suportePe > .odChip { align-self: flex-start; }
-.suporteBotoes { display: flex; gap: 10px; }
-.suporteBotoes > .odBotao { flex: 1 1 auto; padding-inline: 10px; white-space: nowrap; }
+.suporteBotoes, .saldoBotoes { display: flex; gap: 10px; }
+:is(.suporteBotoes, .saldoBotoes) > .odBotao { flex: 1 1 auto; padding-inline: 10px; white-space: nowrap; }
 .suportePe [role=status], .suportePainel [role=status] { color: var(--perigo); }
 .suportePe [role=status]:empty, .suportePainel [role=status]:empty { display: none; }
 .suporteAcoes { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding: 12px 22px; }

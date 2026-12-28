@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-27
+atualizado: 2026-12-28
 owner: OficialData
 tags: [plataforma, design-system]
 ---
@@ -29,15 +29,22 @@ As cinco abas usam a navegação do Padrão do Sistema e mostram o ícone ao lad
 
 As etapas de depósito usam pílulas para os valores prontos, opções em cartão para a forma de pagamento e barra fixa no celular.
 
+- [x] 28/12/2026 | Perfil: selos do topo com a primeira palavra no celular (o resto fica para o leitor de tela), chip de estado na linha ("Travado", "Confirmado", "Verificado") antes do botão no computador e embaixo do dado no celular, onde a linha perde o ícone e o nome da empresa corta com reticências. O selo "CPF Conferido na Receita" só repete conferência gravada (resultado `cadastro_pf` da própria conta, mesmo CPF e nome, situação regular); nunca consulta. Sem data gravada, a senha não mostra "Trocada em". Aparelhos com resumo na linha ("Este Chrome no Windows e um iPhone").
+- [x] 28/12/2026 | Saldo: gaveta de depósito com a trilha de 3 barras (Valor, Pagamento, Pronto; a atual e as anteriores azuis) e rodapé fixo com Cancelar ou Voltar mais o principal ("Pagar R$ 100,00"); toda gaveta do Saldo tem Cancelar. Cota com o relógio do Estúdio (`od-relogio-cota`); plano com "Fora da Cota" (`MatrizPlanos::cobrancaConsultas`) e "Renova em" (`FranquiaConsumo::renova_em`); cartão com bandeira e final, sem validade (o Asaas não a devolve e o contrato proíbe guardá-la); extrato com o meio do depósito e as linhas cobertas pela cota ("Cota do Dia"), que no celular perdem o ícone e põem a data embaixo.
+
 A conversa de suporte usa os mesmos campos, botões e chips de estado nas gavetas do Estúdio e do admin. As vistas Abertos e Resolvidos usam pílulas.
 
 ### Ficha da Pessoa
 
-O cartão de identificação termina em abas de vista. As pílulas com o rótulo **Mostrar** ficam junto à busca e filtram o conteúdo da aba Ficha. **Completar Ficha** usa o botão principal, com a estimativa de cota em `.odBotaoPreco`. A cotação na gaveta confirma o consumo. No celular, o mesmo botão vai para a barra fixa e **Nova Consulta** passa para **Mais Ações**.
+O cartão de identificação termina em abas de vista. As pílulas com o rótulo **Mostrar** ficam junto à busca e filtram o conteúdo da aba Ficha. **Completar Ficha** usa o botão principal, com a estimativa de cota em `.odBotaoPreco`. A cotação na gaveta confirma o consumo. No celular, o mesmo botão vai para a barra fixa e **Nova Consulta** passa para **Mais Ações**. Fonte fora do ar sem resposta anterior aparece uma vez só, no bloco fechado **Fora do Ar**, e nunca se repete no Histórico. A fonte fora do ar que não tem linha própria na ficha entra no bloco como link, e não quebra mais a ficha.
 
 ### Pessoas
 
 O campo único (60 px, 56 no celular) busca nas fichas. Um CPF ou CNPJ novo vira o cartão tracejado com **Investigar**, o único principal da tela, e Enter abre a ficha que já existe. A faixa **Sua Empresa** vem antes da grade, com Na Receita, Certidões, Processos e Acompanhando; ela conta e filtra como as outras fichas. A grade usa colunas de 340 px no mínimo, e todo cartão tem a mesma largura e altura: nome em uma linha, duas linhas de achados reservadas e rodapé fixo com data, casos e Abrir Ficha. Um selo só por cartão (Novidades vence Descoberta). Achado de um órgão leva `.odLogo` de 24 px; o que junta fontes (Processos, Certidões, Nada Consta) leva ícone. O servidor manda o texto curto (`ListaCasosEstudio::cartoesPessoas`), sem número inventado. No celular o achado é texto com ícone, só o alerta tem fundo âmbar, e a novidade vira número no avatar. As pílulas de tipo têm ícone; Todas, não (`tests/Browser/estudio-pessoas.mjs`).
+
+Desde 28/12/2026, a dívida ativa leva o total que a própria fonte gravou (`valor_total` ou `total_divida`), compacto: "R$ 48 mil em Dívida Ativa"; sem total, só "Dívida Ativa". Ficha só com o cadastro, ou sem leitura, mostra o chip azul forte **Completar Ficha** entre os achados, por cima do link do cartão, e abre o Completar Ficha daquela pessoa (com o caso, quando ela está em um só). O rodapé diz de onde a ficha veio quando ela é vínculo: "Sócia da Atlas, 17/12", e "Sócio da Sua Empresa" quando a origem é a empresa da conta (`EstudioController::vinculoDoCartao`); senão, a data da última leitura. **Ver Exemplo** fica ao lado do texto do campo só com a lista vazia (ou só Sua Empresa): preenche um CPF de exemplo, mostra o convite com "Exemplo." e o Investigar desligado. As novidades por ficha ficam um minuto em cache por quem vê, refeitas quando a carteira ou as leituras mudam (`MonitoramentoEstudio::porDocumento`).
+
+Em 320 px o topo fica como no desenho do celular: a busca global e a ação secundária (`.studioOpcional`, Todos os pedidos) saem, e o Voltar não fica coberto. No celular, os separadores do menu lateral têm 4 px, e a lista cabe sem rolar em 390 × 844. Esperas com a altura do conteúdo real: o seletor de Estado da Pesquisa Prévia tem 44 px fixos e o cartão do Histórico reserva a borda de 1 px do link do resultado.
 
 ## Linhas de Dado, Cartões e Chips do Estúdio
 

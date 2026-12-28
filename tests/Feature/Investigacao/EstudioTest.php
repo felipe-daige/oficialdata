@@ -234,6 +234,39 @@ it('resume os achados do cartão em texto curto, sem inventar número e com o al
     Http::assertNothingSent();
 });
 
+it('leva ao cartão o total da dívida que a fonte informou, de quem a ficha foi achada e o Completar Ficha', function () {
+    $acervo = app(\App\Services\Investigacao\AcervoInvestigativo::class);
+    $u = $this->admin->id;
+    $this->admin->forceFill(['cnpj' => '19131243000197', 'cpf' => null])->save();
+    $propria = $acervo->registrar($u, '19131243000197', 'Costa e Lima Advogados', 'manual', '1', 'Cadastro', 'Empresa');
+    $atlas = $acervo->registrar($u, '04252011000110', 'Atlas Logística LTDA', 'manual', '2', 'Cadastro', 'Empresa');
+    // Achada como sócia da Atlas e nunca consultada.
+    $acervo->registrar($u, '52998224725', 'Luísa Ramos', 'vinculo', 'a1', 'cadastro', 'Sócia', partida: $atlas);
+    // Sócio da empresa da conta, consultado depois: o vínculo com Sua Empresa continua no rodapé.
+    $acervo->registrar($u, '11144477735', 'Pedro Lima', 'vinculo', 'a2', 'cadastro', 'Sócio', partida: $propria);
+    $lote = ConsultaLote::create(['user_id' => $u, 'status' => 'concluido', 'total_participantes' => 2,
+        'fontes_selecionadas' => ['pgfn_devedores', 'cadastro_pf']]);
+    ConsultaResultado::create(['consulta_lote_id' => $lote->id, 'alvo_documento' => '04252011000110', 'status' => ConsultaResultado::STATUS_SUCESSO,
+        'consultado_em' => now(), 'resultado_dados' => ['razao_social' => 'Atlas Logística LTDA', 'pgfn_devedores' => [
+            'status' => 'Positiva', 'total_divida' => 48312.55, 'total_registros' => 1, 'registros' => [['descricao' => 'Tributário', 'total' => 40000]],
+        ]]]);
+    ConsultaResultado::create(['consulta_lote_id' => $lote->id, 'alvo_documento' => '11144477735', 'status' => ConsultaResultado::STATUS_SUCESSO,
+        'consultado_em' => now(), 'resultado_dados' => ['cadastro_pf' => ['cpf' => '11144477735', 'nome' => 'PEDRO LIMA', 'situacao_cadastral' => 'REGULAR']]]);
+    $this->postJson(ESTUDIO.'/sincronizar', ['apos' => 0])->assertOk();
+
+    $pessoas = collect($this->getJson(ESTUDIO.'/lista?modo=lista&cartoes=1')->assertOk()->json('pessoas'))->keyBy('documento');
+    expect($pessoas['04252011000110']['achados'][0])->toMatchArray(['texto' => 'R$ 48 mil em Dívida Ativa', 'alerta' => true])
+        ->and($pessoas['04252011000110'])->toMatchArray(['completar' => false, 'vinculo' => null])
+        ->and($pessoas['52998224725']['vinculo'])->toMatchArray(['papel' => 'Sócia', 'nome' => 'Atlas Logística LTDA',
+            'documento' => '04252011000110', 'propria' => false])
+        ->and($pessoas['52998224725']['completar'])->toBeTrue()
+        ->and($pessoas['11144477735']['achados'][0]['texto'])->toBe('Só o Cadastro')
+        ->and($pessoas['11144477735']['completar'])->toBeTrue()
+        ->and($pessoas['11144477735']['vinculo'])->toMatchArray(['papel' => 'Sócio', 'documento' => '19131243000197', 'propria' => true]);
+    $this->getJson(ESTUDIO.'/lista?modo=lista&cartoes=1')->assertOk()->assertJsonMissingPath('sua_empresa.completar');
+    Http::assertNothingSent();
+});
+
 it('cadastra uma ficha independente, com origem manual, sem caso ou consulta', function ($entrada, $documento, $tipo, $nome) {
     $resposta = $this->postJson(ESTUDIO.'/pessoas', ['documento' => $entrada, 'nome' => $nome])->assertCreated()
         ->assertJsonPath('criada', true);

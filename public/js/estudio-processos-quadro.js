@@ -440,11 +440,10 @@ async function drawDrawer(tab = view.drawerTab || "trail") {
     const turn = generation;
     const sheet = painelQuadro.querySelector("#sheet");
     const conteudo = sheet.querySelector(".conteudoAba");
-    conteudo.replaceChildren();
+    conteudo.innerHTML = esProcessos.naGaveta("Detalhes do Processo");
     await esProcessos.aguardar(painelQuadro, readContext(c.id), {
         nome: "Detalhes do Processo",
         atual: () => turn === generation && painelQuadro.open && sheet.isConnected,
-        desenhar() { conteudo.innerHTML = detalhesPendentes(c.id, tab); },
         pronto(data) {
             updateContext(c.id, data);
             conteudo.innerHTML = detailContent(c, tab, true);

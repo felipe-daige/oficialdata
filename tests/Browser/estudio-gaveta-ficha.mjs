@@ -564,7 +564,7 @@ async function cenario(width) {
         assert.ok(pintado - clique < 150, "Esqueleto pintado em " + Math.round(pintado - clique) + " ms");
         assert.equal(await g.locator("h2").innerText(), "Dívidas e Protestos");
         assert.equal(await esqueleto.getAttribute("aria-busy"), "true");
-        assert.ok(await g.locator(".pe .esqueletoPreco .precoPrincipal").isDisabled());
+        assert.equal(await g.locator(".pe > .es-caixa").count(), 1);
         await captura("07-abrindo", tema);
         await conferir(pf, ["protestos"], "Dívidas e Protestos");
         assert.deepEqual(chegadas.map(c => c.leitura).sort(), ["alvos", "catalogo", "ficha"]);
@@ -587,6 +587,18 @@ async function cenario(width) {
         await page.click('[data-judicial="0"]');
         await conferir(pf, tjsp, "Processos");
         assert.deepEqual(chegadas.slice(lidas), []);
+        await fechar();
+        // Nova Consulta espera na mesma largura e com o mesmo cabeçalho em que chega.
+        await voltarDeOutraAba();
+        if (await page.locator("#pfSummaryConsult").isHidden()) await page.click(".vOptions summary");
+        await page.click("#pfSummaryConsult");
+        await esqueleto.waitFor();
+        const caixas = () => g.evaluate(el => [el.offsetWidth, el.querySelector(".gt").offsetHeight, el.querySelector("h2").offsetTop, el.querySelector(".selo").offsetWidth]);
+        const naEspera = await caixas();
+        await captura("10-nova-consulta-abrindo", tema);
+        await g.getByText("Para que é esta investigação?").waitFor();
+        const chegou = await caixas();
+        assert.ok(naEspera.every((v, i) => Math.abs(v - chegou[i]) <= 1), "A Nova Consulta mudou de tamanho " + JSON.stringify([naEspera, chegou]));
         await fechar();
     }
     Object.assign(sim, { atraso: 0, atrasoCotacao: 0 });
