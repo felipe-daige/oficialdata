@@ -9,11 +9,11 @@
 @endphp
 @component('admin.partials.gaveta', ['id' => 'clara-pedidos', 'parametros' => ['dias', 'equipe'], 'titulo' => 'Pedidos à Clara', 'icone' => 'balao', 'larga' => true])
     <p class="adm-nota">{{ $claraPedidos['total'] }} {{ $claraPedidos['total'] === 1 ? 'pedido' : 'pedidos' }} de {{ $claraPedidos['pessoas'] }} {{ $claraPedidos['pessoas'] === 1 ? 'pessoa' : 'pessoas' }} nos últimos {{ $claraPedidos['dias'] }} dias. Lacuna é onde a Clara não tinha como atender.</p>
-    <nav class="adm-filtros" aria-label="Período e equipe">
+    <nav class="adm-filtros odPilulas" aria-label="Período e equipe">
         @foreach ($claraPedidos['janelas'] as $janela)
-            <a class="adm-filtro" href="{{ $filtroPedidos(['dias' => $janela]) }}" @if ($janela === $claraPedidos['dias']) aria-current="true" @endif>{{ $janela }} dias</a>
+            <a class="odPilula" href="{{ $filtroPedidos(['dias' => $janela]) }}" @if ($janela === $claraPedidos['dias']) aria-current="true" @endif>{{ $janela }} dias</a>
         @endforeach
-        <a class="adm-filtro" href="{{ $filtroPedidos(['equipe' => $claraPedidos['equipe'] ? null : 1]) }}" @if ($claraPedidos['equipe']) aria-current="true" @endif>{{ $claraPedidos['equipe'] ? 'Equipe incluída' : 'Incluir equipe' }}</a>
+        <a class="odPilula" href="{{ $filtroPedidos(['equipe' => $claraPedidos['equipe'] ? null : 1]) }}" @if ($claraPedidos['equipe']) aria-current="true" @endif>{{ $claraPedidos['equipe'] ? 'Equipe incluída' : 'Incluir equipe' }}</a>
     </nav>
     <section class="bloco">
         <div class="bt"><h3>Lacunas mais frequentes</h3></div>
@@ -48,7 +48,7 @@
                         @endif
                     </div>
                     @if ($pedido->conversa_id)
-                        <a class="ac" href="{{ route('app.admin.sistema', ['conversa' => $pedido->conversa_id]) }}">Ver conversa</a>
+                        <a class="odBotao" href="{{ route('app.admin.sistema', ['conversa' => $pedido->conversa_id]) }}">Ver conversa</a>
                     @endif
                 </div>
             @endforeach
@@ -60,6 +60,6 @@
         <p class="vazio">Nenhum pedido registrado no período.</p>
     @endforelse
     @slot('rodape')
-        <a class="ac" href="{{ route('app.admin.sistema', ['gaveta' => 'clara']) }}">Conversas</a>
+        <a class="odBotao" href="{{ route('app.admin.sistema', ['gaveta' => 'clara']) }}">Conversas</a>
     @endslot
 @endcomponent

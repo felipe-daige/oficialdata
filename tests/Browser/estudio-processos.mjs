@@ -147,6 +147,7 @@ try {
     assert.equal(await offset(), 64);
     await page.evaluate(() => localStorage.removeItem("od-estudio-menu-fixo"));
     for (const [width, height] of [
+        [1440, 900],
         [1366, 768],
         [1280, 620],
         [1024, 575],
@@ -361,7 +362,7 @@ try {
             await fitsPicker();
             await queryBoard("Parte 102");
             assert.equal(await page.locator(".boardOpen").count(), 1);
-            await click(".boardFoot .textBtn");
+            await click(".boardFoot .odLink");
             assert.ok(page.url().endsWith("#trilha/" + cases[102].key));
             await page.locator(".eventItem").first().waitFor();
         }
@@ -420,7 +421,7 @@ try {
     const origin = page.locator("dialog.painelProcessos[open] select[name=origin]");
     assert.match(await origin.locator("option:checked").innerText(), /final 236-48/);
     await origin.selectOption({ label: "CPF final 247-25, Sofia Teixeira, TJSP, 1º grau" });
-    await click("dialog.painelProcessos[open] .primary");
+    await click("dialog.painelProcessos[open] .odBotao.principal");
     assert.equal(await matches.count(), 1);
     assert.ok((await matches.innerText()).includes(cases[6].cnj));
     await page.goBack();
@@ -594,7 +595,7 @@ try {
     await aguardarFechamento();
     assert.equal(data.notes.length, 21);
     await click(".noteBlock [title='Excluir anotação']");
-    await click("dialog.painelProcessos[open] button.danger");
+    await click("dialog.painelProcessos[open] button.odBotao.perigo");
     await page.waitForFunction(() => document.querySelectorAll(".noteBlock").length === 20);
     assert.equal(data.notes.some((n) => n.id === 1), false);
     assert.equal(await page.locator(nextNotes).count(), 0);
@@ -644,9 +645,9 @@ try {
     await page.goto("http://localhost" + path + "?vazio#alertas");
     assert.equal(await page.innerText("#sourceList h2"), "Nenhuma OAB cadastrada");
     await click('[data-focus="sources-people"]');
-    assert.equal(await page.innerText('.sourceActions a.primary[href="/app/vigilancia"]'), "Adicionar parte");
+    assert.equal(await page.innerText('.sourceActions a.odBotao.principal[href="/app/vigilancia"]'), "Adicionar parte");
     await click('[data-focus="sources-oab"]');
-    await click(".sourceActions button.primary");
+    await click(".sourceActions button.odBotao.principal");
     const bar = page.locator("dialog.painelProcessos[open] input[name=bar]");
     assert.ok(await bar.evaluate((el) => document.activeElement === el));
     await bar.fill("GO 47081A");
@@ -666,7 +667,7 @@ try {
     assert.ok(await cadastrar.isEnabled());
     assert.equal(await page.locator("dialog[open]").count(), 1);
     assert.deepEqual(errors, []);
-    console.log("Estúdio de Processos validado em seis tamanhos e nos dois temas.");
+    console.log("Estúdio de Processos validado em sete tamanhos e nos dois temas.");
 } finally {
     await browser.close();
 }

@@ -9,10 +9,19 @@
     $iconeDaFila = [
         'qualificacoes' => 'estrela', 'pendencias-fontes' => 'alerta', 'fontes' => 'tela',
         'certidoes-quarentena' => 'doc', 'pendencias' => 'tarefa', 'movimentacao-rotulos' => 'lista',
-        'assistido' => 'equipe', 'credito' => 'carteira', 'lgpd' => 'escudo',
+        'assistido' => 'equipe', 'credito' => 'carteira', 'lgpd' => 'escudo', 'atendimentos' => 'balao',
     ];
     $temBloqueante = collect($linhas)->contains('bloqueante', true);
 @endphp
+
+@if ($temAtendimentos)
+    @push('estilos')
+        <link rel="stylesheet" href="/css/estudio-gaveta.css?v={{ filemtime(public_path('css/estudio-gaveta.css')) }}">
+        <link rel="stylesheet" href="/css/estudio-conta.css?v={{ filemtime(public_path('css/estudio-conta.css')) }}">
+        <script defer src="/js/estudio-gaveta.js?v={{ filemtime(public_path('js/estudio-gaveta.js')) }}"></script>
+        <script defer src="/js/suporte-atendimentos.js?v={{ filemtime(public_path('js/suporte-atendimentos.js')) }}"></script>
+    @endpush
+@endif
 
 @section('titulo', 'Hoje')
 @section('subtitulo', $data)
@@ -36,15 +45,18 @@
                             <span class="rt">{{ $linha['detalhe'] }}</span>
                         </div>
                         <span class="chip {{ $linha['bloqueante'] ? 'rs' : 'at' }}">{{ $linha['quantidade'] }}</span>
-                        <a class="ac" href="{{ $linha['rota'] }}" data-abrir="fila-{{ $linha['chave'] }}">Abrir</a>
+                        <a class="odBotao" href="{{ $linha['rota'] }}" data-abrir="fila-{{ $linha['chave'] }}">{{ $linha['chave'] === 'atendimentos' ? 'Responder' : 'Abrir' }}</a>
                     </div>
                 @empty
                     <p class="vazio">Nada esperando você agora.</p>
                 @endforelse
                 <div class="adm-acoes adm-item">
-                    <a class="ac" href="{{ route('app.admin.index', ['fila' => 'pendencias', 'detalhes' => 1]) }}">Tarefas da equipe</a>
-                    <a class="ac" href="{{ route('app.admin.index', ['fila' => 'lgpd', 'detalhes' => 1]) }}">Remoções LGPD</a>
-                    <a class="ac" href="{{ route('app.admin.index', ['fila' => 'cartorio', 'detalhes' => 1]) }}">Bloqueios de cartório</a>
+                    @if ($temAtendimentos)
+                        <a class="odBotao" data-abrir="fila-atendimentos" data-todos data-admin-atendimentos href="{{ route('app.admin.index', ['fila' => 'atendimentos', 'todos' => 1]) }}">Todos os atendimentos</a>
+                    @endif
+                    <a class="odBotao" href="{{ route('app.admin.index', ['fila' => 'pendencias', 'detalhes' => 1]) }}">Tarefas da equipe</a>
+                    <a class="odBotao" href="{{ route('app.admin.index', ['fila' => 'lgpd', 'detalhes' => 1]) }}">Remoções LGPD</a>
+                    <a class="odBotao" href="{{ route('app.admin.index', ['fila' => 'cartorio', 'detalhes' => 1]) }}">Bloqueios de cartório</a>
                 </div>
             </section>
 
@@ -65,7 +77,7 @@
                 <div class="bt">
                     <span class="ib">@include('admin.partials.icone', ['nome' => 'equipe', 'tamanho' => 20])</span>
                     <h2 id="hoje-clientes">Clientes novos</h2>
-                    <a class="ac" href="{{ \App\Support\Admin\MenuAdmin::href('clientes') }}">Ver todos</a>
+                    <a class="odBotao" href="{{ \App\Support\Admin\MenuAdmin::href('clientes') }}">Ver todos</a>
                 </div>
                 @forelse ($clientes as $cliente)
                     <div class="ln">
@@ -74,7 +86,7 @@
                             <span class="dd">{{ $cliente['nome'] }}</span>
                             <span class="rt">{{ $cliente['plano'] }} · {{ $cliente['criada'] }}</span>
                         </div>
-                        <a class="ac" href="{{ $cliente['ficha'] }}">Abrir ficha</a>
+                        <a class="odBotao" href="{{ $cliente['ficha'] }}">Abrir ficha</a>
                     </div>
                 @empty
                     <p class="vazio">Nenhuma conta de cliente ainda.</p>
@@ -87,7 +99,7 @@
                 <div class="bt">
                     <span class="ib">@include('admin.partials.icone', ['nome' => 'tela', 'tamanho' => 20])</span>
                     <h2 id="hoje-fontes">Fontes</h2>
-                    <a class="ac" href="{{ route('app.admin.fontes') }}">Ver fontes</a>
+                    <a class="odBotao" href="{{ route('app.admin.fontes') }}">Ver fontes</a>
                 </div>
                 @if ($fontes)
                     <div class="ln">
@@ -126,7 +138,8 @@
         @endcomponent
     @endif
 
-    @foreach ($linhas as $linha)
+    {{-- Atendimentos abre na gaveta do Estúdio, montada pelo suporte-atendimentos.js. --}}
+    @foreach (array_filter($linhas, fn ($l) => $l['chave'] !== 'atendimentos') as $linha)
         @php $idGaveta = 'fila-'.$linha['chave']; @endphp
         @if ($linha['chave'] === 'qualificacoes')
             @component('admin.partials.gaveta', ['id' => $idGaveta, 'parametros' => ['fila'], 'titulo' => $linha['rotulo'], 'icone' => 'estrela', 'larga' => true])
@@ -139,7 +152,7 @@
                     @include('admin.partials.fila-trial', ['q' => $q, 'ofertas' => $ofertasTrial, 'gaveta' => $idGaveta, 'duplicados' => $duplicados[$q->id] ?? collect()])
                 @endforeach
                 @slot('rodape')
-                    <a class="ac" href="{{ $linha['rota'] }}">Ver todos os pedidos</a>
+                    <a class="odBotao" href="{{ $linha['rota'] }}">Ver todos os pedidos</a>
                 @endslot
             @endcomponent
         @elseif (in_array($linha['chave'], ['pendencias-fontes', 'certidoes-quarentena'], true))
@@ -159,7 +172,7 @@
                     @endforeach
                 </div>
                 @slot('rodape')
-                    <a class="bp" href="{{ $linha['rota'] }}">Resolver</a>
+                    <a class="odBotao principal" href="{{ $linha['rota'] }}">Resolver</a>
                 @endslot
             @endcomponent
         @else
@@ -182,7 +195,7 @@
                     <p class="adm-nota">Mostrando {{ count($fila['lista']) }} de {{ $fila['total'] }}. O resto está na tela da fila.</p>
                 @endif
                 @slot('rodape')
-                    <a class="bp" href="{{ $linha['rota'] }}">Resolver</a>
+                    <a class="odBotao principal" href="{{ $linha['rota'] }}">Resolver</a>
                 @endslot
             @endcomponent
         @endif

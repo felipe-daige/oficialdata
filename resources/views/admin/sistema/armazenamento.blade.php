@@ -61,7 +61,7 @@
                         @endforeach
                     </select>
                 </label>
-                <button class="bp" type="submit">Buscar</button>
+                <button class="odBotao principal" type="submit">Buscar</button>
             </div>
         </form>
         @forelse ($armazenamentoDados['contas'] as $contaQuota)

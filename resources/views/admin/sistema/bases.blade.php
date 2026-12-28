@@ -40,7 +40,7 @@
                     <span class="rt">Mais nova na origem</span>
                     <strong>{{ $base['origem'] ? $base['origem_rotulo'] : (($base['origem_sem_leitura'] ?? false) ? 'Sem leitura recente' : 'Não verificado') }}</strong>
                     @if ($base['origem_sem_leitura'] ?? false)
-                        <a class="ac" href="{{ route('app.admin.sistema', ['verificar-base' => $base['chave']]) }}">Verificar versão na origem</a>
+                        <a class="odBotao" href="{{ route('app.admin.sistema', ['verificar-base' => $base['chave']]) }}">Verificar versão na origem</a>
                     @endif
                     @if ($base['desatualizada'])
                         <span class="rt">Ainda não carregada</span>
@@ -78,8 +78,8 @@
             </details>
         @endif
         @slot('rodape')
-            <button type="submit" class="ac" form="{{ $idBase }}-forcar" @disabled($cargaBloqueada)>Refazer, forçando</button>
-            <button type="submit" class="bp" form="{{ $idBase }}-atualizar" @disabled($cargaBloqueada)>Atualizar agora</button>
+            <button type="submit" class="odBotao" form="{{ $idBase }}-forcar" @disabled($cargaBloqueada)>Refazer, forçando</button>
+            <button type="submit" class="odBotao principal" form="{{ $idBase }}-atualizar" @disabled($cargaBloqueada)>Atualizar agora</button>
         @endslot
     @endcomponent
 @endforeach

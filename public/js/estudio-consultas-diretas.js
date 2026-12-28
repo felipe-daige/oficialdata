@@ -45,7 +45,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
     return naGaveta(other[i][1], `${i ? "" : `<h3>Qual documento você quer?</h3><div class="esLinhas" aria-hidden="true">${repetir(2, () =>
       `<div class="esLinha">${caixa(22, 22, 6)}<span class="es-texto">${barra(168, 15)}${barra(186, 12)}</span>${caixa(84, 28, 99)}</div>`)}</div>`}
       ${campo(fieldsDirect[i])}${i ? "" : `<div class="cityRow">${campo("UF")}${campo("Município")}</div>${campo("Nº do Registro de Imóveis")}`}
-      <h3>Para que é esta consulta?</h3><div class="mt" aria-hidden="true">${motivos.map(m => caixa(m.length * 8 + 26, 40, 99)).join("")}</div>`);
+      <h3>Para que é esta consulta?</h3><div class="mt odPilulas" aria-hidden="true">${motivos.map(m => caixa(m.length * 8 + 26, 40, 99)).join("")}</div>`);
   }
   const vigente = (ancora) => el.open && ancora.isConnected && !el.classList.contains("sai");
   async function open(k, entrada) {
@@ -349,8 +349,8 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
               cartorio ? ["Imagem do registro em PDF", "Documento assinado pelo cartório"][j] : x.descricao) : "").join("")}</div>` : ""}
         ${campo}${contexto.extra || ""}
         ${!pedirMotivo ? "" : `<h3 id="pergunta">Para que é esta consulta?</h3>
-        <div class="mt" role="group" aria-labelledby="pergunta">
-          ${motivos.map(m => '<button type="button" aria-pressed="false">' + m + '</button>').join("")}
+        <div class="mt odPilulas" role="group" aria-labelledby="pergunta">
+          ${motivos.map(m => '<button type="button" class="odPilula" aria-pressed="false">' + m + '</button>').join("")}
         </div>`}
         <div id="outro" hidden><label for="why">Motivo da Consulta</label>
           <textarea id="why" maxlength="2000" rows="2" aria-describedby="whyHint" placeholder="Explique por que precisa destes dados"></textarea>
@@ -905,7 +905,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
     const f = abrir(contexto,
       '<div class="passo"><p>O envio anterior ainda não foi confirmado. Recupere o mesmo pedido antes de iniciar outro.</p>' +
       '<a href="/app/consulta/historico">Ver Histórico</a></div>',
-      '<div role="alert" id="erroPedido" hidden></div><button class="bp grande" id="sendOrder">Recuperar Pedido</button>', null);
+      '<div role="alert" id="erroPedido" hidden></div><button class="odBotao principal grande" id="sendOrder">Recuperar Pedido</button>', null);
     $("sendOrder").onclick = () => executar({ corpo: { cotacao_token: token }, contexto }, f);
   }
 
@@ -941,7 +941,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       ${r.oferta?.cota ? '<p class="apoio">' + esc(texto(r.oferta.cota.rotulo)) + '</p>' : ""}
       <ul class="fontes">${linhas}</ul>
       ${r.total_origem > lista.length ? "<p>A origem informou mais resultados do que devolveu.</p>" : ""}
-      </div>`, '<button type="button" id="concluir" class="bp grande">Concluir</button>', 2);
+      </div>`, '<button type="button" id="concluir" class="odBotao principal grande">Concluir</button>', 2);
     el.querySelectorAll("[data-achado]").forEach(btn => {
       btn.onclick = () => window.EstudioAlvos.abrirAchado(btn);
     });

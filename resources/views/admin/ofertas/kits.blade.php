@@ -23,14 +23,14 @@
                 </div>
                 <span class="chip {{ $k->ativo ? 'ok' : 'ci' }}">{{ $k->ativo ? 'Ativo' : 'Inativo' }}</span>
                 <span class="adm-valor">{{ Dinheiro::brl($resumo['total']) }}</span>
-                <a class="ac" href="{{ route('app.admin.ofertas', ['kit' => $k->id]) }}" aria-label="Editar o kit {{ $k->nome }}">Editar</a>
+                <a class="odBotao" href="{{ route('app.admin.ofertas', ['kit' => $k->id]) }}" aria-label="Editar o kit {{ $k->nome }}">Editar</a>
             </div>
         @empty
             <p class="vazio">Nenhum kit cadastrado.</p>
         @endforelse
     </section>
     @slot('rodape')
-        <button type="button" class="ac" data-fechar>Fechar</button>
-        <a class="bp" href="{{ route('app.admin.ofertas', ['kit' => 'novo']) }}">@include('admin.partials.icone', ['nome' => 'mais', 'tamanho' => 18]) Criar kit</a>
+        <button type="button" class="odBotao" data-fechar>Fechar</button>
+        <a class="odBotao principal" href="{{ route('app.admin.ofertas', ['kit' => 'novo']) }}">@include('admin.partials.icone', ['nome' => 'mais', 'tamanho' => 18]) Criar kit</a>
     @endslot
 @endcomponent
