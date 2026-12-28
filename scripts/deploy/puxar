@@ -206,6 +206,13 @@ if [ "$H" != 200 ] || [ "$T" != 401 ]; then
     exit 1
 fi
 
+# O host roda cópias em /usr/local/bin: robô novo no religador do repositório não volta de um reboot
+# enquanto a cópia for velha (CCIR, 28/12/2026).
+for f in "$PROD"/scripts/rpa/rpa-*.sh; do
+    copia=/usr/local/bin/$(basename "$f")
+    if [ -f "$copia" ] && ! cmp -s "$f" "$copia"; then AVISO+=("$copia difere do repositório: install -m 755 $f $copia"); fi
+done
+
 for b in "${BLOQ[@]}"; do echo "lembrete ⛔ $b"; done
 for a in "${AVISO[@]}"; do echo "lembrete ⚠ $a"; done
 [ $MODO = voltar ] && echo "lembrete: a origin/main ainda tem o commit retirado; reverter no GitHub antes do próximo puxar."
