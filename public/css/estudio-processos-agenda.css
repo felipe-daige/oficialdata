@@ -699,5 +699,6 @@
 /* A linha compacta reúne o compromisso e o processo correspondente. */
 .agendaGrid .upcomingDays .dayTask { min-height: 57px; }
 @media (max-width: 820px) {
-    .agendaGrid .scheduleItems .dayTask { min-height: 57px; }
+    /* O botão de concluir, 7 px acima e abaixo e a divisória: a espera tem a mesma altura. */
+    .agendaGrid :is(.scheduleItems, .upcomingDays) .dayTask { min-height: calc(var(--od-altura) + 15px); }
 }

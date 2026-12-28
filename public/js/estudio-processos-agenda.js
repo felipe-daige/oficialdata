@@ -150,13 +150,18 @@ function calendarList(day, list, espera) {
     return `<div class="surface scheduleListPanel"><div class="calendarHead between"><h2>${monthsDay(day)}</h2><div class="flex tight">${ib("prev", "Mês anterior", "goMonth(-1)")}${btn("Hoje", "changeDay(TODAY)")}${ib("arrow", "Próximo mês", "goMonth(1)")}</div></div>
  <div class="scheduleList">${espera ? compromissosPendentes(Math.min(currentAgenda?.tasks.length ?? capacities.pageList, capacities.pageList)) : rows.map((t) => `<div class="agendaListRow"><div><b>${short(t.date)}</b><small>${cap(dayOf(t.date))}</small></div>${dayTask(t)}${chip(categories[t.kind], kindColor[t.kind])}${btn("<span class=caseLinkTitle>" + esc(cases[t.ci].caption) + "</span>", `showCase(${t.ci})`, "textBtn", "timeline")}${t.auto ? ib("info", "Ver data do tribunal", `taskCard(${t.id})`) : ib("edit", "Editar ou remarcar", `editTask(${t.id})`)}</div>`).join("") || empty("Nenhum compromisso neste mês.", "editTask()", "Adicionar compromisso", "calendar")}</div><div class="pageControls" id="listPager"></div></div>`;
 }
+// Na espera, o mesmo controle de páginas, inerte: ele muda de altura com o toque.
+function paginasPendentes(total) {
+    if (!(total > capacities.pageAgenda)) return "";
+    return paginacaoEstudio(1, Math.ceil(total / capacities.pageAgenda)).replace("<od-paginacao ", '<od-paginacao inert aria-hidden="true" ');
+}
 function agendaDay(d, espera) {
     const dados = currentAgenda || overview;
     const daily = espera ? [] : taskRows(dados.dayTasks);
     const upcoming = taskRows(dados.next);
     return `<div class="surface pad stack sideDay" id="dayDetail">
  <div class="between"><div><small>${cap(dayOf(d))}</small><h2>${fullDate(d)}</h2></div>${ib("plus", "Adicionar a esta data", `editTask(null,null,null,'${d}')`, "secondary")}</div>
- <div class="between agendaCounter"><small>${espera ? esProcessos.barra(84) : count(currentAgenda.days[d]?.open || 0, "pendente", "pendentes")}</small><div class="pageControls" id="schedulePager">${espera && dados.total > capacities.pageAgenda ? esProcessos.caixa(112, smallScreen.matches ? 40 : 30) : ""}</div></div>
+ <div class="between agendaCounter"><small>${espera ? esProcessos.barra(84) : count(currentAgenda.days[d]?.open || 0, "pendente", "pendentes")}</small><div class="pageControls" id="schedulePager">${espera ? paginasPendentes(dados.total) : ""}</div></div>
  <div class="scheduleItems">${espera
      ? compromissosPendentes(Math.min(dados.dayTasks.length, capacities.pageAgenda))
      : daily.map((t) => dayTask(t, { compact: true })).join("") || empty("Sem compromissos nesta seleção.", `editTask(null,null,null,'${d}')`, "Agendar", "calendar")}</div>

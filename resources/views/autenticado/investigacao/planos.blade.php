@@ -1,7 +1,7 @@
 @extends('autenticado.investigacao._painel-estudio', ['titulo' => 'Planos e preços'])
 
 @section('acao')
-    <a class="odBotao principal" id="add" href="{{ route('app.planos') }}">Assinatura</a>
+    <a class="odBotao principal principalEmbaixo" id="add" href="{{ route('app.planos') }}">Assinatura</a>
 @endsection
 
 @section('resumo')
