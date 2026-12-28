@@ -46,7 +46,8 @@ export function evidencias(nome, personalizada) {
     if (!nome || nome.split(sep).includes('..')) throw new Error('Nome de evidência inválido.');
     const base = process.env.EVIDENCIAS_DIR;
     const pasta = base ? join(base, nome) : personalizada ||
-        join(mkdtempSync(join(saidaSegura(tmpdir()), 'oficialdata-')), nome);
+        // /tmp aqui é memória (tmpfs); print de teste vai para o disco.
+        join(mkdtempSync(join(saidaSegura(process.env.TMPDIR || '/var/tmp'), 'oficialdata-')), nome);
     const destino = saidaSegura(pasta);
     mkdirSync(destino, { recursive: true, mode: 0o700 });
     return destino;
