@@ -121,7 +121,7 @@ Ordem de cima para baixo, igual aos mockups:
    - **Testar um token**: `<select>` de tokens, `curl` com o token mascarado (ou completo se
      revelado), botão "Copiar comando" que passa pelo mesmo `revelar` com `modo=copiar`.
    - **Webhook de conclusão**: endereço só leitura + "Editar endereço" (abre o formulário atual
-     no lugar); segredo só com Copiar; "Gerar novo segredo" com `confirm()` (envia
+     no lugar); segredo só com Copiar; "Gerar novo segredo" com confirmação (`data-confirmar`) (envia
      `girar_segredo=1` para a rota existente).
 4. **Consumo pela API**: os 4 totais numa faixa logo abaixo do cabeçalho (sem uso: uma linha); embaixo, só o detalhe — barras em "Por API" + "Últimas chamadas".
 

@@ -426,7 +426,7 @@
 <x-modal-painel id="modal-estados-oab"
                 titulo="Estados e tribunais"
                 subtitulo="Onde buscar a lista de processos desta OAB no site do tribunal."
-                largura="920px">
+                tamanho="grande">
     <div>
         <div class="flex flex-wrap items-center justify-between gap-2">
             <p id="titulo-estados-oab" class="text-base font-bold text-gray-900 font-mono"></p>
@@ -518,7 +518,7 @@
 <x-modal-painel id="modal-remover-oab"
                 titulo="Parar de acompanhar a OAB"
                 subtitulo="O que para de acontecer, e o que continua na sua conta."
-                largura="32rem">
+                tamanho="pequena">
     <div class="space-y-3">
         <div class="border border-gray-200 rounded px-3 py-2 bg-gray-50">
             <p class="font-mono text-sm font-bold text-gray-900" id="remover-oab-rotulo">…</p>

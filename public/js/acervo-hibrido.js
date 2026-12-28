@@ -96,7 +96,7 @@
         async function start(alvo, restore = false) {
             if(busy||uncertain)return;
             restoring=restore;
-            if(!box.hidden&&selected&&alvo&&alvo!==selected&&!confirm('Descartar este rascunho e escolher outra parte?'))return;
+            if(!box.hidden&&selected&&alvo&&alvo!==selected&&!await window.confirmarAcao('Descartar este rascunho e escolher outra parte?','Descartar'))return;
             box.hidden=false; page.querySelector('[data-acervo-resumo]')?.setAttribute('hidden','');page.querySelectorAll('[data-grupo-corpo]').forEach(e=>e.classList.add('hidden'));
             if(!page.contains(box))page.prepend(box);
             busy=true;notice('Carregando seu cadastro…');
@@ -109,7 +109,7 @@
             if(restore&&selected&&['cobertura','revisao'].includes(requested)){await loadCoverage();if(requested==='revisao'&&destinations.length)await review();}
             restoring=false;urlState(step,restore);
         }
-        function close() {if(busy||uncertain)return false;if(step!=='resultado'&&selected&&!confirm('Descartar o rascunho e voltar ao acervo?'))return false;box.hidden=true;quote=null;selected='';clearDraft();urlState('');page.querySelector('[data-acervo-resumo]')?.removeAttribute('hidden');return true;}
+        async function close() {if(busy||uncertain)return false;if(step!=='resultado'&&selected&&!await window.confirmarAcao('Descartar o rascunho e voltar ao acervo?','Descartar'))return false;box.hidden=true;quote=null;selected='';clearDraft();urlState('');page.querySelector('[data-acervo-resumo]')?.removeAttribute('hidden');return true;}
         on(next,'click',()=>{if(busy)return;if(step==='parte')loadCoverage();else if(step==='cobertura')review();else if(step==='revisao')activate();});
         on(back,'click',()=>{if(busy||uncertain)return;quote=null;step=step==='revisao'?'cobertura':'parte';render();});
         on(box.querySelector('[data-cadastro-sair]'),'click',close);
@@ -117,7 +117,7 @@
         on(body,'change',e=>{if(e.target.name==='acervo-parte'){selected=e.target.value;destinations=[];quote=null;next.disabled=!options.habilitada;draft();}if(e.target.matches('[data-destino]')){destinations=[...body.querySelectorAll('[data-destino]:checked')].map(e=>e.value);quote=null;next.disabled=!destinations.length;draft();}if(e.target.matches('[data-cadencia]')){days=Number(e.target.value);quote=null;draft();}});
         on(body,'input',e=>{const part=e.target.matches('[data-buscar-parte]');if(!part&&!e.target.matches('[data-buscar-destino]'))return;const attr=part?'parteTexto':'destinoTexto';const q=e.target.value.toLocaleLowerCase();let count=0;body.querySelectorAll(part?'[data-parte-texto]':'[data-destino-texto]').forEach(row=>{row.hidden=!row.dataset[attr].toLocaleLowerCase().includes(q);if(!row.hidden)count++;});body.querySelector(part?'[data-sem-partes]':'[data-sem-destinos]').hidden=count>0;});
         // Captura antes do listener legado para que trocar de parte respeite o rascunho.
-        page.addEventListener('click',e=>{const launch=e.target.closest('[data-monitorar-parte]');if(launch){e.preventDefault();start(launch.dataset.monitorarParte||page.dataset.acervoAlvo);return;}if(e.target.closest('[data-abrir-grupo],[data-voltar-clientes]')){if(!box.hidden&&!close()){e.stopImmediatePropagation();e.preventDefault();return;}const all=!!e.target.closest('[data-voltar-clientes]');page.querySelector('[data-acervo-resumo]')?.toggleAttribute('hidden',!all);const key=e.target.closest('[data-abrir-grupo]')?.dataset.abrirGrupo||'';page.dataset.acervoAlvo=key;const select=page.querySelector('[data-carteira-seletor]');if(select)select.value=key;}},{capture:true,signal:lifetime.signal});
+        page.addEventListener('click',e=>{const launch=e.target.closest('[data-monitorar-parte]');if(launch){e.preventDefault();start(launch.dataset.monitorarParte||page.dataset.acervoAlvo);return;}if(e.target.closest('[data-abrir-grupo],[data-voltar-clientes]')){if(!box.hidden){const alvo=e.target;e.stopImmediatePropagation();e.preventDefault();close().then(ok=>{if(ok)alvo.click();});return;}const all=!!e.target.closest('[data-voltar-clientes]');page.querySelector('[data-acervo-resumo]')?.toggleAttribute('hidden',!all);const key=e.target.closest('[data-abrir-grupo]')?.dataset.abrirGrupo||'';page.dataset.acervoAlvo=key;const select=page.querySelector('[data-carteira-seletor]');if(select)select.value=key;}},{capture:true,signal:lifetime.signal});
         on(page.querySelector('[data-carteira-busca]'),'input',e=>{const q=e.target.value.toLocaleLowerCase();page.querySelectorAll('.acervo-clientes__nav [data-abrir-grupo]').forEach(b=>b.hidden=!b.textContent.toLocaleLowerCase().includes(q));});
         on(page.querySelector('[data-carteira-seletor]'),'change',e=>{const b=[...page.querySelectorAll('.acervo-clientes__nav [data-abrir-grupo]')].find(b=>b.dataset.abrirGrupo===e.target.value);(b||page.querySelector('[data-voltar-clientes]'))?.click();});
         on(page,'click',e=>{if(!e.target.closest('[data-abrir-grupo],[data-voltar-clientes]')||!box.hidden)return;const u=new URL(location.href);const key=page.dataset.acervoAlvo;if(key&&key!=='sem-vinculo')u.searchParams.set('alvo',key);else u.searchParams.delete('alvo');history.replaceState(history.state,'',u);

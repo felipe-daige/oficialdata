@@ -45,7 +45,7 @@
             </a>
             @if($calculo)
                 <form method="POST" action="{{ route('app.custo-processo.destroy', $calculo->id) }}"
-                      onsubmit="return confirm('Excluir este cálculo de custo?')">
+                      data-confirmar="Excluir este cálculo de custo?">
                     @csrf
                     @method('DELETE')
                     <button type="submit"

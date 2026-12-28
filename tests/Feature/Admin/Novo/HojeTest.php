@@ -145,8 +145,8 @@ it('aprovar o trial em Hoje pede confirmação com o plano e os dias', function 
         $texto = 'Aprovar o trial do plano '.\App\Support\TrialOferta::planoNomeDe($tipo).' por '.$oferta['dias'].' dias, sem conceder saldo?';
         expect($gaveta)->toMatch('/<form\b[^>]*action="'.preg_quote(route('app.admin.qualificacoes.concluir', $q), '/').'"[^>]*data-confirmar="'.preg_quote(e($texto), '/').'"/');
     }
-    // O admin.js segura o envio quando o confirm() é recusado.
-    expect(file_get_contents(public_path('js/admin.js')))->toContain('data-confirmar')->toContain('confirm(');
+    // O confirmar.js segura o envio até a pessoa aceitar.
+    $this->get('/app/admin')->assertSee('/js/confirmar.js', false);
 });
 
 it('pedido já concluído ou negado não entra na fila', function () {

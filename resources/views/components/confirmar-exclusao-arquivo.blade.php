@@ -36,7 +36,7 @@
         <div class="relative flex items-center justify-center p-4" style="min-height: 100%">
         <x-modal-cabecalho-estilos />
         <div class="relative mx-auto w-full bg-white mc-caixa mc-caixa--centro shadow-xl"
-             style="max-width: 30rem">
+             style="max-width: 480px">
 
             {{-- CABEÇALHO. Três camadas de sinal, da mais rápida para a mais lenta: a barra
                  lateral colorida (periférica), o ícone (reconhecido antes de ler) e só então o

@@ -52,9 +52,8 @@
             </div>
         </div>
         <div style="display: flex; flex-wrap: wrap; gap: 8px;">
-            {{-- `Js::from` no confirm: nome com apóstrofo quebrava a string JS escrita à mão. --}}
             <form method="POST" action="{{ \App\Support\Api\PortalApi::rota('app.apis.tokens.destroy', $token->id) }}"
-                  onsubmit="return confirm({{ Js::from('Revogar «'.$token->name.'»? Quem usa esta credencial perde o acesso imediatamente.') }});">
+                  data-confirmar="Revogar «{{ $token->name }}»? Quem usa esta credencial perde o acesso imediatamente.">
                 @csrf
                 @method('DELETE')
                 <button type="submit" class="tk-botao tk-botao--perigo">

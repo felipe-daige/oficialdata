@@ -87,7 +87,7 @@
                                                 <input type="text" name="motivo" maxlength="200" placeholder="motivo"
                                                        class="auth-control w-40 border adm-borda rounded px-2 text-sm" />
                                                 <button data-admin-button="primary" type="submit"
-                                                        onclick="return confirm('Liberar a matrícula {{ $b['matricula'] }} para nova venda?\n\nSe o cartório ainda considerar o pedido anterior vigente, a próxima tentativa volta recusada: o cliente é estornado, mas a chamada é paga por nós.')"
+                                                        data-confirmar="Liberar a matrícula {{ $b['matricula'] }} para nova venda? Se o cartório ainda considerar o pedido anterior vigente, a próxima tentativa volta recusada: o cliente é estornado, mas a chamada é paga por nós."
                                                         class="text-sm">
                                                     Liberar
                                                 </button>

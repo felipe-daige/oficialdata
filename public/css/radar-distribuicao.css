@@ -345,7 +345,7 @@ a.rd-pagina-botao:hover { background: var(--ui-surface-muted); }
 
 /* ── Modais (<dialog>) ──────────────────────────────────────────────────────────────────────── */
 dialog.rd-modal {
-    width: min(1040px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px); padding: 0; margin: auto;
+    width: min(1200px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px); padding: 0; margin: auto;
     border: 1px solid var(--ui-border-soft); border-radius: 8px; background: var(--ui-surface); color: var(--ui-text);
     box-shadow: 0 24px 60px var(--ui-shadow); font-size: 16px; line-height: 1.5;
 }

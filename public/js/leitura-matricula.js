@@ -69,8 +69,10 @@
             botao.textContent = rotulo;
             var msg = res.corpo.message || 'Não foi possível pedir a leitura agora.';
             erro(card, msg);
-            if (res.r.status === 402 && res.corpo.recarga_url && window.confirm(msg + '\n\nRecarregar o saldo agora?')) {
-                window.location.href = res.corpo.recarga_url;
+            if (res.r.status === 402 && res.corpo.recarga_url) {
+                window.confirmarAcao('Recarregar o saldo agora? ' + msg, 'Recarregar').then(function (sim) {
+                    if (sim) window.location.href = res.corpo.recarga_url;
+                });
             }
         }).catch(function () {
             botao.disabled = false;

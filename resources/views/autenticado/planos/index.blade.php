@@ -264,7 +264,7 @@
 
     {{-- Modal de pagamento da assinatura. Quem abre/fecha é o `assinatura.js`: gera a fatura do
          Asaas e mostra o link dela. Daqui vem só o esqueleto canônico. --}}
-    <x-modal-painel id="assinatura-modal" titulo="Pagamento da assinatura" largura="28rem"
+    <x-modal-painel id="assinatura-modal" titulo="Pagamento da assinatura" tamanho="pequena"
                     fechar-id="assinatura-fechar" :esc-externo="true">
             @php $cartaoAssinatura = auth()->user() ? app(\App\Services\Pagamentos\CarteiraCartoes::class)->ativo(auth()->user()) : null; @endphp
             @if($cartaoAssinatura)
@@ -307,7 +307,7 @@
     @if($temAssinaturaAtiva)
         {{-- Cancelamento: o peso visual fica em MANTER a assinatura; o fundo fecha pelo mesmo
              botão do X, sem cancelar coisa nenhuma. --}}
-        <x-modal-painel id="assinatura-cancel-modal" titulo="Cancelar assinatura?" largura="32rem"
+        <x-modal-painel id="assinatura-cancel-modal" titulo="Cancelar assinatura?" tamanho="pequena"
                         subtitulo="Plano {{ $assinaturaAtual->plan->nome ?? 'atual' }} · ciclo {{ $assinaturaAtual->ciclo }}"
                         fechar-id="assinatura-cancel-fechar" :esc-externo="true">
             <div class="space-y-3">

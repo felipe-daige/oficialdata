@@ -295,10 +295,10 @@
                                     Confira no cabeçalho <code class="tk-mono">{{ config('api.webhook.header_assinatura') }}</code>.
                                 </p>
                             </div>
-                            {{-- Girar quebra a integração até o outro lado atualizar: por isso o `confirm`,
+                            {{-- Girar quebra a integração até o outro lado atualizar: por isso a confirmação,
                                  e por isso o endereço atual vai junto (endereço vazio DESLIGARIA o webhook). --}}
                             <form method="POST" action="{{ \App\Support\Api\PortalApi::rota('app.apis.webhook') }}"
-                                  onsubmit="return confirm('Gerar um segredo novo? A integração para de validar até você atualizar o segredo do outro lado.');">
+                                  data-confirmar="Gerar um segredo novo? A integração para de validar até você atualizar o segredo do outro lado.">
                                 @csrf
                                 <input type="hidden" name="webhook_url" value="{{ $webhookUrl }}">
                                 <input type="hidden" name="girar_segredo" value="1">
@@ -384,7 +384,7 @@
     {{-- ── Novo token ────────────────────────────────────────────────────────────────────────── --}}
     <x-modal-painel id="modal-novo-token" titulo="Novo token"
                     :subtitulo="$tokens->count().' de '.$maximo.' tokens usados nesta conta'"
-                    largura="44rem" :data-tk-abrir="$abrirNovoToken ? '1' : null">
+                    tamanho="media" :data-tk-abrir="$abrirNovoToken ? '1' : null">
         <form id="form-novo-token" method="POST" action="{{ \App\Support\Api\PortalApi::rota('app.apis.tokens.store') }}"
               style="display: flex; flex-direction: column; gap: 22px;">
             @csrf
@@ -462,7 +462,7 @@
     {{-- ── Confirmar senha ───────────────────────────────────────────────────────────────────── --}}
     {{-- `fundo="confirma"`: há senha digitada, então o clique fora pede um segundo clique antes
          de descartar o que foi escrito. --}}
-    <x-modal-painel id="modal-confirmar-senha" titulo="Confirme sua senha" largura="28rem" fundo="confirma">
+    <x-modal-painel id="modal-confirmar-senha" titulo="Confirme sua senha" tamanho="pequena" fundo="confirma">
         <form id="form-confirmar-senha" data-senha-form style="display: flex; flex-direction: column; gap: 8px;">
             <p class="tk-texto" style="margin: 0 0 8px;">
                 Para ver <strong data-senha-alvo>o token</strong>, digite a senha da sua conta. A confirmação
@@ -488,7 +488,7 @@
     {{-- O ÚNICO lugar em que o texto vem no HTML: o flash da emissão, que morre na tela seguinte. --}}
     @if ($tokenNovo)
         <x-modal-painel id="modal-token-criado" titulo="Token criado" :subtitulo="$tokenNovo['nome']"
-                        largura="40rem" data-tk-abrir="1">
+                        tamanho="media" data-tk-abrir="1">
             <div style="display: flex; flex-direction: column; gap: 16px;">
                 <div class="tk-campo tk-campo--revelado" style="margin-top: 0; flex-direction: column; align-items: stretch; padding: 14px 16px; gap: 10px;">
                     <p class="tk-rotulo tk-rotulo--forte" style="margin: 0; color: var(--ui-tint-action-text);">Seu token</p>

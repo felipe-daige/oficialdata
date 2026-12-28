@@ -85,7 +85,7 @@
             const sim = document.getElementById('vigilancia-confirma-sim');
             const nao = document.getElementById('vigilancia-confirma-nao');
             const titulo = document.getElementById('vigilancia-confirma-titulo');
-            if (!caixa || !corpo || !sim || !nao) return Promise.resolve(window.confirm(opcoes.textoPuro || 'Confirmar?'));
+            if (!caixa || !corpo || !sim || !nao) return window.confirmarAcao(opcoes.textoPuro || opcoes.titulo || 'Confirmar?', opcoes.acao);
             if (titulo) titulo.textContent = opcoes.titulo || 'Confirmar';
             corpo.innerHTML = opcoes.html;
             sim.textContent = opcoes.acao || 'Confirmar';

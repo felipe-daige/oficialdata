@@ -30,7 +30,9 @@
 </script>
 <link rel="stylesheet" href="/css/estudio-base.css?v={{ filemtime(public_path('css/estudio-base.css')) }}">
 <link rel="stylesheet" href="/css/admin.css?v={{ filemtime(public_path('css/admin.css')) }}">
+<link rel="stylesheet" href="/css/confirmar.css?v={{ filemtime(public_path('css/confirmar.css')) }}">
 @stack('estilos')
+<script defer src="/js/confirmar.js?v={{ filemtime(public_path('js/confirmar.js')) }}"></script>
 <script defer src="/js/admin.js?v={{ filemtime(public_path('js/admin.js')) }}"></script>
 </head>
 <body class="adm" @if ($gavetaInicial !== '') data-gaveta-aberta="{{ $gavetaInicial }}" @endif>

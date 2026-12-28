@@ -65,7 +65,7 @@
      🔴 `:fundo="false"` + `onclick` PRÓPRIO: este painel abre POR CIMA de outro modal (a vitrine e
      o card da fonte), e sem `stopPropagation` no nó raiz um clique aqui dentro fecharia os dois —
      no card da fonte ele ainda MARCARIA a consulta, porque o clique nasce dentro do `<label>`. --}}
-<x-modal-painel id="cobertura-previa-modal" titulo="Onde a busca prévia procura" largura="42rem" :z="80"
+<x-modal-painel id="cobertura-previa-modal" titulo="Onde a busca prévia procura" tamanho="media" :z="80"
                 :fundo="false" fechar="window.fecharCoberturaPrevia && window.fecharCoberturaPrevia()"
                 onclick="event.stopPropagation(); if (event.target === event.currentTarget) { window.fecharCoberturaPrevia && window.fecharCoberturaPrevia() }">
     <x-slot:subtitulo><span class="font-semibold">{{ $ppComPreco->count() }}</span> UFs · {{ $ppNumero($ppComPreco->sum('cartorios')) }} cartórios integrados</x-slot:subtitulo>

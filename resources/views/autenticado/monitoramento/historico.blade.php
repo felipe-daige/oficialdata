@@ -164,7 +164,7 @@
 </div>
 
 {{-- Modal Ver Resultado --}}
-<x-modal-painel id="modal-ver-resultado" titulo="Resultado da consulta" largura="42rem">
+<x-modal-painel id="modal-ver-resultado" titulo="Resultado da consulta" tamanho="media">
     <x-slot:corpo>
         <div class="p-5" id="modal-resultado-content"></div>
     </x-slot:corpo>

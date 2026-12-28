@@ -291,7 +291,7 @@
     </script>
 @endonce
 
-<x-modal-painel :id="$id" rotulo="Gerar relatório" :titulo="$titulo" :subtitulo="$descricao" largura="30rem">
+<x-modal-painel :id="$id" rotulo="Gerar relatório" :titulo="$titulo" :subtitulo="$descricao" tamanho="pequena">
     <div class="xm" data-xm data-xm-id="{{ $id }}" data-estado="escolha" @if($senhaDocumento) data-senha-documento="{{ $senhaDocumento }}" @endif>
         <section data-xm-estado="escolha" class="xm">
             <div class="xm-ilustra" aria-hidden="true">

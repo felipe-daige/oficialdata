@@ -43,7 +43,7 @@
      onkeydown="if(event.key==='Escape')this.classList.add('hidden')"
      tabindex="-1">
     {{-- Cabeçalho canônico (`x-modal-cabecalho`); caixa centralizada também no celular, sem alça. --}}
-    <div class="motion-painel mc-caixa mc-caixa--centro bg-white w-full max-w-md"
+    <div class="motion-painel mc-caixa mc-caixa--centro bg-white w-full"
          role="dialog" aria-modal="true" aria-labelledby="{{ $id }}-titulo"
          style="box-shadow: 0 20px 50px rgba(15, 23, 42, 0.28);">
         <x-modal-cabecalho :titulo="$titulo" :titulo-id="$id.'-titulo'" :alca="false"

@@ -69,7 +69,10 @@
                 async flush() {
                     if (salvando) return;
                     if (!validado || validado !== snapshot()) { status('Confira as etapas e aguarde um resultado válido antes de salvar.'); return; }
-                    if (!confirm('Conferiu as premissas e a memória? Confirmar e salvar este cálculo na sua conta?')) return;
+                    salvando = true;
+                    const conferiu = await window.confirmarAcao('Salvar este cálculo na sua conta? Confira antes as premissas e a memória.', 'Salvar Cálculo');
+                    salvando = false;
+                    if (!conferiu) return;
                     salvando = true;
                     try {
                         const dados = JSON.parse(validado).dados;

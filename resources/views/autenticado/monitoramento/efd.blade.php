@@ -273,7 +273,7 @@
 {{-- Confirmação de substituição. O fundo fecha pelo mesmo caminho do X (`fechar-id`), então a
      promessa do importador é resolvida com `false` e nada é reimportado. O título e o rótulo do
      botão mudam no JS conforme o caso (idêntico × período). --}}
-<x-modal-painel id="modal-duplicidade-efd" largura="28rem"
+<x-modal-painel id="modal-duplicidade-efd" tamanho="pequena"
                 fechar-id="modal-duplicidade-cancelar">
     <x-slot:titulo><span id="modal-duplicidade-titulo">Importação duplicada</span></x-slot:titulo>
 
