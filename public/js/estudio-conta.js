@@ -66,6 +66,8 @@
         const qtd = p.aparelhos?.length;
         const c = p.cota;
         const livres = Math.max(0, c.limite - c.usado);
+        const titular = p.titular !== false;
+        const lm = p.limite_membro;
         return `<div class="contaGrade"><div>
             <section class="contaBloco contaPessoa"><b>${esc(iniciais(nome))}</b>
                 <div><h2>${esc(nome)}</h2>Titular da conta${p.desde ? " desde " + esc(p.desde) : ""}
@@ -94,10 +96,11 @@
         </div><div>
             ${bloco("wallet", "Sua Conta", `
                 <div class="contaPar">Plano<b>${esc(p.plano)}</b></div>
-                <div class="contaPar">Saldo<b>${dinheiro(p.saldo)}</b>${link("+ Depositar", "#conta/saldo/depositar")}</div>
+                <div class="contaPar">Saldo<b>${dinheiro(p.saldo)}</b>${titular ? link("+ Depositar", "#conta/saldo/depositar") : ""}</div>
+                ${lm ? `<div class="contaPar">Seu Limite de Gasto<b>${dinheiro(lm.disponivel)} livres de ${dinheiro(lm.teto)}</b></div>` : ""}
                 ${c.limite == null ? "" : `<div class="contaPar">Consultas ${c.diaria ? "de Hoje" : "no Ciclo"}<b>${livres} de ${c.limite} livres</b>
                     <meter min="0" max="${c.limite || 1}" value="${livres}" aria-label="Consultas livres"></meter></div>`}
-                <div class="contaFim">${link("Ver Cotas e Benefícios", "/app/planos?estudio=1")}</div>`)}
+                ${titular ? `<div class="contaFim">${link("Ver Cotas e Benefícios", "/app/planos?estudio=1")}</div>` : ""}`)}
             ${bloco("users", "Equipe", `<div class="contaAvatares"><span aria-hidden="true">${p.equipe.map(m => `<b>${esc(iniciais(m.nome))}</b>`).join("")}
                 ${p.total > p.equipe.length ? `<b class="mais">+${p.total - p.equipe.length}</b>` : ""}</span>
                 ${p.total} ${p.total === 1 ? "Pessoa" : "Pessoas"} na Conta</div>` +

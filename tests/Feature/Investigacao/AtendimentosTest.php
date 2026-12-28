@@ -125,7 +125,7 @@ it('lista todos os atendimentos no admin com situação, busca e o mais antigo e
     expect($antigo)->toBeLessThan($novo);
 });
 
-it('apaga os anexos do disco quando a conta é anonimizada', function (string $caminho) {
+it('apaga os anexos e o texto do Suporte quando a conta é anonimizada', function (string $caminho) {
     $abrir = fn (User $quem) => $this->actingAs($quem)->withHeader('Accept', 'application/json')->post(ATENDIMENTOS, [
         'categoria' => 'duvida', 'assunto' => 'Anexo', 'mensagem' => 'Segue.',
         'anexo' => UploadedFile::fake()->create('rg.pdf', 5, 'application/pdf'),
@@ -135,6 +135,7 @@ it('apaga os anexos do disco quando a conta é anonimizada', function (string $c
     $abrir($outro);
     [$dele, $doOutro] = \App\Models\SuporteMensagem::orderBy('id')->pluck('anexo')->all();
     Storage::disk('local')->assertExists([$dele, $doOutro]);
+    $antes = \App\Models\SuporteAtendimento::orderBy('id')->first()->only('categoria', 'status', 'created_at', 'updated_at');
 
     if ($caminho === 'admin') {
         app(\App\Services\Admin\AdminAcaoService::class)->anonimizarUsuario($this->admin, $this->cliente, 'Pedido do titular.');
@@ -146,5 +147,8 @@ it('apaga os anexos do disco quando a conta é anonimizada', function (string $c
     Storage::disk('local')->assertMissing($dele);
     Storage::disk('local')->assertExists($doOutro);
     expect(\App\Models\SuporteMensagem::orderBy('id')->pluck('anexo')->all())->toBe([null, $doOutro])
-        ->and(\App\Models\SuporteMensagem::orderBy('id')->value('anexo_nome'))->toBeNull();
+        ->and(\App\Models\SuporteMensagem::orderBy('id')->value('anexo_nome'))->toBeNull()
+        ->and(\App\Models\SuporteAtendimento::orderBy('id')->pluck('assunto')->all())->toBe(['Removido a Pedido do Titular', 'Anexo'])
+        ->and(\App\Models\SuporteMensagem::orderBy('id')->pluck('texto')->all())->toBe(['Removido a Pedido do Titular', 'Segue.'])
+        ->and(\App\Models\SuporteAtendimento::orderBy('id')->first()->only('categoria', 'status', 'created_at', 'updated_at'))->toEqual($antes);
 })->with(['admin', 'comando']);

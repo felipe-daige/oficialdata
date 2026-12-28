@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\Dashboard\EstudioContaController;
 use App\Models\Account;
+use App\Models\AccountMember;
 use App\Models\ConsultaLote;
 use App\Models\ConsultaResultado;
 use App\Models\FranquiaConsumoRegistro;
@@ -8,6 +10,9 @@ use App\Models\MercadoPagoPayment;
 use App\Models\Participante;
 use App\Models\SaldoTransacao;
 use App\Models\User;
+use App\Services\Advocacia\CatalogoFontesAvulsas;
+use App\Services\PricingCatalogService;
+use App\Support\AccountContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -122,4 +127,79 @@ it('junta ao extrato o que a cota cobriu e diz por onde entrou o depósito', fun
         ->assertJsonMissingPath('extrato.0.quando');
     expect($saldo->json('renova_em'))->toMatch('/^\d{2}\/\d{2}\/\d{4}$/');
     $this->getJson('/app/investigacao/estudio/conta/saldo?mostrar=entradas')->assertOk()->assertJsonCount(1, 'extrato');
+});
+
+/** Membro da conta do titular, com o contexto resolvido como no request dele. */
+function contaMembro(User $dono, ?float $cota = null): array
+{
+    $conta = Account::firstOrCreate(['owner_user_id' => $dono->id], ['nome' => 'Conta']);
+    $membro = User::factory()->create(['is_admin' => true]);
+    AccountMember::where('user_id', $membro->id)->delete();
+    $membership = AccountMember::create(['account_id' => $conta->id, 'user_id' => $membro->id,
+        'papel' => AccountMember::PAPEL_OPERADOR, 'cota_reais' => $cota]);
+    $context = new AccountContext($membro, $dono, $conta, $membership);
+    app()->instance(AccountContext::class, $context);
+
+    return [$membro, $context];
+}
+
+function contaLinha(User $dono, User $ator, float $valor, string $descricao): void
+{
+    SaldoTransacao::create(['user_id' => $dono->id, 'actor_user_id' => $ator->id, 'amount' => $valor, 'balance_after' => 100,
+        'type' => $valor > 0 ? 'purchase' : 'consulta', 'description' => $descricao]);
+}
+
+function contaSaldo(AccountContext $context): array
+{
+    $dados = app(EstudioContaController::class)->dadosDoSaldo($context, null,
+        app(PricingCatalogService::class), app(CatalogoFontesAvulsas::class));
+
+    return [...$dados, 'descricoes' => $dados['extrato']->pluck('descricao')->sort()->values()->all()];
+}
+
+it('mostra ao titular o extrato inteiro da conta, sem limite de membro', function () {
+    $this->titular->forceFill(['credits' => 80])->save();
+    [$membro] = contaMembro($this->titular);
+    contaLinha($this->titular, $this->titular, -20, 'Do titular');
+    contaLinha($this->titular, $membro, -5, 'Do membro');
+    $this->getJson('/app/investigacao/estudio/conta/saldo')->assertOk()
+        ->assertJsonPath('saldo', 80)->assertJsonPath('titular', true)->assertJsonPath('limite_membro', null)
+        ->assertJsonCount(2, 'extrato');
+});
+
+it('mostra ao membro o saldo da conta e só as linhas em que ele é o ator', function () {
+    $this->titular->forceFill(['credits' => 80])->save();
+    [$membro, $context] = contaMembro($this->titular);
+    $membro->forceFill(['credits' => 3])->save();
+    contaLinha($this->titular, $this->titular, -20, 'Do titular');
+    contaLinha($this->titular, $membro, -5, 'Do membro');
+    FranquiaConsumoRegistro::create(['account_id' => $context->account()->id, 'eixo' => 'consultas', 'unidades' => 1,
+        'fonte_chave' => 'cndt', 'alvo_chave' => 'x', 'created_at' => now()]);
+
+    expect(contaSaldo($context))->toMatchArray([
+        'saldo' => 80.0, 'titular' => false, 'limite_membro' => null,
+        'cartao' => null, 'recarga' => null, 'descricoes' => ['Do membro'],
+    ]);
+});
+
+it('mostra ao membro o limite de gasto dele', function () {
+    $this->titular->forceFill(['credits' => 80])->save();
+    [$membro, $context] = contaMembro($this->titular, 30);
+    contaLinha($this->titular, $membro, -12, 'Do membro');
+
+    expect(app(EstudioContaController::class)->caixaDaConta($context))->toEqual([
+        'saldo' => 80, 'titular' => false, 'limite_membro' => ['teto' => 30, 'disponivel' => 18],
+    ]);
+});
+
+it('mantém o Estúdio fechado ao membro e recusa as escritas de cobrança dele', function () {
+    [$membro] = contaMembro($this->titular);
+    app()->forgetInstance(AccountContext::class);
+    $this->actingAs($membro)->getJson('/app/investigacao/estudio/conta/saldo')->assertForbidden();
+    foreach (['/app/pagamento/asaas', '/app/pagamento/meios/remover', '/app/pagamento/meios/1/selecionar',
+        '/app/recarga-automatica/saldo', '/app/recarga-automatica/valores', '/app/recarga-automatica/cartao',
+        '/app/recarga-automatica/cancelar'] as $rota) {
+        // De novo a cada volta: o request anterior troca o usuário autenticado pelo dono.
+        $this->actingAs($membro)->postJson($rota)->assertForbidden();
+    }
 });
