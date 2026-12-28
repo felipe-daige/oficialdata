@@ -11,9 +11,9 @@
     ];
     $pendentesRotulos = $rotulos['pendentes'];
 @endphp
-@component('admin.partials.gaveta', ['id' => 'rotulos', 'titulo' => 'Rótulos processuais', 'icone' => 'tarefa', 'larga' => true])
+@component('admin.partials.gaveta', ['id' => 'rotulos', 'titulo' => 'Rótulos Processuais', 'icone' => 'tarefa', 'larga' => true])
     <details class="bloco adm-item">
-        <summary>Como funciona</summary>
+        <summary>Como Funciona</summary>
         <p>Toda movimentação que chega de um tribunal recebe um de três níveis, e o nível decide se e como o cliente é avisado.</p>
         <p><strong>Crítico:</strong> gera prazo ou encerra fase, como publicação, decisão, sentença e trânsito em julgado. Vai por e-mail no mesmo dia.</p>
         <p><strong>Relevante:</strong> informa sem exigir ação imediata, como petição juntada ou conclusos. Entra no resumo.</p>
@@ -47,7 +47,7 @@
                             @endforeach
                         </select>
                     </label>
-                    <button type="submit" class="odBotao principal">Salvar nível</button>
+                    <button type="submit" class="odBotao principal">Salvar Nível</button>
                 </div>
             </form>
             @if ($itemRotulo->origem === 'triagem')
@@ -55,7 +55,7 @@
                     @csrf
                     <input type="hidden" name="_gaveta" value="rotulos">
                     <input type="hidden" name="rotulo" value="{{ $itemRotulo->rotulo }}">
-                    <button type="submit" class="odBotao">Voltar ao padrão</button>
+                    <button type="submit" class="odBotao">Voltar ao Padrão</button>
                 </form>
             @endif
         </section>

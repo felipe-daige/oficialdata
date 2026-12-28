@@ -220,10 +220,10 @@ it('a ficha abre pelo link do WhatsApp e mostra a mensagem e os tres botoes', fu
     $p = parecerParaDecidir();
 
     $this->actingAs($this->admin)->get(route('app.admin.cliente', ['user' => $p->user_id, 'parecer' => $p->user_id]))->assertOk()
-        ->assertSee('Oi, tudo bem?')->assertSee('Aprovar')->assertSee('Recusar')->assertSee('Aprovar com a mensagem editada');
+        ->assertSee('Oi, tudo bem?')->assertSee('Aprovar')->assertSee('Recusar')->assertSee('Aprovar com a Mensagem Editada');
 });
 
 it('o item aparece na navegacao do console', function () {
     $this->actingAs($this->admin)->get(route('app.admin.clientes'))->assertOk()
-        ->assertSee('Analista de uso')->assertSee(route('app.admin.clientes', ['gaveta' => 'analista']));
+        ->assertSee('Analista de Uso')->assertSee(route('app.admin.clientes', ['gaveta' => 'analista']));
 });

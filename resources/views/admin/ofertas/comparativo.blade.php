@@ -7,7 +7,7 @@
 @php
     $sel = $selecionado;
 @endphp
-@component('admin.partials.gaveta', ['id' => 'comparativo', 'parametros' => ['dias', 'user'], 'titulo' => 'Comparar planos', 'icone' => 'estrela', 'larga' => true])
+@component('admin.partials.gaveta', ['id' => 'comparativo', 'parametros' => ['dias', 'user'], 'titulo' => 'Comparar Planos', 'icone' => 'estrela', 'larga' => true])
     <p class="adm-nota">Quanto cada cliente pagaria em cada plano pelas consultas que realmente fez, com os preços de hoje. O cartão é o que o cliente veria.</p>
     <nav class="adm-filtros odPilulas" aria-label="Período">
         @foreach ($periodos as $p)
@@ -27,7 +27,7 @@
             </div>
             <div class="ln">
                 <div class="tx">
-                    <span class="rt">Plano atual: {{ $r['plano_atual'] }}.
+                    <span class="rt">Plano Atual: {{ $r['plano_atual'] }}.
                         @unless ($sel['mostraria'])
                             Só aparece para quem não assina e economiza ao menos {{ Dinheiro::brl($minimoReais) }} e {{ (int) $minimoPct }}%.
                         @endunless
@@ -47,7 +47,7 @@
                             <tr>
                                 <th scope="col">Plano</th>
                                 <th scope="col">Mensalidade</th>
-                                <th scope="col">Consultas além da cota</th>
+                                <th scope="col">Consultas Além da Cota</th>
                                 <th scope="col">Total</th>
                             </tr>
                         </thead>
@@ -63,7 +63,7 @@
                                     <td>
                                         {{ $p['nome'] }}
                                         @if ($p['codigo'] === $m['codigo'])
-                                            <span class="chip ok">Mais barato</span>
+                                            <span class="chip ok">Mais Barato</span>
                                         @endif
                                     </td>
                                     <td>{{ Dinheiro::brl($p['mensalidade']) }}</td>
@@ -87,7 +87,7 @@
 
     <section class="bloco">
         <div class="bt">
-            <h2>Clientes por economia possível</h2>
+            <h2>Clientes por Economia Possível</h2>
         </div>
         @forelse ($clientes as $c)
             @php

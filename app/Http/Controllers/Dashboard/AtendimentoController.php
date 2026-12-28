@@ -14,8 +14,11 @@ use App\Support\LogoMiniatura;
 use App\Support\Marca;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
+use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -32,9 +35,13 @@ class AtendimentoController
 
     public const ANEXO = ['nullable', 'file', 'max:10240', 'mimes:pdf,png,jpg,jpeg,webp', 'extensions:pdf,png,jpg,jpeg,webp'];
 
-    public function index(Request $request, CatalogoFontesAvulsas $catalogo): JsonResponse
+    public function index(Request $request, CatalogoFontesAvulsas $catalogo): JsonResponse|View|Response
     {
         $admin = $request->routeIs('app.admin.atendimentos.*');
+        if ($admin && ! $request->wantsJson()) {
+            // Página inteira do admin novo, fora do SPA.
+            return $request->ajax() ? response()->noContent(409) : $this->tela($request);
+        }
         $query = SuporteAtendimento::query();
         if (! $admin) {
             $query->where('user_id', $this->ator($request)->id);
@@ -43,11 +50,7 @@ class AtendimentoController
         // A fila de Hoje: só quem espera a equipe, com o mais antigo em cima.
         $esperando = $admin && $request->boolean('esperando');
         if ($esperando) {
-            // Conta desde a primeira mensagem do cliente depois da última resposta da equipe.
-            $query->select('suporte_atendimentos.*')->selectRaw('(select min(m.created_at) from suporte_mensagens m
-                where m.atendimento_id = suporte_atendimentos.id and m.id > coalesce((select max(e.id)
-                from suporte_mensagens e where e.atendimento_id = suporte_atendimentos.id and e.equipe), 0)) as espera_desde')
-                ->where('status', SuporteAtendimento::EM_ANDAMENTO)->orderBy('espera_desde')->orderBy('id');
+            $this->comEspera($query)->where('status', SuporteAtendimento::EM_ANDAMENTO)->orderBy('espera_desde')->orderBy('id');
         } else {
             $query->where('status', $resolvidos ? '=' : '<>', SuporteAtendimento::RESOLVIDO)
                 ->when($admin && ! $resolvidos, fn ($q) => $q->orderByRaw("status = 'em_andamento' DESC"))
@@ -81,6 +84,67 @@ class AtendimentoController
             'respondemos' => $admin ? 0 : SuporteAtendimento::where('user_id', $this->ator($request)->id)
                 ->where('status', SuporteAtendimento::RESPONDEMOS)->count(),
         ])->header('Cache-Control', 'private, no-store');
+    }
+
+    /** Lista completa do admin: quem espera a equipe fica em cima, o mais antigo primeiro. */
+    private function tela(Request $request): View
+    {
+        $situacoes = [
+            SuporteAtendimento::EM_ANDAMENTO => 'Em Andamento', SuporteAtendimento::RESPONDEMOS => 'Respondemos',
+            SuporteAtendimento::RESOLVIDO => 'Resolvido', 'todos' => 'Todos',
+        ];
+        $situacao = $request->query('situacao');
+        $situacao = is_string($situacao) && isset($situacoes[$situacao]) ? $situacao : SuporteAtendimento::EM_ANDAMENTO;
+        $busca = is_string($request->query('q')) ? trim(mb_substr(trim($request->query('q')), 0, 120)) : '';
+
+        $base = SuporteAtendimento::query();
+        if ($busca !== '') {
+            $termo = '%'.addcslashes($busca, '%_\\').'%';
+            $numero = preg_match('/^(?:n[º°o.]*\s*|#\s*)?(\d{1,18})$/iu', $busca, $achado) ? (int) $achado[1] : null;
+            $pessoas = User::query()->select('id')->where(fn ($q) => $q->where('email', 'ilike', $termo)
+                ->orWhereRaw("concat_ws(' ', name, sobrenome) ilike ?", [$termo]));
+            $base->where(fn ($q) => $q->where('assunto', 'ilike', $termo)
+                ->orWhereIn('user_id', $pessoas)->orWhereIn('titular_id', clone $pessoas)
+                ->when($numero !== null, fn ($n) => $n->orWhere('id', $numero)));
+        }
+        $contagens = (clone $base)->toBase()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
+
+        $lista = $this->comEspera($base)
+            ->when($situacao !== 'todos', fn ($q) => $q->where('status', $situacao))
+            // Só quem está Em Andamento tem espera: eles sobem, o mais antigo primeiro.
+            ->orderByRaw('espera_desde asc nulls last')
+            ->latest('updated_at')->orderByDesc('id')
+            ->paginate(25)->withQueryString();
+        $contas = User::whereIn('id', $lista->pluck('titular_id')->unique())->get(['id', 'name', 'sobrenome'])->keyBy('id');
+
+        return view('admin.atendimentos', [
+            'aba' => 'hoje',
+            'busca' => $busca,
+            'situacao' => $situacao,
+            'lista' => $lista,
+            'linhas' => $lista->getCollection()->map(fn (SuporteAtendimento $item) => [
+                'id' => $item->id,
+                'assunto' => $item->assunto,
+                'conta' => $this->nome($contas->get($item->titular_id)),
+                'data' => HoraBr::de($item->created_at, 'd/m/Y'),
+                'status' => $item->status,
+                'espera' => $item->status === SuporteAtendimento::EM_ANDAMENTO ? $this->espera($item->espera_desde) : null,
+            ]),
+            'filtros' => collect($situacoes)->map(fn (string $rotulo, string $chave) => [
+                'rotulo' => $rotulo,
+                'contagem' => (int) ($chave === 'todos' ? $contagens->sum() : $contagens->get($chave, 0)),
+                'atual' => $chave === $situacao,
+                'href' => route('app.admin.atendimentos.index', array_filter(['situacao' => $chave, 'q' => $busca], fn ($v) => $v !== '')),
+            ])->values(),
+        ]);
+    }
+
+    /** `espera_desde`: a primeira mensagem do cliente depois da última resposta da equipe. */
+    private function comEspera(Builder $query): Builder
+    {
+        return $query->select('suporte_atendimentos.*')->selectRaw('(select min(m.created_at) from suporte_mensagens m
+            where suporte_atendimentos.status = \'em_andamento\' and m.atendimento_id = suporte_atendimentos.id
+            and m.id > coalesce((select max(e.id) from suporte_mensagens e where e.atendimento_id = suporte_atendimentos.id and e.equipe), 0)) as espera_desde');
     }
 
     public function abrir(Request $request): JsonResponse

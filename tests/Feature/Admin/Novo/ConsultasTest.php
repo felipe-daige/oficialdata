@@ -44,7 +44,7 @@ it('renderiza a lista nova, os filtros e os totais pelo dia de Brasília', funct
         ->assertViewHas('recorte', 'hoje')
         ->assertViewHas('chips', fn ($chips) => $chips['hoje']['contagem'] === 1 && $chips['hoje']['atual']
             && $chips['7dias']['contagem'] === 2 && $chips['api']['contagem'] === 1 && $chips['falha']['contagem'] === null)
-        ->assertSeeInOrder(['Hoje', '7 dias', 'Pela API', 'Com falha', 'Penduradas'])
+        ->assertSeeInOrder(['Hoje', '7 dias', 'Pela API', 'Com Falha', 'Penduradas'])
         ->assertSee('href="'.route('app.admin.consultas', ['periodo' => '7dias']).'"', false)
         ->assertSee('href="'.e(route('app.admin.consultas', ['periodo' => '7dias', 'origem' => 'api'])).'"', false)
         ->assertSee('href="'.e(route('app.admin.consultas', ['periodo' => '7dias', 'falha' => 1])).'"', false)
@@ -101,10 +101,10 @@ it('Com falha mostra a falha parcial e não dá ao pedido o nome da fonte que fa
     $this->actingAs($this->admin)->get(route('app.admin.consultas', ['periodo' => '7dias', 'falha' => 1]))
         ->assertOk()->assertViewHas('recorte', 'falha')
         ->assertViewHas('lotes', fn ($lista) => $lista->total() === 1
-            && $lista->first()->situacao === 'Falha parcial'
+            && $lista->first()->situacao === 'Falha Parcial'
             && $lista->first()->produto === null
             && array_sum($lista->first()->desfechos) === 10)
-        ->assertSee('Falha parcial')->assertDontSee('>Falhou<', false);
+        ->assertSee('Falha Parcial')->assertDontSee('>Falhou<', false);
 });
 
 it('links antigos de lote, aba e gasto sem cliente continuam na trilha detalhada', function () {
@@ -141,7 +141,7 @@ it('Hoje e Consultas oferecem os mesmos formulários das filas e devolvem à ori
     $this->get(route('app.admin.consultas'))->assertOk()
         ->assertSee('data-abrir="fila-pendencias-fontes"', false)
         ->assertSee('data-abrir="fila-certidoes-quarentena"', false)
-        ->assertSeeInOrder(['Penduradas', 'Retentar', 'Certidões por e-mail', 'Ligar']);
+        ->assertSeeInOrder(['Penduradas', 'Retentar', 'Certidões por E-mail', 'Ligar']);
 
     $this->from(route('app.admin.consultas'))->post(route('app.admin.pendencias-fontes.retestar', $pendencia))
         ->assertRedirect(route('app.admin.consultas'));

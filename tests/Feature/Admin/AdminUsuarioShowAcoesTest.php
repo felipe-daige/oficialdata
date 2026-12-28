@@ -20,7 +20,7 @@ it('show mostra os cards de ação e a trilha do alvo', function () {
     actingAs($admin)->get(route('app.admin.cliente', $alvo))
         ->assertOk()
         ->assertSee('Creditar')
-        ->assertSee('Ações do admin')
+        ->assertSee('Ações do Admin')
         ->assertSee('log do alvo');
 });
 

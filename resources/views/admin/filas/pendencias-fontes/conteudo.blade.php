@@ -90,9 +90,9 @@
 
             {{-- Dinheiro de cliente parado é o primeiro número da tela. --}}
             <dl class="pf-kpis">
-                <div class="pf-kpi"><dt>Valor retido</dt><dd>{{ Dinheiro::brl($resumo['total_retido']) }}</dd></div>
+                <div class="pf-kpi"><dt>Valor Retido</dt><dd>{{ Dinheiro::brl($resumo['total_retido']) }}</dd></div>
                 <div class="pf-kpi"><dt>Aguardando</dt><dd>{{ $resumo['aguardando'] }}</dd></div>
-                <div class="pf-kpi"><dt>Fontes afetadas</dt><dd>{{ $resumo['fontes_afetadas'] }}</dd></div>
+                <div class="pf-kpi"><dt>Fontes Afetadas</dt><dd>{{ $resumo['fontes_afetadas'] }}</dd></div>
                 <div @class(['pf-kpi', 'pf-kpi--alerta' => $resumo['perto_do_teto'] > 0])>
                     <dt>Estornam em até 6 h</dt><dd>{{ $resumo['perto_do_teto'] }}</dd>
                 </div>
@@ -115,14 +115,14 @@
                 <input type="hidden" name="status" value="{{ $filtroStatus }}">
                 <label class="sr-only" for="pf-fonte">Fonte</label>
                 <select id="pf-fonte" name="fonte" class="pf-select" onchange="this.form.requestSubmit ? this.form.requestSubmit() : this.form.submit()">
-                    <option value="">Todas as fontes</option>
+                    <option value="">Todas as Fontes</option>
                     @foreach($fontesComPendencia as $f)
                         <option value="{{ $f }}" @selected($filtroFonte === $f)>{{ $nomeFonte($f) }}</option>
                     @endforeach
                 </select>
                 <noscript><button data-admin-button="secondary" class="pf-btn">Filtrar</button></noscript>
                 @if($filtrado)
-                    <a href="{{ route('app.admin.index', ['fila' => 'pendencias-fontes', 'detalhes' => 1]) }}" class="pf-btn pf-btn--texto">Limpar filtros</a>
+                    <a href="{{ route('app.admin.index', ['fila' => 'pendencias-fontes', 'detalhes' => 1]) }}" class="pf-btn pf-btn--texto">Limpar Filtros</a>
                 @endif
             </form>
 
@@ -136,10 +136,10 @@
                         @csrf
                         <input type="hidden" name="fonte" value="{{ $filtroFonte }}">
                         <input type="hidden" name="acao" value="retestar">
-                        <button data-admin-button="secondary" class="pf-btn">Retestar agora</button>
+                        <button data-admin-button="secondary" class="pf-btn">Retestar Agora</button>
                     </form>
                     <button data-admin-button="danger" type="button" class="pf-btn pf-btn--perigo"
-                            onclick="modalPainel('pf-modal-massa', true)">Estornar todas</button>
+                            onclick="modalPainel('pf-modal-massa', true)">Estornar Todas</button>
                 </div>
             @endif
 

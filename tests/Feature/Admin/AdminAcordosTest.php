@@ -28,8 +28,8 @@ it('encaminha a lista e a concessão antigas de acordos para Clientes', function
     $this->get(route('app.admin.clientes', ['segmento' => 'acordo']))
         ->assertOk()->assertDontSee('Escritório Piloto');
     $this->get(route('app.admin.cliente', ['user' => $this->dono->id, 'acordo' => 1]))
-        ->assertOk()->assertSee('Escritório Piloto')->assertSee('Sem acordo personalizado')
-        ->assertSee('Nome do acordo')->assertSee('Exceções de cobrança por fonte');
+        ->assertOk()->assertSee('Escritório Piloto')->assertSee('Sem Acordo Personalizado')
+        ->assertSee('Nome do Acordo')->assertSee('Exceções de Cobrança por Fonte');
 });
 
 it('grava o acordo pela tela e ele aparece na lista com o nome negociado', function () {

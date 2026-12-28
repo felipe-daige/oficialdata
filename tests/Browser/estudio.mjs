@@ -869,7 +869,7 @@ try {
             await service.click();
             const original = await service.elementHandle();
             const scroll = await p.evaluate(() => scrollY);
-            assert.equal(await p.innerText("#studioActions #history"), "Histórico");
+            assert.equal(await p.getAttribute("#studioActions #history", "aria-label"), "Histórico");
             await p.click("#studioActions #history");
             await p.waitForSelector("#archiveEnd .empty");
             assert.equal(await p.innerText("#studioHeading h1"), "Histórico");

@@ -92,7 +92,7 @@ it('mostra versão carregada, versão nova na origem, a falha em vermelho e a pr
         ->assertSee('falhou em 6 faixa(s)')
         ->assertSee('Contatos do CNPJ (Receita)')
         ->assertSee('Nunca carregada')
-        ->assertSee('Próxima execução');
+        ->assertSee('Próxima Execução');
 });
 
 it('a próxima execução vem da MESMA agenda que o scheduler usa', function () {

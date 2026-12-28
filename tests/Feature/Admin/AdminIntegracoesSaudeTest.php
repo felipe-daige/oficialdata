@@ -42,8 +42,8 @@ it('renderiza o console com procedência, evidência e trilha', function () {
         ->assertSee('Indisponível no momento')
         ->assertSee('Controle automático')
         ->assertSee('Por quê:', false)
-        ->assertSee('Limiares desta fonte')
-        ->assertSee('Trilha (7 dias)');
+        ->assertSee('Limiares Desta Fonte')
+        ->assertSee('Trilha (7 Dias)');
 });
 
 it('mostra falha faturada como não-votante na trilha', function () {

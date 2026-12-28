@@ -27,10 +27,10 @@ it('carrega Dinheiro e os formulários de caixa sem chamar provedores', function
     Http::fake();
     $this->actingAs(User::factory()->create(['is_admin' => true]))
         ->get(route('app.admin.dinheiro'))->assertOk()
-        ->assertSee('Entrou no mês')
+        ->assertSee('Entrou no Mês')
         ->assertSee('Assinaturas')
-        ->assertSee('Notas fiscais')
-        ->assertSee('Caixa dos provedores')
+        ->assertSee('Notas Fiscais')
+        ->assertSee('Caixa dos Provedores')
         ->assertSee(route('app.admin.provedores.saldo'), false)
         ->assertSee(route('app.admin.provedores.mensalidade'), false)
         ->assertSee(route('app.admin.provedores.pos-pago'), false)
@@ -68,7 +68,7 @@ it('abre a gaveta de custos com o período escolhido', function () {
     $this->actingAs(User::factory()->create(['is_admin' => true]))
         ->get(route('app.admin.dinheiro', ['gaveta' => 'custos', 'dias' => 7]))
         ->assertOk()->assertSee('data-gaveta-aberta="custos"', false)
-        ->assertSee('Margem por fonte')->assertSee('Gastos por dia');
+        ->assertSee('Margem por Fonte')->assertSee('Gastos por Dia');
     Http::assertNothingSent();
 });
 
@@ -76,7 +76,7 @@ it('abre a comparação de períodos e a margem do dia', function () {
     $this->actingAs(User::factory()->create(['is_admin' => true]))
         ->get(route('app.admin.dinheiro', ['gaveta' => 'analytics', 'periodo' => 90, 'agrupar' => 'semana']))
         ->assertOk()->assertSee('data-gaveta-aberta="analytics"', false)
-        ->assertSee('Margem bruta de hoje')->assertSee('Período anterior');
+        ->assertSee('Margem Bruta de Hoje')->assertSee('Período Anterior');
 });
 
 it('registra o custo no ledger e volta para Dinheiro mantendo os campos exigidos', function () {

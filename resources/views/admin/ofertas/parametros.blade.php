@@ -21,11 +21,11 @@
         @endif
         <div class="adm-dados">
             <div>
-                <span class="rt">Padrão do sistema</span>
+                <span class="rt">Padrão do Sistema</span>
                 <span class="dd">{{ $valorParametro($p, $p['default']) }}</span>
             </div>
             <div>
-                <span class="rt">Em uso</span>
+                <span class="rt">Em Uso</span>
                 <span class="dd">{{ $valorParametro($p, $p['efetivo']) }}</span>
             </div>
             <div>
@@ -37,7 +37,7 @@
             @csrf
             <input type="hidden" name="_gaveta" value="{{ $g }}">
             @if (! empty($p['opcoes']))
-                <label>Valor em uso
+                <label>Valor em Uso
                     <select name="valor">
                         @foreach ($p['opcoes'] as $valorOpcao => $rotuloOpcao)
                             <option value="{{ $valorOpcao }}" @selected((float) $velho($g, 'valor', $p['efetivo']) === (float) $valorOpcao)>{{ $rotuloOpcao }}</option>
@@ -45,7 +45,7 @@
                     </select>
                 </label>
             @else
-                <label>Valor em uso{{ $p['tipo'] === 'float' ? ', em R$' : '' }}
+                <label>Valor em Uso{{ $p['tipo'] === 'float' ? ', em R$' : '' }}
                     <input type="number" step="{{ $p['tipo'] === 'float' ? '0.01' : '1' }}" min="0" name="valor" value="{{ $velho($g, 'valor', $valorCampo($p, $p['efetivo'])) }}">
                     <span class="adm-ajuda">Vale na hora nas cobranças e nas telas de preço.</span>
                 </label>
@@ -56,7 +56,7 @@
         @if ($cartorio)
             <section class="bloco">
                 <div class="bt">
-                    <h2>Documentos de cartório</h2>
+                    <h2>Documentos de Cartório</h2>
                 </div>
                 <div class="ln">
                     <div class="tx">
@@ -67,7 +67,7 @@
             @if ($comercial['previaCartorio'] !== [])
                 <section class="bloco">
                     <div class="bt">
-                        <h2>Prévia com os valores em uso</h2>
+                        <h2>Prévia com os Valores em Uso</h2>
                     </div>
                     <div class="ln">
                         <span class="rt">Emolumentos reais cotados em 11/08/2026. O Rio custa 5,3 vezes Belo Horizonte, por isso não existe preço fixo que sirva.</span>
@@ -78,10 +78,10 @@
                                 <tr>
                                     <th scope="col">Praça</th>
                                     <th scope="col">Plano</th>
-                                    <th scope="col">Taxa de serviço</th>
+                                    <th scope="col">Taxa de Serviço</th>
                                     <th scope="col">Emolumento</th>
-                                    <th scope="col">Cliente paga</th>
-                                    <th scope="col">Margem real</th>
+                                    <th scope="col">Cliente Paga</th>
+                                    <th scope="col">Margem Real</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -110,7 +110,7 @@
                 <form method="POST" action="{{ route('app.admin.comercial.reset', $chave) }}" data-confirmar="Voltar este parâmetro ao padrão do sistema, {{ $valorParametro($p, $p['default']) }}?">
                     @csrf
                     <input type="hidden" name="_gaveta" value="{{ $g }}">
-                    <button type="submit" class="odBotao perigo">Voltar ao padrão</button>
+                    <button type="submit" class="odBotao perigo">Voltar ao Padrão</button>
                 </form>
             </div>
         @endif
@@ -122,14 +122,14 @@
 @endforeach
 
 @if ($comercial['orfaos'] !== [])
-    @component('admin.partials.gaveta', ['id' => 'parametros-orfaos', 'titulo' => 'Valores órfãos', 'icone' => 'alerta'])
+    @component('admin.partials.gaveta', ['id' => 'parametros-orfaos', 'titulo' => 'Valores Órfãos', 'icone' => 'alerta'])
         <p class="adm-nota">Chaves gravadas no banco que não existem mais no sistema. Não têm efeito; remover só tira o ruído.</p>
         <section class="bloco">
             @foreach ($comercial['orfaos'] as $chave => $valor)
                 <div class="ln">
                     <div class="tx">
                         <span class="dd">{{ $chave }}</span>
-                        <span class="rt">Valor gravado: {{ $valor }}</span>
+                        <span class="rt">Valor Gravado: {{ $valor }}</span>
                     </div>
                     <form method="POST" action="{{ route('app.admin.comercial.orfaos.limpar', $chave) }}" data-confirmar="Remover o valor órfão {{ $chave }}?">
                         @csrf

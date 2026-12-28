@@ -37,7 +37,7 @@
                     </div>
                     <div id="nfse-conferencia" class="text-sm text-gray-700" aria-live="polite"></div>
                     <label class="block">
-                        <span class="block text-sm text-gray-600 mb-1">Nome ou razão social</span>
+                        <span class="block text-sm text-gray-600 mb-1">Nome ou Razão Social</span>
                         <input type="text" name="nome" id="nfse-nome" required maxlength="150" value="{{ old('nome', $tomador['nome'] ?? '') }}"
                                class="auth-control w-full border border-gray-300 rounded px-3 text-sm" />
                     </label>
@@ -67,7 +67,7 @@
                                class="auth-control w-40 border border-gray-300 rounded px-3 text-sm" />
                     </label>
                     <label class="block">
-                        <span class="block text-sm text-gray-600 mb-1">Descrição do serviço</span>
+                        <span class="block text-sm text-gray-600 mb-1">Descrição do Serviço</span>
                         <textarea name="descricao" required maxlength="2000" rows="3"
                                   class="w-full border border-gray-300 rounded text-sm px-3 py-2 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">{{ old('descricao', config('nfse.descricao_padrao')) }}</textarea>
                     </label>
@@ -85,7 +85,7 @@
                 </div>
 
                 <div class="flex justify-end">
-                    <button data-admin-button="primary" type="submit" class="text-sm">Emitir nota</button>
+                    <button data-admin-button="primary" type="submit" class="text-sm">Emitir Nota</button>
                 </div>
             </form>
 

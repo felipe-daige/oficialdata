@@ -66,7 +66,7 @@ test('a fila mostra os desconhecidos primeiro e o exemplo que permite decidir', 
         // A tela chama de "frase", não de "rótulo": o operador não precisa do jargão interno.
         ->assertSee('frase aguarda classificação')
         // E explica o mecanismo — sem isso a tela mostra frases soltas e três níveis sem contexto.
-        ->assertSee('Como funciona')
+        ->assertSee('Como Funciona')
         ->assertSee('e-mail no mesmo dia', false);
 });
 

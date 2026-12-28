@@ -1,7 +1,7 @@
 @extends('autenticado.investigacao._painel-estudio', ['titulo' => 'Documentos', 'comPainelLateral' => true])
 
 @section('acao')
-    <button type="button" class="primary" id="add" data-open="enviar" aria-label="Enviar arquivos" aria-haspopup="dialog"><span data-icon="upload"></span>Enviar<span class="studioWide">arquivos</span></button>
+    <button type="button" class="odBotao principal" id="add" data-open="enviar" aria-label="Enviar arquivos" aria-haspopup="dialog"><span data-icon="upload"></span>Enviar<span class="studioWide">arquivos</span></button>
 @endsection
 
 @section('resumo')
@@ -163,10 +163,10 @@
                             </dl>
                             <div class="file-actions">
                                 @if($item['baixavel'])
-                                    <a class="primary" href="{{ route('app.arquivos.download',$item['id']) }}"><span data-icon="download"></span>Baixar Arquivo</a>
+                                    <a class="odBotao" data-baixar href="{{ route('app.arquivos.download',$item['id']) }}"><span data-icon="download"></span>Baixar Arquivo</a>
                                 @endif
                                 @if($item['historico_url'] ?? null)
-                                    <a class="secondary" href="{{ $item['historico_url'] }}">{{ $consulta ? 'Ver Consulta' : ($item['origem_ref'] ?? 'Ver Origem') }}<span data-icon="arrow"></span></a>
+                                    <a class="odBotao" href="{{ $item['historico_url'] }}">{{ $consulta ? 'Ver Consulta' : ($item['origem_ref'] ?? 'Ver Origem') }}<span data-icon="arrow"></span></a>
                                 @endif
                             </div>
                             @if($item['previewavel'])

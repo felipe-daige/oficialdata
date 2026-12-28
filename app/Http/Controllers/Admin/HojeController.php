@@ -105,14 +105,14 @@ class HojeController extends Controller
         $pedida = $request->query('fila');
 
         $detalhes = ! $request->boolean('detalhes') ? null : match ($pedida) {
-            'pendencias' => ['Tarefas da equipe', app(AdminPendenciaController::class)->dados($request)],
-            'assistido' => ['Atendimento assistido', app(AdminAtendimentoAssistidoController::class)->dados($request)],
-            'credito' => ['Fila de crédito', app(AdminFilaCreditoController::class)->dados()],
+            'pendencias' => ['Tarefas da Equipe', app(AdminPendenciaController::class)->dados($request)],
+            'assistido' => ['Atendimento Assistido', app(AdminAtendimentoAssistidoController::class)->dados($request)],
+            'credito' => ['Fila de Crédito', app(AdminFilaCreditoController::class)->dados()],
             'lgpd' => ['Remoções LGPD', app(AdminRemocoesLgpdController::class)->dados()],
-            'cartorio' => ['Bloqueios de cartório', app(AdminBloqueiosCartorioController::class)->dados()],
-            'pendencias-fontes' => ['Consultas penduradas', app(AdminPendenciaFonteController::class)->dados($request)],
-            'certidoes-quarentena' => ['Certidões por e-mail', app(AdminCertidaoQuarentenaController::class)->dados($request, $filasConsultas)],
-            'qualificacoes' => ['Pedidos de trial', app(AdminQualificacoesController::class)->dados($request)],
+            'cartorio' => ['Bloqueios de Cartório', app(AdminBloqueiosCartorioController::class)->dados()],
+            'pendencias-fontes' => ['Consultas Penduradas', app(AdminPendenciaFonteController::class)->dados($request)],
+            'certidoes-quarentena' => ['Certidões por E-mail', app(AdminCertidaoQuarentenaController::class)->dados($request, $filasConsultas)],
+            'qualificacoes' => ['Pedidos de Trial', app(AdminQualificacoesController::class)->dados($request)],
             default => null,
         };
 

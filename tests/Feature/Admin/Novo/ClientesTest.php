@@ -65,13 +65,13 @@ it('lista as contas com link para a ficha nova', function () {
         ->assertSee('Imobiliária Boreal')
         ->assertSee('href="'.url('/app/admin/clientes/'.$dona->id).'"', false)
         ->assertSee('href="'.url('/app/admin/clientes/'.$outro->id).'"', false)
-        ->assertSee('Abrir ficha')
+        ->assertSee('Abrir Ficha')
         ->assertSee("R$\u{A0}125,50")
         ->assertSee('href="'.route('app.admin.clientes', ['gaveta' => 'criar-conta']).'"', false)
-        ->assertSee('Criar conta')
-        ->assertSeeInOrder(['Todas', 'Pagantes', 'Em trial', 'Gratuito', 'API liberada', 'Bloqueadas', 'Com acordo'])
-        ->assertSee('Últimos 7 dias')
-        ->assertSee('De onde vieram');
+        ->assertSee('Criar Conta')
+        ->assertSeeInOrder(['Todas', 'Pagantes', 'Em Trial', 'Gratuito', 'API Liberada', 'Bloqueadas', 'Com Acordo'])
+        ->assertSee('Últimos 7 Dias')
+        ->assertSee('De Onde Vieram');
 });
 
 it('filtro API liberada mostra só contas com API', function () {
@@ -87,7 +87,7 @@ it('filtro API liberada mostra só contas com API', function () {
         ->getContent();
 
     // O chip ativo é o da API, com a contagem dele.
-    expect($html)->toMatch('/<a\b[^>]*aria-current="true"[^>]*>\s*API liberada\s*<b>1<\/b>/s');
+    expect($html)->toMatch('/<a\b[^>]*aria-current="true"[^>]*>\s*API Liberada\s*<b>1<\/b>/s');
 });
 
 it('filtro Bloqueadas e Com acordo funcionam', function () {
@@ -166,7 +166,7 @@ it('cada chip leva a contagem do seu recorte', function () {
     $html = $this->actingAs($admin)->get('/app/admin/clientes')->assertOk()->getContent();
     $chips = clientesTexto($html, 'nav', 'clientes-filtros');
 
-    expect($chips)->toBe('Todas 4 Pagantes 0 Em trial 0 Gratuito 4 API liberada 1 Bloqueadas 1 Com acordo 0')
+    expect($chips)->toBe('Todas 4 Pagantes 0 Em Trial 0 Gratuito 4 API Liberada 1 Bloqueadas 1 Com Acordo 0')
         ->and($html)->toMatch('/<a\b[^>]*aria-current="true"[^>]*>\s*Todas\s*<b>4<\/b>/s');
 });
 
@@ -194,10 +194,10 @@ it('a linha diz a última atividade pela sessão da equipe ou pelo último lote'
     $html = $this->actingAs(clientesAdmin())->get('/app/admin/clientes')->assertOk()->getContent();
     $texto = trim(preg_replace('/\s+/u', ' ', str_replace("\u{A0}", ' ', html_entity_decode(strip_tags($html)))));
 
-    expect($texto)->toContain('Conta Ativa Hoje Gratuito · saldo R$ 0,00 · ativo hoje')
-        ->toContain('Conta Da Equipe Gratuito · saldo R$ 0,00 · ativo ontem')
-        ->toContain('Conta Do Lote Gratuito · saldo R$ 0,00 · ativo há 3 dias')
-        ->toContain('Conta Parada Gratuito · saldo R$ 0,00 · sem atividade registrada');
+    expect($texto)->toContain('Conta Ativa Hoje Gratuito, saldo R$ 0,00, ativo hoje')
+        ->toContain('Conta Da Equipe Gratuito, saldo R$ 0,00, ativo ontem')
+        ->toContain('Conta Do Lote Gratuito, saldo R$ 0,00, ativo há 3 dias')
+        ->toContain('Conta Parada Gratuito, saldo R$ 0,00, sem atividade registrada');
 });
 
 it('busca por CPF pontuado acha a conta', function () {
@@ -234,7 +234,7 @@ it('busca pelo nome ou e-mail de alguém da equipe acha a conta dele', function 
     $html = $this->actingAs($admin)->get('/app/admin/clientes?segmento=gratuito&q=Assistente')->assertOk()
         ->assertSee('Escritório Com Equipe')
         ->assertDontSee('Escritório Sem Ninguém')
-        ->assertDontSee('Pessoas sem conta')
+        ->assertDontSee('Pessoas sem Conta')
         ->getContent();
     expect(clientesTexto($html, 'nav', 'clientes-filtros'))->toStartWith('Todas 1 ');
 });
@@ -271,7 +271,7 @@ it('busca segue na lista com recorte, com mais de uma conta ou com pessoa sem co
     // Uma conta e uma pessoa sem conta: as duas aparecem.
     User::factory()->create(['name' => 'Único', 'sobrenome' => 'Sem Conta']);
     $this->actingAs($admin)->get('/app/admin/clientes?q='.urlencode('Único'))->assertOk()
-        ->assertSee('Escritório Único')->assertSee('Pessoas sem conta')->assertSee('Único Sem Conta');
+        ->assertSee('Escritório Único')->assertSee('Pessoas sem Conta')->assertSee('Único Sem Conta');
 });
 
 it('busca longa é cortada em 120 caracteres', function () {
@@ -286,11 +286,11 @@ it('busca mostra pessoas sem conta num bloco à parte, só quando há busca', fu
     $admin = clientesAdmin();
 
     $this->actingAs($admin)->get('/app/admin/clientes')->assertOk()
-        ->assertDontSee('Pessoas sem conta')
+        ->assertDontSee('Pessoas sem Conta')
         ->assertDontSee('Joana Sem Conta');
 
     $this->actingAs($admin)->get('/app/admin/clientes?q=semconta')->assertOk()
-        ->assertSee('Pessoas sem conta')
+        ->assertSee('Pessoas sem Conta')
         ->assertSee('Joana Sem Conta')
         ->assertSee('href="'.url('/app/admin/clientes/'.$semConta->id).'"', false);
 });
@@ -313,7 +313,7 @@ it('pagina de 25 em 25 com página inteira', function () {
         ->assertSee('href="'.url('/app/admin/clientes').'?page=2"', false)
         ->getContent();
 
-    expect(substr_count($html, 'Abrir ficha'))->toBe(25);
+    expect(substr_count($html, 'Abrir Ficha'))->toBe(25);
 });
 
 it('funil dos 7 dias conta cadastro, e-mail, primeira consulta e pagamento', function () {
@@ -348,9 +348,9 @@ it('funil dos 7 dias conta cadastro, e-mail, primeira consulta e pagamento', fun
     $html = $this->actingAs($admin)->get('/app/admin/clientes')->assertOk()->getContent();
 
     expect(clientesTexto($html, 'section', 'clientes-funil'))
-        ->toBe('Últimos 7 dias Criaram conta 4 Confirmaram e-mail 3 Fizeram a 1ª consulta 2 Pagaram 1')
+        ->toBe('Últimos 7 Dias Criaram Conta 4 Confirmaram E-mail 3 Fizeram a 1ª Consulta 2 Pagaram 1')
         ->and(clientesTexto($html, 'section', 'clientes-origem'))
-        ->toBe('De onde vieram Busca no Google 2 contas Indicação de alguém 1 conta Site 1 conta');
+        ->toBe('De Onde Vieram Busca no Google 2 contas Indicação de alguém 1 conta Site 1 conta');
 });
 
 it('o menu marca Clientes como atual', function () {

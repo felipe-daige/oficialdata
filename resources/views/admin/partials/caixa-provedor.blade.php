@@ -3,7 +3,7 @@
 @php
     $id = 'caixa-'.$tipo.'-'.$provedor['provedor'];
     $rota = ['provedores' => 'saldo', 'mensalidades' => 'mensalidade', 'posPago' => 'pos-pago'][$tipo];
-    $titulo = ['provedores' => 'Registrar saldo', 'mensalidades' => 'Registrar mensalidade', 'posPago' => 'Registrar acerto'][$tipo];
+    $titulo = ['provedores' => 'Registrar Saldo', 'mensalidades' => 'Registrar Mensalidade', 'posPago' => 'Registrar Acerto'][$tipo];
     $hoje = HoraBr::agora('Y-m-d');
     $entrada = fn ($campo, $valor = '') => old('_gaveta') === $id ? old($campo, $valor) : $valor;
 @endphp
@@ -21,12 +21,12 @@
                 <strong>{{ $provedor['moeda'] ? $provedor['moeda'].' '.number_format($provedor['valor_reais'], 2, ',', '.') : Dinheiro::brl($provedor['valor_reais']) }}</strong>
             </div>
             @if ($provedor['saldo_gb'] !== null)
-                <div><span class="rt">Tráfego restante na origem</span><strong>{{ number_format($provedor['saldo_gb'], 2, ',', '.') }} GB</strong></div>
+                <div><span class="rt">Tráfego Restante na Origem</span><strong>{{ number_format($provedor['saldo_gb'], 2, ',', '.') }} GB</strong></div>
             @elseif ($provedor['franquia_mb'] && $provedor['consumo_mb'] !== null)
-                <div><span class="rt">Consumo desde o pagamento</span><strong>{{ number_format($provedor['consumo_mb'], 1, ',', '.') }} MB</strong><span class="rt">Franquia de {{ $provedor['franquia_mb'] }} MB</span></div>
+                <div><span class="rt">Consumo desde o Pagamento</span><strong>{{ number_format($provedor['consumo_mb'], 1, ',', '.') }} MB</strong><span class="rt">Franquia de {{ $provedor['franquia_mb'] }} MB</span></div>
             @endif
             @if (($provedor['saldo_conta_usd'] ?? null) !== null)
-                <div><span class="rt">Carteira da conta</span><strong>US$ {{ number_format($provedor['saldo_conta_usd'], 2, ',', '.') }}</strong></div>
+                <div><span class="rt">Carteira da Conta</span><strong>US$ {{ number_format($provedor['saldo_conta_usd'], 2, ',', '.') }}</strong></div>
             @endif
         </div>
         @if ($provedor['renovacao_automatica'] !== null)
@@ -65,7 +65,7 @@
         <input type="hidden" name="_gaveta" value="{{ $id }}">
         <input type="hidden" name="provedor" value="{{ $provedor['provedor'] }}">
         @if ($tipo === 'provedores')
-            <label>Saldo conferido após o lançamento (R$)
+            <label>Saldo Conferido após o Lançamento (R$)
                 <input type="number" name="saldo_reais" step="0.01" min="0" required value="{{ $entrada('saldo_reais') }}">
             </label>
             <label>Motivo
@@ -81,11 +81,11 @@
                     <input type="month" name="competencia" required max="{{ HoraBr::agora('Y-m') }}" value="{{ $entrada('competencia', $provedor['anterior']['competencia']) }}">
                 </label>
             @endif
-            <label>Valor pago ({{ $provedor['moeda'] ?? 'R$' }})
+            <label>Valor Pago ({{ $provedor['moeda'] ?? 'R$' }})
                 <input type="number" name="valor_reais" step="0.01" min="0" required
                     value="{{ $entrada('valor_reais', $provedor['valor_reais'] ?? $provedor['anterior']['origem_total'] ?? $provedor['anterior']['ledger_total'] ?? null) }}">
             </label>
-            <label>Data do pagamento
+            <label>Data do Pagamento
                 <input type="date" name="pago_em" required max="{{ $hoje }}" value="{{ $entrada('pago_em', $hoje) }}">
             </label>
         @endif
@@ -98,7 +98,7 @@
                 @csrf
                 <input type="hidden" name="_dinheiro" value="1">
                 <input type="hidden" name="provedor" value="{{ $provedor['provedor'] }}">
-                <button class="odBotao" type="submit">Ler saldo no portal</button>
+                <button class="odBotao" type="submit">Ler Saldo no Portal</button>
             </form>
         @endslot
     @endif

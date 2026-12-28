@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-27
+atualizado: 2026-12-28
 owner: Codex
 tags: [produtos, admin]
 ---
@@ -893,6 +893,8 @@ Implementação e homologação pendentes; executar a [spec](redesign-implementa
 Conjunto visual definido, com verificação dos contratos reais antes de cada alteração.
 
 ## Log de progresso
+
+- 2026-12-28: Admin e Suporte, pendências. Lista completa de atendimentos (`/app/admin/atendimentos`: situação, busca, o mais antigo esperando em cima, conversa na gaveta); anonimizar a conta apaga os anexos do suporte no disco (o texto da conversa fica); admin novo em Title Case e sem " · "; "Ver fontes" não quebra em Hoje.
 
 - 2026-12-01 — Provedores: cartões IPRoyal leem tráfego residencial, carteira e validade do ISP pela API (`IproyalApi`); aviso de "data registrada passou" separado do bloqueio real. Ver `docs/plataforma/egresso-e-proxies.md`.
 

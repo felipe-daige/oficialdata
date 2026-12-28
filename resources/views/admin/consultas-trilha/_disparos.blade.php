@@ -26,7 +26,7 @@
             <td class="px-2 py-1.5 trilha-fcel--alvo" data-label="Quem">
                 @if($_outros->isNotEmpty())
                     <div class="adm-tinta">{{ $_outros->pluck('name')->implode(', ') }}</div>
-                    <div class="text-sm adm-secundario">membro · conta de {{ $lote->user_nome }}</div>
+                    <div class="text-sm adm-secundario">membro, conta de {{ $lote->user_nome }}</div>
                 @else
                     <div class="adm-tinta">automático</div>
                     <div class="text-sm adm-secundario">via {{ $lote->tela }}</div>

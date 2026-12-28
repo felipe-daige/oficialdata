@@ -31,13 +31,13 @@
                             {{-- A IDADE da leitura é parte do número: saldo de 3 horas atrás não
                                  responde "o depósito caiu?", que é a única pergunta que se faz aqui. --}}
                             @if($p['saldo_em'])
-                                <span class="adm-secundario">· lido {{ $p['saldo_em']->diffForHumans() }}</span>
+                                <span class="adm-sep">,</span> <span class="adm-secundario">lido {{ $p['saldo_em']->diffForHumans() }}</span>
                             @endif
                         </span>
                     </div>
 
                     <p class="text-sm adm-secundario mt-2">
-                        <strong>{{ $p['na_fila'] }}</strong> pedido(s) aguardando ·
+                        <strong>{{ $p['na_fila'] }}</strong> pedido(s) aguardando,
                         estimativa para liberar todos:
                         <strong>R$ {{ number_format($p['custo_estimado'], 2, ',', '.') }}</strong>
                     </p>
@@ -57,7 +57,7 @@
                             @csrf
                             <button data-admin-button="secondary" type="submit"
                                     class="text-sm">
-                                Consultar saldo agora
+                                Consultar Saldo Agora
                             </button>
                         </form>
 
@@ -67,7 +67,7 @@
                                 @disabled($p['na_fila'] === 0)
                                 onclick="return confirm('Isto protocola os pedidos e paga emolumento de verdade. Confirmou que o depósito caiu no portal?')"
                                 class="px-3 py-1.5 text-sm font-semibold rounded {{ $p['na_fila'] === 0 ? 'bg-gray-200 adm-secundario cursor-not-allowed' : 'bg-gray-900 text-white hover:bg-gray-700' }}">
-                            Processar fila
+                            Processar Fila
                         </button>
                     </form>
                     </div>
@@ -76,7 +76,7 @@
         </div>
 
         <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 mb-2">
-            <h2 class="text-sm font-bold adm-tinta">Aguardando crédito ({{ $pendentes->count() }})</h2>
+            <h2 class="text-sm font-bold adm-tinta">Aguardando Crédito ({{ $pendentes->count() }})</h2>
             <span class="text-sm adm-secundario">na ordem em que serão processados</span>
         </div>
 
@@ -109,7 +109,7 @@
             </table>
         </div>
 
-        <h2 class="text-sm font-bold adm-tinta mb-2">Processados recentemente</h2>
+        <h2 class="text-sm font-bold adm-tinta mb-2">Processados Recentemente</h2>
 
         <div class="adm-superficie border adm-borda rounded overflow-x-auto">
             <table class="min-w-full text-sm">

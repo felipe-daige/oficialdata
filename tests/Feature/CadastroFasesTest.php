@@ -334,7 +334,7 @@ it('abre o painel do cadastro com o funil e as opcoes', function () {
         ->assertOk()
         ->assertSee('data-gaveta-aberta="cadastro"', false)
         ->assertSee('Funil')
-        ->assertSee('Importar padrão para edição', false);
+        ->assertSee('Importar Padrão para Edição', false);
 });
 
 it('importa o padrao do codigo para a tabela e passa a valer o que esta no painel', function () {

@@ -40,11 +40,11 @@
                 <div><dt>Devolvido</dt><dd>{{ $reais($devolvido) }}</dd></div>
             </dl>
             @if($laudo)
-                <a class="primary chkLaudo" href="{{ route('app.consulta.lote.baixar', ['id' => $lote->id]) }}" data-laudo>
+                <a class="odBotao principal chkLaudo" href="{{ route('app.consulta.lote.baixar', ['id' => $lote->id]) }}" data-laudo>
                     <span data-icon="download"></span>{{ $quantidade === 1 ? 'Baixar o Laudo' : 'Baixar os Laudos' }}
                 </a>
             @else
-                <button type="button" class="primary chkLaudo" disabled title="O laudo sai quando todas as empresas estiverem prontas">
+                <button type="button" class="odBotao principal chkLaudo" disabled title="O laudo sai quando todas as empresas estiverem prontas">
                     <span data-icon="download"></span>{{ $aberto ? 'Laudo ao Terminar' : 'Sem Laudo' }}
                 </button>
             @endif

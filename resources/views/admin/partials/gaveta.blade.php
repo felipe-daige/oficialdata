@@ -1,7 +1,7 @@
 {{--
     Gaveta do admin: um dialog renderizado no servidor que o admin.js abre com showModal().
     Uso com a diretiva de componente (o corpo é o slot; o rodapé é o slot nomeado "rodape"):
-        component('admin.partials.gaveta', ['id' => 'fila-qualificacoes', 'titulo' => 'Pedidos de trial',
+        component('admin.partials.gaveta', ['id' => 'fila-qualificacoes', 'titulo' => 'Pedidos de Trial',
                   'icone' => 'estrela', 'larga' => true])  ... corpo ...  slot('rodape') botões  endslot
         endcomponent
     Abre por botão com data-abrir="<id>", por ?gaveta=<id> na URL ou pela variável $gavetaAberta

@@ -41,7 +41,7 @@
         return ler;
     }
 
-    const acao = (simbolo, texto, longo) => `<a class="primary">${icone(simbolo)}${texto}<span class="studioWide">${longo}</span></a>`;
+    const acao = (simbolo, texto, longo) => `<a class="odBotao principal">${icone(simbolo)}${texto}<span class="studioWide">${longo}</span></a>`;
     const resumo = html => `<div id="summary">${html}</div>`;
     const busca = texto => `<label class="search">${icone("busca")}<input type="search" placeholder="${texto}"></label>`;
     const selecionar = (...opcoes) => `<select>${opcoes.map(texto => `<option>${texto}</option>`).join("")}</select>`;
@@ -65,7 +65,7 @@
             <div class="relNome"><p class="rot"${j ? "" : ' data-curto="Empresa ou Lista"'}><span>${para}</span></p><h3>${nome}</h3></div>${j ? "" : '<span class="selo and relNovo">Novo</span>'}
             <p class="relDesc">${texto}</p><div class="relPe"><div class="relPreco"><p class="rot">${rotulo || "A Partir de"}</p>
             <p class="dado">${barra(78)}</p></div>${j ? "" : '<div class="relPrazo"><p class="rot">Pronto em</p><p class="dado">Até 5 Min</p></div>'}
-            <a class="primary relBotao">Pedir</a><span class="relSeta">${icone("arrow")}</span></div></article>`).join("");
+            <a class="odBotao relBotao">Pedir</a><span class="relSeta">${icone("arrow")}</span></div></article>`).join("");
         const total = n("itens", 20);
         const pedidos = total ? `<div class="relCabeca"><span>Pedido</span><span>Estado</span><span>Pedido em</span><span>Valor</span></div>`
             + repetir(total, j => `<a class="relPedido"><span class="relIco cinza">${caixa(20)}</span>
@@ -74,7 +74,7 @@
             <span class="relValor"><span class="dado">${barra(64)}</span></span><span class="relSeta">${icone("arrow")}</span></a>`)
             : `<div class="empty">${barra(197)}</div>`;
         return {
-            actions: `<a class="secondary">Meus Pedidos (${barra(17)})</a>`,
+            actions: `<a id="meusPedidos" class="odBotao"><span class="studioWide">Meus Pedidos (${barra(17)})</span><span class="studioShort">Pedidos</span></a>`,
             intro: "<p>Relatórios prontos de uma pessoa, empresa ou imóvel. O valor aparece antes de confirmar.</p>",
             conteudo: `<section class="relPedir"><h2>Pedir um Relatório</h2><div class="relCards">${cartoes}</div></section>
                 <section id="pedidos" class="relMeus"><div class="relMeusTopo"><h2>Meus Pedidos</h2>
@@ -103,7 +103,7 @@
         };
     }
     function monitoramento(n) {
-        const botao = '<a class="primary acompanhar">' + icone("plus") + 'Acompanhar Pessoa ou Empresa</a>';
+        const botao = '<a class="odBotao principal acompanhar">' + icone("plus") + 'Acompanhar Pessoa ou Empresa</a>';
         const indicadores = ["Acompanhando", "Por Mês", "Limite do Mês"].map((texto, i) => {
             const tag = i === 2 ? "button" : "div";
             return `<${tag}><span class="ico" data-icon="${["users", "wallet", "calendar"][i]}"></span>
@@ -136,20 +136,20 @@
     function tarefas(n) {
         const itens = linhas(n("itens", 20), j => `<article>
             <div class="reportTarget">${caixa(19, 19, "50%")}<div><b>${nome(j)}</b><small>${barra(107)}</small></div></div>
-            <div>${barra(75)}<small>${barra(93)}</small></div><a class="secondary">Abrir tarefa</a></article>`);
+            <div>${barra(75)}<small>${barra(93)}</small></div><a class="odBotao">Abrir tarefa</a></article>`);
         return {
             actions: acao("plus", "Nova", "tarefa"),
             intro: resumo(`<b>${barra(25)}</b> em aberto <b>${barra(22)}</b> em atraso`),
             conteudo: `<div class="reportFilters">${busca("Buscar tarefa")}${selecionar("Minhas tarefas", "Toda a equipe")}
                 ${selecionar("Em aberto", "Em atraso", "Todas as situações")}
-                <div class="flex"><button class="primary">Filtrar</button><a>Limpar</a></div></div>
+                <div class="flex"><button class="odBotao">Filtrar</button><a>Limpar</a></div></div>
                 <div class="reportList">${itens}</div>${pagina(n)}`,
         };
     }
     function equipe(n) {
         const total = n("itens", 4);
         const membros = linhas(total, j =>
-            `<article>${alvo(j)}<div>${barra(95)}</div><a class="secondary">Ver atividade</a></article>`);
+            `<article>${alvo(j)}<div>${barra(95)}</div><a class="odBotao">Ver atividade</a></article>`);
         const convites = repetir(n("convites", 1), j =>
             `<article><b>${nome(j)}</b><div>${barra(94)}</div><small>${barra(116)}</small></article>`);
         return {
@@ -174,10 +174,10 @@
         const cartoes = repetir(n("ofertas", ofertas.length), j => {
             const [nome, itens] = ofertas[j] || [barra(132), comuns];
             return `<article><h2>${nome}</h2><p><b>${barra(111)}</b> / mês</p>
-                <ul>${itens.map(beneficio).join("")}</ul><a class="secondary"><span>${barra(100)}</span></a></article>`;
+                <ul>${itens.map(beneficio).join("")}</ul><a class="odBotao"><span>${barra(100)}</span></a></article>`;
         });
         return {
-            actions: '<a class="primary">Assinatura</a>',
+            actions: '<a class="odBotao principal">Assinatura</a>',
             intro: resumo(`Plano atual <b>${barra(101)}</b>`),
             conteudo: `<div class="studioPlans">${cartoes}</div>`,
         };
@@ -191,13 +191,13 @@
         timeline: "M6 8v8M9 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM9 19a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM13 5h8M13 19h8M13 12h5",
     };
     const svg = nome => iconeEstudio(nome, tracosProcessos);
-    const botao = (texto, classe = "secondary", simbolo = "") => `<button type="button" class="${classe}">${simbolo ? svg(simbolo) : ""}${texto}</button>`;
+    const botao = (texto, classe = "odBotao", simbolo = "") => `<button type="button" class="${classe}">${simbolo ? svg(simbolo) : ""}${texto}</button>`;
     function linhasDe(total, ultima) {
         const linhas = Math.max(1, total || 1);
         return Array.from({ length: linhas }, (_, j) => barra(j < linhas - 1 ? "94%" : ultima)).join("<br>");
     }
     const pendente = acao => `<div class="empt" aria-hidden="true">${caixa(26)}<span>${barra(195)}</span>
-        ${acao ? `<button type="button" class="textBtn" inert>${barra(86)}</button>` : ""}</div>`;
+        ${acao ? `<button type="button" class="odLink" inert>${barra(86)}</button>` : ""}</div>`;
     const semana = "domingo segunda-feira terça-feira quarta-feira quinta-feira sexta-feira sábado".split(" ");
     const meses = "jan fev mar abr mai jun jul ago set out nov dez".split(" ");
     function processos(n) {
@@ -238,20 +238,20 @@
         const oab = `<span class="institution oabMark" aria-hidden="true" style="--logo-fundo:#ffffff">
             <span><img src="/images/orgaos/oab-nacional.png" alt="" decoding="async" draggable="false"></span>${svg("certificate")}</span>`;
         const favoritos = destaque === 2
-            ? `<section class="surface pad stack gap12"><div class="between"><h2>Encontrado pela OAB</h2>${oab}</div><div><h3>${linhasDe(destaqueTitulo, "68%")}</h3><small>${linhasDe(destaqueTexto, "44%")}</small></div><p>Acompanhamento individual do tribunal desativado.</p><div class="flex">${botao("Ver processo", "textBtn", "timeline")}${botao("Monitorar", "secondary", "bell")}</div></section>`
-            : `<section class="surface pad stack "><div class="between"><h2>Seus favoritos</h2>${botao("Ver carteira", "textBtn")}</div>${destaque === 1
+            ? `<section class="surface pad stack gap12"><div class="between"><h2>Encontrado pela OAB</h2>${oab}</div><div><h3>${linhasDe(destaqueTitulo, "68%")}</h3><small>${linhasDe(destaqueTexto, "44%")}</small></div><p>Acompanhamento individual do tribunal desativado.</p><div class="flex">${botao("Ver processo", "odLink", "timeline")}${botao("Monitorar", "odBotao", "bell")}</div></section>`
+            : `<section class="surface pad stack "><div class="between"><h2>Seus favoritos</h2>${botao("Ver carteira", "odLink")}</div>${destaque === 1
                 ? botao(`<span>${linhasDe(destaqueTitulo, "60%")}</span>`, "summaryLink", "star") : pendente(false)}</section>`;
         const conteudo = `<div class="workspaceContent"><div class="stack roomy overview"><div class="between greeting"><div>${resumo}</div>
-            ${botao("Minha carteira " + num(n("carteira", 1)), "secondary", "folder")}</div>
+            ${botao("Minha carteira " + num(n("carteira", 1)), "odBotao", "folder")}</div>
             <div class="homeGrid"><div class="heroSlot">${cartao}</div>
-            <div class="newsSlot"><section class="surface briefing"><div class="between insetHead"><h2>${naoLidas ? "Para ler " + num(naoLidas) : "Últimas movimentações "}</h2>${botao("Ver todas " + svg("next"), "textBtn")}</div>${linhasNoticias}</section></div>
-            <div class="diarySlot"><section class="surface pad stack dayPeek"><div class="between"><h2>Agenda</h2><button type="button" class="ib secondary" aria-label="Novo compromisso" title="Novo compromisso">${svg("plus")}</button></div>
+            <div class="newsSlot"><section class="surface briefing"><div class="between insetHead"><h2>${naoLidas ? "Para ler " + num(naoLidas) : "Últimas movimentações "}</h2>${botao("Ver todas " + svg("next"), "odLink")}</div>${linhasNoticias}</section></div>
+            <div class="diarySlot"><section class="surface pad stack dayPeek"><div class="between"><h2>Agenda</h2><button type="button" class="odBotao icone ib" aria-label="Novo compromisso" title="Novo compromisso">${svg("plus")}</button></div>
             <div class="weekStrip">${dias}</div>
             <div class="between"><b>Hoje, ${curto(hoje)}</b><div class="pageControls" id="dayPager">${n("paginas") ? caixa(estreita ? 104 : 96, estreita ? 40 : 30) : ""}</div></div>
-            <div class="dailyList">${tarefas}</div>${botao("Abrir agenda " + svg("next"), "textBtn wide")}</section></div>
+            <div class="dailyList">${tarefas}</div>${botao("Abrir agenda " + svg("next"), "odLink wide")}</section></div>
             <div class="oabSlot">${favoritos}</div></div></div></div>`;
         return {
-            actions: `<button type="button" class="primary" aria-label="Buscar processos" title="Buscar processos">${svg("busca")}<span class="studioSearchLabel">Buscar</span><span class="studioWide">processos</span></button>`,
+            actions: `<button type="button" class="odBotao principal" aria-label="Buscar processos" title="Buscar processos">${svg("busca")}<span class="studioSearchLabel">Buscar</span><span class="studioWide">processos</span></button>`,
             html: `<main inert><nav id="appbar" aria-label="Processos"><div class="sectionNav">${abas}</div>
                 <a class="prefs" aria-label="OAB e Alertas" title="OAB e Alertas">${svg("bell")}<span>OAB e Alertas</span><span class="tiny">Alertas</span></a></nav>
                 <section id="content" class="screen screen-home" data-screen="home" aria-label="Área de trabalho">${conteudo}</section></main>`,

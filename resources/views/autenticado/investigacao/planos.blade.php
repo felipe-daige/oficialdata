@@ -1,7 +1,7 @@
 @extends('autenticado.investigacao._painel-estudio', ['titulo' => 'Planos e preços'])
 
 @section('acao')
-    <a class="primary" id="add" href="{{ route('app.planos') }}">Assinatura</a>
+    <a class="odBotao principal" id="add" href="{{ route('app.planos') }}">Assinatura</a>
 @endsection
 
 @section('resumo')
@@ -19,7 +19,7 @@
                         <li>{{ $beneficio }}</li>
                     @endforeach
                 </ul>
-                <a class="secondary" href="{{ route('app.planos') }}">{{ $oferta['is_atual'] ? 'Gerenciar plano' : 'Ver condições' }}</a>
+                <a class="odBotao" href="{{ route('app.planos') }}">{{ $oferta['is_atual'] ? 'Gerenciar plano' : 'Ver condições' }}</a>
             </article>
         @endforeach
     </div>

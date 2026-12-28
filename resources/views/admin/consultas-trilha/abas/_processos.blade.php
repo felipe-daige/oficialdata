@@ -6,8 +6,8 @@
              listas (monitoramentos e verificações) que pareciam a mesma coisa. --}}
             <section class="adm-superficie rounded border adm-borda overflow-hidden trilha-caixa" aria-labelledby="trilha-monitoramentos-titulo">
                 <div class="adm-superficie px-4 py-2 border-b adm-borda flex flex-wrap items-baseline justify-between gap-2">
-                    <h2 id="trilha-monitoramentos-titulo" class="text-base font-semibold adm-tinta">Monitoramentos: processos, partes e OAB <span class="font-normal adm-secundario">· em monitoramento primeiro</span></h2>
-                    <span class="text-sm adm-secundario">Clique num monitoramento para ver quando ele rodou · verificações registradas desde 20/10/2026</span>
+                    <h2 id="trilha-monitoramentos-titulo" class="text-base font-semibold adm-tinta">Monitoramentos: Processos, Partes e OAB <span class="adm-sep">,</span> <span class="font-normal adm-secundario">em monitoramento primeiro</span></h2>
+                    <span class="text-sm adm-secundario">Clique num monitoramento para ver quando ele rodou, verificações registradas desde 20/10/2026</span>
                 </div>
                 <div class="overflow-x-auto">
                 <table class="w-full text-sm trilha-monitorados">
@@ -15,11 +15,11 @@
                         <tr>
                             <th class="px-3 py-2.5"><span class="sr-only">Abrir</span></th>
                             <th class="px-3 py-2.5 text-left">Situação</th>
-                            <th class="px-3 py-2.5 text-left">Quem ativou</th>
+                            <th class="px-3 py-2.5 text-left">Quem Ativou</th>
                             <th class="px-3 py-2.5 text-left">Alvo</th>
                             <th class="px-3 py-2.5 text-left">Início</th>
                             <th class="px-3 py-2.5 text-left">Encerramento</th>
-                            <th class="px-3 py-2.5 text-left">Última verificação</th>
+                            <th class="px-3 py-2.5 text-left">Última Verificação</th>
                             <th class="px-3 py-2.5 text-right" title="Soma do cobrado nas verificações do período, menos o estornado.">Cobrado</th>
                         </tr>
                     </thead>
@@ -45,7 +45,7 @@
                                 </td>
                                 <td class="px-3 py-2 align-top trilha-mcel--alvo" data-col="alvo">
                                     <div class="adm-tinta {{ $mon->tipo === 'processo' ? 'font-mono whitespace-nowrap' : '' }}">{{ $mon->rotulo ?: '-' }}</div>
-                                    <div class="text-sm adm-secundario">{{ $mon->tipo_rotulo }}{{ $mon->fonte_nome ? ' · '.$mon->fonte_nome : '' }}</div>
+                                    <div class="text-sm adm-secundario">{{ $mon->tipo_rotulo }}{{ $mon->fonte_nome ? ', '.$mon->fonte_nome : '' }}</div>
                                 </td>
                                 <td class="px-3 py-2 align-top whitespace-nowrap tabular-nums trilha-mcel--inicio" data-col="inicio">
                                     <div class="adm-tinta">{{ $_fmt($mon->inicio, 'd/m/Y') ?? '-' }}</div>
@@ -68,7 +68,7 @@
                                         @php([$_cor, $_fundo] = $_tomMonitor($mon->ultimo_desfecho))
                                         <div class="adm-tinta tabular-nums whitespace-nowrap">{{ $_fmt($mon->ultima_verificacao, 'd/m H:i') }}</div>
                                         <div class="mt-0.5"><span class="inline-block px-2 py-0.5 rounded text-sm font-semibold" style="color:{{ $_cor }};background-color:{{ $_fundo }}">{{ $mon->ultimo_rotulo }}</span>
-                                            <span class="text-sm adm-secundario whitespace-nowrap">· {{ number_format((int) $mon->verificacoes, 0, ',', '.') }} no período</span></div>
+                                            <span class="adm-sep">,</span> <span class="text-sm adm-secundario whitespace-nowrap">{{ number_format((int) $mon->verificacoes, 0, ',', '.') }} no período</span></div>
                                     @else
                                         <div class="adm-secundario">nenhuma no período</div>
                                     @endif

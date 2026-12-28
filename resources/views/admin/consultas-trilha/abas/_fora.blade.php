@@ -16,7 +16,7 @@
                     <thead class="adm-superficie text-sm adm-secundario">
                         <tr>
                             <th class="px-3 py-2.5 text-left">Quando</th>
-                            <th class="px-3 py-2.5 text-left">Quem pediu</th>
+                            <th class="px-3 py-2.5 text-left">Quem Pediu</th>
                             <th class="px-3 py-2.5 text-left">Canal</th>
                             <th class="px-3 py-2.5 text-left">Fonte</th>
                             <th class="px-3 py-2.5 text-left">Retorno</th>
@@ -36,7 +36,7 @@
                                         'dono' => (object) ['id' => $ex->quem_id, 'nome' => $ex->quem_nome, 'email' => $ex->quem_email], 'semAutor' => null, 'aba' => 'fora'])
                                 @elseif($ex->quem_id !== null)
                                     <a href="{{ route('app.admin.consultas', ['gaveta' => 'trilha'] + ['user' => $ex->quem_id]) }}" class="adm-tinta hover:underline">{{ $ex->quem_nome }}</a>
-                                    <div class="text-sm adm-secundario">{{ $ex->quem_email }}@if($ex->categoria === 'interno') · interno @endif</div>
+                                    <div class="text-sm adm-secundario">{{ $ex->quem_email }}@if($ex->categoria === 'interno'), interno @endif</div>
                                     @if($_planoFora = ($planos ?? [])[$ex->quem_id] ?? null)
                                         <div class="text-sm adm-secundario">@include('admin.consultas-trilha._plano', ['plano' => $_planoFora])</div>
                                     @endif
@@ -58,9 +58,9 @@
                             </td>
                             <td class="px-3 py-2 align-top adm-tinta" data-label="Fonte">
                                 {{ $ex->fonte_nome }}
-                                <div class="text-sm adm-secundario break-all">{{ $ex->provedor }} · {{ $ex->slug }}</div>
+                                <div class="text-sm adm-secundario break-all">{{ $ex->provedor }}, {{ $ex->slug }}</div>
                             </td>
-                            <td class="px-3 py-2 align-top adm-tinta whitespace-nowrap" data-label="Retorno">{{ $ex->status ?? '-' }}@if(filled($ex->code)) · {{ $ex->code }}@endif</td>
+                            <td class="px-3 py-2 align-top adm-tinta whitespace-nowrap" data-label="Retorno">{{ $ex->status ?? '-' }}@if(filled($ex->code)), {{ $ex->code }}@endif</td>
                             <td class="px-3 py-2 align-top text-right tabular-nums whitespace-nowrap {{ $ex->custo_reais > 0 ? 'font-semibold adm-tinta' : 'adm-secundario' }}" data-label="Custo">{{ Dinheiro::brl($ex->custo_reais) }}</td>
                             <td class="px-3 py-2 align-top text-right tabular-nums whitespace-nowrap adm-tinta" data-label="Cobrado">{{ $ex->preco_cliente_reais !== null ? Dinheiro::brl($ex->preco_cliente_reais) : '-' }}</td>
                         </tr>

@@ -40,7 +40,7 @@
     $alternados = count($rotulados) > 4 ? array_flip(array_filter($rotulados, fn ($i) => intdiv($n - 1 - $i, $passo) % 2 === 1)) : [];
 
     $unidadePlural = $unidade === 'semana' ? 'semanas' : 'dias';
-    $tituloDica = fn ($b) => $b['rotulo_longo'].($b['parcial'] ? ' · parcial, '.$b['dias'].' de 7 dias' : '');
+    $tituloDica = fn ($b) => $b['rotulo_longo'].($b['parcial'] ? ', parcial, '.$b['dias'].' de 7 dias' : '');
 @endphp
 
 <figure class="ax-grafico" data-ax-grafico aria-labelledby="{{ $id }}-titulo">
@@ -113,7 +113,7 @@
     </div>
 
     <details class="ax-tabela">
-        <summary id="{{ $id }}-tabela-resumo">Ver dados em tabela</summary>
+        <summary id="{{ $id }}-tabela-resumo">Ver Dados em Tabela</summary>
         <div class="ax-tabela-rolagem">
             <table>
                 <thead>

@@ -1,4 +1,4 @@
-@component('admin.partials.gaveta', ['id' => $gavetaCadastro, 'parametros' => ['editar'], 'titulo' => $usuario ? 'Editar cadastro' : 'Criar conta', 'icone' => 'equipe', 'larga' => true])
+@component('admin.partials.gaveta', ['id' => $gavetaCadastro, 'parametros' => ['editar'], 'titulo' => $usuario ? 'Editar Cadastro' : 'Criar Conta', 'icone' => 'equipe', 'larga' => true])
 @php
     $isEdit = isset($usuario) && $usuario;
     $u = $usuario;
@@ -32,14 +32,14 @@
                     <input name="telefone" value="{{ old('telefone', $u->telefone ?? '') }}" required>
                 </label>
                 <div>
-                    <label>{{ $isEdit ? 'Nova senha' : 'Senha inicial' }}</label>
+                    <label>{{ $isEdit ? 'Nova Senha' : 'Senha Inicial' }}</label>
                     <input type="password" name="password" {{ $isEdit ? '' : 'required' }} autocomplete="new-password">
                     @if($isEdit)
                         <p class="rt mt-1">Deixe em branco para manter a senha atual.</p>
                     @endif
                 </div>
                 @if(! $isEdit)
-                    <label>Saldo inicial (R$)
+                    <label>Saldo Inicial (R$)
                         <input type="number" step="0.01" min="0" name="credits" value="{{ old('credits', 0) }}" required>
                     </label>
                 @endif
@@ -48,10 +48,10 @@
             {{-- Flags de conta: as sensíveis com destaque --}}
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 pt-1">
                 @foreach([
-                    'email_verified' => ['E-mail verificado', (bool) ($u->email_verified_at ?? false), false],
-                    'marketing_opt_in' => ['Marketing opt-in', (bool) ($u->marketing_opt_in ?? false), false],
-                    'is_admin' => ['Operador admin', (bool) ($u->is_admin ?? false), true],
-                    'bloqueado' => ['Acesso bloqueado', (bool) ($u->bloqueado_em ?? false), true],
+                    'email_verified' => ['E-mail Verificado', (bool) ($u->email_verified_at ?? false), false],
+                    'marketing_opt_in' => ['Marketing Opt-in', (bool) ($u->marketing_opt_in ?? false), false],
+                    'is_admin' => ['Operador Admin', (bool) ($u->is_admin ?? false), true],
+                    'bloqueado' => ['Acesso Bloqueado', (bool) ($u->bloqueado_em ?? false), true],
                 ] as $field => [$txt, $checked, $sensivel])
                     <label class="adm-caixa">
                         <input type="hidden" name="{{ $field }}" value="0">
@@ -66,7 +66,7 @@
     {{-- 2. Perfil comercial --}}
     <div class="bg-white rounded border border-gray-300 border-l-2 overflow-hidden" style="border-left-color:var(--ui-action)">
         <div class="bt">
-            <h2 class="text-lg font-bold text-gray-900">Perfil comercial</h2>
+            <h2 class="text-lg font-bold text-gray-900">Perfil Comercial</h2>
             <p class="rt">Dados de segmentação (não afetam entitlements).</p>
         </div>
         <div class="p-4 adm-dois">
@@ -85,36 +85,36 @@
                 <input name="cargo" value="{{ old('cargo', $u->cargo ?? '') }}">
             </label>
             <div>
-                <label>Faturamento anual</label>
+                <label>Faturamento Anual</label>
                 <select name="faturamento_anual">
-                    <option value="">Não informado</option>
+                    <option value="">Não Informado</option>
                     @foreach($faturamentos as $key => $txt)
                         <option value="{{ $key }}" @selected(old('faturamento_anual', $u->faturamento_anual ?? '') === $key)>{{ $txt }}</option>
                     @endforeach
                 </select>
             </div>
             <div>
-                <label>Consultas por mês</label>
+                <label>Consultas por Mês</label>
                 <select name="volume_consultas_mes">
-                    <option value="">Não informado</option>
+                    <option value="">Não Informado</option>
                     @foreach($volumes as $key => $txt)
                         <option value="{{ $key }}" @selected(old('volume_consultas_mes', $u->volume_consultas_mes ?? '') === $key)>{{ $txt }}</option>
                     @endforeach
                 </select>
             </div>
             <div>
-                <label>Desafio principal</label>
+                <label>Desafio Principal</label>
                 <select name="desafio_principal">
-                    <option value="">Não informado</option>
+                    <option value="">Não Informado</option>
                     @foreach($desafios as $key => $txt)
                         <option value="{{ $key }}" @selected(old('desafio_principal', $u->desafio_principal ?? '') === $key)>{{ $txt }}</option>
                     @endforeach
                 </select>
             </div>
             <div>
-                <label>Desafio secundário</label>
+                <label>Desafio Secundário</label>
                 <select name="desafio_secundario">
-                    <option value="">Não informado</option>
+                    <option value="">Não Informado</option>
                     @foreach($desafios as $key => $txt)
                         <option value="{{ $key }}" @selected(old('desafio_secundario', $u->desafio_secundario ?? '') === $key)>{{ $txt }}</option>
                     @endforeach
@@ -126,17 +126,17 @@
     {{-- 3. Preferências e auditoria --}}
     <div class="bg-white rounded border border-gray-300 border-l-2 overflow-hidden" style="border-left-color:var(--ui-tint-green-text)">
         <div class="bt">
-            <h2 class="text-lg font-bold text-gray-900">Preferências e auditoria</h2>
+            <h2 class="text-lg font-bold text-gray-900">Preferências e Auditoria</h2>
             <p class="rt">Notificações e ações administrativas.</p>
         </div>
         <div class="adm-form">
             <div class="adm-dois adm-campos">
                 @foreach([
-                    'alertas_operacionais' => ['Alertas operacionais', (bool) ($u->alertas_operacionais ?? true), false],
-                    'alertas_monitoramento' => ['Alertas de monitoramento', (bool) ($u->alertas_monitoramento ?? true), false],
-                    'resumo_periodico' => ['Resumo periódico', (bool) ($u->resumo_periodico ?? true), false],
-                    'avisos_admin_email' => ['E-mails de aviso do admin (plantão)', (bool) ($u->avisos_admin_email ?? true), false],
-                    'force_terms_reaccept' => ['Forçar reaceite legal no próximo acesso', false, true],
+                    'alertas_operacionais' => ['Alertas Operacionais', (bool) ($u->alertas_operacionais ?? true), false],
+                    'alertas_monitoramento' => ['Alertas de Monitoramento', (bool) ($u->alertas_monitoramento ?? true), false],
+                    'resumo_periodico' => ['Resumo Periódico', (bool) ($u->resumo_periodico ?? true), false],
+                    'avisos_admin_email' => ['E-mails de Aviso do Admin (Plantão)', (bool) ($u->avisos_admin_email ?? true), false],
+                    'force_terms_reaccept' => ['Forçar Reaceite Legal no Próximo Acesso', false, true],
                 ] as $field => [$txt, $checked, $sensivel])
                     <label class="adm-caixa">
                         <input type="hidden" name="{{ $field }}" value="0">
@@ -146,13 +146,13 @@
                 @endforeach
             </div>
             <div>
-                <label>Motivo (trilha administrativa)</label>
+                <label>Motivo (Trilha Administrativa)</label>
                 <input name="motivo" value="{{ old('motivo') }}" required maxlength="500" placeholder="Ex.: ajuste solicitado pelo suporte">
                 <p class="rt mt-1">Registrado em <code>admin_action_logs</code>.</p>
             </div>
         </div>
     </div>
 
-    <button type="submit" class="odBotao principal">{{ $isEdit ? 'Salvar usuário' : 'Criar usuário' }}</button>
+    <button type="submit" class="odBotao principal">{{ $isEdit ? 'Salvar Usuário' : 'Criar Usuário' }}</button>
 </form>
 @endcomponent

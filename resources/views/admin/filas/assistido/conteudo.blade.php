@@ -15,7 +15,7 @@
         @endif
 
         @include('admin.filas.assistido._orcamentos-tjgo', ['orcamentosTjgo' => $orcamentosTjgo ?? collect()])
-        <h2 class="text-sm font-bold adm-tinta mb-2">Na fila ({{ $abertos->count() }})</h2>
+        <h2 class="text-sm font-bold adm-tinta mb-2">Na Fila ({{ $abertos->count() }})</h2>
 
         @forelse($abertos as $pedido)
             @php
@@ -38,7 +38,7 @@
                 <div class="flex flex-wrap items-baseline justify-between gap-2">
                     <div class="min-w-0">
                         <p class="text-sm font-semibold adm-tinta">
-                            #{{ $pedido->id }} · {{ $nomeFonte($pedido->tipo) }}
+                            #{{ $pedido->id }}, {{ $nomeFonte($pedido->tipo) }}
                         </p>
                         @php
                             // 🔴 QUEM PEDIU e SOBRE QUEM. A fila mostrava só o documento do alvo, e
@@ -84,11 +84,11 @@
                             <p class="text-sm adm-secundario mt-0.5">
                                 Pedido por <strong class="adm-tinta">{{ trim($quem->name.' '.$quem->sobrenome) }}</strong>
                                 @if(! empty($quem->empresa))
-                                    · {{ $quem->empresa }}
+                                    <span class="adm-sep">,</span> {{ $quem->empresa }}
                                 @endif
                                 {{-- `mailto:` e não `data-link`: rota externa no interceptor do SPA
                                      vira reload e joga o operador para fora da fila. --}}
-                                · <a href="mailto:{{ $quem->email }}" class="underline" style="color:var(--ui-action)">{{ $quem->email }}</a>
+                                <span class="adm-sep">,</span> <a href="mailto:{{ $quem->email }}" class="underline" style="color:var(--ui-action)">{{ $quem->email }}</a>
                             </p>
                         @endif
 
@@ -102,14 +102,14 @@
                         @endif
                         <p class="text-sm adm-secundario mt-0.5">
                             Pedido em {{ \App\Support\HoraBr::de($pedido->solicitado_em) }}
-                            · há {{ $dias }} dia(s)
+                            <span class="adm-sep">,</span> há {{ $dias }} dia(s)
                             @if($restam !== null)
-                                · {{ $restam >= 0 ? "vence em {$restam} dia(s)" : 'PRAZO VENCIDO' }}
+                                <span class="adm-sep">,</span> {{ $restam >= 0 ? "vence em {$restam} dia(s)" : 'PRAZO VENCIDO' }}
                             @endif
                             @if($protocolo !== '')
-                                · protocolo <span class="font-mono">{{ $protocolo }}</span>
+                                <span class="adm-sep">,</span> protocolo <span class="font-mono">{{ $protocolo }}</span>
                             @else
-                                · <strong>ainda não protocolado</strong>
+                                <span class="adm-sep">,</span> <strong>ainda não protocolado</strong>
                             @endif
                         </p>
                     </div>
@@ -172,15 +172,15 @@
                     {{-- 1. Protocolar: começa o prazo, não o encerra. --}}
                     <form method="POST" action="{{ route('app.admin.atendimento-assistido.protocolar', $pedido) }}" enctype="multipart/form-data" class="border adm-borda rounded p-2">
                         @csrf
-                        <p class="text-sm font-semibold adm-tinta mb-2">1 · Registrar protocolo</p>
+                        <p class="text-sm font-semibold adm-tinta mb-2">1. Registrar protocolo</p>
                         @if(isset($pedido->correlacao['aprovado_em']))
                             @php $pagamentoTjgo = $pedido->correlacao['pagamento'] ?? []; @endphp
                             <p class="text-sm adm-secundario">Registre somente o pagamento já realizado, correspondente às custas aprovadas: {{ \App\Support\Dinheiro::brl($pedido->correlacao['orcamento']['custas_centavos'] / 100) }}.</p>
-                            <label class="block text-sm adm-secundario mt-2">Número da guia<input name="guia" required maxlength="120" value="{{ $pagamentoTjgo['guia'] ?? '' }}" class="w-full text-sm border adm-borda rounded px-2 py-1.5"></label>
-                            <label class="block text-sm adm-secundario mt-2">Valor pago (R$)<input name="valor_pago" required type="number" min="0.01" step="0.01" value="{{ isset($pagamentoTjgo['valor_centavos']) ? number_format($pagamentoTjgo['valor_centavos'] / 100, 2, '.', '') : '' }}" class="w-full text-sm border adm-borda rounded px-2 py-1.5"></label>
-                            <label class="block text-sm adm-secundario mt-2">Data do pagamento<input name="pago_em" required type="date" value="{{ isset($pagamentoTjgo['pago_em']) ? substr($pagamentoTjgo['pago_em'], 0, 10) : '' }}" class="w-full text-sm border adm-borda rounded px-2 py-1.5"></label>
+                            <label class="block text-sm adm-secundario mt-2">Número da Guia<input name="guia" required maxlength="120" value="{{ $pagamentoTjgo['guia'] ?? '' }}" class="w-full text-sm border adm-borda rounded px-2 py-1.5"></label>
+                            <label class="block text-sm adm-secundario mt-2">Valor Pago (R$)<input name="valor_pago" required type="number" min="0.01" step="0.01" value="{{ isset($pagamentoTjgo['valor_centavos']) ? number_format($pagamentoTjgo['valor_centavos'] / 100, 2, '.', '') : '' }}" class="w-full text-sm border adm-borda rounded px-2 py-1.5"></label>
+                            <label class="block text-sm adm-secundario mt-2">Data do Pagamento<input name="pago_em" required type="date" value="{{ isset($pagamentoTjgo['pago_em']) ? substr($pagamentoTjgo['pago_em'], 0, 10) : '' }}" class="w-full text-sm border adm-borda rounded px-2 py-1.5"></label>
                             @if($pagamentoTjgo === [])
-                                <label class="block text-sm adm-secundario mt-2">Comprovante bancário (PDF, até 10 MB)<input name="comprovante_pagamento" type="file" accept="application/pdf" required class="w-full text-sm border adm-borda rounded px-2 py-1.5"></label>
+                                <label class="block text-sm adm-secundario mt-2">Comprovante Bancário (PDF, até 10 MB)<input name="comprovante_pagamento" type="file" accept="application/pdf" required class="w-full text-sm border adm-borda rounded px-2 py-1.5"></label>
                             @else
                                 <p class="text-sm adm-secundario mt-2"><a href="{{ route('app.admin.atendimento-assistido.comprovante-tjgo', $pedido) }}" target="_blank" rel="noopener" class="underline">Comprovante de pagamento arquivado</a>. Não efetue novo pagamento.</p>
                             @endif
@@ -189,7 +189,7 @@
                         {{-- 🔴 Rótulo GENÉRICO: dizia "Nº do processo no SEI", que é do IEF/MG, e
                              aparecia igual no pedido da UNAI (SP156) e no do cartório. Cada balcão
                              chama o número de um jeito, e o nome do balcão logo acima já situa. --}}
-                        <label class="block text-sm adm-secundario mb-0.5" for="protocolo-{{ $pedido->id }}">Nº do protocolo na origem</label>
+                        <label class="block text-sm adm-secundario mb-0.5" for="protocolo-{{ $pedido->id }}">Nº do Protocolo na Origem</label>
                         <input id="protocolo-{{ $pedido->id }}" type="text" name="protocolo" required maxlength="120"
                                placeholder="o número que a origem devolveu" value="{{ $protocolo }}"
                                class="w-full text-sm border adm-borda rounded px-2 py-1.5">
@@ -199,7 +199,7 @@
                                placeholder="unidade do IEF, pendência…"
                                class="w-full text-sm border adm-borda rounded px-2 py-1.5">
 
-                        <button data-admin-button="primary" type="submit" class="mt-3 text-sm cursor-pointer" >Salvar protocolo</button>
+                        <button data-admin-button="primary" type="submit" class="mt-3 text-sm cursor-pointer" >Salvar Protocolo</button>
                         <p class="mt-1.5 text-sm adm-secundario leading-snug">Registrar não encerra o pedido, o prazo começa aqui.</p>
                     </form>
 
@@ -212,7 +212,7 @@
                      que é como pedido pago dorme no fim de semana. --}}
                 @if($assistentes->isNotEmpty())
                     <details class="mt-3">
-                        <summary class="text-sm font-semibold adm-tinta cursor-pointer">Avisar alguém sobre este pedido</summary>
+                        <summary class="text-sm font-semibold adm-tinta cursor-pointer">Avisar Alguém sobre Este Pedido</summary>
 
                         <form method="POST" action="{{ route('app.admin.atendimento-assistido.avisar', $pedido) }}" class="mt-2 border adm-borda rounded p-2">
                             @csrf
@@ -235,7 +235,7 @@
                             </div>
 
                             <button data-admin-button="secondary" type="submit" class="mt-3 text-sm cursor-pointer">
-                                Enviar aviso
+                                Enviar Aviso
                             </button>
                         </form>
                     </details>
@@ -252,7 +252,7 @@
              órgão e a DAE já foi paga. Entregar aqui NÃO recobra — só põe o documento na mão de
              quem pagou por ele. --}}
         @if($expirados->isNotEmpty())
-            <h2 class="text-sm font-bold adm-tinta mt-6 mb-1">Prazo vencido: ainda dá para entregar ({{ $expirados->count() }})</h2>
+            <h2 class="text-sm font-bold adm-tinta mt-6 mb-1">Prazo Vencido: Ainda Dá para Entregar ({{ $expirados->count() }})</h2>
             <p class="text-sm adm-secundario mb-2">
                 O valor já voltou ao saldo do cliente e <strong>não há nova cobrança</strong>. Se o documento chegou,
                 entregue: ele foi pago e é dele.
@@ -261,18 +261,18 @@
             @foreach($expirados as $pedido)
                 @php $correlacao = (array) ($pedido->correlacao ?? []); @endphp
                 <div class="adm-superficie border adm-borda border-l-4 rounded mb-3 p-3" style="border-left-color:var(--ui-tint-amber-text)">
-                    <p class="text-sm font-semibold adm-tinta">#{{ $pedido->id }} · {{ $nomeFonte($pedido->tipo) }}</p>
+                    <p class="text-sm font-semibold adm-tinta">#{{ $pedido->id }}, {{ $nomeFonte($pedido->tipo) }}</p>
                     <p class="text-sm adm-secundario mt-0.5">
                         Alvo <span class="font-mono">{{ $pedido->alvo_documento }}</span>
                         @if(! empty($correlacao['protocolo']))
-                            · protocolo <span class="font-mono">{{ $correlacao['protocolo'] }}</span>
+                            <span class="adm-sep">,</span> protocolo <span class="font-mono">{{ $correlacao['protocolo'] }}</span>
                         @endif
                         @if(! empty($correlacao['email_envio']))
-                            · e-mail do pedido <span class="font-mono">{{ $correlacao['email_envio'] }}</span>
+                            <span class="adm-sep">,</span> e-mail do pedido <span class="font-mono">{{ $correlacao['email_envio'] }}</span>
                         @endif
                     </p>
                     <p class="text-sm adm-secundario mt-0.5">
-                        Encerrado em {{ \App\Support\HoraBr::de($pedido->concluido_em) }} · {{ $pedido->erro }}
+                        Encerrado em {{ \App\Support\HoraBr::de($pedido->concluido_em) }}, {{ $pedido->erro }}
                     </p>
 
                     <div class="mt-3">
@@ -283,14 +283,14 @@
         @endif
 
         @if($concluidos->isNotEmpty())
-            <h2 class="text-sm font-bold adm-tinta mt-6 mb-2">Encerrados recentes</h2>
+            <h2 class="text-sm font-bold adm-tinta mt-6 mb-2">Encerrados Recentes</h2>
             <div class="adm-superficie border adm-borda rounded divide-y divide-gray-200">
                 @foreach($concluidos as $pedido)
                     <div class="px-3 py-2 text-sm adm-tinta flex flex-wrap justify-between gap-2">
-                        <span>#{{ $pedido->id }} · {{ $nomeFonte($pedido->tipo) }} · <span class="font-mono">{{ $pedido->alvo_documento }}</span></span>
+                        <span>#{{ $pedido->id }}, {{ $nomeFonte($pedido->tipo) }}, <span class="font-mono">{{ $pedido->alvo_documento }}</span></span>
                         <span class="{{ $pedido->estado === 'falhou' ? 'text-red-700' : 'text-emerald-700' }}">
                             {{ $pedido->estado === 'falhou' ? 'falhou/estornado' : ($pedido->status_certidao ?: 'entregue') }}
-                            · {{ \App\Support\HoraBr::de($pedido->concluido_em) }}
+                            <span class="adm-sep">,</span> {{ \App\Support\HoraBr::de($pedido->concluido_em) }}
                         </span>
                     </div>
                 @endforeach

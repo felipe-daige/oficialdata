@@ -5,10 +5,10 @@
         <input type="hidden" name="_gaveta" value="assistente">
         <div class="adm-estado">
             @if ($assistente_liberado)
-                <span class="dd">Liberada para esta conta em {{ \App\Support\HoraBr::de($assistente_desde) }}</span>
+                <span class="dd">Liberada para Esta Conta em {{ \App\Support\HoraBr::de($assistente_desde) }}</span>
                 <span class="rt">Dono e equipe conversam. Retirar guarda as conversas, mas ninguém da conta conversa mais.</span>
             @else
-                <span class="dd">Sem liberação própria</span>
+                <span class="dd">Sem Liberação Própria</span>
                 <span class="rt">Liberar deixa o dono e a equipe conversarem com a Clara, no limite diário de mensagens do plano.</span>
             @endif
         </div>

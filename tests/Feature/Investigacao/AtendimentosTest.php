@@ -85,7 +85,7 @@ it('monta a fila de Hoje com quem espera há mais tempo em cima e registra quem 
     // Escrever de novo não zera a espera.
     $this->postJson(ATENDIMENTOS.'/'.$antigo.'/respostas', ['mensagem' => 'Alguém?'])->assertOk();
 
-    $this->actingAs($this->admin)->get('/app/admin')->assertOk()->assertSee('2 atendimentos')->assertSee('Responder');
+    $this->actingAs($this->admin)->get('/app/admin')->assertOk()->assertSee('2 Atendimentos')->assertSee('Responder');
     $this->getJson('/app/admin/atendimentos?esperando=1')->assertOk()->assertJsonPath('total', 2)
         ->assertJsonPath('itens.0.id', $antigo)->assertJsonPath('itens.0.espera', 'Esperando há 3 h')
         ->assertJsonPath('itens.1.espera', 'Esperando há 1 h');
@@ -96,3 +96,55 @@ it('monta a fila de Hoje com quem espera há mais tempo em cima e registra quem 
         ->assertJsonPath('resolvido_por', $this->admin->name)->assertJsonPath('resolvido_em', 'hoje às 13:12');
     $this->actingAs($this->cliente)->getJson(ATENDIMENTOS.'/'.$novo)->assertJsonPath('resolvido_por', 'Suporte OficialData');
 });
+
+it('lista todos os atendimentos no admin com situação, busca e o mais antigo esperando em cima', function () {
+    $this->travelTo(\Carbon\CarbonImmutable::parse('2026-12-27 13:00:00', 'UTC'));
+    $this->cliente->forceFill(['name' => 'Marina', 'sobrenome' => 'Costa', 'email' => 'marina@exemplo.test'])->save();
+    $dados = ['categoria' => 'duvida', 'mensagem' => 'Oi.'];
+    $antigo = $this->actingAs($this->cliente)->postJson(ATENDIMENTOS, $dados + ['assunto' => 'Matrícula Antiga'])->json('id');
+    $this->travel(1)->hours();
+    $novo = $this->postJson(ATENDIMENTOS, $dados + ['assunto' => 'Certidão Nova'])->json('id');
+    $resolvido = $this->postJson(ATENDIMENTOS, $dados + ['assunto' => 'Já Resolvido'])->json('id');
+    $this->postJson(ATENDIMENTOS.'/'.$resolvido.'/resolver')->assertOk();
+    $tela = route('app.admin.atendimentos.index', [], false);
+
+    $this->get($tela)->assertForbidden();
+    $this->actingAs($this->admin)->get('/app/admin')->assertSee($tela.'?situacao=todos', false);
+    $this->get($tela)->assertOk()->assertSeeInOrder(['Em Andamento', 'Respondemos', 'Resolvido', 'Todos'])
+        ->assertSeeInOrder(['Matrícula Antiga', 'Certidão Nova'])->assertDontSee('Já Resolvido');
+    $this->get($tela.'?situacao=todos')->assertSeeInOrder(['Matrícula Antiga', 'Certidão Nova', 'Já Resolvido']);
+    $this->get($tela.'?situacao=resolvido')->assertSee('Já Resolvido')->assertDontSee('Matrícula Antiga');
+
+    foreach (['Certidão', 'nº '.$novo, '#'.$novo] as $busca) {
+        $this->get($tela.'?q='.urlencode($busca))->assertSee('Certidão Nova')->assertDontSee('Matrícula Antiga');
+    }
+    foreach (['Marina Costa', 'marina@exemplo'] as $busca) {
+        $this->get($tela.'?q='.urlencode($busca))->assertSee('Matrícula Antiga')->assertSee('Certidão Nova');
+    }
+    $this->get($tela.'?q=%25')->assertSee('Nenhum atendimento encontrado');
+    expect($antigo)->toBeLessThan($novo);
+});
+
+it('apaga os anexos do disco quando a conta é anonimizada', function (string $caminho) {
+    $abrir = fn (User $quem) => $this->actingAs($quem)->withHeader('Accept', 'application/json')->post(ATENDIMENTOS, [
+        'categoria' => 'duvida', 'assunto' => 'Anexo', 'mensagem' => 'Segue.',
+        'anexo' => UploadedFile::fake()->create('rg.pdf', 5, 'application/pdf'),
+    ])->assertCreated();
+    $abrir($this->cliente);
+    $outro = User::factory()->create();
+    $abrir($outro);
+    [$dele, $doOutro] = \App\Models\SuporteMensagem::orderBy('id')->pluck('anexo')->all();
+    Storage::disk('local')->assertExists([$dele, $doOutro]);
+
+    if ($caminho === 'admin') {
+        app(\App\Services\Admin\AdminAcaoService::class)->anonimizarUsuario($this->admin, $this->cliente, 'Pedido do titular.');
+    } else {
+        $this->cliente->forceFill(['deletion_requested_at' => now()->subDay()])->save();
+        $this->artisan('lgpd:processar-exclusoes --force')->assertExitCode(0);
+    }
+
+    Storage::disk('local')->assertMissing($dele);
+    Storage::disk('local')->assertExists($doOutro);
+    expect(\App\Models\SuporteMensagem::orderBy('id')->pluck('anexo')->all())->toBe([null, $doOutro])
+        ->and(\App\Models\SuporteMensagem::orderBy('id')->value('anexo_nome'))->toBeNull();
+})->with(['admin', 'comando']);

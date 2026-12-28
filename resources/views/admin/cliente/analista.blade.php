@@ -1,4 +1,4 @@
-@component('admin.partials.gaveta', ['id' => 'analista', 'parametros' => ['parecer'], 'titulo' => 'Analista de uso', 'icone' => 'doc', 'larga' => true])
+@component('admin.partials.gaveta', ['id' => 'analista', 'parametros' => ['parecer'], 'titulo' => 'Analista de Uso', 'icone' => 'doc', 'larga' => true])
 {{-- Fila do ANALISTA DE USO. Ver AdminAnalistaController e docs/plataforma/analista-de-uso.md. --}}
 <div class="min-h-screen ">
     <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
@@ -18,12 +18,12 @@ Pareceres do analista esperando a sua decisão, agrupados por estado. Nada é en
         @endif
 
         <p class="text-sm adm-secundario mb-4">
-            {{ $total }} aguardando decisão · aprovações hoje {{ $aprovadosHoje }} de {{ $tetoDia }} ·
-            orçamento da campanha gasto R$ {{ number_format($concedido, 2, ',', '.') }} de R$ {{ number_format($tetoCampanha, 2, ',', '.') }} · ainda não usado pelos clientes R$ {{ number_format($emAberto, 2, ',', '.') }}
+            {{ $total }} aguardando decisão, aprovações hoje {{ $aprovadosHoje }} de {{ $tetoDia }},
+            orçamento da campanha gasto R$ {{ number_format($concedido, 2, ',', '.') }} de R$ {{ number_format($tetoCampanha, 2, ',', '.') }}, ainda não usado pelos clientes R$ {{ number_format($emAberto, 2, ',', '.') }}
         </p>
 
         <section class="bloco adm-item">
-            <h2 class="text-sm font-semibold adm-tinta">Resultado da campanha</h2>
+            <h2 class="text-sm font-semibold adm-tinta">Resultado da Campanha</h2>
             <p class="text-sm adm-secundario">
                 @if($medicao['n'] > 0)
                     {{ $medicao['n'] }} {{ $medicao['n'] === 1 ? 'crédito medido' : 'créditos medidos' }}: R$ {{ number_format($medicao['gasto'], 2, ',', '.') }} gastos em 14 dias de R$ {{ number_format($medicao['creditado'], 2, ',', '.') }} concedidos.
@@ -35,9 +35,9 @@ Pareceres do analista esperando a sua decisão, agrupados por estado. Nada é en
         </section>
 
         <section class="bloco adm-item">
-            <h2 class="text-sm font-semibold adm-tinta">Desistência no preço, por fonte (30 dias)</h2>
+            <h2 class="text-sm font-semibold adm-tinta">Desistência no Preço, por Fonte (30 Dias)</h2>
             @forelse($desistenciaPorFonte as $d)
-                <p class="text-sm adm-secundario"><strong>{{ $d['fonte'] }}</strong> · {{ $d['sessoes'] }} {{ $d['sessoes'] === 1 ? 'sessão' : 'sessões' }} · {{ $d['pessoas'] }} {{ $d['pessoas'] === 1 ? 'pessoa' : 'pessoas' }}</p>
+                <p class="text-sm adm-secundario"><strong>{{ $d['fonte'] }}</strong>, {{ $d['sessoes'] }} {{ $d['sessoes'] === 1 ? 'sessão' : 'sessões' }}, {{ $d['pessoas'] }} {{ $d['pessoas'] === 1 ? 'pessoa' : 'pessoas' }}</p>
             @empty
                 <p class="vazio">Nenhuma desistência no preço nos últimos 30 dias.</p>
             @endforelse
@@ -48,15 +48,15 @@ Pareceres do analista esperando a sua decisão, agrupados por estado. Nada é en
                 <section class="bloco adm-item">
                     <h2 class="flex items-center gap-2">
                         <span class="px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color:{{ $cores[$estado] }}">{{ $rotulos[$estado] }}</span>
-                        <span class="text-sm adm-secundario">{{ $linhas->count() }} com parecer · {{ $pessoasPorEstado[$estado] ?? 0 }} no estado</span>
+                        <span class="text-sm adm-secundario">{{ $linhas->count() }} com parecer, {{ $pessoasPorEstado[$estado] ?? 0 }} no estado</span>
                     </h2>
                     @forelse($linhas as $p)
                         <a class="ln" href="{{ route('app.admin.cliente', ['user' => $p->user_id, 'parecer' => $p->user_id]) }}">
                             <strong>{{ $p->user?->name }}</strong>
                             <p class="break-words">{{ $p->user?->email }}</p>
                             <small>
-                                prioridade {{ (int) $p->prioridade_estado }} · proposta: {{ $p->acao_proposta }}@if($p->acao_proposta === \App\Models\ParecerUso::ACAO_CREDITO && $p->valor_proposto > 0) de R$ {{ number_format($p->valor_proposto, 2, ',', '.') }}@endif
-                                · no estado desde {{ \App\Support\HoraBr::de(\Carbon\CarbonImmutable::parse($p->estado_desde), 'd/m/Y') }}
+                                prioridade {{ (int) $p->prioridade_estado }}, proposta: {{ $p->acao_proposta }}@if($p->acao_proposta === \App\Models\ParecerUso::ACAO_CREDITO && $p->valor_proposto > 0) de R$ {{ number_format($p->valor_proposto, 2, ',', '.') }}@endif
+                                <span class="adm-sep">,</span> no estado desde {{ \App\Support\HoraBr::de(\Carbon\CarbonImmutable::parse($p->estado_desde), 'd/m/Y') }}
                             </small>
                         </a>
                     @empty

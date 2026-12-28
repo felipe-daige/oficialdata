@@ -438,8 +438,7 @@
 .qLinks button { padding: 6px 5px; gap: 5px; color: var(--blue); }
 .qFoot { display: flex; gap: 10px; }
 .qFoot > * { min-height: 44px; flex: 1; padding-inline: 6px; text-align: center; }
-.qFoot .primary { flex: 1.25; }
-.qFoot .secondary svg { color: var(--icone-bloco); }
+.qFoot .principal { flex: 1.25; }
 .qDetails .qData { margin-block: 10px; }
 .qDetails#sheet .qData summary { padding: 9px 0; font-size: 14px; color: var(--blue); cursor: pointer; }
 .qField, .qRecord { display: grid; gap: 4px; }

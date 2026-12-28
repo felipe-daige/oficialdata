@@ -255,8 +255,8 @@ class AdminUsuariosService
             -- da timeline para fora das 50 linhas em pouco mais de um dia.
             SELECT 'monitoramento', max(created_at),
                 (CASE tipo WHEN 'processo' THEN 'Monitoramento de processos' WHEN 'parte' THEN 'Monitoramento de partes' ELSE 'Monitoramento de OAB' END)
-                    ||' · '||count(*)||(CASE WHEN count(*) = 1 THEN ' verificação' ELSE ' verificações' END),
-                concat_ws(' · ',
+                    ||', '||count(*)||(CASE WHEN count(*) = 1 THEN ' verificação' ELSE ' verificações' END),
+                concat_ws(', ',
                     CASE WHEN count(*) FILTER (WHERE desfecho = 'novidade') > 0
                          THEN count(*) FILTER (WHERE desfecho = 'novidade')||' com novidade' END,
                     CASE WHEN count(*) FILTER (WHERE desfecho IN ('sem_resposta', 'indisponivel', 'nao_executada')) > 0

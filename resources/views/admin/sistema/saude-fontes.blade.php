@@ -13,7 +13,7 @@
     ];
     $velhoFonte = fn (int $id, string $campo, $padrao = null) => old('_gaveta') === 'saude-fontes' && (string) old('_fonte') === (string) $id ? old($campo, $padrao) : $padrao;
 @endphp
-@component('admin.partials.gaveta', ['id' => 'saude-fontes', 'titulo' => 'Saúde das fontes', 'icone' => 'alerta', 'larga' => true])
+@component('admin.partials.gaveta', ['id' => 'saude-fontes', 'titulo' => 'Saúde das Fontes', 'icone' => 'alerta', 'larga' => true])
     <p class="adm-nota">Aqui ficam as fontes com status definido à mão ou com limiares próprios. As outras seguem o controle automático e se ajustam pela ficha da fonte, na aba Fontes.</p>
     @forelse ($saude['fontes'] as $fonte)
         @php
@@ -26,17 +26,17 @@
             <div class="adm-acoes">
                 <span class="chip adm-chip-texto {{ $tomStatus[$fonte->status] ?? 'ci' }}">{{ $saude['statusLabels'][$fonte->status] ?? $fonte->status }}</span>
                 @if ($pausada)
-                    <span class="chip adm-chip-texto ci">Pausada pelo servidor</span>
+                    <span class="chip adm-chip-texto ci">Pausada pelo Servidor</span>
                 @endif
                 @if (filled($fonte->limiares))
-                    <span class="chip adm-chip-texto az">Limiares próprios</span>
+                    <span class="chip adm-chip-texto az">Limiares Próprios</span>
                 @endif
             </div>
             <h3>{{ $fonte->nome }}</h3>
             <p class="rt">{{ implode('. ', array_filter([
                 $fonte->origem_label,
                 $fonte->fixado() ? 'Congelada até '.\App\Support\HoraBr::de($fonte->fixado_ate) : null,
-                filled($fonte->mensagem) ? 'Mensagem ao usuário: '.$fonte->mensagem : null,
+                filled($fonte->mensagem) ? 'Mensagem ao Usuário: '.$fonte->mensagem : null,
             ])) }}.</p>
 
             @if ($pausada)
@@ -57,22 +57,22 @@
                                 @endforeach
                             </select>
                         </label>
-                        <label>Congelar por, em minutos
+                        <label>Congelar por, em Minutos
                             <input type="number" name="fixar_minutos" min="0" max="10080" inputmode="numeric" placeholder="Vazio não congela"
                                 value="{{ $velhoFonte($fonte->id, 'fixar_minutos', $fonte->fixado() ? (int) now()->diffInMinutes($fonte->fixado_ate) : null) }}">
                         </label>
                     </div>
-                    <label>Mensagem ao usuário, opcional
+                    <label>Mensagem ao Usuário, Opcional
                         <input type="text" name="mensagem" maxlength="500" value="{{ $velhoFonte($fonte->id, 'mensagem', $fonte->mensagem) }}">
                     </label>
                     <span class="adm-ajuda">Salvar marca a decisão como sua: o automático deixa de reabrir a fonte sozinho. Congelar impede o automático de mexer nela, nas duas direções, pelo tempo informado.</span>
-                    <div class="adm-acoes"><button type="submit" class="odBotao principal">Salvar status</button></div>
+                    <div class="adm-acoes"><button type="submit" class="odBotao principal">Salvar Status</button></div>
                 </form>
             </details>
             @endif
 
             <details class="adm-item" @if ($voltouAqui && old('status') === null) open @endif>
-                <summary>Limiares desta fonte</summary>
+                <summary>Limiares Desta Fonte</summary>
                 <form class="adm-form" method="post" action="{{ route('app.admin.integracoes.limiares', $fonte) }}">
                     @csrf
                     @method('PUT')
@@ -87,7 +87,7 @@
                             </label>
                         @endforeach
                     </div>
-                    <div class="adm-acoes"><button type="submit" class="odBotao principal">Salvar limiares</button></div>
+                    <div class="adm-acoes"><button type="submit" class="odBotao principal">Salvar Limiares</button></div>
                 </form>
             </details>
 
@@ -95,7 +95,7 @@
                 <form method="post" action="{{ route('app.admin.integracoes.automatizar', $fonte) }}" data-confirmar="Devolver {{ $fonte->nome }} ao controle automático? Reabre, solta o congelamento e zera os votos acumulados.">
                     @csrf
                     <input type="hidden" name="_gaveta" value="saude-fontes">
-                    <button type="submit" class="odBotao">Devolver ao controle automático</button>
+                    <button type="submit" class="odBotao">Devolver ao Controle Automático</button>
                 </form>
             @endif
         </section>

@@ -46,7 +46,7 @@ class FilaOperacionalService
         return [
             [
                 'chave' => 'qualificacoes',
-                'rotulo' => 'Pedidos de trial',
+                'rotulo' => 'Pedidos de Trial',
                 'quantidade' => \App\Models\TrialQualificacao::aguardando()->count(),
                 'detalhe' => 'Aprovação manual, sem concessão de saldo',
                 'rota' => route('app.admin.index', ['fila' => 'qualificacoes', 'detalhes' => 1]),
@@ -54,7 +54,7 @@ class FilaOperacionalService
             ],
             [
                 'chave' => 'pendencias-fontes',
-                'rotulo' => 'Consultas penduradas',
+                'rotulo' => 'Consultas Penduradas',
                 'quantidade' => $penduradas,
                 'detalhe' => $penduradas > 0
                     ? \App\Support\Dinheiro::brl($retido).' retidos aguardando entrega ou estorno'
@@ -64,14 +64,14 @@ class FilaOperacionalService
             ],
             [
                 'chave' => 'fontes',
-                'rotulo' => 'Integrações com problema',
+                'rotulo' => 'Integrações com Problema',
                 'quantidade' => $foraDoAr['problemas'],
                 // Fonte fora NÃO cobra e NÃO entrega (`FonteRegistry::indisponivel` barra antes da
                 // chamada), então não é dinheiro perdido — mas plataforma fora (pagamento, e-mail)
                 // é, e é por isso que a fila conta as duas famílias juntas. `degradado` segue
                 // vendendo com aviso: conta, mas não bloqueia.
                 'detalhe' => $foraDoAr['problemas'] > 0
-                    ? $foraDoAr['fora'].' fora do ar · '.$foraDoAr['instaveis'].' instável(is) · '
+                    ? $foraDoAr['fora'].' fora do ar, '.$foraDoAr['instaveis'].' instável(is), '
                         .$foraDoAr['publicadas_fora'].' publicada(s) no catálogo e bloqueada(s)'
                     : 'todas as origens respondendo',
                 'rota' => route('app.admin.fontes', ['estado' => 'problema']),
@@ -79,7 +79,7 @@ class FilaOperacionalService
             ],
             [
                 'chave' => 'certidoes-quarentena',
-                'rotulo' => 'Certidões por e-mail a revisar',
+                'rotulo' => 'Certidões por E-mail a Revisar',
                 'quantidade' => $quarentena,
                 'detalhe' => $quarentena > 0
                     ? 'PDF de tribunal já pago sem pedido identificado'
@@ -89,7 +89,7 @@ class FilaOperacionalService
             ],
             [
                 'chave' => 'pendencias',
-                'rotulo' => 'Pendências vencidas',
+                'rotulo' => 'Pendências Vencidas',
                 'quantidade' => $vencidas,
                 'detalhe' => $abertas.' aberta(s) no total',
                 'rota' => route('app.admin.index', ['fila' => 'pendencias', 'detalhes' => 1]),
@@ -97,7 +97,7 @@ class FilaOperacionalService
             ],
             [
                 'chave' => 'movimentacao-rotulos',
-                'rotulo' => 'Rótulos processuais a classificar',
+                'rotulo' => 'Rótulos Processuais a Classificar',
                 'quantidade' => $rotulos,
                 // Fail-open: rótulo desconhecido JÁ notifica como relevante. Triar melhora a
                 // precisão do alerta, não destrava ninguém — por isso não é bloqueante.

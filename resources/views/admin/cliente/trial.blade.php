@@ -11,9 +11,9 @@
         <input type="hidden" name="trial_used" value="0">
         <label class="adm-caixa">
             <input type="checkbox" name="trial_used" value="1" @checked($velho('trial', 'trial_used', $dono->trial_used))>
-            <span>Trial usado ou ativo<span class="adm-ajuda">Desmarcado, a conta sai do trial e pode pedir outro.</span></span>
+            <span>Trial Usado ou Ativo<span class="adm-ajuda">Desmarcado, a conta sai do trial e pode pedir outro.</span></span>
         </label>
-        <label>Expira em, horário UTC
+        <label>Expira em, Horário UTC
             <input type="datetime-local" name="trial_expires_at" value="{{ $velho('trial', 'trial_expires_at', $campoData($dono->trial_expires_at)) }}">
             <span class="adm-ajuda">@if ($dono->trial_expires_at)Em Brasília: {{ \App\Support\HoraBr::de($dono->trial_expires_at, 'd/m/Y \à\s H:i') }}. @endif Vazio tira a data de fim.</span>
         </label>
@@ -26,6 +26,6 @@
     </form>
     @slot('rodape')
         <button type="button" class="odBotao" data-fechar>Cancelar</button>
-        <button type="submit" class="odBotao principal" form="form-trial">Salvar trial</button>
+        <button type="submit" class="odBotao principal" form="form-trial">Salvar Trial</button>
     @endslot
 @endcomponent

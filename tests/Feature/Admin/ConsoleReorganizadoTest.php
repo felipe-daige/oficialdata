@@ -54,9 +54,9 @@ it('a linha da fonte traz os dois eixos: preço/publicação e saúde/procedênc
     $html = actingAs(adminConsole())->get(route('app.admin.fontes', ['fonte' => 'cnd_federal']))->assertOk()->getContent();
 
     expect($html)->toContain('CND Federal')      // comercial
-        ->toContain('Aparece no catálogo do usuário')
+        ->toContain('Aparece no Catálogo do Usuário')
         ->toContain('Controle automático')       // operacional
-        ->toContain('Limiares desta fonte');
+        ->toContain('Limiares Desta Fonte');
 });
 
 it('um POST por fonte grava preço, publicação e status de uma vez', function () {
@@ -172,10 +172,10 @@ it('Hoje mostra a pendência vencida e omite as filas zeradas', function () {
     ]);
 
     $filas = collect(app(FilaOperacionalService::class)->filas());
-    expect($filas->pluck('rotulo')->all())->toContain('Consultas penduradas', 'Rótulos processuais a classificar', 'Certidões por e-mail a revisar');
+    expect($filas->pluck('rotulo')->all())->toContain('Consultas Penduradas', 'Rótulos Processuais a Classificar', 'Certidões por E-mail a Revisar');
 
     actingAs(adminConsole())->get(route('app.admin.index'))->assertOk()
-        ->assertSee('Precisa de você')->assertSee('Pendências vencidas')
+        ->assertSee('Precisa de Você')->assertSee('Pendências Vencidas')
         ->assertSee('data-fila="pendencias"', false)
         ->assertDontSee('data-fila="pendencias-fontes"', false)
         ->assertDontSee('data-fila="movimentacao-rotulos"', false)
@@ -192,7 +192,7 @@ it('override cuja chave saiu do código aparece como órfão e pode ser removido
     expect(app(ComercialParametroService::class)->orfaos())->toHaveKey('ledger_unidade');
 
     $html = actingAs(adminConsole())->get(route('app.admin.ofertas'))->assertOk()->getContent();
-    expect($html)->toContain('Valores órfãos')->toContain('ledger_unidade');
+    expect($html)->toContain('Valores Órfãos')->toContain('ledger_unidade');
 
     actingAs(adminConsole())->post('/app/admin/comercial/orfaos/ledger_unidade')->assertRedirect();
 
@@ -219,7 +219,7 @@ it('fonte saudável só carrega o formulário ao abrir a gaveta', function () {
     $painel = $this->get(route('app.admin.fontes', ['fonte' => 'cnd_federal']))->assertOk()->getContent();
 
     expect($painel)->toContain('action="'.route('app.admin.fontes.salvar', 'cnd_federal').'"')
-        ->toContain('Limiares desta fonte')
+        ->toContain('Limiares Desta Fonte')
         ->toContain('data-gaveta-aberta="editar-fonte"');
 });
 
@@ -247,9 +247,9 @@ it('fonte pausada por env não expõe controle de saúde e explica de onde vem a
     $html = actingAs(adminConsole())->get(route('app.admin.fontes', ['fonte' => 'cnd_federal']))->assertOk()->getContent();
 
     expect($html)->toContain('CONSULTAS_FONTES_PAUSADAS')
-        ->toContain('Disponibilidade: definida pelo ambiente')
+        ->toContain('Disponibilidade: Definida pelo Ambiente')
         // Oferecer o botão prometia uma ação que o servidor recusa.
-        ->and($html)->not->toContain('Devolver ao controle automático');
+        ->and($html)->not->toContain('Devolver ao Controle Automático');
 });
 
 it('salvar em fonte pausada por env NÃO congela a pausa como decisão manual', function () {

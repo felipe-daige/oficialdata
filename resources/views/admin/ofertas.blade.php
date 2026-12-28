@@ -33,7 +33,7 @@
                 <div class="bt">
                     <span class="ib">@include('admin.partials.icone', ['nome' => 'estrela', 'tamanho' => 20])</span>
                     <h2 id="ofertas-planos">Planos</h2>
-                    <a class="odBotao" href="{{ route('app.admin.ofertas', ['gaveta' => 'comparativo']) }}">Comparar planos</a>
+                    <a class="odBotao" href="{{ route('app.admin.ofertas', ['gaveta' => 'comparativo']) }}">Comparar Planos</a>
                 </div>
                 @foreach ($planos as $linha)
                     <div class="ln">
@@ -80,7 +80,7 @@
             <section class="bloco" aria-labelledby="ofertas-perguntas">
                 <div class="bt">
                     <span class="ib">@include('admin.partials.icone', ['nome' => 'balao', 'tamanho' => 20])</span>
-                    <h2 id="ofertas-perguntas">Perguntas e pautas</h2>
+                    <h2 id="ofertas-perguntas">Perguntas e Pautas</h2>
                 </div>
                 <div class="ln">
                     <span class="ic">@include('admin.partials.icone', ['nome' => 'balao', 'tamanho' => 20])</span>
@@ -135,7 +135,7 @@
             <section class="bloco" aria-labelledby="ofertas-materiais">
                 <div class="bt">
                     <span class="ib">@include('admin.partials.icone', ['nome' => 'doc', 'tamanho' => 20])</span>
-                    <h2 id="ofertas-materiais">Materiais comerciais</h2>
+                    <h2 id="ofertas-materiais">Materiais Comerciais</h2>
                 </div>
                 @forelse ($comArquivo as $material)
                     <div class="ln">
@@ -150,7 +150,7 @@
                     <p class="vazio">Nenhum material gerado ainda.</p>
                 @endforelse
                 <div class="ln">
-                    <a class="odBotao" href="{{ route('app.marketing.materiais') }}">Gerar e ver versões anteriores</a>
+                    <a class="odBotao" href="{{ route('app.marketing.materiais') }}">Gerar e Ver Versões Anteriores</a>
                 </div>
             </section>
         </aside>
@@ -159,7 +159,7 @@
 
 @push('gavetas')
     @if ($planosInternos->isNotEmpty())
-        @component('admin.partials.gaveta', ['id' => 'planos-internos', 'titulo' => 'Registros fora da oferta', 'icone' => 'cadeado'])
+        @component('admin.partials.gaveta', ['id' => 'planos-internos', 'titulo' => 'Registros Fora da Oferta', 'icone' => 'cadeado'])
             <p class="adm-nota">Mantidos para trial, acordos e histórico de assinaturas. Não são planos para vender nem editar.</p>
             <section class="bloco">
                 @foreach ($planosInternos as $interno)
@@ -168,7 +168,7 @@
                             <span class="dd">{{ $interno->nome }}</span>
                             <span class="rt">{{ $interno->codigo }}</span>
                         </div>
-                        <span class="chip {{ $interno->is_active ? 'at' : 'ci' }}">{{ $interno->is_active ? 'Ativo no banco, revisar' : 'Inativo' }}</span>
+                        <span class="chip {{ $interno->is_active ? 'at' : 'ci' }}">{{ $interno->is_active ? 'Ativo no Banco, Revisar' : 'Inativo' }}</span>
                     </div>
                 @endforeach
             </section>

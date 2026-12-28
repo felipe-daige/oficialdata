@@ -1,7 +1,7 @@
 @extends('autenticado.investigacao._painel-estudio', ['titulo' => 'Equipe'])
 
 @section('acao')
-    <a class="primary" id="add" href="{{ route('app.equipe.index', ['convidar' => 1]) }}#team-invite-email" aria-label="Convidar membro"><span data-icon="plus"></span>Convidar<span class="studioWide">membro</span></a>
+    <a class="odBotao principal" id="add" href="{{ route('app.equipe.index', ['convidar' => 1]) }}#team-invite-email" aria-label="Convidar membro"><span data-icon="plus"></span>Convidar<span class="studioWide">membro</span></a>
 @endsection
 
 @section('resumo')
@@ -21,7 +21,7 @@
                     </div>
                 </div>
                 <div>{{ $roles[$member->papel] ?? $member->papel }}</div>
-                <a class="secondary" href="{{ route('app.equipe.membro', $member->id) }}">Ver atividade</a>
+                <a class="odBotao" href="{{ route('app.equipe.membro', $member->id) }}">Ver atividade</a>
             </article>
         @endforeach
     </div>

@@ -16,7 +16,7 @@
         @foreach ($clara['janelas'] as $janela)
             <a class="odPilula" href="{{ $filtroClara(['dias' => $janela]) }}" @if ($janela === $clara['dias']) aria-current="true" @endif>{{ $janela }} dias</a>
         @endforeach
-        <a class="odPilula" href="{{ $filtroClara(['equipe' => $clara['equipe'] ? null : 1]) }}" @if ($clara['equipe']) aria-current="true" @endif>{{ $clara['equipe'] ? 'Equipe incluída' : 'Incluir equipe' }}</a>
+        <a class="odPilula" href="{{ $filtroClara(['equipe' => $clara['equipe'] ? null : 1]) }}" @if ($clara['equipe']) aria-current="true" @endif>{{ $clara['equipe'] ? 'Equipe Incluída' : 'Incluir Equipe' }}</a>
     </nav>
     <form class="adm-form" method="get" action="{{ route('app.admin.sistema') }}">
         <input type="hidden" name="gaveta" value="clara">
@@ -25,7 +25,7 @@
             <input type="hidden" name="equipe" value="1">
         @endif
         <div class="adm-campos">
-            <label>Buscar conversa
+            <label>Buscar Conversa
                 <input type="search" name="busca" value="{{ $clara['busca'] }}" placeholder="Pessoa, e-mail ou título">
             </label>
             <button class="odBotao principal" type="submit">Buscar</button>
@@ -38,14 +38,14 @@
             <div><span class="rt">Turnos</span><span class="big">{{ $numClara($clara['totais']['turnos']) }}</span></div>
             <div><span class="rt">Incompletos</span><span class="big">{{ $numClara($clara['totais']['incompletas']) }}</span><span class="rt">{{ $clara['totais']['pct_incompletas'] }}% dos turnos</span></div>
             <div><span class="rt">Tokens</span><span class="big">{{ $numClara($clara['totais']['tokens']) }}</span></div>
-            <div><span class="rt">Custo estimado</span><span class="big">{{ $reaisClara($clara['totais']['custo'], 2) }}</span></div>
+            <div><span class="rt">Custo Estimado</span><span class="big">{{ $reaisClara($clara['totais']['custo'], 2) }}</span></div>
         </div>
     </section>
     <section class="bloco">
         @forelse ($clara['conversas'] as $itemConversa)
             <a class="ln ln-botao" href="{{ route('app.admin.sistema', ['conversa' => $itemConversa->id]) }}">
                 <span class="tx">
-                    <span class="dd">{{ $itemConversa->titulo ?: 'Conversa sem título' }}{{ $itemConversa->arquivada_em ? ', arquivada' : '' }}</span>
+                    <span class="dd">{{ $itemConversa->titulo ?: 'Conversa sem Título' }}{{ $itemConversa->arquivada_em ? ', arquivada' : '' }}</span>
                     <span class="rt">{{ implode(', ', array_filter([
                         $itemConversa->ator_nome,
                         $itemConversa->ator_email,
@@ -67,6 +67,6 @@
         @include('admin.partials.paginacao', ['lista' => $clara['conversas']])
     </section>
     @slot('rodape')
-        <a class="odBotao" href="{{ route('app.admin.sistema', array_filter(['gaveta' => 'clara-pedidos', 'dias' => $clara['dias'], 'equipe' => $clara['equipe'] ? 1 : null])) }}">Pedidos e lacunas</a>
+        <a class="odBotao" href="{{ route('app.admin.sistema', array_filter(['gaveta' => 'clara-pedidos', 'dias' => $clara['dias'], 'equipe' => $clara['equipe'] ? 1 : null])) }}">Pedidos e Lacunas</a>
     @endslot
 @endcomponent

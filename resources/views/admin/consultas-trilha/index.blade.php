@@ -1,4 +1,4 @@
-@component('admin.partials.gaveta', ['id' => 'trilha', 'parametros' => ['aba', 'page', 'lote', 'execucao'], 'titulo' => 'Trilha de consultas e monitoramento', 'icone' => 'lista', 'larga' => true])
+@component('admin.partials.gaveta', ['id' => 'trilha', 'parametros' => ['aba', 'page', 'lote', 'execucao'], 'titulo' => 'Trilha de Consultas e Monitoramento', 'icone' => 'lista', 'larga' => true])
 @php
     use App\Support\Dinheiro;
     use App\Support\Documento;
@@ -21,15 +21,15 @@
         };
     };
     $_rotulo = [
-        'em_emissao' => 'Aguardando emissão',
+        'em_emissao' => 'Aguardando Emissão',
         // Cadeia dominial antes da emissão: orçamento do cartório, aprovação ou pagamento (detalhe na linha).
-        'em_orcamento' => 'Em orçamento',
+        'em_orcamento' => 'Em Orçamento',
         'cancelado' => 'cancelado',
         'sucesso' => 'sucesso',
         'nao_encontrado' => 'nada consta',
         'indeterminado' => 'indeterminado',
         // A origem respondeu, não havia o que emitir, e o valor voltou ao cliente.
-        'sem_emissao' => 'sem emissão · estornado',
+        'sem_emissao' => 'sem emissão, estornado',
         'parcial' => 'parcial',
         // Fonte que não vale para o tipo do alvo (ex.: mandado de prisão para CNPJ). Sem rótulo, o
         // selo saía com a chave crua "nao_aplicavel".
@@ -74,9 +74,9 @@
                 + (($filtros['escopo'] ?? null) === \App\Services\Admin\TrilhaConsultasService::ESCOPO_PESSOA ? ['escopo' => $filtros['escopo']] : []);
             $_abas = [
                 'trilha-pedidos' => ['Pedidos', route('app.admin.consultas', ['gaveta' => 'trilha'] + $_comum)],
-                'trilha-certidoes' => ['Certidões monitoradas', route('app.admin.consultas', ['gaveta' => 'trilha'] + ['aba' => 'certidoes'] + $_comum)],
-                'trilha-processos' => ['Processos e OAB monitorados', route('app.admin.consultas', ['gaveta' => 'trilha'] + ['aba' => 'processos'] + $_comum)],
-                'trilha-fora' => ['Fora de pedido', route('app.admin.consultas', ['gaveta' => 'trilha'] + ['aba' => 'fora'] + $_comum)],
+                'trilha-certidoes' => ['Certidões Monitoradas', route('app.admin.consultas', ['gaveta' => 'trilha'] + ['aba' => 'certidoes'] + $_comum)],
+                'trilha-processos' => ['Processos e OAB Monitorados', route('app.admin.consultas', ['gaveta' => 'trilha'] + ['aba' => 'processos'] + $_comum)],
+                'trilha-fora' => ['Fora de Pedido', route('app.admin.consultas', ['gaveta' => 'trilha'] + ['aba' => 'fora'] + $_comum)],
             ];
         @endphp
         <x-admin.abas :abas="$_abas" :ativa="'trilha-'.$aba" rotulo="Abas da trilha de consultas" class="mb-4"

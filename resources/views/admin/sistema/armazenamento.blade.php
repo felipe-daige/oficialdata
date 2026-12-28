@@ -14,7 +14,7 @@
 @endphp
 @component('admin.partials.gaveta', ['id' => 'armazenamento', 'parametros' => ['q', 'ordenar', 'page'], 'titulo' => 'Armazenamento', 'icone' => 'doc', 'larga' => true])
     <section class="bloco adm-item" aria-labelledby="sistema-disco-titulo">
-        <h3 id="sistema-disco-titulo">Capacidade física da VPS</h3>
+        <h3 id="sistema-disco-titulo">Capacidade Física da VPS</h3>
         <span class="chip adm-chip-texto {{ $tomQuota($discoVps['status']) }}">{{ $discoVps['status_label'] }}</span>
         <div class="adm-dados">
             <div><span class="rt">Usado</span><strong>{{ $discoVps['usado_formatado'] }}</strong></div>
@@ -31,12 +31,12 @@
     </section>
 
     <section class="bloco adm-item" aria-labelledby="sistema-quotas-titulo">
-        <h3 id="sistema-quotas-titulo">Quotas dos planos</h3>
+        <h3 id="sistema-quotas-titulo">Quotas dos Planos</h3>
         <div class="adm-dados">
-            <div><span class="rt">Uso lógico total</span><strong>{{ $resumoQuota['uso_logico_formatado'] }}</strong><span class="rt">Soma que consome quota</span></div>
-            <div><span class="rt">Arquivos privados</span><strong>{{ $resumoQuota['uso_filesystem_formatado'] }}</strong><span class="rt">Uploads e comprovantes</span></div>
+            <div><span class="rt">Uso Lógico Total</span><strong>{{ $resumoQuota['uso_logico_formatado'] }}</strong><span class="rt">Soma que Consome Quota</span></div>
+            <div><span class="rt">Arquivos Privados</span><strong>{{ $resumoQuota['uso_filesystem_formatado'] }}</strong><span class="rt">Uploads e Comprovantes</span></div>
             <div><span class="rt">Contas</span><strong>{{ $resumoQuota['contas_total'] }}</strong></div>
-            <div><span class="rt">Contas em risco</span><strong>{{ $resumoQuota['contas_criticas'] }}</strong><span class="rt">{{ $resumoQuota['contas_acima_quota'] }} acima da quota</span></div>
+            <div><span class="rt">Contas em Risco</span><strong>{{ $resumoQuota['contas_criticas'] }}</strong><span class="rt">{{ $resumoQuota['contas_acima_quota'] }} acima da quota</span></div>
         </div>
         @if ($resumoQuota['erros_leitura'] > 0)
             <p class="adm-aviso at">{{ $resumoQuota['erros_leitura'] }} arquivos ou pastas não puderam ser lidos. O total pode estar parcial.</p>
@@ -47,16 +47,16 @@
     </section>
 
     <section class="bloco" aria-labelledby="sistema-contas-titulo">
-        <div class="bt"><h3 id="sistema-contas-titulo">Uso por conta</h3></div>
+        <div class="bt"><h3 id="sistema-contas-titulo">Uso por Conta</h3></div>
         <form class="adm-form ln" method="get" action="{{ route('app.admin.sistema') }}">
             <input type="hidden" name="gaveta" value="armazenamento">
             <div class="adm-campos">
-                <label>Buscar conta
+                <label>Buscar Conta
                     <input type="search" name="q" value="{{ $armazenamentoDados['buscaArmazenamento'] }}" placeholder="Nome, e-mail, empresa, CNPJ ou plano">
                 </label>
                 <label>Ordem
                     <select name="ordenar">
-                        @foreach (['uso_desc' => 'Maior consumo primeiro', 'percentual_desc' => 'Maior percentual da quota', 'nome_asc' => 'Nome, de A a Z'] as $valorOrdem => $rotuloOrdem)
+                        @foreach (['uso_desc' => 'Maior Consumo Primeiro', 'percentual_desc' => 'Maior Percentual da Quota', 'nome_asc' => 'Nome, de A a Z'] as $valorOrdem => $rotuloOrdem)
                             <option value="{{ $valorOrdem }}" @selected($armazenamentoDados['ordemArmazenamento'] === $valorOrdem)>{{ $rotuloOrdem }}</option>
                         @endforeach
                     </select>

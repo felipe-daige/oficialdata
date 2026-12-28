@@ -11,12 +11,12 @@
     <section class="ax-graficos" aria-label="Evolução no período">
         @include('admin.partials.grafico-colunas', [
             'id' => 'ax-receita',
-            'titulo' => 'Receita aprovada por '.$unidade,
+            'titulo' => 'Receita Aprovada por '.$unidade,
             'resumo' => $reais($atual['receita']).' em '.$numero($pagamentosNoPeriodo).' '.($pagamentosNoPeriodo === 1 ? 'pagamento' : 'pagamentos'),
             'baldes' => $baldes,
             'series' => [
                 ['chave' => 'assinaturas', 'rotulo' => 'Assinaturas', 'cor' => 1],
-                ['chave' => 'saldo', 'rotulo' => 'Saldo pré-pago', 'cor' => 2],
+                ['chave' => 'saldo', 'rotulo' => 'Saldo Pré-pago', 'cor' => 2],
             ],
             'formato' => 'reais',
             'unidade' => $unidade,
@@ -25,10 +25,10 @@
         ])
         @include('admin.partials.grafico-colunas', [
             'id' => 'ax-cadastros',
-            'titulo' => 'Novos titulares por '.$unidade,
+            'titulo' => 'Novos Titulares por '.$unidade,
             'resumo' => $numero($atual['cadastros']).' '.($atual['cadastros'] === 1 ? 'conta criada' : 'contas criadas').', sem contas internas',
             'baldes' => $baldes,
-            'series' => [['chave' => 'cadastros', 'rotulo' => 'Novos titulares', 'cor' => 1]],
+            'series' => [['chave' => 'cadastros', 'rotulo' => 'Novos Titulares', 'cor' => 1]],
             'formato' => 'numero',
             'unidade' => $unidade,
             'vazio' => 'Nenhuma conta de cliente criada no período.',

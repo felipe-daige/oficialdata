@@ -6,7 +6,7 @@
              disparos dela no expandir. Antes a lista de disparos vinha separada, abaixo. --}}
             <section class="adm-superficie rounded border adm-borda overflow-hidden trilha-caixa" aria-labelledby="trilha-certidoes-titulo" data-trilha-certidoes>
                 <div class="adm-superficie px-4 py-2 border-b adm-borda flex flex-wrap items-baseline justify-between gap-2">
-                    <h2 id="trilha-certidoes-titulo" class="text-base font-semibold adm-tinta">Certidões monitoradas: CNPJ e CPF <span class="font-normal adm-secundario">· em monitoramento primeiro</span></h2>
+                    <h2 id="trilha-certidoes-titulo" class="text-base font-semibold adm-tinta">Certidões Monitoradas: CNPJ e CPF <span class="adm-sep">,</span> <span class="font-normal adm-secundario">em monitoramento primeiro</span></h2>
                     <span class="text-sm adm-secundario">Clique numa assinatura para ver os disparos dela</span>
                 </div>
                 <div class="overflow-x-auto">
@@ -15,9 +15,9 @@
                         <tr>
                             <th class="px-3 py-2.5"><span class="sr-only">Abrir</span></th>
                             <th class="px-3 py-2.5 text-left">Situação</th>
-                            <th class="px-3 py-2.5 text-left">Quem ativou</th>
+                            <th class="px-3 py-2.5 text-left">Quem Ativou</th>
                             <th class="px-3 py-2.5 text-left">Alvo</th>
-                            <th class="px-3 py-2.5 text-left">O que acompanha</th>
+                            <th class="px-3 py-2.5 text-left">O que Acompanha</th>
                             <th class="px-3 py-2.5 text-left">Período</th>
                             <th class="px-3 py-2.5 text-right" title="Quantas vezes o monitoramento rodou e quanto cobrou no total.">Disparos</th>
                         </tr>

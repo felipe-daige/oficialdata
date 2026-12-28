@@ -246,10 +246,10 @@ it('Dinheiro mostra a auditoria do MRR e da receita com as linhas que somam os t
     // O card grande passa a valer só o cliente; a conta de operador e a vencida ficam visíveis,
     // mas fora da soma — é a diferença entre auditar e esconder.
     expect($html)
-        ->toContain('MRR confirmado')
-        ->toContain('Auditoria de receita')
-        ->toContain('Clientes pagantes')
-        ->toContain('Contas internas')
+        ->toContain('MRR Confirmado')
+        ->toContain('Auditoria de Receita')
+        ->toContain('Clientes Pagantes')
+        ->toContain('Contas Internas')
         ->toContain('Vencidas')
         ->toContain('Lange Conti')
         ->toContain('Conta de operador (is_admin)')

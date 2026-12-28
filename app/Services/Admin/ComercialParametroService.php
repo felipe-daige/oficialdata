@@ -45,17 +45,17 @@ class ComercialParametroService
         // Verificação de celular obrigatória para TODOS (docs/plataforma/verificacao-celular.md).
         // Nasce desligada: só liga depois do piloto na conta do Felipe.
         'celular_obrigatorio' => [
-            'rotulo' => 'Confirmação de celular obrigatória',
+            'rotulo' => 'Confirmação de Celular Obrigatória',
             'tipo' => 'int',
             'default' => 0,
-            'opcoes' => ['0' => 'Desligada', '1' => 'Ligada para todos'],
+            'opcoes' => ['0' => 'Desligada', '1' => 'Ligada para Todos'],
             'dica' => 'Ligada, todo usuário confirma o celular por código no WhatsApp antes de usar o sistema.',
         ],
         // Teto de gasto MENSAL, em R$, com a API de mapas do Google (prévia de endereço do canvas
         // de investigação). Editado em /app/admin/mapas, ao lado da curva de consumo que ele freia
         // — número de teto sem o gasto à vista é palpite. `0` = sem freio.
         'mapas_teto_mensal_reais' => [
-            'rotulo' => 'Teto mensal do Google Maps (R$)',
+            'rotulo' => 'Teto Mensal do Google Maps (R$)',
             'tipo' => 'float',
             'default' => 0.0,
             'grupo' => self::GRUPO_EXTERNO,
@@ -63,7 +63,7 @@ class ComercialParametroService
         ],
 
         'minimum_deposit' => [
-            'rotulo' => 'Depósito mínimo (R$)',
+            'rotulo' => 'Depósito Mínimo (R$)',
             'tipo' => 'float',
             'default' => PricingCatalogService::MINIMUM_DEPOSIT, // 100.00
             'dica' => 'Valor mínimo de recarga avulsa.',
@@ -88,7 +88,7 @@ class ComercialParametroService
         // (`matric/download`). Sem repassar isto, a margem líquida ficava em R$ 19,52 quando o
         // admin configurou 20 — diferença pequena por venda e invisível no agregado.
         'custo_api_repasse_cartorio' => [
-            'rotulo' => 'Custo de API por documento',
+            'rotulo' => 'Custo de API por Documento',
             'tipo' => 'float',
             'grupo' => self::GRUPO_CARTORIO,
             'default' => 0.48,

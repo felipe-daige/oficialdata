@@ -1,10 +1,10 @@
 @use('App\Support\Dinheiro')
 
-@component('admin.partials.gaveta', ['id' => 'notas-fiscais', 'titulo' => 'Notas fiscais', 'icone' => 'doc', 'larga' => true])
+@component('admin.partials.gaveta', ['id' => 'notas-fiscais', 'titulo' => 'Notas Fiscais', 'icone' => 'doc', 'larga' => true])
     <form class="adm-form" method="GET" action="{{ route('app.admin.dinheiro') }}">
         <input type="hidden" name="gaveta" value="notas-fiscais">
         <div class="adm-campos">
-            <label>Buscar pagamento
+            <label>Buscar Pagamento
                 <input type="search" name="q" value="{{ $notas['q'] }}" placeholder="Nome, e-mail, CPF ou CNPJ">
             </label>
             <button class="odBotao principal" type="submit">Buscar</button>
@@ -15,7 +15,7 @@
         <p class="adm-aviso at">Notas indisponíveis. Aguarde a resposta do Asaas para confirmar o estado das emissões.</p>
     @endif
     <section class="bloco">
-        <div class="bt"><h2>Pagamentos aprovados no Asaas</h2></div>
+        <div class="bt"><h2>Pagamentos Aprovados no Asaas</h2></div>
         @forelse ($notas['pagamentos'] as $pagamento)
             @include('admin.partials.nota-pagamento')
         @empty
@@ -23,7 +23,7 @@
         @endforelse
     </section>
     <section class="bloco">
-        <div class="bt"><h2>Notas emitidas</h2></div>
+        <div class="bt"><h2>Notas Emitidas</h2></div>
         @forelse ($notas['notas'] as $nota)
             <details class="ln">
                 <summary class="odBotao">{{ $nota['number'] ?? $nota['id'] }}, {{ $notas['situacoes'][$nota['status']][0] ?? $nota['status'] }}</summary>
@@ -42,7 +42,7 @@
                         @csrf
                         <input type="hidden" name="_gaveta" value="notas-fiscais">
                         <label>Motivo <input name="motivo" maxlength="200" minlength="5" required></label>
-                        <button type="submit" class="odBotao perigo">Pedir cancelamento</button>
+                        <button type="submit" class="odBotao perigo">Pedir Cancelamento</button>
                     </form>
                 @endif
             </details>

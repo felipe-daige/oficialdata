@@ -183,7 +183,7 @@ it('recusa token de pauta fora do formato prefixo_{uf}', function () {
 
 it('lista as derivadas, pre-enche o corrigir esta e a gravacao vale no catalogo', function () {
     $this->actingAs($this->admin)->get('/app/admin/ofertas?gaveta=perguntas')
-        ->assertOk()->assertSee('Derivadas do catálogo')->assertSee('certidoes_tjgo_outras')
+        ->assertOk()->assertSee('Derivadas do Catálogo')->assertSee('certidoes_tjgo_outras')
         ->assertSee('corrigir=certidoes_tjgo_outras', false);
 
     $d = app(CatalogoPerguntas::class)->de('certidoes_tjgo_outras');

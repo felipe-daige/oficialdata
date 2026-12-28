@@ -323,6 +323,12 @@ body.adm:has(dialog[open]) {
 .adm .bt + .ln {
     border-top: 0;
 }
+/* Rótulo de botão não quebra em duas linhas. */
+.adm .bt > .odBotao,
+.adm .ln > .odBotao {
+    flex: none;
+    white-space: nowrap;
+}
 .adm .tx {
     flex: 1 1 220px;
     min-width: 0;
@@ -438,6 +444,11 @@ body.adm:has(dialog[open]) {
     display: none;
     width: 100%;
     margin-bottom: 16px;
+}
+/* Busca que a tela precisa também no computador: a do cabeçalho procura conta. */
+.adm-busca-tela.sempre {
+    display: flex;
+    max-width: 480px;
 }
 .adm .adm-filtros {
     display: flex;
@@ -1060,6 +1071,10 @@ body.adm:has(dialog[open]) {
 .adm .bt h2 {
     flex-basis: 130px;
 }
+/* A coluna de Fontes é estreita: "Ver Fontes" fica na linha do título. */
+.adm .bt h2#hoje-fontes {
+    flex-basis: 0;
+}
 .adm .adm-item {
     grid-template-columns: minmax(0, 1fr);
     overflow-wrap: anywhere;
@@ -1389,4 +1404,9 @@ body.adm:has(dialog[open]) {
     .ax-filtros { align-items: stretch; }
     .ax-segmento { width: 100%; }
     .ax-segmento a, .ax-segmento-off { flex: 1; justify-content: center; padding: 0 8px; min-height: 40px; }
+}
+
+/* Separador que começa a linha no fonte: a vírgula encosta no texto anterior. */
+.adm-sep {
+    margin-left: -0.28em;
 }

@@ -90,9 +90,9 @@ test('ficha mostra o selo do whatsapp no topo e na conta', function () {
     $suspeito->forceFill(['suspeita_em' => now(), 'suspeita_motivo' => 'teste'])->save();
 
     $this->actingAs($this->admin)->get(route('app.admin.cliente', $ok))
-        ->assertSee('WhatsApp confirmado')->assertSee('data-selo-whatsapp', false);
+        ->assertSee('WhatsApp Confirmado')->assertSee('data-selo-whatsapp', false);
     $this->actingAs($this->admin)->get(route('app.admin.cliente', $nao))
-        ->assertSee('WhatsApp não confirmado');
+        ->assertSee('WhatsApp Não Confirmado');
     $this->actingAs($this->admin)->get(route('app.admin.cliente', $suspeito))
         ->assertSee('Suspeita');
 });

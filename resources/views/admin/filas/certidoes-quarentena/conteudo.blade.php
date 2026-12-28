@@ -15,7 +15,7 @@
         @endif
 
         <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 mb-2">
-            <h2 class="text-sm font-bold adm-tinta">Aguardando revisão ({{ $pendentes->count() }})</h2>
+            <h2 class="text-sm font-bold adm-tinta">Aguardando Revisão ({{ $pendentes->count() }})</h2>
             <span class="text-sm adm-secundario">e-mails com PDF anexo: os únicos que dá para casar com um pedido</span>
         </div>
 
@@ -41,7 +41,7 @@
                              só para saber de quem era. --}}
                         <div><span class="adm-secundario text-sm">Titular no documento</span><br>
                             <span class="font-semibold">{{ $id['titular'] ?: ', não legível no PDF' }}</span>
-                            @if($id['classe'])<span class="adm-secundario"> · {{ $id['classe'] === 'criminal' ? 'criminal' : 'cível' }}</span>@endif
+                            @if($id['classe'])<span class="adm-secundario">, {{ $id['classe'] === 'criminal' ? 'criminal' : 'cível' }}</span>@endif
                         </div>
                         <div><span class="adm-secundario text-sm">Código de validação</span><br>
                             <span class="font-mono">{{ $id['codigo'] ?: '-' }}</span>
@@ -64,14 +64,14 @@
                                 <input type="hidden" name="_admin_tela" value="hoje">
                                 <input type="hidden" name="detalhes" value="1">
                                 <select name="pedido_id" required class="rounded border adm-borda px-2 py-1.5 text-sm">
-                                    <option value="">Casar com pedido…</option>
+                                    <option value="">Casar com Pedido…</option>
                                     @foreach($pedidosDoItem as $pd)
-                                        <option value="{{ $pd->id }}">#{{ $pd->id }} · {{ $pd->tipo }} · {{ $pd->alvo_documento }} · user {{ $pd->user_id }}</option>
+                                        <option value="{{ $pd->id }}">#{{ $pd->id }}, {{ $pd->tipo }}, {{ $pd->alvo_documento }}, user {{ $pd->user_id }}</option>
                                     @endforeach
                                 </select>
                                 <select name="status" required class="rounded border adm-borda px-2 py-1.5 text-sm">
-                                    <option value="Negativa">Negativa (nada consta)</option>
-                                    <option value="Positiva">Positiva (constam feitos)</option>
+                                    <option value="Negativa">Negativa (Nada Consta)</option>
+                                    <option value="Positiva">Positiva (Constam Feitos)</option>
                                 </select>
                                 <button data-admin-button="primary" type="submit" class="text-sm cursor-pointer">Casar</button>
                             </form>
@@ -116,7 +116,7 @@
                             @csrf
                             <input type="hidden" name="_admin_tela" value="hoje">
                             <input type="hidden" name="detalhes" value="1">
-                            <button data-admin-button="primary" type="submit" class="text-sm cursor-pointer">Arquivar todos</button>
+                            <button data-admin-button="primary" type="submit" class="text-sm cursor-pointer">Arquivar Todos</button>
                         </form>
                     </div>
                     <table class="w-full text-sm">
@@ -139,7 +139,7 @@
         @endif
 
         @if($resolvidos->isNotEmpty())
-            <h2 class="text-sm font-bold adm-tinta mt-6 mb-2">Resolvidos recentes</h2>
+            <h2 class="text-sm font-bold adm-tinta mt-6 mb-2">Resolvidos Recentes</h2>
             <div class="adm-superficie border adm-borda rounded overflow-hidden">
                 <table class="w-full text-sm">
                     <thead class="adm-superficie adm-secundario uppercase text-sm tracking-wide">

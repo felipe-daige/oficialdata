@@ -64,7 +64,7 @@
                          title="Fonte re-executada por consultas:backfill-fonte @if($linha->reexecucao_motivo), {{ $linha->reexecucao_motivo }}@endif. O cliente não foi cobrado de novo; a chamada foi paga por nós.">
                         re-executada{{ $linha->reexecucao_em ? ' em '.$_fmt($linha->reexecucao_em) : '' }}
                         @if($linha->reexecucao_status_anterior)
-                            <span class="adm-secundario">· antes: {{ $linha->reexecucao_status_anterior }}</span>
+                            <span class="adm-sep">,</span> <span class="adm-secundario">antes: {{ $linha->reexecucao_status_anterior }}</span>
                         @endif
                     </div>
                 @endif
@@ -115,8 +115,8 @@
                 @endif
             </td>
             <td class="px-2 py-1.5 align-top trilha-fcel--tempo" data-label="Tempo"
-                title="{{ $_tempoFonte->completa ?? ('Consultada em '.($_fmt($linha->consultado_em, 'd/m/Y H:i:s') ?? '-').(($linha->tempo_ms ?? null) !== null ? ' · soma das chamadas à origem (medido desde 25/09/2026)' : '')) }}">
-                <div class="font-semibold adm-tinta tabular-nums whitespace-nowrap">@if($_tempoFonte->correndo_ms !== null)em andamento · <span data-trilha-decorrido-ms="{{ $_tempoFonte->correndo_ms }}">{{ \App\Support\Duracao::humana($_tempoFonte->correndo_ms) }}</span>@else{{ $_tempoFonte->texto }}@endif</div>
+                title="{{ $_tempoFonte->completa ?? ('Consultada em '.($_fmt($linha->consultado_em, 'd/m/Y H:i:s') ?? '-').(($linha->tempo_ms ?? null) !== null ? ', soma das chamadas à origem (medido desde 25/09/2026)' : '')) }}">
+                <div class="font-semibold adm-tinta tabular-nums whitespace-nowrap">@if($_tempoFonte->correndo_ms !== null)em andamento, <span data-trilha-decorrido-ms="{{ $_tempoFonte->correndo_ms }}">{{ \App\Support\Duracao::humana($_tempoFonte->correndo_ms) }}</span>@else{{ $_tempoFonte->texto }}@endif</div>
                 @if($_tempoFonte->legenda)
                     <div class="text-sm adm-secundario">{{ $_tempoFonte->legenda }}</div>
                 @endif

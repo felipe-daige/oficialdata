@@ -8,7 +8,7 @@ const pasta = ".trabalho/prints";
 mkdirSync(pasta, { recursive: true });
 const studio = componentes(readFileSync("resources/views/autenticado/investigacao/estudio.blade.php", "utf8"))
     .replace(/{{.*?}}/g, "teste").replace('data-respondemos="teste"', 'data-respondemos="1"');
-const admin = execFileSync("scripts/agente/container", ["php", "-r", String.raw`require "vendor/autoload.php";
+const [admin, todos] = execFileSync("scripts/agente/container", ["php", "-r", String.raw`require "vendor/autoload.php";
 $app = require "bootstrap/app.php";
 $app->make(\Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 \Illuminate\Support\Facades\Http::preventStrayRequests();
@@ -21,10 +21,14 @@ try {
     $request = \Illuminate\Http\Request::create("http://estudio.test/app/admin?fila=atendimentos");
     $resposta = $app->make(\Illuminate\Contracts\Http\Kernel::class)->handle($request);
     if ($resposta->getStatusCode() !== 200) throw new \RuntimeException("Hoje HTTP ".$resposta->getStatusCode());
-    echo $resposta->getContent();
+    echo $resposta->getContent(), "<!--todos-->";
+    $lista = $app->make(\Illuminate\Contracts\Http\Kernel::class)->handle(
+        \Illuminate\Http\Request::create("http://estudio.test/app/admin/atendimentos?situacao=todos"));
+    if ($lista->getStatusCode() !== 200) throw new \RuntimeException("Lista HTTP ".$lista->getStatusCode());
+    echo $lista->getContent();
 } finally {
     \Illuminate\Support\Facades\DB::rollBack();
-}`], { encoding:"utf8" });
+}`], { encoding:"utf8" }).split("<!--todos-->");
 const ticket = {
     id:1047, assunto:"Matrícula de Campinas veio sem a última página", data:"23/12/2026", status:"respondemos",
     tipo:"Problema", aberto:"hoje às 10:12", conta:"Marina Costa", espera:"Esperando há 1 h",
@@ -51,6 +55,8 @@ try {
             if (/^\/(css|js|images|build|binary_files)\//.test(path)) return route.fulfill({path:"public"+path});
             if (path.endsWith("/estudio")) return route.fulfill({contentType:"text/html",body:studio});
             if (path === "/app/admin") return route.fulfill({contentType:"text/html",body:admin});
+            if (path === "/app/admin/atendimentos" && route.request().resourceType() === "document")
+                return route.fulfill({contentType:"text/html",body:todos});
             if (/\/atendimentos$/.test(path)) {
                 if (route.request().method() === "POST") {
                     enviado = route.request().postData();
@@ -155,6 +161,14 @@ try {
             await gaveta.getByRole("button",{name:"Marcar como Resolvido"}).click();
             await gaveta.getByText("Resolvido por Felipe, hoje às 11:20").waitFor();
             await foto("admin-resolvido", tema);
+            estado = "em_andamento";
+            await p.goto("http://estudio.test/app/admin");
+            await p.locator("a[data-admin-atendimentos]").click();
+            await p.getByRole("button",{name:/^Abrir Atendimento \d/}).first().waitFor();
+            await foto("admin-todos", tema);
+            await p.getByRole("button",{name:/^Abrir Atendimento \d/}).first().click();
+            await gaveta.getByRole("link",{name:"Abrir Ficha da Conta"}).waitFor();
+            await foto("admin-todos-gaveta", tema);
         }
         assert.deepEqual(erros, []);
         await p.close();

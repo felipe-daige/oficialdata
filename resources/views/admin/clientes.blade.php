@@ -33,8 +33,8 @@
                 <div class="bt">
                     <span class="ib">@include('admin.partials.icone', ['nome' => 'equipe', 'tamanho' => 20])</span>
                     <h2 id="clientes-contas">Contas</h2>
-                    <a class="odBotao principal" href="{{ route('app.admin.clientes', ['gaveta' => 'criar-conta']) }}">@include('admin.partials.icone', ['nome' => 'mais', 'tamanho' => 18]) Criar conta</a>
-                    <a class="odBotao" href="{{ route('app.admin.clientes', ['gaveta' => 'analista']) }}">Analista de uso</a>
+                    <a class="odBotao principal" href="{{ route('app.admin.clientes', ['gaveta' => 'criar-conta']) }}">@include('admin.partials.icone', ['nome' => 'mais', 'tamanho' => 18]) Criar Conta</a>
+                    <a class="odBotao" href="{{ route('app.admin.clientes', ['gaveta' => 'analista']) }}">Analista de Uso</a>
                 </div>
                 @if ($busca !== '')
                     <div class="ln">
@@ -43,7 +43,7 @@
                             <span class="rt">Busca</span>
                             <span class="dd">{{ $busca }}</span>
                         </div>
-                        <a class="odBotao" href="{{ route('app.admin.clientes', $segmento === 'todas' ? [] : ['segmento' => $segmento]) }}">Limpar busca</a>
+                        <a class="odBotao" href="{{ route('app.admin.clientes', $segmento === 'todas' ? [] : ['segmento' => $segmento]) }}">Limpar Busca</a>
                     </div>
                 @endif
                 @forelse ($linhas as $conta)
@@ -51,7 +51,7 @@
                         <span class="ic">@include('admin.partials.icone', ['nome' => 'predio', 'tamanho' => 20])</span>
                         <div class="tx">
                             <span class="dd">{{ $conta['nome'] }}</span>
-                            <span class="rt">{{ $conta['plano'] }} · {{ $conta['saldo'] === null ? 'conta interna' : 'saldo '.\App\Support\Dinheiro::brl($conta['saldo']) }} · {{ $conta['atividade'] }}</span>
+                            <span class="rt">{{ $conta['plano'] }}, {{ $conta['saldo'] === null ? 'conta interna' : 'saldo '.\App\Support\Dinheiro::brl($conta['saldo']) }}, {{ $conta['atividade'] }}</span>
                         </div>
                         @if ($conta['chip_plano'])
                             <span class="chip az">{{ $conta['plano'] }}</span>
@@ -65,7 +65,7 @@
                         @if ($conta['bloqueada'])
                             <span class="chip rs">Bloqueada</span>
                         @endif
-                        <a class="odBotao" href="{{ $conta['ficha'] }}">Abrir ficha</a>
+                        <a class="odBotao" href="{{ $conta['ficha'] }}">Abrir Ficha</a>
                     </div>
                 @empty
                     <p class="vazio">{{ $busca !== '' ? 'Nenhuma conta encontrada para esta busca.' : 'Nenhuma conta neste recorte.' }}</p>
@@ -91,16 +91,16 @@
                 <section class="bloco" aria-labelledby="clientes-sem-conta">
                     <div class="bt">
                         <span class="ib">@include('admin.partials.icone', ['nome' => 'equipe', 'tamanho' => 20])</span>
-                        <h2 id="clientes-sem-conta">Pessoas sem conta</h2>
+                        <h2 id="clientes-sem-conta">Pessoas sem Conta</h2>
                     </div>
                     @foreach ($semConta as $pessoa)
                         <div class="ln">
                             <span class="ic">@include('admin.partials.icone', ['nome' => 'equipe', 'tamanho' => 20])</span>
                             <div class="tx">
                                 <span class="dd">{{ $pessoa['nome'] !== '' ? $pessoa['nome'] : $pessoa['email'] }}</span>
-                                <span class="rt">{{ $pessoa['email'] }} · cadastro em {{ $pessoa['cadastro'] }}, ainda sem conta</span>
+                                <span class="rt">{{ $pessoa['email'] }}, cadastro em {{ $pessoa['cadastro'] }}, ainda sem conta</span>
                             </div>
-                            <a class="odBotao" href="{{ $pessoa['ficha'] }}">Abrir ficha</a>
+                            <a class="odBotao" href="{{ $pessoa['ficha'] }}">Abrir Ficha</a>
                         </div>
                     @endforeach
                 </section>
@@ -111,7 +111,7 @@
             <section class="bloco" id="clientes-funil" aria-labelledby="clientes-funil-titulo">
                 <div class="bt">
                     <span class="ib">@include('admin.partials.icone', ['nome' => 'estrela', 'tamanho' => 20])</span>
-                    <h2 id="clientes-funil-titulo">Últimos 7 dias</h2>
+                    <h2 id="clientes-funil-titulo">Últimos 7 Dias</h2>
                 </div>
                 @foreach ($funil as [$rotulo, $quantidade])
                     <div class="ln">
@@ -124,7 +124,7 @@
             <section class="bloco" id="clientes-origem" aria-labelledby="clientes-origem-titulo">
                 <div class="bt">
                     <span class="ib">@include('admin.partials.icone', ['nome' => 'relogio', 'tamanho' => 20])</span>
-                    <h2 id="clientes-origem-titulo">De onde vieram</h2>
+                    <h2 id="clientes-origem-titulo">De Onde Vieram</h2>
                 </div>
                 @forelse ($origens as $origem)
                     <div class="ln">

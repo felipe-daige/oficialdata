@@ -1,5 +1,5 @@
 @use('App\Support\Dinheiro')
-@component('admin.partials.gaveta', ['id' => 'receita', 'parametros' => ['periodo'], 'titulo' => 'Auditoria de receita', 'icone' => 'carteira', 'larga' => true])
+@component('admin.partials.gaveta', ['id' => 'receita', 'parametros' => ['periodo'], 'titulo' => 'Auditoria de Receita', 'icone' => 'carteira', 'larga' => true])
     <nav class="adm-acoes" aria-label="Período da receita">
         @foreach ([7, 30, 90] as $dias)
             <a class="{{ $periodoReceita === $dias ? 'odBotao principal' : 'odBotao' }}"
@@ -7,7 +7,7 @@
         @endforeach
     </nav>
     <section class="bloco adm-item">
-        <div class="bt"><h3>Receita aprovada, {{ Dinheiro::brl($receita['total']) }}</h3></div>
+        <div class="bt"><h3>Receita Aprovada, {{ Dinheiro::brl($receita['total']) }}</h3></div>
         @forelse ($receita['linhas'] as $linha)
             <div class="ln">
                 <div class="tx">
@@ -16,7 +16,7 @@
                     @else
                         <span class="dd">{{ $linha['nome'] }}</span>
                     @endif
-                    <span class="rt">{{ $linha['data']?->format('d/m/Y H:i') }} · {{ $linha['tipo'] }} · {{ $linha['pacote'] }} · {{ $linha['metodo'] }}</span>
+                    <span class="rt">{{ $linha['data']?->format('d/m/Y H:i') }}, {{ $linha['tipo'] }}, {{ $linha['pacote'] }}, {{ $linha['metodo'] }}</span>
                     @if ($linha['mp_payment_id'])
                         <span class="rt">MP {{ $linha['mp_payment_id'] }}</span>
                     @endif
@@ -28,16 +28,16 @@
         @endforelse
     </section>
     <section class="bloco adm-item">
-        <div class="bt"><h3>MRR confirmado, {{ Dinheiro::brl($mrr['total']) }}</h3></div>
+        <div class="bt"><h3>MRR Confirmado, {{ Dinheiro::brl($mrr['total']) }}</h3></div>
         <p class="adm-nota">Pagamentos confirmados de assinaturas vigentes. Pagamentos anuais são divididos por 12.</p>
         @foreach ($mrr['grupos'] as $grupo)
             @continue($grupo['linhas'] === [])
-            <h4 class="adm-nota">{{ $grupo['rotulo'] }} · {{ Dinheiro::brl($grupo['total']) }}</h4>
+            <h4 class="adm-nota">{{ $grupo['rotulo'] }}, {{ Dinheiro::brl($grupo['total']) }}</h4>
             @foreach ($grupo['linhas'] as $linha)
                 <div class="ln">
                     <div class="tx">
                         <a class="dd" href="{{ route('app.admin.cliente', $linha['user_id']) }}">{{ $linha['nome'] }}</a>
-                        <span class="rt">{{ $linha['plano'] }} · {{ $linha['ciclo'] }}</span>
+                        <span class="rt">{{ $linha['plano'] }}, {{ $linha['ciclo'] }}</span>
                         @if ($linha['motivo'])
                             <span class="rt">{{ $linha['motivo'] }}</span>
                         @endif

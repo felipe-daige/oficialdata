@@ -13,10 +13,10 @@
         @foreach ($claraPedidos['janelas'] as $janela)
             <a class="odPilula" href="{{ $filtroPedidos(['dias' => $janela]) }}" @if ($janela === $claraPedidos['dias']) aria-current="true" @endif>{{ $janela }} dias</a>
         @endforeach
-        <a class="odPilula" href="{{ $filtroPedidos(['equipe' => $claraPedidos['equipe'] ? null : 1]) }}" @if ($claraPedidos['equipe']) aria-current="true" @endif>{{ $claraPedidos['equipe'] ? 'Equipe incluída' : 'Incluir equipe' }}</a>
+        <a class="odPilula" href="{{ $filtroPedidos(['equipe' => $claraPedidos['equipe'] ? null : 1]) }}" @if ($claraPedidos['equipe']) aria-current="true" @endif>{{ $claraPedidos['equipe'] ? 'Equipe Incluída' : 'Incluir Equipe' }}</a>
     </nav>
     <section class="bloco">
-        <div class="bt"><h3>Lacunas mais frequentes</h3></div>
+        <div class="bt"><h3>Lacunas Mais Frequentes</h3></div>
         @forelse ($claraPedidos['lacunas'] as $lacuna)
             <div class="ln">
                 <div class="tx"><span class="sistema-texto">{{ $lacuna['lacuna'] }}</span></div>
@@ -37,7 +37,7 @@
                     <div class="tx">
                         <p class="sistema-texto">{{ $pedido->texto_mascarado }}</p>
                         <span class="rt">{{ implode(', ', array_filter([
-                            $pedido->ator?->name ?? 'Usuário removido',
+                            $pedido->ator?->name ?? 'Usuário Removido',
                             $pedido->ator?->email,
                             $pedido->ator?->is_admin ? 'equipe' : null,
                             \App\Support\HoraBr::de($pedido->created_at),
@@ -48,7 +48,7 @@
                         @endif
                     </div>
                     @if ($pedido->conversa_id)
-                        <a class="odBotao" href="{{ route('app.admin.sistema', ['conversa' => $pedido->conversa_id]) }}">Ver conversa</a>
+                        <a class="odBotao" href="{{ route('app.admin.sistema', ['conversa' => $pedido->conversa_id]) }}">Ver Conversa</a>
                     @endif
                 </div>
             @endforeach
