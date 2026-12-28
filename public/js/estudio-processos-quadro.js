@@ -403,9 +403,9 @@ function abrirPainel(c) {
     const selo = document.createElement("template");
     selo.innerHTML = courtMark(c);
     const corpo = document.createElement("template");
-    corpo.innerHTML = `<div class="abasProcesso" role="group" aria-label="Detalhes do Processo">
+    corpo.innerHTML = `<div class="abasProcesso odAbas" role="group" aria-label="Detalhes do Processo">
         ${["Trilha", "Docs", "Notas", "Prazos", "Ficha"].map((label, j) =>
-            `<button type="button" data-aba="${tabKeys[j]}" onclick="drawDrawer(this.dataset.aba)">${label}</button>`
+            `<button type="button" class="odAba" data-aba="${tabKeys[j]}" onclick="drawDrawer(this.dataset.aba)">${label}</button>`
         ).join("")}
     </div>
     <section id="sheet" data-scroll="drawer">
@@ -427,8 +427,11 @@ async function drawDrawer(tab = view.drawerTab || "trail") {
     if (!painelQuadro.open || painelQuadro.dataset.case !== String(c.id)) abrirPainel(c);
     if (tab !== view.drawerTab && view.splits) view.splits.drawer = 0;
     view.drawerTab = tab;
-    for (const botao of painelQuadro.querySelectorAll("[data-aba]"))
+    for (const botao of painelQuadro.querySelectorAll("[data-aba]")) {
         botao.setAttribute("aria-pressed", String(botao.dataset.aba === tab));
+        if (botao.dataset.aba === tab) botao.setAttribute("aria-current", "page");
+        else botao.removeAttribute("aria-current");
+    }
     const abrir = estudioModos.botao(tab === "trail" ? "Abrir Trilha Completa" : "Abrir Página do Processo");
     abrir.classList.add("fullTrail");
     abrir.onclick = () => showCase(c.id, tab);

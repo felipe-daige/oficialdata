@@ -199,7 +199,7 @@
     .agendaListRow .chip {
         display: none;
     }
-    .agendaTools .switch button {
+    .agendaTools .odPilulas button {
         padding-inline: 9px;
     }
 }
@@ -430,16 +430,16 @@
     .weekView .calendarHead small {
         font-size: 14px;
     }
-    .agendaTools .switch {
+    .agendaTools .odPilulas {
         width: 100%;
     }
-    .agendaTools .switch button {
+    .agendaTools .odPilulas button {
         padding-inline: 6px;
         flex: 1;
     }
 }
 @media (max-width: 370px) {
-    .agendaTools .switch button {
+    .agendaTools .odPilulas button {
         gap: 4px;
         font-size: 14px;
     }
@@ -642,7 +642,7 @@
 }
 @media (max-width: 820px) {
     .scheduleList .agendaListRow {
-        grid-template-columns: 53px minmax(0, 1fr) 28px;
+        grid-template-columns: 53px minmax(0, 1fr) var(--od-altura);
         gap: 6px;
         padding: 8px;
         height: auto;
@@ -692,7 +692,7 @@
 }
 @media (min-width: 821px) and (max-width: 1060px) {
     .scheduleList .agendaListRow {
-        grid-template-columns: 84px minmax(0, 1fr) minmax(145px, 28%) 30px;
+        grid-template-columns: 84px minmax(0, 1fr) minmax(145px, 28%) var(--od-altura);
     }
 }
 

@@ -451,30 +451,12 @@
     flex: none;
     gap: 2px;
     margin: 0 14px;
-    padding: 3px;
-    background: var(--quiet);
-    border: 1px solid var(--edge);
-    border-radius: 12px;
 }
-.abasProcesso button {
+.abasProcesso .odAba {
     min-width: 0;
-    min-height: 38px;
-    padding: 0;
+    padding-inline: 0;
     font-size: 14px;
-    font-weight: 600;
     white-space: nowrap;
-    color: var(--sub);
-    border: 1px solid transparent;
-    border-radius: 9px;
-}
-.abasProcesso button:hover {
-    color: var(--blue);
-}
-.abasProcesso [aria-pressed="true"] {
-    background: var(--paper);
-    color: var(--blue);
-    border-color: var(--edge);
-    box-shadow: var(--shadow);
 }
 .painelQuadro :is(button, a):focus-visible {
     outline: 2px solid var(--ink);

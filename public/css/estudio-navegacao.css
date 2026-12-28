@@ -398,7 +398,8 @@ body:not(.expanded) #rail :is(span, strong) { display: none; }
     #rail :is(a,button) { min-height: 44px; }
 }
 @media (max-width: 600px) {
-    #studioActions .studioWide { display: none; }
+    #studioActions .studioWide, #studioActions .studioSearchLabel { display: none; }
+    #studioActions > .odBotao:has(.studioSearchLabel) { width: var(--od-altura); padding-inline: 0; }
     #studioActions .studioShort { display: inline; }
 }
 @media (max-width: 374px) {
@@ -406,9 +407,6 @@ body:not(.expanded) #rail :is(span, strong) { display: none; }
     body > #menu { left: 4px; }
     #studioActions > :is(button, a):not(.odBotao, .odLink) { padding-inline: 8px; }
     #studioActions :is([data-act=newPerson], [data-act=new], #history) svg { display: none; }
-}
-@media (max-width: 349px) {
-    #studioActions .studioSearchLabel { display: none; }
 }
 @media print {
     #studioHeader, body > #menu, #rail { display: none; }

@@ -457,7 +457,7 @@ const i = icon;
 const btn = (label, cmd, cls = "", ic = "") => {
     const nomes = { primary: "principal", secondary: "", danger: "perigo", bp: "principal", quiet: "" };
     const classes = cls.split(" ");
-    const base = classes.includes("textBtn") ? "odLink" : "odBotao";
+    const base = classes.includes("textBtn") || classes.includes("bareNavy") ? "odLink" : "odBotao";
     const variantes = classes.filter(nome => nome !== "textBtn").map(nome => nomes[nome] ?? nome).filter(Boolean);
     return `<button type="button" class="${[base, ...variantes].join(" ")}" onclick="${esc(cmd)}">${ic ? i(ic) : ""}${label}</button>`;
 };

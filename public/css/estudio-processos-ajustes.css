@@ -250,12 +250,10 @@
         font-size: 14px;
     }
     .focusTask .flex {
-        gap: 2px;
+        gap: 8px;
+        flex-wrap: wrap;
     }
-    .focusTask .flex button {
-        font-size: 14px;
-        padding: 8px 11px;
-    }
+    .focusTask .flex button { padding-inline: 8px; }
     .newsRow {
         gap: 10px;
         padding-inline: 14px;
@@ -306,12 +304,6 @@
 /* Ajustes de navegação e agenda */
 .agendaArt {
     right: 0;
-}
-.complete.ib:after {
-    inset: -6px;
-}
-button.complete.ib {
-    margin-inline: 7px;
 }
 @media (max-width: 550px) {
     .sectionNav .num {

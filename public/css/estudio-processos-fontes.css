@@ -55,11 +55,6 @@
 .sourceCoverage svg {
     display: none;
 }
-.sourceTabs [aria-pressed="true"] {
-    background: var(--pale);
-    color: var(--blue);
-    font-weight: 600;
-}
 .sourceTabs .num {
     color: var(--link, var(--blue));
     background: var(--folha, var(--paper));
