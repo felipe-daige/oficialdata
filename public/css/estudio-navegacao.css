@@ -377,7 +377,10 @@ body:not(.expanded) #rail :is(span, strong) { display: none; }
     .studioBar { padding-inline: 57px 8px; gap: 6px; }
     #studioHeading { gap: 8px; }
     #studioHeading > :is(h1, .studioTitle) { font-size: 14px; }
-    #studioHeading :is(.studioHome, .studioBack) { min-height: 44px; gap: 7px; }
+    /* No celular o topo não mostra a trilha: só o título e, nas telas internas, a seta de voltar. */
+    #studioHeading .studioHome, #studioHeading .studioBack span, #studioHeading .studioBack::after { display: none; }
+    #studioHeading .studioBack { min-width: 44px; min-height: 44px; }
+    #studioHeading .studioBack svg { display: block; }
     #studioActions { gap: 4px; }
     #studioActions:not(:empty) + #studioSuporte::before { display: none; }
     #studioHeader #theme { margin: 0; }

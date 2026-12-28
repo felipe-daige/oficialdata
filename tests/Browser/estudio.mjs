@@ -832,7 +832,7 @@ try {
             await p.waitForSelector("[data-row]");
             assert.equal(await p.innerText("#studioHeading h1"), "Pessoas");
             assert.equal(await p.getAttribute("#studioHeading .studioHome", "href"), "#inicio");
-            assert.ok(await p.isVisible("#studioHeading .studioHome"));
+            assert.equal(await p.isVisible("#studioHeading .studioHome"), width > 820);
             assert.ok(await p.locator("#studioHeading h1").evaluate(el =>
                 parseFloat(getComputedStyle(el).fontSize) <= 16 && el.scrollWidth <= el.clientWidth));
             assert.equal(await p.getByRole("button", { name: "Adicionar Alvo" }).count(), 0);
@@ -874,7 +874,8 @@ try {
             assert.equal(await p.inputValue("#search"), "529.982.247-25");
             await p.fill("#search", "");
             await p.waitForSelector("[data-row]");
-            await p.click("#studioHeading .studioHome");
+            if (width > 820) await p.click("#studioHeading .studioHome");
+            else await navigateRail("inicio");
             await recentes();
             assert.equal(await p.innerText("#studioHeading"), "Início");
             await navigateRail("consultas");
