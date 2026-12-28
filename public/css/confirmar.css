@@ -33,6 +33,7 @@
     background: var(--cf-fundo);
     color: var(--cf-texto);
     font: 600 15px/1.2 var(--font-sans, Archivo, sans-serif);
+    text-align: center;
     cursor: pointer;
 }
 .confirmarBotao:hover { border-color: var(--cf-apoio); }

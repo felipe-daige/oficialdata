@@ -56,6 +56,7 @@ test('confirmação: envia só com o aceite, um envio por aceite, nos dois temas
             assert.equal(await caixa.locator('p').count(), 0);
             await foto('excluir');
             await sim.click();
+            await caixa.waitFor({ state: 'detached' });
             await p.click('#conta .b');
             assert.deepEqual((await envios()).slice(1), [['conta', '1'], ['conta', '2']]);
 
@@ -67,6 +68,7 @@ test('confirmação: envia só com o aceite, um envio por aceite, nos dois temas
             assert.equal(await p.evaluate(() => window.soltos), undefined);
             await p.click('#solto');
             await sim.click();
+            await caixa.waitFor({ state: 'detached' });
             assert.equal(await p.evaluate(() => window.soltos), 1);
 
             // Trocar de tela desiste, e uma pergunta nova fecha a anterior como recusada.
@@ -90,4 +92,13 @@ test('nenhuma tela viva usa a confirmação do navegador', async () => {
         .filter(f => /(?<!`)(?<!\w)(?:window\.)?confirm\((?!\))/.test(le(f)));
     // Importação de EFD: tela sem rota, da área fiscal apagada.
     assert.deepEqual(usam, ['resources/views/autenticado/monitoramento/efd.blade.php']);
+});
+
+test('todo layout que mostra tela com confirmação carrega a peça', () => {
+    // Sem ela, data-confirmar é ignorado e o envio sai sem perguntar.
+    for (const layout of ['autenticado/layouts/app', 'admin/layout', 'api_portal/layout', 'autenticado/assistente/calculo-editor']) {
+        const html = le(`resources/views/${layout}.blade.php`);
+        assert.match(html, /js\/confirmar\.js/, layout);
+        assert.match(html, /css\/confirmar\.css/, layout);
+    }
 });
