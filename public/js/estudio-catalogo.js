@@ -275,10 +275,10 @@ window.estudioCatalogo = function ({
     })));
     const lines = new Map(cells.map(([i, j], n) => [i + ":" + j, estimate.linhas[n]]));
     const variable = cells.some(([i]) => db[i].flex);
-    // Total zero: o selo curto diz se é da cota ou grátis. O cartório na cota espera o registro.
-    const coberta = cells.find(([i], n) => estimate.linhas[n]?.coberta)?.[0];
+    // Total zero: os selos dizem a cota de cada eixo já com a escolha, ou grátis. O cartório na
+    // cota espera o registro.
     const cost = !cells.length ? "A Confirmar" : estimate.aCotar ? "Sob Consulta"
-      : !estimate.total && !variable ? window.seloFonteEstudio(coberta == null ? { valor: 0 } : { cota: db[coberta].cota, valor: 0 }, { coberta: coberta != null })
+      : !estimate.total && !variable ? window.selosEscolhaEstudio(cells.map(([i]) => db[i].cota), estimate.porEixo) || window.seloFonteEstudio({ valor: 0 })
       : (variable ? "A Partir de " : "") + money(estimate.total);
     return { rows, skip, cost, lines, ...estimate };
   }

@@ -439,6 +439,14 @@ main {
   font-size: 22px;
   letter-spacing: -0.04em;
 }
+.bottom .between {
+  height: auto;
+  min-height: 30px;
+}
+.bottom .between > button {
+  flex: none;
+  white-space: nowrap;
+}
 .bottom .odBotao.principal {
   margin-top: 12px;
 }
@@ -674,9 +682,33 @@ textarea {
     box-shadow: 0 -5px 16px #14274408;
   }
   .cart .odBotao.principal {
+    flex: none;
     font-size: 16px;
     min-height: 46px;
     padding: 0 13px;
+    white-space: nowrap;
+  }
+  .cart > [data-a="chosen"] {
+    flex: 0 1 auto;
+    justify-content: flex-start;
+    min-width: 0;
+    padding-inline: 0;
+  }
+  /* Na barra o selo é só anel, nome e contador, um eixo por linha. */
+  .cart .seloPar {
+    display: grid;
+    gap: 0;
+    justify-content: start;
+  }
+  .cart .seloConsumo {
+    gap: 5px;
+    height: 22px;
+    padding: 0;
+    background: none;
+  }
+  .cart .seloPeriodo,
+  .cart .seloDivisor {
+    display: none;
   }
   .cart b {
     font-size: 16px;
@@ -801,6 +833,9 @@ textarea {
   .cart small {
     font-size: 14px;
   }
+  .cart [data-a="chosen"]:has(.seloConsumo + .seloConsumo) > svg {
+    display: none;
+  }
   .linebtn {
     font-size: 14px;
   }
@@ -818,9 +853,6 @@ textarea {
 @media (min-width: 921px) {
   .footnote {
     display: none;
-  }
-  .bottom .between {
-    height: 30px;
   }
   main {
     padding-bottom: 8px;

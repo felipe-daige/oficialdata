@@ -9,6 +9,7 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Minha Conta
 
+- [x] 28/12/2026 | Rodapé de Consultas: o contador soma a escolha e mostra um selo por cota usada (Consultas, Especiais, Crédito). No celular o botão fica em uma linha.
 - [x] 27/12/2026 | Suporte no desenho aprovado: assunto em pílulas, Anexar Arquivo, conversa em balões com resposta no rodapé da gaveta e três situações na lista.
 - [x] 27/12/2026 | Revisão do Suporte: a equipe vê conta, plano e nome de quem escreveu; anexo conferido também pela extensão; limites de envio separados por rota.
 - [x] 27/12/2026 | Suporte mostra os atendimentos em aberto e resolvidos, com conversa e anexos privados. O contador do topo usa as respostas que aguardam a pessoa.
