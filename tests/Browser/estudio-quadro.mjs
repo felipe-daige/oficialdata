@@ -152,6 +152,14 @@ async function cenario(browser, width, tema) {
         const depois = await centro();
         assert.ok(Math.abs(depois.x - antes.x) <= 3, `Centro do quadro andou ${depois.x - antes.x} px`);
         if (tema === "escuro") await page.click("#theme");
+        // Fundo azul com letra branca: o azul de link clareia no escuro e apagaria o texto.
+        for (const alvo of ["#world .qPerson.root", ".qBar #addCaseTarget"]) await page.waitForFunction(seletor => {
+            const estilo = getComputedStyle(document.querySelector(seletor));
+            const luz = cor => cor.match(/[\d.]+/g).slice(0, 3).map(v => v / 255)
+                .map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)
+                .reduce((soma, v, i) => soma + v * [.2126, .7152, .0722][i], 0);
+            return (luz(estilo.color) + .05) / (luz(estilo.backgroundColor) + .05) >= 4.5;
+        }, alvo, { timeout: 5000 });
         // As consultas que faltam chegam depois da rede: a câmera desliza e os cartões acendem em sequência.
         assert.equal(await page.locator(".qOffer").count(), 0);
         await page.waitForTimeout(700);
