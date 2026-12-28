@@ -10,16 +10,6 @@
   margin: 0;
   width: 100%;
   min-width: 0;
-  padding: 11px 12px;
-  font-size: 16px;
-  color: var(--tinta, var(--ink));
-  border: 1px solid var(--pauta, var(--edge));
-  border-radius: 11px;
-  background: var(--folha, var(--paper));
-}
-.gaveta #direct :is(input, textarea, select):focus {
-  outline: 2px solid var(--link, var(--blue));
-  outline-offset: 1px;
 }
 .gaveta #direct input[aria-invalid="true"] { border-color: var(--pingo-borda, var(--hint)); }
 .gaveta #direct small { margin-top: 6px; }
@@ -63,11 +53,6 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 42px;
-  padding-inline: 12px;
-  border: 1.5px solid var(--pauta, var(--edge));
-  border-radius: 10px;
-  background: var(--folha, var(--paper));
 }
 .gaveta #direct .entradaPedido :is(select, input) {
   flex: 1;
@@ -79,10 +64,6 @@
   font-weight: 600;
 }
 .gaveta .entradaPedido:has(+ small:not([hidden])) { border-color: var(--pingo-borda, var(--hint)); }
-.gaveta .entradaPedido:focus-within {
-  border-color: var(--link, var(--blue));
-  box-shadow: 0 0 0 3px var(--acao-suave, var(--pale));
-}
 .gaveta .daFicha {
   display: inline-flex;
   align-items: center;
@@ -280,7 +261,7 @@
   border-radius: 0;
   background: transparent;
 }
-.gaveta #direct #options .op:hover:enabled { background: var(--fundo, var(--bg)); }
+.gaveta #direct #options .op:hover:enabled { background: var(--icone-fundo); }
 .gaveta #direct #options .op .marca { display: none; }
 .gaveta #direct #options .op .ck { order: -1; width: 22px; height: 22px; border-radius: 6px; font-size: 14px; font-weight: 700; }
 .gaveta #direct #options .op b { font-size: 16px; line-height: 1.3; }

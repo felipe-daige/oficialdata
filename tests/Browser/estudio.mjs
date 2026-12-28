@@ -476,7 +476,7 @@ try {
                 ["identidade", "localizar", "vinculos", "bens", "dividas", "credito", "processos", "certidoes", "integridade"].map(chave => [chave, 1]));
             await conferirCor(avatar, "var(--icone-bloco)");
             await conferirCor(avatar, "var(--icone-bloco-fundo)", "backgroundColor");
-            await conferirCor(p.locator(".vDocument b"), "var(--tinta, var(--t))");
+            await conferirCor(p.locator(".vDocument b"), width <= 720 ? "var(--sub)" : "var(--ink)");
             await conferirCor(p.locator(".odAbas .on svg"), "var(--blue)");
             await conferirCor(p.locator(".odAbas button:not(.on) svg").first(), "var(--icone)");
             await conferirCor(p.locator(".pfLabel .symbol svg").first(), "var(--icone-bloco)");

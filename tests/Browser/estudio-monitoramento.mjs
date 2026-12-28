@@ -164,7 +164,7 @@ async function testar(browser, width, tema) {
     const alterar = page.locator('[data-open="mon-limite"]');
     if (!celular) {
         await alterar.hover();
-        await conferirCor(alterar, "var(--blue)", "borderTopColor");
+        await conferirCor(alterar, "var(--line)", "borderTopColor");
     }
     await page.keyboard.press("Tab");
     await alterar.focus();

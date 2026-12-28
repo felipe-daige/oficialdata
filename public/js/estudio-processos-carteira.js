@@ -264,7 +264,7 @@ function searchView(espera) {
          ),
      )
      .join("")}</div>
- <form class="lookupCase" onsubmit="event.preventDefault();runSearch(this.term.value)">${i("busca")}<input type="search" name="term" id="term" oninput="this.setCustomValidity('');view.draft=this.value" required maxlength="90" aria-label="${mode}" placeholder="${mode}" value="${esc(view.draft ?? view.q)}"><button class="odBotao principal">Buscar</button></form></div>
+ <form class="lookupCase campoGrande" onsubmit="event.preventDefault();runSearch(this.term.value)">${i("busca")}<input type="search" name="term" id="term" oninput="this.setCustomValidity('');view.draft=this.value" required maxlength="90" aria-label="${mode}" placeholder="${mode}" value="${esc(view.draft ?? view.q)}"><button class="odBotao principal">Buscar</button></form></div>
  <small>Buscar na carteira é grátis. Confira os valores antes de confirmar uma consulta externa.</small>
  </section>
  ${

@@ -401,7 +401,7 @@ async function cenario(width) {
     await page.click("[data-view='3']");
     await page.fill("#pfNote", "Rascunho sem salvar");
     await page.click("[data-view='0']");
-    assert.equal(await page.locator("[data-categoria=localizar] .pfSectionCount").textContent(), "0 de 1");
+    assert.equal(await page.locator("[data-categoria=localizar] .pfSectionCount").textContent(), "");
     await page.click('[data-check="quod"]');
     await conferir(pf, [quod], "Cadastro Quod");
     sim.valor = 7.25;

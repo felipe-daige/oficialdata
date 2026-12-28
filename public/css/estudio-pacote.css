@@ -203,7 +203,7 @@
 .gaveta .abrirResultados button > span:nth-child(2) { flex: 1; }
 .gaveta .abrirResultados button .apoio { margin-top: 2px; }
 .gaveta .abrirResultados [data-icone] { display: flex; color: var(--blue); }
-.gaveta .abrirResultados button:is(:hover,:focus-visible) { background: var(--pale); color: var(--blue); }
+.gaveta .abrirResultados button:is(:hover,:focus-visible) { background: var(--icone-fundo); }
 .gaveta .abrirResultados button:focus-visible { outline-offset: -2px; }
 @media (max-width: 480px) {
   .gaveta .abrirResultados button { padding-block: 6px; }

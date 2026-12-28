@@ -24,6 +24,7 @@ No celular o `x-modal-painel` é folha na largura toda. O componente só aceita 
 
 - [x] 27/12/2026 | Componentes em `public/css/estudio-base.css`. Amostra local interativa da folha e prova dos dois temas em `tests/Browser/estudio-padrao.mjs`.
 - [x] 28/12/2026 | Filtros de Monitoramento, Documentos, Relatórios e Quadro do Caso e abas de Movimentações e do detalhe do processo usam `.odPilulas` e `.odAbas`. O efeito do mouse mora só no padrão.
+- [x] 28/12/2026 | Campo, cor e efeito únicos em todo o Estúdio. As sete paletas locais (Pessoas, Consultas, Ficha, Processos, Quadro e gavetas de alvo) foram apagadas e tudo herda `estudio-base.css`; o escuro é grafite em todas as telas.
 
 | Uso | Contrato |
 |---|---|
@@ -31,6 +32,9 @@ No celular o `x-modal-painel` é folha na largura toda. O componente só aceita 
 | Troca de vista | `nav.odAbas > a.odAba` com ícone e `aria-current="page"` na atual. Traço de 3 px. Em um tablist use `aria-selected`; em botões que trocam a vista, `aria-pressed`. Ao passar o mouse, texto e ícone azuis e traço cinza. No celular, ícones à esquerda e rolagem horizontal. A Ficha usa `.odAbas.colunas` com colunas iguais, ícones acima e contador no canto. |
 | Filtro ou valor | `.odPilulas > button.odPilula`, seleção por `aria-pressed`, com `.odPilulasRotulo` para Mostrar. Ícone para tipos e número em texto simples. Em links, `aria-current="true"`. No celular quebram linha, sem filtro escondido. Ao passar o mouse, fundo cinza; a escolhida não muda. |
 | Escolha e entrada | `.odOpcao` com role radio em radiogroup e `button.odChave` com role switch usam `aria-checked`. `.odCampo` aceita `aria-invalid`. O controlador da tela atualiza os atributos e trata o teclado. |
+| Campo | Regra única em `estudio-identidade.css`, a folha que também chega ao Shadow DOM de Consultas. Vale para todo `input`, `select` e `textarea` sem classe nenhuma: 44 px (48 no celular), raio 12, borda 1,5 px em `--campo-borda`, letra 16, seta própria no `select`. Com ícone, envolva em `.lookup`, `.field` ou `.qbox`. Não redefina campo na tela. Só o campo grande, ação principal da tela, usa `.campoGrande` e estilo próprio. |
+| Efeito do mouse | Fundo `--icone-fundo` e borda `--line`; a cor do texto não muda. Botão principal vai a `--acao-hover`, link recebe sublinhado, campo só troca a borda. Azul suave é do item escolhido, que não muda com o mouse. |
+| Foco e toque | Contorno `2px solid var(--blue)`; no campo, borda azul com halo `--pale`. Ao apertar, botão recua para 97%. |
 | Destaque de linha | Ao passar o mouse, a linha inteira recebe `--icone-fundo`, com o botão ou atalho vizinho dentro. Declare o `:hover` na linha e deixe o link principal transparente, porque o `a:hover` e o `button:hover` de `estudio-base.css` pintariam só um pedaço. A ação vizinha mantém um realce próprio. Azul suave fica para o item escolhido. |
 | Estado e origem | `.odChip` com `ok`, `atencao`, `erro` ou `neutro`. `.odContador` indica novidade. Use `.odLogo` com `--logo` (32 px por padrão) para a marca oficial em branco nos dois temas. Reaproveite a marca da fonte em `orgaos.por_fonte`, com miniatura quando disponível. |
 | Celular | `.odBarraCelular` fixa com a ação principal e Mais Ações. Reserve espaço ao fim do conteúdo. Use `dialog.odFolha[closedby="any"]` com `h2` Mais Ações. Abra por `showModal()`. Escape, toque no véu ou arraste de 48 px para baixo pelo título fecham a folha. |

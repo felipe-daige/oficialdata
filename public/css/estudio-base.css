@@ -55,6 +55,7 @@
     --icone-bloco-fundo: #e2ebfa;
     --pale: #e8effd;
     --dot: #cfd8e4;
+    --campo-borda: #c3ccd8;
     --hint: #8a5a00;
     --line: #7e8b9d;
     --shadow: 0 1px 2px #0e1a2b14, 0 4px 12px #0e1a2b0d;
@@ -83,6 +84,7 @@
     --pale: #172446;
     --edge: #27313f;
     --dot: #263140;
+    --campo-borda: #3a4757;
     --hint: #ffc94d;
     --line: #66748a;
     --shadow: 0 1px 2px #00000080, 0 8px 20px #00000066;
@@ -123,7 +125,9 @@ a {
     text-align: left;
 }
 button:hover,
-a:hover,
+a:hover {
+    background: var(--icone-fundo);
+}
 .selected {
     background: var(--pale);
     color: var(--blue);
@@ -133,7 +137,7 @@ button:disabled {
     cursor: wait;
 }
 :focus-visible {
-    outline: 3px solid #478af3;
+    outline: 2px solid var(--blue);
     outline-offset: 2px;
 }
 svg {
@@ -148,12 +152,12 @@ svg {
 }
 .primary,
 .primary:hover {
-    background: #195ace;
+    background: var(--acao);
     color: white;
-    border-color: #195ace;
+    border-color: var(--acao);
 }
 .primary:hover {
-    background: #1147ab;
+    background: var(--acao-hover, #1147ab);
 }
 .secondary,
 input,
@@ -610,9 +614,6 @@ a:is(.odBotao, .odLink):active { transform: scale(.97); }
 .odChave::after { left: 4px; width: 24px; height: 24px; background: white; box-shadow: 0 1px 3px #0004; transition: transform var(--mov-medio) var(--mov-curva); }
 .odChave[aria-checked=true]::before { background: var(--acao); }
 .odChave[aria-checked=true]::after { transform: translateX(20px); }
-.odCampo { min-height: var(--od-altura); border-radius: 12px; padding: 8px 14px; font: var(--od-texto); background: var(--paper); color: var(--ink); border: 1.5px solid var(--edge); }
-.odCampo:focus { border-color: var(--blue); }
-.odCampo[aria-invalid=true] { border-color: var(--perigo); }
 .odChip, .odContador {
     display: inline-flex;
     align-items: center;
@@ -676,7 +677,7 @@ a:is(.odBotao, .odLink):active { transform: scale(.97); }
 .odAcoesLista header { display: none; }
 .odAcoesLista .odAcao { display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; min-height: 60px; margin: 0; padding: 8px 10px; border: 0; border-radius: 12px; background: none; color: var(--ink); text-align: left; text-decoration: none; white-space: normal; cursor: pointer; }
 .odAcoesLista .odAcao:hover { background: var(--icone-fundo); }
-.odAcoesLista :is(.odAcao, .odAcoesFechar):focus-visible { outline: 3px solid var(--blue); outline-offset: -3px; }
+.odAcoesLista :is(.odAcao, .odAcoesFechar):focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
 .odAcaoIcone { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 11px; background: var(--icone-bloco-fundo); color: var(--icone-bloco); }
 .odAcoes svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .odAcoes > summary svg { stroke-width: 3.2; }
