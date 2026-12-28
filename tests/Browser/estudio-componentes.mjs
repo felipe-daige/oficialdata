@@ -22,6 +22,15 @@ export async function conferirCor(elemento, referencia, propriedade = "color") {
     assert.equal(atual, esperada, `${elemento} deve usar ${referencia} em ${propriedade}`);
 }
 
+// O destaque é da linha: vale com o ponteiro no link principal e na ação vizinha.
+export async function conferirDestaque(linha, principal, vizinho) {
+    for (const alvo of [principal, vizinho]) {
+        await linha.locator(alvo).hover();
+        await conferirCor(linha, "var(--icone-fundo)", "backgroundColor");
+        await conferirCor(linha.locator(principal), "transparent", "backgroundColor");
+    }
+}
+
 // O mapa chave → família é o do servidor, lido uma vez por processo. ESTUDIO_FAMILIAS
 // aceita o JSON exportado, para várias suítes dividirem a mesma leitura.
 let mapa;

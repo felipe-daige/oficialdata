@@ -996,6 +996,9 @@ textarea {
 .record .person small {
   margin: 0;
 }
+/* O destaque cobre a linha, com o atalho do resultado dentro. */
+.record:not(:has(.selected)):hover { background: var(--icone-fundo); }
+.record .person:not(.selected):hover { background: transparent; }
 .peek,
 .pastLink {
   color: var(--link, var(--accent));
@@ -1613,9 +1616,6 @@ button.peek:hover,
   gap: 11px;
   background: transparent;
   border-radius: 11px;
-}
-#drawer .record .person:hover {
-  background: var(--fundo, var(--soft));
 }
 #drawer .record .person b {
   font-size: 16px;
@@ -2483,8 +2483,8 @@ button.peek:hover,
 .archiveResult small { display: block; font-size: 14px; margin-top: 3px; font-weight: 400; }
 .archiveResult small:not(.warn) { color: var(--tinta-fraca, var(--muted)); }
 .archiveSource:hover {
-  background: var(--pale);
-  box-shadow: calc(var(--inset) * -1) 0 var(--pale), var(--inset) 0 var(--pale);
+  background: var(--icone-fundo);
+  box-shadow: calc(var(--inset) * -1) 0 var(--icone-fundo), var(--inset) 0 var(--icone-fundo);
 }
 .archiveResult:hover { background: transparent; }
 .archiveResult:hover b { color: var(--link, var(--accent)); }
@@ -2497,7 +2497,8 @@ button.peek:hover,
   min-height: 44px;
   background: var(--fundo, var(--soft));
 }
-.archiveProof:hover { background: var(--folha, var(--paper)); box-shadow: inset 0 0 0 1px var(--link, var(--accent)); }
+.archiveSource:hover .archiveProof { background: var(--folha, var(--paper)); }
+.archiveProof:hover { box-shadow: inset 0 0 0 1px var(--link, var(--accent)); }
 #archiveEnd { text-align: center; color: var(--tinta-suave, var(--muted)); padding: 12px 0; }
 #archiveEnd:empty { padding: 0; }
 #archiveEnd .linebtn { background: var(--folha, var(--paper)); min-height: 46px; }

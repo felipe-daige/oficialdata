@@ -1,4 +1,4 @@
-import { componentes, conferirGaveta } from "./estudio-componentes.mjs";
+import { componentes, conferirDestaque, conferirGaveta } from "./estudio-componentes.mjs";
 import { chromium } from "./Admin/playwright.mjs";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
@@ -612,6 +612,7 @@ try {
     await click("#messageList od-paginacao [aria-label='Próxima página']");
     await page.locator(".msgMain").first().waitFor();
     assert.equal(await page.locator(".msgMain").count(), 6);
+    await conferirDestaque(page.locator(".msg:not(.selected)").first(), ".msgMain", ".ib");
     await click(".msgMain");
     await page.locator(".readerBody .readActions").waitFor();
     assert.match(await page.locator(".readerBody").innerText(), /Parte 100/);

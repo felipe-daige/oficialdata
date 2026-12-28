@@ -1152,7 +1152,8 @@ body.acervo #odstudio {
     border: 0;
     border-radius: 0;
 }
-#odstudio .outroAlvo > button:is(:hover, :focus-visible) { background: var(--tint); }
+#odstudio .outroAlvo:is(:hover, :has(> button:focus-visible)) { background: var(--icone-fundo); }
+#odstudio .outroAlvo > button:hover { background: transparent; }
 #odstudio .outroAlvo > button:focus-visible { outline: 2px solid var(--blue); outline-offset: -3px; }
 #odstudio .outroAlvo .iconeAlvo {
     display: grid;

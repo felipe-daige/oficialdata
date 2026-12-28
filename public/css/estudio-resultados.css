@@ -791,7 +791,7 @@
   background: transparent;
 }
 .gaveta .abrirVinculo svg { width: 21px; height: 21px; }
-.gaveta .linhaFonte:has(.abrirVinculo:is(:hover, :focus-visible)) { background: var(--cena); }
+.gaveta .linhaFonte:has(.abrirVinculo:is(:hover, :focus-visible)) { background: var(--icone-fundo); }
 .gaveta .abrirVinculo:focus-visible { outline: 2px solid var(--link, var(--blue)); outline-offset: -3px; }
 .gaveta .abrirVinculo:disabled { color: var(--tinta-suave, var(--sub)); cursor: wait; }
 @media (prefers-reduced-motion: reduce) {

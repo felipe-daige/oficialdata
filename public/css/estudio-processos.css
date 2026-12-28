@@ -967,6 +967,17 @@ button.smallBtn {
 .dayTask > button:not(.ib):hover {
     background: none;
 }
+/* O destaque cobre a linha, com o botão de concluir dentro. */
+:is(.dayTask, .agendaListRow):hover {
+    background: var(--icone-fundo);
+}
+.dayTask:hover {
+    box-shadow: -10px 0 var(--icone-fundo), 10px 0 var(--icone-fundo);
+}
+.agendaListRow .dayTask:hover {
+    background: none;
+    box-shadow: none;
+}
 .taskTime {
     width: 64px;
     font-variant-numeric: tabular-nums;
