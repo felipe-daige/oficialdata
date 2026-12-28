@@ -424,7 +424,7 @@ async function testarPessoas({ page, segurar, capturar, medir }) {
     await page.goto(origem + base + "#pessoas");
     const inicio = await capturar("pessoas", "#results");
     assert.deepEqual(await page.locator("#filters .odPilula").allTextContents(),
-        ["Todas", "Pessoas Físicas", "Empresas", "Com Novidades"]);
+        ["Investigadas", "Pessoas Físicas", "Empresas", "Com Novidades"]);
     assert.equal(await page.locator("#results .es-pessoa").count(), 40);
     await page.emulateMedia({ reducedMotion: "no-preference" });
     const marca = page.locator("#results .es-barra").first();
