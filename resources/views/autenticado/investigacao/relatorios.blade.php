@@ -64,9 +64,9 @@
                 </label>
             </form>
         </div>
-        <nav class="relChips" aria-label="Filtrar Meus Pedidos">
+        <nav class="odPilulas" aria-label="Filtrar Meus Pedidos">
             @foreach(['' => 'Todos'] + $situacoes as $valor => $rotulo)
-                <a href="{{ $filtro($valor ?: null) }}" @if(($situacao ?? '') === $valor) aria-current="page" @endif>{{ $rotulo }}</a>
+                <a class="odPilula" href="{{ $filtro($valor ?: null) }}" @if(($situacao ?? '') === $valor) aria-current="true" @endif>{{ $rotulo }}</a>
             @endforeach
         </nav>
         <div class="relPedidos">

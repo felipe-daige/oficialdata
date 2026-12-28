@@ -33,11 +33,11 @@
             <input type="search" id="q" name="q" aria-label="Consulta, Arquivo, Nome, CPF ou CNPJ" placeholder="Buscar documentos" value="{{ $buscaArquivos }}">
             <button type="submit" aria-label="Buscar"><span data-icon="busca"></span><span class="pc">Buscar</span></button>
         </div>
-        <div class="flex" id="chips" role="group" aria-label="Filtrar por origem">
+        <div class="odPilulas" id="chips" role="group" aria-label="Filtrar por origem">
             @foreach(['todos'=>'Todos','comprovante'=>'Comprovantes','relatorio'=>'Relatórios','upload'=>'Enviados'] as $key=>$label)
-                <button type="button" data-origin="{{ $key }}" aria-pressed="{{ $origemArquivos===$key?'true':'false' }}">
+                <button type="button" class="odPilula" data-origin="{{ $key }}" aria-pressed="{{ $origemArquivos===$key?'true':'false' }}">
                     <span data-icon="{{ ['todos'=>'folder','comprovante'=>'certificate','relatorio'=>'list','upload'=>'upload'][$key] }}"></span>
-                    {{ $label }} <strong>{{ $key==='todos'?$totalAgrupados:$contagens->get($key,0) }}</strong></button>
+                    {{ $label }} <span>{{ $key==='todos'?$totalAgrupados:$contagens->get($key,0) }}</span></button>
             @endforeach
         </div>
     </form>

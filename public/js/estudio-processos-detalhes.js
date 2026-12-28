@@ -537,12 +537,8 @@ const tabKeys = ["trail", "docs", "notes", "dates", "meta"];
 function detailTabs(c, active) {
     const d = details.get(c.id);
     const totals = [0, pageState.get(c.id)?.total, d?.noteTotal, d?.openTotal, 0];
-    return `<div class="detailTabs">${caseTabs
-        .map((k, j) => btn(
-            k + (totals[j] ? countLabel(totals[j]) : ""),
-            `view.tab='${tabKeys[j]}';view.event=null;refresh(true)`,
-            active === tabKeys[j] ? "selected" : "",
-        )).join("")}</div>`;
+    return abas(caseTabs.map((k, j) => [tabKeys[j], k + (totals[j] ? countLabel(totals[j]) : "")]),
+        active, k => `view.tab='${k}';view.event=null;refresh(true)`, "Detalhes do Processo", "detailTabs");
 }
 function showEvent(ci, id) {
     view.tab = "trail";
