@@ -695,7 +695,7 @@ function abrir({
         <div class="dados lista">${cand.map((c, i) => `<div class="cand"><span class="ini" aria-hidden="true">${esc(iniciais(c.nome))}</span>
           <span class="tx"><b title="${esc(nome(c.nome))}">${esc(nome(c.nome))}</b><small class="num">CPF ${esc(c.documento_formatado || formatar({ tipo: "cpf", valor: c.documento }))}</small>
           ${idade(c.nascimento) ? `<small>${idade(c.nascimento)}</small>` : ""}</span>
-          <button type="button" class="bs" data-escolher="${i}">É Esta</button></div>`).join("")}</div>` : ""}
+          <button type="button" class="odBotao" data-escolher="${i}">É Esta</button></div>`).join("")}</div>` : ""}
       <div class="dados">${linhas.join("")}</div>
       ${blocoSocios()}
       ${seletorCaso()}`;

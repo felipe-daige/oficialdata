@@ -57,7 +57,7 @@
                 <div class="bt">
                     <span class="ib">@include('admin.partials.icone', ['nome' => 'escudo', 'tamanho' => 20])</span>
                     <h2 id="sistema-auditoria-titulo">Auditoria</h2>
-                    <a class="ac" href="{{ route('app.admin.sistema', ['gaveta' => 'auditoria']) }}" data-abrir="auditoria">Ver tudo</a>
+                    <a class="odBotao" href="{{ route('app.admin.sistema', ['gaveta' => 'auditoria']) }}" data-abrir="auditoria">Ver tudo</a>
                 </div>
                 @forelse ($auditoriaRecente as $log)
                     <div class="ln">
@@ -89,7 +89,7 @@
                                 <span class="rt">{{ $base['publicada']?->terminada_em ? 'Atualizada em '.$base['publicada']->terminada_em->format('d/m/Y') : 'Nunca carregada' }}</span>
                             </div>
                             <span class="chip adm-chip-texto {{ $tom }}">{{ $estado }}</span>
-                            <button type="button" class="ac" data-abrir="base-{{ $base['chave'] }}" aria-label="Atualizar {{ $base['rotulo'] }}">Atualizar</button>
+                            <button type="button" class="odBotao" data-abrir="base-{{ $base['chave'] }}" aria-label="Atualizar {{ $base['rotulo'] }}">Atualizar</button>
                         </div>
                     @empty
                         <p class="vazio">Nenhuma base local registrada.</p>
@@ -108,7 +108,7 @@
                     <div class="ln">
                         <span class="ic">@include('admin.partials.icone', ['nome' => $icone, 'tamanho' => 20])</span>
                         <div class="tx"><span class="dd">{{ $rotulo }}</span><span class="rt">{{ $resumo }}</span></div>
-                        <a class="ac" href="{{ route('app.admin.sistema', ['gaveta' => $gaveta]) }}" data-abrir="{{ $gaveta }}" aria-label="Abrir {{ $rotulo }}">Abrir</a>
+                        <a class="odBotao" href="{{ route('app.admin.sistema', ['gaveta' => $gaveta]) }}" data-abrir="{{ $gaveta }}" aria-label="Abrir {{ $rotulo }}">Abrir</a>
                     </div>
                 @endforeach
             </section>

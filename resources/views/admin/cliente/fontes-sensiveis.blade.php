@@ -24,7 +24,7 @@
         @include('admin.cliente.motivo', ['gaveta' => 'fontes-sensiveis', 'dica' => 'Termo assinado, contrato ou caso. Fica na trilha do admin.'])
     </form>
     @slot('rodape')
-        <button type="button" class="ac" data-fechar>Cancelar</button>
-        <button type="submit" class="bp" form="form-fontes-sensiveis">Salvar fontes sensíveis</button>
+        <button type="button" class="odBotao" data-fechar>Cancelar</button>
+        <button type="submit" class="odBotao principal" form="form-fontes-sensiveis">Salvar fontes sensíveis</button>
     @endslot
 @endcomponent

@@ -30,7 +30,7 @@ body.acervo #odstudio { min-height: calc(100dvh - var(--studio-height)); }
 }
 #studioHeading > :is(h1, .studioTitle) {
     margin: 0;
-    font: 600 15px/1.4 Archivo, sans-serif;
+    font: 600 16px/1.4 Archivo, sans-serif;
     letter-spacing: -.015em;
     color: inherit;
     white-space: nowrap;
@@ -70,7 +70,7 @@ body.acervo #odstudio { min-height: calc(100dvh - var(--studio-height)); }
 #studioHeading .studioBack.compact svg { display: block; }
 #studioHeading .studioBack.compact span, #studioHeading .studioBack.compact::after { display: none; }
 #studioActions { gap: 8px; flex: none; }
-#studioActions > :is(button, a) {
+#studioActions > :is(button, a):not(.odBotao, .odLink) {
     min-height: 40px;
     padding: 0 14px;
     border-radius: 10px;
@@ -78,15 +78,15 @@ body.acervo #odstudio { min-height: calc(100dvh - var(--studio-height)); }
     font: 600 14px/1.2 Archivo, sans-serif;
     white-space: nowrap;
 }
-#studioActions .primary {
+#studioActions .primary:where(:not(.odBotao)) {
     background: #1755cc;
     color: #fff;
     border-color: transparent;
 }
-#studioActions .primary:hover { background: #1145af; }
-#studioActions .secondary { color: var(--blue); background: var(--pale); border: 1px solid var(--dot); }
-#studioActions .secondary:is(:hover, :focus-visible) { background: var(--paper); border-color: var(--blue); }
-#studioActions > :is(button, a) svg { width: 17px; height: 17px; stroke-width: 2; }
+#studioActions .primary:where(:not(.odBotao)):hover { background: #1145af; }
+#studioActions .secondary:where(:not(.odBotao)) { color: var(--blue); background: var(--pale); border: 1px solid var(--dot); }
+#studioActions .secondary:where(:not(.odBotao)):is(:hover, :focus-visible) { background: var(--paper); border-color: var(--blue); }
+#studioActions > :is(button, a):not(.odBotao, .odLink) svg { width: 17px; height: 17px; stroke-width: 2; }
 #studioSuporte { position: relative; flex: none; }
 #studioHeader #theme { position: relative; margin-right: -10px; }
 #studioActions:not(:empty) + #studioSuporte::before {
@@ -132,7 +132,7 @@ body > #menu:hover, #studioHeader #theme:hover { background: var(--pale); color:
     display: flex;
     flex-direction: column;
     padding: 6px 10px max(8px, env(safe-area-inset-bottom));
-    font: 500 15px/1.35 Archivo, sans-serif;
+    font: 600 16px/1.35 Archivo, sans-serif;
     letter-spacing: -.015em;
     /* A barra é azul-escura nos dois temas: o selo de consumo usa a paleta escura. */
     color-scheme: dark;
@@ -181,7 +181,7 @@ body > #menu:hover, #studioHeader #theme:hover { background: var(--pale); color:
 #rail form { margin: 0; }
 body:not(.expanded) #rail :is(span, strong) { display: none; }
 #rail footer :is(.studioProfile, button) { min-height: 44px; }
-#rail .studioProfile { color: #ffffffe6; font-weight: 550; }
+#rail .studioProfile { color: #ffffffe6; font-weight: 600; }
 #rail .studioProfile svg {
     width: 28px;
     height: 28px;
@@ -226,7 +226,7 @@ body:not(.expanded) #rail :is(span, strong) { display: none; }
 #rail .studioPlanLink {
     min-height: 48px;
     color: #fff;
-    font-weight: 650;
+    font-weight: 600;
 }
 #rail .studioPlanLink .studioPlanArrow,
 #rail .studioSummary,
@@ -241,7 +241,7 @@ body:not(.expanded) #rail :is(span, strong) { display: none; }
 .studioRingValue { stroke: var(--barra); }
 .studioPlanLow .studioRingValue { stroke: var(--alerta); }
 .studioRing text {
-    font: 700 15px Archivo, sans-serif;
+    font: 700 16px Archivo, sans-serif;
     stroke: none;
     fill: currentColor;
     font-variant-numeric: tabular-nums;
@@ -265,7 +265,7 @@ body:not(.expanded) #rail :is(span, strong) { display: none; }
     color: #c3d6ef;
 }
 .studioTotal { line-height: 1.1; }
-.studioTotal b { font-size: 30px; font-weight: 700; letter-spacing: -.035em; color: #fff; }
+.studioTotal b { font-size: 32px; font-weight: 700; letter-spacing: -.035em; color: #fff; }
 .studioTrack {
     height: 6px;
     background: #ffffff25;
@@ -275,9 +275,9 @@ body:not(.expanded) #rail :is(span, strong) { display: none; }
 }
 .studioTrack i { display: block; height: 100%; background: var(--barra); border-radius: inherit; }
 .studioBalance { margin-top: 8px; }
-.studioBalance b { color: #fff; margin-left: 3px; font-weight: 650; }
+.studioBalance b { color: #fff; margin-left: 3px; font-weight: 600; }
 .studioLimit { color: var(--alerta); margin-top: 6px; }
-.studioLimit > span, .studioQuotaLow .studioQuotaLabel { font-weight: 650; }
+.studioLimit > span, .studioQuotaLow .studioQuotaLabel { font-weight: 600; }
 .studioPlan od-relogio-cota { display: block; white-space: nowrap; }
 .expanded #rail #studioTypes {
     display: flex;
@@ -349,7 +349,7 @@ body:not(.expanded) #rail :is(span, strong) { display: none; }
 }
 @media (max-height: 580px) {
     .expanded #rail .studioSummary { margin-bottom: 4px; }
-    .expanded #rail .studioTotal b { font-size: 20px; }
+    .expanded #rail .studioTotal b { font-size: 18px; }
     .expanded #rail .studioBalance, .expanded #rail .studioTrack { margin-top: 3px; }
     .expanded #rail .studioPlan:has(#studioTypes[aria-expanded="true"]) > :is(.studioPlanLink, .studioSummary) { display: none; }
     .expanded #rail .studioPlan:has(#studioTypes[aria-expanded="true"]) #studioDetails { inset-inline: 0; }
@@ -381,7 +381,7 @@ body:not(.expanded) #rail :is(span, strong) { display: none; }
     #studioActions { gap: 4px; }
     #studioActions:not(:empty) + #studioSuporte::before { display: none; }
     #studioHeader #theme { margin: 0; }
-    #studioActions > :is(button, a) { min-height: 44px; min-width: 44px; padding: 0 11px; gap: 5px; }
+    #studioActions > :is(button, a):not(.odBotao, .odLink) { min-height: 44px; min-width: 44px; padding: 0 11px; gap: 5px; }
     body:not(.expanded) #rail { display: none; }
     body.expanded { overflow: hidden; }
     body.expanded #railShade {
@@ -394,21 +394,19 @@ body:not(.expanded) #rail :is(span, strong) { display: none; }
         border-radius: 0;
         z-index: 15;
     }
-    #rail #brand::after { content: "×"; margin-left: auto; font-size: 24px; }
+    #rail #brand::after { content: "×"; margin-left: auto; font-size: 22px; }
     #rail :is(a,button) { min-height: 44px; }
 }
 @media (max-width: 600px) {
-    #studioActions .studioWide { display: none; }
+    #studioActions .studioWide, #studioActions .studioSearchLabel { display: none; }
+    #studioActions > .odBotao:has(.studioSearchLabel) { width: var(--od-altura); padding-inline: 0; }
     #studioActions .studioShort { display: inline; }
 }
 @media (max-width: 374px) {
     .studioBar { padding-inline: 49px 4px; gap: 4px; }
     body > #menu { left: 4px; }
-    #studioActions > :is(button, a) { padding-inline: 8px; }
+    #studioActions > :is(button, a):not(.odBotao, .odLink) { padding-inline: 8px; }
     #studioActions :is([data-act=newPerson], [data-act=new], #history) svg { display: none; }
-}
-@media (max-width: 349px) {
-    #studioActions .studioSearchLabel { display: none; }
 }
 @media print {
     #studioHeader, body > #menu, #rail { display: none; }
@@ -426,7 +424,7 @@ body:not(.expanded) #rail :is(span, strong) { display: none; }
 @media (pointer: coarse) and (min-width: 821px) and (max-height: 500px) {
     #rail :is(a, button), #rail .studioLinks a,
     #studioHeading :is(.studioHome, .studioBack),
-    #studioActions > :is(button, a) { min-height: 44px; }
+    #studioActions > :is(button, a):not(.odBotao, .odLink) { min-height: 44px; }
 }
 @media (min-width: 1200px) {
     body.railPinned { --rail: var(--rail-open); }

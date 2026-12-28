@@ -486,11 +486,11 @@ window.estudioAcervo = function ({
         if (location.hash === "#consultas/historico") {
             setHeader("Histórico", {
                 back: { label: "Consultas", href: "#consultas" },
-                actions: link("/app/consulta/historico", '<span class="studioWide">Todos os pedidos</span><span class="studioShort">Pedidos</span>', "secondary", 'aria-label="Todos os pedidos"'),
+                actions: link("/app/consulta/historico", '<span class="studioWide">Todos os pedidos</span><span class="studioShort">Pedidos</span>', "odBotao", 'aria-label="Todos os pedidos"'),
             });
         } else {
             setHeader("Consultas", {
-                actions: link("#consultas/historico", icon("clock") + "Histórico", "secondary", 'id="history"'),
+                actions: link("#consultas/historico", icon("clock") + "Histórico", "odBotao", 'id="history"'),
             });
         }
     }
@@ -532,7 +532,7 @@ window.estudioAcervo = function ({
                 // O Novo Caso é um dos atalhos do Início.
                 setHeader("Início", { isHome: true, pageTitle: false });
             } else {
-                setHeader("Casos", { actions: action("new", icon("plus") + "Novo Caso", "primary", 'aria-haspopup="dialog"') });
+                setHeader("Casos", { actions: action("new", icon("plus") + "Novo Caso", "odBotao principal", 'aria-haspopup="dialog"') });
                 document.querySelector("#studioActions [data-act=new]").onclick = () => openNew();
             }
             if (activeRoute === "casos") return casos.mostrar(main);

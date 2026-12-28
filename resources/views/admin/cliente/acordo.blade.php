@@ -47,7 +47,7 @@
                 <p class="mt-1 rt">O modelo preenche preço, cobrança e cotas. Revise e salve para aplicar.</p>
                 <div class="mt-3 flex flex-wrap gap-3">
                     @foreach(config('ofertas', []) as $chave => $oferta)
-                        <a href="{{ route('app.admin.cliente', ['user' => $alvo->id, 'acordo' => 1, 'oferta' => $chave]) }}" class="ac">{{ $oferta['rotulo'] }} · R$ {{ number_format($oferta['mensalidade'], 0, ',', '.') }}</a>
+                        <a href="{{ route('app.admin.cliente', ['user' => $alvo->id, 'acordo' => 1, 'oferta' => $chave]) }}" class="odBotao">{{ $oferta['rotulo'] }} · R$ {{ number_format($oferta['mensalidade'], 0, ',', '.') }}</a>
                     @endforeach
                 </div>
             </div>
@@ -60,7 +60,7 @@
                 </label>
 
             </div>
-            <button type="submit" class="bp">Salvar acordo</button>
+            <button type="submit" class="odBotao principal">Salvar acordo</button>
         </form>
     @else
         <p class="adm-aviso at">O plano Personalizado precisa estar no catálogo para criar um acordo.</p>

@@ -47,7 +47,7 @@
                             @endforeach
                         </select>
                     </label>
-                    <button type="submit" class="bp">Salvar nível</button>
+                    <button type="submit" class="odBotao principal">Salvar nível</button>
                 </div>
             </form>
             @if ($itemRotulo->origem === 'triagem')
@@ -55,7 +55,7 @@
                     @csrf
                     <input type="hidden" name="_gaveta" value="rotulos">
                     <input type="hidden" name="rotulo" value="{{ $itemRotulo->rotulo }}">
-                    <button type="submit" class="ac">Voltar ao padrão</button>
+                    <button type="submit" class="odBotao">Voltar ao padrão</button>
                 </form>
             @endif
         </section>

@@ -11,7 +11,7 @@
         @include('admin.cliente.motivo', ['gaveta' => 'bloquear'])
     </form>
     @slot('rodape')
-        <button type="button" class="ac" data-fechar>Cancelar</button>
-        <button type="submit" class="bp {{ $dono->bloqueado_em ? '' : 'perigo' }}" form="form-bloquear">{{ $dono->bloqueado_em ? 'Desbloquear conta' : 'Bloquear conta' }}</button>
+        <button type="button" class="odBotao" data-fechar>Cancelar</button>
+        <button type="submit" class="odBotao principal {{ $dono->bloqueado_em ? '' : 'perigo' }}" form="form-bloquear">{{ $dono->bloqueado_em ? 'Desbloquear conta' : 'Bloquear conta' }}</button>
     @endslot
 @endcomponent

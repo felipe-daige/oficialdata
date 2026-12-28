@@ -335,7 +335,7 @@
         if (cena) exibirEspera();
         espera.removeAttribute("aria-busy");
         espera.textContent = "Não foi possível abrir o resultado desta consulta.";
-        const tentar = elemento("button", "grande", "Tentar Novamente");
+        const tentar = elemento("button", "odBotao grande", "Tentar Novamente");
         tentar.onclick = () => abrir(id, opcoes);
         gaveta.pe(tentar);
       }
@@ -618,13 +618,13 @@
       const acoes = elemento("div", "rp rpAcoesFolha");
       const caminho = caminhoPdf(fonte.comprovante_url);
       if (caminho) {
-        const pdf = link("Abrir Comprovante em PDF", caminho, "grande");
+        const pdf = link("Abrir Comprovante em PDF", caminho, "odBotao grande");
         pdf.target = "_blank";
         pdf.rel = "noopener";
         acoes.append(pdf);
       }
       if (temFicha(pessoa)) {
-        const ficha = link("Abrir na Ficha", "#perfil/" + pessoa.pessoa_id, "grande bp");
+        const ficha = link("Abrir na Ficha", "#perfil/" + pessoa.pessoa_id, "odBotao principal grande");
         ficha.onclick = () => gaveta.fechar();
         acoes.append(ficha);
       }
@@ -695,16 +695,16 @@
       const n = escopo.flatMap(p => p.assuntos.flatMap(a => a.fontes)).filter(f => caminhoPdf(f.comprovante_url)).length;
       const rotulo = plural(n, "Comprovante", "Comprovantes");
       const query = pessoa && estado.dados.pessoas.length > 1 ? "?pessoa=" + encodeURIComponent(pessoa.chave) : "";
-      if (n > 0) botoes.append(baixavel(link(rotulo, "/app/consulta/lote/" + estado.id + "/baixar" + query, "grande", "download"), {
+      if (n > 0) botoes.append(baixavel(link(rotulo, "/app/consulta/lote/" + estado.id + "/baixar" + query, "odBotao grande", "download"), {
         inicio: "Preparando os comprovantes.", falha: "Não foi possível baixar os comprovantes. Tente novamente.",
         nome: "resultado_lote_" + estado.id + ".pdf", zip: true }));
       else {
-        const sem = elemento("button", "grande", rotulo);
+        const sem = elemento("button", "odBotao grande", rotulo);
         sem.disabled = true;
         botoes.append(sem);
       }
       if (temFicha(pessoa)) {
-        const ficha = link("Abrir na Ficha", "#perfil/" + pessoa.pessoa_id, "grande bp");
+        const ficha = link("Abrir na Ficha", "#perfil/" + pessoa.pessoa_id, "odBotao principal grande");
         ficha.onclick = () => gaveta.fechar();
         botoes.append(ficha);
       }

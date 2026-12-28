@@ -18,7 +18,7 @@
                     @endforeach
                 </select>
             </label>
-            <button class="ac" type="submit">Ver mês</button>
+            <button class="odBotao" type="submit">Ver mês</button>
         </div>
     </form>
     @if (! $consumoMapas['ativo'] || ! $consumoMapas['chaveWeb'] || ! $consumoMapas['chaveServidor'] || $consumoMapas['tetoAtingido'])
@@ -68,6 +68,6 @@
     </section>
     <p class="adm-nota">É estimativa, não fatura: o valor vem da tabela pública do Google a R$ {{ number_format($consumoMapas['cambio'], 2, ',', '.') }} por dólar e conta o que o servidor emite. Fachada {{ $consumoMapas['fachadaAtiva'] ? 'ligada' : 'desligada' }}.</p>
     @slot('rodape')
-        <button type="submit" class="bp" form="form-mapas-teto">Salvar teto</button>
+        <button type="submit" class="odBotao principal" form="form-mapas-teto">Salvar teto</button>
     @endslot
 @endcomponent

@@ -91,7 +91,7 @@
       <sc-if value="{{apoio}}"><p class="apoio">{{apoio}}</p></sc-if></div>
   </header>`;
   const mostrarMais = (grupo, tipo) => `<sc-if value="{{${grupo}.mais}}">
-    <button type="button" class="acaoFicha abrirGrupo" data-abrir="${tipo}">
+    <button type="button" class="odLink acaoFicha abrirGrupo" data-abrir="${tipo}">
       {{${grupo}.mais}}${icon("arrow")}
     </button></sc-if>`;
   const campo = (nome, valor, classe = "") => `<sc-if value="{{${valor}}}">
@@ -909,10 +909,10 @@
             <p class="apoio">{{o.explicacao}}</p>
           </section>
         </sc-for>
-        <sc-if value="{{pronta}}"><a class="grande explicada" target="_blank" rel="noopener">Ler a Matrícula Explicada</a></sc-if>
+        <sc-if value="{{pronta}}"><a class="odBotao grande explicada" target="_blank" rel="noopener">Ler a Matrícula Explicada</a></sc-if>
         <sc-if value="{{falhou}}"><p class="notaResultado aviso" role="status">Não foi possível ler este documento. O valor voltou para o saldo.</p></sc-if>
         <sc-if value="{{custo}}">
-          <button class="grande pedirLeitura" type="button" aria-expanded="false">Ler a Matrícula, {{custo}}</button>
+          <button class="odBotao grande pedirLeitura" type="button" aria-expanded="false">Ler a Matrícula, {{custo}}</button>
           <section class="notaResultado confirmarLeitura" hidden>
             <h4>Confirmar Leitura</h4>
             <p>A leitura usa IA. Se falhar, o valor volta ao saldo.</p>
@@ -1064,7 +1064,7 @@
           </sc-for>
         </section>
       </sc-if>
-      <sc-if value="{{voltar}}"><button type="button" class="acaoFicha listaParcelas">${icon("back")}Ver Todas as Parcelas</button></sc-if>
+      <sc-if value="{{voltar}}"><button type="button" class="odLink acaoFicha listaParcelas">${icon("back")}Ver Todas as Parcelas</button></sc-if>
       <sc-if value="{{mapa}}">
         <div class="mapaRural contornoCar">
           <svg viewBox="0 0 400 130" role="img" aria-label="Contorno do imóvel no CAR"><path fill-rule="evenodd"/></svg>
@@ -1105,7 +1105,7 @@
         </section>
       </sc-if>
       <sc-if value="{{mais}}"><p class="apoio">O SIGEF tem mais parcelas. Esta consulta trouxe parte da lista.</p></sc-if>
-      <sc-if value="{{codigo}}"><button type="button" class="grande" data-pedir-parcela="{{codigo}}">Consultar Detalhes no SIGEF</button></sc-if>
+      <sc-if value="{{codigo}}"><button type="button" class="odBotao grande" data-pedir-parcela="{{codigo}}">Consultar Detalhes no SIGEF</button></sc-if>
       <sc-for list="{{avisos}}" as="a"><p class="notaResultado aviso">{{a.nome}}, {{a.texto}}</p></sc-for>
     </div>`;
     valores() {
