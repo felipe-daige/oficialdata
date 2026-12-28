@@ -349,7 +349,8 @@ async function testarCarteiraPessoas({ page, segurar, capturar, medir, width }) 
         const espera = await capturar("carteira-pessoas", ".peoplePane");
         assert.equal(await page.locator(".peoplePane .peopleList .personLink").count(), 8);
         carteira();
-        await page.locator(".peoplePane button.personLink").first().waitFor();
+        // A espera repete as pessoas com o mesmo botão, inerte: só a lista real encerra a espera.
+        await page.locator("#content:not([aria-busy]) .peoplePane button.personLink:not([aria-hidden])").first().waitFor();
         medir("carteira-pessoas", espera, await capturar("carteira-pessoas", ".peoplePane", true));
     }
     const filtro = segurar("/carteira");

@@ -5,7 +5,7 @@
 @endpush
 
 @section('acao')
-    <button type="button" class="odBotao principal acompanhar" id="add" aria-haspopup="dialog"><span data-icon="plus"></span>Acompanhar Pessoa ou Empresa</button>
+    <button type="button" class="odBotao principal principalEmbaixo" id="add" aria-haspopup="dialog"><span data-icon="plus"></span>Acompanhar Pessoa ou Empresa</button>
 @endsection
 
 @section('painel')
