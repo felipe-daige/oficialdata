@@ -994,6 +994,51 @@ it('escreve João é Sócio quando a empresa foi achada pelo sócio', function (
     $this->getJson(CARTOES_ESTUDIO.'&tipo=ligadas')->assertJsonPath('pessoas.0.vinculo.texto', 'João é Sócio');
 });
 
+it('não conta nem mostra ligado de outra conta', function () {
+    $u = $this->admin->id;
+    $id = pessoaAgrupada($u, '52998224725', 'João', 'Alvo');
+    $outro = User::factory()->create()->id;
+    $fora = pessoaAgrupada($outro, '52998224725', 'Sigilo', 'Consultado');
+    pessoaAgrupada($outro, '11144477735', 'Maria', 'Mãe', $fora);
+    $this->getJson(CARTOES_ESTUDIO)->assertJsonPath('pessoas.0.ligados', 0);
+    $this->getJson(ESTUDIO.'/ficha/'.$fora.'/ligados')->assertNotFound();
+    $this->getJson(ESTUDIO.'/ficha/'.$id.'/ligados')->assertOk()->assertJsonPath('total', 0)->assertJsonPath('grupos', []);
+});
+
+it('agrupa papéis uma vez e mostra as outras três partidas na ficha', function () {
+    $u = $this->admin->id;
+    foreach (['52998224725', '19131243000197', '04252011000110', '12345678909'] as $doc) {
+        $id = pessoaAgrupada($u, $doc, 'João', 'Alvo');
+        $filha = pessoaAgrupada($u, '11144477735', 'Maria', 'Mãe', $id);
+        pessoaAgrupada($u, '11144477735', 'Maria', 'Sócia', $id, 'cadastro');
+    }
+    pessoaAgrupada($u, '52998224725', 'João', 'Pai', $id);
+    $r = $this->getJson(ESTUDIO.'/ficha/'.$id.'/ligados')->assertOk()->assertJsonPath('total', 2)
+        ->assertJsonPath('grupos.0.chave', 'familia')->assertJsonPath('grupos.0.itens.0.papel', 'Mãe e Sócia')
+        ->assertJsonPath('grupos.0.itens.0.outras', 3)->assertJsonPath('grupos.0.itens.1.investigada', true);
+    expect(array_sum(array_column($r->json('grupos'), 'total')))->toBe(2);
+});
+
+it('pagina 45 ligados sem repetir e busca documento pontuado e caracteres literais', function () {
+    $u = $this->admin->id;
+    $id = pessoaAgrupada($u, '52998224725', 'João', 'Consultado');
+    for ($i = 1; $i <= 45; $i++) {
+        $p = DB::table('pessoas')->insertGetId(['user_id' => $u, 'nome' => $i === 1 ? 'Ana %' : 'Ana', 'documento' => (string) (10000000000 + $i)]);
+        DB::table('pessoa_origens')->insert(app(\App\Services\Investigacao\AcervoInvestigativo::class)->origem($u, $p, 'vinculo', '1', 'cadastro', 'Sócia', null, $id));
+    }
+    $url = ESTUDIO.'/ficha/'.$id.'/ligados';
+    $this->getJson($url)->assertJsonCount(3, 'grupos.0.itens')->assertJsonPath('grupos.0.mais', true);
+    $ids = [];
+    foreach ([1 => 20, 2 => 20, 3 => 5] as $pagina => $n) {
+        $r = $this->getJson($url.'?grupo=sociedade&page='.$pagina)->assertJsonCount($n, 'grupos.0.itens');
+        array_push($ids, ...array_column($r->json('grupos.0.itens'), 'id'));
+    }
+    expect(array_unique($ids))->toHaveCount(45);
+    foreach (['100.000.000-01', '%25', '_'] as $q) {
+        $this->getJson($url.'?q='.$q)->assertJsonPath('total', $q === '_' ? 0 : 1);
+    }
+});
+
 it('agrupa fontes por prioridade e mantém o rótulo da participação em busca por outra origem', function () {
     $u = $this->admin->id;
     $joao = pessoaAgrupada($u, '52998224725', 'João Silva', 'Consultado');

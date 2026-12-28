@@ -331,6 +331,19 @@ class EstudioController
         ] : []);
     }
 
+    public function ligados(Request $request, int $id, LigadosDaPessoa $rede)
+    {
+        $this->conta();
+        $dados = $rede->gaveta(
+            $id,
+            $request->string('q')->toString(),
+            $request->string('grupo')->toString(),
+            Paginator::resolveCurrentPage(),
+        );
+
+        return response()->json($dados)->header('Cache-Control', 'private, no-store');
+    }
+
     /** Os casos em que a ficha está. A ordem das colunas fica com quem lê. */
     private function casosDaPessoa(int $u)
     {

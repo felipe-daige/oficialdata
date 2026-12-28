@@ -11,6 +11,13 @@ use Illuminate\Support\Facades\DB;
 
 class LigadosDaPessoa
 {
+    private const GRUPOS = [
+        'familia' => 'Família',
+        'sociedade' => 'Sociedade',
+        'bens_contatos' => 'Bens e Contatos',
+        'outros' => 'Outros Vínculos',
+    ];
+
     private readonly int $conta;
 
     private array $monitoradas;
@@ -118,4 +125,92 @@ class LigadosDaPessoa
 
         return (array) $v;
     }
+
+    public function gaveta(int $id, string $busca, ?string $grupo, int $pagina): array
+    {
+        $pessoa = DB::table('pessoas')->where(['user_id' => $this->conta, 'id' => $id])->firstOrFail(['id', 'nome', 'documento']);
+        $q = addcslashes(mb_substr(trim($busca), 0, 100), '\\%_');
+        $doc = preg_replace('/[.\/\s-]/', '', strtoupper($q));
+        // Uma linha por pessoa antes de paginar. A prioridade mais baixa vence entre as fontes.
+        $vinculos = $this->vinculos()->where('v.partida', $id)
+            ->join('pessoas as p', 'p.id', '=', 'v.pessoa_id')->where('p.user_id', $this->conta)
+            ->when($q !== '', fn ($b) => $b->where(fn ($b) => $b
+                ->where('p.nome', 'ilike', "%$q%")
+                ->when($doc !== '', fn ($b) => $b->orWhere('p.documento', 'like', "%$doc%"))))
+            ->groupBy('p.id')->select(['p.id', 'p.nome', 'p.documento'])
+            ->selectRaw('max(v.created_at) em')
+            ->selectRaw("json_agg(json_build_object('fonte', v.fonte, 'papel', v.papel) order by v.id) papeis")
+            ->selectRaw("min(case
+                when v.fonte = 'investigativa_cpf' then 1
+                when v.fonte in ('cadastro','participacao_societaria') then 2
+                when v.fonte in ('confirmacao_veicular','titular_telefone','titular_email') then 3
+                else 4 end) prioridade");
+
+        $ordenados = DB::query()->fromSub($vinculos, 'p')->select('p.*')
+            ->selectRaw('row_number() over (partition by prioridade order by em desc, id desc) posicao')
+            ->selectRaw('count(*) over (partition by prioridade) quantidade, count(*) over () total');
+        $limite = $grupo ? 20 : 3;
+        $inicio = $grupo ? ($pagina - 1) * $limite : 0;
+        $chaves = array_keys(self::GRUPOS);
+        $posicao = array_search($grupo, $chaves, true);
+        $linhas = DB::query()->fromSub($ordenados, 'l')
+            ->joinSub($this->situacoes(gaveta: true), 's', 's.pessoa_id', '=', 'l.id')
+            ->when($grupo, fn ($b) => $b->where('prioridade', $posicao === false ? 0 : $posicao + 1))
+            ->whereBetween('posicao', [$inicio + 1, $inicio + $limite])
+            ->orderBy('prioridade')->orderBy('posicao')
+            ->get(['l.*', 's.investigada', 's.consultada', 's.partidas']);
+
+        $grupos = [];
+        foreach ($linhas->groupBy('prioridade') as $prioridade => $linhasGrupo) {
+            $chave = $chaves[$prioridade - 1];
+            $total = (int) $linhasGrupo->first()->quantidade;
+            $itens = $linhasGrupo->map(fn ($p) => $this->item($p, $pessoa))->values();
+            $grupos[] = ['chave' => $chave, 'rotulo' => self::GRUPOS[$chave], 'total' => $total, 'mais' => $total > $inicio + $limite, 'itens' => $itens];
+        }
+
+        return ['pessoa' => $pessoa, 'total' => (int) ($linhas->first()->total ?? 0), 'grupos' => $grupos];
+    }
+
+    private function item(object $p, object $pessoa): array
+    {
+        $papeis = collect(json_decode($p->papeis))
+            ->map(fn ($o) => $this->texto($o->fonte, $o->papel, $p->documento, $pessoa))
+            ->unique()->values();
+        $papel = match ($papeis->count()) {
+            1 => $papeis[0],
+            2 => $papeis->join(' e '),
+            default => $papeis[0].', '.$papeis[1].' +'.($papeis->count() - 2),
+        };
+
+        return ['id' => $p->id, 'nome' => $p->nome, 'documento' => $p->documento, 'papel' => $papel,
+            'em' => Carbon::parse($p->em, 'UTC')->toIso8601ZuluString(), 'investigada' => $p->investigada,
+            'consultada' => $p->consultada, 'outras' => max(0, $p->partidas - 1)];
+    }
+
+    public function procedencia(object $p, Collection $origens): ?array
+    {
+        if ($p->id === $this->empresa()?->id) {
+            return null;
+        }
+        $vinculos = $origens->where('tipo', 'vinculo')->whereNotNull('partida_id')->where('partida_id', '!=', $p->id);
+        $v = $vinculos->firstWhere('partida_id', $this->empresa()?->id) ?? $vinculos->first();
+        $partida = $v ? (object) ['id' => $v->partida_id, 'nome' => $v->partida, 'documento' => $v->partida_doc] : null;
+        $consultas = $origens->where('papel', 'Consultado')->sortBy('created_at');
+        $motivos = [
+            'consulta' => $consultas->last(),
+            'manual' => $origens->first(fn ($o) => $o->tipo === 'manual' || $o->papel === 'Incluída manualmente'),
+            'alvo' => $origens->firstWhere('papel', 'Alvo'),
+            'processo' => $origens->firstWhere('tipo', 'processo'),
+        ];
+        $tipo = array_key_first(array_filter($motivos));
+        $origem = $motivos[$tipo] ?? $v ?? $origens->first();
+        $data = fn ($o) => $o ? Carbon::parse($o->created_at, 'UTC')->toIso8601String() : null;
+
+        return ['titulo' => self::MOTIVOS[$tipo] ?? 'De Onde Veio', 'tipo' => $tipo ?? 'origem',
+            'primeira' => $data($consultas->first()), 'em' => $data($origem),
+            'caso' => $tipo === 'alvo' && $origem->investigacao_id ? ['id' => $origem->investigacao_id, 'nome' => $origem->nome] : null,
+            'partida' => $partida, 'vinculo' => $v ? $this->texto($v->fonte, $v->papel, $p->documento, $partida) : null,
+            'fonte' => $v?->fonte, 'outras' => max(0, $vinculos->unique('partida_id')->count() - 1), 'total' => $origens->count()];
+    }
+}
 }
