@@ -12,6 +12,7 @@ window.estudioSaldo = async function (raiz, { esc, atual, abas, acao, pedir, din
     let dados, filtro = "", geracao = 0;
     const aviso = '<div role="status"></div>';
     const mensagem = (el, texto) => el.querySelector('[role=status]').textContent = texto;
+    const etapa = (n, nome) => '<p class="saldoEtapa">Etapa ' + n + ' de 3, ' + nome + '</p>';
     const planejado = () => link("Ver Tudo do Plano", "/app/planos?estudio=1");
     function render(d) {
         const c = d.cota;
@@ -44,7 +45,7 @@ window.estudioSaldo = async function (raiz, { esc, atual, abas, acao, pedir, din
                 '</b></div>') + '<div class="contaFim">' + planejado() + '</div>'),
             '</div></div>',
             '<div class="odBarraCelular">' + botao(icone("more") + " Mais Ações", "data-mais") + depositar + '</div>',
-            '<dialog class="odFolha" aria-label="Mais Ações" closedby="any"><h2>Mais Ações</h2>' + botao("Fechar", "data-fechar") + planejado() + link("Ver Extrato Completo", "/app/saldo") + '</dialog>',
+            '<dialog class="odFolha" aria-labelledby="saldoFolha" closedby="any"><h2 id="saldoFolha">Mais Ações</h2>' + planejado() + link("Ver Extrato Completo", "/app/saldo") + '</dialog>',
         ].join("");
         extrato(d.extrato);
     }
@@ -70,8 +71,12 @@ window.estudioSaldo = async function (raiz, { esc, atual, abas, acao, pedir, din
     function gaveta(titulo, html, enviar, voltar) {
         const form = document.createElement("form");
         form.className = "contaForm";
+        form.id = "contaForm";
         form.innerHTML = html + aviso;
-        painel.abrir({ titulo, corpo: form, tamanho: "menor", voltar });
+        // O botão que envia fica no rodapé fixo da gaveta.
+        const enviarBotao = form.querySelector("button.odBotao:not([type=button])");
+        enviarBotao.setAttribute("form", form.id);
+        painel.abrir({ titulo, corpo: form, pe: enviarBotao, tamanho: "menor", voltar });
         form.onsubmit = async e => {
             e.preventDefault();
             const botao = e.submitter;
@@ -89,7 +94,7 @@ window.estudioSaldo = async function (raiz, { esc, atual, abas, acao, pedir, din
     });
     function deposito(valor = "", troca = false) {
         const titulo = troca ? "Cartão Salvo" : "Depositar";
-        const form = gaveta(titulo + " | Valor", campoValor("amount", "Valor em Reais", valor, dados.minimo) + atalhos(valor) +
+        const form = gaveta(titulo, etapa(1, "Valor") + campoValor("amount", "Valor em Reais", valor, dados.minimo) + atalhos(valor) +
             (troca ? '<p>Faça um depósito com o novo cartão para salvá-lo na conta.</p>' : "") +
             '<button class="odBotao principal">Continuar</button>', ({ amount }) => pagamento(amount, troca));
         form.onclick = e => {
@@ -105,7 +110,7 @@ window.estudioSaldo = async function (raiz, { esc, atual, abas, acao, pedir, din
             ["pix", "Pix", pix], ["cartao", "Novo Cartão", icone("wallet")], ["boleto", "Boleto", icone("doc")],
             ...(dados.cartao ? [["cartao_salvo", dados.cartao, icone("wallet")]] : []),
         ];
-        const form = gaveta("Depositar | Pagamento", '<p>' + dinheiro(amount) + '</p><div class="saldoOpcoes" role="radiogroup" aria-label="Forma de Pagamento">' +
+        const form = gaveta(troca ? "Cartão Salvo" : "Depositar", etapa(2, "Pagamento") + '<p>' + dinheiro(amount) + '</p><div class="saldoOpcoes" role="radiogroup" aria-label="Forma de Pagamento">' +
             formas.map(([v, nome, svg]) => '<button type="button" class="odOpcao" role="radio" data-forma="' + v +
                 '" aria-checked="' + (v === forma) + '" tabindex="' + (v === forma ? 0 : -1) + '">' + svg + esc(nome) + '</button>').join("") +
             '</div>' + doc(dados) + '<button class="odBotao principal">Gerar Pagamento</button>', async (campos, origem) => {
@@ -137,25 +142,31 @@ window.estudioSaldo = async function (raiz, { esc, atual, abas, acao, pedir, din
     function acompanhar(r) {
         const caixa = document.createElement("div");
         caixa.className = "contaForm";
-        painel.abrir({ titulo:"Depositar | Pronto", corpo:caixa, tamanho:"menor" });
+        painel.abrir({ titulo:"Depositar", corpo:caixa, tamanho:"menor" });
         let ultimo;
         function ver(s) {
+            painel.pe();
             if (s.saldo_liberado) {
-                caixa.innerHTML = '<strong>Saldo Disponível</strong><p>' + dinheiro(s.comprovante?.saldo_atual) + '</p>' + aviso;
+                caixa.innerHTML = etapa(3, "Pronto") + '<strong>Saldo Disponível</strong><p>' + dinheiro(s.comprovante?.saldo_atual) + '</p>' + aviso;
                 carregar("Depósito confirmado.").catch(e => mensagem(caixa,e.message));
                 return;
             }
             if (["cancelled","rejected","refunded","charged_back","overdue"].includes(s.status)) {
-                caixa.textContent = "Pagamento encerrado. Confira o extrato para ver os detalhes.";
+                caixa.innerHTML = etapa(3, "Pronto") + '<p>Pagamento encerrado. Confira o extrato para ver os detalhes.</p>';
                 return;
             }
             const pixDados = s.point_of_interaction?.transaction_data;
-            caixa.innerHTML = '<strong>Aguardando Pagamento</strong>' +
+            caixa.innerHTML = etapa(3, "Pronto") + '<strong>Aguardando Pagamento</strong>' +
                 (s.mensagem ? '<p>' + esc(s.mensagem) + '</p>' : "") +
                 (pixDados?.qr_code_base64 ? '<img class="saldoQr" alt="QR Code Pix" src="data:image/png;base64,' + esc(pixDados.qr_code_base64) + '">' : "") +
                 (pixDados?.qr_code ? '<label>Pix Copia e Cola<input class="odCampo" readonly value="' + esc(pixDados.qr_code) + '"></label>' : "") +
                 (s.boleto?.linha_digitavel ? '<label>Linha Digitável<input class="odCampo" readonly value="' + esc(s.boleto.linha_digitavel) + '"></label>' : "") +
-                (s.invoice_url?.startsWith("https://") ? '<a class="odBotao principal" target="_blank" rel="noopener noreferrer" href="' + esc(s.invoice_url) + '">Abrir Pagamento</a>' : "") + aviso;
+                aviso;
+            if (s.invoice_url?.startsWith("https://")) {
+                const abrirPagamento = document.createElement("a");
+                Object.assign(abrirPagamento, { className: "odBotao principal", target: "_blank", rel: "noopener noreferrer", href: s.invoice_url, textContent: "Abrir Pagamento" });
+                painel.pe(abrirPagamento);
+            }
             const verificar = async () => {
                 if (!atual() || !painel.el.open || !painel.el.contains(caixa)) return;
                 try {
@@ -196,7 +207,6 @@ window.estudioSaldo = async function (raiz, { esc, atual, abas, acao, pedir, din
         if (!b || !dados) return;
         const d = b.dataset;
         if ("mais" in d) raiz.querySelector(".odFolha").showModal();
-        if ("fechar" in d) raiz.querySelector(".odFolha").close();
         if ("depositar" in d || "valor" in d) deposito(d.valor);
         if ("cartao" in d) deposito("", true);
         if ("remover" in d) confirmar("Remover Cartão", "Remover o cartão salvo da conta?", "/app/pagamento/meios/remover");

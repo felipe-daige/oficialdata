@@ -9,9 +9,9 @@ const html = componentes(readFileSync("resources/views/autenticado/investigacao/
 const perfil = {
     name:"Marina", sobrenome:"Costa", desde:"03/09/2026", email:"marina@example.org", verificado:true,
     cpf:"52998224725", telefone:"(19) 99812-4410", celular_confirmado:true, empresa:"Costa & Lima Advogados Associados",
-    cnpj:"11222333000181", whatsapp:true, aparelhos:[{ atual:true, navegador:"Chrome Windows" },{ navegador:"Safari iPhone", atividade:1798362345 }],
+    cnpj:"11.222.333/0001-81", whatsapp:true, aparelhos:[{ atual:true, navegador:"Chrome Windows" },{ navegador:"Safari iPhone", atividade:1798362345 }],
     plano:"Profissional", saldo:182.40, cota:{ limite:25, usado:7, diaria:true }, total:12,
-    equipe:[{nome:"Marina Costa",papel:"Titular"},{nome:"Pedro Lima",papel:"Gestor"},{nome:"Ana Souza",papel:"Operador"}],
+    equipe:[{nome:"Marina Costa",papel:"Titular"},{nome:"Pedro Lima",papel:"Gestor"},{nome:"Ana Souza",papel:"Operador"},{nome:"Rui Dias",papel:"Operador"}],
 };
 const browser = await chromium.launch({ executablePath:process.env.CHROMIUM_PATH });
 try {
@@ -42,6 +42,10 @@ try {
         await p.goto("http://estudio.test/app/investigacao/estudio#conta");
         await p.locator(".contaPessoa").waitFor().catch(async e => { throw Error([e.message,erros,await p.locator("#content").innerText()].join("\n")); });
         assert.equal(await p.locator(".contaSelos .odChip").count(),2);
+        assert.equal(await p.locator(".contaAvatares b").last().textContent(),"+8");
+        await p.getByText("Ver as 12 Pessoas").waitFor();
+        // Abas em uma linha só, com o ícone à esquerda.
+        assert.ok(await p.locator(".odAba").first().evaluate(a => getComputedStyle(a).flexDirection !== "column"));
         for (const tema of ["claro","escuro"]) {
             if (tema==="escuro") await p.click("#theme");
             await p.evaluate(() => document.fonts.ready);
@@ -54,6 +58,9 @@ try {
             await p.click('[data-editar=nome]');
             await p.locator("dialog input[name=name]").waitFor();
             await foto("alterar");
+            const campo = await p.locator("dialog input[name=name]").boundingBox();
+            const gaveta = await p.locator("dialog[open]").boundingBox();
+            assert.ok(campo.x - gaveta.x >= 16, "Gaveta sem respiro lateral");
             await p.keyboard.press("Escape");
             await p.locator("dialog[open]").waitFor({state:"hidden"});
             await p.click('[data-editar=aparelhos]');
@@ -72,12 +79,19 @@ try {
         await p.locator(".saldoHero").waitFor();
         for (const tema of ["escuro","claro"]) {
             if (tema==="claro") await p.click("#theme");
-            const foto = nome => p.screenshot({path:pasta+"/"+nome+"-"+width+"-"+tema+".png"});
+            const foto = async nome => {
+                // Espera a troca de tema e a entrada da folha e da gaveta terminarem.
+                await p.evaluate(() => Promise.allSettled(document.getAnimations().filter(a => a.effect.getTiming().iterations !== Infinity).map(a => a.finished)));
+                await p.screenshot({path:pasta+"/"+nome+"-"+width+"-"+tema+".png"});
+            };
             await foto("saldo");
             if (width === 390) {
                 await p.getByRole("button",{name:"Mais Ações"}).click();
                 await foto("saldo-mais");
-                await p.keyboard.press("Escape");
+                await p.locator("dialog.odFolha h2", {hasText:"Mais Ações"}).waitFor();
+                assert.equal(await p.locator(".odFolha").getByText("Fechar").count(),0);
+                await p.mouse.click(10, 10);
+                await p.locator("dialog[open]").waitFor({state:"hidden"});
             }
             await p.getByRole("button",{name:"Entradas"}).click();
             assert.equal(await p.getByRole("button",{name:"Entradas"}).getAttribute("aria-pressed"),"true");
@@ -86,6 +100,10 @@ try {
             assert.equal(await p.locator("dialog input[name=amount]").inputValue(),"100");
             await p.getByRole("button",{name:"Continuar",exact:true}).click();
             await p.getByRole("radio",{name:"Pix",exact:true}).waitFor();
+            assert.equal(await p.locator("dialog[open] .gt h2").innerText(),"Depositar");
+            await p.getByText("Etapa 2 de 3, Pagamento").waitFor();
+            const radio = await p.getByRole("radio",{name:"Pix",exact:true}).boundingBox();
+            assert.ok(radio.x - (await p.locator("dialog[open]").boundingBox()).x >= 16, "Gaveta sem respiro lateral");
             await foto("saldo-pagamento");
             await p.getByRole("button",{name:"Gerar Pagamento",exact:true}).click();
             await p.getByText("Pix Copia e Cola").waitFor();

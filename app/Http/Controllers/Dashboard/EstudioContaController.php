@@ -13,6 +13,7 @@ use App\Services\Pagamentos\CarteiraCartoes;
 use App\Services\PricingCatalogService;
 use App\Support\AccountContext;
 use App\Support\Consultas\FranquiaConsumo;
+use App\Support\Documento;
 use App\Support\Planos\NomePlano;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -25,7 +26,7 @@ class EstudioContaController
         abort_unless(EstudioController::liberado(), 403);
         $user = $request->user();
         $membros = $context->account()->members()->with('user:id,name,sobrenome')
-            ->orderByRaw("papel = 'owner' desc")->orderBy('id')->limit(3)->get();
+            ->orderByRaw("papel = 'owner' desc")->orderBy('id')->limit(4)->get();
         $aparelhos = null;
         if (config('session.driver') === 'database') {
             $aparelhos = $this->sessoes($request)
@@ -44,7 +45,7 @@ class EstudioContaController
             'cpf' => $user->cpf, 'telefone' => \App\Support\TelefoneBr::formatar($user->telefone),
             'celular_confirmado' => (bool) $user->telefone_verificado_em,
             'email' => $user->email, 'verificado' => $user->hasVerifiedEmail(),
-            'empresa' => $user->empresa, 'cnpj' => $user->cnpj,
+            'empresa' => $user->empresa, 'cnpj' => Documento::formatar($user->cnpj),
             'whatsapp' => $user->whatsapp_avisos,
             'aparelhos' => $aparelhos,
             'plano' => NomePlano::de($user), 'saldo' => $user->credits,
