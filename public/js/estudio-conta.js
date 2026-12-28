@@ -57,7 +57,7 @@
                     cpf ? "Para mudar, fale com o Suporte." : "") +
                 linha("telefone", "Celular e WhatsApp", esc(p.telefone) || "Sem cadastro", botao("Alterar", "celular")))}
             ${p.empresa || p.cnpj ? bloco("empresa", "Sua Empresa", linha("empresa", "Empresa da Conta", esc(p.empresa || p.cnpj),
-                link("Abrir Ficha", "/app/minha-empresa"), p.cnpj ? "CNPJ " + esc(p.cnpj) : "")) : ""}
+                link("Abrir Ficha", "/app/minha-empresa"), p.cnpj ? `<span class="contaDoc">CNPJ ${esc(p.cnpj)}</span>` : "")) : ""}
             ${bloco("cadeado", "Acesso",
                 linha("email", "E-mail de Acesso", esc(p.email), botao("Trocar", "email")) +
                 linha("chave", "Senha", "••••••••", botao("Trocar", "senha")) +
@@ -73,8 +73,12 @@
                 ${c.limite == null ? "" : `<div class="contaPar">Consultas ${c.diaria ? "de Hoje" : "no Ciclo"}<b>${livres} de ${c.limite} livres</b>
                     <meter min="0" max="${c.limite || 1}" value="${livres}" aria-label="Consultas livres"></meter></div>`}
                 <div class="contaFim">${link("Ver Cotas e Benefícios", "/app/planos?estudio=1")}</div>`)}
-            ${bloco("users", "Equipe", p.equipe.map(m => `<div class="contaPar"><span>${esc(m.nome)}</span>${esc(m.papel)}</div>`).join("") +
-                `<div class="contaFim">${link("Ver Equipe", "/app/perfil/equipe?estudio=1")}</div>`, `<span class="odChip">${p.total}</span>`)}
+            ${bloco("users", "Equipe", `<div class="contaAvatares"><span aria-hidden="true">${p.equipe.map(m => `<b>${esc(iniciais(m.nome))}</b>`).join("")}
+                ${p.total > p.equipe.length ? `<b class="mais">+${p.total - p.equipe.length}</b>` : ""}</span>
+                ${p.total} ${p.total === 1 ? "Pessoa" : "Pessoas"} na Conta</div>` +
+                p.equipe.slice(0, 3).map(m => `<div class="contaPar"><span>${esc(m.nome)}</span>${esc(m.papel)}</div>`).join("") +
+                `<div class="contaFim">${link(p.total === 1 ? "Ver Equipe" : `Ver as ${p.total} Pessoas`, "/app/perfil/equipe?estudio=1")}</div>`,
+                `<span class="odChip">${p.total}</span>`)}
         </div></div>`;
     }
 
@@ -91,6 +95,7 @@
         const [titulo, url, metodo, campos] = opcoes[acao];
         const form = document.createElement("form");
         form.className = "contaForm";
+        form.id = "contaForm";
         const aparelhos = acao === "aparelhos";
         const salvar = !aparelhos || p.aparelhos.some(a => !a.atual);
         form.innerHTML = (aparelhos ? p.aparelhos.map(a => {
@@ -100,16 +105,22 @@
                 <p>${a.atual ? "Este aparelho" : new Date(a.atividade * 1000).toLocaleString("pt-BR")}</p></div>`;
         }).join("") : "") + (salvar ? campos.map(([key, label, type = "text"]) =>
             `<label>${label}<input class="odCampo" type="${type}" name="${key}" value="${esc(p[key] && key !== "email" ? p[key] : "")}"
-             ${key === "sobrenome" ? "" : "required"} ${type === "password" ? 'autocomplete="' + (key === "current_password" ? "current" : "new") + '-password"' : ""}></label>`).join("") +
-            `<button class="odBotao ${aparelhos ? "perigo" : "principal"}">${aparelhos ? "Sair dos Outros" : "Salvar"}</button>` : "") +
+             ${key === "sobrenome" ? "" : "required"} ${type === "password" ? 'autocomplete="' + (key === "current_password" ? "current" : "new") + '-password"' : ""}></label>`).join("") : "") +
             '<div role="status"></div>';
+        // O botão fica no rodapé fixo da gaveta, fora do corpo que rola.
+        let enviar;
+        if (salvar) {
+            enviar = document.createElement("button");
+            enviar.className = "odBotao " + (aparelhos ? "perigo" : "principal");
+            enviar.setAttribute("form", form.id);
+            enviar.textContent = aparelhos ? "Sair dos Outros" : "Salvar";
+        }
         const painel = window.EstudioGaveta;
-        painel.abrir({ titulo, corpo: form, tamanho: "menor" });
+        painel.abrir({ titulo, corpo: form, pe: enviar, tamanho: "menor" });
         form.onsubmit = async e => {
             e.preventDefault();
             const dados = Object.fromEntries(new FormData(form));
             if (["cpf", "celular"].includes(acao)) dados.name = p.name;
-            const enviar = form.querySelector("button");
             enviar.disabled = true;
             try {
                 const resposta = await pedir(url, metodo, dados);
