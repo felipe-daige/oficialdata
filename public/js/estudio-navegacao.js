@@ -3,8 +3,8 @@
     // A folha pode ser criada após a navegação para a tela. Só o puxador
     // captura o gesto, preservando a rolagem da lista de ações.
     document.addEventListener("pointerdown", evento => {
-        const titulo = evento.target.closest("dialog.odFolha[open] > h2");
-        if (!titulo || !evento.isPrimary || evento.button !== 0) return;
+        const titulo = evento.target.closest("dialog.odFolha[open] > h2, .odAcoes[open] header");
+        if (evento.target.closest("button") || !titulo || !evento.isPrimary || evento.button !== 0) return;
         const folha = titulo.parentElement;
         const inicio = evento.clientY;
         titulo.setPointerCapture(evento.pointerId);
@@ -18,7 +18,10 @@
             titulo.removeEventListener("pointerup", terminar);
             titulo.removeEventListener("lostpointercapture", terminar);
             folha.style.removeProperty("translate");
-            if (e.type === "pointerup" && e.clientY - inicio >= 48) folha.close();
+            if (e.type === "pointerup" && e.clientY - inicio >= 48) {
+                if (folha.close) folha.close();
+                else folha.closest("details").open = false;
+            }
         }
         titulo.addEventListener("pointermove", mover);
         titulo.addEventListener("pointerup", terminar);
@@ -43,6 +46,11 @@
         list: "M8 6h13M8 12h13M8 18h13M3 6h1m-1 6h1m-1 6h1",
 
         check: "m4 12 5 5L20 6",
+        alerta: "M12 6v8M12 18v.1",
+        fechar: "m6 6 12 12M18 6 6 18",
+        buscaMais: "M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 1 1 13 0M15.5 15.5l5 5M10.5 8v5M8 10.5h5",
+        baixarFicha: "M13 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v5M14 3v5h5M17.5 15v6M15 18.5l2.5 2.5 2.5-2.5",
+        pastaMais: "M3 18V6a2 2 0 0 1 2-2h4l2.5 3H19a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM12 10.5v6M9 13.5h6",
         cross: "m6 6 12 12M6 18 18 6",
         identidade: "M3 4h18v16H3zM13 9h5m-5 5h5M10 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0M5 16a3 3 0 0 1 6 0",
         registro: "M5 3h14v18H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2M7 3v18M10 8h6m-6 4h5",
@@ -90,6 +98,41 @@
                 el.outerHTML = identidadeEstudio.avatar(chave, "ico");
             else el.innerHTML = window.iconeEstudio(chave);
         }
+    };
+
+    // Mais Ações: a mesma lista abre como caixa no computador e como folha no celular.
+    // Cada item tem titulo, apoio, icone e id (botão) ou href (link).
+    const texto = document.createElement("i");
+    const escapar = valor => { texto.textContent = valor; return texto.innerHTML.replace(/"/g, "&quot;"); };
+    const miolo = ({ icone, titulo, apoio }) => `<span class="odAcaoIcone">${window.iconeEstudio(icone)}</span>
+        <span class="odAcaoTexto"><b>${escapar(titulo)}</b><small>${escapar(apoio)}</small></span>`;
+    window.acoesEstudio = {
+        miolo,
+        montar: (nome, itens) => `<details class="odAcoes"><summary class="odBotao icone" aria-label="Mais Ações">${window.iconeEstudio("more")}</summary>
+            <button type="button" class="odAcoesFundo" data-fechar tabindex="-1" aria-label="Fechar Ações"></button>
+            <div class="odAcoesLista"><header><div><b>Ações</b><small>${escapar(nome)}</small></div>
+                <button type="button" class="odAcoesFechar" data-fechar aria-label="Fechar">${window.iconeEstudio("fechar")}</button></header>
+                ${itens.filter(Boolean).map(item => item.href
+                    ? `<a class="odAcao" href="${escapar(item.href)}">${miolo(item)}</a>`
+                    : `<button type="button" class="odAcao" id="${escapar(item.id)}">${miolo(item)}</button>`).join("")}
+            </div></details>`,
+        // Fecha no X, fora, no Esc e depois da escolha.
+        ligar(lista, signal) {
+            const fechar = () => {
+                lista.open = false;
+                lista.querySelector("summary").focus();
+            };
+            lista.addEventListener("click", ({ target }) => {
+                if (target.closest("[data-fechar]")) fechar();
+                else if (target.closest(".odAcao")) lista.open = false;
+            });
+            document.addEventListener("click", ({ target }) => {
+                if (lista.open && !lista.contains(target)) lista.open = false;
+            }, { signal });
+            document.addEventListener("keydown", ({ key }) => {
+                if (key === "Escape" && lista.open) fechar();
+            }, { signal });
+        },
     };
 })();
 

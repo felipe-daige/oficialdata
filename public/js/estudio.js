@@ -118,33 +118,11 @@
         }
         return fields;
     }
-    function identityBadges(pj, status, obito, interactive = false) {
-        // Na ficha, o que ainda falta é uma ação: contorno, lupa e o nome do dado.
-        const tag = (key, label, tone, missing) => !interactive
-            ? badge(tituloEstudio(label), tone)
-            : missing
-              ? `<button class="pfPill pfCheck" type="button" data-check="${key}" data-falta aria-haspopup="dialog" aria-label="${esc(tituloEstudio(label))}. Consultar ${missing}">${icon("busca")}${missing}</button>`
-              : `<button class="pfPill pfCheck" type="button" data-check="${key}" aria-haspopup="dialog" data-tone="${tone}">${esc(tituloEstudio(label))}</button>`;
-        return (
-            tag("cadastro",
-                status
-                    ? (pj ? "CNPJ " : "CPF ") + status
-                    : "Situação não consultada",
-                !status
-                    ? "gray"
-                    : /^(regular|ativa)$/i.test(status)
-                      ? "green"
-                      : "orange",
-                status ? "" : pj ? "Situação do CNPJ" : "Situação do CPF",
-            ) +
-            (pj
-                ? ""
-                : tag("obito",
-                      obito || "Óbito não informado",
-                      obito === "Óbito registrado" ? "orange" : "gray",
-                      obito ? "" : "Óbito",
-                  ))
-        );
+    function identityBadges(pj, status, obito) {
+        const situacao = badge(tituloEstudio(status ? (pj ? "CNPJ " : "CPF ") + status : "Situação não consultada"),
+            !status ? "gray" : /^(regular|ativa)$/i.test(status) ? "green" : "orange");
+        return pj ? situacao
+            : situacao + badge(tituloEstudio(obito || "Óbito não informado"), obito === "Óbito registrado" ? "orange" : "gray");
     }
     const fmt = (d) =>
         (d || "").length === 11
@@ -765,7 +743,7 @@
         consultarPessoa: workspace.consultarPessoa, abrirResultado, proximoPasso: workspace.proximoPasso,
         $, all, setHeader, api, toast, esc, escapeHtml, displayText, fmt, icon, start, src, normalizeText,
         kind, label, nodeDocument, nodeDocumentLine, nodeAvatar, nodeIcon, contactActions, copyContact, contactText, seenDate, catalogSheet,
-        mark, dateKey, familyEdge, identityFields, identityValue, identityBadges, badge, resultBadge, entries, shortDate, shortSource,
+        mark, dateKey, familyEdge, identityFields, identityValue, badge, resultBadge, entries, shortDate, shortSource,
     };
     let board, profile;
     window.EstudioGaveta.el.addEventListener("estudio:resultado-fechado", ({ detail }) => {

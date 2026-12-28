@@ -199,14 +199,14 @@ async function cenario(width, tema) {
   await p.evaluate(info => sessionStorage.setItem("estudio:lote:test:" + info.id, JSON.stringify({
     ...info, inicio: Date.now() - 20000,
   })), {
-    id: lote.final.consulta_lote_id, titulo: "Onde Encontrar", familia: "localizar", simbolo: "pin",
+    id: lote.final.consulta_lote_id, titulo: "Contatos", familia: "localizar", simbolo: "pin",
     pessoaId: marina.id, fontes: lote.final.rede.alvos[0].fontes.map(f => f.nome),
   });
   await p.reload();
   await p.click('.pil[data-final="true"]');
   await g.locator("[data-consultar-telefone]").first().click();
   await g.locator(".alvoPrincipal:enabled").waitFor();
-  assert.match(await g.locator(".kick").innerText(), /Onde Encontrar/);
+  assert.match(await g.locator(".kick").innerText(), /Contatos/);
   await capturar("02-telefone");
   await fechar();
   await p.goto("http://localhost" + processos + "#processos");

@@ -152,25 +152,25 @@ async function cenario(width) {
         assert.equal(await page.locator(".pfFilters [data-mode=all] span").textContent(),
             await page.locator(".pfMeter progress").getAttribute("max"));
         await page.locator(".pfFilters [data-mode=new]").click();
-        assert.equal(await page.locator(".pfSection:visible .pfRow[data-completed]:visible").count(), 0);
+        assert.equal(await page.locator(".pfSection .pfRow[data-completed]:not([hidden])").count(), 0);
         await page.locator(".pfFilters [data-mode=all]").click();
         if (width === 390) {
-            await page.locator(".vOptions summary").click();
-            await page.locator(".odFolha [id=pfSummaryConsult]").waitFor();
+            await page.locator(".odAcoes summary").click();
+            await page.locator(".odAcoesLista [id=pfSummaryConsult]").waitFor();
             await capturar("01-mais-acoes");
             await page.keyboard.press("Escape");
         }
         await capturar("01-ficha");
 
-        await page.locator('[data-completar="Dívidas e Restrições"]').evaluate(b => b.scrollIntoView({ block: "center" }));
+        await page.locator('[data-completar="dividas"]').evaluate(b => b.scrollIntoView({ block: "center" }));
         await capturar("01-categorias");
         // Completar por categoria: só o que falta, cartório e CND sem região desmarcados.
         const catalogo = new Set(d.catalogosPacote.plano.map(f => f.chave));
         const categorias = page.locator("#pfV4 .pfCategoria:visible");
         const titulos = await categorias.evaluateAll(bs => bs.map(b => b.dataset.completar));
-        assert.ok(titulos.includes("Dívidas e Restrições") && !titulos.includes("Outras Consultas"), titulos.join());
-        const abrirCategoria = async titulo => {
-            await page.locator('[data-completar="' + titulo + '"]').click();
+        assert.ok(titulos.includes("dividas"), titulos.join());
+        const abrirCategoria = async (chave, titulo) => {
+            await page.locator('[data-completar="' + chave + '"]').click();
             await g.locator("#direct").waitFor();
             assert.equal(await g.locator(".gt h2").innerText(), "Completar " + titulo);
             return g.locator(".op[data-fonte]").evaluateAll(bs => bs.map(b => [b.dataset.fonte, b.ariaPressed === "true"]));
@@ -181,15 +181,15 @@ async function cenario(width) {
         };
         const marcar = (...lista) => lista.filter(([chave]) => catalogo.has(chave));
         // A Quod de 21/12 é recente e não volta.
-        if (titulos.includes("Onde Encontrar")) {
-            assert.deepEqual(await abrirCategoria("Onde Encontrar"), marcar(["investigativa_cpf", true]));
+        if (titulos.includes("localizar")) {
+            assert.deepEqual(await abrirCategoria("localizar", "Contatos"), marcar(["investigativa_cpf", true]));
             await fecharCategoria();
         }
-        assert.deepEqual(await abrirCategoria("Patrimônio e Ativos"),
+        assert.deepEqual(await abrirCategoria("bens", "Bens"),
             marcar(["sigef_parcelas", true], ["inpi_marcas_titular", true], [imoveis, false]));
         await fecharCategoria();
-        const dividas = marcar(["pgfn_devedores", true], ["cadin_nacional", true], ["protestos", true], ["credito_score_pf", true]);
-        assert.deepEqual(await abrirCategoria("Dívidas e Restrições"), dividas);
+        const dividas = marcar(["pgfn_devedores", true], ["cadin_nacional", true], ["protestos", true]);
+        assert.deepEqual(await abrirCategoria("dividas", "Dívidas e Protestos"), dividas);
         assert.equal(cotacoes.length, 0);
         await capturar("01-categoria");
         sim.categoria = true;

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
-import { componentes, conferirGaveta, escaparGaveta, justificar } from "./estudio-componentes.mjs";
+import { abrirCategorias, componentes, conferirGaveta, escaparGaveta, justificar } from "./estudio-componentes.mjs";
 import { amostras } from "./estudio-amostras.mjs";
 
 // As amostras são da worktree. Nenhuma rota, nem mesmo a de execução, sai do Playwright.
@@ -167,6 +167,7 @@ async function cenario(width) {
         await page.locator(".pfIdentity h1", { hasText: p.nome.split(" ")[0] }).waitFor();
         await page.locator(".pfOffers[data-loaded]").waitFor({ state: "attached" });
         assert.equal(await page.locator('#pfCheckDialog, #pfV4 a[href*="/app/consultas"]').count(), 0);
+        await abrirCategorias(page);
     };
     const conferir = async (p, marcadas, titulo, tela = "perfil/" + p.id) => {
         await g.locator(marcadas ? "#direct" : ".objetivos").waitFor();
@@ -237,7 +238,7 @@ async function cenario(width) {
         assert.equal(await page.locator("body").evaluate(b => b.classList.contains("dark")), tema === "escuro");
         pista[tema] = await cores(page.locator(".pfHint").first());
         await page.locator("#content").evaluate(el => el.scrollTop = 0);
-        if (await page.locator("#pfSummaryConsult").isHidden()) await page.click(".vOptions summary");
+        if (await page.locator("#pfSummaryConsult").isHidden()) await page.click(".odAcoes summary");
         await page.click("#pfSummaryConsult");
         await g.getByText("Para que é esta investigação?").waitFor();
         assert.match(await g.locator(".kick").innerText(), /Para Marina/);
@@ -248,7 +249,7 @@ async function cenario(width) {
         assert.deepEqual(await g.locator("[data-goal]").evaluateAll(bs => bs.map(b => b.dataset.goal)),
             ["localizar", "bens", "dividas", "vinculos", "processos", "certidoes", "rural"]);
         await g.locator("[data-goal=localizar]").click();
-        await conferir(pf, [quod], "Onde Encontrar");
+        await conferir(pf, [quod], "Contatos");
         await g.locator('[data-a="back"]').click();
         await conferir(pf, null, "Nova Consulta");
         await fechar();
@@ -289,7 +290,7 @@ async function cenario(width) {
     assert.equal(pedidos.length, 0);
 
     await abrir(pj);
-    if (await page.locator("#pfSummaryConsult").isHidden()) await page.click(".vOptions summary");
+    if (await page.locator("#pfSummaryConsult").isHidden()) await page.click(".odAcoes summary");
     await page.click("#pfSummaryConsult");
     await g.getByRole("button", { name: /^Outro/ }).click();
     await conferir(pj, null, "Nova Consulta");
@@ -310,7 +311,7 @@ async function cenario(width) {
     await conferir(pj, tjsp, "Processos");
     await fechar();
     // Completar a categoria: a CND já vem marcada com a região do endereço da ficha.
-    await page.locator('[data-completar="Regularidade Fiscal e Trabalhista"]').click();
+    await page.locator('[data-completar="certidoes"]').click();
     await g.locator("#direct").waitFor();
     for (const fonte of regional) assert.equal(await g.locator(`.op[data-fonte=${fonte}]`).getAttribute("aria-pressed"), "true", fonte);
     assert.equal(await g.locator("#alvo-0-uf").inputValue(), "RJ");
@@ -400,7 +401,7 @@ async function cenario(width) {
     await page.click("[data-view='3']");
     await page.fill("#pfNote", "Rascunho sem salvar");
     await page.click("[data-view='0']");
-    assert.equal(await page.locator(".pfIndex button span").first().textContent(), "0/1");
+    assert.equal(await page.locator("[data-categoria=localizar] .pfSectionCount").textContent(), "0 de 1");
     await page.click('[data-check="quod"]');
     await conferir(pf, [quod], "Cadastro Quod");
     sim.valor = 7.25;
@@ -432,9 +433,7 @@ async function cenario(width) {
     const idQuod = dados.lotes.localizar.final.consulta_lote_id;
     assert.deepEqual(detalhes, [dividas.final.consulta_lote_id, idQuod]);
     await fechar();
-    // No celular o índice lateral fica oculto, mas o contador geral continua visível.
-    await page.waitForFunction(() => document.querySelector(".pfIndex button span")?.textContent === "1/1");
-    assert.ok(await page.locator(".pfIndex button span").first().evaluate(el => el.classList.contains("pfComplete")));
+    await page.waitForFunction(() => document.querySelector("[data-categoria=localizar] .pfSectionCount")?.textContent === "1 de 1");
     assert.equal(await page.locator(".pfMeter b").innerText(), "1 de 22");
     assert.equal(await page.locator("#content").evaluate(el => el.scrollTop), top);
     assert.equal(await page.locator("#pfNote").inputValue(), "Rascunho sem salvar");
@@ -590,7 +589,7 @@ async function cenario(width) {
         await fechar();
         // Nova Consulta espera na mesma largura e com o mesmo cabeçalho em que chega.
         await voltarDeOutraAba();
-        if (await page.locator("#pfSummaryConsult").isHidden()) await page.click(".vOptions summary");
+        if (await page.locator("#pfSummaryConsult").isHidden()) await page.click(".odAcoes summary");
         await page.click("#pfSummaryConsult");
         await esqueleto.waitFor();
         const caixas = () => g.evaluate(el => [el.offsetWidth, el.querySelector(".gt").offsetHeight, el.querySelector("h2").offsetTop, el.querySelector(".selo").offsetWidth]);

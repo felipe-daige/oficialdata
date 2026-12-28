@@ -51,7 +51,7 @@ completo.logos = {
 const SEM_ORGAO = ["localizar", "acompanhar", "novo"];
 const FORNECEDOR = /quod|sollos|serasa|boa ?vista|infosimples|bigdata|assertiva|directdata/i;
 const vazio = { casos: [], voltar: [], mudancas: [], atalhos: { ...completo.atalhos, checagem: null }, logos: completo.logos };
-const familias = [["localizar", "Onde Encontrar"], ["bens", "Bens"], ["dividas", "Dívidas e Protestos"],
+const familias = [["localizar", "Contatos"], ["bens", "Bens"], ["dividas", "Dívidas e Protestos"],
     ["vinculos", "Vínculos"], ["processos", "Processos"], ["certidoes", "Certidões"], ["rural", "Imóvel Rural"]];
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || "/usr/bin/chromium" });

@@ -102,7 +102,7 @@ async function cenario(width, falhaNacional = false) {
     // sem envio nem fim de lote, o acervo avisa a mudança.
     const mudou = () => page.evaluate(() => window.estudioAcervo.alvos.alterou());
     const abrir = async () => {
-        if (await page.locator("#pfSummaryConsult").isHidden()) await page.click(".vOptions summary");
+        if (await page.locator("#pfSummaryConsult").isHidden()) await page.click(".odAcoes summary");
         await page.click("#pfSummaryConsult");
         await g.getByText("Para que é esta investigação?").waitFor();
     };
@@ -225,7 +225,7 @@ async function cenario(width, falhaNacional = false) {
         };
         const divida = page.locator('.pfRow[data-preset="protestos"] .offerPrice');
         await selecionarCaso(7);
-        if (await page.locator("#pfSummaryConsult").isHidden()) await page.click(".vOptions summary");
+        if (await page.locator("#pfSummaryConsult").isHidden()) await page.click(".odAcoes summary");
         await page.click("#pfSummaryConsult");
         await marcadas("bens", "dividas", "credito");
         await conferir(0, pacote);
@@ -260,7 +260,7 @@ async function cenario(width, falhaNacional = false) {
         await fechar();
 
         await selecionarCaso(8);
-        if (await page.locator("#pfSummaryConsult").isHidden()) await page.click(".vOptions summary");
+        if (await page.locator("#pfSummaryConsult").isHidden()) await page.click(".odAcoes summary");
         await page.click("#pfSummaryConsult");
         await marcadas();
         assert.equal(await motivo(3).getAttribute("aria-pressed"), "true");
@@ -332,7 +332,7 @@ async function cenario(width, falhaNacional = false) {
         // A empresa não exige nascimento, não tem UF e usa o score de CNPJ.
         await page.goto("http://localhost" + base + "#perfil/" + pj.id);
         await page.locator(".pfIdentity h1", { hasText: "Horizonte" }).waitFor();
-        if (await page.locator("#pfSummaryConsult").isHidden()) await page.click(".vOptions summary");
+        if (await page.locator("#pfSummaryConsult").isHidden()) await page.click(".odAcoes summary");
         await page.click("#pfSummaryConsult");
         await marcadas("certidoes", "processos", "dividas", "credito");
         await g.locator("#sendOrder:enabled").waitFor();
