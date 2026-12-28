@@ -37,6 +37,7 @@ No celular o `x-modal-painel` é folha na largura toda. O componente só aceita 
 | Movimento | `--mov-rapido` 120 ms para toque, `--mov-medio` 200 ms para seleção, `--mov-lento` 280 ms para entrada, `--mov-saida` 180 ms e `--mov-curva`. Durações zeradas com movimento reduzido. |
 
 - [x] 27/12/2026 | Início, Casos, Resumo, Consultas, Processos, gavetas e Admin novo adotam a família od nos controles de ação e seleção.
+- [x] 28/12/2026 | Topo dos painéis no celular: o principal com `.principalEmbaixo` (Monitoramento e Planos) desce para a barra fixa de baixo, a busca sai do topo, o título fica inteiro e o painel reserva o espaço do botão no fim. O esqueleto repete as medidas da tela pronta: título do serviço de Consultas com 16 px e o círculo de concluir do Início com as classes do botão real (`odBotao icone`).
 
 ## Minha Conta no Estúdio
 

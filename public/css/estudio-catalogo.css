@@ -2626,7 +2626,7 @@ od-paginacao { --blue: var(--link, var(--accent)); --edge: var(--pauta, var(--bo
   /* A descrição fixa de cada destaque mede a quebra de linha sem aparecer. */
   .es-servico .es-texto {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: calc(15px * 1.28) auto;
+    grid-template-rows: calc(16px * 1.28) auto;
     line-height: 1.28;
     align-items: center;
     gap: 0;

@@ -103,7 +103,7 @@
         };
     }
     function monitoramento(n) {
-        const botao = '<a class="odBotao principal acompanhar">' + icone("plus") + 'Acompanhar Pessoa ou Empresa</a>';
+        const botao = '<a class="odBotao principal principalEmbaixo">' + icone("plus") + 'Acompanhar Pessoa ou Empresa</a>';
         const indicadores = ["Acompanhando", "Por Mês", "Limite do Mês"].map((texto, i) => {
             const tag = i === 2 ? "button" : "div";
             return `<${tag}><span class="ico" data-icon="${["users", "wallet", "calendar"][i]}"></span>
@@ -177,7 +177,7 @@
                 <ul>${itens.map(beneficio).join("")}</ul><a class="odBotao"><span>${barra(100)}</span></a></article>`;
         });
         return {
-            actions: '<a class="odBotao principal">Assinatura</a>',
+            actions: '<a class="odBotao principal principalEmbaixo">Assinatura</a>',
             intro: resumo(`Plano atual <b>${barra(101)}</b>`),
             conteudo: `<div class="studioPlans">${cartoes}</div>`,
         };
