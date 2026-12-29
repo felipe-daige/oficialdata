@@ -126,9 +126,7 @@ p {
     color: var(--icone);
 }
 .documents .ico,
-.drawer-head .ico,
-body .odAvatar[data-avatar],
-body.dark .odAvatar[data-avatar] {
+.drawer-head .ico {
     color: var(--icone-bloco);
     background: var(--icone-bloco-fundo);
 }

@@ -42,7 +42,7 @@
     color: var(--ink);
 }
 .contaBloco h2 .odChip { margin-left: auto; }
-.contaBloco i, .contaPessoa > b {
+.contaBloco i {
     background: var(--icone-bloco-fundo);
     color: var(--icone-bloco);
     border-radius: 10px;
@@ -54,7 +54,6 @@
 }
 .contaStudio svg { width: 19px; height: 19px; }
 .contaPessoa { padding-block: 20px; gap: 18px; }
-.contaPessoa > b { width: 56px; height: 56px; font-size: 20px; }
 .contaPessoa h2 { font-size: 22px; padding: 0; min-height: 0; }
 .contaSelos { padding: 10px 0 0; gap: 8px; }
 .contaSelos .odChip, .contaSelo { color: var(--icone-bloco); background: var(--icone-bloco-fundo); }
@@ -75,8 +74,8 @@
 .contaDoc { white-space: nowrap; }
 .contaAvatares { display: flex; align-items: center; gap: 12px; padding: 16px 22px; border-top: 1px solid var(--edge); }
 .contaAvatares > span { display: flex; flex: none; }
-.contaAvatares b { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--paper); background: var(--icone-bloco-fundo); color: var(--icone-bloco); font-size: 14px; }
-.contaAvatares b + b { margin-left: -8px; }
+.contaAvatares .odAvatar { box-shadow: 0 0 0 2px var(--paper); }
+.contaAvatares .odAvatar + .odAvatar { margin-left: -8px; }
 .contaAvatares .mais { background: var(--icone-fundo); color: var(--sub); }
 .gaveta .corpo > .contaForm { padding: 4px 20px 20px; }
 .contaForm label { gap: 6px; margin: 0; font-weight: 600; }

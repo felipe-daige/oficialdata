@@ -107,10 +107,6 @@
     height: 40px;
     border-radius: 50%;
 }
-#odstudio .avatar {
-    width: 42px;
-    height: 42px;
-}
 #odstudio .violet {
     background: light-dark(#f0ebff, #382b51);
     color: light-dark(#7146b4, #d4bcff);
@@ -487,10 +483,6 @@
 }
 #odstudio .drawer .line b {
     font-size: 16px;
-}
-#odstudio .drawer .avatar {
-    width: 38px;
-    height: 38px;
 }
 #odstudio .acoesAcervo {
     display: flex;
@@ -1150,7 +1142,7 @@ body.acervo #odstudio {
 }
 
 /* Pessoas: campo único, Sua Empresa no topo e cartões de altura fixa (desenho PessoasDepois e PessoasCelular). */
-#odstudio .pessoasPagina { --pessoa-avatar: 44px; display: grid; min-width: 0; gap: 18px; padding-block: 4px 24px; }
+#odstudio .pessoasPagina { display: grid; min-width: 0; gap: 18px; padding-block: 4px 24px; }
 /* A espera ocupa as mesmas linhas de texto do cartão pronto. */
 #odstudio .es-pessoa :is(.pessoaIdentidade, .pessoaAchados) > :is(b, .sub) { display: flex; align-items: center; height: 1lh; }
 #odstudio .pessoasPagina .odChip { display: inline-flex; height: auto; min-width: 0; white-space: nowrap; }
@@ -1197,8 +1189,6 @@ body.acervo #odstudio {
 }
 #odstudio .pessoaCartaoTopo { display: flex; align-items: center; gap: 12px; min-width: 0; }
 #odstudio .pessoaAvatar { position: relative; flex: none; display: grid; }
-#odstudio .pessoaAvatar .avatar, #odstudio .pessoaConvite > .avatar { width: 44px; height: 44px; border-radius: 12px; }
-#odstudio .pessoaAvatar .avatar svg { width: 20px; height: 20px; }
 #odstudio .pessoaIdentidade { display: flex; flex: 1; flex-direction: column; min-width: 0; line-height: 1.3; }
 #odstudio .pessoaIdentidade b {
     min-width: 0; overflow: hidden; color: var(--ink); font-size: 17px; font-weight: 600;
@@ -1261,8 +1251,6 @@ body.acervo #odstudio {
     display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px; padding: 20px 22px;
 }
 #odstudio .pessoaPropria .pessoaCartaoTopo { flex: 1 1 320px; }
-#odstudio .pessoaPropria .pessoaAvatar .avatar { width: 56px; height: 56px; border-radius: 14px; }
-#odstudio .pessoaPropria .pessoaAvatar .avatar svg { width: 24px; height: 24px; }
 #odstudio .pessoaPropria .pessoaIdentidade { gap: 2px; }
 #odstudio .pessoaPropria .pessoaSelo { align-self: flex-start; min-height: 26px; margin-bottom: 4px; padding: 0 8px; color: var(--ink); }
 #odstudio .pessoaPropria .pessoaSelo svg { color: var(--icone); }
@@ -1295,10 +1283,8 @@ body.acervo #odstudio {
     #odstudio .pessoasTitulo .sub { display: none; }
     #odstudio .pessoasGrade { grid-template-columns: minmax(0, 1fr); gap: 10px; }
     #odstudio .pessoasPagina :is(.pessoaCartao, .pessoaPropria, .pessoaConvite) { border-radius: 14px; }
-    #odstudio .pessoasPagina { --pessoa-avatar: 40px; }
     #odstudio .pessoaCartao > :is(.pessoaCorpo, .es-pessoa) { gap: 10px; padding: 14px 14px 0; }
     #odstudio .pessoaCartaoTopo { gap: 10px; }
-    #odstudio .pessoaAvatar .avatar { width: 40px; height: 40px; }
     #odstudio .pessoaIdentidade b { font-size: 16px; }
     #odstudio .pessoaCartao .pessoaNovidade, #odstudio .pessoaIr { display: none; }
     #odstudio .pessoaBolha, #odstudio .pessoaChevron { display: grid; }
@@ -1311,7 +1297,6 @@ body.acervo #odstudio {
     #odstudio .pessoaRodape { min-height: 46px; margin-top: 4px; padding: 0 14px; }
     #odstudio .pessoaPropria { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 12px; padding: 16px; }
     #odstudio .pessoaPropria .pessoaCartaoTopo { flex: none; }
-    #odstudio .pessoaPropria .pessoaAvatar .avatar { width: 48px; height: 48px; }
     #odstudio .pessoaPropria dl { flex: none; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; }
     #odstudio .pessoaPropria dl > div { padding-left: 10px; }
     #odstudio .pessoaPropriaFim { flex-direction: row; align-items: center; padding-top: 10px; border-top: 1px solid var(--dot); }
@@ -1366,8 +1351,6 @@ body.acervo #odstudio {
 #odstudio .ligados .odLinhaDados { display: block; color: var(--sub); font-size: 14px; font-weight: 400; line-height: 20px; }
 #odstudio .ligados .odLinhaMeta { align-self: center; white-space: nowrap; font-size: 14px; color: var(--sub); }
 #odstudio .ligados .odChip { height: 28px; font-size: 14px; padding: 0 8px; color: var(--ink); background: var(--icone-fundo); }
-#odstudio .ligados .avatar { width: 36px; height: 36px; border-radius: 10px; }
-#odstudio .ligados .avatar svg { width: 18px; height: 18px; }
 #odstudio .ligados .odLink { width: 100%; color: var(--blue); border-radius: 0; border: 0; border-top: 1px solid var(--edge); min-height: 44px; }
 @media (max-width: 520px) {
     #odstudio .ligados details { padding-inline: 10px; }

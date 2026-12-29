@@ -12,7 +12,7 @@ function boardView(espera) {
          () => `<div class="surface stack pad">${esProcessos.barra("80%")}${esProcessos.barra("60%")}</div>`)}</div>`
      : '<div id="world"></div>'}</div>
  <div class="tools top">${view.prev != null ? ib("back", "Voltar", "back()") : ""}<button type="button" class="boardName" title="Quadros da carteira" aria-label="Quadros da Carteira" aria-haspopup="dialog" onclick="boardPicker()">${i("map")}<span>${espera ? esProcessos.barra(140) : esc(groupTitle(sectionData.groups[0]))}</span>${i("down")}</button><button type="button" aria-label="Lista" title="Lista" onclick="boardPicker(true)">${i("list")}<span>Lista</span></button></div>
- <div id="graphPager" class="tools graphPager" hidden></div><div class="tools bottom">${ib("minus", "Diminuir zoom", "zoomBoard(-.1)")}<span id="scale"></span>${ib("plus", "Aumentar zoom", "zoomBoard(.1)")}${ib("expandir", "Enquadrar", "fitGraph()")}${ib("organizar", "Organizar quadro", "arrange(true)")}</div>
+ <div id="graphPager" class="tools graphPager" hidden></div><div class="tools bottom">${ib("minus", "Diminuir Zoom", "zoomBoard(-.1)")}<span id="scale"></span>${ib("plus", "Aumentar Zoom", "zoomBoard(.1)")}${ib("expandir", "Enquadrar", "fitGraph()")}${ib("organizar", "Organizar Quadro", "arrange(true)")}</div>
  <div class="tools legend">${i("map")} Arraste para organizar</div></div></div>`;
 }
 const graphMemory = new Map();

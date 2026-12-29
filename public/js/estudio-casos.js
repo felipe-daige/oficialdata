@@ -81,16 +81,6 @@ window.estudioCasos = function ({
         return `<div class="casoIdentidade">${pessoa}${maisPessoas(caso)}</div>`;
     }
 
-    function quando(data) {
-        const minutos = Math.floor((Date.now() - Date.parse(data)) / 60000);
-        if (!Number.isFinite(minutos)) return "";
-        if (minutos < 1) return "agora";
-        if (minutos < 60) return `há ${minutos} min`;
-        if (minutos < 1440) return `há ${Math.floor(minutos / 60)} h`;
-        const dias = Math.floor(minutos / 1440);
-        return `há ${dias} ${dias === 1 ? "dia" : "dias"}`;
-    }
-
     // O ícone da família da fonte, o mesmo do quadradinho. Veículo leva o carro.
     function iconeAchado(caso, dado, tipo) {
         if (caso.placa || /veicul/.test(dado.chave || "")) return icon("car");
@@ -120,7 +110,7 @@ window.estudioCasos = function ({
         const valor = esc(moedaEstudio.semQuebra(texto(dado.valor)));
         return `<div class="casoAchado"><span class="casoAchadoIcone" aria-hidden="true">${iconeAchado(caso, dado, tipo)}</span>
             <div class="casoAchadoTexto"><span>${rotulo(dado.rotulo)}</span><b title="${valor}">${valor}</b>
-            <time datetime="${esc(dado.data)}" title="${day(dado.data)}">${quando(dado.data)}</time></div></div>`;
+            <time datetime="${esc(dado.data)}" title="${esc(dataEstudio.quando(dado.data))}">${dataEstudio.quando(dado.data, true)}</time></div></div>`;
     }
 
     // falta é a primeira família sem consulta, na ordem dos quadradinhos.
@@ -287,7 +277,7 @@ window.estudioCasos = function ({
         if (!ultimaQuantidade) return vazioEstudio.espera(true, true);
         const texto = (...larguras) => `<div class="es-texto">${larguras.map(l => barra(l)).join("")}</div>`;
         return tabela(repetir(ultimaQuantidade, i => `<tr aria-hidden="true">
-            <th>${linhaEsqueleto(caixa(40, 40, 10) + texto(i % 2 ? "76%" : "92%", "66%"), "casoIdentidade")}</th>
+            <th>${linhaEsqueleto(caixa(40, 40, 20) + texto(i % 2 ? "76%" : "92%", "66%"), "casoIdentidade")}</th>
             <td><div class="casoFontes">${repetir(goals.length, () => caixa("100%", "var(--lado-fonte)", 7))}</div></td>
             <td><div class="casoAchado">${caixa(28, 28, 8)}${texto("54%", i % 2 ? "96%" : "82%", "38%")}</div></td>
             <td>${texto("86%", "62%")}</td>

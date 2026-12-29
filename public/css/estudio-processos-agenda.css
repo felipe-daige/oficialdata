@@ -538,10 +538,6 @@
         border-top: 1px solid var(--edge);
         padding-top: 7px;
     }
-    .sideDay .empt {
-        padding: 10px 0;
-        gap: 7px;
-    }
     .scheduleListPanel,
     .weekView,
     .weekDesktop {

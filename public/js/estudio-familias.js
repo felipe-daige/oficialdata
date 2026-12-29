@@ -157,7 +157,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     if (!item || item.ate <= Date.now()) {
       item = { ate: Date.now() + VALIDADE, promessa: ler() };
       guardadas.set(chave, item);
-      // Uma falha não fica guardada. Tentar Novamente lê de novo.
+      // Uma falha não fica guardada. Tentar de Novo lê de novo.
       item.promessa.catch(() => { if (guardadas.get(chave) === item) guardadas.delete(chave); });
     }
     // Cada gaveta recebe a sua cópia.

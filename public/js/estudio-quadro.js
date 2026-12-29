@@ -123,8 +123,7 @@ export function createBoard({
     }
     function initials(n) {
         if (n.raiz_provisoria || !isPerson(n)) return icon(kind(n));
-        const words = (label(n).match(/\p{L}+/gu) || []).filter((s, i) => !i || !/^(da|das|de|do|dos|e)$/i.test(s));
-        return words.length ? esc((words[0][0] + (words[1]?.[0] || words[0][1] || "")).toUpperCase()) : icon(kind(n));
+        return identidadeEstudio.letras(label(n), isCompany(n) ? "PJ" : "PF", "qInitials");
     }
     function documentOf(n) {
         const doc = nodeDocument(n);
@@ -135,7 +134,7 @@ export function createBoard({
         const doc = documentOf(n);
         const caption = n.raiz_provisoria ? "Identificação Pendente" : n.id === active.rede.raiz ? "Investigada" : "Pessoa do Caso";
         return `<button class="qPerson ${main ? "root" : "qOther"}" data-person="${esc(n.id)}" title="${esc(name)}">
-            <span class="qInitials" aria-hidden="true">${initials(n)}</span><span>${main ? `<span>${caption}</span>` : ""}
+            ${initials(n)}<span>${main ? `<span>${caption}</span>` : ""}
             <strong>${esc(name)}</strong>${doc ? `<span class="nodeDoc">${esc(doc)}</span>` : ""}</span></button>`;
     }
     const chip = (text, tone = "", glyph = "") => text
@@ -370,7 +369,7 @@ export function createBoard({
             <span class="qMore">${barra(i % 2 ? 128 : 156)}</span></div>`).join("");
         cabecalho(id, "Quadro");
         el.innerHTML = moldura(id, "", `<svg aria-hidden="true">${ligacoes}</svg>
-            <div class="qPerson root" data-id="" style="left:340px;top:188px"><span class="qInitials">${icon("rede")}</span>
+            <div class="qPerson root" data-id="" style="left:340px;top:188px"><span class="odAvatar qInitials" data-avatar="PJ">${icon("rede")}</span>
             <span>${barra(82)}${barra(138, 18)}${barra(116)}</span></div>${cartoes}`);
         for (const c of [$("#notes"), $("#add"), el.querySelector(".qBar")]) c.inert = true;
         $("#qMissingCount").style.visibility = "hidden";
@@ -994,7 +993,7 @@ export function createBoard({
     const personFooter = () => `<button class="odBotao" data-note>${icon("note")}Anotar</button>${profileLink()}`;
     function failure(sheet, error, retry) {
         if (!sheet.isConnected || error.name === "AbortError") return;
-        sheet.innerHTML = `<p class="notice" role="alert">${esc(error.message)}</p><button class="link">Tentar Novamente</button>`;
+        sheet.innerHTML = `<p class="notice" role="alert">${esc(error.message)}</p><button class="link">Tentar de Novo</button>`;
         sheet.querySelector("button").onclick = retry;
     }
     async function readPerson(id) {
@@ -1157,7 +1156,7 @@ export function createBoard({
                 <h3>De Onde Veio</h3><div class="qRows">
                 ${participants.map(n => {
                     const facts = edges(meio).filter(e => other(e, meio)?.id === n.id);
-                    return `<button class="qRow" data-person="${esc(n.id)}"><span class="qInitials">${initials(n)}</span>
+                    return `<button class="qRow" data-person="${esc(n.id)}">${initials(n)}
                     <span class="grow"><strong>${esc(valueOf(n))}</strong>${facts.map(sourceInfo).join("") || "<small>Neste Quadro</small>"}</span>${icon("arrow")}</button>`;
                 }).join("")}
                 ${external.map(o => `<a class="qRow" href="#caso/${Number(o.id)}"><span class="qIcon">${icon("rede")}</span><span class="grow">

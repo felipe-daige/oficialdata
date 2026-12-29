@@ -90,7 +90,7 @@ try {
         assert.equal(await painel.locator(".alca").isVisible(), celular);
         for (const [aba, conteudo] of [
             ["Docs", ".documentLink"], ["Notas", "h2:has-text('Anotações')"],
-            ["Prazos", "h2:has-text('Prazos e agenda')"], ["Ficha", ".fieldPair"], ["Trilha", ".eventItem"],
+            ["Prazos", "h2:has-text('Prazos e Agenda')"], ["Ficha", ".fieldPair"], ["Trilha", ".eventItem"],
         ]) {
             await abas.getByRole("button", { name: aba, exact: true }).click();
             await painel.locator("#sheet " + conteudo).first().waitFor();
@@ -215,9 +215,9 @@ try {
             assert.match(await page.textContent(".greeting p"), /movimentações não lidas/);
             if (process.env.ESTUDIO_CAPTURAS)
                 await page.screenshot({ path: `${process.env.ESTUDIO_CAPTURAS}/processos-${width}-${theme}.png` });
-            await click('#studioActions [aria-label="Buscar processos"]');
+            await click('#studioActions [aria-label="Buscar Processos"]');
             await page.locator(".searchBox").waitFor();
-            assert.equal(await page.innerText("#studioHeading h1"), "Buscar processos");
+            assert.equal(await page.innerText("#studioHeading h1"), "Buscar Processos");
             assert.equal(await page.locator("#studioActions button").count(), 0);
             await click("#studioHeading .studioBack");
             await fit(".overview");
@@ -235,7 +235,7 @@ try {
                 await click(".casePages button[title='Opções do Processo']");
                 await click("dialog.painelProcessos[open] button:has-text('Ver no quadro investigativo')");
             } else {
-                await click(".casePages button[title='Ver no quadro']");
+                await click(".casePages button[title='Ver no Quadro']");
             }
             await click(".board .painelQuadro[open] .fullTrail");
             await page.locator(".eventItem").first().waitFor();
@@ -386,10 +386,10 @@ try {
 
     // O formulário substitui o painel. Ao cancelar, a aba e o processo continuam selecionados.
     await click(".abasProcesso [data-aba=notes]");
-    await click("#sheet button:has-text('Nova anotação')");
+    await click("#sheet button:has-text('Nova Anotação')");
     const voltar = await acaoModo("Registrar", "Nova Anotação", "Cancelar");
     await voltar.click();
-    await page.locator("#sheet button:has-text('Nova anotação')").waitFor();
+    await page.locator("#sheet button:has-text('Nova Anotação')").waitFor();
     assert.equal(await page.locator(".abasProcesso [aria-pressed=true]").innerText(), "Notas");
     assert.ok(page.url().endsWith("#quadro/50"));
     await click("#world [data-node='51']");
@@ -570,7 +570,7 @@ try {
     await page.goto("http://localhost" + path + "#trilha/" + selected);
     await page.locator(".eventItem").first().waitFor();
     await click(".detailTabs button:has-text('Anotações')");
-    await click("#content button:has-text('Nova anotação')");
+    await click("#content button:has-text('Nova Anotação')");
     const salvar = await acaoModo("Registrar", "Nova Anotação", "Salvar Anotação");
     assert.ok(await salvar.evaluate(b => b.form?.elements.text === document.activeElement));
     const texto = "Nota vinculada ao processo correto";
@@ -590,12 +590,12 @@ try {
     await page.locator(".sideCase .briefNote").waitFor();
     assert.match(await page.locator(".sideCase .briefNote").innerText(), /Nota vinculada ao processo correto/);
     await click(".detailTabs button:has-text('Anotações')");
-    await click(".noteBlock [title='Excluir anotação']");
+    await click(".noteBlock [title='Excluir Anotação']");
     const cancelar = await acaoModo("Registrar", "Excluir Anotação?", "Cancelar");
     await cancelar.click();
     await aguardarFechamento();
     assert.equal(data.notes.length, 21);
-    await click(".noteBlock [title='Excluir anotação']");
+    await click(".noteBlock [title='Excluir Anotação']");
     await click("dialog.painelProcessos[open] button.odBotao.perigo");
     await page.waitForFunction(() => document.querySelectorAll(".noteBlock").length === 20);
     assert.equal(data.notes.some((n) => n.id === 1), false);

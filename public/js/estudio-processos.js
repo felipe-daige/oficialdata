@@ -41,7 +41,7 @@ function monthShift(s, n) {
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 const dayOf = (s) => weekdays[dateOf(s).getDay()];
 const mn = (s) => months[dateOf(s).getMonth()];
-const short = (s) => `${s.slice(-2)} ${mn(s).slice(0, 3)}`;
+const short = (s) => `${s.slice(-2)}/${s.slice(5, 7)}`;
 const fullDate = (s) => `${Number(s.slice(-2))} de ${mn(s)} de ${s.slice(0, 4)}`;
 const relative = (s) =>
     s === TODAY
@@ -50,7 +50,7 @@ const relative = (s) =>
           ? "Ontem"
           : s === shift(TODAY, 1)
             ? "Amanhã"
-            : short(s) + (s.slice(0, 4) !== TODAY.slice(0, 4) ? " " + s.slice(0, 4) : "");
+            : short(s) + (s.slice(0, 4) !== TODAY.slice(0, 4) ? "/" + s.slice(0, 4) : "");
 const cash = (n) =>
     n == null ? "Não informado" : moedaEstudio.formatarReais(n);
 const norm = (s) =>
@@ -460,8 +460,8 @@ const btn = (label, cmd, cls = "", ic = "") => {
 const ib = (ic, title, cmd, cls = "") =>
     `<button type="button" class="odBotao icone ib${cls && cls !== "secondary" ? " " + cls : ""}" aria-label="${esc(title)}" title="${esc(title)}" onclick="${esc(cmd)}">${i(ic)}</button>`;
 const chip = (s, color = "", ic = "") => `<span class="chip ${color}">${ic ? i(ic) : ""}${s}</span>`;
-const empty = (text, cmd = "", label = "", ic = "inbox") =>
-    `<div class="empt">${i(ic)}<span>${esc(text)}</span>${cmd ? btn(label, cmd, "textBtn") : ""}</div>`;
+const empty = (titulo, frase = "", { icone = "processos", acao = "", rotulo = "", cria = false } = {}) =>
+    vazioEstudio({ icone, titulo, frase, botao: acao && btn(rotulo, acao, cria ? "principal" : "") });
 const options = (list, value) =>
     list
         .map(
@@ -622,14 +622,14 @@ async function copyText(value) {
     }
 }
 const pages = {
-    home: "Visão geral",
+    home: "Visão Geral",
     inbox: "Movimentações",
     portfolio: "Processos",
     schedule: "Prazos",
     board: "Quadro",
-    search: "Buscar processos",
+    search: "Buscar Processos",
     sources: "OAB e Alertas",
-    case: "Trilha do processo",
+    case: "Trilha do Processo",
 };
 const tabs = { home: "panelView", inbox: "inbox", portfolio: "timeline", schedule: "agenda", board: "map" };
 let view = { key: "home", id: 0 },
@@ -690,7 +690,7 @@ function updateBar() {
         back: detail ? { label: previous && previous.key !== "home" ? viewLabel(previous) : "Processos", run: back } : parent,
         pageTitle: !main.querySelector("h1"),
         actions: view.key === "search" ? "" :
-            `<button type="button" class="odBotao principal" aria-label="Buscar processos" title="Buscar processos" onclick="openSearch()">${i("busca")}<span class="studioSearchLabel">Buscar<span class="studioWide"> processos</span></span></button>`,
+            `<button type="button" class="odBotao principal" aria-label="Buscar Processos" title="Buscar Processos" onclick="openSearch()">${i("busca")}<span class="studioSearchLabel">Buscar<span class="studioWide"> processos</span></span></button>`,
     });
     sections.innerHTML = Object.entries(tabs).map(([chave, icone]) => `<button type="button" class="odAba"
         ${active === chave ? 'aria-current="page"' : ""} onclick="visit('${chave}')">
@@ -741,7 +741,7 @@ function loadResources(screen) {
     return Promise.all(requests);
 }
 const retryBlock = (error, action) =>
-    `<div class="inset errorBox" role="alert"><span>${esc(errorText(error))}</span> ${btn("Tentar novamente", action, "textBtn")}</div>`;
+    `<div class="inset errorBox" role="alert"><span>${esc(errorText(error))}</span> ${btn("Tentar de Novo", action, "textBtn")}</div>`;
 const capacities = { pageCases: 8, pageHome: 4, pageAgenda: 5, pageList: 7 };
 function paging(key, initial = 20) {
     const pagina = (view[key] || 0) + 1;
@@ -856,15 +856,11 @@ function acceptSection(data) {
 }
 let searchDelay;
 // Uma lista que voltou vazia reserva o lugar do aviso e da ação.
-function avisoPendente(acao = true) {
-    const { caixa, barra } = esProcessos;
-    return `<div class="empt" aria-hidden="true">${caixa(26)}<span>${barra(195)}</span>
-        ${acao ? `<button type="button" class="odLink" inert>${barra(86)}</button>` : ""}</div>`;
-}
+const avisoPendente = (acao = true, curta = false) => vazioEstudio.espera(acao, false, curta);
 // Com as linhas do título da última resposta, a reserva repete a linha do
 // compromisso: hora, título, processo e o círculo de concluir.
 function compromissosPendentes(n, linhas = null) {
-    if (!n) return avisoPendente();
+    if (!n) return avisoPendente(true, !!linhas);
     const { repetir, linha, caixa, barra } = esProcessos;
     if (linhas) return repetir(n, j => `<div class="dayTask compact" aria-hidden="true">
         <button type="button" class="taskTime" tabindex="-1">${barra(38)}</button>
@@ -1129,7 +1125,7 @@ function dayTask(t, { shortTitle = false, showDate = false, compact = false } = 
     return `<div class="dayTask ${t.done ? "finished" : ""} ${compact ? "compact" : ""}">
  <button class="taskTime" onclick="taskCard(${t.id})">${showDate ? `<small>${relative(t.date)}</small>` : ""}${t.time || "Sem hora"}</button>
  <button class="taskName cat${t.kind}" onclick="taskCard(${t.id})"><b>${esc(t.title)}</b>${!shortTitle ? `<small>${esc(c.caption)}</small>` : `<small>${categories[t.kind]}, ${esc(people[t.owner])}</small>`}${overdue ? chip("Em atraso", "orange") : ""}</button>
- ${t.auto ? ib("info", "Data do tribunal", `taskCard(${t.id})`, "complete") : ib(t.done ? "dotcheck" : "check", t.done ? "Reabrir compromisso" : "Concluir compromisso", `completeTask(${t.id})`, "complete")}</div>`;
+ ${t.auto ? ib("info", "Data do Tribunal", `taskCard(${t.id})`, "complete") : ib(t.done ? "dotcheck" : "check", t.done ? "Reabrir compromisso" : "Concluir compromisso", `completeTask(${t.id})`, "complete")}</div>`;
 }
 // O Ato de Origem abre no lugar do compromisso. A folha do documento vem
 // com a Trilha, e o esqueleto só é desenhado com ela já carregada.
@@ -1224,12 +1220,8 @@ function editTask(id = null, ci = null, event = null, day = null) {
     if (!payload.total)
         return pop(
             "Novo Compromisso",
-            empty(
-                "Adicione um processo à carteira para vincular um compromisso.",
-                "openSearch()",
-                "Buscar Processos",
-                "busca",
-            ),
+            empty("Nenhum Processo na Carteira", "Adicione um processo para vincular um compromisso.",
+                { acao: "openSearch()", rotulo: "Buscar Processos", cria: true }),
             "comecar",
         );
     const fixed = t?.ci ?? ci;
@@ -1278,7 +1270,7 @@ function caseOptions(root, initial, folder = null) {
             quantidade = items.length;
             choices.innerHTML = items.map((c) =>
                 `<label class="checkline"><input type="checkbox" name="case" value="${c.id}" ${chosen.has(c.id) ? "checked" : ""}><span>${esc(c.caption)}<small>${esc(folderNames(c))}</small></span></label>`
-            ).join("") || empty(search?.value ? "Nenhum processo encontrado." : "Todos os processos já estão nesta pasta.");
+            ).join("") || (search?.value ? empty("Nenhum Processo Encontrado", "", { icone: "busca" }) : empty("Todos os Processos Já Estão Nesta Pasta"));
             button.disabled = !chosen.size;
         } else {
             const select = form.elements.ci;
@@ -1297,7 +1289,7 @@ function caseOptions(root, initial, folder = null) {
         await esProcessos.aguardar(root, read("/carteira", params), {
             nome: "Processos", atual: () => painelProcessos.open && current === turn,
             desenhar() {
-                if (choices) choices.innerHTML = !quantidade ? avisoPendente(false) : repetir(quantidade, () =>
+                if (choices) choices.innerHTML = !quantidade ? avisoPendente(false, true) : repetir(quantidade, () =>
                     linha(caixa(16, 16, 4) + `<span class="es-texto">${barra("70%")}${barra(84, 9)}</span>`, "es-escolha"));
             },
             pronto(data) {
@@ -1345,16 +1337,16 @@ const numPendente = (texto) => `<span class="num">${esProcessos.barra(String(tex
 function focusCard(espera = false) {
     const t = taskRows(overview.next)[0];
     if (!payload.total)
-        return `<div class="focusTask">${agendaArtwork()}<div class="stack"><h2>Comece sua carteira</h2><p>Encontre um processo ou acompanhe uma inscrição da OAB.</p><div class="flex">${btn("Buscar processos", "openSearch()", "onNavy", "busca")}${btn("Cadastrar OAB", "sourceEditor()", "bareNavy")}</div></div></div>`;
+        return `<div class="focusTask">${agendaArtwork()}<div class="stack"><h2>Comece sua carteira</h2><p>Encontre um processo ou acompanhe uma inscrição da OAB.</p><div class="flex">${btn("Buscar Processos", "openSearch()", "onNavy", "busca")}${btn("Cadastrar OAB", "sourceEditor()", "bareNavy")}</div></div></div>`;
     if (!t)
-        return `<div class="focusTask">${agendaArtwork()}<div class="stack"><h2>Agenda em dia</h2><p>Nenhum compromisso em aberto.</p>${btn("Novo compromisso", "editTask()", "onNavy", "plus")}</div></div>`;
+        return `<div class="focusTask">${agendaArtwork()}<div class="stack"><h2>Agenda em dia</h2><p>Nenhum compromisso em aberto.</p>${btn("Novo Compromisso", "editTask()", "onNavy", "plus")}</div></div>`;
     const c = cases[t.ci],
         deadline = t.kind === 0;
     if (espera) {
         const { barra } = esProcessos, [titulo, texto] = formaInicio.foco;
         return `<section class="focusTask">${agendaArtwork()}<div class="stack"><div class="priority">${i("clock")}<span>${barra(146)}</span></div>
  <div><h2>${linhasPendentes(titulo, Math.min(t.title.length, 46) * 0.55 + "em")}</h2><p>${linhasPendentes(texto, "58%")}</p></div>
- <div class="flex">${btn(barra(deadline ? 92 : 112), "", "onNavy")}${btn("Abrir trilha " + i("outward"), "", "bareNavy")}</div></div></section>`;
+ <div class="flex">${btn(barra(deadline ? 92 : 112), "", "onNavy")}${btn("Abrir Trilha " + i("outward"), "", "bareNavy")}</div></div></section>`;
     }
     const hint =
         t.date < TODAY
@@ -1364,7 +1356,7 @@ function focusCard(espera = false) {
               : "Próximo compromisso, " + relative(t.date).toLowerCase();
     return `<section class="focusTask">${agendaArtwork()}<div class="stack"><div class="priority">${i("clock")}${hint}${t.time ? " às " + t.time : ""}</div>
  <div><h2>${esc(t.title)}</h2><p>${esc(c.caption)}, ${esc(c.court)}, ${esc(c.type)}</p></div>
- <div class="flex">${btn(deadline ? "Revisar prazo" : "Ver compromisso", `taskCard(${t.id})`, "onNavy")}${btn("Abrir trilha " + i("outward"), `showCase(${c.id})`, "bareNavy")}</div></div></section>`;
+ <div class="flex">${btn(deadline ? "Revisar prazo" : "Ver compromisso", `taskCard(${t.id})`, "onNavy")}${btn("Abrir Trilha " + i("outward"), `showCase(${c.id})`, "bareNavy")}</div></div></section>`;
 }
 function eventIcon(e) {
     if (e.title.includes("Audiência")) return ico("calendar");
@@ -1372,7 +1364,7 @@ function eventIcon(e) {
     return e.source === "DJEN" ? ico("mailOpen") : ico("doc");
 }
 function noticiasPendentes(n) {
-    if (!n) return avisoPendente(false);
+    if (!n) return avisoPendente(false, true);
     const { barra, repetir } = esProcessos;
     return repetir(n, (j) => {
         const [titulo, texto] = formaInicio.noticias[j] || [];
@@ -1385,7 +1377,7 @@ function todaysNews(espera = false) {
     const newOnes = unreadCount() > 0;
     const rows = payload.feed.items.map((row) => records[idFor(row.process, row.ref)]).filter(Boolean);
     const contagem = !newOnes ? "" : espera ? numPendente(unreadCount()) : countLabel(unreadCount());
-    return `<section class="surface briefing"><div class="between insetHead"><h2>${newOnes ? "Para ler" : "Últimas movimentações"} ${contagem}</h2>${btn("Ver todas " + i("next"), "openInbox()", "textBtn")}</div>
+    return `<section class="surface briefing"><div class="between insetHead"><h2>${newOnes ? "Para ler" : "Últimas movimentações"} ${contagem}</h2>${btn("Ver Todas " + i("next"), "openInbox()", "textBtn")}</div>
  ${
      espera ? noticiasPendentes(Math.min(5, rows.length)) : rows
          .slice(0, 5)
@@ -1394,7 +1386,7 @@ function todaysNews(espera = false) {
  <span class="grow"><b>${esc(e.title)}</b><small>${esc(cases[e.ci].caption)}, ${esc(e.source)}</small></span>
  <span class="briefTime">${relative(e.date)}</span>${i("arrow")}</button>`,
          )
-         .join("") || empty("Nenhum ato disponível.")
+         .join("") || empty("Nenhum Ato Ainda")
  }</section>`;
 }
 // Na espera, os pontos de cada dia são dado e ficam de fora.
@@ -1422,11 +1414,11 @@ function briefAgenda(espera = false) {
     // A paginação curta da agenda reserva o lugar das setas.
     const paginas = espera && overview.total > visiveis ? esProcessos.caixa(smallScreen.matches ? 104 : 96, smallScreen.matches ? 40 : 30) : "";
     return `<section class="surface pad stack dayPeek">
- ${head("Agenda", ib("plus", "Novo compromisso", `editTask(null,null,null,'${day}')`, "secondary"))}
+ ${head("Agenda", ib("plus", "Novo Compromisso", `editTask(null,null,null,'${day}')`, "secondary"))}
  ${weekStrip(day, "pickBriefDay", espera)}
  <div class="between"><b>${relative(day)}, ${short(day)}</b><div class="pageControls" id="dayPager">${paginas}</div></div>
- <div class="dailyList">${espera ? compromissosPendentes(visiveis, formaInicio.compromissos) : ts.map((t) => dayTask(t, { compact: true })).join("") || empty("Dia livre.", "editTask(null,null,null,'" + day + "')", "Adicionar compromisso", "calendar")}</div>
- ${btn("Abrir agenda " + i("next"), `showDay('${day}')`, "textBtn wide")}</section>`;
+ <div class="dailyList">${espera ? compromissosPendentes(visiveis, formaInicio.compromissos) : ts.map((t) => dayTask(t, { compact: true })).join("") || empty("Dia Livre", "", { icone: "tarefa", acao: "editTask(null,null,null,'" + day + "')", rotulo: "Novo Compromisso" })}</div>
+ ${btn("Abrir Agenda " + i("next"), `showDay('${day}')`, "textBtn wide")}</section>`;
 }
 function pendingOAB(espera = false) {
     const c = cases[payload.highlight?.process];
@@ -1434,11 +1426,11 @@ function pendingOAB(espera = false) {
     const [titulo, texto] = formaInicio.destaque;
     if (!c || !payload.highlight.name)
         return box(
-            head("Seus favoritos", btn("Ver carteira", "visit('portfolio')", "textBtn")),
-            !c ? (espera ? avisoPendente(false) : empty("Nenhum favorito."))
+            head("Seus Favoritos", btn("Ver Carteira", "visit('portfolio')", "textBtn")),
+            !c ? (espera ? avisoPendente(false, true) : empty("Nenhum Favorito"))
                 : btn(`<span>${espera ? linhasPendentes(titulo, Math.min(c.caption.length, 40) * 0.5 + "em") : esc(c.caption)}</span>`, `showCase(${c.id})`, "summaryLink", "star"),
         );
-    return `<section class="surface pad stack gap12">${head("Encontrado pela OAB", oabMark())}<div><h3>${espera ? linhasPendentes(titulo, "68%") : esc(c.caption)}</h3><small>${espera ? linhasPendentes(texto, "44%") : esc(payload.highlight.name) + ", " + esc(c.court)}</small></div><p>Acompanhamento individual do tribunal desativado.</p><div class="flex">${btn("Ver processo", `showCase(${c.id})`, "textBtn", "timeline")}${btn("Monitorar", `toggleWatch(${c.id})`, "secondary", "bell")}</div></section>`;
+    return `<section class="surface pad stack gap12">${head("Encontrado pela OAB", oabMark())}<div><h3>${espera ? linhasPendentes(titulo, "68%") : esc(c.caption)}</h3><small>${espera ? linhasPendentes(texto, "44%") : esc(payload.highlight.name) + ", " + esc(c.court)}</small></div><p>Acompanhamento individual do tribunal desativado.</p><div class="flex">${btn("Ver Processo", `showCase(${c.id})`, "textBtn", "timeline")}${btn("Monitorar", `toggleWatch(${c.id})`, "secondary", "bell")}</div></section>`;
 }
 function homeView(espera = false) {
     const n = payload.agenda.days[TODAY]?.open || 0;
@@ -1451,7 +1443,7 @@ function homeView(espera = false) {
     const summary = espera ? frase && linhasPendentes(formaInicio.resumo, Math.min(frase.length * 0.5, 40) + "em") : partes.map(([texto, cmd]) => sub(texto, cmd)).join(", ");
     const total = payload.total.toLocaleString("pt-BR");
     return `<div class="stack roomy overview"><div class="between greeting"><div>${summary ? `<p>${summary}</p>` : ""}</div>
- ${btn("Minha carteira " + (espera ? numPendente(total) : countLabel(total)), "visit('portfolio')", "secondary", "folder")}</div>
+ ${btn("Minha Carteira " + (espera ? numPendente(total) : countLabel(total)), "visit('portfolio')", "secondary", "folder")}</div>
  <div class="homeGrid"><div class="heroSlot">${focusCard(espera)}</div><div class="newsSlot">${todaysNews(espera)}</div><div class="diarySlot">${briefAgenda(espera)}</div><div class="oabSlot">${pendingOAB(espera)}</div></div></div>`;
 }
 // As linhas de Para ler que cabem na caixa, iguais na espera e com os dados.

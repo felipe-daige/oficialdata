@@ -528,7 +528,7 @@ try {
                 await act("fees:0");
                 if (theme === "light") {
                     const painel = await conferirGaveta(p, "Pesquisa Prévia");
-                    const tentar = painel.getByRole("button", { name: /^Tentar Novamente$/i });
+                    const tentar = painel.getByRole("button", { name: /^Tentar de Novo$/i });
                     await tentar.waitFor();
                     assert.ok(await painel.getByRole("alert").isVisible());
                     await tentar.click();
@@ -1701,7 +1701,7 @@ try {
         await federal.getByText("Catálogo não carregado").waitFor();
         assert.deepEqual(await progress(), expected);
         await p.route("**/estudio/catalogo/1", (r) => r.fulfill({ json: catalog }), { times: 1 });
-        await p.locator("#pfOptions").getByRole("button", { name: "Tentar Novamente" }).click();
+        await p.locator("#pfOptions").getByRole("button", { name: "Tentar de Novo" }).click();
         await federal.locator('button[data-consultar=cnd_federal]').waitFor();
         assert.deepEqual(await progress(), expected);
         const alert = (chave, estado = "irregular") => ({

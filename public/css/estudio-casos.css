@@ -170,6 +170,7 @@
     color: var(--icone);
     background: var(--icone-fundo);
 }
+#odstudio .casoAvatar[data-tipo="PF"] { border-radius: 50%; }
 /* Azul suave quando o avatar abre a Ficha. Sem ficha, continua cinza. */
 #odstudio .listaCasos a.casoPessoa .casoAvatar {
     color: var(--icone-bloco);
@@ -177,9 +178,8 @@
     transition: box-shadow var(--mov-rapido);
 }
 #odstudio .casoAvatar[data-iniciais] {
-    font-size: 16px;
+    font-size: 14px;
     font-weight: 700;
-    letter-spacing: .02em;
     line-height: 1;
 }
 #odstudio .casoNovo {

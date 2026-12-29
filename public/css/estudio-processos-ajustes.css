@@ -551,14 +551,6 @@
     .overview .dayPeek .wide {
         padding: 6px 0 0;
     }
-    .overview .dailyList .empt {
-        padding: 4px;
-        gap: 2px;
-        margin: auto;
-    }
-    .overview .briefing .empt {
-        margin: auto;
-    }
     .screen-schedule .pageTitle,
     .screen-portfolio .pageTitle {
         align-items: center;
@@ -600,10 +592,6 @@
         width: 26px;
         height: 26px;
     }
-    .overview .oabSlot .empt {
-        padding-block: 6px;
-        grid-column: 1/-1;
-    }
     .overview .oabSlot .stack {
         padding: 9px 14px;
         gap: 4px 10px;
@@ -629,7 +617,6 @@
     .overview .oabSlot .stack p,
     .overview .focusTask p,
     .overview .dailyList .taskName small,
-    .overview .dailyList .empt > svg,
     .upcomingDays .dayTask:nth-child(3),
     .calendarPage .weekHint,
     .calendarPage .calendarLegend,

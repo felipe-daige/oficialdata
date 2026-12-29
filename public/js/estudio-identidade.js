@@ -26,15 +26,52 @@ globalThis.identidadeEstudio = (() => {
     function avatar(indicacao, classe = "avatar") {
         const id = tipo(indicacao);
         if (!id) return "";
-        // As classes de cada tela controlam somente o tamanho e a posição.
+        // A classe da tela controla somente a posição.
         const layout = /^[a-z][\w-]*$/i.test(classe) ? classe : "avatar";
         return `<span class="${layout} odAvatar" data-avatar="${id}" aria-hidden="true">${icone(id)}</span>`;
+    }
+
+    // Pessoa: primeiro e último nome. Empresa: as duas primeiras palavras, porque a última costuma ser LTDA.
+    function iniciais(nome, indicacao = "PF") {
+        const palavras = (String(nome ?? "").match(/\p{L}+/gu) || []).filter((p, i) => !i || !/^(da|das|de|do|dos|e)$/i.test(p));
+        const duas = tipo(indicacao) === "PJ" ? palavras.slice(0, 2) : [palavras[0], ...palavras.slice(1).slice(-1)];
+        return duas.map(p => p?.[0] ?? "").join("").toUpperCase();
+    }
+
+    // O avatar com as iniciais. Sem nome, fica o ícone do tipo.
+    function letras(nome, indicacao = "PF", classe = "") {
+        const id = tipo(indicacao) || "PF";
+        const texto = iniciais(nome, id);
+        return `<span class="odAvatar${classe && " " + classe}" data-avatar="${id}" aria-hidden="true">${texto || icone(id)}</span>`;
     }
 
     // O traço solto, para desenhos que montam o próprio <svg> (a arte do Início).
     const desenho = (indicacao) => desenhos[tipo(indicacao)] || "";
 
-    return { tipo, icone, avatar, desenho };
+    return { tipo, icone, avatar, iniciais, letras, desenho };
+})();
+
+// Data de documento e prova é inteira (26/12/2026). Lista usa Hoje, Ontem ou dia e mês com a hora.
+globalThis.dataEstudio = (() => {
+    const zona = { timeZone: "America/Sao_Paulo" };
+    const soDia = valor => /^\d{4}-\d{2}-\d{2}$/.test(valor);
+    // Um dia sem hora não pode voltar para a véspera por causa do fuso.
+    const ler = valor => new Date(soDia(valor) ? valor + "T12:00:00-03:00" : valor);
+    const dia = valor => valor ? ler(valor).toLocaleDateString("pt-BR", zona) : "";
+    const hora = valor => ler(valor).toLocaleTimeString("pt-BR", { ...zona, hour: "2-digit", minute: "2-digit" });
+
+    // A forma curta perde a hora e, em outro ano, o dia.
+    function quando(valor, curta = false) {
+        if (!valor || Number.isNaN(ler(valor).getTime())) return "";
+        const data = dia(valor), agora = Date.now();
+        const fim = curta || soDia(valor) ? "" : " às " + hora(valor);
+        if (data === dia(agora)) return "Hoje" + fim;
+        if (data === dia(agora - 864e5)) return "Ontem" + fim;
+        const [d, m, a] = data.split("/");
+        if (a === dia(agora).slice(-4)) return `${d}/${m}${fim}`;
+        return curta ? `${m}/${a}` : data;
+    }
+    return { dia, quando };
 })();
 
 // As nove categorias, na ordem em que aparecem em todo o Estúdio, com o único desenho de cada uma.
@@ -75,18 +112,19 @@ globalThis.vazioEstudio = (() => {
     })[c]);
 
     function conteudo(icone, titulo, frase, botao) {
-        return categoriasEstudio.icone(icone) + `<b>${esc(titulo)}</b><p>${esc(frase)}</p>` + botao;
+        return categoriasEstudio.icone(icone) + `<b>${esc(titulo)}</b>` + (frase ? `<p>${esc(frase)}</p>` : "") + botao;
     }
 
-    function montar({ icone, titulo, frase, botao = "", cartao = false, id = "", oculto = false }) {
-        return `<div class="odVazio${cartao ? " cartao" : ""}"${id ? ` id="${esc(id)}"` : ""}${oculto ? " hidden" : ""}
+    // Sem frase, a tela vazia fica curta e cabe dentro de um cartão ou de uma escolha.
+    function montar({ icone, titulo, frase = "", botao = "", cartao = false, id = "", oculto = false }) {
+        return `<div class="odVazio${cartao ? " cartao" : ""}${frase ? "" : " curta"}"${id ? ` id="${esc(id)}"` : ""}${oculto ? " hidden" : ""}
             ${icone === "falha" ? 'role="alert"' : ""}>${conteudo(icone, titulo, frase, botao)}</div>`;
     }
 
-    montar.espera = (comBotao = true, cartao = false) => {
+    montar.espera = (comBotao = true, cartao = false, curta = false) => {
         const { barra, caixa } = esqueletoEstudio;
-        return `<div class="odVazio${cartao ? " cartao" : ""}" aria-hidden="true">${caixa(40, 38, 11)}
-            <b>${barra(172, 16)}</b><p>${barra(220, 14)}</p>${comBotao ? `<span class="odVazioAcao">${caixa(132, 44, 12)}</span>` : ""}</div>`;
+        return `<div class="odVazio${cartao ? " cartao" : ""}${curta ? " curta" : ""}" aria-hidden="true">${caixa(40, 38, 11)}
+            <b>${barra(172, 16)}</b>${curta ? "" : `<p>${barra(220, 14)}</p>`}${comBotao ? `<span class="odVazioAcao">${caixa(132, 44, 12)}</span>` : ""}</div>`;
     };
 
     if (globalThis.customElements) customElements.define("od-vazio", class extends HTMLElement {

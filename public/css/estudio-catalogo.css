@@ -369,16 +369,6 @@ main {
   margin-top: 1px;
   font-variant-numeric: tabular-nums;
 }
-.surface .odAvatar[data-avatar],
-.surface.dark .odAvatar[data-avatar] {
-  color: var(--icone-bloco);
-  background: var(--icone-bloco-fundo);
-}
-.avatar {
-  width: 38px;
-  height: 38px;
-  flex: none;
-}
 .check {
   display: grid;
   place-items: center;
@@ -704,10 +694,6 @@ textarea {
   }
   .service {
     min-height: 75px;
-  }
-  .mobile .avatar {
-    height: 30px;
-    width: 30px;
   }
   .mini {
     margin: 3px 0;
@@ -1443,7 +1429,6 @@ button.peek:hover,
   letter-spacing: -0.015em;
   overscroll-behavior: contain;
 }
-#drawer .dtop .avatar,
 #drawer .dtop .sign,
 #drawer .dtop .mark {
   width: 50px;
@@ -1880,7 +1865,6 @@ button.peek:hover,
     --pad: 16px;
   }
   #drawer .dtop .sign,
-  #drawer .dtop .avatar,
   #drawer .dtop .mark {
     width: 44px;
     height: 44px;
@@ -2132,8 +2116,7 @@ button.peek:hover,
     padding-right: 10px;
   }
   #drawer .dtop .sign,
-  #drawer .dtop .mark,
-  #drawer .dtop .avatar {
+  #drawer .dtop .mark {
     width: 36px;
     height: 36px;
   }

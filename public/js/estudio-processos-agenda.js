@@ -52,7 +52,7 @@ function calendarGrid(day, espera) {
         start = shift(first, -((dateOf(first).getDay() + 6) % 7));
     const num = Math.round((dateOf(monthShift(first, 1)) - dateOf(start)) / 86400000);
     return `<div class="stack"><div class="surface calendarBox">
- <div class="calendarHead between"><h2>${monthsDay(day)}</h2><div class="flex tight">${ib("prev", "Mês anterior", "goMonth(-1)")}${btn("Hoje", "changeDay(TODAY)", "secondary")}${ib("arrow", "Próximo mês", "goMonth(1)")}</div></div>
+ <div class="calendarHead between"><h2>${monthsDay(day)}</h2><div class="flex tight">${ib("prev", "Mês Anterior", "goMonth(-1)")}${btn("Hoje", "changeDay(TODAY)", "secondary")}${ib("arrow", "Próximo Mês", "goMonth(1)")}</div></div>
  <div class="calendarGrid" style="--weeks:${Math.ceil(num / 7)}">${["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"].map((s) => `<div class="weekTitle">${s}</div>`).join("")}
  ${Array.from({ length: Math.ceil(num / 7) * 7 }, (_, j) => calendarCell(shift(start, j), espera)).join("")}</div></div>
  <div class="between"><div class="flex calendarLegend">${categories.map((s, k) => `<span class="cat${k}">${s}</span>`).join("")}</div><small class="desktopOnly">Arraste um compromisso para remarcar.</small></div></div>`;
@@ -62,7 +62,7 @@ function calendarView(espera) {
         list = espera ? [] : visibleTasks(),
         layout = view.layout || "month";
     return `<div class="stack calendarPage layout-${layout}">
- ${titleBar("Prazos e agenda", "Datas do tribunal indicam início de prazo. Confira os vencimentos.", btn("Novo compromisso", "editTask()", "primary", "plus"))}
+ ${titleBar("Prazos e agenda", "Datas do tribunal indicam início de prazo. Confira os vencimentos.", btn("Novo Compromisso", "editTask()", "primary", "plus"))}
  <div class="between agendaTools">
  ${menuBar(
      [
@@ -120,7 +120,7 @@ function weekView(day, espera) {
     ];
     return `<section class="surface weekView">
  <div class="calendarHead between"><div><h2>${title}</h2><small>${espera ? esProcessos.barra(145) : count(Object.values(currentAgenda.days).reduce((n, day) => n + day.open, 0), "compromisso em aberto", "compromissos em aberto")}</small></div>
- <div class="flex tight">${espera ? "" : pager("pageWeek", currentAgenda.weekPages)}${ib("prev", "Semana anterior", `changeDay('${shift(day, -7)}')`)}${btn("Hoje", "changeDay(TODAY)", "secondary")}${ib("arrow", "Próxima semana", `changeDay('${shift(day, 7)}')`)}</div></div>
+ <div class="flex tight">${espera ? "" : pager("pageWeek", currentAgenda.weekPages)}${ib("prev", "Semana Anterior", `changeDay('${shift(day, -7)}')`)}${btn("Hoje", "changeDay(TODAY)", "secondary")}${ib("arrow", "Próxima Semana", `changeDay('${shift(day, 7)}')`)}</div></div>
  <div class="weekDesktop"><div class="weekGridHead"><div class="slotLegend">Horário</div>
  ${wk.map((d) => `<div class="dayColumn ${d === day ? "chosenColumn" : ""}"><button class="weekDayBtn" onclick="changeDay('${d}')">${cap(dayOf(d).slice(0, 3))} <b>${d.slice(-2)}</b></button>${ib("plus", "Adicionar em " + short(d), `editTask(null,null,null,'${d}')`)}</div>`).join("")}</div>
  ${groups
@@ -147,8 +147,8 @@ function weekView(day, espera) {
 
 function calendarList(day, list, espera) {
     const rows = list.filter((t) => t.date.slice(0, 7) === day.slice(0, 7));
-    return `<div class="surface scheduleListPanel"><div class="calendarHead between"><h2>${monthsDay(day)}</h2><div class="flex tight">${ib("prev", "Mês anterior", "goMonth(-1)")}${btn("Hoje", "changeDay(TODAY)")}${ib("arrow", "Próximo mês", "goMonth(1)")}</div></div>
- <div class="scheduleList">${espera ? compromissosPendentes(Math.min(currentAgenda?.tasks.length ?? capacities.pageList, capacities.pageList)) : rows.map((t) => `<div class="agendaListRow"><div><b>${short(t.date)}</b><small>${cap(dayOf(t.date))}</small></div>${dayTask(t)}${chip(categories[t.kind], kindColor[t.kind])}${btn("<span class=caseLinkTitle>" + esc(cases[t.ci].caption) + "</span>", `showCase(${t.ci})`, "textBtn", "timeline")}${t.auto ? ib("info", "Ver data do tribunal", `taskCard(${t.id})`) : ib("edit", "Editar ou remarcar", `editTask(${t.id})`)}</div>`).join("") || empty("Nenhum compromisso neste mês.", "editTask()", "Adicionar compromisso", "calendar")}</div><div class="pageControls" id="listPager"></div></div>`;
+    return `<div class="surface scheduleListPanel"><div class="calendarHead between"><h2>${monthsDay(day)}</h2><div class="flex tight">${ib("prev", "Mês Anterior", "goMonth(-1)")}${btn("Hoje", "changeDay(TODAY)")}${ib("arrow", "Próximo Mês", "goMonth(1)")}</div></div>
+ <div class="scheduleList">${espera ? compromissosPendentes(Math.min(currentAgenda?.tasks.length ?? capacities.pageList, capacities.pageList)) : rows.map((t) => `<div class="agendaListRow"><div><b>${short(t.date)}</b><small>${cap(dayOf(t.date))}</small></div>${dayTask(t)}${chip(categories[t.kind], kindColor[t.kind])}${btn("<span class=caseLinkTitle>" + esc(cases[t.ci].caption) + "</span>", `showCase(${t.ci})`, "textBtn", "timeline")}${t.auto ? ib("info", "Ver Data do Tribunal", `taskCard(${t.id})`) : ib("edit", "Editar ou Remarcar", `editTask(${t.id})`)}</div>`).join("") || empty("Nenhum Compromisso Neste Mês", "Crie um compromisso para organizar o mês.", { icone: "tarefa", acao: "editTask()", rotulo: "Novo Compromisso", cria: true })}</div><div class="pageControls" id="listPager"></div></div>`;
 }
 // Na espera, o mesmo controle de páginas, inerte: ele muda de altura com o toque.
 function paginasPendentes(total) {
@@ -160,14 +160,14 @@ function agendaDay(d, espera) {
     const daily = espera ? [] : taskRows(dados.dayTasks);
     const upcoming = taskRows(dados.next);
     return `<div class="surface pad stack sideDay" id="dayDetail">
- <div class="between"><div><small>${cap(dayOf(d))}</small><h2>${fullDate(d)}</h2></div>${ib("plus", "Adicionar a esta data", `editTask(null,null,null,'${d}')`, "secondary")}</div>
+ <div class="between"><div><small>${cap(dayOf(d))}</small><h2>${fullDate(d)}</h2></div>${ib("plus", "Adicionar a Esta Data", `editTask(null,null,null,'${d}')`, "secondary")}</div>
  <div class="between agendaCounter"><small>${espera ? esProcessos.barra(84) : count(currentAgenda.days[d]?.open || 0, "pendente", "pendentes")}</small><div class="pageControls" id="schedulePager">${espera ? paginasPendentes(dados.total) : ""}</div></div>
  <div class="scheduleItems">${espera
      ? compromissosPendentes(Math.min(dados.dayTasks.length, capacities.pageAgenda))
-     : daily.map((t) => dayTask(t, { compact: true })).join("") || empty("Sem compromissos nesta seleção.", `editTask(null,null,null,'${d}')`, "Agendar", "calendar")}</div>
+     : daily.map((t) => dayTask(t, { compact: true })).join("") || empty("Dia Livre", "", { icone: "tarefa", acao: `editTask(null,null,null,'${d}')`, rotulo: "Novo Compromisso" })}</div>
  ${
      upcoming.length
-         ? `<div class="upcomingDays stack gap8"><div class="between"><h3>Próximos dias</h3>${btn("Ir ao próximo", `changeDay('${upcoming[0].date}')`, "textBtn")}</div>${espera ? compromissosPendentes(Math.min(2, upcoming.length)) : upcoming
+         ? `<div class="upcomingDays stack gap8"><div class="between"><h3>Próximos dias</h3>${btn("Ir ao Próximo", `changeDay('${upcoming[0].date}')`, "textBtn")}</div>${espera ? compromissosPendentes(Math.min(2, upcoming.length)) : upcoming
                .slice(0, 2)
                .map((t) => dayTask(t, { compact: true, showDate: true }))
                .join("")}</div>`

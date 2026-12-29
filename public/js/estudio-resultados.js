@@ -864,7 +864,7 @@
     const nome = nomeEstudio(empresa ? item.razao_social : item.nome, empresa ? "PJ" : doc);
     const documento = completo ? FichaMascaras.formatar("documento", doc) : valor;
     return { ...item, nome, documento, tipo: empresa || doc.length === 14 ? "CNPJ" : "CPF",
-      iniciais: nome.split(/\s+/).slice(0, 2).map(t => t[0]).join("").toUpperCase(),
+      iniciais: identidadeEstudio.iniciais(nome, empresa ? "PJ" : "PF"),
       percentual: percentual(item.participacao), abrir: completo ? doc : "", rotulo: nome || documento,
       ativa: /^ativa$/i.test(item.situacao || "") ? "ativa" : "" };
   }
@@ -875,7 +875,7 @@
     </header>
     <sc-for list="{{${lista}}}" as="item">
       <article class="linhaFonte">
-        <span class="avatarVinculo" aria-hidden="true">${lista === "empresas" ? icon("empresa") : "{{item.iniciais}}"}</span>
+        <span class="odAvatar avatarVinculo" data-avatar="${lista === "empresas" ? "PJ" : "PF"}" aria-hidden="true">${lista === "empresas" ? icon("empresa") : "{{item.iniciais}}"}</span>
         <dl class="camposFonte">
           ${dado(lista === "empresas" ? "Razão Social" : "Nome", "item.nome", simbolo)}
           ${dado("{{item.tipo}}", "item.documento", "identidade")}
@@ -969,7 +969,7 @@
         <sc-if value="{{donos.length}}"><section class="cartaoResultado donosMatricula">
           <header><span class="iconeResultado">${icon("pessoa")}</span><h4>{{titulares}}</h4></header>
           <sc-for list="{{donos}}" as="p">
-            <div class="linhaFonte"><span class="iniciaisMatricula" aria-hidden="true">{{p.iniciais}}</span>
+            <div class="linhaFonte"><span class="odAvatar iniciaisMatricula" data-avatar="PF" aria-hidden="true">{{p.iniciais}}</span>
               <div><b>{{p.nome}}</b></div><sc-if value="{{p.fracao}}"><span class="fracaoMatricula">{{p.fracao}}</span></sc-if>
             </div>
           </sc-for>
@@ -1000,7 +1000,7 @@
       const m = this.dados.detalhe.matricula;
       const lendo = ["pendente", "processando"].includes(m.status);
       const donos = m.donos.map(p => ({
-        ...p, nome: nomeEstudio(p.nome, p.documento || p.tipo_pessoa), iniciais: p.nome.trim().split(/\s+/).slice(0, 2).map(s => s[0]).join("").toUpperCase(),
+        ...p, nome: nomeEstudio(p.nome, p.documento || p.tipo_pessoa), iniciais: identidadeEstudio.iniciais(p.nome, identidadeEstudio.tipo(p.tipo_pessoa, p.documento) || "PF"),
       }));
       const onus = m.onus.map(o => ({
         ...o, campos: o.valor || o.desde, rotulo: tituloEstudio(o.tipo) + " em Aberto",

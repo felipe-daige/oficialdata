@@ -555,7 +555,7 @@ try {
             await start();
             await page.getByText("Ficha local").waitFor();
             updates[0].resolve({ status: 500, json: {} });
-            const retry = page.getByRole("button", { name: "Tentar novamente" });
+            const retry = page.getByRole("button", { name: "Tentar de Novo" });
             await retry.waitFor();
             assert.ok(await page.getByText("Ficha local").isVisible());
             await retry.focus();
