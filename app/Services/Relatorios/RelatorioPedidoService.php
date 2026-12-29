@@ -6,6 +6,7 @@ use App\Jobs\Relatorios\GerarRelatorioJob;
 use App\Models\RelatorioPedido;
 use App\Models\User;
 use App\Services\Entitlements\EntitlementService;
+use App\Services\Relatorios\Conhecer\PrecoMudou;
 use App\Services\SaldoService;
 use App\Support\Consultas\AcordoComercial;
 use App\Support\Consultas\CustoFonte;
@@ -345,6 +346,14 @@ class RelatorioPedidoService
 
         $preco = $this->precificar($owner, (string) $dados['tipo_pessoa'], $ufs, $dados['uf_base'] ?? null, $tipo, (int) ($dados['empresas_extras'] ?? 0), (int) ($dados['aprofundar_empresas'] ?? 0), fiador: $fiador, emolumentoFiador: $emolumentoFiador, conhecer: $conhecer);
 
+        // Antes do saldo e de novo dentro da transação, onde a escada recalcula: vale o total que será cobrado.
+        $conferirPreco = function (array $preco) use ($dados, $conhecer): void {
+            if ($conhecer !== null && isset($dados['preco_confirmado']) && abs((float) $preco['total'] - (float) $dados['preco_confirmado']) >= 0.005) {
+                throw new PrecoMudou((float) $preco['total']);
+            }
+        };
+        $conferirPreco($preco);
+
         if ($conhecer !== null && $conhecer['credito'] && ! $isento) {
             $this->validarDepositoConhecer($owner, (string) $dados['tipo_pessoa']);
         }
@@ -379,7 +388,7 @@ class RelatorioPedidoService
             throw new \RuntimeException('saldo_insuficiente');
         }
 
-        $pedido = DB::transaction(function () use ($owner, $ator, $dados, $documento, $ufs, $preco, $tipo, $isento, $referencia, $fiador, $emolumentoFiador, $conhecer) {
+        $pedido = DB::transaction(function () use ($owner, $ator, $dados, $documento, $ufs, $preco, $tipo, $isento, $referencia, $fiador, $emolumentoFiador, $conhecer, $conferirPreco) {
             // R4 com fiador paga cartório, como o `bens`: o clique concorrente não pode pedir a matrícula duas vezes.
             if ($conhecer !== null || in_array($tipo, ['completo', 'bens'], true) || $fiador !== null || (int) ($dados['aprofundar_empresas'] ?? 0) > 0 || \App\Support\Planos\EscadaPlanos::ativa($owner)) {
                 // Serializa cliques concorrentes da conta antes de criar pedido ou debitar.
@@ -391,6 +400,7 @@ class RelatorioPedidoService
             }
             if (\App\Support\Planos\EscadaPlanos::ativa($owner)) {
                 $preco = $this->precificar($owner, (string) $dados['tipo_pessoa'], $ufs, $dados['uf_base'] ?? null, $tipo, (int) ($dados['empresas_extras'] ?? 0), (int) ($dados['aprofundar_empresas'] ?? 0), fiador: $fiador, emolumentoFiador: $emolumentoFiador, conhecer: $conhecer);
+                $conferirPreco($preco);
             }
             $pedido = RelatorioPedido::create([
                 'user_id' => $owner->id,

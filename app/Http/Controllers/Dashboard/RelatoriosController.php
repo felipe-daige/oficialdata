@@ -16,6 +16,7 @@ use App\Services\Entitlements\EntitlementService;
 use App\Services\Investigacao\FichaCadastralPublica;
 use App\Services\Relatorios\ComposicaoEssencial;
 use App\Services\Relatorios\Conhecer\ComposicaoConhecer;
+use App\Services\Relatorios\Conhecer\PrecoMudou;
 use App\Services\Relatorios\DescobrirAlvoRelatorio;
 use App\Services\Relatorios\PrecoConhecer;
 use App\Services\Relatorios\RelatorioPedidoService;
@@ -30,6 +31,7 @@ use App\Support\Kyc\ChecagemDoLote;
 use App\Support\Kyc\PrecoKyc;
 use App\Support\MunicipiosIbge;
 use App\Support\Planos\EscadaPlanos;
+use App\Support\Uf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -581,14 +583,26 @@ class RelatoriosController extends Controller
             return response()->json(['success' => false, 'error' => $mensagem], 422);
         }
 
+        if ($conhecer !== null) {
+            // Só o que a gaveta mostra: custo, regra e reserva ficam no servidor.
+            return response()->json([
+                'success' => true,
+                'tipo' => 'conhecer',
+                'identificacao' => ['nome' => $identificacao['nome'], 'uf' => $identificacao['uf']],
+                'ufs' => $ufs,
+                'preco' => ['total' => $preco['total']],
+                ...$this->ofertaConhecer($tipo, $ufs[0], $identificacao['uf'], $conhecer['credito']),
+            ])->header('Cache-Control', 'no-store, private');
+        }
+
         return response()->json([
             'success' => true,
             'documento' => Documento::formatar($documento),
             'tipo_pessoa' => $tipo,
-            'campos_tjms' => $conhecer !== null ? [] : app(\App\Services\Relatorios\DadosCertidoesTjms::class)->campos($tipoRelatorio, $tipo, $ufs),
+            'campos_tjms' => app(\App\Services\Relatorios\DadosCertidoesTjms::class)->campos($tipoRelatorio, $tipo, $ufs),
             'identificacao' => $identificacao,
             'ufs' => $ufs,
-            'tipo' => $conhecer !== null ? 'conhecer' : $tipoRelatorio,
+            'tipo' => $tipoRelatorio,
             'cobertura' => $this->mapaCobertura($tipoRelatorio),
             'base_propria' => $tipoRelatorio === 'bens' ? app(\App\Services\Relatorios\BaseProprioBens::class)->buscar($documento) : [],
             'ufs_sem_cobertura' => match ($tipoRelatorio) {
@@ -596,12 +610,12 @@ class RelatoriosController extends Controller
                 'inquilino' => app(\App\Services\Relatorios\ComposicaoInquilino::class)->ufsSemCobertura($ufs, $tipo),
                 default => $this->composicao->ufsSemCobertura($ufs, $tipo),
             },
-            'cobertura_prometida' => app(\App\Services\Relatorios\CoberturaRelatorio::class)->planejar($tipoRelatorio, $tipo, $ufs, $identificacao['uf'], $documento, $conhecer !== null ? ['modelo' => 'conhecer'] + $conhecer : []),
+            'cobertura_prometida' => app(\App\Services\Relatorios\CoberturaRelatorio::class)->planejar($tipoRelatorio, $tipo, $ufs, $identificacao['uf'], $documento),
             'preco' => $preco,
             'preco_label' => 'R$ '.number_format($preco['total'], 2, ',', '.'),
             'bruto_label' => 'R$ '.number_format($preco['bruto'], 2, ',', '.'),
             'emolumento_label' => $tipoRelatorio === 'inquilino' && ($preco['emolumentos'] ?? 0) > 0 ? 'R$ '.number_format((float) $preco['emolumentos'], 2, ',', '.') : null,
-        ] + ($conhecer !== null ? $this->ofertaConhecer($tipo, $ufs[0], $conhecer['credito']) : []))->header('Cache-Control', 'no-store, private');
+        ])->header('Cache-Control', 'no-store, private');
     }
 
     public function store(Request $request, FichaCadastralPublica $fichas): JsonResponse
@@ -620,6 +634,8 @@ class RelatoriosController extends Controller
             'ufs' => 'required_if:tipo,inquilino|nullable|array|max:27',
             'ufs.*' => 'string|size:2',
             'finalidade' => "required|string|min:{$min}|max:2000",
+            // O total que a pessoa viu: só o Conhecer confere.
+            'preco_confirmado' => 'required_if:tipo,conhecer|nullable|numeric|min:0',
             // R4 (§3.3 e §3.5): o aluguel transforma renda em capacidade de pagamento; o aceite
             // registra que o pretendente autorizou a análise (LGPD art. 7º, X e V).
             'aluguel' => 'required_if:tipo,inquilino|nullable|numeric|min:1|max:'.(int) config('relatorios.inquilino.aluguel_max', 1000000),
@@ -639,6 +655,7 @@ class RelatoriosController extends Controller
             'fiador.imovel.cartorio.required_with' => 'Informe o número do cartório do imóvel do fiador.',
             'fiador.imovel.municipio.required_with' => 'Informe o município do imóvel do fiador.',
             'fiador.imovel.uf.required_with' => 'Informe a UF do imóvel do fiador.',
+            'preco_confirmado.required_if' => 'Confira o preço antes de consultar.',
             'aluguel.required_if' => 'Informe o valor do aluguel.',
             'aceite.accepted_if' => 'Confirme que o pretendente autorizou a análise.',
             'ufs.required_if' => 'Marque a UF do imóvel.',
@@ -693,7 +710,10 @@ class RelatoriosController extends Controller
                 'uf_base' => $ufBase,
                 'municipio_base' => $municipioBase,
                 'conhecer' => $conhecer,
+                'preco_confirmado' => $validated['preco_confirmado'] ?? null,
             ]);
+        } catch (PrecoMudou $e) {
+            return response()->json(['success' => false, 'error' => $e->getMessage(), 'preco' => ['total' => $e->total]], 422);
         } catch (\RuntimeException $e) {
             $propria = $conhecer !== null ? $this->mensagemDoConhecer($e) : in_array($tipoRelatorio, ['bens', 'inquilino', 'completo'], true);
             $mensagem = $e->getMessage() === 'saldo_insuficiente'
@@ -705,8 +725,13 @@ class RelatoriosController extends Controller
 
         return response()->json(['success' => true, 'pedido' => $this->pedidos->paraTela($pedido)] + ($conhecer === null ? [] : [
             'resultado_url' => $this->resultadoConhecer($pedido),
-            // O documento já tinha pedido aberto por outra relação: nada foi cobrado, e a tela diz qual é ele.
-            'ja_aberto' => ! $pedido->wasRecentlyCreated && $pedido->relacao() !== $conhecer['relacao'] ? $pedido->pergunta() : null,
+            // O documento já tinha pedido aberto: nada foi cobrado, e a tela diz qual é ele, que pode ter outra
+            // relação, outro estado ou outra escolha de crédito.
+            'ja_aberto' => $pedido->wasRecentlyCreated ? null : [
+                'pergunta' => $pedido->pergunta(),
+                'estado' => Uf::nome((string) ($pedido->ufs[0] ?? '')),
+                'credito' => (bool) data_get($pedido->composicao, 'opcoes.credito'),
+            ],
         ]));
     }
 
@@ -715,7 +740,7 @@ class RelatoriosController extends Controller
      *
      * @return array{fontes: int, credito: array{disponivel: bool, motivo: ?string}}
      */
-    private function ofertaConhecer(string $pessoa, string $uf, bool $credito): array
+    private function ofertaConhecer(string $pessoa, string $uf, ?string $ufSede, bool $credito): array
     {
         $motivo = null;
         if (! $this->composicao->scoreDisponivel($pessoa)) {
@@ -724,8 +749,11 @@ class RelatoriosController extends Controller
             $motivo = ExigeDeposito::MOTIVO;
         }
 
+        $fontes = app(ComposicaoConhecer::class);
+
         return [
-            'fontes' => count(array_unique(app(ComposicaoConhecer::class)->todas($pessoa, $uf, $credito))),
+            // Os processos da sede entram no preço, então entram na conta.
+            'fontes' => count(array_unique(array_merge($fontes->todas($pessoa, $uf, $credito), $fontes->processos($ufSede, $pessoa)))),
             'credito' => ['disponivel' => $motivo === null, 'motivo' => $motivo],
         ];
     }

@@ -5,12 +5,12 @@ import { esc, formatar, icone, iniciais, montar, pedir, reais } from "./estudio-
 
 const dados = JSON.parse(document.getElementById("conhecerDados").textContent);
 const PEDIDOS = "/app/relatorios";
-// Cada relação: rótulo, pergunta curta, sigla e o que pesa mais na resposta. A arte tem a chave dela.
+// Cada relação: rótulo, pergunta curta e sigla. A arte tem a chave dela.
 const RELACOES = {
-  cliente: ["Cliente", "Posso Aceitar?", "KYC", "Sanções e Político Exposto"],
-  fornecedor: ["Fornecedor", "Posso Contratar?", "KYS", "Certidões e Dívida Trabalhista"],
-  parceiro: ["Parceiro", "Posso Fechar?", "KYP", "Sócios e Processos"],
-  devedor: ["Devedor", "Vale a Pena Cobrar?", "", "Dívidas e Processos"],
+  cliente: ["Cliente", "Posso Aceitar?", "KYC"],
+  fornecedor: ["Fornecedor", "Posso Contratar?", "KYS"],
+  parceiro: ["Parceiro", "Posso Fechar?", "KYP"],
+  devedor: ["Devedor", "Vale a Pena Cobrar?", ""],
 };
 const PESSOAS = {
   PJ: { titulo: "Conhecer Empresa", quem: "Quem É Esta Empresa para Você?", tipo: "cnpj", rotulo: "CNPJ", tamanho: 14,
@@ -52,8 +52,7 @@ const figura = (pessoa, comExemplo) => `<div class="conCena conFigura" style="${
 
 function quadro(relacao) {
   return `<section class="conQuadro"><h3>${dados.relacoes[relacao]}</h3><p>A resposta será uma destas:</p>
-    <ul>${RESPOSTAS.map(([nome, fundo, cor, d]) => `<li><span style="background:${fundo};color:${cor}">${svg(d)}</span>${nome}</li>`).join("")}</ul>
-    <p>Pesa mais: <b>${RELACOES[relacao][3]}</b></p></section>`;
+    <ul>${RESPOSTAS.map(([nome, fundo, cor, d]) => `<li><span style="background:${fundo};color:${cor}">${svg(d)}</span>${nome}</li>`).join("")}</ul></section>`;
 }
 
 function abrirPedido(origem, pessoa, relacao = "cliente") {
@@ -165,6 +164,7 @@ function abrirPedido(origem, pessoa, relacao = "cliente") {
     e.documento = limpo;
     e.nome = "";
     e.oferta = null;
+    if (!e.ufTocada) e.uf = ui.$("#conUf").value = "";
     achado();
     if (limpo.length === p.tamanho && documentoValido(limpo)) identificar();
   }
@@ -235,7 +235,7 @@ function abrirPedido(origem, pessoa, relacao = "cliente") {
       <section><div class="conTopo"><h3>6 Perguntas Respondidas</h3>
         <button type="button" class="odBotao" data-ver>${svg(OLHO)}<span></span></button></div><div data-figura>${figura(pessoa, e.exemplo)}</div></section>
       <section class="conPdf"><div class="conFolhas" aria-hidden="true"><i>${logo(LOGOS[3])}</i><i>${logo(LOGOS[0])}</i></div>
-        <div><h3>PDF com Comprovantes</h3><p>Um para cada fonte que responder.</p>
+        <div><h3>PDF com Comprovantes</h3><p>Com os comprovantes que os órgãos emitem.</p>
         <div class="conLogos">${LOGOS.map(logo).join("")}<b data-fontes>${Number(fontes)} Fontes</b></div></div></section>
       <button type="button" class="conCredito" role="switch"><span><b>${incluir}${preco.credito ? ", + " + curto(preco.credito) : ""}</b>
         <span data-credito></span></span><span class="conChave"></span></button>`;
@@ -271,16 +271,18 @@ function abrirPedido(origem, pessoa, relacao = "cliente") {
       // O preço muda na hora; o do servidor confirma em seguida e é o que vale.
       e.oferta = cotacoes[pedida] || { ...e.oferta, preco: { total: e.oferta.preco.total + (pedida ? preco.credito : -preco.credito) } };
       mostrar();
+      espera = null;
       if (cotacoes[pedida]) return;
-      const minha = ++vez;
-      espera = pedir(PEDIDOS + "/orcamento", corpoPedido()).then(r => {
+      const minha = vez;
+      const orcamento = pedir(PEDIDOS + "/orcamento", corpoPedido()).then(r => {
+        // A resposta atrasada fica guardada, mas só vale se ainda for a da escolha atual.
         cotacoes[pedida] = r;
-        if (minha !== vez || !ui.vigente()) return;
+        if (minha !== vez || !ui.vigente() || e.credito !== pedida) return;
         e.oferta = r;
-        if (e.credito === pedida) mostrar();
+        mostrar();
       }, erro => {
-        espera = null;
-        if (minha !== vez || !ui.vigente()) return;
+        if (espera === orcamento) espera = null;
+        if (minha !== vez || !ui.vigente() || e.credito !== pedida || cotacoes[pedida]) return;
         e.credito = !pedida;
         e.oferta = cotacoes[!pedida];
         if (erro.status === 422) fora = mostrar(erro.message);
@@ -290,6 +292,7 @@ function abrirPedido(origem, pessoa, relacao = "cliente") {
         }
         throw erro;
       });
+      espera = orcamento;
       espera.catch(() => {});
     };
   }
@@ -338,26 +341,49 @@ function abrirPedido(origem, pessoa, relacao = "cliente") {
     }
     let r;
     try {
-      r = await pedir(PEDIDOS, corpoPedido({ finalidade: motivo, nome: e.nome || undefined }));
+      r = await pedir(PEDIDOS, corpoPedido({ finalidade: motivo, nome: e.nome || undefined, preco_confirmado: total() }));
     } catch (erro) {
+      if (ui.vigente() && erro.preco) {
+        // Nada foi cobrado: o rodapé passa a mostrar o preço novo e espera outra confirmação.
+        e.oferta = { ...e.oferta, preco: erro.preco };
+        rodapeFinal();
+      }
       if (ui.vigente() && /^Saldo insuficiente/.test(erro.message)) {
         const link = Object.assign(document.createElement("a"), { href: "/app/saldo", textContent: "Recarregar o Saldo" });
         ui.g.pe(window.rodapePrecoEstudio({ campos: [{ rotulo: "Preço", valor: curto(total()) }], principal: link }));
       }
       throw erro;
     }
-    if (r.ja_aberto && ui.vigente()) return aberto(r);
+    if (!ui.vigente()) return naLista(r);
+    if (r.ja_aberto) return aberto(r);
     location.href = r.resultado_url;
     // Pedido feito: a gaveta segue travada até a tela do resultado chegar.
     await new Promise(() => {});
+  }
+
+  // Fechou a gaveta durante o envio: ninguém sai da página, e a lista ganha o pedido.
+  async function naLista(r) {
+    window.avisoEstudio(r.ja_aberto ? "Este pedido já estava aberto. Nada foi cobrado agora." : "Pedido feito. Ele está em Meus Pedidos.",
+      { acao: { rotulo: "Abrir", executar: () => { location.href = r.resultado_url; } } });
+    const resposta = await fetch(location.href, { cache: "no-store" }).catch(() => null);
+    if (!resposta?.ok) return;
+    const nova = new DOMParser().parseFromString(await resposta.text(), "text/html");
+    const lista = nova.querySelector(".relPedidos");
+    if (!lista) return;
+    window.iconeEstudio.aplicar(lista);
+    document.querySelector(".relPedidos").replaceWith(lista);
+    document.getElementById("meusPedidos").replaceWith(nova.getElementById("meusPedidos"));
+    if (nova.body.dataset.saldo) document.body.dataset.saldo = nova.body.dataset.saldo;
   }
 
   function aberto(r) {
     etapas.remove();
     ui.g.el.querySelector("h2").textContent = "Pedido em Andamento";
     ui.g.apoio(e.nome || e.valor);
-    ui.corpo.innerHTML = `<section class="conQuadro" role="status"><h3>${esc(r.ja_aberto)}</h3>
-      <p>Já existe um pedido aberto deste ${p.rotulo}, com esta pergunta. Nada foi cobrado agora.</p></section>`;
+    ui.corpo.innerHTML = `<section class="conQuadro" role="status"><h3>${esc(r.ja_aberto.pergunta)}</h3>
+      <p>Já existe um pedido aberto deste ${p.rotulo}, com esta pergunta. Nada foi cobrado agora.</p></section>
+      <dl class="conPedido"><div><dt>Estado</dt><dd>${esc(r.ja_aberto.estado)}</dd></div>
+        <div><dt>Crédito</dt><dd>${r.ja_aberto.credito ? "Incluído" : "Não Incluído"}</dd></div></dl>`;
     const link = Object.assign(document.createElement("a"), { href: r.resultado_url, textContent: "Abrir o Pedido" });
     ui.g.pe(window.rodapePrecoEstudio({ principal: link }));
     link.focus();

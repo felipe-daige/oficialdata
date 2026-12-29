@@ -1,5 +1,5 @@
 @php
-    // Os textos fixos também estão no esqueleto (estudio-esqueleto-paineis.js): mudou um, mude o outro.
+    // Os textos fixos também estão no esqueleto (estudio-esqueleto-paineis.js). estudio-relatorios.mjs confere que são iguais.
     $curto = fn (float $valor) => str_replace(',00', '', $reais($valor));
     $arte = fn (string $nome) => '<svg class="conArte" data-arte="'.$nome.'" aria-hidden="true"><use href="/images/relatorios/cenas.svg?v='.filemtime(public_path('images/relatorios/cenas.svg')).'#'.$nome.'"/></svg>';
     $certo = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
@@ -108,3 +108,4 @@
         </article>
     </div>
 </section>
+<div role="status" id="toast" hidden></div>

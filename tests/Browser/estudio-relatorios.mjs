@@ -187,7 +187,7 @@ async function abrirConhecer(browser, width, tema, { portao = "admin", segurar }
     const page = await browser.newPage({ viewport: { width, height: width === 390 ? 844 : 900 }, hasTouch: width === 390, reducedMotion: "reduce" });
     page.setDefaultTimeout(10000);
     if (tema === "escuro") await page.addInitScript(() => localStorage.setItem("od-estudio-tema", "dark"));
-    const erros = [], pedidos = [], orcamentos = [];
+    const erros = [], pedidos = [], orcamentos = [], tela = { portao };
     page.on("pageerror", erro => erros.push(erro.message));
     await page.route("**/*", async route => {
         const req = route.request();
@@ -201,7 +201,7 @@ async function abrirConhecer(browser, width, tema, { portao = "admin", segurar }
         if (pathname === "/app/relatorios") pedidos.push(dados);
         if (pathname.endsWith("/orcamento")) orcamentos.push(dados);
         await segurar?.(pathname, dados);
-        const { status, body } = await enviar(req.method(), pathname + search, dados, portao);
+        const { status, body } = await enviar(req.method(), pathname + search, dados, tela.portao);
         if (![200, 422].includes(status)) erros.push([pathname, status, body.slice(0, 600)]);
         return route.fulfill({ status, contentType: html ? "text/html; charset=UTF-8" : "application/json", body: body.replaceAll("https://oficialdata.com.br", "http://localhost") })
             .catch(() => {});
@@ -236,7 +236,7 @@ async function abrirConhecer(browser, width, tema, { portao = "admin", segurar }
         assert.deepEqual(problemas, { rodape: "", lateral: 0, pequenos: [], cortados: [], separadores: [], fora: [] }, `${nome} ${width} ${tema}`);
         assert.ok(!/\btaxa\b/i.test(await page.locator(".conOferta, .conGaveta").first().innerText()));
     }
-    return { page, gaveta, erros, pedidos, orcamentos, conferir };
+    return { page, gaveta, erros, pedidos, orcamentos, conferir, tela };
 }
 const visiveis = async lista => (await lista.evaluateAll(els => els.filter(el => el.checkVisibility()).map(el => el.querySelector("h3, .conNome").textContent)));
 const passo = (gaveta, texto) => gaveta.locator(".kick").getByText(texto, { exact: true }).waitFor();
@@ -255,6 +255,10 @@ async function testarPaginaConhecer(browser, width, tema) {
         assert.ok(medidas[0].endsWith(lista === cards && !celular ? "x544" : "x96"), medidas[0]);
     }
     if (celular) {
+        // O dedo sobre a linha não a cobre com a cor do botão.
+        await cards.nth(2).locator(".conPedir").hover();
+        assert.equal(await cards.nth(2).locator(".conPedir").evaluate(el => getComputedStyle(el).backgroundColor), "rgba(0, 0, 0, 0)");
+        await page.mouse.move(0, 0);
         const ordem = await page.locator(".conCard, .conLinha").evaluateAll(els => els.map(el => [el.getBoundingClientRect().top, el.querySelector("h3, .conNome").textContent]).sort((a, b) => a[0] - b[0]).map(x => x[1]));
         assert.deepEqual(ordem.slice(0, 7), ["Conhecer Empresa", "Conhecer Pessoa", "Conhecer Imóvel", "Contratar Fornecedor", "Aprovar Inquilino", "Cobrar Devedor", "Encontrar Bens"]);
     }
@@ -321,6 +325,16 @@ async function testarPaginaConhecer(browser, width, tema) {
     await page.waitForFunction(() => getComputedStyle(document.querySelector("#esDestino").shadowRoot.querySelector(".conCards")).display !== "block");
     await page.screenshot({ path: `${pasta}/8-esqueleto-${tema}-${width}.png`, animations: "disabled" });
     assert.deepEqual(await caixas(espera), pronta);
+    // E os mesmos textos fixos: o que o esqueleto escreve é o que o Blade escreve, na mesma ordem.
+    const textos = raiz => raiz.evaluate(el => {
+        const lista = [], andar = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        while (andar.nextNode()) {
+            const pai = andar.currentNode.parentElement, texto = andar.currentNode.data.trim();
+            if (texto && pai.closest(".conFiltro, .conOferta, .conBreve, .conRecebe") && !pai.closest(".conValor, .conExtra, .conProvas, .es-leitor")) lista.push(texto);
+        }
+        return lista;
+    });
+    assert.deepEqual(await textos(espera), await textos(page.locator(".workspace .wrap")));
     assert.deepEqual(erros, []);
     await page.close();
     console.log("Conhecer, página", width, tema, "OK");
@@ -328,9 +342,10 @@ async function testarPaginaConhecer(browser, width, tema) {
 
 const documentos = { "1440claro": "11222333000181", "1440escuro": "33000167000101", "390claro": "60701190000104", "390escuro": "45997418000153" };
 async function testarGavetaConhecer(browser, width, tema) {
-    let soltar, presos = 0;
+    let soltar, presos = 0, comCredito = null;
     const { page, gaveta, erros, pedidos, orcamentos, conferir } = await abrirConhecer(browser, width, tema, {
-        segurar: pathname => pathname === "/app/relatorios" && presos++ === 0 ? new Promise(f => { soltar = f; }) : null,
+        segurar: (pathname, dados) => pathname === "/app/relatorios" ? presos++ === 0 ? new Promise(f => { soltar = f; }) : null
+            : dados.credito ? comCredito : null,
     });
     const cnpj = documentos[width + tema];
     const pedir = page.getByRole("button", { name: "Pedir Conhecer Empresa" });
@@ -364,6 +379,12 @@ async function testarGavetaConhecer(browser, width, tema) {
     await campo.fill(cnpj);
     await gaveta.getByText("Encontrada").waitFor();
     assert.equal(await uf.inputValue(), "MG");
+    // Trocar o documento leva embora o estado que veio com o anterior.
+    await campo.fill("06990590000123");
+    assert.equal(await uf.inputValue(), "");
+    await campo.fill(cnpj);
+    await gaveta.getByText("Encontrada").waitFor();
+    assert.equal(await uf.inputValue(), "MG");
     assert.match(await campo.inputValue(), /^\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}$/);
     // As relações respondem ao teclado.
     await gaveta.locator('[name=conRelacao][value="cliente"]').focus();
@@ -377,7 +398,7 @@ async function testarGavetaConhecer(browser, width, tema) {
     await passo(gaveta, "Etapa 2, Conferir");
     await gaveta.getByText("Posso Contratar Este Fornecedor?").waitFor();
     assert.deepEqual((await gaveta.locator(".conQuadro li").allInnerTexts()).map(t => t.trim()), ["Nada Contra", "Pontos de Atenção", "Restrição Encontrada", "Falta Resposta"]);
-    assert.doesNotMatch(await gaveta.innerText(), /Confira Antes|Melhor Parar|Decisão/);
+    assert.doesNotMatch(await gaveta.innerText(), /Confira Antes|Melhor Parar|Decisão|Pesa mais|cada fonte/);
     const fontes = Number((await gaveta.locator("[data-fontes]").innerText()).match(/^(\d+) Fontes$/)[1]);
     assert.ok(fontes > 5);
     assert.equal(orcamentos.at(-1).ufs[0], "SP");
@@ -388,6 +409,19 @@ async function testarGavetaConhecer(browser, width, tema) {
     const valor = gaveta.locator(".conPe dd");
     assert.match(await valor.innerText(), /^R\$\s39$/);
     const chave = gaveta.getByRole("switch");
+    // Ligar e desligar antes de o orçamento voltar: a resposta atrasada não troca a escolha nem o preço.
+    let responder;
+    comCredito = new Promise(f => { responder = f; });
+    const atrasada = page.waitForResponse(r => r.url().endsWith("/orcamento") && r.request().postDataJSON().credito);
+    await chave.click();
+    await chave.click();
+    responder();
+    await (await atrasada).finished();
+    await page.evaluate(() => new Promise(f => setTimeout(f)));
+    comCredito = null;
+    assert.equal(await chave.getAttribute("aria-checked"), "false");
+    assert.match(await valor.innerText(), /^R\$\s39$/);
+    assert.equal(await gaveta.locator("[data-fontes]").innerText(), fontes + " Fontes");
     // O preço muda no mesmo instante, antes de o servidor confirmar.
     assert.match(await chave.evaluate(el => { el.click(); return document.querySelector(".conPe dd").textContent; }), /^R\$\s54$/);
     await page.waitForFunction(n => document.querySelector("[data-fontes]").textContent === n + 1 + " Fontes", fontes);
@@ -427,7 +461,7 @@ async function testarGavetaConhecer(browser, width, tema) {
     await page.waitForURL(/\/app\/relatorios\/\d+\/resultado\?estudio=1$/);
     const resultado = page.url();
     assert.equal(pedidos.length, 1);
-    assert.deepEqual({ ...pedidos[0], documento: pedidos[0].documento.replace(/\D/g, "") }, { tipo: "conhecer", relacao: "fornecedor", documento: cnpj, credito: true, ufs: ["SP"],
+    assert.deepEqual({ ...pedidos[0], documento: pedidos[0].documento.replace(/\D/g, "") }, { tipo: "conhecer", relacao: "fornecedor", documento: cnpj, credito: true, ufs: ["SP"], preco_confirmado: 54,
         finalidade: "Contrato de fornecimento de bebidas", nome: pedidos[0].nome });
 
     // O mesmo documento por outra relação: a gaveta avisa e leva ao pedido que já existe.
@@ -441,7 +475,7 @@ async function testarGavetaConhecer(browser, width, tema) {
     await passo(gaveta, "Etapa 3, Justificar");
     await acao(gaveta).click();
     await gaveta.getByText("Pedido em Andamento").waitFor();
-    assert.match(await gaveta.innerText(), /Posso Contratar Este Fornecedor\?[\s\S]*Nada foi cobrado agora/);
+    assert.match(await gaveta.innerText(), /Posso Contratar Este Fornecedor\?[\s\S]*Nada foi cobrado agora[\s\S]*São Paulo[\s\S]*Incluído/);
     await conferir("gaveta-aberto");
     await Promise.all([page.waitForURL(resultado), gaveta.getByRole("link", { name: "Abrir o Pedido" }).click()]);
 
@@ -492,8 +526,54 @@ async function testarGavetaConhecer(browser, width, tema) {
         assert.equal(sem.pedidos.length, 0);
         assert.deepEqual(sem.erros, []);
         await sem.page.close();
+        await testarPrecoMudado(browser, width, tema, "19131243000197");
     }
+    if (width === 1440 && tema === "escuro") await testarPrecoMudado(browser, width, tema, "00360305000104");
     console.log("Conhecer, gaveta", width, tema, "OK");
+}
+
+// O preço que sobe entre ver e pedir, o limite de pedidos e a gaveta fechada durante o envio.
+async function testarPrecoMudado(browser, width, tema, cnpj) {
+    let soltar, segurar = false;
+    const { page, gaveta, erros, pedidos, conferir, tela } = await abrirConhecer(browser, width, tema, {
+        segurar: pathname => pathname === "/app/relatorios" && segurar ? new Promise(f => { soltar = f; }) : null,
+    });
+    await page.getByRole("button", { name: "Pedir Conhecer Empresa" }).click();
+    await gaveta.locator("#conDocumento").fill(cnpj);
+    await gaveta.getByText("Encontrada").waitFor();
+    // Limite de pedidos: o texto genérico do framework vira português, o do servidor fica.
+    for (const [message, esperado] of [["Too Many Attempts.", "Muitos pedidos seguidos. Espere um minuto e tente de novo."], ["Espere até amanhã.", "Espere até amanhã."]]) {
+        await page.route("**/app/relatorios/orcamento", route => route.fulfill({ status: 429, json: { message } }), { times: 1 });
+        await acao(gaveta).click();
+        await gaveta.getByText(esperado, { exact: true }).waitFor();
+    }
+    await acao(gaveta).click();
+    await passo(gaveta, "Etapa 2, Conferir");
+    await acao(gaveta).click();
+    await passo(gaveta, "Etapa 3, Justificar");
+    tela.portao = "preco-novo";
+    await acao(gaveta).click();
+    await gaveta.getByText(/O preço mudou para R\$\s45,00/).waitFor();
+    assert.match(await gaveta.locator(".conPe dd").innerText(), /^R\$\s45$/);
+    assert.equal(await acao(gaveta).innerText(), "Consultar");
+    await conferir("gaveta-preco-mudou");
+    // Fechar durante o envio: a pessoa fica onde está, e o pedido aparece na lista.
+    segurar = true;
+    const antes = await page.locator(".relPedido").first().getAttribute("href");
+    await acao(gaveta).click();
+    await page.waitForFunction(() => document.querySelector(".conPe .precoPrincipal").getAttribute("aria-busy") === "true");
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.querySelector("dialog[open]"));
+    soltar();
+    await page.waitForFunction(href => document.querySelector(".relPedido").getAttribute("href") !== href, antes);
+    assert.match(await page.locator("#toast").innerText(), /Pedido feito/);
+    assert.equal(page.url(), url);
+    assert.match(await page.locator(".relPedido").first().innerText(), /Na Fila/);
+    assert.ok(await page.locator(".relPedido .relSeta svg").first().count());
+    await conferir("pedido-na-lista");
+    assert.deepEqual(pedidos.map(p => p.preco_confirmado), [39, 45]);
+    assert.deepEqual(erros, []);
+    await page.close();
 }
 
 let browser;

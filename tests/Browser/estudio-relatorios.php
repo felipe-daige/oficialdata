@@ -198,7 +198,9 @@ try {
             continue;
         }
         // `ninguem` é a página de hoje; `sem-credito` é o Conhecer aberto com a fonte de crédito fora do ar.
-        config(['relatorios.conhecer.liberado_para' => $portao === 'ninguem' ? 'ninguem' : 'admin']);
+        // `preco-novo` é a tabela que subiu depois de a pessoa ver o preço.
+        config(['relatorios.conhecer.liberado_para' => $portao === 'ninguem' ? 'ninguem' : 'admin',
+            'relatorios.conhecer.precos.base' => $portao === 'preco-novo' ? 45.00 : 39.00]);
         $app->instance(FonteRegistry::class, $portao === 'ninguem' ? $registroFalso : $registroReal);
         $portao === 'ninguem' ? $app->forgetInstance(ComposicaoEssencial::class)
             : $app->instance(ComposicaoEssencial::class, composicaoFalsa($portao !== 'sem-credito'));
