@@ -1,8 +1,8 @@
 import { larguras, temas } from "./cenarios.mjs";
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
+import { saidaPhp } from "../Frontend/support/saida-php.mjs";
 import { abrirCategorias, componentes, conferirCor } from "./estudio-componentes.mjs";
 import { path as processos, summary, resource, data as dadosProcessos } from "./estudio-processos-fixture.mjs";
 import { amostras } from "./estudio-amostras.mjs";
@@ -10,11 +10,10 @@ import { caminhoPublico, evidencias } from "../Frontend/support/caminhos.mjs";
 
 function carregarPaineis() {
     if (process.env.ESTUDIO_HTML_PAINEIS) return JSON.parse(readFileSync(process.env.ESTUDIO_HTML_PAINEIS, "utf8"));
-    const log = execFileSync("scripts/agente/container", [
+    return JSON.parse(saidaPhp([
         "env", "ESTUDIO_PAINEIS=1", "./vendor/bin/pest", "tests/Feature/Investigacao/EstudioPaineisTest.php",
         "--filter=painéis de exemplo", "--compact",
-    ], { encoding: "utf8", maxBuffer: 8 * 1024 * 1024 });
-    return JSON.parse(log.match(/^ESTUDIO_PAINEIS (.*)$/m)[1]);
+    ], log => log.match(/^ESTUDIO_PAINEIS (.*)$/m)[1]));
 }
 const paineis = carregarPaineis();
 const dados = amostras();

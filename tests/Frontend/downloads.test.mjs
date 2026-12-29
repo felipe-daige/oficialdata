@@ -1,4 +1,4 @@
-import { chromium } from '../../video-demo/node_modules/playwright/index.mjs';
+import { chromium } from '../Browser/Admin/playwright.mjs';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 const manifest = JSON.parse(readFileSync('public/build/manifest.json'));

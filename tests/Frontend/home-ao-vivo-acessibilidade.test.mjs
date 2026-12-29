@@ -1,4 +1,4 @@
-import {chromium} from '../../video/node_modules/playwright/index.mjs';import assert from 'node:assert/strict';
+import {chromium} from '../Browser/Admin/playwright.mjs';import assert from 'node:assert/strict';
 const browser=await chromium.launch({args:['--no-sandbox']});
 try{
 for(const width of [1440,390]){

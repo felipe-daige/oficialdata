@@ -1,7 +1,7 @@
-import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
+import { saidaPhp } from "../Frontend/support/saida-php.mjs";
 
 // Resolva a cor no próprio componente, inclusive na árvore isolada de Consultas.
 export async function conferirCor(elemento, referencia, propriedade = "color") {
@@ -35,10 +35,10 @@ export async function conferirDestaque(linha, principal, vizinho) {
 // ESTUDIO_FAMILIAS e ESTUDIO_CATEGORIAS aceitam o JSON exportado, para várias suítes dividirem a leitura.
 const mapas = {};
 function atributo(metodo, exportado) {
-    mapas[metodo] ||= exportado ? readFileSync(exportado, "utf8") : execFileSync(
-        "scripts/agente/container", ["php", "artisan", "tinker",
+    mapas[metodo] ||= exportado ? readFileSync(exportado, "utf8") : saidaPhp(
+        ["php", "artisan", "tinker",
             `--execute=echo 'MAPA '.json_encode(\\App\\Support\\Estudio\\FamiliaEstudio::${metodo}()).PHP_EOL;`],
-        { encoding: "utf8" }).match(/^MAPA (.*)$/m)[1];
+        log => log.match(/^MAPA (.*)$/m)[1]);
     return mapas[metodo].trim().replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
 }
 const atributoFamilias = () => atributo("mapa", process.env.ESTUDIO_FAMILIAS);

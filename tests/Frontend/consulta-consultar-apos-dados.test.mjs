@@ -1,7 +1,7 @@
 // Janela de dados aberta pelo "Consultar agora" (Felipe, 15/12/2026): escrever o motivo e clicar no
 // botão final da janela consulta, sem segundo clique no botão da tela (lote 1567). Voltar não
 // consulta, valor alto ainda passa pela confirmação e nada sai antes da cotação nova.
-import { chromium } from '../../video/node_modules/playwright/index.mjs';
+import { chromium } from '../Browser/Admin/playwright.mjs';
 import { readFileSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';

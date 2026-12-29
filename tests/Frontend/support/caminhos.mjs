@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync } from 'node:fs';
+import { accessSync, constants, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -41,13 +41,18 @@ function saidaSegura(pasta) {
     return caminho;
 }
 
+// /tmp aqui é memória (tmpfs), então o print vai para o disco. O sandbox do Codex só escreve em /tmp.
+function temporaria() {
+    if (process.env.TMPDIR) return process.env.TMPDIR;
+    try { accessSync('/var/tmp', constants.W_OK); return '/var/tmp'; } catch { return tmpdir(); }
+}
+
 // EVIDENCIAS_DIR agrupa uma rodada. As variáveis antigas indicam a pasta final.
 export function evidencias(nome, personalizada) {
     if (!nome || nome.split(sep).includes('..')) throw new Error('Nome de evidência inválido.');
     const base = process.env.EVIDENCIAS_DIR;
     const pasta = base ? join(base, nome) : personalizada ||
-        // /tmp aqui é memória (tmpfs); print de teste vai para o disco.
-        join(mkdtempSync(join(saidaSegura(process.env.TMPDIR || '/var/tmp'), 'oficialdata-')), nome);
+        join(mkdtempSync(join(saidaSegura(temporaria()), 'oficialdata-')), nome);
     const destino = saidaSegura(pasta);
     mkdirSync(destino, { recursive: true, mode: 0o700 });
     return destino;

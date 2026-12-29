@@ -53,6 +53,8 @@ done
 cat > "$G/compose-teste.yml" <<EOF
 services:
   app-test:
+    # Fatia dos testes: 4 GB somados com os navegadores, sem swap (scripts/agente/testes.slice).
+    cgroup_parent: testes.slice
     mem_limit: 2g
     memswap_limit: 2g
     environment:
@@ -83,7 +85,10 @@ EOF
 
 # Duas suítes por vez na máquina (28/12/2026: testes demais juntos esgotaram a memória e derrubaram a
 # VPS). A trava fica no descritor herdado pelo docker compose e cai com ele. Pint e artisan não esperam.
-if [[ $1 == *pest || $1 == *phpunit ]]; then
+if [[ " $* " == *"/bin/pest "* || " $* " == *"/bin/phpunit "* ]]; then
+    # Uma por worktree: duas no mesmo banco se atropelam no migrate e falham à toa.
+    exec 7> "$G/pest.lock"
+    flock -n 7 || { echo "esperando a outra suíte desta worktree" >&2; flock 7; }
     mkdir -p /run/lock/oficialdata-pest
     avisou=0
     while :; do

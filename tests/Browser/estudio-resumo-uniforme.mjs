@@ -1,20 +1,17 @@
 import { larguras, temas } from "./cenarios.mjs";
 // ESTUDIO_RESUMO_EXEMPLO aponta para a leitura gerada pelo Pest. Sem a variável, o teste gera a própria massa.
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { chromium } from "./Admin/playwright.mjs";
+import { saidaPhp } from "../Frontend/support/saida-php.mjs";
 import { componentes, conferirCor } from "./estudio-componentes.mjs";
 import { caminhoPublico, evidencias } from "../Frontend/support/caminhos.mjs";
 
 function exemplo() {
     if (process.env.ESTUDIO_RESUMO_EXEMPLO) return JSON.parse(readFileSync(process.env.ESTUDIO_RESUMO_EXEMPLO, "utf8"));
-    const log = execFileSync("scripts/agente/container", ["env", "ESTUDIO_RESUMO_EXEMPLO=1", "./vendor/bin/pest",
-        "tests/Feature/Investigacao/DossieLeituraTest.php", "--filter=gera a leitura legível"], {
-        encoding: "utf8", maxBuffer: 4 * 1024 * 1024,
-    });
-    return JSON.parse(log.match(/^RESUMO_JSON (.*)$/m)[1]);
+    return JSON.parse(saidaPhp(["env", "ESTUDIO_RESUMO_EXEMPLO=1", "./vendor/bin/pest",
+        "tests/Feature/Investigacao/DossieLeituraTest.php", "--filter=gera a leitura legível"], log => log.match(/^RESUMO_JSON (.*)$/m)[1]));
 }
 
 const { resumo: leitura, linhaInteira, fichas } = exemplo();
