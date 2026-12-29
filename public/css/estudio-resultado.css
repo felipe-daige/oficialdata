@@ -2,21 +2,14 @@
    EstudioGaveta; aqui só o conteúdo. Azul e branco; cor só no tom de cada resultado. */
 .gaveta .rp {
   --rp-at: #8a4b00;
-  --rp-at-fundo: #fdf0dc;
   --rp-ok: #0d6b3a;
-  --rp-ok-fundo: #e5f5eb;
   --rp-az: var(--blue);
-  --rp-az-fundo: var(--pale);
   --rp-es: var(--blue);
-  --rp-es-fundo: var(--pale);
   --rp-cz: var(--sub);
-  --rp-cz-fundo: var(--icone-fundo);
 }
 .dark .gaveta .rp {
   --rp-at: #ffc978;
-  --rp-at-fundo: #46321a;
   --rp-ok: #8fdfb0;
-  --rp-ok-fundo: #163a29;
 }
 .gaveta .rp :is(h3, h4, p, ul, dl, dd) { margin: 0; }
 .gaveta .rp ul { list-style: none; padding: 0; }
@@ -67,7 +60,7 @@
 .gaveta .rpLogo.maior { width: 56px; height: 56px; border-radius: 16px; }
 .gaveta .rpLogo.maior img { width: 42px; height: 42px; }
 /* Selos e estados das fontes. */
-.gaveta .rpSelo, .gaveta .rpConta {
+.gaveta .rpConta {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -79,8 +72,8 @@
   line-height: 1.2;
 }
 .gaveta .rpConta { color: var(--sub); background: var(--icone-fundo); }
-.gaveta .rpSelo > span { display: grid; flex: none; }
-.gaveta .rpSelo svg { width: 16px; height: 16px; stroke-width: 2.2; }
+.gaveta .rpSelo { display: inline-flex; min-width: 0; }
+.gaveta .rpSelo:empty { display: none; }
 .gaveta .rpResposta { display: flex; }
 
 /* Troca de pessoa, fixa no alto da área rolável. */
@@ -148,8 +141,6 @@
 :is(#pfV4, .gaveta) .rpCategorias .odCat[data-aberta] { border-color: var(--blue); }
 :is(#pfV4, .gaveta) .rpCategorias .odCatNome { font-size: 16px; font-weight: 600; letter-spacing: 0; }
 :is(#pfV4, .gaveta) .rpCategorias .odCatValor { min-width: 0; font-size: 18px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
-:is(#pfV4, .gaveta) .rpCategorias .odCatValor[data-tom=achou] { color: var(--blue); }
-:is(#pfV4, .gaveta) .rpCategorias .odCatValor[data-tom=sem] { color: var(--sub); }
 .gaveta .rpEspera { display: block; width: 104px; height: 17px; }
 .gaveta .rpDentro { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 10px 14px; border-top: 1px solid var(--edge); }
 .gaveta .rpCompleto { padding: 4px 0; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }

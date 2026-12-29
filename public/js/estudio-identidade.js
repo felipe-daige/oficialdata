@@ -181,6 +181,11 @@ globalThis.seloResultado = (() => {
     return ({ estado, texto, numero, icone }) => {
         const tom = padrao[estado] ? estado : "nao";
         return `<span class="odSelo" data-estado="${tom}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${tracos[icone] || tracos[padrao[tom]]}"/></svg>`
-            + `<span>${numero ? `<b>${esc(numero)}</b> ` : ""}${esc(texto)}</span></span>`;
+            + `<span>${[numero && `<b>${esc(numero)}</b>`, esc(texto)].filter(Boolean).join(" ")}</span></span>`;
     };
 })();
+// O mesmo selo a partir do valor pronto: "3 Negativas" e "R$ 4.320,00" separam o número do texto.
+globalThis.seloValor = (estado, valor) => {
+    const [, numero, texto] = String(valor).match(/^([\d.]+\+?|R\$\s?[\d.,]+(?: mil| mi| bi)?)(?:\s+(.+))?$/) || [, "", valor];
+    return seloResultado({ estado, numero, texto: texto || "" });
+};

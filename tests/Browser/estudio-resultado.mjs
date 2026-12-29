@@ -384,6 +384,9 @@ async function testar(width, tema) {
             ["Processos", "2 Processos", "achou"], ["Certidões", "3 Negativas", "ok"]]);
         assert.deepEqual([...await alturas()], [celular ? 66 : 72]);
         assert.equal(await g.locator(".odCat[data-aberta]").count(), 0);
+        // Conclusão usa o selo único do Estúdio; contagem neutra fica em texto.
+        assert.deepEqual(await g.locator(".odCatValor").evaluateAll(l => l.map(x => x.querySelector(".odSelo")?.dataset.estado || "")),
+            ["", "at", "achou", "ok"]);
         assert.equal(await g.locator(".rpPe").innerText(), "1 fonte sem resposta, 1 fonte em andamento");
         assert.equal(await g.locator(".rpFaixas, .rpCobertura, .rpAchados, .rpVeredito, .rpPdf").count(), 0);
         await conferirTela("fechado " + nome);
@@ -417,7 +420,7 @@ async function testar(width, tema) {
         assert.equal(await linhaFonte("tjsp_esaj_primeiro_grau").locator(".apoio").innerText(), "2 Processos");
         assert.equal(await linhaFonte("cndt").locator(".rpSelo").innerText(), "Nada Consta");
         assert.equal(await linhaFonte("tjmg_eproc_primeiro_grau").locator(".rpSelo").innerText(), "Sem Resposta");
-        assert.equal(await linhaFonte("registradores_matricula").locator(".rpSelo").innerText(), "Em Andamento");
+        assert.equal(await linhaFonte("registradores_matricula").locator(".rpSelo").innerText(), "Consultando");
         assert.match(await linhaFonte("registradores_matricula").innerText(), /Te avisamos quando chegar/);
         assert.equal(await linhaFonte("cnd_federal").locator(".apoio").innerText(), "Válida até 22/06/2027");
         assert.equal(await categoria("processos").locator(".rpTodos").innerText(), "Ver os 2 Processos");
@@ -480,8 +483,8 @@ async function testar(width, tema) {
         assert.equal(await cabecalho.locator("h3").innerText(), "Rafael Ribeiro Lima");
         await prontas();
         // Tribunal inconclusivo e certidão fora do ar nunca viram "Nenhum" nem "Nada Consta".
-        assert.deepEqual(await valores(), [["Dívidas e Protestos", "Nada Consta", "ok"], ["Processos", "Sem Resposta", "sem"],
-            ["Certidões", "2 de 3", "sem"]]);
+        assert.deepEqual(await valores(), [["Dívidas e Protestos", "Nada Consta", "ok"], ["Processos", "Sem Resposta", "nao"],
+            ["Certidões", "2 de 3", "nao"]]);
         assert.equal(await g.locator(".rpPe").innerText(), "1 fonte sem resposta");
         await conferirTela("sem achados " + nome);
         await fotografar("sem-achados");

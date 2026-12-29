@@ -511,11 +511,7 @@ export function createProfile({
         const nadaConsta = h => h.indicador?.estado === "nao_encontrado" || h.bloco?.nada_consta
             || /^(nada consta|sem protestos|consulta negativa|negativa)$/i.test(h.indicador?.label || h.resumo || "");
         // Um selo só para a conclusão, na faixa da categoria e na linha da consulta.
-        const sinal = (tom, valor) => {
-            const [, numero, texto] = String(valor).match(/^([\d.]+|R\$\s?[\d.,]+(?: mil| mi| bi)?)(?:\s+(.+))?$/) || [, "", valor];
-            return seloResultado({ estado: tom, numero, texto: texto || "" });
-        };
-        const sinalDaConsulta = h => nadaConsta(h) ? sinal("ok", "Nada Consta") : resultBadge(h);
+        const sinalDaConsulta = h => nadaConsta(h) ? seloValor("ok", "Nada Consta") : resultBadge(h);
         const situacaoRegular = /^(regular|ativa)$/i.test(status || "");
         const contar = (n, um, varios) => n + " " + (n === 1 ? um : varios);
         // O valor à direita da linha: [texto, tom]. "at" também conta em Com Registro.
@@ -548,7 +544,7 @@ export function createProfile({
         function resumoCategoria(chave, faltam) {
             const [valor, tom = ""] = valorCategoria(chave);
             valores.set(chave, tom);
-            return `<span class="pfSectionCount"></span>` + (valor ? `<span class="odCatValor" data-tom="${tom}">${tom ? sinal(tom, valor) : valor}</span>`
+            return `<span class="pfSectionCount"></span>` + (valor ? `<span class="odCatValor" data-tom="${tom}">${tom ? seloValor(tom, valor) : valor}</span>`
                 : faltam ? '<span class="odCatValor" data-falta>Falta Consultar</span>' : "");
         }
         const resultLink = (h, title = tituloEstudio(h.origem)) => {
