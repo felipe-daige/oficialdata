@@ -1513,15 +1513,15 @@ try {
         assert.equal(await p.locator('#pfPlaces [data-consultar=cnd_estadual][data-uf=SP] .seloConsumo .seloApoio').textContent(), "12/175");
         assert.equal(await p.locator('#pfPlaces [data-consultar=cnd_municipal][data-uf=SP][data-municipio="São Paulo"]').count(), 1);
         assert.deepEqual(await progress(), expected);
-        for (const [href, state, hex] of [
-            ["/cadin", "irregular", "#dc2626"],
-            ["/pgfn-anterior", "irregular", "#dc2626"],
+        for (const [href, state] of [
+            ["/cadin", "irregular"],
+            ["/pgfn-anterior", "irregular"],
             // Protestos fora do ar fica só na linha do bloco Fora do Ar; o link de resultado com o tom é o da fonte avulsa.
-            ["/stj-fora", "atencao", "#b45309"],
+            ["/stj-fora", "atencao"],
         ]) {
-            const result = p.locator(`.pfResult[href="${href}"] .sourceStatus`);
+            const result = p.locator(`.pfResult[href="${href}"] .pfSinal`);
             assert.equal(await result.getAttribute("data-estado-visual"), state);
-            assert.equal(await result.locator("i").getAttribute("style"), "background-color:" + hex);
+            assert.equal(await result.getAttribute("data-tom"), "at");
         }
         const federal = p.locator("[data-preset=cnd_federal]");
         const disabled = federal.getByRole("button", { name: "Indisponível" });
