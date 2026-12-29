@@ -14,7 +14,7 @@
     line-height: 1.45;
 }
 .modoEstudio :where(p, h3, fieldset, legend, dd, dl) { margin: 0; padding: 0; }
-.modoEstudio :is(h3, legend) { font-size: 16px; font-weight: 650; }
+.modoEstudio :is(h3, legend) { font-size: 16px; font-weight: 600; }
 .modoEstudio :is(fieldset, label) { min-width: 0; border: 0; }
 .modoEstudio legend { margin-bottom: 8px; }
 .modoEstudio label { margin: 0; display: grid; gap: 6px; font-size: 14px; font-weight: 600; }
@@ -23,7 +23,7 @@
     width: 100%;
     min-height: 44px;
     border: 1px solid var(--edge);
-    border-radius: 10px;
+    border-radius: 12px;
     padding: 9px 12px;
     background: var(--paper);
     color: var(--ink);
@@ -42,7 +42,7 @@
 .modoEstudio [role=alert]:empty { display: none; }
 .modoDados { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .modoDados dt { font-size: 14px; color: var(--sub); }
-.modoDados dd { margin: 2px 0 0; font-size: 15px; font-weight: 650; }
+.modoDados dd { margin: 2px 0 0; font-size: 16px; font-weight: 600; }
 .modoLista { display: grid; gap: 0; grid-template-columns: minmax(0, 1fr); }
 .modoLista > :is(a,button) {
     display: flex;
@@ -56,7 +56,7 @@
     color: var(--ink);
     background: none;
     border-radius: 0;
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 600;
     overflow-wrap: anywhere;
 }
@@ -67,7 +67,7 @@
     width: 32px;
     height: 32px;
     padding: 7px;
-    border-radius: 10px;
+    border-radius: 12px;
     color: var(--icone);
     background: var(--icone-fundo);
 }
@@ -92,7 +92,7 @@
     border-radius: 12px;
 }
 #previaCaso .odAvatar { width: 40px; height: 40px; flex: none; }
-#previaCaso strong { color: var(--ink); font-size: 16px; font-weight: 650; }
+#previaCaso strong { color: var(--ink); font-size: 16px; font-weight: 600; }
 #previaCaso .resumoPessoa { display: grid; gap: 2px; overflow-wrap: anywhere; }
 #previaCaso .resumoPessoa small { font-size: 14px; color: var(--sub); font-weight: 400; }
 #previaCaso .modoLista > button { justify-content: flex-start; }

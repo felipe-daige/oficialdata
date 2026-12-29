@@ -107,6 +107,8 @@ async function testar({ width, tema, reduzir = false }, lotes, executar) {
                     { chave: "r:1", rotulo: "Consulta", achados: [], assuntos: [{ fontes }] },
                 ] });
             }
+            // O Resultado pede o detalhe da pessoa. Sem ele, as categorias usam o que as fontes dizem.
+            if (req.method() === "GET" && pathname === base + "/consultas/lote/" + l.info.id + "/pessoa/r:1") return json(null);
             if (req.method() === "GET" && pathname === base + "/consultas/lote/" + l.info.id) {
                 l.detalhes++;
                 if (l.detalheFalha) return route.fulfill({ status: 500, body: "" });

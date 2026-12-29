@@ -67,7 +67,7 @@ const mariana = {
         { chave: "processos", titulo: "Processos", fontes: [
             processosTjsp("Encontrado", "info", "2 Processos", ["Cobrança, 1000123-45.2025.8.26.0114", "Despejo, 1004567-89.2024.8.26.0100"]),
             fonte("tjmg_eproc_primeiro_grau", "Processos no TJMG, 1º grau", "Tribunal de Justiça de Minas Gerais", "images/orgaos/tjmg.png",
-                "Fora do Ar", "neutro", "Fora do Ar", { frase: "A fonte estava indisponível no momento da consulta." }),
+                "Fora do Ar", "neutro", "Sem Resposta", { frase: "A fonte não respondeu no momento da consulta." }),
         ] },
     ],
     contagem: { fontes: 9, achados: 3, sem_resposta: 2 },
@@ -95,7 +95,7 @@ const rafael = {
     assuntos: [
         { chave: "dividas", titulo: "Dívidas", fontes: [pgfnLimpa] },
         { chave: "protestos", titulo: "Protestos", fontes: [protestoLimpo] },
-        { chave: "certidoes", titulo: "Certidões", fontes: [cndFederal, cndt, { ...civel, estado: "Fora do Ar", tom: "neutro", fato: "Fora do Ar" }] },
+        { chave: "certidoes", titulo: "Certidões", fontes: [cndFederal, cndt, { ...civel, estado: "Fora do Ar", tom: "neutro", fato: "Sem Resposta" }] },
         { chave: "processos", titulo: "Processos", fontes: [processosTjsp("Não Encontrado", "neutro", "Não Encontrado")] },
     ],
     contagem: { fontes: 6, achados: 0, sem_resposta: 1 },
@@ -128,7 +128,7 @@ const placa = {
     veredito: "Nada de atenção na 1 fonte", achados: [],
     assuntos: [{ chave: "veiculos", titulo: "Veículos", fontes: [fonte("veicular_buskar_total", "Dados do Veículo", "Base Comercial", null,
         "Encontrado", "info", "1 Veículo", { itens: ["ABC1D23, Fiat Argo, 2021"] })] }],
-    contagem: { fontes: 1, achados: 0, sem_resposta: 0 },
+    inventario: { quantidade: 1, imoveis: 0, veiculos: 1 }, contagem: { fontes: 1, achados: 0, sem_resposta: 0 },
 };
 // Base Privada sozinha é Vínculos; com o Cadastro Quod vazio, Contatos veio vazio.
 const privada = fonte("investigativa_cpf", "Base Privada", "Base Comercial", null, "Encontrado", "info", "2 Contatos");
@@ -143,18 +143,10 @@ const alvoContatos = (id, nome, fontes) => ({
 const paulo = alvoContatos(520, "Paulo Henrique Dias", [privada]);
 const lucia = alvoContatos(521, "Lúcia Tavares", [quodVazio, privada]);
 mariana.dividas = { quantidade: 1, centavos: 432000, origens: ["CENPROT"], buscou: true, respondeu: true };
-mariana.inventario = { quantidade: 1, locais: ["Campinas/SP"], buscou: true, respondeu: true };
+mariana.inventario = { quantidade: 1, imoveis: 1, veiculos: 0, locais: ["Campinas/SP"], buscou: true, respondeu: true };
 mariana.bens = [{ ...mariana.assuntos[0].fontes[0], titulo: "Matrícula 45.210", frase: "Campinas/SP", ref: "45.210",
     tom: "info", selo: "Encontrado" }];
 cndFederal.validade = "22/06/2027";
-const lotes = {
-    1284: lote(1284, [mariana, empresa, rafael], "4 pontos de atenção"),
-    1300: lote(1300, dezoito, "2 pontos de atenção"),
-    1310: lote(1310, [placa], "Nada de Atenção"),
-    1320: lote(1320, [paulo, lucia], "Nada de atenção"),
-    1330: lote(1330, [mariana], "3 Pontos de Atenção"),
-};
-
 // O recorte de LoteEstudio para uma pessoa: o que o próximo passo lê.
 const detalhe = (extra = {}) => ({
     contatos: [], processos: [], motivo: "Cobrança extrajudicial do contrato de locação",
@@ -177,17 +169,73 @@ const detalhes = {
     }),
     "p:502": detalhe({ dividas: [{ fonte: "pgfn_devedores", credor: "PGFN", valor: 18900 }] }),
     "p:503": detalhe({ certidoes: [{ chave: "cnd_federal", estado: "negativa" }] }),
+    "r:7001": detalhe(),
+    "p:530": detalhe({
+        contatos: [{ tipo: "endereco", valor: "Rua das Flores, 10, Campinas/SP", fonte: "cadastro_quod", cidade: "Campinas", uf: "SP", visto_em: "2026-11-02" }],
+        processos: Array.from({ length: 1017 }, (_, i) => ({ numero: String(i).padStart(7, "0") + "-45.2025.8.26.0100", classe: i % 2 ? "Execução Fiscal" : "Procedimento Comum Cível",
+            papel: i === 700 ? "Réu" : "Autor", tribunal: i % 3 ? "TJSP" : "TJMG", fonte: i % 3 ? "tjsp_esaj_primeiro_grau" : "tjmg_eproc_primeiro_grau" })),
+        vinculos: { socios: [], parentes: [], pistas: [], empresas: Array.from({ length: 24 }, (_, i) => ({ cnpj: String(11222333000100 + i),
+            razao_social: i === 3 ? "Comércio de Materiais de Construção Nova Esperança do Vale do Paraíba e Região Metropolitana Ltda" : "Empresa Exemplo " + (i + 1) + " Ltda",
+            situacao: i > 18 ? "Baixada" : "Ativa", fonte: "participacao_societaria", socios: i === 7 ? ["PEDRO EXEMPLO"] : [] })) },
+        credito: { score: { fonte: "credito_score_pf", valor: 412 }, renda: null, obito: null, cpf_situacao: { fonte: "cadastro_pf", situacao: "REGULAR" } },
+    }),
     "p:520": detalhe({ contatos: contatosPrivada }),
     "p:521": detalhe({ contatos: contatosPrivada }),
 };
+Object.assign(detalhes["p:501"].resumo, { processos: 2, previstas: 2, feitas: 2, tribunais: [{ sigla: "TJSP", n: 2 }],
+    falhas: [{ fonte: "tjmg_eproc_primeiro_grau", sigla: "TJMG", grau: 1 }] });
+Object.assign(detalhes["p:530"].resumo, { processos: 1017, previstas: 2, feitas: 2, pesquisas: [{ fonte: "tjsp_esaj_primeiro_grau", limitada: true }] });
 // Uma busca de tribunal inconclusiva impede o "processos veio vazio" de Rafael.
 detalhes["p:503"].resumo = { ...detalhes["p:503"].resumo, previstas: 1, feitas: 1,
     inconclusivos: [{ fonte: "busca_processual_nacional", sigla: "TJBA", grau: 1 }] };
+// Todas as categorias, com números no limite, e uma fonte que saiu do registro.
+const cheia = {
+    chave: "p:530", pessoa_id: 530, documento: "15350946056", pj: false, rotulo: null, nivel: "restricao", veredito: "", achados: [
+        { ...mariana.bens[0], titulo: "Matrícula 99", ref: "99", bem_id: "matricula:99", frase: "Salvador/BA", selo: "Penhora", tom: "alerta" }],
+    nome: "Maria Aparecida dos Santos Albuquerque de Oliveira Figueiredo Cavalcanti de Vasconcelos Montenegro Neta Exemplo",
+    bens: Array.from({ length: 37 }, (_, i) => ({ ...mariana.bens[0], titulo: "Matrícula " + (100 + i), ref: String(100 + i), bem_id: "matricula:" + (100 + i),
+        frase: i % 5 ? "Campinas/SP" : "Salvador/BA" })),
+    inventario: { quantidade: 20608, imoveis: 20608, veiculos: 0, locais: ["Campinas/SP"], buscou: true, respondeu: true },
+    dividas: { quantidade: 9, centavos: 1284567890, origens: ["CENPROT"], buscou: true, respondeu: true },
+    assuntos: [{ chave: "outras", titulo: "Outras", fontes: [
+        fonte("cadastro_pf", "Situação do CPF", "Receita Federal", null, "Encontrado", "info", "Encontrado"),
+        fonte("cadastro_quod", "Cadastro Quod", "Base Comercial", null, "Encontrado", "info", "Encontrado"),
+        fonte("participacao_societaria", "Participação Societária", "Receita Federal", null, "Encontrado", "info", "24 Participações"),
+        { ...mariana.assuntos[0].fontes[0], fato: "20.608 Imóveis" },
+        fonte("protestos", "Protestos em Cartório", "CENPROT", null, "Consta", "restricao", "Protesto de R$ 12.845.678,90"),
+        fonte("credito_score_pf", "Score de Crédito", "Base Comercial", null, "Encontrado", "info", "Encontrado"),
+        processosTjsp("Encontrado", "info", "678 Processos"),
+        fonte("tjmg_eproc_primeiro_grau", "Processos no TJMG, 1º grau", "Tribunal de Justiça de Minas Gerais", null, "Encontrado", "info", "339 Processos"),
+        ...Array.from({ length: 27 }, (_, i) => fonte("cnd_estadual:" + "ACALAMAPBACEDFESGOMAMGMSMTPAPBPEPIPRRJRNRORRRSSCSESPTO".slice(i * 2, i * 2 + 2), "Certidão Estadual " + i, "Secretaria da Fazenda", null,
+            i < 3 ? "Consta" : "Nada Consta", i < 3 ? "restricao" : "ok", i < 3 ? "Consta" : "Nada Consta")),
+        fonte("ofac_sancoes", "Lista da OFAC", "Tesouro dos Estados Unidos", null, "Não Encontrado", "neutro", "Não Encontrado"),
+        fonte("fonte_que_saiu", "Fonte Antiga", "Órgão Antigo", null, "Encontrado", "info", "1 Registro"),
+    ] }], contagem: { fontes: 37, achados: 5, sem_resposta: 0 },
+};
+// Ninguém respondeu, e nada encontrado: os dois nunca se confundem.
+const muda = { ...rafael, chave: "p:531", pessoa_id: 531, assuntos: rafael.assuntos.map(a => ({ ...a,
+    fontes: a.fontes.map(f => ({ ...f, estado: "Fora do Ar", tom: "neutro", fato: "Sem Resposta" })) })) };
+const vazia = { ...rafael, chave: "p:532", pessoa_id: 532, assuntos: [
+    { chave: "imoveis", titulo: "Imóveis", fontes: [fonte("pesquisa_previa_bens", "Pesquisa Prévia de Imóveis", "ONR", null, "Não Encontrado", "neutro", "Nenhuma matrícula localizada")] },
+    ...rafael.assuntos.map(a => ({ ...a, fontes: a.fontes.map(f => f.estado === "Fora do Ar" ? civel : f) }))] };
+detalhes["p:531"] = detalhe();
+detalhes["p:532"] = detalhe();
+const lotes = {
+    1340: lote(1340, [cheia], "5 Pontos de Atenção"),
+    1350: lote(1350, [muda], "Nada de Atenção"),
+    1360: lote(1360, [vazia], "Nada de Atenção"),
+    1284: lote(1284, [mariana, empresa, rafael], "4 pontos de atenção"),
+    1300: lote(1300, dezoito, "2 pontos de atenção"),
+    1310: lote(1310, [placa], "Nada de Atenção"),
+    1320: lote(1320, [paulo, lucia], "Nada de atenção"),
+    1330: lote(1330, [mariana], "3 Pontos de Atenção"),
+};
+
 for (const p of dezoito) detalhes[p.chave] = detalhe();
-const fichas = Object.fromEntries([mariana, empresa, rafael, ...dezoito, paulo, lucia].map(p => [p.pessoa_id, { p: { id: p.pessoa_id, documento: p.documento, nome: p.nome } }]));
+const fichas = Object.fromEntries([mariana, empresa, rafael, ...dezoito, paulo, lucia, cheia, muda, vazia].map(p => [p.pessoa_id, { p: { id: p.pessoa_id, documento: p.documento, nome: p.nome } }]));
 
 async function testar(width, tema) {
-    const height = width === 390 ? 844 : 900, celular = width === 390, nome = `${width}x${height}-${tema}`;
+    const height = width < 720 ? 844 : 900, celular = width < 720, nome = `${width}x${height}-${tema}`;
     const p = await browser.newPage({ viewport: { width, height }, hasTouch: celular, reducedMotion: tema === "escuro" ? "reduce" : "no-preference", locale: "pt-BR" });
     const erros = [], downloads = { lote: 0, ficha: 0 };
     p.setDefaultTimeout(15000);
@@ -283,7 +331,7 @@ async function testar(width, tema) {
                     info.folha();
                 },
                 async proximoPasso(o) {
-                    const vazia = r => r.dados.fontes.length > 0 && r.dados.fontes.every(f => f.texto === "Nada Encontrado");
+                    const vazia = r => r.dados.fontes.length > 0 && r.dados.fontes.every(f => f.texto === "Nada Consta");
                     const registro = { familias: o.resultados.map(r => r.familia).sort(), motivo: o.motivo, limite: o.limite,
                         vazias: o.resultados.filter(r => r.dados.final && !r.dados.erro && vazia(r)).map(r => r.familia).sort(),
                         processos: o.resultados.find(r => r.familia === "processos")?.dados.detalhe.processos.length,
@@ -296,6 +344,7 @@ async function testar(width, tema) {
                     if (!o.atual()) return;
                     const card = document.createElement("aside");
                     card.className = "proximoPasso";
+                    card.dataset.origem = "bens";
                     card.innerHTML = `<span class="iconeProximo"></span><div><span class="rotuloProximo">Próximo Passo</span>
                         <b>Pedir a Matrícula</b><span class="apoio">Confira a titularidade e os ônus do imóvel.</span></div>
                         <button type="button">Pedir</button>`;
@@ -317,24 +366,35 @@ async function testar(width, tema) {
         const cabecalho = g.locator(".rpCabecalho");
         assert.equal(await cabecalho.locator("h3").innerText(), "Mariana Costa Ribeiro");
         assert.equal(await cabecalho.locator(".rpDoc").innerText(), "CPF 390.533.447-05");
-        assert.equal(await cabecalho.locator(".rpVeredito").innerText(), mariana.veredito);
-        const achados = g.locator(".rpAchado");
-        assert.equal(await achados.count(), 4);
-        await p.waitForFunction(() => document.querySelector(".rpFaixas dd b").textContent.includes("4.320,00"));
-        assert.equal((await g.locator(".rpFaixas dd b").first().innerText()).replace(/\s/g, " "), "R$ 4.320,00");
-        assert.equal(await g.locator(".rpFaixas dd b").last().innerText(), "1 Bem");
-        assert.match(await g.locator(".rpCobertura").innerText(), /7 de 9 fontes responderam, 1 em andamento, 1 fora do ar/);
-        assert.equal(await g.locator('[data-tipo="bem"]').count(), 1);
-        assert.equal((await g.locator(".rpAchados h4").first().innerText()).replace(/\s+/g, " "), "Pontos de Atenção 3");
-        assert.equal(await achados.first().locator(".rpSelo").innerText(), "Consta");
-        assert.match(await achados.nth(1).innerText(), /Cobrança\s+TJSP, 2ª Vara Cível de Campinas\s+Distribuído em 12\/03\/2025\s+Parte ré/u);
-        assert.equal(await achados.first().locator("img").getAttribute("src"), "/images/orgaos/cenprot.png");
-        // O próximo passo fica entre o que achamos e as fontes, uma vez por pessoa.
-        await g.locator(".proximoPasso").waitFor();
-        assert.ok(await g.evaluate(d => {
-            const [a, c, f] = [".rpAchados", ".proximoPasso", ".rpFontes"].map(s => d.querySelector(s));
-            return !!(a.compareDocumentPosition(c) & 4) && !!(c.compareDocumentPosition(f) & 4);
-        }));
+        // Uma linha por categoria consultada, fechada, na ordem da ficha.
+        const categoria = chave => g.locator(`.odCat[data-categoria="${chave}"]`);
+        const valores = () => g.locator(".odCat").evaluateAll(l => l.map(x => [x.querySelector(".odCatNome").textContent,
+            x.querySelector(".odCatValor").textContent.replace(/\s/g, " "), x.querySelector(".odCatValor").dataset.tom]));
+        const prontas = () => p.waitForFunction(() => !document.querySelector(".rpEspera") && document.querySelector(".odCatValor"));
+        const abrir = async chave => {
+            await categoria(chave).locator(".odCatAbre").click();
+            await p.waitForFunction(c => {
+                const x = document.querySelector(`.odCat[data-categoria="${c}"]`);
+                return x.hasAttribute("data-aberta") && !x.querySelector(".odCatCorpo").getAnimations().length;
+            }, chave);
+        };
+        const alturas = async () => new Set(await g.locator(".odCatAbre").evaluateAll(l => l.map(x => Math.round(x.getBoundingClientRect().height))));
+        await prontas();
+        assert.deepEqual(await valores(), [["Bens", "1 Imóvel", ""], ["Dívidas e Protestos", "R$ 4.320,00", "at"],
+            ["Processos", "2 Processos", "achou"], ["Certidões", "3 Negativas", "ok"]]);
+        assert.deepEqual([...await alturas()], [celular ? 66 : 72]);
+        assert.equal(await g.locator(".odCat[data-aberta]").count(), 0);
+        assert.equal(await g.locator(".rpPe").innerText(), "1 fonte sem resposta, 1 fonte em andamento");
+        assert.equal(await g.locator(".rpFaixas, .rpCobertura, .rpAchados, .rpVeredito, .rpPdf").count(), 0);
+        await conferirTela("fechado " + nome);
+        await fotografar("resultado");
+
+        // O próximo passo mora na categoria de onde saiu, uma vez por pessoa.
+        await abrir("bens");
+        await categoria("bens").locator(".proximoPasso").waitFor();
+        assert.equal(await g.locator(".proximoPasso").count(), 1);
+        assert.equal(await categoria("bens").locator(".ufMapa.comImovel").innerText(), "SP\n1");
+        await fotografar("bens");
         let registro = (await chamadas()).proximo;
         assert.equal(registro.length, 1);
         // Famílias das fontes da própria pessoa. A matrícula em andamento conta, mas não decide.
@@ -347,45 +407,27 @@ async function testar(width, tema) {
         assert.equal(registro[0].motivo, "Cobrança extrajudicial do contrato de locação");
         assert.equal(registro[0].limite, 1, "Um próximo passo por pessoa");
 
-        // Fontes recolhidas por padrão; abertas, agrupadas por assunto.
-        const alternar = g.locator(".rpAbrirFontes");
-        // As fontes consultadas já abrem à vista; o botão só recolhe.
-        assert.equal(await alternar.innerText(), "Esconder as 9 fontes consultadas");
-        assert.equal(await alternar.getAttribute("aria-expanded"), "true");
-        assert.equal(await g.locator(".rpGrupos").isVisible(), true);
-        await alternar.click();
-        assert.equal(await alternar.getAttribute("aria-expanded"), "false");
-        assert.equal(await alternar.innerText(), "Ver as 9 fontes consultadas");
-        assert.equal(await g.locator(".rpGrupos").isVisible(), false);
-        await alternar.click();
-        assert.equal(await alternar.getAttribute("aria-expanded"), "true");
-        // O destaque do hover cobre a linha inteira, com o botão do comprovante dentro.
-        const linhaPdf = g.locator(".rpLinhaFonte", { has: p.locator(".rpPdf") }).first();
-        await linhaPdf.locator(".rpFonte").hover();
-        const destaque = await linhaPdf.evaluate(li => {
-            const caixa = li.getBoundingClientRect(), pdf = li.querySelector(".rpPdf").getBoundingClientRect();
-            return { fundo: getComputedStyle(li).backgroundColor, dentro: pdf.left >= caixa.left && pdf.right <= caixa.right };
-        });
-        assert.notEqual(destaque.fundo, "rgba(0, 0, 0, 0)");
-        assert.equal(destaque.dentro, true);
-        await fotografar("hover");
-        assert.deepEqual(await g.locator(".rpAssunto").allInnerTexts(),
-            ["Bens", "Dívidas e Protestos", "Processos", "Certidões", "Matrícula do Imóvel"]);
+        // Abrir uma linha não fecha a outra. Dentro, as fontes com selo; nada de botão de PDF ali.
+        await abrir("dividas");
+        await abrir("processos");
+        await abrir("certidoes");
+        assert.equal(await g.locator(".odCat[data-aberta]").count(), 4);
         assert.equal(await g.locator(".rpFonte").count(), 9);
-        assert.equal(await g.locator('.rpFonte[data-fonte="tjsp_esaj_primeiro_grau"] .rpFonteMeta .apoio').innerText(), "2 Processos");
-        assert.equal(await g.locator('.rpFonte[data-fonte="cndt"] .rpSelo').innerText(), "Nada Consta");
-        assert.equal(await g.locator('.rpFonte[data-fonte="registradores_matricula"] .rpSelo').innerText(), "Em Andamento");
-        assert.equal(await g.locator(".rpPdf").count(), 2);
-        assert.equal(await g.locator('.rpFonte[data-fonte="cnd_federal"] .rpFonteMeta .apoio').innerText(), "Válida até 22/06/2027");
-        assert.match(await g.locator('.rpFonte[data-fonte="registradores_matricula"]').innerText(), /Te avisamos quando chegar/);
+        const linhaFonte = chave => g.locator(`.rpFonte[data-fonte="${chave}"]`);
+        assert.equal(await linhaFonte("tjsp_esaj_primeiro_grau").locator(".apoio").innerText(), "2 Processos");
+        assert.equal(await linhaFonte("cndt").locator(".rpSelo").innerText(), "Nada Consta");
+        assert.equal(await linhaFonte("tjmg_eproc_primeiro_grau").locator(".rpSelo").innerText(), "Sem Resposta");
+        assert.equal(await linhaFonte("registradores_matricula").locator(".rpSelo").innerText(), "Em Andamento");
+        assert.match(await linhaFonte("registradores_matricula").innerText(), /Te avisamos quando chegar/);
+        assert.equal(await linhaFonte("cnd_federal").locator(".apoio").innerText(), "Válida até 22/06/2027");
+        assert.equal(await categoria("processos").locator(".rpTodos").innerText(), "Ver os 2 Processos");
         if (tema === "escuro") assert.deepEqual(await g.evaluate(d => d.getAnimations({ subtree: true })
             .filter(a => a.playState === "running").map(a => a.animationName)), []);
-        await conferirTela("resultado " + nome);
-        await alternar.evaluate(el => el.scrollIntoView({ block: "start" }));
+        await conferirTela("aberto " + nome);
+        await categoria("processos").evaluate(el => el.scrollIntoView({ block: "start" }));
         await p.mouse.move(0, 0);
-        await fotografar("resultado-fontes");
+        await fotografar("resultado-aberto");
         await g.locator(".corpo").evaluate(c => { c.scrollTop = 0; });
-        await fotografar("resultado");
 
         // Rodapé: ficha da pessoa e menu de ações.
         const rodape = g.locator(".pe");
@@ -433,14 +475,14 @@ async function testar(width, tema) {
         assert.deepEqual(await fichinhas.evaluateAll(b => b.map(x => x.getAttribute("aria-pressed"))), ["false", "true", "false"]);
         assert.equal(await cabecalho.locator("h3").innerText(), "Ribeiro Lima Comércio Ltda");
         assert.equal(await cabecalho.locator(".rpDoc").innerText(), "CNPJ 11.222.333/0001-81");
-        assert.equal(await cabecalho.locator(".rpVeredito").innerText(), "Há Dívida Ativa");
-        assert.equal(await g.locator(".rpAbrirFontes").innerText(), "Esconder as 5 fontes consultadas");
-        assert.equal(await g.locator(".rpAbrirFontes").getAttribute("aria-expanded"), "true");
         assert.equal(await rodape.getByRole("link", { name: "Abrir na Ficha" }).getAttribute("href"), "#perfil/502");
         await fichinhas.nth(2).click();
         assert.equal(await cabecalho.locator("h3").innerText(), "Rafael Ribeiro Lima");
-        assert.equal(await g.locator(".rpLimpo").innerText(), "Nada de atenção em 5 de 6 fontes");
-        assert.equal(await g.locator(".rpAchado").count(), 0);
+        await prontas();
+        // Tribunal inconclusivo e certidão fora do ar nunca viram "Nenhum" nem "Nada Consta".
+        assert.deepEqual(await valores(), [["Dívidas e Protestos", "Nada Consta", "ok"], ["Processos", "Sem Resposta", "sem"],
+            ["Certidões", "2 de 3", "sem"]]);
+        assert.equal(await g.locator(".rpPe").innerText(), "1 fonte sem resposta");
         await conferirTela("sem achados " + nome);
         await fotografar("sem-achados");
         await p.waitForFunction(() => window.chamadas.proximo.length === 3 && window.chamadas.proximo.every(r => "outra" in r));
@@ -456,7 +498,8 @@ async function testar(width, tema) {
         assert.deepEqual(registro[2].vazias, ["dividas"], "Fonte fora do ar e tribunal inconclusivo não são vazio");
 
         // Achado e fonte abrem o detalhe; o Voltar devolve a mesma pessoa.
-        await g.locator(".rpAchado").first().click();
+        assert.equal(await g.locator(".odCat[data-aberta]").count(), 4, "As linhas abertas são de cada pessoa");
+        await linhaFonte("protestos").click();
         assert.deepEqual((await chamadas()).fonte[0], { id: 1284, pessoa: "p:501", fonte: "protestos", unicaPessoa: false });
         await g.locator(".rpFolha").waitFor();
         assert.equal(await g.locator(".rpRetorno").innerText(), "Voltar para Mariana");
@@ -464,8 +507,8 @@ async function testar(width, tema) {
         assert.equal(await g.locator(".kick").innerText(), "Mariana Costa Ribeiro");
         const folha = g.locator(".rpFolha");
         assert.match(await folha.innerText(), /1 protesto, o Mais Recente em 14\/08\/2026\./u);
-        assert.deepEqual(await folha.locator(".rpCampos dt").allInnerTexts(), ["Onde", "Quando", "Consultado em", "Protestos", "Valor Somado"]);
-        assert.deepEqual(await folha.locator(".rpCampos dd").allInnerTexts(), ["1º Tabelionato de Campinas", "14/08/2026", "24/12/2026", "1", "R$ 4.320,00"]);
+        assert.deepEqual(await folha.locator(".rpCampos dt").allInnerTexts(), ["Consultado em", "Protestos", "Valor Somado"]);
+        assert.deepEqual(await folha.locator(".rpCampos dd").allInnerTexts(), ["24/12/2026", "1", "R$ 4.320,00"]);
         assert.deepEqual(await folha.locator(".rpItens li").allInnerTexts(), ["1º Tabelionato de Campinas, R$ 4.320,00, 14/08/2026"]);
         assert.equal(await g.locator(".pe").getByRole("link", { name: "Abrir Comprovante em PDF" }).getAttribute("href"),
             "/app/consulta/resultado/9001/comprovante/protestos?preview=1");
@@ -482,8 +525,14 @@ async function testar(width, tema) {
         assert.equal(await g.locator(".pe").getByRole("link", { name: "Abrir Comprovante em PDF" }).count(), 0);
         await g.locator('[data-a="back"]').click();
         await g.locator(".rpPessoa").waitFor();
-        assert.equal(await g.locator(".rpAbrirFontes").getAttribute("aria-expanded"), "true", "O Voltar mantém as fontes abertas");
         assert.equal((await chamadas()).proximo.length, 3);
+
+        // O imóvel abre com o que se sabe dele; o Voltar devolve a linha aberta.
+        await categoria("bens").locator(".rpItem").click();
+        await g.locator(".rpFolha").waitFor();
+        assert.deepEqual((await g.locator(".rpCampos dd").allInnerTexts()).slice(0, 1), ["45.210"]);
+        await g.locator('[data-a="back"]').click();
+        await categoria("bens").locator(".rpItem").waitFor();
 
         // Lote de 18 pessoas: lista com busca no lugar das fichinhas.
         await g.locator(".rpVerLote").click();
@@ -524,15 +573,16 @@ async function testar(width, tema) {
         assert.equal(await g.locator(".rpFicha, .rpSeletor").count(), 0);
         assert.equal(await cabecalho.locator("h3").innerText(), "Placa ABC1D23");
         assert.equal(await cabecalho.locator(".rpDoc").count(), 0);
-        // Sem busca de dívida nem de bem, as faixas não aparecem; as fontes consultadas já estão à vista.
-        assert.equal(await g.locator(".rpFaixas").isVisible(), false);
-        assert.equal(await g.locator(".rpGrupos").isVisible(), true);
+        // Uma categoria só já vem aberta.
+        await prontas();
+        assert.deepEqual(await valores(), [["Bens", "1 Veículo", ""]]);
+        assert.equal(await g.locator(".odCat[data-aberta]").count(), 1);
+        assert.equal(await g.locator(".rpPe").innerText(), "A fonte respondeu");
         assert.equal(await g.locator(".pe").getByRole("link", { name: "Abrir na Ficha" }).count(), 0);
         await g.locator(".rpMais").click();
         assert.equal(await g.locator(".rpMenu").getByRole("link", { name: "Gerar Relatório em PDF" }).count(), 0);
         assert.equal(await g.locator(".rpBotoes button:disabled").innerText(), "0 Comprovantes");
         await g.locator(".rpMais").click();
-        assert.equal(await g.locator(".rpAbrirFontes").innerText(), "Esconder a 1 fonte consultada");
         await conferirTela("placa " + nome);
         await fotografar("placa");
         await g.locator(".rpFonte").click();
@@ -559,18 +609,23 @@ async function testar(width, tema) {
 
         // A resposta chega via GET, mesmo depois do fim do lote, sem remontar o cartão.
         await p.evaluate(() => window.resultadoEstudio.abrir(1284));
+        await prontas();
+        await abrir("bens");
         await g.locator(".rpPessoa .proximoPasso").waitFor();
         const cartao = await g.locator(".proximoPasso").elementHandle();
         const chegada = structuredClone(lotes[1284]);
         const pessoaAtual = chegada.pessoas[0];
         pessoaAtual.assuntos[0].fontes[1].estado = "Encontrado";
-        pessoaAtual.inventario.quantidade = 2;
+        Object.assign(pessoaAtual.inventario, { quantidade: 2, imoveis: 2 });
         pessoaAtual.bens.push({ ...pessoaAtual.bens[0], chave: "registradores_matricula", titulo: "Matrícula 529", ref: "529" });
         lotes[1284] = chegada;
         await p.evaluate(() => { window.chegou = true; });
         await g.locator(".rpLinhaFonte[data-novo] .rpSelo").waitFor();
-        assert.equal(await g.locator('[data-tipo="bem"]').count(), 2);
-        assert.match(await g.locator(".rpCobertura").innerText(), /8 de 9 fontes responderam/);
+        assert.equal(await categoria("bens").locator(".odCatValor").innerText(), "2 Imóveis");
+        assert.equal(await categoria("bens").locator(".rpItem").count(), 2);
+        assert.equal(await categoria("bens").getAttribute("data-aberta"), "", "A linha aberta continua aberta");
+        assert.equal(await categoria("dividas").getAttribute("data-aberta"), null);
+        assert.equal(await g.locator(".rpPe").innerText(), "1 fonte sem resposta");
         assert.equal(await cartao.evaluate(el => el.isConnected), true);
         await fotografar("chegada");
         lotes[1284] = lote(1284, [mariana, empresa, rafael], "");
@@ -582,10 +637,78 @@ async function testar(width, tema) {
         await conferirTela("uma pessoa " + nome);
         await fotografar("uma-pessoa");
 
+        // Todas as categorias no limite: mesma altura, valor abreviado na linha e inteiro dentro.
+        await p.evaluate(() => window.resultadoEstudio.abrir(1340));
+        await g.locator(".rpPessoa").waitFor();
+        await prontas();
+        assert.deepEqual(await valores(), [["Identidade", "Regular", "ok"], ["Contatos", "1 Endereço", ""], ["Vínculos", "24 Empresas", ""],
+            ["Bens", "20.608 Imóveis", "at"], ["Dívidas e Protestos", "R$ 12,8 milhões", "at"], ["Crédito e Renda", "Score 412", ""],
+            ["Processos", "1.017+ Processos", "achou"], ["Certidões", "3 de 27 Positivas", "at"], ["Integridade", "Nada Consta", "ok"],
+            ["Outras Consultas", "1 Registro", ""]]);
+        assert.deepEqual([...await alturas()], [celular ? 66 : 72]);
+        assert.equal(await g.locator(".rpPe").innerText(), "37 fontes responderam");
+        await conferirTela("limite " + nome);
+        await fotografar("limite");
+        await abrir("dividas");
+        assert.equal((await categoria("dividas").locator(".rpCompleto").innerText()).replace(/\s/g, " "), "Total de R$ 12.845.678,90");
+        await abrir("bens");
+        assert.match(await categoria("bens").locator(".rpItem").first().innerText(), /Matrícula 99\s+Salvador\/BA\s+Penhora/u);
+        await abrir("certidoes");
+        assert.equal(await categoria("certidoes").locator(".rpFonte").count(), 6);
+        await categoria("certidoes").getByRole("button", { name: "Ver as 27 Fontes" }).click();
+        assert.equal(await categoria("certidoes").locator(".rpFonte").count(), 27);
+        await abrir("vinculos");
+        assert.equal(await categoria("vinculos").locator(".rpItem").count(), 2);
+        assert.match(await categoria("vinculos").locator(".rpItem").first().innerText(), /Empresa Exemplo 8[\s\S]*Em Comum: Pedro Exemplo/u);
+        assert.equal(await categoria("vinculos").locator(".rpMaisItens").innerText(), "Mais 22 Empresas");
+        await conferirTela("limite aberto " + nome);
+        await categoria("vinculos").evaluate(el => el.scrollIntoView({ block: "start" }));
+        await fotografar("vinculos");
+
+        // Ver todos: busca, filtros e a mesma altura em toda linha, até no nome longo.
+        await categoria("vinculos").getByRole("button", { name: "Ver as 24 Empresas" }).click();
+        const todos = g.locator(".rpTodosItens");
+        await todos.waitFor();
+        assert.equal(await g.locator(".gt h2").innerText(), "24 Empresas");
+        assert.deepEqual((await todos.locator(".odPilula").allInnerTexts()).map(t => t.replace(/\s+/g, " ")), ["Tudo 24", "Em Comum 1", "Baixadas 5"]);
+        assert.equal(new Set(await todos.locator(".rpItem").evaluateAll(l => l.map(x => x.offsetHeight))).size, 1);
+        await conferirTela("ver todos " + nome);
+        await fotografar("ver-todos");
+        await todos.getByRole("button", { name: /Baixadas/ }).click();
+        assert.equal(await todos.locator(".rpItem").count(), 5);
+        await todos.locator(".rpBusca").fill("exemplo 24");
+        assert.equal(await todos.locator(".rpItem").count(), 1);
+        assert.equal(await todos.locator(".rpPe").innerText(), "1 de 24 Empresas");
+        await fotografar("ver-todos-busca");
+        await g.locator('[data-a="back"]').click();
+        await g.locator(".rpPessoa").waitFor();
+        assert.equal(await categoria("vinculos").getAttribute("data-aberta"), "");
+        await abrir("processos");
+        await categoria("processos").getByRole("button", { name: "Ver os 1.017 Processos" }).click();
+        assert.match(await todos.locator(".rpItem").first().innerText(), /Parte Ré/, "Quem é parte ré vem primeiro");
+        assert.equal(await todos.locator(".rpItem").count(), 60);
+        await todos.getByRole("button", { name: "Mostrar Mais 60" }).click();
+        assert.equal(await todos.locator(".rpItem").count(), 120);
+
+        // Sem resposta e nada encontrado são coisas diferentes.
+        lotes[1350].lote.devolvido_centavos = 230;
+        await p.evaluate(() => window.resultadoEstudio.abrir(1350));
+        await g.locator(".rpPessoa").waitFor();
+        await prontas();
+        assert.deepEqual((await valores()).map(v => v[1]), ["Sem Resposta", "Sem Resposta", "Sem Resposta"]);
+        assert.equal((await g.locator(".rpPe").innerText()).replace(/\s/g, " "), "Nenhuma fonte respondeu, R$ 2,30 devolvidos");
+        await fotografar("sem-resposta");
+        await p.evaluate(() => window.resultadoEstudio.abrir(1360));
+        await g.locator(".rpPessoa").waitFor();
+        await prontas();
+        assert.deepEqual((await valores()).map(v => v[1]), ["Nenhum", "Nada Consta", "Nenhum", "3 Negativas"]);
+        assert.equal(await g.locator(".rpPe").innerText(), "Todas as fontes responderam");
+        await fotografar("nada-encontrado");
+
         // Lote inexistente ou de outra conta.
         await p.evaluate(() => window.resultadoEstudio.abrir(999));
         await g.getByText("Não foi possível abrir o resultado desta consulta.").waitFor();
-        assert.equal(await g.locator(".pe").getByRole("button", { name: "Tentar Novamente" }).count(), 1);
+        assert.equal(await g.locator(".pe").getByRole("button", { name: "Tentar de Novo" }).count(), 1);
 
         // Recusa do servidor (404, 419) não se repete para sempre: três seguidas e a gaveta para de acompanhar.
         assert.ok(JSON.stringify(lotes[1284]).includes('"Em Andamento"'));
@@ -603,7 +726,7 @@ async function testar(width, tema) {
 }
 
 try {
-    for (const width of larguras([1440, 390])) for (const tema of temas(["claro", "escuro"])) await testar(width, tema);
+    for (const width of larguras([1440, 390, 320])) for (const tema of temas(["claro", "escuro"])) await testar(width, tema);
 } finally {
     await browser.close();
 }

@@ -3,6 +3,7 @@
 namespace App\Support\Reports;
 
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\Process\Exception\ProcessTimedOutException;
 use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
 
@@ -101,37 +102,46 @@ final class AnexosPdf
     }
 
     /**
-     * Os arquivos que o `pdfunite` aceita: o que ele recusa (protegido contra cópia, por exemplo) é regravado pelo poppler.
-     *
-     * @param  list<string>  $arquivos
-     * @return list<string>
+     * O arquivo como o `pdfunite` aceita: o que ele recusa (protegido contra cópia, por exemplo) é regravado
+     * pelo poppler em `$dir`; `null` se nem assim ou se algum passo não terminar em `$espera` segundos. `$limite`
+     * fica só com as primeiras páginas. Quem não tolera perder o anexo usa `juntar`, que lança no tempo esgotado.
      */
-    private static function consertados(array $arquivos, string $dir): array
+    public static function aceito(string $arquivo, string $dir, ?int $limite = null, int $espera = 120): ?string
     {
-        $aceita = function (string $arquivo) use ($dir): bool {
-            $p = new Process(['pdfunite', $arquivo, $dir.'/teste.pdf']);
-            $p->setTimeout(60);
+        try {
+            return self::conferido($arquivo, $dir, $limite, $espera);
+        } catch (ProcessTimedOutException $e) {
+            report($e);
+
+            return null;
+        }
+    }
+
+    private static function conferido(string $arquivo, string $dir, ?int $limite, int $espera): ?string
+    {
+        $rodar = function (array $comando) use ($espera): bool {
+            $p = new Process($comando);
+            $p->setTimeout($espera);
             $p->run();
 
             return $p->isSuccessful();
         };
-        $bons = [];
-        foreach ($arquivos as $i => $arquivo) {
-            if ($aceita($arquivo)) {
-                $bons[] = $arquivo;
-
-                continue;
+        $teste = $dir.'/teste-'.bin2hex(random_bytes(6)).'.pdf';
+        if (! $rodar(['pdfunite', $arquivo, $teste])) {
+            $novo = $dir.'/novo-'.bin2hex(random_bytes(6)).'.pdf';
+            if (! $rodar(['pdftocairo', '-pdf', $arquivo, $novo]) || ! is_file($novo) || ! $rodar(['pdfunite', $novo, $teste])) {
+                return null;
             }
-            $novo = $dir."/novo-{$i}.pdf";
-            $p = new Process(['pdftocairo', '-pdf', $arquivo, $novo]);
-            $p->setTimeout(120);
-            $p->run();
-            if ($p->isSuccessful() && is_file($novo) && $aceita($novo)) {
-                $bons[] = $novo;
-            }
+            $arquivo = $novo;
         }
+        if ($limite === null || (self::paginas($arquivo) ?? 0) <= $limite) {
+            return $arquivo;
+        }
+        $corte = $dir.'/corte-'.bin2hex(random_bytes(6));
+        $rodar(['pdfseparate', '-f', '1', '-l', (string) $limite, $arquivo, $corte.'-%d.pdf']);
+        $paginas = array_map(fn (int $n) => "{$corte}-{$n}.pdf", range(1, $limite));
 
-        return $bons;
+        return array_filter($paginas, 'is_file') === $paginas && $rodar(['pdfunite', ...$paginas, $corte.'.pdf']) ? $corte.'.pdf' : $arquivo;
     }
 
     /**
@@ -141,9 +151,11 @@ final class AnexosPdf
      * `['caminho' => ..., 'paginas' => N]` para entrar só com as N primeiras páginas (lista
      * pública inteira cuja íntegra fica em Meus Arquivos; ver `relatorios.anexos.limite_paginas`).
      *
+     * Programa que não termina em `$espera` segundos lança: o relatório é refeito, nunca entregue sem o anexo.
+     *
      * @param  list<string|array{caminho: string, paginas: ?int}>  $anexos
      */
-    public static function juntar(string $principal, array $anexos): string
+    public static function juntar(string $principal, array $anexos, int $espera = 120): string
     {
         if ($anexos === [] || ! self::disponivel()) {
             return $principal;
@@ -175,17 +187,17 @@ final class AnexosPdf
                 array_push($arquivos, ...($partes !== [] ? $partes : [$caminho]));
             }
             $p = new Process(['pdfunite', $dir.'/principal.pdf', ...$arquivos, $dir.'/final.pdf']);
-            $p->setTimeout(120);
+            $p->setTimeout($espera);
             $p->run();
             if (! $p->isSuccessful() || ! is_file($dir.'/final.pdf')) {
                 report(new \RuntimeException('pdfunite falhou: '.trim($p->getErrorOutput())));
                 // Um arquivo protegido ou quebrado derruba a junção inteira. Refaz só ele; sem conserto, só ele fica de fora.
-                $arquivos = self::consertados($arquivos, $dir);
+                $arquivos = array_values(array_filter(array_map(fn (string $a) => self::conferido($a, $dir, null, $espera), $arquivos)));
                 if ($arquivos === []) {
                     return $principal;
                 }
                 $p = new Process(['pdfunite', $dir.'/principal.pdf', ...$arquivos, $dir.'/final.pdf']);
-                $p->setTimeout(120);
+                $p->setTimeout($espera);
                 $p->run();
                 if (! $p->isSuccessful() || ! is_file($dir.'/final.pdf')) {
                     return $principal;

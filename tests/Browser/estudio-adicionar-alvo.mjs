@@ -412,7 +412,7 @@ async function cenario(width, tema) {
   assert.match(await g.locator(".rot.topo", { hasText: "Sócios" }).innerText(), /^5 Sócios na Receita Federal$/);
   assert.equal(await g.locator(".socios .cand").count(), 3);
   assert.deepEqual((await g.locator(".socios .cand").first().innerText()).split("\n").map(t => t.trim()).filter(Boolean),
-    ["RA", "Roberto Alves Prado", "Sócio-Administrador", "CPF ***.482.117-**"]);
+    ["RP", "Roberto Alves Prado", "Sócio-Administrador", "CPF ***.482.117-**"]);
   assert.match(await g.locator(".socios .cand").nth(2).innerText(), /CNPJ 00\.000\.000\/0001-91/);
   assert.equal(await g.locator("[data-mais-socios]").innerText(), "Ver Mais 2");
   assert.equal(await principal.innerText(), "Criar Ficha no Caso");

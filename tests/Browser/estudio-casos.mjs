@@ -27,7 +27,8 @@ function exemplos() {
         const achado = fontes.find(f => f.achou);
         return {
             alvo_tipo: "documento", alvo_documento: p.documento, nome_ficha: p.nome, ficha_id: p.id, fontes,
-            ultimo_achado: achado && { chave: achado.chave, rotulo, valor: achado.resumo, data: achado.data },
+            ultimo_achado: achado && { chave: achado.chave, rotulo, valor: achado.resumo, data: achado.data,
+                selo: { estado: "achou", numero: "3", texto: "Contatos", icone: "telefone" } },
         };
     }
     return [
@@ -272,7 +273,7 @@ async function cenario(width, tema) {
         await p.waitForFunction(() => document.querySelectorAll("tr[data-caso]").length === 2);
         assert.deepEqual(await p.locator("tr[data-caso]").evaluateAll(els => els.map(el => Number(el.dataset.caso))), [1, 6]);
         await conferirDado(linha(1).locator(".casoAchadoTexto"), "Achado na Busca", endereco, 2);
-        assert.ok(await linha(1).locator(".casoAchado b").evaluate(el => el.scrollHeight <= el.clientHeight + 1), "Endereço inteiro");
+        assert.ok(await linha(1).locator(".casoAchadoTexto > b").evaluate(el => el.scrollHeight <= el.clientHeight + 1), "Endereço inteiro");
         assert.equal(await linha(6).locator(".casoAchado[data-busca] b").innerText(), "Rua das Acácias, 1.200, Sorocaba/SP");
         assert.equal(await linha(1).locator(".casoAchado time").count(), 0);
         await p.evaluate(() => window.scrollTo(0, 0));
@@ -287,14 +288,15 @@ async function cenario(width, tema) {
         sim.resumo = { membros: [{ id: 1, nome: "Felipe Souza" }, { id: 9, nome: "Bruna Costa" }], responsavel: { id: 1, nome: "Felipe Souza" } };
         await ir("resumo/1");
         await p.locator("#rsmTitulo").waitFor();
-        const menu = p.locator(".resumoMais");
-        await menu.getByRole("button", { name: "Mais Ações" }).or(menu.locator("summary")).first().click();
-        const itens = menu.locator("div button");
-        assert.deepEqual(await itens.allInnerTexts(), ["Definir Responsável", "Arquivar Caso"]);
-        await fonteMinima(".resumoMais > div");
-        await umaLinha(".resumoMais > div button");
+        const menu = p.locator(".rsmTopo .odAcoes");
+        await menu.locator("summary").click();
+        const itens = menu.locator("button.odAcao");
+        const nomes = menu.locator("button.odAcao b");
+        assert.deepEqual(await nomes.allInnerTexts(), ["Definir Responsável", "Arquivar Caso"]);
+        await fonteMinima(".odAcoesLista");
+        await umaLinha(".odAcoesLista .odAcao b");
         // O menu abre inteiro dentro da tela, também no celular.
-        const caixaMenu = await menu.locator("div").boundingBox();
+        const caixaMenu = await menu.locator(".odAcoesLista").boundingBox();
         assert.ok(caixaMenu.x >= 0 && caixaMenu.x + caixaMenu.width <= width, `Menu fora da tela: ${JSON.stringify(caixaMenu)}`);
         const [abas, mais] = await Promise.all([p.locator(".rsmAbas").boundingBox(), menu.locator("summary").boundingBox()]);
         assert.ok(Math.abs(mais.y - abas.y) < abas.height, "O menu fica na linha das abas");
@@ -329,14 +331,15 @@ async function cenario(width, tema) {
         await ir("resumo/1");
         await p.locator("#rsmTitulo").waitFor();
         await menu.locator("summary").click();
-        assert.deepEqual(await itens.allInnerTexts(), ["Arquivar Caso"]);
+        assert.deepEqual(await nomes.allInnerTexts(), ["Arquivar Caso"]);
         await p.keyboard.press("Escape");
 
         // Aviso de caso repetido, dentro da mesma gaveta, sem modal novo.
         await ir("casos");
         await pronta();
         const casoAberto = { id: 1, nome: "Cobrança", pessoa: marina.nome,
-            ultimo_achado: { chave: "cadastro_quod", rotulo: "Endereço Mais Recente", valor: endereco } };
+            ultimo_achado: { chave: "cadastro_quod", rotulo: "Endereço Mais Recente", valor: endereco,
+                selo: { estado: "achou", numero: "3", texto: "Contatos", icone: "telefone" } } };
         await p.route("**/estudio/alvos/previa", r => {
             const { valor } = r.request().postDataJSON();
             if (valor.replace(/\D/g, "") === marina.documento) return r.fulfill({ json: { tipo: "cpf",
@@ -546,8 +549,8 @@ async function cenario(width, tema) {
     await comparar(6, true);
     assert.deepEqual(catalogos, [], "A lista não consulta o catálogo");
     assert.equal(await p.locator(".casoMenu, .casoPrevia").count(), 0);
-    assert.equal(await linha(1).locator(".casoAchado b").innerText(), endereco);
-    assert.equal(await linha(1).locator(".casoAchado time").innerText(), "há 2 h");
+    assert.equal(await linha(1).locator(".casoAchadoTexto > b").innerText(), endereco);
+    assert.match(await linha(1).locator(".casoAchado time").innerText(), /^(Hoje|Ontem)$/);
     assert.deepEqual(await linha(1).locator("[data-familia]").evaluateAll(els => els.map(el => el.dataset.familia)), familias);
     assert.deepEqual(await linha(1).locator("[data-cobertura]").evaluateAll(els => els.map(el => el.dataset.cobertura)),
         ["achou", "nada", "achou", "achou", "pendente", "pendente"]);
@@ -586,13 +589,12 @@ async function cenario(width, tema) {
         await mais(i).click();
         assert.equal(await mais(i).getAttribute("aria-expanded"), "false");
     }
-    // Iniciais só para pessoa física com nome. Empresa, veículo e telefone mantêm o ícone.
+    // Iniciais para pessoa e empresa com nome. Veículo e telefone mantêm o ícone.
     assert.equal(await linha(1).locator(".casoAvatar").innerText(), window_iniciais(marina.nome));
-    assert.equal(await linha(3).locator(".casoAvatar").innerText(), "OB");
-    for (const i of [2, 4, 6]) {
-        assert.equal(await linha(i).locator(".casoAvatar[data-iniciais]").count(), 0);
-        assert.equal(await linha(i).locator(".casoAvatar svg").count(), 1);
-    }
+    assert.equal(await linha(3).locator(".casoAvatar").innerText(), "OL");
+    for (const i of [2, 6]) assert.match(await linha(i).locator(".casoAvatar").innerText(), /^\p{L}{2}$/u);
+    assert.equal(await linha(4).locator(".casoAvatar[data-iniciais]").count(), 0);
+    assert.equal(await linha(4).locator(".casoAvatar svg").count(), 1);
     // O ponto de novidade só nos casos com Resultado Novo.
     assert.deepEqual(await p.locator("tr[data-caso]").evaluateAll(els =>
         els.map(el => el.querySelectorAll('.casoNovo[role=img][aria-label="Com novidade"]').length)), [1, 1, 0, 0, 0, 0]);
@@ -604,12 +606,9 @@ async function cenario(width, tema) {
     assert.equal(await p.locator(".casoMaisPessoas:visible").count(), 2);
     // No computador o selo fica sob o nome. No celular, na linha dos quadradinhos.
     assert.equal(await selo(2).evaluate(el => el.closest("tr > *").cellIndex), celular ? 1 : 0);
-    // O último achado leva o ícone da família da fonte, o mesmo do quadradinho.
-    const desenho = alvo => alvo.locator("svg path").first().getAttribute("d");
-    assert.equal(await desenho(linha(1).locator(".casoAchadoIcone")), await desenho(quadrado(1, "localizar")));
-    assert.equal(await desenho(linha(2).locator(".casoAchadoIcone")), await desenho(quadrado(2, "processos")));
-    assert.equal(await desenho(linha(6).locator(".casoAchadoIcone")), await desenho(quadrado(6, "certidoes")));
-    await conferirCor(linha(1).locator(".casoAchadoIcone"), "var(--icone)");
+    // O último achado leva o selo único no lugar do ícone e do rótulo.
+    assert.equal(await linha(1).locator(".casoAchado .odSelo").innerText(), "3 Contatos");
+    assert.equal(await linha(1).locator(".casoAchado .casoAchadoIcone").count(), 0);
     // Situação: a linha de baixo diz o que falta, ou que tudo foi consultado.
     assert.equal(await linha(1).locator(".casoEstado span").innerText(), "Endereço Mais Recente");
     assert.equal(await linha(5).locator(".casoEstado span").innerText(), "Faltam Protestos e PGFN");
@@ -665,7 +664,7 @@ async function cenario(width, tema) {
 
     // Um clique em qualquer ponto da linha abre o Quadro, e a pessoa abre a Ficha.
     await destino(() => tocar(linha(1).locator(".casoEstado")), "#caso/1", 1);
-    await destino(() => tocar(linha(1).locator(".casoAchado b")), "#caso/1", 1);
+    await destino(() => tocar(linha(1).locator(".casoAchadoTexto > b")), "#caso/1", 1);
     await destino(() => tocar(linha(1).locator(".casoNome")), "#perfil/" + marina.id);
     await destino(() => tocar(linha(1).locator(".casoAvatar")), "#perfil/" + marina.id);
     await abrirPrevia(1);
@@ -684,7 +683,7 @@ async function cenario(width, tema) {
     // No celular os quadradinhos só informam, e o toque abre o Quadro do caso.
     await destino(() => tocar(consultar), celular ? "#caso/1" : "#caso/1/processos", 1);
     if (!celular) {
-        const marcado = linha(1).locator(".casoAchado b");
+        const marcado = linha(1).locator(".casoAchadoTexto > b");
         const caixa = await marcado.boundingBox();
         // Arrastar para selecionar texto não navega. A primeira das duas linhas do endereço.
         await p.mouse.move(caixa.x + 2, caixa.y + caixa.height / 4);
@@ -781,9 +780,9 @@ async function cenario(width, tema) {
     // mostra a mesma entrada de alvos e de objetivos do Início.
     await p.fill("#caseSearch", "Marina");
     await p.click("[data-filtro=concluido]");
-    const vazio = p.locator(".casosVazio");
+    const vazio = p.locator(".odVazio");
     await vazio.waitFor();
-    assert.match(await vazio.innerText(), /Nenhum caso neste filtro\./);
+    assert.match(await vazio.innerText(), /Nenhum Caso Neste Filtro/);
     assert.equal(await p.locator("#quick").count(), 0);
     await print("filtro");
     await p.getByRole("button", { name: "Limpar Filtros" }).click();
@@ -791,11 +790,19 @@ async function cenario(width, tema) {
     assert.equal(await p.inputValue("#caseSearch"), "");
     assert.equal(await p.getAttribute("[data-filtro=todos]", "aria-pressed"), "true");
 
+    const listaCasos = url => url.pathname === base + "/lista" && url.searchParams.get("modo") === "casos";
+    await p.route(listaCasos, rota => rota.fulfill({ status: 500, json: { message: "Falha simulada" } }), { times: 1 });
+    await p.reload();
+    const falha = p.locator(".odVazio[role=alert]");
+    await falha.getByRole("button", { name: "Tentar de Novo" }).click();
+    await linha(1).waitFor();
+    assert.equal(await falha.count(), 0);
+
     sim.casos = [];
     await p.reload();
     await p.locator("#quick #target").waitFor();
     assert.equal(await p.innerText(".casosInicio h2"), "Quem você quer investigar?");
-    assert.equal(await p.locator(".casosTabela, .casosVazio, #caseSearch:visible").count(), 0);
+    assert.equal(await p.locator(".casosTabela, .odVazio, #caseSearch:visible").count(), 0);
     const objetivos = () => p.locator(".goals [data-goal]").evaluateAll(els => els.map(el => el.dataset.goal));
     assert.deepEqual(await objetivos(), [...familias, "rural"]);
     await print("vazia");
@@ -874,9 +881,9 @@ async function cenario(width, tema) {
     console.log(width, tema, "Casos, cliques, teclado, famílias, dicas e destinos OK");
 }
 
-// Mesmo corte de estudio-alvo-ui.js: duas primeiras palavras do nome com título.
+// Mesma regra de identidadeEstudio.iniciais: primeiro e último nome.
 function window_iniciais(nome) {
-    return nome.split(/\s+/).slice(0, 2).map(p => p[0]).join("").toUpperCase();
+    return nome.split(/\s+/).filter((p, i, a) => !i || i === a.length - 1).map(p => p[0]).join("").toUpperCase();
 }
 
 try {

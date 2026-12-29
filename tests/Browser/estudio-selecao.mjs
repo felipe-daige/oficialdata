@@ -15,7 +15,7 @@ async function pedidoLevaFamilia() {
     const erros = [];
     page.on("pageerror", e => erros.push(e.message));
     await page.setContent('<base href="http://localhost/">' + template + '<div id="workspace"></div>' + assetsConsultas());
-    for (const js of ["ficha-mascaras", "estudio-titulos", "estudio-identidade", "estudio-paginacao", "consulta-cota", "estudio-consumo",
+    for (const js of ["ficha-mascaras", "estudio-titulos", "estudio-identidade", "estudio-navegacao", "estudio-paginacao", "consulta-cota", "estudio-consumo",
         "estudio-rodape-preco", "estudio-pedido", "estudio-gaveta", "estudio-esqueleto", "estudio-familias", "estudio-catalogo"])
         await page.addScriptTag({ path: "public/js/" + js + ".js" });
     const casos = [
@@ -56,7 +56,7 @@ async function incompativelNaoMarca() {
     const erros = [];
     page.on("pageerror", e => erros.push(e.message));
     await page.setContent('<base href="http://localhost/">' + template + '<div id="workspace"></div>' + assetsConsultas());
-    for (const js of ["ficha-mascaras", "estudio-titulos", "estudio-identidade", "estudio-paginacao", "consulta-cota", "estudio-consumo",
+    for (const js of ["ficha-mascaras", "estudio-titulos", "estudio-identidade", "estudio-navegacao", "estudio-paginacao", "consulta-cota", "estudio-consumo",
         "estudio-rodape-preco", "estudio-pedido", "estudio-gaveta", "estudio-esqueleto", "estudio-familias", "estudio-catalogo"])
         await page.addScriptTag({ path: "public/js/" + js + ".js" });
     await page.evaluate(() => {
@@ -123,7 +123,7 @@ try {
         const page = await browser.newPage({ viewport: { width, height: width === 1920 ? 1080 : 740 } });
         await page.route("http://localhost/images/**", route => route.fulfill({ path: "public" + new URL(route.request().url()).pathname }));
         await letraDoSistema(page);
-        await page.setContent('<base href="http://localhost/">' + componentes("<x-estudio.header />") + template + '<div id="workspace"></div>');
+        await page.setContent('<base href="http://localhost/">' + componentes("<x-estudio.header />") + template + '<div id="workspace"></div>' + assetsConsultas());
         await page.addStyleTag({ path: "public/css/estudio-base.css" });
         await page.addStyleTag({ path: "public/css/estudio.css" });
         await page.addStyleTag({ path: "public/css/estudio-navegacao.css" });
@@ -131,6 +131,7 @@ try {
         await page.addScriptTag({ path: "public/js/ficha-mascaras.js" });
         await page.addScriptTag({ path: "public/js/estudio-titulos.js" });
         await page.addScriptTag({ path: "public/js/estudio-identidade.js" });
+        await page.addScriptTag({ path: "public/js/estudio-navegacao.js" });
         await page.addScriptTag({ path: "public/js/estudio-paginacao.js" });
         await page.addScriptTag({ path: "public/js/consulta-cota.js" });
         await page.addScriptTag({ path: "public/js/estudio-consumo.js" });
@@ -139,6 +140,7 @@ try {
         await page.addScriptTag({ path: "public/js/estudio-pedido.js" });
         await page.addScriptTag({ path: "public/js/estudio-gaveta.js" });
         await page.addScriptTag({ path: "public/js/estudio-esqueleto.js" });
+        await page.addScriptTag({ path: "public/js/estudio-familias.js" });
         await page.addScriptTag({ path: "public/js/estudio-catalogo.js" });
         await page.evaluate(() => {
             const shadow = document.querySelector("#workspace").attachShadow({ mode: "open" });
@@ -275,7 +277,7 @@ try {
         await page.fill("#search", "aviso");
         assert.deepEqual(await names.allTextContents(), titles.slice(-5));
         await page.fill("#search", "");
-        await page.selectOption("#byGroup", { label: "Consultas de Teste" });
+        await page.selectOption("#byGroup", { label: "Certidões" });
         assert.deepEqual((await names.allTextContents()).slice(-5), titles.slice(-5));
         await page.click('[data-a="group:0"]');
         // Uma atualização de saldo também pode alterar preços e disponibilidade.
@@ -358,10 +360,10 @@ try {
         if (width <= 920) await target.click();
         const cards = page.locator(width <= 920 ? "#matches .person" : "#people .person");
         for (const [index, type] of ["PF", "PJ"].entries()) {
-            const avatar = cards.nth(index).locator(".avatar");
+            const avatar = cards.nth(index).locator(".odAvatar");
             assert.equal(await avatar.getAttribute("aria-hidden"), "true");
-            assert.equal(await avatar.textContent(), "");
-            assert.ok(await avatar.locator('svg[data-icone-ficha="' + type + '"]').isVisible());
+            assert.equal(await avatar.getAttribute("data-avatar"), type);
+            assert.match(await avatar.textContent(), /^\p{L}{1,2}$/u);
         }
         if (width <= 920) {
             await cards.nth(1).click();

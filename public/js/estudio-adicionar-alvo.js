@@ -2,7 +2,7 @@ import { reconhecer } from "./estudio-alvo.js";
 import { instalarBusca } from "./estudio-busca-alvo.js";
 import { colarVarios } from "./estudio-adicionar-lote.js";
 import {
-  abrirFicha, aviso, avisarInclusao, base, casoAtual, esc, formatar, icone, iniciais, montar, nome, pedir, permitirDesfazer,
+  abrirFicha, aviso, avisarInclusao, base, casoAtual, esc, formatar, icone, montar, nome, pedir, permitirDesfazer,
   passosAcompanhamento, pessoas, reais, tipos,
 } from "./estudio-alvo-ui.js";
 import { abrirConsulta, imovelParaRelatorio, processo, ufs } from "./estudio-alvo-consultas.js";
@@ -638,7 +638,7 @@ function abrir({
     const vistos = atual.todosSocios ? s.itens : s.itens.slice(0, 3);
     const mais = s.itens.length - vistos.length;
     return `<p class="rot topo">${plural(s.total, "Sócio", "Sócios")} na Receita Federal</p>
-      <div class="dados lista socios">${vistos.map(x => `<div class="cand"><span class="ini" aria-hidden="true">${esc(iniciais(x.nome))}</span>
+      <div class="dados lista socios">${vistos.map(x => `<div class="cand">${identidadeEstudio.letras(x.nome, x.tipo_pessoa)}
         <span class="tx"><b title="${esc(nome(x.nome, x.documento || x.cnpj))}">${esc(nome(x.nome, x.documento || x.cnpj))}</b>${x.qualificacao ? `<small>${esc(x.qualificacao)}</small>` : ""}
         ${docSocio(x) ? `<small class="num">${esc(docSocio(x))}</small>` : ""}</span></div>`).join("")}
         ${mais > 0 ? `<button type="button" class="maisSocios" data-mais-socios>${icone("plus")}Ver Mais ${mais}</button>` : ""}</div>
@@ -692,7 +692,7 @@ function abrir({
       ${atalho()}
       ${atual.erroBusca ? aviso(atual.erroBusca, "atencao") : ""}
       ${cand.length ? `<p class="rot topo">${cand.length} Pessoas com Este Nome. Qual É?</p>
-        <div class="dados lista">${cand.map((c, i) => `<div class="cand"><span class="ini" aria-hidden="true">${esc(iniciais(c.nome))}</span>
+        <div class="dados lista">${cand.map((c, i) => `<div class="cand">${identidadeEstudio.letras(c.nome, c.tipo_pessoa)}
           <span class="tx"><b title="${esc(nome(c.nome))}">${esc(nome(c.nome))}</b><small class="num">CPF ${esc(c.documento_formatado || formatar({ tipo: "cpf", valor: c.documento }))}</small>
           ${idade(c.nascimento) ? `<small>${idade(c.nascimento)}</small>` : ""}</span>
           <button type="button" class="odBotao" data-escolher="${i}">É Esta</button></div>`).join("")}</div>` : ""}
@@ -1098,7 +1098,7 @@ function abrir({
   if (copiar) {
     entrada.focus();
     entrada.select();
-  } else if (!entrada.value && (tipo || !matchMedia("(max-width:760px)").matches)) entrada.focus({ preventScroll: true });
+  } else if (!entrada.value && (tipo || !matchMedia("(max-width: 760px)").matches)) entrada.focus({ preventScroll: true });
   return ui;
 }
 
@@ -1116,7 +1116,7 @@ function abrirAchado(botao) {
   abrir({ valor, nome: rotulo, achado, foco: botao });
 }
 
-window.EstudioAlvos = { abrir, listarGuardados, reconhecer, botaoAchado, abrirAchado, iniciais };
+window.EstudioAlvos = { abrir, listarGuardados, reconhecer, botaoAchado, abrirAchado };
 instalarBusca(abrir);
 
 // O mesmo cabeçalho serve também Processos e os painéis do Estúdio.

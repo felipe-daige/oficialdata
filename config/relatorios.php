@@ -47,6 +47,16 @@ return [
         ],
     ],
 
+    /*
+    | Conhecer Empresa e Conhecer Pessoa: modelo do R1 (pedido `essencial` com
+    | `composicao.opcoes.modelo = conhecer`). Portão próprio: `ninguem`, `admin` (padrão) ou `todos`.
+    */
+    'conhecer' => [
+        'liberado_para' => env('RELATORIOS_CONHECER_LIBERADO_PARA', 'admin'),
+        'precos' => ['base' => 39.00, 'credito' => 15.00],
+        'credito' => ['PF' => ['credito_score_pf', 'renda_presumida'], 'PJ' => ['credito_score_pj']],
+    ],
+
     'aprofundamento' => ['preco_empresa' => 9.90, 'max_empresas' => 5],
 
     'bens' => [

@@ -36,11 +36,11 @@ it('lista e filtra documentos somente da conta', function () {
         ->assertSee('contrato.pdf')->assertDontSee('segredo.pdf')
         ->assertSeeInOrder(['<template data-documentos id="doc-', '<details class="file-card"', 'data-previa="PDF"', '<template>', '<iframe'], false)
         ->assertDontSee('Carregando PDF')
-        ->assertSee('Baixar contrato.pdf')->assertDontSee('Limpar filtros');
+        ->assertSee('Baixar contrato.pdf')->assertDontSee('Limpar Filtros');
     expect($resposta->getContent())->toMatch('/<details class="file-card"\s+open\s*>/');
 
     $this->get('/app/arquivos?estudio=1&q=ausente')->assertOk()
-        ->assertSee('Nenhum documento encontrado')->assertSee('Limpar filtros')
+        ->assertSee('Nenhum Documento Encontrado')->assertSee('Limpar Filtros')
         ->assertSee('href="?estudio=1"', false);
     $this->get('/app/arquivos?estudio=1&origem=relatorio')->assertOk()->assertDontSee('contrato.pdf');
 });
@@ -353,6 +353,8 @@ it('carrega só os dados de exibição da equipe e dos convites vigentes', funct
 
 // A suíte de navegador mede as páginas reais do Estúdio com uma conta fictícia.
 it('gera painéis de exemplo para o navegador sem executar serviços', function () {
+    // A prévia de Relatórios testada aqui é a da página antiga; a do Conhecer está em estudio-relatorios.mjs.
+    config()->set('relatorios.conhecer.liberado_para', 'ninguem');
     $this->admin->forceFill(['name' => 'Marina', 'sobrenome' => 'Prado', 'email' => 'marina@example.org'])->saveQuietly();
     $this->get('/app/perfil/equipe?estudio=1')->assertOk();
     $conta = app(\App\Support\AccountContext::class)->account();

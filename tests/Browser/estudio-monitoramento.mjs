@@ -160,7 +160,7 @@ async function testar(browser, width, tema) {
         assert.ok((await linhas.innerText()).includes(nome), busca);
     }
     await page.fill("#q", "inexistente");
-    assert.ok(await page.locator(".empty").isVisible());
+    assert.ok(await page.locator("#monSemResultado").isVisible());
     await page.click("#clearFilters");
     const alterar = page.locator('[data-open="mon-limite"]');
     if (!celular) {
@@ -203,7 +203,7 @@ async function testar(browser, width, tema) {
     const pausar = rodape.getByRole("button", { name: "Pausar" });
     const retomar = rodape.getByRole("button", { name: "Retomar" });
     assert.equal(Math.round((await pausar.boundingBox()).y), Math.round((await mudar.boundingBox()).y));
-    assert.deepEqual(await dialog.locator(".monLeitura b, .monSelo, .monPe .grande, .monDados dd").evaluateAll(els =>
+    assert.deepEqual(await dialog.locator(".monLeitura b, .monLeitura .odSelo, .monPe .grande, .monDados dd").evaluateAll(els =>
         els.filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.innerText)), []);
     const conferirAbertura = async () => {
         assert.equal(await dialog.locator(".corpo").evaluate(el => el.scrollTop), 0);
@@ -241,10 +241,10 @@ async function testar(browser, width, tema) {
     assert.ok(await historico.locator("[data-lido]").isVisible());
     await escaparGaveta(page, abrir);
     await cards.locator("[data-visto]").click();
-    await page.locator(".monVazio").waitFor();
+    await page.locator("#monSemAvisos").waitFor();
     await page.reload();
     assert.equal(await cards.count(), 0);
-    assert.match(await page.locator(".monVazio").innerText(), /Próxima Verificação em/);
+    assert.match(await page.locator("#monSemAvisos").innerText(), /Próxima Verificação em/);
     assert.match(await chips.locator("[data-filter=alerta]").innerText(), /0/);
     await page.evaluate(() => window.scrollTo(0, 0));
     await print("sem-aviso");

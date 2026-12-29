@@ -3,19 +3,16 @@
 // Quadro investigativo
 function boardView(espera) {
     if (!espera && !sectionData.cases.length)
-        return empty(
-            "Adicione um processo à carteira para montar o quadro.",
-            "openSearch()",
-            "Buscar processos",
-            "map",
-        );
+        return vazioEstudio({ icone: "processos", titulo: "Nenhum Processo Ainda",
+            frase: "Adicione um processo à carteira para montar o quadro.",
+            botao: btn("Buscar Processos", "openSearch()", "principal") });
     if (!espera && view.picked === undefined) view.picked = smallScreen.matches ? null : (graphCases()[0]?.id ?? null);
     return `<div class="board"><div class="space"><div id="viewport">${espera
      ? `<div class="es-mapa">${esProcessos.repetir(sectionData.cases?.length && sectionData.hub ? sectionData.cases.length : 6,
          () => `<div class="surface stack pad">${esProcessos.barra("80%")}${esProcessos.barra("60%")}</div>`)}</div>`
      : '<div id="world"></div>'}</div>
  <div class="tools top">${view.prev != null ? ib("back", "Voltar", "back()") : ""}<button type="button" class="boardName" title="Quadros da carteira" aria-label="Quadros da Carteira" aria-haspopup="dialog" onclick="boardPicker()">${i("map")}<span>${espera ? esProcessos.barra(140) : esc(groupTitle(sectionData.groups[0]))}</span>${i("down")}</button><button type="button" aria-label="Lista" title="Lista" onclick="boardPicker(true)">${i("list")}<span>Lista</span></button></div>
- <div id="graphPager" class="tools graphPager" hidden></div><div class="tools bottom">${ib("minus", "Diminuir zoom", "zoomBoard(-.1)")}<span id="scale"></span>${ib("plus", "Aumentar zoom", "zoomBoard(.1)")}${ib("expandir", "Enquadrar", "fitGraph()")}${ib("organizar", "Organizar quadro", "arrange(true)")}</div>
+ <div id="graphPager" class="tools graphPager" hidden></div><div class="tools bottom">${ib("minus", "Diminuir Zoom", "zoomBoard(-.1)")}<span id="scale"></span>${ib("plus", "Aumentar Zoom", "zoomBoard(.1)")}${ib("expandir", "Enquadrar", "fitGraph()")}${ib("organizar", "Organizar Quadro", "arrange(true)")}</div>
  <div class="tools legend">${i("map")} Arraste para organizar</div></div></div>`;
 }
 const graphMemory = new Map();
@@ -61,7 +58,7 @@ function groupTitle(group) {
 }
 function boardMark(group) {
     if (group.unnamed) return courtMark(group.first);
-    return avatar(group.personType) || `<span class="ico">${i("map")}</span>`;
+    return avatar(group.personType, group.label) || `<span class="ico">${i("map")}</span>`;
 }
 
 function boardChoice(group, index, selected) {
@@ -163,8 +160,10 @@ function boardPicker(listOnly = false) {
                 <div id="boardGroup"></div>
             </section>
         </div>
-        <div class="boardEmpty" hidden>${i("busca")}<b role="status">Nenhum processo encontrado</b>
-            <span>Tente outro nome, tribunal ou número de processo.</span><button type="button" class="odBotao">Limpar Busca</button></div>
+        ${vazioEstudio({ id: "boardVazio", icone: "busca", titulo: "Nenhum Processo Encontrado", oculto: true,
+            frase: "Tente outro nome, tribunal ou número de processo.",
+            botao: '<button type="button" class="odBotao">Limpar Filtros</button>' })}
+        <div id="boardFalha" hidden></div>
         <div class="boardHint">${i("info")}<span>Confira os dados das partes para distinguir homônimos.</span>
         <span id="boardMessage" role="status"></span></div>`,
         listOnly ? "boardPicker boardOnly" : "boardPicker",
@@ -187,7 +186,7 @@ function boardPicker(listOnly = false) {
     function show(data) {
         selected = data;
         groups = data.groups;
-        $(".boardEmpty").hidden = !!data.total;
+        $("#boardVazio").hidden = !!data.total;
         display.hidden = !data.total;
         if (!data.total) return;
         if (names) {
@@ -220,6 +219,7 @@ function boardPicker(listOnly = false) {
         display.inert = false;
         for (const panel of display.children) panel.inert = true;
         message.textContent = "";
+        $("#boardFalha").hidden = true;
         try {
             const consulta = read("/quadro", cleanFilters({
                 seletor: true, centro: view.hub, lista: listOnly, q: input.value.trim(),
@@ -228,7 +228,7 @@ function boardPicker(listOnly = false) {
             const data = await esProcessos.aguardar(display, consulta, {
                 nome: "Quadros da Carteira", atual: active,
                 desenhar() {
-                    $(".boardEmpty").hidden = true;
+                    $("#boardVazio").hidden = true;
                     display.hidden = false;
                     if (names) {
                         $("#boardTotal").innerHTML = barra(24);
@@ -251,8 +251,12 @@ function boardPicker(listOnly = false) {
         } catch (error) {
             if (!active()) return;
             display.hidden = true;
-            message.innerHTML = esc(errorText(error)) + ' <button type="button" class="odLink">Tentar Novamente</button>';
-            message.querySelector("button").onclick = () => load(group, page, detail);
+            $("#boardVazio").hidden = true;
+            const falha = $("#boardFalha");
+            falha.hidden = false;
+            falha.innerHTML = vazioEstudio({ icone: "falha", titulo: "Não Foi Possível Carregar",
+                frase: errorText(error), botao: '<button type="button" class="odBotao principal">Tentar de Novo</button>' });
+            falha.querySelector("button").onclick = () => load(group, page, detail);
         } finally {
             if (active()) for (const panel of display.children) panel.inert = false;
         }
@@ -267,7 +271,7 @@ function boardPicker(listOnly = false) {
         delay = setTimeout(() => { if (input.isConnected && painelProcessos.open) load(); }, 200);
     }
     input.oninput = filter;
-    $(".boardEmpty button").onclick = () => {
+    $("#boardVazio button").onclick = () => {
         input.value = "";
         filter();
         input.focus();

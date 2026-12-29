@@ -95,7 +95,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
   function linha(nome, f) {
     const estado = f.estado || f.status;
     if (["erro", "falha", "timeout"].includes(estado) || f.desfecho === "erro")
-      return { nome, texto: "Falhou", tom: "aviso" };
+      return { nome, texto: "Sem Resposta", tom: "aviso" };
     if (["nao_aplicada", "aguardando_retorno", "em_emissao"].includes(estado) || f.desfecho === "indeterminado")
       return { nome, texto: texto(f.label) || "Aguardando Retorno", tom: "aviso" };
     if (["processando", "consultando"].includes(estado))
@@ -103,7 +103,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     if (["recebida", "concluido", "sucesso", "finalizado", "vazio"].includes(estado)) {
       const n = f.quantidade;
       if (estado === "vazio" || n === 0 || /^(NADA_ENCONTRADO|SEM_RESULTADOS|NAO_ENCONTRADO)$/i.test(f.veredito))
-        return { nome, texto: "Nada Encontrado", tom: "ok", quantidade: n === 0 ? 0 : null };
+        return { nome, texto: "Nada Consta", tom: "ok", quantidade: n === 0 ? 0 : null };
       if (Number.isInteger(n) && n > 0)
         return { nome, texto: "Achou " + n, tom: "ok", quantidade: n };
       return { nome, texto: "Resposta Recebida", tom: "ok" };
@@ -201,13 +201,13 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
       lote.familia = "matricula";
     if (erro) {
       for (const fonte of fontes) {
-        if (!fonte.tom || fonte.ativa) Object.assign(fonte, { ativa: false, tom: "aviso", texto: "Falhou" });
+        if (!fonte.tom || fonte.ativa) Object.assign(fonte, { ativa: false, tom: "aviso", texto: "Sem Resposta" });
       }
     }
     const fim = r.rede?.encerrado_em || r.rede?.iniciado_em;
     if (final && fim && Number.isFinite(Date.parse(fim))) {
       for (const f of fontes) {
-        if (f.texto === "Nada Encontrado") f.data = new Date(fim).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+        if (f.texto === "Nada Consta") f.data = dataEstudio.dia(fim);
       }
     }
     const avisos = fontes.some(f => f.tom === "aviso");
@@ -230,7 +230,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
       })) } }),
       situacao: erro ? "A Consulta Falhou" : avisos ? "Consulta com Ressalvas" : "Consulta Concluída",
       tom: erro || avisos ? "aviso" : "ok",
-      quantidade: total === null ? "" : total === 0 ? "Nada Encontrado" : total + (total === 1 ? " Resultado" : " Resultados"),
+      quantidade: total === null ? "" : total === 0 ? "Nada Consta" : total + (total === 1 ? " Resultado" : " Resultados"),
       mensagem: erro ? texto(r.ui_error?.message || r.mensagem || "A fonte não concluiu a consulta.")
         : final ? "" : texto(r.mensagem || "Você pode fechar este painel. A consulta continua."),
       orientacao: erro || avisos ? "Abra o resultado completo e confira a situação de cada fonte antes de tentar novamente." : "",
@@ -785,7 +785,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
       if (dados.final || fonte?.respondida) {
         lote.avisoRural = null;
         try { salvar(lote); } catch { /* A pílula continua disponível. */ }
-        if (!dados.erro && fonte?.respondida && fonte.tom === "ok" && fonte.texto !== "Nada Encontrado")
+        if (!dados.erro && fonte?.respondida && fonte.tom === "ok" && fonte.texto !== "Nada Consta")
           toast?.(`O ${fonte.nome} chegou. Veja o resultado de Imóvel Rural.`);
       }
     }
@@ -814,7 +814,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     // Só carimbe a entrega quando a rede confirmar o sucesso de cada pedido em emissão.
     if (aberto === lote && lote.tela?.el.dataset.tela === "processando:matricula" && !lote.fimDaCena && !lote.terminal.erro &&
         lote.dados.fontes.filter(f => doCartorio(f) && (f.ativa || f.estado === "em_emissao")).every(f =>
-          lote.terminal.fontes.some(r => r.chave === f.chave && r.respondida && r.tom === "ok" && r.texto !== "Nada Encontrado"))) {
+          lote.terminal.fontes.some(r => r.chave === f.chave && r.respondida && r.tom === "ok" && r.texto !== "Nada Consta"))) {
       lote.tela.recebe({ ...lote.dados, chegou: true });
       lote.fimDaCena = Date.now() + (matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1500);
     }
@@ -1010,7 +1010,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
   // Um lote salvo já tem resultado. Não emitir um novo pedido nem criar uma
   // pílula enquanto lemos o histórico. Só retomar o acompanhamento se ainda estiver em curso.
   // Do histórico, lote de uma pessoa e uma família abre a tela da família; o resto, a tela por pessoa.
-  // O status já lido do lote acompanhado (lido) poupa uma leitura; "Tentar Novamente" lê de novo.
+  // O status já lido do lote acompanhado (lido) poupa uma leitura; "Tentar de Novo" lê de novo.
   async function verResultado({ url, lido, ...info }) {
     const id = Number(url.pathname.match(/^\/app\/consulta\/lote\/(\d+)\/?$/)?.[1]);
     const fonte = info.fonte || url.searchParams.get("fonte") || undefined;

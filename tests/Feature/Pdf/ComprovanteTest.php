@@ -254,6 +254,7 @@ it('classifica o desfecho e o tom sem depender do Blade', function (string $chav
     $resultado = ResultadoFonte::de($chave, $dados);
     expect($resultado->estado)->toBe($estado)
         ->and($resultado->tom)->toBe($tom)
+        ->and($resultado->fato === 'Fora do Ar')->toBeFalse()
         ->and($resultado->frase)->not->toBeEmpty()
         ->and(count($resultado->linhas))->toBeLessThanOrEqual(4);
 })->with([

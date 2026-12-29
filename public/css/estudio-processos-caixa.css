@@ -152,7 +152,7 @@
     padding: 22px 26px 16px;
     background: var(--quiet);
     border-left: 3px solid var(--blue);
-    border-radius: 0 11px 11px 0;
+    border-radius: 0 12px 12px 0;
 }
 .extract p {
     font-size: 16px;
@@ -180,7 +180,7 @@
 }
 
 /* Adaptação ao espaço disponível. */
-@media (max-width: 1170px) {
+@media (max-width: 1180px) {
     .messageHead {
         padding-inline: 14px;
     }
@@ -188,7 +188,7 @@
         width: 90%;
     }
 }
-@media (max-width: 1060px) {
+@media (max-width: 1180px) {
     .readerTop {
         padding: 10px 14px;
     }
@@ -269,7 +269,7 @@
         padding: 0;
     }
 }
-@media (max-width: 520px) {
+@media (max-width: 620px) {
     .readerTop {
         padding-inline: 8px;
     }
@@ -301,7 +301,7 @@
         padding-inline: 3px;
     }
 }
-@media (max-width: 374px) {
+@media (max-width: 380px) {
     .readerTop .odLink svg {
         display: none;
     }

@@ -164,7 +164,7 @@
         grid-template-columns: minmax(0, 1fr) 307px;
     }
 }
-@media (max-width: 1060px) {
+@media (max-width: 1180px) {
     .agendaGrid {
         grid-template-columns: minmax(0, 1fr) 280px;
         gap: 13px;
@@ -218,7 +218,7 @@
         display: block;
     }
 }
-@media (max-width: 680px) {
+@media (max-width: 760px) {
     .agendaTools .flex {
         display: grid;
         width: 100%;
@@ -379,7 +379,7 @@
 .weekItem:hover {
     background: color-mix(in srgb, var(--cat) 13%, var(--paper));
 }
-@media (max-width: 1170px) {
+@media (max-width: 1180px) {
     .weekDayBtn {
         font-size: 14px;
         gap: 3px;
@@ -394,7 +394,7 @@
         padding: 6px;
     }
 }
-@media (max-width: 1060px) {
+@media (max-width: 1180px) {
     .weekDesktop,
     .weekHint {
         display: none;
@@ -417,7 +417,7 @@
         padding-top: 6px;
     }
 }
-@media (max-width: 550px) {
+@media (max-width: 620px) {
     .calendarHead h2 {
         font-size: 16px;
     }
@@ -432,7 +432,7 @@
         flex: 1;
     }
 }
-@media (max-width: 370px) {
+@media (max-width: 380px) {
     .agendaTools .odPilulas button {
         gap: 4px;
         font-size: 14px;
@@ -441,7 +441,7 @@
         width: 27px;
     }
 }
-@media (max-width: 470px) {
+@media (max-width: 480px) {
 }
 #listPager {
     justify-content: end;
@@ -538,10 +538,6 @@
         border-top: 1px solid var(--edge);
         padding-top: 7px;
     }
-    .sideDay .empt {
-        padding: 10px 0;
-        gap: 7px;
-    }
     .scheduleListPanel,
     .weekView,
     .weekDesktop {
@@ -607,7 +603,7 @@
         font-size: 14px;
     }
 }
-@media (min-width: 821px) and (max-width: 1060px) {
+@media (min-width: 821px) and (max-width: 1180px) {
     .agendaGrid .sideDay {
         padding-inline: 9px;
     }
@@ -681,7 +677,7 @@
     line-height: 19px;
     text-align: left;
 }
-@media (min-width: 821px) and (max-width: 1060px) {
+@media (min-width: 821px) and (max-width: 1180px) {
     .scheduleList .agendaListRow {
         grid-template-columns: 84px minmax(0, 1fr) minmax(145px, 28%) var(--od-altura);
     }

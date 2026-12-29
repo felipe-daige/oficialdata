@@ -112,7 +112,7 @@
         padding-inline: 16px;
     }
 }
-@media (max-width: 1170px) {
+@media (max-width: 1180px) {
     .portfolioRow {
         grid-template-columns: minmax(200px, 1.15fr) minmax(158px, 0.9fr) 128px auto;
     }
@@ -130,7 +130,7 @@
         padding: 5px;
     }
 }
-@media (max-width: 1060px) {
+@media (max-width: 1180px) {
     .portfolioRow {
         grid-template-columns: minmax(225px, 1.3fr) minmax(145px, 1fr) auto;
     }
@@ -176,7 +176,7 @@
         padding-inline: 10px;
     }
 }
-@media (max-width: 680px) {
+@media (max-width: 760px) {
     .portfolioTools .qbox {
         flex-basis: 100%;
     }
@@ -230,7 +230,7 @@
         width: 38px;
     }
 }
-@media (max-width: 374px) {
+@media (max-width: 380px) {
     .portfolioTools {
         gap: 4px;
     }
@@ -391,16 +391,6 @@
 .personLink {
     padding-block: 7px;
 }
-.personMark {
-    width: 24px;
-    height: 24px;
-    flex: none;
-    border-radius: 7px;
-}
-.personMark svg {
-    width: 15px;
-    height: 15px;
-}
 .peoplePane .morePeople {
     justify-content: start;
     margin: 2px 10px;
@@ -547,11 +537,6 @@
 @media (min-width: 821px) and (max-height: 779px) {
     .portfolio {
         gap: 10px;
-    }
-    .portfolio .pageTitle > div:first-child {
-        display: flex;
-        align-items: baseline;
-        gap: 16px;
     }
     .libraryMain {
         gap: 9px;

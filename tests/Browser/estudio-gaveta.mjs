@@ -58,7 +58,7 @@ const statusLote = (id, status, alvos, mensagem = null) => ({
 });
 // Tela por pessoa do lote dos graus, com duas pessoas (formato de ResultadoPorPessoa).
 const fonteNoResultado = ({ chave, nome }) => ({ chave, nome, orgao: "Origem", logo: null, estado: "Nada Consta", tom: "ok",
-    fato: "Nada Encontrado", frase: "", data: "2026-12-24", comprovante_url: null, resultado_id: 9001, linhas: [], itens: [] });
+    fato: "Nada Consta", frase: "", data: "2026-12-24", comprovante_url: null, resultado_id: 9001, linhas: [], itens: [] });
 const alvoNoResultado = (chave, pessoa_id, documento, nome, lista) => ({ chave, pessoa_id, documento, pj: false, nome, rotulo: null,
     nivel: "limpo", veredito: "Nada de atenção", achados: [], contagem: { fontes: lista.length, achados: 0, sem_resposta: 0 },
     assuntos: [{ chave: "outras", titulo: "Outras", fontes: lista.map(fonteNoResultado) }] });
@@ -305,7 +305,7 @@ try {
     assert.equal(await atual(), "Consultando");
     assert.equal(await subtitulo(), "Para Pessoa Sintética");
     assert.equal(await painel.locator(".fontes li").count(), 2);
-    assert.match(await painel.innerText(), /Nada Encontrado/);
+    assert.match(await painel.innerText(), /Nada Consta/);
     assert.equal(pedidos.length, 3);
     assert.deepEqual(pedidos.at(-1), { ...cotacoes.at(-1), total_confirmado: 0 });
     assert.equal(pedidos.at(-1).dados_pf[0].birthdate, "1985-10-10");

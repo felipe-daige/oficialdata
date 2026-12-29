@@ -918,7 +918,7 @@ class ProcessarConsultaJob implements ShouldQueue
 
             // Relógio da fonte: o `gravar` desta chamada fecha a marca em `_fontes_meta.<chave>`
             // (`inicio` + `duracao_ms`, com throttle e retry dentro).
-            $persistencia->iniciarFonte($this->loteId, $this->alvoTipo, $this->alvoId, $fonte->chave());
+            $persistencia->iniciarFonte($this->loteId, $this->alvoTipo, $this->alvoId, $fonte->chave(), $fonte->provider());
             $resultado = $this->consultarFonte($fonte, $alvo, $throttle, $persistencia, $comprovanteArquivador,
                 $fonte instanceof CibImovelFonte ? $respostaCib : null);
 
@@ -2677,7 +2677,7 @@ class ProcessarConsultaJob implements ShouldQueue
                 );
 
                 $persistencia->incrementarTentativaFonte($this->loteId, $this->alvoTipo, $this->alvoId, $fonte->chave());
-                $persistencia->iniciarFonte($this->loteId, $this->alvoTipo, $this->alvoId, $fonte->chave());
+                $persistencia->iniciarFonte($this->loteId, $this->alvoTipo, $this->alvoId, $fonte->chave(), $fonte->provider());
                 $resultado = $this->consultarFonte(
                     $fonte,
                     $alvo,

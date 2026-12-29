@@ -176,7 +176,7 @@ it('imprime os selos, a pílula de papel e a ressalva no mesmo corpo', function 
     file_put_contents($this->arquivo, $pdf);
 
     expect(popplerBasePdf('pdftotext', '-layout', $this->arquivo, '-'))->toContain(
-        'Empresa Exemplo', 'Gerado por', 'Devedor', 'Em Cobrança', 'Índice ainda não publicado.', ...$estados
+        'Empresa Exemplo', 'Gerado por', 'Devedor', 'Em Cobrança', 'Índice ainda não publicado.', 'Sem Resposta', ...array_diff($estados, ['Fora do Ar'])
     );
 });
 

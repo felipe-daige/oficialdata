@@ -15,7 +15,7 @@ async function setRead(id, value, quiet = false) {
     if (!(await flag(e.ci, { ato: e.ref, lido: value }))) return false;
     aplicarLido(e, value);
     refresh();
-    if (!quiet) toast(value ? "Marcada como lida" : "Marcada como não lida", `setRead(${id},${!value},true)`);
+    if (!quiet) toast(value ? "Marcada como lida" : "Marcada como não lida", { desfazer: () => setRead(id, !value, true) });
     return true;
 }
 function markRead(id, flip = false) {
@@ -247,8 +247,8 @@ function confirmNote(id) {
     );
 }
 function noteBlock(n, compact = false) {
-    return `<div class="noteBlock ${compact ? "briefNote" : ""}"><div class="between"><div class="flex">${n.pinned ? i("pinNote") : ""}<small>${relative(n.date)}, ${esc(people[0])}</small></div><div class="flex tight">${ib("edit", "Editar anotação", `noteEditor(${n.ci},${n.event},${n.id})`)}${compact ? "" : ib("pinNote", n.pinned ? "Desafixar" : "Fixar", `pinNote(${n.id})`, n.pinned ? "selected" : "") + ib("trash", "Excluir anotação", `confirmNote(${n.id})`)}</div></div>
- <p class="pre">${esc(n.text)}</p>${n.event == null ? (n.ref ? btn("Ato de origem", `openLinked(${n.ci},notes.find(n=>n.id===${n.id}).ref)`, "textBtn", "link") : "") : btn(esc(records[n.event].title), `readDoc(${n.event})`, "textBtn smallBtn", "link")}</div>`;
+    return `<div class="noteBlock ${compact ? "briefNote" : ""}"><div class="between"><div class="flex">${n.pinned ? i("pinNote") : ""}<small>${relative(n.date)}, ${esc(people[0])}</small></div><div class="flex tight">${ib("edit", "Editar Anotação", `noteEditor(${n.ci},${n.event},${n.id})`)}${compact ? "" : ib("pinNote", n.pinned ? "Desafixar" : "Fixar", `pinNote(${n.id})`, n.pinned ? "selected" : "") + ib("trash", "Excluir Anotação", `confirmNote(${n.id})`)}</div></div>
+ <p class="pre">${esc(n.text)}</p>${n.event == null ? (n.ref ? btn("Ato de Origem", `openLinked(${n.ci},notes.find(n=>n.id===${n.id}).ref)`, "textBtn", "link") : "") : btn(esc(records[n.event].title), `readDoc(${n.event})`, "textBtn smallBtn", "link")}</div>`;
 }
 
 function sourceTag(e) {
@@ -409,7 +409,7 @@ function guardarCarteira(set) {
 }
 const PESSOAS_VISIVEIS = 8;
 // Sem documento não há como dizer se é pessoa ou empresa: a marca fica neutra.
-const personMark = (p) => identidadeEstudio.avatar(p.type || "", "personMark") || `<span class="folderSymbol">${i("identidade")}</span>`;
+const personMark = (p) => (identidadeEstudio.tipo(p.type) && identidadeEstudio.letras(p.name, p.type, "mini")) || `<span class="folderSymbol">${i("identidade")}</span>`;
 const personTitle = (p) => (p.key === "nenhuma" ? "Sem Pessoa" : tituloEstudio(p.name));
 // Toda pessoa ocupa duas linhas, com ou sem documento: a lista e a espera têm a mesma altura.
 function personLink(p) {
@@ -469,7 +469,7 @@ function peopleUI() {
                 personMark(p) + `<span class="grow wraptext"><span>${esc(personTitle(p))}</span>${p.doc ? `<small>${esc(p.doc)}</small>` : ""}</span><small>${count(p.total, "processo", "processos")}</small>` + (view.person === p.key ? i("check") : ""),
                 `closePop();selectPerson('${esc(p.key)}')`, "summaryLink",
             )).join("")}</div>
-            <p class="empt" hidden>${i("users")}<span>Nenhuma pessoa encontrada.</span></p>
+            ${vazioEstudio({ icone: "busca", titulo: "Nenhuma Pessoa Encontrada", oculto: true })}
         </form>`,
         "registrar",
     );
@@ -479,7 +479,7 @@ function filterPeople(input) {
     const termo = norm(input.value);
     const botoes = all(".peopleChoices button");
     botoes.forEach((b) => (b.hidden = !!termo && !b.dataset.busca.includes(termo)));
-    input.form.querySelector(".empt").hidden = botoes.some((b) => !b.hidden);
+    input.form.querySelector(".odVazio").hidden = botoes.some((b) => !b.hidden);
 }
 function folderSidebar(set) {
     const grupo = !view.person;
@@ -491,12 +491,12 @@ function folderSidebar(set) {
         ? esProcessos.repetir(formaCarteira.pastas, () => `<div class="folderRow" aria-hidden="true"><button type="button" class="folderLink" tabindex="-1" inert>${esProcessos.caixa(20, 20, 5)}<span class="grow">${textoPendente("70%")}</span><small>${textoPendente(14)}</small></button></div>`)
         : "";
     return `<aside class="surface folderPane">
- <div class="folderCompact">${groupSelect(set)}${view.folder > 0 && grupo ? ib("more", "Editar pasta", `folderForm(${view.folder})`) : ""}</div>
+ <div class="folderCompact">${groupSelect(set)}${view.folder > 0 && grupo ? ib("more", "Editar Pasta", `folderForm(${view.folder})`) : ""}</div>
  ${link(-1, "Todos", i("layers"), set.total, seguindo, conhecida ? `Todos, ${count(set.total, "processo", "processos")}, ${set.tracked} Seguindo` : "Todos")}${link(0, "Sem Pasta", fIcon(), set.loose ?? esProcessos.barra(14))}
  <div class="folderScroll">
- <div class="between fhead"><b>Pastas</b>${ib("plus", "Criar pasta", "folderForm()")}</div>
- <div class="folderList">${pastasPendentes}${directories.map((f) => `<div class="folderRow">${link(f.id, f.name, fIcon(f), f.total)}${ib("more", "Editar pasta " + f.name, `folderForm(${f.id})`)}</div>`).join("")}</div>
- ${btn("Nova pasta", "folderForm()", "textBtn newF", "plus")}
+ <div class="between fhead"><b>Pastas</b>${ib("plus", "Criar Pasta", "folderForm()")}</div>
+ <div class="folderList">${pastasPendentes}${directories.map((f) => `<div class="folderRow">${link(f.id, f.name, fIcon(f), f.total)}${ib("more", "Editar Pasta " + f.name, `folderForm(${f.id})`)}</div>`).join("")}</div>
+ ${btn("Nova Pasta", "folderForm()", "textBtn newF", "plus")}
  ${peopleSection(set)}
  </div>
  <small class="folderTip">Arraste os processos para uma pasta ou use as caixas de seleção.</small></aside>`;
@@ -563,17 +563,17 @@ function timelineBlock(e, first, compact) {
         n = eventNotes(e.id),
         st = tasks.filter((t) => t.event === e.id && !t.done);
     const expanded = compact ? first || view.openEvent === e.id : active || first || view.openEvent === e.id;
-    const time = `${short(e.date)} ${e.date.slice(0, 4)}`;
+    const time = `${short(e.date)}/${e.date.slice(0, 4)}`;
     return `<section class="eventItem ${active ? "jumpToEvent" : ""} ${expanded ? "expandedEvent" : ""}" data-actid="${e.id}">
  <div class="markerIcon">${eventIcon(e)}</div>
  <div class="eventBox stack gap8">
  <div class="flex when">${sourceTag(e)}<small>${time}</small>${!e.read && e.feed ? '<span class="fresh">Não lida</span>' : ""}</div>
  <div class="between"><button class="headlineBtn" onclick="readDoc(${e.id})">${esc(e.title)}</button>${compact ? "" : ib("star", e.star ? "Remover destaque" : "Destacar ato", `starEvent(${e.id})`, e.star ? "starred" : "")}</div>
  <p>${e.summary === e.title ? "" : esc(e.summary)}</p>${expanded && !compact ? `<p>${esc(e.body)}</p>` : ""}
- ${n.map((note) => (compact ? btn("Ver anotação", "drawDrawer('notes')", "textBtn", "note") : noteBlock(note, true))).join("")}
+ ${n.map((note) => (compact ? btn("Ver Anotação", "drawDrawer('notes')", "textBtn", "note") : noteBlock(note, true))).join("")}
  <div class="flex trailActions">${btn(compact ? "Ler" : "Ler documento", `readDoc(${e.id})`, "textBtn", "doc")}
- ${expanded || st.length ? taskActions(e.ci, e.id, compact) : ib("calendarPlus", "Agendar prazo", `editTask(null,${e.ci},${e.id})`)}
- ${compact ? ib("note", "Anotar ato", `noteEditor(${e.ci},${e.id})`) : btn("Anotar", `noteEditor(${e.ci},${e.id})`, "quiet", "note")}</div>
+ ${expanded || st.length ? taskActions(e.ci, e.id, compact) : ib("calendarPlus", "Agendar Prazo", `editTask(null,${e.ci},${e.id})`)}
+ ${compact ? ib("note", "Anotar Ato", `noteEditor(${e.ci},${e.id})`) : btn("Anotar", `noteEditor(${e.ci},${e.id})`, "quiet", "note")}</div>
  </div></section>`;
 }
 function timeline(c, compact = false) {
@@ -597,14 +597,14 @@ function timeline(c, compact = false) {
  )}
  ${ib("sort", view.older ? "Mais recentes primeiro" : "Mais antigos primeiro", "view.older=!view.older;view.pageEvents=1;refresh()", "secondary")}</div>`
     }
- <div class="eventTrail ${compact ? "shortTrail" : ""}">${rows.map((e, j) => timelineBlock(e, j === 0, compact)).join("") || empty("Nenhum ato nesta seleção.", "view.trailFilter='';view.historyQuery='';refresh()", "Limpar filtros")}${eventControls(c.id)}</div>`;
+ <div class="eventTrail ${compact ? "shortTrail" : ""}">${rows.map((e, j) => timelineBlock(e, j === 0, compact)).join("") || empty("Nenhum Ato Encontrado", "Veja todos os atos do processo.", { icone: "busca", acao: "view.trailFilter='';view.historyQuery='';refresh()", rotulo: "Limpar Filtros" })}${eventControls(c.id)}</div>`;
 }
 function processMeta(c) {
     const field = (k, v) =>
         `<div class="fieldPair"><small>${k}</small><b>${esc(v || "Não informado")}</b></div>`;
     return `<div class="stack">${saved(c) ? folderMarker(c) : ""}${field("Parte Autora", tituloEstudio(c.a))}${field("Parte Ré", tituloEstudio(c.b))}${field("Cliente", clientLabel(c.client))}${field("Classe", c.type)}${field("Unidade", c.unit)}
- ${field("Valor da causa", cash(c.value))}${btn("Simular honorários", `calc(${c.id})`, "secondary", "calc")}
- <hr><div class="between"><div class="flex">${avatar("PF")}<div><small>Responsável</small>${esc(people[c.lawyer])}</div></div>${ib("edit", "Editar responsável", `ownerDialog(${c.id})`)}</div>
+ ${field("Valor da causa", cash(c.value))}${btn("Simular Honorários", `calc(${c.id})`, "secondary", "calc")}
+ <hr><div class="between"><div class="flex">${avatar("PF", people[c.lawyer])}<div><small>Responsável</small>${esc(people[c.lawyer])}</div></div>${ib("edit", "Editar Responsável", `ownerDialog(${c.id})`)}</div>
  <div class="stack gap8"><small>Origens do Processo</small>${statusInfo(c) || "Pesquisa"}</div>
  ${btn("Ficha e Serviços do Processo", `location.assign(processUrl(${c.id}))`, "secondary", "open")}
  ${watchAction(c)}</div>`;
@@ -618,18 +618,18 @@ function detailContent(c, key, compact = false) {
                 pageEvents(ci)
                     .map(
                         (e) =>
-                            `<button class="documentLink" onclick="readDoc(${e.id})">${ico("doc")}<span class="grow">${esc(e.title)}<small>${short(e.date)} ${e.date.slice(0, 4)}, ${esc(e.source)}</small></span>${i("arrow")}</button>`,
+                            `<button class="documentLink" onclick="readDoc(${e.id})">${ico("doc")}<span class="grow">${esc(e.title)}<small>${short(e.date)}/${e.date.slice(0, 4)}, ${esc(e.source)}</small></span>${i("arrow")}</button>`,
                     )
-                    .join("") || empty("Ainda não há documentos disponíveis.")
+                    .join("") || empty("Nenhum Documento Ainda", "Os documentos do processo aparecem aqui.", { icone: "certidoes" })
             }${eventControls(ci)}</div></div>`;
         case "notes":
-            return `<div class="stack">${head("Anotações", btn("Nova anotação", `noteEditor(${ci})`, "primary", "plus"))}${ns.map((n) => noteBlock(n)).join("") || empty("Registre uma observação sobre o processo ou anote um ato da trilha.", "", "", "note")}${pager("pageNotes", details.get(ci)?.notePages)}</div>`;
+            return `<div class="stack">${head("Anotações", btn("Nova Anotação", `noteEditor(${ci})`, "primary", "plus"))}${ns.map((n) => noteBlock(n)).join("") || empty("Nenhuma Anotação Ainda", "Registre uma observação sobre o processo ou anote um ato da trilha.")}${pager("pageNotes", details.get(ci)?.notePages)}</div>`;
         case "dates": {
             const done = processTasks(ci).filter((t) => t.done).sort((a, b) => compareTime(b, a));
-            return `<div class="stack">${head("Prazos e agenda", btn("Novo", `editTask(null,${ci})`, "primary", "plus"))}${
+            return `<div class="stack">${head("Prazos e Agenda", btn("Novo", `editTask(null,${ci})`, "primary", "plus"))}${
                 forCase(ci)
                     .map((t) => dayTask(t, { shortTitle: true, showDate: true }))
-                    .join("") || (details.get(ci)?.openTotal ? "" : empty("Sem compromissos em aberto.", "", "", "calendar"))
+                    .join("") || (details.get(ci)?.openTotal ? "" : empty("Nenhum Compromisso em Aberto", "", { icone: "tarefa" }))
             }${done.length ? "<h3>Concluídos</h3>" + done.map((t) => dayTask(t, { shortTitle: true, showDate: true })).join("") : ""}${pager("pageTasks", details.get(ci)?.taskPages)}</div>`;
         }
         case "meta":
@@ -645,21 +645,21 @@ function caseSide(c, tab) {
     const blockNotes = box(
         head(
             "Anotações " + countLabel(details.get(ci)?.noteTotal || 0),
-            ib("plus", "Nova anotação", `noteEditor(${ci})`, "secondary"),
+            ib("plus", "Nova Anotação", `noteEditor(${ci})`, "secondary"),
         ),
         ns.length
             ? noteBlock(ns[0], true) +
-                  btn("Todas as anotações " + i("arrow"), "view.tab='notes';refresh(true)", "textBtn")
-            : btn("Adicionar anotação", `noteEditor(${ci})`, "textBtn", "note"),
+                  btn("Todas as Anotações " + i("arrow"), "view.tab='notes';refresh(true)", "textBtn")
+            : btn("Adicionar Anotação", `noteEditor(${ci})`, "textBtn", "note"),
     );
     const blockNext = box(
-        head("Próximo compromisso", ib("plus", "Novo compromisso", `editTask(null,${ci})`)),
+        head("Próximo Compromisso", ib("plus", "Novo Compromisso", `editTask(null,${ci})`)),
         next
             ? `<button class="caseNext" onclick="taskCard(${next.id})">${chip(relative(next.date) + (next.time ? ", " + next.time : ""), kindColor[next.kind], kindIcon[next.kind])}<b>${esc(next.title)}</b><small>${esc(people[next.owner])}</small></button>`
-            : btn("Agendar compromisso", `editTask(null,${ci})`, "textBtn", "calendar"),
+            : btn("Agendar Compromisso", `editTask(null,${ci})`, "textBtn", "calendar"),
     );
     const summary = box(
-        head("Ficha do Processo", btn("Ver dados", "view.tab='meta';refresh(true)", "textBtn")),
+        head("Ficha do Processo", btn("Ver Dados", "view.tab='meta';refresh(true)", "textBtn")),
         `<div class="stack gap12"><div class="metaRow"><span>Cliente</span><b>${esc(clientLabel(c.client))}</b></div><div class="metaRow"><span>Valor</span><b>${cash(c.value)}</b></div><div class="metaRow"><span>Responsável</span><b>${esc(people[c.lawyer])}</b></div>${statusInfo(c)}</div>`,
     );
     return `<div class="stack sideCase">${tab === "notes" ? "" : blockNotes}${tab === "dates" ? "" : blockNext}${tab === "meta" ? "" : summary}</div>`;
@@ -680,13 +680,13 @@ function detailView(espera) {
         <section class="caseTop stack">${esProcessos.barra("52%", 22)}${esProcessos.barra(230)}${esProcessos.barra("70%")}</section>
         ${detailTabs({ id: view.id }, tab)}
         <div class="detailGrid"><div class="surface pad casePane">${detalhesPendentes(view.id, tab)}</div>
-        <div class="stack sideCase">${box(head("Anotações"), esProcessos.barra("82%"))}${box(head("Próximo compromisso"), esProcessos.barra("63%"))}</div></div>
+        <div class="stack sideCase">${box(head("Anotações"), esProcessos.barra("82%"))}${box(head("Próximo Compromisso"), esProcessos.barra("63%"))}</div></div>
     </div>`;
     return `<div class="stack detailWrap"><div class="flex tight detailActions">${ib("open", "Ficha e Serviços do Processo", `location.assign(processUrl(${c.id}))`, "secondary")}${caseStar(c)}${ib("more", "Opções do Processo", `caseActions(${c.id})`, "secondary")}</div>
  <section class="caseTop between">
  <div class="stack gap8"><div class="flex"><h1>${esc(c.caption)}</h1>${statusChip(c)}</div>
- <div class="flex tight">${courtMark(c)}<b>${esc(c.court)}</b><span class="cnj">${esc(c.cnj)}</span>${ib("copiar", "Copiar número", `copyText(cases[${c.id}].cnj)`)}</div>
+ <div class="flex tight">${courtMark(c)}<b>${esc(c.court)}</b><span class="cnj">${esc(c.cnj)}</span>${ib("copiar", "Copiar Número", `copyText(cases[${c.id}].cnj)`)}</div>
  <p>${esc(c.type)}, ${esc(c.unit)}</p></div>
- <div class="flex">${btn("Ver no quadro", `showBoard(${c.id})`, "secondary", "map")}${!tracked(c) ? watchAction(c, "primary") : btn("Nova anotação", `noteEditor(${c.id})`, "primary", "note")}</div></section>
+ <div class="flex">${btn("Ver no Quadro", `showBoard(${c.id})`, "secondary", "map")}${!tracked(c) ? watchAction(c, "primary") : btn("Nova Anotação", `noteEditor(${c.id})`, "primary", "note")}</div></section>
  ${c.gap ? '<div class="inset">Este processo pode ter movimentações ausentes. Confira o histórico no tribunal.</div>' : ""}${detailTabs(c, tab)}<div class="detailGrid"><div class="surface pad casePane">${detailContent(c, tab)}</div>${caseSide(c, tab)}</div></div>`;
 }

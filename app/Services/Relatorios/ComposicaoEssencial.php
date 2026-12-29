@@ -266,10 +266,13 @@ class ComposicaoEssencial
     }
 
     /**
+     * Corta pelo que o catálogo diz estar no ar e anota o que ficou fora (`indisponiveis()`). Público
+     * para a composição do Conhecer.
+     *
      * @param  list<string>  $chaves
      * @return list<string>
      */
-    private function filtrar(array $chaves, string $tipoPessoa): array
+    public function filtrar(array $chaves, string $tipoPessoa): array
     {
         $saida = [];
         foreach (array_values(array_unique(array_map('strval', $chaves))) as $chave) {

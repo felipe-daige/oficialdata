@@ -403,7 +403,7 @@ final class Resultado
                 $resultado = $folhas[0]['resultado'];
                 $fonte = $folhas[0]['fonte'];
                 // Uma linha por fonte: o complemento só entra se couber na coluna do fato.
-                $fato = $resultado->fato === $resultado->estado ? '' : $resultado->fato;
+                $fato = $resultado->fato === FrasesResultado::rotulo($resultado->estado) ? '' : $resultado->fato;
                 $complemento = $fato === '' ? rtrim($resultado->frase, '.')
                     : implode(', ', array_map(static fn (array $l) => $l['rotulo'].' '.$l['valor'], array_slice($resultado->linhas, 0, 1)));
                 $indice[$estado][] = [

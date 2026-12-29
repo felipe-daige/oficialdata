@@ -41,7 +41,6 @@
         ? window.seloCota(source.cota, { curto: compact })
         : esc(source.preco_label || fallback);
     const icon = window.iconeEstudio;
-    const paths = icon.paths;
     // Pares do tema autenticado (resources/css/dark-theme.css) no Estúdio independente.
     const badgeColors = {
         blue: ["#eff6ff", "#1d4ed8", "#14243b", "#93c5fd"],
@@ -56,11 +55,15 @@
     };
     const badge = (v, t = "blue") =>
         `<span class="badge" data-tone="${t}" style="${badgeStyle(t)}">${esc(v)}</span>`;
-    function resultBadge(h, prefix = "") {
-        const { estado, label, hex } = h.indicador || {};
-        if (!label || !/^#[a-f0-9]{6}$/i.test(hex))
-            return badge(h.resultado_rotulo || h.estado || "Histórico", "gray");
-        return `<span class="sourceStatus" data-estado-visual="${esc(estado)}"><i aria-hidden="true" style="background-color:${hex}"></i>${esc(prefix + label)}</span>`;
+    // A leitura guardada de uma fonte vira o selo único. Fora do ar não é resultado: fica cinza.
+    function resultBadge(h) {
+        const { estado, label } = h.indicador || {};
+        const texto = label || h.resultado_rotulo || h.estado || "Histórico";
+        if (estado === "nao_encontrado" || /^(nada consta|sem protestos|(consulta )?negativa)$/i.test(texto)) return seloResultado({ estado: "ok", texto: "Nada Consta" });
+        if (/fora do ar|sem resposta|indispon|não respondeu|falh/i.test(texto)) return seloResultado({ estado: "nao", texto: "Sem Resposta" });
+        if (/em andamento|aguardando|processando/i.test(texto)) return seloResultado({ estado: "vai", texto: "Consultando" });
+        const tom = /^(encontrad[oa]|consultado)$/i.test(texto) ? "achou" : { regular: "ok", documento: "ok", irregular: "at", atencao: "at" }[estado] || "nao";
+        return seloResultado({ estado: tom, texto: tituloEstudio(texto) });
     }
     const parentRoles = { mae_informada: "Mãe", pai_informado: "Pai" };
     const familyEdge = (edge) =>
@@ -145,7 +148,7 @@
             cadastro: "Receita Federal",
         })[v] || String(v || "Acervo").replaceAll("_", " ");
     };
-    let ticket = 0, timer;
+    let ticket = 0;
     const profileTrail = [];
     const { railOpen, wide, setHeader } = window.navegacaoEstudio((dark) => {
         for (const tag of all(".badge[data-tone]"))
@@ -161,22 +164,7 @@
         if (location.hash !== destination) location.hash = destination;
         else window.scrollTo(0, 0);
     });
-    // Com `desfazer`, o aviso leva o Desfazer, como o das Processos (estudio-processos.js).
-    function toast(msg, desfazer) {
-        clearTimeout(timer);
-        const aviso = $("#toast");
-        aviso.textContent = msg;
-        if (desfazer) {
-            aviso.innerHTML = icon("check") + `<span>${esc(msg)}</span><button type="button" class="undo">Desfazer</button>`;
-            aviso.querySelector(".undo").onclick = () => {
-                clearTimeout(timer);
-                aviso.hidden = true;
-                desfazer();
-            };
-        }
-        aviso.hidden = false;
-        timer = setTimeout(() => (aviso.hidden = true), desfazer ? 6800 : 4800);
-    }
+    const toast = window.avisoEstudio;
     // Acervo privado desta página. Nunca salvar fichas, preços ou resultados no navegador.
     const pending = new Map(), recent = new Map();
     let revision = 0;
@@ -382,7 +370,7 @@
             $("#studioHeading .studioBack, #studioActions #history")?.focus({ preventScroll: true });
             return;
         }
-        render().catch((e) => toast(e.message));
+        render().catch((e) => toast(e.message, { estado: "falhou" }));
     }
     window.addEventListener("hashchange", route);
 
@@ -408,7 +396,7 @@
               }[item.alvo_tipo] || "Outro";
     const workspace = window.estudioAcervo({
         api, esc, fmt, src, goals, category, compactDocument, normalizeText,
-        start, toast, icon, paths, setHeader, invalidar: invalidate,
+        start, toast, icon, setHeader, invalidar: invalidate,
     });
     function contactActions(value, edge = null, status = null) {
         const action = (code, text, glyph) => {
@@ -433,7 +421,7 @@
                 feedback.innerHTML = original;
             }, 1600);
         } catch {
-            toast("Não foi possível copiar");
+            toast("Não foi possível copiar", { estado: "falhou" });
         }
     }
     function contactText(value, address) {
@@ -472,7 +460,9 @@
     function nodeAvatar(n, classe = "nodeAvatar") {
         // O grafo também atribui PF a sementes como placas sem titular conhecido.
         if (n.raiz_provisoria || n.tipo_informacao || n.estado === "bem" || n.estado === "processo") return "";
-        return identidadeEstudio.avatar(identidadeEstudio.tipo(n.tipo_pessoa, n.documento), classe);
+        const tipo = identidadeEstudio.tipo(n.tipo_pessoa, n.documento);
+        const semNome = !n.rotulo || FichaMascaras.normalizarDocumento(n.rotulo) === n.documento;
+        return tipo && identidadeEstudio.letras(semNome ? "" : n.rotulo, tipo, classe);
     }
     const nodeIcon = (n) => nodeAvatar(n) || `<span class="ico">${icon(kind(n))}</span>`;
     function nodeDocument(n) {
@@ -575,7 +565,7 @@
             <button id="refine" class="odBotao" aria-expanded="false" aria-controls="extra">${icon("filter")}Filtros</button></div>
             <div id="extra" hidden><select id="scope" aria-label="Esfera"><option value="">Todas as esferas</option>${options("esfera")}</select>
             <select id="state" aria-label="Presença na Ficha"><option value="">Todas as fontes</option><option value="new">Sem histórico</option><option value="board">No quadro</option></select></div>
-            </div><div class="line resultCount"><span id="match" role="status"></span><button class="link" id="reset">Limpar filtros</button></div><div id="list"></div>`;
+            </div><div class="line resultCount"><span id="match" role="status"></span><button class="link" id="reset">Limpar Filtros</button></div><div id="list"></div>`;
         let mode = "all";
         const list = $("#list"),
             category = $("#category"),
@@ -861,8 +851,8 @@
                 identidade.querySelector(".es-caixa")?.remove();
             }
             const box = identidade ? $("#profileWait") : el;
-            box.innerHTML = '<div class="empty">' + esc(e.message) +
-                ' <button class="link" type="button" data-retry>Tentar novamente</button></div>';
+            box.innerHTML = vazioEstudio({ icone: "falha", titulo: "Não Foi Possível Carregar", frase: e.message,
+                botao: '<button type="button" class="odBotao principal" data-retry>Tentar de Novo</button>' });
             box.querySelector("[data-retry]").onclick = () => render();
         }
     }

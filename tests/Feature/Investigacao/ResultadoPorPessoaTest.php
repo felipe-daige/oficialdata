@@ -5,6 +5,7 @@ use App\Models\ConsultaLote;
 use App\Models\ConsultaResultado;
 use App\Models\User;
 use App\Services\Accounts\AccountService;
+use App\Services\Consultas\Fontes\Advocacia\PepCguFonte;
 use App\Services\Investigacao\ResultadoPorPessoa;
 use App\Support\AccountContext;
 use Illuminate\Support\Facades\DB;
@@ -73,6 +74,24 @@ it('protesto com registro vira achado de restrição', function () {
         ->and($p['nivel'])->toBe('restricao');
 });
 
+it('PEP encontrada não vira achado de restrição', function () {
+    $bloco = app(PepCguFonte::class)->normalizar(['data' => [[
+        'resultados' => [['nome' => 'AARAO FICTICIO NETO', 'cpf_mascarado' => '***.982.247-**', 'funcao' => 'VEREADOR', 'search_score' => 100]],
+        'competencia' => '2026-10',
+    ]]]);
+    expect($bloco['pep_cgu']['status'])->toBe('Positiva');
+    $lote = resultadoPorPessoaLote($this->titular->id, ['pep_cgu'], [
+        ['alvo_documento' => '52998224725', 'resultado_dados' => $bloco],
+    ]);
+
+    $p = app(ResultadoPorPessoa::class)->ler($lote)['pessoas'][0];
+
+    expect($p['achados'])->toBe([])
+        ->and($p['nivel'])->toBe('limpo')
+        ->and($p['cobertura']['respondidas'])->toBe(1)
+        ->and(collect($p['assuntos'])->pluck('fontes')->collapse()->pluck('estado')->all())->toBe(['Encontrado']);
+});
+
 it('processo só vira achado quando a pessoa é ré', function () {
     $lote = resultadoPorPessoaLote($this->titular->id, ['tjsp_esaj_primeiro_grau'], [
         ['alvo_documento' => '52998224725', 'resultado_dados' => ['tjsp_esaj_primeiro_grau' => ['registros' => [
@@ -115,9 +134,11 @@ it('falha e sem emissão nunca são achado', function () {
         ]],
     ]);
 
-    $p = app(ResultadoPorPessoa::class)->ler($lote)['pessoas'][0];
+    $lido = app(ResultadoPorPessoa::class)->ler($lote);
+    $p = $lido['pessoas'][0];
 
     expect($p['achados'])->toBe([])
+        ->and($lido['lote']['manchete'])->toBe('Sem Resposta Até Agora')
         ->and($p['contagem']['sem_resposta'])->toBe(2)
         ->and($p['veredito'])->toBe('Nada de atenção em 0 de 2 fontes');
 });

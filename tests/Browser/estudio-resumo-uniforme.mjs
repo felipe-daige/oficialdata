@@ -141,7 +141,7 @@ async function conferirConteudo(p, width, tema) {
     assert.ok(alinhados, "Título e detalhe da Conclusão empilhados e selo alinhado no desktop");
     assert.match(await bens.getAttribute("title"), /Só 5 estados/);
     const meta = bens.locator(".odLinhaMeta");
-    assert.deepEqual(await meta.locator(".rsmSelo").allTextContents(), width === 390 ? ["Novo", "+2"] : ["Novo", "Sem Resposta", "+1"]);
+    assert.deepEqual(await meta.locator(".rsmSelo, .odSelo").allTextContents(), width === 390 ? ["Novo", "+2"] : ["Novo", "Sem Resposta", "+1"]);
     assert.match(await meta.getByText(width === 390 ? "+2" : "+1", { exact: true }).getAttribute("title"), /Só 5 estados/);
     assert.ok(await meta.locator(".odLinhaFonte").innerText());
     await meta.locator(".rsmDataFonte").waitFor();
@@ -212,14 +212,14 @@ async function conferirConteudo(p, width, tema) {
     await fechar();
 
     const divida = p.locator(".rsmNumero").filter({ has: p.locator('[data-rsm="valor"]') });
-    assert.equal(await divida.locator(".rsmValor").innerText(), "R$ 999.999.999.999,99");
+    assert.equal(await divida.locator(".rsmValor").innerText(), "R$\u00a0999.999.999.999,99");
     assert.equal(await divida.locator(".rsmNumeroApoio").innerText(), "Editar");
     await divida.locator('[data-rsm="valor"]').click();
-    assert.equal(await p.inputValue("#rsmValorCampo"), "R$ 999.999.999.999,99");
+    assert.equal(await p.inputValue("#rsmValorCampo"), "R$\u00a0999.999.999.999,99");
     await p.locator("#rsmValorCampo").fill("100000000000");
     await p.locator(".rsmValorForm").getByRole("button", { name: "Salvar" }).click();
     await p.locator("#rsmValorCampo").waitFor({ state: "detached" });
-    assert.equal(await divida.locator(".rsmValor").innerText(), "R$ 1.000.000.000,00");
+    assert.equal(await divida.locator(".rsmValor").innerText(), "R$\u00a01.000.000.000,00");
     assert.equal(await divida.locator(".rsmNumeroApoio").innerText(), "Editar");
     await p.locator('.rsmTarefa [data-act="task"]').click();
     assert.equal(await gaveta.locator("textarea").inputValue(), tarefa);

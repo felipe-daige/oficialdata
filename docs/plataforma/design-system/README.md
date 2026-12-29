@@ -29,7 +29,7 @@ Para rodar só o Quadro de 390 px no escuro, use `ESTUDIO_LARGURA=390 ESTUDIO_TE
 - [x] 27/12/2026 | Componentes em `public/css/estudio-base.css`. Amostra local interativa da folha e prova dos dois temas em `tests/Browser/estudio-padrao.mjs`.
 - [x] 28/12/2026 | Filtros de Monitoramento, Documentos, Relatórios e Quadro do Caso e abas de Movimentações e do detalhe do processo usam `.odPilulas` e `.odAbas`. O efeito do mouse mora só no padrão.
 - [x] 28/12/2026 | Campo, cor e efeito únicos em todo o Estúdio. As sete paletas locais (Pessoas, Consultas, Ficha, Processos, Quadro e gavetas de alvo) foram apagadas e tudo herda `estudio-base.css`; o escuro é grafite em todas as telas.
-- [x] 28/12/2026 | Ícone de categoria: `categoriasEstudio.icone(chave)` (`.odCategoria`, 40 px, "Pingo em 3D") é o único pacote. Menu de três pontos: `acoesEstudio.montar(nome, itens)` e `acoesEstudio.ligar(lista, signal)` (`.odAcoes`), lista ao lado do botão no computador e folha no celular.
+- [x] 28/12/2026 | Ícone de categoria: `categoriasEstudio.icone(chave)` (`.odCategoria`, 40 px, "Pingo em 3D") é o único pacote. Menu de três pontos: `acoesEstudio.montar(nome, itens)` (`.odAcoes`), que já fecha sozinho, lista ao lado do botão no computador e folha no celular.
 
 | Uso | Contrato |
 |---|---|
@@ -42,12 +42,25 @@ Para rodar só o Quadro de 390 px no escuro, use `ESTUDIO_LARGURA=390 ESTUDIO_TE
 | Foco e toque | Contorno `2px solid var(--blue)`; no campo, borda azul com halo `--pale`. Ao apertar, botão recua para 97%. |
 | Destaque de linha | Ao passar o mouse, a linha inteira recebe `--icone-fundo`, com o botão ou atalho vizinho dentro. Declare o `:hover` na linha e deixe o link principal transparente, porque o `a:hover` e o `button:hover` de `estudio-base.css` pintariam só um pedaço. A ação vizinha mantém um realce próprio. Azul suave fica para o item escolhido. |
 | Estado e origem | `.odChip` com `ok`, `atencao`, `erro` ou `neutro`. `.odContador` indica novidade. Use `.odLogo` com `--logo` (32 px por padrão) para a marca oficial em branco nos dois temas. Reaproveite a marca da fonte em `orgaos.por_fonte`, com miniatura quando disponível. |
-| Celular | `.odBarraCelular` fixa com a ação principal e Mais Ações. Reserve espaço ao fim do conteúdo. Use `dialog.odFolha[closedby="any"]` com `h2` Mais Ações. Abra por `showModal()`. Escape, toque no véu ou arraste de 48 px para baixo pelo título fecham a folha. |
+| Celular | `.odBarraCelular` fixa com a ação principal e Mais Ações. Reserve espaço ao fim do conteúdo. Mais Ações é sempre `acoesEstudio.montar(nome, itens)`: caixa no computador, folha no celular. Escape, toque fora, o X ou arraste de 48 px para baixo pelo título fecham a folha. |
 | Letras | Archivo. Tela `--studio-title` 28/22, `--od-numero` 32/28, `--od-bloco` 18, `--od-dado` e `--od-texto` 16, `--od-apoio` 14 px. Pesos 400, 600 e 700, com 500 na aba e pílula em repouso e 600 nas escolhidas. |
 | Movimento | `--mov-rapido` 120 ms para toque, `--mov-medio` 200 ms para seleção, `--mov-lento` 280 ms para entrada, `--mov-saida` 180 ms e `--mov-curva`. Durações zeradas com movimento reduzido. |
 
 - [x] 27/12/2026 | Início, Casos, Resumo, Consultas, Processos, gavetas e Admin novo adotam a família od nos controles de ação e seleção.
 - [x] 28/12/2026 | Topo dos painéis no celular: o principal com `.principalEmbaixo` (Monitoramento e Planos) desce para a barra fixa de baixo, a busca sai do topo, o título fica inteiro e o painel reserva o espaço do botão no fim. O esqueleto repete as medidas da tela pronta: título do serviço de Consultas com 16 px e o círculo de concluir do Início com as classes do botão real (`odBotao icone`).
+
+### Avisos, listas vazias e valores
+
+- [x] 28/12/2026 | `avisoEstudio` informa conclusão, falha ou andamento. O aviso fica no rodapé no computador e abaixo do topo no celular. Conclusão expira em cinco segundos, ou sete com Desfazer. Falha usa `role="alert"` e oferece Fechar. Andamento permanece até a resposta.
+- [x] 28/12/2026 | `vazioEstudio` e `<od-vazio>` usam o mesmo conteúdo e a classe `.odVazio`. Filtro sem resultados oferece Limpar Filtros. Falha oferece Tentar de Novo com a mesma busca. O ícone vem de `categoriasEstudio`.
+- [x] 28/12/2026 | `moedaEstudio.formatarReais` e `moedaEstudio.formatarCentavos` usam a mesma formatação. O espaço após R$ não permite quebra. Preço zero é Grátis, e saldo ou gasto zero continua em moeda. Preço mínimo usa A Partir de e mensalidade usa por Mês.
+- [x] 29/12/2026 | `identidadeEstudio.iniciais` dá o primeiro e o último nome da pessoa e as duas primeiras palavras da empresa. `identidadeEstudio.letras` monta o avatar com elas, ou com o ícone quando falta o nome.
+- [x] 29/12/2026 | `.odAvatar` é o único avatar: redondo na pessoa, canto arredondado na empresa. Três tamanhos: 24 px (`mini`), 40 px e 64 px (`grande`). A tela decide só a posição.
+- [x] 29/12/2026 | `dataEstudio.quando` escreve data de lista (Hoje, Ontem, 26/12 às 14:30). `dataEstudio.dia` escreve data de documento e prova (26/12/2026). As duas usam o fuso de São Paulo.
+- [x] 29/12/2026 | Botão leva maiúscula em cada palavra principal: Tentar de Novo, Limpar Filtros, Novo Compromisso. Lista vazia dentro de cartão usa `vazioEstudio` sem frase, que fica curta.
+- [x] 29/12/2026 | Selo único de resultado: `SeloResultado` (PHP) decide estado, número, palavra e ícone. `seloResultado` (JS) e `<x-estudio.selo>` (Blade) desenham `.odSelo`. Verde nada consta, azul achou, âmbar pede atenção, cinza sem resposta, girando consultando, tracejado falta consultar. Vermelho só no Admin, para falha.
+- [x] 29/12/2026 | Ícones: `iconeEstudio(nome)` (`estudio-navegacao.js`) é a lista única, com apelidos para os nomes do servidor. Tela não traz desenho próprio.
+- [x] 29/12/2026 | Escala: letras 14, 16, 18, 22, 28 e 32 px; pesos 400, 500, 600 e 700; cantos 4, 8, 12, 16 e 999 px; sombra de cartão `--shadow`; larguras 380, 480, 620, 760, 820, 960, 1180 e 1280 px. Cor fixa só em arte, logo e gráfico.
 
 ## Minha Conta no Estúdio
 
@@ -124,7 +137,7 @@ gaveta.pe(rodapePrecoEstudio({
 
 - [x] 21/12/2026 | As miniaturas de pessoa física usam a silhueta em círculo e as de empresa usam o prédio em quadrado arredondado. As duas usam o mesmo azul suave.
 
-No topo da ficha, um quadrado arredondado usa as iniciais do nome da pessoa ou o prédio da empresa. Se faltam letras para identificar a pessoa, a silhueta continua disponível. O CPF ou CNPJ permanece em texto, com um botão de cópia identificado para leitores de tela.
+No topo da ficha, o avatar grande usa as iniciais do nome da pessoa ou o prédio da empresa. Se faltam letras para identificar a pessoa, a silhueta continua disponível. O CPF ou CNPJ permanece em texto, com um botão de cópia identificado para leitores de tela.
 
 `estudio-base.css` fornece `--icone-bloco` e `--icone-bloco-fundo` para avatares, categorias e seções. `--icone` e `--icone-fundo` destacam menos os detalhes das linhas, fontes, chips e botões secundários. Ações, foco e seleção conservam o azul forte. Verde, âmbar e vermelho indicam estados. Ilustrações e selos das gavetas conservam suas cores.
 

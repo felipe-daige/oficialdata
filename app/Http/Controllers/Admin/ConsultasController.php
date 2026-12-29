@@ -138,21 +138,21 @@ class ConsultasController extends Controller
             return $falhas === array_sum($lote->desfechos) ? 'Falhou' : 'Falha Parcial';
         }
         if (($lote->desfechos['em_emissao'] ?? 0) > 0 || ($lote->desfechos['em_orcamento'] ?? 0) > 0) {
-            return 'Aguardando emissão';
+            return 'Aguardando Emissão';
         }
 
         return ConsultaLote::isSuccessfulStatus($lote->status) ? 'Entregue' : ConsultaLote::statusLabel($lote->status);
     }
 
-    /** Tom do chip pelas classes do admin (ok, at, rs, ci), que já trazem o par claro e escuro. */
+    /** Estado do selo único (ok, vai, rs, nao), que já trazem o par claro e escuro. */
     private function tom(object $lote): string
     {
         return match (true) {
             $lote->status === ConsultaLote::STATUS_ERRO, str_starts_with($lote->situacao, 'Falh') => 'rs',
             $lote->situacao === 'Entregue' => 'ok',
             str_starts_with($lote->situacao, 'Aguard'), str_starts_with($lote->situacao, 'Em '),
-            in_array($lote->situacao, ['Processando', 'Pendente'], true) => 'at',
-            default => 'ci',
+            in_array($lote->situacao, ['Processando', 'Pendente'], true) => 'vai',
+            default => 'nao',
         };
     }
 

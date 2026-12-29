@@ -25,8 +25,6 @@ window.estudioCasos = function ({
     const lotes = new Map();
     const novidades = new Map();
     const previas = new Map();
-    // A folha da Ficha só aparece nesta lista. O Quadro usa o ícone de rede do Estúdio.
-    const folha = { ficha: "M6 3h9l4 4v14H6zM9 11h7M9 15h5M14 3v4h4" };
     const pontoNovo = '<span class="casoNovo" role="img" aria-label="Com novidade"></span>';
 
     function tipoAvatar(caso) {
@@ -44,7 +42,7 @@ window.estudioCasos = function ({
         return `<span class="casoAvatar" data-tipo="${tipo}" aria-hidden="true">${desenhoAvatar(tipo)}</span>`;
     }
 
-    // Só o nome da pessoa vira iniciais. O nome do caso é o motivo, não a pessoa.
+    // Só o nome da pessoa ou da empresa vira iniciais. O nome do caso é o motivo, não a pessoa.
     function nomePessoa(caso) {
         const doc = compactDocument(caso.alvo_documento || "");
         return [caso.alvo_nome, caso.nome_ficha].map(v => v?.trim()).find(v => v && compactDocument(v) !== doc) || "";
@@ -52,8 +50,8 @@ window.estudioCasos = function ({
 
     function avatarLista(caso) {
         const tipo = tipoAvatar(caso);
-        const nome = tipo === "PF" ? nomePessoa(caso) : "";
-        const letras = nome && iniciais(nome);
+        const nome = ["PF", "PJ"].includes(tipo) ? nomePessoa(caso) : "";
+        const letras = nome && iniciais(nome, tipo);
         return `<span class="casoAvatar" data-tipo="${tipo}"${letras ? " data-iniciais" : ""}>
             <span aria-hidden="true">${letras ? esc(letras) : desenhoAvatar(tipo)}</span>${caso.situacao === "novidade" ? pontoNovo : ""}</span>`;
     }
@@ -81,23 +79,6 @@ window.estudioCasos = function ({
         return `<div class="casoIdentidade">${pessoa}${maisPessoas(caso)}</div>`;
     }
 
-    function quando(data) {
-        const minutos = Math.floor((Date.now() - Date.parse(data)) / 60000);
-        if (!Number.isFinite(minutos)) return "";
-        if (minutos < 1) return "agora";
-        if (minutos < 60) return `há ${minutos} min`;
-        if (minutos < 1440) return `há ${Math.floor(minutos / 60)} h`;
-        const dias = Math.floor(minutos / 1440);
-        return `há ${dias} ${dias === 1 ? "dia" : "dias"}`;
-    }
-
-    // O ícone da família da fonte, o mesmo do quadradinho. Veículo leva o carro.
-    function iconeAchado(caso, dado, tipo) {
-        if (caso.placa || /veicul/.test(dado.chave || "")) return icon("car");
-        const familia = dado.chave && familias.familiaDaFonte({ chave: dado.chave }, tipo, { historico: true });
-        return icon(goals.find(g => g.key === familia)?.icon || "doc");
-    }
-
     // O caso que entrou pela busca mostra o que casou no lugar do último achado.
     function achadoNaBusca(dado) {
         const valor = esc(texto(dado.valor));
@@ -110,17 +91,17 @@ window.estudioCasos = function ({
         return nome ? `<div class="casoResponsavel"><span>Responsável</span><b title="${nome}">${nome}</b></div>` : "";
     }
 
-    function achado(caso, tipo) {
+    function achado(caso) {
         if (caso.achado_busca) return achadoNaBusca(caso.achado_busca);
         const dado = caso.ultimo_achado;
         if (!dado) {
             return `<div class="casoAchado"><span class="casoAchadoIcone" aria-hidden="true">${icon("minus")}</span>
                 <div class="casoAchadoTexto"><span>Último Achado</span><b>Nenhum achado</b></div></div>`;
         }
-        const valor = esc(texto(dado.valor)).replace(/R\$ (?=\d)/g, "R$\u00a0");
-        return `<div class="casoAchado"><span class="casoAchadoIcone" aria-hidden="true">${iconeAchado(caso, dado, tipo)}</span>
-            <div class="casoAchadoTexto"><span>${rotulo(dado.rotulo)}</span><b title="${valor}">${valor}</b>
-            <time datetime="${esc(dado.data)}" title="${day(dado.data)}">${quando(dado.data)}</time></div></div>`;
+        const valor = esc(moedaEstudio.semQuebra(texto(dado.valor)));
+        return `<div class="casoAchado">
+            <div class="casoAchadoTexto">${seloResultado(dado.selo)}<b title="${valor}">${valor}</b>
+            <time datetime="${esc(dado.data)}" title="${esc(dataEstudio.quando(dado.data))}">${dataEstudio.quando(dado.data, true)}</time></div></div>`;
     }
 
     // falta é a primeira família sem consulta, na ordem dos quadradinhos.
@@ -212,7 +193,7 @@ window.estudioCasos = function ({
 
     function abrir(caso) {
         const nome = esc(texto(caseIdentity(caso)[0]));
-        return `<div class="casoAbrir"><button type="button" class="casoMais odBotao icone" aria-expanded="false" aria-label="Mostrar prévia do caso de ${nome}">${icon("more")}</button></div>`;
+        return `<div class="casoAbrir"><button type="button" class="casoMais odBotao icone" aria-expanded="false" aria-label="Mostrar prévia do caso de ${nome}">${icon("arrow")}</button></div>`;
     }
 
     // A prévia usa só o que a lista já trouxe: a Próxima Ação e as três últimas respostas.
@@ -235,7 +216,7 @@ window.estudioCasos = function ({
         return `<tr class="casoPrevia" id="previaCaso${id}" data-previa="${id}"><td colspan="${colunas.length}"><div>
             ${acao}${rastro ? `<div class="casoRastro"><span>Últimos no Rastro</span><ul>${rastro}</ul></div>` : ""}
             <div class="casoDestinos"><a class="casoVerResumo odBotao principal" href="#resumo/${id}" aria-label="Abrir Resumo de ${nome}">${icon("report")}Abrir Resumo</a>
-                ${ficha}${icon("ficha", folha)}Ver Ficha</a>
+                ${ficha}${icon("ficha")}Ver Ficha</a>
                 <a class="casoQuadro odBotao" href="#caso/${id}" aria-label="Ver Quadro de ${nome}">${icon("rede")}Ver Quadro</a></div>
             </div></td></tr>`;
     }
@@ -258,7 +239,7 @@ window.estudioCasos = function ({
         return `<tr tabindex="-1" data-caso="${Number(caso.id)}" data-ficha="${Number(caso.ficha_id) || ""}">
             <th scope="row">${identidade(caso)}</th>
             <td><div class="casoFontes">${goals.map(g => quadrado(caso, g, grupos.get(g.key))).join("")}</div>${maisPessoas(caso)}${responsavel(caso)}</td>
-            <td>${achado(caso, tipo)}</td>
+            <td>${achado(caso)}</td>
             <td>${situacao(caso, null, goals.find(g => !grupos.has(g.key)))}</td>
             <td>${abrir(caso)}</td>
         </tr>`;
@@ -284,9 +265,10 @@ window.estudioCasos = function ({
     function esqueleto() {
         fecharDica();
         for (const contador of tela.querySelectorAll("[data-filtro]:not([hidden]) span")) contador.innerHTML = barra(12);
+        if (!ultimaQuantidade) return vazioEstudio.espera(true, true);
         const texto = (...larguras) => `<div class="es-texto">${larguras.map(l => barra(l)).join("")}</div>`;
         return tabela(repetir(ultimaQuantidade, i => `<tr aria-hidden="true">
-            <th>${linhaEsqueleto(caixa(40, 40, 10) + texto(i % 2 ? "76%" : "92%", "66%"), "casoIdentidade")}</th>
+            <th>${linhaEsqueleto(caixa(40, 40, 20) + texto(i % 2 ? "76%" : "92%", "66%"), "casoIdentidade")}</th>
             <td><div class="casoFontes">${repetir(goals.length, () => caixa("100%", "var(--lado-fonte)", 7))}</div></td>
             <td><div class="casoAchado">${caixa(28, 28, 8)}${texto("54%", i % 2 ? "96%" : "82%", "38%")}</div></td>
             <td>${texto("86%", "62%")}</td>
@@ -355,8 +337,10 @@ window.estudioCasos = function ({
         const semCasos = contagens?.todos === 0 && !contagens.arquivados && !busca && filtro === "todos";
         if (semCasos) $("#results").innerHTML = primeiroCaso();
         else if (casos.length) $("#results").innerHTML = tabela(casos.map(linha).join("")) + rodape(paginacaoEstudio(pagina, paginas));
-        else $("#results").innerHTML = `<div class="casosVazio">Nenhum caso neste filtro.
-            <button class="link" data-limpar>Limpar Filtros</button></div>`;
+        else $("#results").innerHTML = vazioEstudio({
+            icone: "busca", titulo: "Nenhum Caso Neste Filtro", frase: "Escolha outra situação ou veja todos.", cartao: true,
+            botao: '<button type="button" class="odBotao" data-limpar>Limpar Filtros</button>',
+        });
         novidades.clear();
         mostrarAviso();
         for (const lote of lotes.values()) atualizarLinhas(lote);
@@ -380,8 +364,10 @@ window.estudioCasos = function ({
             },
             erro(erro) {
                 for (const contador of tela.querySelectorAll("[data-filtro] span")) contador.replaceChildren();
-                bloco.innerHTML = `<div class="casosVazio" role="alert">${esc(erro.message)}
-                    <button class="link" data-recarregar>Tentar Novamente</button></div>`;
+                bloco.innerHTML = vazioEstudio({
+                    icone: "falha", titulo: "Não Foi Possível Carregar", frase: erro.message, cartao: true,
+                    botao: '<button type="button" class="odBotao principal" data-recarregar>Tentar de Novo</button>',
+                });
             },
         });
     }
@@ -393,10 +379,10 @@ window.estudioCasos = function ({
             await api("/caso/" + id, { arquivado }, "PATCH");
         } catch (erro) {
             if (botao) botao.disabled = false;
-            return toast(erro.message);
+            return toast(erro.message, { estado: "falhou" });
         }
         if (!tela) return;
-        if (!desfazendo) toast(arquivado ? "Caso arquivado" : "Caso desarquivado", () => arquivar(id, !arquivado, null, true));
+        if (!desfazendo) toast(arquivado ? "Caso arquivado" : "Caso desarquivado", { desfazer: () => arquivar(id, !arquivado, null, true) });
         return carregar();
     }
 

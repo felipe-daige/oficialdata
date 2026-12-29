@@ -90,3 +90,17 @@ it('o job marca o início de toda fonte que chama', function () {
     expect($meta)->toHaveKeys(['inicio', 'duracao_ms', 'em'])
         ->and($meta['duracao_ms'])->toBeInt()->toBeGreaterThanOrEqual(0);
 });
+
+it('guarda quem executou a busca ao lado da hora, e a gravação sem marca não o inventa nem o apaga', function () {
+    [$loteId, $participanteId] = montarLoteParticipante();
+    $persistencia = app(PersistenciaCnpj::class);
+    $gravar = fn (string $chave) => $persistencia->gravar($loteId, 'participante', $participanteId, new ResultadoFonte($chave, [$chave => ['status' => 'Negativa']], 'sucesso', 0.0));
+
+    $persistencia->iniciarFonte($loteId, 'participante', $participanteId, 'ofac_sancoes', 'listas_publicas');
+    $gravar('ofac_sancoes');
+    $gravar('ofac_sancoes');
+    $gravar('certidao_stj');
+
+    $meta = ConsultaResultado::where('consulta_lote_id', $loteId)->value('resultado_dados')['_fontes_meta'];
+    expect($meta['ofac_sancoes']['provedor'])->toBe('listas_publicas')->and($meta['certidao_stj'])->not->toHaveKey('provedor');
+});

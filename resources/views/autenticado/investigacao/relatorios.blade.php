@@ -1,7 +1,11 @@
-@extends('autenticado.investigacao._painel-estudio', ['titulo' => 'Relatórios', 'descricao' => 'Relatórios prontos de uma pessoa, empresa ou imóvel. O valor aparece antes de confirmar.'])
+@extends('autenticado.investigacao._painel-estudio', ['titulo' => 'Relatórios', 'descricao' => $conhecer ? null : 'Relatórios prontos de uma pessoa, empresa ou imóvel. O valor aparece antes de confirmar.'])
 
 @push('painel-head')
     <script type="module" src="/js/estudio-checagem.js?v={{ filemtime(public_path('js/estudio-checagem.js')) }}"></script>
+    @if($conhecer)
+        <link rel="stylesheet" href="/css/estudio-conhecer.css?v={{ filemtime(public_path('css/estudio-conhecer.css')) }}">
+        <script type="module" src="/js/estudio-conhecer.js?v={{ filemtime(public_path('js/estudio-conhecer.js')) }}"></script>
+    @endif
 @endpush
 
 @section('acao')
@@ -20,9 +24,12 @@
             'inquilino' => 'M13 15.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0M21 2l-9.6 9.6M15.5 7.5l3 3L22 7l-3-3',
         ];
         $svg = fn (string $chave) => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'.($icones[$chave] ?? $icones['essencial']).'"/></svg>';
-        $reais = fn (float $valor) => 'R$ '.number_format($valor, 2, ',', '.');
+        $reais = \App\Support\Dinheiro::brl(...);
         $filtro = fn (?string $valor) => route('app.relatorios.historico', array_filter(['estudio' => 1, 'busca' => $busca, 'situacao' => $valor])).'#pedidos';
     @endphp
+    @if($conhecer)
+        @include('autenticado.investigacao._relatorios-conhecer')
+    @else
     <section class="relPedir" aria-labelledby="relPedirTitulo">
         <h2 id="relPedirTitulo">Pedir um Relatório</h2>
         <div class="relCards">
@@ -51,6 +58,7 @@
             @endforeach
         </div>
     </section>
+    @endif
 
     <section id="pedidos" class="relMeus" aria-labelledby="relMeusTitulo">
         <div class="relMeusTopo">
@@ -69,7 +77,7 @@
                 <a class="odPilula" href="{{ $filtro($valor ?: null) }}" @if(($situacao ?? '') === $valor) aria-current="true" @endif>{{ $rotulo }}</a>
             @endforeach
         </nav>
-        <div class="relPedidos">
+        <div class="relPedidos" @if(collect($pedidos)->contains(fn ($p) => str_contains($p['href'] ?? '', '/resultado'))) data-folha-resultado="/css/estudio-conhecer.css?v={{ filemtime(public_path('css/estudio-conhecer.css')) }}" @endif>
             @if($pedidos)
                 <div class="relCabeca" aria-hidden="true"><span>Pedido</span><span>Estado</span><span>Pedido em</span><span>Valor</span></div>
             @endif
@@ -89,9 +97,17 @@
                     <span class="relSeta" data-icon="arrow"></span>
                 </a>
             @empty
-                <div class="empty">
-                    <h3>{{ $busca !== '' || $situacao ? 'Nenhum Pedido Encontrado' : 'Você Ainda Não Pediu Relatórios' }}</h3>
-                </div>
+                @if($busca !== '' || $situacao)
+                    <od-vazio class="odVazio" data-icone="busca" data-titulo="Nenhum Pedido Encontrado"
+                        data-frase="Veja todos os pedidos para começar outra busca.">
+                        <a class="odBotao" href="{{ route('app.relatorios.historico', ['estudio' => 1]) }}#pedidos">Limpar Filtros</a>
+                    </od-vazio>
+                @else
+                    <od-vazio class="odVazio" data-icone="certidoes" data-titulo="Nenhum Relatório Ainda"
+                        data-frase="Escolha um relatório para fazer o primeiro pedido.">
+                        <a class="odBotao principal" href="#relPedirTitulo">Ver Relatórios</a>
+                    </od-vazio>
+                @endif
             @endforelse
         </div>
         <x-estudio.paginacao :lista="$paginacao" />

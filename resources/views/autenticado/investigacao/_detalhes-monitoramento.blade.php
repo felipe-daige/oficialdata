@@ -29,7 +29,7 @@
                 <span class="ico" data-icon="{{ $item['icone'] }}"></span>
                 <div class="monLeitura">
                     <b data-titulo-estudio title="{{ $item['nome'] }}">{{ $item['nome'] }}</b>
-                    <span class="monSelo" style="--c:var(--{{ $item['cor'] }})">{{ $item['selo'] }}</span>
+                    <x-estudio.selo :estado="$item['cor']" :texto="$item['selo']" />
                     <div class="monResultado">
                         @forelse($item['protestos'] as $protesto)
                             <div>

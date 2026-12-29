@@ -175,7 +175,9 @@ try {
         assert.equal(await g.locator(".gt h2").innerText(), "4 pontos de atenção");
         assert.equal(await hash(p), "#consulta/1284");
         // Tocar uma fonte reescreve o endereço; voltar o devolve.
-        await g.locator(".rpAchado").first().click();
+        await p.waitForFunction(() => !document.querySelector(".rpEspera"));
+        await g.locator('.odCat[data-categoria="dividas"] .odCatAbre').click();
+        await g.locator('.rpFonte[data-fonte="protestos"]').click();
         await g.locator(".rpFolha").waitFor();
         assert.equal(await hash(p), "#consulta/1284/protestos");
         assert.deepEqual(erros, []);
@@ -222,7 +224,7 @@ try {
     {
         const { p, erros, g } = await abrirPagina("#consulta/999");
         await g.getByText("Não foi possível abrir o resultado desta consulta.").waitFor();
-        assert.equal(await g.locator(".pe").getByRole("button", { name: "Tentar Novamente" }).count(), 1);
+        assert.equal(await g.locator(".pe").getByRole("button", { name: "Tentar de Novo" }).count(), 1);
         await p.locator(".goals").waitFor();
         await fechar(p, g);
         await p.waitForFunction(() => location.hash === "#inicio");

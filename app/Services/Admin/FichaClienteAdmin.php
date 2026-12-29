@@ -281,10 +281,10 @@ final class FichaClienteAdmin
                 $outros = max(0, (int) $lote->total_participantes - 1);
                 $fontes = collect((array) $lote->fontes_selecionadas)->map(fn ($chave) => NomeFonte::de((string) $chave));
                 [$situacao, $cor] = match ($lote->status) {
-                    ConsultaLote::STATUS_PENDENTE, ConsultaLote::STATUS_PROCESSANDO => ['Em Andamento', 'at'],
-                    ConsultaLote::STATUS_CONCLUIDO, ConsultaLote::STATUS_FINALIZADO => ['Concluída', 'ok'],
-                    ConsultaLote::STATUS_ERRO => ['Erro', 'rs'],
-                    default => [ucfirst((string) $lote->status), 'ci'],
+                    ConsultaLote::STATUS_PENDENTE, ConsultaLote::STATUS_PROCESSANDO => ['Em Andamento', 'vai'],
+                    ConsultaLote::STATUS_CONCLUIDO, ConsultaLote::STATUS_FINALIZADO => ['Entregue', 'ok'],
+                    ConsultaLote::STATUS_ERRO => ['Falhou', 'rs'],
+                    default => [ucfirst((string) $lote->status), 'nao'],
                 };
                 $partes = [$this->quando($lote->created_at, $agora)];
                 if ($fontes->isNotEmpty()) {

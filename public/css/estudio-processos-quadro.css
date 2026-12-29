@@ -151,7 +151,7 @@
     color: var(--sub);
     font-size: 14px;
     font-weight: 400;
-    border-radius: 5px;
+    border-radius: 4px;
 }
 .boardCopy svg,
 .boardFoot svg {
@@ -253,28 +253,6 @@
     margin: 14px auto;
     font-size: 14px;
 }
-.boardEmpty {
-    display: grid;
-    flex: 1;
-    place-items: center;
-    align-content: center;
-    gap: 9px;
-    color: var(--sub);
-    text-align: center;
-    padding: 20px;
-    overflow: auto;
-}
-.boardEmpty b {
-    font-size: 16px;
-    color: var(--ink);
-}
-.boardEmpty svg {
-    width: 28px;
-    height: 28px;
-}
-.boardEmpty button {
-    margin-top: 8px;
-}
 .boardToggle {
     color: var(--sub);
     font-size: 14px;
@@ -291,7 +269,7 @@
 }
 .boardFacts {
     padding: 14px 16px;
-    border-radius: 10px;
+    border-radius: 12px;
     border: 1px solid var(--edge);
     margin-top: 10px;
     background: var(--quiet);
@@ -389,7 +367,7 @@
         padding-inline: 11px;
     }
 }
-@media (max-width: 360px), (max-height: 620px) {
+@media (max-width: 380px), (max-height: 620px) {
     .boardPicker .boardHint > :not(#boardMessage) {
         display: none;
     }
@@ -516,7 +494,7 @@
 .shortTrail .markerIcon .square {
     width: 27px;
     height: 27px;
-    border-radius: 7px;
+    border-radius: 8px;
 }
 .shortTrail .eventItem:before {
     left: 13px;
@@ -559,12 +537,12 @@
 }
 
 /* Adaptação ao espaço disponível. */
-@media (max-width: 1170px) {
+@media (max-width: 1180px) {
     .board .legend {
         display: none;
     }
 }
-@media (max-width: 1060px) {
+@media (max-width: 1180px) {
     .board .tools.top {
         gap: 0;
     }

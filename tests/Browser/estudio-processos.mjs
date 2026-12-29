@@ -35,6 +35,7 @@ try {
         const avatar = node.querySelector("[data-avatar]");
         if (!avatar) return null;
         const svg = avatar.querySelector("svg");
+        if (avatar.getAttribute("aria-hidden") === "true" && /^\p{L}{1,2}$/u.test(avatar.textContent)) return avatar.dataset.avatar;
         return avatar.getAttribute("aria-hidden") === "true" && !avatar.textContent.trim()
             && svg?.getBoundingClientRect().width > 0 && svg.dataset.iconeFicha === avatar.dataset.avatar
             ? avatar.dataset.avatar : "ícone oculto ou incorreto";
@@ -90,7 +91,7 @@ try {
         assert.equal(await painel.locator(".alca").isVisible(), celular);
         for (const [aba, conteudo] of [
             ["Docs", ".documentLink"], ["Notas", "h2:has-text('Anotações')"],
-            ["Prazos", "h2:has-text('Prazos e agenda')"], ["Ficha", ".fieldPair"], ["Trilha", ".eventItem"],
+            ["Prazos", "h2:has-text('Prazos e Agenda')"], ["Ficha", ".fieldPair"], ["Trilha", ".eventItem"],
         ]) {
             await abas.getByRole("button", { name: aba, exact: true }).click();
             await painel.locator("#sheet " + conteudo).first().waitFor();
@@ -215,9 +216,9 @@ try {
             assert.match(await page.textContent(".greeting p"), /movimentações não lidas/);
             if (process.env.ESTUDIO_CAPTURAS)
                 await page.screenshot({ path: `${process.env.ESTUDIO_CAPTURAS}/processos-${width}-${theme}.png` });
-            await click('#studioActions [aria-label="Buscar processos"]');
+            await click('#studioActions [aria-label="Buscar Processos"]');
             await page.locator(".searchBox").waitFor();
-            assert.equal(await page.innerText("#studioHeading h1"), "Buscar processos");
+            assert.equal(await page.innerText("#studioHeading h1"), "Buscar Processos");
             assert.equal(await page.locator("#studioActions button").count(), 0);
             await click("#studioHeading .studioBack");
             await fit(".overview");
@@ -235,7 +236,7 @@ try {
                 await click(".casePages button[title='Opções do Processo']");
                 await click("dialog.painelProcessos[open] button:has-text('Ver no quadro investigativo')");
             } else {
-                await click(".casePages button[title='Ver no quadro']");
+                await click(".casePages button[title='Ver no Quadro']");
             }
             await click(".board .painelQuadro[open] .fullTrail");
             await page.locator(".eventItem").first().waitFor();
@@ -346,8 +347,8 @@ try {
             await fitsPicker();
             await click(".boardReturn");
             await queryBoard("sem-resultado-987654");
-            await page.locator(".boardEmpty").waitFor();
-            await click(".boardEmpty button");
+            await page.locator("#boardVazio").waitFor();
+            await click("#boardVazio button");
             assert.equal(await input.inputValue(), "");
             await queryBoard(cases[102].cnj.replace(/\D/g, ""));
             await choose();
@@ -386,10 +387,10 @@ try {
 
     // O formulário substitui o painel. Ao cancelar, a aba e o processo continuam selecionados.
     await click(".abasProcesso [data-aba=notes]");
-    await click("#sheet button:has-text('Nova anotação')");
+    await click("#sheet button:has-text('Nova Anotação')");
     const voltar = await acaoModo("Registrar", "Nova Anotação", "Cancelar");
     await voltar.click();
-    await page.locator("#sheet button:has-text('Nova anotação')").waitFor();
+    await page.locator("#sheet button:has-text('Nova Anotação')").waitFor();
     assert.equal(await page.locator(".abasProcesso [aria-pressed=true]").innerText(), "Notas");
     assert.ok(page.url().endsWith("#quadro/50"));
     await click("#world [data-node='51']");
@@ -470,7 +471,7 @@ try {
     await page.waitForFunction(() => window.copiedNumber);
     assert.equal(await page.evaluate(() => window.copiedNumber), cases[0].cnj);
     await queryBoard("polo sem nome");
-    await page.locator(".boardEmpty").waitFor();
+    await page.locator("#boardVazio").waitFor();
     await queryBoard(cases.at(-1).cnj);
     assert.match(await page.locator(".boardEntry").textContent(), /Partes não informadas/);
     await queryBoard("Luisa Ferreira");
@@ -497,7 +498,7 @@ try {
     assert.ok(await page.locator(".sourceTable").evaluate(el => el.scrollWidth <= el.clientWidth + 1));
     await page.setViewportSize({ width: 1366, height: 768 });
     await click(".sectionNav button:has-text('Quadro')");
-    await page.waitForSelector("#world .node.root [data-avatar] svg");
+    await page.waitForSelector("#world .node.root [data-avatar]");
     assert.deepEqual(await avatars(page.locator("#world .node.root")), ["PJ"]);
     await click(".boardName");
     const group = (name) => page.locator(".boardChoice").filter({ hasText: name });
@@ -570,7 +571,7 @@ try {
     await page.goto("http://localhost" + path + "#trilha/" + selected);
     await page.locator(".eventItem").first().waitFor();
     await click(".detailTabs button:has-text('Anotações')");
-    await click("#content button:has-text('Nova anotação')");
+    await click("#content button:has-text('Nova Anotação')");
     const salvar = await acaoModo("Registrar", "Nova Anotação", "Salvar Anotação");
     assert.ok(await salvar.evaluate(b => b.form?.elements.text === document.activeElement));
     const texto = "Nota vinculada ao processo correto";
@@ -590,12 +591,12 @@ try {
     await page.locator(".sideCase .briefNote").waitFor();
     assert.match(await page.locator(".sideCase .briefNote").innerText(), /Nota vinculada ao processo correto/);
     await click(".detailTabs button:has-text('Anotações')");
-    await click(".noteBlock [title='Excluir anotação']");
+    await click(".noteBlock [title='Excluir Anotação']");
     const cancelar = await acaoModo("Registrar", "Excluir Anotação?", "Cancelar");
     await cancelar.click();
     await aguardarFechamento();
     assert.equal(data.notes.length, 21);
-    await click(".noteBlock [title='Excluir anotação']");
+    await click(".noteBlock [title='Excluir Anotação']");
     await click("dialog.painelProcessos[open] button.odBotao.perigo");
     await page.waitForFunction(() => document.querySelectorAll(".noteBlock").length === 20);
     assert.equal(data.notes.some((n) => n.id === 1), false);
@@ -645,7 +646,7 @@ try {
         route.fulfill({ contentType: "text/html", body: template.replace(/{!!.*?!!}/, JSON.stringify(empty)) }),
     );
     await page.goto("http://localhost" + path + "?vazio#alertas");
-    assert.equal(await page.innerText("#sourceList h2"), "Nenhuma OAB cadastrada");
+    assert.equal(await page.innerText("#sourceList .odVazio > b"), "Nenhuma OAB Cadastrada");
     await click('[data-focus="sources-people"]');
     assert.equal(await page.innerText('.sourceActions a.odBotao.principal[href="/app/vigilancia"]'), "Adicionar parte");
     await click('[data-focus="sources-oab"]');

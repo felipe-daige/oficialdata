@@ -109,7 +109,7 @@ try {
         await p.locator(".saldoHero").waitFor();
         // Relógio da cota do Estúdio e as linhas do plano e do extrato do desenho.
         assert.match(await p.locator(".saldoHero od-relogio-cota").innerText(), /^Volta em \d{2}:\d{2}:\d{2} \(00:00\)$/);
-        for (const [rotulo, valor] of [["Fora da Cota","R$ 0,50 por consulta"],["Renova em","09/01/2027"],["Mensalidade","R$ 109,00 por mês"]])
+        for (const [rotulo, valor] of [["Fora da Cota","R$ 0,50 por consulta"],["Renova em","09/01/2027"],["Mensalidade","R$ 109,00 por Mês"]])
             assert.equal((await p.locator(".contaPar", {hasText:rotulo}).locator("b").innerText()).replace(/\s/g," "), valor);
         assert.equal(await p.locator(".saldoTransacao").count(), 5);
         assert.equal(await p.locator(".saldoTransacao", {hasText:"Localizar"}).locator("b").innerText(), "Cota do Dia");
@@ -124,12 +124,12 @@ try {
             };
             await foto("saldo");
             if (width === 390) {
-                await p.getByRole("button",{name:"Mais Ações"}).click();
+                await p.locator(".odAcoes summary").click();
                 await foto("saldo-mais");
-                await p.locator("dialog.odFolha h2", {hasText:"Mais Ações"}).waitFor();
-                assert.equal(await p.locator(".odFolha").getByText("Fechar").count(),0);
+                await p.locator(".odAcoesLista .odAcao").first().waitFor();
+                assert.deepEqual(await p.locator(".odAcoesLista .odAcao b").allInnerTexts(), ["Ver Tudo do Plano", "Ver Extrato Completo"]);
                 await p.mouse.click(10, 10);
-                await p.locator("dialog[open]").waitFor({state:"hidden"});
+                await p.locator(".odAcoes[open]").waitFor({state:"detached"});
             }
             await p.getByRole("button",{name:"Entradas"}).click();
             assert.equal(await p.getByRole("button",{name:"Entradas"}).getAttribute("aria-pressed"),"true");
@@ -205,7 +205,7 @@ try {
         await p.locator(".saldoHero").waitFor();
         await limite();
         assert.equal(await p.locator("dialog[open]").count(), 0, "Membro não abre o depósito pelo endereço");
-        assert.equal(await p.locator("[data-depositar], [data-valor], [data-cartao], [data-recarga], [data-chave], [data-mais]").count(), 0);
+        assert.equal(await p.locator("[data-depositar], [data-valor], [data-cartao], [data-recarga], [data-chave], .odAcoes").count(), 0);
         assert.equal(await p.getByRole("link", {name:/Ver Extrato Completo|Ver Tudo do Plano/}).count(), 0);
         for (const tema of temas(["claro","escuro"])) {
             if (await p.evaluate(() => document.querySelector("#theme") !== null) && tema === "escuro") await p.click("#theme");

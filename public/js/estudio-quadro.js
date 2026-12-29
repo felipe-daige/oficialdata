@@ -34,11 +34,13 @@ export function createBoard({
     const clueStatus = (p) => active.layout.marcas?.[p.meio];
     const visibleHints = () => hints().filter(p => filter === "pistas" || clueStatus(p) !== "descartado");
     const definitions = {
-        enderecos: ["Endereços", "pin"], telefones: ["Telefones", "telefone"], emails: ["E-mails", "email"],
-        familia: ["Família", "pessoa"], empresas: ["Empresas", "empresa"], imoveis: ["Imóveis", "home"],
-        processos: ["Processos", "processo"], pessoas: ["Pessoas", "rede"], bens: ["Outros Bens", "doc"],
-        outros: ["Outros Registros", "doc"],
+        outros: ["Outros Registros", "doc", "identidade"],
+        enderecos: ["Endereços", "pin", "localizar"], telefones: ["Telefones", "telefone", "localizar"], emails: ["E-mails", "email", "localizar"],
+        familia: ["Família", "pessoa", "vinculos"], empresas: ["Empresas", "empresa", "vinculos"], pessoas: ["Pessoas", "rede", "vinculos"],
+        imoveis: ["Imóveis", "home", "bens"], bens: ["Outros Bens", "doc", "bens"],
+        processos: ["Processos", "processo", "processos"],
     };
+    const topicsOf = category => Object.keys(definitions).filter(k => definitions[k][2] === category && topics.has(k));
     let nextFrame = 0, viewportChanged = false;
     const moved = new Set();
     function indexNetwork(data) {
@@ -104,8 +106,8 @@ export function createBoard({
                 || item.evidence.find(familyEdge) || item.evidence[0];
             const key = subject(item.n, relation);
             if (!topics.has(key)) {
-                const [title, glyph] = definitions[key];
-                topics.set(key, { key, title, glyph, items: [] });
+                const [title, glyph, category] = definitions[key];
+                topics.set(key, { key, title, glyph, category, items: [] });
             }
             topics.get(key).items.push({ ...item, edge: item.evidence[0], relation });
         }
@@ -123,8 +125,7 @@ export function createBoard({
     }
     function initials(n) {
         if (n.raiz_provisoria || !isPerson(n)) return icon(kind(n));
-        const words = (label(n).match(/\p{L}+/gu) || []).filter((s, i) => !i || !/^(da|das|de|do|dos|e)$/i.test(s));
-        return words.length ? esc((words[0][0] + (words[1]?.[0] || words[0][1] || "")).toUpperCase()) : icon(kind(n));
+        return identidadeEstudio.letras(label(n), isCompany(n) ? "PJ" : "PF", "qInitials");
     }
     function documentOf(n) {
         const doc = nodeDocument(n);
@@ -135,7 +136,7 @@ export function createBoard({
         const doc = documentOf(n);
         const caption = n.raiz_provisoria ? "Identificação Pendente" : n.id === active.rede.raiz ? "Investigada" : "Pessoa do Caso";
         return `<button class="qPerson ${main ? "root" : "qOther"}" data-person="${esc(n.id)}" title="${esc(name)}">
-            <span class="qInitials" aria-hidden="true">${initials(n)}</span><span>${main ? `<span>${caption}</span>` : ""}
+            ${initials(n)}<span>${main ? `<span>${caption}</span>` : ""}
             <strong>${esc(name)}</strong>${doc ? `<span class="nodeDoc">${esc(doc)}</span>` : ""}</span></button>`;
     }
     const chip = (text, tone = "", glyph = "") => text
@@ -155,8 +156,6 @@ export function createBoard({
         const { n, edge } = item;
         const details = n.bem?.detalhes;
         let first = valueOf(n), tags = "";
-        const remaining = group.items.length - 1;
-        let more = remaining ? `Mais ${remaining}, do Novo ao Antigo` : "Ver Detalhes";
         if (group.key === "enderecos") first = [n.logradouro, n.numero].filter(Boolean).join(", ") || first;
         if (group.key === "telefones") tags = chip(phoneType(n)?.label);
         if (group.key === "familia" || group.key === "empresas") {
@@ -167,26 +166,31 @@ export function createBoard({
         } else if (group.key === "imoveis") {
             first = details?.cartorio || (details?.matricula && n.sub) || first;
             tags = chip(details?.matricula ? "Matrícula " + details.matricula : n.rotulo !== first ? n.rotulo : "");
-            const city = group.items[1]?.n.bem?.municipio;
-            if (city && group.items.slice(1).every(i => i.n.bem.municipio === city)) more = `Mais ${remaining}, em ${tituloEstudio(city)}`;
         }
         if (group.key !== "familia" && edge.hipotese) tags += chip("Indício");
         if (group.common) tags += chip("Em Comum", group.off ? "" : "amber");
         if (!tags) tags = edge.visto_em ? chip("Mais Recente", "blue") : chip("Sem Data");
         if (edge.visto_em) tags += `<span class="qChip date" title="Visto em ${esc(edge.visto_em)}" aria-label="Visto em ${esc(edge.visto_em)}">${icon("calendar")}${esc(edge.visto_em)}</span>`;
-        return { first, tags, more };
+        return { first, tags };
     }
-    function topicHtml(group) {
-        const { first, tags, more } = summary(group);
-        const searchFamily = group.key === "familia" && active.pessoas[focusId];
-        return `<div class="qTopic" data-topic="${group.key}">
+    // Um cartão por categoria. Cada assunto dela é uma linha que abre a própria lista.
+    function categoryHtml(category, groups) {
+        const total = groups.reduce((sum, g) => sum + g.items.length, 0);
+        return `<div class="qTopic" data-categoria="${category}">
+            <span class="qTitle">${categoriasEstudio.icone(category)}<span class="grow">${categoriasEstudio.titulo(category)}</span>
+                <span class="qTotal">${total}</span></span>
+            ${groups.map(partHtml).join("")}</div>`;
+    }
+    function partHtml(group) {
+        const { first, tags } = summary(group);
+        const searchFamily = group.key === "familia" && group.items.length === 1 && active.pessoas[focusId];
+        return `<div class="qPart" data-topic="${group.key}">
             <button class="qOpen" data-open="${group.key}">
-                <span class="qTitle"><span class="qIcon">${icon(group.glyph)}</span>${group.title}
-                ${group.clue ? chip("Pista", group.off ? "" : "amber", "link") : ""}
-                <span class="qCount">${group.items.length}</span>${icon("arrow")}</span>
+                <span class="qPartName">${group.title}<span class="qCount">${group.items.length}</span>
+                ${group.clue ? chip("Pista", group.off ? "" : "amber", "link") : ""}${icon("arrow")}</span>
                 <span class="qPreview"><strong title="${esc(first)}">${esc(first)}</strong><span class="qTags">${tags}</span></span>
             </button>
-            <button class="qMore" ${searchFamily && group.items.length === 1 ? 'data-family="vinculos">Buscar Outros Parentes' : `data-open="${group.key}">${esc(more)}`}</button>
+            ${searchFamily ? '<button class="qMore" data-family="vinculos">Buscar Outros Parentes</button>' : ""}
         </div>`;
     }
     // As ofertas pertencem à pessoa aberta. Uma leitura tardia de outra ficha
@@ -227,7 +231,7 @@ export function createBoard({
             const busy = job && !job.final;
             const done = !busy && (job?.final || o.resultados.length > 0);
             return { ...o, busy, done, job };
-        }).filter(o => !topics.has(o.chave) && (o.menor || o.job || o.done));
+        }).filter(o => !topicsOf(o.chave).length && (o.menor || o.job || o.done));
     }
     function jobChanged(job) {
         if (!active || !Object.values(active.pessoas).includes(job.pessoaId)) return;
@@ -263,24 +267,8 @@ export function createBoard({
             loadOffers();
             if ($("#sheet .qPersonTopics")) personPanel();
         } catch (err) {
-            if (request === refreshId && err.name !== "AbortError") toast("Não foi possível atualizar o quadro. " + err.message);
+            if (request === refreshId && err.name !== "AbortError") toast("Não foi possível atualizar o quadro. " + err.message, { estado: "falhou" });
         }
-    }
-    function familyArt(key) {
-        const art = {
-            processos: `<path d="M6 17h32v2H6zM9 19v14m7-14v14m12-14v14m7-14v14M6 33h32v3H6zM4 36h36v3H4z"/>
-                <path class="qGold" d="M4 15 22 5l18 10v2H4z"/><path d="M9 14h26M20 11h4M11 20v12m7-12v12m8-12v12m7-12v12M8 21h5m2 0h5m4 0h5m2 0h5"/>`,
-            dividas: `<g transform="rotate(-10,20,22)"><path d="M4 11h31v20H4zM6 13h27v16H6z"/><circle cx="20" cy="21" r="6"/>
-                <path d="M20 17v8m2-6h-3a1 1 0 0 0 0 2h2a1 1 0 0 1 0 2h-3M8 17l2-2h3M8 25l2 2h3"/></g>
-                <rect class="qGold" x="23" y="16" width="16" height="22" rx="2"/><path d="M26 19h10v5H26z"/>
-                <path class="qKeys" d="M27 28h1m3 0h1m3 0h1m-9 3h1m3 0h1m3 0h1m-9 3h1m3 0h1m3 0h1"/>`,
-            certidoes: `<path d="m6 8 23-2 2 29-23 2zM9 5h23v29H9zM12 8h17v23H12zM16 12h9M16 15h9M15 19h11m-11 3h7m-7 3h5"/>
-                <path class="qGold" d="m27 27-2 12 4-3 3 3 1-11 5 8-4-1-1 4-5-10"/><circle class="qGold" cx="30" cy="25" r="7"/>
-                <circle cx="30" cy="25" r="4.5"/><path d="m28 25 1 1 3-3"/>`,
-            credito: `<path d="M5 32a17 17 0 0 1 34 0H5ZM12 32a10 10 0 0 1 20 0H12ZM3 35h38M8 24l3 2m11-11v4m14 5-3 2M13 18l2 3"/>
-                <path stroke-width="2" d="m22 31 9-12"/><circle class="qGold" cx="22" cy="31" r="3"/>`,
-        };
-        return `<svg aria-hidden="true" class="qArt" viewBox="0 0 44 44">${art[key]}</svg>`;
     }
     function resultLabel(o) {
         const h = o.resultados[0];
@@ -291,13 +279,13 @@ export function createBoard({
         const text = o.done ? resultLabel(o) : o.busy ? "Consultando" : o.resumo;
         const price = o.done ? "Ver Resultado" : o.busy ? "Acompanhar" : "Consultar, " + o.menor.rotulo;
         return `<button class="qOffer ${state}" data-offer="${o.chave}" ${o.done ? `data-topic="${o.chave}"` : ""}>
-            ${familyArt(o.chave)}<strong>${o.titulo}</strong>
+            ${categoriasEstudio.icone(o.chave)}<strong>${o.titulo}</strong>
             <small title="${esc(text)}">${esc(text)}</small>
             ${o.busy ? '<span class="qProgress"><i></i></span>' : ""}
             <span class="qPrice">${esc(price)}</span></button>`;
     }
     function offerRow(o) {
-        return `<button class="qRow" data-offer="${o.chave}">${familyArt(o.chave)}
+        return `<button class="qRow" data-offer="${o.chave}">${categoriasEstudio.icone(o.chave)}
             <span class="grow"><strong>${o.titulo}</strong><small>${esc(o.done ? resultLabel(o) : o.resumo)}</small></span>
             ${o.done ? icon("arrow") : `<span class="qPrice">${o.busy ? "Consultando" : esc(o.menor.rotulo)}</span>`}</button>`;
     }
@@ -358,19 +346,20 @@ export function createBoard({
     // as ligações saem dela e cada cartão acende quando a luz chega.
     function opening(el, id) {
         const { barra } = esqueletoEstudio;
-        const assuntos = [["pin", 0, 0], ["telefone", 0, 1], ["email", 0, 2], ["pessoa", 660, 0], ["empresa", 660, 1], ["home", 660, 2]];
-        const ligacoes = assuntos.map(([, x, linha], i) => {
-            const y = linha * 166 + 78;
+        // Categoria, coluna, topo e quantos assuntos: a forma do cartão mais comum de cada uma.
+        const cartao = [["localizar", 0, 54, 3], ["vinculos", 660, 34, 2], ["bens", 660, 304, 1]];
+        const ligacoes = cartao.map(([, x, topo, n], i) => {
+            const y = topo + 29 + n * 51;
             const d = x ? `M580 244C620 244 620 ${y} 660 ${y}` : `M340 244C300 244 300 ${y} 260 ${y}`;
             return `<g style="--i:${i}"><path pathLength="100" d="${d}"/><path class="qLuz" pathLength="100" d="${d}"/></g>`;
         }).join("");
-        const cartoes = assuntos.map(([glyph, x, linha], i) => `<div class="qTopic" data-id="" style="--i:${i};left:${x}px;top:${linha * 166}px">
-            <span class="qTitle"><span class="qIcon">${icon(glyph)}</span>${barra(i % 2 ? 84 : 104)}</span>
-            <span class="qPreview">${barra(i % 2 ? "88%" : "72%", 16)}<span class="qTags">${barra(76, 26)}${barra(104, 26)}</span></span>
-            <span class="qMore">${barra(i % 2 ? 128 : 156)}</span></div>`).join("");
+        const cartoes = cartao.map(([categoria, x, topo, n], i) => `<div class="qTopic" data-id="" style="--i:${i};left:${x}px;top:${topo}px">
+            <span class="qTitle">${categoriasEstudio.icone(categoria)}<span class="grow">${categoriasEstudio.titulo(categoria)}</span></span>
+            ${Array.from({ length: n }, (_, k) => `<div class="qPart"><span class="qOpen">${barra(k % 2 ? 84 : 104)}
+                <span class="qPreview">${barra(k % 2 ? "88%" : "72%", 16)}<span class="qTags">${barra(76, 26)}${barra(104, 26)}</span></span></span></div>`).join("")}</div>`).join("");
         cabecalho(id, "Quadro");
         el.innerHTML = moldura(id, "", `<svg aria-hidden="true">${ligacoes}</svg>
-            <div class="qPerson root" data-id="" style="left:340px;top:188px"><span class="qInitials">${icon("rede")}</span>
+            <div class="qPerson root" data-id="" style="left:340px;top:188px"><span class="odAvatar qInitials" data-avatar="PJ">${icon("rede")}</span>
             <span>${barra(82)}${barra(138, 18)}${barra(116)}</span></div>${cartoes}`);
         for (const c of [$("#notes"), $("#add"), el.querySelector(".qBar")]) c.inert = true;
         $("#qMissingCount").style.visibility = "hidden";
@@ -512,7 +501,7 @@ export function createBoard({
                 searchProfile = f;
                 searchNodes();
             } catch (error) {
-                if (picker.isConnected && id === focusId && error.name !== "AbortError") toast(error.message);
+                if (picker.isConnected && id === focusId && error.name !== "AbortError") toast(error.message, { estado: "falhou" });
             }
         }
         results.onclick = e => {
@@ -737,9 +726,10 @@ export function createBoard({
         const groups = Object.keys(definitions).map(k => topics.get(k))
             .filter(g => g && (filter === "tudo" || (filter === "pistas" && g.clue)));
         addCard(focusId, personHtml(nodeBy(focusId), true));
-        for (const group of groups) {
-            const id = topicId(group.key);
-            addCard(id, topicHtml(group));
+        const categories = categoriasEstudio.ordem.filter(c => groups.some(g => g.category === c));
+        for (const category of categories) {
+            const id = topicId(category);
+            addCard(id, categoryHtml(category, groups.filter(g => g.category === category)));
             link(focusId, id);
         }
         // Quem só aparece em um vínculo continua acessível no assunto. Para trocar
@@ -754,17 +744,17 @@ export function createBoard({
             if (n.caderno || nodeBy(focusId).caderno) continue;
             const neighbor = edges(n.id).map(e => other(e, n.id)).find(v => forItem.has(v?.id));
             link(forItem.has(n.id) ? focusId :
-                neighbor ? topicId(forItem.get(neighbor.id).key) : focusId, n.id);
+                neighbor ? topicId(forItem.get(neighbor.id).category) : focusId, n.id);
         }
         const labels = new Map();
         for (const p of clues) {
             const group = forItem.get(p.meio);
             if (!group) continue;
             const partner = p.pessoas.find(id => id !== focusId && forItem.has(id));
-            const target = partner ? topicId(forItem.get(partner).key) :
+            const target = partner ? topicId(forItem.get(partner).category) :
                 p.pessoas.find(id => id !== focusId && cards.has(id)) || focusId;
-            const key = [group.key, target, clueStatus(p)].join("/");
-            if (!labels.has(key)) labels.set(key, { from: topicId(group.key), target, list: [] });
+            const key = [group.category, target, clueStatus(p)].join("/");
+            if (!labels.has(key)) labels.set(key, { from: topicId(group.category), target, list: [] });
             labels.get(key).list.push(p);
         }
         let index = 0;
@@ -796,11 +786,11 @@ export function createBoard({
         for (const b of all(".qFilters button")) b.setAttribute("aria-pressed", b.dataset.filter === filter);
         $("#qHintCount").textContent = hints().length;
         if (column.matches) return;
-        arrange(groups, people, visible);
+        arrange(categories, people, visible);
         lines();
         fit();
     }
-    function arrange(groups, people, visible) {
+    function arrange(categories, people, visible) {
         // Medir juntos antes de posicionar. Um cargo comprido, uma matrícula
         // ou uma segunda linha de selos aumentam a altura da linha inteira.
         for (const [id, el] of cards) sizes.set(id, { w: el.offsetWidth, h: el.offsetHeight });
@@ -817,10 +807,7 @@ export function createBoard({
             return y + h;
         };
         const left = [], right = [];
-        for (const { key } of groups) {
-            const side = ["enderecos", "telefones", "emails", "processos"].includes(key) ? left : right;
-            side.push(topicId(key));
-        }
+        for (const category of categories) (["localizar", "processos"].includes(category) ? left : right).push(topicId(category));
         const rows = Math.max(2, left.length, right.length);
         let bottom = 0, free = 0;
         for (let i = 0; i < rows; i++) {
@@ -839,7 +826,10 @@ export function createBoard({
             const row = people.slice(i, i + 3);
             bottom = Math.max(...row.map((id, j) => position(id, 70 + j * 270, bottom))) + 10;
         }
-        visible.forEach((o, j) => position(topicId(o.chave), (4 - visible.length) * 117.5 + j * 235, bottom + 17));
+        for (let j = 0; j < visible.length; j += 4) {
+            const row = visible.slice(j, j + 4), top = bottom + 17;
+            bottom = Math.max(...row.map((o, n) => position(topicId(o.chave), (4 - row.length) * 117.5 + n * 235, top)));
+        }
     }
     function place(el) {
         const p = coords[el.dataset.id];
@@ -952,7 +942,7 @@ export function createBoard({
                 return true;
             })
             .catch((e) => {
-                toast(e.message);
+                toast(e.message, { estado: "falhou" });
                 return false;
             });
         return saveChain;
@@ -994,7 +984,7 @@ export function createBoard({
     const personFooter = () => `<button class="odBotao" data-note>${icon("note")}Anotar</button>${profileLink()}`;
     function failure(sheet, error, retry) {
         if (!sheet.isConnected || error.name === "AbortError") return;
-        sheet.innerHTML = `<p class="notice" role="alert">${esc(error.message)}</p><button class="link">Tentar Novamente</button>`;
+        sheet.innerHTML = `<p class="notice" role="alert">${esc(error.message)}</p><button class="link">Tentar de Novo</button>`;
         sheet.querySelector("button").onclick = retry;
     }
     async function readPerson(id) {
@@ -1107,12 +1097,11 @@ export function createBoard({
         const group = topics.get(key);
         if (!group) return;
         const pid = active.pessoas[focusId];
-        const family = { familia: "vinculos", enderecos: "localizar", telefones: "localizar", emails: "localizar",
-            empresas: "vinculos", imoveis: "bens", bens: "bens", processos: "processos" }[key];
+        const family = !["pessoas", "outros"].includes(key) && group.category;
         const footer = pid && family ? `<button class="odBotao principal" data-family="${family}">${key === "familia" ? "Buscar Outros Parentes" : "Consultar"}${icon("arrow")}</button>` : "";
         const sheet = panel({
             title: group.title + " (" + group.items.length + ")", subtitle: valueOf(nodeBy(focusId)),
-            glyph: group.glyph, card: topicId(key), footer, back,
+            glyph: group.glyph, card: topicId(group.category), footer, back,
             body: `<div class="qRecordHead"><strong>Do Novo ao Antigo</strong>${pid ? '<button class="link" data-sources>Ver Fontes</button>' : ""}</div>
             ${group.items.map((item, i) => record(group, item, i)).join("")}`,
         });
@@ -1132,7 +1121,7 @@ export function createBoard({
             button.outerHTML = p?.fachada ? `<img alt="Vista da rua" width="100%" src="${esc(p.fachada.preview)}">
                 <small>Google Street View, ${esc(p.fachada.capturada_em_rotulo)}</small>` : "<small>Fachada indisponível para este endereço.</small>";
         } catch (err) {
-            if (button.isConnected && err.name !== "AbortError") toast(err.message);
+            if (button.isConnected && err.name !== "AbortError") toast(err.message, { estado: "falhou" });
             button.disabled = false;
         }
     }
@@ -1157,7 +1146,7 @@ export function createBoard({
                 <h3>De Onde Veio</h3><div class="qRows">
                 ${participants.map(n => {
                     const facts = edges(meio).filter(e => other(e, meio)?.id === n.id);
-                    return `<button class="qRow" data-person="${esc(n.id)}"><span class="qInitials">${initials(n)}</span>
+                    return `<button class="qRow" data-person="${esc(n.id)}">${initials(n)}
                     <span class="grow"><strong>${esc(valueOf(n))}</strong>${facts.map(sourceInfo).join("") || "<small>Neste Quadro</small>"}</span>${icon("arrow")}</button>`;
                 }).join("")}
                 ${external.map(o => `<a class="qRow" href="#caso/${Number(o.id)}"><span class="qIcon">${icon("rede")}</span><span class="grow">
@@ -1245,9 +1234,7 @@ export function createBoard({
         }
     }
     function goalPanel(goal) {
-        const keys = { localizar: ["enderecos", "telefones", "emails"], bens: ["imoveis", "bens"],
-            vinculos: ["familia", "empresas", "pessoas"] }[goal.key] || [goal.key];
-        const existing = keys.filter(k => topics.has(k)).map(k => topicRow(topics.get(k))).join("");
+        const existing = topicsOf(goal.key).map(k => topicRow(topics.get(k))).join("");
         panel({
             title: tituloEstudio(goal.title), subtitle: valueOf(nodeBy(focusId)), glyph: goal.icon,
             body: `<div class="qRows" data-goal-kind="${goal.kind}">${existing || '<p class="quiet">Nenhum registro deste assunto no quadro.</p>'}</div>`,
@@ -1363,7 +1350,7 @@ export function createBoard({
                 notes();
                 toast("Vínculo manual registrado");
             } catch (err) {
-                toast(err.message);
+                toast(err.message, { estado: "falhou" });
                 e.submitter.disabled = false;
             }
         };

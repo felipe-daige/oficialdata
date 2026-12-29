@@ -51,7 +51,7 @@ window.estudioPacote = function ({ resumo, lerStatus, lerDetalhe }) {
     const feitas = respostas.filter(f => f.respondida || (!espera && f.tom === "aviso")).length;
     const completa = total > 0 && feitas === total && !espera;
     const final = parte.dados.final || (!nacional && completa);
-    const erro = final && (!completa || respostas.every(f => f.texto === "Falhou"));
+    const erro = final && (!completa || respostas.every(f => f.texto === "Sem Resposta"));
     const status = erro ? "erro" : final ? "finalizado" : "processando";
     const info = {
       ...item, id: parte.id, nacional: nacional || item.fontes.includes("busca_processual_nacional"), inicio: lote.inicio,
@@ -159,7 +159,7 @@ window.estudioPacote = function ({ resumo, lerStatus, lerDetalhe }) {
 };
 
 (() => {
-  const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+  const { formatarReais } = moedaEstudio;
   const lista = new Intl.ListFormat("pt-BR");
   const plural = (n, um, varios) => n + " " + (n === 1 ? um : varios);
   const motivos = { "Cobrança de Dívida": "dividas", "Localizar Parte de Processo": "nome", "Análise de Risco": "certidoes" };
@@ -172,15 +172,15 @@ window.estudioPacote = function ({ resumo, lerStatus, lerDetalhe }) {
       if (d.fontes.every(f => f.estado === "espera")) return ["Na Fila", "ambar"];
       return ["Consultando", "andando"];
     }
-    if (d.erro) return ["Falhou", "vermelho"];
+    if (d.erro) return ["Sem Resposta", "ambar"];
     const r = d.detalhe?.resumo, credito = d.detalhe?.credito;
     if (familia === "credito" && Number.isFinite(credito?.score?.valor)) return ["Score " + credito.score.valor, "ambar"];
-    if (familia === "dividas" && r?.total_aberto > 0) return [brl.format(r.total_aberto), "vermelho"];
+    if (familia === "dividas" && r?.total_aberto > 0) return [formatarReais(r.total_aberto), "vermelho"];
     if (familia === "certidoes" && r?.positivas) return [plural(r.positivas, "Positiva", "Positivas"), "vermelho"];
     if (d.fontes.some(f => f.tom === "aviso")) return ["Com Ressalvas", "ambar"];
     if (familia === "certidoes" && r?.negativas) return [plural(r.negativas, "Negativa", "Negativas"), "verde"];
-    if (d.vazio || (d.fontes.length && d.fontes.every(f => f.texto === "Nada Encontrado")))
-      return ["Nada Encontrado", "neutro"];
+    if (d.vazio || (d.fontes.length && d.fontes.every(f => f.texto === "Nada Consta")))
+      return ["Nada Consta", "neutro"];
     if (r) {
       if (familia === "bens") {
         const itens = [r.imoveis && plural(r.imoveis, "Imóvel", "Imóveis"),
@@ -298,7 +298,7 @@ window.estudioPacote = function ({ resumo, lerStatus, lerDetalhe }) {
       }
       case "dividas":
         return [
-          campo("wallet", "Em Aberto", Number.isFinite(r.total_aberto) ? brl.format(r.total_aberto) : g.vazia ? "Nada em Aberto" : null),
+          campo("wallet", "Em Aberto", Number.isFinite(r.total_aberto) ? formatarReais(r.total_aberto) : g.vazia ? "Nada em Aberto" : null),
           campo("predio", "Credores", r.credores || (g.vazia ? 0 : null)),
         ];
       case "credito":
@@ -319,7 +319,7 @@ window.estudioPacote = function ({ resumo, lerStatus, lerDetalhe }) {
 
   function bloco(grupo) {
     const g = apresentar(grupo);
-    g.vazia = g.rotulo === "Nada Encontrado";
+    g.vazia = g.rotulo === "Nada Consta";
     const alerta = g.tom === "vermelho";
     const ressalva = g.rotulo === "Com Ressalvas";
     const valores = campos(g);
@@ -327,12 +327,12 @@ window.estudioPacote = function ({ resumo, lerStatus, lerDetalhe }) {
       ...g, nome: titulo(g), valores, texto: !valores.length ? g.rotulo : null,
       classe: alerta ? "vermelho" : g.vazia ? "neutro" : ressalva ? "ambar" : "verde",
       sinal: alerta ? "Atenção" : ressalva || g.vazia ? g.rotulo : g.familia === "bens" && g.dados.detalhe?.resumo.imoveis ? "Achou" : "",
-      icone: alerta ? "atencao" : g.simbolo,
+      icone: g.simbolo,
     };
   }
 
   const cartao = `<article class="resumoGrupo {{g.classe}}" data-resumo="{{g.familia}}">
-    <header><span data-icone="{{g.icone}}"></span><h4>{{g.nome}}</h4>
+    <header><span data-icone="{{g.icone}}" data-familia="{{g.familia}}"></span><h4>{{g.nome}}</h4>
       <sc-if value="{{g.sinal}}"><span class="seloPacote">{{g.sinal}}</span></sc-if>
     </header>
     <sc-if value="{{g.texto}}"><p>{{g.texto}}</p></sc-if>
@@ -342,12 +342,10 @@ window.estudioPacote = function ({ resumo, lerStatus, lerDetalhe }) {
   </article>`;
 
   function colocarIcones(el) {
-    const simbolos = {
-      atencao: "M10.3 3.9a2 2 0 0 1 3.4 0l8 14.1a2 2 0 0 1-1.7 3H4a2 2 0 0 1-1.7-3ZM12 9v4m0 4h.01",
-      predio: "M4 21V3h10v18M14 9h6v12M2 21h20M8 7h2M8 11h2M8 15h2",
-    };
     for (const lugar of el.querySelectorAll("[data-icone]")) {
-      lugar.innerHTML = window.iconeEstudio(lugar.dataset.icone, simbolos);
+      // Matrícula, Imóvel Rural e Outras não são categoria e seguem com o traço.
+      const { icone, familia } = lugar.dataset;
+      lugar.innerHTML = categoriasEstudio.ordem.includes(familia) ? categoriasEstudio.icone(familia) : window.iconeEstudio(icone);
     }
   }
 

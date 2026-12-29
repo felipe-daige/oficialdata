@@ -30,7 +30,7 @@ final class Ficha
 
     /** Na ordem da ficha do Estúdio: ícone, título da pessoa e título da empresa. */
     public const ASSUNTOS = [
-        'onde' => ['alfinete', 'Onde Encontrar', 'Onde Encontrar'],
+        'onde' => ['alfinete', 'Contatos', 'Contatos'],
         'familia' => ['pessoas', 'Família', 'Sócios'],
         'empresas' => ['predio', 'Empresas', 'Participações'],
         'imoveis' => ['casa', 'Imóveis', 'Imóveis'],
@@ -41,6 +41,7 @@ final class Ficha
         'certidoes' => ['certificado', 'Certidões', 'Certidões'],
         'processos' => ['balanca', 'Processos', 'Processos'],
         'sancoes' => ['escudo', 'Sanções', 'Sanções'],
+        'politico' => ['perfil', 'Cargo Público', 'Cargo Público'],
     ];
 
     private const PAIS = ['mae_informada' => 'Mãe', 'pai_informado' => 'Pai'];
@@ -223,7 +224,8 @@ final class Ficha
             str_contains($chave, 'protesto') => 'protestos',
             in_array($chave, ['pgfn_devedores', 'cadin_nacional'], true) || str_starts_with($chave, 'divida_ativa') => 'dividas',
             preg_match('/^(cnd|crf|certidao|mte_certidao)/', $chave) === 1 => 'certidoes',
-            preg_match('/^(ceis|cnep|cepim|improbidade|tcu|ofac|onu_|icij|trabalho_escravo|ibama|cgu|pep)/', $chave) === 1 => 'sancoes',
+            str_starts_with($chave, 'pep_') => 'politico',
+            preg_match('/^(ceis|cnep|cepim|improbidade|tcu|ofac|onu_|ue_|uk_|icij|trabalho_escravo|ibama|cgu)/', $chave) === 1 => 'sancoes',
             ResultadoFonte::processual($chave, []) => 'processos',
             preg_match('/^(pesquisa_previa|registradores|sigef|car_|cib|spu|iptu|matricula|onr)/', $chave) === 1 => 'imoveis',
             in_array($chave, ['participacao_societaria', 'vinculos_societarios'], true) => 'empresas',
@@ -585,6 +587,10 @@ final class Ficha
         $assuntos = [];
         foreach (self::ASSUNTOS as $chave => [$icone, $tituloPf, $tituloPj]) {
             $deste = $fontes[$chave] ?? [];
+            // Cargo público só aparece quando foi consultado: não é um assunto que "falta" na ficha.
+            if ($chave === 'politico' && ! $deste) {
+                continue;
+            }
             // A mais grave primeiro: é a que dá o fato e a página do comprovante.
             uasort($deste, fn ($a, $b) => self::peso($b['tom']) <=> self::peso($a['tom']));
             $principal = $deste ? reset($deste) : null;
@@ -790,7 +796,7 @@ final class Ficha
             $negativas = count(array_filter($fontes, fn ($f) => $f['estado'] === 'Nada Consta'));
             $a['fato'] = $negativas.' de '.self::plural(count($fontes), 'Negativa', 'Negativas');
             if (count($fontes) === 1) {
-                $a['fato'] = $principal['estado'] === 'Nada Consta' ? 'Certidão Negativa' : ($consta ? 'Certidão Positiva' : $principal['estado']);
+                $a['fato'] = $principal['estado'] === 'Nada Consta' ? 'Certidão Negativa' : ($consta ? 'Certidão Positiva' : FrasesResultado::rotulo($principal['estado']));
             }
             $a['detalhe'] = $consta ? self::lista(array_map(fn ($f) => self::curto($f), $consta), 2).(count($consta) === 1 ? ' Positiva' : ' Positivas') : $nomes($fontes);
             [$a['selo'], $a['tom']] = $consta ? ['Positiva em '.count($consta), 'restricao']
@@ -816,11 +822,12 @@ final class Ficha
                 'dividas' => 'Nenhuma Dívida Ativa',
                 'protestos' => 'Nenhum Protesto',
                 'sancoes' => 'Nenhuma Sanção',
+                'politico' => 'Nenhum Cargo Encontrado',
                 default => 'Nada Consta',
             };
             $a['detalhe'] = $nomes($fontes);
-            $a['selo'] = 'Nada Consta';
-            $a['tom'] = 'ok';
+            // Não ter cargo público não é um "limpo": sai neutro, fora da contagem de Nada Consta.
+            [$a['selo'], $a['tom']] = $a['chave'] === 'politico' ? ['Não Encontrado', 'neutro'] : ['Nada Consta', 'ok'];
         } else {
             $a['fato'] = $principal['fato'];
             $a['detalhe'] = self::curto($principal);

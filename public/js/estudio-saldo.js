@@ -6,7 +6,7 @@ window.estudioSaldo = async function (raiz, { esc, atual, abas, acao, pedir, din
     const meios = { pix, cartao: cartaoSvg, boleto: icone("doc") };
     const valores = [50, 100, 200];
     const atalhos = (selecionado = "") => '<div class="odPilulas" aria-label="Valores Prontos">' + valores.map(v =>
-        '<button type="button" class="odPilula" data-valor="' + v + '" aria-pressed="' + (Number(selecionado) === v) + '">R$ ' + v + '</button>').join("") + '</div>';
+        '<button type="button" class="odPilula" data-valor="' + v + '" aria-pressed="' + (Number(selecionado) === v) + '">R$&nbsp;' + v + '</button>').join("") + '</div>';
     const botao = (rotulo, data, classe = "") => '<button type="button" class="odBotao ' + classe + '" ' + data + '>' + rotulo + '</button>';
     const doc = d => d.documento ? '<label>CPF ou CNPJ<input name="documento" class="odCampo" required maxlength="32"></label>' : "";
     const campoValor = (name, rotulo, valor, minimo) =>
@@ -54,13 +54,15 @@ window.estudioSaldo = async function (raiz, { esc, atual, abas, acao, pedir, din
                 '<div class="odPilulas saldoFiltros" aria-label="Mostrar no Extrato">' + [["", "Tudo"], ["entradas", "Entradas"], ["saidas", "Saídas"]]
                     .map(([f, nome]) => '<button class="odPilula" data-filtro="' + f + '" aria-pressed="' + (filtro === f) + '">' + nome + '</button>').join("") + "</div>"),
             '</div><div>',
-            bloco("star", "Plano " + esc(d.plano), par("Mensalidade", dinheiro(d.mensalidade) + " por mês") +
+            bloco("star", "Plano " + esc(d.plano), par("Mensalidade", dinheiro(d.mensalidade) + " por Mês") +
                 (c.limite == null ? "" : par("Consultas", c.limite + (c.diaria ? " por dia" : " no ciclo"))) +
                 (d.fora_da_cota ? par("Fora da Cota", esc(d.fora_da_cota)) : "") +
                 (d.renova_em ? par("Renova em", esc(d.renova_em)) : "") + (titular ? '<div class="contaFim">' + planejado() + '</div>' : "")),
             '</div></div>',
-            ...(titular ? ['<div class="odBarraCelular">' + botao(icone("more") + " Mais Ações", "data-mais") + depositar + '</div>',
-            '<dialog class="odFolha" aria-labelledby="saldoFolha" closedby="any"><h2 id="saldoFolha">Mais Ações</h2>' + planejado() + link("Ver Extrato Completo", "/app/saldo") + '</dialog>'] : []),
+            ...(titular ? ['<div class="odBarraCelular">' + acoesEstudio.montar("Saldo e Plano", [
+                { icone: "star", titulo: "Ver Tudo do Plano", apoio: "Cotas, preços e troca de plano", href: "/app/planos?estudio=1" },
+                { icone: "list", titulo: "Ver Extrato Completo", apoio: "Todas as entradas e saídas", href: "/app/saldo" },
+            ]) + depositar + '</div>'] : []),
         ].join("");
         extrato(d.extrato);
         // O relógio da cota é o do Estúdio (estudio-relogio-cota.js), com a referência do servidor.
@@ -251,7 +253,6 @@ window.estudioSaldo = async function (raiz, { esc, atual, abas, acao, pedir, din
         const b = e.target.closest("button");
         if (!b || !dados) return;
         const d = b.dataset;
-        if ("mais" in d) raiz.querySelector(".odFolha").showModal();
         if ("depositar" in d || "valor" in d) deposito(d.valor);
         if ("cartao" in d) deposito("", true);
         if ("remover" in d) confirmar("Remover Cartão", "Remover o cartão salvo da conta?", "/app/pagamento/meios/remover");

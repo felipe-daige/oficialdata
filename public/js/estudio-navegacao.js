@@ -1,9 +1,73 @@
 (() => {
     "use strict";
+
+    const iconesAviso = {
+        feito: "m5 12.5 4.5 4.5L19 7.5",
+        falhou: "M12 7.5v5.5M12 16.5h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z",
+        andamento: "M12 7v5l3 2m6-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z",
+    };
+    let timerAviso, avisoAtual;
+    window.avisoEstudio = (mensagem, { estado = "feito", desfazer, acao, tentar, origem } = {}) => {
+        const aviso = avisoAtual ??= document.getElementById("toast");
+        if (!aviso) return;
+        clearTimeout(timerAviso);
+        aviso.className = "odAviso";
+        aviso.dataset.estado = estado;
+        aviso.setAttribute("role", estado === "falhou" ? "alert" : "status");
+        aviso.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${iconesAviso[estado]}"/></svg><span></span>`;
+        const texto = aviso.querySelector("span");
+        texto.textContent = mensagem;
+        const fechar = () => {
+            if (aviso.querySelector("span") !== texto) return;
+            clearTimeout(timerAviso);
+            if (aviso.matches(":popover-open")) aviso.hidePopover();
+            aviso.hidden = true;
+        };
+        function botao(rotulo, executar) {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.textContent = rotulo;
+            b.onclick = () => { fechar(); executar?.(); };
+            aviso.append(b);
+        }
+        if (desfazer) botao("Desfazer", desfazer);
+        if (acao) botao(acao.rotulo, acao.executar);
+        if (estado === "falhou") {
+            if (tentar) {
+                botao("Tentar de Novo", tentar);
+                botao("Fechar");
+                const fecharAviso = aviso.lastElementChild;
+                fecharAviso.className = "odAvisoFechar";
+                fecharAviso.setAttribute("aria-label", "Fechar");
+                fecharAviso.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>';
+            } else botao("Fechar");
+        }
+        const dialogos = document.querySelectorAll("dialog:modal");
+        const modal = origem?.closest("dialog:modal") || dialogos[dialogos.length - 1];
+        if (aviso.matches(":popover-open")) aviso.hidePopover();
+        if (modal && aviso.showPopover) {
+            if (aviso.parentElement !== modal) {
+                modal.append(aviso);
+                aviso.popover = "manual";
+                modal.addEventListener("close", () => {
+                    if (aviso.parentElement !== modal) return;
+                    aviso.removeAttribute("popover");
+                    document.body.append(aviso);
+                }, { once: true });
+            }
+        } else {
+            aviso.removeAttribute("popover");
+            if (aviso.parentElement !== document.body) document.body.append(aviso);
+        }
+        aviso.hidden = false;
+        if (modal && aviso.showPopover) aviso.showPopover();
+        if (estado === "feito") timerAviso = setTimeout(fechar, desfazer ? 7000 : 5000);
+    };
+
     // A folha pode ser criada após a navegação para a tela. Só o puxador
     // captura o gesto, preservando a rolagem da lista de ações.
     document.addEventListener("pointerdown", evento => {
-        const titulo = evento.target.closest("dialog.odFolha[open] > h2, .odAcoes[open] header");
+        const titulo = evento.target.closest(".odAcoes[open] header");
         if (evento.target.closest("button") || !titulo || !evento.isPrimary || evento.button !== 0) return;
         const folha = titulo.parentElement;
         const inicio = evento.clientY;
@@ -18,10 +82,7 @@
             titulo.removeEventListener("pointerup", terminar);
             titulo.removeEventListener("lostpointercapture", terminar);
             folha.style.removeProperty("translate");
-            if (e.type === "pointerup" && e.clientY - inicio >= 48) {
-                if (folha.close) folha.close();
-                else folha.closest("details").open = false;
-            }
+            if (e.type === "pointerup" && e.clientY - inicio >= 48) folha.closest("details").open = false;
         }
         titulo.addEventListener("pointermove", mover);
         titulo.addEventListener("pointerup", terminar);
@@ -51,7 +112,6 @@
         buscaMais: "M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 1 1 13 0M15.5 15.5l5 5M10.5 8v5M8 10.5h5",
         baixarFicha: "M13 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v5M14 3v5h5M17.5 15v6M15 18.5l2.5 2.5 2.5-2.5",
         pastaMais: "M3 18V6a2 2 0 0 1 2-2h4l2.5 3H19a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM12 10.5v6M9 13.5h6",
-        cross: "m6 6 12 12M6 18 18 6",
         identidade: "M3 4h18v16H3zM13 9h5m-5 5h5M10 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0M5 16a3 3 0 0 1 6 0",
         registro: "M5 3h14v18H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2M7 3v18M10 8h6m-6 4h5",
         renovar: "M3 12a9 9 0 1 0 2.6-6.4L3 8m0-5v5h5",
@@ -85,12 +145,87 @@
         report: "M9 17v-2m3 2v-4m3 4v-6M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM14 3v5h5",
         link: "M9 14l6-6M9 8l3-3a5 5 0 0 1 7 7l-3 3m-1 1-3 3a5 5 0 0 1-7-7l3-3",
         arquivo: "M3 4h18v4H3zM5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4",
+        baixo: "m6 9 6 6 6-6",
+        cima: "m6 15 6-6 6 6",
+        seguir: "M4 12h16m-6-6 6 6-6 6",
+        atencao: "M10.3 4a2 2 0 0 1 3.4 0L22 18a2 2 0 0 1-1.7 3H3.7A2 2 0 0 1 2 18ZM12 9v4m0 4h.01",
+        info: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 8v5m0 3.5h.01",
+        feito: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0m-12.5 0 2.5 2.5 4.5-5",
+        olho: "M2.1 12.3a1 1 0 0 1 0-.7 10.8 10.8 0 0 1 19.8 0 1 1 0 0 1 0 .7 10.8 10.8 0 0 1-19.8 0M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0",
+        comprovante: "M8 5H4v16h16V5h-4M9 3h6v4H9zM9 12h6m-6 4h4",
+        camadas: "M3 8l9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5",
+        carro: "M3 17V9l3-5h12l3 5v8zM3 10h18M6 14h2m8 0h2M5 17v3m14-3v3",
+        numero: "M5 9h15M4 15h15M10 3 7 21M17 3l-3 18",
+        folha: "M3 21 14 10M5 18C-1 3 16 8 21 3c1 11-1 20-16 15Z",
+        score: "M3 18a10 10 0 1 1 18 0M12 14l5-6m-4 6a1 1 0 1 1-2 0 1 1 0 0 1 2 0",
+        pulso: "M2 12h5l3-8 4 16 3-8h5",
+        cadeado: "M5 11h14v10H5Z M8 11V7a4 4 0 0 1 8 0v4",
+        dinheiro: "M2 6h20v12H2Z M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z M6 12h.01 M18 12h.01",
+        porcento: "M19 5L5 19 M7 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z M17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z",
+        mapa: "M3 20h18 M4 20c2-4 4-6 8-6s6 2 8 6 M12 14V9 M12 9c0-3 2-5 5-5 0 3-2 5-5 5Z",
+        banco: "M3 21h18 M5 21V10 M19 21V10 M9 21V10 M15 21V10 M2 10l10-6 10 6Z",
+        chave: "M14 10a5 5 0 1 0-4 4.9V22h3v-2h2v-3h-2v-2.1A5 5 0 0 0 14 10Z M9 9h.01",
+        cartao: "M2 5h20v14H2Z M2 10h20 M6 15h4",
+        escudo: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z",
+        alvo: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z M12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12Z M12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z",
+        lampada: "M9 18h6 M10 22h4 M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2Z",
+        ampulheta: "M5 22h14 M5 2h14 M17 22v-4.2a2 2 0 0 0-.6-1.4L12 12l-4.4 4.4a2 2 0 0 0-.6 1.4V22 M7 2v4.2a2 2 0 0 0 .6 1.4L12 12l4.4-4.4a2 2 0 0 0 .6-1.4V2",
+        livro: "M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20M8 11h8M8 7h6",
+        rural: "M14.1 5.6a2 2 0 0 0 1.8 0l3.7-1.9A1 1 0 0 1 21 4.6v12.8a1 1 0 0 1-.6.9l-4.5 2.3a2 2 0 0 1-1.8 0l-4.2-2.1a2 2 0 0 0-1.8 0l-3.7 1.8A1 1 0 0 1 3 19.4V6.6a1 1 0 0 1 .6-.9l4.5-2.3a2 2 0 0 1 1.8 0ZM15 5.8v15M9 3.2v15",
+        checagem: "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1zM9 12l2 2 4-4",
+        recibo: "M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1ZM16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8M12 17.5v-11",
+        maleta: "M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16M4 6h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2",
+        planilha: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7ZM14 2v4a2 2 0 0 0 2 2h4M8 13h2M14 13h2M8 17h2M14 17h2",
+        aparelho: "M2 3h20v14H2zM12 17v4m-5 0h10",
+        suporte: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M9 9a3 3 0 1 1 4 3q-1 0-1 2m0 3h.1",
+        moeda: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M15 9q-1-1.5-3-1.5-3 0-3 2.2T12 12t3 2.3-3 2.2q-2 0-3-1.5M12 6v12",
+        prev: "m15 6-6 6 6 6",
+        outward: "M6 18 18 6M7 6h11v11",
+        open: "M14 4h6v6m0-6L10 14M9 5H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-4",
+        inbox: "M3 13l3-9h12l3 9v7H3zM3 13h5l2 3h4l2-3h5",
+        map: "M10 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm11 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM10 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM10 7l5 4m-5 6 5-4",
+        court: "m3 8 9-5 9 5H3Zm3 3v6m4-6v6m4-6v6m4-6v6M3 20h18",
+        book: "M12 6c-3-2-7-2-10-1v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1v14",
+        settings: "M5 5h14v14H5zM8 9h8m-8 3h5m-5 3h6",
+        trash: "M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15m-8 4v7m4-7v7",
+        ended: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM8 12h8",
+        pinNote: "M9 4h9l-1 2-1 5 3 3H5l3-3 1-5-1-2h1ZM12 14v7",
+        agenda: "M3 5h18v16H3ZM7 3v4m10-4v4M3 10h18M7 14h1m3 0h1m3 0h1m-9 3h1m3 0h1",
+        rows: "M4 4h16v6H4zM4 14h16v6H4z",
+        sort: "M7 20V4m-4 4 4-4 4 4m6-4v16m-4-4 4 4 4-4",
+        print: "M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6zm10-2h1",
+        calc: "M5 2h14v20H5zM8 6h8m-8 5h1m3 0h1m3 0h.1M8 16h1m3 0h1m3 0h.1",
+        calendarPlus: "M4 5h16v16H4zM8 3v4m8-4v4M4 10h16m-8 3v5m-2.5-2.5h5",
+        undo: "M4 10h11a5 5 0 0 1 0 10h-4m-7-10 5-5m-5 5 5 5",
+        mute: "M3 3l18 18M9 4a6 6 0 0 1 9 5l1 5M6 8l-1 6-2 3h13m-6 3h4",
+        timeline: "M6 8v8M9 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM9 19a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM13 5h8M13 19h8M13 12h5",
+        panelView: "M3 4h18v16H3zM14 4v16",
+        mailOpen: "M3 9l9-6 9 6v12H3zM3 9l9 6 9-6",
+        keyboard: "M2 6h20v13H2zM6 10h.1m4 0h.1m4 0h.1m4 0h.1M8 15h8",
     };
-    window.iconeEstudio = (k, extras) =>
-        k === "pessoa" || k === "empresa"
+    // Nomes que cada tela e o servidor usam para o mesmo desenho.
+    const apelidos = {
+        alfinete: "pin", localizar: "pin", casa: "home", bens: "home", documento: "doc",
+        file: "doc", balanca: "processo", processos: "processo", pessoas: "users", certificado: "certificate",
+        certidoes: "certificate", predio: "empresa", building: "empresa", cadastro: "empresa", user: "pessoa",
+        relogio: "clock", carteira: "wallet", previa: "busca", lens: "busca", bandeira: "flag",
+        pasta: "folder", novo: "folder", lapis: "note", edit: "note", calendario: "calendar",
+        seta: "arrow", right: "arrow", next: "seguir", down: "baixo", up: "cima",
+        mais: "plus", x: "fechar", cross: "fechar", lock: "cadeado", clip: "comprovante",
+        car: "carro", phone: "telefone", reset: "renovar", done: "feito", limpo: "feito",
+        layers: "camadas", eye: "olho", acompanhar: "olho", mudou: "bell", dividas: "dinheiro",
+        vinculos: "rede", matricula: "livro", cobrancas: "recibo", trabalhista: "maleta",
+        hash: "numero", dotcheck: "feito", certo: "feito", alert: "atencao", copy: "copiar", ticket: "recibo", scales: "processo", tree: "rede", colar: "comprovante", ficha: "doc",
+    };
+    // A lista única de ícones do Estúdio. Tela nenhuma traz desenho próprio para um nome que já existe aqui.
+    window.iconeEstudio = nome => {
+        const k = apelidos[nome] || nome;
+        return k === "pessoa" || k === "empresa"
             ? identidadeEstudio.icone(k)
-            : `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${extras?.[k] || paths[k] || paths.doc}"/></svg>`;
-    window.iconeEstudio.paths = paths;
+            : `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[k] || paths.doc}"/></svg>`;
+    };
+    // Só o traço, para quem monta o próprio <svg>.
+    window.iconeEstudio.traco = nome => paths[apelidos[nome] || nome] || identidadeEstudio.desenho(apelidos[nome] || nome) || paths.doc;
     window.iconeEstudio.aplicar = (root) => {
         for (const el of root.querySelectorAll("[data-icon]")) {
             const chave = el.dataset.icon;
@@ -101,7 +236,7 @@
     };
 
     // Mais Ações: a mesma lista abre como caixa no computador e como folha no celular.
-    // Cada item tem titulo, apoio, icone e id (botão) ou href (link).
+    // Cada item tem titulo, apoio, icone e href (link), id ou acao (botão, lido por data-act). classe é opcional.
     const texto = document.createElement("i");
     const escapar = valor => { texto.textContent = valor; return texto.innerHTML.replace(/"/g, "&quot;"); };
     const miolo = ({ icone, titulo, apoio }) => `<span class="odAcaoIcone">${window.iconeEstudio(icone)}</span>
@@ -113,27 +248,26 @@
             <div class="odAcoesLista"><header><div><b>Ações</b><small>${escapar(nome)}</small></div>
                 <button type="button" class="odAcoesFechar" data-fechar aria-label="Fechar">${window.iconeEstudio("fechar")}</button></header>
                 ${itens.filter(Boolean).map(item => item.href
-                    ? `<a class="odAcao" href="${escapar(item.href)}">${miolo(item)}</a>`
-                    : `<button type="button" class="odAcao" id="${escapar(item.id)}">${miolo(item)}</button>`).join("")}
+                    ? `<a class="odAcao ${item.classe || ""}" href="${escapar(item.href)}">${miolo(item)}</a>`
+                    : `<button type="button" class="odAcao" ${item.id ? `id="${escapar(item.id)}"` : `data-act="${escapar(item.acao)}"`}>${miolo(item)}</button>`).join("")}
             </div></details>`,
-        // Fecha no X, fora, no Esc e depois da escolha.
-        ligar(lista, signal) {
-            const fechar = () => {
-                lista.open = false;
-                lista.querySelector("summary").focus();
-            };
-            lista.addEventListener("click", ({ target }) => {
-                if (target.closest("[data-fechar]")) fechar();
-                else if (target.closest(".odAcao")) lista.open = false;
-            });
-            document.addEventListener("click", ({ target }) => {
-                if (lista.open && !lista.contains(target)) lista.open = false;
-            }, { signal });
-            document.addEventListener("keydown", ({ key }) => {
-                if (key === "Escape" && lista.open) fechar();
-            }, { signal });
-        },
     };
+    // Um só ouvinte serve a todas as telas, inclusive às que redesenham o menu.
+    // Fecha no X, fora, no Esc e depois da escolha.
+    const fechar = lista => {
+        lista.open = false;
+        lista.querySelector("summary").focus();
+    };
+    document.addEventListener("click", ({ target }) => {
+        for (const lista of document.querySelectorAll(".odAcoes[open]")) {
+            if (target.closest("[data-fechar]") && lista.contains(target)) fechar(lista);
+            else if (target.closest(".odAcao") || !lista.contains(target)) lista.open = false;
+        }
+    });
+    document.addEventListener("keydown", ({ key }) => {
+        const lista = key === "Escape" && document.querySelector(".odAcoes[open]");
+        if (lista) fechar(lista);
+    });
 })();
 
 window.navegacaoEstudio ??= (onThemeChange) => {
@@ -240,7 +374,7 @@ window.navegacaoEstudio ??= (onThemeChange) => {
     const consumo = window.iniciarConsumoEstudio(rail, $("#menu"));
     window.consumoEstudio = consumo;
     const pin = $("#railPin");
-    const canPin = matchMedia("(min-width:1200px)");
+    const canPin = matchMedia("(min-width:1181px)");
     const desktop = matchMedia("(min-width:1600px)");
     const key = "od-estudio-menu-fixo";
     let preference = null;

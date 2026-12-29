@@ -73,13 +73,13 @@ body.acervo #odstudio { min-height: calc(100dvh - var(--studio-height)); }
 #studioActions > :is(button, a):not(.odBotao, .odLink) {
     min-height: 40px;
     padding: 0 14px;
-    border-radius: 10px;
+    border-radius: 12px;
     gap: 6px;
     font: 600 14px/1.2 Archivo, sans-serif;
     white-space: nowrap;
 }
 #studioActions .primary:where(:not(.odBotao)) {
-    background: #1755cc;
+    background: var(--acao);
     color: #fff;
     border-color: transparent;
 }
@@ -150,7 +150,7 @@ body > #menu:hover, #studioHeader #theme:hover { background: var(--icone-fundo);
     width: 100%;
     padding: 7px 15px;
     border: none;
-    border-radius: 9px;
+    border-radius: 8px;
     background: transparent;
     color: inherit;
     font: inherit;
@@ -168,7 +168,7 @@ body > #menu:hover, #studioHeader #theme:hover { background: var(--icone-fundo);
     margin-bottom: 8px;
 }
 #rail img { width: 36px; height: 36px; object-fit: contain; }
-.dark #rail { background: #06090e; }
+.dark #rail { background: var(--bg); }
 #rail .studioLinks { flex: 1; overflow: auto; scrollbar-width: thin; scrollbar-color: #547395 transparent; }
 #rail nav { display: grid; gap: 2px; }
 #rail .accountLinks, #rail footer { border-top: 1px solid #ffffff26; margin-top: 8px; padding-top: 8px; }
@@ -269,7 +269,7 @@ body:not(.expanded) #rail :is(span, strong) { display: none; }
 .studioTrack {
     height: 6px;
     background: #ffffff25;
-    border-radius: 20px;
+    border-radius: 16px;
     margin-top: 6px;
     overflow: hidden;
 }
@@ -298,7 +298,7 @@ body:not(.expanded) #rail :is(span, strong) { display: none; }
     inset: auto 0 calc(100% + 4px);
     padding: 4px 11px;
     border: 1px solid #486584;
-    border-radius: 14px;
+    border-radius: 16px;
     background: #193555;
     box-shadow: 0 10px 30px #02112c61;
     max-height: var(--espaco, 60dvh);
@@ -403,11 +403,11 @@ body:not(.expanded) #rail :is(span, strong) { display: none; }
     #rail :is(a,button) { min-height: 44px; }
 }
 /* No topo do Quadro, com abas e dois botões por extenso, o nome do caso sumia: ficam só os ícones. */
-@media (max-width: 1365px) {
+@media (max-width: 1400px) {
     #studioActions > :is(#notes, #notes ~ #add) { width: var(--od-altura); padding-inline: 0; }
     #studioActions > :is(#notes, #notes ~ #add) .studioWide { display: none; }
 }
-@media (max-width: 600px) {
+@media (max-width: 620px) {
     #studioActions .studioWide, #studioActions .studioSearchLabel { display: none; }
     /* No Quadro, Nova investigação sai do topo para o nome do caso caber; no celular ela fica em Casos. */
     #studioActions > #notes ~ #add { display: none; }
@@ -416,7 +416,7 @@ body:not(.expanded) #rail :is(span, strong) { display: none; }
     #studioActions > .odBotao:is(:has(.studioSearchLabel), #history, #allOrders) { width: var(--od-altura); padding-inline: 0; }
     #studioActions .studioShort { display: inline; }
 }
-@media (max-width: 374px) {
+@media (max-width: 380px) {
     .studioBar { padding-inline: 49px 4px; gap: 4px; }
     body > #menu { left: 4px; }
     #studioActions > :is(button, a):not(.odBotao, .odLink) { padding-inline: 8px; }
@@ -445,7 +445,7 @@ body:not(.expanded) #rail :is(span, strong) { display: none; }
     #studioHeading :is(.studioHome, .studioBack),
     #studioActions > :is(button, a):not(.odBotao, .odLink) { min-height: 44px; }
 }
-@media (min-width: 1200px) {
+@media (min-width: 1281px) {
     body.railPinned { --rail: var(--rail-open); }
     .railPinned #rail { box-shadow: none; }
     .expanded #rail #brand { width: calc(100% - 44px); }
@@ -458,7 +458,7 @@ body:not(.expanded) #rail :is(span, strong) { display: none; }
         min-height: 40px;
         justify-content: center;
         padding: 0;
-        border-radius: 10px;
+        border-radius: 12px;
     }
     #railPin svg { transform: rotate(35deg); }
     #railPin[aria-pressed="true"] { background: #2459a5; color: white; }
@@ -486,6 +486,6 @@ body:not(.expanded) #rail :is(span, strong) { display: none; }
     }
     #studioActions > .principalEmbaixo:focus-visible { outline-offset: 3px; }
 }
-@media (max-width: 374px) {
+@media (max-width: 380px) {
     #studioActions > .principalEmbaixo { font-size: 14px; }
 }

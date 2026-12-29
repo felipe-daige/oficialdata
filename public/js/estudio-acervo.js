@@ -12,12 +12,11 @@ window.estudioAcervo = function ({
     start,
     toast,
     icon,
-    paths,
     setHeader,
     invalidar,
 }) {
     // A gravura da gaveta de vínculos usa os traços da identidade compartilhada.
-    const traco = (k) => paths[k] || identidadeEstudio.desenho(k) || paths.doc;
+    const traco = window.iconeEstudio.traco;
     const engraving = (drawing) =>
         '<svg class="engraving" aria-hidden="true" viewBox="0 0 108 90" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" stroke-linecap="round">' +
         drawing +
@@ -107,16 +106,15 @@ window.estudioAcervo = function ({
                 ),
             )
             .join("")}</div>`;
+    const semNome = (p) => !p.nome?.trim() || compactDocument(p.nome.trim()) === p.documento;
     const avatar = (p) =>
-        identidadeEstudio.avatar(identidadeEstudio.tipo(p.tipo_pessoa, p.documento));
+        identidadeEstudio.letras(semNome(p) ? "" : p.nome, identidadeEstudio.tipo(p.tipo_pessoa, p.documento));
     const personName = (p) => {
-        const nome = p.nome?.trim();
-        if (nome && compactDocument(nome) !== p.documento) return nomeEstudio(nome, p.documento || p.tipo_pessoa);
+        if (!semNome(p)) return nomeEstudio(p.nome.trim(), p.documento || p.tipo_pessoa);
         return p.documento.length === 11 ? "Nome não informado" : "Razão social não informada";
     };
     const personLabel = (p) => (p.documento.length === 11 ? "CPF " : "CNPJ ") + fmt(p.documento);
-    const day = (value) =>
-        value ? new Date(value).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "";
+    const day = dataEstudio.dia;
     const empty = (msg) => `<div class="blank sub">${esc(msg)}</div>`;
     const arrow = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>';
     const stages = ["Ficha", "Consulta", "Resultado"];
@@ -138,7 +136,7 @@ window.estudioAcervo = function ({
         peopleQuery = "";
     let registro;
     const consultas = window.estudioConsultas({
-        api, icon, paths, esc, toast, root, fmt, queryPeople, invalidar,
+        api, icon, esc, toast, root, fmt, queryPeople, invalidar,
         objetivos: consultasAvulsas,
         novoCaso: (query, voltar) => start(query, null, voltar),
         registrarNoCaso(id, pessoaId, texto) {
@@ -150,8 +148,7 @@ window.estudioAcervo = function ({
     const casos = window.estudioCasos({
         api, esc, icon, day, field, caseIdentity, compactDocument, normalizeText, consultas, goals, toast,
         primeiroCaso: inicioInvestigacao,
-        // A mesma função de iniciais da gaveta de Adicionar (estudio-alvo-ui.js), exposta pelo módulo.
-        iniciais: valor => window.EstudioAlvos?.iniciais(valor) || "",
+        iniciais: identidadeEstudio.iniciais,
     });
     const resumo = window.estudioResumo({ api, esc, icon, toast, membros: renderMembers, atual: () => caseData, consultas });
     window.estudioAcervo.alvos = {
@@ -264,21 +261,25 @@ window.estudioAcervo = function ({
     function nenhumaPessoa(espera = false) {
         const { barra, caixa } = esqueletoEstudio;
         // A espera de uma busca reserva o mesmo convite que a resposta vazia mostra.
-        if (espera && peopleQuery) return `<article class="pessoaConvite">${caixa(44, 44, 12)}
+        if (espera && peopleQuery) return `<article class="pessoaConvite">${caixa(40, 40, 10)}
             <div class="pessoaIdentidade">${barra(190, 22)}${barra(300, 18)}</div><span aria-hidden="true" class="es-caixa pessoaConviteEspera"></span></article>`;
-        if (espera) return `<div class="blank sub">${barra(172)}</div>`;
+        if (espera) return vazioEstudio.espera(!!peopleType, true);
         if (peopleQuery) {
-            return `<article class="pessoaConvite"><span class="avatar" aria-hidden="true">${icon("busca")}</span><div class="pessoaIdentidade">
+            return `<article class="pessoaConvite"><span class="ico" aria-hidden="true">${icon("busca")}</span><div class="pessoaIdentidade">
                 <b>Ninguém com “${esc(peopleQuery)}”</b><span class="sub">Para investigar alguém novo, digite o CPF ou CNPJ.</span></div>
                 <button type="button" class="odBotao" data-limpar-busca>Limpar Busca</button></article>`;
         }
-        return `<div class="blank sub">${peopleType ? "Nenhuma ficha neste filtro." : "As pessoas que você investigar aparecem aqui."}</div>`;
+        return peopleType ? vazioEstudio({
+            icone: "busca", titulo: "Nenhuma Pessoa Neste Filtro", frase: "Veja todas as fichas para começar outra busca.", cartao: true,
+            botao: '<button type="button" class="odBotao" data-limpar-filtros>Limpar Filtros</button>',
+        }) : vazioEstudio({ icone: "identidade", titulo: "Nenhuma Pessoa Ainda",
+            frase: "Digite um CPF ou CNPJ no campo acima para começar.", cartao: true });
     }
     function pessoasPendentes() {
         const { barra, caixa, linha, repetir } = esqueletoEstudio;
         if (!quantidadePessoas) return nenhumaPessoa(true);
         const cartoes = repetir(quantidadePessoas, j => `<article class="pessoaCartao">${linha(
-            `<div class="pessoaCartaoTopo">${caixa("var(--pessoa-avatar)", "var(--pessoa-avatar)", 12)}
+            `<div class="pessoaCartaoTopo">${caixa(40, 40, 20)}
                 <div class="pessoaIdentidade"><b>${barra([211, 167, 187, 145][j % 4])}</b><span class="sub">${barra(138)}</span></div></div>
             <div class="pessoaAchados"><span class="sub">${barra(120)}</span></div>`, "es-pessoa",
         )}<div class="pessoaRodape">${barra(90)}${barra(75)}</div></article>`);
@@ -299,7 +300,7 @@ window.estudioAcervo = function ({
             if (!current()) return;
             if (!visible || box.querySelector(".es-pessoa")) box.replaceChildren();
             box.insertAdjacentHTML("afterbegin", '<div class="syncNotice sub"><span>' + esc(message) + "</span>" +
-                action(picker ? "pickAgain" : "reloadPeople", "Tentar novamente") + "</div>");
+                action(picker ? "pickAgain" : "reloadPeople", "Tentar de Novo") + "</div>");
         }
         // Na primeira importação, espere pelo primeiro lote útil. As atualizações
         // posteriores preservam a lista já disponível e o foco da pessoa.
@@ -371,28 +372,9 @@ window.estudioAcervo = function ({
         return `<details class="pessoaCasos"><summary class="pessoaCaso" aria-label="${lista.length} Casos de ${nome}">${icon("folder")}${lista.length} Casos</summary>
             <div>${lista.map(c => link("#resumo/" + Number(c.id), esc(tituloEstudio(c.nome || "Caso " + c.id)), "")).join("")}</div></details>`;
     }
-    const chevron = () => icon("chevron", { chevron: "m9 6 6 6-6 6" });
-    // Hoje e Ontem com a hora; no ano corrente, dia e mês. A forma curta perde a hora e, em outro ano, o dia.
-    function quando(valor, curta = false) {
-        if (!valor) return "";
-        const zona = { timeZone: "America/Sao_Paulo" }, data = new Date(valor), agora = new Date();
-        const dia = d => d.toLocaleDateString("pt-BR", zona);
-        const hora = curta ? "" : " às " + data.toLocaleTimeString("pt-BR", { ...zona, hour: "2-digit", minute: "2-digit" });
-        if (dia(data) === dia(agora)) return "Hoje" + hora;
-        if (dia(data) === dia(new Date(agora - 864e5))) return "Ontem" + hora;
-        const [d, m, a] = dia(data).split("/");
-        if (a === dia(agora).slice(-4)) return `${d}/${m}${hora}`;
-        return curta ? `${m}/${a}` : `${d}/${m}/${a}`;
-    }
-    // O servidor manda o texto curto. Logo quando o dado vem de um órgão, ícone quando junta várias fontes.
-    function achadosDaPessoa(p) {
-        return (p.achados || []).map(a => {
-            const logo = a.marca?.logo?.startsWith("/images/")
-                ? `<img class="odLogo" loading="lazy" alt="" title="${esc(a.marca.nome || "")}" src="${esc(a.marca.logo)}">`
-                : `<span class="pessoaAchadoIcone">${icon(a.icone || "doc")}</span>`;
-            return `<span class="odChip ${a.alerta ? "atencao" : "neutro"}">${logo}${esc(a.texto)}</span>`;
-        }).join("");
-    }
+    const chevron = () => icon("arrow");
+    const { quando } = dataEstudio;
+    const achadosDaPessoa = (p) => (p.achados || []).map(seloResultado).join("");
     function fichaPropria(pessoa) {
         const { id, documento, receita, certidoes, processos, acompanhando_desde, ultima } = pessoa;
         const nome = esc(personName(pessoa));
@@ -580,7 +562,8 @@ window.estudioAcervo = function ({
         } catch (e) {
             if (turn === epoch)
                 ($("#recent") || main).innerHTML =
-                    empty(e.message) + action("retry", "Tentar novamente");
+                    vazioEstudio({ icone: "falha", titulo: "Não Foi Possível Carregar", frase: e.message,
+                        botao: action("retry", "Tentar de Novo", "odBotao principal"), cartao: true });
         }
     }
     function renderMembers(c) {
@@ -649,8 +632,8 @@ window.estudioAcervo = function ({
         c.arquivado = r.arquivado;
         if (caseData !== c || activeRoute !== "resumo") return;
         resumo.desenhar();
-        $(".resumoMais summary").focus({ preventScroll: true });
-        if (!desfazendo) toast(arquivado ? "Caso arquivado" : "Caso desarquivado", () => arquivarCaso(!arquivado, c, true).catch((e) => toast(e.message)));
+        $(".rsmTopo summary").focus({ preventScroll: true });
+        if (!desfazendo) toast(arquivado ? "Caso arquivado" : "Caso desarquivado", { desfazer: () => arquivarCaso(!arquivado, c, true).catch((e) => toast(e.message, { estado: "falhou" })) });
     }
     function definirResponsavel() {
         const d = openPanel("responsavel"), c = caseData;
@@ -669,7 +652,7 @@ window.estudioAcervo = function ({
         d.el.classList.remove("drawer");
         gaveta.abrir({
             titulo: "Responsável", apoio: "Definir", selo: estudioModos.selo("users"), tamanho: "menor", corpo, pe: salvar,
-            origem: $(".resumoMais summary"),
+            origem: $(".rsmTopo summary"),
         });
         corpo.querySelector("[aria-pressed=true]")?.focus({ preventScroll: true });
     }
@@ -716,10 +699,10 @@ window.estudioAcervo = function ({
         });
     }
     function anotarConsulta(pessoaId, texto) {
-        if (!caseData.fichas.some(f => f.id === pessoaId)) return toast("A ficha não está mais neste caso.");
+        if (!caseData.fichas.some(f => f.id === pessoaId)) return toast("A ficha não está mais neste caso.", { estado: "falhou" });
         const nota = caseData.layout.nota || "";
         const nova = nota.includes(texto) ? nota : [nota, texto].filter(Boolean).join("\n\n");
-        if (nova.length > 10000) return toast("Falta espaço nas anotações do caso.");
+        if (nova.length > 10000) return toast("Falta espaço nas anotações do caso.", { estado: "falhou" });
         // O editor conserva a revisão do resumo e só grava quando a pessoa salvar.
         edit("note");
         $("#memo").value = nova;
@@ -802,7 +785,7 @@ window.estudioAcervo = function ({
             previa[0],
             `<div class="fees"><p>Localize matrículas que mencionam um CPF ou CNPJ no estado escolhido.</p>
  <div class="feegrid"><label>Estado<select id="uf">${estados}</select></label></div>
- <div class="amount"><span>Pesquisa Prévia ${esc(d.uf)}</span><b>${Number(valor) > 0 ? Number(valor).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "Sem referência"}</b></div>
+ <div class="amount"><span>Pesquisa Prévia ${esc(d.uf)}</span><b>${Number(valor) > 0 ? moedaEstudio.formatarReais(valor) : "Sem referência"}</b></div>
  <p>ONR / RI Digital. O valor final depende do cartório e do plano. Confira antes de confirmar.</p></div>`,
             action("close", "Fechar") + action("property", "Escolher Ficha", "primary"),
             drawings[0],
@@ -1072,7 +1055,6 @@ window.estudioAcervo = function ({
                 await arquivarCaso(name === "arquivar");
                 break;
             case "responsavel":
-                $(".resumoMais").open = false;
                 definirResponsavel();
                 break;
             case "salvarResponsavel":
@@ -1129,10 +1111,15 @@ window.estudioAcervo = function ({
         }
     }
     root.onclick = async (e) => {
-        const menu = $(".resumoMais[open], .pessoaCasos[open]");
+        const menu = $(".pessoaCasos[open]");
         if (menu && !menu.querySelector("div").contains(e.target) && !menu.querySelector("summary").contains(e.target)) menu.open = false;
         const propria = e.target.closest("[data-ficha-propria]");
         if (propria) return window.EstudioAlvos.abrir({ valor: propria.dataset.fichaPropria, origem: "alvo" });
+        if (e.target.closest("[data-limpar-filtros]")) {
+            $('#filters [data-act="peopleType:"]')?.click();
+            $("#search").focus();
+            return;
+        }
         if (e.target.closest("[data-limpar-busca]")) {
             const campo = $("#search");
             campo.value = "";
@@ -1174,7 +1161,7 @@ window.estudioAcervo = function ({
         } catch (err) {
             if (err.name === "AbortError" || !btn.isConnected) return;
             if (dialogState && (!d || d === dialogState)) $(".derr").textContent = err.message;
-            else if (!d) toast(err.message);
+            else if (!d) toast(err.message, { estado: "falhou" });
         } finally {
             btn.disabled = false;
         }

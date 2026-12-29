@@ -52,6 +52,8 @@ class FonteSemVeredito
         // certidão, ou não existe e o pedido volta como não localizado. Um badge
         // "Regular/Irregular" aqui inventaria um juízo que o cartório não emitiu.
         'certidao_obito',
+        // Ter ou ter tido cargo público não é irregularidade de ninguém, e o achado ainda é indício.
+        'pep_cgu',
         'participacao_societaria',
         // Cadastro em bureau (Quod): achar o cadastro é o produto, não irregularidade de ninguém.
         'cadastro_quod',

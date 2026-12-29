@@ -16,8 +16,7 @@ const escapeHtml = (v) =>
             })[c],
     );
 const esc = escapeHtml;
-const paths = {};
-const icon = (key) => window.iconeEstudio(key, paths);
+const icon = (key) => window.iconeEstudio(key);
 const { railOpen, setHeader } = window.navegacaoEstudio();
 
 // Datas e rótulos da carteira
@@ -41,7 +40,7 @@ function monthShift(s, n) {
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 const dayOf = (s) => weekdays[dateOf(s).getDay()];
 const mn = (s) => months[dateOf(s).getMonth()];
-const short = (s) => `${s.slice(-2)} ${mn(s).slice(0, 3)}`;
+const short = (s) => `${s.slice(-2)}/${s.slice(5, 7)}`;
 const fullDate = (s) => `${Number(s.slice(-2))} de ${mn(s)} de ${s.slice(0, 4)}`;
 const relative = (s) =>
     s === TODAY
@@ -50,9 +49,9 @@ const relative = (s) =>
           ? "Ontem"
           : s === shift(TODAY, 1)
             ? "Amanhã"
-            : short(s) + (s.slice(0, 4) !== TODAY.slice(0, 4) ? " " + s.slice(0, 4) : "");
+            : short(s) + (s.slice(0, 4) !== TODAY.slice(0, 4) ? "/" + s.slice(0, 4) : "");
 const cash = (n) =>
-    n == null ? "Não informado" : Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    n == null ? "Não informado" : moedaEstudio.formatarReais(n);
 const norm = (s) =>
     String(s)
         .normalize("NFD")
@@ -205,11 +204,7 @@ function showError(message) {
         error.textContent = message;
         error.scrollIntoView({ block: "nearest" });
     } else {
-        const target = $("#toast");
-        clearTimeout(toastTimer);
-        target.textContent = message;
-        target.hidden = false;
-        toastTimer = setTimeout(hideToast, 6500);
+        toast(message, { estado: "falhou" });
     }
 }
 const pending = new Set(), reads = new Map(), recentPages = new Map();
@@ -413,41 +408,6 @@ function loadSelection() {
 }
 
 // Navegação, filtros e componentes comuns
-Object.assign(paths, {
-    next: "M4 12h16m-7-7 7 7-7 7",
-    prev: "m15 6-6 6 6 6",
-    down: "m6 9 6 6 6-6",
-    up: "m6 15 6-6 6 6",
-    outward: "M6 18 18 6M7 6h11v11",
-    open: "M14 4h6v6m0-6L10 14M9 5H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-4",
-    inbox: "M3 13l3-9h12l3 9v7H3zM3 13h5l2 3h4l2-3h5",
-    map: "M10 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm11 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM10 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM10 7l5 4m-5 6 5-4",
-    hash: "M10 3 6 21M18 3l-4 18M4 8h17M3 16h17",
-    court: "m3 8 9-5 9 5H3Zm3 3v6m4-6v6m4-6v6m4-6v6M3 20h18",
-    book: "M12 6c-3-2-7-2-10-1v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1v14",
-    layers: "m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5",
-    settings: "M5 5h14v14H5zM8 9h8m-8 3h5m-5 3h6",
-    edit: "m14 5 5 5M3 21l1-6L16 3q1-1 2 0l3 3q1 1 0 2L9 20Z",
-    trash: "M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15m-8 4v7m4-7v7",
-    dotcheck: "M21 11v1a9 9 0 1 1-6-8m-7 7 4 4 9-10",
-    pause: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM10 9v6m4-6v6",
-    ended: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM8 12h8",
-    pinNote: "M9 4h9l-1 2-1 5 3 3H5l3-3 1-5-1-2h1ZM12 14v7",
-    info: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 11v5m0-9v.2",
-    agenda: "M3 5h18v16H3ZM7 3v4m10-4v4M3 10h18M7 14h1m3 0h1m3 0h1m-9 3h1m3 0h1",
-    rows: "M4 4h16v6H4zM4 14h16v6H4z",
-    sort: "M7 20V4m-4 4 4-4 4 4m6-4v16m-4-4 4 4 4-4",
-    print: "M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6zm10-2h1",
-    calc: "M5 2h14v20H5zM8 6h8m-8 5h1m3 0h1m3 0h.1M8 16h1m3 0h1m3 0h.1",
-    calendarPlus: "M4 5h16v16H4zM8 3v4m8-4v4M4 10h16m-8 3v5m-2.5-2.5h5",
-    undo: "M4 10h11a5 5 0 0 1 0 10h-4m-7-10 5-5m-5 5 5 5",
-    mute: "M3 3l18 18M9 4a6 6 0 0 1 9 5l1 5M6 8l-1 6-2 3h13m-6 3h4",
-    timeline:
-        "M6 8v8M9 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM9 19a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM13 5h8M13 19h8M13 12h5",
-    panelView: "M3 4h18v16H3zM14 4v16",
-    mailOpen: "M3 9l9-6 9 6v12H3zM3 9l9 6 9-6",
-    keyboard: "M2 6h20v13H2zM6 10h.1m4 0h.1m4 0h.1m4 0h.1M8 15h8",
-});
 const main = $("#content");
 const gavetaProcessos = EstudioGaveta.criar();
 const painelProcessos = gavetaProcessos.el;
@@ -464,8 +424,8 @@ const btn = (label, cmd, cls = "", ic = "") => {
 const ib = (ic, title, cmd, cls = "") =>
     `<button type="button" class="odBotao icone ib${cls && cls !== "secondary" ? " " + cls : ""}" aria-label="${esc(title)}" title="${esc(title)}" onclick="${esc(cmd)}">${i(ic)}</button>`;
 const chip = (s, color = "", ic = "") => `<span class="chip ${color}">${ic ? i(ic) : ""}${s}</span>`;
-const empty = (text, cmd = "", label = "", ic = "inbox") =>
-    `<div class="empt">${i(ic)}<span>${esc(text)}</span>${cmd ? btn(label, cmd, "textBtn") : ""}</div>`;
+const empty = (titulo, frase = "", { icone = "processos", acao = "", rotulo = "", cria = false } = {}) =>
+    vazioEstudio({ icone, titulo, frase, botao: acao && btn(rotulo, acao, cria ? "principal" : "") });
 const options = (list, value) =>
     list
         .map(
@@ -476,7 +436,7 @@ const options = (list, value) =>
 const select = (name, list, value, code = "", title = "") =>
     `<select name="${name}" aria-label="${esc(title || name)}" ${code ? `onchange="${esc(code)}"` : ""}>${options(list, value)}</select>`;
 const label = (text, element) => `<label>${text}${element}</label>`;
-const avatar = (type) => identidadeEstudio.avatar(type, "person");
+const avatar = (type, nome = "") => identidadeEstudio.tipo(type) ? identidadeEstudio.letras(nome, type) : "";
 const countLabel = (n) => `<span class="num">${n}</span>`;
 const statusChip = (c) =>
     chip(status(c), c.state === "on" ? "teal" : c.state === "paused" ? "amber" : "neutral");
@@ -503,8 +463,9 @@ document.addEventListener(
 );
 const formData = (f) => Object.fromEntries(new FormData(f).entries());
 const sub = (s, code) => `<button class="inline" onclick="${esc(code)}">${s}</button>`;
-const titleBar = (t, desc, actions = "") =>
-    `<div class="between pageTitle"><div><h1>${t}</h1>${desc ? `<p>${desc}</p>` : ""}</div>${actions ? `<div class="flex">${actions}</div>` : ""}</div>`;
+// O nome da página já está no topo. Aqui ficam só o resumo e as ações.
+const titleBar = (desc, actions = "") =>
+    `<div class="between pageTitle"><p>${desc}</p>${actions ? `<div class="flex">${actions}</div>` : ""}</div>`;
 const head = (t, action = "") => `<div class="between"><h2>${t}</h2>${action}</div>`;
 const box = (heading, html, cls = "") =>
     `<section class="surface pad stack ${cls}">${heading}${html}</section>`;
@@ -513,19 +474,12 @@ const menuBar = (items, active, code) =>
 const abas = (items, active, code, rotulo, cls = "") =>
     `<div class="odAbas${cls && " " + cls}" role="group" aria-label="${rotulo}">${items.map(([v, t]) =>
         `<button type="button" class="odAba" aria-pressed="${active === v}" onclick="${esc(code(v))}">${t}</button>`).join("")}</div>`;
-let toastTimer;
-function toast(text, undo = "") {
-    clearTimeout(toastTimer);
-    const el = $("#toast");
-    el.innerHTML =
-        i("check") +
-        `<span>${esc(text)}</span>` +
-        (undo ? btn("Desfazer", undo + ";hideToast()", "undo") : "");
-    el.hidden = false;
-    toastTimer = setTimeout(hideToast, undo ? 6800 : 3000);
-}
+const toast = window.avisoEstudio;
 function hideToast() {
-    $("#toast").hidden = true;
+    const aviso = $("#toast");
+    if (aviso.dataset.estado !== "feito") return;
+    if (aviso.matches(":popover-open")) aviso.hidePopover();
+    aviso.hidden = true;
 }
 // O formulário continua no corpo rolável. O botão do pé usa o vínculo nativo
 // com o formulário, inclusive para Enter, validação e campos obrigatórios.
@@ -629,17 +583,18 @@ async function copyText(value) {
         toast("Número copiado");
     } catch {
         window.EstudioAlvos.abrir({ tipo: "processo", valor: value, copiar: true });
+        toast("Não Foi Possível Copiar", { estado: "falhou" });
     }
 }
 const pages = {
-    home: "Visão geral",
+    home: "Visão Geral",
     inbox: "Movimentações",
     portfolio: "Processos",
     schedule: "Prazos",
     board: "Quadro",
-    search: "Buscar processos",
+    search: "Buscar Processos",
     sources: "OAB e Alertas",
-    case: "Trilha do processo",
+    case: "Trilha do Processo",
 };
 const tabs = { home: "panelView", inbox: "inbox", portfolio: "timeline", schedule: "agenda", board: "map" };
 let view = { key: "home", id: 0 },
@@ -700,7 +655,7 @@ function updateBar() {
         back: detail ? { label: previous && previous.key !== "home" ? viewLabel(previous) : "Processos", run: back } : parent,
         pageTitle: !main.querySelector("h1"),
         actions: view.key === "search" ? "" :
-            `<button type="button" class="odBotao principal" aria-label="Buscar processos" title="Buscar processos" onclick="openSearch()">${i("busca")}<span class="studioSearchLabel">Buscar<span class="studioWide"> processos</span></span></button>`,
+            `<button type="button" class="odBotao principal" aria-label="Buscar Processos" title="Buscar Processos" onclick="openSearch()">${i("busca")}<span class="studioSearchLabel">Buscar<span class="studioWide"> Processos</span></span></button>`,
     });
     sections.innerHTML = Object.entries(tabs).map(([chave, icone]) => `<button type="button" class="odAba"
         ${active === chave ? 'aria-current="page"' : ""} onclick="visit('${chave}')">
@@ -751,7 +706,7 @@ function loadResources(screen) {
     return Promise.all(requests);
 }
 const retryBlock = (error, action) =>
-    `<div class="inset errorBox" role="alert"><span>${esc(errorText(error))}</span> ${btn("Tentar novamente", action, "textBtn")}</div>`;
+    `<div class="inset errorBox" role="alert"><span>${esc(errorText(error))}</span> ${btn("Tentar de Novo", action, "textBtn")}</div>`;
 const capacities = { pageCases: 8, pageHome: 4, pageAgenda: 5, pageList: 7 };
 function paging(key, initial = 20) {
     const pagina = (view[key] || 0) + 1;
@@ -866,15 +821,11 @@ function acceptSection(data) {
 }
 let searchDelay;
 // Uma lista que voltou vazia reserva o lugar do aviso e da ação.
-function avisoPendente(acao = true) {
-    const { caixa, barra } = esProcessos;
-    return `<div class="empt" aria-hidden="true">${caixa(26)}<span>${barra(195)}</span>
-        ${acao ? `<button type="button" class="odLink" inert>${barra(86)}</button>` : ""}</div>`;
-}
+const avisoPendente = (acao = true, curta = false) => vazioEstudio.espera(acao, false, curta);
 // Com as linhas do título da última resposta, a reserva repete a linha do
 // compromisso: hora, título, processo e o círculo de concluir.
 function compromissosPendentes(n, linhas = null) {
-    if (!n) return avisoPendente();
+    if (!n) return avisoPendente(true, !!linhas);
     const { repetir, linha, caixa, barra } = esProcessos;
     if (linhas) return repetir(n, j => `<div class="dayTask compact" aria-hidden="true">
         <button type="button" class="taskTime" tabindex="-1">${barra(38)}</button>
@@ -1062,7 +1013,7 @@ async function completeTask(id, undo = false) {
     if (!(await api(pathOf(t.ci, "compromissos/" + id), { concluido: done }, "PATCH"))) return;
     t.done = done;
     refresh();
-    toast(t.done ? "Compromisso concluído" : "Compromisso reaberto", undo ? "" : `completeTask(${id},true)`);
+    toast(t.done ? "Compromisso concluído" : "Compromisso reaberto", { desfazer: undo ? undefined : () => completeTask(id, true) });
 }
 async function moveTask(id, d, undo = false) {
     const t = taskBy(id);
@@ -1071,7 +1022,7 @@ async function moveTask(id, d, undo = false) {
     if (!(await api(pathOf(t.ci, "compromissos/" + id), { data: d }, "PATCH"))) return;
     t.date = d;
     changeDay(d);
-    toast("Compromisso remarcado", undo ? "" : `moveTask(${id},'${prev}',true)`);
+    toast("Compromisso remarcado", { desfazer: undo ? undefined : () => moveTask(id, prev, true) });
 }
 async function saveTask(form, id, event) {
     const f = formData(form),
@@ -1111,8 +1062,8 @@ async function saveTask(form, id, event) {
             pageAgenda: 0,
         });
     refresh();
-    toast((t ? "Atualizado" : "Agendado") + ", " + short(values.date) + " às " + values.time);
-    $("#toast").innerHTML += btn("Ver", `taskCard(${result.id})`, "undo");
+    toast((t ? "Atualizado" : "Agendado") + ", " + short(values.date) + " às " + values.time,
+        { acao: { rotulo: "Ver", executar: () => taskCard(result.id) } });
 }
 const tituloOrigem = (t) => t.kind === 0 ? "Início de Prazo" : "Audiência";
 const tituloCompromisso = (t) => t.auto ? tituloOrigem(t) : categories[t.kind];
@@ -1139,7 +1090,7 @@ function dayTask(t, { shortTitle = false, showDate = false, compact = false } = 
     return `<div class="dayTask ${t.done ? "finished" : ""} ${compact ? "compact" : ""}">
  <button class="taskTime" onclick="taskCard(${t.id})">${showDate ? `<small>${relative(t.date)}</small>` : ""}${t.time || "Sem hora"}</button>
  <button class="taskName cat${t.kind}" onclick="taskCard(${t.id})"><b>${esc(t.title)}</b>${!shortTitle ? `<small>${esc(c.caption)}</small>` : `<small>${categories[t.kind]}, ${esc(people[t.owner])}</small>`}${overdue ? chip("Em atraso", "orange") : ""}</button>
- ${t.auto ? ib("info", "Data do tribunal", `taskCard(${t.id})`, "complete") : ib(t.done ? "dotcheck" : "check", t.done ? "Reabrir compromisso" : "Concluir compromisso", `completeTask(${t.id})`, "complete")}</div>`;
+ ${t.auto ? ib("info", "Data do Tribunal", `taskCard(${t.id})`, "complete") : ib(t.done ? "dotcheck" : "check", t.done ? "Reabrir compromisso" : "Concluir compromisso", `completeTask(${t.id})`, "complete")}</div>`;
 }
 // O Ato de Origem abre no lugar do compromisso. A folha do documento vem
 // com a Trilha, e o esqueleto só é desenhado com ela já carregada.
@@ -1170,7 +1121,7 @@ function compromissoHtml(t) {
     const origem = "Ato de Origem" + (t.event == null ? "" : ", " + records[t.event].title);
     return `<div class="stack gap8">${chip(quando, kindColor[t.kind], kindIcon[t.kind])}<h2 class="large wraptext">${esc(t.title)}</h2><p>${esc(`${cap(dayOf(t.date))}, ${fullDate(t.date)} às ${t.time}`)}</p></div>
  <div class="inset stack gap8"><div class="between"><b>${esc(c.caption)}</b>${btn("Abrir Trilha", `showCase(${t.ci})`, "textBtn", "timeline")}</div><small>${esc(c.cnj)}</small>${t.ref ? btn(esc(origem), `openTaskEvent(${id})`, "textBtn", "doc") : ""}</div>
- <div class="flex">${avatar("PF")}<div><small>Responsável</small>${esc(people[t.owner])}</div></div>
+ <div class="flex">${avatar("PF", people[t.owner])}<div><small>Responsável</small>${esc(people[t.owner])}</div></div>
  ${t.details ? `<p class="pre">${esc(t.details)}</p>` : ""}
  <footer>${btn("Editar ou Remarcar", `editTask(${id})`, "secondary", "edit")}${btn(t.done ? "Reabrir" : "Concluir", `completeTask(${id})`, "grande bp", t.done ? "undo" : "check")}</footer>`;
 }
@@ -1234,12 +1185,8 @@ function editTask(id = null, ci = null, event = null, day = null) {
     if (!payload.total)
         return pop(
             "Novo Compromisso",
-            empty(
-                "Adicione um processo à carteira para vincular um compromisso.",
-                "openSearch()",
-                "Buscar Processos",
-                "busca",
-            ),
+            empty("Nenhum Processo na Carteira", "Adicione um processo para vincular um compromisso.",
+                { acao: "openSearch()", rotulo: "Buscar Processos", cria: true }),
             "comecar",
         );
     const fixed = t?.ci ?? ci;
@@ -1288,7 +1235,7 @@ function caseOptions(root, initial, folder = null) {
             quantidade = items.length;
             choices.innerHTML = items.map((c) =>
                 `<label class="checkline"><input type="checkbox" name="case" value="${c.id}" ${chosen.has(c.id) ? "checked" : ""}><span>${esc(c.caption)}<small>${esc(folderNames(c))}</small></span></label>`
-            ).join("") || empty(search?.value ? "Nenhum processo encontrado." : "Todos os processos já estão nesta pasta.");
+            ).join("") || (search?.value ? empty("Nenhum Processo Encontrado", "", { icone: "busca" }) : empty("Todos os Processos Já Estão Nesta Pasta"));
             button.disabled = !chosen.size;
         } else {
             const select = form.elements.ci;
@@ -1307,7 +1254,7 @@ function caseOptions(root, initial, folder = null) {
         await esProcessos.aguardar(root, read("/carteira", params), {
             nome: "Processos", atual: () => painelProcessos.open && current === turn,
             desenhar() {
-                if (choices) choices.innerHTML = !quantidade ? avisoPendente(false) : repetir(quantidade, () =>
+                if (choices) choices.innerHTML = !quantidade ? avisoPendente(false, true) : repetir(quantidade, () =>
                     linha(caixa(16, 16, 4) + `<span class="es-texto">${barra("70%")}${barra(84, 9)}</span>`, "es-escolha"));
             },
             pronto(data) {
@@ -1355,16 +1302,16 @@ const numPendente = (texto) => `<span class="num">${esProcessos.barra(String(tex
 function focusCard(espera = false) {
     const t = taskRows(overview.next)[0];
     if (!payload.total)
-        return `<div class="focusTask">${agendaArtwork()}<div class="stack"><h2>Comece sua carteira</h2><p>Encontre um processo ou acompanhe uma inscrição da OAB.</p><div class="flex">${btn("Buscar processos", "openSearch()", "onNavy", "busca")}${btn("Cadastrar OAB", "sourceEditor()", "bareNavy")}</div></div></div>`;
+        return `<div class="focusTask">${agendaArtwork()}<div class="stack"><h2>Comece sua carteira</h2><p>Encontre um processo ou acompanhe uma inscrição da OAB.</p><div class="flex">${btn("Buscar Processos", "openSearch()", "onNavy", "busca")}${btn("Cadastrar OAB", "sourceEditor()", "bareNavy")}</div></div></div>`;
     if (!t)
-        return `<div class="focusTask">${agendaArtwork()}<div class="stack"><h2>Agenda em dia</h2><p>Nenhum compromisso em aberto.</p>${btn("Novo compromisso", "editTask()", "onNavy", "plus")}</div></div>`;
+        return `<div class="focusTask">${agendaArtwork()}<div class="stack"><h2>Agenda em dia</h2><p>Nenhum compromisso em aberto.</p>${btn("Novo Compromisso", "editTask()", "onNavy", "plus")}</div></div>`;
     const c = cases[t.ci],
         deadline = t.kind === 0;
     if (espera) {
         const { barra } = esProcessos, [titulo, texto] = formaInicio.foco;
         return `<section class="focusTask">${agendaArtwork()}<div class="stack"><div class="priority">${i("clock")}<span>${barra(146)}</span></div>
  <div><h2>${linhasPendentes(titulo, Math.min(t.title.length, 46) * 0.55 + "em")}</h2><p>${linhasPendentes(texto, "58%")}</p></div>
- <div class="flex">${btn(barra(deadline ? 92 : 112), "", "onNavy")}${btn("Abrir trilha " + i("outward"), "", "bareNavy")}</div></div></section>`;
+ <div class="flex">${btn(barra(deadline ? 92 : 112), "", "onNavy")}${btn("Abrir Trilha " + i("outward"), "", "bareNavy")}</div></div></section>`;
     }
     const hint =
         t.date < TODAY
@@ -1374,7 +1321,7 @@ function focusCard(espera = false) {
               : "Próximo compromisso, " + relative(t.date).toLowerCase();
     return `<section class="focusTask">${agendaArtwork()}<div class="stack"><div class="priority">${i("clock")}${hint}${t.time ? " às " + t.time : ""}</div>
  <div><h2>${esc(t.title)}</h2><p>${esc(c.caption)}, ${esc(c.court)}, ${esc(c.type)}</p></div>
- <div class="flex">${btn(deadline ? "Revisar prazo" : "Ver compromisso", `taskCard(${t.id})`, "onNavy")}${btn("Abrir trilha " + i("outward"), `showCase(${c.id})`, "bareNavy")}</div></div></section>`;
+ <div class="flex">${btn(deadline ? "Revisar Prazo" : "Ver Compromisso", `taskCard(${t.id})`, "onNavy")}${btn("Abrir Trilha " + i("outward"), `showCase(${c.id})`, "bareNavy")}</div></div></section>`;
 }
 function eventIcon(e) {
     if (e.title.includes("Audiência")) return ico("calendar");
@@ -1382,7 +1329,7 @@ function eventIcon(e) {
     return e.source === "DJEN" ? ico("mailOpen") : ico("doc");
 }
 function noticiasPendentes(n) {
-    if (!n) return avisoPendente(false);
+    if (!n) return avisoPendente(false, true);
     const { barra, repetir } = esProcessos;
     return repetir(n, (j) => {
         const [titulo, texto] = formaInicio.noticias[j] || [];
@@ -1395,7 +1342,7 @@ function todaysNews(espera = false) {
     const newOnes = unreadCount() > 0;
     const rows = payload.feed.items.map((row) => records[idFor(row.process, row.ref)]).filter(Boolean);
     const contagem = !newOnes ? "" : espera ? numPendente(unreadCount()) : countLabel(unreadCount());
-    return `<section class="surface briefing"><div class="between insetHead"><h2>${newOnes ? "Para ler" : "Últimas movimentações"} ${contagem}</h2>${btn("Ver todas " + i("next"), "openInbox()", "textBtn")}</div>
+    return `<section class="surface briefing"><div class="between insetHead"><h2>${newOnes ? "Para ler" : "Últimas movimentações"} ${contagem}</h2>${btn("Ver Todas " + i("next"), "openInbox()", "textBtn")}</div>
  ${
      espera ? noticiasPendentes(Math.min(5, rows.length)) : rows
          .slice(0, 5)
@@ -1404,7 +1351,7 @@ function todaysNews(espera = false) {
  <span class="grow"><b>${esc(e.title)}</b><small>${esc(cases[e.ci].caption)}, ${esc(e.source)}</small></span>
  <span class="briefTime">${relative(e.date)}</span>${i("arrow")}</button>`,
          )
-         .join("") || empty("Nenhum ato disponível.")
+         .join("") || empty("Nenhum Ato Ainda")
  }</section>`;
 }
 // Na espera, os pontos de cada dia são dado e ficam de fora.
@@ -1432,11 +1379,11 @@ function briefAgenda(espera = false) {
     // A paginação curta da agenda reserva o lugar das setas.
     const paginas = espera && overview.total > visiveis ? esProcessos.caixa(smallScreen.matches ? 104 : 96, smallScreen.matches ? 40 : 30) : "";
     return `<section class="surface pad stack dayPeek">
- ${head("Agenda", ib("plus", "Novo compromisso", `editTask(null,null,null,'${day}')`, "secondary"))}
+ ${head("Agenda", ib("plus", "Novo Compromisso", `editTask(null,null,null,'${day}')`, "secondary"))}
  ${weekStrip(day, "pickBriefDay", espera)}
  <div class="between"><b>${relative(day)}, ${short(day)}</b><div class="pageControls" id="dayPager">${paginas}</div></div>
- <div class="dailyList">${espera ? compromissosPendentes(visiveis, formaInicio.compromissos) : ts.map((t) => dayTask(t, { compact: true })).join("") || empty("Dia livre.", "editTask(null,null,null,'" + day + "')", "Adicionar compromisso", "calendar")}</div>
- ${btn("Abrir agenda " + i("next"), `showDay('${day}')`, "textBtn wide")}</section>`;
+ <div class="dailyList">${espera ? compromissosPendentes(visiveis, formaInicio.compromissos) : ts.map((t) => dayTask(t, { compact: true })).join("") || empty("Dia Livre", "", { icone: "tarefa", acao: "editTask(null,null,null,'" + day + "')", rotulo: "Novo Compromisso" })}</div>
+ ${btn("Abrir Agenda " + i("next"), `showDay('${day}')`, "textBtn wide")}</section>`;
 }
 function pendingOAB(espera = false) {
     const c = cases[payload.highlight?.process];
@@ -1444,11 +1391,11 @@ function pendingOAB(espera = false) {
     const [titulo, texto] = formaInicio.destaque;
     if (!c || !payload.highlight.name)
         return box(
-            head("Seus favoritos", btn("Ver carteira", "visit('portfolio')", "textBtn")),
-            !c ? (espera ? avisoPendente(false) : empty("Nenhum favorito."))
+            head("Seus Favoritos", btn("Ver Carteira", "visit('portfolio')", "textBtn")),
+            !c ? (espera ? avisoPendente(false, true) : empty("Nenhum Favorito"))
                 : btn(`<span>${espera ? linhasPendentes(titulo, Math.min(c.caption.length, 40) * 0.5 + "em") : esc(c.caption)}</span>`, `showCase(${c.id})`, "summaryLink", "star"),
         );
-    return `<section class="surface pad stack gap12">${head("Encontrado pela OAB", oabMark())}<div><h3>${espera ? linhasPendentes(titulo, "68%") : esc(c.caption)}</h3><small>${espera ? linhasPendentes(texto, "44%") : esc(payload.highlight.name) + ", " + esc(c.court)}</small></div><p>Acompanhamento individual do tribunal desativado.</p><div class="flex">${btn("Ver processo", `showCase(${c.id})`, "textBtn", "timeline")}${btn("Monitorar", `toggleWatch(${c.id})`, "secondary", "bell")}</div></section>`;
+    return `<section class="surface pad stack gap12">${head("Encontrado pela OAB", oabMark())}<div><h3>${espera ? linhasPendentes(titulo, "68%") : esc(c.caption)}</h3><small>${espera ? linhasPendentes(texto, "44%") : esc(payload.highlight.name) + ", " + esc(c.court)}</small></div><p>Acompanhamento individual do tribunal desativado.</p><div class="flex">${btn("Ver Processo", `showCase(${c.id})`, "textBtn", "timeline")}${btn("Monitorar", `toggleWatch(${c.id})`, "secondary", "bell")}</div></section>`;
 }
 function homeView(espera = false) {
     const n = payload.agenda.days[TODAY]?.open || 0;
@@ -1461,7 +1408,7 @@ function homeView(espera = false) {
     const summary = espera ? frase && linhasPendentes(formaInicio.resumo, Math.min(frase.length * 0.5, 40) + "em") : partes.map(([texto, cmd]) => sub(texto, cmd)).join(", ");
     const total = payload.total.toLocaleString("pt-BR");
     return `<div class="stack roomy overview"><div class="between greeting"><div>${summary ? `<p>${summary}</p>` : ""}</div>
- ${btn("Minha carteira " + (espera ? numPendente(total) : countLabel(total)), "visit('portfolio')", "secondary", "folder")}</div>
+ ${btn("Minha Carteira " + (espera ? numPendente(total) : countLabel(total)), "visit('portfolio')", "secondary", "folder")}</div>
  <div class="homeGrid"><div class="heroSlot">${focusCard(espera)}</div><div class="newsSlot">${todaysNews(espera)}</div><div class="diarySlot">${briefAgenda(espera)}</div><div class="oabSlot">${pendingOAB(espera)}</div></div></div>`;
 }
 // As linhas de Para ler que cabem na caixa, iguais na espera e com os dados.

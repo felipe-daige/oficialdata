@@ -95,12 +95,9 @@
                 </article>
             @endforeach
         </div>
-        <div class="panel monVazio" @if($avisos->isNotEmpty()) hidden @endif>
-            <span class="ico" data-icon="check"></span>
-            <div><b>Nada Novo por Enquanto</b>
-                <small>{{ $proxima ? 'Próxima Verificação em '.$proxima : 'Nenhuma Verificação Agendada' }}</small>
-            </div>
-        </div>
+        <od-vazio class="odVazio cartao" id="monSemAvisos" data-icone="localizar" data-titulo="Nada Novo por Enquanto"
+            data-frase="{{ $proxima ? 'Próxima Verificação em '.$proxima : 'Nenhuma Verificação Agendada' }}"
+            @if($avisos->isNotEmpty()) hidden @endif></od-vazio>
         <span id="monConfirmacao" class="monLeitor" role="status"></span>
     </section>
 
@@ -153,7 +150,14 @@
             </div>
             @include('autenticado.investigacao._detalhes-monitoramento')
         @endforeach
-        <div class="empty" @if($fichas->isNotEmpty()) hidden @endif>Nenhum monitoramento encontrado.</div>
+        <od-vazio class="odVazio" id="monSemFichas" data-icone="localizar" data-titulo="Nenhum Monitoramento Ainda"
+            data-frase="Escolha uma pessoa ou empresa para acompanhar." @if($fichas->isNotEmpty()) hidden @endif>
+            <button type="button" class="odBotao principal" data-mon-novo>Acompanhar Pessoa ou Empresa</button>
+        </od-vazio>
+        <od-vazio class="odVazio" id="monSemResultado" data-icone="busca" data-titulo="Nenhum Monitoramento Encontrado"
+            data-frase="Tente outro nome ou situação." hidden>
+            <button type="button" class="odBotao" data-mon-limpar>Limpar Filtros</button>
+        </od-vazio>
     </div>
     <div class="bottom">
         <a href="{{ route('app.monitoramento.historico') }}"><span data-icon="clock"></span>Histórico</a>

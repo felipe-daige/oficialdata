@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-24
+atualizado: 2026-12-28
 owner: OficialData
 tags: [provedor, evidencias, cgu]
 ---
@@ -48,3 +48,9 @@ APIKey usada apenas no header sobre HTTPS, sem seguir redirects; ausente ou URL 
 24/12/2026 | Beneficiário público de Quixeramobim (CE), referência abril/2024. Cinco GETs gratuitos, custo total R$ 0,00. Duas listagens municipais na página 1 retornaram 15 registros cada. Duas leituras por NIS na página 1 retornaram um pagamento de R$ 1.200,00 e a página 2 retornou lista vazia. Fixture anonimizada em `tests/Fixtures/Consultas/portal-transparencia/garantia-safra.json`. Prova por CPF pendente. Fonte fechada.
 
 24/12/2026 (produção, depois do deploy de 1ba9ecf96) | Mesmo beneficiário público de Quixeramobim (CE): 1 GET da listagem municipal (abril/2024, 15 itens) + 1 GET por NIS pelo `PortalTransparenciaProvider` da fonte `garantia_safra`. `sucesso`, `billable` falso, bloco SUCESSO com 1 pagamento de R$ 1.200,00 (2024-04), relação completa. Custo R$ 0,00. Fonte aberta em seguida.
+
+## PEP, lista mensal
+
+28/12/2026 | Zip real da competência 10/2026, já baixado, carregado pelo importador num schema descartável do banco de teste da worktree: 133.773 linhas, 2,4 MB, 15 s, tabela de 62 MB. Custo R$ 0,00. Nenhuma execução em produção, nem smoke de consulta. Fonte fechada.
+
+29/12/2026 | Carga da competência 10/2026 em produção por `listas:sync`: 133.773 linhas. Custo R$ 0,00. Fonte fechada.

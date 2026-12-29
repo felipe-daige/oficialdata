@@ -14,54 +14,18 @@ window.estudioAbasCaso = function (id, atual) {
 };
 
 window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consultas }) {
-    const P = {
-        alfinete: "M20 10c0 5-8 12-8 12s-8-7-8-12a8 8 0 0 1 16 0Z M12 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z",
-        casa: "M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z",
-        cadeado: "M5 11h14v10H5Z M8 11V7a4 4 0 0 1 8 0v4",
-        dinheiro: "M2 6h20v12H2Z M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z M6 12h.01 M18 12h.01",
-        documento: "M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z M14 3v6h6 M8 13h8 M8 17h5",
-        balanca: "M12 3v18 M7 21h10 M4 7h16 M7 7l-3 7a3 3 0 0 0 6 0Z M17 7l-3 7a3 3 0 0 0 6 0Z",
-        pessoas: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z M22 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75",
-        porcento: "M19 5L5 19 M7 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z M17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z",
-        certificado: "M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z M14 3v6h6 M9 15l2 2 4-4",
-        mapa: "M3 20h18 M4 20c2-4 4-6 8-6s6 2 8 6 M12 14V9 M12 9c0-3 2-5 5-5 0 3-2 5-5 5Z",
-        carro: "M5 17h14 M3 13l2-6a2 2 0 0 1 2-1h10a2 2 0 0 1 2 1l2 6v4H3Z M7 13h.01 M17 13h.01",
-        banco: "M3 21h18 M5 21V10 M19 21V10 M9 21V10 M15 21V10 M2 10l10-6 10 6Z",
-        predio: "M3 21h18M5 21V3h10v18m0-12h4v12M8 7h1m2 0h1M8 11h1m2 0h1M8 15h1m2 0h1",
-        chave: "M14 10a5 5 0 1 0-4 4.9V22h3v-2h2v-3h-2v-2.1A5 5 0 0 0 14 10Z M9 9h.01",
-        cartao: "M2 5h20v14H2Z M2 10h20 M6 15h4",
-        relogio: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z M12 6v6l4 2",
-        alerta: "M12 3 2 21h20Z M12 10v5 M12 18h.01",
-        escudo: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z",
-        carteira: "M19 7V5a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3v3a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2V6",
-        busca: "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16Z M21 21l-4.3-4.3",
-        bandeira: "M4 22V4 M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1",
-        pasta: "M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9l-.8-1.2A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z",
-        link: "M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7 M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7",
-        lapis: "M12 20h9 M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z",
-        alvo: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z M12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12Z M12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z",
-        lampada: "M9 18h6 M10 22h4 M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2Z",
-        calendario: "M3 4h18v18H3Z M16 2v4 M8 2v4 M3 10h18",
-        ampulheta: "M5 22h14 M5 2h14 M17 22v-4.2a2 2 0 0 0-.6-1.4L12 12l-4.4 4.4a2 2 0 0 0-.6 1.4V22 M7 2v4.2a2 2 0 0 0 .6 1.4L12 12l4.4-4.4a2 2 0 0 0 .6-1.4V2",
-        seta: "M9 18l6-6-6-6",
-        mais: "M12 5v14 M5 12h14",
-    };
-    const ico = (nome) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${P[nome] || P.documento}"/></svg>`;
+    const ico = nome => window.iconeEstudio(nome === "alerta" ? "atencao" : nome);
     const MOTIVOS = {
         "Cobrança de Dívida": ["carteira", "as perguntas da cobrança, sempre sobre o devedor"],
         "Localizar Parte de Processo": ["alfinete", "as perguntas para achar a parte"],
         "Análise de Risco": ["escudo", "as perguntas da análise de risco"],
     };
-    const celular = matchMedia("(max-width: 720px)");
+    const celular = matchMedia("(max-width: 760px)");
     let area = null, aberto = {};
 
-    const reais = (centavos) =>
-        (centavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }).replace(/\u00a0/g, " ");
-    const ligacoes = new Set(["de", "da", "do", "das", "dos", "e"]);
-    const iniciais = (nome) => String(nome || "").trim().split(/\s+/).filter((p) => !ligacoes.has(p.toLowerCase()))
-        .filter((p, i, todas) => i === 0 || i === todas.length - 1).map((p) => p[0]).join("").toUpperCase();
-    const avatar = (nome, pj = false) =>
-        `<span class="rsmAvatar"${pj ? ' data-pj' : ""} aria-hidden="true">${esc(iniciais(nome))}</span>`;
+    const { formatarCentavos, semQuebra } = moedaEstudio;
+    const { iniciais, letras } = identidadeEstudio;
+    const avatar = (nome, pj = false, classe = "") => letras(nome, pj ? "PJ" : "PF", classe);
     const primeiroNome = (nome) => tituloEstudio(String(nome || "").trim().split(/\s+/)[0]);
     // Do ano corrente basta o dia e o mês, como no desenho ("Quod, 19/12").
     const anoAtual = String(new Date().getFullYear());
@@ -70,6 +34,7 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
     const quantos = (n, um, varios) => n + " " + (n === 1 ? um : varios);
 
     function selo(texto, tom, titulo = texto) {
+        if (texto === "Sem Resposta") return seloResultado({ estado: "nao", texto });
         return `<span class="rsmSelo" data-tom="${esc(tom || "neutro")}" title="${esc(titulo)}">${esc(texto)}</span>`;
     }
 
@@ -96,7 +61,7 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
     function verProva(c, prova, voltar, provas = c.leitura.provas) {
         const [id, fonte] = String(prova).split(":");
         const dono = provas?.[id];
-        if (!dono?.lote) return toast("Este resultado não está mais disponível.");
+        if (!dono?.lote) return toast("Este resultado não está mais disponível.", { estado: "falhou" });
         consultas.consultarPessoa({
             pessoaId: fichaDe(c, dono.documento)?.id, casoId: c.id, fonte, voltar,
             resultado: "/app/consulta/lote/" + Number(dono.lote) + "?fonte=" + encodeURIComponent(fonte),
@@ -288,14 +253,13 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
     function topo(c) {
         const dossie = document.body.dataset.dossie === "1"
             ? `<a class="odBotao rsmDossie" href="/app/investigacao/${Number(c.id)}/dossie">${ico("documento")}Gerar Dossiê em PDF</a>` : "";
-        const item = (acao, rotulo, simbolo, extra = "") =>
-            `<button type="button" data-act="${acao}" ${extra}>${icon(simbolo)}${rotulo}</button>`;
         return `<div class="rsmTopo">${window.estudioAbasCaso(c.id, "resumo")}<div class="rsmTopoAcoes">${dossie}
-            <details class="resumoMais"><summary aria-label="Mais Ações">${icon("more")}</summary><div>
-            ${dossie ? `<a class="rsmSoCelular" href="/app/investigacao/${Number(c.id)}/dossie">${icon("report")}Gerar Dossiê em PDF</a>` : ""}
-            ${c.membros ? item("responsavel", "Definir Responsável", "users", 'aria-haspopup="dialog"') : ""}
-            ${item(c.arquivado ? "desarquivar" : "arquivar", c.arquivado ? "Desarquivar Caso" : "Arquivar Caso", "arquivo")}
-            </div></details></div></div>`;
+            ${acoesEstudio.montar(tituloEstudio(c.nome), [
+                dossie && { classe: "rsmSoCelular", href: `/app/investigacao/${Number(c.id)}/dossie`, icone: "report", titulo: "Gerar Dossiê em PDF", apoio: "Arquivo para salvar ou enviar" },
+                c.membros && { acao: "responsavel", icone: "users", titulo: "Definir Responsável", apoio: "Escolher quem cuida do caso" },
+                c.arquivado ? { acao: "desarquivar", icone: "arquivo", titulo: "Desarquivar Caso", apoio: "Voltar para a lista de casos" }
+                    : { acao: "arquivar", icone: "arquivo", titulo: "Arquivar Caso", apoio: "Sai da lista, nada é apagado" },
+            ])}</div></div>`;
     }
 
     function ultimaConsulta(l) {
@@ -311,7 +275,7 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
         const motivo = l ? (l.motivo === "Outro Motivo" && l.motivo_livre ? l.motivo_livre : l.motivo) : "";
         const meta = [
             motivo && `<span>${ico(MOTIVOS[l.motivo]?.[0] || "documento")}${esc(tituloEstudio(motivo))}</span>`,
-            c.responsavel && `<span>${avatar(c.responsavel.nome)}${esc(tituloEstudio(c.responsavel.nome))}, responsável</span>`,
+            c.responsavel && `<span>${avatar(c.responsavel.nome, false, "mini")}${esc(tituloEstudio(c.responsavel.nome))}, responsável</span>`,
             l && `<span>${ico("relogio")}${esc(ultimaConsulta(l))}</span>`,
             c.arquivado ? selo("Arquivado", "neutro") : c.layout.situacao === "concluido" ? selo("Concluído", "ok") : "",
         ].filter(Boolean).join("");
@@ -351,20 +315,20 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
     function numero(n, i) {
         const editar = n.acao === "valor_divida";
         const rotuloAcao = n.valor === "Informar" ? "Informar" : "Editar";
-        const valorCompleto = n.valor_completo ?? n.valor;
+        const valorCompleto = semQuebra(n.valor_completo ?? n.valor ?? "");
         const apoio = editar ? (n.valor === "Informar" ? "" : "Editar") : n.apoio || "";
         return `<div class="odCartao rsmNumero" data-tom="${esc(n.tom)}" title="${esc(junte(n.rotulo, valorCompleto, n.apoio))}">
             <dt>${esc(n.rotulo)}</dt>
-            <dd class="rsmValor">${esc(n.valor)}</dd>
+            <dd class="rsmValor">${esc(semQuebra(n.valor ?? ""))}</dd>
             <dd class="rsmNumeroApoio"><span>${esc(apoio)}</span>
                 <button type="button" class="rsmNumeroAcao" data-rsm="${editar ? "valor" : "numero"}" data-numero="${i}"
                     aria-label="${esc(editar ? rotuloAcao + " " + n.rotulo : junte(n.rotulo, valorCompleto))}"></button></dd></div>`;
     }
 
     function formValor(l) {
-        const atual = l.valor_divida ? reais(l.valor_divida.centavos) : "";
+        const atual = l.valor_divida ? formatarCentavos(l.valor_divida.centavos) : "";
         return `<form class="rsmValorForm" data-rsm-form="valor">
-            <input id="rsmValorCampo" inputmode="numeric" autocomplete="off" aria-label="Dívida a Recuperar" placeholder="R$ 0,00" value="${esc(atual)}">
+            <input id="rsmValorCampo" inputmode="numeric" autocomplete="off" aria-label="Dívida a Recuperar" placeholder="R$&nbsp;0,00" value="${esc(atual)}">
             <button type="submit" class="odBotao principal">Salvar</button>
             <button type="button" class="odLink" data-rsm="valorCancelar">Cancelar</button>
             <span class="rsmErro" role="alert"></span></form>`;
@@ -564,7 +528,7 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
             const meta = metaRegistro(q, estados);
             return { classe: "rsmRastroItem", tag: "button",
                 atributos: ` data-rsm="registro" data-registro="${i}" data-tipo="${esc(q.tipo)}" aria-haspopup="dialog"`,
-                simbolo: `<span class="rsmIco">${icon(iconeRastro[q.tipo], P)}</span>`,
+                simbolo: `<span class="rsmIco">${icon(iconeRastro[q.tipo])}</span>`,
                 rotulo: esc(q.titulo_curto ?? tituloRegistro(q)), fonteNoRotulo: q.tipo === "consulta",
                 detalhe: esc(q.detalhe_curto ?? detalheRegistro(q)), meta: esc(meta), metaReticencias: false, selos: selosDaLinha(estados),
                 titulo: junte(tituloRegistro(q), detalheRegistro(q), q.quando, q.quem && "por " + q.quem, nomesDosEstados(estados)) };
@@ -671,7 +635,7 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
         destino.innerHTML = `${topo({ id })}<article class="rsm rsmAbertura">
             <header class="rsmCab"><div class="rsmCabTopo"><div class="rsmIdent"><span class="rsmPasta">${ico("pasta")}</span>
                 <div class="rsmIdentTexto"><h1>${barra("9em")}</h1><div class="rsmMeta">${barra(148)}${barra(176)}</div></div></div></div>
-                <dl class="rsmFichas">${repetir(2, () => `<div><dt>${barra(72)}</dt><dd>${caixa(32, 32, 16)}<span class="rsmQuem">${barra(168)}</span></dd></div>`)}</dl>
+                <dl class="rsmFichas">${repetir(2, () => `<div><dt>${barra(72)}</dt><dd>${caixa(40, 40, 20)}<span class="rsmQuem">${barra(168)}</span></dd></div>`)}</dl>
             </header>
             <section class="rsmConclusao"><div class="rsmConclusaoCab"><span class="rsmIco">${ico("alvo")}</span><h2>${barra("11em")}</h2></div>
                 <dl class="rsmNumeros">${repetir(4, () => `<div class="rsmNumero"><dt>${barra("70%")}</dt><dd class="rsmValor">${barra("50%")}</dd><dd class="rsmNumeroApoio">${barra("84%")}</dd></div>`)}</dl>
@@ -698,16 +662,10 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
         area.oninput = (e) => {
             if (e.target.id !== "rsmValorCampo") return;
             const digitos = e.target.value.replace(/\D/g, "").replace(/^0+/, "").slice(0, 12);
-            e.target.value = digitos ? reais(Number(digitos)) : "";
+            e.target.value = digitos ? formatarCentavos(Number(digitos)) : "";
         };
         area.onkeydown = (e) => {
             if (e.key === "Escape" && e.target.id === "rsmValorCampo") fecharValor();
-        };
-        const menu = area.querySelector(".resumoMais");
-        menu.onkeydown = (e) => {
-            if (e.key !== "Escape" || !menu.open) return;
-            menu.open = false;
-            menu.querySelector("summary").focus();
         };
         membros(c);
     }
@@ -747,7 +705,7 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
             const l = c.leitura;
             l.valor_divida = r.valor_divida;
             const n = l.conclusao.numeros.find((x) => x.acao === "valor_divida");
-            if (n) n.valor = r.valor_divida ? reais(r.valor_divida.centavos) : "Informar";
+            if (n) n.valor = r.valor_divida ? formatarCentavos(r.valor_divida.centavos) : "Informar";
             if (montado() === c) fecharValor();
         } catch (err) {
             form.inert = false;
@@ -770,10 +728,10 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
         };
         try {
             await gravar("");
-            toast("Próxima ação feita", () => gravar(tarefa).catch((err) => toast(err.message)));
+            toast("Próxima ação feita", { desfazer: () => gravar(tarefa).catch((err) => toast(err.message, { estado: "falhou" })) });
         } catch (err) {
             botao.disabled = false;
-            toast(err.message);
+            toast(err.message, { estado: "falhou" });
         }
     }
 
