@@ -489,6 +489,8 @@ async function pacote(width) {
         assert.equal(pedidos.length, 1);
         await g.locator('[data-a="close"]').click();
         await g.waitFor({ state: "detached" });
+        // Fechar volta o endereço um instante depois; recarregar antes disso reabriria a gaveta.
+        await p.waitForFunction(() => !location.hash.startsWith("#consulta/"));
         // A pílula do pacote já concluído, depois de recarregar, também.
         await p.evaluate(([chave, valor]) => sessionStorage.setItem(chave, valor), guardado[0]);
         await p.reload();
