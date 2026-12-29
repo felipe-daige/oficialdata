@@ -9,6 +9,8 @@ tags: [plataforma, sidebar]
 
 ### Navegação do Estúdio
 
+- [x] 28/12/2026 | No topo do **Quadro**, até 1365 px, **Caderno** e **Nova investigação** ficam só com o ícone; até 600 px, Nova investigação sai do topo e a criação fica em **Casos**. O nome do caso, que sumia entre 720 e 820 px, tem lugar em toda largura. Em **Pessoas**, a lista de casos se prende ao cartão e não passa da borda da tela.
+
 - [x] 28/12/2026 | Até 820 px o topo não mostra a trilha (**Início › Consultas**): fica só o título da tela. Ficha, Quadro, Histórico e demais telas internas mantêm a seta de voltar, com 44 px. O Início continua no menu.
 
 - [x] 24/12/2026 | O resumo do plano ocupa 8 px a menos na abertura do menu em celulares com altura intermediária. Em 390 × 844, os 12 links cabem com alvos de toque de 44 px.
