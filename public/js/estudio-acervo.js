@@ -584,7 +584,8 @@ window.estudioAcervo = function ({
         } catch (e) {
             if (turn === epoch)
                 ($("#recent") || main).innerHTML =
-                    empty(e.message) + action("retry", "Tentar novamente");
+                    vazioEstudio({ icone: "falha", titulo: "Não Foi Possível Carregar", frase: e.message,
+                        botao: action("retry", "Tentar de Novo", "odBotao principal"), cartao: true });
         }
     }
     function renderMembers(c) {
