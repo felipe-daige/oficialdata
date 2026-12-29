@@ -7,7 +7,7 @@ tags: [provedor, catalogo, ue]
 
 # União Europeia: catálogo operacional
 
-[Visão geral](README.md) · [Todas as origens](../origens.md)
+[Visão geral](README.md) | [Todas as origens](../origens.md)
 
 Fotografia do código em **28/12/2026**, sem usuário, sem consulta à origem e sem cobrança.
 

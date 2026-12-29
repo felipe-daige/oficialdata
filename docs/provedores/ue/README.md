@@ -7,7 +7,7 @@ tags: [provedor, origem, ue]
 
 # União Europeia: fontes e integrações
 
-[Índice de origens](../origens.md) · [Catálogo operacional completo](../catalogo-operacional.md)
+[Índice de origens](../origens.md) | [Catálogo operacional completo](../catalogo-operacional.md)
 
 ## Documentos neste diretório
 

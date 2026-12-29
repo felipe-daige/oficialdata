@@ -7,7 +7,7 @@ tags: [provedor, evidencias, reino-unido]
 
 # Reino Unido: provas e smokes
 
-[Visão geral](README.md) · [Catálogo](catalogo-operacional.md)
+[Visão geral](README.md) | [Catálogo](catalogo-operacional.md)
 
 ## 2026-12-28: carga do arquivo real no banco de teste, R$ 0
 

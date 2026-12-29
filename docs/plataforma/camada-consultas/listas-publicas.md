@@ -1,5 +1,5 @@
 ---
-status: concluido
+status: em-andamento
 atualizado: 2026-12-28
 owner: OficialData
 tags: [plataforma, camada-consultas, sancao, ofac, onu, icij, mte, pep, ue, reino-unido, base-propria]
@@ -97,10 +97,10 @@ crédito da origem no resultado.
 ### Bloqueios antes de relatório, monitoramento ou venda
 
 - **PEP.** `Relatorios\LeitorResultados` classifica o bloco pelo `CertidaoBadge`, que lê o
-  `status: "Positiva"` como irregularidade, e não consulta `FonteSemVeredito`. `Monitoramento\DiffPorFonte`
-  compara a cor do selo: hoje a PEP não tem selo na tela, então uma mudança nela passaria sem aviso,
-  e um selo colorido seria lido como regularidade. Ensinar os dois a tratar a PEP antes de pô-la em
-  relatório, monitoramento ou venda. PEP nunca é "restrição" nem "irregular".
+  `status: "Positiva"` como irregularidade, e não consulta `FonteSemVeredito`: corrigir antes de
+  pô-la em relatório. No monitoramento, `DiffPorFonte::entre()` ignora a PEP, que não tem selo, mas
+  `DiffPorFonte::contagens()` avisa o cliente quando muda o número de "possíveis cargos": decidir o
+  texto desse aviso antes de abrir o monitoramento. PEP nunca é "restrição" nem "irregular".
 - **União Europeia e Reino Unido.** Antes de vender, decidir o selo neutro para as listas por nome.
   Hoje o achado sai como "Irregular", igual à ONU, apesar de ser só semelhança de nome.
 
@@ -197,10 +197,14 @@ Depois do merge e do `puxar`:
 
 1. DDL do ledger à mão no `rfb` (a migration foi editada): `create table if not exists
    lista_publica_carga (...)`, igual ao `upListasPublicas()`;
-2. `php artisan listas:sync` (as quatro) como `www-data` no `app-1` e conferir no painel;
+2. `php artisan listas:sync ofac onu icij mte_escravo` como `www-data` no `app-1` e conferir no painel;
 3. buscas de conferência com nomes conhecidos de cada lista e um CPF/CNPJ do PDF;
 4. `.env` das quatro, `config:cache` em app, workers e scheduler, `queue:restart` e PID
    novo em todos os workers.
+
+PEP, União Europeia e Reino Unido ainda não foram carregadas em produção. Depois do merge e do
+`puxar`: `listas:sync pep ue uk` como `www-data`, reiniciar os workers conferindo o PID novo e provar
+com `consulta:smoke-fonte`. As fontes continuam fechadas ao público, sem mudança no `.env`.
 
 ## Log
 
