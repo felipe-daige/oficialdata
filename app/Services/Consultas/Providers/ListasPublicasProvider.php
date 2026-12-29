@@ -120,9 +120,11 @@ class ListasPublicasProvider implements ConsultaProvider
         }
 
         $achados = $this->busca->porNome($lista, $query);
+        // União Europeia e Reino Unido dizem a data da lista nos dois desfechos.
+        $dataDaLista = in_array($lista, ['ue', 'uk'], true) ? ['versao' => $this->busca->versao($lista)] : [];
 
         if ($achados === []) {
-            return $this->nadaConsta($lista);
+            return $this->nadaConsta($lista, $dataDaLista);
         }
 
         $site = (string) config("listas_publicas.sites.{$lista}");
@@ -150,6 +152,7 @@ class ListasPublicasProvider implements ConsultaProvider
                     + ($a['nome_casado'] !== $a['dados']['nome_principal'] ? ['nome_casado' => $a['nome_casado']] : [])
                     + ['search_score' => $a['score']], $achados),
                 'site_origem' => $site,
+                ...$dataDaLista,
             ],
             'icij' => [
                 'entidades' => array_map(fn (array $a) => $a['dados'], $achados),

@@ -8,6 +8,8 @@ use App\Services\Consultas\ProviderResolver;
 use App\Services\Consultas\ResultadoDetalhePresenter;
 use App\Services\ListasPublicas\BuscaListasPublicas;
 use App\Services\ListasPublicas\SincronizacaoListasPublicas;
+use App\Services\Relatorios\Conhecer\ListasConhecer;
+use App\Services\Relatorios\LeitorResultados;
 use App\Support\Consultas\CustoFonte;
 use App\Support\FonteSemVeredito;
 use App\Support\Mail\VereditoFonte;
@@ -587,7 +589,6 @@ it('UE e UK devolvem Positiva com revisão humana e Negativa sem correspondênci
     expect(blocoDaFonte($chave, ['nome' => 'Beltrana Inexistente Souza']))->toMatchArray([
         'status' => 'Negativa', 'nada_consta' => true, 'total_registros' => 0, 'registros' => [], 'requer_revisao_manual' => false,
         'site_origem' => config('listas_publicas.sites.'.FONTES_NOVAS[$chave]),
-        'mensagem' => "Nenhuma possível correspondência foi encontrada na lista {$lista}.",
     ])->and(fonteNova($chave)->aceitaPessoa())->toBe(['PF', 'PJ'])
         ->and(fonteNova($chave)->aplicavelPara(['nome' => ' ']))->toBeFalse()
         ->and(fonteNova($chave)->motivoIndisponivel([]))->toBe("Nome completo ou razão social é obrigatório para pesquisar sanções {$lista}.");
@@ -750,3 +751,173 @@ it('textos das três não têm travessão nem ponto médio, e PEP não é tratad
         expect($textos)->not->toMatch('/irregular|restri[cç]|san[cç]/iu');
     }
 })->with(array_keys(FONTES_NOVAS));
+
+it('nada consta da União Europeia e do Reino Unido diz a data da lista', function (string $chave, string $versao, string $mensagem) {
+    app(SincronizacaoListasPublicas::class)->executar(FONTES_NOVAS[$chave]);
+
+    $nada = blocoDaFonte($chave, ['nome' => 'Beltrana Inexistente Souza']);
+
+    expect($nada)->toMatchArray(['status' => 'Negativa', 'versao' => $versao, 'mensagem' => $mensagem])
+        ->and(telaDaFonte($chave, $nada)[2])->toContain($mensagem);
+})->with([
+    'UE' => ['ue_sancoes', '2026-12-16', 'Nenhuma possível correspondência foi encontrada na lista da União Europeia de 16/12/2026.'],
+    'Reino Unido' => ['uk_sancoes', '2026-12-23', 'Nenhuma possível correspondência foi encontrada na lista do Reino Unido de 23/12/2026.'],
+]);
+
+it('achado da União Europeia e do Reino Unido leva a data da lista', function (string $chave, string $alvo, string $versao) {
+    app(SincronizacaoListasPublicas::class)->executar(FONTES_NOVAS[$chave]);
+
+    expect(blocoDaFonte($chave, ['nome' => $alvo])['versao'])->toBe($versao);
+})->with([
+    'UE' => ['ue_sancoes', 'Fulan Invente', '2026-12-16'],
+    'Reino Unido' => ['uk_sancoes', 'Hassan the Invented', '2026-12-23'],
+]);
+
+it('download que falha fica no histórico', function () {
+    $sync = app(SincronizacaoListasPublicas::class);
+    $sync->executar('ue');
+    $publicada = DB::connection('rfb')->selectOne("select pg_get_viewdef('lista_ue'::regclass) as v")->v;
+    $this->origens['content'] = ['fora do ar', 503];
+
+    expect(fn () => $sync->executar('ue'))->toThrow(RuntimeException::class, 'HTTP 503');
+
+    $ultima = DB::connection('rfb')->table('lista_publica_carga')->orderByDesc('id')->first();
+
+    // O nome da tabela leva o prefixo da lista: é por ele que o painel separa as bases.
+    expect($ultima->lista)->toBe('ue')
+        ->and($ultima->tabela)->toBe("lista_ue_c{$ultima->id}")
+        ->and($ultima->erro)->toContain('HTTP 503')
+        ->and($ultima->terminada_em)->not->toBeNull()
+        ->and(DB::connection('rfb')->selectOne("select pg_get_viewdef('lista_ue'::regclass) as v")->v)->toBe($publicada)
+        ->and(linhasDaView('ue'))->toHaveCount(4)
+        ->and(app(BuscaListasPublicas::class)->versao('ue'))->toBe('2026-12-16');
+});
+
+it('zip corrompido da PEP fica no histórico', function () {
+    $this->travelTo('2026-12-28');
+    $sync = app(SincronizacaoListasPublicas::class);
+    $sync->executar('pep');
+    $publicada = DB::connection('rfb')->selectOne("select pg_get_viewdef('lista_pep'::regclass) as v")->v;
+    $this->origens['202610'] = ['<html>manutenção</html>', 200];
+
+    expect(fn () => $sync->executar('pep'))->toThrow(RuntimeException::class, 'zip');
+
+    $ultima = DB::connection('rfb')->table('lista_publica_carga')->orderByDesc('id')->first();
+
+    expect($ultima->lista)->toBe('pep')
+        ->and($ultima->tabela)->toBe("lista_pep_c{$ultima->id}")
+        ->and($ultima->erro)->toContain('zip')
+        ->and($ultima->terminada_em)->not->toBeNull()
+        ->and(DB::connection('rfb')->selectOne("select pg_get_viewdef('lista_pep'::regclass) as v")->v)->toBe($publicada)
+        ->and(linhasNaViewPep())->toBe(4)
+        ->and(app(BuscaListasPublicas::class)->versao('pep'))->toBe('2026-10');
+});
+
+it('arquivo igual ao publicado não deixa linha sem fim no histórico', function () {
+    $sync = app(SincronizacaoListasPublicas::class);
+    $sync->executar('ue');
+
+    expect($sync->executar('ue')['sem_mudanca'])->toBeTrue()
+        ->and(DB::connection('rfb')->table('lista_publica_carga')->count())->toBe(1);
+});
+
+it('CPF mascarado de sócio casa só com os mesmos 6 dígitos e o nome', function () {
+    $busca = buscaNaPep(linhasPepFicticias());
+
+    expect($busca->porCpfMascarado('pep', '***991243**', 'AARAO FICTICIO NETO'))->toHaveCount(1)
+        ->and($busca->porCpfMascarado('pep', '***.991.243-**', 'AARAO FICTICIO NETO'))->toHaveCount(1)
+        ->and($busca->porCpfMascarado('pep', '***991244**', 'AARAO FICTICIO NETO'))->toBe([])
+        ->and($busca->porCpfMascarado('pep', '***991243**', 'CICRANO INVENTADO SOUZA'))->toBe([])
+        ->and($busca->porCpfMascarado('pep', '991243', 'AARAO FICTICIO NETO'))->toBe([])
+        // Máscara em outra posição não é o miolo do CPF.
+        ->and($busca->porCpfMascarado('pep', '991243*****', 'AARAO FICTICIO NETO'))->toBe([]);
+});
+
+it('Conhecer lê PEP, União Europeia e Reino Unido do alvo com as fontes fechadas', function () {
+    buscaNaPep(linhasPepFicticias());
+    $sync = app(SincronizacaoListasPublicas::class);
+    $sync->executar('ue');
+    $sync->executar('uk');
+    $leitor = app(LeitorResultados::class);
+
+    $pessoa = app(ListasConhecer::class)->doAlvo('PF', '00099124300', 'Aarão Fictício Neto');
+    $empresa = app(ListasConhecer::class)->doAlvo('PJ', '00099124000300', 'Fulan Invente');
+
+    expect(fonteNova('pep_cgu')->pronta())->toBeFalse()
+        ->and(array_keys($pessoa))->toBe(['pep_cgu', 'ue_sancoes', 'uk_sancoes'])
+        ->and($pessoa['pep_cgu']['registros'][0]['funcao'])->toBe('VEREADOR')
+        ->and($leitor->situacao($pessoa, 'pep_cgu'))->toBe(LeitorResultados::POSITIVA)
+        ->and($leitor->situacao($pessoa, 'ue_sancoes'))->toBe(LeitorResultados::NEGATIVA)
+        ->and($pessoa['ue_sancoes']['versao'])->toBe('2026-12-16')
+        ->and(array_keys($empresa))->toBe(['ue_sancoes', 'uk_sancoes'])
+        ->and($leitor->situacao($empresa, 'ue_sancoes'))->toBe(LeitorResultados::POSITIVA)
+        ->and($empresa['ue_sancoes']['requer_revisao_manual'])->toBeTrue();
+
+    $limpo = app(ListasConhecer::class)->doAlvo('PF', '00099124300', 'Cicrana Inexistente Souza');
+    expect($leitor->situacao($limpo, 'pep_cgu'))->toBe(LeitorResultados::NEGATIVA);
+});
+
+/** Publica PEP, União Europeia e Reino Unido; OFAC e ONU ficam por carregar. */
+function carregarListasDosSocios(): void
+{
+    buscaNaPep(linhasPepFicticias());
+    app(SincronizacaoListasPublicas::class)->executar('ue');
+    app(SincronizacaoListasPublicas::class)->executar('uk');
+}
+
+/** OFAC e ONU carregadas sem ninguém dentro. */
+function carregarOfacEOnuVazias(): void
+{
+    foreach (['ofac', 'onu'] as $lista) {
+        DB::connection('rfb')->statement("create view lista_{$lista} as select * from lista_ue where false");
+    }
+}
+
+it('lista fora do ar não esconde o achado das outras', function () {
+    carregarListasDosSocios();
+
+    $r = app(ListasConhecer::class)->dosSocios([
+        ['nome' => 'Aarão Fictício Neto', 'mascara' => '***991243**'],
+        ['nome' => 'Fulan Invente', 'mascara' => '***000000**'],
+    ]);
+
+    expect(array_map(fn (array $a) => [$a['nome'], $a['lista'], $a['score'], $a['versao']], $r['achados']))->toBe([
+        ['Aarão Fictício Neto', 'pep', 100, '2026-10'],
+        ['Fulan Invente', 'ue', 100, '2026-12-16'],
+    ])->and($r['achados'][0]['dados'])->toMatchArray(['funcao' => 'VEREADOR'])
+        ->and($r['achados'][1]['dados'])->toMatchArray(['nome_principal' => 'Fulano Inventado', 'nome_casado' => 'Fulan Invente'])
+        ->and($r['sem_resposta'])->toBe(['ofac', 'onu'])
+        ->and($r['nao_procurados'])->toBe([]);
+});
+
+it('sócio que não dá para procurar não passa por limpo', function () {
+    carregarListasDosSocios();
+    carregarOfacEOnuVazias();
+
+    $r = app(ListasConhecer::class)->dosSocios([
+        ['nome' => 'de da', 'mascara' => '***991243**', 'tipo' => 'PF'],
+        ['nome' => 'Cicrana Inexistente Souza', 'mascara' => null],
+        ['nome' => 'Beltrana Inexistente Souza', 'mascara' => '991243'],
+        ['nome' => 'Empresa Inexistente Holding', 'mascara' => null, 'tipo' => 'PJ'],
+    ]);
+
+    expect($r['achados'])->toBe([])
+        ->and($r['sem_resposta'])->toBe([])
+        ->and($r['nao_procurados'])->toBe([
+            ...array_map(fn (string $lista) => ['nome' => 'de da', 'lista' => $lista, 'motivo' => 'sem_nome'], ['pep', 'ofac', 'onu', 'ue', 'uk']),
+            ['nome' => 'Cicrana Inexistente Souza', 'lista' => 'pep', 'motivo' => 'sem_cpf'],
+            ['nome' => 'Beltrana Inexistente Souza', 'lista' => 'pep', 'motivo' => 'sem_cpf'],
+        ]);
+});
+
+it('sócios todos limpos devolvem três listas vazias', function () {
+    carregarListasDosSocios();
+    carregarOfacEOnuVazias();
+
+    expect(app(ListasConhecer::class)->dosSocios([
+        ['nome' => 'Cicrana Inexistente Souza', 'mascara' => '***123456**'],
+        ['nome' => 'Empresa Inexistente Holding', 'mascara' => null, 'tipo' => 'PJ'],
+    ]))->toBe(['achados' => [], 'sem_resposta' => [], 'nao_procurados' => []])
+        ->and(app(ListasConhecer::class)->versoes())->toBe(['ofac' => null, 'onu' => null, 'icij' => null,
+            'mte_escravo' => null, 'pep' => '2026-10', 'ue' => '2026-12-16', 'uk' => '2026-12-23']);
+});

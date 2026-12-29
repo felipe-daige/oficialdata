@@ -175,3 +175,31 @@ it('não quebra linha de sócio nem de veículo entre páginas na ficha da empre
     expect($paginas[0])->toContain('Ficha da Empresa')->toContain('30 Sócios')
         ->and(collect($paginas)->contains(fn ($p) => str_contains($p, 'Tem Ficha')))->toBeTrue();
 });
+
+it('cargo público entra na ficha em assunto próprio, sem virar sanção nem restrição', function () {
+    $id = DB::table('pessoas')->insertGetId(['user_id' => $this->admin->id, 'documento' => '52998224725', 'nome' => 'Marina Teles']);
+    respostaFicha($this->admin, '52998224725', 'pep_cgu', ['status' => 'Positiva', 'total_registros' => 1, 'registros' => [['funcao' => 'VEREADOR']]]);
+
+    $paginas = reguaFicha($this->get("/app/investigacao/estudio/ficha/$id/pdf")->assertOk()->getContent(), 0);
+
+    expect($paginas[0])->toContain('Cargo Público')
+        ->not->toContain('Com Restrição')->not->toContain('Sanção registrada');
+});
+
+it('sem consulta de cargo público a ficha não ganha a linha nem cobra o que falta', function () {
+    $id = DB::table('pessoas')->insertGetId(['user_id' => $this->admin->id, 'documento' => '52998224725', 'nome' => 'Sem Consulta']);
+
+    $paginas = reguaFicha($this->get("/app/investigacao/estudio/ficha/$id/pdf")->assertOk()->getContent(), 0);
+
+    expect(implode(' ', $paginas))->not->toContain('Cargo Público');
+});
+
+it('sem cargo público o resultado sai neutro, sem virar nada consta', function () {
+    $id = DB::table('pessoas')->insertGetId(['user_id' => $this->admin->id, 'documento' => '52998224725', 'nome' => 'Marina Teles']);
+    respostaFicha($this->admin, '52998224725', 'pep_cgu', ['status' => 'Negativa', 'nada_consta' => true, 'total_registros' => 0, 'registros' => []]);
+
+    $texto = implode(' ', reguaFicha($this->get("/app/investigacao/estudio/ficha/$id/pdf")->assertOk()->getContent(), 0));
+
+    // O tom `ok` somaria "1 Nada Consta" na contagem do resumo.
+    expect($texto)->toContain('Nenhum Cargo Encontrado')->toContain('Não Encontrado')->not->toContain('Nada Consta');
+});

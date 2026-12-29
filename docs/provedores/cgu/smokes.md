@@ -53,3 +53,4 @@ APIKey usada apenas no header sobre HTTPS, sem seguir redirects; ausente ou URL 
 
 28/12/2026 | Zip real da competência 10/2026, já baixado, carregado pelo importador num schema descartável do banco de teste da worktree: 133.773 linhas, 2,4 MB, 15 s, tabela de 62 MB. Custo R$ 0,00. Nenhuma execução em produção, nem smoke de consulta. Fonte fechada.
 
+29/12/2026 | Carga da competência 10/2026 em produção por `listas:sync`: 133.773 linhas. Custo R$ 0,00. Fonte fechada.

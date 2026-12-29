@@ -95,25 +95,37 @@ class BuscaListasPublicas
         return $resultado;
     }
 
+    /** Os dígitos 4 a 9 de um CPF inteiro ou mascarado na mesma posição; `null` se não dá para procurar. */
+    public function meioDoCpf(string $cpf): ?string
+    {
+        if (preg_match('/^\*{3}(\d{6})\*{2}$/', str_replace(['.', '-', ' '], '', $cpf), $m) === 1) {
+            return $m[1];
+        }
+        $digitos = (string) preg_replace('/\D/', '', $cpf);
+
+        return strlen($digitos) === 11 ? substr($digitos, 3, 6) : null;
+    }
+
     /**
      * Para lista com CPF mascarado (`***.999.999-**`), onde o motor guarda só os dígitos 4 a 9.
-     * Exige os mesmos dígitos E o nome parecido, e tira quem já saiu da carência (dia de São Paulo;
+     * `$cpf` é o CPF inteiro ou já mascarado na mesma posição (`***999999**`, como a Receita publica
+     * o sócio). Exige os mesmos dígitos E o nome parecido, e tira quem já saiu da carência (dia de São Paulo;
      * sem data, fica). Não junta registros: cada função da pessoa volta separada.
      *
      * @return list<array{score:int, dados:array<string,mixed>}> do maior score ao menor
      */
     public function porCpfMascarado(string $lista, string $cpf, string $nome): array
     {
-        $digitos = (string) preg_replace('/\D/', '', $cpf);
         $alvo = NomeTokens::de($nome);
+        $meio = $this->meioDoCpf($cpf);
 
-        if (strlen($digitos) !== 11 || $alvo === []) {
+        if ($meio === null || $alvo === []) {
             return [];
         }
 
         $linhas = DB::connection('rfb')->select(
             'select tokens::text as tokens, dados::text as dados from "'.$this->view($lista).'" where documento = ? order by id',
-            [substr($digitos, 3, 6)],
+            [$meio],
         );
 
         $minimo = (int) config('listas_publicas.busca.score_minimo', 50);

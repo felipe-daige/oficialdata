@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-21
+atualizado: 2026-12-29
 owner: Felipe
 tags: [produtos, relatorios, dossie, due-diligence, design]
 ---
@@ -605,3 +605,59 @@ Código: `RelatorioNoHistorico`, `AgrupadorRelatorios`; testes `RelatorioAgrupad
 - 2026-10-08 — Usuário aprovou R$ 69 como preço base do Completo após comparação de concorrentes; decisão registrada em §4.4. Implementação permanece pendente para o próximo prompt.
 
 - 2026-10-11 — Contrato atualizado para compensação por bloco prometido ausente, reserva única por PDF, reconciliação local e retenção aprovada; regras compartilhadas e evidências em [Relatórios](README.md#salvaguardas-em-implementação--11102026). Sem nova chamada paga. Decisão sobre reserva provisória de R$ 1 ainda pendente.
+
+## Conhecer Empresa e Conhecer Pessoa (modelo novo, em construção)
+
+É um modelo dentro do R1: o pedido continua `tipo = essencial`, marcado por
+`composicao.opcoes = {modelo: conhecer, relacao, credito}`. Sem migration.
+
+- **Portão:** `relatorios.conhecer.liberado_para` (`RELATORIOS_CONHECER_LIBERADO_PARA`), `ninguem` por
+  padrão (nem admin), `admin` ou `todos`. Vale junto com o gate do R1.
+- **Preço:** R$ 39, mais R$ 15 com crédito, com o desconto do plano e o piso de custo do R1
+  (`PrecoConhecer`). Uma UF, obrigatória: a escolhida ou, na empresa, a da sede; sem nenhuma, 422 sem
+  cobrar. Sem adicional; o relatório incluso do plano não cobre. Crédito exige o primeiro depósito e a fonte de score disponível: senão orçamento e pedido recusam, sem cobrar.
+- **Pôr no ar:** deploy sem relatório em andamento, reiniciar os workers logo depois e conferir os PIDs novos.
+  Abrir o portão exige a variável no `.env`, `config:cache` e novo restart dos workers. Não abrir antes dos PRs 2 e 3.
+- **Pedido aberto:** procurado por documento, tipo e modelo; o Conhecer e o Essencial não se confundem.
+- **O que consulta** (`Conhecer\ComposicaoConhecer`): a identificação do R1; PGFN, CADIN, CNDT, as sanções
+  nacionais e internacionais (CEIS, CNEP, improbidade, TCU, trabalho escravo, OFAC, ONU, offshore; CEPIM
+  e leniência no CNPJ, CEAF e inabilitados no CPF); processos da UF pelo mapa do Vigia, no tribunal e na
+  Justiça Federal; crédito só quando pedido. Sem protesto e sem certidão além da CNDT.
+- **Base local** (`Conhecer\ListasConhecer`): PEP (só CPF), União Europeia e Reino Unido lidos direto das
+  listas, com as fontes fechadas no catálogo. Sócios são procurados em PEP (máscara do CPF e nome), OFAC,
+  ONU, UE e Reino Unido (só nome). Cada lista responde por si: a não carregada ou com falha e o sócio sem
+  nome pesquisável ou sem CPF para a PEP são devolvidos à parte e nunca saem como limpos. PEP é indício (nome e
+  6 dígitos do CPF): o resultado diz "falta confirmar", nunca que a pessoa exerce o cargo.
+- **Piso de custo e cobertura:** o custo estimado soma identificação (com a busca por nome no CPF) e os
+  processos da UF escolhida e da sede. A cobertura promete só o que vai em lote: a base local fica fora.
+- **Execução** (`Conhecer\ExecutarRelatorioConhecer`): depois da identificação comum, um lote principal, um
+  de processos (sem depender de certidão) e, na montagem, a base local, a cadeia de sócios e os sócios nas
+  listas. Cada busca é gravada uma vez em `composicao` (`listas`, `listas_versoes`, `cadeia`,
+  `listas_socios`); a que falha fica gravada como falha, nunca como limpa. CPF que a Receita não confirma
+  segue, sem `aguardando_dados`.
+- **Dados do resultado** (`Conhecer\ResultadoConhecer::montar`), os mesmos para a tela e o PDF: `pergunta`,
+  `alvo`, `resposta`, `partes` (sempre 6), `tarefas` (até 5), `achados`, `fontes` (pendências primeiro),
+  `cadeia` (empresa) ou `empresas` (pessoa), `linha_do_tempo`, `credito`, `decisao`, `totais`. O tom da parte
+  sai dos motivos de `RespostaConhecer`. Os achados saem de `Conhecer\AchadosConhecer`. Busca dos sócios que
+  falhou é linha em `fontes` e conta em `totais`. Semáforo e `achados` gravados no pedido também; não há leitura por IA.
+- **Processos:** o lado vem do que o tribunal escreveu (`LaudoPessoa::papel`); sem lado legível não conta como
+  contra. Falência: pela classe, com o alvo cobrado ou sem lado legível. Recuperação judicial: de qualquer lado,
+  porque quem pede é a própria empresa. Lista lida em parte (`LeitorResultados::parcial`, a mesma conta do R1,
+  mais `relacao_parcial`, `indice_truncado` e `varredura_cortada`) diz "Pelo Menos N Processos"; sem nenhum processo
+  sai Sem Conclusão. Origem que declara mais processos do que a lista traz também é parcial e diz os dois números
+  ("1.962 Processos, 100 Lidos"), a não ser que todas as páginas tenham sido lidas: aí a diferença é repetição.
+  `varredura_cortada` é a marca da lista por grau do PDPJ que parou no limite de páginas; só o Conhecer a lê.
+  Exceção: a marca que o TRF4 põe em toda busca por documento no 1º grau só pesa no PR e em SC, onde a busca não
+  alcança o eproc, e para CPF, porque a cobertura do RS só foi provada com CNPJ. Empresa no RS fica com o aviso na
+  fonte, sem pesar, a não ser que falte página ou processo, haja outra marca ou o tribunal tenha listado processo de
+  numeração antiga.
+- **Data de nascimento:** com a Receita fora do ar, a fonte diz que estava fora do ar; "Falta a data" só quando não
+  há data. Recusa da Receita (não encontrado ou `608`) sai como "Não Confirmado", nunca como CPF que não existe.
+- **Dívida no crédito:** o que seria Nada Contra ou Falta Resposta vira Confira Antes; nunca manda parar, e com outro
+  motivo de conferir ou parar não acrescenta nada. A parte das dívidas sai em tom de conferir: "Nada Público, Veja o
+  Crédito", ou "Falta 1 Resposta" se uma fonte pública não respondeu. Score ruim sem dívida não muda nada.
+- **Crédito pedido e score sem resposta:** `CoberturaRelatorio::compensar` devolve o que foi pago por ele,
+  depois do desconto do plano, menos o que a cobertura já devolveu pelo bloco, em `estornos_parciais.credito`.
+  O valor do crédito fica em `composicao.preco.credito`; pedido sem ele usa o preço da config.
+- **Falta:** o PDF próprio (hoje sai no molde do R1) e as telas. Com o portão fechado nenhum pedido nasce.
+

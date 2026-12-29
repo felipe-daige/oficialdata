@@ -425,6 +425,8 @@ class PdpjProcessosFonte extends EsajProcessosFonteBase implements FonteSemMovim
                     : " Só os processos com tramitação no {$this->grau}º grau; o {$outro}º grau é outra consulta.";
                 if (! empty($raw['data'][0]['relacao_parcial'])) {
                     $out[$this->chave()]['mensagem'] .= ' A relação do tribunal passa do limite pesquisado nesta chamada; processos além dele podem faltar.';
+                    // Chave própria: `relacao_parcial` mudaria o que o monitoramento e os outros relatórios leem.
+                    $out[$this->chave()]['varredura_cortada'] = true;
                 }
             }
         }
