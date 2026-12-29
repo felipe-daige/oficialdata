@@ -434,6 +434,17 @@ async function cenario(browser, width, tema) {
         await page.reload();
         await page.locator(".qOffer.done[data-topic=dividas]").waitFor();
         assert.equal(await page.locator(".qOffer.missing").count(), 3);
+        historico.unshift({ chave: "credito_score_pf", estado: "Consultado", origem: "Score de Crédito",
+            resumo: "R$ 63.031,94", apoio: "4 Negativações, Score 138", consultado_em: "17/12/2026", detalhes_url: lote.pagina });
+        await page.reload();
+        const credito = page.locator(".qOffer.done[data-offer=credito]");
+        await credito.waitFor();
+        assert.equal(await credito.locator(".creditoCurto > b").innerText(), "R$ 63.031,94");
+        assert.equal(await credito.locator(".creditoCurto > small").innerText(), "4 Negativações, Score 138");
+        assert.equal(await credito.locator('.odSelo[data-estado="at"]').innerText(), "Consta");
+        assert.equal(await credito.evaluate(el => el.offsetHeight), await page.locator(".qOffer[data-offer=dividas]").evaluate(el => el.offsetHeight));
+        if (process.env.ESTUDIO_CAPTURAS) await credito.screenshot({ path: `${process.env.ESTUDIO_CAPTURAS}/quadro-credito-${page.viewportSize().width}.png` });
+        historico.shift();
         const edge = caso.rede.arestas.find(e => e.para === "mae");
         edge.vinculo = "parente_possivel";
         await page.reload();

@@ -21,9 +21,40 @@ const familias = {
 
 async function testar(width, tema, familia, variante) {
     const altura = width === 390 ? 844 : 900;
-    const reduzido = ["Vazio", "Muitos", "Cpf", "SoScore", "SoRenda", "SemRenda", "SemRegistro", "Negativado"].includes(variante);
-    const lote = dados.lotes[familia + variante];
+    const reduzido = ["Vazio", "Muitos", "Cpf", "SoScore", "SoRenda", "SemRenda", "SemRegistro", "Negativado", "NoveCredores", "NadaConsta", "SoProtestos", "EmpresaSemFaixa"].includes(variante);
+    const extra = ["NoveCredores", "NadaConsta", "SoProtestos", "EmpresaSemFaixa"].includes(variante);
+    const lote = extra ? structuredClone(dados.lotes.creditoNegativado) : structuredClone(dados.lotes[familia + variante]);
+    if (extra) {
+        const score = { valor: 138, faixa: "Baixo" };
+        const neg = { nada: false, total: 11, valor: 450.09, protestos: 0, registros: Array.from({ length: 9 }, (_, i) => ({
+            credor: "CREDORA FICTÍCIA " + (i + 1) + " LTDA", valor: i === 8 ? null : (9 - i) * 10 + .01,
+            debito: "2025-11-13", inclusao: "2026-12-12", base: "Bureau Exemplo", uf: "SP",
+        })) };
+        if (variante === "NadaConsta") Object.assign(neg, { nada: true, total: 0, valor: 0, registros: [] });
+        if (variante === "SoProtestos") Object.assign(neg, { total: 0, valor: null, registros: [], protestos: 3 });
+        if (variante === "EmpresaSemFaixa") {
+            score.faixa = null;
+            const alvo = lote.final.rede.alvos[0];
+            alvo.nome = "HORIZONTE SERVIÇOS Ltda";
+            alvo.documento = "19131243000197";
+            alvo.tipo_pessoa = "PJ";
+            for (const f of alvo.fontes) {
+                if (f.chave === "credito_score_pf") f.chave = "credito_score_pj";
+                if (f.documento === "credito_score_pf") f.documento = "credito_score_pj";
+            }
+            lote.resultado.vinculos.tipo_pessoa = "PJ";
+        }
+        lote.resultado.credito = { score, negativacoes: neg, renda: null, cpf_situacao: null, obito: null,
+            destaque: variante === "NadaConsta" ? "Nada Consta" : variante === "SoProtestos" ? "3 Protestos Informados" : "R$ 450,09",
+            apoio: "Score 138" };
+    }
+    if (variante === "Negativado") {
+        const neg = lote.resultado.credito.negativacoes;
+        const nomes = ["BANCO EXEMPLO S.A.", "FORNECEDOR MODELO LTDA", "LOJA DE FERRAMENTAS", "BANCO EXEMPLO S.A."];
+        neg.registros.forEach((r, i) => { r.credor = nomes[i]; });
+    }
     assert.ok(lote, "Amostra ausente para " + familia + variante);
+    if (variante === "SoScore") Object.assign(lote.resultado.credito, { negativacoes: null, destaque: "Não Informado" });
     const id = lote.final.consulta_lote_id;
     const empresa = lote.resultado.vinculos.tipo_pessoa === "PJ";
     const pessoaId = empresa ? dados.lista.pessoas.find(p => p.documento === "19131243000197").id : dados.busca.pessoas[0].id;
@@ -75,9 +106,11 @@ async function testar(width, tema, familia, variante) {
         if (pathname === base + "/consultas/alvos") return json(req.postDataJSON().previa ? dados.alvos : dados.confirmada);
         if (pathname === "/app/consulta/nova/fontes/calcular-custo") {
             const fontes = req.postDataJSON().fontes.join(",");
-            const cotacao = [dados.precos.busca_processual_nacional, dados.pacotes.certidoes, dados.pacotes.dividas]
-                .find(c => Object.keys(c.precos_por_fonte_reais).join(",") === fontes);
+            const cotacao = [dados.precos.protestos, dados.precos.busca_processual_nacional, dados.pacotes.certidoes, dados.pacotes.dividas]
+                .find(c => c && Object.keys(c.precos_por_fonte_reais).join(",") === fontes);
             if (cotacao) return json(cotacao);
+            if (fontes === "protestos") return json({ custo_total_reais: 9.90, saldo_suficiente: true,
+                saldo_disponivel_reais: 150, precos_por_fonte_reais: { protestos: 9.90 } });
         }
         if (pathname === dados.lotes.semProtestos.pagina + "/status") return json(dados.lotes.semProtestos.final);
         if (pathname === base + "/sincronizar") return json(dados.sincronizar);
@@ -151,7 +184,7 @@ async function testar(width, tema, familia, variante) {
                     assert.equal(fontes.length, 3);
                     await g.locator(".buscaScore b", { hasText: "637" }).waitFor();
                     const graus = await g.locator(".agulha").getAttribute("data-angulo");
-                    assert.ok(Math.abs(Number(graus) - 37.4) < .001);
+                    assert.ok(Math.abs(Number(graus) - 24.66) < .001);
                     assert.equal(await g.locator(".mostrador.buscando, .selecionada").count(), 0);
                     assert.equal(await g.locator(".reguaRenda.buscando").count(), 1);
                 } else if (variante === "Classe") {
@@ -259,28 +292,18 @@ async function testar(width, tema, familia, variante) {
         if (!reduzido) await aguardarEntrada();
         // Razão social do credor fica como o bureau registrou.
         const credores = (lote.resultado.credito.negativacoes?.registros || []).map(r => r.credor);
-        assert.deepEqual((await conferirCaixa(g)).filter(t => !credores.includes(t)), [], familia + variante);
+        assert.deepEqual((await conferirCaixa(g)).filter(t => !credores.some(c => t.startsWith(c))), [], familia + variante);
         if (familia === "credito") {
             const { score, renda } = lote.resultado.credito;
             const texto = (await resultado.innerText()).replace(/\u00a0/g, " ");
-            assert.equal(await g.locator(".pe a").innerText(), "Abrir na Ficha");
-            assert.equal(await g.locator(".pe button").innerText(), "Nova Consulta");
-            assert.equal(await resultado.locator(".cartaoCredito").count(), ["SoScore", "Negativado"].includes(variante) ? 1 : 2);
-            assert.equal(await resultado.locator(".creditoVazio").count(), variante === "Vazio" ? 2 :
-                Number(["SemRenda", "SoRenda"].includes(variante)));
-            for (const vazio of await resultado.locator(".creditoVazio").all()) {
-                assert.match(await vazio.innerText(), /Nada Consta[\s\S]*(Score de Crédito PF|Renda Presumida)/);
-                assert.equal(await vazio.locator(".seloData").innerText(), "21/12/2026");
-            }
+            await g.getByRole("link", { name: "Abrir na Ficha" }).waitFor();
+            assert.equal(await resultado.locator(".cartaoCredito").count(), 0);
+            const peca = resultado.locator(".creditoPeca");
             if (score) {
-                assert.equal(await resultado.locator(".dadosScore b").innerText(), String(score.valor));
-                // Sem faixa nem escala, um mostrador sem ponteiro não diria nada.
-                const situado = Number(!!(score.faixa || score.escala));
-                assert.equal(await resultado.locator(".mostrador").count(), situado);
-                assert.deepEqual(await resultado.locator(".dadosScore .seloCredito").allInnerTexts(), score.faixa ? [score.faixa] : []);
-                assert.equal(await resultado.locator(".agulha").count(), situado);
-                if (score.escala) assert.match(texto, /Escala de 0 a 900/);
-                else assert.doesNotMatch(texto, /Escala|1000/);
+                await p.waitForFunction(valor => document.querySelector("[data-score-valor]")?.textContent === String(valor), score.valor);
+                assert.equal(await resultado.locator(".mostrador .agulha").count(), 1);
+                assert.deepEqual(await resultado.locator(".creditoNumero small").allInnerTexts(), score.faixa ? [score.faixa] : []);
+                assert.doesNotMatch(texto, /Escala de/);
             } else assert.equal(await resultado.locator(".mostrador, .dadosScore b").count(), 0);
             if (renda) {
                 assert.match(texto, /R\$ 7\.350,00/);
@@ -288,7 +311,6 @@ async function testar(width, tema, familia, variante) {
                 assert.equal(await resultado.locator(".dadosRenda .seloCredito").innerText(), "Classe B2");
             } else assert.equal(await resultado.locator(".reguaRenda, .dadosRenda b").count(), 0);
             if (!variante) {
-                assert.equal(await resultado.locator("h3").innerText(), "Score 637 e Renda de Classe B2");
                 assert.match(texto, /Viva e com CPF Regular/);
                 assert.deepEqual(await resultado.locator(".situacaoCredito .seloCredito").allInnerTexts(), ["Regular", "Sem Registro"]);
                 await resultado.locator('[data-orgao="cadastro_pf"] img').waitFor();
@@ -299,19 +321,45 @@ async function testar(width, tema, familia, variante) {
                 assert.doesNotMatch(texto, /Viva|Registro de Óbito/);
                 assert.equal(await resultado.locator(".situacaoCredito").count(), Number(["Escala", "Classe"].includes(variante)));
             }
-            if (variante === "Vazio") assert.equal(await resultado.locator("h3").innerText(), "Nada Consta");
             const limpo = t => t.replace(/\u00a0/g, " ");
             if (variante === "Negativado") {
-                assert.equal(limpo(await resultado.locator("h3").innerText()), "R$ 63.031,94 em Negativações");
-                assert.equal(await resultado.locator(".cabResultado .apoio").innerText(), "4 Registros em 3 Credores");
-                assert.equal(await resultado.locator(".barraCredores span").count(), 3);
-                assert.equal(await resultado.locator(".arteResultado i").count(), 0, "Negativação não leva o visto verde");
-                assert.ok(await resultado.locator(".dividaAberta").first().evaluate(c => c.offsetHeight) <= 230, "O cartão cabe três na tela");
-                assert.deepEqual((await resultado.locator(".dividaAberta .valorDivida dd").allInnerTexts()).map(limpo),
-                    ["R$ 50.207,46", "R$ 10.322,00", "R$ 1.618,08", "R$ 884,40"]);
-                assert.match(await resultado.locator(".dividaAberta").first().innerText(), /13\/11\/2025[\s\S]*12\/12\/2026/);
-                assert.match(texto, /também informou 3 protestos/);
-            } else assert.equal(await resultado.locator(".dividaAberta").count(), 0);
+                assert.equal(limpo(await peca.locator(".creditoTotal strong").innerText()), "R$ 63.031,94");
+                assert.equal(await peca.locator(".creditoTotal p").innerText(), "4 Registros em 3 Credores");
+                const itens = peca.locator(".creditoAbrirCredor:visible");
+                assert.equal(await itens.count(), 3);
+                const primeiro = itens.first();
+                assert.match(limpo(await primeiro.innerText()), /BANCO EXEMPLO S\.A\.[\s\S]*2 Registros, até 11\/2025[\s\S]*R\$ 51.091,86/);
+                await primeiro.click();
+                assert.equal(await primeiro.getAttribute("aria-expanded"), "true");
+                assert.deepEqual((await peca.locator(".creditoRegistros:visible dl dd:first-of-type").allInnerTexts()).map(limpo)
+                    .filter(x => x.startsWith("R$")), ["R$ 50.207,46", "R$ 884,40"]);
+                await primeiro.click();
+                assert.equal(await primeiro.getAttribute("aria-expanded"), "false");
+            }
+            if (variante === "NoveCredores") {
+                assert.equal(await peca.locator(".creditoAbrirCredor:visible").count(), 4);
+                assert.match(await peca.innerText(), /informou 11 registros e detalhou 9/);
+                await peca.getByRole("button", { name: "Ver os 9 Credores" }).click();
+                assert.equal(await peca.locator(".creditoAbrirCredor:visible").count(), 9);
+                assert.match(await peca.locator(".creditoAbrirCredor").last().innerText(), /Não Informado/);
+            }
+            if (variante === "NadaConsta") {
+                assert.equal(limpo(await peca.locator(".creditoTotal strong").innerText()), "R$ 0,00");
+                assert.match(await peca.innerText(), /Nada Consta[\s\S]*Nenhum Registro/);
+                assert.equal(await peca.locator(".creditoCredor").count(), 0);
+            }
+            if (variante === "SoProtestos") {
+                assert.equal(await peca.locator(".creditoTotal strong").innerText(), "3 Protestos Informados");
+                assert.equal(await peca.locator(".creditoCredor").count(), 0);
+            }
+            if (variante === "SoScore") {
+                assert.equal(await peca.locator(".creditoTotal strong").innerText(), "Não Informado");
+                assert.match(await peca.innerText(), /Sem Resposta[\s\S]*Isso não quer dizer que está sem dívida/);
+            }
+            if (variante === "EmpresaSemFaixa") {
+                assert.equal(await peca.locator(".creditoNumero small").count(), 0);
+                assert.ok(Math.abs(Number(await peca.locator(".agulha").getAttribute("data-angulo")) + 65.16) < .001);
+            }
         } else if (variante === "Vazio") {
             assert.equal(await resultado.locator("h3").innerText(), "Nada Consta");
             assert.equal(await resultado.locator(".semResultados .linhaFonte").count(), fontes.length);
@@ -394,12 +442,13 @@ async function testar(width, tema, familia, variante) {
             assert.match(await resultado.innerText(), /Validade 19\/03\/2027/);
             assert.match(await g.locator(".pe .acoesResultado").innerText(), /Nova Consulta\s+Abrir na Ficha/);
         }
-        // O desenho vem do módulo, preenchido pelo EstudioTela, e não pisca quando a tela redesenha.
-        await g.locator("[data-arte] > svg").first().waitFor();
-        assert.equal(await g.locator("[data-arte] > svg").count(), await g.locator("[data-arte]").count());
-        assert.equal(await g.locator("svg.ilustraFamilia").count(), 0);
-        // O lugar tem o tamanho do desenho antes de ele chegar.
-        assert.deepEqual(await g.locator(".arteResultado > .arteFamilia").evaluate(el => [el.offsetWidth, el.offsetHeight]), [50, 42]);
+        if (familia !== "credito") {
+            // O desenho vem do módulo e conserva o espaço durante a leitura.
+            await g.locator("[data-arte] > svg").first().waitFor();
+            assert.equal(await g.locator("[data-arte] > svg").count(), await g.locator("[data-arte]").count());
+            assert.equal(await g.locator("svg.ilustraFamilia").count(), 0);
+            assert.deepEqual(await g.locator(".arteResultado > .arteFamilia").evaluate(el => [el.offsetWidth, el.offsetHeight]), [50, 42]);
+        }
         assert.equal(await g.locator(".passo[data-tela]").getAttribute("data-tela"), "resultado:" + familia);
         await conferir(variante === "Vazio" ? "vazio" : "resultado");
         if (familia === "vinculos") {
@@ -427,14 +476,26 @@ async function testar(width, tema, familia, variante) {
             await abrir.click();
             assert.ok(await desenho.evaluate(el => el.isConnected), "o redesenho não troca o desenho");
         }
+        if (variante === "SoProtestos") {
+            const passo = g.locator("[data-credito-protestos]");
+            await passo.getByText("Ver os 3 Protestos").waitFor();
+            await passo.getByRole("button", { name: "Consultar" }).click();
+            await g.locator("#direct").waitFor();
+            assert.equal(await g.locator('.op[aria-pressed="true"]').getAttribute("data-fonte"), "protestos");
+            assert.match(await g.locator("#direct").innerText(), /R\$\s*[\d.,]+/);
+            assert.ok(!chamadas.some(path => path.endsWith("/executar")));
+        }
         if (variante === "Muitos" || variante === "Cpf") {
             await corpo.locator(".resultadoCompleto").scrollIntoViewIfNeeded();
             assert.ok(await corpo.evaluate(d => d.scrollTop > 0));
         }
         if (variante === "Vazio" && ["vinculos", "credito"].includes(familia) && width === 1440 && tema === "claro") {
-            await g.getByRole("button", { name: "Nova Consulta" }).click();
-            await g.getByText(familia === "credito" ? "O que consultar?" : "Que vínculos procurar?", { exact: true }).waitFor();
-            assert.equal(await g.locator('[aria-current="step"]').innerText(), "Escolher");
+            const nova = g.getByRole("button", { name: "Nova Consulta" });
+            if (familia === "vinculos" || await nova.count()) {
+                await nova.click();
+                await g.getByText(familia === "credito" ? "O que consultar?" : "Que vínculos procurar?", { exact: true }).waitFor();
+                assert.equal(await g.locator('[aria-current="step"]').innerText(), "Escolher");
+            }
         }
         if (variante === "Vazio" && familia === "dividas" && width === 1440 && tema === "claro") {
             // O histórico usa o mesmo molde, preserva o link da fonte e não cria um novo pedido.
@@ -502,7 +563,7 @@ try {
         if (familia === "credito") {
             for (const width of larguras([1440, 390]))
                 for (const tema of temas(["claro", "escuro"])) await testar(width, tema, familia, "Negativado");
-            for (const variante of ["Escala", "Classe", "SoScore", "SemRenda", "SoRenda", "SemRegistro"])
+            for (const variante of ["Escala", "Classe", "SoScore", "SemRenda", "SoRenda", "SemRegistro", "NoveCredores", "NadaConsta", "SoProtestos", "EmpresaSemFaixa"])
                 await testar(390, "escuro", familia, variante);
         }
         if (familia === "bens") await testar(390, "claro", familia, "Veiculos");

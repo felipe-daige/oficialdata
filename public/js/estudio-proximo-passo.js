@@ -126,6 +126,10 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
     },
     credito: {
       propor({ credito }) {
+        const n = credito?.negativacoes?.protestos;
+        if (n > 0) return { familia: "dividas", fonte: "protestos", simbolo: "wallet",
+          titulo: n === 1 ? "Ver o Protesto" : `Ver os ${n} Protestos`,
+          motivo: "O bureau avisou que há protestos." };
         const renda = rendaPresumida(credito?.renda);
         if (renda) return alternativa("localizar", "pin", "Endereços e Telefones",
           "Tem renda presumida de " + renda + ". Confira os contatos.");
@@ -148,7 +152,8 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
       if (!dados || dados.erro || (!dados.final && !dados.filaRural)) continue;
       const nada = dados.vazio || dados.fontes?.length && dados.fontes.every(f => f.texto === "Nada Consta");
       const item = ((dados.detalhe || dados.filaRural) && regra.propor(dados.detalhe, dados.filaRural)) || (nada && regra.sem);
-      if (item && (item.titulares || !porFamilia.has(item.familia))) lista.push({ ...item, origem });
+      if (item?.fonte === "protestos") lista.unshift({ ...item, origem });
+      else if (item && (item.titulares || !porFamilia.has(item.familia))) lista.push({ ...item, origem });
     }
     // Uma avulsa fora do catálogo de famílias também pode confirmar ausência.
     if (porFamilia.get(undefined)?.vazio && !porFamilia.has("localizar"))
@@ -227,15 +232,23 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
       const valor = await cotarMatriculas(item.pedidos).catch(() => null);
       return { acao: valor == null ? "Conferir Cartório" : "Pedir", total: valor, pessoaId: ficha.p.id };
     }
-    const previa = await familias.prepararSugestao(ficha, { ...item, motivo });
-    if (!previa) return;
-    return { acao: previa.total == null ? "Conferir Dados" : "Consultar", ...previa };
+    const previa = await familias.prepararSugestao(ficha, { ...item, motivo }).catch(erro => {
+      if (!item.fonte) throw erro;
+    });
+    if (!previa) {
+      if (item.fonte === "protestos") return { acao: "Consultar", selecionar: {
+        pessoaId: ficha.p.id, casoId: ficha.p.casoId, familia: item.familia, fontes: [item.fonte], titulo: "Protestos", motivo,
+      } };
+      return;
+    }
+    return { acao: previa.total == null && !item.fonte ? "Conferir Dados" : "Consultar", ...previa };
   }
 
   function cartao(item, previa, voltar, sair, aviso) {
     const card = document.createElement("aside");
     card.className = "proximoPasso";
     if (item.origem) card.dataset.origem = item.origem;
+    if (item.fonte === "protestos") card.dataset.creditoProtestos = "";
     card.innerHTML = `<span class="iconeProximo"></span><div><span class="rotuloProximo">Próximo Passo</span>
       <b>${esc(item.titulo)}</b><span class="apoio">${esc(item.motivo)}</span></div><button type="button"></button>`;
     card.querySelector(".iconeProximo").append(icone(item.simbolo));
@@ -259,7 +272,7 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
       botao.onclick = () => mostrar(aviso.alternar());
       return card;
     }
-    if (previa.selecionar || item.pedidos) {
+    if ((previa.selecionar || item.pedidos) && item.fonte !== "protestos") {
       const { orcamento, cota, total } = previa;
       const saldo = orcamento?.saldo_disponivel_reais;
       card.append(rodapePedidoEstudio({
@@ -309,14 +322,16 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
         item.titulo = "Processos de " + tituloEstudio(titular.nome);
         const { sujeito } = tratamento(titular.pessoa_id ? alvo : { p: { nome: titular.nome, documento: "" } });
         item.motivo = sujeito + " consta na matrícula como titular do imóvel.";
-      } else if (porFamilia.has(item.familia)) continue;
+      } else if (!item.fonte && porFamilia.has(item.familia)) continue;
       // Outra pessoa exige confirmação própria, inclusive da finalidade.
       const previa = await preparar(item, alvo, item.titular ? null : motivo).catch(() => null);
       if (!atual()) return;
       if (!previa) continue;
       const sugestao = item.cobranca ? { ...item, ...textoCobranca(pessoa, item.cobranca) } : item;
       const card = cartao(sugestao, previa, voltar, sair, aviso);
-      if (!n) acoes.before(card);
+      const credito = item.fonte === "protestos" && gaveta.el.querySelector(".resultadoCredito [data-credito-passo]");
+      if (credito) credito.replaceChildren(card);
+      else if (!n) acoes.before(card);
       else gaveta.el.querySelector(".corpo").append(card);
       porFamilia.set(item.familia, true);
       if (++n === limite) break;

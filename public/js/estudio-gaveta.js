@@ -131,10 +131,14 @@
     }
     // A gaveta abre no clique com o esqueleto único. Devolve a espera: enquanto ela
     // estiver em vigor, a resposta ainda interessa. O título e o selo só vêm se já forem os finais.
-    function esperar({ nome, categorias, ...opcoes } = {}) {
+    function esperar({ nome, categorias, credito, ...opcoes } = {}) {
       const molde = document.createElement("template");
       molde.innerHTML = (categorias ? esqueletoEstudio.categorias(nome) : esqueletoEstudio.naGaveta(nome)) + esqueletoEstudio.peGaveta();
       const [espera, rodape] = molde.content.children;
+      if (credito) {
+        espera.replaceChildren(espera.firstElementChild);
+        espera.insertAdjacentHTML("beforeend", creditoEstudio.esqueleto());
+      }
       abrir({ ...opcoes, espera: true, corpo: espera, pe: opcoes.pe === undefined ? rodape : opcoes.pe });
       return espera;
     }

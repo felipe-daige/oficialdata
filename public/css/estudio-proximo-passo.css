@@ -94,3 +94,13 @@
   }
   .gaveta .corpo > .proximoPasso > button { max-width: 32%; padding-inline: 10px; }
 }
+
+:is(.gaveta, .rpPagina) .proximoPasso[data-credito-protestos] {
+  display: flex;
+  margin-top: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--edge);
+  background: var(--icone-fundo);
+}
+.proximoPasso[data-credito-protestos] :is(.iconeProximo, .rotuloProximo svg) { display: none; }
+:is(.gaveta, .rpPagina) .proximoPasso[data-credito-protestos] > button { min-height: 44px; }

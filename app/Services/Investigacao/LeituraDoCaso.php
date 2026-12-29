@@ -271,9 +271,11 @@ final class LeituraDoCaso
         $r = $this->dossie->resposta($familia, $raiz, $blocos, $pecas['bens'], $pecas['transferencias'], $semBloco);
         $daFamilia = array_filter($blocos, fn ($chave) => DossieCaso::familia($chave) === $familia, ARRAY_FILTER_USE_KEY);
         $consultas = collect($daFamilia)->map(fn ($item, $chave) => [
-            'fonte' => $chave, 'nome' => NomeFonte::de($chave), 'nome_curto' => self::fonteCurta($chave), 'estado' => ResultadoFonte::de($chave, $item['bloco'])->estado,
+            'fonte' => $chave, 'nome' => NomeFonte::de($chave), 'nome_curto' => self::fonteCurta($chave),
+            'estado' => CreditoEstudio::ehFonte($chave) && $r['anexo'] === $item['resultado'].':'.$chave
+                ? $r['selo'] : ResultadoFonte::de($chave, $item['bloco'])->estado,
             'data' => HoraBr::de($item['consultado_em'], 'd/m/Y'), 'prova' => $item['resultado'].':'.$chave,
-        ])->sortBy(fn ($c) => DossieCaso::GRAVIDADE[$c['estado']])->values();
+        ])->sortBy(fn ($c) => DossieCaso::GRAVIDADE[$c['estado']] ?? PHP_INT_MAX)->values();
         foreach (array_filter($semBloco, fn ($fonte) => DossieCaso::familia($fonte) === $familia) as $fonte) {
             $consultas->push(['fonte' => $fonte, 'nome' => NomeFonte::de($fonte), 'nome_curto' => self::fonteCurta($fonte), 'estado' => 'Fora do Ar',
                 'data' => null, 'prova' => null]);
@@ -347,7 +349,7 @@ final class LeituraDoCaso
             $principal = $this->enderecoDoCaso($blocos, $documento)['principal'] ?? null;
             $texto['fato'] = self::localDoEndereco($principal['campos'] ?? []);
             $inteiro['fato'] = $principal['endereco'] ?? $fato;
-        } elseif (mb_strlen($fato) > 30) {
+        } elseif ($familia !== 'credito' && mb_strlen($fato) > 30) {
             $texto['fato'] = match ($familia) {
                 'dividas' => str_contains($fato, 'Dívida Ativa') ? 'Dívida Ativa' : 'Protesto Registrado',
                 'rural' => $resposta['selo'] === 'Encontrado' ? 'Imóveis Rurais' : $resposta['selo'],
@@ -355,10 +357,12 @@ final class LeituraDoCaso
             };
             $texto['detalhe'] = mb_strlen($fato) <= 38 ? $fato : $texto['detalhe'];
         }
-        if ($familia !== 'localizar') {
-            $texto['fato'] = TextoOficial::nomeProprio(mb_strtoupper($texto['fato'])) ?? $texto['fato'];
+        if ($familia !== 'credito') {
+            if ($familia !== 'localizar') {
+                $texto['fato'] = TextoOficial::nomeProprio(mb_strtoupper($texto['fato'])) ?? $texto['fato'];
+            }
+            $texto['detalhe'] = self::detalheCurto($texto['detalhe']);
         }
-        $texto['detalhe'] = self::detalheCurto($texto['detalhe']);
         foreach ($inteiro as $campo => $valor) {
             if ($valor !== $texto[$campo]) {
                 $texto[$campo.'_completo'] = $valor;

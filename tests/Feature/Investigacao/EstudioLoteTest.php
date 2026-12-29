@@ -692,6 +692,7 @@ it('entrega as negativações do bureau com credor, valor e datas', function () 
     $url = ESTUDIO_LOTE."/consultas/lote/$lote->id";
     $this->getJson($url)->assertOk()->assertJsonPath('credito.score.valor', 138)
         ->assertJsonPath('credito.negativacoes.total', 4)->assertJsonPath('credito.negativacoes.valor', 63031.94)
+        ->assertJsonPath('credito.destaque', 'R$ 63.031,94')->assertJsonPath('credito.apoio', '4 Negativações, Score 138')
         ->assertJsonPath('credito.negativacoes.protestos', 3)->assertJsonPath('credito.negativacoes.nada', false)
         ->assertJsonPath('credito.negativacoes.registros.0.valor', 50207.46)
         ->assertJsonPath('credito.negativacoes.registros.1.credor', 'FORNECEDOR MODELO LTDA')
@@ -705,7 +706,8 @@ it('entrega as negativações do bureau com credor, valor e datas', function () 
 
     // Resposta que não fala de negativação não afirma nada.
     $lote->resultados()->first()->update(['resultado_dados' => ['credito_score_pj' => ['status' => 'INDETERMINADO', 'score' => 138]]]);
-    $this->getJson($url)->assertOk()->assertJsonPath('credito.negativacoes', null);
+    $this->getJson($url)->assertOk()->assertJsonPath('credito.negativacoes', null)
+        ->assertJsonPath('credito.destaque', 'Não Informado')->assertJsonPath('credito.apoio', 'Score 138');
 });
 
 it('distingue o score zero real de ausência e usa a escala somente se fornecida', function () {

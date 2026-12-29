@@ -1008,14 +1008,43 @@ final class DossieCaso
                 }
                 break;
             case 'credito':
-                $score = collect($daFamilia)->first(fn ($i, $k) => str_starts_with($k, 'credito_score') && isset($i['bloco']['score']));
+                $fonte = collect(array_keys($daFamilia))->first(fn ($chave) => CreditoEstudio::ehFonte($chave)
+                    && ! in_array($chave, $falharam, true) && $lidos[$chave]->estado !== 'Em Andamento');
                 $renda = $daFamilia['renda_presumida']['bloco']['renda_presumida'] ?? null;
-                if ($score) {
-                    $fato = 'Score '.number_format((float) $score['bloco']['score'], 0, ',', '.').' de 1.000';
-                    [$selo, $tom] = ['Encontrado', 'info'];
+                if ($fonte !== null) {
+                    $credito = CreditoEstudio::ler($daFamilia[$fonte]['bloco']);
+                    $negativacoes = $credito['negativacoes'];
+                    $score = $credito['score'] !== null ? 'Score '.$credito['score']['valor'] : null;
+                    $anexo = $daFamilia[$fonte]['resultado'].':'.$fonte;
+                    if ($negativacoes === null) {
+                        $fato = $score ?? 'Não Informado';
+                        $detalhe = 'O bureau não informou as negativações';
+                        [$selo, $tom] = $score !== null ? ['Encontrado', 'info'] : ['Não Informado', 'neutro'];
+                    } elseif ($negativacoes['nada']) {
+                        [$fato, $detalhe] = ['Sem Negativações', $score ?? ''];
+                        [$selo, $tom] = ['Nada Consta', 'ok'];
+                    } else {
+                        $total = $negativacoes['total'];
+                        $credores = count(array_unique(array_filter(array_column($negativacoes['registros'], 'credor'))));
+                        $registros = $total > 0 ? self::quantos($total, 'Registro', 'Registros') : null;
+                        if ($registros !== null && $credores > 0) {
+                            $registros .= ' em '.self::quantos($credores, 'Credor', 'Credores');
+                        }
+
+                        $fato = $total > 0 && $negativacoes['valor'] > 0
+                            ? $credito['destaque'].' em Negativações' : $credito['destaque'];
+                        $detalhe = implode(', ', array_filter([$registros, $score]));
+                        [$selo, $tom] = ['Consta', 'restricao'];
+                    }
+                    if ($negativacoes !== null || $score !== null) {
+                        break;
+                    }
                 }
                 if (filled($renda) && is_scalar($renda)) {
+                    $fato = 'Renda Presumida';
                     $detalhe = 'Renda Presumida de '.(TextoComprovante::reais($renda) ?? $renda).' por Mês';
+                    [$selo, $tom] = ['Encontrado', 'info'];
+                    $anexo = $daFamilia['renda_presumida']['resultado'].':renda_presumida';
                 }
                 break;
             case 'certidoes':
@@ -1040,8 +1069,18 @@ final class DossieCaso
 
     public static function fontesSemResposta(string $familia, array $blocos, array $semBloco): array
     {
-        $falharam = array_keys(array_filter($blocos, fn ($item, $fonte) => self::familia($fonte) === $familia
-            && in_array(ResultadoFonte::de($fonte, $item['bloco'])->estado, self::FALHAS, true), ARRAY_FILTER_USE_BOTH));
+        $falharam = array_keys(array_filter($blocos, function ($item, $fonte) use ($familia) {
+            if (self::familia($fonte) !== $familia) {
+                return false;
+            }
+            $bloco = $item['bloco'];
+            $estado = ResultadoFonte::de($fonte, $bloco)->estado;
+            if ($estado === 'Sem Emissão' && CreditoEstudio::ehFonte($fonte) && is_numeric($bloco['score'] ?? null)) {
+                return false;
+            }
+
+            return in_array($estado, self::FALHAS, true);
+        }, ARRAY_FILTER_USE_BOTH));
 
         return array_values(array_unique([...$falharam, ...array_filter($semBloco, fn ($fonte) => self::familia($fonte) === $familia)]));
     }

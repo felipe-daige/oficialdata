@@ -55,7 +55,7 @@ it('reproduz as prévias de um resultado sem hidratar o conteúdo original nas l
         ->and($porFonte->get('cadastro_quod')['selo'])->toMatchArray(['estado' => 'achou', 'numero' => '3', 'texto' => 'Contatos'])
         ->and($porFonte->get('protestos')['selo'])->toMatchArray(['estado' => 'at', 'numero' => '2', 'texto' => 'Protestos'])
         ->and($porFonte->get('cndt')['selo'])->toMatchArray(['estado' => 'ok'])
-        ->and($porFonte->get('protestos')['resumo'])->toBe('2 protestos encontrados')
+        ->and($porFonte->get('protestos')['resumo'])->toBe('2 Protestos')
         ->and($porFonte->filter(fn ($f) => $f['comprovante'])->keys()->sort()->values()->all())->toBe(['cadastro_pf', 'protestos'])
         ->and($porFonte->keys()->all())->not->toContain('fgts', 'pendente', 'vazio', 'outra', 'texto');
 

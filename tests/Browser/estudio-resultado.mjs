@@ -177,7 +177,7 @@ const detalhes = {
         vinculos: { socios: [], parentes: [], pistas: [], empresas: Array.from({ length: 24 }, (_, i) => ({ cnpj: String(11222333000100 + i),
             razao_social: i === 3 ? "Comércio de Materiais de Construção Nova Esperança do Vale do Paraíba e Região Metropolitana Ltda" : "Empresa Exemplo " + (i + 1) + " Ltda",
             situacao: i > 18 ? "Baixada" : "Ativa", fonte: "participacao_societaria", socios: i === 7 ? ["PEDRO EXEMPLO"] : [] })) },
-        credito: { score: { fonte: "credito_score_pf", valor: 412 }, renda: null, obito: null, cpf_situacao: { fonte: "cadastro_pf", situacao: "REGULAR" } },
+        credito: { score: { valor: 412, faixa: null }, negativacoes: null, destaque: "Não Informado", apoio: "Score 412", renda: null, obito: null, cpf_situacao: { fonte: "cadastro_pf", situacao: "REGULAR" } },
     }),
     "p:520": detalhe({ contatos: contatosPrivada }),
     "p:521": detalhe({ contatos: contatosPrivada }),
@@ -788,7 +788,7 @@ async function testar(width, tema) {
         await g.locator(".rpPessoa").waitFor();
         await prontas();
         assert.deepEqual(await valores(), [["Identidade", "Regular", "ok"], ["Contatos", "1 Endereço", "achou"], ["Vínculos", "24 Empresas", "achou"],
-            ["Bens", "20.608 Imóveis", "at"], ["Dívidas e Protestos", "R$ 12,8 milhões", "at"], ["Crédito e Renda", "Score 412", "achou"],
+            ["Bens", "20.608 Imóveis", "at"], ["Dívidas e Protestos", "R$ 12,8 milhões", "at"], ["Crédito e Renda", "Não Informado", "nao"],
             ["Processos", "1.017+ Processos", "achou"], ["Certidões", "3 de 27 Positivas", "at"], ["Integridade", "Nada Consta", "ok"],
             ["Outras Consultas", "1 Registro", "achou"]]);
         assert.deepEqual([...await alturas()], [celular ? 66 : 72]);
@@ -797,6 +797,10 @@ async function testar(width, tema) {
         await fotografar("limite");
         await abrir("dividas");
         assert.equal((await categoria("dividas").locator(".rpCompleto").innerText()).replace(/\s/g, " "), "Total de R$ 12.845.678,90");
+        await abrir("credito");
+        const credito = categoria("credito").locator(".creditoPeca");
+        assert.match(await credito.innerText(), /Não Informado[\s\S]*Score de Crédito/);
+        assert.match(await credito.locator(".creditoNota").innerText(), /Consulta de 24\/12\/2026/);
         await abrir("bens");
         assert.match(await categoria("bens").locator(".rpItem").first().innerText(), /Matrícula 99\s+Salvador\/BA\s+Penhora/u);
         await abrir("certidoes");
