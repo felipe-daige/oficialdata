@@ -1408,7 +1408,7 @@
       // Negativação pesa mais que o score: ela abre o resultado, e o score fica no cartão.
       if (consta) {
         const reais = neg.valor > 0 ? dinheiro(neg.valor) : "";
-        return { ...comum, valor: neg.valor, reais, totais: [],
+        return { ...comum, sucesso: false, valor: neg.valor, reais, totais: [],
           titulo: reais ? " em Negativações" : neg.total ? porExtenso(neg.total, "Negativação", "Negativações") : porExtenso(neg.protestos, "Protesto Informado", "Protestos Informados"),
           apoio: neg.total && barra.length ? porExtenso(neg.total, "Registro") + " em " + porExtenso(barra.length, "Credor", "Credores") : dados.apoio };
       }

@@ -937,6 +937,9 @@
 }
 .gaveta .buscando .cursorRenda { animation: consulta-renda 1.7s cubic-bezier(.3, 1.05, .5, 1) infinite alternate; }
 @keyframes consulta-renda { from { left: 4%; } to { left: 96%; } }
+/* Uma negativação ocupa três linhas: o valor inteiro, depois as datas e a origem lado a lado. */
+.gaveta .resultadoCredito .dividaAberta .camposFonte { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
+.gaveta .resultadoCredito .dividaAberta .valorDivida { grid-column: 1 / -1; }
 .gaveta .cartoesCredito { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .gaveta .cartaoCredito {
   display: flex;

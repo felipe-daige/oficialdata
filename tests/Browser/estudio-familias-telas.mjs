@@ -123,10 +123,10 @@ async function testar(width, tema, familia, variante) {
         if (reduzido) {
             assert.deepEqual(await g.evaluate(d => d.getAnimations({ subtree: true }).map(a => a.animationName)), []);
         }
-        if (prints && (!variante || variante === "Vazio")) {
+        if (prints && (!variante || ["Vazio", "Negativado"].includes(variante))) {
             await p.evaluate(() => document.fonts.ready);
             const animations = etapa === "consultando" ? "allow" : "disabled";
-            await p.screenshot({ path: `${prints}/${familia}-${etapa}-${width}x${altura}-${tema}.png`, animations });
+            await p.screenshot({ path: `${prints}/${familia}${variante === "Negativado" ? variante : ""}-${etapa}-${width}x${altura}-${tema}.png`, animations });
         }
     };
     try {
@@ -257,7 +257,9 @@ async function testar(width, tema, familia, variante) {
             }
         }
         if (!reduzido) await aguardarEntrada();
-        assert.deepEqual(await conferirCaixa(g), [], familia + variante);
+        // Razão social do credor fica como o bureau registrou.
+        const credores = (lote.resultado.credito.negativacoes?.registros || []).map(r => r.credor);
+        assert.deepEqual((await conferirCaixa(g)).filter(t => !credores.includes(t)), [], familia + variante);
         if (familia === "credito") {
             const { score, renda } = lote.resultado.credito;
             const texto = (await resultado.innerText()).replace(/\u00a0/g, " ");
@@ -303,6 +305,8 @@ async function testar(width, tema, familia, variante) {
                 assert.equal(limpo(await resultado.locator("h3").innerText()), "R$ 63.031,94 em Negativações");
                 assert.equal(await resultado.locator(".cabResultado .apoio").innerText(), "4 Registros em 3 Credores");
                 assert.equal(await resultado.locator(".barraCredores span").count(), 3);
+                assert.equal(await resultado.locator(".arteResultado i").count(), 0, "Negativação não leva o visto verde");
+                assert.ok(await resultado.locator(".dividaAberta").first().evaluate(c => c.offsetHeight) <= 230, "O cartão cabe três na tela");
                 assert.deepEqual((await resultado.locator(".dividaAberta .valorDivida dd").allInnerTexts()).map(limpo),
                     ["R$ 50.207,46", "R$ 10.322,00", "R$ 1.618,08", "R$ 884,40"]);
                 assert.match(await resultado.locator(".dividaAberta").first().innerText(), /13\/11\/2025[\s\S]*12\/12\/2026/);
