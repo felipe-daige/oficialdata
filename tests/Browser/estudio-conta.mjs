@@ -1,4 +1,4 @@
-import { larguras } from "./cenarios.mjs";
+import { larguras, temas } from "./cenarios.mjs";
 import assert from "node:assert/strict";
 import { readFileSync, mkdirSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
@@ -207,7 +207,7 @@ try {
         assert.equal(await p.locator("dialog[open]").count(), 0, "Membro não abre o depósito pelo endereço");
         assert.equal(await p.locator("[data-depositar], [data-valor], [data-cartao], [data-recarga], [data-chave], [data-mais]").count(), 0);
         assert.equal(await p.getByRole("link", {name:/Ver Extrato Completo|Ver Tudo do Plano/}).count(), 0);
-        for (const tema of ["claro","escuro"]) {
+        for (const tema of temas(["claro","escuro"])) {
             if (await p.evaluate(() => document.querySelector("#theme") !== null) && tema === "escuro") await p.click("#theme");
             await p.evaluate(() => Promise.allSettled(document.getAnimations().filter(a => a.effect.getTiming().iterations !== Infinity).map(a => a.finished)));
             assert.equal(await p.locator("#content").evaluate(el => el.scrollWidth <= el.clientWidth),true);

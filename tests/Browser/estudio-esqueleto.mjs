@@ -895,7 +895,7 @@ const testes = {
 // ESQUELETO_TESTES=inicio,gavetas roda só esses, para conferir uma área.
 const escolhidos = process.env.ESQUELETO_TESTES?.split(",");
 try {
-    for (const width of larguras([1440, 390, 820])) for (const tema of temas(["light", "dark"])) {
+    for (const width of larguras(escolhidos && !escolhidos.includes("consultas") ? [1440, 390] : [1440, 390, 820])) for (const tema of temas(["light", "dark"])) {
         const lista = escolhidos ? escolhidos.map(nome => testes[nome]) : Object.values(testes);
         for (const executar of width === 820 ? lista.filter(t => t === testarConsultas) : lista) {
             const contexto = await preparar(width, tema);
