@@ -324,8 +324,6 @@
     --gold: var(--atencao);
     --sand: var(--atencao-fundo);
 }
-body.dark :is(#drawer, #pfV4) {
-}
 #hits,
 .sources {
     width: 100%;
