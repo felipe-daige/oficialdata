@@ -52,7 +52,7 @@ export async function pedir(caminho, dados, metodo = dados ? "POST" : "GET") {
   if (resposta.status === 204) return;
   const json = await resposta.json().catch(() => null);
   if (!resposta.ok || resposta.redirected || !json || json.success === false) {
-    const erro = Error(Object.values(json?.errors || {}).flat()[0] || json?.mensagem || json?.message ||
+    const erro = Error(resposta.status === 429 ? "Muitos pedidos seguidos. Espere um minuto e tente de novo." : Object.values(json?.errors || {}).flat()[0] || json?.mensagem || json?.message ||
       json?.erro || json?.error || "Não foi possível concluir. Confira a conexão e tente novamente.");
     erro.status = resposta.status;
     erro.codigo = json?.codigo;

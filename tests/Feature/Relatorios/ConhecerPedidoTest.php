@@ -376,3 +376,46 @@ it('erro interno no orçamento vira mensagem genérica e vai para o log', functi
 
     Log::shouldHaveReceived('error')->once();
 });
+
+it('o orçamento diz quantas fontes consulta e se o crédito está disponível', function () {
+    $this->actingAs(conhecerUser())->postJson('/app/relatorios/orcamento', conhecerCorpo())->assertOk()->assertJsonPath('credito', ['disponivel' => true, 'motivo' => null]);
+    config()->set('advocacia.fontes_exigem_deposito', ['credito_score_pj']);
+    $this->postJson('/app/relatorios/orcamento', conhecerCorpo())->assertOk()
+        ->assertJsonPath('fontes', count(app(App\Services\Relatorios\Conhecer\ComposicaoConhecer::class)->todas('PJ', 'SP', false)))
+        ->assertJsonPath('credito.disponivel', false)
+        ->assertJsonPath('credito.motivo', ExigeDeposito::MOTIVO);
+});
+
+it('o orçamento diz que o crédito está fora do ar', function () {
+    conhecerComposicao(['pgfn_devedores']);
+    $this->actingAs(conhecerUser())->postJson('/app/relatorios/orcamento', conhecerCorpo())->assertOk()
+        ->assertJsonPath('credito.disponivel', false)
+        ->assertJsonPath('credito.motivo', RelatorioPedidoService::CREDITO_INDISPONIVEL);
+});
+
+it('orçamento dos outros relatórios não ganha as chaves do Conhecer', function () {
+    $this->actingAs(conhecerUser())->postJson('/app/relatorios/orcamento', ['documento' => CONHECER_CNPJ, 'ufs' => ['SP']])->assertOk()
+        ->assertJsonMissingPath('fontes')->assertJsonMissingPath('credito');
+});
+
+it('documento com Conhecer aberto em outra relação devolve o pedido aberto e diz qual é', function () {
+    $user = conhecerUser();
+    $primeiro = $this->actingAs($user)->postJson('/app/relatorios', conhecerCorpo())->assertOk()
+        ->assertJsonPath('ja_aberto', null)->json();
+    expect($primeiro['resultado_url'])->toBe('/app/relatorios/'.$primeiro['pedido']['id'].'/resultado?estudio=1');
+
+    $this->postJson('/app/relatorios', conhecerCorpo(['relacao' => 'devedor']))->assertOk()
+        ->assertJsonPath('resultado_url', $primeiro['resultado_url'])
+        ->assertJsonPath('ja_aberto', 'Posso Aceitar Este Cliente?');
+    // O mesmo pedido repetido só leva à tela dele.
+    $this->postJson('/app/relatorios', conhecerCorpo())->assertOk()->assertJsonPath('ja_aberto', null);
+    expect(RelatorioPedido::count())->toBe(1)->and(conhecerSaldo($user))->toBe(161.0);
+});
+
+it('os orçamentos da gaveta não gastam o limite de pedidos', function () {
+    $this->actingAs(conhecerUser());
+    foreach (range(1, 11) as $_) {
+        $this->postJson('/app/relatorios/orcamento', conhecerCorpo())->assertOk();
+    }
+    $this->postJson('/app/relatorios', conhecerCorpo())->assertOk();
+});

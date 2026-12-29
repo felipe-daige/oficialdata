@@ -15,7 +15,9 @@ use App\Services\Consultas\BuscaHistorico;
 use App\Services\Entitlements\EntitlementService;
 use App\Services\Investigacao\FichaCadastralPublica;
 use App\Services\Relatorios\ComposicaoEssencial;
+use App\Services\Relatorios\Conhecer\ComposicaoConhecer;
 use App\Services\Relatorios\DescobrirAlvoRelatorio;
+use App\Services\Relatorios\PrecoConhecer;
 use App\Services\Relatorios\RelatorioPedidoService;
 use App\Services\Relatorios\TrilhaRelatorio;
 use App\Support\AccountContext;
@@ -136,6 +138,10 @@ class RelatoriosController extends Controller
                 $query->where($campo, $filtros[$campo]);
             }
         }
+        // O Conhecer guarda `tipo = essencial`, mas não é o Essencial.
+        if (($filtros['tipo'] ?? null) === 'essencial') {
+            $query->whereNull('composicao->opcoes->modelo');
+        }
         foreach (['data_inicio' => '>=', 'data_fim' => '<='] as $campo => $operador) {
             if (! empty($filtros[$campo])) {
                 $query->whereRaw("(created_at AT TIME ZONE 'UTC' AT TIME ZONE 'America/Sao_Paulo')::date {$operador} ?", [$filtros[$campo]]);
@@ -208,7 +214,8 @@ class RelatoriosController extends Controller
 
         $pagina = collect($paginacao->items());
         $doRelatorio = $this->pedidosDaConta()->whereKey($pagina->where('origem', 'relatorio')->pluck('id'))->paraListagem()
-            ->addSelect(['created_at', 'preco_cobrado', 'estornado_em', 'semaforo'])->get()->keyBy('id');
+            ->addSelect(['created_at', 'preco_cobrado', 'estornado_em', 'semaforo'])
+            ->selectRaw("jsonb_build_object('resposta', achados->'resposta', 'rotulo', achados->'rotulo') as achados")->get()->keyBy('id');
         $doLote = ConsultaLote::whereKey($pagina->where('origem', 'checagem')->pluck('id'))->get()->keyBy('id');
         $contagens = ChecagemDoLote::contagens($doLote);
         $devolvidos = SaldoTransacao::where('source_type', ConsultaLote::class)->whereIn('source_id', $doLote->keys())
@@ -218,6 +225,7 @@ class RelatoriosController extends Controller
 
         return response()->view('autenticado.investigacao.relatorios', [
             'cartoes' => $this->cartoesEstudio($checagem, $desconto),
+            'conhecer' => RelatorioPedidoService::conhecerLiberado($this->ator()) ? $this->conhecerEstudio($desconto) : null,
             'pedidos' => $pagina->map(fn ($item) => $item->origem === 'relatorio'
                 ? $this->linhaRelatorio($doRelatorio[$item->id])
                 : $this->linhaChecagem($doLote[$item->id], $contagens[$item->id], (float) ($devolvidos[$item->id] ?? 0)))->all(),
@@ -276,10 +284,41 @@ class RelatoriosController extends Controller
         return $cartoes;
     }
 
+    /**
+     * A página do Conhecer: os quatro produtos, na ordem da tela, e as situações que abrem um deles.
+     * Conhecer pelo preço do próprio pedido, com o piso; Bens, Imóvel e Inquilino como em {@see cartoesEstudio()}.
+     *
+     * @return array{cartoes: array<string, array<string, mixed>>, inquilino: ?array<string, mixed>, checagem: ?array<string, mixed>}
+     */
+    private function conhecerEstudio(float $desconto): array
+    {
+        $precos = app(PrecoConhecer::class);
+        $cartoes = [];
+        foreach (['PJ', 'PF'] as $pessoa) {
+            // Preço que não fecha recusa o pedido, não a página: o cartão mostra o da tabela.
+            $tabela = (float) config('relatorios.conhecer.precos.base', 39.00);
+            $base = rescue(fn () => $precos->precificar($this->owner(), $pessoa, null, false), ['total' => $tabela, 'bruto' => $tabela]);
+            // Sem a fonte de crédito no ar, o cartão não anuncia o adicional.
+            $credito = $this->composicao->scoreDisponivel($pessoa)
+                ? rescue(fn () => round($precos->precificar($this->owner(), $pessoa, null, true)['total'] - $base['total'], 2)) : null;
+            $cartoes[$pessoa] = ['preco' => (float) $base['total'], 'original' => $base['total'] < $base['bruto'] ? (float) $base['bruto'] : null, 'credito' => $credito];
+        }
+        $prontos = array_column($this->cartoesEstudio($this->owner()->ownedAccount !== null && ConsultaKycEmpresaController::liberada($this->ator()), $desconto), null, 'tipo');
+
+        return [
+            'cartoes' => $cartoes + array_intersect_key($prontos, ['bens' => 0, 'imovel' => 0]),
+            'inquilino' => $prontos['inquilino'] ?? null,
+            'checagem' => $prontos['checagem'] ?? null,
+        ];
+    }
+
     /** @return array<string, mixed> */
     private function linhaRelatorio(RelatorioPedido $pedido): array
     {
         $expirado = data_get($pedido->composicao, 'retencao.excluido_em') !== null;
+        $conhecer = $pedido->conhecer() && RelatorioPedidoService::conhecerLiberado($this->ator());
+        $tons = ['parar' => 'bad', 'conferir' => 'warn', 'falta' => 'cz', 'nada' => 'ok'];
+        $resposta = $conhecer ? data_get($pedido->achados, 'resposta') : null;
         [$selo, $tom] = match (true) {
             $pedido->tipo === 'imovel' && $pedido->aberto() && $pedido->etapa === RelatorioPedido::ETAPA_IDENTIFICACAO => ['Esperando o Cartório', 'warn'],
             $pedido->status === RelatorioPedido::STATUS_FILA => ['Na Fila', 'and'],
@@ -288,6 +327,7 @@ class RelatoriosController extends Controller
             $pedido->status === RelatorioPedido::STATUS_VIGIANDO => ['Vigiando', 'and'],
             $pedido->status !== RelatorioPedido::STATUS_PRONTO => ['Não Concluído', 'warn'],
             $expirado => ['PDF Expirado', 'cz'],
+            isset($tons[$resposta]) => [(string) data_get($pedido->achados, 'rotulo'), $tons[$resposta]],
             $pedido->semaforo === RelatorioPedido::SEMAFORO_VERMELHO => ['Alto Risco', 'bad'],
             $pedido->semaforo === RelatorioPedido::SEMAFORO_AMARELO => ['Atenção', 'warn'],
             default => ['Pronto', 'ok'],
@@ -313,8 +353,13 @@ class RelatoriosController extends Controller
             'quando' => ChecagemDoLote::quando($pedido->created_at),
             'valor' => 'R$ '.number_format((float) $pedido->preco_cobrado, 2, ',', '.'),
             'devolvido' => $pedido->estornado_em !== null ? 'Valor Devolvido' : null,
-            'href' => route('app.relatorios.index', ['pedido' => $pedido->id, 'estudio' => 1]),
+            'href' => $conhecer ? $this->resultadoConhecer($pedido) : route('app.relatorios.index', ['pedido' => $pedido->id, 'estudio' => 1]),
         ];
+    }
+
+    private function resultadoConhecer(RelatorioPedido $pedido): string
+    {
+        return "/app/relatorios/{$pedido->id}/resultado?estudio=1";
     }
 
     /** @return array<string, mixed> */
@@ -556,7 +601,7 @@ class RelatoriosController extends Controller
             'preco_label' => 'R$ '.number_format($preco['total'], 2, ',', '.'),
             'bruto_label' => 'R$ '.number_format($preco['bruto'], 2, ',', '.'),
             'emolumento_label' => $tipoRelatorio === 'inquilino' && ($preco['emolumentos'] ?? 0) > 0 ? 'R$ '.number_format((float) $preco['emolumentos'], 2, ',', '.') : null,
-        ])->header('Cache-Control', 'no-store, private');
+        ] + ($conhecer !== null ? $this->ofertaConhecer($tipo, $ufs[0], $conhecer['credito']) : []))->header('Cache-Control', 'no-store, private');
     }
 
     public function store(Request $request, FichaCadastralPublica $fichas): JsonResponse
@@ -658,7 +703,31 @@ class RelatoriosController extends Controller
             return response()->json(['success' => false, 'error' => $mensagem, 'recarregar_url' => $e->getMessage() === 'saldo_insuficiente' ? '/app/saldo' : null], 422);
         }
 
-        return response()->json(['success' => true, 'pedido' => $this->pedidos->paraTela($pedido)]);
+        return response()->json(['success' => true, 'pedido' => $this->pedidos->paraTela($pedido)] + ($conhecer === null ? [] : [
+            'resultado_url' => $this->resultadoConhecer($pedido),
+            // O documento já tinha pedido aberto por outra relação: nada foi cobrado, e a tela diz qual é ele.
+            'ja_aberto' => ! $pedido->wasRecentlyCreated && $pedido->relacao() !== $conhecer['relacao'] ? $pedido->pergunta() : null,
+        ]));
+    }
+
+    /**
+     * O que a gaveta mostra antes de pedir: quantas fontes o relatório consulta e se dá para incluir o crédito.
+     *
+     * @return array{fontes: int, credito: array{disponivel: bool, motivo: ?string}}
+     */
+    private function ofertaConhecer(string $pessoa, string $uf, bool $credito): array
+    {
+        $motivo = null;
+        if (! $this->composicao->scoreDisponivel($pessoa)) {
+            $motivo = RelatorioPedidoService::CREDITO_INDISPONIVEL;
+        } elseif (ExigeDeposito::algumaBloqueada((array) config('relatorios.conhecer.credito.'.$pessoa, []), (int) $this->owner()->id)) {
+            $motivo = ExigeDeposito::MOTIVO;
+        }
+
+        return [
+            'fontes' => count(array_unique(app(ComposicaoConhecer::class)->todas($pessoa, $uf, $credito))),
+            'credito' => ['disponivel' => $motivo === null, 'motivo' => $motivo],
+        ];
     }
 
     /** No Conhecer só vai para a tela o que nós escrevemos; erro de banco ou de dentro fica no log. */

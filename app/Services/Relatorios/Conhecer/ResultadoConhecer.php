@@ -24,7 +24,8 @@ use Illuminate\Support\Str;
  */
 class ResultadoConhecer
 {
-    private const PERGUNTAS = [
+    /** Também as linhas da figura na gaveta do pedido. */
+    public const PERGUNTAS = [
         'PJ' => ['identidade' => 'A Empresa Existe?', 'vinculos' => 'Quem Manda Nela?', 'dividas' => 'Deve Para Alguém?',
             'processos' => 'Está Sendo Processada?', 'trabalhista' => 'Deve a Funcionários?', 'integridade' => 'Tem Sanção ou Político?'],
         'PF' => ['identidade' => 'O CPF Está Regular?', 'vinculos' => 'Tem Empresas?', 'dividas' => 'Deve Para Alguém?',

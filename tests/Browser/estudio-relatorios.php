@@ -7,12 +7,17 @@ use App\Models\Participante;
 use App\Models\RelatorioPedido;
 use App\Models\User;
 use App\Services\Accounts\AccountService;
+use App\Services\Advocacia\CatalogoFontesAvulsas;
+use App\Services\Consultas\FonteRegistry;
 use App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte;
+use App\Services\Investigacao\FichaCadastralPublica;
+use App\Services\Relatorios\ComposicaoEssencial;
 use App\Services\SaldoService;
 use App\Support\Kyc\ComposicaoKycEmpresa;
 use Database\Seeders\SubscriptionPlanSeeder;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
@@ -43,7 +48,9 @@ config([
     'consultas.fontes_pausadas' => [],
     'relatorios.liberado_para' => 'todos',
 ]);
+$registroReal = $app->make(FonteRegistry::class);
 registrarFontesKyc();
+$registroFalso = $app->make(FonteRegistry::class);
 
 /** Respostas de uma empresa já checada; `$falta` tira a fonte, como quando ela não respondeu. */
 function dadosDaEmpresa(string $nome, array $apontamentos = [], array $falta = []): array
@@ -105,6 +112,35 @@ function loteDaTela(User $admin, Cliente $cliente, array $empresas, string $stat
     return $lote;
 }
 
+/** O catálogo do Conhecer sem credencial paga. */
+function composicaoFalsa(bool $credito): ComposicaoEssencial
+{
+    $catalogo = Mockery::mock(CatalogoFontesAvulsas::class)->makePartial();
+    $catalogo->shouldReceive('aceitaTipo')->andReturnTrue();
+    $catalogo->shouldReceive('fonteDe')->andReturnNull();
+
+    return (new ComposicaoEssencial($catalogo))->comDisponiveis(array_merge(['cadastro', 'cadastro_quod', 'pgfn_devedores', 'cadin_nacional', 'cndt', 'ceis', 'cnep',
+        'improbidade', 'tcu_cnp', 'ofac_sancoes', 'onu_sancoes'], $credito ? ['credito_score_pf', 'credito_score_pj', 'renda_presumida'] : []));
+}
+
+/** A Receita de mentira: uma empresa sem endereço, uma que não existe e as outras em Minas. */
+$fichas = Mockery::mock(FichaCadastralPublica::class);
+$fichas->shouldReceive('consultar')->andReturnUsing(fn (string $cnpj) => match ($cnpj) {
+    '07526557000100' => ['status' => 'nao_encontrado'],
+    default => ['status' => 'sucesso', 'dados' => ['razao_social' => 'HORIZONTE ALIMENTOS E DISTRIBUICAO DE BEBIDAS DO CENTRO OESTE LTDA', 'situacao_cadastral' => 'ATIVA',
+        'endereco' => $cnpj === '06990590000123' ? [] : ['uf' => 'MG', 'municipio' => 'BELO HORIZONTE']]],
+});
+$app->instance(FichaCadastralPublica::class, $fichas);
+
+// Os quatro cenários rodam em segundos com a mesma conta. O limite de pedidos é do Pest.
+$app->bind(ThrottleRequests::class, fn () => new class
+{
+    public function handle($pedido, Closure $seguir)
+    {
+        return $seguir($pedido);
+    }
+});
+
 DB::beginTransaction();
 try {
     $app->instance('request', Request::create('/'));
@@ -115,7 +151,7 @@ try {
         'user_id' => $admin->id, 'tipo_pessoa' => 'PJ', 'documento' => '11222333000181',
         'nome' => 'Escritório', 'razao_social' => 'Escritório', 'is_empresa_propria' => true, 'ativo' => true,
     ]);
-    app(SaldoService::class)->add($admin, 150, type: 'purchase', description: 'Fixture');
+    app(SaldoService::class)->add($admin, 1000, type: 'purchase', description: 'Fixture');
 
     foreach ([
         ['Mariana Costa Prado', '52998224725', 'PF', 'completo', 'pronto', 'vermelho', 89, 26],
@@ -147,7 +183,7 @@ try {
 
     echo "pronto\n";
     while (($linha = fgets(STDIN)) !== false) {
-        [$metodo, $url, $campos] = json_decode($linha, true, flags: JSON_THROW_ON_ERROR);
+        [$metodo, $url, $campos, $portao] = json_decode($linha, true, flags: JSON_THROW_ON_ERROR);
         if ($metodo === 'reiniciar') {
             // Cada combinação de tamanho e tema começa com os mesmos pedidos.
             DB::rollBack(1);
@@ -161,9 +197,19 @@ try {
 
             continue;
         }
+        // `ninguem` é a página de hoje; `sem-credito` é o Conhecer aberto com a fonte de crédito fora do ar.
+        config(['relatorios.conhecer.liberado_para' => $portao === 'ninguem' ? 'ninguem' : 'admin']);
+        $app->instance(FonteRegistry::class, $portao === 'ninguem' ? $registroFalso : $registroReal);
+        $portao === 'ninguem' ? $app->forgetInstance(ComposicaoEssencial::class)
+            : $app->instance(ComposicaoEssencial::class, composicaoFalsa($portao !== 'sem-credito'));
+        // A rota guarda o controller do pedido anterior, com as fontes do outro portão.
+        foreach ($app['router']->getRoutes() as $rota) {
+            $rota->flushController();
+        }
         $html = $metodo === 'GET' && (str_starts_with($url, '/app/relatorios/historico?estudio=1')
             || preg_match('#^/app/consultas/kyc-empresa/\d+(\?empresa=[pcr]\d+)?$#D', $url));
-        $permitido = $html || ($metodo === 'POST' && in_array($url, ['/app/consultas/kyc-empresa/cotar', '/app/consultas/kyc-empresa/executar'], true));
+        $permitido = $html || ($metodo === 'POST' && in_array($url, ['/app/consultas/kyc-empresa/cotar', '/app/consultas/kyc-empresa/executar',
+            '/app/relatorios/orcamento', '/app/relatorios'], true));
         if (! $permitido) {
             throw new RuntimeException("Requisição inesperada $metodo $url");
         }

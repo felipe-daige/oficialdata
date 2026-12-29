@@ -160,7 +160,7 @@ it('Meus Pedidos junta relatórios e Checagens de Empresa, com busca e situaçã
     $url = '/app/relatorios/historico?estudio=1';
 
     $this->actingAs($admin)->get($url)->assertOk()
-        ->assertSeeInOrder(['Checagem de Empresa', 'Novo', 'Por Empresa', 'R$ 2,90', 'Pronto em', 'Até 5 Min', 'data-checagem'], false)
+        ->assertSeeInOrder(['Checagem de Empresa', 'Novo', 'Por Empresa', "R$\u{A0}2,90", 'Pronto em', 'Até 5 Min', 'data-checagem'], false)
         ->assertSeeInOrder(['Sol Varejo ME', 'Sem Apontamentos', 'Checagem de 2 Empresas', 'Com Apontamentos',
             'Mariana Costa Prado', 'Alto Risco', 'Bruno Teixeira Lima', 'Pronto'])
         ->assertSee(route('app.consulta.kyc.resultado', ['lote' => $varias->id]), false)
