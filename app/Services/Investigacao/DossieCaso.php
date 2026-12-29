@@ -45,7 +45,7 @@ final class DossieCaso
 
     /** Família do Estúdio => [título, pergunta, ícone, o que fazer quando falta]. */
     public const FAMILIAS = [
-        'localizar' => ['Onde Encontrar', 'Onde ele está?', 'alfinete', 'Consultar Endereços e Telefones'],
+        'localizar' => ['Contatos', 'Onde ele está?', 'alfinete', 'Consultar Endereços e Telefones'],
         'bens' => ['Bens', 'O que ele tem?', 'casa', 'Pesquisar Imóveis e Veículos'],
         'rural' => ['Imóvel Rural', 'Tem imóvel rural?', 'mapa', 'Consultar CAR e SIGEF'],
         'dividas' => ['Dívidas e Protestos', 'Quanto ele já deve?', 'dinheiro', 'Consultar Protestos e Dívida Ativa'],

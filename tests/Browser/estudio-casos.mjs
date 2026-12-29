@@ -287,14 +287,15 @@ async function cenario(width, tema) {
         sim.resumo = { membros: [{ id: 1, nome: "Felipe Souza" }, { id: 9, nome: "Bruna Costa" }], responsavel: { id: 1, nome: "Felipe Souza" } };
         await ir("resumo/1");
         await p.locator("#rsmTitulo").waitFor();
-        const menu = p.locator(".resumoMais");
-        await menu.getByRole("button", { name: "Mais Ações" }).or(menu.locator("summary")).first().click();
-        const itens = menu.locator("div button");
-        assert.deepEqual(await itens.allInnerTexts(), ["Definir Responsável", "Arquivar Caso"]);
-        await fonteMinima(".resumoMais > div");
-        await umaLinha(".resumoMais > div button");
+        const menu = p.locator(".rsmTopo .odAcoes");
+        await menu.locator("summary").click();
+        const itens = menu.locator("button.odAcao");
+        const nomes = menu.locator("button.odAcao b");
+        assert.deepEqual(await nomes.allInnerTexts(), ["Definir Responsável", "Arquivar Caso"]);
+        await fonteMinima(".odAcoesLista");
+        await umaLinha(".odAcoesLista .odAcao b");
         // O menu abre inteiro dentro da tela, também no celular.
-        const caixaMenu = await menu.locator("div").boundingBox();
+        const caixaMenu = await menu.locator(".odAcoesLista").boundingBox();
         assert.ok(caixaMenu.x >= 0 && caixaMenu.x + caixaMenu.width <= width, `Menu fora da tela: ${JSON.stringify(caixaMenu)}`);
         const [abas, mais] = await Promise.all([p.locator(".rsmAbas").boundingBox(), menu.locator("summary").boundingBox()]);
         assert.ok(Math.abs(mais.y - abas.y) < abas.height, "O menu fica na linha das abas");
@@ -329,7 +330,7 @@ async function cenario(width, tema) {
         await ir("resumo/1");
         await p.locator("#rsmTitulo").waitFor();
         await menu.locator("summary").click();
-        assert.deepEqual(await itens.allInnerTexts(), ["Arquivar Caso"]);
+        assert.deepEqual(await nomes.allInnerTexts(), ["Arquivar Caso"]);
         await p.keyboard.press("Escape");
 
         // Aviso de caso repetido, dentro da mesma gaveta, sem modal novo.

@@ -59,8 +59,10 @@ window.estudioSaldo = async function (raiz, { esc, atual, abas, acao, pedir, din
                 (d.fora_da_cota ? par("Fora da Cota", esc(d.fora_da_cota)) : "") +
                 (d.renova_em ? par("Renova em", esc(d.renova_em)) : "") + (titular ? '<div class="contaFim">' + planejado() + '</div>' : "")),
             '</div></div>',
-            ...(titular ? ['<div class="odBarraCelular">' + botao(icone("more") + " Mais Ações", "data-mais") + depositar + '</div>',
-            '<dialog class="odFolha" aria-labelledby="saldoFolha" closedby="any"><h2 id="saldoFolha">Mais Ações</h2>' + planejado() + link("Ver Extrato Completo", "/app/saldo") + '</dialog>'] : []),
+            ...(titular ? ['<div class="odBarraCelular">' + acoesEstudio.montar("Saldo e Plano", [
+                { icone: "star", titulo: "Ver Tudo do Plano", apoio: "Cotas, preços e troca de plano", href: "/app/planos?estudio=1" },
+                { icone: "list", titulo: "Ver Extrato Completo", apoio: "Todas as entradas e saídas", href: "/app/saldo" },
+            ]) + depositar + '</div>'] : []),
         ].join("");
         extrato(d.extrato);
         // O relógio da cota é o do Estúdio (estudio-relogio-cota.js), com a referência do servidor.
@@ -251,7 +253,6 @@ window.estudioSaldo = async function (raiz, { esc, atual, abas, acao, pedir, din
         const b = e.target.closest("button");
         if (!b || !dados) return;
         const d = b.dataset;
-        if ("mais" in d) raiz.querySelector(".odFolha").showModal();
         if ("depositar" in d || "valor" in d) deposito(d.valor);
         if ("cartao" in d) deposito("", true);
         if ("remover" in d) confirmar("Remover Cartão", "Remover o cartão salvo da conta?", "/app/pagamento/meios/remover");
