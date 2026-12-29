@@ -35,3 +35,30 @@ it('monta o mapa das fontes registradas so com familias conhecidas', function ()
     expect($mapa)->not->toBeEmpty()->toHaveKeys(['protestos', 'cnd_federal', 'cadastro_quod', 'busca_processual_nacional'])
         ->and(array_diff($mapa, ['localizar', 'processos', 'certidoes', 'dividas', 'bens', 'vinculos', 'credito', 'matricula', 'rural']))->toBe([]);
 });
+
+it('classifica toda fonte em uma das nove categorias', function (string $chave, string $categoria) {
+    expect(FamiliaEstudio::categoria($chave))->toBe($categoria);
+})->with([
+    ['cadastro_pf', 'identidade'],
+    ['obito_registro', 'identidade'],
+    ['cadastro_quod', 'localizar'],
+    ['participacao_societaria', 'vinculos'],
+    // Matrícula e imóvel rural têm gaveta própria, mas na ficha são bens.
+    ['registradores_matricula', 'bens'],
+    ['car_imovel', 'bens'],
+    ['cetesb_areas_contaminadas', 'bens'],
+    ['protestos', 'dividas'],
+    ['credito_score_pf', 'credito'],
+    ['busca_processual_nacional', 'processos'],
+    ['cnd_federal', 'certidoes'],
+    ['ofac_sancoes', 'integridade'],
+    ['improbidade', 'integridade'],
+    ['chave_inexistente', 'certidoes'],
+]);
+
+it('manda para a tela so as fontes cuja categoria nao e a propria familia', function () {
+    $categorias = FamiliaEstudio::categorias();
+
+    expect($categorias)->toHaveKeys(['cadastro_pf', 'registradores_matricula'])->not->toHaveKey('protestos')
+        ->and(array_diff($categorias, ['identidade', 'localizar', 'vinculos', 'bens', 'dividas', 'credito', 'processos', 'certidoes', 'integridade']))->toBe([]);
+});

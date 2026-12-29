@@ -187,7 +187,7 @@
         const telefone = e.target.closest("[data-consultar-telefone]");
         if (telefone) {
           const valor = telefone.closest(".contato").querySelector("dd").textContent;
-          window.EstudioAlvos.abrir({ valor, tipo: "telefone", achado: ["Onde Encontrar", telefone.dataset.consultarTelefone].filter(Boolean).join(", ") });
+          window.EstudioAlvos.abrir({ valor, tipo: "telefone", achado: ["Contatos", telefone.dataset.consultarTelefone].filter(Boolean).join(", ") });
           return;
         }
         const copiar = e.target.closest("[data-copiar]");

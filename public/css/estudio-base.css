@@ -664,6 +664,39 @@ a:is(.odBotao, .odLink):active { transform: scale(.97); }
     background: var(--edge);
     border-radius: 3px;
 }
+/* Ícone de categoria, o único do Estúdio: bloco em relevo e o pingo da marca. */
+.odCategoria { display: grid; place-items: center; flex: none; width: 40px; height: 38px; margin-bottom: 4px; border-radius: 11px; background: linear-gradient(#4f83f5, #2358dd); box-shadow: inset 0 1.5px 0 #a9c4ff, 0 4px 0 #143a9c, 0 7px 8px #0e1a2b33; }
+.odCategoria > svg.odCategoriaTraco { width: 24px; height: 24px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 1.5px 0 #143a9c); }
+.odCategoria .pingo { fill: #ffc62e; stroke: none; }
+/* Mais Ações: caixa junto do botão no computador, folha no celular. Ver acoesEstudio. */
+.odAcoes { position: relative; flex: none; }
+.odAcoes > summary { list-style: none; cursor: pointer; }
+.odAcoes > summary::-webkit-details-marker { display: none; }
+.odAcoesFundo { display: none; }
+.odAcoesLista { position: absolute; top: calc(100% + 6px); right: 0; z-index: 6; display: grid; gap: 2px; width: 316px; padding: 6px; border: 1px solid var(--edge); border-radius: 16px; background: var(--paper); color: var(--ink); box-shadow: 0 14px 36px #0e1a2b2e; }
+.odAcoesLista header { display: none; }
+.odAcoesLista .odAcao { display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; min-height: 60px; margin: 0; padding: 8px 10px; border: 0; border-radius: 12px; background: none; color: var(--ink); text-align: left; text-decoration: none; white-space: normal; cursor: pointer; }
+.odAcoesLista .odAcao:hover { background: var(--icone-fundo); }
+.odAcoesLista :is(.odAcao, .odAcoesFechar):focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+.odAcaoIcone { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 11px; background: var(--icone-bloco-fundo); color: var(--icone-bloco); }
+.odAcoes svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.odAcoes > summary svg { stroke-width: 3.2; }
+.odAcaoTexto { display: grid; min-width: 0; }
+.odAcaoTexto b { font: 600 16px/1.3 var(--font-sans); }
+.odAcoesLista small { margin: 0; color: var(--sub); font: 400 14px/1.3 var(--font-sans); }
+@media (max-width: 720px) {
+    .odAcoesFundo { position: fixed; inset: 0; z-index: 1; display: block; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 0; background: #0006; }
+    .odAcoesLista { position: fixed; inset: auto 0 0; width: auto; max-height: 85dvh; padding: 0 10px calc(14px + env(safe-area-inset-bottom)); border: 0; border-radius: 20px 20px 0 0; box-shadow: 0 -10px 36px #0e1a2b33; overflow-y: auto; }
+    .odAcoes[open] .odAcoesLista { animation: odSubir var(--mov-lento) var(--mov-curva); }
+    /* O fundo escurece também o topo da tela. */
+    .odBarraCelular:not([hidden]):has(.odAcoes[open]) { z-index: 999; }
+    .odAcoesLista header { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 0 8px 10px; touch-action: none; user-select: none; }
+    .odAcoesLista header::before { content: ""; position: absolute; top: 10px; left: 50%; width: 40px; height: 5px; margin-left: -20px; border-radius: 9px; background: var(--edge); }
+    .odAcoesLista header div { display: grid; min-width: 0; }
+    .odAcoesLista header b { font: var(--od-bloco); }
+    .odAcoesLista header small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .odAcoesLista .odAcoesFechar { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--sub); }
+}
 @keyframes odSubir { from { transform: translateY(100%); } }
 @media (max-width: 720px) {
     :root {

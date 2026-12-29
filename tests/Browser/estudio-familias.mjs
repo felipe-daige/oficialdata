@@ -355,7 +355,7 @@ async function cenario(width) {
     await sair();
     await p.fill("#target", "");
     const casos = [
-        ["goal:0", "Onde Encontrar", [quod]], ["goal:1", "Bens", ["pesquisa_previa_bens", "participacao_societaria"]],
+        ["goal:0", "Contatos", [quod]], ["goal:1", "Bens", ["pesquisa_previa_bens", "participacao_societaria"]],
         ["goal:2", "Dívidas e Protestos", ["protestos", "pgfn_devedores", "pge_sp_divida_ativa"]],
         ["goal:3", "Vínculos", ["participacao_societaria", "investigativa_cpf"]],
         ["goal:4", "Processos", [nacional]], ["goal:5", "Certidões", ["cnd_federal", "cndt"]],
@@ -522,7 +522,7 @@ async function cenario(width) {
         await p.evaluate(info => sessionStorage.setItem("estudio:lote:test:" + info.id, JSON.stringify({
             ...info, inicio: Date.now() - 20000,
         })), {
-            id: lote.consulta_lote_id, titulo: localizar ? "Onde Encontrar" : "Processos",
+            id: lote.consulta_lote_id, titulo: localizar ? "Contatos" : "Processos",
             simbolo: localizar ? "pin" : "processo", pessoaId: marina.id, familia,
             nacional: chave === "zeroProcessos", fontes: lote.rede.alvos[0].fontes.map(f => f.nome),
         });

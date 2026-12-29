@@ -251,7 +251,7 @@
       const recorte = { ...r, sem_resultados: (r.sem_resultados || []).filter(v => v.familia === familia) };
       const detalhe = { ...d, resumo: recorte };
       if (familia === "localizar") {
-        // Os contatos da Base Privada são dos Vínculos, e não contam como Onde Encontrar.
+        // Os contatos da Base Privada são dos Vínculos, e não contam na família Contatos.
         detalhe.contatos = (d.contatos || []).filter(c => !c.fonte || chaves.includes(c.fonte));
         for (const tipoContato of ["endereco", "telefone", "email"])
           recorte[tipoContato + "s"] = detalhe.contatos.filter(c => c.tipo === tipoContato).length;
