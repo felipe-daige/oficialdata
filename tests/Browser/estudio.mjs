@@ -1188,6 +1188,12 @@ try {
         await navigateRail("pessoas", "#menu");
         await p.click('[data-row="1"]');
         await p.waitForSelector(".pfIdentity");
+        // Todas abertas ao entrar; o título fecha e abre de novo.
+        assert.equal(await p.locator(".pfSection[data-aberta]").count(), 9);
+        const bens = p.locator("[data-categoria=bens]");
+        await bens.locator(".pfCatAbre").click();
+        assert.equal(await bens.locator(".pfCatAbre").getAttribute("aria-expanded"), "false");
+        await bens.locator(".pfRow").first().waitFor({ state: "hidden" });
         await abrirCategorias(p);
         const origem = p.locator(".pfProcedencia");
         await origem.getByText("Consultada por Você").waitFor();
