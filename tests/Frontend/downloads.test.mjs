@@ -37,7 +37,7 @@ try {
         assert.equal(await page.locator('.download-progress').isVisible(), true, 'Cookie de outra aba encerrou o modal');
         await page.screenshot({ path: `/tmp/download-modal-${width}-${theme}.png` });
         const colors = await page.locator('.download-progress').evaluate(el => ({ bg: getComputedStyle(el).backgroundColor, color: getComputedStyle(el).color, width: el.getBoundingClientRect().width }));
-        assert.equal(colors.bg, theme === 'dark' ? 'rgb(23, 31, 38)' : 'rgb(255, 255, 255)');
+        assert.equal(colors.bg, theme === 'dark' ? 'rgb(18, 24, 33)' : 'rgb(255, 255, 255)');
         assert(colors.width <= width - 32);
         const token = new URL(requests[0].url()).searchParams.get('download_token');
         await page.evaluate(token => document.cookie = `od_download_${token}=1; path=/`, token);
