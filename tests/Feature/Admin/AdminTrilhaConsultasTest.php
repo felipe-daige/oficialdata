@@ -746,9 +746,9 @@ it('mostra o estorno por resposta da origem como sem emissão, não como falha p
         ->and($lote->desfechos)->toHaveKey('fatal', 1);
 
     $html = $this->actingAs($this->admin)->get('/app/admin/consultas?gaveta=trilha&status=sem_emissao')->assertOk()->getContent();
-    preg_match_all('/data-label="Resultado">\s*<span[^>]*>\s*(.*?)\s*<\/span>/s', $html, $selos);
+    preg_match_all('/data-label="Resultado">\s*<span[^>]*><svg.*?<\/svg><span>(.*?)<\/span>/s', $html, $selos);
 
-    expect($selos[1])->toBe(['sem emissão, estornado']);
+    expect($selos[1])->toBe(['Sem Emissão, Estornado']);
 });
 
 it('cada fonte mostra a PRÓPRIA mensagem quando o alvo tem duas falhas', function () {

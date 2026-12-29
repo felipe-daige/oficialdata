@@ -538,11 +538,6 @@
     .portfolio {
         gap: 10px;
     }
-    .portfolio .pageTitle > div:first-child {
-        display: flex;
-        align-items: baseline;
-        gap: 16px;
-    }
     .libraryMain {
         gap: 9px;
     }

@@ -294,8 +294,8 @@ button.smallBtn {
     margin: 0 auto;
     padding: 30px clamp(24px, 3.2vw, 52px) 55px;
 }
+.pageTitle > .flex { margin-left: auto; }
 .pageTitle p {
-    margin-top: 6px;
     color: var(--sub);
 }
 .surface {

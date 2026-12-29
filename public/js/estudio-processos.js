@@ -499,8 +499,9 @@ document.addEventListener(
 );
 const formData = (f) => Object.fromEntries(new FormData(f).entries());
 const sub = (s, code) => `<button class="inline" onclick="${esc(code)}">${s}</button>`;
-const titleBar = (t, desc, actions = "") =>
-    `<div class="between pageTitle"><div><h1>${t}</h1>${desc ? `<p>${desc}</p>` : ""}</div>${actions ? `<div class="flex">${actions}</div>` : ""}</div>`;
+// O nome da página já está no topo. Aqui ficam só o resumo e as ações.
+const titleBar = (desc, actions = "") =>
+    `<div class="between pageTitle"><p>${desc}</p>${actions ? `<div class="flex">${actions}</div>` : ""}</div>`;
 const head = (t, action = "") => `<div class="between"><h2>${t}</h2>${action}</div>`;
 const box = (heading, html, cls = "") =>
     `<section class="surface pad stack ${cls}">${heading}${html}</section>`;

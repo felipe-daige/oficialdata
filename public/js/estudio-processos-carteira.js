@@ -171,7 +171,7 @@ function portfolioView(espera) {
     // A barra fica mais curta que o texto: no celular, o botão ao lado cabe na mesma linha nos dois.
     const resumo = set.tracked == null ? esProcessos.barra("11em") : count(set.total, "processo", "processos") + ", " + set.tracked + " Seguindo";
     return `<div class="portfolio">
- ${titleBar("Minha carteira", resumo, view.folder > 0 ? btn("Adicionar à Pasta", `fillFolder(${view.folder})`, "primary", "plus") : btn("Adicionar por CNJ", "EstudioAlvos.abrir({tipo:'processo'})", "secondary", "plus"))}
+ ${titleBar(resumo, view.folder > 0 ? btn("Adicionar à Pasta", `fillFolder(${view.folder})`, "primary", "plus") : btn("Adicionar por CNJ", "EstudioAlvos.abrir({tipo:'processo'})", "secondary", "plus"))}
  <div class="libraryBody">${folderSidebar(set)}
  <div class="libraryMain">${view.person ? personTop() : ""}<div class="portfolioTools flex">
  ${quickFind("portfolio", "Filtrar por nome, CNJ ou pasta", view.query, "view.query=this.value;view.pageCases=0;filterSoon()")}${typeFilter}

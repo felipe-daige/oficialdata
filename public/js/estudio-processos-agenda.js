@@ -62,7 +62,7 @@ function calendarView(espera) {
         list = espera ? [] : visibleTasks(),
         layout = view.layout || "month";
     return `<div class="stack calendarPage layout-${layout}">
- ${titleBar("Prazos e agenda", "Datas do tribunal indicam início de prazo. Confira os vencimentos.", btn("Novo Compromisso", "editTask()", "primary", "plus"))}
+ ${titleBar("Datas do tribunal indicam início de prazo. Confira os vencimentos.", btn("Novo Compromisso", "editTask()", "primary", "plus"))}
  <div class="between agendaTools">
  ${menuBar(
      [
