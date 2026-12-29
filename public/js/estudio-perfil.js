@@ -522,6 +522,15 @@ export function createProfile({
         const comRegistro = h => h.indicador?.estado === "irregular";
         const nadaConsta = h => h.indicador?.estado === "nao_encontrado" || h.bloco?.nada_consta
             || /^(nada consta|sem protestos|consulta negativa|negativa)$/i.test(h.indicador?.label || h.resumo || "");
+        // Um selo só para a conclusão, na faixa da categoria e na linha da consulta.
+        const sinal = (tom, texto, estado = "") => `<span class="pfSinal" data-tom="${tom}"${estado ? ` data-estado-visual="${esc(estado)}"` : ""}>${icon({ ok: "check", achou: "check", at: "alerta" }[tom] || "doc")}${texto}</span>`;
+        const sinalDaConsulta = h => {
+            const { estado, label } = h.indicador || {};
+            if (nadaConsta(h)) return sinal("ok", "Nada Consta", estado);
+            if (!label) return resultBadge(h);
+            const tom = label === "Encontrado" ? "achou" : { regular: "ok", documento: "ok", irregular: "at", atencao: "at" }[estado] || "neutro";
+            return sinal(tom, esc(tituloEstudio(label)), estado);
+        };
         const situacaoRegular = /^(regular|ativa)$/i.test(status || "");
         const contar = (n, um, varios) => n + " " + (n === 1 ? um : varios);
         // O valor à direita da linha: [texto, tom]. "at" também conta em Com Registro.
@@ -554,16 +563,16 @@ export function createProfile({
         function resumoCategoria(chave, faltam) {
             const [valor, tom = ""] = valorCategoria(chave);
             valores.set(chave, tom);
-            return `<span class="pfSectionCount"></span>` + (valor ? `<span class="pfCatValor" data-tom="${tom}">${valor}</span>`
+            return `<span class="pfSectionCount"></span>` + (valor ? `<span class="pfCatValor" data-tom="${tom}">${tom ? sinal(tom, valor) : valor}</span>`
                 : faltam ? '<span class="pfCatValor" data-falta>Falta Consultar</span>' : "");
         }
         const resultLink = (h, title = tituloEstudio(h.origem)) => {
             const marca = brandFor(h.chave);
             const logo = marca?.logo ? `<span class="odLogo">${mark(marca)}</span>` : mark(marca);
-            const value = h.resumo || h.indicador?.label || h.estado;
+            const value = h.resumo || (nadaConsta(h) ? "Nada Consta" : h.indicador?.label) || h.estado;
             return `<a class="pfRelation pfResult" data-fonte="${esc(h.chave)}" href="${escapeHtml(h.detalhes_url)}">
                 ${logo}<div class="grow"><small>${esc(title)}</small>${info(tituloEstudio(value))}</div>
-                <span class="pfResultMeta"><small>${esc(h.consultado_em)}</small>${resultBadge(h)}<span class="pfVer">Ver ${icon("arrow")}</span></span>
+                <span class="pfResultMeta"><small>${esc(String(h.consultado_em || "").replace(" (Brasília)", ""))}</small>${sinalDaConsulta(h)}<span class="pfVer">Ver ${icon("arrow")}</span></span>
             </a>`;
         };
         // O Próximo Passo das matrículas fica abaixo dos imóveis achados na linha de Bens. Sem bens
@@ -1188,7 +1197,7 @@ export function createProfile({
                 }
                 saved.textContent = "Não salvo";
                 if (aviso?.isConnected) aviso.textContent = err.message;
-                else toast(err.message);
+                else toast(err.message, { estado: "falhou" });
                 return false;
             } finally {
                 buttons.forEach((b) => (b.disabled = false));
@@ -1208,11 +1217,13 @@ export function createProfile({
             window.EstudioAlvos.abrir({ caso: selecionado, valor: p.documento, origem: "caso" });
         };
         // O PDF nasce no servidor, com os comprovantes anexados.
-        $("#pfPrint").onclick = async ({ currentTarget: botao }) => {
+        const botaoPdf = $("#pfPrint");
+        const baixarPdf = async () => {
+            const botao = botaoPdf;
             options.open = false;
             if (botao.disabled) return;
             botao.disabled = true;
-            toast("Gerando o PDF da ficha.");
+            toast("Gerando o PDF", { estado: "andamento" });
             try {
                 const r = await fetch("/app/investigacao/estudio/ficha/" + p.id + "/pdf", { cache: "no-store" });
                 if (!r.ok || !(r.headers.get("Content-Type") || "").includes("application/pdf")) throw Error();
@@ -1222,12 +1233,14 @@ export function createProfile({
                 });
                 a.click();
                 setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+                toast("PDF Pronto");
             } catch {
-                toast("Não foi possível gerar o PDF. Tente novamente.");
+                toast("Não Foi Possível Gerar o PDF", { estado: "falhou", tentar: baixarPdf });
             } finally {
                 botao.disabled = false;
             }
         };
+        botaoPdf.onclick = baixarPdf;
         $("#toBoard").onclick = () => {
             if (caso) location.hash = "caso/" + caso;
             else start(p.documento);
@@ -1576,7 +1589,7 @@ export function createProfile({
                 leave();
                 profilePage(el, fresh, info, state, catalog);
             } catch (e) {
-                if (offers.isConnected && e.name !== "AbortError") toast("Não foi possível atualizar a ficha. Tente novamente.");
+                if (offers.isConnected && e.name !== "AbortError") toast("Não foi possível atualizar a ficha. Tente novamente.", { estado: "falhou" });
             }
         };
     }

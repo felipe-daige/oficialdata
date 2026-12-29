@@ -19,7 +19,7 @@ async function conferir(trial) {
     const { pathname } = new URL(route.request().url());
     if (pathname === "/") return route.fulfill({ contentType: "text/html", body: `<!doctype html><html lang="pt-BR">
       <meta charset="utf-8"><script data-relogio-cota='${JSON.stringify(relogio)}' src="/js/estudio-relogio-cota.js"></script>
-      <script src="/js/estudio-rodape-preco.js"></script><script src="/js/estudio-pedido.js"></script>
+      <script src="/js/estudio-identidade.js"></script><script src="/js/estudio-rodape-preco.js"></script><script src="/js/estudio-pedido.js"></script>
       <script src="/js/estudio-gaveta.js"></script><body data-saldo="10"></body></html>` });
     if (pathname.startsWith("/js/estudio-")) return route.fulfill({ path: "public" + pathname });
     return route.abort();

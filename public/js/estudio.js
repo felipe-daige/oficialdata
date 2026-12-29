@@ -145,7 +145,7 @@
             cadastro: "Receita Federal",
         })[v] || String(v || "Acervo").replaceAll("_", " ");
     };
-    let ticket = 0, timer;
+    let ticket = 0;
     const profileTrail = [];
     const { railOpen, wide, setHeader } = window.navegacaoEstudio((dark) => {
         for (const tag of all(".badge[data-tone]"))
@@ -161,22 +161,7 @@
         if (location.hash !== destination) location.hash = destination;
         else window.scrollTo(0, 0);
     });
-    // Com `desfazer`, o aviso leva o Desfazer, como o das Processos (estudio-processos.js).
-    function toast(msg, desfazer) {
-        clearTimeout(timer);
-        const aviso = $("#toast");
-        aviso.textContent = msg;
-        if (desfazer) {
-            aviso.innerHTML = icon("check") + `<span>${esc(msg)}</span><button type="button" class="undo">Desfazer</button>`;
-            aviso.querySelector(".undo").onclick = () => {
-                clearTimeout(timer);
-                aviso.hidden = true;
-                desfazer();
-            };
-        }
-        aviso.hidden = false;
-        timer = setTimeout(() => (aviso.hidden = true), desfazer ? 6800 : 4800);
-    }
+    const toast = window.avisoEstudio;
     // Acervo privado desta página. Nunca salvar fichas, preços ou resultados no navegador.
     const pending = new Map(), recent = new Map();
     let revision = 0;
@@ -382,7 +367,7 @@
             $("#studioHeading .studioBack, #studioActions #history")?.focus({ preventScroll: true });
             return;
         }
-        render().catch((e) => toast(e.message));
+        render().catch((e) => toast(e.message, { estado: "falhou" }));
     }
     window.addEventListener("hashchange", route);
 
@@ -433,7 +418,7 @@
                 feedback.innerHTML = original;
             }, 1600);
         } catch {
-            toast("Não foi possível copiar");
+            toast("Não foi possível copiar", { estado: "falhou" });
         }
     }
     function contactText(value, address) {
@@ -861,8 +846,8 @@
                 identidade.querySelector(".es-caixa")?.remove();
             }
             const box = identidade ? $("#profileWait") : el;
-            box.innerHTML = '<div class="empty">' + esc(e.message) +
-                ' <button class="link" type="button" data-retry>Tentar novamente</button></div>';
+            box.innerHTML = vazioEstudio({ icone: "falha", titulo: "Não Foi Possível Carregar", frase: e.message,
+                botao: '<button type="button" class="odBotao principal" data-retry>Tentar de Novo</button>' });
             box.querySelector("[data-retry]").onclick = () => render();
         }
     }

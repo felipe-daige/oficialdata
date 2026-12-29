@@ -346,8 +346,8 @@ try {
             await fitsPicker();
             await click(".boardReturn");
             await queryBoard("sem-resultado-987654");
-            await page.locator(".boardEmpty").waitFor();
-            await click(".boardEmpty button");
+            await page.locator("#boardVazio").waitFor();
+            await click("#boardVazio button");
             assert.equal(await input.inputValue(), "");
             await queryBoard(cases[102].cnj.replace(/\D/g, ""));
             await choose();
@@ -470,7 +470,7 @@ try {
     await page.waitForFunction(() => window.copiedNumber);
     assert.equal(await page.evaluate(() => window.copiedNumber), cases[0].cnj);
     await queryBoard("polo sem nome");
-    await page.locator(".boardEmpty").waitFor();
+    await page.locator("#boardVazio").waitFor();
     await queryBoard(cases.at(-1).cnj);
     assert.match(await page.locator(".boardEntry").textContent(), /Partes não informadas/);
     await queryBoard("Luisa Ferreira");

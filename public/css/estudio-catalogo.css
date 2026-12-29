@@ -437,14 +437,6 @@ main {
   width: 16px;
   height: 16px;
 }
-.empty {
-  padding: 24px;
-  text-align: center;
-  color: var(--tinta-suave, var(--muted));
-}
-.empty .odBotao.principal {
-  margin-top: 13px;
-}
 .mobile {
   display: none;
 }
@@ -1859,9 +1851,6 @@ button.peek:hover,
 #drawer .backBtn svg {
   width: 16px;
 }
-#drawer .dbody .empty {
-  padding-inline: 6px;
-}
 #drawer .dbody label:first-child {
   margin-top: 0;
 }
@@ -2245,9 +2234,6 @@ button.peek:hover,
 #people .peek {
   min-width: 0;
 }
-.empty .text {
-  display: inline-flex;
-}
 @media (min-width: 821px) and (max-width: 920px) {
   .cart {
     left: var(--rail);
@@ -2577,7 +2563,6 @@ od-paginacao { --blue: var(--link, var(--accent)); --edge: var(--pauta, var(--bo
 }
 .es-servico + .es-servico { border-top: 1px solid var(--pauta, var(--border)); }
 .es-pessoa { padding: 8px 17px; }
-.es-sem-consultas { padding-block: 36px; }
 .es-historico .es-mais { display: grid; place-items: center; height: 48px; }
 .es-historico .archiveMeta { min-height: 44px; }
 /* O resultado real é um link com borda de 1 px: a espera reserva a mesma altura. */

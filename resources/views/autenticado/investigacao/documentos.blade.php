@@ -45,7 +45,7 @@
     <div class="line results">
         @if($filtrado)
             <span>{{ $arquivos->total() }} {{ $arquivos->total() === 1 ? 'resultado' : 'resultados' }}@if($buscaArquivos !== '') para “{{ $buscaArquivos }}”@endif</span>
-            <a href="?estudio=1">Limpar filtros</a>
+            <a href="?estudio=1">Limpar Filtros</a>
         @elseif($arquivos->total())
             <span>{{ $arquivos->firstItem() }}–{{ $arquivos->lastItem() }} de {{ $arquivos->total() }} itens</span>
             <span>Mais recentes primeiro</span>
@@ -204,18 +204,17 @@
                 @endforeach
             </template>
         @empty
-            <div class="empty">
-                <span data-icon="folder"></span>
-                @if($filtrado)
-                    <h2>Nenhum documento encontrado</h2>
-                    <p>Tente outro nome, CPF ou CNPJ ou mude a origem.</p>
-                @elseif($totalAgrupados)
-                    <a href="?estudio=1">Voltar à primeira página</a>
-                @else
-                    <h2>Você ainda não tem documentos</h2>
-                    <p>Os comprovantes e relatórios das suas consultas aparecerão aqui.</p>
-                @endif
-            </div>
+            @if($filtrado || $totalAgrupados)
+                <od-vazio class="odVazio" data-icone="busca" data-titulo="Nenhum Documento Encontrado"
+                    data-frase="Tente outro nome, CPF ou CNPJ ou mude a origem.">
+                    <a class="odBotao" href="?estudio=1">{{ $filtrado ? 'Limpar Filtros' : 'Voltar à Primeira Página' }}</a>
+                </od-vazio>
+            @else
+                <od-vazio class="odVazio" data-icone="certidoes" data-titulo="Nenhum Documento Ainda"
+                    data-frase="Aqui ficam os comprovantes e relatórios das suas consultas.">
+                    <button type="button" class="odBotao principal" data-open="enviar">Enviar Arquivo</button>
+                </od-vazio>
+            @endif
         @endforelse
     </div>
     <x-estudio.paginacao :lista="$arquivos" />

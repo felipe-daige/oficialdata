@@ -173,7 +173,7 @@ window.iniciarConsumoEstudio = function (rail, menu) {
         }
         if (reais != null && Number.isFinite(Number(reais))) {
             document.body.dataset.saldo = plano.dataset.saldo = reais;
-            saldo.textContent = Number(reais).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+            saldo.textContent = moedaEstudio.formatarReais(reais);
         }
         for (const { eixo, restante, limite } of cotas) {
             const linha = linhas.find(l => l.dataset.franquia === eixo);
