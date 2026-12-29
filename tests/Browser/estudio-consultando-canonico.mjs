@@ -189,6 +189,9 @@ async function testarTribunal(opcoes, { comFamilia = true } = {}) {
         const cena = tela("processando:processos");
         await cena.waitFor();
         assert.equal(await cena.locator("h3").first().innerText(), "Processos");
+        const caixa = cena.locator(".esperaTribunais");
+        const altura = await caixa.evaluate(el => el.offsetHeight);
+        assert.ok(altura <= 100, "Uma pesquisa cabe numa caixa compacta");
         await leituras(l);
         assert.equal(l.detalhes, 0, "sem fonte recebida não há leitura de detalhe");
         l.status = rede(um.emCurso, { estado: "recebida" });
@@ -196,11 +199,43 @@ async function testarTribunal(opcoes, { comFamilia = true } = {}) {
             await cena.locator(".esperaTribunais[aria-busy='false']").waitFor();
             assert.equal(await cena.locator(".plenario > svg circle").count(), 0);
             assert.match(await cena.locator(".pilhaTribunais li").first().innerText(), /TJSP 1º/);
+            assert.equal(await caixa.evaluate(el => el.offsetHeight), altura);
+            assert.equal(await cena.locator(".totalTribunais b").innerText(), "Sem Resposta");
             assert.equal(l.detalhes, 1);
             await leituras(l);
             assert.equal(l.detalhes, 1, "uma leitura por fonte recebida");
         } else await leituras(l);
         await conferir(comFamilia && "processos-um-tribunal");
+    });
+}
+
+async function testarRodapeProcessos() {
+    await testar({ width: 390, tema: "claro" }, [], async ({ p }) => {
+        const estados = await p.evaluate(() => {
+            const fonte = { fonte: "tjsp", sigla: "TJSP", estado: "nada", n: 0 };
+            const outraFonte = { ...fonte, fonte: "trf1", sigla: "TRF1", estado: "fila" };
+            const tela = EstudioTela.montar("processando:processos", { fontes: [{}, {}] });
+            const total = () => tela.el.querySelector(".totalTribunais b").textContent;
+            const anuncio = () => tela.el.querySelector('[role="status"]').textContent;
+            const ler = (previstas, feitas, pesquisas) => {
+                tela.recebe({ detalhe: { resumo: { previstas, feitas, pesquisas, processos: 0 } } });
+                return [total(), anuncio()];
+            };
+            return [
+                ler(1, 1, [{ ...fonte, estado: "falhou" }]),
+                ler(1, 1, [fonte]),
+                ler(2, 1, [fonte, outraFonte]),
+                ler(2, 1, [{ ...fonte, estado: "inconclusivo" }, outraFonte]),
+                ler(1, 1, undefined),
+            ];
+        });
+        assert.deepEqual(estados, [
+            ["Sem Resposta", "1 de 1, Sem Resposta"],
+            ["Nenhum Processo", "1 de 1, Nenhum Processo"],
+            ["Nenhum Processo", "1 de 2, Nenhum Processo"],
+            ["Aguardando Respostas", "1 de 2, Aguardando Respostas"],
+            ["Sem Resposta", "1 de 1, Sem Resposta"],
+        ]);
     });
 }
 
@@ -521,6 +556,7 @@ async function testarPilha(opcoes) {
         const altura = await cena.evaluate(el => el.offsetHeight);
         assert.equal(await cena.locator(".plenario > svg circle").count(), 90);
         assert.equal(await cena.locator(".plenario circle[data-acesa]").count(), 0);
+        assert.equal(await cena.locator(".totalTribunais b").innerText(), "Aguardando Respostas");
         const linha = cena.locator(".pilhaTribunais li");
         const linhaAtiva = cena.locator('.pilhaTribunais [data-estado="pesquisando"]');
         assert.equal(await linhaAtiva.count(), 0);
@@ -547,7 +583,8 @@ async function testarPilha(opcoes) {
         assert.deepEqual(await linha.locator("b").allInnerTexts(),
             ["TJSP 2º", "TJSP 1º", "TJBA 2º", "TJSC 1º", "TRF4 1º", "TJBA 1º"]);
         assert.equal(await cena.evaluate(el => el.offsetHeight), altura);
-        assert.equal(await cena.locator(".totalTribunais b").innerText(), "1.000 Processos");
+        assert.equal(await cena.locator(".totalTribunais b").innerText(), "1.000+ Processos");
+        assert.match(await cena.locator('[role="status"]').innerText(), /1\.000\+ Processos/);
         assert.equal(await cena.locator('[role="status"]').count(), 1);
         await conferir("pilha-tribunais");
         await p.keyboard.press("Escape");
@@ -600,6 +637,7 @@ async function testarFalhaDeDetalhe(opcoes) {
 }
 
 try {
+    await testarRodapeProcessos();
     for (const width of [320, 390, 1440]) for (const tema of ["claro", "escuro"]) {
         await testarPilha({ width, tema, reduzir: tema === "escuro" });
     }

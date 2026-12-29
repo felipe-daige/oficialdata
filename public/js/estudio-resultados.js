@@ -46,10 +46,19 @@
     return lugares.sort((a, b) => a.angulo - b.angulo).map((l, i) => ({ ...l, aceso: i < feitas }));
   }
 
-  const processosAteAgora = n => n ? n.toLocaleString("pt-BR") + " " + plural(n, "Processo") : "Nenhum Processo";
   const ordemDasPesquisas = new WeakMap();
   const pesquisando = p => p.estado === "pesquisando";
   const terminou = p => !["fila", "pesquisando"].includes(p.estado);
+  function processosAteAgora(resumo, pesquisas) {
+    if (!resumo) return "";
+    const { processos, feitas, previstas } = resumo;
+    if (processos) {
+      const limite = pesquisas.some(p => p.estado === "processo" && p.limitada === true) ? "+" : "";
+      return processos.toLocaleString("pt-BR") + limite + " " + plural(processos, "Processo");
+    }
+    if (pesquisas.some(p => p.estado === "nada")) return "Nenhum Processo";
+    return previstas > 0 && feitas === previstas ? "Sem Resposta" : "Aguardando Respostas";
+  }
 
   class BuscaNacional extends Processando {
     static molde = `<sc-if value="{{cabecalho}}"><header class="palcoTopo topoTribunais">
@@ -99,6 +108,7 @@
       }
     }
     decorar() {
+      this.el.querySelector(".esperaTribunais.avulsa")?.style.setProperty("--pesquisas-previstas", this.previstasAvulsas);
       for (const logo of this.el.querySelectorAll(".marcaTribunal"))
         EstudioTela.logoOrgao(logo, icon("processo"));
       for (const c of this.el.querySelectorAll(".plenario > svg circle")) {
@@ -127,18 +137,20 @@
         return { ...p, nome, texto };
       });
       const previstas = r?.previstas || 0;
-      const avulsa = previstas ? previstas < 8 : !nacional && fontes?.length < 8;
+      // O status inicial já traz as fontes escolhidas. O detalhe preenche a caixa reservada.
+      this.previstasAvulsas ??= previstas || fontes?.length || 1;
+      const avulsa = !nacional && this.previstasAvulsas < 8;
       const fonteAtiva = !r && fontes?.find(f => f.ativa && f.sigla);
       if (fonteAtiva) linhas.push({ fonte: fonteAtiva.chave, nome: fonteAtiva.sigla, logo: fonteAtiva.marca?.logo,
         estado: "pesquisando", texto: "Consultando" });
       if (!linhas.length) linhas.push({ fonte: "espera", estado: "espera", nome: r ? "Aguardando Respostas" : "" });
       const progresso = previstas ? r.feitas + " de " + previstas : "";
-      const total = r ? processosAteAgora(r.processos) : "";
+      const total = processosAteAgora(r, pesquisas);
       const rotulo = mensagem === "Reconectando" ? mensagem : "Consultando Agora";
       return {
         cabecalho: !noPalco, rotulo, carregando: !r,
-        modo: avulsa ? "avulsa" : "",
-        cadeiras: previstas >= 8 ? plenario(previstas, r.feitas) : [],
+        modo: avulsa ? (this.previstasAvulsas <= 3 ? "avulsa compacta" : "avulsa") : "",
+        cadeiras: !avulsa && previstas ? plenario(previstas, r.feitas) : [],
         progresso, unidade: previstas ? plural(previstas, "Tribunal", "Tribunais") : "",
         linhas, total, anuncio: mensagem === "Reconectando" || !r ? rotulo : [progresso, total].filter(Boolean).join(", "),
       };
