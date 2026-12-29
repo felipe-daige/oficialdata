@@ -131,6 +131,7 @@ try {
         await page.addScriptTag({ path: "public/js/ficha-mascaras.js" });
         await page.addScriptTag({ path: "public/js/estudio-titulos.js" });
         await page.addScriptTag({ path: "public/js/estudio-identidade.js" });
+        await page.addScriptTag({ path: "public/js/estudio-navegacao.js" });
         await page.addScriptTag({ path: "public/js/estudio-paginacao.js" });
         await page.addScriptTag({ path: "public/js/consulta-cota.js" });
         await page.addScriptTag({ path: "public/js/estudio-consumo.js" });

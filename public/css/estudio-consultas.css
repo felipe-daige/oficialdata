@@ -310,5 +310,5 @@
 
 /* Completar Ficha no celular: título da família numa linha ao lado do selo da cota. */
 @media (max-width: 480px) {
-  .gaveta #direct.completarFicha #options .op[data-familia] b { font-size: 16px; }
+  .gaveta #direct.completarFicha #options .op[data-familia] b { font-size: 14px; }
 }

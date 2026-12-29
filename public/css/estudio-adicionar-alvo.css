@@ -1,9 +1,24 @@
 /* Fora do Estúdio não existe a paleta da base. */
 body:not(:has(#rail)) .gaveta:has(.alvoTela, .motivoPrimeiro) {
+  --bg: #f4f6f9;
+  --paper: #fff;
+  --ink: #0f1f38;
+  --sub: #4a5a72;
+  --edge: #e1e6ee;
+  --blue: #1652c4;
+  --pale: #eef3fc;
+  --dot: #cdd6e3;
   --line: #b8c8de;
 }
 :is(.dark, [data-theme="dark"]) body:not(:has(#rail)) .gaveta:has(.alvoTela, .motivoPrimeiro),
 body.dark:not(:has(#rail)) .gaveta:has(.alvoTela, .motivoPrimeiro) {
+  --bg: #0b1220;
+  --paper: #131c2c;
+  --ink: #eef2f8;
+  --sub: #a9b6c8;
+  --edge: #253247;
+  --blue: #8fb2ff;
+  --pale: #1b2840;
   --dot: #33425a;
   --line: #3a4b66;
 }
@@ -16,6 +31,7 @@ body.dark:not(:has(#rail)) .gaveta:has(.alvoTela, .motivoPrimeiro) {
   --acao-h: #1147ab;
   --acc: var(--blue);
   --sh: 0 1px 2px #0f1f3812, 0 6px 18px #0f1f380d;
+  --ok: #0d6b3a;
   --okbg: #e5f5eb;
   --amb: #7a4b00;
   --ambg: #fdf0cf;
@@ -32,9 +48,11 @@ body.dark:not(:has(#rail)) .gaveta:has(.alvoTela, .motivoPrimeiro) {
   --wash: #1c2a44;
   --art: #b9cdf0;
   --solidf: #f5b04e;
+  --acao: #2f5fe0;
   --acao-h: #3865df;
   --acc: var(--blue);
   --sh: 0 1px 2px #0006, 0 8px 20px #0005;
+  --ok: #8fdfb0;
   --okbg: #163a29;
   --amb: #ffd27a;
   --ambg: #3a2d10;
@@ -416,7 +434,7 @@ dialog.alvoBusca::backdrop { background: rgb(8 18 32 / 26%); }
 .alvoTela:has(.alvoUnica) { padding-top: 12px; }
 .alvoIlus { position: relative; height: 150px; margin-bottom: 14px; border-radius: 16px; background: var(--pale); overflow: hidden; transition: height var(--mov-lento, 280ms) cubic-bezier(.2,.8,.2,1); }
 .alvoIlus.compacta { height: 112px; }
-:is(.dark, [data-theme="dark"]) .alvoIlus { background: var(--paper); }
+:is(.dark, [data-theme="dark"]) .alvoIlus { background: #0a1628; }
 /* Altura fixa por estado: a caixa anima, o canvas não, para a cena não se refazer a cada quadro. */
 .alvoIlus canvas { display: block; width: 100%; height: 150px; touch-action: pan-y; }
 .alvoIlus.compacta canvas { height: 112px; }
@@ -484,7 +502,7 @@ dialog.alvoBusca::backdrop { background: rgb(8 18 32 / 26%); }
 .alvoTela .alvoUnica .auto .seloConsumo { margin-left: auto; }
 /* Grátis do dia acabaram: o selo cinza e o convite para assinar. */
 .alvoUnica .faixaConsumo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; margin-top: 10px; }
-.alvoUnica .faixaConsumo a { color: var(--blue); font: 600 14px/1.2 Archivo, system-ui, sans-serif; text-decoration: none; white-space: nowrap; }
+.alvoUnica .faixaConsumo a { color: var(--blue, #1858cf); font: 600 14px/1.2 Archivo, system-ui, sans-serif; text-decoration: none; white-space: nowrap; }
 .alvoUnica .faixaConsumo a:hover { text-decoration: underline; }
 .alvoUnica .gira { display: block; width: 16px; height: 16px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: alvoGira .8s linear infinite; }
 .alvoUnica .atalho { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 12px; padding: 12px 14px; border: 1.5px solid transparent; border-radius: 16px; background: var(--pale); color: var(--ink); text-align: left; }
