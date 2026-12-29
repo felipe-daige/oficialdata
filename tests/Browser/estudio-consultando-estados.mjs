@@ -139,7 +139,7 @@ async function testarFila(opcoes, familia) {
         if (processos) {
             assert.equal(await g.locator(".estadoConsulta h3").innerText(), "Procurando em 3 Fontes");
             assert.match(await g.locator(".caixaEstado").innerText(), /O TJBA não está respondendo/);
-            assert.match(await g.locator(".fontesFila").innerText(), /2 Processos[\s\S]*Nada Encontrado/);
+            assert.match(await g.locator(".fontesFila").innerText(), /2 Processos[\s\S]*Nada Consta/);
         }
         await conferir(processos && "fonte-fora-do-ar");
 

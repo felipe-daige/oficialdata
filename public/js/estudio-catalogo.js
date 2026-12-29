@@ -30,33 +30,7 @@ window.estudioCatalogo = function ({
         .replace(/[\u0300-\u036f]/g, "")
         .toLowerCase()
         .trim();
-  const paths = {
-    lens: "M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0M16 16l6 6",
-    clock: "M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l4 2",
-    moon: "M21 13a9 9 0 1 1-10-10 7.7 7.7 0 0 0 10 10Z",
-    sun: "M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1",
-    up: "M5 15l7-7 7 7",
-    down: "M5 9l7 7 7-7",
-    right: "M9 5l7 7-7 7",
-    next: "M4 12h16m-6-6 6 6-6 6",
-    plus: "M12 5v14M5 12h14",
-    check: "M4 12l5 5L20 6",
-    x: "M6 6l12 12M18 6 6 18",
-    lock: "M6 10h12a2 2 0 0 1 2 2v8H4v-8q0-2 2-2M8 10V7a4 4 0 0 1 8 0v3M12 14v2",
-    folder: "M3 5h7l3 3h8v12H3zM3 11h18",
-    user: "M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21v-2a8 5 0 0 1 16 0v2",
-    building: "M4 21V3h11v18M2 21h20M15 9h5v12M8 7h3m-3 4h3m-3 4h3",
-    clip: "M8 5H4v16h16V5h-4M9 3h6v4H9zM9 12h6m-6 4h4",
-    home: "M3 10l9-7 9 7v10h-6v-7H9v7H3z",
-    car: "M3 11l3-6h12l3 6v8H3zM3 11h18M6 15h2m8 0h2M6 19v2m12-2v2",
-    phone: "M5 3h4l2 5-3 2q2 5 6 6l2-3 5 2v4q0 3-5 2A20 20 0 0 1 3 8Q2 3 5 3Z",
-    star: "M6 3h12v18l-6-4-6 4z",
-    reset: "M3 12a9 9 0 1 1 2 6M3 6v6h6",
-    done: "M22 12a10 10 0 1 1-4-8M7 11l5 5 9-11",
-    file: "M5 3h9l5 5v13H5zM14 3v6h5M9 13h6m-6 4h5",
-    layers: "M3 8l9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5",
-  };
-  const I = (k) => '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="' + paths[k] + '"/></svg>',
+  const I = window.iconeEstudio,
     btn = (a, t, c = "text", extra = "") =>
       '<button data-a="' + a + '" class="' + c + '" ' + extra + ">" + t + "</button>",
     mini = (a, k, t, c = "") => btn(a, I(k), c, 'aria-label="' + t + '" title="' + t + '"');
@@ -315,7 +289,6 @@ window.estudioCatalogo = function ({
     "</b><small>" +
     esc(people[j][1]) +
     "</small></span>";
-  paths.alert = "M12 3 2 20h20L12 3ZM12 9v5m0 3v.1";
   const hints = [
     "Contatos de uma pessoa, com datas",
     "Matrículas localizadas por estado",
@@ -404,8 +377,6 @@ window.estudioCatalogo = function ({
   let state = "",
     type = "",
     scope = "";
-  paths.filter = "M3 7h5m5 0h8M3 17h9m5 0h4M8 4h5v6H8zM12 14h5v6h-5z";
-  paths.info = "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 11v5m0-9v.1";
   function clearFilter() {
     cat = 1;
     state = type = scope = "";
@@ -739,16 +710,6 @@ window.estudioCatalogo = function ({
         ? btn("people", (selected ? "Editar Fichas" : "Escolher Ficha") + I("users"), "odBotao principal")
         : btn(step, label + I("next"), "odBotao principal"));
   }
-  Object.assign(paths, {
-    back: "M20 12H4m7-7-7 7 7 7",
-    users: "M14 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M2 21v-2a8 5 0 0 1 16 0v2M18 4q6 3 0 7m1 4q4 1 3 6",
-    pin: "M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0",
-    copy: "M9 9h12v12H9zM5 15H3V3h12v2",
-    edit: "M13 5H4v15h15v-9m-10 4 4-1L22 5l-3-3-9 9-1 4Z",
-    ticket: "M5 3h14v18l-4-2-3 2-3-2-4 2zM9 8h6M9 12h4",
-    scales: "M12 3v18M6 21h12M4 6h16M5 6 1 14q4 4 8 0L5 6m14 0-4 8q4 4 8 0l-4-8",
-    tree: "M8 3h8v5H8zM12 8v4M5 16v-4h14v4M2 16h6v5H2zM16 16h6v5h-6z",
-  });
   const sign = (k) => '<span class="sign">' + I(k) + "</span>";
   // A primeira pintura usa os controles reais, antes de ligar os eventos
   // e a gaveta. Os dois painéis recebem as leituras em paralelo.
@@ -1749,7 +1710,6 @@ window.estudioCatalogo = function ({
   }
 
   d.addEventListener("gaveta:fechada", () => { trail.length = 0; });
-  paths.eye = "M2 12Q12 -4 22 12Q12 28 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0";
   const kitDefs = [
     ["Localizar uma Pessoa", "user", [0, 2]],
     ["Buscar patrimônio", "home", [1, 2]],

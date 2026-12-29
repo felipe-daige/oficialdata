@@ -4,14 +4,7 @@ export const base = "/app/investigacao/estudio";
 export const esc = texto => String(texto ?? "").replace(/[&<>"']/g, c => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
 })[c]);
-export const icone = chave => window.iconeEstudio(chave, {
-  carro: "M3 17V9l3-5h12l3 5v8zM3 10h18M6 14h2m8 0h2M5 17v3m14-3v3",
-  escudo: "M12 2 4 6v6q0 7 8 10 8-3 8-10V6ZM9 12l2 2 4-4",
-  certo: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM8 12l3 3 5-6",
-  alerta: "M12 3 2 21h20ZM12 10v4m0 3v.1",
-  colar: "M9 2h6v4H9zM16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2",
-  balanca: "M12 3v18M7 21h10M3 7h18M6 7l-3 7a3 3 0 0 0 6 0Zm12 0-3 7a3 3 0 0 0 6 0Z",
-});
+export const icone = chave => window.iconeEstudio(chave === "alerta" ? "atencao" : chave);
 export const tipos = {
   cpf: ["Pessoa", "000.000.000-00", "identidade", "CPF"],
   cnpj: ["Empresa", "00.000.000/0000-00", "empresa", "CNPJ"],

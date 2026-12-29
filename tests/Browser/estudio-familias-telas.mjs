@@ -267,7 +267,7 @@ async function testar(width, tema, familia, variante) {
             assert.equal(await resultado.locator(".creditoVazio").count(), variante === "Vazio" ? 2 :
                 Number(["SemRenda", "SoRenda"].includes(variante)));
             for (const vazio of await resultado.locator(".creditoVazio").all()) {
-                assert.match(await vazio.innerText(), /Nada Encontrado[\s\S]*(Score de Crédito PF|Renda Presumida)/);
+                assert.match(await vazio.innerText(), /Nada Consta[\s\S]*(Score de Crédito PF|Renda Presumida)/);
                 assert.equal(await vazio.locator(".seloData").innerText(), "21/12/2026");
             }
             if (score) {
@@ -294,9 +294,9 @@ async function testar(width, tema, familia, variante) {
                 assert.doesNotMatch(texto, /Viva|Registro de Óbito/);
                 assert.equal(await resultado.locator(".situacaoCredito").count(), Number(["Escala", "Classe"].includes(variante)));
             }
-            if (variante === "Vazio") assert.equal(await resultado.locator("h3").innerText(), "Nada Encontrado");
+            if (variante === "Vazio") assert.equal(await resultado.locator("h3").innerText(), "Nada Consta");
         } else if (variante === "Vazio") {
-            assert.equal(await resultado.locator("h3").innerText(), "Nada Encontrado");
+            assert.equal(await resultado.locator("h3").innerText(), "Nada Consta");
             assert.equal(await resultado.locator(".semResultados .linhaFonte").count(), fontes.length);
             for (const linha of await resultado.locator(".semResultados .linhaFonte").all()) {
                 assert.ok((await linha.locator("b").innerText()).trim());
@@ -424,7 +424,7 @@ async function testar(width, tema, familia, variante) {
             await g.getByRole("button", { name: "Nova Consulta" }).click();
             await g.locator('[data-resultado="protestos"]').click();
             await resultado.locator("h3").waitFor();
-            assert.equal(await resultado.locator("h3").innerText(), "Nada Encontrado");
+            assert.equal(await resultado.locator("h3").innerText(), "Nada Consta");
             assert.equal(await resultado.locator(".semResultados .linhaFonte").count(), 1);
             assert.equal(await resultado.locator(".seloData").innerText(), "21/12/2026");
             assert.equal(await g.locator(".resultadoCompleto").getAttribute("href"), "#consulta/" + dados.lotes.semProtestos.pagina.match(/lote\/(\d+)/)[1]);

@@ -68,7 +68,7 @@
   min-width: 0;
   height: 46px;
   padding: 0 8px 0 6px;
-  border-radius: 11px;
+  border-radius: 12px;
   font-size: 14px;
 }
 .gaveta .pilhaTribunais li > b { flex: 1; min-width: 0; font-weight: 600; }
@@ -79,7 +79,7 @@
   width: 34px;
   height: 34px;
   padding: 4px;
-  border-radius: 9px;
+  border-radius: 8px;
   border: 1px solid var(--edge);
   background: var(--paper);
   color: var(--icone);
@@ -121,7 +121,7 @@
 }
 @media (max-width: 760px) {
   .gaveta .esperaTribunais { --altura-espera: 261px; grid-template-columns: 96px minmax(0, 1fr); gap: 8px; padding-inline: 8px; }
-  .gaveta .feitas b { font-size: 19px; }
+  .gaveta .feitas b { font-size: 18px; }
   .gaveta .pilhaTribunais li { height: 42px; gap: 6px; padding-inline: 4px; }
   .gaveta .marcaTribunal { width: 30px; height: 30px; }
   .gaveta .seloTribunal { padding-inline: 6px; }
@@ -210,7 +210,7 @@
 }
 .gaveta :is(.cartaoResultado, .notaResultado) {
   border: 1px solid var(--pauta, var(--edge));
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--folha, var(--paper));
   overflow: hidden;
 }
@@ -227,7 +227,7 @@
   padding: 10px 12px;
   border-bottom: 1px solid var(--pauta, var(--edge));
 }
-.gaveta .iconeResultado { width: 32px; height: 32px; border-radius: 9px; }
+.gaveta .iconeResultado { width: 32px; height: 32px; border-radius: 8px; }
 .gaveta .cartaoResultado h4 { flex: 1; }
 .gaveta .contato { display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: center; }
 .gaveta .contato + .contato { border-top: 1px solid var(--pauta, var(--edge)); }
@@ -249,7 +249,7 @@
   display: grid;
   place-items: center;
   color: var(--icone);
-  border-radius: 9px;
+  border-radius: 8px;
 }
 .gaveta .copiarContato:is(:hover, :focus-visible) { color: var(--link, var(--blue)); }
 .gaveta .contato small:not(:empty) { padding: 0 12px 10px; }
@@ -261,7 +261,7 @@
 .gaveta .acoesResultado > .completoPacote { grid-column: 1 / -1; }
 .gaveta :is(.copiarContato, .acoesResultado button):hover { background: var(--icone-fundo); }
 .gaveta [data-item]:focus-visible { outline: 2px solid var(--link, var(--blue)); outline-offset: -2px; }
-@media (max-width: 370px) {
+@media (max-width: 380px) {
   .gaveta .listaProcessos dl { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -333,7 +333,7 @@
   width: fit-content;
   padding: 5px 9px;
   border: 1px solid var(--pauta, var(--edge));
-  border-radius: 99px;
+  border-radius: 999px;
   color: var(--tinta-suave, var(--sub));
   background: var(--cena);
   font-size: 14px;
@@ -386,11 +386,11 @@
   width: min(100%, 76px);
   height: 96px;
   padding: 12px 9px;
-  border-radius: 5px;
+  border-radius: 4px;
   background: var(--papel);
-  box-shadow: 0 2px 6px rgb(0 0 0 / 12%);
+  box-shadow: var(--shadow);
 }
-.gaveta .papelCertidao i { height: 4px; border-radius: 2px; background: var(--risco); }
+.gaveta .papelCertidao i { height: 4px; border-radius: 4px; background: var(--risco); }
 .gaveta .papelCertidao i:nth-child(even) { width: 65%; }
 .gaveta .esperando .papelCertidao i { animation: certidao-imprime 2.2s ease-in-out infinite; transform-origin: left; }
 .gaveta .papelCertidao i:nth-child(2) { animation-delay: .15s; }
@@ -426,8 +426,8 @@
   border-radius: 50%;
   background: var(--selo-bg);
   color: var(--selo);
-  font-size: 21px;
-  font-weight: 800;
+  font-size: 22px;
+  font-weight: 700;
   font-style: normal;
   transform: rotate(-12deg);
   animation: certidao-carimba .4s cubic-bezier(.3, 1.5, .5, 1) both;
@@ -440,7 +440,7 @@
 .gaveta .estadoCertidao {
   width: fit-content;
   padding: 4px 8px;
-  border-radius: 99px;
+  border-radius: 999px;
   font-size: 14px;
   line-height: 1.2;
   color: var(--selo);
@@ -508,7 +508,7 @@
   width: 40px;
   height: 40px;
   color: var(--tinta-suave, var(--sub));
-  border-radius: 9px;
+  border-radius: 8px;
 }
 .gaveta .abrirPDF svg { width: 19px; height: 19px; }
 .gaveta .abrirPDF:is(:hover, :focus-visible) { background: var(--icone-fundo); }
@@ -538,7 +538,7 @@
   height: 14px;
   padding: 0 6px;
   background: var(--tinta, var(--ink));
-  border-radius: 7px;
+  border-radius: 8px;
 }
 .gaveta .fenda i {
   width: 7px;
@@ -552,7 +552,7 @@
   left: 20px;
   width: 30px;
   height: 10px;
-  border-radius: 3px;
+  border-radius: 4px;
   background: var(--detalhe-arte);
   animation: impressora-cabeca 1s ease-in-out infinite alternate;
 }
@@ -564,7 +564,7 @@
   border: 1px solid var(--pauta, var(--edge));
   border-top: 0;
   background: var(--papel);
-  box-shadow: 0 4px 10px rgb(0 0 0 / 8%);
+  box-shadow: var(--shadow);
   overflow: hidden;
 }
 .gaveta .cupom .rolo {
@@ -583,7 +583,7 @@
 .gaveta .rolo .totalCupom {
   padding-top: 8px;
   color: var(--alerta-fonte);
-  font-weight: 800;
+  font-weight: 700;
   animation: certidao-revela .4s cubic-bezier(.3, 1.6, .5, 1) both;
 }
 .gaveta .totalCupom.semDebito { color: var(--conforme); }
@@ -594,7 +594,7 @@
 .gaveta .imprimindo i:nth-child(3) { animation-delay: .4s; }
 @keyframes impressora-pontos { 0%, 100% { opacity: .2; } 40% { opacity: 1; } }
 .gaveta .contagemFontes { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 22px; }
-.gaveta .contagemFontes b { display: block; font-size: 24px; font-weight: 700; letter-spacing: -.02em; }
+.gaveta .contagemFontes b { display: block; font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
 .gaveta .contagemFontes .andamentoFamilia { margin-left: auto; padding-bottom: 4px; }
 .gaveta .resultadoDividas .carmim { --cor-credor: var(--alerta-fonte); --fundo-credor: var(--alerta-fonte-bg); }
 .gaveta .resultadoDividas .ambar { --cor-credor: #7a4b00; --fundo-credor: #fdf0cf; }
@@ -603,7 +603,7 @@
 .dark .gaveta .resultadoDividas .ambar { --cor-credor: #ffd27a; --fundo-credor: #3a2d10; }
 .dark .gaveta .resultadoDividas .violeta { --cor-credor: #d4bcff; --fundo-credor: #332b47; }
 .gaveta .barraCredores { display: flex; gap: 3px; height: 10px; }
-.gaveta .barraCredores span { flex-basis: 0; border-radius: 99px; background: var(--cor-credor); }
+.gaveta .barraCredores span { flex-basis: 0; border-radius: 999px; background: var(--cor-credor); }
 .gaveta .barraCredores .ambar { background: var(--detalhe-arte); }
 .gaveta .dividaAberta {
   border-color: color-mix(in srgb, var(--cor-credor, var(--alerta-fonte)) 36%, var(--pauta, var(--edge)));
@@ -636,7 +636,7 @@
   place-items: center;
   background: var(--papel);
   border: 1px solid var(--pauta, var(--edge));
-  border-radius: 7px;
+  border-radius: 8px;
   font-weight: 700;
   font-size: 14px;
   color: var(--tinta-suave, var(--sub));
@@ -658,7 +658,7 @@
   min-width: 18px;
   height: 18px;
   padding: 0 4px;
-  border-radius: 99px;
+  border-radius: 999px;
   background: var(--tinta, var(--ink));
   color: var(--papel);
   font-size: 14px;
@@ -699,12 +699,12 @@
   padding: 4px 9px;
   font-size: 14px;
   font-weight: 600;
-  border-radius: 99px;
+  border-radius: 999px;
   background: var(--acao-suave, var(--pale));
   color: var(--link, var(--blue));
 }
-.gaveta .manutencaoBens span { color: #7a4b00; background: #fdf0cf; }
-.dark .gaveta .manutencaoBens span { color: #ffd27a; background: #3a2d10; }
+.gaveta .manutencaoBens span { color: var(--atencao); background: var(--atencao-fundo); }
+.dark .gaveta .manutencaoBens span { color: var(--atencao); background: var(--atencao-fundo); }
 .gaveta .resultadoBens .notaBens { padding: 10px 12px; border-bottom: 1px solid var(--pauta, var(--edge)); }
 .gaveta .resultadoBens .camposFonte { padding: 3px 0; min-width: 0; flex: 1; }
 .gaveta .pedirMatricula {
@@ -717,7 +717,7 @@
   font-size: 14px;
   font-weight: 600;
   border: 1px solid var(--pauta, var(--edge));
-  border-radius: 10px;
+  border-radius: 12px;
 }
 .gaveta .pedirMatricula svg { width: 16px; height: 16px; }
 .gaveta .pedirMatricula:is(:hover, :focus-visible) { background: var(--icone-fundo); }
@@ -758,7 +758,7 @@
   min-height: 48px;
   padding: 6px 8px;
   border: 1.5px solid var(--pauta, var(--edge));
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--papel);
   font-size: 14px;
   line-height: 1.25;
@@ -803,7 +803,7 @@
   gap: 10px;
   padding: 11px 12px;
   border: 1px solid var(--pista-texto);
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--pista-bg);
   font-size: 14px;
   line-height: 1.45;
@@ -816,7 +816,7 @@
   place-items: center;
   width: 32px;
   height: 32px;
-  border-radius: 9px;
+  border-radius: 8px;
   background: var(--acao-suave, var(--pale));
   color: var(--link, var(--blue));
   font-weight: 700;
@@ -880,7 +880,7 @@
 }
 .gaveta :is(.buscaScore, .buscaRenda, .cartaoCredito) h4 svg { width: 15px; height: 15px; flex: none; }
 .gaveta .buscaScore { display: grid; justify-items: center; gap: 3px; padding: 8px 0 6px; }
-.gaveta .buscaScore > b { font-size: 26px; line-height: 1.1; }
+.gaveta .buscaScore > b { font-size: 28px; line-height: 1.1; }
 .gaveta .mostrador { display: block; width: 210px; height: 120px; max-width: 100%; }
 .gaveta .mostrador path { fill: none; stroke: var(--risco); stroke-width: 16; stroke-linecap: butt; }
 .gaveta .mostrador.comFaixa path:nth-child(1) { stroke: var(--alerta-fonte); }
@@ -909,7 +909,7 @@
   display: grid;
   place-items: center;
   height: 24px;
-  border-radius: 5px;
+  border-radius: 4px;
   background: var(--acao-suave, var(--pale));
   font-size: 14px;
   font-weight: 700;
@@ -931,7 +931,7 @@
   width: 18px;
   height: 34px;
   margin-left: -9px;
-  border-radius: 7px;
+  border-radius: 8px;
   border: 3px solid currentColor;
   transition: left .45s cubic-bezier(.3, 1.3, .5, 1);
 }
@@ -959,7 +959,7 @@
   align-items: center;
   padding: 3px 10px;
   min-height: 24px;
-  border-radius: 14px;
+  border-radius: 16px;
   font-size: 14px;
   font-weight: 600;
   color: var(--tinta-suave, var(--sub));
@@ -976,22 +976,22 @@
   align-items: center;
   padding: 10px 12px;
   border: 1px solid var(--pauta, var(--edge));
-  border-radius: 14px;
+  border-radius: 16px;
 }
 .gaveta .situacaoCredito > div { flex: 1; min-width: 0; }
 .gaveta .situacaoCredito .seloCredito { max-width: 46%; overflow-wrap: anywhere; }
-.gaveta .situacaoCredito h4 { font-weight: 600; font-size: 15px; }
+.gaveta .situacaoCredito h4 { font-weight: 600; font-size: 16px; }
 .gaveta .situacaoCredito .seloData { margin-top: 4px; padding: 2px 6px; }
 .gaveta .situacaoCredito.regular .seloCredito { color: var(--conforme); background: var(--conforme-bg); }
 .gaveta .situacaoCredito.consta .seloCredito { color: var(--alerta-fonte); background: var(--alerta-fonte-bg); }
 .gaveta .buscaCredito .situacaoCredito { border-width: 1px 0 0; padding: 9px 0; border-radius: 0; }
 .gaveta .buscaCredito .marcaFonte { display: none; }
-@media (max-width: 420px) {
+@media (max-width: 480px) {
   .gaveta .situacaoCredito { gap: 7px; padding: 9px; }
   .gaveta .cartaoCredito { padding: 10px; }
   .gaveta .cartaoCredito h4 { align-items: flex-start; }
 }
-@media (max-width: 345px) {
+@media (max-width: 380px) {
   .gaveta .cartoesCredito { grid-template-columns: minmax(0, 1fr); }
   .gaveta .situacaoCredito { flex-wrap: wrap; }
   .gaveta .situacaoCredito .seloCredito { max-width: 100%; }
@@ -1020,7 +1020,7 @@
   border-radius: 4px;
   background: var(--fundo, var(--bg));
   color: var(--link, var(--blue));
-  box-shadow: 0 2px 12px rgb(8 18 32 / 15%);
+  box-shadow: var(--shadow);
   overflow: hidden;
 }
 .gaveta .miniaturaMatricula img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
@@ -1031,7 +1031,7 @@
 .gaveta .fracaoMatricula {
   display: grid;
   place-items: center;
-  border-radius: 20px;
+  border-radius: 16px;
   background: var(--icone-bloco-fundo);
   color: var(--icone-bloco);
   font-weight: 600;
@@ -1048,7 +1048,7 @@
 .gaveta .onusMatricula dl { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); padding-bottom: 0; }
 .gaveta .onusMatricula p { padding: 10px 12px 12px; }
 .gaveta .resultadoMatricula .grande { min-height: 44px; }
-@media (max-height: 860px), (max-width: 600px) {
+@media (max-height: 860px), (max-width: 620px) {
   .gaveta .passo:has(.resultadoMatricula) { padding-block: 0 8px; }
   .gaveta .resultadoMatricula { gap: 8px; }
   .gaveta .resultadoMatricula .arteResultado { width: 46px; height: 46px; border-radius: 12px; }
@@ -1077,20 +1077,20 @@
 }
 .gaveta .papelLeitura {
   position: relative;
-  background: #fffdf7;
+  background: var(--paper);
   color: #302a24;
   display: grid;
   align-content: space-between;
   min-height: 300px;
   padding: 14px 8px;
   border-radius: 4px;
-  box-shadow: 0 3px 12px rgb(8 18 32 / 18%);
-  font: 11px/1.4 ui-monospace, monospace;
+  box-shadow: var(--shadow);
+  font: 14px/1.4 ui-monospace, monospace;
   text-align: justify;
   overflow: hidden;
 }
 .gaveta .papelLeitura strong { display: block; padding: 0 4px 4px; letter-spacing: .05em; }
-.gaveta .papelLeitura p { padding: 4px; border-radius: 5px; }
+.gaveta .papelLeitura p { padding: 4px; border-radius: 4px; }
 .gaveta .marcaArea { --cor-marca: var(--pingo-texto, var(--hint)); --tom-papel: #e08b10; --atraso: .45s; }
 .gaveta .marcaDonas { --cor-marca: var(--marca-azul); --tom-papel: #2765dd; --atraso: 1.3s; }
 .gaveta .marcaHipoteca { --cor-marca: var(--alerta-fonte); --tom-papel: #c22d23; --atraso: 3s; }
@@ -1101,7 +1101,7 @@
 .gaveta .notasLeitura { display: grid; gap: 10px; align-content: start; }
 .gaveta .notasLeitura > div {
   border: 1px solid var(--cor-marca);
-  border-radius: 11px;
+  border-radius: 12px;
   padding: 9px 10px;
   font-size: 14px;
   color: var(--tinta-suave, var(--sub));
@@ -1143,7 +1143,7 @@
 .gaveta .mapaRural {
   position: relative;
   overflow: hidden;
-  border-radius: 13px;
+  border-radius: 12px;
   background-color: var(--fundo, var(--bg));
   background-image:
     linear-gradient(to right, var(--pauta, var(--edge)) 1px, transparent 1px),
@@ -1170,7 +1170,7 @@
   padding: 4px 9px;
   font-size: 14px;
   font-weight: 600;
-  border-radius: 7px;
+  border-radius: 8px;
   box-shadow: 0 2px 5px rgb(8 18 32 / 12%);
   background: var(--papel);
   color: var(--tinta, var(--ink));
@@ -1191,7 +1191,7 @@
 }
 .gaveta :is(.seloRural, .iconeResultado).aviso {
   color: var(--pingo-texto, var(--hint));
-  background: var(--pingo-fundo, light-dark(#fff1cd, #402d14));
+  background: var(--pingo-fundo, light-dark(var(--atencao-fundo), #402d14));
   box-shadow: inset 0 0 0 1px var(--pingo-borda, transparent);
 }
 .gaveta .resultadoRural { gap: 10px; }
@@ -1199,7 +1199,7 @@
 .gaveta .resultadoRural dl.camposFonte { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
 .gaveta .resultadoRural dl.camposFonte > :only-child { grid-column: 1 / -1; }
 .gaveta .resultadoRural dl:empty { display: none; }
-@media (min-width: 380px) {
+@media (min-width: 381px) {
   .gaveta .resultadoRural dl.camposFonte:has(> :nth-child(3):last-child) {
     grid-template-columns: minmax(0, 1.15fr) minmax(0, .95fr) minmax(0, 1fr);
     column-gap: 8px;
@@ -1213,9 +1213,9 @@
 .gaveta .listaParcelas { display: flex; gap: 6px; align-items: center; align-self: start; min-height: 44px; }
 .gaveta .passo:has(.resultadoRural) { padding-block: 4px 12px; }
 
-@media (max-width: 600px) {
+@media (max-width: 620px) {
   .gaveta .varreduraRural { height: 196px; }
-  .gaveta .medidasRurais dd { font-size: 19px; }
+  .gaveta .medidasRurais dd { font-size: 18px; }
   .gaveta .resultadoRural { gap: 8px; }
   .gaveta .resultadoRural .cartaoResultado header { padding-block: 5px; }
   .gaveta .resultadoRural dl.camposFonte { padding-block: 8px; }

@@ -34,7 +34,7 @@ body.dark #pfV4 {
     letter-spacing: -0.015em;
     background: var(--p);
     border: 1px solid var(--b);
-    border-radius: 9px;
+    border-radius: 8px;
     padding: 9px 12px;
 }
 #pfV4 button:where(:not(.odBotao, .odPilula, .odAba, .odLink, .odAcoes *)),
@@ -95,7 +95,7 @@ body.dark #pfV4 {
     background: var(--p);
     border: 1px solid var(--b);
     border-radius: 16px;
-    box-shadow: 0 3px 6px #12345e04;
+    box-shadow: var(--shadow);
 }
 #pfV4 .vAvatar svg {
     width: 56%;
@@ -106,7 +106,7 @@ body.dark #pfV4 {
     align-items: center;
     flex-wrap: wrap;
     gap: 4px 16px;
-    font-size: 15px;
+    font-size: 16px;
     color: var(--tinta, var(--t));
 }
 #pfV4 .vDocument b {
@@ -143,7 +143,7 @@ body.dark #pfV4 {
     white-space: normal;
     overflow-wrap: anywhere;
     border: 1px solid transparent;
-    border-radius: 9px;
+    border-radius: 8px;
 }
 /* O que falta na ficha: contorno e lupa. O que já se sabe tem fundo. */
 #pfV4 .pfPill[data-falta] {
@@ -169,19 +169,19 @@ body.dark #pfV4 {
 }
 
 #pfV4 :is(.vHero, .pfOffers) {
-    border-radius: 18px;
+    border-radius: 16px;
 }
 #pfV4 .symbol {
     display: grid;
     place-items: center;
     color: var(--icone-bloco);
     background: var(--icone-bloco-fundo);
-    font-size: 24px;
+    font-size: 22px;
     font-weight: 600;
     flex: none;
     width: 32px;
     height: 32px;
-    border-radius: 9px;
+    border-radius: 8px;
 }
 #pfV4 h1,
 #pfV4 h2,
@@ -195,11 +195,11 @@ body.dark #pfV4 {
     font-weight: 700;
 }
 #pfV4 h2 {
-    font-size: 20px;
+    font-size: 22px;
     letter-spacing: -0.7px;
 }
 #pfV4 h3 {
-    font-size: 17px;
+    font-size: 18px;
 }
 #pfV4 b,
 #pfV4 strong {
@@ -212,7 +212,7 @@ body.dark #pfV4 {
     background: var(--mint);
     color: var(--green);
     padding: 4px 9px;
-    border-radius: 6px;
+    border-radius: 8px;
     font-size: 14px;
     font-weight: 600;
 }
@@ -256,7 +256,7 @@ body.dark #pfV4 {
     border-top: 1px solid var(--b);
 }
 #pfV4 .pfLabel {
-    font-size: 15px;
+    font-size: 16px;
     gap: 10px;
     font-weight: 600;
     color: var(--tinta-suave, var(--m));
@@ -273,7 +273,7 @@ body.dark #pfV4 {
     border-color: transparent;
 }
 #pfV4 .primary {
-    background: #1559da;
+    background: var(--acao);
     color: #fff;
 }
 #pfV4 .primary:hover {
@@ -323,11 +323,11 @@ body.dark #pfV4 {
     background: var(--p);
     padding: 18px;
     border: 1px solid var(--b);
-    border-radius: 13px;
-    box-shadow: 0 5px 12px #1245890a;
+    border-radius: 12px;
+    box-shadow: var(--shadow);
 }
 #pfV4 .vGraph .center {
-    background: #1354c7;
+    background: var(--acao);
     color: white;
 }
 #pfV4 .stem {
@@ -361,7 +361,7 @@ body.dark #pfV4 {
 #pfV4 .vGraph .warn {
     margin-top: 22px;
 }
-@media (max-width: 1140px) {
+@media (max-width: 1180px) {
     #pfV4 .pfRow {
         grid-template-columns: 140px minmax(0, 1fr) auto;
         gap: 10px;
@@ -378,13 +378,13 @@ body.dark #pfV4 {
         display: none;
     }
 }
-@media (max-width: 680px) {
+@media (max-width: 760px) {
     #pfV4 .vMain {
         width: 94%;
         margin: 13px auto;
     }
     #pfV4 h1 {
-        font-size: 19px;
+        font-size: 18px;
         letter-spacing: -0.6px;
     }
     #pfV4 .tag {
@@ -448,7 +448,7 @@ body.dark #pfV4 {
         scroll-margin-top: 60px;
     }
 }
-@media (max-width: 680px) {
+@media (max-width: 760px) {
 
     #pfV4 .notebook {
         padding-bottom: 15px;
@@ -492,7 +492,7 @@ body.dark #pfV4 {
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
 }
-@media (max-width: 680px) {
+@media (max-width: 760px) {
     #pfV4 .boardBar {
         justify-content: center;
     }
@@ -549,7 +549,7 @@ body.dark #pfV4 {
         width: 100%;
     }
 }
-@media (max-width: 680px) {
+@media (max-width: 760px) {
     #pfV4 .vBar {
         flex-wrap: wrap;
         gap: 6px;
@@ -559,12 +559,12 @@ body.dark #pfV4 {
         scroll-margin-top: 116px;
     }
 }
-@media (max-width: 680px) {
+@media (max-width: 760px) {
     #pfV4 .pfRow:has(.pfTools) .pfLabel {
         min-height: 36px;
     }
 }
-@media (max-width: 355px) {
+@media (max-width: 380px) {
     #pfV4 .pfLabel {
         gap: 4px;
         font-size: 14px;
@@ -573,7 +573,7 @@ body.dark #pfV4 {
 
 @media screen {
     body:has(#pfV4) #content {
-        background: #f3f6fb;
+        background: var(--bg);
     }
     body.dark:has(#pfV4) #content {
         background: var(--bg);
@@ -641,7 +641,7 @@ body.dark #pfV4 {
 }
 #pfV4 .pfFields dd {
     margin: 1px 0 0;
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 600;
 }
 #pfV4 .pfCredits,
@@ -668,7 +668,7 @@ body.dark #pfV4 {
     gap: 5px;
     min-height: 24px;
     padding: 0 9px;
-    border-radius: 99px;
+    border-radius: 999px;
     font-size: 14px;
     font-weight: 600;
     background: var(--icone-fundo);
@@ -817,13 +817,13 @@ body.dark #pfV4 {
 
 }
 #pfV4 .offerInfo {
-    font-size: 15px;
+    font-size: 16px;
     color: var(--m);
     display: flex;
     gap: 6px;
     align-items: center;
 }
-@media (max-width: 680px) {
+@media (max-width: 760px) {
     /* No celular a marca e o nome da fonte chegam em uma linha própria. */
     #pfV4 .offerLine .offerInfo { min-height: 2lh; }
 }
@@ -834,7 +834,7 @@ body.dark #pfV4 {
 }
 #pfV4 {
     --action-height: var(--od-altura);
-    --action-width: 256px;
+    --action-width: 272px;
 }
 @media (max-width: 820px) {
     #pfV4 { --action-height: var(--od-altura); }
@@ -956,7 +956,7 @@ body.dark #pfV4 {
     min-height: 64px;
     padding: 10px 12px;
     border: 1px solid var(--b);
-    border-radius: 10px;
+    border-radius: 12px;
 }
 #pfV4 .es-assunto :last-child { margin-left: auto; }
 @media (max-width: 820px) {
@@ -968,7 +968,7 @@ body.dark #pfV4 {
 #pfV4 .pfActions { display: flex; margin-left: auto; align-self: flex-start; gap: 10px; }
 #pfV4 .pfActions[hidden], #pfV4 [hidden] { display: none; }
 #pfV4 .pfActions svg, #pfV4 .pfCategoria svg { width: 20px; height: 20px; }
-#pfV4 .pfActions .odBotaoPreco { padding: 4px 8px; border-radius: 10px; margin: 0; background: #ffffff26; border: 0; }
+#pfV4 .pfActions .odBotaoPreco { padding: 4px 8px; border-radius: 12px; margin: 0; background: #ffffff26; border: 0; }
 #pfV4 .pfFilters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 #pfV4 .pfFilters .odPilulas { min-width: 0; align-items: center; flex-wrap: wrap; }
 #pfV4 .pfFilters .vFind { min-width: 0; flex: 0 1 260px; }
@@ -1000,7 +1000,7 @@ body.dark #pfV4 {
 @media (max-width: 960px) {
     #pfV4 .pfActions { margin-left: 0; }
 }
-@media (max-width: 720px) {
+@media (max-width: 760px) {
     #pfV4 .vMain { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
     #pfV4 .pfFilters { position: static; gap: 10px; }
     #pfV4 .pfFilters .odPilulasRotulo { display: none; }
@@ -1044,7 +1044,7 @@ body.dark #pfV4 {
 }
 
 /* No tablet os filtros ocupam uma linha; busca e Nova Consulta dividem a seguinte. */
-@media (min-width: 721px) and (max-width: 900px) {
+@media (min-width: 761px) and (max-width: 960px) {
     #pfV4 .pfFilters .odPilulas { width: 100%; }
     #pfV4 .pfFilters .vFind { flex: 1 1 0; }
 }
@@ -1055,7 +1055,7 @@ body.dark #pfV4 {
 #pfV4 .vAvatar { align-self: flex-start; }
 #pfV4 .pfIdentity { min-width: 0; }
 #pfV4 .pfSelos { display: none; }
-#pfV4 .pfSituacao { display: flex; margin: 18px 0 12px; border: 1px solid var(--b); border-radius: 14px; overflow: hidden; }
+#pfV4 .pfSituacao { display: flex; margin: 18px 0 12px; border: 1px solid var(--b); border-radius: 16px; overflow: hidden; }
 #pfV4 .pfCelula { display: flex; align-items: center; justify-content: flex-start; gap: 12px; flex: 1 1 0; min-width: 0; min-height: 76px; padding: 10px 16px; border: 0; border-radius: 0; background: none; color: var(--t); text-align: left; }
 #pfV4 .pfCelula + .pfCelula { border-left: 1px solid var(--b); }
 #pfV4 button.pfCelula:hover { background: var(--icone-fundo); }
@@ -1075,20 +1075,20 @@ body.dark #pfV4 {
 #pfV4 .pfMeter progress { width: 100%; height: 8px; border: 0; border-radius: 8px; background: var(--b); accent-color: var(--blue); overflow: hidden; }
 #pfV4 .pfMeter progress::-webkit-progress-bar { background: var(--b); }
 #pfV4 .pfMeter progress::-webkit-progress-value { background: var(--blue); border-radius: 8px; }
-#pfV4 .pfProcedencia { margin: 0 0 16px; padding: 12px 16px; border-radius: 14px; background: var(--soft); color: var(--t); }
-#pfV4 .pfProcedencia header, #pfV4 .pfProcedencia h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -.01em; }
+#pfV4 .pfProcedencia { margin: 0 0 16px; padding: 12px 16px; border-radius: 16px; background: var(--soft); color: var(--t); }
+#pfV4 .pfProcedencia header, #pfV4 .pfProcedencia h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -.01em; }
 #pfV4 .pfProcedencia h2 svg { width: 18px; height: 18px; color: var(--a); }
 #pfV4 .pfProcedencia .odLink { min-height: 0; padding: 0; color: var(--a); font-size: 14px; text-align: left; white-space: normal; }
 #pfV4 .pfProcedencia header .odLink { min-height: 44px; margin: -11px 0 -11px auto; }
 #pfV4 .pfProcedencia dl { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 6px 24px; margin: 6px 0 0; }
 #pfV4 .pfProcedencia dt { font-size: 14px; color: var(--m); }
-#pfV4 .pfProcedencia dd { margin: 0; overflow-wrap: anywhere; font-size: 15px; font-weight: 600; }
+#pfV4 .pfProcedencia dd { margin: 0; overflow-wrap: anywhere; font-size: 16px; font-weight: 600; }
 #pfV4 .pfProcedencia dd .odLink { display: inline; font-size: inherit; }
 /* As abas e, com mais de um caso, qual deles a aba Resumo abre. */
 #pfV4 .pfAbas { margin: 0 -24px; border-top: 1px solid var(--b); }
 #pfV4 .odAbas { max-width: none; padding: 0 14px; border: 0; }
 #pfV4 .pfCaso { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 24px; border-top: 1px solid var(--b); font-size: 14px; color: var(--m); }
-@media (min-width: 1200px) {
+@media (min-width: 1281px) {
     #pfV4 .pfAbas { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
     #pfV4 .pfCaso { flex: none; border: 0; }
 }
@@ -1109,25 +1109,25 @@ body.dark #pfV4 {
 #pfV4 .pfSection .pfFields { margin: 0; gap: 6px 16px; }
 #pfV4 .pfSection .pfRowActions { margin-top: 8px; }
 #pfV4 .pfOffline, #pfV4 .pfOffers { margin-top: 18px; }
-@media (min-width: 1200px) {
+@media (min-width: 1281px) {
     #pfV4 .pfContactData { display: grid; grid-template-columns: minmax(0, 1fr) 270px; align-items: center; gap: 8px 24px; }
     #pfV4 .pfContactData > * { grid-column: 1; }
     #pfV4 .pfContactData > .pfFields { grid-row: 1; grid-template-columns: minmax(0, 2.1fr) minmax(0, 1.2fr) minmax(0, 1.4fr) 90px; }
     #pfV4 .pfContactData > .pfCredits { grid-column: 2; grid-row: 1; }
     #pfV4 .pfHint { justify-self: start; }
 }
-@media (min-width: 721px) and (max-width: 1199px) {
-    #pfV4 .vHero h1 { font-size: 21px; }
+@media (min-width: 761px) and (max-width: 1280px) {
+    #pfV4 .vHero h1 { font-size: 22px; }
     #pfV4 .pfCelula { padding-inline: 12px; gap: 9px; }
     #pfV4 .pfCelula .pfSoLargo { display: none; }
 }
-@media (min-width: 901px) and (max-width: 1199px) {
+@media (min-width: 961px) and (max-width: 1280px) {
     #pfV4 .pfFilters { flex-wrap: nowrap; }
     #pfV4 .pfFilters .odPilulas { flex: none; flex-wrap: nowrap; }
     #pfV4 .pfFilters .vFind { flex: 1 1 0; }
     #pfV4 .pfFilters > .odBotao { flex: none; }
 }
-@media (min-width: 721px) and (max-width: 900px) {
+@media (min-width: 761px) and (max-width: 960px) {
     #pfV4 .pfSituacao { flex-wrap: wrap; }
     #pfV4 .pfCelula { min-height: 64px; }
     #pfV4 .pfMeter { flex-basis: 100%; border-top: 1px solid var(--b); }
@@ -1135,23 +1135,23 @@ body.dark #pfV4 {
     #pfV4 .pfProcedencia dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     #pfV4 .pfCelulaIcone { width: 28px; height: 28px; }
 }
-@media (min-width: 721px) { #pfV4 .pfSoCelular { display: none; } }
+@media (min-width: 761px) { #pfV4 .pfSoCelular { display: none; } }
 /* Celular: ícone, nome, documento e uma linha de selos. O resto abre no toque. */
-@media (max-width: 720px) {
+@media (max-width: 760px) {
     #pfV4 .vHero { display: flex; flex-direction: column; padding: 14px 14px 0; }
     #pfV4 .vHero > .vFlex { gap: 12px; }
     #pfV4 .vAvatar { width: 40px; height: 40px; font-size: 14px; }
     #pfV4 .pfIdentity { flex: 1; }
     #pfV4 .pfKicker, #pfV4 .vHero .vDocument small, #pfV4 .pfSoLargo, #pfV4 .pfCelulaIcone, #pfV4 .pfMeter { display: none; }
-    #pfV4 .vHero h1 { font-size: 20px; line-height: 1.2; letter-spacing: -.025em; text-wrap: balance; }
+    #pfV4 .vHero h1 { font-size: 22px; line-height: 1.2; letter-spacing: -.025em; text-wrap: balance; }
     #pfV4 .vHero .vDocument { flex-wrap: nowrap; gap: 0; min-height: 0; color: var(--m); }
     #pfV4 .vHero .vDocument b { font-weight: 400; }
     #pfV4 .vHero .vDocument :is(button, .es-caixa) { margin: -11px 0; border: 0; background: none; }
-    #pfV4 .pfSelos { display: flex; gap: 6px; min-height: 52px; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--m); }
+    #pfV4 .pfSelos { display: flex; gap: 6px; min-height: 52px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--m); }
     #pfV4 .pfSelos:hover { background: none; }
     #pfV4 .pfSelos > svg { margin-left: auto; transform: rotate(90deg); transition: transform var(--mov-medio) var(--mov-curva); }
     #pfV4 .pfSelos[aria-expanded=true] > svg { transform: rotate(-90deg); }
-    #pfV4 .pfSelo { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 9px 0 7px; border-radius: 99px; background: var(--icone-fundo); color: var(--t); font-size: 14px; font-weight: 600; white-space: nowrap; }
+    #pfV4 .pfSelo { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 9px 0 7px; border-radius: 999px; background: var(--icone-fundo); color: var(--t); font-size: 14px; font-weight: 600; white-space: nowrap; }
     #pfV4 .pfSelo svg { width: 15px; height: 15px; stroke-width: 2.6; }
     #pfV4 .pfSelo[data-tom=ok] { background: var(--ok-fundo); color: var(--ok); }
     #pfV4 .pfSelo[data-tom=at] { background: var(--atencao-fundo); color: var(--atencao); }
@@ -1186,8 +1186,8 @@ body.dark #pfV4 {
     #pfV4 .pfCategoria svg { display: none; }
     #pfV4 .pfCategorias :is(.pfRow, .pfCatNada) { padding-inline: 14px; }
 }
-@media (max-width: 379px) {
-    #pfV4 .odCatNome { font-size: 15px; }
+@media (max-width: 380px) {
+    #pfV4 .odCatNome { font-size: 16px; }
     #pfV4 .pfCategoria { padding-inline: 8px; }
     #pfV4 .odAba { padding-inline: 3px; }
 }

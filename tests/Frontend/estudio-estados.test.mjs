@@ -24,7 +24,7 @@ test("a lista distingue zero real, percentual ausente, falha e pendência depois
     assert.equal(linhas[0].progresso, 0);
     assert.equal(linhas[0].barra, true);
     assert.equal(linhas[1].barra, undefined);
-    assert.deepEqual(Array.from(linhas.slice(1), l => l.rotulo), ["Consultando", "Falhou", "Na Fila", "Pronta"]);
+    assert.deepEqual(Array.from(linhas.slice(1), l => l.rotulo), ["Consultando", "Sem Resposta", "Na Fila", "Pronta"]);
     assert.equal(linhas[0].nome, "Ana");
 });
 

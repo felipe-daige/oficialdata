@@ -274,11 +274,11 @@
         totais.push({ n: r.enderecos, rotulo: " " + plural(r.enderecos, "Endereço") + " e " },
           { n: r.telefones, rotulo: " " + plural(r.telefones, "Telefone") });
       } else if (r.emails) totais.push({ n: r.emails, rotulo: " " + plural(r.emails, "E-mail") });
-      const negativa = this.dados.quantidade === "Nada Encontrado";
+      const negativa = this.dados.quantidade === "Nada Consta";
       const notas = fontes.filter(f => !lista.length || f.tom === "aviso" || !f.quantidade || f.chave === "pesquisa_previa_bens")
         .map(f => ({ ...f, nome: f.chave === "cadastro_quod" ? "Quod" : f.nome, texto: negativa ? "" : f.texto }));
       return {
-        sucesso: tom === "ok", totais, titulo: totais.length ? "" : negativa ? "Nada Encontrado" : this.dados.situacao,
+        sucesso: tom === "ok", totais, titulo: totais.length ? "" : negativa ? "Nada Consta" : this.dados.situacao,
         apoio: lista.some(c => c.visto_em) ? "Do Mais Recente ao Mais Antigo" : "",
         cidades: cidades(lista), data: dataDaConsulta(r.consultado_em), notas,
         endereco: porTipo("endereco", "Endereços"), telefone: porTipo("telefone", "Telefones"), email: porTipo("email", "E-mails"),
@@ -333,14 +333,14 @@
       const { detalhe, nacional, fontes } = this.dados;
       const { processos, resumo: r } = detalhe;
       const ressalvas = [ressalva(r.falhas, true), ressalva(r.inconclusivos, false)].filter(Boolean);
-      const negativa = !ressalvas.length && fontes.length && fontes.every(f => f.texto === "Nada Encontrado");
+      const negativa = !ressalvas.length && fontes.length && fontes.every(f => f.texto === "Nada Consta");
       const fonte = nacional ? "Busca Nacional" : fontes.map(f => f.nome).join(", ");
       const total = r.processos;
       const semDetalhes = total - processos.length;
       return {
         sucesso: !ressalvas.length, ressalvas,
         totais: total ? [{ n: total, rotulo: " " + plural(total, "Processo") }] : [],
-        titulo: total ? "" : ressalvas.length ? "Consulta com Ressalvas" : negativa ? "Nada Encontrado" : "Resposta Recebida",
+        titulo: total ? "" : ressalvas.length ? "Consulta com Ressalvas" : negativa ? "Nada Consta" : "Resposta Recebida",
         apoio: total ? porExtenso(r.tribunais_com_processo, "Tribunal", "Tribunais") + " com Processo" :
           [fonte, dataDaConsulta(r.consultado_em)].filter(Boolean).join(", "),
         semDetalhes: semDetalhes > 0 ? porExtenso(semDetalhes, "processo") + " sem detalhes na resposta da fonte." : "",
@@ -355,7 +355,7 @@
   const dinheiro = valor => Number.isFinite(valor) ? formatarReais(valor) : "";
   const mesmaFonte = (f, chave) => f.chave === chave || f.executada === chave;
   const marca = chave => `<span class="marcaFonte" data-orgao="{{${chave}}}" aria-hidden="true">${icon("registro")}</span>`;
-  const carro = icon("car", { car: "M3 17V9l3-5h12l3 5v8zM3 10h18M6 14h2m8 0h2M5 17v3m14-3v3" });
+  const carro = icon("car");
   const dado = (rotulo, chave, icone) => campo(`${icone === "car" ? carro : icon(icone)}${rotulo}`, chave);
   const semResultados = `<sc-if value="{{vazias.length}}">
     <section class="cartaoResultado semResultados">
@@ -369,7 +369,7 @@
         </article>
       </sc-for>
     </section></sc-if>`;
-  function vazias(dados, chaves, texto = "Nada Encontrado") {
+  function vazias(dados, chaves, texto = "Nada Consta") {
     return (dados.detalhe?.resumo.sem_resultados || [])
       .filter(v => chaves.includes(v.fonte))
       .map(v => ({ ...v, nome: nomeFonte(v), data: dataDaConsulta(v.data), texto }));
@@ -507,7 +507,7 @@
       const pdfs = lista.filter(c => c.pdf).length;
       const totais = vereditos(lista);
       const titulo = totais.length ? "" : lista.length ? porExtenso(lista.length, "Indeterminada")
-        : sem.length ? "Nada Encontrado" : this.dados.situacao;
+        : sem.length ? "Nada Consta" : this.dados.situacao;
       return { folhas, positivas, grupos, vazias: sem, totais, titulo, sucesso: !!lista.length,
         apoio: pdfs ? porExtenso(pdfs, "PDF Disponível", "PDFs Disponíveis") : "" };
     }
@@ -615,10 +615,10 @@
         ...b, descricao: nome + " com " + dinheiro(b.valor / 100),
       }));
       const vazias = dividas.filter(d => d.nada).map(d => ({
-        ...d, nome: nomeFonte(d), data: dataDaConsulta(d.data), texto: abertas.length ? "Nada em Aberto" : "Nada Encontrado",
+        ...d, nome: nomeFonte(d), data: dataDaConsulta(d.data), texto: abertas.length ? "Nada em Aberto" : "Nada Consta",
       }));
       const valor = resumo.total_aberto, reais = dinheiro(valor);
-      const titulo = reais ? " em Aberto" : abertas.length ? porExtenso(abertas.length, "Dívida") : "Nada Encontrado";
+      const titulo = reais ? " em Aberto" : abertas.length ? porExtenso(abertas.length, "Dívida") : "Nada Consta";
       const apoio = resumo.credores ? "Em " + porExtenso(resumo.credores, "Credor", "Credores") : "";
       const incompleta = reais && abertas.some(d => !d.reais);
       return { abertas, barra, vazias, valor, reais, titulo, apoio, incompleta, sucesso: !this.dados.orientacao };
@@ -777,7 +777,7 @@
       return {
         fonteImoveis, fonteEmpresas, fonteVeiculos, imoveis, veiculos, estados: estados(imoveis), empresas: empresas(bens.empresas),
         indicio: bens.empresas.some(e => e.indicio), manutencao: bens.veiculos_manutencao,
-        sucesso: !!totais.length, totais, titulo: totais.length ? "" : sem.length ? "Nada Encontrado" : this.dados.situacao,
+        sucesso: !!totais.length, totais, titulo: totais.length ? "" : sem.length ? "Nada Consta" : this.dados.situacao,
         apoio: bens.veiculos_manutencao && totais.length ? "Veículos em Manutenção" : "", vazias: sem,
       };
     }
@@ -924,7 +924,7 @@
       const sem = vazias(dados, ["cadastro", "participacao_societaria", "vinculos_societarios", "investigativa_cpf"]);
       const sucesso = !!(totais.length || empresa);
       return {
-        sucesso, totais, titulo: totais.length ? "" : empresa?.razao_social || (sucesso ? "Dados da Empresa" : "Nada Encontrado"),
+        sucesso, totais, titulo: totais.length ? "" : empresa?.razao_social || (sucesso ? "Dados da Empresa" : "Nada Consta"),
         apoio: totais.length ? nomeEstudio(empresa?.razao_social, "PJ") : "", vazias: sem,
         dadosEmpresa: empresa && [empresa.situacao, empresa.abertura, empresa.capital, empresa.cidade, empresa.uf].some(x => x != null && x !== ""),
         empresa: { ...empresa, capital: dinheiro(empresa?.capital), ativa: /^ativa$/i.test(empresa?.situacao) ? "ativa" : "" },
@@ -937,8 +937,8 @@
     }
   }
 
-  const alertaOnus = icon("alerta", { alerta: "M10.3 4a2 2 0 0 1 3.4 0L22 18a2 2 0 0 1-1.7 3H3.7A2 2 0 0 1 2 18ZM12 9v4m0 4h.01" });
-  const numeroRegistro = icon("numero", { numero: "M5 9h15M4 15h15M10 3 7 21M17 3l-3 18" });
+  const alertaOnus = icon("atencao");
+  const numeroRegistro = icon("numero");
   const lendoMatricula = `<section class="lendoMatricula">
       <div class="cenaLeitura" aria-hidden="true">
         <div class="papelLeitura"><strong>MATRÍCULA {{matricula}}</strong>
@@ -1099,7 +1099,7 @@
     }
   }
 
-  const folhaRural = icon("folha", { folha: "M3 21 14 10M5 18C-1 3 16 8 21 3c1 11-1 20-16 15Z" });
+  const folhaRural = icon("folha");
 
   // Projeção local com a mesma escala nos dois eixos. Os anéis internos ficam
   // vazados (evenodd), inclusive quando o CAR traz mais de um polígono.
@@ -1195,7 +1195,7 @@
       const municipio = [i.municipio, i.uf].filter(Boolean).join("/");
       const titulares = (i.titulares || []).filter(Boolean).map(t => tituloEstudio(t));
       const fila = this.dados.fontes.some(f => mesmaFonte(f, "sncr_ccir") && f.estado === "aguardando_retorno");
-      const avisos = this.dados.fontes.filter(f => (f.tom === "aviso" || f.texto === "Nada Encontrado") &&
+      const avisos = this.dados.fontes.filter(f => (f.tom === "aviso" || f.texto === "Nada Consta") &&
         !(fila && mesmaFonte(f, "sncr_ccir"))).map(f => ({ nome: f.nome, texto: f.texto }));
       this.contorno = contorno(i.geometria);
       return {
@@ -1228,7 +1228,7 @@
     }
   }
 
-  const iconeScore = icon("score", { score: "M3 18a10 10 0 1 1 18 0M12 14l5-6m-4 6a1 1 0 1 1-2 0 1 1 0 0 1 2 0" });
+  const iconeScore = icon("score");
   const mostrador = `<svg class="mostrador {{estadoScore}}" viewBox="0 0 260 150" aria-hidden="true">
     <path d="M30 132A100 100 0 0 1 80 45.4"/>
     <path d="M80 45.4A100 100 0 0 1 180 45.4"/>
@@ -1246,7 +1246,7 @@
     <article class="situacaoCredito {{s.tom}}">
       <span class="marcaFonte" data-orgao="{{s.fonte}}">
         <sc-if value="{{s.cpf}}">${icon("identidade")}</sc-if>
-        <sc-if value="{{s.obito}}">${icon("pulso", { pulso: "M2 12h5l3-8 4 16 3-8h5" })}</sc-if>
+        <sc-if value="{{s.obito}}">${icon("pulso")}</sc-if>
       </span>
       <div><h4>{{s.rotulo}}</h4>
         <sc-if value="{{s.data}}"><span class="seloData">${icon("calendar")}{{s.data}}</span></sc-if>
@@ -1338,7 +1338,7 @@
 
   const creditoVazio = campo => `<sc-if value="{{${campo}}}">
     <div class="creditoVazio">
-      <strong>Nada Encontrado</strong>
+      <strong>Nada Consta</strong>
       <span>{{${campo}.nome}}</span>
       <sc-if value="{{${campo}.data}}"><span class="seloData">${icon("calendar")}{{${campo}.data}}</span></sc-if>
     </div>
@@ -1370,7 +1370,7 @@
       const dados = dadosCredito(this.dados);
       const { score, renda, situacoes } = dados;
       const sucesso = !!(score || renda || situacoes.length);
-      let titulo = sucesso ? "Crédito e Renda" : "Nada Encontrado";
+      let titulo = sucesso ? "Crédito e Renda" : "Nada Consta";
       if (score) titulo = renda?.classe ? " e Renda de Classe " + renda.classe : "";
       else if (renda) titulo = renda.classe ? "Renda de Classe " + renda.classe : "Renda Presumida";
       // Uma faixa com dois valores pertence à fonte. Só animar uma quantia única em reais.

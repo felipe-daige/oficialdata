@@ -578,7 +578,7 @@ async function cenario(width) {
     assert.equal(await gaveta.locator('[data-grupo="email"] .contato').count(), 1);
     await sair();
     await retomar("zero", "localizar");
-    assert.match(await gaveta.innerText(), /Nada Encontrado[\s\S]*Quod[\s\S]*21\/12\/2026/);
+    assert.match(await gaveta.innerText(), /Nada Consta[\s\S]*Quod[\s\S]*21\/12\/2026/);
     assert.equal(await gaveta.locator(".cidadesConsulta, .cartaoResultado").count(), 0);
     await sair();
 
@@ -612,7 +612,7 @@ async function cenario(width) {
     assert.match(await gaveta.locator(".cabResultado").innerText(), /60 Processos[\s\S]*2 Tribunais com Processo/);
     assert.deepEqual(await conferirCaixa(gaveta), [], "processos");
     assert.match(await gaveta.locator(".notaResultado.aviso").innerText(), /1 consulta falhou[\s\S]*TJSP 2º Grau/);
-    assert.doesNotMatch(await gaveta.innerText(), /Autora|Como ré|Movimentação|Nada Encontrado|Valor/);
+    assert.doesNotMatch(await gaveta.innerText(), /Autora|Como ré|Movimentação|Nada Consta|Valor/);
     const processos = await abrirTodos("Processos", "processo", 60);
     assert.deepEqual(await processos.first().locator("dt").allInnerTexts(),
         ["Número do Processo", "Tribunal", "Grau", "Classe", "Assunto", "Órgão", "Distribuição"]);
@@ -637,9 +637,9 @@ async function cenario(width) {
     for (const chave of ["soFalhas", "inconclusivo", "zeroProcessos"]) {
         await retomar(chave);
         const conteudo = await gaveta.locator(".resultadoFamilia").innerText();
-        if (chave === "zeroProcessos") assert.match(conteudo, /Nada Encontrado[\s\S]*Busca Nacional[\s\S]*21\/12\/2026/);
+        if (chave === "zeroProcessos") assert.match(conteudo, /Nada Consta[\s\S]*Busca Nacional[\s\S]*21\/12\/2026/);
         else {
-            assert.doesNotMatch(conteudo, /Nada Encontrado|0 Processos/);
+            assert.doesNotMatch(conteudo, /Nada Consta|0 Processos/);
             assert.match(conteudo, chave === "soFalhas" ? /1 consulta falhou/ : /sem conclusão/);
         }
         await sair();

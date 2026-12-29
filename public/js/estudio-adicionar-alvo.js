@@ -1098,7 +1098,7 @@ function abrir({
   if (copiar) {
     entrada.focus();
     entrada.select();
-  } else if (!entrada.value && (tipo || !matchMedia("(max-width:760px)").matches)) entrada.focus({ preventScroll: true });
+  } else if (!entrada.value && (tipo || !matchMedia("(max-width: 760px)").matches)) entrada.focus({ preventScroll: true });
   return ui;
 }
 

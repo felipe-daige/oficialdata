@@ -15,7 +15,7 @@ async function pedidoLevaFamilia() {
     const erros = [];
     page.on("pageerror", e => erros.push(e.message));
     await page.setContent('<base href="http://localhost/">' + template + '<div id="workspace"></div>' + assetsConsultas());
-    for (const js of ["ficha-mascaras", "estudio-titulos", "estudio-identidade", "estudio-paginacao", "consulta-cota", "estudio-consumo",
+    for (const js of ["ficha-mascaras", "estudio-titulos", "estudio-identidade", "estudio-navegacao", "estudio-paginacao", "consulta-cota", "estudio-consumo",
         "estudio-rodape-preco", "estudio-pedido", "estudio-gaveta", "estudio-esqueleto", "estudio-familias", "estudio-catalogo"])
         await page.addScriptTag({ path: "public/js/" + js + ".js" });
     const casos = [
@@ -56,7 +56,7 @@ async function incompativelNaoMarca() {
     const erros = [];
     page.on("pageerror", e => erros.push(e.message));
     await page.setContent('<base href="http://localhost/">' + template + '<div id="workspace"></div>' + assetsConsultas());
-    for (const js of ["ficha-mascaras", "estudio-titulos", "estudio-identidade", "estudio-paginacao", "consulta-cota", "estudio-consumo",
+    for (const js of ["ficha-mascaras", "estudio-titulos", "estudio-identidade", "estudio-navegacao", "estudio-paginacao", "consulta-cota", "estudio-consumo",
         "estudio-rodape-preco", "estudio-pedido", "estudio-gaveta", "estudio-esqueleto", "estudio-familias", "estudio-catalogo"])
         await page.addScriptTag({ path: "public/js/" + js + ".js" });
     await page.evaluate(() => {
@@ -131,6 +131,7 @@ try {
         await page.addScriptTag({ path: "public/js/ficha-mascaras.js" });
         await page.addScriptTag({ path: "public/js/estudio-titulos.js" });
         await page.addScriptTag({ path: "public/js/estudio-identidade.js" });
+        await page.addScriptTag({ path: "public/js/estudio-navegacao.js" });
         await page.addScriptTag({ path: "public/js/estudio-paginacao.js" });
         await page.addScriptTag({ path: "public/js/consulta-cota.js" });
         await page.addScriptTag({ path: "public/js/estudio-consumo.js" });

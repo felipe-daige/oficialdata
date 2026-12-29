@@ -23,7 +23,7 @@
         padding: 24px 28px 48px;
     }
 }
-@media (max-width: 1170px) {
+@media (max-width: 1180px) {
     :root {
         --pad: 18px;
     }
@@ -44,7 +44,7 @@
         width: 80%;
     }
 }
-@media (max-width: 1060px) {
+@media (max-width: 1180px) {
     .workspaceContent {
         padding-inline: 21px;
     }
@@ -161,7 +161,7 @@
         grid-template-columns: 100%;
     }
 }
-@media (max-width: 680px) {
+@media (max-width: 760px) {
     .homeGrid {
         display: flex;
         flex-direction: column;
@@ -219,7 +219,7 @@
         font-size: 14px;
     }
 }
-@media (max-width: 520px) {
+@media (max-width: 620px) {
     .workspaceContent {
         padding: 19px 14px 40px;
     }
@@ -227,7 +227,7 @@
         gap: 17px;
     }
     .focusTask {
-        border-radius: 13px;
+        border-radius: 12px;
         padding: 19px 16px;
     }
     .focusTask h2 {
@@ -278,7 +278,7 @@
         font-size: 14px;
     }
 }
-@media (max-width: 374px) {
+@media (max-width: 380px) {
     #appbar .prefs span {
         display: none;
     }
@@ -297,7 +297,7 @@
 .agendaArt {
     right: 0;
 }
-@media (max-width: 550px) {
+@media (max-width: 620px) {
     .sectionNav .num {
         display: none;
     }
@@ -318,7 +318,7 @@
         right: 0;
     }
 }
-@media (max-width: 470px) {
+@media (max-width: 480px) {
     .focusTask .agendaArt {
         width: 33%;
         top: -6%;
@@ -336,7 +336,7 @@
         max-width: 74%;
     }
 }
-@media (max-width: 374px) {
+@media (max-width: 380px) {
     .focusTask p {
         max-width: 81%;
     }
@@ -396,7 +396,7 @@
     gap: 6px;
     background: var(--quiet);
     padding: 7px;
-    border-radius: 7px;
+    border-radius: 8px;
 }
 .folderMarker,
 .latestEvent,
@@ -674,7 +674,7 @@
         gap: 9px;
     }
 }
-@media (min-width: 821px) and (max-width: 1250px) {
+@media (min-width: 821px) and (max-width: 1280px) {
     .oabSlot button.odLink {
         font-size: 14px;
     }
@@ -689,7 +689,7 @@
         font-size: 14px;
     }
 }
-@media (min-width: 821px) and (max-width: 1060px) {
+@media (min-width: 821px) and (max-width: 1180px) {
     .overview .oabSlot .stack {
         padding-inline: 10px;
         gap: 3px;

@@ -3,17 +3,10 @@
 // Resultado da consulta, uma pessoa por vez, na gaveta do Estúdio. O servidor já leu cada fonte
 // como o PDF da ficha (ResultadoPorPessoa): aqui só se apresenta, sem reinterpretar estado nem achado.
 (() => {
-  const cores = { restricao: "rs", alerta: "at", andamento: "es", limpo: "ok", ok: "ok", info: "az", neutro: "cz" };
-  const conectivos = /^(?:de|da|das|do|dos|e)$/i;
+  const cores = { restricao: "at", alerta: "at", andamento: "es", limpo: "ok", ok: "ok", info: "az", neutro: "cz" };
   // Os ícones das linhas do PDF (ResultadoFonte) no traço do Estúdio.
   const simbolos = { lista: "list", dinheiro: "wallet", relogio: "clock", balanca: "processo", pasta: "folder", casa: "home",
     mapa: "pin", alfinete: "pin", certificado: "certificate", pessoas: "users", historico: "renovar", recibo: "doc", predio: "predio" };
-  const extras = {
-    predio: "M4 21V3h10v18M14 9h6v12M2 21h20M8 7h2M8 11h2M8 15h2",
-    info: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 8v5m0 3.5h.01",
-    limpo: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0m-12.5 0 2.5 2.5 4.5-5",
-    baixo: "m6 9 6 6 6-6",
-  };
   const palavras = s => String(s || "").trim().split(/\s+/).filter(Boolean);
   const normalizar = s => String(s ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
   const dia = s => /^\d{4}-\d{2}-\d{2}/.test(s || "") ? s.slice(0, 10).split("-").reverse().join("/") : s || "";
@@ -22,9 +15,7 @@
   const nomeDe = p => p.nome || p.rotulo || documento(p) || "Alvo sem documento";
 
   function identidade(p) {
-    const nome = palavras(p.nome).filter(w => !conectivos.test(w));
-    const iniciais = p.pj ? nome.slice(0, 2) : [nome[0], nome.length > 1 ? nome.at(-1) : ""];
-    const ini = iniciais.map(w => (w || "")[0] || "").join("").toUpperCase();
+    const ini = identidadeEstudio.iniciais(p.nome, p.pj ? "PJ" : "PF");
     const curto = p.nome ? palavras(p.nome).slice(0, p.pj ? 2 : 1).join(" ") : palavras(nomeDe(p)).slice(0, 2).join(" ");
     return { chave: p.chave, nivel: p.nivel, nome: nomeDe(p), curto: curto.replace(/[,.;:]$/, ""), forma: p.pj ? "pj" : "pf",
       ini, simbolo: ini ? undefined : p.pj ? "empresa" : p.documento ? "pessoa" : "doc", documento: p.nome ? documento(p) : "" };
@@ -241,7 +232,7 @@
   function decorar(el) {
     for (const lugar of el.querySelectorAll("[data-icone]")) {
       const nome = lugar.dataset.icone;
-      if (!lugar.firstElementChild || lugar.desenho !== nome) lugar.innerHTML = window.iconeEstudio(nome, extras);
+      if (!lugar.firstElementChild || lugar.desenho !== nome) lugar.innerHTML = window.iconeEstudio(nome);
       lugar.desenho = nome;
     }
     for (const lugar of el.querySelectorAll(".rpLogo")) {
@@ -392,7 +383,7 @@
     const r = d.resumo || {};
     return [...grupos].map(([familia, fontes]) => {
       const chaves = fontes.map(f => f.chave);
-      const textos = fontes.map(f => ({ chave: f.chave, texto: limpas.has(f.estado) ? "Nada Encontrado" : f.estado }));
+      const textos = fontes.map(f => ({ chave: f.chave, texto: limpas.has(f.estado) ? "Nada Consta" : f.estado }));
       // Tribunal que falhou ou ficou inconclusivo dentro da busca de processos também impede o vazio.
       if (familia === "processos" && (cheia(r.falhas) || cheia(r.inconclusivos) || r.feitas < r.previstas))
         textos.push({ texto: "Inconclusivo" });

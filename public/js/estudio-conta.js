@@ -1,15 +1,7 @@
 (() => {
     "use strict";
     const base = "/app/investigacao/estudio/conta";
-    const icone = (nome) => window.iconeEstudio(nome, {
-        telefone: "M6 2h12v20H6zM11 19h2",
-        star: "M12 2l3 7h7l-6 5 2 8-6-5-6 5 2-8-6-5h7Z",
-        chave: "M11 13a5 5 0 1 1-2-2L19 1l4 4-3 3-2-2-2 2 2 2-2 2-2-2Z",
-        aparelho: "M2 3h20v14H2zM12 17v4m-5 0h10",
-        cartao: "M3 5h18v14H3zM3 10h18M7 15h4",
-        cadeado: "M4 10h16v11H4zM7 10V7a5 5 0 1 1 10 0v3",
-        suporte: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M9 9a3 3 0 1 1 4 3q-1 0-1 2m0 3h.1",
-    });
+    const icone = nome => window.iconeEstudio(nome);
     const dinheiro = moedaEstudio.formatarReais;
     async function pedir(url, method = "GET", dados) {
         const resposta = await fetch(url, {

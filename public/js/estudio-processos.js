@@ -16,8 +16,7 @@ const escapeHtml = (v) =>
             })[c],
     );
 const esc = escapeHtml;
-const paths = {};
-const icon = (key) => window.iconeEstudio(key, paths);
+const icon = (key) => window.iconeEstudio(key);
 const { railOpen, setHeader } = window.navegacaoEstudio();
 
 // Datas e rótulos da carteira
@@ -409,41 +408,6 @@ function loadSelection() {
 }
 
 // Navegação, filtros e componentes comuns
-Object.assign(paths, {
-    next: "M4 12h16m-7-7 7 7-7 7",
-    prev: "m15 6-6 6 6 6",
-    down: "m6 9 6 6 6-6",
-    up: "m6 15 6-6 6 6",
-    outward: "M6 18 18 6M7 6h11v11",
-    open: "M14 4h6v6m0-6L10 14M9 5H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-4",
-    inbox: "M3 13l3-9h12l3 9v7H3zM3 13h5l2 3h4l2-3h5",
-    map: "M10 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm11 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM10 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM10 7l5 4m-5 6 5-4",
-    hash: "M10 3 6 21M18 3l-4 18M4 8h17M3 16h17",
-    court: "m3 8 9-5 9 5H3Zm3 3v6m4-6v6m4-6v6m4-6v6M3 20h18",
-    book: "M12 6c-3-2-7-2-10-1v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1v14",
-    layers: "m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5",
-    settings: "M5 5h14v14H5zM8 9h8m-8 3h5m-5 3h6",
-    edit: "m14 5 5 5M3 21l1-6L16 3q1-1 2 0l3 3q1 1 0 2L9 20Z",
-    trash: "M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15m-8 4v7m4-7v7",
-    dotcheck: "M21 11v1a9 9 0 1 1-6-8m-7 7 4 4 9-10",
-    pause: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM10 9v6m4-6v6",
-    ended: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM8 12h8",
-    pinNote: "M9 4h9l-1 2-1 5 3 3H5l3-3 1-5-1-2h1ZM12 14v7",
-    info: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 11v5m0-9v.2",
-    agenda: "M3 5h18v16H3ZM7 3v4m10-4v4M3 10h18M7 14h1m3 0h1m3 0h1m-9 3h1m3 0h1",
-    rows: "M4 4h16v6H4zM4 14h16v6H4z",
-    sort: "M7 20V4m-4 4 4-4 4 4m6-4v16m-4-4 4 4 4-4",
-    print: "M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6zm10-2h1",
-    calc: "M5 2h14v20H5zM8 6h8m-8 5h1m3 0h1m3 0h.1M8 16h1m3 0h1m3 0h.1",
-    calendarPlus: "M4 5h16v16H4zM8 3v4m8-4v4M4 10h16m-8 3v5m-2.5-2.5h5",
-    undo: "M4 10h11a5 5 0 0 1 0 10h-4m-7-10 5-5m-5 5 5 5",
-    mute: "M3 3l18 18M9 4a6 6 0 0 1 9 5l1 5M6 8l-1 6-2 3h13m-6 3h4",
-    timeline:
-        "M6 8v8M9 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM9 19a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM13 5h8M13 19h8M13 12h5",
-    panelView: "M3 4h18v16H3zM14 4v16",
-    mailOpen: "M3 9l9-6 9 6v12H3zM3 9l9 6 9-6",
-    keyboard: "M2 6h20v13H2zM6 10h.1m4 0h.1m4 0h.1m4 0h.1M8 15h8",
-});
 const main = $("#content");
 const gavetaProcessos = EstudioGaveta.criar();
 const painelProcessos = gavetaProcessos.el;
