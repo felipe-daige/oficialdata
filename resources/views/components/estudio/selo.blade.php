@@ -1,5 +1,5 @@
 {{-- O selo único nas telas montadas no servidor. No Estúdio usa `.odSelo`; no Admin, o `.chip`, que já tem o mesmo tamanho.
-     Os traços são os de `seloResultado` (public/js/estudio-identidade.js). Vermelho (`rs`) só existe no Admin: falha. --}}
+     Os traços são os de `seloResultado` (public/js/estudio-identidade.js). Vermelho (`rs`): falha no Admin e Restrição Encontrada nos Relatórios. --}}
 @props(['estado' => 'nao', 'texto', 'numero' => null, 'admin' => false])
 @php
     $tracos = ['check' => 'm5 12.5 4.5 4.5L19 7.5', 'olho' => 'M12 7.5V13M12 16.5h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z',

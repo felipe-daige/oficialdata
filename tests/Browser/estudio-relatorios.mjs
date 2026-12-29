@@ -75,7 +75,7 @@ async function testar(browser, width, tema) {
         assert.ok(overflow <= 1, nome + " excedeu " + overflow + " px");
         // Nada quebra linha nem corta rótulo, selo, preço ou botão. O detalhe de um processo ou cobrança
         // pode encurtar, com o texto inteiro no title.
-        const cortados = await page.locator(".selo, .rot:not(.chkItemBloco .rot), .relCard h3, .chkFaixa strong, .chkFaixa span span, .relPreco .dado, .relPe a, .relMeus .odPilula, .chkContador, .chkValores dd, .pe button")
+        const cortados = await page.locator(".odSelo > span, .rot:not(.chkItemBloco .rot), .relCard h3, .chkFaixa strong, .chkFaixa span span, .relPreco .dado, .relPe a, .relMeus .odPilula, .chkContador, .chkValores dd, .pe button")
             .evaluateAll(els => els.filter(el => el.checkVisibility() && el.scrollWidth > el.clientWidth + 1).map(el => el.innerText));
         assert.deepEqual(cortados, [], nome);
         const pequenos = await page.locator(".relPedir *, .relMeus *, .chkConteudo *, .chkGaveta *").evaluateAll(els => els
@@ -143,7 +143,7 @@ async function testar(browser, width, tema) {
     assert.equal(execucoes, 1);
     await page.locator(".chkConteudo").waitFor();
     assert.equal((await enviar("contar")).lotes, 4);
-    assert.match(await page.locator(".chkContador[data-tom=and]").innerText(), /1/);
+    assert.match(await page.locator(".chkContador[data-tom=vai]").innerText(), /1/);
     assert.match(await page.locator(".chkTopo").innerText(), /Laudo ao Terminar/);
 
     // O lote pronto: contagem, lista e o detalhe da empresa.

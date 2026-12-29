@@ -641,6 +641,10 @@ Código: `RelatorioNoHistorico`, `AgrupadorRelatorios`; testes `RelatorioAgrupad
     Processos" no lugar de Nada Contra e Falta Resposta, sem PDF e sem comprovante. Restrição e achado aparecem na hora.
   - **Aviso:** `RelatorioProntoNotification` por e-mail a quem pediu, sem dizer o que foi encontrado.
   - **PDF:** os tribunais são uma grade de siglas; só quem trouxe processo entra na lista de fontes e nos originais.
+- **Carregamento da tela (29/12/2026):** `conhecer.blade.php` já traz o esqueleto da espera, do resultado ou do recado,
+  para quem chega pelo e-mail; por Meus Pedidos quem desenha é `resultadoConhecer` (`estudio-esqueleto-paineis.js`), com as mesmas
+  medidas. O logo da fonte vai por endereço (`DesenhoConhecer::endereco`, com a miniatura) e só é pedido perto da vista;
+  o PDF segue com ele embutido. Fontes, sócios e mudanças usam `content-visibility`. Mudou o topo da tela, mude os dois esqueletos.
 - **Base local** (`Conhecer\ListasConhecer`): PEP (só CPF), União Europeia e Reino Unido lidos direto das
   listas, com as fontes fechadas no catálogo. Sócios são procurados em PEP (máscara do CPF e nome), OFAC,
   ONU, UE e Reino Unido (só nome). Cada lista responde por si: a não carregada ou com falha e o sócio sem

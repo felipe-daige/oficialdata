@@ -12,17 +12,11 @@ let dados = JSON.parse($("#crDados").textContent);
 const pj = dados.alvo.tipo_pessoa === "PJ";
 const inicial = identidadeEstudio.iniciais(dados.alvo.nome, pj ? "PJ" : "PF") || (pj ? "PJ" : "PF");
 
-const SINAIS = {
-  ok: "M5 12.5 9.5 17 19 7.5",
-  conferir: "M12 6.5V13M12 17v.1",
-  sem: "m4 4 16 16M8.5 5.6A9 9 0 0 1 21 12M5.5 8.5a9 9 0 0 0 10 11.8",
-  parar: "m7 7 10 10M17 7 7 17",
-  lupa: "M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 1 1 13 0M15.5 15.5l5 5",
-  seta: "m9 6 6 6-6 6",
-};
-const svg = nome => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${SINAIS[nome]}"/></svg>`;
+const SINAIS = { ok: "check", sem: "semResposta", parar: "fechar", lupa: "busca", seta: "arrow" };
+const svg = nome => icone(SINAIS[nome] || nome);
 const bola = (tom, desenho = tom) => `<span class="crBola" data-tom="${tom || ""}" aria-hidden="true">${desenho ? svg(desenho) : ""}</span>`;
 const DO_CODIGO = { nada: "ok", conferir: "conferir", falta: "sem", parar: "parar" };
+const ESTADO = { parar: "rs", conferir: "at", neutro: "nao" };
 const TOM = { restricao: "parar", alerta: "conferir", neutro: "neutro" };
 const VAZIO = "Não Informado";
 const nomear = (nome, tipo) => esc(window.nomeEstudio(nome, tipo));
@@ -120,7 +114,9 @@ function espera() {
 const tribunaisDe = e => `${e.tribunais.feitas} de ${e.tribunais.total} tribunais consultados`;
 let naPrevia = false;
 async function abrirPrevia(botao) {
+  const antes = botao.innerHTML;
   botao.disabled = true;
+  botao.textContent = "Abrindo";
   try {
     const resposta = await fetch(dados.url + "?previa=1", { headers: { Accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(25000) });
     if (!resposta.ok || resposta.redirected) throw Error();
@@ -133,6 +129,8 @@ async function abrirPrevia(botao) {
   } catch {
     window.avisoEstudio("Não foi possível abrir agora. Tente de novo.", { estado: "falhou" });
   }
+  if (!botao.isConnected) return;
+  botao.innerHTML = antes;
   botao.disabled = false;
 }
 function andamentoDaPrevia() {
@@ -282,11 +280,10 @@ const POR_VEZ = 10;
 let r, porChave, fontes, filtro, mostrados, viu;
 
 const fonteDe = chave => fontes.get(chave);
-// Cada desenho entra uma vez na página, e as linhas apontam para ele.
-const marca = f => f ? `<span class="odLogo"><i class="crMarca" style="background-image:var(--cr-marca-${Number(f.marca)})"></i></span>` : `<span class="odLogo crSemMarca">${icone(pj ? "empresa" : "pessoa")}</span>`;
+const marca = f => f ? `<span class="odLogo"><img src="${esc(f.marca)}" alt="" loading="lazy" decoding="async"></span>` : `<span class="odLogo crSemMarca">${icone(pj ? "empresa" : "pessoa")}</span>`;
 const selo = a => a.tipo === "nome" ? "Confirmar" : SELOS[a.tom];
 const tomDo = a => a.tipo === "nome" ? "conferir" : TOM[a.tom];
-const chip = a => `<span class="odChip ${{ parar: "erro", conferir: "atencao" }[tomDo(a)] || ""}">${selo(a)}</span>`;
+const chip = a => seloResultado({ estado: ESTADO[tomDo(a)], texto: selo(a), icone: tomDo(a) === "neutro" ? "olho" : "" });
 // O nome vem em maiúsculas da origem: só ele muda de caixa.
 const detalhe = a => {
   const pesquisado = a.tipo === "nome" && a.campos.find(([c]) => c === "Nome Pesquisado")?.[1];
@@ -313,7 +310,9 @@ function maisDaLista(botao) {
   lista.insertAdjacentHTML("beforeend", resto.lista.splice(0, POR_VEZ).map(resto.um).join(""));
   if (resto.lista.length) botao.textContent = mostrarMais(resto.lista.length);
   else botao.remove();
-  lista.children[de].focus();
+  const novo = lista.children[de];
+  if (!novo.matches("button")) novo.tabIndex = -1;
+  novo.focus();
 }
 
 const CONVITES = { falta: "Ver Fontes", credito: "Ver Crédito" };
@@ -376,7 +375,7 @@ function vinculos() {
   if (!pj) {
     return `<h2>Empresas Desta Pessoa</h2>${r.empresas.length ? `<ul class="crEmpresas">${r.empresas.map((e, i) => `<li><button type="button" class="crItem" data-abrir="empresa:${i}">
       <span class="crIniciais" data-pessoa="PJ" aria-hidden="true">${esc(identidadeEstudio.iniciais(e.nome, "PJ"))}</span><span class="crTexto"><b>${esc(e.nome)}</b><span>${esc(e.qualificacao || e.cnpj)}</span></span>
-      ${e.encerrada ? `<span class="odChip">Encerrada</span>` : ""}${svg("seta")}</button></li>`).join("")}</ul>` : `<p>${esc(r.partes[1].resposta)}.</p>`}`;
+      ${e.encerrada ? seloResultado({ estado: "nao", texto: "Encerrada", icone: "olho" }) : ""}${svg("seta")}</button></li>`).join("")}</ul>` : `<p>${esc(r.partes[1].resposta)}.</p>`}`;
   }
   const c = r.cadeia;
   if (!c || c.falhou) return `<h2>Quem Manda na Empresa</h2><p class="crAviso">A busca dos sócios não respondeu. Peça o contrato social.</p>`;
@@ -401,14 +400,13 @@ function camposDoCredito() {
 const vidro = (nome, acao, desenho) => `<button type="button" class="crVidro" data-act="${acao}">${icone(desenho)}${nome}</button>`;
 const nada = r => naPrevia ? "Nenhum apontamento até agora." : r.totais.responderam === r.totais.total ? "Nenhum apontamento nas fontes consultadas." : "Nenhum apontamento nas fontes que responderam. Veja abaixo quem não respondeu.";
 const SECOES = [["resposta", "Resposta", "doc"], ["achados", "Achados", "busca"], ["fontes", "Fontes", "list"], ["vinculos", pj ? "Sócios" : "Empresas", pj ? "users" : "empresa"], ["mudancas", "Mudanças", "clock"]];
-const SITUACOES = [["", "Todas", () => true], ["conferir", "Conferir", f => ["conferir", "parar"].includes(f.visual)], ["sem", "Sem Resposta", f => f.visual === "sem"], ["ok", "Certo", f => f.visual === "ok"]];
+const SITUACOES = [["", "Todas", () => true], ["conferir", "Conferir", f => ["conferir", "parar"].includes(f.visual)], ["sem", "Sem Resposta", f => !f.respondeu], ["ok", "Certo", f => f.visual === "ok"]];
 
 function resultado() {
   r = dados.resultado;
   // Primeiro o que pede atenção, depois quem não respondeu.
   const ordem = ["parar", "conferir", "sem", "ok"];
   r.fontes.sort((a, b) => ordem.indexOf(a.visual) - ordem.indexOf(b.visual));
-  r.marcas.forEach((desenho, i) => document.documentElement.style.setProperty(`--cr-marca-${i}`, `url("${desenho.replace(/["\\\n]/g, encodeURIComponent)}")`));
   porChave = new Map(r.achados.map(a => [a.chave, a]));
   fontes = new Map(r.fontes.map(f => [f.chave, f]));
   filtro = "";
@@ -499,7 +497,7 @@ const verFontes = `<button type="button" class="odBotao grande" data-act="fontes
 function partesDoProcesso(texto) {
   const lados = String(texto || "").split(";").map(p => p.trim()).filter(Boolean).map(p => /^([^:]{2,40}):\s*(.+)$/s.exec(p));
   return lados.length && lados.every(Boolean) ? `<ul class="crPartes">${lados.map(([, papel, nome]) =>
-    `<li><span class="crIniciais" aria-hidden="true">${esc(identidadeEstudio.iniciais(nome, nome === dados.alvo.nome ? dados.alvo.tipo_pessoa : ""))}</span><p><b>${nomear(nome)}</b><small>${esc(papel)}</small></p></li>`).join("")}</ul>` : "";
+    `<li><span class="crIniciais" aria-hidden="true">${esc(identidadeEstudio.iniciais(nome, /\b(ltda|eireli|epp|s\/?a|s\.a\.?)$/i.test(nome.trim()) ? "PJ" : ""))}</span><p><b>${nomear(nome)}</b><small>${esc(papel)}</small></p></li>`).join("")}</ul>` : "";
 }
 const EXPLICA = {
   processo: a => a.lado ? `Quem foi consultado ${a.lado === "autora" ? "abriu" : "responde a"} este processo.` : "O tribunal não diz de que lado está o nome consultado.",
@@ -682,6 +680,8 @@ document.addEventListener("keydown", evento => {
 });
 
 function desenhar(focar) {
+  // O esqueleto da página tem as mesmas classes da espera: sai antes, para ela não se achar já desenhada.
+  if (tela.hasAttribute("aria-busy")) tela.replaceChildren();
   tela.removeAttribute("aria-busy");
   const estado = naPrevia ? "pronto" : dados.estado;
   tela.dataset.estado = estado;

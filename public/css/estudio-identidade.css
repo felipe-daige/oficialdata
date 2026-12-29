@@ -66,6 +66,8 @@
 .odSelo.odSelo b { display: inline; margin: 0; color: inherit; font: 700 14px/1 Archivo, sans-serif; }
 .odSelo[data-estado="ok"] { --selo-tinta: var(--ok); --selo-fundo: var(--ok-fundo); }
 .odSelo[data-estado="at"] { --selo-tinta: var(--atencao); --selo-fundo: var(--atencao-fundo); }
+/* Vermelho só em Restrição Encontrada, nos Relatórios. */
+.odSelo[data-estado="rs"] { --selo-tinta: var(--perigo); --selo-fundo: var(--perigo-fundo); }
 .odSelo[data-estado="achou"] { --selo-tinta: var(--ink); --selo-fundo: var(--icone-bloco-fundo); --selo-icone: var(--icone-bloco); }
 .odSelo[data-estado="vai"] { --selo-tinta: var(--blue); --selo-fundo: transparent; }
 .odSelo.odSelo[data-estado="vai"] { border-color: var(--edge); }

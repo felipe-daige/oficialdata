@@ -74,7 +74,7 @@ async function abrirPagina(browser, { width, tema }, { movimento = "reduce" } = 
                 && (f => f > 0 && f < 14)(parseFloat(getComputedStyle(el).fontSize))).map(el => el.innerText),
             alturas: ["#crLista .crItem", "#crFontes .crFonte", ".crPassos .crPasso"].map(s => [...document.querySelectorAll(s)].filter(el => el.checkVisibility()))
                 .map(els => [...new Set(els.map(el => { const r = el.getBoundingClientRect(); return Math.round(r.width) + "x" + Math.round(r.height); }))]).filter(l => l.length > 1),
-            cortados: [...document.querySelectorAll(".crTela :is(b, h2, small, .odChip, .odBotao, .crVidro, .odPilula)")].filter(el => el.checkVisibility() && el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== "inline").map(el => el.innerText) }));
+            cortados: [...document.querySelectorAll(".crTela :is(b, h2, small, .odSelo > span, .odBotao, .crVidro, .odPilula)")].filter(el => el.checkVisibility() && el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== "inline").map(el => el.innerText) }));
         assert.ok(medida.sobra <= 1, `${nome} passa ${medida.sobra} px da tela`);
         assert.deepEqual(medida.pequenos, [], nome + " tem letra menor que 14 px");
         assert.deepEqual(medida.alturas, [], nome + " tem cards de tamanhos diferentes");
@@ -133,17 +133,20 @@ async function espera(browser, combinacao) {
     estado.semRede = true;
     await page.getByRole("button", { name: "Tentar Agora" }).waitFor();
     await t.conferir("espera-sem-rede", false);
-    estado.semRede = false;
+    // Clica antes de a rede voltar: a página também tenta sozinha, e o botão sumiria no meio do clique.
     await page.getByRole("button", { name: "Tentar Agora" }).click();
+    estado.semRede = false;
     await page.locator(".crFim [role=alert]").waitFor({ state: "detached" });
 
     // Pergunta que nunca volta é abandonada, e a página avisa e tenta de novo.
     await page.evaluate(() => { window.limite = 200; });
     estado.presa = true;
     await page.getByRole("button", { name: "Tentar Agora" }).waitFor();
+    estado.semRede = true;
     estado.presa = false;
     await page.evaluate(() => { window.limite = 0; });
     await page.getByRole("button", { name: "Tentar Agora" }).click();
+    estado.semRede = false;
     await page.locator(".crFim [role=alert]").waitFor({ state: "detached" });
 
     // Sair e voltar pelo histórico não duplica as perguntas.
@@ -251,7 +254,7 @@ async function resultado(browser, combinacao) {
     await page.getByRole("heading", { name: "Pontos de Atenção" }).waitFor();
     assert.equal(await page.getByText(/Decidir|Sua Decisão|Confira Antes|Melhor Parar/).count(), 0);
     assert.equal(estado.consultas, 0);
-    assert.equal(await page.locator('.crTela img[src^="data:"]').count(), 0, "logo repetida em cada linha");
+    assert.equal(await page.locator('.crTela img[src^="data:"]:not([src^="data:image/svg"])').count(), 0, "logo embutido no resultado");
     await t.conferir("conferir");
     if (!celular) await page.screenshot({ path: `${pasta}/conferir-inteira-${combinacao.tema}-1440.png`, fullPage: true, animations: "disabled" });
 
@@ -314,7 +317,7 @@ async function resultado(browser, combinacao) {
     assert.equal(await page.locator("#crLista .crItem").count(), 3);
     if (celular) await t.conferir("achados");
     // A gravidade também aparece no celular.
-    assert.deepEqual(await page.locator("#crLista .odChip:visible").allInnerTexts(), ["Conferir", "Conferir", "Informativo"]);
+    assert.deepEqual(await page.locator("#crLista .odSelo:visible").allInnerTexts(), ["Conferir", "Conferir", "Informativo"]);
     // O processo abre com os campos dele, e nome com marcação aparece como texto.
     await page.locator("#crLista .crItem", { hasText: "R$ 12.200,00" }).click();
     for (const texto of ["0000002-11.2026.8.26.0100", "R$ 12.200,00", "Compra e Venda", "3ª Vara Cível, São Paulo", "14/03/2025", "Em Andamento", "Quem Está no Processo", "Última Movimentação"]) {
@@ -376,7 +379,7 @@ async function outras(browser, combinacao) {
         await t.conferir(cenario);
         if (cenario === "pessoa") {
             if (t.estado.celular) await page.locator(".crAbas").getByRole("button", { name: "Empresas" }).click();
-            assert.equal(await page.locator(".crEmpresas .odChip").getByText("Encerrada").isVisible(), true);
+            assert.equal(await page.locator(".crEmpresas .odSelo").getByText("Encerrada").isVisible(), true);
             if (t.estado.celular) {
                 await t.conferir("empresas");
                 await page.locator(".crAbas").getByRole("button", { name: "Resposta" }).click();
@@ -423,8 +426,8 @@ async function outras(browser, combinacao) {
     await page.getByRole("button", { name: "Continuar" }).click();
     await page.getByRole("button", { name: "Tentar Agora" }).waitFor();
     assert.equal(await page.getByRole("button", { name: "Continuar" }).count(), 0);
-    t.estado.semRede = false;
     await page.getByRole("button", { name: "Tentar Agora" }).click();
+    t.estado.semRede = false;
     await page.locator(".crAnel").waitFor();
     assert.equal(envios, 1);
     assert.deepEqual(t.estado.erros, []);
@@ -508,7 +511,36 @@ async function igual(browser, combinacao) {
     await t.contexto.close();
 }
 
-const PARTES = { espera, brasil, movimento, resultado, outras, igual };
+/** Quem abre pelo e-mail vê a forma da tela antes do script, e ela não pula. Logo só é pedido perto da vista. */
+async function chegada(browser, combinacao) {
+    const t = await abrirPagina(browser, combinacao);
+    const { page } = t;
+    const logos = new Set();
+    page.on("request", req => { if (req.url().includes("/images/orgaos/")) logos.add(req.url()); });
+    let soltar;
+    const preso = new Promise(resolve => { soltar = resolve; });
+    await page.route("**/js/estudio-conhecer-resultado.js*", async route => { await preso; await route.fallback(); });
+    const id = await novo("brasil");
+    await avancar(id, "pronto");
+    await page.goto(`http://localhost/app/relatorios/${id}/resultado?estudio=1`, { waitUntil: "commit" });
+    await page.locator("#crTela[aria-busy] .crVeredito .es-caixa").waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    const medir = () => page.evaluate(() => [".crAbas", ".crQuem", ".crPergunta", ".crVeredito", ".crQuadro", ".crPassos"].map(s => {
+        const caixa = document.querySelector("#crTela " + s).getBoundingClientRect();
+        return [s, Math.round(caixa.left), Math.round(caixa.top + scrollY)];
+    }));
+    const antes = await medir();
+    await page.screenshot({ path: `${pasta}/chegada-${combinacao.tema}-${combinacao.width}.png`, animations: "disabled" });
+    soltar();
+    await page.locator("#crTela:not([aria-busy])").waitFor();
+    const depois = await medir();
+    antes.forEach(([s, x, y], i) => assert.ok(Math.abs(x - depois[i][1]) <= 2 && Math.abs(y - depois[i][2]) <= 24, `${s}: esqueleto ${[x, y]} e página ${depois[i].slice(1)}`));
+    const fontes = await page.locator("#crFontes img[loading=lazy]").count();
+    assert.ok(fontes > 40 && logos.size < 25, `${logos.size} logos pedidos de início, ${fontes} fontes`);
+    await t.contexto.close();
+}
+
+const PARTES = { espera, brasil, chegada, movimento, resultado, outras, igual };
 let browser;
 try {
     assert.equal((await linhas.next()).value, "pronto");
