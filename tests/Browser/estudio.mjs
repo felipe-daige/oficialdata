@@ -1618,11 +1618,13 @@ try {
         await explore.fill("inexistente");
         await p.waitForSelector("#pfExtraEmpty");
         await explore.fill("");
-        const group = p.locator(".pfTopic").filter({ hasText: "Ambiental" });
+        const group = p.locator(".pfTopic").filter({ hasText: "Consulta Ambiental" });
+        const ambientais = await group.locator(".pfOffer").count();
+        assert.ok(ambientais > 5);
         await group.locator("summary").click();
         assert.equal(await group.locator(".pfOffer:visible").count(), 5);
         await group.locator("button.plain").click();
-        assert.equal(await group.locator(".pfOffer:visible").count(), 7);
+        assert.equal(await group.locator(".pfOffer:visible").count(), ambientais);
         await group.locator("summary").click();
         await p.fill("#pfFind", "ofac");
         await p.locator('#pfOptions button[data-consultar=ofac_sancoes]').waitFor();

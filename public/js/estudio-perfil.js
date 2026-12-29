@@ -65,7 +65,7 @@ export function createProfile({
         </div>
         <label class="vFind">${icon("busca")}<input type="search" id="pfFind" placeholder="Buscar na ficha" aria-label="Buscar na ficha"></label>
         <button type="button" id="pfSummaryConsult" class="odBotao" aria-haspopup="dialog">${novaConsultaNaBarra}</button></div>`;
-    const { ordem, titulo: tituloCategoria, daFonte: categoriaDaFonte } = window.categoriasEstudio;
+    const { ordem, titulo: tituloCategoria, icone: iconeCategoria, daFonte: categoriaDaFonte } = window.categoriasEstudio;
     // Um bloco por categoria, sempre as nove e na mesma ordem, todas abertas ao entrar. Completar fica fora do botão que abre.
     const linhaCategoria = (chave, dados) => window.categoriasEstudio.linha({ chave, classe: "pfSection", aberta: true, ...dados });
     const listaCategorias = linhas => `<article class="pfCategorias odCatLista">${linhas.join("")}</article>`;
@@ -191,7 +191,8 @@ export function createProfile({
             let count = 0;
             const heading = group.querySelector("strong").textContent;
             for (const item of group.querySelectorAll(".pfOffer")) {
-                const text = compact(heading + " " + item.textContent);
+                // O nome do assunto no catálogo segue valendo na busca, mesmo fora do título.
+                const text = compact(heading + " " + item.dataset.assunto + " " + item.textContent);
                 const match = text.includes(q) && text.includes(local);
                 if (match) count++;
                 item.hidden = !match || (count > 5 && !group.hasAttribute("data-expanded"));
@@ -1459,7 +1460,7 @@ export function createProfile({
             $(".pfOffers").dataset.loaded = "1";
             offers.innerHTML = [...topics].sort(([a], [b]) => ordem.indexOf(a) - ordem.indexOf(b)).map(([title, items]) => {
                 const links = items.map((c) =>
-                    `<button type="button" class="pfOffer" title="${esc(tituloEstudio(c.nome))}" data-consultar="${esc(c.chave)}" aria-haspopup="dialog">${mark(c.marca)}<span class="grow">${info(tituloEstudio(c.nome), c.marca?.nome || c.esfera)}${c.preco_label ? `<small class="offerAmount">${offerAmount(c)}</small>` : ""}</span>${icon("arrow")}</button>`
+                    `<button type="button" class="pfOffer" title="${esc(tituloEstudio(c.nome))}" data-consultar="${esc(c.chave)}" data-assunto="${esc(c.grupo || "")}" aria-haspopup="dialog">${mark(c.marca)}<span class="grow">${info(tituloEstudio(c.nome), c.marca?.nome || c.esfera)}${c.preco_label ? `<small class="offerAmount">${offerAmount(c)}</small>` : ""}</span>${icon("arrow")}</button>`
                 ).join("");
                 return `<details class="pfTopic"><summary>${iconeCategoria(title)}<strong>${tituloCategoria(title)}</strong><b></b>${icon("arrow")}</summary>${links}<button class="plain" type="button"></button></details>`;
             }).join("");
