@@ -83,6 +83,7 @@ class ResultadoConhecer
         $achados = $this->achados->montar($pedido, $l, $this->respostaDoCadastro($pedido, $l));
         $resposta = $l['resposta'];
         $comCredito = (bool) data_get($pedido->composicao, 'opcoes.credito', false);
+        ['fontes' => $fontes, 'nomes' => $nomes] = $this->fontes($pedido, $l);
 
         return $this->limpar([
             'pergunta' => $pedido->pergunta(),
@@ -91,13 +92,14 @@ class ResultadoConhecer
             'partes' => $this->partes($pedido, $l, $achados),
             'tarefas' => $this->tarefas($l, $achados),
             'achados' => array_map(fn (array $a) => array_diff_key($a, ['motivos' => 0, 'tarefa' => 0]), $achados),
-            'fontes' => $this->fontes($pedido, $l),
+            'fontes' => $fontes,
+            'nomes' => $nomes,
             'cadeia' => $pedido->tipo_pessoa === 'PJ' ? $this->cadeia($l['cadeia']) : null,
             'empresas' => $pedido->tipo_pessoa === 'PF' ? $this->empresas($l['dados']) : [],
             'linha_do_tempo' => $this->linhaDoTempo($pedido, $l, $achados),
             'credito' => $comCredito ? $this->credito->ler($l['dados'], $pedido->tipo_pessoa)
                 + ['devolvido' => data_get($pedido->composicao, 'estornos_parciais.credito')] : null,
-            'totais' => ['responderam' => count(array_filter($l['linhas'], self::respondeu(...))), 'total' => count($l['linhas'])],
+            'totais' => ['responderam' => count(array_filter($fontes, self::respondeu(...))), 'total' => count($fontes)],
         ], $pedido);
     }
 
@@ -326,7 +328,7 @@ class ResultadoConhecer
         }, $saida);
     }
 
-    private static function respondeu(array $linha): bool
+    public static function respondeu(array $linha): bool
     {
         return in_array($linha['situacao'], self::RESPONDEU, true);
     }
@@ -555,6 +557,12 @@ class ResultadoConhecer
         };
     }
 
+    /**
+     * Uma linha por fonte. A lista fala do alvo e dos sócios: `situacao`, `rotulo` e `tom` são o pior dos dois, e
+     * `do_alvo` guarda a resposta só do alvo. `nomes` traz cada nome procurado e o que cada lista disse dele.
+     *
+     * @return array{fontes: list<array<string, mixed>>, nomes: list<array<string, mixed>>}
+     */
     private function fontes(RelatorioPedido $pedido, array $l): array
     {
         $tons = array_column(array_reverse($l['resposta']['motivos']), 'tom', 'chave');
@@ -566,7 +574,9 @@ class ResultadoConhecer
             $site = config('listas_publicas.sites.'.($chave === 'sit_trabalho_escravo' ? 'mte_escravo' : $lista));
             // Dívida no crédito já faz a resposta pedir conferência: a fonte não pode parecer limpa.
             $comDivida = str_starts_with($chave, 'credito_score') && $l['creditoComRegistros'];
-            $fontes[] = [
+            $meta = $this->leitor->metaDe($l['dados'], $chave);
+            $nossa = $lista !== false || $chave === 'sit_trabalho_escravo' ? $this->achados->naBaseLocal($chave, $meta['provedor'] ?? null) : false;
+            $fontes[$chave] = [
                 'chave' => $chave,
                 'nome' => $x['rotulo'],
                 'parte' => $x['parte'],
@@ -577,7 +587,7 @@ class ResultadoConhecer
                     ! self::respondeu($x) => 'Sem Conclusão',
                     $cadastral => $this->respostaDoCadastro($pedido, $l),
                     $x['situacao'] === LeitorResultados::NEGATIVA => 'Nada Consta',
-                    $chave === 'pep_cgu' => 'Possível Cargo Público',
+                    $chave === 'pep_cgu' => 'Possível Cargo',
                     $lista !== false => 'Nome Parecido',
                     isset($tons[$chave]), $comDivida => 'Consta',
                     default => 'Respondeu',
@@ -587,16 +597,115 @@ class ResultadoConhecer
                     $comDivida => 'alerta',
                     default => $tons[$cadastral ? 'cadastro' : $chave] ?? 'ok',
                 },
-                'em' => $this->leitor->metaDe($l['dados'], $chave)['em'] ?? null,
-                'versao' => AchadosConhecer::versaoLegivel($this->achados->versao($chave, $x['bloco'], $versoes)),
+                'em' => $meta['em'] ?? null,
+                // Fomos nós que procuramos o alvo na lista do órgão? Só então o registro da busca fala dele.
+                'nossa_base' => $nossa,
+                'versao' => AchadosConhecer::versaoLegivel($this->achados->versao($chave, $x['bloco'], $versoes, $nossa)),
                 'site' => is_string($site) ? $site : null,
                 'comprovante' => $this->leitor->comprovante($l['dados'], $chave) !== null,
                 'motivo' => $x['motivo'],
             ];
         }
+        $nomes = $this->nomes($pedido, $l, $fontes);
+        $fontes = array_map(fn (array $f) => $this->comOsSocios($f, $nomes), array_values($fontes));
         usort($fontes, fn (array $a, array $b) => self::respondeu($a) <=> self::respondeu($b));
 
-        return $fontes;
+        return ['fontes' => $fontes, 'nomes' => $nomes];
+    }
+
+    private function comOsSocios(array $f, array $nomes): array
+    {
+        $doAlvo = array_intersect_key($f, ['situacao' => 0, 'rotulo' => 0, 'tom' => 0]);
+        $lista = array_search($f['chave'], self::listas(), true);
+        $dosSocios = array_values(array_filter(array_map(fn (array $n) => $n['alvo'] ? null : ($n['listas'][$lista] ?? null), $nomes)));
+        $pior = $doAlvo;
+        if ($dosSocios !== []) {
+            // Na empresa, a linha dos cargos públicos já é dos sócios: no empate vale o texto deles.
+            $soDosSocios = $f['chave'] === 'pep_cgu';
+            $pior = self::pior($soDosSocios ? [...$dosSocios, $doAlvo] : [$doAlvo, ...$dosSocios]);
+            if (! self::respondeu($pior) && ($soDosSocios || self::respondeu($doAlvo))) {
+                $f['motivo'] ??= $pior['situacao'] === LeitorResultados::NAO_CONSULTADA ? 'Faltam dados de algum sócio para procurar nesta lista.' : 'A lista não respondeu sobre os sócios.';
+            }
+        }
+
+        return $pior + $f + ['do_alvo' => $doAlvo];
+    }
+
+    /** @return array<string, string> lista => fonte */
+    public static function listas(): array
+    {
+        return AchadosConhecer::LISTAS + ['mte_escravo' => 'sit_trabalho_escravo'];
+    }
+
+    /**
+     * A resposta mais grave: restrição, depois o que pede conferência, depois o que não respondeu.
+     *
+     * @param  non-empty-list<array{situacao: string, rotulo: string, tom: string}>  $respostas
+     */
+    public static function pior(array $respostas): array
+    {
+        $peso = fn (array $x) => match (true) {
+            ! self::respondeu($x) => 2,
+            $x['tom'] === 'restricao' => 0,
+            $x['tom'] !== 'ok' => 1,
+            default => 3,
+        };
+        usort($respostas, fn (array $a, array $b) => $peso($a) <=> $peso($b));
+
+        return $respostas[0];
+    }
+
+    /**
+     * O alvo primeiro; depois, na empresa, sócios, administradores e as empresas do caminho. Lista que não vale
+     * para o nome não entra.
+     *
+     * @param  array<string, array<string, mixed>>  $fontes  por chave, ainda só com a resposta do alvo
+     * @return list<array{nome: string, papel: string, tipo: string, alvo: bool, mascara: ?string, listas: array<string, array{situacao: string, rotulo: string, tom: string}>}>
+     */
+    private function nomes(RelatorioPedido $pedido, array $l, array $fontes): array
+    {
+        $listas = [];
+        foreach (self::listas() as $lista => $chave) {
+            // Empresa não entra na lista de cargos públicos: a linha dela no resultado é dos sócios.
+            if (isset($fontes[$chave]) && ($lista !== 'pep' || $pedido->tipo_pessoa === 'PF')) {
+                $listas[$lista] = array_intersect_key($fontes[$chave], ['situacao' => 0, 'rotulo' => 0, 'tom' => 0]);
+            }
+        }
+        $nomes = [['nome' => $l['nome'], 'papel' => $pedido->tipo_pessoa === 'PJ' ? 'Empresa Consultada' : 'Pessoa Consultada', 'tipo' => $pedido->tipo_pessoa,
+            'alvo' => true, 'mascara' => null, 'listas' => $listas]];
+        if ($l['cadeia'] === null || $l['cadeia']['falhou']) {
+            return $nomes;
+        }
+
+        $achados = $naoProcurados = [];
+        foreach ($l['socios']['achados'] as $a) {
+            $achados[$a['nome']][$a['lista']] = true;
+        }
+        foreach ($l['socios']['nao_procurados'] as $a) {
+            $naoProcurados[$a['nome']][$a['lista']] = true;
+        }
+        $todos = [
+            ...array_map(fn (array $p) => [$p['nome'], $p['qualificacao'] ?? 'Sócio', $p['tipo'] ?? 'PF', self::mascara($p['mascara'] ?? null)], $l['cadeia']['pessoas']),
+            ...array_map(fn (array $e) => [$e['nome'], 'Empresa Sócia', 'PJ', null], $l['cadeia']['empresas']),
+        ];
+        foreach ($todos as [$nome, $papel, $tipo, $mascara]) {
+            $listas = [];
+            foreach (['ofac', 'onu', 'ue', 'uk', 'pep'] as $lista) {
+                if ($lista === 'pep' && $tipo === 'PJ') {
+                    continue;
+                }
+                $listas[$lista] = match (true) {
+                    // A busca usou o nome sem espaço nas pontas.
+                    isset($achados[trim($nome)][$lista]) => ['situacao' => LeitorResultados::POSITIVA, 'rotulo' => $lista === 'pep' ? 'Possível Cargo' : 'Nome Parecido', 'tom' => $lista === 'pep' ? 'neutro' : 'alerta'],
+                    isset($naoProcurados[trim($nome)][$lista]) => ['situacao' => LeitorResultados::NAO_CONSULTADA, 'rotulo' => 'Não Procurado', 'tom' => 'neutro'],
+                    array_intersect([$lista, 'todas'], $l['socios']['sem_resposta']) !== [] => ['situacao' => LeitorResultados::NAO_RESPONDEU, 'rotulo' => 'Sem Resposta', 'tom' => 'neutro'],
+                    default => ['situacao' => LeitorResultados::NEGATIVA, 'rotulo' => 'Nada Consta', 'tom' => 'ok'],
+                };
+            }
+            $nomes[] = ['nome' => $nome, 'papel' => $papel, 'tipo' => $tipo, 'alvo' => false, 'mascara' => $mascara, 'listas' => $listas];
+        }
+
+        return $nomes;
     }
 
     // ── Alvo, cadeia e tempo ────────────────────────────────────────────────────────────────────

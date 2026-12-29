@@ -239,7 +239,7 @@ it('PEP é indício: motivo, parte, achado, fonte e tarefa falam em confirmar', 
     expect($r['resposta']['motivos'][0]['texto'])->toBe('Consta na lista de cargos públicos, falta confirmar')
         ->and(creParte($r, 'integridade'))->toMatchArray(['tom' => 'conferir', 'resposta' => 'Possível Cargo Público'])
         ->and($r['achados'][0]['titulo'])->toBe('Possível Cargo Público')
-        ->and(creFonte($r, 'pep_cgu')['rotulo'])->toBe('Possível Cargo Público')
+        ->and(creFonte($r, 'pep_cgu')['rotulo'])->toBe('Possível Cargo')
         ->and($r['tarefas'][0])->toMatchArray(['titulo' => 'Confirmar o Cargo Público',
             'texto' => 'Consta na lista de cargos públicos, falta confirmar', 'acao' => 'Pergunte se o cargo é mesmo da pessoa.']);
 });
@@ -439,7 +439,7 @@ it('busca de sócios que falhou aparece nas fontes e nos totais', function (arra
     $r = creMontar(comp: $comp);
 
     expect(collect($r['fontes'])->whereIn('chave', ['busca_cadeia', 'busca_socios'])->pluck('situacao', 'chave')->all())->toEqual($situacoes)
-        ->and($r['totais']['total'] - $r['totais']['responderam'])->toBe(count($situacoes) + collect($r['fontes'])->where('chave', 'pep_cgu')->whereNotIn('situacao', ['negativa', 'positiva'])->count())
+        ->and($r['totais'])->toBe(['responderam' => collect($r['fontes'])->whereIn('situacao', ['negativa', 'positiva'])->count(), 'total' => count($r['fontes'])])
         ->and(creParte($r, 'integridade'))->toMatchArray(['tom' => 'sem', 'resposta' => 'Falta Procurar os Sócios'])
         ->and(array_count_values(array_column($r['resposta']['motivos'], 'chave'))['socios'])->toBe(1);
 })->with([
@@ -580,3 +580,22 @@ it('o próximo passo diz o que achamos e só pede o que depende de quem lê', fu
     'nome sem nada para comparar' => [[], ['listas_socios' => ['sem_resposta' => [], 'nao_procurados' => [], 'achados' => [['nome' => 'MARIA SOUZA', 'lista' => 'uk', 'score' => 90, 'versao' => null,
         'dados' => []]]]], '1 nome parecido entre sócios e administradores', 'Pergunte a quem tem o nome se é o mesmo da lista.'],
 ]);
+
+it('lista em que só o sócio foi achado não diz Nada Consta', function () {
+    $r = creMontar(comp: ['listas_socios' => ['sem_resposta' => [], 'nao_procurados' => [], 'achados' => [['nome' => 'MARIA SOUZA', 'lista' => 'uk', 'score' => 90, 'versao' => null, 'dados' => []]]]]);
+
+    expect(creFonte($r, 'uk_sancoes'))->toMatchArray(['situacao' => 'positiva', 'rotulo' => 'Nome Parecido', 'tom' => 'alerta',
+        'do_alvo' => ['situacao' => 'negativa', 'rotulo' => 'Nada Consta', 'tom' => 'ok']])
+        ->and(creFonte($r, 'ue_sancoes'))->toMatchArray(['rotulo' => 'Nada Consta', 'tom' => 'ok'])
+        ->and($r['totais']['responderam'])->toBe($r['totais']['total']);
+});
+
+it('lista que não respondeu sobre os sócios conta como sem resposta', function () {
+    $r = creMontar(comp: ['listas_socios' => ['sem_resposta' => ['ue'], 'achados' => [], 'nao_procurados' => [['nome' => 'MARIA SOUZA', 'lista' => 'pep', 'motivo' => 'sem_cpf']]]]);
+
+    expect(creFonte($r, 'ue_sancoes'))->toMatchArray(['situacao' => 'nao_respondeu', 'rotulo' => 'Sem Resposta', 'tom' => 'neutro', 'motivo' => 'A lista não respondeu sobre os sócios.',
+        'do_alvo' => ['situacao' => 'negativa', 'rotulo' => 'Nada Consta', 'tom' => 'ok']])
+        ->and(creFonte($r, 'pep_cgu'))->toMatchArray(['rotulo' => 'Não Procurado', 'motivo' => 'Faltam dados de algum sócio para procurar nesta lista.'])
+        // Reino Unido e as outras seguem respondidas: faltam estas duas e a linha da busca dos sócios.
+        ->and($r['totais']['total'] - $r['totais']['responderam'])->toBe(3);
+});

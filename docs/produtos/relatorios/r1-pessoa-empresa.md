@@ -639,8 +639,9 @@ Código: `RelatorioNoHistorico`, `AgrupadorRelatorios`; testes `RelatorioAgrupad
   `alvo`, `resposta`, `partes` (sempre 6), `tarefas` (até 5), `achados`, `fontes` (pendências primeiro),
   `cadeia` (empresa) ou `empresas` (pessoa), `linha_do_tempo`, `credito`, `totais`. O tom da parte
   sai dos motivos de `RespostaConhecer`. Cada tarefa traz em `texto` o que achamos e em `acao` só o que depende de
-  quem lê (nulo quando nada depende); a página fica por conta do PDF, pelas chaves de `achados`. Os achados saem de `Conhecer\AchadosConhecer`. Busca dos sócios que
-  falhou é linha em `fontes` e conta em `totais`. Semáforo e `achados` gravados no pedido também; não há leitura por IA.
+  quem lê (nulo quando nada depende); a página fica por conta do PDF, pelas chaves de `achados`. Os achados saem de `Conhecer\AchadosConhecer`. Em `fontes`, a lista
+  traz o pior entre o alvo e os sócios, e `do_alvo` só o alvo; `nomes` diz o que cada lista respondeu de cada um.
+  Busca dos sócios que falhou é linha em `fontes` e conta em `totais`. Semáforo e `achados` gravados no pedido também; não há leitura por IA.
 - **Processos:** o lado vem do que o tribunal escreveu (`LaudoPessoa::papel`); sem lado legível não conta como
   contra. Falência: pela classe, com o alvo cobrado ou sem lado legível. Recuperação judicial: de qualquer lado,
   porque quem pede é a própria empresa. Lista lida em parte (`LeitorResultados::parcial`, a mesma conta do R1,
@@ -665,8 +666,8 @@ Código: `RelatorioNoHistorico`, `AgrupadorRelatorios`; testes `RelatorioAgrupad
   nome a confirmar; 3 com processos e fontes com a página da prova; depois o detalhe (até 10 processos, dizendo quantos
   ficaram de fora) e a relação de nomes que não coube, só quando existem. No fim, o Registro da Busca (uma tabela com
   uma linha por lista e outra com cada nome uma vez) e os originais. O alvo só entra no registro da lista que
-  procuramos na nossa base; os sócios, sempre. No índice, a lista diz o pior entre o alvo e os sócios, igual ao
-  registro. Fonte sem arquivo diz "Sem Comprovante". Nome curto de fonte: `NomeFonte::curto`.
+  procuramos na nossa base, pelo `provedor` gravado com a hora em `_fontes_meta` (pedido antigo, sem ele: a
+  configuração de hoje); os sócios, sempre. Fonte sem arquivo diz "Sem Comprovante". Nome curto de fonte: `NomeFonte::curto`.
 - **Figura:** `public/images/relatorios/{empresa,pessoa}/<parte>-<tom>.png`, montada por `DesenhoConhecer` numa imagem só.
 - **Valor devolvido:** o acerto vem depois de o pedido ficar pronto; aí o mesmo arquivo é refeito para dizer quanto
   voltou. Pedido isento nunca diz que voltou.

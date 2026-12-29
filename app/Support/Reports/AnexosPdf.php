@@ -104,7 +104,7 @@ final class AnexosPdf
     /**
      * O arquivo como o `pdfunite` aceita: o que ele recusa (protegido contra cópia, por exemplo) é regravado
      * pelo poppler em `$dir`; `null` se nem assim ou se algum passo não terminar em `$espera` segundos. `$limite`
-     * fica só com as primeiras páginas.
+     * fica só com as primeiras páginas. Quem não tolera perder o anexo usa `juntar`, que lança no tempo esgotado.
      */
     public static function aceito(string $arquivo, string $dir, ?int $limite = null, int $espera = 120): ?string
     {
@@ -151,9 +151,11 @@ final class AnexosPdf
      * `['caminho' => ..., 'paginas' => N]` para entrar só com as N primeiras páginas (lista
      * pública inteira cuja íntegra fica em Meus Arquivos; ver `relatorios.anexos.limite_paginas`).
      *
+     * Programa que não termina em `$espera` segundos lança: o relatório é refeito, nunca entregue sem o anexo.
+     *
      * @param  list<string|array{caminho: string, paginas: ?int}>  $anexos
      */
-    public static function juntar(string $principal, array $anexos): string
+    public static function juntar(string $principal, array $anexos, int $espera = 120): string
     {
         if ($anexos === [] || ! self::disponivel()) {
             return $principal;
@@ -185,17 +187,17 @@ final class AnexosPdf
                 array_push($arquivos, ...($partes !== [] ? $partes : [$caminho]));
             }
             $p = new Process(['pdfunite', $dir.'/principal.pdf', ...$arquivos, $dir.'/final.pdf']);
-            $p->setTimeout(120);
+            $p->setTimeout($espera);
             $p->run();
             if (! $p->isSuccessful() || ! is_file($dir.'/final.pdf')) {
                 report(new \RuntimeException('pdfunite falhou: '.trim($p->getErrorOutput())));
                 // Um arquivo protegido ou quebrado derruba a junção inteira. Refaz só ele; sem conserto, só ele fica de fora.
-                $arquivos = array_values(array_filter(array_map(fn (string $a) => self::aceito($a, $dir), $arquivos)));
+                $arquivos = array_values(array_filter(array_map(fn (string $a) => self::conferido($a, $dir, null, $espera), $arquivos)));
                 if ($arquivos === []) {
                     return $principal;
                 }
                 $p = new Process(['pdfunite', $dir.'/principal.pdf', ...$arquivos, $dir.'/final.pdf']);
-                $p->setTimeout(120);
+                $p->setTimeout($espera);
                 $p->run();
                 if (! $p->isSuccessful() || ! is_file($dir.'/final.pdf')) {
                     return $principal;

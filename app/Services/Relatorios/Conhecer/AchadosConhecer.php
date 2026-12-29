@@ -114,7 +114,7 @@ class AchadosConhecer
 
         if ($lista !== false) {
             return array_map(fn (array $r, int $i) => $this->daLista("{$chave}:{$i}", $lista, $l['nome'], $r, $r['search_score'] ?? $r['score'] ?? null,
-                $this->versao($chave, $b, []), $chave), $registros, array_keys($registros));
+                $this->versao($chave, $b, [], $this->naBaseLocal($chave)), $chave), $registros, array_keys($registros));
         }
         if ($linha['parte'] === 'dividas') {
             return $this->dividas($linha, $registros, $tom);
@@ -205,17 +205,20 @@ class AchadosConhecer
     }
 
     /** A versão da lista que respondeu; a da nossa carga só quando foi ela a consultada, não a revenda. */
-    public function versao(string $chave, array $bloco, array $versoes): ?string
+    public function versao(string $chave, array $bloco, array $versoes, bool $nossa): ?string
     {
-        $lista = $this->naBaseLocal($chave) ? (ListasPublicasProvider::LISTA_POR_SLUG[$this->registry->get($chave)->slug()] ?? '') : '';
+        $lista = $nossa ? (ListasPublicasProvider::LISTA_POR_SLUG[$this->registry->get($chave)->slug()] ?? '') : '';
 
         return self::texto($bloco['versao'] ?? $bloco['competencia'] ?? $bloco['posicao'] ?? $versoes[$lista] ?? null);
     }
 
-    /** Fomos nós que procuramos, na lista baixada do órgão? Na revenda a busca é de outro. */
-    public function naBaseLocal(string $chave): bool
+    /**
+     * Fomos nós que procuramos, na lista baixada do órgão? Na revenda a busca é de outro. `$provedor` é o gravado
+     * com a busca; pedido antigo não tem, e aí vale a configuração de hoje.
+     */
+    public function naBaseLocal(string $chave, ?string $provedor = null): bool
     {
-        return $this->registry->get($chave)?->provider() === ListasPublicasProvider::NOME;
+        return ($provedor ?? $this->registry->get($chave)?->provider()) === ListasPublicasProvider::NOME;
     }
 
     /** Dia inteiro ou só mês e ano, sempre com o dia primeiro. */

@@ -266,16 +266,12 @@
             @foreach (array_chunk($d['fontes'], (int) ceil(count($d['fontes']) / 2)) as $coluna)
                 @foreach ($coluna as $f)
                     @php
-                        // Rótulo comprido vai em duas linhas: o texto é o mesmo do registro.
-                        $duas = DesenhoConhecer::largura($f['rotulo'], 13.33, 'SemiBold') > 125;
-                        $rotulo = $duas ? DesenhoConhecer::cabe($f['rotulo'], 84, 12, 'SemiBold', 2) : $f['rotulo'];
-                        $larg = $duas ? 112 : (int) ceil(DesenhoConhecer::largura($rotulo, 13.33, 'SemiBold')) + 38;
+                        $larg = (int) ceil(DesenhoConhecer::largura($f['rotulo'], 13.33, 'SemiBold')) + 38;
                     @endphp
                     <div style="position: absolute; left: {{ 351 * $loop->parent->index }}px; top: {{ 33 + 38 * $loop->index }}px; width: 331px; height: 37px; border-top: 1px solid #dce2ea">
                         <div class="logo" style="position: absolute; left: 0; top: 4px"><img src="{{ DesenhoConhecer::logo($f['chave']) }}" alt=""></div>
                         <div style="position: absolute; left: 38px; top: 3px; width: {{ 293 - $larg }}px; white-space: nowrap"><div style="font-size: 13.33px; line-height: 16px; font-weight: 600">{{ DesenhoConhecer::cabe($f['nome'], 291 - $larg, 13.33, 'SemiBold') }}</div><div class="p12 sub">{{ $prova($f['chave']) }}</div></div>
-                        <div style="position: absolute; right: 0; top: 7px; width: {{ $larg + 4 }}px; text-align: right">@if (! $duas){!! $etiqueta($f['visual'], $rotulo) !!}@endif</div>
-                        @if ($duas)<div class="et-{{ $f['visual'] }}" style="position: absolute; right: 0; top: 3px; width: 86px; height: 31px; padding-left: 24px; border-radius: 7px; font-size: 12px; line-height: 14px; font-weight: 600"><img src="{{ DesenhoConhecer::sinal($f['visual'], $cor[$f['visual']]) }}" alt="" width="14" height="14" style="position: absolute; left: 6px; top: 8px"><div style="margin-top: 1px">{{ $rotulo }}</div></div>@endif
+                        <div style="position: absolute; right: 0; top: 7px; width: {{ $larg + 4 }}px; text-align: right">{!! $etiqueta($f['visual'], $f['rotulo']) !!}</div>
                     </div>
                 @endforeach
             @endforeach
@@ -389,7 +385,7 @@
                 <td class="p12">{{ $l['arquivos'] }}</td>
                 <td>{{ $l['versao'] }}</td>
                 <td class="p12">{{ $l['em'] }}@if ($l['emSocios'])<br>Sócios {{ $l['emSocios'] }}@endif</td>
-                <td style="text-align: right">@if (DesenhoConhecer::largura($l['resultado'], 13.33, 'SemiBold') > 125)<div class="et-{{ $l['visual'] }}" style="margin-left: 14px; padding: 2px 8px; border-radius: 7px; font-size: 12px; line-height: 14px; font-weight: 600; text-align: center">{{ $l['resultado'] }}</div>@else{!! $etiqueta($l['visual'], $l['resultado']) !!}@endif</td>
+                <td style="text-align: right">{!! $etiqueta($l['visual'], $l['resultado']) !!}</td>
             </tr>
             <tr><td colspan="5" class="p12" style="border: 0; padding-top: 0"><a href="{{ $l['site'] }}">{{ $l['site'] }}</a></td></tr>
         @endforeach
@@ -400,7 +396,7 @@
     <h2 style="height: 26px">Nomes Procurados</h2>
     <div class="p12 sub" style="margin-bottom: 6px"><img src="{{ DesenhoConhecer::sinal('ok', $cor['ok']) }}" alt="" width="12" height="12" style="vertical-align: -1px"> Não Está na Lista&nbsp;&nbsp;&nbsp; Traço: Fora da Nossa Busca Nesta Lista</div>
     <table class="relacao quem">
-        <thead><tr><th>Nome</th>@foreach ($registros as $l)<th style="width: 54px; text-align: center">{{ $l['coluna'] }}</th>@endforeach</tr></thead>
+        <thead><tr><th>Nome</th>@foreach ($registros as $l)<th style="width: 65px; text-align: center">{{ $l['coluna'] }}</th>@endforeach</tr></thead>
         @foreach ($nomes as $i => $n)
             @if (array_filter($registros, fn (array $l) => isset($l['nomes'][$i])))
                 <tr>
@@ -408,8 +404,8 @@
                     @foreach ($registros as $l)
                         <td class="p12" style="text-align: center; font-weight: 600">
                             @if (! isset($l['nomes'][$i]))<div style="margin: 7px auto 0; width: 12px; height: 2px; background-color: #aab6c6"></div>
-                            @elseif ($l['nomes'][$i]['tom'] === 'ok')<img src="{{ DesenhoConhecer::sinal('ok', $cor['ok']) }}" alt="Não Está na Lista" width="16" height="16">
-                            @else<div class="et-{{ $l['nomes'][$i]['tom'] }}" style="border-radius: 6px; padding: 2px 1px">{{ $l['nomes'][$i]['rotulo'] }}</div>@endif
+                            @elseif ($l['nomes'][$i]['visual'] === 'ok')<img src="{{ DesenhoConhecer::sinal('ok', $cor['ok']) }}" alt="Não Está na Lista" width="16" height="16">
+                            @else<div class="et-{{ $l['nomes'][$i]['visual'] }}" style="margin: 0 1px; border-radius: 6px; padding: 2px 0">{{ $l['nomes'][$i]['visual'] === 'conferir' ? 'Confirmar' : $l['nomes'][$i]['rotulo'] }}</div>@endif
                         </td>
                     @endforeach
                 </tr>

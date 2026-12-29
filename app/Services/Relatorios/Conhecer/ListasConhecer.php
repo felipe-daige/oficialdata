@@ -59,8 +59,8 @@ class ListasConhecer
                 $dados['_fontes_erro'][$chave] = ['origem' => 'integracao', 'status' => $status, 'codigo' => null, 'tentativas' => 1];
             } else {
                 $dados[$chave] = $bloco[$chave];
-                // A hora da busca vai para o registro que faz as vezes de comprovante.
-                $dados['_fontes_meta'][$chave] = ['em' => now()->toIso8601String(), 'status' => 'sucesso'];
+                // A hora e quem buscou vão para o registro que faz as vezes de comprovante.
+                $dados['_fontes_meta'][$chave] = ['em' => now()->toIso8601String(), 'status' => 'sucesso', 'provedor' => ListasPublicasProvider::NOME];
             }
         }
 

@@ -55,7 +55,7 @@ class PdfConhecer
     private const JA_CERTO = ['identidade' => 'Cadastro Regular', 'vinculos' => 'Vínculos Identificados', 'dividas' => 'Nenhuma Dívida Encontrada',
         'processos' => 'Nenhum Processo Encontrado', 'trabalhista' => 'Nenhuma Dívida Trabalhista', 'integridade' => 'Nenhuma Sanção Encontrada'];
 
-    public function __construct(private ResultadoConhecer $resultado, private LeitorResultados $leitor, private AchadosConhecer $achados) {}
+    public function __construct(private ResultadoConhecer $resultado, private LeitorResultados $leitor) {}
 
     public function gerar(RelatorioPedido $pedido): string
     {
@@ -101,163 +101,59 @@ class PdfConhecer
         $anexos = [];
         foreach (AnexosPdf::disponivel() ? $resultado['fontes'] : [] as $f) {
             $caminho = AnexosPdf::caminho($this->leitor->comprovante($lotes, $f['chave']), (int) $pedido->user_id);
-            if ($caminho !== null && $this->respondeu($f)) {
+            if ($caminho !== null && ResultadoConhecer::respondeu($f['do_alvo'])) {
                 $anexos[$f['chave']] = ['caminho' => $caminho, 'limite' => config('relatorios.anexos.limite_paginas.'.$f['chave'])];
             }
         }
-        $nomes = $this->nomesNasListas($pedido, $resultado);
-        $resultado['fontes'] = array_map(fn (array $f) => $this->comOsSocios($f, $nomes), $resultado['fontes']);
-        // As contas são das linhas que o índice mostra, já com a resposta sobre os sócios.
-        $resultado['totais'] = ['responderam' => count(array_filter($resultado['fontes'], fn (array $f) => $f['visual'] !== 'sem')), 'total' => count($resultado['fontes'])];
+        $resultado['fontes'] = array_map(fn (array $f) => $f + ['visual' => $this->visual($f)], $resultado['fontes']);
 
-        return ['resultado' => $resultado, 'registros' => $this->registros($pedido, $resultado, $nomes), 'anexos' => $anexos, 'nomes' => $nomes, 'lotes' => $lotes];
+        return ['resultado' => $resultado, 'registros' => $this->registros($pedido, $resultado), 'anexos' => $anexos, 'lotes' => $lotes];
     }
 
     // ── Listas ──────────────────────────────────────────────────────────────────────────────────
-
-    private function respondeu(array $fonte): bool
-    {
-        return in_array($fonte['situacao'], [LeitorResultados::NEGATIVA, LeitorResultados::POSITIVA], true);
-    }
 
     /** O tom da fonte no desenho. Resposta sem peso de restrição pede conferência; cinza é só de quem não respondeu. */
     private function visual(array $fonte): string
     {
         return match (true) {
-            ! $this->respondeu($fonte) => 'sem',
+            ! ResultadoConhecer::respondeu($fonte) => 'sem',
             $fonte['tom'] === 'restricao' => 'parar',
             in_array($fonte['tom'], ['alerta', 'neutro'], true) => 'conferir',
             default => 'ok',
         };
     }
 
-    /** @return array<string, string> lista => fonte */
-    private static function listas(): array
-    {
-        return AchadosConhecer::LISTAS + ['mte_escravo' => 'sit_trabalho_escravo'];
-    }
-
-    /** A lista fala do alvo e dos sócios: no índice vale o pior dos dois, como no registro. `proprio` é só o alvo. */
-    private function comOsSocios(array $f, array $nomes): array
-    {
-        $f += ['visual' => $this->visual($f)];
-        $f['proprio'] = $f['visual'];
-        $respostas = array_values(array_filter(array_map(fn (array $n) => $n['listas'][array_search($f['chave'], self::listas(), true)] ?? null, $nomes)));
-        if ($respostas !== []) {
-            $pior = $this->pior($respostas);
-            if ($pior['tom'] === 'sem' && $this->respondeu($f)) {
-                $f['motivo'] ??= $pior['rotulo'] === 'Não Procurado' ? 'Faltam dados de algum sócio para procurar nesta lista.' : 'A lista não respondeu sobre os sócios.';
-            }
-            [$f['visual'], $f['rotulo']] = [$pior['tom'], self::resultadoDaLista($pior)];
-        }
-
-        return $f;
-    }
-
-    private static function resultadoDaLista(array $pior): string
-    {
-        return $pior['tom'] === 'ok' ? 'Nada Consta' : $pior['rotulo'];
-    }
-
-    /**
-     * Cada nome procurado e o que cada lista disse dele. O alvo primeiro; depois, na empresa, sócios,
-     * administradores e as empresas do caminho. Lista que não vale para o nome não entra.
-     *
-     * @return list<array{nome: string, papel: string, tipo: string, alvo: bool, mascara: ?string, listas: array<string, array{tom: string, rotulo: string}>}>
-     */
-    private function nomesNasListas(RelatorioPedido $pedido, array $r): array
-    {
-        $fontes = array_column($r['fontes'], null, 'chave');
-        $listas = [];
-        foreach (self::listas() as $lista => $chave) {
-            // Empresa não entra na lista de cargos públicos: a linha dela no resultado é dos sócios.
-            if (isset($fontes[$chave]) && ($lista !== 'pep' || $pedido->tipo_pessoa === 'PF')) {
-                $f = $fontes[$chave];
-                $listas[$lista] = ['tom' => $this->visual($f), 'rotulo' => $f['rotulo'] === 'Nada Consta' ? 'Não Está na Lista' : $f['rotulo']];
-            }
-        }
-        $nomes = [['nome' => $r['alvo']['nome'], 'papel' => $pedido->tipo_pessoa === 'PJ' ? 'Empresa Consultada' : 'Pessoa Consultada', 'tipo' => $pedido->tipo_pessoa,
-            'alvo' => true, 'mascara' => null, 'listas' => $listas]];
-        $cadeia = $r['cadeia'];
-        if ($cadeia === null || $cadeia['falhou']) {
-            return $nomes;
-        }
-
-        $socios = (array) data_get($pedido->composicao, 'listas_socios') + ['achados' => [], 'sem_resposta' => array_keys(AchadosConhecer::LISTAS), 'nao_procurados' => []];
-        $achados = $naoProcurados = [];
-        foreach ($socios['achados'] as $a) {
-            $achados[$a['nome']][$a['lista']] = true;
-        }
-        foreach ($socios['nao_procurados'] as $a) {
-            $naoProcurados[$a['nome']][$a['lista']] = true;
-        }
-        // A chave é o nome como a busca o usou: o do resultado passou pela limpeza do texto, e um nome trocado
-        // faria o achado sumir do quadro.
-        $usado = fn (string $grupo, int $i, string $nome) => trim((string) data_get($pedido->composicao, "cadeia.{$grupo}.{$i}.nome", $nome));
-        $todos = [
-            ...array_map(fn (array $p, int $i) => [$p['nome'], $p['qualificacao'] ?? 'Sócio', $p['tipo'] ?? 'PF', $p['mascara'] ?? null, $usado('pessoas', $i, $p['nome'])], $cadeia['pessoas'], array_keys($cadeia['pessoas'])),
-            ...array_map(fn (array $e, int $i) => [$e['nome'], 'Empresa Sócia', 'PJ', null, $usado('empresas', $i, $e['nome'])], $cadeia['empresas'], array_keys($cadeia['empresas'])),
-        ];
-        foreach ($todos as [$nome, $papel, $tipo, $mascara, $chave]) {
-            $listas = [];
-            foreach (['ofac', 'onu', 'ue', 'uk', 'pep'] as $lista) {
-                if ($lista === 'pep' && $tipo === 'PJ') {
-                    continue;
-                }
-                $listas[$lista] = match (true) {
-                    isset($achados[$chave][$lista]) => ['tom' => 'conferir', 'rotulo' => $lista === 'pep' ? 'Possível Cargo Público' : 'Nome Parecido'],
-                    isset($naoProcurados[$chave][$lista]) => ['tom' => 'sem', 'rotulo' => 'Não Procurado'],
-                    in_array($lista, $socios['sem_resposta'], true) => ['tom' => 'sem', 'rotulo' => 'Sem Resposta'],
-                    default => ['tom' => 'ok', 'rotulo' => 'Não Está na Lista'],
-                };
-            }
-            $nomes[] = ['nome' => $nome, 'papel' => $papel, 'tipo' => $tipo, 'alvo' => false, 'mascara' => $mascara, 'listas' => $listas];
-        }
-
-        return $nomes;
-    }
-
-    /** @param  non-empty-list<array{tom: string, rotulo: string}>  $respostas */
-    private function pior(array $respostas): array
-    {
-        $ordem = ['parar' => 0, 'conferir' => 1, 'sem' => 2, 'ok' => 3];
-        usort($respostas, fn (array $a, array $b) => $ordem[$a['tom']] <=> $ordem[$b['tom']]);
-
-        return $respostas[0];
-    }
-
     /**
      * O registro da nossa busca, por lista. O alvo só entra na que fomos nós que procuramos: na revenda a busca é de
      * outro. Os sócios são sempre procurados na nossa base. Lista em que ninguém foi procurado não tem registro.
      */
-    private function registros(RelatorioPedido $pedido, array $r, array $nomes): array
+    private function registros(RelatorioPedido $pedido, array $r): array
     {
         $registros = [];
         foreach ($r['fontes'] as $f) {
-            $lista = array_search($f['chave'], self::listas(), true);
+            $lista = array_search($f['chave'], ResultadoConhecer::listas(), true);
             if ($lista === false) {
                 continue;
             }
-            $nossa = $this->achados->naBaseLocal($f['chave']);
-            $procurados = array_filter(array_map(fn (array $n) => ! $n['alvo'] || $nossa ? ($n['listas'][$lista] ?? null) : null, $nomes));
-            if (array_filter($procurados, fn (array $x) => ! in_array($x['rotulo'], ['Sem Resposta', 'Não Consultado', 'Sem Conclusão', 'Não Procurado'], true)) === []) {
+            $procurados = array_filter(array_map(fn (array $n) => ! $n['alvo'] || $f['nossa_base'] ? ($n['listas'][$lista] ?? null) : null, $r['nomes']));
+            if (array_filter($procurados, ResultadoConhecer::respondeu(...)) === []) {
                 continue;
             }
             $doAlvo = isset($procurados[0]) ? HoraBr::de($f['em'], 'd/m/Y \à\s H:i') : null;
             $dosSocios = array_diff_key($procurados, [0 => 0]) !== [] ? HoraBr::de($r['cadeia']['montada_em'] ?? null, 'd/m/Y \à\s H:i') : null;
-            $pior = $this->pior(array_values($procurados));
+            $pior = ResultadoConhecer::pior(array_values($procurados));
             $registros[$f['chave']] = [
                 'nome' => $f['nome'],
                 'coluna' => array_search([$f['chave']], array_map(fn (array $c) => $c[0], self::QUADRO), true),
-                'visual' => $pior['tom'],
-                'resultado' => self::resultadoDaLista($pior),
+                'visual' => $this->visual($pior),
+                'resultado' => $pior['rotulo'],
                 'em' => $doAlvo ?? $dosSocios ?? 'Não Informada',
                 'emSocios' => $doAlvo !== null && $dosSocios !== null && $dosSocios !== $doAlvo ? (substr($dosSocios, 0, 10) === substr($doAlvo, 0, 10) ? substr($dosSocios, 11) : 'em '.$dosSocios) : null,
-                'versao' => ($nossa ? $f['versao'] : null) ?? AchadosConhecer::versaoLegivel(data_get($pedido->composicao, "listas_versoes.{$lista}")) ?? 'Não Informada',
+                'versao' => ($f['nossa_base'] ? $f['versao'] : null) ?? AchadosConhecer::versaoLegivel(data_get($pedido->composicao, "listas_versoes.{$lista}")) ?? 'Não Informada',
                 'publica' => $this->publica($lista),
                 'arquivos' => implode(', ', array_keys((array) config("listas_publicas.origens.{$lista}"))),
                 'site' => (string) config("listas_publicas.sites.{$lista}"),
-                'nomes' => $procurados,
+                'nomes' => array_map(fn (array $x) => ['visual' => $this->visual($x)] + $x, $procurados),
             ];
         }
 
@@ -294,7 +190,7 @@ class PdfConhecer
         $r = $dados['resultado'];
         $processos = $this->processos($r['achados']);
         $cadeia = $this->cadeia($pedido, $dados);
-        $confirmar = $this->confirmar($r, $dados['nomes']);
+        $confirmar = $this->confirmar($r, $r['nomes']);
         $outros = array_values(array_filter($r['achados'], fn (array $a) => ! array_key_exists('lado', $a) && ! in_array($a['chave'], ['cadeia', $confirmar['chave'] ?? null], true)));
         $temCredito = ($r['credito']['score']['registros'] ?? []) !== [];
 
@@ -391,7 +287,7 @@ class PdfConhecer
 
         if ($dados['registros'] !== []) {
             $folhas[] = ['tipo' => 'registro', 'fluxo' => true, 'parte' => 'registro', 'registros' => $dados['registros'], 'nomes' => array_map(
-                fn (array $n) => ['documento' => $n['alvo'] ? $r['alvo']['documento'] : $n['mascara']] + $n, $dados['nomes'])];
+                fn (array $n) => ['documento' => $n['alvo'] ? $r['alvo']['documento'] : $n['mascara']] + $n, $r['nomes'])];
         }
 
         $folhas[0]['capa'] = $this->capa($pedido, $r, $this->ondeEsta($r, $folhas, $processos, $confirmar));
@@ -573,8 +469,8 @@ class PdfConhecer
         $c = $r['cadeia'];
         $alvo = trim($r['alvo']['nome']);
         $aConfirmar = [];
-        foreach ($dados['nomes'] as $n) {
-            $aConfirmar[$n['nome']] = in_array('conferir', array_column($n['listas'], 'tom'), true);
+        foreach ($r['nomes'] as $n) {
+            $aConfirmar[$n['nome']] = in_array('conferir', array_map($this->visual(...), $n['listas']), true);
         }
 
         $nos = [];
@@ -673,20 +569,21 @@ class PdfConhecer
 
     private function quadro(array $dados, int $limite): array
     {
-        $fontes = array_column($dados['resultado']['fontes'], null, 'chave');
+        $r = $dados['resultado'];
+        $fontes = array_column($r['fontes'], null, 'chave');
         $linhas = [];
-        foreach ($dados['nomes'] as $n) {
+        foreach ($r['nomes'] as $n) {
             $celulas = [];
             foreach (self::QUADRO as $titulo => [$chaves, $lista]) {
                 if (! $n['alvo']) {
-                    $celulas[$titulo] = $n['listas'][$lista]['tom'] ?? null;
+                    $celulas[$titulo] = isset($n['listas'][$lista]) ? $this->visual($n['listas'][$lista]) : null;
 
                     continue;
                 }
                 $doAlvo = array_values(array_intersect_key($fontes, array_flip($chaves)));
                 // A linha dos sócios na lista de cargos não é da empresa.
                 $doAlvo = $n['tipo'] === 'PJ' && $lista === 'pep' ? [] : $doAlvo;
-                $celulas[$titulo] = $doAlvo === [] ? null : $this->pior(array_map(fn (array $f) => ['tom' => $f['proprio'], 'rotulo' => ''], $doAlvo))['tom'];
+                $celulas[$titulo] = $doAlvo === [] ? null : $this->visual(ResultadoConhecer::pior(array_column($doAlvo, 'do_alvo')));
             }
             // O pior tom manda; a quantidade só desempata.
             $peso = array_sum(array_map(fn (?string $t) => ['parar' => 10000, 'conferir' => 100, 'sem' => 1][$t ?? ''] ?? 0, $celulas));

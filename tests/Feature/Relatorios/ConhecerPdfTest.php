@@ -193,6 +193,15 @@ it('o quadro da página 2 mostra o alvo pelo que é dele, não pelo sócio', fun
     expect(array_column($quadro['linhas'], 'celulas'))->sequence(fn ($c) => $c->{'R. Unido'}->toBe('ok'), fn ($c) => $c->{'R. Unido'}->toBe('conferir'));
 });
 
+it('o registro vale pelo provedor gravado com a busca, não pela configuração de hoje', function () {
+    $pedido = crePedido(dados: ['_fontes_meta' => ['ofac_sancoes' => ['status' => 'sucesso', 'em' => '2026-12-29T13:00:00+00:00', 'provedor' => 'listas_publicas'],
+        'onu_sancoes' => ['status' => 'sucesso', 'em' => '2026-12-29T13:00:00+00:00', 'provedor' => 'infosimples']]]);
+    config(['consultas.ofac_sancoes_provider' => 'infosimples', 'consultas.onu_sancoes_provider' => 'listas_publicas']);
+    $registros = app(PdfConhecer::class)->dados($pedido)['registros'];
+
+    expect(array_keys($registros['ofac_sancoes']['nomes']))->toBe([0, 1])->and(array_keys($registros['onu_sancoes']['nomes']))->toBe([1]);
+});
+
 it('lista consultada na revenda não vira registro da nossa busca sobre o alvo', function () {
     config(['consultas.ofac_sancoes_provider' => 'infosimples', 'consultas.icij_offshore_leaks_provider' => 'infosimples']);
     $pedido = crePedido();
@@ -238,6 +247,22 @@ it('a relação diz a situação da empresa sócia no papel e o caminho na colun
 it('o gráfico diz quantos processos ficam fora dos anos mostrados', function () {
     // De 2020 a 2026, sete por volta: 2020 e 2021 ficam fora dos cinco anos.
     expect(cpdfPaginas(app(PdfConhecer::class)->gerar(cpdfComProcessos(14)))[2])->toContain('Mais 4 de Outros Anos ou Sem Data');
+});
+
+it('a junção dos outros relatórios lança quando o programa de PDF trava, para o relatório ser refeito', function () {
+    $dir = sys_get_temp_dir().'/trava-'.bin2hex(random_bytes(4));
+    mkdir($dir);
+    // A junção inteira falha; o conserto do anexo é que trava.
+    file_put_contents($dir.'/pdfunite', "#!/bin/sh\nfor f; do :; done\ncase \"\$f\" in */final.pdf) exit 1;; esac\nexec sleep 20\n");
+    chmod($dir.'/pdfunite', 0755);
+    $path = getenv('PATH');
+    putenv("PATH={$dir}:{$path}");
+    try {
+        expect(fn () => AnexosPdf::juntar('%PDF', ['/tmp/qualquer.pdf'], 1))->toThrow(Symfony\Component\Process\Exception\ProcessTimedOutException::class);
+    } finally {
+        putenv("PATH={$path}");
+        Illuminate\Support\Facades\File::deleteDirectory($dir);
+    }
 });
 
 it('comprovante que trava o programa de PDF fica de fora sem derrubar o relatório', function () {
