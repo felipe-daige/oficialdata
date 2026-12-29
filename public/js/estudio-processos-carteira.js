@@ -144,7 +144,7 @@ function personTop() {
     const detalhe = sem
         ? count(p.total, "processo", "processos") + " sem cliente ou participante vinculado"
         : [p.doc, count(p.total, "processo", "processos"), p.tracked + " Seguindo"].filter(Boolean).join(", ");
-    const marca = sem ? ico("users") : avatar(p.type || "") || ico("identidade");
+    const marca = sem ? ico("users") : avatar(p.type, p.name) || ico("identidade");
     const ficha = p.profile
         ? `<a class="odBotao" href="/app/investigacao/estudio#perfil/${Number(p.profile)}">${i("open")}Abrir Ficha</a>` : "";
     return `<section class="surface personTop" aria-label="${esc(personTitle(p))}">${marca}
@@ -300,7 +300,7 @@ function sourceRow(s, k, amount) {
         : "<small>Sem processos</small>";
     return `<tr>
         <th scope="row"><div class="sourceIdentity">
-            ${avatar(s.type) || ico(originIcon(s.type))}
+            ${avatar(s.type, bar ? "" : name) || ico(originIcon(s.type))}
             <div><b>${esc(name)}</b><small>${esc(detail)}</small></div>
         </div></th>
         <td><span class="chip ${status.tone}" style="background-color: ${status.background}">${i(status.icon)}${status.label}</span></td>

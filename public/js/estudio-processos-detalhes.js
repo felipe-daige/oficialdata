@@ -409,7 +409,7 @@ function guardarCarteira(set) {
 }
 const PESSOAS_VISIVEIS = 8;
 // Sem documento não há como dizer se é pessoa ou empresa: a marca fica neutra.
-const personMark = (p) => identidadeEstudio.avatar(p.type || "", "mini") || `<span class="folderSymbol">${i("identidade")}</span>`;
+const personMark = (p) => (identidadeEstudio.tipo(p.type) && identidadeEstudio.letras(p.name, p.type, "mini")) || `<span class="folderSymbol">${i("identidade")}</span>`;
 const personTitle = (p) => (p.key === "nenhuma" ? "Sem Pessoa" : tituloEstudio(p.name));
 // Toda pessoa ocupa duas linhas, com ou sem documento: a lista e a espera têm a mesma altura.
 function personLink(p) {
@@ -604,7 +604,7 @@ function processMeta(c) {
         `<div class="fieldPair"><small>${k}</small><b>${esc(v || "Não informado")}</b></div>`;
     return `<div class="stack">${saved(c) ? folderMarker(c) : ""}${field("Parte Autora", tituloEstudio(c.a))}${field("Parte Ré", tituloEstudio(c.b))}${field("Cliente", clientLabel(c.client))}${field("Classe", c.type)}${field("Unidade", c.unit)}
  ${field("Valor da causa", cash(c.value))}${btn("Simular Honorários", `calc(${c.id})`, "secondary", "calc")}
- <hr><div class="between"><div class="flex">${avatar("PF")}<div><small>Responsável</small>${esc(people[c.lawyer])}</div></div>${ib("edit", "Editar Responsável", `ownerDialog(${c.id})`)}</div>
+ <hr><div class="between"><div class="flex">${avatar("PF", people[c.lawyer])}<div><small>Responsável</small>${esc(people[c.lawyer])}</div></div>${ib("edit", "Editar Responsável", `ownerDialog(${c.id})`)}</div>
  <div class="stack gap8"><small>Origens do Processo</small>${statusInfo(c) || "Pesquisa"}</div>
  ${btn("Ficha e Serviços do Processo", `location.assign(processUrl(${c.id}))`, "secondary", "open")}
  ${watchAction(c)}</div>`;

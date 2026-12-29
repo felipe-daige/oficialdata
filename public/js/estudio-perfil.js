@@ -305,7 +305,7 @@ export function createProfile({
             marks = { ...estado.marcas };
         const docType = pj ? "CNPJ" : "CPF";
         const titleDoc = docType + " " + fmt(p.documento);
-        const initials = !pj && name !== "Pessoa" && identidadeEstudio.iniciais(name);
+        const initials = !/^(Pessoa|Empresa)$/.test(name) && identidadeEstudio.iniciais(name, profileType);
         const avatar = initials ? esc(initials) : identidadeEstudio.icone(profileType);
         const groups = {
             home: [],

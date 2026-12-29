@@ -306,7 +306,7 @@ window.estudioCatalogo = function ({
     return window.seloFonteEstudio({ chave: x.k, cota: x.cota }, { coberta, valor, minimo: x.flex }) || "Sob Consulta";
   }
   const catalogPrice = i => price(i);
-  const ava = (j) => identidadeEstudio.avatar(people[j][2]);
+  const ava = (j) => identidadeEstudio.letras(/^(Sem nome|Novo Documento)$/.test(people[j][0]) ? "" : people[j][0], people[j][2]);
   const identity = (j) =>
     ava(j) +
     '<span class="grow"><b>' +

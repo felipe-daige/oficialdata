@@ -551,6 +551,19 @@
     .overview .dayPeek .wide {
         padding: 6px 0 0;
     }
+    .overview .dailyList .odVazio {
+        margin: auto;
+        padding: 4px;
+    }
+    .overview .dailyList .odVazio > :is(.odBotao, .odVazioAcao) {
+        margin-top: 2px;
+    }
+    .overview .briefing .odVazio {
+        margin: auto;
+    }
+    .overview .oabSlot .odVazio {
+        padding-block: 4px;
+    }
     .screen-schedule .pageTitle,
     .screen-portfolio .pageTitle {
         align-items: center;
@@ -616,6 +629,7 @@
 @media (min-width: 821px) and (max-height: 679px) {
     .overview .oabSlot .stack p,
     .overview .focusTask p,
+    .overview :is(.dailyList, .oabSlot) .odVazio > :is(.odCategoria, .es-caixa),
     .overview .dailyList .taskName small,
     .upcomingDays .dayTask:nth-child(3),
     .calendarPage .weekHint,

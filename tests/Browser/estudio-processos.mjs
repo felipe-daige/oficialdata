@@ -35,6 +35,7 @@ try {
         const avatar = node.querySelector("[data-avatar]");
         if (!avatar) return null;
         const svg = avatar.querySelector("svg");
+        if (avatar.getAttribute("aria-hidden") === "true" && /^\p{L}{1,2}$/u.test(avatar.textContent)) return avatar.dataset.avatar;
         return avatar.getAttribute("aria-hidden") === "true" && !avatar.textContent.trim()
             && svg?.getBoundingClientRect().width > 0 && svg.dataset.iconeFicha === avatar.dataset.avatar
             ? avatar.dataset.avatar : "ícone oculto ou incorreto";

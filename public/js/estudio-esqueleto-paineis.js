@@ -255,7 +255,7 @@
             <div class="dailyList">${tarefas}</div>${botao("Abrir Agenda " + svg("next"), "odLink wide")}</section></div>
             <div class="oabSlot">${favoritos}</div></div></div></div>`;
         return {
-            actions: `<button type="button" class="odBotao principal" aria-label="Buscar Processos" title="Buscar Processos">${svg("busca")}<span class="studioSearchLabel">Buscar</span><span class="studioWide">processos</span></button>`,
+            actions: `<button type="button" class="odBotao principal" aria-label="Buscar Processos" title="Buscar Processos">${svg("busca")}<span class="studioSearchLabel">Buscar</span><span class="studioWide">Processos</span></button>`,
             html: `<main inert><nav id="appbar" aria-label="Processos"><div class="sectionNav odAbas">${abas}</div>
                 <a class="prefs odAba" aria-label="OAB e Alertas" title="OAB e Alertas">${svg("bell")}<span>OAB e Alertas</span><span class="tiny">Alertas</span></a></nav>
                 <section id="content" class="screen screen-home" data-screen="home" aria-label="Área de trabalho">${conteudo}</section></main>`,

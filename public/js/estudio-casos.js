@@ -44,7 +44,7 @@ window.estudioCasos = function ({
         return `<span class="casoAvatar" data-tipo="${tipo}" aria-hidden="true">${desenhoAvatar(tipo)}</span>`;
     }
 
-    // Só o nome da pessoa vira iniciais. O nome do caso é o motivo, não a pessoa.
+    // Só o nome da pessoa ou da empresa vira iniciais. O nome do caso é o motivo, não a pessoa.
     function nomePessoa(caso) {
         const doc = compactDocument(caso.alvo_documento || "");
         return [caso.alvo_nome, caso.nome_ficha].map(v => v?.trim()).find(v => v && compactDocument(v) !== doc) || "";
@@ -52,8 +52,8 @@ window.estudioCasos = function ({
 
     function avatarLista(caso) {
         const tipo = tipoAvatar(caso);
-        const nome = tipo === "PF" ? nomePessoa(caso) : "";
-        const letras = nome && iniciais(nome);
+        const nome = ["PF", "PJ"].includes(tipo) ? nomePessoa(caso) : "";
+        const letras = nome && iniciais(nome, tipo);
         return `<span class="casoAvatar" data-tipo="${tipo}"${letras ? " data-iniciais" : ""}>
             <span aria-hidden="true">${letras ? esc(letras) : desenhoAvatar(tipo)}</span>${caso.situacao === "novidade" ? pontoNovo : ""}</span>`;
     }

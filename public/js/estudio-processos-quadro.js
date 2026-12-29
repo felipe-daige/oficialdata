@@ -58,7 +58,7 @@ function groupTitle(group) {
 }
 function boardMark(group) {
     if (group.unnamed) return courtMark(group.first);
-    return avatar(group.personType) || `<span class="ico">${i("map")}</span>`;
+    return avatar(group.personType, group.label) || `<span class="ico">${i("map")}</span>`;
 }
 
 function boardChoice(group, index, selected) {

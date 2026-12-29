@@ -107,11 +107,11 @@ window.estudioAcervo = function ({
                 ),
             )
             .join("")}</div>`;
+    const semNome = (p) => !p.nome?.trim() || compactDocument(p.nome.trim()) === p.documento;
     const avatar = (p) =>
-        identidadeEstudio.avatar(identidadeEstudio.tipo(p.tipo_pessoa, p.documento));
+        identidadeEstudio.letras(semNome(p) ? "" : p.nome, identidadeEstudio.tipo(p.tipo_pessoa, p.documento));
     const personName = (p) => {
-        const nome = p.nome?.trim();
-        if (nome && compactDocument(nome) !== p.documento) return nomeEstudio(nome, p.documento || p.tipo_pessoa);
+        if (!semNome(p)) return nomeEstudio(p.nome.trim(), p.documento || p.tipo_pessoa);
         return p.documento.length === 11 ? "Nome não informado" : "Razão social não informada";
     };
     const personLabel = (p) => (p.documento.length === 11 ? "CPF " : "CNPJ ") + fmt(p.documento);

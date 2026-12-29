@@ -472,7 +472,7 @@ const options = (list, value) =>
 const select = (name, list, value, code = "", title = "") =>
     `<select name="${name}" aria-label="${esc(title || name)}" ${code ? `onchange="${esc(code)}"` : ""}>${options(list, value)}</select>`;
 const label = (text, element) => `<label>${text}${element}</label>`;
-const avatar = (type) => identidadeEstudio.avatar(type, "person");
+const avatar = (type, nome = "") => identidadeEstudio.tipo(type) ? identidadeEstudio.letras(nome, type) : "";
 const countLabel = (n) => `<span class="num">${n}</span>`;
 const statusChip = (c) =>
     chip(status(c), c.state === "on" ? "teal" : c.state === "paused" ? "amber" : "neutral");
@@ -690,7 +690,7 @@ function updateBar() {
         back: detail ? { label: previous && previous.key !== "home" ? viewLabel(previous) : "Processos", run: back } : parent,
         pageTitle: !main.querySelector("h1"),
         actions: view.key === "search" ? "" :
-            `<button type="button" class="odBotao principal" aria-label="Buscar Processos" title="Buscar Processos" onclick="openSearch()">${i("busca")}<span class="studioSearchLabel">Buscar<span class="studioWide"> processos</span></span></button>`,
+            `<button type="button" class="odBotao principal" aria-label="Buscar Processos" title="Buscar Processos" onclick="openSearch()">${i("busca")}<span class="studioSearchLabel">Buscar<span class="studioWide"> Processos</span></span></button>`,
     });
     sections.innerHTML = Object.entries(tabs).map(([chave, icone]) => `<button type="button" class="odAba"
         ${active === chave ? 'aria-current="page"' : ""} onclick="visit('${chave}')">
@@ -1156,7 +1156,7 @@ function compromissoHtml(t) {
     const origem = "Ato de Origem" + (t.event == null ? "" : ", " + records[t.event].title);
     return `<div class="stack gap8">${chip(quando, kindColor[t.kind], kindIcon[t.kind])}<h2 class="large wraptext">${esc(t.title)}</h2><p>${esc(`${cap(dayOf(t.date))}, ${fullDate(t.date)} às ${t.time}`)}</p></div>
  <div class="inset stack gap8"><div class="between"><b>${esc(c.caption)}</b>${btn("Abrir Trilha", `showCase(${t.ci})`, "textBtn", "timeline")}</div><small>${esc(c.cnj)}</small>${t.ref ? btn(esc(origem), `openTaskEvent(${id})`, "textBtn", "doc") : ""}</div>
- <div class="flex">${avatar("PF")}<div><small>Responsável</small>${esc(people[t.owner])}</div></div>
+ <div class="flex">${avatar("PF", people[t.owner])}<div><small>Responsável</small>${esc(people[t.owner])}</div></div>
  ${t.details ? `<p class="pre">${esc(t.details)}</p>` : ""}
  <footer>${btn("Editar ou Remarcar", `editTask(${id})`, "secondary", "edit")}${btn(t.done ? "Reabrir" : "Concluir", `completeTask(${id})`, "grande bp", t.done ? "undo" : "check")}</footer>`;
 }
@@ -1356,7 +1356,7 @@ function focusCard(espera = false) {
               : "Próximo compromisso, " + relative(t.date).toLowerCase();
     return `<section class="focusTask">${agendaArtwork()}<div class="stack"><div class="priority">${i("clock")}${hint}${t.time ? " às " + t.time : ""}</div>
  <div><h2>${esc(t.title)}</h2><p>${esc(c.caption)}, ${esc(c.court)}, ${esc(c.type)}</p></div>
- <div class="flex">${btn(deadline ? "Revisar prazo" : "Ver compromisso", `taskCard(${t.id})`, "onNavy")}${btn("Abrir Trilha " + i("outward"), `showCase(${c.id})`, "bareNavy")}</div></div></section>`;
+ <div class="flex">${btn(deadline ? "Revisar Prazo" : "Ver Compromisso", `taskCard(${t.id})`, "onNavy")}${btn("Abrir Trilha " + i("outward"), `showCase(${c.id})`, "bareNavy")}</div></div></section>`;
 }
 function eventIcon(e) {
     if (e.title.includes("Audiência")) return ico("calendar");

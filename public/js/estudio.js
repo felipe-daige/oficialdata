@@ -457,7 +457,9 @@
     function nodeAvatar(n, classe = "nodeAvatar") {
         // O grafo também atribui PF a sementes como placas sem titular conhecido.
         if (n.raiz_provisoria || n.tipo_informacao || n.estado === "bem" || n.estado === "processo") return "";
-        return identidadeEstudio.avatar(identidadeEstudio.tipo(n.tipo_pessoa, n.documento), classe);
+        const tipo = identidadeEstudio.tipo(n.tipo_pessoa, n.documento);
+        const semNome = !n.rotulo || FichaMascaras.normalizarDocumento(n.rotulo) === n.documento;
+        return tipo && identidadeEstudio.letras(semNome ? "" : n.rotulo, tipo, classe);
     }
     const nodeIcon = (n) => nodeAvatar(n) || `<span class="ico">${icon(kind(n))}</span>`;
     function nodeDocument(n) {

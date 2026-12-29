@@ -154,7 +154,7 @@ try {
             // O avatar não encosta no nome, e o selo cabe na linha do nome.
             assert.ok(await g.locator(".odLinha").evaluateAll(els => els.every(el => {
                 const caixa = c => el.querySelector(c).getBoundingClientRect();
-                return caixa(".odLinhaRotulo").left - caixa(".avatar").right >= 7
+                return caixa(".odLinhaRotulo").left - caixa(".odAvatar").right >= 7
                     && caixa(".odLinhaMeta").height <= 28 && caixa(".odLinhaMeta").top >= el.getBoundingClientRect().top;
             })));
             assert.ok(page.url().endsWith("#pessoas"));

@@ -2482,7 +2482,7 @@ button.peek:hover,
   font-variant-numeric: tabular-nums;
   letter-spacing: -.015em;
 }
-#target .target:has(.avatar) small {
+#target .target:has(.odAvatar) small {
   overflow: visible;
   text-overflow: clip;
 }

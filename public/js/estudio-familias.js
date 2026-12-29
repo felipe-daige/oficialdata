@@ -133,7 +133,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
   const ativo = el => el.isConnected && gaveta.el.open && !gaveta.el.classList.contains("sai");
   const documento = p => (p.documento.length === 11 ? "CPF " : "CNPJ ") + fmt(p.documento);
   const nome = p => p.nome && FichaMascaras.normalizarDocumento(p.nome) !== p.documento ? nomeEstudio(p.nome, p.documento || p.tipo_pessoa) : "";
-  const avatar = p => identidadeEstudio.avatar(identidadeEstudio.tipo(null, p.documento));
+  const avatar = p => identidadeEstudio.letras(nome(p), identidadeEstudio.tipo(null, p.documento));
   const texto = t => String(t || "").replace(/\s*(?:·|—)\s*/g, ", ");
   const pessoa = (p, escolhida = false) => `${avatar(p)}<span class="pessoaDados">
     ${escolhida ? '<span class="apoio">Para</span>' : ""}<b>${esc(nome(p) || documento(p))}</b>${nome(p) ? `<span class="apoio">${esc(documento(p))}</span>` : ""}</span>`;
