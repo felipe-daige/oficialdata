@@ -18,7 +18,7 @@ const html = componentes(`<!doctype html>
     <button id="clearFilters" hidden>Limpar</button><span id="matches"></span>
 </div>
 <div class="entry"><button data-open="assinatura">São Paulo</button></div>
-<div class="empty" hidden>Sem resultados</div>
+<od-vazio class="odVazio" id="monSemFichas" hidden></od-vazio><od-vazio class="odVazio" id="monSemResultado" hidden></od-vazio>
 <template data-monitoramento id="assinatura" data-titulo="Marina da Costa" data-selo="pessoa" data-apoio="529.982.247-25">
     <div class="monDados"><span data-situacao>Ativo</span></div>
     <label>Certidão para Pausar ou Retomar

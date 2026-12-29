@@ -117,7 +117,7 @@ window.estudioCasos = function ({
             return `<div class="casoAchado"><span class="casoAchadoIcone" aria-hidden="true">${icon("minus")}</span>
                 <div class="casoAchadoTexto"><span>Último Achado</span><b>Nenhum achado</b></div></div>`;
         }
-        const valor = esc(texto(dado.valor)).replace(/R\$ (?=\d)/g, "R$\u00a0");
+        const valor = esc(moedaEstudio.semQuebra(texto(dado.valor)));
         return `<div class="casoAchado"><span class="casoAchadoIcone" aria-hidden="true">${iconeAchado(caso, dado, tipo)}</span>
             <div class="casoAchadoTexto"><span>${rotulo(dado.rotulo)}</span><b title="${valor}">${valor}</b>
             <time datetime="${esc(dado.data)}" title="${day(dado.data)}">${quando(dado.data)}</time></div></div>`;
@@ -284,6 +284,7 @@ window.estudioCasos = function ({
     function esqueleto() {
         fecharDica();
         for (const contador of tela.querySelectorAll("[data-filtro]:not([hidden]) span")) contador.innerHTML = barra(12);
+        if (!ultimaQuantidade) return vazioEstudio.espera(true, true);
         const texto = (...larguras) => `<div class="es-texto">${larguras.map(l => barra(l)).join("")}</div>`;
         return tabela(repetir(ultimaQuantidade, i => `<tr aria-hidden="true">
             <th>${linhaEsqueleto(caixa(40, 40, 10) + texto(i % 2 ? "76%" : "92%", "66%"), "casoIdentidade")}</th>
@@ -355,8 +356,10 @@ window.estudioCasos = function ({
         const semCasos = contagens?.todos === 0 && !contagens.arquivados && !busca && filtro === "todos";
         if (semCasos) $("#results").innerHTML = primeiroCaso();
         else if (casos.length) $("#results").innerHTML = tabela(casos.map(linha).join("")) + rodape(paginacaoEstudio(pagina, paginas));
-        else $("#results").innerHTML = `<div class="casosVazio">Nenhum caso neste filtro.
-            <button class="link" data-limpar>Limpar Filtros</button></div>`;
+        else $("#results").innerHTML = vazioEstudio({
+            icone: "busca", titulo: "Nenhum Caso Neste Filtro", frase: "Escolha outra situação ou veja todos.", cartao: true,
+            botao: '<button type="button" class="odBotao" data-limpar>Limpar Filtros</button>',
+        });
         novidades.clear();
         mostrarAviso();
         for (const lote of lotes.values()) atualizarLinhas(lote);
@@ -380,8 +383,10 @@ window.estudioCasos = function ({
             },
             erro(erro) {
                 for (const contador of tela.querySelectorAll("[data-filtro] span")) contador.replaceChildren();
-                bloco.innerHTML = `<div class="casosVazio" role="alert">${esc(erro.message)}
-                    <button class="link" data-recarregar>Tentar Novamente</button></div>`;
+                bloco.innerHTML = vazioEstudio({
+                    icone: "falha", titulo: "Não Foi Possível Carregar", frase: erro.message, cartao: true,
+                    botao: '<button type="button" class="odBotao principal" data-recarregar>Tentar de Novo</button>',
+                });
             },
         });
     }
@@ -393,10 +398,10 @@ window.estudioCasos = function ({
             await api("/caso/" + id, { arquivado }, "PATCH");
         } catch (erro) {
             if (botao) botao.disabled = false;
-            return toast(erro.message);
+            return toast(erro.message, { estado: "falhou" });
         }
         if (!tela) return;
-        if (!desfazendo) toast(arquivado ? "Caso arquivado" : "Caso desarquivado", () => arquivar(id, !arquivado, null, true));
+        if (!desfazendo) toast(arquivado ? "Caso arquivado" : "Caso desarquivado", { desfazer: () => arquivar(id, !arquivado, null, true) });
         return carregar();
     }
 

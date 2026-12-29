@@ -447,15 +447,6 @@
     border-radius: 50%;
     background: var(--blue);
 }
-#odstudio .casosVazio {
-    padding: 24px;
-    text-align: center;
-    border: 1px dashed var(--edge);
-    border-radius: 12px;
-    background: var(--paper);
-    color: var(--sub);
-}
-#odstudio .casosVazio button { display: block; margin: 8px auto 0; color: var(--blue); font-weight: 600; }
 
 @container (max-width: 1180px) {
     #odstudio .listaCasos { --espaco-caso: 8px; }

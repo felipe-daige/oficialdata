@@ -52,7 +52,7 @@ const relative = (s) =>
             ? "Amanhã"
             : short(s) + (s.slice(0, 4) !== TODAY.slice(0, 4) ? " " + s.slice(0, 4) : "");
 const cash = (n) =>
-    n == null ? "Não informado" : Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    n == null ? "Não informado" : moedaEstudio.formatarReais(n);
 const norm = (s) =>
     String(s)
         .normalize("NFD")
@@ -205,11 +205,7 @@ function showError(message) {
         error.textContent = message;
         error.scrollIntoView({ block: "nearest" });
     } else {
-        const target = $("#toast");
-        clearTimeout(toastTimer);
-        target.textContent = message;
-        target.hidden = false;
-        toastTimer = setTimeout(hideToast, 6500);
+        toast(message, { estado: "falhou" });
     }
 }
 const pending = new Set(), reads = new Map(), recentPages = new Map();
@@ -513,19 +509,12 @@ const menuBar = (items, active, code) =>
 const abas = (items, active, code, rotulo, cls = "") =>
     `<div class="odAbas${cls && " " + cls}" role="group" aria-label="${rotulo}">${items.map(([v, t]) =>
         `<button type="button" class="odAba" aria-pressed="${active === v}" onclick="${esc(code(v))}">${t}</button>`).join("")}</div>`;
-let toastTimer;
-function toast(text, undo = "") {
-    clearTimeout(toastTimer);
-    const el = $("#toast");
-    el.innerHTML =
-        i("check") +
-        `<span>${esc(text)}</span>` +
-        (undo ? btn("Desfazer", undo + ";hideToast()", "undo") : "");
-    el.hidden = false;
-    toastTimer = setTimeout(hideToast, undo ? 6800 : 3000);
-}
+const toast = window.avisoEstudio;
 function hideToast() {
-    $("#toast").hidden = true;
+    const aviso = $("#toast");
+    if (aviso.dataset.estado !== "feito") return;
+    if (aviso.matches(":popover-open")) aviso.hidePopover();
+    aviso.hidden = true;
 }
 // O formulário continua no corpo rolável. O botão do pé usa o vínculo nativo
 // com o formulário, inclusive para Enter, validação e campos obrigatórios.
@@ -629,6 +618,7 @@ async function copyText(value) {
         toast("Número copiado");
     } catch {
         window.EstudioAlvos.abrir({ tipo: "processo", valor: value, copiar: true });
+        toast("Não Foi Possível Copiar", { estado: "falhou" });
     }
 }
 const pages = {
@@ -1062,7 +1052,7 @@ async function completeTask(id, undo = false) {
     if (!(await api(pathOf(t.ci, "compromissos/" + id), { concluido: done }, "PATCH"))) return;
     t.done = done;
     refresh();
-    toast(t.done ? "Compromisso concluído" : "Compromisso reaberto", undo ? "" : `completeTask(${id},true)`);
+    toast(t.done ? "Compromisso concluído" : "Compromisso reaberto", { desfazer: undo ? undefined : () => completeTask(id, true) });
 }
 async function moveTask(id, d, undo = false) {
     const t = taskBy(id);
@@ -1071,7 +1061,7 @@ async function moveTask(id, d, undo = false) {
     if (!(await api(pathOf(t.ci, "compromissos/" + id), { data: d }, "PATCH"))) return;
     t.date = d;
     changeDay(d);
-    toast("Compromisso remarcado", undo ? "" : `moveTask(${id},'${prev}',true)`);
+    toast("Compromisso remarcado", { desfazer: undo ? undefined : () => moveTask(id, prev, true) });
 }
 async function saveTask(form, id, event) {
     const f = formData(form),
@@ -1111,8 +1101,8 @@ async function saveTask(form, id, event) {
             pageAgenda: 0,
         });
     refresh();
-    toast((t ? "Atualizado" : "Agendado") + ", " + short(values.date) + " às " + values.time);
-    $("#toast").innerHTML += btn("Ver", `taskCard(${result.id})`, "undo");
+    toast((t ? "Atualizado" : "Agendado") + ", " + short(values.date) + " às " + values.time,
+        { acao: { rotulo: "Ver", executar: () => taskCard(result.id) } });
 }
 const tituloOrigem = (t) => t.kind === 0 ? "Início de Prazo" : "Audiência";
 const tituloCompromisso = (t) => t.auto ? tituloOrigem(t) : categories[t.kind];

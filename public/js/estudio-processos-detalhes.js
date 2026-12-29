@@ -15,7 +15,7 @@ async function setRead(id, value, quiet = false) {
     if (!(await flag(e.ci, { ato: e.ref, lido: value }))) return false;
     aplicarLido(e, value);
     refresh();
-    if (!quiet) toast(value ? "Marcada como lida" : "Marcada como não lida", `setRead(${id},${!value},true)`);
+    if (!quiet) toast(value ? "Marcada como lida" : "Marcada como não lida", { desfazer: () => setRead(id, !value, true) });
     return true;
 }
 function markRead(id, flip = false) {

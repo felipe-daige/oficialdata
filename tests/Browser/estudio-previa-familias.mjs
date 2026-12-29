@@ -5,10 +5,15 @@ import vm from "node:vm";
 import { assetsConsultas } from "./estudio-componentes.mjs";
 
 // Um mapa só de fonte do catálogo para tela de família: a Prévia e o pedido do catálogo leem dele.
-const window = {};
+const contexto = vm.createContext({});
+const window = vm.runInContext("globalThis", contexto);
+window.window = window;
 const familias = assetsConsultas().match(/data-familias="([^"]*)"/)[1].replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n));
 const document = { getElementById: () => ({ dataset: { familias } }) };
-vm.runInNewContext(readFileSync("public/js/estudio-familias.js", "utf8"), { window, globalThis: window, document });
+window.document = document;
+for (const arquivo of ["estudio-identidade", "estudio-familias"]) {
+    vm.runInContext(readFileSync("public/js/" + arquivo + ".js", "utf8"), contexto);
+}
 const f = window.estudioFamilias({});
 
 const casos = [

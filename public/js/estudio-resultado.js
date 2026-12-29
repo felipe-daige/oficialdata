@@ -32,7 +32,7 @@
       ini, simbolo: ini ? undefined : p.pj ? "empresa" : p.documento ? "pessoa" : "doc", documento: p.nome ? documento(p) : "" };
   }
 
-  const reais = n => (n / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const { formatarCentavos } = moedaEstudio;
   const frases = new Intl.ListFormat("pt-BR");
   const plural = (n, um, muitos) => numero(n) + " " + (n === 1 ? um : muitos);
   const comprovanteValido = /^\/app\/consulta\/resultado\/\d+\/comprovante\/[\w-]+(?:(?::|%3A)[A-Z]{2})?$/;
@@ -384,7 +384,7 @@
       if (andamento) texto.push(andamento + " em andamento");
       if (fora) texto.push(fora + " fora do ar");
       if (semEmissao) texto.push(semEmissao + " sem emissão");
-      if (devolvido > 0) texto.push(reais(devolvido) + " devolvidos no lote");
+      if (devolvido > 0) texto.push(formatarCentavos(devolvido) + " devolvidos no lote");
       return { texto: texto.join(", "), respondidas: proporcao(respondidas), andamento: proporcao(andamento),
         faltou: proporcao(fora + semEmissao), prontas: respondidas, completo: total > 0 && respondidas === total };
     }
@@ -401,7 +401,7 @@
         oculta: !b.buscou && !b.quantidade };
       // Uma fonte de dívida sem resposta deixa o valor aberto: o apoio diz quantas faltam.
       const faltam = d.respondeu && d.sem_resposta ? plural(d.sem_resposta, "Fonte Sem Resposta", "Fontes Sem Resposta") : null;
-      const dividas = { valor: Number.isFinite(d.centavos) ? reais(d.centavos)
+      const dividas = { valor: Number.isFinite(d.centavos) ? formatarCentavos(d.centavos)
         : d.quantidade ? plural(d.quantidade, "Registro", "Registros") : faixa(d, faltam ? "Nenhuma Até Agora" : "Nenhuma"),
         centavos: d.centavos ?? undefined, tom: d.quantidade ? "restricao" : "neutro",
         apoio: frases.format([...(d.origens || []), ...(faltam ? [faltam] : [])]),
@@ -442,7 +442,7 @@
         linha.style.setProperty("--rp-atraso", 50 * i + "ms");
         linha.classList.add("rpCascata");
       }
-      for (const el of raiz.querySelectorAll("[data-centavos]")) contar(el, Number(el.dataset.centavos), reais);
+      for (const el of raiz.querySelectorAll("[data-centavos]")) contar(el, Number(el.dataset.centavos), formatarCentavos);
       for (const el of raiz.querySelectorAll("[data-conta]")) contar(el, Number(el.dataset.conta), n => plural(n, "Bem", "Bens"));
     }
 
@@ -627,29 +627,30 @@
         e.preventDefault();
         if (a.getAttribute("aria-busy") === "true") return;
         a.setAttribute("aria-busy", "true");
-        toast(inicio);
+        toast(inicio, { estado: "andamento", origem: a });
         try {
           const r = await fetch(a.href, { cache: "no-store", headers: { Accept: "application/json, application/pdf", "X-Requested-With": "XMLHttpRequest" } });
           if (r.status === 202) {
             const aviso = new DOMParser().parseFromString(await r.text(), "text/html").querySelector("[data-aviso-download]");
-            toast(aviso?.textContent.trim() || "O PDF está sendo montado. Ele fica em Meus Arquivos em alguns minutos.");
+            toast(aviso?.textContent.trim() || "O PDF está sendo montado. Ele fica em Meus Arquivos em alguns minutos.", { origem: a });
             return;
           }
-          if (r.status === 429) return toast(sobrecarga);
+          if (r.status === 429) return toast(sobrecarga, { estado: "falhou", origem: a, tentar: () => a.click() });
           if (r.status === 400) {
             const corpo = await r.json().catch(() => null);
-            return toast(typeof corpo?.message === "string" && corpo.message ? corpo.message : falha);
+            return toast(typeof corpo?.message === "string" && corpo.message ? corpo.message : falha, { estado: "falhou", origem: a, tentar: () => a.click() });
           }
           const tipo = r.headers.get("Content-Type") || "";
-          if (!r.ok || !(tipo.includes("application/pdf") || (zip && tipo.includes("application/zip")))) return toast(falha);
+          if (!r.ok || !(tipo.includes("application/pdf") || (zip && tipo.includes("application/zip")))) return toast(falha, { estado: "falhou", origem: a, tentar: () => a.click() });
           const salvar = Object.assign(document.createElement("a"), {
             href: URL.createObjectURL(await r.blob()),
             download: (r.headers.get("Content-Disposition") || "").match(/filename="([^"]+)"/)?.[1] || nome,
           });
           salvar.click();
+          toast(zip ? "Arquivo Pronto" : "PDF Pronto", { origem: a });
           setTimeout(() => URL.revokeObjectURL(salvar.href), 1000);
         } catch {
-          toast(falha);
+          toast(falha, { estado: "falhou", origem: a, tentar: () => a.click() });
         } finally {
           a.removeAttribute("aria-busy");
         }

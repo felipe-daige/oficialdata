@@ -10,7 +10,7 @@
         cadeado: "M4 10h16v11H4zM7 10V7a5 5 0 1 1 10 0v3",
         suporte: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M9 9a3 3 0 1 1 4 3q-1 0-1 2m0 3h.1",
     });
-    const dinheiro = valor => Number(valor).toLocaleString("pt-BR", { style:"currency", currency:"BRL" });
+    const dinheiro = moedaEstudio.formatarReais;
     async function pedir(url, method = "GET", dados) {
         const resposta = await fetch(url, {
             method, cache: "no-store",

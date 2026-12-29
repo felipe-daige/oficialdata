@@ -782,9 +782,9 @@ async function cenario(width, tema) {
     // mostra a mesma entrada de alvos e de objetivos do Início.
     await p.fill("#caseSearch", "Marina");
     await p.click("[data-filtro=concluido]");
-    const vazio = p.locator(".casosVazio");
+    const vazio = p.locator(".odVazio");
     await vazio.waitFor();
-    assert.match(await vazio.innerText(), /Nenhum caso neste filtro\./);
+    assert.match(await vazio.innerText(), /Nenhum Caso Neste Filtro/);
     assert.equal(await p.locator("#quick").count(), 0);
     await print("filtro");
     await p.getByRole("button", { name: "Limpar Filtros" }).click();
@@ -792,11 +792,19 @@ async function cenario(width, tema) {
     assert.equal(await p.inputValue("#caseSearch"), "");
     assert.equal(await p.getAttribute("[data-filtro=todos]", "aria-pressed"), "true");
 
+    const listaCasos = url => url.pathname === base + "/lista" && url.searchParams.get("modo") === "casos";
+    await p.route(listaCasos, rota => rota.fulfill({ status: 500, json: { message: "Falha simulada" } }), { times: 1 });
+    await p.reload();
+    const falha = p.locator(".odVazio[role=alert]");
+    await falha.getByRole("button", { name: "Tentar de Novo" }).click();
+    await linha(1).waitFor();
+    assert.equal(await falha.count(), 0);
+
     sim.casos = [];
     await p.reload();
     await p.locator("#quick #target").waitFor();
     assert.equal(await p.innerText(".casosInicio h2"), "Quem você quer investigar?");
-    assert.equal(await p.locator(".casosTabela, .casosVazio, #caseSearch:visible").count(), 0);
+    assert.equal(await p.locator(".casosTabela, .odVazio, #caseSearch:visible").count(), 0);
     const objetivos = () => p.locator(".goals [data-goal]").evaluateAll(els => els.map(el => el.dataset.goal));
     assert.deepEqual(await objetivos(), [...familias, "rural"]);
     await print("vazia");

@@ -164,10 +164,6 @@ body.dark .odAvatar[data-avatar] {
     border-radius: 50%;
     background: currentColor;
 }
-.empty {
-    text-align: center;
-    padding: 44px 16px;
-}
 .painelItem .modoDados .line { justify-content: flex-start; gap: 6px; }
 .painelItem .modoDados svg { width: 17px; color: var(--icone); }
 .painelItem [data-selecao]:empty { display: none; }
@@ -428,17 +424,6 @@ iframe {
     }
     .entry:hover .open {
         color: var(--blue);
-    }
-    .empty > [data-icon] {
-        color: var(--icone-bloco);
-        margin-bottom: 12px;
-    }
-    .empty svg {
-        width: 36px;
-        height: 36px;
-    }
-    .empty button {
-        margin-top: 16px;
     }
     .pagination {
         display: flex;
@@ -742,14 +727,13 @@ iframe {
         padding: 16px 18px;
         border-radius: 14px;
     }
-    .monChamada, .monVazio {
+    .monChamada {
         display: flex;
         align-items: center;
         gap: 12px;
     }
     .monChamada > div, .monAviso dl > div, .mon .open > span:last-child { min-width: 0; }
-    .monVazio { padding: 16px 18px; --c: var(--green); }
-    .monVazio .ico, .monChamada .ico { background: color-mix(in srgb, var(--c) 11%, var(--paper)); }
+    .monChamada .ico { background: color-mix(in srgb, var(--c) 11%, var(--paper)); }
     .monChamada h3 { font-size: 17px; font-weight: 660; }
     .monChamada b { font-size: 15px; font-weight: 530; }
     .monChamada :is(b, h3), .monAviso dd, .mon .open :is(b, small) {
@@ -857,8 +841,8 @@ iframe {
     @media (max-width: 760px) {
         #avisos { grid-template-columns: minmax(0, 1fr); }
         .monMudancas { margin: 16px 0; }
-        .monChamada, .monVazio { gap: 10px; }
-        .monAviso, .monVazio { padding: 14px; }
+        .monChamada { gap: 10px; }
+        .monAviso { padding: 14px; }
         .monAviso { gap: 10px; }
         .monAviso dl { padding: 9px 12px; }
         .monChamada h3 { font-size: 16px; }
@@ -1220,7 +1204,6 @@ body {
 .relValor .dado { font-variant-numeric: tabular-nums; }
 .relQuando { font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink); }
 .relPedido .relSeta { display: inline-flex; }
-.relPedidos .empty h3 { margin: 0; font-size: 16px; color: var(--sub); }
 #pedidos { scroll-margin-top: calc(var(--studio-height) + 16px); }
 @media (max-width: 1100px) {
     .relCabeca, .relPedido { grid-template-columns: 40px minmax(0, 1fr) 200px 130px 20px; }

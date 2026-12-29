@@ -6,30 +6,6 @@ const idadeConsulta = data => {
 const consultaRecente = data => idadeConsulta(data) <= 30 * 86400000;
 window.consultaRecenteEstudio = consultaRecente;
 "use strict";
-// As nove categorias, na ordem em que aparecem em todo o Estúdio, com o único desenho de cada uma.
-// O bloco e o relevo são de .odCategoria (estudio-base.css). A regra chave → categoria é do servidor.
-window.categoriasEstudio = (() => {
-  const LISTA = {
-    identidade: ["Identidade", '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M5.8 16c.6-2.4 4.8-2.4 5.4 0M14.5 10.5H18M14.5 14H18"/><circle class="pingo" cx="8.5" cy="10.2" r="2"/>'],
-    localizar: ["Contatos", '<path d="M12 21c-4.7-4.6-7-7.7-7-11a7 7 0 0 1 14 0c0 3.3-2.3 6.4-7 11Z"/><circle class="pingo" cx="12" cy="10" r="2.4"/>'],
-    vinculos: ["Vínculos", '<path d="M10.6 8.2 7 15.4M13.4 8.2l3.6 7.2M8.5 18h7"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><circle class="pingo" cx="12" cy="5.6" r="2.6"/>'],
-    bens: ["Bens", '<path d="m3.5 11.5 8.5-7.5 8.5 7.5M5.5 10v10h13V10"/><path class="pingo" d="M9.7 20v-4.2a2.3 2.3 0 0 1 4.6 0V20Z"/>'],
-    dividas: ["Dívidas e Protestos", '<rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M6.5 12h.01M17.5 12h.01"/><circle class="pingo" cx="12" cy="12" r="2.5"/>'],
-    credito: ["Crédito e Renda", '<path d="M4 17.5a8.5 8.5 0 1 1 16 0M13.3 14.3 16 10.5"/><circle class="pingo" cx="12" cy="16.2" r="2.4"/>'],
-    processos: ["Processos", '<path d="M12 7.5V20M8 20h8M5 9.5h14M5 9.5 2.5 15h5ZM19 9.5 16.5 15h5Z"/><circle class="pingo" cx="12" cy="5" r="2.3"/>'],
-    certidoes: ["Certidões", '<path d="M11 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v3M14 3v5h5M8.5 12h4M8.5 16h2"/><circle class="pingo" cx="16.8" cy="17" r="3"/>'],
-    integridade: ["Integridade", '<path d="m12 3 8 3v6c0 4.8-3.3 7.5-8 9-4.7-1.5-8-4.2-8-9V6ZM12 11.6v4.6"/><circle class="pingo" cx="12" cy="8.5" r="1.35"/>'],
-  };
-  let mapa;
-  function daFonte(chave) {
-    try { mapa ||= JSON.parse(document.getElementById("consultasAssets").dataset.categorias); } catch { mapa = {}; }
-    if (Object.hasOwn(mapa, chave)) return mapa[chave];
-    const familia = window.familiasEstudio.daFonte(chave);
-    return Object.hasOwn(LISTA, familia) ? familia : "certidoes";
-  }
-  const icone = chave => `<span class="odCategoria" aria-hidden="true"><svg class="odCategoriaTraco" viewBox="0 0 24 24">${LISTA[chave][1]}</svg></span>`;
-  return { ordem: Object.keys(LISTA), titulo: chave => LISTA[chave][0], icone, daFonte };
-})();
 // Nome e desenho de cada família. A regra chave → família é do servidor (FamiliaEstudio).
 window.familiasEstudio = (() => {
   // O nome da família que também é categoria vem de categoriasEstudio.
@@ -602,7 +578,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       const valor = f.valor == null ? null : Math.round(f.valor * 100);
       const [{ preco, coberta }] = window.estimarCotaConsultas([{ alvo: 0, valor, cota: f.cota }]).linhas;
       const rotulo = preco == null ? "A Cotar" : coberta ? "Na Cota" : preco === 0 ? "Grátis" :
-        (f.minimo ? "A Partir de " : "") + (preco / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+        (f.minimo ? "A Partir de " : "") + moedaEstudio.formatarCentavos(preco);
       return { fonte: f.chave, preco, rotulo };
     });
     return opcoes.sort((a, b) => (a.preco ?? Infinity) - (b.preco ?? Infinity))[0];

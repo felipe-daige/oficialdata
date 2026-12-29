@@ -410,7 +410,7 @@ try {
                 contagens: { todas: 1, PF: 1, PJ: 0, novidades: 0 } } });
             await start();
             updates[0].resolve(done(false));
-            await page.getByText("As pessoas que você investigar aparecem aqui.").waitFor();
+            await page.getByText("Nenhuma Pessoa Ainda", { exact: true }).waitFor();
             assert.equal(await page.locator("#pessoasContagem").innerText(), "1 Pessoa");
             const exemplo = page.getByRole("button", { name: "Ver Exemplo", exact: true });
             assert.ok(await exemplo.isVisible());
