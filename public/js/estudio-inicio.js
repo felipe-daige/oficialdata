@@ -200,7 +200,7 @@ window.estudioInicio = (() => {
         return aguardar(area.querySelector(".inicioCorpo"), api("/inicio"), {
             nome: "Início",
             desenhar() {
-                const linhas = repetir(3, () => vazia(`${caixa(32, 32, 10)}<span class="inicioTexto">${barra("62%")}${barra("44%")}</span>${barra(72)}`, "inicioLinha"));
+                const linhas = repetir(3, () => vazia(`${caixa(40, 40, 10)}<span class="inicioTexto">${barra("62%")}${barra("44%")}</span>${barra(72)}`, "inicioLinha"));
                 casos.innerHTML = mudou.innerHTML = linhas;
                 for (const selo of area.querySelectorAll("[data-selo]"))
                     if (!LIVRES.includes(selo.dataset.selo)) selo.innerHTML = caixa(112, 28, 999);
@@ -210,7 +210,7 @@ window.estudioInicio = (() => {
                 for (const selo of area.querySelectorAll("[data-selo]")) if (!LIVRES.includes(selo.dataset.selo)) selo.innerHTML = "";
                 // O aviso ocupa o lugar das duas listas, também no celular.
                 $(".inicioListas").innerHTML = `<div class="inicioErro" role="alert"><span>${esc(e.message)}</span>
-                    <button type="button" data-act="retry" class="odLink">Tentar Novamente</button></div>`;
+                    <button type="button" data-act="retry" class="odLink">Tentar de Novo</button></div>`;
             },
         });
     }

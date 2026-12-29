@@ -133,7 +133,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
   const ativo = el => el.isConnected && gaveta.el.open && !gaveta.el.classList.contains("sai");
   const documento = p => (p.documento.length === 11 ? "CPF " : "CNPJ ") + fmt(p.documento);
   const nome = p => p.nome && FichaMascaras.normalizarDocumento(p.nome) !== p.documento ? nomeEstudio(p.nome, p.documento || p.tipo_pessoa) : "";
-  const avatar = p => identidadeEstudio.avatar(identidadeEstudio.tipo(null, p.documento));
+  const avatar = p => identidadeEstudio.letras(nome(p), identidadeEstudio.tipo(null, p.documento));
   const texto = t => String(t || "").replace(/\s*(?:·|—)\s*/g, ", ");
   const pessoa = (p, escolhida = false) => `${avatar(p)}<span class="pessoaDados">
     ${escolhida ? '<span class="apoio">Para</span>' : ""}<b>${esc(nome(p) || documento(p))}</b>${nome(p) ? `<span class="apoio">${esc(documento(p))}</span>` : ""}</span>`;
@@ -157,7 +157,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     if (!item || item.ate <= Date.now()) {
       item = { ate: Date.now() + VALIDADE, promessa: ler() };
       guardadas.set(chave, item);
-      // Uma falha não fica guardada. Tentar Novamente lê de novo.
+      // Uma falha não fica guardada. Tentar de Novo lê de novo.
       item.promessa.catch(() => { if (guardadas.get(chave) === item) guardadas.delete(chave); });
     }
     // Cada gaveta recebe a sua cópia.

@@ -6,37 +6,31 @@
 
     // Tom pelo DESFECHO, não pela família do código: sucesso verde, recusa da origem sobre o alvo
     // âmbar (não é defeito nosso), falha nossa/transitória vermelha.
-    $_tom = function (?string $status): array {
-        return match ($status) {
-            'sucesso' => ['#047857', '#ecfdf5'],
-            'nao_encontrado', 'indeterminado', 'sem_emissao' => ['#1d4ed8', '#eff6ff'],
-            // A chamada deu certo, mas nem todas as partes (TRFs) emitiram — ver `partes` na linha.
-            'parcial' => ['#b45309', '#fffbeb'],
-            'em_emissao', 'em_orcamento' => ['var(--ui-tint-amber-text)', 'var(--ui-tint-amber-bg)'],
-            'cancelado' => ['#1d4ed8', '#eff6ff'],
-            'erro_participante' => ['#b45309', '#fffbeb'],
-            'retry' => ['#b45309', '#fffbeb'],
-            'fatal' => ['#dc2626', '#fef2f2'],
-            default => ['#6b7280', '#f9fafb'],
-        };
+    // Estado do selo único por desfecho.
+    $_estado = fn (?string $status): string => match ($status) {
+        'sucesso', 'nao_encontrado' => 'ok',
+        // A chamada deu certo, mas nem todas as partes (TRFs) emitiram: ver `partes` na linha.
+        'parcial', 'erro_participante', 'retry' => 'at',
+        'em_emissao', 'em_orcamento' => 'vai',
+        'fatal' => 'rs',
+        default => 'nao',
     };
     $_rotulo = [
         'em_emissao' => 'Aguardando Emissão',
         // Cadeia dominial antes da emissão: orçamento do cartório, aprovação ou pagamento (detalhe na linha).
         'em_orcamento' => 'Em Orçamento',
-        'cancelado' => 'cancelado',
-        'sucesso' => 'sucesso',
-        'nao_encontrado' => 'nada consta',
-        'indeterminado' => 'indeterminado',
+        'cancelado' => 'Cancelado',
+        'sucesso' => 'Entregue',
+        'nao_encontrado' => 'Nada Consta',
+        'indeterminado' => 'Indeterminado',
         // A origem respondeu, não havia o que emitir, e o valor voltou ao cliente.
-        'sem_emissao' => 'sem emissão, estornado',
-        'parcial' => 'parcial',
-        // Fonte que não vale para o tipo do alvo (ex.: mandado de prisão para CNPJ). Sem rótulo, o
-        // selo saía com a chave crua "nao_aplicavel".
-        'nao_aplicavel' => 'não se aplica',
-        'erro_participante' => 'recusa da origem',
-        'retry' => 'falha temporária',
-        'fatal' => 'falha permanente',
+        'sem_emissao' => 'Sem Emissão, Estornado',
+        'parcial' => 'Parcial',
+        // Fonte que não vale para o tipo do alvo (ex.: mandado de prisão para CNPJ).
+        'nao_aplicavel' => 'Não se Aplica',
+        'erro_participante' => 'Recusa da Origem',
+        'retry' => 'Falha Temporária',
+        'fatal' => 'Falha Permanente',
     ];
 
     // A listagem mantém um grupo fechado por consulta em qualquer tamanho de tela.

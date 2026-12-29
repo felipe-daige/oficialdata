@@ -2,11 +2,10 @@
     use App\Models\ConsultaPendencia;
     use App\Support\Dinheiro;
 
-    $corStatus = [
-        ConsultaPendencia::STATUS_AGUARDANDO => '#b45309',
-        ConsultaPendencia::STATUS_ENTREGUE => '#047857',
-        ConsultaPendencia::STATUS_ESTORNADA => '#b91c1c',
-        ConsultaPendencia::STATUS_CANCELADA => '#6b7280',
+    $estadoSelo = [
+        ConsultaPendencia::STATUS_AGUARDANDO => 'vai',
+        ConsultaPendencia::STATUS_ENTREGUE => 'ok',
+        ConsultaPendencia::STATUS_ESTORNADA => 'rs',
     ];
     $nomeFonte = fn (string $f) => config("consultas.fonte_nome.{$f}", $f);
     $totalGeral = (int) $contagemStatus->sum();
@@ -60,7 +59,6 @@
         .pf-item .pf-rotulo[data-so-mobile] { display: none; }
     }
 
-    .pf-selo { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 4px; color: #fff; font-size: 14px; font-weight: 600; white-space: nowrap; }
     .pf-barra { display: flex; gap: 3px; margin-top: 6px; max-width: 8rem; }
     .pf-barra i { flex: 1; height: 4px; border-radius: 2px; background: var(--ui-surface-strong); }
     .pf-barra i[data-on] { background: #b45309; }
@@ -198,9 +196,7 @@
                             </div>
 
                             <div class="pf-status">
-                                <span class="pf-selo" style="background-color: {{ $corStatus[$p->status] ?? '#6b7280' }}">
-                                    {{ $statusLabels[$p->status] ?? $p->status }}
-                                </span>
+                                <x-estudio.selo admin :estado="$estadoSelo[$p->status] ?? 'nao'" :texto="$statusLabels[$p->status] ?? $p->status" />
                             </div>
 
                             @if($aberta)

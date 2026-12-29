@@ -294,8 +294,8 @@ button.smallBtn {
     margin: 0 auto;
     padding: 30px clamp(24px, 3.2vw, 52px) 55px;
 }
+.pageTitle > .flex { margin-left: auto; }
 .pageTitle p {
-    margin-top: 6px;
     color: var(--sub);
 }
 .surface {
@@ -323,22 +323,6 @@ button.smallBtn {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 14px;
-}
-.empt {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 12px;
-    padding: 34px 20px;
-    color: var(--sub);
-    text-align: center;
-}
-.empt > svg {
-    color: var(--icone-bloco);
-    width: 26px;
-    height: 26px;
-    stroke-width: 1.45;
 }
 .chip,
 .num,

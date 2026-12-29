@@ -151,9 +151,9 @@ final class ListaCasosEstudio
                 'achados' => $achados,
                 'completar' => ! isset($raiz['andamento']) && ($fontes->isEmpty() || ($achados[0]['texto'] ?? null) === 'Só o Cadastro'),
                 'receita' => is_string($raiz['receita'] ?? null) ? $raiz['receita'] : null,
-                'certidoes' => $certidoes->isEmpty() ? null : ($certidoes->contains(self::pendente(...)) ? 'Com Pendência' : 'Em Dia'),
+                'certidoes' => $certidoes->isEmpty() ? null : ($certidoes->contains(SeloResultado::pendente(...)) ? 'Com Pendência' : 'Em Dia'),
                 'processos' => match ($processos) {
-                    false => null, 0 => 'Nenhum', null => 'Encontrados', default => self::contagem($processos, 'Processo'),
+                    false => null, 0 => 'Nenhum', null => 'Encontrados', 1 => '1 Processo', default => $processos.' Processos',
                 },
                 'atualizada' => $fontes->first()['data'] ?? null,
             ];
@@ -174,46 +174,30 @@ final class ListaCasosEstudio
             if ($familia === 'processos') {
                 $n = self::processos($fontes);
                 if ($n !== 0) {
-                    $achados->push(['texto' => $n === null ? 'Processos Encontrados' : self::contagem($n, 'Processo'), 'icone' => 'processo', 'alerta' => false]);
+                    $achados[] = SeloResultado::contar('achou', $n, 'balanca', 'Processo', sem: 'Processos Encontrados');
                 }
 
                 continue;
             }
             foreach ($fontes->where('achou', true) as $fonte) {
-                $chave = $fonte['chave'];
-                $n = is_numeric($fonte['total'] ?? null) && $fonte['total'] > 0 ? (int) $fonte['total'] : null;
-                $grupo = $familia === 'rural' ? 'rural' : $chave;
-                if ($achados->contains('grupo', $grupo)) {
-                    continue;
-                }
-                $achados->push(['grupo' => $grupo, 'chave' => $chave, 'texto' => match (true) {
-                    $chave === 'protestos' => self::contagem($n, 'Protesto'),
-                    $chave === 'cadastro' => self::contagem($n, 'Sócio', sem: 'Quadro de Sócios'),
-                    $chave === 'participacao_societaria' => self::contagem($n, 'Empresa', sem: 'Participação Societária'),
-                    $chave === 'pesquisa_previa_bens' => self::contagem($n, 'Imóvel', 'Imóveis', 'Indício de Imóvel'),
-                    $familia === 'rural' => self::contagem($n, 'Imóvel Rural', 'Imóveis Rurais'),
-                    $chave === 'falencias' => 'Falência',
-                    str_contains($chave, 'cadin') => 'No Cadin',
-                    $familia === 'dividas' => isset($fonte['valor']) ? self::reais($fonte['valor']).' em Dívida Ativa' : 'Dívida Ativa',
-                    default => Str::limit(NomeFonte::de($chave), 30),
-                }, 'alerta' => $familia === 'dividas'
-                    || (bool) preg_match('/^(ibama|ceis|cnep|cepim|ceaf|cnj_improbidade|trabalho_escravo|mte_|ofac|onu_|icij)/', $chave)]);
+                $grupo = $familia === 'rural' ? 'rural' : $fonte['chave'];
+                $achados[$grupo] ??= SeloResultado::daFonte($fonte);
             }
         }
         $certidoes = $familias->get('certidoes', collect());
         if ($certidoes->isNotEmpty()) {
-            $pendente = $certidoes->contains(self::pendente(...));
-            $achados->push(['texto' => $pendente ? 'Certidão com Pendência' : 'Certidões em Dia', 'icone' => 'certificate', 'alerta' => $pendente]);
+            $achados[] = $certidoes->contains(SeloResultado::pendente(...))
+                ? SeloResultado::montar('at', 'Certidão com Pendência', 'olho') : SeloResultado::montar('ok', 'Certidões em Dia', 'check');
         }
         $chaves = $familias->collapse()->pluck('chave');
         if ($achados->isEmpty() && $chaves->isNotEmpty() && $chaves->diff(['cadastro', ...$identidade])->isEmpty()) {
-            return [['texto' => 'Só o Cadastro', 'chave' => $chaves->first(), 'alerta' => false]];
+            return [SeloResultado::montar('achou', 'Só o Cadastro', 'pessoas')];
         }
         if ($negativas && $achados->count() < 3) {
-            $achados->push(['texto' => 'Nada Consta em '.$negativas, 'icone' => 'check', 'alerta' => false]);
+            $achados[] = SeloResultado::montar('ok', 'Nada Consta', 'check', $negativas > 1 ? (string) $negativas : null);
         }
 
-        return $achados->sortByDesc('alerta')->take(3)->map(fn ($a) => array_diff_key($a, ['grupo' => true]))->values()->all();
+        return $achados->sortByDesc(fn ($s) => $s['estado'] === 'at')->take(3)->values()->all();
     }
 
     /** 0 quando nada consta e null quando achou sem total. A busca nacional já reúne os tribunais. */
@@ -226,30 +210,6 @@ final class ListaCasosEstudio
         $contadas = $achou->where('chave', 'busca_processual_nacional')->whenEmpty(fn () => $achou);
 
         return $contadas->every(fn ($f) => is_numeric($f['total'] ?? null)) ? max(1, (int) $contadas->sum('total')) : null;
-    }
-
-    private static function pendente(array $certidao): bool
-    {
-        return $certidao['achou'] && (bool) preg_match('/positiva(?! com efeito)|irregular/iu', (string) $certidao['resumo']);
-    }
-
-    /** O total que a fonte informou, curto para caber no cartão: R$ 850, R$ 3,3 mil, R$ 48 mil, R$ 1,4 mi. */
-    private static function reais(float $valor): string
-    {
-        [$n, $escala] = match (true) {
-            $valor >= 1e9 => [$valor / 1e9, ' bi'],
-            $valor >= 1e6 => [$valor / 1e6, ' mi'],
-            $valor >= 1e3 => [$valor / 1e3, ' mil'],
-            default => [$valor, ''],
-        };
-        $texto = number_format($n, $escala !== '' && $n < 10 ? 1 : 0, ',', '.');
-
-        return 'R$ '.preg_replace('/,0$/', '', $texto).$escala;
-    }
-
-    private static function contagem(?int $n, string $um, ?string $varios = null, ?string $sem = null): string
-    {
-        return $n === null ? ($sem ?? $um) : $n.' '.($n === 1 ? $um : ($varios ?? $um.'s'));
     }
 
     /**
@@ -382,6 +342,7 @@ final class ListaCasosEstudio
             // A chave deixa o cliente achar a família da fonte, sem repetir o mapa aqui.
             $raiz['ultimo_achado'] = $achado ? [
                 'chave' => $achado['chave'], 'rotulo' => $achado['rotulo'], 'valor' => $achado['resumo'], 'data' => $achado['data'],
+                'selo' => SeloResultado::daFonte($achado),
             ] : null;
             $raiz['fontes'] = $detalhe ? $fontes->all()
                 : $fontes->map(fn ($fonte) => array_diff_key($fonte, ['rotulo' => true, 'total' => true, 'valor' => true]))->all();

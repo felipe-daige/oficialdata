@@ -224,7 +224,7 @@ try {
     {
         const { p, erros, g } = await abrirPagina("#consulta/999");
         await g.getByText("Não foi possível abrir o resultado desta consulta.").waitFor();
-        assert.equal(await g.locator(".pe").getByRole("button", { name: "Tentar Novamente" }).count(), 1);
+        assert.equal(await g.locator(".pe").getByRole("button", { name: "Tentar de Novo" }).count(), 1);
         await p.locator(".goals").waitFor();
         await fechar(p, g);
         await p.waitForFunction(() => location.hash === "#inicio");

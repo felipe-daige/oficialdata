@@ -708,7 +708,7 @@ async function testar(width, tema) {
         // Lote inexistente ou de outra conta.
         await p.evaluate(() => window.resultadoEstudio.abrir(999));
         await g.getByText("Não foi possível abrir o resultado desta consulta.").waitFor();
-        assert.equal(await g.locator(".pe").getByRole("button", { name: "Tentar Novamente" }).count(), 1);
+        assert.equal(await g.locator(".pe").getByRole("button", { name: "Tentar de Novo" }).count(), 1);
 
         // Recusa do servidor (404, 419) não se repete para sempre: três seguidas e a gaveta para de acompanhar.
         assert.ok(JSON.stringify(lotes[1284]).includes('"Em Andamento"'));

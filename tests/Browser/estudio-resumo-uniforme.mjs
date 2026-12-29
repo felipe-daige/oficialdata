@@ -144,7 +144,7 @@ async function conferirConteudo(p, width, tema) {
     assert.ok(alinhados, "Título e detalhe da Conclusão empilhados e selo alinhado no desktop");
     assert.match(await bens.getAttribute("title"), /Só 5 estados/);
     const meta = bens.locator(".odLinhaMeta");
-    assert.deepEqual(await meta.locator(".rsmSelo").allTextContents(), width === 390 ? ["Novo", "+2"] : ["Novo", "Sem Resposta", "+1"]);
+    assert.deepEqual(await meta.locator(".rsmSelo, .odSelo").allTextContents(), width === 390 ? ["Novo", "+2"] : ["Novo", "Sem Resposta", "+1"]);
     assert.match(await meta.getByText(width === 390 ? "+2" : "+1", { exact: true }).getAttribute("title"), /Só 5 estados/);
     assert.ok(await meta.locator(".odLinhaFonte").innerText());
     await meta.locator(".rsmDataFonte").waitFor();

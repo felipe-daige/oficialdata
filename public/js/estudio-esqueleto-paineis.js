@@ -257,15 +257,13 @@
         const linhas = Math.max(1, total || 1);
         return Array.from({ length: linhas }, (_, j) => barra(j < linhas - 1 ? "94%" : ultima)).join("<br>");
     }
-    const pendente = acao => `<div class="empt" aria-hidden="true">${caixa(26)}<span>${barra(195)}</span>
-        ${acao ? `<button type="button" class="odLink" inert>${barra(86)}</button>` : ""}</div>`;
+    const pendente = acao => vazioEstudio.espera(acao, false, true);
     const semana = "domingo segunda-feira terça-feira quarta-feira quinta-feira sexta-feira sábado".split(" ");
-    const meses = "jan fev mar abr mai jun jul ago set out nov dez".split(" ");
     function processos(n) {
         const hoje = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
         const data = s => new Date(s + "T12:00:00");
         const dia = s => semana[data(s).getDay()];
-        const curto = s => `${s.slice(-2)} ${meses[data(s).getMonth()]}`;
+        const curto = s => `${s.slice(-2)}/${s.slice(5, 7)}`;
         const iso = d => [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-");
         const deslocar = (s, k) => { const d = data(s); d.setDate(d.getDate() + k); return iso(d); };
         const inicio = deslocar(hoje, -((data(hoje).getDay() + 6) % 7));
@@ -274,16 +272,16 @@
         const [titulo = 1, texto = 2] = n.linhas("foco"), noticias = n.linhas("noticias", [[1, 1], [1, 1], [1, 1], [1, 1]]);
         const compromissos = n.linhas("compromissos", [1, 1, 1, 1]), [destaqueTitulo = 1, destaqueTexto = 1] = n.linhas("destaque");
         // As abas de updateBar(): ícone, rótulo e a contagem de não lidas.
-        const abas = [["Visão geral", "panelView"], ["Movimentações", "inbox"], ["Processos", "timeline"], ["Prazos", "agenda"], ["Quadro", "map"]]
+        const abas = [["Visão Geral", "panelView"], ["Movimentações", "inbox"], ["Processos", "timeline"], ["Prazos", "agenda"], ["Quadro", "map"]]
             .map(([aba, icone], j) => `<button type="button" class="odAba"${j ? "" : ' aria-current="page"'}>${svg(icone)}<span>${aba}</span>${j === 1 && naoLidas ? num(naoLidas) : ""}</button>`).join("");
         const resumo = n("resumo") ? `<p>${linhasDe(n.linhas("resumo", 1), Math.min(n("resumo") * 0.5, 40) + "em")}</p>` : "";
         const cartao = foco === 0
-            ? `<div class="focusTask"><div class="stack"><h2>Comece sua carteira</h2><p>Encontre um processo ou acompanhe uma inscrição da OAB.</p><div class="flex">${botao("Buscar processos", "odBotao onNavy", "busca")}${botao("Cadastrar OAB", "odLink bareNavy")}</div></div></div>`
+            ? `<div class="focusTask"><div class="stack"><h2>Comece sua carteira</h2><p>Encontre um processo ou acompanhe uma inscrição da OAB.</p><div class="flex">${botao("Buscar Processos", "odBotao onNavy", "busca")}${botao("Cadastrar OAB", "odLink bareNavy")}</div></div></div>`
             : foco === 1
-              ? `<div class="focusTask"><div class="stack"><h2>Agenda em dia</h2><p>Nenhum compromisso em aberto.</p>${botao("Novo compromisso", "odBotao onNavy", "plus")}</div></div>`
+              ? `<div class="focusTask"><div class="stack"><h2>Agenda em dia</h2><p>Nenhum compromisso em aberto.</p>${botao("Novo Compromisso", "odBotao onNavy", "plus")}</div></div>`
               : `<section class="focusTask"><div class="stack"><div class="priority">${svg("clock")}<span>${barra(146)}</span></div>
                 <div><h2>${linhasDe(titulo, Math.min(n("titulo", 24), 46) * 0.55 + "em")}</h2><p>${linhasDe(texto, "58%")}</p></div>
-                <div class="flex">${botao(barra(foco === 2 ? 92 : 112), "odBotao onNavy")}${botao("Abrir trilha " + svg("outward"), "odLink bareNavy")}</div></div></section>`;
+                <div class="flex">${botao(barra(foco === 2 ? 92 : 112), "odBotao onNavy")}${botao("Abrir Trilha " + svg("outward"), "odLink bareNavy")}</div></div></section>`;
         const linhasNoticias = noticias.length ? noticias.map(([t, s], j) => `<button type="button" class="newsRow" tabindex="-1"><span class="square es-caixa" aria-hidden="true"></span>
             <span class="grow"><b>${linhasDe(t, ["72%", "58%", "80%", "64%", "52%"][j % 5])}</b><small>${linhasDe(s, ["46%", "38%", "51%"][j % 3])}</small></span>
             <span class="briefTime">${barra(38)}</span>${svg("arrow")}</button>`).join("") : pendente(false);
@@ -301,20 +299,20 @@
         const oab = `<span class="institution oabMark" aria-hidden="true" style="--logo-fundo:#ffffff">
             <span><img src="/images/orgaos/oab-nacional.png" alt="" decoding="async" draggable="false"></span>${svg("certificate")}</span>`;
         const favoritos = destaque === 2
-            ? `<section class="surface pad stack gap12"><div class="between"><h2>Encontrado pela OAB</h2>${oab}</div><div><h3>${linhasDe(destaqueTitulo, "68%")}</h3><small>${linhasDe(destaqueTexto, "44%")}</small></div><p>Acompanhamento individual do tribunal desativado.</p><div class="flex">${botao("Ver processo", "odLink", "timeline")}${botao("Monitorar", "odBotao", "bell")}</div></section>`
-            : `<section class="surface pad stack "><div class="between"><h2>Seus favoritos</h2>${botao("Ver carteira", "odLink")}</div>${destaque === 1
+            ? `<section class="surface pad stack gap12"><div class="between"><h2>Encontrado pela OAB</h2>${oab}</div><div><h3>${linhasDe(destaqueTitulo, "68%")}</h3><small>${linhasDe(destaqueTexto, "44%")}</small></div><p>Acompanhamento individual do tribunal desativado.</p><div class="flex">${botao("Ver Processo", "odLink", "timeline")}${botao("Monitorar", "odBotao", "bell")}</div></section>`
+            : `<section class="surface pad stack "><div class="between"><h2>Seus Favoritos</h2>${botao("Ver Carteira", "odLink")}</div>${destaque === 1
                 ? botao(`<span>${linhasDe(destaqueTitulo, "60%")}</span>`, "summaryLink", "star") : pendente(false)}</section>`;
         const conteudo = `<div class="workspaceContent"><div class="stack roomy overview"><div class="between greeting"><div>${resumo}</div>
-            ${botao("Minha carteira " + num(n("carteira", 1)), "odBotao", "folder")}</div>
+            ${botao("Minha Carteira " + num(n("carteira", 1)), "odBotao", "folder")}</div>
             <div class="homeGrid"><div class="heroSlot">${cartao}</div>
-            <div class="newsSlot"><section class="surface briefing"><div class="between insetHead"><h2>${naoLidas ? "Para ler " + num(naoLidas) : "Últimas movimentações "}</h2>${botao("Ver todas " + svg("next"), "odLink")}</div>${linhasNoticias}</section></div>
-            <div class="diarySlot"><section class="surface pad stack dayPeek"><div class="between"><h2>Agenda</h2><button type="button" class="odBotao icone ib" aria-label="Novo compromisso" title="Novo compromisso">${svg("plus")}</button></div>
+            <div class="newsSlot"><section class="surface briefing"><div class="between insetHead"><h2>${naoLidas ? "Para ler " + num(naoLidas) : "Últimas movimentações "}</h2>${botao("Ver Todas " + svg("next"), "odLink")}</div>${linhasNoticias}</section></div>
+            <div class="diarySlot"><section class="surface pad stack dayPeek"><div class="between"><h2>Agenda</h2><button type="button" class="odBotao icone ib" aria-label="Novo Compromisso" title="Novo Compromisso">${svg("plus")}</button></div>
             <div class="weekStrip">${dias}</div>
             <div class="between"><b>Hoje, ${curto(hoje)}</b><div class="pageControls" id="dayPager">${n("paginas") ? caixa(estreita ? 104 : 96, toque ? 40 : 30) : ""}</div></div>
-            <div class="dailyList">${tarefas}</div>${botao("Abrir agenda " + svg("next"), "odLink wide")}</section></div>
+            <div class="dailyList">${tarefas}</div>${botao("Abrir Agenda " + svg("next"), "odLink wide")}</section></div>
             <div class="oabSlot">${favoritos}</div></div></div></div>`;
         return {
-            actions: `<button type="button" class="odBotao principal" aria-label="Buscar processos" title="Buscar processos">${svg("busca")}<span class="studioSearchLabel">Buscar</span><span class="studioWide">processos</span></button>`,
+            actions: `<button type="button" class="odBotao principal" aria-label="Buscar Processos" title="Buscar Processos">${svg("busca")}<span class="studioSearchLabel">Buscar</span><span class="studioWide">Processos</span></button>`,
             html: `<main inert><nav id="appbar" aria-label="Processos"><div class="sectionNav odAbas">${abas}</div>
                 <a class="prefs odAba" aria-label="OAB e Alertas" title="OAB e Alertas">${svg("bell")}<span>OAB e Alertas</span><span class="tiny">Alertas</span></a></nav>
                 <section id="content" class="screen screen-home" data-screen="home" aria-label="Área de trabalho">${conteudo}</section></main>`,

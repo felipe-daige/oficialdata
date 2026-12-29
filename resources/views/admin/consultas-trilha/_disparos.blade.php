@@ -35,8 +35,7 @@
             <td class="px-2 py-1.5 trilha-fcel--resultado" data-label="Resultado">
                 <div class="flex flex-wrap gap-1">
                     @foreach($lote->desfechos as $_status => $_quantas)
-                        @php([$_cor, $_fundo] = $_tom($_status))
-                        <span class="whitespace-nowrap px-1.5 py-0.5 rounded text-sm font-semibold" style="color:{{ $_cor }};background-color:{{ $_fundo }}">{{ $_quantas }} {{ $_rotulo[$_status] ?? $_status }}</span>
+                        <x-estudio.selo admin :estado="$_estado($_status)" :numero="$_quantas" :texto="$_rotulo[$_status] ?? $_status" />
                     @endforeach
                 </div>
             </td>

@@ -102,7 +102,7 @@ export function listarGuardados(caixa, pagina, { busca, caso, semDono } = {}) {
       incluir(p);
       ultimo.nextElementSibling?.querySelector("button").focus({ preventScroll: true });
     } catch {
-      mais.textContent = "Tentar Novamente";
+      mais.textContent = "Tentar de Novo";
     } finally {
       mais.disabled = false;
     }

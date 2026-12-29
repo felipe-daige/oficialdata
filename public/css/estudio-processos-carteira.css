@@ -391,16 +391,6 @@
 .personLink {
     padding-block: 7px;
 }
-.personMark {
-    width: 24px;
-    height: 24px;
-    flex: none;
-    border-radius: 7px;
-}
-.personMark svg {
-    width: 15px;
-    height: 15px;
-}
 .peoplePane .morePeople {
     justify-content: start;
     margin: 2px 10px;
@@ -547,11 +537,6 @@
 @media (min-width: 821px) and (max-height: 779px) {
     .portfolio {
         gap: 10px;
-    }
-    .portfolio .pageTitle > div:first-child {
-        display: flex;
-        align-items: baseline;
-        gap: 16px;
     }
     .libraryMain {
         gap: 9px;
