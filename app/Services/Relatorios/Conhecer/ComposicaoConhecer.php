@@ -23,7 +23,7 @@ class ComposicaoConhecer
     ];
 
     /** Fora dos lotes e do catálogo: o relatório lê direto da base própria. */
-    private const BASE_LOCAL = ['PJ' => ['ue_sancoes', 'uk_sancoes'], 'PF' => ['pep_cgu', 'ue_sancoes', 'uk_sancoes']];
+    public const BASE_LOCAL = ['PJ' => ['ue_sancoes', 'uk_sancoes'], 'PF' => ['pep_cgu', 'ue_sancoes', 'uk_sancoes']];
 
     public function __construct(private ComposicaoEssencial $essencial, private CatalogoFontesAvulsas $catalogo) {}
 
@@ -62,7 +62,11 @@ class ComposicaoConhecer
         return $this->essencial->indisponiveis();
     }
 
-    /** A pergunta do resultado que a fonte responde. */
+    /**
+     * A pergunta do resultado que a fonte responde.
+     *
+     * @throws \InvalidArgumentException fonte sem parte definida: não cai calada em nenhuma
+     */
     public function parteDe(string $chave): string
     {
         if ($chave === 'participacao_societaria') {
@@ -82,7 +86,8 @@ class ComposicaoConhecer
             $grupo === 'trabalhista' => 'trabalhista',
             in_array($grupo, ['sancao', 'politico'], true) => 'integridade',
             $grupo === 'processos' => 'processos',
-            default => 'identidade',
+            in_array($grupo, ['identificacao', 'privada'], true) => 'identidade',
+            default => throw new \InvalidArgumentException("Fonte sem parte no Conhecer: {$chave}."),
         };
     }
 }

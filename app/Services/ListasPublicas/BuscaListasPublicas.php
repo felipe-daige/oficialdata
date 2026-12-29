@@ -95,6 +95,17 @@ class BuscaListasPublicas
         return $resultado;
     }
 
+    /** Os dígitos 4 a 9 de um CPF inteiro ou mascarado na mesma posição; `null` se não dá para procurar. */
+    public function meioDoCpf(string $cpf): ?string
+    {
+        if (preg_match('/^\*{3}(\d{6})\*{2}$/', str_replace(['.', '-', ' '], '', $cpf), $m) === 1) {
+            return $m[1];
+        }
+        $digitos = (string) preg_replace('/\D/', '', $cpf);
+
+        return strlen($digitos) === 11 ? substr($digitos, 3, 6) : null;
+    }
+
     /**
      * Para lista com CPF mascarado (`***.999.999-**`), onde o motor guarda só os dígitos 4 a 9.
      * `$cpf` é o CPF inteiro ou já mascarado na mesma posição (`***999999**`, como a Receita publica
@@ -105,13 +116,8 @@ class BuscaListasPublicas
      */
     public function porCpfMascarado(string $lista, string $cpf, string $nome): array
     {
-        $digitos = (string) preg_replace('/\D/', '', $cpf);
         $alvo = NomeTokens::de($nome);
-        $meio = match (true) {
-            preg_match('/^\*{3}(\d{6})\*{2}$/', str_replace(['.', '-', ' '], '', $cpf), $m) === 1 => $m[1],
-            strlen($digitos) === 11 => substr($digitos, 3, 6),
-            default => null,
-        };
+        $meio = $this->meioDoCpf($cpf);
 
         if ($meio === null || $alvo === []) {
             return [];

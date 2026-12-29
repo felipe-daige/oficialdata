@@ -9,6 +9,7 @@ use App\Services\Relatorios\Conhecer\ListasConhecer;
 use App\Services\Relatorios\CustoRelatorio;
 use App\Services\Relatorios\LeitorResultados;
 use App\Services\Relatorios\PrecoConhecer;
+use Illuminate\Support\Facades\Exceptions;
 
 uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
 
@@ -94,22 +95,40 @@ it('todas soma principal, processos e a base local, sem certidão além da CNDT'
     'pessoa' => ['PF', ['pep_cgu', 'ue_sancoes', 'uk_sancoes']],
 ]);
 
-it('cada fonte cai numa das seis partes', function (string $chave, string $parte) {
-    expect(conhecerNoAr()->parteDe($chave))->toBe($parte);
-})->with([
-    ['cadastro', 'identidade'], ['cadastro_pf', 'identidade'], ['investigativa_cpf', 'identidade'],
-    ['participacao_societaria', 'vinculos'],
-    ['pgfn_devedores', 'dividas'], ['cadin_nacional', 'dividas'], ['credito_score_pj', 'dividas'], ['renda_presumida', 'dividas'],
-    ['tcu_cnp', 'processos'], ['tjsp_esaj_primeiro_grau', 'processos'], ['trf1_pje_primeiro_grau', 'processos'],
-    ['tjap_pje_segundo_grau', 'processos'], ['pdpj_processos_trf5_g1', 'processos'],
-    ['cndt', 'trabalhista'],
-    ['ceis', 'integridade'], ['cepim', 'integridade'], ['ceaf', 'integridade'], ['tcu_cni_inidoneo', 'integridade'],
-    ['tcu_cni_inabilitado', 'integridade'], ['tcu_contas_irregulares', 'integridade'], ['sit_trabalho_escravo', 'integridade'],
-    ['icij_offshore_leaks', 'integridade'], ['ue_sancoes', 'integridade'], ['pep_cgu', 'integridade'],
-]);
+const CONHECER_PARTES = [
+    'participacao_societaria' => 'vinculos',
+    'pgfn_devedores' => 'dividas', 'cadin_nacional' => 'dividas', 'credito_score_pf' => 'dividas',
+    'credito_score_pj' => 'dividas', 'renda_presumida' => 'dividas',
+    'tcu_cnp' => 'processos',
+    'cndt' => 'trabalhista',
+    'ceis' => 'integridade', 'cnep' => 'integridade', 'cepim' => 'integridade', 'leniencia' => 'integridade',
+    'improbidade' => 'integridade', 'ceaf' => 'integridade', 'tcu_cni_inidoneo' => 'integridade',
+    'tcu_cni_inabilitado' => 'integridade', 'tcu_contas_irregulares' => 'integridade', 'sit_trabalho_escravo' => 'integridade',
+    'ofac_sancoes' => 'integridade', 'onu_sancoes' => 'integridade', 'icij_offshore_leaks' => 'integridade',
+    'pep_cgu' => 'integridade', 'ue_sancoes' => 'integridade', 'uk_sancoes' => 'integridade',
+];
+
+it('cada fonte do relatório, nos 27 estados, cai na parte certa', function (string $tipo, bool $credito) {
+    $c = conhecerNoAr();
+
+    foreach (ComposicaoEssencial::UFS as $uf) {
+        $processos = array_fill_keys($c->processos($uf, $tipo), 'processos');
+        foreach ($c->todas($tipo, $uf, $credito) as $chave) {
+            expect([$chave, $c->parteDe($chave)])->toBe([$chave, CONHECER_PARTES[$chave] ?? $processos[$chave] ?? null]);
+        }
+    }
+})->with(['PJ', 'PF'])->with([false, true]);
+
+it('a identificação cai em identidade', function (string $chave) {
+    expect(conhecerNoAr()->parteDe($chave))->toBe('identidade');
+})->with(['cadastro', 'cadastro_pf', 'investigativa_cpf', 'busca_cpf_por_nome']);
+
+it('fonte sem parte definida não vira identidade em silêncio', function (string $chave) {
+    conhecerNoAr()->parteDe($chave);
+})->with(['fonte_inventada', 'protestos', 'cnd_federal'])->throws(InvalidArgumentException::class);
 
 it('lista não carregada não vira nada consta', function () {
-    $busca = Mockery::mock(BuscaListasPublicas::class);
+    $busca = Mockery::mock(BuscaListasPublicas::class)->makePartial();
     $busca->shouldReceive('disponivel')->andReturnFalse();
     app()->instance(BuscaListasPublicas::class, $busca);
     $dados = app(ListasConhecer::class)->doAlvo('PF', '00099124300', 'Aarão Fictício Neto');
@@ -118,8 +137,8 @@ it('lista não carregada não vira nada consta', function () {
         expect($dados)->not->toHaveKey($chave)
             ->and(app(LeitorResultados::class)->situacao($dados, $chave))->toBe(LeitorResultados::NAO_RESPONDEU);
     }
-    expect(fn () => app(ListasConhecer::class)->dosSocios([['nome' => 'Aarão Fictício Neto', 'mascara' => '***991243**']]))
-        ->toThrow(RuntimeException::class, 'não foi carregada');
+    expect(app(ListasConhecer::class)->dosSocios([['nome' => 'Aarão Fictício Neto', 'mascara' => '***991243**']]))
+        ->toBe(['achados' => [], 'sem_resposta' => ['pep', 'ofac', 'onu', 'ue', 'uk'], 'nao_procurados' => []]);
 });
 
 it('lista que falha não vira nada consta', function () {
@@ -133,6 +152,45 @@ it('lista que falha não vira nada consta', function () {
         ->toBe(LeitorResultados::NAO_RESPONDEU)
         ->and($listas->versoes())->toBe(array_fill_keys(['ofac', 'onu', 'icij', 'mte_escravo', 'pep', 'ue', 'uk'], null));
 });
+
+it('erro na consulta não para as outras listas nem joga fora o que já achou', function () {
+    Exceptions::fake();
+    $busca = Mockery::mock(BuscaListasPublicas::class)->makePartial();
+    $busca->shouldReceive('disponivel')->andReturnTrue();
+    $busca->shouldReceive('versao')->andReturn('2026-12-01');
+    $busca->shouldReceive('porCpfMascarado')->andReturn([]);
+    $busca->shouldReceive('porNome')->andReturnUsing(function (string $lista, string $nome) {
+        if ($lista === 'ofac' && $nome === 'Segundo Inventado') {
+            throw new RuntimeException('consulta cancelada');
+        }
+
+        return in_array($lista, ['ofac', 'uk'], true) ? [['score' => 90, 'nome_casado' => $nome, 'dados' => ['name' => $nome]]] : [];
+    });
+    app()->instance(BuscaListasPublicas::class, $busca);
+
+    $r = app(ListasConhecer::class)->dosSocios([
+        ['nome' => 'Primeiro Inventado', 'mascara' => '***111111**'],
+        ['nome' => 'Segundo Inventado', 'mascara' => '***222222**'],
+    ]);
+
+    expect(array_map(fn (array $a) => [$a['nome'], $a['lista']], $r['achados']))->toBe([
+        ['Primeiro Inventado', 'ofac'], ['Primeiro Inventado', 'uk'], ['Segundo Inventado', 'uk'],
+    ])->and($r['sem_resposta'])->toBe(['ofac'])
+        ->and($r['nao_procurados'])->toBe([]);
+    Exceptions::assertReported(RuntimeException::class);
+});
+
+it('a exclusão diz qual dado falta', function (string $documento, string $nome, array $campos) {
+    $busca = Mockery::mock(BuscaListasPublicas::class)->makePartial();
+    $busca->shouldReceive('disponivel')->andReturnFalse();
+    app()->instance(BuscaListasPublicas::class, $busca);
+
+    expect(app(ListasConhecer::class)->doAlvo('PF', $documento, $nome)['_fontes_excluidas']['pep_cgu']['campos'])->toBe($campos);
+})->with([
+    'sem nome' => ['00099124300', '', ['nome']],
+    'sem CPF' => ['', 'Aarão Fictício Neto', ['cpf']],
+    'sem os dois' => ['', '', ['cpf', 'nome']],
+]);
 
 it('sem nome não consulta as listas e sai como não consultada', function (string $nome) {
     $busca = Mockery::mock(BuscaListasPublicas::class);

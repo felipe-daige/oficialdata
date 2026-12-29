@@ -623,7 +623,8 @@ Código: `RelatorioNoHistorico`, `AgrupadorRelatorios`; testes `RelatorioAgrupad
   Justiça Federal; crédito só quando pedido. Sem protesto e sem certidão além da CNDT.
 - **Base local** (`Conhecer\ListasConhecer`): PEP (só CPF), União Europeia e Reino Unido lidos direto das
   listas, com as fontes fechadas no catálogo. Sócios são procurados em PEP (máscara do CPF e nome), OFAC,
-  ONU, UE e Reino Unido (só nome). Lista não carregada ou com falha nunca sai como limpa.
+  ONU, UE e Reino Unido (só nome). Cada lista responde por si: a não carregada ou com falha e o sócio sem
+  nome pesquisável ou sem CPF para a PEP são devolvidos à parte e nunca saem como limpos.
 - **Piso de custo e cobertura:** o custo estimado soma identificação (com a busca por nome no CPF) e os
   processos da UF escolhida e da sede. A cobertura promete só o que vai em lote: a base local fica fora.
 - **Falta:** a execução própria. Com o portão fechado nenhum pedido nasce.

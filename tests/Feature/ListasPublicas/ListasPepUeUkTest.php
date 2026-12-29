@@ -857,32 +857,67 @@ it('Conhecer lê PEP, União Europeia e Reino Unido do alvo com as fontes fechad
     expect($leitor->situacao($limpo, 'pep_cgu'))->toBe(LeitorResultados::NEGATIVA);
 });
 
-it('sócios são procurados nas cinco listas, e lista que falta não passa por limpa', function () {
+/** Publica PEP, União Europeia e Reino Unido; OFAC e ONU ficam por carregar. */
+function carregarListasDosSocios(): void
+{
     buscaNaPep(linhasPepFicticias());
-    $sync = app(SincronizacaoListasPublicas::class);
-    $sync->executar('ue');
-    $sync->executar('uk');
-    $socios = [
-        ['nome' => 'Aarão Fictício Neto', 'mascara' => '***991243**'],
-        ['nome' => 'Fulan Invente', 'mascara' => null],
-        ['nome' => 'Aarão Fictício Neto', 'mascara' => '***991244**'],
-        ['nome' => 'de da', 'mascara' => '***991243**'],
-    ];
+    app(SincronizacaoListasPublicas::class)->executar('ue');
+    app(SincronizacaoListasPublicas::class)->executar('uk');
+}
 
-    // OFAC e ONU ainda não carregadas: não há "nenhum achado".
-    expect(fn () => app(ListasConhecer::class)->dosSocios($socios))->toThrow(RuntimeException::class, 'não foi carregada');
-
+/** OFAC e ONU carregadas sem ninguém dentro. */
+function carregarOfacEOnuVazias(): void
+{
     foreach (['ofac', 'onu'] as $lista) {
         DB::connection('rfb')->statement("create view lista_{$lista} as select * from lista_ue where false");
     }
-    $achados = app(ListasConhecer::class)->dosSocios($socios);
+}
 
-    expect(array_map(fn (array $a) => [$a['nome'], $a['lista'], $a['score'], $a['versao']], $achados))->toBe([
+it('lista fora do ar não esconde o achado das outras', function () {
+    carregarListasDosSocios();
+
+    $r = app(ListasConhecer::class)->dosSocios([
+        ['nome' => 'Aarão Fictício Neto', 'mascara' => '***991243**'],
+        ['nome' => 'Fulan Invente', 'mascara' => '***000000**'],
+    ]);
+
+    expect(array_map(fn (array $a) => [$a['nome'], $a['lista'], $a['score'], $a['versao']], $r['achados']))->toBe([
         ['Aarão Fictício Neto', 'pep', 100, '2026-10'],
         ['Fulan Invente', 'ue', 100, '2026-12-16'],
-    ])->and($achados[0]['dados'])->toMatchArray(['funcao' => 'VEREADOR'])
-        ->and($achados[1]['dados'])->toMatchArray(['nome_principal' => 'Fulano Inventado', 'nome_casado' => 'Fulan Invente']);
+    ])->and($r['achados'][0]['dados'])->toMatchArray(['funcao' => 'VEREADOR'])
+        ->and($r['achados'][1]['dados'])->toMatchArray(['nome_principal' => 'Fulano Inventado', 'nome_casado' => 'Fulan Invente'])
+        ->and($r['sem_resposta'])->toBe(['ofac', 'onu'])
+        ->and($r['nao_procurados'])->toBe([]);
+});
 
-    expect(app(ListasConhecer::class)->versoes())->toBe(['ofac' => null, 'onu' => null, 'icij' => null,
-        'mte_escravo' => null, 'pep' => '2026-10', 'ue' => '2026-12-16', 'uk' => '2026-12-23']);
+it('sócio que não dá para procurar não passa por limpo', function () {
+    carregarListasDosSocios();
+    carregarOfacEOnuVazias();
+
+    $r = app(ListasConhecer::class)->dosSocios([
+        ['nome' => 'de da', 'mascara' => '***991243**', 'tipo' => 'PF'],
+        ['nome' => 'Cicrana Inexistente Souza', 'mascara' => null],
+        ['nome' => 'Beltrana Inexistente Souza', 'mascara' => '991243'],
+        ['nome' => 'Empresa Inexistente Holding', 'mascara' => null, 'tipo' => 'PJ'],
+    ]);
+
+    expect($r['achados'])->toBe([])
+        ->and($r['sem_resposta'])->toBe([])
+        ->and($r['nao_procurados'])->toBe([
+            ...array_map(fn (string $lista) => ['nome' => 'de da', 'lista' => $lista, 'motivo' => 'sem_nome'], ['pep', 'ofac', 'onu', 'ue', 'uk']),
+            ['nome' => 'Cicrana Inexistente Souza', 'lista' => 'pep', 'motivo' => 'sem_cpf'],
+            ['nome' => 'Beltrana Inexistente Souza', 'lista' => 'pep', 'motivo' => 'sem_cpf'],
+        ]);
+});
+
+it('sócios todos limpos devolvem três listas vazias', function () {
+    carregarListasDosSocios();
+    carregarOfacEOnuVazias();
+
+    expect(app(ListasConhecer::class)->dosSocios([
+        ['nome' => 'Cicrana Inexistente Souza', 'mascara' => '***123456**'],
+        ['nome' => 'Empresa Inexistente Holding', 'mascara' => null, 'tipo' => 'PJ'],
+    ]))->toBe(['achados' => [], 'sem_resposta' => [], 'nao_procurados' => []])
+        ->and(app(ListasConhecer::class)->versoes())->toBe(['ofac' => null, 'onu' => null, 'icij' => null,
+            'mte_escravo' => null, 'pep' => '2026-10', 'ue' => '2026-12-16', 'uk' => '2026-12-23']);
 });

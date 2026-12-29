@@ -31,12 +31,16 @@ class ListasConhecer
         $alvo = ['tipo_pessoa' => $tipoPessoa, 'documento' => $documento, 'nome' => trim($nome)];
         $dados = [];
 
-        foreach ($tipoPessoa === 'PF' ? ['pep_cgu', 'ue_sancoes', 'uk_sancoes'] : ['ue_sancoes', 'uk_sancoes'] as $chave) {
+        foreach (ComposicaoConhecer::BASE_LOCAL[$tipoPessoa] as $chave) {
             $fonte = $this->registro->get($chave);
             // Nome sem palavra pesquisável nunca casa: consultar daria um "nada consta" falso.
-            $params = NomeTokens::de($alvo['nome']) === [] ? [] : $fonte->params($alvo);
+            $semNome = NomeTokens::de($alvo['nome']) === [];
+            $params = $semNome ? [] : $fonte->params($alvo);
             if ($params === []) {
-                $dados['_fontes_excluidas'][$chave] = ['motivo' => 'dado_ausente', 'detalhe' => $fonte->motivoIndisponivel($alvo), 'campos' => ['nome']];
+                // A PEP exige também o CPF inteiro; nas outras só o nome pode faltar.
+                $semCpf = $chave === 'pep_cgu' && strlen((string) preg_replace('/\D/', '', $documento)) !== 11;
+                $dados['_fontes_excluidas'][$chave] = ['motivo' => 'dado_ausente', 'detalhe' => $fonte->motivoIndisponivel($alvo),
+                    'campos' => array_keys(array_filter(['cpf' => $semCpf, 'nome' => $semNome]))];
 
                 continue;
             }
@@ -63,34 +67,61 @@ class ListasConhecer
 
     /**
      * Sócios e administradores nas listas. PEP casa pela máscara do CPF E pelo nome; as outras só pelo
-     * nome (`lista` diz qual foi), o que nunca confirma a pessoa. Sem máscara não há busca na PEP, e
-     * nome sem palavra pesquisável não é procurado: quem chama decide como mostrar os dois.
+     * nome (`lista` diz qual foi), o que nunca confirma a pessoa.
      *
-     * @param  list<array{nome: string, mascara?: ?string}>  $pessoas
-     * @return list<array{nome: string, lista: string, score: int, dados: array<string,mixed>, versao: ?string}>
+     * Cada lista responde por si. O que não foi procurado nunca conta como limpo: `sem_resposta` traz a
+     * lista não carregada ou com falha (o que ela achou antes de falhar fica em `achados`), e
+     * `nao_procurados` o sócio sem nome pesquisável (`sem_nome`) ou sem CPF para a PEP (`sem_cpf`).
+     * Sócio empresa (`tipo = PJ`) não se aplica à PEP e não entra nela.
      *
-     * @throws \RuntimeException lista não carregada: devolver vazio passaria por "nenhum achado"
+     * @param  list<array{nome: string, mascara?: ?string, tipo?: ?string}>  $pessoas
+     * @return array{achados: list<array{nome: string, lista: string, score: int, dados: array<string,mixed>, versao: ?string}>, sem_resposta: list<string>, nao_procurados: list<array{nome: string, lista: string, motivo: string}>}
      */
     public function dosSocios(array $pessoas): array
     {
         $listas = ['pep', 'ofac', 'onu', 'ue', 'uk'];
+        $fora = [];
         foreach ($listas as $lista) {
-            if (! $this->busca->disponivel($lista)) {
-                throw new \RuntimeException("A lista {$lista} não foi carregada na base local.");
+            try {
+                if (! $this->busca->disponivel($lista)) {
+                    throw new \RuntimeException("A lista {$lista} não foi carregada na base local.");
+                }
+            } catch (\Throwable $e) {
+                report($e);
+                $fora[$lista] = true;
             }
         }
         $versoes = $this->versoes();
-        $achados = [];
+        $achados = $naoProcurados = [];
 
         foreach ($pessoas as $pessoa) {
             $nome = trim((string) ($pessoa['nome'] ?? ''));
-            if (NomeTokens::de($nome) === []) {
-                continue;
-            }
+            $cpf = (string) ($pessoa['mascara'] ?? '');
             foreach ($listas as $lista) {
-                $casos = $lista === 'pep'
-                    ? $this->busca->porCpfMascarado($lista, (string) ($pessoa['mascara'] ?? ''), $nome)
-                    : $this->busca->porNome($lista, $nome);
+                if ($lista === 'pep' && ($pessoa['tipo'] ?? null) === 'PJ') {
+                    continue;
+                }
+                $motivo = match (true) {
+                    NomeTokens::de($nome) === [] => 'sem_nome',
+                    $lista === 'pep' && $this->busca->meioDoCpf($cpf) === null => 'sem_cpf',
+                    default => null,
+                };
+                if ($motivo !== null) {
+                    $naoProcurados[] = ['nome' => $nome, 'lista' => $lista, 'motivo' => $motivo];
+
+                    continue;
+                }
+                if (isset($fora[$lista])) {
+                    continue;
+                }
+                try {
+                    $casos = $lista === 'pep' ? $this->busca->porCpfMascarado($lista, $cpf, $nome) : $this->busca->porNome($lista, $nome);
+                } catch (\Throwable $e) {
+                    report($e);
+                    $fora[$lista] = true;
+
+                    continue;
+                }
                 foreach ($casos as $caso) {
                     $achados[] = ['nome' => $nome, 'lista' => $lista, 'score' => $caso['score'],
                         'dados' => $caso['dados'] + array_intersect_key($caso, ['nome_casado' => true]), 'versao' => $versoes[$lista]];
@@ -98,7 +129,8 @@ class ListasConhecer
             }
         }
 
-        return $achados;
+        return ['achados' => $achados, 'sem_resposta' => array_values(array_intersect($listas, array_keys($fora))),
+            'nao_procurados' => $naoProcurados];
     }
 
     /** @return array<string, ?string> versão da última carga boa de cada lista; `null` se não há ou falhou */
