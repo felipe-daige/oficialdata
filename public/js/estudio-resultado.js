@@ -301,7 +301,7 @@
       return this.pronto ||= `<header class="rpCabecalho">${avatar("p", "maior")}
         <div><h3>{{p.nome}}</h3><sc-if value="{{p.documento}}"><p class="apoio rpDoc">{{p.documento}}</p></sc-if></div></header>
       <div class="odCatLista rpCategorias"><sc-for list="{{categorias}}" as="c">${categoriasEstudio.linha({ chave: "{{c.chave}}", nome: "{{c.titulo}}",
-        aberta: "{{c.aberta}}", atributos: 'data-aberta="{{c.aberta}}" data-chave="{{c.chave}}" data-novo="{{c.nova}}" data-cascata',
+        aberta: "{{c.aberta}}", atributos: 'data-aberta="{{c.aberta}}" data-chave="{{c.chave}}" data-novo="{{c.nova}}" data-cascata style="--rp-atraso: {{c.atraso}}"',
         desenho: '<span class="rpCatIcone" data-categoria-icone="{{c.chave}}" data-manter></span>',
         resumo: `<span class="odCatValor" data-tom="{{c.tom}}" title="{{c.explica}}"><sc-if value="{{c.espera}}"><span class="es-barra rpEspera"></span></sc-if>${vagaSelo("c.selo")}</span>`,
         corpo: `<div class="rpPainelTopo" aria-hidden="true"><span class="rpCatIcone" data-categoria-icone="{{c.chave}}" data-manter></span>
@@ -529,7 +529,6 @@
       el.replaceChildren(raiz);
       if (lembrar.foco) raiz.querySelector(lembrar.foco)?.focus({ preventScroll: true });
       else contarManchete(estado);
-      animar(raiz);
       acompanhar(estado);
     }
 
@@ -540,7 +539,7 @@
     }
 
     function montarRaiz(estado, chave, lembrar) {
-      const raiz = elemento("div", "rp resultadoPessoas");
+      const raiz = elemento("div", "rp resultadoPessoas rpEntrando");
       const pessoa = pessoaDe(estado, chave) || estado.dados.pessoas[0];
       estado.raiz = raiz;
       estado.chave = pessoa.chave;
@@ -569,7 +568,6 @@
       if (!lembrar.foco) contarManchete(estado);
       if (lembrar.rolagem) gaveta.el.querySelector(".corpo").scrollTop = lembrar.rolagem;
       if (lembrar.foco) raiz.querySelector(lembrar.foco)?.focus({ preventScroll: true });
-      animar(raiz);
       acompanhar(estado);
     }
 
@@ -652,7 +650,7 @@
       const categorias = porCategoria(p), abertas = abertasDe(estado, p, categorias), d = estado.detalhes.get(p.chave)?.dados;
       const valores = {
         p: identidade(p), pe: valoresPe(estado, p),
-        categorias: categorias.map(([chave, fontes]) => {
+        categorias: categorias.map(([chave, fontes], i) => {
           const espera = d === undefined && esperaDetalhe(chave, fontes);
           const [valor, tom, explica] = espera ? ["", ""] : valorDaCategoria(chave, fontes, p, d);
           const itens = itensDe(chave, p, d), [um, muitos] = nomeDosItens(chave, p, d);
@@ -662,7 +660,7 @@
           const artigo = /^(Empresa|Dívida)/.test(um || "") ? "a" : "o";
           const naTela = fontesNaTela(estado, p, chave, fontes);
           const milhao = chave === "dividas" && p.dividas?.centavos >= 1e8;
-          return { chave, titulo: chave === "outras" ? "Outras Consultas" : categoriasEstudio.titulo(chave), aberta: abertas.has(chave), selo: valor && (tom || "achou") + "|" + valor, tom: tom || "achou", explica, espera,
+          return { chave, atraso: 40 * Math.min(i, 11) + "ms", titulo: chave === "outras" ? "Outras Consultas" : categoriasEstudio.titulo(chave), aberta: abertas.has(chave), selo: valor && (tom || "achou") + "|" + valor, tom: tom || "achou", explica, espera,
             nova: fontes.some(f => novas.has(f.chave)) ? "sim" : undefined, principais, completo: milhao ? "Total de " + reais(p.dividas.centavos) : "",
             estados: chave === "bens" ? mapaDos(itens) : null, mais: resto > 0 ? "Mais " + plural(resto, um, muitos) : "",
             verTodos: ver ? itens.length === 1 ? `Ver ${artigo} ${um}` : `Ver ${artigo}s ${plural(itens.length, um, muitos)}` : "",
@@ -712,15 +710,6 @@
       if (pedido.dados && proximoPasso && familias && temFicha(pessoa)) sugerir(estado, pessoa, pedido.dados);
     }
 
-    function animar(raiz, troca = false) {
-      if (movimento.matches) return;
-      if (troca) raiz.classList.add("rpTrocando");
-      for (const [i, linha] of [...raiz.querySelectorAll("[data-cascata]")].slice(0, 12).entries()) {
-        linha.style.setProperty("--rp-atraso", 40 * i + "ms");
-        linha.classList.add("rpCascata");
-      }
-    }
-
     function trocar(estado, chave) {
       const pessoa = pessoaDe(estado, chave);
       if (!pessoa) return;
@@ -728,7 +717,7 @@
       if (pessoa.chave === estado.chave) return;
       const anterior = estado.vista;
       anterior.replaceWith(montarPessoa(estado, pessoa));
-      animar(estado.vista, true);
+      estado.raiz.classList.add("rpTrocando");
       estado.lugar.areaPe().replaceChildren(rodape(estado, pessoa));
       estado.lugar.corpo().scrollTop = 0;
       for (const ficha of estado.topo?.querySelectorAll(".rpFicha") || []) {

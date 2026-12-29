@@ -342,12 +342,13 @@ async function testar(width, tema) {
         await conferir("página");
         await fotografar("pagina");
         // Os efeitos são os do Estúdio e valem também na página.
-        if (tema === "claro") assert.deepEqual(await pg.locator(".rpCascata").first().evaluate(el => {
+        if (tema === "claro") assert.deepEqual(await pg.locator("[data-cascata]").first().evaluate(el => {
             const s = getComputedStyle(el);
             return [s.animationName, s.animationDuration];
         }), [celular ? "gaveta-surge" : "gaveta-veu", "0.28s"]);
         const acoes = pg.locator(".odAcoes");
         await acoes.locator("summary").click();
+        await acoes.locator(".odAcoesLista").waitFor();
         assert.deepEqual(await acoes.locator(".odAcao b").allInnerTexts(), ["Nova Consulta", "Gerar PDF da Ficha", "Abrir Página Antiga"]);
         await acoes.locator(".odAcoesLista").evaluate(l => Promise.all(l.getAnimations().map(a => a.finished)));
         assert.ok(await acoes.locator(".odAcoesLista").evaluate(l => {
@@ -565,6 +566,7 @@ async function testar(width, tema) {
         const mais = rodape.locator(".odAcoes > summary"), menu = rodape.locator(".odAcoesLista");
         assert.equal(await menu.isVisible(), false);
         await mais.click();
+        await menu.waitFor();
         assert.deepEqual(await menu.locator(".odAcao b").allInnerTexts(),
             ["Abrir em Tela Cheia", "Nova Consulta", "Gerar PDF da Ficha", "Abrir Página Antiga"]);
         await menu.evaluate(l => Promise.all(l.getAnimations().map(a => a.finished)));
@@ -592,7 +594,7 @@ async function testar(width, tema) {
         };
         let [arquivo] = await Promise.all([p.waitForEvent("download"), baixarComprovantes()]);
         assert.equal(arquivo.suggestedFilename(), "resultado_lote_1284.pdf");
-        assert.equal(await menu.isVisible(), false, "O menu fecha depois da escolha");
+        await menu.waitFor({ state: "hidden" }); // O menu fecha depois da escolha.
         await baixarComprovantes();
         await p.waitForFunction(() => window.chamadas.avisos.some(a => a.includes("sendo montado")));
         await baixarComprovantes();
@@ -607,7 +609,7 @@ async function testar(width, tema) {
         assert.equal(p.url(), endereco, "Nenhum download troca a página");
         assert.equal(await g.locator(".rpPessoa").count(), 1, "A gaveta continua com o resultado");
         assert.ok((await chamadas()).avisos.includes("Gerando o PDF da ficha."));
-        assert.equal(await menu.isVisible(), false);
+        await menu.waitFor({ state: "hidden" });
         await mais.click();
         await menu.getByRole("button", { name: "Nova Consulta" }).click();
         assert.deepEqual((await chamadas()).nova, ["p:501"]);

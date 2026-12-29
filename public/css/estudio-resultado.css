@@ -217,8 +217,8 @@
 /* Os movimentos são os da gaveta: a lista surge, a troca de pessoa e o detalhe deslizam. */
 :is(.gaveta, .rpPagina) :is(.rpFicha, .rpOpcao, .rpItem, .rpFonte, .rpTodos, .rpVerLote) { transition: background-color var(--mov-rapido), border-color var(--mov-rapido); }
 @media (prefers-reduced-motion: no-preference) {
-  :is(.gaveta, .rpPagina) .rpCascata { animation: gaveta-surge var(--mov-lento) var(--mov-curva) var(--rp-atraso, 0ms) both; }
-  :is(.gaveta, .rpPagina) .rpTrocando { animation: gaveta-passo var(--mov-lento) var(--mov-curva) both; }
+  :is(.gaveta, .rpPagina) .rpEntrando [data-cascata] { animation: gaveta-surge var(--mov-lento) var(--mov-curva) var(--rp-atraso, 0ms) both; }
+  :is(.gaveta, .rpPagina) .rpTrocando > .rpPessoa { animation: gaveta-passo var(--mov-lento) var(--mov-curva) both; }
   :is(.gaveta, .rpPagina) .rp [data-novo] { animation: rp-chegou .9s ease-out both; }
 }
 @keyframes rp-chegou { 0%, 40% { background-color: var(--pale); } }
@@ -312,7 +312,7 @@
 }
 @media (min-width: 1001px) and (prefers-reduced-motion: no-preference) {
   /* Deslocar a linha prenderia o painel a ela: aqui a lista só acende, e quem se move é o painel. */
-  .rpPagina .rpCascata { animation-name: gaveta-veu; }
+  .rpPagina .rpEntrando [data-cascata] { animation-name: gaveta-veu; }
   .rpPagina .rpCategorias [data-aberta] .rpDentro { animation: gaveta-surge var(--mov-lento) var(--mov-curva) both; }
 }
 @media (max-width: 760px) {
