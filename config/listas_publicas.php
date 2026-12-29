@@ -1,10 +1,11 @@
 <?php
 
 /*
- * Listas públicas carregadas no banco `rfb` (OFAC, ONU, ICIJ Offshore Leaks e o cadastro de
- * empregadores do MTE, a "lista suja"). Substituem a revenda InfoSimples das fontes
- * `ofac_sancoes`, `onu_sancoes`, `icij_offshore_leaks` e `sit_trabalho_escravo` quando o provider
- * de cada uma vira `listas_publicas` (`consultas.<chave>_provider`).
+ * Listas públicas carregadas no banco `rfb` (OFAC, ONU, ICIJ Offshore Leaks, o cadastro de
+ * empregadores do MTE, a "lista suja", a PEP da CGU e as sanções da União Europeia e do Reino Unido).
+ * As quatro primeiras substituem a revenda InfoSimples das fontes `ofac_sancoes`, `onu_sancoes`,
+ * `icij_offshore_leaks` e `sit_trabalho_escravo` quando o provider de cada uma vira
+ * `listas_publicas` (`consultas.<chave>_provider`). As três últimas só existem na base própria.
  *
  * Carga: `php artisan listas:sync {lista?}`. Spec: docs/plataforma/camada-consultas/listas-publicas.md
  */
@@ -50,11 +51,12 @@ return [
     ],
 
     // Abaixo disto a carga é arquivo truncado: falha e a lista anterior continua publicada.
-    // Medido em 28/12/2026: PEP com 133.773 linhas, UE com 8.009 registros, Reino Unido com 6.478.
+    // Os mínimos contam LINHAS carregadas (uma por nome, não por registro da origem).
+    // Medido em 28/12/2026 pelo importador: PEP 133.773, União Europeia 26.827, Reino Unido 15.069.
     'minimos' => [
-        'pep' => 50000,
-        'ue' => 3000,
-        'uk' => 3000,
+        'pep' => 100000,
+        'ue' => 15000,
+        'uk' => 8000,
     ],
 
     'download' => [

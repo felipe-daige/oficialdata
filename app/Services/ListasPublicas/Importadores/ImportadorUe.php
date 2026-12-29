@@ -21,25 +21,9 @@ class ImportadorUe implements ImportadorLista
 
     public function versao(array $arquivos): ?string
     {
-        $r = new XMLReader;
-
-        if (! $r->open($arquivos['ue.xml'])) {
-            return null;
-        }
-
-        try {
-            while ($r->read()) {
-                if ($r->nodeType === XMLReader::ELEMENT && $r->localName === 'export') {
-                    $data = (string) $r->getAttribute('generationDate');
-
-                    return preg_match('/^\d{4}-\d{2}-\d{2}/', $data, $m) ? $m[0] : null;
-                }
-            }
-        } finally {
-            $r->close();
-        }
-
-        return null;
+        return $this->versaoNoElemento($arquivos['ue.xml'], 'export', fn (XMLReader $r) => preg_match(
+            '/^\d{4}-\d{2}-\d{2}/', (string) $r->getAttribute('generationDate'), $m,
+        ) ? $m[0] : null);
     }
 
     public function linhas(array $arquivos): iterable

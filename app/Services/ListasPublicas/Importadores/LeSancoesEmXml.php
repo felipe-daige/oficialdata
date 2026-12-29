@@ -29,19 +29,57 @@ trait LeSancoesEmXml
         try {
             while ($r->read()) {
                 if ($r->nodeType === XMLReader::ELEMENT && $r->localName === $elemento) {
-                    // Registro cortado dá XML inválido, e o construtor lança.
-                    yield new SimpleXMLElement($r->readOuterXml());
+                    // Registro cortado dá XML vazio ou inválido.
+                    $xml = $r->readOuterXml();
+                    $no = $xml === '' ? false : simplexml_load_string($xml);
+
+                    if ($no === false) {
+                        throw $this->xmlCortado();
+                    }
+
+                    yield $no;
                 }
             }
 
             if (libxml_get_last_error() !== false && libxml_get_last_error()->level === LIBXML_ERR_FATAL) {
-                throw new RuntimeException("O XML da lista {$this->lista()} veio cortado ou inválido.");
+                throw $this->xmlCortado();
             }
         } finally {
             $r->close();
             libxml_clear_errors();
             libxml_use_internal_errors($antes);
         }
+    }
+
+    private function xmlCortado(): RuntimeException
+    {
+        return new RuntimeException("O XML da lista {$this->lista()} veio cortado ou inválido.");
+    }
+
+    /**
+     * Data de geração do arquivo: `$ler` recebe o leitor parado no primeiro `$elemento`.
+     *
+     * @param  callable(XMLReader): ?string  $ler
+     */
+    private function versaoNoElemento(string $arquivo, string $elemento, callable $ler): ?string
+    {
+        $r = new XMLReader;
+
+        if (! $r->open($arquivo)) {
+            return null;
+        }
+
+        try {
+            while ($r->read()) {
+                if ($r->nodeType === XMLReader::ELEMENT && $r->localName === $elemento) {
+                    return $ler($r);
+                }
+            }
+        } finally {
+            $r->close();
+        }
+
+        return null;
     }
 
     /**

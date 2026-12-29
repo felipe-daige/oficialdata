@@ -21,23 +21,7 @@ class ImportadorUk implements ImportadorLista
 
     public function versao(array $arquivos): ?string
     {
-        $r = new XMLReader;
-
-        if (! $r->open($arquivos['uk.xml'])) {
-            return null;
-        }
-
-        try {
-            while ($r->read()) {
-                if ($r->nodeType === XMLReader::ELEMENT && $r->localName === 'DateGenerated') {
-                    return self::data($r->readString());
-                }
-            }
-        } finally {
-            $r->close();
-        }
-
-        return null;
+        return $this->versaoNoElemento($arquivos['uk.xml'], 'DateGenerated', fn (XMLReader $r) => self::data($r->readString()));
     }
 
     public function linhas(array $arquivos): iterable

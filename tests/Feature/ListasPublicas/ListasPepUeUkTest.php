@@ -197,6 +197,22 @@ it('PEP: cabeçalho diferente falha a carga', function () {
         ->and(linhasNaViewPep())->toBe(4);
 });
 
+it('PEP: zip corrompido falha e mantém a lista anterior', function (string $corpo) {
+    $this->travelTo('2026-12-28');
+    $sync = app(SincronizacaoListasPublicas::class);
+    $sync->executar('pep');
+    $publicada = DB::connection('rfb')->selectOne("select pg_get_viewdef('lista_pep'::regclass) as v")->v;
+
+    $this->origens['202610'] = [$corpo, 200];
+
+    expect(fn () => $sync->executar('pep'))->toThrow(RuntimeException::class, 'zip')
+        ->and(DB::connection('rfb')->selectOne("select pg_get_viewdef('lista_pep'::regclass) as v")->v)->toBe($publicada)
+        ->and(linhasNaViewPep())->toBe(4);
+})->with([
+    'não é zip' => ['<html>manutenção</html>'],
+    'zip cortado' => [substr(zipPepFicticio('202610', linhasPepFicticias()), 0, 120)],
+]);
+
 it('lista abaixo do mínimo configurado falha e mantém a anterior', function () {
     $this->travelTo('2026-12-28');
     $sync = app(SincronizacaoListasPublicas::class);
@@ -271,6 +287,29 @@ it('UK: navio fica fora', function () {
         ->and($empresa['dados'])->toMatchArray(['tipo' => 'Empresa', 'apelidos' => null, 'data_inclusao' => '2012-11-05']);
 });
 
+it('UK: sem "Primary Name" o primeiro nome é o principal', function () {
+    $this->origens['UK-Sanctions-List.xml'] = [<<<'XML'
+    <?xml version="1.0" encoding="utf-8"?>
+    <Designations>
+      <DateGenerated>23/12/2026</DateGenerated>
+      <Designation>
+        <UniqueID>FIC0009</UniqueID>
+        <Names>
+          <Name><Name6>PRIMEIRO INVENTADO</Name6><NameType>Alias</NameType></Name>
+          <Name><Name6>SEGUNDO INVENTADO</Name6><NameType>Alias</NameType></Name>
+        </Names>
+        <IndividualEntityShip>Individual</IndividualEntityShip>
+      </Designation>
+    </Designations>
+    XML, 200];
+
+    app(SincronizacaoListasPublicas::class)->executar('uk');
+    $linhas = linhasDaView('uk');
+
+    expect(array_column($linhas, 'nome'))->toBe(['PRIMEIRO INVENTADO', 'SEGUNDO INVENTADO'])
+        ->and($linhas[1]['dados'])->toMatchArray(['nome_principal' => 'PRIMEIRO INVENTADO', 'apelidos' => 'SEGUNDO INVENTADO']);
+});
+
 it('versão sai da data do arquivo', function () {
     $sync = app(SincronizacaoListasPublicas::class);
 
@@ -281,6 +320,8 @@ it('versão sai da data do arquivo', function () {
 it('XML cortado no meio falha e mantém a lista anterior', function (string $lista, string $origem, string $corte) {
     $sync = app(SincronizacaoListasPublicas::class);
     $sync->executar($lista);
+    // A view aponta para a tabela da PRIMEIRA carga e tem de continuar apontando.
+    $publicada = DB::connection('rfb')->selectOne("select pg_get_viewdef('lista_{$lista}'::regclass) as v")->v;
 
     // Corta depois de registros inteiros: sem a checagem do fim, a carga publicaria o pedaço.
     $xml = xmlFicticio($lista);
@@ -288,7 +329,8 @@ it('XML cortado no meio falha e mantém a lista anterior', function (string $lis
     $antes = libxml_use_internal_errors(false);
 
     try {
-        expect(fn () => $sync->executar($lista))->toThrow(Exception::class)
+        expect(fn () => $sync->executar($lista))->toThrow(RuntimeException::class, "O XML da lista {$lista} veio cortado")
+            ->and(DB::connection('rfb')->selectOne("select pg_get_viewdef('lista_{$lista}'::regclass) as v")->v)->toBe($publicada)
             ->and(linhasDaView($lista))->toHaveCount(4)
             ->and(DB::connection('rfb')->table('lista_publica_carga')->whereNotNull('erro')->count())->toBe(1)
             // O estado do libxml volta a ser o de antes da carga.
@@ -415,6 +457,15 @@ it('PEP: CPF com tamanho errado ou nome vazio devolve vazio', function (string $
     'nome vazio' => ['000.991.243-00', ''],
     'nome só de partículas' => ['000.991.243-00', 'DE DA'],
 ]);
+
+it('nome vazio ou só de partículas não acusa ninguém nem com score mínimo zero', function (string $nome) {
+    $busca = buscaNaPep(linhasPepFicticias());
+    app(SincronizacaoListasPublicas::class)->executar('ue');
+    config(['listas_publicas.busca.score_minimo' => 0]);
+
+    expect($busca->porCpfMascarado('pep', '000.991.243-00', $nome))->toBe([])
+        ->and($busca->porNome('ue', $nome))->toBe([]);
+})->with(['vazio' => [''], 'só partículas' => ['DE DA DOS']]);
 
 const FONTES_NOVAS = ['pep_cgu' => 'pep', 'ue_sancoes' => 'ue', 'uk_sancoes' => 'uk'];
 
