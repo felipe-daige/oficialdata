@@ -372,6 +372,8 @@ label:has(:checked) > .conMarca { visibility: visible; }
 .crRecado :is(label, input) { margin: 0; }
 .crRecado label { font-size: 15px; color: #d6e3ff; }
 .crRecado #crData { min-height: 50px; padding: 0 14px; border: 1px solid #ffffff60; border-radius: 12px; background: #fff; color: #0e1a2b; font-size: 17px; color-scheme: light; }
+/* O tema escuro pinta todo campo; o ícone do calendário acompanha. */
+.dark .crRecado #crData { color-scheme: dark; }
 .crRecado #crDataErro { min-height: 22px; font-size: 15px; color: #ffd257; }
 
 /* O resultado, abaixo do palco. */

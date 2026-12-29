@@ -448,7 +448,7 @@ const verFontes = `<button type="button" class="odBotao grande" data-act="fontes
 function partesDoProcesso(texto) {
   const lados = String(texto || "").split(";").map(p => p.trim()).filter(Boolean).map(p => /^([^:]{2,40}):\s*(.+)$/s.exec(p));
   return lados.length && lados.every(Boolean) ? `<ul class="crPartes">${lados.map(([, papel, nome]) =>
-    `<li><span class="crIniciais" aria-hidden="true">${esc(identidadeEstudio.iniciais(nome))}</span><p><b>${nomear(nome)}</b><small>${esc(papel)}</small></p></li>`).join("")}</ul>` : "";
+    `<li><span class="crIniciais" aria-hidden="true">${esc(identidadeEstudio.iniciais(nome, nome === dados.alvo.nome ? dados.alvo.tipo_pessoa : ""))}</span><p><b>${nomear(nome)}</b><small>${esc(papel)}</small></p></li>`).join("")}</ul>` : "";
 }
 const EXPLICA = {
   processo: a => a.lado ? `Quem foi consultado ${a.lado === "autora" ? "abriu" : "responde a"} este processo.` : "O tribunal não diz de que lado está o nome consultado.",
