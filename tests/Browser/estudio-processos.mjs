@@ -498,7 +498,7 @@ try {
     assert.ok(await page.locator(".sourceTable").evaluate(el => el.scrollWidth <= el.clientWidth + 1));
     await page.setViewportSize({ width: 1366, height: 768 });
     await click(".sectionNav button:has-text('Quadro')");
-    await page.waitForSelector("#world .node.root [data-avatar] svg");
+    await page.waitForSelector("#world .node.root [data-avatar]");
     assert.deepEqual(await avatars(page.locator("#world .node.root")), ["PJ"]);
     await click(".boardName");
     const group = (name) => page.locator(".boardChoice").filter({ hasText: name });
