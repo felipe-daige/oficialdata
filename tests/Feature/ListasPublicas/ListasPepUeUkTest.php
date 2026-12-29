@@ -793,16 +793,22 @@ it('download que falha fica no histórico', function () {
 
 it('zip corrompido da PEP fica no histórico', function () {
     $this->travelTo('2026-12-28');
+    $sync = app(SincronizacaoListasPublicas::class);
+    $sync->executar('pep');
+    $publicada = DB::connection('rfb')->selectOne("select pg_get_viewdef('lista_pep'::regclass) as v")->v;
     $this->origens['202610'] = ['<html>manutenção</html>', 200];
 
-    expect(fn () => app(SincronizacaoListasPublicas::class)->executar('pep'))->toThrow(RuntimeException::class, 'zip');
+    expect(fn () => $sync->executar('pep'))->toThrow(RuntimeException::class, 'zip');
 
     $ultima = DB::connection('rfb')->table('lista_publica_carga')->orderByDesc('id')->first();
 
     expect($ultima->lista)->toBe('pep')
         ->and($ultima->tabela)->toBe("lista_pep_c{$ultima->id}")
         ->and($ultima->erro)->toContain('zip')
-        ->and($ultima->terminada_em)->not->toBeNull();
+        ->and($ultima->terminada_em)->not->toBeNull()
+        ->and(DB::connection('rfb')->selectOne("select pg_get_viewdef('lista_pep'::regclass) as v")->v)->toBe($publicada)
+        ->and(linhasNaViewPep())->toBe(4)
+        ->and(app(BuscaListasPublicas::class)->versao('pep'))->toBe('2026-10');
 });
 
 it('arquivo igual ao publicado não deixa linha sem fim no histórico', function () {

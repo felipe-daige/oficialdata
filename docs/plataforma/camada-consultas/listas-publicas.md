@@ -52,7 +52,7 @@ aparece quando a fonte foi consultada: ficha sem ele não o lista entre o que fa
 neutro ("Não Encontrado"), fora da contagem de "Nada Consta". Nunca é "restrição" nem "irregular".
 
 As listas de sanção e de controle (`ue_sancoes`, `uk_sancoes`, `cepim`, `leniencia`, `ceaf`,
-`icij_offshore_leaks`, `tcu_cnp`, `tcu_cni_inidoneo`, `tcu_cni_inabilitado`, `tcu_contas_irregulares`)
+`icij_offshore_leaks`, `tcu_cni_inidoneo`, `tcu_cni_inabilitado`, `tcu_contas_irregulares`)
 são do grupo `sancao`. Nenhuma delas está na composição de R1 a R4.
 
 ### Medidas de 28/12/2026

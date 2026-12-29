@@ -115,4 +115,8 @@ it('cargo público não acende o semáforo do R1', function () {
 it('listas de sanção e de controle são do grupo sanção', function (string $chave) {
     expect(app(LeitorResultados::class)->grupoDe($chave))->toBe('sancao');
 })->with(['ue_sancoes', 'uk_sancoes', 'cepim', 'leniencia', 'ceaf', 'icij_offshore_leaks',
-    'tcu_cnp', 'tcu_cni_inidoneo', 'tcu_cni_inabilitado', 'tcu_contas_irregulares']);
+    'tcu_cni_inidoneo', 'tcu_cni_inabilitado', 'tcu_contas_irregulares']);
+
+it('certidão de processos do TCU não é sanção', function () {
+    expect(app(LeitorResultados::class)->grupoDe('tcu_cnp'))->toBe('outros');
+});

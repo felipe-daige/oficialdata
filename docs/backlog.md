@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-28
+atualizado: 2026-12-29
 owner: OficialData
 tags: [backlog]
 ---

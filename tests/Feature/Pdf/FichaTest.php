@@ -193,3 +193,13 @@ it('sem consulta de cargo público a ficha não ganha a linha nem cobra o que fa
 
     expect(implode(' ', $paginas))->not->toContain('Cargo Público');
 });
+
+it('sem cargo público o resultado sai neutro, sem virar nada consta', function () {
+    $id = DB::table('pessoas')->insertGetId(['user_id' => $this->admin->id, 'documento' => '52998224725', 'nome' => 'Marina Teles']);
+    respostaFicha($this->admin, '52998224725', 'pep_cgu', ['status' => 'Negativa', 'nada_consta' => true, 'total_registros' => 0, 'registros' => []]);
+
+    $texto = implode(' ', reguaFicha($this->get("/app/investigacao/estudio/ficha/$id/pdf")->assertOk()->getContent(), 0));
+
+    // O tom `ok` somaria "1 Nada Consta" na contagem do resumo.
+    expect($texto)->toContain('Nenhum Cargo Encontrado')->toContain('Não Encontrado')->not->toContain('Nada Consta');
+});

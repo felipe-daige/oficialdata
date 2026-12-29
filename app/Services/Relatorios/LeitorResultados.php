@@ -73,7 +73,6 @@ class LeitorResultados
         'leniencia' => 'sancao',
         'ceaf' => 'sancao',
         'icij_offshore_leaks' => 'sancao',
-        'tcu_cnp' => 'sancao',
         'tcu_cni_inidoneo' => 'sancao',
         'tcu_cni_inabilitado' => 'sancao',
         'tcu_contas_irregulares' => 'sancao',
