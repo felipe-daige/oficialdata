@@ -1252,7 +1252,7 @@ export function createProfile({
                 desenhar() {
                     for (const item of actions) item.insertAdjacentHTML("beforeend", caixa("100%", "var(--action-height)"));
                     if (places) places.insertAdjacentHTML("beforeend", data.locais.map(({ uf, municipio }) =>
-                        `<span aria-hidden="true"><span class="es-texto">CND de ${esc(municipio ? municipio + "/" + uf : uf)}</span>${caixa(16)}</span>`).join(""));
+                        `<span><span aria-hidden="true" class="es-barra" style="height:.74em;overflow:hidden;color:transparent">CND de ${esc(municipio ? municipio + "/" + uf : uf)}</span>${caixa(16)}</span>`).join(""));
                     return repetir(totalAssuntos, i => linha(caixa(18) + barra(102 + i % 4 * 20) + barra(22), "es-assunto"));
                 },
                 pronto(catalog) {
