@@ -671,5 +671,15 @@ Código: `RelatorioNoHistorico`, `AgrupadorRelatorios`; testes `RelatorioAgrupad
 - **Figura:** `public/images/relatorios/{empresa,pessoa}/<parte>-<tom>.png`, montada por `DesenhoConhecer` numa imagem só.
 - **Valor devolvido:** o acerto vem depois de o pedido ficar pronto; aí o mesmo arquivo é refeito para dizer quanto
   voltou. Pedido isento nunca diz que voltou.
-- **Falta:** as telas. Com o portão fechado nenhum pedido nasce.
+- **Tela** (`Conhecer\TelaConhecer`, view `investigacao/conhecer`, `estudio-conhecer-resultado.js`):
+  `GET /app/relatorios/{id}/resultado` serve a página e, em JSON, o mesmo dado para o andamento. Estados: espera,
+  data de nascimento, pronto e falhou. A espera sai da trilha e da composição; a pergunta só fica pronta com a última
+  resposta dela, e nenhum avanço é inventado. As fatias da figura, os achados, as fontes e os sócios abrem os campos na
+  gaveta. Não há decisão registrada: a ação é "Próximos Passos" e "Baixar PDF".
+- **Comprovante:** `GET /app/relatorios/{id}/comprovante/{fonte}`, só de fonte do pedido, sem os dados de quem pediu,
+  achado pela mesma busca do PDF (`PdfConhecer::anexo`). Fonte sem arquivo diz "Sem Comprovante".
+- **Acesso:** as duas rotas respondem 404 a outra conta e a pedido de outro modelo. Não olham o portão: quem pagou abre
+  o resultado mesmo com o portão fechado, que só barra pedido novo.
+- **Totais:** lista que só achou um sócio, sem responder sobre o alvo, não conta em `totais.responderam`.
+- **Pôr a tela no ar:** as rotas novas exigem `route:cache`. O portão segue `ninguem`: nenhum pedido nasce até ele abrir.
 

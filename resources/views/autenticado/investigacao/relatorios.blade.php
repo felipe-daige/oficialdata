@@ -77,7 +77,7 @@
                 <a class="odPilula" href="{{ $filtro($valor ?: null) }}" @if(($situacao ?? '') === $valor) aria-current="true" @endif>{{ $rotulo }}</a>
             @endforeach
         </nav>
-        <div class="relPedidos">
+        <div class="relPedidos" @if(collect($pedidos)->contains(fn ($p) => str_contains($p['href'] ?? '', '/resultado'))) data-folha-resultado="/css/estudio-conhecer.css?v={{ filemtime(public_path('css/estudio-conhecer.css')) }}" @endif>
             @if($pedidos)
                 <div class="relCabeca" aria-hidden="true"><span>Pedido</span><span>Estado</span><span>Pedido em</span><span>Valor</span></div>
             @endif

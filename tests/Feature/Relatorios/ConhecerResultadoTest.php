@@ -599,3 +599,14 @@ it('lista que não respondeu sobre os sócios conta como sem resposta', function
         // Reino Unido e as outras seguem respondidas: faltam estas duas e a linha da busca dos sócios.
         ->and($r['totais']['total'] - $r['totais']['responderam'])->toBe(3);
 });
+
+it('lista que só achou um sócio não conta como resposta sobre a empresa', function () {
+    $comp = ['listas_socios' => ['achados' => [['nome' => 'MARIA SOUZA', 'lista' => 'ofac', 'dados' => ['name' => 'MARIA SOUZA'], 'score' => 96]], 'sem_resposta' => [], 'nao_procurados' => []]];
+    $limpo = creMontar('PJ', [], $comp);
+    $r = creMontar('PJ', ['ofac_sancoes' => null, '_fontes_erro' => ['ofac_sancoes' => ['origem' => 'provedor', 'status' => 'erro']]], $comp);
+
+    // O rótulo e o tom seguem os do sócio; só a conta muda.
+    expect(creFonte($r, 'ofac_sancoes'))->toMatchArray(['rotulo' => 'Nome Parecido', 'tom' => 'alerta'])
+        ->and(creFonte($r, 'ofac_sancoes')['do_alvo']['rotulo'])->toBe('Sem Resposta')
+        ->and($r['totais'])->toBe(['responderam' => $limpo['totais']['responderam'] - 1, 'total' => $limpo['totais']['total']]);
+});

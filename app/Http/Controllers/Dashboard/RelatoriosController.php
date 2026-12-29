@@ -17,6 +17,7 @@ use App\Services\Investigacao\FichaCadastralPublica;
 use App\Services\Relatorios\ComposicaoEssencial;
 use App\Services\Relatorios\Conhecer\ComposicaoConhecer;
 use App\Services\Relatorios\Conhecer\PrecoMudou;
+use App\Services\Relatorios\Conhecer\TelaConhecer;
 use App\Services\Relatorios\DescobrirAlvoRelatorio;
 use App\Services\Relatorios\PrecoConhecer;
 use App\Services\Relatorios\RelatorioPedidoService;
@@ -318,7 +319,8 @@ class RelatoriosController extends Controller
     private function linhaRelatorio(RelatorioPedido $pedido): array
     {
         $expirado = data_get($pedido->composicao, 'retencao.excluido_em') !== null;
-        $conhecer = $pedido->conhecer() && RelatorioPedidoService::conhecerLiberado($this->ator());
+        // Quem perdeu o acesso ao Conhecer continua abrindo o que pagou.
+        $conhecer = $pedido->conhecer();
         $tons = ['parar' => 'bad', 'conferir' => 'warn', 'falta' => 'cz', 'nada' => 'ok'];
         $resposta = $conhecer ? data_get($pedido->achados, 'resposta') : null;
         [$selo, $tom] = match (true) {
@@ -338,7 +340,7 @@ class RelatoriosController extends Controller
             'completo' => 'Completo', 'essencial' => 'Essencial', 'bens' => 'Busca de Bens',
             'inquilino' => 'Inquilino', 'imovel' => 'Compra de Imóvel',
         ][$pedido->tipo] ?? 'Essencial';
-        if ($pedido->conhecer()) {
+        if ($conhecer) {
             $tipo = $pedido->rotuloTipo();
         }
         $nome = (string) (($pedido->dados_identificacao ?? [])['nome'] ?? $pedido->nome_informado ?? '');
@@ -361,7 +363,33 @@ class RelatoriosController extends Controller
 
     private function resultadoConhecer(RelatorioPedido $pedido): string
     {
-        return "/app/relatorios/{$pedido->id}/resultado?estudio=1";
+        return route('app.relatorios.resultado', ['id' => $pedido->id, 'estudio' => 1], false);
+    }
+
+    /** A espera e o resultado do Conhecer: a página, ou só os dados quando ela pergunta o andamento. */
+    public function resultado(Request $request, TelaConhecer $tela, int $id)
+    {
+        $dados = $tela->dados($this->conhecerDaConta($id));
+
+        return ($request->wantsJson() ? response()->json($dados) : response()->view('autenticado.investigacao.conhecer', ['dados' => $dados]))
+            ->header('Cache-Control', 'private, no-store');
+    }
+
+    public function comprovante(TelaConhecer $tela, int $id, string $fonte)
+    {
+        $bytes = $tela->comprovante($this->conhecerDaConta($id), $fonte);
+        abort_if($bytes === null, 404);
+
+        return response($bytes, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="comprovante-'.$fonte.'.pdf"',
+            'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);
+    }
+
+    private function conhecerDaConta(int $id): RelatorioPedido
+    {
+        $pedido = RelatorioPedido::where('user_id', $this->owner()->id)->findOrFail($id);
+        abort_unless($pedido->conhecer(), 404);
+
+        return $pedido;
     }
 
     /** @return array<string, mixed> */
@@ -821,7 +849,6 @@ class RelatoriosController extends Controller
     /** §5.3: a Receita recusou a data da base privada — o cliente informa a correta, sem nova cobrança. */
     public function dados(Request $request, int $id): JsonResponse
     {
-        abort_unless(RelatorioPedidoService::liberadoPara($this->ator()), 403);
         $pedido = $this->pedidoDaConta($id);
 
         $validated = $request->validate(['nascimento' => 'required|date_format:Y-m-d|before:today|after:1900-01-01']);
@@ -878,7 +905,8 @@ class RelatoriosController extends Controller
     private function pedidoDaConta(int $id): RelatorioPedido
     {
         $pedido = RelatorioPedido::where('user_id', $this->owner()->id)->findOrFail($id);
-        abort_unless(RelatorioPedidoService::liberadoPara($this->ator()), 403);
+        // O Conhecer pago continua aberto para quem perdeu o acesso; pedir outro depende do portão.
+        abort_unless($pedido->conhecer() || RelatorioPedidoService::liberadoPara($this->ator()), 403);
         abort_if($pedido->tipo === 'completo' && ! RelatorioPedidoService::completoLiberado($this->ator()), 403);
 
         return $pedido;

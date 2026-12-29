@@ -100,7 +100,8 @@ class ResultadoConhecer
             'linha_do_tempo' => $this->linhaDoTempo($pedido, $l, $achados),
             'credito' => $comCredito ? $this->credito->ler($l['dados'], $pedido->tipo_pessoa)
                 + ['devolvido' => data_get($pedido->composicao, 'estornos_parciais.credito')] : null,
-            'totais' => ['responderam' => count(array_filter($fontes, self::respondeu(...))), 'total' => count($fontes)],
+            // Nome de sócio achado na lista não é resposta dela sobre o alvo.
+            'totais' => ['responderam' => count(array_filter($fontes, fn (array $f) => self::respondeu($f) && self::respondeu($f['do_alvo']))), 'total' => count($fontes)],
         ], $pedido);
     }
 

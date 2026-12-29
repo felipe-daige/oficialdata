@@ -113,6 +113,28 @@
                 <div class="relPedidos">${pedidos}</div>${pagina(n)}</section>`,
         };
     }
+    // A tela do Conhecer, aberta por Meus Pedidos: a espera ou o resultado, com o nome que a linha já mostra.
+    const esperando = pedido => /Na Fila|Em Andamento/.test(pedido.querySelector(".relEstado").textContent);
+    function resultadoConhecer(pedido) {
+        const pj = pedido.querySelector(".rot").textContent.includes("Empresa");
+        const nomeDele = document.createElement("i");
+        nomeDele.textContent = pedido.querySelector(".dado").textContent.trim();
+        const quem = `<div class="crQuem"><span class="crIniciais"${pj ? "" : ' data-pessoa="PF"'}></span><div><p class="crNome">${nomeDele.innerHTML}</p><p class="crDoc">${barra(150)}</p></div></div>`;
+        const quadro = `<div class="crQuadro" data-pessoa="${pj ? "PJ" : "PF"}"><div class="crDesenho">${caixa("100%", "100%", 20)}</div><div class="crLinhas">${repetir(6, () =>
+            `<div class="crLinha"><span class="crTexto">${barra(130)}${barra(170, 18)}</span>${caixa(30, 30, "50%")}</div>`)}</div></div>`;
+        const cartao = (titulo, corpo, classe = "") => `<section class="crCard ${classe}"><header><h2>${titulo}</h2></header>${corpo}</section>`;
+        const texto = `<span class="crTexto">${barra(190, 16)}${barra(240)}</span>`;
+        return { actions: "", html: `<div class="wrap" inert><div class="crTela" data-estado="${esperando(pedido) ? "espera" : "pronto"}">${esperando(pedido)
+            ? `<section class="crEspera">${quem}<div class="crPalco"><div class="crPassoAPasso">${quadro}</div><div class="crLado"><div class="crAnel">${caixa("100%", "100%", "50%")}</div>
+                <div class="crAgora"><h2>Consultando</h2>${barra(200)}</div></div></div></section>`
+            : `<nav class="odAbas colunas crAbas">${["doc", "busca", "list", pj ? "users" : "empresa", "clock"].map((desenho, i) => `<span class="odAba"${i ? "" : ' aria-current="page"'}>${icone(desenho)}${
+                ["Resposta", "Achados", "Fontes", pj ? "Sócios" : "Empresas", "Mudanças"][i]}</span>`).join("")}</nav>
+              <section class="crPalco"><div class="crDentro"><div class="crResposta">${quem}<p class="crPergunta">${barra(220)}</p>
+                <div class="crVeredito">${caixa("var(--cr-bola)", "var(--cr-bola)", "50%")}${barra(210, 34)}</div><p class="crFrase">${barra("88%")}<br>${barra("46%")}</p>
+                <div class="crVidros">${caixa(146, 46, 12)}${caixa(148, 46, 12)}</div></div>${quadro}</div></section>
+              <div class="crDentro crCorpo">${cartao("Próximos Passos", `<div>${repetir(3, () => `<div class="crPasso">${caixa(40, 38, 11)}${texto}</div>`)}</div>`, "crPassos")}
+                <div data-fora>${cartao("Tudo Que Encontramos", `<div class="crItens">${repetir(3, () => `<div class="crItem">${caixa(52)}${texto}</div>`)}</div>`)}</div></div>`}</div></div>` };
+    }
     const filtros = itens => `<div class="odPilulas" id="chips">${itens.map(([id, texto], j) =>
         `<button class="odPilula" aria-pressed="${j === 0}">${icone(id)}${texto} ${barra(16)}</button>`).join("")}</div>`;
     function documentos(n) {
@@ -308,6 +330,8 @@
     painel.className = "es-painel";
     raiz.append(estilo("base"), folha, estilo("identidade"), estilo("esqueleto"), painel);
     if (folhaConhecer) folha.after(Object.assign(document.createElement("link"), { rel: "stylesheet", href: folhaConhecer }));
+    const pedidos = document.querySelector(".relPedidos[data-folha-resultado]");
+    if (pedidos && !folhaConhecer) folha.after(Object.assign(document.createElement("link"), { rel: "stylesheet", href: pedidos.dataset.folhaResultado }));
     document.body.append(destino);
 
     // Processos usa as próprias folhas. Elas descrevem a página inteira, então
@@ -344,10 +368,11 @@
     }
     window.addEventListener("click", evento => {
         if (evento.defaultPrevented || evento.button !== 0 || evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.altKey) return;
-        const link = evento.target.closest("#rail nav a[href]");
+        const pedido = evento.target.closest('.relPedidos a[href*="/resultado"]');
+        const link = pedido || evento.target.closest("#rail nav a[href]");
         if (!link || link.hasAttribute("download") || link.target && link.target !== "_self") return;
         const url = new URL(link.href);
-        const montar = destinos[url.pathname];
+        const montar = pedido ? resultadoConhecer : destinos[url.pathname];
         const deProcessos = montar === processos;
         if (!montar || url.origin !== location.origin) return;
         // Processos abre sem ?estudio=1. Com outra seção no endereço, não há o que desenhar.
@@ -366,25 +391,28 @@
         const inicio = titulo.querySelector(".studioHome");
         const oculto = inicio?.hidden;
         const conteudo = [...document.querySelectorAll("body > :is(main, #odstudio, .workspace):not([inert])")];
-        const tela = montar(quantidades(url.pathname));
-        painel.dataset.painel = link.title;
+        const tela = montar(pedido || quantidades(url.pathname));
+        const nome = pedido ? pedido.querySelector(".rot").textContent.trim() : link.title;
+        painel.dataset.painel = nome;
         painel.classList.toggle("es-processos", deProcessos);
         folha.disabled = deProcessos;
         raiz.adoptedStyleSheets = deProcessos ? folhasProcessos : [];
         destino.classList.toggle("dark", deProcessos && document.body.classList.contains("dark"));
         painel.innerHTML = tela.html ?? `<div class="wrap" inert><div class="line intro">${tela.intro}</div>${tela.conteudo}</div>`;
         iconeEstudio.aplicar(painel);
-        setHeader(link.title, { actions: tela.actions });
+        setHeader(nome, { actions: tela.actions, back: pedido && { href: "/app/relatorios/historico?estudio=1", label: "Relatórios" } });
         iconeEstudio.aplicar(acoes);
         acoes.inert = true;
-        selecionados.forEach(el => el.classList.remove("selected"));
-        atuais.forEach(([el]) => el.removeAttribute("aria-current"));
-        link.setAttribute("aria-current", "page");
-        link.classList.add("selected");
+        if (!pedido) {
+            selecionados.forEach(el => el.classList.remove("selected"));
+            atuais.forEach(([el]) => el.removeAttribute("aria-current"));
+            link.setAttribute("aria-current", "page");
+            link.classList.add("selected");
+        }
         conteudo.forEach(el => el.inert = true);
         destino.hidden = false;
         destino.scrollTop = 0;
-        const { encerrar } = anunciar(painel, link.title);
+        const { encerrar } = anunciar(painel, nome);
         restaurar = () => {
             encerrar();
             destino.hidden = true;

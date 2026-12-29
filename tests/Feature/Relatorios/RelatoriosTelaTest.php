@@ -546,7 +546,8 @@ it('Meus Pedidos lista o Conhecer com a resposta dele e o endereço do resultado
     expect($linha)->toMatchArray(['tipo' => 'Conhecer Empresa', 'selo' => $rotulo, 'tom' => $tom, 'href' => "/app/relatorios/{$pedido->id}/resultado?estudio=1"]);
 
     config()->set('relatorios.conhecer.liberado_para', 'ninguem');
-    expect($this->get($url)->viewData('pedidos')[0]['href'])->toBe(route('app.relatorios.index', ['pedido' => $pedido->id, 'estudio' => 1]));
+    // Quem pagou continua abrindo o resultado com o portão fechado.
+    expect($this->get($url)->viewData('pedidos')[0]['href'])->toBe("/app/relatorios/{$pedido->id}/resultado?estudio=1");
 })->with([
     ['parar', 'Restrição Encontrada', 'bad'], ['conferir', 'Pontos de Atenção', 'warn'],
     ['falta', 'Falta Resposta', 'cz'], ['nada', 'Nada Contra', 'ok'],

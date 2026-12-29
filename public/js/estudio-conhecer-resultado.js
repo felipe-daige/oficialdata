@@ -1,0 +1,555 @@
+// A página do Conhecer: a espera, a falha e o resultado. Tudo vem do servidor (TelaConhecer); aqui só se desenha
+// e se pergunta o andamento. Todo texto do servidor passa por esc().
+import { esc as escapar, icone, iniciais, pedir } from "./estudio-alvo-ui.js";
+
+const $ = (seletor, em = document) => em.querySelector(seletor);
+// O valor nunca se separa do R$ no fim da linha.
+const esc = texto => escapar(texto).replaceAll("R$ ", "R$\u00a0");
+const todos = (seletor, em = document) => [...em.querySelectorAll(seletor)];
+const tela = $("#crTela");
+const celular = matchMedia("(max-width: 720px)");
+let dados = JSON.parse($("#crDados").textContent);
+const pj = dados.alvo.tipo_pessoa === "PJ";
+const inicial = dados.alvo.nome ? iniciais(dados.alvo.nome) : pj ? "PJ" : "PF";
+
+const SINAIS = {
+  ok: "M5 12.5 9.5 17 19 7.5",
+  conferir: "M12 6.5V13M12 17v.1",
+  sem: "m4 4 16 16M8.5 5.6A9 9 0 0 1 21 12M5.5 8.5a9 9 0 0 0 10 11.8",
+  parar: "m7 7 10 10M17 7 7 17",
+  lupa: "M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 1 1 13 0M15.5 15.5l5 5",
+  seta: "m9 6 6 6-6 6",
+};
+const svg = nome => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${SINAIS[nome]}"/></svg>`;
+const bola = (tom, desenho = tom) => `<span class="crBola" data-tom="${tom || ""}" aria-hidden="true">${desenho ? svg(desenho) : ""}</span>`;
+const DO_CODIGO = { nada: "ok", conferir: "conferir", falta: "sem", parar: "parar" };
+const TOM = { restricao: "parar", alerta: "conferir", neutro: "neutro" };
+const VAZIO = "Não Informado";
+const nomear = (nome, tipo) => esc(window.nomeEstudio(nome, tipo));
+const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+const dia = valor => String(valor).replace(/^(\d{4})-(\d\d)-(\d\d)(T.*)?$/, "$3/$2/$1");
+const hora = iso => new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" }).format(new Date(iso)).replace(", ", " às ");
+const falar = texto => { $("#crFala").textContent = texto; };
+
+// ── A figura e as seis perguntas, iguais na espera e no resultado ──────────
+
+const quadro = partes => `<div class="crQuadro" data-pessoa="${dados.alvo.tipo_pessoa}">
+  <div class="crDesenho"></div>
+  <div class="crLinhas" aria-hidden="true">${partes.map((_, i) => `<button type="button" tabindex="-1" class="crLinha" data-parte="${i}">
+    <span class="crTexto"><small></small><b></b></span><span class="crConta"></span><span class="crSinal"></span>${svg("seta")}</button>`).join("")}</div></div>`;
+
+function pintar(partes, clicavel) {
+  const desenho = $(".crDesenho", tela);
+  if (!desenho.firstChild) desenho.append($("#crFigura").content.cloneNode(true));
+  partes.forEach((p, i) => {
+    const estado = p.estado || "pronta";
+    const texto = p.resposta || (estado === "lendo" ? "Consultando" : "Na Fila");
+    const linha = $(`.crLinha[data-parte="${i}"]`, tela);
+    for (const el of [linha, ...todos(`.an[data-parte="${i}"]`, desenho)]) {
+      el.dataset.estado = estado;
+      el.dataset.tom = p.tom || "";
+    }
+    $("small", linha).textContent = p.pergunta;
+    $("b", linha).textContent = texto;
+    linha.toggleAttribute("data-longa", texto.length > 19);
+    $(".crConta", linha).textContent = p.total ? `${p.feitas}/${p.total}` : "";
+    const sinal = $(".crSinal", linha);
+    if (sinal.dataset.de !== estado + p.tom) {
+      sinal.dataset.de = estado + p.tom;
+      sinal.innerHTML = bola(p.tom);
+    }
+    linha.disabled = !clicavel;
+    // A fatia é o botão de quem usa teclado ou leitor de tela; a linha ao lado é o alvo do mouse.
+    for (const fatia of todos(`.an[data-parte="${i}"]`, desenho)) {
+      fatia.setAttribute("aria-label", `${p.pergunta} ${texto}`);
+      fatia.setAttribute("role", clicavel ? "button" : "img");
+      if (clicavel) fatia.setAttribute("tabindex", "0");
+    }
+  });
+}
+
+const identidade = () => `<div class="crQuem"><span class="crIniciais" data-pessoa="${dados.alvo.tipo_pessoa}" aria-hidden="true">${esc(inicial)}</span>
+  <div><p class="crNome">${esc(dados.alvo.nome || dados.alvo.documento)}</p><p class="crDoc">${esc(dados.alvo.nome ? dados.alvo.documento : dados.produto)}</p></div></div>`;
+
+// ── A espera ───────────────────────────────────────────────────────────────
+
+const VOLTA = 2 * Math.PI * 50;
+function espera() {
+  const e = dados.espera;
+  if (!$(".crAnel", tela)) {
+    tela.innerHTML = `<section class="crEspera">${identidade()}
+      <div class="crPalco"><div class="crPassoAPasso">${quadro(e.partes)}</div>
+        <div class="crLado"><div class="crAnel"><svg viewBox="0 0 118 118" aria-hidden="true"><circle cx="59" cy="59" r="50"/><circle class="crCheio" cx="59" cy="59" r="50" stroke-dasharray="${VOLTA}"/></svg>
+            <p><b></b><span></span></p></div><div class="crAgora"><h2></h2><p></p></div>
+          <div class="crChegou" hidden><h3>Acabou de Chegar</h3><div class="crChegouFonte"></div></div>
+          <div class="crFim"></div></div></div></section>`;
+  }
+  pintar(e.partes, false);
+  $(".crAnel b", tela).textContent = e.feitas;
+  $(".crAnel span", tela).textContent = `de ${e.total}`;
+  $(".crCheio", tela).style.strokeDashoffset = VOLTA * (1 - (e.total ? e.feitas / e.total : 0));
+  $(".crAgora h2", tela).textContent = "Consultando";
+  $(".crAgora p", tela).textContent = "Leva alguns minutos. Pode sair: o relatório fica em Meus Pedidos.";
+  const chegou = $(".crChegou", tela);
+  chegou.hidden = !e.chegou;
+  if (e.chegou && chegou.dataset.chave !== e.chegou.chave) {
+    chegou.dataset.chave = e.chegou.chave;
+    $(".crChegouFonte", chegou).innerHTML = `<span class="odLogo"><img src="${esc(e.chegou.marca)}" alt=""></span>
+      <p><small>${esc(e.chegou.nome)}</small><b>${esc(e.chegou.rotulo)}</b></p>${bola(e.chegou.visual)}`;
+  }
+}
+
+// O pedido terminou com a página aberta: o desenho fecha e a pessoa escolhe quando abrir.
+function terminou() {
+  const r = dados.resultado;
+  if (!r) return desenhar(true);
+  pintar(r.partes, false);
+  $(".crAnel b", tela).textContent = r.totais.responderam;
+  $(".crAnel span", tela).textContent = `de ${r.totais.total}`;
+  $(".crCheio", tela).style.strokeDashoffset = 0;
+  $(".crAgora h2", tela).textContent = "Pronto";
+  $(".crAgora p", tela).textContent = r.totais.responderam === r.totais.total ? "Todas as fontes responderam." : `${plural(r.totais.total - r.totais.responderam, "fonte não respondeu", "fontes não responderam")}.`;
+  $(".crFim", tela).innerHTML = `<button type="button" class="crAmarelo">Ver Resultado${svg("seta")}</button>`;
+  $(".crAmarelo", tela).onclick = () => desenhar(true);
+  falar("Relatório pronto. Use o botão Ver Resultado.");
+}
+
+// Uma pergunta por vez ao servidor, só com a aba à vista. O erro de rede espera cada vez mais e pode ser refeito na hora.
+let relogio, consulta, falhas = 0;
+function parar() {
+  clearTimeout(relogio);
+  consulta?.abort();
+  relogio = consulta = null;
+}
+function agendar(ms = 4000) {
+  clearTimeout(relogio);
+  relogio = null;
+  if (dados.estado === "espera" && !document.hidden) relogio = setTimeout(perguntar, ms);
+}
+async function perguntar() {
+  if (consulta) return;
+  clearTimeout(relogio);
+  const minha = consulta = new AbortController();
+  let r, saiu = false;
+  try {
+    const resposta = await fetch(dados.url, { headers: { Accept: "application/json" }, cache: "no-store", signal: minha.signal });
+    saiu = resposta.redirected || [401, 403, 404, 419].includes(resposta.status);
+    if (!resposta.ok || saiu) throw Error();
+    r = await resposta.json();
+  } catch {
+    if (consulta !== minha) return;
+    consulta = null;
+    return semRede(saiu);
+  }
+  if (consulta !== minha) return;
+  consulta = null;
+  falhas = 0;
+  if ($(".crFim [role=alert]", tela)) $(".crFim", tela).replaceChildren();
+  const antes = dados.estado;
+  dados = r;
+  if (r.estado === "espera" && antes === "espera") espera();
+  else if (r.estado === "pronto" && antes === "espera") terminou();
+  else desenhar(true);
+  agendar();
+}
+function semRede(saiu) {
+  falhas++;
+  const fim = $(".crFim", tela);
+  if (!fim) return;
+  fim.innerHTML = saiu ? `<p role="alert">Sua sessão terminou. Entre de novo para continuar.</p><a class="crVidro" href="${esc(dados.url)}?estudio=1">Entrar de Novo</a>`
+    : `<p role="alert">Sem conexão com a página. O relatório continua sendo feito.</p><button type="button" class="crVidro">Tentar Agora</button>`;
+  if (saiu) return;
+  $("button", fim).onclick = perguntar;
+  agendar(Math.min(30000, 4000 * 2 ** (falhas - 1)));
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) parar();
+  else if (dados.estado === "espera") perguntar();
+});
+window.addEventListener("pagehide", parar);
+// Voltou pelo histórico com a página guardada: continua de onde o pedido está.
+window.addEventListener("pageshow", evento => { if (evento.persisted && dados.estado === "espera") perguntar(); });
+
+// ── Falta a data de nascimento, falhou ou não deu para montar a tela ───────
+
+const recado = (tom, titulo, corpo) => `<section class="crEspera">${identidade()}<div class="crPalco crRecado">${bola(tom)}<h2 tabindex="-1">${titulo}</h2>${corpo}</div></section>`;
+const PEDIDOS = `<a class="crVidro" href="${esc($(".studioBack").getAttribute("href"))}">Voltar a Relatórios</a>`;
+
+function nascimento() {
+  tela.innerHTML = recado("conferir", "Falta a Data de Nascimento", `<p>${esc(dados.nascimento.aviso)} Informe a data para continuar.</p>
+    <form><label for="crData">Data de Nascimento</label><input id="crData" type="date" required max="${new Date().toISOString().slice(0, 10)}" aria-describedby="crDataErro">
+      <p id="crDataErro" role="alert"></p><button class="crAmarelo">Continuar</button></form>`);
+  const form = $("form", tela);
+  form.onsubmit = async evento => {
+    evento.preventDefault();
+    const botao = $("button", form);
+    if (botao.disabled) return;
+    botao.disabled = true;
+    try {
+      await pedir(dados.nascimento.url, { nascimento: $("#crData").value });
+      await perguntar();
+    } catch (erro) {
+      $("#crDataErro").textContent = erro.message;
+      $("#crData").focus();
+    } finally {
+      botao.disabled = false;
+    }
+  };
+}
+
+function falhou() {
+  const { motivo, devolvido, isento } = dados.falha;
+  tela.innerHTML = recado("sem", "Relatório Não Concluído", `<p>${esc(motivo)}</p>
+    <p><b>${devolvido ? `${esc(devolvido)} voltaram ao seu saldo.` : isento ? "Nada foi cobrado." : "O valor será devolvido ao seu saldo."}</b></p>${PEDIDOS}`);
+}
+
+function semResultado() {
+  tela.innerHTML = recado("sem", "Não Foi Possível Abrir o Resultado Aqui", `<p>${dados.pdf ? "O PDF está pronto e tem tudo o que encontramos." : "Tente abrir de novo em alguns minutos."}</p>
+    ${dados.pdf ? `<a class="crAmarelo" href="${esc(dados.pdf.baixar)}" download>Baixar PDF</a>` : `<a class="crAmarelo" href="${esc(dados.url)}?estudio=1">Tentar de Novo</a>`}${PEDIDOS}`);
+}
+
+// ── O resultado ────────────────────────────────────────────────────────────
+
+const CATEGORIA = { trabalhista: "certidoes" };
+const categoria = parte => window.categoriasEstudio.icone(CATEGORIA[parte] || parte || "integridade");
+const FILTROS = [["processo", "Processos"], ["divida", "Dívidas"], ["sancao", "Sanções"], ["nome", "Nomes a Confirmar"], ["cadastro", "Cadastro"]];
+const SELOS = { restricao: "Restrição", alerta: "Conferir", neutro: "Informativo" };
+const POR_VEZ = 10;
+let r, porChave, fontes, filtro, mostrados, viu;
+
+const fonteDe = chave => fontes.get(chave);
+const marca = f => f ? `<span class="odLogo"><img src="${esc(r.marcas[f.marca])}" alt=""></span>` : `<span class="odLogo crSemMarca">${icone(pj ? "empresa" : "pessoa")}</span>`;
+const selo = a => a.tipo === "nome" ? "Confirmar" : SELOS[a.tom];
+const tomDo = a => a.tipo === "nome" ? "conferir" : TOM[a.tom];
+const chip = a => `<span class="odChip ${{ parar: "erro", conferir: "atencao" }[tomDo(a)] || ""}">${selo(a)}</span>`;
+// O nome vem em maiúsculas da origem: só ele muda de caixa.
+const detalhe = a => {
+  const pesquisado = a.tipo === "nome" && a.campos.find(([c]) => c === "Nome Pesquisado")?.[1];
+  return pesquisado && a.detalhe.startsWith(pesquisado) ? nomear(pesquisado) + esc(a.detalhe.slice(pesquisado.length)) : esc(a.detalhe);
+};
+const item = a => `<button type="button" class="crItem" data-abrir="achado:${esc(a.chave)}">${marca(fonteDe(a.fonte))}
+  <span class="crTexto"><b>${esc(a.titulo)}</b><span>${detalhe(a)}</span></span>${chip(a)}${svg("seta")}</button>`;
+const cartao = f => `<button type="button" class="crFonte" data-tom="${f.visual}" data-abrir="fonte:${esc(f.chave)}">${marca(f)}
+  <span class="crTexto"><small>${esc(f.nome)}</small><b>${esc(f.rotulo)}</b></span>${bola(f.visual)}</button>`;
+const cartoes = lista => `<div class="crFontes">${lista.map(cartao).join("")}</div>`;
+
+const CONVITES = { falta: "Ver Fontes", credito: "Ver Crédito" };
+function passo(t, i) {
+  const parte = t.achados.length ? porChave.get(t.achados[0])?.parte : t.chave === "falta" ? r.fontes.find(f => !f.respondeu)?.parte : "dividas";
+  return `<button type="button" class="crPasso" data-abrir="passo:${i}">${t.chave === "credito" ? window.categoriasEstudio.icone("credito") : categoria(parte)}
+    <span class="crTexto"><b>${esc(t.titulo)}</b><span>${esc(t.texto)}</span>${t.acao ? `<span class="crAcao">${esc(t.acao)}</span>` : ""}</span>
+    <span class="odBotao principal">${CONVITES[t.chave] || (t.achados.length > 1 ? `Ver os ${t.achados.length}` : "Abrir")}</span>${svg("seta")}</button>`;
+}
+
+function achados() {
+  const lista = r.achados.filter(a => !filtro || a.tipo === filtro);
+  $("#crLista").innerHTML = lista.slice(0, mostrados).map(item).join("");
+  const mais = $("#crMais");
+  mais.hidden = lista.length <= mostrados;
+  mais.textContent = `Mostrar Mais ${Math.min(POR_VEZ, lista.length - mostrados)}`;
+}
+
+// ── Quem manda na empresa ──────────────────────────────────────────────────
+
+const pessoaDe = nome => r.nomes.findIndex(n => n.nome === nome && !n.alvo);
+const daPessoa = nome => r.achados.filter(a => a.tipo === "nome" && a.campos.some(([c, v]) => c === "Nome Pesquisado" && v === nome));
+function arvore() {
+  const c = r.cadeia, raiz = { filhos: new Map() };
+  const descer = (no, nome) => no.filhos.get(nome) || no.filhos.set(nome, { nome, tipo: "PJ", papel: "Empresa Sócia", filhos: new Map() }).get(nome);
+  for (const p of c.pessoas) {
+    const pai = p.caminho.slice(1).reduce(descer, raiz);
+    pai.filhos.set(p.nome, { ...(pai.filhos.get(p.nome) || { filhos: new Map() }), nome: p.nome, tipo: p.tipo, papel: p.qualificacao });
+  }
+  const visto = new Set(c.pessoas.flatMap(p => p.caminho));
+  for (const e of c.empresas) if (!visto.has(e.nome)) descer(raiz, e.nome);
+  let fundo = 0, folhas = 0;
+  const no = ({ nome, tipo, papel, filhos }, nivel) => {
+    fundo = Math.max(fundo, nivel);
+    if (!filhos.size) folhas++;
+    const conferir = daPessoa(nome)[0];
+    return `<li><button type="button" class="crNo" data-abrir="pessoa:${esc(nome)}"><span class="crIniciais" data-pessoa="${esc(tipo)}" ${conferir ? "data-conferir" : ""} aria-hidden="true">${esc(iniciais(nome))}</span>
+      <span class="crTexto"><b>${nomear(nome, tipo)}</b><small ${conferir ? "data-conferir" : ""}>${conferir ? "Confirmar Nome" : esc(papel || "Sócio")}</small></span></button>${ramos(filhos, nivel + 1)}</li>`;
+  };
+  const ramos = (filhos, nivel) => filhos.size ? `<ul>${[...filhos.values()].map(f => no(f, nivel)).join("")}</ul>` : "";
+  const galhos = ramos(raiz.filhos, 1);
+  return `<div class="crArvore" ${fundo <= 2 && folhas <= 6 ? "data-deitada" : ""}><div class="crNo"><span class="crIniciais" data-pessoa="PJ" aria-hidden="true">${esc(inicial)}</span>
+    <span class="crTexto"><b>${esc(dados.alvo.nome)}</b><small>Empresa Consultada</small></span></div>${galhos}</div>`;
+}
+function vinculos() {
+  if (!pj) {
+    return `<h2>Empresas Desta Pessoa</h2>${r.empresas.length ? `<ul class="crEmpresas">${r.empresas.map((e, i) => `<li><button type="button" class="crItem" data-abrir="empresa:${i}">
+      <span class="crIniciais" data-pessoa="PJ" aria-hidden="true">${esc(iniciais(e.nome))}</span><span class="crTexto"><b>${esc(e.nome)}</b><span>${esc(e.qualificacao || e.cnpj)}</span></span>
+      ${e.encerrada ? `<span class="odChip">Encerrada</span>` : ""}${svg("seta")}</button></li>`).join("")}</ul>` : `<p>${esc(r.partes[1].resposta)}.</p>`}`;
+  }
+  const c = r.cadeia;
+  const avisos = c ? [c.motivo && `Falta confirmar: ${c.motivo.replace(/\.$/, "")}.`, c.cortada && "Há mais sócios do que os mostrados aqui.", c.aviso] : [];
+  return `<h2>Quem Manda na Empresa</h2>${c?.pessoas.length || c?.empresas.length ? arvore() : "<p>Não encontramos os sócios desta empresa.</p>"}
+    ${avisos.filter(Boolean).map((a, i) => `<p class="${i || !c.motivo ? "" : "crAviso"}">${esc(a)}</p>`).join("")}`;
+}
+
+const mudancas = () => `<h2>O Que Mudou</h2>${r.linha_do_tempo.length ? `<ol class="crTempo">${r.linha_do_tempo.map(l =>
+  `<li ${/processo|dívida|sanção|cargo/i.test(l.texto) ? "data-conferir" : ""}><small>${esc(l.ano)}</small><b>${esc(l.texto)}</b></li>`).join("")}</ol>` : "<p>Nenhuma mudança com data conhecida.</p>"}`;
+
+const reais = v => v == null || v === "" ? null : /^R\$/.test(v) ? v : window.moedaEstudio.formatarReais(Number(v));
+function camposDoCredito() {
+  const { score: s, renda } = r.credito;
+  const respondeu = s?.score != null || ["positiva", "negativa"].includes(s?.situacao);
+  return [["Score", respondeu ? s.score : "Sem Resposta"], ["Faixa", s?.score_faixa],
+    ["Negativações", !respondeu ? "Sem Resposta" : s.registros?.length ? plural(s.registros.length, "Registro", "Registros") : s.situacao === "positiva" ? "Há Registros" : "Nenhum Registro"],
+    ["Valor Total", reais(s?.valor_total)], ...(renda ? [["Renda Estimada", reais(renda.renda_presumida)], ["Renda da Família", reais(renda.renda_familiar)]] : [])];
+}
+
+const vidro = (nome, acao, desenho) => `<button type="button" class="crVidro" data-act="${acao}">${icone(desenho)}${nome}</button>`;
+const nada = r => r.totais.responderam === r.totais.total ? "Nenhum apontamento nas fontes consultadas." : "Nenhum apontamento nas fontes que responderam. Veja abaixo quem não respondeu.";
+const SECOES = [["resposta", "Resposta", "doc"], ["achados", "Achados", "busca"], ["fontes", "Fontes", "list"], ["vinculos", pj ? "Sócios" : "Empresas", pj ? "users" : "empresa"], ["mudancas", "Mudanças", "clock"]];
+const SITUACOES = [["", "Todas", () => true], ["conferir", "Conferir", f => ["conferir", "parar"].includes(f.visual)], ["sem", "Sem Resposta", f => f.visual === "sem"], ["ok", "Certo", f => f.visual === "ok"]];
+
+function resultado() {
+  r = dados.resultado;
+  // Primeiro o que pede atenção, depois quem não respondeu.
+  const ordem = ["parar", "conferir", "sem", "ok"];
+  r.fontes.sort((a, b) => ordem.indexOf(a.visual) - ordem.indexOf(b.visual));
+  porChave = new Map(r.achados.map(a => [a.chave, a]));
+  fontes = new Map(r.fontes.map(f => [f.chave, f]));
+  filtro = "";
+  mostrados = POR_VEZ;
+  viu = !r.tarefas.length;
+  const { resposta, totais } = r;
+  const tom = DO_CODIGO[resposta.codigo];
+  const tipos = FILTROS.map(([tipo, nome]) => [tipo, nome, r.achados.filter(a => a.tipo === tipo).length]).filter(([, , n]) => n);
+  const cortes = r.fontes.filter(f => f.parte === "processos" && f.respondeu && f.motivo);
+  tela.innerHTML = `<nav class="odAbas colunas crAbas" aria-label="Partes do Relatório">${SECOES.map(([aba, nome, desenho]) =>
+      `<button type="button" class="odAba" data-aba="${aba}">${icone(desenho)}${nome}</button>`).join("")}</nav>
+    <section class="crPalco" data-secao="resposta" aria-label="Resposta"><div class="crDentro"><div class="crResposta">${identidade()}
+      <p class="crPergunta">${esc(r.pergunta)}</p>
+      <div class="crVeredito">${bola(tom, tom === "conferir" ? "lupa" : tom)}<h2 tabindex="-1">${esc(resposta.rotulo)}</h2></div>
+      <p class="crFrase">${esc(resposta.frase)}</p>
+      <div class="crVidros">${dados.pdf ? vidro("Baixar PDF", "baixar", "download") : ""}${vidro("Pôr no Caso", "caso", "folder")}</div>
+      ${dados.pdf_expirado ? "<p class=\"crNota\">O PDF saiu do ar pelo prazo de guarda. As respostas continuam aqui.</p>" : ""}
+      ${dados.devolvido ? `<p class="crNota">${esc(dados.devolvido)} voltaram ao seu saldo pelo que não foi entregue.</p>` : ""}</div>${quadro(r.partes)}</div></section>
+    <div class="crDentro crCorpo">
+      ${r.tarefas.length ? `<section class="crCard crPassos" id="crPassos" data-secao="resposta"><header><h2 tabindex="-1">Próximos Passos</h2><span>${r.tarefas.length}</span></header>
+        <div>${r.tarefas.map(passo).join("")}</div></section>` : ""}
+      ${r.credito ? `<section class="crCard" data-secao="resposta"><header><h2>${r.credito.renda ? "Crédito e Renda" : "Crédito"}</h2>${r.credito.score?.registros?.length ? `<button type="button" class="odBotao" data-abrir="credito:">Ver Registros</button>` : ""}</header>${ficha(camposDoCredito())}</section>` : ""}
+      <section class="crCard" data-secao="achados"><header><h2>Tudo Que Encontramos</h2></header>
+        ${r.achados.length ? `<div class="odPilulas" role="group" aria-label="Filtrar">${[["", "Tudo", r.achados.length], ...tipos].map(([tipo, nome, n]) =>
+          `<button type="button" class="odPilula" data-filtro="${tipo}" aria-pressed="${!tipo}">${nome} ${n}</button>`).join("")}</div>
+          ${cortes.map(f => `<p class="crAviso">${esc(f.nome)}: ${esc(f.motivo)}</p>`).join("")}
+          <div id="crLista"></div><button type="button" class="odBotao" id="crMais"></button>` : `<p>${nada(r)}</p>`}</section>
+      <section class="crCard" id="crFontes" data-secao="fontes"><header><h2 tabindex="-1">O Que Cada Fonte Respondeu</h2><span>${totais.responderam} de ${totais.total}</span></header>
+        <div class="odPilulas crSoCelular" role="group" aria-label="Filtrar Fontes">${SITUACOES.map(([chave, nome, vale]) => [chave, nome, r.fontes.filter(vale).length]).filter(([, , n]) => n)
+          .map(([chave, nome, n]) => `<button type="button" class="odPilula" data-situacao="${chave}" aria-pressed="${!chave}">${nome} ${n}</button>`).join("")}</div>
+        ${cartoes(r.fontes)}</section>
+      <div class="crDois"><section class="crCard" data-secao="vinculos">${vinculos()}</section><section class="crCard" data-secao="mudancas">${mudancas()}</section></div>
+    </div><div class="odBarraCelular"></div>`;
+  pintar(r.partes, true);
+  if (r.achados.length) achados();
+  irPara("resposta");
+  barra();
+}
+
+function irPara(aba) {
+  todos(".crAbas [data-aba]", tela).forEach(b => b.setAttribute("aria-pressed", String(b.dataset.aba === aba)));
+  // No computador as seções ficam todas à vista; data-fora só esconde no celular.
+  todos("[data-secao]", tela).forEach(s => s.toggleAttribute("data-fora", s.dataset.secao !== aba));
+}
+function rolar(alvo) {
+  alvo.scrollIntoView({ block: "start" });
+  $("h2", alvo).focus({ preventScroll: true });
+}
+// No celular: primeiro os passos, depois o PDF.
+function barra() {
+  const pdf = dados.pdf && (navigator.canShare ? [{ titulo: "Compartilhar", apoio: "Envie o PDF pelo celular.", icone: "upload", acao: "compartilhar" }] : []);
+  $(".odBarraCelular", tela).innerHTML = (!viu ? `<button type="button" class="odBotao principal grande" data-act="passos">Próximos Passos</button>`
+    : dados.pdf ? `<button type="button" class="odBotao principal grande" data-act="baixar">Baixar PDF</button>`
+      : `<button type="button" class="odBotao principal grande" data-act="caso">Pôr no Caso</button>`)
+    + window.acoesEstudio.montar(dados.alvo.nome || dados.alvo.documento, [
+      dados.pdf && { titulo: "Baixar PDF", apoio: "Com os comprovantes que os órgãos emitem.", icone: "download", acao: "baixar" },
+      ...(pdf || []), { titulo: "Pôr no Caso", apoio: "Junte a outras consultas.", icone: "folder", acao: "caso" }]);
+}
+
+// ── Os detalhes, na gaveta ─────────────────────────────────────────────────
+
+const DUAS = 26;
+function ficha(campos) {
+  return `<dl class="crCampos">${campos.map(([rotulo, valor]) => {
+    const texto = valor == null || valor === "" ? VAZIO : dia(valor);
+    const largo = texto.length > DUAS || /^(Número|Classe|Vara|Órgão)/.test(rotulo);
+    return `<div ${largo ? "data-largo" : ""}><dt>${esc(rotulo)}</dt><dd ${texto === VAZIO ? "data-vazio" : ""}>${/^(Nome|Razão)/.test(rotulo) ? nomear(texto, pj && /Razão|Informado/.test(rotulo) ? "PJ" : "") : esc(texto)}</dd></div>`;
+  }).join("")}</dl>`;
+}
+const faixa = (tom, titulo, texto) => `<div class="crFaixa" data-tom="${tom}">${bola(tom === "neutro" ? "" : tom, tom === "neutro" ? "" : tom)}<p><b>${esc(titulo)}</b>${texto ? `<span>${esc(texto)}</span>` : ""}</p></div>`;
+const secao = (titulo, corpo) => corpo ? `<section class="crBloco"><h3>${titulo}</h3>${corpo}</section>` : "";
+const itens = lista => lista.length ? `<div class="crItens">${lista.map(item).join("")}</div>` : "";
+const prova = f => f?.comprovante_url ? `<a class="odBotao principal grande" href="${esc(f.comprovante_url)}" target="_blank" rel="noopener">Ver Comprovante</a>` : "";
+const verFontes = `<button type="button" class="odBotao grande" data-act="fontes">Ver Todas as Fontes</button>`;
+
+// "Exequente: Fulano; Executado: Sicrano" vira uma linha por pessoa; outro formato continua como veio.
+function partesDoProcesso(texto) {
+  const lados = String(texto || "").split(";").map(p => p.trim()).filter(Boolean).map(p => /^([^:]{2,40}):\s*(.+)$/s.exec(p));
+  return lados.length && lados.every(Boolean) ? `<ul class="crPartes">${lados.map(([, papel, nome]) =>
+    `<li><span class="crIniciais" aria-hidden="true">${esc(iniciais(nome.replace(/[^\p{L}\p{N} ]/gu, "")))}</span><p><b>${nomear(nome)}</b><small>${esc(papel)}</small></p></li>`).join("")}</ul>` : "";
+}
+const EXPLICA = {
+  processo: a => a.lado ? `Quem foi consultado ${a.lado === "autora" ? "abriu" : "responde a"} este processo.` : "O tribunal não diz de que lado está o nome consultado.",
+  nome: a => /Cargo/.test(a.titulo) ? "Ter cargo público não é irregular. Confirme se é a mesma pessoa." : "O nome bate, mas pode ser de outra pessoa. Confirme antes.",
+  divida: () => "Peça o comprovante se já foi paga ou parcelada.",
+};
+
+const VISTAS = {
+  achado(chave) {
+    const a = porChave.get(chave), f = fonteDe(a.fonte), mapa = Object.fromEntries(a.campos);
+    const partes = partesDoProcesso(mapa.Partes), movimento = mapa["Última Movimentação"];
+    const fora = [partes && "Partes", movimento && "Última Movimentação"];
+    return { titulo: a.titulo, apoio: f?.nome || "Cadastro", selo: marca(f), html: `${faixa(tomDo(a), a.tipo === "nome" ? "Falta Confirmar" : selo(a), EXPLICA[a.tipo]?.(a))}
+      ${ficha(a.campos.filter(([c]) => !fora.includes(c)))}${secao("Quem Está no Processo", partes)}
+      ${movimento ? `<div class="crCinza"><small>Última Movimentação</small><b>${esc(dia(movimento))}</b></div>` : ""}`,
+    pe: (f ? `<button type="button" class="odBotao grande" data-abrir="fonte:${esc(f.chave)}">Ver a Fonte</button>` : "") + prova(f) };
+  },
+  fonte(chave) {
+    const f = fonteDe(chave), meus = r.achados.filter(a => a.fonte === chave);
+    return { titulo: f.rotulo, apoio: f.nome, selo: marca(f), html: `${faixa(f.visual, f.rotulo, f.respondeu ? f.motivo : f.motivo || "A fonte não respondeu. Isso não quer dizer nada consta.")}
+      ${f.rotulo !== f.do_alvo.rotulo ? `<p>Sobre ${esc(dados.alvo.nome)}: ${esc(f.do_alvo.rotulo)}.</p>` : ""}
+      ${ficha([["Consultado em", f.em ? hora(f.em) : null], ...(f.versao ? [["Versão da Lista", f.versao]] : []), ["Comprovante", f.comprovante_url ? "Disponível" : "Sem Comprovante"]])}
+      ${secao("O Que Encontramos", itens(meus))}`,
+    pe: (/^https:\/\//.test(f.site || "") ? `<a class="odBotao grande" href="${esc(f.site)}" target="_blank" rel="noopener noreferrer">Abrir o Site</a>` : "") + (prova(f) || (f.site ? "" : verFontes)) };
+  },
+  parte(i) {
+    const p = r.partes[i], minhas = r.fontes.filter(f => f.parte === p.chave);
+    return { titulo: p.resposta, apoio: p.pergunta, html: `${faixa(p.tom, p.resposta, p.tom === "sem" ? "Sem resposta não quer dizer nada consta." : "")}
+      ${secao("O Que Encontramos", itens(r.achados.filter(a => a.parte === p.chave)))}${secao("Fontes Desta Pergunta", minhas.length ? cartoes(minhas) : "")}
+      ${p.chave === "vinculos" ? `<div class="crBloco">${vinculos().replace("<h2>", "<h3>").replace("</h2>", "</h3>")}</div>` : ""}`, pe: verFontes };
+  },
+  passo(i) {
+    const t = r.tarefas[i];
+    if (t.achados.length === 1) return VISTAS.achado(t.achados[0]);
+    if (t.chave === "credito") return VISTAS.credito();
+    const faltam = r.fontes.filter(f => !f.respondeu);
+    return { titulo: t.titulo, apoio: "Próximos Passos", html: `<p>${esc(t.texto)}.</p>${t.acao ? `<div class="crCinza"><small>O Que Fazer</small><b>${esc(t.acao)}</b></div>` : ""}
+      ${t.achados.length ? itens(t.achados.map(c => porChave.get(c)).filter(Boolean)) : secao("Fontes Sem Resposta", faltam.length ? cartoes(faltam) : "")
+        + secao("O Que Falta Confirmar", r.resposta.motivos.filter(m => m.tom === "neutro" && !fontes.has(m.chave)).map(m => `<p>${esc(m.texto)}.</p>`).join(""))}`, pe: verFontes };
+  },
+  pessoa(nome) {
+    const n = r.nomes[pessoaDe(nome)], p = r.cadeia?.pessoas.find(x => x.nome === nome), e = r.cadeia?.empresas.find(x => x.nome === nome);
+    const meus = daPessoa(nome), listas = Object.entries(n?.listas || {});
+    return { titulo: window.nomeEstudio(nome, e || n?.tipo === "PJ" ? "PJ" : ""), apoio: n?.papel || p?.qualificacao || "Empresa Sócia", html: `${meus.length ? itens(meus) : ""}
+      ${ficha([e ? ["CNPJ", e.cnpj] : ["CPF", n?.mascara || p?.mascara], ["Entrada", p?.entrada], ["Qualificação", p?.qualificacao || n?.papel]])}
+      ${p?.caminho.length > 1 ? `<div class="crCinza"><small>Entra Pela</small><b>${p.caminho.slice(1).map(c => esc(c)).join(", ")}</b></div>` : ""}
+      ${secao("Listas Procuradas pelo Nome", listas.length ? `<ul class="crListas">${listas.map(([lista, l]) => `<li>${marca(fonteDe(r.listas[lista]))}<p><small>${esc(fonteDe(r.listas[lista])?.nome || "Lista")}</small><b>${esc(l.rotulo)}</b></p>
+        ${bola(l.tom === "ok" ? "ok" : l.situacao === "positiva" ? "conferir" : "sem")}</li>`).join("")}</ul>` : "")}`, pe: verFontes };
+  },
+  empresa(i) {
+    const e = r.empresas[i];
+    return { titulo: e.nome, apoio: e.encerrada ? "Empresa Encerrada" : "Empresa", html: ficha([["CNPJ", e.cnpj], ["Situação", e.situacao], ["Qualificação", e.qualificacao], ["Entrada", e.entrada]]), pe: "" };
+  },
+  credito() {
+    const registros = r.credito.score?.registros || [];
+    return { titulo: "Registros de Crédito", apoio: r.credito.renda ? "Crédito e Renda" : "Crédito", html: ficha(camposDoCredito()) + secao("Quem Cobra", registros.map(x =>
+      ficha([["Credor", x.informante], ["Valor", reais(x.valor)], ["Data", x.data_debito]])).join("")), pe: "" };
+  },
+};
+
+// Cada detalhe aberto de dentro da gaveta volta para o anterior.
+const pilha = [];
+function mostrar(origem) {
+  const { titulo, apoio, selo, html, pe } = pilha.at(-1)();
+  const corpo = Object.assign(document.createElement("div"), { className: "crGaveta", innerHTML: html });
+  const rodape = Object.assign(document.createElement("div"), { className: "crPe", innerHTML: pe });
+  const molde = document.createElement("template");
+  molde.innerHTML = selo || "";
+  window.EstudioGaveta.abrir({ tamanho: "medio", titulo, apoio, selo: molde.content.firstElementChild, corpo, pe: rodape.childElementCount ? rodape : null, origem,
+    voltar: pilha.length > 1 ? () => { pilha.pop(); mostrar(); } : null });
+}
+function abrir(endereco, origem) {
+  const corte = endereco.indexOf(":"), vista = endereco.slice(0, corte), valor = endereco.slice(corte + 1);
+  if (!origem.closest(".gaveta")) pilha.length = 0;
+  pilha.push(() => VISTAS[vista](valor));
+  mostrar(pilha.length > 1 ? undefined : origem);
+}
+
+const arquivo = pj ? "conhecer-empresa.pdf" : "conhecer-pessoa.pdf";
+async function compartilhar() {
+  try {
+    const resposta = await fetch(dados.pdf.baixar);
+    if (!resposta.ok) throw Error();
+    const files = [new File([await resposta.blob()], arquivo, { type: "application/pdf" })];
+    if (!navigator.canShare({ files })) throw Error();
+    await navigator.share({ files }).catch(erro => {
+      // O celular pede um toque novo quando o PDF demora a chegar.
+      if (erro.name === "NotAllowedError") window.avisoEstudio("O PDF está pronto para enviar.", { acao: { rotulo: "Enviar", executar: () => navigator.share({ files }).catch(() => {}) } });
+      else if (erro.name !== "AbortError") throw erro;
+    });
+  } catch {
+    window.avisoEstudio("Não foi possível compartilhar. Baixe o PDF e envie o arquivo.", { estado: "falhou" });
+  }
+}
+const ACOES = {
+  baixar() { Object.assign(document.createElement("a"), { href: dados.pdf.baixar, download: "" }).click(); },
+  compartilhar,
+  caso(botao) { window.EstudioAlvos.abrir({ valor: dados.alvo.documento, nome: dados.alvo.nome, origem: "caso", foco: botao }); },
+  passos() {
+    irPara("resposta");
+    viu = true;
+    barra();
+    rolar($("#crPassos"));
+  },
+  fontes() {
+    window.EstudioGaveta.dispensar();
+    irPara("fontes");
+    rolar($("#crFontes"));
+  },
+};
+
+document.addEventListener("click", ({ target }) => {
+  const alvo = seletor => target.closest(seletor);
+  const dentro = alvo("#crTela, .crGaveta, .crPe");
+  if (!dentro || dados.estado !== "pronto") return;
+  const abre = alvo("[data-abrir]"), parte = alvo(".crQuadro [data-parte]"), acao = alvo("[data-act]"), aba = alvo("[data-aba]");
+  const tipo = alvo("[data-filtro]"), situacao = alvo("[data-situacao]");
+  if (abre) abrir(abre.dataset.abrir, abre);
+  else if (parte && parte.getAttribute("role") !== "img" && r) abrir("parte:" + parte.dataset.parte, parte);
+  else if (acao) ACOES[acao.dataset.act]?.(acao);
+  else if (aba) {
+    irPara(aba.dataset.aba);
+    scrollTo(0, 0);
+  } else if (tipo) {
+    filtro = tipo.dataset.filtro;
+    mostrados = POR_VEZ;
+    marcar(tipo);
+    achados();
+  } else if (situacao) situar(situacao);
+  else if (alvo("#crMais")) {
+    const de = mostrados;
+    mostrados += POR_VEZ;
+    achados();
+    $("#crLista").children[de]?.focus();
+  }
+});
+const marcar = botao => todos(".odPilula", botao.parentElement).forEach(b => b.setAttribute("aria-pressed", String(b === botao)));
+function situar(botao) {
+  marcar(botao);
+  const vale = SITUACOES.find(([chave]) => chave === botao.dataset.situacao)[2];
+  todos("#crFontes .crFonte").forEach((el, i) => { el.hidden = !vale(r.fontes[i]); });
+}
+// O filtro das fontes só existe no celular: ao girar para a tela larga, todas voltam.
+celular.addEventListener("change", () => {
+  const todas = $('[data-situacao=""]', tela);
+  if (todas) situar(todas);
+});
+document.addEventListener("keydown", evento => {
+  const fatia = evento.target.closest?.('.an[role="button"]');
+  if (!fatia || !["Enter", " "].includes(evento.key)) return;
+  evento.preventDefault();
+  abrir("parte:" + fatia.dataset.parte, fatia);
+});
+
+function desenhar(focar) {
+  tela.removeAttribute("aria-busy");
+  tela.dataset.estado = dados.estado;
+  ({ espera, nascimento, falhou, pronto: dados.resultado ? resultado : semResultado })[dados.estado]();
+  if (!focar) return;
+  scrollTo(0, 0);
+  $("h2", tela)?.focus({ preventScroll: true });
+}
+desenhar();
+if (dados.estado === "espera") agendar();
