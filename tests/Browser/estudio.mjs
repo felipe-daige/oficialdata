@@ -1760,6 +1760,10 @@ try {
         assert.equal(await p.locator(".pfMeter b").innerText(), "0 de 20");
         assert.deepEqual(await progress(), ["0 de 1", "0 de 1", "0 de 1", "0 de 3", "0 de 3", "", "0 de 1", "0 de 5", "0 de 4"]);
         assert.equal(await p.locator("[data-preset=cadastro_pf], [data-preset=investigativa_cpf], [data-preset=renda_presumida]").count(), 0);
+        // Consulta que não achou nada diz Nada Consta na faixa e na linha.
+        await p.unroute("**/estudio/ficha/1");
+        await withHistory([{ ...alert("jucesp_nire_socio", "nao_encontrado"), indicador: { estado: "nao_encontrado", hex: "#64748b", label: "Não encontrado" } }]);
+        assert.deepEqual(await p.locator("[data-categoria=vinculos] .pfSinal[data-tom=ok]").allTextContents(), ["Nada Consta", "Nada Consta"]);
         assert.deepEqual(errors, []);
         await p.close();
         console.log(width, "ok");
