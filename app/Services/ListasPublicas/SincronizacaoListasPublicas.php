@@ -77,6 +77,11 @@ class SincronizacaoListasPublicas
             $this->db()->table('lista_publica_carga')->where('id', $carga)->update(['tabela' => $tabela]);
 
             try {
+                // A PEP recua de mês quando a origem recusa o atual: mês antigo não substitui o publicado.
+                if ($lista === 'pep' && ! $forcar && $anterior !== null && $versao < $anterior->versao) {
+                    throw new RuntimeException("A lista {$lista} veio na versão {$versao}, mais antiga que a publicada ({$anterior->versao}). Para trocar assim mesmo, use --forcar.");
+                }
+
                 $this->criarTabela($tabela);
                 $log("importando {$lista} em {$tabela}");
                 $linhas = $this->importar($importador, $baixado['arquivos'], $tabela);

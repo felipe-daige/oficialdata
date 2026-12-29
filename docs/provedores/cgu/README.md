@@ -24,7 +24,7 @@ não substitui parâmetros, autenticação, escopo ou desfechos medidos. O provi
 ser revenda, caminho próprio ou serviço assistido. Confira as substituições por alvo antes de
 concluir quem executa a consulta.
 
-Providers declarados no registry: `infosimples`, `portal_transparencia`.
+Providers declarados no registry: `infosimples`, `portal_transparencia`, `listas_publicas`.
 
 ## Pessoas Expostas Politicamente (lista mensal)
 

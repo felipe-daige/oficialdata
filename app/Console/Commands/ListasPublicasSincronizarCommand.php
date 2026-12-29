@@ -17,7 +17,7 @@ class ListasPublicasSincronizarCommand extends Command
 {
     protected $signature = 'listas:sync
         {lista?* : ofac, onu, icij, mte_escravo, pep, ue, uk (padrão: as sete)}
-        {--forcar : recarrega mesmo com o arquivo igual ao publicado}';
+        {--forcar : recarrega mesmo com o arquivo igual ao publicado ou, na PEP, com mês mais antigo}';
 
     protected $description = 'Baixa e publica as listas públicas (OFAC, ONU, ICIJ, lista suja do MTE, PEP, União Europeia e Reino Unido) no banco rfb';
 

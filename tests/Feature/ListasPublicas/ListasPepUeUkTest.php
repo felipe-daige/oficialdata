@@ -11,6 +11,7 @@ use App\Services\ListasPublicas\SincronizacaoListasPublicas;
 use App\Support\Consultas\CustoFonte;
 use App\Support\FonteSemVeredito;
 use App\Support\Mail\VereditoFonte;
+use App\Support\Pdf\ResultadoFonte;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -162,8 +163,50 @@ it('PEP: o mês corrente é o de São Paulo e recuar no dia 31 não pula mês', 
     $this->origens['202609'] = [zipPepFicticio('202609', linhasPepFicticias()), 200];
     $this->travelTo('2026-12-31 12:00:00');
 
-    expect(app(SincronizacaoListasPublicas::class)->executar('pep')['versao'])->toBe('2026-09');
+    // Recuar de 12/2026 para 09/2026 exige `--forcar`.
+    expect(app(SincronizacaoListasPublicas::class)->executar('pep', forcar: true)['versao'])->toBe('2026-09');
 });
+
+it('PEP: mês mais antigo que o publicado falha, salvo com forcar', function () {
+    $this->travelTo('2026-12-28');
+    $sync = app(SincronizacaoListasPublicas::class);
+    $sync->executar('pep');
+
+    $this->origens['202610'] = ['<Error>AccessDenied</Error>', 403];
+    $this->origens['202609'] = [zipPepFicticio('202609', array_slice(linhasPepFicticias(), 0, 2)), 200];
+
+    expect(fn () => $sync->executar('pep'))->toThrow(RuntimeException::class, 'versão 2026-09, mais antiga que a publicada (2026-10)')
+        ->and(linhasNaViewPep())->toBe(4)
+        ->and(app(BuscaListasPublicas::class)->versao('pep'))->toBe('2026-10');
+
+    // A falha não vira a referência: a segunda tentativa também é recusada.
+    expect(fn () => $sync->executar('pep'))->toThrow(RuntimeException::class, 'mais antiga');
+
+    expect($sync->executar('pep', forcar: true)['versao'])->toBe('2026-09')
+        ->and(linhasNaViewPep())->toBe(2)
+        ->and(app(BuscaListasPublicas::class)->versao('pep'))->toBe('2026-09');
+});
+
+it('fora da PEP, versão mais antiga continua sendo publicada', function () {
+    $sync = app(SincronizacaoListasPublicas::class);
+    $sync->executar('uk');
+    $this->origens['UK-Sanctions-List.xml'] = [str_replace('23/12/2026', '01/12/2026', xmlFicticio('uk')), 200];
+
+    expect($sync->executar('uk')['versao'])->toBe('2026-12-01');
+});
+
+it('PEP: CPF mascarado em outra posição falha e mantém a lista anterior', function (string $cpf) {
+    $this->travelTo('2026-12-28');
+    $sync = app(SincronizacaoListasPublicas::class);
+    $sync->executar('pep');
+
+    $linhas = array_map(fn (string $l) => preg_replace('/^"[^"]+"/', '"'.$cpf.'"', $l), linhasPepFicticias());
+    $this->origens['202610'] = [zipPepFicticio('202610', $linhas), 200];
+
+    expect(fn () => $sync->executar('pep'))->toThrow(RuntimeException::class, 'não rendeu nenhuma linha')
+        ->and(linhasNaViewPep())->toBe(4)
+        ->and(DB::connection('rfb')->table('lista_pep')->where('documento', '991243')->exists())->toBeTrue();
+})->with(['início à mostra' => ['000.991.***-**'], 'fim à mostra' => ['***.***.991-243'], 'sem pontuação' => ['***991243**']]);
 
 it('PEP: nenhum mês publicado nos últimos 6 falha sem apagar a lista anterior', function () {
     $this->travelTo('2026-12-28');
@@ -599,6 +642,16 @@ it('PEP com achado não vira irregularidade nem sanção na tela e no e-mail', f
         ->and($chip)->toMatchArray(['label' => '1 possível cargo', 'estado' => 'neutro', 'hex' => '#0f766e'])
         ->and(FonteSemVeredito::inclui('pep_cgu'))->toBeTrue()
         ->and(VereditoFonte::linha('pep_cgu', 'Positiva'))->toBe('Encontrado');
+});
+
+it('PEP no resultado por fonte é Encontrado ou Não Encontrado, nunca Consta', function () {
+    buscaNaPep(linhasPepFicticias());
+
+    $achou = ResultadoFonte::de('pep_cgu', blocoDaFonte('pep_cgu', ALVO_PEP));
+    $vazio = ResultadoFonte::de('pep_cgu', blocoDaFonte('pep_cgu', ['nome' => 'Cicrana Inexistente Souza'] + ALVO_PEP));
+
+    expect([$achou->estado, $achou->tom, $achou->fato])->toBe(['Encontrado', 'info', '1 Registro'])
+        ->and([$vazio->estado, $vazio->tom])->toBe(['Não Encontrado', 'neutro']);
 });
 
 it('PEP sem data de fim da carência avisa no card', function () {

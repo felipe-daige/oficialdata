@@ -13,7 +13,7 @@ Fotografia do código em **28/12/2026**, sem usuário, sem consulta à origem e 
 
 | Chave / implementação | Provider declarado | Natureza do caminho | `pronta()` | Selecionável PF / PJ | Caminho direto relacionado |
 |---|---|---|---|---|---|
-| [ue_sancoes](../../../app/Services/Consultas/Fontes/Advocacia/UeSancoesFonte.php) | `listas_publicas` | Base própria | só com a lista carregada | fechada ao público | não há |
+| [ue_sancoes](../../../app/Services/Consultas/Fontes/Advocacia/UeSancoesFonte.php) | `listas_publicas` | Base própria | não (exige lista carregada e liberação ao público) | fechada ao público | não há |
 
 ## Evidência e regras compartilhadas
 

@@ -101,6 +101,13 @@ crédito da origem no resultado.
   pô-la em relatório. No monitoramento, `DiffPorFonte::entre()` ignora a PEP, que não tem selo, mas
   `DiffPorFonte::contagens()` avisa o cliente quando muda o número de "possíveis cargos": decidir o
   texto desse aviso antes de abrir o monitoramento. PEP nunca é "restrição" nem "irregular".
+- **Todo leitor de `status`.** Antes de abrir a PEP, conferir cada código que lê o `status` do bloco:
+  o `LeitorResultados` e os avisos do monitoramento, acima, ainda faltam. `Pdf\ResultadoFonte` já foi
+  corrigido: a PEP sai como Encontrado ou Não Encontrado, nunca Consta.
+- **Falha de carga sem aviso (pré-requisito para abrir as três).** Falha de download ou zip corrompido
+  não grava linha no ledger: o painel mostra só a última carga boa e ninguém é avisado.
+- **Data da lista no "nada consta" (pré-requisito para abrir União Europeia e Reino Unido).** O "nada
+  consta" das duas não mostra a data da lista consultada.
 - **União Europeia e Reino Unido.** Antes de vender, decidir o selo neutro para as listas por nome.
   Hoje o achado sai como "Irregular", igual à ONU, apesar de ser só semelhança de nome.
 
@@ -114,7 +121,9 @@ crédito da origem no resultado.
    importa em lotes de 1.000, indexa (GIN em `tokens`, `documento`, `origem_id`);
 4. troca a view `lista_<lista>` numa transação e apaga as tabelas antigas da lista.
 
-Falha em qualquer passo grava `erro` no ledger, apaga a tabela nova e **deixa a anterior no ar**.
+Falha depois do passo 2 grava `erro` no ledger, apaga a tabela nova e **deixa a anterior no ar**. Antes
+disso (download ou zip ilegível) a anterior também fica, mas nada é gravado no ledger. Na PEP, mês mais
+antigo que o da última carga boa falha, salvo com `--forcar`.
 Ledger: `lista_publica_carga`, na migration do `rfb` (editada, não nova).
 
 Agenda (`AgendaCargas`, `routes/console.php`): OFAC 06:10, ONU 06:20, MTE 06:30 todo dia, ICIJ
@@ -155,7 +164,7 @@ A troca de versão do ICIJ ocupa duas tabelas por alguns minutos (~1,3 GB); disc
   A busca é pelo documento, que é exato.
 
 - **PEP** (`ImportadorPep`): CSV `;` em Latin-1 lido direto do zip; guarda só os 6 dígitos visíveis do
-  CPF; tira o prefixo "(CUMULATIVAMENTE)" do nome. Cabeçalho diferente falha a carga. Versão =
+  CPF e só aceita a máscara `***.999.999-**`; tira o prefixo "(CUMULATIVAMENTE)" do nome. Cabeçalho diferente falha a carga. Versão =
   competência do nome do CSV.
 - **União Europeia** e **Reino Unido** (`ImportadorUe`, `ImportadorUk`, trait `LeSancoesEmXml`):
   `XMLReader` em fluxo, uma linha por nome em letra latina; navios ficam fora. XML cortado falha a

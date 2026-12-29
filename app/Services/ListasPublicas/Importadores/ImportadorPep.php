@@ -50,12 +50,14 @@ class ImportadorPep implements ImportadorLista
                 }
 
                 [$cpf, $nome, , $funcao, , $orgao, $inicio, $fim, $fimCarencia] = $c;
-                $digitos = (string) preg_replace('/\D/', '', $cpf);
                 $nome = (string) preg_replace('/^\(CUMULATIVAMENTE\)\s*/iu', '', $nome);
 
-                if (strlen($digitos) !== 6 || $nome === '') {
+                // Só os 6 dígitos do meio: máscara em outra posição casaria com o CPF errado.
+                if (! preg_match('/^\*{3}\.\d{3}\.\d{3}-\*{2}$/', $cpf) || $nome === '') {
                     continue;
                 }
+
+                $digitos = (string) preg_replace('/\D/', '', $cpf);
 
                 yield [
                     'origem_id' => $digitos.'-'.$numero,
