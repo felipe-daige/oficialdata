@@ -213,13 +213,17 @@ it('confirma só sanção consultada pelo documento e sem revisão pendente', fu
     }
 });
 
-it('dívida listada no crédito só impede o Nada Contra', function () {
+it('dívida listada no crédito pede conferência quando nada mais pede, e nunca manda parar', function () {
     $r = rcAvaliar(rcLimpo(), ['credito_com_registros' => true]);
     expect($r)->toMatchArray(['codigo' => 'conferir', 'semaforo' => 'amarelo'])
         ->and($r['motivos'])->toBe([['chave' => 'credito', 'tom' => 'alerta', 'texto' => 'O crédito traz registros de dívida']]);
 
-    // Com outro motivo a resposta é a mesma de sempre.
-    foreach ([[...rcLimpo(), rcItem('cndt', 'trabalhista', L::NAO_RESPONDEU)], [...rcLimpo(), rcItem('cndt', 'trabalhista', L::POSITIVA)]] as $itens) {
+    // O que não respondeu vem depois.
+    $r = rcAvaliar([...rcLimpo(), rcItem('cndt', 'trabalhista', L::NAO_RESPONDEU)], ['credito_com_registros' => true]);
+    expect($r['codigo'])->toBe('conferir')->and(array_column($r['motivos'], 'chave'))->toBe(['credito', 'cndt']);
+
+    // Com motivo de conferir ou de parar a resposta é a mesma de sempre.
+    foreach ([[...rcLimpo(), rcItem('cndt', 'trabalhista', L::POSITIVA)], [...rcLimpo(), rcItem('ceis', 'sancao', L::POSITIVA, true)]] as $itens) {
         expect(rcAvaliar($itens, ['credito_com_registros' => true]))->toBe(rcAvaliar($itens));
     }
 });

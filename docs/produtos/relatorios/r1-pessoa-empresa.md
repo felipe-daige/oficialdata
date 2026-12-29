@@ -641,10 +641,14 @@ Código: `RelatorioNoHistorico`, `AgrupadorRelatorios`; testes `RelatorioAgrupad
   contra. Falência: pela classe, com o alvo cobrado ou sem lado legível. Recuperação judicial: de qualquer lado,
   porque quem pede é a própria empresa. Lista lida em parte (`LeitorResultados::parcial`, a mesma conta do R1,
   mais `relacao_parcial` e `indice_truncado`) diz "Pelo Menos N Processos"; sem nenhum processo sai Sem Conclusão.
+  Exceção: a marca que o TRF4 põe em toda busca por documento no 1º grau só pesa no PR e em SC, onde a busca não
+  alcança o eproc. No RS fica o aviso na fonte, sem pesar, a não ser que falte página, haja outra marca ou o
+  tribunal tenha listado processo de numeração antiga.
 - **Data de nascimento:** com a Receita fora do ar, a fonte diz que estava fora do ar; "Falta a data" só quando não
   há data. Recusa da Receita (não encontrado ou `608`) sai como "Não Confirmado", nunca como CPF que não existe.
-- **Dívida no crédito:** não pesa quando há outro motivo, mas a parte das dívidas diz "Nada Público, Veja o Crédito"
-  no lugar de Nada Consta, e o que seria Nada Contra vira Confira Antes. Score ruim sem dívida não muda nada.
+- **Dívida no crédito:** o que seria Nada Contra ou Falta Resposta vira Confira Antes; nunca manda parar, e com outro
+  motivo de conferir ou parar não acrescenta nada. A parte das dívidas sai em tom de conferir: "Nada Público, Veja o
+  Crédito", ou "Falta 1 Resposta" se uma fonte pública não respondeu. Score ruim sem dívida não muda nada.
 - **Crédito pedido e score sem resposta:** `CoberturaRelatorio::compensar` devolve o que foi pago por ele,
   depois do desconto do plano, menos o que a cobertura já devolveu pelo bloco, em `estornos_parciais.credito`.
   O valor do crédito fica em `composicao.preco.credito`; pedido sem ele usa o preço da config.

@@ -65,7 +65,7 @@ class RespostaConhecer
 
     /**
      * `cadastro` aceita também `nao_confirmado`: a Receita recusou o CPF com a data que foi usada.
-     * O crédito não pesa na resposta; só não deixa sair Nada Contra ao lado de uma dívida listada nele.
+     * Dívida listada no crédito pede conferência quando nada mais pede; nunca manda parar.
      *
      * @param  list<array{chave: string, rotulo: string, grupo: string, situacao: string, confirmado: bool}>  $itens
      * @param  array{cadastro: string, falecido: bool, razao: string, cadeia_completa: ?bool, achados_socios: int, socios_sem_busca: bool, processo_falencia: bool, credito_com_registros?: bool}  $contexto
@@ -89,7 +89,7 @@ class RespostaConhecer
             $motivos[] = ['falta', 30, 'fontes', 'Nenhuma fonte foi consultada'];
         }
 
-        if ($motivos === [] && ($contexto['credito_com_registros'] ?? false)) {
+        if (array_diff(array_column($motivos, 0), ['falta']) === [] && ($contexto['credito_com_registros'] ?? false)) {
             $motivos[] = ['conferir', 13, 'credito', 'O crédito traz registros de dívida'];
         }
 

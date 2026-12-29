@@ -407,7 +407,18 @@ it('dívida pública ou fonte sem resposta mandam na parte, com ou sem crédito'
     expect(creParte($r, 'dividas')['resposta'])->toBe('Sim, R$ 6.011,53');
 
     $r = creComCredito(['pgfn_devedores' => null, '_fontes_erro' => ['pgfn_devedores' => ['status' => 'fatal']]]);
-    expect(creParte($r, 'dividas'))->toMatchArray(['tom' => 'sem', 'resposta' => 'Falta 1 Resposta']);
+    expect(creParte($r, 'dividas'))->toMatchArray(['tom' => 'conferir', 'resposta' => 'Falta 1 Resposta'])
+        ->and($r['resposta']['codigo'])->toBe('conferir')
+        ->and(array_column($r['resposta']['motivos'], 'chave'))->toBe(['credito', 'pgfn_devedores'])
+        ->and(array_column($r['tarefas'], 'chave'))->toBe(['credito', 'falta']);
+});
+
+it('com outra parte sem resposta, a dívida no crédito ainda pede conferência', function () {
+    $r = creComCredito(['cndt' => null, '_fontes_erro' => ['cndt' => ['status' => 'fatal']]]);
+
+    expect($r['resposta']['codigo'])->toBe('conferir')
+        ->and(creParte($r, 'dividas'))->toMatchArray(['tom' => 'conferir', 'resposta' => 'Nada Público, Veja o Crédito'])
+        ->and(creParte($r, 'trabalhista')['tom'])->toBe('sem');
 });
 
 it('score ruim sem dívida listada não muda nada', function () {
@@ -490,3 +501,46 @@ it('a mesma dívida na PGFN e no CADIN entra uma vez na linha do tempo', functio
         // Sem a PGFN, o CADIN conta sozinho.
         ->and($dividas(creMontar(dados: $dados)))->toBe([2022 => '1 Dívida Inscrita', 2023 => '1 Dívida Inscrita']);
 });
+
+/** Relatório de um estado do TRF4, com o bloco que a fonte de verdade grava para a busca por documento. */
+function creTrf4(string $uf, array $extra = [], array $paginacao = [], int $antigos = 0, array $processos = []): array
+{
+    $chave = 'trf4_processos_primeiro_grau';
+    $fonte = app(App\Services\Consultas\FonteRegistry::class)->get($chave);
+    $bloco = $fonte->normalizar(['data' => [['forma_consulta' => 'documento', 'processos_numeracao_antiga' => $antigos, 'processos' => $processos]]],
+        $processos === [] && $antigos === 0 ? 'nao_encontrado' : 'sucesso')[$chave];
+    expect($bloco['relacao_parcial'])->toBeTrue();
+    $pedido = crePedido(dados: [$chave => $extra + $bloco, '_fontes_meta' => [$chave => ['status' => 'sucesso']]],
+        comp: ['processos' => [$uf => [$chave]], 'paginacao' => $paginacao]);
+    $pedido->update(['ufs' => [$uf]]);
+
+    return app(ResultadoConhecer::class)->montar($pedido);
+}
+
+it('TRF4 sem processo: no PR e em SC falta resposta, no RS é Nada Contra com o aviso', function (string $uf, string $codigo, array $parte, string $rotulo, string $motivo) {
+    $r = creTrf4($uf);
+
+    expect($r['resposta']['codigo'])->toBe($codigo)
+        ->and(creParte($r, 'processos'))->toMatchArray($parte)
+        ->and(creFonte($r, 'trf4_processos_primeiro_grau')['rotulo'])->toBe($rotulo)
+        ->and(creFonte($r, 'trf4_processos_primeiro_grau')['motivo'])->toContain($motivo);
+})->with([
+    ['PR', 'falta', ['tom' => 'sem', 'resposta' => 'Sem Resposta'], 'Sem Conclusão', 'só parte dos processos'],
+    ['SC', 'falta', ['tom' => 'sem', 'resposta' => 'Sem Resposta'], 'Sem Conclusão', 'só parte dos processos'],
+    ['RS', 'nada', ['tom' => 'ok', 'resposta' => 'Nada Consta'], 'Nada Consta', 'No Paraná e em Santa Catarina'],
+]);
+
+it('no RS, qualquer outra falta na lista do TRF4 continua pesando', function (array $extra, array $paginacao, int $antigos) {
+    $r = creTrf4('RS', $extra, $paginacao, $antigos);
+
+    expect($r['resposta']['codigo'])->toBe('falta')->and(creParte($r, 'processos')['tom'])->toBe('sem');
+})->with([
+    'página que faltou' => [[], ['trf4_processos_primeiro_grau' => ['total_paginas' => 3, 'buscadas_ate' => 2]], 0],
+    'relação limitada' => [['relacao_limitada' => true], [], 0],
+    'índice truncado' => [['indice_truncado' => true], [], 0],
+    'numeração antiga listada e não guardada' => [[], [], 2],
+]);
+
+it('processo achado no TRF4 conta por inteiro no RS e como mínimo no PR', function (string $uf, string $resposta) {
+    expect(creParte(creTrf4($uf, processos: [['processo' => '5000021-27.2010.4.04.7101', 'classe' => 'Execução Fiscal']]), 'processos')['resposta'])->toBe($resposta);
+})->with([['RS', '1 Processo Encontrado'], ['PR', 'Pelo Menos 1 Processo']]);

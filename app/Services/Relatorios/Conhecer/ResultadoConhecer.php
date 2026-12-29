@@ -35,13 +35,15 @@ class ResultadoConhecer
     private const TOM_DA_PARTE = ['restricao' => 'parar', 'alerta' => 'conferir', 'neutro' => 'sem', 'ok' => 'ok'];
 
     /** Parte dos motivos que não são de uma fonte. */
-    private const PARTE_DO_MOTIVO = ['cadastro' => 'identidade', 'razao' => 'identidade', 'cadeia' => 'vinculos', 'falencia' => 'processos', 'credito' => 'dividas', 'socios' => 'integridade'];
+    private const PARTE_DO_MOTIVO = ['cadastro' => 'identidade', 'razao' => 'identidade', 'cadeia' => 'vinculos', 'falencia' => 'processos', 'socios' => 'integridade'];
 
     /** Buscas que toda análise promete: sem nenhuma fonte, entram como não consultadas. */
     private const BUSCAS = ['dividas' => 'Busca de Dívidas', 'processos' => 'Busca de Processos nos Tribunais', 'trabalhista' => 'Busca de Dívida Trabalhista'];
 
     /** Base privada: só serve para chegar à Receita, não responde pergunta nenhuma. */
     private const INSTRUMENTOS = ['investigativa_cpf', 'busca_cpf_por_nome'];
+
+    private const SO_PARTE = 'A busca do tribunal alcança só parte dos processos; pode haver outros.';
 
     private const RESPONDEU = [LeitorResultados::NEGATIVA, LeitorResultados::POSITIVA];
 
@@ -181,13 +183,14 @@ class ResultadoConhecer
                     default => $situacao,
                 };
             }
-            $parcial = $grupo === 'processos' ? $this->parcial($chave, $bloco, (array) ($comp['paginacao'] ?? [])) : null;
+            $parcial = $grupo === 'processos' ? $this->parcial($chave, $bloco, (array) ($comp['paginacao'] ?? []), (string) data_get($pedido->ufs, 0, '')) : null;
+            $incompleta = $parcial['pesa'] ?? false;
             // Nada achado em parte da lista não é nada consta.
-            $situacao = $parcial !== null && $situacao === LeitorResultados::NEGATIVA ? LeitorResultados::INDETERMINADA : $situacao;
+            $situacao = $incompleta && $situacao === LeitorResultados::NEGATIVA ? LeitorResultados::INDETERMINADA : $situacao;
 
             $linhas[$chave] = ['chave' => $chave, 'rotulo' => $chave === 'cadastro' ? 'Cadastro na Receita Federal' : NomeFonte::de($chave), 'grupo' => $grupo,
                 'parte' => $this->composicao->parteDe($chave), 'situacao' => $situacao, 'confirmado' => RespostaConhecer::confirmado($chave, $bloco),
-                'bloco' => $chave === 'cadastro' ? [] : $bloco, 'motivo' => $motivo ?? $parcial, 'parcial' => $parcial !== null];
+                'bloco' => $chave === 'cadastro' ? [] : $bloco, 'motivo' => $motivo ?? $parcial['texto'] ?? null, 'parcial' => $incompleta];
         }
 
         foreach (self::BUSCAS as $parte => $rotulo) {
@@ -203,14 +206,30 @@ class ResultadoConhecer
         return $linhas;
     }
 
-    /** Por que a lista de processos está incompleta. Além do que o R1 avisa, o que a fonte marcou como busca parcial. */
-    private function parcial(string $chave, array $bloco, array $paginacao): ?string
+    /**
+     * Por que a lista de processos está incompleta: o que o R1 avisa e o que a fonte marcou como busca
+     * parcial. Com `pesa` falso é só aviso: a lista vale como completa.
+     *
+     * O TRF4 marca toda busca por documento no 1º grau, porque no PR e em SC só alcança processos antigos.
+     * No RS ela alcança o eproc inteiro (docs/provedores/trf4/consulta.md): lá a marca sozinha não pesa.
+     * Processo de numeração antiga que o tribunal listou e o acervo não guarda pesa em qualquer estado.
+     *
+     * @return array{texto: string, pesa: bool}|null
+     */
+    private function parcial(string $chave, array $bloco, array $paginacao, string $uf): ?array
     {
         $fonte = $this->registry->get($chave);
         $porPagina = $fonte instanceof FontePaginada ? $fonte->paginasPorChamada() : null;
 
-        return $this->leitor->parcial($chave, $bloco, $paginacao, $porPagina)['texto']
-            ?? (! empty($bloco['relacao_parcial']) || ! empty($bloco['indice_truncado']) ? 'A busca do tribunal alcança só parte dos processos; pode haver outros.' : null);
+        $texto = $this->leitor->parcial($chave, $bloco, $paginacao, $porPagina)['texto'] ?? null;
+
+        return match (true) {
+            $texto !== null => ['texto' => $texto, 'pesa' => true],
+            ! empty($bloco['indice_truncado']) => ['texto' => self::SO_PARTE, 'pesa' => true],
+            empty($bloco['relacao_parcial']) => null,
+            $chave === 'trf4_processos_primeiro_grau' && $uf === 'RS' && ! str_contains((string) ($bloco['mensagem'] ?? ''), 'numeração antiga') => ['texto' => 'No Paraná e em Santa Catarina, esta busca só alcança processos antigos.', 'pesa' => false],
+            default => ['texto' => self::SO_PARTE, 'pesa' => true],
+        };
     }
 
     /** A cadeia e a procura dos sócios só viram linha quando falham: quem respondeu aparece na cadeia e nos achados. */
@@ -284,17 +303,18 @@ class ResultadoConhecer
     {
         $tons = [];
         foreach ($l['resposta']['motivos'] as $m) {
-            $tons[$this->parteDoMotivo($m['chave'], $l)] ??= self::TOM_DA_PARTE[$m['tom']];
+            if ($m['chave'] !== 'credito') {
+                $tons[$this->parteDoMotivo($m['chave'], $l)] ??= self::TOM_DA_PARTE[$m['tom']];
+            }
         }
-        $soNoCredito = $l['creditoComRegistros'] && (! isset($tons['dividas']) || $l['resposta']['motivos'][0]['chave'] === 'credito');
-        if ($soNoCredito) {
-            $tons['dividas'] = 'conferir';
-        }
+        $soNoCredito = $l['creditoComRegistros'] && ! isset($tons['dividas']);
         $partes = [];
         foreach (self::PERGUNTAS[$pedido->tipo_pessoa] as $parte => $pergunta) {
             $linhas = array_filter($l['linhas'], fn (array $x) => $x['parte'] === $parte);
             $tom = $parte === 'vinculos' && ($l['cadeia']['falhou'] ?? false) ? 'sem' : ($tons[$parte] ?? 'ok');
-            $partes[] = ['chave' => $parte, 'pergunta' => $pergunta, 'tom' => $tom, 'fontes' => array_keys($linhas),
+            // Dívida no crédito: a parte nunca sai mais leve que a resposta, mesmo com o texto de fonte que faltou.
+            $tomFinal = $parte === 'dividas' && $l['creditoComRegistros'] ? 'conferir' : $tom;
+            $partes[] = ['chave' => $parte, 'pergunta' => $pergunta, 'tom' => $tomFinal, 'fontes' => array_keys($linhas),
                 'resposta' => $tom === 'sem' ? $this->semResposta($parte, $linhas) : match ($parte) {
                     // Cadastro regular com motivo: o que pesa é o nome da empresa.
                     'identidade' => $tom !== 'ok' && $l['cadastro'] === 'regular' && ! $l['falecido'] ? 'Ativa, Confira o Nome' : $this->respostaDoCadastro($pedido, $l),
