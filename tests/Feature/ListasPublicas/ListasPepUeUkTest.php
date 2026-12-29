@@ -37,6 +37,23 @@ function linhasPepFicticias(): array
     ];
 }
 
+/** Recorte do formato real da UE ou do Reino Unido, com nomes fictícios. */
+function xmlFicticio(string $lista): string
+{
+    return file_get_contents(base_path("tests/Fixtures/ListasPublicas/{$lista}.xml"));
+}
+
+/** @return list<array{origem_id:string, nome:string, documento:?string, dados:array<string,mixed>}> */
+function linhasDaView(string $lista): array
+{
+    return DB::connection('rfb')->table('lista_'.$lista)->orderBy('id')->get()->map(fn ($l) => [
+        'origem_id' => $l->origem_id,
+        'nome' => $l->nome,
+        'documento' => $l->documento,
+        'dados' => json_decode($l->dados, true),
+    ])->all();
+}
+
 function linhasNaViewPep(): int
 {
     return DB::connection('rfb')->table('lista_pep')->count();
@@ -71,6 +88,8 @@ beforeEach(function () {
         '202612' => ['<Error>AccessDenied</Error>', 403],
         '202611' => ['<Error>AccessDenied</Error>', 403],
         '202610' => [zipPepFicticio('202610', linhasPepFicticias()), 200],
+        'content' => [xmlFicticio('ue'), 200],
+        'UK-Sanctions-List.xml' => [xmlFicticio('uk'), 200],
     ];
     Http::fake(function ($request) {
         [$corpo, $status] = $this->origens[basename(parse_url($request->url(), PHP_URL_PATH))] ?? ['', 404];
@@ -172,3 +191,97 @@ it('lista abaixo do mínimo configurado falha e mantém a anterior', function ()
         ->and(linhasNaViewPep())->toBe(4)
         ->and(DB::connection('rfb')->table('lista_publica_carga')->whereNotNull('erro')->value('erro'))->toContain('mínimo');
 });
+
+it('UE: cada nome vira linha do mesmo registro', function () {
+    $r = app(SincronizacaoListasPublicas::class)->executar('ue');
+
+    $linhas = array_values(array_filter(linhasDaView('ue'), fn ($l) => $l['origem_id'] === '13'));
+    $dados = [
+        'tipo' => 'Pessoa', 'nome_principal' => 'Fulano Inventado', 'referencia' => 'EU.900.1',
+        'programa' => 'IRQ', 'data_inclusao' => '2003-07-08',
+        'apelidos' => 'Fulan Invente; Fulano de Tal Imaginario',
+    ];
+
+    expect($r['linhas'])->toBe(4)
+        ->and(array_column($linhas, 'nome'))->toBe(['Fulano Inventado', 'Fulan Invente', 'Fulano de Tal Imaginario'])
+        ->and(array_column($linhas, 'documento'))->toBe([null, null, null]);
+
+    foreach ($linhas as $l) {
+        expect($l['dados'])->toEqual($dados);
+    }
+});
+
+it('UE: ignora nome sem letra latina e nome vazio', function () {
+    app(SincronizacaoListasPublicas::class)->executar('ue');
+
+    $linhas = linhasDaView('ue');
+    $empresa = array_values(array_filter($linhas, fn ($l) => $l['origem_id'] === '14'));
+
+    // A entidade 15 só tem nome em cirílico e em branco: não grava.
+    expect(array_values(array_unique(array_column($linhas, 'origem_id'))))->toBe(['13', '14'])
+        ->and($empresa)->toHaveCount(1)
+        ->and($empresa[0]['nome'])->toBe('Empresa Imaginaria Ltd')
+        ->and($empresa[0]['dados'])->toEqual([
+            'tipo' => 'Empresa', 'nome_principal' => 'Empresa Imaginaria Ltd', 'referencia' => 'EU.900.2',
+            'programa' => 'UKR', 'data_inclusao' => '2022-03-15', 'apelidos' => null,
+        ]);
+});
+
+it('UK: junta Name1 a Name6 na ordem e aceita apelido', function () {
+    app(SincronizacaoListasPublicas::class)->executar('uk');
+
+    $linhas = array_values(array_filter(linhasDaView('uk'), fn ($l) => $l['origem_id'] === 'FIC0001'));
+
+    expect(array_column($linhas, 'nome'))->toBe(['MOHAMMAD HASSAN FICTICIO', 'Hassan the Invented', 'Muhammad Ficticio']);
+
+    foreach ($linhas as $l) {
+        expect($l['dados'])->toEqual([
+            'tipo' => 'Pessoa', 'nome_principal' => 'MOHAMMAD HASSAN FICTICIO', 'referencia' => 'FIC0001',
+            'programa' => 'The Invented (Sanctions) Regulations 2020', 'data_inclusao' => '2012-06-29',
+            'apelidos' => 'Hassan the Invented; Muhammad Ficticio', 'medidas' => 'Asset freeze|Travel Ban',
+        ]);
+    }
+});
+
+it('UK: navio fica fora', function () {
+    $r = app(SincronizacaoListasPublicas::class)->executar('uk');
+
+    $empresa = collect(linhasDaView('uk'))->firstWhere('origem_id', 'FIC0002');
+
+    expect($r['linhas'])->toBe(4)
+        ->and(array_column(linhasDaView('uk'), 'origem_id'))->not->toContain('FIC0003')
+        ->and($empresa['dados'])->toMatchArray(['tipo' => 'Empresa', 'apelidos' => null, 'data_inclusao' => '2012-11-05']);
+});
+
+it('versão sai da data do arquivo', function () {
+    $sync = app(SincronizacaoListasPublicas::class);
+
+    expect($sync->executar('ue')['versao'])->toBe('2026-12-16')
+        ->and($sync->executar('uk')['versao'])->toBe('2026-12-23');
+});
+
+it('XML cortado no meio falha e mantém a lista anterior', function (string $lista, string $origem, string $corte) {
+    $sync = app(SincronizacaoListasPublicas::class);
+    $sync->executar($lista);
+
+    // Corta depois de registros inteiros: sem a checagem do fim, a carga publicaria o pedaço.
+    $xml = xmlFicticio($lista);
+    $this->origens[$origem] = [substr($xml, 0, strpos($xml, $corte)), 200];
+    $antes = libxml_use_internal_errors(false);
+
+    try {
+        expect(fn () => $sync->executar($lista))->toThrow(Exception::class)
+            ->and(linhasDaView($lista))->toHaveCount(4)
+            ->and(DB::connection('rfb')->table('lista_publica_carga')->whereNotNull('erro')->count())->toBe(1)
+            // O estado do libxml volta a ser o de antes da carga.
+            ->and(libxml_use_internal_errors(false))->toBeFalse()
+            ->and(libxml_get_errors())->toBe([]);
+    } finally {
+        libxml_use_internal_errors($antes);
+    }
+})->with([
+    'UE entre registros' => ['ue', 'content', '<sanctionEntity euReferenceNumber="EU.900.3"'],
+    'UE dentro de um registro' => ['ue', 'content', '<nameAlias wholeName="Только'],
+    'UK entre registros' => ['uk', 'UK-Sanctions-List.xml', '</Designations>'],
+    'UK dentro de um registro' => ['uk', 'UK-Sanctions-List.xml', '<Name6>PHANTOM'],
+]);

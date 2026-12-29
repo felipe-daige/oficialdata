@@ -8,6 +8,8 @@ use App\Services\ListasPublicas\Importadores\ImportadorOfac;
 use App\Services\ListasPublicas\Importadores\ImportadorOnu;
 use App\Services\ListasPublicas\Importadores\ImportadorPep;
 use App\Services\ListasPublicas\Importadores\ImportadorTrabalhoEscravo;
+use App\Services\ListasPublicas\Importadores\ImportadorUe;
+use App\Services\ListasPublicas\Importadores\ImportadorUk;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -29,6 +31,8 @@ class SincronizacaoListasPublicas
         'icij' => ImportadorIcij::class,
         'mte_escravo' => ImportadorTrabalhoEscravo::class,
         'pep' => ImportadorPep::class,
+        'ue' => ImportadorUe::class,
+        'uk' => ImportadorUk::class,
     ];
 
     private const LOTE = 1000;

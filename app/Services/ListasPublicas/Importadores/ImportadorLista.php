@@ -11,7 +11,7 @@ namespace App\Services\ListasPublicas\Importadores;
  */
 interface ImportadorLista
 {
-    /** Chave da lista (`ofac`, `onu`, `icij`, `mte_escravo`, `pep`). */
+    /** Chave da lista (`ofac`, `onu`, `icij`, `mte_escravo`, `pep`, `ue`, `uk`). */
     public function lista(): string;
 
     /**

@@ -28,6 +28,14 @@ return [
         'pep' => [
             'pep.zip' => env('LISTAS_PEP_URL', 'https://portaldatransparencia.gov.br/download-de-dados/pep/{AAAAMM}'),
         ],
+        // Sanções da União Europeia. O token da URL é público e igual para todos.
+        'ue' => [
+            'ue.xml' => env('LISTAS_UE_URL', 'https://webgate.ec.europa.eu/fsd/fsf/public/files/xmlFullSanctionsList_1_1/content?token=dG9rZW4tMjAxNw'),
+        ],
+        // UK Sanctions List (FCDO).
+        'uk' => [
+            'uk.xml' => env('LISTAS_UK_URL', 'https://sanctionslist.fcdo.gov.uk/docs/UK-Sanctions-List.xml'),
+        ],
     ],
 
     // Página humana de cada origem, devolvida no resultado no lugar do comprovante da revenda.
@@ -37,10 +45,12 @@ return [
         'icij' => 'https://offshoreleaks.icij.org/',
         'mte_escravo' => 'https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/inspecao-do-trabalho/areas-de-atuacao/cadastro_de_empregadores.pdf',
         'pep' => 'https://portaldatransparencia.gov.br/download-de-dados/pep',
+        'ue' => 'https://www.sanctionsmap.eu/',
+        'uk' => 'https://www.gov.uk/government/publications/the-uk-sanctions-list',
     ],
 
     // Abaixo disto a carga é arquivo truncado: falha e a lista anterior continua publicada.
-    // Medido em 28/12/2026: PEP com 133.773 linhas.
+    // Medido em 28/12/2026: PEP com 133.773 linhas, UE com 8.009 registros, Reino Unido com 6.478.
     'minimos' => [
         'pep' => 50000,
         'ue' => 3000,
