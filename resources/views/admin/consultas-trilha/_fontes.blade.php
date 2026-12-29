@@ -16,7 +16,7 @@
     </thead>
     <tbody class="divide-y divide-gray-200">
     @forelse($_linhas as $linha)
-        @php([$_cor, $_fundo] = $_tom($linha->status))
+        @php($_cor = ['ok' => 'var(--ok)', 'at' => 'var(--at)', 'rs' => 'var(--rs)'][$_estado($linha->status)] ?? 'var(--sub)')
         {{-- O tempo da fonte é um número só; a sequência de etapas vai no title. A fonte
              assíncrona liga ao pedido de documento pelo id; a pesquisa prévia, pelo documento. --}}
         @php($_tempoFonte = \App\Support\Trilha\TempoResumido::daFonte($linha->tempo_ms ?? null, $_assinc->first(fn ($t) => ($linha->pedido_id !== null && (string) $t->id === (string) $linha->pedido_id) || ($linha->fonte_chave === 'pesquisa_previa_bens' && str_starts_with((string) $t->id, 'pesquisa-') && $t->documento === $linha->alvo_documento))))
@@ -39,10 +39,7 @@
                 </td>
             @endif
             <td class="px-2 py-1.5 trilha-fcel--resultado" data-label="Resultado">
-                <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold"
-                      style="color:{{ $_cor }};background-color:{{ $_fundo }}">
-                    {{ $_rotulo[$linha->status] ?? ($linha->status ?: 'sem registro') }}
-                </span>
+                <x-estudio.selo admin :estado="$_estado($linha->status)" :texto="$_rotulo[$linha->status] ?? ($linha->status ?: 'Sem Registro')" />
                 @if($linha->error_message)
                     <div class="text-sm adm-secundario mt-0.5">{{ $linha->error_message }}</div>
                 @endif

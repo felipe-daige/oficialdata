@@ -810,7 +810,7 @@
   overflow-wrap: anywhere;
   animation: fonte-entra .4s var(--entra) both;
 }
-.gaveta .pistaVinculos > span, .gaveta .avatarVinculo {
+.gaveta .pistaVinculos > span {
   flex: none;
   display: grid;
   place-items: center;
@@ -825,8 +825,7 @@
 .gaveta .pistaVinculos > span { background: color-mix(in srgb, var(--detalhe-arte) 18%, transparent); }
 .gaveta .pistaVinculos :is(b, span) { color: var(--pista-texto); }
 .gaveta .pistaVinculos p + p { margin-top: 6px; }
-.gaveta :is(.pistaVinculos, .avatarVinculo, .listaVinculos .iconeResultado) svg { width: 18px; height: 18px; }
-.gaveta .avatarVinculo:not(:has(svg)) { border-radius: 50%; }
+.gaveta :is(.pistaVinculos, .listaVinculos .iconeResultado) svg { width: 18px; height: 18px; }
 .gaveta .empresaAlvo { background: var(--cena); border-color: transparent; }
 .gaveta .empresaAlvo dl.camposFonte { gap: 6px; line-height: 1.2; }
 .gaveta .empresaAlvo dd { margin-top: 1px; }
@@ -1029,7 +1028,7 @@
 .gaveta .folhaMatricula dl { display: grid; margin: 0; gap: 5px; line-height: 1.25; }
 .gaveta .folhaMatricula dt { font-size: 14px; font-weight: 500; color: var(--tinta-fraca, var(--sub)); }
 .gaveta .folhaMatricula dd { margin: 2px 0 0; font-size: 16px; font-weight: 600; }
-.gaveta :is(.iniciaisMatricula, .fracaoMatricula) {
+.gaveta .fracaoMatricula {
   display: grid;
   place-items: center;
   border-radius: 20px;
@@ -1038,7 +1037,6 @@
   font-weight: 600;
   font-size: 14px;
 }
-.gaveta .iniciaisMatricula { width: 32px; height: 32px; }
 .gaveta .fracaoMatricula { padding: 4px 10px; max-width: 36%; }
 .gaveta .onusMatricula {
   border-color: color-mix(in srgb, var(--alerta-fonte) 52%, var(--pauta, var(--edge)));

@@ -56,11 +56,8 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
     let area = null, aberto = {};
 
     const { formatarCentavos, semQuebra } = moedaEstudio;
-    const ligacoes = new Set(["de", "da", "do", "das", "dos", "e"]);
-    const iniciais = (nome) => String(nome || "").trim().split(/\s+/).filter((p) => !ligacoes.has(p.toLowerCase()))
-        .filter((p, i, todas) => i === 0 || i === todas.length - 1).map((p) => p[0]).join("").toUpperCase();
-    const avatar = (nome, pj = false) =>
-        `<span class="rsmAvatar"${pj ? ' data-pj' : ""} aria-hidden="true">${esc(iniciais(nome))}</span>`;
+    const { iniciais, letras } = identidadeEstudio;
+    const avatar = (nome, pj = false, classe = "") => letras(nome, pj ? "PJ" : "PF", classe);
     const primeiroNome = (nome) => tituloEstudio(String(nome || "").trim().split(/\s+/)[0]);
     // Do ano corrente basta o dia e o mês, como no desenho ("Quod, 19/12").
     const anoAtual = String(new Date().getFullYear());
@@ -69,6 +66,7 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
     const quantos = (n, um, varios) => n + " " + (n === 1 ? um : varios);
 
     function selo(texto, tom, titulo = texto) {
+        if (texto === "Sem Resposta") return seloResultado({ estado: "nao", texto });
         return `<span class="rsmSelo" data-tom="${esc(tom || "neutro")}" title="${esc(titulo)}">${esc(texto)}</span>`;
     }
 
@@ -309,7 +307,7 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
         const motivo = l ? (l.motivo === "Outro Motivo" && l.motivo_livre ? l.motivo_livre : l.motivo) : "";
         const meta = [
             motivo && `<span>${ico(MOTIVOS[l.motivo]?.[0] || "documento")}${esc(tituloEstudio(motivo))}</span>`,
-            c.responsavel && `<span>${avatar(c.responsavel.nome)}${esc(tituloEstudio(c.responsavel.nome))}, responsável</span>`,
+            c.responsavel && `<span>${avatar(c.responsavel.nome, false, "mini")}${esc(tituloEstudio(c.responsavel.nome))}, responsável</span>`,
             l && `<span>${ico("relogio")}${esc(ultimaConsulta(l))}</span>`,
             c.arquivado ? selo("Arquivado", "neutro") : c.layout.situacao === "concluido" ? selo("Concluído", "ok") : "",
         ].filter(Boolean).join("");
@@ -669,7 +667,7 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
         destino.innerHTML = `${topo({ id })}<article class="rsm rsmAbertura">
             <header class="rsmCab"><div class="rsmCabTopo"><div class="rsmIdent"><span class="rsmPasta">${ico("pasta")}</span>
                 <div class="rsmIdentTexto"><h1>${barra("9em")}</h1><div class="rsmMeta">${barra(148)}${barra(176)}</div></div></div></div>
-                <dl class="rsmFichas">${repetir(2, () => `<div><dt>${barra(72)}</dt><dd>${caixa(32, 32, 16)}<span class="rsmQuem">${barra(168)}</span></dd></div>`)}</dl>
+                <dl class="rsmFichas">${repetir(2, () => `<div><dt>${barra(72)}</dt><dd>${caixa(40, 40, 20)}<span class="rsmQuem">${barra(168)}</span></dd></div>`)}</dl>
             </header>
             <section class="rsmConclusao"><div class="rsmConclusaoCab"><span class="rsmIco">${ico("alvo")}</span><h2>${barra("11em")}</h2></div>
                 <dl class="rsmNumeros">${repetir(4, () => `<div class="rsmNumero"><dt>${barra("70%")}</dt><dd class="rsmValor">${barra("50%")}</dd><dd class="rsmNumeroApoio">${barra("84%")}</dd></div>`)}</dl>

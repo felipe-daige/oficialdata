@@ -126,9 +126,7 @@ p {
     color: var(--icone);
 }
 .documents .ico,
-.drawer-head .ico,
-body .odAvatar[data-avatar],
-body.dark .odAvatar[data-avatar] {
+.drawer-head .ico {
     color: var(--icone-bloco);
     background: var(--icone-bloco-fundo);
 }
@@ -935,16 +933,6 @@ iframe {
         gap: 2px 6px;
     }
     .monLeitura b, .monHistorico b { font-weight: 620; font-size: 15px; }
-    .monSelo {
-        padding: 2px 7px;
-        border-radius: 7px;
-        background: color-mix(in srgb, var(--c) 9%, var(--paper));
-        color: var(--c);
-        white-space: nowrap;
-        font-size: 14px;
-        font-weight: 550;
-        letter-spacing: -.02em;
-    }
     .monResultado { grid-column: 1 / -1; }
     .monResultado span, .monHistorico li > div > span, .monHistorico p, .monItens p {
         display: block;
@@ -1011,7 +999,6 @@ iframe {
     @media (max-width: 420px) {
         .monDados dt, .monMomento { letter-spacing: -.02em; }
         .monPe .grande { padding-inline: 8px; }
-        .monSelo { padding-inline: 5px; }
     }
     @media (max-width: 374px) {
         .monPe .grande { font-size: 14px; padding-inline: 6px; }

@@ -160,7 +160,7 @@
       if (botao) {
         botao.type = "button";
         botao.className = "odBotao grande";
-        botao.textContent = "Tentar Novamente";
+        botao.textContent = "Tentar de Novo";
         botao.onclick = tentar;
       }
       pe(botao);

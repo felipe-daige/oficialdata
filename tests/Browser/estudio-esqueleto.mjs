@@ -325,19 +325,19 @@ async function testarCarteira({ page, segurar, capturar, medir }) {
 
     // Um filtro vazio não deve voltar a desenhar uma página com trinta linhas.
     const buscar = page.locator("#folderOptions input[type=search]");
-    const vazio = page.locator("#folderOptions:not([aria-busy]) .choices .empt");
+    const vazio = page.locator("#folderOptions:not([aria-busy]) .choices .odVazio");
     await buscar.fill("Inexistente");
     await vazio.waitFor();
     const anterior = (await vazio.boundingBox()).height;
     const retomar = segurar("/carteira");
     await buscar.fill("Outro nome inexistente");
-    const reserva = page.locator("#folderOptions[data-esqueleto] .choices .empt");
+    const reserva = page.locator("#folderOptions[data-esqueleto] .choices .odVazio");
     await reserva.waitFor();
     assert.equal(await page.locator("#folderOptions .es-escolha").count(), 0);
     assert.ok(Math.abs((await reserva.boundingBox()).height - anterior) <= 2);
     retomar();
     await vazio.waitFor();
-    assert.match(await vazio.innerText(), /Nenhum processo encontrado/);
+    assert.match(await vazio.innerText(), /Nenhum Processo Encontrado/);
 }
 
 // A seção Pessoas e o topo da carteira filtrada. A primeira abertura guarda a forma; a
@@ -484,7 +484,7 @@ async function testarEmolumentos({ page, segurar, width }) {
     await page.locator("#recent:not([aria-busy])").waitFor();
     await page.route("**/emolumentos", route => route.fulfill({ status: 503, json: {} }), { times: 1 });
     await page.locator('[data-act="fees:0"]').click();
-    await page.locator("dialog.gaveta[open] .pe button", { hasText: "Tentar Novamente" }).click();
+    await page.locator("dialog.gaveta[open] .pe button", { hasText: "Tentar de Novo" }).click();
     await page.locator("dialog.gaveta[open] .corpo > .esqueletoGaveta[aria-busy]").waitFor();
     tabela();
     await page.locator("#uf").waitFor();
@@ -547,7 +547,7 @@ async function testarInicio({ page, segurar, capturar, medir }) {
             if (document.querySelector("#content[aria-busy], #content [data-esqueleto], #content .es-barra")) window.__ocupado = true;
         }).observe(document.querySelector("#content"), { attributes: true, childList: true, subtree: true });
     });
-    await aba("Visão geral").click();
+    await aba("Visão Geral").click();
     await page.locator("#content .overview .newsRow").first().waitFor();
     assert.equal(await page.evaluate(() => window.__ocupado), false, "Início sem pedido mostrou espera");
 
@@ -557,13 +557,13 @@ async function testarInicio({ page, segurar, capturar, medir }) {
     await page.evaluate(() => flag(50, { favorito: true }));
     const resumo = segurar("/resumo");
     const quadros = await vigiarQuadros(page, "#content .overview");
-    await aba("Visão geral").click();
+    await aba("Visão Geral").click();
     const espera = await capturar("inicio", "#content .overview");
     assert.equal(await page.locator('#content > .es-leitor[role="status"]').textContent(), "Carregando Início");
     const titulos = await page.locator("#content .homeGrid h2").evaluateAll(hs => hs.map(h => h.firstChild?.nodeType === 3 ? h.firstChild.data.trim() : ""));
-    assert.deepEqual(titulos.slice(1), ["Para ler", "Agenda", "Seus favoritos"]);
+    assert.deepEqual(titulos.slice(1), ["Para ler", "Agenda", "Seus Favoritos"]);
     // No celular a saudação esconde o botão da carteira, com ou sem dado.
-    if (page.viewportSize().width > 820) assert.ok(await page.locator("#content .greeting button", { hasText: "Minha carteira" }).isVisible());
+    if (page.viewportSize().width > 820) assert.ok(await page.locator("#content .greeting button", { hasText: "Minha Carteira" }).isVisible());
     resumo();
     await page.locator("#content:not([aria-busy]) .overview .newsRow:not([tabindex])").first().waitFor();
     assert.equal(await quadros(), 0, "o Início ficou vazio entre o clique e a resposta");
@@ -663,17 +663,17 @@ async function testarGavetas({ page, segurar, falhar }) {
     await tarefa(2).click();
     await conferirGavetaEspera(page, "Reunião", "Compromisso");
     terceiro();
-    await page.locator(gaveta + " .pe button", { hasText: "Tentar Novamente" }).waitFor();
+    await page.locator(gaveta + " .pe button", { hasText: "Tentar de Novo" }).waitFor();
     assert.equal(await page.locator(gaveta + " .corpo .es-barra").count(), 0);
     assert.equal(await page.locator(gaveta + " .gt h2").textContent(), "Reunião");
     recusar();
-    await page.locator(gaveta + " .pe button", { hasText: "Tentar Novamente" }).click();
+    await page.locator(gaveta + " .pe button", { hasText: "Tentar de Novo" }).click();
     await page.locator(gaveta + " .modoEstudio .pre").waitFor();
     await fecharGaveta(page);
 
     // Novo Compromisso: o formulário chega com o seletor.
     const carteira = segurar("/carteira");
-    await page.locator("#content .dayPeek .ib[aria-label='Novo compromisso']").click();
+    await page.locator("#content .dayPeek .ib[aria-label='Novo Compromisso']").click();
     await conferirGavetaEspera(page, "Novo Compromisso", "Novo Compromisso");
     carteira();
     await page.locator(gaveta + " form select[name=ci] option").first().waitFor({ state: "attached" });
@@ -872,7 +872,7 @@ async function testarPainel({ page, segurar, capturar, medir, tema }, nome, cami
         assert.equal(await page.locator(alvo + " .es-documento").count(), 0);
         falha();
         const arquivo = segurar("/preview");
-        await page.locator(alvo).getByRole("button", { name: "Tentar novamente" }).click();
+        await page.locator(alvo).getByRole("button", { name: "Tentar de Novo" }).click();
         const inicio = await capturar("previa", alvo);
         const visualizador = page.waitForEvent("framenavigated", frame => frame.url().startsWith("chrome-extension:"));
         arquivo();

@@ -161,8 +161,8 @@ window.estudioCatalogo = function ({
           i,
           j,
           summary: item.resumo || services[i][0],
-          warn: item.alerta,
-          when: date ? date.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "Salvo",
+          selo: item.selo,
+          when: date ? dataEstudio.dia(item.data) : "Salvo",
           date: date?.getTime() || 0,
           detail: [],
           url: item.detalhes,
@@ -307,7 +307,7 @@ window.estudioCatalogo = function ({
     return window.seloFonteEstudio({ chave: x.k, cota: x.cota }, { coberta, valor, minimo: x.flex }) || "Sob Consulta";
   }
   const catalogPrice = i => price(i);
-  const ava = (j) => identidadeEstudio.avatar(people[j][2]);
+  const ava = (j) => identidadeEstudio.letras(/^(Sem nome|Novo Documento)$/.test(people[j][0]) ? "" : people[j][0], people[j][2]);
   const identity = (j) =>
     ava(j) +
     '<span class="grow"><b>' +
@@ -343,19 +343,15 @@ window.estudioCatalogo = function ({
     }
     return all[0];
   }
+  const peekBody = r =>
+    (r.selo ? seloResultado(r.selo) : "<span>" + esc(r.summary) + "</span>") + "<small>" + r.when + "</small>" + I("right");
   function hint(j, origin) {
     const r = relevantResult(j, sel);
     if (!r) return '<span class="peek emptyPeek">' + I("clock") + "Sem resultado recente</span>";
     return btn(
       "peek:" + j + ":" + origin,
-      I(r.warn ? "alert" : "clock") +
-        "<span>" +
-        esc(r.summary) +
-        ", " +
-        r.when.toLowerCase() +
-        "</span>" +
-        I("right"),
-      "peek " + (r.warn ? "warn" : "blue"),
+      peekBody(r),
+      "peek",
     );
   }
   let restoreQuery = "";
@@ -885,8 +881,8 @@ window.estudioCatalogo = function ({
     if (!r) return '<span class="peek emptyPeek">' + I("clock") + "Sem resultado recente</span>";
     return btn(
       "peek:" + j + ":" + action,
-      mark(r.i) + "<span>" + esc(r.summary) + ",</span><small>" + r.when + "</small>" + I("right"),
-      "peek " + (r.warn ? "warn" : "blue"),
+      mark(r.i) + peekBody(r),
+      "peek",
     );
   }
   function pick(reset = true) {
@@ -1322,7 +1318,7 @@ window.estudioCatalogo = function ({
       "Filtrar consultas",
       content,
       btn("applyFilters", "Aplicar Filtros", "odBotao principal full", 'id="applyFilters"') +
-        btn("resetFilters", "Limpar filtros", "text full"),
+        btn("resetFilters", "Limpar Filtros", "text full"),
     );
     const update = () => {
       let n = getList(+$("group").value, $("state").value, $("kind").value, $("scope").value).length;
@@ -1955,11 +1951,15 @@ window.estudioCatalogo = function ({
     const i = index.get(r.chave);
     const title = r.nome_historico || (i === undefined ? tituloEstudio(r.chave.replaceAll("_", " ")) : services[i][0]);
     const brand = i === undefined ? sign("file") : mark(i);
+    // O detalhe só aparece quando diz mais do que o selo.
+    const dito = r.selo ? [r.selo.numero, r.selo.texto].filter(Boolean).join(" ").toLowerCase() : "";
+    const resumo = r.resumo || "Ver Resultado";
+    const detalhe = r.selo && (resumo.toLowerCase().startsWith(dito) || /^(ver resultado|nada consta|(consulta )?(positiv|negativ)[ao])$/i.test(resumo)) ? "" : resumo;
     const classe = principal && r.detalhes ? "archiveResult archivePrimary" : "archiveResult";
     return '<div class="archiveSource"><a class="' + classe + '" href="' + esc(r.detalhes) +
       '" target="_blank" rel="noopener" aria-label="Abrir resultado de ' + esc(title) + '">' + brand +
-      '<span class="grow"><b>' + esc(title) + '</b><small class="' + (r.alerta ? "warn" : "") + '">' +
-      esc(r.resumo || "Ver Resultado") + '</small></span>' + I("right") + '</a>' +
+      '<span class="grow"><b>' + esc(title) + '</b>' + (detalhe ? '<small>' + esc(detalhe) + '</small>' : "") +
+      '</span>' + (r.selo ? seloResultado(r.selo) : "") + I("right") + '</a>' +
       (r.comprovante ? '<a class="archiveProof" target="_blank" rel="noopener" href="' + esc(r.comprovante) +
         '" aria-label="Comprovante de ' + esc(title) + '">' + I("clip") + 'Comprovante</a>' : "") + '</div>';
   }

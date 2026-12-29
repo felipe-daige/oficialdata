@@ -2,13 +2,6 @@
 // Preserve o texto original para a cópia e para as chaves de agrupamento.
 const textoFicha = (valor) => String(valor ?? "").replace(/\s*[·—]\s*/g, ", ");
 
-function iniciais(nome) {
-    const palavras = nome.match(/\p{L}+/gu) || [];
-    const [primeira, segunda] = palavras.filter((p, i) => !i || !/^(da|das|de|do|dos|e)$/i.test(p));
-    if (!primeira) return "";
-    return (primeira[0] + (segunda?.[0] || primeira[1] || "")).toUpperCase();
-}
-
 function tipoTelefone(numero) {
     // Só classificar linhas brasileiras completas. Não completar números parciais.
     if (!/^(?:\+55)?[\d\s().-]+$/.test(numero)) return "";
@@ -78,8 +71,8 @@ export function createProfile({
         <progress max="${total}" value="${feitas}" aria-label="Consultas feitas"></progress><small id="pfMissing">${falta}</small></div>`;
     const rotuloDocumento = tipo => `<span class="pfSoLargo">Situação do </span>${tipo}`;
     // No celular os selos resumem a situação e abrem o resto do cabeçalho.
-    const cabecalho = ({ avatar, identidade, acoes, selos, situacao, origem = "", vistas }) => `<article class="vHero">
-        <div class="vFlex"><span class="vAvatar" aria-hidden="true">${avatar}</span>${identidade}${acoes}</div>
+    const cabecalho = ({ tipo = "PF", avatar, identidade, acoes, selos, situacao, origem = "", vistas }) => `<article class="vHero">
+        <div class="vFlex"><span class="vAvatar odAvatar grande" data-avatar="${tipo}" aria-hidden="true">${avatar}</span>${identidade}${acoes}</div>
         <button type="button" class="pfSelos" aria-expanded="false" aria-controls="pfMais">${selos}${icon("arrow")}</button>
         <div class="pfMais" id="pfMais"><section class="pfSituacao" aria-label="Situação e consultas">${situacao}</section>${origem}</div>
         <div class="pfAbas">${vistas}</div></article>`;
@@ -119,6 +112,7 @@ export function createProfile({
         el.querySelector(".vDocument").innerHTML = `<b>${pj ? "CNPJ" : "CPF"} ${esc(fmt(p.documento))}</b>${caixa(32)}` +
             (dados.resumo?.idade ? `<small>${esc(dados.resumo.idade)} anos</small>` : "");
         if (!pj) return;
+        el.querySelector(".vAvatar").dataset.avatar = "PJ";
         // Empresa não tem óbito, então a faixa já nasce com as células certas.
         const [situacao, obito] = el.querySelectorAll(".pfCelula");
         situacao.querySelector("small").innerHTML = rotuloDocumento("CNPJ");
@@ -256,7 +250,7 @@ export function createProfile({
     }
     function dataOrigem(iso) {
         if (!iso) return "Data Não Registrada";
-        return new Date(iso).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+        return dataEstudio.dia(iso);
     }
     function procedencia(d) {
         if (!d) return "";
@@ -305,7 +299,7 @@ export function createProfile({
             marks = { ...estado.marcas };
         const docType = pj ? "CNPJ" : "CPF";
         const titleDoc = docType + " " + fmt(p.documento);
-        const initials = !pj && name !== "Pessoa" && iniciais(name);
+        const initials = !/^(Pessoa|Empresa)$/.test(name) && identidadeEstudio.iniciais(name, profileType);
         const avatar = initials ? esc(initials) : identidadeEstudio.icone(profileType);
         const groups = {
             home: [],
@@ -517,14 +511,11 @@ export function createProfile({
         const nadaConsta = h => h.indicador?.estado === "nao_encontrado" || h.bloco?.nada_consta
             || /^(nada consta|sem protestos|consulta negativa|negativa)$/i.test(h.indicador?.label || h.resumo || "");
         // Um selo só para a conclusão, na faixa da categoria e na linha da consulta.
-        const sinal = (tom, texto, estado = "") => `<span class="pfSinal" data-tom="${tom}"${estado ? ` data-estado-visual="${esc(estado)}"` : ""}>${icon({ ok: "check", achou: "check", at: "alerta" }[tom] || "doc")}${texto}</span>`;
-        const sinalDaConsulta = h => {
-            const { estado, label } = h.indicador || {};
-            if (nadaConsta(h)) return sinal("ok", "Nada Consta", estado);
-            if (!label) return resultBadge(h);
-            const tom = label === "Encontrado" ? "achou" : { regular: "ok", documento: "ok", irregular: "at", atencao: "at" }[estado] || "neutro";
-            return sinal(tom, esc(tituloEstudio(label)), estado);
+        const sinal = (tom, valor) => {
+            const [, numero, texto] = String(valor).match(/^([\d.]+|R\$\s?[\d.,]+(?: mil| mi| bi)?)(?:\s+(.+))?$/) || [, "", valor];
+            return seloResultado({ estado: tom, numero, texto: texto || "" });
         };
+        const sinalDaConsulta = h => nadaConsta(h) ? sinal("ok", "Nada Consta") : resultBadge(h);
         const situacaoRegular = /^(regular|ativa)$/i.test(status || "");
         const contar = (n, um, varios) => n + " " + (n === 1 ? um : varios);
         // O valor à direita da linha: [texto, tom]. "at" também conta em Com Registro.
@@ -533,25 +524,25 @@ export function createProfile({
             const registros = daqui.filter(comRegistro);
             if (chave === "identidade") {
                 if (d.obito === "Óbito registrado") return ["Óbito Registrado", "at"];
-                if (status) return [esc(tituloEstudio(status)), situacaoRegular ? "ok" : "at"];
+                if (status) return [tituloEstudio(status), situacaoRegular ? "ok" : "at"];
             }
-            if (chave === "localizar" && totalContatos) return [contar(totalContatos, "Contato", "Contatos")];
+            if (chave === "localizar" && totalContatos) return [contar(totalContatos, "Contato", "Contatos"), "achou"];
             if (chave === "vinculos") {
                 const pessoas = groups.family.length + groups.others.length, empresas = groups.company.length;
-                if (empresas && !pessoas && !pj) return [contar(empresas, "Empresa", "Empresas")];
-                if (empresas + pessoas) return [contar(empresas + pessoas, "Vínculo", "Vínculos")];
+                if (empresas && !pessoas && !pj) return [contar(empresas, "Empresa", "Empresas"), "achou"];
+                if (empresas + pessoas) return [contar(empresas + pessoas, "Vínculo", "Vínculos"), "achou"];
             }
-            if (chave === "bens" && groups.asset.length) return [contar(groups.asset.length, "Bem", "Bens")];
-            if (chave === "processos" && groups.law.length) return [contar(groups.law.length, "Processo", "Processos"), "at"];
+            if (chave === "bens" && groups.asset.length) return [contar(groups.asset.length, "Bem", "Bens"), "achou"];
+            if (chave === "processos" && groups.law.length) return [contar(groups.law.length, "Processo", "Processos"), "achou"];
             if (registros.length) {
                 const valores = registros.length === 1 && String(registros[0].resumo || "").match(/R\$\s?[\d.]+(?:,\d{2})?/g);
-                return [valores?.length === 1 ? esc(valores[0]) : registros.length === 1 ? "Com Registro" : registros.length + " Com Registro", "at"];
+                return [valores?.length === 1 ? valores[0] : registros.length === 1 ? "Com Registro" : registros.length + " Com Registro", "at"];
             }
-            if (chave === "credito" && d.renda != null) return [esc(d.renda)];
+            if (chave === "credito" && d.renda != null) return [d.renda, "achou"];
             const regulares = daqui.filter(h => h.indicador?.estado === "regular").length;
             if (chave === "certidoes" && regulares) return [contar(regulares, "Regular", "Regulares"), "ok"];
             if (daqui.length && daqui.every(nadaConsta)) return [chave === "processos" ? "Sem Processos" : "Nada Consta", "ok"];
-            return daqui.length ? ["Consultado"] : [];
+            return daqui.length ? ["Consultado", "achou"] : [];
         }
         const valores = new Map();
         function resumoCategoria(chave, faltam) {
@@ -744,7 +735,7 @@ export function createProfile({
         const progress = [...presets].filter((key) => completed.has(key)).length;
         const remaining = presets.size - progress;
         const limpas = respostas.filter(nadaConsta).length;
-        const registradas = ordem.filter(chave => chave !== "identidade" && valores.get(chave) === "at");
+        const registradas = ordem.filter(chave => chave !== "identidade" && (valores.get(chave) === "at" || (chave === "processos" && groups.law.length)));
         const obito = d.obito === "Óbito registrado";
         const situacao = celula(status ? situacaoRegular ? "ok" : "at" : "falta", status ? situacaoRegular ? "check" : "alerta" : "busca",
             rotuloDocumento(docType), status ? esc(tituloEstudio(status)) : "Consultar", 'data-check="cadastro" aria-haspopup="dialog"')
@@ -812,6 +803,7 @@ export function createProfile({
         const casoAberto = casoDe(position?.caso) || casoDe(history.state?.caso) || casoDe(data.caso) || f.casos?.[0];
         el.innerHTML = `<div id="pfV4"><div class="vMain">
         ${cabecalho({
+            tipo: profileType,
             avatar,
             identidade: `<div class="pfIdentity">
                 <small class="pfKicker">${pj ? "Pessoa Jurídica" : "Pessoa Física"}</small>
@@ -1272,7 +1264,7 @@ export function createProfile({
                 if (offers.isConnected) {
                     for (const row of actions) row.textContent = "Catálogo não carregado";
                     if (places) places.textContent = "Catálogo não carregado";
-                    offers.innerHTML = '<small role="alert">Não foi possível carregar as fontes.</small> <button type="button" class="plain">Tentar Novamente</button>';
+                    offers.innerHTML = '<small role="alert">Não foi possível carregar as fontes.</small> <button type="button" class="plain">Tentar de Novo</button>';
                     offers.querySelector("button").onclick = requestCatalog;
                 }
                 throw error;

@@ -88,7 +88,7 @@
                                 $lote->alvo_documento ? Documento::formatar($lote->alvo_documento) : ($lote->alvos > 1 ? $lote->alvos.' alvos' : null),
                             ])) }}</span>
                         </div>
-                        <span class="chip {{ $lote->tom }}">{{ $lote->situacao }}</span>
+                        <x-estudio.selo admin :estado="$lote->tom" :texto="$lote->situacao" />
                         <span class="adm-valor">{{ $lote->cobrado > 0 ? Dinheiro::brl($lote->cobrado) : 'Sem Cobrança' }}</span>
                         <a class="odBotao" href="{{ route('app.admin.consultas', ['gaveta' => 'trilha'] + ['lote' => $lote->id]) }}" aria-label="Detalhes do pedido #{{ $lote->id }}">Detalhes</a>
                     </div>

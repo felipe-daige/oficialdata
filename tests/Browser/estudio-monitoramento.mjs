@@ -203,7 +203,7 @@ async function testar(browser, width, tema) {
     const pausar = rodape.getByRole("button", { name: "Pausar" });
     const retomar = rodape.getByRole("button", { name: "Retomar" });
     assert.equal(Math.round((await pausar.boundingBox()).y), Math.round((await mudar.boundingBox()).y));
-    assert.deepEqual(await dialog.locator(".monLeitura b, .monSelo, .monPe .grande, .monDados dd").evaluateAll(els =>
+    assert.deepEqual(await dialog.locator(".monLeitura b, .monLeitura .odSelo, .monPe .grande, .monDados dd").evaluateAll(els =>
         els.filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.innerText)), []);
     const conferirAbertura = async () => {
         assert.equal(await dialog.locator(".corpo").evaluate(el => el.scrollTop), 0);

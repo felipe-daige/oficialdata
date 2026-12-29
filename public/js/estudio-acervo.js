@@ -107,16 +107,15 @@ window.estudioAcervo = function ({
                 ),
             )
             .join("")}</div>`;
+    const semNome = (p) => !p.nome?.trim() || compactDocument(p.nome.trim()) === p.documento;
     const avatar = (p) =>
-        identidadeEstudio.avatar(identidadeEstudio.tipo(p.tipo_pessoa, p.documento));
+        identidadeEstudio.letras(semNome(p) ? "" : p.nome, identidadeEstudio.tipo(p.tipo_pessoa, p.documento));
     const personName = (p) => {
-        const nome = p.nome?.trim();
-        if (nome && compactDocument(nome) !== p.documento) return nomeEstudio(nome, p.documento || p.tipo_pessoa);
+        if (!semNome(p)) return nomeEstudio(p.nome.trim(), p.documento || p.tipo_pessoa);
         return p.documento.length === 11 ? "Nome não informado" : "Razão social não informada";
     };
     const personLabel = (p) => (p.documento.length === 11 ? "CPF " : "CNPJ ") + fmt(p.documento);
-    const day = (value) =>
-        value ? new Date(value).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "";
+    const day = dataEstudio.dia;
     const empty = (msg) => `<div class="blank sub">${esc(msg)}</div>`;
     const arrow = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>';
     const stages = ["Ficha", "Consulta", "Resultado"];
@@ -150,8 +149,7 @@ window.estudioAcervo = function ({
     const casos = window.estudioCasos({
         api, esc, icon, day, field, caseIdentity, compactDocument, normalizeText, consultas, goals, toast,
         primeiroCaso: inicioInvestigacao,
-        // A mesma função de iniciais da gaveta de Adicionar (estudio-alvo-ui.js), exposta pelo módulo.
-        iniciais: valor => window.EstudioAlvos?.iniciais(valor) || "",
+        iniciais: identidadeEstudio.iniciais,
     });
     const resumo = window.estudioResumo({ api, esc, icon, toast, membros: renderMembers, atual: () => caseData, consultas });
     window.estudioAcervo.alvos = {
@@ -264,11 +262,11 @@ window.estudioAcervo = function ({
     function nenhumaPessoa(espera = false) {
         const { barra, caixa } = esqueletoEstudio;
         // A espera de uma busca reserva o mesmo convite que a resposta vazia mostra.
-        if (espera && peopleQuery) return `<article class="pessoaConvite">${caixa(44, 44, 12)}
+        if (espera && peopleQuery) return `<article class="pessoaConvite">${caixa(40, 40, 10)}
             <div class="pessoaIdentidade">${barra(190, 22)}${barra(300, 18)}</div><span aria-hidden="true" class="es-caixa pessoaConviteEspera"></span></article>`;
         if (espera) return vazioEstudio.espera(!!peopleType, true);
         if (peopleQuery) {
-            return `<article class="pessoaConvite"><span class="avatar" aria-hidden="true">${icon("busca")}</span><div class="pessoaIdentidade">
+            return `<article class="pessoaConvite"><span class="ico" aria-hidden="true">${icon("busca")}</span><div class="pessoaIdentidade">
                 <b>Ninguém com “${esc(peopleQuery)}”</b><span class="sub">Para investigar alguém novo, digite o CPF ou CNPJ.</span></div>
                 <button type="button" class="odBotao" data-limpar-busca>Limpar Busca</button></article>`;
         }
@@ -282,7 +280,7 @@ window.estudioAcervo = function ({
         const { barra, caixa, linha, repetir } = esqueletoEstudio;
         if (!quantidadePessoas) return nenhumaPessoa(true);
         const cartoes = repetir(quantidadePessoas, j => `<article class="pessoaCartao">${linha(
-            `<div class="pessoaCartaoTopo">${caixa("var(--pessoa-avatar)", "var(--pessoa-avatar)", 12)}
+            `<div class="pessoaCartaoTopo">${caixa(40, 40, 20)}
                 <div class="pessoaIdentidade"><b>${barra([211, 167, 187, 145][j % 4])}</b><span class="sub">${barra(138)}</span></div></div>
             <div class="pessoaAchados"><span class="sub">${barra(120)}</span></div>`, "es-pessoa",
         )}<div class="pessoaRodape">${barra(90)}${barra(75)}</div></article>`);
@@ -303,7 +301,7 @@ window.estudioAcervo = function ({
             if (!current()) return;
             if (!visible || box.querySelector(".es-pessoa")) box.replaceChildren();
             box.insertAdjacentHTML("afterbegin", '<div class="syncNotice sub"><span>' + esc(message) + "</span>" +
-                action(picker ? "pickAgain" : "reloadPeople", "Tentar novamente") + "</div>");
+                action(picker ? "pickAgain" : "reloadPeople", "Tentar de Novo") + "</div>");
         }
         // Na primeira importação, espere pelo primeiro lote útil. As atualizações
         // posteriores preservam a lista já disponível e o foco da pessoa.
@@ -376,27 +374,8 @@ window.estudioAcervo = function ({
             <div>${lista.map(c => link("#resumo/" + Number(c.id), esc(tituloEstudio(c.nome || "Caso " + c.id)), "")).join("")}</div></details>`;
     }
     const chevron = () => icon("chevron", { chevron: "m9 6 6 6-6 6" });
-    // Hoje e Ontem com a hora; no ano corrente, dia e mês. A forma curta perde a hora e, em outro ano, o dia.
-    function quando(valor, curta = false) {
-        if (!valor) return "";
-        const zona = { timeZone: "America/Sao_Paulo" }, data = new Date(valor), agora = new Date();
-        const dia = d => d.toLocaleDateString("pt-BR", zona);
-        const hora = curta ? "" : " às " + data.toLocaleTimeString("pt-BR", { ...zona, hour: "2-digit", minute: "2-digit" });
-        if (dia(data) === dia(agora)) return "Hoje" + hora;
-        if (dia(data) === dia(new Date(agora - 864e5))) return "Ontem" + hora;
-        const [d, m, a] = dia(data).split("/");
-        if (a === dia(agora).slice(-4)) return `${d}/${m}${hora}`;
-        return curta ? `${m}/${a}` : `${d}/${m}/${a}`;
-    }
-    // O servidor manda o texto curto. Logo quando o dado vem de um órgão, ícone quando junta várias fontes.
-    function achadosDaPessoa(p) {
-        return (p.achados || []).map(a => {
-            const logo = a.marca?.logo?.startsWith("/images/")
-                ? `<img class="odLogo" loading="lazy" alt="" title="${esc(a.marca.nome || "")}" src="${esc(a.marca.logo)}">`
-                : `<span class="pessoaAchadoIcone">${icon(a.icone || "doc")}</span>`;
-            return `<span class="odChip ${a.alerta ? "atencao" : "neutro"}">${logo}${esc(a.texto)}</span>`;
-        }).join("");
-    }
+    const { quando } = dataEstudio;
+    const achadosDaPessoa = (p) => (p.achados || []).map(seloResultado).join("");
     function fichaPropria(pessoa) {
         const { id, documento, receita, certidoes, processos, acompanhando_desde, ultima } = pessoa;
         const nome = esc(personName(pessoa));

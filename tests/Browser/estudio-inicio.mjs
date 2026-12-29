@@ -384,7 +384,7 @@ try {
             await conferirTela("vazio");
             await foto("3-vazio");
 
-            // A leitura falhou: o aviso fica no lugar das listas e Tentar Novamente refaz o Início.
+            // A leitura falhou: o aviso fica no lugar das listas e Tentar de Novo refaz o Início.
             falhar = true;
             cenario = completo;
             await p.reload();

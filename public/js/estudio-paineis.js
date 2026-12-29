@@ -35,7 +35,7 @@
             erro() {
                 frame.remove();
                 alvo.querySelector(".es-documento")?.remove();
-                alvo.insertAdjacentHTML("beforeend", '<div role="alert">Não foi possível abrir a prévia. <button type="button" class="odBotao">Tentar novamente</button></div>');
+                alvo.insertAdjacentHTML("beforeend", '<div role="alert">Não foi possível abrir a prévia. <button type="button" class="odBotao">Tentar de Novo</button></div>');
                 alvo.querySelector("button").onclick = () => preview(card);
             },
         });

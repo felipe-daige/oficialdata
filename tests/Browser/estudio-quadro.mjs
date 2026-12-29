@@ -301,7 +301,7 @@ async function cenario(browser, width, tema) {
             assert.equal(await space(), initial);
         }
         assert.equal(await drawer.locator(".qRows [data-open]").count(), 5);
-        assert.equal(await drawer.locator(".selo").textContent(), "MT");
+        assert.equal(await drawer.locator(".selo").textContent(), "MA");
         assert.equal(await drawer.locator("[data-offer]").count(), 4);
         assert.match(await drawer.innerText('[data-offer="credito"]'), /R\$\s2,99/);
         await shot("pessoa");

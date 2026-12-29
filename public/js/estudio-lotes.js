@@ -207,7 +207,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     const fim = r.rede?.encerrado_em || r.rede?.iniciado_em;
     if (final && fim && Number.isFinite(Date.parse(fim))) {
       for (const f of fontes) {
-        if (f.texto === "Nada Encontrado") f.data = new Date(fim).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+        if (f.texto === "Nada Encontrado") f.data = dataEstudio.dia(fim);
       }
     }
     const avisos = fontes.some(f => f.tom === "aviso");
@@ -1010,7 +1010,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
   // Um lote salvo já tem resultado. Não emitir um novo pedido nem criar uma
   // pílula enquanto lemos o histórico. Só retomar o acompanhamento se ainda estiver em curso.
   // Do histórico, lote de uma pessoa e uma família abre a tela da família; o resto, a tela por pessoa.
-  // O status já lido do lote acompanhado (lido) poupa uma leitura; "Tentar Novamente" lê de novo.
+  // O status já lido do lote acompanhado (lido) poupa uma leitura; "Tentar de Novo" lê de novo.
   async function verResultado({ url, lido, ...info }) {
     const id = Number(url.pathname.match(/^\/app\/consulta\/lote\/(\d+)\/?$/)?.[1]);
     const fonte = info.fonte || url.searchParams.get("fonte") || undefined;
