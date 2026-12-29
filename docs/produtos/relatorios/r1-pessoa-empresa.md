@@ -617,6 +617,14 @@ Código: `RelatorioNoHistorico`, `AgrupadorRelatorios`; testes `RelatorioAgrupad
   (`PrecoConhecer`). Uma UF, sem adicional; o relatório incluso do plano não cobre. Crédito exige o
   primeiro depósito e a fonte de score disponível: senão orçamento e pedido recusam, sem cobrar.
 - **Pedido aberto:** procurado por documento, tipo e modelo; o Conhecer e o Essencial não se confundem.
-- **Falta:** composição própria (o custo estimado e a cobertura ainda usam a do Essencial) e a
-  execução própria. Com o portão fechado nenhum pedido nasce.
+- **O que consulta** (`Conhecer\ComposicaoConhecer`): a identificação do R1; PGFN, CADIN, CNDT, as sanções
+  nacionais e internacionais (CEIS, CNEP, improbidade, TCU, trabalho escravo, OFAC, ONU, offshore; CEPIM
+  e leniência no CNPJ, CEAF e inabilitados no CPF); processos da UF pelo mapa do Vigia, no tribunal e na
+  Justiça Federal; crédito só quando pedido. Sem protesto e sem certidão além da CNDT.
+- **Base local** (`Conhecer\ListasConhecer`): PEP (só CPF), União Europeia e Reino Unido lidos direto das
+  listas, com as fontes fechadas no catálogo. Sócios são procurados em PEP (máscara do CPF e nome), OFAC,
+  ONU, UE e Reino Unido (só nome). Lista não carregada ou com falha nunca sai como limpa.
+- **Piso de custo e cobertura:** o custo estimado soma identificação (com a busca por nome no CPF) e os
+  processos da UF escolhida e da sede. A cobertura promete só o que vai em lote: a base local fica fora.
+- **Falta:** a execução própria. Com o portão fechado nenhum pedido nasce.
 

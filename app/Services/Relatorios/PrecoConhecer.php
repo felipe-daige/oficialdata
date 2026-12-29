@@ -3,6 +3,7 @@
 namespace App\Services\Relatorios;
 
 use App\Models\User;
+use App\Services\Relatorios\Conhecer\ComposicaoConhecer;
 use App\Support\Planos\EscadaPlanos;
 
 /**
@@ -12,10 +13,14 @@ use App\Support\Planos\EscadaPlanos;
  */
 class PrecoConhecer
 {
-    public function __construct(private ComposicaoEssencial $composicao, private RelatorioPedidoService $pedidos) {}
+    public function __construct(
+        private ComposicaoEssencial $composicao,
+        private ComposicaoConhecer $conhecer,
+        private RelatorioPedidoService $pedidos,
+    ) {}
 
     /** @return array<string, mixed> as mesmas chaves de `RelatorioPedidoService::precificar()` */
-    public function precificar(User $owner, string $tipoPessoa, ?string $uf, bool $credito): array
+    public function precificar(User $owner, string $tipoPessoa, ?string $uf, bool $credito, ?string $ufBase = null): array
     {
         // Sem a fonte de score não há o que cobrar pelo crédito: recusa antes, como o Completo.
         if ($credito && ! $this->composicao->scoreDisponivel($tipoPessoa)) {
@@ -24,7 +29,7 @@ class PrecoConhecer
         $bruto = round((float) config('relatorios.conhecer.precos.base', 39.00)
             + ($credito ? (float) config('relatorios.conhecer.precos.credito', 15.00) : 0), 2);
         // Na escada o piso reserva as páginas, como no R1.
-        $custo = CustoRelatorio::somar($this->fontes($tipoPessoa, $uf, $credito), paginar: EscadaPlanos::ativa($owner));
+        $custo = CustoRelatorio::somar($this->fontes($tipoPessoa, $uf, $credito, $ufBase), paginar: EscadaPlanos::ativa($owner));
 
         return $this->pedidos->aplicarPlano($owner, $bruto, $custo, 'essencial') + [
             'cortesia_plano' => false,
@@ -37,16 +42,24 @@ class PrecoConhecer
     }
 
     /**
-     * Fontes do custo estimado. Hoje as do Essencial mais as de crédito; a composição própria do
-     * Conhecer troca só este método.
+     * Fontes do custo estimado: identificação (com a busca por nome, para CPF), etapa principal e os
+     * processos da UF escolhida e da UF da sede, porque a execução pode cair em qualquer uma. A base
+     * local não custa. Sem UF nenhuma, estima por SP, como o R1.
      *
      * @return list<string>
      */
-    private function fontes(string $tipoPessoa, ?string $uf, bool $credito): array
+    private function fontes(string $tipoPessoa, ?string $uf, bool $credito, ?string $ufBase): array
     {
-        $uf = $uf ?: 'SP';
-        $fontes = $this->composicao->todasDoPedido($tipoPessoa, $uf, [$uf]);
+        $uf = $uf ?: ($ufBase ?: 'SP');
+        $pf = $tipoPessoa === 'PF';
 
-        return $credito ? array_merge($fontes, (array) config('relatorios.conhecer.credito.'.$tipoPessoa, [])) : $fontes;
+        return array_values(array_unique(array_merge(
+            $this->composicao->identificacao($tipoPessoa),
+            $pf ? $this->composicao->confirmacaoPf() : [],
+            $pf ? array_filter([$this->composicao->buscaPorNome()]) : [],
+            $this->conhecer->principal($tipoPessoa, $credito),
+            $this->conhecer->processos($uf, $tipoPessoa),
+            $this->conhecer->processos($ufBase, $tipoPessoa),
+        )));
     }
 }

@@ -549,7 +549,7 @@ class RelatoriosController extends Controller
                 'inquilino' => app(\App\Services\Relatorios\ComposicaoInquilino::class)->ufsSemCobertura($ufs, $tipo),
                 default => $this->composicao->ufsSemCobertura($ufs, $tipo),
             },
-            'cobertura_prometida' => app(\App\Services\Relatorios\CoberturaRelatorio::class)->planejar($tipoRelatorio, $tipo, $ufs, $identificacao['uf'], $documento),
+            'cobertura_prometida' => app(\App\Services\Relatorios\CoberturaRelatorio::class)->planejar($tipoRelatorio, $tipo, $ufs, $identificacao['uf'], $documento, $conhecer !== null ? ['modelo' => 'conhecer'] + $conhecer : []),
             'preco' => $preco,
             'preco_label' => 'R$ '.number_format($preco['total'], 2, ',', '.'),
             'bruto_label' => 'R$ '.number_format($preco['bruto'], 2, ',', '.'),

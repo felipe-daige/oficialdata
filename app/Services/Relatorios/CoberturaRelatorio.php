@@ -7,6 +7,7 @@ use App\Models\ConsultaResultado;
 use App\Models\ProvedorCusto;
 use App\Models\RelatorioPedido;
 use App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte;
+use App\Services\Relatorios\Conhecer\ComposicaoConhecer;
 use App\Support\Documento;
 use Illuminate\Support\Facades\DB;
 
@@ -32,6 +33,11 @@ class CoberturaRelatorio
         } elseif ($tipo === 'inquilino') {
             $c = app(ComposicaoInquilino::class);
             $entradas[] = [$this->mesclar($c->principal($pessoa, $ufs), $c->processos($pessoa, $ufs)), $documento, ''];
+        } elseif (($opcoes['modelo'] ?? null) === 'conhecer') {
+            $c = app(ComposicaoConhecer::class);
+            $uf = (string) ($ufs[0] ?? $base);
+            // A base local (PEP, União Europeia, Reino Unido) fica fora: não entra nos lotes que `avaliar` lê.
+            $entradas[] = [[$uf => array_merge($c->principal($pessoa, (bool) ($opcoes['credito'] ?? false)), $c->processos($uf, $pessoa))], $documento, ''];
         } else {
             $c = app(ComposicaoEssencial::class);
             $mapa = $c->principal($pessoa, $base ?? ($ufs[0] ?? 'SP'), $ufs, $tipo);

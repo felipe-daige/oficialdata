@@ -8,6 +8,8 @@ use App\Services\Consultas\ProviderResolver;
 use App\Services\Consultas\ResultadoDetalhePresenter;
 use App\Services\ListasPublicas\BuscaListasPublicas;
 use App\Services\ListasPublicas\SincronizacaoListasPublicas;
+use App\Services\Relatorios\Conhecer\ListasConhecer;
+use App\Services\Relatorios\LeitorResultados;
 use App\Support\Consultas\CustoFonte;
 use App\Support\FonteSemVeredito;
 use App\Support\Mail\VereditoFonte;
@@ -817,4 +819,70 @@ it('arquivo igual ao publicado não deixa linha sem fim no histórico', function
 
     expect($sync->executar('ue')['sem_mudanca'])->toBeTrue()
         ->and(DB::connection('rfb')->table('lista_publica_carga')->count())->toBe(1);
+});
+
+it('CPF mascarado de sócio casa só com os mesmos 6 dígitos e o nome', function () {
+    $busca = buscaNaPep(linhasPepFicticias());
+
+    expect($busca->porCpfMascarado('pep', '***991243**', 'AARAO FICTICIO NETO'))->toHaveCount(1)
+        ->and($busca->porCpfMascarado('pep', '***.991.243-**', 'AARAO FICTICIO NETO'))->toHaveCount(1)
+        ->and($busca->porCpfMascarado('pep', '***991244**', 'AARAO FICTICIO NETO'))->toBe([])
+        ->and($busca->porCpfMascarado('pep', '***991243**', 'CICRANO INVENTADO SOUZA'))->toBe([])
+        ->and($busca->porCpfMascarado('pep', '991243', 'AARAO FICTICIO NETO'))->toBe([])
+        // Máscara em outra posição não é o miolo do CPF.
+        ->and($busca->porCpfMascarado('pep', '991243*****', 'AARAO FICTICIO NETO'))->toBe([]);
+});
+
+it('Conhecer lê PEP, União Europeia e Reino Unido do alvo com as fontes fechadas', function () {
+    buscaNaPep(linhasPepFicticias());
+    $sync = app(SincronizacaoListasPublicas::class);
+    $sync->executar('ue');
+    $sync->executar('uk');
+    $leitor = app(LeitorResultados::class);
+
+    $pessoa = app(ListasConhecer::class)->doAlvo('PF', '00099124300', 'Aarão Fictício Neto');
+    $empresa = app(ListasConhecer::class)->doAlvo('PJ', '00099124000300', 'Fulan Invente');
+
+    expect(fonteNova('pep_cgu')->pronta())->toBeFalse()
+        ->and(array_keys($pessoa))->toBe(['pep_cgu', 'ue_sancoes', 'uk_sancoes'])
+        ->and($pessoa['pep_cgu']['registros'][0]['funcao'])->toBe('VEREADOR')
+        ->and($leitor->situacao($pessoa, 'pep_cgu'))->toBe(LeitorResultados::POSITIVA)
+        ->and($leitor->situacao($pessoa, 'ue_sancoes'))->toBe(LeitorResultados::NEGATIVA)
+        ->and($pessoa['ue_sancoes']['versao'])->toBe('2026-12-16')
+        ->and(array_keys($empresa))->toBe(['ue_sancoes', 'uk_sancoes'])
+        ->and($leitor->situacao($empresa, 'ue_sancoes'))->toBe(LeitorResultados::POSITIVA)
+        ->and($empresa['ue_sancoes']['requer_revisao_manual'])->toBeTrue();
+
+    $limpo = app(ListasConhecer::class)->doAlvo('PF', '00099124300', 'Cicrana Inexistente Souza');
+    expect($leitor->situacao($limpo, 'pep_cgu'))->toBe(LeitorResultados::NEGATIVA);
+});
+
+it('sócios são procurados nas cinco listas, e lista que falta não passa por limpa', function () {
+    buscaNaPep(linhasPepFicticias());
+    $sync = app(SincronizacaoListasPublicas::class);
+    $sync->executar('ue');
+    $sync->executar('uk');
+    $socios = [
+        ['nome' => 'Aarão Fictício Neto', 'mascara' => '***991243**'],
+        ['nome' => 'Fulan Invente', 'mascara' => null],
+        ['nome' => 'Aarão Fictício Neto', 'mascara' => '***991244**'],
+        ['nome' => 'de da', 'mascara' => '***991243**'],
+    ];
+
+    // OFAC e ONU ainda não carregadas: não há "nenhum achado".
+    expect(fn () => app(ListasConhecer::class)->dosSocios($socios))->toThrow(RuntimeException::class, 'não foi carregada');
+
+    foreach (['ofac', 'onu'] as $lista) {
+        DB::connection('rfb')->statement("create view lista_{$lista} as select * from lista_ue where false");
+    }
+    $achados = app(ListasConhecer::class)->dosSocios($socios);
+
+    expect(array_map(fn (array $a) => [$a['nome'], $a['lista'], $a['score'], $a['versao']], $achados))->toBe([
+        ['Aarão Fictício Neto', 'pep', 100, '2026-10'],
+        ['Fulan Invente', 'ue', 100, '2026-12-16'],
+    ])->and($achados[0]['dados'])->toMatchArray(['funcao' => 'VEREADOR'])
+        ->and($achados[1]['dados'])->toMatchArray(['nome_principal' => 'Fulano Inventado', 'nome_casado' => 'Fulan Invente']);
+
+    expect(app(ListasConhecer::class)->versoes())->toBe(['ofac' => null, 'onu' => null, 'icij' => null,
+        'mte_escravo' => null, 'pep' => '2026-10', 'ue' => '2026-12-16', 'uk' => '2026-12-23']);
 });

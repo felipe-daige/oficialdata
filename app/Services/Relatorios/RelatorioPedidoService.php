@@ -160,7 +160,7 @@ class RelatorioPedidoService
     public function precificar(User $owner, string $tipoPessoa, array $ufs, ?string $ufBase = null, string $tipo = 'essencial', int $extras = 0, int $empresas = 0, bool $conservador = false, ?array $fiador = null, float $emolumentoFiador = 0.0, ?array $conhecer = null): array
     {
         if ($conhecer !== null) {
-            return app(PrecoConhecer::class)->precificar($owner, $tipoPessoa, $this->composicao->normalizarUfs($ufs)[0] ?? $ufBase, (bool) ($conhecer['credito'] ?? false));
+            return app(PrecoConhecer::class)->precificar($owner, $tipoPessoa, $this->composicao->normalizarUfs($ufs)[0] ?? $ufBase, (bool) ($conhecer['credito'] ?? false), $ufBase);
         }
         if ($empresas < 0 || $empresas > (int) config('relatorios.aprofundamento.max_empresas', 5)
             || ($empresas > 0 && ! in_array($tipo, ['essencial', 'completo'], true))) {
@@ -396,7 +396,7 @@ class RelatorioPedidoService
                     'municipio' => $dados['municipio_base'] ?? null,
                     'nome' => filled($dados['nome'] ?? null) ? trim((string) $dados['nome']) : null,
                 ]), $dados['dados_tjms']),
-                'composicao' => array_filter(['socio_anexo' => $dados['socio_anexo'] ?? null, 'cobertura_prometida' => app(CoberturaRelatorio::class)->planejar($tipo, (string) $dados['tipo_pessoa'], $ufs, $dados['uf_base'] ?? null, $documento), 'preco' => $preco, 'opcoes' => $tipo === 'inquilino'
+                'composicao' => array_filter(['socio_anexo' => $dados['socio_anexo'] ?? null, 'cobertura_prometida' => app(CoberturaRelatorio::class)->planejar($tipo, (string) $dados['tipo_pessoa'], $ufs, $dados['uf_base'] ?? null, $documento, $conhecer !== null ? ['modelo' => 'conhecer'] + $conhecer : []), 'preco' => $preco, 'opcoes' => $tipo === 'inquilino'
                     ? ['aluguel' => round((float) ($dados['aluguel'] ?? 0), 2), 'aceite_autorizacao' => true, 'aceite_em' => now()->toIso8601String(), 'aceite_ator_id' => $ator->id]
                         + ($fiador !== null ? ['fiador' => $fiador + ['emolumento' => $emolumentoFiador]] : [])
                     : ($conhecer !== null ? ['modelo' => 'conhecer'] + $conhecer

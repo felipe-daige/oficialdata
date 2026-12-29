@@ -1,0 +1,176 @@
+<?php
+
+use App\Services\Advocacia\CatalogoFontesAvulsas;
+use App\Services\ListasPublicas\BuscaListasPublicas;
+use App\Services\Relatorios\CoberturaRelatorio;
+use App\Services\Relatorios\ComposicaoEssencial;
+use App\Services\Relatorios\Conhecer\ComposicaoConhecer;
+use App\Services\Relatorios\Conhecer\ListasConhecer;
+use App\Services\Relatorios\CustoRelatorio;
+use App\Services\Relatorios\LeitorResultados;
+use App\Services\Relatorios\PrecoConhecer;
+
+uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
+
+/**
+ * O que o Conhecer consulta. Nada aqui lê o banco `rfb` (no contêiner de teste ele é o de PRODUÇÃO): a
+ * busca é um dublê. As listas com dados de verdade estão em `ListasPepUeUkTest`.
+ */
+const CONHECER_PRINCIPAL = [
+    'PJ' => ['pgfn_devedores', 'cadin_nacional', 'cndt', 'ceis', 'cnep', 'cepim', 'leniencia', 'improbidade', 'tcu_cnp',
+        'tcu_cni_inidoneo', 'tcu_contas_irregulares', 'sit_trabalho_escravo', 'ofac_sancoes', 'onu_sancoes', 'icij_offshore_leaks'],
+    'PF' => ['pgfn_devedores', 'cadin_nacional', 'cndt', 'ceis', 'cnep', 'improbidade', 'ceaf', 'tcu_cnp', 'tcu_cni_inidoneo',
+        'tcu_cni_inabilitado', 'tcu_contas_irregulares', 'sit_trabalho_escravo', 'ofac_sancoes', 'onu_sancoes', 'icij_offshore_leaks'],
+];
+
+/** Toda chave que o Conhecer pode pedir, fora a base local. */
+function conhecerTodasAsChaves(): array
+{
+    $chaves = [...CONHECER_PRINCIPAL['PJ'], ...CONHECER_PRINCIPAL['PF'], 'cadastro', 'investigativa_cpf', 'participacao_societaria',
+        'cadastro_pf', 'busca_cpf_por_nome', 'credito_score_pf', 'credito_score_pj', 'renda_presumida'];
+    $mapas = [...array_column(config('relatorios.tj'), 'processos'), ...array_values(config('relatorios.trf_processos')),
+        ...array_values(config('relatorios.imovel.vigia.processos')), ...array_values(config('relatorios.imovel.vigia.trf_processos'))];
+
+    return array_values(array_unique(array_merge($chaves, ...$mapas)));
+}
+
+/** Fixa o que está no ar, no contêiner: a composição e o preço resolvem daqui. */
+function conhecerNoAr(?array $disponiveis = null): ComposicaoConhecer
+{
+    $catalogo = Mockery::mock(CatalogoFontesAvulsas::class);
+    $catalogo->shouldReceive('aceitaTipo')->andReturnTrue();
+    $catalogo->shouldReceive('fonteDe')->andReturnNull();
+    app()->instance(ComposicaoEssencial::class, (new ComposicaoEssencial($catalogo))->comDisponiveis($disponiveis ?? conhecerTodasAsChaves()));
+
+    return app(ComposicaoConhecer::class);
+}
+
+function conhecerFederal(string $fonte): bool
+{
+    return str_starts_with($fonte, 'trf') || str_starts_with($fonte, 'pdpj_processos_trf');
+}
+
+it('a etapa principal é a da tabela, por tipo de pessoa', function (string $tipo) {
+    expect(conhecerNoAr()->principal($tipo, false))->toEqualCanonicalizing(CONHECER_PRINCIPAL[$tipo]);
+})->with(['PJ', 'PF']);
+
+it('crédito só entra quando pedido', function () {
+    $c = conhecerNoAr();
+
+    expect($c->principal('PF', true))->toEqualCanonicalizing([...CONHECER_PRINCIPAL['PF'], 'credito_score_pf', 'renda_presumida'])
+        ->and($c->principal('PJ', true))->toEqualCanonicalizing([...CONHECER_PRINCIPAL['PJ'], 'credito_score_pj']);
+});
+
+it('processos trazem tribunal estadual e federal da UF', function (string $uf, string $tipo) {
+    $fontes = conhecerNoAr()->processos($uf, $tipo);
+    $federais = array_filter($fontes, conhecerFederal(...));
+
+    expect($federais)->not->toBeEmpty()
+        ->and(array_diff($fontes, $federais))->not->toBeEmpty()
+        ->and($fontes)->toBe(array_values(array_unique($fontes)));
+})->with(['AP', 'SP'])->with(['PJ', 'PF']);
+
+it('sem UF conhecida não há processo', function (?string $uf) {
+    expect(conhecerNoAr()->processos($uf, 'PF'))->toBe([]);
+})->with([null, '', 'XX']);
+
+it('fonte indisponível sai da lista e entra em indisponiveis', function () {
+    $c = conhecerNoAr(array_values(array_diff(conhecerTodasAsChaves(), ['cndt', 'renda_presumida'])));
+
+    expect($c->principal('PF', true))->not->toContain('cndt', 'renda_presumida')->toContain('credito_score_pf')
+        ->and($c->indisponiveis())->toEqualCanonicalizing(['cndt', 'renda_presumida']);
+});
+
+it('todas soma principal, processos e a base local, sem certidão além da CNDT', function (string $tipo, array $local) {
+    $c = conhecerNoAr();
+    $todas = $c->todas($tipo, 'SP', true);
+
+    expect($todas)->toEqualCanonicalizing([...$c->principal($tipo, true), ...$c->processos('SP', $tipo), ...$local])
+        ->and(array_values(array_filter($todas, fn (string $f) => str_starts_with($f, 'certidao') || str_starts_with($f, 'cnd'))))
+        ->toBe(['cndt'])
+        ->and($todas)->toContain(...$local);
+})->with([
+    'empresa' => ['PJ', ['ue_sancoes', 'uk_sancoes']],
+    'pessoa' => ['PF', ['pep_cgu', 'ue_sancoes', 'uk_sancoes']],
+]);
+
+it('cada fonte cai numa das seis partes', function (string $chave, string $parte) {
+    expect(conhecerNoAr()->parteDe($chave))->toBe($parte);
+})->with([
+    ['cadastro', 'identidade'], ['cadastro_pf', 'identidade'], ['investigativa_cpf', 'identidade'],
+    ['participacao_societaria', 'vinculos'],
+    ['pgfn_devedores', 'dividas'], ['cadin_nacional', 'dividas'], ['credito_score_pj', 'dividas'], ['renda_presumida', 'dividas'],
+    ['tcu_cnp', 'processos'], ['tjsp_esaj_primeiro_grau', 'processos'], ['trf1_pje_primeiro_grau', 'processos'],
+    ['tjap_pje_segundo_grau', 'processos'], ['pdpj_processos_trf5_g1', 'processos'],
+    ['cndt', 'trabalhista'],
+    ['ceis', 'integridade'], ['cepim', 'integridade'], ['ceaf', 'integridade'], ['tcu_cni_inidoneo', 'integridade'],
+    ['tcu_cni_inabilitado', 'integridade'], ['tcu_contas_irregulares', 'integridade'], ['sit_trabalho_escravo', 'integridade'],
+    ['icij_offshore_leaks', 'integridade'], ['ue_sancoes', 'integridade'], ['pep_cgu', 'integridade'],
+]);
+
+it('lista não carregada não vira nada consta', function () {
+    $busca = Mockery::mock(BuscaListasPublicas::class);
+    $busca->shouldReceive('disponivel')->andReturnFalse();
+    app()->instance(BuscaListasPublicas::class, $busca);
+    $dados = app(ListasConhecer::class)->doAlvo('PF', '00099124300', 'Aarão Fictício Neto');
+
+    foreach (['pep_cgu', 'ue_sancoes', 'uk_sancoes'] as $chave) {
+        expect($dados)->not->toHaveKey($chave)
+            ->and(app(LeitorResultados::class)->situacao($dados, $chave))->toBe(LeitorResultados::NAO_RESPONDEU);
+    }
+    expect(fn () => app(ListasConhecer::class)->dosSocios([['nome' => 'Aarão Fictício Neto', 'mascara' => '***991243**']]))
+        ->toThrow(RuntimeException::class, 'não foi carregada');
+});
+
+it('lista que falha não vira nada consta', function () {
+    $busca = Mockery::mock(BuscaListasPublicas::class);
+    $busca->shouldReceive('disponivel')->andThrow(new RuntimeException('conexão recusada'));
+    $busca->shouldReceive('versao')->andThrow(new RuntimeException('conexão recusada'));
+    app()->instance(BuscaListasPublicas::class, $busca);
+    $listas = app(ListasConhecer::class);
+
+    expect(app(LeitorResultados::class)->situacao($listas->doAlvo('PJ', '00000000000191', 'Empresa Imaginaria'), 'ue_sancoes'))
+        ->toBe(LeitorResultados::NAO_RESPONDEU)
+        ->and($listas->versoes())->toBe(array_fill_keys(['ofac', 'onu', 'icij', 'mte_escravo', 'pep', 'ue', 'uk'], null));
+});
+
+it('sem nome não consulta as listas e sai como não consultada', function (string $nome) {
+    $busca = Mockery::mock(BuscaListasPublicas::class);
+    $busca->shouldNotReceive('disponivel', 'porNome', 'porCpfMascarado');
+    app()->instance(BuscaListasPublicas::class, $busca);
+    $dados = app(ListasConhecer::class)->doAlvo('PF', '00099124300', $nome);
+
+    foreach (['pep_cgu', 'ue_sancoes', 'uk_sancoes'] as $chave) {
+        expect(app(LeitorResultados::class)->situacao($dados, $chave))->toBe(LeitorResultados::NAO_CONSULTADA)
+            ->and($dados['_fontes_excluidas'][$chave]['detalhe'])->toContain('obrigatório');
+    }
+})->with(['vazio' => [''], 'só partículas' => ['de da']]);
+
+it('a promessa de cobertura do Conhecer usa a composição dele', function () {
+    conhecerNoAr();
+    $blocos = app(CoberturaRelatorio::class)->planejar('essencial', 'PJ', ['SP'], 'SP', '00000000000191',
+        ['modelo' => 'conhecer', 'relacao' => 'cliente', 'credito' => true])['blocos'];
+    $fontes = array_merge(...array_column($blocos, 'fontes'));
+
+    // Sem identificação (fora da cobertura) e sem a base local, que não entra nos lotes.
+    expect($fontes)->toEqualCanonicalizing([...app(ComposicaoConhecer::class)->principal('PJ', true),
+        ...app(ComposicaoConhecer::class)->processos('SP', 'PJ')])
+        ->not->toContain('cnd_federal', 'certidao_tjsp_civel', 'protestos', 'ue_sancoes');
+});
+
+it('o piso do preço conta a busca por nome e os processos das duas UFs', function () {
+    // No teste a busca por nome custa zero: um valor fixo mostra que ela entra na conta.
+    config()->set('advocacia.custo_proprio.busca_cpf_por_nome', 0.5);
+    $c = conhecerNoAr();
+    $user = App\Models\User::factory()->create();
+    $esperado = fn (string ...$ufs) => CustoRelatorio::somar(array_values(array_unique(array_merge(
+        ['investigativa_cpf', 'participacao_societaria', 'cadastro_pf', 'busca_cpf_por_nome'],
+        $c->principal('PF', false),
+        ...array_map(fn (string $uf) => $c->processos($uf, 'PF'), $ufs),
+    ))));
+    $custo = fn (?string $base) => app(PrecoConhecer::class)->precificar($user, 'PF', 'AP', false, $base)['custo_estimado'];
+
+    expect($custo('BA'))->toBe($esperado('AP', 'BA'))
+        ->and($custo('BA'))->toBeGreaterThan($custo(null))
+        ->and($custo(null))->toBe($esperado('AP'));
+});
