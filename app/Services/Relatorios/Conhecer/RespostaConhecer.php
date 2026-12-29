@@ -7,7 +7,7 @@ use App\Services\Relatorios\LeitorResultados;
 use Illuminate\Support\Str;
 
 /**
- * A resposta do Conhecer, por REGRA: Melhor Parar, Confira Antes, Falta Resposta ou Nada Contra.
+ * A resposta do Conhecer, por REGRA: Restrição Encontrada, Pontos de Atenção, Falta Resposta ou Nada Contra.
  * Só `negativa` e `positiva` contam como resposta; qualquer outra situação, mesmo desconhecida,
  * é fonte que não fechou e nunca vira Nada Contra.
  */
@@ -106,7 +106,7 @@ class RespostaConhecer
 
         return [
             'codigo' => $codigo,
-            'rotulo' => ['parar' => 'Melhor Parar', 'conferir' => 'Confira Antes', 'falta' => 'Falta Resposta', 'nada' => 'Nada Contra'][$codigo],
+            'rotulo' => ['parar' => 'Restrição Encontrada', 'conferir' => 'Pontos de Atenção', 'falta' => 'Falta Resposta', 'nada' => 'Nada Contra'][$codigo],
             'motivos' => array_map(fn (array $m) => ['chave' => $m[2], 'tom' => self::TONS[$m[0]], 'texto' => $m[3]], $motivos),
             'semaforo' => match ($codigo) {
                 'parar' => RelatorioPedido::SEMAFORO_VERMELHO,

@@ -844,12 +844,12 @@ it('Conhecer lê PEP, União Europeia e Reino Unido do alvo com as fontes fechad
     $empresa = app(ListasConhecer::class)->doAlvo('PJ', '00099124000300', 'Fulan Invente');
 
     expect(fonteNova('pep_cgu')->pronta())->toBeFalse()
-        ->and(array_keys($pessoa))->toBe(['pep_cgu', 'ue_sancoes', 'uk_sancoes'])
+        ->and(array_keys($pessoa))->toBe(['pep_cgu', '_fontes_meta', 'ue_sancoes', 'uk_sancoes'])
         ->and($pessoa['pep_cgu']['registros'][0]['funcao'])->toBe('VEREADOR')
         ->and($leitor->situacao($pessoa, 'pep_cgu'))->toBe(LeitorResultados::POSITIVA)
         ->and($leitor->situacao($pessoa, 'ue_sancoes'))->toBe(LeitorResultados::NEGATIVA)
         ->and($pessoa['ue_sancoes']['versao'])->toBe('2026-12-16')
-        ->and(array_keys($empresa))->toBe(['ue_sancoes', 'uk_sancoes'])
+        ->and(array_keys($empresa))->toBe(['ue_sancoes', '_fontes_meta', 'uk_sancoes'])
         ->and($leitor->situacao($empresa, 'ue_sancoes'))->toBe(LeitorResultados::POSITIVA)
         ->and($empresa['ue_sancoes']['requer_revisao_manual'])->toBeTrue();
 
