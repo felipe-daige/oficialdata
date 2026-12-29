@@ -1,6 +1,6 @@
 // A página do Conhecer: a espera, a falha e o resultado. Tudo vem do servidor (TelaConhecer); aqui só se desenha
 // e se pergunta o andamento. Todo texto do servidor passa por esc().
-import { esc as escapar, icone, iniciais, pedir } from "./estudio-alvo-ui.js";
+import { esc as escapar, icone, pedir } from "./estudio-alvo-ui.js";
 
 const $ = (seletor, em = document) => em.querySelector(seletor);
 // O valor nunca se separa do R$ no fim da linha.
@@ -10,7 +10,7 @@ const tela = $("#crTela");
 const celular = matchMedia("(max-width: 720px)");
 let dados = JSON.parse($("#crDados").textContent);
 const pj = dados.alvo.tipo_pessoa === "PJ";
-const inicial = dados.alvo.nome ? iniciais(dados.alvo.nome) : pj ? "PJ" : "PF";
+const inicial = identidadeEstudio.iniciais(dados.alvo.nome, pj ? "PJ" : "PF") || (pj ? "PJ" : "PF");
 
 const SINAIS = {
   ok: "M5 12.5 9.5 17 19 7.5",
@@ -313,7 +313,7 @@ function cadeia() {
 }
 function cartaoDoNo({ nome, tipo, papel, ref }) {
   const conferir = daPessoa(nome)[0];
-  const dentro = `<span class="crIniciais" data-pessoa="${esc(tipo)}" ${conferir ? "data-conferir" : ""} aria-hidden="true">${esc(iniciais(nome))}</span>
+  const dentro = `<span class="crIniciais" data-pessoa="${esc(tipo)}" ${conferir ? "data-conferir" : ""} aria-hidden="true">${esc(identidadeEstudio.iniciais(nome, tipo))}</span>
       <span class="crTexto"><b>${nomear(nome, tipo)}</b><small ${conferir ? "data-conferir" : ""}>${conferir ? "Confirmar Nome" : esc(papel || "Sócio")}</small></span>`;
   return ref ? `<button type="button" class="crNo" data-abrir="pessoa:${ref}">${dentro}</button>` : `<div class="crNo">${dentro}</div>`;
 }
@@ -334,7 +334,7 @@ function arvore() {
 function vinculos() {
   if (!pj) {
     return `<h2>Empresas Desta Pessoa</h2>${r.empresas.length ? `<ul class="crEmpresas">${r.empresas.map((e, i) => `<li><button type="button" class="crItem" data-abrir="empresa:${i}">
-      <span class="crIniciais" data-pessoa="PJ" aria-hidden="true">${esc(iniciais(e.nome))}</span><span class="crTexto"><b>${esc(e.nome)}</b><span>${esc(e.qualificacao || e.cnpj)}</span></span>
+      <span class="crIniciais" data-pessoa="PJ" aria-hidden="true">${esc(identidadeEstudio.iniciais(e.nome, "PJ"))}</span><span class="crTexto"><b>${esc(e.nome)}</b><span>${esc(e.qualificacao || e.cnpj)}</span></span>
       ${e.encerrada ? `<span class="odChip">Encerrada</span>` : ""}${svg("seta")}</button></li>`).join("")}</ul>` : `<p>${esc(r.partes[1].resposta)}.</p>`}`;
   }
   const c = r.cadeia;
@@ -448,7 +448,7 @@ const verFontes = `<button type="button" class="odBotao grande" data-act="fontes
 function partesDoProcesso(texto) {
   const lados = String(texto || "").split(";").map(p => p.trim()).filter(Boolean).map(p => /^([^:]{2,40}):\s*(.+)$/s.exec(p));
   return lados.length && lados.every(Boolean) ? `<ul class="crPartes">${lados.map(([, papel, nome]) =>
-    `<li><span class="crIniciais" aria-hidden="true">${esc(iniciais(nome.replace(/[^\p{L}\p{N} ]/gu, "")))}</span><p><b>${nomear(nome)}</b><small>${esc(papel)}</small></p></li>`).join("")}</ul>` : "";
+    `<li><span class="crIniciais" aria-hidden="true">${esc(identidadeEstudio.iniciais(nome))}</span><p><b>${nomear(nome)}</b><small>${esc(papel)}</small></p></li>`).join("")}</ul>` : "";
 }
 const EXPLICA = {
   processo: a => a.lado ? `Quem foi consultado ${a.lado === "autora" ? "abriu" : "responde a"} este processo.` : "O tribunal não diz de que lado está o nome consultado.",

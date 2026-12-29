@@ -378,9 +378,10 @@ async function outras(browser, combinacao) {
     t.estado.status = 0;
 
     // O esqueleto de Meus Pedidos tem o tamanho da página que vem.
+    const pronto = await novo("nada");
     await page.goto("http://localhost/app/relatorios/historico?estudio=1");
     assert.deepEqual(t.estado.erros, []);
-    const pedido = page.locator('.relPedidos a[href*="/resultado"]', { hasText: "Pronto" }).first();
+    const pedido = page.locator(`.relPedidos a[href*="/${pronto}/resultado"]`);
     await page.evaluate(() => addEventListener("click", e => e.preventDefault()));
     await page.waitForFunction(() => document.querySelector("#esDestino").shadowRoot.querySelector('link[href*="estudio-conhecer"]')?.sheet);
     await pedido.click();

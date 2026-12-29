@@ -1,7 +1,7 @@
 // Conhecer Empresa e Conhecer Pessoa: os filtros de Relatórios e a gaveta do pedido, em três etapas.
 // O preço, as fontes e a cobrança são do servidor (/app/relatorios); aqui ficam só as escolhas.
 import { documentoValido } from "./estudio-alvo.js";
-import { esc, formatar, icone, iniciais, montar, pedir, reais } from "./estudio-alvo-ui.js";
+import { esc, formatar, icone, montar, pedir, reais } from "./estudio-alvo-ui.js";
 
 const dados = JSON.parse(document.getElementById("conhecerDados").textContent);
 const PEDIDOS = "/app/relatorios";
@@ -151,7 +151,7 @@ function abrirPedido(origem, pessoa, relacao = "cliente") {
     const caixa = ui.$(".conAchado");
     if (!caixa) return;
     caixa.hidden = !e.nome;
-    caixa.innerHTML = e.nome ? `<span class="conIniciais" aria-hidden="true">${esc(iniciais(e.nome))}</span><b>${esc(e.nome)}</b>
+    caixa.innerHTML = e.nome ? `<span class="conIniciais" aria-hidden="true">${esc(identidadeEstudio.iniciais(e.nome, p.tipo))}</span><b>${esc(e.nome)}</b>
       <span class="conEncontrada">${svg(CERTO)}Encontrada</span>` : "";
   }
 

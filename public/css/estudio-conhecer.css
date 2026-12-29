@@ -371,7 +371,7 @@ label:has(:checked) > .conMarca { visibility: visible; }
 .crRecado form { display: grid; gap: 8px; width: min(100%, 320px); text-align: left; }
 .crRecado :is(label, input) { margin: 0; }
 .crRecado label { font-size: 15px; color: #d6e3ff; }
-.crRecado input { min-height: 50px; padding: 0 14px; border: 1px solid #ffffff60; border-radius: 12px; background: #fff; color: #0e1a2b; font-size: 17px; color-scheme: light; }
+.crRecado #crData { min-height: 50px; padding: 0 14px; border: 1px solid #ffffff60; border-radius: 12px; background: #fff; color: #0e1a2b; font-size: 17px; color-scheme: light; }
 .crRecado #crDataErro { min-height: 22px; font-size: 15px; color: #ffd257; }
 
 /* O resultado, abaixo do palco. */
