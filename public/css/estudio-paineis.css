@@ -1096,7 +1096,7 @@ body {
 :is(.relPedir, .relMeus, .chkConteudo, .chkGaveta) :is(.rot, .dado) { margin: 0; white-space: nowrap; }
 :is(.relPedir, .relMeus, .chkConteudo, .chkGaveta) .rot { font-size: 14px; color: var(--sub); font-weight: 400; }
 :is(.relPedir, .relMeus, .chkConteudo) .dado { font-size: 16px; font-weight: 600; color: var(--ink); }
-:is(.relPedir, .relMeus, .chkConteudo) .selo {
+.relPedir .selo {
     display: inline-flex;
     align-items: center;
     padding: 4px 12px;
@@ -1109,10 +1109,6 @@ body {
     background: var(--pale);
     color: var(--blue);
 }
-:is(.relPedir, .relMeus, .chkConteudo) .selo.ok { background: var(--okbg); color: var(--ok); }
-:is(.relPedir, .relMeus, .chkConteudo) .selo.warn { background: var(--warnbg); color: var(--warn); }
-:is(.relPedir, .relMeus, .chkConteudo) .selo.bad { background: var(--badbg); color: var(--bad); }
-:is(.relPedir, .relMeus, .chkConteudo) .selo.cz { background: var(--icone-fundo); color: var(--sub); }
 .relIco {
     display: grid;
     place-items: center;
@@ -1125,6 +1121,8 @@ body {
 }
 .relIco svg { width: 22px; height: 22px; }
 .relIco.cinza { width: 40px; height: 40px; border-radius: 12px; background: var(--icone-fundo); color: var(--icone); }
+/* Sem a folga da linha de texto em volta do selo. */
+.relEstado { display: flex; }
 .relIco.cinza svg { width: 20px; height: 20px; }
 .relPedir h2, .relMeusTopo h2 { margin: 0 0 14px; font-size: 18px; font-weight: 700; color: var(--ink); }
 .relCards { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
@@ -1457,9 +1455,8 @@ body {
 .chkContador { min-width: 0; padding: 16px 18px; background: var(--paper); border: 1px solid var(--edge); border-radius: 16px; }
 .chkContador .rot { overflow: hidden; text-overflow: ellipsis; }
 .chkNumero { margin: 0; font-size: 28px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
-.chkContador[data-tom="bad"] .chkNumero { color: var(--bad); }
+.chkContador[data-tom="at"] .chkNumero { color: var(--atencao); }
 .chkContador[data-tom="ok"] .chkNumero { color: var(--ok); }
-.chkContador[data-tom="warn"] .chkNumero { color: var(--warn); }
 .chkCorpo { display: grid; grid-template-columns: minmax(300px, 5fr) minmax(0, 8fr); gap: 24px; align-items: start; margin-bottom: 32px; }
 .chkLista { display: flex; flex-direction: column; gap: 4px; max-height: calc(100dvh - var(--studio-height) - 32px); overflow-y: auto; padding: 10px; background: var(--paper); border: 1px solid var(--edge); border-radius: 16px; }
 .chkItem { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 1.5px solid transparent; border-radius: 12px; color: inherit; text-decoration: none; }
@@ -1471,7 +1468,6 @@ body {
 .chkDetalhe { display: flex; flex-direction: column; gap: 20px; min-width: 0; padding: 24px; background: var(--paper); border: 1px solid var(--edge); border-radius: 16px; }
 .chkEmpresa { display: flex; align-items: flex-start; gap: 16px; }
 .chkEmpresa h3 { margin: 0; font-size: 22px; font-weight: 700; color: var(--ink); white-space: nowrap; }
-.chkConteudo .selo.grande { padding: 8px 16px; font-size: 16px; }
 .chkFatos { display: flex; gap: 24px; margin: 0; padding: 14px 16px; border-radius: 12px; background: var(--icone-fundo); }
 .chkFato { flex: 1; min-width: 0; }
 .chkFato dd { overflow: hidden; text-overflow: ellipsis; }
@@ -1507,7 +1503,7 @@ body {
     /* O selo desce para baixo do dado: o rótulo do bloco usa a largura toda. */
     .chkBlocos li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 8px 12px; }
     .chkBlocos li > .relIco { grid-row: span 2; }
-    .chkBlocos li > .selo { grid-column: 2; justify-self: start; }
+    .chkBlocos li > .odSelo { grid-column: 2; justify-self: start; }
     .chkContador .rot[data-curto] > span { display: none; }
     .chkContador .rot[data-curto]::before { content: attr(data-curto); }
 }

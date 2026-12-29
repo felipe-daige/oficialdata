@@ -57,8 +57,8 @@
     const folhaConhecer = document.getElementById("rail")?.dataset.conhecerFolha;
     function conhecer(n) {
         const arte = nome => `<svg class="conArte" data-arte="${nome}"></svg>`;
-        const seta = '<svg class="conSeta" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg>';
-        const certo = '<svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+        const seta = '<svg class="conSeta" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>';
+        const certo = '<svg viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></svg>';
         const produtos = [
             ["PJ", "Conhecer Empresa", "Ela é confiável?", "empresa", "Resposta em uma palavra", "Processos, dívidas e sócios", "PDF com comprovantes"],
             ["PF", "Conhecer Pessoa", "Posso confiar nela?", "pessoa", "Resposta em uma palavra", "Processos e dívidas", "PDF com comprovantes"],
@@ -120,7 +120,7 @@
         const nomeDele = document.createElement("i");
         nomeDele.textContent = pedido.querySelector(".dado").textContent.trim();
         const quem = `<div class="crQuem"><span class="crIniciais"${pj ? "" : ' data-pessoa="PF"'}></span><div><p class="crNome">${nomeDele.innerHTML}</p><p class="crDoc">${barra(150)}</p></div></div>`;
-        const quadro = `<div class="crQuadro" data-pessoa="${pj ? "PJ" : "PF"}"><div class="crDesenho">${caixa("100%", "100%", 20)}</div><div class="crLinhas">${repetir(6, () =>
+        const quadro = `<div class="crQuadro" data-pessoa="${pj ? "PJ" : "PF"}"><div class="crDesenho">${caixa("100%", "100%", 16)}</div><div class="crLinhas">${repetir(6, () =>
             `<div class="crLinha"><span class="crTexto">${barra(130)}${barra(170, 18)}</span>${caixa(30, 30, "50%")}</div>`)}</div></div>`;
         // Quem falhou ou espera a data não tem resultado: o esqueleto é o do recado.
         const [tom, recado] = Object.entries({ "Aguardando Dados": ["conferir", "Falta a Data de Nascimento"], "Não Concluído": ["sem", "Relatório Não Concluído"] })
@@ -137,7 +137,7 @@
               <section class="crPalco"><div class="crDentro"><div class="crResposta">${quem}<p class="crPergunta">${barra(220)}</p>
                 <div class="crVeredito">${caixa("var(--cr-bola)", "var(--cr-bola)", "50%")}${barra(210, 34)}</div><p class="crFrase">${barra("88%")}<br>${barra("46%")}</p>
                 <div class="crVidros">${caixa(146, 46, 12)}${caixa(148, 46, 12)}</div></div>${quadro}</div></section>
-              <div class="crDentro crCorpo">${cartao("Próximos Passos", `<div>${repetir(3, () => `<div class="crPasso">${caixa(40, 38, 11)}${texto}</div>`)}</div>`, "crPassos")}
+              <div class="crDentro crCorpo">${cartao("Próximos Passos", `<div>${repetir(3, () => `<div class="crPasso">${caixa(40, 38, 12)}${texto}</div>`)}</div>`, "crPassos")}
                 <div data-fora>${cartao("Tudo Que Encontramos", `<div class="crItens">${repetir(3, () => `<div class="crItem">${caixa(52)}${texto}</div>`)}</div>`)}</div></div>`}</div></div>` };
     }
     const filtros = itens => `<div class="odPilulas" id="chips">${itens.map(([id, texto], j) =>

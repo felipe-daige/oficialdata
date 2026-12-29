@@ -1,15 +1,6 @@
 @php
     $titulo = 'Checagem de '.$quantidade.($quantidade === 1 ? ' Empresa' : ' Empresas');
     $reais = \App\Support\Dinheiro::brl(...);
-    // Lucide, num só traço. Ícone de bloco é detalhe: quadrado cinza.
-    $icones = [
-        'cadastro' => 'M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18ZM6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2M10 6h4M10 10h4M10 14h4',
-        'dividas' => 'M3 22h18M6 18v-7M10 18v-7M14 18v-7M18 18v-7M12 2l8 5H4Z',
-        'cobrancas' => 'M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1ZM16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8M12 17.5v-11',
-        'trabalhista' => 'M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16M4 6h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2',
-        'processos' => 'm16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1ZM2 16l3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1ZM7 21h10M12 3v18M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2',
-    ];
-    $svg = fn (string $chave) => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'.$icones[$chave].'"/></svg>';
     $endereco = fn (array $empresa) => route('app.consulta.kyc.resultado', ['lote' => $lote->id, 'empresa' => $empresa['chave']]);
     $contadores = [
         'com' => 'Com Apontamentos',
@@ -53,7 +44,7 @@
 
         <div class="chkContadores">
             @foreach($contadores as $estado => $rotulo)
-                <div class="chkContador" data-tom="{{ $contagem[$estado] > 0 ? \App\Support\Kyc\ChecagemDoLote::ESTADOS[$estado][1] : 'cz' }}">
+                <div class="chkContador" data-tom="{{ $contagem[$estado] > 0 ? \App\Support\Kyc\ChecagemDoLote::ESTADOS[$estado][1] : 'falta' }}">
                     {{-- No celular o rótulo divide a linha com o vizinho: só o estado. --}}
                     <p class="rot" @if($estado === 'incompleta') data-curto="Incompleta" @endif><span>{{ $rotulo }}</span></p>
                     <p class="chkNumero">{{ $contagem[$estado] }}</p>
@@ -71,7 +62,7 @@
                             <span class="dado" title="{{ $empresa['nome'] }}">{{ $empresa['nome'] }}</span>
                             <span class="rot">{{ $empresa['cnpj'] }}</span>
                         </span>
-                        <span class="selo {{ $tom }}">{{ $selo }}</span>
+                        <x-estudio.selo :estado="$tom" :texto="$selo" />
                     </a>
                 @endforeach
                 @if($aberto && $quantidade > count($empresas))
@@ -87,7 +78,7 @@
                             <p class="rot">{{ $escolhida['cnpj'] }}</p>
                             <h3 title="{{ $escolhida['nome'] }}">{{ $escolhida['nome'] }}</h3>
                         </div>
-                        <span class="selo grande {{ $tom }}">{{ $selo }}</span>
+                        <x-estudio.selo :estado="$tom" :texto="$selo" />
                     </div>
                     <dl class="chkFatos">
                         <div class="chkFato"><dt>Resultado</dt><dd>{{ $escolhida['fato'] }}</dd></div>
@@ -97,7 +88,7 @@
                     <ul class="chkBlocos">
                         @foreach($escolhida['blocos'] as $bloco)
                             <li>
-                                <span class="relIco cinza">{!! $svg($bloco['chave']) !!}</span>
+                                <span class="relIco cinza" data-icon="{{ $bloco['chave'] === 'dividas' ? 'banco' : $bloco['chave'] }}"></span>
                                 <div class="chkBloco">
                                     <p class="rot">{{ $bloco['rotulo'] }}</p>
                                     <p class="dado" title="{{ $bloco['dado'] }}">{{ $bloco['dado'] }}</p>
@@ -108,7 +99,7 @@
                                         </div>
                                     @endforeach
                                 </div>
-                                <span class="selo {{ $bloco['tom'] }}">{{ $bloco['selo'] }}</span>
+                                <x-estudio.selo :estado="$bloco['tom']" :texto="$bloco['selo']" />
                             </li>
                         @endforeach
                     </ul>

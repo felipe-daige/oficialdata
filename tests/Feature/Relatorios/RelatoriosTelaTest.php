@@ -549,8 +549,8 @@ it('Meus Pedidos lista o Conhecer com a resposta dele e o endereço do resultado
     // Quem pagou continua abrindo o resultado com o portão fechado.
     expect($this->get($url)->viewData('pedidos')[0]['href'])->toBe("/app/relatorios/{$pedido->id}/resultado?estudio=1");
 })->with([
-    ['parar', 'Restrição Encontrada', 'bad'], ['conferir', 'Pontos de Atenção', 'warn'],
-    ['falta', 'Falta Resposta', 'cz'], ['nada', 'Nada Contra', 'ok'],
+    ['parar', 'Restrição Encontrada', 'rs'], ['conferir', 'Pontos de Atenção', 'at'],
+    ['falta', 'Falta Resposta', 'nao'], ['nada', 'Nada Contra', 'ok'],
 ]);
 
 it('o filtro Essencial do histórico não traz o Conhecer', function () {

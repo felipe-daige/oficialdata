@@ -149,8 +149,9 @@ it('o resultado da tela é o mesmo do motor, com a fonte de cada achado', functi
 
     expect($r['resposta'])->toBe($motor['resposta'])->and($r['totais'])->toBe($motor['totais'])->and($r['partes'])->toBe($motor['partes'])
         ->and($achados['tjsp_esaj_primeiro_grau:0'])->toMatchArray(['fonte' => 'tjsp_esaj_primeiro_grau', 'parte' => 'processos'])
-        ->and(array_filter($r['fontes'], fn ($f) => ! str_starts_with($r['marcas'][$f['marca']] ?? '', 'data:image/')))->toBe([])
-        ->and(count($r['marcas']))->toBeLessThan(count($r['fontes']));
+        // Marca com arquivo vai por endereço: embutida, cada tribunal pesaria no resultado inteiro.
+        ->and(array_filter($r['fontes'], fn ($f) => ! str_starts_with($f['marca'], 'data:image/svg') && ! is_file(public_path($f['marca']))))->toBe([])
+        ->and(array_column($r['fontes'], 'marca', 'chave')['tjsp_esaj_primeiro_grau'])->toStartWith('/images/orgaos/');
     if ($tipo === 'PJ') {
         expect($achados['socio:0'])->toMatchArray(['fonte' => 'pep_cgu', 'parte' => 'integridade']);
     }

@@ -2,7 +2,9 @@
 
 namespace App\Services\Relatorios\Conhecer;
 
+use App\Support\LogoMiniatura;
 use App\Support\LogoPdf;
+use App\Support\LogoTribunal;
 use App\Support\Pdf\OrigemComprovante;
 use App\Support\Reports\IconePdf;
 
@@ -107,6 +109,19 @@ final class DesenhoConhecer
                 ?? OrigemComprovante::identificar($chave, OrigemComprovante::comercial($chave))['logo']
                 ?? self::svg(24, 24, self::traco('<path d="M7 3H14L19 8V21H7ZM14 3V8H19"/>', '#1a4fd0', 0, 0, '2')),
         };
+    }
+
+    /** O endereço da mesma marca, para a tela pedir a imagem só quando ela aparece. Sem arquivo, o desenho de `logo`. */
+    public static function endereco(string $chave): string
+    {
+        $codigo = config("orgaos.por_fonte.{$chave}");
+        $arquivo = match (true) {
+            in_array($chave, ['ue_sancoes', 'uk_sancoes', 'pep_cgu'], true) || OrigemComprovante::comercial($chave) => null,
+            str_contains($chave, 'trf') && ! preg_match('/trf[56]/', $chave) => 'images/orgaos/pdf/justica-federal.jpg',
+            default => (is_string($codigo) ? config("orgaos.marcas.{$codigo}.logo") : null) ?? LogoTribunal::para(null, $chave)['logo'] ?? null,
+        };
+
+        return $arquivo !== null && is_file(public_path($arquivo)) ? '/'.LogoMiniatura::caminho($arquivo) : self::logo($chave);
     }
 
     /** Quantas linhas o texto ocupa na largura, medido na letra do PDF. */

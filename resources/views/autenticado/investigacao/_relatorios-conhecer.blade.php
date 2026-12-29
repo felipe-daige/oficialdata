@@ -2,8 +2,8 @@
     // Os textos fixos também estão no esqueleto (estudio-esqueleto-paineis.js). estudio-relatorios.mjs confere que são iguais.
     $curto = fn (float $valor) => str_replace(',00', '', $reais($valor));
     $arte = fn (string $nome) => '<svg class="conArte" data-arte="'.$nome.'" aria-hidden="true"><use href="/images/relatorios/cenas.svg?v='.filemtime(public_path('images/relatorios/cenas.svg')).'#'.$nome.'"/></svg>';
-    $certo = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
-    $seta = '<svg class="conSeta" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>';
+    $certo = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg>';
+    $seta = '<svg class="conSeta" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
     $produtos = [
         'PJ' => ['Conhecer Empresa', 'Ela é confiável?', ['Resposta em uma palavra', 'Processos, dívidas e sócios', 'PDF com comprovantes'], 'empresa', 'empresa'],
         'PF' => ['Conhecer Pessoa', 'Posso confiar nela?', ['Resposta em uma palavra', 'Processos e dívidas', 'PDF com comprovantes'], 'pessoa', 'pessoa'],
@@ -90,7 +90,7 @@
 <section class="conRecebe" aria-labelledby="conRecebeTitulo">
     <div class="conRecebeTopo">
         <h2 id="conRecebeTitulo">O Que Você Recebe</h2>
-        <button type="button" class="odBotao" data-exemplo aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12c4-8 15-8 19 0-4 8-15 8-19 0ZM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6"/></svg>Ver Exemplo</button>
+        <button type="button" class="odBotao" data-exemplo aria-haspopup="dialog"><span class="conIcone" data-icon="olho"></span>Ver Exemplo</button>
     </div>
     <div class="conProvas">
         <article>

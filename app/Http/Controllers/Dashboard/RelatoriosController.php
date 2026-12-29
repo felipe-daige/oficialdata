@@ -320,19 +320,19 @@ class RelatoriosController extends Controller
         $expirado = data_get($pedido->composicao, 'retencao.excluido_em') !== null;
         // Quem perdeu o acesso ao Conhecer continua abrindo o que pagou.
         $conhecer = $pedido->conhecer();
-        $tons = ['parar' => 'bad', 'conferir' => 'warn', 'falta' => 'cz', 'nada' => 'ok'];
+        $tons = ['parar' => 'rs', 'conferir' => 'at', 'falta' => 'nao', 'nada' => 'ok'];
         $resposta = $conhecer ? data_get($pedido->achados, 'resposta') : null;
         [$selo, $tom] = match (true) {
-            $pedido->tipo === 'imovel' && $pedido->aberto() && $pedido->etapa === RelatorioPedido::ETAPA_IDENTIFICACAO => ['Esperando o Cartório', 'warn'],
-            $pedido->status === RelatorioPedido::STATUS_FILA => ['Na Fila', 'and'],
-            $pedido->status === RelatorioPedido::STATUS_PROCESSANDO => ['Em Andamento', 'and'],
-            $pedido->status === RelatorioPedido::STATUS_AGUARDANDO_DADOS => ['Aguardando Dados', 'warn'],
-            $pedido->status === RelatorioPedido::STATUS_VIGIANDO => ['Vigiando', 'and'],
-            $pedido->status !== RelatorioPedido::STATUS_PRONTO => ['Não Concluído', 'warn'],
-            $expirado => ['PDF Expirado', 'cz'],
+            $pedido->tipo === 'imovel' && $pedido->aberto() && $pedido->etapa === RelatorioPedido::ETAPA_IDENTIFICACAO => ['Esperando o Cartório', 'vai'],
+            $pedido->status === RelatorioPedido::STATUS_FILA => ['Na Fila', 'falta'],
+            $pedido->status === RelatorioPedido::STATUS_PROCESSANDO => ['Em Andamento', 'vai'],
+            $pedido->status === RelatorioPedido::STATUS_AGUARDANDO_DADOS => ['Aguardando Dados', 'at'],
+            $pedido->status === RelatorioPedido::STATUS_VIGIANDO => ['Vigiando', 'achou'],
+            $pedido->status !== RelatorioPedido::STATUS_PRONTO => ['Não Concluído', 'nao'],
+            $expirado => ['PDF Expirado', 'nao'],
             isset($tons[$resposta]) => [(string) data_get($pedido->achados, 'rotulo'), $tons[$resposta]],
-            $pedido->semaforo === RelatorioPedido::SEMAFORO_VERMELHO => ['Alto Risco', 'bad'],
-            $pedido->semaforo === RelatorioPedido::SEMAFORO_AMARELO => ['Atenção', 'warn'],
+            $pedido->semaforo === RelatorioPedido::SEMAFORO_VERMELHO => ['Alto Risco', 'at'],
+            $pedido->semaforo === RelatorioPedido::SEMAFORO_AMARELO => ['Atenção', 'at'],
             default => ['Pronto', 'ok'],
         };
         $tipo = [
@@ -397,7 +397,7 @@ class RelatoriosController extends Controller
         $quantidade = max((int) $lote->total_participantes, $contagem['total']);
         $prontas = $contagem['com'] + $contagem['sem'] + $contagem['incompleta'];
         [$selo, $tom] = match (true) {
-            ChecagemDoLote::aberto($lote) => [$quantidade === 1 ? 'Checando' : "{$prontas} de {$quantidade} Prontas", 'and'],
+            ChecagemDoLote::aberto($lote) => [$quantidade === 1 ? 'Checando' : "{$prontas} de {$quantidade} Prontas", 'vai'],
             $contagem['com'] > 0 => ChecagemDoLote::ESTADOS['com'],
             $contagem['incompleta'] > 0 || $contagem['total'] === 0 => ChecagemDoLote::ESTADOS['incompleta'],
             default => ChecagemDoLote::ESTADOS['sem'],

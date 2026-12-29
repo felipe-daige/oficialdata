@@ -25,16 +25,11 @@ const EXEMPLOS = {
 };
 // Topo, lado claro, lado escuro e janela de cada parte da figura. Sem tom, vale o azul do desenho.
 const TONS = { conferir: ["#ffdb7a", "#f7b51f", "#cf8a06", "#fff8e3"], sem: ["#5a6d8c", "#41526e", "#314058", "#22304a"] };
-const MOTIVOS = [["Cadastro Novo", "M15 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M12.500 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M19 8v6M22 11h-6"],
-  ["Prevenção à Lavagem de Dinheiro", "M12 3 4 6v6c0 4.800 3.300 7.500 8 9 4.700-1.500 8-4.200 8-9V6ZM9 12l2 2 4-4"],
-  ["Revisão de Cadastro", "M20 11a8 8 0 0 0-14.300-4L3 10M3 4v6h6M4 13a8 8 0 0 0 14.300 4L21 14M21 20v-6h-6"]];
-const RESPOSTAS = [["Nada Contra", "#dfe9ff", "#1a4fd0", "m5 12.500 4.500 4.500L19 7.500"], ["Pontos de Atenção", "#ffc62e", "#0e1a2b", "M12 7v6.500M12 17.500h.01"],
-  ["Restrição Encontrada", "#e5493c", "#fff", "M12 7v6.500M12 17.500h.01"], ["Falta Resposta", "#41526e", "#fff", "m4 4 16 16M8.500 5.600A9 9 0 0 1 21 12M5.500 8.500a9 9 0 0 0 10 11.800"]];
+const MOTIVOS = [["Cadastro Novo", "pessoa"], ["Prevenção à Lavagem de Dinheiro", "checagem"], ["Revisão de Cadastro", "renovar"]];
+const RESPOSTAS = [["Nada Contra", "#dfe9ff", "#1a4fd0", "check"], ["Pontos de Atenção", "#ffc62e", "#0e1a2b", "conferir"],
+  ["Restrição Encontrada", "#c9362a", "#fff", "fechar"], ["Falta Resposta", "#41526e", "#fff", "semResposta"]];
 const LOGOS = ["mini/receita-federal.webp", "mini/pgfn.webp", "tcu.png", "mini/justica-trabalho.webp", "mini/ofac.webp"];
-const OLHO = "M2.500 12c4-8 15-8 19 0-4 8-15 8-19 0ZM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6";
-const CERTO = "m5 12.500 4.500 4.500L19 7.500";
 
-const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const arte = nome => `<svg class="conArte alvoArte" data-arte="${nome}" aria-hidden="true"><use href="${dados.cenas}#${nome}"/></svg>`;
 const logo = arquivo => `<span class="conLogo"><img src="/images/orgaos/${arquivo}" alt="" width="18" height="18" decoding="async"></span>`;
 const curto = valor => reais(valor).replace(",00", "");
@@ -52,7 +47,7 @@ const figura = (pessoa, comExemplo) => `<div class="conCena conFigura" style="${
 
 function quadro(relacao) {
   return `<section class="conQuadro"><h3>${dados.relacoes[relacao]}</h3><p>A resposta será uma destas:</p>
-    <ul>${RESPOSTAS.map(([nome, fundo, cor, d]) => `<li><span style="background:${fundo};color:${cor}">${svg(d)}</span>${nome}</li>`).join("")}</ul></section>`;
+    <ul>${RESPOSTAS.map(([nome, fundo, cor, d]) => `<li><span style="background:${fundo};color:${cor}">${icone(d)}</span>${nome}</li>`).join("")}</ul></section>`;
 }
 
 function abrirPedido(origem, pessoa, relacao = "cliente") {
@@ -118,7 +113,7 @@ function abrirPedido(origem, pessoa, relacao = "cliente") {
     etapa(1, p.titulo, focar);
     ui.corpo.innerHTML = `<fieldset><legend><h3>${p.quem}</h3></legend><div class="conRelacoes">${Object.entries(RELACOES).map(([chave, [nome, pergunta, sigla]]) =>
       `<label><input type="radio" name="conRelacao" value="${chave}" ${chave === e.relacao ? "checked" : ""}>
-        <span class="conCena">${arte(chave)}</span>${sigla ? `<span class="conSigla">${sigla}</span>` : ""}<span class="conMarca">${svg(CERTO)}</span>
+        <span class="conCena">${arte(chave)}</span>${sigla ? `<span class="conSigla">${sigla}</span>` : ""}<span class="conMarca">${icone("check")}</span>
         <span class="conNome"><b>${nome}</b><span>${pergunta}</span></span></label>`).join("")}</div></fieldset>
       <div class="conCampos">
         <div class="conCampo"><label for="conDocumento">${p.rotulo}</label><input id="conDocumento" type="text" autocomplete="off" spellcheck="false"
@@ -138,12 +133,12 @@ function abrirPedido(origem, pessoa, relacao = "cliente") {
     rodape("Continuar", seguir);
   }
 
-  function achado() {
+  function achado(buscando = false) {
     const caixa = ui.$(".conAchado");
     if (!caixa) return;
-    caixa.hidden = !e.nome;
-    caixa.innerHTML = e.nome ? `<span class="conIniciais" aria-hidden="true">${esc(identidadeEstudio.iniciais(e.nome, p.tipo))}</span><b>${esc(e.nome)}</b>
-      <span class="conEncontrada">${svg(CERTO)}Encontrada</span>` : "";
+    caixa.hidden = !e.nome && !buscando;
+    caixa.innerHTML = buscando ? `<span class="es-leitor">Procurando a empresa</span>${esqueletoEstudio.caixa(44, 44, "50%")}<b>${esqueletoEstudio.barra("70%", 16)}</b>` : e.nome ? `<span class="conIniciais" aria-hidden="true">${esc(identidadeEstudio.iniciais(e.nome, p.tipo))}</span><b>${esc(e.nome)}</b>
+      <span class="conEncontrada">${icone("check")}Encontrada</span>` : "";
   }
 
   function ler(campo) {
@@ -162,6 +157,8 @@ function abrirPedido(origem, pessoa, relacao = "cliente") {
   // O nome aparece sem custo: a empresa vem do orçamento; a pessoa, da própria carteira.
   async function identificar() {
     const minha = ++vez;
+    // O nome da pessoa quase nunca está na carteira: só a empresa mostra que está sendo procurada.
+    achado(pessoa === "PJ");
     try {
       if (pessoa === "PF") {
         const r = await pedir("/alvos/previa", { valor: e.documento, tipo: "cpf" });
@@ -175,6 +172,7 @@ function abrirPedido(origem, pessoa, relacao = "cliente") {
       achado();
     } catch (erro) {
       if (minha !== vez || !ui.vigente()) return;
+      achado();
       if (/Receita Federal não conhece/.test(erro.message)) errar("conDocumento", erro.message);
     }
   }
@@ -215,7 +213,7 @@ function abrirPedido(origem, pessoa, relacao = "cliente") {
     etapa(2, "O Que Você Vai Receber");
     ui.corpo.innerHTML = `${quadro(e.relacao)}
       <section><div class="conTopo"><h3>6 Perguntas Respondidas</h3>
-        <button type="button" class="odBotao" data-ver>${svg(OLHO)}<span></span></button></div><div data-figura>${figura(pessoa, e.exemplo)}</div></section>
+        <button type="button" class="odBotao" data-ver>${icone("olho")}<span></span></button></div><div data-figura>${figura(pessoa, e.exemplo)}</div></section>
       <section class="conPdf"><div class="conFolhas" aria-hidden="true"><i>${logo(LOGOS[3])}</i><i>${logo(LOGOS[0])}</i></div>
         <div><h3>PDF com Comprovantes</h3><p>Com os comprovantes que os órgãos emitem.</p>
         <div class="conLogos">${LOGOS.map(logo).join("")}<b data-fontes>${Number(fontes)} Fontes</b></div></div></section>
@@ -283,7 +281,7 @@ function abrirPedido(origem, pessoa, relacao = "cliente") {
   function justificar() {
     etapa(3, "Por Que Está Consultando?");
     ui.corpo.innerHTML = `<div class="conMotivos" role="radiogroup" aria-label="Motivo da Consulta">${MOTIVOS.map(([motivo, d]) =>
-      `<label><input type="radio" name="conMotivo" value="${motivo}" ${!e.outro && motivo === e.motivo ? "checked" : ""}>${svg(d)}${motivo}</label>`).join("")}</div>
+      `<label><input type="radio" name="conMotivo" value="${motivo}" ${!e.outro && motivo === e.motivo ? "checked" : ""}>${icone(d)}${motivo}</label>`).join("")}</div>
       <div class="conCampo"><label for="conOutro">Outro Motivo</label><textarea id="conOutro" maxlength="2000" data-finalidade data-sem-contador data-sem-atalhos
         placeholder="Escreva com suas palavras" aria-describedby="conOutroErro">${esc(e.outro)}</textarea><p class="conErro" id="conOutroErro" role="alert"></p></div>
       <p class="rot">O motivo fica registrado no relatório.</p>`;
