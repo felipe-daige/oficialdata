@@ -651,14 +651,16 @@
         descricao: n ? porExtenso(n, "Imóvel", "Imóveis") + " em " + sigla : sigla };
     });
   }
-  const mapa = pequeno => `<div class="mapaBens ${pequeno ? "miniatura" : "varrendo"}">
-    ${pequeno ? "" : '<i class="varreduraBens" aria-hidden="true"></i>'}
+  const mapa = (pequeno, varre = !pequeno) => `<div class="mapaBens ${pequeno ? "miniatura" : varre ? "varrendo" : ""}">
+    ${!varre ? "" : '<i class="varreduraBens" aria-hidden="true"></i>'}
     <div class="estadosBens" role="group" aria-label="Imóveis por Estado">
       <sc-for list="{{estados}}" as="e">
         <span class="{{e.classe}}" title="{{e.descricao}}">{{e.sigla}}<sc-if value="{{e.n}}"><b>{{e.n}}</b></sc-if></span>
       </sc-for>
     </div>
   </div>`;
+  // O mesmo mapa parado, para a categoria Bens do resultado por pessoa.
+  EstudioTela.mapaBens = { molde: mapa(false, false), estados };
   const manutencao = `<sc-if value="{{manutencao}}">
     <div class="manutencaoBens"><b>${carro}Veículos</b><span>Em Manutenção</span></div>
   </sc-if>`;

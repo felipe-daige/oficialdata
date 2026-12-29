@@ -287,14 +287,13 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
     function topo(c) {
         const dossie = document.body.dataset.dossie === "1"
             ? `<a class="odBotao rsmDossie" href="/app/investigacao/${Number(c.id)}/dossie">${ico("documento")}Gerar Dossiê em PDF</a>` : "";
-        const item = (acao, rotulo, simbolo, extra = "") =>
-            `<button type="button" data-act="${acao}" ${extra}>${icon(simbolo)}${rotulo}</button>`;
         return `<div class="rsmTopo">${window.estudioAbasCaso(c.id, "resumo")}<div class="rsmTopoAcoes">${dossie}
-            <details class="resumoMais"><summary aria-label="Mais Ações">${icon("more")}</summary><div>
-            ${dossie ? `<a class="rsmSoCelular" href="/app/investigacao/${Number(c.id)}/dossie">${icon("report")}Gerar Dossiê em PDF</a>` : ""}
-            ${c.membros ? item("responsavel", "Definir Responsável", "users", 'aria-haspopup="dialog"') : ""}
-            ${item(c.arquivado ? "desarquivar" : "arquivar", c.arquivado ? "Desarquivar Caso" : "Arquivar Caso", "arquivo")}
-            </div></details></div></div>`;
+            ${acoesEstudio.montar(tituloEstudio(c.nome), [
+                dossie && { classe: "rsmSoCelular", href: `/app/investigacao/${Number(c.id)}/dossie`, icone: "report", titulo: "Gerar Dossiê em PDF", apoio: "Arquivo para salvar ou enviar" },
+                c.membros && { acao: "responsavel", icone: "users", titulo: "Definir Responsável", apoio: "Escolher quem cuida do caso" },
+                c.arquivado ? { acao: "desarquivar", icone: "arquivo", titulo: "Desarquivar Caso", apoio: "Voltar para a lista de casos" }
+                    : { acao: "arquivar", icone: "arquivo", titulo: "Arquivar Caso", apoio: "Sai da lista, nada é apagado" },
+            ])}</div></div>`;
     }
 
     function ultimaConsulta(l) {
@@ -701,12 +700,6 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
         };
         area.onkeydown = (e) => {
             if (e.key === "Escape" && e.target.id === "rsmValorCampo") fecharValor();
-        };
-        const menu = area.querySelector(".resumoMais");
-        menu.onkeydown = (e) => {
-            if (e.key !== "Escape" || !menu.open) return;
-            menu.open = false;
-            menu.querySelector("summary").focus();
         };
         membros(c);
     }

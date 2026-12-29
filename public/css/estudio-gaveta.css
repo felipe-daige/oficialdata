@@ -789,6 +789,17 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
 .gaveta .esqueletoGaveta { gap: 10px; }
 .gaveta .corpo > :not(.passo) .esqueletoGaveta { padding-inline: 0; }
 .gaveta .esqueletoGaveta .esTitulo { display: flex; align-items: center; min-height: 30px; }
+.gaveta .esqueletoGaveta.esCategorias { gap: 10px; padding: 18px 20px 24px; }
+.gaveta .esPessoa { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.gaveta .esCategoria { display: flex; align-items: center; gap: 14px; box-sizing: border-box; height: 74px; padding: 0 14px; border: 1px solid var(--edge); border-radius: 14px; }
+.gaveta .esCategoria > :last-child { margin-left: auto; }
+@media (max-width: 720px) {
+  .gaveta .esqueletoGaveta.esCategorias { gap: 8px; padding: 14px 16px 20px; }
+  .gaveta .esPessoa { margin-bottom: 6px; }
+  .gaveta .esCategoria { display: grid; grid-template-columns: 40px minmax(0, 1fr); align-content: center; gap: 6px 12px; height: 68px; }
+  .gaveta .esCategoria > :first-child { grid-row: 1 / 3; }
+  .gaveta .esCategoria > :last-child { margin: 0; }
+}
 .gaveta .esqueletoGaveta .es-texto { grid-template-columns: minmax(0, 1fr); }
 .gaveta .esqueletoGaveta .esOpcao {
   display: grid;
