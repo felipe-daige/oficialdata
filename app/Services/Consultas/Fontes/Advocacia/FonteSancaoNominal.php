@@ -29,16 +29,6 @@ abstract class FonteSancaoNominal extends FonteListaInfoSimples
     /** Nome da lista com a contração, como entra nas frases: "da ONU", "do Reino Unido". */
     abstract protected function nomeLista(): string;
 
-    /**
-     * O que o bloco sem correspondência leva além do comum.
-     *
-     * @return array<string,mixed>
-     */
-    protected function extrasSemCorrespondencia(array $raw): array
-    {
-        return [];
-    }
-
     public function aceitaPessoa(): array
     {
         return ['PF', 'PJ'];
@@ -81,7 +71,7 @@ abstract class FonteSancaoNominal extends FonteListaInfoSimples
                 'requer_revisao_manual' => false,
                 'mensagem' => "Nenhuma possível correspondência foi encontrada na lista {$this->nomeLista()}.",
                 'comprovante' => $this->comprovanteDe($raw),
-                ...$this->extrasSemCorrespondencia($raw),
+                ...$this->dadosDaBaseDatada($raw),
             ]);
         }
 
@@ -113,11 +103,33 @@ abstract class FonteSancaoNominal extends FonteListaInfoSimples
             'contagem_origem' => $contagemOrigem,
             'contagem_divergente' => $contagemOrigem !== null && $contagemOrigem !== $total,
             'site_origem' => $data['site_origem'] ?? null,
+            ...(array_key_exists('versao', $data) ? ['versao' => $data['versao']] : []),
             'requer_revisao_manual' => $total > 0,
             'mensagem' => $total > 0
                 ? "Foram encontradas {$total} possível(is) correspondência(s) na lista {$this->nomeLista()}; a identidade deve ser revisada manualmente."
                 : "Nenhuma possível correspondência foi encontrada na lista {$this->nomeLista()}.",
         ];
+    }
+
+    /**
+     * Sem correspondência nas listas da base própria que informam a data (União Europeia e Reino
+     * Unido): vai a origem, a versão e a data dentro da frase. A revenda da ONU não manda `versao`.
+     *
+     * @return array<string,mixed>
+     */
+    private function dadosDaBaseDatada(array $raw): array
+    {
+        if (! array_key_exists('versao', $raw)) {
+            return [];
+        }
+
+        $extras = ['site_origem' => $raw['site_origem'] ?? null, 'versao' => $raw['versao']];
+
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', (string) $raw['versao'], $d)) {
+            $extras['mensagem'] = "Nenhuma possível correspondência foi encontrada na lista {$this->nomeLista()} de {$d[3]}/{$d[2]}/{$d[1]}.";
+        }
+
+        return $extras;
     }
 
     protected function maxRegistros(): int

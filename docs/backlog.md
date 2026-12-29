@@ -5,7 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
-- [ ] 28/12/2026 | [PEP, União Europeia e Reino Unido na base própria](plataforma/camada-consultas/listas-publicas.md#pep-união-europeia-e-reino-unido-28122026): fontes fechadas; homônimo medido; faltam a carga em produção e os [bloqueios](plataforma/camada-consultas/listas-publicas.md#bloqueios-antes-de-relatório-monitoramento-ou-venda) antes de abrir, com a licença dos arquivos da UE e do Reino Unido.
+- [ ] 28/12/2026 | [PEP, União Europeia e Reino Unido na base própria](plataforma/camada-consultas/listas-publicas.md#pep-união-europeia-e-reino-unido-28122026): fontes fechadas; homônimo medido; carga em produção feita em 29/12; faltam os [bloqueios](plataforma/camada-consultas/listas-publicas.md#bloqueios-antes-de-relatório-monitoramento-ou-venda) antes de abrir, com a licença dos arquivos da UE e do Reino Unido.
 - [x] 28/12/2026 | [Plenário e pilha de tribunais em Consultando Processos](produtos/investigacao/README.md#gaveta-de-consultas).
 - [x] 28/12/2026 | [Filtro por largura e tema nos testes de navegador do Estúdio](plataforma/design-system/README.md#padrão-do-sistema-no-estúdio).
 - [x] 28/12/2026 | [Nome do caso no topo do Quadro e lista de casos em Pessoas](plataforma/sidebar.md#navegação-do-estúdio).

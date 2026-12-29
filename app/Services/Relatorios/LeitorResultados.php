@@ -67,6 +67,18 @@ class LeitorResultados
         'sit_trabalho_escravo' => 'sancao',
         'ofac_sancoes' => 'sancao',
         'onu_sancoes' => 'sancao',
+        'ue_sancoes' => 'sancao',
+        'uk_sancoes' => 'sancao',
+        'cepim' => 'sancao',
+        'leniencia' => 'sancao',
+        'ceaf' => 'sancao',
+        'icij_offshore_leaks' => 'sancao',
+        'tcu_cnp' => 'sancao',
+        'tcu_cni_inidoneo' => 'sancao',
+        'tcu_cni_inabilitado' => 'sancao',
+        'tcu_contas_irregulares' => 'sancao',
+        // Cargo público não é sanção nem apontamento: grupo próprio, que o semáforo não lê.
+        'pep_cgu' => 'politico',
     ];
 
     /** O bloco que a fonte gravou, pela chave vendida ou pela direta. */

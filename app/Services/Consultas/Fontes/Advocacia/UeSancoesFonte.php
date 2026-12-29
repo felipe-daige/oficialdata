@@ -25,11 +25,6 @@ class UeSancoesFonte extends FonteSancaoNominal
         return 'da União Europeia';
     }
 
-    protected function extrasSemCorrespondencia(array $raw): array
-    {
-        return ['site_origem' => $raw['site_origem'] ?? null];
-    }
-
     protected function camposResumo(): array
     {
         return array_keys(self::COLUNAS_BASE_PROPRIA);

@@ -587,7 +587,6 @@ it('UE e UK devolvem Positiva com revisão humana e Negativa sem correspondênci
     expect(blocoDaFonte($chave, ['nome' => 'Beltrana Inexistente Souza']))->toMatchArray([
         'status' => 'Negativa', 'nada_consta' => true, 'total_registros' => 0, 'registros' => [], 'requer_revisao_manual' => false,
         'site_origem' => config('listas_publicas.sites.'.FONTES_NOVAS[$chave]),
-        'mensagem' => "Nenhuma possível correspondência foi encontrada na lista {$lista}.",
     ])->and(fonteNova($chave)->aceitaPessoa())->toBe(['PF', 'PJ'])
         ->and(fonteNova($chave)->aplicavelPara(['nome' => ' ']))->toBeFalse()
         ->and(fonteNova($chave)->motivoIndisponivel([]))->toBe("Nome completo ou razão social é obrigatório para pesquisar sanções {$lista}.");
@@ -750,3 +749,66 @@ it('textos das três não têm travessão nem ponto médio, e PEP não é tratad
         expect($textos)->not->toMatch('/irregular|restri[cç]|san[cç]/iu');
     }
 })->with(array_keys(FONTES_NOVAS));
+
+it('nada consta da União Europeia e do Reino Unido diz a data da lista', function (string $chave, string $versao, string $mensagem) {
+    app(SincronizacaoListasPublicas::class)->executar(FONTES_NOVAS[$chave]);
+
+    $nada = blocoDaFonte($chave, ['nome' => 'Beltrana Inexistente Souza']);
+
+    expect($nada)->toMatchArray(['status' => 'Negativa', 'versao' => $versao, 'mensagem' => $mensagem])
+        ->and(telaDaFonte($chave, $nada)[2])->toContain($mensagem);
+})->with([
+    'UE' => ['ue_sancoes', '2026-12-16', 'Nenhuma possível correspondência foi encontrada na lista da União Europeia de 16/12/2026.'],
+    'Reino Unido' => ['uk_sancoes', '2026-12-23', 'Nenhuma possível correspondência foi encontrada na lista do Reino Unido de 23/12/2026.'],
+]);
+
+it('achado da União Europeia e do Reino Unido leva a data da lista', function (string $chave, string $alvo, string $versao) {
+    app(SincronizacaoListasPublicas::class)->executar(FONTES_NOVAS[$chave]);
+
+    expect(blocoDaFonte($chave, ['nome' => $alvo])['versao'])->toBe($versao);
+})->with([
+    'UE' => ['ue_sancoes', 'Fulan Invente', '2026-12-16'],
+    'Reino Unido' => ['uk_sancoes', 'Hassan the Invented', '2026-12-23'],
+]);
+
+it('download que falha fica no histórico', function () {
+    $sync = app(SincronizacaoListasPublicas::class);
+    $sync->executar('ue');
+    $publicada = DB::connection('rfb')->selectOne("select pg_get_viewdef('lista_ue'::regclass) as v")->v;
+    $this->origens['content'] = ['fora do ar', 503];
+
+    expect(fn () => $sync->executar('ue'))->toThrow(RuntimeException::class, 'HTTP 503');
+
+    $ultima = DB::connection('rfb')->table('lista_publica_carga')->orderByDesc('id')->first();
+
+    // O nome da tabela leva o prefixo da lista: é por ele que o painel separa as bases.
+    expect($ultima->lista)->toBe('ue')
+        ->and($ultima->tabela)->toBe("lista_ue_c{$ultima->id}")
+        ->and($ultima->erro)->toContain('HTTP 503')
+        ->and($ultima->terminada_em)->not->toBeNull()
+        ->and(DB::connection('rfb')->selectOne("select pg_get_viewdef('lista_ue'::regclass) as v")->v)->toBe($publicada)
+        ->and(linhasDaView('ue'))->toHaveCount(4)
+        ->and(app(BuscaListasPublicas::class)->versao('ue'))->toBe('2026-12-16');
+});
+
+it('zip corrompido da PEP fica no histórico', function () {
+    $this->travelTo('2026-12-28');
+    $this->origens['202610'] = ['<html>manutenção</html>', 200];
+
+    expect(fn () => app(SincronizacaoListasPublicas::class)->executar('pep'))->toThrow(RuntimeException::class, 'zip');
+
+    $ultima = DB::connection('rfb')->table('lista_publica_carga')->orderByDesc('id')->first();
+
+    expect($ultima->lista)->toBe('pep')
+        ->and($ultima->tabela)->toBe("lista_pep_c{$ultima->id}")
+        ->and($ultima->erro)->toContain('zip')
+        ->and($ultima->terminada_em)->not->toBeNull();
+});
+
+it('arquivo igual ao publicado não deixa linha sem fim no histórico', function () {
+    $sync = app(SincronizacaoListasPublicas::class);
+    $sync->executar('ue');
+
+    expect($sync->executar('ue')['sem_mudanca'])->toBeTrue()
+        ->and(DB::connection('rfb')->table('lista_publica_carga')->count())->toBe(1);
+});

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-28
+atualizado: 2026-12-29
 owner: OficialData
 tags: [plataforma, camada-consultas, sancao, ofac, onu, icij, mte, pep, ue, reino-unido, base-propria]
 ---
@@ -45,6 +45,15 @@ exige os 6 dígitos visíveis e o nome parecido, e pede confirmação (`requer_r
 não traz parentes nem colaboradores. A publicação é mensal e sai com meses de atraso: em
 28/12/2026 o último mês disponível era 10/2026. A carga tenta o mês corrente e recua até 6 meses.
 Quem passou do fim da carência some; sem data de fim de carência, o registro continua aparecendo.
+
+**Cargo público não é sanção.** A `pep_cgu` é do grupo `politico` no `Relatorios\LeitorResultados`, que
+o semáforo não lê, e do assunto "Cargo Público" na ficha em PDF e no resultado por pessoa. O assunto só
+aparece quando a fonte foi consultada: ficha sem ele não o lista entre o que falta. Sem cargo, o selo é
+neutro ("Não Encontrado"), fora da contagem de "Nada Consta". Nunca é "restrição" nem "irregular".
+
+As listas de sanção e de controle (`ue_sancoes`, `uk_sancoes`, `cepim`, `leniencia`, `ceaf`,
+`icij_offshore_leaks`, `tcu_cnp`, `tcu_cni_inidoneo`, `tcu_cni_inabilitado`, `tcu_contas_irregulares`)
+são do grupo `sancao`. Nenhuma delas está na composição de R1 a R4.
 
 ### Medidas de 28/12/2026
 
@@ -96,21 +105,24 @@ crédito da origem no resultado.
 
 ### Bloqueios antes de relatório, monitoramento ou venda
 
-- **PEP.** `Relatorios\LeitorResultados` classifica o bloco pelo `CertidaoBadge`, que lê o
-  `status: "Positiva"` como irregularidade, e não consulta `FonteSemVeredito`: corrigir antes de
-  pô-la em relatório. No monitoramento, `DiffPorFonte::entre()` ignora a PEP, que não tem selo, mas
+Abertos:
+
+- **PEP no monitoramento.** `DiffPorFonte::entre()` ignora a PEP, que não tem selo, mas
   `DiffPorFonte::contagens()` avisa o cliente quando muda o número de "possíveis cargos": decidir o
   texto desse aviso antes de abrir o monitoramento. PEP nunca é "restrição" nem "irregular".
-- **Todo leitor de `status`.** Antes de abrir a PEP, conferir cada código que lê o `status` do bloco:
-  o `LeitorResultados` e os avisos do monitoramento, acima, ainda faltam. `Pdf\ResultadoFonte` já foi
-  corrigido: a PEP sai como Encontrado ou Não Encontrado, nunca Consta. Falta também
-  `Pdf\Ficha::assuntoDa()`, que põe toda chave `pep*` no assunto Sanções: cargo público não é sanção.
-- **Falha de carga sem aviso (pré-requisito para abrir as três).** Falha de download ou zip corrompido
-  não grava linha no ledger: o painel mostra só a última carga boa e ninguém é avisado.
-- **Data da lista no "nada consta" (pré-requisito para abrir União Europeia e Reino Unido).** O "nada
-  consta" das duas não mostra a data da lista consultada.
-- **União Europeia e Reino Unido.** Antes de vender, decidir o selo neutro para as listas por nome.
-  Hoje o achado sai como "Irregular", igual à ONU, apesar de ser só semelhança de nome.
+- **PEP em relatório.** O grupo `politico` não acende o semáforo, mas `LeitorResultados::situacao()`
+  continua devolvendo `positiva` quando há cargo (quer dizer "encontrado"). Relatório que puser a PEP
+  precisa escrever o achado pelo grupo, nunca pela situação sozinha.
+- **União Europeia e Reino Unido.** Antes de vender, decidir o selo neutro para as listas por nome na
+  consulta avulsa. Hoje o achado sai como "Irregular", igual à ONU, apesar de ser só semelhança de nome.
+- **Licença de reúso.** Os dois pontos não confirmados da seção acima.
+
+Resolvidos em 29/12/2026:
+
+- A PEP não é mais lida como irregularidade pelo semáforo nem posta no assunto Sanções da ficha.
+- Falha de download ou de zip grava linha com `erro` no ledger.
+- O "nada consta" da União Europeia e do Reino Unido diz a data da lista consultada, e o bloco leva
+  `versao` nos dois desfechos.
 
 ## Carga
 
@@ -122,8 +134,9 @@ crédito da origem no resultado.
    importa em lotes de 1.000, indexa (GIN em `tokens`, `documento`, `origem_id`);
 4. troca a view `lista_<lista>` numa transação e apaga as tabelas antigas da lista.
 
-Falha do passo 3 em diante grava `erro` no ledger, apaga a tabela nova e **deixa a anterior no ar**. Antes
-disso (download ou zip ilegível) a anterior também fica, mas nada é gravado no ledger. Na PEP, mês mais
+A linha do ledger nasce antes do download. Qualquer falha (download, zip ou importação) grava `erro`
+nela, apaga a tabela nova e **deixa a anterior no ar**. Arquivo igual ao publicado apaga a linha, para o
+painel não mostrar carga sem fim. Na PEP, mês mais
 antigo que o da última carga boa falha, salvo com `--forcar`.
 Ledger: `lista_publica_carga`, na migration do `rfb` (editada, não nova).
 
@@ -212,12 +225,21 @@ Depois do merge e do `puxar`:
 4. `.env` das quatro, `config:cache` em app, workers e scheduler, `queue:restart` e PID
    novo em todos os workers.
 
-PEP, União Europeia e Reino Unido ainda não foram carregadas em produção. Depois do merge e do
-`puxar`: `listas:sync pep ue uk` como `www-data`, reiniciar os workers conferindo o PID novo e provar
-com `consulta:smoke-fonte`. As fontes continuam fechadas ao público, sem mudança no `.env`.
+PEP, União Europeia e Reino Unido foram carregadas em produção em 29/12/2026, a R$ 0:
+
+| Lista | Linhas | Versão |
+|---|---:|---|
+| Reino Unido | 15.069 | 2026-12-23 |
+| União Europeia | 26.827 | 2026-12-16 |
+| PEP | 133.773 | 2026-10 |
+
+As três fontes continuam fechadas ao público, sem mudança no `.env`.
 
 ## Log
 
+- 2026-12-29: Carga de PEP, União Europeia e Reino Unido em produção (R$ 0). PEP no grupo e assunto
+  próprios de cargo público, listas de sanção no grupo `sancao`, falha de download no ledger e data da
+  lista no "nada consta" da União Europeia e do Reino Unido.
 - 2026-12-28: PEP, União Europeia e Reino Unido na base própria, com agenda e painel. Medidas com os
   arquivos reais no banco de teste. Fontes fechadas ao público; nada carregado em produção.
 - 2026-12-14: Ligado em produção. DDL do ledger no `rfb`, carga das quatro (OFAC 39.855 linhas, versão

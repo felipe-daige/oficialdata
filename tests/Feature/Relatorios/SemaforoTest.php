@@ -3,6 +3,7 @@
 use App\Models\RelatorioPedido;
 use App\Services\Relatorios\LeitorResultados;
 use App\Services\Relatorios\Semaforo;
+use App\Support\Pdf\Ficha;
 
 /**
  * §6 da spec: a cor sai de regra, e a base privada nunca pinta ninguém.
@@ -101,3 +102,17 @@ it('certidão restrita ao contribuinte é indeterminada no relatório, nunca neg
 
     expect((new LeitorResultados)->situacao($dados, 'cnd_estadual_direta_mg'))->toBe('indeterminada');
 });
+
+it('cargo público não acende o semáforo do R1', function () {
+    $leitor = app(LeitorResultados::class);
+    expect($leitor->grupoDe('pep_cgu'))->toBe('politico')
+        ->and((new Semaforo)->avaliar([relSemItem('politico', 'positiva', 'pep_cgu')])['cor'])->toBe(RelatorioPedido::SEMAFORO_VERDE)
+        ->and(Ficha::assuntoDa('pep_cgu', false))->toBe('politico')
+        ->and(Ficha::assuntoDa('ue_sancoes', false))->toBe('sancoes')
+        ->and(Ficha::assuntoDa('uk_sancoes', true))->toBe('sancoes');
+});
+
+it('listas de sanção e de controle são do grupo sanção', function (string $chave) {
+    expect(app(LeitorResultados::class)->grupoDe($chave))->toBe('sancao');
+})->with(['ue_sancoes', 'uk_sancoes', 'cepim', 'leniencia', 'ceaf', 'icij_offshore_leaks',
+    'tcu_cnp', 'tcu_cni_inidoneo', 'tcu_cni_inabilitado', 'tcu_contas_irregulares']);
