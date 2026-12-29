@@ -199,6 +199,11 @@ export function createBoard({
     const jobs = new Map();
     function focusOn(id) {
         focusId = id;
+        if (active.solta) {
+            offers = [];
+            groupTopics();
+            return loadOffers();
+        }
         filter = "tudo";
         $("#qOffersError").hidden = true;
         $("#viewport").scrollTop = 0;
@@ -213,13 +218,17 @@ export function createBoard({
             const [f, cat] = await Promise.all([readPerson(id), api("/catalogo/" + pid + "?familias=1")]);
             await entrada;
             if (request !== offersRequest) return;
+            if (active.solta) {
+                offers = ofertasQuadro(isCompany(nodeBy(id)) ? "PJ" : "PF", cat, f.dados?.historico || []);
+                return updatePersonOffers();
+            }
             const antes = !$("#world .qOffer") && $("#world").style.transform;
             offers = ofertasQuadro(isCompany(nodeBy(id)) ? "PJ" : "PF", cat, f.dados?.historico || []);
             if (offers.some(o => o.menor || o.resultados.length) || jobs.size || $("#world .qOffer")) draw();
             if (antes !== false) chegar(antes);
             updatePersonOffers();
         } catch (error) {
-            if (request !== offersRequest || error.name === "AbortError") return;
+            if (request !== offersRequest || error.name === "AbortError" || active.solta) return;
             $("#qOffersError").hidden = false;
         }
     }
@@ -956,12 +965,12 @@ export function createBoard({
         selectCard(null);
     }
     function panel({ title, subtitle, glyph, initials, body, footer, back = personPanel, card }) {
-        const origem = drawer.el.querySelector("#nodePicker") ? $("#browseNodes") : cards.get(card)?.querySelector("button") || cards.get(card);
-        if (drawer.el.open && !drawer.el.querySelector(".qDetails")) drawer.dispensar();
+        const origem = active.solta ? active.origem : drawer.el.querySelector("#nodePicker") ? $("#browseNodes") : cards.get(card)?.querySelector("button") || cards.get(card);
+        if (!active.solta && drawer.el.open && !drawer.el.querySelector(".qDetails")) drawer.dispensar();
         selectCard(card);
         const sheet = document.createElement("div");
         sheet.id = "sheet";
-        sheet.className = "qDetails";
+        sheet.className = active.solta ? "qDetails solta" : "qDetails";
         sheet.innerHTML = body;
         sheet.addEventListener("click", handlePanel);
         const foot = document.createElement("div");
@@ -981,7 +990,7 @@ export function createBoard({
         const pid = active.pessoas[id];
         return pid ? `<a class="odBotao principal profileLink" href="#perfil/${Number(pid)}">Abrir a Ficha</a>` : "";
     }
-    const personFooter = () => `<button class="odBotao" data-note>${icon("note")}Anotar</button>${profileLink()}`;
+    const personFooter = () => active.solta ? profileLink() : `<button class="odBotao" data-note>${icon("note")}Anotar</button>${profileLink()}`;
     function failure(sheet, error, retry) {
         if (!sheet.isConnected || error.name === "AbortError") return;
         sheet.innerHTML = `<p class="notice" role="alert">${esc(error.message)}</p><button class="link">Tentar de Novo</button>`;
@@ -1011,11 +1020,11 @@ export function createBoard({
             <span class="grow"><strong>${group.title} <span>${group.items.length}</span></strong><small>${esc(first)}</small></span>${icon("arrow")}</button>`;
     }
     async function personPanel(back = null) {
-        const id = focusId, n = nodeBy(id);
+        const id = focusId, n = nodeBy(id), { solta } = active;
         // Sem nome no quadro, o título é da ficha e espera por ela.
         const conhecido = valueOf(n), temNome = /\p{L}/u.test(conhecido);
         const sheet = panel({
-            title: temNome ? conhecido : null, subtitle: "No Quadro do Caso " + active.id, initials: initials(n), card: id,
+            title: temNome ? conhecido : null, subtitle: solta ? "Ficha" : "No Quadro do Caso " + active.id, initials: initials(n), card: id,
             body: esqueletoEstudio.naGaveta("Ficha"), footer: personFooter(), back,
         });
         try {
@@ -1031,7 +1040,7 @@ export function createBoard({
             sheet.innerHTML = `${doc ? `<small id="sub">${esc(doc)}${age ? `<span>${esc(age)} anos</span>` : ""}</small>` : ""}
                 <div id="tags">${badges}${clues ? `<button class="qChip amber" id="hits" data-hints>${icon("link")}${clues} ${clues === 1 ? "Pista" : "Pistas"}</button>` : ""}</div>
                 ${active.rede.truncado ? '<p class="notice">Quadro parcial. Consulte o acervo para ver outros resultados.</p>' : ""}
-                <h3>Já no Quadro</h3><div class="qRows qPersonTopics"></div><div class="qOffers"></div>
+                <h3>${solta ? "Já na Ficha" : "Já no Quadro"}</h3><div class="qRows qPersonTopics"></div><div class="qOffers"></div>
                 ${n.raiz_provisoria ? `<a class="link" href="/app/investigacao/${Number(active.id)}">Continuar Identificação no Quadro Clássico ${icon("arrow")}</a>` : ""}
                 ${f ? `<div class="qLinks">
                     <button data-catalog>${icon("busca")}Catálogo Completo</button>
@@ -1052,6 +1061,7 @@ export function createBoard({
         return `<span class="qSource">${icon("doc")}<span>${esc(clean(tituloEstudio(name)))}<small>${esc(when)}</small></span></span>`;
     }
     function actions(item) {
+        if (active.solta) return "";
         const id = item.edge.id;
         const current = active.layout.marcas?.[id];
         return `<div class="qActions" data-evidence="${esc(id)}">${contactActions(valueOf(item.n))}
@@ -1083,9 +1093,9 @@ export function createBoard({
             ${evidence.map(e => sourceInfo(e) + [e.desde && "Desde " + e.desde, e.ate && "Até " + e.ate,
                 e.confianca_rotulo || (e.hipotese && "Indício"), e.explicacao]
                 .filter(Boolean).map(text => `<small>${esc(clean(text))}</small>`).join("")).join("")}
-            ${isPerson(n) ? `<button class="link" data-person="${esc(n.id)}">Ver no Quadro ${icon("arrow")}</button>` : ""}
+            ${isPerson(n) && !active.solta ? `<button class="link" data-person="${esc(n.id)}">Ver no Quadro ${icon("arrow")}</button>` : ""}
             ${process ? `<a class="link" href="/app/processos/studio#trilha/${n.id.split("_")[1]}">Abrir Processo ${icon("arrow")}</a>` : ""}
-            ${n.previa?.token ? `<button class="link" data-photo="${esc(n.id)}">Ver Fachada</button>` : ""}
+            ${n.previa?.token && !active.solta ? `<button class="link" data-photo="${esc(n.id)}">Ver Fachada</button>` : ""}
             ${!isPerson(n) && links.length ? `<details class="qData"><summary>Ligações (${links.length})</summary>${links.map(e => {
                 const target = other(e, n.id);
                 return `<button class="qRow" data-pick="${esc(target.id)}">${nodeIcon(target)}<span class="grow">${esc(valueOf(target))}${sourceInfo(e)}</span>${icon("arrow")}</button>`;
@@ -1397,8 +1407,31 @@ export function createBoard({
         for (const index of [nodes, byNode, cards, paths, sizes, connections, topics, moved]) index.clear();
         return saveChain;
     }
+    // A mesma gaveta da pessoa fora de um caso: lê a ficha inteira, sem desenhar o quadro nem gravar nada.
+    async function abrirFicha({ id, nome, documento, origem }) {
+        const base = { id: null, solta: true, origem, pistas: [], layout: {} };
+        const abrir = dados => {
+            active = { ...base, rede: dados.rede, pessoas: { ...dados.pessoas, [dados.rede.raiz]: id } };
+            jobs.clear();
+            indexNetwork(active);
+            focusId = dados.rede.raiz;
+        };
+        abrir({ rede: { raiz: "alvo", nos: [{ id: "alvo", rotulo: nome, documento }], arestas: [] } });
+        const pedida = active;
+        const sheet = panel({ title: nome, subtitle: "Ficha", initials: initials(nodeBy("alvo")),
+            body: esqueletoEstudio.naGaveta("Ficha"), footer: personFooter(), back: null });
+        try {
+            const dados = await api("/perfil/" + id, {});
+            if (active !== pedida || !sheet.isConnected) return;
+            abrir(dados);
+            focusOn(focusId);
+            personPanel();
+        } catch (erro) {
+            failure(sheet, erro, () => abrirFicha({ id, nome, documento, origem }));
+        }
+    }
     return {
-        leave, opening,
+        leave, opening, abrirFicha,
         show(payload, goal) {
             active = { ...payload, layout: { ...payload.layout } };
             indexNetwork(active);

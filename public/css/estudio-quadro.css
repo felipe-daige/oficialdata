@@ -348,6 +348,7 @@
     overflow-wrap: anywhere;
     font-size: 16px;
 }
+.gaveta .qDetails.solta#sheet { padding: 4px 20px 18px; overflow: visible; overflow-wrap: anywhere; font-size: 16px; }
 .qDetails :is(.grow, .qField) { text-align: left; }
 .qDetails#sheet h3 {
     color: var(--ink);
@@ -615,6 +616,7 @@
     .board .gaveta .corpo { scroll-padding-block: 6px; }
     .board .gaveta .pe { padding: 9px 12px max(12px, env(safe-area-inset-bottom)); gap: 6px; max-height: 36%; overflow: auto; }
     .board .qDetails#sheet { padding: 4px 12px 14px; }
+    .gaveta .qDetails.solta#sheet { padding-inline: 16px; }
     .qFoot button, .qFoot a { min-height: 44px; font-size: 16px; }
     .qFoot { gap: 7px; }
     .qDetails .qRow { padding-inline: 10px; gap: 8px; }
