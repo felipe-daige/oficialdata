@@ -21,7 +21,7 @@ const familias = {
 
 async function testar(width, tema, familia, variante) {
     const altura = width === 390 ? 844 : 900;
-    const reduzido = ["Vazio", "Muitos", "Cpf", "SoScore", "SoRenda", "SemRenda", "SemRegistro"].includes(variante);
+    const reduzido = ["Vazio", "Muitos", "Cpf", "SoScore", "SoRenda", "SemRenda", "SemRegistro", "Negativado"].includes(variante);
     const lote = dados.lotes[familia + variante];
     assert.ok(lote, "Amostra ausente para " + familia + variante);
     const id = lote.final.consulta_lote_id;
@@ -123,10 +123,10 @@ async function testar(width, tema, familia, variante) {
         if (reduzido) {
             assert.deepEqual(await g.evaluate(d => d.getAnimations({ subtree: true }).map(a => a.animationName)), []);
         }
-        if (prints && (!variante || variante === "Vazio")) {
+        if (prints && (!variante || ["Vazio", "Negativado"].includes(variante))) {
             await p.evaluate(() => document.fonts.ready);
             const animations = etapa === "consultando" ? "allow" : "disabled";
-            await p.screenshot({ path: `${prints}/${familia}-${etapa}-${width}x${altura}-${tema}.png`, animations });
+            await p.screenshot({ path: `${prints}/${familia}${variante === "Negativado" ? variante : ""}-${etapa}-${width}x${altura}-${tema}.png`, animations });
         }
     };
     try {
@@ -257,13 +257,15 @@ async function testar(width, tema, familia, variante) {
             }
         }
         if (!reduzido) await aguardarEntrada();
-        assert.deepEqual(await conferirCaixa(g), [], familia + variante);
+        // Razão social do credor fica como o bureau registrou.
+        const credores = (lote.resultado.credito.negativacoes?.registros || []).map(r => r.credor);
+        assert.deepEqual((await conferirCaixa(g)).filter(t => !credores.includes(t)), [], familia + variante);
         if (familia === "credito") {
             const { score, renda } = lote.resultado.credito;
             const texto = (await resultado.innerText()).replace(/\u00a0/g, " ");
             assert.equal(await g.locator(".pe a").innerText(), "Abrir na Ficha");
             assert.equal(await g.locator(".pe button").innerText(), "Nova Consulta");
-            assert.equal(await resultado.locator(".cartaoCredito").count(), variante === "SoScore" ? 1 : 2);
+            assert.equal(await resultado.locator(".cartaoCredito").count(), ["SoScore", "Negativado"].includes(variante) ? 1 : 2);
             assert.equal(await resultado.locator(".creditoVazio").count(), variante === "Vazio" ? 2 :
                 Number(["SemRenda", "SoRenda"].includes(variante)));
             for (const vazio of await resultado.locator(".creditoVazio").all()) {
@@ -272,8 +274,11 @@ async function testar(width, tema, familia, variante) {
             }
             if (score) {
                 assert.equal(await resultado.locator(".dadosScore b").innerText(), String(score.valor));
-                assert.equal(await resultado.locator(".dadosScore .seloCredito").innerText(), score.faixa);
-                assert.equal(await resultado.locator(".agulha").count(), 1);
+                // Sem faixa nem escala, um mostrador sem ponteiro não diria nada.
+                const situado = Number(!!(score.faixa || score.escala));
+                assert.equal(await resultado.locator(".mostrador").count(), situado);
+                assert.deepEqual(await resultado.locator(".dadosScore .seloCredito").allInnerTexts(), score.faixa ? [score.faixa] : []);
+                assert.equal(await resultado.locator(".agulha").count(), situado);
                 if (score.escala) assert.match(texto, /Escala de 0 a 900/);
                 else assert.doesNotMatch(texto, /Escala|1000/);
             } else assert.equal(await resultado.locator(".mostrador, .dadosScore b").count(), 0);
@@ -295,6 +300,18 @@ async function testar(width, tema, familia, variante) {
                 assert.equal(await resultado.locator(".situacaoCredito").count(), Number(["Escala", "Classe"].includes(variante)));
             }
             if (variante === "Vazio") assert.equal(await resultado.locator("h3").innerText(), "Nada Consta");
+            const limpo = t => t.replace(/\u00a0/g, " ");
+            if (variante === "Negativado") {
+                assert.equal(limpo(await resultado.locator("h3").innerText()), "R$ 63.031,94 em Negativações");
+                assert.equal(await resultado.locator(".cabResultado .apoio").innerText(), "4 Registros em 3 Credores");
+                assert.equal(await resultado.locator(".barraCredores span").count(), 3);
+                assert.equal(await resultado.locator(".arteResultado i").count(), 0, "Negativação não leva o visto verde");
+                assert.ok(await resultado.locator(".dividaAberta").first().evaluate(c => c.offsetHeight) <= 230, "O cartão cabe três na tela");
+                assert.deepEqual((await resultado.locator(".dividaAberta .valorDivida dd").allInnerTexts()).map(limpo),
+                    ["R$ 50.207,46", "R$ 10.322,00", "R$ 1.618,08", "R$ 884,40"]);
+                assert.match(await resultado.locator(".dividaAberta").first().innerText(), /13\/11\/2025[\s\S]*12\/12\/2026/);
+                assert.match(texto, /também informou 3 protestos/);
+            } else assert.equal(await resultado.locator(".dividaAberta").count(), 0);
         } else if (variante === "Vazio") {
             assert.equal(await resultado.locator("h3").innerText(), "Nada Consta");
             assert.equal(await resultado.locator(".semResultados .linhaFonte").count(), fontes.length);
@@ -483,6 +500,8 @@ async function testar(width, tema, familia, variante) {
 try {
     for (const familia of process.argv.length > 2 ? process.argv.slice(2) : Object.keys(familias)) {
         if (familia === "credito") {
+            for (const width of larguras([1440, 390]))
+                for (const tema of temas(["claro", "escuro"])) await testar(width, tema, familia, "Negativado");
             for (const variante of ["Escala", "Classe", "SoScore", "SemRenda", "SoRenda", "SemRegistro"])
                 await testar(390, "escuro", familia, variante);
         }

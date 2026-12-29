@@ -108,15 +108,14 @@ class TelaConhecer
     {
         $lotes = GerarRelatorioJob::dadosDosLotes($pedido->todosLotes());
         $r = $this->resultado->montar($pedido, $lotes);
-        $marcas = [];
-        $r['fontes'] = array_map(function (array $f) use ($pedido, $lotes, &$marcas) {
+        $r['fontes'] = array_map(function (array $f) use ($pedido, $lotes) {
             $prova = $this->pdf->anexo($lotes, $f, (int) $pedido->user_id) !== null;
 
             return array_diff_key($f, ['comprovante' => 0]) + [
                 'visual' => PdfConhecer::visual($f),
                 // A mesma conta de `totais`.
                 'respondeu' => ResultadoConhecer::respondeu($f) && ResultadoConhecer::respondeu($f['do_alvo']),
-                'marca' => self::marca($f['chave'], $marcas),
+                'marca' => DesenhoConhecer::endereco($f['chave']),
                 'comprovante_url' => $prova ? route('app.relatorios.comprovante', ['id' => $pedido->id, 'fonte' => $f['chave']], false) : null,
             ];
         }, $r['fontes']);
@@ -127,7 +126,7 @@ class TelaConhecer
             return $a + ['fonte' => $fonte, 'parte' => ['cadeia' => 'vinculos', 'razao' => 'identidade'][$a['chave']] ?? $partes[$fonte] ?? 'integridade'];
         }, $r['achados']);
 
-        return $r + ['marcas' => $marcas, 'listas' => ResultadoConhecer::listas()];
+        return $r + ['listas' => ResultadoConhecer::listas()];
     }
 
     /** Achado de sócio não traz a fonte na chave: ela é a lista em que o nome dele apareceu. */
@@ -141,18 +140,6 @@ class TelaConhecer
             'cadeia', 'razao' => null,
             default => $inicio,
         };
-    }
-
-    /** A mesma marca serve a várias fontes: a tela recebe cada desenho uma vez. */
-    private static function marca(string $chave, array &$marcas): int
-    {
-        $desenho = DesenhoConhecer::logo($chave);
-        $i = array_search($desenho, $marcas, true);
-        if ($i === false) {
-            $marcas[] = $desenho;
-        }
-
-        return $i === false ? count($marcas) - 1 : $i;
     }
 
     /**
@@ -252,7 +239,7 @@ class TelaConhecer
             // Os tribunais do Brasil todo levam até uma hora; as outras fontes, minutos.
             'demora' => $desde !== null && $desde->lt(now()->subMinutes($tribunais !== null ? 60 : 15)),
             'chegou' => $fonte === null ? null : ['chave' => $ultima, 'nome' => NomeFonte::curto($ultima), 'rotulo' => $fonte['do_alvo']['rotulo'],
-                'visual' => PdfConhecer::visual($fonte), 'marca' => DesenhoConhecer::logo($ultima)]];
+                'visual' => PdfConhecer::visual($fonte), 'marca' => DesenhoConhecer::endereco($ultima)]];
     }
 
     /** @return array{motivo: string, devolvido: ?string, isento: bool} */

@@ -420,8 +420,8 @@ it('o lote da Checagem no Estúdio: contagem, empresas, valores e o laudo do Res
     $html = actingAs($user)->get(route('app.consulta.kyc.resultado', ['lote' => $lote->id]))->assertOk()
         ->assertHeader('Cache-Control', 'no-store, private')
         ->assertViewHas('contagem', ['com' => 0, 'sem' => 0, 'incompleta' => 2, 'checando' => 0])
-        ->assertSeeInOrder(['Relatórios', 'Checagem de 2 Empresas', 'Cobrado', 'R$ 5,80', 'Devolvido',
-            'R$ '.number_format(2 * $parte, 2, ',', '.'), 'Baixar os Laudos', 'Incompleta, Valor Devolvido'])
+        ->assertSeeInOrder(['Relatórios', 'Checagem de 2 Empresas', 'Cobrado', \App\Support\Dinheiro::brl(5.8), 'Devolvido',
+            \App\Support\Dinheiro::brl(2 * $parte), 'Baixar os Laudos', 'Incompleta, Valor Devolvido'])
         ->assertSee(route('app.consulta.lote.baixar', ['id' => $lote->id]), false)
         ->assertSee('Cobranças sem Resposta, Valor Devolvido')
         ->assertSee('Fonte sem Resposta, Valor Devolvido')

@@ -176,7 +176,7 @@ globalThis.seloResultado = (() => {
         vai: "M12 3a9 9 0 1 0 9 9",
         mais: "M12 5v14M5 12h14",
     };
-    const padrao = { ok: "check", achou: "check", at: "olho", nao: "nao", vai: "vai", falta: "mais" };
+    const padrao = { ok: "check", achou: "check", at: "olho", rs: "olho", nao: "nao", vai: "vai", falta: "mais" };
     const esc = valor => String(valor ?? "").replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
     return ({ estado, texto, numero, icone }) => {
         const tom = padrao[estado] ? estado : "nao";

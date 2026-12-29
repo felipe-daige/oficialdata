@@ -25,10 +25,10 @@ final class ChecagemDoLote
 {
     /** estado => [selo, tom] */
     public const ESTADOS = [
-        'com' => ['Com Apontamentos', 'bad'],
+        'com' => ['Com Apontamentos', 'at'],
         'sem' => ['Sem Apontamentos', 'ok'],
-        'incompleta' => ['Incompleta', 'warn'],
-        'checando' => ['Checando', 'and'],
+        'incompleta' => ['Incompleta', 'nao'],
+        'checando' => ['Checando', 'vai'],
     ];
 
     private const ROTULOS = [
@@ -203,16 +203,16 @@ final class ChecagemDoLote
                 ? 'Consultando, '.($tribunais - count($pendentes)).' de '.$tribunais.' Tribunais Prontos'
                 : 'Consultando';
 
-            return $base + ['dado' => $dado, 'selo' => 'Consultando', 'tom' => 'and'];
+            return $base + ['dado' => $dado, 'selo' => 'Consultando', 'tom' => 'vai'];
         }
         if ($b['situacao'] === 'nao_consultado') {
             return $base + [
                 'dado' => $bloco === 'cadastro' ? 'Sem Resposta da Receita' : 'Fonte sem Resposta, Valor Devolvido',
-                'selo' => 'Não Consultado', 'tom' => 'warn',
+                'selo' => 'Não Consultado', 'tom' => 'nao',
             ];
         }
         $consta = (bool) ($b['apontamento'] ?? false);
-        $selo = $consta ? ['selo' => 'Consta', 'tom' => 'bad'] : ['selo' => 'Nada Consta', 'tom' => 'ok'];
+        $selo = $consta ? ['selo' => 'Consta', 'tom' => 'at'] : ['selo' => 'Nada Consta', 'tom' => 'ok'];
 
         return match ($bloco) {
             'cadastro' => self::cadastro($base, $b, $consta),
@@ -233,7 +233,7 @@ final class ChecagemDoLote
 
         return $base + [
             'dado' => $situacao.($abertura ? ', Aberta em '.$abertura : ''),
-            'selo' => $situacao, 'tom' => $consta ? 'bad' : 'ok',
+            'selo' => $situacao, 'tom' => $consta ? 'at' : 'ok',
         ];
     }
 
@@ -289,7 +289,7 @@ final class ChecagemDoLote
         $onde = $faltam > 0 ? ' em '.($tribunais - $faltam).' de '.$tribunais.' Tribunais' : '';
         if (! $consta) {
             return $base + ['dado' => 'Nenhum Processo'.$onde]
-                + (! empty($b['parcial']) ? ['selo' => 'Em Parte', 'tom' => 'warn'] : ['selo' => 'Nada Consta', 'tom' => 'ok']);
+                + (! empty($b['parcial']) ? ['selo' => 'Em Parte', 'tom' => 'nao'] : ['selo' => 'Nada Consta', 'tom' => 'ok']);
         }
         $itens = [];
         foreach (array_slice((array) ($b['itens'] ?? []), 0, self::ITENS_POR_BLOCO) as $item) {
@@ -302,7 +302,7 @@ final class ChecagemDoLote
         }
 
         return array_merge($base, ['dado' => self::contar(max(1, (int) ($b['quantidade'] ?? 0)), 'Processo', 'Processos').$onde,
-            'itens' => $itens, 'selo' => 'Consta', 'tom' => 'bad']);
+            'itens' => $itens, 'selo' => 'Consta', 'tom' => 'at']);
     }
 
     /**
@@ -319,7 +319,7 @@ final class ChecagemDoLote
             ? implode(', ', array_slice($frases, 0, -1)).' e '.end($frases) : (string) reset($frases);
 
         if ($estado === 'checando') {
-            return (count($blocos) - count($de('tom', 'and'))).' de '.count($blocos).' Blocos Prontos';
+            return (count($blocos) - count($de('tom', 'vai'))).' de '.count($blocos).' Blocos Prontos';
         }
         if ($estado === 'sem') {
             return 'Nada Consta nos '.count($blocos).' Blocos';
@@ -329,7 +329,7 @@ final class ChecagemDoLote
                 'cadastro' => 'Cadastro '.$b['selo'],
                 'cobrancas', 'processos' => explode(', ', $b['dado'])[0],
                 default => $curtos[$b['chave']],
-            }, array_slice($de('tom', 'bad'), 0, 3)));
+            }, array_slice($de('tom', 'at'), 0, 3)));
         }
         $faltam = array_column($de('selo', 'Não Consultado'), 'chave');
         if ($faltam === []) {
@@ -373,6 +373,13 @@ final class ChecagemDoLote
         }
         $local = \Carbon\CarbonImmutable::instance($momento)->setTimezone(HoraBr::FUSO);
 
-        return $local->format($local->year === now(HoraBr::FUSO)->year ? 'd/m \à\s H:i' : 'd/m/Y \à\s H:i');
+        // As palavras de `dataEstudio.quando` (public/js/estudio-identidade.js).
+        $dia = match (true) {
+            $local->isToday() => 'Hoje',
+            $local->isYesterday() => 'Ontem',
+            default => $local->format($local->year === now(HoraBr::FUSO)->year ? 'd/m' : 'd/m/Y'),
+        };
+
+        return $dia.' às '.$local->format('H:i');
     }
 }
