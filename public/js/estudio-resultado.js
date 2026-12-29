@@ -41,7 +41,13 @@
     } catch { /* Comprovante indisponível. */ }
   }
 
-  const respostaMolde = v => `<span class="rpSelo" data-tom="{{${v}.tom}}"><span data-icone="{{${v}.icone}}" aria-hidden="true"></span>{{${v}.rotulo}}</span>`;
+  // O selo é o único do Estúdio (seloValor). A peça guarda "estado|texto" e decorar() desenha.
+  const vagaSelo = v => `<span class="rpSelo" data-selo="{{${v}}}" data-manter></span>`;
+  const seloDaFonte = estado => {
+    const r = EstudioTela.estadoFonte(estado);
+    return r.pendencia === "andando" ? "vai|Consultando" : estado === "Sem Emissão" ? "at|" + r.rotulo
+      : (({ restricao: "at", alerta: "at", ok: "ok", info: "achou" })[r.tom] || "nao") + "|" + r.rotulo;
+  };
   const movimento = matchMedia("(prefers-reduced-motion: reduce)");
   function contar(el, valor, formata = numero, substituir = String) {
     if (movimento.matches || !Number.isFinite(valor) || valor <= 0) return;
@@ -112,15 +118,15 @@
     const respondidas = fontes.filter(f => !semResposta.has(f.estado)).length;
     if (respondidas < total) {
       if (respondidas) return parcial(respondidas, total);
-      return de("Em Andamento").length ? ["Em Andamento", "achou"] : de("Sem Emissão").length === total ? ["Sem Emissão", "at"]
-        : ["Sem Resposta", "sem"];
+      return de("Em Andamento").length ? ["Consultando", "vai"] : de("Sem Emissão").length === total ? ["Sem Emissão", "at"]
+        : ["Sem Resposta", "nao"];
     }
-    if (["bens", "vinculos", "localizar", "processos"].includes(chave)) return ["Nenhum", chave === "processos" ? "ok" : "sem"];
+    if (["bens", "vinculos", "localizar", "processos"].includes(chave)) return ["Nenhum", "ok"];
     if (chave === "certidoes" && fontes.every(f => f.estado === "Nada Consta" && emissao.test(f.chave)))
       return [plural(total, "Negativa", "Negativas"), "ok"];
     return ["Nada Consta", "ok"];
   }
-  const parcial = (n, total) => [`${numero(n)} de ${numero(total)}`, "sem", `${numero(n)} de ${plural(total, "fonte respondeu", "fontes responderam")}`];
+  const parcial = (n, total) => [`${numero(n)} de ${numero(total)}`, "nao", `${numero(n)} de ${plural(total, "fonte respondeu", "fontes responderam")}`];
 
   // O detalhe da pessoa (LoteEstudio) refina a contagem. Sem ele, vale o que as fontes já dizem.
   const contaTipos = (tipos, geral) => {
@@ -145,7 +151,7 @@
       const faltou = (r.falhas?.length || 0) + (r.inconclusivos?.length || 0) + Math.max(0, (r.previstas || 0) - (r.feitas || 0));
       const base = valorDasFontes(chave, fontes);
       if (faltou && base[0] === "Nenhum")
-        return r.previstas > faltou ? parcial(r.previstas - faltou, r.previstas) : ["Sem Resposta", "sem"];
+        return r.previstas > faltou ? parcial(r.previstas - faltou, r.previstas) : ["Sem Resposta", "nao"];
       return base;
     }
     if (chave === "localizar") {
@@ -242,10 +248,14 @@
       const chave = lugar.dataset.categoriaIcone;
       lugar.innerHTML = categoriasEstudio.icone(chave === "outras" ? "certidoes" : chave);
     }
+    for (const lugar of el.querySelectorAll("[data-selo]")) {
+      const { selo } = lugar.dataset, corte = selo.indexOf("|");
+      if (lugar.desenho !== selo) lugar.innerHTML = selo && seloValor(selo.slice(0, corte), selo.slice(corte + 1));
+      lugar.desenho = selo;
+    }
     for (const lugar of el.querySelectorAll("[data-tom]:not(.odCatValor)")) {
       const cor = cores[lugar.dataset.tom] || "cz";
       lugar.style.color = "var(--rp-" + cor + ")";
-      if (lugar.matches(".rpSelo")) lugar.style.backgroundColor = `var(--rp-${cor}-fundo)`;
     }
   }
 
@@ -284,7 +294,7 @@
   const itensMolde = lista => `<ul class="rpLista"><sc-for list="{{${lista}}}" as="i"><li data-chave="{{i.id}}">
     <button type="button" class="rpItem" data-indice="{{i.indice}}" disabled="{{i.parado}}">
       <span class="rpTexto"><b>{{i.titulo}}</b><span class="apoio">{{i.apoio}}</span></span>
-      <sc-if value="{{i.selo}}"><span class="rpSelo" data-tom="alerta">{{i.selo}}</span></sc-if></button></li></sc-for></ul>`;
+      <sc-if value="{{i.selo}}"><span class="rpSelo" data-selo="at|{{i.selo}}" data-manter></span></sc-if></button></li></sc-for></ul>`;
   class PessoaResultado extends EstudioTela.Resultado {
     // Lido só ao montar: a linha comum vem de estudio-familias.js, carregado depois deste arquivo.
     static get molde() {
@@ -293,7 +303,7 @@
       <div class="odCatLista rpCategorias"><sc-for list="{{categorias}}" as="c">${categoriasEstudio.linha({ chave: "{{c.chave}}", nome: "{{c.titulo}}",
         aberta: "{{c.aberta}}", atributos: 'data-aberta="{{c.aberta}}" data-chave="{{c.chave}}" data-novo="{{c.nova}}" data-cascata',
         desenho: '<span class="rpCatIcone" data-categoria-icone="{{c.chave}}" data-manter></span>',
-        resumo: `<span class="odCatValor" data-tom="{{c.tom}}" title="{{c.explica}}"><sc-if value="{{c.espera}}"><span class="es-barra rpEspera"></span></sc-if>{{c.valor}}</span>`,
+        resumo: `<span class="odCatValor" data-tom="{{c.tom}}" title="{{c.explica}}"><sc-if value="{{c.espera}}"><span class="es-barra rpEspera"></span></sc-if>${vagaSelo("c.selo")}</span>`,
         corpo: `<div class="rpDentro">
           <sc-if value="{{c.completo}}"><p class="rpCompleto">{{c.completo}}</p></sc-if>
           <sc-if value="{{c.estados}}">${EstudioTela.mapaBens.molde.replace("{{estados}}", "{{c.estados}}")}</sc-if>
@@ -305,7 +315,7 @@
             <button type="button" class="rpFonte" data-fonte="{{f.chave}}">
               <span class="rpLogo" data-logo="{{f.logo}}" data-manter></span>
               <span class="rpTexto"><b>{{f.nome}}</b><sc-if value="{{f.abaixo}}"><span class="apoio">{{f.abaixo}}</span></sc-if></span>
-              ${respostaMolde("f.r")}
+              ${vagaSelo("f.selo")}
             </button></li></sc-for></ul>
           <sc-if value="{{c.verFontes}}"><button type="button" class="rpTodos" data-fontes-de="{{c.chave}}">{{c.verFontes}}<span data-icone="baixo" aria-hidden="true"></span></button></sc-if>
         </div>` })}</sc-for></div>
@@ -351,7 +361,7 @@
 
   class FolhaFonte extends EstudioTela.Resultado {
     static molde = `<header class="rpFolhaTopo"><span class="rpLogo maior" data-logo="{{f.logo}}"></span>
-        <div class="rpTexto"><b>{{f.orgao}}</b><span class="rpResposta">${respostaMolde("r")}</span></div></header>
+        <div class="rpTexto"><b>{{f.orgao}}</b><span class="rpResposta">${vagaSelo("selo")}</span></div></header>
       <sc-if value="{{f.frase}}"><p>{{f.frase}}</p></sc-if>
       <sc-if value="{{campos.length}}"><dl class="rpCampos"><sc-for list="{{campos}}" as="c"><div>
         <dt><span data-icone="{{c.icone}}" aria-hidden="true"></span>{{c.rotulo}}</dt><dd>{{c.valor}}</dd>
@@ -549,12 +559,12 @@
           const artigo = /^(Empresa|Dívida)/.test(um || "") ? "a" : "o";
           const todas = estado.todas.has(p.chave + chave), ordenadas = [...fontes].sort((a, b) => pesoFonte(a) - pesoFonte(b));
           const milhao = chave === "dividas" && p.dividas?.centavos >= 1e8;
-          return { chave, titulo: chave === "outras" ? "Outras Consultas" : categoriasEstudio.titulo(chave), aberta: abertas.has(chave), valor, tom, explica, espera,
+          return { chave, titulo: chave === "outras" ? "Outras Consultas" : categoriasEstudio.titulo(chave), aberta: abertas.has(chave), selo: valor && (tom || "achou") + "|" + valor, tom: tom || "achou", explica, espera,
             nova: fontes.some(f => novas.has(f.chave)) ? "sim" : undefined, principais, completo: milhao ? "Total de " + reais(p.dividas.centavos) : "",
             estados: chave === "bens" ? mapaDos(itens) : null, mais: resto > 0 ? "Mais " + plural(resto, um, muitos) : "",
             verTodos: ver ? itens.length === 1 ? `Ver ${artigo} ${um}` : `Ver ${artigo}s ${plural(itens.length, um, muitos)}` : "",
             verFontes: fontes.length > FONTES_A_VISTA && !todas ? "Ver as " + plural(fontes.length, "Fonte", "Fontes") : "",
-            fontes: (todas ? ordenadas : ordenadas.slice(0, FONTES_A_VISTA)).map(f => ({ ...f, r: EstudioTela.estadoFonte(f.estado),
+            fontes: (todas ? ordenadas : ordenadas.slice(0, FONTES_A_VISTA)).map(f => ({ ...f, selo: seloDaFonte(f.estado),
               abaixo: f.estado === "Em Andamento" ? "Te avisamos quando chegar" : f.validade ? "Válida até " + f.validade
                 : f.fato && f.fato !== f.estado && !["Não Encontrado", "Sem Resposta"].includes(f.fato) ? f.fato : f.orgao,
               nova: novas.has(f.chave) ? "sim" : undefined })) };
@@ -808,7 +818,7 @@
         achado?.quando && { icone: "clock", rotulo: "Quando", valor: dia(achado.quando) },
         fonte.data && { icone: "clock", rotulo: "Consultado em", valor: dia(fonte.data) },
         ...(fonte.linhas || []).map(l => ({ icone: simbolos[l.icone] || "doc", rotulo: l.rotulo, valor: l.valor }))].filter(Boolean);
-      const tela = EstudioTela.montar("resultado:fonte", { f: fonte, r: EstudioTela.estadoFonte(fonte.estado), campos,
+      const tela = EstudioTela.montar("resultado:fonte", { f: fonte, selo: seloDaFonte(fonte.estado), campos,
         itens: Array.isArray(fonte.itens) ? fonte.itens : [] }, EstudioTela.Resultado);
       const acoes = elemento("div", "rp rpAcoesFolha");
       const caminho = caminhoPdf(fonte.comprovante_url);
