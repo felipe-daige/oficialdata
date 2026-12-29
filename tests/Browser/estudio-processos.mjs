@@ -646,7 +646,7 @@ try {
         route.fulfill({ contentType: "text/html", body: template.replace(/{!!.*?!!}/, JSON.stringify(empty)) }),
     );
     await page.goto("http://localhost" + path + "?vazio#alertas");
-    assert.equal(await page.innerText("#sourceList h2"), "Nenhuma OAB cadastrada");
+    assert.equal(await page.innerText("#sourceList .odVazio > b"), "Nenhuma OAB Cadastrada");
     await click('[data-focus="sources-people"]');
     assert.equal(await page.innerText('.sourceActions a.odBotao.principal[href="/app/vigilancia"]'), "Adicionar parte");
     await click('[data-focus="sources-oab"]');
