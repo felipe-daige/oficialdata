@@ -1,0 +1,9 @@
+# Teto de TODOS os testes desta máquina (navegadores e contêineres Pest). Criado em 28/12/2026 depois da
+# queda por falta de memória. Teste que passar do teto morre sozinho; produção, robôs e swap não sentem.
+[Unit]
+Description=Testes das worktrees: memoria limitada e sem swap
+
+[Slice]
+MemoryMax=4G
+MemorySwapMax=0
+IOWeight=30
