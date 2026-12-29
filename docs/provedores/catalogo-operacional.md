@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-24
+atualizado: 2026-12-28
 owner: OficialData
 tags: [provedor, catalogo, inventario]
 ---
@@ -39,6 +39,7 @@ comprovada; disponíveis no sistema e na API às contas elegíveis. A declaraç�
 | `cgu_cnc_agente_publico` | [cgu](cgu/catalogo-operacional.md) | `infosimples` | PF |
 | `cnep` | [cgu](cgu/catalogo-operacional.md) | `portal_transparencia` | PF, PJ |
 | `leniencia` | [cgu](cgu/catalogo-operacional.md) | `portal_transparencia` | PJ |
+| `pep_cgu` | [cgu](cgu/catalogo-operacional.md) | `listas_publicas` | PF (fechada ao público) |
 | `certidao_trf` | [cjf](cjf/catalogo-operacional.md) | `infosimples` | PF, PJ |
 | `certidao_trf_criminal` | [cjf](cjf/catalogo-operacional.md) | `infosimples` | PF, PJ |
 | `certidao_trf_criminal_direta` | [cjf](cjf/catalogo-operacional.md) | `rpa_cjf` | fora da vitrine |
@@ -96,6 +97,8 @@ comprovada; disponíveis no sistema e na API às contas elegíveis. A declaraç�
 | `registradores_cadeia_dominial` | [onr](onr/cadeia-dominial.md) | `rpa_ridigital_certidao` | PF, PJ; sob orçamento, BETA, no ar 24/11/2026 |
 | `registradores_matricula` | [onr](onr/catalogo-operacional.md) | `infosimples` | PF, PJ |
 | `onu_sancoes` | [onu](onu/catalogo-operacional.md) | `listas_publicas` (base própria desde 14/12/2026; `infosimples` por `.env`) | PF, PJ |
+| `ue_sancoes` | [ue](ue/catalogo-operacional.md) | `listas_publicas` | PF, PJ (fechada ao público) |
+| `uk_sancoes` | [reino-unido](reino-unido/catalogo-operacional.md) | `listas_publicas` | PF, PJ (fechada ao público) |
 | `pge_sp_cndt` | [pge-sp](pge-sp/catalogo-operacional.md) | `infosimples` | PF, PJ |
 | `pge_sp_divida_ativa` | [pge-sp](pge-sp/catalogo-operacional.md) | `pge_sp` | PF, PJ |
 | `pgfn_devedores` | [pgfn](pgfn/catalogo-operacional.md) | `pgfn_dados_abertos` | PF, PJ |

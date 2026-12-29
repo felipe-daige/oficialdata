@@ -6,7 +6,10 @@ use App\Services\ListasPublicas\Importadores\ImportadorIcij;
 use App\Services\ListasPublicas\Importadores\ImportadorLista;
 use App\Services\ListasPublicas\Importadores\ImportadorOfac;
 use App\Services\ListasPublicas\Importadores\ImportadorOnu;
+use App\Services\ListasPublicas\Importadores\ImportadorPep;
 use App\Services\ListasPublicas\Importadores\ImportadorTrabalhoEscravo;
+use App\Services\ListasPublicas\Importadores\ImportadorUe;
+use App\Services\ListasPublicas\Importadores\ImportadorUk;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -27,6 +30,9 @@ class SincronizacaoListasPublicas
         'onu' => ImportadorOnu::class,
         'icij' => ImportadorIcij::class,
         'mte_escravo' => ImportadorTrabalhoEscravo::class,
+        'pep' => ImportadorPep::class,
+        'ue' => ImportadorUe::class,
+        'uk' => ImportadorUk::class,
     ];
 
     private const LOTE = 1000;
@@ -71,12 +77,23 @@ class SincronizacaoListasPublicas
             $this->db()->table('lista_publica_carga')->where('id', $carga)->update(['tabela' => $tabela]);
 
             try {
+                // A PEP recua de mês quando a origem recusa o atual: mês antigo não substitui o publicado.
+                if ($lista === 'pep' && ! $forcar && $anterior !== null && $versao < $anterior->versao) {
+                    throw new RuntimeException("A lista {$lista} veio na versão {$versao}, mais antiga que a publicada ({$anterior->versao}). Para trocar assim mesmo, use --forcar.");
+                }
+
                 $this->criarTabela($tabela);
                 $log("importando {$lista} em {$tabela}");
                 $linhas = $this->importar($importador, $baixado['arquivos'], $tabela);
 
                 if ($linhas === 0) {
                     throw new RuntimeException("A lista {$lista} não rendeu nenhuma linha: origem vazia ou formato novo?");
+                }
+
+                // Arquivo truncado rende pouca linha sem dar erro: publicar apagaria o resto.
+                $minimo = (int) config("listas_publicas.minimos.{$lista}", 1);
+                if ($linhas < $minimo) {
+                    throw new RuntimeException("A lista {$lista} rendeu {$linhas} linhas, abaixo do mínimo de {$minimo}: arquivo truncado?");
                 }
 
                 $log("indexando {$linhas} linhas");

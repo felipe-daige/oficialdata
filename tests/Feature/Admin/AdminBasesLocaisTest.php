@@ -188,3 +188,55 @@ it('lista pública publicada aparece com a data da versão e o tamanho em MB', f
         ->assertSee('MB')
         ->assertSee('Lista suja do trabalho escravo (MTE)');
 });
+
+it('PEP, União Europeia e Reino Unido têm horário na mesma agenda do scheduler', function (string $lista, string $cron) {
+    expect(AgendaCargas::cron('lista_'.$lista))->toBe($cron);
+
+    $eventos = array_values(array_filter(
+        app(\Illuminate\Console\Scheduling\Schedule::class)->events(),
+        fn ($e) => preg_match('/listas:sync \'?'.$lista.'\'?( |$)/', $e->command ?? '') === 1,
+    ));
+
+    expect($eventos)->toHaveCount(1)
+        ->and($eventos[0]->expression)->toBe($cron);
+})->with([
+    'UE' => ['ue', '50 6 * * *'],
+    'Reino Unido' => ['uk', '0 7 * * *'],
+    'PEP, às segundas' => ['pep', '10 7 * * 1'],
+]);
+
+it('PEP, União Europeia e Reino Unido aparecem no painel com nome e origem, e aceitam pedido', function () {
+    $db = DB::connection('rfb');
+    $db->statement('create table lista_pep_c9 (x int)');
+    $db->statement('create view lista_pep as select * from lista_pep_c9');
+    $db->table('lista_publica_carga')->insert([
+        'lista' => 'pep', 'tabela' => 'lista_pep_c9', 'versao' => '2026-10', 'hash' => str_repeat('b', 64),
+        'iniciada_em' => now()->subMinutes(3), 'terminada_em' => now()->subMinutes(2), 'bytes' => 2500000, 'linhas' => 133773,
+    ]);
+
+    $this->actingAs($this->admin)->get(route('app.admin.sistema'))
+        ->assertOk()
+        ->assertSee('Pessoas expostas politicamente (CGU)')
+        ->assertSee('Portal da Transparência')
+        ->assertSee('10/2026')
+        ->assertSee('133.773')
+        ->assertSee('Sanções União Europeia')
+        ->assertSee('Comissão Europeia')
+        ->assertSee('Sanções Reino Unido')
+        ->assertSee('governo britânico');
+
+    foreach (['pep', 'ue', 'uk'] as $lista) {
+        Cache::forget("bases-locais:pedido:lista_{$lista}");
+        $this->actingAs($this->admin)->post("/app/admin/bases-locais/lista_{$lista}/atualizar")
+            ->assertRedirect()->assertSessionHas('sucesso');
+    }
+
+    $chamadas = [];
+    app(PedidosCarga::class)->atender(function (string $comando, array $opcoes) use (&$chamadas) {
+        $chamadas[] = [$comando, $opcoes['lista']];
+
+        return [0, 'ok'];
+    });
+
+    expect($chamadas)->toContain(['listas:sync', ['pep']], ['listas:sync', ['ue']], ['listas:sync', ['uk']]);
+});
