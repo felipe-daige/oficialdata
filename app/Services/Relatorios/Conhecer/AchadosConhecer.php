@@ -90,7 +90,7 @@ class AchadosConhecer
                 'cobrada' => $cobranca ? 'Está Sendo Cobrada' : 'Está Sendo Processada',
                 'autora' => $cobranca ? 'Está Cobrando' : 'Está Processando',
                 default => 'Processo Encontrado',
-            }, implode(', ', array_filter([self::texto($r['classe'] ?? null), $valor, NomeFonte::de($p['fonte'])])),
+            }, implode(', ', array_filter([self::texto($r['classe'] ?? null), $valor, NomeFonte::curto($p['fonte'])])),
                 $p['lado'] === 'cobrada' || $p['falencia'] ? 'alerta' : 'neutro', [
                     'Número' => $p['numero'],
                     'Valor' => $valor,
@@ -102,7 +102,7 @@ class AchadosConhecer
                     'Juiz' => $r['juiz'] ?? $r['relator'] ?? null,
                     'Partes' => $r['partes'] ?? $r['parte_consultada'] ?? null,
                     'Última Movimentação' => is_array($movimento) ? array_filter($movimento, 'is_scalar') : $movimento,
-                ], [$p['fonte'], ...($p['falencia'] ? ['falencia'] : [])]);
+                ], [$p['fonte'], ...($p['falencia'] ? ['falencia'] : [])]) + ['lado' => $p['lado']];
         }, $processos);
     }
 
@@ -167,7 +167,7 @@ class AchadosConhecer
     {
         $texto = fn (string ...$campos) => array_reduce($campos, fn (?string $v, string $c) => $v ?? self::texto($d[$c] ?? null));
         $versao = TextoComprovante::data($versao) ?? $versao;
-        $fonte = NomeFonte::de(self::LISTAS[$lista]);
+        $fonte = NomeFonte::curto(self::LISTAS[$lista]);
 
         if ($lista === 'pep') {
             return $this->achado($chave, 'nome', 'Possível Cargo Público', implode(', ', array_filter([$pesquisado, $texto('funcao'), $texto('orgao')])), 'neutro', [

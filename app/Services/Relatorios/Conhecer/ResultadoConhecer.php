@@ -188,7 +188,7 @@ class ResultadoConhecer
             // Nada achado em parte da lista não é nada consta.
             $situacao = $incompleta && $situacao === LeitorResultados::NEGATIVA ? LeitorResultados::INDETERMINADA : $situacao;
 
-            $linhas[$chave] = ['chave' => $chave, 'rotulo' => $chave === 'cadastro' ? 'Cadastro na Receita Federal' : NomeFonte::de($chave), 'grupo' => $grupo,
+            $linhas[$chave] = ['chave' => $chave, 'rotulo' => NomeFonte::curto($chave), 'grupo' => $grupo,
                 'parte' => $this->composicao->parteDe($chave), 'situacao' => $situacao, 'confirmado' => RespostaConhecer::confirmado($chave, $bloco),
                 'bloco' => $chave === 'cadastro' ? [] : $bloco, 'motivo' => $motivo ?? $parcial['texto'] ?? null, 'parcial' => $incompleta ? $parcial : null];
         }

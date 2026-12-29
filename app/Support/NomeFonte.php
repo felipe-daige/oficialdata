@@ -29,6 +29,37 @@ final class NomeFonte
         'cetesb', 'jucesp', 'cadin', 'ceat', 'ceis', 'cnep', 'cepim', 'ceaf', 'iptu', 'im', 'ie',
     ];
 
+    /** Nome curto, para frase e lista apertada. O que não está aqui e não é tribunal usa o rótulo inteiro. */
+    private const CURTOS = [
+        'cadastro' => 'Receita Federal', 'cadastro_pf' => 'Receita Federal', 'participacao_societaria' => 'Participação em Empresas',
+        'pgfn_devedores' => 'Dívida Ativa da União', 'cadin_nacional' => 'CADIN Nacional', 'cndt' => 'Débitos Trabalhistas',
+        'ceis' => 'Empresas Inidôneas (CEIS)', 'cnep' => 'Empresas Punidas (CNEP)', 'cepim' => 'Entidades (CEPIM)',
+        'ceaf' => 'Expulsos (CEAF)', 'leniencia' => 'Acordos de Leniência', 'improbidade' => 'Improbidade (CNJ)',
+        'tcu_cnp' => 'Processos no TCU', 'tcu_cni_inidoneo' => 'Inidôneos no TCU', 'tcu_cni_inabilitado' => 'Inabilitados no TCU',
+        'tcu_contas_irregulares' => 'Contas Julgadas (TCU)', 'sit_trabalho_escravo' => 'Trabalho Escravo',
+        'ofac_sancoes' => 'Lista dos Estados Unidos', 'onu_sancoes' => 'Nações Unidas', 'ue_sancoes' => 'União Europeia', 'uk_sancoes' => 'Reino Unido',
+        'icij_offshore_leaks' => 'Offshore Leaks', 'pep_cgu' => 'Cargos Públicos (CGU)',
+        'credito_score_pf' => 'Score de Crédito', 'credito_score_pj' => 'Score de Crédito', 'renda_presumida' => 'Renda Presumida',
+    ];
+
+    /** Tribunais com mais de um sistema no mesmo grau: sem o sistema, duas fontes teriam o mesmo nome. */
+    private const DOIS_SISTEMAS = ['tjac', 'tjba', 'tjms'];
+
+    public static function curto(?string $chave): string
+    {
+        $chave = trim((string) $chave);
+        if (isset(self::CURTOS[$chave])) {
+            return self::CURTOS[$chave];
+        }
+        if (preg_match('/^(?:pdpj_processos_)?(tj[a-z]{2,3}|trf\d)(?:_(esaj|saj|pje|eproc|projudi))?.*?(?:_(primeiro|segundo)_grau|_g([12]))?$/', $chave, $m) !== 1 || str_starts_with($chave, 'certidao')) {
+            return self::de($chave);
+        }
+        $grau = ['primeiro' => ', 1º Grau', 'segundo' => ', 2º Grau', '1' => ', 1º Grau', '2' => ', 2º Grau'][($m[3] ?? '') ?: ($m[4] ?? '')] ?? '';
+        $sistema = in_array($m[1], self::DOIS_SISTEMAS, true) ? ['esaj' => ', e-SAJ', 'saj' => ', SAJ', 'pje' => ', PJe', 'eproc' => ', eproc', 'projudi' => ', Projudi'][$m[2] ?? ''] ?? '' : '';
+
+        return (str_starts_with($m[1], 'trf') ? 'Justiça Federal' : mb_strtoupper($m[1])).$grau.$sistema;
+    }
+
     /** Rótulo do config; na ausência, a chave humanizada — nunca a chave crua. */
     public static function de(?string $chave): string
     {

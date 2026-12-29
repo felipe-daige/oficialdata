@@ -659,5 +659,13 @@ Código: `RelatorioNoHistorico`, `AgrupadorRelatorios`; testes `RelatorioAgrupad
 - **Crédito pedido e score sem resposta:** `CoberturaRelatorio::compensar` devolve o que foi pago por ele,
   depois do desconto do plano, menos o que a cobertura já devolveu pelo bloco, em `estornos_parciais.credito`.
   O valor do crédito fica em `composicao.preco.credito`; pedido sem ele usa o preço da config.
-- **Falta:** o PDF próprio (hoje sai no molde do R1) e as telas. Com o portão fechado nenhum pedido nasce.
+- **PDF** (`Conhecer\PdfConhecer`, view `reports/relatorio/conhecer`, motor `Pdf\Documento`): página 1 com a resposta,
+  a figura e as 6 perguntas; 2 com situação, quem manda, listas e nome a confirmar; 3 com processos, fontes com a
+  página da prova e a decisão; depois o detalhe (até 10 processos, dizendo quantos ficaram de fora) e a relação de
+  nomes que não coube, só quando existem. No fim, uma folha Registro da Busca por lista (nomes, arquivo, versão, hora
+  e endereço) e os originais. Fonte sem arquivo diz "Sem Comprovante". Nome curto de fonte: `NomeFonte::curto`.
+- **Figura:** `public/images/relatorios/{empresa,pessoa}/<parte>-<tom>.png`, montada por `DesenhoConhecer` numa imagem só.
+- **Valor devolvido:** o acerto vem depois de o pedido ficar pronto; aí o mesmo arquivo é refeito para dizer quanto
+  voltou. Pedido isento nunca diz que voltou.
+- **Falta:** as telas. Com o portão fechado nenhum pedido nasce.
 
