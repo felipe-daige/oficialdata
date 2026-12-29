@@ -25,8 +25,6 @@ window.estudioCasos = function ({
     const lotes = new Map();
     const novidades = new Map();
     const previas = new Map();
-    // A folha da Ficha só aparece nesta lista. O Quadro usa o ícone de rede do Estúdio.
-    const folha = { ficha: "M6 3h9l4 4v14H6zM9 11h7M9 15h5M14 3v4h4" };
     const pontoNovo = '<span class="casoNovo" role="img" aria-label="Com novidade"></span>';
 
     function tipoAvatar(caso) {
@@ -218,7 +216,7 @@ window.estudioCasos = function ({
         return `<tr class="casoPrevia" id="previaCaso${id}" data-previa="${id}"><td colspan="${colunas.length}"><div>
             ${acao}${rastro ? `<div class="casoRastro"><span>Últimos no Rastro</span><ul>${rastro}</ul></div>` : ""}
             <div class="casoDestinos"><a class="casoVerResumo odBotao principal" href="#resumo/${id}" aria-label="Abrir Resumo de ${nome}">${icon("report")}Abrir Resumo</a>
-                ${ficha}${icon("ficha", folha)}Ver Ficha</a>
+                ${ficha}${icon("ficha")}Ver Ficha</a>
                 <a class="casoQuadro odBotao" href="#caso/${id}" aria-label="Ver Quadro de ${nome}">${icon("rede")}Ver Quadro</a></div>
             </div></td></tr>`;
     }

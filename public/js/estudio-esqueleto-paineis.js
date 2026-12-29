@@ -185,16 +185,7 @@
 
     // O Início de Processos, na mesma marcação de estudio-processos.js. Datas da
     // semana vêm do calendário de São Paulo, e os dados da carteira viram barras.
-    const tracosProcessos = {
-        next: "M4 12h16m-7-7 7 7-7 7",
-        outward: "M6 18 18 6M7 6h11v11",
-        timeline: "M6 8v8M9 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM9 19a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM13 5h8M13 19h8M13 12h5",
-        panelView: "M3 4h18v16H3zM14 4v16",
-        inbox: "M3 13l3-9h12l3 9v7H3zM3 13h5l2 3h4l2-3h5",
-        agenda: "M3 5h18v16H3ZM7 3v4m10-4v4M3 10h18M7 14h1m3 0h1m3 0h1m-9 3h1m3 0h1",
-        map: "M10 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm11 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM10 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM10 7l5 4m-5 6 5-4",
-    };
-    const svg = nome => iconeEstudio(nome, tracosProcessos);
+    const svg = nome => iconeEstudio(nome);
     const botao = (texto, classe = "odBotao", simbolo = "") => `<button type="button" class="${classe}">${simbolo ? svg(simbolo) : ""}${texto}</button>`;
     function linhasDe(total, ultima) {
         const linhas = Math.max(1, total || 1);

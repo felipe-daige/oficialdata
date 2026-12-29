@@ -355,7 +355,7 @@
   const dinheiro = valor => Number.isFinite(valor) ? formatarReais(valor) : "";
   const mesmaFonte = (f, chave) => f.chave === chave || f.executada === chave;
   const marca = chave => `<span class="marcaFonte" data-orgao="{{${chave}}}" aria-hidden="true">${icon("registro")}</span>`;
-  const carro = icon("car", { car: "M3 17V9l3-5h12l3 5v8zM3 10h18M6 14h2m8 0h2M5 17v3m14-3v3" });
+  const carro = icon("car");
   const dado = (rotulo, chave, icone) => campo(`${icone === "car" ? carro : icon(icone)}${rotulo}`, chave);
   const semResultados = `<sc-if value="{{vazias.length}}">
     <section class="cartaoResultado semResultados">
@@ -937,8 +937,8 @@
     }
   }
 
-  const alertaOnus = icon("alerta", { alerta: "M10.3 4a2 2 0 0 1 3.4 0L22 18a2 2 0 0 1-1.7 3H3.7A2 2 0 0 1 2 18ZM12 9v4m0 4h.01" });
-  const numeroRegistro = icon("numero", { numero: "M5 9h15M4 15h15M10 3 7 21M17 3l-3 18" });
+  const alertaOnus = icon("atencao");
+  const numeroRegistro = icon("numero");
   const lendoMatricula = `<section class="lendoMatricula">
       <div class="cenaLeitura" aria-hidden="true">
         <div class="papelLeitura"><strong>MATRÍCULA {{matricula}}</strong>
@@ -1099,7 +1099,7 @@
     }
   }
 
-  const folhaRural = icon("folha", { folha: "M3 21 14 10M5 18C-1 3 16 8 21 3c1 11-1 20-16 15Z" });
+  const folhaRural = icon("folha");
 
   // Projeção local com a mesma escala nos dois eixos. Os anéis internos ficam
   // vazados (evenodd), inclusive quando o CAR traz mais de um polígono.
@@ -1228,7 +1228,7 @@
     }
   }
 
-  const iconeScore = icon("score", { score: "M3 18a10 10 0 1 1 18 0M12 14l5-6m-4 6a1 1 0 1 1-2 0 1 1 0 0 1 2 0" });
+  const iconeScore = icon("score");
   const mostrador = `<svg class="mostrador {{estadoScore}}" viewBox="0 0 260 150" aria-hidden="true">
     <path d="M30 132A100 100 0 0 1 80 45.4"/>
     <path d="M80 45.4A100 100 0 0 1 180 45.4"/>
@@ -1246,7 +1246,7 @@
     <article class="situacaoCredito {{s.tom}}">
       <span class="marcaFonte" data-orgao="{{s.fonte}}">
         <sc-if value="{{s.cpf}}">${icon("identidade")}</sc-if>
-        <sc-if value="{{s.obito}}">${icon("pulso", { pulso: "M2 12h5l3-8 4 16 3-8h5" })}</sc-if>
+        <sc-if value="{{s.obito}}">${icon("pulso")}</sc-if>
       </span>
       <div><h4>{{s.rotulo}}</h4>
         <sc-if value="{{s.data}}"><span class="seloData">${icon("calendar")}{{s.data}}</span></sc-if>

@@ -41,7 +41,6 @@
         ? window.seloCota(source.cota, { curto: compact })
         : esc(source.preco_label || fallback);
     const icon = window.iconeEstudio;
-    const paths = icon.paths;
     // Pares do tema autenticado (resources/css/dark-theme.css) no Estúdio independente.
     const badgeColors = {
         blue: ["#eff6ff", "#1d4ed8", "#14243b", "#93c5fd"],
@@ -397,7 +396,7 @@
               }[item.alvo_tipo] || "Outro";
     const workspace = window.estudioAcervo({
         api, esc, fmt, src, goals, category, compactDocument, normalizeText,
-        start, toast, icon, paths, setHeader, invalidar: invalidate,
+        start, toast, icon, setHeader, invalidar: invalidate,
     });
     function contactActions(value, edge = null, status = null) {
         const action = (code, text, glyph) => {

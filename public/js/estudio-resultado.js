@@ -8,12 +8,6 @@
   // Os ícones das linhas do PDF (ResultadoFonte) no traço do Estúdio.
   const simbolos = { lista: "list", dinheiro: "wallet", relogio: "clock", balanca: "processo", pasta: "folder", casa: "home",
     mapa: "pin", alfinete: "pin", certificado: "certificate", pessoas: "users", historico: "renovar", recibo: "doc", predio: "predio" };
-  const extras = {
-    predio: "M4 21V3h10v18M14 9h6v12M2 21h20M8 7h2M8 11h2M8 15h2",
-    info: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 8v5m0 3.5h.01",
-    limpo: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0m-12.5 0 2.5 2.5 4.5-5",
-    baixo: "m6 9 6 6 6-6",
-  };
   const palavras = s => String(s || "").trim().split(/\s+/).filter(Boolean);
   const normalizar = s => String(s ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
   const dia = s => /^\d{4}-\d{2}-\d{2}/.test(s || "") ? s.slice(0, 10).split("-").reverse().join("/") : s || "";
@@ -241,7 +235,7 @@
   function decorar(el) {
     for (const lugar of el.querySelectorAll("[data-icone]")) {
       const nome = lugar.dataset.icone;
-      if (!lugar.firstElementChild || lugar.desenho !== nome) lugar.innerHTML = window.iconeEstudio(nome, extras);
+      if (!lugar.firstElementChild || lugar.desenho !== nome) lugar.innerHTML = window.iconeEstudio(nome);
       lugar.desenho = nome;
     }
     for (const lugar of el.querySelectorAll(".rpLogo")) {

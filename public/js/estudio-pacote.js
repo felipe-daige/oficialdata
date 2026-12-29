@@ -342,12 +342,8 @@ window.estudioPacote = function ({ resumo, lerStatus, lerDetalhe }) {
   </article>`;
 
   function colocarIcones(el) {
-    const simbolos = {
-      atencao: "M10.3 3.9a2 2 0 0 1 3.4 0l8 14.1a2 2 0 0 1-1.7 3H4a2 2 0 0 1-1.7-3ZM12 9v4m0 4h.01",
-      predio: "M4 21V3h10v18M14 9h6v12M2 21h20M8 7h2M8 11h2M8 15h2",
-    };
     for (const lugar of el.querySelectorAll("[data-icone]")) {
-      lugar.innerHTML = window.iconeEstudio(lugar.dataset.icone, simbolos);
+      lugar.innerHTML = window.iconeEstudio(lugar.dataset.icone);
     }
   }
 

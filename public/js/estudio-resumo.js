@@ -14,39 +14,7 @@ window.estudioAbasCaso = function (id, atual) {
 };
 
 window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consultas }) {
-    const P = {
-        alfinete: "M20 10c0 5-8 12-8 12s-8-7-8-12a8 8 0 0 1 16 0Z M12 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z",
-        casa: "M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z",
-        cadeado: "M5 11h14v10H5Z M8 11V7a4 4 0 0 1 8 0v4",
-        dinheiro: "M2 6h20v12H2Z M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z M6 12h.01 M18 12h.01",
-        documento: "M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z M14 3v6h6 M8 13h8 M8 17h5",
-        balanca: "M12 3v18 M7 21h10 M4 7h16 M7 7l-3 7a3 3 0 0 0 6 0Z M17 7l-3 7a3 3 0 0 0 6 0Z",
-        pessoas: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z M22 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75",
-        porcento: "M19 5L5 19 M7 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z M17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z",
-        certificado: "M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z M14 3v6h6 M9 15l2 2 4-4",
-        mapa: "M3 20h18 M4 20c2-4 4-6 8-6s6 2 8 6 M12 14V9 M12 9c0-3 2-5 5-5 0 3-2 5-5 5Z",
-        carro: "M5 17h14 M3 13l2-6a2 2 0 0 1 2-1h10a2 2 0 0 1 2 1l2 6v4H3Z M7 13h.01 M17 13h.01",
-        banco: "M3 21h18 M5 21V10 M19 21V10 M9 21V10 M15 21V10 M2 10l10-6 10 6Z",
-        predio: "M3 21h18M5 21V3h10v18m0-12h4v12M8 7h1m2 0h1M8 11h1m2 0h1M8 15h1m2 0h1",
-        chave: "M14 10a5 5 0 1 0-4 4.9V22h3v-2h2v-3h-2v-2.1A5 5 0 0 0 14 10Z M9 9h.01",
-        cartao: "M2 5h20v14H2Z M2 10h20 M6 15h4",
-        relogio: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z M12 6v6l4 2",
-        alerta: "M12 3 2 21h20Z M12 10v5 M12 18h.01",
-        escudo: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z",
-        carteira: "M19 7V5a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3v3a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2V6",
-        busca: "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16Z M21 21l-4.3-4.3",
-        bandeira: "M4 22V4 M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1",
-        pasta: "M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9l-.8-1.2A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z",
-        link: "M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7 M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7",
-        lapis: "M12 20h9 M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z",
-        alvo: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z M12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12Z M12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z",
-        lampada: "M9 18h6 M10 22h4 M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2Z",
-        calendario: "M3 4h18v18H3Z M16 2v4 M8 2v4 M3 10h18",
-        ampulheta: "M5 22h14 M5 2h14 M17 22v-4.2a2 2 0 0 0-.6-1.4L12 12l-4.4 4.4a2 2 0 0 0-.6 1.4V22 M7 2v4.2a2 2 0 0 0 .6 1.4L12 12l4.4-4.4a2 2 0 0 0 .6-1.4V2",
-        seta: "M9 18l6-6-6-6",
-        mais: "M12 5v14 M5 12h14",
-    };
-    const ico = (nome) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${P[nome] || P.documento}"/></svg>`;
+    const ico = nome => window.iconeEstudio(nome === "alerta" ? "atencao" : nome);
     const MOTIVOS = {
         "Cobrança de Dívida": ["carteira", "as perguntas da cobrança, sempre sobre o devedor"],
         "Localizar Parte de Processo": ["alfinete", "as perguntas para achar a parte"],
