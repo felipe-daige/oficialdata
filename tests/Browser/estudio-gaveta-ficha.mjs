@@ -104,6 +104,8 @@ async function cenario(width) {
             leituras.push("perfil");
             return json(perfil(p));
         }
+        if (pathname === base + "/consultas") return json({ itens: dados.catalogoFicha, minimo: 10 });
+        if (pathname === base + "/consultas/fichas") return json({ pessoas: dados.lista.pessoas.map((p, i) => ({ ...p, historico: i ? [] : dados.jaTem.dados.historico })), paginas: 1 });
         if (pathname === base + "/catalogo/" + p.id)
             return json(sim.completo ? dados.catalogo[tipo(p)].filter(f => f.estado === "disponivel") : catalogo(p));
         if (pathname === base + "/consultas/alvos") {
@@ -156,9 +158,9 @@ async function cenario(width) {
     const captura = async (nome, tema) => {
         await page.evaluate(() => document.fonts.ready);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
-        if (await g.count()) assert.equal(await g.evaluate(el =>
+        if (await g.count()) assert.equal(await g.first().evaluate(el =>
             [el, el.querySelector(".corpo"), el.querySelector(".pe")].every(e => e.scrollWidth <= e.clientWidth + 1)
-            && el.getBoundingClientRect().bottom <= innerHeight + 1), true, await g.innerText());
+            && el.getBoundingClientRect().bottom <= innerHeight + 1), true, await g.first().innerText());
         if (process.env.ESTUDIO_CAPTURAS) await page.screenshot({
             path: `${process.env.ESTUDIO_CAPTURAS}/${nome}-${width}x${height}-${tema}.png`, animations: "disabled",
         });
@@ -602,6 +604,49 @@ async function cenario(width) {
         await fechar();
     }
     Object.assign(sim, { atraso: 0, atrasoCotacao: 0 });
+    // Em Consultas, a mesma gaveta do Quadro mostra a ficha sem escolher a pessoa nem sair da tela.
+    for (const tema of temas(["claro", "escuro"])) {
+        await page.goto("http://localhost" + base + "#inicio");
+        await page.evaluate(t => localStorage.setItem("od-estudio-tema", t), tema === "escuro" ? "dark" : "light");
+        await page.goto("http://localhost" + base + "#consultas");
+        await page.reload();
+        // No celular a lista já é uma gaveta, e a ficha abre por cima dela.
+        const celular = width === 390, ficha = page.locator("body > dialog.gaveta[open]");
+        if (celular) await page.click("#target .target");
+        const linha = page.locator((celular ? "#matches" : "#people") + " .record", { hasText: pf.nome });
+        await linha.locator(".verFicha").waitFor();
+        // O resultado anterior e Ver Ficha dividem a mesma linha sem se cobrir, também com nome comprido.
+        for (const texto of [null, "Endereços e Telefones com um nome de fonte bem comprido"]) {
+            const folga = await linha.evaluate((el, texto) => {
+                const peek = el.querySelector(".peek");
+                if (texto) peek.querySelector("span, b").textContent = texto;
+                return el.querySelector(".verFicha").getBoundingClientRect().left - peek.getBoundingClientRect().right;
+            }, texto);
+            assert.ok(folga >= 0, `Ver Ficha cobre o resultado anterior em ${-folga} px`);
+            if (!texto) await captura("11-consultas", tema);
+        }
+        await linha.locator(".verFicha").click();
+        await ficha.locator(".qPersonTopics .qRow").first().waitFor();
+        await ficha.locator(".qOffers .qRow").first().waitFor();
+        assert.equal(await ficha.locator("h2").innerText(), pf.nome);
+        const texto = await ficha.innerText();
+        assert.match(texto, /CPF 529\.982\.247-25\s*42 anos/);
+        assert.match(texto, /Já na Ficha/);
+        assert.doesNotMatch(texto, /Caso|Anotar|Pista/);
+        assert.equal(await ficha.locator(".profileLink").getAttribute("href"), "#perfil/" + pf.id);
+        await captura("12-consultas-ficha", tema);
+        await ficha.locator('.qPersonTopics [data-open="telefones"]').click();
+        await ficha.locator(".qRecord", { hasText: "(11) 90000-0001" }).waitFor();
+        assert.equal(await ficha.locator("[data-register], [data-mark], [data-person]").count(), 0);
+        await ficha.locator('[data-a="back"]').click();
+        await ficha.locator('.qOffers [data-offer]').first().click();
+        await ficha.locator("#direct").waitFor();
+        assert.ok((await ficha.locator(".pessoaEscolhida").innerText()).includes(pf.nome.split(" ")[0]));
+        await ficha.locator('[data-a="close"]').click();
+        await ficha.waitFor({ state: "detached" });
+        assert.equal(page.url(), "http://localhost" + base + "#consultas");
+        assert.equal(await linha.locator(".person").getAttribute("aria-pressed"), "false");
+    }
     assert.equal(pedidos.length, 1);
     assert.deepEqual(erros, []);
     await page.close();

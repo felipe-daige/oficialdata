@@ -343,11 +343,11 @@ try {
             assert.deepEqual(await actions.boundingBox(), before);
             assert.ok(await list.evaluate(el => el.scrollTop > 0));
             await list.evaluate(el => { el.scrollTop = 0; });
-            for (const [height, expected] of [[720, 4], [768, 5], [900, 6], [1080, 8]]) {
+            for (const [height, expected] of [[720, 3], [768, 3], [900, 4], [1080, 6]]) {
                 await page.setViewportSize({ width, height });
                 await page.waitForFunction(count => {
                     const list = document.querySelector("#workspace").shadowRoot.getElementById("people");
-                    const top = list.getBoundingClientRect().top;
+                    const top = list.getBoundingClientRect().top + list.clientTop;
                     const bottom = list.children[count - 1].getBoundingClientRect().bottom;
                     return Math.abs(bottom - top - list.clientHeight) < 1;
                 }, expected, { timeout: 3000 });
