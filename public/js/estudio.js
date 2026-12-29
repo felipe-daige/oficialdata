@@ -752,6 +752,17 @@
             ofertasQuadro: workspace.ofertasQuadro, observarLotes: workspace.observarLotes,
         });
     }
+    document.addEventListener("estudio:ver-ficha", async ({ detail }) => {
+        const { nome, origem } = detail;
+        const espera = window.EstudioGaveta.esperar({ nome: "Ficha", titulo: nome, apoio: "Ficha", origem });
+        try {
+            const quadro = await features("quadro");
+            if (window.EstudioGaveta.vigente(espera)) quadro.abrirFicha(detail);
+        } catch (erro) {
+            window.EstudioGaveta.falhar(espera, erro.message,
+                () => document.dispatchEvent(new CustomEvent("estudio:ver-ficha", { detail })));
+        }
+    });
     async function render(data) {
         if (window.EstudioGaveta.el.querySelector("#create")) window.EstudioGaveta.dispensar();
         let [name, id, objective] = (

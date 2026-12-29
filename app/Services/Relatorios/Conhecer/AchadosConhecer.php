@@ -31,7 +31,9 @@ class AchadosConhecer
         $tons = [];
         foreach ($l['resposta']['motivos'] as $m) {
             // Os motivos vêm do pior para o melhor: o primeiro de cada chave manda.
-            $tons[$m['chave']] ??= $m['tom'];
+            foreach ($m['fontes'] ?? [$m['chave']] as $chave) {
+                $tons[$chave] ??= $m['tom'];
+            }
         }
         $achados = array_merge($this->doCadastro($pedido, $l, $tons, $cadastro), $this->dosProcessos($l['processos']));
 

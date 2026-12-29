@@ -51,13 +51,20 @@ final class NomeFonte
         if (isset(self::CURTOS[$chave])) {
             return self::CURTOS[$chave];
         }
+        if (preg_match('/^(?:ceat_trt_(digital_)?nacional_(trt\d+)|pdpj_processos_(stj|stf|tst|tse|stm))$/', $chave, $m) === 1) {
+            // A certidão física do TRT fala dos processos que ainda não eram eletrônicos.
+            return mb_strtoupper(($m[2] ?? '') ?: $m[3]).(($m[2] ?? '') !== '' && $m[1] === '' ? ', Processos Antigos' : '');
+        }
         if (preg_match('/^(?:pdpj_processos_)?(tj[a-z]{2,3}|trf\d)(?:_(esaj|saj|pje|eproc|projudi))?.*?(?:_(primeiro|segundo)_grau|_g([12]))?$/', $chave, $m) !== 1 || str_starts_with($chave, 'certidao')) {
             return self::de($chave);
         }
         $grau = ['primeiro' => ', 1º Grau', 'segundo' => ', 2º Grau', '1' => ', 1º Grau', '2' => ', 2º Grau'][($m[3] ?? '') ?: ($m[4] ?? '')] ?? '';
         $sistema = in_array($m[1], self::DOIS_SISTEMAS, true) ? ['esaj' => ', e-SAJ', 'saj' => ', SAJ', 'pje' => ', PJe', 'eproc' => ', eproc', 'projudi' => ', Projudi'][$m[2] ?? ''] ?? '' : '';
 
-        return (str_starts_with($m[1], 'trf') ? 'Justiça Federal' : mb_strtoupper($m[1])).$grau.$sistema;
+        // O TRF2 tem um sistema por estado no mesmo grau.
+        $secao = preg_match('/^trf2_eproc_(rj|es)_/', $chave, $uf) === 1 ? ' '.mb_strtoupper($uf[1]) : '';
+
+        return (str_starts_with($m[1], 'trf') ? 'Justiça Federal, ' : '').mb_strtoupper($m[1]).$secao.$grau.$sistema;
     }
 
     /** Rótulo do config; na ausência, a chave humanizada — nunca a chave crua. */

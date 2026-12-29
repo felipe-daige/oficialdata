@@ -151,8 +151,8 @@ window.estudioCatalogo = function ({
   function fichasPendentes() {
     if (formatos.fichas === 0) return vazioEstudio.espera();
     return repetir(formatos.fichas ?? 30, i =>
-      `<div class="personRow" aria-hidden="true">${linha(caixa(38, 38, "50%") +
-        `<span class="es-texto">${barra(128 + i % 3 * 18)}${barra(105)}</span>` + caixa(20), "es-pessoa")}</div>`);
+      `<div class="personRow" aria-hidden="true">${linha(caixa(40, 40, "50%") +
+        `<span class="es-texto">${barra(128 + i % 3 * 18)}${barra(105)}${barra(132)}</span>` + caixa(20), "es-pessoa")}</div>`);
   }
   function recentPeople(promise) {
     const version = sequence;
@@ -572,6 +572,7 @@ window.estudioCatalogo = function ({
         'aria-pressed="' + on + '"',
       ) +
       (action === "draft" ? recordPreview(j, action) : hint(j, action)) +
+      (people[j][4] ? btn("ficha:" + j, "Ver Ficha" + I("right"), "verFicha", 'aria-haspopup="dialog" aria-label="Ver ficha de ' + esc(people[j][0]) + '"') : "") +
       "</div>"
     );
   }
@@ -1452,7 +1453,7 @@ window.estudioCatalogo = function ({
       { key: "chosen" },
     );
   }
-  function dispatch(a) {
+  function dispatch(a, origem) {
     let [key, v] = a.split(":"),
       i = Number(v);
     switch (key) {
@@ -1484,6 +1485,11 @@ window.estudioCatalogo = function ({
       case "fromInfo":
         if (!spKeys.includes(db[i].k)) d.close();
         dispatch("s:" + i);
+        break;
+      case "ficha":
+        document.dispatchEvent(new CustomEvent("estudio:ver-ficha", {
+          detail: { id: people[i][4], nome: people[i][0], documento: people[i][3], origem },
+        }));
         break;
       case "peek":
         openPast(i, a.split(":")[2]);
@@ -1675,7 +1681,7 @@ window.estudioCatalogo = function ({
   shadow.addEventListener("click", (e) => {
     let b = e.target.closest("[data-a]");
     if (b) {
-      dispatch(b.dataset.a);
+      dispatch(b.dataset.a, b);
       if (/^(s|draft|p):/.test(b.dataset.a)) pulse(b.dataset.a);
     }
   });

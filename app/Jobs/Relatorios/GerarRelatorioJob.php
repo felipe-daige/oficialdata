@@ -514,9 +514,9 @@ class GerarRelatorioJob implements ShouldQueue
      * @param  list<int>  $ids  lotes da etapa de processos
      * @return array<string, array{total_paginas: int, buscadas_ate: int, restantes: int}>
      */
-    public static function expandirPaginas(RelatorioPedido $pedido, array $ids, LoteRelatorio $lotes, FonteRegistry $registry): array
+    public static function expandirPaginas(RelatorioPedido $pedido, array $ids, LoteRelatorio $lotes, FonteRegistry $registry, ?int $teto = null, bool $soSemCusto = false): array
     {
-        $teto = max(1, (int) config('relatorios.paginas_max_por_tribunal', 20));
+        $teto = max(1, $teto ?? (int) config('relatorios.paginas_max_por_tribunal', 20));
         $saida = [];
 
         foreach (ConsultaResultado::whereIn('consulta_lote_id', $ids)->get() as $resultado) {
@@ -533,6 +533,9 @@ class GerarRelatorioJob implements ShouldQueue
 
                 $ate = min($total, $teto, $fonte->paginaMaximaConsultavel() ?? $total);
                 $coletadas = array_map('intval', array_merge([(int) ($bloco['pagina_atual'] ?? 1)], (array) ($bloco['paginas_coletadas'] ?? [])));
+                if ($soSemCusto && (float) \App\Support\Consultas\CustoFonte::de((string) $chave) > 0) {
+                    $ate = min($total, max($coletadas));
+                }
                 $faltam = array_values(array_diff(range(1, $ate), $coletadas));
 
                 $saida[(string) $chave] = [

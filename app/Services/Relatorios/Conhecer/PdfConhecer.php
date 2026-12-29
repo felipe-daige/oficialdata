@@ -99,7 +99,9 @@ class PdfConhecer
         $lotes = GerarRelatorioJob::dadosDosLotes($pedido->todosLotes());
         $resultado = $this->resultado->montar($pedido, $lotes);
         $anexos = [];
-        foreach (AnexosPdf::disponivel() ? $resultado['fontes'] : [] as $f) {
+        // Dos tribunais, só o comprovante de quem trouxe processo: os outros ficam na tela.
+        $semProcesso = $this->semProcesso($pedido, $resultado['fontes']);
+        foreach (AnexosPdf::disponivel() ? array_filter($resultado['fontes'], fn (array $f) => ! in_array($f['chave'], $semProcesso, true)) : [] as $f) {
             $anexos[$f['chave']] = $this->anexo($lotes, $f, (int) $pedido->user_id);
         }
         $resultado['fontes'] = array_map(fn (array $f) => $f + ['visual' => self::visual($f)], $resultado['fontes']);
@@ -118,6 +120,14 @@ class PdfConhecer
 
         return $caminho !== null && ResultadoConhecer::respondeu($fonte['do_alvo'])
             ? ['caminho' => $caminho, 'limite' => config('relatorios.anexos.limite_paginas.'.$fonte['chave'])] : null;
+    }
+
+    /** Os tribunais do Brasil todo que não trouxeram processo: no PDF, eles são a grade de siglas. @return list<string> */
+    private function semProcesso(RelatorioPedido $pedido, array $fontes): array
+    {
+        $doPais = (array) data_get($pedido->composicao, 'processos.'.ComposicaoConhecer::BRASIL, []);
+
+        return array_column(array_filter($fontes, fn (array $f) => in_array($f['chave'], $doPais, true) && in_array(self::visual($f), ['ok', 'sem'], true)), 'chave');
     }
 
     // ── Listas ──────────────────────────────────────────────────────────────────────────────────
@@ -248,8 +258,16 @@ class PdfConhecer
         }
         $resumo = $this->resumoDosProcessos($r, $processos);
         $por('processos', $resumo['altura'], $resumo);
-        $fontes = $r['fontes'];
-        $titulo = "{$r['totais']['responderam']} de {$r['totais']['total']} Fontes Responderam";
+        if ($r['tribunais'] !== null) {
+            $grade = $this->tribunais($r['tribunais']);
+            if ($y + $grade['altura'] > self::FIM) {
+                $virar();
+            }
+            $por('tribunais', $grade['altura'], $grade);
+        }
+        $semProcesso = $this->semProcesso($pedido, $r['fontes']);
+        $fontes = array_values(array_filter($r['fontes'], fn (array $f) => ! in_array($f['chave'], $semProcesso, true)));
+        $titulo = $semProcesso === [] ? "{$r['totais']['responderam']} de {$r['totais']['total']} Fontes Responderam" : 'O Que Cada Fonte Respondeu';
         while ($fontes !== []) {
             $cabem = intdiv(self::FIM - $y - 34, self::LINHA_FONTE);
             if ($cabem < min(3, (int) ceil(count($fontes) / 2))) {
@@ -278,6 +296,14 @@ class PdfConhecer
             $por('avisos', 30 + 38 * count($parte), ['titulo' => $titulo, 'avisos' => $parte]);
             $titulo = 'O Que Faltou, Continuação';
         }
+        if (($r['tribunais']['fora'] ?? []) !== []) {
+            $textos = array_map(fn (string $t) => DesenhoConhecer::cabe($t, 670, 13, linhas: 4), $r['tribunais']['fora']);
+            $altura = 30 + array_sum(array_map(fn (string $t) => 17 * DesenhoConhecer::linhas($t, 670, 13) + 7, $textos));
+            if ($y + $altura > self::FIM) {
+                $virar();
+            }
+            $por('fora', $altura, ['textos' => $textos]);
+        }
         $virar();
         // Nome a conferir que não coube no quadro ganha folha própria; os outros estão nos registros.
         foreach (array_chunk($quadro['resto'], 20) as $i => $linhasDoQuadro) {
@@ -303,6 +329,11 @@ class PdfConhecer
         $folhas[0]['capa'] = $this->capa($pedido, $r, $this->ondeEsta($r, $folhas, $processos, $confirmar));
 
         return $folhas;
+    }
+
+    private function tribunais(array $t): array
+    {
+        return ['titulo' => "{$t['responderam']} de {$t['total']} Tribunais Responderam", 'lista' => $t['lista'], 'altura' => 58 + 26 * (int) ceil(count($t['lista']) / 8)];
     }
 
     /** Toda fonte sem resposta, com o motivo. As de mesmo motivo dividem a linha enquanto os nomes couberem. */
@@ -418,7 +449,7 @@ class PdfConhecer
         $faixa = 100 + 21 * $frase;
 
         $partes = array_column($r['partes'], null, 'chave');
-        $daFonte = array_column($r['fontes'], 'parte', 'chave') + ['cadastro' => 'identidade', 'razao' => 'identidade', 'cadeia' => 'vinculos', 'falencia' => 'processos', 'socios' => 'integridade', 'credito' => 'dividas'];
+        $daFonte = array_column($r['fontes'], 'parte', 'chave') + ['cadastro' => 'identidade', 'razao' => 'identidade', 'cadeia' => 'vinculos', 'falencia' => 'processos', 'socios' => 'integridade', 'credito' => 'dividas', 'processos' => 'processos', 'tribunais' => 'processos'];
         // A página do passo só existe depois de medir as folhas: a view a encaixa entre o que achamos e a ação.
         $tarefas = array_map(fn (array $t) => ['parte' => $daFonte[$t['chave']] ?? 'trabalhista', 'titulo' => DesenhoConhecer::cabe($t['titulo'], 560, 16, 'SemiBold'),
             'texto' => $t['texto'], 'acao' => $t['acao'], 'onde' => $onde[$t['chave']]], $r['tarefas']);
@@ -442,7 +473,8 @@ class PdfConhecer
         $certos = [];
         foreach (array_filter($partes, fn (array $p) => $p['tom'] === 'ok') as $chave => $p) {
             $n = count($p['fontes']);
-            $certos[] = ['titulo' => self::JA_CERTO[$chave], 'texto' => $chave === 'vinculos' ? $p['resposta'] : ($n === 1 ? '1 Fonte Consultada' : "{$n} Fontes Consultadas")];
+            $nosTribunais = $chave === 'processos' && $r['tribunais'] !== null ? "{$r['tribunais']['total']} Tribunais Consultados" : null;
+            $certos[] = ['titulo' => self::JA_CERTO[$chave], 'texto' => $nosTribunais ?? ($chave === 'vinculos' ? $p['resposta'] : ($n === 1 ? '1 Fonte Consultada' : "{$n} Fontes Consultadas"))];
         }
         $yCertos = $yLista + ($lista > 0 ? $lista + 12 : 0);
         $certos = array_slice($certos, 0, 2 * max(0, intdiv($rodape - 12 - $yCertos - 32, 46)));
@@ -674,7 +706,7 @@ class PdfConhecer
         $parte = collect($r['partes'])->firstWhere('chave', 'processos');
         $titulo = $parte['tom'] === 'ok' && $processos === [] ? 'Nenhum Processo Encontrado' : 'Está Sendo Processada? '.$parte['resposta'];
         if ($processos === []) {
-            return ['titulo' => $titulo, 'altura' => 52, 'processos' => [], 'texto' => $parte['tom'] === 'sem' ? 'Sem a resposta dos tribunais, não dá para dizer que não há processo.'
+            return ['titulo' => $titulo, 'altura' => 52, 'processos' => [], 'texto' => $parte['tom'] === 'sem' ? (($r['tribunais']['responderam'] ?? 0) > 0 ? 'Nos tribunais que responderam, nenhum processo. Faltam os outros para dizer que não há.' : 'Sem a resposta dos tribunais, não dá para dizer que não há processo.')
                 : ($parte['tom'] === 'ok' ? 'Nenhum tribunal consultado trouxe processo com este documento.' : 'O detalhe está na página seguinte.')];
         }
         $anos = [];

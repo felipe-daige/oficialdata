@@ -614,26 +614,42 @@ Código: `RelatorioNoHistorico`, `AgrupadorRelatorios`; testes `RelatorioAgrupad
 - **Portão:** `relatorios.conhecer.liberado_para` (`RELATORIOS_CONHECER_LIBERADO_PARA`), `admin` por
   padrão desde 29/12/2026, `ninguem` ou `todos`. Vale junto com o gate do R1.
 - **Preço:** R$ 39, mais R$ 15 com crédito, com o desconto do plano e o piso de custo do R1
-  (`PrecoConhecer`). Uma UF, obrigatória: a escolhida ou, na empresa, a da sede; sem nenhuma, 422 sem
-  cobrar. Sem adicional; o relatório incluso do plano não cobre. Crédito exige o primeiro depósito e a fonte de score disponível: senão orçamento e pedido recusam, sem cobrar.
+  (`PrecoConhecer`). Os processos do Brasil todo estão no preço, sem adicional; o relatório incluso do plano não cobre. Crédito exige o primeiro depósito e a fonte de score disponível: senão orçamento e pedido recusam, sem cobrar.
 - **Pôr no ar:** deploy sem relatório em andamento, reiniciar os workers logo depois e conferir os PIDs novos.
   Mudar o portão exige a variável no `.env`, `config:cache` e novo restart dos workers. Antes de abrir a clientes: um pedido real
   de empresa e um de pessoa, com OK do Felipe, medindo a etapa final.
 - **Pedido aberto:** procurado por documento, tipo e modelo; o Conhecer e o Essencial não se confundem.
 - **O que consulta** (`Conhecer\ComposicaoConhecer`): a identificação do R1; PGFN, CADIN, CNDT, as sanções
   nacionais e internacionais (CEIS, CNEP, improbidade, TCU, trabalho escravo, OFAC, ONU, offshore; CEPIM
-  e leniência no CNPJ, CEAF e inabilitados no CPF); processos da UF pelo mapa do Vigia, no tribunal e na
-  Justiça Federal; crédito só quando pedido. Sem protesto e sem certidão além da CNDT.
+  e leniência no CNPJ, CEAF e inabilitados no CPF); processos no Brasil todo
+  (abaixo); crédito só quando pedido. Sem protesto e sem certidão além da CNDT.
+- **Processos no Brasil todo (29/12/2026):** a mesma lista da busca nacional da API
+  (`EspecificacaoBuscaProcessualNacional::fontesPara`), sem escolha de estado. A UF da sede ou do endereço só põe
+  os tribunais dela na frente. São dois lotes fatiados (`cadeia_fatias`) na fila `api-busca`, divididos por sistema
+  para nenhuma origem receber duas perguntas ao mesmo tempo; um elo que falha fecha o lote com o que já respondeu.
+  - `composicao`: `processos.BR` (a lista), `processos_lotes` (as partes) e `fora_do_alcance` (as notas de
+    `AlcanceBuscaNacional`, mais PR e SC no TRF4). Pedido de antes traz a UF no lugar de `BR` e termina como começou.
+  - **Teto de gasto:** `conhecer.teto_tribunais` (R$ 3) por lote, em `resultado_resumo.teto_custo`, lido por
+    `OrcamentoCustoConsulta` para o PJe do TJBA. Página extra só em fonte sem custo, até `paginas_por_tribunal` (5).
+  - **Vaga:** `conhecer.ao_mesmo_tempo` (2) pedidos procuram processos por vez; os outros esperam sem lote aberto,
+    porque o prazo do lote conta da abertura.
+  - **Tempo:** 16 a 53 minutos nas buscas nacionais medidas (uma chegou a 84). Quase toda busca termina com algum
+    tribunal sem resposta, então Falta Resposta é o fim comum de quem não tem achado.
+  - **Resposta:** acima de dois tribunais, os motivos viram um só (`processos` ou `tribunais`), com as fontes em
+    `fontes`. Sem nada: "Nenhum Processo Encontrado", nunca que não existe processo.
+  - **Prévia:** `GET .../resultado?previa=1` traz o que já saiu com o pedido ainda em espera: "Ainda Procurando
+    Processos" no lugar de Nada Contra e Falta Resposta, sem PDF e sem comprovante. Restrição e achado aparecem na hora.
+  - **Aviso:** `RelatorioProntoNotification` por e-mail a quem pediu, sem dizer o que foi encontrado.
+  - **PDF:** os tribunais são uma grade de siglas; só quem trouxe processo entra na lista de fontes e nos originais.
 - **Base local** (`Conhecer\ListasConhecer`): PEP (só CPF), União Europeia e Reino Unido lidos direto das
   listas, com as fontes fechadas no catálogo. Sócios são procurados em PEP (máscara do CPF e nome), OFAC,
   ONU, UE e Reino Unido (só nome). Cada lista responde por si: a não carregada ou com falha e o sócio sem
   nome pesquisável ou sem CPF para a PEP são devolvidos à parte e nunca saem como limpos. PEP é indício (nome e
   6 dígitos do CPF): o resultado diz "falta confirmar", nunca que a pessoa exerce o cargo.
 - **Piso de custo e cobertura:** o custo estimado soma identificação (com a busca por nome no CPF) e os
-  processos da UF escolhida e da sede. A cobertura promete só o que vai em lote: a base local fica fora.
-- **Execução** (`Conhecer\ExecutarRelatorioConhecer`): depois da identificação comum, um lote principal, um
-  de processos (sem depender de certidão) e, na montagem, a base local, a cadeia de sócios e os sócios nas
-  listas. Cada busca é gravada uma vez em `composicao` (`listas`, `listas_versoes`, `cadeia`,
+  processos do Brasil todo. A cobertura promete só o que vai em lote: a base local fica fora.
+- **Execução** (`Conhecer\ExecutarRelatorioConhecer`): depois da identificação comum, um lote principal; a base local, a
+  cadeia de sócios e os sócios nas listas; e dois lotes de processos. A base local vem antes porque os tribunais levam muito mais. Cada busca é gravada uma vez em `composicao` (`listas`, `listas_versoes`, `cadeia`,
   `listas_socios`); a que falha fica gravada como falha, nunca como limpa. CPF que a Receita não confirma
   segue, sem `aguardando_dados`.
 - **Dados do resultado** (`Conhecer\ResultadoConhecer::montar`), os mesmos para a tela e o PDF: `pergunta`,
@@ -652,7 +668,7 @@ Código: `RelatorioNoHistorico`, `AgrupadorRelatorios`; testes `RelatorioAgrupad
   `varredura_cortada` é a marca da lista por grau do PDPJ que parou no limite de páginas; só o Conhecer a lê.
   Exceção: a marca que o TRF4 põe em toda busca por documento no 1º grau só pesa no PR e em SC, onde a busca não
   alcança o eproc, e para CPF, porque a cobertura do RS só foi provada com CNPJ. Empresa no RS fica com o aviso na
-  fonte, sem pesar, a não ser que falte página ou processo, haja outra marca ou o tribunal tenha listado processo de
+  fonte, sem pesar; no Brasil todo a marca não pesa para ninguém, e o limite é dito no que a busca não alcança. Isso vale a não ser que falte página ou processo, haja outra marca ou o tribunal tenha listado processo de
   numeração antiga.
 - **Data de nascimento:** com a Receita fora do ar, a fonte diz que estava fora do ar; "Falta a data" só quando não
   há data. Recusa da Receita (não encontrado ou `608`) sai como "Não Confirmado", nunca como CPF que não existe.
@@ -674,7 +690,7 @@ Código: `RelatorioNoHistorico`, `AgrupadorRelatorios`; testes `RelatorioAgrupad
   voltou. Pedido isento nunca diz que voltou.
 - **Tela** (`Conhecer\TelaConhecer`, view `investigacao/conhecer`, `estudio-conhecer-resultado.js`):
   `GET /app/relatorios/{id}/resultado` serve a página e, em JSON, o mesmo dado para o andamento. Estados: espera,
-  data de nascimento, pronto e falhou. A espera sai da trilha e da composição; a pergunta só fica pronta com a última
+  data de nascimento, pronto e falhou. A espera sai da trilha e da composição, e conta tribunais (um só conta quando todos os sistemas dele responderam); a pergunta só fica pronta com a última
   resposta dela, e nenhum avanço é inventado. O total da
   espera é `ResultadoConhecer::previstas()`, a mesma lista do resultado. Cada pergunta desiste em 25 s e tenta de novo.
   Cada empresa da `cadeia` guarda o próprio `caminho`; a indireta sem ele (pedido antigo) sai à parte, sem ligação. As fatias da figura, os achados, as fontes e os sócios abrem os campos na

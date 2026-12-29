@@ -3,6 +3,7 @@
 namespace App\Services\Relatorios\Conhecer;
 
 use App\Jobs\Relatorios\GerarRelatorioJob;
+use App\Models\ConsultaLote;
 use App\Models\RelatorioPedido;
 use App\Services\Consultas\FonteRegistry;
 use App\Services\Relatorios\AlvoRelatorio;
@@ -10,9 +11,10 @@ use App\Services\Relatorios\LoteRelatorio;
 use App\Services\Relatorios\MontarRelatorio;
 
 /**
- * As etapas do Conhecer depois da identificação: um lote principal, um de processos (sem depender de
- * certidão) e, na montagem, as buscas da base local. Estado no pedido, nunca no job: o que já foi
- * gravado não se repete, e nenhum lote cobra.
+ * As etapas do Conhecer depois da identificação: um lote principal, as buscas da base local e os processos no
+ * Brasil todo, em dois lotes. A base local vem antes dos processos porque eles levam muito mais: dívidas, sanções
+ * e sócios já ficam prontos na tela. Estado no pedido, nunca no job: o que já foi gravado não se repete, e nenhum
+ * lote cobra.
  */
 class ExecutarRelatorioConhecer
 {
@@ -45,11 +47,15 @@ class ExecutarRelatorioConhecer
 
     private function processos(RelatorioPedido $pedido): void
     {
-        if (! $this->consultar($pedido, RelatorioPedido::ETAPA_PROCESSOS, fn (string $uf) => $this->composicao->processos($uf, $pedido->tipo_pessoa))) {
+        $this->buscasLocais($pedido);
+        if (! $this->tribunais($pedido)) {
+            $this->esperar($pedido);
+
             return;
         }
         if (! array_key_exists('paginacao', (array) $pedido->composicao)) {
-            $paginacao = GerarRelatorioJob::expandirPaginas($pedido, $pedido->lotesDa(RelatorioPedido::ETAPA_PROCESSOS), $this->lotes, $this->registry);
+            $paginacao = GerarRelatorioJob::expandirPaginas($pedido, $pedido->lotesDa(RelatorioPedido::ETAPA_PROCESSOS), $this->lotes, $this->registry,
+                teto: (int) config('relatorios.conhecer.paginas_por_tribunal', 5), soSemCusto: true);
             $this->gravar($pedido->refresh(), ['paginacao' => $paginacao]);
         }
         if (! $this->lotes->fechados($pedido->lotesDa('expansao'))) {
@@ -58,6 +64,54 @@ class ExecutarRelatorioConhecer
             return;
         }
         $this->avancar($pedido, RelatorioPedido::ETAPA_MONTAGEM);
+    }
+
+    /** Abre os lotes dos tribunais, quando houver vaga, e diz se todos fecharam. */
+    private function tribunais(RelatorioPedido $pedido): bool
+    {
+        $uf = $this->uf($pedido);
+        if (! array_key_exists('processos', (array) $pedido->composicao)) {
+            $userId = (int) $pedido->user_id;
+            $lista = $this->composicao->processos($uf, $pedido->tipo_pessoa, $userId);
+            $this->gravar($pedido, [
+                'processos' => $lista === [] ? [] : [ComposicaoConhecer::BRASIL => $lista],
+                'processos_lotes' => $this->composicao->dividir($lista),
+                'fora_do_alcance' => $this->composicao->foraDoAlcance($lista, $pedido->tipo_pessoa, $userId),
+            ]);
+        }
+        // Pedido aberto antes do Brasil todo: um lote só, com os tribunais que ele já tinha.
+        $partes = $pedido->composicao['processos_lotes'] ?? array_filter([array_merge(...array_values((array) $pedido->composicao['processos']))]);
+        $ids = $pedido->lotesDa(RelatorioPedido::ETAPA_PROCESSOS);
+        if ($ids === [] && $partes !== [] && ! $this->temVaga($pedido)) {
+            return false;
+        }
+        // O que já está registrado não abre de novo: job morto entre um lote e outro retoma do segundo.
+        $faltam = array_slice($partes, count($ids));
+        foreach ($faltam as $fontes) {
+            $this->lotes->abrir($pedido, $this->alvos->montar($pedido, $uf), $fontes, RelatorioPedido::ETAPA_PROCESSOS, fatiado: true,
+                fila: (string) config('api.busca_nacional.fila', 'api-busca'), resumo: ['teto_custo' => (float) config('relatorios.conhecer.teto_tribunais', 3.00)]);
+        }
+
+        return $faltam === [] && $this->lotes->fechados($ids);
+    }
+
+    /**
+     * Só alguns pedidos procuram processos ao mesmo tempo; os outros esperam sem lote aberto, porque o prazo do
+     * lote conta da abertura.
+     */
+    private function temVaga(RelatorioPedido $pedido): bool
+    {
+        $rodando = RelatorioPedido::where('id', '!=', $pedido->id)->where('composicao->opcoes->modelo', 'conhecer')
+            ->whereIn('status', RelatorioPedido::ABERTOS)->where('etapa', RelatorioPedido::ETAPA_PROCESSOS)->get(['id', 'lotes'])
+            ->filter(fn (RelatorioPedido $p) => ConsultaLote::whereIn('id', $p->lotesDa(RelatorioPedido::ETAPA_PROCESSOS))->where('status', ConsultaLote::STATUS_PROCESSANDO)->exists());
+
+        return $rodando->count() < max(1, (int) config('relatorios.conhecer.ao_mesmo_tempo', 2));
+    }
+
+    /** O estado mais provável: o da sede ou o do endereço achado na identificação. */
+    private function uf(RelatorioPedido $pedido): string
+    {
+        return strtoupper((string) (data_get($pedido->dados_identificacao, 'uf') ?: data_get($pedido->ufs, 0, '')));
     }
 
     private function montagem(RelatorioPedido $pedido): void
@@ -70,17 +124,17 @@ class ExecutarRelatorioConhecer
      * Grava a composição da etapa, abre o lote e diz se ele fechou. Quem impede o segundo lote é o
      * lote já registrado no pedido, não a composição gravada: job morto entre as duas coisas retoma.
      *
-     * @param  \Closure(string): list<string>  $fontes
+     * @param  \Closure(): list<string>  $fontes
      */
     private function consultar(RelatorioPedido $pedido, string $etapa, \Closure $fontes): bool
     {
-        $uf = (string) data_get($pedido->ufs, 0, '');
+        $uf = $this->uf($pedido);
         if (! array_key_exists($etapa, (array) $pedido->composicao)) {
-            $lista = $fontes($uf);
+            $lista = $fontes();
             $this->gravar($pedido, [
                 $etapa => $lista === [] ? [] : [$uf => $lista],
                 'indisponiveis' => array_values(array_unique(array_merge((array) data_get($pedido->composicao, 'indisponiveis', []), $this->composicao->indisponiveis()))),
-            ] + ($etapa === RelatorioPedido::ETAPA_PROCESSOS ? ['processos_motivo' => $lista === [] ? [] : [['uf' => $uf, 'tipo' => 'sempre']]] : []));
+            ]);
         }
 
         $lista = array_merge(...array_values((array) $pedido->composicao[$etapa]));

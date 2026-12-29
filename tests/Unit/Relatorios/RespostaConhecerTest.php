@@ -48,6 +48,12 @@ it('para com fato confirmado no próprio documento ou no cadastro', function (ar
     'massa falida com acento e minúscula' => [rcLimpo(), ['razao' => 'massa falída de Padaria Sol']],
 ]);
 
+it('acima de dois tribunais, junta num motivo só; até dois, cada um é um motivo', function (int $n, array $chaves) {
+    $itens = array_map(fn (string $tj) => rcItem("{$tj}_x_primeiro_grau", 'processos', L::NAO_RESPONDEU), array_slice(['tjsp', 'tjmg', 'tjal'], 0, $n));
+
+    expect(array_column(rcAvaliar([...rcLimpo(), ...$itens])['motivos'], 'chave'))->toBe($chaves);
+})->with([[2, ['tjsp_x_primeiro_grau', 'tjmg_x_primeiro_grau']], [3, ['tribunais']]]);
+
 it('não lê falida dentro de outra palavra', function () {
     expect(rcAvaliar(rcLimpo(), ['razao' => 'Falidaz Comercio Ltda'])['codigo'])->toBe('nada');
 });

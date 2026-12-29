@@ -4,6 +4,8 @@ namespace App\Services\Relatorios;
 
 use App\Jobs\Relatorios\GerarRelatorioJob;
 use App\Models\RelatorioPedido;
+use App\Models\User;
+use App\Notifications\RelatorioProntoNotification;
 use App\Services\Consultas\Contracts\FontePaginada;
 use App\Services\Consultas\FonteRegistry;
 use App\Support\CertidaoBadge;
@@ -69,6 +71,7 @@ class MontarRelatorio
         app(RetencaoRelatorio::class)->registrar($pedido);
         app(CoberturaRelatorio::class)->compensar($pedido);
         $this->dizerODevolvido($pedido, $path);
+        $this->avisarQuemPediu($pedido);
 
         Log::info('relatorio: pronto', ['pedido' => $pedido->id, 'semaforo' => $dados['semaforo']['cor'], 'path' => $path]);
     }
@@ -85,6 +88,14 @@ class MontarRelatorio
             'leitura' => self::SEM_LEITURA,
             'hash' => PdfReport::hashDocumento('relatorio', $pedido->id, $pedido->documento),
         ];
+    }
+
+    /** O Conhecer leva até uma hora e ninguém espera na tela. O e-mail que falhar não desfaz o relatório. */
+    private function avisarQuemPediu(RelatorioPedido $pedido): void
+    {
+        if ($pedido->conhecer() && $pedido->filaParceiro() === null) {
+            rescue(fn () => User::find($pedido->ator_user_id ?? $pedido->user_id)?->notify(new RelatorioProntoNotification($pedido)));
+        }
     }
 
     /**

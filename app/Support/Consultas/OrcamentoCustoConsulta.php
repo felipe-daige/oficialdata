@@ -94,6 +94,10 @@ final class OrcamentoCustoConsulta
             return null;
         }
         $soma = array_sum(array_map(fn (string $f) => (float) ($precosVenda[$f] ?? 0), $fontesDoLote));
+        // Relatório: a parte do preço dele que pode ir para as fontes variáveis, já sem depender do plano da conta.
+        if ($soma <= 0 && isset($lote->resultado_resumo['teto_custo'])) {
+            return (float) $lote->resultado_resumo['teto_custo'];
+        }
         $dono = User::find($lote->user_id);
 
         return $soma > 0 ? $soma : ($dono !== null ? self::valorDaUnidade($dono) : 0.0);

@@ -462,6 +462,59 @@ it('a mesma dívida na PGFN e no CADIN entra uma vez na linha do tempo', functio
         ->and($dividas(creMontar(dados: $dados)))->toBe([2022 => '1 Dívida Inscrita', 2023 => '1 Dívida Inscrita']);
 });
 
+/** Pedido do Brasil todo: cada tribunal com `ok`, `erro` ou `processo`. */
+function creBrasil(array $tribunais, array $dados = [], array $comp = [], string $tipo = 'PJ'): array
+{
+    $blocos = ['tjsp_esaj_primeiro_grau' => null, 'trf3_pje_primeiro_grau' => null];
+    $erros = [];
+    foreach ($tribunais as $chave => $como) {
+        $blocos[$chave] = match ($como) {
+            'ok' => ['status' => 'Negativa', 'nada_consta' => true],
+            'processo' => ['status' => 'Positiva', 'nada_consta' => false, 'total_registros' => 1, 'registros' => [['processo' => '0000001-11.2026.8.26.0100', 'classe' => 'Execução']]],
+            default => null,
+        };
+        if ($como === 'erro') {
+            $erros[$chave] = ['origem' => 'provedor', 'status' => 'erro'];
+        }
+    }
+
+    return creMontar($tipo, $dados + $blocos + ['_fontes_erro' => $erros], $comp + ['processos' => ['BR' => array_keys($tribunais)], 'fora_do_alcance' => ['Só pesquisam pelo número do processo: TJMG PJe.']]);
+}
+
+it('no Brasil todo, tribunais que não responderam são um motivo só, com o lado bom na frase', function () {
+    $r = creBrasil(['tjsp_esaj_primeiro_grau' => 'ok', 'tjmg_pje_primeiro_grau' => 'erro', 'tjal_esaj_primeiro_grau' => 'erro', 'tjal_esaj_segundo_grau' => 'erro', 'trf6_eproc_primeiro_grau' => 'erro']);
+
+    expect($r['resposta']['codigo'])->toBe('falta')
+        ->and(array_column($r['resposta']['motivos'], 'chave'))->toBe(['tribunais'])
+        ->and($r['resposta']['frase'])->toBe('3 tribunais não responderam por completo. Nas outras fontes, nada encontrado.')
+        ->and(creParte($r, 'processos'))->toMatchArray(['tom' => 'sem', 'resposta' => 'Faltam 3 Tribunais'])
+        ->and($r['tribunais'])->toMatchArray(['total' => 4, 'responderam' => 1, 'fora' => ['Só pesquisam pelo número do processo: TJMG PJe.']])
+        ->and($r['tribunais']['lista'][0])->toBe(['sigla' => 'TJSP', 'tom' => 'ok']);
+});
+
+it('processo em vários tribunais vira um passo só, com todos dentro', function () {
+    $r = creBrasil(['tjsp_esaj_primeiro_grau' => 'processo', 'tjmg_pje_primeiro_grau' => 'processo', 'tjal_esaj_primeiro_grau' => 'processo', 'trf6_eproc_primeiro_grau' => 'ok']);
+    $passos = array_values(array_filter($r['tarefas'], fn (array $t) => count($t['achados']) > 0));
+
+    expect($r['resposta']['codigo'])->toBe('conferir')
+        ->and(array_column($r['resposta']['motivos'], 'chave'))->toBe(['processos'])
+        ->and($passos)->toHaveCount(1)->and($passos[0]['achados'])->toHaveCount(3)
+        ->and(creFonte($r, 'tjmg_pje_primeiro_grau')['tom'])->not->toBe('ok');
+});
+
+it('todos os tribunais limpos dizem Nenhum Processo Encontrado, nunca que não existe processo', function () {
+    $r = creBrasil(['tjsp_esaj_primeiro_grau' => 'ok', 'tjmg_pje_primeiro_grau' => 'ok', 'trf6_eproc_primeiro_grau' => 'ok']);
+
+    expect($r['resposta']['codigo'])->toBe('nada')->and(creParte($r, 'processos')['resposta'])->toBe('Nenhum Processo Encontrado');
+});
+
+it('no Brasil todo a parte antiga do TRF4 não segura a resposta, nem de pessoa', function (string $tipo) {
+    $chave = 'trf4_processos_primeiro_grau';
+    $r = creBrasil([$chave => 'ok', 'tjsp_esaj_primeiro_grau' => 'ok'], [$chave => ['status' => 'Negativa', 'nada_consta' => true, 'relacao_parcial' => true]], tipo: $tipo);
+
+    expect($r['resposta']['codigo'])->toBe('nada')->and(creParte($r, 'processos')['tom'])->toBe('ok');
+})->with(['PJ', 'PF']);
+
 /** Relatório de um estado do TRF4, com o bloco que a fonte de verdade grava para a busca por documento. */
 function creTrf4(string $uf, array $extra = [], array $paginacao = [], int $antigos = 0, array $processos = [], string $tipo = 'PJ'): array
 {
@@ -487,7 +540,7 @@ it('TRF4 sem processo: no PR e em SC falta resposta, no RS é Nada Contra com o 
 })->with([
     ['PR', 'falta', ['tom' => 'sem', 'resposta' => 'Sem Resposta'], 'Sem Conclusão', 'só parte dos processos'],
     ['SC', 'falta', ['tom' => 'sem', 'resposta' => 'Sem Resposta'], 'Sem Conclusão', 'só parte dos processos'],
-    ['RS', 'nada', ['tom' => 'ok', 'resposta' => 'Nada Consta'], 'Nada Consta', 'No Paraná e em Santa Catarina'],
+    ['RS', 'nada', ['tom' => 'ok', 'resposta' => 'Nenhum Processo Encontrado'], 'Nada Consta', 'No Paraná e em Santa Catarina'],
 ]);
 
 it('CPF no RS: a busca do TRF4 só foi provada com CNPJ, então falta resposta', function () {
