@@ -294,6 +294,9 @@ class RelatoriosController extends Controller
             'completo' => 'Completo', 'essencial' => 'Essencial', 'bens' => 'Busca de Bens',
             'inquilino' => 'Inquilino', 'imovel' => 'Compra de Imóvel',
         ][$pedido->tipo] ?? 'Essencial';
+        if ($pedido->conhecer()) {
+            $tipo = $pedido->rotuloTipo();
+        }
         $nome = (string) (($pedido->dados_identificacao ?? [])['nome'] ?? $pedido->nome_informado ?? '');
 
         return [
@@ -451,7 +454,8 @@ class RelatoriosController extends Controller
         abort_unless(RelatorioPedidoService::liberadoPara($this->ator()), 403);
 
         $validated = $request->validate([
-            'tipo' => 'nullable|in:essencial,completo,bens,inquilino',
+            'tipo' => 'nullable|in:essencial,completo,bens,inquilino,conhecer',
+            ...$this->regrasConhecer(),
             'empresas_extras' => 'nullable|integer|min:0|max:15',
             'aprofundar_empresas' => 'nullable|integer|min:0|max:5',
             'documento' => 'required|string|max:20',
@@ -474,7 +478,7 @@ class RelatoriosController extends Controller
             'fiador.imovel.uf.required_with' => 'Informe a UF do imóvel do fiador.',
         ]);
 
-        $tipoRelatorio = $validated['tipo'] ?? 'essencial';
+        [$tipoRelatorio, $conhecer] = $this->modelo($validated);
         abort_if($tipoRelatorio === 'completo' && ! RelatorioPedidoService::completoLiberado($this->ator()), 403);
         abort_if($tipoRelatorio === 'bens' && ! RelatorioPedidoService::bensLiberado($this->ator()), 403);
         abort_if($tipoRelatorio === 'inquilino' && ! RelatorioPedidoService::inquilinoLiberado($this->ator()), 403);
@@ -511,13 +515,16 @@ class RelatoriosController extends Controller
         if ($ufs === [] && $identificacao['uf'] && ($tipoRelatorio !== 'bens' || ! array_key_exists('ufs', $validated))) {
             $ufs = [strtoupper((string) $identificacao['uf'])];
         }
+        if ($conhecer !== null) {
+            $ufs = array_slice($ufs, 0, 1);
+        }
 
         try {
             // R4 com fiador: mesma normalização e cotação do pedido, antes de mostrar o preço.
             $fiador = $tipoRelatorio === 'inquilino' ? app(\App\Services\Relatorios\FiadorLocacao::class)->normalizar((array) ($validated['fiador'] ?? []), $documento, $this->ator()) : null;
             $emolumentoFiador = $fiador !== null ? app(\App\Services\Relatorios\FiadorLocacao::class)->emolumento($fiador) : 0.0;
             $preco = $this->pedidos->precificar($this->owner(), $tipo, $ufs, $identificacao['uf'], $tipoRelatorio, (int) ($validated['empresas_extras'] ?? 0), (int) ($validated['aprofundar_empresas'] ?? 0),
-                fiador: $fiador, emolumentoFiador: $emolumentoFiador);
+                fiador: $fiador, emolumentoFiador: $emolumentoFiador, conhecer: $conhecer);
         } catch (\RuntimeException $e) {
             return response()->json(['success' => false, 'error' => $e->getMessage()], 422);
         }
@@ -529,7 +536,7 @@ class RelatoriosController extends Controller
             'campos_tjms' => app(\App\Services\Relatorios\DadosCertidoesTjms::class)->campos($tipoRelatorio, $tipo, $ufs),
             'identificacao' => $identificacao,
             'ufs' => $ufs,
-            'tipo' => $tipoRelatorio,
+            'tipo' => $conhecer !== null ? 'conhecer' : $tipoRelatorio,
             'cobertura' => $this->mapaCobertura($tipoRelatorio),
             'base_propria' => $tipoRelatorio === 'bens' ? app(\App\Services\Relatorios\BaseProprioBens::class)->buscar($documento) : [],
             'ufs_sem_cobertura' => match ($tipoRelatorio) {
@@ -551,7 +558,8 @@ class RelatoriosController extends Controller
 
         $min = (int) config('advocacia.sensivel.finalidade_min', 10);
         $validated = $request->validate([
-            'tipo' => 'nullable|in:essencial,completo,bens,inquilino',
+            'tipo' => 'nullable|in:essencial,completo,bens,inquilino,conhecer',
+            ...$this->regrasConhecer(),
             'empresas_extras' => 'nullable|integer|min:0|max:15',
             'aprofundar_empresas' => 'nullable|integer|min:0|max:5',
             'documento' => 'required|string|max:20',
@@ -584,7 +592,7 @@ class RelatoriosController extends Controller
             'ufs.required_if' => 'Marque a UF do imóvel.',
         ]);
 
-        $tipoRelatorio = $validated['tipo'] ?? 'essencial';
+        [$tipoRelatorio, $conhecer] = $this->modelo($validated);
         abort_if($tipoRelatorio === 'completo' && ! RelatorioPedidoService::completoLiberado($this->ator()), 403);
         abort_if($tipoRelatorio === 'bens' && ! RelatorioPedidoService::bensLiberado($this->ator()), 403);
         abort_if($tipoRelatorio === 'inquilino' && ! RelatorioPedidoService::inquilinoLiberado($this->ator()), 403);
@@ -632,16 +640,41 @@ class RelatoriosController extends Controller
                 'fiador' => $tipoRelatorio === 'inquilino' ? ($validated['fiador'] ?? null) : null,
                 'uf_base' => $ufBase,
                 'municipio_base' => $municipioBase,
+                'conhecer' => $conhecer,
             ]);
         } catch (\RuntimeException $e) {
             $mensagem = $e->getMessage() === 'saldo_insuficiente'
                 ? 'Saldo insuficiente para este relatório. Recarregue o saldo e tente de novo.'
-                : (in_array($tipoRelatorio, ['bens', 'inquilino', 'completo'], true) ? $e->getMessage() : 'Não foi possível cobrar o relatório agora. Nada foi debitado; tente de novo.');
+                : ($conhecer !== null || in_array($tipoRelatorio, ['bens', 'inquilino', 'completo'], true) ? $e->getMessage() : 'Não foi possível cobrar o relatório agora. Nada foi debitado; tente de novo.');
 
             return response()->json(['success' => false, 'error' => $mensagem, 'recarregar_url' => $e->getMessage() === 'saldo_insuficiente' ? '/app/saldo' : null], 422);
         }
 
         return response()->json(['success' => true, 'pedido' => $this->pedidos->paraTela($pedido)]);
+    }
+
+    /** @return array<string, mixed> campos do modelo Conhecer */
+    private function regrasConhecer(): array
+    {
+        return [
+            'relacao' => ['required_if:tipo,conhecer', 'nullable', Rule::in(array_keys(RelatorioPedido::RELACOES))],
+            'credito' => 'nullable|boolean',
+        ];
+    }
+
+    /**
+     * O Conhecer é um modelo do R1: o pedido é `essencial`, marcado na composição. Portão próprio.
+     *
+     * @return array{0: string, 1: array{relacao: string, credito: bool}|null} tipo do pedido e o modelo
+     */
+    private function modelo(array $validated): array
+    {
+        if (($validated['tipo'] ?? null) !== 'conhecer') {
+            return [$validated['tipo'] ?? 'essencial', null];
+        }
+        abort_unless(RelatorioPedidoService::conhecerLiberado($this->ator()), 403);
+
+        return ['essencial', ['relacao' => $validated['relacao'], 'credito' => (bool) ($validated['credito'] ?? false)]];
     }
 
     public function show(Request $request, int $id): JsonResponse

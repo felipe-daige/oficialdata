@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-21
+atualizado: 2026-12-29
 owner: Felipe
 tags: [produtos, relatorios, dossie, due-diligence, design]
 ---
@@ -605,3 +605,18 @@ Código: `RelatorioNoHistorico`, `AgrupadorRelatorios`; testes `RelatorioAgrupad
 - 2026-10-08 — Usuário aprovou R$ 69 como preço base do Completo após comparação de concorrentes; decisão registrada em §4.4. Implementação permanece pendente para o próximo prompt.
 
 - 2026-10-11 — Contrato atualizado para compensação por bloco prometido ausente, reserva única por PDF, reconciliação local e retenção aprovada; regras compartilhadas e evidências em [Relatórios](README.md#salvaguardas-em-implementação--11102026). Sem nova chamada paga. Decisão sobre reserva provisória de R$ 1 ainda pendente.
+
+## Conhecer Empresa e Conhecer Pessoa (modelo novo, em construção)
+
+É um modelo dentro do R1: o pedido continua `tipo = essencial`, marcado por
+`composicao.opcoes = {modelo: conhecer, relacao, credito}`. Sem migration.
+
+- **Portão:** `relatorios.conhecer.liberado_para` (`RELATORIOS_CONHECER_LIBERADO_PARA`), `ninguem` por
+  padrão (nem admin), `admin` ou `todos`. Vale junto com o gate do R1.
+- **Preço:** R$ 39, mais R$ 15 com crédito, com o desconto do plano e o piso de custo do R1
+  (`PrecoConhecer`). Uma UF, sem adicional; o relatório incluso do plano não cobre. Crédito exige o
+  primeiro depósito.
+- **Pedido aberto:** procurado por documento, tipo e modelo; o Conhecer e o Essencial não se confundem.
+- **Falta:** composição própria (o custo estimado e a cobertura ainda usam a do Essencial) e a
+  execução própria. Com o portão fechado nenhum pedido nasce.
+

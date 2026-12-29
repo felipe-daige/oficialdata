@@ -1,0 +1,245 @@
+<?php
+
+use App\Jobs\Relatorios\GerarRelatorioJob;
+use App\Models\RelatorioPedido;
+use App\Models\SaldoTransacao;
+use App\Models\SubscriptionPlan;
+use App\Models\User;
+use App\Services\Entitlements\EntitlementService;
+use App\Services\Investigacao\FichaCadastralPublica;
+use App\Services\Relatorios\PrecoConhecer;
+use App\Services\Relatorios\RelatorioPedidoService;
+use App\Services\SaldoService;
+use App\Support\Consultas\ExigeDeposito;
+use App\Support\Planos\EscadaPlanos;
+use Illuminate\Support\Facades\Queue;
+
+uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
+
+/**
+ * Conhecer Empresa e Conhecer Pessoa: modelo novo dentro do R1 (`tipo = essencial` +
+ * `composicao.opcoes.modelo = conhecer`). Pedido, preço, débito único e portão próprio.
+ */
+const CONHECER_CNPJ = '00000000000191';
+const CONHECER_CPF = '52998224725';
+
+function conhecerUser(bool $admin = true, float $saldo = 200): User
+{
+    $user = User::factory()->create(['is_admin' => $admin, 'cnpj' => '11222333000181', 'empresa' => 'Escritório Teste']);
+    app(SaldoService::class)->add($user, $saldo);
+
+    return $user;
+}
+
+function conhecerCorpo(array $extra = []): array
+{
+    return $extra + ['tipo' => 'conhecer', 'relacao' => 'cliente', 'documento' => CONHECER_CNPJ, 'ufs' => ['SP'],
+        'finalidade' => 'Análise de risco antes de contrato de fornecimento.'];
+}
+
+function conhecerDados(array $extra = []): array
+{
+    return $extra + ['documento' => CONHECER_CNPJ, 'tipo_pessoa' => 'PJ', 'ufs' => ['SP'], 'uf_base' => 'SP',
+        'finalidade' => 'Análise de risco antes de contrato de fornecimento.',
+        'conhecer' => ['relacao' => 'cliente', 'credito' => false]];
+}
+
+function conhecerSaldo(User $user): float
+{
+    return round(app(SaldoService::class)->getBalance($user->fresh()), 2);
+}
+
+beforeEach(function () {
+    Queue::fake();
+    config()->set('services.gemini.key', '');
+    config()->set('relatorios.conhecer.liberado_para', 'admin');
+    $ficha = Mockery::mock(FichaCadastralPublica::class);
+    $ficha->shouldReceive('consultar')->andReturn(['status' => 'sucesso', 'dados' => [
+        'razao_social' => 'BANCO DO BRASIL SA', 'situacao_cadastral' => 'ATIVA', 'endereco' => ['uf' => 'SP', 'municipio' => 'SAO PAULO']]]);
+    app()->instance(FichaCadastralPublica::class, $ficha);
+});
+
+it('portão nasce fechado', function () {
+    expect((require base_path('config/relatorios.php'))['conhecer']['liberado_para'])->toBe('ninguem');
+});
+
+it('orçamento: R$ 39 sem crédito e R$ 54 com crédito, igual para CPF e CNPJ no Gratuito', function (string $documento) {
+    $user = conhecerUser();
+
+    $this->actingAs($user)->postJson('/app/relatorios/orcamento', conhecerCorpo(['documento' => $documento]))
+        ->assertOk()->assertJsonPath('preco.total', 39)->assertJsonPath('preco.cortesia_plano', false)->assertJsonPath('tipo', 'conhecer');
+    $this->actingAs($user)->postJson('/app/relatorios/orcamento', conhecerCorpo(['documento' => $documento, 'credito' => true]))
+        ->assertOk()->assertJsonPath('preco.total', 54);
+})->with([CONHECER_CNPJ, CONHECER_CPF]);
+
+it('UF a mais não muda o preço e não entra no pedido', function () {
+    $user = conhecerUser();
+
+    $this->actingAs($user)->postJson('/app/relatorios', conhecerCorpo(['ufs' => ['SP', 'RJ', 'MG']]))->assertOk();
+
+    expect((float) RelatorioPedido::sole()->preco_cobrado)->toBe(39.0)
+        ->and(RelatorioPedido::sole()->ufs)->toBe(['SP']);
+});
+
+it('portão ninguem recusa até admin, no orçamento e no pedido', function () {
+    config()->set('relatorios.conhecer.liberado_para', 'ninguem');
+    $user = conhecerUser();
+
+    $this->actingAs($user)->postJson('/app/relatorios/orcamento', conhecerCorpo())->assertForbidden();
+    $this->actingAs($user)->postJson('/app/relatorios', conhecerCorpo())->assertForbidden();
+    expect(fn () => app(RelatorioPedidoService::class)->abrir($user, $user, conhecerDados()))
+        ->toThrow(Symfony\Component\HttpKernel\Exception\HttpException::class);
+    expect(RelatorioPedido::count())->toBe(0)->and(conhecerSaldo($user))->toBe(200.0);
+});
+
+it('portão admin recusa quem não é admin; portão todos abre', function () {
+    config()->set('relatorios.liberado_para', 'todos');
+    $user = conhecerUser(admin: false);
+
+    $this->actingAs($user)->postJson('/app/relatorios/orcamento', conhecerCorpo())->assertForbidden();
+    $this->actingAs($user)->postJson('/app/relatorios', conhecerCorpo())->assertForbidden();
+    expect(RelatorioPedido::count())->toBe(0);
+
+    config()->set('relatorios.conhecer.liberado_para', 'todos');
+    $this->actingAs($user)->postJson('/app/relatorios/orcamento', conhecerCorpo())->assertOk();
+});
+
+it('relação inválida ou ausente dá 422', function (array $extra) {
+    $user = conhecerUser();
+    $corpo = array_filter(conhecerCorpo($extra), fn ($v) => $v !== null);
+
+    $this->actingAs($user)->postJson('/app/relatorios/orcamento', $corpo)->assertStatus(422)->assertJsonValidationErrors('relacao');
+    $this->actingAs($user)->postJson('/app/relatorios', $corpo)->assertStatus(422)->assertJsonValidationErrors('relacao');
+    expect(RelatorioPedido::count())->toBe(0);
+})->with([[['relacao' => 'funcionario']], [['relacao' => null]]]);
+
+it('grava tipo essencial com o modelo, a relação e o crédito, e descreve no extrato só com vírgula', function () {
+    $user = conhecerUser();
+
+    $this->actingAs($user)->postJson('/app/relatorios', conhecerCorpo(['documento' => '11222333000181', 'relacao' => 'fornecedor']))
+        ->assertOk()->assertJsonPath('pedido.tipo_rotulo', 'Conhecer Empresa');
+
+    $pedido = RelatorioPedido::sole();
+    expect($pedido->tipo)->toBe('essencial')
+        ->and($pedido->composicao['opcoes'])->toEqual(['modelo' => 'conhecer', 'relacao' => 'fornecedor', 'credito' => false])
+        ->and($pedido->conhecer())->toBeTrue()
+        ->and($pedido->relacao())->toBe('fornecedor')
+        ->and($pedido->pergunta())->toBe('Posso Contratar Este Fornecedor?')
+        ->and(SaldoTransacao::findOrFail($pedido->saldo_transacao_id)->description)->toBe('Conhecer Empresa, 11.222.333/0001-81');
+    Queue::assertPushed(GerarRelatorioJob::class, 1);
+});
+
+it('com Essencial aberto cria pedido próprio, e repetir o Conhecer não cobra de novo', function () {
+    $user = conhecerUser();
+    $servico = app(RelatorioPedidoService::class);
+    $essencial = $servico->abrir($user, $user, array_diff_key(conhecerDados(), ['conhecer' => true]));
+
+    $a = $this->actingAs($user)->postJson('/app/relatorios', conhecerCorpo())->assertOk()->json('pedido.id');
+    $b = $this->actingAs($user)->postJson('/app/relatorios', conhecerCorpo())->assertOk()->json('pedido.id');
+
+    expect($a)->not->toBe($essencial->id)->and($b)->toBe($a)
+        ->and(RelatorioPedido::count())->toBe(2)
+        ->and(conhecerSaldo($user))->toBe(122.0);
+});
+
+it('com Conhecer aberto, pedir o Essencial cria o Essencial', function () {
+    $user = conhecerUser();
+    $servico = app(RelatorioPedidoService::class);
+    $conhecer = $servico->abrir($user, $user, conhecerDados());
+
+    $essencial = $servico->abrir($user, $user, array_diff_key(conhecerDados(), ['conhecer' => true]));
+
+    expect($essencial->id)->not->toBe($conhecer->id)
+        ->and($essencial->conhecer())->toBeFalse()
+        ->and($essencial->rotuloTipo())->toBe('Essencial')
+        ->and($servico->abrir($user, $user, array_diff_key(conhecerDados(), ['conhecer' => true]))->id)->toBe($essencial->id);
+});
+
+it('crédito sem o primeiro depósito recusa antes de cobrar', function () {
+    // O Pest.php desliga o portão de depósito por padrão.
+    config()->set('advocacia.fontes_exigem_deposito', ['credito_score_pf', 'credito_score_pj', 'renda_presumida']);
+    $user = conhecerUser();
+
+    $this->actingAs($user)->postJson('/app/relatorios', conhecerCorpo(['credito' => true]))
+        ->assertStatus(422)->assertJsonPath('error', ExigeDeposito::MOTIVO);
+
+    expect(RelatorioPedido::count())->toBe(0)->and(conhecerSaldo($user))->toBe(200.0);
+});
+
+it('com depósito cobra R$ 54 pelo crédito', function () {
+    $user = conhecerUser(saldo: 0.01);
+    app(SaldoService::class)->add($user, 100, type: 'purchase');
+
+    $this->actingAs($user)->postJson('/app/relatorios', conhecerCorpo(['credito' => true]))->assertOk();
+
+    expect((float) RelatorioPedido::sole()->preco_cobrado)->toBe(54.0)
+        ->and(RelatorioPedido::sole()->composicao['opcoes']['credito'])->toBeTrue();
+});
+
+it('saldo insuficiente dá 422 e não cria pedido', function () {
+    $user = conhecerUser(saldo: 10);
+
+    $this->actingAs($user)->postJson('/app/relatorios', conhecerCorpo())
+        ->assertStatus(422)->assertJsonPath('recarregar_url', '/app/saldo');
+
+    expect(RelatorioPedido::count())->toBe(0)->and(conhecerSaldo($user))->toBe(10.0);
+    Queue::assertNothingPushed();
+});
+
+it('plano com desconto aplica o percentual sobre o Conhecer', function () {
+    $user = conhecerUser();
+    $ent = Mockery::mock(EntitlementService::class)->makePartial();
+    $ent->shouldReceive('margemRelatorios')->andReturn(['tipo' => 'desconto', 'valor' => 20.0]);
+    app()->instance(EntitlementService::class, $ent);
+
+    $preco = app(PrecoConhecer::class)->precificar($user, 'PJ', 'SP', true);
+
+    expect($preco['total'])->toBe(43.2)->and($preco['bruto'])->toBe(54.0)->and($preco['desconto_pct'])->toBe(20.0);
+});
+
+it('na escada tem desconto com piso e o relatório incluso do plano não cobre', function () {
+    $user = conhecerUser();
+    $ent = Mockery::mock(EntitlementService::class)->makePartial();
+    $ent->shouldReceive('planoContratado')->andReturn(new SubscriptionPlan(['codigo' => 'corporativo', 'capabilities' => [
+        'escada_ordinarias' => true, 'desconto_relatorios_pct' => 80, 'relatorios_essencial_inclusos_mes' => 5]]));
+    $ent->shouldReceive('margemRelatorios')->andReturnNull();
+    app()->instance(EntitlementService::class, $ent);
+
+    $preco = app(RelatorioPedidoService::class)->precificar($user, 'PJ', ['SP'], conhecer: ['relacao' => 'cliente', 'credito' => false]);
+
+    expect($preco['regra'])->toBe('desconto_com_piso')->and($preco['cortesia_plano'])->toBeFalse()
+        ->and($preco['total'])->toBeGreaterThan(0)
+        ->and($preco['total'])->toBeGreaterThanOrEqual(EscadaPlanos::comImpostos($preco['custo_estimado']));
+});
+
+it('estorno total devolve o Conhecer uma vez só', function () {
+    $user = conhecerUser();
+    $servico = app(RelatorioPedidoService::class);
+    $pedido = $servico->abrir($user, $user, conhecerDados());
+
+    $servico->estornarTotal($pedido, 'teste');
+    $servico->estornarTotal($pedido->fresh(), 'teste');
+
+    expect(conhecerSaldo($user))->toBe(200.0);
+});
+
+it('rótulo por tipo de pessoa e listagem com o modelo e a relação', function () {
+    $user = conhecerUser();
+    $servico = app(RelatorioPedidoService::class);
+    $empresa = $servico->abrir($user, $user, conhecerDados());
+    $pessoa = $servico->abrir($user, $user, conhecerDados(['documento' => CONHECER_CPF, 'tipo_pessoa' => 'PF',
+        'conhecer' => ['relacao' => 'devedor', 'credito' => false]]));
+    $antigo = $servico->abrir($user, $user, array_diff_key(conhecerDados(['documento' => '11222333000181']), ['conhecer' => true]));
+
+    $lista = RelatorioPedido::query()->paraListagem()->orderBy('id')->get()->keyBy('id');
+
+    expect($lista[$empresa->id]->rotuloTipo())->toBe('Conhecer Empresa')
+        ->and($lista[$pessoa->id]->rotuloTipo())->toBe('Conhecer Pessoa')
+        ->and($lista[$pessoa->id]->composicao['opcoes']['modelo'])->toBe('conhecer')
+        ->and($lista[$pessoa->id]->composicao['opcoes']['relacao'])->toBe('devedor')
+        ->and($lista[$antigo->id]->rotuloTipo())->toBe('Essencial')
+        ->and($lista[$antigo->id]->conhecer())->toBeFalse();
+
+    $this->actingAs($user)->get('/app/relatorios/historico?estudio=1')->assertOk()
+        ->assertSee('Conhecer Empresa')->assertSee('Conhecer Pessoa');
+});
