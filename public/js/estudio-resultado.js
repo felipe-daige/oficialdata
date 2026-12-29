@@ -417,7 +417,7 @@
 
   window.estudioResultado = function ({ gaveta, icone, api, familias, proximoPasso, abrirFonte, novaConsulta, lerStatus, toast = () => {} }) {
     const chaveValida = /^[pdr]:[0-9A-Za-z]+$/;
-    let vez = 0, ativo = null, naPagina = null, sequencia = 0;
+    let vez = 0, ativo = null, naPagina = null;
     // O mesmo resultado aparece na gaveta ou em página própria. Só isto muda entre as duas.
     const lugarGaveta = {
       aberto: estado => ativo === estado && gaveta.el.open && !gaveta.el.classList.contains("sai"),
@@ -528,8 +528,15 @@
       raiz.append(pe);
       el.replaceChildren(raiz);
       if (lembrar.foco) raiz.querySelector(lembrar.foco)?.focus({ preventScroll: true });
+      else contarManchete(estado);
       animar(raiz);
       acompanhar(estado);
+    }
+
+    function contarManchete(estado) {
+      const { manchete, achados, pessoas_atencao } = estado.dados.lote, titulo = estado.lugar.titulo();
+      if (titulo && /^\d/.test(manchete)) contar(titulo, estado.dados.pessoas.length > 1 ? pessoas_atencao : achados, numero,
+        valor => manchete.replace(/^[\d.]+/, valor));
     }
 
     function montarRaiz(estado, chave, lembrar) {
@@ -556,12 +563,10 @@
     function mostrar(estado, chave, lembrar = {}) {
       ativo = estado;
       const { raiz, pessoa } = montarRaiz(estado, chave, lembrar);
-      const { manchete, apoio, achados, pessoas_atencao } = estado.dados.lote;
+      const { manchete, apoio } = estado.dados.lote;
       gaveta.abrir({ titulo: manchete, apoio, selo: icone("busca"), corpo: raiz,
         pe: rodape(estado, estado.verLote ? null : pessoa), voltar: estado.voltar });
-      const n = estado.dados.pessoas.length > 1 ? pessoas_atencao : achados;
-      const titulo = gaveta.el.querySelector("h2");
-      if (!lembrar.foco && titulo && /^\d/.test(manchete)) contar(titulo, n, numero, valor => manchete.replace(/^[\d.]+/, valor));
+      if (!lembrar.foco) contarManchete(estado);
       if (lembrar.rolagem) gaveta.el.querySelector(".corpo").scrollTop = lembrar.rolagem;
       if (lembrar.foco) raiz.querySelector(lembrar.foco)?.focus({ preventScroll: true });
       animar(raiz);
@@ -709,9 +714,9 @@
 
     function animar(raiz, troca = false) {
       if (movimento.matches) return;
-      raiz.classList.add(troca ? "rpTrocando" : "rpEntrando");
+      if (troca) raiz.classList.add("rpTrocando");
       for (const [i, linha] of [...raiz.querySelectorAll("[data-cascata]")].slice(0, 12).entries()) {
-        linha.style.setProperty("--rp-atraso", 50 * i + "ms");
+        linha.style.setProperty("--rp-atraso", 40 * i + "ms");
         linha.classList.add("rpCascata");
       }
     }
@@ -891,10 +896,10 @@
           titulo.removeAttribute("aria-label");
           estado.lugar.apoio(atual.lote.apoio);
           const pe = estado.lugar.areaPe();
-          const menu = pe.querySelector(".rpMais")?.getAttribute("aria-expanded") === "true";
+          const menu = pe.querySelector(".odAcoes")?.open;
           const foco = pe.contains(document.activeElement) && document.activeElement;
           pe.replaceChildren(rodape(estado, estado.verLote ? null : depois));
-          if (menu) pe.querySelector(".rpMais").click();
+          if (menu) pe.querySelector(".odAcoes").open = true;
           if (foco) [...pe.querySelectorAll("button, a")].find(el => el.textContent === foco.textContent)?.focus({ preventScroll: true });
         } catch (erro) {
           // A última resposta confirmada continua visível. Recusa do servidor (404, 419) não se repete
@@ -992,20 +997,20 @@
 
     function rodape(estado, pessoa) {
       const caixa = elemento("div", "rp rpRodape");
-      const menu = elemento("div", "rpMenu");
-      menu.id = "rpMenu" + ++sequencia;
-      menu.hidden = true;
-      if (!estado.lugar.pagina) menu.append(link("Abrir em Tela Cheia", "#resultado/" + estado.id +
-        (pessoa?.chave.startsWith("p:") && estado.dados.pessoas.length > 1 ? "/" + pessoa.chave : ""), "", "expandir"));
-      if (novaConsulta && pessoa) {
-        const nova = elemento("button", "", "Nova Consulta");
-        nova.prepend(icone("plus"));
-        nova.onclick = () => novaConsulta(pessoa);
-        menu.append(nova);
-      }
-      if (temFicha(pessoa)) menu.append(baixavel(link("Gerar Relatório em PDF", "/app/investigacao/estudio/ficha/" + pessoa.pessoa_id + "/pdf", "", "report"), {
-        inicio: "Gerando o relatório.", falha: "Não foi possível gerar o relatório. Tente novamente.", nome: "ficha.pdf" }));
-      menu.append(link("Abrir Página Antiga", "/app/consulta/lote/" + estado.id + "?antiga=1", "", "clock"));
+      // Mais Ações é a peça comum: caixa no computador, folha no celular.
+      const molde = document.createElement("template");
+      molde.innerHTML = acoesEstudio.montar(pessoa ? nomeDe(pessoa) : "Consulta nº " + numero(estado.id), [
+        !estado.lugar.pagina && { icone: "expandir", titulo: "Abrir em Tela Cheia", apoio: "Ver com mais espaço",
+          href: "#resultado/" + estado.id + (pessoa?.chave.startsWith("p:") && estado.dados.pessoas.length > 1 ? "/" + pessoa.chave : "") },
+        novaConsulta && pessoa && { icone: "buscaMais", titulo: "Nova Consulta", apoio: "Escolher o que consultar agora", acao: "nova-do-resultado" },
+        temFicha(pessoa) && { icone: "baixarFicha", titulo: "Gerar PDF da Ficha", apoio: "Arquivo para salvar ou enviar",
+          href: "/app/investigacao/estudio/ficha/" + pessoa.pessoa_id + "/pdf" },
+        { icone: "clock", titulo: "Abrir Página Antiga", apoio: "O resultado no formato anterior", href: "/app/consulta/lote/" + estado.id + "?antiga=1" },
+      ]);
+      const mais = molde.content.firstElementChild;
+      const nova = mais.querySelector('[data-act="nova-do-resultado"]'), pdf = mais.querySelector('a[href$="/pdf"]');
+      if (nova) nova.onclick = () => novaConsulta(pessoa);
+      if (pdf) baixavel(pdf, { inicio: "Gerando o PDF da ficha.", falha: "Não foi possível gerar o PDF da ficha. Tente novamente.", nome: "ficha.pdf" });
 
       const botoes = elemento("div", "rpBotoes");
       const escopo = pessoa ? [pessoa] : estado.dados.pessoas;
@@ -1025,27 +1030,8 @@
         ficha.onclick = () => gaveta.fechar();
         botoes.append(ficha);
       }
-      const mais = elemento("button", "rpMais", "Mais");
-      mais.setAttribute("aria-label", "Mais ações");
-      mais.setAttribute("aria-expanded", "false");
-      mais.setAttribute("aria-controls", menu.id);
-      mais.prepend(icone("more"));
-      const alternar = aberto => {
-        mais.setAttribute("aria-expanded", String(aberto));
-        menu.hidden = !aberto;
-      };
-      mais.onclick = () => alternar(menu.hidden);
-      botoes.addEventListener("click", e => { if (!mais.contains(e.target)) alternar(false); });
-      menu.onclick = () => alternar(false);
-      caixa.addEventListener("keydown", e => {
-        if (e.key !== "Escape" || menu.hidden) return;
-        e.preventDefault();
-        e.stopPropagation();
-        alternar(false);
-        mais.focus();
-      });
       botoes.append(mais);
-      caixa.append(menu, botoes);
+      caixa.append(botoes);
       return caixa;
     }
 

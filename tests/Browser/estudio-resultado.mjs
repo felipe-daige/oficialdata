@@ -341,6 +341,21 @@ async function testar(width, tema) {
         assert.deepEqual(await abertas(), celular ? [] : ["dividas"]);
         await conferir("página");
         await fotografar("pagina");
+        // Os efeitos são os do Estúdio e valem também na página.
+        if (tema === "claro") assert.deepEqual(await pg.locator(".rpCascata").first().evaluate(el => {
+            const s = getComputedStyle(el);
+            return [s.animationName, s.animationDuration];
+        }), [celular ? "gaveta-surge" : "gaveta-veu", "0.28s"]);
+        const acoes = pg.locator(".odAcoes");
+        await acoes.locator("summary").click();
+        assert.deepEqual(await acoes.locator(".odAcao b").allInnerTexts(), ["Nova Consulta", "Gerar PDF da Ficha", "Abrir Página Antiga"]);
+        await acoes.locator(".odAcoesLista").evaluate(l => Promise.all(l.getAnimations().map(a => a.finished)));
+        assert.ok(await acoes.locator(".odAcoesLista").evaluate(l => {
+            const r = l.getBoundingClientRect();
+            return r.top >= 0 && r.bottom <= innerHeight + 1 && l.contains(document.elementFromPoint(r.x + r.width / 2, r.bottom - 30));
+        }), "O menu da página cabe na tela e fica por cima");
+        await fotografar("pagina-menu");
+        await p.keyboard.press("Escape");
         if (!celular) {
             const alturas = await pg.locator(".odCat").evaluateAll(l => l.map(x => Math.round(x.getBoundingClientRect().height)));
             assert.ok(alturas.every(h => h <= 60), "Linhas da lista com a mesma altura: " + alturas);
@@ -402,7 +417,7 @@ async function testar(width, tema) {
         // Da gaveta, Abrir em Tela Cheia leva à página na mesma pessoa.
         await p.evaluate(() => { location.hash = "#consulta/1284"; });
         await g.locator(".rpFicha").nth(1).click();
-        await g.locator(".rpMais").click();
+        await g.locator(".odAcoes > summary").click();
         await g.getByRole("link", { name: "Abrir em Tela Cheia" }).click();
         await pg.locator(".rpCabecalho h3", { hasText: "Ribeiro Lima" }).waitFor();
         assert.match(await p.evaluate(() => location.hash), /^#resultado\/1284\/p:/);
@@ -546,16 +561,30 @@ async function testar(width, tema) {
         const rodape = g.locator(".pe");
         assert.equal(await rodape.getByRole("link", { name: "2 Comprovantes" }).count(), 1);
         assert.equal(await rodape.getByRole("link", { name: "Abrir na Ficha" }).getAttribute("href"), "#perfil/501");
-        const mais = rodape.locator(".rpMais");
-        assert.equal(await mais.getAttribute("aria-expanded"), "false");
+        // O menu de três pontos é a peça comum: caixa para cima no computador, folha no celular.
+        const mais = rodape.locator(".odAcoes > summary"), menu = rodape.locator(".odAcoesLista");
+        assert.equal(await menu.isVisible(), false);
         await mais.click();
-        assert.equal(await mais.getAttribute("aria-expanded"), "true");
-        const menu = rodape.locator(".rpMenu");
-        assert.equal(await menu.getByRole("link", { name: "Gerar Relatório em PDF" }).getAttribute("href"), base + "/ficha/501/pdf");
+        assert.deepEqual(await menu.locator(".odAcao b").allInnerTexts(),
+            ["Abrir em Tela Cheia", "Nova Consulta", "Gerar PDF da Ficha", "Abrir Página Antiga"]);
+        await menu.evaluate(l => Promise.all(l.getAnimations().map(a => a.finished)));
+        const caixa = await menu.evaluate(l => ({ ...l.getBoundingClientRect().toJSON(), folha: getComputedStyle(l).position === "fixed" }));
+        assert.equal(caixa.folha, celular);
+        assert.ok(caixa.top >= 0 && caixa.bottom <= height + 1 && caixa.left >= 0 && caixa.right <= width + 1, "O menu cabe na tela");
+        assert.equal(await menu.locator(".odAcao").first().evaluate(b => {
+            const r = b.getBoundingClientRect();
+            return b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+        }), true, "O menu fica por cima do conteúdo");
+        await p.keyboard.press("Escape");
+        assert.equal(await rodape.locator(".odAcoes[open]").count(), 0);
+        assert.equal(await g.count(), 1, "O Esc fecha só o menu, a gaveta continua");
+        await mais.click();
+        assert.equal(await menu.getByRole("link", { name: "Gerar PDF da Ficha" }).getAttribute("href"), base + "/ficha/501/pdf");
         assert.equal(await rodape.getByRole("link", { name: "2 Comprovantes" }).getAttribute("href"), "/app/consulta/lote/1284/baixar?pessoa=p%3A501");
         assert.equal(await menu.getByRole("link", { name: "Abrir Página Antiga" }).getAttribute("href"), "/app/consulta/lote/1284?antiga=1");
         await conferirTela("menu " + nome);
         await fotografar("menu");
+        await p.keyboard.press("Escape");
         // Os PDFs saem por download e a gaveta fica aberta: pronto, na fila (202) ou limite (429).
         const endereco = p.url();
         const baixarComprovantes = async () => {
@@ -569,15 +598,15 @@ async function testar(width, tema) {
         await baixarComprovantes();
         await p.waitForFunction(() => window.chamadas.avisos.includes("Muitos pedidos seguidos. Aguarde um minuto e tente novamente."));
         await mais.click();
-        [arquivo] = await Promise.all([p.waitForEvent("download"), menu.getByRole("link", { name: "Gerar Relatório em PDF" }).click()]);
+        [arquivo] = await Promise.all([p.waitForEvent("download"), menu.getByRole("link", { name: "Gerar PDF da Ficha" }).click()]);
         assert.equal(arquivo.suggestedFilename(), "ficha-pessoa-39053344705.pdf");
         await mais.click();
-        await menu.getByRole("link", { name: "Gerar Relatório em PDF" }).click();
+        await menu.getByRole("link", { name: "Gerar PDF da Ficha" }).click();
         await p.waitForFunction(() => window.chamadas.avisos.filter(a => a.startsWith("Muitos pedidos")).length === 2);
         assert.deepEqual(downloads, { lote: 3, ficha: 2 });
         assert.equal(p.url(), endereco, "Nenhum download troca a página");
         assert.equal(await g.locator(".rpPessoa").count(), 1, "A gaveta continua com o resultado");
-        assert.ok((await chamadas()).avisos.includes("Gerando o relatório."));
+        assert.ok((await chamadas()).avisos.includes("Gerando o PDF da ficha."));
         assert.equal(await menu.isVisible(), false);
         await mais.click();
         await menu.getByRole("button", { name: "Nova Consulta" }).click();
@@ -692,10 +721,10 @@ async function testar(width, tema) {
         assert.equal(await g.locator(".odCat[data-aberta]").count(), 1);
         assert.equal(await g.locator(".rpPe").innerText(), "A fonte respondeu");
         assert.equal(await g.locator(".pe").getByRole("link", { name: "Abrir na Ficha" }).count(), 0);
-        await g.locator(".rpMais").click();
-        assert.equal(await g.locator(".rpMenu").getByRole("link", { name: "Gerar Relatório em PDF" }).count(), 0);
+        await g.locator(".odAcoes > summary").click();
+        assert.equal(await g.locator(".odAcoesLista").getByRole("link", { name: "Gerar PDF da Ficha" }).count(), 0);
         assert.equal(await g.locator(".rpBotoes button:disabled").innerText(), "0 Comprovantes");
-        await g.locator(".rpMais").click();
+        await p.keyboard.press("Escape");
         await conferirTela("placa " + nome);
         await fotografar("placa");
         await g.locator(".rpFonte").click();

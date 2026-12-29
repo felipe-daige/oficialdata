@@ -620,7 +620,7 @@ a:is(.odBotao, .odLink):active { transform: scale(.97); }
 :is(#pfV4, .gaveta, .rpPagina) .odCatLista { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--cat-vao, 20px); }
 :is(#pfV4, .gaveta, .rpPagina) .odCat { min-width: 0; overflow: hidden; border: 1px solid var(--edge); border-radius: var(--cat-raio, 16px); background: var(--paper); }
 :is(#pfV4, .gaveta, .rpPagina) .odCatCab { position: relative; margin: 0; font-size: inherit; letter-spacing: inherit; }
-:is(#pfV4, .gaveta, .rpPagina) .odCatAbre { display: flex; align-items: center; justify-content: flex-start; gap: 14px; width: 100%; min-height: var(--cat-altura, 66px); padding: 8px var(--cat-margem, 24px); border: 0; border-radius: 0; background: none; color: var(--ink); text-align: left; }
+:is(#pfV4, .gaveta, .rpPagina) .odCatAbre { display: flex; align-items: center; justify-content: flex-start; gap: 14px; width: 100%; min-height: var(--cat-altura, 66px); padding: 8px var(--cat-margem, 24px); border: 0; border-radius: 0; background: none; color: var(--ink); text-align: left; transition: background-color var(--mov-rapido); }
 :is(#pfV4, .gaveta, .rpPagina) .odCatAbre:hover { background: var(--icone-fundo); }
 :is(#pfV4, .gaveta, .rpPagina) .odCatAbre:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
 :is(#pfV4, .gaveta, .rpPagina) [data-aberta] .odCatAbre { background: var(--pale); }
@@ -646,9 +646,14 @@ a:is(.odBotao, .odLink):active { transform: scale(.97); }
 .odAcoes > summary { list-style: none; cursor: pointer; }
 .odAcoes > summary::-webkit-details-marker { display: none; }
 .odAcoesFundo { display: none; }
+/* A lista entra e sai com o movimento comum. No celular, a folha sobe e o fundo escurece. */
+.odAcoes::details-content { opacity: 0; transition: opacity var(--mov-saida) var(--mov-curva), content-visibility var(--mov-saida) allow-discrete; }
+.odAcoes[open]::details-content { opacity: 1; }
+.odAcoes:not([open]) > .odAcoesLista { pointer-events: none; }
+.odAcoes[open] > .odAcoesLista { animation: odAcoesAbre var(--mov-medio) var(--mov-curva); }
 .odAcoesLista { position: absolute; top: calc(100% + 6px); right: 0; z-index: 6; display: grid; gap: 2px; width: 316px; padding: 6px; border: 1px solid var(--edge); border-radius: 16px; background: var(--paper); color: var(--ink); box-shadow: 0 14px 36px #0e1a2b2e; }
 .odAcoesLista header { display: none; }
-.odAcoesLista .odAcao { display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; min-height: 60px; margin: 0; padding: 8px 10px; border: 0; border-radius: 12px; background: none; color: var(--ink); text-align: left; text-decoration: none; white-space: normal; cursor: pointer; }
+.odAcoesLista .odAcao { display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; min-height: 60px; margin: 0; padding: 8px 10px; border: 0; border-radius: 12px; background: none; color: var(--ink); text-align: left; text-decoration: none; white-space: normal; cursor: pointer; transition: background-color var(--mov-rapido); }
 .odAcoesLista .odAcao:hover { background: var(--icone-fundo); }
 .odAcoesLista :is(.odAcao, .odAcoesFechar):focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
 .odAcaoIcone { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 12px; background: var(--icone-bloco-fundo); color: var(--icone-bloco); }
@@ -662,7 +667,8 @@ a:is(.odBotao, .odLink):active { transform: scale(.97); }
     .odAcoesFundo { position: fixed; inset: 0; z-index: 1; display: block; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 0; background: #0006; }
     .odAcoes > .odAcoesFundo:hover { background: #0006; }
     .odAcoesLista { position: fixed; inset: auto 0 0; width: auto; max-height: 85dvh; padding: 0 10px calc(14px + env(safe-area-inset-bottom)); border: 0; border-radius: 16px 16px 0 0; box-shadow: 0 -10px 36px #0e1a2b33; overflow-y: auto; }
-    .odAcoes[open] .odAcoesLista { animation: odSubir var(--mov-lento) var(--mov-curva); }
+    .odAcoes[open] > .odAcoesLista { animation: odSubir var(--mov-lento) var(--mov-curva); }
+    .odAcoes[open] > .odAcoesFundo { animation: gaveta-veu var(--mov-lento) var(--mov-curva); }
     /* O fundo escurece também o topo da tela. */
     .odBarraCelular:not([hidden]):has(.odAcoes[open]) { z-index: 999; }
     .odAcoesLista header { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 0 8px 10px; touch-action: none; user-select: none; }
@@ -673,6 +679,7 @@ a:is(.odBotao, .odLink):active { transform: scale(.97); }
     .odAcoesLista .odAcoesFechar { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--sub); }
 }
 @keyframes odSubir { from { transform: translateY(100%); } }
+@keyframes odAcoesAbre { from { opacity: 0; transform: translateY(var(--od-acoes-de, -8px)); } }
 @media (max-width: 760px) {
     :root {
         --od-altura: 48px;

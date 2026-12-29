@@ -264,10 +264,14 @@
             else if (target.closest(".odAcao") || !lista.contains(target)) lista.open = false;
         }
     });
-    document.addEventListener("keydown", ({ key }) => {
-        const lista = key === "Escape" && document.querySelector(".odAcoes[open]");
-        if (lista) fechar(lista);
-    });
+    // O Esc fecha só a lista: a gaveta onde ela está continua aberta.
+    document.addEventListener("keydown", e => {
+        const lista = e.key === "Escape" && document.querySelector(".odAcoes[open]");
+        if (!lista) return;
+        e.preventDefault();
+        e.stopPropagation();
+        fechar(lista);
+    }, true);
 })();
 
 window.navegacaoEstudio ??= (onThemeChange) => {
