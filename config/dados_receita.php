@@ -174,6 +174,8 @@ return [
         'pesquisa_previa_bens' => ['uf'],
         'sintegra' => ['uf'],
         'tjto_sproc_historico' => ['razao_social'],
+        'ue_sancoes' => ['razao_social'],
+        'uk_sancoes' => ['razao_social'],
     ],
 
     /*

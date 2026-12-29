@@ -25,6 +25,14 @@ class BuscaListasPublicas
         return DB::connection('rfb')->selectOne('select to_regclass(?) as r', [$this->view($lista)])->r !== null;
     }
 
+    /** Versão da última carga boa (na PEP, a competência `AAAA-MM`); `null` se o histórico não tem. */
+    public function versao(string $lista): ?string
+    {
+        return DB::connection('rfb')->table('lista_publica_carga')
+            ->where('lista', $lista)->whereNotNull('terminada_em')->whereNull('erro')
+            ->orderByDesc('id')->value('versao');
+    }
+
     /** @return list<array<string,mixed>> `dados` de cada registro com este documento */
     public function porDocumento(string $lista, string $documento): array
     {

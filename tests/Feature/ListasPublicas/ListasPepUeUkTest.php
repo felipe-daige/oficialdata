@@ -1,7 +1,16 @@
 <?php
 
+use App\Models\ConsultaResultado;
+use App\Services\Consultas\Contracts\Fonte;
+use App\Services\Consultas\Dto\RespostaProvider;
+use App\Services\Consultas\FonteRegistry;
+use App\Services\Consultas\ProviderResolver;
+use App\Services\Consultas\ResultadoDetalhePresenter;
 use App\Services\ListasPublicas\BuscaListasPublicas;
 use App\Services\ListasPublicas\SincronizacaoListasPublicas;
+use App\Support\Consultas\CustoFonte;
+use App\Support\FonteSemVeredito;
+use App\Support\Mail\VereditoFonte;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -406,3 +415,234 @@ it('PEP: CPF com tamanho errado ou nome vazio devolve vazio', function (string $
     'nome vazio' => ['000.991.243-00', ''],
     'nome só de partículas' => ['000.991.243-00', 'DE DA'],
 ]);
+
+const FONTES_NOVAS = ['pep_cgu' => 'pep', 'ue_sancoes' => 'ue', 'uk_sancoes' => 'uk'];
+
+function fonteNova(string $chave): Fonte
+{
+    return app(FonteRegistry::class)->get($chave);
+}
+
+function respostaDaFonte(string $chave, array $alvo): RespostaProvider
+{
+    $fonte = fonteNova($chave);
+
+    return app(ProviderResolver::class)->resolver($fonte->provider())->consultar($fonte->slug(), $fonte->params($alvo));
+}
+
+/** Bloco que a fonte grava, passando pelo provedor de verdade. */
+function blocoDaFonte(string $chave, array $alvo): array
+{
+    $resposta = respostaDaFonte($chave, $alvo);
+
+    return fonteNova($chave)->normalizar($resposta->raw, $resposta->status)[$chave];
+}
+
+/** @return array{0: array, 1: array, 2: string} card, chip e tudo o que o cliente lê neles, numa string */
+function telaDaFonte(string $chave, array $bloco): array
+{
+    $resultado = new ConsultaResultado;
+    $resultado->status = ConsultaResultado::STATUS_SUCESSO;
+    $resultado->resultado_dados = [$chave => $bloco];
+    $presenter = app(ResultadoDetalhePresenter::class);
+
+    $card = collect($presenter->blocos($resultado))->firstWhere('chave', $chave);
+    $chip = collect($presenter->certidoes($resultado))->firstWhere('chave', $chave);
+    $resumo = $presenter->analiseLote([['detalhe_blocos' => [$card]]])['texto'];
+    unset($card['status_fonte']);                        // campo interno, só dá a cor do card
+    $texto = json_encode([$card, $chip, $resumo, $presenter->resumoTextual($resultado)], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+
+    return [$card, $chip, $texto];
+}
+
+const ALVO_PEP = ['tipo_pessoa' => 'PF', 'documento' => '000.991.243-00', 'nome' => 'Aarão Fictício Neto'];
+
+it('versão é a da última carga boa da lista', function () {
+    $this->travelTo('2026-12-28');
+    $busca = app(BuscaListasPublicas::class);
+    $sync = app(SincronizacaoListasPublicas::class);
+
+    expect($busca->versao('pep'))->toBeNull();
+
+    $sync->executar('pep');
+    $sync->executar('ue');
+    expect($busca->versao('pep'))->toBe('2026-10');
+
+    // Carga nova que falha no meio não vira a versão publicada.
+    config(['listas_publicas.minimos.pep' => 100]);
+    $this->origens['202611'] = [zipPepFicticio('202611', linhasPepFicticias()), 200];
+    expect(fn () => $sync->executar('pep'))->toThrow(RuntimeException::class, 'mínimo')
+        ->and($busca->versao('pep'))->toBe('2026-10');
+});
+
+it('UE e UK devolvem Positiva com revisão humana e Negativa sem correspondência', function (string $chave, string $alvo, string $casado, string $principal, string $lista) {
+    app(SincronizacaoListasPublicas::class)->executar(FONTES_NOVAS[$chave]);
+
+    $achou = blocoDaFonte($chave, ['razao_social' => $alvo]);
+
+    expect($achou)->toMatchArray([
+        'status' => 'Positiva', 'nada_consta' => false, 'total_registros' => 1, 'requer_revisao_manual' => true,
+        'site_origem' => config('listas_publicas.sites.'.FONTES_NOVAS[$chave]),
+        'mensagem' => "Foram encontradas 1 possível(is) correspondência(s) na lista {$lista}; a identidade deve ser revisada manualmente.",
+    ])->and($achou['registros'][0])->toMatchArray(['nome_principal' => $principal, 'nome_casado' => $casado, 'search_score' => 100])
+        ->toHaveKeys(['tipo', 'referencia', 'programa', 'data_inclusao', 'apelidos']);
+
+    // Casou pelo próprio nome principal: não repete o nome.
+    expect(blocoDaFonte($chave, ['nome' => $principal])['registros'][0])->not->toHaveKey('nome_casado');
+
+    expect(blocoDaFonte($chave, ['nome' => 'Beltrana Inexistente Souza']))->toMatchArray([
+        'status' => 'Negativa', 'nada_consta' => true, 'total_registros' => 0, 'registros' => [], 'requer_revisao_manual' => false,
+        'site_origem' => config('listas_publicas.sites.'.FONTES_NOVAS[$chave]),
+        'mensagem' => "Nenhuma possível correspondência foi encontrada na lista {$lista}.",
+    ])->and(fonteNova($chave)->aceitaPessoa())->toBe(['PF', 'PJ'])
+        ->and(fonteNova($chave)->aplicavelPara(['nome' => ' ']))->toBeFalse()
+        ->and(fonteNova($chave)->motivoIndisponivel([]))->toBe("Nome completo ou razão social é obrigatório para pesquisar sanções {$lista}.");
+})->with([
+    'UE' => ['ue_sancoes', 'Fulan Invente', 'Fulan Invente', 'Fulano Inventado', 'da União Europeia'],
+    'Reino Unido' => ['uk_sancoes', 'Hassan the Invented', 'Hassan the Invented', 'MOHAMMAD HASSAN FICTICIO', 'do Reino Unido'],
+]);
+
+it('UE e UK mostram no card o nome casado, o score e a sanção', function () {
+    app(SincronizacaoListasPublicas::class)->executar('uk');
+
+    [$card, $chip, $texto] = telaDaFonte('uk_sancoes', blocoDaFonte('uk_sancoes', ['nome' => 'Hassan the Invented']));
+
+    expect($card['listas'][0]['linhas'])->toHaveCount(1)
+        ->and($texto)->toContain('Nome na lista: MOHAMMAD HASSAN FICTICIO')
+        ->toContain('Nome que coincidiu: Hassan the Invented')
+        ->toContain('Score: 100')
+        ->toContain('Referência: FIC0001')
+        ->toContain('Incluído em: 29/06/2012')
+        ->and($chip['sigla'])->toBe('UK');
+});
+
+it('PEP com achado pede revisão e não fala em irregularidade', function () {
+    buscaNaPep(linhasPepFicticias());
+
+    $bloco = blocoDaFonte('pep_cgu', ALVO_PEP);
+
+    expect($bloco)->toMatchArray([
+        'status' => 'Positiva', 'nada_consta' => false, 'total_registros' => 1, 'requer_revisao_manual' => true,
+        'competencia' => '2026-10', 'site_origem' => config('listas_publicas.sites.pep'),
+        'mensagem' => 'Possível cargo público politicamente exposto: CPF parcial e nome coincidem. Confirme com a pessoa.',
+    ])->and($bloco['registros'])->toBe([[
+        'nome' => 'AARAO FICTICIO NETO', 'cpf_mascarado' => '***.991.243-**', 'funcao' => 'VEREADOR',
+        'orgao' => 'CIDADE FICTÍCIA-MA', 'inicio' => '2025-01-01', 'fim' => '2028-12-31',
+        'fim_carencia' => '2033-12-31', 'search_score' => 100,
+    ]]);
+});
+
+it('PEP com achado não vira irregularidade nem sanção na tela e no e-mail', function () {
+    buscaNaPep(linhasPepFicticias());
+
+    [$card, $chip, $texto] = telaDaFonte('pep_cgu', blocoDaFonte('pep_cgu', ALVO_PEP));
+
+    expect($card['badge'])->toBeNull()
+        ->and($texto)->not->toMatch('/irregular|restri[cç]|san[cç][aãoõ]|pend[eê]ncia|apontamento|d[eé]bito|Positiva"/iu')
+        ->toContain('Confirme com a pessoa')
+        ->toContain('CPF parcial: ***.991.243-**')
+        ->toContain('Função: VEREADOR')
+        ->toContain('Órgão: CIDADE FICTÍCIA-MA')
+        ->toContain('Fim da carência: 31/12/2033')
+        ->toContain('10/2026')
+        ->and($chip)->toMatchArray(['label' => '1 possível cargo', 'estado' => 'neutro', 'hex' => '#0f766e'])
+        ->and(FonteSemVeredito::inclui('pep_cgu'))->toBeTrue()
+        ->and(VereditoFonte::linha('pep_cgu', 'Positiva'))->toBe('Encontrado');
+});
+
+it('PEP sem data de fim da carência avisa no card', function () {
+    buscaNaPep(linhasPepFicticias());
+
+    [, , $texto] = telaDaFonte('pep_cgu', blocoDaFonte('pep_cgu', [
+        'tipo_pessoa' => 'PF', 'cpf' => '00056473800', 'nome' => 'Beltrano Imaginario',
+    ]));
+
+    expect($texto)->toContain('Fim da carência: não informado pela CGU');
+});
+
+it('PEP sem achado informa a competência e o que a lista não traz', function () {
+    buscaNaPep(linhasPepFicticias());
+    $alvo = ['nome' => 'Cicrana Inexistente Souza'] + ALVO_PEP;
+
+    $bloco = blocoDaFonte('pep_cgu', $alvo);
+
+    expect($bloco)->toMatchArray([
+        'status' => 'Negativa', 'nada_consta' => true, 'total_registros' => 0, 'registros' => [],
+        'requer_revisao_manual' => false, 'competencia' => '2026-10', 'site_origem' => config('listas_publicas.sites.pep'),
+        'mensagem' => 'Nenhum cargo encontrado na lista da CGU de 10/2026. A lista não traz parentes nem colaboradores.',
+    ]);
+
+    [$card, $chip] = telaDaFonte('pep_cgu', $bloco);
+    expect($card['badge'])->toBeNull()->and($chip['label'])->toBe('Nenhum registro');
+
+    // Sem versão no histórico de cargas a frase continua inteira.
+    DB::connection('rfb')->table('lista_publica_carga')->delete();
+    $semVersao = blocoDaFonte('pep_cgu', $alvo);
+    expect($semVersao['mensagem'])->toBe('Nenhum cargo encontrado na lista da CGU. A lista não traz parentes nem colaboradores.')
+        ->and($semVersao['status'])->toBe('Negativa');
+});
+
+it('PEP sem nome ou sem CPF é inaplicável, não Negativa', function (array $alvo) {
+    buscaNaPep(linhasPepFicticias());
+    $fonte = fonteNova('pep_cgu');
+
+    expect($fonte->aplicavelPara($alvo))->toBeFalse()
+        ->and($fonte->motivoIndisponivel($alvo))->toBe('CPF e nome completo são obrigatórios para pesquisar cargos públicos.')
+        // Se chamada assim mesmo, o provedor recusa e nada é gravado.
+        ->and(($r = respostaDaFonte('pep_cgu', $alvo))->status)->toBe('erro_participante')
+        ->and($fonte->normalizar($r->raw, $r->status))->toBe([]);
+})->with([
+    'sem nome' => [['tipo_pessoa' => 'PF', 'documento' => '00099124300']],
+    'nome só de partículas' => [['tipo_pessoa' => 'PF', 'documento' => '00099124300', 'nome' => 'de da']],
+    'sem CPF' => [['tipo_pessoa' => 'PF', 'nome' => 'Aarão Fictício Neto']],
+    'CPF incompleto' => [['tipo_pessoa' => 'PF', 'documento' => '991243', 'nome' => 'Aarão Fictício Neto']],
+    'empresa' => [['tipo_pessoa' => 'PJ', 'documento' => '00.099.124/3000-00', 'razao_social' => 'Aarão Fictício Neto']],
+    'empresa com CPF do sócio no alvo' => [['tipo_pessoa' => 'PJ', 'cpf' => '00099124300', 'razao_social' => 'Aarão Fictício Neto']],
+]);
+
+it('PEP com CPF e nome é aplicável e envia os dois', function () {
+    $fonte = fonteNova('pep_cgu');
+
+    expect($fonte->aplicavelPara(ALVO_PEP))->toBeTrue()
+        ->and($fonte->aceitaPessoa())->toBe(['PF'])
+        ->and($fonte->params(ALVO_PEP))->toBe(['cpf' => '00099124300', 'nome' => 'Aarão Fictício Neto']);
+});
+
+it('sem lista carregada responde retry e R$ 0', function (string $chave) {
+    $resposta = respostaDaFonte($chave, ALVO_PEP);
+
+    expect($resposta->status)->toBe('retry')
+        ->and($resposta->billable)->toBeFalse()
+        ->and($resposta->price)->toBe(0.0)
+        ->and(fonteNova($chave)->normalizar($resposta->raw, $resposta->status))->toBe([]);
+})->with(array_keys(FONTES_NOVAS));
+
+it('com a lista carregada continuam fechadas até a liberação ao público', function (string $chave) {
+    $this->travelTo('2026-12-28');
+    app(SincronizacaoListasPublicas::class)->executar(FONTES_NOVAS[$chave]);
+
+    expect(app(BuscaListasPublicas::class)->disponivel(FONTES_NOVAS[$chave]))->toBeTrue()
+        ->and(fonteNova($chave)->pronta())->toBeFalse();
+
+    // Prova que só a liberação segura: com a chave na lista, a mesma carga abre a fonte.
+    config(['advocacia.fontes_publicas_liberadas' => [$chave]]);
+    expect(fonteNova($chave)->pronta())->toBeTrue();
+})->with(array_keys(FONTES_NOVAS));
+
+it('custo das três é zero', function (string $chave) {
+    expect(CustoFonte::de($chave))->toBe(0.0)
+        ->and(CustoFonte::tabela($chave))->toBeNull()
+        ->and(fonteNova($chave)->provider())->toBe('listas_publicas');
+})->with(array_keys(FONTES_NOVAS));
+
+it('textos das três não têm travessão nem ponto médio, e PEP não é tratada como sanção', function (string $chave) {
+    $textos = json_encode([
+        config("consultas.fonte_nome.{$chave}"), config("advocacia.catalogo_fontes.{$chave}"),
+        ResultadoDetalhePresenter::ORGAO[$chave] ?? null,
+    ], JSON_UNESCAPED_UNICODE);
+
+    expect($textos)->not->toMatch('/—| · |null/u');
+    if ($chave === 'pep_cgu') {
+        expect($textos)->not->toMatch('/irregular|restri[cç]|san[cç]/iu');
+    }
+})->with(array_keys(FONTES_NOVAS));

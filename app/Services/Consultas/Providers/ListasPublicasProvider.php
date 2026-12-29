@@ -7,7 +7,8 @@ use App\Services\Consultas\Dto\RespostaProvider;
 use App\Services\ListasPublicas\BuscaListasPublicas;
 
 /**
- * OFAC, ONU, ICIJ Offshore Leaks e lista suja do MTE lidas das listas carregadas no banco `rfb`.
+ * OFAC, ONU, União Europeia, Reino Unido, PEP da CGU, ICIJ Offshore Leaks e lista suja do MTE lidas
+ * das listas carregadas no banco `rfb`.
  *
  * Como o `pgfn_dados_abertos`: não sai da máquina (`billable: false`, `price: 0.0`) e entra no
  * `ProviderResolver` para herdar job, progresso, estorno, trilha e saúde.
@@ -16,7 +17,8 @@ use App\Services\ListasPublicas\BuscaListasPublicas;
  * `OnuSancoesFonte`, `IcijOffshoreLeaksFonte`, `SitTrabalhoEscravoFonte`) seguirem intactas e a
  * troca ser reversível por `.env`. Nenhum resultado é `nao_encontrado` (o `612` da revenda), que a
  * fonte de lista lê como Negativa. A diferença honesta: aqui não há comprovante de tela; vai o
- * endereço da origem em `site_origem`.
+ * endereço da origem em `site_origem`. PEP, União Europeia e Reino Unido nunca tiveram revenda: usam o
+ * mesmo formato por conveniência.
  */
 class ListasPublicasProvider implements ConsultaProvider
 {
@@ -27,6 +29,9 @@ class ListasPublicasProvider implements ConsultaProvider
         'onu/sancoes' => 'onu',
         'icij/offshore-leaks' => 'icij',
         'sit/trabalho-escravo' => 'mte_escravo',
+        'cgu/pep' => 'pep',
+        'ue/sancoes' => 'ue',
+        'uk/sancoes' => 'uk',
     ];
 
     private const ROTULOS = [
@@ -34,6 +39,9 @@ class ListasPublicasProvider implements ConsultaProvider
         'onu' => 'lista da ONU',
         'icij' => 'base Offshore Leaks',
         'mte_escravo' => 'cadastro de empregadores do MTE',
+        'pep' => 'lista de pessoas expostas politicamente da CGU',
+        'ue' => 'lista da União Europeia',
+        'uk' => 'lista do Reino Unido',
     ];
 
     public function __construct(private readonly BuscaListasPublicas $busca) {}
@@ -55,9 +63,33 @@ class ListasPublicasProvider implements ConsultaProvider
             return new RespostaProvider('retry', 503, [], 'A '.self::ROTULOS[$lista].' ainda não foi carregada na base local.', billable: false, price: 0.0);
         }
 
-        return $lista === 'mte_escravo'
-            ? $this->porDocumento($params)
-            : $this->porNome($lista, (string) ($params['query'] ?? ''));
+        return match ($lista) {
+            'mte_escravo' => $this->porDocumento($params),
+            'pep' => $this->porCpfMascarado((string) ($params['cpf'] ?? ''), (string) ($params['nome'] ?? '')),
+            default => $this->porNome($lista, (string) ($params['query'] ?? '')),
+        };
+    }
+
+    /** PEP: CPF e nome juntos. A competência vai nos dois desfechos, porque a lista é mensal. */
+    private function porCpfMascarado(string $cpf, string $nome): RespostaProvider
+    {
+        if (strlen((string) preg_replace('/\D/', '', $cpf)) !== 11 || trim($nome) === '') {
+            return new RespostaProvider('erro_participante', 422, [], 'CPF e nome completo são obrigatórios.', billable: false, price: 0.0);
+        }
+
+        $achados = $this->busca->porCpfMascarado('pep', $cpf, $nome);
+        $competencia = $this->busca->versao('pep');
+
+        if ($achados === []) {
+            return $this->nadaConsta('pep', ['competencia' => $competencia]);
+        }
+
+        return new RespostaProvider('sucesso', 200, ['code' => 200, 'data' => [[
+            'count' => count($achados),
+            'resultados' => array_map(fn (array $a) => $a['dados'] + ['search_score' => $a['score']], $achados),
+            'competencia' => $competencia,
+            'site_origem' => (string) config('listas_publicas.sites.pep'),
+        ]]], billable: false, price: 0.0);
     }
 
     private function porDocumento(array $params): RespostaProvider
@@ -111,6 +143,14 @@ class ListasPublicasProvider implements ConsultaProvider
                 'resultados' => array_map(fn (array $a) => $a['dados'] + ['search_score' => $a['score']], $achados),
                 'site_origem' => $site,
             ],
+            'ue', 'uk' => [
+                'count' => count($achados),
+                'resultados' => array_map(fn (array $a) => $a['dados']
+                    // Casou por outro nome do registro: mostra qual, para a pessoa conferir.
+                    + ($a['nome_casado'] !== $a['dados']['nome_principal'] ? ['nome_casado' => $a['nome_casado']] : [])
+                    + ['search_score' => $a['score']], $achados),
+                'site_origem' => $site,
+            ],
             'icij' => [
                 'entidades' => array_map(fn (array $a) => $a['dados'], $achados),
                 'entidades_count' => count($achados),
@@ -121,7 +161,8 @@ class ListasPublicasProvider implements ConsultaProvider
         return new RespostaProvider('sucesso', 200, ['code' => 200, 'data' => [$data]], billable: false, price: 0.0);
     }
 
-    private function nadaConsta(string $lista): RespostaProvider
+    /** @param  array<string,mixed>  $extras  o que a fonte precisa além do envelope comum */
+    private function nadaConsta(string $lista, array $extras = []): RespostaProvider
     {
         $mensagem = 'Nenhuma correspondência na '.self::ROTULOS[$lista].' (base local).';
 
@@ -130,6 +171,7 @@ class ListasPublicasProvider implements ConsultaProvider
             'code_message' => $mensagem,
             'data' => [],
             'site_origem' => (string) config("listas_publicas.sites.{$lista}"),
+            ...$extras,
         ], $mensagem, billable: false, price: 0.0);
     }
 }
