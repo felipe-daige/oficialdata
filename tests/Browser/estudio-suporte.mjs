@@ -177,7 +177,7 @@ try {
         await antigo.route("**/*", route => {
             const { pathname } = new URL(route.request().url());
             if (pathname === "/suporte") return route.fulfill({contentType:"text/html; charset=utf-8",
-                body:'<main data-sup-legado data-base="/suporte/atendimentos"></main><script defer src="/js/suporte-atendimentos.js"></script>'});
+                body:'<meta name="csrf-token" content="teste"><main data-sup-legado data-base="/suporte/atendimentos"></main><script defer src="/js/suporte-atendimentos.js"></script>'});
             if (pathname === "/suporte/atendimentos") return falhar
                 ? route.fulfill({status:500,json:{message:"Lista fora do ar"}})
                 : route.fulfill({json:{itens:[],total:0,pagina:1,ultima:1,respondemos:0}});
