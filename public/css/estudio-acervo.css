@@ -40,7 +40,7 @@
 #odstudio b {
     font-weight: 600;
 }
-#odstudio :is(button, input, a):where(:not(.gaveta *), .drawer .corpo *, .drawer .pe *):not(:where(.odBotao, .odLink, .odAba, .odPilula, .odCampo, .odOpcao, .odChave)) {
+#odstudio :is(button, input, a):where(:not(.gaveta *), .drawer .corpo *, .drawer .pe *):not(:where(.odBotao, .odLink, .odAba, .odPilula, .odCampo, .odOpcao, .odChave, .odAcoes *)) {
     appearance: none;
     font: inherit;
     letter-spacing: inherit;
@@ -53,7 +53,7 @@
     padding: 0;
     border-radius: 0;
 }
-#odstudio :is(button, a):where(:not(.gaveta *), .drawer .corpo *, .drawer .pe *):not(:where(.odBotao, .odLink, .odAba, .odPilula, .odCampo, .odOpcao, .odChave)) {
+#odstudio :is(button, a):where(:not(.gaveta *), .drawer .corpo *, .drawer .pe *):not(:where(.odBotao, .odLink, .odAba, .odPilula, .odCampo, .odOpcao, .odChave, .odAcoes *)) {
     cursor: pointer;
     display: inline-flex;
     align-items: center;
@@ -63,7 +63,7 @@
         background var(--mov-rapido),
         color var(--mov-rapido);
 }
-#odstudio :is(button, a):hover:where(:not(.gaveta *), .drawer .corpo *, .drawer .pe *):not(:where(.odBotao, .odLink, .odAba, .odPilula, .odCampo, .odOpcao, .odChave)) {
+#odstudio :is(button, a):hover:where(:not(.gaveta *), .drawer .corpo *, .drawer .pe *):not(:where(.odBotao, .odLink, .odAba, .odPilula, .odCampo, .odOpcao, .odChave, .odAcoes *)) {
     background: var(--icone-fundo);
 }
 #odstudio :focus-visible {

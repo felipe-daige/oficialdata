@@ -55,12 +55,8 @@ h2 { font: var(--od-bloco) }
 <img class="odLogo" src="/images/orgaos/mini/cade.webp" alt="Cade">
 <span class="odContador">3</span></div></section>
 </article>
-<div class="odBarraCelular"><button class="odBotao" commandfor="acoes" command="show-modal">Mais Ações</button>
+<div class="odBarraCelular"><span id="menuAcoes"></span>
 <button class="odBotao principal">${mais} Investigar</button></div>
-<dialog class="odFolha" id="acoes" aria-labelledby="folhaTitulo" closedby="any">
-<h2 id="folhaTitulo">Mais Ações</h2>
-<button>${icone}Gerar PDF</button><button>${mais}Adicionar a um Caso</button>
-</dialog>
 </body></html>`;
 
 const browser = await chromium.launch();
@@ -72,7 +68,13 @@ try {
         return route.fulfill({ path: caminhoPublico(path) });
     });
     await page.goto("http://estudio.test/");
-    await page.evaluate(() => document.fonts.ready);
+    await page.evaluate(() => {
+        document.querySelector("#menuAcoes").outerHTML = acoesEstudio.montar("Maria Souza", [
+            { id: "gerar", icone: "baixarFicha", titulo: "Gerar PDF", apoio: "Arquivo para salvar ou enviar" },
+            { acao: "anexar", icone: "pastaMais", titulo: "Adicionar a um Caso", apoio: "Juntar com outras pessoas" },
+        ]);
+        return document.fonts.ready;
+    });
     assert.equal(await page.locator("#studioSuporte").getAttribute("href"), "/app/investigacao/estudio#conta/suporte");
     for (const width of larguras([1440, 390])) {
         const celular = width === 390;
@@ -173,17 +175,17 @@ try {
             if (celular) await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
             await page.screenshot({ path: `${pasta}/estados-${width}-${tema}.png` });
             if (celular) {
-                const abrir = page.getByRole("button", { name: "Mais Ações" });
+                const abrir = page.locator(".odAcoes summary");
                 await abrir.click();
-                await page.getByRole("dialog").waitFor();
+                await page.locator(".odAcoes[open] .odAcoesLista").waitFor();
                 await page.evaluate(() => Promise.allSettled(document.getAnimations().map(a => a.finished)));
                 await page.screenshot({ path: `${pasta}/folha-${tema}.png` });
                 await page.mouse.click(40, 30);
-                const folha = page.getByRole("dialog");
+                const folha = page.locator(".odAcoesLista");
                 await folha.waitFor({ state: "hidden" });
                 await abrir.click();
                 await page.evaluate(() => Promise.allSettled(document.getAnimations().map(a => a.finished)));
-                const titulo = await page.locator("#folhaTitulo").boundingBox();
+                const titulo = await page.locator(".odAcoesLista header").boundingBox();
                 await page.mouse.move(195, titulo.y + 2);
                 await page.mouse.down();
                 await page.mouse.move(195, titulo.y + 80, { steps: 5 });
@@ -191,7 +193,7 @@ try {
                 await folha.waitFor({ state: "hidden" });
                 await abrir.click();
                 await page.keyboard.press("Escape");
-                await page.getByRole("dialog").waitFor({ state: "hidden" });
+                await folha.waitFor({ state: "hidden" });
             }
         }
     }

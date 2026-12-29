@@ -66,7 +66,7 @@ it('monta o caso de cobrança com as páginas que o Neste Dossiê promete, sem a
 
     expect($paginas)->toHaveCount(14)
         ->and($paginas[0])->toContain('Dossiê do Caso', 'Cobrança de Dívida', 'Cobrança Marina Teles', 'Devedor: Marina Albuquerque Teles', 'CPF 123.456.789-09',
-            'Respostas do Caso', '6 Perguntas da Cobrança', 'Onde Encontrar', 'Campinas', 'Pedem Atenção', 'Após a Ação', 'Protestado', 'Ajuizada',
+            'Respostas do Caso', '6 Perguntas da Cobrança', 'Contatos', 'Campinas', 'Pedem Atenção', 'Após a Ação', 'Protestado', 'Ajuizada',
             'Neste Dossiê', 'Quem Está no Caso e Rede Pág. 2', 'Patrimônio e Linha do Tempo Pág. 3', 'Lacunas e Anexos Pág. 4', 'Comprovantes Pág. 5 a 14')
         ->not->toContain('Leitura com IA', 'Recortado', 'Síntese do Caso')
         ->and($paginas[1])->toContain('Quem Está no Caso', '2 Pessoas e 1 Empresa', 'REDE PRADO', 'Sócia Administradora', 'Cônjuge', 'A Rede do Caso', 'Matrícula 48.213', 'Base Comercial, Indício')

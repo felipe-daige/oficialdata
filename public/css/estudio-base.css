@@ -611,43 +611,38 @@ a:is(.odBotao, .odLink):active { transform: scale(.97); }
 .odLogo { display: inline-grid; place-items: center; flex: none; width: var(--logo, 32px); height: var(--logo, 32px); border: 1px solid var(--edge); border-radius: 8px; background: white; object-fit: contain; padding: 3px; }
 .odLogo img { width: 100%; height: 100%; object-fit: contain; }
 .odBarraCelular { display: none; }
-.odFolha {
-    width: min(100%, 520px);
-    max-width: 100%;
-    max-height: 85dvh;
-    padding: 12px 0 env(safe-area-inset-bottom);
-    margin: auto auto 0;
-    border: 0;
-    border-radius: 20px 20px 0 0;
-    background: var(--paper);
-    color: var(--ink);
-}
-.odFolha[open] { animation: odSubir var(--mov-lento) var(--mov-curva); }
-.odFolha > :is(button, a) { width: 100%; justify-content: flex-start; min-height: 56px; padding: 0 20px; border-top: 1px solid var(--edge); border-radius: 0; font: var(--od-dado); }
-.odFolha svg { color: var(--icone); }
-.odFolha > h2 {
-    margin: 0;
-    padding: 0 20px 10px;
-    font: var(--od-bloco);
-    touch-action: none;
-    cursor: grab;
-    user-select: none;
-}
-.odFolha > h2::before {
-    content: "";
-    display: block;
-    width: 40px;
-    height: 5px;
-    margin: 0 auto 14px;
-    background: var(--edge);
-    border-radius: 3px;
-}
 /* Ícone de categoria, o único do Estúdio: bloco em relevo e o pingo da marca. */
 .odCategoria { display: grid; place-items: center; flex: none; width: 40px; height: 38px; margin-bottom: 4px; border-radius: 11px; background: linear-gradient(#4f83f5, #2358dd); box-shadow: inset 0 1.5px 0 #a9c4ff, 0 4px 0 #143a9c, 0 7px 8px #0e1a2b33; }
 .odCategoria > svg.odCategoriaTraco { width: 24px; height: 24px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 1.5px 0 #143a9c); }
 .odCategoria .pingo { fill: #ffc62e; stroke: none; }
+/* A categoria em uma linha que abre no lugar: ficha e resultado da consulta. Ver categoriasEstudio.linha.
+   O :is() dá a mesma força nas duas telas, acima dos estilos gerais de botão e título de cada uma. */
+:is(#pfV4, .gaveta) .odCatLista { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--cat-vao, 20px); }
+:is(#pfV4, .gaveta) .odCat { min-width: 0; overflow: hidden; border: 1px solid var(--edge); border-radius: var(--cat-raio, 16px); background: var(--paper); }
+:is(#pfV4, .gaveta) .odCatCab { position: relative; margin: 0; font-size: inherit; letter-spacing: inherit; }
+:is(#pfV4, .gaveta) .odCatAbre { display: flex; align-items: center; justify-content: flex-start; gap: 14px; width: 100%; min-height: var(--cat-altura, 66px); padding: 8px var(--cat-margem, 24px); border: 0; border-radius: 0; background: none; color: var(--ink); text-align: left; }
+:is(#pfV4, .gaveta) .odCatAbre:hover { background: var(--icone-fundo); }
+:is(#pfV4, .gaveta) .odCatAbre:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+:is(#pfV4, .gaveta) [data-aberta] .odCatAbre { background: var(--pale); }
+:is(#pfV4, .gaveta) .odCatNome { flex: 1; min-width: 0; font-size: 17px; font-weight: 700; letter-spacing: -.02em; }
+:is(#pfV4, .gaveta) .odCatValor { flex: none; min-width: 150px; font-size: 16px; font-weight: 600; text-align: right; }
+:is(#pfV4, .gaveta) .odCatValor[data-tom=ok] { color: var(--ok); }
+:is(#pfV4, .gaveta) .odCatValor[data-tom=at] { color: var(--atencao); }
+:is(#pfV4, .gaveta) .odCatAbre > svg { flex: none; color: var(--sub); transform: rotate(90deg); transition: transform var(--mov-medio) var(--mov-curva); }
+:is(#pfV4, .gaveta) [data-aberta] .odCatAbre > svg { transform: rotate(-90deg); }
+:is(#pfV4, .gaveta) .odCatCorpo { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows var(--mov-lento) var(--mov-curva), visibility var(--mov-lento); }
+:is(#pfV4, .gaveta) [data-aberta] .odCatCorpo { grid-template-rows: 1fr; visibility: visible; }
+:is(#pfV4, .gaveta) .odCatCorpo > div { min-width: 0; min-height: 0; overflow: hidden; }
+@media (max-width: 720px) {
+    :is(#pfV4, .gaveta) .odCatLista { gap: var(--cat-vao, 16px); }
+    :is(#pfV4, .gaveta) .odCatAbre { display: grid; grid-template-columns: 40px minmax(0, 1fr) 20px; gap: 0 12px; min-height: var(--cat-altura, 68px); padding: 8px 14px; }
+    :is(#pfV4, .gaveta) .odCatAbre .odCategoria { grid-row: 1 / 3; }
+    :is(#pfV4, .gaveta) .odCatNome { align-self: end; font-size: 16px; }
+    :is(#pfV4, .gaveta) .odCatValor { grid-column: 2; grid-row: 2; align-self: start; min-width: 0; font-size: 14px; text-align: left; }
+    :is(#pfV4, .gaveta) .odCatAbre > svg { grid-column: 3; grid-row: 1 / 3; }
+}
 /* Mais Ações: caixa junto do botão no computador, folha no celular. Ver acoesEstudio. */
-.odAcoes { position: relative; flex: none; }
+.odAcoes { position: relative; flex: none; border: 0; }
 .odAcoes > summary { list-style: none; cursor: pointer; }
 .odAcoes > summary::-webkit-details-marker { display: none; }
 .odAcoesFundo { display: none; }
@@ -659,11 +654,13 @@ a:is(.odBotao, .odLink):active { transform: scale(.97); }
 .odAcaoIcone { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 11px; background: var(--icone-bloco-fundo); color: var(--icone-bloco); }
 .odAcoes svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .odAcoes > summary svg { stroke-width: 3.2; }
+.odAcoes[open] > summary > svg { transform: none; }
 .odAcaoTexto { display: grid; min-width: 0; }
 .odAcaoTexto b { font: 600 16px/1.3 var(--font-sans); }
 .odAcoesLista small { margin: 0; color: var(--sub); font: 400 14px/1.3 var(--font-sans); }
 @media (max-width: 720px) {
     .odAcoesFundo { position: fixed; inset: 0; z-index: 1; display: block; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 0; background: #0006; }
+    .odAcoes > .odAcoesFundo:hover { background: #0006; }
     .odAcoesLista { position: fixed; inset: auto 0 0; width: auto; max-height: 85dvh; padding: 0 10px calc(14px + env(safe-area-inset-bottom)); border: 0; border-radius: 20px 20px 0 0; box-shadow: 0 -10px 36px #0e1a2b33; overflow-y: auto; }
     .odAcoes[open] .odAcoesLista { animation: odSubir var(--mov-lento) var(--mov-curva); }
     /* O fundo escurece também o topo da tela. */
@@ -689,6 +686,7 @@ a:is(.odBotao, .odLink):active { transform: scale(.97); }
         z-index: 6;
         inset: auto 0 0;
         display: flex;
+        align-items: center;
         gap: 10px;
         padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
         background: var(--paper);
