@@ -1,18 +1,17 @@
 import { larguras, temas } from "./cenarios.mjs";
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
 import { amostras } from "./estudio-amostras.mjs";
+import { saidaPhp } from "../Frontend/support/saida-php.mjs";
 import { componentes, justificar } from "./estudio-componentes.mjs";
 
 function painelBlade() {
     if (process.env.ESTUDIO_CONSUMO) return JSON.parse(readFileSync(process.env.ESTUDIO_CONSUMO, "utf8"));
-    const log = execFileSync("scripts/agente/container", [
+    return JSON.parse(saidaPhp([
         "env", "ESTUDIO_CONSUMO=1", "./vendor/bin/pest", "tests/Feature/Consultas/FranquiaNaTelaTest.php",
         "--filter=exemplo do painel", "--compact",
-    ], { encoding: "utf8" });
-    return JSON.parse(log.match(/^ESTUDIO_CONSUMO (.*)$/m)[1]);
+    ], log => log.match(/^ESTUDIO_CONSUMO (.*)$/m)[1]));
 }
 
 const dados = amostras();

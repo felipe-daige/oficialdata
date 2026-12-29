@@ -13,8 +13,16 @@ const loaded = await import(modulePath.startsWith('file:') ? modulePath : pathTo
 export const chromium = loaded.chromium || loaded.default?.chromium;
 if (!chromium) throw new Error('O módulo informado não exporta o Chromium do Playwright.');
 
+// Todo teste abre o navegador leve, mesmo que peça outro por CHROMIUM_PATH ou executablePath. O leitor de
+// PDF só existe no Chromium inteiro: esse teste pede channel "chromium". NAVEGADOR_COMPLETO=1 vale para todos.
 const abrir = chromium.launch.bind(chromium);
-chromium.launch = async opcoes => {
+chromium.launch = async (opcoes = {}) => {
     await vagaDeNavegador();
-    return abrir(opcoes);
+    const { executablePath, channel, ...resto } = opcoes;
+    const completo = channel === 'chromium' || Boolean(process.env.NAVEGADOR_COMPLETO);
+    const real = completo
+        ? chromium.executablePath()
+        : chromium.executablePath().replace(/chromium-(\d+)\/chrome-linux64\/chrome$/,
+            'chromium_headless_shell-$1/chrome-headless-shell-linux64/chrome-headless-shell');
+    return abrir({ ...resto, ...(completo && { channel: 'chromium' }), executablePath: join(raiz, 'scripts/agente/navegador'), env: { ...process.env, ...resto.env, NAVEGADOR_REAL: real } });
 };

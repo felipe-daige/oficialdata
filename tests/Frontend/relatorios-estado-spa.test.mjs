@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, mkdirSync } from 'node:fs';
-import { chromium } from '../../video-demo/node_modules/playwright/index.mjs';
+import { chromium } from '../Browser/Admin/playwright.mjs';
 
 // Blade e SPA reais; chamadas interceptadas, sem pesquisas, pedidos ou débitos de produção.
 const fixtures = JSON.parse(execFileSync('docker', ['exec', '-i', '-e', 'RELATORIOS_TESTAR_CARTORIOS=1', 'oficialdata-app-test-1', 'php', '/dev/stdin'], {

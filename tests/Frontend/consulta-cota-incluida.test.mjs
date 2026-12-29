@@ -8,7 +8,7 @@
  *
  * Transporte interceptado: nenhuma consulta, nenhum débito, nenhuma chamada à origem.
  */
-import { chromium } from '../../video/node_modules/playwright/index.mjs';
+import { chromium } from '../Browser/Admin/playwright.mjs';
 import { readFileSync, mkdirSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
