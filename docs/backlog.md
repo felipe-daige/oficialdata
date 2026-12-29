@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 28/12/2026 | [Nome do caso no topo do Quadro e lista de casos em Pessoas](plataforma/sidebar.md#navegação-do-estúdio).
 - [x] 28/12/2026 | [Topo do Estúdio sem trilha no celular](plataforma/sidebar.md#navegação-do-estúdio).
 - [ ] 28/12/2026 | [Categorias únicas no Estúdio](produtos/investigacao/README.md#log-de-progresso): ficha e Mais Ações prontas; faltam as outras gavetas, o quadro, o catálogo e o nome Contatos no PDF.
 - [x] 28/12/2026 | [Pessoas agrupadas por quem trouxe e origem no topo da Ficha](produtos/investigacao/README.md#pessoas).

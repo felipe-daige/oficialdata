@@ -402,8 +402,15 @@ body:not(.expanded) #rail :is(span, strong) { display: none; }
     #rail :is(.accountLinks, footer) { margin-top: 4px; padding-top: 4px; }
     #rail :is(a,button) { min-height: 44px; }
 }
+/* No topo do Quadro, com abas e dois botões por extenso, o nome do caso sumia: ficam só os ícones. */
+@media (max-width: 1365px) {
+    #studioActions > :is(#notes, #notes ~ #add) { width: var(--od-altura); padding-inline: 0; }
+    #studioActions > :is(#notes, #notes ~ #add) .studioWide { display: none; }
+}
 @media (max-width: 600px) {
     #studioActions .studioWide, #studioActions .studioSearchLabel { display: none; }
+    /* No Quadro, Nova investigação sai do topo para o nome do caso caber; no celular ela fica em Casos. */
+    #studioActions > #notes ~ #add { display: none; }
     /* Ação mais estreita, ou só ícone: com o botão largo o título da tela ficava cortado no celular. */
     #studioActions > .odBotao { padding-inline: 11px; font-size: 14px; }
     #studioActions > .odBotao:is(:has(.studioSearchLabel), #history, #allOrders) { width: var(--od-altura); padding-inline: 0; }
