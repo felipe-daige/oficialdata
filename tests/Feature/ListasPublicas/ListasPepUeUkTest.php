@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\ListasPublicas\BuscaListasPublicas;
 use App\Services\ListasPublicas\SincronizacaoListasPublicas;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -57,6 +58,14 @@ function linhasDaView(string $lista): array
 function linhasNaViewPep(): int
 {
     return DB::connection('rfb')->table('lista_pep')->count();
+}
+
+/** Linha do CSV da CGU: os 6 dígitos são os do meio do CPF mascarado. */
+function linhaPep(string $meio, string $nome, string $funcao = 'VEREADOR', string $fimCarencia = 'Não informada'): string
+{
+    $mascara = '***.'.substr($meio, 0, 3).'.'.substr($meio, 3).'-**';
+
+    return "\"{$mascara}\";\"{$nome}\";\"X\";\"{$funcao}\";\"\";\"ÓRGÃO FICTÍCIO\";\"01/01/2021\";\"31/12/2024\";\"{$fimCarencia}\"";
 }
 
 beforeEach(function () {
@@ -284,4 +293,116 @@ it('XML cortado no meio falha e mantém a lista anterior', function (string $lis
     'UE dentro de um registro' => ['ue', 'content', '<nameAlias wholeName="Только'],
     'UK entre registros' => ['uk', 'UK-Sanctions-List.xml', '</Designations>'],
     'UK dentro de um registro' => ['uk', 'UK-Sanctions-List.xml', '<Name6>PHANTOM'],
+]);
+
+/** Publica a PEP com estas linhas e devolve a busca, com o relógio em 28/12/2026. */
+function buscaNaPep(array $linhas): BuscaListasPublicas
+{
+    test()->origens = array_replace(test()->origens, ['202610' => [zipPepFicticio('202610', $linhas), 200]]);
+    test()->travelTo('2026-12-28 15:00:00');
+    app(SincronizacaoListasPublicas::class)->executar('pep');
+
+    return app(BuscaListasPublicas::class);
+}
+
+it('PEP: casa CPF e nome, com ou sem pontuação no CPF', function () {
+    $busca = buscaNaPep(linhasPepFicticias());
+
+    $achados = $busca->porCpfMascarado('pep', '000.991.243-00', 'Aarão Fictício Neto');
+
+    expect($achados)->toHaveCount(1)
+        ->and(array_keys($achados[0]))->toBe(['score', 'dados'])
+        ->and($achados[0]['score'])->toBe(100)
+        ->and($achados[0]['dados'])->toMatchArray(['nome' => 'AARAO FICTICIO NETO', 'funcao' => 'VEREADOR', 'competencia' => '2026-10'])
+        ->and($busca->porCpfMascarado('pep', '00099124300', 'Aarão Fictício Neto'))->toBe($achados);
+});
+
+it('PEP: mesmo nome com outro CPF não acusa', function () {
+    $busca = buscaNaPep(linhasPepFicticias());
+
+    expect($busca->porCpfMascarado('pep', '000.991.244-00', 'AARAO FICTICIO NETO'))->toBe([]);
+});
+
+it('PEP: mesmos 6 dígitos com outro nome não acusa', function () {
+    $busca = buscaNaPep(linhasPepFicticias());
+
+    expect($busca->porCpfMascarado('pep', '000.991.243-00', 'CICRANO INVENTADO SOUZA'))->toBe([]);
+});
+
+it('PEP: nome cortado no arquivo ainda casa', function () {
+    $busca = buscaNaPep([linhaPep('123456', 'JOAO PEDRO FICTICIO DE ALB')]);
+
+    $achados = $busca->porCpfMascarado('pep', '000.123.456-00', 'JOAO PEDRO FICTICIO DE ALBUQUERQUE');
+
+    expect($achados)->toHaveCount(1)
+        ->and($achados[0]['score'])->toBe(60);
+});
+
+it('PEP: o corte do score é o configurado', function () {
+    $busca = buscaNaPep([linhaPep('123456', 'JOAO PEDRO FICTICIO DE ALB')]);
+
+    config(['listas_publicas.busca.score_minimo' => 61]);
+
+    expect($busca->porCpfMascarado('pep', '000.123.456-00', 'JOAO PEDRO FICTICIO DE ALBUQUERQUE'))->toBe([]);
+});
+
+it('PEP: o maior score vem primeiro', function () {
+    $busca = buscaNaPep([
+        linhaPep('123456', 'JOAO PEDRO FICTICIO', 'VEREADOR'),
+        linhaPep('123456', 'JOAO PEDRO FICTICIO LIMA', 'PREFEITO'),
+    ]);
+
+    $achados = $busca->porCpfMascarado('pep', '000.123.456-00', 'JOAO PEDRO FICTICIO LIMA');
+
+    expect(array_column($achados, 'score'))->toBe([100, 75]);
+});
+
+it('PEP: carência vencida some; não informada fica', function () {
+    $busca = buscaNaPep([
+        linhaPep('123456', 'BELTRANA FICTICIA', 'VEREADOR', '27/12/2026'),
+        linhaPep('123456', 'BELTRANA FICTICIA', 'SECRETÁRIO', 'Não informada'),
+    ]);
+
+    $achados = $busca->porCpfMascarado('pep', '000.123.456-00', 'BELTRANA FICTICIA');
+
+    expect($achados)->toHaveCount(1)
+        ->and($achados[0]['dados'])->toMatchArray(['funcao' => 'SECRETÁRIO', 'fim_carencia' => null]);
+});
+
+it('PEP: carência que termina hoje ainda vale, no dia de São Paulo', function () {
+    $busca = buscaNaPep([linhaPep('123456', 'BELTRANA FICTICIA', 'VEREADOR', '31/12/2026')]);
+    $procura = fn () => $busca->porCpfMascarado('pep', '000.123.456-00', 'BELTRANA FICTICIA');
+
+    $this->travelTo('2026-12-31 12:00:00');
+    expect($procura())->toHaveCount(1);
+
+    $this->travelTo('2027-01-01 02:59:59');              // UTC: em São Paulo ainda é 31/12
+    expect($procura())->toHaveCount(1);
+
+    $this->travelTo('2027-01-01 03:00:00');              // meia-noite em São Paulo
+    expect($procura())->toBe([]);
+});
+
+it('PEP: duas funções da mesma pessoa voltam as duas', function () {
+    $busca = buscaNaPep([
+        linhaPep('123456', 'BELTRANA FICTICIA', 'VEREADOR'),
+        linhaPep('123456', 'BELTRANA FICTICIA', 'SECRETÁRIO'),
+    ]);
+
+    $achados = $busca->porCpfMascarado('pep', '000.123.456-00', 'BELTRANA FICTICIA');
+
+    expect(array_column(array_column($achados, 'dados'), 'funcao'))->toBe(['VEREADOR', 'SECRETÁRIO']);
+});
+
+it('PEP: CPF com tamanho errado ou nome vazio devolve vazio', function (string $cpf, string $nome) {
+    $busca = buscaNaPep(linhasPepFicticias());
+
+    expect($busca->porCpfMascarado('pep', $cpf, $nome))->toBe([]);
+})->with([
+    'CPF vazio' => ['', 'AARAO FICTICIO NETO'],
+    'só os 6 dígitos' => ['991243', 'AARAO FICTICIO NETO'],
+    'um dígito a menos' => ['0009912430', 'AARAO FICTICIO NETO'],
+    'CNPJ' => ['00.099.124/3000-00', 'AARAO FICTICIO NETO'],
+    'nome vazio' => ['000.991.243-00', ''],
+    'nome só de partículas' => ['000.991.243-00', 'DE DA'],
 ]);

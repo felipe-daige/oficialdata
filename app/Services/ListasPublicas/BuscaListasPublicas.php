@@ -14,6 +14,9 @@ use Illuminate\Support\Facades\DB;
  * contidas no alvo" pega o nome curto da lista dentro do nome completo do cadastro, e por isso exige
  * ao menos duas palavras no registro (uma palavra só, como "SILVA", não acusa ninguém). Depois corta
  * pelo score mínimo e devolve um resultado por registro (o melhor entre nome e apelidos).
+ *
+ * Por CPF MASCARADO (PEP): os 6 dígitos do meio não identificam ninguém sozinhos, então só vale
+ * junto com o nome.
  */
 class BuscaListasPublicas
 {
@@ -63,8 +66,7 @@ class BuscaListasPublicas
         $melhores = [];
 
         foreach ($linhas as $l) {
-            $tokens = array_values(array_filter(explode(',', trim((string) $l->tokens, '{}')), fn ($t) => $t !== ''));
-            $score = NomeTokens::score($alvo, array_map(fn ($t) => trim($t, '"'), $tokens));
+            $score = NomeTokens::score($alvo, $this->tokens($l->tokens));
 
             if ($score < $minimo) {
                 continue;
@@ -83,6 +85,56 @@ class BuscaListasPublicas
         usort($resultado, fn ($a, $b) => $b['score'] <=> $a['score']);
 
         return $resultado;
+    }
+
+    /**
+     * Para lista com CPF mascarado (`***.999.999-**`), onde o motor guarda só os dígitos 4 a 9.
+     * Exige os mesmos dígitos E o nome parecido, e tira quem já saiu da carência (dia de São Paulo;
+     * sem data, fica). Não junta registros: cada função da pessoa volta separada.
+     *
+     * @return list<array{score:int, dados:array<string,mixed>}> do maior score ao menor
+     */
+    public function porCpfMascarado(string $lista, string $cpf, string $nome): array
+    {
+        $digitos = (string) preg_replace('/\D/', '', $cpf);
+        $alvo = NomeTokens::de($nome);
+
+        if (strlen($digitos) !== 11 || $alvo === []) {
+            return [];
+        }
+
+        $linhas = DB::connection('rfb')->select(
+            'select tokens::text as tokens, dados::text as dados from "'.$this->view($lista).'" where documento = ? order by id',
+            [substr($digitos, 3, 6)],
+        );
+
+        $minimo = (int) config('listas_publicas.busca.score_minimo', 50);
+        $hoje = now('America/Sao_Paulo')->toDateString();
+        $resultado = [];
+
+        foreach ($linhas as $l) {
+            $score = NomeTokens::score($alvo, $this->tokens($l->tokens));
+            $dados = json_decode($l->dados, true);
+            $fimCarencia = $dados['fim_carencia'] ?? null;
+
+            if ($score < $minimo || ($fimCarencia !== null && $fimCarencia < $hoje)) {
+                continue;
+            }
+
+            $resultado[] = ['score' => $score, 'dados' => $dados];
+        }
+
+        usort($resultado, fn ($a, $b) => $b['score'] <=> $a['score']);
+
+        return $resultado;
+    }
+
+    /** @return list<string> palavras do `text[]` do Postgres lido como texto (`{A,B}`) */
+    private function tokens(string $array): array
+    {
+        $tokens = array_values(array_filter(explode(',', trim($array, '{}')), fn ($t) => $t !== ''));
+
+        return array_map(fn ($t) => trim($t, '"'), $tokens);
     }
 
     private function view(string $lista): string
