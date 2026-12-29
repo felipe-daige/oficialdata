@@ -215,6 +215,10 @@ try {
         if (! $permitido) {
             throw new RuntimeException("Requisição inesperada $metodo $url");
         }
+        if ($metodo === 'POST') {
+            // Um pedido por instante: a lista ordena pela data, e o id de tabelas diferentes não desempata.
+            Carbon::setTestNow(now()->addSecond());
+        }
         $request = Request::create($url, $metodo, $campos, server: ['HTTP_ACCEPT' => $html ? 'text/html' : 'application/json']);
         $app->instance('request', $request);
         auth()->setUser($admin);

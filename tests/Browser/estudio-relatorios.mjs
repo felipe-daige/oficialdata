@@ -556,6 +556,8 @@ async function testarPrecoMudado(browser, width, tema, cnpj) {
     await gaveta.getByText(/O preço mudou para R\$\s45,00/).waitFor();
     assert.match(await gaveta.locator(".conPe dd").innerText(), /^R\$\s45$/);
     assert.equal(await acao(gaveta).innerText(), "Consultar");
+    // O rodapé foi refeito: o teclado continua no botão principal.
+    await page.waitForFunction(() => document.activeElement?.matches(".conPe .precoPrincipal"));
     await conferir("gaveta-preco-mudou");
     // Fechar durante o envio: a pessoa fica onde está, e o pedido aparece na lista.
     segurar = true;
@@ -564,8 +566,13 @@ async function testarPrecoMudado(browser, width, tema, cnpj) {
     await page.waitForFunction(() => document.querySelector(".conPe .precoPrincipal").getAttribute("aria-busy") === "true");
     await page.keyboard.press("Escape");
     await page.waitForFunction(() => !document.querySelector("dialog[open]"));
+    await page.evaluate(() => window.consumoEstudio.atualizar({ saldo: 1 }));
+    const lista = page.waitForResponse(r => r.url() === url && r.request().method() === "GET");
     soltar();
+    const saldo = (await (await lista).text()).match(/class="studioPlan[^>]*data-saldo="([^"]+)"/)[1];
     await page.waitForFunction(href => document.querySelector(".relPedido").getAttribute("href") !== href, antes);
+    // O saldo na tela é o que o servidor mandou com a lista.
+    await page.waitForFunction(certo => [document.body, document.querySelector(".studioPlan")].every(el => el.dataset.saldo === certo), saldo);
     assert.match(await page.locator("#toast").innerText(), /Pedido feito/);
     assert.equal(page.url(), url);
     assert.match(await page.locator(".relPedido").first().innerText(), /Na Fila/);

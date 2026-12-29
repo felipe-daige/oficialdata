@@ -347,6 +347,7 @@ function abrirPedido(origem, pessoa, relacao = "cliente") {
         // Nada foi cobrado: o rodapé passa a mostrar o preço novo e espera outra confirmação.
         e.oferta = { ...e.oferta, preco: erro.preco };
         rodapeFinal();
+        ui.g.el.querySelector(".precoPrincipal").focus({ preventScroll: true });
       }
       if (ui.vigente() && /^Saldo insuficiente/.test(erro.message)) {
         const link = Object.assign(document.createElement("a"), { href: "/app/saldo", textContent: "Recarregar o Saldo" });
@@ -373,7 +374,7 @@ function abrirPedido(origem, pessoa, relacao = "cliente") {
     window.iconeEstudio.aplicar(lista);
     document.querySelector(".relPedidos").replaceWith(lista);
     document.getElementById("meusPedidos").replaceWith(nova.getElementById("meusPedidos"));
-    if (nova.body.dataset.saldo) document.body.dataset.saldo = nova.body.dataset.saldo;
+    window.consumoEstudio?.atualizar({ saldo: nova.querySelector(".studioPlan")?.dataset.saldo });
   }
 
   function aberto(r) {
