@@ -135,8 +135,11 @@
   };
   function valorDaCategoria(chave, fontes, p, d) {
     const constam = fontes.some(f => f.estado === "Consta");
-    if (chave === "dividas" && p.dividas?.quantidade)
-      return [p.dividas.centavos > 0 ? resumido(p.dividas.centavos) : plural(p.dividas.quantidade, "Registro", "Registros"), "at"];
+    if (chave === "dividas") {
+      if (p.dividas?.quantidade)
+        return [p.dividas.centavos > 0 ? resumido(p.dividas.centavos) : plural(p.dividas.quantidade, "Registro", "Registros"), "at"];
+      if (p.dividas?.sem_resposta && !p.dividas.respondeu) return ["Sem Resposta", "nao"];
+    }
     if (chave === "bens") {
       const bens = bensDe(p), b = p.inventario || {};
       const conta = contaTipos([[b.imoveis, "Imóvel", "Imóveis"], [b.veiculos, "Veículo", "Veículos"]], ["Bem", "Bens"]) ||
@@ -178,7 +181,7 @@
   }
   // Enquanto o detalhe não chega, a linha que depende dele espera em vez de mostrar um número que vai mudar.
   const esperaDetalhe = (chave, fontes) => chave === "processos" ||
-    (["localizar", "vinculos", "credito", "identidade"].includes(chave) && fontes.some(f => !semResposta.has(f.estado)));
+    (["localizar", "vinculos", "credito", "identidade", "dividas"].includes(chave) && fontes.some(f => !semResposta.has(f.estado)));
 
   // Os itens que "Ver Todos" lista, com os filtros de cada um. O que pede atenção vem primeiro.
   const bensDe = p => [...p.achados.filter(a => a.bem_id), ...(p.bens || [])];
@@ -215,13 +218,10 @@
       }).sort((a, b) => a.ordem - b.ordem), ...socios.map(s => ({ titulo: nomeEstudio(s.nome, "PF") || s.documento, fonte: s.fonte, busca: s.documento,
         apoio: tituloEstudio(s.cargo || "Sócio"), filtros: empresas.length ? ["Sócios"] : [] }))];
     }
-    if (chave === "dividas") return (d.dividas || []).filter(x => !x.nada).map(x => ({ titulo: x.credor || x.nome || "Dívida", fonte: x.fonte,
-      apoio: junta(Number.isFinite(x.valor) && reais(Math.round(x.valor * 100)), x.desde), filtros: [x.nome].filter(Boolean),
-      achado: { onde: junta(x.cidade && tituloEstudio(x.cidade), x.uf), quando: x.desde } }));
     return [];
   }
   const nomesDosItens = { bens: ["Bem", "Bens"], processos: ["Processo", "Processos"], localizar: ["Contato", "Contatos"],
-    vinculos: ["Vínculo", "Vínculos"], dividas: ["Dívida", "Dívidas"] };
+    vinculos: ["Vínculo", "Vínculos"] };
   function nomeDosItens(chave, p, d) {
     const [um, muitos] = nomesDosItens[chave] || [], b = p.inventario || {};
     if (chave === "bens" && b.imoveis && !b.veiculos) return ["Imóvel", "Imóveis"];
@@ -307,12 +307,11 @@
         resumo: `<span class="odCatValor" data-tom="{{c.tom}}" title="{{c.explica}}"><sc-if value="{{c.espera}}"><span class="es-barra rpEspera"></span></sc-if>${vagaSelo("c.selo")}</span>`,
         corpo: `<div class="rpPainelTopo" aria-hidden="true"><span class="rpCatIcone" data-categoria-icone="{{c.chave}}" data-manter></span>
             <b>{{c.titulo}}</b>${vagaSelo("c.selo")}</div><div class="rpDentro">
-          <sc-if value="{{c.completo}}"><p class="rpCompleto">{{c.completo}}</p></sc-if>
           <sc-if value="{{c.estados}}">${EstudioTela.mapaBens.molde.replace("{{estados}}", "{{c.estados}}")}</sc-if>
           <sc-if value="{{c.principais.length}}">${itensMolde("c.principais")}</sc-if>
           <sc-if value="{{c.mais}}"><p class="rpMaisItens">{{c.mais}}</p></sc-if>
           <sc-if value="{{c.verTodos}}"><button type="button" class="rpTodos" data-lista="{{c.chave}}">{{c.verTodos}}<span data-icone="arrow" aria-hidden="true"></span></button></sc-if>
-          <sc-if value="{{c.credito}}"><div data-credito-conteudo data-manter></div></sc-if>
+          <sc-if value="{{c.leitura}}"><div data-leitura-categoria="{{c.chave}}" data-manter></div></sc-if>
           <div class="rpProximo" data-manter></div>
           <sc-if value="{{c.filtros.length}}"><div class="rpListaTopo"><input type="search" class="rpBusca" data-busca-de="{{c.chave}}" placeholder="Buscar Fonte" aria-label="Buscar Fonte">
             <div class="odPilulas" role="group" aria-label="Filtrar Fontes"><sc-for list="{{c.filtros}}" as="x"><button type="button" class="odPilula"
@@ -336,8 +335,9 @@
     decora() {
       for (const botao of this.el.querySelectorAll(".odCatAbre"))
         botao.closest(".odCat").querySelector(".odCatCorpo").id = botao.getAttribute("aria-controls");
-      const credito = this.dados.categorias.find(c => c.chave === "credito");
-      creditoEstudio.montar(this.el.querySelector("[data-credito-conteudo]"), credito?.credito);
+      for (const c of this.dados.categorias) {
+        if (c.leitura) creditoEstudio.montar(this.el.querySelector(`[data-leitura-categoria="${c.chave}"]`), c.leitura);
+      }
       decorar(this.el);
     }
     recebe(dados) {
@@ -663,11 +663,14 @@
           const ver = principais.length ? resto > 0 : itens.length > 0;
           const artigo = /^(Empresa|Dívida)/.test(um || "") ? "a" : "o";
           const naTela = fontesNaTela(estado, p, chave, fontes);
-          const milhao = chave === "dividas" && p.dividas?.centavos >= 1e8;
+          const credito = chave === "credito";
+          const leitura = credito || chave === "dividas" ? (
+            espera ? creditoEstudio.esqueleto(3, credito) : credito ? creditoEstudio.html(d?.credito,
+              { data: d?.resumo?.consultado_em || fontes.find(f => /^credito_score_/.test(f.chave))?.data })
+              : dividaEstudio.doResultado(d, fontes, p.dividas)
+          ) : "";
           return { chave, atraso: 40 * Math.min(i, 11) + "ms", titulo: chave === "outras" ? "Outras Consultas" : categoriasEstudio.titulo(chave), aberta: abertas.has(chave), selo: valor && (tom || "achou") + "|" + valor, tom: tom || "achou", explica, espera,
-            credito: chave === "credito" && (espera ? creditoEstudio.esqueleto() : creditoEstudio.html(d?.credito,
-              { data: d?.resumo?.consultado_em || fontes.find(f => /^credito_score_/.test(f.chave))?.data })),
-            nova: fontes.some(f => novas.has(f.chave)) ? "sim" : undefined, principais, completo: milhao ? "Total de " + reais(p.dividas.centavos) : "",
+            leitura, nova: fontes.some(f => novas.has(f.chave)) ? "sim" : undefined, principais,
             estados: chave === "bens" ? mapaDos(itens) : null, mais: resto > 0 ? "Mais " + plural(resto, um, muitos) : "",
             verTodos: ver ? itens.length === 1 ? `Ver ${artigo} ${um}` : `Ver ${artigo}s ${plural(itens.length, um, muitos)}` : "",
             verFontes: naTela.resto ? "Ver as " + plural(fontes.length, "Fonte", "Fontes") : "",
@@ -777,7 +780,7 @@
       abertas[abrir ? "add" : "delete"](categoria);
       categoriasEstudio.abrir(secao, abrir);
       if (!abrir) return;
-      if (categoria === "credito") creditoEstudio.animar(secao.querySelector("[data-credito-conteudo]"));
+      if (categoria === "credito") creditoEstudio.animar(secao.querySelector("[data-leitura-categoria]"));
       // A linha aberta perto do fim sobe o bastante para mostrar o que abriu.
       const corpo = secao.querySelector(".odCatCorpo");
       const mostrar = () => secao.scrollIntoView({ block: secao.offsetHeight > estado.lugar.corpo().clientHeight ? "start" : "nearest",

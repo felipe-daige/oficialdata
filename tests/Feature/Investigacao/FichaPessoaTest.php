@@ -383,5 +383,38 @@ it('usa contagem de protestos e total informado pela PGFN no histórico', functi
 })->with([
     ['protestos', ['protestos' => array_fill(0, 4, ['cartorio' => 'Cartório Fictício'])], '4 Protestos'],
     ['pgfn_devedores', ['registros' => [['descricao' => 'Tributário']], 'total_divida' => '1240,08'], 'R$ 1.240,08'],
-    ['pgfn_devedores', ['registros' => [['valor' => '100,00']]], 'Dívida Ativa'],
+    ['pgfn_devedores', ['registros' => [['valor' => '100,00']]], 'R$ 100,00'],
 ]);
+
+it('inclui os detalhes das dívidas somente para fontes consultadas no histórico da ficha', function () {
+    $resultado = respostaFichaPessoa($this->user, $this->cliente, 'protestos', [
+        'total_registros' => 4, 'valor_total' => 1647.06,
+        'cartorios' => [['cartorio' => 'Cartório Modelo'], ['cartorio' => 'Cartório Exemplo'], ['cartorio' => 'Cartório Teste']],
+        'registros' => [['cartorio' => 'Cartório Modelo', 'valor_protestado' => 800.10, 'data_protesto' => '2025-03-01']],
+    ], '2026-10-10T20:12:15+00:00');
+    respostaFichaPessoa($this->user, $this->cliente, 'pgfn_devedores', [
+        'total_registros' => 1, 'registros' => [['descricao' => 'Tributário', 'debitos' => [
+            ['valor_divida' => 20], ['valor_divida' => 30],
+        ]]],
+    ], '2026-10-11T20:12:15+00:00');
+    respostaFichaPessoa($this->user, $this->cliente, 'pge_sp_divida_ativa', [
+        'status' => 'INDETERMINADO',
+    ], '2026-10-12T20:12:15+00:00');
+
+    $ficha = app(FichaPessoa::class);
+    $historico = array_column($ficha->paraDocumento($this->user->id, $this->cliente->documento)['historico'], null, 'chave');
+    expect($historico['protestos'])->toMatchArray(['estado' => 'Consultado', 'resumo' => 'R$ 1.647,06', 'apoio' => '4 Protestos em 3 Cartórios'])
+        ->and($historico['protestos']['divida'])->toBe([
+            'nada' => false, 'total' => 4, 'valor' => 1647.06, 'registros' => [[
+                'credor' => 'Cartório Modelo', 'origem' => null, 'valor' => 800.10, 'desde' => '01/03/2025', 'cidade' => null, 'uf' => null,
+            ]],
+        ])
+        ->and($historico['pgfn_devedores'])->toMatchArray(['resumo' => 'R$ 50,00', 'apoio' => '2 Inscrições'])
+        ->and($historico['pge_sp_divida_ativa'])->toHaveKey('divida', null);
+
+    $leve = ConsultaResultado::from('consulta_resultados as r')->where('r.id', $resultado->id)
+        ->select(['r.id', 'r.consulta_lote_id', 'r.status', 'r.consultado_em'])
+        ->selectRaw(FichaPessoa::PREVIAS_ESTUDIO)->firstOrFail();
+
+    expect($ficha->previasConsulta($this->user->id, $leve)[0]['resumo'])->toBe('R$ 1.647,06');
+});

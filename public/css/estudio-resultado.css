@@ -143,7 +143,6 @@
 :is(#pfV4, .gaveta, .rpPagina) .rpCategorias .odCatValor { min-width: 0; }
 :is(.gaveta, .rpPagina) .rpEspera { display: block; width: 104px; height: 17px; }
 :is(.gaveta, .rpPagina) .rpDentro { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 10px 14px; border-top: 1px solid var(--edge); }
-:is(.gaveta, .rpPagina) .rpCompleto { padding: 4px 0; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
 :is(.gaveta, .rpPagina) .rpLista li + li { border-top: 1px solid var(--edge); }
 :is(.gaveta, .rpPagina) .rpItem, :is(.gaveta, .rpPagina) .rpFonte {
   display: flex;

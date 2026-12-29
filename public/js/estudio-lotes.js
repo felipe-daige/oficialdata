@@ -683,7 +683,9 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     // Várias famílias são a cena da sequência.
     const sequencia = !final && lote.dados.tela === "processando:sequencia";
     const cena = final ? undefined : sequencia ? "sequencia" : cenaDaEspera(lote);
-    const propria = final ? temDetalhe(lote.familia) && !lote.descobrir && lote.dados.detalhe : !!cena;
+    const dividaSemResposta = lote.familia === "dividas" && !lote.dados.erro &&
+      lote.dados.fontes.some(f => f.estado === "sem_resposta" || f.texto === "Sem Resposta");
+    const propria = final ? temDetalhe(lote.familia) && !lote.descobrir && (lote.dados.detalhe || dividaSemResposta) : !!cena;
     // Quando ícone e família têm a mesma chave, uma falha ou um detalhe
     // ausente ainda precisa da tela genérica, sem dados de imóvel.
     const tipo = propria ? cena || lote.familia
@@ -1039,7 +1041,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
       info.voltar();
     });
     // O título é a conclusão da consulta, que só a leitura diz.
-    const espera = gaveta.esperar({ nome: "Resultado", credito: info.familia === "credito", etapa: temDetalhe(info.familia) ? 2 : null, voltar });
+    const espera = gaveta.esperar({ nome: "Resultado", leitura: info.familia, etapa: temDetalhe(info.familia) ? 2 : null, voltar });
     if (voltar) gaveta.el.querySelector('[data-a="back"]').hidden = false;
     const atual = () => gaveta.vigente(espera);
     const leitura = new AbortController();

@@ -2,6 +2,7 @@
 
 namespace App\Support\Pdf;
 
+use App\Services\Investigacao\CreditoEstudio;
 use App\Support\TextoOficial;
 
 /** A largura das colunas é comum a todas as partes da lista, inclusive a última. */
@@ -19,6 +20,8 @@ final class ListaComprovante
 
     private const DIVIDA = ['inscricao' => 'Inscrição', 'natureza' => 'Natureza', 'situacao' => 'Situação', 'inscrita_em' => 'Inscrita em', 'valor' => 'Valor'];
 
+    private const CREDITO = ['credor' => 'Credor', 'debito' => 'Débito em', 'inclusao' => 'Incluído em', 'base' => 'Base', 'valor' => 'Valor'];
+
     /** Com $limite, numera e destaca a lista inteira, mas só monta as linhas impressas. */
     public static function de(string $chave, array $registros, array $colunas, ?int $limite = null): array
     {
@@ -26,6 +29,7 @@ final class ListaComprovante
             return [];
         }
         $tipo = match (true) {
+            CreditoEstudio::ehFonte($chave) => 'credito',
             ResultadoFonte::processual($chave, $registros[0]) => 'processo',
             $chave === 'pesquisa_previa_bens' => 'imovel',
             ResultadoFonte::veicular($chave) && isset($registros[0]['placa']) => 'veiculo',
@@ -41,6 +45,7 @@ final class ListaComprovante
             'protesto' => self::PROTESTO,
             'sociedade' => self::SOCIEDADE,
             'divida' => self::DIVIDA,
+            'credito' => self::CREDITO,
             default => $colunas,
         };
         $detalhes = match ($tipo) {
@@ -105,6 +110,9 @@ final class ListaComprovante
             $grupos[$grupo][] = compact('valores', 'aviso', 'peso', 'ordem', 'partes');
         }
 
+        if ($tipo === 'credito') {
+            $tamanhos += array_fill_keys(array_keys($principais), 0);
+        }
         $colunas = self::colunas(array_intersect_key($principais, $tamanhos), $tamanhos);
         $legendas = array_diff_key($principais + $detalhes, $colunas);
         $n = 0;
@@ -234,7 +242,7 @@ final class ListaComprovante
                 in_array($campo, ['situacao', 'situacao_cadastral', 'restricoes'], true) => 'selo',
                 preg_match('/^(valor|total$|fipe|capital_social)/', $campo) === 1 => 'dinheiro',
                 preg_match('/^(cpf|cnpj|documento|matricula|processo$|chassi|placa|inscricao|numero|ip$|codigo|cns)/', $campo) === 1 => 'codigo',
-                preg_match('/^(data|distribuicao|inscrita_em)/', $campo) === 1 => 'data',
+                preg_match('/^(data|distribuicao|inscrita_em|debito$|inclusao$)/', $campo) === 1 => 'data',
                 default => 'texto',
             };
             $largura = match ($tipo) {

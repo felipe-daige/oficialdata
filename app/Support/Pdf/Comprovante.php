@@ -2,6 +2,7 @@
 
 namespace App\Support\Pdf;
 
+use App\Services\Investigacao\CreditoEstudio;
 use App\Support\Documento as Identificador;
 use App\Support\HoraBr;
 use App\Support\PdfReport;
@@ -51,7 +52,11 @@ class Comprovante
         }
         $fichas = FichasComprovante::de($chave, $dados, $anexo !== null);
         $resultado = ResultadoFonte::de($chave, ['registros' => $registros, 'fichas' => $fichas] + $dados);
-        $lista = ListaComprovante::de($chave, $registros, (array) ($dados['colunas'] ?? []),
+        $credito = CreditoEstudio::ehFonte($chave);
+        if ($credito) {
+            $registros = CreditoEstudio::ler($dados)['negativacoes']['registros'] ?? [];
+        }
+        $lista = ListaComprovante::de($chave, $registros, $credito ? [] : (array) ($dados['colunas'] ?? []),
             max(1, $teto ?? (int) config('consultas.comprovantes.max_registros', 500)));
         $tipo = $lista['tipo'] ?? '';
         $total = count($registros);

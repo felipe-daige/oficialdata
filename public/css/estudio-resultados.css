@@ -311,7 +311,7 @@
 .gaveta .arteFamilia .wash { fill: var(--fundo-arte); }
 .gaveta .arteFamilia .solid { fill: var(--detalhe-arte); }
 .gaveta .arteFamilia + i { color: var(--papel); background: var(--conforme); }
-.gaveta .marcaFonte {
+:is(.gaveta, .creditoPeca) .marcaFonte {
   display: grid;
   place-items: center;
   flex: none;
@@ -323,9 +323,9 @@
   background: var(--acao-suave, var(--pale));
   color: var(--link, var(--blue));
 }
-.gaveta .marcaFonte:has(img) { background: #fff; }
-.gaveta .marcaFonte img { width: 28px; height: 22px; object-fit: contain; }
-.gaveta .marcaFonte svg { width: 18px; height: 18px; }
+:is(.gaveta, .creditoPeca) .marcaFonte:has(img) { background: #fff; }
+:is(.gaveta, .creditoPeca) .marcaFonte img { width: 28px; height: 22px; object-fit: contain; }
+:is(.gaveta, .creditoPeca) .marcaFonte svg { width: 18px; height: 18px; }
 .gaveta dl.camposFonte { grid-template-columns: minmax(0, 1fr); }
 .gaveta .camposFonte dt, .gaveta .seloData { display: flex; align-items: center; gap: 5px; }
 .gaveta .camposFonte svg, .gaveta .seloData svg { flex: none; width: 15px; height: 15px; }
@@ -596,23 +596,8 @@
 .gaveta .contagemFontes { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 22px; }
 .gaveta .contagemFontes b { display: block; font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
 .gaveta .contagemFontes .andamentoFamilia { margin-left: auto; padding-bottom: 4px; }
-.gaveta .comCredores .carmim { --cor-credor: var(--alerta-fonte); --fundo-credor: var(--alerta-fonte-bg); }
-.gaveta .comCredores .ambar { --cor-credor: #7a4b00; --fundo-credor: #fdf0cf; }
-.gaveta .comCredores .azul { --cor-credor: var(--link, var(--blue)); --fundo-credor: var(--acao-suave, var(--pale)); }
-.gaveta .comCredores .violeta { --cor-credor: #623999; --fundo-credor: #f1eaff; }
-.dark .gaveta .comCredores .ambar { --cor-credor: #ffd27a; --fundo-credor: #3a2d10; }
-.dark .gaveta .comCredores .violeta { --cor-credor: #d4bcff; --fundo-credor: #332b47; }
-.gaveta .barraCredores { display: flex; gap: 3px; height: 10px; }
-.gaveta .barraCredores span { flex-basis: 0; border-radius: 999px; background: var(--cor-credor); }
-.gaveta .barraCredores .ambar { background: var(--detalhe-arte); }
-.gaveta .dividaAberta {
-  border-color: color-mix(in srgb, var(--cor-credor, var(--alerta-fonte)) 36%, var(--pauta, var(--edge)));
-}
-.gaveta .dividaAberta header { background: var(--fundo-credor, var(--alerta-fonte-bg)); }
-.gaveta .dividaAberta .valorDivida dd { color: var(--cor-credor, var(--alerta-fonte)); }
-.gaveta .dividaAberta .camposFonte:empty { display: none; }
-.gaveta .comCredores .semResultados .linhaFonte { background: var(--conforme-bg); }
-.gaveta .comCredores .situacaoFonte { font-weight: 600; color: var(--conforme); }
+.gaveta .resultadoDividas .semResultados .linhaFonte { background: var(--conforme-bg); }
+.gaveta .resultadoDividas .situacaoFonte { font-weight: 600; color: var(--conforme); }
 
 /* Grade de sete linhas da referência. As lacunas preservam a posição das UFs. */
 :is(.gaveta, .rpPagina) .mapaBens {
@@ -993,8 +978,8 @@
 }
 
 /* Crédito na gaveta, na página e na ficha. */
-[data-credito-perfil] { padding: 14px 24px 4px; }
-@media (max-width: 760px) { [data-credito-perfil] { padding-inline: 14px; } }
+[data-leitura-perfil] { padding: 14px 24px 4px; }
+@media (max-width: 760px) { [data-leitura-perfil] { padding-inline: 14px; } }
 .creditoPeca { --ambar: #f2a33a; color: var(--ink); font-size: 14px; line-height: 1.35; min-width: 0; }
 body.dark .creditoPeca { --ambar: #f5b04e; }
 .creditoPeca p, .creditoCredores, .creditoRegistros dl, .creditoRegistros dd { margin: 0; }
@@ -1015,6 +1000,12 @@ body.dark .creditoPeca { --ambar: #f5b04e; }
 :is(#pfV4, .gaveta, .rpPagina) .creditoNumero small:is([data-faixa="baixo"], [data-faixa="ruim"]) { color: var(--perigo); }
 :is(#pfV4, .gaveta, .rpPagina) .creditoNumero small:is([data-faixa="bom"], [data-faixa="muito bom"], [data-faixa="alto"], [data-faixa="ótimo"], [data-faixa="excelente"]) { color: var(--ok); }
 [data-credito-passo]:not(:empty) { margin-bottom: 12px; }
+.creditoOrigem {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+  padding-block: 10px; border-top: 1px solid var(--edge); overflow-wrap: anywhere;
+}
+.creditoOrigem strong { margin-inline-start: auto; }
+[data-leitura-perfil="dividas"] > .creditoMedia + .creditoMedia { margin-top: 16px; }
 .creditoCredores { padding: 0; list-style: none; }
 .creditoPeca [hidden] { display: none; }
 :is(#pfV4, .gaveta, .rpPagina) .creditoPeca .creditoAbrirCredor {

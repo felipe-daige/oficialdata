@@ -279,17 +279,19 @@ export function createBoard({
             if (request === refreshId && err.name !== "AbortError") toast("Não foi possível atualizar o quadro. " + err.message, { estado: "falhou" });
         }
     }
-    const resultadoCredito = o => o.chave === "credito" && o.resultados.find(h => /^credito_score_(pf|pj)$/.test(h.chave));
+    const resultadoComApoio = o => o.chave === "credito" ? o.resultados.find(h => /^credito_score_(pf|pj)$/.test(h.chave))
+        : o.chave === "dividas" ? o.resultados.find(h => h.resumo && h.estado === "Consultado") : undefined;
     function resultLabel(o) {
         const h = o.resultados[0];
-        const resumo = resultadoCredito(o)?.resumo;
+        const resumo = resultadoComApoio(o)?.resumo;
         if (resumo) return resumo;
         return clean(o.job?.quantidade || o.job?.situacao || h?.resultado_rotulo || h?.origem || "Consultado");
     }
-    function creditoCurto(o, valor) {
-        const h = resultadoCredito(o);
+    function leituraCurta(o, valor) {
+        const h = resultadoComApoio(o);
         if (!h?.resumo) return "";
-        const estado = h.resumo === "Nada Consta" ? "ok" : h.resumo === "Não Informado" ? "nao" : "at";
+        const estado = o.chave === "dividas" && Object.hasOwn(h, "divida") ? (!h.divida ? "nao" : h.divida.nada ? "ok" : "at")
+            : h.resumo === "Nada Consta" ? "ok" : h.resumo === "Não Informado" || h.resumo === "Sem Resposta" ? "nao" : "at";
         return creditoEstudio.html(h.credito, { tamanho: "curta", valor, apoio: h.apoio || h.credito?.apoio,
             selo: seloValor(estado, estado === "ok" ? "Nada Consta" : estado === "nao" ? "Sem Resposta" : "Consta") });
     }
@@ -299,13 +301,13 @@ export function createBoard({
         const price = o.done ? "Ver Resultado" : o.busy ? "Acompanhar" : "Consultar, " + o.menor.rotulo;
         return `<button class="qOffer ${state}" data-offer="${o.chave}" ${o.done ? `data-topic="${o.chave}"` : ""}>
             ${categoriasEstudio.icone(o.chave)}<strong>${o.titulo}</strong>
-            ${(o.done && creditoCurto(o, text)) || `<small title="${esc(text)}">${esc(text)}</small>`}
+            ${(o.done && leituraCurta(o, text)) || `<small title="${esc(text)}">${esc(text)}</small>`}
             ${o.busy ? '<span class="qProgress"><i></i></span>' : ""}
             <span class="qPrice">${esc(price)}</span></button>`;
     }
     function offerRow(o) {
         return `<button class="qRow" data-offer="${o.chave}">${categoriasEstudio.icone(o.chave)}
-            <span class="grow"><strong>${o.titulo}</strong>${(o.done && creditoCurto(o, resultLabel(o))) || `<small>${esc(o.done ? resultLabel(o) : o.resumo)}</small>`}</span>
+            <span class="grow"><strong>${o.titulo}</strong>${(o.done && leituraCurta(o, resultLabel(o))) || `<small>${esc(o.done ? resultLabel(o) : o.resumo)}</small>`}</span>
             ${o.done ? icon("arrow") : `<span class="qPrice">${o.busy ? "Consultando" : esc(o.menor.rotulo)}</span>`}</button>`;
     }
     function updatePersonOffers() {

@@ -21,6 +21,7 @@ const casos = [
     ["certidao_tjsp_civel", "PF", "certidoes"],
     ["protestos", "PJ", "dividas"],
     ["pgfn_devedores", "PF", "dividas"],
+    ["pge_sp_divida_ativa", "PF", "dividas"],
     ["pesquisa_previa_bens", "PF", "bens"],
     ["historico_veicular", "PF", "bens"],
     ["participacao_societaria", "PF", "vinculos"],
