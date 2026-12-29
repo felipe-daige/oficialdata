@@ -14,7 +14,7 @@ if (! function_exists('rcItem')) {
     function rcAvaliar(array $itens, array $contexto = []): array
     {
         return (new RespostaConhecer)->avaliar($itens, $contexto + [
-            'situacao_irregular' => false, 'falecido' => false, 'razao' => 'Padaria Sol Ltda', 'cadeia_completa' => null,
+            'cadastro' => 'regular', 'falecido' => false, 'razao' => 'Padaria Sol Ltda', 'cadeia_completa' => null,
             'achados_socios' => 0, 'socios_sem_busca' => false, 'processo_falencia' => false,
         ]);
     }
@@ -42,7 +42,7 @@ it('para com fato confirmado no próprio documento ou no cadastro', function (ar
 })->with([
     'sanção confirmada' => [[rcItem('ceis', 'sancao', L::POSITIVA, true)], []],
     'trabalho escravo' => [[rcItem('sit_trabalho_escravo', 'sancao', L::POSITIVA, true)], []],
-    'cadastro irregular' => [rcLimpo(), ['situacao_irregular' => true]],
+    'cadastro irregular' => [rcLimpo(), ['cadastro' => 'irregular']],
     'falecido' => [rcLimpo(), ['falecido' => true]],
     'falida' => [rcLimpo(), ['razao' => 'Padaria Sol Ltda Falida']],
     'massa falida com acento e minúscula' => [rcLimpo(), ['razao' => 'massa falída de Padaria Sol']],
@@ -132,6 +132,74 @@ it('nenhum texto leva travessão nem ponto no meio, mesmo vindo do rótulo', fun
     $r = rcAvaliar([['rotulo' => 'TJMG — 1º grau · cível'] + rcItem('processos_tjmg', 'processos', L::POSITIVA)]);
 
     expect(rcTextos($r))->toBe('Há processo em TJMG, 1º grau, cível');
+});
+
+it('o cadastro do contexto decide a resposta', function (string $cadastro, string $codigo, ?string $tom, ?string $texto) {
+    $r = rcAvaliar(rcLimpo(), ['cadastro' => $cadastro]);
+
+    expect($r['codigo'])->toBe($codigo)
+        ->and($r['motivos'])->toBe($texto === null ? [] : [['chave' => 'cadastro', 'tom' => $tom, 'texto' => $texto]]);
+})->with([
+    ['regular', 'nada', null, null],
+    ['irregular', 'parar', 'restricao', 'O cadastro na Receita não está regular'],
+    ['pendente', 'conferir', 'alerta', 'O CPF está pendente de regularização na Receita'],
+    ['nao_encontrado', 'conferir', 'alerta', 'A Receita não encontrou este cadastro'],
+    ['sem_resposta', 'falta', 'neutro', 'A Receita não informou a situação do cadastro'],
+    ['', 'falta', 'neutro', 'A Receita não informou a situação do cadastro'],
+    ['outro', 'falta', 'neutro', 'A Receita não informou a situação do cadastro'],
+]);
+
+it('o item do cadastro não repete o fato que o contexto já traz', function (string $chave, string $situacao, array $contexto) {
+    $r = rcAvaliar([...rcLimpo(), rcItem($chave, 'identificacao', $situacao)], $contexto);
+
+    expect(array_column($r['motivos'], 'chave'))->toBe(['cadastro']);
+})->with(['cadastro', 'cadastro_pf'])->with([L::POSITIVA, L::NAO_RESPONDEU, L::INDETERMINADA])->with([
+    'irregular' => [['cadastro' => 'irregular']],
+    'pendente' => [['cadastro' => 'pendente']],
+    'não encontrado' => [['cadastro' => 'nao_encontrado']],
+    'sem resposta' => [['cadastro' => 'sem_resposta']],
+    'óbito' => [['falecido' => true]],
+]);
+
+it('contexto regular não apaga o cadastro que não respondeu', function (string $chave) {
+    $r = rcAvaliar([rcItem($chave, 'identificacao', L::NAO_RESPONDEU)]);
+
+    expect($r['codigo'])->toBe('falta')->and(array_column($r['motivos'], 'chave'))->toBe([$chave]);
+})->with(['cadastro', 'cadastro_pf']);
+
+it('óbito com cadastro irregular dá só o motivo do óbito', function () {
+    $r = rcAvaliar(rcLimpo(), ['falecido' => true, 'cadastro' => 'irregular']);
+
+    expect(array_column($r['motivos'], 'texto'))->toBe(['A Receita registra o óbito']);
+});
+
+it('recuperação no nome com processo de falência dá um motivo só', function () {
+    $r = rcAvaliar(rcLimpo(), ['razao' => 'Padaria Sol Em Recuperação Judicial', 'processo_falencia' => true]);
+
+    expect(array_column($r['motivos'], 'texto'))->toBe(['Há processo de falência ou recuperação judicial']);
+});
+
+it('lê a situação do cadastro como a origem escreve', function (string $tipo, string $codigo, array $textos) {
+    foreach ($textos as $texto) {
+        expect(RespostaConhecer::cadastro($tipo, $texto))->toBe($codigo, "{$tipo} {$texto}");
+    }
+})->with([
+    ['PJ', 'regular', ['ATIVA', 'Ativa', ' ativa ', '2', '02']],
+    ['PJ', 'irregular', ['SUSPENSA', 'Inapta', 'BAIXADA', 'nula', '1', '01', '3', '4', '8', '08']],
+    ['PJ', 'sem_resposta', ['', 'REGULAR', 'INDETERMINADO', 'EXTINTA', '9']],
+    ['PF', 'regular', ['REGULAR', 'Regular', 'REGULAR.', 'R']],
+    ['PF', 'pendente', ['PENDENTE DE REGULARIZAÇÃO', 'Pendente de regularização', 'pendente de  regularizacao', 'P']],
+    ['PF', 'irregular', ['SUSPENSA', 'Suspenso', 'CANCELADA', 'Cancelado', 'CANCELADA POR ÓBITO SEM ESPÓLIO',
+        'CANCELADA DE OFÍCIO', 'NULA', 'Nulo', 'Titular falecido', 'IRREGULAR', 'S', 'C', 'N', 'T']],
+    ['PF', 'sem_resposta', ['', 'ATIVA', 'INDETERMINADO', 'INDISPONIVEL', 'X']],
+    ['PF', 'nao_encontrado', ['NAO_ENCONTRADO']],
+    ['??', 'sem_resposta', ['ATIVA', 'REGULAR']],
+]);
+
+it('cadastro não encontrado ou sem texto nunca é regular', function () {
+    expect(RespostaConhecer::cadastro('PF', 'REGULAR', false))->toBe('nao_encontrado')
+        ->and(RespostaConhecer::cadastro('PJ', null, false))->toBe('nao_encontrado')
+        ->and(RespostaConhecer::cadastro('PF', null))->toBe('sem_resposta');
 });
 
 it('confirma só sanção consultada pelo documento e sem revisão pendente', function () {

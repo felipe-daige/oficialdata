@@ -24,24 +24,61 @@ class RespostaConhecer
 
     private const TONS = ['parar' => 'restricao', 'conferir' => 'alerta', 'falta' => 'neutro'];
 
+    /** Os itens que repetem o fato do cadastro, que o contexto já traz. */
+    private const ITENS_DO_CADASTRO = ['cadastro', 'cadastro_pf'];
+
     public static function confirmado(string $chave, array $bloco): bool
     {
         return in_array($chave, self::CONFIRMAM, true) && empty($bloco['requer_revisao_manual']);
     }
 
     /**
+     * O texto do cadastro como código. PJ: descrição ou código da Receita. PF: texto da Receita ou
+     * letra do bureau. Vazio ou desconhecido é `sem_resposta`, nunca `regular`.
+     *
+     * @return 'regular'|'pendente'|'irregular'|'nao_encontrado'|'sem_resposta'
+     */
+    public static function cadastro(string $tipoPessoa, ?string $situacao, bool $encontrado = true): string
+    {
+        $texto = rtrim(Str::upper(Str::squish(Str::ascii((string) $situacao))), ' .');
+
+        if (! $encontrado || $texto === 'NAO_ENCONTRADO') {
+            return 'nao_encontrado';
+        }
+
+        return match ($tipoPessoa) {
+            'PJ' => match (ltrim($texto, '0')) {
+                'ATIVA', '2' => 'regular',
+                'SUSPENSA', 'INAPTA', 'BAIXADA', 'NULA', '1', '3', '4', '8' => 'irregular',
+                default => 'sem_resposta',
+            },
+            'PF' => match (true) {
+                in_array($texto, ['REGULAR', 'R'], true) => 'regular',
+                in_array($texto, ['PENDENTE DE REGULARIZACAO', 'P'], true) => 'pendente',
+                str_starts_with($texto, 'CANCELAD'),
+                in_array($texto, ['SUSPENSA', 'SUSPENSO', 'NULA', 'NULO', 'IRREGULAR', 'TITULAR FALECIDO', 'S', 'C', 'N', 'T'], true) => 'irregular',
+                default => 'sem_resposta',
+            },
+            default => 'sem_resposta',
+        };
+    }
+
+    /**
      * @param  list<array{chave: string, rotulo: string, grupo: string, situacao: string, confirmado: bool}>  $itens
-     * @param  array{situacao_irregular: bool, falecido: bool, razao: string, cadeia_completa: ?bool, achados_socios: int, socios_sem_busca: bool, processo_falencia: bool}  $contexto
+     * @param  array{cadastro: string, falecido: bool, razao: string, cadeia_completa: ?bool, achados_socios: int, socios_sem_busca: bool, processo_falencia: bool}  $contexto
      * @return array{codigo: string, rotulo: string, motivos: list<array{chave: string, tom: string, texto: string}>, semaforo: string}
      */
     public function avaliar(array $itens, array $contexto): array
     {
         $motivos = $this->doContexto($contexto);
-        $cadastroNoContexto = $contexto['situacao_irregular'] || $contexto['falecido'];
+        $cadastroNoContexto = $contexto['falecido'] || $contexto['cadastro'] !== 'regular';
 
         foreach ($itens as $item) {
+            if ($cadastroNoContexto && in_array($item['chave'], self::ITENS_DO_CADASTRO, true)) {
+                continue;
+            }
             $motivo = $this->doItem($item);
-            if ($motivo !== null && ! ($cadastroNoContexto && str_starts_with($item['chave'], 'cadastro') && $motivo[0] === 'conferir')) {
+            if ($motivo !== null) {
                 $motivos[] = $motivo;
             }
         }
@@ -79,11 +116,18 @@ class RespostaConhecer
         $socios = $contexto['achados_socios'];
         $motivos = [];
 
-        if ($contexto['falecido']) {
-            $motivos[] = ['parar', 0, 'cadastro', 'A Receita registra o óbito'];
-        }
-        if ($contexto['situacao_irregular']) {
-            $motivos[] = ['parar', 1, 'cadastro', 'O cadastro na Receita não está regular'];
+        // Um fato, um motivo: o óbito já diz o que há de pior no cadastro.
+        $cadastro = $contexto['falecido']
+            ? ['parar', 0, 'cadastro', 'A Receita registra o óbito']
+            : match ($contexto['cadastro']) {
+                'regular' => null,
+                'irregular' => ['parar', 1, 'cadastro', 'O cadastro na Receita não está regular'],
+                'pendente' => ['conferir', 9, 'cadastro', 'O CPF está pendente de regularização na Receita'],
+                'nao_encontrado' => ['conferir', 9, 'cadastro', 'A Receita não encontrou este cadastro'],
+                default => ['falta', 30, 'cadastro', 'A Receita não informou a situação do cadastro'],
+            };
+        if ($cadastro !== null) {
+            $motivos[] = $cadastro;
         }
         if (preg_match('/\bFALIDA\b/', $razao) === 1) {
             $motivos[] = ['parar', 2, 'razao', 'O nome da empresa indica falência'];
@@ -91,7 +135,7 @@ class RespostaConhecer
         if ($contexto['processo_falencia']) {
             $motivos[] = ['conferir', 12, 'falencia', 'Há processo de falência ou recuperação judicial'];
         }
-        if (preg_match('/\bRECUPERACAO\s+JUDICIAL\b/', $razao) === 1) {
+        if (! $contexto['processo_falencia'] && preg_match('/\bRECUPERACAO\s+JUDICIAL\b/', $razao) === 1) {
             $motivos[] = ['conferir', 12, 'razao', 'O nome da empresa indica recuperação judicial'];
         }
         if ($socios > 0) {
