@@ -179,6 +179,30 @@ it('CPF sem data confirmada e com a Receita fora do ar segue, sem pedir a data',
         ->and($pedido->dados_identificacao['uf'])->toBe('SP');
 });
 
+it('Receita fora do ar com a data conhecida não diz que falta a data', function () {
+    cexBuscasLocais();
+    $this->noAr = array_values(array_diff($this->noAr, ['cadastro_pf']));
+    $pedido = cexPedido(['tipo_pessoa' => 'PF', 'etapa' => 'identificacao']);
+    $pedido->update(['dados_identificacao' => null]);
+    cexLote($pedido, 'identificacao', ['investigativa_cpf' => ['nome' => 'FULANO DE TAL', 'nascimento' => '07/08/1980']]);
+    $pedido = cexRodar($pedido);
+    expect($pedido->dados_identificacao['nascimento_iso'])->toBe('1980-08-07')->and($pedido->dados_identificacao)->not->toHaveKey('confirmacoes');
+
+    // Principal, processos e montagem: até o fim pelo job, sem escrever nada na composição.
+    foreach (range(1, 6) as $_) {
+        if ($pedido->status === 'pronto') {
+            break;
+        }
+        cexFechar($pedido);
+        $pedido = cexRodar($pedido);
+    }
+    $r = app(\App\Services\Relatorios\Conhecer\ResultadoConhecer::class)->montar($pedido);
+
+    expect($pedido->status)->toBe('pronto')
+        ->and(collect($r['fontes'])->firstWhere('chave', 'cadastro_pf'))->toMatchArray(['rotulo' => 'Não Consultado', 'motivo' => 'A fonte estava fora do ar no momento do pedido.'])
+        ->and($r['resposta']['codigo'])->toBe('falta');
+});
+
 it('CPF que nem a base privada conhece também segue', function () {
     $pedido = cexPedido(['tipo_pessoa' => 'PF', 'etapa' => 'identificacao']);
     $pedido->update(['dados_identificacao' => null]);
@@ -308,6 +332,7 @@ it('score sem resposta devolve o crédito, com a cobertura já descontada, e uma
     // Dois blocos, um ausente: a cobertura devolve 54 / 2 = 27, que já passa dos R$ 15 do crédito.
     $pedido = cexComCredito(['_fontes_erro' => ['credito_score_pj' => ['status' => 'fatal']]], 54);
     app(CoberturaRelatorio::class)->compensar($pedido);
+    app(CoberturaRelatorio::class)->compensar($pedido->fresh());
     expect(cexSaldo($pedido))->toBe(127.0)->and($pedido->fresh()->composicao['estornos_parciais'])->toBe(['cobertura' => 27]);
 });
 
@@ -336,6 +361,14 @@ it('o crédito volta pelo que foi pago depois do desconto do plano', function ()
 
     expect(cexSaldo($pedido))->toBe(107.5);
 });
+
+it('devolve pelo preço gravado no pedido, não pelo de hoje', function (array $preco, float $saldo) {
+    config()->set('relatorios.conhecer.precos.credito', 27.00);
+    $pedido = cexComCredito(['renda_presumida' => ['status' => 'Positiva', 'nada_consta' => false]], 54, tipo: 'PF', comp: ['preco' => $preco]);
+    app(CoberturaRelatorio::class)->compensar($pedido);
+
+    expect(cexSaldo($pedido))->toBe($saldo);
+})->with(['gravado' => [['credito' => 15.0], 115.0], 'pedido antigo' => [[], 127.0]]);
 
 it('nunca devolve mais do que foi pago', function () {
     $pedido = cexComCredito(['renda_presumida' => ['status' => 'Positiva', 'nada_consta' => false]], 54, tipo: 'PF',

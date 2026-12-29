@@ -184,7 +184,9 @@ class CoberturaRelatorio
             return 0.0;
         }
         $cobrado = (float) $linha->preco_cobrado;
-        $pago = $cobrado * min(1, (float) config('relatorios.conhecer.precos.credito', 15.00) / $bruto);
+        // Pedido de antes de o valor ficar gravado: vale o preço da config.
+        $doCredito = (float) (data_get($linha->composicao, 'preco.credito') ?? config('relatorios.conhecer.precos.credito', 15.00));
+        $pago = $cobrado * min(1, $doCredito / $bruto);
         $doBloco = array_filter($blocos, fn (array $b) => ! $b['entregue'] && in_array($chave, $b['fontes'], true)) !== [] ? $cobertura / $ausentes : 0;
 
         return max(0.0, round(min($pago - $doBloco, $cobrado - $linha->devolvido() - $cobertura), 2));

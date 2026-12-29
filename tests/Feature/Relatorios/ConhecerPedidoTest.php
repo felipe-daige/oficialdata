@@ -247,7 +247,7 @@ it('plano com desconto aplica o percentual sobre o Conhecer', function () {
 
     $preco = app(PrecoConhecer::class)->precificar($user, 'PJ', 'SP', true);
 
-    expect($preco['total'])->toBe(43.2)->and($preco['bruto'])->toBe(54.0)->and($preco['desconto_pct'])->toBe(20.0);
+    expect($preco['total'])->toBe(43.2)->and($preco['bruto'])->toBe(54.0)->and($preco['credito'])->toBe(15.0)->and($preco['desconto_pct'])->toBe(20.0);
 });
 
 it('na escada tem desconto com piso e o relatório incluso do plano não cobre', function () {

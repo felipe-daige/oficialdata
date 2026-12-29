@@ -212,3 +212,19 @@ it('confirma só sanção consultada pelo documento e sem revisão pendente', fu
         expect(RespostaConhecer::confirmado($chave, []))->toBeFalse();
     }
 });
+
+it('dívida listada no crédito só impede o Nada Contra', function () {
+    $r = rcAvaliar(rcLimpo(), ['credito_com_registros' => true]);
+    expect($r)->toMatchArray(['codigo' => 'conferir', 'semaforo' => 'amarelo'])
+        ->and($r['motivos'])->toBe([['chave' => 'credito', 'tom' => 'alerta', 'texto' => 'O crédito traz registros de dívida']]);
+
+    // Com outro motivo a resposta é a mesma de sempre.
+    foreach ([[...rcLimpo(), rcItem('cndt', 'trabalhista', L::NAO_RESPONDEU)], [...rcLimpo(), rcItem('cndt', 'trabalhista', L::POSITIVA)]] as $itens) {
+        expect(rcAvaliar($itens, ['credito_com_registros' => true]))->toBe(rcAvaliar($itens));
+    }
+});
+
+it('CPF não confirmado com a data usada manda conferir, sem dizer que não existe', function () {
+    $r = rcAvaliar(rcLimpo(), ['cadastro' => 'nao_confirmado']);
+    expect($r['codigo'])->toBe('conferir')->and(rcTextos($r))->toBe('A Receita não confirmou este CPF com a data de nascimento informada');
+});

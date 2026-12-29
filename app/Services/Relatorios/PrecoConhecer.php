@@ -19,15 +19,15 @@ class PrecoConhecer
         private RelatorioPedidoService $pedidos,
     ) {}
 
-    /** @return array<string, mixed> as mesmas chaves de `RelatorioPedidoService::precificar()` */
+    /** @return array<string, mixed> as chaves de `RelatorioPedidoService::precificar()`, mais `credito` */
     public function precificar(User $owner, string $tipoPessoa, ?string $uf, bool $credito, ?string $ufBase = null): array
     {
         // Sem a fonte de score não há o que cobrar pelo crédito: recusa antes, como o Completo.
         if ($credito && ! $this->composicao->scoreDisponivel($tipoPessoa)) {
             throw new \RuntimeException(RelatorioPedidoService::CREDITO_INDISPONIVEL);
         }
-        $bruto = round((float) config('relatorios.conhecer.precos.base', 39.00)
-            + ($credito ? (float) config('relatorios.conhecer.precos.credito', 15.00) : 0), 2);
+        $doCredito = $credito ? (float) config('relatorios.conhecer.precos.credito', 15.00) : 0.0;
+        $bruto = round((float) config('relatorios.conhecer.precos.base', 39.00) + $doCredito, 2);
         // Na escada o piso reserva as páginas, como no R1.
         $custo = CustoRelatorio::somar($this->fontes($tipoPessoa, $uf, $credito, $ufBase), paginar: EscadaPlanos::ativa($owner));
 
@@ -35,6 +35,8 @@ class PrecoConhecer
             'cortesia_plano' => false,
             'aprofundamento' => null,
             'bruto' => $bruto,
+            // A parte do crédito no bruto: a devolução lê daqui, não do preço de hoje.
+            'credito' => $doCredito,
             'ufs' => 1,
             'chamadas_estimadas' => null,
             'limites_estimativa' => null,

@@ -64,8 +64,11 @@ class RespostaConhecer
     }
 
     /**
+     * `cadastro` aceita também `nao_confirmado`: a Receita recusou o CPF com a data que foi usada.
+     * O crédito não pesa na resposta; só não deixa sair Nada Contra ao lado de uma dívida listada nele.
+     *
      * @param  list<array{chave: string, rotulo: string, grupo: string, situacao: string, confirmado: bool}>  $itens
-     * @param  array{cadastro: string, falecido: bool, razao: string, cadeia_completa: ?bool, achados_socios: int, socios_sem_busca: bool, processo_falencia: bool}  $contexto
+     * @param  array{cadastro: string, falecido: bool, razao: string, cadeia_completa: ?bool, achados_socios: int, socios_sem_busca: bool, processo_falencia: bool, credito_com_registros?: bool}  $contexto
      * @return array{codigo: string, rotulo: string, motivos: list<array{chave: string, tom: string, texto: string}>, semaforo: string}
      */
     public function avaliar(array $itens, array $contexto): array
@@ -84,6 +87,10 @@ class RespostaConhecer
         }
         if ($itens === []) {
             $motivos[] = ['falta', 30, 'fontes', 'Nenhuma fonte foi consultada'];
+        }
+
+        if ($motivos === [] && ($contexto['credito_com_registros'] ?? false)) {
+            $motivos[] = ['conferir', 13, 'credito', 'O crédito traz registros de dívida'];
         }
 
         // Ordenação estável: no empate vale a ordem de chegada.
@@ -123,6 +130,7 @@ class RespostaConhecer
                 'regular' => null,
                 'irregular' => ['parar', 1, 'cadastro', 'O cadastro na Receita não está regular'],
                 'pendente' => ['conferir', 9, 'cadastro', 'O CPF está pendente de regularização na Receita'],
+                'nao_confirmado' => ['conferir', 9, 'cadastro', 'A Receita não confirmou este CPF com a data de nascimento informada'],
                 'nao_encontrado' => ['conferir', 9, 'cadastro', 'A Receita não encontrou este cadastro'],
                 default => ['falta', 30, 'cadastro', 'A Receita não informou a situação do cadastro'],
             };

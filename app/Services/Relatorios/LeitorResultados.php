@@ -153,6 +153,60 @@ class LeitorResultados
     }
 
     /**
+     * Lista lida em parte: páginas que não chegaram (`faltam`) ou relação limitada pela própria origem
+     * (`faltam` = 0). Conta o que de fato chegou, não o que foi pedido: no pedido #3 (2026-10-07) a
+     * expansão morreu na página 2 e o PDF afirmava "buscou as 20 primeiras" com 50 de 632 processos.
+     *
+     * @param  array<string, array<string, mixed>>  $paginacao  `composicao.paginacao`
+     * @return array{faltam: int, texto: string}|null
+     */
+    public function parcial(string $chave, array $bloco, array $paginacao, ?int $porPagina): ?array
+    {
+        $pag = $this->paginacaoDe($chave, $paginacao);
+        $coletadas = count(array_unique(array_filter(array_map('intval', array_merge(
+            [(int) ($bloco['pagina_atual'] ?? 1)],
+            (array) ($bloco['paginas_coletadas'] ?? []),
+        )))));
+
+        if ($pag !== null && (int) ($pag['total_paginas'] ?? 0) > $coletadas) {
+            $totalPaginas = (int) $pag['total_paginas'];
+            $faltam = $totalPaginas - $coletadas;
+            $estimativa = $porPagina ? ' (cerca de '.number_format($faltam * $porPagina, 0, ',', '.').' processos)' : '';
+            $naoChegaram = max(0, (int) ($pag['buscadas_ate'] ?? 0) - $coletadas);
+
+            return ['faltam' => $faltam, 'texto' => "O relatório leu {$coletadas} de {$totalPaginas} páginas desta origem; faltam {$faltam}{$estimativa}."
+                .($naoChegaram > 0 ? " {$naoChegaram} ".($naoChegaram === 1 ? 'página pedida não respondeu' : 'páginas pedidas não responderam').' a tempo.' : '')];
+        }
+
+        return empty($bloco['relacao_limitada']) && empty($bloco['tem_mais_paginas']) ? null
+            : ['faltam' => 0, 'texto' => 'A origem limitou a relação devolvida; pode haver mais processos além dos listados.'];
+    }
+
+    /** A paginação da fonte, pela chave vendida ou pela direta. */
+    public function paginacaoDe(string $chave, array $paginacao): ?array
+    {
+        foreach ($this->chavesPossiveis($chave) as $k) {
+            if (isset($paginacao[$k])) {
+                return (array) $paginacao[$k];
+            }
+        }
+
+        return null;
+    }
+
+    /** Por que a fonte ficou de fora da consulta, pela chave vendida ou pela direta. */
+    public function motivoExclusao(array $dados, string $chave): ?string
+    {
+        foreach ($this->chavesPossiveis($chave) as $k) {
+            if (isset($dados['_fontes_excluidas'][$k])) {
+                return (string) ($dados['_fontes_excluidas'][$k]['detalhe'] ?? 'Não se aplica a este alvo.');
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * O tema da ficha da pessoa na Ficha (processos, protestos, dívidas, certidões, sanções), pelo grupo da fonte.
      * Identificação, crédito, imóveis e o resto ficam fora dos 5 temas: null.
      */

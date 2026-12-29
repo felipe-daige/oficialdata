@@ -4,6 +4,8 @@ namespace App\Services\Relatorios\Conhecer;
 
 use App\Jobs\Relatorios\GerarRelatorioJob;
 use App\Models\RelatorioPedido;
+use App\Services\Consultas\Contracts\FontePaginada;
+use App\Services\Consultas\FonteRegistry;
 use App\Services\Relatorios\CreditoRelatorio;
 use App\Services\Relatorios\LeitorResultados;
 use App\Services\Rfb\ParticipacaoSocietaria;
@@ -33,7 +35,7 @@ class ResultadoConhecer
     private const TOM_DA_PARTE = ['restricao' => 'parar', 'alerta' => 'conferir', 'neutro' => 'sem', 'ok' => 'ok'];
 
     /** Parte dos motivos que não são de uma fonte. */
-    private const PARTE_DO_MOTIVO = ['cadastro' => 'identidade', 'razao' => 'identidade', 'cadeia' => 'vinculos', 'falencia' => 'processos', 'socios' => 'integridade'];
+    private const PARTE_DO_MOTIVO = ['cadastro' => 'identidade', 'razao' => 'identidade', 'cadeia' => 'vinculos', 'falencia' => 'processos', 'credito' => 'dividas', 'socios' => 'integridade'];
 
     /** Buscas que toda análise promete: sem nenhuma fonte, entram como não consultadas. */
     private const BUSCAS = ['dividas' => 'Busca de Dívidas', 'processos' => 'Busca de Processos nos Tribunais', 'trabalhista' => 'Busca de Dívida Trabalhista'];
@@ -59,6 +61,7 @@ class ResultadoConhecer
         private ComposicaoConhecer $composicao,
         private RespostaConhecer $regra,
         private AchadosConhecer $achados,
+        private FonteRegistry $registry,
         private CreditoRelatorio $credito,
     ) {}
 
@@ -72,6 +75,8 @@ class ResultadoConhecer
     public function montar(RelatorioPedido $pedido): array
     {
         $l = $this->ler($pedido);
+        // Só aqui: na regra a falha da cadeia e dos sócios já entrou pelo contexto.
+        $l['linhas'] += $this->buscasDosSocios($l);
         $achados = $this->achados->montar($pedido, $l, $this->respostaDoCadastro($pedido, $l));
         $resposta = $l['resposta'];
         $comCredito = (bool) data_get($pedido->composicao, 'opcoes.credito', false);
@@ -110,6 +115,12 @@ class ResultadoConhecer
         $situacao = $ident['situacao'] ?? $receita['situacao_cadastral'] ?? ($pj ? null : ($receita['status'] ?? null));
         $falecido = (bool) ($ident['falecido'] ?? $receita['falecido'] ?? false);
         $cadastro = RespostaConhecer::cadastro($pedido->tipo_pessoa, is_scalar($situacao) ? (string) $situacao : null);
+        // A Receita procura o CPF junto com a data: recusa (608, no provedor) é o par que não bateu, não o CPF que não existe.
+        if (! $pj && ($cadastro === 'nao_encontrado' || ($cadastro === 'sem_resposta' && ($this->leitor->erroDe($dados, 'cadastro_pf')['codigo'] ?? null) === 608))) {
+            $cadastro = 'nao_confirmado';
+        }
+        $creditoComRegistros = data_get($comp, 'opcoes.credito')
+            && $this->leitor->situacao($dados, $pj ? 'credito_score_pj' : 'credito_score_pf') === LeitorResultados::POSITIVA;
         $nome = (string) ($ident['nome'] ?? $dados['razao_social'] ?? $pedido->nome_informado ?? '');
 
         $linhas = $this->linhas($pedido, $dados, $falecido ? 'irregular' : $cadastro);
@@ -128,9 +139,10 @@ class ResultadoConhecer
             'achados_socios' => count($socios['achados']),
             'socios_sem_busca' => $pj && ($cadeia['falhou'] || $socios['sem_resposta'] !== [] || $socios['nao_procurados'] !== []),
             'processo_falencia' => in_array(true, array_column($processos, 'falencia'), true),
+            'credito_com_registros' => $creditoComRegistros,
         ]);
 
-        return compact('dados', 'receita', 'situacao', 'falecido', 'cadastro', 'nome', 'linhas', 'processos', 'cadeia', 'socios', 'resposta');
+        return compact('dados', 'receita', 'situacao', 'falecido', 'cadastro', 'nome', 'linhas', 'processos', 'cadeia', 'socios', 'resposta', 'creditoComRegistros');
     }
 
     /** Uma linha por fonte do pedido, com o que ela respondeu. */
@@ -148,13 +160,15 @@ class ResultadoConhecer
         foreach (array_diff(array_unique([...$pedidas, ...ComposicaoConhecer::BASE_LOCAL[$pedido->tipo_pessoa], ...$foraDoAr]), self::INSTRUMENTOS) as $chave) {
             $bloco = $this->leitor->bloco($dados, $chave) ?? [];
             $situacao = $this->leitor->situacao($dados, $chave);
-            $motivo = $dados['_fontes_excluidas'][$chave]['detalhe'] ?? null;
+            $grupo = $this->leitor->grupoDe($chave);
+            $motivo = $this->leitor->motivoExclusao($dados, $chave);
 
             if ($situacao === LeitorResultados::NAO_RESPONDEU && $this->leitor->erroDe($dados, $chave) === null) {
                 $motivo = match (true) {
                     in_array($chave, $foraDoAr, true) => 'A fonte estava fora do ar no momento do pedido.',
-                    // Sem data de nascimento a Receita nem foi consultada.
-                    $chave === 'cadastro_pf' && empty($pedido->dados_identificacao['confirmacoes']) => 'Falta a data de nascimento para consultar a Receita.',
+                    // Sem confirmação pedida: ou não havia data, ou a Receita estava fora do ar.
+                    $chave === 'cadastro_pf' && empty($pedido->dados_identificacao['confirmacoes']) => empty($pedido->dados_identificacao['nascimento_iso'])
+                        ? 'Falta a data de nascimento para consultar a Receita.' : 'A fonte estava fora do ar no momento do pedido.',
                     default => null,
                 };
                 $situacao = $motivo !== null ? LeitorResultados::NAO_CONSULTADA : $situacao;
@@ -167,11 +181,13 @@ class ResultadoConhecer
                     default => $situacao,
                 };
             }
-            $faltam = (int) data_get($comp, "paginacao.{$chave}.restantes", 0);
+            $parcial = $grupo === 'processos' ? $this->parcial($chave, $bloco, (array) ($comp['paginacao'] ?? [])) : null;
+            // Nada achado em parte da lista não é nada consta.
+            $situacao = $parcial !== null && $situacao === LeitorResultados::NEGATIVA ? LeitorResultados::INDETERMINADA : $situacao;
 
-            $linhas[$chave] = ['chave' => $chave, 'rotulo' => $chave === 'cadastro' ? 'Cadastro na Receita Federal' : NomeFonte::de($chave), 'grupo' => $this->leitor->grupoDe($chave),
+            $linhas[$chave] = ['chave' => $chave, 'rotulo' => $chave === 'cadastro' ? 'Cadastro na Receita Federal' : NomeFonte::de($chave), 'grupo' => $grupo,
                 'parte' => $this->composicao->parteDe($chave), 'situacao' => $situacao, 'confirmado' => RespostaConhecer::confirmado($chave, $bloco),
-                'bloco' => $chave === 'cadastro' ? [] : $bloco, 'motivo' => $motivo ?? ($faltam > 0 ? "A busca leu parte da lista: faltam {$faltam} páginas." : null)];
+                'bloco' => $chave === 'cadastro' ? [] : $bloco, 'motivo' => $motivo ?? $parcial, 'parcial' => $parcial !== null];
         }
 
         foreach (self::BUSCAS as $parte => $rotulo) {
@@ -187,12 +203,41 @@ class ResultadoConhecer
         return $linhas;
     }
 
+    /** Por que a lista de processos está incompleta. Além do que o R1 avisa, o que a fonte marcou como busca parcial. */
+    private function parcial(string $chave, array $bloco, array $paginacao): ?string
+    {
+        $fonte = $this->registry->get($chave);
+        $porPagina = $fonte instanceof FontePaginada ? $fonte->paginasPorChamada() : null;
+
+        return $this->leitor->parcial($chave, $bloco, $paginacao, $porPagina)['texto']
+            ?? (! empty($bloco['relacao_parcial']) || ! empty($bloco['indice_truncado']) ? 'A busca do tribunal alcança só parte dos processos; pode haver outros.' : null);
+    }
+
+    /** A cadeia e a procura dos sócios só viram linha quando falham: quem respondeu aparece na cadeia e nos achados. */
+    private function buscasDosSocios(array $l): array
+    {
+        if ($l['cadeia'] === null) {
+            return [];
+        }
+        $linha = fn (string $chave, string $rotulo, string $parte, string $situacao, string $motivo) => [$chave => ['chave' => $chave, 'rotulo' => $rotulo,
+            'grupo' => $parte, 'parte' => $parte, 'situacao' => $situacao, 'confirmado' => false, 'bloco' => [], 'motivo' => $motivo]];
+        $socios = $l['socios'];
+
+        return ($l['cadeia']['falhou'] ? $linha('busca_cadeia', 'Busca dos Sócios', 'vinculos', LeitorResultados::NAO_RESPONDEU, 'A busca dos sócios não respondeu.') : [])
+            + match (true) {
+                (bool) $l['cadeia']['falhou'] => $linha('busca_socios', 'Sócios nas Listas', 'integridade', LeitorResultados::NAO_CONSULTADA, 'Sem os sócios não há quem procurar nas listas.'),
+                $socios['sem_resposta'] !== [] => $linha('busca_socios', 'Sócios nas Listas', 'integridade', LeitorResultados::NAO_RESPONDEU, 'Nem todas as listas responderam sobre os sócios.'),
+                $socios['nao_procurados'] !== [] => $linha('busca_socios', 'Sócios nas Listas', 'integridade', LeitorResultados::INDETERMINADA, 'Faltam dados de algum sócio para procurar nas listas.'),
+                default => [],
+            };
+    }
+
     /**
      * Os processos achados, com o lado que o tribunal escreveu. O mesmo número em dois sistemas é um
      * processo só, e lados diferentes não dizem nenhum.
      *
-     * Falência ou recuperação: classe do processo, com a pessoa cobrada ou sem lado legível. Quem pede a
-     * falência de outro não conta.
+     * Falência ou recuperação: pela classe do processo. Quem pede a falência de outro não conta; na
+     * recuperação judicial quem pede é a própria empresa, então conta de qualquer lado.
      */
     private function processos(array $linhas, array $dados, string $nome): array
     {
@@ -224,7 +269,7 @@ class ResultadoConhecer
             $lado = count($lados[$p['id']] ?? []) === 1 ? array_key_first($lados[$p['id']]) : null;
             $classe = Str::ascii((string) AchadosConhecer::texto($p['r']['classe'] ?? null));
 
-            return $p + ['lado' => $lado, 'falencia' => $lado !== 'autora' && preg_match('/falenc|recuperacao\s+(extra)?judicial/i', $classe) === 1];
+            return $p + ['lado' => $lado, 'falencia' => preg_match($lado === 'autora' ? '/recuperacao\s+(extra)?judicial/i' : '/falenc|recuperacao\s+(extra)?judicial/i', $classe) === 1];
         }, $saida);
     }
 
@@ -241,6 +286,10 @@ class ResultadoConhecer
         foreach ($l['resposta']['motivos'] as $m) {
             $tons[$this->parteDoMotivo($m['chave'], $l)] ??= self::TOM_DA_PARTE[$m['tom']];
         }
+        $soNoCredito = $l['creditoComRegistros'] && (! isset($tons['dividas']) || $l['resposta']['motivos'][0]['chave'] === 'credito');
+        if ($soNoCredito) {
+            $tons['dividas'] = 'conferir';
+        }
         $partes = [];
         foreach (self::PERGUNTAS[$pedido->tipo_pessoa] as $parte => $pergunta) {
             $linhas = array_filter($l['linhas'], fn (array $x) => $x['parte'] === $parte);
@@ -250,8 +299,12 @@ class ResultadoConhecer
                     // Cadastro regular com motivo: o que pesa é o nome da empresa.
                     'identidade' => $tom !== 'ok' && $l['cadastro'] === 'regular' && ! $l['falecido'] ? 'Ativa, Confira o Nome' : $this->respostaDoCadastro($pedido, $l),
                     'vinculos' => $this->respostaDosVinculos($pedido, $l),
-                    'dividas' => $tom === 'ok' ? 'Nada Consta' : $this->respostaDasDividas($l),
-                    'processos' => $tom === 'ok' ? 'Nada Consta' : $this->respostaDosProcessos($l['processos']),
+                    'dividas' => match (true) {
+                        $soNoCredito => 'Nada Público, Veja o Crédito',
+                        $tom === 'ok' => 'Nada Consta',
+                        default => $this->respostaDasDividas($l),
+                    },
+                    'processos' => $tom === 'ok' ? 'Nada Consta' : $this->respostaDosProcessos($l['processos'], array_filter(array_column($linhas, 'parcial')) !== []),
                     'trabalhista' => $tom === 'ok' ? 'Nada Consta' : 'Sim, Consta Dívida',
                     'integridade' => $tom === 'ok' ? 'Nada Consta' : $this->respostaDaIntegridade($tom, $achados),
                 }];
@@ -274,7 +327,7 @@ class ResultadoConhecer
 
         return match (true) {
             $parte === 'vinculos' && $linhas === [] => 'Sem Resposta',
-            $n === 0 => $parte === 'integridade' ? 'Falta Procurar os Sócios' : 'Falta 1 Resposta',
+            array_keys($abertas) === ['busca_socios'] => 'Falta Procurar os Sócios',
             $n < count($doTema) => $n === 1 ? 'Falta 1 Resposta' : "Faltam {$n} Respostas",
             array_filter($abertas, fn (array $x) => $x['situacao'] !== LeitorResultados::NAO_CONSULTADA) === [] => 'Não Consultado',
             default => 'Sem Resposta',
@@ -288,6 +341,7 @@ class ResultadoConhecer
 
         return match (true) {
             $l['falecido'] => 'Óbito Registrado',
+            $l['cadastro'] === 'nao_confirmado' => 'Não Confirmado',
             $l['cadastro'] === 'nao_encontrado' => 'Não Encontrado',
             $l['cadastro'] !== 'regular' => TextoComprovante::nome((string) $l['situacao']),
             $pedido->tipo_pessoa === 'PF' => 'Regular',
@@ -318,13 +372,14 @@ class ResultadoConhecer
         return $maior > 0 ? 'Sim, '.TextoComprovante::reais($maior / 100) : 'Sim, Consta Dívida';
     }
 
-    private function respostaDosProcessos(array $processos): string
+    private function respostaDosProcessos(array $processos, bool $parcial): string
     {
         $contra = count(array_unique(array_column(array_filter($processos, fn (array $p) => $p['lado'] === 'cobrada'), 'id')));
         $todos = count(array_unique(array_column($processos, 'id')));
 
         return match (true) {
-            $contra > 0 => 'Sim, '.self::plural($contra, 'Vez', 'Vezes'),
+            $contra > 0 => 'Sim, '.($parcial ? 'Pelo Menos ' : '').self::plural($contra, 'Vez', 'Vezes'),
+            $todos > 0 && $parcial => 'Pelo Menos '.self::plural($todos, 'Processo', 'Processos'),
             $todos > 0 => self::plural($todos, 'Processo Encontrado', 'Processos Encontrados'),
             default => 'Consta no TCU',
         };
@@ -348,6 +403,9 @@ class ResultadoConhecer
         $faltam = array_values(array_filter($motivos, fn (array $m) => $m['tom'] === 'neutro'));
         $tarefas = [];
         foreach ($motivos as $m) {
+            if ($m['chave'] === 'credito') {
+                $tarefas[] = ['chave' => 'credito', 'titulo' => 'Ver o Crédito', 'texto' => "{$m['texto']}. Peça o recibo ou o acordo de cada uma.", 'alvo' => null];
+            }
             $dele = array_values(array_filter($achados, fn (array $a) => in_array($m['chave'], $a['motivos'], true)));
             // Dois motivos no mesmo achado (a fonte e a falência) são uma tarefa só.
             if ($m['tom'] === 'neutro' || $dele === [] || in_array($dele[0]['chave'], array_column($tarefas, 'alvo'), true)) {
@@ -475,10 +533,21 @@ class ResultadoConhecer
         foreach ($pedido->tipo_pessoa === 'PF' ? $this->empresas($l['dados']) : [] as $e) {
             $fatos[] = [$ano($e['entrada']), 'Entra na '.TextoComprovante::nome($e['nome'])];
         }
-        $dividas = $processos = [];
+        $dividas = $doCadin = $processos = [];
         foreach ($achados as $a) {
-            if ($a['tipo'] === 'divida') {
-                $dividas[] = $ano(array_column($a['campos'], 1, 0)['Data'] ?? null);
+            $campos = array_column($a['campos'], 1, 0);
+            $quando = $a['tipo'] === 'divida' ? $ano($campos['Data'] ?? null) : 0;
+            if ($quando > 0 && in_array('cadin_nacional', $a['motivos'], true)) {
+                $doCadin[] = [$quando, preg_match('/fazenda nacional|pgfn|previd|fgts/i', $campos['Credor']) === 1];
+            } elseif ($quando > 0) {
+                $dividas[] = $quando;
+            }
+        }
+        // O CADIN repete a dívida ativa que a PGFN já trouxe com data, com outro número e outro dia.
+        $naPgfn = $dividas !== [];
+        foreach ($doCadin as [$quando, $daUniao]) {
+            if (! $naPgfn || ! $daUniao) {
+                $dividas[] = $quando;
             }
         }
         foreach ($l['processos'] as $p) {
@@ -526,12 +595,16 @@ class ResultadoConhecer
         if (! is_string($v)) {
             return $v;
         }
-        $v = (string) preg_replace('/\s*[·—]\s*/u', ', ', $v);
-
-        return (string) preg_replace_callback('/(?<!\d)\d{3}([. ]?)\d{3}\1\d{3}[-. \/]?\d{2}(?!\d)/', function (array $m) use ($pedido) {
+        $e = '[\s\x{A0}]*';
+        // Os CPFs primeiro: a troca do travessão mudaria o separador deles.
+        $v = (string) preg_replace_callback("/(?<!\d)\d{3}({$e}[.]?{$e})\d{3}({$e}[.]?{$e})\d{3}{$e}[-–—.\/]?{$e}\d{2}(?!\d)/u", function (array $m) use ($pedido) {
             $digitos = (string) preg_replace('/\D/', '', $m[0]);
+            // Escrito como CPF, com os mesmos separadores, vale mesmo com dígito errado.
+            $escrito = $m[1] !== '' && $m[2] !== '' && str_contains($m[1], '.') === str_contains($m[2], '.');
 
-            return $digitos === $pedido->documento || ($m[1] === '' && ! Cpf::valido($digitos)) ? $m[0] : (string) self::mascara($digitos);
+            return $digitos === $pedido->documento || (! $escrito && ! Cpf::valido($digitos)) ? $m[0] : (string) self::mascara($digitos);
         }, $v);
+
+        return (string) preg_replace('/\s*[·—]\s*/u', ', ', $v);
     }
 }
