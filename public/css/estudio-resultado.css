@@ -205,43 +205,22 @@
 :is(.gaveta, .rpPagina) .rpRodape, :is(.gaveta, .rpPagina) .rpAcoesFolha { display: flex; flex-direction: column; gap: 10px; }
 :is(.gaveta, .rpPagina) .rpBotoes, :is(.gaveta, .rpPagina) .rpAcoesFolha { display: flex; flex-direction: row; gap: 8px; }
 :is(.gaveta, .rpPagina) :is(.rpBotoes, .rpAcoesFolha) .grande { flex: 1; width: auto; min-width: 0; padding: 0 10px; justify-content: center; }
-:is(.gaveta, .rpPagina) .rpMais {
-  flex: none;
-  width: auto;
-  min-height: 52px;
-  padding: 0 10px;
-  gap: 5px;
-  border: 1px solid var(--edge);
-  border-radius: 12px;
-  color: var(--blue);
+/* Mais Ações na altura dos botões ao lado. Na gaveta, a lista abre para cima. */
+:is(.gaveta, .rpPagina) .rpBotoes { --rp-acao: 52px; }
+:is(.gaveta, .rpPagina) .rpBotoes .odAcoes > summary { width: var(--rp-acao); height: var(--rp-acao); min-height: 0; }
+.gaveta .pe:has(.odAcoes[open]) { position: relative; z-index: 5; overflow: visible; }
+@media (min-width: 761px) {
+  .gaveta .odAcoesLista { --od-acoes-de: 8px; top: auto; bottom: calc(100% + 6px); }
 }
-:is(.gaveta, .rpPagina) .rpMais[aria-expanded="true"] { border-color: var(--blue); background: var(--pale); }
-:is(.gaveta, .rpPagina) .rpMais svg { width: 17px; height: 17px; stroke-width: 3.2; }
-:is(.gaveta, .rpPagina) .rpMenu { display: flex; flex-direction: column; border: 1px solid var(--edge); border-radius: 12px; overflow: hidden; }
-:is(.gaveta, .rpPagina) .rpMenu :is(a, button) {
-  justify-content: flex-start;
-  gap: 10px;
-  min-height: 48px;
-  padding: 0 14px;
-  border-radius: 0;
-  color: var(--blue);
-  font-size: 16px;
-  font-weight: 600;
-}
-:is(.gaveta, .rpPagina) .rpMenu > * + * { border-top: 1px solid var(--edge); }
-:is(.gaveta, .rpPagina) .rpMenu svg { width: 20px; height: 20px; }
-:is(.gaveta, .rpPagina) .rpMenu button { background: var(--paper); border: 0; }
-:is(.gaveta, .rpPagina) .rpMenu :is(button, a):hover { background: var(--icone-fundo); }
 :is(.gaveta, .rpPagina) .rp :is(button, a, input):focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
 
+/* Os movimentos são os da gaveta: a lista surge, a troca de pessoa e o detalhe deslizam. */
+:is(.gaveta, .rpPagina) :is(.rpFicha, .rpOpcao, .rpItem, .rpFonte, .rpTodos, .rpVerLote) { transition: background-color var(--mov-rapido), border-color var(--mov-rapido); }
 @media (prefers-reduced-motion: no-preference) {
-  :is(.gaveta, .rpPagina) .rpCascata { animation: rp-entra .4s var(--entra) var(--rp-atraso, 0ms) both; }
-  :is(.gaveta, .rpPagina) .rpTrocando { animation: rp-desliza .36s var(--entra) both; }
-  :is(.gaveta, .rpPagina) .rpFolha { animation: rp-desliza .34s var(--entra) both; }
+  :is(.gaveta, .rpPagina) .rpEntrando [data-cascata] { animation: gaveta-surge var(--mov-lento) var(--mov-curva) var(--rp-atraso, 0ms) both; }
+  :is(.gaveta, .rpPagina) .rpTrocando > .rpPessoa { animation: gaveta-passo var(--mov-lento) var(--mov-curva) both; }
   :is(.gaveta, .rpPagina) .rp [data-novo] { animation: rp-chegou .9s ease-out both; }
 }
-@keyframes rp-entra { from { opacity: 0; transform: translateY(10px); } }
-@keyframes rp-desliza { from { opacity: 0; transform: translateX(36px); } }
 @keyframes rp-chegou { 0%, 40% { background-color: var(--pale); } }
 
 @media (max-width: 760px) {
@@ -255,13 +234,15 @@
   :is(.gaveta, .rpPagina) .rpBotoes { flex-wrap: wrap; }
   :is(.gaveta, .rpPagina) .rpBotoes .grande {
     flex: 1 0 auto;
-    min-height: 44px;
+    min-height: 48px;
     padding-inline: 8px;
     gap: 5px;
     font-size: 14px;
     white-space: nowrap;
   }
-  :is(.gaveta, .rpPagina) .rpMais { min-width: 44px; min-height: 44px; padding-inline: 8px; }
+  /* Como na Ficha e no Saldo, os três pontos abrem a barra do celular. */
+  :is(.gaveta, .rpPagina) .rpBotoes { --rp-acao: 48px; }
+  :is(.gaveta, .rpPagina) .rpBotoes .odAcoes { order: -1; }
   :is(.gaveta, .rpPagina) .rpOpcao .rpConta { max-width: 25%; overflow-wrap: anywhere; }
   :is(.gaveta, .rpPagina) .rpCampos { grid-template-columns: minmax(0, 1fr); }
   :is(.gaveta, .rpPagina) .rpAcoesFolha { flex-direction: column; }
@@ -304,8 +285,7 @@
   .rpPagina .rpPessoa .rpCabecalho { min-height: 52px; padding-right: 460px; }
   .rpPagina .rpPessoa .rpCabecalho h3 { font-size: 22px; }
   .rpPagina .rpBotoes .grande { flex: none; min-height: 48px; padding-inline: 16px; }
-  .rpPagina .rpMais { min-height: 48px; padding-inline: 14px; background: var(--paper); }
-  .rpPagina .rpMenu { position: absolute; top: calc(100% + 6px); right: 32px; min-width: 280px; background: var(--paper); box-shadow: var(--shadow); }
+  .rpPagina .rpBotoes { --rp-acao: 48px; }
   :is(#pfV4, .rpPagina) .rpCategorias { --painel: 420px; position: relative; display: block; flex: 1; min-height: 440px; }
   :is(#pfV4, .rpPagina) .rpCategorias .odCat:is(.odCat, [data-aberta]) { width: 400px; border-color: var(--edge); border-radius: 0; }
   :is(#pfV4, .rpPagina) .rpCategorias .odCat + .odCat { border-top: 0; }
@@ -331,6 +311,11 @@
   .rpPagina .rpPe { justify-content: flex-start; }
 }
 @media (min-width: 1001px) and (prefers-reduced-motion: no-preference) {
-  .rpPagina .rpCascata { animation-name: rp-acende; }
+  /* Deslocar a linha prenderia o painel a ela: aqui a lista só acende, e quem se move é o painel. */
+  .rpPagina .rpEntrando [data-cascata] { animation-name: gaveta-veu; }
+  .rpPagina .rpCategorias [data-aberta] .rpDentro { animation: gaveta-surge var(--mov-lento) var(--mov-curva) both; }
 }
-@keyframes rp-acende { from { opacity: 0; } }
+@media (max-width: 760px) {
+  .rpPagina .rpPaginaPe { box-shadow: 0 -6px 16px #0e1a2b12; }
+  .rpPagina .rpPaginaPe:has(.odAcoes[open]) { z-index: 999; }
+}

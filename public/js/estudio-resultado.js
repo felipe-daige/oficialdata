@@ -303,7 +303,7 @@
       return this.pronto ||= `<header class="rpCabecalho">${avatar("p", "maior")}
         <div><h3>{{p.nome}}</h3><sc-if value="{{p.documento}}"><p class="apoio rpDoc">{{p.documento}}</p></sc-if></div></header>
       <div class="odCatLista rpCategorias"><sc-for list="{{categorias}}" as="c">${categoriasEstudio.linha({ chave: "{{c.chave}}", nome: "{{c.titulo}}",
-        aberta: "{{c.aberta}}", atributos: 'data-aberta="{{c.aberta}}" data-chave="{{c.chave}}" data-novo="{{c.nova}}" data-cascata',
+        aberta: "{{c.aberta}}", atributos: 'data-aberta="{{c.aberta}}" data-chave="{{c.chave}}" data-novo="{{c.nova}}" data-cascata style="--rp-atraso: {{c.atraso}}"',
         desenho: '<span class="rpCatIcone" data-categoria-icone="{{c.chave}}" data-manter></span>',
         resumo: `<span class="odCatValor" data-tom="{{c.tom}}" title="{{c.explica}}"><sc-if value="{{c.espera}}"><span class="es-barra rpEspera"></span></sc-if>${vagaSelo("c.selo")}</span>`,
         corpo: `<div class="rpPainelTopo" aria-hidden="true"><span class="rpCatIcone" data-categoria-icone="{{c.chave}}" data-manter></span>
@@ -419,7 +419,7 @@
 
   window.estudioResultado = function ({ gaveta, icone, api, familias, proximoPasso, abrirFonte, novaConsulta, lerStatus, toast = () => {} }) {
     const chaveValida = /^[pdr]:[0-9A-Za-z]+$/;
-    let vez = 0, ativo = null, naPagina = null, sequencia = 0;
+    let vez = 0, ativo = null, naPagina = null;
     // O mesmo resultado aparece na gaveta ou em página própria. Só isto muda entre as duas.
     const lugarGaveta = {
       aberto: estado => ativo === estado && gaveta.el.open && !gaveta.el.classList.contains("sai"),
@@ -530,12 +530,18 @@
       raiz.append(pe);
       el.replaceChildren(raiz);
       if (lembrar.foco) raiz.querySelector(lembrar.foco)?.focus({ preventScroll: true });
-      animar(raiz);
+      else contarManchete(estado);
       acompanhar(estado);
     }
 
+    function contarManchete(estado) {
+      const { manchete, achados, pessoas_atencao } = estado.dados.lote, titulo = estado.lugar.titulo();
+      if (titulo && /^\d/.test(manchete)) contar(titulo, estado.dados.pessoas.length > 1 ? pessoas_atencao : achados, numero,
+        valor => manchete.replace(/^[\d.]+/, valor));
+    }
+
     function montarRaiz(estado, chave, lembrar) {
-      const raiz = elemento("div", "rp resultadoPessoas");
+      const raiz = elemento("div", "rp resultadoPessoas rpEntrando");
       const pessoa = pessoaDe(estado, chave) || estado.dados.pessoas[0];
       estado.raiz = raiz;
       estado.chave = pessoa.chave;
@@ -558,15 +564,12 @@
     function mostrar(estado, chave, lembrar = {}) {
       ativo = estado;
       const { raiz, pessoa } = montarRaiz(estado, chave, lembrar);
-      const { manchete, apoio, achados, pessoas_atencao } = estado.dados.lote;
+      const { manchete, apoio } = estado.dados.lote;
       gaveta.abrir({ titulo: manchete, apoio, selo: icone("busca"), corpo: raiz,
         pe: rodape(estado, estado.verLote ? null : pessoa), voltar: estado.voltar });
-      const n = estado.dados.pessoas.length > 1 ? pessoas_atencao : achados;
-      const titulo = gaveta.el.querySelector("h2");
-      if (!lembrar.foco && titulo && /^\d/.test(manchete)) contar(titulo, n, numero, valor => manchete.replace(/^[\d.]+/, valor));
+      if (!lembrar.foco) contarManchete(estado);
       if (lembrar.rolagem) gaveta.el.querySelector(".corpo").scrollTop = lembrar.rolagem;
       if (lembrar.foco) raiz.querySelector(lembrar.foco)?.focus({ preventScroll: true });
-      animar(raiz);
       acompanhar(estado);
     }
 
@@ -649,7 +652,7 @@
       const categorias = porCategoria(p), abertas = abertasDe(estado, p, categorias), d = estado.detalhes.get(p.chave)?.dados;
       const valores = {
         p: identidade(p), pe: valoresPe(estado, p),
-        categorias: categorias.map(([chave, fontes]) => {
+        categorias: categorias.map(([chave, fontes], i) => {
           const espera = d === undefined && esperaDetalhe(chave, fontes);
           const [valor, tom, explica] = espera ? ["", ""] : valorDaCategoria(chave, fontes, p, d);
           const itens = itensDe(chave, p, d), [um, muitos] = nomeDosItens(chave, p, d);
@@ -659,7 +662,7 @@
           const artigo = /^(Empresa|Dívida)/.test(um || "") ? "a" : "o";
           const naTela = fontesNaTela(estado, p, chave, fontes);
           const milhao = chave === "dividas" && p.dividas?.centavos >= 1e8;
-          return { chave, titulo: chave === "outras" ? "Outras Consultas" : categoriasEstudio.titulo(chave), aberta: abertas.has(chave), selo: valor && (tom || "achou") + "|" + valor, tom: tom || "achou", explica, espera,
+          return { chave, atraso: 40 * Math.min(i, 11) + "ms", titulo: chave === "outras" ? "Outras Consultas" : categoriasEstudio.titulo(chave), aberta: abertas.has(chave), selo: valor && (tom || "achou") + "|" + valor, tom: tom || "achou", explica, espera,
             nova: fontes.some(f => novas.has(f.chave)) ? "sim" : undefined, principais, completo: milhao ? "Total de " + reais(p.dividas.centavos) : "",
             estados: chave === "bens" ? mapaDos(itens) : null, mais: resto > 0 ? "Mais " + plural(resto, um, muitos) : "",
             verTodos: ver ? itens.length === 1 ? `Ver ${artigo} ${um}` : `Ver ${artigo}s ${plural(itens.length, um, muitos)}` : "",
@@ -709,15 +712,6 @@
       if (pedido.dados && proximoPasso && familias && temFicha(pessoa)) sugerir(estado, pessoa, pedido.dados);
     }
 
-    function animar(raiz, troca = false) {
-      if (movimento.matches) return;
-      raiz.classList.add(troca ? "rpTrocando" : "rpEntrando");
-      for (const [i, linha] of [...raiz.querySelectorAll("[data-cascata]")].slice(0, 12).entries()) {
-        linha.style.setProperty("--rp-atraso", 50 * i + "ms");
-        linha.classList.add("rpCascata");
-      }
-    }
-
     function trocar(estado, chave) {
       const pessoa = pessoaDe(estado, chave);
       if (!pessoa) return;
@@ -725,7 +719,7 @@
       if (pessoa.chave === estado.chave) return;
       const anterior = estado.vista;
       anterior.replaceWith(montarPessoa(estado, pessoa));
-      animar(estado.vista, true);
+      estado.raiz.classList.add("rpTrocando");
       estado.lugar.areaPe().replaceChildren(rodape(estado, pessoa));
       estado.lugar.corpo().scrollTop = 0;
       for (const ficha of estado.topo?.querySelectorAll(".rpFicha") || []) {
@@ -893,10 +887,10 @@
           titulo.removeAttribute("aria-label");
           estado.lugar.apoio(atual.lote.apoio);
           const pe = estado.lugar.areaPe();
-          const menu = pe.querySelector(".rpMais")?.getAttribute("aria-expanded") === "true";
+          const menu = pe.querySelector(".odAcoes")?.open;
           const foco = pe.contains(document.activeElement) && document.activeElement;
           pe.replaceChildren(rodape(estado, estado.verLote ? null : depois));
-          if (menu) pe.querySelector(".rpMais").click();
+          if (menu) pe.querySelector(".odAcoes").open = true;
           if (foco) [...pe.querySelectorAll("button, a")].find(el => el.textContent === foco.textContent)?.focus({ preventScroll: true });
         } catch (erro) {
           // A última resposta confirmada continua visível. Recusa do servidor (404, 419) não se repete
@@ -994,20 +988,20 @@
 
     function rodape(estado, pessoa) {
       const caixa = elemento("div", "rp rpRodape");
-      const menu = elemento("div", "rpMenu");
-      menu.id = "rpMenu" + ++sequencia;
-      menu.hidden = true;
-      if (!estado.lugar.pagina) menu.append(link("Abrir em Tela Cheia", "#resultado/" + estado.id +
-        (pessoa?.chave.startsWith("p:") && estado.dados.pessoas.length > 1 ? "/" + pessoa.chave : ""), "", "expandir"));
-      if (novaConsulta && pessoa) {
-        const nova = elemento("button", "", "Nova Consulta");
-        nova.prepend(icone("plus"));
-        nova.onclick = () => novaConsulta(pessoa);
-        menu.append(nova);
-      }
-      if (temFicha(pessoa)) menu.append(baixavel(link("Gerar Relatório em PDF", "/app/investigacao/estudio/ficha/" + pessoa.pessoa_id + "/pdf", "", "report"), {
-        inicio: "Gerando o relatório.", falha: "Não foi possível gerar o relatório. Tente novamente.", nome: "ficha.pdf" }));
-      menu.append(link("Abrir Página Antiga", "/app/consulta/lote/" + estado.id + "?antiga=1", "", "clock"));
+      // Mais Ações é a peça comum: caixa no computador, folha no celular.
+      const molde = document.createElement("template");
+      molde.innerHTML = acoesEstudio.montar(pessoa ? nomeDe(pessoa) : "Consulta nº " + numero(estado.id), [
+        !estado.lugar.pagina && { icone: "expandir", titulo: "Abrir em Tela Cheia", apoio: "Ver com mais espaço",
+          href: "#resultado/" + estado.id + (pessoa?.chave.startsWith("p:") && estado.dados.pessoas.length > 1 ? "/" + pessoa.chave : "") },
+        novaConsulta && pessoa && { icone: "buscaMais", titulo: "Nova Consulta", apoio: "Escolher o que consultar agora", acao: "nova-do-resultado" },
+        temFicha(pessoa) && { icone: "baixarFicha", titulo: "Gerar PDF da Ficha", apoio: "Arquivo para salvar ou enviar",
+          href: "/app/investigacao/estudio/ficha/" + pessoa.pessoa_id + "/pdf" },
+        { icone: "clock", titulo: "Abrir Página Antiga", apoio: "O resultado no formato anterior", href: "/app/consulta/lote/" + estado.id + "?antiga=1" },
+      ]);
+      const mais = molde.content.firstElementChild;
+      const nova = mais.querySelector('[data-act="nova-do-resultado"]'), pdf = mais.querySelector('a[href$="/pdf"]');
+      if (nova) nova.onclick = () => novaConsulta(pessoa);
+      if (pdf) baixavel(pdf, { inicio: "Gerando o PDF da ficha.", falha: "Não foi possível gerar o PDF da ficha. Tente novamente.", nome: "ficha.pdf" });
 
       const botoes = elemento("div", "rpBotoes");
       const escopo = pessoa ? [pessoa] : estado.dados.pessoas;
@@ -1027,27 +1021,8 @@
         ficha.onclick = () => gaveta.fechar();
         botoes.append(ficha);
       }
-      const mais = elemento("button", "rpMais", "Mais");
-      mais.setAttribute("aria-label", "Mais ações");
-      mais.setAttribute("aria-expanded", "false");
-      mais.setAttribute("aria-controls", menu.id);
-      mais.prepend(icone("more"));
-      const alternar = aberto => {
-        mais.setAttribute("aria-expanded", String(aberto));
-        menu.hidden = !aberto;
-      };
-      mais.onclick = () => alternar(menu.hidden);
-      botoes.addEventListener("click", e => { if (!mais.contains(e.target)) alternar(false); });
-      menu.onclick = () => alternar(false);
-      caixa.addEventListener("keydown", e => {
-        if (e.key !== "Escape" || menu.hidden) return;
-        e.preventDefault();
-        e.stopPropagation();
-        alternar(false);
-        mais.focus();
-      });
       botoes.append(mais);
-      caixa.append(menu, botoes);
+      caixa.append(botoes);
       return caixa;
     }
 

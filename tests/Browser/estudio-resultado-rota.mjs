@@ -132,7 +132,7 @@ try {
         await p.locator(".goals").waitFor();
         assert.equal(await p.locator('#routes a[aria-current="page"]').getAttribute("href"), "#inicio");
         assert.equal(await hash(p), "#consulta/1284");
-        await g.locator(".rpMais").click();
+        await g.locator(".odAcoes > summary").click();
         assert.deepEqual(await paginasAntigas(g), []);
         await p.reload({ waitUntil: "domcontentloaded" });
         await g.locator(".rpPessoa").waitFor();
