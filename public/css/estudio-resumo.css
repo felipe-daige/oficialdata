@@ -238,6 +238,7 @@
 #odstudio .rsmDataFonte { flex: none; font-variant-numeric: tabular-nums; }
 #odstudio .rsmConsultar { color: var(--r-link); font-weight: 600; }
 #odstudio .rsm .odLinhaSelos .rsmSelo { flex: none; padding-inline: 6px; }
+#odstudio .rsm .odLinhaSelos .odSelo { gap: 4px; padding: 0 6px 0 5px; }
 
 /* Na faixa intermediária, o rótulo fica acima do valor e a meta conserva a largura. */
 @media (width > 720px) {
