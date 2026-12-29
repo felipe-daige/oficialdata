@@ -1205,7 +1205,7 @@ final class DossieCaso
             if (in_array($estado, ['Fora do Ar', 'Em Andamento', 'Sem Emissão'], true)) {
                 $quando = HoraBr::de($item['consultado_em'], 'd/m/Y');
                 $itens[] = ['icone' => 'relogio', 'titulo' => Str::limit(NomeFonte::de($fonte), 48), 'detalhe' => match ($estado) {
-                    'Fora do Ar' => 'A fonte estava fora do ar em '.$quando.'.',
+                    'Fora do Ar' => 'A fonte não respondeu em '.$quando.'.',
                     'Em Andamento' => 'A fonte ainda não respondeu ao pedido de '.$quando.'.',
                     default => 'A fonte respondeu sem emitir a certidão em '.$quando.'. Isso não indica débito.',
                 }, 'cobrir' => $estado === 'Em Andamento' ? 'Aguardar a Resposta' : 'Emitir de Novo', 'familia' => self::familia($fonte), 'nome' => NomeFonte::de($fonte)];

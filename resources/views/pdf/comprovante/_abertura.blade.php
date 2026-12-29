@@ -57,7 +57,7 @@
                 </div>
             </td>
             <td style="padding-right: 16px">
-                <div class="apoio" style="color: {{ $cor }}; font-weight: 600">Resultado @if ($resultado->estado !== $resultado->fato) / {{ $resultado->estado }} @endif</div>
+                <div class="apoio" style="color: {{ $cor }}; font-weight: 600">Resultado @if (($rotulo = \App\Support\Pdf\FrasesResultado::rotulo($resultado->estado)) !== $resultado->fato) / {{ $rotulo }} @endif</div>
                 <div class="fato" style="color: {{ $cor }}">{{ \App\Support\Reports\TextoPdf::junto($resultado->fato) }}</div>
                 <div>{{ $resultado->frase }}</div>
             </td>

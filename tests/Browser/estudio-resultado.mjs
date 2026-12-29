@@ -67,7 +67,7 @@ const mariana = {
         { chave: "processos", titulo: "Processos", fontes: [
             processosTjsp("Encontrado", "info", "2 Processos", ["Cobrança, 1000123-45.2025.8.26.0114", "Despejo, 1004567-89.2024.8.26.0100"]),
             fonte("tjmg_eproc_primeiro_grau", "Processos no TJMG, 1º grau", "Tribunal de Justiça de Minas Gerais", "images/orgaos/tjmg.png",
-                "Fora do Ar", "neutro", "Fora do Ar", { frase: "A fonte estava indisponível no momento da consulta." }),
+                "Fora do Ar", "neutro", "Sem Resposta", { frase: "A fonte não respondeu no momento da consulta." }),
         ] },
     ],
     contagem: { fontes: 9, achados: 3, sem_resposta: 2 },
@@ -95,7 +95,7 @@ const rafael = {
     assuntos: [
         { chave: "dividas", titulo: "Dívidas", fontes: [pgfnLimpa] },
         { chave: "protestos", titulo: "Protestos", fontes: [protestoLimpo] },
-        { chave: "certidoes", titulo: "Certidões", fontes: [cndFederal, cndt, { ...civel, estado: "Fora do Ar", tom: "neutro", fato: "Fora do Ar" }] },
+        { chave: "certidoes", titulo: "Certidões", fontes: [cndFederal, cndt, { ...civel, estado: "Fora do Ar", tom: "neutro", fato: "Sem Resposta" }] },
         { chave: "processos", titulo: "Processos", fontes: [processosTjsp("Não Encontrado", "neutro", "Não Encontrado")] },
     ],
     contagem: { fontes: 6, achados: 0, sem_resposta: 1 },
@@ -214,7 +214,7 @@ const cheia = {
 };
 // Ninguém respondeu, e nada encontrado: os dois nunca se confundem.
 const muda = { ...rafael, chave: "p:531", pessoa_id: 531, assuntos: rafael.assuntos.map(a => ({ ...a,
-    fontes: a.fontes.map(f => ({ ...f, estado: "Fora do Ar", tom: "neutro", fato: "Fora do Ar" })) })) };
+    fontes: a.fontes.map(f => ({ ...f, estado: "Fora do Ar", tom: "neutro", fato: "Sem Resposta" })) })) };
 const vazia = { ...rafael, chave: "p:532", pessoa_id: 532, assuntos: [
     { chave: "imoveis", titulo: "Imóveis", fontes: [fonte("pesquisa_previa_bens", "Pesquisa Prévia de Imóveis", "ONR", null, "Não Encontrado", "neutro", "Nenhuma matrícula localizada")] },
     ...rafael.assuntos.map(a => ({ ...a, fontes: a.fontes.map(f => f.estado === "Fora do Ar" ? civel : f) }))] };
