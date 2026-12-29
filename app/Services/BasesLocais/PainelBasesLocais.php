@@ -60,7 +60,7 @@ class PainelBasesLocais
             'view' => 'cnpj_indexavel',
             'comando' => 'rfb:cnpj-indexavel-sync',
         ],
-        // Listas públicas: um ledger para as quatro, separadas pelo prefixo da tabela, como o
+        // Listas públicas: um ledger para todas, separadas pelo prefixo da tabela, como o
         // `rfb_carga`. docs/plataforma/camada-consultas/listas-publicas.md
         'lista_ofac' => [
             'rotulo' => 'Sanções OFAC (EUA)',
@@ -101,6 +101,36 @@ class PainelBasesLocais
             'view' => 'lista_mte_escravo',
             'comando' => 'listas:sync',
             'argumentos' => ['lista' => ['mte_escravo']],
+        ],
+        'lista_pep' => [
+            'rotulo' => 'Pessoas expostas politicamente (CGU)',
+            'descricao' => 'Lista mensal do Portal da Transparência (CGU), alimenta a fonte "CGU: Pessoas Expostas Politicamente".',
+            'ledger' => 'lista_publica_carga',
+            'versao' => 'versao',
+            'prefixo' => 'lista_pep_c',
+            'view' => 'lista_pep',
+            'comando' => 'listas:sync',
+            'argumentos' => ['lista' => ['pep']],
+        ],
+        'lista_ue' => [
+            'rotulo' => 'Sanções União Europeia',
+            'descricao' => 'Lista consolidada de sanções financeiras da Comissão Europeia, alimenta a fonte "União Europeia: Sanções".',
+            'ledger' => 'lista_publica_carga',
+            'versao' => 'versao',
+            'prefixo' => 'lista_ue_c',
+            'view' => 'lista_ue',
+            'comando' => 'listas:sync',
+            'argumentos' => ['lista' => ['ue']],
+        ],
+        'lista_uk' => [
+            'rotulo' => 'Sanções Reino Unido',
+            'descricao' => 'UK Sanctions List do governo britânico (FCDO), alimenta a fonte "Reino Unido: Sanções".',
+            'ledger' => 'lista_publica_carga',
+            'versao' => 'versao',
+            'prefixo' => 'lista_uk_c',
+            'view' => 'lista_uk',
+            'comando' => 'listas:sync',
+            'argumentos' => ['lista' => ['uk']],
         ],
     ];
 
@@ -226,7 +256,7 @@ class PainelBasesLocais
         $def = $this->definicao($base);
         $query = DB::connection('rfb')->table($def['ledger']);
 
-        // `rfb_carga` (sócios e contatos) e `lista_publica_carga` (as quatro listas) são compartilhados:
+        // `rfb_carga` (sócios e contatos) e `lista_publica_carga` (as sete listas) são compartilhados:
         // o que separa as bases é o nome do snapshot.
         if (in_array($def['ledger'], ['rfb_carga', 'lista_publica_carga'], true)) {
             $query->where('tabela', 'like', $def['prefixo'].'%');

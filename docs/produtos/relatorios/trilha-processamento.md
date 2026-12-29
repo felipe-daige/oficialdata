@@ -125,6 +125,9 @@ histórico, e só o pedido que está na tela precisa da trilha. A carga inicial 
 }
 ```
 
+No Conhecer cada origem leva também `parte`, a pergunta do resultado em que ela entra (`identidade`, `vinculos`,
+`dividas`, `processos`, `trabalhista`, `integridade`); origem sem parte definida sai `null`.
+
 `nacional: true` = origem federal (CJF, dívidas, sanções, crédito…). `uf: null` com `nacional: false` = origem estadual cujo lote ainda não gravou a UF. `lote` distingue a mesma origem em lotes diferentes (páginas extras, pesquisa por UF). `estado` da etapa reaproveita a regra atual (`feita | atual | pendente`).
 
 ### 4.3 Estado agregado por UF e Nacional

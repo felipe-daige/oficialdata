@@ -156,7 +156,8 @@ final readonly class ResultadoFonte
         if ($processual && (isset($bloco['registros']) || isset($bloco['processos']) || isset($bloco['total_registros']))) {
             return $total ? 'Encontrado' : 'Não Encontrado';
         }
-        if ($processual || self::veicular($chave) || in_array($chave, ['cadastro', 'investigativa_cpf', 'titular_telefone', 'titular_email', 'busca_cpf_por_nome', 'enderecos'], true)) {
+        // PEP é cargo público, não ocorrência: por isso está entre as fontes de fato.
+        if ($processual || self::veicular($chave) || in_array($chave, ['pep_cgu', 'cadastro', 'investigativa_cpf', 'titular_telefone', 'titular_email', 'busca_cpf_por_nome', 'enderecos'], true)) {
             return ($temDados || $situacao === 'positiva') && $status !== 'nao_encontrado' && $situacao !== 'negativa' && empty($bloco['nada_consta']) ? 'Encontrado' : 'Não Encontrado';
         }
         if ($protesto || $chave === 'pgfn_devedores') {

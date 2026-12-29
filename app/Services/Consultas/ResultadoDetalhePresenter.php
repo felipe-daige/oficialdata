@@ -7,7 +7,9 @@ use App\Models\ConsultaResultado;
 use App\Models\Participante;
 use App\Services\Consultas\Contracts\FontePaginada;
 use App\Services\Consultas\Fontes\Advocacia\CertidaoTrfDiretaFonteBase;
+use App\Services\Consultas\Fontes\Advocacia\FonteSancaoNominal;
 use App\Services\Consultas\Fontes\Advocacia\GarantiaSafraFonte;
+use App\Services\Consultas\Fontes\Advocacia\PepCguFonte;
 use App\Services\Consultas\ValoresReceber\TelaSvr;
 use App\Services\Investigacao\AlvosDoCadastro;
 use App\Services\Investigacao\Cruzamento\EnderecoMaisProvavel;
@@ -360,6 +362,9 @@ class ResultadoDetalhePresenter
         'cnj_seeu_processos',
         'ofac_sancoes',
         'onu_sancoes',
+        'ue_sancoes',
+        'uk_sancoes',
+        'pep_cgu',
         'icij_offshore_leaks',
         'receita_situacao_fiscal',
         // Processuais (relação de processos por parte).
@@ -710,6 +715,8 @@ class ResultadoDetalhePresenter
         // **"Irregular" em vermelho** sobre um falecimento — pessoa morta não é irregular.
         'obito' => 'ÓBITO',
         'obito_parentescos' => 'ÓBITO-FAM',
+        // Cargo público é FATO sobre a pessoa, não regularidade: mesmo motivo do óbito acima.
+        'pep_cgu' => 'PEP',
         'pesquisa_previa_bens' => 'IMÓVEL',
         'pref_sp_ccm' => 'CCM',
         'receita_situacao_fiscal' => 'SIT-FISCAL',
@@ -999,6 +1006,8 @@ class ResultadoDetalhePresenter
         'cnj_seeu_processos' => 'SEEU',
         'ofac_sancoes' => 'OFAC',
         'onu_sancoes' => 'ONU',
+        'ue_sancoes' => 'UE',
+        'uk_sancoes' => 'UK',
         'icij_offshore_leaks' => 'ICIJ',
         'tjsp_primeiro_grau' => 'TJSP-1',
         'tjsp_esaj_primeiro_grau' => 'TJSP-1',
@@ -1473,6 +1482,9 @@ class ResultadoDetalhePresenter
         'cnj_seeu_processos' => 'O Sistema Eletrônico de Execução Unificado (SEEU/CNJ)',
         'ofac_sancoes' => 'O serviço de sanções do Tesouro dos Estados Unidos (OFAC)',
         'onu_sancoes' => 'O Conselho de Segurança das Nações Unidas (ONU)',
+        'ue_sancoes' => 'A lista de sanções da União Europeia',
+        'uk_sancoes' => 'A lista de sanções do Reino Unido',
+        'pep_cgu' => 'A Controladoria-Geral da União (CGU)',
         'icij_offshore_leaks' => 'A base Offshore Leaks do ICIJ',
         'tjsp_primeiro_grau' => 'O Tribunal de Justiça de São Paulo (TJSP)',
         'tjsp_esaj_primeiro_grau' => 'O Tribunal de Justiça de São Paulo (TJSP)',
@@ -1574,6 +1586,7 @@ class ResultadoDetalhePresenter
         // já usam. Verde sobre "1 óbito registrado" seria o sinal invertido do lote 401 ao avesso.
         'obito' => ['total_registros', 'óbito registrado', 'óbitos registrados'],
         'garantia_safra' => ['total_registros', 'pagamento', 'pagamentos'],
+        'pep_cgu' => ['total_registros', 'possível cargo', 'possíveis cargos'],
     ];
 
     /**
@@ -2417,6 +2430,9 @@ class ResultadoDetalhePresenter
                 'cnj_seeu_processos',
                 'ofac_sancoes',
                 'onu_sancoes',
+                'ue_sancoes',
+                'uk_sancoes',
+                'pep_cgu',
                 'tse_processos',
                 'trf2_processos',
                 'trf5_processos',
@@ -5429,9 +5445,12 @@ class ResultadoDetalhePresenter
             'ilicito' => 'Ilícito',
         ];
 
-        if ($chave === 'garantia_safra') {
-            $rotulos = GarantiaSafraFonte::COLUNAS;
-        }
+        $rotulos = match ($chave) {
+            'garantia_safra' => GarantiaSafraFonte::COLUNAS,
+            'ue_sancoes', 'uk_sancoes' => FonteSancaoNominal::COLUNAS_BASE_PROPRIA,
+            'pep_cgu' => PepCguFonte::COLUNAS,
+            default => $rotulos,
+        };
 
         $linhas = array_map(function ($registro) use ($rotulos, $chave): string {
             $partes = [];
@@ -5440,6 +5459,11 @@ class ResultadoDetalhePresenter
                 $valor = $chave === 'garantia_safra' && $campo === 'valor'
                     ? $this->valorMonetario($bruto)
                     : $this->textoRegistro($bruto);
+
+                // Sem data a pessoa fica na lista; o card diz que o prazo é desconhecido, não omite.
+                if ($chave === 'pep_cgu' && $campo === 'fim_carencia') {
+                    $valor ??= 'não informado pela CGU';
+                }
 
                 // O grau também é normalizado na LEITURA, e não só quando a fonte grava: resultado
                 // já pago antes de 2026-08-29 tem `Irmão(A)` no jsonb, e regravar consulta paga
@@ -5453,7 +5477,8 @@ class ResultadoDetalhePresenter
                 // nenhuma minúscula, então campo que já vem bem escrito passa intacto e a regra é
                 // idempotente — por isso é seguro num mapa compartilhado por dezenas de fontes.
                 // Normaliza na LEITURA, como o grau acima: o lote 557 já foi pago com o valor cru.
-                if ($valor !== null && in_array($campo, self::CAMPOS_NOME_PROPRIO, true)) {
+                // Na PEP o órgão é "CIDADE-UF", que a regra escreveria "Cidade-Uf": fica como a CGU publica.
+                if ($valor !== null && $chave !== 'pep_cgu' && in_array($campo, self::CAMPOS_NOME_PROPRIO, true)) {
                     $tipo = match ($campo) {
                         'razao_social', 'empresas' => 'PJ',
                         'empregador' => data_get($registro, 'documento') ?: 'PJ',
@@ -5526,7 +5551,7 @@ class ResultadoDetalhePresenter
             // na tela se lê como certidão positiva. A linha "Possui valores a receber" já diz o fato.
             // Bureau de crédito (2026-10-07) pela mesma razão: no score "Positiva" é TER negativação, e no
             // Quod e na renda é só "achou". O fato vai na linha "Negativações" e nos dados do próprio card.
-            $this->item('Situação informada', in_array($chave, ['bcb_valores_receber', 'garantia_safra', ...self::CREDITO_BUREAU], true) ? null : ($d['status'] ?? null)),
+            $this->item('Situação informada', in_array($chave, ['bcb_valores_receber', 'garantia_safra', 'pep_cgu', ...self::CREDITO_BUREAU], true) ? null : ($d['status'] ?? null)),
             $this->item('Negativações', in_array($chave, ['credito_score_pf', 'credito_score_pj'], true) && isset($d['total_registros'])
                 ? ((int) $d['total_registros'] > 0 ? (string) $d['total_registros'] : 'Nenhuma')
                 : null),
@@ -5576,6 +5601,7 @@ class ResultadoDetalhePresenter
             ),
             $this->item('Resumo oficial', $d['resumo_url'] ?? null),
             $this->item('Site de origem', $d['site_origem'] ?? null),
+            $this->item('Competência da lista', $chave === 'pep_cgu' ? $this->competenciaBr($d['competencia'] ?? null) : null),
             $this->item(
                 'Possui valores a receber',
                 array_key_exists('possui_valores_receber', $d)

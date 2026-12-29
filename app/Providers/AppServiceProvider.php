@@ -246,6 +246,9 @@ class AppServiceProvider extends ServiceProvider
             new \App\Services\Consultas\Fontes\Advocacia\CnjSeeuProcessosFonte,
             new \App\Services\Consultas\Fontes\Advocacia\OfacSancoesFonte,
             new \App\Services\Consultas\Fontes\Advocacia\OnuSancoesFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\UeSancoesFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\UkSancoesFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\PepCguFonte,
             new \App\Services\Consultas\Fontes\Advocacia\IcijOffshoreLeaksFonte,
             // GOV.BR (login do solicitante obrigatório) — credencial de sistema na fase de validação.
             new \App\Services\Consultas\Fontes\Advocacia\SigefParcelasFonte,

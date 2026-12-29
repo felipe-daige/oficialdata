@@ -39,7 +39,9 @@ class RelatoriosRerenderizarCommand extends Command
             ->whereIn('tipo', ['essencial', 'bens', 'inquilino'])
             ->when($this->option('id'), fn ($q, $ids) => $q->whereIn('id', $ids))
             ->orderBy('id')
-            ->get();
+            ->get()
+            // O Conhecer não sai no layout do Essencial.
+            ->reject(fn (RelatorioPedido $p) => $p->conhecer());
 
         $falhas = 0;
         foreach ($pedidos as $pedido) {

@@ -918,6 +918,7 @@ return [
         'cepim' => 'cgu',
         'leniencia' => 'cgu',
         'ceaf' => 'cgu',
+        'pep_cgu' => 'cgu',
         'garantia_safra' => 'cgu',
         'tce_sp_apenados' => 'tce_sp',
         'ofac_sancoes' => 'ofac',
@@ -1264,6 +1265,10 @@ return [
         'credito_score_pj' => 'SCPJ',
         'cadastro_quod' => 'QUOD',
         'renda_presumida' => 'RENDA',
+
+        // Ainda sem marca local: a placa separa as duas listas internacionais.
+        'ue_sancoes' => 'UE',
+        'uk_sancoes' => 'UK',
 
         'vinculos_societarios' => 'SOC',
         'sigef_detalhes_parcela' => 'SIGEF',
