@@ -886,7 +886,7 @@ body.dark #pfV4 {
 #pfV4 .pfResult small {
     margin: 0;
 }
-#pfV4 .pfResult :is(.badge, .sourceStatus) {
+#pfV4 .pfResult .badge {
     max-width: 100%;
     overflow-wrap: anywhere;
 }
@@ -1104,8 +1104,11 @@ body.dark #pfV4 {
 #pfV4 .pfCatNome { flex: 1; min-width: 0; font-size: 17px; font-weight: 700; letter-spacing: -.02em; }
 #pfV4 .pfSectionCount { flex: none; color: var(--m); font-size: 14px; font-weight: 500; }
 #pfV4 .pfCatValor { flex: none; min-width: 150px; font-size: 16px; font-weight: 600; text-align: right; }
-#pfV4 .pfCatValor[data-tom=ok] { color: var(--ok); }
-#pfV4 .pfCatValor[data-tom=at] { color: var(--atencao); }
+#pfV4 .pfSinal { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 28px; padding: 3px 10px 3px 7px; border-radius: 8px; background: var(--icone-fundo); color: var(--t); font-size: 14px; font-weight: 700; line-height: 1.2; }
+#pfV4 .pfSinal svg { flex: none; width: 16px; height: 16px; margin: 0; stroke-width: 2.4; transform: none; }
+#pfV4 .pfSinal[data-tom=ok] { background: var(--ok-fundo); color: var(--ok); }
+#pfV4 .pfSinal[data-tom=at] { background: var(--atencao-fundo); color: var(--atencao); }
+#pfV4 .pfSinal[data-tom=achou] { background: var(--icone-bloco-fundo); }
 #pfV4 .pfCatValor[data-falta] { visibility: hidden; }
 #pfV4 .pfCatAbre > svg { margin-left: 164px; color: var(--m); transform: rotate(90deg); transition: transform var(--mov-medio) var(--mov-curva); }
 #pfV4 [data-aberta] .pfCatAbre > svg { transform: rotate(-90deg); }
@@ -1191,7 +1194,7 @@ body.dark #pfV4 {
     #pfV4 .odAba { flex: 0 1 auto; min-width: 0; padding: 0 6px; font-size: 14px; }
     #pfV4 .odAba svg { display: none; }
     #pfV4.es-ficha .pfActions { display: none; }
-    #pfV4 .pfCatAbre { display: grid; grid-template-columns: 40px minmax(0, 1fr) 20px; gap: 0 12px; min-height: 68px; padding: 8px 14px; }
+    #pfV4 .pfCatAbre { display: grid; grid-template-columns: 40px minmax(0, 1fr) 20px; gap: 2px 12px; min-height: 74px; padding: 8px 14px; }
     #pfV4 .pfCatAbre .odCategoria { grid-row: 1 / 3; }
     #pfV4 .pfCatNome { align-self: end; font-size: 16px; }
     #pfV4 .pfSectionCount { display: none; }
