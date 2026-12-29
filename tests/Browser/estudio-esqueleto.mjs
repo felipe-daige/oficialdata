@@ -230,7 +230,7 @@ async function testarFicha({ page, segurar, capturar, medir }) {
     await capturar("ficha", "#pfV4");
     const inicio = await altura();
     liberar();
-    await page.locator(".pfIdentity").waitFor();
+    await page.locator(".pfIdentity:not(.es-identidade)").waitFor();
     await capturar("ficha", "#pfV4", true);
     medir("ficha", inicio, await altura());
     await abrirCategorias(page);
