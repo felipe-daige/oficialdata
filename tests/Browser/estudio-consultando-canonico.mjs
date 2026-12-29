@@ -1,3 +1,4 @@
+import { larguras, temas } from "./cenarios.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
@@ -535,7 +536,7 @@ async function testarFalhaDeDetalhe(opcoes) {
 }
 
 try {
-    for (const width of [1440, 390]) for (const tema of ["claro", "escuro"]) {
+    for (const width of larguras([1440, 390])) for (const tema of temas(["claro", "escuro"])) {
         const opcoes = { width, tema };
         await testarVariasPessoas(opcoes);
         await testarTribunal(opcoes);
@@ -553,7 +554,7 @@ try {
     await testarDuasFamilias({ width: 390, tema: "escuro" });
     await testarForaDoPalco({ width: 1440, tema: "escuro" });
     await testarPalcoFixo({ width: 390, tema: "claro" });
-    for (const width of [1440, 390]) for (const tema of ["claro", "escuro"]) await testarRecarga({ width, tema });
+    for (const width of larguras([1440, 390])) for (const tema of temas(["claro", "escuro"])) await testarRecarga({ width, tema });
     await testarRecarga({ width: 390, tema: "escuro", reduzir: true });
     await testarPacoteFonteDupla({ width: 1440, tema: "claro" });
     await testarPacoteFonteDupla({ width: 390, tema: "escuro", reduzir: true });

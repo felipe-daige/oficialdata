@@ -1,3 +1,4 @@
+import { larguras, temas } from "./cenarios.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
@@ -73,10 +74,10 @@ try {
     await page.goto("http://estudio.test/");
     await page.evaluate(() => document.fonts.ready);
     assert.equal(await page.locator("#studioSuporte").getAttribute("href"), "/app/investigacao/estudio#conta/suporte");
-    for (const width of [1440, 390]) {
+    for (const width of larguras([1440, 390])) {
         const celular = width === 390;
         await page.setViewportSize({ width, height: celular ? 844 : 900 });
-        for (const tema of ["claro", "escuro"]) {
+        for (const tema of temas(["claro", "escuro"])) {
             await page.evaluate(dark => document.body.classList.toggle("dark", dark), tema === "escuro");
             await page.evaluate(() => Promise.allSettled(document.getAnimations().map(a => a.finished)));
             const altura = celular ? 48 : 44;

@@ -1,3 +1,4 @@
+import "./cenarios.mjs";
 import { chromium } from "./Admin/playwright.mjs";
 import { componentes, leituraMinima, paginaCasos } from "./estudio-componentes.mjs";
 import { readFileSync } from "node:fs";
