@@ -8,7 +8,7 @@ const dados = amostras();
 const base = "/app/investigacao/estudio";
 const html = componentes(readFileSync("resources/views/autenticado/investigacao/estudio.blade.php", "utf8"))
     .replace(/{{.*?}}/g, "test").replace('data-saldo="test"', 'data-saldo="150"');
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+let browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 const prints = process.env.EVIDENCIAS_DIR;
 const pessoaId = dados.busca.pessoas[0].id;
 const esperas = ["localizar", "processos", "certidoes", "dividas", "bens", "vinculos", "credito", "rural"];
@@ -642,6 +642,9 @@ try {
         await testarPilha({ width, tema, reduzir: tema === "escuro" });
     }
     console.log("Pilha de 90 pesquisas, recarga e movimento reduzido OK");
+    // Encerra as páginas da matriz de capturas antes dos demais cenários de Consultando.
+    await browser.close();
+    browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
     for (const width of [1440, 390]) for (const tema of ["claro", "escuro"]) {
         const opcoes = { width, tema };
         await testarVariasPessoas(opcoes);
