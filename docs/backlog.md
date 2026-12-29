@@ -6,6 +6,7 @@ tags: [backlog]
 ---
 
 - [ ] 28/12/2026 | [PEP, União Europeia e Reino Unido na base própria](plataforma/camada-consultas/listas-publicas.md#pep-união-europeia-e-reino-unido-28122026): fontes fechadas; faltam a carga em produção, a medida de homônimo, a licença dos arquivos da UE e do Reino Unido e os bloqueios antes de relatório.
+- [x] 28/12/2026 | [Plenário e pilha de tribunais em Consultando Processos](produtos/investigacao/README.md#gaveta-de-consultas).
 - [x] 28/12/2026 | [Filtro por largura e tema nos testes de navegador do Estúdio](plataforma/design-system/README.md#padrão-do-sistema-no-estúdio).
 - [x] 28/12/2026 | [Nome do caso no topo do Quadro e lista de casos em Pessoas](plataforma/sidebar.md#navegação-do-estúdio).
 - [x] 28/12/2026 | [Topo do Estúdio sem trilha no celular](plataforma/sidebar.md#navegação-do-estúdio).
