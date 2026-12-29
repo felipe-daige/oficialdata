@@ -115,9 +115,11 @@ it('falha e sem emissão nunca são achado', function () {
         ]],
     ]);
 
-    $p = app(ResultadoPorPessoa::class)->ler($lote)['pessoas'][0];
+    $lido = app(ResultadoPorPessoa::class)->ler($lote);
+    $p = $lido['pessoas'][0];
 
     expect($p['achados'])->toBe([])
+        ->and($lido['lote']['manchete'])->toBe('Sem Resposta Até Agora')
         ->and($p['contagem']['sem_resposta'])->toBe(2)
         ->and($p['veredito'])->toBe('Nada de atenção em 0 de 2 fontes');
 });

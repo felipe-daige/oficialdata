@@ -180,8 +180,8 @@ export async function abrirCategorias(page) {
     await page.locator(".pfIdentity:not(.es-identidade)").waitFor();
     // No celular a situação e a origem também abrem no toque.
     if (await page.locator('.pfSelos[aria-expanded="false"]').isVisible()) await page.click(".pfSelos");
-    await page.locator('.pfCatAbre[aria-expanded="false"]').evaluateAll(botoes => botoes.forEach(b => b.click()));
-    await page.waitForFunction(() => [...document.querySelectorAll(".pfCatCorpo")].every(corpo => !corpo.getAnimations().length));
+    await page.locator('.odCatAbre[aria-expanded="false"]').evaluateAll(botoes => botoes.forEach(b => b.click()));
+    await page.waitForFunction(() => [...document.querySelectorAll(".odCatCorpo")].every(corpo => !corpo.getAnimations().length));
 }
 export async function separadoresVisiveis(page, tela) {
     const trechos = await page.locator("body, body *").evaluateAll(elementos => {

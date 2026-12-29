@@ -557,6 +557,7 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 
 ### Log de progresso
 
+- 2026-12-28. Resultado da consulta por categoria. Uma linha por categoria consultada, com o valor em texto ("R$ 1.647,06", "3 Processos", "1 de 2"), que abre no lugar com as fontes, o mapa de Bens e o Próximo Passo da categoria. "Ver as 24 Empresas" abre a lista com busca e filtros. Saíram a frase de conclusão, os quadros de Dívidas e Bens, a barra de cobertura e a lista de Pontos de Atenção. Falha ou pendência nunca vira "Nada Consta" nem "Nenhum". A linha é `categoriasEstudio.linha` (`estudio-familias.js`, classes `.odCat*` em `estudio-base.css`), a mesma da ficha.
 - 28/12/2026 | Consultando Processos ganhou plenário, pilha de tribunais e total da busca, com leitura por pesquisa e retomada pela gaveta.
 
 - 2026-12-28: Minha Conta no Estúdio fecha as lacunas do desenho. Perfil com selo do CPF só por conferência da Receita já gravada na conta, chips nas linhas e resumo dos aparelhos; Saldo com trilha e rodapé na gaveta de depósito, relógio da cota, "Fora da Cota" e "Renova em" no plano e linhas da cota no extrato ([design system](../../plataforma/design-system/README.md#minha-conta-no-estúdio)).

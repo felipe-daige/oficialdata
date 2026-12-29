@@ -1192,8 +1192,8 @@ try {
         // Todas abertas ao entrar; o título fecha e abre de novo.
         assert.equal(await p.locator(".pfSection[data-aberta]").count(), 9);
         const bens = p.locator("[data-categoria=bens]");
-        await bens.locator(".pfCatAbre").click();
-        assert.equal(await bens.locator(".pfCatAbre").getAttribute("aria-expanded"), "false");
+        await bens.locator(".odCatAbre").click();
+        assert.equal(await bens.locator(".odCatAbre").getAttribute("aria-expanded"), "false");
         await bens.locator(".pfRow").first().waitFor({ state: "hidden" });
         await abrirCategorias(p);
         const origem = p.locator(".pfProcedencia");
@@ -1503,7 +1503,7 @@ try {
         // Com dado na linha e nada consultado, o contador fica vazio.
         const expected = ["1 de 1", "", "1 de 2", "", "2 de 3", "", "", "0 de 5", "0 de 4"];
         const situacao = p.locator("[data-situacao=registros] b");
-        const dividas = p.locator("[data-categoria=dividas] .pfCatValor");
+        const dividas = p.locator("[data-categoria=dividas] .odCatValor");
         // Dívidas, pelas duas fontes irregulares, e Processos, pelo que já está no quadro.
         assert.equal(await situacao.textContent(), "2 Categorias");
         assert.equal(await dividas.textContent(), "2 Com Registro");

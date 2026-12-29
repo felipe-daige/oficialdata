@@ -148,7 +148,7 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
       if (!dados || dados.erro || (!dados.final && !dados.filaRural)) continue;
       const nada = dados.vazio || dados.fontes?.length && dados.fontes.every(f => f.texto === "Nada Encontrado");
       const item = ((dados.detalhe || dados.filaRural) && regra.propor(dados.detalhe, dados.filaRural)) || (nada && regra.sem);
-      if (item && (item.titulares || !porFamilia.has(item.familia))) lista.push(item);
+      if (item && (item.titulares || !porFamilia.has(item.familia))) lista.push({ ...item, origem });
     }
     // Uma avulsa fora do catálogo de famílias também pode confirmar ausência.
     if (porFamilia.get(undefined)?.vazio && !porFamilia.has("localizar"))
@@ -235,6 +235,7 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
   function cartao(item, previa, voltar, sair, aviso) {
     const card = document.createElement("aside");
     card.className = "proximoPasso";
+    if (item.origem) card.dataset.origem = item.origem;
     card.innerHTML = `<span class="iconeProximo"></span><div><span class="rotuloProximo">Próximo Passo</span>
       <b>${esc(item.titulo)}</b><span class="apoio">${esc(item.motivo)}</span></div><button type="button"></button>`;
     card.querySelector(".iconeProximo").append(icone(item.simbolo));
