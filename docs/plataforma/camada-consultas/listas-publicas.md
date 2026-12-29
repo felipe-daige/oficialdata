@@ -103,7 +103,8 @@ crédito da origem no resultado.
   texto desse aviso antes de abrir o monitoramento. PEP nunca é "restrição" nem "irregular".
 - **Todo leitor de `status`.** Antes de abrir a PEP, conferir cada código que lê o `status` do bloco:
   o `LeitorResultados` e os avisos do monitoramento, acima, ainda faltam. `Pdf\ResultadoFonte` já foi
-  corrigido: a PEP sai como Encontrado ou Não Encontrado, nunca Consta.
+  corrigido: a PEP sai como Encontrado ou Não Encontrado, nunca Consta. Falta também
+  `Pdf\Ficha::assuntoDa()`, que põe toda chave `pep*` no assunto Sanções: cargo público não é sanção.
 - **Falha de carga sem aviso (pré-requisito para abrir as três).** Falha de download ou zip corrompido
   não grava linha no ledger: o painel mostra só a última carga boa e ninguém é avisado.
 - **Data da lista no "nada consta" (pré-requisito para abrir União Europeia e Reino Unido).** O "nada
@@ -121,7 +122,7 @@ crédito da origem no resultado.
    importa em lotes de 1.000, indexa (GIN em `tokens`, `documento`, `origem_id`);
 4. troca a view `lista_<lista>` numa transação e apaga as tabelas antigas da lista.
 
-Falha depois do passo 2 grava `erro` no ledger, apaga a tabela nova e **deixa a anterior no ar**. Antes
+Falha do passo 3 em diante grava `erro` no ledger, apaga a tabela nova e **deixa a anterior no ar**. Antes
 disso (download ou zip ilegível) a anterior também fica, mas nada é gravado no ledger. Na PEP, mês mais
 antigo que o da última carga boa falha, salvo com `--forcar`.
 Ledger: `lista_publica_carga`, na migration do `rfb` (editada, não nova).
