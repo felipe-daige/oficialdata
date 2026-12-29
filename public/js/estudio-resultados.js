@@ -1410,7 +1410,7 @@
       const ver = `Ver ${grupos.length === 1 ? "o Credor" : "os " + grupos.length + " Credores"} ${icon("arrow")}`;
       const faixa = tituloEstudio(score?.faixa || "");
       return `<section class="creditoPeca ${media ? "creditoMedia" : "creditoCompleta"}">
-        <div class="creditoTotal"><div><span>Total Negativado</span>${!media || !neg ? seloTotal : ""}</div>
+        <div class="creditoTotal"><div><span>${soProtestos ? "Aviso do Bureau" : "Total Negativado"}</span>${!media || !neg ? seloTotal : ""}</div>
           <strong>${escCredito(montante)}</strong>${contagem ? `<p>${contagem}</p>` : ""}
         </div>
         ${!neg ? '<p class="creditoExplica">O bureau mandou o score, mas não as negativações. Isso não quer dizer que está sem dívida.</p>' : ""}

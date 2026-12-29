@@ -409,7 +409,7 @@ async function pacote(width) {
         await g.evaluate(d => {
             const observar = new MutationObserver(() => {
                 const score = d.querySelector('[data-grupo="credito"] .seloPacote')?.innerText;
-                if (score === "Score 612") {
+                if (score === "Nada Consta") {
                     d.quadro = [score, d.querySelector(".topoPacote .apoio").innerText];
                     observar.disconnect();
                 } else if (d.querySelector(".resumoPacote")) observar.disconnect();
@@ -421,7 +421,7 @@ async function pacote(width) {
         const bloco = familia => resumo.locator('[data-resumo="' + familia + '"]');
         const linhas = resumo.locator("[data-abrir-grupo]");
         await resumo.waitFor();
-        assert.deepEqual(await g.evaluate(d => d.quadro), ["Score 612", "As 3 Prontas"]);
+        assert.deepEqual(await g.evaluate(d => d.quadro), ["Nada Consta", "As 3 Prontas"]);
         assert.equal(pedidos.length, 1);
         console.log("Pacote, fila, retomada e três respostas em momentos diferentes", width, "OK");
         await cartao.waitFor();
@@ -450,8 +450,8 @@ async function pacote(width) {
             await g.locator(".resultadoFamilia").locator(seletor).first().waitFor();
             if (familia === "credito") {
                 const score = g.locator(".resultadoCredito .dadosScore");
-                assert.equal(await score.locator("[data-total]").innerText(), "612");
-                assert.equal(await score.locator(".seloCredito").innerText(), "Médio");
+                assert.equal(await score.locator("[data-score-valor]").getAttribute("data-score-valor"), "612");
+                assert.equal(await score.locator(".creditoNumero small").innerText(), "Médio");
             }
             assert.equal(await g.locator(".resultadoCompleto").getAttribute("href"), "#consulta/" + lote.pagina.match(/lote\/(\d+)/)[1]);
             await g.locator('[data-a="back"]').click();

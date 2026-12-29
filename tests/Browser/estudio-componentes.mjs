@@ -307,7 +307,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
 // Devolve os textos visíveis que a regra do Estúdio (tituloEstudio) escreveria de outro jeito.
 export async function conferirCaixa(raiz, seletor = "h3, h4, dt, button, [data-total], .estadoCertidao, .chip, .cabResultado .apoio") {
     return raiz.evaluate((el, alvo) => [...el.querySelectorAll(alvo)]
-        .filter(n => n.getClientRects().length)
+        // Razão social do credor fica como o bureau registrou.
+        .filter(n => n.getClientRects().length && !n.matches(".creditoAbrirCredor"))
         .map(n => n.innerText.replace(/\s+/g, " ").trim())
         .filter(t => t && !t.endsWith(".") && globalThis.tituloEstudio(t) !== t), seletor);
 }

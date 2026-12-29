@@ -884,7 +884,7 @@
 .gaveta .mostrador { display: block; width: 210px; height: 120px; max-width: 100%; }
 :is(.gaveta, .creditoPeca) .mostrador path { fill: none; stroke: var(--risco, var(--edge)); stroke-width: 18; stroke-linecap: butt; }
 :is(.gaveta, .creditoPeca) .mostrador.comFaixa path:nth-child(1) { stroke: var(--perigo); }
-:is(.gaveta, .creditoPeca) .mostrador.comFaixa path:nth-child(2) { stroke: var(--detalhe-arte, var(--atencao)); }
+:is(.gaveta, .creditoPeca) .mostrador.comFaixa path:nth-child(2) { stroke: var(--ambar, var(--detalhe-arte)); }
 :is(.gaveta, .creditoPeca) .mostrador.comFaixa path:nth-child(3) { stroke: var(--ok); }
 :is(.gaveta, .creditoPeca) .agulha {
   transform-box: view-box;
@@ -993,7 +993,9 @@
 }
 
 /* Crédito na gaveta, na página e na ficha. */
-.creditoPeca { color: var(--ink); font-size: 14px; line-height: 1.35; min-width: 0; }
+[data-credito-perfil] { padding: 14px 16px 4px; }
+.creditoPeca { --ambar: #f2a33a; color: var(--ink); font-size: 14px; line-height: 1.35; min-width: 0; }
+body.dark .creditoPeca { --ambar: #f5b04e; }
 .creditoPeca p, .creditoCredores, .creditoRegistros dl, .creditoRegistros dd { margin: 0; }
 .creditoPeca small { display: block; color: var(--sub); font-size: 14px; line-height: 1.25; }
 .creditoTotal { padding-block: 0 14px; }
@@ -1008,9 +1010,10 @@
 .creditoPeca .mostrador .agulha { stroke-width: 7; transition: none; }
 .creditoScore .creditoNumero { text-align: right; font-variant-numeric: tabular-nums; }
 .creditoScore .creditoNumero b { font-size: 28px; line-height: 1; }
-.creditoNumero small { font-weight: 700; }
-.creditoNumero small:is([data-faixa="baixo"], [data-faixa="ruim"]) { color: var(--perigo); }
-.creditoNumero small:is([data-faixa="bom"], [data-faixa="alto"], [data-faixa="ótimo"]) { color: var(--ok); }
+:is(#pfV4, .gaveta, .rpPagina) .creditoNumero small[data-faixa] { font-weight: 700; }
+:is(#pfV4, .gaveta, .rpPagina) .creditoNumero small:is([data-faixa="baixo"], [data-faixa="ruim"]) { color: var(--perigo); }
+:is(#pfV4, .gaveta, .rpPagina) .creditoNumero small:is([data-faixa="bom"], [data-faixa="muito bom"], [data-faixa="alto"], [data-faixa="ótimo"], [data-faixa="excelente"]) { color: var(--ok); }
+[data-credito-passo]:not(:empty) { margin-bottom: 12px; }
 .creditoCredores { padding: 0; list-style: none; }
 .creditoPeca [hidden] { display: none; }
 :is(#pfV4, .gaveta, .rpPagina) .creditoPeca .creditoAbrirCredor {
@@ -1034,7 +1037,7 @@
 .creditoNomeCredor small { margin-top: 4px; -webkit-line-clamp: 1; }
 .creditoValorCredor { display: grid; justify-items: end; gap: 10px; text-align: right; font-variant-numeric: tabular-nums; }
 .creditoBarra { width: 92px; height: 6px; border-radius: 99px; background: var(--edge); overflow: hidden; }
-.creditoBarra i { display: block; height: 100%; border-radius: inherit; background: var(--detalhe-arte, var(--atencao)); }
+.creditoBarra i { display: block; height: 100%; border-radius: inherit; background: var(--ambar); }
 .creditoRegistros { display: grid; gap: 8px; padding-bottom: 12px; }
 .creditoRegistros dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; padding: 12px; border: 1px solid var(--edge); border-radius: 12px; }
 .creditoRegistros dl > :first-child { grid-column: 1 / -1; }

@@ -23,7 +23,7 @@ async function testar(width, tema, familia, variante) {
     const altura = width === 390 ? 844 : 900;
     const reduzido = ["Vazio", "Muitos", "Cpf", "SoScore", "SoRenda", "SemRenda", "SemRegistro", "Negativado", "NoveCredores", "NadaConsta", "SoProtestos", "EmpresaSemFaixa"].includes(variante);
     const extra = ["NoveCredores", "NadaConsta", "SoProtestos", "EmpresaSemFaixa"].includes(variante);
-    const lote = extra ? structuredClone(dados.lotes.creditoNegativado) : structuredClone(dados.lotes[familia + variante]);
+    const lote = extra ? structuredClone(dados.lotes.creditoSoScore) : structuredClone(dados.lotes[familia + variante]);
     if (extra) {
         const score = { valor: 138, faixa: "Baixo" };
         const neg = { nada: false, total: 11, valor: 450.09, protestos: 0, registros: Array.from({ length: 9 }, (_, i) => ({
@@ -156,10 +156,10 @@ async function testar(width, tema, familia, variante) {
         if (reduzido) {
             assert.deepEqual(await g.evaluate(d => d.getAnimations({ subtree: true }).map(a => a.animationName)), []);
         }
-        if (prints && (!variante || ["Vazio", "Negativado"].includes(variante))) {
+        if (prints && (!variante || familia === "credito" || variante === "Vazio")) {
             await p.evaluate(() => document.fonts.ready);
             const animations = etapa === "consultando" ? "allow" : "disabled";
-            await p.screenshot({ path: `${prints}/${familia}${variante === "Negativado" ? variante : ""}-${etapa}-${width}x${altura}-${tema}.png`, animations });
+            await p.screenshot({ path: `${prints}/${familia}${familia === "credito" ? variante : ""}-${etapa}-${width}x${altura}-${tema}.png`, animations });
         }
     };
     try {
@@ -290,9 +290,7 @@ async function testar(width, tema, familia, variante) {
             }
         }
         if (!reduzido) await aguardarEntrada();
-        // Razão social do credor fica como o bureau registrou.
-        const credores = (lote.resultado.credito.negativacoes?.registros || []).map(r => r.credor);
-        assert.deepEqual((await conferirCaixa(g)).filter(t => !credores.some(c => t.startsWith(c))), [], familia + variante);
+        assert.deepEqual(await conferirCaixa(g), [], familia + variante);
         if (familia === "credito") {
             const { score, renda } = lote.resultado.credito;
             const texto = (await resultado.innerText()).replace(/\u00a0/g, " ");

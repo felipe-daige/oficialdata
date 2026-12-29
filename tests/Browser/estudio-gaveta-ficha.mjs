@@ -674,6 +674,11 @@ async function cenario(width) {
     assert.match(await page.locator('#pfV4 [data-categoria="dividas"] .odCatValor').innerText(), /4 Protestos/);
     assert.equal(await media.locator(".creditoCredor").count(), 2);
     assert.match(await media.locator(".creditoAbrirCredor").first().innerText(), /BANCO EXEMPLO S\.A\.[\s\S]*51\.091,86/);
+    if (process.env.ESTUDIO_CAPTURAS) for (const tema of ["claro", "escuro"]) {
+        if (await page.locator("body.dark").count() !== Number(tema === "escuro")) await page.click("#theme");
+        await media.scrollIntoViewIfNeeded();
+        await captura("ficha-credito", tema);
+    }
     await media.getByRole("link", { name: "Ver os 3 Credores" }).click();
     await g.locator(".creditoCompleta").waitFor();
     assert.equal(await g.locator(".creditoCredor").count(), 3);
