@@ -422,7 +422,7 @@ async function cenario(browser, width, tema) {
         pendente = false;
         await page.locator(".pil[data-final=true]").waitFor();
         await page.locator(".qOffer.done[data-topic=dividas]").waitFor();
-        assert.match(await page.innerText("[data-topic=dividas]"), /Nada encontrado/i);
+        assert.match(await page.innerText("[data-topic=dividas]"), /Nada Consta/i);
         assert.equal(await page.textContent("#qMissingCount"), "3");
         assert.equal(await doc.evaluate(el => el.isConnected), true);
         assert.equal(page.url(), "http://localhost" + base + "#caso/1");

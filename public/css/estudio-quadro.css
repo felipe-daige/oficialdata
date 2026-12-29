@@ -363,10 +363,9 @@
     margin: 0;
     width: auto;
     padding: 4px 9px;
-    background: var(--pingo-fundo, var(--perigo-fundo));
-    color: var(--pingo-texto, #945009);
+    background: var(--atencao-fundo);
+    color: var(--atencao);
 }
-.dark .qDetails #hits { color: var(--pingo-texto, #ffd599); background: var(--pingo-fundo, #433422); }
 .qDetails #hits svg { color: inherit; }
 .qRows {
     background: var(--bg);

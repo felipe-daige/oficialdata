@@ -321,12 +321,10 @@
     color: var(--blue);
 }
 #drawer, #pfV4 {
-    --gold: #945009;
-    --sand: #fff3df;
+    --gold: var(--atencao);
+    --sand: var(--atencao-fundo);
 }
 body.dark :is(#drawer, #pfV4) {
-    --gold: #ffd599;
-    --sand: #433422;
 }
 #hits,
 .sources {

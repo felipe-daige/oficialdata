@@ -108,7 +108,7 @@
     border-radius: 50%;
 }
 #odstudio .violet {
-    background: light-dark(var(--pale), #382b51);
+    background: light-dark(#f0ebff, #382b51);
     color: light-dark(#7146b4, #d4bcff);
 }
 #odstudio .page {
