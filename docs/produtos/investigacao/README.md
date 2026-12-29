@@ -408,6 +408,8 @@ Na conferência e na gravação do lote, o mesmo número entra como `cpf` em `no
 
 - [x] **Consultando por família.** Ficha, Consultas, casos e histórico compartilham a escolha de tela. Quando o pedido não traz uma família, a gaveta usa a que `FamiliaEstudio` informa junto a cada fonte na rede. Com várias famílias, o pacote e os lotes comuns usam a mesma sequência. A ordem do servidor escolhe a cena em destaque, que fica até a família sair da execução. As prontas aparecem com seus achados em ordem de conclusão. As que continuam em espera mantêm o selo correspondente. As telas reutilizam os desenhos de `estudio-alvo-ilustracoes.js` e respeitam a preferência por movimento reduzido.
 
+- [x] **Consultando Processos.** O lote informa o andamento de cada pesquisa em `resumo.pesquisas`. O plenário usa as contagens do lote. A pilha acompanha as respostas e distingue os graus do tribunal. O rodapé mostra o total consolidado. A cena atende a categoria avulsa e o palco da sequência.
+
 - [x] **Consultando o pacote.** A gaveta agrupa as respostas pelas chaves selecionadas de cada família e pelo lote da Busca Nacional. Aguardando retorno e emissão sobrevivem ao fim de uma etapa. O quadro recebe cada família quando pronta e Casos acompanha o pedido inteiro. Uma única pílula retoma os lotes. O navegador preserva IDs e opções, sem gravar motivo, documento ou resultados. O motivo vem do lote autorizado. Score e renda aparecem apenas quando informados pelas respectivas fontes.
 
 - [x] **Próximo Passo.** A tabela de `estudio-proximo-passo.js` usa apenas achados do lote, confere o documento da ficha e exclui o que já consta em **Já Tem**. O pé traz a primeira sugestão e o corpo recebe até duas outras. Uma ausência confirmada pode orientar outra busca. Falhas e pendências não comprovam ausência. O atalho avulso de fonte única da ficha mantém a oferta e usa a família reconhecida para abrir o mesmo resultado na pílula e no histórico.
@@ -554,6 +556,8 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 </details>
 
 ### Log de progresso
+
+- 28/12/2026 | Consultando Processos ganhou plenário, pilha de tribunais e total da busca, com leitura por pesquisa e retomada pela gaveta.
 
 - 2026-12-28: Minha Conta no Estúdio fecha as lacunas do desenho. Perfil com selo do CPF só por conferência da Receita já gravada na conta, chips nas linhas e resumo dos aparelhos; Saldo com trilha e rodapé na gaveta de depósito, relógio da cota, "Fora da Cota" e "Renova em" no plano e linhas da cota no extrato ([design system](../../plataforma/design-system/README.md#minha-conta-no-estúdio)).
 - 2026-12-27. Início, Casos, Resumo e Consultas usam os controles compartilhados. As abas Resumo e Quadro ganharam ícone e traço na vista ativa.
@@ -4524,4 +4528,5 @@ Em `testing`, atalhos de comprovantes do canvas podem abrir o componente de prev
 Log 28/12/2026: Para membro, o Perfil do Estúdio mostra os dados dele (e a senha conferida é a dele), Planos e Equipe só aparecem para quem pode abrir, e o extrato lista o uso da cota das consultas que ele criou (autoria pela trilha `consulta_criada`; uso sem lote, como o monitoramento, fica só com o titular). A exportação LGPD inclui os atendimentos do Suporte. O Estúdio segue fechado a membros.
 
 Log 28/12/2026: Saldo e Perfil do Estúdio mostram o saldo e a cota da conta. Para membro, mostram também o teto de gasto dele, só as transações em que ele é o ator e nenhum controle de depósito, cartão, recarga ou plano (o Estúdio segue fechado a membros por `EstudioController::liberado`). Anonimizar a conta troca o assunto e o texto dos atendimentos do Suporte do titular por "Removido a Pedido do Titular".
+- 2026-12-28. Categorias da ficha: as nove entram abertas, cada uma num cartão com faixa no título, e o que a pessoa fecha continua fechado ao voltar (`fechadas`, em `estudio-perfil.js`).
 - 2026-12-28. Ficha por categorias: as 9 linhas (Identidade, Contatos, Vínculos, Bens, Dívidas e Protestos, Crédito e Renda, Processos, Certidões, Integridade) abrem com o conteúdo de antes, com valor e Completar na linha fechada. Chave, nome, ordem e ícone ficam só em `categoriasEstudio` (`estudio-familias.js`); a categoria da fonte, em `FamiliaEstudio::categoria()`. Situação logo abaixo do nome, origem em uma linha, selos no celular e Mais Ações em folha (`acoesEstudio`). "Onde Encontrar" passou a "Contatos" nas gavetas; PDF e dossiê ainda usam o nome antigo. Testes: `tests/Browser/estudio.mjs`, `estudio-completar-ficha.mjs`, `estudio-gaveta-ficha.mjs`.

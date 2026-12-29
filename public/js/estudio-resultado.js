@@ -5,7 +5,6 @@
 (() => {
   const cores = { restricao: "rs", alerta: "at", andamento: "es", limpo: "ok", ok: "ok", info: "az", neutro: "cz" };
   const conectivos = /^(?:de|da|das|do|dos|e)$/i;
-  const logoValido = /^\/?images\/orgaos\/(?:[\w-]+\/)*[\w.-]+\.(?:png|svg|jpe?g|webp)$/;
   // Os ícones das linhas do PDF (ResultadoFonte) no traço do Estúdio.
   const simbolos = { lista: "list", dinheiro: "wallet", relogio: "clock", balanca: "processo", pasta: "folder", casa: "home",
     mapa: "pin", alfinete: "pin", certificado: "certificate", pessoas: "users", historico: "renovar", recibo: "doc", predio: "predio" };
@@ -104,18 +103,7 @@
       lugar.desenho = nome;
     }
     for (const lugar of el.querySelectorAll(".rpLogo")) {
-      const caminho = lugar.dataset.logo;
-      if (lugar.firstElementChild && lugar.desenho === caminho) continue;
-      lugar.desenho = caminho;
-      if (!caminho || !logoValido.test(caminho)) {
-        lugar.innerHTML = window.iconeEstudio("doc");
-        continue;
-      }
-      const img = new Image();
-      img.alt = "";
-      img.onerror = () => { if (lugar.contains(img)) lugar.innerHTML = window.iconeEstudio("doc"); };
-      img.src = "/" + caminho.replace(/^\//, "");
-      lugar.replaceChildren(img);
+      EstudioTela.logoOrgao(lugar, window.iconeEstudio("doc"));
     }
     for (const pdf of el.querySelectorAll("[data-pdf]")) pdf.href = caminhoPdf(pdf.dataset.pdf);
     for (const barra of el.querySelectorAll("[data-proporcao]")) barra.style.width = barra.dataset.proporcao + "%";

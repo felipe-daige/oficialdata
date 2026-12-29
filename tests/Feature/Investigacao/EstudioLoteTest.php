@@ -148,7 +148,7 @@ it('consolida dois graus pelo CNJ, separa falhas e respeita o total da página',
     $fontes = ['tjba_pje_primeiro_grau', 'tjba_pje_segundo_grau', 'tjsp_esaj_primeiro_grau'];
     $processo = ['processo' => '8000001-00.2024.8.05.0001', 'classe' => 'Procedimento Comum', 'vara' => '1ª Vara'];
     $lote = loteDoEstudio($this->admin, [
-        $fontes[0] => ['status' => 'Positiva', 'total_registros' => 12, 'registros' => [$processo]],
+        $fontes[0] => ['status' => 'Positiva', 'total_registros' => 12, 'relacao_limitada' => true, 'registros' => [$processo]],
         $fontes[1] => ['status' => 'Positiva', 'total_registros' => 1, 'registros' => [$processo]],
         '_fontes_erro' => [$fontes[2] => ['status' => 'retry']],
     ], $fontes, $nacional);
@@ -158,6 +158,12 @@ it('consolida dois graus pelo CNJ, separa falhas e respeita o total da página',
         ->assertJsonPath('resumo.falhas.0.sigla', 'TJSP')->assertJsonCount(1, 'processos')
         ->assertJsonPath('processos.0.grau', null)->assertJsonPath('processos.0.tribunal', 'TJBA')
         ->assertJsonPath('processos.0.ano', 2024)->assertJsonPath('processos.0.orgao', '1ª Vara');
+    $pesquisas = $resposta->json('resumo.pesquisas');
+    expect($pesquisas)->toHaveCount(3)
+        ->and(array_keys($pesquisas[0]))->toEqualCanonicalizing(['fonte', 'sigla', 'grau', 'estado', 'n', 'logo', 'limitada'])
+        ->and($pesquisas[0])->toMatchArray(['fonte' => $fontes[0], 'sigla' => 'TJBA', 'grau' => 1, 'estado' => 'processo', 'n' => 12, 'limitada' => true])
+        ->and($pesquisas[1])->toMatchArray(['grau' => 2, 'n' => 1, 'limitada' => false])
+        ->and($pesquisas[2])->toMatchArray(['sigla' => 'TJSP', 'estado' => 'falhou', 'n' => 0]);
     if ($nacional) {
         expect($resposta->json('resumo.processos'))->toBe(app(ResultadoBuscaNacional::class)->montar($lote)['total']);
     }

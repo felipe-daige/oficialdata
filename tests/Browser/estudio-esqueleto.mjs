@@ -224,8 +224,10 @@ async function testarFicha({ page, segurar, capturar, medir }) {
     await page.locator('.es-abertura[data-esqueleto] .pfSection').first().waitFor({ state: "attached" });
     assert.equal(await page.locator(".pfSection").count(), 9);
     assert.equal(await page.locator(".odAbas button").count(), 4);
+    // As nove nascem abertas, então a altura abaixo do primeiro título depende da pessoa.
+    assert.equal(await page.locator(".pfSection[data-aberta]").count(), 9);
     const altura = async () => page.locator(".vHero").evaluate(el =>
-        document.querySelector(".pfSection[data-categoria=integridade]").getBoundingClientRect().bottom - el.getBoundingClientRect().top);
+        document.querySelector(".pfSection[data-categoria=identidade] .pfCatCab").getBoundingClientRect().bottom - el.getBoundingClientRect().top);
     await capturar("ficha", "#pfV4");
     const inicio = await altura();
     liberar();

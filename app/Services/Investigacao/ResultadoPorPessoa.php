@@ -510,7 +510,7 @@ final class ResultadoPorPessoa
      * A logo do órgão como o resto do Estúdio a mostra: caminho servido em /images/orgaos.
      * A ficha do PDF devolve a mesma logo embutida (data URI), que a tela não carrega.
      */
-    private function logo(string $fonte): ?string
+    public function logo(string $fonte): ?string
     {
         $chave = Str::before($fonte, ':');
 

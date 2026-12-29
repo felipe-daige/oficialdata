@@ -66,13 +66,13 @@ export function createProfile({
         <label class="vFind">${icon("busca")}<input type="search" id="pfFind" placeholder="Buscar na ficha" aria-label="Buscar na ficha"></label>
         <button type="button" id="pfSummaryConsult" class="odBotao" aria-haspopup="dialog">${novaConsultaNaBarra}</button></div>`;
     const { ordem, titulo: tituloCategoria, icone: iconeCategoria, daFonte: categoriaDaFonte } = window.categoriasEstudio;
-    // Uma linha por categoria, sempre as nove e na mesma ordem. Completar fica fora do botão que abre.
-    const linhaCategoria = (chave, { resumo = "", completar = "", corpo = "", aberta = false } = {}) =>
+    // Um bloco por categoria, sempre as nove e na mesma ordem, todas abertas ao entrar. Completar fica fora do botão que abre.
+    const linhaCategoria = (chave, { resumo = "", completar = "", corpo = "", aberta = true } = {}) =>
         `<section class="pfSection" data-categoria="${chave}"${aberta ? " data-aberta" : ""}>
             <h2 class="pfCatCab"><button type="button" class="pfCatAbre" aria-expanded="${aberta}" aria-controls="pfCat-${chave}">
                 ${iconeCategoria(chave)}<span class="pfCatNome">${tituloCategoria(chave)}</span>${resumo}${icon("arrow")}</button>${completar}</h2>
             <div class="pfCatCorpo" id="pfCat-${chave}"><div>${corpo}</div></div></section>`;
-    const listaCategorias = linhas => `<article class="pfCategorias vSheet">${linhas.join("")}</article>`;
+    const listaCategorias = linhas => `<article class="pfCategorias">${linhas.join("")}</article>`;
     const celula = (tom, glyph, rotulo, valor, atributos) => {
         const tag = atributos ? "button" : "div";
         return `<${tag} class="pfCelula" data-tom="${tom}" ${atributos ? 'type="button" ' + atributos : ""}><span class="pfCelulaIcone">${icon(glyph)}</span>
@@ -88,6 +88,7 @@ export function createProfile({
         <div class="pfMais" id="pfMais"><section class="pfSituacao" aria-label="Situação e consultas">${situacao}</section>${origem}</div>
         <div class="pfAbas">${vistas}</div></article>`;
     const esperaCaso = () => `<div class="pfCaso" aria-hidden="true">${barra(38)}${caixa("min(14em, 60%)", 44, 8)}${barra(96)}</div>`;
+    const esperaLinhas = () => `<div class="pfRow"><div class="pfLabel"><span class="symbol">${caixa(20, 20, 6)}</span>${barra(110)}</div><div class="pfData">${barra("60%")}</div></div>`.repeat(2);
     function opening(el, casos = []) {
         const espera = barra(72);
         el.innerHTML = `<div id="pfV4" class="es-ficha"><div class="vMain">
@@ -105,7 +106,7 @@ export function createProfile({
                 vistas: abas() + (casos.length > 1 ? esperaCaso() : ""),
             })}
             <div id="profileWait">${filtros()}
-                <div class="pfPaper">${listaCategorias(ordem.map(chave => linhaCategoria(chave, { resumo: `<span class="pfCatValor">${barra(96)}</span>` })))}</div>
+                <div class="pfPaper">${listaCategorias(ordem.map(chave => linhaCategoria(chave, { resumo: `<span class="pfCatValor">${barra(96)}</span>`, corpo: esperaLinhas() })))}</div>
             </div>
         </div></div>`;
         el.querySelectorAll("button, input").forEach(c => c.inert = true);
@@ -129,8 +130,8 @@ export function createProfile({
     }
     // O catálogo da ficha não é paginado. A primeira abertura reserva os dez grupos complementares.
     let totalAssuntos = 10;
-    // As categorias abertas pela pessoa. A busca abre as que têm resultado sem mudar esta escolha.
-    let abertas = new Set();
+    // As categorias que a pessoa fechou. A busca abre as que têm resultado sem mudar esta escolha.
+    let fechadas = new Set();
     function mostrarCategoria(secao, aberta) {
         secao.toggleAttribute("data-aberta", aberta);
         secao.querySelector(".pfCatAbre").setAttribute("aria-expanded", String(aberta));
@@ -177,7 +178,7 @@ export function createProfile({
             }
             const visivel = !!section.querySelector(".pfRow:not([hidden])");
             section.hidden = !visivel && (mode !== "all" || !!q);
-            mostrarCategoria(section, q ? visivel : abertas.has(section.dataset.categoria));
+            mostrarCategoria(section, q ? visivel : !fechadas.has(section.dataset.categoria));
         }
         const offline = $(".pfOffline");
         if (offline) {
@@ -292,7 +293,7 @@ export function createProfile({
             estado = data.estado || {},
             { p, dados: d } = f;
         const restore = position || (profileTrail.at(-1)?.from === location.hash ? profileTrail.pop() : null);
-        abertas = new Set(restore?.abertas);
+        fechadas = new Set(restore?.fechadas);
         const consultarPessoa = opcoes => abrirConsulta({
             pessoaId: p.id, casoId: caso, motivoCaso: caso ? data.finalidade_lgpd?.trim() : null, ...opcoes,
         });
@@ -368,7 +369,7 @@ export function createProfile({
             const [feitas, novas] = [true, false].map(feita => linhas.filter(([fonte]) => completed.has(fonte) === feita));
             const html = lista => lista.map(([, linha]) => linha).join("");
             return linhaCategoria(chave, {
-                aberta: abertas.has(chave),
+                aberta: !fechadas.has(chave),
                 resumo: resumoCategoria(chave, faltam.length),
                 completar: faltam.length
                     ? `<button type="button" class="pfCategoria odBotao" data-completar="${chave}" aria-label="Completar ${tituloCategoria(chave)}" aria-haspopup="dialog" disabled>${completarIcone}Completar</button>` : "",
@@ -873,7 +874,7 @@ export function createProfile({
             const chave = section.dataset.categoria;
             section.querySelector(".pfCatAbre").onclick = () => {
                 const abrir = !section.hasAttribute("data-aberta");
-                abertas[abrir ? "add" : "delete"](chave);
+                fechadas[abrir ? "delete" : "add"](chave);
                 mostrarCategoria(section, abrir);
             };
         }
@@ -964,7 +965,7 @@ export function createProfile({
         for (const button of all("[data-situacao]")) button.onclick = () => {
             view(0);
             find.value = "";
-            if (button.dataset.situacao === "registros") registradas.forEach(chave => abertas.add(chave));
+            if (button.dataset.situacao === "registros") registradas.forEach(chave => fechadas.delete(chave));
             apply(button.dataset.situacao === "registros" ? "all" : "results");
             const alvo = button.dataset.situacao === "registros" ? $(`[data-categoria="${registradas[0]}"]`) : $("#pfNav");
             alvo.scrollIntoView({ block: "start" });
@@ -1018,7 +1019,7 @@ export function createProfile({
             revision,
             term: find.value,
             mode: $(".pfFilters [aria-pressed=true]").dataset.mode,
-            abertas: [...abertas],
+            fechadas: [...fechadas],
             cabecalho: $(".vHero").hasAttribute("data-aberto"),
             expanded: all(".pfMore").map(b => b.getAttribute("aria-expanded") === "true"),
         });

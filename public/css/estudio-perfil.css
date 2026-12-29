@@ -1094,10 +1094,9 @@ body.dark #pfV4 {
     #pfV4 .pfCaso { flex: none; border: 0; }
 }
 
-/* As nove categorias: uma linha cada, o conteúdo de sempre abre embaixo. */
-#pfV4 .pfCategorias { padding: 0; overflow: hidden; }
-#pfV4 .pfSection { scroll-margin-top: 84px; border-radius: 0; }
-#pfV4 .pfSection + .pfSection { border-top: 1px solid var(--b); }
+/* As nove categorias: um bloco cada, com a faixa do título e o conteúdo embaixo. */
+#pfV4 .pfCategorias { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+#pfV4 .pfSection { scroll-margin-top: 84px; overflow: hidden; border: 1px solid var(--b); border-radius: 16px; background: var(--p); }
 #pfV4 .pfCatCab { position: relative; font-size: inherit; letter-spacing: inherit; }
 #pfV4 .pfCatAbre { display: flex; justify-content: flex-start; gap: 14px; width: 100%; min-height: 66px; padding: 8px 24px; border: 0; border-radius: 0; background: none; color: var(--t); text-align: left; }
 #pfV4 .pfCatAbre:hover { background: var(--icone-fundo); }
@@ -1202,11 +1201,11 @@ body.dark #pfV4 {
     #pfV4 .pfCatAbre > svg { grid-column: 3; grid-row: 1 / 3; margin: 0; }
     #pfV4 .pfCategoria { right: 44px; min-width: 0; min-height: 44px; padding-inline: 12px; font-size: 14px; }
     #pfV4 .pfCategoria svg { display: none; }
-    #pfV4 .pfCatNada { padding-inline: 14px; }
+    #pfV4 .pfCategorias :is(.pfRow, .pfCatNada) { padding-inline: 14px; }
+    #pfV4 .pfCategorias { gap: 16px; }
 }
 @media (max-width: 379px) {
     #pfV4 .pfCatNome { font-size: 15px; }
     #pfV4 .pfCategoria { padding-inline: 8px; }
-    #pfV4 .pfCategorias .pfRow { padding-inline: 14px; }
     #pfV4 .odAba { padding-inline: 3px; }
 }
