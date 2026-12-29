@@ -763,6 +763,32 @@
                 () => document.dispatchEvent(new CustomEvent("estudio:ver-ficha", { detail })));
         }
     });
+    // O resultado da consulta em página própria. As fontes abrem na gaveta, por cima dela.
+    async function abrirResultadoEmPagina(el, id, pessoa, atual) {
+        setHeader("Resultado", { back: { label: "Consultas", href: "#consultas" },
+            actions: `<button type="button" class="odBotao" id="copiarResultado" aria-label="Copiar Link">${icon("link")}<span class="studioWide">Copiar Link</span></button>` });
+        $("#copiarResultado").onclick = () => navigator.clipboard.writeText(location.origin + location.pathname + "#resultado/" + id)
+            .then(() => toast("Link Copiado"), () => toast("Não foi possível copiar", { estado: "falhou" }));
+        el.innerHTML = '<div class="rpPagina"></div>';
+        const area = el.firstElementChild;
+        try {
+            await esqueletoEstudio.aguardar(area, workspace.paginaResultado(area, id, { pessoa, atual }), {
+                nome: "Resultado", atual, desenhar: () => esqueletoEstudio.categorias("Resultado"),
+                pronto(montar) {
+                    if (montar) return montar();
+                    // Em andamento, vale a tela de processamento de sempre, na gaveta.
+                    history.replaceState(null, "", "#consulta/" + id);
+                    fundo = null;
+                    return render();
+                },
+            });
+        } catch (e) {
+            if (!atual() || e.name === "AbortError") return;
+            area.innerHTML = vazioEstudio({ icone: "falha", titulo: "Não Foi Possível Carregar", frase: "Não foi possível abrir o resultado desta consulta.",
+                botao: '<button type="button" class="odBotao principal" data-retry>Tentar de Novo</button>' });
+            area.querySelector("[data-retry]").onclick = () => render();
+        }
+    }
     async function render(data) {
         if (window.EstudioGaveta.el.querySelector("#create")) window.EstudioGaveta.dispensar();
         let [name, id, objective] = (
@@ -782,7 +808,7 @@
             )
         )
             profileTrail.length = 0;
-        const section = name === "perfil" ? "pessoas" : ["caso", "resumo"].includes(name) ? "casos" : name;
+        const section = name === "perfil" ? "pessoas" : ["caso", "resumo"].includes(name) ? "casos" : name === "resultado" ? "consultas" : name;
         all("#routes a").forEach((a) => {
             const selected = a.hash === "#" + section;
             a.classList.toggle("selected", selected);
@@ -791,10 +817,11 @@
         });
         const el = $("#content");
         const legacy = ["perfil", "caso"].includes(name) && /^\d+$/.test(id);
-        document.body.classList.toggle("acervo", !legacy && name !== "conta");
+        document.body.classList.toggle("acervo", !legacy && !["conta", "resultado"].includes(name));
         railOpen(false);
         const saving = board?.leave();
         workspace.leave();
+        workspace.sairDaPagina();
         el.innerHTML = legacy ? '<div class="es-abertura"><div></div></div>' : "";
         clearReads();
         profile?.leave();
@@ -806,6 +833,7 @@
             setHeader(id === "saldo" ? "Saldo" : id === "suporte" ? "Suporte" : "Perfil", { back: { label: "Minha Conta", href: "#conta" } });
             return window.estudioConta(el, escapeHtml, () => turn === ticket, id, objective);
         }
+        if (name === "resultado") return abrirResultadoEmPagina(el, Number(id), objective, () => turn === ticket);
         if (!legacy) {
             const montada = workspace.show(name, id);
             if (consulta) workspace.verConsulta(consulta.id, consulta.fonte, { fundo });

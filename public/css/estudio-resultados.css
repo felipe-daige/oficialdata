@@ -615,14 +615,14 @@
 .gaveta .resultadoDividas .situacaoFonte { font-weight: 600; color: var(--conforme); }
 
 /* Grade de sete linhas da referência. As lacunas preservam a posição das UFs. */
-.gaveta .mapaBens {
+:is(.gaveta, .rpPagina) .mapaBens {
   position: relative;
   height: 244px;
   overflow: hidden;
   border-radius: 12px;
   background: var(--cena);
 }
-.gaveta .estadosBens {
+:is(.gaveta, .rpPagina) .estadosBens {
   position: relative;
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 40px));
@@ -631,7 +631,7 @@
   justify-content: center;
   padding: 6px 10px 4px;
 }
-.gaveta .ufMapa {
+:is(.gaveta, .rpPagina) .ufMapa {
   display: grid;
   place-items: center;
   background: var(--papel);
@@ -641,7 +641,7 @@
   font-size: 14px;
   color: var(--tinta-suave, var(--sub));
 }
-.gaveta .ufMapa.comImovel {
+:is(.gaveta, .rpPagina) .ufMapa.comImovel {
   position: relative;
   color: #1a1200;
   border-color: var(--detalhe-arte);
@@ -649,7 +649,7 @@
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--detalhe-arte) 30%, transparent);
   animation: certidao-revela .4s cubic-bezier(.3, 1.6, .5, 1) both;
 }
-.gaveta .ufMapa b {
+:is(.gaveta, .rpPagina) .ufMapa b {
   position: absolute;
   top: -7px;
   right: -8px;
@@ -663,7 +663,7 @@
   color: var(--papel);
   font-size: 14px;
 }
-.gaveta .varreduraBens {
+:is(.gaveta, .rpPagina) .varreduraBens {
   position: absolute;
   inset: 0 auto 0 0;
   z-index: 1;
@@ -674,9 +674,9 @@
 }
 @keyframes varredura-bens { from { left: -70px; } to { left: 100%; } }
 @media (prefers-reduced-motion: reduce) {
-  .gaveta .varreduraBens { display: none; }
+  :is(.gaveta, .rpPagina) .varreduraBens { display: none; }
 }
-.gaveta .mapaBens.miniatura { height: 150px; }
+:is(.gaveta, .rpPagina) .mapaBens.miniatura { height: 150px; }
 .gaveta .miniatura .estadosBens { transform: scale(.6); transform-origin: center top; }
 .gaveta .parciaisBens > div { min-width: 80px; align-self: start; }
 .gaveta .parciaisBens .apoio + .apoio { display: flex; min-height: 36px; align-items: center; }

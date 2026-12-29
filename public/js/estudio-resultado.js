@@ -304,19 +304,24 @@
         aberta: "{{c.aberta}}", atributos: 'data-aberta="{{c.aberta}}" data-chave="{{c.chave}}" data-novo="{{c.nova}}" data-cascata',
         desenho: '<span class="rpCatIcone" data-categoria-icone="{{c.chave}}" data-manter></span>',
         resumo: `<span class="odCatValor" data-tom="{{c.tom}}" title="{{c.explica}}"><sc-if value="{{c.espera}}"><span class="es-barra rpEspera"></span></sc-if>${vagaSelo("c.selo")}</span>`,
-        corpo: `<div class="rpDentro">
+        corpo: `<div class="rpPainelTopo" aria-hidden="true"><span class="rpCatIcone" data-categoria-icone="{{c.chave}}" data-manter></span>
+            <b>{{c.titulo}}</b>${vagaSelo("c.selo")}</div><div class="rpDentro">
           <sc-if value="{{c.completo}}"><p class="rpCompleto">{{c.completo}}</p></sc-if>
           <sc-if value="{{c.estados}}">${EstudioTela.mapaBens.molde.replace("{{estados}}", "{{c.estados}}")}</sc-if>
           <sc-if value="{{c.principais.length}}">${itensMolde("c.principais")}</sc-if>
           <sc-if value="{{c.mais}}"><p class="rpMaisItens">{{c.mais}}</p></sc-if>
           <sc-if value="{{c.verTodos}}"><button type="button" class="rpTodos" data-lista="{{c.chave}}">{{c.verTodos}}<span data-icone="arrow" aria-hidden="true"></span></button></sc-if>
           <div class="rpProximo" data-manter></div>
+          <sc-if value="{{c.filtros.length}}"><div class="rpListaTopo"><input type="search" class="rpBusca" data-busca-de="{{c.chave}}" placeholder="Buscar Fonte" aria-label="Buscar Fonte">
+            <div class="odPilulas" role="group" aria-label="Filtrar Fontes"><sc-for list="{{c.filtros}}" as="x"><button type="button" class="odPilula"
+              data-chave="{{x.nome}}" data-filtro="{{x.nome}}" aria-pressed="{{x.atual}}">{{x.nome}} <span class="num">{{x.n}}</span></button></sc-for></div></div></sc-if>
           <ul class="rpLista rpFontes" aria-label="Fontes Consultadas"><sc-for list="{{c.fontes}}" as="f"><li class="rpLinhaFonte" data-chave="{{f.chave}}" data-novo="{{f.nova}}">
             <button type="button" class="rpFonte" data-fonte="{{f.chave}}">
               <span class="rpLogo" data-logo="{{f.logo}}" data-manter></span>
               <span class="rpTexto"><b>{{f.nome}}</b><sc-if value="{{f.abaixo}}"><span class="apoio">{{f.abaixo}}</span></sc-if></span>
               ${vagaSelo("f.selo")}
             </button></li></sc-for></ul>
+          <sc-if value="{{c.semFontes}}"><p class="apoio rpNenhuma">Nenhuma fonte com essa busca.</p></sc-if>
           <sc-if value="{{c.verFontes}}"><button type="button" class="rpTodos" data-fontes-de="{{c.chave}}">{{c.verFontes}}<span data-icone="baixo" aria-hidden="true"></span></button></sc-if>
         </div>` })}</sc-for></div>
       <p class="rpPe" data-situacao="{{pe.situacao}}" role="status"><span data-icone="{{pe.icone}}" aria-hidden="true"></span>{{pe.texto}}</p>`;
@@ -412,7 +417,31 @@
 
   window.estudioResultado = function ({ gaveta, icone, api, familias, proximoPasso, abrirFonte, novaConsulta, lerStatus, toast = () => {} }) {
     const chaveValida = /^[pdr]:[0-9A-Za-z]+$/;
-    let vez = 0, ativo = null, sequencia = 0;
+    let vez = 0, ativo = null, naPagina = null, sequencia = 0;
+    // O mesmo resultado aparece na gaveta ou em página própria. Só isto muda entre as duas.
+    const lugarGaveta = {
+      aberto: estado => ativo === estado && gaveta.el.open && !gaveta.el.classList.contains("sai"),
+      corpo: () => gaveta.el.querySelector(".corpo"),
+      titulo: () => gaveta.el.querySelector("h2"),
+      apoio: texto => gaveta.apoio(texto),
+      areaPe: () => gaveta.el.querySelector(".pe"),
+      mostrar: (...tudo) => mostrar(...tudo),
+    };
+    const lugarPagina = el => ({
+      pagina: true,
+      aberto: estado => naPagina === estado && el.isConnected,
+      corpo: () => el.closest("#content"),
+      titulo: () => el.querySelector(".rpPaginaTopo h2"),
+      apoio: texto => { el.querySelector(".rpPaginaTopo p").textContent = texto; },
+      areaPe: () => el.querySelector(".rpPaginaPe"),
+      mostrar: (estado, chave, lembrar) => gaveta.el.open ? gaveta.fechar() : montarPagina(el, estado, chave, lembrar),
+    });
+    // No computador a página mostra uma categoria por vez, ao lado da lista.
+    const largo = matchMedia("(min-width: 1001px)");
+    const aoLado = estado => !!estado.lugar.pagina && largo.matches;
+    largo.addEventListener("change", () => {
+      if (naPagina?.vista && naPagina.lugar.aberto(naPagina)) pintar(naPagina);
+    });
     const temFicha = p => Number.isSafeInteger(p?.pessoa_id) && p.pessoa_id > 0;
     const fonteDe = (p, chave) => p.assuntos.flatMap(a => a.fontes).find(f => f.chave === chave);
     const pessoaDe = (estado, chave) => estado.dados.pessoas.find(p => p.chave === chave);
@@ -442,6 +471,9 @@
       return a;
     }
 
+    const memoria = () => ({ sugestoes: new Map(), detalhes: new Map(), abertas: new Map(), escolhidas: new Map(), filtros: new Map(),
+      todas: new Set(), desde: Date.now(), busca: "" });
+
     async function abrir(id, opcoes = {}) {
       const minha = ++vez;
       parar(ativo);
@@ -460,7 +492,7 @@
         if (dados?.lote?.id === id && dados.lote.final === false && opcoes.emAndamento) return opcoes.emAndamento();
         if (!valido(dados, id)) throw Error("Resultado inválido");
         const casoId = Number.isSafeInteger(opcoes.casoId) && opcoes.casoId > 0 ? opcoes.casoId : undefined;
-        const estado = { id, dados, voltar: opcoes.voltar, casoId, sugestoes: new Map(), detalhes: new Map(), abertas: new Map(), todas: new Set(), desde: Date.now(), busca: "" };
+        const estado = { id, dados, voltar: opcoes.voltar, casoId, ...memoria(), lugar: lugarGaveta };
         const pessoa = pessoaDe(estado, opcoes.pessoa) ||
           (opcoes.fonte && dados.pessoas.find(p => fonteDe(p, opcoes.fonte))) || dados.pessoas[0];
         mostrar(estado, pessoa.chave, { lote: dados.pessoas.length >= 7 && !opcoes.fonte && !opcoes.pessoa });
@@ -472,8 +504,35 @@
       }
     }
 
-    function mostrar(estado, chave, lembrar = {}) {
-      ativo = estado;
+    // A página em #resultado/{id}. Devolve false quando a consulta ainda está em andamento.
+    async function pagina(el, id, { pessoa, atual }) {
+      parar(naPagina);
+      naPagina = null;
+      if (!Number.isSafeInteger(id) || id <= 0) throw Error("Consulta inválida");
+      const dados = await api("/consultas/lote/" + id + "/resultado");
+      if (!atual()) return;
+      if (dados?.lote?.id === id && dados.lote.final === false) return false;
+      if (!valido(dados, id)) throw Error("Resultado inválido");
+      const estado = { id, dados, ...memoria(), lugar: lugarPagina(el) };
+      return () => montarPagina(el, estado, (pessoaDe(estado, pessoa) || dados.pessoas[0]).chave, { lote: dados.pessoas.length >= 7 && !pessoa });
+    }
+    function montarPagina(el, estado, chave, lembrar = {}) {
+      naPagina = estado;
+      const { raiz, pessoa } = montarRaiz(estado, chave, lembrar);
+      const { manchete, apoio } = estado.dados.lote;
+      const topo = elemento("header", "rpPaginaTopo");
+      topo.append(elemento("h2", "", manchete), elemento("p", "apoio", apoio));
+      raiz.prepend(topo);
+      const pe = elemento("div", "rpPaginaPe");
+      pe.append(rodape(estado, estado.verLote ? null : pessoa));
+      raiz.append(pe);
+      el.replaceChildren(raiz);
+      if (lembrar.foco) raiz.querySelector(lembrar.foco)?.focus({ preventScroll: true });
+      animar(raiz);
+      acompanhar(estado);
+    }
+
+    function montarRaiz(estado, chave, lembrar) {
       const raiz = elemento("div", "rp resultadoPessoas");
       const pessoa = pessoaDe(estado, chave) || estado.dados.pessoas[0];
       estado.raiz = raiz;
@@ -486,9 +545,17 @@
       raiz.addEventListener("click", e => clique(estado, e));
       raiz.addEventListener("input", e => {
         if (!e.target.matches(".rpBusca")) return;
+        const { buscaDe } = e.target.dataset;
+        if (buscaDe) return filtrarFontes(estado, buscaDe, { busca: e.target.value });
         estado.busca = e.target.value;
         filtrar(estado);
       });
+      return { raiz, pessoa };
+    }
+
+    function mostrar(estado, chave, lembrar = {}) {
+      ativo = estado;
+      const { raiz, pessoa } = montarRaiz(estado, chave, lembrar);
       const { manchete, apoio, achados, pessoas_atencao } = estado.dados.lote;
       gaveta.abrir({ titulo: manchete, apoio, selo: icone("busca"), corpo: raiz,
         pe: rodape(estado, estado.verLote ? null : pessoa), voltar: estado.voltar });
@@ -545,9 +612,40 @@
       if (!estado.abertas.has(p.chave)) estado.abertas.set(p.chave, new Set(categorias.length === 1 ? [categorias[0][0]] : []));
       return estado.abertas.get(p.chave);
     };
+    // Ao lado da lista há sempre uma categoria aberta: a escolhida, ou a primeira que pede atenção,
+    // ou Bens, ou a primeira que encontrou algo.
+    function escolhidaDe(estado, p, categorias) {
+      const feita = estado.escolhidas.get(p.chave);
+      if (categorias.some(c => c.chave === feita)) return feita;
+      const achou = categorias.filter(c => c.tom === "achou" && c.selo);
+      return (categorias.find(c => c.tom === "at") || achou.find(c => c.chave === "bens") || achou[0] || categorias[0])?.chave;
+    }
+    const filtroDe = (estado, p, chave) => estado.filtros.get(p.chave + chave) || { busca: "", filtro: "Tudo" };
+    const respostaDe = f => seloDaFonte(f.estado).split("|")[1];
+    function filtrarFontes(estado, chave, novo) {
+      const p = pessoaDe(estado, estado.chave);
+      estado.filtros.set(p.chave + chave, { ...filtroDe(estado, p, chave), ...novo });
+      pintar(estado);
+    }
+    // Na página, categoria com muitas fontes ganha busca e um filtro por resposta.
+    function fontesNaTela(estado, p, chave, fontes) {
+      const ordenadas = [...fontes].sort((a, b) => pesoFonte(a) - pesoFonte(b));
+      const muitas = fontes.length > FONTES_A_VISTA;
+      if (!estado.lugar.pagina || !muitas) {
+        const todas = !muitas || estado.todas.has(p.chave + chave);
+        return { lista: todas ? ordenadas : ordenadas.slice(0, FONTES_A_VISTA), resto: !todas, filtros: [] };
+      }
+      const { busca, filtro } = filtroDe(estado, p, chave), procura = normalizar(busca);
+      const grupos = new Map();
+      for (const f of ordenadas) grupos.set(respostaDe(f), (grupos.get(respostaDe(f)) || 0) + 1);
+      const lista = ordenadas.filter(f => (filtro === "Tudo" || respostaDe(f) === filtro) && (!procura || normalizar(f.nome + " " + f.orgao).includes(procura)));
+      const inteira = aoLado(estado) || procura || filtro !== "Tudo" || estado.todas.has(p.chave + chave);
+      return { lista: inteira ? lista : lista.slice(0, FONTES_A_VISTA), resto: !inteira, vazia: !lista.length,
+        filtros: [["Tudo", fontes.length], ...(grupos.size > 1 ? grupos : [])].map(([nome, n]) => ({ nome, n: numero(n), atual: nome === filtro })) };
+    }
     function valoresPessoa(estado, p, novas = new Set()) {
       const categorias = porCategoria(p), abertas = abertasDe(estado, p, categorias), d = estado.detalhes.get(p.chave)?.dados;
-      return {
+      const valores = {
         p: identidade(p), pe: valoresPe(estado, p),
         categorias: categorias.map(([chave, fontes]) => {
           const espera = d === undefined && esperaDetalhe(chave, fontes);
@@ -557,19 +655,25 @@
           const resto = principais.length ? itens.length - principais.length : 0;
           const ver = principais.length ? resto > 0 : itens.length > 0;
           const artigo = /^(Empresa|Dívida)/.test(um || "") ? "a" : "o";
-          const todas = estado.todas.has(p.chave + chave), ordenadas = [...fontes].sort((a, b) => pesoFonte(a) - pesoFonte(b));
+          const naTela = fontesNaTela(estado, p, chave, fontes);
           const milhao = chave === "dividas" && p.dividas?.centavos >= 1e8;
           return { chave, titulo: chave === "outras" ? "Outras Consultas" : categoriasEstudio.titulo(chave), aberta: abertas.has(chave), selo: valor && (tom || "achou") + "|" + valor, tom: tom || "achou", explica, espera,
             nova: fontes.some(f => novas.has(f.chave)) ? "sim" : undefined, principais, completo: milhao ? "Total de " + reais(p.dividas.centavos) : "",
             estados: chave === "bens" ? mapaDos(itens) : null, mais: resto > 0 ? "Mais " + plural(resto, um, muitos) : "",
             verTodos: ver ? itens.length === 1 ? `Ver ${artigo} ${um}` : `Ver ${artigo}s ${plural(itens.length, um, muitos)}` : "",
-            verFontes: fontes.length > FONTES_A_VISTA && !todas ? "Ver as " + plural(fontes.length, "Fonte", "Fontes") : "",
-            fontes: (todas ? ordenadas : ordenadas.slice(0, FONTES_A_VISTA)).map(f => ({ ...f, selo: seloDaFonte(f.estado),
+            verFontes: naTela.resto ? "Ver as " + plural(fontes.length, "Fonte", "Fontes") : "",
+            filtros: naTela.filtros, semFontes: naTela.vazia,
+            fontes: naTela.lista.map(f => ({ ...f, selo: seloDaFonte(f.estado),
               abaixo: f.estado === "Em Andamento" ? "Te avisamos quando chegar" : f.validade ? "Válida até " + f.validade
                 : f.fato && f.fato !== f.estado && !["Não Encontrado", "Sem Resposta"].includes(f.fato) ? f.fato : f.orgao,
               nova: novas.has(f.chave) ? "sim" : undefined })) };
         }),
       };
+      if (aoLado(estado)) {
+        const escolhida = escolhidaDe(estado, p, valores.categorias);
+        for (const c of valores.categorias) c.aberta = c.chave === escolhida;
+      }
+      return valores;
     }
     // O item só abre quando a fonte dele está nesta consulta.
     const apresentar = (p, itens, inicio = 0) => itens.map((x, i) => ({ ...x, indice: inicio + i, id: String(inicio + i), parado: !fonteDe(p, x.fonte) }));
@@ -615,13 +719,13 @@
     function trocar(estado, chave) {
       const pessoa = pessoaDe(estado, chave);
       if (!pessoa) return;
-      if (estado.verLote) return mostrar(estado, chave, { foco: ".rpVerLote" });
+      if (estado.verLote) return estado.lugar.mostrar(estado, chave, { foco: ".rpVerLote" });
       if (pessoa.chave === estado.chave) return;
       const anterior = estado.vista;
       anterior.replaceWith(montarPessoa(estado, pessoa));
       animar(estado.vista, true);
-      gaveta.pe(rodape(estado, pessoa));
-      gaveta.el.querySelector(".corpo").scrollTop = 0;
+      estado.lugar.areaPe().replaceChildren(rodape(estado, pessoa));
+      estado.lugar.corpo().scrollTop = 0;
       for (const ficha of estado.topo?.querySelectorAll(".rpFicha") || []) {
         const atual = ficha.dataset.chave === estado.chave;
         ficha.setAttribute("aria-pressed", String(atual));
@@ -633,8 +737,9 @@
       const alvo = e.target.closest("button");
       if (!alvo || !estado.raiz.contains(alvo)) return;
       if (alvo.matches(".rpFicha, .rpOpcao")) trocar(estado, alvo.dataset.chave);
-      else if (alvo.matches(".rpVerLote")) mostrar(estado, estado.chave, { lote: true, foco: ".rpBusca, .rpOpcao" });
+      else if (alvo.matches(".rpVerLote")) estado.lugar.mostrar(estado, estado.chave, { lote: true, foco: ".rpBusca, .rpOpcao" });
       else if (alvo.matches(".odCatAbre")) alternar(estado, alvo.closest(".odCat"));
+      else if (alvo.matches("[data-filtro]")) filtrarFontes(estado, alvo.closest(".odCat").dataset.categoria, { filtro: alvo.dataset.filtro });
       else if (alvo.matches("[data-lista]")) verTodos(estado, pessoaDe(estado, estado.chave), alvo.dataset.lista);
       else if (alvo.matches("[data-fontes-de]")) {
         estado.todas.add(estado.chave + alvo.dataset.fontesDe);
@@ -663,6 +768,10 @@
     }
 
     function alternar(estado, secao) {
+      if (aoLado(estado)) {
+        estado.escolhidas.set(estado.chave, secao.dataset.categoria);
+        return pintar(estado);
+      }
       const abertas = abertasDe(estado, pessoaDe(estado, estado.chave)), { categoria } = secao.dataset;
       const abrir = !abertas.has(categoria);
       abertas[abrir ? "add" : "delete"](categoria);
@@ -670,7 +779,7 @@
       if (!abrir) return;
       // A linha aberta perto do fim sobe o bastante para mostrar o que abriu.
       const corpo = secao.querySelector(".odCatCorpo");
-      const mostrar = () => secao.scrollIntoView({ block: secao.offsetHeight > gaveta.el.querySelector(".corpo").clientHeight ? "start" : "nearest",
+      const mostrar = () => secao.scrollIntoView({ block: secao.offsetHeight > estado.lugar.corpo().clientHeight ? "start" : "nearest",
         behavior: movimento.matches ? "auto" : "smooth" });
       if (movimento.matches) mostrar();
       else corpo.addEventListener("transitionend", e => { if (e.target === corpo && abertas.has(categoria)) mostrar(); }, { once: true });
@@ -714,7 +823,7 @@
       });
       const volta = lembrar.volta || { rolagem: gaveta.el.querySelector(".corpo")?.scrollTop || 0, foco: `[data-lista="${chave}"]` };
       gaveta.abrir({ titulo: plural(itens.length, um, muitos), apoio: categoriasEstudio.titulo(chave) + " de " + identidade(pessoa).curto, selo: icone("list"),
-        corpo: tela.el, pe: null, voltar: () => mostrar(estado, pessoa.chave, volta) });
+        corpo: tela.el, pe: null, voltar: () => estado.lugar.mostrar(estado, pessoa.chave, volta) });
       if (lembrar.rolagem) gaveta.el.querySelector(".corpo").scrollTop = lembrar.rolagem;
       if (lembrar.foco) tela.el.querySelector(`.rpItem[data-indice="${lembrar.foco}"]`)?.focus({ preventScroll: true });
     }
@@ -728,7 +837,7 @@
 
     function acompanhar(estado) {
       parar(estado);
-      const vivo = () => ativo === estado && estado.raiz.isConnected && gaveta.el.open && !gaveta.el.classList.contains("sai");
+      const vivo = () => estado.lugar.aberto(estado) && estado.raiz.isConnected;
       if (!lerStatus || !vivo() || !estado.dados.pessoas.some(p =>
         p.assuntos.some(g => g.fontes.some(f => f.estado === "Em Andamento")))) return;
       estado.timer = setTimeout(async () => {
@@ -777,14 +886,14 @@
             if (foco?.matches(".rpBusca")) topo.querySelector(".rpBusca")?.focus({ preventScroll: true });
             else if (foco?.dataset.chave) topo.querySelector('[data-chave="' + CSS.escape(foco.dataset.chave) + '"]')?.focus({ preventScroll: true });
           }
-          const titulo = gaveta.el.querySelector("h2");
+          const titulo = estado.lugar.titulo();
           titulo.textContent = atual.lote.manchete;
           titulo.removeAttribute("aria-label");
-          gaveta.apoio(atual.lote.apoio);
-          const pe = gaveta.el.querySelector(".pe");
+          estado.lugar.apoio(atual.lote.apoio);
+          const pe = estado.lugar.areaPe();
           const menu = pe.querySelector(".rpMais")?.getAttribute("aria-expanded") === "true";
           const foco = pe.contains(document.activeElement) && document.activeElement;
-          gaveta.pe(rodape(estado, estado.verLote ? null : depois));
+          pe.replaceChildren(rodape(estado, estado.verLote ? null : depois));
           if (menu) pe.querySelector(".rpMais").click();
           if (foco) [...pe.querySelectorAll("button, a")].find(el => el.textContent === foco.textContent)?.focus({ preventScroll: true });
         } catch (erro) {
@@ -802,7 +911,7 @@
       const fonte = fonteDe(pessoa, chave);
       if (!fonte && !abrirFonte) return;
       const lembrar = { rolagem: gaveta.el.querySelector(".corpo")?.scrollTop || 0, foco: foco || (origem ? `.rpFonte[data-fonte="${CSS.escape(chave)}"]` : null) };
-      voltar ||= () => mostrar(estado, pessoa.chave, lembrar);
+      voltar ||= () => estado.lugar.mostrar(estado, pessoa.chave, lembrar);
       const info = { id: estado.id, pessoa: pessoa.chave, fonte: chave, unicaPessoa: estado.dados.pessoas.length === 1, voltar,
         pj: !!pessoa.pj, pessoaId: temFicha(pessoa) ? pessoa.pessoa_id : undefined, casoId: estado.casoId,
         folha: fonte ? (outro = voltar) => folha(fonte, pessoa, outro, achado) : null };
@@ -886,6 +995,8 @@
       const menu = elemento("div", "rpMenu");
       menu.id = "rpMenu" + ++sequencia;
       menu.hidden = true;
+      if (!estado.lugar.pagina) menu.append(link("Abrir em Tela Cheia", "#resultado/" + estado.id +
+        (pessoa?.chave.startsWith("p:") && estado.dados.pessoas.length > 1 ? "/" + pessoa.chave : ""), "", "expandir"));
       if (novaConsulta && pessoa) {
         const nova = elemento("button", "", "Nova Consulta");
         nova.prepend(icone("plus"));
@@ -894,7 +1005,7 @@
       }
       if (temFicha(pessoa)) menu.append(baixavel(link("Gerar Relatório em PDF", "/app/investigacao/estudio/ficha/" + pessoa.pessoa_id + "/pdf", "", "report"), {
         inicio: "Gerando o relatório.", falha: "Não foi possível gerar o relatório. Tente novamente.", nome: "ficha.pdf" }));
-      menu.append(link("Abrir Página Antiga", "/app/consulta/lote/" + estado.id + "?antiga=1", "", "expandir"));
+      menu.append(link("Abrir Página Antiga", "/app/consulta/lote/" + estado.id + "?antiga=1", "", "clock"));
 
       const botoes = elemento("div", "rpBotoes");
       const escopo = pessoa ? [pessoa] : estado.dados.pessoas;
@@ -957,7 +1068,7 @@
     }
 
     async function sugerir(estado, pessoa, detalhe) {
-      const vivo = () => ativo === estado && gaveta.el.open && !gaveta.el.classList.contains("sai");
+      const vivo = () => estado.lugar.aberto(estado);
       const doc = v => String(v || "").replace(/\W/g, "").toUpperCase();
       const caixa = estado.sugestoes.get(pessoa.chave);
       if (!vivo() || !caixa || caixa.dataset.pedida) return;
@@ -974,12 +1085,16 @@
             return estado.casoId ? { ...ficha, p: { ...ficha.p, casoId: estado.casoId } } : ficha;
           },
           sair() { /* O resultado continua no lote. O Voltar da próxima tela o reabre. */ },
-          voltar: () => mostrar(estado, pessoa.chave),
+          voltar: () => estado.lugar.mostrar(estado, pessoa.chave),
         });
         if (vivo() && estado.chave === pessoa.chave && estado.vista) vaga(estado, pessoa);
       } catch { /* Sem o recorte confirmado, a pessoa fica sem sugestão. */ }
     }
 
-    return { abrir, folha };
+    const sairDaPagina = () => {
+      parar(naPagina);
+      naPagina = null;
+    };
+    return { abrir, folha, pagina, sairDaPagina };
   };
 })();

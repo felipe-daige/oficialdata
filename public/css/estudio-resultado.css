@@ -1,29 +1,29 @@
 /* Resultado da consulta pessoa por pessoa (estudio-resultado.js). Topo, selo e fechar são da
    EstudioGaveta; aqui só o conteúdo. Azul e branco; cor só no tom de cada resultado. */
-.gaveta .rp {
+:is(.gaveta, .rpPagina) .rp {
   --rp-at: #8a4b00;
   --rp-ok: #0d6b3a;
   --rp-az: var(--blue);
   --rp-es: var(--blue);
   --rp-cz: var(--sub);
 }
-.dark .gaveta .rp {
+.dark :is(.gaveta, .rpPagina) .rp {
   --rp-at: #ffc978;
   --rp-ok: #8fdfb0;
 }
-.gaveta .rp :is(h3, h4, p, ul, dl, dd) { margin: 0; }
-.gaveta .rp ul { list-style: none; padding: 0; }
-.gaveta .rp { min-width: 0; overflow-wrap: anywhere; }
-.gaveta .resultadoPessoas { overflow-x: clip; }
-.gaveta .corpo:has(.rpFolha) { overflow-x: hidden; }
-.gaveta .rp .rpTexto { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 2px; text-align: left; }
-.gaveta .rp .rpTexto b { font-size: 16px; font-weight: 700; line-height: 1.3; }
-.gaveta .rp .rpSeta { display: grid; flex: none; color: var(--icone); }
-.gaveta .rp .rpSeta svg { width: 18px; height: 18px; transition: rotate var(--mov-medio); }
-.gaveta .rp [aria-expanded="true"] > .rpSeta svg { rotate: 180deg; }
+:is(.gaveta, .rpPagina) .rp :is(h3, h4, p, ul, dl, dd) { margin: 0; }
+:is(.gaveta, .rpPagina) .rp ul { list-style: none; padding: 0; }
+:is(.gaveta, .rpPagina) .rp { min-width: 0; overflow-wrap: anywhere; }
+:is(.gaveta, .rpPagina) .resultadoPessoas { overflow-x: clip; }
+:is(.gaveta, .rpPagina) .corpo:has(.rpFolha) { overflow-x: hidden; }
+:is(.gaveta, .rpPagina) .rp .rpTexto { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 2px; text-align: left; }
+:is(.gaveta, .rpPagina) .rp .rpTexto b { font-size: 16px; font-weight: 700; line-height: 1.3; }
+:is(.gaveta, .rpPagina) .rp .rpSeta { display: grid; flex: none; color: var(--icone); }
+:is(.gaveta, .rpPagina) .rp .rpSeta svg { width: 18px; height: 18px; transition: rotate var(--mov-medio); }
+:is(.gaveta, .rpPagina) .rp [aria-expanded="true"] > .rpSeta svg { rotate: 180deg; }
 
 /* Iniciais, ponto do nível e logos dos órgãos. */
-.gaveta .rpIni {
+:is(.gaveta, .rpPagina) .rpIni {
   display: grid;
   place-items: center;
   flex: none;
@@ -36,12 +36,12 @@
   font-weight: 700;
   letter-spacing: 0;
 }
-.gaveta .rpIni.pj { border-radius: 8px; }
-.gaveta .rpIni svg { width: 20px; height: 20px; }
-.gaveta .rpIni.maior { width: 48px; height: 48px; font-size: 18px; }
-.gaveta .rpIni.maior.pj { border-radius: 12px; }
-.gaveta .rpIni.maior svg { width: 26px; height: 26px; }
-.gaveta .rpLogo {
+:is(.gaveta, .rpPagina) .rpIni.pj { border-radius: 8px; }
+:is(.gaveta, .rpPagina) .rpIni svg { width: 20px; height: 20px; }
+:is(.gaveta, .rpPagina) .rpIni.maior { width: 48px; height: 48px; font-size: 18px; }
+:is(.gaveta, .rpPagina) .rpIni.maior.pj { border-radius: 12px; }
+:is(.gaveta, .rpPagina) .rpIni.maior svg { width: 26px; height: 26px; }
+:is(.gaveta, .rpPagina) .rpLogo {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -54,13 +54,13 @@
   color: var(--icone);
   overflow: hidden;
 }
-.gaveta .rpLogo:has(> svg) { background: var(--icone-fundo); }
-.gaveta .rpLogo img { width: 24px; height: 24px; object-fit: contain; }
-.gaveta .rpLogo svg { width: 20px; height: 20px; }
-.gaveta .rpLogo.maior { width: 56px; height: 56px; border-radius: 16px; }
-.gaveta .rpLogo.maior img { width: 42px; height: 42px; }
+:is(.gaveta, .rpPagina) .rpLogo:has(> svg) { background: var(--icone-fundo); }
+:is(.gaveta, .rpPagina) .rpLogo img { width: 24px; height: 24px; object-fit: contain; }
+:is(.gaveta, .rpPagina) .rpLogo svg { width: 20px; height: 20px; }
+:is(.gaveta, .rpPagina) .rpLogo.maior { width: 56px; height: 56px; border-radius: 16px; }
+:is(.gaveta, .rpPagina) .rpLogo.maior img { width: 42px; height: 42px; }
 /* Selos e estados das fontes. */
-.gaveta .rpConta {
+:is(.gaveta, .rpPagina) .rpConta {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -71,13 +71,13 @@
   font-weight: 600;
   line-height: 1.2;
 }
-.gaveta .rpConta { color: var(--sub); background: var(--icone-fundo); }
-.gaveta .rpSelo { display: inline-flex; min-width: 0; }
-.gaveta .rpSelo:empty { display: none; }
-.gaveta .rpResposta { display: flex; }
+:is(.gaveta, .rpPagina) .rpConta { color: var(--sub); background: var(--icone-fundo); }
+:is(.gaveta, .rpPagina) .rpSelo { display: inline-flex; min-width: 0; }
+:is(.gaveta, .rpPagina) .rpSelo:empty { display: none; }
+:is(.gaveta, .rpPagina) .rpResposta { display: flex; }
 
 /* Troca de pessoa, fixa no alto da área rolável. */
-.gaveta .rpTopo {
+:is(.gaveta, .rpPagina) .rpTopo {
   position: sticky;
   top: 0;
   z-index: 2;
@@ -85,8 +85,8 @@
   background: var(--paper);
   border-bottom: 1px solid var(--edge);
 }
-.gaveta .rpTroca { display: flex; gap: 8px; margin: -4px -20px; padding: 4px 20px; overflow-x: auto; scrollbar-width: thin; }
-.gaveta .rpFicha {
+:is(.gaveta, .rpPagina) .rpTroca { display: flex; gap: 8px; margin: -4px -20px; padding: 4px 20px; overflow-x: auto; scrollbar-width: thin; }
+:is(.gaveta, .rpPagina) .rpFicha {
   flex: none;
   gap: 8px;
   min-height: 44px;
@@ -99,9 +99,9 @@
   font-weight: 600;
   white-space: nowrap;
 }
-.gaveta .rpFicha:hover { background: var(--icone-fundo); color: var(--ink); }
-.gaveta .rpFicha[aria-pressed="true"] { border-color: var(--blue); background: var(--pale); font-weight: 700; }
-.gaveta .rpVerLote {
+:is(.gaveta, .rpPagina) .rpFicha:hover { background: var(--icone-fundo); color: var(--ink); }
+:is(.gaveta, .rpPagina) .rpFicha[aria-pressed="true"] { border-color: var(--blue); background: var(--pale); font-weight: 700; }
+:is(.gaveta, .rpPagina) .rpVerLote {
   display: inline-grid;
   place-items: center;
   flex: none;
@@ -112,40 +112,40 @@
   color: var(--blue);
   background: var(--paper);
 }
-.gaveta .rpVerLote svg { width: 19px; height: 19px; }
-.gaveta .rpVoltarLote { display: inline-flex; gap: 8px; }
-.gaveta .rpContador { display: grid; place-items: center; min-width: 19px; height: 21px; }
-.gaveta .rpContador svg { width: 16px; height: 16px; }
-.gaveta .rpOpcao { justify-content: flex-start; gap: 10px; width: 100%; color: var(--ink); text-align: left; }
-.gaveta .rpOpcao:hover { background: var(--icone-fundo); color: var(--ink); }
-.gaveta .rpTopo:has(.rpListaPessoas) { position: static; border: 0; }
-.gaveta .rpListaPessoas { display: grid; gap: 12px; }
-.gaveta .rpSinais { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
-.gaveta .rpSinais > span { display: grid; place-items: center; width: 25px; height: 25px; border-radius: 8px; background: var(--icone-fundo); }
-.gaveta .rpSinais > span:not([data-tom]) { color: var(--icone); opacity: .5; }
-.gaveta .rpSinais svg { width: 16px; height: 16px; }
-.gaveta .rpBusca::placeholder { color: var(--sub); }
-.gaveta .rpListaPessoas ul { overflow: hidden; border: 1px solid var(--edge); border-radius: 12px; }
-.gaveta .rpListaPessoas li + li { border-top: 1px solid var(--edge); }
-.gaveta .rpOpcao { min-height: 52px; padding: 6px 12px 6px 8px; border: 0; border-radius: 0; }
-.gaveta .rpOpcao .rpTexto b { font-size: 14px; font-weight: 600; }
+:is(.gaveta, .rpPagina) .rpVerLote svg { width: 19px; height: 19px; }
+:is(.gaveta, .rpPagina) .rpVoltarLote { display: inline-flex; gap: 8px; }
+:is(.gaveta, .rpPagina) .rpContador { display: grid; place-items: center; min-width: 19px; height: 21px; }
+:is(.gaveta, .rpPagina) .rpContador svg { width: 16px; height: 16px; }
+:is(.gaveta, .rpPagina) .rpOpcao { justify-content: flex-start; gap: 10px; width: 100%; color: var(--ink); text-align: left; }
+:is(.gaveta, .rpPagina) .rpOpcao:hover { background: var(--icone-fundo); color: var(--ink); }
+:is(.gaveta, .rpPagina) .rpTopo:has(.rpListaPessoas) { position: static; border: 0; }
+:is(.gaveta, .rpPagina) .rpListaPessoas { display: grid; gap: 12px; }
+:is(.gaveta, .rpPagina) .rpSinais { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+:is(.gaveta, .rpPagina) .rpSinais > span { display: grid; place-items: center; width: 25px; height: 25px; border-radius: 8px; background: var(--icone-fundo); }
+:is(.gaveta, .rpPagina) .rpSinais > span:not([data-tom]) { color: var(--icone); opacity: .5; }
+:is(.gaveta, .rpPagina) .rpSinais svg { width: 16px; height: 16px; }
+:is(.gaveta, .rpPagina) .rpBusca::placeholder { color: var(--sub); }
+:is(.gaveta, .rpPagina) .rpListaPessoas ul { overflow: hidden; border: 1px solid var(--edge); border-radius: 12px; }
+:is(.gaveta, .rpPagina) .rpListaPessoas li + li { border-top: 1px solid var(--edge); }
+:is(.gaveta, .rpPagina) .rpOpcao { min-height: 52px; padding: 6px 12px 6px 8px; border: 0; border-radius: 0; }
+:is(.gaveta, .rpPagina) .rpOpcao .rpTexto b { font-size: 14px; font-weight: 600; }
 
 /* Pessoa: quem é e uma linha por categoria. A linha é a peça comum .odCat (estudio-base.css). */
-.gaveta .passo.rpPessoa { gap: 18px; padding: 18px 20px 24px; }
-.gaveta .rpCabecalho { display: flex; align-items: center; gap: 12px; }
-.gaveta .rpCabecalho > div { min-width: 0; }
-.gaveta .rpPessoa .rpCabecalho h3 { font-size: 18px; font-weight: 700; line-height: 1.25; }
-.gaveta .rpDoc { font-variant-numeric: tabular-nums; }
-.gaveta .rpCategorias { --cat-vao: 10px; --cat-raio: 14px; --cat-altura: 72px; --cat-margem: 14px; }
-.gaveta .rpCatIcone { display: contents; }
-:is(#pfV4, .gaveta) .rpCategorias .odCat[data-aberta] { border-color: var(--blue); }
-:is(#pfV4, .gaveta) .rpCategorias .odCatNome { font-size: 16px; font-weight: 600; letter-spacing: 0; }
-:is(#pfV4, .gaveta) .rpCategorias .odCatValor { min-width: 0; }
-.gaveta .rpEspera { display: block; width: 104px; height: 17px; }
-.gaveta .rpDentro { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 10px 14px; border-top: 1px solid var(--edge); }
-.gaveta .rpCompleto { padding: 4px 0; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.gaveta .rpLista li + li { border-top: 1px solid var(--edge); }
-.gaveta .rpItem, .gaveta .rpFonte {
+:is(.gaveta, .rpPagina) .passo.rpPessoa { gap: 18px; padding: 18px 20px 24px; }
+:is(.gaveta, .rpPagina) .rpCabecalho { display: flex; align-items: center; gap: 12px; }
+:is(.gaveta, .rpPagina) .rpCabecalho > div { min-width: 0; }
+:is(.gaveta, .rpPagina) .rpPessoa .rpCabecalho h3 { font-size: 18px; font-weight: 700; line-height: 1.25; }
+:is(.gaveta, .rpPagina) .rpDoc { font-variant-numeric: tabular-nums; }
+:is(.gaveta, .rpPagina) .rpCategorias { --cat-vao: 10px; --cat-raio: 14px; --cat-altura: 72px; --cat-margem: 14px; }
+:is(.gaveta, .rpPagina) .rpCatIcone { display: contents; }
+:is(#pfV4, .gaveta, .rpPagina) .rpCategorias .odCat[data-aberta] { border-color: var(--blue); }
+:is(#pfV4, .gaveta, .rpPagina) .rpCategorias .odCatNome { font-size: 16px; font-weight: 600; letter-spacing: 0; }
+:is(#pfV4, .gaveta, .rpPagina) .rpCategorias .odCatValor { min-width: 0; }
+:is(.gaveta, .rpPagina) .rpEspera { display: block; width: 104px; height: 17px; }
+:is(.gaveta, .rpPagina) .rpDentro { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 10px 14px; border-top: 1px solid var(--edge); }
+:is(.gaveta, .rpPagina) .rpCompleto { padding: 4px 0; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+:is(.gaveta, .rpPagina) .rpLista li + li { border-top: 1px solid var(--edge); }
+:is(.gaveta, .rpPagina) .rpItem, :is(.gaveta, .rpPagina) .rpFonte {
   display: flex;
   align-items: center;
   justify-content: flex-start;
@@ -162,50 +162,50 @@
   font-weight: 400;
   text-align: left;
 }
-.gaveta .rpItem:disabled { opacity: 1; cursor: default; }
-.gaveta :is(.rpItem, .rpFonte):hover:enabled { background: var(--icone-fundo); color: var(--ink); }
-.gaveta .rpItem .rpTexto b, .gaveta .rpFonte .rpTexto b { font-size: 16px; font-weight: 600; }
-.gaveta :is(.rpItem, .rpFonte) .rpSelo { flex: none; max-width: 45%; }
-.gaveta .rpMaisItens { padding: 12px 0; border-top: 1px solid var(--edge); color: var(--sub); font-size: 16px; font-weight: 600; }
-.gaveta .rpTodos { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; border: 0; border-radius: 12px; background: none; color: var(--blue); font-size: 16px; font-weight: 600; }
-.gaveta .rpTodos:hover { background: var(--pale); color: var(--blue); }
-.gaveta .rpTodos svg { display: block; width: 18px; height: 18px; }
-.gaveta .rpProximo, .gaveta .rpProximoConteudo { display: contents; }
-.gaveta .rpProximo .proximoPasso { margin-block: 6px; }
-.gaveta .rp .proximoPasso > button { min-height: 44px; }
-.gaveta .rpPe { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 20px; color: var(--sub); font-size: 14px; text-align: center; }
-.gaveta .rpPe > span { display: grid; flex: none; }
-.gaveta .rpPe svg { width: 20px; height: 20px; }
-.gaveta .rpPe[data-situacao=ok] svg { color: var(--ok); }
-.gaveta .rpPe[data-situacao=falta] { color: var(--atencao); }
+:is(.gaveta, .rpPagina) .rpItem:disabled { opacity: 1; cursor: default; }
+:is(.gaveta, .rpPagina) :is(.rpItem, .rpFonte):hover:enabled { background: var(--icone-fundo); color: var(--ink); }
+:is(.gaveta, .rpPagina) .rpItem .rpTexto b, :is(.gaveta, .rpPagina) .rpFonte .rpTexto b { font-size: 16px; font-weight: 600; }
+:is(.gaveta, .rpPagina) :is(.rpItem, .rpFonte) .rpSelo { flex: none; max-width: 45%; }
+:is(.gaveta, .rpPagina) .rpMaisItens { padding: 12px 0; border-top: 1px solid var(--edge); color: var(--sub); font-size: 16px; font-weight: 600; }
+:is(.gaveta, .rpPagina) .rpTodos { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; border: 0; border-radius: 12px; background: none; color: var(--blue); font-size: 16px; font-weight: 600; }
+:is(.gaveta, .rpPagina) .rpTodos:hover { background: var(--pale); color: var(--blue); }
+:is(.gaveta, .rpPagina) .rpTodos svg { display: block; width: 18px; height: 18px; }
+:is(.gaveta, .rpPagina) .rpProximo, :is(.gaveta, .rpPagina) .rpProximoConteudo { display: contents; }
+:is(.gaveta, .rpPagina) .rpProximo .proximoPasso { margin-block: 6px; }
+:is(.gaveta, .rpPagina) .rp .proximoPasso > button { min-height: 44px; }
+:is(.gaveta, .rpPagina) .rpPe { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 20px; color: var(--sub); font-size: 14px; text-align: center; }
+:is(.gaveta, .rpPagina) .rpPe > span { display: grid; flex: none; }
+:is(.gaveta, .rpPagina) .rpPe svg { width: 20px; height: 20px; }
+:is(.gaveta, .rpPagina) .rpPe[data-situacao=ok] svg { color: var(--ok); }
+:is(.gaveta, .rpPagina) .rpPe[data-situacao=falta] { color: var(--atencao); }
 
 /* Todos os itens de uma categoria, com busca e filtros. Toda linha tem a mesma altura. */
-.gaveta .rpTodosItens { gap: 12px; }
-.gaveta .rpListaTopo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
-.gaveta .rpTodosItens .rpItem { height: 84px; }
-.gaveta .rpTodosItens .rpTexto > * { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.gaveta .rpTodosItens .rpTexto > .apoio { -webkit-line-clamp: 1; }
+:is(.gaveta, .rpPagina) .rpTodosItens { gap: 12px; }
+:is(.gaveta, .rpPagina) .rpListaTopo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+:is(.gaveta, .rpPagina) .rpTodosItens .rpItem { height: 84px; }
+:is(.gaveta, .rpPagina) .rpTodosItens .rpTexto > * { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+:is(.gaveta, .rpPagina) .rpTodosItens .rpTexto > .apoio { -webkit-line-clamp: 1; }
 
 /* Folha da fonte. */
-.gaveta .rpFolha { gap: 16px; }
-.gaveta .rpRetorno { align-self: start; min-height: 44px; gap: 6px; color: var(--blue); border: 0; }
-.gaveta .rpRetorno svg { width: 18px; height: 18px; }
-.gaveta .rpFolhaTopo { display: flex; align-items: center; gap: 12px; }
-.gaveta .rpFolhaTopo .rpTexto { gap: 6px; }
-.gaveta .rpFolhaTopo .rpResposta { justify-content: flex-start; max-width: none; text-align: left; }
-.gaveta .rpCampos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-.gaveta .rpCampos dt { display: flex; align-items: center; gap: 6px; color: var(--sub); font-size: 14px; }
-.gaveta .rpCampos dt svg { width: 16px; height: 16px; color: var(--icone); }
-.gaveta .rpCampos dd { margin-top: 2px; font-size: 16px; font-weight: 600; }
-.gaveta .rpItens h4 { font-size: 16px; font-weight: 700; }
-.gaveta .rpItens li { padding: 10px 0; border-bottom: 1px solid var(--edge); font-size: 14px; line-height: 1.4; }
-.gaveta .rpItens li:last-child { border-bottom: 0; }
+:is(.gaveta, .rpPagina) .rpFolha { gap: 16px; }
+:is(.gaveta, .rpPagina) .rpRetorno { align-self: start; min-height: 44px; gap: 6px; color: var(--blue); border: 0; }
+:is(.gaveta, .rpPagina) .rpRetorno svg { width: 18px; height: 18px; }
+:is(.gaveta, .rpPagina) .rpFolhaTopo { display: flex; align-items: center; gap: 12px; }
+:is(.gaveta, .rpPagina) .rpFolhaTopo .rpTexto { gap: 6px; }
+:is(.gaveta, .rpPagina) .rpFolhaTopo .rpResposta { justify-content: flex-start; max-width: none; text-align: left; }
+:is(.gaveta, .rpPagina) .rpCampos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+:is(.gaveta, .rpPagina) .rpCampos dt { display: flex; align-items: center; gap: 6px; color: var(--sub); font-size: 14px; }
+:is(.gaveta, .rpPagina) .rpCampos dt svg { width: 16px; height: 16px; color: var(--icone); }
+:is(.gaveta, .rpPagina) .rpCampos dd { margin-top: 2px; font-size: 16px; font-weight: 600; }
+:is(.gaveta, .rpPagina) .rpItens h4 { font-size: 16px; font-weight: 700; }
+:is(.gaveta, .rpPagina) .rpItens li { padding: 10px 0; border-bottom: 1px solid var(--edge); font-size: 14px; line-height: 1.4; }
+:is(.gaveta, .rpPagina) .rpItens li:last-child { border-bottom: 0; }
 
 /* Rodapé fixo: ações da pessoa e menu. */
-.gaveta .rpRodape, .gaveta .rpAcoesFolha { display: flex; flex-direction: column; gap: 10px; }
-.gaveta .rpBotoes, .gaveta .rpAcoesFolha { display: flex; flex-direction: row; gap: 8px; }
-.gaveta :is(.rpBotoes, .rpAcoesFolha) .grande { flex: 1; width: auto; min-width: 0; padding: 0 10px; justify-content: center; }
-.gaveta .rpMais {
+:is(.gaveta, .rpPagina) .rpRodape, :is(.gaveta, .rpPagina) .rpAcoesFolha { display: flex; flex-direction: column; gap: 10px; }
+:is(.gaveta, .rpPagina) .rpBotoes, :is(.gaveta, .rpPagina) .rpAcoesFolha { display: flex; flex-direction: row; gap: 8px; }
+:is(.gaveta, .rpPagina) :is(.rpBotoes, .rpAcoesFolha) .grande { flex: 1; width: auto; min-width: 0; padding: 0 10px; justify-content: center; }
+:is(.gaveta, .rpPagina) .rpMais {
   flex: none;
   width: auto;
   min-height: 52px;
@@ -215,10 +215,10 @@
   border-radius: 12px;
   color: var(--blue);
 }
-.gaveta .rpMais[aria-expanded="true"] { border-color: var(--blue); background: var(--pale); }
-.gaveta .rpMais svg { width: 17px; height: 17px; stroke-width: 3.2; }
-.gaveta .rpMenu { display: flex; flex-direction: column; border: 1px solid var(--edge); border-radius: 12px; overflow: hidden; }
-.gaveta .rpMenu :is(a, button) {
+:is(.gaveta, .rpPagina) .rpMais[aria-expanded="true"] { border-color: var(--blue); background: var(--pale); }
+:is(.gaveta, .rpPagina) .rpMais svg { width: 17px; height: 17px; stroke-width: 3.2; }
+:is(.gaveta, .rpPagina) .rpMenu { display: flex; flex-direction: column; border: 1px solid var(--edge); border-radius: 12px; overflow: hidden; }
+:is(.gaveta, .rpPagina) .rpMenu :is(a, button) {
   justify-content: flex-start;
   gap: 10px;
   min-height: 48px;
@@ -228,32 +228,32 @@
   font-size: 16px;
   font-weight: 600;
 }
-.gaveta .rpMenu > * + * { border-top: 1px solid var(--edge); }
-.gaveta .rpMenu svg { width: 20px; height: 20px; }
-.gaveta .rpMenu button { background: var(--paper); border: 0; }
-.gaveta .rpMenu :is(button, a):hover { background: var(--icone-fundo); }
-.gaveta .rp :is(button, a, input):focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+:is(.gaveta, .rpPagina) .rpMenu > * + * { border-top: 1px solid var(--edge); }
+:is(.gaveta, .rpPagina) .rpMenu svg { width: 20px; height: 20px; }
+:is(.gaveta, .rpPagina) .rpMenu button { background: var(--paper); border: 0; }
+:is(.gaveta, .rpPagina) .rpMenu :is(button, a):hover { background: var(--icone-fundo); }
+:is(.gaveta, .rpPagina) .rp :is(button, a, input):focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .gaveta .rpCascata { animation: rp-entra .4s var(--entra) var(--rp-atraso, 0ms) both; }
-  .gaveta .rpTrocando { animation: rp-desliza .36s var(--entra) both; }
-  .gaveta .rpFolha { animation: rp-desliza .34s var(--entra) both; }
-  .gaveta .rp [data-novo] { animation: rp-chegou .9s ease-out both; }
+  :is(.gaveta, .rpPagina) .rpCascata { animation: rp-entra .4s var(--entra) var(--rp-atraso, 0ms) both; }
+  :is(.gaveta, .rpPagina) .rpTrocando { animation: rp-desliza .36s var(--entra) both; }
+  :is(.gaveta, .rpPagina) .rpFolha { animation: rp-desliza .34s var(--entra) both; }
+  :is(.gaveta, .rpPagina) .rp [data-novo] { animation: rp-chegou .9s ease-out both; }
 }
 @keyframes rp-entra { from { opacity: 0; transform: translateY(10px); } }
 @keyframes rp-desliza { from { opacity: 0; transform: translateX(36px); } }
 @keyframes rp-chegou { 0%, 40% { background-color: var(--pale); } }
 
 @media (max-width: 760px) {
-  .gaveta .rpCategorias { --cat-vao: 8px; --cat-altura: 66px; }
-  :is(#pfV4, .gaveta) .rpCategorias .odCatNome { color: var(--sub); font-size: 14px; font-weight: 500; }
+  :is(.gaveta, .rpPagina) .rpCategorias { --cat-vao: 8px; --cat-altura: 66px; }
+  :is(#pfV4, .gaveta, .rpPagina) .rpCategorias .odCatNome { color: var(--sub); font-size: 14px; font-weight: 500; }
 }
 @media (max-width: 760px) {
-  .gaveta .rpTopo { padding: 0 16px 12px; }
-  .gaveta .rpTroca { margin-inline: -16px; padding-inline: 16px; }
-  .gaveta .passo.rpPessoa { gap: 14px; padding: 14px 16px 20px; }
-  .gaveta .rpBotoes { flex-wrap: wrap; }
-  .gaveta .rpBotoes .grande {
+  :is(.gaveta, .rpPagina) .rpTopo { padding: 0 16px 12px; }
+  :is(.gaveta, .rpPagina) .rpTroca { margin-inline: -16px; padding-inline: 16px; }
+  :is(.gaveta, .rpPagina) .passo.rpPessoa { gap: 14px; padding: 14px 16px 20px; }
+  :is(.gaveta, .rpPagina) .rpBotoes { flex-wrap: wrap; }
+  :is(.gaveta, .rpPagina) .rpBotoes .grande {
     flex: 1 0 auto;
     min-height: 44px;
     padding-inline: 8px;
@@ -261,14 +261,76 @@
     font-size: 14px;
     white-space: nowrap;
   }
-  .gaveta .rpMais { min-width: 44px; min-height: 44px; padding-inline: 8px; }
-  .gaveta .rpOpcao .rpConta { max-width: 25%; overflow-wrap: anywhere; }
-  .gaveta .rpCampos { grid-template-columns: minmax(0, 1fr); }
-  .gaveta .rpAcoesFolha { flex-direction: column; }
-  .gaveta .rpAcoesFolha .grande { flex: none; width: 100%; }
+  :is(.gaveta, .rpPagina) .rpMais { min-width: 44px; min-height: 44px; padding-inline: 8px; }
+  :is(.gaveta, .rpPagina) .rpOpcao .rpConta { max-width: 25%; overflow-wrap: anywhere; }
+  :is(.gaveta, .rpPagina) .rpCampos { grid-template-columns: minmax(0, 1fr); }
+  :is(.gaveta, .rpPagina) .rpAcoesFolha { flex-direction: column; }
+  :is(.gaveta, .rpPagina) .rpAcoesFolha .grande { flex: none; width: 100%; }
 }
 @media (max-width: 380px) {
   /* Sem largura para o selo ao lado do nome da fonte: ele desce. */
-  .gaveta .rpFonte { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 6px 12px; }
-  .gaveta .rpFonte .rpSelo { grid-column: 2; justify-self: start; max-width: none; }
+  :is(.gaveta, .rpPagina) .rpFonte { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 6px 12px; }
+  :is(.gaveta, .rpPagina) .rpFonte .rpSelo { grid-column: 2; justify-self: start; max-width: none; }
 }
+
+/* O resultado em página própria (#resultado/{id}). As mesmas peças da gaveta, com mais espaço. */
+#content:has(> .rpPagina) { display: flex; flex-direction: column; background: var(--bg); }
+.rpPagina { flex: 1 0 auto; display: flex; flex-direction: column; }
+.rpPagina [hidden] { display: none !important; }
+.rpPagina .rpPainelTopo, .gaveta .rpPainelTopo { display: none; }
+.rpPagina .apoio { display: block; color: var(--sub); font-size: 14px; }
+.rpPagina > .rp { flex: 1; display: flex; flex-direction: column; }
+.rpPagina .rpPaginaTopo { padding: 20px 16px 14px; }
+.rpPagina .rpPaginaTopo h2 { margin: 0; font-size: 22px; font-weight: 700; line-height: 1.2; }
+.rpPagina .rpTopo { border: 0; background: var(--bg); }
+.rpPagina .passo { display: flex; flex-direction: column; flex: 1; }
+.rpPagina .rpPaginaPe { position: sticky; bottom: 0; z-index: 3; margin-top: auto; padding: 12px 16px max(12px, env(safe-area-inset-bottom)); border-top: 1px solid var(--edge); background: var(--paper); }
+.rpPagina .odVazio { margin: auto; }
+@media (min-width: 761px) {
+  .rpPagina .rpPaginaTopo { padding: 24px 32px 14px; }
+  .rpPagina .rpPaginaTopo h2 { font-size: 28px; }
+  .rpPagina .rpTopo { padding-inline: 32px; }
+  .rpPagina .rpTroca { margin-inline: -32px; padding-inline: 32px; }
+  .rpPagina .rpListaPessoas { max-width: 760px; }
+  .rpPagina .passo.rpPessoa, .rpPagina .passo.esCategorias { padding: 10px 32px 24px; }
+  .rpPagina .rpPaginaPe { padding-inline: 32px; }
+}
+@media (min-width: 1001px) {
+  /* Categorias à esquerda, a escolhida ao lado. A lista fica parada e só o painel rola. */
+  .rpPagina > .rp { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto minmax(0, 1fr); }
+  .rpPagina .rp > * { grid-column: 1 / -1; }
+  .rpPagina .rp > .rpPessoa { grid-row: 3; }
+  .rpPagina .rp > .rpPaginaPe { position: relative; grid-row: 3; grid-column: 2; align-self: start; margin: 0; padding: 12px 32px 0 0; border: 0; background: none; }
+  .rpPagina .rpPessoa .rpCabecalho { min-height: 52px; padding-right: 460px; }
+  .rpPagina .rpPessoa .rpCabecalho h3 { font-size: 22px; }
+  .rpPagina .rpBotoes .grande { flex: none; min-height: 48px; padding-inline: 16px; }
+  .rpPagina .rpMais { min-height: 48px; padding-inline: 14px; background: var(--paper); }
+  .rpPagina .rpMenu { position: absolute; top: calc(100% + 6px); right: 32px; min-width: 280px; background: var(--paper); box-shadow: var(--shadow); }
+  :is(#pfV4, .rpPagina) .rpCategorias { --painel: 420px; position: relative; display: block; flex: 1; min-height: 440px; }
+  :is(#pfV4, .rpPagina) .rpCategorias .odCat:is(.odCat, [data-aberta]) { width: 400px; border-color: var(--edge); border-radius: 0; }
+  :is(#pfV4, .rpPagina) .rpCategorias .odCat + .odCat { border-top: 0; }
+  :is(#pfV4, .rpPagina) .rpCategorias .odCat:first-child { border-radius: 16px 16px 0 0; }
+  :is(#pfV4, .rpPagina) .rpCategorias .odCat:last-child { border-radius: 0 0 16px 16px; }
+  :is(#pfV4, .rpPagina) .rpCategorias .odCat:only-child { border-radius: 16px; }
+  :is(#pfV4, .rpPagina) .rpCategorias .odCatAbre { min-height: 56px; padding-block: 6px; }
+  :is(#pfV4, .rpPagina) .rpCategorias .odCatAbre > svg { display: none; }
+  .rpPagina [data-aberta] .odCatAbre .odSelo[data-estado=achou] { background: var(--paper); }
+  :is(#pfV4, .rpPagina) .rpCategorias .odCatCorpo { display: none; }
+  :is(#pfV4, .rpPagina) .rpCategorias [data-aberta] .odCatCorpo {
+    position: absolute; top: 0; left: var(--painel); right: 0; display: block; max-height: 100%;
+    overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--edge); border-radius: 16px; background: var(--paper);
+  }
+  :is(#pfV4, .rpPagina) .rpCategorias .odCatCorpo > div { overflow: visible; }
+  .rpPagina .rpPainelTopo {
+    position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 14px; min-height: 72px; padding: 8px 20px;
+    border-bottom: 1px solid var(--edge); background: var(--paper);
+  }
+  .rpPagina .rpPainelTopo b { flex: 1; font-size: 20px; font-weight: 700; }
+  .rpPagina .rpDentro { padding: 12px 20px 20px; border: 0; }
+  .rpPagina .rpProximo .proximoPasso { order: -1; }
+  .rpPagina .rpPe { justify-content: flex-start; }
+}
+@media (min-width: 1001px) and (prefers-reduced-motion: no-preference) {
+  .rpPagina .rpCascata { animation-name: rp-acende; }
+}
+@keyframes rp-acende { from { opacity: 0; } }

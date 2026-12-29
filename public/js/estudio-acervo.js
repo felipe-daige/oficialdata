@@ -1275,5 +1275,6 @@ window.estudioAcervo = function ({
         show, leave, catalogHeader, consultarPessoa: consultas.consultarPessoa,
         ofertasQuadro: consultas.familias.ofertasQuadro, observarLotes: consultas.observarLotes,
         proximoPasso: consultas.proximoPasso, verConsulta: consultas.verConsulta,
+        paginaResultado: consultas.paginaResultado, sairDaPagina: consultas.sairDaPagina,
     };
 };

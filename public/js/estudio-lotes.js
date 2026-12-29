@@ -1351,5 +1351,5 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
       iniciar({ ...contexto, id, inicio: Date.now() }, mostrar, r.redirect_url);
     } catch { location.assign(r.redirect_url); }
   }
-  return { acompanhar, verResultado, verConsulta, observarLotes };
+  return { acompanhar, verResultado, verConsulta, paginaResultado: resultado.pagina, sairDaPagina: resultado.sairDaPagina, observarLotes };
 };

@@ -271,6 +271,8 @@ async function testar(width, tema) {
             return downloads.ficha++ ? route.fulfill({ status: 429, json: { message: "Too Many Attempts." } }) : pdf("ficha-pessoa-39053344705.pdf");
         const ficha = pathname.match(/^\/app\/investigacao\/estudio\/ficha\/(\d+)$/);
         if (ficha && fichas[ficha[1]]) return json(fichas[ficha[1]]);
+        // Na página, o próximo passo é o de verdade. Sem estas amostras ele não sugere nada.
+        if (/\/(catalogo\/\d+|consultas\/alvos)$/.test(pathname)) return route.fulfill({ status: 404, json: { message: "Sem amostra" } });
         erros.push("Rota inesperada " + pathname);
         return route.abort();
     });
@@ -302,11 +304,118 @@ async function testar(width, tema) {
         if (celular) assert.deepEqual(medidas.pequenos, [], etapa + ": alvos menores que 44 px");
         assert.deepEqual(medidas.letras, [], etapa + ": texto abaixo de 14 px");
     };
+    // O mesmo resultado em página própria (#resultado/{id}).
+    async function emPagina() {
+        const pg = p.locator(".rpPagina");
+        const ir = async (id, hash = "#resultado/" + id) => {
+            await p.evaluate(h => { location.hash = h; }, hash);
+            await pg.locator(".rpPaginaTopo h2", { hasText: lotes[id].lote.manchete }).waitFor();
+        };
+        const pronta = () => p.waitForFunction(() => document.querySelector(".rpPagina .rpPessoa") && !document.querySelector(".rpPagina .rpEspera"));
+        const abertas = () => pg.locator(".odCat[data-aberta]").evaluateAll(l => l.map(x => x.dataset.categoria));
+        const abrirCategoria = chave => pg.locator(`.odCat[data-categoria="${chave}"] .odCatAbre`).click();
+        const conferir = async etapa => {
+            assert.doesNotMatch(await pg.innerText(), /undefined|null|NaN|\[object Object\]/u, etapa);
+            assert.deepEqual(await separadoresVisiveis(p, etapa), []);
+            const m = await p.evaluate(celular => {
+                const tela = document.querySelector("#content"), vistos = [...tela.querySelectorAll("*")].filter(el => el.checkVisibility());
+                return { excesso: tela.scrollWidth - tela.clientWidth,
+                    letras: vistos.filter(el => [...el.childNodes].some(n => n.nodeType === 3 && n.data.trim()) &&
+                        parseFloat(getComputedStyle(el).fontSize) < 14).map(el => el.textContent.trim().slice(0, 40)),
+                    pequenos: celular ? vistos.filter(el => el.matches("button, a, input")).map(el => [el.textContent.trim(), el.getBoundingClientRect()])
+                        .filter(([, r]) => r.width < 44 || r.height < 44).map(([t, r]) => t + " " + r.width + "x" + r.height) : [] };
+            }, celular);
+            assert.ok(m.excesso <= 1, etapa + " rola na horizontal");
+            assert.deepEqual(m.letras, [], etapa + ": texto abaixo de 14 px");
+            assert.deepEqual(m.pequenos, [], etapa + ": alvos menores que 44 px");
+        };
+
+        await ir(1284);
+        await pronta();
+        assert.equal(await p.locator('#routes a[aria-current="page"]').getAttribute("href"), "#consultas");
+        assert.equal(await p.locator("#studioHeading h1").innerText(), "Resultado");
+        assert.equal(await pg.locator(".rpFicha").count(), 3);
+        assert.equal(await g.count(), 0, "A página não abre a gaveta");
+        // No computador, abre na primeira categoria que pede atenção. No celular, tudo fechado.
+        assert.deepEqual(await abertas(), celular ? [] : ["dividas"]);
+        await conferir("página");
+        await fotografar("pagina");
+        if (!celular) {
+            const alturas = await pg.locator(".odCat").evaluateAll(l => l.map(x => Math.round(x.getBoundingClientRect().height)));
+            assert.ok(alturas.every(h => h <= 60), "Linhas da lista com a mesma altura: " + alturas);
+        }
+        await abrirCategoria("certidoes");
+        assert.deepEqual(await abertas(), ["certidoes"]);
+        if (!celular) {
+            await abrirCategoria("certidoes");
+            assert.deepEqual(await abertas(), ["certidoes"], "Há sempre uma categoria aberta ao lado");
+        }
+        // A fonte abre na gaveta, e fechar devolve a página como estava.
+        await pg.locator('.odCat[data-aberta] .rpFonte').first().click();
+        await g.locator(".rpFolha").waitFor();
+        assert.match(await p.evaluate(() => location.hash), /^#consulta\/1284\//);
+        await pg.evaluate(el => { el.dataset.fundo = "mantido"; });
+        await g.locator('[data-a="back"]').click();
+        await p.waitForFunction(() => location.hash === "#resultado/1284" && !document.querySelector("dialog.gaveta[open]"));
+        await p.waitForTimeout(100);
+        assert.equal(await pg.getAttribute("data-fundo"), "mantido", "Fechar a fonte não remonta a página");
+        assert.deepEqual(await abertas(), ["certidoes"]);
+        // Trocar de pessoa.
+        await pg.locator(".rpFicha").nth(2).click();
+        await pronta();
+        assert.equal(await pg.locator(".rpCabecalho h3").innerText(), "Rafael Ribeiro Lima");
+        // Muitas fontes: a lista de categorias não cresce, e a categoria ganha busca e filtros.
+        await ir(1340);
+        await pronta();
+        const cheias = await pg.locator(".odCat").evaluateAll(l => l.map(x => [x.dataset.categoria, x.querySelectorAll(".rpFonte").length, !!x.querySelector(".rpBusca")]));
+        assert.ok(cheias.length <= 10 && cheias.every(([, n, busca]) => busca === (n >= (celular ? 6 : 7)) || n === 6), JSON.stringify(cheias));
+        const [chave] = cheias.find(([, , busca]) => busca);
+        await abrirCategoria(chave);
+        const aberta = pg.locator(`.odCat[data-categoria="${chave}"]`);
+        await conferir("página cheia");
+        await fotografar("pagina-cheia");
+        if (!celular) {
+            const [lista, painel, tela] = await aberta.evaluate(x => [x.parentElement.getBoundingClientRect().bottom,
+                x.querySelector(".odCatCorpo").getBoundingClientRect().bottom, document.querySelector("#content").getBoundingClientRect().bottom]);
+            assert.ok(painel <= lista + 1 && painel <= tela + 1, "O painel rola por dentro e não passa da tela");
+        }
+        await aberta.locator(".rpBusca").fill("zzz");
+        await aberta.getByText("Nenhuma fonte com essa busca.").waitFor();
+        await aberta.locator(".rpBusca").fill("");
+        const filtro = aberta.locator(".odPilula").nth(1);
+        if (await filtro.count()) {
+            const n = Number((await filtro.locator(".num").innerText()).replace(/\D/g, ""));
+            await filtro.click();
+            assert.equal(await aberta.locator(".rpFonte").count(), n);
+        }
+        // Muitas pessoas começam pela lista.
+        await ir(1300);
+        assert.equal(await pg.locator(".rpOpcao").count(), 18);
+        await conferir("página com muitas pessoas");
+        await fotografar("pagina-pessoas");
+        await pg.locator(".rpOpcao").first().click();
+        await pronta();
+        // Consulta inexistente.
+        await p.evaluate(() => { location.hash = "#resultado/999"; });
+        await pg.getByText("Não Foi Possível Carregar").waitFor();
+        // Da gaveta, Abrir em Tela Cheia leva à página na mesma pessoa.
+        await p.evaluate(() => { location.hash = "#consulta/1284"; });
+        await g.locator(".rpFicha").nth(1).click();
+        await g.locator(".rpMais").click();
+        await g.getByRole("link", { name: "Abrir em Tela Cheia" }).click();
+        await pg.locator(".rpCabecalho h3", { hasText: "Ribeiro Lima" }).waitFor();
+        assert.match(await p.evaluate(() => location.hash), /^#resultado\/1284\/p:/);
+        await p.waitForFunction(() => !document.querySelector("dialog.gaveta[open]"));
+        await p.evaluate(() => { location.hash = "#inicio"; });
+        await p.locator(".goals").waitFor();
+        console.log("Resultado em página própria", nome, "OK");
+    }
     try {
         await p.goto("http://localhost" + base + "#inicio", { waitUntil: "domcontentloaded", timeout: 90000 });
         await p.locator(".goals").waitFor();
         if (tema === "escuro") await p.click("#theme");
         assert.equal(await p.locator("body.dark").count(), Number(tema === "escuro"));
+        await emPagina();
         await p.evaluate(() => {
             const icone = chave => {
                 const t = document.createElement("template");
