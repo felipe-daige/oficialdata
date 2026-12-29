@@ -288,7 +288,8 @@ async function testar(width, tema) {
         const texto = await g.innerText();
         assert.doesNotMatch(texto, /undefined|null|NaN|\[object Object\]/u, etapa);
         await g.evaluate(d => Promise.allSettled(d.getAnimations({ subtree: true })
-            .filter(a => Number.isFinite(a.effect.getComputedTiming().endTime)).map(a => a.finished)));
+            // Animação de um menu já fechado fica parada e nunca termina.
+            .filter(a => Number.isFinite(a.effect.getComputedTiming().endTime) && a.effect.target.checkVisibility()).map(a => a.finished)));
         const medidas = await g.evaluate(d => {
             const corpo = d.querySelector(".corpo");
             const pequenos = [...d.querySelectorAll(":is(.corpo, .pe) :is(button, a, input, [role=button])")]
@@ -727,6 +728,7 @@ async function testar(width, tema) {
         assert.equal(await g.locator(".odAcoesLista").getByRole("link", { name: "Gerar PDF da Ficha" }).count(), 0);
         assert.equal(await g.locator(".rpBotoes button:disabled").innerText(), "0 Comprovantes");
         await p.keyboard.press("Escape");
+        await g.locator(".odAcoesLista").waitFor({ state: "hidden" });
         await conferirTela("placa " + nome);
         await fotografar("placa");
         await g.locator(".rpFonte").click();
