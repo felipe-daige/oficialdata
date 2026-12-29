@@ -44,11 +44,14 @@ export async function pedir(caminho, dados, metodo = dados ? "POST" : "GET") {
   if (resposta.status === 204) return;
   const json = await resposta.json().catch(() => null);
   if (!resposta.ok || resposta.redirected || !json || json.success === false) {
-    const erro = Error(Object.values(json?.errors || {}).flat()[0] || json?.mensagem || json?.message ||
-      json?.erro || json?.error || "Não foi possível concluir. Confira a conexão e tente novamente.");
+    const doServidor = Object.values(json?.errors || {}).flat()[0] || json?.mensagem || json?.message || json?.erro || json?.error;
+    // No limite de pedidos, só o texto genérico do framework é trocado.
+    const limite = resposta.status === 429 && (!doServidor || doServidor === "Too Many Attempts.");
+    const erro = Error(limite ? "Muitos pedidos seguidos. Espere um minuto e tente de novo." : doServidor || "Não foi possível concluir. Confira a conexão e tente novamente.");
     erro.status = resposta.status;
     erro.codigo = json?.codigo;
     erro.campos = json?.errors;
+    erro.preco = json?.preco;
     erro.fontes = json?.fontes_barradas;
     throw erro;
   }

@@ -353,6 +353,8 @@ it('carrega só os dados de exibição da equipe e dos convites vigentes', funct
 
 // A suíte de navegador mede as páginas reais do Estúdio com uma conta fictícia.
 it('gera painéis de exemplo para o navegador sem executar serviços', function () {
+    // A prévia de Relatórios testada aqui é a da página antiga; a do Conhecer está em estudio-relatorios.mjs.
+    config()->set('relatorios.conhecer.liberado_para', 'ninguem');
     $this->admin->forceFill(['name' => 'Marina', 'sobrenome' => 'Prado', 'email' => 'marina@example.org'])->saveQuietly();
     $this->get('/app/perfil/equipe?estudio=1')->assertOk();
     $conta = app(\App\Support\AccountContext::class)->account();

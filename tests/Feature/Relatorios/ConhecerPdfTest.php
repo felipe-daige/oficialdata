@@ -383,3 +383,18 @@ it('o relatório do R1 continua no molde dele', function () {
 
     expect($vistas)->toContain('reports.relatorio.essencial')->not->toContain('reports.relatorio.conhecer')->and($pedido->refresh()->achados)->not->toHaveKey('resposta');
 });
+
+it('empresa indireta sem caminho conhecido não ganha linha até a consultada', function () {
+    $ligacoes = function (array $extra) {
+        $pedido = crePedido();
+        $cadeia = $pedido->composicao['cadeia'];
+        $cadeia['empresas'] = [['cnpj' => '11222333000181', 'nome' => 'BETA HOLDING LTDA', 'nivel' => 1, 'situacao' => 'ATIVA'], ['cnpj' => '22333444000181', 'nome' => 'GAMA HOLDING LTDA', 'nivel' => 2, 'situacao' => 'ATIVA'] + $extra];
+        $pedido->update(['composicao' => array_replace($pedido->composicao, ['cadeia' => $cadeia])]);
+        $pdf = app(PdfConhecer::class);
+        $desenho = (new ReflectionMethod($pdf, 'cadeia'))->invoke($pdf, $pedido->fresh(), $pdf->dados($pedido->fresh()))['desenho'];
+
+        return substr_count(base64_decode(Illuminate\Support\Str::after($desenho['linhas'], 'base64,')), 'stroke-dasharray');
+    };
+
+    expect($ligacoes(['caminho' => ['ALFA COMERCIO LTDA', 'BETA HOLDING LTDA']]) - $ligacoes([]))->toBe(1);
+});

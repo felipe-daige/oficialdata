@@ -30,7 +30,7 @@ function cnjValido(numero) {
 }
 
 // O CNPJ usa o código ASCII menos 48, inclusive para as letras.
-function documentoValido(chave) {
+export function documentoValido(chave) {
     if (/^(.)\1+$/.test(chave)) return false;
     const cpf = chave.length === 11;
     for (const fim of [chave.length - 2, chave.length - 1]) {

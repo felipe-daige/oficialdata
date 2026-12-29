@@ -47,7 +47,7 @@ class CadeiaSocietaria
 
     /**
      * @param  list<array<string,mixed>>  $qsa  quadro da empresa, no formato de `CadastroFonte`
-     * @return array{pessoas: list<array{nome: string, tipo: string, mascara: ?string, qualificacao: ?string, entrada: ?string, caminho: list<string>, nivel: int}>, empresas: list<array{cnpj: string, nome: string, nivel: int, situacao: ?string}>, completa: bool, motivo: ?string, cortada: bool, consultado_em: string} `cortada`: havia mais pessoas do que as devolvidas
+     * @return array{pessoas: list<array{nome: string, tipo: string, mascara: ?string, qualificacao: ?string, entrada: ?string, caminho: list<string>, nivel: int}>, empresas: list<array{cnpj: string, nome: string, nivel: int, situacao: ?string, caminho: list<string>}>, completa: bool, motivo: ?string, cortada: bool, consultado_em: string} `cortada`: havia mais pessoas do que as devolvidas
      */
     public function montar(string $cnpj, string $razao, array $qsa): array
     {
@@ -88,7 +88,7 @@ class CadeiaSocietaria
                             continue;
                         }
                         $vistas[$chave] = true;
-                        $empresas[$chave] = ['cnpj' => $documento, 'nome' => $nome, 'nivel' => $nivel, 'situacao' => null];
+                        $empresas[$chave] = ['cnpj' => $documento, 'nome' => $nome, 'nivel' => $nivel, 'situacao' => null, 'caminho' => $quadro['caminho']];
 
                         if ($valido && $nivel === self::NIVEIS) {
                             $falhas['niveis'] = true;

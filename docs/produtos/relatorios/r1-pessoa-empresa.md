@@ -606,18 +606,19 @@ Código: `RelatorioNoHistorico`, `AgrupadorRelatorios`; testes `RelatorioAgrupad
 
 - 2026-10-11 — Contrato atualizado para compensação por bloco prometido ausente, reserva única por PDF, reconciliação local e retenção aprovada; regras compartilhadas e evidências em [Relatórios](README.md#salvaguardas-em-implementação--11102026). Sem nova chamada paga. Decisão sobre reserva provisória de R$ 1 ainda pendente.
 
-## Conhecer Empresa e Conhecer Pessoa (modelo novo, em construção)
+## Conhecer Empresa e Conhecer Pessoa (modelo novo, só admin)
 
 É um modelo dentro do R1: o pedido continua `tipo = essencial`, marcado por
 `composicao.opcoes = {modelo: conhecer, relacao, credito}`. Sem migration.
 
-- **Portão:** `relatorios.conhecer.liberado_para` (`RELATORIOS_CONHECER_LIBERADO_PARA`), `ninguem` por
-  padrão (nem admin), `admin` ou `todos`. Vale junto com o gate do R1.
+- **Portão:** `relatorios.conhecer.liberado_para` (`RELATORIOS_CONHECER_LIBERADO_PARA`), `admin` por
+  padrão desde 29/12/2026, `ninguem` ou `todos`. Vale junto com o gate do R1.
 - **Preço:** R$ 39, mais R$ 15 com crédito, com o desconto do plano e o piso de custo do R1
   (`PrecoConhecer`). Uma UF, obrigatória: a escolhida ou, na empresa, a da sede; sem nenhuma, 422 sem
   cobrar. Sem adicional; o relatório incluso do plano não cobre. Crédito exige o primeiro depósito e a fonte de score disponível: senão orçamento e pedido recusam, sem cobrar.
 - **Pôr no ar:** deploy sem relatório em andamento, reiniciar os workers logo depois e conferir os PIDs novos.
-  Abrir o portão exige a variável no `.env`, `config:cache` e novo restart dos workers. Não abrir antes dos PRs 2 e 3.
+  Mudar o portão exige a variável no `.env`, `config:cache` e novo restart dos workers. Antes de abrir a clientes: um pedido real
+  de empresa e um de pessoa, com OK do Felipe, medindo a etapa final.
 - **Pedido aberto:** procurado por documento, tipo e modelo; o Conhecer e o Essencial não se confundem.
 - **O que consulta** (`Conhecer\ComposicaoConhecer`): a identificação do R1; PGFN, CADIN, CNDT, as sanções
   nacionais e internacionais (CEIS, CNEP, improbidade, TCU, trabalho escravo, OFAC, ONU, offshore; CEPIM
@@ -671,5 +672,17 @@ Código: `RelatorioNoHistorico`, `AgrupadorRelatorios`; testes `RelatorioAgrupad
 - **Figura:** `public/images/relatorios/{empresa,pessoa}/<parte>-<tom>.png`, montada por `DesenhoConhecer` numa imagem só.
 - **Valor devolvido:** o acerto vem depois de o pedido ficar pronto; aí o mesmo arquivo é refeito para dizer quanto
   voltou. Pedido isento nunca diz que voltou.
-- **Falta:** as telas. Com o portão fechado nenhum pedido nasce.
+- **Tela** (`Conhecer\TelaConhecer`, view `investigacao/conhecer`, `estudio-conhecer-resultado.js`):
+  `GET /app/relatorios/{id}/resultado` serve a página e, em JSON, o mesmo dado para o andamento. Estados: espera,
+  data de nascimento, pronto e falhou. A espera sai da trilha e da composição; a pergunta só fica pronta com a última
+  resposta dela, e nenhum avanço é inventado. O total da
+  espera é `ResultadoConhecer::previstas()`, a mesma lista do resultado. Cada pergunta desiste em 25 s e tenta de novo.
+  Cada empresa da `cadeia` guarda o próprio `caminho`; a indireta sem ele (pedido antigo) sai à parte, sem ligação. As fatias da figura, os achados, as fontes e os sócios abrem os campos na
+  gaveta. Não há decisão registrada: a ação é "Próximos Passos" e "Baixar PDF".
+- **Comprovante:** `GET /app/relatorios/{id}/comprovante/{fonte}`, só de fonte do pedido, sem os dados de quem pediu,
+  achado pela mesma busca do PDF (`PdfConhecer::anexo`). Fonte sem arquivo diz "Sem Comprovante".
+- **Acesso:** as duas rotas respondem 404 a outra conta e a pedido de outro modelo. Não olham o portão: quem pagou abre
+  o resultado mesmo com o portão fechado, que só barra pedido novo.
+- **Totais:** lista que só achou um sócio, sem responder sobre o alvo, não conta em `totais.responderam`.
+- **Pôr a tela no ar:** as rotas novas exigem `route:cache`. Só admin pede; a página antiga segue para os demais.
 

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-25
+atualizado: 2026-12-29
 owner: Felipe
 tags: [produtos, relatorios, dossie, due-diligence, comercial]
 ---
@@ -10,6 +10,12 @@ tags: [produtos, relatorios, dossie, due-diligence, comercial]
 - [x] 23/12/2026 | [Fila do parceiro](../../plataforma/api/relatorios.md#fila-e-requisições-por-conta) nas etapas e nas retomadas dos pedidos da API. A tela mantém a fila padrão.
 
 ## Relatórios no Estúdio
+
+- [x] 29/12/2026 | Com `relatorios.conhecer.liberado_para` aberto para a conta, a página mostra Conhecer Empresa, Conhecer Pessoa, Encontrar Bens e Conhecer Imóvel, as situações, o que vem em breve e um exemplo da resposta. O pedido do Conhecer é uma gaveta de três etapas (Escolher, Conferir, Justificar) em `public/js/estudio-conhecer.js`. O orçamento devolve `fontes` e `credito` (disponível e motivo) e o pedido devolve `resultado_url` e `ja_aberto`. Com o portão em `ninguem`, padrão, a página não muda.
+
+Log 29/12/2026 | Página e gaveta do Conhecer conferidas nos dois temas, em desktop e celular. Orçamento e pedido passam a contar limites separados.
+
+Log 29/12/2026 | O pedido do Conhecer exige `preco_confirmado`: se o total final for outro, responde 422 com o preço novo e não cobra. `ja_aberto` vem sempre que o documento já tem pedido aberto, com pergunta, estado e crédito dele. O orçamento do Conhecer devolve só o que a gaveta mostra.
 
 - [x] 24/12/2026 | A prévia de carregamento lista os cinco tipos de Relatórios. O teste compara a sequência de ofertas com o Blade. O Dossiê do Caso abre na investigação.
 

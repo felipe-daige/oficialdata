@@ -84,7 +84,7 @@ it('atravessa a holding até a pessoa', function () {
 
     expect($r['pessoas'][0]['caminho'])->toBe(['Horizonte', 'Moura Holding'])
         ->and($r['pessoas'][0]['nivel'])->toBe(2)
-        ->and($r['empresas'])->toBe([['cnpj' => cadeiaCnpj(1), 'nome' => 'Moura Holding', 'nivel' => 1, 'situacao' => 'ATIVA']])
+        ->and($r['empresas'])->toBe([['cnpj' => cadeiaCnpj(1), 'nome' => 'Moura Holding', 'nivel' => 1, 'situacao' => 'ATIVA', 'caminho' => ['Horizonte']]])
         ->and($r['completa'])->toBeTrue()
         ->and($pedidos)->toBe([cadeiaCnpj(1)]);
 });
@@ -152,7 +152,7 @@ it('para no quarto nível', function () {
 
     expect($pedidos)->toBe([cadeiaCnpj(1), cadeiaCnpj(2), cadeiaCnpj(3)])
         ->and(array_column($r['pessoas'], 'nivel'))->toBe([4])
-        ->and($r['empresas'][3])->toBe(['cnpj' => cadeiaCnpj(4), 'nome' => 'D', 'nivel' => 4, 'situacao' => null])
+        ->and($r['empresas'][3])->toBe(['cnpj' => cadeiaCnpj(4), 'nome' => 'D', 'nivel' => 4, 'situacao' => null, 'caminho' => ['Horizonte', 'A', 'B', 'C']])
         ->and($r['completa'])->toBeFalse()
         ->and($r['motivo'])->toBe('Cadeia com mais de 4 níveis');
 });

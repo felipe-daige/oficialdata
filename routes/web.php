@@ -979,13 +979,16 @@ Route::middleware([
         Route::get('/cobertura', [$ctrl, 'cobertura'])->middleware('throttle:30,1')->name('cobertura');
         Route::get('/alvos', [$ctrl, 'alvos'])->middleware('throttle:60,1,relatorios-alvos')->name('alvos');
         Route::post('/descobrir-alvo', [$ctrl, 'descobrirAlvo'])->middleware('throttle:5,1,relatorios-descoberta')->name('descobrir-alvo');
-        Route::post('/orcamento', [$ctrl, 'orcamento'])->middleware('throttle:30,1')->name('orcamento');
-        Route::post('/', [$ctrl, 'store'])->middleware('throttle:10,1')->name('store');
+        // Contagens separadas: sem o nome, os orçamentos da gaveta gastariam o limite do pedido.
+        Route::post('/orcamento', [$ctrl, 'orcamento'])->middleware('throttle:30,1,relatorios-orcamento')->name('orcamento');
+        Route::post('/', [$ctrl, 'store'])->middleware('throttle:10,1,relatorios-pedido')->name('store');
         Route::get('/{id}', [$ctrl, 'show'])->whereNumber('id')->name('show');
         Route::post('/{id}/dados', [$ctrl, 'dados'])->whereNumber('id')->name('dados');
         Route::get('/{id}/baixar', [$ctrl, 'baixar'])->whereNumber('id')->name('baixar');
         Route::get('/{id}/visualizar', [$ctrl, 'visualizar'])->whereNumber('id')->name('visualizar');
         Route::get('/{id}/matricula', [$ctrl, 'matricula'])->whereNumber('id')->name('matricula');
+        Route::get('/{id}/resultado', [$ctrl, 'resultado'])->whereNumber('id')->name('resultado');
+        Route::get('/{id}/comprovante/{fonte}', [$ctrl, 'comprovante'])->whereNumber('id')->where('fonte', '[a-z0-9_]+')->name('comprovante');
         $socios = \App\Http\Controllers\Dashboard\RelatorioSociosController::class;
         Route::get('/{id}/socios', [$socios, 'index'])->whereNumber('id')->name('socios.index');
         Route::post('/{id}/socios/buscar', [$socios, 'buscar'])->whereNumber('id')->middleware('throttle:5,1,relatorios-descoberta')->name('socios.buscar');

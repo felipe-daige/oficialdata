@@ -96,24 +96,34 @@ class PdfConhecer
      */
     public function dados(RelatorioPedido $pedido): array
     {
-        $resultado = $this->resultado->montar($pedido);
         $lotes = GerarRelatorioJob::dadosDosLotes($pedido->todosLotes());
+        $resultado = $this->resultado->montar($pedido, $lotes);
         $anexos = [];
         foreach (AnexosPdf::disponivel() ? $resultado['fontes'] : [] as $f) {
-            $caminho = AnexosPdf::caminho($this->leitor->comprovante($lotes, $f['chave']), (int) $pedido->user_id);
-            if ($caminho !== null && ResultadoConhecer::respondeu($f['do_alvo'])) {
-                $anexos[$f['chave']] = ['caminho' => $caminho, 'limite' => config('relatorios.anexos.limite_paginas.'.$f['chave'])];
-            }
+            $anexos[$f['chave']] = $this->anexo($lotes, $f, (int) $pedido->user_id);
         }
-        $resultado['fontes'] = array_map(fn (array $f) => $f + ['visual' => $this->visual($f)], $resultado['fontes']);
+        $resultado['fontes'] = array_map(fn (array $f) => $f + ['visual' => self::visual($f)], $resultado['fontes']);
 
-        return ['resultado' => $resultado, 'registros' => $this->registros($pedido, $resultado), 'anexos' => $anexos, 'lotes' => $lotes];
+        return ['resultado' => $resultado, 'registros' => $this->registros($pedido, $resultado), 'anexos' => array_filter($anexos), 'lotes' => $lotes];
+    }
+
+    /**
+     * O arquivo que prova a resposta da fonte sobre o alvo, o mesmo no PDF e na tela.
+     *
+     * @return array{caminho: string, limite: ?int}|null
+     */
+    public function anexo(array $lotes, array $fonte, int $userId): ?array
+    {
+        $caminho = AnexosPdf::caminho($this->leitor->comprovante($lotes, $fonte['chave']), $userId);
+
+        return $caminho !== null && ResultadoConhecer::respondeu($fonte['do_alvo'])
+            ? ['caminho' => $caminho, 'limite' => config('relatorios.anexos.limite_paginas.'.$fonte['chave'])] : null;
     }
 
     // ── Listas ──────────────────────────────────────────────────────────────────────────────────
 
     /** O tom da fonte no desenho. Resposta sem peso de restrição pede conferência; cinza é só de quem não respondeu. */
-    private function visual(array $fonte): string
+    public static function visual(array $fonte): string
     {
         return match (true) {
             ! ResultadoConhecer::respondeu($fonte) => 'sem',
@@ -145,7 +155,7 @@ class PdfConhecer
             $registros[$f['chave']] = [
                 'nome' => $f['nome'],
                 'coluna' => array_search([$f['chave']], array_map(fn (array $c) => $c[0], self::QUADRO), true),
-                'visual' => $this->visual($pior),
+                'visual' => self::visual($pior),
                 'resultado' => $pior['rotulo'],
                 'em' => $doAlvo ?? $dosSocios ?? 'Não Informada',
                 'emSocios' => $doAlvo !== null && $dosSocios !== null && $dosSocios !== $doAlvo ? (substr($dosSocios, 0, 10) === substr($doAlvo, 0, 10) ? substr($dosSocios, 11) : 'em '.$dosSocios) : null,
@@ -153,7 +163,7 @@ class PdfConhecer
                 'publica' => $this->publica($lista),
                 'arquivos' => implode(', ', array_keys((array) config("listas_publicas.origens.{$lista}"))),
                 'site' => (string) config("listas_publicas.sites.{$lista}"),
-                'nomes' => array_map(fn (array $x) => ['visual' => $this->visual($x)] + $x, $procurados),
+                'nomes' => array_map(fn (array $x) => ['visual' => self::visual($x)] + $x, $procurados),
             ];
         }
 
@@ -470,7 +480,7 @@ class PdfConhecer
         $alvo = trim($r['alvo']['nome']);
         $aConfirmar = [];
         foreach ($r['nomes'] as $n) {
-            $aConfirmar[$n['nome']] = in_array('conferir', array_map($this->visual(...), $n['listas']), true);
+            $aConfirmar[$n['nome']] = in_array('conferir', array_map(self::visual(...), $n['listas']), true);
         }
 
         $nos = [];
@@ -485,7 +495,9 @@ class PdfConhecer
             }
         }
         foreach ($c['empresas'] ?? [] as $e) {
-            $nos[] = ['nome' => $e['nome'], 'papel' => 'Empresa Sócia', 'tipo' => 'PJ', 'nivel' => max(1, (int) ($e['nivel'] ?? 1)), 'pai' => $pais[$e['nome']] ?? $alvo, 'atencao' => $aConfirmar[$e['nome']] ?? false];
+            $caminho = (array) ($e['caminho'] ?? []);
+            $direta = (int) ($e['nivel'] ?? 1) <= 1;
+            $nos[] = ['nome' => $e['nome'], 'papel' => 'Empresa Sócia', 'tipo' => 'PJ', 'nivel' => max(1, (int) ($e['nivel'] ?? 1)), 'pai' => end($caminho) ?: ($pais[$e['nome']] ?? ($direta ? $alvo : null)), 'atencao' => $aConfirmar[$e['nome']] ?? false];
         }
         foreach ($c['pessoas'] ?? [] as $p) {
             $caminho = (array) ($p['caminho'] ?? []);
@@ -549,10 +561,11 @@ class PdfConhecer
         }
         $ligacoes = [];
         foreach (array_slice($saida, 1) as $no) {
-            [$px, $py] = $pos[$no['pai'] ?? ''] ?? $pos[$alvo['nome']];
-            if ($no['tipo'] === 'mais' && ! $emPe) {
+            // Sem saber de quem a empresa é sócia, ou com ela fora do desenho, não há linha a desenhar.
+            if (! $emPe && ! isset($pos[$no['pai'] ?? ''])) {
                 continue;
             }
+            [$px, $py] = $pos[$no['pai'] ?? ''] ?? $pos[$alvo['nome']];
             $ligacoes[] = $emPe ? [$px, 78, $no['x'], 96] : [$px + 27, $py, $no['x'] - 27, $no['y']];
         }
 
@@ -576,14 +589,14 @@ class PdfConhecer
             $celulas = [];
             foreach (self::QUADRO as $titulo => [$chaves, $lista]) {
                 if (! $n['alvo']) {
-                    $celulas[$titulo] = isset($n['listas'][$lista]) ? $this->visual($n['listas'][$lista]) : null;
+                    $celulas[$titulo] = isset($n['listas'][$lista]) ? self::visual($n['listas'][$lista]) : null;
 
                     continue;
                 }
                 $doAlvo = array_values(array_intersect_key($fontes, array_flip($chaves)));
                 // A linha dos sócios na lista de cargos não é da empresa.
                 $doAlvo = $n['tipo'] === 'PJ' && $lista === 'pep' ? [] : $doAlvo;
-                $celulas[$titulo] = $doAlvo === [] ? null : $this->visual(ResultadoConhecer::pior(array_column($doAlvo, 'do_alvo')));
+                $celulas[$titulo] = $doAlvo === [] ? null : self::visual(ResultadoConhecer::pior(array_column($doAlvo, 'do_alvo')));
             }
             // O pior tom manda; a quantidade só desempata.
             $peso = array_sum(array_map(fn (?string $t) => ['parar' => 10000, 'conferir' => 100, 'sem' => 1][$t ?? ''] ?? 0, $celulas));

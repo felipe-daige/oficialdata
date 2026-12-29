@@ -23,6 +23,8 @@
             convites: contar(".reportList + h2 + .reportList article"),
             alertas: contar("#avisos > article"),
             ofertas: contar(".relCards article, .studioPlans article"),
+            produtos: contar(".conCard"),
+            situacoes: contar(".conLinha"),
             paginacao: contar(".pagination"),
         };
         try { sessionStorage.setItem(chave(location.pathname), JSON.stringify(quantidades)); } catch {}
@@ -50,6 +52,34 @@
     const alvo = j => `<div class="reportTarget">${caixa(42)}<div><h2>${nome(j)}</h2><small>${barra(154)}</small></div></div>`;
     const linhas = (total, item) => total ? repetir(total, item) : vazioEstudio.espera();
 
+    // Relatórios com o Conhecer. O servidor marca o menu quando a conta já vê a página nova, e os
+    // textos são os de _relatorios-conhecer.blade.php.
+    const folhaConhecer = document.getElementById("rail")?.dataset.conhecerFolha;
+    function conhecer(n) {
+        const arte = nome => `<svg class="conArte" data-arte="${nome}"></svg>`;
+        const seta = '<svg class="conSeta" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg>';
+        const certo = '<svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+        const produtos = [
+            ["PJ", "Conhecer Empresa", "Ela é confiável?", "empresa", "Resposta em uma palavra", "Processos, dívidas e sócios", "PDF com comprovantes"],
+            ["PF", "Conhecer Pessoa", "Posso confiar nela?", "pessoa", "Resposta em uma palavra", "Processos e dívidas", "PDF com comprovantes"],
+            ["bens", "Encontrar Bens", "O que ela tem para pagar?", "bens", "Imóveis, terras e marcas", "Empresas em que é sócia", "PDF com comprovantes"],
+            ["imovel", "Conhecer Imóvel", "Posso comprar?", "imovel", "Dono e dívidas na matrícula", "Situação de quem vende", "O que fazer antes de assinar"],
+        ];
+        const situacoes = [["Contratar Fornecedor", "Está tudo em dia?", "fornecedor"], ["Aprovar Inquilino", "Vai pagar o aluguel?", "inquilino"],
+            ["Cobrar Devedor", "Vale a pena cobrar?", "devedor"], ["Checagem de Empresa", "Tem uma lista de CNPJs?", "empresa"]];
+        return `<div class="odPilulas conFiltro">${["Todos", "Empresa", "Pessoa", "Imóvel"].map((nome, j) => `<button class="odPilula" aria-pressed="${!j}">${nome}</button>`).join("")}</div>
+            <div class="conOferta"><section class="conCards">${produtos.slice(0, n("produtos", produtos.length)).map(([tipo, nome, pergunta, cena, ...itens]) =>
+                `<article class="conCard" data-tipo="${tipo}"><div class="conCena">${arte(cena)}</div><div class="conTexto"><h3>${nome}</h3><p class="conPergunta">${pergunta}</p>
+                <ul>${itens.map(item => `<li>${certo}${item}</li>`).join("")}</ul><div class="conPreco"><p class="rot">${tipo === "bens" ? "A Partir de" : "Preço"}</p>
+                <p class="conValor"><b>${barra(64)}</b></p><p class="conExtra">${barra(130)}</p></div></div>
+                <a class="odBotao principal conPedir"><span>Pedir</span></a>${seta}</article>`).join("")}</section>
+            <section class="conSituacoes"><h2>Para Cada Situação</h2><div class="conLinhas">${situacoes.slice(0, n("situacoes", situacoes.length)).map(([nome, pergunta, cena], j) =>
+                `<button class="conLinha" ${j === 3 ? "data-checagem" : ""}><span class="conCena">${arte(cena)}</span><span class="conTexto"><b class="conNome">${nome}</b>
+                <span class="conPergunta">${pergunta}</span><b class="conValor">${barra(56)}</b></span>${seta}</button>`).join("")}</div></section></div>
+            <section class="conBreve"><h2>Em Breve</h2><ul><li>Acompanhar Carteira</li><li>Grupo Econômico</li><li>Comprar Empresa</li></ul></section>
+            <section class="conRecebe"><div class="conRecebeTopo"><h2>O Que Você Recebe</h2><button class="odBotao">Ver Exemplo</button></div>
+            <div class="conProvas">${repetir(3, () => `<article>${caixa("100%", 104, 12)}<div class="es-texto">${barra("80%")}${barra("95%")}</div></article>`)}</div></section>`;
+    }
     function relatorios(n) {
         // Os seis pedidos na ordem da página. O valor de cada um vem da conta.
         const tipos = [
@@ -75,13 +105,40 @@
             : vazioEstudio.espera();
         return {
             actions: `<a id="meusPedidos" class="odBotao"><span class="studioWide">Meus Pedidos (${barra(17)})</span><span class="studioShort">Pedidos</span></a>`,
-            intro: "<p>Relatórios prontos de uma pessoa, empresa ou imóvel. O valor aparece antes de confirmar.</p>",
-            conteudo: `<section class="relPedir"><h2>Pedir um Relatório</h2><div class="relCards">${cartoes}</div></section>
+            intro: folhaConhecer ? "" : "<p>Relatórios prontos de uma pessoa, empresa ou imóvel. O valor aparece antes de confirmar.</p>",
+            conteudo: `${folhaConhecer ? conhecer(n) : `<section class="relPedir"><h2>Pedir um Relatório</h2><div class="relCards">${cartoes}</div></section>`}
                 <section id="pedidos" class="relMeus"><div class="relMeusTopo"><h2>Meus Pedidos</h2>
                 <div class="relBusca">${busca("Nome, CPF ou CNPJ")}</div></div>
                 <nav class="odPilulas"><a class="odPilula" aria-current="true">Todos</a><a class="odPilula">Em Andamento</a><a class="odPilula">Prontos</a><a class="odPilula">Com Apontamentos</a></nav>
                 <div class="relPedidos">${pedidos}</div>${pagina(n)}</section>`,
         };
+    }
+    // A tela do Conhecer, aberta por Meus Pedidos: a espera ou o resultado, com o nome que a linha já mostra.
+    const esperando = pedido => /Na Fila|Em Andamento/.test(pedido.querySelector(".relEstado").textContent);
+    function resultadoConhecer(pedido) {
+        const pj = pedido.querySelector(".rot").textContent.includes("Empresa");
+        const nomeDele = document.createElement("i");
+        nomeDele.textContent = pedido.querySelector(".dado").textContent.trim();
+        const quem = `<div class="crQuem"><span class="crIniciais"${pj ? "" : ' data-pessoa="PF"'}></span><div><p class="crNome">${nomeDele.innerHTML}</p><p class="crDoc">${barra(150)}</p></div></div>`;
+        const quadro = `<div class="crQuadro" data-pessoa="${pj ? "PJ" : "PF"}"><div class="crDesenho">${caixa("100%", "100%", 20)}</div><div class="crLinhas">${repetir(6, () =>
+            `<div class="crLinha"><span class="crTexto">${barra(130)}${barra(170, 18)}</span>${caixa(30, 30, "50%")}</div>`)}</div></div>`;
+        // Quem falhou ou espera a data não tem resultado: o esqueleto é o do recado.
+        const [tom, recado] = Object.entries({ "Aguardando Dados": ["conferir", "Falta a Data de Nascimento"], "Não Concluído": ["sem", "Relatório Não Concluído"] })
+            .find(([estado]) => pedido.querySelector(".relEstado").textContent.includes(estado))?.[1] || [];
+        if (recado) return { actions: "", html: `<div class="wrap" inert><div class="crTela" data-estado="${tom === "sem" ? "falhou" : "nascimento"}"><section class="crEspera">${quem}
+            <div class="crPalco crRecado"><span class="crBola" data-tom="${tom}"></span><h2>${recado}</h2><p>${barra(260)}</p></div></section></div></div>` };
+        const cartao = (titulo, corpo, classe = "") => `<section class="crCard ${classe}"><header><h2>${titulo}</h2></header>${corpo}</section>`;
+        const texto = `<span class="crTexto">${barra(190, 16)}${barra(240)}</span>`;
+        return { actions: "", html: `<div class="wrap" inert><div class="crTela" data-estado="${esperando(pedido) ? "espera" : "pronto"}">${esperando(pedido)
+            ? `<section class="crEspera">${quem}<div class="crPalco"><div class="crPassoAPasso">${quadro}</div><div class="crLado"><div class="crAnel">${caixa("100%", "100%", "50%")}</div>
+                <div class="crAgora"><h2>Consultando</h2>${barra(200)}</div></div></div></section>`
+            : `<nav class="odAbas colunas crAbas">${["doc", "busca", "list", pj ? "users" : "empresa", "clock"].map((desenho, i) => `<span class="odAba"${i ? "" : ' aria-current="page"'}>${icone(desenho)}${
+                ["Resposta", "Achados", "Fontes", pj ? "Sócios" : "Empresas", "Mudanças"][i]}</span>`).join("")}</nav>
+              <section class="crPalco"><div class="crDentro"><div class="crResposta">${quem}<p class="crPergunta">${barra(220)}</p>
+                <div class="crVeredito">${caixa("var(--cr-bola)", "var(--cr-bola)", "50%")}${barra(210, 34)}</div><p class="crFrase">${barra("88%")}<br>${barra("46%")}</p>
+                <div class="crVidros">${caixa(146, 46, 12)}${caixa(148, 46, 12)}</div></div>${quadro}</div></section>
+              <div class="crDentro crCorpo">${cartao("Próximos Passos", `<div>${repetir(3, () => `<div class="crPasso">${caixa(40, 38, 11)}${texto}</div>`)}</div>`, "crPassos")}
+                <div data-fora>${cartao("Tudo Que Encontramos", `<div class="crItens">${repetir(3, () => `<div class="crItem">${caixa(52)}${texto}</div>`)}</div>`)}</div></div>`}</div></div>` };
     }
     const filtros = itens => `<div class="odPilulas" id="chips">${itens.map(([id, texto], j) =>
         `<button class="odPilula" aria-pressed="${j === 0}">${icone(id)}${texto} ${barra(16)}</button>`).join("")}</div>`;
@@ -266,6 +323,9 @@
     const painel = document.createElement("section");
     painel.className = "es-painel";
     raiz.append(estilo("base"), folha, estilo("identidade"), estilo("esqueleto"), painel);
+    if (folhaConhecer) folha.after(Object.assign(document.createElement("link"), { rel: "stylesheet", href: folhaConhecer }));
+    const pedidos = document.querySelector(".relPedidos[data-folha-resultado]");
+    if (pedidos && !folhaConhecer) folha.after(Object.assign(document.createElement("link"), { rel: "stylesheet", href: pedidos.dataset.folhaResultado }));
     document.body.append(destino);
 
     // Processos usa as próprias folhas. Elas descrevem a página inteira, então
@@ -302,10 +362,11 @@
     }
     window.addEventListener("click", evento => {
         if (evento.defaultPrevented || evento.button !== 0 || evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.altKey) return;
-        const link = evento.target.closest("#rail nav a[href]");
+        const pedido = evento.target.closest('.relPedidos a[href*="/resultado"]');
+        const link = pedido || evento.target.closest("#rail nav a[href]");
         if (!link || link.hasAttribute("download") || link.target && link.target !== "_self") return;
         const url = new URL(link.href);
-        const montar = destinos[url.pathname];
+        const montar = pedido ? resultadoConhecer : destinos[url.pathname];
         const deProcessos = montar === processos;
         if (!montar || url.origin !== location.origin) return;
         // Processos abre sem ?estudio=1. Com outra seção no endereço, não há o que desenhar.
@@ -324,25 +385,28 @@
         const inicio = titulo.querySelector(".studioHome");
         const oculto = inicio?.hidden;
         const conteudo = [...document.querySelectorAll("body > :is(main, #odstudio, .workspace):not([inert])")];
-        const tela = montar(quantidades(url.pathname));
-        painel.dataset.painel = link.title;
+        const tela = montar(pedido || quantidades(url.pathname));
+        const nome = pedido ? pedido.querySelector(".rot").textContent.trim() : link.title;
+        painel.dataset.painel = nome;
         painel.classList.toggle("es-processos", deProcessos);
         folha.disabled = deProcessos;
         raiz.adoptedStyleSheets = deProcessos ? folhasProcessos : [];
         destino.classList.toggle("dark", deProcessos && document.body.classList.contains("dark"));
         painel.innerHTML = tela.html ?? `<div class="wrap" inert><div class="line intro">${tela.intro}</div>${tela.conteudo}</div>`;
         iconeEstudio.aplicar(painel);
-        setHeader(link.title, { actions: tela.actions });
+        setHeader(nome, { actions: tela.actions, back: pedido && { href: "/app/relatorios/historico?estudio=1", label: "Relatórios" } });
         iconeEstudio.aplicar(acoes);
         acoes.inert = true;
-        selecionados.forEach(el => el.classList.remove("selected"));
-        atuais.forEach(([el]) => el.removeAttribute("aria-current"));
-        link.setAttribute("aria-current", "page");
-        link.classList.add("selected");
+        if (!pedido) {
+            selecionados.forEach(el => el.classList.remove("selected"));
+            atuais.forEach(([el]) => el.removeAttribute("aria-current"));
+            link.setAttribute("aria-current", "page");
+            link.classList.add("selected");
+        }
         conteudo.forEach(el => el.inert = true);
         destino.hidden = false;
         destino.scrollTop = 0;
-        const { encerrar } = anunciar(painel, link.title);
+        const { encerrar } = anunciar(painel, nome);
         restaurar = () => {
             encerrar();
             destino.hidden = true;
