@@ -1,11 +1,11 @@
 ---
 status: concluido
-atualizado: 2026-12-14
+atualizado: 2026-12-28
 owner: OficialData
-tags: [plataforma, camada-consultas, sancao, ofac, onu, icij, mte, base-propria]
+tags: [plataforma, camada-consultas, sancao, ofac, onu, icij, mte, pep, ue, reino-unido, base-propria]
 ---
 
-# Listas públicas em base própria: OFAC, ONU, ICIJ e lista suja do MTE
+# Listas públicas em base própria: OFAC, ONU, ICIJ, lista suja do MTE, PEP, União Europeia e Reino Unido
 
 Quatro fontes que a InfoSimples revende são, na origem, **arquivos abertos**. Desde 07/12/2026 o
 código carrega os quatro no banco `rfb` e responde a consulta lá, por R$ 0, com o mesmo envelope
@@ -27,6 +27,73 @@ ligar junto com as outras três.** Cada resultado leva a atribuição no campo `
 ("Panama Papers (ICIJ Offshore Leaks Database, licença ODbL)"). OFAC (governo dos EUA), ONU e MTE
 (dado público brasileiro) não têm restrição desse tipo.
 
+## PEP, União Europeia e Reino Unido (28/12/2026)
+
+| Fonte (chave) | Slug | Origem | Busca |
+|---|---|---|---|
+| `pep_cgu` | `cgu/pep` | CSV mensal de Pessoas Expostas Politicamente do Portal da Transparência (CGU), um zip por mês | CPF parcial e nome |
+| `ue_sancoes` | `ue/sancoes` | Lista consolidada de sanções financeiras da Comissão Europeia (XML 1.1) | nome |
+| `uk_sancoes` | `uk/sancoes` | UK Sanctions List do governo britânico (FCDO) | nome |
+
+As três só existem na base própria: não há revenda nem chave de `.env` para voltar.
+
+**As três estão fechadas ao público.** Não entram em `advocacia.fontes_publicas_liberadas`, em
+composição de relatório, na API nem na cota. O relatório R1 não muda.
+
+**PEP é indício, não acusação.** A CGU publica o CPF mascarado (`***.999.999-**`), então o achado
+exige os 6 dígitos visíveis e o nome parecido, e pede confirmação (`requer_revisao_manual`). A lista
+não traz parentes nem colaboradores. A publicação é mensal e sai com meses de atraso: em
+28/12/2026 o último mês disponível era 10/2026. A carga tenta o mês corrente e recua até 6 meses.
+Quem passou do fim da carência some; sem data de fim de carência, o registro continua aparecendo.
+
+### Medidas de 28/12/2026
+
+Arquivos reais da origem, carregados pelos importadores de verdade num schema descartável do banco
+de teste da worktree (origem HTTP fingida com os arquivos já baixados, então o tempo não inclui o
+download). Nada rodou em produção.
+
+| Lista | Linhas (uma por nome) | Registros | Arquivo | Tempo | Tabela com índices | Versão |
+|---|---:|---:|---:|---:|---:|---|
+| PEP | 133.773 | 133.773 | 2,4 MB | 15 s | 62 MB | 10/2026 |
+| União Europeia | 26.827 | 8.009 | 31 MB | 7 s | 21 MB | 16/12/2026 |
+| Reino Unido | 15.069 | 5.784 (sem os 694 navios) | 21 MB | 3 s | 10 MB | 23/12/2026 |
+
+Na PEP cada linha é uma função de uma pessoa. Há 1.026 nomes com mais de um CPF parcial: o nome
+sozinho não identifica ninguém. Mínimos de linhas para publicar (`listas_publicas.minimos`):
+100.000, 15.000 e 8.000.
+
+Homônimo em UE e Reino Unido: HOMONIMO_PENDENTE
+
+### Licença de reuso (conferida em 28/12/2026)
+
+- **PEP (CGU).** A base legal é o [Decreto 8.777/2016](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2016/decreto/d8777.htm),
+  art. 4º: os dados de transparência ativa do Poder Executivo federal "são de livre utilização pelos
+  Poderes Públicos e pela sociedade", e a definição de dados abertos (art. 2º, III) limita a
+  exigência a creditar a autoria ou a fonte. A página de termos de uso do próprio Portal da
+  Transparência não foi lida (o endereço tentado, `/sobre/termos-de-uso`, respondeu HTTP 405), então
+  **um termo específico do portal não foi confirmado**. A LGPD continua valendo: são dados pessoais.
+- **União Europeia.** O [aviso legal da Comissão Europeia](https://commission.europa.eu/legal-notice_en)
+  licencia o conteúdo da UE daquele site em CC BY 4.0, com crédito e indicação de mudanças, pela
+  Decisão de 12/12/2011 sobre reuso. **A licença específica do arquivo de sanções não foi
+  confirmada**: a ficha do conjunto em `data.europa.eu` recusou a leitura (HTTP 403).
+- **Reino Unido.** A [página da UK Sanctions List](https://www.gov.uk/government/publications/the-uk-sanctions-list)
+  diz que o conteúdo está sob a Open Government Licence v3.0, "except where otherwise stated". O
+  texto da licença no National Archives não foi lido (HTTP 403), e o arquivo é servido por
+  `sanctionslist.fcdo.gov.uk`, onde a licença não foi conferida à parte.
+
+Antes de vender ou redistribuir UE e Reino Unido, fechar os dois pontos não confirmados e pôr o
+crédito da origem no resultado.
+
+### Bloqueios antes de relatório, monitoramento ou venda
+
+- **PEP.** `Relatorios\LeitorResultados` classifica o bloco pelo `CertidaoBadge`, que lê o
+  `status: "Positiva"` como irregularidade, e não consulta `FonteSemVeredito`. `Monitoramento\DiffPorFonte`
+  compara a cor do selo: hoje a PEP não tem selo na tela, então uma mudança nela passaria sem aviso,
+  e um selo colorido seria lido como regularidade. Ensinar os dois a tratar a PEP antes de pô-la em
+  relatório, monitoramento ou venda. PEP nunca é "restrição" nem "irregular".
+- **União Europeia e Reino Unido.** Antes de vender, decidir o selo neutro para as listas por nome.
+  Hoje o achado sai como "Irregular", igual à ONU, apesar de ser só semelhança de nome.
+
 ## Carga
 
 `php artisan listas:sync {lista?*} {--forcar}` (`SincronizacaoListasPublicas`), no desenho da PGFN:
@@ -41,8 +108,10 @@ Falha em qualquer passo grava `erro` no ledger, apaga a tabela nova e **deixa a 
 Ledger: `lista_publica_carga`, na migration do `rfb` (editada, não nova).
 
 Agenda (`AgendaCargas`, `routes/console.php`): OFAC 06:10, ONU 06:20, MTE 06:30 todo dia, ICIJ
-06:40 aos domingos. O painel `/app/admin/bases-locais` mostra as quatro e o botão "atualizar agora"
-chama `listas:sync <lista>` pelo scheduler.
+06:40 aos domingos, União Europeia 06:50 e Reino Unido 07:00 todo dia, PEP 07:10 às segundas
+(horários do scheduler, em UTC). O painel `/app/admin/bases-locais` mostra as sete e o botão
+"atualizar agora" chama `listas:sync <lista>` pelo scheduler. Sem argumento, `listas:sync` carrega as
+sete. O ledger já existe em produção, então as três novas não pedem DDL.
 
 Medido em 07/12/2026, carga real num schema descartável:
 
@@ -75,10 +144,19 @@ A troca de versão do ICIJ ocupa duas tabelas por alguns minutos (~1,3 GB); disc
   PDF mistura pedaços de duas linhas da tabela, nome ou endereço podem levar um pedaço do vizinho.
   A busca é pelo documento, que é exato.
 
+- **PEP** (`ImportadorPep`): CSV `;` em Latin-1 lido direto do zip; guarda só os 6 dígitos visíveis do
+  CPF; tira o prefixo "(CUMULATIVAMENTE)" do nome. Cabeçalho diferente falha a carga. Versão =
+  competência do nome do CSV.
+- **União Europeia** e **Reino Unido** (`ImportadorUe`, `ImportadorUk`, trait `LeSancoesEmXml`):
+  `XMLReader` em fluxo, uma linha por nome em letra latina; navios ficam fora. XML cortado falha a
+  carga. Versão = data de geração do arquivo.
+
 ## Busca
 
 `BuscaListasPublicas`:
 
+- **CPF parcial e nome** (PEP): os 6 dígitos iguais e o nome com nota a partir do corte; carência
+  vencida (dia de São Paulo) sai do resultado.
 - **documento** (MTE): igualdade dos dígitos.
 - **nome**: `NomeTokens` tira acento, caixa, pontuação, partículas e sufixos societários e ordena
   as palavras. Candidato = palavras do alvo contidas no registro **ou** as do registro contidas no
@@ -116,6 +194,8 @@ Depois do merge e do `puxar`:
 
 ## Log
 
+- 2026-12-28: PEP, União Europeia e Reino Unido na base própria, com agenda e painel. Medidas com os
+  arquivos reais no banco de teste. Fontes fechadas ao público; nada carregado em produção.
 - 2026-12-14: Ligado em produção. DDL do ledger no `rfb`, carga das quatro (OFAC 39.855 linhas, versão
   10/12, 18 s; ONU 3.760, 13/12, 3 s; ICIJ 1.611.680, 07/12, 142 s; MTE 505, 10/12, 2 s), buscas de
   conferência (Maduro na OFAC com nota 100, nome comum sem acusação, nome listado na ONU, Mossack

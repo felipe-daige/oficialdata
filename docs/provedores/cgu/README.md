@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-24
+atualizado: 2026-12-28
 owner: OficialData
 tags: [provedor, origem, cgu]
 ---
@@ -26,6 +26,14 @@ concluir quem executa a consulta.
 
 Providers declarados no registry: `infosimples`, `portal_transparencia`.
 
+## Pessoas Expostas Politicamente (lista mensal)
+
+`pep_cgu` (slug `cgu/pep`) roda só na base própria, sobre o zip mensal do Portal da Transparência
+(`/download-de-dados/pep/{AAAAMM}`), sem a APIKey, a R$ 0. O CPF vem mascarado: o achado exige os 6
+dígitos visíveis e o nome, e é indício. A lista não traz parentes nem colaboradores e sai com meses
+de atraso (em 28/12/2026, o último mês era 10/2026). **Fechada ao público.** Contrato, medidas,
+licença e bloqueios: [listas públicas](../../plataforma/camada-consultas/listas-publicas.md).
+
 ## Próximos passos e manutenção
 
 - [x] Origem, chaves e referências localizadas no inventário de 07/10/2026.
@@ -33,6 +41,8 @@ Providers declarados no registry: `infosimples`, `portal_transparencia`.
 - [ ] Consolidar eventuais parâmetros ainda dispersos na implementação, somente após medição.
 
 ## Log
+
+- 2026-12-28 | `pep_cgu` na base própria, fechada ao público; nada em produção.
 
 - 2026-12-24 | Garantia-Safra confirma pagamentos até o teto, identifica totais parciais e distingue CPF de NIS na resposta vazia.
 
