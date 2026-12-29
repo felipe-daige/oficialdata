@@ -237,8 +237,8 @@
 .qTotal { color: var(--sub); }
 .qPart { border-top: 1px solid var(--edge); }
 .qPart:last-child .qOpen { border-radius: 0 0 14px 14px; }
-.qPart .qOpen { padding: 10px 12px; }
-.qPartName { display: flex; align-items: center; gap: 6px; color: var(--sub); font-size: 14px; }
+.qPart .qOpen { justify-content: center; min-height: 108px; padding: 10px 12px; }
+.qPartName { display: flex; min-height: 26px; align-items: center; gap: 6px; color: var(--sub); font-size: 14px; }
 .qPartName > svg { width: 15px; height: 15px; margin-left: auto; color: var(--icone); }
 .qPreview { display: grid; gap: 6px; }
 .qPreview strong {

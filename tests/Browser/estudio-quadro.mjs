@@ -195,7 +195,7 @@ async function cenario(browser, width, tema) {
                 x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, bottom: el.offsetTop + el.offsetHeight,
             })));
             assert.deepEqual(column.slice(0, 5).map(row => row.key), ["alvo", "localizar", "tel7", "vinculos", "bens"]);
-            assert.deepEqual(column.slice(-4).map(row => row.key), ["processos", "dividas", "certidoes", "credito"]);
+            assert.deepEqual(column.slice(-4).map(row => row.key), ["dividas", "credito", "processos", "certidoes"]);
             assert.ok(column.every((row, i) => row.w === column[0].w && row.x === column[0].x && (!i || row.y >= column[i - 1].bottom)));
         }
         await shot("quadro");
@@ -237,7 +237,7 @@ async function cenario(browser, width, tema) {
             const pos = gravacoes.at(-1).layout.posicoes["alvo:localizar"];
             assert.ok(pos.x > 0 && pos.y > 0);
             await page.reload();
-            assert.equal(await end.evaluate(el => el.style.transform), `translate(${pos.x}px, ${pos.y}px)`);
+            assert.equal(await page.locator('[data-categoria="localizar"]').evaluate(el => el.style.transform), `translate(${pos.x}px, ${pos.y}px)`);
             const reset = salvo();
             await page.click("#organize");
             await reset;
@@ -509,7 +509,7 @@ async function cenario(browser, width, tema) {
                 getComputedStyle(document.querySelector("#world")).transform.startsWith("matrix"));
             await page.setViewportSize({ width, height });
             await page.waitForFunction(() => !document.querySelector("#world > svg path"));
-            assert.equal(await page.locator(".qHint").evaluate(el => el.previousElementSibling.dataset.topic), "telefones");
+            assert.equal(await page.locator(".qHint").evaluate(el => el.previousElementSibling.dataset.categoria), "localizar");
         }
         assert.deepEqual(erros, []);
         console.log(`Quadro ${width} ${tema} OK`);
