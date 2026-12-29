@@ -44,7 +44,7 @@ window.estudioCasos = function ({
         return `<span class="casoAvatar" data-tipo="${tipo}" aria-hidden="true">${desenhoAvatar(tipo)}</span>`;
     }
 
-    // Só o nome da pessoa vira iniciais. O nome do caso é o motivo, não a pessoa.
+    // Só o nome da pessoa ou da empresa vira iniciais. O nome do caso é o motivo, não a pessoa.
     function nomePessoa(caso) {
         const doc = compactDocument(caso.alvo_documento || "");
         return [caso.alvo_nome, caso.nome_ficha].map(v => v?.trim()).find(v => v && compactDocument(v) !== doc) || "";
@@ -52,8 +52,8 @@ window.estudioCasos = function ({
 
     function avatarLista(caso) {
         const tipo = tipoAvatar(caso);
-        const nome = tipo === "PF" ? nomePessoa(caso) : "";
-        const letras = nome && iniciais(nome);
+        const nome = ["PF", "PJ"].includes(tipo) ? nomePessoa(caso) : "";
+        const letras = nome && iniciais(nome, tipo);
         return `<span class="casoAvatar" data-tipo="${tipo}"${letras ? " data-iniciais" : ""}>
             <span aria-hidden="true">${letras ? esc(letras) : desenhoAvatar(tipo)}</span>${caso.situacao === "novidade" ? pontoNovo : ""}</span>`;
     }
@@ -79,16 +79,6 @@ window.estudioCasos = function ({
             ? `<a class="casoPessoa" href="#perfil/${Number(caso.ficha_id)}">${conteudo}</a>`
             : `<div class="casoPessoa">${conteudo}</div>`;
         return `<div class="casoIdentidade">${pessoa}${maisPessoas(caso)}</div>`;
-    }
-
-    function quando(data) {
-        const minutos = Math.floor((Date.now() - Date.parse(data)) / 60000);
-        if (!Number.isFinite(minutos)) return "";
-        if (minutos < 1) return "agora";
-        if (minutos < 60) return `há ${minutos} min`;
-        if (minutos < 1440) return `há ${Math.floor(minutos / 60)} h`;
-        const dias = Math.floor(minutos / 1440);
-        return `há ${dias} ${dias === 1 ? "dia" : "dias"}`;
     }
 
     // O ícone da família da fonte, o mesmo do quadradinho. Veículo leva o carro.
@@ -120,7 +110,7 @@ window.estudioCasos = function ({
         const valor = esc(moedaEstudio.semQuebra(texto(dado.valor)));
         return `<div class="casoAchado"><span class="casoAchadoIcone" aria-hidden="true">${iconeAchado(caso, dado, tipo)}</span>
             <div class="casoAchadoTexto"><span>${rotulo(dado.rotulo)}</span><b title="${valor}">${valor}</b>
-            <time datetime="${esc(dado.data)}" title="${day(dado.data)}">${quando(dado.data)}</time></div></div>`;
+            <time datetime="${esc(dado.data)}" title="${esc(dataEstudio.quando(dado.data))}">${dataEstudio.quando(dado.data, true)}</time></div></div>`;
     }
 
     // falta é a primeira família sem consulta, na ordem dos quadradinhos.
@@ -287,7 +277,7 @@ window.estudioCasos = function ({
         if (!ultimaQuantidade) return vazioEstudio.espera(true, true);
         const texto = (...larguras) => `<div class="es-texto">${larguras.map(l => barra(l)).join("")}</div>`;
         return tabela(repetir(ultimaQuantidade, i => `<tr aria-hidden="true">
-            <th>${linhaEsqueleto(caixa(40, 40, 10) + texto(i % 2 ? "76%" : "92%", "66%"), "casoIdentidade")}</th>
+            <th>${linhaEsqueleto(caixa(40, 40, 20) + texto(i % 2 ? "76%" : "92%", "66%"), "casoIdentidade")}</th>
             <td><div class="casoFontes">${repetir(goals.length, () => caixa("100%", "var(--lado-fonte)", 7))}</div></td>
             <td><div class="casoAchado">${caixa(28, 28, 8)}${texto("54%", i % 2 ? "96%" : "82%", "38%")}</div></td>
             <td>${texto("86%", "62%")}</td>

@@ -358,10 +358,10 @@ try {
         if (width <= 920) await target.click();
         const cards = page.locator(width <= 920 ? "#matches .person" : "#people .person");
         for (const [index, type] of ["PF", "PJ"].entries()) {
-            const avatar = cards.nth(index).locator(".avatar");
+            const avatar = cards.nth(index).locator(".odAvatar");
             assert.equal(await avatar.getAttribute("aria-hidden"), "true");
-            assert.equal(await avatar.textContent(), "");
-            assert.ok(await avatar.locator('svg[data-icone-ficha="' + type + '"]').isVisible());
+            assert.equal(await avatar.getAttribute("data-avatar"), type);
+            assert.match(await avatar.textContent(), /^\p{L}{2}$/u);
         }
         if (width <= 920) {
             await cards.nth(1).click();

@@ -24,8 +24,6 @@
     --r-rs: light-dark(#a8251b, #ff9a8e);
     --r-rsf: light-dark(#fce7e4, #33161a);
     --r-rsb: light-dark(#f1bfb8, #5e262c);
-    --r-pj: light-dark(#12663f, #6fd39c);
-    --r-pjf: light-dark(#e3f4ea, #10291c);
     color: var(--r-tinta);
     font-size: 16px;
     line-height: 1.5;
@@ -157,23 +155,9 @@
     font-weight: 600;
     white-space: nowrap;
 }
-#odstudio .rsm .rsmAvatar {
-    display: grid;
-    place-items: center;
-    flex: none;
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    color: var(--r-azs);
-    background: var(--r-ilf);
-    font-size: 14px;
-    font-weight: 700;
-    letter-spacing: 0;
-}
-#odstudio .rsm .rsmAvatar[data-pj] { border-radius: 8px; color: var(--r-pj); background: var(--r-pjf); }
 #odstudio .rsm .rsmPilha { display: inline-flex; }
-#odstudio .rsm .rsmPilha .rsmAvatar { width: 36px; height: 36px; border: 2px solid var(--r-folha); }
-#odstudio .rsm .rsmPilha .rsmAvatar + .rsmAvatar { margin-left: -8px; }
+#odstudio .rsm .rsmPilha .odAvatar { box-shadow: 0 0 0 2px var(--r-folha); }
+#odstudio .rsm .rsmPilha .odAvatar + .odAvatar { margin-left: -8px; }
 
 /* Cabeçalho. */
 #odstudio .rsmCab { display: flex; flex-direction: column; gap: 20px; }
@@ -185,7 +169,6 @@
 #odstudio .rsmMeta { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; color: var(--r-ts); }
 #odstudio .rsmMeta > span { display: inline-flex; align-items: center; gap: 6px; }
 #odstudio .rsm .rsmMeta svg { width: 16px; height: 16px; }
-#odstudio .rsm .rsmMeta .rsmAvatar { width: 32px; height: 32px; color: var(--r-ts); background: var(--r-faixa); }
 #odstudio .rsmNovos { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: 14px; color: var(--r-tf); }
 #odstudio .rsmSeloNovo { display: inline-flex; align-items: center; gap: 6px; color: var(--r-pt); font-weight: 600; white-space: nowrap; }
 #odstudio .rsmSeloNovo { padding: 4px 12px; border: 1px solid var(--r-pb); border-radius: 999px; background: var(--r-pfu); }

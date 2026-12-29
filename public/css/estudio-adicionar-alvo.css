@@ -154,7 +154,7 @@ body:has(#relatorios-container [data-estudio-alvos]) .gaveta:has(.alvoTela) :foc
   border-color: var(--line);
 }
 .alvoVarios > span:nth-child(2) { flex: 1; min-width: 0; }
-.alvoIcone, .alvoMini {
+.alvoIcone {
   display: grid;
   place-items: center;
   flex: none;
@@ -165,8 +165,7 @@ body:has(#relatorios-container [data-estudio-alvos]) .gaveta:has(.alvoTela) :foc
   color: var(--icone-bloco);
 }
 .alvoTela .alvoVarios { padding: 10px 12px; align-items: center; }
-.alvoVarios .alvoIcone, .alvoMini { color: var(--icone); background: var(--icone-fundo); }
-.alvoMini { font-size: 14px; font-weight: 700; border-radius: 50%; }
+.alvoVarios .alvoIcone { color: var(--icone); background: var(--icone-fundo); }
 .alvoCampo, .alvoTela .alvoInput {
   color: var(--ink);
   min-width: 0;
@@ -533,7 +532,6 @@ dialog.alvoBusca::backdrop { background: rgb(8 18 32 / 26%); }
 .alvoUnica .inp::placeholder { color: var(--faint); }
 .alvoUnica .sk { display: block; width: 62%; height: 18px; margin-top: 6px; border-radius: 6px; background: linear-gradient(90deg, var(--gray) 25%, var(--pale) 50%, var(--gray) 75%); background-size: 200% 100%; animation: alvoBrilho 1.1s linear infinite; }
 .alvoUnica .sobe { animation: alvoSobe .45s cubic-bezier(.2,.8,.2,1); }
-.alvoUnica .ini { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--gray); color: var(--sub); font-size: 14px; font-weight: 700; }
 .alvoUnica .cand b { font-size: 15.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .alvoUnica .socios small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .alvoUnica .maisSocios { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 0 14px; border: 0; border-top: 1px solid var(--edge); border-radius: 0 0 14px 14px; background: none; color: var(--blue); font-size: 15px; font-weight: 600; text-align: left; }

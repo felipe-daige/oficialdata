@@ -457,7 +457,9 @@
     function nodeAvatar(n, classe = "nodeAvatar") {
         // O grafo também atribui PF a sementes como placas sem titular conhecido.
         if (n.raiz_provisoria || n.tipo_informacao || n.estado === "bem" || n.estado === "processo") return "";
-        return identidadeEstudio.avatar(identidadeEstudio.tipo(n.tipo_pessoa, n.documento), classe);
+        const tipo = identidadeEstudio.tipo(n.tipo_pessoa, n.documento);
+        const semNome = !n.rotulo || FichaMascaras.normalizarDocumento(n.rotulo) === n.documento;
+        return tipo && identidadeEstudio.letras(semNome ? "" : n.rotulo, tipo, classe);
     }
     const nodeIcon = (n) => nodeAvatar(n) || `<span class="ico">${icon(kind(n))}</span>`;
     function nodeDocument(n) {
@@ -560,7 +562,7 @@
             <button id="refine" class="odBotao" aria-expanded="false" aria-controls="extra">${icon("filter")}Filtros</button></div>
             <div id="extra" hidden><select id="scope" aria-label="Esfera"><option value="">Todas as esferas</option>${options("esfera")}</select>
             <select id="state" aria-label="Presença na Ficha"><option value="">Todas as fontes</option><option value="new">Sem histórico</option><option value="board">No quadro</option></select></div>
-            </div><div class="line resultCount"><span id="match" role="status"></span><button class="link" id="reset">Limpar filtros</button></div><div id="list"></div>`;
+            </div><div class="line resultCount"><span id="match" role="status"></span><button class="link" id="reset">Limpar Filtros</button></div><div id="list"></div>`;
         let mode = "all";
         const list = $("#list"),
             category = $("#category"),

@@ -45,7 +45,7 @@
     // No computador o chip fica antes do botão; no celular, embaixo do dado.
     const linha = (svg, titulo, dado, acao, apoio = "", estado = "") => `<div class="contaLinha"><i>${icone(svg)}</i>
         <div><span>${titulo}</span><strong>${dado}</strong>${apoio ? `<span>${apoio}</span>` : ""}</div>${estado}${acao}</div>`;
-    const iniciais = nome => nome.trim().split(/\s+/).slice(0,2).map(p => p[0]).join("").toUpperCase();
+    const { letras } = identidadeEstudio;
     // O mesmo nome curto na linha e na gaveta: "Chrome no Windows", "iPhone".
     function aparelho(agente = "") {
         const navegador = [[/Edg\//, "Edge"], [/OPR\//, "Opera"], [/Firefox\//, "Firefox"], [/Chrome/, "Chrome"], [/Safari/, "Safari"]]
@@ -72,7 +72,7 @@
         const titular = p.titular !== false;
         const lm = p.limite_membro;
         return `<div class="contaGrade"><div>
-            <section class="contaBloco contaPessoa"><b>${esc(iniciais(nome))}</b>
+            <section class="contaBloco contaPessoa">${letras(nome, "PF", "grande")}
                 <div><h2>${esc(nome)}</h2>${titular ? "Titular" : "Membro"} da conta${p.desde ? " desde " + esc(p.desde) : ""}
                 <div class="contaSelos">${p.verificado ? selo("E-mail", "Verificado") : ""}${confirmado ? selo("Celular", "Confirmado") : ""}${
                     cpf && p.cpf_conferido ? selo("CPF", "Conferido na Receita") : ""}</div></div>
@@ -104,8 +104,8 @@
                 ${c.limite == null ? "" : `<div class="contaPar">Consultas ${c.diaria ? "de Hoje" : "no Ciclo"}<b>${livres} de ${c.limite} livres</b>
                     <meter min="0" max="${c.limite || 1}" value="${livres}" aria-label="Consultas livres"></meter></div>`}
                 ${titular ? `<div class="contaFim">${link("Ver Cotas e Benefícios", "/app/planos?estudio=1")}</div>` : ""}`)}
-            ${bloco("users", "Equipe", `<div class="contaAvatares"><span aria-hidden="true">${p.equipe.map(m => `<b>${esc(iniciais(m.nome))}</b>`).join("")}
-                ${p.total > p.equipe.length ? `<b class="mais">+${p.total - p.equipe.length}</b>` : ""}</span>
+            ${bloco("users", "Equipe", `<div class="contaAvatares"><span aria-hidden="true">${p.equipe.map(m => letras(m.nome)).join("")}
+                ${p.total > p.equipe.length ? `<b class="odAvatar mais" data-avatar="PF">+${p.total - p.equipe.length}</b>` : ""}</span>
                 ${p.total} ${p.total === 1 ? "Pessoa" : "Pessoas"} na Conta</div>` +
                 p.equipe.slice(0, 3).map(m => `<div class="contaPar"><span>${esc(m.nome)}</span>${esc(m.papel)}</div>`).join("") +
                 (pode("gestor") ? `<div class="contaFim">${link(p.total === 1 ? "Ver Equipe" : `Ver as ${p.total} Pessoas`, "/app/perfil/equipe?estudio=1")}</div>` : ""),

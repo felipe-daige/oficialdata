@@ -75,14 +75,14 @@ function readingPane(e, q) {
             : `<button class="ib" aria-label="${title}" disabled>${i(ic)}</button>`;
 
     return `<article class="reader">
- <div class="readerTop between"><div class="flex tight">${ib("back", "Todas as movimentações", "toQueue()", "phoneOnly")}<span>${pos + 1} de ${q.length}</span>${ctl("up", "Anterior (K)", -1)}${ctl("down", "Próxima (J)", 1)}</div>
+ <div class="readerTop between"><div class="flex tight">${ib("back", "Todas as Movimentações", "toQueue()", "phoneOnly")}<span>${pos + 1} de ${q.length}</span>${ctl("up", "Anterior (K)", -1)}${ctl("down", "Próxima (J)", 1)}</div>
  <div class="flex tight">${ib("star", e.star ? "Remover destaque" : "Destacar movimentação", `starEvent(${e.id})`, e.star ? "starred" : "")}${btn(e.read ? "Marcar como não lida" : "Marcar como lida", `markRead(${e.id},true)`, "textBtn", e.read ? "email" : "check")}</div></div>
  <div class="readerBody" data-scroll="reader"><div class="readingWidth stack roomy">
  <div class="stack gap12"><div class="flex">${sourceTag(e)}<small>${fullDate(e.date)}</small>${!e.read ? '<span class="fresh">Não lida</span>' : ""}</div>
  <h1>${esc(e.title)}</h1>
- <div class="associated">${courtMark(c)}<div class="grow"><button class="headlineBtn" onclick="showCase(${c.id})">${esc(c.caption)} ${i("outward")}</button><small>${esc(c.cnj)}, ${esc(c.court)}</small></div>${ib("copiar", "Copiar número", `copyText(cases[${c.id}].cnj)`)}</div></div>
+ <div class="associated">${courtMark(c)}<div class="grow"><button class="headlineBtn" onclick="showCase(${c.id})">${esc(c.caption)} ${i("outward")}</button><small>${esc(c.cnj)}, ${esc(c.court)}</small></div>${ib("copiar", "Copiar Número", `copyText(cases[${c.id}].cnj)`)}</div></div>
  <section class="extract"><div class="eyebrow">${e.source === "DJEN" ? "Texto da publicação" : "Movimentação do tribunal"}</div><div data-body="${e.id}">${textOf(e)}</div>
- ${btn("Ver documento", `readDoc(${e.id})`, "textBtn", "doc")}</section>
+ ${btn("Ver Documento", `readDoc(${e.id})`, "textBtn", "doc")}</section>
  <div class="eventExtras stack gap12">${eventExtras(e)}</div>
  <div class="caseContext stack gap12"><div class="between"><h3>Contexto do Processo</h3>${btn("Quadro", `showBoard(${c.id})`, "textBtn", "map")}</div>
  <div class="metaRow"><span>Unidade</span><b>${esc(c.unit)}</b></div><div class="metaRow"><span>Responsável</span><b>${esc(people[c.lawyer])}</b></div>
@@ -94,7 +94,7 @@ function readingPane(e, q) {
 function eventExtras(e, data) {
     const c = cases[e.ci];
     const ids = new Set(data?.notes.map((n) => n.id));
-    return ` <div class="flex readActions"${data ? "" : " inert"}>${data ? taskActions(c.id, e.id) : esProcessos.caixa(148, "var(--od-altura)", 12)}${btn("Anotar", `noteEditor(${c.id},${e.id})`, "secondary", "note")}${btn("Ver trilha", `showCase(${c.id},'trail',${e.id})`, "textBtn", "timeline")}</div>
+    return ` <div class="flex readActions"${data ? "" : " inert"}>${data ? taskActions(c.id, e.id) : esProcessos.caixa(148, "var(--od-altura)", 12)}${btn("Anotar", `noteEditor(${c.id},${e.id})`, "secondary", "note")}${btn("Ver Trilha", `showCase(${c.id},'trail',${e.id})`, "textBtn", "timeline")}</div>
  ${eventNotes(e.id).filter((n) => ids.has(n.id))
      .map((n) => noteBlock(n, true))
      .join("")}
@@ -115,17 +115,17 @@ function inboxView(espera) {
         if (!e) view.reading = false;
     }
     return `<div class="mailbox ${view.reading ? "is-reading" : ""}"><section class="messages">
- <div class="messageHead stack gap12">${head("Movimentações", ib("keyboard", "Atalhos do teclado", "shortcutHelp()", "desktopOnly"))}
+ <div class="messageHead stack gap12">${head("Movimentações", ib("keyboard", "Atalhos do Teclado", "shortcutHelp()", "desktopOnly"))}
  <div class="flex nowrap">${quickFind("msgSearch", "Buscar nos atos", view.query, "view.query=this.value;view.id=null;view.pageEvents=1;filterSoon()")}${filtersBtn()}</div>${filterChips()}
  ${abas([
      ["all", "Todas"],
      ["unread", "Não Lidas" + countLabel(unreadCount())],
      ["star", i("star") + "Destaques"],
  ], view.by || "all", k => `setQueue('${k}')`, "Movimentações")}</div>
- <div id="messageList" data-scroll="messages">${espera ? atosPendentes() : q.map(messageLink).join("") || empty("Nenhuma movimentação nesta seleção.", "clearInbox()", "Ver todas")}${eventControls()}</div></section>
+ <div id="messageList" data-scroll="messages">${espera ? atosPendentes() : q.map(messageLink).join("") || empty("Nenhuma Movimentação Encontrada", "Veja todas as movimentações da carteira.", { icone: "busca", acao: "clearInbox()", rotulo: "Limpar Filtros" })}${eventControls()}</div></section>
  ${espera ? `<div class="reader pad stack"><div class="readerTop">${esProcessos.barra(94)}</div>
  <div class="readingWidth stack roomy">${esProcessos.barra("50%", 22)}${esProcessos.linha(esProcessos.caixa(44) + esProcessos.barra("65%"))}
- ${esProcessos.repetir(4, j => esProcessos.barra(j === 3 ? "43%" : "95%"))}</div></div>` : e ? readingPane(e, q) : `<div class="reader">${empty("Selecione uma movimentação para ler o documento.")}</div>`}</div>`;
+ ${esProcessos.repetir(4, j => esProcessos.barra(j === 3 ? "43%" : "95%"))}</div></div>` : e ? readingPane(e, q) : `<div class="reader">${empty("Escolha uma Movimentação", "O documento abre aqui.")}</div>`}</div>`;
 }
 function shortcutHelp() {
     pop(

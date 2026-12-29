@@ -1,5 +1,5 @@
 import { reconhecer } from "./estudio-alvo.js";
-import { abrirFicha, encontrar, esc, formatar, icone, iniciais, nome, pessoas, tipos } from "./estudio-alvo-ui.js";
+import { abrirFicha, encontrar, esc, formatar, icone, nome, pessoas, tipos } from "./estudio-alvo-ui.js";
 
 export function instalarBusca(abrir) {
   const gatilho = document.getElementById("buscarNoEstudio");
@@ -49,8 +49,7 @@ export function instalarBusca(abrir) {
     const tipo = p.documento.length === 11 ? "cpf" : "cnpj";
     const documento = tipos[tipo][3] + " " + formatar({ tipo, valor: p.documento });
     const rotulo = nome(p.nome, p.documento);
-    const avatar = rotulo ? esc(iniciais(rotulo)) : icone(tipos[tipo][2]);
-    return opcao(`<span class="alvoMini">${avatar}</span>`, rotulo || documento, rotulo ? documento : "", () => abrirFicha(p.id));
+    return opcao(identidadeEstudio.letras(rotulo, tipo === "cpf" ? "PF" : "PJ"), rotulo || documento, rotulo ? documento : "", () => abrirFicha(p.id));
   }
   function renderizar(q, alvo, itens, ultimas) {
     const doc = ["cpf", "cnpj"].includes(alvo.tipo);

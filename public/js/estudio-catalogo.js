@@ -161,7 +161,7 @@ window.estudioCatalogo = function ({
           j,
           summary: item.resumo || services[i][0],
           warn: item.alerta,
-          when: date ? date.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "Salvo",
+          when: date ? dataEstudio.dia(item.data) : "Salvo",
           date: date?.getTime() || 0,
           detail: [],
           url: item.detalhes,
@@ -306,7 +306,7 @@ window.estudioCatalogo = function ({
     return window.seloFonteEstudio({ chave: x.k, cota: x.cota }, { coberta, valor, minimo: x.flex }) || "Sob Consulta";
   }
   const catalogPrice = i => price(i);
-  const ava = (j) => identidadeEstudio.avatar(people[j][2]);
+  const ava = (j) => identidadeEstudio.letras(/^(Sem nome|Novo Documento)$/.test(people[j][0]) ? "" : people[j][0], people[j][2]);
   const identity = (j) =>
     ava(j) +
     '<span class="grow"><b>' +
@@ -1327,7 +1327,7 @@ window.estudioCatalogo = function ({
       "Filtrar consultas",
       content,
       btn("applyFilters", "Aplicar Filtros", "odBotao principal full", 'id="applyFilters"') +
-        btn("resetFilters", "Limpar filtros", "text full"),
+        btn("resetFilters", "Limpar Filtros", "text full"),
     );
     const update = () => {
       let n = getList(+$("group").value, $("state").value, $("kind").value, $("scope").value).length;

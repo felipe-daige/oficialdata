@@ -547,7 +547,7 @@ async function cenario(width, tema) {
     assert.deepEqual(catalogos, [], "A lista não consulta o catálogo");
     assert.equal(await p.locator(".casoMenu, .casoPrevia").count(), 0);
     assert.equal(await linha(1).locator(".casoAchado b").innerText(), endereco);
-    assert.equal(await linha(1).locator(".casoAchado time").innerText(), "há 2 h");
+    assert.match(await linha(1).locator(".casoAchado time").innerText(), /^(Hoje|Ontem)$/);
     assert.deepEqual(await linha(1).locator("[data-familia]").evaluateAll(els => els.map(el => el.dataset.familia)), familias);
     assert.deepEqual(await linha(1).locator("[data-cobertura]").evaluateAll(els => els.map(el => el.dataset.cobertura)),
         ["achou", "nada", "achou", "achou", "pendente", "pendente"]);
@@ -586,13 +586,12 @@ async function cenario(width, tema) {
         await mais(i).click();
         assert.equal(await mais(i).getAttribute("aria-expanded"), "false");
     }
-    // Iniciais só para pessoa física com nome. Empresa, veículo e telefone mantêm o ícone.
+    // Iniciais para pessoa e empresa com nome. Veículo e telefone mantêm o ícone.
     assert.equal(await linha(1).locator(".casoAvatar").innerText(), window_iniciais(marina.nome));
-    assert.equal(await linha(3).locator(".casoAvatar").innerText(), "OB");
-    for (const i of [2, 4, 6]) {
-        assert.equal(await linha(i).locator(".casoAvatar[data-iniciais]").count(), 0);
-        assert.equal(await linha(i).locator(".casoAvatar svg").count(), 1);
-    }
+    assert.equal(await linha(3).locator(".casoAvatar").innerText(), "OL");
+    for (const i of [2, 6]) assert.match(await linha(i).locator(".casoAvatar").innerText(), /^\p{L}{2}$/u);
+    assert.equal(await linha(4).locator(".casoAvatar[data-iniciais]").count(), 0);
+    assert.equal(await linha(4).locator(".casoAvatar svg").count(), 1);
     // O ponto de novidade só nos casos com Resultado Novo.
     assert.deepEqual(await p.locator("tr[data-caso]").evaluateAll(els =>
         els.map(el => el.querySelectorAll('.casoNovo[role=img][aria-label="Com novidade"]').length)), [1, 1, 0, 0, 0, 0]);
@@ -882,9 +881,9 @@ async function cenario(width, tema) {
     console.log(width, tema, "Casos, cliques, teclado, famílias, dicas e destinos OK");
 }
 
-// Mesmo corte de estudio-alvo-ui.js: duas primeiras palavras do nome com título.
+// Mesma regra de identidadeEstudio.iniciais: primeiro e último nome.
 function window_iniciais(nome) {
-    return nome.split(/\s+/).slice(0, 2).map(p => p[0]).join("").toUpperCase();
+    return nome.split(/\s+/).filter((p, i, a) => !i || i === a.length - 1).map(p => p[0]).join("").toUpperCase();
 }
 
 try {

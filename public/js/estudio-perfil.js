@@ -2,13 +2,6 @@
 // Preserve o texto original para a cópia e para as chaves de agrupamento.
 const textoFicha = (valor) => String(valor ?? "").replace(/\s*[·—]\s*/g, ", ");
 
-function iniciais(nome) {
-    const palavras = nome.match(/\p{L}+/gu) || [];
-    const [primeira, segunda] = palavras.filter((p, i) => !i || !/^(da|das|de|do|dos|e)$/i.test(p));
-    if (!primeira) return "";
-    return (primeira[0] + (segunda?.[0] || primeira[1] || "")).toUpperCase();
-}
-
 function tipoTelefone(numero) {
     // Só classificar linhas brasileiras completas. Não completar números parciais.
     if (!/^(?:\+55)?[\d\s().-]+$/.test(numero)) return "";
@@ -82,8 +75,8 @@ export function createProfile({
         <progress max="${total}" value="${feitas}" aria-label="Consultas feitas"></progress><small id="pfMissing">${falta}</small></div>`;
     const rotuloDocumento = tipo => `<span class="pfSoLargo">Situação do </span>${tipo}`;
     // No celular os selos resumem a situação e abrem o resto do cabeçalho.
-    const cabecalho = ({ avatar, identidade, acoes, selos, situacao, origem = "", vistas }) => `<article class="vHero">
-        <div class="vFlex"><span class="vAvatar" aria-hidden="true">${avatar}</span>${identidade}${acoes}</div>
+    const cabecalho = ({ tipo = "PF", avatar, identidade, acoes, selos, situacao, origem = "", vistas }) => `<article class="vHero">
+        <div class="vFlex"><span class="vAvatar odAvatar grande" data-avatar="${tipo}" aria-hidden="true">${avatar}</span>${identidade}${acoes}</div>
         <button type="button" class="pfSelos" aria-expanded="false" aria-controls="pfMais">${selos}${icon("arrow")}</button>
         <div class="pfMais" id="pfMais"><section class="pfSituacao" aria-label="Situação e consultas">${situacao}</section>${origem}</div>
         <div class="pfAbas">${vistas}</div></article>`;
@@ -123,6 +116,7 @@ export function createProfile({
         el.querySelector(".vDocument").innerHTML = `<b>${pj ? "CNPJ" : "CPF"} ${esc(fmt(p.documento))}</b>${caixa(32)}` +
             (dados.resumo?.idade ? `<small>${esc(dados.resumo.idade)} anos</small>` : "");
         if (!pj) return;
+        el.querySelector(".vAvatar").dataset.avatar = "PJ";
         // Empresa não tem óbito, então a faixa já nasce com as células certas.
         const [situacao, obito] = el.querySelectorAll(".pfCelula");
         situacao.querySelector("small").innerHTML = rotuloDocumento("CNPJ");
@@ -262,7 +256,7 @@ export function createProfile({
     }
     function dataOrigem(iso) {
         if (!iso) return "Data Não Registrada";
-        return new Date(iso).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+        return dataEstudio.dia(iso);
     }
     function procedencia(d) {
         if (!d) return "";
@@ -311,7 +305,7 @@ export function createProfile({
             marks = { ...estado.marcas };
         const docType = pj ? "CNPJ" : "CPF";
         const titleDoc = docType + " " + fmt(p.documento);
-        const initials = !pj && name !== "Pessoa" && iniciais(name);
+        const initials = !/^(Pessoa|Empresa)$/.test(name) && identidadeEstudio.iniciais(name, profileType);
         const avatar = initials ? esc(initials) : identidadeEstudio.icone(profileType);
         const groups = {
             home: [],
@@ -818,6 +812,7 @@ export function createProfile({
         const casoAberto = casoDe(position?.caso) || casoDe(history.state?.caso) || casoDe(data.caso) || f.casos?.[0];
         el.innerHTML = `<div id="pfV4"><div class="vMain">
         ${cabecalho({
+            tipo: profileType,
             avatar,
             identidade: `<div class="pfIdentity">
                 <small class="pfKicker">${pj ? "Pessoa Jurídica" : "Pessoa Física"}</small>
@@ -1279,7 +1274,7 @@ export function createProfile({
                 if (offers.isConnected) {
                     for (const row of actions) row.textContent = "Catálogo não carregado";
                     if (places) places.textContent = "Catálogo não carregado";
-                    offers.innerHTML = '<small role="alert">Não foi possível carregar as fontes.</small> <button type="button" class="plain">Tentar Novamente</button>';
+                    offers.innerHTML = '<small role="alert">Não foi possível carregar as fontes.</small> <button type="button" class="plain">Tentar de Novo</button>';
                     offers.querySelector("button").onclick = requestCatalog;
                 }
                 throw error;

@@ -381,7 +381,7 @@ async function cenario(width) {
     await g.getByText("Não foi possível abrir o resultado desta consulta.").waitFor();
     assert.equal(await page.locator(".pil").count(), 0);
     sim.falha = false;
-    await g.getByRole("button", { name: "Tentar Novamente" }).click();
+    await g.getByRole("button", { name: "Tentar de Novo" }).click();
     await conferirDividas(semProtestos);
     assert.equal(await resultado.locator("h3").innerText(), "Nada Encontrado");
     const vazia = resultado.locator(".semResultados .linhaFonte");

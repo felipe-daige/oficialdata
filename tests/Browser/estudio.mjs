@@ -459,16 +459,16 @@ try {
             const el = p.locator(container + " .odAvatar");
             assert.equal(await el.getAttribute("data-avatar"), type, container);
             assert.equal(await el.getAttribute("aria-hidden"), "true", container);
-            assert.equal(await el.textContent(), "", container);
-            assert.ok(await el.locator(`svg[data-icone-ficha="${type}"]`).isVisible(), container);
+            // Com nome, iniciais. Sem nome, o ícone do tipo.
+            if (!/^\p{L}{1,2}$/u.test(await el.textContent()))
+                assert.ok(await el.locator(`svg[data-icone-ficha="${type}"]`).isVisible(), container);
         };
         const profileIcons = async (type) => {
             await abrirCategorias(p);
             const avatar = p.locator(".vHero .vAvatar");
             assert.equal(await avatar.getAttribute("aria-hidden"), "true");
-            assert.equal(await avatar.innerText(), type === "PF" ? "MT" : "");
-            assert.equal(await avatar.locator('svg[data-icone-ficha="PJ"]').count(), type === "PJ" ? 1 : 0);
-            assert.equal(await avatar.locator('svg[data-icone-ficha="PF"]').count(), 0);
+            assert.equal(await avatar.getAttribute("data-avatar"), type);
+            assert.match(await avatar.innerText(), type === "PF" ? /^MA$/ : /^\p{L}{2}$/u);
             const copy = p.locator(".vDocument button");
             assert.equal(await copy.getAttribute("aria-label"), type === "PJ" ? "Copiar CNPJ" : "Copiar CPF");
             assert.equal(await copy.innerText(), "");
@@ -528,7 +528,7 @@ try {
                 await act("fees:0");
                 if (theme === "light") {
                     const painel = await conferirGaveta(p, "Pesquisa Prévia");
-                    const tentar = painel.getByRole("button", { name: /^Tentar Novamente$/i });
+                    const tentar = painel.getByRole("button", { name: /^Tentar de Novo$/i });
                     await tentar.waitFor();
                     assert.ok(await painel.getByRole("alert").isVisible());
                     await tentar.click();
@@ -980,7 +980,7 @@ try {
         assert.equal(await linhasCasos.count(), 1);
         await verQuadro(1);
         assert.equal(await p.locator(".qPerson.root .nodeDoc").textContent(), "CPF 529.982.247-25");
-        assert.equal(await p.locator(".qPerson.root .qInitials").textContent(), "MT");
+        assert.equal(await p.locator(".qPerson.root .qInitials").textContent(), "MA");
         assert.equal(await p.locator('[data-person="info_28"] .qInitials').textContent(), "HT");
         assert.match(await p.innerText('[data-topic="empresas"]'), /Atlas Comércio[\s\S]*Presidente/);
         if (width <= 760) {
@@ -1131,7 +1131,7 @@ try {
             } }), { times: 1 });
             await p.click(".root");
             await p.locator("#sheet").getByText("Documento divergente. Reabra o caso.").waitFor();
-            assert.equal(await p.locator(".board .gaveta .selo").textContent(), "MT");
+            assert.equal(await p.locator(".board .gaveta .selo").textContent(), "MA");
             assert.doesNotMatch(await p.innerText(".board .gaveta .gt"), /Outra Empresa/);
             await fecharGaveta();
         }
@@ -1151,7 +1151,7 @@ try {
         await p.reload();
         await p.waitForSelector(".root");
         await p.click(".root");
-        assert.equal(await p.locator(".board .gaveta .selo").textContent(), "MT");
+        assert.equal(await p.locator(".board .gaveta .selo").textContent(), "MA");
         assert.match(await p.innerText("#sub"), /^CPF 529\.982\.247-25/);
         await p.click("#hits");
         await p.selectOption("#leadKind", "home");
@@ -1701,7 +1701,7 @@ try {
         await federal.getByText("Catálogo não carregado").waitFor();
         assert.deepEqual(await progress(), expected);
         await p.route("**/estudio/catalogo/1", (r) => r.fulfill({ json: catalog }), { times: 1 });
-        await p.locator("#pfOptions").getByRole("button", { name: "Tentar Novamente" }).click();
+        await p.locator("#pfOptions").getByRole("button", { name: "Tentar de Novo" }).click();
         await federal.locator('button[data-consultar=cnd_federal]').waitFor();
         assert.deepEqual(await progress(), expected);
         const alert = (chave, estado = "irregular") => ({

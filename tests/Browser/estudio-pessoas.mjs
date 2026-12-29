@@ -154,7 +154,7 @@ try {
             // O avatar não encosta no nome, e o selo cabe na linha do nome.
             assert.ok(await g.locator(".odLinha").evaluateAll(els => els.every(el => {
                 const caixa = c => el.querySelector(c).getBoundingClientRect();
-                return caixa(".odLinhaRotulo").left - caixa(".avatar").right >= 7
+                return caixa(".odLinhaRotulo").left - caixa(".odAvatar").right >= 7
                     && caixa(".odLinhaMeta").height <= 28 && caixa(".odLinhaMeta").top >= el.getBoundingClientRect().top;
             })));
             assert.ok(page.url().endsWith("#pessoas"));
@@ -555,7 +555,7 @@ try {
             await start();
             await page.getByText("Ficha local").waitFor();
             updates[0].resolve({ status: 500, json: {} });
-            const retry = page.getByRole("button", { name: "Tentar novamente" });
+            const retry = page.getByRole("button", { name: "Tentar de Novo" });
             await retry.waitFor();
             assert.ok(await page.getByText("Ficha local").isVisible());
             await retry.focus();
