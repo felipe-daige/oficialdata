@@ -65,14 +65,10 @@ export function createProfile({
         </div>
         <label class="vFind">${icon("busca")}<input type="search" id="pfFind" placeholder="Buscar na ficha" aria-label="Buscar na ficha"></label>
         <button type="button" id="pfSummaryConsult" class="odBotao" aria-haspopup="dialog">${novaConsultaNaBarra}</button></div>`;
-    const { ordem, titulo: tituloCategoria, icone: iconeCategoria, daFonte: categoriaDaFonte } = window.categoriasEstudio;
+    const { ordem, titulo: tituloCategoria, daFonte: categoriaDaFonte } = window.categoriasEstudio;
     // Um bloco por categoria, sempre as nove e na mesma ordem, todas abertas ao entrar. Completar fica fora do botão que abre.
-    const linhaCategoria = (chave, { resumo = "", completar = "", corpo = "", aberta = true } = {}) =>
-        `<section class="pfSection" data-categoria="${chave}"${aberta ? " data-aberta" : ""}>
-            <h2 class="pfCatCab"><button type="button" class="pfCatAbre" aria-expanded="${aberta}" aria-controls="pfCat-${chave}">
-                ${iconeCategoria(chave)}<span class="pfCatNome">${tituloCategoria(chave)}</span>${resumo}${icon("arrow")}</button>${completar}</h2>
-            <div class="pfCatCorpo" id="pfCat-${chave}"><div>${corpo}</div></div></section>`;
-    const listaCategorias = linhas => `<article class="pfCategorias">${linhas.join("")}</article>`;
+    const linhaCategoria = (chave, dados) => window.categoriasEstudio.linha({ chave, classe: "pfSection", aberta: true, ...dados });
+    const listaCategorias = linhas => `<article class="pfCategorias odCatLista">${linhas.join("")}</article>`;
     const celula = (tom, glyph, rotulo, valor, atributos) => {
         const tag = atributos ? "button" : "div";
         return `<${tag} class="pfCelula" data-tom="${tom}" ${atributos ? 'type="button" ' + atributos : ""}><span class="pfCelulaIcone">${icon(glyph)}</span>
@@ -106,7 +102,7 @@ export function createProfile({
                 vistas: abas() + (casos.length > 1 ? esperaCaso() : ""),
             })}
             <div id="profileWait">${filtros()}
-                <div class="pfPaper">${listaCategorias(ordem.map(chave => linhaCategoria(chave, { resumo: `<span class="pfCatValor">${barra(96)}</span>`, corpo: esperaLinhas() })))}</div>
+                <div class="pfPaper">${listaCategorias(ordem.map(chave => linhaCategoria(chave, { resumo: `<span class="odCatValor">${barra(96)}</span>`, corpo: esperaLinhas() })))}</div>
             </div>
         </div></div>`;
         el.querySelectorAll("button, input").forEach(c => c.inert = true);
@@ -132,10 +128,7 @@ export function createProfile({
     let totalAssuntos = 10;
     // As categorias que a pessoa fechou. A busca abre as que têm resultado sem mudar esta escolha.
     let fechadas = new Set();
-    function mostrarCategoria(secao, aberta) {
-        secao.toggleAttribute("data-aberta", aberta);
-        secao.querySelector(".pfCatAbre").setAttribute("aria-expanded", String(aberta));
-    }
+    const mostrarCategoria = window.categoriasEstudio.abrir;
 
     function filterProfile() {
         const search = $("#pfFind");
@@ -144,7 +137,7 @@ export function createProfile({
         const q = compact(search.value);
         const mode = $(".pfFilters [aria-pressed=true]").dataset.mode;
         for (const section of all(".pfSection")) {
-            const title = section.querySelector(".pfCatNome").textContent;
+            const title = section.querySelector(".odCatNome").textContent;
             for (const row of section.querySelectorAll(".pfRow")) {
                 const group =
                     title + " " + row.querySelector(".pfLabel").textContent;
@@ -371,7 +364,7 @@ export function createProfile({
             return linhaCategoria(chave, {
                 aberta: !fechadas.has(chave),
                 resumo: resumoCategoria(chave, faltam.length),
-                completar: faltam.length
+                acao: faltam.length
                     ? `<button type="button" class="pfCategoria odBotao" data-completar="${chave}" aria-label="Completar ${tituloCategoria(chave)}" aria-haspopup="dialog" disabled>${completarIcone}Completar</button>` : "",
                 // Primeiro o que já se sabe, depois o que falta consultar.
                 corpo: dados + html(feitas) + historyRows(chave) + html(novas) + atalhos,
@@ -563,8 +556,8 @@ export function createProfile({
         function resumoCategoria(chave, faltam) {
             const [valor, tom = ""] = valorCategoria(chave);
             valores.set(chave, tom);
-            return `<span class="pfSectionCount"></span>` + (valor ? `<span class="pfCatValor" data-tom="${tom}">${tom ? sinal(tom, valor) : valor}</span>`
-                : faltam ? '<span class="pfCatValor" data-falta>Falta Consultar</span>' : "");
+            return `<span class="pfSectionCount"></span>` + (valor ? `<span class="odCatValor" data-tom="${tom}">${tom ? sinal(tom, valor) : valor}</span>`
+                : faltam ? '<span class="odCatValor" data-falta>Falta Consultar</span>' : "");
         }
         const resultLink = (h, title = tituloEstudio(h.origem)) => {
             const marca = brandFor(h.chave);
@@ -878,10 +871,10 @@ export function createProfile({
             const count = section.querySelectorAll("[data-preset]").length;
             const done = section.querySelectorAll("[data-completed]").length;
             // Com valor na linha e nada consultado, "0 de 2" só confundiria.
-            if (count && (done || !section.querySelector(".pfCatValor[data-tom]")))
+            if (count && (done || !section.querySelector(".odCatValor[data-tom]")))
                 section.querySelector(".pfSectionCount").textContent = done + " de " + count;
             const chave = section.dataset.categoria;
-            section.querySelector(".pfCatAbre").onclick = () => {
+            section.querySelector(".odCatAbre").onclick = () => {
                 const abrir = !section.hasAttribute("data-aberta");
                 fechadas[abrir ? "delete" : "add"](chave);
                 mostrarCategoria(section, abrir);
@@ -905,7 +898,7 @@ export function createProfile({
         }
         for (const section of all(".pfSection")) {
             if (!section.querySelector(".pfRow"))
-                section.querySelector(".pfCatCorpo > div").innerHTML = '<p class="pfCatNada">As fontes daqui estão fora do ar agora.</p>';
+                section.querySelector(".odCatCorpo > div").innerHTML = '<p class="pfCatNada">As fontes daqui estão fora do ar agora.</p>';
         }
         const counts = { all: presets.size, results: progress, new: remaining };
         for (const button of all(".pfFilters [data-mode]"))

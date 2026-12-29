@@ -18,6 +18,11 @@ globalThis.esqueletoEstudio = (() => {
         <span class="es-leitor">Carregando ${nome}</span><div class="esTitulo" aria-hidden="true">${barra(190, 16)}</div>
         ${repetir(4, i => `<div class="esOpcao" style="--i:${i}" aria-hidden="true">${caixa(40, 40, 10)}
         <span class="es-texto">${barra([168, 136, 184, 150][i], 14)}${barra([124, 164, 104, 140][i], 11)}</span></div>`)}</div>`;
+    // O resultado por pessoa: quem foi consultado e uma linha por categoria, no tamanho das prontas.
+    const categorias = nome => `<div class="passo esqueletoGaveta esCategorias" role="status" aria-busy="true" data-espera>
+        <span class="es-leitor">Carregando ${nome}</span><div class="esPessoa" aria-hidden="true">${caixa(48, 48, "50%")}
+        <span class="es-texto">${barra(190, 18)}${barra(132, 13)}</span></div>
+        ${repetir(4, i => `<div class="esCategoria" style="--i:${i}" aria-hidden="true">${caixa(40, 38, 11)}${barra([150, 96, 118, 104][i], 15)}${barra([96, 104, 84, 110][i], 17)}</div>`)}</div>`;
     const peGaveta = () => caixa("100%", 52, 12);
     // As pessoas de uma busca que já está na tela.
     const fichas = (quantas = 5) => repetir(quantas, i => `<div class="linhaFicha" aria-hidden="true" data-espera>${caixa(40, 40, "50%")}
@@ -84,5 +89,5 @@ globalThis.esqueletoEstudio = (() => {
         }
     }
 
-    return { naGaveta, peGaveta, fichas, barra, caixa, linha, repetir, anunciar, aguardar };
+    return { naGaveta, categorias, peGaveta, fichas, barra, caixa, linha, repetir, anunciar, aguardar };
 })();

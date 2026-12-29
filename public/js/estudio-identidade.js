@@ -58,14 +58,27 @@ globalThis.categoriasEstudio = (() => {
     tarefa: ["Tarefa", '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12.3 2.8 2.7L16 9.5"/><circle class="pingo" cx="19" cy="5" r="2.6"/>'],
   });
   let mapa;
-  function daFonte(chave) {
+  function daFonte(chave, semRegra = "certidoes") {
     try { mapa ||= JSON.parse(document.getElementById("consultasAssets").dataset.categorias); } catch { mapa = {}; }
     if (Object.hasOwn(mapa, chave)) return mapa[chave];
     const familia = globalThis.familiasEstudio.daFonte(chave);
-    return Object.hasOwn(LISTA, familia) ? familia : "certidoes";
+    return Object.hasOwn(LISTA, familia) ? familia : semRegra;
   }
   const icone = chave => `<span class="odCategoria" aria-hidden="true"><svg class="odCategoriaTraco" viewBox="0 0 24 24">${(LISTA[chave] ?? LISTA.identidade)[1]}</svg></span>`;
-  return { ordem, titulo: chave => LISTA[chave][0], icone, daFonte };
+  // A linha que abre no lugar, com o estilo de .odCat (estudio-base.css). Ao lado do nome vai o resumo,
+  // em texto ou selo. A ação fica fora do botão que abre: um botão não pode conter outro.
+  // Nome e ícone podem vir prontos, para quem usa a linha como molde.
+  const linha = ({ chave, classe = "", nome = LISTA[chave]?.[0], desenho = LISTA[chave] && icone(chave), resumo = "", acao = "", corpo = "",
+    aberta = false, atributos = "" }) =>
+    `<section class="odCat ${classe}" data-categoria="${chave}" ${atributos || (aberta ? "data-aberta" : "")}>
+      <h2 class="odCatCab"><button type="button" class="odCatAbre" aria-expanded="${aberta}" aria-controls="odCat-${chave}">
+        ${desenho}<span class="odCatNome">${nome}</span>${resumo}${globalThis.iconeEstudio("arrow")}</button>${acao}</h2>
+      <div class="odCatCorpo" id="odCat-${chave}"><div>${corpo}</div></div></section>`;
+  function abrir(secao, aberta) {
+    secao.toggleAttribute("data-aberta", aberta);
+    secao.querySelector(".odCatAbre").setAttribute("aria-expanded", String(aberta));
+  }
+  return { ordem, titulo: chave => LISTA[chave][0], icone, daFonte, linha, abrir };
 })();
 
 // As telas Blade e as listas desenhadas no navegador usam o mesmo conteúdo.

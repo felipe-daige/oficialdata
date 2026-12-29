@@ -175,7 +175,9 @@ try {
         assert.equal(await g.locator(".gt h2").innerText(), "4 pontos de atenção");
         assert.equal(await hash(p), "#consulta/1284");
         // Tocar uma fonte reescreve o endereço; voltar o devolve.
-        await g.locator(".rpAchado").first().click();
+        await p.waitForFunction(() => !document.querySelector(".rpEspera"));
+        await g.locator('.odCat[data-categoria="dividas"] .odCatAbre').click();
+        await g.locator('.rpFonte[data-fonte="protestos"]').click();
         await g.locator(".rpFolha").waitFor();
         assert.equal(await hash(p), "#consulta/1284/protestos");
         assert.deepEqual(erros, []);
