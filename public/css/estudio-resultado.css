@@ -281,3 +281,8 @@
   .gaveta .rpAcoesFolha { flex-direction: column; }
   .gaveta .rpAcoesFolha .grande { flex: none; width: 100%; }
 }
+@media (max-width: 379px) {
+  /* Sem largura para o selo ao lado do nome da fonte: ele desce. */
+  .gaveta .rpFonte { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 6px 12px; }
+  .gaveta .rpFonte .rpSelo { grid-column: 2; justify-self: start; max-width: none; }
+}
