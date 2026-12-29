@@ -89,9 +89,17 @@
                     <span class="relSeta" data-icon="arrow"></span>
                 </a>
             @empty
-                <div class="empty">
-                    <h3>{{ $busca !== '' || $situacao ? 'Nenhum Pedido Encontrado' : 'Você Ainda Não Pediu Relatórios' }}</h3>
-                </div>
+                @if($busca !== '' || $situacao)
+                    <od-vazio class="odVazio" data-icone="busca" data-titulo="Nenhum Pedido Encontrado"
+                        data-frase="Veja todos os pedidos para começar outra busca.">
+                        <a class="odBotao" href="{{ route('app.relatorios.historico', ['estudio' => 1]) }}#pedidos">Limpar Filtros</a>
+                    </od-vazio>
+                @else
+                    <od-vazio class="odVazio" data-icone="certidoes" data-titulo="Nenhum Relatório Ainda"
+                        data-frase="Escolha um relatório para fazer o primeiro pedido.">
+                        <a class="odBotao principal" href="#relPedirTitulo">Ver Relatórios</a>
+                    </od-vazio>
+                @endif
             @endforelse
         </div>
         <x-estudio.paginacao :lista="$paginacao" />

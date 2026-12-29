@@ -846,8 +846,8 @@
                 identidade.querySelector(".es-caixa")?.remove();
             }
             const box = identidade ? $("#profileWait") : el;
-            box.innerHTML = '<div class="empty">' + esc(e.message) +
-                ' <button class="link" type="button" data-retry>Tentar novamente</button></div>';
+            box.innerHTML = vazioEstudio({ icone: "falha", titulo: "Não Foi Possível Carregar", frase: e.message,
+                botao: '<button type="button" class="odBotao principal" data-retry>Tentar de Novo</button>' });
             box.querySelector("[data-retry]").onclick = () => render();
         }
     }

@@ -874,7 +874,7 @@ try {
             const scroll = await p.evaluate(() => scrollY);
             assert.equal(await p.getAttribute("#studioActions #history", "aria-label"), "Histórico");
             await p.click("#studioActions #history");
-            await p.waitForSelector("#archiveEnd .empty");
+            await p.waitForSelector("#archiveEnd .odVazio");
             assert.equal(await p.innerText("#studioHeading h1"), "Histórico");
             assert.equal(await p.evaluate(() => scrollY), 0);
             if (await p.isVisible("#menu")) {

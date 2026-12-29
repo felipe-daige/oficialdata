@@ -48,7 +48,7 @@
     const pagina = n => n("paginacao") ? `<div class="pagination">${caixa(144, matchMedia("(pointer:coarse)").matches ? 40 : 30)}</div>` : "";
     const nome = j => barra([176, 142, 158, 131][j % 4], 13);
     const alvo = j => `<div class="reportTarget">${caixa(42)}<div><h2>${nome(j)}</h2><small>${barra(154)}</small></div></div>`;
-    const linhas = (total, item) => total ? repetir(total, item) : `<div class="empty">${barra(197)}</div>`;
+    const linhas = (total, item) => total ? repetir(total, item) : vazioEstudio.espera();
 
     function relatorios(n) {
         // Os seis pedidos na ordem da página. O valor de cada um vem da conta.
@@ -72,7 +72,7 @@
             <span class="relQuem"><span class="dado">${nome(j)}</span><span class="rot">${barra(120)}</span></span>
             <span class="relEstado">${caixa(96, 28, 99)}</span><span class="relQuando">${barra(96)}</span>
             <span class="relValor"><span class="dado">${barra(64)}</span></span><span class="relSeta">${icone("arrow")}</span></a>`)
-            : `<div class="empty">${barra(197)}</div>`;
+            : vazioEstudio.espera();
         return {
             actions: `<a id="meusPedidos" class="odBotao"><span class="studioWide">Meus Pedidos (${barra(17)})</span><span class="studioShort">Pedidos</span></a>`,
             intro: "<p>Relatórios prontos de uma pessoa, empresa ou imóvel. O valor aparece antes de confirmar.</p>",
@@ -114,7 +114,7 @@
             <div class="monChamada">${caixa(42)}<div><h3>${barra(148, 14)}</h3><b>${barra(184)}</b><small>${barra(157)}</small></div></div>
             <dl>${repetir(2, () => `<div><dt>${barra(84)}</dt><dd>${barra(91)}</dd></div>`)}</dl>
             <div class="monAcoes"><button>${barra(104)}</button><button>${barra(121)}</button></div></article>`)}</div>`
-            : `<div class="panel monVazio">${caixa(42)}<div><b>${barra(171, 14)}</b><small>${barra(199)}</small></div></div>`;
+            : vazioEstudio.espera(false, true);
         const colunas = ["Monitorado", "Itens", "Frequência", "Próxima", "Por Mês", "Situação"];
         const itens = linhas(n("itens", 7), j => `<div class="entry">
             <button class="open">${caixa(42)}<span><b>${nome(j)}</b><small>${barra(143)}</small></span></button>

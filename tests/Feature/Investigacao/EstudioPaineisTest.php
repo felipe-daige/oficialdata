@@ -36,11 +36,11 @@ it('lista e filtra documentos somente da conta', function () {
         ->assertSee('contrato.pdf')->assertDontSee('segredo.pdf')
         ->assertSeeInOrder(['<template data-documentos id="doc-', '<details class="file-card"', 'data-previa="PDF"', '<template>', '<iframe'], false)
         ->assertDontSee('Carregando PDF')
-        ->assertSee('Baixar contrato.pdf')->assertDontSee('Limpar filtros');
+        ->assertSee('Baixar contrato.pdf')->assertDontSee('Limpar Filtros');
     expect($resposta->getContent())->toMatch('/<details class="file-card"\s+open\s*>/');
 
     $this->get('/app/arquivos?estudio=1&q=ausente')->assertOk()
-        ->assertSee('Nenhum documento encontrado')->assertSee('Limpar filtros')
+        ->assertSee('Nenhum Documento Encontrado')->assertSee('Limpar Filtros')
         ->assertSee('href="?estudio=1"', false);
     $this->get('/app/arquivos?estudio=1&origem=relatorio')->assertOk()->assertDontSee('contrato.pdf');
 });

@@ -157,7 +157,14 @@
                     '<button type="button" class="odPilula" data-filtro="' + nome.toLowerCase() + '" aria-pressed="' + (valor === resolvidos) + '">' + nome + '</button>').join("");
             }
             caixa.innerHTML = dados.itens.map(linha).join("") +
-                (dados.itens.length ? "" : '<p class="suporteVazio">Nenhum atendimento nesta vista.</p>') +
+                (dados.itens.length ? "" : equipe ? '<p class="suporteVazio">Nenhum atendimento nesta vista.</p>' :
+                    vazioEstudio(resolvidos ? {
+                        icone: "busca", titulo: "Nenhum Atendimento Resolvido", frase: "Veja os atendimentos em aberto.",
+                        botao: '<button type="button" class="odBotao" data-filtro="abertos">Limpar Filtros</button>',
+                    } : {
+                        icone: "identidade", titulo: "Nenhum Atendimento Aberto", frase: "Abra um atendimento para falar com a equipe.",
+                        botao: '<button type="button" class="odBotao principal" data-novo-atendimento>Abrir Atendimento</button>',
+                    })) +
                 (dados.ultima > 1 ? '<div class="suporteAcoes">' +
                     (dados.pagina > 1 ? '<button class="odBotao" data-pagina="' + (dados.pagina - 1) + '">Anterior</button>' : "") +
                     (dados.pagina < dados.ultima ? '<button class="odBotao" data-pagina="' + (dados.pagina + 1) + '">Próxima</button>' : "") + '</div>' : "") +
@@ -171,7 +178,13 @@
                 pintar(dados);
                 aoListar(dados);
             } catch (e) {
-                if (n === pedido) msg(caixa, e.message);
+                if (n !== pedido || !caixa.isConnected) return;
+                if (equipe) msg(caixa, e.message);
+                else {
+                    caixa.innerHTML = vazioEstudio({ icone: "falha", titulo: "Não Foi Possível Carregar",
+                        frase: e.message, botao: '<button type="button" class="odBotao principal">Tentar de Novo</button>' });
+                    caixa.querySelector("button").onclick = carregar;
+                }
             }
         }
         const clique = e => {

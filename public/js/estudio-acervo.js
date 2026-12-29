@@ -266,13 +266,17 @@ window.estudioAcervo = function ({
         // A espera de uma busca reserva o mesmo convite que a resposta vazia mostra.
         if (espera && peopleQuery) return `<article class="pessoaConvite">${caixa(44, 44, 12)}
             <div class="pessoaIdentidade">${barra(190, 22)}${barra(300, 18)}</div><span aria-hidden="true" class="es-caixa pessoaConviteEspera"></span></article>`;
-        if (espera) return `<div class="blank sub">${barra(172)}</div>`;
+        if (espera) return vazioEstudio.espera(!!peopleType, true);
         if (peopleQuery) {
             return `<article class="pessoaConvite"><span class="avatar" aria-hidden="true">${icon("busca")}</span><div class="pessoaIdentidade">
                 <b>Ninguém com “${esc(peopleQuery)}”</b><span class="sub">Para investigar alguém novo, digite o CPF ou CNPJ.</span></div>
                 <button type="button" class="odBotao" data-limpar-busca>Limpar Busca</button></article>`;
         }
-        return `<div class="blank sub">${peopleType ? "Nenhuma ficha neste filtro." : "As pessoas que você investigar aparecem aqui."}</div>`;
+        return peopleType ? vazioEstudio({
+            icone: "busca", titulo: "Nenhuma Pessoa Neste Filtro", frase: "Veja todas as fichas para começar outra busca.", cartao: true,
+            botao: '<button type="button" class="odBotao" data-limpar-filtros>Limpar Filtros</button>',
+        }) : vazioEstudio({ icone: "identidade", titulo: "Nenhuma Pessoa Ainda",
+            frase: "Digite um CPF ou CNPJ no campo acima para começar.", cartao: true });
     }
     function pessoasPendentes() {
         const { barra, caixa, linha, repetir } = esqueletoEstudio;
@@ -1133,6 +1137,11 @@ window.estudioAcervo = function ({
         if (menu && !menu.querySelector("div").contains(e.target) && !menu.querySelector("summary").contains(e.target)) menu.open = false;
         const propria = e.target.closest("[data-ficha-propria]");
         if (propria) return window.EstudioAlvos.abrir({ valor: propria.dataset.fichaPropria, origem: "alvo" });
+        if (e.target.closest("[data-limpar-filtros]")) {
+            $('#filters [data-act="peopleType:"]')?.click();
+            $("#search").focus();
+            return;
+        }
         if (e.target.closest("[data-limpar-busca]")) {
             const campo = $("#search");
             campo.value = "";

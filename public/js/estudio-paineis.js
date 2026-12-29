@@ -139,7 +139,9 @@
             if (el.hidden !== hidden) el.hidden = hidden;
             if (!hidden) count++;
         }
-        $(".empty").hidden = count > 0;
+        const filtrado = group !== "todos" || !!q.value;
+        $("#monSemFichas").hidden = count > 0 || filtrado;
+        $("#monSemResultado").hidden = count > 0 || !filtrado;
         $("#matches").textContent = count + (count === 1 ? " monitoramento" : " monitoramentos");
         $("#clearFilters").hidden = group === "todos" && !q.value;
     }
@@ -148,6 +150,10 @@
         $('[data-filter="todos"]').click();
         q.focus();
     };
+    document.addEventListener("click", e => {
+        if (e.target.closest("[data-mon-limpar]")) $("#clearFilters").click();
+        if (e.target.closest("[data-mon-novo]")) $("#add").click();
+    });
     q.oninput = filter;
     for (const b of all("[data-filter]"))
         b.onclick = () => {
@@ -172,7 +178,7 @@
                 const chave = b.parentElement.dataset.filter;
                 b.textContent = nova.querySelector(`[data-filter="${chave}"] span`).textContent;
             }
-            $(".monVazio small").textContent = nova.querySelector(".monVazio small").textContent;
+            $("#monSemAvisos p").textContent = nova.querySelector("#monSemAvisos").dataset.frase;
             filter();
         },
         ver(id) {
@@ -259,7 +265,7 @@
                 }
                 $('[data-filter="alerta"] span').textContent = all(".entry[data-aviso]").length;
             }
-            $(".monVazio").hidden = !!$(".monAviso");
+            $("#monSemAvisos").hidden = !!$(".monAviso");
             $("#monConfirmacao").textContent = "Mudança marcada como vista.";
             filter();
             (destino || (linha.hidden ? $('[data-filter="todos"]') : linha.querySelector(".open"))).focus({ preventScroll: true });

@@ -205,8 +205,10 @@ window.estudioConsultas = function ({
           if (e.name === "AbortError") return;
           shadow.getElementById("people").replaceChildren();
           shadow.querySelector("#filters .es-barra")?.remove();
-          box.innerHTML = '<div class="empty" role="alert"><p></p><button class="text">Tentar novamente</button></div>';
-          box.querySelector("p").textContent = e.message;
+          box.innerHTML = vazioEstudio({
+            icone: "falha", titulo: "Não Foi Possível Carregar", frase: e.message,
+            botao: '<button type="button" class="odBotao principal">Tentar de Novo</button>',
+          });
           box.querySelector("button").onclick = load;
         },
       });

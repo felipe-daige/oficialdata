@@ -43,7 +43,17 @@
                 <a class="odBotao" href="{{ route('app.tarefas.show', $tarefa->id) }}">Abrir tarefa</a>
             </article>
         @empty
-            <div class="empty">Nenhuma tarefa com esses filtros.</div>
+            @if(($filtros['busca'] ?? '') !== '' || $aba !== 'minhas' || $status !== 'abertas')
+                <od-vazio class="odVazio" data-icone="busca" data-titulo="Nenhuma Tarefa Encontrada"
+                    data-frase="Veja as tarefas em aberto para começar outra busca.">
+                    <a class="odBotao" href="{{ route('app.tarefas.index', ['estudio' => 1]) }}">Limpar Filtros</a>
+                </od-vazio>
+            @else
+                <od-vazio class="odVazio" data-icone="tarefa" data-titulo="Nenhuma Tarefa em Aberto"
+                    data-frase="Crie uma tarefa para organizar seu próximo passo.">
+                    <a class="odBotao principal" href="{{ route('app.tarefas.create') }}">Nova Tarefa</a>
+                </od-vazio>
+            @endif
         @endforelse
     </div>
     <x-estudio.paginacao :lista="$assuntos" />
