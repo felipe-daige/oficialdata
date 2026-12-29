@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
-import { componentes, justificar } from "./estudio-componentes.mjs";
+import { abrirCategorias, componentes, justificar } from "./estudio-componentes.mjs";
 import { amostras } from "./estudio-amostras.mjs";
 
 const dados = amostras();
@@ -222,6 +222,7 @@ async function cenario(width, falhaNacional = false) {
             await page.evaluate(caso => history.replaceState({ caso }, ""), id);
             await page.reload();
             await page.locator(".pfOffers[data-loaded]").waitFor({ state: "attached" });
+            await abrirCategorias(page);
         };
         const divida = page.locator('.pfRow[data-preset="protestos"] .offerPrice');
         await selecionarCaso(7);
