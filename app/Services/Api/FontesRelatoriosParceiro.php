@@ -158,6 +158,14 @@ class FontesRelatoriosParceiro
 
                 continue;
             }
+            if (in_array($doc, DocumentosPessoaApi::CREDITO, true)) {
+                // Uma fonte por tipo de pessoa, e ela é a trava daquele tipo.
+                $porPessoa = $doc === DocumentosPessoaApi::RENDA ? ['PF' => ['renda_presumida'], 'PJ' => []]
+                    : ['PF' => ['credito_score_pf'], 'PJ' => ['credito_score_pj']];
+                $produtos['documento:'.$doc] = $this->produto([], [], $porPessoa);
+
+                continue;
+            }
             if (DocumentosPessoaApi::localiza($doc)) {
                 // `chaves()` devolve vazio com a fonte fora do ar, e aqui isso viraria "operacional". Todas são trava.
                 $fontes = DocumentosPessoaApi::FONTES_LOCALIZAR[$doc];

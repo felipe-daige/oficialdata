@@ -364,3 +364,13 @@ it('CPF pelo nome: todos os candidatos, sem dizer qual é, e sem o documento da 
     expect(laudoPessoaTexto('cpf-pelo-nome', ['busca_cpf_por_nome' => ['nada_consta' => true, 'candidatos' => []]], ['busca_cpf_por_nome'], null, ['63112970000107']))
         ->toContain('não achou ninguém com este nome');
 });
+
+it('o PDF do score lista cada dívida e o da renda avisa que é estimativa', function () {
+    $score = laudoPessoaTexto('score-negativacoes', ['credito_score_pf' => ['status' => 'Positiva', 'total_registros' => 3, 'valor_total' => 'R$ 1.250,00', 'score' => 312, 'score_faixa' => 'Baixo',
+        'registros' => [['informante' => 'BANCO EXEMPLO', 'data_debito' => '10/03/2026', 'data_disponibilizacao' => '20/04/2026', 'uf' => 'RS', 'valor' => 'R$ 900,00']]]], ['credito_score_pf']);
+    expect($score)->toContain('3 dívidas negativadas', '312 (Baixo)', 'BANCO EXEMPLO (RS)', '10/03/2026', 'R$ 900,00', 'mais 2, sem detalhe')->not->toContain('—');
+    $limpo = laudoPessoaTexto('score-negativacoes', ['credito_score_pf' => ['status' => 'Negativa', 'total_registros' => 0, 'score' => 801, 'registros' => []]], ['credito_score_pf']);
+    expect($limpo)->toContain('Nenhuma negativação neste CPF', '801')->not->toContain('Cada dívida');
+    $renda = laudoPessoaTexto('renda-estimada', ['renda_presumida' => ['status' => 'Positiva', 'renda_presumida' => 'R$ 4.200,00', 'renda_familiar' => 'R$ 7.000,00', 'classe_economica' => 'C']], ['renda_presumida']);
+    expect($renda)->toContain('R$ 4.200,00', 'R$ 7.000,00', 'estimativa do bureau');
+});

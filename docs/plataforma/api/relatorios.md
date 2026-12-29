@@ -494,6 +494,8 @@ Doze consultas de pessoa previstas para venda avulsa pela Ficha conforme a dispo
 | `empresas-socio` | `participacao_societaria`, CPF e CNPJ, R$ 2,90 | vínculos da base mensal da Receita, sem os demais sócios |
 | `dividas` | PGFN e Cadin Nacional em `relatorios.composicao.dividas`, por tipo | PDF por fonte, separado da certidão fiscal |
 | `sancoes` | CEIS, CNEP, improbidade, OFAC, ONU e, para PJ, trabalho escravo em `relatorios.composicao.sancoes` | PDF por fonte com correspondências a conferir |
+| `score-negativacoes` | `credito_score_pf` ou `credito_score_pj`, R$ 9,90 (29/12/2026) | score e cada dívida negativada, com quem informou, data e valor; exige `finalidade` |
+| `renda-estimada` | `renda_presumida`, só CPF, R$ 2,99 (29/12/2026) | renda estimada, renda da família, classe e profissão; exige `finalidade` |
 | `endereco-recente` | só `cadastro_quod`, PF e PJ, R$ 9,90 (18/12/2026) | o endereço mais recente com a data em que a base o viu, em laudo; exige `finalidade` |
 | `contatos-enderecos` | só `investigativa_cpf`, PF, R$ 19,90 (18/12/2026) | endereços sem data, telefones e e-mails, em laudo; exige `finalidade` e conta liberada |
 | `endereco-completo` | `cadastro_quod` + `investigativa_cpf`, PF, R$ 24,90 fechado (18/12/2026) | as duas juntas, com a data da Quod; exige `finalidade` e conta liberada |
@@ -516,7 +518,7 @@ registra a origem e as limitações da cobertura.
 | `POST /v1/documentos/{doc}` | abre o lote: `referencia` (até 32), `emolumento_max` (opcional, ignorado), `preco_cotado` (opcional: o `total` do orçamento); `202` com `protocolo` | não (conta isenta) |
 
 Corpo: `documento`, `nome` (3 a 200), `uf` (das 27) e `nascimento` (`AAAA-MM-DD`, opcional).
-A UF é opcional para `certidao-justica-federal`, `processos`, `protestos`, `dividas`, `sancoes`, `empresas-socio` e as quatro de localizar pessoa no orçamento e no pedido. A Ficha a omite.
+A UF é opcional para `certidao-justica-federal`, `processos`, `protestos`, `dividas`, `sancoes`, `empresas-socio`, `score-negativacoes`, `renda-estimada` e as quatro de localizar pessoa no orçamento e no pedido. A Ficha a omite.
 Em Dívidas, a base local da PGFN pode usar uma UF enviada por um parceiro para desempatar homônimos com CPF parcial.
 Sem desempate, a fonte pode devolver resultado ambíguo. Só entra fonte no ar, que
 aceita o tipo e, no CPF, que emite com nome e nascimento (o que a Ficha pergunta). `liberado: false` com
@@ -559,6 +561,7 @@ motivos. Documento inválido é `422` (`Confira o CPF ou CNPJ.`).
   - `falecido`: a base indica titular falecido.
   - `emails`, `bases` (`quod`, `localizacao`) e `faltou` (a base que não respondeu) vêm nas três de endereço.
 - **`empresas-socio`** (18/12/2026). Nome e documento bastam. Preço fechado em `api.consultas_pessoa.preco_fixo` (`API_PESSOA_PRECO_EMPRESAS_SOCIO`, padrão R$ 2,90), sem desconto. A falta de vínculo é cobrada. Falha da fonte após o pedido devolve o total. Em `resultado.pessoas`, a pessoa fica com `consultada=false` e sem linhas de risco.
+- **`score-negativacoes`** e **`renda-estimada`** (29/12/2026, `App\Services\Api\CreditoPessoa`): dado pessoal de bureau, sem estado e com `finalidade` obrigatória no pedido. O resultado sai em `resultado.credito` (`tipo` = `score` ou `renda`). "Não tem" (`situacao=nada`) é resposta e se cobra; resposta sem conclusão devolve o total. A pessoa vem com `consultada=false`, sem linha de risco. Protesto não é prometido aqui: tem consulta própria.
   - `resultado.empresas` contém `situacao` (`achou` ou `nada`), `competencia` (mês da base), `confianca` (`INDICIO` para CPF parcial e nome, `EXATO` para CNPJ), `ativas` e `encerradas`.
   - Cada item traz `cnpj`, `razao_social`, `situacao`, `qualificacao`, `entrada`, `saida_detectada_em`, `municipio` e `uf`. Dados ausentes são nulos. Até oito empresas detalhadas nas duas listas juntas. Saída indica o mês em que o vínculo sumiu da base. O laudo usa apenas esses campos, inclusive na versão com marca do cliente.
 - **`contatos-enderecos`, `endereco-completo` e `cpf-pelo-nome`** (18/12/2026, `DocumentosPessoaApi::COM_LIBERACAO`):
@@ -733,6 +736,7 @@ Para o parceiro mostrar a tela dele sem abrir o PDF. Tudo opcional: relatório m
 - 20/12/2026 — A saúde informa `fontes_cobertas` por produto. A reserva do TRF1 na consulta nacional e a reserva de protestos dos relatórios só contam onde participam da composição.
 - 18/12/2026: novas consultas `contatos-enderecos`, `endereco-completo` e `cpf-pelo-nome`, só para conta liberada; preço de localizar pessoa passa a R$ 19,90, R$ 9,90 e R$ 24,90.
 - 18/12/2026: nova consulta avulsa `endereco-recente`, só com a Quod, com `finalidade` obrigatória no pedido.
+- 29/12/2026: consultas avulsas `score-negativacoes` e `renda-estimada` (capacidade financeira) para a Ficha.
 
 - 17/12/2026 — UF opcional para as avulsas nacionais de Protestos, Dívidas e Sanções.
 
