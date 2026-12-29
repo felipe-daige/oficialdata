@@ -503,14 +503,14 @@ it('a mesma dívida na PGFN e no CADIN entra uma vez na linha do tempo', functio
 });
 
 /** Relatório de um estado do TRF4, com o bloco que a fonte de verdade grava para a busca por documento. */
-function creTrf4(string $uf, array $extra = [], array $paginacao = [], int $antigos = 0, array $processos = []): array
+function creTrf4(string $uf, array $extra = [], array $paginacao = [], int $antigos = 0, array $processos = [], string $tipo = 'PJ'): array
 {
     $chave = 'trf4_processos_primeiro_grau';
     $fonte = app(App\Services\Consultas\FonteRegistry::class)->get($chave);
     $bloco = $fonte->normalizar(['data' => [['forma_consulta' => 'documento', 'processos_numeracao_antiga' => $antigos, 'processos' => $processos]]],
         $processos === [] && $antigos === 0 ? 'nao_encontrado' : 'sucesso')[$chave];
     expect($bloco['relacao_parcial'])->toBeTrue();
-    $pedido = crePedido(dados: [$chave => $extra + $bloco, '_fontes_meta' => [$chave => ['status' => 'sucesso']]],
+    $pedido = crePedido($tipo, dados: [$chave => $extra + $bloco, '_fontes_meta' => [$chave => ['status' => 'sucesso']]],
         comp: ['processos' => [$uf => [$chave]], 'paginacao' => $paginacao]);
     $pedido->update(['ufs' => [$uf]]);
 
@@ -530,6 +530,13 @@ it('TRF4 sem processo: no PR e em SC falta resposta, no RS é Nada Contra com o 
     ['RS', 'nada', ['tom' => 'ok', 'resposta' => 'Nada Consta'], 'Nada Consta', 'No Paraná e em Santa Catarina'],
 ]);
 
+it('CPF no RS: a busca do TRF4 só foi provada com CNPJ, então falta resposta', function () {
+    $r = creTrf4('RS', tipo: 'PF');
+
+    expect($r['resposta']['codigo'])->toBe('falta')
+        ->and(creFonte($r, 'trf4_processos_primeiro_grau'))->toMatchArray(['rotulo' => 'Sem Conclusão', 'tom' => 'neutro']);
+});
+
 it('no RS, qualquer outra falta na lista do TRF4 continua pesando', function (array $extra, array $paginacao, int $antigos) {
     $r = creTrf4('RS', $extra, $paginacao, $antigos);
 
@@ -544,3 +551,51 @@ it('no RS, qualquer outra falta na lista do TRF4 continua pesando', function (ar
 it('processo achado no TRF4 conta por inteiro no RS e como mínimo no PR', function (string $uf, string $resposta) {
     expect(creParte(creTrf4($uf, processos: [['processo' => '5000021-27.2010.4.04.7101', 'classe' => 'Execução Fiscal']]), 'processos')['resposta'])->toBe($resposta);
 })->with([['RS', '1 Processo Encontrado'], ['PR', 'Pelo Menos 1 Processo']]);
+
+/** Bloco que a fonte de verdade grava para uma lista por grau do PDPJ. */
+function crePdpj(string $chave, int $lidos, int $total, bool $cortada = false, array $extra = []): array
+{
+    $processos = array_map(fn (int $i) => ['processo' => sprintf('%07d-11.2024.8.02.0001', $i), 'numero_processo' => sprintf('%07d-11.2024.8.02.0001', $i), 'classe' => 'Execução Fiscal'], $lidos > 0 ? range(1, $lidos) : []);
+
+    return app(App\Services\Consultas\FonteRegistry::class)->get($chave)->normalizar(['data' => [$extra + [
+        'processos' => $processos, 'total_encontrado' => $total, 'pagina_atual' => 1, 'paginas' => 1, 'relacao_parcial' => $cortada]]], 'sucesso');
+}
+
+it('lista do PDPJ com 100 de 1.962 diz o total e quantos foram lidos', function (bool $cobrada, bool $cortada, array $outra, string $resposta) {
+    $dados = crePdpj('pdpj_processos_tjal_g1', 100, 1962, $cortada);
+    expect($dados['pdpj_processos_tjal_g1'])->toMatchArray(['total_registros' => 1962])->and($dados['pdpj_processos_tjal_g1']['registros'])->toHaveCount(100);
+    if ($cobrada) {
+        foreach ($dados['pdpj_processos_tjal_g1']['registros'] as &$r) {
+            $r['parte_consultada'] = 'Executado: ALFA COMERCIO LTDA';
+        }
+        unset($r);
+    }
+    $r = creMontar(dados: $dados + $outra, comp: ['processos' => ['AL' => ['pdpj_processos_tjal_g1', 'tjsp_esaj_primeiro_grau']]]);
+
+    expect(creParte($r, 'processos'))->toMatchArray(['tom' => 'conferir', 'resposta' => $resposta])
+        ->and(creFonte($r, 'pdpj_processos_tjal_g1')['motivo'])->toBe('O tribunal tem '.($cortada ? 'pelo menos ' : '').'1.962 processos e a lista traz 100.');
+})->with([
+    'sem lado legível' => [false, false, [], '1.962 Processos, 100 Lidos'],
+    'pessoa cobrada' => [true, false, [], '1.962 Processos, 100 Lidos'],
+    'varredura também cortada' => [false, true, [], 'Pelo Menos 1.962 Processos, 100 Lidos'],
+    'outra fonte com processo' => [false, false, creProcesso(), 'Pelo Menos 1.962 Processos, 101 Lidos'],
+]);
+
+it('varredura cortada sem nenhum processo falta resposta, e sem corte é limpa', function (string $chave, bool $cortada, string $codigo, string $rotulo) {
+    $dados = crePdpj($chave, 0, 0, $cortada);
+    expect($dados[$chave]['status'])->toBe('Negativa')->and($dados[$chave]['varredura_cortada'] ?? null)->toBe($cortada ?: null);
+    $r = creMontar(dados: $dados, comp: ['processos' => ['ES' => [$chave]]]);
+
+    expect($r['resposta']['codigo'])->toBe($codigo)->and(creFonte($r, $chave)['rotulo'])->toBe($rotulo);
+})->with([
+    'reserva cortada' => ['pdpj_processos_tjal_g1', true, 'falta', 'Sem Conclusão'],
+    'card por grau cortado' => ['pdpj_processos_tjes_g2', true, 'falta', 'Sem Conclusão'],
+    'varredura inteira' => ['pdpj_processos_tjes_g2', false, 'nada', 'Nada Consta'],
+]);
+
+it('processo repetido entre páginas, com todas lidas, não torna a lista parcial', function (array $coletadas, string $resposta) {
+    $dados = creProcesso();
+    $dados['tjsp_esaj_primeiro_grau'] = ['total_registros' => 30, 'total_paginas' => 2, 'pagina_atual' => 2, 'paginas_coletadas' => $coletadas] + $dados['tjsp_esaj_primeiro_grau'];
+
+    expect(creParte(creMontar(dados: $dados), 'processos')['resposta'])->toBe($resposta);
+})->with([[[1, 2], '1 Processo Encontrado'], [[2], '30 Processos, 1 Lido']]);

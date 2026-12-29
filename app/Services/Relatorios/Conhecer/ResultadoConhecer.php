@@ -183,14 +183,14 @@ class ResultadoConhecer
                     default => $situacao,
                 };
             }
-            $parcial = $grupo === 'processos' ? $this->parcial($chave, $bloco, (array) ($comp['paginacao'] ?? []), (string) data_get($pedido->ufs, 0, '')) : null;
+            $parcial = $grupo === 'processos' ? $this->parcial($chave, $bloco, $pedido) : null;
             $incompleta = $parcial['pesa'] ?? false;
             // Nada achado em parte da lista não é nada consta.
             $situacao = $incompleta && $situacao === LeitorResultados::NEGATIVA ? LeitorResultados::INDETERMINADA : $situacao;
 
             $linhas[$chave] = ['chave' => $chave, 'rotulo' => $chave === 'cadastro' ? 'Cadastro na Receita Federal' : NomeFonte::de($chave), 'grupo' => $grupo,
                 'parte' => $this->composicao->parteDe($chave), 'situacao' => $situacao, 'confirmado' => RespostaConhecer::confirmado($chave, $bloco),
-                'bloco' => $chave === 'cadastro' ? [] : $bloco, 'motivo' => $motivo ?? $parcial['texto'] ?? null, 'parcial' => $incompleta];
+                'bloco' => $chave === 'cadastro' ? [] : $bloco, 'motivo' => $motivo ?? $parcial['texto'] ?? null, 'parcial' => $incompleta ? $parcial : null];
         }
 
         foreach (self::BUSCAS as $parte => $rotulo) {
@@ -207,29 +207,44 @@ class ResultadoConhecer
     }
 
     /**
-     * Por que a lista de processos está incompleta: o que o R1 avisa e o que a fonte marcou como busca
-     * parcial. Com `pesa` falso é só aviso: a lista vale como completa.
+     * Por que a lista de processos está incompleta: o que o R1 avisa, a origem que declara mais processos do
+     * que a lista traz e o que a fonte marcou como busca parcial. Com `pesa` falso é só aviso: a lista vale
+     * como completa. `total` é o número da origem, e `piso` diz que nem ele fecha a conta.
      *
      * O TRF4 marca toda busca por documento no 1º grau, porque no PR e em SC só alcança processos antigos.
-     * No RS ela alcança o eproc inteiro (docs/provedores/trf4/consulta.md): lá a marca sozinha não pesa.
-     * Processo de numeração antiga que o tribunal listou e o acervo não guarda pesa em qualquer estado.
+     * No RS ela alcança o eproc inteiro, provado só com CNPJ (docs/provedores/trf4/consulta.md): lá, para
+     * empresa, a marca sozinha não pesa. Processo de numeração antiga que o tribunal listou e o acervo não
+     * guarda pesa em qualquer estado.
      *
-     * @return array{texto: string, pesa: bool}|null
+     * @return array{texto: string, pesa: bool, total: ?int, piso: bool}|null
      */
-    private function parcial(string $chave, array $bloco, array $paginacao, string $uf): ?array
+    private function parcial(string $chave, array $bloco, RelatorioPedido $pedido): ?array
     {
         $fonte = $this->registry->get($chave);
         $porPagina = $fonte instanceof FontePaginada ? $fonte->paginasPorChamada() : null;
+        $texto = $this->leitor->parcial($chave, $bloco, (array) data_get($pedido->composicao, 'paginacao', []), $porPagina)['texto'] ?? null;
 
-        $texto = $this->leitor->parcial($chave, $bloco, $paginacao, $porPagina)['texto'] ?? null;
+        $lidos = count($this->leitor->registros([$chave => $bloco], $chave));
+        $total = (int) ($bloco['total_registros'] ?? 0);
+        $piso = ! empty($bloco['varredura_cortada']) || ! empty($bloco['relacao_limitada']);
+        // Com todas as páginas lidas, a diferença é processo repetido entre elas.
+        $paginas = array_unique(array_map('intval', [$bloco['pagina_atual'] ?? 1, ...(array) ($bloco['paginas_coletadas'] ?? [])]));
+        $faltaNaLista = $total > $lidos && ((int) ($bloco['total_paginas'] ?? 1) <= 1 || count($paginas) < (int) $bloco['total_paginas']);
 
-        return match (true) {
-            $texto !== null => ['texto' => $texto, 'pesa' => true],
-            ! empty($bloco['indice_truncado']) => ['texto' => self::SO_PARTE, 'pesa' => true],
-            empty($bloco['relacao_parcial']) => null,
-            $chave === 'trf4_processos_primeiro_grau' && $uf === 'RS' && ! str_contains((string) ($bloco['mensagem'] ?? ''), 'numeração antiga') => ['texto' => 'No Paraná e em Santa Catarina, esta busca só alcança processos antigos.', 'pesa' => false],
-            default => ['texto' => self::SO_PARTE, 'pesa' => true],
+        $motivo = match (true) {
+            $texto !== null => $texto,
+            $faltaNaLista => 'O tribunal tem '.($piso ? 'pelo menos ' : '').number_format($total, 0, ',', '.').' processos e a lista traz '.number_format($lidos, 0, ',', '.').'.',
+            ! empty($bloco['indice_truncado']), ! empty($bloco['varredura_cortada']), ! empty($bloco['relacao_parcial']) => self::SO_PARTE,
+            default => null,
         };
+        if ($motivo === null) {
+            return null;
+        }
+        $soAviso = $motivo === self::SO_PARTE && $chave === 'trf4_processos_primeiro_grau' && $pedido->tipo_pessoa === 'PJ' && data_get($pedido->ufs, 0) === 'RS'
+            && empty($bloco['indice_truncado']) && ! str_contains((string) ($bloco['mensagem'] ?? ''), 'numeração antiga');
+
+        return ['texto' => $soAviso ? 'No Paraná e em Santa Catarina, esta busca só alcança processos antigos.' : $motivo, 'pesa' => ! $soAviso,
+            'total' => $faltaNaLista && $lidos > 0 ? $total : null, 'piso' => $piso];
     }
 
     /** A cadeia e a procura dos sócios só viram linha quando falham: quem respondeu aparece na cadeia e nos achados. */
@@ -324,7 +339,7 @@ class ResultadoConhecer
                         $tom === 'ok' => 'Nada Consta',
                         default => $this->respostaDasDividas($l),
                     },
-                    'processos' => $tom === 'ok' ? 'Nada Consta' : $this->respostaDosProcessos($l['processos'], array_filter(array_column($linhas, 'parcial')) !== []),
+                    'processos' => $tom === 'ok' ? 'Nada Consta' : $this->respostaDosProcessos($l['processos'], array_values(array_filter(array_column($linhas, 'parcial')))),
                     'trabalhista' => $tom === 'ok' ? 'Nada Consta' : 'Sim, Consta Dívida',
                     'integridade' => $tom === 'ok' ? 'Nada Consta' : $this->respostaDaIntegridade($tom, $achados),
                 }];
@@ -392,12 +407,23 @@ class ResultadoConhecer
         return $maior > 0 ? 'Sim, '.TextoComprovante::reais($maior / 100) : 'Sim, Consta Dívida';
     }
 
-    private function respostaDosProcessos(array $processos, bool $parcial): string
+    /**
+     * Com lista cortada o número é do que foi lido, nunca de tudo. O total da origem entra quando ela o diz, e só
+     * sai sem "Pelo Menos" se for a única fonte com processo e a única lista cortada.
+     *
+     * @param  list<array{total: ?int, piso: bool}>  $parciais
+     */
+    private function respostaDosProcessos(array $processos, array $parciais): string
     {
         $contra = count(array_unique(array_column(array_filter($processos, fn (array $p) => $p['lado'] === 'cobrada'), 'id')));
         $todos = count(array_unique(array_column($processos, 'id')));
 
+        $parcial = $parciais !== [];
+        $total = $parcial ? (int) max(array_column($parciais, 'total')) : 0;
+        $exato = count($parciais) === 1 && ! $parciais[0]['piso'] && count(array_unique(array_column($processos, 'fonte'))) === 1;
+
         return match (true) {
+            $total > $todos => ($exato ? '' : 'Pelo Menos ').number_format($total, 0, ',', '.').' Processos, '.self::plural($todos, 'Lido', 'Lidos'),
             $contra > 0 => 'Sim, '.($parcial ? 'Pelo Menos ' : '').self::plural($contra, 'Vez', 'Vezes'),
             $todos > 0 && $parcial => 'Pelo Menos '.self::plural($todos, 'Processo', 'Processos'),
             $todos > 0 => self::plural($todos, 'Processo Encontrado', 'Processos Encontrados'),

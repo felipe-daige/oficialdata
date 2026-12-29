@@ -124,6 +124,21 @@ it('a reserva por grau continua mostrando as 100 primeiras e contando todas', fu
     expect($d['processos'])->toHaveCount(100)->and($d['total_encontrado'])->toBe(130);
 });
 
+it('a varredura cortada fica marcada no bloco, sem mexer no que os outros produtos leem', function (string $chave) {
+    $fonte = app(FonteRegistry::class)->get($chave);
+    $bloco = fn (bool $cortada) => $fonte->normalizar(['data' => [['processos' => [['processo' => '5000001-11.2025.8.08.0024', 'numero_processo' => '5000001-11.2025.8.08.0024']],
+        'total_encontrado' => 1, 'pagina_atual' => 1, 'paginas' => 1, 'relacao_parcial' => $cortada]]], 'sucesso')[$chave];
+
+    $cortado = $bloco(true);
+    expect($bloco(false))->not->toHaveKey('varredura_cortada')
+        ->and($cortado['varredura_cortada'])->toBeTrue()
+        ->and($cortado['relacao_parcial'])->toBeFalse();
+
+    // A tela mostra o mesmo com ou sem a chave nova.
+    $tela = fn (array $b) => app(\App\Services\Consultas\ResultadoDetalhePresenter::class)->blocos(new \App\Models\ConsultaResultado(['resultado_dados' => [$chave => $b]]));
+    expect(json_encode($tela($cortado)))->toBe(json_encode($tela(array_diff_key($cortado, ['varredura_cortada' => 1]))));
+})->with(['pdpj_processos_tjal_g1', 'pdpj_processos_tjes_g1']);
+
 it('o card de um grau da vitrine diz que o outro grau é outra consulta, não a fonte própria', function () {
     pdpjGrauTransporte([['http' => 200, 'corpo' => ['total' => 1, 'content' => [pdpjGrauItem(1, [2], 'TJPR')]]]]);
     $r = app(PdpjProvider::class)->consultar('pdpj/processos/tjpr/g2', ['documento' => '63112970000107']);

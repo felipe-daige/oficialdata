@@ -640,10 +640,14 @@ Código: `RelatorioNoHistorico`, `AgrupadorRelatorios`; testes `RelatorioAgrupad
 - **Processos:** o lado vem do que o tribunal escreveu (`LaudoPessoa::papel`); sem lado legível não conta como
   contra. Falência: pela classe, com o alvo cobrado ou sem lado legível. Recuperação judicial: de qualquer lado,
   porque quem pede é a própria empresa. Lista lida em parte (`LeitorResultados::parcial`, a mesma conta do R1,
-  mais `relacao_parcial` e `indice_truncado`) diz "Pelo Menos N Processos"; sem nenhum processo sai Sem Conclusão.
+  mais `relacao_parcial`, `indice_truncado` e `varredura_cortada`) diz "Pelo Menos N Processos"; sem nenhum processo
+  sai Sem Conclusão. Origem que declara mais processos do que a lista traz também é parcial e diz os dois números
+  ("1.962 Processos, 100 Lidos"), a não ser que todas as páginas tenham sido lidas: aí a diferença é repetição.
+  `varredura_cortada` é a marca da lista por grau do PDPJ que parou no limite de páginas; só o Conhecer a lê.
   Exceção: a marca que o TRF4 põe em toda busca por documento no 1º grau só pesa no PR e em SC, onde a busca não
-  alcança o eproc. No RS fica o aviso na fonte, sem pesar, a não ser que falte página, haja outra marca ou o
-  tribunal tenha listado processo de numeração antiga.
+  alcança o eproc, e para CPF, porque a cobertura do RS só foi provada com CNPJ. Empresa no RS fica com o aviso na
+  fonte, sem pesar, a não ser que falte página ou processo, haja outra marca ou o tribunal tenha listado processo de
+  numeração antiga.
 - **Data de nascimento:** com a Receita fora do ar, a fonte diz que estava fora do ar; "Falta a data" só quando não
   há data. Recusa da Receita (não encontrado ou `608`) sai como "Não Confirmado", nunca como CPF que não existe.
 - **Dívida no crédito:** o que seria Nada Contra ou Falta Resposta vira Confira Antes; nunca manda parar, e com outro
