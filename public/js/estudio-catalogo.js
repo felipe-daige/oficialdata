@@ -23,7 +23,7 @@ window.estudioCatalogo = function ({
         .replaceAll("<", "&lt;")
         .replaceAll(">", "&gt;")
         .replaceAll('"', "&quot;"),
-    money = (n) => (n / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }),
+    formatarCentavos = moedaEstudio.formatarCentavos,
     norm = (s) =>
       s
         .normalize("NFD")
@@ -174,7 +174,7 @@ window.estudioCatalogo = function ({
   const recent = people.map((_, i) => i);
   let visiblePeople = recent;
   function fichasPendentes() {
-    if (formatos.fichas === 0) return `<div class="empty" aria-hidden="true">${barra(165)}<br>${caixa(142, 36)}</div>`;
+    if (formatos.fichas === 0) return vazioEstudio.espera();
     return repetir(formatos.fichas ?? 30, i =>
       `<div class="personRow" aria-hidden="true">${linha(caixa(38, 38, "50%") +
         `<span class="es-texto">${barra(128 + i % 3 * 18)}${barra(105)}</span>` + caixa(20), "es-pessoa")}</div>`);
@@ -197,8 +197,10 @@ window.estudioCatalogo = function ({
         if ($("look")) drawMatches();
       },
       erro(e) {
-        if (e.name !== "AbortError") list.innerHTML = '<div class="empty" role="alert">Não foi possível carregar as fichas.<br>' +
-          btn("retryPeople", "Tentar novamente") + '</div>';
+        if (e.name !== "AbortError") list.innerHTML = vazioEstudio({
+          icone: "falha", titulo: "Não Foi Possível Carregar as Fichas", frase: "Confira sua conexão e tente de novo.",
+          botao: btn("retryPeople", "Tentar de Novo", "odBotao principal"),
+        });
       },
     });
   }
@@ -236,7 +238,7 @@ window.estudioCatalogo = function ({
         } catch (err) {
           if (!input.isConnected || ticket !== sequence || err.name === "AbortError") return;
           if ($("announce")) $("announce").textContent = err.message;
-          toast(err.message);
+          toast(err.message, { estado: "falhou" });
         } finally {
           if (ticket === sequence) $("people").removeAttribute("aria-busy");
         }
@@ -279,7 +281,7 @@ window.estudioCatalogo = function ({
     // cota espera o registro.
     const cost = !cells.length ? "A Confirmar" : estimate.aCotar ? "Sob Consulta"
       : !estimate.total && !variable ? window.selosEscolhaEstudio(cells.map(([i]) => db[i].cota), estimate.porEixo) || window.seloFonteEstudio({ valor: 0 })
-      : (variable ? "A Partir de " : "") + money(estimate.total);
+      : (variable ? "A Partir de " : "") + formatarCentavos(estimate.total);
     return { rows, skip, cost, lines, ...estimate };
   }
   const mark = (i) =>
@@ -291,9 +293,9 @@ window.estudioCatalogo = function ({
       : I("file")) +
     "</span>";
   function offer(x) {
-    return x.cota?.rotulo || x.oferta || (x.v === null
+    return x.cota?.rotulo || (x.oferta ? moedaEstudio.semQuebra(x.oferta.replace(/^A partir de /i, "A Partir de ")) : null) || (x.v === null
       ? "Sob consulta"
-      : x.v ? (x.flex ? "A partir de " : "") + money(x.v) : "Grátis");
+      : x.v ? (x.flex ? "A Partir de " : "") + formatarCentavos(x.v) : "Grátis");
   }
   // O consumo vai no selo da plataforma, com a cota da própria linha (estudio-consumo.js).
   function price(i, line) {
@@ -526,9 +528,8 @@ window.estudioCatalogo = function ({
     const scroll = keepPosition ? $("list").scrollTop : 0;
     $("list").innerHTML =
       list.map(serviceRow).join("") ||
-      '<div class="empty">Nenhuma consulta para esses filtros.<br>' +
-        btn("catalog", "Limpar filtros") +
-        "</div>";
+      vazioEstudio({ icone: "busca", titulo: "Nenhuma Consulta Encontrada", frase: "Tente outro nome ou outra categoria.",
+        botao: btn("catalog", "Limpar Filtros", "odBotao") });
     $("list").scrollTop = scroll;
   }
   const fields = {
@@ -617,7 +618,10 @@ window.estudioCatalogo = function ({
     const rows = value ? matches(value) : visiblePeople;
     $("who").textContent = who.length ? "Quem será consultado?" : "Quem você quer consultar?";
     list.innerHTML = rows.map(j => '<div class="personRow">' + person(j, who, "p") + "</div>").join("") ||
-      '<div class="empty">Nenhuma ficha encontrada.<br>' + btn("adddoc", "Usar CPF ou CNPJ") + "</div>";
+      vazioEstudio(value ? { icone: "busca", titulo: "Nenhuma Ficha Encontrada", frase: "Veja as fichas disponíveis.",
+        botao: btn("resetPeople", "Limpar Filtros", "odBotao") } :
+        { icone: "identidade", titulo: "Nenhuma Ficha Ainda", frase: "Use um CPF ou CNPJ para começar.",
+          botao: btn("adddoc", "Usar CPF ou CNPJ", "odBotao principal") });
     $("pickLinks").innerHTML =
       btn("people", who.length ? "Editar Seleção" : "Ver todos " + I("right")) +
       btn("batch", I("clip") + "Colar Lista");
@@ -925,9 +929,13 @@ window.estudioCatalogo = function ({
     $("count").textContent = qty(rows.length, "ficha", "fichas");
     $("matches").innerHTML =
       rows.map((j) => person(j, draft, "draft")).join("") ||
-      '<div class="empty">Nenhuma ficha encontrada.<br>' +
-        btn("adddoc", I("plus") + "Adicionar por Documento") +
-        "</div>";
+      vazioEstudio(($("look").value || pickType) ? {
+        icone: "busca", titulo: "Nenhuma Ficha Encontrada", frase: "Veja as fichas disponíveis.",
+        botao: btn("resetPeople", "Limpar Filtros", "odBotao"),
+      } : {
+        icone: "identidade", titulo: "Nenhuma Ficha Ainda", frase: "Use um CPF ou CNPJ para começar.",
+        botao: btn("adddoc", "Adicionar por Documento", "odBotao principal"),
+      });
     $("matches").insertAdjacentHTML("beforeend", paginacaoEstudio(page, peoplePages));
     $("apply").textContent = draft.length
       ? "Usar " + qty(draft.length, "ficha", "fichas")
@@ -1171,7 +1179,7 @@ window.estudioCatalogo = function ({
         nota: anteriores.length ? "Consultas marcadas com resultado salvo serão feitas de novo." : "Você só paga pelas consultas que marcar.",
       });
     } catch (e) {
-      if (botoes[0]?.isConnected) toast(e.message);
+      if (botoes[0]?.isConnected) toast(e.message, { estado: "falhou" });
     } finally {
       botoes.forEach(b => b.removeAttribute("aria-busy"));
     }
@@ -1669,6 +1677,17 @@ window.estudioCatalogo = function ({
       case "home":
         location.hash = "consultas";
         break;
+      case "resetPeople":
+        if ($("look")) {
+          $("look").value = "";
+          d.querySelector('[data-a="pickType:"]').click();
+          $("look").focus();
+        } else {
+          showSelectedPeople();
+          renderPeople();
+          $("q").focus();
+        }
+        break;
       case "retryPeople":
         recentPeople();
         break;
@@ -1809,7 +1828,7 @@ window.estudioCatalogo = function ({
         ? `<div class="es-paginacao" aria-hidden="true">${caixa(156, matchMedia("(pointer:coarse)").matches ? 40 : 30)}</div>`
         : "";
     }
-    if (anteriores?.length === 0) return `<div class="empty es-sem-consultas" aria-hidden="true">${barra(232)}</div>`;
+    if (anteriores?.length === 0) return vazioEstudio.espera();
     const dia = `<h2 class="archiveDay" aria-hidden="true">${barra("12em")}</h2>`;
     return repetir(anteriores?.length ?? 25, i => {
       const anterior = anteriores?.[i];
@@ -1901,14 +1920,19 @@ window.estudioCatalogo = function ({
       archivePage = next;
       $("archiveEnd").innerHTML = result.paginas > 1
         ? (html ? "" : "<p>Sem correspondências nesta página.</p>") + paginacaoEstudio(next, result.paginas)
-        : html ? "" : '<div class="empty">' + I("clock") +
-          (q || params.dias || params.comprovantes ? "<p>Nenhuma consulta com esses filtros.</p>" + btn("resetHistory", "Limpar filtros")
-            : "<p>Nenhum resultado salvo neste período.</p>" + btn("home", "Voltar às consultas")) + "</div>";
+        : html ? "" : vazioEstudio(q || params.dias || params.comprovantes ? {
+          icone: "busca", titulo: "Nenhuma Consulta Encontrada", frase: "Tente outro nome ou período.",
+          botao: btn("resetHistory", "Limpar Filtros", "odBotao"),
+        } : {
+          icone: "certidoes", titulo: "Nenhum Resultado Salvo Ainda", frase: "Os resultados das suas consultas aparecem aqui.",
+          botao: btn("home", "Voltar às Consultas", "odBotao principal"),
+        });
     } catch (error) {
       if (version !== archiveVersion || !shadow.host.isConnected || error.name === "AbortError") return;
       failedPage = next;
       lista.innerHTML = ultimoHistorico;
-      $("archiveEnd").innerHTML = "<p>Não foi possível carregar o histórico.</p>" + btn("older", "Tentar novamente");
+      $("archiveEnd").innerHTML = vazioEstudio({ icone: "falha", titulo: "Não Foi Possível Carregar o Histórico",
+        frase: "Confira sua conexão e tente de novo.", botao: btn("older", "Tentar de Novo", "odBotao principal") });
     }
   }
 

@@ -74,7 +74,7 @@ window.estudioConsultas = function ({
       gaveta.fechar();
       location.hash = "#perfil/" + ficha.id;
     } catch (erro) {
-      if (botao.isConnected) toast(erro.message);
+      if (botao.isConnected) toast(erro.message, { estado: "falhou" });
     } finally {
       botao.disabled = false;
     }
@@ -205,8 +205,10 @@ window.estudioConsultas = function ({
           if (e.name === "AbortError") return;
           shadow.getElementById("people").replaceChildren();
           shadow.querySelector("#filters .es-barra")?.remove();
-          box.innerHTML = '<div class="empty" role="alert"><p></p><button class="text">Tentar novamente</button></div>';
-          box.querySelector("p").textContent = e.message;
+          box.innerHTML = vazioEstudio({
+            icone: "falha", titulo: "Não Foi Possível Carregar", frase: e.message,
+            botao: '<button type="button" class="odBotao principal">Tentar de Novo</button>',
+          });
           box.querySelector("button").onclick = load;
         },
       });
@@ -290,7 +292,7 @@ window.estudioConsultas = function ({
       await open(0, origem, { ...imovel.pedido, pessoaId, valor: String(imovel.matricula), precoMatricula,
         tentar: () => pedirMatriculas(origem, imoveis, pessoaId, indice) });
     } catch (erro) {
-      if (origem.isConnected) toast(erro.message);
+      if (origem.isConnected) toast(erro.message, { estado: "falhou" });
       return;
     }
     const form = gaveta.el.querySelector("form#direct");

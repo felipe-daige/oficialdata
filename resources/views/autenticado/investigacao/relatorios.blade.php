@@ -20,7 +20,7 @@
             'inquilino' => 'M13 15.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0M21 2l-9.6 9.6M15.5 7.5l3 3L22 7l-3-3',
         ];
         $svg = fn (string $chave) => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'.($icones[$chave] ?? $icones['essencial']).'"/></svg>';
-        $reais = fn (float $valor) => 'R$ '.number_format($valor, 2, ',', '.');
+        $reais = \App\Support\Dinheiro::brl(...);
         $filtro = fn (?string $valor) => route('app.relatorios.historico', array_filter(['estudio' => 1, 'busca' => $busca, 'situacao' => $valor])).'#pedidos';
     @endphp
     <section class="relPedir" aria-labelledby="relPedirTitulo">
@@ -89,9 +89,17 @@
                     <span class="relSeta" data-icon="arrow"></span>
                 </a>
             @empty
-                <div class="empty">
-                    <h3>{{ $busca !== '' || $situacao ? 'Nenhum Pedido Encontrado' : 'Você Ainda Não Pediu Relatórios' }}</h3>
-                </div>
+                @if($busca !== '' || $situacao)
+                    <od-vazio class="odVazio" data-icone="busca" data-titulo="Nenhum Pedido Encontrado"
+                        data-frase="Veja todos os pedidos para começar outra busca.">
+                        <a class="odBotao" href="{{ route('app.relatorios.historico', ['estudio' => 1]) }}#pedidos">Limpar Filtros</a>
+                    </od-vazio>
+                @else
+                    <od-vazio class="odVazio" data-icone="certidoes" data-titulo="Nenhum Relatório Ainda"
+                        data-frase="Escolha um relatório para fazer o primeiro pedido.">
+                        <a class="odBotao principal" href="#relPedirTitulo">Ver Relatórios</a>
+                    </od-vazio>
+                @endif
             @endforelse
         </div>
         <x-estudio.paginacao :lista="$paginacao" />

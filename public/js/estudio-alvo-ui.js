@@ -24,7 +24,7 @@ export const tipos = {
 };
 export const nome = (valor, tipo) => window.nomeEstudio(valor, tipo);
 export const iniciais = valor => nome(valor).split(/\s+/).slice(0, 2).map(p => p[0]).join("").toUpperCase();
-export const reais = valor => Number(valor).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+export const reais = globalThis.moedaEstudio.formatarReais;
 
 export function formatar({ tipo, valor }) {
   switch (tipo) {

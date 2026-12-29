@@ -55,8 +55,7 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
     const celular = matchMedia("(max-width: 720px)");
     let area = null, aberto = {};
 
-    const reais = (centavos) =>
-        (centavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }).replace(/\u00a0/g, " ");
+    const { formatarCentavos, semQuebra } = moedaEstudio;
     const ligacoes = new Set(["de", "da", "do", "das", "dos", "e"]);
     const iniciais = (nome) => String(nome || "").trim().split(/\s+/).filter((p) => !ligacoes.has(p.toLowerCase()))
         .filter((p, i, todas) => i === 0 || i === todas.length - 1).map((p) => p[0]).join("").toUpperCase();
@@ -96,7 +95,7 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
     function verProva(c, prova, voltar, provas = c.leitura.provas) {
         const [id, fonte] = String(prova).split(":");
         const dono = provas?.[id];
-        if (!dono?.lote) return toast("Este resultado não está mais disponível.");
+        if (!dono?.lote) return toast("Este resultado não está mais disponível.", { estado: "falhou" });
         consultas.consultarPessoa({
             pessoaId: fichaDe(c, dono.documento)?.id, casoId: c.id, fonte, voltar,
             resultado: "/app/consulta/lote/" + Number(dono.lote) + "?fonte=" + encodeURIComponent(fonte),
@@ -351,20 +350,20 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
     function numero(n, i) {
         const editar = n.acao === "valor_divida";
         const rotuloAcao = n.valor === "Informar" ? "Informar" : "Editar";
-        const valorCompleto = n.valor_completo ?? n.valor;
+        const valorCompleto = semQuebra(n.valor_completo ?? n.valor ?? "");
         const apoio = editar ? (n.valor === "Informar" ? "" : "Editar") : n.apoio || "";
         return `<div class="odCartao rsmNumero" data-tom="${esc(n.tom)}" title="${esc(junte(n.rotulo, valorCompleto, n.apoio))}">
             <dt>${esc(n.rotulo)}</dt>
-            <dd class="rsmValor">${esc(n.valor)}</dd>
+            <dd class="rsmValor">${esc(semQuebra(n.valor ?? ""))}</dd>
             <dd class="rsmNumeroApoio"><span>${esc(apoio)}</span>
                 <button type="button" class="rsmNumeroAcao" data-rsm="${editar ? "valor" : "numero"}" data-numero="${i}"
                     aria-label="${esc(editar ? rotuloAcao + " " + n.rotulo : junte(n.rotulo, valorCompleto))}"></button></dd></div>`;
     }
 
     function formValor(l) {
-        const atual = l.valor_divida ? reais(l.valor_divida.centavos) : "";
+        const atual = l.valor_divida ? formatarCentavos(l.valor_divida.centavos) : "";
         return `<form class="rsmValorForm" data-rsm-form="valor">
-            <input id="rsmValorCampo" inputmode="numeric" autocomplete="off" aria-label="Dívida a Recuperar" placeholder="R$ 0,00" value="${esc(atual)}">
+            <input id="rsmValorCampo" inputmode="numeric" autocomplete="off" aria-label="Dívida a Recuperar" placeholder="R$&nbsp;0,00" value="${esc(atual)}">
             <button type="submit" class="odBotao principal">Salvar</button>
             <button type="button" class="odLink" data-rsm="valorCancelar">Cancelar</button>
             <span class="rsmErro" role="alert"></span></form>`;
@@ -698,7 +697,7 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
         area.oninput = (e) => {
             if (e.target.id !== "rsmValorCampo") return;
             const digitos = e.target.value.replace(/\D/g, "").replace(/^0+/, "").slice(0, 12);
-            e.target.value = digitos ? reais(Number(digitos)) : "";
+            e.target.value = digitos ? formatarCentavos(Number(digitos)) : "";
         };
         area.onkeydown = (e) => {
             if (e.key === "Escape" && e.target.id === "rsmValorCampo") fecharValor();
@@ -747,7 +746,7 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
             const l = c.leitura;
             l.valor_divida = r.valor_divida;
             const n = l.conclusao.numeros.find((x) => x.acao === "valor_divida");
-            if (n) n.valor = r.valor_divida ? reais(r.valor_divida.centavos) : "Informar";
+            if (n) n.valor = r.valor_divida ? formatarCentavos(r.valor_divida.centavos) : "Informar";
             if (montado() === c) fecharValor();
         } catch (err) {
             form.inert = false;
@@ -770,10 +769,10 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
         };
         try {
             await gravar("");
-            toast("Próxima ação feita", () => gravar(tarefa).catch((err) => toast(err.message)));
+            toast("Próxima ação feita", { desfazer: () => gravar(tarefa).catch((err) => toast(err.message, { estado: "falhou" })) });
         } catch (err) {
             botao.disabled = false;
-            toast(err.message);
+            toast(err.message, { estado: "falhou" });
         }
     }
 

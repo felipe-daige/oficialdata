@@ -266,13 +266,17 @@ window.estudioAcervo = function ({
         // A espera de uma busca reserva o mesmo convite que a resposta vazia mostra.
         if (espera && peopleQuery) return `<article class="pessoaConvite">${caixa(44, 44, 12)}
             <div class="pessoaIdentidade">${barra(190, 22)}${barra(300, 18)}</div><span aria-hidden="true" class="es-caixa pessoaConviteEspera"></span></article>`;
-        if (espera) return `<div class="blank sub">${barra(172)}</div>`;
+        if (espera) return vazioEstudio.espera(!!peopleType, true);
         if (peopleQuery) {
             return `<article class="pessoaConvite"><span class="avatar" aria-hidden="true">${icon("busca")}</span><div class="pessoaIdentidade">
                 <b>Ninguém com “${esc(peopleQuery)}”</b><span class="sub">Para investigar alguém novo, digite o CPF ou CNPJ.</span></div>
                 <button type="button" class="odBotao" data-limpar-busca>Limpar Busca</button></article>`;
         }
-        return `<div class="blank sub">${peopleType ? "Nenhuma ficha neste filtro." : "As pessoas que você investigar aparecem aqui."}</div>`;
+        return peopleType ? vazioEstudio({
+            icone: "busca", titulo: "Nenhuma Pessoa Neste Filtro", frase: "Veja todas as fichas para começar outra busca.", cartao: true,
+            botao: '<button type="button" class="odBotao" data-limpar-filtros>Limpar Filtros</button>',
+        }) : vazioEstudio({ icone: "identidade", titulo: "Nenhuma Pessoa Ainda",
+            frase: "Digite um CPF ou CNPJ no campo acima para começar.", cartao: true });
     }
     function pessoasPendentes() {
         const { barra, caixa, linha, repetir } = esqueletoEstudio;
@@ -580,7 +584,8 @@ window.estudioAcervo = function ({
         } catch (e) {
             if (turn === epoch)
                 ($("#recent") || main).innerHTML =
-                    empty(e.message) + action("retry", "Tentar novamente");
+                    vazioEstudio({ icone: "falha", titulo: "Não Foi Possível Carregar", frase: e.message,
+                        botao: action("retry", "Tentar de Novo", "odBotao principal"), cartao: true });
         }
     }
     function renderMembers(c) {
@@ -650,7 +655,7 @@ window.estudioAcervo = function ({
         if (caseData !== c || activeRoute !== "resumo") return;
         resumo.desenhar();
         $(".resumoMais summary").focus({ preventScroll: true });
-        if (!desfazendo) toast(arquivado ? "Caso arquivado" : "Caso desarquivado", () => arquivarCaso(!arquivado, c, true).catch((e) => toast(e.message)));
+        if (!desfazendo) toast(arquivado ? "Caso arquivado" : "Caso desarquivado", { desfazer: () => arquivarCaso(!arquivado, c, true).catch((e) => toast(e.message, { estado: "falhou" })) });
     }
     function definirResponsavel() {
         const d = openPanel("responsavel"), c = caseData;
@@ -716,10 +721,10 @@ window.estudioAcervo = function ({
         });
     }
     function anotarConsulta(pessoaId, texto) {
-        if (!caseData.fichas.some(f => f.id === pessoaId)) return toast("A ficha não está mais neste caso.");
+        if (!caseData.fichas.some(f => f.id === pessoaId)) return toast("A ficha não está mais neste caso.", { estado: "falhou" });
         const nota = caseData.layout.nota || "";
         const nova = nota.includes(texto) ? nota : [nota, texto].filter(Boolean).join("\n\n");
-        if (nova.length > 10000) return toast("Falta espaço nas anotações do caso.");
+        if (nova.length > 10000) return toast("Falta espaço nas anotações do caso.", { estado: "falhou" });
         // O editor conserva a revisão do resumo e só grava quando a pessoa salvar.
         edit("note");
         $("#memo").value = nova;
@@ -802,7 +807,7 @@ window.estudioAcervo = function ({
             previa[0],
             `<div class="fees"><p>Localize matrículas que mencionam um CPF ou CNPJ no estado escolhido.</p>
  <div class="feegrid"><label>Estado<select id="uf">${estados}</select></label></div>
- <div class="amount"><span>Pesquisa Prévia ${esc(d.uf)}</span><b>${Number(valor) > 0 ? Number(valor).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "Sem referência"}</b></div>
+ <div class="amount"><span>Pesquisa Prévia ${esc(d.uf)}</span><b>${Number(valor) > 0 ? moedaEstudio.formatarReais(valor) : "Sem referência"}</b></div>
  <p>ONR / RI Digital. O valor final depende do cartório e do plano. Confira antes de confirmar.</p></div>`,
             action("close", "Fechar") + action("property", "Escolher Ficha", "primary"),
             drawings[0],
@@ -1133,6 +1138,11 @@ window.estudioAcervo = function ({
         if (menu && !menu.querySelector("div").contains(e.target) && !menu.querySelector("summary").contains(e.target)) menu.open = false;
         const propria = e.target.closest("[data-ficha-propria]");
         if (propria) return window.EstudioAlvos.abrir({ valor: propria.dataset.fichaPropria, origem: "alvo" });
+        if (e.target.closest("[data-limpar-filtros]")) {
+            $('#filters [data-act="peopleType:"]')?.click();
+            $("#search").focus();
+            return;
+        }
         if (e.target.closest("[data-limpar-busca]")) {
             const campo = $("#search");
             campo.value = "";
@@ -1174,7 +1184,7 @@ window.estudioAcervo = function ({
         } catch (err) {
             if (err.name === "AbortError" || !btn.isConnected) return;
             if (dialogState && (!d || d === dialogState)) $(".derr").textContent = err.message;
-            else if (!d) toast(err.message);
+            else if (!d) toast(err.message, { estado: "falhou" });
         } finally {
             btn.disabled = false;
         }
