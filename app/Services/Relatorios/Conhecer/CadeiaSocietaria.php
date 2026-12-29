@@ -5,6 +5,7 @@ namespace App\Services\Relatorios\Conhecer;
 use App\Services\Investigacao\FichaCadastralPublica;
 use App\Services\Rfb\NomeCanonico;
 use App\Services\Rfb\ParticipacaoSocietaria;
+use App\Support\Bem;
 use App\Support\Cnpj;
 use App\Support\Documento;
 
@@ -28,7 +29,10 @@ class CadeiaSocietaria
     /** A ordem é a precedência: com vários problemas, a cadeia informa o primeiro desta lista. */
     private const MOTIVOS = [
         'sem_socios' => 'A Receita não informa sócios desta empresa',
+        'so_administradores' => 'A Receita informa só os administradores, não os sócios',
         'sem_resposta' => 'A Receita não respondeu sobre uma empresa sócia',
+        'sem_cadastro' => 'A Receita não tem cadastro de uma empresa sócia',
+        'limite' => 'A cadeia tem mais empresas do que o relatório consulta',
         'sem_cnpj' => 'Há empresa sócia sem CNPJ válido',
         'socia_sem_socios' => 'A Receita não informa sócios de uma empresa sócia',
         'sem_nome' => 'Há sócio sem nome no cadastro',
@@ -43,7 +47,7 @@ class CadeiaSocietaria
 
     /**
      * @param  list<array<string,mixed>>  $qsa  quadro da empresa, no formato de `CadastroFonte`
-     * @return array{pessoas: list<array{nome: string, tipo: string, mascara: ?string, qualificacao: ?string, entrada: ?string, caminho: list<string>, nivel: int}>, empresas: list<array{cnpj: string, nome: string, nivel: int, situacao: ?string}>, completa: bool, motivo: ?string, consultado_em: string}
+     * @return array{pessoas: list<array{nome: string, tipo: string, mascara: ?string, qualificacao: ?string, entrada: ?string, caminho: list<string>, nivel: int}>, empresas: list<array{cnpj: string, nome: string, nivel: int, situacao: ?string}>, completa: bool, motivo: ?string, cortada: bool, consultado_em: string} `cortada`: havia mais pessoas do que as devolvidas
      */
     public function montar(string $cnpj, string $razao, array $qsa): array
     {
@@ -61,6 +65,10 @@ class CadeiaSocietaria
             $consultar = [];
 
             foreach ($quadros as $quadro) {
+                if ($this->soAdministradores($quadro['qsa'])) {
+                    $falhas['so_administradores'] = true;
+                }
+
                 foreach ($quadro['qsa'] as $socio) {
                     $nome = trim((string) ($socio['nome'] ?? ''));
                     $bruto = (string) ($socio['cpf_cnpj'] ?? '');
@@ -70,7 +78,7 @@ class CadeiaSocietaria
 
                     if ($tipo === 'PJ' || ($tipo === null && $mascara === null && Cnpj::valido($documento))) {
                         $valido = Cnpj::valido($documento);
-                        $chave = $valido ? substr($documento, 0, 8) : 'nome:'.NomeCanonico::normalizar($nome);
+                        $chave = $valido ? substr($documento, 0, 8) : 'nome:'.NomeCanonico::normalizar($nome).'|'.$documento;
                         if ($valido) {
                             $ligacoes[$quadro['raiz']][$chave] = true;
                         } else {
@@ -124,12 +132,17 @@ class CadeiaSocietaria
             foreach ($consultar as $chave => $empresa) {
                 $resposta = $respostas[$empresa['cnpj']] ?? null;
                 if (($resposta['status'] ?? null) !== 'sucesso') {
-                    $falhas['sem_resposta'] = true;
+                    $falhas[match (true) {
+                        // Sem entrada e sem orçamento: quem deixou de fora fomos nós.
+                        $resposta === null && $limite === 0 => 'limite',
+                        ($resposta['status'] ?? null) === 'nao_encontrado' => 'sem_cadastro',
+                        default => 'sem_resposta',
+                    }] = true;
 
                     continue;
                 }
                 $dados = (array) ($resposta['dados'] ?? []);
-                $nome = $empresas[$chave]['nome'] ?: (string) ($dados['razao_social'] ?? Cnpj::formatar($empresa['cnpj']));
+                $nome = $this->nomeDaEmpresa($empresas[$chave]['nome'] ?: (string) ($dados['razao_social'] ?? ''), $empresa['cnpj']);
                 $empresas[$chave]['nome'] = $nome;
                 $empresas[$chave]['situacao'] = $dados['situacao_cadastral'] ?? null;
 
@@ -145,18 +158,53 @@ class CadeiaSocietaria
         if ($this->temCirculo($ligacoes)) {
             $falhas['circulo'] = true;
         }
-        if (count($pessoas) > self::PESSOAS) {
+        $cortada = count($pessoas) > self::PESSOAS;
+        if ($cortada) {
             $falhas['pessoas'] = true;
         }
         $motivo = array_values(array_intersect_key(self::MOTIVOS, $falhas))[0] ?? null;
 
         return [
             'pessoas' => array_slice(array_values($pessoas), 0, self::PESSOAS),
-            'empresas' => array_values($empresas),
+            'empresas' => array_values(array_map(
+                fn (array $e) => array_replace($e, ['nome' => $this->nomeDaEmpresa($e['nome'], $e['cnpj'])]),
+                $empresas,
+            )),
             'completa' => $motivo === null,
             'motivo' => $motivo,
+            'cortada' => $cortada,
             'consultado_em' => now()->toIso8601String(),
         ];
+    }
+
+    private function nomeDaEmpresa(string $nome, string $cnpj): string
+    {
+        return match (true) {
+            trim($nome) !== '' => $nome,
+            $cnpj !== '' => Cnpj::formatar($cnpj),
+            default => 'Empresa sem CNPJ informado',
+        };
+    }
+
+    /**
+     * Quadro em que ninguém é sócio (S.A., cooperativa, associação: presidente, diretor, conselheiro)
+     * não diz quem são os donos das cotas. Qualificação em branco é desconhecida, e aí não se afirma.
+     *
+     * @param  array<int, array<string,mixed>>  $qsa
+     */
+    private function soAdministradores(array $qsa): bool
+    {
+        foreach ($qsa as $socio) {
+            $qualificacao = trim((string) ($socio['qualificacao'] ?? ''));
+            if ($qualificacao === '' || stripos($qualificacao, 'informad') !== false
+                // `Bem` só reconhece o masculino; há cadastro que escreve "Sócia Administradora".
+                || preg_match('/s[oóÓ]cia/iu', $qualificacao) === 1
+                || Bem::vinculoPorQualificacao($qualificacao) === Bem::VINCULO_SOCIO) {
+                return false;
+            }
+        }
+
+        return $qsa !== [];
     }
 
     /**

@@ -72,6 +72,7 @@ it('lista os sócios diretos no nível 1, sem consultar empresa', function () {
     ])->and($r['empresas'])->toBe([])
         ->and($r['completa'])->toBeTrue()
         ->and($r['motivo'])->toBeNull()
+        ->and($r['cortada'])->toBeFalse()
         ->and($r['consultado_em'])->not->toBe('')
         ->and($pedidos)->toBe([])
         ->and(CadeiaSocietaria::AVISO)->toBe(CADEIA_AVISO)
@@ -161,6 +162,7 @@ it('devolve no máximo 30 pessoas', function () {
     $r = montarCadeia(cadeia([]), $qsa);
 
     expect($r['pessoas'])->toHaveCount(30)
+        ->and($r['cortada'])->toBeTrue()
         ->and($r['completa'])->toBeFalse()
         ->and($r['motivo'])->toBe('Há mais de 30 pessoas na cadeia');
 });
@@ -176,7 +178,15 @@ it('consulta no máximo 30 empresas e conta as que faltaram como sem resposta', 
         ->and($r['empresas'])->toHaveCount(31)
         ->and($r['empresas'][30]['situacao'])->toBeNull()
         ->and($r['completa'])->toBeFalse()
-        ->and($r['motivo'])->toBe('A Receita não respondeu sobre uma empresa sócia');
+        ->and($r['motivo'])->toBe('A cadeia tem mais empresas do que o relatório consulta');
+});
+
+it('mantém o aviso de Receita sem resposta mesmo com o orçamento esgotado', function () {
+    $empresas = array_fill_keys(range(1, 30), [pessoaQsa('Ana Moura')]);
+    $empresas[30] = 'indisponivel';
+    $r = montarCadeia(cadeia($empresas), array_map(fn ($n) => empresaQsa($n, 'E'.$n), range(1, 30)));
+
+    expect($r['motivo'])->toBe('A Receita não respondeu sobre uma empresa sócia');
 });
 
 it('mantém o sócio estrangeiro na lista e não fecha a cadeia', function () {
@@ -188,13 +198,16 @@ it('mantém o sócio estrangeiro na lista e não fecha a cadeia', function () {
         ->and($r['motivo'])->toBe('Sócio no exterior');
 });
 
-it('diz quando a Receita não responde sobre uma sócia', function (string $status) {
+it('diz por que a sócia ficou sem cadastro', function (string $status, string $motivo) {
     $r = montarCadeia(cadeia([1 => $status]), [pessoaQsa('Ana Moura'), empresaQsa(1, 'A')]);
 
     expect($r['empresas'][0]['situacao'])->toBeNull()
         ->and($r['completa'])->toBeFalse()
-        ->and($r['motivo'])->toBe('A Receita não respondeu sobre uma empresa sócia');
-})->with(['indisponivel', 'nao_encontrado']);
+        ->and($r['motivo'])->toBe($motivo);
+})->with([
+    ['indisponivel', 'A Receita não respondeu sobre uma empresa sócia'],
+    ['nao_encontrado', 'A Receita não tem cadastro de uma empresa sócia'],
+]);
 
 it('não fecha a cadeia quando uma sócia vem sem quadro de sócios', function () {
     $r = montarCadeia(cadeia([1 => []]), [pessoaQsa('Ana Moura'), empresaQsa(1, 'A')]);
@@ -255,4 +268,56 @@ it('dá sempre o mesmo motivo quando há vários, qualquer que seja a ordem dos 
 
     expect($montar($qsa))->toBe('A Receita não respondeu sobre uma empresa sócia')
         ->and($montar(array_reverse($qsa)))->toBe('A Receita não respondeu sobre uma empresa sócia');
+});
+
+function cargoQsa(string $nome, ?string $qualificacao): array
+{
+    return ['qualificacao' => $qualificacao] + pessoaQsa($nome);
+}
+
+it('não fecha a cadeia de S.A. que só informa administradores', function (string $cargo) {
+    $r = montarCadeia(cadeia([]), [cargoQsa('Ana Moura', 'Diretor'), cargoQsa('Bruno Lima', $cargo)]);
+
+    expect(array_column($r['pessoas'], 'qualificacao'))->toBe(['Diretor', $cargo])
+        ->and($r['completa'])->toBeFalse()
+        ->and($r['motivo'])->toBe('A Receita informa só os administradores, não os sócios');
+})->with(['Presidente', 'Administrador', 'Conselheiro de Administração', 'Procurador', 'Secretário', 'Tesoureiro']);
+
+it('vê a S.A. no meio da cadeia', function () {
+    $r = montarCadeia(cadeia([1 => [cargoQsa('Carla Dias', 'Presidente')]]), [empresaQsa(1, 'Beta SA'), pessoaQsa('Ana Moura')]);
+
+    expect($r['pessoas'])->toHaveCount(2)
+        ->and($r['motivo'])->toBe('A Receita informa só os administradores, não os sócios');
+});
+
+it('fecha a cadeia quando há ao menos um sócio no quadro', function (string $cargo) {
+    $r = montarCadeia(cadeia([]), [cargoQsa('Ana Moura', $cargo), cargoQsa('Bruno Lima', 'Administrador')]);
+
+    expect($r['completa'])->toBeTrue();
+})->with(['Sócio', 'SÓCIO-ADMINISTRADOR', 'Sócia Administradora', 'Titular Pessoa Física Residente ou Domiciliado no Brasil', 'Empresário', 'Acionista']);
+
+it('não afirma que só há administradores com qualificação desconhecida', function (?string $cargo) {
+    $r = montarCadeia(cadeia([]), [cargoQsa('Ana Moura', 'Diretor'), cargoQsa('Bruno Lima', $cargo)]);
+
+    expect($r['completa'])->toBeTrue();
+})->with([null, '', 'Não informada']);
+
+it('avisa que cortou pessoas mesmo quando outro motivo vence', function () {
+    $qsa = array_map(fn ($i) => pessoaQsa('Pessoa '.$i), range(1, 31));
+    $r = montarCadeia(cadeia([]), [...$qsa, empresaQsa(1, 'Sem Documento', '')]);
+
+    expect($r['motivo'])->toBe('Há empresa sócia sem CNPJ válido')
+        ->and($r['cortada'])->toBeTrue();
+});
+
+it('junta homônimos sem máscara dos dois lados', function () {
+    $r = montarCadeia(cadeia([]), [pessoaQsa('Ana Moura', null), pessoaQsa('Ana Moura', null)]);
+
+    expect($r['pessoas'])->toHaveCount(1);
+});
+
+it('nunca devolve empresa sem nome', function () {
+    $r = montarCadeia(cadeia([1 => 'indisponivel']), [empresaQsa(1, ''), empresaQsa(2, '', '')]);
+
+    expect(array_column($r['empresas'], 'nome'))->toBe([Cnpj::formatar(cadeiaCnpj(1)), 'Empresa sem CNPJ informado']);
 });
