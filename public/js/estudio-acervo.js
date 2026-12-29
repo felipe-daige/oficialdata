@@ -12,12 +12,11 @@ window.estudioAcervo = function ({
     start,
     toast,
     icon,
-    paths,
     setHeader,
     invalidar,
 }) {
     // A gravura da gaveta de vínculos usa os traços da identidade compartilhada.
-    const traco = (k) => paths[k] || identidadeEstudio.desenho(k) || paths.doc;
+    const traco = window.iconeEstudio.traco;
     const engraving = (drawing) =>
         '<svg class="engraving" aria-hidden="true" viewBox="0 0 108 90" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" stroke-linecap="round">' +
         drawing +
@@ -137,7 +136,7 @@ window.estudioAcervo = function ({
         peopleQuery = "";
     let registro;
     const consultas = window.estudioConsultas({
-        api, icon, paths, esc, toast, root, fmt, queryPeople, invalidar,
+        api, icon, esc, toast, root, fmt, queryPeople, invalidar,
         objetivos: consultasAvulsas,
         novoCaso: (query, voltar) => start(query, null, voltar),
         registrarNoCaso(id, pessoaId, texto) {
@@ -373,7 +372,7 @@ window.estudioAcervo = function ({
         return `<details class="pessoaCasos"><summary class="pessoaCaso" aria-label="${lista.length} Casos de ${nome}">${icon("folder")}${lista.length} Casos</summary>
             <div>${lista.map(c => link("#resumo/" + Number(c.id), esc(tituloEstudio(c.nome || "Caso " + c.id)), "")).join("")}</div></details>`;
     }
-    const chevron = () => icon("chevron", { chevron: "m9 6 6 6-6 6" });
+    const chevron = () => icon("arrow");
     const { quando } = dataEstudio;
     const achadosDaPessoa = (p) => (p.achados || []).map(seloResultado).join("");
     function fichaPropria(pessoa) {

@@ -331,7 +331,7 @@ async function testar(width, tema) {
                     info.folha();
                 },
                 async proximoPasso(o) {
-                    const vazia = r => r.dados.fontes.length > 0 && r.dados.fontes.every(f => f.texto === "Nada Encontrado");
+                    const vazia = r => r.dados.fontes.length > 0 && r.dados.fontes.every(f => f.texto === "Nada Consta");
                     const registro = { familias: o.resultados.map(r => r.familia).sort(), motivo: o.motivo, limite: o.limite,
                         vazias: o.resultados.filter(r => r.dados.final && !r.dados.erro && vazia(r)).map(r => r.familia).sort(),
                         processos: o.resultados.find(r => r.familia === "processos")?.dados.detalhe.processos.length,
@@ -416,7 +416,7 @@ async function testar(width, tema) {
         const linhaFonte = chave => g.locator(`.rpFonte[data-fonte="${chave}"]`);
         assert.equal(await linhaFonte("tjsp_esaj_primeiro_grau").locator(".apoio").innerText(), "2 Processos");
         assert.equal(await linhaFonte("cndt").locator(".rpSelo").innerText(), "Nada Consta");
-        assert.equal(await linhaFonte("tjmg_eproc_primeiro_grau").locator(".rpSelo").innerText(), "Fora do Ar");
+        assert.equal(await linhaFonte("tjmg_eproc_primeiro_grau").locator(".rpSelo").innerText(), "Sem Resposta");
         assert.equal(await linhaFonte("registradores_matricula").locator(".rpSelo").innerText(), "Em Andamento");
         assert.match(await linhaFonte("registradores_matricula").innerText(), /Te avisamos quando chegar/);
         assert.equal(await linhaFonte("cnd_federal").locator(".apoio").innerText(), "Válida até 22/06/2027");

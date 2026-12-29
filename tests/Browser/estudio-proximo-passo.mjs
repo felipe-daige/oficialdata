@@ -343,7 +343,7 @@ async function regras() {
                 }
             });
     }
-    console.log("Já Tem, Nada Encontrado, preço e seleção sem envio conferidos.");
+    console.log("Já Tem, Nada Consta, preço e seleção sem envio conferidos.");
 }
 
 async function pacote(width) {

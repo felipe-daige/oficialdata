@@ -174,11 +174,11 @@
     Encontrado: { tom: "info", icone: "check" },
     "Nada Consta": { tom: "ok", icone: "check" },
     "Em Andamento": { tom: "andamento", icone: "clock", pendencia: "andando" },
-    "Fora do Ar": { tom: "alerta", icone: "alerta", pendencia: "falhou" },
+    "Sem Resposta": { tom: "neutro", icone: "alerta", pendencia: "falhou" },
     "Sem Emissão": { tom: "alerta", icone: "alerta", pendencia: "falhou" },
   };
   function estadoFonte(estado) {
-    const rotulo = estado === "Não Encontrado" ? "Nada Consta" : estado;
+    const rotulo = { "Não Encontrado": "Nada Consta", "Fora do Ar": "Sem Resposta" }[estado] || estado;
     return { rotulo, ...(Object.hasOwn(estadosFonte, rotulo) ? estadosFonte[rotulo] : { tom: "neutro", icone: "info" }) };
   }
 

@@ -11,7 +11,6 @@
     --red: #ae3441;
     --gold: #ae7412;
     --warm: #fff9e8;
-    --shadow: 0 2px 5px #10294b05, 0 6px 16px #103a6703;
 }
 .dark {
     color-scheme: dark;
@@ -23,7 +22,6 @@
     --red: #ff9da6;
     --gold: #f7cf76;
     --warm: #302d24;
-    --shadow: 0 4px 12px #020b1412;
 }
 body {
     font-size: 14px;
@@ -122,7 +120,7 @@ textarea {
     font-size: 14px;
     line-height: 1.4;
     color: var(--ink);
-    border-radius: 9px;
+    border-radius: 8px;
     padding: 10px 12px;
     font-weight: 400;
 }
@@ -301,7 +299,7 @@ button.smallBtn {
 .surface {
     background: var(--paper);
     border: 1px solid var(--edge);
-    border-radius: 15px;
+    border-radius: 16px;
     box-shadow: var(--shadow);
     min-width: 0;
 }
@@ -310,7 +308,7 @@ button.smallBtn {
 }
 .inset {
     background: var(--quiet);
-    border-radius: 10px;
+    border-radius: 12px;
     padding: 15px;
 }
 .inset b {
@@ -330,7 +328,7 @@ button.smallBtn {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    border-radius: 6px;
+    border-radius: 8px;
     font-size: 14px;
     font-weight: 600;
     line-height: 1.45;
@@ -364,7 +362,7 @@ button.smallBtn {
     content: "";
     width: 6px;
     height: 6px;
-    border-radius: 100%;
+    border-radius: 50%;
     background: var(--blue);
 }
 .eyebrow {
@@ -381,7 +379,7 @@ button.smallBtn {
     flex: none;
     width: 39px;
     height: 39px;
-    border-radius: 11px;
+    border-radius: 12px;
     color: var(--icone);
 }
 .person {
@@ -401,7 +399,7 @@ button.smallBtn {
     width: 32px;
     height: 32px;
     padding: 3px;
-    border-radius: 7px;
+    border-radius: 8px;
     background: var(--icone-fundo);
     color: var(--icone);
     pointer-events: none;
@@ -539,14 +537,14 @@ button.smallBtn {
 }
 .miniList button {
     border-bottom: 1px solid var(--edge);
-    border-radius: 6px;
+    border-radius: 8px;
 }
 .metaRow kbd {
     font: 600 14px Archivo;
     padding: 1px 7px;
     border: 1px solid var(--edge);
     border-bottom-width: 3px;
-    border-radius: 7px;
+    border-radius: 8px;
 }
 #appbar {
     display: flex;
@@ -639,7 +637,7 @@ button.smallBtn {
 .painelProcessos .twoFields :is(select, input) {
     max-width: 100%;
 }
-@media (max-width: 360px) {
+@media (max-width: 380px) {
     .painelProcessos .twoFields {
         grid-template-columns: 1fr;
     }
@@ -701,7 +699,7 @@ button.smallBtn {
     display: flex;
     align-items: center;
     padding: 26px 4%;
-    box-shadow: 0 5px 15px #1535650a;
+    box-shadow: var(--shadow);
 }
 .focusTask .stack {
     gap: 20px;
@@ -742,7 +740,7 @@ button.smallBtn {
     color: #123769;
 }
 .onNavy:hover {
-    background: #eaf3ff;
+    background: var(--pale);
     color: #153f77;
 }
 .odLink.bareNavy {
@@ -782,7 +780,7 @@ button.smallBtn {
     background: var(--edge);
 }
 .newsRow:last-child {
-    border-radius: 0 0 15px 15px;
+    border-radius: 0 0 16px 16px;
 }
 .newsRow b {
     font-size: 16px;
@@ -847,7 +845,7 @@ button.smallBtn {
     outline-offset: -1px;
 }
 .weekStrip button.current {
-    background: #1959c9;
+    background: var(--acao);
     color: #fff;
 }
 .weekStrip button.current b {
@@ -921,7 +919,7 @@ button.smallBtn {
 .dayTask button.taskName {
     padding: 1px 0 1px 12px;
     border-left: 3px solid var(--cat);
-    border-radius: 2px;
+    border-radius: 4px;
 }
 .taskName b {
     font-size: 14px;
@@ -979,7 +977,7 @@ button.smallBtn {
     background: var(--paper);
     border: 1px solid var(--edge);
     border-radius: 12px;
-    box-shadow: 0 5px 18px #10264220;
+    box-shadow: var(--shadow);
 }
 #sectionState .errorBox {
     display: flex;

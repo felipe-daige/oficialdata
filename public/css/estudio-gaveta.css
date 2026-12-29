@@ -18,7 +18,7 @@ dialog.gaveta[data-modo] {
   overflow: hidden;
   background: var(--folha, var(--paper));
   border: 1px solid var(--pauta, var(--edge));
-  border-radius: 20px;
+  border-radius: 16px;
   box-shadow: 0 30px 80px -20px rgb(0 0 0 / 45%), 0 2px 8px rgb(0 0 0 / 10%);
   translate: 0 var(--arrasto, 0px);
 }
@@ -68,8 +68,8 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
 .gaveta .etapas { display: flex; flex: none; gap: 8px; margin: 16px 0; padding: 0 20px 16px; border-bottom: 1px solid var(--pauta, var(--edge)); }
 .gaveta .etapas li { flex: 1; display: flex; flex-direction: column; gap: 7px; color: var(--tinta-suave, var(--sub)); font-size: 14px; font-weight: 600; }
 .gaveta .etapas:has(> :nth-child(4)) li { flex: 1 0 auto; }
-.gaveta .tr { display: block; height: 4px; border-radius: 99px; background: var(--acao-suave, var(--pale)); overflow: hidden; }
-.gaveta .tr i { display: block; height: 100%; border-radius: 99px; background: var(--link, var(--blue)); transform: scaleX(0); transform-origin: left; transition: transform .5s var(--entra); }
+.gaveta .tr { display: block; height: 4px; border-radius: 999px; background: var(--acao-suave, var(--pale)); overflow: hidden; }
+.gaveta .tr i { display: block; height: 100%; border-radius: 999px; background: var(--link, var(--blue)); transform: scaleX(0); transform-origin: left; transition: transform .5s var(--entra); }
 .gaveta li:is(.feito, [aria-current]) { color: var(--tinta, var(--ink)); }
 .gaveta [aria-current] .tr i { transform: scaleX(.45); }
 .gaveta .feito .tr i { transform: scaleX(1); }
@@ -98,7 +98,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
   min-height: 40px;
   padding: 0 14px;
   border: 1.5px solid var(--pauta, var(--edge));
-  border-radius: 99px;
+  border-radius: 999px;
   font-size: 14px;
   font-weight: 600;
   transition: background-color var(--mov-medio, 200ms), border-color var(--mov-medio, 200ms);
@@ -111,7 +111,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
   gap: 14px;
   padding: 14px 14px 14px 16px;
   border: 1.5px solid var(--pauta, var(--edge));
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--folha, var(--paper));
   color: var(--tinta, var(--ink));
   text-align: left;
@@ -128,7 +128,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
 .gaveta .fontes { list-style: none; padding: 0; }
 .gaveta .fontes li { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding-block: 16px; border-bottom: 1px solid var(--pauta, var(--edge)); }
 .gaveta .fontes b { flex: 1 1 160px; font-weight: 600; }
-.gaveta .fontes li > span { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px; font-size: 14px; font-weight: 600; background: var(--fundo, var(--bg)); color: var(--tinta-suave, var(--sub)); }
+.gaveta .fontes li > span { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 12px; font-size: 14px; font-weight: 600; background: var(--fundo, var(--bg)); color: var(--tinta-suave, var(--sub)); }
 .gaveta .fontes li > .andando { color: var(--link, var(--blue)); background: var(--acao-suave, var(--pale)); }
 .gaveta .fontes li > .ok, .gaveta .resumo.ok h3 { color: var(--ok, light-dark(#00715e, #5be3c5)); }
 .gaveta .fontes li > .ok, .gaveta .resumo.ok {
@@ -142,7 +142,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
 .gaveta .fontes li > .aviso, .gaveta .aviso, .gaveta [role="alert"] { color: var(--pingo-texto, var(--hint)); }
 .gaveta [role="alert"] { font-size: 14px; max-height: 12dvh; overflow: auto; }
 .gaveta .spin { display: inline-block; width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid var(--pauta, var(--edge)); border-top-color: var(--link, var(--blue)); animation: gaveta-gira .8s linear infinite; }
-.gaveta .resumo { padding: 18px; border-radius: 14px; background: var(--fundo, var(--bg)); animation: gaveta-surge .5s var(--entra) both; }
+.gaveta .resumo { padding: 18px; border-radius: 16px; background: var(--fundo, var(--bg)); animation: gaveta-surge .5s var(--entra) both; }
 .gaveta .resumo p { margin-top: 6px; color: var(--tinta, var(--ink)); }
 /* Estados comuns às famílias e às consultas avulsas. */
 .gaveta .estadoConsulta { display: flex; flex-direction: column; gap: 10px; overflow-wrap: anywhere; }
@@ -172,7 +172,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
   align-items: center;
   min-height: 24px;
   padding: 3px 9px;
-  border-radius: 99px;
+  border-radius: 999px;
   font-size: 14px;
   font-weight: 600;
 }
@@ -185,8 +185,8 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
   line-height: 1.45;
 }
 .gaveta .estadoConsulta .ambar {
-  background: var(--pingo-fundo, light-dark(#fdf0cf, #3a2d10));
-  color: var(--pingo-texto, light-dark(#7a4b00, #ffd27a));
+  background: var(--pingo-fundo, light-dark(var(--atencao-fundo), #3a2d10));
+  color: var(--pingo-texto, light-dark(var(--atencao), #ffd27a));
 }
 .gaveta .caixaEstado b { color: inherit; }
 .gaveta :is(.vistoEstado, .bolinha) svg { width: 14px; height: 14px; }
@@ -199,8 +199,8 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
   border-radius: 50%;
 }
 .gaveta :is(.vistoEstado, .etiquetaEstado.pronta) {
-  background: var(--ok-fundo, light-dark(#e5f5eb, #163a29));
-  color: var(--ok, light-dark(#0d6b3a, #8fdfb0));
+  background: var(--ok-fundo, light-dark(var(--ok-fundo), #163a29));
+  color: var(--ok, light-dark(var(--ok), #8fdfb0));
 }
 
 .gaveta .prazoDocumento {
@@ -277,7 +277,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
   background: var(--paper);
   padding: 4px 3px;
   font-weight: 700;
-  border-radius: 6px;
+  border-radius: 8px;
   transform: rotate(-5deg);
 }
 .gaveta .jornadaCartorio .seloCartorio.pronta, .gaveta .jornadaCartorio .chegou { color: var(--conforme, var(--blue)); }
@@ -317,7 +317,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
   text-align: left;
   gap: 3px;
   border: 1px solid var(--edge);
-  border-radius: 14px;
+  border-radius: 16px;
 }
 .gaveta .prazoCartorio b { font-size: 22px; }
 .gaveta .cenaCartorio .apoio { font-size: 14px; }
@@ -371,8 +371,8 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
   background: var(--folha, var(--paper));
 }
 .gaveta .etapasDocumento li:first-child .bolinha {
-  border-color: var(--acao, light-dark(var(--blue), #195ace));
-  background: var(--acao, light-dark(var(--blue), #195ace));
+  border-color: var(--acao, light-dark(var(--blue), var(--blue)));
+  background: var(--acao, light-dark(var(--blue), var(--acao)));
   color: var(--on-acao, #fff);
 }
 .gaveta .etapasDocumento [aria-current] .bolinha {
@@ -399,7 +399,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
   min-height: 44px;
   margin-top: 5px;
   padding-inline: 10px;
-  border-radius: 10px;
+  border-radius: 12px;
   color: var(--tinta, var(--ink));
   background: var(--folha, var(--paper));
   border: 1px solid var(--pauta, var(--edge));
@@ -436,13 +436,13 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
   height: 8px;
   margin-top: 4px;
   border: 0;
-  border-radius: 99px;
+  border-radius: 999px;
   overflow: hidden;
   background: var(--acao-suave, var(--pale));
 }
 .gaveta .andamentoLotes progress::-webkit-progress-bar { background: var(--acao-suave, var(--pale)); }
-.gaveta .andamentoLotes progress::-webkit-progress-value { background: var(--link, var(--blue)); border-radius: 99px; }
-.gaveta .andamentoLotes progress::-moz-progress-bar { background: var(--link, var(--blue)); border-radius: 99px; }
+.gaveta .andamentoLotes progress::-webkit-progress-value { background: var(--link, var(--blue)); border-radius: 999px; }
+.gaveta .andamentoLotes progress::-moz-progress-bar { background: var(--link, var(--blue)); border-radius: 999px; }
 @media (prefers-reduced-motion: no-preference) {
   .gaveta .andamentoLotes progress::-webkit-progress-value { transition: width var(--mov-medio, 200ms) linear; }
   .gaveta .andamentoLotes progress::-moz-progress-bar { transition: width var(--mov-medio, 200ms) linear; }
@@ -469,7 +469,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
   gap: 12px;
   padding: 10px 10px 10px 12px;
   border: 1px solid var(--pauta, var(--edge));
-  border-radius: 18px;
+  border-radius: 16px;
   background: var(--folha, var(--paper));
   box-shadow: 0 14px 34px -10px rgb(8 18 32 / 35%);
   font-size: 14px;
@@ -480,9 +480,9 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
 .pilulas .pil svg { color: var(--link, var(--blue)); }
 .pilulas .pil b { display: block; font-size: 14px; }
 .pilulas .texto { flex: 1; overflow-wrap: anywhere; }
-.pilulas .ver { padding: 7px 14px; background: var(--acao-suave, var(--pale)); border: 1px solid var(--pauta, var(--edge)); border-radius: 9px; }
-.pilulas .barq { position: relative; display: block; width: 100%; height: 5px; margin-top: 6px; border-radius: 9px; background: var(--acao-suave, var(--pale)); overflow: hidden; }
-.pilulas .barq i { position: absolute; inset: 0 auto 0 0; width: 40%; border-radius: 9px; background: var(--link, var(--blue)); animation: gaveta-barra 1.3s ease-in-out infinite; }
+.pilulas .ver { padding: 7px 14px; background: var(--acao-suave, var(--pale)); border: 1px solid var(--pauta, var(--edge)); border-radius: 8px; }
+.pilulas .barq { position: relative; display: block; width: 100%; height: 5px; margin-top: 6px; border-radius: 8px; background: var(--acao-suave, var(--pale)); overflow: hidden; }
+.pilulas .barq i { position: absolute; inset: 0 auto 0 0; width: 40%; border-radius: 8px; background: var(--link, var(--blue)); animation: gaveta-barra 1.3s ease-in-out infinite; }
 @keyframes gaveta-entra { from { transform: translateX(calc(100% + 28px)); } }
 @keyframes gaveta-sai { to { transform: translateX(calc(100% + 28px)); } }
 @keyframes gaveta-veu { from { opacity: 0; } }
@@ -501,7 +501,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
     width: 100%;
     height: 92dvh;
     border-bottom: 0;
-    border-radius: 22px 22px 0 0;
+    border-radius: 16px 16px 0 0;
     box-shadow: 0 -14px 40px -12px rgb(8 18 32 / 35%);
   }
   dialog.gaveta[open] { animation-name: gaveta-sobe; }
@@ -509,16 +509,16 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
   .comGaveta { grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(0,1fr) 50%; }
   .comGaveta > .gaveta[data-modo="preso"] { grid-area: 2 / 1; }
   .gaveta .alca { display: grid; place-items: center; height: 24px; flex: none; touch-action: none; cursor: grab; }
-  .gaveta .alca::before { content: ""; width: 40px; height: 5px; border-radius: 9px; background: var(--pauta, var(--edge)); }
+  .gaveta .alca::before { content: ""; width: 40px; height: 5px; border-radius: 8px; background: var(--pauta, var(--edge)); }
   .gaveta .gt { padding: 8px 10px 10px 16px; gap: 12px; }
   .gaveta .gt h2 { font-size: 18px; }
   .gaveta .gt .round { width: 44px; min-height: 44px; }
-  .gaveta .selo { width: 46px; height: 46px; border-radius: 13px; }
+  .gaveta .selo { width: 46px; height: 46px; border-radius: 12px; }
   .gaveta .etapas { padding: 0 16px 12px; gap: 6px; }
   .gaveta .etapas li { gap: 6px; }
   .gaveta .passo { padding: 14px 16px 16px; gap: 10px; }
   .gaveta .pe { padding: 12px 16px max(26px, env(safe-area-inset-bottom)); gap: 10px; }
-  .gaveta .grande:not(.odBotao) { min-height: 44px; font-size: 16px; border-radius: 11px; }
+  .gaveta .grande:not(.odBotao) { min-height: 44px; font-size: 16px; border-radius: 12px; }
   .gaveta .op { grid-template-columns: minmax(0,1fr) auto 24px; gap: 10px; padding: 10px 12px; }
   .gaveta .op > :first-child { display: none; }
   .gaveta .ck { width: 24px; height: 24px; }
@@ -526,10 +526,10 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
   .gaveta .mt { gap: 6px; }
   .gaveta .mt button:not(.odPilula) { min-height: 36px; padding: 0 7px; }
 }
-@media (min-width: 921px) {
+@media (min-width: 961px) {
   body:has(#workspace[data-catalogo-pronto]) .pilulas { left: calc(var(--rail) + 10px); right: auto; bottom: 6px; }
 }
-@media (max-width: 920px) {
+@media (max-width: 960px) {
   .pilulas { right: 0; padding: 12px; bottom: max(10px, env(safe-area-inset-bottom)); }
   body:has(#workspace[data-catalogo-pronto]) .pilulas { bottom: calc(78px + env(safe-area-inset-bottom)); }
 }
@@ -556,7 +556,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
   min-height: 42px;
   padding: 0 12px;
   border: 1.5px solid var(--pauta, var(--edge));
-  border-radius: 10px;
+  border-radius: 12px;
   color: var(--tinta-suave, var(--sub));
 }
 .gaveta .buscarFicha:focus-within {
@@ -572,7 +572,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
 }
 .gaveta .objetivos {
   border: 1px solid var(--pauta, var(--edge));
-  border-radius: 14px;
+  border-radius: 16px;
 }
 .gaveta .objetivos button.linhaFicha { padding: 12px; gap: 12px; }
 .gaveta .objetivos button.linhaFicha > svg:first-child {
@@ -581,10 +581,10 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
   padding: 8px;
   color: var(--icone-bloco);
   background: var(--icone-bloco-fundo);
-  border-radius: 10px;
+  border-radius: 12px;
 }
 .gaveta .paraQuem > h3 + .apoio { margin-top: -6px; }
-.gaveta #pickList:has(.linhaFicha) { border-radius: 14px; background: var(--fundo, var(--bg)); }
+.gaveta #pickList:has(.linhaFicha) { border-radius: 16px; background: var(--fundo, var(--bg)); }
 .gaveta :is(.linhaFicha, .pessoaEscolhida, .jaTem) {
   display: flex;
   width: 100%;
@@ -594,8 +594,8 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
   padding: 10px 12px;
 }
 .gaveta button.linhaFicha { text-align: left; border-radius: 0; border: 0; }
-.gaveta button.linhaFicha:first-child { border-radius: 14px 14px 0 0; }
-.gaveta button.linhaFicha:last-child { border-bottom-left-radius: 14px; border-bottom-right-radius: 14px; }
+.gaveta button.linhaFicha:first-child { border-radius: 16px 16px 0 0; }
+.gaveta button.linhaFicha:last-child { border-bottom-left-radius: 16px; border-bottom-right-radius: 16px; }
 .gaveta .linhaFicha + .linhaFicha { border-top: 1px solid var(--pauta, var(--edge)); }
 .gaveta .pessoaDados { display: flex; flex: 1; flex-direction: column; gap: 1px; min-width: 0; overflow-wrap: anywhere; }
 .gaveta .pessoaDados b { font-size: 16px; font-weight: 600; }
@@ -617,7 +617,6 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
 
 /* Nova Consulta da ficha. O título e as etapas ficam fora do corpo rolável. */
 .gaveta:has(.motivoPrimeiro) { --line: #9aa8bc; }
-.dark .gaveta:has(.motivoPrimeiro) { --line: #5d6b80; }
 .gaveta .motivoPrimeiro h3 + .apoio { margin-top: -6px; }
 .gaveta .motivos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .gaveta .motivos button {
@@ -630,7 +629,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
   gap: 4px;
   padding: 12px;
   border: 1.5px solid var(--edge);
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--paper);
   color: var(--ink);
   transition: background-color var(--mov-medio, 200ms), border-color var(--mov-medio, 200ms);
@@ -653,7 +652,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
 .gaveta .motivos.compactos b { font-size: 14px; }
 .gaveta .motivos.compactos .alvoArte { width: 30px; height: 30px; }
 .gaveta .motivos.compactos [aria-pressed="false"]:not(:hover, :focus-visible) { color: var(--sub); }
-@media (max-width: 359px) {
+@media (max-width: 380px) {
   .gaveta .motivos.compactos { gap: 3px; }
   .gaveta .motivos.compactos button { padding-inline: 0; }
 }
@@ -684,7 +683,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
 }
 .rodapePreco .precoDados > div { min-width: 0; }
 .rodapePreco .precoDados dt {
-  color: var(--tinta-fraca, var(--sub, light-dark(#516784, #b3c4dc)));
+  color: var(--tinta-fraca, var(--sub, light-dark(var(--icone), #b3c4dc)));
   font-size: 14px;
   line-height: 17px;
   font-weight: 600;
@@ -698,7 +697,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.rodapePreco .precoIncluido { color: var(--blue, light-dark(#1858cf, #90baff)); }
+.rodapePreco .precoIncluido { color: var(--blue, light-dark(var(--blue), #90baff)); }
 /* Barra fina da cota da escolha, em cima dos campos (24/12/2026): "Consultas Depois Desta" e
    "19 de 75 Usadas". Azul até 79%, âmbar a partir de 80%, como o selo de consumo. */
 .precoConsumo { display: grid; gap: 6px; margin-bottom: 4px; min-width: 0; }
@@ -712,19 +711,19 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
 .precoConsumoTopo span {
   min-width: 0;
   overflow: hidden;
-  color: var(--tinta-fraca, var(--sub, light-dark(#516784, #b3c4dc)));
+  color: var(--tinta-fraca, var(--sub, light-dark(var(--icone), #b3c4dc)));
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 .precoConsumoTopo b { flex-shrink: 0; color: var(--tinta, var(--ink, light-dark(#102746, #edf4ff))); font-weight: 600; white-space: nowrap; }
-.precoConsumoBarra { display: block; height: 6px; border-radius: 3px; overflow: hidden; background: light-dark(#eef1f5, #243041); }
-.precoConsumoBarra i { display: block; height: 100%; border-radius: 3px; background: light-dark(#1858cf, #a9c9ff); }
+.precoConsumoBarra { display: block; height: 6px; border-radius: 4px; overflow: hidden; background: light-dark(var(--icone-fundo), #243041); }
+.precoConsumoBarra i { display: block; height: 100%; border-radius: 4px; background: light-dark(var(--acao), #a9c9ff); }
 .precoConsumoFim .precoConsumoBarra i { background: light-dark(#c27a0e, #ffd28a); }
 /* O aviso do cartório, embaixo do Gasto Agora. */
 .rodapePreco .precoNota {
   margin: -3px 0 0;
   overflow: hidden;
-  color: var(--tinta-fraca, var(--sub, light-dark(#516784, #b3c4dc)));
+  color: var(--tinta-fraca, var(--sub, light-dark(var(--icone), #b3c4dc)));
   font-size: 14px;
   line-height: 17px;
   font-weight: 600;
@@ -736,9 +735,9 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
   width: 100%;
   height: 5px;
   margin-top: 4px;
-  border-radius: 10px;
+  border-radius: 12px;
   overflow: hidden;
-  background: light-dark(#e0e8f2, #334762);
+  background: light-dark(var(--icone-bloco-fundo), #334762);
 }
 .precoBarra::before, .precoBarra::after { content: ""; }
 .precoBarra::before { width: calc(var(--livres) - var(--pedido)); background: light-dark(#628bbf, #739dce); }
@@ -751,9 +750,9 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
   display: grid;
   gap: 1px;
   padding: 4px 12px;
-  border-radius: 10px;
-  background: light-dark(#fff3d6, #402f10);
-  color: light-dark(#784600, #ffd27a);
+  border-radius: 12px;
+  background: light-dark(var(--atencao-fundo), #402f10);
+  color: light-dark(var(--atencao), #ffd27a);
 }
 .precoAviso strong { font-size: 16px; font-weight: 700; }
 .rodapePreco :is(.precoPrincipal, .precoAlternativa) {
@@ -781,7 +780,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
   .rodapePreco .precoDados { gap: 12px; }
   .rodapePreco .precoDados dd { font-size: 16px; }
 }
-@media (max-width: 360px) {
+@media (max-width: 380px) {
   .rodapePreco .precoDados dd { font-size: 14px; }
 }
 
@@ -791,9 +790,9 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
 .gaveta .esqueletoGaveta .esTitulo { display: flex; align-items: center; min-height: 30px; }
 .gaveta .esqueletoGaveta.esCategorias { gap: 10px; padding: 18px 20px 24px; }
 .gaveta .esPessoa { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
-.gaveta .esCategoria { display: flex; align-items: center; gap: 14px; box-sizing: border-box; height: 74px; padding: 0 14px; border: 1px solid var(--edge); border-radius: 14px; }
+.gaveta .esCategoria { display: flex; align-items: center; gap: 14px; box-sizing: border-box; height: 74px; padding: 0 14px; border: 1px solid var(--edge); border-radius: 16px; }
 .gaveta .esCategoria > :last-child { margin-left: auto; }
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   .gaveta .esqueletoGaveta.esCategorias { gap: 8px; padding: 14px 16px 20px; }
   .gaveta .esPessoa { margin-bottom: 6px; }
   .gaveta .esCategoria { display: grid; grid-template-columns: 40px minmax(0, 1fr); align-content: center; gap: 6px 12px; height: 68px; }
@@ -809,7 +808,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
   min-height: 76px;
   padding: 0 16px;
   border: 1px solid var(--pauta, var(--edge));
-  border-radius: 14px;
+  border-radius: 16px;
 }
 .gaveta :is(h2, .kick):has(> .es-barra) { display: flex; align-items: center; }
 .gaveta h2:has(> .es-barra) { min-height: 26px; }

@@ -1,6 +1,6 @@
 .docSheet {
     border: 1px solid var(--edge);
-    border-radius: 5px;
+    border-radius: 4px;
     padding: 30px;
     box-shadow: var(--shadow);
     display: grid;
@@ -82,7 +82,7 @@
     border: 1px solid color-mix(in srgb, var(--gold) 21%, var(--paper));
     background: var(--warm);
     padding: 12px 16px 15px;
-    border-radius: 10px;
+    border-radius: 12px;
 }
 .noteBlock .between {
     margin-bottom: 6px;
@@ -233,7 +233,7 @@
 }
 
 /* Adaptação ao espaço disponível. */
-@media (max-width: 1060px) {
+@media (max-width: 1180px) {
     .caseTop h1 {
         font-size: 22px;
     }
@@ -265,7 +265,7 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
-@media (max-width: 680px) {
+@media (max-width: 760px) {
     .detailGrid .sideCase {
         grid-template-columns: 100%;
     }
@@ -335,7 +335,7 @@
         padding-inline: 10px;
     }
 }
-@media (max-width: 520px) {
+@media (max-width: 620px) {
     .docSheet {
         padding: 19px;
     }
@@ -350,7 +350,7 @@
 .screen-case .eventBox p:empty {
     display: none;
 }
-@media (max-width: 720px) {
+@media (max-width: 760px) {
     .detailTabs { justify-content: space-between; gap: 0; }
     .detailTabs .odAba { padding-inline: 5px; gap: 4px; }
 }
