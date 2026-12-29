@@ -8,7 +8,7 @@
     color: #fff;
 }
 body.dark #odstudio .inicioFaixa {
-    background: var(--pale);
+    background: #11294a;
     border-bottom: 1px solid var(--edge);
 }
 #odstudio .inicioFaixaCorpo {
@@ -468,7 +468,7 @@ body.dark #odstudio .inicioAtalho.inicioAceso {
     }
     body.dark:has(.inicioPagina) #studioHeader {
         border-bottom-color: #11294a;
-        background: var(--pale);
+        background: #11294a;
     }
     body:has(.inicioPagina) > #menu {
         color: #fff;
