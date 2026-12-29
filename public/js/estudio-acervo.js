@@ -654,7 +654,7 @@ window.estudioAcervo = function ({
         c.arquivado = r.arquivado;
         if (caseData !== c || activeRoute !== "resumo") return;
         resumo.desenhar();
-        $(".resumoMais summary").focus({ preventScroll: true });
+        $(".rsmTopo summary").focus({ preventScroll: true });
         if (!desfazendo) toast(arquivado ? "Caso arquivado" : "Caso desarquivado", { desfazer: () => arquivarCaso(!arquivado, c, true).catch((e) => toast(e.message, { estado: "falhou" })) });
     }
     function definirResponsavel() {
@@ -674,7 +674,7 @@ window.estudioAcervo = function ({
         d.el.classList.remove("drawer");
         gaveta.abrir({
             titulo: "Responsável", apoio: "Definir", selo: estudioModos.selo("users"), tamanho: "menor", corpo, pe: salvar,
-            origem: $(".resumoMais summary"),
+            origem: $(".rsmTopo summary"),
         });
         corpo.querySelector("[aria-pressed=true]")?.focus({ preventScroll: true });
     }
@@ -1077,7 +1077,6 @@ window.estudioAcervo = function ({
                 await arquivarCaso(name === "arquivar");
                 break;
             case "responsavel":
-                $(".resumoMais").open = false;
                 definirResponsavel();
                 break;
             case "salvarResponsavel":
@@ -1134,7 +1133,7 @@ window.estudioAcervo = function ({
         }
     }
     root.onclick = async (e) => {
-        const menu = $(".resumoMais[open], .pessoaCasos[open]");
+        const menu = $(".pessoaCasos[open]");
         if (menu && !menu.querySelector("div").contains(e.target) && !menu.querySelector("summary").contains(e.target)) menu.open = false;
         const propria = e.target.closest("[data-ficha-propria]");
         if (propria) return window.EstudioAlvos.abrir({ valor: propria.dataset.fichaPropria, origem: "alvo" });

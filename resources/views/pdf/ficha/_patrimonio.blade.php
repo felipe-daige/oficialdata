@@ -53,7 +53,7 @@
             count($f['contatos']['email']) ? number_format(count($f['contatos']['email']), 0, ',', '.').(count($f['contatos']['email']) === 1 ? ' E-mail' : ' E-mails') : null,
         ]);
     @endphp
-    @include('pdf._secao', ['titulo' => 'Onde Encontrar', 'icone' => 'alfinete', 'notaSecao' => implode(', ', $partesContato)])
+    @include('pdf._secao', ['titulo' => 'Contatos', 'icone' => 'alfinete', 'notaSecao' => implode(', ', $partesContato)])
     @if ($comercialContato)
         <div style="position: relative; height: 0"><div style="position: absolute; right: 0; top: -34px">@include('pdf._selo', ['estado' => 'Comercial', 'tom' => 'fonte'])</div></div>
     @endif

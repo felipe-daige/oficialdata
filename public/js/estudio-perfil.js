@@ -947,7 +947,6 @@ export function createProfile({
         const actions = $(".pfActions");
         const hero = actions.parentElement;
         const nomeBotao = $("#pfNameSources");
-        acoesEstudio.ligar(options, passo.signal);
         const mobile = matchMedia("(max-width: 720px)");
         // Mantém uma única instância de cada ação, inclusive após girar a tela.
         const layoutActions = () => {
