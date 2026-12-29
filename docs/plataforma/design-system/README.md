@@ -58,6 +58,7 @@ Para rodar só o Quadro de 390 px no escuro, use `ESTUDIO_LARGURA=390 ESTUDIO_TE
 - [x] 29/12/2026 | `.odAvatar` é o único avatar: redondo na pessoa, canto arredondado na empresa. Três tamanhos: 24 px (`mini`), 40 px e 64 px (`grande`). A tela decide só a posição.
 - [x] 29/12/2026 | `dataEstudio.quando` escreve data de lista (Hoje, Ontem, 26/12 às 14:30). `dataEstudio.dia` escreve data de documento e prova (26/12/2026). As duas usam o fuso de São Paulo.
 - [x] 29/12/2026 | Botão leva maiúscula em cada palavra principal: Tentar de Novo, Limpar Filtros, Novo Compromisso. Lista vazia dentro de cartão usa `vazioEstudio` sem frase, que fica curta.
+- [x] 29/12/2026 | Selo único de resultado: `SeloResultado` (PHP) decide estado, número, palavra e ícone. `seloResultado` (JS) e `<x-estudio.selo>` (Blade) desenham `.odSelo`. Verde nada consta, azul achou, âmbar pede atenção, cinza sem resposta, girando consultando, tracejado falta consultar. Vermelho só no Admin, para falha.
 
 ## Minha Conta no Estúdio
 
