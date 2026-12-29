@@ -1103,11 +1103,6 @@ body.dark #pfV4 {
 #pfV4 .pfCatNome { flex: 1; min-width: 0; font-size: 17px; font-weight: 700; letter-spacing: -.02em; }
 #pfV4 .pfSectionCount { flex: none; color: var(--m); font-size: 14px; font-weight: 500; }
 #pfV4 .pfCatValor { flex: none; min-width: 150px; font-size: 16px; font-weight: 600; text-align: right; }
-#pfV4 .pfSinal { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 28px; padding: 3px 10px 3px 7px; border-radius: 8px; background: var(--icone-fundo); color: var(--t); font-size: 14px; font-weight: 700; line-height: 1.2; }
-#pfV4 .pfSinal svg { flex: none; width: 16px; height: 16px; margin: 0; stroke-width: 2.4; transform: none; }
-#pfV4 .pfSinal[data-tom=ok] { background: var(--ok-fundo); color: var(--ok); }
-#pfV4 .pfSinal[data-tom=at] { background: var(--atencao-fundo); color: var(--atencao); }
-#pfV4 .pfSinal[data-tom=achou] { background: var(--icone-bloco-fundo); }
 #pfV4 .pfCatValor[data-falta] { visibility: hidden; }
 #pfV4 .pfCatAbre > svg { margin-left: 164px; color: var(--m); transform: rotate(90deg); transition: transform var(--mov-medio) var(--mov-curva); }
 #pfV4 [data-aberta] .pfCatAbre > svg { transform: rotate(-90deg); }

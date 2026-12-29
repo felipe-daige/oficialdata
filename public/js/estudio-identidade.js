@@ -148,3 +148,26 @@ globalThis.moedaEstudio = (() => {
     const formatarCentavos = centavos => formatarReais(centavos / 100);
     return { formatarReais, formatarCentavos, semQuebra };
 })();
+
+// O selo único de resultado. O servidor decide estado, número e palavra (SeloResultado.php).
+globalThis.seloResultado = (() => {
+    const tracos = {
+        check: "m5 12.5 4.5 4.5L19 7.5",
+        olho: "M12 7.5V13M12 16.5h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z",
+        telefone: "M4 3h4l2 5-3 2q2 5 7 7l2-3 5 2v4q-1 2-5 1Q3 17 3 5Z",
+        casa: "M3 11l9-8 9 8v10h-7v-7h-4v7H3Z",
+        pessoas: "M15 21v-2a6 5 0 0 0-12 0v2M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M17 4a4 4 0 0 1 0 7M21 21v-2a6 5 0 0 0-4-5",
+        predio: "M4 21V3h10v18M14 9h6v12M2 21h20M8 7h2M8 11h2M8 15h2",
+        balanca: "M12 3v18M7 21h10M4 7h16M7 7l-3 7a3 3 0 0 0 6 0ZM17 7l-3 7a3 3 0 0 0 6 0Z",
+        nao: "M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5",
+        vai: "M12 3a9 9 0 1 0 9 9",
+        mais: "M12 5v14M5 12h14",
+    };
+    const padrao = { ok: "check", achou: "check", at: "olho", nao: "nao", vai: "vai", falta: "mais" };
+    const esc = valor => String(valor ?? "").replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+    return ({ estado, texto, numero, icone }) => {
+        const tom = padrao[estado] ? estado : "nao";
+        return `<span class="odSelo" data-estado="${tom}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${tracos[icone] || tracos[padrao[tom]]}"/></svg>`
+            + `<span>${numero ? `<b>${esc(numero)}</b> ` : ""}${esc(texto)}</span></span>`;
+    };
+})();

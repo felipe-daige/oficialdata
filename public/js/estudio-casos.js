@@ -81,13 +81,6 @@ window.estudioCasos = function ({
         return `<div class="casoIdentidade">${pessoa}${maisPessoas(caso)}</div>`;
     }
 
-    // O ícone da família da fonte, o mesmo do quadradinho. Veículo leva o carro.
-    function iconeAchado(caso, dado, tipo) {
-        if (caso.placa || /veicul/.test(dado.chave || "")) return icon("car");
-        const familia = dado.chave && familias.familiaDaFonte({ chave: dado.chave }, tipo, { historico: true });
-        return icon(goals.find(g => g.key === familia)?.icon || "doc");
-    }
-
     // O caso que entrou pela busca mostra o que casou no lugar do último achado.
     function achadoNaBusca(dado) {
         const valor = esc(texto(dado.valor));
@@ -100,7 +93,7 @@ window.estudioCasos = function ({
         return nome ? `<div class="casoResponsavel"><span>Responsável</span><b title="${nome}">${nome}</b></div>` : "";
     }
 
-    function achado(caso, tipo) {
+    function achado(caso) {
         if (caso.achado_busca) return achadoNaBusca(caso.achado_busca);
         const dado = caso.ultimo_achado;
         if (!dado) {
@@ -108,8 +101,8 @@ window.estudioCasos = function ({
                 <div class="casoAchadoTexto"><span>Último Achado</span><b>Nenhum achado</b></div></div>`;
         }
         const valor = esc(moedaEstudio.semQuebra(texto(dado.valor)));
-        return `<div class="casoAchado"><span class="casoAchadoIcone" aria-hidden="true">${iconeAchado(caso, dado, tipo)}</span>
-            <div class="casoAchadoTexto"><span>${rotulo(dado.rotulo)}</span><b title="${valor}">${valor}</b>
+        return `<div class="casoAchado">
+            <div class="casoAchadoTexto">${seloResultado(dado.selo)}<b title="${valor}">${valor}</b>
             <time datetime="${esc(dado.data)}" title="${esc(dataEstudio.quando(dado.data))}">${dataEstudio.quando(dado.data, true)}</time></div></div>`;
     }
 
@@ -248,7 +241,7 @@ window.estudioCasos = function ({
         return `<tr tabindex="-1" data-caso="${Number(caso.id)}" data-ficha="${Number(caso.ficha_id) || ""}">
             <th scope="row">${identidade(caso)}</th>
             <td><div class="casoFontes">${goals.map(g => quadrado(caso, g, grupos.get(g.key))).join("")}</div>${maisPessoas(caso)}${responsavel(caso)}</td>
-            <td>${achado(caso, tipo)}</td>
+            <td>${achado(caso)}</td>
             <td>${situacao(caso, null, goals.find(g => !grupos.has(g.key)))}</td>
             <td>${abrir(caso)}</td>
         </tr>`;

@@ -160,7 +160,7 @@ window.estudioCatalogo = function ({
           i,
           j,
           summary: item.resumo || services[i][0],
-          warn: item.alerta,
+          selo: item.selo,
           when: date ? dataEstudio.dia(item.data) : "Salvo",
           date: date?.getTime() || 0,
           detail: [],
@@ -342,19 +342,15 @@ window.estudioCatalogo = function ({
     }
     return all[0];
   }
+  const peekBody = r =>
+    (r.selo ? seloResultado(r.selo) : "<span>" + esc(r.summary) + "</span>") + "<small>" + r.when + "</small>" + I("right");
   function hint(j, origin) {
     const r = relevantResult(j, sel);
     if (!r) return '<span class="peek emptyPeek">' + I("clock") + "Sem resultado recente</span>";
     return btn(
       "peek:" + j + ":" + origin,
-      I(r.warn ? "alert" : "clock") +
-        "<span>" +
-        esc(r.summary) +
-        ", " +
-        r.when.toLowerCase() +
-        "</span>" +
-        I("right"),
-      "peek " + (r.warn ? "warn" : "blue"),
+      peekBody(r),
+      "peek",
     );
   }
   let restoreQuery = "";
@@ -884,8 +880,8 @@ window.estudioCatalogo = function ({
     if (!r) return '<span class="peek emptyPeek">' + I("clock") + "Sem resultado recente</span>";
     return btn(
       "peek:" + j + ":" + action,
-      mark(r.i) + "<span>" + esc(r.summary) + ",</span><small>" + r.when + "</small>" + I("right"),
-      "peek " + (r.warn ? "warn" : "blue"),
+      mark(r.i) + peekBody(r),
+      "peek",
     );
   }
   function pick(reset = true) {
@@ -1963,8 +1959,8 @@ window.estudioCatalogo = function ({
     const classe = principal && r.detalhes ? "archiveResult archivePrimary" : "archiveResult";
     return '<div class="archiveSource"><a class="' + classe + '" href="' + esc(r.detalhes) +
       '" target="_blank" rel="noopener" aria-label="Abrir resultado de ' + esc(title) + '">' + brand +
-      '<span class="grow"><b>' + esc(title) + '</b><small class="' + (r.alerta ? "warn" : "") + '">' +
-      esc(r.resumo || "Ver Resultado") + '</small></span>' + I("right") + '</a>' +
+      '<span class="grow"><b>' + esc(title) + '</b>' + (r.detalhe || !r.selo ? '<small>' + esc(r.detalhe || r.resumo || "Ver Resultado") + '</small>' : "") +
+      '</span>' + (r.selo ? seloResultado(r.selo) : "") + I("right") + '</a>' +
       (r.comprovante ? '<a class="archiveProof" target="_blank" rel="noopener" href="' + esc(r.comprovante) +
         '" aria-label="Comprovante de ' + esc(title) + '">' + I("clip") + 'Comprovante</a>' : "") + '</div>';
   }

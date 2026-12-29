@@ -1514,14 +1514,13 @@ try {
         assert.equal(await p.locator('#pfPlaces [data-consultar=cnd_municipal][data-uf=SP][data-municipio="São Paulo"]').count(), 1);
         assert.deepEqual(await progress(), expected);
         for (const [href, state] of [
-            ["/cadin", "irregular"],
-            ["/pgfn-anterior", "irregular"],
+            ["/cadin", "at"],
+            ["/pgfn-anterior", "at"],
             // Protestos fora do ar fica só na linha do bloco Fora do Ar; o link de resultado com o tom é o da fonte avulsa.
-            ["/stj-fora", "atencao"],
+            ["/stj-fora", "nao"],
         ]) {
-            const result = p.locator(`.pfResult[href="${href}"] .pfSinal`);
-            assert.equal(await result.getAttribute("data-estado-visual"), state);
-            assert.equal(await result.getAttribute("data-tom"), "at");
+            const result = p.locator(`.pfResult[href="${href}"] .odSelo`);
+            assert.equal(await result.getAttribute("data-estado"), state);
         }
         const federal = p.locator("[data-preset=cnd_federal]");
         const disabled = federal.getByRole("button", { name: "Indisponível" });
@@ -1763,7 +1762,7 @@ try {
         // Consulta que não achou nada diz Nada Consta na faixa e na linha.
         await p.unroute("**/estudio/ficha/1");
         await withHistory([{ ...alert("jucesp_nire_socio", "nao_encontrado"), indicador: { estado: "nao_encontrado", hex: "#64748b", label: "Não encontrado" } }]);
-        assert.deepEqual(await p.locator("[data-categoria=vinculos] .pfSinal[data-tom=ok]").allTextContents(), ["Nada Consta", "Nada Consta"]);
+        assert.deepEqual(await p.locator("[data-categoria=vinculos] .odSelo[data-estado=ok]").allTextContents(), ["Nada Consta", "Nada Consta"]);
         assert.deepEqual(errors, []);
         await p.close();
         console.log(width, "ok");

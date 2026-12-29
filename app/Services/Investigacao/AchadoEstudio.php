@@ -69,7 +69,10 @@ final class AchadoEstudio
         return [
             'chave' => $chave, 'achou' => (bool) $valor, 'rotulo' => $rotulo,
             'resumo' => $valor ? Str::limit(preg_replace('/\s*[·—]\s*/u', ', ', $valor), 200) : 'Nada Consta',
-            'data' => $data?->toIso8601String(), 'total' => $total,
+            'data' => $data?->toIso8601String(),
+            // Em contatos, só endereço e telefone contam. O bloco traz também e-mail, parente e outros registros.
+            'total' => $chave === 'cadastro_quod' && is_array($bloco['_contatos'] ?? null)
+                ? array_sum(array_intersect_key($bloco['_contatos'], array_flip(['endereço', 'endereco', 'telefone']))) : $total,
             // O total em reais que a própria fonte informou (`valor_total` ou `total_divida`), nunca uma soma nossa.
             'valor' => $valor ? self::reais($bloco['valor_total'] ?? null) : null,
         ];

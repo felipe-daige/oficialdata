@@ -192,15 +192,9 @@ class EstudioController
             $pessoas = $dados['pessoas']->concat($dados['sua_empresa'] ? [$propria] : []);
             $resumos = app(ListaCasosEstudio::class)->cartoesPessoas(app(AccountContext::class)->owner(),
                 $pessoas->pluck('documento')->unique()->values()->all());
-            $catalogo = app(CatalogoFontesAvulsas::class);
-            $marcas = [];
             foreach ($pessoas as $pessoa) {
                 $cartao = $resumos[$pessoa->documento] ?? [];
-                $pessoa->achados = array_map(function (array $achado) use (&$marcas, $catalogo) {
-                    $marca = isset($achado['chave']) ? $marcas[$achado['chave']] ??= $this->marcaFonte($catalogo, $achado['chave']) : null;
-
-                    return $achado + ($marca['logo'] ?? null ? ['marca' => $marca] : []);
-                }, $cartao['achados'] ?? []);
+                $pessoa->achados = $cartao['achados'] ?? [];
                 $pessoa->novidades = $monitoradas[$pessoa->documento]['novidades'] ?? 0;
                 // Sem leitura nenhuma também completa: só a consulta em andamento esconde o atalho.
                 $pessoa->completar = $cartao === [] || $cartao['completar'];

@@ -992,9 +992,6 @@ textarea {
   right: 8px;
   bottom: 3px;
 }
-.peek.warn {
-  color: var(--pingo-texto, var(--warm));
-}
 .peek.emptyPeek {
   color: var(--tinta-suave, var(--muted));
   font-weight: 400;
@@ -2426,7 +2423,7 @@ button.peek:hover,
 .archiveResult .mark.square img { max-width: 34px; }
 .archiveResult b { display: block; color: var(--tinta, var(--ink)); font-size: 16px; }
 .archiveResult small { display: block; font-size: 14px; margin-top: 3px; font-weight: 400; }
-.archiveResult small:not(.warn) { color: var(--tinta-fraca, var(--muted)); }
+.archiveResult small { color: var(--tinta-fraca, var(--muted)); }
 .archiveSource:hover {
   background: var(--icone-fundo);
   box-shadow: calc(var(--inset) * -1) 0 var(--icone-fundo), var(--inset) 0 var(--icone-fundo);

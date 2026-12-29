@@ -375,15 +375,7 @@ window.estudioAcervo = function ({
     }
     const chevron = () => icon("chevron", { chevron: "m9 6 6 6-6 6" });
     const { quando } = dataEstudio;
-    // O servidor manda o texto curto. Logo quando o dado vem de um órgão, ícone quando junta várias fontes.
-    function achadosDaPessoa(p) {
-        return (p.achados || []).map(a => {
-            const logo = a.marca?.logo?.startsWith("/images/")
-                ? `<img class="odLogo" loading="lazy" alt="" title="${esc(a.marca.nome || "")}" src="${esc(a.marca.logo)}">`
-                : `<span class="pessoaAchadoIcone">${icon(a.icone || "doc")}</span>`;
-            return `<span class="odChip ${a.alerta ? "atencao" : "neutro"}">${logo}${esc(a.texto)}</span>`;
-        }).join("");
-    }
+    const achadosDaPessoa = (p) => (p.achados || []).map(seloResultado).join("");
     function fichaPropria(pessoa) {
         const { id, documento, receita, certidoes, processos, acompanhando_desde, ultima } = pessoa;
         const nome = esc(personName(pessoa));
