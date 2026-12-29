@@ -125,7 +125,7 @@ export function createProfile({
         obito.remove();
     }
     // O catálogo da ficha não é paginado. A primeira abertura reserva os dez grupos complementares.
-    let totalAssuntos = 10;
+    let totalAssuntos = 6;
     // As categorias que a pessoa fechou. A busca abre as que têm resultado sem mudar esta escolha.
     let fechadas = new Set();
     const mostrarCategoria = window.categoriasEstudio.abrir;
@@ -1260,7 +1260,7 @@ export function createProfile({
                     for (const item of actions) item.insertAdjacentHTML("beforeend", caixa("100%", "var(--action-height)"));
                     if (places) places.insertAdjacentHTML("beforeend", data.locais.map(({ uf, municipio }) =>
                         `<span><span aria-hidden="true" class="es-barra" style="height:.74em;overflow:hidden;color:transparent">CND de ${esc(municipio ? municipio + "/" + uf : uf)}</span>${caixa(16)}</span>`).join(""));
-                    return repetir(totalAssuntos, i => linha(caixa(18) + barra(102 + i % 4 * 20) + barra(22), "es-assunto"));
+                    return repetir(totalAssuntos, i => linha(caixa(40, 42, 11) + barra(102 + i % 4 * 20) + barra(22), "es-assunto"));
                 },
                 pronto(catalog) {
                     updatePresets(catalog);

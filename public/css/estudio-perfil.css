@@ -953,7 +953,7 @@ body.dark #pfV4 {
     margin: 0;
 }
 #pfV4 .es-assunto {
-    min-height: 54px;
+    min-height: 64px;
     padding: 10px 12px;
     border: 1px solid var(--b);
     border-radius: 10px;

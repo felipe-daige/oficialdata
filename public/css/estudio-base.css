@@ -664,6 +664,7 @@ a:is(.odBotao, .odLink):active { transform: scale(.97); }
 .odAcoesLista small { margin: 0; color: var(--sub); font: 400 14px/1.3 var(--font-sans); }
 @media (max-width: 720px) {
     .odAcoesFundo { position: fixed; inset: 0; z-index: 1; display: block; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 0; background: #0006; }
+    .odAcoes > .odAcoesFundo:hover { background: #0006; }
     .odAcoesLista { position: fixed; inset: auto 0 0; width: auto; max-height: 85dvh; padding: 0 10px calc(14px + env(safe-area-inset-bottom)); border: 0; border-radius: 20px 20px 0 0; box-shadow: 0 -10px 36px #0e1a2b33; overflow-y: auto; }
     .odAcoes[open] .odAcoesLista { animation: odSubir var(--mov-lento) var(--mov-curva); }
     /* O fundo escurece também o topo da tela. */
