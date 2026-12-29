@@ -2459,7 +2459,7 @@ button.peek:hover,
   .archiveSource { display: block; padding: 0 0 2px; }
   .archiveIdentity b { font-size: 16px; }
   .archiveResult { display: grid; grid-template-columns: 42px minmax(0, 1fr) 18px; gap: 4px 10px; padding: 13px 0; }
-  .archiveResult > :is(.mark, svg) { grid-row: 1 / span 2; }
+  .archiveResult > :is(.mark, .es-caixa, svg) { grid-row: 1 / span 2; }
   .archiveResult > .grow:not(:has(+ .odSelo)) { grid-row: 1 / span 2; }
   .archiveResult > .odSelo { grid-column: 2; }
   .archiveResult > svg { grid-column: 3; }
