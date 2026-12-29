@@ -133,7 +133,7 @@ async function cenario(browser, width, tema) {
         await page.goto("http://localhost" + base + "#caso/1");
         // A espera tem a forma do quadro: a pessoa no centro não muda de lugar quando o caso chega.
         await page.locator(".es-abertura[data-esqueleto] .qTopic").first().waitFor();
-        assert.equal(await page.locator(".es-abertura .qTopic").count(), 6);
+        assert.equal(await page.locator(".es-abertura .qTopic").count(), 3);
         assert.match(await page.locator(".es-abertura .qBar").innerText(), /Tudo[\s\S]*Pistas[\s\S]*Falta Consultar/);
         assert.equal(await page.locator(".es-abertura .es-leitor").textContent(), "Carregando Quadro");
         assert.doesNotMatch(await page.locator("#content").innerText(), /Abrindo/);
@@ -191,10 +191,10 @@ async function cenario(browser, width, tema) {
         assert.equal(await page.textContent("#qMissingCount"), "4");
         if (width <= 760) {
             const column = await page.locator("#world > :not(svg)").evaluateAll(els => els.map(el => ({
-                key: el.dataset.topic || el.dataset.person || el.dataset.clue || el.dataset.offer,
+                key: el.dataset.categoria || el.dataset.person || el.dataset.clue || el.dataset.offer,
                 x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, bottom: el.offsetTop + el.offsetHeight,
             })));
-            assert.deepEqual(column.slice(0, 5).map(row => row.key), ["alvo", "enderecos", "telefones", "tel7", "familia"]);
+            assert.deepEqual(column.slice(0, 5).map(row => row.key), ["alvo", "localizar", "tel7", "vinculos", "bens"]);
             assert.deepEqual(column.slice(-4).map(row => row.key), ["processos", "dividas", "certidoes", "credito"]);
             assert.ok(column.every((row, i) => row.w === column[0].w && row.x === column[0].x && (!i || row.y >= column[i - 1].bottom)));
         }
@@ -208,10 +208,14 @@ async function cenario(browser, width, tema) {
         assert.equal(await end.count(), 1);
         assert.equal(await end.locator(".qCount").textContent(), "17");
         assert.match(await end.innerText(), /Rua das Flores, 17/);
-        assert.match(await end.innerText(), /Mais 16, do Novo ao Antigo/);
+        // Um cartão por categoria, com o total dela, e os assuntos dentro.
+        assert.deepEqual(await page.locator("#world .qTopic .qTitle").evaluateAll(els => els.map(el => el.innerText.split(/\s*\n\s*/))),
+            [["Contatos", "24"], ["Vínculos", "3"], ["Bens", "2"]]);
+        assert.deepEqual(await page.locator('[data-categoria="localizar"] [data-topic]').evaluateAll(els => els.map(el => el.dataset.topic)),
+            ["enderecos", "telefones"]);
         assert.match(await page.innerText('[data-topic="familia"]'), /Mãe/);
         assert.match(await page.innerText('[data-topic="empresas"]'), /Presidente[\s\S]*60%/);
-        assert.match(await page.innerText('[data-topic="imoveis"]'), /1º RI de Campinas[\s\S]*45.210[\s\S]*Mais 1, em Itatiba/);
+        assert.match(await page.innerText('[data-topic="imoveis"]'), /1º RI de Campinas[\s\S]*45.210/);
         assert.equal(await page.locator(".qHint").textContent(), "1 Pista: Telefone em Comum");
         const telefones = page.locator('[data-topic="telefones"]');
         const selos = telefones.locator(".qPreview .qChip");
@@ -230,7 +234,7 @@ async function cenario(browser, width, tema) {
             await page.mouse.move(rect.x + 74, rect.y + 53, { steps: 6 });
             await page.mouse.up();
             await saved;
-            const pos = gravacoes.at(-1).layout.posicoes["alvo:enderecos"];
+            const pos = gravacoes.at(-1).layout.posicoes["alvo:localizar"];
             assert.ok(pos.x > 0 && pos.y > 0);
             await page.reload();
             assert.equal(await end.evaluate(el => el.style.transform), `translate(${pos.x}px, ${pos.y}px)`);

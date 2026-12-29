@@ -1029,7 +1029,7 @@ try {
             const card = p.locator(`[data-topic="${key}"]`);
             assert.equal(await card.locator(".qPreview strong").count(), 1);
             assert.equal(await card.locator(".qCount").textContent(), String(size));
-            await card.locator(".qMore").click();
+            await card.locator(".qOpen").click();
             assert.equal(await p.locator("#sheet .qRecord").count(), size);
             assert.match(await p.locator("#sheet .qRecord").first().innerText(), /Quod[\s\S]*19\/12\/2026/);
             await fecharGaveta();

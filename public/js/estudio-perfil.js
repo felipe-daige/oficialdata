@@ -1458,21 +1458,17 @@ export function createProfile({
             const topics = new Map();
             for (const c of catalog) {
                 if (presets.has(c.chave) || results.has(c.chave) || catalogOnly.has(c.chave)) continue;
-                const title = c.grupo || "Outras Fontes";
+                const title = categoriaDaFonte(c.chave);
                 if (!topics.has(title)) topics.set(title, []);
                 topics.get(title).push(c);
             }
             totalAssuntos = topics.size;
             $(".pfOffers").dataset.loaded = "1";
-            offers.innerHTML = [...topics].sort(([a], [b]) => a.localeCompare(b, "pt-BR")).map(([title, items]) => {
-                const glyph = /judic|process|justi/i.test(title) ? "processo"
-                    : /imóv|rural|patrim/i.test(title) ? "home"
-                    : /crédito|passivo|dívida/i.test(title) ? "wallet"
-                    : /pessoa/i.test(title) ? "pessoa" : "doc";
+            offers.innerHTML = [...topics].sort(([a], [b]) => ordem.indexOf(a) - ordem.indexOf(b)).map(([title, items]) => {
                 const links = items.map((c) =>
                     `<button type="button" class="pfOffer" title="${esc(tituloEstudio(c.nome))}" data-consultar="${esc(c.chave)}" aria-haspopup="dialog">${mark(c.marca)}<span class="grow">${info(tituloEstudio(c.nome), c.marca?.nome || c.esfera)}${c.preco_label ? `<small class="offerAmount">${offerAmount(c)}</small>` : ""}</span>${icon("arrow")}</button>`
                 ).join("");
-                return `<details class="pfTopic"><summary>${icon(glyph)}<strong>${esc(tituloEstudio(title))}</strong><b></b>${icon("arrow")}</summary>${links}<button class="plain" type="button"></button></details>`;
+                return `<details class="pfTopic"><summary>${iconeCategoria(title)}<strong>${tituloCategoria(title)}</strong><b></b>${icon("arrow")}</summary>${links}<button class="plain" type="button"></button></details>`;
             }).join("");
             offers.onclick = (event) => {
                 const button = event.target.closest(".pfTopic button.plain");
