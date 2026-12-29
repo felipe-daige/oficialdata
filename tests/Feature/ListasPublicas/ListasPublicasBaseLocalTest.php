@@ -113,7 +113,9 @@ it('carga que falha deixa a anterior publicada e registra o erro', function () {
     expect(fn () => $sync->executar('ofac', forcar: true))->toThrow(RuntimeException::class, 'nenhuma linha');
 
     expect(app(BuscaListasPublicas::class)->porNome('ofac', 'Nicolas Maduro Moros'))->toHaveCount(1)
-        ->and(DB::connection('rfb')->table('lista_publica_carga')->whereNotNull('erro')->value('erro'))->toContain('nenhuma linha')
+        // As duas falhas ficam no histórico: a do download e a da importação.
+        ->and(DB::connection('rfb')->table('lista_publica_carga')->whereNotNull('erro')->count())->toBe(2)
+        ->and(DB::connection('rfb')->table('lista_publica_carga')->orderByDesc('id')->value('erro'))->toContain('nenhuma linha')
         ->and(DB::connection('rfb')->selectOne("select count(*) as n from pg_tables where schemaname = ? and tablename like 'lista_ofac_c%'", [$this->schema])->n)->toBe(1);
 });
 

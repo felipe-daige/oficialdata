@@ -3,6 +3,7 @@
 use App\Models\ConsultaLote;
 use App\Models\ConsultaResultado;
 use App\Models\User;
+use App\Services\Consultas\Fontes\Advocacia\PepCguFonte;
 use App\Support\Pdf\Resultado;
 use Dompdf\Dompdf;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -143,6 +144,20 @@ it('agrupa as 8 fontes pelo desfecho e cada linha aponta para a página do compr
 
     conferirReguaResultado($pdf, array_map(static fn (int $i) => $i + 1, $orgao));
     expect(Storage::disk('local')->get("comprovantes/{$user->id}/cnd-federal.pdf"))->toStartWith('%PDF-');
+});
+
+it('PEP encontrada entra como registro, nunca como pendência', function () {
+    $bloco = app(PepCguFonte::class)->normalizar(['data' => [[
+        'resultados' => [['nome' => 'AARAO FICTICIO NETO', 'cpf_mascarado' => '***.982.247-**', 'funcao' => 'VEREADOR', 'search_score' => 100]],
+        'competencia' => '2026-10',
+    ]]]);
+    $lote = loteResultado(User::factory()->create(), ['52998224725' => ['_alvo_contexto' => ['documento' => '52998224725', 'nome' => 'AARAO FICTICIO NETO']] + $bloco]);
+
+    expect(Resultado::documentos($lote)[0]['fontes']['pep_cgu']['estado'])->toBe('Encontrado')
+        ->and(preg_replace('/\s+/u', ' ', textoResultado(app(Resultado::class)->pdf($lote))[0]))
+        ->toContain('Nenhuma pendência nas fontes consultadas')
+        ->not->toContain('Pendência em')
+        ->not->toContain('Pedem Atenção');
 });
 
 it('lote de 3: abertura com situação, por fonte e lista completa, e os 3 Resultados no mesmo PDF', function () {

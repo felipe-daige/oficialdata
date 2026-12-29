@@ -341,7 +341,9 @@ Smoke R$ 0 em produção, código atual (a varredura por grau já existia): [led
 - [x] Reserva por GRAU (18/11/2026): `pdpj_processos_<trib>_g1|_g2` (56 chaves, cadastro gerado por
   `PdpjProcessosFonte::porGrau()`; presenter por `ordem()`/`siglas()`). Entra quando a fonte própria cobre o
   tribunal num grau só. O PDPJ não filtra grau: o provider varre até `pagina_maxima` páginas, guarda as
-  linhas com tramitação no grau, detalha 100 e marca `relacao_parcial` acima do teto.
+  linhas com tramitação no grau, detalha 100 e marca `relacao_parcial` acima do teto. No bloco normalizado o corte sai como
+  `varredura_cortada` (fora do TRF1 2º grau, do TJPB e da reserva sob a chave vendida, que usam `relacao_parcial`); só o
+  relatório Conhecer lê essa chave.
 - [x] 20/12/2026 — No [TRF1 em segundo grau](../trf1/README.md), `ConferenciaPorGrau` exige tribunal
   e grau na tramitação. Confere total, paginação, duplicatas e limites. Sem positivo confirmado,
   uma lacuna gera `retry` sem débito. Com positivos, preserva a lista parcial e identifica a origem.

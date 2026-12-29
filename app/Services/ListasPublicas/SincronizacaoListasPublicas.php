@@ -6,7 +6,10 @@ use App\Services\ListasPublicas\Importadores\ImportadorIcij;
 use App\Services\ListasPublicas\Importadores\ImportadorLista;
 use App\Services\ListasPublicas\Importadores\ImportadorOfac;
 use App\Services\ListasPublicas\Importadores\ImportadorOnu;
+use App\Services\ListasPublicas\Importadores\ImportadorPep;
 use App\Services\ListasPublicas\Importadores\ImportadorTrabalhoEscravo;
+use App\Services\ListasPublicas\Importadores\ImportadorUe;
+use App\Services\ListasPublicas\Importadores\ImportadorUk;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -27,6 +30,9 @@ class SincronizacaoListasPublicas
         'onu' => ImportadorOnu::class,
         'icij' => ImportadorIcij::class,
         'mte_escravo' => ImportadorTrabalhoEscravo::class,
+        'pep' => ImportadorPep::class,
+        'ue' => ImportadorUe::class,
+        'uk' => ImportadorUk::class,
     ];
 
     private const LOTE = 1000;
@@ -43,40 +49,56 @@ class SincronizacaoListasPublicas
         File::ensureDirectoryExists($diretorio);
 
         try {
-            $log("baixando {$lista}");
-            $baixado = $this->origem->baixar($lista, $diretorio);
-            $hash = hash('sha256', implode('', array_map(fn (string $p) => hash_file('sha256', $p), $baixado['arquivos'])));
-
             $anterior = $this->db()->table('lista_publica_carga')
                 ->where('lista', $lista)->whereNotNull('terminada_em')->whereNull('erro')
                 ->orderByDesc('id')->first();
 
-            if (! $forcar && $anterior !== null && $anterior->hash === $hash && $this->disponivel($lista)) {
-                $log("{$lista}: arquivo igual ao publicado ({$anterior->versao}), nada a fazer");
-
-                return ['lista' => $lista, 'sem_mudanca' => true, 'versao' => $anterior->versao];
-            }
-
-            $versao = $importador->versao($baixado['arquivos']) ?? $baixado['modificado'] ?? now()->toDateString();
-
+            // A linha nasce antes do download, para a falha dele ou do zip também ficar no histórico.
             $carga = $this->db()->table('lista_publica_carga')->insertGetId([
                 'lista' => $lista,
                 'tabela' => 'pendente',
-                'versao' => $versao,
-                'hash' => $hash,
                 'iniciada_em' => now(),
-                'bytes' => $baixado['bytes'],
             ]);
             $tabela = "lista_{$lista}_c{$carga}";
             $this->db()->table('lista_publica_carga')->where('id', $carga)->update(['tabela' => $tabela]);
 
             try {
+                $log("baixando {$lista}");
+                $baixado = $this->origem->baixar($lista, $diretorio);
+                $hash = hash('sha256', implode('', array_map(fn (string $p) => hash_file('sha256', $p), $baixado['arquivos'])));
+
+                if (! $forcar && $anterior !== null && $anterior->hash === $hash && $this->disponivel($lista)) {
+                    // Nada foi carregado: a linha sai, senão o painel mostraria uma carga sem fim.
+                    $this->db()->table('lista_publica_carga')->where('id', $carga)->delete();
+                    $log("{$lista}: arquivo igual ao publicado ({$anterior->versao}), nada a fazer");
+
+                    return ['lista' => $lista, 'sem_mudanca' => true, 'versao' => $anterior->versao];
+                }
+
+                $versao = $importador->versao($baixado['arquivos']) ?? $baixado['modificado'] ?? now()->toDateString();
+                $this->db()->table('lista_publica_carga')->where('id', $carga)->update([
+                    'versao' => $versao,
+                    'hash' => $hash,
+                    'bytes' => $baixado['bytes'],
+                ]);
+
+                // A PEP recua de mês quando a origem recusa o atual: mês antigo não substitui o publicado.
+                if ($lista === 'pep' && ! $forcar && $anterior !== null && $versao < $anterior->versao) {
+                    throw new RuntimeException("A lista {$lista} veio na versão {$versao}, mais antiga que a publicada ({$anterior->versao}). Para trocar assim mesmo, use --forcar.");
+                }
+
                 $this->criarTabela($tabela);
                 $log("importando {$lista} em {$tabela}");
                 $linhas = $this->importar($importador, $baixado['arquivos'], $tabela);
 
                 if ($linhas === 0) {
                     throw new RuntimeException("A lista {$lista} não rendeu nenhuma linha: origem vazia ou formato novo?");
+                }
+
+                // Arquivo truncado rende pouca linha sem dar erro: publicar apagaria o resto.
+                $minimo = (int) config("listas_publicas.minimos.{$lista}", 1);
+                if ($linhas < $minimo) {
+                    throw new RuntimeException("A lista {$lista} rendeu {$linhas} linhas, abaixo do mínimo de {$minimo}: arquivo truncado?");
                 }
 
                 $log("indexando {$linhas} linhas");

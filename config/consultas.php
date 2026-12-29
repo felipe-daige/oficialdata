@@ -3318,6 +3318,10 @@ return [
     // docs/plataforma/camada-consultas/listas-publicas.md
     'ofac_sancoes_provider' => env('CONSULTAS_OFAC_SANCOES_PROVIDER', 'infosimples'),
     'onu_sancoes_provider' => env('CONSULTAS_ONU_SANCOES_PROVIDER', 'infosimples'),
+    // PEP, União Europeia e Reino Unido só existem na base própria: não há revenda para voltar.
+    'pep_cgu_provider' => 'listas_publicas',
+    'ue_sancoes_provider' => 'listas_publicas',
+    'uk_sancoes_provider' => 'listas_publicas',
     'icij_offshore_leaks_provider' => env('CONSULTAS_ICIJ_OFFSHORE_LEAKS_PROVIDER', 'infosimples'),
     'sit_trabalho_escravo_provider' => env('CONSULTAS_SIT_TRABALHO_ESCRAVO_PROVIDER', 'infosimples'),
 
@@ -3818,6 +3822,10 @@ return [
         'cnj_seeu_processos' => 'processual',
         'ofac_sancoes' => 'integridade',
         'onu_sancoes' => 'integridade',
+        'ue_sancoes' => 'integridade',
+        'uk_sancoes' => 'integridade',
+        // A etapa de integridade se chama "Integridade e Sanções", e cargo público não é sanção.
+        'pep_cgu' => 'cadastrais',
         'icij_offshore_leaks' => 'integridade',
     ],
 
@@ -4359,6 +4367,9 @@ return [
         'cnj_seeu_processos' => 'CNJ/SEEU: Processos',
         'ofac_sancoes' => 'OFAC: Sanções',
         'onu_sancoes' => 'ONU: Sanções',
+        'ue_sancoes' => 'União Europeia: Sanções',
+        'uk_sancoes' => 'Reino Unido: Sanções',
+        'pep_cgu' => 'CGU: Pessoas Expostas Politicamente',
         'icij_offshore_leaks' => 'ICIJ: Offshore Leaks',
 
         // Verticais São Paulo F7–F10 — fontes de dado/gov/cart ainda em manutenção.
@@ -5505,6 +5516,9 @@ return [
         'cnj_seeu_processos' => (float) env('CONSULTA_CREDITOS_CNJ_SEEU_PROCESSOS', 1.00),
         'ofac_sancoes' => (float) env('CONSULTA_CREDITOS_OFAC_SANCOES', 1.00),
         'onu_sancoes' => (float) env('CONSULTA_CREDITOS_ONU_SANCOES', 1.00),
+        'ue_sancoes' => (float) env('CONSULTA_CREDITOS_UE_SANCOES', 1.00),
+        'uk_sancoes' => (float) env('CONSULTA_CREDITOS_UK_SANCOES', 1.00),
+        'pep_cgu' => (float) env('CONSULTA_CREDITOS_PEP_CGU', 1.00),
         'icij_offshore_leaks' => (float) env('CONSULTA_CREDITOS_ICIJ_OFFSHORE_LEAKS', 1.00),
         // Situação Fiscal (GOV.BR): custo InfoSimples real R$ 0,28 (0,08 adicional + base).
         'receita_situacao_fiscal' => (float) env('CONSULTA_CREDITOS_RECEITA_SITUACAO_FISCAL', 1.00),

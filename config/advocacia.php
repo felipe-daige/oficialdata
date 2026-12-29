@@ -2572,6 +2572,7 @@ return [
         'cepim' => 'federal',
         'leniencia' => 'federal',
         'ceaf' => 'federal',
+        'pep_cgu' => 'federal',
         'garantia_safra' => 'federal',
         'tce_sp_apenados' => 'estadual',
         'sit_trabalho_escravo' => 'federal',
@@ -2580,6 +2581,8 @@ return [
         // uma certidão oficial que essas fontes não são.
         'ofac_sancoes' => 'internacional',
         'onu_sancoes' => 'internacional',
+        'ue_sancoes' => 'internacional',
+        'uk_sancoes' => 'internacional',
         'icij_offshore_leaks' => 'internacional',
 
         // Ambiental — IBAMA é autarquia federal.
@@ -3948,6 +3951,24 @@ return [
             'tipos_pessoa' => ['PF', 'PJ'],
             'descricao' => 'Pesquisa nominal na lista consolidada do Conselho de Segurança da ONU.',
             'especificidades' => [['rotulo' => 'Busca nominal', 'texto' => 'Busca nominal com search_score; resultado exige revisão humana.']],
+        ],
+        'ue_sancoes' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Pesquisa nominal na lista consolidada de sanções financeiras da União Europeia.',
+            'especificidades' => [['rotulo' => 'Busca nominal', 'texto' => 'Busca nominal com score de semelhança; resultado exige revisão humana.']],
+        ],
+        'uk_sancoes' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Pesquisa nominal na lista de sanções do Reino Unido.',
+            'especificidades' => [['rotulo' => 'Busca nominal', 'texto' => 'Busca nominal com score de semelhança; resultado exige revisão humana.']],
+        ],
+        'pep_cgu' => [
+            'tipos_pessoa' => ['PF'],
+            'descricao' => 'Cargos públicos na lista mensal de pessoas expostas politicamente da CGU.',
+            'especificidades' => [[
+                'rotulo' => 'CPF parcial e nome',
+                'texto' => 'A CGU publica só parte do CPF: o achado é indício e deve ser confirmado com a pessoa. A lista não traz parentes nem colaboradores.',
+            ]],
         ],
         'icij_offshore_leaks' => [
             'tipos_pessoa' => ['PF', 'PJ'],
