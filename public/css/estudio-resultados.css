@@ -596,12 +596,12 @@
 .gaveta .contagemFontes { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 22px; }
 .gaveta .contagemFontes b { display: block; font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
 .gaveta .contagemFontes .andamentoFamilia { margin-left: auto; padding-bottom: 4px; }
-.gaveta .resultadoDividas .carmim { --cor-credor: var(--alerta-fonte); --fundo-credor: var(--alerta-fonte-bg); }
-.gaveta .resultadoDividas .ambar { --cor-credor: #7a4b00; --fundo-credor: #fdf0cf; }
-.gaveta .resultadoDividas .azul { --cor-credor: var(--link, var(--blue)); --fundo-credor: var(--acao-suave, var(--pale)); }
-.gaveta .resultadoDividas .violeta { --cor-credor: #623999; --fundo-credor: #f1eaff; }
-.dark .gaveta .resultadoDividas .ambar { --cor-credor: #ffd27a; --fundo-credor: #3a2d10; }
-.dark .gaveta .resultadoDividas .violeta { --cor-credor: #d4bcff; --fundo-credor: #332b47; }
+.gaveta .comCredores .carmim { --cor-credor: var(--alerta-fonte); --fundo-credor: var(--alerta-fonte-bg); }
+.gaveta .comCredores .ambar { --cor-credor: #7a4b00; --fundo-credor: #fdf0cf; }
+.gaveta .comCredores .azul { --cor-credor: var(--link, var(--blue)); --fundo-credor: var(--acao-suave, var(--pale)); }
+.gaveta .comCredores .violeta { --cor-credor: #623999; --fundo-credor: #f1eaff; }
+.dark .gaveta .comCredores .ambar { --cor-credor: #ffd27a; --fundo-credor: #3a2d10; }
+.dark .gaveta .comCredores .violeta { --cor-credor: #d4bcff; --fundo-credor: #332b47; }
 .gaveta .barraCredores { display: flex; gap: 3px; height: 10px; }
 .gaveta .barraCredores span { flex-basis: 0; border-radius: 999px; background: var(--cor-credor); }
 .gaveta .barraCredores .ambar { background: var(--detalhe-arte); }
@@ -611,8 +611,8 @@
 .gaveta .dividaAberta header { background: var(--fundo-credor, var(--alerta-fonte-bg)); }
 .gaveta .dividaAberta .valorDivida dd { color: var(--cor-credor, var(--alerta-fonte)); }
 .gaveta .dividaAberta .camposFonte:empty { display: none; }
-.gaveta .resultadoDividas .semResultados .linhaFonte { background: var(--conforme-bg); }
-.gaveta .resultadoDividas .situacaoFonte { font-weight: 600; color: var(--conforme); }
+.gaveta .comCredores .semResultados .linhaFonte { background: var(--conforme-bg); }
+.gaveta .comCredores .situacaoFonte { font-weight: 600; color: var(--conforme); }
 
 /* Grade de sete linhas da referência. As lacunas preservam a posição das UFs. */
 :is(.gaveta, .rpPagina) .mapaBens {
@@ -937,6 +937,9 @@
 }
 .gaveta .buscando .cursorRenda { animation: consulta-renda 1.7s cubic-bezier(.3, 1.05, .5, 1) infinite alternate; }
 @keyframes consulta-renda { from { left: 4%; } to { left: 96%; } }
+/* Uma negativação ocupa três linhas: o valor inteiro, depois as datas e a origem lado a lado. */
+.gaveta .resultadoCredito .dividaAberta .camposFonte { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
+.gaveta .resultadoCredito .dividaAberta .valorDivida { grid-column: 1 / -1; }
 .gaveta .cartoesCredito { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .gaveta .cartaoCredito {
   display: flex;

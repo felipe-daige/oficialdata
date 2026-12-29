@@ -38,7 +38,7 @@ final class FamiliasLoteEstudio
         $certidoes = $dividas = $imoveis = $empresas = $veiculos = $vazias = [];
         $enderecos = $fontesVinculos = [];
         $alvo = null;
-        $credito = ['score' => null, 'renda' => null, 'cpf_situacao' => null, 'obito' => null];
+        $credito = ['score' => null, 'negativacoes' => null, 'renda' => null, 'cpf_situacao' => null, 'obito' => null];
         foreach ($resultados as $resultado) {
             foreach ($this->respostas($conta, $resultado) as [$origem, $bloco, $previa, $indicador, $ausente, $incerta]) {
                 $fonte = $origem['fonte'];
@@ -201,6 +201,10 @@ final class FamiliasLoteEstudio
         $campos = array_filter($bloco, 'is_scalar');
         if (in_array($fonte, ['credito_score_pf', 'credito_score_pj'], true)) {
             // O veredito e o total são das negativações. Até uma negativa pode trazer score.
+            $negativacoes = $this->negativacoes($bloco);
+            if ($negativacoes) {
+                $credito['negativacoes'] = $origem + $negativacoes;
+            }
             if (is_numeric($campos['score'] ?? null)) {
                 $minimo = $campos['score_minimo'] ?? $bloco['escala']['minimo'] ?? null;
                 $maximo = $campos['score_maximo'] ?? $bloco['escala']['maximo'] ?? null;
@@ -211,6 +215,9 @@ final class FamiliasLoteEstudio
                 ];
 
                 return;
+            }
+            if ($negativacoes && ! $negativacoes['nada']) {
+                return; // Sem score, mas com negativação: nunca é "Nada Consta".
             }
         } elseif ($fonte === 'renda_presumida') {
             $faixa = $campos['renda_presumida'] ?? null;
@@ -242,6 +249,31 @@ final class FamiliasLoteEstudio
         if (! $incerta) {
             $vazias[] = $origem + ['familia' => 'credito'];
         }
+    }
+
+    /** Débitos que o bureau informou. `null` quando ele respondeu sem dizer se há negativação. */
+    private function negativacoes(array $bloco): ?array
+    {
+        $registros = [];
+        foreach ($this->linhas($bloco['registros'] ?? []) as $r) {
+            $registros[] = [
+                // O bureau antepõe o código da praça ao credor: "MG-PSA/PONTUAL MMC LTDA".
+                'credor' => preg_replace('#^[A-Z]{2}-[A-Z]{2,4}/(?=\S)#', '', trim((string) ($r['informante'] ?? ''))) ?: null,
+                'valor' => $this->reais($r['valor'] ?? null),
+                'debito' => $r['data_debito'] ?? null, 'inclusao' => $r['data_disponibilizacao'] ?? null,
+                'base' => $r['praca'] ?? null, 'uf' => $r['uf'] ?? null,
+            ];
+        }
+        $total = max((int) ($bloco['total_registros'] ?? 0), count($registros));
+        $protestos = (int) ($bloco['protestos_informados'] ?? 0);
+        $nada = $total === 0 && $protestos === 0;
+        if ($nada && (! isset($bloco['total_registros']) || mb_strtolower((string) ($bloco['status'] ?? '')) !== 'negativa')) {
+            return null;
+        }
+        usort($registros, fn ($a, $b) => ($b['valor'] ?? 0) <=> ($a['valor'] ?? 0));
+
+        return ['nada' => $nada, 'total' => $total, 'valor' => $this->reais($bloco['valor_total'] ?? null),
+            'protestos' => $protestos, 'registros' => $registros];
     }
 
     private function vinculos(?ConsultaResultado $alvo, array $fontes): array

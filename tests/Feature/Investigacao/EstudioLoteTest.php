@@ -15,6 +15,7 @@ use App\Services\Consultas\Fontes\Advocacia\CafirImovelFonte;
 use App\Services\Consultas\Fontes\Advocacia\CarDemonstrativoFonte;
 use App\Services\Consultas\Fontes\Advocacia\CarImovelFonte;
 use App\Services\Consultas\Fontes\Advocacia\CreditoScorePfFonte;
+use App\Services\Consultas\Fontes\Advocacia\CreditoScorePjFonte;
 use App\Services\Consultas\Fontes\Advocacia\RendaPresumidaFonte;
 use App\Services\Consultas\Fontes\Advocacia\SigefDetalhesParcelaFonte;
 use App\Services\Consultas\Fontes\Advocacia\SigefParcelasFonte;
@@ -666,6 +667,47 @@ it('lê o score até com negativa de débitos e conserva os campos da renda publ
         ->getJson(ESTUDIO_LOTE."/consultas/lote/$lote->id")->assertNotFound();
 });
 
+function negativacoesDoEstudio(): array
+{
+    return app(CreditoScorePjFonte::class)->normalizar(['resultados' => [
+        'score' => ['valor' => '138'],
+        'registroCredito' => [
+            'NET-300-TOT-DEBITOS' => ['NET-300-QUANT' => '4', 'NET-300-VALORN' => '63031,94'],
+            'NET-146-TIT-PROT' => [[], [], []],
+            'NET-301-RELACAO-DEB' => array_map(fn ($d) => array_combine(
+                ['NET-301-INFORMANTE', 'NET-301-DT-DEBITO', 'NET-301-DT-DISP', 'NET-301-CIDADE', 'NET-301-UF', 'NET-301-VALORN'], $d,
+            ), [
+                ['BANCO EXEMPLO', '20251121', '20260117', 'SCPC SAO PAULO', 'SP', '884,40'],
+                ['BANCO EXEMPLO', '20251113', '20261212', 'SCPC SAO PAULO', 'SP', '50207,46'],
+                ['MG-PSA/FORNECEDOR MODELO LTDA', '20241031', '20260417', 'POUSO ALEGRE', 'MG', '10322,00'],
+                ['MG-PSA/LOJA DE FERRAMENTAS', '20240401', '20250922', 'POUSO ALEGRE', 'MG', '1618,08'],
+            ]),
+        ],
+    ]]);
+}
+
+it('entrega as negativações do bureau com credor, valor e datas', function () {
+    $dados = negativacoesDoEstudio();
+    $lote = loteDoEstudio($this->admin, $dados, array_keys($dados), cpf: '19131243000197');
+    $url = ESTUDIO_LOTE."/consultas/lote/$lote->id";
+    $this->getJson($url)->assertOk()->assertJsonPath('credito.score.valor', 138)
+        ->assertJsonPath('credito.negativacoes.total', 4)->assertJsonPath('credito.negativacoes.valor', 63031.94)
+        ->assertJsonPath('credito.negativacoes.protestos', 3)->assertJsonPath('credito.negativacoes.nada', false)
+        ->assertJsonPath('credito.negativacoes.registros.0.valor', 50207.46)
+        ->assertJsonPath('credito.negativacoes.registros.1.credor', 'FORNECEDOR MODELO LTDA')
+        ->assertJsonPath('credito.negativacoes.registros.1.debito', '31/10/2024');
+
+    // Sem score, a negativação continua e a fonte não vira "Nada Consta".
+    unset($dados['credito_score_pj']['score']);
+    $lote->resultados()->first()->update(['resultado_dados' => $dados]);
+    $this->getJson($url)->assertOk()->assertJsonPath('credito.score', null)
+        ->assertJsonPath('credito.negativacoes.total', 4)->assertJsonPath('resumo.sem_resultados', []);
+
+    // Resposta que não fala de negativação não afirma nada.
+    $lote->resultados()->first()->update(['resultado_dados' => ['credito_score_pj' => ['status' => 'INDETERMINADO', 'score' => 138]]]);
+    $this->getJson($url)->assertOk()->assertJsonPath('credito.negativacoes', null);
+});
+
 it('distingue o score zero real de ausência e usa a escala somente se fornecida', function () {
     $dados = ['credito_score_pj' => ['score' => 0, 'score_minimo' => 0, 'score_maximo' => 800]];
     $lote = loteDoEstudio($this->admin, $dados, array_keys($dados), cpf: '19131243000197');
@@ -920,6 +962,7 @@ it('gera exemplos para o navegador a partir dos controllers, sem executar consul
         'obito' => ['status' => 'Negativa', 'consta_obito' => false],
     ]);
     $cenario('creditoVazio', array_keys($credito), array_fill_keys(array_keys($credito), $negativa));
+    $cenario('creditoNegativado', ['credito_score_pj'], negativacoesDoEstudio(), doc: '19131243000197');
     $cenario('creditoSoScore', ['credito_score_pf'], ['credito_score_pf' => $credito['credito_score_pf']]);
     $cenario('creditoSemRenda', array_keys($credito), ['renda_presumida' => $negativa] + $credito);
     $cenario('creditoSoRenda', array_keys($credito), ['credito_score_pf' => $negativa] + $credito);

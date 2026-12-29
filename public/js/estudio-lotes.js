@@ -1140,7 +1140,8 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
           if (!campos.every(k => c?.[k] === null || (c?.[k] && typeof c[k] === "object" && !Array.isArray(c[k])))) return;
           if (c.score && !Number.isFinite(c.score.valor)) return;
           if (c.obito && typeof c.obito.consta !== "boolean") return;
-          if (!campos.some(k => c[k]) && !resumo.sem_resultados.length) return;
+          if (c.negativacoes && !Array.isArray(c.negativacoes.registros)) return;
+          if (!campos.some(k => c[k]) && !c.negativacoes && !resumo.sem_resultados.length) return;
         } else if (!Array.isArray(detalhe[familia]) ||
             (!detalhe[familia].length && !resumo.sem_resultados.length)) return;
       }

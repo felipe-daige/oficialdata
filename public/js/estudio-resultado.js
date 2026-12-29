@@ -165,6 +165,8 @@
       const conta = contaTipos([[empresas.length, "Empresa", "Empresas"], [socios.length, "Sócio", "Sócios"]], ["Vínculo", "Vínculos"]);
       if (conta) return [plural(...conta), constam ? "at" : ""];
     }
+    const neg = chave === "credito" && d.credito?.negativacoes;
+    if (neg?.total) return [neg.valor > 0 ? resumido(Math.round(neg.valor * 100)) : plural(neg.total, "Negativação", "Negativações"), "at"];
     if (chave === "credito" && !constam) {
       if (Number.isFinite(d.credito?.score?.valor)) return ["Score " + numero(d.credito.score.valor), ""];
     }
