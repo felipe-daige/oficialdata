@@ -58,6 +58,7 @@ window.estudioPacote = function ({ resumo, lerStatus, lerDetalhe }) {
       url: "/app/consulta/lote/" + parte.id, fontes: [item.titulo],
     };
     const dados = resumo(info, { status, rede: { ...rede, status, alvos } });
+    dados.noPalco = true;
     if (!fontes.length && respostas.length) dados.fontes = respostas;
     // O recorte vale antes do fim: o palco anima o que já chegou.
     if (detalhe) {

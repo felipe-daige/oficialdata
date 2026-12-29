@@ -182,8 +182,24 @@
     return { rotulo, ...(Object.hasOwn(estadosFonte, rotulo) ? estadosFonte[rotulo] : { tom: "neutro", icone: "info" }) };
   }
 
+  const logoValido = /^\/?images\/orgaos\/(?:[\w-]+\/)*[\w.-]+\.(?:png|svg|jpe?g|webp)$/;
+  function logoOrgao(lugar, alternativa) {
+    const caminho = lugar.dataset.logo;
+    if (lugar.firstElementChild && lugar.desenho === caminho) return;
+    lugar.desenho = caminho;
+    if (!caminho || !logoValido.test(caminho)) {
+      lugar.innerHTML = alternativa;
+      return;
+    }
+    const img = new Image();
+    img.alt = "";
+    img.onerror = () => { if (lugar.contains(img)) lugar.innerHTML = alternativa; };
+    img.src = "/" + caminho.replace(/^\//, "");
+    lugar.replaceChildren(img);
+  }
+
   window.EstudioTela = {
     definir: (nome, Classe) => classes.set(nome, Classe), tem: nome => classes.has(nome),
-    montar, estadoFonte, ilustrar, arte, Processando, Resultado,
+    montar, estadoFonte, ilustrar, arte, logoOrgao, Processando, Resultado,
   };
 })();

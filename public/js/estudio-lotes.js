@@ -1144,6 +1144,11 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
         } else if (!Array.isArray(detalhe[familia]) ||
             (!detalhe[familia].length && !resumo.sem_resultados.length)) return;
       }
+      const pesquisas = resumo?.pesquisas;
+      if (pesquisas !== undefined && (!Array.isArray(pesquisas) || pesquisas.length !== resumo.previstas ||
+          pesquisas.some(p => typeof p?.fonte !== "string" || (p.sigla != null && typeof p.sigla !== "string") ||
+            (p.grau != null && !Number.isInteger(p.grau)) || !Number.isInteger(p.n) || p.n < 0 ||
+            !["fila", "pesquisando", "processo", "nada", "falhou", "inconclusivo"].includes(p.estado)))) return;
       if (Array.isArray(detalhe.contatos) && Array.isArray(detalhe.processos) && resumo &&
           ["previstas", "feitas", "processos", "tribunais_com_processo", "enderecos", "telefones", "emails"]
             .every(k => Number.isInteger(resumo[k]) && resumo[k] >= 0) &&
