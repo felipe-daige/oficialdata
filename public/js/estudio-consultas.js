@@ -74,7 +74,7 @@ window.estudioConsultas = function ({
       gaveta.fechar();
       location.hash = "#perfil/" + ficha.id;
     } catch (erro) {
-      if (botao.isConnected) toast(erro.message);
+      if (botao.isConnected) toast(erro.message, { estado: "falhou" });
     } finally {
       botao.disabled = false;
     }
@@ -290,7 +290,7 @@ window.estudioConsultas = function ({
       await open(0, origem, { ...imovel.pedido, pessoaId, valor: String(imovel.matricula), precoMatricula,
         tentar: () => pedirMatriculas(origem, imoveis, pessoaId, indice) });
     } catch (erro) {
-      if (origem.isConnected) toast(erro.message);
+      if (origem.isConnected) toast(erro.message, { estado: "falhou" });
       return;
     }
     const form = gaveta.el.querySelector("form#direct");

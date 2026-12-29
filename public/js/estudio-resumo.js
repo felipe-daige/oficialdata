@@ -96,7 +96,7 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
     function verProva(c, prova, voltar, provas = c.leitura.provas) {
         const [id, fonte] = String(prova).split(":");
         const dono = provas?.[id];
-        if (!dono?.lote) return toast("Este resultado não está mais disponível.");
+        if (!dono?.lote) return toast("Este resultado não está mais disponível.", { estado: "falhou" });
         consultas.consultarPessoa({
             pessoaId: fichaDe(c, dono.documento)?.id, casoId: c.id, fonte, voltar,
             resultado: "/app/consulta/lote/" + Number(dono.lote) + "?fonte=" + encodeURIComponent(fonte),
@@ -770,10 +770,10 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
         };
         try {
             await gravar("");
-            toast("Próxima ação feita", () => gravar(tarefa).catch((err) => toast(err.message)));
+            toast("Próxima ação feita", { desfazer: () => gravar(tarefa).catch((err) => toast(err.message, { estado: "falhou" })) });
         } catch (err) {
             botao.disabled = false;
-            toast(err.message);
+            toast(err.message, { estado: "falhou" });
         }
     }
 

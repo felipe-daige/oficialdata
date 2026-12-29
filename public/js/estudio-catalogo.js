@@ -236,7 +236,7 @@ window.estudioCatalogo = function ({
         } catch (err) {
           if (!input.isConnected || ticket !== sequence || err.name === "AbortError") return;
           if ($("announce")) $("announce").textContent = err.message;
-          toast(err.message);
+          toast(err.message, { estado: "falhou" });
         } finally {
           if (ticket === sequence) $("people").removeAttribute("aria-busy");
         }
@@ -1171,7 +1171,7 @@ window.estudioCatalogo = function ({
         nota: anteriores.length ? "Consultas marcadas com resultado salvo serão feitas de novo." : "Você só paga pelas consultas que marcar.",
       });
     } catch (e) {
-      if (botoes[0]?.isConnected) toast(e.message);
+      if (botoes[0]?.isConnected) toast(e.message, { estado: "falhou" });
     } finally {
       botoes.forEach(b => b.removeAttribute("aria-busy"));
     }

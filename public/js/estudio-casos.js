@@ -393,10 +393,10 @@ window.estudioCasos = function ({
             await api("/caso/" + id, { arquivado }, "PATCH");
         } catch (erro) {
             if (botao) botao.disabled = false;
-            return toast(erro.message);
+            return toast(erro.message, { estado: "falhou" });
         }
         if (!tela) return;
-        if (!desfazendo) toast(arquivado ? "Caso arquivado" : "Caso desarquivado", () => arquivar(id, !arquivado, null, true));
+        if (!desfazendo) toast(arquivado ? "Caso arquivado" : "Caso desarquivado", { desfazer: () => arquivar(id, !arquivado, null, true) });
         return carregar();
     }
 

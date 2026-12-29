@@ -1187,7 +1187,7 @@ export function createProfile({
                 }
                 saved.textContent = "Não salvo";
                 if (aviso?.isConnected) aviso.textContent = err.message;
-                else toast(err.message);
+                else toast(err.message, { estado: "falhou" });
                 return false;
             } finally {
                 buttons.forEach((b) => (b.disabled = false));
@@ -1207,11 +1207,13 @@ export function createProfile({
             window.EstudioAlvos.abrir({ caso: selecionado, valor: p.documento, origem: "caso" });
         };
         // O PDF nasce no servidor, com os comprovantes anexados.
-        $("#pfPrint").onclick = async ({ currentTarget: botao }) => {
+        const botaoPdf = $("#pfPrint");
+        const baixarPdf = async () => {
+            const botao = botaoPdf;
             options.open = false;
             if (botao.disabled) return;
             botao.disabled = true;
-            toast("Gerando o PDF da ficha.");
+            toast("Gerando o PDF", { estado: "andamento" });
             try {
                 const r = await fetch("/app/investigacao/estudio/ficha/" + p.id + "/pdf", { cache: "no-store" });
                 if (!r.ok || !(r.headers.get("Content-Type") || "").includes("application/pdf")) throw Error();
@@ -1221,12 +1223,14 @@ export function createProfile({
                 });
                 a.click();
                 setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+                toast("PDF Pronto");
             } catch {
-                toast("Não foi possível gerar o PDF. Tente novamente.");
+                toast("Não Foi Possível Gerar o PDF", { estado: "falhou", tentar: baixarPdf });
             } finally {
                 botao.disabled = false;
             }
         };
+        botaoPdf.onclick = baixarPdf;
         $("#toBoard").onclick = () => {
             if (caso) location.hash = "caso/" + caso;
             else start(p.documento);
@@ -1575,7 +1579,7 @@ export function createProfile({
                 leave();
                 profilePage(el, fresh, info, state, catalog);
             } catch (e) {
-                if (offers.isConnected && e.name !== "AbortError") toast("Não foi possível atualizar a ficha. Tente novamente.");
+                if (offers.isConnected && e.name !== "AbortError") toast("Não foi possível atualizar a ficha. Tente novamente.", { estado: "falhou" });
             }
         };
     }

@@ -650,7 +650,7 @@ window.estudioAcervo = function ({
         if (caseData !== c || activeRoute !== "resumo") return;
         resumo.desenhar();
         $(".resumoMais summary").focus({ preventScroll: true });
-        if (!desfazendo) toast(arquivado ? "Caso arquivado" : "Caso desarquivado", () => arquivarCaso(!arquivado, c, true).catch((e) => toast(e.message)));
+        if (!desfazendo) toast(arquivado ? "Caso arquivado" : "Caso desarquivado", { desfazer: () => arquivarCaso(!arquivado, c, true).catch((e) => toast(e.message, { estado: "falhou" })) });
     }
     function definirResponsavel() {
         const d = openPanel("responsavel"), c = caseData;
@@ -716,10 +716,10 @@ window.estudioAcervo = function ({
         });
     }
     function anotarConsulta(pessoaId, texto) {
-        if (!caseData.fichas.some(f => f.id === pessoaId)) return toast("A ficha não está mais neste caso.");
+        if (!caseData.fichas.some(f => f.id === pessoaId)) return toast("A ficha não está mais neste caso.", { estado: "falhou" });
         const nota = caseData.layout.nota || "";
         const nova = nota.includes(texto) ? nota : [nota, texto].filter(Boolean).join("\n\n");
-        if (nova.length > 10000) return toast("Falta espaço nas anotações do caso.");
+        if (nova.length > 10000) return toast("Falta espaço nas anotações do caso.", { estado: "falhou" });
         // O editor conserva a revisão do resumo e só grava quando a pessoa salvar.
         edit("note");
         $("#memo").value = nova;
@@ -1174,7 +1174,7 @@ window.estudioAcervo = function ({
         } catch (err) {
             if (err.name === "AbortError" || !btn.isConnected) return;
             if (dialogState && (!d || d === dialogState)) $(".derr").textContent = err.message;
-            else if (!d) toast(err.message);
+            else if (!d) toast(err.message, { estado: "falhou" });
         } finally {
             btn.disabled = false;
         }

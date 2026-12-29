@@ -58,7 +58,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       escolher(contexto, data, i, k === 4 || (k === 0 && !source(data, 0)?.disponivel), entrada);
     } catch (e) {
       if (carregando) gaveta.falhar(carregando, e.message, () => open(k, entrada));
-      else if (el.open) toast(e.message);
+      else if (el.open) toast(e.message, { estado: "falhou" });
     }
   }
   const ddds = new Set(
@@ -989,7 +989,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         for (const { cota } of detail.itens) if (cota) cotas.set(cota.eixo, cota);
         cotas.forEach(cota => window.atualizarSaldoCota(cota));
       }
-    }).catch(() => toast("Reabra Consultas para atualizar o consumo do plano."));
+    }).catch(() => toast("Reabra Consultas para atualizar o consumo do plano.", { estado: "falhou" }));
   }
 
   function candidatos(r, contexto) {
