@@ -413,7 +413,7 @@ body:not(.expanded) #rail :is(span, strong) { display: none; }
     #studioActions > #notes ~ #add { display: none; }
     /* Ação mais estreita, ou só ícone: com o botão largo o título da tela ficava cortado no celular. */
     #studioActions > .odBotao { padding-inline: 11px; font-size: 14px; }
-    #studioActions > .odBotao:is(:has(.studioSearchLabel), #history, #allOrders) { width: var(--od-altura); padding-inline: 0; }
+    #studioActions > .odBotao:is(:has(.studioSearchLabel), #history, #allOrders, #copiarResultado) { width: var(--od-altura); padding-inline: 0; }
     #studioActions .studioShort { display: inline; }
 }
 @media (max-width: 380px) {
