@@ -113,7 +113,7 @@ try {
             return status(json, route);
         }
         if (/^\/app\/consulta\/lote\/\d+$/.test(pathname)) return route.fulfill({ body: "Lote" });
-        // O telefone é de Onde Encontrar e Protestos é de Dívidas: uma pessoa e uma família abrem a tela dela.
+        // O telefone é de Contatos e Protestos é de Dívidas: uma pessoa e uma família abrem a tela dela.
         if (pathname === base + "/consultas/lote/42") return json(lotes.zero.resultado);
         if (pathname === base + "/consultas/lote/52") return json(lotes.semProtestos.resultado);
         if ([45, 53].some(id => pathname === base + "/consultas/lote/" + id)) return json(lotes.semTotal.resultado);
@@ -249,7 +249,7 @@ try {
     assert.equal(await atual(), "Consultando");
     assert.equal(await salvo(chave), null);
     assert.deepEqual(pedidos, [{ cotacao_token: "atual" }, { cotacao_token: "atual" }]);
-    // Uma pessoa e uma família (o telefone é de Onde Encontrar): ao concluir, a tela da família, no endereço da fonte.
+    // Uma pessoa e uma família (o telefone é de Contatos): ao concluir, a tela da família, no endereço da fonte.
     await painel.locator(".resultadoCompleto").waitFor();
     assert.ok(Date.now() - inicio >= 1200);
     assert.equal(await subtitulo(), "Para 529.982.247-25");

@@ -130,7 +130,7 @@ const placa = {
         "Encontrado", "info", "1 Veículo", { itens: ["ABC1D23, Fiat Argo, 2021"] })] }],
     contagem: { fontes: 1, achados: 0, sem_resposta: 0 },
 };
-// Base Privada sozinha é Vínculos; com o Cadastro Quod vazio, Onde Encontrar veio vazio.
+// Base Privada sozinha é Vínculos; com o Cadastro Quod vazio, Contatos veio vazio.
 const privada = fonte("investigativa_cpf", "Base Privada", "Base Comercial", null, "Encontrado", "info", "2 Contatos");
 const quodVazio = fonte("cadastro_quod", "Cadastro Quod", "Base Comercial", null, "Não Encontrado", "neutro", "Não Encontrado");
 const contatosPrivada = [{ tipo: "telefone", valor: "11987654321", fonte: "investigativa_cpf" },
@@ -541,7 +541,7 @@ async function testar(width, tema) {
         assert.equal(await g.locator(".pe").getByRole("link", { name: "Abrir na Ficha" }).count(), 0);
         assert.equal((await chamadas()).proximo.length, antes, "Sem ficha não há próximo passo");
 
-        // Base Privada é Vínculos: sem Onde Encontrar para Paulo. Lúcia tem o Quod vazio e os contatos
+        // Base Privada é Vínculos: sem Contatos para Paulo. Lúcia tem o Quod vazio e os contatos
         // da Base Privada não contam nele. O caso de origem segue no passo.
         const jaFeitas = (await chamadas()).proximo.length;
         await p.evaluate(() => window.resultadoEstudio.abrir(1320, { casoId: 77 }));
@@ -554,7 +554,7 @@ async function testar(width, tema) {
         assert.equal(doPaulo.contatos, undefined);
         assert.deepEqual(daLucia.familias, ["localizar", "vinculos"]);
         assert.deepEqual(daLucia.vazias, ["localizar"]);
-        assert.equal(daLucia.contatos, 0, "Contatos da Base Privada ficam fora de Onde Encontrar");
+        assert.equal(daLucia.contatos, 0, "Contatos da Base Privada ficam fora de Contatos");
         assert.deepEqual([doPaulo.caso, daLucia.caso], [77, 77]);
 
         // A resposta chega via GET, mesmo depois do fim do lote, sem remontar o cartão.

@@ -208,7 +208,13 @@ try {
             await page.route("**/estudio/catalogo/*", r => r.fulfill({ json: [] }));
             await page.locator('[data-row="10"]').click();
             const bloco = page.locator(".pfProcedencia");
-            await bloco.getByText("De Onde Veio").waitFor();
+            await bloco.waitFor({ state: "attached" });
+            // No celular a origem abre pelos selos e "Achada em" faz o papel do título.
+            const abrirSelos = async () => {
+                if (await page.locator('.pfSelos[aria-expanded="false"]').isVisible()) await page.click(".pfSelos");
+            };
+            await abrirSelos();
+            await bloco.getByText("De Onde Veio").waitFor({ state: "attached" });
             assert.doesNotMatch(await bloco.innerText(), /investigativa_cpf|Fonte privada/);
             assert.equal(await bloco.locator("a").getAttribute("href"), "#perfil/1");
             assert.match(await bloco.innerText(), /16\/12\/2026/);
@@ -217,12 +223,14 @@ try {
             await page.locator("#pfOrigens").waitFor();
             await page.click('[data-view="0"]');
             await bloco.getByRole("link", { name: "João Silva" }).click();
-            await bloco.getByText("Consultada por Você").waitFor();
+            await bloco.getByText("Consultada por Você").waitFor({ state: "attached" });
+            await abrirSelos();
             assert.match(await bloco.innerText(), /30\/11\/2026/);
             await temas("ficha-consultada");
             await page.evaluate(() => history.back());
             await page.waitForURL("**#perfil/10");
-            await bloco.getByText("De Onde Veio").waitFor();
+            await bloco.getByText("De Onde Veio").waitFor({ state: "attached" });
+            await abrirSelos();
             await page.evaluate(() => history.back());
             await page.locator('[data-row="10"]').waitFor();
             assert.equal(await page.locator('[data-act="peopleType:ligadas"]').getAttribute("aria-pressed"), "true");
@@ -240,7 +248,7 @@ try {
             await botao.click();
             await g.locator(".odLinha").first().click();
             await page.waitForURL("**#perfil/100");
-            await bloco.waitFor();
+            await bloco.waitFor({ state: "attached" });
             await page.evaluate(() => history.back());
             await botao.waitFor();
             assert.equal(await page.inputValue("#search"), "Silva");

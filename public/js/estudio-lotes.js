@@ -940,7 +940,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
   }
 
   // A família da consulta inteira, quando há uma pessoa: a que todas as fontes têm em comum. A
-  // preferida vence entre as comuns (a Base Privada é de Onde Encontrar e de Vínculos). Fonte sem
+  // preferida vence entre as comuns (a Base Privada é de Contatos e de Vínculos). Fonte sem
   // tela de família, como OFAC ou Sintegra, leva à tela por pessoa: na da família ela sumiria.
   // Nenhuma fonte grátis entra em todo lote (conferido nas amostras de LoteEstudio), então não há
   // fonte a ignorar. A situação do CPF e o óbito só acompanham o Crédito, que mostra os dois.

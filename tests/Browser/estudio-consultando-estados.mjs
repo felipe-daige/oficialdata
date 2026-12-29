@@ -315,7 +315,7 @@ async function testarVazio(opcoes, comArquivo, comCaso) {
 }
 
 async function testarGrupo(opcoes, comEmissao) {
-    const busca = consulta(dados.estados.progresso, "Onde Encontrar", "pin", "localizar");
+    const busca = consulta(dados.estados.progresso, "Contatos", "pin", "localizar");
     busca.info.pessoaId = dados.lista.pessoas.find(p => p.nome === "Pedro Lima").id;
     const pronta = consulta(dados.lotes.novo, "Contatos", "pin", "localizar");
     pronta.info.pessoaId = dados.novo.id;

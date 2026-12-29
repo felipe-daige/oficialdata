@@ -2,7 +2,7 @@ import { larguras, temas } from "./cenarios.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
-import { componentes, separadoresVisiveis, justificar } from "./estudio-componentes.mjs";
+import { abrirCategorias, componentes, separadoresVisiveis, justificar } from "./estudio-componentes.mjs";
 import { amostras } from "./estudio-amostras.mjs";
 
 const d = amostras(), pf = d.busca.pessoas[0], base = "/app/investigacao/estudio";
@@ -13,7 +13,7 @@ const moeda = n => Number(n).toLocaleString("pt-BR", { style: "currency", curren
 const preco = n => moeda(n).replace(/\s/g, "");
 const ordenar = xs => [...xs].sort().join(",");
 const nomes = {
-    localizar: ["Onde Encontrar", "pin"], processos: ["Processos", "processo"], dividas: ["Dívidas e Protestos", "wallet"],
+    localizar: ["Contatos", "pin"], processos: ["Processos", "processo"], dividas: ["Dívidas e Protestos", "wallet"],
     certidoes: ["Certidões", "certificate"], bens: ["Bens", "home"],
     matricula: ["Matrícula do Imóvel", "registro"], rural: ["Imóvel Rural", "rural"],
     vinculos: ["Vínculos", "rede"], credito: ["Crédito e Renda", "report"],
@@ -188,6 +188,7 @@ async function testar(width, sim, roteiro) {
         const perfil = sim.pacote || sim.perfil;
         await p.goto("http://localhost" + base + (perfil ? "#perfil/" + pf.id : "#inicio"));
         await p.waitForSelector(perfil ? "#pfSummaryConsult" : ".goals", { state: perfil ? "attached" : "visible" });
+        if (perfil) await abrirCategorias(p);
         if (lote) {
             await p.locator(".pilulas .pil").click();
             await g.locator(".resultadoFamilia").waitFor();
@@ -353,7 +354,7 @@ async function pacote(width) {
     Object.assign(fonte(sim.status, credito), { estado: "aguardando_retorno", label: "Nova tentativa automática" });
     Object.assign(fonte(sim.status, "pgfn_devedores"), { estado: "consultando" });
     await testar(width, sim, async ({ p, g, pedidos, capturar, cartao }) => {
-        if (await p.locator("#pfSummaryConsult").isHidden()) await p.click(".vOptions summary");
+        if (await p.locator("#pfSummaryConsult").isHidden()) await p.click(".odAcoes summary");
         await p.click("#pfSummaryConsult");
         await g.locator('[data-motivo="0"]').click();
         const enviar = g.locator("#sendOrder:enabled");
