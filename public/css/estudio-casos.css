@@ -74,7 +74,7 @@
     display: grid;
     place-items: center;
     height: var(--lado-fonte);
-    border-radius: 7px;
+    border-radius: 8px;
 }
 #odstudio .casoFonte svg { width: 16px; height: 16px; }
 #odstudio .listaCasos .casoFonte[aria-describedby]:focus-visible {
@@ -89,7 +89,7 @@
     margin: 0;
     padding: 10px 12px;
     border: 1px solid var(--edge);
-    border-radius: 10px;
+    border-radius: 12px;
     color: light-dark(var(--paper), var(--ink));
     background: light-dark(var(--ink), var(--bg));
     box-shadow: 0 8px 24px #0003;
@@ -153,7 +153,7 @@
     max-width: 100%;
     padding: 0;
     border: 0;
-    border-radius: 10px;
+    border-radius: 12px;
     color: var(--ink);
     background: transparent;
     font: inherit;
@@ -166,7 +166,7 @@
     place-items: center;
     width: 40px;
     height: 40px;
-    border-radius: 10px;
+    border-radius: 12px;
     color: var(--icone);
     background: var(--icone-fundo);
 }
@@ -254,7 +254,7 @@
     font-size: 14px;
     max-width: 100%;
     padding: 1px 8px;
-    border-radius: 6px;
+    border-radius: 8px;
     color: var(--ink);
     background: var(--icone-fundo);
     font-weight: 600;
@@ -335,7 +335,7 @@
     width: min(100%, 140px);
     height: 4px;
     border: 0;
-    border-radius: 2px;
+    border-radius: 4px;
     overflow: hidden;
     background: var(--icone-bloco-fundo);
     margin-block: 2px;
@@ -424,7 +424,7 @@
     min-width: 22px;
     padding: 2px 5px;
     border: 1px solid var(--edge);
-    border-radius: 5px;
+    border-radius: 4px;
     background: var(--paper);
     color: var(--sub);
     text-align: center;
@@ -435,7 +435,7 @@
     align-items: center;
     gap: 10px;
     padding: 8px 8px 8px 14px;
-    border-radius: 10px;
+    border-radius: 12px;
     background: var(--tint);
     border: 1px solid var(--dot);
     font-size: 14px;
@@ -512,7 +512,7 @@
     place-items: center;
     background: var(--icone-bloco-fundo);
     color: var(--icone-bloco);
-    border-radius: 10px;
+    border-radius: 12px;
 }
 
 @media (max-width: 760px) {
@@ -560,7 +560,7 @@
         gap: 8px;
         height: auto;
         border: 1px solid var(--edge);
-        border-radius: 14px;
+        border-radius: 16px;
         padding: 12px 14px;
         background: var(--paper);
     }
@@ -619,7 +619,7 @@
     #odstudio .casoAchado {
         padding: 9px 12px;
         background: var(--bg);
-        border-radius: 10px;
+        border-radius: 12px;
         font-size: 14px;
         align-content: center;
         min-height: 76px;
@@ -629,9 +629,9 @@
         margin-top: -12px;
         border: 1px solid var(--edge);
         border-top: 0;
-        border-radius: 0 0 14px 14px;
+        border-radius: 0 0 16px 16px;
     }
-    #odstudio .casosTabela tbody tr[data-caso]:has(+ .casoPrevia) { border-radius: 14px 14px 0 0; }
+    #odstudio .casosTabela tbody tr[data-caso]:has(+ .casoPrevia) { border-radius: 16px 16px 0 0; }
     #odstudio .casosTabela .casoPrevia > td { display: block; padding: 14px; }
     #odstudio .casoPrevia td > div { flex-direction: column; gap: 16px; }
     #odstudio :is(.casoProxima, .casoRastro, .casoDestinos) { flex: none; }
@@ -640,7 +640,7 @@
     #odstudio .casosInicio h2 { font-size: 22px; }
     #odstudio .casosInicio .goals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-@media (max-width: 560px) {
+@media (max-width: 620px) {
     #odstudio .casosInicio #quick { flex-direction: column; }
     #odstudio .casosInicio .goals { grid-template-columns: 1fr; gap: 8px; }
     #odstudio .casosInicio .goals button { padding: 10px 12px; }

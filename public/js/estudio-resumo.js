@@ -20,7 +20,7 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
         "Localizar Parte de Processo": ["alfinete", "as perguntas para achar a parte"],
         "Análise de Risco": ["escudo", "as perguntas da análise de risco"],
     };
-    const celular = matchMedia("(max-width: 720px)");
+    const celular = matchMedia("(max-width: 760px)");
     let area = null, aberto = {};
 
     const { formatarCentavos, semQuebra } = moedaEstudio;

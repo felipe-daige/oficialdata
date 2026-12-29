@@ -30,7 +30,7 @@
     letter-spacing: normal;
 }
 #odstudio:has(.rsm) {
-    background: light-dark(#f4f6f9, #0a0e14);
+    background: light-dark(var(--bg), #0a0e14);
 }
 :is(#odstudio .rsm, .gaveta .rsmGaveta) [data-tom] {
     --t-fundo: var(--r-faixa);
@@ -117,7 +117,7 @@
 #odstudio .rsmCab { display: flex; flex-direction: column; gap: 20px; }
 #odstudio .rsmCabTopo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; }
 #odstudio .rsmIdent { display: flex; align-items: flex-start; gap: 14px; min-width: 0; flex: 1 1 400px; }
-#odstudio .rsm .rsmPasta { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 10px; color: var(--r-azs); background: var(--r-ilf); }
+#odstudio .rsm .rsmPasta { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 12px; color: var(--r-azs); background: var(--r-ilf); }
 #odstudio .rsm .rsmPasta svg { width: 24px; height: 24px; }
 #odstudio .rsmIdentTexto { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 #odstudio .rsmMeta { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; color: var(--r-ts); }
@@ -143,7 +143,7 @@
 #odstudio .rsm .rsmFichas .odLink { font-size: 16px; }
 #odstudio .rsmPessoas { display: flex; flex-direction: column; gap: 12px; }
 #odstudio .rsmPessoasAcoes { display: flex; flex-wrap: wrap; gap: 8px; }
-#odstudio .rsm #casePeople { border-color: var(--r-pauta); border-radius: 10px; background: var(--r-folha); box-shadow: none; }
+#odstudio .rsm #casePeople { border-color: var(--r-pauta); border-radius: 12px; background: var(--r-folha); box-shadow: none; }
 
 /* Conclusão do motivo. */
 #odstudio .rsmConclusao { border: 1px solid var(--r-asb); border-radius: 12px; overflow: hidden; }
@@ -205,7 +205,7 @@
 /* Próxima Ação e Esperando. */
 #odstudio .rsmProxima { display: grid; gap: 8px; }
 #odstudio .rsm .rsmTarefa,
-#odstudio .rsm .rsmEspera { padding-inline: 12px; border: 1px solid var(--r-pauta); border-radius: 10px; }
+#odstudio .rsm .rsmEspera { padding-inline: 12px; border: 1px solid var(--r-pauta); border-radius: 12px; }
 #odstudio .rsm .rsmTarefa { border-color: var(--r-asb); background: var(--r-as); }
 #odstudio .rsm .rsmTarefa .odLinhaDetalhe { font-weight: 600; }
 #odstudio .rsm .rsmEspera { background: var(--r-faixa); }
@@ -215,12 +215,12 @@
     width: 26px;
     height: 26px;
     border: 2px solid var(--r-pforte);
-    border-radius: 7px;
+    border-radius: 8px;
     background: var(--r-folha);
 }
 #odstudio .rsm .rsmCheck:hover { background: none; }
 #odstudio .rsm .rsmCheck:hover::before { border-color: var(--line); }
-@media (max-width: 720px) {
+@media (max-width: 760px) {
     #odstudio .rsmTarefa { grid-template-columns: 32px minmax(0, 1fr) 80px; }
 }
 
@@ -313,7 +313,7 @@
 /* Pistas, Rastro do Caso e Anotações. */
 #odstudio .rsmPistas { display: flex; flex-direction: column; gap: 8px; }
 #odstudio .rsmSemDocAcoes:empty { display: none; }
-#odstudio .rsm .rsmPista { padding-inline: 12px; border: 1px solid var(--r-pb); border-radius: 10px; background: var(--r-pfu); }
+#odstudio .rsm .rsmPista { padding-inline: 12px; border: 1px solid var(--r-pb); border-radius: 12px; background: var(--r-pfu); }
 #odstudio .rsm .rsmPista.outroCaso { border-color: var(--r-pauta); background: var(--r-faixa); }
 #odstudio .rsmRodape { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
 #odstudio .rsmRastro { margin: 0; padding: 0; list-style: none; }
@@ -325,7 +325,7 @@
 #odstudio .rsmRodape .rsmVazio { padding-top: 12px; border-top: 1px solid var(--r-pauta); }
 
 /* Celular: a folha ocupa a largura, a linha do tempo desce na vertical e o rodapé vira linhas que abrem. */
-@media (max-width: 720px) {
+@media (max-width: 760px) {
     #odstudio .rsmTopo { margin-bottom: 12px; }
     #odstudio .rsmTopo .rsmDossie { display: none; }
     #odstudio .rsmSoCelular { display: flex; }
@@ -393,7 +393,7 @@
 .gaveta:has(.rsmGaveta) .gt { padding: 20px 24px; border-bottom: 1px solid var(--r-pauta); }
 .gaveta:has(.rsmGaveta) .titulos { display: flex; flex-direction: column; }
 .gaveta:has(.rsmGaveta) .kick { order: 1; color: var(--r-tf); }
-.gaveta:has(.rsmGaveta) .selo:has(.rsmSeloGaveta) { width: 40px; height: 40px; border-radius: 10px; color: var(--r-azs); background: var(--r-ilf); }
+.gaveta:has(.rsmGaveta) .selo:has(.rsmSeloGaveta) { width: 40px; height: 40px; border-radius: 12px; color: var(--r-azs); background: var(--r-ilf); }
 .gaveta:has(.rsmGaveta) .selo .rsmSeloGaveta { display: grid; place-items: center; }
 .gaveta:has(.rsmGaveta) .selo .rsmSeloGaveta svg { width: 22px; height: 22px; }
 .gaveta .rsmGaveta :is(svg), .gaveta:has(.rsmGaveta) .rsmSeloGaveta svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -401,7 +401,7 @@
 :where(.gaveta .rsmGaveta) :is(p, h3, ol) { margin: 0; padding: 0; }
 .gaveta .rsmGavetaResumo { overflow-wrap: anywhere; display: grid; justify-items: start; gap: 10px; }
 .gaveta .rsmEstadosGaveta { display: flex; flex-wrap: wrap; gap: 6px; }
-.gaveta .rsmAlcanceGaveta { padding: 10px 14px; border: 1px solid var(--r-pb); border-radius: 10px; color: var(--r-pt); background: var(--r-pfu); font-size: 14px; }
+.gaveta .rsmAlcanceGaveta { padding: 10px 14px; border: 1px solid var(--r-pb); border-radius: 12px; color: var(--r-pt); background: var(--r-pfu); font-size: 14px; }
 .gaveta .rsmGrupo { display: flex; min-width: 0; flex-direction: column; overflow-wrap: anywhere; }
 .gaveta .rsmGrupo h3 { padding-bottom: 8px; font-size: 14px; font-weight: 700; letter-spacing: normal; color: var(--r-ts); }
 .gaveta .rsmBem {
@@ -454,7 +454,7 @@
 .gaveta .rsmEvento b { font-weight: 600; line-height: 1.35; }
 .gaveta .rsmEventoFonte { font-size: 14px; color: var(--r-tf); }
 .gaveta .rsmMarca { padding: 1px 10px; border: 1px solid var(--r-pb); border-radius: 999px; color: var(--r-pt); background: var(--r-pfu); font-size: 14px; font-weight: 600; }
-@media (max-width: 720px) {
+@media (max-width: 760px) {
     .gaveta:has(.rsmGaveta) .gt { padding: 14px 16px; }
     .gaveta .corpo > .rsmGaveta { padding: 16px; }
     .gaveta .pe > .rsmGavetaPe > * { flex: 1 1 100%; }

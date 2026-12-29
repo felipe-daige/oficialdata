@@ -374,7 +374,7 @@ window.navegacaoEstudio ??= (onThemeChange) => {
     const consumo = window.iniciarConsumoEstudio(rail, $("#menu"));
     window.consumoEstudio = consumo;
     const pin = $("#railPin");
-    const canPin = matchMedia("(min-width:1200px)");
+    const canPin = matchMedia("(min-width:1181px)");
     const desktop = matchMedia("(min-width:1600px)");
     const key = "od-estudio-menu-fixo";
     let preference = null;

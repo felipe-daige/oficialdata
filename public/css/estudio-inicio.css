@@ -8,7 +8,7 @@
     color: #fff;
 }
 body.dark #odstudio .inicioFaixa {
-    background: #11294a;
+    background: var(--pale);
     border-bottom: 1px solid var(--edge);
 }
 #odstudio .inicioFaixaCorpo {
@@ -37,9 +37,9 @@ body.dark #odstudio .inicioFaixa {
     padding: 0 6px 0 20px;
     gap: 12px;
     border: 0;
-    border-radius: 14px;
+    border-radius: 16px;
     background: #fff;
-    color: #516784;
+    color: var(--icone);
     box-shadow: 0 10px 30px rgba(4, 14, 30, .28);
 }
 /* O anel do foco fica só no campo, que tem cantos arredondados. */
@@ -52,7 +52,7 @@ body.dark #odstudio .inicioFaixa {
 }
 #odstudio .inicioFaixa .field > svg {
     display: block;
-    color: #516784;
+    color: var(--icone);
 }
 #odstudio .inicioFaixa .field input {
     outline: 0;
@@ -63,7 +63,7 @@ body.dark #odstudio .inicioFaixa {
     color-scheme: light;
 }
 #odstudio .inicioFaixa .field input::placeholder {
-    color: #516784;
+    color: var(--icone);
 }
 #odstudio .inicioSob {
     display: flex;
@@ -177,7 +177,7 @@ body.dark #odstudio .inicioFaixa {
     min-width: 0;
     padding: 8px 12px;
     border: 1px solid var(--edge);
-    border-radius: 14px;
+    border-radius: 16px;
     background: var(--paper);
     color: var(--ink);
     text-align: left;
@@ -218,7 +218,7 @@ body.dark #odstudio .inicioAtalho.inicioAceso {
     place-items: center;
     width: 30px;
     height: 30px;
-    border-radius: 9px;
+    border-radius: 8px;
     background: var(--icone-bloco-fundo);
     color: var(--icone-bloco);
     transition: filter var(--mov-lento) ease;
@@ -309,7 +309,7 @@ body.dark #odstudio .inicioAtalho.inicioAceso {
     min-width: 0;
     overflow: hidden;
     border: 1px solid var(--edge);
-    border-radius: 14px;
+    border-radius: 16px;
     background: var(--paper);
 }
 #odstudio .inicioBloco header {
@@ -357,7 +357,7 @@ body.dark #odstudio .inicioAtalho.inicioAceso {
     place-items: center;
     width: 40px;
     height: 40px;
-    border-radius: 10px;
+    border-radius: 12px;
     background: var(--icone-fundo);
     color: var(--icone);
 }
@@ -402,7 +402,7 @@ body.dark #odstudio .inicioAtalho.inicioAceso {
     gap: 12px;
     padding: 14px 16px;
     border: 1px solid var(--edge);
-    border-radius: 14px;
+    border-radius: 16px;
     background: var(--paper);
     color: var(--sub);
     font-size: 16px;
@@ -468,7 +468,7 @@ body.dark #odstudio .inicioAtalho.inicioAceso {
     }
     body.dark:has(.inicioPagina) #studioHeader {
         border-bottom-color: #11294a;
-        background: #11294a;
+        background: var(--pale);
     }
     body:has(.inicioPagina) > #menu {
         color: #fff;

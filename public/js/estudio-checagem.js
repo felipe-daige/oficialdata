@@ -327,7 +327,7 @@ function prepararLote(conteudo) {
       e.preventDefault();
       history.replaceState(null, "", item.href);
       atualizar(item.href).then(() => {
-        if (matchMedia("(max-width: 900px)").matches) atual().querySelector(".chkDetalhe")?.scrollIntoView({ block: "start" });
+        if (matchMedia("(max-width: 960px)").matches) atual().querySelector(".chkDetalhe")?.scrollIntoView({ block: "start" });
       });
     } else if (laudo) {
       e.preventDefault();

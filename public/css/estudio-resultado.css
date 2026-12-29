@@ -28,7 +28,7 @@
 .gaveta .resultadoPessoas { overflow-x: clip; }
 .gaveta .corpo:has(.rpFolha) { overflow-x: hidden; }
 .gaveta .rp .rpTexto { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 2px; text-align: left; }
-.gaveta .rp .rpTexto b { font-size: 15px; font-weight: 700; line-height: 1.3; }
+.gaveta .rp .rpTexto b { font-size: 16px; font-weight: 700; line-height: 1.3; }
 .gaveta .rp .rpSeta { display: grid; flex: none; color: var(--icone); }
 .gaveta .rp .rpSeta svg { width: 18px; height: 18px; transition: rotate var(--mov-medio); }
 .gaveta .rp [aria-expanded="true"] > .rpSeta svg { rotate: 180deg; }
@@ -47,9 +47,9 @@
   font-weight: 700;
   letter-spacing: 0;
 }
-.gaveta .rpIni.pj { border-radius: 9px; }
+.gaveta .rpIni.pj { border-radius: 8px; }
 .gaveta .rpIni svg { width: 20px; height: 20px; }
-.gaveta .rpIni.maior { width: 48px; height: 48px; font-size: 17px; }
+.gaveta .rpIni.maior { width: 48px; height: 48px; font-size: 18px; }
 .gaveta .rpIni.maior.pj { border-radius: 12px; }
 .gaveta .rpIni.maior svg { width: 26px; height: 26px; }
 .gaveta .rpLogo {
@@ -59,7 +59,7 @@
   flex: none;
   width: 34px;
   height: 34px;
-  border-radius: 10px;
+  border-radius: 12px;
   border: 1px solid var(--edge);
   background: #fff;
   color: var(--icone);
@@ -68,7 +68,7 @@
 .gaveta .rpLogo:has(> svg) { background: var(--icone-fundo); }
 .gaveta .rpLogo img { width: 24px; height: 24px; object-fit: contain; }
 .gaveta .rpLogo svg { width: 20px; height: 20px; }
-.gaveta .rpLogo.maior { width: 56px; height: 56px; border-radius: 14px; }
+.gaveta .rpLogo.maior { width: 56px; height: 56px; border-radius: 16px; }
 .gaveta .rpLogo.maior img { width: 42px; height: 42px; }
 /* Selos e estados das fontes. */
 .gaveta .rpSelo, .gaveta .rpConta {
@@ -132,7 +132,7 @@
 .gaveta .rpTopo:has(.rpListaPessoas) { position: static; border: 0; }
 .gaveta .rpListaPessoas { display: grid; gap: 12px; }
 .gaveta .rpSinais { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
-.gaveta .rpSinais > span { display: grid; place-items: center; width: 25px; height: 25px; border-radius: 6px; background: var(--icone-fundo); }
+.gaveta .rpSinais > span { display: grid; place-items: center; width: 25px; height: 25px; border-radius: 8px; background: var(--icone-fundo); }
 .gaveta .rpSinais > span:not([data-tom]) { color: var(--icone); opacity: .5; }
 .gaveta .rpSinais svg { width: 16px; height: 16px; }
 .gaveta .rpBusca::placeholder { color: var(--sub); }
@@ -168,7 +168,7 @@
   margin-inline: -8px;
   padding: 8px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 12px;
   background: none;
   color: var(--ink);
   font-size: 14px;
@@ -177,10 +177,10 @@
 }
 .gaveta .rpItem:disabled { opacity: 1; cursor: default; }
 .gaveta :is(.rpItem, .rpFonte):hover:enabled { background: var(--icone-fundo); color: var(--ink); }
-.gaveta .rpItem .rpTexto b, .gaveta .rpFonte .rpTexto b { font-size: 15px; font-weight: 600; }
+.gaveta .rpItem .rpTexto b, .gaveta .rpFonte .rpTexto b { font-size: 16px; font-weight: 600; }
 .gaveta :is(.rpItem, .rpFonte) .rpSelo { flex: none; max-width: 45%; }
-.gaveta .rpMaisItens { padding: 12px 0; border-top: 1px solid var(--edge); color: var(--sub); font-size: 15px; font-weight: 600; }
-.gaveta .rpTodos { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; border: 0; border-radius: 10px; background: none; color: var(--blue); font-size: 15px; font-weight: 600; }
+.gaveta .rpMaisItens { padding: 12px 0; border-top: 1px solid var(--edge); color: var(--sub); font-size: 16px; font-weight: 600; }
+.gaveta .rpTodos { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; border: 0; border-radius: 12px; background: none; color: var(--blue); font-size: 16px; font-weight: 600; }
 .gaveta .rpTodos:hover { background: var(--pale); color: var(--blue); }
 .gaveta .rpTodos svg { display: block; width: 18px; height: 18px; }
 .gaveta .rpProximo, .gaveta .rpProximoConteudo { display: contents; }
@@ -209,8 +209,8 @@
 .gaveta .rpCampos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .gaveta .rpCampos dt { display: flex; align-items: center; gap: 6px; color: var(--sub); font-size: 14px; }
 .gaveta .rpCampos dt svg { width: 16px; height: 16px; color: var(--icone); }
-.gaveta .rpCampos dd { margin-top: 2px; font-size: 15px; font-weight: 600; }
-.gaveta .rpItens h4 { font-size: 15px; font-weight: 700; }
+.gaveta .rpCampos dd { margin-top: 2px; font-size: 16px; font-weight: 600; }
+.gaveta .rpItens h4 { font-size: 16px; font-weight: 700; }
 .gaveta .rpItens li { padding: 10px 0; border-bottom: 1px solid var(--edge); font-size: 14px; line-height: 1.4; }
 .gaveta .rpItens li:last-child { border-bottom: 0; }
 
@@ -238,7 +238,7 @@
   padding: 0 14px;
   border-radius: 0;
   color: var(--blue);
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
 }
 .gaveta .rpMenu > * + * { border-top: 1px solid var(--edge); }
@@ -257,10 +257,10 @@
 @keyframes rp-desliza { from { opacity: 0; transform: translateX(36px); } }
 @keyframes rp-chegou { 0%, 40% { background-color: var(--pale); } }
 
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   .gaveta .rpCategorias { --cat-vao: 8px; --cat-altura: 66px; }
   :is(#pfV4, .gaveta) .rpCategorias .odCatNome { color: var(--sub); font-size: 14px; font-weight: 500; }
-  :is(#pfV4, .gaveta) .rpCategorias .odCatValor { font-size: 17px; line-height: 1.25; }
+  :is(#pfV4, .gaveta) .rpCategorias .odCatValor { font-size: 18px; line-height: 1.25; }
 }
 @media (max-width: 760px) {
   .gaveta .rpTopo { padding: 0 16px 12px; }
@@ -281,7 +281,7 @@
   .gaveta .rpAcoesFolha { flex-direction: column; }
   .gaveta .rpAcoesFolha .grande { flex: none; width: 100%; }
 }
-@media (max-width: 379px) {
+@media (max-width: 380px) {
   /* Sem largura para o selo ao lado do nome da fonte: ele desce. */
   .gaveta .rpFonte { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 6px 12px; }
   .gaveta .rpFonte .rpSelo { grid-column: 2; justify-self: start; max-width: none; }

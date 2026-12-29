@@ -151,7 +151,7 @@
 .badge {
     font-size: 14px;
     padding: 3px 8px;
-    border-radius: 7px;
+    border-radius: 8px;
     display: inline-flex;
     line-height: 1.4;
     font-weight: 500;
@@ -200,12 +200,12 @@
 .notice {
     background: var(--pale);
     color: var(--blue);
-    border-radius: 10px;
+    border-radius: 12px;
     padding: 12px;
     margin: 10px 0;
     font-size: 14px;
 }
-@media (max-width: 1100px) {
+@media (max-width: 1180px) {
     .legend {
         display: none;
     }
@@ -236,7 +236,7 @@
         padding: 0 4px;
     }
     .node {
-        box-shadow: 0 4px 12px #11234315;
+        box-shadow: var(--shadow);
     }
     .top {
         top: 9px;
@@ -269,7 +269,7 @@
     margin-left: 5px;
     font-size: 14px;
     color: var(--sub);
-    font-weight: 440;
+    font-weight: 400;
 }
 /* Ficha */
 #drawer {
@@ -277,14 +277,14 @@
 }
 .head h2 {
     font-size: 18px;
-    font-weight: 560;
+    font-weight: 600;
     letter-spacing: -0.03em;
 }
 #drawer small {
     font-weight: 400;
 }
 #drawer .badge {
-    font-weight: 480;
+    font-weight: 500;
     padding: 2px 8px;
 }
 #drawer .tabs {
@@ -362,7 +362,7 @@ body.dark :is(#drawer, #pfV4) {
 #sheet .ico {
     width: 32px;
     height: 32px;
-    border-radius: 10px;
+    border-radius: 12px;
 }
 .ico.bloco {
     background: var(--icone-bloco-fundo);
@@ -383,7 +383,7 @@ body.dark :is(#drawer, #pfV4) {
     align-items: center;
     gap: 3px;
     padding: 10px 1px;
-    font-weight: 450;
+    font-weight: 400;
 }
 #sheet .record {
     padding: 6px 0;
@@ -395,7 +395,7 @@ body.dark :is(#drawer, #pfV4) {
 #sheet .datum {
     display: block;
     font-size: 16px;
-    font-weight: 460;
+    font-weight: 400;
     line-height: 1.4;
     overflow-wrap: anywhere;
 }
@@ -406,16 +406,16 @@ body.dark :is(#drawer, #pfV4) {
 .subheading {
     display: block;
     font-size: 14px;
-    font-weight: 540;
+    font-weight: 500;
     color: var(--blue);
     margin-bottom: 3px;
 }
 .subheading {
     color: var(--sub);
-    font-weight: 520;
+    font-weight: 500;
     margin: 7px 0 0;
     padding: 5px 7px;
-    border-radius: 6px;
+    border-radius: 8px;
     background: var(--bg);
 }
 .money {
@@ -454,7 +454,7 @@ body.dark :is(#drawer, #pfV4) {
         padding-inline: 3px;
     }
 }
-@media (max-width: 460px) {
+@media (max-width: 480px) {
     #sheet .item button:not(.datum) {
         padding: 8px 5px;
     }
@@ -483,16 +483,16 @@ body.dark :is(#drawer, #pfV4) {
     display: block;
     padding: 6px;
     font-size: 16px;
-    font-weight: 460;
+    font-weight: 400;
 }
 .outcome .badge {
     margin-top: 6px;
 }
 .outcome .link {
-    font-weight: 480;
+    font-weight: 500;
     gap: 4px;
 }
-@media (max-width: 400px) {
+@media (max-width: 480px) {
     #sheet .outcome {
         flex-wrap: wrap;
     }
@@ -516,7 +516,7 @@ body.dark :is(#drawer, #pfV4) {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     background: var(--bg);
-    border-radius: 11px;
+    border-radius: 12px;
     padding: 4px;
     gap: 4px;
 }
@@ -529,7 +529,7 @@ body.dark :is(#drawer, #pfV4) {
     background: var(--paper);
     color: var(--blue);
     box-shadow: 0 1px 4px #0c24451c;
-    font-weight: 560;
+    font-weight: 600;
 }
 .pickers,
 #extra {
@@ -548,7 +548,7 @@ body.dark :is(#drawer, #pfV4) {
 }
 .resultCount {
     min-height: 48px;
-    font-weight: 520;
+    font-weight: 500;
     font-size: 14px;
     color: var(--sub);
 }
@@ -598,7 +598,7 @@ body.dark :is(#drawer, #pfV4) {
     width: 35px;
     height: 35px;
     color: var(--icone);
-    border-radius: 10px;
+    border-radius: 12px;
     background: var(--icone-fundo);
     overflow: hidden;
 }
@@ -630,11 +630,11 @@ body.dark :is(#drawer, #pfV4) {
     background: var(--bg);
     color: var(--sub);
     font-size: 14px;
-    border-radius: 10px;
+    border-radius: 12px;
 }
 #sheet .partTitle {
     font-size: 16px;
-    font-weight: 560;
+    font-weight: 600;
     margin: 22px 0 12px;
     gap: 8px;
 }
@@ -645,14 +645,14 @@ body.dark :is(#drawer, #pfV4) {
 .partTitle span {
     font-size: 14px;
     color: var(--sub);
-    font-weight: 450;
+    font-weight: 400;
     background: var(--bg);
-    border-radius: 10px;
+    border-radius: 12px;
     padding: 1px 7px;
 }
 #sheet .trail {
     gap: 10px;
-    font-weight: 480;
+    font-weight: 500;
     padding: 12px 4px;
 }
 #sheet .trail > svg,
@@ -672,7 +672,7 @@ body.dark :is(#drawer, #pfV4) {
 #sheet .lead {
     padding: 14px 14px 0;
     border: 1px solid var(--edge);
-    border-radius: 15px;
+    border-radius: 16px;
     margin: 13px 0;
     box-shadow: var(--shadow);
 }
@@ -694,7 +694,7 @@ body.dark :is(#drawer, #pfV4) {
     color: var(--blue);
     width: 100%;
     font-size: 16px;
-    font-weight: 540;
+    font-weight: 500;
     overflow-wrap: anywhere;
 }
 .proof {
@@ -705,13 +705,13 @@ body.dark :is(#drawer, #pfV4) {
 .proof .stamp {
     width: 24px;
     height: 24px;
-    border-radius: 6px;
+    border-radius: 8px;
 }
 #sheet .proof svg {
     width: 14px;
 }
 #sheet .lead .trail {
-    font-size: 15px;
+    font-size: 16px;
     padding: 11px 0;
 }
 .lead .trail .stamp {
@@ -723,7 +723,7 @@ body.dark :is(#drawer, #pfV4) {
 }
 .change {
     padding: 12px 3px;
-    font-size: 15px;
+    font-size: 16px;
 }
 .change span {
     padding: 3px 0;
@@ -733,15 +733,15 @@ body.dark :is(#drawer, #pfV4) {
     justify-content: center;
     color: var(--blue);
     background: var(--pale);
-    border-radius: 10px;
+    border-radius: 12px;
     font-size: 14px;
-    font-weight: 510;
+    font-weight: 500;
 }
 .newLink {
     border: 0;
 }
 #rel label {
-    font-weight: 470;
+    font-weight: 500;
 }
 #rel select {
     margin-top: 7px;
@@ -780,7 +780,7 @@ body.dark :is(#drawer, #pfV4) {
 .pfSide section {
     background: var(--paper);
     border: 1px solid var(--edge);
-    border-radius: 17px;
+    border-radius: 16px;
     padding: clamp(18px, 2vw, 32px);
     min-width: 0;
 }
@@ -809,7 +809,7 @@ body.dark :is(#drawer, #pfV4) {
 }
 .pfTop h1 {
     font-size: clamp(22px, 2vw, 30px);
-    font-weight: 610;
+    font-weight: 600;
     line-height: 1.18;
     margin-bottom: 4px;
 }
@@ -835,14 +835,14 @@ body.dark :is(#drawer, #pfV4) {
     align-self: start;
     font-size: 14px;
     color: var(--sub);
-    font-weight: 530;
+    font-weight: 500;
     gap: 9px;
 }
 .pfLabel .ico,
 .pfAlert .ico {
     width: 34px;
     height: 34px;
-    border-radius: 10px;
+    border-radius: 12px;
 }
 .pfContact,
 .pfRelation {
@@ -858,7 +858,7 @@ body.dark :is(#drawer, #pfV4) {
     color: var(--icone);
 }
 .pfValue {
-    font-weight: 520;
+    font-weight: 500;
     display: block;
 }
 .pfItem + .pfItem {
@@ -866,11 +866,11 @@ body.dark :is(#drawer, #pfV4) {
 }
 @media (hover: hover) {
     .pfTools :is([data-choice="confirmado"], [data-mark="confirmado"]):hover {
-        background: #dbf6ee;
+        background: var(--ok-fundo);
         color: #006653;
     }
     .pfTools :is([data-choice="descartado"], [data-mark="descartado"]):hover {
-        background: #ffe4df;
+        background: var(--perigo-fundo);
         color: #992d23;
     }
 }
@@ -891,14 +891,14 @@ body.dark :is(#drawer, #pfV4) {
 .pfAlert {
     align-items: flex-start;
     margin-top: 16px;
-    font-size: 15px;
+    font-size: 16px;
 }
 .pfAlert .ico {
-    background: #fff0d4;
-    color: #864900;
+    background: var(--atencao-fundo);
+    color: var(--atencao);
 }
 .pfSide h2 {
-    font-size: 17px;
+    font-size: 18px;
     letter-spacing: -0.02em;
     margin-bottom: 10px;
 }
@@ -908,7 +908,7 @@ body.dark :is(#drawer, #pfV4) {
 }
 .pfPlaces li {
     position: relative;
-    font-size: 15px;
+    font-size: 16px;
     padding: 0 0 16px 18px;
     border-left: 1px dashed var(--line);
 }
@@ -932,7 +932,7 @@ body.dark :is(#drawer, #pfV4) {
 }
 .pfOrigin {
     padding: 9px 0;
-    font-size: 15px;
+    font-size: 16px;
     border-bottom: 1px solid var(--edge);
 }
 .pfOrigin:last-child {
@@ -957,7 +957,7 @@ body.dark :is(#drawer, #pfV4) {
     color: var(--icone);
 }
 .gaveta .corpo > #sheet:has(.catalogTools) { height: 100%; }
-@media (max-width: 1130px) {
+@media (max-width: 1180px) {
     .pfTop .grow {
         min-width: calc(100% - 85px);
     }
@@ -968,7 +968,7 @@ body.dark :is(#drawer, #pfV4) {
         margin-bottom: 10px;
     }
 }
-@media (max-width: 940px) {
+@media (max-width: 960px) {
     .pfSide {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -981,7 +981,7 @@ body.dark :is(#drawer, #pfV4) {
         gap: 10px;
     }
     .pfTop h1 {
-        font-size: 21px;
+        font-size: 22px;
     }
     .pfRelation {
         flex-wrap: wrap;
@@ -1037,7 +1037,7 @@ body.dark :is(#drawer, #pfV4) {
 }
 .seenDate {
     font-size: 16px;
-    font-weight: 550;
+    font-weight: 600;
     line-height: 1.45;
     letter-spacing: 0;
     font-variant-numeric: tabular-nums;
@@ -1055,7 +1055,7 @@ body.dark :is(#drawer, #pfV4) {
 }
 .undated {
     font-size: 14px;
-    font-weight: 420;
+    font-weight: 400;
 }
 .pfPlaces .seenDate,
 #sheet .seenDate {
@@ -1156,7 +1156,7 @@ body.dark :is(#drawer, #pfV4) {
     #sheet .subheading {
         padding: 8px 10px;
         margin: 8px 0 4px;
-        font-size: 15px;
+        font-size: 16px;
         color: var(--ink);
     }
     #sheet .record {
@@ -1173,7 +1173,7 @@ body.dark :is(#drawer, #pfV4) {
         color: var(--ink);
         gap: 10px;
         margin-bottom: 13px;
-        font-weight: 560;
+        font-weight: 600;
     }
     .pfLabel .ico {
         width: 32px;
@@ -1184,7 +1184,7 @@ body.dark :is(#drawer, #pfV4) {
         border-top: 1px solid var(--edge);
     }
     .pfMore {
-        font-size: 15px;
+        font-size: 16px;
         min-height: 44px;
         margin-top: 5px;
     }
@@ -1222,7 +1222,7 @@ body.dark :is(#drawer, #pfV4) {
         min-width: 0;
     }
     .pfTop h1 {
-        font-size: 20px;
+        font-size: 22px;
         letter-spacing: -0.025em;
     }
     .pfHero .tags {
@@ -1235,7 +1235,7 @@ body.dark :is(#drawer, #pfV4) {
         min-width: 60%;
     }
 }
-@media screen and (max-width: 370px) {
+@media screen and (max-width: 380px) {
     .pfPaper,
     .pfSide section {
         padding-inline: 13px;
@@ -1261,7 +1261,7 @@ body.dark :is(#drawer, #pfV4) {
         padding-top: 10px;
     }
 }
-@media screen and (max-width: 440px) {
+@media screen and (max-width: 480px) {
     #drawer .head .line:has(.odAvatar) {
         display: grid;
         grid-template-columns: auto minmax(0, 1fr) auto auto;
@@ -1292,7 +1292,7 @@ body.dark :is(#drawer, #pfV4) {
     gap: 0;
     border: 1px solid var(--edge);
     background: var(--paper);
-    border-radius: 11px;
+    border-radius: 12px;
     align-items: stretch;
 }
 .pfTools button {
@@ -1306,10 +1306,10 @@ body.dark :is(#drawer, #pfV4) {
     gap: 6px;
 }
 .pfTools button:first-child {
-    border-radius: 10px 0 0 10px;
+    border-radius: 12px 0 0 12px;
 }
 .pfTools button:last-child {
-    border-radius: 0 10px 10px 0;
+    border-radius: 0 12px 12px 0;
 }
 .pfTools button + button {
     border-left: 1px solid var(--edge);
@@ -1337,7 +1337,7 @@ body.dark :is(#drawer, #pfV4) {
     )[aria-pressed="true"],
 .pfTools button.copied,
 #sheet .record .copied {
-    background: #dbf6ee;
+    background: var(--ok-fundo);
     color: #006653;
 }
 .pfTools
@@ -1346,7 +1346,7 @@ body.dark :is(#drawer, #pfV4) {
         [data-mark="descartado"]
     )[aria-pressed="true"] {
     color: #992d23;
-    background: #ffe4df;
+    background: var(--perigo-fundo);
 }
 #sheet .pfTools {
     margin: 12px 0 18px;
@@ -1374,7 +1374,7 @@ body.dark :is(#drawer, #pfV4) {
         flex: 0.86;
     }
 }
-@media screen and (max-width: 360px) {
+@media screen and (max-width: 380px) {
     .pfTools button,
     #sheet .pfTools button {
         gap: 3px;
@@ -1393,7 +1393,7 @@ body.dark :is(#drawer, #pfV4) {
 #sheet .cityLine {
     display: block;
     color: var(--sub);
-    font-weight: 430;
+    font-weight: 400;
     line-height: 1.45;
     margin-top: 2px;
 }
@@ -1404,9 +1404,9 @@ body.dark :is(#drawer, #pfV4) {
     min-height: 28px;
     align-items: center;
     padding: 4px 9px;
-    border-radius: 7px;
+    border-radius: 8px;
     line-height: 1.4;
-    font-weight: 550;
+    font-weight: 600;
 }
 #pfV4 .vBar {
     box-shadow: none;
@@ -1423,7 +1423,7 @@ body.dark :is(#drawer, #pfV4) {
 #pfV4 .vSheet + .vSheet {
     margin-top: 18px;
 }
-@media (max-width: 680px) {
+@media (max-width: 760px) {
     #pfV4 .pfRow:not(.offerLine) {
         grid-template-columns: minmax(0, 1fr);
     }
@@ -1449,7 +1449,7 @@ body.dark :is(#drawer, #pfV4) {
     border: 0;
 }
 #pfV4 .vBar .modes button {
-    font-weight: 570;
+    font-weight: 600;
 }
 #pfV4 .vNode small {
     display: block;
@@ -1484,7 +1484,7 @@ body.dark :is(#drawer, #pfV4) {
     display: block;
     color: var(--gold);
     padding: 3px 6px;
-    border-radius: 7px;
+    border-radius: 8px;
     margin: 0 0 6px;
     font-size: 14px;
 }
@@ -1561,7 +1561,7 @@ body.dark :is(#drawer, #pfV4) {
 #pfV4 .pfOffers .vFind input { flex: 1; min-width: 0; }
 #pfV4 .pfTopic {
     border: 1px solid var(--b);
-    border-radius: 10px;
+    border-radius: 12px;
     min-width: 0;
 }
 #pfV4 .pfTopic[open] { grid-column: 1/-1; }
@@ -1570,11 +1570,11 @@ body.dark :is(#drawer, #pfV4) {
     gap: 10px;
     align-items: center;
     min-height: 52px;
-    border-radius: 9px;
+    border-radius: 8px;
     padding: 10px 12px;
     color: var(--t);
 }
-#pfV4 .pfTopic strong { font-size: 15px; font-weight: 550; }
+#pfV4 .pfTopic strong { font-size: 16px; font-weight: 600; }
 #pfV4 .pfTopic summary > svg { width: 18px; height: 18px; color: var(--icone); flex: none; }
 #pfV4 .pfTopic b {
     margin-left: auto;
@@ -1582,7 +1582,7 @@ body.dark :is(#drawer, #pfV4) {
     text-align: center;
     color: var(--m);
     font-size: 14px;
-    font-weight: 550;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
 }
 #pfV4 .pfTopic[open] summary > svg:last-child { transform: rotate(90deg); }
@@ -1604,7 +1604,7 @@ body.dark :is(#drawer, #pfV4) {
 #pfV4 .pfPaper {
     container-type: inline-size;
 }
-@media (max-width: 680px) {
+@media (max-width: 760px) {
     #pfV4 .pfRow.offerLine {
         grid-template-columns: minmax(0, 1fr) auto;
         gap: 8px;
@@ -1642,7 +1642,7 @@ body.dark :is(#drawer, #pfV4) {
         grid-row: 3;
     }
 }
-@media (max-width: 600px) {
+@media (max-width: 620px) {
     #pfV4 .proofData {
         display: block;
     }
@@ -1698,7 +1698,7 @@ body.dark :is(#drawer, #pfV4) {
     color: var(--t);
     background: var(--bg);
     border: 1px solid var(--b);
-    border-radius: 10px;
+    border-radius: 12px;
     font-size: 14px;
     font-weight: 600;
     padding: 10px 14px;
@@ -1720,7 +1720,7 @@ body.dark :is(#drawer, #pfV4) {
     #pfV4 #pfNav .vFind { gap: 3px; }
     #pfV4 #pfNav input::-webkit-search-cancel-button { margin-left: 0; }
 }
-@media (max-width: 680px) {
+@media (max-width: 760px) {
     #pfV4 .pfLinks { grid-column: 1/-1; }
 }
 
@@ -1733,7 +1733,7 @@ body.dark :is(#drawer, #pfV4) {
     font-size: 14px;
     color: var(--m);
 }
-#pfV4 .pfFactTitle { font-weight: 550; }
+#pfV4 .pfFactTitle { font-weight: 600; }
 #pfV4 .pfFactTitle .badge { min-height: 24px; padding: 2px 7px; }
 #pfV4 .pfEvidence a {
     padding: 4px 0;

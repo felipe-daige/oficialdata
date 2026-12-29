@@ -933,7 +933,7 @@ export function createProfile({
         const actions = $(".pfActions");
         const hero = actions.parentElement;
         const nomeBotao = $("#pfNameSources");
-        const mobile = matchMedia("(max-width: 720px)");
+        const mobile = matchMedia("(max-width: 760px)");
         // Mantém uma única instância de cada ação, inclusive após girar a tela.
         const layoutActions = () => {
             if (!actions.isConnected) return;
