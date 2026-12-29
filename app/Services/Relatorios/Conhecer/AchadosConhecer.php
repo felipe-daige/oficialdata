@@ -121,7 +121,7 @@ class AchadosConhecer
         }
         if ($linha['parte'] === 'trabalhista') {
             return [$this->achado($chave, 'divida', 'Dívida Trabalhista', $rotulo, $tom, ['Fonte' => $rotulo, 'Certidão' => $b['certidao_codigo'] ?? null,
-                'Emissão' => TextoComprovante::data($b['emissao_data'] ?? null), 'Válida Até' => TextoComprovante::data($b['data_validade'] ?? null)], [$chave])];
+                'Emissão' => TextoComprovante::data($b['emissao_data'] ?? null), 'Válida Até' => TextoComprovante::data($b['data_validade'] ?? null)], [$chave], 'trabalhista')];
         }
 
         $tipo = $linha['parte'] === 'processos' ? 'processo' : 'sancao';
@@ -166,7 +166,7 @@ class AchadosConhecer
     private function daLista(string $chave, string $lista, string $pesquisado, array $d, mixed $score, ?string $versao, string $motivo): array
     {
         $texto = fn (string ...$campos) => array_reduce($campos, fn (?string $v, string $c) => $v ?? self::texto($d[$c] ?? null));
-        $versao = TextoComprovante::data($versao) ?? $versao;
+        $versao = self::versaoLegivel($versao);
         $fonte = NomeFonte::curto(self::LISTAS[$lista]);
 
         if ($lista === 'pep') {
@@ -207,10 +207,21 @@ class AchadosConhecer
     /** A versão da lista que respondeu; a da nossa carga só quando foi ela a consultada, não a revenda. */
     public function versao(string $chave, array $bloco, array $versoes): ?string
     {
-        $fonte = $this->registry->get($chave);
-        $lista = $fonte?->provider() === ListasPublicasProvider::NOME ? (ListasPublicasProvider::LISTA_POR_SLUG[$fonte->slug()] ?? '') : '';
+        $lista = $this->naBaseLocal($chave) ? (ListasPublicasProvider::LISTA_POR_SLUG[$this->registry->get($chave)->slug()] ?? '') : '';
 
         return self::texto($bloco['versao'] ?? $bloco['competencia'] ?? $bloco['posicao'] ?? $versoes[$lista] ?? null);
+    }
+
+    /** Fomos nós que procuramos, na lista baixada do órgão? Na revenda a busca é de outro. */
+    public function naBaseLocal(string $chave): bool
+    {
+        return $this->registry->get($chave)?->provider() === ListasPublicasProvider::NOME;
+    }
+
+    /** Dia inteiro ou só mês e ano, sempre com o dia primeiro. */
+    public static function versaoLegivel(?string $versao): ?string
+    {
+        return TextoComprovante::data($versao) ?? (preg_match('/^(\d{4})-(\d{2})$/', (string) $versao, $m) === 1 ? "{$m[2]}/{$m[1]}" : $versao);
     }
 
     public static function inicio(array $r): ?string

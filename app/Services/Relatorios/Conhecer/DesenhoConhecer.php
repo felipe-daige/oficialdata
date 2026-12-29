@@ -76,7 +76,7 @@ final class DesenhoConhecer
     /** Só o sinal, para etiqueta e célula. */
     public static function sinal(string $tom, string $cor): string
     {
-        return self::svg(24, 24, self::traco(self::SINAIS[$tom], $cor, 0, 0, '2.6'));
+        return self::svg(24, 24, self::traco(self::SINAIS[$tom], $cor, 0, 0, $tom === 'conferir' ? '4' : '2.6'));
     }
 
     public static function categoria(string $parte): string

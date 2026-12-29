@@ -29,6 +29,11 @@ b { font-weight: 700; }
 .campos { margin-top: 6px; }
 .campos td { width: 33.33%; padding: 4px 12px 4px 0; }
 .relacao th { text-align: left; font-size: 12px; font-weight: 600; color: #45536a; padding: 6px 8px 6px 0; }
+.registro th { text-align: left; font-size: 12px; line-height: 14px; font-weight: 600; color: #45536a; padding: 0 6px 6px 0; }
+.registro td { font-size: 13.33px; line-height: 16px; padding: 8px 6px 6px 0; border-top: 1px solid #dce2ea; vertical-align: top; }
+.registro .p12, .quem .p12 { font-size: 12px; line-height: 14px; }
 .relacao .mono { font-size: 12.5px; white-space: nowrap; }
 .relacao td { font-size: 13.33px; line-height: 16px; padding: 8px 8px 8px 0; border-top: 1px solid #dce2ea; }
+.quem th, .quem td { padding-left: 0; padding-right: 0; }
+.quem td { font-size: 12px; line-height: 14px; padding-top: 6px; padding-bottom: 6px; vertical-align: middle; }
 @endif

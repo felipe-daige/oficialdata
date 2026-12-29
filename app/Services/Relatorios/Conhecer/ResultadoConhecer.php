@@ -47,15 +47,16 @@ class ResultadoConhecer
 
     private const RESPONDEU = [LeitorResultados::NEGATIVA, LeitorResultados::POSITIVA];
 
-    /** O que fazer com cada achado: título e texto. */
+    /** O título do próximo passo de cada tipo de achado. */
     private const TAREFAS = [
-        'cadastro' => ['Conferir o Cadastro', 'Veja a situação no site da Receita antes de seguir.'],
-        'cadeia' => ['Pedir o Contrato Social', 'Confirme quem são os donos e a participação de cada um.'],
-        'divida' => ['Pedir o Comprovante da Dívida', 'Pode já ter sido paga ou parcelada: peça o recibo ou o acordo.'],
-        'processo' => ['Ver o Processo', 'Peça a certidão do processo e mostre a um advogado.'],
-        'nome' => ['Comparar o Nome', 'Compare nascimento e país para saber se é a mesma pessoa.'],
-        'cargo' => ['Confirmar o Cargo Público', 'Pergunte se o cargo é da pessoa e em que período.'],
-        'sancao' => ['Conferir a Sanção', 'Veja no órgão o alcance e a data final.'],
+        'cadastro' => 'Ver o Cadastro',
+        'cadeia' => 'Pedir o Contrato Social',
+        'divida' => 'Pedir o Comprovante da Dívida',
+        'trabalhista' => 'Pedir a Quitação Trabalhista',
+        'processo' => 'Ver o Processo',
+        'nome' => 'Comparar o Nome',
+        'cargo' => 'Confirmar o Cargo Público',
+        'sancao' => 'Ver a Sanção',
     ];
 
     public function __construct(
@@ -78,7 +79,7 @@ class ResultadoConhecer
     {
         $l = $this->ler($pedido);
         // Só aqui: na regra a falha da cadeia e dos sócios já entrou pelo contexto.
-        $l['linhas'] += $this->buscasDosSocios($l);
+        $l['linhas'] += $this->cargosDosSocios($l) + $this->buscasDosSocios($l);
         $achados = $this->achados->montar($pedido, $l, $this->respostaDoCadastro($pedido, $l));
         $resposta = $l['resposta'];
         $comCredito = (bool) data_get($pedido->composicao, 'opcoes.credito', false);
@@ -88,7 +89,7 @@ class ResultadoConhecer
             'alvo' => ['nome' => $l['nome'], 'documento' => $pedido->documentoFormatado(), 'tipo_pessoa' => $pedido->tipo_pessoa, 'resumo' => $this->resumo($pedido, $l)],
             'resposta' => ['codigo' => $resposta['codigo'], 'rotulo' => $resposta['rotulo'], 'frase' => $this->frase($resposta, count($l['linhas'])), 'motivos' => $resposta['motivos']],
             'partes' => $this->partes($pedido, $l, $achados),
-            'tarefas' => $this->tarefas($resposta['motivos'], $achados),
+            'tarefas' => $this->tarefas($l, $achados),
             'achados' => array_map(fn (array $a) => array_diff_key($a, ['motivos' => 0, 'tarefa' => 0]), $achados),
             'fontes' => $this->fontes($pedido, $l),
             'cadeia' => $pedido->tipo_pessoa === 'PJ' ? $this->cadeia($l['cadeia']) : null,
@@ -96,7 +97,6 @@ class ResultadoConhecer
             'linha_do_tempo' => $this->linhaDoTempo($pedido, $l, $achados),
             'credito' => $comCredito ? $this->credito->ler($l['dados'], $pedido->tipo_pessoa)
                 + ['devolvido' => data_get($pedido->composicao, 'estornos_parciais.credito')] : null,
-            'decisao' => data_get($pedido->composicao, 'decisao'),
             'totais' => ['responderam' => count(array_filter($l['linhas'], self::respondeu(...))), 'total' => count($l['linhas'])],
         ], $pedido);
     }
@@ -266,6 +266,25 @@ class ResultadoConhecer
             };
     }
 
+    /** Na empresa, a lista de cargos públicos só vale para os sócios: é mais uma lista consultada, com linha própria. */
+    private function cargosDosSocios(array $l): array
+    {
+        $pessoas = $l['cadeia'] === null || $l['cadeia']['falhou'] ? [] : array_filter($l['cadeia']['pessoas'], fn (array $p) => ($p['tipo'] ?? 'PF') !== 'PJ');
+        if ($pessoas === []) {
+            return [];
+        }
+        $daLista = fn (string $grupo) => array_filter($l['socios'][$grupo], fn (array $a) => $a['lista'] === 'pep');
+        $faltam = count(array_unique(array_column($daLista('nao_procurados'), 'nome')));
+
+        return ['pep_cgu' => ['chave' => 'pep_cgu', 'rotulo' => 'Cargos Públicos, Sócios', 'grupo' => 'socios', 'parte' => 'integridade', 'confirmado' => false, 'bloco' => [], 'motivo' => null,
+            'situacao' => match (true) {
+                $daLista('achados') !== [] => LeitorResultados::POSITIVA,
+                array_intersect(['pep', 'todas'], $l['socios']['sem_resposta']) !== [] => LeitorResultados::NAO_RESPONDEU,
+                $faltam === 0 => LeitorResultados::NEGATIVA,
+                default => $faltam < count($pessoas) ? LeitorResultados::INDETERMINADA : LeitorResultados::NAO_CONSULTADA,
+            }]];
+    }
+
     /**
      * Os processos achados, com o lado que o tribunal escreveu. O mesmo número em dois sistemas é um
      * processo só, e lados diferentes não dizem nenhum.
@@ -356,7 +375,7 @@ class ResultadoConhecer
     private function semResposta(string $parte, array $linhas): string
     {
         // A certidão do TCU sozinha não responde pelos tribunais.
-        $doTema = array_filter($linhas, fn (array $x) => $parte !== 'processos' || $x['chave'] !== 'tcu_cnp') ?: $linhas;
+        $doTema = array_filter($linhas, fn (array $x) => $x['grupo'] !== 'socios' && ($parte !== 'processos' || $x['chave'] !== 'tcu_cnp')) ?: $linhas;
         $abertas = array_filter($doTema, fn (array $x) => ! self::respondeu($x));
         $n = count($abertas);
 
@@ -438,37 +457,102 @@ class ResultadoConhecer
         return match (true) {
             $tom === 'parar' => 'Sim, Há Sanção',
             isset($tarefas['sancao']) => 'Há Registro Para Conferir',
-            isset($tarefas['nome']) => self::plural($tarefas['nome'], 'Nome Parecido', 'Nomes Parecidos'),
+            isset($tarefas['nome']) => self::plural($tarefas['nome'], 'Nome Parecido', 'Nomes Parecidos').(isset($tarefas['cargo']) ? ' e Possível Cargo' : ''),
             default => 'Possível Cargo Público',
         };
     }
 
-    /** Uma por motivo, na ordem de gravidade; o que não respondeu vira uma tarefa só. */
-    private function tarefas(array $motivos, array $achados): array
+    /**
+     * Os próximos passos. `texto` é o que o relatório já achou; `acao`, só o que depende de quem lê, quando algo
+     * depende. `achados` são as chaves do que o passo resume: a página ou o link de cada um é de quem mostra.
+     */
+    private function tarefas(array $l, array $achados): array
     {
+        $motivos = $l['resposta']['motivos'];
         $faltam = array_values(array_filter($motivos, fn (array $m) => $m['tom'] === 'neutro'));
         $tarefas = [];
         foreach ($motivos as $m) {
             if ($m['chave'] === 'credito') {
-                $tarefas[] = ['chave' => 'credito', 'titulo' => 'Ver o Crédito', 'texto' => "{$m['texto']}. Peça o recibo ou o acordo de cada uma.", 'alvo' => null];
+                $tarefas[] = ['chave' => 'credito', 'titulo' => 'Pedir o Comprovante da Dívida', 'texto' => $m['texto'],
+                    'acao' => 'Se já foi paga ou parcelada, peça o recibo ou o acordo.', 'alvo' => null, 'achados' => []];
             }
             $dele = array_values(array_filter($achados, fn (array $a) => in_array($m['chave'], $a['motivos'], true)));
             // Dois motivos no mesmo achado (a fonte e a falência) são uma tarefa só.
             if ($m['tom'] === 'neutro' || $dele === [] || in_array($dele[0]['chave'], array_column($tarefas, 'alvo'), true)) {
                 continue;
             }
-            [$titulo, $texto] = self::TAREFAS[$dele[0]['tarefa']];
-            $tarefas[] = ['chave' => $m['chave'], 'titulo' => $titulo, 'texto' => "{$m['texto']}. {$texto}", 'alvo' => $dele[0]['chave']];
+            $tarefas[] = ['chave' => $m['chave'], 'titulo' => self::TAREFAS[$dele[0]['tarefa']], 'texto' => $this->achamos($m, $dele, $l),
+                'acao' => $this->acao($m, $dele, $l), 'alvo' => $dele[0]['chave'], 'achados' => array_column($dele, 'chave')];
         }
         if ($faltam !== []) {
             $n = count($faltam);
-            $falta = ['chave' => 'falta', 'titulo' => 'Completar o Que Faltou', 'alvo' => null,
-                'texto' => $faltam[0]['texto'].($n > 1 ? ', e mais '.self::plural($n - 1, 'ponto', 'pontos') : '').'. Sem resposta não quer dizer nada consta.'];
+            $falta = ['chave' => 'falta', 'titulo' => 'Ver o Que Faltou', 'texto' => $faltam[0]['texto'].($n > 1 ? ', e mais '.self::plural($n - 1, 'ponto', 'pontos') : ''),
+                'acao' => 'Sem resposta não quer dizer nada consta.', 'alvo' => null, 'achados' => []];
             // Lugar garantido entre as cinco: a falta de resposta não some atrás dos achados.
             $tarefas = [...array_slice($tarefas, 0, 4), $falta];
         }
 
         return array_slice($tarefas, 0, 5);
+    }
+
+    /** O que o relatório já sabe do motivo, com a quantidade. */
+    private function achamos(array $motivo, array $dele, array $l): string
+    {
+        $chave = $motivo['chave'];
+        $n = count($dele);
+        $onde = $l['linhas'][$chave]['rotulo'] ?? '';
+
+        if ($chave === 'socios') {
+            $por = array_count_values(array_column($dele, 'tarefa'));
+
+            return implode(' e ', array_filter([isset($por['nome']) ? self::plural($por['nome'], 'nome parecido', 'nomes parecidos') : null,
+                isset($por['cargo']) ? self::plural($por['cargo'], 'possível cargo público', 'possíveis cargos públicos') : null])).' entre sócios e administradores';
+        }
+        if ($chave === 'cadastro' && $l['cadastro'] === 'irregular' && ! $l['falecido']) {
+            return "{$motivo['texto']}: {$dele[0]['titulo']}";
+        }
+        if (($l['linhas'][$chave]['grupo'] ?? null) === 'processos') {
+            $ids = array_unique(array_column(array_filter($l['processos'], fn (array $p) => $p['fonte'] === $chave), 'id'));
+            // A fonte disse que há processo sem listar nenhum: não dá para contar.
+            if ($ids === ["{$chave}:0"]) {
+                return $motivo['texto'];
+            }
+            $lidos = count($ids);
+            $parcial = $l['linhas'][$chave]['parcial'];
+            $total = max($lidos, (int) ($parcial['total'] ?? 0));
+            $piso = $parcial !== null && ($parcial['piso'] || $parcial['total'] === null) ? 'Pelo menos ' : '';
+
+            return $piso.number_format($total, 0, ',', '.').($total === 1 ? ' processo' : ' processos')." em {$onde}".($total > $lidos ? ', '.self::plural($lidos, 'lido', 'lidos') : '');
+        }
+
+        return $dele[0]['tarefa'] === 'divida' && $n > 1 ? self::plural($n, 'dívida', 'dívidas')." em {$onde}" : $motivo['texto'];
+    }
+
+    /** Só o que o relatório não tem como saber: o recibo da outra parte, a data de nascimento de quem está na lista. */
+    private function acao(array $motivo, array $dele, array $l): ?string
+    {
+        $tarefas = array_unique(array_column($dele, 'tarefa'));
+        $todos = fn (string $campo) => array_filter($dele, fn (array $a) => (array_column($a['campos'], 1, 0)[$campo] ?? AchadosConhecer::VAZIO) === AchadosConhecer::VAZIO) === [];
+
+        return match ($tarefas[0]) {
+            'cadastro' => match (true) {
+                $motivo['chave'] !== 'cadastro' => null,
+                $l['cadastro'] === 'nao_confirmado' => 'Confirme a data de nascimento com a pessoa.',
+                $l['cadastro'] === 'nao_encontrado' => 'Confirme o número do documento com quem informou.',
+                default => null,
+            },
+            'cadeia' => 'O contrato social diz quem são os donos e a parte de cada um.',
+            'divida' => 'Se já foi paga ou parcelada, peça o recibo ou o acordo.',
+            'trabalhista' => 'Se já foi paga, peça o recibo e uma certidão nova.',
+            'nome' => match (true) {
+                count($tarefas) > 1 => 'Confirme com cada um se o nome da lista e o cargo são dele.',
+                $todos('Nascimento') => 'Compare a data de nascimento com um documento da pessoa.',
+                $todos('País') => 'Pergunte o país de origem para saber se é o mesmo nome.',
+                default => 'Pergunte a quem tem o nome se é o mesmo da lista.',
+            },
+            'cargo' => 'Pergunte se o cargo é mesmo da pessoa.',
+            default => null,
+        };
     }
 
     private function fontes(RelatorioPedido $pedido, array $l): array
@@ -480,6 +564,8 @@ class ResultadoConhecer
             $cadastral = in_array($chave, ['cadastro', 'cadastro_pf'], true);
             $lista = array_search($chave, AchadosConhecer::LISTAS, true);
             $site = config('listas_publicas.sites.'.($chave === 'sit_trabalho_escravo' ? 'mte_escravo' : $lista));
+            // Dívida no crédito já faz a resposta pedir conferência: a fonte não pode parecer limpa.
+            $comDivida = str_starts_with($chave, 'credito_score') && $l['creditoComRegistros'];
             $fontes[] = [
                 'chave' => $chave,
                 'nome' => $x['rotulo'],
@@ -493,15 +579,16 @@ class ResultadoConhecer
                     $x['situacao'] === LeitorResultados::NEGATIVA => 'Nada Consta',
                     $chave === 'pep_cgu' => 'Possível Cargo Público',
                     $lista !== false => 'Nome Parecido',
-                    isset($tons[$chave]) => 'Consta',
+                    isset($tons[$chave]), $comDivida => 'Consta',
                     default => 'Respondeu',
                 },
                 'tom' => match (true) {
-                    ! self::respondeu($x), $chave === 'pep_cgu' && isset($tons[$chave]) => 'neutro',
+                    ! self::respondeu($x), $chave === 'pep_cgu' && $x['situacao'] === LeitorResultados::POSITIVA => 'neutro',
+                    $comDivida => 'alerta',
                     default => $tons[$cadastral ? 'cadastro' : $chave] ?? 'ok',
                 },
                 'em' => $this->leitor->metaDe($l['dados'], $chave)['em'] ?? null,
-                'versao' => $this->achados->versao($chave, $x['bloco'], $versoes),
+                'versao' => AchadosConhecer::versaoLegivel($this->achados->versao($chave, $x['bloco'], $versoes)),
                 'site' => is_string($site) ? $site : null,
                 'comprovante' => $this->leitor->comprovante($l['dados'], $chave) !== null,
                 'motivo' => $x['motivo'],

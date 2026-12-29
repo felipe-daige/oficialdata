@@ -3,6 +3,7 @@
 namespace App\Support\Reports;
 
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\Process\Exception\ProcessTimedOutException;
 use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
 
@@ -102,13 +103,25 @@ final class AnexosPdf
 
     /**
      * O arquivo como o `pdfunite` aceita: o que ele recusa (protegido contra cópia, por exemplo) é regravado
-     * pelo poppler em `$dir`; `null` se nem assim. `$limite` fica só com as primeiras páginas.
+     * pelo poppler em `$dir`; `null` se nem assim ou se algum passo não terminar em `$espera` segundos. `$limite`
+     * fica só com as primeiras páginas.
      */
-    public static function aceito(string $arquivo, string $dir, ?int $limite = null): ?string
+    public static function aceito(string $arquivo, string $dir, ?int $limite = null, int $espera = 120): ?string
     {
-        $rodar = function (array $comando): bool {
+        try {
+            return self::conferido($arquivo, $dir, $limite, $espera);
+        } catch (ProcessTimedOutException $e) {
+            report($e);
+
+            return null;
+        }
+    }
+
+    private static function conferido(string $arquivo, string $dir, ?int $limite, int $espera): ?string
+    {
+        $rodar = function (array $comando) use ($espera): bool {
             $p = new Process($comando);
-            $p->setTimeout(120);
+            $p->setTimeout($espera);
             $p->run();
 
             return $p->isSuccessful();

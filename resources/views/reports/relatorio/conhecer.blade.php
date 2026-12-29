@@ -1,6 +1,7 @@
 @php
     use App\Services\Relatorios\Conhecer\AchadosConhecer;
     use App\Services\Relatorios\Conhecer\DesenhoConhecer;
+    use App\Services\Relatorios\Conhecer\PdfConhecer;
     use App\Support\Pdf\QrPontos;
     use App\Support\Pdf\TextoComprovante;
 
@@ -12,7 +13,8 @@
 
         return match (true) {
             $p === null => 'Sem Comprovante',
-            isset($p['registro']) => 'Registro, Pág. '.$paginaDe[$p['registro']],
+            isset($p['registro'], $p['depois']) => 'Comprovante '.($paginaDe['anexos'] + $p['depois']).', Registro '.$paginaDe['registro'],
+            isset($p['registro']) => 'Registro, Pág. '.$paginaDe['registro'],
             default => 'Comprovante, Pág. '.($paginaDe['anexos'] + $p['depois']),
         };
     };
@@ -55,9 +57,9 @@
         <img src="{{ $capa['figura'] }}" alt="" style="position: absolute; left: 0; top: 0; width: {{ $capa['larguraFigura'] }}px; height: {{ $capa['alturaFigura'] }}px">
         @foreach ($capa['perguntas'] as $p)
             <div style="position: absolute; left: {{ $capa['larguraFigura'] * .85 }}px; top: {{ $p['meio'] - 1 }}px; width: {{ 230 - $capa['larguraFigura'] * .85 }}px; height: 2px; background-color: #c9d5ea"></div>
-            <div style="position: absolute; left: 240px; top: {{ $p['meio'] - 20 }}px; width: 340px">
-                <div class="sub" style="font-size: 14px; line-height: 17px">{{ $p['pergunta'] }}</div>
-                <div style="font-size: {{ $p['px'] }}px; line-height: 22px; font-weight: 700">{{ $p['resposta'] }}</div>
+            <div style="position: absolute; left: 240px; top: {{ $p['meio'] - ($p['px'] === 18 ? 20 : 17) }}px; width: 340px">
+                <div class="sub" style="font-size: {{ $p['px'] === 18 ? 14 : 13 }}px; line-height: {{ $p['px'] === 18 ? 17 : 15 }}px">{{ $p['pergunta'] }}</div>
+                <div style="font-size: {{ $p['px'] }}px; line-height: {{ $p['px'] === 18 ? 22 : 18 }}px; font-weight: 700">{{ $p['resposta'] }}</div>
             </div>
             <img src="{{ DesenhoConhecer::bola($p['tom']) }}" alt="" width="28" height="28" style="position: absolute; left: 594px; top: {{ $p['meio'] - 14 }}px">
             <div class="p12 sub" style="position: absolute; left: 632px; top: {{ $p['meio'] - 7 }}px; width: 50px; text-align: right">Pág. {{ $p['pagina'] }}</div>
@@ -65,14 +67,13 @@
     </div>
 
     @if ($capa['tarefas'])
-        <div class="bloco" style="top: {{ $capa['yLista'] }}px; height: {{ 32 + 60 * count($capa['tarefas']) }}px">
-            <h2 style="height: 31px">Resolva Antes de Decidir</h2>
+        <div class="bloco" style="top: {{ $capa['yLista'] }}px; height: {{ 32 + $capa['linha'] * count($capa['tarefas']) }}px">
+            <h2 style="height: 31px">Próximos Passos</h2>
             <table class="linhado">
                 @foreach ($capa['tarefas'] as $t)
                     <tr>
-                        <td style="width: 54px; height: 59px"><img src="{{ DesenhoConhecer::categoria($t['parte']) }}" alt="" width="40" height="42"></td>
-                        <td><div style="font-size: 16px; line-height: 19px; font-weight: 700">{{ $t['titulo'] }}</div><div class="p13 sub">{{ $t['texto'] }}</div></td>
-                        <td style="width: 40px"><div style="margin-left: 16px; width: 20px; height: 20px; border: 2px solid #7e8b9d; border-radius: 6px"></div></td>
+                        <td style="width: 54px; height: {{ $capa['linha'] - 1 }}px"><img src="{{ DesenhoConhecer::categoria($t['parte']) }}" alt="" width="40" height="42"></td>
+                        <td><div style="font-size: 16px; line-height: 19px; font-weight: 700">{{ $t['titulo'] }}</div><div class="{{ $capa['linha'] < 60 ? 'p12' : 'p13' }} sub">{{ PdfConhecer::passo($t, $paginaDe, $capa['linha'] < 60 ? 12 : 13) }}</div></td>
                     </tr>
                 @endforeach
             </table>
@@ -108,7 +109,7 @@
 @case('blocos')
     @foreach ($blocos as $bloco)
         @php $d = $bloco['d']; @endphp
-        <div class="bloco{{ in_array($bloco['tipo'], ['resumo', 'decisao'], true) ? ' painel' : '' }}" style="top: {{ $bloco['topo'] }}px; height: {{ $bloco['altura'] }}px">
+        <div class="bloco{{ $bloco['tipo'] === 'resumo' ? ' painel' : '' }}" style="top: {{ $bloco['topo'] }}px; height: {{ $bloco['altura'] }}px">
         @switch($bloco['tipo'])
         @case('resumo')
             @foreach ($d['campos'] as $rotulo => $valor)
@@ -140,7 +141,7 @@
             @break
 
         @case('quadro')
-            <h2>{{ $d['titulo'] }}@if ($d['fora'] > 0)<span class="p12 sub" style="font-weight: 400">, e Mais {{ $d['fora'] }} {{ $d['fora'] === 1 ? 'Nome' : 'Nomes' }} nos Registros</span>@endif</h2>
+            <h2>{{ $d['titulo'] }}@if ($d['fora'] > 0)<span class="p12 sub" style="font-weight: 400">, e Mais {{ $d['fora'] }} {{ $d['fora'] === 1 ? 'Nome' : 'Nomes' }} nos Registros</span>@endif @if ($d['resto'])<span class="p12 sub" style="font-weight: 400">, Mais {{ count($d['resto']) }} Para Confirmar na Pág. {{ $paginaDe['quadro'] }}</span>@endif</h2>
             <table class="linhado">
                 <tr>
                     <td style="width: 196px; height: 62px; border: 0"></td>
@@ -164,14 +165,14 @@
             </table>
             <div class="p12 sub" style="position: absolute; left: 0; top: {{ $bloco['altura'] - 24 }}px; width: 682px; line-height: 20px">
                 @foreach (['ok' => 'Não Consta', 'conferir' => 'Confirmar', 'parar' => 'Consta', 'sem' => 'Sem Resposta'] as $tom => $legenda)
-                    <img src="{{ DesenhoConhecer::sinal($tom, $tom === 'parar' ? '#c9362a' : $cor[$tom]) }}" alt="" width="12" height="12" style="vertical-align: middle"> {{ $legenda }}&nbsp;&nbsp;&nbsp;
+                    <img src="{{ DesenhoConhecer::sinal($tom, $tom === 'parar' ? '#c9362a' : $cor[$tom]) }}" alt="" width="12" height="12" style="vertical-align: -2px"> {{ $legenda }}&nbsp;&nbsp;&nbsp;
                 @endforeach
                 Traço: Não Se Aplica ou Não Procurado
             </div>
             @break
 
         @case('confirmar')
-            <h2>{{ $d['titulo'] }}@if ($d['mais'] > 0)<span class="p12 sub" style="font-weight: 400">, e Mais {{ $d['mais'] }} na Pág. {{ $paginaDe['detalhe'] }}</span>@endif</h2>
+            <h2>{{ $d['titulo'] }}@if ($d['mais'] > 0)<span class="p12 sub" style="font-weight: 400">, e Mais {{ $d['mais'] }} na Pág. {{ $paginaDe[$d['proximo']] ?? $paginaDe['detalhe'] }}</span>@endif</h2>
             @foreach ([[0, '#e8effd', $d['esquerda']], [380, '#fff0c2', $d['direita']]] as [$x, $fundo, $lado])
                 <div style="position: absolute; left: {{ $x }}px; top: 32px; width: 270px; height: 92px; padding: 8px 16px; border-radius: 14px; background-color: {{ $fundo }}">
                     <div class="p13 sub" style="font-weight: 600">{{ $lado['rotulo'] }}</div>
@@ -246,7 +247,8 @@
                         </tr>
                     @endforeach
                 </table>
-                <div class="p13 sub" style="position: absolute; left: 248px; top: 167px; width: 434px; text-align: right">Detalhe na Pág. {{ $paginaDe['detalhe'] }}</div>
+                @if ($d['foraDosAnos'] > 0)<div class="p12 sub" style="position: absolute; left: 0; top: 169px; width: 244px">Mais {{ number_format($d['foraDosAnos'], 0, ',', '.') }} {{ $d['barras'] ? 'de Outros Anos ou Sem Data' : 'Sem Data' }}</div>@endif
+                <div class="p13 sub" style="position: absolute; left: 248px; top: 167px; width: 434px; text-align: right">Detalhe na Pág. {{ $paginaDe[$d['primeiro']] }}</div>
                 @if ($d['fatias'])
                     @php $x = 0; @endphp
                     @foreach ($d['fatias'] as $lado => $fatia)
@@ -264,13 +266,16 @@
             @foreach (array_chunk($d['fontes'], (int) ceil(count($d['fontes']) / 2)) as $coluna)
                 @foreach ($coluna as $f)
                     @php
-                        $rotulo = $f['visual'] === 'conferir' && DesenhoConhecer::largura($f['rotulo'], 13.33, 'SemiBold') > 125 ? 'Confirmar' : DesenhoConhecer::cabe($f['rotulo'], 150, 13.33, 'SemiBold');
-                        $larg = (int) ceil(DesenhoConhecer::largura($rotulo, 13.33, 'SemiBold')) + 38;
+                        // Rótulo comprido vai em duas linhas: o texto é o mesmo do registro.
+                        $duas = DesenhoConhecer::largura($f['rotulo'], 13.33, 'SemiBold') > 125;
+                        $rotulo = $duas ? DesenhoConhecer::cabe($f['rotulo'], 84, 12, 'SemiBold', 2) : $f['rotulo'];
+                        $larg = $duas ? 112 : (int) ceil(DesenhoConhecer::largura($rotulo, 13.33, 'SemiBold')) + 38;
                     @endphp
                     <div style="position: absolute; left: {{ 351 * $loop->parent->index }}px; top: {{ 33 + 38 * $loop->index }}px; width: 331px; height: 37px; border-top: 1px solid #dce2ea">
                         <div class="logo" style="position: absolute; left: 0; top: 4px"><img src="{{ DesenhoConhecer::logo($f['chave']) }}" alt=""></div>
                         <div style="position: absolute; left: 38px; top: 3px; width: {{ 293 - $larg }}px; white-space: nowrap"><div style="font-size: 13.33px; line-height: 16px; font-weight: 600">{{ DesenhoConhecer::cabe($f['nome'], 291 - $larg, 13.33, 'SemiBold') }}</div><div class="p12 sub">{{ $prova($f['chave']) }}</div></div>
-                        <div style="position: absolute; right: 0; top: 7px; width: {{ $larg + 4 }}px; text-align: right">{!! $etiqueta($f['visual'], $rotulo) !!}</div>
+                        <div style="position: absolute; right: 0; top: 7px; width: {{ $larg + 4 }}px; text-align: right">@if (! $duas){!! $etiqueta($f['visual'], $rotulo) !!}@endif</div>
+                        @if ($duas)<div class="et-{{ $f['visual'] }}" style="position: absolute; right: 0; top: 3px; width: 86px; height: 31px; padding-left: 24px; border-radius: 7px; font-size: 12px; line-height: 14px; font-weight: 600"><img src="{{ DesenhoConhecer::sinal($f['visual'], $cor[$f['visual']]) }}" alt="" width="14" height="14" style="position: absolute; left: 6px; top: 8px"><div style="margin-top: 1px">{{ $rotulo }}</div></div>@endif
                     </div>
                 @endforeach
             @endforeach
@@ -280,23 +285,11 @@
             <h2 style="height: 29px">{{ $d['titulo'] }}</h2>
             <table class="linhado">
                 @foreach ($d['avisos'] as $a)
-                    <tr><td class="p13" style="width: 230px; height: 37px; font-weight: 600">{{ $a['nome'] }}</td><td class="p13 sub">{{ $a['texto'] }}</td></tr>
+                    <tr><td class="p13" style="width: 306px; height: 37px; padding-right: 16px; font-weight: 600">{{ $a['nome'] }}</td><td class="p13 sub">{{ $a['texto'] }}</td></tr>
                 @endforeach
             </table>
             @break
 
-        @case('decisao')
-            <h2 style="position: absolute; left: 18px; top: 12px; width: 640px">Sua Decisão{{ $d['decisao']['valor'] ? ', Registrada'.($d['decisao']['em'] ? ' em '.$d['decisao']['em'] : '') : '' }}</h2>
-            @foreach (['aceitar' => 'Aceitar', 'ressalva' => 'Com Ressalva', 'nao_aceitar' => 'Não Aceitar'] as $valor => $rotulo)
-                @php $marcada = $d['decisao']['valor'] === $valor; @endphp
-                <div style="position: absolute; left: {{ 18 + 218 * $loop->index }}px; top: 42px; width: 208px; height: 42px; border: 1px solid {{ $marcada ? '#1a4fd0' : '#7e8b9d' }}; border-radius: 12px; background-color: {{ $marcada ? '#e8effd' : '#edf1f6' }}">
-                    <div style="position: absolute; left: 14px; top: 11px; width: 16px; height: 16px; border: 2px solid {{ $marcada ? '#1a4fd0' : '#0e1a2b' }}; border-radius: 5px; background-color: {{ $marcada ? '#1a4fd0' : '#ffffff' }}">@if ($marcada)<img src="{{ DesenhoConhecer::sinal('ok', '#ffffff') }}" alt="" width="14" height="14" style="margin: 1px">@endif</div>
-                    <div style="position: absolute; left: 44px; top: 10px; width: 150px; line-height: 21px; font-weight: 700">{{ $rotulo }}</div>
-                </div>
-            @endforeach
-            <div class="p13 sub" style="position: absolute; left: 18px; top: 128px; width: 470px; border-top: 1px solid #0e1a2b; padding-top: 3px">Responsável</div>
-            <div class="p13 sub" style="position: absolute; left: 514px; top: 128px; width: 150px; border-top: 1px solid #0e1a2b; padding-top: 3px">Data</div>
-            @break
         @endswitch
         </div>
     @endforeach
@@ -311,7 +304,7 @@
     @if ($outros)
         <h2 style="height: 30px">O Que Foi Encontrado</h2>
         @foreach ($outros as $a)
-            <div class="cartao">
+            <div class="cartao" data-parte="achado:{{ $a['chave'] }}">
                 <table><tr>
                     <td><h3>{{ $a['titulo'] }}</h3><div class="p13 sub">{{ $corta($a['detalhe']) }}</div></td>
                     <td style="width: 170px; text-align: right">{!! $etiqueta($a['tom'] === 'restricao' ? 'parar' : 'conferir', $a['tom'] === 'restricao' ? 'Consta' : 'Conferir') !!}</td>
@@ -345,7 +338,7 @@
         <h2 style="height: 30px; margin-top: {{ $outros || $registrosCredito ? 18 : 0 }}px">{{ $totalProcessos === 1 ? 'O Processo' : 'Os Processos' }}</h2>
         @if ($totalProcessos > count($processos))<p class="sub" style="margin: 0 0 10px">Mostramos {{ count($processos) }} de {{ number_format($totalProcessos, 0, ',', '.') }} processos lidos, primeiro os que são contra {{ str_contains($titulo, 'Empresa') ? 'a empresa' : 'a pessoa' }}. Ficaram de fora {{ number_format($totalProcessos - count($processos), 0, ',', '.') }}.</p>@endif
         @foreach ($processos as $p)
-            <div class="cartao">
+            <div class="cartao" data-parte="achado:{{ $p['chave'] }}">
                 <table><tr>
                     <td><h3>{{ $p['mapa']['Classe'] !== AchadosConhecer::VAZIO ? $corta($p['mapa']['Classe']) : 'Processo' }}</h3><div class="mono sub p13">{{ $p['mapa']['Número'] !== AchadosConhecer::VAZIO ? $p['mapa']['Número'] : 'Número Não Informado' }}</div></td>
                     <td style="width: 210px; text-align: right">{!! $etiqueta($p['lado'] === 'autora' ? 'ok' : ($p['lado'] === null ? 'sem' : 'conferir'), $p['titulo']) !!}</td>
@@ -374,7 +367,7 @@
             </tr>
         @endforeach
         @foreach ($cadeia['empresas'] ?? [] as $e)
-            <tr><td style="font-weight: 600">{{ TextoComprovante::nome($e['nome']) }}</td><td class="mono">{{ $e['cnpj'] }}</td><td>Empresa Sócia</td><td>Sem Data</td><td>{{ TextoComprovante::nome((string) ($e['situacao'] ?? '')) ?: 'Não Informado' }}</td></tr>
+            <tr><td style="font-weight: 600">{{ TextoComprovante::nome($e['nome']) }}</td><td class="mono">{{ $e['cnpj'] }}</td><td>Empresa Sócia{{ filled($e['situacao'] ?? null) ? ', '.TextoComprovante::nome((string) $e['situacao']) : '' }}</td><td>Sem Data</td><td>{{ $vias[$e['nome']] }}</td></tr>
         @endforeach
         @foreach ($empresas as $e)
             <tr><td style="font-weight: 600">{{ TextoComprovante::nome($e['nome']) }}</td><td class="mono">{{ $e['cnpj'] ?: 'Não Informado' }}</td><td>{{ $e['qualificacao'] ?? 'Sócio' }}</td><td>{{ $e['entrada'] ?? 'Sem Data' }}</td>
@@ -384,40 +377,45 @@
     @break
 
 @case('registro')
-    @php $y = 58; @endphp
-    @if ($primeira)
-        @php
-            [$fundo, $letra] = ['ok' => ['#e8effd', '#1a4fd0'], 'conferir' => ['#fff0c2', '#7a4b00'], 'sem' => ['#e6ebf1', '#45536a'], 'parar' => ['#fde4e1', '#a5281d']][$registro['visual']];
-        @endphp
-        <div class="bloco" style="top: 58px; height: 104px; border-radius: 16px; background-color: {{ $fundo }}">
-            <div class="logo" style="position: absolute; left: 20px; top: 24px; width: 54px; height: 54px; border-radius: 12px"><img src="{{ DesenhoConhecer::logo($registro['logo']) }}" alt="" style="max-width: 42px; max-height: 38px; margin-top: 8px"></div>
-            <div style="position: absolute; left: 94px; top: 14px; width: 570px">
-                <div class="p13 sub" style="font-weight: 600">Registro da Busca, {{ $registro['nome'] }}</div>
-                <div style="font-size: 28px; line-height: 34px; font-weight: 700; color: {{ $letra }}">{{ $registro['resultado'] }}</div>
-                <div class="p13">{{ $registro['em'] ? 'Consultado em '.$registro['em'] : 'Data da Consulta Não Informada' }}</div>
-            </div>
-        </div>
-        <div class="bloco" style="top: 176px; height: 40px">Esta fonte publica uma lista, não uma certidão. Este é o registro da nossa busca no arquivo oficial.</div>
-        <div class="bloco" style="top: 224px; height: 146px">
-            <h2 style="height: 30px">De Onde Veio</h2>
-            <table class="linhado">
-                @foreach (['Quem Publica' => $registro['publica'], 'Arquivo Oficial' => $registro['arquivos'], 'Versão da Lista' => $registro['versao'], 'Endereço Oficial' => $registro['site']] as $rotulo => $valor)
-                    <tr><td class="p13 sub" style="width: 150px; height: 26px">{{ $rotulo }}</td><td class="p13" style="font-weight: 600">@if ($rotulo === 'Endereço Oficial')<a href="{{ $valor }}" class="p12" style="font-weight: 400">{{ $valor }}</a>@else{{ $valor }}@endif</td></tr>
-                @endforeach
-            </table>
-        </div>
-        @php $y = 388; @endphp
-    @endif
-    <div class="bloco" style="top: {{ $y }}px; height: {{ 32 + 42 * count($nomes) }}px">
-        <h2 style="height: 30px">Nomes Procurados{{ $primeira ? '' : ' em '.$registro['nome'].', Continuação' }}</h2>
-        <table class="linhado">
-            @foreach ($nomes as $n)
+    <h2 style="height: 28px">Registro da Busca</h2>
+    <div style="margin-bottom: 14px">Estas fontes publicam uma lista, não uma certidão. Este é o registro da nossa busca no arquivo oficial de cada uma.</div>
+    {{-- São no máximo sete listas: a tabela inteira cabe nesta primeira página, que é a que o índice aponta. --}}
+    <table class="registro">
+        <tr><th style="width: 38px"></th><th style="width: 178px">Lista e Quem Publica</th><th style="width: 104px">Arquivo Oficial</th><th style="width: 72px">Versão</th><th style="width: 114px">Consulta</th><th style="text-align: right">Resultado</th></tr>
+        @foreach ($registros as $chave => $l)
+            <tr>
+                <td rowspan="2" style="vertical-align: middle"><div class="logo"><img src="{{ DesenhoConhecer::logo($chave) }}" alt=""></div></td>
+                <td><b>{{ $l['nome'] }}</b><div class="p12 sub">{{ $l['publica'] }}</div></td>
+                <td class="p12">{{ $l['arquivos'] }}</td>
+                <td>{{ $l['versao'] }}</td>
+                <td class="p12">{{ $l['em'] }}@if ($l['emSocios'])<br>Sócios {{ $l['emSocios'] }}@endif</td>
+                <td style="text-align: right">@if (DesenhoConhecer::largura($l['resultado'], 13.33, 'SemiBold') > 125)<div class="et-{{ $l['visual'] }}" style="margin-left: 14px; padding: 2px 8px; border-radius: 7px; font-size: 12px; line-height: 14px; font-weight: 600; text-align: center">{{ $l['resultado'] }}</div>@else{!! $etiqueta($l['visual'], $l['resultado']) !!}@endif</td>
+            </tr>
+            <tr><td colspan="5" class="p12" style="border: 0; padding-top: 0"><a href="{{ $l['site'] }}">{{ $l['site'] }}</a></td></tr>
+        @endforeach
+    </table>
+
+    {{-- Poucos nomes ficam juntos; muitos começam em página nova, para o cabeçalho não ficar sozinho no pé desta. --}}
+    <div style="{{ count($nomes) > 6 ? 'page-break-before: always' : 'page-break-inside: avoid; margin-top: 20px' }}">
+    <h2 style="height: 26px">Nomes Procurados</h2>
+    <div class="p12 sub" style="margin-bottom: 6px"><img src="{{ DesenhoConhecer::sinal('ok', $cor['ok']) }}" alt="" width="12" height="12" style="vertical-align: -1px"> Não Está na Lista&nbsp;&nbsp;&nbsp; Traço: Fora da Nossa Busca Nesta Lista</div>
+    <table class="relacao quem">
+        <thead><tr><th>Nome</th>@foreach ($registros as $l)<th style="width: 54px; text-align: center">{{ $l['coluna'] }}</th>@endforeach</tr></thead>
+        @foreach ($nomes as $i => $n)
+            @if (array_filter($registros, fn (array $l) => isset($l['nomes'][$i])))
                 <tr>
-                    <td style="height: 41px"><div style="font-size: {{ $n['px'] }}px; line-height: {{ $n['px'] === 12 ? 13 : 16 }}px; font-weight: 600">{{ $n['nome'] }}</div>@if ($n['documento'])<div class="mono sub p12">{{ $n['documento'] }}</div>@endif</td>
-                    <td style="width: 230px; text-align: right">{!! $etiqueta($n['tom'], $n['rotulo']) !!}</td>
+                    <td><div style="font-weight: 600">{{ $n['nome'] }}</div>@if ($n['documento'])<div class="mono sub">{{ $n['documento'] }}</div>@endif</td>
+                    @foreach ($registros as $l)
+                        <td class="p12" style="text-align: center; font-weight: 600">
+                            @if (! isset($l['nomes'][$i]))<div style="margin: 7px auto 0; width: 12px; height: 2px; background-color: #aab6c6"></div>
+                            @elseif ($l['nomes'][$i]['tom'] === 'ok')<img src="{{ DesenhoConhecer::sinal('ok', $cor['ok']) }}" alt="Não Está na Lista" width="16" height="16">
+                            @else<div class="et-{{ $l['nomes'][$i]['tom'] }}" style="border-radius: 6px; padding: 2px 1px">{{ $l['nomes'][$i]['rotulo'] }}</div>@endif
+                        </td>
+                    @endforeach
                 </tr>
-            @endforeach
-        </table>
+            @endif
+        @endforeach
+    </table>
     </div>
     @break
 @endswitch

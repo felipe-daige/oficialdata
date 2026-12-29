@@ -94,9 +94,9 @@ it('empresa limpa tem três páginas de leitura e depois os registros da busca',
     $paginas = cpdfPaginas(app(PdfConhecer::class)->gerar(crePedido()));
 
     expect($paginas[0])->toContain('Posso Aceitar Este Cliente?')->toContain('Nada Contra')->toContain('A Empresa Existe?')->toContain('Alfa Comercio LTDA')
-        ->toContain('CNPJ 00.000.000/0001-91')->toContain('O Que Já Está Certo')->not->toContain('Resolva Antes de Decidir')
+        ->toContain('CNPJ 00.000.000/0001-91')->toContain('O Que Já Está Certo')->not->toContain('Próximos Passos')
         ->and($paginas[1])->toContain(CadeiaSocietaria::AVISO)->toContain('Maria Souza')->toContain('***.982.247-**')
-        ->and($paginas[2])->toContain('Fontes Responderam')->toContain('Sua Decisão')->toContain('Não Aceitar')
+        ->and($paginas[2])->toContain('Fontes Responderam')->not->toContain('Decisão')->not->toContain('Responsável')
         ->and($paginas[3])->toContain('Registro da Busca');
     foreach ($paginas as $i => $texto) {
         expect($texto)->toContain('Página '.($i + 1).' de '.count($paginas));
@@ -106,7 +106,7 @@ it('empresa limpa tem três páginas de leitura e depois os registros da busca',
 it('com processo entra a página do detalhe', function () {
     $paginas = cpdfPaginas(app(PdfConhecer::class)->gerar(cpdfComProcessos(1)));
 
-    expect($paginas[0])->toContain('Resolva Antes de Decidir')->and($paginas[2])->toContain('Sim, 1 Vez')->toContain('Pág. 4')
+    expect($paginas[0])->toContain('Próximos Passos')->and($paginas[2])->toContain('Sim, 1 Vez')->toContain('Pág. 4')
         ->and($paginas[3])->toContain('0000001-11.2021.8.26.0100')->toContain('3ª Vara Cível')->toContain('BANCO X')
         ->and($paginas[4])->toContain('Registro da Busca');
 });
@@ -125,12 +125,13 @@ it('o índice aponta a página real de cada comprovante', function () {
     $indice = $paginas[2];
 
     foreach (['Débitos Trabalhistas' => 'cndt', 'Empresas Inidôneas (CEIS)' => 'ceis', 'Dívida Ativa da União' => 'pgfn_devedores', 'Trabalho Escravo' => 'sit_trabalho_escravo'] as $nome => $chave) {
-        expect(preg_match('/'.preg_quote($nome, '/').' Comprovante, Pág\. (\d+)/u', $indice, $m))->toBe(1, $nome)
+        expect(preg_match('/'.preg_quote($nome, '/').' Comprovante,?(?: Pág\.)? (\d+)/u', $indice, $m))->toBe(1, $nome)
             ->and($paginas[$m[1] - 1])->toContain('ORIGINAL '.$chave);
     }
-    expect(preg_match_all('/Registro, Pág\. (\d+)/u', $indice, $m))->toBe(6);
-    foreach ($m[1] as $n) {
-        expect($paginas[$n - 1])->toContain('Registro da Busca');
+    // As seis listas da nossa base apontam para a página em que a linha delas está.
+    expect(preg_match_all('/(Lista dos Estados Unidos|Nações Unidas|Offshore Leaks|União Europeia|Reino Unido|Cargos Públicos, Sócios) Registro, Pág\. (\d+)/u', $indice, $m))->toBe(6);
+    foreach ($m[2] as $i => $n) {
+        expect($paginas[$n - 1])->toContain('Registro da Busca')->toContain($m[1][$i]);
     }
     // Arquivo quebrado fica de fora sem derrubar o relatório, e a lista pública entra só com a primeira página.
     expect($indice)->toMatch('/Empresas Punidas \(CNEP\) Sem Comprovante/u')
@@ -145,20 +146,113 @@ it('fonte sem resposta aparece Sem Comprovante e com o motivo', function () {
         ->and($paginas[0])->toContain('Falta Resposta');
 });
 
-it('o registro da busca traz nomes, arquivo, versão, hora e endereço oficial', function () {
-    $texto = implode(' ', array_filter(cpdfPaginas(app(PdfConhecer::class)->gerar(crePedido())), fn (string $p) => str_contains($p, 'Registro da Busca') && str_contains($p, 'União Europeia')
-        && str_contains($p, 'Nomes Procurados')));
+it('o registro da busca traz listas, nomes, arquivo, versão, hora e endereço oficial', function () {
+    $paginas = array_values(array_filter(cpdfPaginas(app(PdfConhecer::class)->gerar(crePedido())), fn (string $p) => str_contains($p, 'Registro da Busca')));
 
-    expect($texto)->toContain('ALFA COMERCIO LTDA')->toContain('MARIA SOUZA')->toContain('Não Está na Lista')->toContain('28/12/2026')
-        ->toContain('https://www.sanctionsmap.eu/')->toContain('29/12/2026')->toContain('Esta fonte publica uma lista, não uma certidão.');
+    expect($paginas)->toHaveCount(1)->and($paginas[0])->toContain('uma lista, não uma certidão')->toContain('ALFA COMERCIO LTDA')->toContain('MARIA SOUZA')->toContain('***.982.247-**')
+        ->toContain('União Europeia')->toContain('ue.xml')->toContain('28/12/2026')->toContain('11/2026')->toContain('29/12/2026')->toContain('https://www.sanctionsmap.eu/')->toContain('Nada Consta')
+        ->and(substr_count($paginas[0], 'MARIA SOUZA'))->toBe(1);
 });
 
-it('sócio procurado nos cargos públicos também tem registro, e quem não foi procurado não sai limpo', function () {
-    $texto = implode(' ', cpdfPaginas(app(PdfConhecer::class)->gerar(crePedido(comp: ['listas_socios' => ['achados' => [], 'sem_resposta' => ['uk'],
-        'nao_procurados' => [['nome' => 'MARIA SOUZA', 'lista' => 'pep', 'motivo' => 'sem_cpf']]]]))));
+/** O índice (fontes) e o registro dizem o mesmo de cada lista. */
+function cpdfIndiceIgualAoRegistro(array $dados): void
+{
+    $fontes = collect($dados['resultado']['fontes'])->keyBy('chave');
+    expect($dados['registros'])->not->toBeEmpty();
+    foreach ($dados['registros'] as $chave => $registro) {
+        expect([$fontes[$chave]['rotulo'], $fontes[$chave]['visual']])->toBe([$registro['resultado'], $registro['visual']], $chave);
+    }
+}
 
-    expect($texto)->toMatch('/Cargos Públicos.*Nomes Procurados MARIA SOUZA[^A-Z]*Não Procurado/u')
-        ->toMatch('/Reino Unido.*MARIA SOUZA[^A-Z]*Sem Resposta/u');
+it('no índice, a lista diz o pior entre o alvo e os sócios, igual ao registro', function () {
+    $pedido = crePedido(comp: ['listas_socios' => ['sem_resposta' => ['ofac'], 'nao_procurados' => [['nome' => 'MARIA SOUZA', 'lista' => 'pep', 'motivo' => 'sem_cpf']],
+        'achados' => [['nome' => 'MARIA SOUZA', 'lista' => 'uk', 'score' => 90, 'versao' => '2026-12-28', 'dados' => ['nome_principal' => 'M. SOUZA']]]]]);
+    $dados = app(PdfConhecer::class)->dados($pedido);
+    cpdfIndiceIgualAoRegistro($dados);
+    $fontes = collect($dados['resultado']['fontes'])->keyBy('chave');
+
+    expect($fontes['uk_sancoes'])->toMatchArray(['rotulo' => 'Nome Parecido', 'visual' => 'conferir'])
+        ->and($fontes['ofac_sancoes'])->toMatchArray(['rotulo' => 'Sem Resposta', 'visual' => 'sem', 'motivo' => 'A lista não respondeu sobre os sócios.'])
+        ->and($fontes['ue_sancoes'])->toMatchArray(['rotulo' => 'Nada Consta', 'visual' => 'ok'])
+        // Ninguém foi procurado nos cargos: sem registro, que afirmaria uma busca que não houve.
+        ->and($fontes['pep_cgu'])->toMatchArray(['rotulo' => 'Não Procurado', 'visual' => 'sem'])->and($dados['registros'])->not->toHaveKey('pep_cgu')
+        // As contas são das linhas mostradas.
+        ->and($dados['resultado']['totais'])->toBe(['responderam' => $fontes->where('visual', '!=', 'sem')->count(), 'total' => $fontes->count()]);
+
+    $paginas = cpdfPaginas(app(PdfConhecer::class)->gerar($pedido));
+    expect($paginas[2])->toMatch('/Cargos Públicos, Sócios Sem Comprovante/u')->toContain('O Que Faltou e Por Quê')
+        ->toMatch('/Faltou.*Lista dos Estados Unidos A lista não respondeu sobre os sócios\./u');
+});
+
+it('o quadro da página 2 mostra o alvo pelo que é dele, não pelo sócio', function () {
+    $pedido = crePedido(comp: ['listas_socios' => ['sem_resposta' => [], 'nao_procurados' => [],
+        'achados' => [['nome' => 'MARIA SOUZA', 'lista' => 'uk', 'score' => 90, 'versao' => null, 'dados' => []]]]]);
+    $dados = app(PdfConhecer::class)->dados($pedido);
+    $quadro = (new ReflectionMethod(PdfConhecer::class, 'quadro'))->invoke(app(PdfConhecer::class), $dados, 8);
+
+    expect(array_column($quadro['linhas'], 'celulas'))->sequence(fn ($c) => $c->{'R. Unido'}->toBe('ok'), fn ($c) => $c->{'R. Unido'}->toBe('conferir'));
+});
+
+it('lista consultada na revenda não vira registro da nossa busca sobre o alvo', function () {
+    config(['consultas.ofac_sancoes_provider' => 'infosimples', 'consultas.icij_offshore_leaks_provider' => 'infosimples']);
+    $pedido = crePedido();
+    cpdfComprovante($pedido, 'ofac_sancoes');
+    $dados = app(PdfConhecer::class)->dados($pedido);
+
+    // OFAC: só a sócia, sempre procurada na nossa base. Offshore não procura sócio.
+    expect(array_keys($dados['registros']['ofac_sancoes']['nomes']))->toBe([1])->and($dados['registros'])->not->toHaveKey('icij_offshore_leaks');
+
+    $paginas = cpdfPaginas(app(PdfConhecer::class)->gerar($pedido));
+    expect(preg_match('/Lista dos Estados Unidos Comprovante (\d+), Registro (\d+)/u', $paginas[2], $m))->toBe(1)
+        ->and($paginas[$m[1] - 1])->toContain('ORIGINAL ofac_sancoes')->and($paginas[$m[2] - 1])->toContain('Registro da Busca')
+        ->and($paginas[2])->toMatch('/Offshore Leaks Sem Comprovante/u');
+});
+
+it('sócio com nome a conferir nunca é cortado do quadro', function () {
+    $pedido = crePedido();
+    $cadeia = $pedido->composicao['cadeia'];
+    $cadeia['pessoas'] = array_map(fn (int $i) => ['nome' => "SOCIO {$i} EXEMPLO"] + $cadeia['pessoas'][0], range(1, 25));
+    $achados = array_map(fn (int $i) => ['nome' => "SOCIO {$i} EXEMPLO", 'lista' => 'uk', 'score' => 90, 'versao' => null, 'dados' => []], range(12, 25));
+    $pedido->update(['composicao' => ['cadeia' => $cadeia, 'listas_socios' => ['achados' => $achados, 'sem_resposta' => [], 'nao_procurados' => []]] + $pedido->composicao]);
+    $pdf = app(PdfConhecer::class)->gerar($pedido->fresh());
+    $paginas = cpdfPaginas($pdf);
+    cpdfRegua($pdf);
+
+    expect(preg_match('/Para Confirmar na Pág\. (\d+)/u', $paginas[1], $m))->toBe(1);
+    foreach (range(12, 25) as $i) {
+        expect($paginas[1].$paginas[$m[1] - 1])->toContain("Socio {$i} Exemplo");
+    }
+});
+
+it('a relação diz a situação da empresa sócia no papel e o caminho na coluna dele', function () {
+    $pedido = crePedido();
+    $cadeia = $pedido->composicao['cadeia'];
+    $cadeia['pessoas'][0] = ['caminho' => ['ALFA COMERCIO LTDA', 'BETA HOLDING LTDA', 'GAMA HOLDING LTDA'], 'nivel' => 3] + $cadeia['pessoas'][0];
+    $cadeia['empresas'] = [['cnpj' => '11222333000181', 'nome' => 'BETA HOLDING LTDA', 'nivel' => 1, 'situacao' => 'ATIVA'], ['cnpj' => '22333444000181', 'nome' => 'GAMA HOLDING LTDA', 'nivel' => 2, 'situacao' => 'BAIXADA']];
+    $pedido->update(['composicao' => ['cadeia' => $cadeia] + $pedido->composicao]);
+    $texto = implode(' ', cpdfPaginas(app(PdfConhecer::class)->gerar($pedido->fresh())));
+
+    expect($texto)->toMatch('/Empresa Sócia, Ativa Sem Data Direto/u')->toMatch('/Empresa Sócia, Baixada Sem Data Beta Holding LTDA/u');
+});
+
+it('o gráfico diz quantos processos ficam fora dos anos mostrados', function () {
+    // De 2020 a 2026, sete por volta: 2020 e 2021 ficam fora dos cinco anos.
+    expect(cpdfPaginas(app(PdfConhecer::class)->gerar(cpdfComProcessos(14)))[2])->toContain('Mais 4 de Outros Anos ou Sem Data');
+});
+
+it('comprovante que trava o programa de PDF fica de fora sem derrubar o relatório', function () {
+    $dir = sys_get_temp_dir().'/trava-'.bin2hex(random_bytes(4));
+    mkdir($dir);
+    file_put_contents($dir.'/pdfunite', "#!/bin/sh\nexec sleep 20\n");
+    chmod($dir.'/pdfunite', 0755);
+    $path = getenv('PATH');
+    putenv("PATH={$dir}:{$path}");
+    try {
+        expect(AnexosPdf::aceito('/tmp/qualquer.pdf', $dir, null, 1))->toBeNull();
+    } finally {
+        putenv("PATH={$path}");
+        Illuminate\Support\Facades\File::deleteDirectory($dir);
+    }
 });
 
 it('nenhum texto nosso usa travessão, ponto no meio, nem acusa', function (string $tipo) {
@@ -194,9 +288,9 @@ it('o pedido pronto guarda o veredito da regra e não chama a leitura por IA', f
     $pedido->refresh();
 
     expect($pedido->status)->toBe('pronto')->and($pedido->semaforo)->toBe('amarelo')
-        ->and($pedido->achados)->toMatchArray(['resposta' => 'conferir', 'rotulo' => 'Confira Antes'])->and($pedido->achados['motivos'])->not->toBeEmpty()
+        ->and($pedido->achados)->toMatchArray(['resposta' => 'conferir', 'rotulo' => 'Pontos de Atenção'])->and($pedido->achados['motivos'])->not->toBeEmpty()
         ->and($pedido->paginas)->toBe(AnexosPdf::contar(Storage::disk('local')->get($pedido->arquivo_path)))
-        ->and(cpdfPaginas(Storage::disk('local')->get($pedido->arquivo_path))[0])->toContain('Confira Antes');
+        ->and(cpdfPaginas(Storage::disk('local')->get($pedido->arquivo_path))[0])->toContain('Pontos de Atenção');
 });
 
 it('o crédito que não veio só diz que voltou quando voltou', function (bool $isento) {
@@ -221,14 +315,27 @@ it('crédito entregue aparece com score, faixa e registros', function () {
         ['opcoes' => ['modelo' => 'conhecer', 'relacao' => 'cliente', 'credito' => true], 'principal' => ['SP' => [...CRE_FONTES['PJ'], 'credito_score_pj']]]);
     $texto = implode(' ', cpdfPaginas(app(PdfConhecer::class)->gerar($pedido)));
 
-    expect($texto)->toContain('Score de Crédito')->toContain('512')->toContain('LOJA EXEMPLO')->toContain('R$ 100,00')->not->toContain('Não Foi Entregue');
+    // Com dívida registrada, a fonte não pode ter o sinal de limpa.
+    expect(collect(app(PdfConhecer::class)->dados($pedido)['resultado']['fontes'])->firstWhere('chave', 'credito_score_pj'))->toMatchArray(['rotulo' => 'Consta', 'visual' => 'conferir'])
+        ->and($texto)->toContain('Score de Crédito')->toContain('512')->toContain('LOJA EXEMPLO')->toContain('R$ 100,00')->not->toContain('Não Foi Entregue');
 });
 
-it('a decisão gravada sai marcada', function () {
-    $pedido = crePedido(comp: ['decisao' => ['valor' => 'ressalva', 'tarefas' => [], 'em' => '2026-12-29T15:00:00+00:00']]);
+it('os próximos passos apontam a página real de cada achado, mesmo com o detalhe em várias páginas', function () {
+    $pedido = cpdfComProcessos(3);
+    $debitos = array_map(fn (int $i) => ['inscricao' => "INSC-{$i}", 'valor_divida' => "R$ {$i}.000,00", 'data_inscricao' => '01/02/2024'], range(1, 9));
+    $pedido->update(['composicao' => ['listas_socios' => ['sem_resposta' => [], 'nao_procurados' => [], 'achados' => [
+        ['nome' => 'MARIA SOUZA', 'lista' => 'uk', 'score' => 90, 'versao' => null, 'dados' => ['data_nascimento' => '01/02/1960']]]]] + $pedido->composicao]);
+    $resultado = App\Models\ConsultaResultado::sole();
+    $resultado->update(['resultado_dados' => ['pgfn_devedores' => ['status' => 'Positiva', 'nada_consta' => false, 'registros' => [['descricao' => 'Tributária', 'debitos' => $debitos]]]] + $resultado->resultado_dados]);
+    $paginas = cpdfPaginas(app(PdfConhecer::class)->gerar($pedido->fresh()));
 
-    expect(app(PdfConhecer::class)->dados($pedido)['resultado']['decisao']['valor'])->toBe('ressalva')
-        ->and(cpdfPaginas(app(PdfConhecer::class)->gerar($pedido))[2])->toContain('Sua Decisão, Registrada em 29/12/2026');
+    expect(preg_match('/3 processos em TJSP, 1º Grau, com detalhes (?:na|nas) Págs?\. (\d+)(?: e (\d+))?\./u', $paginas[0], $m))->toBe(1);
+    $ondeEstao = array_keys(array_filter($paginas, fn (string $p, int $i) => $i > 2 && str_contains($p, '.8.26.0100'), ARRAY_FILTER_USE_BOTH));
+    expect(array_map(fn (int $i) => (string) ($i + 1), $ondeEstao))->toBe(array_slice($m, 1))
+        // O detalhe começa na página 4, com as dívidas; os processos vêm depois.
+        ->and((int) $m[1])->toBeGreaterThan(4)->and($paginas[2])->toContain("Detalhe na Pág. {$m[1]}")
+        ->and($paginas[0])->toMatch('/9 dívidas em Dívida Ativa da União, com detalhes (nas Págs\. 4 e 5|a partir da Pág\. 4)\. Se já foi paga/u')
+        ->toContain('1 nome parecido entre sócios e administradores, com detalhes na Pág. 2. Compare a data de nascimento com um documento da pessoa.');
 });
 
 it('pessoa mostra as empresas dela', function () {

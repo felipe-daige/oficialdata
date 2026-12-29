@@ -3,7 +3,7 @@
 use App\Services\Relatorios\Conhecer\RespostaConhecer;
 use App\Services\Relatorios\LeitorResultados as L;
 
-/* A resposta do Conhecer sai de regra: Melhor Parar, Confira Antes, Falta Resposta ou Nada Contra. */
+/* A resposta do Conhecer sai de regra: Restrição Encontrada, Pontos de Atenção, Falta Resposta ou Nada Contra. */
 
 if (! function_exists('rcItem')) {
     function rcItem(string $chave, string $grupo, string $situacao = L::NEGATIVA, bool $confirmado = false): array
@@ -37,7 +37,7 @@ it('todas responderam sem achado dá Nada Contra, sem motivos', function () {
 it('para com fato confirmado no próprio documento ou no cadastro', function (array $itens, array $contexto) {
     $r = rcAvaliar($itens, $contexto);
 
-    expect([$r['codigo'], $r['rotulo'], $r['semaforo']])->toBe(['parar', 'Melhor Parar', 'vermelho'])
+    expect([$r['codigo'], $r['rotulo'], $r['semaforo']])->toBe(['parar', 'Restrição Encontrada', 'vermelho'])
         ->and($r['motivos'][0]['tom'])->toBe('restricao');
 })->with([
     'sanção confirmada' => [[rcItem('ceis', 'sancao', L::POSITIVA, true)], []],
@@ -55,7 +55,7 @@ it('não lê falida dentro de outra palavra', function () {
 it('manda conferir qualquer outro achado', function (array $itens, array $contexto) {
     $r = rcAvaliar($itens, $contexto);
 
-    expect([$r['codigo'], $r['rotulo'], $r['semaforo']])->toBe(['conferir', 'Confira Antes', 'amarelo'])
+    expect([$r['codigo'], $r['rotulo'], $r['semaforo']])->toBe(['conferir', 'Pontos de Atenção', 'amarelo'])
         ->and(array_unique(array_column($r['motivos'], 'tom')))->toBe(['alerta']);
 })->with([
     'processo' => [[rcItem('processos_tjmg', 'processos', L::POSITIVA)], []],

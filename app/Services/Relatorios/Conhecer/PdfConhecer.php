@@ -12,6 +12,7 @@ use App\Support\Pdf\TextoComprovante;
 use App\Support\PdfReport;
 use App\Support\Reports\AnexosPdf;
 use Illuminate\Support\Facades\File;
+use Symfony\Component\Process\Exception\ProcessTimedOutException;
 
 /**
  * O PDF do Conhecer: três páginas de leitura, a do detalhe quando há o que detalhar e um comprovante por fonte
@@ -54,7 +55,7 @@ class PdfConhecer
     private const JA_CERTO = ['identidade' => 'Cadastro Regular', 'vinculos' => 'Vínculos Identificados', 'dividas' => 'Nenhuma Dívida Encontrada',
         'processos' => 'Nenhum Processo Encontrado', 'trabalhista' => 'Nenhuma Dívida Trabalhista', 'integridade' => 'Nenhuma Sanção Encontrada'];
 
-    public function __construct(private ResultadoConhecer $resultado, private LeitorResultados $leitor) {}
+    public function __construct(private ResultadoConhecer $resultado, private LeitorResultados $leitor, private AchadosConhecer $achados) {}
 
     public function gerar(RelatorioPedido $pedido): string
     {
@@ -65,7 +66,11 @@ class PdfConhecer
             // Um comprovante que não abre não pode derrubar o relatório: ele sai do índice e a fonte fica Sem Comprovante.
             $dados['anexos'] = array_filter(array_map(function (array $a) use ($dir) {
                 $caminho = AnexosPdf::aceito($a['caminho'], $dir, $a['limite']);
-                $paginas = $caminho !== null ? AnexosPdf::paginas($caminho) : null;
+                try {
+                    $paginas = $caminho !== null ? AnexosPdf::paginas($caminho) : null;
+                } catch (ProcessTimedOutException) {
+                    $paginas = null;
+                }
 
                 return $paginas ? ['caminho' => $caminho, 'paginas' => $paginas] + $a : null;
             }, $dados['anexos']));
@@ -101,12 +106,11 @@ class PdfConhecer
             }
         }
         $nomes = $this->nomesNasListas($pedido, $resultado);
-        $resultado['fontes'] = array_map(fn (array $f) => $f + ['visual' => $this->visual($f)], $resultado['fontes']);
-        if (($extra = $this->cargosDosSocios($pedido, $nomes)) !== null) {
-            $resultado['fontes'][] = $extra;
-        }
+        $resultado['fontes'] = array_map(fn (array $f) => $this->comOsSocios($f, $nomes), $resultado['fontes']);
+        // As contas são das linhas que o índice mostra, já com a resposta sobre os sócios.
+        $resultado['totais'] = ['responderam' => count(array_filter($resultado['fontes'], fn (array $f) => $f['visual'] !== 'sem')), 'total' => count($resultado['fontes'])];
 
-        return ['resultado' => $resultado, 'registros' => $this->registros($pedido, $resultado, $anexos, $nomes), 'anexos' => $anexos, 'nomes' => $nomes, 'lotes' => $lotes];
+        return ['resultado' => $resultado, 'registros' => $this->registros($pedido, $resultado, $nomes), 'anexos' => $anexos, 'nomes' => $nomes, 'lotes' => $lotes];
     }
 
     // ── Listas ──────────────────────────────────────────────────────────────────────────────────
@@ -127,6 +131,34 @@ class PdfConhecer
         };
     }
 
+    /** @return array<string, string> lista => fonte */
+    private static function listas(): array
+    {
+        return AchadosConhecer::LISTAS + ['mte_escravo' => 'sit_trabalho_escravo'];
+    }
+
+    /** A lista fala do alvo e dos sócios: no índice vale o pior dos dois, como no registro. `proprio` é só o alvo. */
+    private function comOsSocios(array $f, array $nomes): array
+    {
+        $f += ['visual' => $this->visual($f)];
+        $f['proprio'] = $f['visual'];
+        $respostas = array_values(array_filter(array_map(fn (array $n) => $n['listas'][array_search($f['chave'], self::listas(), true)] ?? null, $nomes)));
+        if ($respostas !== []) {
+            $pior = $this->pior($respostas);
+            if ($pior['tom'] === 'sem' && $this->respondeu($f)) {
+                $f['motivo'] ??= $pior['rotulo'] === 'Não Procurado' ? 'Faltam dados de algum sócio para procurar nesta lista.' : 'A lista não respondeu sobre os sócios.';
+            }
+            [$f['visual'], $f['rotulo']] = [$pior['tom'], self::resultadoDaLista($pior)];
+        }
+
+        return $f;
+    }
+
+    private static function resultadoDaLista(array $pior): string
+    {
+        return $pior['tom'] === 'ok' ? 'Nada Consta' : $pior['rotulo'];
+    }
+
     /**
      * Cada nome procurado e o que cada lista disse dele. O alvo primeiro; depois, na empresa, sócios,
      * administradores e as empresas do caminho. Lista que não vale para o nome não entra.
@@ -137,8 +169,9 @@ class PdfConhecer
     {
         $fontes = array_column($r['fontes'], null, 'chave');
         $listas = [];
-        foreach (AchadosConhecer::LISTAS + ['mte_escravo' => 'sit_trabalho_escravo'] as $lista => $chave) {
-            if (isset($fontes[$chave])) {
+        foreach (self::listas() as $lista => $chave) {
+            // Empresa não entra na lista de cargos públicos: a linha dela no resultado é dos sócios.
+            if (isset($fontes[$chave]) && ($lista !== 'pep' || $pedido->tipo_pessoa === 'PF')) {
                 $f = $fontes[$chave];
                 $listas[$lista] = ['tom' => $this->visual($f), 'rotulo' => $f['rotulo'] === 'Nada Consta' ? 'Não Está na Lista' : $f['rotulo']];
             }
@@ -184,20 +217,6 @@ class PdfConhecer
         return $nomes;
     }
 
-    /** Na empresa, a lista de cargos públicos só vale para os sócios: sem linha própria no resultado, ganha uma no índice. */
-    private function cargosDosSocios(RelatorioPedido $pedido, array $nomes): ?array
-    {
-        $respostas = array_values(array_filter(array_map(fn (array $n) => $n['alvo'] ? null : ($n['listas']['pep'] ?? null), $nomes)));
-        if ($pedido->tipo_pessoa !== 'PJ' || $respostas === []) {
-            return null;
-        }
-        $pior = $this->pior($respostas);
-
-        return ['chave' => 'pep_cgu', 'nome' => 'Cargos Públicos, Sócios', 'parte' => 'integridade', 'rotulo' => $pior['tom'] === 'ok' ? 'Nada Consta' : $pior['rotulo'], 'visual' => $pior['tom'],
-            'situacao' => $pior['tom'] === 'sem' ? LeitorResultados::INDETERMINADA : ($pior['tom'] === 'ok' ? LeitorResultados::NEGATIVA : LeitorResultados::POSITIVA),
-            'versao' => data_get($pedido->composicao, 'listas_versoes.pep'), 'site' => config('listas_publicas.sites.pep'), 'em' => null, 'motivo' => null];
-    }
-
     /** @param  non-empty-list<array{tom: string, rotulo: string}>  $respostas */
     private function pior(array $respostas): array
     {
@@ -207,34 +226,38 @@ class PdfConhecer
         return $respostas[0];
     }
 
-    /** O registro da busca: vale de comprovante para a lista sem arquivo e para os sócios procurados nela. */
-    private function registros(RelatorioPedido $pedido, array $r, array $anexos, array $nomes): array
+    /**
+     * O registro da nossa busca, por lista. O alvo só entra na que fomos nós que procuramos: na revenda a busca é de
+     * outro. Os sócios são sempre procurados na nossa base. Lista em que ninguém foi procurado não tem registro.
+     */
+    private function registros(RelatorioPedido $pedido, array $r, array $nomes): array
     {
         $registros = [];
         foreach ($r['fontes'] as $f) {
-            $lista = $f['chave'] === 'sit_trabalho_escravo' ? 'mte_escravo' : array_search($f['chave'], AchadosConhecer::LISTAS, true);
+            $lista = array_search($f['chave'], self::listas(), true);
             if ($lista === false) {
                 continue;
             }
-            // Com o documento do órgão no fim do PDF, o registro só precisa dos sócios.
-            $procurados = array_values(array_filter($nomes, fn (array $n) => isset($n['listas'][$lista]) && ! ($n['alvo'] && isset($anexos[$f['chave']]))));
-            if (array_filter($procurados, fn (array $n) => ! in_array($n['listas'][$lista]['rotulo'], ['Sem Resposta', 'Não Consultado', 'Sem Conclusão'], true)) === []) {
+            $nossa = $this->achados->naBaseLocal($f['chave']);
+            $procurados = array_filter(array_map(fn (array $n) => ! $n['alvo'] || $nossa ? ($n['listas'][$lista] ?? null) : null, $nomes));
+            if (array_filter($procurados, fn (array $x) => ! in_array($x['rotulo'], ['Sem Resposta', 'Não Consultado', 'Sem Conclusão', 'Não Procurado'], true)) === []) {
                 continue;
             }
-            $em = $f['em'] ?? $r['cadeia']['montada_em'] ?? null;
-            $versao = $f['versao'] ?? data_get($pedido->composicao, "listas_versoes.{$lista}");
-            $pior = $this->pior(array_map(fn (array $n) => $n['listas'][$lista], $procurados));
+            $doAlvo = isset($procurados[0]) ? HoraBr::de($f['em'], 'd/m/Y \à\s H:i') : null;
+            $dosSocios = array_diff_key($procurados, [0 => 0]) !== [] ? HoraBr::de($r['cadeia']['montada_em'] ?? null, 'd/m/Y \à\s H:i') : null;
+            $pior = $this->pior(array_values($procurados));
             $registros[$f['chave']] = [
                 'nome' => $f['nome'],
-                'logo' => $f['chave'],
+                'coluna' => array_search([$f['chave']], array_map(fn (array $c) => $c[0], self::QUADRO), true),
                 'visual' => $pior['tom'],
-                'resultado' => $pior['tom'] === 'ok' ? 'Nada Consta' : $pior['rotulo'],
-                'em' => HoraBr::de($em, 'd/m/Y \à\s H:i'),
-                'versao' => $this->versao($versao),
+                'resultado' => self::resultadoDaLista($pior),
+                'em' => $doAlvo ?? $dosSocios ?? 'Não Informada',
+                'emSocios' => $doAlvo !== null && $dosSocios !== null && $dosSocios !== $doAlvo ? (substr($dosSocios, 0, 10) === substr($doAlvo, 0, 10) ? substr($dosSocios, 11) : 'em '.$dosSocios) : null,
+                'versao' => ($nossa ? $f['versao'] : null) ?? AchadosConhecer::versaoLegivel(data_get($pedido->composicao, "listas_versoes.{$lista}")) ?? 'Não Informada',
                 'publica' => $this->publica($lista),
                 'arquivos' => implode(', ', array_keys((array) config("listas_publicas.origens.{$lista}"))),
                 'site' => (string) config("listas_publicas.sites.{$lista}"),
-                'nomes' => array_map(fn (array $n) => ['nome' => $n['nome'], 'documento' => $n['alvo'] ? $r['alvo']['documento'] : $n['mascara']] + $n['listas'][$lista], $procurados),
+                'nomes' => $procurados,
             ];
         }
 
@@ -247,15 +270,10 @@ class PdfConhecer
             'mte_escravo' => 'Ministério do Trabalho e Emprego', 'pep' => 'Controladoria-Geral da União (CGU)', 'ue' => 'União Europeia', 'uk' => 'Governo do Reino Unido'][$lista];
     }
 
-    private function versao(?string $versao): string
-    {
-        return TextoComprovante::data($versao) ?? (preg_match('/^(\d{4})-(\d{2})$/', (string) $versao, $m) ? "{$m[2]}/{$m[1]}" : ($versao ?: 'Não Informada'));
-    }
-
-    /** Onde está a prova de cada fonte: `registro` é o nome da folha, `depois` as páginas de anexo antes dela. */
+    /** Onde está a prova de cada fonte: `registro` se ela está na tabela das buscas, `depois` as páginas de anexo antes dela. */
     private function provas(array $dados): array
     {
-        $provas = array_map(fn (string $chave) => ['registro' => 'registro:'.$chave], array_combine(array_keys($dados['registros']), array_keys($dados['registros'])));
+        $provas = array_map(fn () => ['registro' => true], $dados['registros']);
         $depois = 0;
         $vistos = [];
         foreach ($dados['anexos'] as $chave => $a) {
@@ -263,7 +281,7 @@ class PdfConhecer
                 $vistos[$a['caminho']] = $depois;
                 $depois += $a['paginas'];
             }
-            $provas[$chave] = ['depois' => $vistos[$a['caminho']]];
+            $provas[$chave]['depois'] = $vistos[$a['caminho']];
         }
 
         return $provas;
@@ -280,7 +298,7 @@ class PdfConhecer
         $outros = array_values(array_filter($r['achados'], fn (array $a) => ! array_key_exists('lado', $a) && ! in_array($a['chave'], ['cadeia', $confirmar['chave'] ?? null], true)));
         $temCredito = ($r['credito']['score']['registros'] ?? []) !== [];
 
-        $folhas = [['tipo' => 'capa', 'capa' => $this->capa($pedido, $r)]];
+        $folhas = [['tipo' => 'capa']];
 
         // Página 2: situação, quem manda, listas, nome a confirmar; crédito e linha do tempo se couberem.
         $y = self::INICIO;
@@ -312,7 +330,7 @@ class PdfConhecer
         }
         $folhas[] = ['tipo' => 'blocos', 'blocos' => $blocos];
 
-        // Página 3 em diante: processos, fontes e a decisão. O que não cabe desce para outra folha.
+        // Página 3 em diante: processos e fontes. O que não cabe desce para outra folha.
         $y = self::INICIO;
         $blocos = [];
         $virar = function () use (&$y, &$blocos, &$folhas) {
@@ -337,12 +355,7 @@ class PdfConhecer
             $por('fontes', 34 + self::LINHA_FONTE * (int) ceil(count($parte) / 2), ['titulo' => $titulo, 'fontes' => $parte]);
             $titulo = 'Fontes, Continuação';
         }
-        if ($y + 154 > self::FIM) {
-            $virar();
-        }
-        $por('decisao', 154, ['decisao' => $this->decisao($r['decisao'])]);
-        $avisos = array_values(array_filter(array_map(fn (array $f) => filled($f['motivo'] ?? null)
-            ? ['nome' => $f['nome'], 'texto' => DesenhoConhecer::cabe($f['motivo'], 440, 13.33, linhas: 2)] : null, $r['fontes'])));
+        $avisos = $this->avisos($r['fontes']);
         if (($devolvido = self::devolvido($pedido)) !== null) {
             $avisos[] = ['nome' => 'Valor Devolvido', 'texto' => "{$devolvido} voltou para o seu saldo pelo que não foi entregue."];
         }
@@ -360,6 +373,11 @@ class PdfConhecer
             $titulo = 'O Que Faltou, Continuação';
         }
         $virar();
+        // Nome a conferir que não coube no quadro ganha folha própria; os outros estão nos registros.
+        foreach (array_chunk($quadro['resto'], 20) as $i => $linhasDoQuadro) {
+            $folhas[] = ['tipo' => 'blocos', 'blocos' => [['tipo' => 'quadro', 'topo' => self::INICIO, 'altura' => 122 + 40 * count($linhasDoQuadro),
+                'd' => ['titulo' => 'Nomes Para Confirmar, Continuação', 'linhas' => $linhasDoQuadro, 'fora' => 0, 'resto' => []] + $quadro]]] + ($i === 0 ? ['parte' => 'quadro'] : []);
+        }
 
         if ($processos !== [] || $outros !== [] || $temCredito) {
             $folhas[] = ['tipo' => 'detalhe', 'fluxo' => true, 'parte' => 'detalhe',
@@ -368,26 +386,123 @@ class PdfConhecer
                 'registrosCredito' => array_slice($r['credito']['score']['registros'] ?? [], 0, 20), 'totalCredito' => count($r['credito']['score']['registros'] ?? [])];
         }
         if ($cadeia['cortou']) {
-            $folhas[] = ['tipo' => 'pessoas', 'fluxo' => true, 'parte' => 'pessoas', 'cadeia' => $r['cadeia'], 'empresas' => $r['empresas']];
+            $folhas[] = ['tipo' => 'pessoas', 'fluxo' => true, 'parte' => 'pessoas', 'cadeia' => $r['cadeia'], 'empresas' => $r['empresas'], 'vias' => $this->vias($r['cadeia'])];
         }
 
-        foreach ($dados['registros'] as $chave => $registro) {
-            // No registro o nome sai inteiro: o comprido desce para duas linhas menores.
-            $nomes = array_map(function (array $n) {
-                $px = DesenhoConhecer::linhas($n['nome'], 430, 13.33, 'SemiBold') === 1 ? 13.33 : 12;
-
-                return ['px' => $px, 'nome' => DesenhoConhecer::cabe($n['nome'], 430, $px, 'SemiBold', 2)] + $n;
-            }, $registro['nomes']);
-            // A primeira folha leva a faixa e a origem; as outras, só nomes.
-            foreach ([array_splice($nomes, 0, 14), ...array_chunk($nomes, 21)] as $i => $parte) {
-                $folhas[] = ['tipo' => 'registro', 'registro' => $registro, 'nomes' => $parte, 'primeira' => $i === 0] + ($i === 0 ? ['parte' => 'registro:'.$chave] : []);
-            }
+        if ($dados['registros'] !== []) {
+            $folhas[] = ['tipo' => 'registro', 'fluxo' => true, 'parte' => 'registro', 'registros' => $dados['registros'], 'nomes' => array_map(
+                fn (array $n) => ['documento' => $n['alvo'] ? $r['alvo']['documento'] : $n['mascara']] + $n, $dados['nomes'])];
         }
+
+        $folhas[0]['capa'] = $this->capa($pedido, $r, $this->ondeEsta($r, $folhas, $processos, $confirmar));
 
         return $folhas;
     }
 
-    private function capa(RelatorioPedido $pedido, array $r): array
+    /** Toda fonte sem resposta, com o motivo. As de mesmo motivo dividem a linha enquanto os nomes couberem. */
+    private function avisos(array $fontes): array
+    {
+        $avisos = $aberta = [];
+        foreach ($fontes as $f) {
+            $texto = $f['motivo'] ?? ($f['visual'] === 'sem' ? 'A fonte não respondeu no momento da consulta.' : null);
+            if (blank($texto)) {
+                continue;
+            }
+            $texto = DesenhoConhecer::cabe($texto, 350, 13.33, linhas: 2);
+            $i = $aberta[$texto] ?? null;
+            $juntos = $i !== null ? "{$avisos[$i]['nome']}; {$f['nome']}" : '';
+            if ($i !== null && DesenhoConhecer::linhas($juntos, 296, 13.33, 'SemiBold') <= 2) {
+                $avisos[$i]['nome'] = $juntos;
+
+                continue;
+            }
+            $avisos[] = ['nome' => $f['nome'], 'texto' => $texto];
+            $aberta[$texto] = array_key_last($avisos);
+        }
+
+        return $avisos;
+    }
+
+    /**
+     * Onde ler mais de cada passo: `partes` são nomes de `$paginaDe`, `paginas` são folhas fixas já conhecidas e
+     * `cortou` diz que nem tudo coube no detalhe.
+     *
+     * @return array<string, array{partes: list<string>, paginas: list<int>, cortou: bool}>
+     */
+    private function ondeEsta(array $r, array $folhas, array $processos, ?array $confirmar): array
+    {
+        $doBloco = [];
+        foreach ($folhas as $i => $folha) {
+            foreach ($folha['blocos'] ?? [] as $bloco) {
+                $doBloco[$bloco['tipo']] ??= $i + 1;
+            }
+        }
+        $detalhe = collect($folhas)->firstWhere('tipo', 'detalhe') ?? ['processos' => [], 'outros' => []];
+        $noDetalhe = array_flip([...array_column($detalhe['processos'], 'chave'), ...array_column($detalhe['outros'], 'chave')]);
+        // O mesmo processo em duas fontes tem um cartão só.
+        $numero = fn (array $a) => preg_replace('/\D/', '', array_column($a['campos'], 1, 0)['Número']) ?: $a['chave'];
+        $cartao = array_column(array_map(fn (array $p) => [$numero($p), $p['chave']], $processos), 1, 0);
+        $porChave = array_column($r['achados'], null, 'chave');
+
+        $onde = [];
+        foreach ($r['tarefas'] as $t) {
+            $partes = $paginas = [];
+            $cortou = false;
+            foreach ($t['achados'] as $chave) {
+                $chave = array_key_exists('lado', $porChave[$chave]) ? $cartao[$numero($porChave[$chave])] : $chave;
+                match (true) {
+                    $chave === 'cadeia' => $paginas[] = $doBloco['cadeia'],
+                    $chave === ($confirmar['chave'] ?? null) => $paginas[] = $doBloco['confirmar'],
+                    isset($noDetalhe[$chave]) => $partes[] = 'achado:'.$chave,
+                    default => $cortou = true,
+                };
+            }
+            if ($t['chave'] === 'credito') {
+                $paginas[] = $doBloco['credito'];
+            }
+            if ($t['chave'] === 'falta') {
+                $paginas[] = $doBloco['avisos'] ?? $doBloco['fontes'];
+            }
+            $onde[$t['chave']] = ['partes' => $partes, 'paginas' => $paginas, 'cortou' => $cortou];
+        }
+
+        return $onde;
+    }
+
+    /** Por qual empresa se chega a cada sócia: o caminho das pessoas passa por elas. @return array<string, string> */
+    private function vias(?array $cadeia): array
+    {
+        $vias = [];
+        foreach ($cadeia['pessoas'] ?? [] as $p) {
+            $caminho = array_slice(array_values((array) ($p['caminho'] ?? [])), 1);
+            foreach ($caminho as $i => $nome) {
+                $vias[$nome] ??= $i === 0 ? 'Direto' : implode(' > ', array_map(TextoComprovante::nome(...), array_slice($caminho, 0, $i)));
+            }
+        }
+        foreach ($cadeia['empresas'] ?? [] as $e) {
+            $vias[$e['nome']] ??= (int) ($e['nivel'] ?? 1) <= 1 ? 'Direto' : AchadosConhecer::VAZIO;
+        }
+
+        return $vias;
+    }
+
+    /** O texto do passo com as páginas dentro: "2 processos em TJSP, com detalhes na Pág. 4. O que depende de quem lê." */
+    public static function passo(array $t, array $paginaDe, int $px): string
+    {
+        $paginas = array_values(array_unique([...$t['onde']['paginas'], ...array_map(fn (string $p) => $paginaDe[$p] ?? 0, $t['onde']['partes'])]));
+        sort($paginas);
+        $lugar = match (count($paginas)) {
+            0 => '',
+            1 => "na Pág. {$paginas[0]}",
+            2 => "nas Págs. {$paginas[0]} e {$paginas[1]}",
+            default => "a partir da Pág. {$paginas[0]}",
+        };
+        $lugar = $lugar === '' ? '' : ', '.($t['onde']['cortou'] ? 'parte deles' : 'com detalhes').' '.$lugar;
+
+        return DesenhoConhecer::cabe($t['texto'].$lugar.'.'.($t['acao'] !== null ? ' '.$t['acao'] : ''), 610, $px, linhas: 2);
+    }
+
+    private function capa(RelatorioPedido $pedido, array $r, array $onde): array
     {
         $nome = $this->nome($r['alvo']['nome']);
         // O nome sai sempre inteiro: o comprido só fica menor.
@@ -398,17 +513,20 @@ class PdfConhecer
 
         $partes = array_column($r['partes'], null, 'chave');
         $daFonte = array_column($r['fontes'], 'parte', 'chave') + ['cadastro' => 'identidade', 'razao' => 'identidade', 'cadeia' => 'vinculos', 'falencia' => 'processos', 'socios' => 'integridade', 'credito' => 'dividas'];
+        // A página do passo só existe depois de medir as folhas: a view a encaixa entre o que achamos e a ação.
         $tarefas = array_map(fn (array $t) => ['parte' => $daFonte[$t['chave']] ?? 'trabalhista', 'titulo' => DesenhoConhecer::cabe($t['titulo'], 560, 16, 'SemiBold'),
-            'texto' => DesenhoConhecer::cabe($t['texto'], 560, 13, linhas: 2)], $r['tarefas']);
+            'texto' => $t['texto'], 'acao' => $t['acao'], 'onde' => $onde[$t['chave']]], $r['tarefas']);
         $rodape = self::FIM - 100;
-        $lista = $tarefas === [] ? 0 : 32 + 60 * count($tarefas);
+        // Com muitas tarefas, a linha delas aperta para as seis perguntas respirarem.
+        $linha = count($tarefas) > 3 ? 52 : 60;
+        $lista = $tarefas === [] ? 0 : 32 + $linha * count($tarefas);
 
         $figura = DesenhoConhecer::FIGURA[$pedido->tipo_pessoa];
         $y = $topo + $faixa + 6;
         $escala = min(1, ($rodape - 12 - $lista - $y) / $figura['altura']);
         $altura = (int) floor($figura['altura'] * $escala);
         $perguntas = array_map(function (array $p, int $i) use ($figura, $escala) {
-            $px = DesenhoConhecer::linhas($p['resposta'], 330, 18, 'Bold') === 1 ? 18 : 15;
+            $px = $escala > .85 && DesenhoConhecer::linhas($p['resposta'], 330, 18, 'Bold') === 1 ? 18 : 16;
 
             return ['px' => $px, 'resposta' => DesenhoConhecer::cabe($p['resposta'], 330, $px, 'Bold'), 'meio' => ($figura['centro'] + $figura['passo'] * $i) * $escala,
                 'pagina' => in_array($p['chave'], ['identidade', 'vinculos', 'integridade'], true) ? 2 : 3] + $p;
@@ -426,7 +544,7 @@ class PdfConhecer
         return ['nome' => $nome, 'px' => $px, 'entre' => $entre, 'documento' => ($pedido->tipo_pessoa === 'PJ' ? 'CNPJ ' : 'CPF ').$r['alvo']['documento'],
             'pergunta' => $r['pergunta'], 'resposta' => $r['resposta'], 'visual' => ['nada' => 'ok', 'conferir' => 'conferir', 'falta' => 'sem', 'parar' => 'parar'][$r['resposta']['codigo']],
             'yFaixa' => $topo, 'faixa' => $faixa, 'yFigura' => $y, 'figura' => DesenhoConhecer::figura($pedido->tipo_pessoa, array_column($r['partes'], 'tom')),
-            'larguraFigura' => $figura['largura'] * $escala, 'alturaFigura' => $altura, 'perguntas' => $perguntas, 'tarefas' => $tarefas, 'yLista' => $yLista, 'certos' => $certos,
+            'larguraFigura' => $figura['largura'] * $escala, 'alturaFigura' => $altura, 'perguntas' => $perguntas, 'tarefas' => $tarefas, 'linha' => $linha, 'yLista' => $yLista, 'certos' => $certos,
             'yCertos' => $yCertos, 'yRodape' => $rodape, 'totais' => $r['totais'], 'url' => Conferencia::url('rel', PdfReport::hashDocumento('relatorio', $pedido->id, $pedido->documento))];
     }
 
@@ -568,16 +686,18 @@ class PdfConhecer
                 $doAlvo = array_values(array_intersect_key($fontes, array_flip($chaves)));
                 // A linha dos sócios na lista de cargos não é da empresa.
                 $doAlvo = $n['tipo'] === 'PJ' && $lista === 'pep' ? [] : $doAlvo;
-                $celulas[$titulo] = $doAlvo === [] ? null : $this->pior(array_map(fn (array $f) => ['tom' => $f['visual'], 'rotulo' => ''], $doAlvo))['tom'];
+                $celulas[$titulo] = $doAlvo === [] ? null : $this->pior(array_map(fn (array $f) => ['tom' => $f['proprio'], 'rotulo' => ''], $doAlvo))['tom'];
             }
-            $peso = count(array_filter($celulas, fn (?string $t) => $t !== null && $t !== 'ok'));
+            // O pior tom manda; a quantidade só desempata.
+            $peso = array_sum(array_map(fn (?string $t) => ['parar' => 10000, 'conferir' => 100, 'sem' => 1][$t ?? ''] ?? 0, $celulas));
             $linhas[] = ['nome' => DesenhoConhecer::cabe($this->nome($n['nome']), 148, 13, 'SemiBold'), 'papel' => DesenhoConhecer::cabe($n['papel'], 148, 12), 'sigla' => $this->sigla($n['nome']),
-                'tipo' => $n['tipo'], 'atencao' => ! $n['alvo'] && in_array('conferir', $celulas, true), 'celulas' => $celulas, 'peso' => $n['alvo'] ? 99 : $peso];
+                'tipo' => $n['tipo'], 'atencao' => ! $n['alvo'] && in_array('conferir', $celulas, true), 'celulas' => $celulas, 'peso' => $n['alvo'] ? PHP_INT_MAX : $peso];
         }
         usort($linhas, fn (array $a, array $b) => $b['peso'] <=> $a['peso']);
-        $fora = max(0, count($linhas) - $limite);
-        $linhas = array_slice($linhas, 0, $limite);
         $tons = array_merge(...array_map(fn (array $l) => array_values($l['celulas']), $linhas));
+        $cortadas = array_slice($linhas, $limite);
+        $resto = array_values(array_filter($cortadas, fn (array $l) => $l['atencao']));
+        $linhas = array_slice($linhas, 0, $limite);
         // O título acompanha o pior quadradinho; nome parecido nunca vira sanção.
         $titulo = match (true) {
             in_array('parar', $tons, true) => 'Consta em Lista de Sanção',
@@ -586,7 +706,7 @@ class PdfConhecer
             default => 'Nenhum Nome em Lista de Sanção',
         };
 
-        return ['titulo' => $titulo, 'colunas' => array_map(fn (array $c) => $c[0][0], self::QUADRO), 'linhas' => $linhas, 'fora' => $fora];
+        return ['titulo' => $titulo, 'colunas' => array_map(fn (array $c) => $c[0][0], self::QUADRO), 'linhas' => $linhas, 'fora' => count($cortadas) - count($resto), 'resto' => $resto];
     }
 
     private function confirmar(array $r, array $nomes): ?array
@@ -607,6 +727,7 @@ class PdfConhecer
             'chave' => $achados[0]['chave'],
             'titulo' => $cargo ? 'Falta Confirmar o Cargo Público' : 'Falta Confirmar Se É o Mesmo Nome',
             'mais' => count($achados) - 1,
+            'proximo' => isset($achados[1]) ? 'achado:'.$achados[1]['chave'] : null,
             'esquerda' => ['rotulo' => $doAlvo ? 'Consultado' : 'Sócio', 'nome' => $curto($this->nome($campos['Nome Pesquisado']), 'Bold', 16),
                 'documento' => $doAlvo ? $r['alvo']['documento'] : ($pessoa['mascara'] ?? null), 'texto' => $curto($doAlvo ? $r['alvo']['resumo'] : $pessoa['papel'])],
             'direita' => ['rotulo' => $curto('Lista Oficial, '.($cargo ? 'CGU' : $this->fonteDoNome($achados[0]['detalhe'])), 'SemiBold', 13), 'nome' => $curto($this->nome($campos['Nome na Lista']), 'Bold', 16),
@@ -665,9 +786,10 @@ class PdfConhecer
                 $barras[$ano] = ['total' => array_sum($anos[$ano] ?? []), 'pedacos' => array_map(fn (int $n) => max(3, (int) round(84 * $n / $maior)), $anos[$ano] ?? [])];
             }
         }
+        $foraDosAnos = count($processos) - array_sum(array_column($barras, 'total'));
         $soma = array_sum($valores);
 
-        return ['titulo' => DesenhoConhecer::cabe($titulo, 670, 18, 'Bold'), 'altura' => $soma > 0 ? 226 : 186, 'barras' => $barras, 'total' => count($processos),
+        return ['titulo' => DesenhoConhecer::cabe($titulo, 670, 18, 'Bold'), 'altura' => $soma > 0 ? 226 : 186, 'barras' => $barras, 'primeiro' => 'achado:'.$processos[0]['chave'], 'foraDosAnos' => $foraDosAnos,
             'processos' => array_map(fn (array $p) => ['lado' => $p['lado'], 'titulo' => DesenhoConhecer::cabe(implode(', ', array_filter([['cobrada' => 'Ré', 'autora' => 'Autora'][$p['lado'] ?? ''] ?? null,
                 $p['mapa']['Classe'] !== AchadosConhecer::VAZIO ? $p['mapa']['Classe'] : 'Processo'])), 220, 14, 'SemiBold'), 'numero' => DesenhoConhecer::cabe($p['mapa']['Número'], 220, 13),
                 'inicio' => $p['mapa']['Início'] !== AchadosConhecer::VAZIO ? $p['mapa']['Início'] : 'Sem Data', 'valor' => $p['mapa']['Valor'] !== AchadosConhecer::VAZIO ? $p['mapa']['Valor'] : 'Sem Valor'], array_slice($processos, 0, 3)),
@@ -720,14 +842,6 @@ class PdfConhecer
         return ['titulo' => 'O Que Mudou Desde '.array_key_first($anos), 'cortou' => count($anos) > 6, 'pontos' => array_map(fn (int $ano) => ['ano' => $ano,
             'texto' => DesenhoConhecer::cabe(implode(', ', $anos[$ano]), $largura - 10, 13, 'SemiBold', 3),
             'atencao' => preg_match('/Processo|Dívida|Óbito/u', implode(' ', $anos[$ano])) === 1], $mostrar)];
-    }
-
-    /** @return array{valor: ?string, em: ?string} */
-    private function decisao(mixed $d): array
-    {
-        $valor = $d['valor'] ?? null;
-
-        return ['valor' => in_array($valor, ['aceitar', 'ressalva', 'nao_aceitar'], true) ? $valor : null, 'em' => HoraBr::de($d['em'] ?? null, 'd/m/Y')];
     }
 
     // ── Texto ───────────────────────────────────────────────────────────────────────────────────

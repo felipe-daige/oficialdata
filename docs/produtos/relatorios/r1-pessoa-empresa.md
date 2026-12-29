@@ -637,8 +637,9 @@ Código: `RelatorioNoHistorico`, `AgrupadorRelatorios`; testes `RelatorioAgrupad
   segue, sem `aguardando_dados`.
 - **Dados do resultado** (`Conhecer\ResultadoConhecer::montar`), os mesmos para a tela e o PDF: `pergunta`,
   `alvo`, `resposta`, `partes` (sempre 6), `tarefas` (até 5), `achados`, `fontes` (pendências primeiro),
-  `cadeia` (empresa) ou `empresas` (pessoa), `linha_do_tempo`, `credito`, `decisao`, `totais`. O tom da parte
-  sai dos motivos de `RespostaConhecer`. Os achados saem de `Conhecer\AchadosConhecer`. Busca dos sócios que
+  `cadeia` (empresa) ou `empresas` (pessoa), `linha_do_tempo`, `credito`, `totais`. O tom da parte
+  sai dos motivos de `RespostaConhecer`. Cada tarefa traz em `texto` o que achamos e em `acao` só o que depende de
+  quem lê (nulo quando nada depende); a página fica por conta do PDF, pelas chaves de `achados`. Os achados saem de `Conhecer\AchadosConhecer`. Busca dos sócios que
   falhou é linha em `fontes` e conta em `totais`. Semáforo e `achados` gravados no pedido também; não há leitura por IA.
 - **Processos:** o lado vem do que o tribunal escreveu (`LaudoPessoa::papel`); sem lado legível não conta como
   contra. Falência: pela classe, com o alvo cobrado ou sem lado legível. Recuperação judicial: de qualquer lado,
@@ -653,17 +654,19 @@ Código: `RelatorioNoHistorico`, `AgrupadorRelatorios`; testes `RelatorioAgrupad
   numeração antiga.
 - **Data de nascimento:** com a Receita fora do ar, a fonte diz que estava fora do ar; "Falta a data" só quando não
   há data. Recusa da Receita (não encontrado ou `608`) sai como "Não Confirmado", nunca como CPF que não existe.
-- **Dívida no crédito:** o que seria Nada Contra ou Falta Resposta vira Confira Antes; nunca manda parar, e com outro
+- **Dívida no crédito:** o que seria Nada Contra ou Falta Resposta vira Pontos de Atenção; nunca manda parar, e com outro
   motivo de conferir ou parar não acrescenta nada. A parte das dívidas sai em tom de conferir: "Nada Público, Veja o
   Crédito", ou "Falta 1 Resposta" se uma fonte pública não respondeu. Score ruim sem dívida não muda nada.
 - **Crédito pedido e score sem resposta:** `CoberturaRelatorio::compensar` devolve o que foi pago por ele,
   depois do desconto do plano, menos o que a cobertura já devolveu pelo bloco, em `estornos_parciais.credito`.
   O valor do crédito fica em `composicao.preco.credito`; pedido sem ele usa o preço da config.
 - **PDF** (`Conhecer\PdfConhecer`, view `reports/relatorio/conhecer`, motor `Pdf\Documento`): página 1 com a resposta,
-  a figura e as 6 perguntas; 2 com situação, quem manda, listas e nome a confirmar; 3 com processos, fontes com a
-  página da prova e a decisão; depois o detalhe (até 10 processos, dizendo quantos ficaram de fora) e a relação de
-  nomes que não coube, só quando existem. No fim, uma folha Registro da Busca por lista (nomes, arquivo, versão, hora
-  e endereço) e os originais. Fonte sem arquivo diz "Sem Comprovante". Nome curto de fonte: `NomeFonte::curto`.
+  a figura, as 6 perguntas e os Próximos Passos, cada um com a página do detalhe; 2 com situação, quem manda, listas e
+  nome a confirmar; 3 com processos e fontes com a página da prova; depois o detalhe (até 10 processos, dizendo quantos
+  ficaram de fora) e a relação de nomes que não coube, só quando existem. No fim, o Registro da Busca (uma tabela com
+  uma linha por lista e outra com cada nome uma vez) e os originais. O alvo só entra no registro da lista que
+  procuramos na nossa base; os sócios, sempre. No índice, a lista diz o pior entre o alvo e os sócios, igual ao
+  registro. Fonte sem arquivo diz "Sem Comprovante". Nome curto de fonte: `NomeFonte::curto`.
 - **Figura:** `public/images/relatorios/{empresa,pessoa}/<parte>-<tom>.png`, montada por `DesenhoConhecer` numa imagem só.
 - **Valor devolvido:** o acerto vem depois de o pedido ficar pronto; aí o mesmo arquivo é refeito para dizer quanto
   voltou. Pedido isento nunca diz que voltou.
