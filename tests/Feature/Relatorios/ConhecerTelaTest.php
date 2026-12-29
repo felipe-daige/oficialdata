@@ -238,17 +238,82 @@ it('o total da espera é o mesmo do resultado, com a fonte que estava fora do ar
 it('antes de a etapa gravar a lista, a espera já conta as fontes que ela vai pedir', function () {
     // Como a etapa grava: as fontes de processos e as que estavam fora do ar.
     $composicao = app(App\Services\Relatorios\Conhecer\ComposicaoConhecer::class);
-    $pedido = crePedido('PJ', [], ['processos' => ['SP' => $composicao->processos('SP', 'PJ')], 'indisponiveis' => $composicao->indisponiveis()]);
+    $pedido = crePedido('PJ', [], ['processos' => ['BR' => $composicao->processos('SP', 'PJ')], 'indisponiveis' => $composicao->indisponiveis()]);
     $total = ctlDados($pedido)['resultado']['totais']['total'];
     $pedido->update(['status' => 'processando', 'etapa' => 'principal', 'composicao' => array_diff_key($pedido->composicao, array_flip(['processos', 'indisponiveis', 'listas', 'listas_socios', 'cadeia']))]);
 
     expect(ctlDados($pedido->fresh())['espera']['total'])->toBe($total);
 });
 
-it('a espera diz que está demorando só depois de 15 minutos de trabalho', function () {
+/** Brasil todo com os tribunais respondendo: `$prontos` já responderam, o resto ainda corre. */
+function ctlBrasil(array $prontos): RelatorioPedido
+{
+    $limpo = ['status' => 'Negativa', 'nada_consta' => true];
+    $tribunais = ['tjsp_esaj_primeiro_grau', 'tjsp_esaj_segundo_grau', 'tjmg_pje_primeiro_grau', 'trf6_eproc_primeiro_grau'];
+    $base = crePedido('PJ')->composicao;
+    $pedido = ctlAndamento('processos', array_fill_keys(CRE_FONTES['PJ'], $limpo) + $prontos + array_fill_keys($tribunais, null),
+        ['principal' => ['SP' => CRE_FONTES['PJ']], 'processos' => ['BR' => $tribunais]] + array_intersect_key($base, array_flip(['listas', 'listas_socios', 'cadeia', 'listas_versoes'])));
+    $pedido->update(['lotes' => $pedido->lotes + ['processos' => $pedido->lotesDa('principal')]]);
+
+    return $pedido->fresh();
+}
+
+function ctlPrevia(RelatorioPedido $pedido): array
+{
+    Cache::flush();
+
+    return test()->actingAs($pedido->user)->getJson("/app/relatorios/{$pedido->id}/resultado?previa=1")->assertOk()->json();
+}
+
+it('conta tribunais, e um só conta quando todos os sistemas dele responderam', function () {
+    $limpo = ['status' => 'Negativa', 'nada_consta' => true];
+    $espera = ctlDados(ctlBrasil(['tjsp_esaj_primeiro_grau' => $limpo, 'tjmg_pje_primeiro_grau' => $limpo]))['espera'];
+
+    expect($espera['tribunais'])->toBe(['feitas' => 1, 'total' => 3])->and($espera['previa'])->toBeTrue()->and($espera)->not->toHaveKey('respondidas')
+        ->and(ctlParte(['espera' => $espera], 'processos'))->toMatchArray(['feitas' => 1, 'total' => 3])
+        ->and(ctlParte(['espera' => $espera], 'processos')['resposta'] ?? '')->not->toContain('Nada', 'Nenhum');
+});
+
+it('a prévia mostra o que já saiu e nunca diz que não há processo', function () {
+    $limpo = ['status' => 'Negativa', 'nada_consta' => true];
+    $pedido = ctlBrasil(['tjsp_esaj_primeiro_grau' => $limpo, 'tjmg_pje_primeiro_grau' => $limpo]);
+    ctlProva($pedido, 'cndt');
+    $d = ctlPrevia($pedido);
+
+    expect($d['estado'])->toBe('espera')->and($d['pdf'])->toBeNull()
+        ->and($d['resultado']['resposta']['rotulo'])->toBe('Ainda Procurando Processos')
+        ->and(collect($d['resultado']['partes'])->firstWhere('chave', 'processos'))->toMatchArray(['tom' => 'sem', 'resposta' => 'Procurando, 1 de 3'])
+        ->and(collect($d['resultado']['partes'])->firstWhere('chave', 'dividas')['tom'])->toBe('ok')
+        ->and(array_filter(array_column($d['resultado']['fontes'], 'comprovante_url')))->toBe([])
+        ->and(ctlDados($pedido)['resultado'])->toBeNull();
+});
+
+it('a prévia com o primeiro tribunal ainda respondendo não quebra nem acusa falta', function () {
+    $r = ctlPrevia(ctlBrasil([]))['resultado'];
+
+    expect($r['resposta']['rotulo'])->toBe('Ainda Procurando Processos')
+        ->and(collect($r['partes'])->firstWhere('chave', 'processos')['resposta'])->toBe('Procurando, 0 de 3');
+});
+
+it('achado grave aparece na prévia, com os tribunais ainda respondendo', function () {
+    $pedido = ctlBrasil([]);
+    $linha = ConsultaResultado::whereIn('consulta_lote_id', $pedido->todosLotes())->first();
+    $linha->update(['resultado_dados' => ['situacao_cadastral' => 'BAIXADA'] + $linha->resultado_dados]);
+    $pedido->update(['dados_identificacao' => ['situacao' => 'BAIXADA'] + $pedido->dados_identificacao]);
+
+    expect(ctlPrevia($pedido->fresh())['resultado']['resposta']['rotulo'])->toBe('Restrição Encontrada');
+});
+
+it('antes de os tribunais começarem não há prévia', function () {
+    $d = ctlPrevia(ctlAndamento('principal', ['cndt' => null]));
+
+    expect($d['resultado'])->toBeNull()->and($d['espera']['previa'])->toBeFalse();
+});
+
+it('a espera diz que está demorando só depois de uma hora de trabalho', function () {
     $pedido = ctlAndamento('principal', ['cndt' => null]);
     expect(ctlDados($pedido)['espera']['demora'])->toBeFalse();
-    $pedido->forceFill(['created_at' => now()->subMinutes(16)])->save();
+    $pedido->forceFill(['created_at' => now()->subMinutes(61)])->save();
     expect(ctlDados($pedido)['espera']['demora'])->toBeTrue();
     // O tempo em que o pedido esperou a data de nascimento não conta.
     $pedido->update(['etapa_iniciada_em' => now(), 'dados_identificacao' => ['nascimento_informado' => true] + (array) $pedido->dados_identificacao]);

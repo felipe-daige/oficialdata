@@ -155,7 +155,7 @@ async function espera(browser, combinacao) {
     assert.ok(estado.consultas - antes <= 6, `${estado.consultas - antes} perguntas em 1 s`);
 
     await avancar(id, "montagem", ["todas"]);
-    await page.locator('.crLinha[data-parte="5"][data-estado="lendo"]').waitFor();
+    await page.getByText(/^(\d+) de \1 tribunais consultados/).or(page.locator('.crLinha[data-parte="3"][data-estado="pronta"]')).first().waitFor();
     // O relatório fica pronto com a página aberta: ela não muda sozinha.
     await avancar(id, "pronto");
     const ver = page.getByRole("button", { name: "Ver Resultado" });
@@ -170,6 +170,63 @@ async function espera(browser, combinacao) {
     await page.waitForTimeout(400);
     assert.equal(estado.consultas, fechadas, "continuou perguntando depois de pronto");
     await t.conferir("nada");
+    await t.contexto.close();
+}
+
+/** Os tribunais do Brasil todo: a prévia do que já saiu, a contagem andando e o resultado com os tribunais recolhidos. */
+async function brasil(browser, combinacao) {
+    const t = await abrirPagina(browser, combinacao);
+    const { page, estado, linha, gaveta } = t;
+    const { celular } = estado;
+    const id = await novo("brasil");
+    await avancar(id, "processos", ["principais"]);
+    await t.abrir(id);
+    await page.getByRole("heading", { name: "Procurando Processos" }).waitFor();
+    assert.match(await page.locator(".crAgora p").innerText(), /^\d+ de \d+ tribunais consultados\. Pode sair: avisamos por e-mail/);
+    await t.conferir("brasil-espera");
+
+    await page.getByRole("button", { name: "Ver o Que Já Saiu" }).click();
+    await page.getByRole("heading", { name: "Pontos de Atenção" }).waitFor();
+    const conta = page.locator(".crEmCurso b");
+    assert.match(await conta.innerText(), /^\d+ de \d+ Tribunais Consultados\.$/);
+    assert.equal(await page.getByRole("button", { name: /Baixar PDF|Pôr no Caso/ }).count(), 0);
+    assert.doesNotMatch(await linha(3).innerText(), /Nada Consta|Nenhum/);
+    await t.conferir("brasil-previa");
+    // A prévia abre os detalhes, e a pergunta ao servidor continua sem trocar o que a pessoa lê.
+    await linha(2).click();
+    await gaveta.getByRole("heading", { name: "Nada Consta" }).waitFor();
+    const antes = estado.consultas;
+    await page.waitForTimeout(700);
+    assert.ok(estado.consultas > antes, "a prévia parou de perguntar");
+    assert.equal(await gaveta.count(), 1);
+    await page.keyboard.press("Escape");
+    // Sem rede, a prévia avisa, continua na tela e volta a perguntar.
+    estado.semRede = true;
+    await page.locator(".crRede [role=alert]").waitFor();
+    estado.semRede = false;
+    await page.locator(".crRede [role=alert]").waitFor({ state: "detached" });
+
+    await avancar(id, "pronto");
+    await page.getByText("Relatório Pronto.", { exact: true }).waitFor();
+    await page.getByRole("button", { name: "Ver Resultado" }).first().click();
+    await page.locator(".crEmCurso").waitFor({ state: "detached" });
+    assert.equal(await page.evaluate(() => document.activeElement.textContent), "Pontos de Atenção");
+    await t.conferir("brasil-resultado");
+    const fechadas = estado.consultas;
+    await page.waitForTimeout(400);
+    assert.equal(estado.consultas, fechadas, "continuou perguntando depois de pronto");
+
+    if (celular) await page.locator(".crAbas").getByRole("button", { name: "Fontes" }).click();
+    const cards = page.locator("#crFontes .crFonte:visible"), dobra = page.locator("#crDobra");
+    const poucos = await cards.count();
+    assert.match(await dobra.innerText(), /^Ver as \d+ Buscas Sem Processo$/);
+    await page.getByRole("heading", { name: "O Que Esta Busca Não Alcança" }).scrollIntoViewIfNeeded();
+    await t.conferir("brasil-fontes");
+    await dobra.click();
+    assert.ok(await cards.count() > poucos + 12);
+    assert.equal(await dobra.isVisible(), false);
+    assert.ok(await page.evaluate(() => document.activeElement.classList.contains("crFonte")));
+    await t.conferir("brasil-abertas", false);
     await t.contexto.close();
 }
 
@@ -451,7 +508,7 @@ async function igual(browser, combinacao) {
     await t.contexto.close();
 }
 
-const PARTES = { espera, movimento, resultado, outras, igual };
+const PARTES = { espera, brasil, movimento, resultado, outras, igual };
 let browser;
 try {
     assert.equal((await linhas.next()).value, "pronto");

@@ -30,8 +30,6 @@ class RelatorioPedidoService
 
     public const TIPO_ESTORNO = 'relatorio_refund';
 
-    public const FALTA_UF = 'Escolha o estado para buscar os processos.';
-
     public const CREDITO_INDISPONIVEL = 'Crédito indisponível agora. Peça o relatório sem crédito ou tente mais tarde.';
 
     public function __construct(
@@ -91,18 +89,6 @@ class RelatorioPedidoService
         if (\App\Support\Consultas\ExigeDeposito::algumaBloqueada((array) config('relatorios.conhecer.credito.'.$tipoPessoa, []), (int) $owner->id)) {
             throw new \RuntimeException(\App\Support\Consultas\ExigeDeposito::MOTIVO);
         }
-    }
-
-    /**
-     * O estado em que o Conhecer busca os processos: o escolhido ou o da sede da empresa. Sem nenhum, recusa.
-     *
-     * @return array{0: string}
-     */
-    public function ufDoConhecer(array $ufs, ?string $sede): array
-    {
-        $ufs = $this->composicao->normalizarUfs($ufs) ?: $this->composicao->normalizarUfs(array_filter([$sede]));
-
-        return $ufs !== [] ? [$ufs[0]] : throw new \RuntimeException(self::FALTA_UF);
     }
 
     public function validarCompleto(User $owner, string $tipoPessoa): void
@@ -175,7 +161,7 @@ class RelatorioPedidoService
     public function precificar(User $owner, string $tipoPessoa, array $ufs, ?string $ufBase = null, string $tipo = 'essencial', int $extras = 0, int $empresas = 0, bool $conservador = false, ?array $fiador = null, float $emolumentoFiador = 0.0, ?array $conhecer = null): array
     {
         if ($conhecer !== null) {
-            return app(PrecoConhecer::class)->precificar($owner, $tipoPessoa, $this->composicao->normalizarUfs($ufs)[0] ?? $ufBase, (bool) ($conhecer['credito'] ?? false), $ufBase);
+            return app(PrecoConhecer::class)->precificar($owner, $tipoPessoa, (bool) ($conhecer['credito'] ?? false));
         }
         if ($empresas < 0 || $empresas > (int) config('relatorios.aprofundamento.max_empresas', 5)
             || ($empresas > 0 && ! in_array($tipo, ['essencial', 'completo'], true))) {
@@ -320,8 +306,8 @@ class RelatorioPedidoService
                 throw new \RuntimeException('Informe a relação com quem você quer conhecer.');
             }
             $conhecer = ['relacao' => (string) $conhecer['relacao'], 'credito' => (bool) ($conhecer['credito'] ?? false)];
-            // Uma UF só (o preço não tem adicional) e sem os extras do R1.
-            $dados['ufs'] = $this->ufDoConhecer((array) ($dados['ufs'] ?? []), $dados['tipo_pessoa'] === 'PJ' ? ($dados['uf_base'] ?? null) : null);
+            // Procura no Brasil todo, então não há estado a escolher, e não tem os extras do R1.
+            $dados['ufs'] = [];
             unset($dados['empresas_extras'], $dados['aprofundar_empresas'], $dados['socio_anexo']);
         }
         if ($tipo === 'completo' && mb_strlen(trim((string) ($dados['finalidade'] ?? ''))) < (int) config('advocacia.sensivel.finalidade_min', 10)) {
@@ -420,7 +406,7 @@ class RelatorioPedidoService
                     'municipio' => $dados['municipio_base'] ?? null,
                     'nome' => filled($dados['nome'] ?? null) ? trim((string) $dados['nome']) : null,
                 ]), $dados['dados_tjms']),
-                'composicao' => array_filter(['socio_anexo' => $dados['socio_anexo'] ?? null, 'cobertura_prometida' => app(CoberturaRelatorio::class)->planejar($tipo, (string) $dados['tipo_pessoa'], $ufs, $dados['uf_base'] ?? null, $documento, $conhecer !== null ? ['modelo' => 'conhecer'] + $conhecer : []), 'preco' => $preco, 'opcoes' => $tipo === 'inquilino'
+                'composicao' => array_filter(['socio_anexo' => $dados['socio_anexo'] ?? null, 'cobertura_prometida' => app(CoberturaRelatorio::class)->planejar($tipo, (string) $dados['tipo_pessoa'], $ufs, $dados['uf_base'] ?? null, $documento, $conhecer !== null ? ['modelo' => 'conhecer', 'user_id' => (int) $owner->id] + $conhecer : []), 'preco' => $preco, 'opcoes' => $tipo === 'inquilino'
                     ? ['aluguel' => round((float) ($dados['aluguel'] ?? 0), 2), 'aceite_autorizacao' => true, 'aceite_em' => now()->toIso8601String(), 'aceite_ator_id' => $ator->id]
                         + ($fiador !== null ? ['fiador' => $fiador + ['emolumento' => $emolumentoFiador]] : [])
                     : ($conhecer !== null ? ['modelo' => 'conhecer'] + $conhecer

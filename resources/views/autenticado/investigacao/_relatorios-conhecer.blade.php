@@ -22,7 +22,6 @@
     $dados = [
         'perguntas' => array_map('array_values', \App\Services\Relatorios\Conhecer\ResultadoConhecer::PERGUNTAS),
         'relacoes' => \App\Models\RelatorioPedido::RELACOES,
-        'ufs' => collect(\App\Services\Relatorios\ComposicaoEssencial::UFS)->mapWithKeys(fn ($uf) => [$uf => \App\Support\Uf::nome($uf)])->sort()->all(),
         'precos' => array_intersect_key($conhecer['cartoes'], ['PJ' => 0, 'PF' => 0]),
         'cenas' => '/images/relatorios/cenas.svg?v='.filemtime(public_path('images/relatorios/cenas.svg')),
     ];

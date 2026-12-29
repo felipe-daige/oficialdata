@@ -97,13 +97,13 @@ it('orçamento: R$ 39 sem crédito e R$ 54 com crédito, igual para CPF e CNPJ n
         ->assertOk()->assertJsonPath('preco.total', 54);
 })->with([CONHECER_CNPJ, CONHECER_CPF]);
 
-it('UF a mais não muda o preço e não entra no pedido', function () {
+it('UF enviada por página antiga não muda o preço e não entra no pedido', function () {
     $user = conhecerUser();
 
     $this->actingAs($user)->postJson('/app/relatorios', conhecerCorpo(['ufs' => ['SP', 'RJ', 'MG']]))->assertOk();
 
     expect((float) RelatorioPedido::sole()->preco_cobrado)->toBe(39.0)
-        ->and(RelatorioPedido::sole()->ufs)->toBe(['SP']);
+        ->and(RelatorioPedido::sole()->ufs)->toBe([]);
 });
 
 it('portão ninguem recusa até admin, no orçamento e no pedido', function () {
@@ -334,35 +334,15 @@ it('CPF em MS não pede dado de certidão do TJMS, que o Conhecer não consulta'
     expect($this->actingAs($user)->postJson('/app/relatorios/orcamento', ['tipo' => 'essencial'] + $corpo)->assertOk()->json('campos_tjms'))->toContain('nome', 'nome_mae');
 });
 
-it('sem estado conhecido recusa no orçamento, no pedido e no serviço, sem cobrar', function (string $documento, array $ufs, array $endereco) {
+it('sem estado conhecido pede do mesmo jeito: a busca é no Brasil todo', function (string $documento, array $endereco) {
     conhecerSede($endereco);
     $user = conhecerUser();
-    $mensagem = 'Escolha o estado para buscar os processos.';
+    $corpo = array_diff_key(conhecerCorpo(['documento' => $documento]), ['ufs' => 0]);
 
-    foreach (['/app/relatorios/orcamento', '/app/relatorios'] as $url) {
-        $this->actingAs($user)->postJson($url, conhecerCorpo(['documento' => $documento, 'ufs' => $ufs]))->assertStatus(422)->assertJsonPath('error', $mensagem);
-    }
-    expect(fn () => app(RelatorioPedidoService::class)->abrir($user, $user, conhecerDados(['documento' => $documento,
-        'tipo_pessoa' => strlen($documento) === 11 ? 'PF' : 'PJ', 'ufs' => $ufs, 'uf_base' => $endereco['uf'] ?? null])))->toThrow(RuntimeException::class, $mensagem);
-    expect(RelatorioPedido::count())->toBe(0)->and(conhecerSaldo($user))->toBe(200.0);
-    Queue::assertNothingPushed();
-})->with([
-    'pessoa' => [CONHECER_CPF, [], ['uf' => 'SP']],
-    'pessoa com sigla que não existe' => [CONHECER_CPF, ['ZZ'], []],
-    'empresa sem endereço' => [CONHECER_CNPJ, [], []],
-    'empresa no exterior' => [CONHECER_CNPJ, [], ['uf' => 'EX']],
-]);
-
-it('empresa sem estado escolhido usa o da sede', function () {
-    conhecerSede(['uf' => 'MG']);
-    $user = conhecerUser();
-
-    $this->actingAs($user)->postJson('/app/relatorios/orcamento', conhecerCorpo(['ufs' => []]))->assertOk()->assertJsonPath('ufs', ['MG']);
-    $this->actingAs($user)->postJson('/app/relatorios', conhecerCorpo(['ufs' => []]))->assertOk();
-    $doServico = app(RelatorioPedidoService::class)->abrir($user, $user, conhecerDados(['documento' => '11222333000181', 'ufs' => [], 'uf_base' => 'MG']));
-
-    expect(RelatorioPedido::orderBy('id')->first()->ufs)->toBe(['MG'])->and($doServico->ufs)->toBe(['MG']);
-});
+    $this->actingAs($user)->postJson('/app/relatorios/orcamento', $corpo)->assertOk()->assertJsonMissingPath('ufs');
+    $this->actingAs($user)->postJson('/app/relatorios', $corpo)->assertOk();
+    expect(RelatorioPedido::sole()->ufs)->toBe([])->and(conhecerSaldo($user))->toBe(161.0);
+})->with(['pessoa' => [CONHECER_CPF, []], 'empresa sem endereço' => [CONHECER_CNPJ, []], 'empresa no exterior' => [CONHECER_CNPJ, ['uf' => 'EX']]]);
 
 it('erro interno no orçamento vira mensagem genérica e vai para o log', function () {
     $user = conhecerUser();
@@ -381,7 +361,7 @@ it('o orçamento diz quantas fontes consulta e se o crédito está disponível',
     $this->actingAs(conhecerUser())->postJson('/app/relatorios/orcamento', conhecerCorpo())->assertOk()->assertJsonPath('credito', ['disponivel' => true, 'motivo' => null]);
     config()->set('advocacia.fontes_exigem_deposito', ['credito_score_pj']);
     $this->postJson('/app/relatorios/orcamento', conhecerCorpo())->assertOk()
-        ->assertJsonPath('fontes', count(app(App\Services\Relatorios\Conhecer\ComposicaoConhecer::class)->todas('PJ', 'SP', false)))
+        ->assertJsonPath('fontes', count(app(App\Services\Relatorios\Conhecer\ComposicaoConhecer::class)->todas('PJ', false)))
         ->assertJsonPath('credito.disponivel', false)
         ->assertJsonPath('credito.motivo', ExigeDeposito::MOTIVO);
 });
@@ -406,11 +386,11 @@ it('documento com Conhecer aberto devolve o pedido aberto, sem cobrar, e diz qua
 
     $this->postJson('/app/relatorios', conhecerCorpo(['relacao' => 'devedor']))->assertOk()
         ->assertJsonPath('resultado_url', $primeiro['resultado_url'])
-        ->assertJsonPath('ja_aberto', ['pergunta' => 'Posso Aceitar Este Cliente?', 'estado' => 'São Paulo', 'credito' => false]);
-    // A mesma relação também avisa: o crédito e o estado pedidos agora não entram no pedido que já existe.
+        ->assertJsonPath('ja_aberto', ['pergunta' => 'Posso Aceitar Este Cliente?', 'credito' => false]);
+    // A mesma relação também avisa: o crédito pedido agora não entra no pedido que já existe.
     $this->postJson('/app/relatorios', conhecerCorpo(['credito' => true, 'ufs' => ['MG']]))->assertOk()
         ->assertJsonPath('resultado_url', $primeiro['resultado_url'])
-        ->assertJsonPath('ja_aberto', ['pergunta' => 'Posso Aceitar Este Cliente?', 'estado' => 'São Paulo', 'credito' => false]);
+        ->assertJsonPath('ja_aberto', ['pergunta' => 'Posso Aceitar Este Cliente?', 'credito' => false]);
     expect(RelatorioPedido::count())->toBe(1)->and(conhecerSaldo($user))->toBe(161.0);
 });
 
@@ -459,18 +439,9 @@ it('na escada confere o preço de dentro da transação, que é o cobrado', func
 it('o orçamento do Conhecer só leva o que a gaveta mostra', function () {
     $r = $this->actingAs(conhecerUser())->postJson('/app/relatorios/orcamento', conhecerCorpo())->assertOk();
 
-    expect(array_keys($r->json()))->toEqualCanonicalizing(['success', 'tipo', 'identificacao', 'ufs', 'preco', 'fontes', 'credito'])
-        ->and($r->json('identificacao'))->toBe(['nome' => 'BANCO DO BRASIL SA', 'uf' => 'SP']);
+    expect(array_keys($r->json()))->toEqualCanonicalizing(['success', 'tipo', 'identificacao', 'preco', 'fontes', 'credito'])
+        ->and($r->json('identificacao'))->toBe(['nome' => 'BANCO DO BRASIL SA']);
     // O Essencial fica como estava.
     $this->postJson('/app/relatorios/orcamento', ['documento' => CONHECER_CNPJ, 'ufs' => ['SP']])->assertOk()
         ->assertJsonStructure(['documento', 'cobertura', 'preco' => ['custo_estimado', 'regra']]);
-});
-
-it('conta as fontes do estado escolhido e do estado da sede', function () {
-    conhecerComposicao(['pgfn_devedores', 'tjsp_esaj_primeiro_grau', 'tjmg_pje_primeiro_grau', 'processos_tjmg_primeiro_grau', 'trf3_pje_primeiro_grau', 'trf6_eproc_primeiro_grau']);
-    $composicao = app(App\Services\Relatorios\Conhecer\ComposicaoConhecer::class);
-    $total = count(array_unique(array_merge($composicao->todas('PJ', 'MG', false), $composicao->processos('SP', 'PJ'))));
-    expect($total)->toBeGreaterThan(count($composicao->todas('PJ', 'MG', false)));
-
-    $this->actingAs(conhecerUser())->postJson('/app/relatorios/orcamento', conhecerCorpo(['ufs' => ['MG']]))->assertOk()->assertJsonPath('fontes', $total);
 });

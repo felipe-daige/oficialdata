@@ -93,14 +93,19 @@ function espera() {
         <div class="crLado"><div class="crAnel"><svg viewBox="0 0 118 118" aria-hidden="true"><circle cx="59" cy="59" r="50"/><circle class="crCheio" cx="59" cy="59" r="50" stroke-dasharray="${VOLTA}"/></svg>
             <p><b></b><span></span></p></div><div class="crAgora"><h2></h2><p></p></div>
           <div class="crChegou" hidden><h3>Acabou de Chegar</h3><div class="crChegouFonte"></div></div>
-          <div class="crFim"></div></div></div></section>`;
+          <div class="crPrevia"></div><div class="crFim"></div></div></div></section>`;
   }
   pintar(e.partes, false);
   $(".crAnel b", tela).textContent = e.feitas;
   $(".crAnel span", tela).textContent = `de ${e.total}`;
   $(".crCheio", tela).style.strokeDashoffset = VOLTA * (1 - (e.total ? e.feitas / e.total : 0));
-  $(".crAgora h2", tela).textContent = "Consultando";
-  $(".crAgora p", tela).textContent = `${e.demora ? "Está demorando mais que o normal." : "Leva alguns minutos."} Pode sair: o relatório fica em Meus Pedidos.`;
+  $(".crAgora h2", tela).textContent = e.previa ? "Procurando Processos" : "Consultando";
+  $(".crAgora p", tela).textContent = `${e.demora ? "Está demorando mais que o normal." : e.previa ? `${tribunaisDe(e)}.` : "Costuma levar até uma hora."} Pode sair: avisamos por e-mail quando terminar.`;
+  const previa = $(".crPrevia", tela);
+  if (e.previa && !previa.firstChild) {
+    previa.innerHTML = `<button type="button" class="crVidro">Ver o Que Já Saiu${svg("seta")}</button>`;
+    $("button", previa).onclick = () => abrirPrevia($("button", previa));
+  }
   const chegou = $(".crChegou", tela);
   chegou.hidden = !e.chegou;
   if (e.chegou && chegou.dataset.chave !== e.chegou.chave) {
@@ -108,6 +113,36 @@ function espera() {
     $(".crChegouFonte", chegou).innerHTML = `<span class="odLogo"><img src="${esc(e.chegou.marca)}" alt=""></span>
       <p><small>${esc(e.chegou.nome)}</small><b>${esc(e.chegou.rotulo)}</b></p>${bola(e.chegou.visual)}`;
   }
+}
+
+// Dívidas, sanções e sócios já saíram e os tribunais ainda respondem. A prévia não muda sozinha debaixo de quem
+// lê: a contagem anda, e a pessoa atualiza quando quiser.
+const tribunaisDe = e => `${e.tribunais.feitas} de ${e.tribunais.total} tribunais consultados`;
+let naPrevia = false;
+async function abrirPrevia(botao) {
+  botao.disabled = true;
+  try {
+    const resposta = await fetch(dados.url + "?previa=1", { headers: { Accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(25000) });
+    if (!resposta.ok || resposta.redirected) throw Error();
+    const nova = await resposta.json();
+    if (!nova.resultado) throw Error();
+    dados = nova;
+    naPrevia = nova.estado === "espera";
+    desenhar(true);
+    agendar();
+  } catch {
+    window.avisoEstudio("Não foi possível abrir agora. Tente de novo.", { estado: "falhou" });
+  }
+  botao.disabled = false;
+}
+function andamentoDaPrevia() {
+  const pronto = dados.estado === "pronto";
+  $(".crEmCurso b", tela).textContent = pronto ? "Relatório Pronto." : `${dados.espera.tribunais.feitas} de ${dados.espera.tribunais.total} Tribunais Consultados.`;
+  $(".crEmCurso span", tela).textContent = pronto ? "Os tribunais terminaram de responder." : "Avisamos por e-mail quando terminar.";
+  $(".crEmCurso button", tela).textContent = pronto ? "Ver Resultado" : "Atualizar";
+  $(".crRede", tela).replaceChildren();
+  barra();
+  if (pronto) falar("Relatório pronto. Use o botão Ver Resultado.");
 }
 
 // O pedido terminou com a página aberta: o desenho fecha e a pessoa escolhe quando abrir.
@@ -120,6 +155,7 @@ function terminou() {
   $(".crCheio", tela).style.strokeDashoffset = 0;
   $(".crAgora h2", tela).textContent = "Pronto";
   $(".crAgora p", tela).textContent = r.totais.responderam === r.totais.total ? "Todas as fontes responderam." : `${plural(r.totais.total - r.totais.responderam, "fonte não respondeu", "fontes não responderam")}.`;
+  $(".crPrevia", tela).replaceChildren();
   $(".crFim", tela).innerHTML = `<button type="button" class="crAmarelo">Ver Resultado${svg("seta")}</button>`;
   $(".crAmarelo", tela).onclick = () => desenhar(true);
   falar("Relatório pronto. Use o botão Ver Resultado.");
@@ -162,9 +198,13 @@ async function perguntar() {
   if ($(".crFim [role=alert]", tela)) $(".crFim", tela).replaceChildren();
   const antes = dados.estado;
   dados = r;
-  if (r.estado === "espera" && antes === "espera") espera();
+  if (naPrevia && ["espera", "pronto"].includes(r.estado) && (r.estado === "pronto" || r.espera.tribunais)) andamentoDaPrevia();
+  else if (r.estado === "espera" && antes === "espera") espera();
   else if (r.estado === "pronto" && antes === "espera" && $(".crAnel", tela)) terminou();
-  else desenhar(true);
+  else {
+    naPrevia = false;
+    desenhar(true);
+  }
   agendar();
 }
 const FIM = {
@@ -173,7 +213,7 @@ const FIM = {
 };
 function semRede(motivo) {
   falhas++;
-  const fim = $(".crFim", tela);
+  const fim = $(".crFim, .crRede", tela);
   if (!fim) return;
   fim.innerHTML = motivo ? FIM[motivo]() : `<p role="alert">Sem conexão com a página. O relatório continua sendo feito.</p><button type="button" class="crVidro">Tentar Agora</button>`;
   if (motivo) return;
@@ -254,6 +294,7 @@ const detalhe = a => {
 };
 const item = a => `<button type="button" class="crItem" data-abrir="achado:${esc(a.chave)}">${marca(fonteDe(a.fonte))}
   <span class="crTexto"><b>${esc(a.titulo)}</b><span>${detalhe(a)}</span></span>${chip(a)}${svg("seta")}</button>`;
+const semNada = f => !!r.tribunais && f.parte === "processos" && f.visual === "ok";
 const cartao = f => `<button type="button" class="crFonte" data-tom="${f.visual}" data-abrir="fonte:${esc(f.chave)}">${marca(f)}
   <span class="crTexto"><small>${esc(f.nome)}</small><b>${esc(f.rotulo)}</b></span>${bola(f.visual)}</button>`;
 const cartoes = lista => `<div class="crFontes">${lista.map(cartao).join("")}</div>`;
@@ -358,7 +399,7 @@ function camposDoCredito() {
 }
 
 const vidro = (nome, acao, desenho) => `<button type="button" class="crVidro" data-act="${acao}">${icone(desenho)}${nome}</button>`;
-const nada = r => r.totais.responderam === r.totais.total ? "Nenhum apontamento nas fontes consultadas." : "Nenhum apontamento nas fontes que responderam. Veja abaixo quem não respondeu.";
+const nada = r => naPrevia ? "Nenhum apontamento até agora." : r.totais.responderam === r.totais.total ? "Nenhum apontamento nas fontes consultadas." : "Nenhum apontamento nas fontes que responderam. Veja abaixo quem não respondeu.";
 const SECOES = [["resposta", "Resposta", "doc"], ["achados", "Achados", "busca"], ["fontes", "Fontes", "list"], ["vinculos", pj ? "Sócios" : "Empresas", pj ? "users" : "empresa"], ["mudancas", "Mudanças", "clock"]];
 const SITUACOES = [["", "Todas", () => true], ["conferir", "Conferir", f => ["conferir", "parar"].includes(f.visual)], ["sem", "Sem Resposta", f => f.visual === "sem"], ["ok", "Certo", f => f.visual === "ok"]];
 
@@ -377,13 +418,16 @@ function resultado() {
   const tom = DO_CODIGO[resposta.codigo];
   const tipos = FILTROS.map(([tipo, nome]) => [tipo, nome, r.achados.filter(a => a.tipo === tipo).length]).filter(([, , n]) => n);
   const cortes = r.fontes.filter(f => f.parte === "processos" && f.respondeu && f.motivo);
+  // Dezenas de tribunais sem processo ficam recolhidos: o que pede atenção vem antes deles.
+  const semProcesso = r.fontes.filter(f => semNada(f)).length, dobrados = semProcesso > 12 ? semProcesso : 0;
   tela.innerHTML = `<nav class="odAbas colunas crAbas" aria-label="Partes do Relatório">${SECOES.map(([aba, nome, desenho]) =>
       `<button type="button" class="odAba" data-aba="${aba}">${icone(desenho)}${nome}</button>`).join("")}</nav>
     <section class="crPalco" data-secao="resposta" aria-label="Resposta"><div class="crDentro"><div class="crResposta">${identidade()}
       <p class="crPergunta">${esc(r.pergunta)}</p>
       <div class="crVeredito">${bola(tom, tom === "conferir" ? "lupa" : tom)}<h2 tabindex="-1">${esc(resposta.rotulo)}</h2></div>
       <p class="crFrase">${esc(resposta.frase)}</p>
-      <div class="crVidros">${dados.pdf ? vidro("Baixar PDF", "baixar", "download") : ""}${vidro("Pôr no Caso", "caso", "folder")}</div>
+      ${naPrevia ? `<div class="crEmCurso"><p class="crNota"><b></b> <span></span></p><div class="crVidros"><button type="button" class="crVidro" data-act="atualizar"></button></div><div class="crRede"></div></div>` : `
+      <div class="crVidros">${dados.pdf ? vidro("Baixar PDF", "baixar", "download") : ""}${vidro("Pôr no Caso", "caso", "folder")}</div>`}
       ${dados.pdf_expirado ? "<p class=\"crNota\">O PDF saiu do ar pelo prazo de guarda. As respostas continuam aqui.</p>" : ""}
       ${dados.devolvido ? `<p class="crNota">${esc(dados.devolvido)} voltaram ao seu saldo pelo que não foi entregue.</p>` : ""}</div>${quadro(r.partes)}</div></section>
     <div class="crDentro crCorpo">
@@ -398,10 +442,13 @@ function resultado() {
       <section class="crCard" id="crFontes" data-secao="fontes"><header><h2 tabindex="-1">O Que Cada Fonte Respondeu</h2><span>${totais.responderam} de ${totais.total}</span></header>
         <div class="odPilulas crSoCelular" role="group" aria-label="Filtrar Fontes">${SITUACOES.map(([chave, nome, vale]) => [chave, nome, r.fontes.filter(vale).length]).filter(([, , n]) => n)
           .map(([chave, nome, n]) => `<button type="button" class="odPilula" data-situacao="${chave}" aria-pressed="${!chave}">${nome} ${n}</button>`).join("")}</div>
-        ${cartoes(r.fontes)}</section>
+        ${cartoes(r.fontes)}${dobrados ? `<button type="button" class="odBotao" id="crDobra">Ver as ${dobrados} Buscas Sem Processo</button>` : ""}</section>
+      ${r.tribunais?.fora.length ? `<section class="crCard" data-secao="fontes"><header><h2>O Que Esta Busca Não Alcança</h2></header><ul class="crFora">${r.tribunais.fora.map(t => `<li>${esc(t)}</li>`).join("")}</ul></section>` : ""}
       <div class="crDois"><section class="crCard" data-secao="vinculos">${vinculos()}</section><section class="crCard" data-secao="mudancas">${mudancas()}</section></div>
     </div><div class="odBarraCelular"></div>`;
   pintar(r.partes, true);
+  if (dobrados) dobrar(true);
+  if (naPrevia) andamentoDaPrevia();
   if (r.achados.length) achados();
   irPara("resposta");
   barra();
@@ -418,6 +465,10 @@ function rolar(alvo) {
 }
 // No celular: primeiro os passos, depois o PDF.
 function barra() {
+  if (naPrevia) {
+    $(".odBarraCelular", tela).innerHTML = `<button type="button" class="odBotao principal grande" data-act="atualizar">${dados.estado === "pronto" ? "Ver Resultado" : "Atualizar"}</button>`;
+    return;
+  }
   const pdf = dados.pdf && (navigator.canShare ? [{ titulo: "Compartilhar", apoio: "Envie o PDF pelo celular.", icone: "upload", acao: "compartilhar" }] : []);
   $(".odBarraCelular", tela).innerHTML = (!viu ? `<button type="button" class="odBotao principal grande" data-act="passos">Próximos Passos</button>`
     : dados.pdf ? `<button type="button" class="odBotao principal grande" data-act="baixar">Baixar PDF</button>`
@@ -491,7 +542,7 @@ const VISTAS = {
     const faltam = r.fontes.filter(f => !f.respondeu);
     return { titulo: t.titulo, apoio: "Próximos Passos", html: `<p>${esc(t.texto)}.</p>${t.acao ? `<div class="crCinza"><small>O Que Fazer</small><b>${esc(t.acao)}</b></div>` : ""}
       ${t.achados.length ? itens(t.achados.map(c => porChave.get(c)).filter(Boolean)) : secao("Fontes Sem Resposta", fontesNaGaveta(faltam))
-        + secao("O Que Falta Confirmar", r.resposta.motivos.filter(m => m.tom === "neutro" && !fontes.has(m.chave)).map(m => `<p>${esc(m.texto)}.</p>`).join(""))}`, pe: verFontes };
+        + secao("O Que Falta Confirmar", r.resposta.motivos.filter(m => m.tom === "neutro" && !m.fontes && !fontes.has(m.chave)).map(m => `<p>${esc(m.texto)}.</p>`).join(""))}`, pe: verFontes };
   },
   pessoa(ref) {
     // Em `nomes` vêm o alvo, as pessoas e as empresas, na mesma ordem da cadeia.
@@ -553,6 +604,12 @@ async function compartilhar() {
   }
 }
 const ACOES = {
+  // Com o relatório pronto, o resultado final já veio na última pergunta.
+  atualizar(botao) {
+    if (dados.estado !== "pronto") return abrirPrevia(botao);
+    naPrevia = false;
+    desenhar(true);
+  },
   baixar() { Object.assign(document.createElement("a"), { href: dados.pdf.baixar, download: "" }).click(); },
   compartilhar,
   caso(botao) { window.EstudioAlvos.abrir({ valor: dados.alvo.documento, nome: dados.alvo.nome, origem: "caso", foco: botao }); },
@@ -572,7 +629,7 @@ const ACOES = {
 document.addEventListener("click", ({ target }) => {
   const alvo = seletor => target.closest(seletor);
   const dentro = alvo("#crTela, .crGaveta, .crPe");
-  if (!dentro || dados.estado !== "pronto") return;
+  if (!dentro || (dados.estado !== "pronto" && !naPrevia)) return;
   const abre = alvo("[data-abrir]"), parte = alvo(".crQuadro [data-parte]"), acao = alvo("[data-act]"), aba = alvo("[data-aba]");
   const tipo = alvo("[data-filtro]"), situacao = alvo("[data-situacao]");
   if (alvo("[data-mais]")) maisDaLista(alvo("[data-mais]"));
@@ -591,7 +648,10 @@ document.addEventListener("click", ({ target }) => {
     marcar(tipo);
     achados();
   } else if (situacao) situar(situacao);
-  else if (alvo("#crMais")) {
+  else if (alvo("#crDobra")) {
+    dobrar(false);
+    todos("#crFontes .crFonte").find((_, i) => semNada(r.fontes[i])).focus();
+  } else if (alvo("#crMais")) {
     const de = mostrados;
     mostrados += POR_VEZ;
     achados();
@@ -599,8 +659,13 @@ document.addEventListener("click", ({ target }) => {
   }
 });
 const marcar = botao => todos(".odPilula", botao.parentElement).forEach(b => b.setAttribute("aria-pressed", String(b === botao)));
+function dobrar(sim) {
+  todos("#crFontes .crFonte").forEach((el, i) => el.toggleAttribute("data-dobrada", sim && semNada(r.fontes[i])));
+  $("#crDobra").hidden = !sim;
+}
 function situar(botao) {
   marcar(botao);
+  if ($("#crDobra")) dobrar(!botao.dataset.situacao);
   const vale = SITUACOES.find(([chave]) => chave === botao.dataset.situacao)[2];
   todos("#crFontes .crFonte").forEach((el, i) => { el.hidden = !vale(r.fontes[i]); });
 }
@@ -618,8 +683,9 @@ document.addEventListener("keydown", evento => {
 
 function desenhar(focar) {
   tela.removeAttribute("aria-busy");
-  tela.dataset.estado = dados.estado;
-  ({ espera, nascimento, falhou, pronto: dados.resultado ? resultado : semResultado })[dados.estado]();
+  const estado = naPrevia ? "pronto" : dados.estado;
+  tela.dataset.estado = estado;
+  ({ espera, nascimento, falhou, pronto: dados.resultado ? resultado : semResultado })[estado]();
   if (!focar) return;
   scrollTo(0, 0);
   $("h2", tela)?.focus({ preventScroll: true });

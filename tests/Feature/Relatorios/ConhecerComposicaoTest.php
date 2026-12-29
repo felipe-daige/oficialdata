@@ -71,9 +71,33 @@ it('processos trazem tribunal estadual e federal da UF', function (string $uf, s
         ->and($fontes)->toBe(array_values(array_unique($fontes)));
 })->with(['AP', 'SP'])->with(['PJ', 'PF']);
 
-it('sem UF conhecida não há processo', function (?string $uf) {
-    expect(conhecerNoAr()->processos($uf, 'PF'))->toBe([]);
-})->with([null, '', 'XX']);
+it('procura no Brasil todo, e o estado só põe os tribunais dele na frente', function (?string $uf) {
+    $todos = conhecerNoAr()->processos(null, 'PF');
+    $daUf = conhecerNoAr()->processos($uf, 'PF');
+
+    expect($daUf)->toEqualCanonicalizing($todos)
+        ->and(array_unique(array_filter(array_map(ComposicaoConhecer::tribunal(...), $todos))))->toContain('tjsp', 'tjmg', 'tjac', 'trf1')
+        ->and(array_filter($todos, fn (string $f) => ComposicaoConhecer::tribunal($f) === null))->toBe([])
+        ->and(ComposicaoConhecer::tribunal($daUf[0]))->toBe($uf === 'MG' ? 'tjmg' : ComposicaoConhecer::tribunal($todos[0]));
+})->with([null, '', 'XX', 'MG']);
+
+it('divide os tribunais em dois lotes sem perder nenhum nem pôr o mesmo sistema nos dois', function () {
+    $c = conhecerNoAr();
+    $todos = $c->processos('SP', 'PJ');
+    $lotes = $c->dividir($todos);
+    $sistemas = array_map(fn (array $l) => array_unique(array_map(fn (string $f) => app(App\Services\Consultas\FonteRegistry::class)->get($f)?->provider() ?? $f, $l)), $lotes);
+
+    expect($lotes)->toHaveCount(2)->and(array_merge(...$lotes))->toEqualCanonicalizing($todos)
+        ->and(array_intersect($sistemas[0], $sistemas[1]))->toBe([])
+        ->and($c->dividir([]))->toBe([])->and($c->dividir(['tjsp_esaj_primeiro_grau']))->toBe([['tjsp_esaj_primeiro_grau']]);
+});
+
+it('diz o que a busca não alcança em palavras de cliente', function () {
+    $c = conhecerNoAr();
+    $fora = $c->foraDoAlcance($c->processos(null, 'PJ'), 'PJ', 0);
+
+    expect($fora)->not->toBeEmpty()->and(implode(' ', $fora))->toContain('Só pesquisam pelo número do processo')->not->toContain('homologad', '—');
+});
 
 it('fonte indisponível sai da lista e entra em indisponiveis', function () {
     $c = conhecerNoAr(array_values(array_diff(conhecerTodasAsChaves(), ['cndt', 'renda_presumida'])));
@@ -84,7 +108,7 @@ it('fonte indisponível sai da lista e entra em indisponiveis', function () {
 
 it('todas soma principal, processos e a base local, sem certidão além da CNDT', function (string $tipo, array $local) {
     $c = conhecerNoAr();
-    $todas = $c->todas($tipo, 'SP', true);
+    $todas = $c->todas($tipo, true);
 
     expect($todas)->toEqualCanonicalizing([...$c->principal($tipo, true), ...$c->processos('SP', $tipo), ...$local])
         ->and(array_values(array_filter($todas, fn (string $f) => str_starts_with($f, 'certidao') || str_starts_with($f, 'cnd'))))
@@ -216,19 +240,12 @@ it('a promessa de cobertura do Conhecer usa a composição dele', function () {
         ->not->toContain('cnd_federal', 'certidao_tjsp_civel', 'protestos', 'ue_sancoes');
 });
 
-it('o piso do preço conta a busca por nome e os processos das duas UFs', function () {
+it('o piso do preço conta a busca por nome e os processos do Brasil todo', function () {
     // No teste a busca por nome custa zero: um valor fixo mostra que ela entra na conta.
     config()->set('advocacia.custo_proprio.busca_cpf_por_nome', 0.5);
     $c = conhecerNoAr();
     $user = App\Models\User::factory()->create();
-    $esperado = fn (string ...$ufs) => CustoRelatorio::somar(array_values(array_unique(array_merge(
-        ['investigativa_cpf', 'participacao_societaria', 'cadastro_pf', 'busca_cpf_por_nome'],
-        $c->principal('PF', false),
-        ...array_map(fn (string $uf) => $c->processos($uf, 'PF'), $ufs),
-    ))));
-    $custo = fn (?string $base) => app(PrecoConhecer::class)->precificar($user, 'PF', 'AP', false, $base)['custo_estimado'];
+    $fontes = array_merge(['investigativa_cpf', 'participacao_societaria', 'cadastro_pf', 'busca_cpf_por_nome'], $c->principal('PF', false), $c->processos(null, 'PF'));
 
-    expect($custo('BA'))->toBe($esperado('AP', 'BA'))
-        ->and($custo('BA'))->toBeGreaterThan($custo(null))
-        ->and($custo(null))->toBe($esperado('AP'));
+    expect(app(PrecoConhecer::class)->precificar($user, 'PF', false))->toMatchArray(['total' => 39.0, 'custo_estimado' => CustoRelatorio::somar($fontes)]);
 });

@@ -55,6 +55,11 @@ return [
         'liberado_para' => env('RELATORIOS_CONHECER_LIBERADO_PARA', 'admin'),
         'precos' => ['base' => 39.00, 'credito' => 15.00],
         'credito' => ['PF' => ['credito_score_pf', 'renda_presumida'], 'PJ' => ['credito_score_pj']],
+        // Processos no Brasil todo: R$ que um relatório pode gastar neles, pedidos que procuram ao mesmo tempo e
+        // páginas lidas por tribunal (só nos que não cobram por página).
+        'teto_tribunais' => (float) env('RELATORIOS_CONHECER_TETO_TRIBUNAIS', 3.00),
+        'ao_mesmo_tempo' => (int) env('RELATORIOS_CONHECER_AO_MESMO_TEMPO', 2),
+        'paginas_por_tribunal' => 5,
     ],
 
     'aprofundamento' => ['preco_empresa' => 9.90, 'max_empresas' => 5],

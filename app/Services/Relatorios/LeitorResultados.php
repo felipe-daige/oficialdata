@@ -271,6 +271,11 @@ class LeitorResultados
             return 'processos';
         }
 
+        // Tribunais que só a busca do Brasil todo consulta: não estão nos mapas de cima.
+        if (preg_match('/^(tj[a-z]{2,3}|trf\d|pdpj_processos)_/', $chave) === 1 || preg_match('/^ceat_trt_(digital_)?nacional_/', $chave) === 1) {
+            return 'processos';
+        }
+
         return 'outros';
     }
 

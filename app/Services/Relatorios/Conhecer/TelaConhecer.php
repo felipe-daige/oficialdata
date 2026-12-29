@@ -27,8 +27,12 @@ class TelaConhecer
         private DocumentoSemRequerente $entrega,
     ) {}
 
-    /** @return array<string, mixed> */
-    public function dados(RelatorioPedido $pedido): array
+    /**
+     * `$previa`: com os tribunais ainda respondendo, mostra o que já saiu, sem PDF e sem resposta final.
+     *
+     * @return array<string, mixed>
+     */
+    public function dados(RelatorioPedido $pedido, bool $previa = false): array
     {
         $estado = match (true) {
             $pedido->status === RelatorioPedido::STATUS_PRONTO => 'pronto',
@@ -39,6 +43,10 @@ class TelaConhecer
         $arquivo = $estado === 'pronto' && $pedido->arquivo_path !== null;
         $nome = (string) (($pedido->dados_identificacao ?? [])['nome'] ?? $pedido->nome_informado ?? '');
 
+        // Dura mais que o intervalo da tela (4 s): várias abas não multiplicam a leitura.
+        $espera = $estado === 'espera' ? Cache::remember("relatorio-espera:{$pedido->id}", 5, fn () => $this->espera($pedido)) : null;
+        $previa = $previa && ($espera['previa'] ?? false);
+
         return [
             'id' => $pedido->id,
             'estado' => $estado,
@@ -46,15 +54,18 @@ class TelaConhecer
             'pergunta' => $pedido->pergunta(),
             'url' => route('app.relatorios.resultado', ['id' => $pedido->id], false),
             'alvo' => ['nome' => TextoComprovante::nome($nome), 'documento' => $pedido->documentoFormatado(), 'tipo_pessoa' => $pedido->tipo_pessoa],
-            // Dura mais que o intervalo da tela (4 s): várias abas não multiplicam a leitura.
-            'espera' => $estado === 'espera' ? Cache::remember("relatorio-espera:{$pedido->id}", 5, fn () => $this->espera($pedido)) : null,
+            'espera' => $espera !== null ? array_diff_key($espera, ['respondidas' => 0]) : null,
             'nascimento' => $estado !== 'nascimento' ? null : [
                 'aviso' => empty(($pedido->dados_identificacao ?? [])['nascimento_iso']) ? 'Não encontramos a data de nascimento deste CPF.' : 'A Receita Federal não confirmou a data de nascimento.',
                 'url' => route('app.relatorios.dados', ['id' => $pedido->id], false),
             ],
             'falha' => $estado === 'falhou' ? $this->falha($pedido) : null,
             // Pedido antigo ou incompleto não derruba a página: ela oferece o PDF, que já está pronto.
-            'resultado' => $estado === 'pronto' ? $this->tentar($pedido, fn () => $this->resultado($pedido)) : null,
+            'resultado' => match (true) {
+                $estado === 'pronto' => $this->tentar($pedido, fn () => $this->resultado($pedido)),
+                $previa => $this->tentar($pedido, fn () => $this->previa($pedido, $espera)),
+                default => null,
+            },
             'pdf' => $arquivo ? ['baixar' => route('app.relatorios.baixar', ['id' => $pedido->id], false), 'ver' => route('app.relatorios.visualizar', ['id' => $pedido->id], false)] : null,
             'pdf_expirado' => data_get($pedido->composicao, 'retencao.excluido_em') !== null,
             'devolvido' => $estado === 'pronto' ? PdfConhecer::devolvido($pedido) : null,
@@ -72,6 +83,25 @@ class TelaConhecer
         $anexo = $fonte !== null ? $this->pdf->anexo($lotes, $fonte, (int) $pedido->user_id) : null;
 
         return $anexo !== null ? $this->entrega->bytesParaEntrega($anexo['caminho'], $chave) : null;
+    }
+
+    /** O resultado só com os tribunais que já responderam. Enquanto falta algum, nada aqui diz "nada consta" sobre processos. */
+    private function previa(RelatorioPedido $pedido, array $espera): array
+    {
+        $comp = (array) $pedido->composicao;
+        $comp['processos'] = array_map(fn (array $lista) => array_values(array_intersect($lista, $espera['respondidas'])), (array) ($comp['processos'] ?? []));
+        $r = $this->resultado((clone $pedido)->forceFill(['composicao' => ['previa' => true] + $comp]));
+        ['feitas' => $feitas, 'total' => $total] = $espera['tribunais'];
+
+        if (in_array($r['resposta']['codigo'], ['nada', 'falta'], true)) {
+            $r['resposta'] = ['codigo' => 'falta', 'rotulo' => 'Ainda Procurando Processos', 'frase' => 'Até agora, nada encontrado. A resposta sai no fim da busca.'] + $r['resposta'];
+        }
+        $r['partes'] = array_map(fn (array $p) => $p['chave'] === 'processos' && in_array($p['tom'], ['ok', 'sem'], true)
+            ? ['tom' => 'sem', 'resposta' => "Procurando, {$feitas} de {$total}"] + $p : $p, $r['partes']);
+        // Comprovante e registro só saem com o relatório pronto.
+        $r['fontes'] = array_map(fn (array $f) => ['comprovante_url' => null] + $f, $r['fontes']);
+
+        return $r;
     }
 
     private function resultado(RelatorioPedido $pedido): array
@@ -129,7 +159,7 @@ class TelaConhecer
      * Quem já respondeu, por pergunta. A pergunta só fica pronta com a última resposta dela, e a cor e o texto são
      * os do próprio resultado.
      *
-     * @return array{partes: list<array<string, mixed>>, feitas: int, total: int, chegou: ?array<string, mixed>}
+     * @return array{partes: list<array<string, mixed>>, feitas: int, total: int, tribunais: ?array{feitas: int, total: int}, previa: bool, respondidas: list<string>, demora: bool, chegou: ?array<string, mixed>}
      */
     private function espera(RelatorioPedido $pedido): array
     {
@@ -138,11 +168,11 @@ class TelaConhecer
         $lotes = GerarRelatorioJob::dadosDosLotes($pedido->todosLotes());
         $etapas = array_flip(array_keys(RelatorioPedido::ETAPAS));
         $atual = $pedido->status === RelatorioPedido::STATUS_FILA ? -1 : ($etapas[$pedido->etapa] ?? 0);
-        $uf = (string) data_get($pedido->ufs, 0, '');
+        $uf = (string) (data_get($pedido->dados_identificacao, 'uf') ?: data_get($pedido->ufs, 0, ''));
         // O que a etapa ainda não gravou é o que ela vai pedir.
         $completa = $comp + [
             'principal' => [$uf => isset($comp['principal']) ? [] : $this->composicao->principal($pedido->tipo_pessoa, (bool) data_get($comp, 'opcoes.credito', false))],
-            'processos' => [$uf => isset($comp['processos']) ? [] : $this->composicao->processos($uf, $pedido->tipo_pessoa)],
+            'processos' => isset($comp['processos']) ? [] : [ComposicaoConhecer::BRASIL => $this->composicao->processos($uf, $pedido->tipo_pessoa, (int) $pedido->user_id)],
         ];
         $foraDoAr = array_unique([...(array) ($comp['indisponiveis'] ?? []), ...isset($comp['principal'], $comp['processos']) ? [] : $this->composicao->indisponiveis()]);
         $previsto = (clone $pedido)->forceFill(['composicao' => array_replace($completa, ['indisponiveis' => $foraDoAr])]);
@@ -159,6 +189,8 @@ class TelaConhecer
             }
         }
         $cadastro = isset($lotes['razao_social']);
+        // Sem lote, o pedido espera a vez de procurar nos tribunais.
+        $procurando = $pedido->lotesDa(RelatorioPedido::ETAPA_PROCESSOS) !== [];
         $lendo = $feitas = $por = [];
         foreach ($this->tentar($pedido, fn () => $this->resultado->previstas($previsto, $lotes)) ?? [] as $chave => $parte) {
             $etapa = $etapaDe[$chave] ?? ($parte === 'processos' ? RelatorioPedido::ETAPA_PROCESSOS : RelatorioPedido::ETAPA_PRINCIPAL);
@@ -171,14 +203,24 @@ class TelaConhecer
                 isset($emCurso[$chave]) => ! $emCurso[$chave],
                 default => $passou,
             };
-            $lendo[$parte] = ($lendo[$parte] ?? false) || $etapas[$etapa] === $atual || ($chave === 'cadastro' && $passou);
+            $lendo[$parte] = ($lendo[$parte] ?? false) || ($etapas[$etapa] === $atual && ($etapa !== RelatorioPedido::ETAPA_PROCESSOS || $procurando))
+                || ($etapa === RelatorioPedido::ETAPA_MONTAGEM && $atual === $etapas[RelatorioPedido::ETAPA_PROCESSOS]) || ($chave === 'cadastro' && $passou);
             if ($por[$parte][$chave]) {
                 $feitas[] = $chave;
             }
         }
         if ($pj) {
-            $lendo['vinculos'] = $atual === $etapas[RelatorioPedido::ETAPA_MONTAGEM];
+            $lendo['vinculos'] = $atual >= $etapas[RelatorioPedido::ETAPA_PROCESSOS];
         }
+
+        // Um tribunal só conta quando todos os sistemas dele responderam.
+        $porTribunal = [];
+        foreach (ResultadoConhecer::nacional($previsto) ? $por['processos'] ?? [] : [] as $chave => $feita) {
+            if (($t = ComposicaoConhecer::tribunal($chave)) !== null) {
+                $porTribunal[$t] = ($porTribunal[$t] ?? true) && $feita;
+            }
+        }
+        $tribunais = $porTribunal !== [] ? ['feitas' => count(array_filter($porTribunal)), 'total' => count($porTribunal)] : null;
 
         $r = $feitas !== [] ? $this->tentar($pedido, fn () => $this->resultado->montar($pedido, $lotes)) : null;
         $prontas = array_column($r['partes'] ?? [], null, 'chave');
@@ -192,7 +234,8 @@ class TelaConhecer
                 $chave === 'integridade' && $pj => $n === count($lista) && isset($comp['listas_socios']),
                 default => $n === count($lista) && ($lista !== [] || $atual >= $etapas[RelatorioPedido::ETAPA_PROCESSOS]),
             };
-            $partes[] = ['chave' => $chave, 'pergunta' => $pergunta, 'feitas' => $n, 'total' => count($lista),
+            $conta = $chave === 'processos' && $tribunais !== null ? $tribunais : ['feitas' => $n, 'total' => count($lista)];
+            $partes[] = ['chave' => $chave, 'pergunta' => $pergunta] + $conta + [
                 'estado' => $ok ? 'pronta' : ($n > 0 || ($lendo[$chave] ?? false) ? 'lendo' : 'fila'),
                 'tom' => $ok ? ($prontas[$chave]['tom'] ?? 'sem') : null, 'resposta' => $ok ? ($prontas[$chave]['resposta'] ?? 'Respondida') : null];
         }
@@ -203,7 +246,11 @@ class TelaConhecer
         $ultima = collect(array_keys(array_filter($respondidas)))->first(fn (string $c) => in_array($c, $feitas, true));
         $fonte = collect($r['fontes'] ?? [])->firstWhere('chave', $ultima);
 
-        return ['partes' => $partes, 'feitas' => count($feitas), 'total' => array_sum(array_map(count(...), $por)), 'demora' => $desde !== null && $desde->lt(now()->subMinutes(15)),
+        return ['partes' => $partes, 'feitas' => count($feitas), 'total' => array_sum(array_map(count(...), $por)), 'tribunais' => $tribunais,
+            'previa' => $tribunais !== null && $atual === $etapas[RelatorioPedido::ETAPA_PROCESSOS] && isset($comp['listas']) && (! $pj || isset($comp['listas_socios'])),
+            'respondidas' => $feitas,
+            // Os tribunais do Brasil todo levam até uma hora; as outras fontes, minutos.
+            'demora' => $desde !== null && $desde->lt(now()->subMinutes($tribunais !== null ? 60 : 15)),
             'chegou' => $fonte === null ? null : ['chave' => $ultima, 'nome' => NomeFonte::curto($ultima), 'rotulo' => $fonte['do_alvo']['rotulo'],
                 'visual' => PdfConhecer::visual($fonte), 'marca' => DesenhoConhecer::logo($ultima)]];
     }

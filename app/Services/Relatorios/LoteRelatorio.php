@@ -39,15 +39,18 @@ class LoteRelatorio
         private PersistenciaCnpj $persistencia,
     ) {}
 
-    /** @param list<string> $fontes */
-    public function abrir(RelatorioPedido $pedido, array $alvo, array $fontes, string $etapa): ConsultaLote
+    /**
+     * @param  list<string>  $fontes
+     * @param  array<string, mixed>  $resumo
+     */
+    public function abrir(RelatorioPedido $pedido, array $alvo, array $fontes, string $etapa, bool $fatiado = false, ?string $fila = null, array $resumo = []): ConsultaLote
     {
         return $this->abrirLote((int) $pedido->user_id, (string) ($alvo['tipo_pessoa'] ?? $pedido->tipo_pessoa), $pedido->finalidade, $alvo, $fontes,
             'relatorio-'.$pedido->id.'-'.$etapa, ConsultaLote::ORIGEM_RELATORIO,
-            $pedido->filaParceiro() ? ['relatorio_parceiro' => true] : [], $pedido->tipo === 'bens',
+            $resumo + ($pedido->filaParceiro() ? ['relatorio_parceiro' => true] : []), $pedido->tipo === 'bens',
             antesDoJob: fn (ConsultaLote $lote) => $this->registrar($pedido, $etapa, $lote->id),
             nomeBatch: "relatorio-{$pedido->id}-{$etapa}", log: ['pedido' => $pedido->id, 'etapa' => $etapa],
-            fila: $pedido->filaParceiro());
+            fatiado: $fatiado, fila: $fila ?? $pedido->filaParceiro());
     }
 
     /**
@@ -159,6 +162,10 @@ class LoteRelatorio
         $pendente = Bus::batch($jobs)
             ->name(($nomeBatch ?? $tabId).'-'.$loteId)
             ->then(fn () => app(FecharLoteService::class)->fechar($loteId, resumo: ['engine' => 'laravel', 'modo' => $origem]));
+        if ($fatiado) {
+            // Um elo que falha de vez cancela a cadeia e o `then()` nunca roda: fecha na hora com o que já respondeu.
+            $pendente->catch(fn () => app(FecharLoteService::class)->fechar($loteId, resumo: ['engine' => 'laravel', 'modo' => $origem, 'origem' => 'cadeia_falhou']));
+        }
         if ($fila !== null) {
             $pendente->onQueue($fila);
         }
