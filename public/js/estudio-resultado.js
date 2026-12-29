@@ -121,7 +121,7 @@
       return de("Em Andamento").length ? ["Consultando", "vai"] : de("Sem Emissão").length === total ? ["Sem Emissão", "at"]
         : ["Sem Resposta", "nao"];
     }
-    if (["bens", "vinculos", "localizar", "processos"].includes(chave)) return ["Nenhum", chave === "processos" ? "ok" : ""];
+    if (["bens", "vinculos", "localizar", "processos"].includes(chave)) return ["Nenhum", "ok"];
     if (chave === "certidoes" && fontes.every(f => f.estado === "Nada Consta" && emissao.test(f.chave)))
       return [plural(total, "Negativa", "Negativas"), "ok"];
     return ["Nada Consta", "ok"];
@@ -303,7 +303,7 @@
       <div class="odCatLista rpCategorias"><sc-for list="{{categorias}}" as="c">${categoriasEstudio.linha({ chave: "{{c.chave}}", nome: "{{c.titulo}}",
         aberta: "{{c.aberta}}", atributos: 'data-aberta="{{c.aberta}}" data-chave="{{c.chave}}" data-novo="{{c.nova}}" data-cascata',
         desenho: '<span class="rpCatIcone" data-categoria-icone="{{c.chave}}" data-manter></span>',
-        resumo: `<span class="odCatValor" data-tom="{{c.tom}}" title="{{c.explica}}"><sc-if value="{{c.espera}}"><span class="es-barra rpEspera"></span></sc-if>{{c.texto}}${vagaSelo("c.selo")}</span>`,
+        resumo: `<span class="odCatValor" data-tom="{{c.tom}}" title="{{c.explica}}"><sc-if value="{{c.espera}}"><span class="es-barra rpEspera"></span></sc-if>${vagaSelo("c.selo")}</span>`,
         corpo: `<div class="rpDentro">
           <sc-if value="{{c.completo}}"><p class="rpCompleto">{{c.completo}}</p></sc-if>
           <sc-if value="{{c.estados}}">${EstudioTela.mapaBens.molde.replace("{{estados}}", "{{c.estados}}")}</sc-if>
@@ -559,7 +559,7 @@
           const artigo = /^(Empresa|Dívida)/.test(um || "") ? "a" : "o";
           const todas = estado.todas.has(p.chave + chave), ordenadas = [...fontes].sort((a, b) => pesoFonte(a) - pesoFonte(b));
           const milhao = chave === "dividas" && p.dividas?.centavos >= 1e8;
-          return { chave, titulo: chave === "outras" ? "Outras Consultas" : categoriasEstudio.titulo(chave), aberta: abertas.has(chave), texto: tom ? "" : valor, selo: tom ? tom + "|" + valor : "", tom, explica, espera,
+          return { chave, titulo: chave === "outras" ? "Outras Consultas" : categoriasEstudio.titulo(chave), aberta: abertas.has(chave), selo: valor && (tom || "achou") + "|" + valor, tom: tom || "achou", explica, espera,
             nova: fontes.some(f => novas.has(f.chave)) ? "sim" : undefined, principais, completo: milhao ? "Total de " + reais(p.dividas.centavos) : "",
             estados: chave === "bens" ? mapaDos(itens) : null, mais: resto > 0 ? "Mais " + plural(resto, um, muitos) : "",
             verTodos: ver ? itens.length === 1 ? `Ver ${artigo} ${um}` : `Ver ${artigo}s ${plural(itens.length, um, muitos)}` : "",

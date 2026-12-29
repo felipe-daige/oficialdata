@@ -380,13 +380,13 @@ async function testar(width, tema) {
         };
         const alturas = async () => new Set(await g.locator(".odCatAbre").evaluateAll(l => l.map(x => Math.round(x.getBoundingClientRect().height))));
         await prontas();
-        assert.deepEqual(await valores(), [["Bens", "1 Imóvel", ""], ["Dívidas e Protestos", "R$ 4.320,00", "at"],
+        assert.deepEqual(await valores(), [["Bens", "1 Imóvel", "achou"], ["Dívidas e Protestos", "R$ 4.320,00", "at"],
             ["Processos", "2 Processos", "achou"], ["Certidões", "3 Negativas", "ok"]]);
         assert.deepEqual([...await alturas()], [celular ? 66 : 72]);
         assert.equal(await g.locator(".odCat[data-aberta]").count(), 0);
-        // Conclusão usa o selo único do Estúdio; contagem neutra fica em texto.
+        // Toda linha usa o selo único do Estúdio, no mesmo tamanho.
         assert.deepEqual(await g.locator(".odCatValor").evaluateAll(l => l.map(x => x.querySelector(".odSelo")?.dataset.estado || "")),
-            ["", "at", "achou", "ok"]);
+            ["achou", "at", "achou", "ok"]);
         assert.equal(await g.locator(".rpPe").innerText(), "1 fonte sem resposta, 1 fonte em andamento");
         assert.equal(await g.locator(".rpFaixas, .rpCobertura, .rpAchados, .rpVeredito, .rpPdf").count(), 0);
         await conferirTela("fechado " + nome);
@@ -578,7 +578,7 @@ async function testar(width, tema) {
         assert.equal(await cabecalho.locator(".rpDoc").count(), 0);
         // Uma categoria só já vem aberta.
         await prontas();
-        assert.deepEqual(await valores(), [["Bens", "1 Veículo", ""]]);
+        assert.deepEqual(await valores(), [["Bens", "1 Veículo", "achou"]]);
         assert.equal(await g.locator(".odCat[data-aberta]").count(), 1);
         assert.equal(await g.locator(".rpPe").innerText(), "A fonte respondeu");
         assert.equal(await g.locator(".pe").getByRole("link", { name: "Abrir na Ficha" }).count(), 0);
@@ -644,10 +644,10 @@ async function testar(width, tema) {
         await p.evaluate(() => window.resultadoEstudio.abrir(1340));
         await g.locator(".rpPessoa").waitFor();
         await prontas();
-        assert.deepEqual(await valores(), [["Identidade", "Regular", "ok"], ["Contatos", "1 Endereço", ""], ["Vínculos", "24 Empresas", ""],
-            ["Bens", "20.608 Imóveis", "at"], ["Dívidas e Protestos", "R$ 12,8 milhões", "at"], ["Crédito e Renda", "Score 412", ""],
+        assert.deepEqual(await valores(), [["Identidade", "Regular", "ok"], ["Contatos", "1 Endereço", "achou"], ["Vínculos", "24 Empresas", "achou"],
+            ["Bens", "20.608 Imóveis", "at"], ["Dívidas e Protestos", "R$ 12,8 milhões", "at"], ["Crédito e Renda", "Score 412", "achou"],
             ["Processos", "1.017+ Processos", "achou"], ["Certidões", "3 de 27 Positivas", "at"], ["Integridade", "Nada Consta", "ok"],
-            ["Outras Consultas", "1 Registro", ""]]);
+            ["Outras Consultas", "1 Registro", "achou"]]);
         assert.deepEqual([...await alturas()], [celular ? 66 : 72]);
         assert.equal(await g.locator(".rpPe").innerText(), "37 fontes responderam");
         await conferirTela("limite " + nome);
