@@ -49,9 +49,12 @@ it('reproduz as prévias de um resultado sem hidratar o conteúdo original nas l
     $itens = $previas->previasConsulta($u, $leve);
     expect($leve->getAttributes())->not->toHaveKey('resultado_dados')
         ->and($leve->previas_estudio)->not->toContain('Rua Oculta', 'Conteúdo reservado', 'cartorio')
-        ->and($itens)->toBe($previas->previasConsulta($u, $inteiro));
+        ->and(array_map(fn ($i) => ['selo' => null] + $i, $itens))->toEqual($previas->previasConsulta($u, $inteiro));
     $porFonte = collect($itens)->keyBy('chave');
     expect($porFonte->get('cadastro_quod')['resumo'])->toBe('1 endereço e 2 telefones')
+        ->and($porFonte->get('cadastro_quod')['selo'])->toMatchArray(['estado' => 'achou', 'numero' => '3', 'texto' => 'Contatos'])
+        ->and($porFonte->get('protestos')['selo'])->toMatchArray(['estado' => 'at', 'numero' => '2', 'texto' => 'Protestos'])
+        ->and($porFonte->get('cndt')['selo'])->toMatchArray(['estado' => 'ok'])
         ->and($porFonte->get('protestos')['resumo'])->toBe('2 protestos encontrados')
         ->and($porFonte->filter(fn ($f) => $f['comprovante'])->keys()->sort()->values()->all())->toBe(['cadastro_pf', 'protestos'])
         ->and($porFonte->keys()->all())->not->toContain('fgts', 'pendente', 'vazio', 'outra', 'texto');

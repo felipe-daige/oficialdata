@@ -68,7 +68,7 @@ try {
         await scenario(width, "pessoas", async (s, start) => {
             const { page, updates } = s;
             const joao = { ...person(1, "João Silva"), ligados: 12, ultima: new Date().toISOString(),
-                casos_lista: [{ id: 1, nome: "Cobrança" }], achados: [{ texto: "3 Processos", icone: "processo" }] };
+                casos_lista: [{ id: 1, nome: "Cobrança" }], achados: [{ estado: "achou", numero: "3", texto: "Processos", icone: "balanca" }] };
             const atlas = { ...person(2, "Atlas Transportes LTDA"), documento: "19131243000197", ligados: 120,
                 ultima: joao.ultima, casos_lista: [1, 2, 3].map(id => ({ id, nome: "Caso " + id })), completar: true };
             const pessoas = [joao, atlas, { ...person(3, "Clara Dias"), ligados: 1, novidades: 2, ultima: "2020-03-16T15:00:00Z" },
@@ -303,18 +303,17 @@ try {
             const { page, capture, updates } = s;
             const empresa = { id: 17, nome: "Atlas Logística LTDA", documento: "19131243000197", receita: "ATIVA",
                 certidoes: "Em Dia", processos: "Nenhum", acompanhando_desde: "2026-12-02", ultima: "2026-12-20T12:00:00Z" };
-            const pgfn = { texto: "R$ 48 mil em Dívida Ativa", chave: "pgfn_devedores", alerta: true,
-                marca: { logo: "/images/orgaos/mini/pgfn.webp", nome: "PGFN" } };
+            const pgfn = { estado: "at", numero: "R$ 48 mil", texto: "em Dívida", icone: "olho" };
             const nova = { ...person(8, "Marina Teles Andrade de Albuquerque Cavalcanti"), novidades: 2, ultima: new Date().toISOString(),
                 casos_lista: [{ id: 1, nome: "Cobrança" }, { id: 2, nome: "Imóvel" }],
-                achados: [pgfn, { texto: "3 Processos", icone: "processo" }, { texto: "Nada Consta em 12", icone: "check" }] };
+                achados: [pgfn, { estado: "achou", numero: "3", texto: "Processos", icone: "balanca" }, { estado: "ok", numero: "12", texto: "Nada Consta", icone: "check" }] };
             // Achada como sócia de outra ficha, só com o cadastro: o rodapé diz de onde veio e o cartão completa.
             const outra = { ...person(9, "Helena Teles"), papel: "Descoberta", casos: 0, completar: true,
                 casos_lista: [{ id: 3, nome: "Cobrança Atlas" }], ultima: new Date().toISOString(),
                 vinculo: { texto: "Sócia da Atlas", papel: "Sócia", nome: "Atlas Logística LTDA", documento: "04252011000110", propria: false, em: "2026-12-17T15:00:00Z" },
-                achados: [{ texto: "Só o Cadastro", chave: "cadastro_pf" }] };
+                achados: [{ estado: "achou", texto: "Só o Cadastro", icone: "pessoas" }] };
             const mais = Array.from({ length: 7 }, (_, i) => ({ ...person(20 + i, "Pessoa " + (i + 1)),
-                documento: i % 2 ? "19131243000197" : "52998224725", achados: i % 3 ? [] : [{ texto: "1 Protesto", chave: "protestos", alerta: true }] }));
+                documento: i % 2 ? "19131243000197" : "52998224725", achados: i % 3 ? [] : [{ estado: "at", numero: "1", texto: "Protesto", icone: "olho" }] }));
             s.list = ({ tipo, q }) => {
                 const todas = [nova, outra, ...mais];
                 const pessoas = q ? [] : tipo === "novidades" ? [nova] : todas;
@@ -331,8 +330,7 @@ try {
             assert.deepEqual(await page.locator("#suaEmpresa dd").allTextContents(), ["Ativa", "Em Dia", "Nenhum", "Desde 02/12"]);
             assert.equal(await page.locator("#pessoasContagem").innerText(), "10 Pessoas");
             assert.equal(await page.getByRole("button", { name: "Adicionar Alvo" }).count(), 0);
-            assert.equal(await page.locator("#results .odLogo").count(), 1);
-            assert.equal(await page.locator("#results .odChip.atencao").first().innerText(), "R$ 48 mil em Dívida Ativa");
+            assert.equal(await page.locator('#results .odSelo[data-estado="at"]').first().innerText(), "R$ 48 mil em Dívida");
             assert.equal(await page.locator("[data-exemplo]").isHidden(), true);
             const helena = page.locator(".pessoaCartao", { has: page.locator("[data-row='9']") });
             assert.equal(await helena.locator(".pessoaQuando").innerText(), "Sócia da Atlas, 17/12");

@@ -219,7 +219,7 @@
     stroke-linecap: round;
     stroke-linejoin: round;
 }
-#odstudio .casosTabela :is(.casoNome, .casoAchado b, .casoEstado span) {
+#odstudio .casosTabela :is(.casoNome, .casoAchadoTexto > b, .casoEstado span) {
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
@@ -244,7 +244,7 @@
     color: var(--sub);
 }
 #odstudio .casoEtiqueta,
-#odstudio .casoAchadoTexto > span {
+#odstudio .casoAchadoTexto > span:not(.odSelo) {
     display: block;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -272,6 +272,7 @@
     align-items: start;
     gap: 10px;
 }
+#odstudio .casoAchado:not(:has(.casoAchadoIcone)) { grid-template-columns: minmax(0, 1fr); }
 #odstudio .casoAchadoIcone {
     display: grid;
     place-items: center;
@@ -283,7 +284,7 @@
     background: var(--icone-fundo);
 }
 #odstudio .casoAchadoIcone svg { width: 15px; height: 15px; stroke-width: 2; }
-#odstudio .casoAchado b {
+#odstudio .casoAchadoTexto > b {
     color: var(--ink);
     font-weight: 600;
     font-size: 14px;
@@ -554,7 +555,7 @@
     #odstudio .casosTabela tbody tr:not(.casoPrevia) {
         display: grid;
         grid-template-columns: minmax(0, 1fr) 44px;
-        grid-template-rows: 60px 30px var(--lado-fonte) 92px;
+        grid-template-rows: 60px 30px var(--lado-fonte) 106px;
         gap: 8px;
         height: auto;
         border: 1px solid var(--edge);
@@ -606,7 +607,7 @@
     #odstudio .casosTabela .casoEstado span { -webkit-line-clamp: 1; }
     /* Com Responsável, a linha dos quadradinhos ganha o dado embaixo. */
     #odstudio .casosTabela tbody tr:has(.casoResponsavel) {
-        grid-template-rows: 60px 30px auto 92px;
+        grid-template-rows: 60px 30px auto 106px;
     }
     #odstudio .casoResponsavel { grid-column: 1 / -1; margin-top: 2px; }
     #odstudio .casoFontes {

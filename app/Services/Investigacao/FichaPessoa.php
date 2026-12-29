@@ -345,29 +345,31 @@ class FichaPessoa
             and bloco not in ('{}'::jsonb, '[]'::jsonb)) as previas_estudio
         SQL;
 
-    // A mesma projeção, com o início da lista de cada fonte. Só a Quod precisa
-    // comparar datas de todos os contatos para escolher o endereço mais recente.
-    private const PREVIAS_CASOS_CAMPOS = self::CAMPOS_PREVIA.<<<'SQL'
+    /** O que o selo de resultado precisa além da prévia: contagem, valor e situação, nunca o conteúdo da resposta. */
+    private const CAMPOS_SELO = <<<'SQL'
         , 'nada_consta', bloco->'nada_consta', 'provisorio', bloco->'provisorio',
           'total', coalesce(bloco->'total_registros', bloco->'total_processos', bloco->'total_encontrado',
               case when jsonb_typeof(bloco->'registros') = 'array' then to_jsonb(jsonb_array_length(bloco->'registros')) end),
           'validade', coalesce(bloco->'data_validade', bloco->'validade', bloco->'validade_data'),
-          'linha', coalesce(case when chave = 'qsa' then bloco->0 end,
+          'valor_total', coalesce(bloco->'valor_total', bloco->'total_divida'), 'em', r.resultado_dados->'_fontes_meta'->chave->'em'
+        SQL;
+
+    // O Histórico e a Nova Consulta mostram também o comprovante.
+    public const PREVIAS_ESTUDIO = self::CAMPOS_PREVIA.self::CAMPOS_SELO.<<<'SQL'
+        , 'comprovante', bloco->'comprovante', 'comprovante_arquivo', bloco->'comprovante_arquivo',
+          'comprovante_excluido_em', bloco->'comprovante_excluido_em'
+        SQL.self::FIM_PREVIA;
+
+    // Casos mostra também o início da lista de cada fonte. Só a Quod precisa
+    // comparar datas de todos os contatos para escolher o endereço mais recente.
+    public const PREVIAS_CASOS = self::CAMPOS_PREVIA.self::CAMPOS_SELO.<<<'SQL'
+        , 'linha', coalesce(case when chave = 'qsa' then bloco->0 end,
               bloco->'registros'->0, bloco->'participacoes'->0, bloco->'encerradas'->0,
               bloco->'protestos'->0, bloco->'imoveis'->0, bloco->'processos'->0),
           'registros', case when chave = 'cadastro_quod' then bloco->'registros' end,
           'enderecos', bloco->'enderecos'->0, 'telefone', bloco->'telefones'->0, 'email', bloco->'emails'->0,
           'parente', bloco->'parentes'->0, 'nome', coalesce(bloco->'nome', bloco->'titular_nome'),
-          'situacao', bloco->'situacao', 'valor_total', coalesce(bloco->'valor_total', bloco->'total_divida'),
-          'em', r.resultado_dados->'_fontes_meta'->chave->'em'
-        SQL;
-
-    public const PREVIAS_CASOS = self::PREVIAS_CASOS_CAMPOS.self::FIM_PREVIA;
-
-    // O Histórico e a Nova Consulta mostram também o comprovante.
-    public const PREVIAS_ESTUDIO = self::PREVIAS_CASOS_CAMPOS.<<<'SQL'
-        , 'comprovante', bloco->'comprovante', 'comprovante_arquivo', bloco->'comprovante_arquivo',
-          'comprovante_excluido_em', bloco->'comprovante_excluido_em'
+          'situacao', bloco->'situacao'
         SQL.self::FIM_PREVIA;
 
     /** O chamador delimita os lotes visíveis da conta antes de montar a lista. */
@@ -411,11 +413,12 @@ class FichaPessoa
 
                 continue;
             }
-            $achado = $projetado ? app(AchadoEstudio::class)->daFonte($chave, $bloco, $resumo, $resultado) : null;
+            // O conteúdo da resposta fica no banco: aqui só entram contagem, valor e situação.
+            $achado = $projetado ? app(AchadoEstudio::class)->daFonte($chave, $bloco + array_fill_keys(
+                ['linha', 'registros', 'enderecos', 'telefone', 'email', 'parente', 'nome', 'situacao'], null), $resumo, $resultado) : null;
             $previas[] = [
                 'alerta' => $alerta,
                 'selo' => $achado ? SeloResultado::daFonte($achado) : null,
-                'detalhe' => $achado && $achado['achou'] && $achado['resumo'] !== $resumo ? $achado['resumo'] : null,
                 'chave' => $chave, 'resumo' => $resumo,
                 'data' => $resultado->consultado_em?->toIso8601String(),
                 'detalhes' => route('app.consulta.lote.show', ['id' => $resultado->consulta_lote_id]).'?fonte='.rawurlencode($chave),

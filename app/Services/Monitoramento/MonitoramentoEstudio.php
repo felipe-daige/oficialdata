@@ -265,30 +265,30 @@ class MonitoramentoEstudio
     private function selo(string $chave, array $item, array $leitura, bool $suspensa, CarbonInterface $hoje): array
     {
         if ($suspensa) {
-            return ['Fonte Pausada', 'sub'];
+            return ['Fonte Pausada', 'nao'];
         }
         if (isset($item['validade'])) {
             $dias = (int) $hoje->diffInDays($item['validade'], false);
             if ($dias <= AvaliarMudancaSituacao::JANELA_VALIDADE_DIAS) {
                 return match (true) {
-                    $dias < 0 => ['Vencida', 'red'],
-                    $dias === 0 => ['Vence Hoje', 'amber'],
-                    $dias === 1 => ['Vence em 1 Dia', 'amber'],
-                    default => ["Vence em {$dias} Dias", 'amber'],
+                    $dias < 0 => ['Vencida', 'at'],
+                    $dias === 0 => ['Vence Hoje', 'at'],
+                    $dias === 1 => ['Vence em 1 Dia', 'at'],
+                    default => ["Vence em {$dias} Dias", 'at'],
                 };
             }
         }
         if (in_array($chave, $leitura['mudaram'] ?? [], true)) {
-            return ['Mudou', 'amber'];
+            return ['Mudou', 'at'];
         }
         if (isset($leitura['ultimo']) && ($item['ciclo'] ?? null) !== $leitura['ultimo']) {
-            return ['Sem Resposta', 'sub'];
+            return ['Sem Resposta', 'nao'];
         }
         if (! $item) {
-            return ['Pendente', 'sub'];
+            return ['Pendente', 'falta'];
         }
 
-        return ($item['comparado'] ?? false) ? ['Sem Mudança', 'sub'] : ['Primeira Leitura', 'sub'];
+        return ($item['comparado'] ?? false) ? ['Sem Mudança', 'ok'] : ['Primeira Leitura', 'achou'];
     }
 
     public function icone(string $chave): string

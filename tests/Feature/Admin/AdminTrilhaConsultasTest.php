@@ -64,7 +64,7 @@ it('a linha do pedido traz quando, quem, resultado, tempo, custo, cobrado e marg
         // Quem pediu antes do alvo (Felipe, 21/10/2026).
         ->assertSeeInOrder(['data-consulta-lote="'.$this->loteId.'"', 'data-col="quando"', 'data-col="quem"', 'data-col="pedido"',
             'data-col="resultado"', 'data-col="tempo"', 'data-col="custo"', 'data-col="cobrado"', 'data-col="margem"'], false)
-        ->assertSee('1 sucesso')
+        ->assertSee('<b>1</b> Entregue', false)
         ->assertDontSee('Horários e tempos');
 });
 
@@ -188,16 +188,16 @@ it('lote fechado no protocolo aguarda emissão na trilha, no desfecho e no filtr
     $filtro = ['lote' => $this->loteId, 'fonte' => $chave];
     $cabecalho = $service->lotes($filtro)->items()[0];
     expect($cabecalho->status)->toBe('concluido')
-        ->and($cabecalho->status_label)->toBe('Aguardando emissão')
+        ->and($cabecalho->status_label)->toBe('Aguardando Emissão')
         ->and($cabecalho->desfechos)->toBe(['em_emissao' => 1])
         ->and($service->linhasDosLotes($filtro)->sole()->status)->toBe('em_emissao')
         ->and($service->lotes($filtro + ['status' => 'em_emissao'])->total())->toBe(1)
         ->and($service->lotes($filtro + ['status' => 'sucesso'])->total())->toBe(0);
     // Uma fonte síncrona no mesmo lote não apaga o pedido de documento ainda pendente.
     expect($service->lotes(['lote' => $this->loteId, 'fonte' => 'cnd_federal'])->items()[0]->status_label)
-        ->toBe('Aguardando emissão');
+        ->toBe('Aguardando Emissão');
     $html = $this->actingAs($this->admin)->get('/app/admin/consultas?gaveta=trilha&lote='.$this->loteId.'&fonte='.$chave)->assertOk();
-    $html->assertSee('trilha-status">Aguardando emissão<', false);
+    $html->assertSee('trilha-status">Aguardando Emissão<', false);
 
     $pedido->update(['estado' => \App\Models\CertidaoPedido::BAIXADA, 'arquivo_path' => 'teste.pdf']);
     expect($service->lotes($filtro)->items()[0]->status_label)->toBe('concluido')
@@ -219,7 +219,7 @@ it('bloco legado em emissão não vira sucesso quando não há pedido persistido
     ));
     $service = app(TrilhaConsultasService::class);
     $filtro = ['lote' => $this->loteId, 'fonte' => 'registradores_certidao'];
-    expect($service->lotes($filtro)->items()[0]->status_label)->toBe('Aguardando emissão')
+    expect($service->lotes($filtro)->items()[0]->status_label)->toBe('Aguardando Emissão')
         ->and($service->linhasDosLotes($filtro)->sole()->status)->toBe('em_emissao');
 });
 

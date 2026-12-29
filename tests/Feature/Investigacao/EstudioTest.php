@@ -220,10 +220,9 @@ it('resume os achados do cartão em texto curto, sem inventar número e com o al
         ]]);
     $this->postJson(ESTUDIO.'/sincronizar', ['apos' => 0])->assertOk();
     $pessoa = collect($this->getJson(ESTUDIO.'/lista?modo=lista&cartoes=1')->assertOk()->json('pessoas'))->firstWhere('documento', $doc);
-    expect(collect($pessoa['achados'])->map(fn ($a) => [$a['texto'], $a['alerta']])->all())
-        ->toBe([['2 Protestos', true], ['3 Processos', false], ['Certidões em Dia', false]])
-        ->and($pessoa['achados'][1])->toMatchArray(['icone' => 'processo'])->not->toHaveKey('chave')
-        ->and($pessoa['achados'][0]['chave'])->toBe('protestos');
+    expect(collect($pessoa['achados'])->map(fn ($a) => [$a['estado'], $a['numero'], $a['texto']])->all())
+        ->toBe([['at', '2', 'Protestos'], ['achou', '3', 'Processos'], ['ok', null, 'Certidões em Dia']])
+        ->and($pessoa['achados'][1]['icone'])->toBe('balanca');
     // A Lista de Casos continua sem o rótulo e o total, que só o cartão usa.
     $this->getJson(ESTUDIO.'/lista')->assertOk()->assertJsonMissingPath('pessoas.0.achados');
 
@@ -258,7 +257,7 @@ it('leva ao cartão o total da dívida que a fonte informou, de quem a ficha foi
     $pessoas = collect($this->getJson(ESTUDIO.'/lista?modo=lista&cartoes=1')->assertOk()->json('pessoas'))->keyBy('documento');
     expect($pessoas->has('52998224725'))->toBeFalse();
     $pessoas = $pessoas->union(collect($this->getJson(CARTOES_ESTUDIO.'&tipo=ligadas')->json('pessoas'))->keyBy('documento'));
-    expect($pessoas['04252011000110']['achados'][0])->toMatchArray(['texto' => 'R$ 48 mil em Dívida Ativa', 'alerta' => true])
+    expect($pessoas['04252011000110']['achados'][0])->toMatchArray(['estado' => 'at', 'numero' => 'R$ 48 mil', 'texto' => 'em Dívida'])
         ->and($pessoas['04252011000110'])->toMatchArray(['completar' => false, 'vinculo' => null])
         ->and($pessoas['52998224725']['vinculo'])->toMatchArray(['papel' => 'Sócia', 'nome' => 'Atlas Logística LTDA',
             'documento' => '04252011000110', 'propria' => false])

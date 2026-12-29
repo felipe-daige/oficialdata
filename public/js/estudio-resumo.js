@@ -66,6 +66,7 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
     const quantos = (n, um, varios) => n + " " + (n === 1 ? um : varios);
 
     function selo(texto, tom, titulo = texto) {
+        if (texto === "Sem Resposta") return seloResultado({ estado: "nao", texto });
         return `<span class="rsmSelo" data-tom="${esc(tom || "neutro")}" title="${esc(titulo)}">${esc(texto)}</span>`;
     }
 

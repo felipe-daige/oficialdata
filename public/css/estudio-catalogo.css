@@ -2429,7 +2429,7 @@ button.peek:hover,
   box-shadow: calc(var(--inset) * -1) 0 var(--icone-fundo), var(--inset) 0 var(--icone-fundo);
 }
 .archiveResult:hover { background: transparent; }
-.archiveResult:hover b { color: var(--link, var(--accent)); }
+.archiveResult:hover .grow b { color: var(--link, var(--accent)); }
 .archiveResult > svg { width: 18px; flex: none; }
 .archiveProof {
   gap: 6px;
@@ -2460,7 +2460,11 @@ button.peek:hover,
   .historyEntry { --inset: 14px; padding-top: 14px; border-radius: 15px; scroll-margin-top: 126px; }
   .archiveSource { display: block; padding: 0 0 2px; }
   .archiveIdentity b { font-size: 16px; }
-  .archiveResult { gap: 10px; padding: 13px 0; }
+  .archiveResult { display: grid; grid-template-columns: 42px minmax(0, 1fr) 18px; gap: 4px 10px; padding: 13px 0; }
+  .archiveResult > :is(.mark, svg) { grid-row: 1 / span 2; }
+  .archiveResult > .grow:not(:has(+ .odSelo)) { grid-row: 1 / span 2; }
+  .archiveResult > .odSelo { grid-column: 2; }
+  .archiveResult > svg { grid-column: 3; }
   .archiveResult .mark { width: 42px; height: 42px; }
   .archiveResult .mark.square img { max-width: 30px; }
   .archiveProof { margin: -4px 0 10px 52px; width: fit-content; }

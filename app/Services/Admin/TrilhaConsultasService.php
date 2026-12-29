@@ -506,7 +506,7 @@ class TrilhaConsultasService
             'status' => $r->status,
             // Cadeia dominial: o lote nasce concluído e o estado é do pedido (orçamento, aprovação, pagamento).
             'status_label' => TrilhaCadeiaDominial::rotulo($r->cadeia_estado ?? null)
-                ?? (((bool) $r->aguardando_emissao || ($desfechos['em_emissao'] ?? 0) > 0) ? 'Aguardando emissão' : $r->status),
+                ?? (((bool) $r->aguardando_emissao || ($desfechos['em_emissao'] ?? 0) > 0) ? 'Aguardando Emissão' : $r->status),
             'origem' => $r->origem,
             'tela' => $this->telaDe($r),
             // O que foi pedido, quando tem nome: o produto (busca nacional) ou a única fonte do

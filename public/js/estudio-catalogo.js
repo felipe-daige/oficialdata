@@ -1956,10 +1956,14 @@ window.estudioCatalogo = function ({
     const i = index.get(r.chave);
     const title = r.nome_historico || (i === undefined ? tituloEstudio(r.chave.replaceAll("_", " ")) : services[i][0]);
     const brand = i === undefined ? sign("file") : mark(i);
+    // O detalhe só aparece quando diz mais do que o selo.
+    const dito = r.selo ? [r.selo.numero, r.selo.texto].filter(Boolean).join(" ").toLowerCase() : "";
+    const resumo = r.resumo || "Ver Resultado";
+    const detalhe = r.selo && (resumo.toLowerCase().startsWith(dito) || /^(ver resultado|nada consta|(consulta )?(positiv|negativ)[ao])$/i.test(resumo)) ? "" : resumo;
     const classe = principal && r.detalhes ? "archiveResult archivePrimary" : "archiveResult";
     return '<div class="archiveSource"><a class="' + classe + '" href="' + esc(r.detalhes) +
       '" target="_blank" rel="noopener" aria-label="Abrir resultado de ' + esc(title) + '">' + brand +
-      '<span class="grow"><b>' + esc(title) + '</b>' + (r.detalhe || !r.selo ? '<small>' + esc(r.detalhe || r.resumo || "Ver Resultado") + '</small>' : "") +
+      '<span class="grow"><b>' + esc(title) + '</b>' + (detalhe ? '<small>' + esc(detalhe) + '</small>' : "") +
       '</span>' + (r.selo ? seloResultado(r.selo) : "") + I("right") + '</a>' +
       (r.comprovante ? '<a class="archiveProof" target="_blank" rel="noopener" href="' + esc(r.comprovante) +
         '" aria-label="Comprovante de ' + esc(title) + '">' + I("clip") + 'Comprovante</a>' : "") + '</div>';

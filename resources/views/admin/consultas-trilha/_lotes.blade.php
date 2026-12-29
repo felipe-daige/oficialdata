@@ -97,9 +97,7 @@
                                         <span class="whitespace-nowrap px-1.5 py-0.5 rounded text-sm font-semibold" style="color:var(--ui-tint-{{ $_tomFalta }}-text);background-color:var(--ui-tint-{{ $_tomFalta }}-bg)">{{ $_faltam }} {{ $lote->nacional->aberto ? 'na fila' : ($_faltam === 1 ? 'não consultada' : 'não consultadas') }}</span>
                                     @endif
                                     @foreach($lote->desfechos as $_status => $_quantas)
-                                        @php([$_cor, $_fundo] = $_tom($_status))
-                                        <span class="whitespace-nowrap px-1.5 py-0.5 rounded text-sm font-semibold"
-                                              style="color:{{ $_cor }};background-color:{{ $_fundo }}">{{ $_quantas }} {{ $_rotulo[$_status] ?? $_status }}</span>
+                                        <x-estudio.selo admin :estado="$_estado($_status)" :numero="$_quantas" :texto="$_rotulo[$_status] ?? $_status" />
                                     @endforeach
                                 </div>
                             </td>
@@ -147,10 +145,9 @@
                                 @php($_grupos = \App\Support\Trilha\GruposDeFontes::de($_linhas))
                                 @include('admin.consultas-trilha._onde-custou', ['_onde' => \App\Support\Trilha\GruposDeFontes::ondeCustou($_linhas)])
                                 @foreach($_grupos as $_grupo)
-                                    @php([$_cor, $_fundo] = $_tom($_grupo->status))
                                     <details class="trilha-grupo" data-trilha-grupo="{{ $_grupo->chave }}" @if($_grupo->aberto) open @endif>
                                         <summary class="trilha-grupo__cab">
-                                            <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold" style="color:{{ $_cor }};background-color:{{ $_fundo }}">{{ $_grupo->titulo }}</span>
+                                            <x-estudio.selo admin :estado="$_estado($_grupo->status)" :texto="$_grupo->titulo" />
                                             <span class="trilha-grupo__conta">{{ $_grupo->linhas->count() }} {{ $_grupo->linhas->count() === 1 ? 'fonte' : 'fontes' }}@if($_grupo->custo > 0), custo {{ Dinheiro::brl($_grupo->custo) }}@endif</span>
                                         </summary>
                                         @include('admin.consultas-trilha._fontes', ['_linhas' => $_grupo->linhas])

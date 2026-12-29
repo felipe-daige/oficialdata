@@ -316,7 +316,7 @@
                             <span class="dd">{{ $consulta['titulo'] }}</span>
                             <span class="rt">{{ $consulta['detalhe'] }}</span>
                         </div>
-                        <span class="chip {{ $consulta['cor'] }}">{{ $consulta['situacao'] }}</span>
+                        <x-estudio.selo admin :estado="$consulta['cor']" :texto="$consulta['situacao']" />
                     </div>
                 @empty
                     <p class="vazio">Nenhuma consulta ainda.</p>
