@@ -76,9 +76,9 @@ class ResultadoConhecer
     }
 
     /** @return array<string, mixed> ver "Dados do resultado" em docs/produtos/relatorios/r1-pessoa-empresa.md */
-    public function montar(RelatorioPedido $pedido): array
+    public function montar(RelatorioPedido $pedido, ?array $lotes = null): array
     {
-        $l = $this->ler($pedido);
+        $l = $this->ler($pedido, $lotes);
         // Só aqui: na regra a falha da cadeia e dos sócios já entrou pelo contexto.
         $l['linhas'] += $this->cargosDosSocios($l) + $this->buscasDosSocios($l);
         $achados = $this->achados->montar($pedido, $l, $this->respostaDoCadastro($pedido, $l));
@@ -105,14 +105,33 @@ class ResultadoConhecer
         ], $pedido);
     }
 
+    /**
+     * As fontes que o resultado vai ter, pela mesma conta dele: é o total da espera. Até a cadeia ser lida, a
+     * empresa conta com a lista de cargos dos sócios.
+     *
+     * @return array<string, string> fonte => pergunta
+     */
+    public function previstas(RelatorioPedido $pedido, array $lotes): array
+    {
+        $l = $this->ler($pedido, $lotes);
+        $comp = (array) $pedido->composicao;
+        $linhas = $l['linhas'] + match (true) {
+            $pedido->tipo_pessoa !== 'PJ' => [],
+            isset($comp['cadeia'], $comp['listas_socios']) => $this->cargosDosSocios($l) + $this->buscasDosSocios($l),
+            default => ['pep_cgu' => ['parte' => 'integridade']],
+        };
+
+        return array_map(fn (array $x) => $x['parte'], $linhas);
+    }
+
     // ── Leitura ─────────────────────────────────────────────────────────────────────────────────
 
-    private function ler(RelatorioPedido $pedido): array
+    private function ler(RelatorioPedido $pedido, ?array $lotes = null): array
     {
         $pj = $pedido->tipo_pessoa === 'PJ';
         $comp = (array) $pedido->composicao;
         $ident = (array) $pedido->dados_identificacao;
-        $dados = GerarRelatorioJob::dadosDosLotes($pedido->todosLotes());
+        $dados = $lotes ?? GerarRelatorioJob::dadosDosLotes($pedido->todosLotes());
         foreach ((array) ($comp['listas'] ?? []) as $chave => $valor) {
             $dados[$chave] = str_starts_with((string) $chave, '_') ? array_replace((array) ($dados[$chave] ?? []), (array) $valor) : $valor;
         }

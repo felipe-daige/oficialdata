@@ -96,8 +96,8 @@ class PdfConhecer
      */
     public function dados(RelatorioPedido $pedido): array
     {
-        $resultado = $this->resultado->montar($pedido);
         $lotes = GerarRelatorioJob::dadosDosLotes($pedido->todosLotes());
+        $resultado = $this->resultado->montar($pedido, $lotes);
         $anexos = [];
         foreach (AnexosPdf::disponivel() ? $resultado['fontes'] : [] as $f) {
             $anexos[$f['chave']] = $this->anexo($lotes, $f, (int) $pedido->user_id);
@@ -495,7 +495,9 @@ class PdfConhecer
             }
         }
         foreach ($c['empresas'] ?? [] as $e) {
-            $nos[] = ['nome' => $e['nome'], 'papel' => 'Empresa Sócia', 'tipo' => 'PJ', 'nivel' => max(1, (int) ($e['nivel'] ?? 1)), 'pai' => $pais[$e['nome']] ?? $alvo, 'atencao' => $aConfirmar[$e['nome']] ?? false];
+            $caminho = (array) ($e['caminho'] ?? []);
+            $direta = (int) ($e['nivel'] ?? 1) <= 1;
+            $nos[] = ['nome' => $e['nome'], 'papel' => 'Empresa Sócia', 'tipo' => 'PJ', 'nivel' => max(1, (int) ($e['nivel'] ?? 1)), 'pai' => end($caminho) ?: ($pais[$e['nome']] ?? ($direta ? $alvo : null)), 'atencao' => $aConfirmar[$e['nome']] ?? false];
         }
         foreach ($c['pessoas'] ?? [] as $p) {
             $caminho = (array) ($p['caminho'] ?? []);
@@ -559,10 +561,11 @@ class PdfConhecer
         }
         $ligacoes = [];
         foreach (array_slice($saida, 1) as $no) {
-            [$px, $py] = $pos[$no['pai'] ?? ''] ?? $pos[$alvo['nome']];
-            if ($no['tipo'] === 'mais' && ! $emPe) {
+            // Sem saber de quem a empresa é sócia, ou com ela fora do desenho, não há linha a desenhar.
+            if (! $emPe && ! isset($pos[$no['pai'] ?? ''])) {
                 continue;
             }
+            [$px, $py] = $pos[$no['pai'] ?? ''] ?? $pos[$alvo['nome']];
             $ligacoes[] = $emPe ? [$px, 78, $no['x'], 96] : [$px + 27, $py, $no['x'] - 27, $no['y']];
         }
 

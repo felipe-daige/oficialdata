@@ -122,6 +122,11 @@
         const quem = `<div class="crQuem"><span class="crIniciais"${pj ? "" : ' data-pessoa="PF"'}></span><div><p class="crNome">${nomeDele.innerHTML}</p><p class="crDoc">${barra(150)}</p></div></div>`;
         const quadro = `<div class="crQuadro" data-pessoa="${pj ? "PJ" : "PF"}"><div class="crDesenho">${caixa("100%", "100%", 20)}</div><div class="crLinhas">${repetir(6, () =>
             `<div class="crLinha"><span class="crTexto">${barra(130)}${barra(170, 18)}</span>${caixa(30, 30, "50%")}</div>`)}</div></div>`;
+        // Quem falhou ou espera a data não tem resultado: o esqueleto é o do recado.
+        const [tom, recado] = Object.entries({ "Aguardando Dados": ["conferir", "Falta a Data de Nascimento"], "Não Concluído": ["sem", "Relatório Não Concluído"] })
+            .find(([estado]) => pedido.querySelector(".relEstado").textContent.includes(estado))?.[1] || [];
+        if (recado) return { actions: "", html: `<div class="wrap" inert><div class="crTela" data-estado="${tom === "sem" ? "falhou" : "nascimento"}"><section class="crEspera">${quem}
+            <div class="crPalco crRecado"><span class="crBola" data-tom="${tom}"></span><h2>${recado}</h2><p>${barra(260)}</p></div></section></div></div>` };
         const cartao = (titulo, corpo, classe = "") => `<section class="crCard ${classe}"><header><h2>${titulo}</h2></header>${corpo}</section>`;
         const texto = `<span class="crTexto">${barra(190, 16)}${barra(240)}</span>`;
         return { actions: "", html: `<div class="wrap" inert><div class="crTela" data-estado="${esperando(pedido) ? "espera" : "pronto"}">${esperando(pedido)

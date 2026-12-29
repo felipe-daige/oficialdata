@@ -280,7 +280,7 @@ label:has(:checked) > .conMarca { visibility: visible; }
 .crVidro:hover { background: #ffffff26; color: #fff; }
 .crAmarelo { min-height: 50px; border: 0; background: #ffc62e; color: #0e1a2b; font-size: 17px; }
 .crAmarelo:hover { background: #ffd257; color: #0e1a2b; }
-.crPalco :is(.crVidro, .crAmarelo, .an, .crLinha):focus-visible { outline: 3px solid #ffd257; outline-offset: 2px; }
+.crPalco :is(.crVidro, .crAmarelo, .crFoco, .crLinha):focus-visible { outline: 3px solid #ffd257; outline-offset: 2px; }
 .crNota { margin-top: 14px !important; font-size: 15px; color: var(--sub); }
 
 .crBola { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; background: #dfe9ff; color: #1a4fd0; }
@@ -300,8 +300,9 @@ label:has(:checked) > .conMarca { visibility: visible; }
 .crFigura .gr { fill: none; stroke: #29457a; }
 .crFigura .an { --t: #7ea8ff; --l: #3b74f2; --r: #2152cc; --j: #e4eeff; transition: transform .5s cubic-bezier(.2, 1.4, .4, 1); }
 .crFigura .an path { stroke-linejoin: round; transition: fill .45s, stroke .45s, fill-opacity .45s; }
-.crFigura .an[role="button"] { cursor: pointer; }
-.crFigura .an[role="button"]:hover { transform: translateY(-4px); }
+.crFoco { pointer-events: none; }
+.crDesenho[data-abre] .an { cursor: pointer; }
+.crDesenho[data-abre] .an:hover { transform: translateY(-4px); }
 .crFigura .ft { fill: var(--t); }
 .crFigura .fl { fill: var(--l); }
 .crFigura .fr { fill: var(--r); }
@@ -405,6 +406,13 @@ label:has(:checked) > .conMarca { visibility: visible; }
 .crItem .crTexto b { font-size: 18px; line-height: 1.2; color: var(--ink); }
 .crItem > svg { flex: none; color: var(--sub); }
 .crItem .odChip { flex: none; }
+.crMarca { width: 100%; height: 100%; background: center / contain no-repeat; }
+.crMaisDaLista { width: 100%; margin-top: 10px; }
+.crCobrancas { display: grid; gap: 18px; }
+.crIndiretas { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--edge); }
+.crIndiretas h3 { font-size: 17px; }
+.crIndiretas p { color: var(--sub); }
+.crIndiretas ul { display: grid; gap: 14px; margin-top: 14px; }
 .crSemMarca svg { color: #1a4fd0; }
 .crFontes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 12px; }
 .crFonte { display: flex; align-items: center; gap: 14px; min-width: 0; min-height: 92px; padding: 12px 14px; border: 0; border-radius: 16px; background: var(--cr-ok); color: var(--ink); text-align: left; }
@@ -499,6 +507,8 @@ button.crNo:hover b { text-decoration: underline; }
   .crTela [data-fora] { display: none; }
   .crTela[data-estado="pronto"] { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
   .crTela .crAbas { position: sticky; z-index: 4; top: var(--studio-height, 56px); background: var(--paper); }
+  /* O esqueleto rola dentro dele mesmo, já abaixo do topo. */
+  .wrap[inert] .crTela .crAbas { top: 0; }
   .crAbas .odAba { min-height: 60px; padding-inline: 2px; }
   .crAbas .odAba svg { width: 20px; height: 20px; }
   .crPalco > .crDentro { gap: 24px; min-height: 0; padding-block: 18px 12px; }
@@ -528,9 +538,12 @@ button.crNo:hover b { text-decoration: underline; }
   .crPassos > div { margin-inline: -16px; }
   .crPasso { gap: 14px; min-height: 80px; padding: 12px 16px; }
   .crPasso .crTexto b, .crItem .crTexto b { font-size: 17px; }
-  .crPasso .odBotao, .crItem .odChip { display: none; }
+  .crPasso .odBotao { display: none; }
   .crPasso > svg { display: block; }
-  .crItem { gap: 12px; min-height: 88px; padding: 10px 12px; }
+  .crItem { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-content: center; gap: 6px 12px; min-height: 88px; padding: 10px 12px; }
+  .crItem > :is(svg, :first-child) { grid-row: 1 / span 2; }
+  .crItem > .crTexto:nth-last-child(2) { grid-row: 1 / span 2; }
+  .crItem .odChip { grid-area: 2 / 2; justify-self: start; }
   .crItem .odLogo { --logo: 46px; }
   .crSoCelular { display: flex; }
   .crFontes { grid-template-columns: minmax(0, 1fr); gap: 8px; }

@@ -40,7 +40,18 @@ const quadro = partes => `<div class="crQuadro" data-pessoa="${dados.alvo.tipo_p
 
 function pintar(partes, clicavel) {
   const desenho = $(".crDesenho", tela);
-  if (!desenho.firstChild) desenho.append($("#crFigura").content.cloneNode(true));
+  if (!desenho.firstChild) {
+    desenho.append($("#crFigura").content.cloneNode(true));
+    // O desenho vai de baixo para cima; o foco e o leitor de tela seguem as perguntas, da primeira à última.
+    for (const figura of todos(".crFigura", desenho)) {
+      for (const fatia of todos(".an", figura)) {
+        fatia.id = `cr-${figura.dataset.figura}-${fatia.dataset.parte}`;
+        fatia.setAttribute("aria-hidden", "true");
+      }
+      figura.insertAdjacentHTML("beforeend", partes.map((_, i) => `<g class="crFoco" data-parte="${i}"><use href="#cr-${figura.dataset.figura}-${i}" opacity="0"/></g>`).join(""));
+    }
+  }
+  desenho.toggleAttribute("data-abre", clicavel);
   partes.forEach((p, i) => {
     const estado = p.estado || "pronta";
     const texto = p.resposta || (estado === "lendo" ? "Consultando" : "Na Fila");
@@ -60,7 +71,7 @@ function pintar(partes, clicavel) {
     }
     linha.disabled = !clicavel;
     // A fatia é o botão de quem usa teclado ou leitor de tela; a linha ao lado é o alvo do mouse.
-    for (const fatia of todos(`.an[data-parte="${i}"]`, desenho)) {
+    for (const fatia of todos(`.crFoco[data-parte="${i}"]`, desenho)) {
       fatia.setAttribute("aria-label", `${p.pergunta} ${texto}`);
       fatia.setAttribute("role", clicavel ? "button" : "img");
       if (clicavel) fatia.setAttribute("tabindex", "0");
@@ -89,7 +100,7 @@ function espera() {
   $(".crAnel span", tela).textContent = `de ${e.total}`;
   $(".crCheio", tela).style.strokeDashoffset = VOLTA * (1 - (e.total ? e.feitas / e.total : 0));
   $(".crAgora h2", tela).textContent = "Consultando";
-  $(".crAgora p", tela).textContent = "Leva alguns minutos. Pode sair: o relatório fica em Meus Pedidos.";
+  $(".crAgora p", tela).textContent = `${e.demora ? "Está demorando mais que o normal." : "Leva alguns minutos."} Pode sair: o relatório fica em Meus Pedidos.`;
   const chegou = $(".crChegou", tela);
   chegou.hidden = !e.chegou;
   if (e.chegou && chegou.dataset.chave !== e.chegou.chave) {
@@ -130,16 +141,20 @@ async function perguntar() {
   if (consulta) return;
   clearTimeout(relogio);
   const minha = consulta = new AbortController();
-  let r, saiu = false;
+  // Resposta que não chega em 25 s é tratada como rede fora do ar.
+  const limite = setTimeout(() => minha.abort(), 25000);
+  let r, fim = "";
   try {
     const resposta = await fetch(dados.url, { headers: { Accept: "application/json" }, cache: "no-store", signal: minha.signal });
-    saiu = resposta.redirected || [401, 403, 404, 419].includes(resposta.status);
-    if (!resposta.ok || saiu) throw Error();
+    fim = resposta.status === 404 ? "sumiu" : resposta.redirected || [401, 403, 419].includes(resposta.status) ? "saiu" : "";
+    if (!resposta.ok || fim) throw Error();
     r = await resposta.json();
   } catch {
     if (consulta !== minha) return;
     consulta = null;
-    return semRede(saiu);
+    return semRede(fim);
+  } finally {
+    clearTimeout(limite);
   }
   if (consulta !== minha) return;
   consulta = null;
@@ -148,17 +163,20 @@ async function perguntar() {
   const antes = dados.estado;
   dados = r;
   if (r.estado === "espera" && antes === "espera") espera();
-  else if (r.estado === "pronto" && antes === "espera") terminou();
+  else if (r.estado === "pronto" && antes === "espera" && $(".crAnel", tela)) terminou();
   else desenhar(true);
   agendar();
 }
-function semRede(saiu) {
+const FIM = {
+  saiu: () => `<p role="alert">Sua sessão terminou. Entre de novo para continuar.</p><a class="crVidro" href="${esc(dados.url)}?estudio=1">Entrar de Novo</a>`,
+  sumiu: () => `<p role="alert">Não encontramos este pedido.</p>${PEDIDOS}`,
+};
+function semRede(motivo) {
   falhas++;
   const fim = $(".crFim", tela);
   if (!fim) return;
-  fim.innerHTML = saiu ? `<p role="alert">Sua sessão terminou. Entre de novo para continuar.</p><a class="crVidro" href="${esc(dados.url)}?estudio=1">Entrar de Novo</a>`
-    : `<p role="alert">Sem conexão com a página. O relatório continua sendo feito.</p><button type="button" class="crVidro">Tentar Agora</button>`;
-  if (saiu) return;
+  fim.innerHTML = motivo ? FIM[motivo]() : `<p role="alert">Sem conexão com a página. O relatório continua sendo feito.</p><button type="button" class="crVidro">Tentar Agora</button>`;
+  if (motivo) return;
   $("button", fim).onclick = perguntar;
   agendar(Math.min(30000, 4000 * 2 ** (falhas - 1)));
 }
@@ -187,13 +205,19 @@ function nascimento() {
     botao.disabled = true;
     try {
       await pedir(dados.nascimento.url, { nascimento: $("#crData").value });
-      await perguntar();
     } catch (erro) {
-      $("#crDataErro").textContent = erro.message;
-      $("#crData").focus();
-    } finally {
-      botao.disabled = false;
+      // Sem erro no campo, o pedido já não espera a data: ela entrou no envio anterior, cuja resposta se perdeu.
+      if (erro.status !== 422 || erro.campos) {
+        $("#crDataErro").textContent = erro.status ? erro.message : "Sem conexão. Tente de novo.";
+        botao.disabled = false;
+        return $("#crData").focus();
+      }
     }
+    // A data entrou: daqui em diante a página só pergunta o andamento, mesmo que a rede caia.
+    dados.estado = "espera";
+    tela.innerHTML = recado("ok", "Data Recebida", `<p>Vamos continuar o relatório.</p><div class="crFim"></div>`);
+    $("h2", tela).focus();
+    await perguntar();
   };
 }
 
@@ -218,7 +242,8 @@ const POR_VEZ = 10;
 let r, porChave, fontes, filtro, mostrados, viu;
 
 const fonteDe = chave => fontes.get(chave);
-const marca = f => f ? `<span class="odLogo"><img src="${esc(r.marcas[f.marca])}" alt=""></span>` : `<span class="odLogo crSemMarca">${icone(pj ? "empresa" : "pessoa")}</span>`;
+// Cada desenho entra uma vez na página, e as linhas apontam para ele.
+const marca = f => f ? `<span class="odLogo"><i class="crMarca" style="background-image:var(--cr-marca-${Number(f.marca)})"></i></span>` : `<span class="odLogo crSemMarca">${icone(pj ? "empresa" : "pessoa")}</span>`;
 const selo = a => a.tipo === "nome" ? "Confirmar" : SELOS[a.tom];
 const tomDo = a => a.tipo === "nome" ? "conferir" : TOM[a.tom];
 const chip = a => `<span class="odChip ${{ parar: "erro", conferir: "atencao" }[tomDo(a)] || ""}">${selo(a)}</span>`;
@@ -232,6 +257,23 @@ const item = a => `<button type="button" class="crItem" data-abrir="achado:${esc
 const cartao = f => `<button type="button" class="crFonte" data-tom="${f.visual}" data-abrir="fonte:${esc(f.chave)}">${marca(f)}
   <span class="crTexto"><small>${esc(f.nome)}</small><b>${esc(f.rotulo)}</b></span>${bola(f.visual)}</button>`;
 const cartoes = lista => `<div class="crFontes">${lista.map(cartao).join("")}</div>`;
+// Na gaveta, lista longa abre de dez em dez.
+const restos = new Map();
+const mostrarMais = n => `Mostrar Mais ${Math.min(POR_VEZ, n)}`;
+function paginas(lista, um, classe) {
+  if (!lista.length) return "";
+  const id = String(restos.size);
+  if (lista.length > POR_VEZ) restos.set(id, { lista: lista.slice(POR_VEZ), um });
+  return `<div class="${classe}">${lista.slice(0, POR_VEZ).map(um).join("")}</div>${lista.length > POR_VEZ
+    ? `<button type="button" class="odBotao crMaisDaLista" data-mais="${id}">${mostrarMais(lista.length - POR_VEZ)}</button>` : ""}`;
+}
+function maisDaLista(botao) {
+  const resto = restos.get(botao.dataset.mais), lista = botao.previousElementSibling, de = lista.children.length;
+  lista.insertAdjacentHTML("beforeend", resto.lista.splice(0, POR_VEZ).map(resto.um).join(""));
+  if (resto.lista.length) botao.textContent = mostrarMais(resto.lista.length);
+  else botao.remove();
+  lista.children[de].focus();
+}
 
 const CONVITES = { falta: "Ver Fontes", credito: "Ver Crédito" };
 function passo(t, i) {
@@ -251,29 +293,43 @@ function achados() {
 
 // ── Quem manda na empresa ──────────────────────────────────────────────────
 
-const pessoaDe = nome => r.nomes.findIndex(n => n.nome === nome && !n.alvo);
 const daPessoa = nome => r.achados.filter(a => a.tipo === "nome" && a.campos.some(([c, v]) => c === "Nome Pesquisado" && v === nome));
+// Só liga o que se sabe. Empresa indireta de pedido antigo não diz de quem é sócia: ela sai à parte.
+function cadeia() {
+  const c = r.cadeia, raiz = { filhos: new Map() }, soltas = [];
+  const descer = caminho => caminho.slice(1).reduce((no, nome) => no.filhos.get(nome) || por(no, nome, { nome, tipo: "PJ", papel: "Empresa Sócia" }), raiz);
+  const por = (no, chave, dele) => no.filhos.set(chave, { filhos: new Map(), ...dele }).get(chave);
+  const pelosSocios = nome => c.pessoas.map(p => [p.caminho, p.caminho.indexOf(nome)]).filter(([, i]) => i > 0).map(([caminho, i]) => caminho.slice(0, i))[0];
+  c.empresas.map((e, i) => ({ ...e, i })).sort((a, b) => a.nivel - b.nivel).forEach(e => {
+    const dela = { nome: e.nome, tipo: "PJ", papel: "Empresa Sócia", ref: "empresa-" + e.i };
+    const caminho = e.caminho || (e.nivel > 1 ? pelosSocios(e.nome) : [dados.alvo.nome]);
+    if (!caminho) return soltas.push(dela);
+    const pai = descer(caminho);
+    por(pai, pai.filhos.has(e.nome) ? dela.ref : e.nome, dela);
+  });
+  // A chave é a posição na lista: dois sócios de mesmo nome são duas pessoas.
+  c.pessoas.forEach((p, i) => por(descer(p.caminho), "pessoa-" + i, { nome: p.nome, tipo: p.tipo, papel: p.qualificacao, ref: "pessoa-" + i }));
+  return { raiz, soltas };
+}
+function cartaoDoNo({ nome, tipo, papel, ref }) {
+  const conferir = daPessoa(nome)[0];
+  const dentro = `<span class="crIniciais" data-pessoa="${esc(tipo)}" ${conferir ? "data-conferir" : ""} aria-hidden="true">${esc(iniciais(nome))}</span>
+      <span class="crTexto"><b>${nomear(nome, tipo)}</b><small ${conferir ? "data-conferir" : ""}>${conferir ? "Confirmar Nome" : esc(papel || "Sócio")}</small></span>`;
+  return ref ? `<button type="button" class="crNo" data-abrir="pessoa:${ref}">${dentro}</button>` : `<div class="crNo">${dentro}</div>`;
+}
 function arvore() {
-  const c = r.cadeia, raiz = { filhos: new Map() };
-  const descer = (no, nome) => no.filhos.get(nome) || no.filhos.set(nome, { nome, tipo: "PJ", papel: "Empresa Sócia", filhos: new Map() }).get(nome);
-  for (const p of c.pessoas) {
-    const pai = p.caminho.slice(1).reduce(descer, raiz);
-    pai.filhos.set(p.nome, { ...(pai.filhos.get(p.nome) || { filhos: new Map() }), nome: p.nome, tipo: p.tipo, papel: p.qualificacao });
-  }
-  const visto = new Set(c.pessoas.flatMap(p => p.caminho));
-  for (const e of c.empresas) if (!visto.has(e.nome)) descer(raiz, e.nome);
+  const { raiz, soltas } = cadeia();
   let fundo = 0, folhas = 0;
-  const no = ({ nome, tipo, papel, filhos }, nivel) => {
+  const no = (este, nivel) => {
     fundo = Math.max(fundo, nivel);
-    if (!filhos.size) folhas++;
-    const conferir = daPessoa(nome)[0];
-    return `<li><button type="button" class="crNo" data-abrir="pessoa:${esc(nome)}"><span class="crIniciais" data-pessoa="${esc(tipo)}" ${conferir ? "data-conferir" : ""} aria-hidden="true">${esc(iniciais(nome))}</span>
-      <span class="crTexto"><b>${nomear(nome, tipo)}</b><small ${conferir ? "data-conferir" : ""}>${conferir ? "Confirmar Nome" : esc(papel || "Sócio")}</small></span></button>${ramos(filhos, nivel + 1)}</li>`;
+    if (!este.filhos.size) folhas++;
+    return `<li>${cartaoDoNo(este)}${ramos(este.filhos, nivel + 1)}</li>`;
   };
   const ramos = (filhos, nivel) => filhos.size ? `<ul>${[...filhos.values()].map(f => no(f, nivel)).join("")}</ul>` : "";
   const galhos = ramos(raiz.filhos, 1);
   return `<div class="crArvore" ${fundo <= 2 && folhas <= 6 ? "data-deitada" : ""}><div class="crNo"><span class="crIniciais" data-pessoa="PJ" aria-hidden="true">${esc(inicial)}</span>
-    <span class="crTexto"><b>${esc(dados.alvo.nome)}</b><small>Empresa Consultada</small></span></div>${galhos}</div>`;
+    <span class="crTexto"><b>${esc(dados.alvo.nome)}</b><small>Empresa Consultada</small></span></div>${galhos}</div>${soltas.length ? `<div class="crIndiretas"><h3>Também na Cadeia</h3>
+    <p>Sócias indiretas. Não sabemos de qual empresa.</p><ul>${soltas.map(e => `<li>${cartaoDoNo(e)}</li>`).join("")}</ul></div>` : ""}`;
 }
 function vinculos() {
   if (!pj) {
@@ -282,9 +338,10 @@ function vinculos() {
       ${e.encerrada ? `<span class="odChip">Encerrada</span>` : ""}${svg("seta")}</button></li>`).join("")}</ul>` : `<p>${esc(r.partes[1].resposta)}.</p>`}`;
   }
   const c = r.cadeia;
-  const avisos = c ? [c.motivo && `Falta confirmar: ${c.motivo.replace(/\.$/, "")}.`, c.cortada && "Há mais sócios do que os mostrados aqui.", c.aviso] : [];
-  return `<h2>Quem Manda na Empresa</h2>${c?.pessoas.length || c?.empresas.length ? arvore() : "<p>Não encontramos os sócios desta empresa.</p>"}
-    ${avisos.filter(Boolean).map((a, i) => `<p class="${i || !c.motivo ? "" : "crAviso"}">${esc(a)}</p>`).join("")}`;
+  if (!c || c.falhou) return `<h2>Quem Manda na Empresa</h2><p class="crAviso">A busca dos sócios não respondeu. Peça o contrato social.</p>`;
+  const avisos = [!c.completa && `Falta confirmar: ${(c.motivo || "a cadeia não foi fechada").replace(/\.$/, "")}.`, c.cortada && "Há mais sócios do que os mostrados aqui.", c.aviso];
+  return `<h2>Quem Manda na Empresa</h2>${c.pessoas.length || c.empresas.length ? arvore() : "<p>Não encontramos os sócios desta empresa.</p>"}
+    ${avisos.filter(Boolean).map((a, i) => `<p class="${i || c.completa ? "" : "crAviso"}">${esc(a)}</p>`).join("")}`;
 }
 
 const mudancas = () => `<h2>O Que Mudou</h2>${r.linha_do_tempo.length ? `<ol class="crTempo">${r.linha_do_tempo.map(l =>
@@ -295,7 +352,8 @@ function camposDoCredito() {
   const { score: s, renda } = r.credito;
   const respondeu = s?.score != null || ["positiva", "negativa"].includes(s?.situacao);
   return [["Score", respondeu ? s.score : "Sem Resposta"], ["Faixa", s?.score_faixa],
-    ["Negativações", !respondeu ? "Sem Resposta" : s.registros?.length ? plural(s.registros.length, "Registro", "Registros") : s.situacao === "positiva" ? "Há Registros" : "Nenhum Registro"],
+    ["Negativações", !respondeu ? "Sem Resposta" : s.situacao === "negativa" ? "Nenhum Registro"
+      : s.situacao !== "positiva" ? null : s.registros?.length ? plural(s.registros.length, "Registro", "Registros") : "Há Registros"],
     ["Valor Total", reais(s?.valor_total)], ...(renda ? [["Renda Estimada", reais(renda.renda_presumida)], ["Renda da Família", reais(renda.renda_familiar)]] : [])];
 }
 
@@ -309,6 +367,7 @@ function resultado() {
   // Primeiro o que pede atenção, depois quem não respondeu.
   const ordem = ["parar", "conferir", "sem", "ok"];
   r.fontes.sort((a, b) => ordem.indexOf(a.visual) - ordem.indexOf(b.visual));
+  r.marcas.forEach((desenho, i) => document.documentElement.style.setProperty(`--cr-marca-${i}`, `url("${desenho.replace(/["\\\n]/g, encodeURIComponent)}")`));
   porChave = new Map(r.achados.map(a => [a.chave, a]));
   fontes = new Map(r.fontes.map(f => [f.chave, f]));
   filtro = "";
@@ -380,7 +439,8 @@ function ficha(campos) {
 }
 const faixa = (tom, titulo, texto) => `<div class="crFaixa" data-tom="${tom}">${bola(tom === "neutro" ? "" : tom, tom === "neutro" ? "" : tom)}<p><b>${esc(titulo)}</b>${texto ? `<span>${esc(texto)}</span>` : ""}</p></div>`;
 const secao = (titulo, corpo) => corpo ? `<section class="crBloco"><h3>${titulo}</h3>${corpo}</section>` : "";
-const itens = lista => lista.length ? `<div class="crItens">${lista.map(item).join("")}</div>` : "";
+const itens = lista => paginas(lista, item, "crItens");
+const fontesNaGaveta = lista => paginas(lista, cartao, "crFontes");
 const prova = f => f?.comprovante_url ? `<a class="odBotao principal grande" href="${esc(f.comprovante_url)}" target="_blank" rel="noopener">Ver Comprovante</a>` : "";
 const verFontes = `<button type="button" class="odBotao grande" data-act="fontes">Ver Todas as Fontes</button>`;
 
@@ -408,8 +468,12 @@ const VISTAS = {
   },
   fonte(chave) {
     const f = fonteDe(chave), meus = r.achados.filter(a => a.fonte === chave);
-    return { titulo: f.rotulo, apoio: f.nome, selo: marca(f), html: `${faixa(f.visual, f.rotulo, f.respondeu ? f.motivo : f.motivo || "A fonte não respondeu. Isso não quer dizer nada consta.")}
-      ${f.rotulo !== f.do_alvo.rotulo ? `<p>Sobre ${esc(dados.alvo.nome)}: ${esc(f.do_alvo.rotulo)}.</p>` : ""}
+    // A lista achou um sócio e não respondeu sobre a empresa: as duas coisas são ditas.
+    const soSocio = !f.respondeu && f.visual !== "sem", n = new Set(meus.map(a => a.campos.find(([c]) => c === "Nome Pesquisado")?.[1])).size;
+    const texto = soSocio ? `Sem resposta sobre a empresa. ${n > 1 ? `${n} sócios têm` : "Um sócio tem"} ${chave === "pep_cgu" ? "possível cargo público" : "nome parecido"}.`
+      : f.respondeu ? f.motivo : f.motivo || "A fonte não respondeu. Isso não quer dizer nada consta.";
+    return { titulo: f.rotulo, apoio: f.nome, selo: marca(f), html: `${faixa(f.visual, f.rotulo, texto)}
+      ${!soSocio && f.rotulo !== f.do_alvo.rotulo ? `<p>Sobre ${esc(dados.alvo.nome)}: ${esc(f.do_alvo.rotulo)}.</p>` : ""}
       ${ficha([["Consultado em", f.em ? hora(f.em) : null], ...(f.versao ? [["Versão da Lista", f.versao]] : []), ["Comprovante", f.comprovante_url ? "Disponível" : "Sem Comprovante"]])}
       ${secao("O Que Encontramos", itens(meus))}`,
     pe: (/^https:\/\//.test(f.site || "") ? `<a class="odBotao grande" href="${esc(f.site)}" target="_blank" rel="noopener noreferrer">Abrir o Site</a>` : "") + (prova(f) || (f.site ? "" : verFontes)) };
@@ -417,7 +481,7 @@ const VISTAS = {
   parte(i) {
     const p = r.partes[i], minhas = r.fontes.filter(f => f.parte === p.chave);
     return { titulo: p.resposta, apoio: p.pergunta, html: `${faixa(p.tom, p.resposta, p.tom === "sem" ? "Sem resposta não quer dizer nada consta." : "")}
-      ${secao("O Que Encontramos", itens(r.achados.filter(a => a.parte === p.chave)))}${secao("Fontes Desta Pergunta", minhas.length ? cartoes(minhas) : "")}
+      ${secao("O Que Encontramos", itens(r.achados.filter(a => a.parte === p.chave)))}${secao("Fontes Desta Pergunta", fontesNaGaveta(minhas))}
       ${p.chave === "vinculos" ? `<div class="crBloco">${vinculos().replace("<h2>", "<h3>").replace("</h2>", "</h3>")}</div>` : ""}`, pe: verFontes };
   },
   passo(i) {
@@ -426,15 +490,17 @@ const VISTAS = {
     if (t.chave === "credito") return VISTAS.credito();
     const faltam = r.fontes.filter(f => !f.respondeu);
     return { titulo: t.titulo, apoio: "Próximos Passos", html: `<p>${esc(t.texto)}.</p>${t.acao ? `<div class="crCinza"><small>O Que Fazer</small><b>${esc(t.acao)}</b></div>` : ""}
-      ${t.achados.length ? itens(t.achados.map(c => porChave.get(c)).filter(Boolean)) : secao("Fontes Sem Resposta", faltam.length ? cartoes(faltam) : "")
+      ${t.achados.length ? itens(t.achados.map(c => porChave.get(c)).filter(Boolean)) : secao("Fontes Sem Resposta", fontesNaGaveta(faltam))
         + secao("O Que Falta Confirmar", r.resposta.motivos.filter(m => m.tom === "neutro" && !fontes.has(m.chave)).map(m => `<p>${esc(m.texto)}.</p>`).join(""))}`, pe: verFontes };
   },
-  pessoa(nome) {
-    const n = r.nomes[pessoaDe(nome)], p = r.cadeia?.pessoas.find(x => x.nome === nome), e = r.cadeia?.empresas.find(x => x.nome === nome);
+  pessoa(ref) {
+    // Em `nomes` vêm o alvo, as pessoas e as empresas, na mesma ordem da cadeia.
+    const { pessoas, empresas } = r.cadeia, i = Number(ref.split("-")[1]), empresa = ref.startsWith("empresa");
+    const p = empresa ? null : pessoas[i], e = empresa ? empresas[i] : null, n = r.nomes[1 + i + (empresa ? pessoas.length : 0)], { nome } = p || e;
     const meus = daPessoa(nome), listas = Object.entries(n?.listas || {});
     return { titulo: window.nomeEstudio(nome, e || n?.tipo === "PJ" ? "PJ" : ""), apoio: n?.papel || p?.qualificacao || "Empresa Sócia", html: `${meus.length ? itens(meus) : ""}
       ${ficha([e ? ["CNPJ", e.cnpj] : ["CPF", n?.mascara || p?.mascara], ["Entrada", p?.entrada], ["Qualificação", p?.qualificacao || n?.papel]])}
-      ${p?.caminho.length > 1 ? `<div class="crCinza"><small>Entra Pela</small><b>${p.caminho.slice(1).map(c => esc(c)).join(", ")}</b></div>` : ""}
+      ${(p || e).caminho?.length > 1 ? `<div class="crCinza"><small>Entra Pela</small><b>${(p || e).caminho.slice(1).map(c => esc(c)).join(", ")}</b></div>` : ""}
       ${secao("Listas Procuradas pelo Nome", listas.length ? `<ul class="crListas">${listas.map(([lista, l]) => `<li>${marca(fonteDe(r.listas[lista]))}<p><small>${esc(fonteDe(r.listas[lista])?.nome || "Lista")}</small><b>${esc(l.rotulo)}</b></p>
         ${bola(l.tom === "ok" ? "ok" : l.situacao === "positiva" ? "conferir" : "sem")}</li>`).join("")}</ul>` : "")}`, pe: verFontes };
   },
@@ -444,8 +510,8 @@ const VISTAS = {
   },
   credito() {
     const registros = r.credito.score?.registros || [];
-    return { titulo: "Registros de Crédito", apoio: r.credito.renda ? "Crédito e Renda" : "Crédito", html: ficha(camposDoCredito()) + secao("Quem Cobra", registros.map(x =>
-      ficha([["Credor", x.informante], ["Valor", reais(x.valor)], ["Data", x.data_debito]])).join("")), pe: "" };
+    return { titulo: "Registros de Crédito", apoio: r.credito.renda ? "Crédito e Renda" : "Crédito", html: ficha(camposDoCredito()) + secao("Quem Cobra", paginas(registros, x =>
+      ficha([["Credor", x.informante], ["Valor", reais(x.valor)], ["Data", x.data_debito]]), "crCobrancas")), pe: "" };
   },
 };
 
@@ -462,7 +528,10 @@ function mostrar(origem) {
 }
 function abrir(endereco, origem) {
   const corte = endereco.indexOf(":"), vista = endereco.slice(0, corte), valor = endereco.slice(corte + 1);
-  if (!origem.closest(".gaveta")) pilha.length = 0;
+  if (!origem.closest(".gaveta")) {
+    pilha.length = 0;
+    restos.clear();
+  }
   pilha.push(() => VISTAS[vista](valor));
   mostrar(pilha.length > 1 ? undefined : origem);
 }
@@ -506,8 +575,12 @@ document.addEventListener("click", ({ target }) => {
   if (!dentro || dados.estado !== "pronto") return;
   const abre = alvo("[data-abrir]"), parte = alvo(".crQuadro [data-parte]"), acao = alvo("[data-act]"), aba = alvo("[data-aba]");
   const tipo = alvo("[data-filtro]"), situacao = alvo("[data-situacao]");
-  if (abre) abrir(abre.dataset.abrir, abre);
-  else if (parte && parte.getAttribute("role") !== "img" && r) abrir("parte:" + parte.dataset.parte, parte);
+  if (alvo("[data-mais]")) maisDaLista(alvo("[data-mais]"));
+  else if (abre) abrir(abre.dataset.abrir, abre);
+  else if (parte && r) {
+    const foco = todos(`.crFoco[data-parte="${parte.dataset.parte}"]`, tela).find(f => f.checkVisibility());
+    abrir("parte:" + parte.dataset.parte, parte.matches(".crLinha") ? parte : foco);
+  }
   else if (acao) ACOES[acao.dataset.act]?.(acao);
   else if (aba) {
     irPara(aba.dataset.aba);
@@ -537,7 +610,7 @@ celular.addEventListener("change", () => {
   if (todas) situar(todas);
 });
 document.addEventListener("keydown", evento => {
-  const fatia = evento.target.closest?.('.an[role="button"]');
+  const fatia = evento.target.closest?.('.crFoco[role="button"]');
   if (!fatia || !["Enter", " "].includes(evento.key)) return;
   evento.preventDefault();
   abrir("parte:" + fatia.dataset.parte, fatia);

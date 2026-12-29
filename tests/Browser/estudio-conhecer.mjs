@@ -38,9 +38,10 @@ async function abrirPagina(browser, { width, tema }, { movimento = "reduce" } = 
     // O andamento é pedido a cada 4 s; no teste o relógio anda mais depressa, com a mesma conta de quantas vezes.
     await page.addInitScript(() => {
         const real = window.setTimeout;
-        window.setTimeout = (f, ms, ...resto) => real(f, ms >= 4000 ? ms / 20 : ms, ...resto);
+        // O limite de 25 s de cada pergunta só encurta quando o teste pede.
+        window.setTimeout = (f, ms, ...resto) => real(f, ms === 25000 ? window.limite || ms : ms >= 4000 ? ms / 20 : ms, ...resto);
     });
-    const estado = { erros: [], consultas: 0, semRede: false, celular };
+    const estado = { erros: [], consultas: 0, semRede: false, status: 0, presa: false, celular };
     page.on("pageerror", erro => estado.erros.push(erro.message));
     await page.route("**/*", async route => {
         const req = route.request();
@@ -52,6 +53,8 @@ async function abrirPagina(browser, { width, tema }, { movimento = "reduce" } = 
         if (!html && pathname.endsWith("/resultado")) {
             estado.consultas++;
             if (estado.semRede) return route.abort("internetdisconnected");
+            if (estado.status) return route.fulfill({ status: estado.status, json: { message: "Not Found" } });
+            if (estado.presa) return;
         }
         const r = await enviar(req.method(), pathname + search, { ...(req.method() === "POST" ? req.postDataJSON() : {}), html });
         await route.fulfill({ status: r.status, contentType: r.tipo, body: Buffer.from(r.body, "base64") }).catch(() => {});
@@ -81,7 +84,7 @@ async function abrirPagina(browser, { width, tema }, { movimento = "reduce" } = 
         assert.deepEqual(estado.erros, []);
     };
     return { page, contexto, estado, abrir, conferir, url, gaveta: page.locator("dialog.gaveta[open]"),
-        fatia: i => page.locator(`.crFigura:visible .an[data-parte="${i}"]`), linha: i => page.locator(`.crLinha[data-parte="${i}"]`) };
+        fatia: i => page.locator(`.crFigura:visible .an[data-parte="${i}"]`), foco: i => page.locator(`.crFigura:visible .crFoco[data-parte="${i}"]`), linha: i => page.locator(`.crLinha[data-parte="${i}"]`) };
 }
 
 /** A espera inteira: a fatia acende com a última resposta, a página recarrega no meio, a rede cai e o resultado chega. */
@@ -91,6 +94,7 @@ async function espera(browser, combinacao) {
     const id = await novo("espera");
     await avancar(id, "principal", ["pgfn_devedores"]);
     await t.abrir(id);
+    const total = await page.locator(".crAnel span").innerText();
     assert.equal(await page.locator("body.dark").count(), Number(combinacao.tema === "escuro"));
     const dividas = () => fatia(2).getAttribute("data-estado");
     assert.equal(await dividas(), "lendo");
@@ -133,6 +137,15 @@ async function espera(browser, combinacao) {
     await page.getByRole("button", { name: "Tentar Agora" }).click();
     await page.locator(".crFim [role=alert]").waitFor({ state: "detached" });
 
+    // Pergunta que nunca volta é abandonada, e a página avisa e tenta de novo.
+    await page.evaluate(() => { window.limite = 200; });
+    estado.presa = true;
+    await page.getByRole("button", { name: "Tentar Agora" }).waitFor();
+    estado.presa = false;
+    await page.evaluate(() => { window.limite = 0; });
+    await page.getByRole("button", { name: "Tentar Agora" }).click();
+    await page.locator(".crFim [role=alert]").waitFor({ state: "detached" });
+
     // Sair e voltar pelo histórico não duplica as perguntas.
     await page.goto("http://localhost/app/relatorios/historico?estudio=1");
     await page.goBack();
@@ -148,6 +161,7 @@ async function espera(browser, combinacao) {
     const ver = page.getByRole("button", { name: "Ver Resultado" });
     await ver.waitFor();
     assert.match(await page.locator("#crFala").textContent(), /pronto/);
+    assert.equal(await page.locator(".crAnel span").innerText(), total, "o total mudou entre a espera e o fim");
     await t.conferir("espera-pronta");
     const fechadas = estado.consultas;
     await ver.click();
@@ -180,12 +194,19 @@ async function resultado(browser, combinacao) {
     await page.getByRole("heading", { name: "Pontos de Atenção" }).waitFor();
     assert.equal(await page.getByText(/Decidir|Sua Decisão|Confira Antes|Melhor Parar/).count(), 0);
     assert.equal(estado.consultas, 0);
+    assert.equal(await page.locator('.crTela img[src^="data:"]').count(), 0, "logo repetida em cada linha");
     await t.conferir("conferir");
     if (!celular) await page.screenshot({ path: `${pasta}/conferir-inteira-${combinacao.tema}-1440.png`, fullPage: true, animations: "disabled" });
 
     // A fatia abre a pergunta, no mouse e no teclado, e o foco volta para ela.
-    assert.equal(await t.fatia(3).getAttribute("aria-label"), "Está Sendo Processada? Sim, 2 Vezes");
-    await t.fatia(3).focus();
+    assert.equal(await t.foco(3).getAttribute("aria-label"), "Está Sendo Processada? Sim, 2 Vezes");
+    // O Tab anda da primeira à sexta pergunta, e não pela ordem do desenho.
+    await t.foco(0).focus();
+    for (const i of [0, 1, 2, 3, 4, 5]) {
+        assert.equal(await page.evaluate(() => document.activeElement.dataset.parte), String(i));
+        await page.keyboard.press("Tab");
+    }
+    await t.foco(3).focus();
     await page.keyboard.press("Enter");
     await gaveta.getByRole("heading", { name: "Sim, 2 Vezes" }).waitFor();
     assert.equal(await gaveta.locator(".crFonte").count(), 3);
@@ -198,7 +219,9 @@ async function resultado(browser, combinacao) {
     await page.keyboard.press("Escape");
     await gaveta.waitFor({ state: "detached" }).catch(() => {});
     assert.equal(await page.evaluate(() => document.activeElement.dataset.parte), "3");
-    await t.fatia(2).locator(".fl").first().click();
+    // A janela cobre o meio da parede e é da mesma fatia.
+    await t.fatia(2).evaluate(el => el.scrollIntoView({ block: "center" }));
+    await t.fatia(2).locator(".fl").first().click({ force: true });
     await gaveta.getByRole("heading", { name: "Falta 1 Resposta" }).waitFor();
     await gaveta.getByRole("button", { name: "Ver Todas as Fontes" }).click();
     await page.locator("#crFontes").waitFor();
@@ -233,6 +256,8 @@ async function resultado(browser, combinacao) {
     await page.locator('[data-filtro="processo"]').click();
     assert.equal(await page.locator("#crLista .crItem").count(), 3);
     if (celular) await t.conferir("achados");
+    // A gravidade também aparece no celular.
+    assert.deepEqual(await page.locator("#crLista .odChip:visible").allInnerTexts(), ["Conferir", "Conferir", "Informativo"]);
     // O processo abre com os campos dele, e nome com marcação aparece como texto.
     await page.locator("#crLista .crItem", { hasText: "R$ 12.200,00" }).click();
     for (const texto of ["0000002-11.2026.8.26.0100", "R$ 12.200,00", "Compra e Venda", "3ª Vara Cível, São Paulo", "14/03/2025", "Em Andamento", "Quem Está no Processo", "Última Movimentação"]) {
@@ -292,6 +317,14 @@ async function outras(browser, combinacao) {
         await t.abrir(await novo(cenario));
         await page.getByRole("heading", { name: titulo }).waitFor();
         await t.conferir(cenario);
+        if (cenario === "pessoa") {
+            if (t.estado.celular) await page.locator(".crAbas").getByRole("button", { name: "Empresas" }).click();
+            assert.equal(await page.locator(".crEmpresas .odChip").getByText("Encerrada").isVisible(), true);
+            if (t.estado.celular) {
+                await t.conferir("empresas");
+                await page.locator(".crAbas").getByRole("button", { name: "Resposta" }).click();
+            }
+        }
         if (cenario === "pessoa" && !t.estado.celular) await page.screenshot({ path: `${pasta}/pessoa-inteira-${combinacao.tema}-1440.png`, fullPage: true, animations: "disabled" });
         if (t.estado.celular && cenario === "pessoa-limpa") {
             assert.equal(await page.locator(".odBarraCelular .principal").innerText(), "Baixar PDF");
@@ -305,6 +338,15 @@ async function outras(browser, combinacao) {
     await page.locator("#crMais").click();
     assert.equal(await page.locator("#crLista .crItem").count(), 20);
     assert.equal(await page.evaluate(() => [...document.querySelectorAll("#crLista .crItem")].indexOf(document.activeElement)), 10);
+    // A pergunta na gaveta também abre de dez em dez.
+    await page.evaluate(() => scrollTo(0, 0));
+    if (t.estado.celular) await page.locator(".crAbas").getByRole("button", { name: "Resposta" }).click();
+    await t.linha(3).click();
+    assert.equal(await gaveta.locator(".crItem").count(), 10);
+    await gaveta.getByRole("button", { name: "Mostrar Mais 10" }).first().click();
+    assert.equal(await gaveta.locator(".crItem").count(), 20);
+    assert.equal(await page.evaluate(() => [...document.querySelectorAll(".crGaveta .crItem")].indexOf(document.activeElement)), 10);
+    await page.keyboard.press("Escape");
     if (t.estado.celular) await page.locator(".crAbas").getByRole("button", { name: "Sócios" }).click();
     assert.equal(await page.getByText("Há mais sócios do que os mostrados aqui.").first().isVisible(), true);
 
@@ -317,9 +359,23 @@ async function outras(browser, combinacao) {
     await t.abrir(await novo("nascimento"));
     await page.getByLabel("Data de Nascimento").fill("1980-08-07");
     await t.conferir("nascimento");
+    // A data entrou e a rede caiu: a página avisa e só pergunta de novo, sem mandar a data outra vez.
+    let envios = 0;
+    page.on("request", r => { envios += Number(r.method() === "POST"); });
+    t.estado.semRede = true;
     await page.getByRole("button", { name: "Continuar" }).click();
+    await page.getByRole("button", { name: "Tentar Agora" }).waitFor();
+    assert.equal(await page.getByRole("button", { name: "Continuar" }).count(), 0);
+    t.estado.semRede = false;
+    await page.getByRole("button", { name: "Tentar Agora" }).click();
     await page.locator(".crAnel").waitFor();
+    assert.equal(envios, 1);
     assert.deepEqual(t.estado.erros, []);
+    // Pedido que não existe mais não é sessão terminada.
+    t.estado.status = 404;
+    await page.getByText("Não encontramos este pedido.").waitFor();
+    assert.equal(await page.getByText("Sua sessão terminou").count(), 0);
+    t.estado.status = 0;
 
     // O esqueleto de Meus Pedidos tem o tamanho da página que vem.
     await page.goto("http://localhost/app/relatorios/historico?estudio=1");
@@ -330,7 +386,7 @@ async function outras(browser, combinacao) {
     await pedido.click();
     const medir = () => page.evaluate(() => {
         const raiz = document.querySelector("#esDestino:not([hidden])")?.shadowRoot || document;
-        return [".crPalco", ".crQuadro", ".crLinha", ".crQuem"].map(s => { const r = raiz.querySelector(s).getBoundingClientRect(); return [s, Math.round(r.x), Math.round(r.y), Math.round(r.width)]; });
+        return [".crAbas", ".crPalco", ".crQuadro", ".crLinha", ".crQuem"].map(s => { const r = raiz.querySelector(s).getBoundingClientRect(); return [s, Math.round(r.x), Math.round(r.y), Math.round(r.width)]; });
     });
     await page.locator("#esDestino .crPalco").waitFor();
     const esqueleto = await medir();
@@ -339,11 +395,62 @@ async function outras(browser, combinacao) {
     await page.locator("#crTela:not([aria-busy])").waitFor();
     const pronta = await medir();
     esqueleto.forEach(([s, ...m], i) => m.forEach((v, j) => assert.ok(Math.abs(v - pronta[i][j + 1]) <= 24, `${s}: esqueleto ${m} e página ${pronta[i].slice(1)}`)));
-    void gaveta;
+    // Pedido que falhou ou espera a data mostra a espera do estado dele, não a do resultado.
+    await page.goto("http://localhost/app/relatorios/historico?estudio=1");
+    await page.evaluate(() => addEventListener("click", e => e.preventDefault()));
+    await page.waitForFunction(() => document.querySelector("#esDestino").shadowRoot.querySelector('link[href*="estudio-conhecer"]')?.sheet);
+    await page.locator(".relPedido", { hasText: "Não Concluído" }).first().click();
+    await page.locator("#esDestino").getByText("Relatório Não Concluído").waitFor();
+    assert.equal(await page.locator("#esDestino .crAbas").count(), 0);
     await t.contexto.close();
 }
 
-const PARTES = { espera, movimento, resultado, outras };
+/** O que a tela diz é o que o PDF diz: crédito, sócios que faltam, ligação que não se sabe e lista que só achou o sócio. */
+async function igual(browser, combinacao) {
+    const t = await abrirPagina(browser, combinacao);
+    const { page, gaveta, estado } = t;
+    const aba = nome => estado.celular ? page.locator(".crAbas").getByRole("button", { name: nome }).click() : null;
+    for (const [cenario, texto] of [["credito-indefinido", "Não Informado"], ["credito-limpo", "Nenhum Registro"], ["credito-registros", "1 Registro"]]) {
+        await t.abrir(await novo(cenario));
+        assert.equal(await page.locator(".crCampos div", { hasText: "Negativações" }).locator("dd").innerText(), texto, cenario);
+    }
+    await t.conferir("credito");
+
+    await t.abrir(await novo("sem-socios"));
+    await aba("Sócios");
+    const socios = page.locator('[data-secao="vinculos"]');
+    assert.equal(await socios.getByText("A busca dos sócios não respondeu. Peça o contrato social.").count(), 1);
+    assert.equal(await socios.getByText("Não encontramos os sócios desta empresa.").count(), 0);
+    await t.conferir("sem-socios");
+
+    // Empresa de nível 2 sem caminho conhecido fica à parte, e dois sócios de mesmo nome são dois.
+    await t.abrir(await novo("indireta"));
+    await aba("Sócios");
+    assert.equal(await socios.locator(".crArvore .crNo", { hasText: "Gama" }).count(), 0);
+    assert.equal(await socios.locator(".crIndiretas .crNo", { hasText: "Gama" }).count(), 1);
+    const joao = socios.locator(".crArvore .crNo", { hasText: "Joao" });
+    assert.equal(await joao.count(), 2);
+    for (const [i, mascara] of [[0, "***.111.111-**"], [1, "***.222.222-**"]]) {
+        await joao.nth(i).click();
+        await gaveta.getByText(mascara).waitFor();
+        await page.keyboard.press("Escape");
+    }
+    await socios.scrollIntoViewIfNeeded();
+    await t.conferir("indireta");
+    await t.abrir(await novo("direta"));
+    await aba("Sócios");
+    assert.equal(await socios.locator(".crArvore li li .crNo", { hasText: "Gama" }).count(), 1);
+    assert.equal(await socios.locator(".crIndiretas").count(), 0);
+
+    await t.abrir(await novo("so-socio"));
+    await aba("Fontes");
+    await page.locator(".crFonte", { hasText: "Estados Unidos" }).click();
+    await gaveta.getByText("Sem resposta sobre a empresa. Um sócio tem nome parecido.").waitFor();
+    await t.conferir("so-socio");
+    await t.contexto.close();
+}
+
+const PARTES = { espera, movimento, resultado, outras, igual };
 let browser;
 try {
     assert.equal((await linhas.next()).value, "pronto");

@@ -674,7 +674,9 @@ Código: `RelatorioNoHistorico`, `AgrupadorRelatorios`; testes `RelatorioAgrupad
 - **Tela** (`Conhecer\TelaConhecer`, view `investigacao/conhecer`, `estudio-conhecer-resultado.js`):
   `GET /app/relatorios/{id}/resultado` serve a página e, em JSON, o mesmo dado para o andamento. Estados: espera,
   data de nascimento, pronto e falhou. A espera sai da trilha e da composição; a pergunta só fica pronta com a última
-  resposta dela, e nenhum avanço é inventado. As fatias da figura, os achados, as fontes e os sócios abrem os campos na
+  resposta dela, e nenhum avanço é inventado. O total da
+  espera é `ResultadoConhecer::previstas()`, a mesma lista do resultado. Cada pergunta desiste em 25 s e tenta de novo.
+  Cada empresa da `cadeia` guarda o próprio `caminho`; a indireta sem ele (pedido antigo) sai à parte, sem ligação. As fatias da figura, os achados, as fontes e os sócios abrem os campos na
   gaveta. Não há decisão registrada: a ação é "Próximos Passos" e "Baixar PDF".
 - **Comprovante:** `GET /app/relatorios/{id}/comprovante/{fonte}`, só de fonte do pedido, sem os dados de quem pediu,
   achado pela mesma busca do PDF (`PdfConhecer::anexo`). Fonte sem arquivo diz "Sem Comprovante".

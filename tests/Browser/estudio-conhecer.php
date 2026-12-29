@@ -38,6 +38,15 @@ $app->bind(ThrottleRequests::class, fn () => new class
     }
 });
 
+// Neste ambiente várias fontes estão sem credencial. Aqui o cenário é o do ar inteiro: nenhuma conta como fora do ar.
+$app->bind(App\Services\Relatorios\Conhecer\ComposicaoConhecer::class, fn ($app) => new class($app->make(App\Services\Relatorios\ComposicaoEssencial::class), $app->make(App\Services\Advocacia\CatalogoFontesAvulsas::class)) extends App\Services\Relatorios\Conhecer\ComposicaoConhecer
+{
+    public function indisponiveis(): array
+    {
+        return [];
+    }
+});
+
 const NOME_LONGO = 'HORIZONTE ALIMENTOS E DISTRIBUICAO DE BEBIDAS DO CENTRO OESTE LTDA';
 
 /** Um processo com os campos que o tribunal costuma mandar. */
@@ -63,8 +72,27 @@ function pedidoDaTela(User $user, string $cenario): RelatorioPedido
     $pep = ['achados' => [['nome' => 'RICARDO MOURA', 'lista' => 'pep', 'dados' => ['nome' => 'RICARDO MOURA', 'cpf' => '***.456.789-**', 'funcao' => 'Vereador', 'orgao' => 'Câmara Municipal de São Paulo', 'inicio' => '2021-01-01', 'fim' => '2024-12-31']]], 'sem_resposta' => [], 'nao_procurados' => []];
     $esaj = 'tjsp_esaj_primeiro_grau';
 
+    // O que a espera promete é a mesma lista que a etapa grava.
+    $processos = app(App\Services\Relatorios\Conhecer\ComposicaoConhecer::class)->processos('SP', 'PJ');
+    $credito = fn (array $bloco) => crePedido('PJ', $qsa + ['credito_score_pj' => $bloco + ['score' => 512, 'score_faixa' => 'Regular']],
+        ['cadeia' => $cadeia, 'opcoes' => ['modelo' => 'conhecer', 'relacao' => 'cliente', 'credito' => true], 'principal' => ['SP' => [...CRE_FONTES['PJ'], 'credito_score_pj']]], $ident);
+    $empresa = fn (string $nome, string $cnpj, int $nivel) => ['nome' => $nome, 'cnpj' => $cnpj, 'nivel' => $nivel, 'situacao' => 'ATIVA'];
+    $joao = fn (string $mascara) => ['nome' => 'JOAO DA SILVA', 'mascara' => $mascara] + $cadeia['pessoas'][1];
+
     $pedido = match ($cenario) {
-        'nada', 'espera', 'falhou' => crePedido('PJ', $qsa, ['cadeia' => $cadeia], $ident),
+        'espera' => crePedido('PJ', $qsa + array_fill_keys($processos, ['status' => 'Negativa', 'nada_consta' => true]), ['cadeia' => $cadeia, 'processos' => ['SP' => $processos]], $ident),
+        'credito-indefinido' => $credito(['status' => 'Indeterminado']),
+        'credito-limpo' => $credito(['status' => 'Negativa', 'nada_consta' => true]),
+        'credito-registros' => $credito(['status' => 'Positiva', 'nada_consta' => false, 'registros' => [['informante' => 'BANCO EXEMPLO', 'valor' => 'R$ 100,00']]]),
+        'sem-socios' => crePedido('PJ', $qsa, ['cadeia' => ['pessoas' => [], 'empresas' => [], 'completa' => false, 'falhou' => true, 'cortada' => false, 'motivo' => 'A busca dos sócios não respondeu', 'consultado_em' => null]], $ident),
+        // Pedido de antes de a empresa guardar o caminho dela, e dois sócios com o mesmo nome.
+        'indireta' => crePedido('PJ', $qsa, ['cadeia' => ['pessoas' => [$joao('***.111.111-**'), $joao('***.222.222-**')],
+            'empresas' => [$empresa('MOURA HOLDING LTDA', '11222333000181', 1), $empresa('GAMA HOLDING LTDA', '11444777000161', 2)]] + $cadeia], $ident),
+        'direta' => crePedido('PJ', $qsa, ['cadeia' => ['pessoas' => [], 'empresas' => [$empresa('MOURA HOLDING LTDA', '11222333000181', 1),
+            ['caminho' => ['HORIZONTE ALIMENTOS LTDA', 'MOURA HOLDING LTDA']] + $empresa('GAMA HOLDING LTDA', '11444777000161', 2)]] + $cadeia], $ident),
+        'so-socio' => crePedido('PJ', $qsa + $erro('ofac_sancoes'), ['cadeia' => $cadeia, 'listas_socios' => ['achados' => [
+            ['nome' => 'RICARDO MOURA', 'lista' => 'ofac', 'dados' => ['nome' => 'RICARDO MOURA', 'programa' => 'SDN']]], 'sem_resposta' => [], 'nao_procurados' => []]], $ident),
+        'nada', 'falhou' => crePedido('PJ', $qsa, ['cadeia' => $cadeia], $ident),
         'conferir' => crePedido('PJ', $qsa + $erro('cadin_nacional') + [$esaj => $positiva([
             processo(1, 'R$ 84.200,00', 'DISTRIBUIDORA EXEMPLO LTDA', 'HORIZONTE ALIMENTOS LTDA', '02/09/2026'),
             processo(2, 'R$ 12.200,00', 'TRANSPORTES EXEMPLO <b>LTDA</b>', 'HORIZONTE ALIMENTOS LTDA', '14/03/2025'),

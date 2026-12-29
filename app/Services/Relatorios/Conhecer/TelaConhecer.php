@@ -46,7 +46,8 @@ class TelaConhecer
             'pergunta' => $pedido->pergunta(),
             'url' => route('app.relatorios.resultado', ['id' => $pedido->id], false),
             'alvo' => ['nome' => TextoComprovante::nome($nome), 'documento' => $pedido->documentoFormatado(), 'tipo_pessoa' => $pedido->tipo_pessoa],
-            'espera' => $estado === 'espera' ? Cache::remember("relatorio-espera:{$pedido->id}", 3, fn () => $this->espera($pedido)) : null,
+            // Dura mais que o intervalo da tela (4 s): várias abas não multiplicam a leitura.
+            'espera' => $estado === 'espera' ? Cache::remember("relatorio-espera:{$pedido->id}", 5, fn () => $this->espera($pedido)) : null,
             'nascimento' => $estado !== 'nascimento' ? null : [
                 'aviso' => empty(($pedido->dados_identificacao ?? [])['nascimento_iso']) ? 'Não encontramos a data de nascimento deste CPF.' : 'A Receita Federal não confirmou a data de nascimento.',
                 'url' => route('app.relatorios.dados', ['id' => $pedido->id], false),
@@ -66,16 +67,17 @@ class TelaConhecer
         if ($pedido->status !== RelatorioPedido::STATUS_PRONTO) {
             return null;
         }
-        $fonte = collect($this->resultado->montar($pedido)['fontes'])->firstWhere('chave', $chave);
-        $anexo = $fonte !== null ? $this->pdf->anexo(GerarRelatorioJob::dadosDosLotes($pedido->todosLotes()), $fonte, (int) $pedido->user_id) : null;
+        $lotes = GerarRelatorioJob::dadosDosLotes($pedido->todosLotes());
+        $fonte = collect($this->resultado->montar($pedido, $lotes)['fontes'])->firstWhere('chave', $chave);
+        $anexo = $fonte !== null ? $this->pdf->anexo($lotes, $fonte, (int) $pedido->user_id) : null;
 
         return $anexo !== null ? $this->entrega->bytesParaEntrega($anexo['caminho'], $chave) : null;
     }
 
     private function resultado(RelatorioPedido $pedido): array
     {
-        $r = $this->resultado->montar($pedido);
         $lotes = GerarRelatorioJob::dadosDosLotes($pedido->todosLotes());
+        $r = $this->resultado->montar($pedido, $lotes);
         $marcas = [];
         $r['fontes'] = array_map(function (array $f) use ($pedido, $lotes, &$marcas) {
             $prova = $this->pdf->anexo($lotes, $f, (int) $pedido->user_id) !== null;
@@ -133,16 +135,21 @@ class TelaConhecer
     {
         $pj = $pedido->tipo_pessoa === 'PJ';
         $comp = (array) $pedido->composicao;
+        $lotes = GerarRelatorioJob::dadosDosLotes($pedido->todosLotes());
         $etapas = array_flip(array_keys(RelatorioPedido::ETAPAS));
         $atual = $pedido->status === RelatorioPedido::STATUS_FILA ? -1 : ($etapas[$pedido->etapa] ?? 0);
-        $previsto = [
-            RelatorioPedido::ETAPA_IDENTIFICACAO => [$pj ? 'cadastro' : 'cadastro_pf', ...($pj ? [] : ['participacao_societaria'])],
-            RelatorioPedido::ETAPA_PRINCIPAL => isset($comp['principal']) ? array_merge(...array_values($comp['principal']))
-                : $this->composicao->principal($pedido->tipo_pessoa, (bool) data_get($comp, 'opcoes.credito', false)),
-            RelatorioPedido::ETAPA_PROCESSOS => isset($comp['processos']) ? array_merge(...array_values($comp['processos']))
-                : $this->composicao->processos(data_get($pedido->ufs, 0), $pedido->tipo_pessoa),
-            RelatorioPedido::ETAPA_MONTAGEM => [...ComposicaoConhecer::BASE_LOCAL[$pedido->tipo_pessoa], ...($pj ? ['pep_cgu'] : [])],
+        $uf = (string) data_get($pedido->ufs, 0, '');
+        // O que a etapa ainda não gravou é o que ela vai pedir.
+        $completa = $comp + [
+            'principal' => [$uf => isset($comp['principal']) ? [] : $this->composicao->principal($pedido->tipo_pessoa, (bool) data_get($comp, 'opcoes.credito', false))],
+            'processos' => [$uf => isset($comp['processos']) ? [] : $this->composicao->processos($uf, $pedido->tipo_pessoa)],
         ];
+        $foraDoAr = array_unique([...(array) ($comp['indisponiveis'] ?? []), ...isset($comp['principal'], $comp['processos']) ? [] : $this->composicao->indisponiveis()]);
+        $previsto = (clone $pedido)->forceFill(['composicao' => array_replace($completa, ['indisponiveis' => $foraDoAr])]);
+        $etapaDe = array_fill_keys($pj ? ['cadastro'] : ['cadastro_pf', 'participacao_societaria'], RelatorioPedido::ETAPA_IDENTIFICACAO)
+            + array_fill_keys(array_merge(...array_values((array) $completa['principal'])), RelatorioPedido::ETAPA_PRINCIPAL)
+            + array_fill_keys([...array_merge(...array_values((array) $completa['processos'])), 'busca_processos'], RelatorioPedido::ETAPA_PROCESSOS)
+            + array_fill_keys([...ComposicaoConhecer::BASE_LOCAL[$pedido->tipo_pessoa], 'pep_cgu', 'busca_cadeia', 'busca_socios'], RelatorioPedido::ETAPA_MONTAGEM);
 
         $emCurso = $respondidas = [];
         foreach ($this->tentar($pedido, fn () => $this->trilha->montar($pedido))['etapas'] ?? [] as $etapa) {
@@ -151,31 +158,29 @@ class TelaConhecer
                 $respondidas[$o['chave']] = max($respondidas[$o['chave']] ?? '', (string) $o['em']);
             }
         }
-        $cadastro = $pj && $atual > 0 && isset(GerarRelatorioJob::dadosDosLotes($pedido->todosLotes())['razao_social']);
+        $cadastro = isset($lotes['razao_social']);
         $lendo = $feitas = $por = [];
-        foreach ($previsto as $etapa => $chaves) {
-            foreach (array_unique($chaves) as $chave) {
-                $parte = $this->composicao->parteDe($chave);
-                $passou = $etapas[$etapa] < $atual;
-                $por[$parte][$chave] = match (true) {
-                    // O cadastro chega dentro do lote principal: antes disso a resposta dele ainda não é final.
-                    $chave === 'cadastro' => $passou && ($cadastro || $atual > $etapas[RelatorioPedido::ETAPA_PRINCIPAL]),
-                    // Na empresa, cargo público é procurado nos sócios, e a busca deles vem por último.
-                    $etapa === RelatorioPedido::ETAPA_MONTAGEM => isset($comp[$pj && $chave === 'pep_cgu' ? 'listas_socios' : 'listas']),
-                    isset($emCurso[$chave]) => ! $emCurso[$chave],
-                    default => $passou,
-                };
-                $lendo[$parte] = ($lendo[$parte] ?? false) || $etapas[$etapa] === $atual || ($chave === 'cadastro' && $passou);
-                if ($por[$parte][$chave]) {
-                    $feitas[] = $chave;
-                }
+        foreach ($this->tentar($pedido, fn () => $this->resultado->previstas($previsto, $lotes)) ?? [] as $chave => $parte) {
+            $etapa = $etapaDe[$chave] ?? ($parte === 'processos' ? RelatorioPedido::ETAPA_PROCESSOS : RelatorioPedido::ETAPA_PRINCIPAL);
+            $passou = $etapas[$etapa] < $atual;
+            $por[$parte][$chave] = match (true) {
+                // O cadastro chega dentro do lote principal: antes disso a resposta dele ainda não é final.
+                $chave === 'cadastro' => $passou && ($cadastro || $atual > $etapas[RelatorioPedido::ETAPA_PRINCIPAL]),
+                // Na empresa, cargo público é procurado nos sócios, e a busca deles vem por último.
+                $etapa === RelatorioPedido::ETAPA_MONTAGEM => isset($comp[$pj && ! in_array($chave, ComposicaoConhecer::BASE_LOCAL['PJ'], true) ? 'listas_socios' : 'listas']),
+                isset($emCurso[$chave]) => ! $emCurso[$chave],
+                default => $passou,
+            };
+            $lendo[$parte] = ($lendo[$parte] ?? false) || $etapas[$etapa] === $atual || ($chave === 'cadastro' && $passou);
+            if ($por[$parte][$chave]) {
+                $feitas[] = $chave;
             }
         }
         if ($pj) {
             $lendo['vinculos'] = $atual === $etapas[RelatorioPedido::ETAPA_MONTAGEM];
         }
 
-        $r = $feitas !== [] ? $this->tentar($pedido, fn () => $this->resultado->montar($pedido)) : null;
+        $r = $feitas !== [] ? $this->tentar($pedido, fn () => $this->resultado->montar($pedido, $lotes)) : null;
         $prontas = array_column($r['partes'] ?? [], null, 'chave');
         $partes = [];
         foreach (ResultadoConhecer::PERGUNTAS[$pedido->tipo_pessoa] as $chave => $pergunta) {
@@ -192,11 +197,13 @@ class TelaConhecer
                 'tom' => $ok ? ($prontas[$chave]['tom'] ?? 'sem') : null, 'resposta' => $ok ? ($prontas[$chave]['resposta'] ?? 'Respondida') : null];
         }
 
+        // O tempo parado à espera da data de nascimento não é demora nossa.
+        $desde = empty(($pedido->dados_identificacao ?? [])['nascimento_informado']) ? $pedido->created_at : $pedido->etapa_iniciada_em;
         arsort($respondidas);
         $ultima = collect(array_keys(array_filter($respondidas)))->first(fn (string $c) => in_array($c, $feitas, true));
         $fonte = collect($r['fontes'] ?? [])->firstWhere('chave', $ultima);
 
-        return ['partes' => $partes, 'feitas' => count($feitas), 'total' => array_sum(array_map(count(...), $por)),
+        return ['partes' => $partes, 'feitas' => count($feitas), 'total' => array_sum(array_map(count(...), $por)), 'demora' => $desde !== null && $desde->lt(now()->subMinutes(15)),
             'chegou' => $fonte === null ? null : ['chave' => $ultima, 'nome' => NomeFonte::curto($ultima), 'rotulo' => $fonte['do_alvo']['rotulo'],
                 'visual' => PdfConhecer::visual($fonte), 'marca' => DesenhoConhecer::logo($ultima)]];
     }

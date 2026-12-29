@@ -226,3 +226,47 @@ it('nome com marcação entra na página como texto', function () {
     $this->actingAs($pedido->user)->get("/app/relatorios/{$pedido->id}/resultado")->assertOk()
         ->assertDontSee('<img src=x', false)->assertDontSee('</script><img', false);
 });
+
+it('o total da espera é o mesmo do resultado, com a fonte que estava fora do ar', function (string $etapa) {
+    $pedido = crePedido('PJ', [], ['indisponiveis' => ['tcu_contas_irregulares', 'credito_score_pj']]);
+    $total = ctlDados($pedido)['resultado']['totais']['total'];
+    $pedido->update(['status' => 'processando', 'etapa' => $etapa]);
+
+    expect(ctlDados($pedido->fresh())['espera']['total'])->toBe($total);
+})->with(['processos', 'montagem']);
+
+it('antes de a etapa gravar a lista, a espera já conta as fontes que ela vai pedir', function () {
+    // Como a etapa grava: as fontes de processos e as que estavam fora do ar.
+    $composicao = app(App\Services\Relatorios\Conhecer\ComposicaoConhecer::class);
+    $pedido = crePedido('PJ', [], ['processos' => ['SP' => $composicao->processos('SP', 'PJ')], 'indisponiveis' => $composicao->indisponiveis()]);
+    $total = ctlDados($pedido)['resultado']['totais']['total'];
+    $pedido->update(['status' => 'processando', 'etapa' => 'principal', 'composicao' => array_diff_key($pedido->composicao, array_flip(['processos', 'indisponiveis', 'listas', 'listas_socios', 'cadeia']))]);
+
+    expect(ctlDados($pedido->fresh())['espera']['total'])->toBe($total);
+});
+
+it('a espera diz que está demorando só depois de 15 minutos de trabalho', function () {
+    $pedido = ctlAndamento('principal', ['cndt' => null]);
+    expect(ctlDados($pedido)['espera']['demora'])->toBeFalse();
+    $pedido->forceFill(['created_at' => now()->subMinutes(16)])->save();
+    expect(ctlDados($pedido)['espera']['demora'])->toBeTrue();
+    // O tempo em que o pedido esperou a data de nascimento não conta.
+    $pedido->update(['etapa_iniciada_em' => now(), 'dados_identificacao' => ['nascimento_informado' => true] + (array) $pedido->dados_identificacao]);
+    expect(ctlDados($pedido)['espera']['demora'])->toBeFalse();
+});
+
+it('a espera lê os lotes uma vez e o cache dura mais que o intervalo da tela', function () {
+    $pedido = ctlAndamento('principal', ['cndt' => null]);
+    Cache::flush();
+    $leituras = 0;
+    Illuminate\Support\Facades\DB::listen(function ($q) use (&$leituras) {
+        $leituras += (int) str_contains($q->sql, 'from "consulta_resultados"');
+    });
+    $ver = fn () => $this->actingAs($pedido->user)->getJson("/app/relatorios/{$pedido->id}/resultado")->assertOk();
+    $ver();
+    // Duas da trilha, comum a todos os relatórios, e uma da tela.
+    expect($leituras)->toBe(3);
+    $this->travel(4)->seconds();
+    $ver();
+    expect($leituras)->toBe(3);
+});
