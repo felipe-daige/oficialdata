@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 28/12/2026 | [Avisos, estados vazios e valores em reais no Estúdio](plataforma/design-system/README.md#avisos-listas-vazias-e-valores).
 - [ ] 28/12/2026 | [PEP, União Europeia e Reino Unido na base própria](plataforma/camada-consultas/listas-publicas.md#pep-união-europeia-e-reino-unido-28122026): fontes fechadas; homônimo medido; carga em produção feita em 29/12; faltam os [bloqueios](plataforma/camada-consultas/listas-publicas.md#bloqueios-antes-de-relatório-monitoramento-ou-venda) antes de abrir, com a licença dos arquivos da UE e do Reino Unido.
 - [x] 28/12/2026 | [Plenário e pilha de tribunais em Consultando Processos](produtos/investigacao/README.md#gaveta-de-consultas).
 - [x] 28/12/2026 | [Resultado da consulta por categoria na gaveta](produtos/investigacao/README.md#log-de-progresso).

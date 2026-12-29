@@ -1,5 +1,69 @@
 (() => {
     "use strict";
+
+    const iconesAviso = {
+        feito: "m5 12.5 4.5 4.5L19 7.5",
+        falhou: "M12 7.5v5.5M12 16.5h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z",
+        andamento: "M12 7v5l3 2m6-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z",
+    };
+    let timerAviso, avisoAtual;
+    window.avisoEstudio = (mensagem, { estado = "feito", desfazer, acao, tentar, origem } = {}) => {
+        const aviso = avisoAtual ??= document.getElementById("toast");
+        if (!aviso) return;
+        clearTimeout(timerAviso);
+        aviso.className = "odAviso";
+        aviso.dataset.estado = estado;
+        aviso.setAttribute("role", estado === "falhou" ? "alert" : "status");
+        aviso.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${iconesAviso[estado]}"/></svg><span></span>`;
+        const texto = aviso.querySelector("span");
+        texto.textContent = mensagem;
+        const fechar = () => {
+            if (aviso.querySelector("span") !== texto) return;
+            clearTimeout(timerAviso);
+            if (aviso.matches(":popover-open")) aviso.hidePopover();
+            aviso.hidden = true;
+        };
+        function botao(rotulo, executar) {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.textContent = rotulo;
+            b.onclick = () => { fechar(); executar?.(); };
+            aviso.append(b);
+        }
+        if (desfazer) botao("Desfazer", desfazer);
+        if (acao) botao(acao.rotulo, acao.executar);
+        if (estado === "falhou") {
+            if (tentar) {
+                botao("Tentar de Novo", tentar);
+                botao("Fechar");
+                const fecharAviso = aviso.lastElementChild;
+                fecharAviso.className = "odAvisoFechar";
+                fecharAviso.setAttribute("aria-label", "Fechar");
+                fecharAviso.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>';
+            } else botao("Fechar");
+        }
+        const dialogos = document.querySelectorAll("dialog:modal");
+        const modal = origem?.closest("dialog:modal") || dialogos[dialogos.length - 1];
+        if (aviso.matches(":popover-open")) aviso.hidePopover();
+        if (modal && aviso.showPopover) {
+            if (aviso.parentElement !== modal) {
+                modal.append(aviso);
+                aviso.popover = "manual";
+                modal.addEventListener("close", () => {
+                    if (aviso.parentElement !== modal) return;
+                    aviso.removeAttribute("popover");
+                    document.body.append(aviso);
+                }, { once: true });
+            }
+        } else {
+            aviso.removeAttribute("popover");
+            if (aviso.parentElement !== document.body) document.body.append(aviso);
+        }
+        aviso.hidden = false;
+        if (modal && aviso.showPopover) aviso.showPopover();
+        if (estado === "feito") timerAviso = setTimeout(fechar, desfazer ? 7000 : 5000);
+    };
+
     // A folha pode ser criada após a navegação para a tela. Só o puxador
     // captura o gesto, preservando a rolagem da lista de ações.
     document.addEventListener("pointerdown", evento => {

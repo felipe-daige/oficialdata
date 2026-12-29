@@ -2,7 +2,7 @@
 // Cada regra lê somente o recorte do resultado da própria família.
 // A ficha orienta o texto e exclui repetições. O catálogo prepara o Escolher.
 window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatricula, pedirMatriculas }) {
-  const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+  const { formatarReais } = moedaEstudio;
   const local = x => [x.cidade && tituloEstudio(x.cidade), x.uf].filter(Boolean).join("/");
   const alternativa = (familia, simbolo, titulo, motivo) => ({ familia, simbolo, titulo, motivo });
 
@@ -22,7 +22,7 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
   }
 
   function textoCobranca(ficha, processo) {
-    const valor = Number.isFinite(processo.valor) ? brl.format(processo.valor) : processo.valor;
+    const valor = Number.isFinite(processo.valor) ? formatarReais(processo.valor) : processo.valor;
     const { sujeito, bens, cobranca } = tratamento(ficha);
     const inicio = sujeito + " " + cobranca;
     return { titulo: bens, motivo: inicio + (valor ? " de " + valor : "") + "." };
@@ -32,7 +32,7 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
   function rendaPresumida(renda) {
     if (renda?.fonte !== "renda_presumida") return;
     const { faixa } = renda;
-    if (typeof faixa === "number") return Number.isFinite(faixa) && faixa > 0 ? brl.format(faixa) : undefined;
+    if (typeof faixa === "number") return Number.isFinite(faixa) && faixa > 0 ? formatarReais(faixa) : undefined;
     if (typeof faixa !== "string") return;
     const texto = normalizar(faixa).replace(/^r\$\s*/, "");
     if (!/[\p{L}\d]/u.test(texto) || /^(?:sem renda|nao informad[ao]|zero(?: reais)?)\.?$/.test(texto)) return;
@@ -177,7 +177,7 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
     const campos = c ? [["Processo", c.processo], ["Certidão", c.nome], ["Motivo", c.motivo]]
       : [["Cartório", p.credor], ["Município", local(p)], ["Data do Protesto", p.desde]];
     const valor = (c || p).valor;
-    if (Number.isFinite(valor)) campos.push(["Valor", brl.format(valor)]);
+    if (Number.isFinite(valor)) campos.push(["Valor", formatarReais(valor)]);
     const corpo = document.createElement("article");
     corpo.className = "cartaoResultado detalheProximo";
     corpo.innerHTML = "<dl>" + campos.filter(([, v]) => v).map(([k, v]) =>

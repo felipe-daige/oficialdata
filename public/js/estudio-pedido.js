@@ -8,7 +8,7 @@ window.rodapePedidoEstudio = function ({
   botao, acao = "Consultar", quantidade = 1, custo, saldo, prazo, cota, uso = 0,
   impedimento, previa = false, alternativa, secundaria, nota, consumo, escolhidas = quantidade,
 }) {
-  const reais = n => (n / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const { formatarCentavos } = moedaEstudio;
   const link = (href, texto) => Object.assign(document.createElement("a"), { href, textContent: texto });
   const campos = [];
   const cotado = Number.isFinite(custo);
@@ -25,8 +25,8 @@ window.rodapePedidoEstudio = function ({
   if (!quantidade) {
     rotulo = impedimento || "Escolha uma Consulta";
   } else if (!previa && !impedimento && insuficiente) {
-    const falta = reais(custo - saldoAtual);
-    aviso = { titulo: "Faltam " + falta, detalhe: "Seu saldo é " + reais(saldoAtual) };
+    const falta = formatarCentavos(custo - saldoAtual);
+    aviso = { titulo: "Faltam " + falta, detalhe: "Seu saldo é " + formatarCentavos(saldoAtual) };
     principal = link("/app/saldo", "Pagar " + falta + " com Pix");
     principal.classList.add("pixPedido");
     secundaria = alternativa?.() || secundaria;
@@ -41,7 +41,7 @@ window.rodapePedidoEstudio = function ({
   } else if (nota !== undefined) {
     if (prazo) campos.push({ rotulo: "Prazo", valor: prazo });
     else if (escolhidas > 1) campos.push({ rotulo: "Consultas", valor: escolhidas + " Escolhidas" });
-    campos.push({ rotulo: "Gasto Agora", valor: cotado ? reais(custo) : "Depende dos Dados" });
+    campos.push({ rotulo: "Gasto Agora", valor: cotado ? formatarCentavos(custo) : "Depende dos Dados" });
     if (incluido && uso > 0) rotulo += " pela Cota";
   } else {
     // A cota que este pedido usa vai na barra fina, com as usadas depois dele.
@@ -51,14 +51,14 @@ window.rodapePedidoEstudio = function ({
       if (incluido) rotulo += " pela Cota";
     } else {
       campos.push({ rotulo: "Saldo Depois", valor: Number.isFinite(saldoAtual) && !insuficiente
-        ? reais(saldoAtual - custo) : "A Confirmar" });
+        ? formatarCentavos(saldoAtual - custo) : "A Confirmar" });
     }
     if (campos.length < 2) campos.push({ rotulo: "Prazo", valor: prazo || "A Confirmar" });
   }
   if (aviso || !quantidade) consumo = null;
   botao.hidden = principal !== botao;
   if (botao.hidden || impedimento || !quantidade) botao.disabled = true;
-  botao.textContent = impedimento || rotulo + (custo > 0 && quantidade ? ", " + reais(custo) : "");
+  botao.textContent = impedimento || rotulo + (custo > 0 && quantidade ? ", " + formatarCentavos(custo) : "");
   const pe = rodapePrecoEstudio({ campos, aviso, principal, secundaria, consumo });
   if (nota && !aviso && quantidade) {
     principal.before(Object.assign(document.createElement("p"), { className: "precoNota", textContent: nota }));

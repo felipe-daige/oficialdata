@@ -277,11 +277,6 @@
     .pageTitle p {
         font-size: 14px;
     }
-    #toast {
-        bottom: 12px;
-        font-size: 14px;
-        padding: 11px 14px;
-    }
 }
 @media (max-width: 374px) {
     #appbar .prefs span {
@@ -311,24 +306,7 @@
     }
 }
 
-#toast {
-    pointer-events: none;
-}
-#toast .undo {
-    pointer-events: auto;
-}
 @media (max-width: 820px) {
-    #toast {
-        bottom: auto;
-        top: 7px;
-        padding: 9px 15px;
-        max-width: 95vw;
-        border-radius: 11px;
-        box-shadow: 0 6px 24px #071b3650;
-    }
-    #toast .undo {
-        padding: 0 6px;
-    }
     .focusTask .stack {
         width: 100%;
     }

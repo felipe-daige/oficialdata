@@ -30,7 +30,7 @@
       ini, simbolo: ini ? undefined : p.pj ? "empresa" : p.documento ? "pessoa" : "doc", documento: p.nome ? documento(p) : "" };
   }
 
-  const reais = n => (n / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const { formatarCentavos: reais } = moedaEstudio;
   // Na linha, a partir de R$ 1 milhão o valor vai abreviado. O valor completo fica dentro da categoria.
   const resumido = centavos => {
     for (const [base, um, muitos] of [[1e11, "bilhão", "bilhões"], [1e8, "milhão", "milhões"]]) {
@@ -849,29 +849,30 @@
         e.preventDefault();
         if (a.getAttribute("aria-busy") === "true") return;
         a.setAttribute("aria-busy", "true");
-        toast(inicio);
+        toast(inicio, { estado: "andamento", origem: a });
         try {
           const r = await fetch(a.href, { cache: "no-store", headers: { Accept: "application/json, application/pdf", "X-Requested-With": "XMLHttpRequest" } });
           if (r.status === 202) {
             const aviso = new DOMParser().parseFromString(await r.text(), "text/html").querySelector("[data-aviso-download]");
-            toast(aviso?.textContent.trim() || "O PDF está sendo montado. Ele fica em Meus Arquivos em alguns minutos.");
+            toast(aviso?.textContent.trim() || "O PDF está sendo montado. Ele fica em Meus Arquivos em alguns minutos.", { origem: a });
             return;
           }
-          if (r.status === 429) return toast(sobrecarga);
+          if (r.status === 429) return toast(sobrecarga, { estado: "falhou", origem: a, tentar: () => a.click() });
           if (r.status === 400) {
             const corpo = await r.json().catch(() => null);
-            return toast(typeof corpo?.message === "string" && corpo.message ? corpo.message : falha);
+            return toast(typeof corpo?.message === "string" && corpo.message ? corpo.message : falha, { estado: "falhou", origem: a, tentar: () => a.click() });
           }
           const tipo = r.headers.get("Content-Type") || "";
-          if (!r.ok || !(tipo.includes("application/pdf") || (zip && tipo.includes("application/zip")))) return toast(falha);
+          if (!r.ok || !(tipo.includes("application/pdf") || (zip && tipo.includes("application/zip")))) return toast(falha, { estado: "falhou", origem: a, tentar: () => a.click() });
           const salvar = Object.assign(document.createElement("a"), {
             href: URL.createObjectURL(await r.blob()),
             download: (r.headers.get("Content-Disposition") || "").match(/filename="([^"]+)"/)?.[1] || nome,
           });
           salvar.click();
+          toast(zip ? "Arquivo Pronto" : "PDF Pronto", { origem: a });
           setTimeout(() => URL.revokeObjectURL(salvar.href), 1000);
         } catch {
-          toast(falha);
+          toast(falha, { estado: "falhou", origem: a, tentar: () => a.click() });
         } finally {
           a.removeAttribute("aria-busy");
         }

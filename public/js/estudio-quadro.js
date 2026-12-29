@@ -263,7 +263,7 @@ export function createBoard({
             loadOffers();
             if ($("#sheet .qPersonTopics")) personPanel();
         } catch (err) {
-            if (request === refreshId && err.name !== "AbortError") toast("Não foi possível atualizar o quadro. " + err.message);
+            if (request === refreshId && err.name !== "AbortError") toast("Não foi possível atualizar o quadro. " + err.message, { estado: "falhou" });
         }
     }
     function familyArt(key) {
@@ -512,7 +512,7 @@ export function createBoard({
                 searchProfile = f;
                 searchNodes();
             } catch (error) {
-                if (picker.isConnected && id === focusId && error.name !== "AbortError") toast(error.message);
+                if (picker.isConnected && id === focusId && error.name !== "AbortError") toast(error.message, { estado: "falhou" });
             }
         }
         results.onclick = e => {
@@ -952,7 +952,7 @@ export function createBoard({
                 return true;
             })
             .catch((e) => {
-                toast(e.message);
+                toast(e.message, { estado: "falhou" });
                 return false;
             });
         return saveChain;
@@ -1132,7 +1132,7 @@ export function createBoard({
             button.outerHTML = p?.fachada ? `<img alt="Vista da rua" width="100%" src="${esc(p.fachada.preview)}">
                 <small>Google Street View, ${esc(p.fachada.capturada_em_rotulo)}</small>` : "<small>Fachada indisponível para este endereço.</small>";
         } catch (err) {
-            if (button.isConnected && err.name !== "AbortError") toast(err.message);
+            if (button.isConnected && err.name !== "AbortError") toast(err.message, { estado: "falhou" });
             button.disabled = false;
         }
     }
@@ -1363,7 +1363,7 @@ export function createBoard({
                 notes();
                 toast("Vínculo manual registrado");
             } catch (err) {
-                toast(err.message);
+                toast(err.message, { estado: "falhou" });
                 e.submitter.disabled = false;
             }
         };
