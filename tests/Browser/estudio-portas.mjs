@@ -139,7 +139,7 @@ async function cenario(width, tema) {
     const certidoes = p.locator('[data-rsm="pergunta"][data-familia="certidoes"]');
     await certidoes.scrollIntoViewIfNeeded();
     assert.equal(await certidoes.locator(".odLinhaFato").innerText(), "1 Fonte");
-    assert.equal(await certidoes.locator(".rsmSelo").innerText(), "Sem Resposta");
+    assert.equal(await certidoes.locator(".odSelo").innerText(), "Sem Resposta");
     await print("card-sem-resposta");
     await certidoes.click();
     await gaveta.locator("button[data-fonte=cnd_federal]").first().waitFor();
