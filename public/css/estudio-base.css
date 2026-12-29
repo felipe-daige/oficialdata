@@ -648,7 +648,7 @@ a:is(.odBotao, .odLink):active { transform: scale(.97); }
 .odAcoesFundo { display: none; }
 /* A lista entra e sai com o movimento comum. No celular, a folha sobe e o fundo escurece. */
 .odAcoes::details-content { opacity: 0; transition: opacity var(--mov-saida) var(--mov-curva), content-visibility var(--mov-saida) allow-discrete; }
-.odAcoes[open]::details-content { opacity: 1; }
+.odAcoes[open]::details-content { opacity: 1; transition: opacity var(--mov-saida) var(--mov-curva); }
 .odAcoes:not([open]) > .odAcoesLista { pointer-events: none; }
 .odAcoes[open] > .odAcoesLista { animation: odAcoesAbre var(--mov-medio) var(--mov-curva); }
 .odAcoesLista { position: absolute; top: calc(100% + 6px); right: 0; z-index: 6; display: grid; gap: 2px; width: 316px; padding: 6px; border: 1px solid var(--edge); border-radius: 16px; background: var(--paper); color: var(--ink); box-shadow: 0 14px 36px #0e1a2b2e; }
