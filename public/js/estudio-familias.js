@@ -296,7 +296,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
   }
 
   function consultarPessoa({ pessoaId, casoId, familia, fonte, fontes, uf, municipio, titulo, rotulos, resultado, nova, motivo, motivoCaso,
-    listaFontes, origem, voltar, confirmarSugestao, completar, desmarcadas, simbolo, documento, nome }) {
+    listaFontes, origem, voltar, confirmarSugestao, completar, desmarcadas, simbolo, documento, nome, precoSugerido }) {
     if (listaFontes) {
       return gaveta.abrir({ titulo, selo: icone("list"), etapa: 0, corpo: listaFontes, origem });
     }
@@ -313,7 +313,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     return escolher({
       // Sem ficha, o documento basta: a consulta cria a ficha.
       p: { id: pessoaId, casoId, documento, nome }, chave: familia, fixa: true, uf, municipio, titulo, rotulos, voltar, nova, motivo, motivoCaso, recorte: !!fontes,
-      pedidas: new Set(fontes || (fonte ? [fonte] : [])), confirmarSugestao, completar, desmarcadas, simbolo,
+      pedidas: new Set(fontes || (fonte ? [fonte] : [])), confirmarSugestao, completar, desmarcadas, simbolo, precoSugerido,
     });
   }
 
@@ -416,7 +416,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
   }
 
   // A prévia só lê a ficha. O Escolher resolve de novo a oferta e o alvo antes de enviar.
-  async function prepararSugestao({ p, dados }, { familia, uf, tribunais, motivo }) {
+  async function prepararSugestao({ p, dados }, { familia, fonte, uf, tribunais, motivo }) {
     const tipo = p.documento.length === 11 ? "PF" : "PJ";
     const def = familias[familia];
     const [catalogo, perfil, resolucao] = await Promise.all([
@@ -431,11 +431,11 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     const info = { def, tipo, catalogo, historico, uf, ufs, p, alvo, fixa: true };
     const salvas = anteriores(historico, null, true);
     const disponiveis = itensDaFamilia(info).filter(f => f.disponivel);
-    const itens = disponiveis.filter(f => !salvas.has(f.chave) &&
+    const itens = disponiveis.filter(f => fonte ? f.chave === fonte : !salvas.has(f.chave) &&
       (tribunais ? f.graus && f.ufs?.includes(uf) : def.iniciais.includes(f.chave)));
     if (!itens.length) return;
     const selecionar = { pessoaId: p.id, casoId: p.casoId, familia, fontes: itens.map(f => f.chave), uf, motivo,
-      titulo: tribunais ? "Tribunais de " + uf : undefined };
+      titulo: fonte === "protestos" ? "Protestos" : tribunais ? "Tribunais de " + uf : undefined };
     const contexto = pedidoDaPessoa(info, itens);
     const complemento = {};
     for (const campo of new Set(contexto.itens.flatMap(f => f.campos[0]))) {
@@ -449,7 +449,8 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       const total = Number(orcamento.custo_total_reais);
       if (orcamento.custo_total_reais == null || !Number.isFinite(total) || total < 0 || orcamento.preco_estimado ||
           orcamento.alvos_sem_fonte || orcamento.fontes_resumo?.some(f => f.aplicaveis < f.total)) return { selecionar };
-      if (disponiveis.length === 1 && motivo && orcamento.saldo_suficiente !== false && !orcamento.cap_gratuito?.bloqueado) {
+      if (fonte === "protestos") selecionar.precoSugerido = total;
+      if (!fonte && disponiveis.length === 1 && motivo && orcamento.saldo_suficiente !== false && !orcamento.cap_gratuito?.bloqueado) {
         selecionar.confirmarSugestao = (novo, valor) => valor === total && novo.finalidade_sensivel === motivo &&
           novo.fontes.length === 1 && novo.fontes[0] === pedido.fontes[0] &&
           JSON.stringify(novo.dados_pf) === JSON.stringify(pedido.dados_pf);
@@ -884,6 +885,8 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
   async function montar(info, origem) {
     const { p, def, chave, ufs, uf, manual, descoberta } = info;
     const { itens, jaTem, salvas } = opcoes(info);
+    if (Number.isFinite(info.precoSugerido) && itens.length === 1 && itens[0].chave === "protestos")
+      itens[0].valor = info.precoSugerido;
     let contextoConfirmado;
     if (info.confirmarSugestao && !salvas.size && !consultadas(info.historico, info.tipo).porFamilia.has(chave) &&
         itensDaFamilia({ ...info, recorte: false }).filter(f => f.disponivel).length === 1) {
@@ -923,7 +926,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     // abre o mesmo resultado detalhado na pílula e no histórico.
     const familia = chave === "avulsa" && itens.length === 1 ? familiaDaFonte(itens[0], info.tipo) || chave : chave;
     Object.assign(contexto, {
-      titulo: def.titulo, simbolo: def.simbolo, familia, motivoCaso, motivoInicial: info.motivo,
+      titulo: info.titulo === "Protestos" ? info.titulo : def.titulo, simbolo: def.simbolo, familia, motivoCaso, motivoInicial: info.motivo,
       confirmarSugestao: contextoConfirmado,
       apoio: motivoCaso ? "Para " + (nome(p) || documento(p)) : def.rotulo,
       voltar: info.fixa ? info.voltar : null,

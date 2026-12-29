@@ -749,3 +749,29 @@ it('gera a leitura legível com nomes longos, doze processos, seis bens e cinco 
     ])->and(implode(' ', array_column($linhaInteira['eventos'], 'titulo')))->toContain($empresa)
         ->and(implode(' ', array_column(pecasDoCaso($this->caso)['fatosDaLinha'], 'titulo')))->toContain($empresa);
 });
+
+it('mostra o resultado de crédito na pergunta do Resumo do Caso', function (array $dados, string $fato, string $detalhe, string $selo, string $tom) {
+    $this->caso->update(['finalidade_lgpd' => 'Análise de Risco']);
+    // A base do arquivo já traz um score: cada caso fica só com a resposta dele.
+    ConsultaResultado::all()->each(fn ($r) => $r->update(['resultado_dados' => array_diff_key((array) $r->resultado_dados, ['credito_score_pf' => 1])]));
+    resultadoRaiz($dados);
+    $pergunta = collect(resumoDoCaso($this->caso)['perguntas'])->firstWhere('familia', 'credito');
+
+    expect($pergunta)->toMatchArray(['fato' => $fato, 'selo' => $selo, 'tom' => $tom])
+        ->and($pergunta['detalhe_completo'] ?? $pergunta['detalhe'])->toBe($detalhe);
+})->with([
+    'com dívida' => [['credito_score_pf' => [
+        'status' => 'Positiva', 'total_registros' => 4, 'valor_total' => '63031,94', 'score' => 138,
+        'registros' => array_map(fn ($credor) => ['informante' => $credor], ['FICTÍCIO A', 'FICTÍCIO A', 'FICTÍCIO B', 'FICTÍCIO C']),
+    ]], 'R$ 63.031,94 em Negativações', '4 Registros em 3 Credores, Score 138', 'Consta', 'restricao'],
+    'sem valor' => [['credito_score_pf' => ['status' => 'Positiva', 'total_registros' => 4]],
+        '4 Negativações', '4 Registros', 'Consta', 'restricao'],
+    'nada consta' => [['credito_score_pf' => ['status' => 'Negativa', 'total_registros' => 0, 'score' => 700]],
+        'Sem Negativações', 'Score 700', 'Nada Consta', 'ok'],
+    'não informado' => [['credito_score_pf' => ['status' => 'INDETERMINADO', 'score' => 138]],
+        'Score 138', 'O bureau não informou as negativações', 'Encontrado', 'info'],
+    'só protestos' => [['credito_score_pf' => ['status' => 'Positiva', 'total_registros' => 0, 'protestos_informados' => 3]],
+        '3 Protestos Informados', '', 'Consta', 'restricao'],
+    'só renda' => [['renda_presumida' => ['status' => 'Positiva', 'renda_presumida' => 'R$ 2.000,00']],
+        'Renda Presumida', 'Renda Presumida de R$ 2.000,00 por Mês', 'Encontrado', 'info'],
+]);

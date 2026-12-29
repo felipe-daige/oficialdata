@@ -174,7 +174,8 @@ window.estudioPacote = function ({ resumo, lerStatus, lerDetalhe }) {
     }
     if (d.erro) return ["Sem Resposta", "ambar"];
     const r = d.detalhe?.resumo, credito = d.detalhe?.credito;
-    if (familia === "credito" && Number.isFinite(credito?.score?.valor)) return ["Score " + credito.score.valor, "ambar"];
+    if (familia === "credito" && credito?.destaque)
+      return [credito.destaque, !credito.negativacoes || credito.negativacoes.nada ? "neutro" : "ambar"];
     if (familia === "dividas" && r?.total_aberto > 0) return [formatarReais(r.total_aberto), "vermelho"];
     if (familia === "certidoes" && r?.positivas) return [plural(r.positivas, "Positiva", "Positivas"), "vermelho"];
     if (d.fontes.some(f => f.tom === "aviso")) return ["Com Ressalvas", "ambar"];

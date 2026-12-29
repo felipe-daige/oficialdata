@@ -7,7 +7,16 @@ import { amostras } from "./estudio-amostras.mjs";
 
 // As amostras são da worktree. Nenhuma rota, nem mesmo a de execução, sai do Playwright.
 const dados = amostras();
-const { dividas, semProtestos } = dados.lotes;
+const { dividas, semProtestos, creditoNegativado } = dados.lotes;
+const creditoSalvo = {
+    destaque: "R$ 63.031,94", apoio: "4 Negativações, Score 138", score: { valor: 138, faixa: "Baixo" },
+    negativacoes: { nada: false, total: 4, valor: 63031.94, protestos: 0, registros: [
+        { credor: "BANCO EXEMPLO S.A.", valor: 50207.46, debito: "2025-11-13" },
+        { credor: "BANCO EXEMPLO S.A.", valor: 884.4, debito: "2025-10-10" },
+        { credor: "FORNECEDORA FICTÍCIA LTDA", valor: 10322, debito: "2024-10-31" },
+        { credor: "LOJA EXEMPLO LTDA", valor: 1618.08, debito: "2024-04-11" },
+    ] },
+};
 const base = "/app/investigacao/estudio";
 const html = componentes(readFileSync("resources/views/autenticado/investigacao/estudio.blade.php", "utf8"))
     .replace(/{{.*?}}/g, "test").replace('data-saldo="test"', 'data-saldo="150"');
@@ -141,6 +150,9 @@ async function cenario(width) {
             return json(semProtestos.final);
         }
         if (pathname === dividas.pagina + "/status") return json(dividas.final);
+        if (pathname === creditoNegativado.pagina + "/status") return json(creditoNegativado.final);
+        if (pathname === base + "/consultas/lote/" + creditoNegativado.final.consulta_lote_id)
+            return json({ ...creditoNegativado.resultado, credito: creditoSalvo });
         for (const salvo of [lote, dividas]) {
             if (pathname === base + "/consultas/lote/" + salvo.final.consulta_lote_id && req.method() === "GET") {
                 detalhes.push(id);
@@ -647,6 +659,29 @@ async function cenario(width) {
         assert.equal(page.url(), "http://localhost" + base + "#consultas");
         assert.equal(await linha.locator(".person").getAttribute("aria-pressed"), "false");
     }
+    assert.equal(pedidos.length, 1);
+    assert.deepEqual(erros, []);
+    sim.historico = [{ chave: "credito_score_pf", origem: "Score de Crédito", estado: "Consultado", resumo: creditoSalvo.destaque,
+        credito: creditoSalvo, consultado_em: "17/12/2026", detalhes_url: creditoNegativado.pagina, indicador: { estado: "irregular", label: "Consta" } },
+        { chave: "protestos", origem: "Protestos", estado: "Consultado", resumo: "4 Protestos",
+            consultado_em: "17/12/2026", detalhes_url: dividas.pagina, indicador: { estado: "irregular", label: "Consta" } }];
+    await page.reload();
+    await abrir(pf);
+    const categoriaCredito = page.locator('#pfV4 [data-categoria="credito"]');
+    const media = categoriaCredito.locator(".creditoMedia");
+    await media.waitFor({ state: "attached" });
+    assert.match(await categoriaCredito.locator(".odCatValor").innerText(), /R\$\s63\.031,94/);
+    assert.match(await page.locator('#pfV4 [data-categoria="dividas"] .odCatValor').innerText(), /4 Protestos/);
+    assert.equal(await media.locator(".creditoCredor").count(), 2);
+    assert.match(await media.locator(".creditoAbrirCredor").first().innerText(), /BANCO EXEMPLO S\.A\.[\s\S]*51\.091,86/);
+    if (process.env.ESTUDIO_CAPTURAS) for (const tema of ["claro", "escuro"]) {
+        if (await page.locator("body.dark").count() !== Number(tema === "escuro")) await page.click("#theme");
+        await media.scrollIntoViewIfNeeded();
+        await captura("ficha-credito", tema);
+    }
+    await media.getByRole("link", { name: "Ver os 3 Credores" }).click();
+    await g.locator(".creditoCompleta").waitFor();
+    assert.equal(await g.locator(".creditoCredor").count(), 3);
     assert.equal(pedidos.length, 1);
     assert.deepEqual(erros, []);
     await page.close();

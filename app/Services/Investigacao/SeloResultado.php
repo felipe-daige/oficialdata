@@ -27,6 +27,9 @@ final class SeloResultado
                 ? self::montar('at', 'Certidão com Pendência', 'olho') : self::montar('ok', 'Certidão em Dia', 'check'),
             $chave === 'cadastro_pf' => self::montar(preg_match('/regular/iu', (string) $achado['resumo'])
                 && ! preg_match('/irregular/iu', (string) $achado['resumo']) ? 'ok' : 'at', self::cpf($achado), null),
+            CreditoEstudio::ehFonte($chave) && ($achado['valor'] ?? 0) > 0 => self::montar('at', 'em Negativações', 'olho', $achado['resumo']),
+            CreditoEstudio::ehFonte($chave) && $n !== null => self::contar('at', $n, 'olho', 'Negativação', 'Negativações'),
+            CreditoEstudio::ehFonte($chave) => self::montar('achou', $achado['resumo'], 'check'),
             $chave === 'protestos' => self::contar('at', $n, 'olho', 'Protesto'),
             $chave === 'falencias' => self::contar('at', null, 'olho', 'Falência'),
             str_contains($chave, 'cadin') => self::contar('at', null, 'olho', 'No Cadin'),

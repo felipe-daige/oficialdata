@@ -869,8 +869,8 @@
 .gaveta :is(.buscaCredito, .resultadoCredito) { display: flex; flex-direction: column; gap: 9px; }
 .gaveta :is(.buscaCredito, .resultadoCredito) h4 { margin: 0; line-height: 1.4; }
 .gaveta .buscaCredito .andamentoFamilia { justify-content: flex-end; }
-.gaveta :is(.buscaScore, .buscaRenda, .cartaoCredito) { border-radius: 12px; background: var(--cena); }
-.gaveta :is(.buscaScore, .buscaRenda, .cartaoCredito) h4 {
+.gaveta :is(.buscaScore, .buscaRenda, .dadosRenda) { border-radius: 12px; background: var(--cena); }
+.gaveta :is(.buscaScore, .buscaRenda, .dadosRenda) h4 {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -878,15 +878,15 @@
   font-size: 14px;
   font-weight: 500;
 }
-.gaveta :is(.buscaScore, .buscaRenda, .cartaoCredito) h4 svg { width: 15px; height: 15px; flex: none; }
+.gaveta :is(.buscaScore, .buscaRenda, .dadosRenda) h4 svg { width: 15px; height: 15px; flex: none; }
 .gaveta .buscaScore { display: grid; justify-items: center; gap: 3px; padding: 8px 0 6px; }
 .gaveta .buscaScore > b { font-size: 28px; line-height: 1.1; }
 .gaveta .mostrador { display: block; width: 210px; height: 120px; max-width: 100%; }
-.gaveta .mostrador path { fill: none; stroke: var(--risco); stroke-width: 16; stroke-linecap: butt; }
-.gaveta .mostrador.comFaixa path:nth-child(1) { stroke: var(--alerta-fonte); }
-.gaveta .mostrador.comFaixa path:nth-child(2) { stroke: var(--detalhe-arte); }
-.gaveta .mostrador.comFaixa path:nth-child(3) { stroke: var(--conforme); }
-.gaveta .agulha {
+:is(.gaveta, .creditoPeca) .mostrador path { fill: none; stroke: var(--risco, var(--edge)); stroke-width: 18; stroke-linecap: butt; }
+:is(.gaveta, .creditoPeca) .mostrador.comFaixa path:nth-child(1) { stroke: var(--perigo); }
+:is(.gaveta, .creditoPeca) .mostrador.comFaixa path:nth-child(2) { stroke: var(--ambar, var(--detalhe-arte)); }
+:is(.gaveta, .creditoPeca) .mostrador.comFaixa path:nth-child(3) { stroke: var(--ok); }
+:is(.gaveta, .creditoPeca) .agulha {
   transform-box: view-box;
   transform-origin: 130px 132px;
   transform: rotate(var(--angulo, 0deg));
@@ -937,23 +937,14 @@
 }
 .gaveta .buscando .cursorRenda { animation: consulta-renda 1.7s cubic-bezier(.3, 1.05, .5, 1) infinite alternate; }
 @keyframes consulta-renda { from { left: 4%; } to { left: 96%; } }
-/* Uma negativação ocupa três linhas: o valor inteiro, depois as datas e a origem lado a lado. */
-.gaveta .resultadoCredito .dividaAberta .camposFonte { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
-.gaveta .resultadoCredito .dividaAberta .valorDivida { grid-column: 1 / -1; }
-.gaveta .cartoesCredito { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.gaveta .cartaoCredito {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+.gaveta .dadosRenda {
+  display: grid;
+  justify-items: start;
   gap: 6px;
   padding: 12px;
   overflow-wrap: anywhere;
 }
-.gaveta .cartaoCredito:only-child { grid-column: 1 / -1; }
-.gaveta .cartaoCredito > b { font-size: 18px; line-height: 1.35; }
-.gaveta .cartaoCredito .mostrador { width: 104px; height: 60px; }
-.gaveta .cartaoCredito .mostrador path { stroke-width: 18; }
-.gaveta .cartaoCredito .agulha { stroke-width: 7; }
+.gaveta .dadosRenda > b { font-size: 18px; }
 .gaveta .miniRegua { display: grid; place-items: center; height: 60px; width: 100%; }
 .gaveta .miniRegua .reguaRenda span { height: 22px; }
 .gaveta .miniRegua .cursorRenda { display: none; }
@@ -968,7 +959,6 @@
   color: var(--tinta-suave, var(--sub));
   background: var(--acao-suave, var(--pale));
 }
-.gaveta .dadosScore .seloCredito { background: var(--pista-bg); color: var(--pista-texto); }
 .gaveta .dadosRenda .seloCredito { color: var(--link, var(--blue)); }
 .gaveta .creditoVazio { display: grid; gap: 6px; font-size: 14px; }
 .gaveta .creditoVazio strong { font-size: 16px; }
@@ -991,17 +981,78 @@
 .gaveta .buscaCredito .marcaFonte { display: none; }
 @media (max-width: 480px) {
   .gaveta .situacaoCredito { gap: 7px; padding: 9px; }
-  .gaveta .cartaoCredito { padding: 10px; }
-  .gaveta .cartaoCredito h4 { align-items: flex-start; }
+  .gaveta .dadosRenda { padding: 10px; }
+  .gaveta .dadosRenda h4 { align-items: flex-start; }
 }
 @media (max-width: 380px) {
-  .gaveta .cartoesCredito { grid-template-columns: minmax(0, 1fr); }
   .gaveta .situacaoCredito { flex-wrap: wrap; }
   .gaveta .situacaoCredito .seloCredito { max-width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
   .gaveta .buscando :is(.agulha, .cursorRenda) { display: none; }
 }
+
+/* Crédito na gaveta, na página e na ficha. */
+[data-credito-perfil] { padding: 14px 24px 4px; }
+@media (max-width: 760px) { [data-credito-perfil] { padding-inline: 14px; } }
+.creditoPeca { --ambar: #f2a33a; color: var(--ink); font-size: 14px; line-height: 1.35; min-width: 0; }
+body.dark .creditoPeca { --ambar: #f5b04e; }
+.creditoPeca p, .creditoCredores, .creditoRegistros dl, .creditoRegistros dd { margin: 0; }
+.creditoPeca small { display: block; color: var(--sub); font-size: 14px; line-height: 1.25; }
+.creditoTotal { padding-block: 0 14px; }
+.creditoTotal > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; color: var(--sub); }
+.creditoTotal strong { display: block; font-size: clamp(23px, 7vw, 34px); line-height: 1.12; overflow-wrap: anywhere; }
+.creditoTotal p, .creditoNota { color: var(--sub); }
+.creditoSemResposta { border-radius: 8px; background: var(--icone-fundo); color: var(--sub); padding: 4px 10px; font-weight: 700; }
+.creditoExplica { border-top: 1px solid var(--edge); padding-block: 12px 24px; font-size: 16px; }
+.creditoScore { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 84px; border-top: 1px solid var(--edge); }
+.creditoScore > span > b { font-size: 16px; }
+:is(#pfV4, .gaveta, .rpPagina) .creditoPeca .creditoScore .mostrador { display: block; width: clamp(64px, 24vw, 92px); height: auto; }
+.creditoPeca .mostrador .agulha { stroke-width: 7; transition: none; }
+.creditoScore .creditoNumero { text-align: right; font-variant-numeric: tabular-nums; }
+.creditoScore .creditoNumero b { font-size: 28px; line-height: 1; }
+:is(#pfV4, .gaveta, .rpPagina) .creditoNumero small[data-faixa] { font-weight: 700; }
+:is(#pfV4, .gaveta, .rpPagina) .creditoNumero small:is([data-faixa="baixo"], [data-faixa="ruim"]) { color: var(--perigo); }
+:is(#pfV4, .gaveta, .rpPagina) .creditoNumero small:is([data-faixa="bom"], [data-faixa="muito bom"], [data-faixa="alto"], [data-faixa="ótimo"], [data-faixa="excelente"]) { color: var(--ok); }
+[data-credito-passo]:not(:empty) { margin-bottom: 12px; }
+.creditoCredores { padding: 0; list-style: none; }
+.creditoPeca [hidden] { display: none; }
+:is(#pfV4, .gaveta, .rpPagina) .creditoPeca .creditoAbrirCredor {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center;
+  gap: 10px; width: 100%; min-height: 86px; padding: 10px 0; border: 0;
+  border-top: 1px solid var(--edge); border-radius: 0; background: transparent; color: inherit; text-align: left; white-space: normal;
+}
+:is(#pfV4, .gaveta, .rpPagina) .creditoPeca .creditoAbrirCredor:is(:hover, :focus-visible) { background: var(--icone-fundo); }
+.creditoAbrirCredor > svg, .creditoVer svg { width: 16px; height: 16px; }
+.creditoAbrirCredor > svg { color: var(--sub); }
+.creditoAbrirCredor > svg { transition: transform var(--mov-medio) var(--mov-curva); }
+.creditoAbrirCredor[aria-expanded="true"] > svg { transform: rotate(90deg); }
+.creditoRegistros, .creditoCredor { animation: credito-abre var(--mov-medio) var(--mov-curva); }
+@keyframes credito-abre { from { opacity: 0; transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) {
+  .creditoAbrirCredor > svg { transition: none; }
+  .creditoRegistros, .creditoCredor { animation: none; }
+}
+.creditoAbrirCredor b { font-size: 16px; line-height: 1.2; }
+.creditoNomeCredor b, .creditoNomeCredor small { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.creditoNomeCredor small { margin-top: 4px; -webkit-line-clamp: 1; }
+.creditoValorCredor { display: grid; justify-items: end; gap: 10px; text-align: right; font-variant-numeric: tabular-nums; }
+.creditoBarra { width: 92px; height: 6px; border-radius: 99px; background: var(--edge); overflow: hidden; }
+.creditoBarra i { display: block; height: 100%; border-radius: inherit; background: var(--ambar); }
+.creditoRegistros { display: grid; gap: 8px; padding-bottom: 12px; }
+.creditoRegistros dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; padding: 12px; border: 1px solid var(--edge); border-radius: 12px; }
+.creditoRegistros dl > :first-child { grid-column: 1 / -1; }
+.creditoRegistros dt { font-size: 14px; color: var(--sub); }
+.creditoRegistros dd { font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+.creditoPeca .creditoVer { display: flex; align-items: center; justify-content: center; gap: 4px; margin: 12px auto 0; min-height: 44px; color: var(--blue); font-size: 16px; font-weight: 700; }
+.creditoPeca .creditoNota { margin-top: 12px; }
+.creditoPeca .creditoTotal + .creditoNota { margin-top: 0; }
+.creditoCurto { min-width: 0; max-width: 100%; display: grid; justify-items: start; gap: 2px; }
+.creditoCurto > b, .creditoCurto > small { min-width: 0; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.creditoCurto > b { font-size: 16px; }
+.creditoCurto > small { font-size: 14px; }
+.creditoCurto > .odSelo { margin-top: 2px; }
+.gaveta .resultadoCredito [data-credito-conteudo]:empty, [data-credito-passo]:empty { display: none; }
 
 /* Matrícula. A capa é a prévia autenticada do PDF. A folha que se move é ilustrativa. */
 .gaveta .passo:has(.resultadoMatricula) { padding-block: 6px 12px; }

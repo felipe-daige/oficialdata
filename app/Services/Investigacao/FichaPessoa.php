@@ -12,6 +12,7 @@ use App\Support\EstadoFonteConsulta;
 use App\Support\Mapas\EnderecoTexto;
 use App\Support\NomeFonte;
 use App\Support\Parentesco;
+use App\Support\Pdf\TextoComprovante;
 use App\Support\Uf;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
@@ -101,6 +102,9 @@ class FichaPessoa
                             },
                             'badge' => ['label' => $estado === 'Consultado' ? null : $estado],
                         ]);
+                    }
+                    if (isset($linha['resumo'])) {
+                        $indicador['label'] = $linha['resumo'];
                     }
                     $resposta['indicador'] = $indicador;
                 }
@@ -209,13 +213,21 @@ class FichaPessoa
         foreach ($this->chaves($resultado) as $chave) {
             $bloco = is_array($dados[$chave] ?? null) ? $dados[$chave] : [];
             $meta = (array) ($dados['_fontes_meta'][$chave] ?? []);
-            $estado = $this->estado($resultado, $bloco, $meta);
+            $fonteCredito = CreditoEstudio::ehFonte($chave);
+            $estado = $this->estado($resultado, $bloco, $meta, $fonteCredito);
+            $consultado = $estado === 'Consultado';
+            $credito = $consultado && $fonteCredito ? CreditoEstudio::ler($bloco) : null;
+            $resumo = $consultado ? ($credito['destaque'] ?? $this->resumoDivida($chave, $bloco)) : null;
+            $extras = $resumo !== null ? ['resumo' => $resumo] : [];
+            if ($fonteCredito) {
+                $extras += ['credito' => $credito, 'apoio' => $credito['apoio'] ?? null];
+            }
             $linhas[] = [
                 'chave' => $chave,
                 'titulo' => NomeFonte::de($chave) ?? $chave,
                 'origem' => self::ORIGENS[$chave] ?? NomeFonte::de($chave) ?? $chave,
                 'estado' => $estado,
-                'resultado_rotulo' => $estado === 'Consultado' ? $this->resultadoRotulo($chave, $bloco) : null,
+                'resultado_rotulo' => $consultado ? ($resumo ?? $this->resultadoRotulo($chave, $bloco)) : null,
                 'cpf_consultado' => Documento::formatar($resultado->alvo_documento
                     ?: ($dados['_alvo_contexto']['documento'] ?? $documento)),
                 'cpf_retornado' => ($retornado = $this->texto($bloco['cpf'] ?? null)) !== null
@@ -232,7 +244,7 @@ class FichaPessoa
                 // O cadastro do CNPJ fica na raiz do resultado, junto dos blocos das outras fontes.
                 'bloco' => $bloco ?: ($chave === 'cadastro' ? $dados : []),
                 'resultado_id' => $resultado->id,
-            ];
+            ] + $extras;
         }
 
         return $linhas;
@@ -246,7 +258,9 @@ class FichaPessoa
         return array_values(array_filter(array_unique(array_merge(
             (array) ($resultado->lote?->fontes_selecionadas ?? []),
             array_keys((array) ($dados['_fontes_meta'] ?? [])),
-            array_values(array_filter(array_keys($dados), fn ($chave) => isset(self::ORIGENS[$chave]) || $chave === 'cadastro_quod')),
+            array_values(array_filter(array_keys($dados), fn ($chave) => isset(self::ORIGENS[$chave])
+                || in_array($chave, ['cadastro_quod', 'protestos', 'pgfn_devedores'], true)
+                || (is_string($chave) && CreditoEstudio::ehFonte($chave)))),
         )), fn ($chave) => is_string($chave) && ! str_starts_with($chave, '_')));
     }
 
@@ -348,10 +362,17 @@ class FichaPessoa
     /** O que o selo de resultado precisa além da prévia: contagem, valor e situação, nunca o conteúdo da resposta. */
     private const CAMPOS_SELO = <<<'SQL'
         , 'nada_consta', bloco->'nada_consta', 'provisorio', bloco->'provisorio',
-          'total', coalesce(bloco->'total_registros', bloco->'total_processos', bloco->'total_encontrado',
-              case when jsonb_typeof(bloco->'registros') = 'array' then to_jsonb(jsonb_array_length(bloco->'registros')) end),
+          'total', case when chave in ('credito_score_pf', 'credito_score_pj') then
+              coalesce(bloco->'total_registros', bloco->'total',
+                  case when jsonb_typeof(bloco->'registros') = 'array'
+                      then to_jsonb(nullif(jsonb_array_length(bloco->'registros'), 0)) end)
+              else coalesce(bloco->'total_registros', bloco->'total_processos', bloco->'total_encontrado',
+                  case when jsonb_typeof(bloco->'registros') = 'array' then to_jsonb(jsonb_array_length(bloco->'registros')) end) end,
           'validade', coalesce(bloco->'data_validade', bloco->'validade', bloco->'validade_data'),
-          'valor_total', coalesce(bloco->'valor_total', bloco->'total_divida'), 'em', r.resultado_dados->'_fontes_meta'->chave->'em'
+          'valor_total', coalesce(bloco->'valor_total', bloco->'total_divida'),
+          'score', case when chave in ('credito_score_pf', 'credito_score_pj') then bloco->'score' end,
+          'protestos_informados', case when chave in ('credito_score_pf', 'credito_score_pj') then bloco->'protestos_informados' end,
+          'em', r.resultado_dados->'_fontes_meta'->chave->'em'
         SQL;
 
     // O Histórico e a Nova Consulta mostram também o comprovante.
@@ -363,9 +384,10 @@ class FichaPessoa
     // Casos mostra também o início da lista de cada fonte. Só a Quod precisa
     // comparar datas de todos os contatos para escolher o endereço mais recente.
     public const PREVIAS_CASOS = self::CAMPOS_PREVIA.self::CAMPOS_SELO.<<<'SQL'
-        , 'linha', coalesce(case when chave = 'qsa' then bloco->0 end,
+        , 'linha', case when chave not in ('credito_score_pf', 'credito_score_pj')
+          then coalesce(case when chave = 'qsa' then bloco->0 end,
               bloco->'registros'->0, bloco->'participacoes'->0, bloco->'encerradas'->0,
-              bloco->'protestos'->0, bloco->'imoveis'->0, bloco->'processos'->0),
+              bloco->'protestos'->0, bloco->'imoveis'->0, bloco->'processos'->0) end,
           'registros', case when chave = 'cadastro_quod' then bloco->'registros' end,
           'enderecos', bloco->'enderecos'->0, 'telefone', bloco->'telefones'->0, 'email', bloco->'emails'->0,
           'parente', bloco->'parentes'->0, 'nome', coalesce(bloco->'nome', bloco->'titular_nome'),
@@ -385,10 +407,14 @@ class FichaPessoa
                 continue;
             }
             $meta = $projetado ? ['status' => $bloco['_status_fonte']] : (array) ($dados['_fontes_meta'][$chave] ?? []);
-            if ($this->estado($resultado, $bloco, $meta) !== 'Consultado') {
+            $fonteCredito = CreditoEstudio::ehFonte($chave);
+            if ($this->estado($resultado, $bloco, $meta, $fonteCredito) !== 'Consultado') {
                 continue;
             }
-            $resumo = $this->resultadoRotulo($chave, $bloco);
+            $credito = $fonteCredito ? CreditoEstudio::ler($bloco) : null;
+            $divida = $this->resumoDivida($chave, $bloco);
+            $resumo = $credito['destaque'] ?? $divida ?? $this->resultadoRotulo($chave, $bloco);
+            $apoio = $credito['apoio'] ?? null;
             if ($chave === 'cadastro_quod') {
                 $contatos = $projetado ? ($bloco['_contatos'] ?? [])
                     : collect($bloco['registros'] ?? [])->countBy(fn ($linha) => mb_strtolower($linha['tipo'] ?? ''));
@@ -401,15 +427,11 @@ class FichaPessoa
                     ]));
                 }
             }
-            $total = $projetado ? ($bloco['_protestos'] ?? 0) : (is_array($bloco['protestos'] ?? null) ? count($bloco['protestos']) : 0);
-            $alerta = $chave === 'protestos' && $total > 0;
-            if ($alerta) {
-                $resumo = $total.($total === 1 ? ' protesto encontrado' : ' protestos encontrados');
-            }
+            $alerta = $chave === 'protestos' && $divida !== null;
             if ($paraCasos) {
                 // Só para leitura interna. A lista escolhe uma resposta por fonte
                 // antes de formatar o achado e dispensa URLs e acesso a arquivos.
-                $previas[] = compact('chave', 'bloco', 'resumo');
+                $previas[] = compact('chave', 'bloco', 'resumo', 'apoio');
 
                 continue;
             }
@@ -419,7 +441,7 @@ class FichaPessoa
             $previas[] = [
                 'alerta' => $alerta,
                 'selo' => $achado ? SeloResultado::daFonte($achado) : null,
-                'chave' => $chave, 'resumo' => $resumo,
+                'chave' => $chave, 'resumo' => $resumo, 'apoio' => $apoio,
                 'data' => $resultado->consultado_em?->toIso8601String(),
                 'detalhes' => route('app.consulta.lote.show', ['id' => $resultado->consulta_lote_id]).'?fonte='.rawurlencode($chave),
                 'comprovante' => $this->comprovanteUrl($userId, $resultado, $chave, $bloco),
@@ -429,22 +451,47 @@ class FichaPessoa
         return $previas;
     }
 
-    private function estado(ConsultaResultado $resultado, array $bloco, array $meta): string
+    private function estado(ConsultaResultado $resultado, array $bloco, array $meta, bool $fonteCredito): string
     {
-        $sucessoDaFonte = mb_strtoupper((string) ($meta['status'] ?? '')) === 'SUCESSO'
-            || ($bloco['status_consulta'] ?? null) === 'SUCESSO';
+        $statusMeta = mb_strtoupper((string) ($meta['status'] ?? ''));
+        $temScore = $fonteCredito && is_numeric($bloco['score'] ?? null);
+        $sucessoDaFonte = $statusMeta === 'SUCESSO' || ($bloco['status_consulta'] ?? null) === 'SUCESSO'
+            || ($statusMeta === 'INDETERMINADO' && $temScore);
         if ((! $sucessoDaFonte && $resultado->isPendente())
             || in_array($bloco['status_consulta'] ?? null, ['PENDENTE', 'PROCESSANDO'], true)) {
             return 'Consulta em andamento';
         }
         if ((! $sucessoDaFonte && ! $resultado->isSucesso())
-            || in_array(mb_strtoupper((string) ($meta['status'] ?? '')), ['ERRO', 'ERRO_PARTICIPANTE', 'TIMEOUT', 'INDISPONIVEL', 'FATAL', 'RETRY'], true)
-            || in_array(mb_strtoupper((string) ($bloco['status_consulta'] ?? '')), ['ERRO', 'TIMEOUT', 'INDISPONIVEL', 'INDETERMINADO'], true)
+            || in_array($statusMeta, ['ERRO', 'ERRO_PARTICIPANTE', 'TIMEOUT', 'INDISPONIVEL', 'FATAL', 'RETRY'], true)
+            || in_array(mb_strtoupper((string) ($bloco['status_consulta'] ?? '')), ['ERRO', 'TIMEOUT', 'INDISPONIVEL'], true)
+            || (mb_strtoupper((string) ($bloco['status_consulta'] ?? '')) === 'INDETERMINADO'
+                && ! $temScore)
             || in_array(mb_strtoupper((string) ($bloco['status'] ?? '')), ['INDISPONIVEL', 'INDISPONÍVEL', 'ERRO'], true)) {
             return 'Consulta indisponível';
         }
 
         return $bloco === [] ? 'Sem informação' : 'Consultado';
+    }
+
+    private function resumoDivida(string $chave, array $bloco): ?string
+    {
+        if ($chave === 'protestos') {
+            $total = max((int) ($bloco['total_registros'] ?? $bloco['total'] ?? 0),
+                (int) ($bloco['_protestos'] ?? count((array) ($bloco['protestos'] ?? []))));
+
+            return $total > 0 ? DossieCaso::quantos($total, 'Protesto', 'Protestos') : null;
+        }
+        if ($chave !== 'pgfn_devedores') {
+            return null;
+        }
+
+        $valor = $bloco['total_divida'] ?? $bloco['valor_total'] ?? null;
+        $temRegistro = ! empty($bloco['registros']) || ($bloco['total_registros'] ?? $bloco['total'] ?? 0) > 0
+            || in_array(mb_strtoupper((string) ($bloco['status'] ?? '')), ['POSITIVA', 'POSITIVO'], true);
+
+        $centavos = is_scalar($valor) ? TextoComprovante::centavos($valor) : null;
+
+        return $temRegistro ? ($centavos === null ? 'Dívida Ativa' : 'R$ '.number_format($centavos / 100, 2, ',', '.')) : null;
     }
 
     private function resultadoRotulo(string $chave, array $bloco): ?string

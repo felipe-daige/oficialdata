@@ -1097,7 +1097,7 @@ class EstudioController
         $procedencia = app(LigadosDaPessoa::class)->procedencia($p, $origens);
         $f = $fichas->paraDocumento($u, $p->documento, comIndicadores: true);
         $dados = $this->resumoFicha($f, $p->documento) + [
-            'historico' => collect($f['historico'])->map(fn ($h) => array_intersect_key($h, array_flip(['chave', 'origem', 'estado', 'resultado_rotulo', 'indicador', 'consultado_em', 'detalhes_url', 'comprovante_url', 'comprovante_estado'])))];
+            'historico' => collect($f['historico'])->map(fn ($h) => array_intersect_key($h, array_flip(['chave', 'origem', 'estado', 'resultado_rotulo', 'resumo', 'apoio', 'credito', 'indicador', 'consultado_em', 'detalhes_url', 'comprovante_url', 'comprovante_estado'])))];
 
         $marcas = collect($dados['historico'])->pluck('chave')->merge($origens->pluck('fonte'))
             ->filter(fn ($chave) => is_string($chave) && preg_match('/^[a-z0-9_]+$/D', $chave))

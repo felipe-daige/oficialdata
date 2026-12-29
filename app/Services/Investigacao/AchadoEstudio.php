@@ -23,6 +23,10 @@ final class AchadoEstudio
         $estado = mb_strtoupper(self::texto($bloco['status_consulta']));
         // Uma resposta técnica não autoriza concluir que nada consta.
         $incompletas = ['EM_EMISSAO', 'PENDENTE', 'EM ANDAMENTO', 'NAO_CONSULTADA', 'NÃO CONSULTADA', 'INDETERMINADO', 'AUTORIZACAO_PENDENTE'];
+        $credito = CreditoEstudio::ehFonte($chave) ? CreditoEstudio::ler($bloco) : null;
+        if (isset($credito['score'])) {
+            $incompletas = array_diff($incompletas, ['INDETERMINADO']);
+        }
         if (in_array($estado, $incompletas, true) || in_array($veredito, $incompletas, true)) {
             return null;
         }
@@ -39,7 +43,11 @@ final class AchadoEstudio
             return null;
         }
         $linha = (array) $bloco['linha'];
-        if ($certidao && ($bloco['validade'] || preg_match('/^(POSITIV|NEGATIV|REGULAR|IRREGULAR)/', $veredito))) {
+        if ($credito !== null) {
+            $rotulo = $nome;
+            $valor = ($credito['negativacoes']['nada'] ?? false) ? null : $credito['destaque'];
+            $total = $credito['negativacoes']['total'] ?? null;
+        } elseif ($certidao && ($bloco['validade'] || preg_match('/^(POSITIV|NEGATIV|REGULAR|IRREGULAR)/', $veredito))) {
             // A certidão negativa emitida é, ela mesma, o documento encontrado.
             $validade = DataBr::formatar(self::texto($bloco['validade']));
             $rotulo = 'Certidão';
@@ -74,7 +82,8 @@ final class AchadoEstudio
             'total' => $chave === 'cadastro_quod' && is_array($bloco['_contatos'] ?? null)
                 ? array_sum(array_intersect_key($bloco['_contatos'], array_flip(['endereço', 'endereco', 'telefone']))) : $total,
             // O total em reais que a própria fonte informou (`valor_total` ou `total_divida`), nunca uma soma nossa.
-            'valor' => $valor ? self::reais($bloco['valor_total'] ?? null) : null,
+            'valor' => $credito !== null ? ($total > 0 ? $credito['negativacoes']['valor'] : null)
+                : ($valor ? self::reais($bloco['valor_total'] ?? null) : null),
         ];
     }
 

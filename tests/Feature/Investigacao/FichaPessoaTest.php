@@ -252,7 +252,11 @@ it('usa o mesmo selo do detalhe da consulta no Estúdio', function (string $chav
     $card = collect($cards)->firstWhere('chave', $chave);
     expect($card)->not->toBeNull();
     $ficha = app(FichaPessoa::class)->paraDocumento($this->user->id, $this->cliente->documento, comIndicadores: true);
-    expect($ficha['historico'][0]['indicador'])->toBe(\App\Support\EstadoFonteConsulta::resultado($card));
+    $esperado = \App\Support\EstadoFonteConsulta::resultado($card);
+    if ($chave === 'pgfn_devedores' && $bloco['status'] === 'Positiva') {
+        $esperado['label'] = 'Dívida Ativa';
+    }
+    expect($ficha['historico'][0]['indicador'])->toBe($esperado);
 })->with([
     ['pgfn_devedores', ['status' => 'Positiva']],
     ['pgfn_devedores', ['status' => 'Negativa']],
@@ -335,3 +339,49 @@ it('ficha mostra o resultado ligado só pela pessoa', function () {
     DB::table('pessoas')->insert(['user_id' => $outra->id, 'documento' => '52998224725']);
     expect(app(FichaPessoa::class)->paraDocumento($outra->id, '52998224725')['historico'])->toBe([]);
 });
+
+it('preserva o resultado do bureau na ficha, no quadro e na prévia projetada', function (
+    array $bloco, string $destaque, string $apoio, ?bool $nada, ?string $valorDoSelo,
+) {
+    $chave = 'credito_score_pf';
+    $r = respostaFichaPessoa($this->user, $this->cliente, $chave, $bloco, '2026-10-11T20:12:15+00:00');
+    $id = app(\App\Services\Investigacao\AcervoInvestigativo::class)->registrar(
+        $this->user->id, $this->cliente->documento, 'Pessoa Teste', 'vinculo', '1', $chave, 'Alvo'
+    );
+    $this->actingAs($this->user)->getJson('/app/investigacao/estudio/ficha/'.$id)->assertOk()
+        ->assertJsonPath('dados.historico.0.resumo', $destaque)
+        ->assertJsonPath('dados.historico.0.resultado_rotulo', $destaque)
+        ->assertJsonPath('dados.historico.0.apoio', $apoio)
+        ->assertJsonPath('dados.historico.0.credito.negativacoes'.($nada === null ? '' : '.nada'), $nada);
+
+    $leve = ConsultaResultado::from('consulta_resultados as r')->where('r.id', $r->id)
+        ->select(['r.id', 'r.consulta_lote_id', 'r.status', 'r.consultado_em'])
+        ->selectRaw(FichaPessoa::PREVIAS_ESTUDIO)->firstOrFail();
+    $previa = app(FichaPessoa::class)->previasConsulta($this->user->id, $leve)[0];
+
+    expect($leve->previas_estudio)->not->toContain('CREDOR FICTÍCIO LTDA')
+        ->and($previa)->toMatchArray(['resumo' => $destaque, 'apoio' => $apoio])
+        ->and($previa['selo']['numero'])->toBe($valorDoSelo)
+        ->and($previa['selo']['texto'] === 'Nada Consta')->toBe($nada === true);
+})->with([
+    'com dívida' => [['status' => 'Positiva', 'total_registros' => 4, 'valor_total' => '63031,94', 'score' => 138,
+        'registros' => [['informante' => 'CREDOR FICTÍCIO LTDA']]], 'R$ 63.031,94', '4 Negativações, Score 138', false, 'R$ 63.031,94'],
+    'nada consta' => [['status' => 'Negativa', 'nada_consta' => true, 'total_registros' => 0, 'score' => 700],
+        'Nada Consta', 'Score 700', true, null],
+    'não informado' => [['status' => 'INDETERMINADO', 'score' => 138], 'Não Informado', 'Score 138', null, null],
+    'só protestos' => [['status' => 'Positiva', 'total_registros' => 0, 'protestos_informados' => 3],
+        '3 Protestos Informados', '3 Protestos Informados', false, null],
+]);
+
+it('usa contagem de protestos e total informado pela PGFN no histórico', function (string $fonte, array $bloco, string $resumo) {
+    respostaFichaPessoa($this->user, $this->cliente, $fonte, $bloco, '2026-10-11T20:12:15+00:00');
+
+    $linha = app(FichaPessoa::class)->paraDocumento($this->user->id, $this->cliente->documento, comIndicadores: true)['historico'][0];
+
+    expect($linha)->toMatchArray(['resumo' => $resumo, 'resultado_rotulo' => $resumo])
+        ->and($linha['indicador']['label'])->toBe($resumo);
+})->with([
+    ['protestos', ['protestos' => array_fill(0, 4, ['cartorio' => 'Cartório Fictício'])], '4 Protestos'],
+    ['pgfn_devedores', ['registros' => [['descricao' => 'Tributário']], 'total_divida' => '1240,08'], 'R$ 1.240,08'],
+    ['pgfn_devedores', ['registros' => [['valor' => '100,00']]], 'Dívida Ativa'],
+]);

@@ -144,12 +144,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     });
   }
 
-  function ausencia(alvos, fim) {
-    // Conferir cada resposta antes de agrupar. Uma fonte sem quantidade, uma
-    // ressalva ou uma ficha sem resposta não permitem concluir que tudo veio vazio.
-    if (!alvos.length || !alvos.every(a => a.fontes?.length && a.fontes.every(f =>
-      f.estado === "recebida" && f.desfecho === "sucesso" &&
-      (f.quantidade === 0 || (f.quantidade == null && f.veredito === "NAO_ENCONTRADO"))))) return;
+  function comprovantesDos(alvos) {
     const comprovantes = [];
     for (const alvo of alvos) {
       for (const f of alvo.fontes) {
@@ -161,6 +156,15 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
         });
       }
     }
+    return comprovantes;
+  }
+
+  function ausencia(alvos, fim) {
+    // Só vereditos de ausência confirmados entram na tela vazia.
+    if (!alvos.length || !alvos.every(a => a.fontes?.length && a.fontes.every(f =>
+      f.estado === "recebida" && f.desfecho === "sucesso" &&
+      (f.quantidade === 0 || (f.quantidade == null && f.veredito === "NAO_ENCONTRADO"))))) return;
+    const comprovantes = comprovantesDos(alvos);
     const [alvo] = alvos;
     const pessoa = alvos.length === 1 && alvo.nome !== "Alvo da consulta" ? nomeEstudio(alvo.nome, alvo.documento || alvo.tipo_pessoa) : "";
     return { pessoa, fim, comprovantes, documento: alvos.length === 1 ? alvo.documento : null };
@@ -219,7 +223,9 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     const vazio = final && !erro && (!temDetalhe(lote.familia) || lote.familia === "rural") &&
       (!r.rede?.total_alvos || r.rede.total_alvos === alvos.length) && ausencia(alvos, fim);
     return {
-      final, fontes, erro, cartorio, tela: vazio ? "vazio" : tela, vazio, filaRural,
+      final, fontes, erro, cartorio,
+      comprovantes: final ? comprovantesDos(alvos) : [],
+      tela: vazio ? "vazio" : tela, vazio, filaRural,
       ...(final && lote.familia === "bens" && alvos.length === 1 && !(r.rede.total_alvos > 1) &&
         { titular: { nome: alvos[0].nome, documento: alvos[0].documento } }),
       processos: lote.familia === "processos" || lote.simbolo === "processo",
@@ -538,7 +544,16 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
         };
       }
     }
-    acoes.append(nova);
+    const provaCredito = lote.familia === "credito" && lote.dados.comprovantes?.find(p => /\/credito_score_(pf|pj)$/.test(p.url));
+    if (provaCredito) {
+      const prova = document.createElement("a");
+      prova.href = provaCredito.url + "?preview=1";
+      prova.className = "odBotao grande";
+      prova.textContent = "Comprovante";
+      prova.target = "_blank";
+      prova.rel = "noopener";
+      acoes.append(prova);
+    } else acoes.append(nova);
     if (Number.isSafeInteger(lote.pessoaId) && lote.pessoaId > 0) acoes.append(ficha);
     return acoes;
   }
@@ -605,7 +620,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
       gaveta.el.open && !gaveta.el.classList.contains("sai");
     const familia = lote.familia || (dados.processos ? "processos" : null);
     proximoPasso({
-      resultados: dados.grupos || [{ familia, dados }], motivo: lote.motivo || dados.motivo, atual, acoes,
+      resultados: dados.grupos || [{ familia, dados }], motivo: lote.motivo || dados.motivo || dados.detalhe?.motivo, atual, acoes,
       async ficha(id = pessoaId) {
         if (!Number.isSafeInteger(id) || id <= 0) return;
         if (id !== pessoaId && !matricula?.donos?.some(t => t.pessoa_id === id)) return;
@@ -1024,7 +1039,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
       info.voltar();
     });
     // O título é a conclusão da consulta, que só a leitura diz.
-    const espera = gaveta.esperar({ nome: "Resultado", etapa: temDetalhe(info.familia) ? 2 : null, voltar });
+    const espera = gaveta.esperar({ nome: "Resultado", credito: info.familia === "credito", etapa: temDetalhe(info.familia) ? 2 : null, voltar });
     if (voltar) gaveta.el.querySelector('[data-a="back"]').hidden = false;
     const atual = () => gaveta.vigente(espera);
     const leitura = new AbortController();
@@ -1137,11 +1152,11 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
         } else if (familia === "credito") {
           const c = detalhe.credito;
           const campos = ["score", "renda", "cpf_situacao", "obito"];
-          if (!campos.every(k => c?.[k] === null || (c?.[k] && typeof c[k] === "object" && !Array.isArray(c[k])))) return;
-          if (c.score && !Number.isFinite(c.score.valor)) return;
-          if (c.obito && typeof c.obito.consta !== "boolean") return;
-          if (c.negativacoes && !Array.isArray(c.negativacoes.registros)) return;
-          if (!campos.some(k => c[k]) && !c.negativacoes && !resumo.sem_resultados.length) return;
+          if (!campos.every(k => c?.[k] == null || (c?.[k] && typeof c[k] === "object" && !Array.isArray(c[k])))) return;
+          if (c?.score && !Number.isFinite(c.score.valor)) return;
+          if (c?.obito && typeof c.obito.consta !== "boolean") return;
+          if (c?.negativacoes && !Array.isArray(c.negativacoes.registros)) return;
+          if (!campos.some(k => c?.[k]) && !c?.negativacoes && !resumo.sem_resultados.length) return;
         } else if (!Array.isArray(detalhe[familia]) ||
             (!detalhe[familia].length && !resumo.sem_resultados.length)) return;
       }

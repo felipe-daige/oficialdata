@@ -62,7 +62,8 @@ final class FamiliasLoteEstudio
                     continue;
                 }
                 $nada = $bloco['nada_consta'] ?? ($ausente || $previa['resumo'] === 'Consulta negativa'
-                    || (($bloco['total_registros'] ?? null) === 0 && $previa['resumo'] !== 'Consulta positiva'));
+                    || (($bloco['total_registros'] ?? null) === 0 && $previa['resumo'] !== 'Consulta positiva'
+                        && ! in_array(mb_strtoupper((string) ($bloco['status'] ?? '')), ['POSITIVA', 'POSITIVO'], true)));
                 if (in_array($fonte, self::DIVIDAS, true)) {
                     $linhas = $this->dividas($origem, $bloco);
                     if (! $linhas && $nada) {
@@ -112,6 +113,9 @@ final class FamiliasLoteEstudio
             }
         }
 
+        if (isset($credito['destaque'])) {
+            $credito = array_replace($credito, CreditoEstudio::resumo($credito['score'], $credito['negativacoes']));
+        }
         $vinculos = $this->vinculos($alvo, $fontesVinculos);
         $bens = compact('imoveis', 'empresas', 'veiculos') + [
             'veiculos_manutencao' => CatalogoFontesAvulsas::emManutencao('historico_veicular'),
@@ -166,7 +170,7 @@ final class FamiliasLoteEstudio
             }
             $previa = $previas[$fonte] ?? null;
             $incerta = $status === 'INDETERMINADO' || mb_strtoupper((string) ($meta['status'] ?? '')) === 'INDETERMINADO';
-            $scoreRecebido = $incerta && in_array($fonte, ['credito_score_pf', 'credito_score_pj'], true)
+            $scoreRecebido = $incerta && CreditoEstudio::ehFonte($fonte)
                 && is_numeric($bloco['score'] ?? null) && ($meta['status'] ?? '') === 'indeterminado';
             if (! $previa && ! $scoreRecebido && ! ($incerta && $resultado->isSucesso() && empty($meta['status']))) {
                 continue;
@@ -199,17 +203,18 @@ final class FamiliasLoteEstudio
     {
         $fonte = $origem['fonte'];
         $campos = array_filter($bloco, 'is_scalar');
-        if (in_array($fonte, ['credito_score_pf', 'credito_score_pj'], true)) {
+        if (CreditoEstudio::ehFonte($fonte)) {
             // O veredito e o total são das negativações. Até uma negativa pode trazer score.
-            $negativacoes = $this->negativacoes($bloco);
+            $leitura = CreditoEstudio::ler($bloco);
+            ['score' => $score, 'negativacoes' => $negativacoes] = $leitura;
+            $credito['destaque'] = $leitura['destaque'];
             if ($negativacoes) {
                 $credito['negativacoes'] = $origem + $negativacoes;
             }
-            if (is_numeric($campos['score'] ?? null)) {
+            if ($score !== null) {
                 $minimo = $campos['score_minimo'] ?? $bloco['escala']['minimo'] ?? null;
                 $maximo = $campos['score_maximo'] ?? $bloco['escala']['maximo'] ?? null;
-                $credito['score'] = $origem + [
-                    'valor' => (int) $campos['score'], 'faixa' => $campos['score_faixa'] ?? null,
+                $credito['score'] = $origem + $score + [
                     'escala' => is_numeric($minimo) && is_numeric($maximo) && $maximo > $minimo
                         ? ['minimo' => (int) $minimo, 'maximo' => (int) $maximo] : null,
                 ];
@@ -251,31 +256,6 @@ final class FamiliasLoteEstudio
         }
     }
 
-    /** Débitos que o bureau informou. `null` quando ele respondeu sem dizer se há negativação. */
-    private function negativacoes(array $bloco): ?array
-    {
-        $registros = [];
-        foreach ($this->linhas($bloco['registros'] ?? []) as $r) {
-            $registros[] = [
-                // O bureau antepõe o código da praça ao credor: "MG-PSA/PONTUAL MMC LTDA".
-                'credor' => preg_replace('#^[A-Z]{2}-[A-Z]{2,4}/(?=\S)#', '', trim((string) ($r['informante'] ?? ''))) ?: null,
-                'valor' => $this->reais($r['valor'] ?? null),
-                'debito' => $r['data_debito'] ?? null, 'inclusao' => $r['data_disponibilizacao'] ?? null,
-                'base' => $r['praca'] ?? null, 'uf' => $r['uf'] ?? null,
-            ];
-        }
-        $total = max((int) ($bloco['total_registros'] ?? 0), count($registros));
-        $protestos = (int) ($bloco['protestos_informados'] ?? 0);
-        $nada = $total === 0 && $protestos === 0;
-        if ($nada && (! isset($bloco['total_registros']) || mb_strtolower((string) ($bloco['status'] ?? '')) !== 'negativa')) {
-            return null;
-        }
-        usort($registros, fn ($a, $b) => ($b['valor'] ?? 0) <=> ($a['valor'] ?? 0));
-
-        return ['nada' => $nada, 'total' => $total, 'valor' => $this->reais($bloco['valor_total'] ?? null),
-            'protestos' => $protestos, 'registros' => $registros];
-    }
-
     private function vinculos(?ConsultaResultado $alvo, array $fontes): array
     {
         $empresa = null;
@@ -293,7 +273,7 @@ final class FamiliasLoteEstudio
             $empresa = [
                 'razao_social' => $dados['razao_social'] ?? null, 'situacao' => $dados['situacao_cadastral'] ?? null,
                 'abertura' => DataBr::formatar($dados['data_inicio_atividade'] ?? null),
-                'capital' => $this->reais($dados['capital_social'] ?? null),
+                'capital' => Dinheiro::lerReais($dados['capital_social'] ?? null),
                 'cidade' => $endereco['municipio'] ?? null, 'uf' => $endereco['uf'] ?? null,
             ];
             if (! array_filter($empresa, 'filled')) {
@@ -435,7 +415,7 @@ final class FamiliasLoteEstudio
             'comprovante_url' => $previa['comprovante'] ?? null,
             'motivo' => $positiva ? ($bloco['motivo'] ?? $bloco['mensagem'] ?? null) : null,
             'processo' => $positiva ? ($bloco['processo'] ?? $bloco['numero_processo'] ?? $linha['processo'] ?? $linha['numero_cnj'] ?? null) : null,
-            'valor' => $positiva ? $this->reais($bloco['valor'] ?? $linha['valor'] ?? $linha['valor_causa'] ?? null) : null,
+            'valor' => $positiva ? Dinheiro::lerReais($bloco['valor'] ?? $linha['valor'] ?? $linha['valor_causa'] ?? null) : null,
         ];
     }
 
@@ -459,7 +439,7 @@ final class FamiliasLoteEstudio
                 $linhas[] = $origem + [
                     'credor' => $r['cartorio'] ?? $r['credor'] ?? $orgao,
                     'origem' => $r['origem'] ?? $r['receita'] ?? $grupo['descricao'] ?? null,
-                    'valor' => $this->reais($r['valor_protestado'] ?? $r['valor_divida'] ?? $r['normalizado_valor_atualizado']
+                    'valor' => Dinheiro::lerReais($r['valor_protestado'] ?? $r['valor_divida'] ?? $r['normalizado_valor_atualizado']
                         ?? $r['normalizad_valor_atualizado'] ?? $r['valor_atualizado'] ?? $r['valor'] ?? $r['total'] ?? null),
                     'desde' => DataBr::formatar($r['data_protesto'] ?? $r['data_inscricao'] ?? $r['desde'] ?? null),
                     'cidade' => $r['cidade'] ?? $r['municipio'] ?? null, 'uf' => $r['uf'] ?? null,
@@ -468,18 +448,6 @@ final class FamiliasLoteEstudio
         }
 
         return $linhas;
-    }
-
-    private function reais(mixed $valor): ?float
-    {
-        if (is_numeric($valor)) {
-            return round((float) $valor, 2);
-        }
-        if (is_string($valor) && preg_match('/^(?:R\$\s*)?(?:\d{1,3}(?:\.\d{3})+|\d+),\d{2}$/uD', trim($valor))) {
-            return Dinheiro::deBrl($valor);
-        }
-
-        return null;
     }
 
     private function imovel(array $i, array &$enderecos): array

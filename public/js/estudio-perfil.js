@@ -95,7 +95,7 @@ export function createProfile({
                 vistas: abas() + (casos.length > 1 ? esperaCaso() : ""),
             })}
             <div id="profileWait">${filtros()}
-                <div class="pfPaper">${listaCategorias(ordem.map(chave => linhaCategoria(chave, { resumo: `<span class="odCatValor">${barra(96)}</span>`, corpo: esperaLinhas() })))}</div>
+                <div class="pfPaper">${listaCategorias(ordem.map(chave => linhaCategoria(chave, { resumo: `<span class="odCatValor">${barra(96)}</span>`, corpo: chave === "credito" ? creditoEstudio.esqueleto(2) : esperaLinhas() })))}</div>
             </div>
         </div></div>`;
         el.querySelectorAll("button, input").forEach(c => c.inert = true);
@@ -507,6 +507,10 @@ export function createProfile({
         }
         // A última tentativa prevalece, inclusive se estiver pendente ou tiver falhado.
         const respostas = [...results.values()].filter(h => h.estado === "Consultado");
+        const historicoCredito = respostas.find(h => /^credito_score_(pf|pj)$/.test(h.chave));
+        const credito = historicoCredito?.credito;
+        const creditoMedio = creditoEstudio.html(credito, { tamanho: "media",
+            data: historicoCredito?.consultado_em, resultado: historicoCredito?.detalhes_url });
         const comRegistro = h => h.indicador?.estado === "irregular";
         const nadaConsta = h => h.indicador?.estado === "nao_encontrado" || h.bloco?.nada_consta
             || /^(nada consta|sem protestos|consulta negativa|negativa)$/i.test(h.indicador?.label || h.resumo || "");
@@ -530,6 +534,15 @@ export function createProfile({
             }
             if (chave === "bens" && groups.asset.length) return [contar(groups.asset.length, "Bem", "Bens"), "achou"];
             if (chave === "processos" && groups.law.length) return [contar(groups.law.length, "Processo", "Processos"), "achou"];
+            if (chave === "credito" && credito?.destaque)
+                return [credito.destaque, !credito.negativacoes ? "nao" : credito.negativacoes.nada ? "ok" : "at"];
+            if (chave === "dividas") {
+                const protestos = daqui.find(h => h.chave === "protestos");
+                const contagem = protestos?.resumo?.match(/\b\d+ Protestos?\b/i)?.[0];
+                const valores = registros.flatMap(h => String(h.resumo || "").match(/R\$\s?[\d.]+(?:,\d{2})?/g) || []);
+                if (valores.length === 1) return [valores[0], "at"];
+                if (contagem) return [tituloEstudio(contagem), "at"];
+            }
             if (registros.length) {
                 const valores = registros.length === 1 && String(registros[0].resumo || "").match(/R\$\s?[\d.]+(?:,\d{2})?/g);
                 return [valores?.length === 1 ? valores[0] : registros.length === 1 ? "Com Registro" : registros.length + " Com Registro", "at"];
@@ -550,9 +563,9 @@ export function createProfile({
         const resultLink = (h, title = tituloEstudio(h.origem)) => {
             const marca = brandFor(h.chave);
             const logo = marca?.logo ? `<span class="odLogo">${mark(marca)}</span>` : mark(marca);
-            const value = h.resumo || (nadaConsta(h) ? "Nada Consta" : h.indicador?.label) || h.estado;
+            const value = h.resumo || tituloEstudio((nadaConsta(h) ? "Nada Consta" : h.indicador?.label) || h.estado);
             return `<a class="pfRelation pfResult" data-fonte="${esc(h.chave)}" href="${escapeHtml(h.detalhes_url)}">
-                ${logo}<div class="grow"><small>${esc(title)}</small>${info(tituloEstudio(value))}</div>
+                ${logo}<div class="grow"><small>${esc(title)}</small>${info(value)}</div>
                 <span class="pfResultMeta"><small>${esc(String(h.consultado_em || "").replace(" (Brasília)", ""))}</small>${sinalDaConsulta(h)}<span class="pfVer">Ver ${icon("arrow")}</span></span>
             </a>`;
         };
@@ -715,7 +728,8 @@ export function createProfile({
             bens: { dados: relatedRow("asset", "Bens", "home", proximoEmBens), linhas: linhasDe("home", ...assets), fontes: assets },
             dividas: { linhas: linhasDe("wallet", ...debts), fontes: debts },
             credito: {
-                dados: d.renda != null ? row("wallet", "Renda Presumida", [info(d.renda, "Estimativa")]) : "",
+                dados: (creditoMedio ? '<div data-credito-perfil></div>' : "") +
+                    (d.renda != null ? row("wallet", "Renda Presumida", [info(d.renda, "Estimativa")]) : ""),
                 linhas: linhasDe("wallet", score, ...(pj ? [] : [renda])), fontes: [score, ...(pj ? [] : [renda])],
             },
             processos: {
@@ -867,6 +881,7 @@ export function createProfile({
                 const abrir = !section.hasAttribute("data-aberta");
                 fechadas[abrir ? "delete" : "add"](chave);
                 mostrarCategoria(section, abrir);
+                if (abrir && chave === "credito") creditoEstudio.animar(section.querySelector("[data-credito-perfil]"));
             };
         }
         const offline = $(".pfOffline");
@@ -886,9 +901,10 @@ export function createProfile({
             offline.querySelector("div").append(line);
         }
         for (const section of all(".pfSection")) {
-            if (!section.querySelector(".pfRow"))
+            if (!section.querySelector(".pfRow, [data-credito-perfil]"))
                 section.querySelector(".odCatCorpo > div").innerHTML = '<p class="pfCatNada">As fontes daqui estão fora do ar agora.</p>';
         }
+        creditoEstudio.montar($("[data-credito-perfil]"), creditoMedio);
         const counts = { all: presets.size, results: progress, new: remaining };
         for (const button of all(".pfFilters [data-mode]"))
             button.querySelector("span").textContent = counts[button.dataset.mode];
@@ -961,6 +977,10 @@ export function createProfile({
             alvo.scrollIntoView({ block: "start" });
         };
         el.querySelector("#pfV4").addEventListener("click", (event) => {
+            if (event.target.closest(".creditoMedia .creditoVer") && historicoCredito) {
+                event.preventDefault();
+                return consultarPessoa({ fonte: historicoCredito.chave, resultado: historicoCredito.detalhes_url });
+            }
             const achado = event.target.closest("[data-achado]");
             if (achado) return window.EstudioAlvos.abrirAchado(achado);
             const button = event.target.closest("[data-consultar]");

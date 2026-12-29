@@ -557,6 +557,8 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 
 ### Log de progresso
 
+- 2026-12-29. Ficha, Quadro, Consultas e Resumo do Caso leem o crédito pelo mesmo contrato, com o total informado pelo bureau e distinção entre Nada Consta e Não Informado.
+
 - 2026-12-29. Resultado (gaveta e página) com o menu de três pontos comum (`acoesEstudio`) no lugar do "Mais" próprio. Os movimentos passam a ser os da gaveta (`gaveta-surge`, `gaveta-passo`, `gaveta-veu`) com os tempos `--mov-*`; na página eles não rodavam, porque `--entra` só existe na gaveta.
 - 2026-12-29. Resultado de crédito passa a mostrar as negativações do bureau (credor, valor, débito, inclusão, base), com o total no título. Antes a tela só trazia o score, e uma resposta com negativação e sem score aparecia como "Nada Consta". Contrato: `credito.negativacoes` em `FamiliasLoteEstudio`.
 - 2026-12-29. Resultado da consulta em página própria: `#resultado/{id}` (ou `/{chave da pessoa}`), pelo item "Abrir em Tela Cheia" do menu Mais da gaveta ou por "Copiar Link". Mesmo código da gaveta (`estudio-resultado.js`, `lugarGaveta` e `lugarPagina`). No computador, a lista de categorias fica parada e a categoria aberta rola ao lado; abre na primeira que pede atenção, ou em Bens, ou na primeira que encontrou algo. Categoria com mais de 6 fontes ganha busca e filtro por resposta. As fontes abrem na gaveta por cima da página. Consulta em andamento segue na gaveta.

@@ -165,10 +165,9 @@
       const conta = contaTipos([[empresas.length, "Empresa", "Empresas"], [socios.length, "Sócio", "Sócios"]], ["Vínculo", "Vínculos"]);
       if (conta) return [plural(...conta), constam ? "at" : ""];
     }
-    const neg = chave === "credito" && d.credito?.negativacoes;
-    if (neg?.total) return [neg.valor > 0 ? resumido(Math.round(neg.valor * 100)) : plural(neg.total, "Negativação", "Negativações"), "at"];
-    if (chave === "credito" && !constam) {
-      if (Number.isFinite(d.credito?.score?.valor)) return ["Score " + numero(d.credito.score.valor), ""];
+    if (chave === "credito" && d.credito?.destaque) {
+      const neg = d.credito.negativacoes;
+      return [d.credito.destaque, !neg ? "nao" : neg.nada ? "ok" : "at"];
     }
     if (chave === "identidade") {
       if (d.credito?.obito?.consta) return ["Óbito Registrado", "at"];
@@ -313,6 +312,7 @@
           <sc-if value="{{c.principais.length}}">${itensMolde("c.principais")}</sc-if>
           <sc-if value="{{c.mais}}"><p class="rpMaisItens">{{c.mais}}</p></sc-if>
           <sc-if value="{{c.verTodos}}"><button type="button" class="rpTodos" data-lista="{{c.chave}}">{{c.verTodos}}<span data-icone="arrow" aria-hidden="true"></span></button></sc-if>
+          <sc-if value="{{c.credito}}"><div data-credito-conteudo data-manter></div></sc-if>
           <div class="rpProximo" data-manter></div>
           <sc-if value="{{c.filtros.length}}"><div class="rpListaTopo"><input type="search" class="rpBusca" data-busca-de="{{c.chave}}" placeholder="Buscar Fonte" aria-label="Buscar Fonte">
             <div class="odPilulas" role="group" aria-label="Filtrar Fontes"><sc-for list="{{c.filtros}}" as="x"><button type="button" class="odPilula"
@@ -336,6 +336,8 @@
     decora() {
       for (const botao of this.el.querySelectorAll(".odCatAbre"))
         botao.closest(".odCat").querySelector(".odCatCorpo").id = botao.getAttribute("aria-controls");
+      const credito = this.dados.categorias.find(c => c.chave === "credito");
+      creditoEstudio.montar(this.el.querySelector("[data-credito-conteudo]"), credito?.credito);
       decorar(this.el);
     }
     recebe(dados) {
@@ -663,6 +665,8 @@
           const naTela = fontesNaTela(estado, p, chave, fontes);
           const milhao = chave === "dividas" && p.dividas?.centavos >= 1e8;
           return { chave, atraso: 40 * Math.min(i, 11) + "ms", titulo: chave === "outras" ? "Outras Consultas" : categoriasEstudio.titulo(chave), aberta: abertas.has(chave), selo: valor && (tom || "achou") + "|" + valor, tom: tom || "achou", explica, espera,
+            credito: chave === "credito" && (espera ? creditoEstudio.esqueleto() : creditoEstudio.html(d?.credito,
+              { data: d?.resumo?.consultado_em || fontes.find(f => /^credito_score_/.test(f.chave))?.data })),
             nova: fontes.some(f => novas.has(f.chave)) ? "sim" : undefined, principais, completo: milhao ? "Total de " + reais(p.dividas.centavos) : "",
             estados: chave === "bens" ? mapaDos(itens) : null, mais: resto > 0 ? "Mais " + plural(resto, um, muitos) : "",
             verTodos: ver ? itens.length === 1 ? `Ver ${artigo} ${um}` : `Ver ${artigo}s ${plural(itens.length, um, muitos)}` : "",
@@ -773,6 +777,7 @@
       abertas[abrir ? "add" : "delete"](categoria);
       categoriasEstudio.abrir(secao, abrir);
       if (!abrir) return;
+      if (categoria === "credito") creditoEstudio.animar(secao.querySelector("[data-credito-conteudo]"));
       // A linha aberta perto do fim sobe o bastante para mostrar o que abriu.
       const corpo = secao.querySelector(".odCatCorpo");
       const mostrar = () => secao.scrollIntoView({ block: secao.offsetHeight > estado.lugar.corpo().clientHeight ? "start" : "nearest",
@@ -1039,7 +1044,9 @@
       }
       const familia = caixa.querySelector(".proximoPasso")?.dataset.origem;
       const categoria = ["matricula", "rural"].includes(familia) ? "bens" : familia;
-      const lugar = estado.vista.querySelector(`.odCat[data-categoria="${categoria}"] .rpProximo`) || estado.vista.querySelector(".rpProximo");
+      const secao = estado.vista.querySelector(`.odCat[data-categoria="${categoria}"]`);
+      const dentro = caixa.querySelector("[data-credito-protestos]") && secao?.querySelector("[data-credito-passo]");
+      const lugar = dentro || secao?.querySelector(".rpProximo") || estado.vista.querySelector(".rpProximo");
       if (lugar && caixa.parentNode !== lugar) lugar.append(caixa);
       return caixa;
     }
