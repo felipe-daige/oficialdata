@@ -339,6 +339,7 @@
 }
 .board .gaveta .selo > span { display: grid; place-items: center; }
 .board .gaveta .selo > span > svg { width: 23px; height: 23px; }
+.board .gaveta .selo:has(.odAvatar) { background: none; }
 .board .gaveta .gt [data-a="back"] { margin-inline: -7px -6px; }
 .board .gaveta .pe { padding: 12px 16px 14px; }
 .board .qDetails#sheet {

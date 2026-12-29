@@ -298,7 +298,7 @@
 #drawer .tabs button:not(.selected) {
     color: var(--sub);
 }
-#sheet svg {
+#sheet svg:where(:not(.odCategoriaTraco)) {
     width: 17px;
     height: 17px;
     stroke-width: 1.7;

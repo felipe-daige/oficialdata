@@ -1178,7 +1178,7 @@ body.acervo #odstudio {
 #odstudio .pessoaCartao { display: flex; flex-direction: column; }
 #odstudio .pessoaCartao > :is(.pessoaCorpo, .es-pessoa) {
     display: flex; flex: 1; flex-direction: column; align-items: stretch; justify-content: flex-start;
-    gap: 14px; padding: 18px 18px 0; color: var(--ink); border-radius: inherit;
+    gap: 14px; padding: 18px 18px 12px; color: var(--ink); border-radius: inherit;
 }
 #odstudio .pessoaCartao .pessoaFicha { display: block; min-width: 0; color: var(--ink); border-radius: inherit; }
 #odstudio .pessoaCartao .pessoaFicha:hover { background: transparent; color: var(--ink); }
@@ -1276,7 +1276,7 @@ body.acervo #odstudio {
     #odstudio .pessoasTitulo .sub { display: none; }
     #odstudio .pessoasGrade { grid-template-columns: minmax(0, 1fr); gap: 10px; }
     #odstudio .pessoasPagina :is(.pessoaCartao, .pessoaPropria, .pessoaConvite) { border-radius: 14px; }
-    #odstudio .pessoaCartao > :is(.pessoaCorpo, .es-pessoa) { gap: 10px; padding: 14px 14px 0; }
+    #odstudio .pessoaCartao > :is(.pessoaCorpo, .es-pessoa) { gap: 10px; padding: 14px 14px 12px; }
     #odstudio .pessoaCartaoTopo { gap: 10px; }
     #odstudio .pessoaIdentidade b { font-size: 16px; }
     #odstudio .pessoaCartao .pessoaNovidade, #odstudio .pessoaIr { display: none; }
