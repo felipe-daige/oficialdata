@@ -25,6 +25,7 @@ final class LoteEstudio
         private readonly ExtratorAtomos $extrator,
         private readonly ProjecaoBuscaNacional $projecao,
         private readonly PainelBuscaNacional $painel,
+        private readonly ResultadoPorPessoa $pessoas,
         private readonly ResultadoBuscaNacional $resultado,
         private readonly FamiliasLoteEstudio $familias,
         private readonly MatriculaLoteEstudio $matricula,
@@ -93,9 +94,15 @@ final class LoteEstudio
         }
 
         $tipos = array_count_values(array_column($contatos, 'tipo'));
-        $falhas = $inconclusivos = [];
+        $falhas = $inconclusivos = $pesquisas = [];
+        $limitadas = array_column($tribunais, 'relacao_limitada', 'fonte');
         $feitas = 0;
         foreach ($andamento as $pesquisa) {
+            $fonte = $pesquisa['fonte'];
+            $pesquisas[] = Arr::only($pesquisa, ['fonte', 'sigla', 'grau', 'estado', 'n']) + [
+                'logo' => $this->pessoas->logo($fonte),
+                'limitada' => $pesquisa['tem_mais_paginas'] || ($limitadas[$fonte] ?? false),
+            ];
             if (! in_array($pesquisa['estado'], ['fila', 'pesquisando'], true)) {
                 $feitas++;
             }
@@ -111,7 +118,7 @@ final class LoteEstudio
             'processos' => $resultado['total'], 'previstas' => count($andamento), 'feitas' => $feitas,
             'tribunais_com_processo' => count($resultado['tribunais']),
             'tribunais' => array_map(fn ($t) => Arr::only($t, ['sigla', 'n']), $resultado['tribunais']),
-            'falhas' => $falhas, 'inconclusivos' => $inconclusivos,
+            'pesquisas' => $pesquisas, 'falhas' => $falhas, 'inconclusivos' => $inconclusivos,
         ];
 
         // Não cruzar quadros societários nem combinar score e renda de pessoas diferentes.

@@ -28,44 +28,112 @@
 }
 .gaveta .andamentoFamilia { display: flex; align-items: center; gap: 8px; }
 .gaveta .andamentoFamilia .spin { flex: none; }
-.gaveta .feitas { color: var(--tinta-suave, var(--sub)); font-size: 14px; }
-.gaveta :is(.barraNacional, .anosConsulta progress) {
-  appearance: none;
-  width: 100%;
-  height: 8px;
-  border: 0;
-  border-radius: 99px;
-  background: var(--acao-suave, var(--pale));
-  color: var(--link, var(--blue));
+/* Consultando Processos */
+.gaveta .topoTribunais { min-height: 52px; }
+.gaveta .topoTribunais .artePalco { width: 46px; color: var(--traco-arte); }
+.gaveta .topoTribunais svg { width: 100%; height: 38px; }
+.gaveta .esperaTribunais {
+  --altura-espera: 313px;
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  height: var(--altura-espera);
+  padding-inline: 14px;
   overflow: hidden;
+  border-radius: 12px;
+  background: var(--bg);
+  container-type: inline-size;
 }
-.gaveta :is(.barraNacional, .anosConsulta progress)::-webkit-progress-bar { background: transparent; }
-.gaveta :is(.barraNacional, .anosConsulta progress)::-webkit-progress-value {
-  background: currentColor;
-  border-radius: 99px;
-  transition: width var(--mov-medio) linear;
+.gaveta .contaTribunais { display: grid; gap: 12px; text-align: center; }
+.gaveta .plenario { position: relative; }
+.gaveta .plenario > svg { display: block; width: 100%; height: auto; }
+.gaveta .plenario > svg circle { fill: var(--dot); stroke: none; }
+.gaveta .plenario circle[data-acesa] { fill: var(--acao); }
+.gaveta .plenario span { position: absolute; bottom: 0; left: 34%; width: 32%; color: var(--traco-arte); }
+.gaveta .plenario span svg { width: 100%; height: auto; }
+.gaveta .feitas { font-size: 14px; color: var(--sub); }
+.gaveta .feitas b { display: block; font-size: 22px; line-height: 1.15; color: var(--ink); }
+.gaveta .pilhaTribunais {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  mask-image: linear-gradient(black 82%, transparent);
 }
-.gaveta :is(.barraNacional, .anosConsulta progress)::-moz-progress-bar { background: currentColor; border-radius: 99px; }
-.gaveta .tribunaisComProcesso {
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+.gaveta .pilhaTribunais ul { display: grid; gap: 4px; list-style: none; padding: 10px 0 0; }
+.gaveta .pilhaTribunais li {
+  display: flex;
+  align-items: center;
   gap: 8px;
-}
-.gaveta .tribunaisComProcesso li {
-  display: grid;
-  gap: 6px;
-  padding: 8px;
-  border-radius: 10px;
-  background: var(--fundo, var(--bg));
+  min-width: 0;
+  height: 46px;
+  padding: 0 8px 0 6px;
+  border-radius: 11px;
   font-size: 14px;
 }
-.gaveta .tribunaisComProcesso span { display: flex; align-items: center; gap: 5px; color: var(--tinta-suave, var(--sub)); }
-.gaveta .tribunaisComProcesso svg { width: 18px; height: 18px; color: var(--ok, light-dark(#00715e, #5be3c5)); }
-.gaveta .anosConsulta { border-radius: 12px; padding: 12px; background: var(--fundo, var(--bg)); }
-.gaveta .anosConsulta h4, .gaveta .cartaoResultado h4 { margin: 0; font-size: 16px; font-weight: 600; }
-.gaveta :is(.cidadesConsulta, .anosConsulta ol) { display: flex; list-style: none; margin: 0; padding: 10px 4px 4px; overflow-x: auto; }
-.gaveta :is(.cidadesConsulta, .anosConsulta ol) li {
+.gaveta .pilhaTribunais li > b { flex: 1; min-width: 0; font-weight: 600; }
+.gaveta .marcaTribunal {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  padding: 4px;
+  border-radius: 9px;
+  border: 1px solid var(--edge);
+  background: var(--paper);
+  color: var(--icone);
+}
+.gaveta .marcaTribunal:has(img) { background: #fff; }
+.gaveta .marcaTribunal :is(img, svg) { width: 100%; height: 100%; object-fit: contain; }
+.gaveta .seloTribunal {
+  display: flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 8px;
+  background: var(--icone-fundo);
+  color: var(--sub);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.gaveta .pilhaTribunais [data-estado="pesquisando"] {
+  border: 1px solid color-mix(in srgb, var(--acao) 45%, var(--edge));
+  background: var(--paper);
+}
+.gaveta .pilhaTribunais [data-estado="pesquisando"] .seloTribunal { background: transparent; color: var(--blue); }
+.gaveta .pilhaTribunais [data-estado="nada"] .seloTribunal { background: var(--ok-fundo); color: var(--ok); }
+.gaveta .pilhaTribunais [data-estado="processo"] .seloTribunal { background: var(--acao); color: white; }
+.gaveta .totalTribunais { display: flex; align-items: center; justify-content: space-between; min-height: 36px; }
+.gaveta .totalTribunais span { color: var(--sub); font-size: 14px; }
+.gaveta .leitorTribunais { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.gaveta .esperaTribunais.avulsa { height: min(var(--altura-espera), calc(18px + 66px * var(--pesquisas-previstas, 1))); }
+.gaveta .avulsa .plenario { display: none; }
+.gaveta .avulsa.compacta .pilhaTribunais { display: grid; align-content: center; mask-image: none; }
+.gaveta .avulsa.compacta .pilhaTribunais ul { padding: 0; }
+.gaveta .esperaTribunais[aria-busy="true"] :is(.feitas, .pilhaTribunais [data-estado="espera"]),
+.gaveta .esperaTribunais[aria-busy="true"] + .totalTribunais b {
+  min-height: 28px;
+  min-width: 100px;
+  background: var(--icone-fundo);
+  border-radius: 8px;
+}
+@media (max-width: 760px) {
+  .gaveta .esperaTribunais { --altura-espera: 261px; grid-template-columns: 96px minmax(0, 1fr); gap: 8px; padding-inline: 8px; }
+  .gaveta .feitas b { font-size: 19px; }
+  .gaveta .pilhaTribunais li { height: 42px; gap: 6px; padding-inline: 4px; }
+  .gaveta .marcaTribunal { width: 30px; height: 30px; }
+  .gaveta .seloTribunal { padding-inline: 6px; }
+}
+@container (max-width: 310px) {
+  .gaveta .pilhaTribunais li { display: grid; grid-template-columns: 30px minmax(0, 1fr); height: 62px; gap: 2px 6px; }
+  .gaveta .pilhaTribunais .marcaTribunal { grid-row: span 2; }
+  .gaveta .pilhaTribunais .seloTribunal { grid-column: 2; justify-self: start; }
+}
+.gaveta .cartaoResultado h4 { margin: 0; font-size: 16px; font-weight: 600; }
+.gaveta .cidadesConsulta { display: flex; list-style: none; margin: 0; padding: 10px 4px 4px; overflow-x: auto; }
+.gaveta .cidadesConsulta li {
   position: relative;
   flex: 1 0 52px;
   display: flex;
@@ -75,8 +143,9 @@
   font-size: 14px;
   text-align: center;
 }
-.gaveta .anosConsulta progress { writing-mode: vertical-lr; direction: rtl; width: 10px; height: 100px; }
-.gaveta .anosConsulta li span { color: var(--tinta-fraca, var(--sub)); }
+@media (prefers-reduced-motion: no-preference) {
+  .gaveta .plenario circle { transition: fill .3s ease; }
+}
 
 /* O resultado entra uma vez. Expandir uma lista conserva os cartões já montados. */
 .gaveta :is(.resultadoFamilia, .listaProcessos) { display: flex; flex-direction: column; gap: 12px; }
@@ -198,7 +267,6 @@
 @media (prefers-reduced-motion: reduce) {
   .gaveta .mapaConsulta .onda { opacity: .45; }
   .gaveta .onda + .onda { transform: scale(1.7); opacity: .2; }
-  .gaveta :is(.barraNacional, .anosConsulta progress)::-webkit-progress-value { transition: none; }
 }
 
 /* Certidões, dívidas e bens compartilham os campos e a origem de cada resposta. */
