@@ -113,7 +113,7 @@ async function testar(browser, width, tema) {
     assert.match(await pedidos.innerText(), /Checagem de 3 Empresas/);
     await page.locator(".relBusca input[name=busca]").fill("ninguém com esse nome");
     await Promise.all([page.waitForURL(/busca=ningu/), page.locator(".relBusca input[name=busca]").press("Enter")]);
-    await page.getByRole("heading", { name: "Nenhum Pedido Encontrado" }).waitFor();
+    await page.getByText("Nenhum Pedido Encontrado", { exact: true }).waitFor();
 
     // A Checagem abre na gaveta, sem sair da tela.
     await page.goto(url);
