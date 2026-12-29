@@ -1029,7 +1029,7 @@ try {
             const card = p.locator(`[data-topic="${key}"]`);
             assert.equal(await card.locator(".qPreview strong").count(), 1);
             assert.equal(await card.locator(".qCount").textContent(), String(size));
-            await card.locator(".qMore").click();
+            await card.locator(".qOpen").click();
             assert.equal(await p.locator("#sheet .qRecord").count(), size);
             assert.match(await p.locator("#sheet .qRecord").first().innerText(), /Quod[\s\S]*19\/12\/2026/);
             await fecharGaveta();
@@ -1192,8 +1192,8 @@ try {
         // Todas abertas ao entrar; o título fecha e abre de novo.
         assert.equal(await p.locator(".pfSection[data-aberta]").count(), 9);
         const bens = p.locator("[data-categoria=bens]");
-        await bens.locator(".pfCatAbre").click();
-        assert.equal(await bens.locator(".pfCatAbre").getAttribute("aria-expanded"), "false");
+        await bens.locator(".odCatAbre").click();
+        assert.equal(await bens.locator(".odCatAbre").getAttribute("aria-expanded"), "false");
         await bens.locator(".pfRow").first().waitFor({ state: "hidden" });
         await abrirCategorias(p);
         const origem = p.locator(".pfProcedencia");
@@ -1503,7 +1503,7 @@ try {
         // Com dado na linha e nada consultado, o contador fica vazio.
         const expected = ["1 de 1", "", "1 de 2", "", "2 de 3", "", "", "0 de 5", "0 de 4"];
         const situacao = p.locator("[data-situacao=registros] b");
-        const dividas = p.locator("[data-categoria=dividas] .pfCatValor");
+        const dividas = p.locator("[data-categoria=dividas] .odCatValor");
         // Dívidas, pelas duas fontes irregulares, e Processos, pelo que já está no quadro.
         assert.equal(await situacao.textContent(), "2 Categorias");
         assert.equal(await dividas.textContent(), "2 Com Registro");
@@ -1618,11 +1618,13 @@ try {
         await explore.fill("inexistente");
         await p.waitForSelector("#pfExtraEmpty");
         await explore.fill("");
-        const group = p.locator(".pfTopic").filter({ hasText: "Ambiental" });
+        const group = p.locator(".pfTopic").filter({ hasText: "Consulta Ambiental" });
+        const ambientais = await group.locator(".pfOffer").count();
+        assert.ok(ambientais > 5);
         await group.locator("summary").click();
         assert.equal(await group.locator(".pfOffer:visible").count(), 5);
         await group.locator("button.plain").click();
-        assert.equal(await group.locator(".pfOffer:visible").count(), 7);
+        assert.equal(await group.locator(".pfOffer:visible").count(), ambientais);
         await group.locator("summary").click();
         await p.fill("#pfFind", "ofac");
         await p.locator('#pfOptions button[data-consultar=ofac_sancoes]').waitFor();

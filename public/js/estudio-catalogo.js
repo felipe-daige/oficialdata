@@ -93,7 +93,8 @@ window.estudioCatalogo = function ({
       h,
       k: x.chave,
       n: x.nome,
-      g: x.grupo,
+      g: categoriasEstudio.titulo(categoriasEstudio.daFonte(x.chave)),
+      assunto: x.grupo,
       s: x.estado,
       o: agencies[h] || x.marca.nome || x.grupo,
       org: x.marca.nome || agencies[h] || x.grupo,
@@ -365,12 +366,12 @@ window.estudioCatalogo = function ({
     manutencao: "Manutenção",
     em_breve: "Em breve",
   };
-  const groups = [...new Set(db.map((x) => x.g))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+  const groups = categoriasEstudio.ordem.map(categoriasEstudio.titulo).filter((g) => db.some((x) => x.g === g));
   const groupNames = ["Destaques", "Todas", ...groups];
   const accepted = (x) => (x.t.length === 1 ? (x.t[0] === "PF" ? "CPF" : "CNPJ") : "CPF e CNPJ");
   const wordsFor = (x, i) =>
     norm(
-      [x.n, x.g, x.k.replaceAll("_", " "), x.o, x.org, x.e, services[i][0], services[i][6], accepted(x)].join(
+      [x.n, x.g, x.assunto, x.k.replaceAll("_", " "), x.o, x.org, x.e, services[i][0], services[i][6], accepted(x)].join(
         " ",
       ),
     );
@@ -508,7 +509,7 @@ window.estudioCatalogo = function ({
       has = state || type || scope,
       normal = !q && !has && cat <= 1;
     inlineFilters(normal, has);
-    let title = cat > 1 ? tituloEstudio(groupNames[cat]) : q ? "Resultados" : "Todas as consultas";
+    let title = cat > 1 ? groupNames[cat] : q ? "Resultados" : "Todas as consultas";
     let tags = [
       type === "PF" ? "CPF" : type ? "CNPJ" : "",
       statusText[state] || { gratis: "Grátis", saved: "Já consultadas" }[state] || "",
@@ -1061,7 +1062,7 @@ window.estudioCatalogo = function ({
     body +=
       '<div data-preview></div><div class="facts">' +
       fact("Fonte", esc(x.org)) +
-      fact("Categoria", esc(tituloEstudio(x.g))) +
+      fact("Categoria", esc(x.g)) +
       fact("Tipo de Documento", accepted(x)) +
       (req.length ? fact("Pode pedir", esc(req.join(", "))) : "") +
       "</div>";
@@ -1075,13 +1076,7 @@ window.estudioCatalogo = function ({
     drawer(heading, body, foot, {
       symbol: x.l
         ? mark(i)
-        : sign(
-            x.g.includes("judicia") || x.g.includes("process")
-              ? "scales"
-              : x.g.includes("imóv")
-                ? "home"
-                : "file",
-          ),
+        : categoriasEstudio.icone(categoriasEstudio.daFonte(x.k)),
       hint: available ? esc(x.o) : statusText[x.s],
       key: "info",
     });
@@ -1297,7 +1292,7 @@ window.estudioCatalogo = function ({
         groupNames
           .map((g, i) => [
             i,
-            i === 1 ? "Todas as categorias" : tituloEstudio(g) + " (" + db.filter((x) => x.g === g).length + ")",
+            i === 1 ? "Todas as categorias" : g + " (" + db.filter((x) => x.g === g).length + ")",
           ])
           .slice(1),
         cat || 1,
@@ -1988,7 +1983,7 @@ window.estudioCatalogo = function ({
             '" ' +
             (cat === i + 2 ? "selected" : "") +
             ">" +
-            esc(tituloEstudio(x)) +
+            esc(x) +
             "</option>",
         )
         .join("") +

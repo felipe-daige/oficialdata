@@ -61,6 +61,8 @@ final class ResultadoPorPessoa
         $fontes = array_sum(array_map(fn ($p) => $p['contagem']['fontes'], $pessoas));
         $achados = array_sum(array_map(fn ($p) => $p['contagem']['achados'], $pessoas));
         $atencao = count(array_filter($pessoas, fn ($p) => $p['achados'] !== []));
+        // Sem resposta nenhuma, dizer "Nada de Atenção" seria concluir o que ninguém respondeu.
+        $muda = $fontes > 0 && array_sum(array_map(fn ($p) => $p['contagem']['sem_resposta'], $pessoas)) === $fontes;
         $numero = number_format($lote->id, 0, ',', '.');
 
         return [
@@ -70,7 +72,7 @@ final class ResultadoPorPessoa
                 'pessoas' => count($pessoas), 'fontes' => $fontes, 'achados' => $achados,
                 'manchete' => count($pessoas) > 1 && $atencao > 0
                     ? number_format($atencao, 0, ',', '.').' de '.count($pessoas).' Pessoas Pedem Cuidado'
-                    : ($achados ? self::contar($achados, 'Ponto de Atenção', 'Pontos de Atenção') : 'Nada de Atenção'),
+                    : ($achados ? self::contar($achados, 'Ponto de Atenção', 'Pontos de Atenção') : ($muda ? 'Sem Resposta Até Agora' : 'Nada de Atenção')),
                 'apoio' => 'Consulta nº '.$numero.', '.self::contar($fontes, 'fonte', 'fontes').', '.self::contar($achados, 'ponto de atenção', 'pontos de atenção'),
                 'pessoas_atencao' => $atencao, 'devolvido_centavos' => (int) round($lote->totalEstornado() * 100),
                 'falhas' => collect($pessoas)->pluck('assuntos')->collapse()->pluck('fontes')->collapse()->where('estado', 'Fora do Ar')->count(),

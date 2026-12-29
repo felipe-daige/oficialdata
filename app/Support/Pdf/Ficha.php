@@ -30,7 +30,7 @@ final class Ficha
 
     /** Na ordem da ficha do Estúdio: ícone, título da pessoa e título da empresa. */
     public const ASSUNTOS = [
-        'onde' => ['alfinete', 'Onde Encontrar', 'Onde Encontrar'],
+        'onde' => ['alfinete', 'Contatos', 'Contatos'],
         'familia' => ['pessoas', 'Família', 'Sócios'],
         'empresas' => ['predio', 'Empresas', 'Participações'],
         'imoveis' => ['casa', 'Imóveis', 'Imóveis'],
