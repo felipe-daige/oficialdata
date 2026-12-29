@@ -195,7 +195,7 @@ window.estudioCasos = function ({
 
     function abrir(caso) {
         const nome = esc(texto(caseIdentity(caso)[0]));
-        return `<div class="casoAbrir"><button type="button" class="casoMais odBotao icone" aria-expanded="false" aria-label="Mostrar prévia do caso de ${nome}">${icon("more")}</button></div>`;
+        return `<div class="casoAbrir"><button type="button" class="casoMais odBotao icone" aria-expanded="false" aria-label="Mostrar prévia do caso de ${nome}">${icon("arrow")}</button></div>`;
     }
 
     // A prévia usa só o que a lista já trouxe: a Próxima Ação e as três últimas respostas.

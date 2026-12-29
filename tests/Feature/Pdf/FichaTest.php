@@ -130,7 +130,7 @@ it('emite a ficha de quem ainda não tem consulta dizendo o que falta', function
     $paginas = reguaFicha($this->get("/app/investigacao/estudio/ficha/$id/pdf")->assertOk()->getContent(), 0);
 
     expect($paginas[0])->toContain('Nenhuma Fonte Consultada')
-        ->toContain('Faltam: Onde Encontrar, Família, Empresas, Imóveis, Veículos')
+        ->toContain('Faltam: Contatos, Família, Empresas, Imóveis, Veículos')
         ->not->toContain('Pedem Atenção')
         ->and(end($paginas))->toContain('Fontes Consultadas')->toContain('Comprovantes Anexados Nenhum');
 });

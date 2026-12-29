@@ -20,8 +20,6 @@
   const numero = n => Number(n).toLocaleString("pt-BR");
   const documento = p => p.documento ? (p.pj ? "CNPJ " : "CPF ") + FichaMascaras.formatar("documento", p.documento) : "";
   const nomeDe = p => p.nome || p.rotulo || documento(p) || "Alvo sem documento";
-  const textoFontes = (n, aberta) => (aberta ? "Esconder " : "Ver ") +
-    (n === 1 ? "a 1 fonte consultada" : "as " + numero(n) + " fontes consultadas");
 
   function identidade(p) {
     const nome = palavras(p.nome).filter(w => !conectivos.test(w));
@@ -32,8 +30,16 @@
       ini, simbolo: ini ? undefined : p.pj ? "empresa" : p.documento ? "pessoa" : "doc", documento: p.nome ? documento(p) : "" };
   }
 
-  const { formatarCentavos } = moedaEstudio;
-  const frases = new Intl.ListFormat("pt-BR");
+  const { formatarCentavos: reais } = moedaEstudio;
+  // Na linha, a partir de R$ 1 milhão o valor vai abreviado. O valor completo fica dentro da categoria.
+  const resumido = centavos => {
+    for (const [base, um, muitos] of [[1e11, "bilhão", "bilhões"], [1e8, "milhão", "milhões"]]) {
+      if (centavos < base) continue;
+      const n = Math.floor(centavos / base * 10) / 10;
+      return "R$ " + n.toLocaleString("pt-BR") + " " + (n < 2 ? um : muitos);
+    }
+    return reais(centavos);
+  };
   const plural = (n, um, muitos) => numero(n) + " " + (n === 1 ? um : muitos);
   const comprovanteValido = /^\/app\/consulta\/resultado\/\d+\/comprovante\/[\w-]+(?:(?::|%3A)[A-Z]{2})?$/;
   function caminhoPdf(url) {
@@ -44,7 +50,7 @@
     } catch { /* Comprovante indisponível. */ }
   }
 
-  const respostaMolde = v => `<span class="rpSelo" data-tom="{{${v}.tom}}">{{${v}.rotulo}}</span>`;
+  const respostaMolde = v => `<span class="rpSelo" data-tom="{{${v}.tom}}"><span data-icone="{{${v}.icone}}" aria-hidden="true"></span>{{${v}.rotulo}}</span>`;
   const movimento = matchMedia("(prefers-reduced-motion: reduce)");
   function contar(el, valor, formata = numero, substituir = String) {
     if (movimento.matches || !Number.isFinite(valor) || valor <= 0) return;
@@ -86,13 +92,149 @@
     });
   }
 
-  function achado(a, i) {
-    const processo = a.selo === "Parte ré";
-    // Na fonte com Consta, o fato pode repetir o selo. O nome da consulta diz mais.
-    const titulo = a.titulo && a.titulo !== a.selo ? a.titulo : a.nome;
-    return { ...a, i, titulo,
-      onde: a.mais ? "" : processo || a.selo === "Ônus" || a.selo === "Encontrado" ? a.frase || a.orgao : a.orgao,
-      quando: a.data && !a.mais ? (processo ? "Distribuído em " : "Consultado em ") + dia(a.data) : "" };
+  // Uma linha por categoria consultada. A regra fonte → categoria é a da ficha (categoriasEstudio).
+  const categoriaDe = f => categoriasEstudio.daFonte(f.chave.split(":")[0], "outras");
+  function porCategoria(pessoa) {
+    const grupos = new Map();
+    for (const f of pessoa.assuntos.flatMap(a => a.fontes)) {
+      const chave = categoriaDe(f);
+      if (!grupos.has(chave)) grupos.set(chave, []);
+      grupos.get(chave).push(f);
+    }
+    return [...categoriasEstudio.ordem, "outras"].filter(k => grupos.has(k)).map(k => [k, grupos.get(k)]);
+  }
+
+  const semResposta = new Set(["Em Andamento", "Fora do Ar", "Sem Emissão"]);
+  const emissao = /^(cnd|certidao_|crf_fgts|ceat_trt|cetesb_cnd|svma_certidao_ambiental|pge_sp_cndt)/;
+  // O valor da linha: [texto, tom, explicação]. Falta de resposta nunca vira "Nada Consta" nem "Nenhum".
+  function valorDasFontes(chave, fontes) {
+    const de = estado => fontes.filter(f => f.estado === estado);
+    const constam = de("Consta"), achou = [...constam, ...de("Encontrado")], total = fontes.length;
+    if (chave === "certidoes" && constam.length)
+      return [total === 1 ? "Positiva" : `${numero(constam.length)} de ${numero(total)} Positivas`, "at"];
+    if (achou.length) {
+      const [f] = achou, tom = constam.length ? "at" : chave === "processos" ? "achou" : "";
+      if (achou.length === 1 && f.fato && f.fato !== f.estado && f.fato.length <= 24) return [f.fato, tom];
+      return [constam.length ? constam.length === 1 ? "Com Registro" : numero(constam.length) + " Com Registro"
+        : plural(achou.length, "Encontrado", "Encontrados"), tom];
+    }
+    const respondidas = fontes.filter(f => !semResposta.has(f.estado)).length;
+    if (respondidas < total) {
+      if (respondidas) return parcial(respondidas, total);
+      return de("Em Andamento").length ? ["Em Andamento", "achou"] : de("Sem Emissão").length === total ? ["Sem Emissão", "at"]
+        : ["Sem Resposta", "sem"];
+    }
+    if (["bens", "vinculos", "localizar", "processos"].includes(chave)) return ["Nenhum", chave === "processos" ? "ok" : "sem"];
+    if (chave === "certidoes" && fontes.every(f => f.estado === "Nada Consta" && emissao.test(f.chave)))
+      return [plural(total, "Negativa", "Negativas"), "ok"];
+    return ["Nada Consta", "ok"];
+  }
+  const parcial = (n, total) => [`${numero(n)} de ${numero(total)}`, "sem", `${numero(n)} de ${plural(total, "fonte respondeu", "fontes responderam")}`];
+
+  // O detalhe da pessoa (LoteEstudio) refina a contagem. Sem ele, vale o que as fontes já dizem.
+  const contaTipos = (tipos, geral) => {
+    const cheios = tipos.filter(([n]) => n > 0);
+    return cheios.length === 1 ? cheios[0] : cheios.length ? [cheios.reduce((n, [v]) => n + v, 0), ...geral] : null;
+  };
+  function valorDaCategoria(chave, fontes, p, d) {
+    const constam = fontes.some(f => f.estado === "Consta");
+    if (chave === "dividas" && p.dividas?.quantidade)
+      return [p.dividas.centavos > 0 ? resumido(p.dividas.centavos) : plural(p.dividas.quantidade, "Registro", "Registros"), "at"];
+    if (chave === "bens") {
+      const bens = bensDe(p), b = p.inventario || {};
+      const conta = contaTipos([[b.imoveis, "Imóvel", "Imóveis"], [b.veiculos, "Veículo", "Veículos"]], ["Bem", "Bens"]) ||
+        (bens.length ? [Math.max(bens.length, b.quantidade || 0), "Bem", "Bens"] : null);
+      if (conta) return [plural(...conta), bens.some(a => a.tom === "alerta") ? "at" : ""];
+    }
+    if (!d) return valorDasFontes(chave, fontes);
+    const r = d.resumo || {};
+    if (chave === "processos") {
+      const mais = (r.pesquisas || []).some(x => x.limitada) ? "+" : "";
+      if (r.processos > 0) return [numero(r.processos) + mais + (r.processos === 1 && !mais ? " Processo" : " Processos"), constam ? "at" : "achou"];
+      const faltou = (r.falhas?.length || 0) + (r.inconclusivos?.length || 0) + Math.max(0, (r.previstas || 0) - (r.feitas || 0));
+      const base = valorDasFontes(chave, fontes);
+      if (faltou && base[0] === "Nenhum")
+        return r.previstas > faltou ? parcial(r.previstas - faltou, r.previstas) : ["Sem Resposta", "sem"];
+      return base;
+    }
+    if (chave === "localizar") {
+      const n = tipo => (d.contatos || []).filter(c => c.tipo === tipo).length;
+      const conta = contaTipos([[n("endereco"), "Endereço", "Endereços"], [n("telefone"), "Telefone", "Telefones"], [n("email"), "E-mail", "E-mails"]],
+        ["Contato", "Contatos"]);
+      if (conta) return [plural(...conta), ""];
+    }
+    if (chave === "vinculos") {
+      const { empresas, socios } = vinculosDe(d);
+      const conta = contaTipos([[empresas.length, "Empresa", "Empresas"], [socios.length, "Sócio", "Sócios"]], ["Vínculo", "Vínculos"]);
+      if (conta) return [plural(...conta), constam ? "at" : ""];
+    }
+    if (chave === "credito" && !constam) {
+      if (Number.isFinite(d.credito?.score?.valor)) return ["Score " + numero(d.credito.score.valor), ""];
+    }
+    if (chave === "identidade") {
+      if (d.credito?.obito?.consta) return ["Óbito Registrado", "at"];
+      const situacao = d.credito?.cpf_situacao?.situacao;
+      if (situacao && !constam) return [tituloEstudio(situacao), /^regular$/i.test(situacao) ? "ok" : "at"];
+    }
+    return valorDasFontes(chave, fontes);
+  }
+  // Enquanto o detalhe não chega, a linha que depende dele espera em vez de mostrar um número que vai mudar.
+  const esperaDetalhe = (chave, fontes) => chave === "processos" ||
+    (["localizar", "vinculos", "credito", "identidade"].includes(chave) && fontes.some(f => !semResposta.has(f.estado)));
+
+  // Os itens que "Ver Todos" lista, com os filtros de cada um. O que pede atenção vem primeiro.
+  const bensDe = p => [...p.achados.filter(a => a.bem_id), ...(p.bens || [])];
+  const vinculosDe = d => {
+    const daqui = x => categoriasEstudio.daFonte(x.fonte || "participacao_societaria", "outras") === "vinculos";
+    return { empresas: (d?.vinculos?.empresas || []).filter(daqui), socios: (d?.vinculos?.socios || []).filter(daqui) };
+  };
+  const cnpjDe = v => String(v || "").replace(/\W/g, "").toUpperCase();
+  function itensDe(chave, p, d) {
+    const junta = (...partes) => partes.filter(Boolean).join(", ");
+    if (chave === "bens") return bensDe(p).map(a => ({ titulo: a.titulo, apoio: a.frase || a.onde || a.orgao, fonte: a.chave, achado: a,
+      selo: a.tom === "alerta" ? a.selo : "", filtros: [a.tom === "alerta" && "Com Restrição", a.frase].filter(Boolean) }));
+    if (!d) return [];
+    if (chave === "processos") {
+      const re = x => /^(réu?|ré|polo passivo|passivo)$/iu.test(x.papel || "");
+      return (d.processos || []).map(x => ({ titulo: tituloEstudio(x.classe || x.assunto || "Processo"), apoio: junta(x.tribunal, x.numero),
+        fonte: x.fonte, selo: re(x) ? "Parte Ré" : "", filtros: [re(x) && "Parte Ré", x.tribunal].filter(Boolean),
+        achado: { onde: x.orgao, ref: x.numero, quando: x.distribuicao } })).sort((a, b) => !!b.selo - !!a.selo);
+    }
+    if (chave === "localizar") {
+      const tipos = { endereco: "Endereços", telefone: "Telefones", email: "E-mails" };
+      return (d.contatos || []).map(c => ({ titulo: c.valor, fonte: c.fonte, filtros: [tipos[c.tipo]],
+        apoio: c.visto_em ? "Visto em " + dia(c.visto_em) : tipos[c.tipo].slice(0, -1) }));
+    }
+    if (chave === "vinculos") {
+      const { empresas, socios } = vinculosDe(d);
+      const cargos = new Map((d.bens?.empresas || []).map(e => [cnpjDe(e.cnpj), e.cargo]));
+      return [...empresas.map(e => {
+        const baixada = /baixad|encerrad|inapt|suspens/i.test(e.situacao || ""), comum = (e.socios || []).map(n => tituloEstudio(n));
+        const documentoEmpresa = e.cnpj ? FichaMascaras.formatar("documento", String(e.cnpj)) : "";
+        return { titulo: nomeEstudio(e.razao_social, "PJ") || documentoEmpresa, fonte: e.fonte, busca: e.cnpj, selo: baixada ? tituloEstudio(e.situacao) : "",
+          apoio: comum.length ? "Em Comum: " + comum.join(", ") : tituloEstudio(cargos.get(cnpjDe(e.cnpj)) || "") || documentoEmpresa || "Empresa",
+          filtros: [comum.length && "Em Comum", baixada && "Baixadas", socios.length && "Empresas"].filter(Boolean), ordem: comum.length ? 0 : 1 };
+      }).sort((a, b) => a.ordem - b.ordem), ...socios.map(s => ({ titulo: nomeEstudio(s.nome, "PF") || s.documento, fonte: s.fonte, busca: s.documento,
+        apoio: tituloEstudio(s.cargo || "Sócio"), filtros: empresas.length ? ["Sócios"] : [] }))];
+    }
+    if (chave === "dividas") return (d.dividas || []).filter(x => !x.nada).map(x => ({ titulo: x.credor || x.nome || "Dívida", fonte: x.fonte,
+      apoio: junta(Number.isFinite(x.valor) && reais(Math.round(x.valor * 100)), x.desde), filtros: [x.nome].filter(Boolean),
+      achado: { onde: junta(x.cidade && tituloEstudio(x.cidade), x.uf), quando: x.desde } }));
+    return [];
+  }
+  const nomesDosItens = { bens: ["Bem", "Bens"], processos: ["Processo", "Processos"], localizar: ["Contato", "Contatos"],
+    vinculos: ["Vínculo", "Vínculos"], dividas: ["Dívida", "Dívidas"] };
+  function nomeDosItens(chave, p, d) {
+    const [um, muitos] = nomesDosItens[chave] || [], b = p.inventario || {};
+    if (chave === "bens" && b.imoveis && !b.veiculos) return ["Imóvel", "Imóveis"];
+    if (chave === "bens" && b.veiculos && !b.imoveis) return ["Veículo", "Veículos"];
+    if (chave === "localizar" && d?.contatos?.length && d.contatos.every(c => c.tipo === "endereco")) return ["Endereço", "Endereços"];
+    if (chave === "vinculos") {
+      const { empresas, socios } = vinculosDe(d);
+      if (!socios.length) return ["Empresa", "Empresas"];
+      if (!empresas.length) return ["Sócio", "Sócios"];
+    }
+    return [um, muitos];
   }
 
   // Só desenhos locais e logos da pasta de órgãos. A cor do tom vai no estilo da própria peça.
@@ -105,12 +247,14 @@
     for (const lugar of el.querySelectorAll(".rpLogo")) {
       EstudioTela.logoOrgao(lugar, window.iconeEstudio("doc"));
     }
-    for (const pdf of el.querySelectorAll("[data-pdf]")) pdf.href = caminhoPdf(pdf.dataset.pdf);
-    for (const barra of el.querySelectorAll("[data-proporcao]")) barra.style.width = barra.dataset.proporcao + "%";
-    for (const lugar of el.querySelectorAll("[data-tom]")) {
+    for (const lugar of el.querySelectorAll("[data-categoria-icone]:empty")) {
+      const chave = lugar.dataset.categoriaIcone;
+      lugar.innerHTML = categoriasEstudio.icone(chave === "outras" ? "certidoes" : chave);
+    }
+    for (const lugar of el.querySelectorAll("[data-tom]:not(.odCatValor)")) {
       const cor = cores[lugar.dataset.tom] || "cz";
       lugar.style.color = "var(--rp-" + cor + ")";
-      if (lugar.matches(".rpSelo, .rpLimpo")) lugar.style.backgroundColor = `var(--rp-${cor}-fundo)`;
+      if (lugar.matches(".rpSelo")) lugar.style.backgroundColor = `var(--rp-${cor}-fundo)`;
     }
   }
 
@@ -146,61 +290,44 @@
   }
   EstudioTela.definir("resultado:pessoas", TrocaPessoas);
 
-  const achadosMolde = (lista, classe) => `<ul class="rpLista"><sc-for list="{{${lista}}}" as="a"><li data-chave="{{a.id}}" data-novo="{{a.novo}}" data-cascata>
-    <button type="button" class="rpAchado" data-fonte="{{a.chave}}" data-indice="{{a.i}}" data-tipo="${classe}">
-      <span class="rpLogo" data-logo="{{a.logo}}" data-manter></span>
-      <span class="rpTexto"><b>{{a.titulo}}</b><sc-if value="{{a.onde}}"><span class="apoio">{{a.onde}}</span></sc-if>
-        <sc-if value="{{a.quando}}"><span class="apoio">{{a.quando}}</span></sc-if></span>
-      <sc-if value="{{a.selo}}"><span class="rpSelo rpCarimbo" data-tom="{{a.tom}}">{{a.selo}}</span></sc-if>
-      <span class="rpSeta" data-icone="arrow" aria-hidden="true"></span>
-    </button></li></sc-for></ul>`;
+  const itensMolde = lista => `<ul class="rpLista"><sc-for list="{{${lista}}}" as="i"><li data-chave="{{i.id}}">
+    <button type="button" class="rpItem" data-indice="{{i.indice}}" disabled="{{i.parado}}">
+      <span class="rpTexto"><b>{{i.titulo}}</b><span class="apoio">{{i.apoio}}</span></span>
+      <sc-if value="{{i.selo}}"><span class="rpSelo" data-tom="alerta">{{i.selo}}</span></sc-if></button></li></sc-for></ul>`;
   class PessoaResultado extends EstudioTela.Resultado {
-    static molde = `<header class="rpCabecalho" data-cascata>${avatar("p", "maior")}
-        <div><h3>{{p.nome}}</h3><sc-if value="{{p.documento}}"><p class="apoio rpDoc">{{p.documento}}</p></sc-if>
-          <p class="rpVeredito">{{p.veredito}}</p>
-        </div></header>
-      <dl class="rpFaixas" data-cascata hidden="{{semFaixas}}">
-        <div data-tom="{{dividas.tom}}" hidden="{{dividas.oculta}}"><dt>Dívidas Encontradas</dt><dd><b data-centavos="{{dividas.centavos}}">{{dividas.valor}}</b><span>{{dividas.apoio}}</span></dd></div>
-        <div data-tom="{{inventario.tom}}" hidden="{{inventario.oculta}}"><dt>Bens Encontrados</dt><dd><b data-conta="{{inventario.conta}}">{{inventario.valor}}</b><span>{{inventario.apoio}}</span></dd></div>
-      </dl>
-      <div class="rpCobertura" data-cascata>
-        <div class="rpBarra" aria-hidden="true"><i data-proporcao="{{cobertura.respondidas}}"></i><i data-proporcao="{{cobertura.andamento}}"></i><i data-proporcao="{{cobertura.faltou}}"></i></div>
-        <p class="apoio">{{cobertura.texto}}</p>
-      </div>
-      <section class="rpAchados" aria-label="Pontos de Atenção">
-        <sc-if value="{{achados.length}}"><h4>Pontos de Atenção <span class="rpConta">{{conta}}</span></h4>
-          ${achadosMolde("achados", "atencao")}</sc-if>
-        <sc-if value="{{limpo}}"><p class="rpLimpo" data-tom="{{limpo.tom}}"><span data-icone="{{limpo.icone}}" aria-hidden="true"></span>{{limpo.texto}}</p></sc-if>
-      </section>
-      <section class="rpAchados" aria-label="Bens Encontrados" hidden="{{semBens}}">
-        <h4>Bens Encontrados <span class="rpConta">{{bens.length}}</span></h4>${achadosMolde("bens", "bem")}
-      </section>
-      <div class="rpProximo" data-manter></div>
-      <section class="rpFontes">
-        <button type="button" class="rpAbrirFontes" aria-expanded="{{abertas}}" aria-controls="{{idFontes}}" data-total="{{total}}">
-          <span class="rpPilha" aria-hidden="true"><sc-for list="{{pilha}}" as="l"><span class="rpLogo mini" data-logo="{{l}}" data-manter></span></sc-for></span>
-          <span class="rpAbrirTexto">{{ver}}</span><span class="rpSeta" data-icone="baixo" aria-hidden="true"></span>
-        </button>
-        <div class="rpGrupos" hidden="{{recolhidas}}"><sc-for list="{{grupos}}" as="g"><section data-chave="{{g.familia}}">
-          <h4 class="rpAssunto"><span data-icone="{{g.simbolo}}" aria-hidden="true"></span>{{g.titulo}}</h4>
-          <ul class="rpLista"><sc-for list="{{g.fontes}}" as="f"><li class="rpLinhaFonte" data-chave="{{f.chave}}" data-novo="{{f.nova}}">
+    // Lido só ao montar: a linha comum vem de estudio-familias.js, carregado depois deste arquivo.
+    static get molde() {
+      return this.pronto ||= `<header class="rpCabecalho">${avatar("p", "maior")}
+        <div><h3>{{p.nome}}</h3><sc-if value="{{p.documento}}"><p class="apoio rpDoc">{{p.documento}}</p></sc-if></div></header>
+      <div class="odCatLista rpCategorias"><sc-for list="{{categorias}}" as="c">${categoriasEstudio.linha({ chave: "{{c.chave}}", nome: "{{c.titulo}}",
+        aberta: "{{c.aberta}}", atributos: 'data-aberta="{{c.aberta}}" data-chave="{{c.chave}}" data-novo="{{c.nova}}" data-cascata',
+        desenho: '<span class="rpCatIcone" data-categoria-icone="{{c.chave}}" data-manter></span>',
+        resumo: `<span class="odCatValor" data-tom="{{c.tom}}" title="{{c.explica}}"><sc-if value="{{c.espera}}"><span class="es-barra rpEspera"></span></sc-if>{{c.valor}}</span>`,
+        corpo: `<div class="rpDentro">
+          <sc-if value="{{c.completo}}"><p class="rpCompleto">{{c.completo}}</p></sc-if>
+          <sc-if value="{{c.estados}}">${EstudioTela.mapaBens.molde.replace("{{estados}}", "{{c.estados}}")}</sc-if>
+          <sc-if value="{{c.principais.length}}">${itensMolde("c.principais")}</sc-if>
+          <sc-if value="{{c.mais}}"><p class="rpMaisItens">{{c.mais}}</p></sc-if>
+          <sc-if value="{{c.verTodos}}"><button type="button" class="rpTodos" data-lista="{{c.chave}}">{{c.verTodos}}<span data-icone="arrow" aria-hidden="true"></span></button></sc-if>
+          <div class="rpProximo" data-manter></div>
+          <ul class="rpLista rpFontes" aria-label="Fontes Consultadas"><sc-for list="{{c.fontes}}" as="f"><li class="rpLinhaFonte" data-chave="{{f.chave}}" data-novo="{{f.nova}}">
             <button type="button" class="rpFonte" data-fonte="{{f.chave}}">
               <span class="rpLogo" data-logo="{{f.logo}}" data-manter></span>
-              <span class="rpTexto"><b>{{f.nome}}</b><span class="apoio">{{f.orgao}}</span></span>
-              <span class="rpFonteMeta">${respostaMolde("f.r")}<sc-if value="{{f.abaixo}}"><span class="apoio">{{f.abaixo}}</span></sc-if></span>
-            </button>
-            <sc-if value="{{f.pdf}}"><a class="rpPdf" data-pdf="{{f.pdf}}" target="_blank" rel="noopener" aria-label="Abrir Comprovante de {{f.nome}} em PDF">
-              <span data-icone="doc" aria-hidden="true"></span></a></sc-if>
-          </li></sc-for></ul></section></sc-for></div>
-      </section>`;
+              <span class="rpTexto"><b>{{f.nome}}</b><sc-if value="{{f.abaixo}}"><span class="apoio">{{f.abaixo}}</span></sc-if></span>
+              ${respostaMolde("f.r")}
+            </button></li></sc-for></ul>
+          <sc-if value="{{c.verFontes}}"><button type="button" class="rpTodos" data-fontes-de="{{c.chave}}">{{c.verFontes}}<span data-icone="baixo" aria-hidden="true"></span></button></sc-if>
+        </div>` })}</sc-for></div>
+      <p class="rpPe" data-situacao="{{pe.situacao}}" role="status"><span data-icone="{{pe.icone}}" aria-hidden="true"></span>{{pe.texto}}</p>`;
+    }
     aoMontar(el) {
       el.classList.add("rpPessoa");
       this.el = el;
       this.decora();
     }
     decora() {
-      const fontes = this.el.querySelector(".rpGrupos");
-      if (fontes) fontes.id = this.dados.idFontes;
+      for (const botao of this.el.querySelectorAll(".odCatAbre"))
+        botao.closest(".odCat").querySelector(".odCatCorpo").id = botao.getAttribute("aria-controls");
       decorar(this.el);
     }
     recebe(dados) {
@@ -209,6 +336,27 @@
     }
   }
   EstudioTela.definir("resultado:pessoa", PessoaResultado);
+
+  // "Ver as 24 Empresas": a mesma lista com busca e filtros em toda categoria.
+  class ListaItens extends EstudioTela.Resultado {
+    static molde = `<div class="rpListaTopo"><input type="search" class="rpBusca" placeholder="Buscar na Lista" aria-label="Buscar na Lista">
+        <sc-if value="{{filtros.length}}"><div class="odPilulas" role="group" aria-label="Filtrar"><sc-for list="{{filtros}}" as="f"><button type="button"
+          class="odPilula" data-chave="{{f.nome}}" data-filtro="{{f.nome}}" aria-pressed="{{f.atual}}">{{f.nome}} <span class="num">{{f.n}}</span></button></sc-for></div></sc-if></div>
+      ${itensMolde("itens")}
+      <sc-if value="{{vazia}}"><p class="apoio rpNenhuma">Nenhum item com essa busca.</p></sc-if>
+      <sc-if value="{{resto}}"><button type="button" class="rpTodos" data-mais-itens>{{resto}}</button></sc-if>
+      <p class="rpPe" role="status">{{contagem}}</p>`;
+    aoMontar(el) {
+      el.classList.add("rp", "rpTodosItens");
+      this.el = el;
+      decorar(el);
+    }
+    recebe(dados) {
+      super.recebe(dados);
+      decorar(this.el);
+    }
+  }
+  EstudioTela.definir("resultado:itens", ListaItens);
 
   class FolhaFonte extends EstudioTela.Resultado {
     static molde = `<header class="rpFolhaTopo"><span class="rpLogo maior" data-logo="{{f.logo}}"></span>
@@ -299,7 +447,7 @@
       ativo = null;
       // Quem chamou pode já ter posto a mesma espera na gaveta.
       let espera = gaveta.el.querySelector(opcoes.manterCena ? ".corpo > *" : ".corpo > .esqueletoGaveta[aria-busy]");
-      const esperar = () => gaveta.esperar({ nome: "Resultado", voltar: opcoes.voltar });
+      const esperar = () => gaveta.esperar({ nome: "Resultado", categorias: true, voltar: opcoes.voltar });
       const cena = !!espera;
       espera ||= esperar();
       const naGaveta = () => minha === vez && gaveta.vigente(espera);
@@ -311,7 +459,7 @@
         if (dados?.lote?.id === id && dados.lote.final === false && opcoes.emAndamento) return opcoes.emAndamento();
         if (!valido(dados, id)) throw Error("Resultado inválido");
         const casoId = Number.isSafeInteger(opcoes.casoId) && opcoes.casoId > 0 ? opcoes.casoId : undefined;
-        const estado = { id, dados, voltar: opcoes.voltar, casoId, sugestoes: new Map(), desde: Date.now(), busca: "" };
+        const estado = { id, dados, voltar: opcoes.voltar, casoId, sugestoes: new Map(), detalhes: new Map(), abertas: new Map(), todas: new Set(), desde: Date.now(), busca: "" };
         const pessoa = pessoaDe(estado, opcoes.pessoa) ||
           (opcoes.fonte && dados.pessoas.find(p => fonteDe(p, opcoes.fonte))) || dados.pessoas[0];
         mostrar(estado, pessoa.chave, { lote: dados.pessoas.length >= 7 && !opcoes.fonte && !opcoes.pessoa });
@@ -333,7 +481,7 @@
       estado.verLote = !!lembrar.lote;
       estado.topo = estado.dados.pessoas.length > 1 ? montarTopo(estado) : null;
       if (estado.topo) raiz.append(estado.topo);
-      if (!estado.verLote) raiz.append(montarPessoa(estado, pessoa, lembrar.abertas));
+      if (!estado.verLote) raiz.append(montarPessoa(estado, pessoa));
       raiz.addEventListener("click", e => clique(estado, e));
       raiz.addEventListener("input", e => {
         if (!e.target.matches(".rpBusca")) return;
@@ -372,67 +520,86 @@
       return tela.el;
     }
 
-    function contagemCobertura(p, fontes, devolvido) {
-      const andamento = p.cobertura?.andamento ?? fontes.filter(f => f.estado === "Em Andamento").length;
-      const fora = p.cobertura?.fora ?? fontes.filter(f => f.estado === "Fora do Ar").length;
-      const semEmissao = p.cobertura?.sem_emissao ?? fontes.filter(f => f.estado === "Sem Emissão").length;
-      const total = fontes.length;
-      const respondidas = p.cobertura?.respondidas ?? total - andamento - fora - semEmissao;
-      const proporcao = n => total ? 100 * n / total : 0;
-      const texto = [];
-      texto.push(`${respondidas} de ${plural(total, "fonte respondeu", "fontes responderam")}`);
-      if (andamento) texto.push(andamento + " em andamento");
-      if (fora) texto.push(fora + " fora do ar");
-      if (semEmissao) texto.push(semEmissao + " sem emissão");
-      if (devolvido > 0) texto.push(formatarCentavos(devolvido) + " devolvidos no lote");
-      return { texto: texto.join(", "), respondidas: proporcao(respondidas), andamento: proporcao(andamento),
-        faltou: proporcao(fora + semEmissao), prontas: respondidas, completo: total > 0 && respondidas === total };
+    function valoresPe(estado, p) {
+      const fontes = p.assuntos.flatMap(a => a.fontes), n = estado => fontes.filter(f => f.estado === estado).length;
+      const andamento = n("Em Andamento"), fora = n("Fora do Ar"), emissao = n("Sem Emissão"), total = fontes.length;
+      const devolvido = estado.dados.lote.devolvido_centavos;
+      // O valor devolvido é da consulta inteira. Com várias pessoas, o texto diz isso.
+      const volta = devolvido > 0 ? reais(devolvido) + (estado.dados.pessoas.length > 1 ? " devolvidos na consulta" : " devolvidos") : "";
+      const partes = [];
+      if (fora === total) partes.push(total === 1 ? "A fonte não respondeu" : "Nenhuma fonte respondeu");
+      else if (fora) partes.push(plural(fora, "fonte sem resposta", "fontes sem resposta"));
+      if (andamento) partes.push(plural(andamento, "fonte em andamento", "fontes em andamento"));
+      if (emissao) partes.push(plural(emissao, "fonte sem emissão", "fontes sem emissão"));
+      const completo = !partes.length;
+      if (completo) partes.push(total === 1 ? "A fonte respondeu" : total > 9 ? numero(total) + " fontes responderam" : "Todas as fontes responderam");
+      if (volta) partes.push(volta);
+      return { texto: partes.join(", "), situacao: completo ? "ok" : fora || emissao ? "falta" : "andando", icone: completo ? "limpo" : fora || emissao ? "info" : "clock" };
     }
 
-    function valoresPessoa(estado, p, abertas, novas = new Set()) {
-      const fontes = p.assuntos.flatMap(a => a.fontes);
-      const total = fontes.length;
-      const grupos = porFamilia(p);
-      const cobertura = contagemCobertura(p, fontes, estado.dados.lote.devolvido_centavos);
-      const d = p.dividas || {}, b = p.inventario || {};
-      const faixa = (g, nenhuma) => g.respondeu ? nenhuma : g.buscou ? "Sem Resposta" : "Sem Busca";
-      const inventario = { valor: b.quantidade ? plural(b.quantidade, "Bem", "Bens") : faixa(b, "Nenhum"),
-        conta: b.quantidade || undefined, tom: b.quantidade ? "info" : "neutro", apoio: frases.format(b.locais || []),
-        oculta: !b.buscou && !b.quantidade };
-      // Uma fonte de dívida sem resposta deixa o valor aberto: o apoio diz quantas faltam.
-      const faltam = d.respondeu && d.sem_resposta ? plural(d.sem_resposta, "Fonte Sem Resposta", "Fontes Sem Resposta") : null;
-      const dividas = { valor: Number.isFinite(d.centavos) ? formatarCentavos(d.centavos)
-        : d.quantidade ? plural(d.quantidade, "Registro", "Registros") : faixa(d, faltam ? "Nenhuma Até Agora" : "Nenhuma"),
-        centavos: d.centavos ?? undefined, tom: d.quantidade ? "restricao" : "neutro",
-        apoio: frases.format([...(d.origens || []), ...(faltam ? [faltam] : [])]),
-        oculta: !d.buscou && !d.quantidade };
-      const limpo = !p.achados.length && { tom: cobertura.completo ? "limpo" : "neutro", icone: cobertura.completo ? "limpo" : "info",
-        texto: cobertura.completo ? total === 1 ? "Nada de atenção na fonte consultada" : "Nada de atenção nas " + plural(total, "fonte", "fontes")
-          : "Nada de atenção em " + cobertura.prontas + " de " + plural(total, "fonte", "fontes") };
-      const apresentar = (a, i) => ({ ...achado(a, i), id: a.resultado_id + ":" + a.chave + ":" + (a.ref || i),
-        novo: novas.has(a.chave) ? "sim" : undefined });
+    const FONTES_A_VISTA = 6;
+    const pesoFonte = f => f.estado === "Consta" ? 0 : f.estado === "Encontrado" ? 1 : semResposta.has(f.estado) ? 2 : 3;
+    const abertasDe = (estado, p, categorias = porCategoria(p)) => {
+      // Uma categoria só já vem aberta. Depois disso, vale a escolha de quem está vendo.
+      if (!estado.abertas.has(p.chave)) estado.abertas.set(p.chave, new Set(categorias.length === 1 ? [categorias[0][0]] : []));
+      return estado.abertas.get(p.chave);
+    };
+    function valoresPessoa(estado, p, novas = new Set()) {
+      const categorias = porCategoria(p), abertas = abertasDe(estado, p, categorias), d = estado.detalhes.get(p.chave)?.dados;
       return {
-        p: { ...identidade(p), veredito: p.veredito },
-        conta: numero(p.contagem?.achados ?? p.achados.length), achados: p.achados.map(apresentar), bens: (p.bens || []).map(apresentar),
-        semBens: !p.bens?.length, semFaixas: dividas.oculta && inventario.oculta, limpo, dividas, inventario, cobertura, abertas, recolhidas: !abertas, idFontes: estado.idFontes,
-        pilha: [...new Set(fontes.map(f => f.logo || null))].slice(0, 3), total, ver: textoFontes(total, abertas),
-        grupos: familiasEstudio.ordem.filter(k => grupos.has(k)).map(k => ({ familia: k, simbolo: familiasEstudio.simbolo(k),
-          titulo: familiasEstudio.titulo(k), fontes: grupos.get(k).map(f => ({ ...f, r: EstudioTela.estadoFonte(f.estado),
-            abaixo: f.estado === "Em Andamento" ? "Te avisamos quando chegar" : f.validade ? "Válida até " + f.validade
-              : f.fato && f.fato !== f.estado && f.fato !== "Não Encontrado" ? f.fato : f.data ? "Consultado em " + dia(f.data).slice(0, 5) : "",
-            pdf: caminhoPdf(f.comprovante_url) ? f.comprovante_url : undefined, nova: novas.has(f.chave) ? "sim" : undefined,
-          })) })),
+        p: identidade(p), pe: valoresPe(estado, p),
+        categorias: categorias.map(([chave, fontes]) => {
+          const espera = d === undefined && esperaDetalhe(chave, fontes);
+          const [valor, tom, explica] = espera ? ["", ""] : valorDaCategoria(chave, fontes, p, d);
+          const itens = itensDe(chave, p, d), [um, muitos] = nomeDosItens(chave, p, d);
+          const principais = ["bens", "vinculos", "localizar"].includes(chave) ? apresentar(p, itens.slice(0, 2)) : [];
+          const resto = principais.length ? itens.length - principais.length : 0;
+          const ver = principais.length ? resto > 0 : itens.length > 0;
+          const artigo = /^(Empresa|Dívida)/.test(um || "") ? "a" : "o";
+          const todas = estado.todas.has(p.chave + chave), ordenadas = [...fontes].sort((a, b) => pesoFonte(a) - pesoFonte(b));
+          const milhao = chave === "dividas" && p.dividas?.centavos >= 1e8;
+          return { chave, titulo: chave === "outras" ? "Outras Consultas" : categoriasEstudio.titulo(chave), aberta: abertas.has(chave), valor, tom, explica, espera,
+            nova: fontes.some(f => novas.has(f.chave)) ? "sim" : undefined, principais, completo: milhao ? "Total de " + reais(p.dividas.centavos) : "",
+            estados: chave === "bens" ? mapaDos(itens) : null, mais: resto > 0 ? "Mais " + plural(resto, um, muitos) : "",
+            verTodos: ver ? itens.length === 1 ? `Ver ${artigo} ${um}` : `Ver ${artigo}s ${plural(itens.length, um, muitos)}` : "",
+            verFontes: fontes.length > FONTES_A_VISTA && !todas ? "Ver as " + plural(fontes.length, "Fonte", "Fontes") : "",
+            fontes: (todas ? ordenadas : ordenadas.slice(0, FONTES_A_VISTA)).map(f => ({ ...f, r: EstudioTela.estadoFonte(f.estado),
+              abaixo: f.estado === "Em Andamento" ? "Te avisamos quando chegar" : f.validade ? "Válida até " + f.validade
+                : f.fato && f.fato !== f.estado && f.fato !== "Não Encontrado" ? f.fato : f.orgao,
+              nova: novas.has(f.chave) ? "sim" : undefined })) };
+        }),
       };
     }
+    // O item só abre quando a fonte dele está nesta consulta.
+    const apresentar = (p, itens, inicio = 0) => itens.map((x, i) => ({ ...x, indice: inicio + i, id: String(inicio + i), parado: !fonteDe(p, x.fonte) }));
+    function mapaDos(itens) {
+      const imoveis = itens.map(x => ({ uf: /\/([A-Z]{2})$/.exec(x.apoio || "")?.[1] })).filter(x => x.uf);
+      return imoveis.length ? EstudioTela.mapaBens.estados(imoveis) : null;
+    }
 
-    function montarPessoa(estado, pessoa, abertas = true) {
-      estado.idFontes = "rpFontes" + ++sequencia;
-      const tela = EstudioTela.montar("resultado:pessoa", valoresPessoa(estado, pessoa, abertas), EstudioTela.Resultado);
-      tela.el.querySelector(".rpProximo")?.append(vaga(estado, pessoa));
+    function montarPessoa(estado, pessoa) {
+      const tela = EstudioTela.montar("resultado:pessoa", valoresPessoa(estado, pessoa), EstudioTela.Resultado);
       estado.tela = tela;
       estado.vista = tela.el;
       estado.chave = pessoa.chave;
+      vaga(estado, pessoa);
+      if (!estado.detalhes.has(pessoa.chave)) detalhar(estado, pessoa);
       return tela.el;
+    }
+    const pintar = (estado, novas) => {
+      const pessoa = pessoaDe(estado, estado.chave);
+      estado.tela.recebe(valoresPessoa(estado, pessoa, novas));
+      vaga(estado, pessoa);
+    };
+    // O detalhe vem uma vez por pessoa. Sem ele (null), as linhas ficam com o que as fontes dizem.
+    async function detalhar(estado, pessoa) {
+      const pedido = {};
+      estado.detalhes.set(pessoa.chave, pedido);
+      const d = await api("/consultas/lote/" + estado.id + "/pessoa/" + pessoa.chave).catch(() => null);
+      if (estado.detalhes.get(pessoa.chave) !== pedido) return;
+      pedido.dados = d && typeof d === "object" ? d : null;
+      if (estado.vista && estado.chave === pessoa.chave) pintar(estado);
+      if (pedido.dados && proximoPasso && familias && temFicha(pessoa)) sugerir(estado, pessoa, pedido.dados);
     }
 
     function animar(raiz, troca = false) {
@@ -442,8 +609,6 @@
         linha.style.setProperty("--rp-atraso", 50 * i + "ms");
         linha.classList.add("rpCascata");
       }
-      for (const el of raiz.querySelectorAll("[data-centavos]")) contar(el, Number(el.dataset.centavos), formatarCentavos);
-      for (const el of raiz.querySelectorAll("[data-conta]")) contar(el, Number(el.dataset.conta), n => plural(n, "Bem", "Bens"));
     }
 
     function trocar(estado, chave) {
@@ -468,8 +633,18 @@
       if (!alvo || !estado.raiz.contains(alvo)) return;
       if (alvo.matches(".rpFicha, .rpOpcao")) trocar(estado, alvo.dataset.chave);
       else if (alvo.matches(".rpVerLote")) mostrar(estado, estado.chave, { lote: true, foco: ".rpBusca, .rpOpcao" });
-      else if (alvo.matches(".rpAbrirFontes")) alternarFontes(estado.vista);
-      else if (alvo.matches("[data-fonte]")) tocar(estado, pessoaDe(estado, estado.chave), alvo.dataset.fonte, alvo);
+      else if (alvo.matches(".odCatAbre")) alternar(estado, alvo.closest(".odCat"));
+      else if (alvo.matches("[data-lista]")) verTodos(estado, pessoaDe(estado, estado.chave), alvo.dataset.lista);
+      else if (alvo.matches("[data-fontes-de]")) {
+        estado.todas.add(estado.chave + alvo.dataset.fontesDe);
+        const lista = alvo.closest(".odCat").querySelector(".rpFontes");
+        pintar(estado);
+        lista.querySelectorAll(".rpFonte")[FONTES_A_VISTA]?.focus({ preventScroll: true });
+      } else if (alvo.matches(".rpItem")) {
+        const pessoa = pessoaDe(estado, estado.chave), { categoria } = alvo.closest(".odCat").dataset;
+        tocarItem(estado, pessoa, itensDe(categoria, pessoa, estado.detalhes.get(pessoa.chave)?.dados)[Number(alvo.dataset.indice)],
+          `.odCat[data-categoria="${categoria}"] .rpItem[data-indice="${alvo.dataset.indice}"]`);
+      } else if (alvo.matches("[data-fonte]")) tocar(estado, pessoaDe(estado, estado.chave), alvo.dataset.fonte, alvo);
     }
 
     function filtrar(estado, topo = estado.topo) {
@@ -486,12 +661,61 @@
       aviso.hidden = achou > 0;
     }
 
-    function alternarFontes(vista, abrirLista) {
-      const botao = vista.querySelector(".rpAbrirFontes");
-      const aberta = abrirLista ?? botao.getAttribute("aria-expanded") !== "true";
-      botao.setAttribute("aria-expanded", String(aberta));
-      vista.querySelector(".rpGrupos").hidden = !aberta;
-      botao.querySelector(".rpAbrirTexto").textContent = textoFontes(Number(botao.dataset.total), aberta);
+    function alternar(estado, secao) {
+      const abertas = abertasDe(estado, pessoaDe(estado, estado.chave)), { categoria } = secao.dataset;
+      const abrir = !abertas.has(categoria);
+      abertas[abrir ? "add" : "delete"](categoria);
+      categoriasEstudio.abrir(secao, abrir);
+      if (!abrir) return;
+      // A linha aberta perto do fim sobe o bastante para mostrar o que abriu.
+      const corpo = secao.querySelector(".odCatCorpo");
+      const mostrar = () => secao.scrollIntoView({ block: secao.offsetHeight > gaveta.el.querySelector(".corpo").clientHeight ? "start" : "nearest",
+        behavior: movimento.matches ? "auto" : "smooth" });
+      if (movimento.matches) mostrar();
+      else corpo.addEventListener("transitionend", e => { if (e.target === corpo && abertas.has(categoria)) mostrar(); }, { once: true });
+    }
+
+    const ITENS_POR_VEZ = 60;
+    function verTodos(estado, pessoa, chave, lembrar = {}) {
+      const d = estado.detalhes.get(pessoa.chave)?.dados;
+      const itens = itensDe(chave, pessoa, d).map((x, i) => ({ ...x, i, texto: normalizar([x.titulo, x.apoio, x.busca].join(" ")) }));
+      const [um, muitos] = nomeDosItens(chave, pessoa, d);
+      const contagem = new Map();
+      for (const f of itens.flatMap(x => x.filtros)) contagem.set(f, (contagem.get(f) || 0) + 1);
+      // Atenção primeiro, depois os maiores grupos. Filtro que vale para todos não separa nada.
+      const nomes = [...contagem].filter(([, n]) => n < itens.length)
+        .sort(([a, x], [b, y]) => /^(Com Restrição|Parte Ré|Em Comum)$/.test(b) - /^(Com Restrição|Parte Ré|Em Comum)$/.test(a) || y - x).slice(0, 7);
+      const vista = { busca: "", filtro: "Tudo", limite: ITENS_POR_VEZ, ...lembrar.vista };
+      const valores = () => {
+        const busca = normalizar(vista.busca);
+        const achou = itens.filter(x => (vista.filtro === "Tudo" || x.filtros.includes(vista.filtro)) && (!busca || x.texto.includes(busca)));
+        const visiveis = achou.slice(0, vista.limite), resto = achou.length - visiveis.length;
+        return { itens: visiveis.map(x => ({ ...x, id: String(x.i), indice: x.i, parado: !fonteDe(pessoa, x.fonte) })), vazia: !achou.length,
+          filtros: nomes.length ? [["Tudo", itens.length], ...nomes].map(([nome, n]) => ({ nome, n: numero(n), atual: nome === vista.filtro })) : [],
+          resto: resto ? "Mostrar Mais " + numero(Math.min(resto, ITENS_POR_VEZ)) : "",
+          contagem: achou.length === itens.length ? plural(itens.length, um, muitos) : numero(achou.length) + " de " + plural(itens.length, um, muitos) };
+      };
+      const tela = EstudioTela.montar("resultado:itens", valores(), EstudioTela.Resultado);
+      const mudar = novo => {
+        Object.assign(vista, novo);
+        tela.recebe(valores());
+      };
+      tela.el.querySelector(".rpBusca").value = vista.busca;
+      tela.el.addEventListener("input", e => mudar({ busca: e.target.value, limite: ITENS_POR_VEZ }));
+      tela.el.addEventListener("click", e => {
+        const alvo = e.target.closest("button");
+        if (alvo?.dataset.filtro) mudar({ filtro: alvo.dataset.filtro, limite: ITENS_POR_VEZ });
+        else if (alvo?.matches("[data-mais-itens]")) mudar({ limite: vista.limite + ITENS_POR_VEZ });
+        else if (alvo?.matches(".rpItem")) {
+          const rolagem = gaveta.el.querySelector(".corpo").scrollTop;
+          tocarItem(estado, pessoa, itens[Number(alvo.dataset.indice)], null, () => verTodos(estado, pessoa, chave, { vista, rolagem, foco: alvo.dataset.indice, volta }));
+        }
+      });
+      const volta = lembrar.volta || { rolagem: gaveta.el.querySelector(".corpo")?.scrollTop || 0, foco: `[data-lista="${chave}"]` };
+      gaveta.abrir({ titulo: plural(itens.length, um, muitos), apoio: categoriasEstudio.titulo(chave) + " de " + identidade(pessoa).curto, selo: icone("list"),
+        corpo: tela.el, pe: null, voltar: () => mostrar(estado, pessoa.chave, volta) });
+      if (lembrar.rolagem) gaveta.el.querySelector(".corpo").scrollTop = lembrar.rolagem;
+      if (lembrar.foco) tela.el.querySelector(`.rpItem[data-indice="${lembrar.foco}"]`)?.focus({ preventScroll: true });
     }
 
     function parar(estado) {
@@ -533,10 +757,14 @@
             f.estado === "Em Andamento" && !emCurso.has(f.chave.split(":")[0]))));
           if (!pendenciaNova) estado.revisao = revisao;
           if (JSON.stringify(atual) === JSON.stringify(estado.dados)) return;
+          // O detalhe novo chega junto: contar com o antigo poderia dizer "Nenhum" para o que acabou de chegar.
+          const detalhe = estado.vista ? await api("/consultas/lote/" + estado.id + "/pessoa/" + estado.chave).catch(() => null) : null;
+          if (!vivo() || estado.leitura !== leitura || pessoaDe(estado, estado.chave) !== antes) return;
           estado.dados = atual;
+          estado.detalhes.clear();
           if (estado.vista) {
-            const abertas = estado.vista.querySelector(".rpAbrirFontes")?.getAttribute("aria-expanded") === "true";
-            estado.tela.recebe(valoresPessoa(estado, depois, abertas, novas));
+            estado.detalhes.set(depois.chave, { dados: detalhe && typeof detalhe === "object" ? detalhe : null });
+            pintar(estado, novas);
           }
           if (estado.topo) {
             const foco = estado.topo.contains(document.activeElement) && document.activeElement;
@@ -569,24 +797,18 @@
 
     // Quem decide entre a tela da família e a folha da fonte é abrirFonte. Sem ele, a folha.
     // Uma fonte fora da lista (a Busca Nacional, que responde por tribunal) só tem a tela da família.
-    function tocar(estado, pessoa, chave, origem) {
+    function tocar(estado, pessoa, chave, origem, { achado, foco, voltar } = {}) {
       const fonte = fonteDe(pessoa, chave);
-      const itens = origem?.dataset.tipo === "bem" ? pessoa.bens : pessoa.achados;
-      const achado = itens?.[Number(origem?.dataset.indice)];
       if (!fonte && !abrirFonte) return;
-      const lembrar = {
-        rolagem: gaveta.el.querySelector(".corpo")?.scrollTop || 0,
-        abertas: estado.vista?.querySelector(".rpAbrirFontes")?.getAttribute("aria-expanded") === "true",
-        foco: origem?.matches(".rpAchado") ? `.rpAchado[data-tipo="${origem.dataset.tipo}"][data-indice="${origem.dataset.indice}"]`
-          : origem ? `.rpFonte[data-fonte="${CSS.escape(chave)}"]` : null,
-      };
-      const voltar = () => mostrar(estado, pessoa.chave, lembrar);
+      const lembrar = { rolagem: gaveta.el.querySelector(".corpo")?.scrollTop || 0, foco: foco || (origem ? `.rpFonte[data-fonte="${CSS.escape(chave)}"]` : null) };
+      voltar ||= () => mostrar(estado, pessoa.chave, lembrar);
       const info = { id: estado.id, pessoa: pessoa.chave, fonte: chave, unicaPessoa: estado.dados.pessoas.length === 1, voltar,
         pj: !!pessoa.pj, pessoaId: temFicha(pessoa) ? pessoa.pessoa_id : undefined, casoId: estado.casoId,
         folha: fonte ? (outro = voltar) => folha(fonte, pessoa, outro, achado) : null };
       if (abrirFonte) abrirFonte(info);
       else info.folha();
     }
+    const tocarItem = (estado, pessoa, item, foco, voltar) => item && tocar(estado, pessoa, item.fonte, null, { achado: item.achado, foco, voltar });
 
     function folha(fonte, pessoa, voltar, achado) {
       const campos = [
@@ -715,27 +937,33 @@
       return caixa;
     }
 
-    // Um próximo passo por pessoa, pedido uma vez por abertura do lote. A vaga acompanha a
-    // pessoa nas trocas, e o cartão que chega depois da troca espera a pessoa voltar.
+    // Um próximo passo por pessoa, pedido uma vez por abertura do lote. O cartão fica dentro da
+    // categoria de onde ele saiu e acompanha a pessoa nas trocas.
     function vaga(estado, pessoa) {
-      if (estado.sugestoes.has(pessoa.chave)) return estado.sugestoes.get(pessoa.chave);
-      const caixa = elemento("div", "rpProximoConteudo");
-      const ancora = elemento("span");
-      ancora.hidden = true;
-      caixa.append(ancora);
-      estado.sugestoes.set(pessoa.chave, caixa);
-      if (proximoPasso && familias && temFicha(pessoa)) sugerir(estado, pessoa, ancora);
+      let caixa = estado.sugestoes.get(pessoa.chave);
+      if (!caixa) {
+        caixa = elemento("div", "rpProximoConteudo");
+        const ancora = elemento("span");
+        ancora.hidden = true;
+        caixa.append(ancora);
+        estado.sugestoes.set(pessoa.chave, caixa);
+      }
+      const familia = caixa.querySelector(".proximoPasso")?.dataset.origem;
+      const categoria = ["matricula", "rural"].includes(familia) ? "bens" : familia;
+      const lugar = estado.vista.querySelector(`.odCat[data-categoria="${categoria}"] .rpProximo`) || estado.vista.querySelector(".rpProximo");
+      if (lugar && caixa.parentNode !== lugar) lugar.append(caixa);
       return caixa;
     }
 
-    async function sugerir(estado, pessoa, ancora) {
+    async function sugerir(estado, pessoa, detalhe) {
       const vivo = () => ativo === estado && gaveta.el.open && !gaveta.el.classList.contains("sai");
       const doc = v => String(v || "").replace(/\W/g, "").toUpperCase();
+      const caixa = estado.sugestoes.get(pessoa.chave);
+      if (!vivo() || !caixa || caixa.dataset.pedida) return;
+      caixa.dataset.pedida = "";
       try {
-        const detalhe = await api("/consultas/lote/" + estado.id + "/pessoa/" + pessoa.chave);
-        if (!vivo() || !detalhe || typeof detalhe !== "object") return;
         await proximoPasso({
-          resultados: resultadosDe(pessoa, detalhe, familias), motivo: detalhe.motivo, atual: vivo, acoes: ancora, limite: 1,
+          resultados: resultadosDe(pessoa, detalhe, familias), motivo: detalhe.motivo, atual: vivo, acoes: caixa.lastElementChild, limite: 1,
           async ficha(id = pessoa.pessoa_id) {
             if (id !== pessoa.pessoa_id) return;
             const ficha = await api("/ficha/" + id);
@@ -747,6 +975,7 @@
           sair() { /* O resultado continua no lote. O Voltar da próxima tela o reabre. */ },
           voltar: () => mostrar(estado, pessoa.chave),
         });
+        if (vivo() && estado.chave === pessoa.chave && estado.vista) vaga(estado, pessoa);
       } catch { /* Sem o recorte confirmado, a pessoa fica sem sugestão. */ }
     }
 

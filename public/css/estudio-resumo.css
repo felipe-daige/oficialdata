@@ -63,52 +63,6 @@
 #odstudio .rsmTopoAcoes { display: flex; align-items: center; gap: 8px; }
 #odstudio .rsmSoCelular { display: none; }
 
-/* Mais Ações: o mesmo menu da Ficha, com as cores do Resumo. */
-#odstudio .resumoMais { position: relative; flex: none; border: 0; }
-#odstudio .resumoMais summary {
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    padding: 0;
-    list-style: none;
-    cursor: pointer;
-    color: var(--r-tinta);
-    border: 1px solid var(--r-pforte);
-    border-radius: 8px;
-    background: transparent;
-}
-#odstudio .resumoMais summary::-webkit-details-marker { display: none; }
-#odstudio .resumoMais summary > svg { width: 20px; height: 20px; transform: none; stroke-width: 3; }
-#odstudio .resumoMais summary:is(:hover, :focus-visible),
-#odstudio .resumoMais[open] summary { color: var(--r-link); border-color: currentColor; background: var(--r-as); }
-#odstudio .resumoMais > div {
-    position: absolute;
-    top: calc(100% + 6px);
-    right: 0;
-    z-index: 6;
-    display: grid;
-    width: max-content;
-    padding: 6px;
-    border: 1px solid var(--r-pauta);
-    border-radius: 12px;
-    background: var(--r-folha);
-    box-shadow: 0 1px 2px #0e1a2b14, 0 8px 24px #0e1a2b1f;
-}
-#odstudio .resumoMais > div :is(button, a) {
-    justify-content: flex-start;
-    gap: 10px;
-    min-height: 44px;
-    padding: 0 12px;
-    border-radius: 8px;
-    color: var(--r-tinta);
-    font-size: 16px;
-    font-weight: 600;
-    white-space: nowrap;
-}
-#odstudio .resumoMais > div :is(button, a):is(:hover, :focus-visible) { background: var(--icone-fundo); }
-#odstudio .resumoMais > div svg { width: 18px; height: 18px; color: var(--r-tf); }
-
 /* A folha do caso. */
 #odstudio .rsm {
     container: resumo / inline-size;

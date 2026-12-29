@@ -352,7 +352,8 @@
     border: 1px solid color-mix(in srgb, var(--edge) 85%, var(--icone));
 }
 #odstudio .listaCasos .casoMais { min-width: var(--od-altura); }
-#odstudio .listaCasos .casoMais svg { width: 20px; height: 20px; stroke-width: 3; }
+#odstudio .listaCasos .casoMais svg { width: 20px; height: 20px; transform: rotate(90deg); transition: transform var(--mov-medio) var(--mov-curva); }
+#odstudio .listaCasos .casoMais[aria-expanded=true] svg { color: inherit; transform: rotate(-90deg); }
 #odstudio .listaCasos .casoMais:is(:focus-visible, [aria-expanded=true]) {
     color: var(--paper);
     background: var(--blue);

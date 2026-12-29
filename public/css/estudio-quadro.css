@@ -208,7 +208,6 @@
     display: flex;
     flex-direction: column;
     width: 260px;
-    min-height: 156px;
 }
 .qTopic button {
     font-weight: 600;
@@ -218,25 +217,25 @@
     padding: 0;
 }
 .qOpen {
-    flex: 1;
     flex-direction: column;
     align-items: stretch;
-    gap: 0;
-    border-radius: 14px 14px 0 0;
+    gap: 4px;
 }
 .qTitle {
     display: flex;
-    gap: 8px;
+    gap: 10px;
     align-items: center;
-    padding: 0 10px;
-    height: 46px;
-    font-size: 14.5px;
+    padding: 8px 12px;
+    font-size: 16px;
     font-weight: 700;
-    border-bottom: 1px solid var(--edge);
 }
-.qCount { margin-left: auto; color: var(--sub); }
-.qTitle > svg { width: 15px; height: 15px; color: var(--icone); }
-.qPreview { display: grid; flex: 1; align-content: center; padding: 8px 12px; gap: 6px; }
+.qTotal { color: var(--sub); }
+.qPart { border-top: 1px solid var(--edge); }
+.qPart:last-child .qOpen { border-radius: 0 0 14px 14px; }
+.qPart .qOpen { justify-content: center; min-height: 108px; padding: 10px 12px; }
+.qPartName { display: flex; min-height: 26px; align-items: center; gap: 6px; color: var(--sub); font-size: 14px; }
+.qPartName > svg { width: 15px; height: 15px; margin-left: auto; color: var(--icone); }
+.qPreview { display: grid; gap: 6px; }
 .qPreview strong {
     white-space: nowrap;
     overflow: hidden;
@@ -265,12 +264,10 @@
 .qChip.date { color: var(--sub); background: var(--bg); border: 1px solid var(--edge); }
 .qChip svg { width: 14px; height: 14px; }
 .qTopic .qMore {
-    min-height: 34px;
+    min-height: 44px;
     justify-content: flex-start;
     color: var(--blue);
     padding: 0 12px;
-    border-top: 1px solid var(--edge);
-    border-radius: 0 0 14px 14px;
 }
 .qHint {
     translate: -50% -50%;
@@ -496,20 +493,6 @@
 }
 .qOffer .qPrice { margin-top: auto; }
 .qOffers h3 + p { margin: -4px 0 10px; font-size: 14px; color: var(--sub); }
-.qArt {
-    width: 44px;
-    height: 44px;
-    margin-bottom: 4px;
-    stroke: #1d3f78;
-    fill: #edf3ff;
-    stroke-width: 1;
-}
-.qArt .qGold { fill: #f2a33a; }
-.qArt .qKeys { stroke: white; stroke-width: 1.5; }
-.dark .qArt { stroke: #b9cdf0; fill: #1c2a44; }
-.dark .qArt .qGold { fill: #f5b04e; }
-.dark .qArt .qKeys { stroke: #24344c; }
-.qDetails#sheet .qArt { height: 32px; width: 32px; margin: 0; }
 .qProgress { width: 100%; border-radius: 9px; background: var(--pale); overflow: hidden; }
 .qProgress i { display: block; width: 40%; height: 5px; border-radius: 9px; background: var(--blue); }
 @media (prefers-reduced-motion: no-preference) {
@@ -571,11 +554,7 @@
     }
     #world .qPerson.root { min-height: 98px; padding: 15px 16px; }
     #world .qPerson.root strong { font-size: 18px; -webkit-line-clamp: unset; }
-    .qTopic { min-height: 0; }
-    .qTitle { font-size: 16px; height: 46px; }
-    .qPreview { padding: 10px 12px; }
     .qPreview strong { white-space: normal; overflow-wrap: anywhere; font-size: 16px; }
-    .qTopic .qMore { min-height: 42px; }
     .qChip.date::before { content: "Visto em"; }
     .qChip.date svg { order: -1; }
     #world .qHint {
@@ -604,8 +583,8 @@
         padding: 14px;
         align-items: center;
     }
-    #world .qOffer .qArt { grid-area: 1 / 1 / 3 / 2; margin: 0; }
-    #world .qOffer > :not(.qArt) { grid-column: 2; justify-self: start; }
+    #world .qOffer .odCategoria { grid-area: 1 / 1 / 3 / 2; }
+    #world .qOffer > :not(.odCategoria) { grid-column: 2; justify-self: start; }
     #world .qOffer strong { font-size: 16px; }
     #world .qOffer small { white-space: normal; }
     #world .qOffer .qPrice { margin-top: 5px; min-height: 34px; }
@@ -650,7 +629,7 @@
     .board .qBar { gap: 5px; padding-inline: 7px; }
     .qDetails .qRow { gap: 6px; padding-inline: 8px; }
     .qRow .qPrice { padding-inline: 6px; }
-    .qDetails .qOffers .qArt { display: none; }
+    .qDetails .qOffers .odCategoria { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
     .board, .board * { animation: none !important; transition: none !important; scroll-behavior: auto; }
@@ -661,7 +640,6 @@
 .es-abertura:not([data-esqueleto]) #world { visibility: hidden; }
 .es-abertura #viewport { cursor: progress; }
 .es-abertura #world [data-id]:hover { border-color: var(--edge); outline: 0; }
-.es-abertura .qTopic .qMore { display: flex; align-items: center; }
 .es-abertura .qPerson.root .es-barra { background: #ffffff59; }
 .es-abertura .qPerson.root > span:last-child { justify-content: center; gap: 9px; }
 @media (max-width: 760px) { .es-abertura { --q-anel: 9px; } }
@@ -672,15 +650,15 @@
         #world .qTopic { animation: qChega .36s cubic-bezier(.2, 1.2, .4, 1) calc(140ms + var(--i) * 45ms) both; }
         #world path:not(.qLuz) { stroke-dasharray: 100; animation: qTraca .4s ease-out calc(80ms + var(--i) * 45ms) both; }
         .qLuz { animation: qLuz 2.4s ease-in-out calc(500ms + var(--i) * 130ms) infinite; }
-        .qTopic .qIcon { animation: qAcende 2.4s ease-in-out calc(500ms + var(--i) * 130ms) infinite; }
+        .qTopic .odCategoria { animation: qAcende 2.4s ease-in-out calc(500ms + var(--i) * 130ms) infinite; }
     }
 }
 @keyframes qChega { from { opacity: 0; scale: .9; } }
 @keyframes qTraca { from { stroke-dashoffset: 100; } }
 @keyframes qLuz { 45%, 100% { stroke-dashoffset: -101; } }
 @keyframes qAcende {
-    0%, 34%, 100% { background: var(--icone-bloco-fundo); color: var(--icone-bloco); scale: 1; }
-    48% { background: var(--q-blue); color: white; scale: 1.1; }
+    0%, 34%, 100% { scale: 1; }
+    48% { scale: 1.1; }
 }
 @keyframes qRadar {
     from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--blue) 45%, transparent); }

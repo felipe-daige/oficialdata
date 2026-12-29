@@ -585,7 +585,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
   }
 
   function ofertasQuadro(tipo, catalogo, historico) {
-    return ["processos", "dividas", "certidoes", "credito"].map(chave => {
+    return window.categoriasEstudio.ordem.filter(chave => familias[chave]).map(chave => {
       const def = familias[chave];
       const info = { def, tipo, catalogo, historico, manual: true, fixa: true };
       const fontes = itensDaFamilia(info).filter(f => f.disponivel);

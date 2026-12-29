@@ -1575,7 +1575,7 @@ body.dark :is(#drawer, #pfV4) {
     color: var(--t);
 }
 #pfV4 .pfTopic strong { font-size: 15px; font-weight: 550; }
-#pfV4 .pfTopic summary svg { width: 18px; height: 18px; color: var(--icone); flex: none; }
+#pfV4 .pfTopic summary > svg { width: 18px; height: 18px; color: var(--icone); flex: none; }
 #pfV4 .pfTopic b {
     margin-left: auto;
     min-width: 26px;
@@ -1585,7 +1585,7 @@ body.dark :is(#drawer, #pfV4) {
     font-weight: 550;
     font-variant-numeric: tabular-nums;
 }
-#pfV4 .pfTopic[open] summary svg:last-child { transform: rotate(90deg); }
+#pfV4 .pfTopic[open] summary > svg:last-child { transform: rotate(90deg); }
 #pfV4 .pfTopic[open] summary, #pfV4 .pfTopic :is(summary,.pfOffer):is(:hover,:focus-visible) {
     background: var(--soft);
 }

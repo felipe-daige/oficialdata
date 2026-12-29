@@ -67,7 +67,7 @@
     // A folha pode ser criada após a navegação para a tela. Só o puxador
     // captura o gesto, preservando a rolagem da lista de ações.
     document.addEventListener("pointerdown", evento => {
-        const titulo = evento.target.closest("dialog.odFolha[open] > h2, .odAcoes[open] header");
+        const titulo = evento.target.closest(".odAcoes[open] header");
         if (evento.target.closest("button") || !titulo || !evento.isPrimary || evento.button !== 0) return;
         const folha = titulo.parentElement;
         const inicio = evento.clientY;
@@ -82,10 +82,7 @@
             titulo.removeEventListener("pointerup", terminar);
             titulo.removeEventListener("lostpointercapture", terminar);
             folha.style.removeProperty("translate");
-            if (e.type === "pointerup" && e.clientY - inicio >= 48) {
-                if (folha.close) folha.close();
-                else folha.closest("details").open = false;
-            }
+            if (e.type === "pointerup" && e.clientY - inicio >= 48) folha.closest("details").open = false;
         }
         titulo.addEventListener("pointermove", mover);
         titulo.addEventListener("pointerup", terminar);
@@ -165,7 +162,7 @@
     };
 
     // Mais Ações: a mesma lista abre como caixa no computador e como folha no celular.
-    // Cada item tem titulo, apoio, icone e id (botão) ou href (link).
+    // Cada item tem titulo, apoio, icone e href (link), id ou acao (botão, lido por data-act). classe é opcional.
     const texto = document.createElement("i");
     const escapar = valor => { texto.textContent = valor; return texto.innerHTML.replace(/"/g, "&quot;"); };
     const miolo = ({ icone, titulo, apoio }) => `<span class="odAcaoIcone">${window.iconeEstudio(icone)}</span>
@@ -177,27 +174,26 @@
             <div class="odAcoesLista"><header><div><b>Ações</b><small>${escapar(nome)}</small></div>
                 <button type="button" class="odAcoesFechar" data-fechar aria-label="Fechar">${window.iconeEstudio("fechar")}</button></header>
                 ${itens.filter(Boolean).map(item => item.href
-                    ? `<a class="odAcao" href="${escapar(item.href)}">${miolo(item)}</a>`
-                    : `<button type="button" class="odAcao" id="${escapar(item.id)}">${miolo(item)}</button>`).join("")}
+                    ? `<a class="odAcao ${item.classe || ""}" href="${escapar(item.href)}">${miolo(item)}</a>`
+                    : `<button type="button" class="odAcao" ${item.id ? `id="${escapar(item.id)}"` : `data-act="${escapar(item.acao)}"`}>${miolo(item)}</button>`).join("")}
             </div></details>`,
-        // Fecha no X, fora, no Esc e depois da escolha.
-        ligar(lista, signal) {
-            const fechar = () => {
-                lista.open = false;
-                lista.querySelector("summary").focus();
-            };
-            lista.addEventListener("click", ({ target }) => {
-                if (target.closest("[data-fechar]")) fechar();
-                else if (target.closest(".odAcao")) lista.open = false;
-            });
-            document.addEventListener("click", ({ target }) => {
-                if (lista.open && !lista.contains(target)) lista.open = false;
-            }, { signal });
-            document.addEventListener("keydown", ({ key }) => {
-                if (key === "Escape" && lista.open) fechar();
-            }, { signal });
-        },
     };
+    // Um só ouvinte serve a todas as telas, inclusive às que redesenham o menu.
+    // Fecha no X, fora, no Esc e depois da escolha.
+    const fechar = lista => {
+        lista.open = false;
+        lista.querySelector("summary").focus();
+    };
+    document.addEventListener("click", ({ target }) => {
+        for (const lista of document.querySelectorAll(".odAcoes[open]")) {
+            if (target.closest("[data-fechar]") && lista.contains(target)) fechar(lista);
+            else if (target.closest(".odAcao") || !lista.contains(target)) lista.open = false;
+        }
+    });
+    document.addEventListener("keydown", ({ key }) => {
+        const lista = key === "Escape" && document.querySelector(".odAcoes[open]");
+        if (lista) fechar(lista);
+    });
 })();
 
 window.navegacaoEstudio ??= (onThemeChange) => {
