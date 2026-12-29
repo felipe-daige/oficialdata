@@ -95,7 +95,7 @@ async function testar(browser, width, tema) {
         ["Checagem de Empresa", "Essencial", "Completo", "Busca de Bens", "Compra de Imóvel", "Inquilino"]);
     const checagem = cards.first();
     if (!celular) assert.match(await checagem.innerText(), /Novo/);
-    assert.match(await checagem.innerText(), /Por Empresa\s+R\$ 2,90/);
+    assert.match(await checagem.innerText(), /Por Empresa\s+R\$\s2,90/);
     if (!celular) assert.match(await checagem.innerText(), /Até 5 Min/);
     assert.equal(await pedidos.count(), 7);
     assert.deepEqual((await pedidos.locator(".relEstado").allInnerTexts()).map(t => t.trim()),
@@ -153,11 +153,11 @@ async function testar(browser, width, tema) {
     const contadores = page.locator(".chkContador");
     assert.deepEqual((await contadores.allTextContents()).map(t => t.replace(/\s+/g, " ").trim()),
         ["Com Apontamentos 1", "Sem Apontamentos 1", "Incompleta, Valor Devolvido 1", "Checando Agora 0"]);
-    assert.match(await page.locator(".chkValores").innerText(), /R\$ 8,70[\s\S]*R\$ 0,74/);
+    assert.match(await page.locator(".chkValores").innerText(), /R\$\s8,70[\s\S]*R\$\s0,74/);
     assert.equal(await page.locator("[data-laudo]").innerText(), "Baixar os Laudos");
     const detalhe = page.locator(".chkDetalhe");
     assert.match(await detalhe.innerText(), /Atlas Comercio de Alimentos LTDA/);
-    assert.match(await detalhe.innerText(), /2 Inscrições, R\$ 48\.210,37/);
+    assert.match(await detalhe.innerText(), /2 Inscrições, R\$\s48\.210,37/);
     assert.match(await detalhe.innerText(), /Execução de Título Extrajudicial/);
     await print("resultado");
     const norte = page.locator(".chkItem").filter({ hasText: "Norte" });
