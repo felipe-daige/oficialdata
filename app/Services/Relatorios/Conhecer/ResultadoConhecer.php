@@ -54,7 +54,7 @@ class ResultadoConhecer
         'divida' => ['Pedir o Comprovante da Dívida', 'Pode já ter sido paga ou parcelada: peça o recibo ou o acordo.'],
         'processo' => ['Ver o Processo', 'Peça a certidão do processo e mostre a um advogado.'],
         'nome' => ['Comparar o Nome', 'Compare nascimento e país para saber se é a mesma pessoa.'],
-        'cargo' => ['Perguntar Sobre o Cargo Público', 'Confirme o cargo e o período com a pessoa.'],
+        'cargo' => ['Confirmar o Cargo Público', 'Pergunte se o cargo é da pessoa e em que período.'],
         'sancao' => ['Conferir a Sanção', 'Veja no órgão o alcance e a data final.'],
     ];
 
@@ -439,7 +439,7 @@ class ResultadoConhecer
             $tom === 'parar' => 'Sim, Há Sanção',
             isset($tarefas['sancao']) => 'Há Registro Para Conferir',
             isset($tarefas['nome']) => self::plural($tarefas['nome'], 'Nome Parecido', 'Nomes Parecidos'),
-            default => 'Cargo Público',
+            default => 'Possível Cargo Público',
         };
     }
 
@@ -491,7 +491,7 @@ class ResultadoConhecer
                     ! self::respondeu($x) => 'Sem Conclusão',
                     $cadastral => $this->respostaDoCadastro($pedido, $l),
                     $x['situacao'] === LeitorResultados::NEGATIVA => 'Nada Consta',
-                    $chave === 'pep_cgu' => 'Cargo Público',
+                    $chave === 'pep_cgu' => 'Possível Cargo Público',
                     $lista !== false => 'Nome Parecido',
                     isset($tons[$chave]) => 'Consta',
                     default => 'Respondeu',

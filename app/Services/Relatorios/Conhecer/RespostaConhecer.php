@@ -191,7 +191,7 @@ class RespostaConhecer
             $chave === 'tcu_contas_irregulares' => [11, 'Há registro de contas irregulares no TCU'],
             $chave === 'tcu_cnp' => [15, 'Há processo no TCU'],
             $grupo === 'sancao' => [10, "Há um registro em {$nome} que precisa ser conferido"],
-            $grupo === 'politico' => [18, 'Exerce ou exerceu cargo público'],
+            $grupo === 'politico' => [18, 'Consta na lista de cargos públicos, falta confirmar'],
             $grupo === 'divida' => [13, "Há dívida registrada em {$nome}"],
             $grupo === 'trabalhista' => [14, "Há registro trabalhista em {$nome}"],
             $grupo === 'processos', $grupo === 'judicial_federal', str_starts_with($grupo, 'tj_') => [15, "Há processo em {$nome}"],

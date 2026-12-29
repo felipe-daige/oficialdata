@@ -614,8 +614,10 @@ Código: `RelatorioNoHistorico`, `AgrupadorRelatorios`; testes `RelatorioAgrupad
 - **Portão:** `relatorios.conhecer.liberado_para` (`RELATORIOS_CONHECER_LIBERADO_PARA`), `ninguem` por
   padrão (nem admin), `admin` ou `todos`. Vale junto com o gate do R1.
 - **Preço:** R$ 39, mais R$ 15 com crédito, com o desconto do plano e o piso de custo do R1
-  (`PrecoConhecer`). Uma UF, sem adicional; o relatório incluso do plano não cobre. Crédito exige o
-  primeiro depósito e a fonte de score disponível: senão orçamento e pedido recusam, sem cobrar.
+  (`PrecoConhecer`). Uma UF, obrigatória: a escolhida ou, na empresa, a da sede; sem nenhuma, 422 sem
+  cobrar. Sem adicional; o relatório incluso do plano não cobre. Crédito exige o primeiro depósito e a fonte de score disponível: senão orçamento e pedido recusam, sem cobrar.
+- **Pôr no ar:** deploy sem relatório em andamento, reiniciar os workers logo depois e conferir os PIDs novos.
+  Abrir o portão exige a variável no `.env`, `config:cache` e novo restart dos workers. Não abrir antes dos PRs 2 e 3.
 - **Pedido aberto:** procurado por documento, tipo e modelo; o Conhecer e o Essencial não se confundem.
 - **O que consulta** (`Conhecer\ComposicaoConhecer`): a identificação do R1; PGFN, CADIN, CNDT, as sanções
   nacionais e internacionais (CEIS, CNEP, improbidade, TCU, trabalho escravo, OFAC, ONU, offshore; CEPIM
@@ -624,7 +626,8 @@ Código: `RelatorioNoHistorico`, `AgrupadorRelatorios`; testes `RelatorioAgrupad
 - **Base local** (`Conhecer\ListasConhecer`): PEP (só CPF), União Europeia e Reino Unido lidos direto das
   listas, com as fontes fechadas no catálogo. Sócios são procurados em PEP (máscara do CPF e nome), OFAC,
   ONU, UE e Reino Unido (só nome). Cada lista responde por si: a não carregada ou com falha e o sócio sem
-  nome pesquisável ou sem CPF para a PEP são devolvidos à parte e nunca saem como limpos.
+  nome pesquisável ou sem CPF para a PEP são devolvidos à parte e nunca saem como limpos. PEP é indício (nome e
+  6 dígitos do CPF): o resultado diz "falta confirmar", nunca que a pessoa exerce o cargo.
 - **Piso de custo e cobertura:** o custo estimado soma identificação (com a busca por nome no CPF) e os
   processos da UF escolhida e da sede. A cobertura promete só o que vai em lote: a base local fica fora.
 - **Execução** (`Conhecer\ExecutarRelatorioConhecer`): depois da identificação comum, um lote principal, um

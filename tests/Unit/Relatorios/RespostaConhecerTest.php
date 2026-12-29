@@ -82,7 +82,8 @@ it('cargo público pede conferência com texto neutro', function () {
     $r = rcAvaliar([rcItem('pep_cgu', 'politico', L::POSITIVA, true)]);
 
     expect($r['codigo'])->toBe('conferir')
-        ->and(mb_strtolower(rcTextos($r)))->toContain('cargo público')
+        ->and(rcTextos($r))->toContain('Consta na lista de cargos públicos, falta confirmar')
+        ->and(mb_strtolower(rcTextos($r)))->not->toContain('exerce')
         ->not->toContain('restrição')->not->toContain('irregular')->not->toContain('sanção');
 });
 

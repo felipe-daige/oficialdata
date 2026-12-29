@@ -273,11 +273,24 @@ it('achado de sócio leva o nome dele, a data e o país da lista', function () {
     [$nome, $cargo] = $r['achados'];
 
     expect(creCampos($nome))->toMatchArray(['Nome Pesquisado' => 'MARIA SOUZA', 'Nome na Lista' => 'SOUZA, Maria', 'Nascimento' => '07 Aug 1970', 'País' => 'Caracas, Venezuela'])
-        ->and($cargo)->toMatchArray(['titulo' => 'Cargo Público', 'tom' => 'neutro'])
+        ->and($cargo)->toMatchArray(['titulo' => 'Possível Cargo Público', 'tom' => 'neutro'])
         ->and(creCampos($cargo))->toMatchArray(['Função' => 'VEREADOR', 'Fim' => '31/12/2024'])
         ->and(json_encode($cargo, JSON_UNESCAPED_UNICODE))->not->toMatch('/restri|irregular/iu')
         ->and(creParte($r, 'integridade')['tom'])->toBe('conferir')
         ->and($r['resposta']['codigo'])->toBe('conferir');
+});
+
+it('PEP é indício: motivo, parte, achado, fonte e tarefa falam em confirmar', function () {
+    $r = creMontar('PF', comp: ['listas' => ['pep_cgu' => ['status' => 'Positiva', 'nada_consta' => false, 'versao' => '2026-11',
+        'registros' => [['nome' => 'FULANO DE TAL', 'funcao' => 'VEREADOR', 'orgao' => 'MUN. DE SANTOS']]]]
+        + array_fill_keys(['ue_sancoes', 'uk_sancoes'], ['status' => 'Negativa', 'nada_consta' => true])]);
+
+    expect($r['resposta']['motivos'][0]['texto'])->toBe('Consta na lista de cargos públicos, falta confirmar')
+        ->and(creParte($r, 'integridade'))->toMatchArray(['tom' => 'conferir', 'resposta' => 'Possível Cargo Público'])
+        ->and($r['achados'][0]['titulo'])->toBe('Possível Cargo Público')
+        ->and(creFonte($r, 'pep_cgu')['rotulo'])->toBe('Possível Cargo Público')
+        ->and($r['tarefas'][0])->toMatchArray(['titulo' => 'Confirmar o Cargo Público',
+            'texto' => 'Consta na lista de cargos públicos, falta confirmar. Pergunte se o cargo é da pessoa e em que período.']);
 });
 
 it('sócio que não foi procurado segura a resposta', function (array $listas) {

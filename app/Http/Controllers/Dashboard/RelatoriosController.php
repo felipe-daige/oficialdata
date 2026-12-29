@@ -517,11 +517,11 @@ class RelatoriosController extends Controller
         if ($ufs === [] && $identificacao['uf'] && ($tipoRelatorio !== 'bens' || ! array_key_exists('ufs', $validated))) {
             $ufs = [strtoupper((string) $identificacao['uf'])];
         }
-        if ($conhecer !== null) {
-            $ufs = array_slice($ufs, 0, 1);
-        }
 
         try {
+            if ($conhecer !== null) {
+                $ufs = $this->pedidos->ufDoConhecer($ufs, $identificacao['uf']);
+            }
             // R4 com fiador: mesma normalização e cotação do pedido, antes de mostrar o preço.
             $fiador = $tipoRelatorio === 'inquilino' ? app(\App\Services\Relatorios\FiadorLocacao::class)->normalizar((array) ($validated['fiador'] ?? []), $documento, $this->ator()) : null;
             $emolumentoFiador = $fiador !== null ? app(\App\Services\Relatorios\FiadorLocacao::class)->emolumento($fiador) : 0.0;
@@ -531,14 +531,16 @@ class RelatoriosController extends Controller
                 $this->pedidos->validarDepositoConhecer($this->owner(), $tipo);
             }
         } catch (\RuntimeException $e) {
-            return response()->json(['success' => false, 'error' => $e->getMessage()], 422);
+            $mensagem = $conhecer === null || $this->mensagemDoConhecer($e) ? $e->getMessage() : 'Não foi possível calcular o preço agora. Tente de novo.';
+
+            return response()->json(['success' => false, 'error' => $mensagem], 422);
         }
 
         return response()->json([
             'success' => true,
             'documento' => Documento::formatar($documento),
             'tipo_pessoa' => $tipo,
-            'campos_tjms' => app(\App\Services\Relatorios\DadosCertidoesTjms::class)->campos($tipoRelatorio, $tipo, $ufs),
+            'campos_tjms' => $conhecer !== null ? [] : app(\App\Services\Relatorios\DadosCertidoesTjms::class)->campos($tipoRelatorio, $tipo, $ufs),
             'identificacao' => $identificacao,
             'ufs' => $ufs,
             'tipo' => $conhecer !== null ? 'conhecer' : $tipoRelatorio,
@@ -648,13 +650,7 @@ class RelatoriosController extends Controller
                 'conhecer' => $conhecer,
             ]);
         } catch (\RuntimeException $e) {
-            // No Conhecer só passa o que nós escrevemos: erro de banco ou de dentro não vai para a tela.
-            $propria = $conhecer !== null
-                ? in_array($e->getMessage(), [ExigeDeposito::MOTIVO, RelatorioPedidoService::CREDITO_INDISPONIVEL], true)
-                : in_array($tipoRelatorio, ['bens', 'inquilino', 'completo'], true);
-            if ($conhecer !== null && ! $propria && $e->getMessage() !== 'saldo_insuficiente') {
-                Log::error('relatorio: pedido Conhecer falhou', ['user_id' => $this->owner()->id, 'erro' => $e->getMessage()]);
-            }
+            $propria = $conhecer !== null ? $this->mensagemDoConhecer($e) : in_array($tipoRelatorio, ['bens', 'inquilino', 'completo'], true);
             $mensagem = $e->getMessage() === 'saldo_insuficiente'
                 ? 'Saldo insuficiente para este relatório. Recarregue o saldo e tente de novo.'
                 : ($propria ? $e->getMessage() : 'Não foi possível cobrar o relatório agora. Nada foi debitado; tente de novo.');
@@ -663,6 +659,17 @@ class RelatoriosController extends Controller
         }
 
         return response()->json(['success' => true, 'pedido' => $this->pedidos->paraTela($pedido)]);
+    }
+
+    /** No Conhecer só vai para a tela o que nós escrevemos; erro de banco ou de dentro fica no log. */
+    private function mensagemDoConhecer(\RuntimeException $e): bool
+    {
+        $propria = in_array($e->getMessage(), [ExigeDeposito::MOTIVO, RelatorioPedidoService::CREDITO_INDISPONIVEL, RelatorioPedidoService::FALTA_UF], true);
+        if (! $propria && $e->getMessage() !== 'saldo_insuficiente') {
+            Log::error('relatorio: Conhecer falhou no orçamento ou no pedido', ['user_id' => $this->owner()->id, 'erro' => $e->getMessage()]);
+        }
+
+        return $propria;
     }
 
     /** @return array<string, mixed> campos do modelo Conhecer */

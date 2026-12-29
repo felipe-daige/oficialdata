@@ -314,3 +314,65 @@ it('rótulo por tipo de pessoa e listagem com o modelo e a relação', function 
     $this->actingAs($user)->get('/app/relatorios/historico?estudio=1')->assertOk()
         ->assertSee('Conhecer Empresa')->assertSee('Conhecer Pessoa');
 });
+
+/** Receita que devolve o endereço dado, e nada mais. */
+function conhecerSede(array $endereco): void
+{
+    $ficha = Mockery::mock(FichaCadastralPublica::class);
+    $ficha->shouldReceive('consultar')->andReturn(['status' => 'sucesso', 'dados' => ['razao_social' => 'ALFA LTDA', 'situacao_cadastral' => 'ATIVA', 'endereco' => $endereco]]);
+    app()->instance(FichaCadastralPublica::class, $ficha);
+}
+
+it('CPF em MS não pede dado de certidão do TJMS, que o Conhecer não consulta', function () {
+    conhecerComposicao(['cadastro', 'certidao_tjms', 'certidao_tjms_criminal']);
+    $user = conhecerUser();
+    $corpo = conhecerCorpo(['documento' => CONHECER_CPF, 'ufs' => ['MS']]);
+
+    $this->actingAs($user)->postJson('/app/relatorios/orcamento', $corpo)->assertOk()->assertJsonPath('campos_tjms', []);
+    $this->actingAs($user)->postJson('/app/relatorios', $corpo)->assertOk();
+    // O Essencial continua pedindo.
+    expect($this->actingAs($user)->postJson('/app/relatorios/orcamento', ['tipo' => 'essencial'] + $corpo)->assertOk()->json('campos_tjms'))->toContain('nome', 'nome_mae');
+});
+
+it('sem estado conhecido recusa no orçamento, no pedido e no serviço, sem cobrar', function (string $documento, array $ufs, array $endereco) {
+    conhecerSede($endereco);
+    $user = conhecerUser();
+    $mensagem = 'Escolha o estado para buscar os processos.';
+
+    foreach (['/app/relatorios/orcamento', '/app/relatorios'] as $url) {
+        $this->actingAs($user)->postJson($url, conhecerCorpo(['documento' => $documento, 'ufs' => $ufs]))->assertStatus(422)->assertJsonPath('error', $mensagem);
+    }
+    expect(fn () => app(RelatorioPedidoService::class)->abrir($user, $user, conhecerDados(['documento' => $documento,
+        'tipo_pessoa' => strlen($documento) === 11 ? 'PF' : 'PJ', 'ufs' => $ufs, 'uf_base' => $endereco['uf'] ?? null])))->toThrow(RuntimeException::class, $mensagem);
+    expect(RelatorioPedido::count())->toBe(0)->and(conhecerSaldo($user))->toBe(200.0);
+    Queue::assertNothingPushed();
+})->with([
+    'pessoa' => [CONHECER_CPF, [], ['uf' => 'SP']],
+    'pessoa com sigla que não existe' => [CONHECER_CPF, ['ZZ'], []],
+    'empresa sem endereço' => [CONHECER_CNPJ, [], []],
+    'empresa no exterior' => [CONHECER_CNPJ, [], ['uf' => 'EX']],
+]);
+
+it('empresa sem estado escolhido usa o da sede', function () {
+    conhecerSede(['uf' => 'MG']);
+    $user = conhecerUser();
+
+    $this->actingAs($user)->postJson('/app/relatorios/orcamento', conhecerCorpo(['ufs' => []]))->assertOk()->assertJsonPath('ufs', ['MG']);
+    $this->actingAs($user)->postJson('/app/relatorios', conhecerCorpo(['ufs' => []]))->assertOk();
+    $doServico = app(RelatorioPedidoService::class)->abrir($user, $user, conhecerDados(['documento' => '11222333000181', 'ufs' => [], 'uf_base' => 'MG']));
+
+    expect(RelatorioPedido::orderBy('id')->first()->ufs)->toBe(['MG'])->and($doServico->ufs)->toBe(['MG']);
+});
+
+it('erro interno no orçamento vira mensagem genérica e vai para o log', function () {
+    $user = conhecerUser();
+    $preco = Mockery::mock(PrecoConhecer::class);
+    $preco->shouldReceive('precificar')->andThrow(new RuntimeException('SQLSTATE[40001] detalhe interno'));
+    app()->instance(PrecoConhecer::class, $preco);
+    Log::spy();
+
+    $this->actingAs($user)->postJson('/app/relatorios/orcamento', conhecerCorpo())
+        ->assertStatus(422)->assertJsonPath('error', 'Não foi possível calcular o preço agora. Tente de novo.');
+
+    Log::shouldHaveReceived('error')->once();
+});

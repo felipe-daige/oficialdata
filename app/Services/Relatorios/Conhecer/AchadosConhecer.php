@@ -170,7 +170,7 @@ class AchadosConhecer
         $fonte = NomeFonte::de(self::LISTAS[$lista]);
 
         if ($lista === 'pep') {
-            return $this->achado($chave, 'nome', 'Cargo Público', implode(', ', array_filter([$pesquisado, $texto('funcao'), $texto('orgao')])), 'neutro', [
+            return $this->achado($chave, 'nome', 'Possível Cargo Público', implode(', ', array_filter([$pesquisado, $texto('funcao'), $texto('orgao')])), 'neutro', [
                 'Nome Pesquisado' => $pesquisado, 'Nome na Lista' => $texto('nome'), 'Função' => $texto('funcao'), 'Órgão' => $texto('orgao'),
                 'Início' => $texto('inicio'), 'Fim' => $texto('fim'), 'Fim da Carência' => $texto('fim_carencia'), 'Versão da Lista' => $versao,
             ], [$motivo], 'cargo');

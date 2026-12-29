@@ -29,6 +29,8 @@ class RelatorioPedidoService
 
     public const TIPO_ESTORNO = 'relatorio_refund';
 
+    public const FALTA_UF = 'Escolha o estado para buscar os processos.';
+
     public const CREDITO_INDISPONIVEL = 'Crédito indisponível agora. Peça o relatório sem crédito ou tente mais tarde.';
 
     public function __construct(
@@ -88,6 +90,18 @@ class RelatorioPedidoService
         if (\App\Support\Consultas\ExigeDeposito::algumaBloqueada((array) config('relatorios.conhecer.credito.'.$tipoPessoa, []), (int) $owner->id)) {
             throw new \RuntimeException(\App\Support\Consultas\ExigeDeposito::MOTIVO);
         }
+    }
+
+    /**
+     * O estado em que o Conhecer busca os processos: o escolhido ou o da sede da empresa. Sem nenhum, recusa.
+     *
+     * @return array{0: string}
+     */
+    public function ufDoConhecer(array $ufs, ?string $sede): array
+    {
+        $ufs = $this->composicao->normalizarUfs($ufs) ?: $this->composicao->normalizarUfs(array_filter([$sede]));
+
+        return $ufs !== [] ? [$ufs[0]] : throw new \RuntimeException(self::FALTA_UF);
     }
 
     public function validarCompleto(User $owner, string $tipoPessoa): void
@@ -306,7 +320,7 @@ class RelatorioPedidoService
             }
             $conhecer = ['relacao' => (string) $conhecer['relacao'], 'credito' => (bool) ($conhecer['credito'] ?? false)];
             // Uma UF só (o preço não tem adicional) e sem os extras do R1.
-            $dados['ufs'] = array_slice($this->composicao->normalizarUfs((array) ($dados['ufs'] ?? [])), 0, 1);
+            $dados['ufs'] = $this->ufDoConhecer((array) ($dados['ufs'] ?? []), $dados['tipo_pessoa'] === 'PJ' ? ($dados['uf_base'] ?? null) : null);
             unset($dados['empresas_extras'], $dados['aprofundar_empresas'], $dados['socio_anexo']);
         }
         if ($tipo === 'completo' && mb_strlen(trim((string) ($dados['finalidade'] ?? ''))) < (int) config('advocacia.sensivel.finalidade_min', 10)) {
@@ -323,7 +337,7 @@ class RelatorioPedidoService
         }
 
         $dadosTjms = app(DadosCertidoesTjms::class);
-        $dados['dados_tjms'] = $dadosTjms->validar((array) ($dados['dados_tjms'] ?? []), $dadosTjms->campos($tipo, (string) $dados['tipo_pessoa'], $ufs));
+        $dados['dados_tjms'] = $dadosTjms->validar((array) ($dados['dados_tjms'] ?? []), $conhecer !== null ? [] : $dadosTjms->campos($tipo, (string) $dados['tipo_pessoa'], $ufs));
 
         // R4 com fiador: entrada, portão e cotação do cartório recusam ANTES de cobrar.
         $fiador = $tipo === 'inquilino' ? app(FiadorLocacao::class)->normalizar((array) ($dados['fiador'] ?? []), $documento, $ator) : null;
