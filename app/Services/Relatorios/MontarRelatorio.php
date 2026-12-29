@@ -41,6 +41,14 @@ class MontarRelatorio
     {
         $inicioMedicao = MedicaoRelatorio::iniciar();
         $dados = $this->dados($pedido);
+        if ($pedido->conhecer()) {
+            // O veredito do Conhecer é o da regra dele, no PDF e no que fica gravado.
+            $resposta = app(Conhecer\ResultadoConhecer::class)->resposta($pedido);
+            $dados['semaforo'] = ['cor' => $resposta['semaforo'], 'rotulo' => $resposta['rotulo'],
+                'hex' => Semaforo::hex($resposta['semaforo']), 'gatilhos' => array_map(fn (array $m) => $m
+                    + ['cor' => $m['tom'] === 'restricao' ? RelatorioPedido::SEMAFORO_VERMELHO : RelatorioPedido::SEMAFORO_AMARELO], $resposta['motivos'])];
+            $dados['achados'] = array_column($resposta['motivos'], 'texto') ?: [$resposta['rotulo']];
+        }
         $dados['coberturaEntrega'] = app(CoberturaRelatorio::class)->avaliar($pedido);
         $pdf = $this->renderComAnexos($dados);
 
@@ -51,7 +59,7 @@ class MontarRelatorio
         $pedido->update([
             'status' => RelatorioPedido::STATUS_PRONTO,
             'semaforo' => $dados['semaforo']['cor'],
-            'achados' => $dados['achados'],
+            'achados' => isset($resposta) ? ['resposta' => $resposta['codigo'], 'rotulo' => $resposta['rotulo'], 'motivos' => $resposta['motivos']] : $dados['achados'],
             'leitura_ia' => $dados['leitura']['texto'],
             'arquivo_path' => $path,
             'hash_doc' => $dados['hash'],
@@ -200,7 +208,12 @@ class MontarRelatorio
                 }
             }
         }
-        $dados['leitura'] = ! $incluirEmpresas ? ['texto' => '', 'origem' => 'regra'] : $this->leitura->escrever($this->fatosParaLeitura($dados));
+        $dados['leitura'] = match (true) {
+            ! $incluirEmpresas => ['texto' => '', 'origem' => 'regra'],
+            // O Conhecer responde por regra: não há leitura por IA para pedir nem para medir.
+            $pedido->conhecer() => ['texto' => '', 'origem' => 'regra', 'medicao' => ['solicitada' => false, 'custo_reais' => 0.0]],
+            default => $this->leitura->escrever($this->fatosParaLeitura($dados)),
+        };
 
         return $dados;
     }

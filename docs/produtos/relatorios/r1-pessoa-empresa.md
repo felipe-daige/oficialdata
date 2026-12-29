@@ -627,5 +627,18 @@ Código: `RelatorioNoHistorico`, `AgrupadorRelatorios`; testes `RelatorioAgrupad
   nome pesquisável ou sem CPF para a PEP são devolvidos à parte e nunca saem como limpos.
 - **Piso de custo e cobertura:** o custo estimado soma identificação (com a busca por nome no CPF) e os
   processos da UF escolhida e da sede. A cobertura promete só o que vai em lote: a base local fica fora.
-- **Falta:** a execução própria. Com o portão fechado nenhum pedido nasce.
+- **Execução** (`Conhecer\ExecutarRelatorioConhecer`): depois da identificação comum, um lote principal, um
+  de processos (sem depender de certidão) e, na montagem, a base local, a cadeia de sócios e os sócios nas
+  listas. Cada busca é gravada uma vez em `composicao` (`listas`, `listas_versoes`, `cadeia`,
+  `listas_socios`); a que falha fica gravada como falha, nunca como limpa. CPF que a Receita não confirma
+  segue, sem `aguardando_dados`.
+- **Dados do resultado** (`Conhecer\ResultadoConhecer::montar`), os mesmos para a tela e o PDF: `pergunta`,
+  `alvo`, `resposta`, `partes` (sempre 6), `tarefas` (até 5), `achados`, `fontes` (pendências primeiro),
+  `cadeia` (empresa) ou `empresas` (pessoa), `linha_do_tempo`, `credito`, `decisao`, `totais`. O tom da parte
+  sai dos motivos de `RespostaConhecer`. Semáforo e `achados` gravados no pedido também; não há leitura por IA.
+- **Processos:** o lado vem do que o tribunal escreveu (`LaudoPessoa::papel`); sem lado legível não conta como
+  contra. Falência ou recuperação judicial: pela classe, com o alvo cobrado ou sem lado legível.
+- **Crédito pedido e score sem resposta:** `CoberturaRelatorio::compensar` devolve o que foi pago por ele,
+  depois do desconto do plano, menos o que a cobertura já devolveu pelo bloco, em `estornos_parciais.credito`.
+- **Falta:** o PDF próprio (hoje sai no molde do R1) e as telas. Com o portão fechado nenhum pedido nasce.
 
