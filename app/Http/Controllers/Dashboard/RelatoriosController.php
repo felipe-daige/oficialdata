@@ -21,6 +21,7 @@ use App\Services\Relatorios\TrilhaRelatorio;
 use App\Support\AccountContext;
 use App\Support\BuscaAlvos;
 use App\Support\Consultas\AcordoComercial;
+use App\Support\Consultas\ExigeDeposito;
 use App\Support\Cpf;
 use App\Support\Documento;
 use App\Support\Kyc\ChecagemDoLote;
@@ -31,6 +32,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
@@ -525,6 +527,9 @@ class RelatoriosController extends Controller
             $emolumentoFiador = $fiador !== null ? app(\App\Services\Relatorios\FiadorLocacao::class)->emolumento($fiador) : 0.0;
             $preco = $this->pedidos->precificar($this->owner(), $tipo, $ufs, $identificacao['uf'], $tipoRelatorio, (int) ($validated['empresas_extras'] ?? 0), (int) ($validated['aprofundar_empresas'] ?? 0),
                 fiador: $fiador, emolumentoFiador: $emolumentoFiador, conhecer: $conhecer);
+            if ($conhecer['credito'] ?? false) {
+                $this->pedidos->validarDepositoConhecer($this->owner(), $tipo);
+            }
         } catch (\RuntimeException $e) {
             return response()->json(['success' => false, 'error' => $e->getMessage()], 422);
         }
@@ -643,9 +648,16 @@ class RelatoriosController extends Controller
                 'conhecer' => $conhecer,
             ]);
         } catch (\RuntimeException $e) {
+            // No Conhecer só passa o que nós escrevemos: erro de banco ou de dentro não vai para a tela.
+            $propria = $conhecer !== null
+                ? in_array($e->getMessage(), [ExigeDeposito::MOTIVO, RelatorioPedidoService::CREDITO_INDISPONIVEL], true)
+                : in_array($tipoRelatorio, ['bens', 'inquilino', 'completo'], true);
+            if ($conhecer !== null && ! $propria && $e->getMessage() !== 'saldo_insuficiente') {
+                Log::error('relatorio: pedido Conhecer falhou', ['user_id' => $this->owner()->id, 'erro' => $e->getMessage()]);
+            }
             $mensagem = $e->getMessage() === 'saldo_insuficiente'
                 ? 'Saldo insuficiente para este relatório. Recarregue o saldo e tente de novo.'
-                : ($conhecer !== null || in_array($tipoRelatorio, ['bens', 'inquilino', 'completo'], true) ? $e->getMessage() : 'Não foi possível cobrar o relatório agora. Nada foi debitado; tente de novo.');
+                : ($propria ? $e->getMessage() : 'Não foi possível cobrar o relatório agora. Nada foi debitado; tente de novo.');
 
             return response()->json(['success' => false, 'error' => $mensagem, 'recarregar_url' => $e->getMessage() === 'saldo_insuficiente' ? '/app/saldo' : null], 422);
         }

@@ -5,13 +5,15 @@ use App\Models\RelatorioPedido;
 use App\Models\SaldoTransacao;
 use App\Models\SubscriptionPlan;
 use App\Models\User;
+use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Services\Entitlements\EntitlementService;
 use App\Services\Investigacao\FichaCadastralPublica;
+use App\Services\Relatorios\ComposicaoEssencial;
 use App\Services\Relatorios\PrecoConhecer;
 use App\Services\Relatorios\RelatorioPedidoService;
 use App\Services\SaldoService;
 use App\Support\Consultas\ExigeDeposito;
-use App\Support\Planos\EscadaPlanos;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 
 uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
@@ -49,10 +51,33 @@ function conhecerSaldo(User $user): float
     return round(app(SaldoService::class)->getBalance($user->fresh()), 2);
 }
 
+function conhecerComposicao(array $disponiveis): void
+{
+    $catalogo = Mockery::mock(CatalogoFontesAvulsas::class)->makePartial();
+    $catalogo->shouldReceive('aceitaTipo')->andReturnTrue();
+    $catalogo->shouldReceive('fonteDe')->andReturnNull();
+    app()->instance(ComposicaoEssencial::class, (new ComposicaoEssencial($catalogo))->comDisponiveis($disponiveis));
+}
+
+/** Recusa no orçamento e no pedido, sem cobrar e sem criar linha. */
+function conhecerRecusaCredito(string $documento, string $mensagem): void
+{
+    $user = conhecerUser();
+    $corpo = conhecerCorpo(['documento' => $documento, 'credito' => true]);
+
+    foreach (['/app/relatorios/orcamento', '/app/relatorios'] as $url) {
+        test()->actingAs($user)->postJson($url, $corpo)->assertStatus(422)->assertJsonPath('error', $mensagem);
+    }
+    expect(RelatorioPedido::count())->toBe(0)->and(conhecerSaldo($user))->toBe(200.0);
+    Queue::assertNothingPushed();
+}
+
 beforeEach(function () {
     Queue::fake();
     config()->set('services.gemini.key', '');
     config()->set('relatorios.conhecer.liberado_para', 'admin');
+    // Sem credencial paga o score sai indisponível no teste: aqui ele existe.
+    conhecerComposicao(['cadastro', 'cadastro_quod', 'credito_score_pf', 'credito_score_pj', 'renda_presumida']);
     $ficha = Mockery::mock(FichaCadastralPublica::class);
     $ficha->shouldReceive('consultar')->andReturn(['status' => 'sucesso', 'dados' => [
         'razao_social' => 'BANCO DO BRASIL SA', 'situacao_cadastral' => 'ATIVA', 'endereco' => ['uf' => 'SP', 'municipio' => 'SAO PAULO']]]);
@@ -155,16 +180,44 @@ it('com Conhecer aberto, pedir o Essencial cria o Essencial', function () {
         ->and($servico->abrir($user, $user, array_diff_key(conhecerDados(), ['conhecer' => true]))->id)->toBe($essencial->id);
 });
 
-it('crédito sem o primeiro depósito recusa antes de cobrar', function () {
+it('crédito sem o primeiro depósito recusa no orçamento e no pedido', function (string $documento) {
     // O Pest.php desliga o portão de depósito por padrão.
     config()->set('advocacia.fontes_exigem_deposito', ['credito_score_pf', 'credito_score_pj', 'renda_presumida']);
+
+    conhecerRecusaCredito($documento, ExigeDeposito::MOTIVO);
+})->with([CONHECER_CNPJ, CONHECER_CPF]);
+
+it('crédito com o score indisponível recusa no orçamento e no pedido', function (string $documento) {
+    conhecerComposicao(['cadastro', 'cadastro_quod', 'renda_presumida']);
+
+    conhecerRecusaCredito($documento, RelatorioPedidoService::CREDITO_INDISPONIVEL);
+    $this->postJson('/app/relatorios/orcamento', conhecerCorpo(['documento' => $documento]))->assertOk();
+})->with([CONHECER_CNPJ, CONHECER_CPF]);
+
+it('só a renda presumida indisponível não recusa o crédito', function () {
+    conhecerComposicao(['cadastro', 'cadastro_quod', 'credito_score_pf', 'credito_score_pj']);
     $user = conhecerUser();
 
-    $this->actingAs($user)->postJson('/app/relatorios', conhecerCorpo(['credito' => true]))
-        ->assertStatus(422)->assertJsonPath('error', ExigeDeposito::MOTIVO);
-
-    expect(RelatorioPedido::count())->toBe(0)->and(conhecerSaldo($user))->toBe(200.0);
+    $this->actingAs($user)->postJson('/app/relatorios/orcamento', conhecerCorpo(['documento' => CONHECER_CPF, 'credito' => true]))
+        ->assertOk()->assertJsonPath('preco.total', 54);
 });
+
+it('falha interna no débito vira a mensagem genérica e vai para o log', function (Closure $debito) {
+    $saldo = Mockery::mock(SaldoService::class)->makePartial();
+    $debito($saldo->shouldReceive('debitar'));
+    $user = conhecerUser();
+    app()->instance(SaldoService::class, $saldo);
+    Log::spy();
+
+    $this->actingAs($user)->postJson('/app/relatorios', conhecerCorpo())
+        ->assertStatus(422)->assertJsonPath('error', 'Não foi possível cobrar o relatório agora. Nada foi debitado; tente de novo.');
+
+    Log::shouldHaveReceived('error')->once();
+    expect(RelatorioPedido::count())->toBe(0);
+})->with([
+    'débito recusado' => [fn () => fn ($chamada) => $chamada->andReturnFalse()],
+    'erro inesperado' => [fn () => fn ($chamada) => $chamada->andThrow(new RuntimeException('SQLSTATE[40001] detalhe interno'))],
+]);
 
 it('com depósito cobra R$ 54 pelo crédito', function () {
     $user = conhecerUser(saldo: 0.01);
@@ -205,11 +258,29 @@ it('na escada tem desconto com piso e o relatório incluso do plano não cobre',
     $ent->shouldReceive('margemRelatorios')->andReturnNull();
     app()->instance(EntitlementService::class, $ent);
 
+    // Sem fonte o custo é zero: sobra a tabela com o desconto do plano.
+    conhecerComposicao([]);
+
     $preco = app(RelatorioPedidoService::class)->precificar($user, 'PJ', ['SP'], conhecer: ['relacao' => 'cliente', 'credito' => false]);
 
     expect($preco['regra'])->toBe('desconto_com_piso')->and($preco['cortesia_plano'])->toBeFalse()
-        ->and($preco['total'])->toBeGreaterThan(0)
-        ->and($preco['total'])->toBeGreaterThanOrEqual(EscadaPlanos::comImpostos($preco['custo_estimado']));
+        ->and($preco['desconto_pct'])->toBe(80.0)
+        ->and($preco['total'])->toBe(7.8);
+});
+
+it('o comando que redesenha PDFs pula o Conhecer', function () {
+    $user = conhecerUser();
+    $servico = app(RelatorioPedidoService::class);
+    $conhecer = $servico->abrir($user, $user, conhecerDados());
+    $essencial = $servico->abrir($user, $user, array_diff_key(conhecerDados(), ['conhecer' => true]));
+    foreach ([$conhecer, $essencial] as $pedido) {
+        $pedido->update(['status' => RelatorioPedido::STATUS_PRONTO, 'arquivo_path' => 'relatorios/'.$pedido->id.'.pdf']);
+    }
+
+    $this->artisan('relatorios:rerenderizar', ['--dry-run' => true])
+        ->expectsOutputToContain("#{$essencial->id} (essencial)")
+        ->doesntExpectOutputToContain("#{$conhecer->id} (essencial)")
+        ->assertSuccessful();
 });
 
 it('estorno total devolve o Conhecer uma vez só', function () {

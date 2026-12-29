@@ -615,7 +615,7 @@ Código: `RelatorioNoHistorico`, `AgrupadorRelatorios`; testes `RelatorioAgrupad
   padrão (nem admin), `admin` ou `todos`. Vale junto com o gate do R1.
 - **Preço:** R$ 39, mais R$ 15 com crédito, com o desconto do plano e o piso de custo do R1
   (`PrecoConhecer`). Uma UF, sem adicional; o relatório incluso do plano não cobre. Crédito exige o
-  primeiro depósito.
+  primeiro depósito e a fonte de score disponível: senão orçamento e pedido recusam, sem cobrar.
 - **Pedido aberto:** procurado por documento, tipo e modelo; o Conhecer e o Essencial não se confundem.
 - **Falta:** composição própria (o custo estimado e a cobertura ainda usam a do Essencial) e a
   execução própria. Com o portão fechado nenhum pedido nasce.

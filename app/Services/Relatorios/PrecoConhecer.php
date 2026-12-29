@@ -17,6 +17,10 @@ class PrecoConhecer
     /** @return array<string, mixed> as mesmas chaves de `RelatorioPedidoService::precificar()` */
     public function precificar(User $owner, string $tipoPessoa, ?string $uf, bool $credito): array
     {
+        // Sem a fonte de score não há o que cobrar pelo crédito: recusa antes, como o Completo.
+        if ($credito && ! $this->composicao->scoreDisponivel($tipoPessoa)) {
+            throw new \RuntimeException(RelatorioPedidoService::CREDITO_INDISPONIVEL);
+        }
         $bruto = round((float) config('relatorios.conhecer.precos.base', 39.00)
             + ($credito ? (float) config('relatorios.conhecer.precos.credito', 15.00) : 0), 2);
         // Na escada o piso reserva as páginas, como no R1.

@@ -29,6 +29,8 @@ class RelatorioPedidoService
 
     public const TIPO_ESTORNO = 'relatorio_refund';
 
+    public const CREDITO_INDISPONIVEL = 'Crédito indisponível agora. Peça o relatório sem crédito ou tente mais tarde.';
+
     public function __construct(
         private SaldoService $saldo,
         private EntitlementService $entitlements,
@@ -78,6 +80,14 @@ class RelatorioPedidoService
             'admin' => (bool) $ator->is_admin,
             default => false,
         };
+    }
+
+    /** As fontes de crédito do Conhecer exigem o primeiro depósito: recusa no orçamento e no pedido. */
+    public function validarDepositoConhecer(User $owner, string $tipoPessoa): void
+    {
+        if (\App\Support\Consultas\ExigeDeposito::algumaBloqueada((array) config('relatorios.conhecer.credito.'.$tipoPessoa, []), (int) $owner->id)) {
+            throw new \RuntimeException(\App\Support\Consultas\ExigeDeposito::MOTIVO);
+        }
     }
 
     public function validarCompleto(User $owner, string $tipoPessoa): void
@@ -321,9 +331,8 @@ class RelatorioPedidoService
 
         $preco = $this->precificar($owner, (string) $dados['tipo_pessoa'], $ufs, $dados['uf_base'] ?? null, $tipo, (int) ($dados['empresas_extras'] ?? 0), (int) ($dados['aprofundar_empresas'] ?? 0), fiador: $fiador, emolumentoFiador: $emolumentoFiador, conhecer: $conhecer);
 
-        if ($conhecer !== null && $conhecer['credito'] && ! $isento && \App\Support\Consultas\ExigeDeposito::algumaBloqueada(
-            (array) config('relatorios.conhecer.credito.'.$dados['tipo_pessoa'], []), (int) $owner->id)) {
-            throw new \RuntimeException(\App\Support\Consultas\ExigeDeposito::MOTIVO);
+        if ($conhecer !== null && $conhecer['credito'] && ! $isento) {
+            $this->validarDepositoConhecer($owner, (string) $dados['tipo_pessoa']);
         }
 
         if ($tipo === 'bens' && $ufs !== []) {
