@@ -1,3 +1,4 @@
+import { larguras, temas } from "./cenarios.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
@@ -395,7 +396,7 @@ async function testarGrupo(opcoes, comEmissao) {
 
 try {
     await testarGrupo({ width: 390, tema: "escuro", reduzir: true }, false);
-    for (const width of [1440, 390]) for (const tema of ["claro", "escuro"]) {
+    for (const width of larguras([1440, 390])) for (const tema of temas(["claro", "escuro"])) {
         const opcoes = { width, tema };
         await testarGrupo(opcoes, true);
         await testarVazio(opcoes, true, true);

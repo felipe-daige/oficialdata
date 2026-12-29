@@ -1,3 +1,4 @@
+import { larguras, temas } from "./cenarios.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
@@ -879,7 +880,7 @@ function window_iniciais(nome) {
 }
 
 try {
-    for (const width of [390, 1280, 1440]) for (const tema of ["light", "dark"]) await cenario(width, tema);
+    for (const width of larguras([390, 1280, 1440])) for (const tema of temas(["light", "dark"])) await cenario(width, tema);
 } finally {
     await browser.close();
 }

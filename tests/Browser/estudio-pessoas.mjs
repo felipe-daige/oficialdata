@@ -1,3 +1,4 @@
+import { larguras } from "./cenarios.mjs";
 import { componentes, paginaCasos } from "./estudio-componentes.mjs";
 import { chromium } from "./Admin/playwright.mjs";
 import { readFileSync } from "node:fs";
@@ -63,7 +64,7 @@ async function scenario(width, initial, run) {
 }
 
 try {
-    for (const width of [320, 390, 1440]) {
+    for (const width of larguras([320, 390, 1440])) {
         await scenario(width, "pessoas", async (s, start) => {
             const { page, updates } = s;
             const joao = { ...person(1, "João Silva"), ligados: 12, ultima: new Date().toISOString(),
@@ -247,7 +248,7 @@ try {
         });
     }
 
-    for (const width of [390, 1440]) {
+    for (const width of larguras([390, 1440])) {
         // A primeira linha, os filtros e a paginação funcionam com a sincronização parada.
         await scenario(width, "pessoas", async (s, start) => {
             const { page, calls, updates, scripts, capture } = s;

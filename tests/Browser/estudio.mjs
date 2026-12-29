@@ -1,3 +1,4 @@
+import { larguras } from "./cenarios.mjs";
 import { componentes, conferirCor, paginaCasos, conferirGaveta, escaparGaveta, leituraMinima } from "./estudio-componentes.mjs";
 import { chromium } from "./Admin/playwright.mjs";
 import { readFileSync } from "node:fs";
@@ -273,7 +274,7 @@ const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM_PATH,
 });
 try {
-    for (const width of [320, 390, 820, 1440]) {
+    for (const width of larguras([320, 390, 820, 1440])) {
         const p = await browser.newPage({
             viewport: { width, height: width === 320 ? 690 : width === 390 ? 844 : 900 },
             hasTouch: width <= 820,

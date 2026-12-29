@@ -1,3 +1,4 @@
+import { larguras, temas } from "./cenarios.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
@@ -22,7 +23,7 @@ const outros = ["confirmacao_veicular", "cadastro_pf", "cadastro_pj"].map(chave 
 const pasta = evidencias("estudio-consultas");
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 try {
-    for (const width of [1440, 390]) {
+    for (const width of larguras([1440, 390])) {
         const page = await browser.newPage({ viewport: { width, height: 900 }, hasTouch: width < 800 });
         const scripts = [], calls = [], errors = [], requests = [];
         const stalled = Promise.withResolvers(), slow = Promise.withResolvers();
@@ -241,7 +242,7 @@ try {
         assert.equal(scripts.filter((s) => s === "/js/estudio-catalogo.js").length, 2);
         assert.deepEqual(errors, []);
         const fotografar = async tela => {
-            for (const tema of ["claro", "escuro"]) {
+            for (const tema of temas(["claro", "escuro"])) {
                 const escuro = await page.locator("body").evaluate(el => el.classList.contains("dark"));
                 if (escuro !== (tema === "escuro")) await page.locator("#theme").click();
                 await page.screenshot({ path: `${pasta}/${tela}-${width}-${tema}.png`, animations: "disabled" });

@@ -1,3 +1,4 @@
+import { larguras } from "./cenarios.mjs";
 import assert from "node:assert/strict";
 import { readFileSync, mkdirSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
@@ -17,7 +18,7 @@ const perfil = {
 let pagamentos = 0;
 const browser = await chromium.launch({ executablePath:process.env.CHROMIUM_PATH });
 try {
-    for (const width of [1440,390]) {
+    for (const width of larguras([1440,390])) {
         const p = await browser.newPage({ viewport:{width,height:width===390 ? 844 : 900} });
         p.setDefaultTimeout(4000);
         const erros = [];

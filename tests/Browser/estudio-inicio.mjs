@@ -1,3 +1,4 @@
+import { larguras, temas } from "./cenarios.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
@@ -59,8 +60,8 @@ try {
     // O fluxo inteiro no notebook, no 1440x900 e no celular; nos outros tamanhos, só caber sem rolar.
     const telas = [[1366, 657, true], [1440, 900, true], [390, 844, true], [1280, 650, false], [1536, 730, false], [1920, 950, false]]
         .filter(([w, h]) => !process.env.INICIO_TELAS || process.env.INICIO_TELAS.split(",").includes(w + "x" + h));
-    for (const [width, height, inteiro] of telas) {
-        for (const tema of ["claro", "escuro"]) {
+    for (const [width, height, inteiro] of larguras(telas)) {
+        for (const tema of temas(["claro", "escuro"])) {
             const celular = width === 390, baixa = height <= 760;
             const p = await browser.newPage({ viewport: { width, height }, hasTouch: celular, reducedMotion: "reduce" });
             p.setDefaultTimeout(10000);

@@ -1,3 +1,4 @@
+import { larguras } from "./cenarios.mjs";
 import { assetsConsultas, componentes } from "./estudio-componentes.mjs";
 import { chromium } from "./Admin/playwright.mjs";
 import { readFileSync } from "node:fs";
@@ -92,7 +93,7 @@ async function conferir(width) {
     await page.close();
 }
 try {
-    await Promise.all([320, 360, 390, 1366].map(conferir));
+    await Promise.all(larguras([320, 360, 390, 1366]).map(conferir));
     console.log("Rodapé da seleção OK");
 } finally {
     await browser.close();

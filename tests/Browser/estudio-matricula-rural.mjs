@@ -1,3 +1,4 @@
+import { larguras, temas } from "./cenarios.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
@@ -356,7 +357,7 @@ async function testarAvulsa(opcoes, chave) {
 
 
 try {
-    for (const width of [1440, 390]) for (const tema of ["claro", "escuro"]) {
+    for (const width of larguras([1440, 390])) for (const tema of temas(["claro", "escuro"])) {
         const opcoes = { width, tema };
         await testarRural(opcoes);
         await testarParcelas(opcoes);
@@ -377,7 +378,7 @@ try {
         await g.getByText("Ver o Resultado Completo").waitFor();
     });
     console.log("Detalhes do SIGEF, CAFIR, CCIR e movimento reduzido OK");
-    for (const width of [1440, 390]) for (const tema of ["claro", "escuro"]) {
+    for (const width of larguras([1440, 390])) for (const tema of temas(["claro", "escuro"])) {
         await testarMatricula({ width, tema });
         console.log("Matrícula", width, tema, "OK");
     }

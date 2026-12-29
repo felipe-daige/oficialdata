@@ -1,3 +1,4 @@
+import { larguras, temas } from "./cenarios.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
@@ -549,7 +550,7 @@ async function cenario(width) {
         }).observe(document.body, { childList: true, subtree: true });
     });
     await abrir(pf);
-    for (const tema of ["claro", "escuro"]) {
+    for (const tema of temas(["claro", "escuro"])) {
         if (await page.locator("body.dark").count() !== Number(tema === "escuro")) await page.click("#theme");
         Object.assign(sim, { atraso: 700, atrasoCotacao: 900 });
         // Na volta de outra aba o acervo descarta o que guardou. A ficha sai da rede.
@@ -609,7 +610,7 @@ async function cenario(width) {
 }
 
 try {
-    for (const width of [1440, 390]) await cenario(width);
+    for (const width of larguras([1440, 390])) await cenario(width);
 } finally {
     await browser.close();
 }

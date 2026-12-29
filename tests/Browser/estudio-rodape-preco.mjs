@@ -1,3 +1,4 @@
+import { larguras, temas } from "./cenarios.mjs";
 import assert from "node:assert/strict";
 import { mkdirSync, readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
@@ -134,7 +135,7 @@ async function conferir(width, height) {
     }
     console.log(nome, tema, width, medidas.altura + "px");
   };
-  for (const tema of ["claro", "escuro"]) {
+  for (const tema of temas(["claro", "escuro"])) {
     if (tema === "escuro") await page.click("#theme");
     assert.equal(await page.evaluate(() => document.body.classList.contains("dark")), tema === "escuro");
     await abrir("localizar", { [quod]: { cota: diaria } }, { custo: 0, eixo: "consultas" });
@@ -286,7 +287,7 @@ async function conferir(width, height) {
 }
 
 try {
-  for (const [width, height] of [[1440, 900], [390, 844]]) await conferir(width, height);
+  for (const [width, height] of larguras([[1440, 900], [390, 844]])) await conferir(width, height);
 } finally {
   await browser.close();
 }

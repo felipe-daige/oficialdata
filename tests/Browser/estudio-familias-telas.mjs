@@ -1,3 +1,4 @@
+import { larguras, temas } from "./cenarios.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
@@ -487,8 +488,8 @@ try {
         }
         if (familia === "bens") await testar(390, "claro", familia, "Veiculos");
         if (familia === "vinculos") await testar(390, "escuro", familia, "Cpf");
-        for (const width of [1440, 390])
-            for (const tema of ["claro", "escuro"])
+        for (const width of larguras([1440, 390]))
+            for (const tema of temas(["claro", "escuro"]))
                 for (const variante of familia === "credito" ? ["", "Vazio"] : ["", "Vazio", "Muitos"])
                     await testar(width, tema, familia, variante);
     }

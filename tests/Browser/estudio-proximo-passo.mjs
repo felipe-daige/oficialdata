@@ -1,3 +1,4 @@
+import { larguras, temas } from "./cenarios.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
@@ -240,7 +241,7 @@ async function textosCobranca() {
             const motivo = await cartao.locator(".apoio").innerText();
             textos.push([titulo, motivo.replaceAll("\u00a0", " ")]);
             assert.equal(cotacoes[0].dados_pf[0].documento, alvo.documento);
-            for (const tema of ["claro", "escuro"]) await capturar(null, tema);
+            for (const tema of temas(["claro", "escuro"])) await capturar(null, tema);
         });
     }
     assert.deepEqual(textos, casos.map(([, , titulo, motivo]) => [titulo, motivo]));
@@ -248,7 +249,7 @@ async function textosCobranca() {
 }
 
 async function regras() {
-    for (const width of [1440, 390]) {
+    for (const width of larguras([1440, 390])) {
         const sim = { familia: "processos", lote: cobranca(), ficha: fichaComSexo(pf, "F") };
         await testar(width, sim, async ({ g, cartao, capturar, cotacoes, pedidos }) => {
             await cartao.waitFor();
@@ -261,7 +262,7 @@ async function regras() {
             await g.locator(".corpo").evaluate(e => { e.scrollTop = e.scrollHeight; });
             assert.equal((await cartao.boundingBox()).y, y);
             await g.locator(".corpo").evaluate(e => { e.scrollTop = 0; });
-            for (const tema of ["claro", "escuro"]) await capturar("01-proximo-passo", tema);
+            for (const tema of temas(["claro", "escuro"])) await capturar("01-proximo-passo", tema);
             await botao.focus();
             await botao.click();
             await g.locator("#direct").waitFor();
@@ -380,7 +381,7 @@ async function pacote(width) {
         await p.emulateMedia({ reducedMotion: "reduce" });
         assert.equal(await g.locator(".notaFecharPacote").innerText(), "Pode Fechar: Avisamos Quando as 3 Terminarem");
         assert.equal(await g.getByText("Abrir em Tela Cheia").getAttribute("href"), lote.pagina + (lote.pagina.includes("?") ? "&" : "?") + "antiga=1");
-        for (const tema of ["claro", "escuro"]) await capturar("02-consultando", tema);
+        for (const tema of temas(["claro", "escuro"])) await capturar("02-consultando", tema);
         await g.locator('[data-a="close"]').click();
         await g.waitFor({ state: "detached" });
         const guardado = await p.evaluate(() => Object.entries(sessionStorage).filter(([k]) => k.startsWith("estudio:lote:")));
@@ -436,9 +437,9 @@ async function pacote(width) {
         await g.locator(".corpo .proximoPasso").getByText("Certidão do Protesto").waitFor();
         assert.equal(await g.locator(".proximoPasso").count(), 2);
         assert.equal(await g.getByText("Abrir na Ficha").getAttribute("href"), "#perfil/" + pf.id);
-        for (const tema of ["claro", "escuro"]) await capturar("03-resultado", tema);
+        for (const tema of temas(["claro", "escuro"])) await capturar("03-resultado", tema);
         await g.locator(".corpo").evaluate(c => { c.scrollTop = c.scrollHeight; });
-        for (const tema of ["claro", "escuro"]) await capturar("04-abrir-resultados", tema);
+        for (const tema of temas(["claro", "escuro"])) await capturar("04-abrir-resultados", tema);
         const corpo = await g.locator(".corpo").boundingBox();
         const primeira = await linhas.first().boundingBox();
         assert.ok(primeira.y >= corpo.y, "A primeira família precisa caber na lista ao fim da rolagem");
@@ -503,7 +504,7 @@ async function conferirSugestao({ cartao, capturar }, titulo, cena) {
     const botao = cartao.locator("button");
     await botao.hover();
     await botao.focus();
-    for (const tema of ["claro", "escuro"]) await capturar(cena, tema);
+    for (const tema of temas(["claro", "escuro"])) await capturar(cena, tema);
     return botao;
 }
 
@@ -660,7 +661,7 @@ async function naFicha(width) {
         assert.equal((await passo.locator("button").innerText()).replace(/\s/g, ""), "Pediras2," + preco(valor));
         const ultimo = await linha.locator(".pfItem").last().boundingBox();
         assert.ok((await passo.boundingBox()).y >= ultimo.y + ultimo.height, "O passo fica abaixo dos imóveis");
-        for (const tema of ["claro", "escuro"]) {
+        for (const tema of temas(["claro", "escuro"])) {
             if ((tema === "escuro") !== !!await p.locator("body.dark").count())
                 await p.evaluate(() => document.getElementById("theme").click());
             await linha.scrollIntoViewIfNeeded();
@@ -681,7 +682,7 @@ async function naFicha(width) {
         assert.equal(await g.locator('[aria-current="step"]').innerText(), "Escolher");
         assert.equal(await g.locator("#sp").inputValue(), "002548");
         assert.equal(await g.locator("#matriculaLote option").count(), 2);
-        for (const tema of ["claro", "escuro"]) await capturar("06-ficha-pedir", tema);
+        for (const tema of temas(["claro", "escuro"])) await capturar("06-ficha-pedir", tema);
         assert.deepEqual(pedidos, []);
         await justificar(g, "Análise de Risco");
         await g.locator("#sendOrder:enabled").click();
@@ -746,14 +747,14 @@ async function credito(width) {
 }
 
 try {
-    for (const width of [1440, 390]) {
+    for (const width of larguras([1440, 390])) {
         await matricula(width);
         await rural(width);
         await vinculos(width);
         await credito(width);
     }
     await textosCobranca();
-    for (const width of [1440, 390]) await pacote(width);
-    for (const width of [1440, 390]) await naFicha(width);
+    for (const width of larguras([1440, 390])) await pacote(width);
+    for (const width of larguras([1440, 390])) await naFicha(width);
     await regras();
 } finally { await browser.close(); }

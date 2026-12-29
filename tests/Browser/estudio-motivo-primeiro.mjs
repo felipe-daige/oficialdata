@@ -1,3 +1,4 @@
+import { larguras, temas } from "./cenarios.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
@@ -157,7 +158,7 @@ async function cenario(width, falhaNacional = false) {
             console.log("Aviso da Busca Nacional e acompanhamento só do lote comum", width, "OK");
             return;
         }
-        for (const tema of ["claro", "escuro"]) {
+        for (const tema of temas(["claro", "escuro"])) {
             if (tema === "escuro") await page.click("#theme");
             assert.equal(await page.locator("body").evaluate(b => b.classList.contains("dark")), tema === "escuro");
             sim.perfil = "plano";
@@ -234,7 +235,7 @@ async function cenario(width, falhaNacional = false) {
         await page.fill("#pfExplore", "Busca processual nacional");
         const linha = page.locator('.pfOffer[data-consultar="' + nacional + '"]');
         const bloco = g.locator("#motivoCaso");
-        for (const tema of ["claro", "escuro"]) {
+        for (const tema of temas(["claro", "escuro"])) {
             if (await page.locator("body").evaluate(b => b.classList.contains("dark")) !== (tema === "escuro"))
                 await page.click("#theme");
             await linha.click();
@@ -390,7 +391,7 @@ async function cenario(width, falhaNacional = false) {
 }
 
 try {
-    for (const width of [1440, 390]) await cenario(width);
+    for (const width of larguras([1440, 390])) await cenario(width);
     await cenario(820, true);
 } finally {
     await browser.close();
