@@ -30,6 +30,8 @@ class MontarRelatorio
 
     private const PROCESSOS_MAIOR_VALOR = 10;
 
+    private const SEM_LEITURA = ['texto' => '', 'origem' => 'regra', 'medicao' => ['solicitada' => false, 'custo_reais' => 0.0]];
+
     public function __construct(
         private LeitorResultados $leitor,
         private Semaforo $semaforo,
@@ -40,17 +42,13 @@ class MontarRelatorio
     public function gerar(RelatorioPedido $pedido): void
     {
         $inicioMedicao = MedicaoRelatorio::iniciar();
-        $dados = $this->dados($pedido);
+        $dados = $pedido->conhecer() ? $this->dadosDoConhecer($pedido) : $this->dados($pedido);
         if ($pedido->conhecer()) {
-            // O veredito do Conhecer é o da regra dele, no PDF e no que fica gravado.
-            $resposta = app(Conhecer\ResultadoConhecer::class)->resposta($pedido);
-            $dados['semaforo'] = ['cor' => $resposta['semaforo'], 'rotulo' => $resposta['rotulo'],
-                'hex' => Semaforo::hex($resposta['semaforo']), 'gatilhos' => array_map(fn (array $m) => $m
-                    + ['cor' => $m['tom'] === 'restricao' ? RelatorioPedido::SEMAFORO_VERMELHO : RelatorioPedido::SEMAFORO_AMARELO], $resposta['motivos'])];
-            $dados['achados'] = array_column($resposta['motivos'], 'texto') ?: [$resposta['rotulo']];
+            $pdf = app(Conhecer\PdfConhecer::class)->gerar($pedido);
+        } else {
+            $dados['coberturaEntrega'] = app(CoberturaRelatorio::class)->avaliar($pedido);
+            $pdf = $this->renderComAnexos($dados);
         }
-        $dados['coberturaEntrega'] = app(CoberturaRelatorio::class)->avaliar($pedido);
-        $pdf = $this->renderComAnexos($dados);
 
         $nome = Str::slug('relatorio-'.($dados['alvo']['nome'] ?: $pedido->documento).'-'.$pedido->id).'-'.now()->format('Ymd-His');
         $path = "arquivos/{$pedido->user_id}/{$nome}.pdf";
@@ -59,7 +57,7 @@ class MontarRelatorio
         $pedido->update([
             'status' => RelatorioPedido::STATUS_PRONTO,
             'semaforo' => $dados['semaforo']['cor'],
-            'achados' => isset($resposta) ? ['resposta' => $resposta['codigo'], 'rotulo' => $resposta['rotulo'], 'motivos' => $resposta['motivos']] : $dados['achados'],
+            'achados' => $dados['achados'],
             'leitura_ia' => $dados['leitura']['texto'],
             'arquivo_path' => $path,
             'hash_doc' => $dados['hash'],
@@ -70,8 +68,41 @@ class MontarRelatorio
         MedicaoRelatorio::registrar($pedido, $inicioMedicao, $dados['leitura']);
         app(RetencaoRelatorio::class)->registrar($pedido);
         app(CoberturaRelatorio::class)->compensar($pedido);
+        $this->dizerODevolvido($pedido, $path);
 
         Log::info('relatorio: pronto', ['pedido' => $pedido->id, 'semaforo' => $dados['semaforo']['cor'], 'path' => $path]);
+    }
+
+    /** O que fica gravado do Conhecer: o veredito é o da regra dele. A leitura por IA não existe nele. */
+    private function dadosDoConhecer(RelatorioPedido $pedido): array
+    {
+        $resposta = app(Conhecer\ResultadoConhecer::class)->resposta($pedido);
+
+        return [
+            'alvo' => ['nome' => (string) (data_get($pedido->dados_identificacao, 'nome') ?? $pedido->nome_informado ?? '')],
+            'semaforo' => ['cor' => $resposta['semaforo']],
+            'achados' => ['resposta' => $resposta['codigo'], 'rotulo' => $resposta['rotulo'], 'motivos' => $resposta['motivos']],
+            'leitura' => self::SEM_LEITURA,
+            'hash' => PdfReport::hashDocumento('relatorio', $pedido->id, $pedido->documento),
+        ];
+    }
+
+    /**
+     * O que o Conhecer não entregou só volta para o saldo depois de o pedido ficar pronto. Aí o PDF é refeito no
+     * mesmo arquivo, para dizer o que voltou. Se falhar, vale o primeiro, que não promete devolução nenhuma.
+     */
+    private function dizerODevolvido(RelatorioPedido $pedido, string $path): void
+    {
+        if (! $pedido->conhecer() || Conhecer\PdfConhecer::devolvido($pedido->refresh()) === null) {
+            return;
+        }
+        try {
+            $pdf = app(Conhecer\PdfConhecer::class)->gerar($pedido);
+            Storage::disk('local')->put($path, $pdf);
+            $pedido->update(['paginas' => AnexosPdf::contar($pdf) ?: null]);
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 
     /** O payload completo do PDF. Público para teste e para pré-visualização. */
@@ -211,7 +242,7 @@ class MontarRelatorio
         $dados['leitura'] = match (true) {
             ! $incluirEmpresas => ['texto' => '', 'origem' => 'regra'],
             // O Conhecer responde por regra: não há leitura por IA para pedir nem para medir.
-            $pedido->conhecer() => ['texto' => '', 'origem' => 'regra', 'medicao' => ['solicitada' => false, 'custo_reais' => 0.0]],
+            $pedido->conhecer() => self::SEM_LEITURA,
             default => $this->leitura->escrever($this->fatosParaLeitura($dados)),
         };
 

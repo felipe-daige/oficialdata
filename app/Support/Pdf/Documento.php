@@ -24,7 +24,8 @@ final class Documento
      *
      * Uma folha pode trazer a própria `vista` e os próprios `estilos` (um documento dentro de outro),
      * `anexos` que entram logo depois da parte dela, `rodape` no lugar de "Emitido em" e `parte`: a
-     * página em que a folha começa chega às views em `$paginaDe[nome]`, já na medição final.
+     * página em que a folha começa chega às views em `$paginaDe[nome]`, já na medição final. Dentro de uma
+     * folha em fluxo, o elemento com `data-parte="nome"` entra do mesmo jeito, com a página em que ele caiu.
      *
      * @param  list<string>  $anexos  Caminhos absolutos autorizados pelo chamador (AnexosPdf::caminho).
      * @param  ?string  $senha  Senha de abertura. A parte única sai cifrada pelo dompdf; o documento juntado, pelo qpdf
@@ -80,7 +81,9 @@ final class Documento
                 }
             }
             if (! $unicaParte && ! empty($bloco[0]['fluxo'])) {
-                [, $n] = self::parte($dados, $bloco, $inicio, 0, medir: true);
+                $marcas = [];
+                [, $n] = self::parte($dados, $bloco, $inicio, 0, medir: true, marcas: $marcas);
+                $dados['paginaDe'] += array_map(static fn (int $p) => $inicio + $p - 1, $marcas);
                 $inicio += $n;
                 gc_collect_cycles();
             } else {
@@ -191,6 +194,7 @@ final class Documento
         bool $medir = false,
         bool $unicaParte = false,
         ?string $senha = null,
+        array &$marcas = [],
     ): array {
         $fluxo = ! empty($paginas[0]['fluxo']);
         // Cache próprio para que o registro das cinco fontes não altere o dos relatórios anteriores.
@@ -210,7 +214,7 @@ final class Documento
                 'isPhpEnabled' => false,
             ]);
             if ($fluxo) {
-                $dom->setCallbacks(self::callbacks());
+                $dom->setCallbacks(self::callbacks($marcas));
             }
             // Uma folha em fluxo pode vir em trechos: cada um é um DOM próprio, desenhado no mesmo canvas a partir de
             // uma página nova. Só o trecho da vez fica na memória, e o documento sai numa passada só.
@@ -256,11 +260,12 @@ final class Documento
      * - a faixa de grupo (`data-continua`) que o dompdf repete no alto da página seguinte, junto do `thead`,
      *   ganha ", Continuação" logo depois do texto. As páginas são desenhadas em ordem, então a primeira faixa
      *   de cada chave é a original e as seguintes são as cópias;
+     * - a primeira página de cada elemento com `data-parte` vai para `$marcas`;
      * - o cabeçalho fixo da lista (`data-cabecalho-lista`) só aparece nas páginas que têm a lista (`data-lista`).
      *
      * @return list<array{event: string, f: \Closure}>
      */
-    private static function callbacks(): array
+    private static function callbacks(array &$marcas): array
     {
         $vistas = [];
         $comLista = false;
@@ -276,7 +281,10 @@ final class Documento
                     array_push($pilha, ...iterator_to_array($frame->get_children(), false));
                 }
             }],
-            ['event' => 'begin_frame', 'f' => static function (Frame $frame) use (&$comLista, $marcado) {
+            ['event' => 'begin_frame', 'f' => static function (Frame $frame, Canvas $canvas) use (&$comLista, &$marcas, $marcado) {
+                if ($marcado($frame, 'data-parte')) {
+                    $marcas[$frame->get_node()->getAttribute('data-parte')] ??= $canvas->get_page_number();
+                }
                 if (! $comLista && $marcado($frame, 'data-cabecalho-lista')) {
                     $frame->get_style()->visibility = 'hidden';
                 }

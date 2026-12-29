@@ -40,8 +40,15 @@ class PersistenciaCnpj
      */
     private array $inicios = [];
 
-    public function iniciarFonte(int $loteId, string $alvoTipo, int $alvoId, string $chave): void
+    /** @var array<string, string> quem executou a chamada, pela mesma marca de `$inicios` */
+    private array $provedores = [];
+
+    /** O provedor fica gravado com a hora: a configuração dele pode mudar depois da busca. */
+    public function iniciarFonte(int $loteId, string $alvoTipo, int $alvoId, string $chave, ?string $provedor = null): void
     {
+        if ($provedor !== null) {
+            $this->provedores["{$loteId}:{$alvoTipo}:{$alvoId}:{$chave}"] = $provedor;
+        }
         $this->inicios["{$loteId}:{$alvoTipo}:{$alvoId}:{$chave}"] = now();
     }
 
@@ -345,6 +352,11 @@ class PersistenciaCnpj
         if (isset($anterior['inicio'])) {
             $meta[$resultado->chave]['inicio'] = $anterior['inicio'];
             $meta[$resultado->chave]['duracao_ms'] = (int) ($anterior['duracao_ms'] ?? 0);
+        }
+        $provedor = $this->provedores[$marca] ?? $anterior['provedor'] ?? null;
+        unset($this->provedores[$marca]);
+        if ($provedor !== null) {
+            $meta[$resultado->chave]['provedor'] = $provedor;
         }
         if (isset($this->inicios[$marca])) {
             $inicio = $this->inicios[$marca];

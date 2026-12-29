@@ -1,67 +1,15 @@
 <?php
 
-use App\Models\ConsultaLote;
-use App\Models\ConsultaResultado;
-use App\Models\RelatorioPedido;
-use App\Models\User;
 use App\Services\Relatorios\Conhecer\CadeiaSocietaria;
 use App\Services\Relatorios\Conhecer\ResultadoConhecer;
 
+require_once __DIR__.'/apoio-conhecer.php';
+
 uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
 
-/** O resultado do Conhecer lido do que os lotes e as buscas locais gravaram. Nada aqui consulta origem. */
-const CRE_FONTES = [
-    'PJ' => ['pgfn_devedores', 'cadin_nacional', 'cndt', 'ceis', 'cnep', 'cepim', 'leniencia', 'improbidade', 'tcu_cnp',
-        'tcu_cni_inidoneo', 'tcu_contas_irregulares', 'sit_trabalho_escravo', 'ofac_sancoes', 'onu_sancoes', 'icij_offshore_leaks'],
-    'PF' => ['pgfn_devedores', 'cadin_nacional', 'cndt', 'ceis', 'cnep', 'improbidade', 'ceaf', 'tcu_cnp', 'tcu_cni_inidoneo',
-        'tcu_cni_inabilitado', 'tcu_contas_irregulares', 'sit_trabalho_escravo', 'ofac_sancoes', 'onu_sancoes', 'icij_offshore_leaks'],
-];
+// O resultado do Conhecer lido do que os lotes e as buscas locais gravaram. Nada aqui consulta origem.
 
 beforeEach(fn () => config()->set('consultas.ofac_sancoes_provider', 'listas_publicas'));
-
-/** Tudo consultado e limpo; `$dados` e `$comp` trocam o que o teste precisa (`null` tira a fonte). */
-function crePedido(string $tipo = 'PJ', array $dados = [], array $comp = [], array $ident = []): RelatorioPedido
-{
-    $processos = ['tjsp_esaj_primeiro_grau', 'trf3_pje_primeiro_grau'];
-    $limpo = ['status' => 'Negativa', 'nada_consta' => true];
-    $base = array_fill_keys([...CRE_FONTES[$tipo], ...$processos], $limpo);
-    $base['_fontes_meta'] = array_map(fn () => ['status' => 'sucesso', 'em' => '2026-12-29T13:00:00+00:00'], $base);
-    $base += $tipo === 'PJ'
-        ? ['razao_social' => 'ALFA COMERCIO LTDA', 'situacao_cadastral' => 'ATIVA', 'data_inicio_atividade' => now()->subYears(10)->subDay()->format('Y-m-d'),
-            'cnaes' => [['codigo' => 1, 'descricao' => 'Comércio de móveis', 'principal' => true]], 'endereco' => ['uf' => 'SP', 'municipio' => 'SAO PAULO'],
-            'qsa' => [['nome' => 'MARIA SOUZA', 'cpf_cnpj' => '529.982.247-25', 'qualificacao' => 'Sócio-Administrador', 'data_entrada' => '2016-03-01', 'tipo' => 'PF']]]
-        : ['investigativa_cpf' => ['status' => 'Positiva', 'nome' => 'FULANO DE TAL'], 'cadastro_pf' => ['nome' => 'FULANO DE TAL', 'status' => 'REGULAR', 'situacao_cadastral' => 'REGULAR'],
-            'participacao_societaria' => $limpo];
-    foreach ($dados as $chave => $bloco) {
-        $base[$chave] = str_starts_with($chave, '_') ? array_replace($base[$chave] ?? [], $bloco) : $bloco;
-    }
-    $base = array_filter($base, fn ($b) => $b !== null);
-
-    $locais = $tipo === 'PJ' ? ['ue_sancoes', 'uk_sancoes'] : ['pep_cgu', 'ue_sancoes', 'uk_sancoes'];
-    $composicao = ['opcoes' => ['modelo' => 'conhecer', 'relacao' => 'cliente', 'credito' => false], 'preco' => ['total' => 39, 'bruto' => 39],
-        'principal' => ['SP' => CRE_FONTES[$tipo]], 'processos' => ['SP' => $processos], 'indisponiveis' => [],
-        'listas' => array_fill_keys($locais, $limpo + ['versao' => '2026-12-28']), 'listas_versoes' => ['pep' => '2026-11', 'ofac' => '2026-12-20']];
-    if ($tipo === 'PJ') {
-        $composicao += ['listas_socios' => ['achados' => [], 'sem_resposta' => [], 'nao_procurados' => []],
-            'cadeia' => ['pessoas' => [['nome' => 'MARIA SOUZA', 'tipo' => 'PF', 'mascara' => '***.982.247-**', 'qualificacao' => 'Sócio-Administrador',
-                'entrada' => '2016-03-01', 'caminho' => ['ALFA COMERCIO LTDA'], 'nivel' => 1]], 'empresas' => [], 'completa' => true, 'motivo' => null,
-                'cortada' => false, 'consultado_em' => '2026-12-29T13:05:00+00:00']];
-    }
-
-    $user = User::factory()->create(['is_admin' => true]);
-    $pedido = RelatorioPedido::create(['user_id' => $user->id, 'documento' => $tipo === 'PJ' ? '00000000000191' : '11144477735', 'tipo_pessoa' => $tipo,
-        'tipo' => 'essencial', 'ufs' => ['SP'], 'finalidade' => 'Análise.', 'status' => 'pronto', 'etapa' => 'montagem', 'preco_cobrado' => 39,
-        'dados_identificacao' => $ident + ($tipo === 'PJ' ? ['nome' => 'ALFA COMERCIO LTDA', 'situacao' => 'ATIVA', 'uf' => 'SP',
-            'data_inicio_atividade' => $base['data_inicio_atividade'] ?? null]
-            : ['nome' => 'FULANO DE TAL', 'situacao' => 'REGULAR', 'uf' => 'SP', 'nascimento_iso' => '1980-08-07', 'nascimento_confirmado' => true, 'falecido' => false]),
-        'composicao' => array_replace($composicao, $comp)]);
-    $lote = ConsultaLote::create(['user_id' => $user->id, 'status' => 'concluido', 'total_participantes' => 1, 'creditos_cobrados' => 0,
-        'origem' => ConsultaLote::ORIGEM_RELATORIO, 'fontes_selecionadas' => []]);
-    ConsultaResultado::create(['consulta_lote_id' => $lote->id, 'resultado_dados' => $base, 'status' => 'sucesso', 'consultado_em' => now()]);
-    $pedido->update(['lotes' => ['principal' => [$lote->id]]]);
-
-    return $pedido->fresh();
-}
 
 function creMontar(string $tipo = 'PJ', array $dados = [], array $comp = [], array $ident = []): array
 {
@@ -79,6 +27,9 @@ function creMontar(string $tipo = 'PJ', array $dados = [], array $comp = [], arr
         ->and(count($r['tarefas']))->toBeLessThanOrEqual(5)
         ->and(array_unique(array_column($r['achados'], 'chave')))->toHaveCount(count($r['achados']));
     foreach ($r['tarefas'] as $t) {
+        // O passo diz o que achamos; não manda procurar fora nem cita página, que é de quem mostra.
+        expect(array_keys($t))->toBe(['chave', 'titulo', 'texto', 'acao', 'alvo', 'achados'])->and($t['texto'].$t['acao'])->not->toMatch('/Pág|Veja|no site|certidão do processo|advogado/u')
+            ->and(array_diff($t['achados'], array_column($r['achados'], 'chave')))->toBe([]);
         expect($t['alvo'] === null || in_array($t['alvo'], array_column($r['achados'], 'chave'), true))->toBeTrue();
     }
 
@@ -114,7 +65,7 @@ it('tudo limpo: Nada Contra, seis partes certas e nenhuma tarefa', function (str
         ->and($r['tarefas'])->toBe([])->and($r['achados'])->toBe([])
         ->and($r['totais']['responderam'])->toBe($r['totais']['total'])
         ->and($r['pergunta'])->toBe('Posso Aceitar Este Cliente?')
-        ->and($r['credito'])->toBeNull()->and($r['decisao'])->toBeNull();
+        ->and($r['credito'])->toBeNull()->and($r)->not->toHaveKey('decisao');
 })->with(['PJ', 'PF']);
 
 it('as perguntas são as da empresa e as da pessoa', function () {
@@ -235,7 +186,7 @@ it('CPF que a Receita não confirmou nunca é regular', function (array $dados, 
     'pendente' => [['cadastro_pf' => ['nome' => 'F', 'status' => 'PENDENTE DE REGULARIZAÇÃO']], [], ['situacao' => 'PENDENTE DE REGULARIZAÇÃO'], 'Pendente de Regularização'],
 ]);
 
-it('vermelho só com Melhor Parar', function () {
+it('vermelho só com Restrição Encontrada', function () {
     $r = creMontar(dados: ['situacao_cadastral' => 'BAIXADA'], ident: ['situacao' => 'BAIXADA']);
     expect($r['resposta']['codigo'])->toBe('parar')
         ->and(creParte($r, 'identidade'))->toMatchArray(['tom' => 'parar', 'resposta' => 'Baixada'])
@@ -260,8 +211,8 @@ it('nome parecido traz o que comparar e não afirma que é a pessoa', function (
         ->and(creCampos($a))->toMatchArray(['Nome Pesquisado' => 'ALFA COMERCIO LTDA', 'Nome na Lista' => 'ALFA COMMERCE LLC', 'Nascimento' => 'Não Informado',
             'País' => 'Não Informado', 'Semelhança' => '91%', 'Versão da Lista' => '28/12/2026'])
         ->and(creParte($r, 'integridade'))->toMatchArray(['tom' => 'conferir', 'resposta' => '1 Nome Parecido'])
-        ->and(creFonte($r, 'ue_sancoes'))->toMatchArray(['rotulo' => 'Nome Parecido', 'versao' => '2026-12-28', 'site' => config('listas_publicas.sites.ue')])
-        ->and(creFonte($r, 'ofac_sancoes')['versao'])->toBe('2026-12-20')
+        ->and(creFonte($r, 'ue_sancoes'))->toMatchArray(['rotulo' => 'Nome Parecido', 'versao' => '28/12/2026', 'site' => config('listas_publicas.sites.ue')])
+        ->and(creFonte($r, 'ofac_sancoes')['versao'])->toBe('20/12/2026')
         ->and(creFonte($r, 'cndt')['versao'])->toBeNull();
 });
 
@@ -288,9 +239,9 @@ it('PEP é indício: motivo, parte, achado, fonte e tarefa falam em confirmar', 
     expect($r['resposta']['motivos'][0]['texto'])->toBe('Consta na lista de cargos públicos, falta confirmar')
         ->and(creParte($r, 'integridade'))->toMatchArray(['tom' => 'conferir', 'resposta' => 'Possível Cargo Público'])
         ->and($r['achados'][0]['titulo'])->toBe('Possível Cargo Público')
-        ->and(creFonte($r, 'pep_cgu')['rotulo'])->toBe('Possível Cargo Público')
+        ->and(creFonte($r, 'pep_cgu')['rotulo'])->toBe('Possível Cargo')
         ->and($r['tarefas'][0])->toMatchArray(['titulo' => 'Confirmar o Cargo Público',
-            'texto' => 'Consta na lista de cargos públicos, falta confirmar. Pergunte se o cargo é da pessoa e em que período.']);
+            'texto' => 'Consta na lista de cargos públicos, falta confirmar', 'acao' => 'Pergunte se o cargo é mesmo da pessoa.']);
 });
 
 it('sócio que não foi procurado segura a resposta', function (array $listas) {
@@ -344,7 +295,7 @@ it('crédito é informativo e aparece com o que veio', function () {
     $r = creMontar(dados: ['credito_score_pj' => ['status' => 'Positiva', 'nada_consta' => false, 'score' => 512, 'score_faixa' => 'Regular',
         'registros' => [['informante' => 'BANCO X', 'valor' => 'R$ 100,00']]]], comp: $comp);
 
-    expect($r['credito']['score'])->toMatchArray(['score' => 512])->and(creFonte($r, 'credito_score_pj'))->toMatchArray(['rotulo' => 'Respondeu', 'parte' => 'dividas']);
+    expect($r['credito']['score'])->toMatchArray(['score' => 512])->and(creFonte($r, 'credito_score_pj'))->toMatchArray(['rotulo' => 'Consta', 'tom' => 'alerta', 'parte' => 'dividas']);
 
     $r = creMontar(comp: $comp);
     expect($r['resposta']['codigo'])->toBe('falta')->and(creParte($r, 'dividas')['resposta'])->toBe('Falta 1 Resposta');
@@ -374,10 +325,6 @@ it('muitos achados: cinco tarefas, e a falta de resposta continua entre elas', f
 
     expect($r['tarefas'])->toHaveCount(5)->and(end($r['tarefas'])['chave'])->toBe('falta')
         ->and(creFonte($r, 'cndt')['rotulo'])->toBe('Sem Conclusão');
-});
-
-it('a decisão gravada no pedido volta no resultado', function () {
-    expect(creMontar(comp: ['decisao' => ['escolha' => 'aceitar']])['decisao'])->toBe(['escolha' => 'aceitar']);
 });
 
 it('a data de nascimento que não bateu não vira CPF que não existe', function (array $dados) {
@@ -492,7 +439,7 @@ it('busca de sócios que falhou aparece nas fontes e nos totais', function (arra
     $r = creMontar(comp: $comp);
 
     expect(collect($r['fontes'])->whereIn('chave', ['busca_cadeia', 'busca_socios'])->pluck('situacao', 'chave')->all())->toEqual($situacoes)
-        ->and($r['totais']['total'] - $r['totais']['responderam'])->toBe(count($situacoes))
+        ->and($r['totais'])->toBe(['responderam' => collect($r['fontes'])->whereIn('situacao', ['negativa', 'positiva'])->count(), 'total' => count($r['fontes'])])
         ->and(creParte($r, 'integridade'))->toMatchArray(['tom' => 'sem', 'resposta' => 'Falta Procurar os Sócios'])
         ->and(array_count_values(array_column($r['resposta']['motivos'], 'chave'))['socios'])->toBe(1);
 })->with([
@@ -612,3 +559,43 @@ it('processo repetido entre páginas, com todas lidas, não torna a lista parcia
 
     expect(creParte(creMontar(dados: $dados), 'processos')['resposta'])->toBe($resposta);
 })->with([[[1, 2], '1 Processo Encontrado'], [[2], '30 Processos, 1 Lido']]);
+
+it('dívida trabalhista tem tarefa própria, e nome parecido com cargo público diz os dois', function () {
+    $r = creMontar(dados: ['cndt' => ['status' => 'Positiva', 'nada_consta' => false], 'cadin_nacional' => ['status' => 'Positiva', 'nada_consta' => false]], comp: ['listas_socios' => ['sem_resposta' => [], 'nao_procurados' => [], 'achados' => [
+        ['nome' => 'MARIA SOUZA', 'lista' => 'uk', 'score' => 90, 'versao' => null, 'dados' => []], ['nome' => 'MARIA SOUZA', 'lista' => 'pep', 'score' => 100, 'versao' => '2026-11', 'dados' => []]]]]);
+
+    expect(array_column($r['tarefas'], 'titulo'))->toContain('Pedir a Quitação Trabalhista')->toContain('Pedir o Comprovante da Dívida')
+        ->and(creParte($r, 'integridade')['resposta'])->toBe('1 Nome Parecido e Possível Cargo');
+});
+
+it('o próximo passo diz o que achamos e só pede o que depende de quem lê', function (array $dados, array $comp, string $texto, ?string $acao) {
+    expect(creMontar(dados: $dados, comp: $comp)['tarefas'][0])->toMatchArray(['texto' => $texto, 'acao' => $acao]);
+})->with([
+    'processo' => [creProcesso(), [], '1 processo em TJSP, 1º Grau', null],
+    'lista cortada' => [['tjsp_esaj_primeiro_grau' => ['total_registros' => 1962] + creProcesso()['tjsp_esaj_primeiro_grau']], [], '1.962 processos em TJSP, 1º Grau, 1 lido', null],
+    'sanção' => [['ceis' => ['status' => 'Positiva', 'nada_consta' => false]], [], 'Consta em Empresas Inidôneas (CEIS)', null],
+    'dívida' => [['cadin_nacional' => ['status' => 'Positiva', 'nada_consta' => false]], [], 'Há dívida registrada em CADIN Nacional', 'Se já foi paga ou parcelada, peça o recibo ou o acordo.'],
+    'nome com nascimento na lista' => [[], ['listas_socios' => ['sem_resposta' => [], 'nao_procurados' => [], 'achados' => [['nome' => 'MARIA SOUZA', 'lista' => 'uk', 'score' => 90, 'versao' => null,
+        'dados' => ['data_nascimento' => '01/02/1960']]]]], '1 nome parecido entre sócios e administradores', 'Compare a data de nascimento com um documento da pessoa.'],
+    'nome sem nada para comparar' => [[], ['listas_socios' => ['sem_resposta' => [], 'nao_procurados' => [], 'achados' => [['nome' => 'MARIA SOUZA', 'lista' => 'uk', 'score' => 90, 'versao' => null,
+        'dados' => []]]]], '1 nome parecido entre sócios e administradores', 'Pergunte a quem tem o nome se é o mesmo da lista.'],
+]);
+
+it('lista em que só o sócio foi achado não diz Nada Consta', function () {
+    $r = creMontar(comp: ['listas_socios' => ['sem_resposta' => [], 'nao_procurados' => [], 'achados' => [['nome' => 'MARIA SOUZA', 'lista' => 'uk', 'score' => 90, 'versao' => null, 'dados' => []]]]]);
+
+    expect(creFonte($r, 'uk_sancoes'))->toMatchArray(['situacao' => 'positiva', 'rotulo' => 'Nome Parecido', 'tom' => 'alerta',
+        'do_alvo' => ['situacao' => 'negativa', 'rotulo' => 'Nada Consta', 'tom' => 'ok']])
+        ->and(creFonte($r, 'ue_sancoes'))->toMatchArray(['rotulo' => 'Nada Consta', 'tom' => 'ok'])
+        ->and($r['totais']['responderam'])->toBe($r['totais']['total']);
+});
+
+it('lista que não respondeu sobre os sócios conta como sem resposta', function () {
+    $r = creMontar(comp: ['listas_socios' => ['sem_resposta' => ['ue'], 'achados' => [], 'nao_procurados' => [['nome' => 'MARIA SOUZA', 'lista' => 'pep', 'motivo' => 'sem_cpf']]]]);
+
+    expect(creFonte($r, 'ue_sancoes'))->toMatchArray(['situacao' => 'nao_respondeu', 'rotulo' => 'Sem Resposta', 'tom' => 'neutro', 'motivo' => 'A lista não respondeu sobre os sócios.',
+        'do_alvo' => ['situacao' => 'negativa', 'rotulo' => 'Nada Consta', 'tom' => 'ok']])
+        ->and(creFonte($r, 'pep_cgu'))->toMatchArray(['rotulo' => 'Não Procurado', 'motivo' => 'Faltam dados de algum sócio para procurar nesta lista.'])
+        // Reino Unido e as outras seguem respondidas: faltam estas duas e a linha da busca dos sócios.
+        ->and($r['totais']['total'] - $r['totais']['responderam'])->toBe(3);
+});
