@@ -90,6 +90,15 @@
 @endif
 @endforeach
 
+@if(($dividas ?? []) !== [])
+<h2 class="laudo-h laudo-h-pontos"><img class="laudo-h-icone" src="{{ $icone('alerta') }}" alt="" width="17" height="17" style="width: 4.6mm; height: 4.6mm;"> Cada dívida</h2>
+<table class="table"><thead><tr><th style="width:40%">Quem informou</th><th style="width:20%">Data da dívida</th><th style="width:20%">Incluída em</th><th style="width:20%">Valor</th></tr></thead><tbody>
+@foreach($dividas as $d)
+<tr><td>{{ $d['informante'] ?? 'Não informado' }}{{ filled($d['uf'] ?? null) ? ' ('.$d['uf'].')' : '' }}</td><td>{{ $d['data'] ?? '-' }}</td><td>{{ $d['incluida_em'] ?? '-' }}</td><td>{{ $d['valor'] ?? '-' }}</td></tr>
+@endforeach
+</tbody></table>
+@if(($maisDividas ?? 0) > 0)<p class="laudo-meta">A base informa mais {{ $maisDividas }}, sem detalhe.</p>@endif
+@endif
 @foreach ($empresas ?? [] as $empresa)
     <div class="laudo-junto">
         <h2 class="laudo-h">{{ $empresa['nome'] }}</h2>

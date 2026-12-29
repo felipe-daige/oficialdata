@@ -58,7 +58,7 @@ it('cada consulta monta as chaves do estado e do tipo', function () {
         ->and($api->chaves('certidao-justica-federal', 'PF', ''))->toBe(['certidao_trf'])
         ->and($api->chaves('protestos', 'PF', 'SP'))->toBe(['protestos'])
         ->and($api->chaves('debitos-federais', 'PJ', 'SP'))->toBe(['cnd_federal'])
-        ->and(DocumentosPessoaApi::DOCS)->toBe(['certidao-trabalhista', 'certidao-civel-tj', 'certidao-justica-federal', 'protestos', 'debitos-federais', 'dividas', 'sancoes', 'processos', 'endereco-recente', 'contatos-enderecos', 'endereco-completo', 'cpf-pelo-nome', 'empresas-socio', 'ambiental', 'trabalho-escravo', 'terras-sigef'])
+        ->and(DocumentosPessoaApi::DOCS)->toBe(['certidao-trabalhista', 'certidao-civel-tj', 'certidao-justica-federal', 'protestos', 'debitos-federais', 'dividas', 'sancoes', 'processos', 'endereco-recente', 'contatos-enderecos', 'endereco-completo', 'cpf-pelo-nome', 'empresas-socio', 'ambiental', 'trabalho-escravo', 'terras-sigef', 'score-negativacoes', 'renda-estimada'])
         ->and($api->chaves('endereco-recente', 'PF', ''))->toBe(['cadastro_quod'])->and($api->chaves('endereco-recente', 'PJ', ''))->toBe(['cadastro_quod'])
         ->and(DocumentosPessoaApi::ehPessoa('protestos'))->toBeTrue()
         ->and(DocumentosPessoaApi::ehPessoa('matricula'))->toBeFalse();
@@ -1044,4 +1044,68 @@ it('andamentos pede a montagem local em lote e reconhece o PDF de pessoa pronto'
     $get = $this->getJson('/v1/documentos/'.$lote->id, hPessoaDoc($t))->assertOk()->assertJsonPath('data.0.status', 'pronto');
     $ler()->assertJsonPath("data.0.documentos.{$lote->id}.status", $get->json('data.0.status'));
     \Illuminate\Support\Facades\Queue::assertPushed(App\Jobs\PrepararPdfPessoaParceiroJob::class, 1);
+});
+
+/* Capacidade financeira (29/12/2026): score com cada negativação e renda estimada. */
+
+function catalogoCreditoPessoa(): void
+{
+    catalogoPessoa([...chavesPessoaTodas(), 'credito_score_pf', 'credito_score_pj', 'renda_presumida'],
+        ['credito_score_pf' => 9.90, 'credito_score_pj' => 9.90, 'renda_presumida' => 2.99]);
+}
+
+/** O pedido real sempre leva a marca da Ficha: o laudo é o único PDF destas consultas. */
+function loteCreditoPessoa(App\Models\User $owner, string $doc, string $chave, float $preco, array $bloco): App\Models\ConsultaLote
+{
+    $lote = lotePessoaDoc($owner, $doc, [$chave => $preco], [$chave => $bloco], [$chave => ['status' => 'sucesso']]);
+    $lote->update(['resultado_resumo' => array_replace_recursive((array) $lote->resultado_resumo, ['documento_parceiro' => ['marca' => 'ficha', 'ficha_pedido' => 9]])]);
+
+    return $lote;
+}
+
+function scoreComDivida(): array
+{
+    return ['status' => 'Positiva', 'nada_consta' => false, 'total_registros' => 2, 'valor_total' => 'R$ 1.250,00', 'score' => 312, 'score_faixa' => 'Baixo', 'protestos_informados' => 0,
+        'registros' => [['informante' => 'BANCO EXEMPLO', 'data_debito' => '10/03/2026', 'data_disponibilizacao' => '20/04/2026', 'uf' => 'RS', 'valor' => 'R$ 900,00', 'praca' => 'INTERNO']]];
+}
+
+it('score sai para CPF e CNPJ, renda só para CPF, sem estado, pelo preço do Gratuito', function () {
+    catalogoCreditoPessoa();
+    $api = app(DocumentosPessoaApi::class);
+    expect($api->chaves('score-negativacoes', 'PF', ''))->toBe(['credito_score_pf'])->and($api->chaves('score-negativacoes', 'PJ', ''))->toBe(['credito_score_pj'])
+        ->and($api->chaves('renda-estimada', 'PF', ''))->toBe(['renda_presumida'])->and($api->chaves('renda-estimada', 'PJ', ''))->toBe([])
+        ->and($api->mapa()['score-negativacoes']['RS'])->toBe(['PF' => 9.9, 'PJ' => 9.9])
+        ->and($api->mapa()['renda-estimada']['RS'])->toBe(['PF' => 2.99, 'PJ' => null]);
+});
+
+it('capacidade financeira exige o motivo no pedido e o grava no lote', function (string $doc) {
+    Bus::fake();
+    catalogoCreditoPessoa();
+    [, , $t] = contaPessoaDoc();
+    $corpo = ['documento' => '11144477735', 'nome' => 'MARIA DA SILVA', 'referencia' => 'ficha-9', 'emolumento_max' => 0];
+    $this->postJson('/v1/documentos/'.$doc, $corpo, hPessoaDoc($t))->assertStatus(422);
+    expect(App\Models\ConsultaLote::count())->toBe(0);
+    $this->postJson('/v1/documentos/'.$doc, $corpo + ['finalidade' => 'Análise de crédito para locação'], hPessoaDoc($t))->assertStatus(202);
+    expect(App\Models\ConsultaLote::sole()->sensivel_finalidade)->toBe('Análise de crédito para locação');
+})->with(['score-negativacoes', 'renda-estimada']);
+
+it('entrega cada negativação em campos, sem apontamento no cartão nem dado que não vendemos', function () {
+    [, $owner] = contaPessoaDoc();
+    $lote = loteCreditoPessoa($owner, 'score-negativacoes', 'credito_score_pf', 9.90, scoreComDivida());
+    $s = app(DocumentosPessoaApi::class)->situacao($lote);
+    expect($s['status'])->toBe('pronto')->and($s['devolvido'])->toBe(0.0)
+        ->and($s['resultado']['credito'])->toMatchArray(['tipo' => 'score', 'situacao' => 'consta', 'score' => 312, 'faixa' => 'Baixo', 'total' => 2, 'valor_total' => 'R$ 1.250,00'])
+        ->and($s['resultado']['credito']['dividas'])->toBe([['informante' => 'BANCO EXEMPLO', 'data' => '10/03/2026', 'incluida_em' => '20/04/2026', 'uf' => 'RS', 'valor' => 'R$ 900,00']])
+        ->and($s['resultado']['pessoas'][0]['consultada'])->toBeFalse();
+});
+
+it('sem renda na base se cobra; resposta sem conclusão volta inteira', function () {
+    [, $owner] = contaPessoaDoc();
+    $api = app(DocumentosPessoaApi::class);
+    $vazia = loteCreditoPessoa($owner, 'renda-estimada', 'renda_presumida', 2.99, ['status' => 'Negativa', 'nada_consta' => true]);
+    expect($api->situacao($vazia))->toMatchArray(['status' => 'pronto', 'devolvido' => 0.0])
+        ->and($api->situacao($vazia->fresh())['resultado']['credito'])->toMatchArray(['tipo' => 'renda', 'situacao' => 'nada', 'renda' => null]);
+    App\Models\Cliente::query()->update(['documento' => '52998224725']);
+    $lote = loteCreditoPessoa($owner, 'score-negativacoes', 'credito_score_pf', 9.90, ['status' => 'INDETERMINADO', 'score' => 500]);
+    expect($api->situacao($lote))->toMatchArray(['status' => 'falhou', 'devolvido' => 9.9]);
 });

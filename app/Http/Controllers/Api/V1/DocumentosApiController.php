@@ -591,7 +591,7 @@ class DocumentosApiController extends Controller
                 // A PGFN pode usar uma UF opcional para desempatar homônimos.
                 'uf' => [DocumentosPessoaApi::semEstado($doc) ? 'nullable' : 'required', Rule::in(ComposicaoEssencial::UFS)],
                 'nascimento' => ['nullable', 'date_format:Y-m-d', 'before:today'],
-            ] + (DocumentosPessoaApi::localiza($doc) ? [
+            ] + (DocumentosPessoaApi::exigeMotivo($doc) ? [
                 // Dado pessoal: o motivo de quem pede vai gravado no lote.
                 'finalidade' => [$pedido ? 'required' : 'nullable', 'string', 'min:'.(int) config('advocacia.sensivel.finalidade_min', 10), 'max:500'],
             ] : []));
