@@ -528,7 +528,7 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
             const meta = metaRegistro(q, estados);
             return { classe: "rsmRastroItem", tag: "button",
                 atributos: ` data-rsm="registro" data-registro="${i}" data-tipo="${esc(q.tipo)}" aria-haspopup="dialog"`,
-                simbolo: `<span class="rsmIco">${icon(iconeRastro[q.tipo], P)}</span>`,
+                simbolo: `<span class="rsmIco">${icon(iconeRastro[q.tipo])}</span>`,
                 rotulo: esc(q.titulo_curto ?? tituloRegistro(q)), fonteNoRotulo: q.tipo === "consulta",
                 detalhe: esc(q.detalhe_curto ?? detalheRegistro(q)), meta: esc(meta), metaReticencias: false, selos: selosDaLinha(estados),
                 titulo: junte(tituloRegistro(q), detalheRegistro(q), q.quando, q.quem && "por " + q.quem, nomesDosEstados(estados)) };
