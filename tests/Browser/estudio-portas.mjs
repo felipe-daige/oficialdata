@@ -182,10 +182,12 @@ async function cenario(width, tema) {
     await print("empresa");
     segurarPerfil();
     await ir("perfil/" + marina.id);
-    await esqueleto.locator(".pfCaso[aria-hidden=true]").waitFor();
+    await esqueleto.locator(".pfCaso[aria-hidden=true]").waitFor({ state: "attached" });
     liberarPerfil();
     const aba = p.locator("#pfV4 #pfResumo");
-    await p.locator("#pfV4 #pfCaso").waitFor();
+    // No celular o caso fica no resto do cabeçalho, que abre pelos selos.
+    await p.locator("#pfV4 #pfCaso").waitFor({ state: "attached" });
+    if (await p.locator(".pfSelos").isVisible()) await p.click(".pfSelos");
     assert.deepEqual((await p.locator("#pfV4 .odAbas > *").allInnerTexts()).map(t => t.trim()),
         ["Ficha", "Resumo", "Quadro", "Origens", "Anotações"]);
     assert.equal(await aba.getAttribute("href"), "#resumo/1");
@@ -195,7 +197,7 @@ async function cenario(width, tema) {
     await alvo44("#pfV4 .odAbas > *, #pfCaso");
     await print("ficha");
     await p.reload();
-    await p.locator("#pfCaso").waitFor();
+    await p.locator("#pfCaso").waitFor({ state: "attached" });
     assert.equal(await p.inputValue("#pfCaso"), "2");
     assert.equal(await aba.getAttribute("href"), "#resumo/2");
     await aba.click();

@@ -31,19 +31,21 @@ export async function conferirDestaque(linha, principal, vizinho) {
     }
 }
 
-// O mapa chave → família é o do servidor, lido uma vez por processo. ESTUDIO_FAMILIAS
-// aceita o JSON exportado, para várias suítes dividirem a mesma leitura.
-let mapa;
-function atributoFamilias() {
-    mapa ||= process.env.ESTUDIO_FAMILIAS ? readFileSync(process.env.ESTUDIO_FAMILIAS, "utf8") : execFileSync(
+// Os mapas chave → família e chave → categoria são os do servidor, lidos uma vez por processo.
+// ESTUDIO_FAMILIAS e ESTUDIO_CATEGORIAS aceitam o JSON exportado, para várias suítes dividirem a leitura.
+const mapas = {};
+function atributo(metodo, exportado) {
+    mapas[metodo] ||= exportado ? readFileSync(exportado, "utf8") : execFileSync(
         "scripts/agente/container", ["php", "artisan", "tinker",
-            "--execute=echo 'MAPA '.json_encode(\\App\\Support\\Estudio\\FamiliaEstudio::mapa()).PHP_EOL;"],
+            `--execute=echo 'MAPA '.json_encode(\\App\\Support\\Estudio\\FamiliaEstudio::${metodo}()).PHP_EOL;`],
         { encoding: "utf8" }).match(/^MAPA (.*)$/m)[1];
-    return mapa.trim().replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+    return mapas[metodo].trim().replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
 }
+const atributoFamilias = () => atributo("mapa", process.env.ESTUDIO_FAMILIAS);
+const atributoCategorias = () => atributo("categorias", process.env.ESTUDIO_CATEGORIAS);
 
 // Para as páginas de teste montadas sem o Blade do Estúdio.
-export const assetsConsultas = () => `<div id="consultasAssets" data-campos="" data-familias="${atributoFamilias()}"></div>`;
+export const assetsConsultas = () => `<div id="consultasAssets" data-campos="" data-familias="${atributoFamilias()}" data-categorias="${atributoCategorias()}"></div>`;
 
 // Fixtures sem sessão. O Pest valida permissões, cotas reais, rotas e CSRF.
 export function componentes(html, consumo) {
@@ -84,6 +86,7 @@ export function componentes(html, consumo) {
     const motivos = { min: 10, ultimo: null, usado: "Cobrança extrajudicial do contrato de locação",
         atalhos: [{ rotulo: "Citação", texto: "Localização da parte para citação no processo nº " }] };
     return html.replace("{{ json_encode(\\App\\Support\\Estudio\\FamiliaEstudio::mapa()) }}", atributoFamilias)
+        .replace("{{ json_encode(\\App\\Support\\Estudio\\FamiliaEstudio::categorias()) }}", atributoCategorias)
         .replace("<x-estudio.sidebar />", sidebar)
         .replace("@include('partials.motivo-atalhos')",
             `<script type="application/json" id="motivo-atalhos-dados">${JSON.stringify(motivos)}</script>`)
@@ -172,6 +175,14 @@ export async function escaparGaveta(page, origem) {
 
 // Consultas monta a lista em uma shadow root. O innerText do body não cobre essa árvore
 // nem os separadores que o CSS insere antes ou depois de uma informação.
+// As categorias da ficha nascem fechadas. Quem confere o conteúdo abre todas antes.
+export async function abrirCategorias(page) {
+    await page.locator(".pfIdentity:not(.es-identidade)").waitFor();
+    // No celular a situação e a origem também abrem no toque.
+    if (await page.locator('.pfSelos[aria-expanded="false"]').isVisible()) await page.click(".pfSelos");
+    await page.locator('.pfCatAbre[aria-expanded="false"]').evaluateAll(botoes => botoes.forEach(b => b.click()));
+    await page.waitForFunction(() => [...document.querySelectorAll(".pfCatCorpo")].every(corpo => !corpo.getAnimations().length));
+}
 export async function separadoresVisiveis(page, tela) {
     const trechos = await page.locator("body, body *").evaluateAll(elementos => {
         const achados = new Set();
