@@ -556,7 +556,7 @@
             verFontes: fontes.length > FONTES_A_VISTA && !todas ? "Ver as " + plural(fontes.length, "Fonte", "Fontes") : "",
             fontes: (todas ? ordenadas : ordenadas.slice(0, FONTES_A_VISTA)).map(f => ({ ...f, r: EstudioTela.estadoFonte(f.estado),
               abaixo: f.estado === "Em Andamento" ? "Te avisamos quando chegar" : f.validade ? "Válida até " + f.validade
-                : f.fato && f.fato !== f.estado && f.fato !== "Não Encontrado" ? f.fato : f.orgao,
+                : f.fato && f.fato !== f.estado && !["Não Encontrado", "Sem Resposta"].includes(f.fato) ? f.fato : f.orgao,
               nova: novas.has(f.chave) ? "sim" : undefined })) };
         }),
       };

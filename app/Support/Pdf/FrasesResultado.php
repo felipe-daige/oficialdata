@@ -12,8 +12,14 @@ final class FrasesResultado
         'Não Encontrado' => 'Nenhum registro no recorte consultado.',
         'Sem Emissão' => 'A fonte respondeu sem emitir a certidão. Isso não indica débito.',
         'Em Andamento' => 'A fonte recebeu o pedido e ainda prepara a resposta.',
-        'Fora do Ar' => 'A fonte estava indisponível no momento da consulta.',
+        'Fora do Ar' => 'A fonte não respondeu no momento da consulta.',
     ];
+
+    /** A palavra que o papel mostra para o estado, a mesma do selo da tela. */
+    public static function rotulo(string $estado): string
+    {
+        return $estado === 'Fora do Ar' ? 'Sem Resposta' : $estado;
+    }
 
     // Fontes processuais entre as 20 mais consultadas. O alcance é o do sistema e grau consultados.
     private const TRIBUNAIS = [

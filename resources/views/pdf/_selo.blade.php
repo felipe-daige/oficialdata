@@ -16,4 +16,4 @@
         'fonte' => ['#0e1a2b', '#ffffff', '#7e8b9d'],
     };
 @endphp
-<span class="selo" style="color: {{ $texto }}; background-color: {{ $fundo }}; border-color: {{ $borda }}">{{ $estado }}</span>
+<span class="selo" style="color: {{ $texto }}; background-color: {{ $fundo }}; border-color: {{ $borda }}">{{ \App\Support\Pdf\FrasesResultado::rotulo($estado) }}</span>

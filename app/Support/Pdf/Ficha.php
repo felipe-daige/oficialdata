@@ -796,7 +796,7 @@ final class Ficha
             $negativas = count(array_filter($fontes, fn ($f) => $f['estado'] === 'Nada Consta'));
             $a['fato'] = $negativas.' de '.self::plural(count($fontes), 'Negativa', 'Negativas');
             if (count($fontes) === 1) {
-                $a['fato'] = $principal['estado'] === 'Nada Consta' ? 'Certidão Negativa' : ($consta ? 'Certidão Positiva' : $principal['estado']);
+                $a['fato'] = $principal['estado'] === 'Nada Consta' ? 'Certidão Negativa' : ($consta ? 'Certidão Positiva' : FrasesResultado::rotulo($principal['estado']));
             }
             $a['detalhe'] = $consta ? self::lista(array_map(fn ($f) => self::curto($f), $consta), 2).(count($consta) === 1 ? ' Positiva' : ' Positivas') : $nomes($fontes);
             [$a['selo'], $a['tom']] = $consta ? ['Positiva em '.count($consta), 'restricao']

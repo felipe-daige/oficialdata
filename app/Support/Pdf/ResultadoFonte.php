@@ -38,7 +38,7 @@ final readonly class ResultadoFonte
             'Não Encontrado', 'Fora do Ar' => 'neutro',
         };
         $frase = FrasesResultado::de($chave, $estado);
-        $fato = $estado;
+        $fato = FrasesResultado::rotulo($estado);
         $linhas = [];
         $linha = static function (string $icone, string $rotulo, mixed $valor) use (&$linhas) {
             if (filled($valor) && is_scalar($valor) && count($linhas) < 4) {
