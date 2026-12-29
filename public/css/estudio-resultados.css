@@ -993,7 +993,8 @@
 }
 
 /* Crédito na gaveta, na página e na ficha. */
-[data-credito-perfil] { padding: 14px 16px 4px; }
+[data-credito-perfil] { padding: 14px 24px 4px; }
+@media (max-width: 760px) { [data-credito-perfil] { padding-inline: 14px; } }
 .creditoPeca { --ambar: #f2a33a; color: var(--ink); font-size: 14px; line-height: 1.35; min-width: 0; }
 body.dark .creditoPeca { --ambar: #f5b04e; }
 .creditoPeca p, .creditoCredores, .creditoRegistros dl, .creditoRegistros dd { margin: 0; }
