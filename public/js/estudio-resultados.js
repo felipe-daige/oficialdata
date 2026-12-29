@@ -29,56 +29,118 @@
     }
   }
 
-  // Também para processos de um tribunal: o título é o da primeira fonte.
+  // Uma cadeira por pesquisa. Os arcos compartilham o centro e crescem para fora.
+  function plenario(total, feitas) {
+    const lugares = [];
+    const fileiras = Math.min(5, Math.ceil(total / 16));
+    let restantes = total;
+    for (let i = 0; i < fileiras; i++) {
+      const raio = 44 + i * 44 / Math.max(1, fileiras - 1);
+      const n = Math.round(restantes * raio / (fileiras - i) / ((raio + 88) / 2));
+      restantes -= n;
+      for (let j = 0; j < n; j++) {
+        const angulo = Math.PI * j / Math.max(1, n - 1);
+        lugares.push({ angulo, x: 100 - raio * Math.cos(angulo), y: 94 - raio * Math.sin(angulo) });
+      }
+    }
+    return lugares.sort((a, b) => a.angulo - b.angulo).map((l, i) => ({ ...l, aceso: i < feitas }));
+  }
+
+  const processosAteAgora = n => n ? n.toLocaleString("pt-BR") + " " + plural(n, "Processo") : "Nenhum Processo";
+  const ordemDasPesquisas = new WeakMap();
+  const pesquisando = p => p.estado === "pesquisando";
+  const terminou = p => !["fila", "pesquisando"].includes(p.estado);
+
   class BuscaNacional extends Processando {
-    static molde = `<h3>{{titulo}}</h3>
-      <sc-if value="{{progresso}}">
-        <b class="feitas">{{progresso}}</b>
-        <progress class="barraNacional" value="{{percentual}}" max="100" aria-label="{{progresso}}"></progress>
-      </sc-if>
-      ${andamento}
-      <p class="apoio">A busca pode levar vários minutos. Você pode fechar este painel e acompanhar pela pílula.</p>
-      <sc-if value="{{achados}}">
-        <h3>{{achados}}</h3>
-        <ul class="tribunaisComProcesso">
-          <sc-for list="{{tribunais}}" as="t"><li><b>{{t.sigla}}</b><span>${icon("check")}{{t.total}}</span></li></sc-for>
-        </ul>
-      </sc-if>
-      <sc-if value="{{anos.length}}">
-        <div class="anosConsulta">
-          <h4>Processos por Ano</h4>
-          <ol>
-            <sc-for list="{{anos}}" as="a">
-              <li aria-label="{{a.descricao}}"><b>{{a.total}}</b>
-                <progress value="{{a.altura}}" max="100" aria-hidden="true"></progress>
-                <span>{{a.ano}}</span></li>
-            </sc-for>
-          </ol>
+    static molde = `<sc-if value="{{cabecalho}}"><header class="palcoTopo topoTribunais">
+        <span class="artePalco" data-arte="processo"></span>
+        <div><span class="agoraLabel"><i class="pulso" aria-hidden="true"></i>{{rotulo}}</span><h3>Processos</h3></div>
+      </header></sc-if>
+      <section class="esperaTribunais {{modo}}" aria-busy="{{carregando}}">
+        <div class="contaTribunais">
+          <div class="plenario" aria-hidden="true">
+            <svg viewBox="0 0 200 100"><sc-for list="{{cadeiras}}" as="c"><circle r="4" data-x="{{c.x}}" data-y="{{c.y}}" data-acesa="{{c.aceso}}"/></sc-for></svg>
+            <span data-arte="processo"></span>
+          </div>
+          <p class="feitas"><b>{{progresso}}</b>{{unidade}}</p>
         </div>
-      </sc-if>`;
+        <div class="pilhaTribunais"><ul><sc-for list="{{linhas}}" as="t"><li data-chave="{{t.fonte}}" data-estado="{{t.estado}}">
+          <span class="marcaTribunal" data-logo="{{t.logo}}" data-manter aria-hidden="true"></span>
+          <b>{{t.nome}}</b><span class="seloTribunal">{{t.texto}}</span>
+        </li></sc-for></ul></div>
+      </section>
+      <footer class="totalTribunais"><span>Até Agora</span><b>{{total}}</b></footer>
+      <span class="leitorTribunais" role="status">{{anuncio}}</span>`;
+
+    aoMontar(el) {
+      this.el = el;
+      this.decorar();
+    }
+    recebe(dados) {
+      const anteriores = this.dados.detalhe?.resumo?.pesquisas;
+      const atuais = dados.detalhe?.resumo?.pesquisas;
+      const mover = anteriores && atuais && anteriores !== atuais && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const linhas = () => [...this.el.querySelectorAll(".pilhaTribunais li[data-chave]")];
+      const posicoes = new Map(mover ? linhas().map(li => [li.dataset.chave, li.offsetTop]) : []);
+      super.recebe(dados);
+      this.decorar();
+      if (!mover) return;
+      const antes = new Set(anteriores.filter(terminou).map(p => p.fonte));
+      let atraso = 0;
+      for (const linha of linhas()) {
+        if (["pesquisando", "espera"].includes(linha.dataset.estado)) continue;
+        const topo = posicoes.get(linha.dataset.chave);
+        const nova = !antes.has(linha.dataset.chave);
+        const delta = topo == null ? -18 : topo - linha.offsetTop;
+        if (!nova && (topo == null || !delta)) continue;
+        linha.animate([{ opacity: topo == null ? 0 : 1, transform: `translateY(${delta}px)` },
+          { opacity: 1, transform: "none" }], { duration: 320, delay: nova ? atraso : 0, fill: "backwards", easing: "ease-out" });
+        if (nova) atraso += 65;
+      }
+    }
+    decorar() {
+      for (const logo of this.el.querySelectorAll(".marcaTribunal"))
+        EstudioTela.logoOrgao(logo, icon("processo"));
+      for (const c of this.el.querySelectorAll(".plenario > svg circle")) {
+        c.setAttribute("cx", c.dataset.x);
+        c.setAttribute("cy", c.dataset.y);
+      }
+    }
     valores() {
-      const { detalhe, mensagem, nacional, fontes } = this.dados;
-      const valores = { andamento: mensagem === "Reconectando" ? mensagem : "Procurando nos tribunais",
-        titulo: nacional ? "Busca Nacional" : fontes?.[0]?.nome || "Processos" };
-      if (!detalhe) return valores;
-      const { processos, resumo: r } = detalhe;
-      if (r.previstas) {
-        valores.progresso = r.feitas + " de " + porExtenso(r.previstas, "tribunal", "tribunais");
-        valores.percentual = 100 * r.feitas / r.previstas;
-      }
-      if (!r.processos) return valores;
-      const contagens = new Map();
-      for (const { ano } of processos) {
-        if (ano) contagens.set(ano, (contagens.get(ano) || 0) + 1);
-      }
-      const maior = Math.max(1, ...contagens.values());
+      const { detalhe, fontes, nacional, noPalco, mensagem } = this.dados;
+      const r = detalhe?.resumo;
+      const pesquisas = r?.pesquisas || [];
+      const ativa = pesquisas.find(pesquisando);
+      const respostas = pesquisas.filter(terminou);
+      // A leitura, não o relógio, move a pilha. Dentro de uma leitura vale a ordem da resposta.
+      const ordem = this.ordem || ordemDasPesquisas.get(pesquisas) || [];
+      const porFonte = new Map(respostas.map(p => [p.fonte, p]));
+      const pilha = [...respostas.filter(p => !ordem.includes(p.fonte)),
+        ...ordem.map(f => porFonte.get(f)).filter(Boolean)];
+      this.ordem = pilha.map(p => p.fonte);
+      if (r?.pesquisas) ordemDasPesquisas.set(pesquisas, this.ordem);
+      const linhas = (ativa ? [ativa, ...pilha] : pilha).slice(0, 7).map(p => {
+        const nome = [p.sigla || "Tribunal", p.grau && p.grau + "º"].filter(Boolean).join(" ");
+        const texto = pesquisando(p) ? "Consultando" : p.estado === "nada" ? "Nada Consta"
+          : p.estado === "processo" ? p.n.toLocaleString("pt-BR") + (p.limitada ? "+" : "") + " " + plural(p.n, "Processo")
+          : "Sem Resposta";
+        return { ...p, nome, texto };
+      });
+      const previstas = r?.previstas || 0;
+      const avulsa = previstas ? previstas < 8 : !nacional && fontes?.length < 8;
+      const fonteAtiva = !r && fontes?.find(f => f.ativa && f.sigla);
+      if (fonteAtiva) linhas.push({ fonte: fonteAtiva.chave, nome: fonteAtiva.sigla, logo: fonteAtiva.marca?.logo,
+        estado: "pesquisando", texto: "Consultando" });
+      if (!linhas.length) linhas.push({ fonte: "espera", estado: "espera", nome: r ? "Aguardando Respostas" : "" });
+      const progresso = previstas ? r.feitas + " de " + previstas : "";
+      const total = r ? processosAteAgora(r.processos) : "";
+      const rotulo = mensagem === "Reconectando" ? mensagem : "Consultando Agora";
       return {
-        ...valores,
-        achados: porExtenso(r.processos, "processo") + " até agora",
-        tribunais: r.tribunais.map(t => ({ sigla: t.sigla, total: porExtenso(t.n, "processo") })),
-        anos: [...contagens].sort(([a], [b]) => a - b).map(([ano, total]) => ({
-          ano, total, altura: 100 * total / maior, descricao: porExtenso(total, "processo") + " em " + ano,
-        })),
+        cabecalho: !noPalco, rotulo, carregando: !r,
+        modo: avulsa ? "avulsa" : "",
+        cadeiras: previstas >= 8 ? plenario(previstas, r.feitas) : [],
+        progresso, unidade: previstas ? plural(previstas, "Tribunal", "Tribunais") : "",
+        linhas, total, anuncio: mensagem === "Reconectando" || !r ? rotulo : [progresso, total].filter(Boolean).join(", "),
       };
     }
   }

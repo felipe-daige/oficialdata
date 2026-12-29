@@ -184,19 +184,18 @@ async function testarTribunal(opcoes, { comFamilia = true } = {}) {
     const info = comFamilia ? { titulo: "Estadual", simbolo: "processo", familia: "processos", pessoaId }
         : { titulo: "Processos", simbolo: "processo" };
     const l = lote(um, rede(um.emCurso), info);
-    const [fonte] = l.status.rede.alvos[0].fontes;
-    await testar(opcoes, [l], async ({ p, g, pilula, tela, leituras, conferir }) => {
+    await testar(opcoes, [l], async ({ pilula, tela, leituras, conferir }) => {
         await pilula.click();
         const cena = tela("processando:processos");
         await cena.waitFor();
-        const nome = await p.evaluate(n => tituloEstudio(n), fonte.nome);
-        assert.equal(await cena.locator("h3").first().innerText(), nome);
-        assert.notEqual(nome, "Busca Nacional");
+        assert.equal(await cena.locator("h3").first().innerText(), "Processos");
         await leituras(l);
         assert.equal(l.detalhes, 0, "sem fonte recebida não há leitura de detalhe");
         l.status = rede(um.emCurso, { estado: "recebida" });
         if (comFamilia) {
-            await cena.locator(".feitas").waitFor();
+            await cena.locator(".esperaTribunais[aria-busy='false']").waitFor();
+            assert.equal(await cena.locator(".plenario > svg circle").count(), 0);
+            assert.match(await cena.locator(".pilhaTribunais li").first().innerText(), /TJSP 1º/);
             assert.equal(l.detalhes, 1);
             await leituras(l);
             assert.equal(l.detalhes, 1, "uma leitura por fonte recebida");
@@ -501,6 +500,72 @@ async function testarRuralNaFila(opcoes) {
     });
 }
 
+// Respostas que chegam juntas são da mesma leitura. Reabrir lê o resumo atual.
+async function testarPilha(opcoes) {
+    const processos = structuredClone(dados.lotes.processos);
+    const status = structuredClone(processos.emCurso);
+    const [fonte] = status.rede.alvos[0].fontes;
+    status.rede.alvos[0].fontes = [{ ...fonte, chave: "busca_processual_nacional", nome: "Busca Nacional",
+        estado: "processando", familia: "processos" }];
+    const l = lote(processos, status, { titulo: "Processos", simbolo: "processo", pessoaId, nacional: true });
+    const resumo = processos.andamento.resumo;
+    const originais = resumo.pesquisas;
+    const pesquisas = Array.from({ length: 90 }, (_, i) => ({
+        ...originais[i % originais.length], fonte: "fonte" + i, estado: "fila", n: 0,
+    }));
+    Object.assign(resumo, { pesquisas, previstas: 90, feitas: 0, processos: 0 });
+    await testar(opcoes, [l], async ({ p, g, pilula, tela, conferir }) => {
+        await pilula.click();
+        const cena = tela("processando:processos");
+        await cena.locator(".feitas b").filter({ hasText: "0 de 90" }).waitFor();
+        const altura = await cena.evaluate(el => el.offsetHeight);
+        assert.equal(await cena.locator(".plenario > svg circle").count(), 90);
+        assert.equal(await cena.locator(".plenario circle[data-acesa]").count(), 0);
+        const linha = cena.locator(".pilhaTribunais li");
+        const linhaAtiva = cena.locator('.pilhaTribunais [data-estado="pesquisando"]');
+        assert.equal(await linhaAtiva.count(), 0);
+        pesquisas[0].estado = "pesquisando";
+        pesquisas[1].estado = "pesquisando";
+        await cena.locator('[data-estado="pesquisando"]').waitFor();
+        assert.equal(await linhaAtiva.count(), 1);
+        assert.match(await linha.first().innerText(), /TJSP/);
+        Object.assign(pesquisas[0], { estado: "processo", n: 1000 });
+        Object.assign(pesquisas[1], { estado: "falhou" });
+        Object.assign(pesquisas[2], { estado: "inconclusivo" });
+        Object.assign(pesquisas[3], { estado: "nada" });
+        Object.assign(pesquisas[4], { estado: "processo", n: 1000, limitada: true });
+        pesquisas[5].estado = "pesquisando";
+        Object.assign(resumo, { feitas: 5, processos: 1000 });
+        await cena.locator(".feitas b").filter({ hasText: "5 de 90" }).waitFor();
+        assert.equal(await cena.locator(".plenario circle[data-acesa]").count(), 5);
+        assert.equal(await linhaAtiva.count(), 1);
+        assert.equal(await cena.locator(".feitas b").innerText(), "5 de 90");
+        assert.equal(await cena.locator(".pilhaTribunais").getByText("Sem Resposta").count(), 2);
+        assert.equal(await cena.locator(".pilhaTribunais").getByText("1.000 Processos", { exact: true }).count(), 1);
+        assert.equal(await cena.locator(".pilhaTribunais").getByText("1.000+ Processos", { exact: true }).count(), 1);
+        assert.equal(await cena.locator(".pilhaTribunais").getByText("Nada Consta").count(), 1);
+        assert.deepEqual(await linha.locator("b").allInnerTexts(),
+            ["TJSP 2º", "TJSP 1º", "TJBA 2º", "TJSC 1º", "TRF4 1º", "TJBA 1º"]);
+        assert.equal(await cena.evaluate(el => el.offsetHeight), altura);
+        assert.equal(await cena.locator(".totalTribunais b").innerText(), "1.000 Processos");
+        assert.equal(await cena.locator('[role="status"]').count(), 1);
+        await conferir("pilha-tribunais");
+        await p.keyboard.press("Escape");
+        await g.waitFor({ state: "hidden" });
+        await pilula.click();
+        await cena.locator(".feitas b").filter({ hasText: "5 de 90" }).waitFor();
+        assert.equal(await linha.evaluateAll(ls => ls.flatMap(li => li.getAnimations()).length), 0);
+        await p.reload({ waitUntil: "domcontentloaded" });
+        await pilula.click();
+        await cena.locator(".feitas b").filter({ hasText: "5 de 90" }).waitFor();
+        assert.equal(await linha.evaluateAll(ls => ls.flatMap(li => li.getAnimations()).length), 0);
+        delete resumo.pesquisas;
+        await cena.locator('[data-estado="espera"]').waitFor();
+        assert.equal(await cena.locator(".feitas b").innerText(), "5 de 90");
+        assert.equal(await cena.locator(".totalTribunais b").innerText(), "1.000 Processos");
+    });
+}
+
 // A fonte da Busca Nacional na rede basta para o título e para a leitura a cada 5 s.
 async function testarNacionalPelaRede(opcoes) {
     const processos = dados.lotes.processos;
@@ -513,7 +578,7 @@ async function testarNacionalPelaRede(opcoes) {
         await pilula.click();
         const cena = tela("processando:processos");
         await cena.waitFor();
-        assert.equal(await cena.locator("h3").first().innerText(), "Busca Nacional");
+        assert.equal(await cena.locator("h3").first().innerText(), "Processos");
         while (!l.detalhes) await p.waitForTimeout(100);
         await p.waitForTimeout(8000);
         assert.ok(l.detalhes === 2, "uma leitura a cada 5 s: " + l.detalhes);
@@ -535,6 +600,10 @@ async function testarFalhaDeDetalhe(opcoes) {
 }
 
 try {
+    for (const width of [320, 390, 1440]) for (const tema of ["claro", "escuro"]) {
+        await testarPilha({ width, tema, reduzir: tema === "escuro" });
+    }
+    console.log("Pilha de 90 pesquisas, recarga e movimento reduzido OK");
     for (const width of [1440, 390]) for (const tema of ["claro", "escuro"]) {
         const opcoes = { width, tema };
         await testarVariasPessoas(opcoes);

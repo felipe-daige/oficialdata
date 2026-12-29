@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 28/12/2026 | [Plenário e pilha de tribunais em Consultando Processos](produtos/investigacao/README.md#gaveta-de-consultas).
 - [x] 28/12/2026 | [Nome do caso no topo do Quadro e lista de casos em Pessoas](plataforma/sidebar.md#navegação-do-estúdio).
 - [x] 28/12/2026 | [Topo do Estúdio sem trilha no celular](plataforma/sidebar.md#navegação-do-estúdio).
 - [x] 28/12/2026 | [Pessoas agrupadas por quem trouxe e origem no topo da Ficha](produtos/investigacao/README.md#pessoas).

@@ -408,6 +408,8 @@ Na conferência e na gravação do lote, o mesmo número entra como `cpf` em `no
 
 - [x] **Consultando por família.** Ficha, Consultas, casos e histórico compartilham a escolha de tela. Quando o pedido não traz uma família, a gaveta usa a que `FamiliaEstudio` informa junto a cada fonte na rede. Com várias famílias, o pacote e os lotes comuns usam a mesma sequência. A ordem do servidor escolhe a cena em destaque, que fica até a família sair da execução. As prontas aparecem com seus achados em ordem de conclusão. As que continuam em espera mantêm o selo correspondente. As telas reutilizam os desenhos de `estudio-alvo-ilustracoes.js` e respeitam a preferência por movimento reduzido.
 
+- [x] **Consultando Processos.** O lote informa o andamento de cada pesquisa em `resumo.pesquisas`. O plenário usa as contagens do lote. A pilha acompanha as respostas e distingue os graus do tribunal. O rodapé mostra o total consolidado. A cena atende a categoria avulsa e o palco da sequência.
+
 - [x] **Consultando o pacote.** A gaveta agrupa as respostas pelas chaves selecionadas de cada família e pelo lote da Busca Nacional. Aguardando retorno e emissão sobrevivem ao fim de uma etapa. O quadro recebe cada família quando pronta e Casos acompanha o pedido inteiro. Uma única pílula retoma os lotes. O navegador preserva IDs e opções, sem gravar motivo, documento ou resultados. O motivo vem do lote autorizado. Score e renda aparecem apenas quando informados pelas respectivas fontes.
 
 - [x] **Próximo Passo.** A tabela de `estudio-proximo-passo.js` usa apenas achados do lote, confere o documento da ficha e exclui o que já consta em **Já Tem**. O pé traz a primeira sugestão e o corpo recebe até duas outras. Uma ausência confirmada pode orientar outra busca. Falhas e pendências não comprovam ausência. O atalho avulso de fonte única da ficha mantém a oferta e usa a família reconhecida para abrir o mesmo resultado na pílula e no histórico.
@@ -554,6 +556,8 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 </details>
 
 ### Log de progresso
+
+- 28/12/2026 | Consultando Processos ganhou plenário, pilha de tribunais e total da busca, com leitura por pesquisa e retomada pela gaveta.
 
 - 2026-12-28: Minha Conta no Estúdio fecha as lacunas do desenho. Perfil com selo do CPF só por conferência da Receita já gravada na conta, chips nas linhas e resumo dos aparelhos; Saldo com trilha e rodapé na gaveta de depósito, relógio da cota, "Fora da Cota" e "Renova em" no plano e linhas da cota no extrato ([design system](../../plataforma/design-system/README.md#minha-conta-no-estúdio)).
 - 2026-12-27. Início, Casos, Resumo e Consultas usam os controles compartilhados. As abas Resumo e Quadro ganharam ícone e traço na vista ativa.

@@ -585,24 +585,20 @@ async function cenario(width) {
     sim.pendente = true;
     await selecionar("goal:4");
     await enviar();
-    await gaveta.getByText("3 de 6 tribunais").waitFor();
+    await gaveta.locator(".feitas b", { hasText: "3 de 6" }).waitFor();
     assert.equal(pedidos.at(-1).pedido_busca, undefined);
     assert.deepEqual(pedidos.at(-1).fontes, [nacional]);
-    assert.equal(await gaveta.locator(".barraNacional").getAttribute("value"), "50");
     assert.equal(await gaveta.locator(".fontes").count(), 0);
-    assert.match(await gaveta.innerText(), /vários minutos[\s\S]*pílula/);
-    assert.equal(await gaveta.locator(".tribunaisComProcesso li").count(), 2);
-    const porAno = new Map();
-    for (const proc of dados.lotes.processos.andamento.processos) {
-        if (proc.ano) porAno.set(proc.ano, (porAno.get(proc.ano) || 0) + 1);
-    }
-    assert.deepEqual(await gaveta.locator(".anosConsulta li").evaluateAll(ls => ls.map(x =>
-        [Number(x.querySelector("span").textContent), Number(x.querySelector("b").textContent)])),
-        [...porAno].sort(([a], [b]) => a - b));
+    const cenaProcessos = gaveta.locator(".esperaTribunais");
+    assert.equal(await cenaProcessos.getAttribute("aria-busy"), "false");
+    assert.equal(await cenaProcessos.locator(".pilhaTribunais li").count(), 3);
+    assert.equal(await cenaProcessos.locator('[data-estado="processo"]').count(), 2);
+    assert.equal(await gaveta.locator(".totalTribunais b").innerText(),
+        dados.lotes.processos.andamento.resumo.processos + " Processos");
     await conferir();
     await sair();
     await p.locator('.pil[data-final="false"]').click();
-    await gaveta.getByText("3 de 6 tribunais").waitFor();
+    await gaveta.locator(".feitas b", { hasText: "3 de 6" }).waitFor();
     sim.pendente = false;
     await resultado();
     const detalhe = base + "/consultas/lote/" + dados.lotes.processos.final.consulta_lote_id;
@@ -629,10 +625,9 @@ async function cenario(width) {
     await enviar();
     assert.ok(pedidos.at(-1).pedido_busca);
     assert.deepEqual(pedidos.at(-1).fontes, [tribunal]);
-    // Um tribunal só anima com a cena de processos, e o título é o do tribunal.
     const umTribunal = gaveta.locator('.passo[data-tela="processando:processos"]');
     await umTribunal.waitFor();
-    assert.match(await umTribunal.locator("h3").first().innerText(), /TJSP.*1º/);
+    assert.equal(await umTribunal.locator("h3").first().innerText(), "Processos");
     assert.equal(await gaveta.locator(".fontes").count(), 0);
     sim.pendente = false;
     await resultado();
