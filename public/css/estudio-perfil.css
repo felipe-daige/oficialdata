@@ -834,7 +834,7 @@ body.dark #pfV4 {
 }
 #pfV4 {
     --action-height: var(--od-altura);
-    --action-width: 256px;
+    --action-width: 272px;
 }
 @media (max-width: 820px) {
     #pfV4 { --action-height: var(--od-altura); }

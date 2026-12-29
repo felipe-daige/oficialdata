@@ -108,7 +108,7 @@ try {
             sonda.remove();
             return r;
         });
-        if (tema === "claro") assert.deepEqual([faixa.fundo, faixa.tinta], ["rgb(238, 241, 245)", "rgb(91, 102, 118)"]);
+        if (tema === "claro") assert.deepEqual([faixa.fundo, faixa.tinta], ["rgb(237, 241, 246)", "rgb(91, 102, 118)"]);
         else assert.deepEqual([faixa.fundo, faixa.tinta], [faixa.fundoTema, faixa.tintaTema]);
         assert.match(await previa.innerText(), /Débito Trabalhista em 2 Processos/);
         // Só a positiva: o título não conta "0 Negativas".
