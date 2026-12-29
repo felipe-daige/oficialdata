@@ -327,12 +327,12 @@ window.estudioPacote = function ({ resumo, lerStatus, lerDetalhe }) {
       ...g, nome: titulo(g), valores, texto: !valores.length ? g.rotulo : null,
       classe: alerta ? "vermelho" : g.vazia ? "neutro" : ressalva ? "ambar" : "verde",
       sinal: alerta ? "Atenção" : ressalva || g.vazia ? g.rotulo : g.familia === "bens" && g.dados.detalhe?.resumo.imoveis ? "Achou" : "",
-      icone: alerta ? "atencao" : g.simbolo,
+      icone: g.simbolo,
     };
   }
 
   const cartao = `<article class="resumoGrupo {{g.classe}}" data-resumo="{{g.familia}}">
-    <header><span data-icone="{{g.icone}}"></span><h4>{{g.nome}}</h4>
+    <header><span data-icone="{{g.icone}}" data-familia="{{g.familia}}"></span><h4>{{g.nome}}</h4>
       <sc-if value="{{g.sinal}}"><span class="seloPacote">{{g.sinal}}</span></sc-if>
     </header>
     <sc-if value="{{g.texto}}"><p>{{g.texto}}</p></sc-if>
@@ -343,7 +343,9 @@ window.estudioPacote = function ({ resumo, lerStatus, lerDetalhe }) {
 
   function colocarIcones(el) {
     for (const lugar of el.querySelectorAll("[data-icone]")) {
-      lugar.innerHTML = window.iconeEstudio(lugar.dataset.icone);
+      // Matrícula, Imóvel Rural e Outras não são categoria e seguem com o traço.
+      const { icone, familia } = lugar.dataset;
+      lugar.innerHTML = categoriasEstudio.ordem.includes(familia) ? categoriasEstudio.icone(familia) : window.iconeEstudio(icone);
     }
   }
 

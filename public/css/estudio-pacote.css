@@ -19,12 +19,9 @@
 }
 .gaveta .arteGrupo svg { width: 36px; height: 36px; }
 .gaveta .artePacote svg { width: 46px; height: 46px; }
-.gaveta .pacoteEstudio .verde { --sinal: var(--conforme); --tinta-sinal: var(--conforme-bg); }
-.gaveta .pacoteEstudio .vermelho { --sinal: var(--alerta-fonte); --tinta-sinal: var(--alerta-fonte-bg); }
-.gaveta .pacoteEstudio .ambar {
-  --sinal: light-dark(#824800, #ffce80);
-  --tinta-sinal: light-dark(#fff0cd, #473318);
-}
+.gaveta .pacoteEstudio .verde { --sinal: var(--ok); --tinta-sinal: var(--ok-fundo); }
+/* O cliente não vê vermelho: o que pede atenção é âmbar, como no selo único. */
+.gaveta .pacoteEstudio :is(.vermelho, .ambar) { --sinal: var(--atencao); --tinta-sinal: var(--atencao-fundo); }
 .gaveta .pacoteEstudio .andando { --sinal: var(--icone-bloco); --tinta-sinal: var(--icone-bloco-fundo); }
 .gaveta .seloPacote {
   display: inline-flex;
@@ -163,14 +160,15 @@
   background: var(--icone-bloco-fundo);
   border-radius: 12px;
 }
-.gaveta .pacoteEstudio [data-icone] svg { width: 18px; height: 18px; }
+.gaveta .pacoteEstudio [data-icone] > svg { width: 18px; height: 18px; }
 .gaveta .pacoteEstudio h4 { flex: 1; margin: 0; font-size: 16px; line-height: 1.3; }
 .gaveta .pacoteEstudio .resumoGrupo.vermelho { border-color: color-mix(in srgb, var(--sinal) 55%, var(--edge)); }
 .gaveta .resumoGrupo.vermelho header {
   background: var(--tinta-sinal);
   border-color: color-mix(in srgb, var(--sinal) 35%, var(--edge));
 }
-.gaveta .resumoGrupo.vermelho header > [data-icone] { background: none; color: var(--sinal); }
+.gaveta .resumoGrupo header > [data-icone]:has(.odCategoria) { width: 40px; height: 38px; background: none; }
+.gaveta .resumoGrupo header .odCategoria { margin: 0; }
 .gaveta .resumoGrupo.vermelho dl > div:first-child dd { color: var(--sinal); }
 .gaveta .resumoGrupo dl {
   margin: 0;
