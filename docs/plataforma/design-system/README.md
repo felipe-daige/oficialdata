@@ -59,6 +59,8 @@ Para rodar só o Quadro de 390 px no escuro, use `ESTUDIO_LARGURA=390 ESTUDIO_TE
 - [x] 29/12/2026 | `dataEstudio.quando` escreve data de lista (Hoje, Ontem, 26/12 às 14:30). `dataEstudio.dia` escreve data de documento e prova (26/12/2026). As duas usam o fuso de São Paulo.
 - [x] 29/12/2026 | Botão leva maiúscula em cada palavra principal: Tentar de Novo, Limpar Filtros, Novo Compromisso. Lista vazia dentro de cartão usa `vazioEstudio` sem frase, que fica curta.
 - [x] 29/12/2026 | Selo único de resultado: `SeloResultado` (PHP) decide estado, número, palavra e ícone. `seloResultado` (JS) e `<x-estudio.selo>` (Blade) desenham `.odSelo`. Verde nada consta, azul achou, âmbar pede atenção, cinza sem resposta, girando consultando, tracejado falta consultar. Vermelho só no Admin, para falha.
+- [x] 29/12/2026 | Ícones: `iconeEstudio(nome)` (`estudio-navegacao.js`) é a lista única, com apelidos para os nomes do servidor. Tela não traz desenho próprio.
+- [x] 29/12/2026 | Escala: letras 14, 16, 18, 22, 28 e 32 px; pesos 400, 500, 600 e 700; cantos 4, 8, 12, 16 e 999 px; sombra de cartão `--shadow`; larguras 380, 480, 620, 760, 820, 960, 1180 e 1280 px. Cor fixa só em arte, logo e gráfico.
 
 ## Minha Conta no Estúdio
 
