@@ -170,6 +170,25 @@ try {
             await gaveta.getByRole("link",{name:"Abrir Ficha da Conta"}).waitFor();
             await foto("admin-todos-gaveta", tema);
         }
+        // O Suporte antigo e o portal da API não carregam as peças do Estúdio.
+        const antigo = await browser.newPage({ viewport:{width,height:900} });
+        antigo.on("pageerror", e => erros.push(e.message));
+        let falhar = false;
+        await antigo.route("**/*", route => {
+            const { pathname } = new URL(route.request().url());
+            if (pathname === "/suporte") return route.fulfill({contentType:"text/html; charset=utf-8",
+                body:'<main data-sup-legado data-base="/suporte/atendimentos"></main><script defer src="/js/suporte-atendimentos.js"></script>'});
+            if (pathname === "/suporte/atendimentos") return falhar
+                ? route.fulfill({status:500,json:{message:"Lista fora do ar"}})
+                : route.fulfill({json:{itens:[],total:0,pagina:1,ultima:1,respondemos:0}});
+            return pathname.startsWith("/js/") ? route.fulfill({path:"public"+pathname}) : route.abort();
+        });
+        await antigo.goto("http://estudio.test/suporte");
+        await antigo.getByText("Nenhum atendimento nesta vista.").waitFor();
+        falhar = true;
+        await antigo.reload();
+        await antigo.getByText("Lista fora do ar").waitFor();
+        await antigo.close();
         assert.deepEqual(erros, []);
         await p.close();
     }

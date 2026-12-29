@@ -3,6 +3,8 @@
     const baseCliente = "/app/suporte/atendimentos";
     const baseAdmin = "/app/admin/atendimentos";
     const equipe = !!document.querySelector("[data-admin-atendimentos]");
+    // O Admin, o Suporte antigo e o portal da API usam este arquivo sem as peças do Estúdio.
+    const simples = equipe || !window.vazioEstudio;
     const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({
         "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;",
     })[c]);
@@ -157,7 +159,7 @@
                     '<button type="button" class="odPilula" data-filtro="' + nome.toLowerCase() + '" aria-pressed="' + (valor === resolvidos) + '">' + nome + '</button>').join("");
             }
             caixa.innerHTML = dados.itens.map(linha).join("") +
-                (dados.itens.length ? "" : equipe ? '<p class="suporteVazio">Nenhum atendimento nesta vista.</p>' :
+                (dados.itens.length ? "" : simples ? '<p class="suporteVazio">Nenhum atendimento nesta vista.</p>' :
                     vazioEstudio(resolvidos ? {
                         icone: "busca", titulo: "Nenhum Atendimento Resolvido", frase: "Veja os atendimentos em aberto.",
                         botao: '<button type="button" class="odBotao" data-filtro="abertos">Limpar Filtros</button>',
@@ -179,7 +181,7 @@
                 aoListar(dados);
             } catch (e) {
                 if (n !== pedido || !caixa.isConnected) return;
-                if (equipe) msg(caixa, e.message);
+                if (simples) msg(caixa, e.message);
                 else {
                     caixa.innerHTML = vazioEstudio({ icone: "falha", titulo: "Não Foi Possível Carregar",
                         frase: e.message, botao: '<button type="button" class="odBotao principal">Tentar de Novo</button>' });

@@ -268,10 +268,6 @@ body.dark #pfV4 {
     font-size: 16px;
     font-weight: 600;
 }
-#pfV4 .empty {
-    color: var(--m);
-    font-size: 15px;
-}
 #pfV4 .primary {
     background: var(--soft);
     border-color: transparent;
