@@ -36,7 +36,8 @@ class ResultadoConhecer
     private const TOM_DA_PARTE = ['restricao' => 'parar', 'alerta' => 'conferir', 'neutro' => 'sem', 'ok' => 'ok'];
 
     /** Parte dos motivos que não são de uma fonte. */
-    private const PARTE_DO_MOTIVO = ['cadastro' => 'identidade', 'razao' => 'identidade', 'cadeia' => 'vinculos', 'falencia' => 'processos', 'socios' => 'integridade'];
+    private const PARTE_DO_MOTIVO = ['cadastro' => 'identidade', 'razao' => 'identidade', 'cadeia' => 'vinculos', 'falencia' => 'processos', 'socios' => 'integridade',
+        'processos' => 'processos', 'tribunais' => 'processos'];
 
     /** Buscas que toda análise promete: sem nenhuma fonte, entram como não consultadas. */
     private const BUSCAS = ['dividas' => 'Busca de Dívidas', 'processos' => 'Busca de Processos nos Tribunais', 'trabalhista' => 'Busca de Dívida Trabalhista'];
@@ -89,11 +90,12 @@ class ResultadoConhecer
         return $this->limpar([
             'pergunta' => $pedido->pergunta(),
             'alvo' => ['nome' => $l['nome'], 'documento' => $pedido->documentoFormatado(), 'tipo_pessoa' => $pedido->tipo_pessoa, 'resumo' => $this->resumo($pedido, $l)],
-            'resposta' => ['codigo' => $resposta['codigo'], 'rotulo' => $resposta['rotulo'], 'frase' => $this->frase($resposta, count($l['linhas'])), 'motivos' => $resposta['motivos']],
+            'resposta' => ['codigo' => $resposta['codigo'], 'rotulo' => $resposta['rotulo'], 'frase' => $this->frase($resposta, $l), 'motivos' => $resposta['motivos']],
             'partes' => $this->partes($pedido, $l, $achados),
             'tarefas' => $this->tarefas($l, $achados),
             'achados' => array_map(fn (array $a) => array_diff_key($a, ['motivos' => 0, 'tarefa' => 0]), $achados),
             'fontes' => $fontes,
+            'tribunais' => self::nacional($pedido) ? $this->tribunais($pedido, $fontes) : null,
             'nomes' => $nomes,
             'cadeia' => $pedido->tipo_pessoa === 'PJ' ? $this->cadeia($l['cadeia']) : null,
             'empresas' => $pedido->tipo_pessoa === 'PF' ? $this->empresas($l['dados']) : [],
@@ -122,6 +124,39 @@ class ResultadoConhecer
         };
 
         return array_map(fn (array $x) => $x['parte'], $linhas);
+    }
+
+    /** Procurou no Brasil todo? Pedido antigo procurou num estado só. */
+    public static function nacional(RelatorioPedido $pedido): bool
+    {
+        return isset($pedido->composicao['processos'][ComposicaoConhecer::BRASIL]);
+    }
+
+    /**
+     * Cada tribunal com o pior das fontes dele, na ordem do pedido, e o que a busca não alcança.
+     *
+     * @return array{total: int, responderam: int, lista: list<array{sigla: string, tom: string}>, fora: list<string>}
+     */
+    private function tribunais(RelatorioPedido $pedido, array $fontes): array
+    {
+        $porChave = array_column($fontes, null, 'chave');
+        $porTribunal = [];
+        foreach ($pedido->composicao['processos'][ComposicaoConhecer::BRASIL] as $chave) {
+            if (isset($porChave[$chave])) {
+                $porTribunal[ComposicaoConhecer::tribunal($chave) ?? $chave][] = $porChave[$chave];
+            }
+        }
+        $lista = [];
+        foreach ($porTribunal as $sigla => $dele) {
+            $lista[] = ['sigla' => mb_strtoupper($sigla), 'tom' => match (true) {
+                array_filter($dele, fn (array $f) => self::respondeu($f) && $f['tom'] !== 'ok') !== [] => 'conferir',
+                array_filter($dele, fn (array $f) => ! self::respondeu($f)) !== [] => 'sem',
+                default => 'ok',
+            }];
+        }
+        $responderam = array_filter($porTribunal, fn (array $dele) => array_filter($dele, fn (array $f) => ! self::respondeu($f)) === []);
+
+        return ['total' => count($lista), 'responderam' => count($responderam), 'lista' => $lista, 'fora' => array_values((array) data_get($pedido->composicao, 'fora_do_alcance', []))];
     }
 
     // ── Leitura ─────────────────────────────────────────────────────────────────────────────────
@@ -219,10 +254,11 @@ class ResultadoConhecer
         foreach (self::BUSCAS as $parte => $rotulo) {
             // A certidão do TCU e o crédito não substituem a busca nos tribunais e nas dívidas.
             $tem = array_filter($linhas, fn (array $x) => $x['parte'] === $parte && $x['grupo'] !== 'outros');
-            if ($tem === []) {
+            // Na prévia, os tribunais ainda estão respondendo: não é busca que faltou.
+            if ($tem === [] && ! ($parte === 'processos' && ! empty($comp['previa']))) {
                 $linhas['busca_'.$parte] = ['chave' => 'busca_'.$parte, 'rotulo' => $rotulo, 'grupo' => $parte, 'parte' => $parte,
                     'situacao' => LeitorResultados::NAO_CONSULTADA, 'confirmado' => false, 'bloco' => [],
-                    'motivo' => $parte === 'processos' && (array) $pedido->ufs === [] ? 'Não há estado conhecido para procurar processos.' : 'Nenhuma fonte desta busca estava no ar no momento do pedido.'];
+                    'motivo' => 'Nenhuma fonte desta busca estava no ar no momento do pedido.'];
             }
         }
 
@@ -236,7 +272,8 @@ class ResultadoConhecer
      *
      * O TRF4 marca toda busca por documento no 1º grau, porque no PR e em SC só alcança processos antigos.
      * No RS ela alcança o eproc inteiro, provado só com CNPJ (docs/provedores/trf4/consulta.md): lá, para
-     * empresa, a marca sozinha não pesa. Processo de numeração antiga que o tribunal listou e o acervo não
+     * empresa, a marca sozinha não pesa. Na busca do Brasil todo ela também não pesa: o limite vale para qualquer
+     * alvo e já é dito na lista do que a busca não alcança. Processo de numeração antiga que o tribunal listou e o acervo não
      * guarda pesa em qualquer estado.
      *
      * @return array{texto: string, pesa: bool, total: ?int, piso: bool}|null
@@ -263,8 +300,13 @@ class ResultadoConhecer
         if ($motivo === null) {
             return null;
         }
-        $soAviso = $motivo === self::SO_PARTE && $chave === 'trf4_processos_primeiro_grau' && $pedido->tipo_pessoa === 'PJ' && data_get($pedido->ufs, 0) === 'RS'
+        $nacional = self::nacional($pedido);
+        $soAviso = $motivo === self::SO_PARTE && $chave === 'trf4_processos_primeiro_grau' && ($nacional || ($pedido->tipo_pessoa === 'PJ' && data_get($pedido->ufs, 0) === 'RS'))
             && empty($bloco['indice_truncado']) && ! str_contains((string) ($bloco['mensagem'] ?? ''), 'numeração antiga');
+
+        if ($soAviso && $nacional) {
+            return null;
+        }
 
         return ['texto' => $soAviso ? 'No Paraná e em Santa Catarina, esta busca só alcança processos antigos.' : $motivo, 'pesa' => ! $soAviso,
             'total' => $faltaNaLista && $lidos > 0 ? $total : null, 'piso' => $piso];
@@ -381,7 +423,7 @@ class ResultadoConhecer
                         $tom === 'ok' => 'Nada Consta',
                         default => $this->respostaDasDividas($l),
                     },
-                    'processos' => $tom === 'ok' ? 'Nada Consta' : $this->respostaDosProcessos($l['processos'], array_values(array_filter(array_column($linhas, 'parcial')))),
+                    'processos' => $tom === 'ok' ? 'Nenhum Processo Encontrado' : $this->respostaDosProcessos($l['processos'], array_values(array_filter(array_column($linhas, 'parcial')))),
                     'trabalhista' => $tom === 'ok' ? 'Nada Consta' : 'Sim, Consta Dívida',
                     'integridade' => $tom === 'ok' ? 'Nada Consta' : $this->respostaDaIntegridade($tom, $achados),
                 }];
@@ -401,8 +443,11 @@ class ResultadoConhecer
         $doTema = array_filter($linhas, fn (array $x) => $x['grupo'] !== 'socios' && ($parte !== 'processos' || $x['chave'] !== 'tcu_cnp')) ?: $linhas;
         $abertas = array_filter($doTema, fn (array $x) => ! self::respondeu($x));
         $n = count($abertas);
+        // De dezenas de tribunais, o que interessa é quantos faltam, não quantos sistemas.
+        $tribunais = $parte === 'processos' ? array_unique(array_filter(array_map(ComposicaoConhecer::tribunal(...), array_keys($abertas)))) : [];
 
         return match (true) {
+            count($tribunais) > 2 && $n < count($doTema) => 'Faltam '.count($tribunais).' Tribunais',
             $parte === 'vinculos' && $linhas === [] => 'Sem Resposta',
             array_keys($abertas) === ['busca_socios'] => 'Falta Procurar os Sócios',
             $n < count($doTema) => $n === 1 ? 'Falta 1 Resposta' : "Faltam {$n} Respostas",
@@ -499,12 +544,15 @@ class ResultadoConhecer
                 $tarefas[] = ['chave' => 'credito', 'titulo' => 'Pedir o Comprovante da Dívida', 'texto' => $m['texto'],
                     'acao' => 'Se já foi paga ou parcelada, peça o recibo ou o acordo.', 'alvo' => null, 'achados' => []];
             }
-            $dele = array_values(array_filter($achados, fn (array $a) => in_array($m['chave'], $a['motivos'], true)));
-            // Dois motivos no mesmo achado (a fonte e a falência) são uma tarefa só.
-            if ($m['tom'] === 'neutro' || $dele === [] || in_array($dele[0]['chave'], array_column($tarefas, 'alvo'), true)) {
+            $dele = array_values(array_filter($achados, fn (array $a) => array_intersect($m['fontes'] ?? [$m['chave']], $a['motivos']) !== []));
+            // Dois motivos no mesmo achado (a fonte e a falência) são uma tarefa só. O motivo que junta tribunais só
+            // se repete quando não traz nada além do que já foi dito.
+            $jaDito = isset($m['fontes']) ? array_diff(array_column($dele, 'chave'), ...array_column($tarefas, 'achados')) === []
+                : $dele !== [] && in_array($dele[0]['chave'], array_column($tarefas, 'alvo'), true);
+            if ($m['tom'] === 'neutro' || $dele === [] || $jaDito) {
                 continue;
             }
-            $tarefas[] = ['chave' => $m['chave'], 'titulo' => self::TAREFAS[$dele[0]['tarefa']], 'texto' => $this->achamos($m, $dele, $l),
+            $tarefas[] = ['chave' => $m['chave'], 'titulo' => isset($m['fontes']) ? 'Ver os Processos' : self::TAREFAS[$dele[0]['tarefa']], 'texto' => $this->achamos($m, $dele, $l),
                 'acao' => $this->acao($m, $dele, $l), 'alvo' => $dele[0]['chave'], 'achados' => array_column($dele, 'chave')];
         }
         if ($faltam !== []) {
@@ -533,6 +581,12 @@ class ResultadoConhecer
         }
         if ($chave === 'cadastro' && $l['cadastro'] === 'irregular' && ! $l['falecido']) {
             return "{$motivo['texto']}: {$dele[0]['titulo']}";
+        }
+        if (isset($motivo['fontes'])) {
+            $lidos = count(array_unique(array_column($l['processos'], 'id')));
+            $parcial = array_filter(array_intersect_key($l['linhas'], array_flip($motivo['fontes'])), fn (array $x) => $x['parcial'] !== null) !== [];
+
+            return ($parcial ? 'Pelo menos ' : '').self::plural($lidos, 'processo', 'processos').str_replace('Há processo', '', $motivo['texto']);
         }
         if (($l['linhas'][$chave]['grupo'] ?? null) === 'processos') {
             $ids = array_unique(array_column(array_filter($l['processos'], fn (array $p) => $p['fonte'] === $chave), 'id'));
@@ -586,7 +640,10 @@ class ResultadoConhecer
      */
     private function fontes(RelatorioPedido $pedido, array $l): array
     {
-        $tons = array_column(array_reverse($l['resposta']['motivos']), 'tom', 'chave');
+        $tons = [];
+        foreach (array_reverse($l['resposta']['motivos']) as $m) {
+            $tons = array_replace($tons, array_fill_keys($m['fontes'] ?? [$m['chave']], $m['tom']));
+        }
         $versoes = (array) data_get($pedido->composicao, 'listas_versoes', []);
         $fontes = [];
         foreach ($l['linhas'] as $chave => $x) {
@@ -745,9 +802,14 @@ class ResultadoConhecer
         return implode(', ', array_filter([$atividade, TextoComprovante::nome((string) ($endereco['municipio'] ?? '')), $endereco['uf'] ?? null]));
     }
 
-    private function frase(array $resposta, int $total): string
+    private function frase(array $resposta, array $l): string
     {
         $motivos = $resposta['motivos'];
+        $total = count($l['linhas']);
+        // Só faltaram tribunais: o que os outros disseram também é resposta.
+        if (array_column($motivos, 'chave') === ['tribunais']) {
+            return "{$motivos[0]['texto']}. Nas outras fontes, nada encontrado.";
+        }
         if ($motivos === []) {
             return "Nenhuma das {$total} fontes consultadas trouxe apontamento.";
         }

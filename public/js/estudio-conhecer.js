@@ -67,12 +67,11 @@ function abrirPedido(origem, pessoa, relacao = "cliente") {
   ui.g.el.querySelector(".corpo").before(etapas);
 
   // Tudo o que a pessoa escolheu. As etapas são redesenhadas daqui, então voltar não perde nada.
-  const e = { relacao, documento: "", valor: "", uf: "", ufTocada: false, nome: "", credito: false, exemplo: false,
+  const e = { relacao, documento: "", valor: "", nome: "", credito: false, exemplo: false,
     motivo: MOTIVOS[0][0], outro: "", oferta: null };
   let vez = 0;
 
-  const corpoPedido = extra => ({ tipo: "conhecer", relacao: e.relacao, documento: e.documento, credito: e.credito,
-    ufs: e.uf ? [e.uf] : [], ...extra });
+  const corpoPedido = extra => ({ tipo: "conhecer", relacao: e.relacao, documento: e.documento, credito: e.credito, ...extra });
   const total = () => e.oferta?.preco.total ?? preco.preco + (e.credito ? preco.credito : 0);
 
   function rodape(acao, seguir, voltar) {
@@ -125,18 +124,10 @@ function abrirPedido(origem, pessoa, relacao = "cliente") {
         <div class="conCampo"><label for="conDocumento">${p.rotulo}</label><input id="conDocumento" type="text" autocomplete="off" spellcheck="false"
           ${pessoa === "PF" ? 'inputmode="numeric"' : ""} placeholder="${p.exemplo}" value="${esc(e.valor)}" aria-describedby="conDocumentoErro">
           <p class="conErro" id="conDocumentoErro" role="alert"></p></div>
-        <div class="conCampo"><label for="conUf">Estado</label><select id="conUf" aria-describedby="conUfErro"><option value="">Escolha</option>
-          ${Object.entries(dados.ufs).map(([uf, nome]) => `<option value="${uf}" ${uf === e.uf ? "selected" : ""}>${nome}</option>`).join("")}</select>
-          <p class="conErro" id="conUfErro" role="alert"></p></div>
       </div>
       <div class="conAchado" role="status" hidden></div>`;
-    const campo = ui.$("#conDocumento"), uf = ui.$("#conUf");
+    const campo = ui.$("#conDocumento");
     ui.corpo.querySelectorAll('[name="conRelacao"]').forEach(radio => { radio.onchange = () => { e.relacao = radio.value; }; });
-    uf.onchange = () => {
-      e.uf = uf.value;
-      e.ufTocada = true;
-      errar("conUf");
-    };
     campo.oninput = () => ler(campo);
     campo.onkeydown = evento => {
       if (evento.key !== "Enter") return;
@@ -164,12 +155,11 @@ function abrirPedido(origem, pessoa, relacao = "cliente") {
     e.documento = limpo;
     e.nome = "";
     e.oferta = null;
-    if (!e.ufTocada) e.uf = ui.$("#conUf").value = "";
     achado();
     if (limpo.length === p.tamanho && documentoValido(limpo)) identificar();
   }
 
-  // O nome aparece sem custo: a empresa vem do orçamento, com o estado da sede; a pessoa, da própria carteira.
+  // O nome aparece sem custo: a empresa vem do orçamento; a pessoa, da própria carteira.
   async function identificar() {
     const minha = ++vez;
     try {
@@ -178,7 +168,7 @@ function abrirPedido(origem, pessoa, relacao = "cliente") {
         if (minha !== vez || !ui.vigente()) return;
         e.nome = r.existente?.nome ? window.nomeEstudio(r.existente.nome, e.documento) : "";
       } else {
-        const r = await pedir(PEDIDOS + "/orcamento", corpoPedido({ ufs: e.ufTocada && e.uf ? [e.uf] : [], credito: false }));
+        const r = await pedir(PEDIDOS + "/orcamento", corpoPedido({ credito: false }));
         if (minha !== vez || !ui.vigente()) return;
         identificada(r);
       }
@@ -191,12 +181,6 @@ function abrirPedido(origem, pessoa, relacao = "cliente") {
 
   function identificada(r) {
     e.nome = r.identificacao.nome ? window.nomeEstudio(r.identificacao.nome, e.documento) : e.nome;
-    if (!e.ufTocada && r.identificacao.uf) {
-      e.uf = r.ufs[0];
-      const uf = ui.$("#conUf");
-      if (uf) uf.value = e.uf;
-      if (uf) errar("conUf");
-    }
   }
 
   async function seguir() {
@@ -207,7 +191,6 @@ function abrirPedido(origem, pessoa, relacao = "cliente") {
         ? (e.documento ? `${p.rotulo} inválido. Confira os dígitos.` : `Digite o ${p.rotulo}.`)
         : `O ${p.rotulo} tem ${p.tamanho} dígitos. Confira o número.`);
     }
-    if (pessoa === "PF" && !e.uf) return recusar("conUf", "Escolha o estado para buscar os processos.");
     vez++;
     try {
       e.oferta = await pedir(PEDIDOS + "/orcamento", corpoPedido());
@@ -218,12 +201,11 @@ function abrirPedido(origem, pessoa, relacao = "cliente") {
         e.credito = false;
         return seguir();
       }
-      if (erro.status === 422) return recusar(/estado/.test(erro.message) ? "conUf" : "conDocumento", erro.message);
+      if (erro.status === 422) return recusar("conDocumento", erro.message);
       throw erro;
     }
     if (!ui.vigente()) return;
     identificada(e.oferta);
-    e.uf = e.oferta.ufs[0];
     conferir();
   }
 
@@ -237,6 +219,7 @@ function abrirPedido(origem, pessoa, relacao = "cliente") {
       <section class="conPdf"><div class="conFolhas" aria-hidden="true"><i>${logo(LOGOS[3])}</i><i>${logo(LOGOS[0])}</i></div>
         <div><h3>PDF com Comprovantes</h3><p>Com os comprovantes que os órgãos emitem.</p>
         <div class="conLogos">${LOGOS.map(logo).join("")}<b data-fontes>${Number(fontes)} Fontes</b></div></div></section>
+      <p class="rot">Procuramos processos no Brasil todo. Costuma levar até uma hora, e avisamos por e-mail quando ficar pronto.</p>
       <button type="button" class="conCredito" role="switch"><span><b>${incluir}${preco.credito ? ", + " + curto(preco.credito) : ""}</b>
         <span data-credito></span></span><span class="conChave"></span></button>`;
     const chave = ui.$(".conCredito"), ver = ui.$("[data-ver]");
@@ -383,8 +366,7 @@ function abrirPedido(origem, pessoa, relacao = "cliente") {
     ui.g.apoio(e.nome || e.valor);
     ui.corpo.innerHTML = `<section class="conQuadro" role="status"><h3>${esc(r.ja_aberto.pergunta)}</h3>
       <p>Já existe um pedido aberto deste ${p.rotulo}, com esta pergunta. Nada foi cobrado agora.</p></section>
-      <dl class="conPedido"><div><dt>Estado</dt><dd>${esc(r.ja_aberto.estado)}</dd></div>
-        <div><dt>Crédito</dt><dd>${r.ja_aberto.credito ? "Incluído" : "Não Incluído"}</dd></div></dl>`;
+      <dl class="conPedido"><div><dt>Crédito</dt><dd>${r.ja_aberto.credito ? "Incluído" : "Não Incluído"}</dd></div></dl>`;
     const link = Object.assign(document.createElement("a"), { href: r.resultado_url, textContent: "Abrir o Pedido" });
     ui.g.pe(window.rodapePrecoEstudio({ principal: link }));
     link.focus();

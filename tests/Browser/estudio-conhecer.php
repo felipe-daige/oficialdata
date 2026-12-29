@@ -39,7 +39,7 @@ $app->bind(ThrottleRequests::class, fn () => new class
 });
 
 // Neste ambiente várias fontes estão sem credencial. Aqui o cenário é o do ar inteiro: nenhuma conta como fora do ar.
-$app->bind(App\Services\Relatorios\Conhecer\ComposicaoConhecer::class, fn ($app) => new class($app->make(App\Services\Relatorios\ComposicaoEssencial::class), $app->make(App\Services\Advocacia\CatalogoFontesAvulsas::class)) extends App\Services\Relatorios\Conhecer\ComposicaoConhecer
+$app->bind(App\Services\Relatorios\Conhecer\ComposicaoConhecer::class, fn ($app) => new class($app->make(App\Services\Relatorios\ComposicaoEssencial::class), $app->make(App\Services\Api\EspecificacaoBuscaProcessualNacional::class)) extends App\Services\Relatorios\Conhecer\ComposicaoConhecer
 {
     public function indisponiveis(): array
     {
@@ -79,8 +79,17 @@ function pedidoDaTela(User $user, string $cenario): RelatorioPedido
     $empresa = fn (string $nome, string $cnpj, int $nivel) => ['nome' => $nome, 'cnpj' => $cnpj, 'nivel' => $nivel, 'situacao' => 'ATIVA'];
     $joao = fn (string $mascara) => ['nome' => 'JOAO DA SILVA', 'mascara' => $mascara] + $cadeia['pessoas'][1];
 
+    $brasil = function (array $lista) use ($positiva, $esaj) {
+        $faltam = array_slice(array_values(array_diff($lista, [$esaj])), -8);
+
+        return [$esaj => $positiva([processo(1, 'R$ 84.200,00', 'DISTRIBUIDORA EXEMPLO LTDA', 'HORIZONTE ALIMENTOS LTDA', '02/09/2026')]),
+            '_fontes_erro' => array_fill_keys($faltam, ['origem' => 'provedor', 'status' => 'erro'])] + array_fill_keys($faltam, null) + array_fill_keys($lista, ['status' => 'Negativa', 'nada_consta' => true]);
+    };
     $pedido = match ($cenario) {
-        'espera' => crePedido('PJ', $qsa + array_fill_keys($processos, ['status' => 'Negativa', 'nada_consta' => true]), ['cadeia' => $cadeia, 'processos' => ['SP' => $processos]], $ident),
+        'espera' => crePedido('PJ', $qsa + array_fill_keys($processos, ['status' => 'Negativa', 'nada_consta' => true]), ['cadeia' => $cadeia, 'processos' => ['BR' => $processos]], $ident),
+        // Brasil todo: um tribunal com processo, quatro sem resposta e o resto sem processo.
+        'brasil' => crePedido('PJ', $qsa + $brasil($processos), ['cadeia' => $cadeia, 'processos' => ['BR' => $processos],
+            'fora_do_alcance' => app(App\Services\Relatorios\Conhecer\ComposicaoConhecer::class)->foraDoAlcance($processos, 'PJ', 0)], $ident),
         'credito-indefinido' => $credito(['status' => 'Indeterminado']),
         'credito-limpo' => $credito(['status' => 'Negativa', 'nada_consta' => true]),
         'credito-registros' => $credito(['status' => 'Positiva', 'nada_consta' => false, 'registros' => [['informante' => 'BANCO EXEMPLO', 'valor' => 'R$ 100,00']]]),
@@ -142,7 +151,12 @@ function avancar(RelatorioPedido $pedido, string $etapa, array $respondidas): vo
         return;
     }
     $previstas = array_merge(...array_values($inteiro['comp']['principal']), ...($etapa === 'principal' ? [] : array_values($inteiro['comp']['processos'])));
-    $respondidas = $respondidas === ['todas'] ? $previstas : $respondidas;
+    // `principais`: tudo menos os tribunais, que ainda respondem.
+    $respondidas = match ($respondidas) {
+        ['todas'] => $previstas,
+        ['principais'] => [...array_merge(...array_values($inteiro['comp']['principal'])), 'tjsp_esaj_primeiro_grau'],
+        default => $respondidas,
+    };
     $meta = [];
     foreach ($respondidas as $i => $chave) {
         $meta[$chave] = ['status' => 'sucesso', 'em' => now()->addSeconds($i)->toIso8601String()];
@@ -150,8 +164,9 @@ function avancar(RelatorioPedido $pedido, string $etapa, array $respondidas): vo
     $lote->update(['status' => count($respondidas) === count($previstas) ? 'concluido' : 'processando', 'fontes_selecionadas' => $previstas]);
     $linha->update(['status' => 'processando', 'resultado_dados' => array_diff_key($inteiro['dados'], array_flip([...$previstas, '_fontes_meta']))
         + array_intersect_key($inteiro['dados'], array_flip($respondidas)) + ['_fontes_meta' => $meta]]);
-    $pedido->update(['status' => 'processando', 'etapa' => $etapa, 'composicao' => array_diff_key($inteiro['comp'],
-        array_flip([...($etapa === 'principal' ? ['processos'] : []), 'listas', 'listas_socios', 'cadeia']))]);
+    $locais = $etapa === 'principal' ? ['processos', 'listas', 'listas_socios', 'cadeia'] : [];
+    $pedido->update(['status' => 'processando', 'etapa' => $etapa, 'lotes' => ['principal' => [$lote->id]] + ($locais ? [] : ['processos' => [$lote->id]]),
+        'composicao' => array_diff_key($inteiro['comp'], array_flip($locais))]);
 }
 
 DB::beginTransaction();
@@ -177,7 +192,7 @@ try {
 
             continue;
         }
-        if (! preg_match('#^/app/relatorios/(historico\?estudio=1|\d+/(resultado(\?estudio=1)?|comprovante/[a-z0-9_]+|dados))$#D', $url)) {
+        if (! preg_match('#^/app/relatorios/(historico\?estudio=1|\d+/(resultado(\?(estudio|previa)=1)?|comprovante/[a-z0-9_]+|dados))$#D', $url)) {
             throw new RuntimeException("Requisição inesperada $metodo $url");
         }
         $html = $campos['html'] ?? false;

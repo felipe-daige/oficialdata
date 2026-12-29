@@ -2,15 +2,17 @@
 
 namespace App\Services\Relatorios\Conhecer;
 
-use App\Services\Advocacia\CatalogoFontesAvulsas;
+use App\Services\Api\BuscaNacional\AlcanceBuscaNacional;
+use App\Services\Api\BuscaNacional\FatiasBuscaNacional;
+use App\Services\Api\EspecificacaoBuscaProcessualNacional;
+use App\Services\Consultas\FonteRegistry;
 use App\Services\Relatorios\ComposicaoEssencial;
-use App\Services\Relatorios\ComposicaoImovel;
 use App\Services\Relatorios\LeitorResultados;
 
 /**
  * O que o Conhecer consulta depois da identificação (que é a mesma do R1,
- * {@see ComposicaoEssencial::identificacao()}): dívidas, CNDT e sanções na etapa principal, processos
- * pelo mapa do Vigia (cobre os 27 estados no tribunal e na Justiça Federal) e a base local, lida por
+ * {@see ComposicaoEssencial::identificacao()}): dívidas, CNDT e sanções na etapa principal, processos no
+ * Brasil todo (a mesma lista da busca nacional da API, com a Justiça do Trabalho) e a base local, lida por
  * {@see ListasConhecer}. Sem protesto e sem certidão além da CNDT.
  */
 class ComposicaoConhecer
@@ -25,7 +27,23 @@ class ComposicaoConhecer
     /** Fora dos lotes e do catálogo: o relatório lê direto da base própria. */
     public const BASE_LOCAL = ['PJ' => ['ue_sancoes', 'uk_sancoes'], 'PF' => ['pep_cgu', 'ue_sancoes', 'uk_sancoes']];
 
-    public function __construct(private ComposicaoEssencial $essencial, private CatalogoFontesAvulsas $catalogo) {}
+    /** A chave dos processos em `composicao.processos`. Pedido de antes de 29/12/2026 traz uma UF no lugar. */
+    public const BRASIL = 'BR';
+
+    private const TRF = [
+        'trf1' => ['AC', 'AM', 'AP', 'BA', 'DF', 'GO', 'MA', 'MT', 'PA', 'PI', 'RO', 'RR', 'TO'], 'trf2' => ['ES', 'RJ'], 'trf3' => ['MS', 'SP'],
+        'trf4' => ['PR', 'RS', 'SC'], 'trf5' => ['AL', 'CE', 'PB', 'PE', 'RN', 'SE'], 'trf6' => ['MG'],
+    ];
+
+    private const TRT = [
+        1 => ['RJ'], ['SP'], ['MG'], ['RS'], ['BA'], ['PE'], ['CE'], ['PA', 'AP'], ['PR'], ['DF', 'TO'], ['AM', 'RR'], ['SC'], ['PB'], ['RO', 'AC'],
+        ['SP'], ['MA'], ['ES'], ['GO'], ['AL'], ['SE'], ['RN'], ['PI'], ['MT'], ['MS'],
+    ];
+
+    /** @var array<string, list<string>> */
+    private array $nacional = [];
+
+    public function __construct(private ComposicaoEssencial $essencial, private EspecificacaoBuscaProcessualNacional $busca) {}
 
     /** @return list<string> a etapa principal, já sem o que está fora do ar */
     public function principal(string $tipoPessoa, bool $credito): array
@@ -36,24 +54,86 @@ class ComposicaoConhecer
         ), $tipoPessoa);
     }
 
-    /** @return list<string> tribunal da UF e Justiça Federal; sem UF conhecida, nada */
-    public function processos(?string $uf, string $tipoPessoa): array
+    /**
+     * Os tribunais do país inteiro. A UF não escolhe nada: só põe na frente os tribunais do estado mais provável.
+     *
+     * @return list<string>
+     */
+    public function processos(?string $uf, string $tipoPessoa, int $userId = 0): array
     {
-        if ($this->essencial->normalizarUfs([$uf]) === []) {
-            return [];
-        }
-        $vigia = new ComposicaoImovel($this->essencial, $this->catalogo);
+        $fontes = $this->nacional[$tipoPessoa.$userId] ??= array_values(array_unique($this->busca->fontesPara($tipoPessoa, $userId)));
+        $perto = self::tribunaisDe((string) $uf);
 
-        return array_values(array_unique(array_merge(
-            $vigia->processosVigia((string) $uf, $tipoPessoa),
-            $vigia->processosVigia((string) $uf, $tipoPessoa, federal: true),
-        )));
+        return [...array_filter($fontes, fn (string $f) => in_array(self::tribunal($f), $perto, true)),
+            ...array_filter($fontes, fn (string $f) => ! in_array(self::tribunal($f), $perto, true))];
+    }
+
+    /**
+     * Os processos em dois lotes, que andam ao mesmo tempo. O mesmo sistema nunca fica nos dois: cada origem
+     * continua recebendo uma pergunta por vez.
+     *
+     * @param  list<string>  $fontes
+     * @return list<list<string>>
+     */
+    public function dividir(array $fontes): array
+    {
+        $sistema = [];
+        foreach (FatiasBuscaNacional::de($fontes) as $fatia) {
+            foreach ($fatia as $chave) {
+                $sistema[$chave] = str_starts_with($chave, 'tjba_pje_') ? 'tjba_pje' : (app(FonteRegistry::class)->get($chave)?->provider() ?? $chave);
+            }
+        }
+        // A certidão trabalhista antiga e o PJe da Bahia levam minutos cada um.
+        $peso = array_map(fn (string $s) => in_array($s, ['tjba_pje', 'ceat_direta'], true) ? 5 : 1, $sistema);
+        $pesos = [];
+        foreach ($sistema as $chave => $s) {
+            $pesos[$s] = ($pesos[$s] ?? 0) + $peso[$chave];
+        }
+        arsort($pesos);
+        $soma = [0, 0];
+        $lado = [];
+        foreach ($pesos as $s => $p) {
+            $lado[$s] = $soma[0] <= $soma[1] ? 0 : 1;
+            $soma[$lado[$s]] += $p;
+        }
+
+        return array_values(array_filter(array_map(
+            fn (int $i) => array_values(array_filter($fontes, fn (string $f) => $lado[$sistema[$f]] === $i)), [0, 1])));
+    }
+
+    /**
+     * Os sistemas de tribunal que ficam de fora da busca, em frases curtas.
+     *
+     * @param  list<string>  $fontes  os processos que o pedido consulta
+     * @return list<string>
+     */
+    public function foraDoAlcance(array $fontes, string $tipoPessoa, int $userId): array
+    {
+        $notas = str_replace('Pesquisa por CPF ou CNPJ ainda não homologada:', 'Ainda não pesquisamos por CPF ou CNPJ em:',
+            AlcanceBuscaNacional::notas(app(AlcanceBuscaNacional::class)->lacunasDe($fontes, $tipoPessoa, $userId), $tipoPessoa === 'PJ'));
+
+        return in_array('trf4_processos_primeiro_grau', $fontes, true)
+            ? [...$notas, 'Justiça Federal do Paraná e de Santa Catarina: a busca alcança só processos antigos.'] : $notas;
+    }
+
+    /** A sigla do tribunal da fonte, sem importar o sistema nem o grau. */
+    public static function tribunal(string $chave): ?string
+    {
+        return preg_match('/(?:^|_)(tj[a-z]{2,3}|trt\d+|trf\d|stj|stf|tst|tse|stm)(?:_|$)/', $chave, $m) === 1 ? $m[1] : null;
+    }
+
+    /** @return list<string> */
+    private static function tribunaisDe(string $uf): array
+    {
+        $da = fn (array $mapa) => array_keys(array_filter($mapa, fn (array $ufs) => in_array($uf, $ufs, true)));
+
+        return $uf === '' ? [] : [$uf === 'DF' ? 'tjdft' : 'tj'.strtolower($uf), ...$da(self::TRF), ...array_map(fn (int $n) => 'trt'.$n, $da(self::TRT))];
     }
 
     /** @return list<string> as fontes do relatório */
-    public function todas(string $tipoPessoa, ?string $uf, bool $credito): array
+    public function todas(string $tipoPessoa, bool $credito, int $userId = 0): array
     {
-        return array_merge($this->principal($tipoPessoa, $credito), $this->processos($uf, $tipoPessoa), self::BASE_LOCAL[$tipoPessoa]);
+        return array_merge($this->principal($tipoPessoa, $credito), $this->processos(null, $tipoPessoa, $userId), self::BASE_LOCAL[$tipoPessoa]);
     }
 
     /** @return list<string> o que deveria rodar e está fora do ar, nas chamadas anteriores */

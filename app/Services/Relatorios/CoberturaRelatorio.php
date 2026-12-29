@@ -36,9 +36,8 @@ class CoberturaRelatorio
             $entradas[] = [$this->mesclar($c->principal($pessoa, $ufs), $c->processos($pessoa, $ufs)), $documento, ''];
         } elseif (($opcoes['modelo'] ?? null) === 'conhecer') {
             $c = app(ComposicaoConhecer::class);
-            $uf = (string) ($ufs[0] ?? $base);
             // A base local (PEP, União Europeia, Reino Unido) fica fora: não entra nos lotes que `avaliar` lê.
-            $entradas[] = [[$uf => array_merge($c->principal($pessoa, (bool) ($opcoes['credito'] ?? false)), $c->processos($uf, $pessoa))], $documento, ''];
+            $entradas[] = [['' => array_merge($c->principal($pessoa, (bool) ($opcoes['credito'] ?? false)), $c->processos(null, $pessoa, (int) ($opcoes['user_id'] ?? 0)))], $documento, ''];
         } else {
             $c = app(ComposicaoEssencial::class);
             $mapa = $c->principal($pessoa, $base ?? ($ufs[0] ?? 'SP'), $ufs, $tipo);

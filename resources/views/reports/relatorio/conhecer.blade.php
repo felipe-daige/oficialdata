@@ -277,6 +277,23 @@
             @endforeach
             @break
 
+        @case('tribunais')
+            <h2 style="height: 30px">{{ $d['titulo'] }}</h2>
+            @foreach ($d['lista'] as $t)
+                <div class="et-{{ $t['tom'] }}" style="position: absolute; left: {{ 86 * ($loop->index % 8) }}px; top: {{ 30 + 26 * intdiv($loop->index, 8) }}px; width: 80px; height: 22px; border-radius: 6px; text-align: center; font-size: 12px; line-height: 21px; font-weight: 600"><img src="{{ DesenhoConhecer::sinal($t['tom'], $cor[$t['tom']]) }}" alt="" width="10" height="10" style="vertical-align: -1px"> {{ $t['sigla'] }}</div>
+            @endforeach
+            <div class="p12 sub" style="position: absolute; left: 0; top: {{ $bloco['altura'] - 24 }}px; width: 682px; line-height: 20px">
+                @foreach (['ok' => 'Nenhum Processo Encontrado', 'conferir' => 'Há Processo', 'sem' => 'Não Respondeu por Completo'] as $tom => $legenda)
+                    <img src="{{ DesenhoConhecer::sinal($tom, $cor[$tom]) }}" alt="" width="12" height="12" style="vertical-align: -2px"> {{ $legenda }}&nbsp;&nbsp;&nbsp;
+                @endforeach
+            </div>
+            @break
+
+        @case('fora')
+            <h2 style="height: 30px">O Que Esta Busca Não Alcança</h2>
+            @foreach ($d['textos'] as $texto)<div class="p13 sub" style="line-height: 17px; margin-bottom: 7px">{{ $texto }}</div>@endforeach
+            @break
+
         @case('avisos')
             <h2 style="height: 29px">{{ $d['titulo'] }}</h2>
             <table class="linhado">

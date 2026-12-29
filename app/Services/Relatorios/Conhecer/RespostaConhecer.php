@@ -22,6 +22,9 @@ class RespostaConhecer
     /** Respondem com conteúdo que não é achado: crédito, renda, cadastro do bureau e vínculos. */
     private const INFORMATIVAS = ['credito_score_pf', 'credito_score_pj', 'renda_presumida', 'cadastro_quod', 'participacao_societaria'];
 
+    /** Até aqui cada tribunal é um motivo; acima disso, são contados num motivo só. */
+    private const TRIBUNAIS_SOLTOS = 2;
+
     private const TONS = ['parar' => 'restricao', 'conferir' => 'alerta', 'falta' => 'neutro'];
 
     /** Os itens que repetem o fato do cadastro, que o contexto já traz. */
@@ -69,7 +72,8 @@ class RespostaConhecer
      *
      * @param  list<array{chave: string, rotulo: string, grupo: string, situacao: string, confirmado: bool}>  $itens
      * @param  array{cadastro: string, falecido: bool, razao: string, cadeia_completa: ?bool, achados_socios: int, socios_sem_busca: bool, processo_falencia: bool, credito_com_registros?: bool}  $contexto
-     * @return array{codigo: string, rotulo: string, motivos: list<array{chave: string, tom: string, texto: string}>, semaforo: string}
+     *                                                                                                                                                                                                        O motivo que junta tribunais traz as fontes dele em `fontes`.
+     * @return array{codigo: string, rotulo: string, motivos: list<array{chave: string, tom: string, texto: string, fontes?: list<string>}>, semaforo: string}
      */
     public function avaliar(array $itens, array $contexto): array
     {
@@ -85,6 +89,7 @@ class RespostaConhecer
                 $motivos[] = $motivo;
             }
         }
+        $motivos = $this->juntarTribunais($motivos, $itens);
         if ($itens === []) {
             $motivos[] = ['falta', 30, 'fontes', 'Nenhuma fonte foi consultada'];
         }
@@ -107,13 +112,30 @@ class RespostaConhecer
         return [
             'codigo' => $codigo,
             'rotulo' => ['parar' => 'Restrição Encontrada', 'conferir' => 'Pontos de Atenção', 'falta' => 'Falta Resposta', 'nada' => 'Nada Contra'][$codigo],
-            'motivos' => array_map(fn (array $m) => ['chave' => $m[2], 'tom' => self::TONS[$m[0]], 'texto' => $m[3]], $motivos),
+            'motivos' => array_map(fn (array $m) => ['chave' => $m[2], 'tom' => self::TONS[$m[0]], 'texto' => $m[3]] + (isset($m[4]) ? ['fontes' => $m[4]] : []), $motivos),
             'semaforo' => match ($codigo) {
                 'parar' => RelatorioPedido::SEMAFORO_VERMELHO,
                 'nada' => RelatorioPedido::SEMAFORO_VERDE,
                 default => RelatorioPedido::SEMAFORO_AMARELO,
             },
         ];
+    }
+
+    /** Dezenas de tribunais viram dois motivos: os que têm processo e os que não responderam. */
+    private function juntarTribunais(array $motivos, array $itens): array
+    {
+        $deTribunal = array_column(array_filter($itens, fn (array $i) => $i['grupo'] === 'processos'), 'chave');
+        foreach (['conferir' => ['processos', 'Há processo em %d tribunais'], 'falta' => ['tribunais', '%d tribunais não responderam por completo']] as $nivel => [$chave, $texto]) {
+            $dele = array_filter($motivos, fn (array $m) => $m[0] === $nivel && in_array($m[2], $deTribunal, true));
+            $fontes = array_values(array_column($dele, 2));
+            $n = count(array_unique(array_map(fn (string $f) => ComposicaoConhecer::tribunal($f) ?? $f, $fontes)));
+            if ($n > self::TRIBUNAIS_SOLTOS) {
+                $motivos = array_values(array_diff_key($motivos, $dele));
+                $motivos[] = [$nivel, $nivel === 'falta' ? 30 : 15, $chave, sprintf($texto, $n), $fontes];
+            }
+        }
+
+        return $motivos;
     }
 
     /** @return list<array{string, int, string, string}> nível, gravidade (menor é pior), chave, texto */

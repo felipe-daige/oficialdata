@@ -398,3 +398,17 @@ it('empresa indireta sem caminho conhecido não ganha linha até a consultada', 
 
     expect($ligacoes(['caminho' => ['ALFA COMERCIO LTDA', 'BETA HOLDING LTDA']]) - $ligacoes([]))->toBe(1);
 });
+
+it('no Brasil todo, a grade de tribunais troca dezenas de linhas, e só quem tem processo anexa o original', function () {
+    $limpo = ['status' => 'Negativa', 'nada_consta' => true];
+    $tribunais = ['tjsp_esaj_primeiro_grau', 'tjmg_pje_primeiro_grau', 'tjal_esaj_primeiro_grau', 'trf6_eproc_primeiro_grau'];
+    $pedido = crePedido('PJ', ['trf3_pje_primeiro_grau' => null, 'tjal_esaj_primeiro_grau' => null, '_fontes_erro' => ['tjal_esaj_primeiro_grau' => ['origem' => 'provedor', 'status' => 'erro']],
+        'tjsp_esaj_primeiro_grau' => ['status' => 'Positiva', 'nada_consta' => false, 'registros' => cpdfProcessos(1)], 'tjmg_pje_primeiro_grau' => $limpo, 'trf6_eproc_primeiro_grau' => $limpo],
+        ['processos' => ['BR' => $tribunais], 'fora_do_alcance' => ['Só pesquisam pelo número do processo: TJRO PJe 1º grau.']]);
+    cpdfComprovante($pedido, 'tjsp_esaj_primeiro_grau');
+    cpdfComprovante($pedido, 'tjmg_pje_primeiro_grau');
+    $texto = implode(' ', cpdfPaginas(app(PdfConhecer::class)->gerar($pedido->fresh())));
+
+    expect($texto)->toContain('3 de 4 Tribunais Responderam', 'TRF6', 'O Que Esta Busca Não Alcança', 'TJRO PJe 1º grau', 'ORIGINAL tjsp_esaj_primeiro_grau')
+        ->not->toContain('ORIGINAL tjmg_pje_primeiro_grau', 'TJMG, 1º Grau');
+});

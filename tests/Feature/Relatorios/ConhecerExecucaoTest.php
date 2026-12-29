@@ -136,7 +136,8 @@ beforeEach(function () {
     app()->bind(ComposicaoEssencial::class, fn () => (new ComposicaoEssencial($catalogo))->comDisponiveis($this->noAr));
 });
 
-it('abre um lote principal com a composição do Conhecer e outro de processos, sem depender de certidão', function () {
+it('abre um lote principal com a composição do Conhecer e dois de processos no Brasil todo, sem depender de certidão', function () {
+    cexBuscasLocais();
     $c = app(ComposicaoConhecer::class);
     $pedido = cexRodar(cexPedido());
 
@@ -149,21 +150,73 @@ it('abre um lote principal com a composição do Conhecer e outro de processos, 
     expect($pedido->etapa)->toBe('processos');
     $pedido = cexRodar($pedido);
 
-    $processos = $pedido->composicao['processos']['SP'];
-    expect($pedido->lotesDa('processos'))->toHaveCount(1)
-        ->and($processos)->toBe($c->processos('SP', 'PJ'))
-        ->and(array_filter($processos, fn ($f) => str_contains($f, 'trf')))->not->toBeEmpty()
-        ->and(array_filter($processos, fn ($f) => str_contains($f, 'tjsp')))->not->toBeEmpty();
+    $lotes = ConsultaLote::whereIn('id', $pedido->lotesDa('processos'))->get();
+    expect($lotes)->toHaveCount(2)
+        ->and($pedido->composicao['processos'])->toBe(['BR' => $c->processos('SP', 'PJ')])
+        ->and($pedido->composicao['fora_do_alcance'])->not->toBeEmpty()
+        // Dívidas, sanções e sócios já estão prontos enquanto os tribunais respondem.
+        ->and($pedido->composicao)->toHaveKeys(['listas', 'listas_socios', 'cadeia'])
+        ->and($lotes->pluck('resultado_resumo.teto_custo')->unique()->all())->toEqual([3]);
+    // Um tribunal que estoura não pode deixar o lote aberto para sempre: a cadeia fecha no erro também.
+    Bus::assertBatched(fn ($b) => str_contains($b->name, '-processos-') && $b->queue() === 'api-busca' && $b->catchCallbacks() !== []);
 });
 
+it('com dois pedidos procurando processos, o terceiro espera sem abrir lote e entra quando um termina', function () {
+    cexBuscasLocais();
+    $ocupados = collect([1, 2])->map(function () {
+        $outro = cexPedido(['etapa' => 'processos', 'composicao' => ['processos' => ['BR' => ['tjsp_esaj_primeiro_grau']], 'processos_lotes' => [['tjsp_esaj_primeiro_grau']]]]);
+        cexLote($outro, 'processos', [])->update(['status' => ConsultaLote::STATUS_PROCESSANDO]);
+
+        return $outro->fresh();
+    });
+    $pedido = cexRodar(cexPedido(['etapa' => 'processos']));
+    expect($pedido->lotesDa('processos'))->toBe([])->and($pedido->etapa)->toBe('processos')->and($pedido->status)->toBe('processando');
+
+    cexFechar($ocupados[0]);
+    expect(cexRodar($pedido)->lotesDa('processos'))->toHaveCount(2);
+});
+
+it('job morto entre os dois lotes de processos retoma do segundo', function () {
+    cexBuscasLocais();
+    $pedido = cexPedido(['etapa' => 'processos', 'composicao' => ['processos' => ['BR' => ['tjsp_esaj_primeiro_grau', 'tjmg_pje_primeiro_grau']],
+        'processos_lotes' => [['tjsp_esaj_primeiro_grau'], ['tjmg_pje_primeiro_grau']]]]);
+    $primeiro = cexLote($pedido, 'processos', []);
+
+    $pedido = cexRodar($pedido->fresh());
+    expect($pedido->lotesDa('processos'))->toHaveCount(2)->and($pedido->lotesDa('processos')[0])->toBe($primeiro->id)->and($pedido->etapa)->toBe('processos');
+});
+
+it('pedido aberto antes do Brasil todo termina com os tribunais que já tinha', function () {
+    cexBuscasLocais();
+    $pedido = cexRodar(cexPedido(['etapa' => 'processos', 'composicao' => ['processos' => ['SP' => ['tjsp_esaj_primeiro_grau', 'trf3_pje_primeiro_grau']]]]));
+
+    expect($pedido->lotesDa('processos'))->toHaveCount(1)->and($pedido->composicao['processos'])->toBe(['SP' => ['tjsp_esaj_primeiro_grau', 'trf3_pje_primeiro_grau']]);
+    cexFechar($pedido);
+    expect(cexRodar($pedido)->etapa)->toBe('montagem');
+});
+
+it('avisa por e-mail quem pediu o Conhecer, e só ele', function (string $modelo, int $avisos) {
+    Illuminate\Support\Facades\Notification::fake();
+    $pedido = cexPedido(['etapa' => 'montagem', 'composicao' => ['principal' => ['SP' => ['cndt']], 'processos' => []]], ['modelo' => $modelo]);
+    cexLote($pedido, 'principal', ['razao_social' => 'ALFA COMERCIO LTDA', 'cndt' => ['status' => 'Negativa']]);
+    app(MontarRelatorio::class)->gerar($pedido->fresh());
+
+    Illuminate\Support\Facades\Notification::assertSentTimes(App\Notifications\RelatorioProntoNotification::class, $avisos);
+    if ($avisos) {
+        $email = (string) (new App\Notifications\RelatorioProntoNotification($pedido->fresh()))->toMail($pedido->user)->render();
+        expect($email)->toContain("/app/relatorios/{$pedido->id}/resultado", 'Conhecer Empresa')->not->toContain('00000000000191', '—');
+    }
+})->with([['conhecer', 1], ['outro', 0]]);
+
 it('retomar o job não abre lote repetido', function () {
+    cexBuscasLocais();
     $pedido = cexRodar(cexRodar(cexPedido()));
     expect($pedido->lotesDa('principal'))->toHaveCount(1);
 
     cexFechar($pedido);
     $pedido = cexRodar(cexRodar(cexRodar($pedido)));
-    expect($pedido->lotesDa('processos'))->toHaveCount(1)
-        ->and(ConsultaLote::count())->toBe(2)
+    expect($pedido->lotesDa('processos'))->toHaveCount(2)
+        ->and(ConsultaLote::count())->toBe(3)
         ->and((float) ConsultaLote::sum('creditos_cobrados'))->toBe(0.0);
 });
 
@@ -211,7 +264,8 @@ it('CPF que nem a base privada conhece também segue', function () {
     expect(cexRodar($pedido)->etapa)->toBe('principal');
 });
 
-it('pessoa sem UF conhecida não abre lote de processos e chega à montagem', function () {
+it('pessoa sem UF conhecida também procura no Brasil todo', function () {
+    cexBuscasLocais();
     $pedido = cexPedido(['tipo_pessoa' => 'PF', 'dados_identificacao' => ['uf' => null]]);
     $pedido->update(['ufs' => []]);
     $pedido = cexRodar($pedido);
@@ -220,8 +274,7 @@ it('pessoa sem UF conhecida não abre lote de processos e chega à montagem', fu
     cexFechar($pedido);
     $pedido = cexRodar(cexRodar($pedido));
 
-    expect($pedido->etapa)->toBe('montagem')->and($pedido->lotesDa('processos'))->toBe([])
-        ->and($pedido->composicao['processos'])->toBe([]);
+    expect($pedido->lotesDa('processos'))->toHaveCount(2)->and($pedido->composicao['processos']['BR'])->toContain('tjsp_esaj_primeiro_grau');
 });
 
 it('a montagem grava as buscas locais uma vez, usa a resposta do Conhecer e não chama a leitura por IA', function () {

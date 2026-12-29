@@ -32,7 +32,6 @@ use App\Support\Kyc\ChecagemDoLote;
 use App\Support\Kyc\PrecoKyc;
 use App\Support\MunicipiosIbge;
 use App\Support\Planos\EscadaPlanos;
-use App\Support\Uf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -300,10 +299,10 @@ class RelatoriosController extends Controller
         foreach (['PJ', 'PF'] as $pessoa) {
             // Preço que não fecha recusa o pedido, não a página: o cartão mostra o da tabela.
             $tabela = (float) config('relatorios.conhecer.precos.base', 39.00);
-            $base = rescue(fn () => $precos->precificar($this->owner(), $pessoa, null, false), ['total' => $tabela, 'bruto' => $tabela]);
+            $base = rescue(fn () => $precos->precificar($this->owner(), $pessoa, false), ['total' => $tabela, 'bruto' => $tabela]);
             // Sem a fonte de crédito no ar, o cartão não anuncia o adicional.
             $credito = $this->composicao->scoreDisponivel($pessoa)
-                ? rescue(fn () => round($precos->precificar($this->owner(), $pessoa, null, true)['total'] - $base['total'], 2)) : null;
+                ? rescue(fn () => round($precos->precificar($this->owner(), $pessoa, true)['total'] - $base['total'], 2)) : null;
             $cartoes[$pessoa] = ['preco' => (float) $base['total'], 'original' => $base['total'] < $base['bruto'] ? (float) $base['bruto'] : null, 'credito' => $credito];
         }
         $prontos = array_column($this->cartoesEstudio($this->owner()->ownedAccount !== null && ConsultaKycEmpresaController::liberada($this->ator()), $desconto), null, 'tipo');
@@ -369,7 +368,7 @@ class RelatoriosController extends Controller
     /** A espera e o resultado do Conhecer: a página, ou só os dados quando ela pergunta o andamento. */
     public function resultado(Request $request, TelaConhecer $tela, int $id)
     {
-        $dados = $tela->dados($this->conhecerDaConta($id));
+        $dados = $tela->dados($this->conhecerDaConta($id), $request->boolean('previa'));
 
         return ($request->wantsJson() ? response()->json($dados) : response()->view('autenticado.investigacao.conhecer', ['dados' => $dados]))
             ->header('Cache-Control', 'private, no-store');
@@ -594,9 +593,6 @@ class RelatoriosController extends Controller
         }
 
         try {
-            if ($conhecer !== null) {
-                $ufs = $this->pedidos->ufDoConhecer($ufs, $identificacao['uf']);
-            }
             // R4 com fiador: mesma normalização e cotação do pedido, antes de mostrar o preço.
             $fiador = $tipoRelatorio === 'inquilino' ? app(\App\Services\Relatorios\FiadorLocacao::class)->normalizar((array) ($validated['fiador'] ?? []), $documento, $this->ator()) : null;
             $emolumentoFiador = $fiador !== null ? app(\App\Services\Relatorios\FiadorLocacao::class)->emolumento($fiador) : 0.0;
@@ -616,10 +612,9 @@ class RelatoriosController extends Controller
             return response()->json([
                 'success' => true,
                 'tipo' => 'conhecer',
-                'identificacao' => ['nome' => $identificacao['nome'], 'uf' => $identificacao['uf']],
-                'ufs' => $ufs,
+                'identificacao' => ['nome' => $identificacao['nome']],
                 'preco' => ['total' => $preco['total']],
-                ...$this->ofertaConhecer($tipo, $ufs[0], $identificacao['uf'], $conhecer['credito']),
+                ...$this->ofertaConhecer($tipo, $conhecer['credito']),
             ])->header('Cache-Control', 'no-store, private');
         }
 
@@ -754,10 +749,9 @@ class RelatoriosController extends Controller
         return response()->json(['success' => true, 'pedido' => $this->pedidos->paraTela($pedido)] + ($conhecer === null ? [] : [
             'resultado_url' => $this->resultadoConhecer($pedido),
             // O documento já tinha pedido aberto: nada foi cobrado, e a tela diz qual é ele, que pode ter outra
-            // relação, outro estado ou outra escolha de crédito.
+            // relação ou outra escolha de crédito.
             'ja_aberto' => $pedido->wasRecentlyCreated ? null : [
                 'pergunta' => $pedido->pergunta(),
-                'estado' => Uf::nome((string) ($pedido->ufs[0] ?? '')),
                 'credito' => (bool) data_get($pedido->composicao, 'opcoes.credito'),
             ],
         ]));
@@ -768,7 +762,7 @@ class RelatoriosController extends Controller
      *
      * @return array{fontes: int, credito: array{disponivel: bool, motivo: ?string}}
      */
-    private function ofertaConhecer(string $pessoa, string $uf, ?string $ufSede, bool $credito): array
+    private function ofertaConhecer(string $pessoa, bool $credito): array
     {
         $motivo = null;
         if (! $this->composicao->scoreDisponivel($pessoa)) {
@@ -777,11 +771,8 @@ class RelatoriosController extends Controller
             $motivo = ExigeDeposito::MOTIVO;
         }
 
-        $fontes = app(ComposicaoConhecer::class);
-
         return [
-            // Os processos da sede entram no preço, então entram na conta.
-            'fontes' => count(array_unique(array_merge($fontes->todas($pessoa, $uf, $credito), $fontes->processos($ufSede, $pessoa)))),
+            'fontes' => count(array_unique(app(ComposicaoConhecer::class)->todas($pessoa, $credito, (int) $this->owner()->id))),
             'credito' => ['disponivel' => $motivo === null, 'motivo' => $motivo],
         ];
     }
@@ -789,7 +780,7 @@ class RelatoriosController extends Controller
     /** No Conhecer só vai para a tela o que nós escrevemos; erro de banco ou de dentro fica no log. */
     private function mensagemDoConhecer(\RuntimeException $e): bool
     {
-        $propria = in_array($e->getMessage(), [ExigeDeposito::MOTIVO, RelatorioPedidoService::CREDITO_INDISPONIVEL, RelatorioPedidoService::FALTA_UF], true);
+        $propria = in_array($e->getMessage(), [ExigeDeposito::MOTIVO, RelatorioPedidoService::CREDITO_INDISPONIVEL], true);
         if (! $propria && $e->getMessage() !== 'saldo_insuficiente') {
             Log::error('relatorio: Conhecer falhou no orçamento ou no pedido', ['user_id' => $this->owner()->id, 'erro' => $e->getMessage()]);
         }

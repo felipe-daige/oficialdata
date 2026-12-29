@@ -357,7 +357,7 @@ async function testarGavetaConhecer(browser, width, tema) {
     assert.equal(medidas, 1);
 
     // Erros no próprio campo, com o foco nele.
-    const campo = gaveta.locator("#conDocumento"), uf = gaveta.locator("#conUf");
+    const campo = gaveta.locator("#conDocumento");
     const erro = async (id, texto) => {
         await page.waitForFunction(([id, texto]) => document.querySelector(`#${id}Erro`).textContent === texto && document.activeElement.id === id, [id, texto]);
         assert.equal(await gaveta.locator("#" + id).getAttribute("aria-invalid"), "true");
@@ -371,26 +371,15 @@ async function testarGavetaConhecer(browser, width, tema) {
     await conferir("gaveta-erro");
     await campo.fill("07526557000100");
     await erro("conDocumento", "A Receita Federal não conhece este CNPJ.");
-    // Sem o estado da sede, a escolha é da pessoa.
-    await campo.fill("06990590000123");
-    await acao(gaveta).click();
-    await erro("conUf", "Escolha o estado para buscar os processos.");
-    // Com o estado conhecido, ele vem preenchido junto do nome.
+    // Procura no Brasil todo: só o documento é pedido.
+    assert.equal(await gaveta.locator("select").count(), 0);
     await campo.fill(cnpj);
     await gaveta.getByText("Encontrada").waitFor();
-    assert.equal(await uf.inputValue(), "MG");
-    // Trocar o documento leva embora o estado que veio com o anterior.
-    await campo.fill("06990590000123");
-    assert.equal(await uf.inputValue(), "");
-    await campo.fill(cnpj);
-    await gaveta.getByText("Encontrada").waitFor();
-    assert.equal(await uf.inputValue(), "MG");
     assert.match(await campo.inputValue(), /^\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}$/);
     // As relações respondem ao teclado.
     await gaveta.locator('[name=conRelacao][value="cliente"]').focus();
     await page.keyboard.press("ArrowRight");
     assert.equal(await gaveta.locator("[name=conRelacao]:checked").inputValue(), "fornecedor");
-    await uf.selectOption("SP");
     assert.ok(await campo.evaluate(el => el.scrollWidth <= el.clientWidth), "o CNPJ cabe inteiro no campo");
     await conferir("gaveta-escolher");
     await acao(gaveta).click();
@@ -401,7 +390,8 @@ async function testarGavetaConhecer(browser, width, tema) {
     assert.doesNotMatch(await gaveta.innerText(), /Confira Antes|Melhor Parar|Decisão|Pesa mais|cada fonte/);
     const fontes = Number((await gaveta.locator("[data-fontes]").innerText()).match(/^(\d+) Fontes$/)[1]);
     assert.ok(fontes > 5);
-    assert.equal(orcamentos.at(-1).ufs[0], "SP");
+    assert.equal(orcamentos.at(-1).ufs, undefined);
+    await gaveta.getByText("Procuramos processos no Brasil todo.").waitFor();
     await conferir("gaveta-conferir");
     await gaveta.getByRole("button", { name: "Ver Exemplo" }).click();
     await gaveta.getByText("Falta 1 Resposta").waitFor();
@@ -434,7 +424,6 @@ async function testarGavetaConhecer(browser, width, tema) {
     await passo(gaveta, "Etapa 1, Escolher");
     assert.equal(await gaveta.locator("[name=conRelacao]:checked").inputValue(), "fornecedor");
     assert.equal((await campo.inputValue()).replace(/\D/g, ""), cnpj);
-    assert.equal(await uf.inputValue(), "SP");
     assert.match(await valor.innerText(), /^R\$\s54$/);
     await acao(gaveta).click();
     await passo(gaveta, "Etapa 2, Conferir");
@@ -461,7 +450,7 @@ async function testarGavetaConhecer(browser, width, tema) {
     await page.waitForURL(/\/app\/relatorios\/\d+\/resultado\?estudio=1$/);
     const resultado = page.url();
     assert.equal(pedidos.length, 1);
-    assert.deepEqual({ ...pedidos[0], documento: pedidos[0].documento.replace(/\D/g, "") }, { tipo: "conhecer", relacao: "fornecedor", documento: cnpj, credito: true, ufs: ["SP"], preco_confirmado: 54,
+    assert.deepEqual({ ...pedidos[0], documento: pedidos[0].documento.replace(/\D/g, "") }, { tipo: "conhecer", relacao: "fornecedor", documento: cnpj, credito: true, preco_confirmado: 54,
         finalidade: "Contrato de fornecimento de bebidas", nome: pedidos[0].nome });
 
     // O mesmo documento por outra relação: a gaveta avisa e leva ao pedido que já existe.
@@ -475,7 +464,7 @@ async function testarGavetaConhecer(browser, width, tema) {
     await passo(gaveta, "Etapa 3, Justificar");
     await acao(gaveta).click();
     await gaveta.getByText("Pedido em Andamento").waitFor();
-    assert.match(await gaveta.innerText(), /Posso Contratar Este Fornecedor\?[\s\S]*Nada foi cobrado agora[\s\S]*São Paulo[\s\S]*Incluído/);
+    assert.match(await gaveta.innerText(), /Posso Contratar Este Fornecedor\?[\s\S]*Nada foi cobrado agora[\s\S]*Incluído/);
     await conferir("gaveta-aberto");
     await Promise.all([page.waitForURL(resultado), gaveta.getByRole("link", { name: "Abrir o Pedido" }).click()]);
 
@@ -487,9 +476,6 @@ async function testarGavetaConhecer(browser, width, tema) {
     await pessoa.click();
     await campo.fill("52998224725");
     await gaveta.getByText("Marina Teles Andrade").waitFor();
-    await acao(gaveta).click();
-    await erro("conUf", "Escolha o estado para buscar os processos.");
-    await uf.selectOption("SP");
     await conferir("gaveta-pessoa-escolher");
     await acao(gaveta).click();
     await gaveta.getByText("O CPF Está Regular?").waitFor();
