@@ -6,6 +6,7 @@ use App\Services\ListasPublicas\Importadores\ImportadorIcij;
 use App\Services\ListasPublicas\Importadores\ImportadorLista;
 use App\Services\ListasPublicas\Importadores\ImportadorOfac;
 use App\Services\ListasPublicas\Importadores\ImportadorOnu;
+use App\Services\ListasPublicas\Importadores\ImportadorPep;
 use App\Services\ListasPublicas\Importadores\ImportadorTrabalhoEscravo;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\DB;
@@ -27,6 +28,7 @@ class SincronizacaoListasPublicas
         'onu' => ImportadorOnu::class,
         'icij' => ImportadorIcij::class,
         'mte_escravo' => ImportadorTrabalhoEscravo::class,
+        'pep' => ImportadorPep::class,
     ];
 
     private const LOTE = 1000;
@@ -77,6 +79,12 @@ class SincronizacaoListasPublicas
 
                 if ($linhas === 0) {
                     throw new RuntimeException("A lista {$lista} não rendeu nenhuma linha: origem vazia ou formato novo?");
+                }
+
+                // Arquivo truncado rende pouca linha sem dar erro: publicar apagaria o resto.
+                $minimo = (int) config("listas_publicas.minimos.{$lista}", 1);
+                if ($linhas < $minimo) {
+                    throw new RuntimeException("A lista {$lista} rendeu {$linhas} linhas, abaixo do mínimo de {$minimo}: arquivo truncado?");
                 }
 
                 $log("indexando {$linhas} linhas");

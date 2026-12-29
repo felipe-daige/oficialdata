@@ -24,6 +24,10 @@ return [
         'mte_escravo' => [
             'cadastro_de_empregadores.pdf' => env('LISTAS_MTE_ESCRAVO_URL', 'https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/inspecao-do-trabalho/areas-de-atuacao/cadastro_de_empregadores.pdf'),
         ],
+        // Pessoas Expostas Politicamente (CGU). Um zip por mês; `{AAAAMM}` é o último publicado.
+        'pep' => [
+            'pep.zip' => env('LISTAS_PEP_URL', 'https://portaldatransparencia.gov.br/download-de-dados/pep/{AAAAMM}'),
+        ],
     ],
 
     // Página humana de cada origem, devolvida no resultado no lugar do comprovante da revenda.
@@ -32,6 +36,15 @@ return [
         'onu' => 'https://main.un.org/securitycouncil/en/content/un-sc-consolidated-list',
         'icij' => 'https://offshoreleaks.icij.org/',
         'mte_escravo' => 'https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/inspecao-do-trabalho/areas-de-atuacao/cadastro_de_empregadores.pdf',
+        'pep' => 'https://portaldatransparencia.gov.br/download-de-dados/pep',
+    ],
+
+    // Abaixo disto a carga é arquivo truncado: falha e a lista anterior continua publicada.
+    // Medido em 28/12/2026: PEP com 133.773 linhas.
+    'minimos' => [
+        'pep' => 50000,
+        'ue' => 3000,
+        'uk' => 3000,
     ],
 
     'download' => [
