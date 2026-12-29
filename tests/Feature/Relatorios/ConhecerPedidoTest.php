@@ -84,8 +84,8 @@ beforeEach(function () {
     app()->instance(FichaCadastralPublica::class, $ficha);
 });
 
-it('portão nasce fechado', function () {
-    expect((require base_path('config/relatorios.php'))['conhecer']['liberado_para'])->toBe('ninguem');
+it('portão nasce aberto só ao admin', function () {
+    expect((require base_path('config/relatorios.php'))['conhecer']['liberado_para'])->toBe('admin');
 });
 
 it('orçamento: R$ 39 sem crédito e R$ 54 com crédito, igual para CPF e CNPJ no Gratuito', function (string $documento) {

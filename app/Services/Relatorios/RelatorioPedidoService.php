@@ -71,7 +71,7 @@ class RelatorioPedidoService
         return $ator !== null && (config('relatorios.completo.liberado_para', 'admin') === 'todos' || (bool) $ator->is_admin || \App\Support\Planos\EscadaPlanos::ativa($ator));
     }
 
-    /** Portão próprio do Conhecer, além do gate do R1: `ninguem` (padrão), `admin` ou `todos`. */
+    /** Portão próprio do Conhecer, além do gate do R1: `ninguem`, `admin` (padrão) ou `todos`. */
     public static function conhecerLiberado(?User $ator): bool
     {
         if ($ator === null) {

@@ -81,7 +81,7 @@ it('recusa filtros inválidos antes de consultar o histórico', function () {
 });
 
 it('abre Relatórios no Estúdio só para o titular administrador, com os pedidos e a paginação dos filtros', function () {
-    config(['relatorios.liberado_para' => 'todos']);
+    config(['relatorios.liberado_para' => 'todos', 'relatorios.conhecer.liberado_para' => 'ninguem']);
     $url = '/app/relatorios/historico?estudio=1';
     $outro = User::factory()->create();
     pedidoHistoricoRelatorio($outro, ['nome_informado' => 'Empresa de outra conta']);
@@ -147,7 +147,7 @@ function loteChecagemTela(User $user, array $empresas, string $status = 'conclui
 }
 
 it('Meus Pedidos junta relatórios e Checagens de Empresa, com busca e situação', function () {
-    config(['relatorios.liberado_para' => 'todos']);
+    config(['relatorios.liberado_para' => 'todos', 'relatorios.conhecer.liberado_para' => 'ninguem']);
     $admin = User::factory()->create(['is_admin' => true]);
     app(\App\Services\Accounts\AccountService::class)->ensureForOwner($admin);
     $relatorio = pedidoHistoricoRelatorio($admin, ['nome_informado' => 'Mariana Costa Prado', 'status' => 'pronto',
