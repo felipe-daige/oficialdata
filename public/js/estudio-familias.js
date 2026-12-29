@@ -578,7 +578,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       const valor = f.valor == null ? null : Math.round(f.valor * 100);
       const [{ preco, coberta }] = window.estimarCotaConsultas([{ alvo: 0, valor, cota: f.cota }]).linhas;
       const rotulo = preco == null ? "A Cotar" : coberta ? "Na Cota" : preco === 0 ? "Grátis" :
-        (f.minimo ? "A Partir de " : "") + (preco / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+        (f.minimo ? "A Partir de " : "") + moedaEstudio.formatarCentavos(preco);
       return { fonte: f.chave, preco, rotulo };
     });
     return opcoes.sort((a, b) => (a.preco ?? Infinity) - (b.preco ?? Infinity))[0];

@@ -4,7 +4,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
   const $ = (id) => el.querySelector("#" + id);
   const base = "/app/consultas/alvos/";
   const motor = "/app/consulta/nova/fontes/";
-  const money = (v) => Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const { formatarReais } = moedaEstudio;
   const centavos = (v) => v == null ? null : Math.round(v * 100);
   const texto = (s) => String(s || "").replace(/\s*(?:·|—)\s*/g, ", ");
   const node = (html) => {
@@ -533,13 +533,13 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         tirar.type = "button";
         const opcao = botoes[opcoes.indexOf(item)];
         const nome = opcao.querySelector("b").textContent;
-        const por = previa.total ? "por " + money(previa.total / 100) : "pela Cota";
+        const por = previa.total ? "por " + formatarReais(previa.total / 100) : "pela Cota";
         const rotulo = `Tirar ${nome} e Consultar ${por}`;
         tirar.textContent = rotulo;
         if (rotulo.length > 44) {
           tirar.title = rotulo;
           tirar.setAttribute("aria-label", rotulo);
-          tirar.textContent = `Tirar ${nome}, ${previa.total ? money(previa.total / 100) : "Na Cota"}`;
+          tirar.textContent = `Tirar ${nome}, ${previa.total ? formatarReais(previa.total / 100) : "Na Cota"}`;
         }
         // O clique refaz a cotação. Só o botão de confirmar pode executar.
         tirar.onclick = () => {

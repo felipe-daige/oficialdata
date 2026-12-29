@@ -158,7 +158,7 @@ window.estudioPacote = function ({ resumo, lerStatus, lerDetalhe }) {
 };
 
 (() => {
-  const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+  const { formatarReais } = moedaEstudio;
   const lista = new Intl.ListFormat("pt-BR");
   const plural = (n, um, varios) => n + " " + (n === 1 ? um : varios);
   const motivos = { "Cobrança de Dívida": "dividas", "Localizar Parte de Processo": "nome", "Análise de Risco": "certidoes" };
@@ -174,7 +174,7 @@ window.estudioPacote = function ({ resumo, lerStatus, lerDetalhe }) {
     if (d.erro) return ["Falhou", "vermelho"];
     const r = d.detalhe?.resumo, credito = d.detalhe?.credito;
     if (familia === "credito" && Number.isFinite(credito?.score?.valor)) return ["Score " + credito.score.valor, "ambar"];
-    if (familia === "dividas" && r?.total_aberto > 0) return [brl.format(r.total_aberto), "vermelho"];
+    if (familia === "dividas" && r?.total_aberto > 0) return [formatarReais(r.total_aberto), "vermelho"];
     if (familia === "certidoes" && r?.positivas) return [plural(r.positivas, "Positiva", "Positivas"), "vermelho"];
     if (d.fontes.some(f => f.tom === "aviso")) return ["Com Ressalvas", "ambar"];
     if (familia === "certidoes" && r?.negativas) return [plural(r.negativas, "Negativa", "Negativas"), "verde"];
@@ -297,7 +297,7 @@ window.estudioPacote = function ({ resumo, lerStatus, lerDetalhe }) {
       }
       case "dividas":
         return [
-          campo("wallet", "Em Aberto", Number.isFinite(r.total_aberto) ? brl.format(r.total_aberto) : g.vazia ? "Nada em Aberto" : null),
+          campo("wallet", "Em Aberto", Number.isFinite(r.total_aberto) ? formatarReais(r.total_aberto) : g.vazia ? "Nada em Aberto" : null),
           campo("predio", "Credores", r.credores || (g.vazia ? 0 : null)),
         ];
       case "credito":

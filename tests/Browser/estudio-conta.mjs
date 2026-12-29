@@ -108,7 +108,7 @@ try {
         await p.locator(".saldoHero").waitFor();
         // Relógio da cota do Estúdio e as linhas do plano e do extrato do desenho.
         assert.match(await p.locator(".saldoHero od-relogio-cota").innerText(), /^Volta em \d{2}:\d{2}:\d{2} \(00:00\)$/);
-        for (const [rotulo, valor] of [["Fora da Cota","R$ 0,50 por consulta"],["Renova em","09/01/2027"],["Mensalidade","R$ 109,00 por mês"]])
+        for (const [rotulo, valor] of [["Fora da Cota","R$ 0,50 por consulta"],["Renova em","09/01/2027"],["Mensalidade","R$ 109,00 por Mês"]])
             assert.equal((await p.locator(".contaPar", {hasText:rotulo}).locator("b").innerText()).replace(/\s/g," "), valor);
         assert.equal(await p.locator(".saldoTransacao").count(), 5);
         assert.equal(await p.locator(".saldoTransacao", {hasText:"Localizar"}).locator("b").innerText(), "Cota do Dia");

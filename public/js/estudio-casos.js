@@ -117,7 +117,7 @@ window.estudioCasos = function ({
             return `<div class="casoAchado"><span class="casoAchadoIcone" aria-hidden="true">${icon("minus")}</span>
                 <div class="casoAchadoTexto"><span>Último Achado</span><b>Nenhum achado</b></div></div>`;
         }
-        const valor = esc(texto(dado.valor)).replace(/R\$ (?=\d)/g, "R$\u00a0");
+        const valor = esc(moedaEstudio.semQuebra(texto(dado.valor)));
         return `<div class="casoAchado"><span class="casoAchadoIcone" aria-hidden="true">${iconeAchado(caso, dado, tipo)}</span>
             <div class="casoAchadoTexto"><span>${rotulo(dado.rotulo)}</span><b title="${valor}">${valor}</b>
             <time datetime="${esc(dado.data)}" title="${day(dado.data)}">${quando(dado.data)}</time></div></div>`;

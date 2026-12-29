@@ -20,7 +20,7 @@
             'inquilino' => 'M13 15.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0M21 2l-9.6 9.6M15.5 7.5l3 3L22 7l-3-3',
         ];
         $svg = fn (string $chave) => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'.($icones[$chave] ?? $icones['essencial']).'"/></svg>';
-        $reais = fn (float $valor) => 'R$ '.number_format($valor, 2, ',', '.');
+        $reais = \App\Support\Dinheiro::brl(...);
         $filtro = fn (?string $valor) => route('app.relatorios.historico', array_filter(['estudio' => 1, 'busca' => $busca, 'situacao' => $valor])).'#pedidos';
     @endphp
     <section class="relPedir" aria-labelledby="relPedirTitulo">

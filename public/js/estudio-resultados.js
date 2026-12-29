@@ -277,8 +277,8 @@
 
   // O molde aceita apenas texto e atributos inertes. Imagem e PDF são
   // vinculados depois, limitados aos caminhos locais usados pelo Estúdio.
-  const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
-  const dinheiro = valor => Number.isFinite(valor) ? brl.format(valor) : "";
+  const { formatarReais } = moedaEstudio;
+  const dinheiro = valor => Number.isFinite(valor) ? formatarReais(valor) : "";
   const mesmaFonte = (f, chave) => f.chave === chave || f.executada === chave;
   const marca = chave => `<span class="marcaFonte" data-orgao="{{${chave}}}" aria-hidden="true">${icon("registro")}</span>`;
   const carro = icon("car", { car: "M3 17V9l3-5h12l3 5v8zM3 10h18M6 14h2m8 0h2M5 17v3m14-3v3" });

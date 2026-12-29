@@ -23,7 +23,7 @@ window.estudioCatalogo = function ({
         .replaceAll("<", "&lt;")
         .replaceAll(">", "&gt;")
         .replaceAll('"', "&quot;"),
-    money = (n) => (n / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }),
+    formatarCentavos = moedaEstudio.formatarCentavos,
     norm = (s) =>
       s
         .normalize("NFD")
@@ -281,7 +281,7 @@ window.estudioCatalogo = function ({
     // cota espera o registro.
     const cost = !cells.length ? "A Confirmar" : estimate.aCotar ? "Sob Consulta"
       : !estimate.total && !variable ? window.selosEscolhaEstudio(cells.map(([i]) => db[i].cota), estimate.porEixo) || window.seloFonteEstudio({ valor: 0 })
-      : (variable ? "A Partir de " : "") + money(estimate.total);
+      : (variable ? "A Partir de " : "") + formatarCentavos(estimate.total);
     return { rows, skip, cost, lines, ...estimate };
   }
   const mark = (i) =>
@@ -293,9 +293,9 @@ window.estudioCatalogo = function ({
       : I("file")) +
     "</span>";
   function offer(x) {
-    return x.cota?.rotulo || x.oferta || (x.v === null
+    return x.cota?.rotulo || (x.oferta ? moedaEstudio.semQuebra(x.oferta.replace(/^A partir de /i, "A Partir de ")) : null) || (x.v === null
       ? "Sob consulta"
-      : x.v ? (x.flex ? "A partir de " : "") + money(x.v) : "Grátis");
+      : x.v ? (x.flex ? "A Partir de " : "") + formatarCentavos(x.v) : "Grátis");
   }
   // O consumo vai no selo da plataforma, com a cota da própria linha (estudio-consumo.js).
   function price(i, line) {

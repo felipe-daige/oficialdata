@@ -806,7 +806,7 @@ window.estudioAcervo = function ({
             previa[0],
             `<div class="fees"><p>Localize matrículas que mencionam um CPF ou CNPJ no estado escolhido.</p>
  <div class="feegrid"><label>Estado<select id="uf">${estados}</select></label></div>
- <div class="amount"><span>Pesquisa Prévia ${esc(d.uf)}</span><b>${Number(valor) > 0 ? Number(valor).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "Sem referência"}</b></div>
+ <div class="amount"><span>Pesquisa Prévia ${esc(d.uf)}</span><b>${Number(valor) > 0 ? moedaEstudio.formatarReais(valor) : "Sem referência"}</b></div>
  <p>ONR / RI Digital. O valor final depende do cartório e do plano. Confira antes de confirmar.</p></div>`,
             action("close", "Fechar") + action("property", "Escolher Ficha", "primary"),
             drawings[0],

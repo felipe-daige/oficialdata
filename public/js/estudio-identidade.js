@@ -101,3 +101,12 @@ globalThis.vazioEstudio = (() => {
 
     return montar;
 })();
+
+// Preços e saldos partilham a apresentação. A unidade faz parte do nome de entrada.
+globalThis.moedaEstudio = (() => {
+    const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+    const semQuebra = texto => String(texto).replace(/R\$[ \u00a0\u202f]+(?=\d)/g, "R$\u00a0");
+    const formatarReais = reais => semQuebra(brl.format(Number(reais)));
+    const formatarCentavos = centavos => formatarReais(centavos / 100);
+    return { formatarReais, formatarCentavos, semQuebra };
+})();

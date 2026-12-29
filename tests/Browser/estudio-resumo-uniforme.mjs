@@ -214,14 +214,14 @@ async function conferirConteudo(p, width, tema) {
     await fechar();
 
     const divida = p.locator(".rsmNumero").filter({ has: p.locator('[data-rsm="valor"]') });
-    assert.equal(await divida.locator(".rsmValor").innerText(), "R$ 999.999.999.999,99");
+    assert.equal(await divida.locator(".rsmValor").innerText(), "R$\u00a0999.999.999.999,99");
     assert.equal(await divida.locator(".rsmNumeroApoio").innerText(), "Editar");
     await divida.locator('[data-rsm="valor"]').click();
-    assert.equal(await p.inputValue("#rsmValorCampo"), "R$ 999.999.999.999,99");
+    assert.equal(await p.inputValue("#rsmValorCampo"), "R$\u00a0999.999.999.999,99");
     await p.locator("#rsmValorCampo").fill("100000000000");
     await p.locator(".rsmValorForm").getByRole("button", { name: "Salvar" }).click();
     await p.locator("#rsmValorCampo").waitFor({ state: "detached" });
-    assert.equal(await divida.locator(".rsmValor").innerText(), "R$ 1.000.000.000,00");
+    assert.equal(await divida.locator(".rsmValor").innerText(), "R$\u00a01.000.000.000,00");
     assert.equal(await divida.locator(".rsmNumeroApoio").innerText(), "Editar");
     await p.locator('.rsmTarefa [data-act="task"]').click();
     assert.equal(await gaveta.locator("textarea").inputValue(), tarefa);

@@ -52,7 +52,7 @@ const relative = (s) =>
             ? "Amanhã"
             : short(s) + (s.slice(0, 4) !== TODAY.slice(0, 4) ? " " + s.slice(0, 4) : "");
 const cash = (n) =>
-    n == null ? "Não informado" : Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    n == null ? "Não informado" : moedaEstudio.formatarReais(n);
 const norm = (s) =>
     String(s)
         .normalize("NFD")

@@ -45,6 +45,12 @@ No celular o `x-modal-painel` é folha na largura toda. O componente só aceita 
 - [x] 27/12/2026 | Início, Casos, Resumo, Consultas, Processos, gavetas e Admin novo adotam a família od nos controles de ação e seleção.
 - [x] 28/12/2026 | Topo dos painéis no celular: o principal com `.principalEmbaixo` (Monitoramento e Planos) desce para a barra fixa de baixo, a busca sai do topo, o título fica inteiro e o painel reserva o espaço do botão no fim. O esqueleto repete as medidas da tela pronta: título do serviço de Consultas com 16 px e o círculo de concluir do Início com as classes do botão real (`odBotao icone`).
 
+### Avisos, listas vazias e valores
+
+- [x] 28/12/2026 | `avisoEstudio` informa conclusão, falha ou andamento. O aviso fica no rodapé no computador e abaixo do topo no celular. Conclusão expira em cinco segundos, ou sete com Desfazer. Falha usa `role="alert"` e oferece Fechar. Andamento permanece até a resposta.
+- [x] 28/12/2026 | `vazioEstudio` e `<od-vazio>` usam o mesmo conteúdo e a classe `.odVazio`. Filtro sem resultados oferece Limpar Filtros. Falha oferece Tentar de Novo com a mesma busca. O ícone vem de `categoriasEstudio`.
+- [x] 28/12/2026 | `moedaEstudio.formatarReais` e `moedaEstudio.formatarCentavos` usam a mesma formatação. O espaço após R$ não permite quebra. Preço zero é Grátis, e saldo ou gasto zero continua em moeda. Preço mínimo usa A Partir de e mensalidade usa por Mês.
+
 ## Minha Conta no Estúdio
 
 As cinco abas usam a navegação do Padrão do Sistema e mostram o ícone ao lado do rótulo, em uma linha que rola no celular. Os dados pessoais, a equipe e o saldo usam cartões de linhas com rótulo acima do valor. A edição usa a gaveta menor, com os campos e botões compartilhados.

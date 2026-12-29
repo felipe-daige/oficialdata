@@ -33,7 +33,7 @@
       ini, simbolo: ini ? undefined : p.pj ? "empresa" : p.documento ? "pessoa" : "doc", documento: p.nome ? documento(p) : "" };
   }
 
-  const reais = n => (n / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const { formatarCentavos } = moedaEstudio;
   const frases = new Intl.ListFormat("pt-BR");
   const plural = (n, um, muitos) => numero(n) + " " + (n === 1 ? um : muitos);
   const comprovanteValido = /^\/app\/consulta\/resultado\/\d+\/comprovante\/[\w-]+(?:(?::|%3A)[A-Z]{2})?$/;
@@ -396,7 +396,7 @@
       if (andamento) texto.push(andamento + " em andamento");
       if (fora) texto.push(fora + " fora do ar");
       if (semEmissao) texto.push(semEmissao + " sem emissão");
-      if (devolvido > 0) texto.push(reais(devolvido) + " devolvidos no lote");
+      if (devolvido > 0) texto.push(formatarCentavos(devolvido) + " devolvidos no lote");
       return { texto: texto.join(", "), respondidas: proporcao(respondidas), andamento: proporcao(andamento),
         faltou: proporcao(fora + semEmissao), prontas: respondidas, completo: total > 0 && respondidas === total };
     }
@@ -413,7 +413,7 @@
         oculta: !b.buscou && !b.quantidade };
       // Uma fonte de dívida sem resposta deixa o valor aberto: o apoio diz quantas faltam.
       const faltam = d.respondeu && d.sem_resposta ? plural(d.sem_resposta, "Fonte Sem Resposta", "Fontes Sem Resposta") : null;
-      const dividas = { valor: Number.isFinite(d.centavos) ? reais(d.centavos)
+      const dividas = { valor: Number.isFinite(d.centavos) ? formatarCentavos(d.centavos)
         : d.quantidade ? plural(d.quantidade, "Registro", "Registros") : faixa(d, faltam ? "Nenhuma Até Agora" : "Nenhuma"),
         centavos: d.centavos ?? undefined, tom: d.quantidade ? "restricao" : "neutro",
         apoio: frases.format([...(d.origens || []), ...(faltam ? [faltam] : [])]),
@@ -454,7 +454,7 @@
         linha.style.setProperty("--rp-atraso", 50 * i + "ms");
         linha.classList.add("rpCascata");
       }
-      for (const el of raiz.querySelectorAll("[data-centavos]")) contar(el, Number(el.dataset.centavos), reais);
+      for (const el of raiz.querySelectorAll("[data-centavos]")) contar(el, Number(el.dataset.centavos), formatarCentavos);
       for (const el of raiz.querySelectorAll("[data-conta]")) contar(el, Number(el.dataset.conta), n => plural(n, "Bem", "Bens"));
     }
 
