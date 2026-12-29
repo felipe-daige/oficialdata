@@ -62,7 +62,17 @@ Na PEP cada linha é uma função de uma pessoa. Há 1.026 nomes com mais de um 
 sozinho não identifica ninguém. Mínimos de linhas para publicar (`listas_publicas.minimos`):
 100.000, 15.000 e 8.000.
 
-Homônimo em UE e Reino Unido: HOMONIMO_PENDENTE
+Homônimo, medido em 28/12/2026 no banco de teste, com sócios sorteados da base da Receita (só leitura)
+e o corte padrão de 50:
+
+| Lista | Pessoas acusadas | Empresas acusadas |
+|---|---|---|
+| União Europeia | 0 de 1.000 | 2 de 1.000 |
+| Reino Unido | 0 de 1.000 | 2 de 1.000 |
+| PEP, CPF de um sócio com o nome de outro | 0 de 5.000 | não se aplica |
+
+Na PEP, com CPF e nome do mesmo sócio, 17 de 5.000 foram encontrados. A medição não diz se cada achado é
+a mesma pessoa. Limite combinado para rever o corte: 1%.
 
 ### Licença de reuso (conferida em 28/12/2026)
 
