@@ -4,14 +4,11 @@ namespace App\Services\Relatorios\Conhecer;
 
 use App\Jobs\Relatorios\GerarRelatorioJob;
 use App\Models\RelatorioPedido;
-use App\Services\Consultas\FonteRegistry;
-use App\Services\Consultas\Providers\ListasPublicasProvider;
 use App\Services\Relatorios\CreditoRelatorio;
 use App\Services\Relatorios\LeitorResultados;
 use App\Services\Rfb\ParticipacaoSocietaria;
 use App\Support\Cpf;
 use App\Support\Documento;
-use App\Support\Ficha\FichaDaPessoa;
 use App\Support\NomeFonte;
 use App\Support\Pdf\ResultadoFonte;
 use App\Support\Pdf\TextoComprovante;
@@ -44,11 +41,6 @@ class ResultadoConhecer
     /** Base privada: só serve para chegar à Receita, não responde pergunta nenhuma. */
     private const INSTRUMENTOS = ['investigativa_cpf', 'busca_cpf_por_nome'];
 
-    private const LISTAS = ['pep' => 'pep_cgu', 'ofac' => 'ofac_sancoes', 'onu' => 'onu_sancoes', 'icij' => 'icij_offshore_leaks',
-        'ue' => 'ue_sancoes', 'uk' => 'uk_sancoes'];
-
-    private const VAZIO = 'Não Informado';
-
     private const RESPONDEU = [LeitorResultados::NEGATIVA, LeitorResultados::POSITIVA];
 
     /** O que fazer com cada achado: título e texto. */
@@ -66,7 +58,7 @@ class ResultadoConhecer
         private LeitorResultados $leitor,
         private ComposicaoConhecer $composicao,
         private RespostaConhecer $regra,
-        private FonteRegistry $registry,
+        private AchadosConhecer $achados,
         private CreditoRelatorio $credito,
     ) {}
 
@@ -80,7 +72,7 @@ class ResultadoConhecer
     public function montar(RelatorioPedido $pedido): array
     {
         $l = $this->ler($pedido);
-        $achados = $this->achados($pedido, $l);
+        $achados = $this->achados->montar($pedido, $l, $this->respostaDoCadastro($pedido, $l));
         $resposta = $l['resposta'];
         $comCredito = (bool) data_get($pedido->composicao, 'opcoes.credito', false);
 
@@ -215,7 +207,7 @@ class ResultadoConhecer
             }
             foreach ($registros as $i => $r) {
                 $r = (array) $r;
-                $numero = self::texto($r['processo'] ?? $r['numero'] ?? $r['numero_processo'] ?? $r['numero_cnj'] ?? null);
+                $numero = AchadosConhecer::texto($r['processo'] ?? $r['numero'] ?? $r['numero_processo'] ?? $r['numero_cnj'] ?? null);
                 $id = preg_replace('/\D/', '', (string) $numero) ?: "{$chave}:{$i}";
                 $recurso = preg_match('/segundo_grau|_g2$|_(stj|tst|tse|stf)$/', $chave) === 1;
                 $lado = LaudoPessoa::papel($r, $nome, $recurso)
@@ -230,7 +222,7 @@ class ResultadoConhecer
 
         return array_map(function (array $p) use ($lados) {
             $lado = count($lados[$p['id']] ?? []) === 1 ? array_key_first($lados[$p['id']]) : null;
-            $classe = Str::ascii((string) self::texto($p['r']['classe'] ?? null));
+            $classe = Str::ascii((string) AchadosConhecer::texto($p['r']['classe'] ?? null));
 
             return $p + ['lado' => $lado, 'falencia' => $lado !== 'autora' && preg_match('/falenc|recuperacao\s+(extra)?judicial/i', $classe) === 1];
         }, $saida);
@@ -239,187 +231,6 @@ class ResultadoConhecer
     private static function respondeu(array $linha): bool
     {
         return in_array($linha['situacao'], self::RESPONDEU, true);
-    }
-
-    // ── Achados ─────────────────────────────────────────────────────────────────────────────────
-
-    /** Do mais grave ao mais leve. `motivos` liga o achado à tarefa e não sai no resultado. */
-    private function achados(RelatorioPedido $pedido, array $l): array
-    {
-        $tons = [];
-        foreach ($l['resposta']['motivos'] as $m) {
-            // Os motivos vêm do pior para o melhor: o primeiro de cada chave manda.
-            $tons[$m['chave']] ??= $m['tom'];
-        }
-        $achados = array_merge($this->doCadastro($pedido, $l, $tons), $this->dosProcessos($l['processos']));
-
-        foreach ($l['linhas'] as $chave => $linha) {
-            if (! in_array($tons[$chave] ?? null, ['restricao', 'alerta'], true) || $linha['grupo'] === 'processos' || in_array($chave, ['cadastro', 'cadastro_pf'], true)) {
-                continue;
-            }
-            array_push($achados, ...$this->daFonte($linha, $tons[$chave], $l));
-        }
-        foreach ($l['socios']['achados'] as $i => $s) {
-            $achados[] = $this->daLista('socio:'.$i, $s['lista'], $s['nome'], (array) $s['dados'], $s['score'] ?? null, $s['versao'] ?? null, 'socios');
-        }
-
-        $ordem = array_flip(array_keys(self::TOM_DA_PARTE));
-        usort($achados, fn (array $a, array $b) => $ordem[$a['tom']] <=> $ordem[$b['tom']]);
-
-        return $achados;
-    }
-
-    private function doCadastro(RelatorioPedido $pedido, array $l, array $tons): array
-    {
-        $achados = [];
-        if (in_array($tons['cadastro'] ?? null, ['restricao', 'alerta'], true)) {
-            $achados[] = $this->achado('cadastro', 'cadastro', $this->respostaDoCadastro($pedido, $l), 'Situação na Receita Federal', $tons['cadastro'], [
-                'Situação' => $this->respostaDoCadastro($pedido, $l),
-                'Motivo' => $pedido->tipo_pessoa === 'PJ' ? ($l['dados']['motivo_situacao_cadastral'] ?? null) : null,
-                $pedido->tipo_pessoa === 'PJ' ? 'Abertura' : 'Ano do Óbito' => $pedido->tipo_pessoa === 'PJ'
-                    ? TextoComprovante::data($l['dados']['data_inicio_atividade'] ?? null) : ($l['receita']['ano_obito'] ?? null),
-            ], ['cadastro']);
-        }
-        if (isset($tons['razao'])) {
-            $achados[] = $this->achado('razao', 'cadastro', 'Nome Indica Falência ou Recuperação', $l['nome'], $tons['razao'], ['Razão Social' => $l['nome']], ['razao']);
-        }
-        if (isset($tons['cadeia'])) {
-            $achados[] = $this->achado('cadeia', 'cadastro', 'Falta Confirmar os Sócios', (string) $l['cadeia']['motivo'], $tons['cadeia'],
-                ['Motivo' => $l['cadeia']['motivo'], 'Pessoas Encontradas' => count($l['cadeia']['pessoas'])], ['cadeia'], 'cadeia');
-        }
-
-        return $achados;
-    }
-
-    /** Quem está sendo cobrado primeiro; depois sem lado; por último o que a própria pessoa abriu. */
-    private function dosProcessos(array $processos): array
-    {
-        $peso = fn (array $p) => ['cobrada' => 0, '' => 1, 'autora' => 2][(string) $p['lado']];
-        usort($processos, fn (array $a, array $b) => $peso($a) <=> $peso($b));
-
-        return array_map(function (array $p) {
-            $r = $p['r'];
-            $cobranca = FichaDaPessoa::alcanca(['classe' => self::texto($r['classe'] ?? null)]);
-            $valor = TextoComprovante::reais(self::texto($r['valor_acao'] ?? $r['valor_causa'] ?? $r['valor'] ?? null));
-            $inicio = self::inicio($r);
-            $movimento = $r['ultima_movimentacao'] ?? null;
-
-            return $this->achado($p['chave'], 'processo', match ($p['lado']) {
-                'cobrada' => $cobranca ? 'Está Sendo Cobrada' : 'Está Sendo Processada',
-                'autora' => $cobranca ? 'Está Cobrando' : 'Está Processando',
-                default => 'Processo Encontrado',
-            }, implode(', ', array_filter([self::texto($r['classe'] ?? null), $valor, NomeFonte::de($p['fonte'])])),
-                $p['lado'] === 'cobrada' || $p['falencia'] ? 'alerta' : 'neutro', [
-                    'Número' => $p['numero'],
-                    'Valor' => $valor,
-                    'Assunto' => $r['assunto'] ?? null,
-                    'Classe' => $r['classe'] ?? null,
-                    'Vara' => $r['vara'] ?? $r['orgao_julgador'] ?? $r['foro'] ?? null,
-                    'Início' => $inicio,
-                    'Situação' => $r['situacao'] ?? null,
-                    'Juiz' => $r['juiz'] ?? $r['relator'] ?? null,
-                    'Partes' => $r['partes'] ?? $r['parte_consultada'] ?? null,
-                    'Última Movimentação' => is_array($movimento) ? array_filter($movimento, 'is_scalar') : $movimento,
-                ], [$p['fonte'], ...($p['falencia'] ? ['falencia'] : [])]);
-        }, $processos);
-    }
-
-    private function daFonte(array $linha, string $tom, array $l): array
-    {
-        ['chave' => $chave, 'bloco' => $b, 'rotulo' => $rotulo] = $linha;
-        $registros = array_values(array_filter((array) ($b['registros'] ?? []), 'is_array')) ?: [[]];
-        $lista = array_search($chave, self::LISTAS, true);
-
-        if ($lista !== false) {
-            return array_map(fn (array $r, int $i) => $this->daLista("{$chave}:{$i}", $lista, $l['nome'], $r, $r['search_score'] ?? $r['score'] ?? null,
-                $this->versao($chave, $b, []), $chave), $registros, array_keys($registros));
-        }
-        if ($linha['parte'] === 'dividas') {
-            return $this->dividas($linha, $registros, $tom);
-        }
-        if ($linha['parte'] === 'trabalhista') {
-            return [$this->achado($chave, 'divida', 'Dívida Trabalhista', $rotulo, $tom, ['Fonte' => $rotulo, 'Certidão' => $b['certidao_codigo'] ?? null,
-                'Emissão' => TextoComprovante::data($b['emissao_data'] ?? null), 'Válida Até' => TextoComprovante::data($b['data_validade'] ?? null)], [$chave])];
-        }
-
-        $tipo = $linha['parte'] === 'processos' ? 'processo' : 'sancao';
-        $fonte = $this->registry->get($chave);
-        $colunas = $fonte !== null && method_exists($fonte, 'colunasComprovante') ? $fonte->colunasComprovante() : [];
-
-        return array_map(fn (array $r, int $i) => $this->achado("{$chave}:{$i}", $tipo, match (true) {
-            $tipo === 'processo' => 'Processo no TCU',
-            $tom === 'restricao' => 'Consta na Lista',
-            default => 'Registro Para Conferir',
-        }, $rotulo, $tom, array_combine(
-            array_map(self::titulo(...), array_values($colunas)),
-            array_map(fn (string $campo) => $r[$campo] ?? null, array_keys($colunas)),
-        ), [$chave]), $registros, array_keys($registros));
-    }
-
-    private function dividas(array $linha, array $registros, string $tom): array
-    {
-        $achados = [];
-        foreach ($registros as $r) {
-            // Na PGFN cada natureza traz as inscrições; no CADIN o registro já é a dívida.
-            foreach (array_filter((array) ($r['debitos'] ?? []), 'is_array') ?: [[]] as $d) {
-                $b = $linha['bloco'];
-                $valor = TextoComprovante::reais(self::texto($d['valor_divida'] ?? $r['valor'] ?? $r['total'] ?? $b['total_divida'] ?? $b['valor_total'] ?? null));
-                $credor = $linha['chave'] === 'pgfn_devedores' ? 'União, Dívida Ativa (PGFN)' : ($r['origem'] ?? null);
-                $achados[] = $this->achado($linha['chave'].':'.count($achados), 'divida', $valor !== null ? "Dívida de {$valor}" : 'Dívida Registrada',
-                    (string) self::texto($credor ?? $linha['rotulo']), $tom, [
-                        'Credor' => $credor,
-                        'Valor' => $valor,
-                        'Data' => TextoComprovante::data($d['data_inscricao'] ?? $r['data_informacao'] ?? null),
-                        'Natureza' => $r['descricao'] ?? null,
-                        'Situação' => $d['situacao'] ?? $r['situacao'] ?? null,
-                        'Inscrição' => $d['inscricao'] ?? $r['inscricao'] ?? null,
-                    ], [$linha['chave']]);
-            }
-        }
-
-        return $achados;
-    }
-
-    /** Achado em lista por nome: traz o que permite comparar e nunca afirma que é a pessoa. Cargo público é neutro. */
-    private function daLista(string $chave, string $lista, string $pesquisado, array $d, mixed $score, ?string $versao, string $motivo): array
-    {
-        $texto = fn (string ...$campos) => array_reduce($campos, fn (?string $v, string $c) => $v ?? self::texto($d[$c] ?? null));
-        $versao = TextoComprovante::data($versao) ?? $versao;
-        $fonte = NomeFonte::de(self::LISTAS[$lista]);
-
-        if ($lista === 'pep') {
-            return $this->achado($chave, 'nome', 'Cargo Público', implode(', ', array_filter([$pesquisado, $texto('funcao'), $texto('orgao')])), 'neutro', [
-                'Nome Pesquisado' => $pesquisado, 'Nome na Lista' => $texto('nome'), 'Função' => $texto('funcao'), 'Órgão' => $texto('orgao'),
-                'Início' => $texto('inicio'), 'Fim' => $texto('fim'), 'Fim da Carência' => $texto('fim_carencia'), 'Versão da Lista' => $versao,
-            ], [$motivo], 'cargo');
-        }
-
-        $observacoes = $texto('remarks', 'comments1') ?? '';
-        $nome = implode(' ', array_filter(array_map(fn ($c) => self::texto($d[$c] ?? null), ['first_name', 'second_name', 'third_name', 'fourth_name'])));
-
-        return $this->achado($chave, 'nome', 'Nome Parecido', "{$pesquisado}, {$fonte}", 'alerta', [
-            'Nome Pesquisado' => $pesquisado,
-            'Nome na Lista' => $texto('name', 'nome_principal', 'nome', 'descricao') ?? $nome,
-            'Nascimento' => $texto('data_nascimento', 'nascimento', 'date_of_birth') ?? (preg_match('/\bDOB:?\s*([^;]+)/i', $observacoes, $m) === 1 ? trim($m[1], ' .') : null),
-            'País' => $texto('nationality', 'endereco_pais', 'pais', 'address'),
-        ] + array_filter([
-            'Nome Que Casou' => $texto('nome_casado'),
-            'Semelhança' => is_numeric($score) ? round((float) $score).'%' : null,
-            'Outros Nomes' => $texto('aliases', 'apelidos', 'alias'),
-            'Programa' => $texto('program', 'programa'),
-            'Medidas' => $texto('medidas'),
-            'Referência' => $texto('reference_number', 'referencia'),
-            'Incluído em' => TextoComprovante::data($texto('listed_on', 'data_inclusao')),
-            'Versão da Lista' => $versao,
-        ], filled(...)), [$motivo]);
-    }
-
-    /** @param  array<string, mixed>  $campos  rótulo => valor; o que não veio sai "Não Informado" */
-    private function achado(string $chave, string $tipo, string $titulo, string $detalhe, string $tom, array $campos, array $motivos, ?string $tarefa = null): array
-    {
-        return ['chave' => $chave, 'tipo' => $tipo, 'titulo' => $titulo, 'detalhe' => $detalhe, 'tom' => $tom,
-            'campos' => array_map(fn (string $rotulo, mixed $v) => [$rotulo, self::texto($v) ?? self::VAZIO], array_keys($campos), array_values($campos)),
-            'motivos' => $motivos, 'tarefa' => $tarefa ?? $tipo];
     }
 
     // ── Partes, tarefas e fontes ────────────────────────────────────────────────────────────────
@@ -501,7 +312,7 @@ class ResultadoConhecer
     private function respostaDasDividas(array $l): string
     {
         $maior = max(0, ...array_map(fn (array $x) => $x['situacao'] === LeitorResultados::POSITIVA
-            ? (int) TextoComprovante::centavos(self::texto($x['bloco']['total_divida'] ?? $x['bloco']['valor_total'] ?? null)) : 0,
+            ? (int) TextoComprovante::centavos(AchadosConhecer::texto($x['bloco']['total_divida'] ?? $x['bloco']['valor_total'] ?? null)) : 0,
             array_values(array_intersect_key($l['linhas'], ['pgfn_devedores' => 0, 'cadin_nacional' => 0]))));
 
         return $maior > 0 ? 'Sim, '.TextoComprovante::reais($maior / 100) : 'Sim, Consta Dívida';
@@ -563,7 +374,7 @@ class ResultadoConhecer
         $fontes = [];
         foreach ($l['linhas'] as $chave => $x) {
             $cadastral = in_array($chave, ['cadastro', 'cadastro_pf'], true);
-            $lista = array_search($chave, self::LISTAS, true);
+            $lista = array_search($chave, AchadosConhecer::LISTAS, true);
             $site = config('listas_publicas.sites.'.($chave === 'sit_trabalho_escravo' ? 'mte_escravo' : $lista));
             $fontes[] = [
                 'chave' => $chave,
@@ -586,7 +397,7 @@ class ResultadoConhecer
                     default => $tons[$cadastral ? 'cadastro' : $chave] ?? 'ok',
                 },
                 'em' => $this->leitor->metaDe($l['dados'], $chave)['em'] ?? null,
-                'versao' => $this->versao($chave, $x['bloco'], $versoes),
+                'versao' => $this->achados->versao($chave, $x['bloco'], $versoes),
                 'site' => is_string($site) ? $site : null,
                 'comprovante' => $this->leitor->comprovante($l['dados'], $chave) !== null,
                 'motivo' => $x['motivo'],
@@ -595,15 +406,6 @@ class ResultadoConhecer
         usort($fontes, fn (array $a, array $b) => self::respondeu($a) <=> self::respondeu($b));
 
         return $fontes;
-    }
-
-    /** A versão da lista que respondeu; a da nossa carga só quando foi ela a consultada, não a revenda. */
-    private function versao(string $chave, array $bloco, array $versoes): ?string
-    {
-        $fonte = $this->registry->get($chave);
-        $lista = $fonte?->provider() === ListasPublicasProvider::NOME ? (ListasPublicasProvider::LISTA_POR_SLUG[$fonte->slug()] ?? '') : '';
-
-        return self::texto($bloco['versao'] ?? $bloco['competencia'] ?? $bloco['posicao'] ?? $versoes[$lista] ?? null);
     }
 
     // ── Alvo, cadeia e tempo ────────────────────────────────────────────────────────────────────
@@ -652,11 +454,11 @@ class ResultadoConhecer
     {
         $b = $this->leitor->bloco($dados, 'participacao_societaria') ?? [];
         $ler = fn (string $campo, bool $encerrada) => array_map(fn ($p) => [
-            'nome' => (string) ($p['razao_social'] ?? self::VAZIO),
+            'nome' => (string) ($p['razao_social'] ?? AchadosConhecer::VAZIO),
             'cnpj' => (string) (Documento::formatar((string) ($p['cnpj'] ?? '')) ?? ''),
-            'qualificacao' => self::texto($p['qualificacao_descricao'] ?? $p['qualificacao'] ?? null),
+            'qualificacao' => AchadosConhecer::texto($p['qualificacao_descricao'] ?? $p['qualificacao'] ?? null),
             'entrada' => TextoComprovante::data($p['data_entrada'] ?? null),
-            'situacao' => self::texto($p['situacao_cadastral'] ?? null),
+            'situacao' => AchadosConhecer::texto($p['situacao_cadastral'] ?? null),
             'encerrada' => $encerrada,
         ], array_values(array_filter((array) ($b[$campo] ?? []), 'is_array')));
 
@@ -680,7 +482,7 @@ class ResultadoConhecer
             }
         }
         foreach ($l['processos'] as $p) {
-            $processos[$p['id']] ??= $ano(self::inicio($p['r']));
+            $processos[$p['id']] ??= $ano(AchadosConhecer::inicio($p['r']));
         }
         foreach (array_count_values($dividas) as $quando => $n) {
             $fatos[] = [$quando, self::plural($n, 'Dívida Inscrita', 'Dívidas Inscritas')];
@@ -699,27 +501,9 @@ class ResultadoConhecer
 
     // ── Texto ───────────────────────────────────────────────────────────────────────────────────
 
-    private static function inicio(array $r): ?string
-    {
-        return TextoComprovante::data(self::texto($r['distribuicao'] ?? $r['data_distribuicao'] ?? $r['data_autuacao'] ?? $r['distribuido_em'] ?? $r['recebido_em'] ?? null));
-    }
-
-    private static function texto(mixed $v): ?string
-    {
-        $v = is_array($v) ? implode(', ', array_filter(array_map(self::texto(...), $v), filled(...))) : (is_scalar($v) ? trim((string) $v) : '');
-
-        return $v !== '' ? $v : null;
-    }
-
     private static function plural(int $n, string $um, string $varios): string
     {
         return $n.' '.($n === 1 ? $um : $varios);
-    }
-
-    /** "Órgão sancionador" → "Órgão Sancionador"; ligação minúscula e sigla intacta. */
-    private static function titulo(string $rotulo): string
-    {
-        return (string) preg_replace_callback('/(?<!^)\b(de|da|do|das|dos|e|em|no|na|a|o|pelo|pela)\b(*SKIP)(*F)|\b\p{Ll}/u', fn ($m) => mb_strtoupper($m[0]), $rotulo);
     }
 
     private static function mascara(?string $valor): ?string
