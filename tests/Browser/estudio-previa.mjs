@@ -1,3 +1,4 @@
+import { larguras, temas } from "./cenarios.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
@@ -41,7 +42,7 @@ const capturar = async (page, nome) => {
 };
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 try {
-    for (const [width, tema] of [[1366, "claro"], [390, "escuro"]]) {
+    for (const [width, tema] of temas(larguras([[1366, "claro"], [390, "escuro"]]))) {
         const page = await browser.newPage({ viewport: { width, height: 900 } });
         const erros = [];
         page.on("pageerror", e => erros.push(e.message));

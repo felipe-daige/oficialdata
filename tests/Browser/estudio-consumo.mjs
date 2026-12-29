@@ -1,3 +1,4 @@
+import { larguras, temas } from "./cenarios.mjs";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync } from "node:fs";
@@ -177,8 +178,8 @@ async function conferir(width, height, tema) {
 }
 
 try {
-    for (const [width, height] of [[1440, 900], [390, 844]])
-        for (const tema of ["claro", "escuro"]) await conferir(width, height, tema);
+    for (const [width, height] of larguras([[1440, 900], [390, 844]]))
+        for (const tema of temas(["claro", "escuro"])) await conferir(width, height, tema);
 } finally {
     await browser.close();
 }

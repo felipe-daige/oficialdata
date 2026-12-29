@@ -1,3 +1,4 @@
+import { larguras, temas } from "./cenarios.mjs";
 import assert from "node:assert/strict";
 import { mkdirSync, readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
@@ -77,7 +78,7 @@ async function conferirEscolher({ p, width, height, sim, gaveta, motivo, sair, c
             aplicaveis: 1, total: 1, motivos: [], detalhes: [],
         })),
     };
-    for (const tema of ["claro", "escuro"]) {
+    for (const tema of temas(["claro", "escuro"])) {
         if (tema === "escuro") await p.click("#theme");
         sim.cotas = { [quod]: diaria };
         sim.cotacao = {
@@ -658,7 +659,7 @@ async function cenario(width) {
     console.log("Famílias do Início, documento novo, descoberta de estado e resultados do lote", width, "OK");
 }
 try {
-    for (const width of [1440, 390]) await cenario(width);
+    for (const width of larguras([1440, 390])) await cenario(width);
     assert.deepEqual(erros, []);
 } finally {
     await browser.close();

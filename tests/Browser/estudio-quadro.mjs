@@ -1,3 +1,4 @@
+import { larguras, temas } from "./cenarios.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
@@ -518,8 +519,8 @@ async function cenario(browser, width, tema) {
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 try {
-    for (const width of [390, 1440])
-        for (const tema of ["claro", "escuro"]) await cenario(browser, width, tema);
+    for (const width of larguras([390, 1440]))
+        for (const tema of temas(["claro", "escuro"])) await cenario(browser, width, tema);
 } finally {
     await browser.close();
 }

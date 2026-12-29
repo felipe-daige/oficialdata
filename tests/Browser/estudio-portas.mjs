@@ -1,3 +1,4 @@
+import { larguras, temas } from "./cenarios.mjs";
 // As quatro portas do Resumo do Caso: Casos, Ficha, Pessoas e Quadro. PRINTS=pasta guarda as telas.
 import assert from "node:assert/strict";
 import { readFileSync, mkdirSync } from "node:fs";
@@ -263,7 +264,7 @@ async function cenario(width, tema) {
 }
 
 try {
-    for (const width of [390, 768, 1440]) for (const tema of ["light", "dark"]) await cenario(width, tema);
+    for (const width of larguras([390, 768, 1440])) for (const tema of temas(["light", "dark"])) await cenario(width, tema);
 } finally {
     await browser.close();
 }

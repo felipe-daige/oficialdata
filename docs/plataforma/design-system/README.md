@@ -22,6 +22,10 @@ No celular o `x-modal-painel` é folha na largura toda. O componente só aceita 
 
 ## Padrão do Sistema no Estúdio
 
+- [x] 28/12/2026 | Filtros de largura e tema nos testes de navegador do Estúdio.
+
+Para rodar só o Quadro de 390 px no escuro, use `ESTUDIO_LARGURA=390 ESTUDIO_TEMA=escuro node tests/Browser/estudio-quadro.mjs`. As duas variáveis são opcionais e aceitam listas, como `390,1440` e `claro,escuro`. Também valem `light` e `dark`. Sem filtros, os testes seguem a ordem original. Cenários fixos e sequências que dependem da troca de tema rodam por inteiro. O teste avisa quando ignora um filtro sem laço aplicável e falha com os valores disponíveis quando o filtro elimina todos os cenários do laço em todo o arquivo.
+
 - [x] 27/12/2026 | Componentes em `public/css/estudio-base.css`. Amostra local interativa da folha e prova dos dois temas em `tests/Browser/estudio-padrao.mjs`.
 - [x] 28/12/2026 | Filtros de Monitoramento, Documentos, Relatórios e Quadro do Caso e abas de Movimentações e do detalhe do processo usam `.odPilulas` e `.odAbas`. O efeito do mouse mora só no padrão.
 - [x] 28/12/2026 | Campo, cor e efeito únicos em todo o Estúdio. As sete paletas locais (Pessoas, Consultas, Ficha, Processos, Quadro e gavetas de alvo) foram apagadas e tudo herda `estudio-base.css`; o escuro é grafite em todas as telas.
