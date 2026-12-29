@@ -1,3 +1,4 @@
+import { larguras, temas } from "./cenarios.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
@@ -16,7 +17,7 @@ const fonte = (chave, nome) => ({ chave, nome, disponivel: true, valor: 25, esta
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 try {
-    await Promise.all([[1440, "light"], [1440, "dark"], [390, "light"], [390, "dark"]].map(async ([width, tema]) => {
+    await Promise.all(temas(larguras([[1440, "light"], [1440, "dark"], [390, "light"], [390, "dark"]])).map(async ([width, tema]) => {
         const p = await browser.newPage({ viewport: { width, height: width === 390 ? 844 : 900 }, hasTouch: width === 390 });
         p.setDefaultTimeout(12000);
         const erros = [], falhas = [];

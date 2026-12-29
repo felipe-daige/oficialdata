@@ -1,3 +1,4 @@
+import { larguras, temas } from "./cenarios.mjs";
 import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
 import { readFileSync, mkdirSync } from "node:fs";
@@ -39,7 +40,7 @@ const ticket = {
 };
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 try {
-    for (const width of [1440, 390]) {
+    for (const width of larguras([1440, 390])) {
         const p = await browser.newPage({ viewport:{width,height:width === 390 ? 844 : 900} });
         p.setDefaultTimeout(10000);
         p.setDefaultNavigationTimeout(30000);
@@ -91,7 +92,7 @@ try {
             assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
             await p.screenshot({path:pasta+"/"+nome+"-"+width+"-"+tema+".png",animations:"disabled"});
         };
-        for (const tema of ["claro", "escuro"]) {
+        for (const tema of temas(["claro", "escuro"])) {
             estado = "respondemos";
             await p.goto("http://estudio.test/app/investigacao/estudio#conta/suporte");
             await p.evaluate(escuro => { if (document.body.classList.contains("dark") !== escuro) document.querySelector("#theme").click(); }, tema === "escuro");

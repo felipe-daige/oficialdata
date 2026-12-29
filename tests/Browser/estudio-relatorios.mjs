@@ -1,3 +1,4 @@
+import { larguras, temas } from "./cenarios.mjs";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
@@ -185,8 +186,8 @@ let browser;
 try {
     assert.equal((await linhas.next()).value, "pronto");
     browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
-    for (const width of [1440, 390]) {
-        for (const tema of ["claro", "escuro"]) await testar(browser, width, tema);
+    for (const width of larguras([1440, 390])) {
+        for (const tema of temas(["claro", "escuro"])) await testar(browser, width, tema);
     }
     console.log(pasta);
 } finally {

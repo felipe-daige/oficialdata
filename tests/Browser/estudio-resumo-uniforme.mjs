@@ -1,3 +1,4 @@
+import { larguras, temas } from "./cenarios.mjs";
 // ESTUDIO_RESUMO_EXEMPLO aponta para a leitura gerada pelo Pest. Sem a variável, o teste gera a própria massa.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -233,8 +234,8 @@ async function conferirConteudo(p, width, tema) {
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 try {
-    for (const width of [390, 768, 1440]) {
-        for (const tema of ["light", "dark"]) {
+    for (const width of larguras([390, 768, 1440])) {
+        for (const tema of temas(["light", "dark"])) {
             const p = await browser.newPage({ viewport: { width, height: 960 }, hasTouch: width === 390, reducedMotion: "reduce" });
             p.setDefaultTimeout(10000);
             const erros = [];

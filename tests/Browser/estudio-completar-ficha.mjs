@@ -1,3 +1,4 @@
+import { larguras } from "./cenarios.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
@@ -368,7 +369,7 @@ async function cenario(width) {
 }
 
 try {
-    for (const width of [1440, 390]) await cenario(width);
+    for (const width of larguras([1440, 390])) await cenario(width);
 } finally {
     await browser.close();
 }

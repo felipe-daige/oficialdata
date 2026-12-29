@@ -1,3 +1,4 @@
+import { larguras, temas } from "./cenarios.mjs";
 import { assetsConsultas, componentes } from "./estudio-componentes.mjs";
 import { chromium } from "./Admin/playwright.mjs";
 import { readFileSync } from "node:fs";
@@ -95,7 +96,7 @@ const letraDoSistema = page => page.route("http://localhost/css/fonts/**", route
 // A linha marcada sozinha esconde o preço. A caixa de marcar ia para a coluna do preço e o nome
 // caía na de 22 px, quebrando a cada três letras na gaveta do Escolher (25/12/2026).
 async function linhaMarcadaNaoEspreme() {
-    for (const width of [390, 1366]) {
+    for (const width of larguras([390, 1366])) {
         const page = await browser.newPage({ viewport: { width, height: 800 } });
         await letraDoSistema(page);
         await page.setContent(`<base href="http://localhost/"><dialog class="gaveta" data-tamanho="largo" data-modo="flutuante" open><div class="corpo">
@@ -118,7 +119,7 @@ async function linhaMarcadaNaoEspreme() {
 }
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 try {
-    for (const width of [320, 390, 1366, 1920]) {
+    for (const width of larguras([320, 390, 1366, 1920])) {
         const page = await browser.newPage({ viewport: { width, height: width === 1920 ? 1080 : 740 } });
         await page.route("http://localhost/images/**", route => route.fulfill({ path: "public" + new URL(route.request().url()).pathname }));
         await letraDoSistema(page);
@@ -225,7 +226,7 @@ try {
         await page.locator("#drawer").waitFor({ state: "hidden" });
         await list.evaluate(el => { el.scrollTop = 0; });
         await page.evaluate(() => window.scrollTo(0, 0));
-        for (const theme of ["dark", "light"]) {
+        for (const theme of temas(["dark", "light"])) {
             await page.locator(".surface").evaluate((el, theme) => el.classList.toggle("dark", theme === "dark"), theme);
             assert.ok(await list.locator(".seloConsumo").evaluateAll(items => items.length >= 3 && items.every(el =>
                 el.clientHeight <= 32 && el.getBoundingClientRect().right < el.closest("button").querySelector(".add").getBoundingClientRect().left)));
