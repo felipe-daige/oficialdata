@@ -1,3 +1,4 @@
+import { larguras, temas } from "./cenarios.mjs";
 import { componentes, conferirDestaque, conferirGaveta } from "./estudio-componentes.mjs";
 import { chromium } from "./Admin/playwright.mjs";
 import { readFileSync } from "node:fs";
@@ -146,7 +147,7 @@ try {
     await page.reload();
     assert.equal(await offset(), 64);
     await page.evaluate(() => localStorage.removeItem("od-estudio-menu-fixo"));
-    for (const [width, height] of [
+    for (const [width, height] of larguras([
         [1440, 900],
         [1366, 768],
         [1280, 620],
@@ -154,9 +155,9 @@ try {
         [1920, 1080],
         [390, 844],
         [360, 740],
-    ]) {
+    ])) {
         await page.setViewportSize({ width, height });
-        for (const theme of ["light", "dark"]) {
+        for (const theme of temas(["light", "dark"])) {
             await page.goto("http://localhost" + path);
             if (
                 (await page.evaluate(() => document.body.classList.contains("dark"))) !==

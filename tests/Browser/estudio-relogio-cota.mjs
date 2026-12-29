@@ -1,3 +1,4 @@
+import "./cenarios.mjs";
 import assert from "node:assert/strict";
 import { chromium } from "./Admin/playwright.mjs";
 

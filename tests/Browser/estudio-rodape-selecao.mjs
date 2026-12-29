@@ -1,3 +1,4 @@
+import { larguras, temas } from "./cenarios.mjs";
 import { assetsConsultas, componentes } from "./estudio-componentes.mjs";
 import { chromium } from "./Admin/playwright.mjs";
 import { readFileSync } from "node:fs";
@@ -44,7 +45,7 @@ async function conferir(width) {
     const barra = page.locator(celular ? "#cart" : "#bottom");
     const passo = async (nome, esperado) => {
         const selos = (await barra.locator(".seloConsumo").allInnerTexts()).map(s => s.replace(/\s+/g, ""));
-        for (const tema of ["light", "dark"]) {
+        for (const tema of temas(["light", "dark"])) {
             await page.locator(".surface").evaluate((el, t) => {
                 el.classList.toggle("dark", t === "dark");
                 document.documentElement.style.colorScheme = t;
@@ -92,7 +93,7 @@ async function conferir(width) {
     await page.close();
 }
 try {
-    await Promise.all([320, 360, 390, 1366].map(conferir));
+    await Promise.all(larguras([320, 360, 390, 1366]).map(conferir));
     console.log("Rodapé da seleção OK");
 } finally {
     await browser.close();

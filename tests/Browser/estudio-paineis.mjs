@@ -1,3 +1,4 @@
+import { larguras, temas } from "./cenarios.mjs";
 import assert from "node:assert/strict";
 import { chromium } from "./Admin/playwright.mjs";
 import { componentes, conferirGaveta, escaparGaveta } from "./estudio-componentes.mjs";
@@ -150,7 +151,7 @@ async function testar(width, tema) {
 }
 
 try {
-    for (const width of [1440, 390]) for (const tema of ["claro", "escuro"]) await testar(width, tema);
+    for (const width of larguras([1440, 390])) for (const tema of temas(["claro", "escuro"])) await testar(width, tema);
 } finally {
     await browser.close();
 }
