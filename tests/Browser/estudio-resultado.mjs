@@ -334,6 +334,7 @@ async function testar(width, tema) {
         await pronta();
         assert.equal(await p.locator('#routes a[aria-current="page"]').getAttribute("href"), "#consultas");
         assert.equal(await p.locator("#studioHeading h1").innerText(), "Resultado");
+        assert.ok(await p.locator("#studioHeading h1").evaluate(h => h.getBoundingClientRect().height < 30), "O título fica em uma linha");
         assert.equal(await pg.locator(".rpFicha").count(), 3);
         assert.equal(await g.count(), 0, "A página não abre a gaveta");
         // No computador, abre na primeira categoria que pede atenção. No celular, tudo fechado.

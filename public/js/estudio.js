@@ -766,7 +766,7 @@
     // O resultado da consulta em página própria. As fontes abrem na gaveta, por cima dela.
     async function abrirResultadoEmPagina(el, id, pessoa, atual) {
         setHeader("Resultado", { back: { label: "Consultas", href: "#consultas" },
-            actions: `<button type="button" class="odBotao" id="copiarResultado" aria-label="Copiar Link">${icon("link")}<span class="studioWide">Copiar Link</span></button>` });
+            actions: `<button type="button" class="odBotao studioOpcional" id="copiarResultado" aria-label="Copiar Link">${icon("link")}<span class="studioWide">Copiar Link</span></button>` });
         $("#copiarResultado").onclick = () => navigator.clipboard.writeText(location.origin + location.pathname + "#resultado/" + id)
             .then(() => toast("Link Copiado"), () => toast("Não foi possível copiar", { estado: "falhou" }));
         el.innerHTML = '<div class="rpPagina"></div>';
