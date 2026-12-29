@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Designations xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <DateGenerated>23/12/2026</DateGenerated>
+  <Designation>
+    <DateDesignated>29/06/2012</DateDesignated>
+    <UniqueID>FIC0001</UniqueID>
+    <Names>
+      <Name>
+        <Name6>Hassan the Invented</Name6>
+        <NameType>ALias</NameType>
+      </Name>
+      <Name>
+        <Name3>HASSAN</Name3>
+        <Name6>FICTICIO</Name6>
+        <Name1>MOHAMMAD</Name1>
+        <NameType>Primary name</NameType>
+      </Name>
+      <Name>
+        <Name1>Muhammad</Name1>
+        <Name6>Ficticio</Name6>
+        <NameType>Primary Name Variation</NameType>
+      </Name>
+    </Names>
+    <NonLatinNames>
+      <NonLatinName>
+        <NameNonLatinScript>محمد خيالي</NameNonLatinScript>
+      </NonLatinName>
+    </NonLatinNames>
+    <RegimeName>The Invented (Sanctions) Regulations 2020</RegimeName>
+    <IndividualEntityShip>Individual</IndividualEntityShip>
+    <SanctionsImposed>Asset freeze|Travel Ban</SanctionsImposed>
+  </Designation>
+  <Designation>
+    <DateDesignated>05/11/2012</DateDesignated>
+    <UniqueID>FIC0002</UniqueID>
+    <Names>
+      <Name>
+        <Name6>IMAGINARY EXCHANGE COMPANY</Name6>
+        <NameType>Primary Name</NameType>
+      </Name>
+    </Names>
+    <RegimeName>The Invented (Sanctions) Regulations 2020</RegimeName>
+    <IndividualEntityShip>Entity</IndividualEntityShip>
+    <SanctionsImposed>Asset freeze</SanctionsImposed>
+  </Designation>
+  <Designation>
+    <DateDesignated>05/11/2012</DateDesignated>
+    <UniqueID>FIC0003</UniqueID>
+    <Names>
+      <Name>
+        <Name6>PHANTOM VESSEL</Name6>
+        <NameType>Primary Name</NameType>
+      </Name>
+    </Names>
+    <RegimeName>The Invented (Sanctions) Regulations 2020</RegimeName>
+    <IndividualEntityShip>Ship</IndividualEntityShip>
+  </Designation>
+</Designations>

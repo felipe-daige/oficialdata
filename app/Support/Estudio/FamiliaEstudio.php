@@ -35,7 +35,7 @@ class FamiliaEstudio
         'identidade' => '/^(cadastro$|cadastro_pf$|obito|quitacao_eleitoral$|busca_cpf_por_nome$|sintegra$|ccc_ie$|pref_sp_ccm$|jucesp_(?!nire_socio))/',
         'vinculos' => '/^jucesp_nire_socio/',
         'localizar' => '/^titular_email$/',
-        'integridade' => '/^(improbidade$|ceis$|cnep$|cgu_cnc|cepim$|leniencia$|ceaf$|tce_|tcu_|ibama_|sit_trabalho_escravo$|ofac_|onu_|icij_)/',
+        'integridade' => '/^(improbidade$|ceis$|cnep$|cgu_cnc|cepim$|leniencia$|ceaf$|tce_|tcu_|ibama_|sit_trabalho_escravo$|ofac_|onu_|ue_|uk_|pep_|icij_)/',
         'bens' => '/^(veicular_|registradores_|onr_|spu_|cib_|nirf_|sncr_|geosampa_|inpi_|avcb_|cetesb_areas_contaminadas$|mapa_propriedade$|situacao_fiscal_imovel$|pref_sp_valor_referencia$|pesquisa_previa_)/',
         'dividas' => '/^(quod_restritivo_acoes$|sefaz_mg_(cadin|protesto)$|pref_sp_divida_ativa$)/',
         'credito' => '/^(serasa$|bcb_valores_receber$|garantia_safra$)/',

@@ -86,6 +86,13 @@ class GerarRelatorioJob implements ShouldQueue
             return;
         }
 
+        // O Conhecer guarda `tipo = essencial`: quem o separa do R1 é a composição, lida antes do mapa por tipo.
+        if ($pedido->conhecer() && $pedido->etapa !== RelatorioPedido::ETAPA_IDENTIFICACAO) {
+            app(\App\Services\Relatorios\Conhecer\ExecutarRelatorioConhecer::class)->executar($pedido);
+
+            return;
+        }
+
         // O R2 não identifica pessoa: a etapa 1 dele é o documento do imóvel (estratégia própria).
         if (isset(self::ESTRATEGIAS[$pedido->tipo]) && ($pedido->etapa !== RelatorioPedido::ETAPA_IDENTIFICACAO || $pedido->tipo === 'imovel')) {
             app(self::ESTRATEGIAS[$pedido->tipo])->executar($pedido);
@@ -320,8 +327,9 @@ class GerarRelatorioJob implements ShouldQueue
         }
 
         // Pedido de parceiro pela API (o R4 da Ficha): não há tela para responder, e parar prenderia o
-        // pedido pago. Segue com a identificação marcada como não confirmada, como a busca de bens.
-        if (data_get($pedido->composicao, 'referencia_parceiro') !== null) {
+        // pedido pago. Segue com a identificação marcada como não confirmada, como a busca de bens. O
+        // Conhecer também segue: o que a Receita não confirmou sai na parte do cadastro.
+        if (data_get($pedido->composicao, 'referencia_parceiro') !== null || $pedido->conhecer()) {
             $ufs = $pedido->ufs ?: array_filter([$ident['uf_privada'] ?? null]);
             $ident['uf'] = $ufs[0] ?? null;
             $ident['nascimento_confirmado'] = false;

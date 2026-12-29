@@ -6,19 +6,20 @@ use App\Services\ListasPublicas\SincronizacaoListasPublicas;
 use Illuminate\Console\Command;
 
 /**
- * Carga das listas públicas no banco `rfb`: OFAC (SDN), ONU (consolidada), ICIJ Offshore Leaks e o
- * cadastro de empregadores do MTE. Sem argumento, carrega as quatro. Arquivo igual ao publicado
- * não recarrega (hash no ledger), então rodar todo dia custa só o download.
+ * Carga das listas públicas no banco `rfb`: OFAC (SDN), ONU (consolidada), ICIJ Offshore Leaks, o
+ * cadastro de empregadores do MTE, a PEP da CGU e as sanções da União Europeia e do Reino Unido. Sem
+ * argumento, carrega as sete. Arquivo igual ao publicado não recarrega (hash no ledger), então rodar
+ * todo dia custa só o download.
  *
  * Spec: docs/plataforma/camada-consultas/listas-publicas.md
  */
 class ListasPublicasSincronizarCommand extends Command
 {
     protected $signature = 'listas:sync
-        {lista?* : ofac, onu, icij, mte_escravo (padrão: todas)}
-        {--forcar : recarrega mesmo com o arquivo igual ao publicado}';
+        {lista?* : ofac, onu, icij, mte_escravo, pep, ue, uk (padrão: as sete)}
+        {--forcar : recarrega mesmo com o arquivo igual ao publicado ou, na PEP, com mês mais antigo}';
 
-    protected $description = 'Baixa e publica as listas públicas (OFAC, ONU, ICIJ, lista suja do MTE) no banco rfb';
+    protected $description = 'Baixa e publica as listas públicas (OFAC, ONU, ICIJ, lista suja do MTE, PEP, União Europeia e Reino Unido) no banco rfb';
 
     public function handle(SincronizacaoListasPublicas $sincronizacao): int
     {

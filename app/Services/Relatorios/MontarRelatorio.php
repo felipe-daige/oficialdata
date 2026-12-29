@@ -41,6 +41,14 @@ class MontarRelatorio
     {
         $inicioMedicao = MedicaoRelatorio::iniciar();
         $dados = $this->dados($pedido);
+        if ($pedido->conhecer()) {
+            // O veredito do Conhecer é o da regra dele, no PDF e no que fica gravado.
+            $resposta = app(Conhecer\ResultadoConhecer::class)->resposta($pedido);
+            $dados['semaforo'] = ['cor' => $resposta['semaforo'], 'rotulo' => $resposta['rotulo'],
+                'hex' => Semaforo::hex($resposta['semaforo']), 'gatilhos' => array_map(fn (array $m) => $m
+                    + ['cor' => $m['tom'] === 'restricao' ? RelatorioPedido::SEMAFORO_VERMELHO : RelatorioPedido::SEMAFORO_AMARELO], $resposta['motivos'])];
+            $dados['achados'] = array_column($resposta['motivos'], 'texto') ?: [$resposta['rotulo']];
+        }
         $dados['coberturaEntrega'] = app(CoberturaRelatorio::class)->avaliar($pedido);
         $pdf = $this->renderComAnexos($dados);
 
@@ -51,7 +59,7 @@ class MontarRelatorio
         $pedido->update([
             'status' => RelatorioPedido::STATUS_PRONTO,
             'semaforo' => $dados['semaforo']['cor'],
-            'achados' => $dados['achados'],
+            'achados' => isset($resposta) ? ['resposta' => $resposta['codigo'], 'rotulo' => $resposta['rotulo'], 'motivos' => $resposta['motivos']] : $dados['achados'],
             'leitura_ia' => $dados['leitura']['texto'],
             'arquivo_path' => $path,
             'hash_doc' => $dados['hash'],
@@ -87,7 +95,7 @@ class MontarRelatorio
                 'status_texto' => $this->leitor->statusTexto($resultados, $chave),
                 'bloco' => $this->leitor->bloco($resultados, $chave) ?? [],
                 'comprovante' => $this->leitor->comprovante($resultados, $chave) !== null,
-                'motivo_exclusao' => $this->motivoExclusao($resultados, $chave),
+                'motivo_exclusao' => $this->leitor->motivoExclusao($resultados, $chave),
                 'em' => $this->leitor->metaDe($resultados, $chave)['em'] ?? null,
             ];
         }
@@ -200,7 +208,12 @@ class MontarRelatorio
                 }
             }
         }
-        $dados['leitura'] = ! $incluirEmpresas ? ['texto' => '', 'origem' => 'regra'] : $this->leitura->escrever($this->fatosParaLeitura($dados));
+        $dados['leitura'] = match (true) {
+            ! $incluirEmpresas => ['texto' => '', 'origem' => 'regra'],
+            // O Conhecer responde por regra: não há leitura por IA para pedir nem para medir.
+            $pedido->conhecer() => ['texto' => '', 'origem' => 'regra', 'medicao' => ['solicitada' => false, 'custo_reais' => 0.0]],
+            default => $this->leitura->escrever($this->fatosParaLeitura($dados)),
+        };
 
         return $dados;
     }
@@ -370,45 +383,18 @@ class MontarRelatorio
         return $saida;
     }
 
-    private function motivoExclusao(array $dados, string $chave): ?string
-    {
-        foreach ([$chave, \App\Services\Consultas\CaminhoDiretoResolver::CAMINHOS_DIRETOS[$chave] ?? null] as $k) {
-            if ($k !== null && isset($dados['_fontes_excluidas'][$k])) {
-                return (string) ($dados['_fontes_excluidas'][$k]['detalhe'] ?? 'Não se aplica a este alvo.');
-            }
-        }
-
-        return null;
-    }
-
     private function blocoProcessos(array $linha, array $resultados, array $paginacao): array
     {
         $chave = $linha['chave'];
         $registros = $this->leitor->registros($resultados, $chave);
         $bloco = $linha['bloco'];
 
-        $pag = $paginacao[$chave] ?? $paginacao[\App\Services\Consultas\CaminhoDiretoResolver::CAMINHOS_DIRETOS[$chave] ?? ''] ?? null;
+        $pag = $this->leitor->paginacaoDe($chave, $paginacao);
         $porPagina = ($f = $this->registry->get($chave)) instanceof FontePaginada ? $f->paginasPorChamada() : null;
 
-        // O que de fato chegou, não o que foi pedido: no pedido #3 (2026-10-07) a expansão morreu
-        // na página 2 e o PDF afirmava "buscou as 20 primeiras" com 50 de 632 processos.
-        $coletadas = count(array_unique(array_filter(array_map('intval', array_merge(
-            [(int) ($bloco['pagina_atual'] ?? 1)],
-            (array) ($bloco['paginas_coletadas'] ?? []),
-        )))));
-
-        $aviso = null;
-        if ($pag !== null && (int) ($pag['total_paginas'] ?? 0) > $coletadas) {
-            $totalPaginas = (int) $pag['total_paginas'];
-            $faltam = $totalPaginas - $coletadas;
-            $estimativa = $porPagina ? ' (cerca de '.number_format($faltam * $porPagina, 0, ',', '.').' processos)' : '';
-            $naoChegaram = max(0, (int) ($pag['buscadas_ate'] ?? 0) - $coletadas);
-            $aviso = "O relatório leu {$coletadas} de {$totalPaginas} páginas desta origem; faltam {$faltam}{$estimativa}. "
-                .($naoChegaram > 0 ? "{$naoChegaram} ".($naoChegaram === 1 ? 'página pedida não respondeu' : 'páginas pedidas não responderam').' a tempo. ' : '')
-                .'Mostra os mais recentes e os de maior valor; o restante pode ser buscado à parte em Consultas.';
-        } elseif (! empty($bloco['relacao_limitada']) || ! empty($bloco['tem_mais_paginas'])) {
-            $aviso = 'A origem limitou a relação devolvida; pode haver mais processos além dos listados.';
-        }
+        $parcial = $this->leitor->parcial($chave, $bloco, $paginacao, $porPagina);
+        $aviso = $parcial === null ? null : $parcial['texto'].($parcial['faltam'] > 0
+            ? ' Mostra os mais recentes e os de maior valor; o restante pode ser buscado à parte em Consultas.' : '');
 
         $total = count($registros);
 
