@@ -1016,7 +1016,8 @@ textarea {
 }
 .verFicha svg { width: 14px; height: 14px; flex: none; }
 /* O resultado anterior termina antes de Ver Ficha, no card e na gaveta do celular. */
-:is(#people, #drawer) .record:has(.verFicha) .peek { right: auto; max-width: calc(100% - 180px); }
+:is(#people, #drawer) .record:has(.verFicha) .peek { right: auto; max-width: calc(100% - 172px); }
+#drawer .record:has(.verFicha) .peek:not(.emptyPeek) > :is(.mark, svg) { display: none; }
 :is(#people, #drawer) .record:has(.verFicha) .peek > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .verFicha:hover,
 button.peek:hover,
