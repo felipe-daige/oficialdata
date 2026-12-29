@@ -11,7 +11,6 @@
     --red: #ae3441;
     --gold: #ae7412;
     --warm: #fff9e8;
-    --shadow: 0 2px 5px #10294b05, 0 6px 16px #103a6703;
 }
 .dark {
     color-scheme: dark;
@@ -23,7 +22,6 @@
     --red: #ff9da6;
     --gold: #f7cf76;
     --warm: #302d24;
-    --shadow: 0 4px 12px #020b1412;
 }
 body {
     font-size: 14px;

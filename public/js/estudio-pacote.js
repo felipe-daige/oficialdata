@@ -51,7 +51,7 @@ window.estudioPacote = function ({ resumo, lerStatus, lerDetalhe }) {
     const feitas = respostas.filter(f => f.respondida || (!espera && f.tom === "aviso")).length;
     const completa = total > 0 && feitas === total && !espera;
     const final = parte.dados.final || (!nacional && completa);
-    const erro = final && (!completa || respostas.every(f => f.texto === "Falhou"));
+    const erro = final && (!completa || respostas.every(f => f.texto === "Sem Resposta"));
     const status = erro ? "erro" : final ? "finalizado" : "processando";
     const info = {
       ...item, id: parte.id, nacional: nacional || item.fontes.includes("busca_processual_nacional"), inicio: lote.inicio,
@@ -172,15 +172,15 @@ window.estudioPacote = function ({ resumo, lerStatus, lerDetalhe }) {
       if (d.fontes.every(f => f.estado === "espera")) return ["Na Fila", "ambar"];
       return ["Consultando", "andando"];
     }
-    if (d.erro) return ["Falhou", "vermelho"];
+    if (d.erro) return ["Sem Resposta", "ambar"];
     const r = d.detalhe?.resumo, credito = d.detalhe?.credito;
     if (familia === "credito" && Number.isFinite(credito?.score?.valor)) return ["Score " + credito.score.valor, "ambar"];
     if (familia === "dividas" && r?.total_aberto > 0) return [formatarReais(r.total_aberto), "vermelho"];
     if (familia === "certidoes" && r?.positivas) return [plural(r.positivas, "Positiva", "Positivas"), "vermelho"];
     if (d.fontes.some(f => f.tom === "aviso")) return ["Com Ressalvas", "ambar"];
     if (familia === "certidoes" && r?.negativas) return [plural(r.negativas, "Negativa", "Negativas"), "verde"];
-    if (d.vazio || (d.fontes.length && d.fontes.every(f => f.texto === "Nada Encontrado")))
-      return ["Nada Encontrado", "neutro"];
+    if (d.vazio || (d.fontes.length && d.fontes.every(f => f.texto === "Nada Consta")))
+      return ["Nada Consta", "neutro"];
     if (r) {
       if (familia === "bens") {
         const itens = [r.imoveis && plural(r.imoveis, "Imóvel", "Imóveis"),
@@ -319,7 +319,7 @@ window.estudioPacote = function ({ resumo, lerStatus, lerDetalhe }) {
 
   function bloco(grupo) {
     const g = apresentar(grupo);
-    g.vazia = g.rotulo === "Nada Encontrado";
+    g.vazia = g.rotulo === "Nada Consta";
     const alerta = g.tom === "vermelho";
     const ressalva = g.rotulo === "Com Ressalvas";
     const valores = campos(g);

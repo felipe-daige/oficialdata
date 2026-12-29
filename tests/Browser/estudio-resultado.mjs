@@ -331,7 +331,7 @@ async function testar(width, tema) {
                     info.folha();
                 },
                 async proximoPasso(o) {
-                    const vazia = r => r.dados.fontes.length > 0 && r.dados.fontes.every(f => f.texto === "Nada Encontrado");
+                    const vazia = r => r.dados.fontes.length > 0 && r.dados.fontes.every(f => f.texto === "Nada Consta");
                     const registro = { familias: o.resultados.map(r => r.familia).sort(), motivo: o.motivo, limite: o.limite,
                         vazias: o.resultados.filter(r => r.dados.final && !r.dados.erro && vazia(r)).map(r => r.familia).sort(),
                         processos: o.resultados.find(r => r.familia === "processos")?.dados.detalhe.processos.length,

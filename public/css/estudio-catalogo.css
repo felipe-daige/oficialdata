@@ -11,7 +11,6 @@
   --soft: var(--icone-fundo);
   --positive: #00765f;
   --warm: #92500a;
-  --shadow: 0 4px 12px #17365d05;
   background: var(--fundo, var(--page));
   color: var(--tinta, var(--ink));
   font:

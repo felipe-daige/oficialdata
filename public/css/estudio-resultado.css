@@ -1,8 +1,6 @@
 /* Resultado da consulta pessoa por pessoa (estudio-resultado.js). Topo, selo e fechar são da
    EstudioGaveta; aqui só o conteúdo. Azul e branco; cor só no tom de cada resultado. */
 .gaveta .rp {
-  --rp-rs: #a3271f;
-  --rp-rs-fundo: #fde7e4;
   --rp-at: #8a4b00;
   --rp-at-fundo: #fdf0dc;
   --rp-ok: #0d6b3a;
@@ -15,8 +13,6 @@
   --rp-cz-fundo: var(--icone-fundo);
 }
 .dark .gaveta .rp {
-  --rp-rs: #ffaaa0;
-  --rp-rs-fundo: #43211e;
   --rp-at: #ffc978;
   --rp-at-fundo: #46321a;
   --rp-ok: #8fdfb0;
@@ -76,7 +72,7 @@
   align-items: center;
   gap: 6px;
   min-height: 28px;
-  padding: 2px 10px 2px 8px;
+  padding: 2px 10px 2px 7px;
   border-radius: 8px;
   font-size: 14px;
   font-weight: 600;

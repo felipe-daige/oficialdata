@@ -182,7 +182,7 @@
       const { fontes, vazio } = this.dados;
       const quando = dataHora(vazio.fim, true);
       return {
-        titulo: vazio.pessoa ? "Nada em Nome de " + vazio.pessoa : "Nada Encontrado",
+        titulo: vazio.pessoa ? "Nada em Nome de " + vazio.pessoa : "Nada Consta",
         busca: "Procuramos em " + fontes.map(nomeFonte).join(" e ") + (quando ? " em " + quando : "") + ".",
       };
     }
@@ -191,7 +191,7 @@
 
   function andamento({ dados, fallback }) {
     if (fallback) return { rotulo: "Abrir Resultado" };
-    if (dados.final) return dados.erro ? { rotulo: "Falhou", tom: "ambar" } : { rotulo: "Pronta", tom: "pronta" };
+    if (dados.final) return dados.erro ? { rotulo: "Sem Resposta", tom: "ambar" } : { rotulo: "Pronta", tom: "pronta" };
     if (dados.tela === "fila" || dados.tela === "parcial") return { rotulo: "Na Fila", tom: "ambar" };
     if (dados.tela === "emissao") {
       const lista = pedidos(dados);

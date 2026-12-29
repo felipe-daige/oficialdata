@@ -617,7 +617,6 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
 
 /* Nova Consulta da ficha. O título e as etapas ficam fora do corpo rolável. */
 .gaveta:has(.motivoPrimeiro) { --line: #9aa8bc; }
-.dark .gaveta:has(.motivoPrimeiro) { }
 .gaveta .motivoPrimeiro h3 + .apoio { margin-top: -6px; }
 .gaveta .motivos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .gaveta .motivos button {
