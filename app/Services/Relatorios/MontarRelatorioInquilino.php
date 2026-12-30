@@ -233,6 +233,7 @@ class MontarRelatorioInquilino
                         'chave' => $chave, 'rotulo' => NomeFonte::de($chave), 'uf' => (string) $uf ?: null,
                         'grupo' => $this->leitor->grupoDe($chave), 'situacao' => $this->leitor->situacao($resultados, $chave),
                         'status_texto' => $this->leitor->statusTexto($resultados, $chave),
+                        'detalhe' => $this->leitor->detalhe($resultados, $chave),
                         'bloco' => $this->leitor->bloco($resultados, $chave) ?? [],
                     ];
                 }

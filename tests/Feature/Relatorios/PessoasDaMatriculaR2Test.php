@@ -401,7 +401,7 @@ it('achados.pessoas e achados.processos_onus saem no formato do contrato e nunca
             ['vendedor', 'informado', true, null], ['co_dono', 'matricula', true, null],
             ['conjuge', 'matricula', false, 'separacao_de_bens'], ['dono_anterior', 'matricula', false, 'sem_documento'],
         ])
-        ->and($chaves($pessoas->first()['fontes'][0]))->toBe($chaves(array_flip(['chave', 'rotulo', 'grupo', 'situacao', 'status_texto'])))
+        ->and($chaves($pessoas->first()['fontes'][0]))->toBe($chaves(array_flip(['chave', 'rotulo', 'grupo', 'situacao', 'status_texto', 'detalhe'])))
         ->and($achados['processos_onus'])->toEqual([$processo])
         ->and(json_encode($achados))->not->toContain('path')->not->toContain('comprovante');
 });

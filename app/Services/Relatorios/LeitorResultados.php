@@ -23,6 +23,25 @@ class LeitorResultados
 {
     public const NEGATIVA = 'negativa';
 
+    /** Registros por fonte em {@see detalhe()}: a lista inteira está no PDF. */
+    private const MAX_ITENS = 20;
+
+    /** Campo que o parceiro recebe => campo do registro, nas fontes de lista. Fonte fora daqui só manda código e datas. */
+    private const CAMPOS_ITEM = [
+        'ceis' => self::SANCAO_CGU,
+        'cnep' => self::SANCAO_CGU + ['valor' => 'valor_multa'],
+        'improbidade' => ['numero' => 'processo'],
+        'sit_trabalho_escravo' => [],
+        'ofac_sancoes' => [],
+        'onu_sancoes' => [],
+        'pgfn_devedores' => ['nome' => 'descricao', 'valor' => 'total'],
+        'cadin_nacional' => ['nome' => 'origem', 'numero' => 'inscricao', 'situacao' => 'situacao', 'data' => 'data_informacao', 'valor' => 'valor'],
+        'ambiental_documento' => ['tipo' => 'tipo', 'orgao' => 'orgao', 'numero' => 'numero', 'data' => 'data', 'area_ha' => 'area'],
+        'sigef_parcelas' => ['nome' => 'nome', 'numero' => 'codigo_parcela', 'matricula' => 'matricula', 'area_ha' => 'area_ha'],
+    ];
+
+    private const SANCAO_CGU = ['tipo' => 'tipo', 'orgao' => 'orgao_sancionador', 'uf' => 'uf', 'numero' => 'processo', 'data' => 'data_inicio', 'fim' => 'data_termino'];
+
     public const POSITIVA = 'positiva';
 
     public const INDETERMINADA = 'indeterminada';
@@ -293,6 +312,70 @@ class LeitorResultados
         $status = $bloco['status'] ?? null;
 
         return is_string($status) && $status !== '' ? $status : null;
+    }
+
+    /**
+     * O que a fonte disse além do veredito, para a tela do parceiro: código e datas da certidão, valor da dívida e cada
+     * registro achado. Datas em ISO, valores em número. Nome e documento de terceiro (detentor da parcela, nome escrito
+     * na lista) ficam só no PDF. `null` quando a fonte não trouxe nada disso.
+     *
+     * @return array{codigo?: string, numero?: string, emissao?: string, validade?: string, valor?: float, total?: int, incompleto?: true, itens?: list<array<string, mixed>>}|null
+     */
+    public function detalhe(array $dados, string $chave): ?array
+    {
+        $b = $this->bloco($dados, $chave) ?? [];
+        $limpo = fn (array $campos) => array_filter($campos, fn ($v) => $v !== null && $v !== '' && $v !== []);
+        $texto = fn (mixed $v) => is_scalar($v) ? trim((string) $v) : null;
+        $numero = $texto($b['certidao_codigo'] ?? null);
+        $codigo = $texto($b['codigo_validacao'] ?? $b['codigo_verificacao'] ?? $b['chave_autenticidade'] ?? null) ?: $numero;
+        $detalhe = $limpo([
+            'codigo' => $codigo, 'numero' => $numero !== $codigo ? $numero : null,
+            'emissao' => self::dataIso($b['emissao_data'] ?? null), 'validade' => self::dataIso($b['data_validade'] ?? null),
+        ]);
+
+        $campos = self::CAMPOS_ITEM[$chave] ?? null;
+        if ($campos === null || $this->situacao($dados, $chave) !== self::POSITIVA) {
+            return $detalhe ?: null;
+        }
+
+        $registros = array_values(array_filter((array) ($b['registros'] ?? $b['parcelas'] ?? []), 'is_array'));
+        $itens = array_map(fn (array $r) => $limpo(array_map(fn (string $de) => match (true) {
+            str_starts_with($de, 'data') => self::dataIso($r[$de] ?? null),
+            in_array($de, ['valor', 'total', 'valor_multa', 'area', 'area_ha'], true) => self::decimal($r[$de] ?? null),
+            default => $texto($r[$de] ?? null),
+        }, $campos)), array_slice($registros, 0, self::MAX_ITENS));
+        $valor = self::decimal($b['total_divida'] ?? $b['valor_total_numero'] ?? null);
+
+        return $detalhe + $limpo([
+            'valor' => $valor > 0 ? $valor : null,
+            // Na PGFN o total conta naturezas da dívida, não dívidas: sai só o valor.
+            'total' => $chave === 'pgfn_devedores' ? null : ((int) ($b['total_registros'] ?? count($registros)) ?: null),
+            'incompleto' => ! empty($b['parcial']) ? true : null,
+            'itens' => array_values(array_filter($itens)),
+        ]) ?: null;
+    }
+
+    /** `DD/MM/AAAA` ou `AAAA-MM-DD` (com ou sem hora); data impossível é `null`. */
+    private static function dataIso(mixed $v): ?string
+    {
+        $v = is_string($v) ? trim($v) : '';
+        [$a, $m, $d] = match (true) {
+            preg_match('#^(\d{2})/(\d{2})/(\d{4})#', $v, $p) === 1 => [$p[3], $p[2], $p[1]],
+            preg_match('/^(\d{4})-(\d{2})-(\d{2})/', $v, $p) === 1 => [$p[1], $p[2], $p[3]],
+            default => [0, 0, 0],
+        };
+
+        return checkdate((int) $m, (int) $d, (int) $a) ? "{$a}-{$m}-{$d}" : null;
+    }
+
+    /** Número, ou texto em reais (`R$ 1.234,56`). */
+    private static function decimal(mixed $v): ?float
+    {
+        if (is_string($v) && str_contains($v, ',')) {
+            $v = str_replace(',', '.', (string) preg_replace('/[^\d,-]/', '', $v));
+        }
+
+        return is_numeric($v) ? (float) $v : null;
     }
 
     /** Documento da origem arquivado; evidências OficialData não entram em relatórios. */

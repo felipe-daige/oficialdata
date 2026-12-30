@@ -423,6 +423,7 @@ class MontarRelatorioImovel
                     'chave' => $chave, 'rotulo' => NomeFonte::de($chave), 'uf' => (string) $uf ?: null,
                     'grupo' => $this->leitor->grupoDe($chave), 'situacao' => $this->leitor->situacao($resultados, $chave),
                     'status_texto' => $this->leitor->statusTexto($resultados, $chave),
+                    'detalhe' => $this->leitor->detalhe($resultados, $chave),
                 ];
             }
         }
@@ -524,7 +525,7 @@ class MontarRelatorioImovel
             'consultada' => true,
             'motivo' => null,
             'fontes' => array_values(array_map(fn ($l) => ['chave' => $l['chave'], 'rotulo' => $l['rotulo'], 'grupo' => $l['grupo'],
-                'situacao' => $l['situacao'], 'status_texto' => $l['status_texto']], (array) ($p['linhas'] ?? []))),
+                'situacao' => $l['situacao'], 'status_texto' => $l['status_texto'], 'detalhe' => $l['detalhe'] ?? null], (array) ($p['linhas'] ?? []))),
             'processos' => array_values(array_map(fn ($x) => ['tribunal' => $x['tribunal'], 'numero' => $x['numero'], 'classe' => $x['classe'],
                 'distribuicao' => $x['distribuicao'], 'valor' => \App\Support\Reports\LaudoImovel::valor($x['valor'] ?? null), 'uf' => $x['uf'] ?? null,
                 'local' => $x['local'] ?? null, 'polo' => $x['polo'] ?? null], (array) ($p['processos'] ?? []))),
