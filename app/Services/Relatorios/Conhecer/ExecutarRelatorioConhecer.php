@@ -40,7 +40,10 @@ class ExecutarRelatorioConhecer
     private function principal(RelatorioPedido $pedido): void
     {
         $credito = (bool) data_get($pedido->composicao, 'opcoes.credito', false);
-        if ($this->consultar($pedido, RelatorioPedido::ETAPA_PRINCIPAL, fn () => $this->composicao->principal($pedido->tipo_pessoa, $credito))) {
+        if ($this->consultar($pedido, RelatorioPedido::ETAPA_PRINCIPAL, fn () => array_values(array_unique([
+            ...$this->composicao->principal($pedido->tipo_pessoa, $credito),
+            ...array_keys((array) data_get($pedido->composicao, 'preco.credito_por_alvo.0', [])),
+        ])))) {
             $this->avancar($pedido, RelatorioPedido::ETAPA_PROCESSOS);
         }
     }

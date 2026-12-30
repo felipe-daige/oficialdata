@@ -289,6 +289,7 @@ window.initRelatorios = function () {
     }
     function configurarCamposDoRelatorio(r) {
         ultimoOrcamento = r;
+        mostrar(porId('rel-credito-opcao'), aceitaCreditoCompleto());
         var camposTjms = r.campos_tjms || [];
         mostrar(porId('rel-dados-tjms'), camposTjms.length > 0);
         raiz.querySelectorAll('[data-tjms-campo]').forEach(function (el) { el.hidden = camposTjms.indexOf(el.dataset.tjmsCampo) === -1; });
@@ -346,10 +347,15 @@ window.initRelatorios = function () {
         mostrar(avisoSem, sem.length > 0);
         porId('rel-preco').textContent = r.preco_label;
         var p = r.preco || {};
+        mostrar(porId('rel-preco-credito'), p.credito_completo != null);
+        if (p.credito_completo != null) {
+            precoEm(porId('rel-preco-sem-credito'), p.total - p.credito_completo);
+            precoEm(porId('rel-preco-adicional-credito'), p.credito_completo);
+        }
         var comFiador = inquilinoAtivo() && Number(p.fiador_bruto || 0) > 0;
         mostrar(porId('rel-preco-fiador'), comFiador && (!noEstudio || Number(p.nosso) !== Number(p.total)));
         if (comFiador) {
-            precoEm(porId('rel-preco-fiador-nosso'), p.nosso);
+            precoEm(porId('rel-preco-fiador-nosso'), p.nosso - (p.credito_completo || 0));
             if (r.emolumento_label) porId('rel-preco-fiador-cartorio').textContent = r.emolumento_label;
             else precoEm(porId('rel-preco-fiador-cartorio'), p.emolumentos || 0);
         }
@@ -383,6 +389,7 @@ window.initRelatorios = function () {
 
     function invalidarPreco() {
         pagar.disabled = true;
+        mostrar(porId('rel-preco-credito'), false);
         if (noEstudio && pagar.closest('.rodapePreco')) window.rodapeRelatorioEstudio(pagar, 'Gerar Relatório');
     }
 
@@ -393,6 +400,7 @@ window.initRelatorios = function () {
         documentoOrcado = null; invalidarPreco(); identificar.disabled = true; atualizarNavegacao();
         identificar.textContent = 'Calculando preço…';
         var corpo = { documento: documento, tipo: relTipo.value, aprofundar_empresas: quantidadeEmpresas(), empresas_extras: bensAtivo() ? Number(extrasBens.value || 0) : 0 };
+        if (creditoCompletoAtivo()) corpo.credito_completo = true;
         if (bensAtivo()) {
             if (!incluirCartorios.checked) corpo.ufs = [];
             else if (!marcarUfs) corpo.ufs = ufsMarcadas();
@@ -793,7 +801,17 @@ window.initRelatorios = function () {
         timerOrcamento = setTimeout(function () { orcar(false); }, 250);
     });
 
+    function aceitaCreditoCompleto() {
+        return ['completo', 'inquilino'].includes(relTipo.value);
+    }
+    function creditoCompletoAtivo() {
+        return aceitaCreditoCompleto() && porId('rel-credito-completo')?.checked;
+    }
+    porId('rel-credito-completo')?.addEventListener('change', function () { orcar(false); });
+
     function trocarRelatorio() {
+        mostrar(porId('rel-credito-opcao'), aceitaCreditoCompleto());
+        if (!aceitaCreditoCompleto() && porId('rel-credito-completo')) porId('rel-credito-completo').checked = false;
         orcamentoSeq++; documentoOrcado = null; invalidarPreco();
         porId('rel-pedido-titulo').textContent = bensAtivo() ? 'Nova busca de bens' : (inquilinoAtivo() ? 'Novo relatório do inquilino' : (relTipo.value === 'completo' ? 'Novo relatório Completo' : 'Novo relatório Essencial'));
         mostrar(porId('rel-opcoes-bens'), bensAtivo());
@@ -879,6 +897,7 @@ window.initRelatorios = function () {
         var rotuloPagar = pagar.textContent;
         pagar.disabled = true; pagar.textContent = 'Gerando…';
         var pedido = { tipo: relTipo.value, aprofundar_empresas: quantidadeEmpresas(), empresas_extras: bensAtivo() ? Number(extrasBens.value || 0) : 0, documento: digitos(doc.value), nome: nome.value.trim() || null, dados_tjms: Object.fromEntries(((ultimoOrcamento || {}).campos_tjms || []).map(function (campo) { return [campo, porId('rel-tjms-' + campo).value.trim() || null]; })), ufs: ufsMarcadas(), finalidade: fin, aluguel: inquilinoAtivo() ? valorAluguel() : null, aceite: inquilinoAtivo() && porId('rel-aceite').checked, fiador: inquilinoAtivo() ? fiadorDados() : null };
+        if (creditoCompletoAtivo()) Object.assign(pedido, { credito_completo: true, preco_confirmado: ultimoOrcamento?.preco?.total });
         function gerar() { return http('POST', '/app/relatorios', pedido); }
         // Só Adicionar Alvo fornece um id de pessoa. A busca compartilhada identifica pelo documento.
         function prepararPessoa() {
@@ -906,6 +925,10 @@ window.initRelatorios = function () {
             })
             .catch(function (e) {
                 var msg = e.message;
+                if (e.dados?.preco && creditoCompletoAtivo()) {
+                    orcar(false).then(function () { setErro(msg); });
+                    return;
+                }
                 Object.entries((e.dados || {}).errors || {}).forEach(function (entrada) {
                     var chave = entrada[0].replace(/^dados_tjms\./, '');
                     var id = ((ultimoOrcamento || {}).campos_tjms || []).includes(chave)

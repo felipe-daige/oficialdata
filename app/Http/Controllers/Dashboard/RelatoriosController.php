@@ -18,6 +18,7 @@ use App\Services\Relatorios\ComposicaoEssencial;
 use App\Services\Relatorios\Conhecer\ComposicaoConhecer;
 use App\Services\Relatorios\Conhecer\PrecoMudou;
 use App\Services\Relatorios\Conhecer\TelaConhecer;
+use App\Services\Relatorios\CreditoRelatorio;
 use App\Services\Relatorios\DescobrirAlvoRelatorio;
 use App\Services\Relatorios\PrecoConhecer;
 use App\Services\Relatorios\RelatorioPedidoService;
@@ -296,6 +297,7 @@ class RelatoriosController extends Controller
     {
         $precos = app(PrecoConhecer::class);
         $cartoes = [];
+        $creditoCompleto = \App\Support\FonteSensivel::liberadaPara($this->ator(), 'serasa');
         foreach (['PJ', 'PF'] as $pessoa) {
             // Preço que não fecha recusa o pedido, não a página: o cartão mostra o da tabela.
             $tabela = (float) config('relatorios.conhecer.precos.base', 39.00);
@@ -303,7 +305,11 @@ class RelatoriosController extends Controller
             // Sem a fonte de crédito no ar, o cartão não anuncia o adicional.
             $credito = $this->composicao->scoreDisponivel($pessoa)
                 ? rescue(fn () => round($precos->precificar($this->owner(), $pessoa, true)['total'] - $base['total'], 2)) : null;
-            $cartoes[$pessoa] = ['preco' => (float) $base['total'], 'original' => $base['total'] < $base['bruto'] ? (float) $base['bruto'] : null, 'credito' => $credito];
+            if ($creditoCompleto) {
+                $credito = rescue(fn () => round(array_sum(CreditoRelatorio::cotar($this->owner(), $pessoa,
+                    app(ComposicaoConhecer::class)->principal($pessoa, false))), 2), null, false);
+            }
+            $cartoes[$pessoa] = ['preco' => (float) $base['total'], 'original' => $base['total'] < $base['bruto'] ? (float) $base['bruto'] : null, 'credito' => $credito] + ($creditoCompleto ? ['credito_completo' => true] : []);
         }
         $prontos = array_column($this->cartoesEstudio($this->owner()->ownedAccount !== null && ConsultaKycEmpresaController::liberada($this->ator()), $desconto), null, 'tipo');
 
@@ -597,7 +603,7 @@ class RelatoriosController extends Controller
             $fiador = $tipoRelatorio === 'inquilino' ? app(\App\Services\Relatorios\FiadorLocacao::class)->normalizar((array) ($validated['fiador'] ?? []), $documento, $this->ator()) : null;
             $emolumentoFiador = $fiador !== null ? app(\App\Services\Relatorios\FiadorLocacao::class)->emolumento($fiador) : 0.0;
             $preco = $this->pedidos->precificar($this->owner(), $tipo, $ufs, $identificacao['uf'], $tipoRelatorio, (int) ($validated['empresas_extras'] ?? 0), (int) ($validated['aprofundar_empresas'] ?? 0),
-                fiador: $fiador, emolumentoFiador: $emolumentoFiador, conhecer: $conhecer);
+                fiador: $fiador, emolumentoFiador: $emolumentoFiador, conhecer: $conhecer, creditoCompleto: (bool) ($validated['credito_completo'] ?? false));
             if ($conhecer['credito'] ?? false) {
                 $this->pedidos->validarDepositoConhecer($this->owner(), $tipo);
             }
@@ -613,8 +619,8 @@ class RelatoriosController extends Controller
                 'success' => true,
                 'tipo' => 'conhecer',
                 'identificacao' => ['nome' => $identificacao['nome']],
-                'preco' => ['total' => $preco['total']],
-                ...$this->ofertaConhecer($tipo, $conhecer['credito']),
+                'preco' => ['total' => $preco['total']] + array_intersect_key($preco, ['credito_completo' => true]),
+                ...$this->ofertaConhecer($tipo, $conhecer['credito'], (bool) ($conhecer['credito_completo'] ?? false), $preco),
             ])->header('Cache-Control', 'no-store, private');
         }
 
@@ -658,7 +664,7 @@ class RelatoriosController extends Controller
             'ufs.*' => 'string|size:2',
             'finalidade' => "required|string|min:{$min}|max:2000",
             // O total que a pessoa viu: só o Conhecer confere.
-            'preco_confirmado' => 'required_if:tipo,conhecer|nullable|numeric|min:0',
+            'preco_confirmado' => ['required_if:tipo,conhecer', 'required_if:credito_completo,true,1', 'nullable', 'numeric', 'min:0'],
             // R4 (§3.3 e §3.5): o aluguel transforma renda em capacidade de pagamento; o aceite
             // registra que o pretendente autorizou a análise (LGPD art. 7º, X e V).
             'aluguel' => 'required_if:tipo,inquilino|nullable|numeric|min:1|max:'.(int) config('relatorios.inquilino.aluguel_max', 1000000),
@@ -734,9 +740,10 @@ class RelatoriosController extends Controller
                 'municipio_base' => $municipioBase,
                 'conhecer' => $conhecer,
                 'preco_confirmado' => $validated['preco_confirmado'] ?? null,
+                'credito_completo' => (bool) ($validated['credito_completo'] ?? false),
             ]);
         } catch (PrecoMudou $e) {
-            return response()->json(['success' => false, 'error' => $e->getMessage(), 'preco' => ['total' => $e->total]], 422);
+            return response()->json(['success' => false, 'error' => $e->getMessage(), 'preco' => ['total' => $e->total] + ($e->creditoCompleto === null ? [] : ['credito_completo' => $e->creditoCompleto])], 422);
         } catch (\RuntimeException $e) {
             $propria = $conhecer !== null ? $this->mensagemDoConhecer($e) : in_array($tipoRelatorio, ['bens', 'inquilino', 'completo'], true);
             $mensagem = $e->getMessage() === 'saldo_insuficiente'
@@ -752,7 +759,7 @@ class RelatoriosController extends Controller
             // relação ou outra escolha de crédito.
             'ja_aberto' => $pedido->wasRecentlyCreated ? null : [
                 'pergunta' => $pedido->pergunta(),
-                'credito' => (bool) data_get($pedido->composicao, 'opcoes.credito'),
+                'credito' => (bool) data_get($pedido->composicao, 'opcoes.credito') || isset($pedido->composicao['preco']['credito_por_alvo']),
             ],
         ]));
     }
@@ -769,7 +776,7 @@ class RelatoriosController extends Controller
             'aberto' => $abertos->has($a['documento']) ? ['resultado_url' => $this->resultadoConhecer($abertos[$a['documento']])] : null,
         ], $alvos);
         $pagos = array_count_values(array_column(array_filter($itens, fn (array $i) => $i['erro'] === null && $i['aberto'] === null), 'tipo'));
-        $precos = $fontes = [];
+        $precos = $fontes = $adicionais = [];
         $motivo = null;
         try {
             foreach (array_keys($pagos) as $tipo) {
@@ -779,7 +786,10 @@ class RelatoriosController extends Controller
                 if ($conhecer['credito']) {
                     $this->pedidos->validarDepositoConhecer($this->owner(), $tipo);
                 }
-                $precos[$tipo] = $this->pedidos->precificar($this->owner(), $tipo, [], conhecer: $conhecer)['total'];
+                $preco = $this->pedidos->precificar($this->owner(), $tipo, [], conhecer: $conhecer);
+                $precos[$tipo] = $preco['total'];
+                $adicionais[$tipo] = ($preco['credito_completo'] ?? 0) * $pagos[$tipo];
+                $fontes[$tipo] += count($preco['credito_por_alvo'][0] ?? []);
             }
         } catch (\RuntimeException $e) {
             return response()->json(['success' => false,
@@ -792,6 +802,7 @@ class RelatoriosController extends Controller
             'precos' => (object) $precos,
             'fontes' => (object) $fontes,
             'quantidade' => array_sum($pagos),
+            ...(($conhecer['credito_completo'] ?? false) ? ['credito_completo' => round(array_sum($adicionais), 2)] : []),
             'total' => round(array_sum(array_map(fn (string $tipo) => $precos[$tipo] * $pagos[$tipo], array_keys($pagos))), 2),
             'credito' => ['disponivel' => $motivo === null, 'motivo' => $motivo],
         ])->header('Cache-Control', 'no-store, private');
@@ -819,7 +830,7 @@ class RelatoriosController extends Controller
             $feito = $this->pedidos->abrirVarios($this->owner(), $this->ator(), $alvos,
                 ['finalidade' => $validated['finalidade'], 'conhecer' => $conhecer], $validated['grupo'], (float) $validated['total_confirmado']);
         } catch (PrecoMudou $e) {
-            return response()->json(['success' => false, 'error' => $e->getMessage(), 'preco' => ['total' => $e->total]], 422);
+            return response()->json(['success' => false, 'error' => $e->getMessage(), 'preco' => ['total' => $e->total] + ($e->creditoCompleto === null ? [] : ['credito_completo' => $e->creditoCompleto])], 422);
         } catch (\RuntimeException $e) {
             $semSaldo = $e->getMessage() === 'saldo_insuficiente';
 
@@ -881,7 +892,7 @@ class RelatoriosController extends Controller
      *
      * @return array{fontes: int, credito: array{disponivel: bool, motivo: ?string}}
      */
-    private function ofertaConhecer(string $pessoa, bool $credito): array
+    private function ofertaConhecer(string $pessoa, bool $credito, bool $completo = false, array $preco = []): array
     {
         $motivo = null;
         if (! $this->composicao->scoreDisponivel($pessoa)) {
@@ -891,15 +902,15 @@ class RelatoriosController extends Controller
         }
 
         return [
-            'fontes' => count(array_unique(app(ComposicaoConhecer::class)->todas($pessoa, $credito, (int) $this->owner()->id))),
-            'credito' => ['disponivel' => $motivo === null, 'motivo' => $motivo],
+            'fontes' => count(array_unique(app(ComposicaoConhecer::class)->todas($pessoa, $credito, (int) $this->owner()->id))) + count($preco['credito_por_alvo'][0] ?? []),
+            'credito' => ['disponivel' => $completo || $motivo === null, 'motivo' => $completo ? null : $motivo],
         ];
     }
 
     /** No Conhecer só vai para a tela o que nós escrevemos; erro de banco ou de dentro fica no log. */
     private function mensagemDoConhecer(\RuntimeException $e): bool
     {
-        $propria = in_array($e->getMessage(), [ExigeDeposito::MOTIVO, RelatorioPedidoService::CREDITO_INDISPONIVEL], true);
+        $propria = in_array($e->getMessage(), [ExigeDeposito::MOTIVO, RelatorioPedidoService::CREDITO_INDISPONIVEL, CreditoRelatorio::INDISPONIVEL], true);
         if (! $propria && $e->getMessage() !== 'saldo_insuficiente') {
             Log::error('relatorio: Conhecer falhou no orçamento ou no pedido', ['user_id' => $this->owner()->id, 'erro' => $e->getMessage()]);
         }
@@ -913,6 +924,7 @@ class RelatoriosController extends Controller
         return [
             'relacao' => ['required_if:tipo,conhecer', 'nullable', Rule::in(array_keys(RelatorioPedido::RELACOES))],
             'credito' => 'nullable|boolean',
+            'credito_completo' => 'nullable|boolean',
         ];
     }
 
@@ -923,12 +935,16 @@ class RelatoriosController extends Controller
      */
     private function modelo(array $validated): array
     {
+        if ($validated['credito_completo'] ?? false) {
+            CreditoRelatorio::autorizar($this->ator());
+        }
         if (($validated['tipo'] ?? null) !== 'conhecer') {
             return [$validated['tipo'] ?? 'essencial', null];
         }
         abort_unless(RelatorioPedidoService::conhecerLiberado($this->ator()), 403);
 
-        return ['essencial', ['relacao' => $validated['relacao'], 'credito' => (bool) ($validated['credito'] ?? false)]];
+        return ['essencial', ['relacao' => $validated['relacao'], 'credito' => (bool) ($validated['credito'] ?? false)]
+            + (! empty($validated['credito_completo']) ? ['credito_completo' => true] : [])];
     }
 
     public function show(Request $request, int $id): JsonResponse

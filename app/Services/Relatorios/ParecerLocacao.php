@@ -56,7 +56,24 @@ class ParecerLocacao
             $amarelo[] = 'Restrição financeira na empresa ou nos sócios';
         }
 
-        $this->credito((array) ($f['credito'] ?? []), $aluguel, $vermelho, $amarelo);
+        if (isset($f['credito_reunido'])) {
+            $reunido = $f['credito_reunido'];
+            foreach ($reunido['bases'] as $base) {
+                if (! $base['respondeu']) {
+                    $amarelo[] = $base['nome'].' não entregou uma resposta conclusiva de crédito';
+                }
+            }
+            $creditos = array_column($reunido['bases'], 'quantidade');
+            $this->credito([
+                'situacao' => LeitorResultados::POSITIVA,
+                'score' => $reunido['bases'][0]['score']['valor'] ?? null,
+                'faixa' => $reunido['bases'][0]['score']['faixa'] ?? null,
+                'negativacoes' => max($reunido['quantidade'], ...$creditos),
+                'valor_negativado' => $reunido['parcial'] ? null : $reunido['total'],
+            ], $aluguel, $vermelho, $amarelo);
+        } else {
+            $this->credito((array) ($f['credito'] ?? []), $aluguel, $vermelho, $amarelo);
+        }
 
         $multiplo = null;
         if (($f['tipo_pessoa'] ?? 'PF') === 'PF') {

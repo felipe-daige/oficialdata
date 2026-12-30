@@ -20,6 +20,8 @@ return [
     // Preencher após apurar tokens/tarifa, infraestrutura e retenção; acordos antigos preservados.
     'reserva_operacional' => [],
 
+    'credito_completo' => ['fontes' => ['serasa', 'quod_restritivo_acoes', 'protestos']],
+
     'terra' => [
         'contas' => array_values(array_filter(array_map('intval', explode(',', (string) env('RELATORIO_TERRA_CONTAS', ''))), fn (int $id) => $id > 0)),
         'adicional' => (float) env('RELATORIO_TERRA_ADICIONAL', 0),

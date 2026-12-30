@@ -215,6 +215,12 @@ class PdfConhecer
         $temCredito = ($r['credito']['score']['registros'] ?? []) !== [];
 
         $folhas = [['tipo' => 'capa']];
+        if (isset($r['credito']['reunido'])) {
+            $reunido = $r['credito']['reunido'];
+            foreach (array_chunk($reunido['credores'] ?: [], 12) ?: [[]] as $credores) {
+                $folhas[] = ['tipo' => 'credito-reunido', 'reunido' => array_replace($reunido, ['credores' => $credores]), 'totalCredores' => count($reunido['credores'])];
+            }
+        }
 
         // Página 2: situação, quem manda, listas, nome a confirmar; crédito e linha do tempo se couberem.
         $y = self::INICIO;
@@ -226,7 +232,7 @@ class PdfConhecer
         $por('resumo', 66, ['campos' => $this->resumo($pedido, $dados['lotes'], $r)]);
         $por('cadeia', $cadeia['altura'], $cadeia);
         $reserva = $confirmar !== null ? 140 + self::VAO : 0;
-        $credito = $r['credito'] !== null ? $this->credito($pedido, $r['credito']) : null;
+        $credito = $r['credito'] !== null && ! isset($r['credito']['reunido']) ? $this->credito($pedido, $r['credito']) : null;
         $cabem = fn (int $reserva) => min(8, intdiv(self::FIM - $y - $reserva - 122, 40));
         // Com muitos nomes, o quadro cede lugar ao crédito: todos estão nos registros.
         $comCredito = $cabem($reserva + ($credito['altura'] ?? 0) + self::VAO);
@@ -370,6 +376,9 @@ class PdfConhecer
     {
         $doBloco = [];
         foreach ($folhas as $i => $folha) {
+            if ($folha['tipo'] === 'credito-reunido') {
+                $doBloco['credito'] ??= $i + 1;
+            }
             foreach ($folha['blocos'] ?? [] as $bloco) {
                 $doBloco[$bloco['tipo']] ??= $i + 1;
             }
@@ -763,7 +772,10 @@ class PdfConhecer
      */
     public static function devolvido(RelatorioPedido $pedido): ?string
     {
-        $valor = (float) data_get($pedido->composicao, 'estornos_parciais.cobertura', 0) + (float) data_get($pedido->composicao, 'estornos_parciais.credito', 0);
+        $creditoCompleto = array_filter((array) data_get($pedido->composicao, 'estornos_ufs', []),
+            fn (string $chave) => str_starts_with($chave, 'credito_completo_'), ARRAY_FILTER_USE_KEY);
+        $valor = (float) data_get($pedido->composicao, 'estornos_parciais.cobertura', 0)
+            + (float) data_get($pedido->composicao, 'estornos_parciais.credito', 0) + array_sum($creditoCompleto);
 
         return $valor > 0 && ! $pedido->isento() ? TextoComprovante::reais($valor) : null;
     }

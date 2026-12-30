@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-29
+atualizado: 2026-12-30
 owner: Felipe
 tags: [produtos, relatorios, dossie, due-diligence, comercial]
 ---
@@ -10,6 +10,8 @@ tags: [produtos, relatorios, dossie, due-diligence, comercial]
 - [x] 23/12/2026 | [Fila do parceiro](../../plataforma/api/relatorios.md#fila-e-requisições-por-conta) nas etapas e nas retomadas dos pedidos da API. A tela mantém a fila padrão.
 
 ## Relatórios no Estúdio
+
+- [x] 30/12/2026 | Crédito Completo opcional para administradores no Conhecer Empresa, Conhecer Pessoa, Completo, Inquilino e Compra de Imóvel (vendedores informados). A opção começa desligada e o adicional avulso é discriminado antes de confirmar. O pedido guarda o rateio das fontes novas e devolve a parcela de quem falhar. O PDF consolida dívidas, separa protestos e informa o retorno e o score de cada base.
 
 - [x] 29/12/2026 | Com `relatorios.conhecer.liberado_para` aberto para a conta, a página mostra Conhecer Empresa, Conhecer Pessoa, Encontrar Bens e Conhecer Imóvel, as situações, o que vem em breve e um exemplo da resposta. O pedido do Conhecer é uma gaveta de três etapas (Escolher, Conferir, Justificar) em `public/js/estudio-conhecer.js`. O orçamento devolve `fontes` e `credito` (disponível e motivo) e o pedido devolve `resultado_url` e `ja_aberto`. Com o portão em `ninguem`, padrão, a página não muda.
 

@@ -2,6 +2,8 @@
 
 use App\Services\Investigacao\CreditoReunido;
 
+uses(Tests\TestCase::class);
+
 function dividaCreditoReunido(mixed $valor, ?string $data = '21/11/2025', string $credor = 'FINANCEIRA MODELO'): array
 {
     return ['informante' => $credor, 'valor' => $valor, 'data_debito' => $data];
@@ -108,4 +110,35 @@ it('aceita bloco malformado e preserva o score recebido sem veredito', function 
         'score' => ['valor' => 0, 'faixa' => null, 'motivo' => null, 'escala' => null]])
         ->and($r['dividas'])->toBe([])
         ->and($r['nada'])->toBeFalse();
+});
+
+it('lê o crédito dos relatórios com uma, duas e três bases sem somar a mesma dívida', function (int $quantidade) {
+    $boavista = baseCreditoReunido([dividaCreditoReunido(200)], ['score' => 512])['bloco'];
+    $serasa = baseCreditoReunido([dividaCreditoReunido(200)], ['score' => 2])['bloco'];
+    $quod = ['status' => 'Positiva', 'negativacoes' => ['quantidade' => 1,
+        'itens' => [['credor' => 'FINANCEIRA MODELO', 'valor' => 200, 'ocorrido_em' => '2025-11-21']]]];
+    $dados = array_slice(['credito_score_pj' => $boavista, 'serasa' => $serasa, 'quod_restritivo_acoes' => $quod], 0, $quantidade);
+    $leitor = app(\App\Services\Relatorios\CreditoRelatorio::class);
+    $credito = $leitor->ler($dados, 'PJ');
+
+    if ($quantidade === 1) {
+        expect($credito)->not->toHaveKey('reunido');
+    } else {
+        expect($credito['reunido']['total'])->toBe(200.0)
+            ->and($credito['reunido']['dividas'][0]['bases'])->toHaveCount($quantidade)
+            ->and($credito['reunido']['bases'][0]['score']['valor'])->toBe(512)
+            ->and($credito['reunido']['bases'][1]['score']['valor'])->toBe(2);
+    }
+})->with([1, 2, 3]);
+
+it('informa a falha mesmo com uma resposta limpa', function () {
+    $servico = app(\App\Services\Relatorios\CreditoRelatorio::class);
+    $r = $servico->ler([
+        'credito_score_pf' => baseCreditoReunido()['bloco'],
+        '_fontes_erro' => ['serasa' => ['status' => 'erro']],
+    ], 'PF', $servico::fontes('PF'))['reunido'];
+
+    expect(array_column($r['bases'], 'respondeu'))->toBe([true, false, false])
+        ->and($r['nada'])->toBeFalse()
+        ->and($servico::frase($r))->toContain('não permitem concluir');
 });

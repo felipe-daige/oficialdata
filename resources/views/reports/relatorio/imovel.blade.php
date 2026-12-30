@@ -184,6 +184,9 @@ Matrícula {{ $imovel['matricula'] ?? '-' }} · {{ $imovel['municipio'] ?? '' }}
         </tbody></table>
     @endif
 @endif
+@if(isset($v['credito_reunido']))
+    @include('reports.relatorio._credito-reunido', ['reunido' => $v['credito_reunido']])
+@endif
 @endforeach
 
 @if($laudo)

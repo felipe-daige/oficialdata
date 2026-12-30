@@ -878,3 +878,17 @@ it('exige CAR, proprietários e o trio completo do CCIR rural informado', functi
         ->assertJsonPath('data.0.nosso', 129.0);
     Http::assertNothingSent();
 })->with(['arrendar', 'garantia']);
+
+it('recusa o adicional de crédito no orçamento e no pedido de compra e locação para outro parceiro', function (bool $compra) {
+    [, , $token] = contaRelatorios();
+    config(['api.relatorios.credito_completo_contas' => []]);
+    $corpo = $compra ? corpoImovel() : [
+        'documento' => '11144477735', 'nome' => 'Maria da Silva', 'uf' => 'MS',
+        'aluguel' => 2000, 'aceite' => true, 'referencia' => 'ficha-loc-1',
+    ];
+    $slug = $compra ? 'relatorio-imovel' : 'relatorio-inquilino';
+
+    $this->postJson('/v1/orcamento/'.$slug, $corpo + ['credito_completo' => true], hRelatorios($token))->assertForbidden();
+    $this->postJson('/v1/relatorios/'.$slug, $corpo + ['credito_completo' => true], hRelatorios($token))->assertForbidden();
+    expect(\App\Models\RelatorioPedido::count())->toBe(0);
+})->with([true, false]);

@@ -327,11 +327,21 @@
                                     <span class="rel-ajuda" id="rel-finalidade-ajuda">Descreva para que você precisa destes dados.</span>
                                     <textarea id="rel-finalidade" name="finalidade" rows="2" maxlength="2000" aria-describedby="rel-finalidade-ajuda" placeholder="Escreva ou use um atalho abaixo"></textarea>
                                 </div>
+                            @if(\App\Support\FonteSensivel::liberada('serasa'))
+                                <label class="rel-credito-opcao" id="rel-credito-opcao" hidden>
+                                    <span><strong>Incluir Crédito Completo</strong><span>Boa Vista, Serasa e Quod, sem Repetir</span></span>
+                                    <input id="rel-credito-completo" type="checkbox" role="switch">
+                                </label>
+                            @endif
                             <div class="rel-preco">
                                 <div>
                                     <span class="rel-ajuda">Total do relatório</span>
                                     <div class="rel-preco__valor" id="rel-preco" aria-live="polite">-</div>
                                     <div class="rel-preco__det" id="rel-preco-det"></div>
+                                    <dl id="rel-preco-credito" class="rel-preco-bens" hidden>
+                                        <div><dt>Relatório</dt><dd id="rel-preco-sem-credito"></dd></div>
+                                        <div><dt>Crédito Completo</dt><dd id="rel-preco-adicional-credito"></dd></div>
+                                    </dl>
                                     <dl id="rel-preco-bens" class="rel-preco-bens" hidden>
                                         <div><dt>Relatório e empresas</dt><dd id="rel-preco-base-bens"></dd></div>
                                         <div><dt>Emolumentos dos cartórios</dt><dd id="rel-preco-emolumentos"></dd></div>

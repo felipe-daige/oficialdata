@@ -45,6 +45,7 @@ class MontarRelatorio
     public function gerar(RelatorioPedido $pedido): void
     {
         $inicioMedicao = MedicaoRelatorio::iniciar();
+        app(CreditoRelatorio::class)->estornar($pedido);
         $dados = $pedido->conhecer() ? $this->dadosDoConhecer($pedido) : $this->dados($pedido);
         if ($pedido->conhecer()) {
             $pdf = app(Conhecer\PdfConhecer::class)->gerar($pedido);
@@ -203,8 +204,10 @@ class MontarRelatorio
             $achados = ["Nenhum apontamento nas {$respondidas} fontes da diligência que responderam."];
         }
 
-        $credito = $pedido->tipo === 'completo' ? app(CreditoRelatorio::class)->ler($resultados, $pedido->tipo_pessoa) : null;
-        if ($credito !== null) {
+        $credito = $pedido->tipo === 'completo' ? app(CreditoRelatorio::class)->ler($resultados, $pedido->tipo_pessoa, isset($comp['preco']['credito_por_alvo']) ? CreditoRelatorio::fontes($pedido->tipo_pessoa) : []) : null;
+        if (isset($credito['reunido'])) {
+            $achados[] = 'Crédito Completo. '.CreditoRelatorio::frase($credito['reunido']);
+        } elseif ($credito !== null) {
             $achados[] = 'Crédito (base privada): '.$credito['score']['negativacoes'].'. Score: '.($credito['score']['score'] ?? 'não informado').'. Não altera a classificação oficial.';
         }
 
@@ -388,15 +391,17 @@ class MontarRelatorio
 
         return [
             'tipo' => $dados['pedido']->tipo,
-            'credito' => $dados['credito'] === null ? null : [
-                'score' => $dados['credito']['score']['score'] ?? null,
-                'faixa' => $dados['credito']['score']['score_faixa'] ?? null,
-                'negativacoes' => $dados['credito']['score']['negativacoes'],
-                'quantidade' => $dados['credito']['score']['total_registros'] ?? null,
-                'total' => $dados['credito']['score']['valor_total'] ?? null,
-                'renda' => $dados['credito']['renda']['renda_presumida'] ?? null,
-                'renda_familiar' => $dados['credito']['renda']['renda_familiar'] ?? null,
-            ],
+            'credito' => isset($dados['credito']['reunido'])
+                ? array_intersect_key($dados['credito']['reunido'], array_flip(['bases', 'total', 'quantidade', 'parcial', 'protestos', 'consulta_protestos', 'nada']))
+                : ($dados['credito'] === null ? null : [
+                    'score' => $dados['credito']['score']['score'] ?? null,
+                    'faixa' => $dados['credito']['score']['score_faixa'] ?? null,
+                    'negativacoes' => $dados['credito']['score']['negativacoes'],
+                    'quantidade' => $dados['credito']['score']['total_registros'] ?? null,
+                    'total' => $dados['credito']['score']['valor_total'] ?? null,
+                    'renda' => $dados['credito']['renda']['renda_presumida'] ?? null,
+                    'renda_familiar' => $dados['credito']['renda']['renda_familiar'] ?? null,
+                ]),
             'alvo' => ['nome' => $dados['alvo']['nome'], 'tipo' => $dados['alvo']['tipo_pessoa'] === 'PF' ? 'pessoa física' : 'empresa', 'ufs' => $dados['alvo']['ufs']],
             'semaforo' => ['cor' => $dados['semaforo']['cor'], 'rotulo' => $dados['semaforo']['rotulo'], 'gatilhos' => array_map(fn ($g) => ['texto' => $g['texto']], $dados['semaforo']['gatilhos'])],
             'certidoes' => $resumo($dados['certidoes']),

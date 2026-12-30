@@ -176,3 +176,19 @@ it('reserva os catálogos e o despacho avulso ao ator admin, mesmo com liberaç�
         ->contains(fn ($job) => $job instanceof ProcessarConsultaJob && $job->atorSerasaId === $admin->id));
     Http::assertNothingSent();
 });
+
+it('executa a Serasa na fila só quando o pedido já nasceu autorizado', function (bool $autorizado) {
+    config(['advocacia.fontes_exigem_deposito' => [], 'consultas.fontes_pausadas' => [], 'advocacia.fontes_em_manutencao' => []]);
+    Http::fake(['*' => Http::response(['resultados' => []])]);
+    [$loteId, $participanteId, $userId] = montarLoteParticipante();
+    $job = new ProcessarConsultaJob(
+        loteId: $loteId, alvoTipo: 'participante', alvoId: $participanteId, userId: $userId,
+        tabId: 'serasa-sintetica', consultasIncluidas: ['serasa'],
+        alvo: ['cnpj' => '00000000000191', 'documento' => '00000000000191', 'tipo_pessoa' => 'PJ', 'user_id' => $userId],
+        etapas: ['Preparando consulta'], somenteFontes: ['serasa'], precosVenda: ['serasa' => 9.90],
+        serasaDoPedido: $autorizado,
+    );
+    app()->call([$job, 'handle']);
+
+    $autorizado ? Http::assertSentCount(1) : Http::assertNothingSent();
+})->with(['autorizado' => true, 'sem autorização' => false]);

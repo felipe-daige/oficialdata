@@ -9,10 +9,10 @@ final class CreditoReunido
 {
     public const FONTES = ['credito_score_pf', 'credito_score_pj', 'serasa', 'quod_restritivo_acoes', 'protestos'];
 
-    public static function montar(array $blocos): ?array
+    public static function montar(array $blocos, bool $incluirSemBases = false): ?array
     {
         $disponiveis = array_filter($blocos, fn ($entrada) => is_array($entrada) && is_array($entrada['bloco'] ?? null));
-        if (! array_intersect_key($disponiveis, array_flip(array_slice(self::FONTES, 0, 4)))) {
+        if (! $incluirSemBases && ! array_intersect_key($disponiveis, array_flip(array_slice(self::FONTES, 0, 4)))) {
             return null;
         }
 
@@ -23,7 +23,7 @@ final class CreditoReunido
         }
         $bases = $dividas = [];
         $parcial = false;
-        $nada = true;
+        $nada = array_intersect_key($disponiveis, array_flip(array_slice(self::FONTES, 0, 4))) !== [];
         foreach ([
             'boavista' => [$boaVista, 'Boa Vista'],
             'serasa' => ['serasa', 'Serasa'],

@@ -158,8 +158,22 @@ class RelatorioPedidoService
      * `$fiador`/`$emolumentoFiador`: só no R4 ({@see FiadorLocacao::normalizar()} e o emolumento cotado).
      * `$conhecer`: modelo Conhecer, com preço próprio ({@see PrecoConhecer}).
      */
-    public function precificar(User $owner, string $tipoPessoa, array $ufs, ?string $ufBase = null, string $tipo = 'essencial', int $extras = 0, int $empresas = 0, bool $conservador = false, ?array $fiador = null, float $emolumentoFiador = 0.0, ?array $conhecer = null): array
+    public function precificar(User $owner, string $tipoPessoa, array $ufs, ?string $ufBase = null, string $tipo = 'essencial', int $extras = 0, int $empresas = 0, bool $conservador = false, ?array $fiador = null, float $emolumentoFiador = 0.0, ?array $conhecer = null, bool $creditoCompleto = false, bool $isento = false): array
     {
+        if ($creditoCompleto || ($conhecer['credito_completo'] ?? false)) {
+            if ($conhecer === null && ! in_array($tipo, ['completo', 'inquilino'], true)) {
+                throw new \RuntimeException('Crédito Completo indisponível para este relatório.');
+            }
+            $baseConhecer = $conhecer === null ? null : array_diff_key($conhecer, ['credito_completo' => true]);
+            $preco = $this->precificar($owner, $tipoPessoa, $ufs, $ufBase, $tipo, $extras, $empresas, $conservador, $fiador, $emolumentoFiador, $baseConhecer);
+            $previstas = match (true) {
+                $conhecer !== null => app(Conhecer\ComposicaoConhecer::class)->principal($tipoPessoa, (bool) ($conhecer['credito'] ?? false)),
+                $tipo === 'inquilino' => array_merge(...array_values(app(ComposicaoInquilino::class)->principal($tipoPessoa, $ufs))),
+                default => $this->composicao->todasDoPedido($tipoPessoa, $ufBase ?? ($ufs[0] ?? 'SP'), $ufs ?: [$ufBase ?? 'SP'], $tipo),
+            };
+
+            return CreditoRelatorio::acrescentarPreco($preco, [CreditoRelatorio::cotar($owner, $tipoPessoa, $previstas, $isento)]);
+        }
         if ($conhecer !== null) {
             return app(PrecoConhecer::class)->precificar($owner, $tipoPessoa, (bool) ($conhecer['credito'] ?? false));
         }
@@ -298,6 +312,10 @@ class RelatorioPedidoService
             abort(403);
         }
         $conhecer = $dados['conhecer'] ?? null;
+        $creditoCompleto = (bool) ($dados['credito_completo'] ?? $conhecer['credito_completo'] ?? false);
+        if ($creditoCompleto) {
+            CreditoRelatorio::autorizar($ator, $referencia !== null ? (int) $owner->ownedAccount()->value('id') : null);
+        }
         if ($conhecer !== null) {
             if ($tipo !== 'essencial' || ! self::conhecerLiberado($ator)) {
                 abort(403);
@@ -330,12 +348,12 @@ class RelatorioPedidoService
         $fiador = $tipo === 'inquilino' ? app(FiadorLocacao::class)->normalizar((array) ($dados['fiador'] ?? []), $documento, $ator) : null;
         $emolumentoFiador = $fiador !== null ? app(FiadorLocacao::class)->emolumento($fiador) : 0.0;
 
-        $preco = $this->precificar($owner, (string) $dados['tipo_pessoa'], $ufs, $dados['uf_base'] ?? null, $tipo, (int) ($dados['empresas_extras'] ?? 0), (int) ($dados['aprofundar_empresas'] ?? 0), fiador: $fiador, emolumentoFiador: $emolumentoFiador, conhecer: $conhecer);
+        $preco = $this->precificar($owner, (string) $dados['tipo_pessoa'], $ufs, $dados['uf_base'] ?? null, $tipo, (int) ($dados['empresas_extras'] ?? 0), (int) ($dados['aprofundar_empresas'] ?? 0), fiador: $fiador, emolumentoFiador: $emolumentoFiador, conhecer: $conhecer, creditoCompleto: $creditoCompleto, isento: $isento);
 
         // Antes do saldo e de novo dentro da transação, onde a escada recalcula: vale o total que será cobrado.
-        $conferirPreco = function (array $preco) use ($dados, $conhecer): void {
-            if ($conhecer !== null && isset($dados['preco_confirmado']) && abs((float) $preco['total'] - (float) $dados['preco_confirmado']) >= 0.005) {
-                throw new PrecoMudou((float) $preco['total']);
+        $conferirPreco = function (array $preco) use ($dados, $conhecer, $creditoCompleto): void {
+            if (($conhecer !== null || $creditoCompleto) && isset($dados['preco_confirmado']) && abs((float) $preco['total'] - (float) $dados['preco_confirmado']) >= 0.005) {
+                throw new PrecoMudou((float) $preco['total'], $preco['credito_completo'] ?? null);
             }
         };
         $conferirPreco($preco);
@@ -374,9 +392,9 @@ class RelatorioPedidoService
             throw new \RuntimeException('saldo_insuficiente');
         }
 
-        $pedido = DB::transaction(function () use ($owner, $ator, $dados, $documento, $ufs, $preco, $tipo, $isento, $referencia, $fiador, $emolumentoFiador, $conhecer, $conferirPreco) {
+        $pedido = DB::transaction(function () use ($owner, $ator, $dados, $documento, $ufs, $preco, $tipo, $isento, $referencia, $fiador, $emolumentoFiador, $conhecer, $conferirPreco, $creditoCompleto) {
             // R4 com fiador paga cartório, como o `bens`: o clique concorrente não pode pedir a matrícula duas vezes.
-            if ($conhecer !== null || in_array($tipo, ['completo', 'bens'], true) || $fiador !== null || (int) ($dados['aprofundar_empresas'] ?? 0) > 0 || \App\Support\Planos\EscadaPlanos::ativa($owner)) {
+            if ($creditoCompleto || $conhecer !== null || in_array($tipo, ['completo', 'bens'], true) || $fiador !== null || (int) ($dados['aprofundar_empresas'] ?? 0) > 0 || \App\Support\Planos\EscadaPlanos::ativa($owner)) {
                 // Serializa cliques concorrentes da conta antes de criar pedido ou debitar.
                 User::whereKey($owner->id)->lockForUpdate()->firstOrFail();
                 $existente = $referencia !== null ? self::daReferencia($owner, $referencia) : self::emAberto($owner, $documento, $tipo, $conhecer !== null);
@@ -385,7 +403,7 @@ class RelatorioPedidoService
                 }
             }
             if (\App\Support\Planos\EscadaPlanos::ativa($owner)) {
-                $preco = $this->precificar($owner, (string) $dados['tipo_pessoa'], $ufs, $dados['uf_base'] ?? null, $tipo, (int) ($dados['empresas_extras'] ?? 0), (int) ($dados['aprofundar_empresas'] ?? 0), fiador: $fiador, emolumentoFiador: $emolumentoFiador, conhecer: $conhecer);
+                $preco = $this->precificar($owner, (string) $dados['tipo_pessoa'], $ufs, $dados['uf_base'] ?? null, $tipo, (int) ($dados['empresas_extras'] ?? 0), (int) ($dados['aprofundar_empresas'] ?? 0), fiador: $fiador, emolumentoFiador: $emolumentoFiador, conhecer: $conhecer, creditoCompleto: $creditoCompleto, isento: $isento);
                 $conferirPreco($preco);
             }
             $pedido = RelatorioPedido::create([
@@ -465,6 +483,10 @@ class RelatorioPedidoService
      */
     public function abrirVarios(User $owner, User $ator, array $alvos, array $comum, string $grupo, float $totalConfirmado): array
     {
+        if ($comum['conhecer']['credito_completo'] ?? false) {
+            CreditoRelatorio::autorizar($ator);
+        }
+
         return DB::transaction(function () use ($owner, $ator, $alvos, $comum, $grupo, $totalConfirmado) {
             User::whereKey($owner->id)->lockForUpdate()->firstOrFail();
             $feitos = RelatorioPedido::where('user_id', $owner->id)->where('composicao->grupo', $grupo)->orderBy('id')->get();

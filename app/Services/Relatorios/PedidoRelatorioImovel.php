@@ -72,11 +72,18 @@ class PedidoRelatorioImovel
      *
      * @throws \RuntimeException mensagem pronta para a tela
      */
-    public function orcar(User $owner, array $dados): array
+    public function orcar(User $owner, array $dados, ?User $ator = null, ?int $contaParceira = null, bool $isento = false): array
     {
         $modo = (string) ($dados['modo'] ?? 'compra');
         if (! in_array($modo, ComposicaoImovel::MODOS, true)) {
             throw new \RuntimeException('Tipo de relatório desconhecido.');
+        }
+        $creditoCompleto = (bool) ($dados['credito_completo'] ?? false);
+        if ($creditoCompleto) {
+            CreditoRelatorio::autorizar($ator, $contaParceira);
+            if ($modo !== 'compra') {
+                throw new \RuntimeException('Crédito Completo disponível somente para Compra de Imóvel.');
+            }
         }
         $rural = in_array($modo, ComposicaoImovel::MODOS_RURAIS, true);
         if ($rural) {
@@ -187,6 +194,16 @@ class PedidoRelatorioImovel
             $emolumento = round($emolumento + $vigia['emolumento_vespera'], 2);
         }
 
+        $preco = $this->preco->precificar($owner, $vendedores, $imovel['uf'], $prefeitura, $emolumento, $modo, $vigia['rodadas'] ?? 1);
+        if ($creditoCompleto) {
+            $rateios = array_map(function (array $v) use ($owner, $imovel, $isento) {
+                $mapa = $this->composicao->pessoa('compra', $v['tipo_pessoa'], $imovel['uf'], $v['uf'] ?? null);
+
+                return CreditoRelatorio::cotar($owner, $v['tipo_pessoa'], array_merge(...array_values($mapa)), $isento);
+            }, $vendedores);
+            $preco = CreditoRelatorio::acrescentarPreco($preco, $rateios);
+        }
+
         return [
             'modo' => $modo,
             'onus' => $onus,
@@ -198,7 +215,7 @@ class PedidoRelatorioImovel
             'acervo' => $acervo,
             'prefeitura' => $prefeitura,
             'cobertura_prometida' => app(CoberturaRelatorio::class)->planejar('imovel', $vendedores[0]['tipo_pessoa'], [$imovel['uf']], $imovel['uf'], $vendedores[0]['documento'], ['vendedores' => $vendedores, 'imovel' => $imovel, 'modo' => $modo]),
-            'preco' => $this->preco->precificar($owner, $vendedores, $imovel['uf'], $prefeitura, $emolumento, $modo, $vigia['rodadas'] ?? 1),
+            'preco' => $preco,
         ] + $terra + ($vigia === null ? [] : array_diff_key($vigia, ['rodadas' => true]));
     }
 
@@ -216,7 +233,11 @@ class PedidoRelatorioImovel
     public function abrir(User $owner, User $ator, array $dados, bool $isento = false, ?string $referencia = null, bool $segurar = false): RelatorioPedido
     {
         abort_unless(self::liberadoPara($ator), 403);
-        $orc = $this->orcar($owner, $dados);
+        $orc = $this->orcar($owner, $dados, $ator, $referencia !== null ? (int) $owner->ownedAccount()->value('id') : null, $isento);
+        if (isset($orc['preco']['credito_completo'], $dados['preco_confirmado'])
+            && abs($orc['preco']['total'] - (float) $dados['preco_confirmado']) >= 0.005) {
+            throw new Conhecer\PrecoMudou((float) $orc['preco']['total'], $orc['preco']['credito_completo']);
+        }
         $primeiro = $orc['vendedores'][0];
 
         // 🔴 Guarda de ESTADO: pedido aberto do mesmo vendedor e da mesma matrícula = o mesmo pedido.

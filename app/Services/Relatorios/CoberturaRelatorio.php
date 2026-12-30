@@ -129,7 +129,7 @@ class CoberturaRelatorio
             $ausentes = count(array_filter($cobertura['blocos'], fn ($b) => ! $b['entregue']));
             $preco = (array) ($comp['preco'] ?? []);
             $cartorio = (float) ($preco['imoveis_total'] ?? $preco['emolumento'] ?? 0);
-            $servico = max(0, (float) $linha->preco_cobrado - $cartorio - (float) data_get($preco, 'aprofundamento.total', 0));
+            $servico = max(0, (float) $linha->preco_cobrado - $cartorio - (float) data_get($preco, 'aprofundamento.total', 0) - (float) ($preco['credito_completo'] ?? 0));
             $jaDevolvido = array_sum(array_filter((array) ($comp['estornos_parciais'] ?? []),
                 fn ($chave) => ! str_starts_with((string) $chave, 'cartorio_reembolso_'), ARRAY_FILTER_USE_KEY));
             $custosPagos = (float) ProvedorCusto::whereIn('consulta_lote_id', $linha->todosLotes())->where('billable', true)
@@ -171,7 +171,8 @@ class CoberturaRelatorio
      */
     private function creditoNaoEntregue(RelatorioPedido $linha, array $blocos, float $cobertura, int $ausentes): float
     {
-        $bruto = (float) data_get($linha->composicao, 'preco.bruto', 0);
+        $adicional = (float) data_get($linha->composicao, 'preco.credito_completo', 0);
+        $bruto = (float) data_get($linha->composicao, 'preco.bruto', 0) - $adicional;
         if (! $linha->conhecer() || ! data_get($linha->composicao, 'opcoes.credito') || $bruto <= 0) {
             return 0.0;
         }
@@ -185,7 +186,7 @@ class CoberturaRelatorio
         $cobrado = (float) $linha->preco_cobrado;
         // Pedido de antes de o valor ficar gravado: vale o preço da config.
         $doCredito = (float) (data_get($linha->composicao, 'preco.credito') ?? config('relatorios.conhecer.precos.credito', 15.00));
-        $pago = $cobrado * min(1, $doCredito / $bruto);
+        $pago = ($cobrado - $adicional) * min(1, $doCredito / $bruto);
         $doBloco = array_filter($blocos, fn (array $b) => ! $b['entregue'] && in_array($chave, $b['fontes'], true)) !== [] ? $cobertura / $ausentes : 0;
 
         return max(0.0, round(min($pago - $doBloco, $cobrado - $linha->devolvido() - $cobertura), 2));

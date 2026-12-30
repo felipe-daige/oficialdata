@@ -389,7 +389,17 @@ const mudancas = () => `<h2>O Que Mudou</h2>${r.linha_do_tempo.length ? `<ol cla
 
 const reais = v => v == null || v === "" ? null : /^R\$/.test(v) ? v : window.moedaEstudio.formatarReais(Number(v));
 function camposDoCredito() {
-  const { score: s, renda } = r.credito;
+  const { score: s, renda, reunido } = r.credito;
+  if (reunido) {
+    const protestos = reunido.protestos;
+    return [
+      ["Dívidas sem Repetir", reunido.quantidade ? reais(reunido.total) : (reunido.nada && reunido.bases.every(b => b.respondeu) ? "Sem Registros" : "Sem Conclusão")],
+      ["Credores", reunido.credores.length || null],
+      ["Protestos", protestos ? [protestos.quantidade, reais(protestos.valor)].filter(v => v != null).join(", ") : "Sem Resposta"],
+      ...reunido.bases.map(b => [b.nome, !b.consultada ? "Não Consultada" : (!b.respondeu ? "Sem Resposta" : (b.score ? "Score " + b.score.valor : "Score Não Informado"))]),
+      ...(reunido.parcial ? [["Cobertura", "Total Parcial"]] : []),
+    ];
+  }
   const respondeu = s?.score != null || ["positiva", "negativa"].includes(s?.situacao);
   return [["Score", respondeu ? s.score : "Sem Resposta"], ["Faixa", s?.score_faixa],
     ["Negativações", !respondeu ? "Sem Resposta" : s.situacao === "negativa" ? "Nenhum Registro"
@@ -431,7 +441,7 @@ function resultado() {
     <div class="crDentro crCorpo">
       ${r.tarefas.length ? `<section class="crCard crPassos" id="crPassos" data-secao="resposta"><header><h2 tabindex="-1">Próximos Passos</h2><span>${r.tarefas.length}</span></header>
         <div>${r.tarefas.map(passo).join("")}</div></section>` : ""}
-      ${r.credito ? `<section class="crCard" data-secao="resposta"><header><h2>${r.credito.renda ? "Crédito e Renda" : "Crédito"}</h2>${r.credito.score?.registros?.length ? `<button type="button" class="odBotao" data-abrir="credito:">Ver Registros</button>` : ""}</header>${ficha(camposDoCredito())}</section>` : ""}
+      ${r.credito ? `<section class="crCard" data-secao="resposta"><header><h2>${r.credito.reunido ? "Crédito Completo" : r.credito.renda ? "Crédito e Renda" : "Crédito"}</h2>${(r.credito.reunido?.dividas ?? r.credito.score?.registros)?.length ? `<button type="button" class="odBotao" data-abrir="credito:">Ver Registros</button>` : ""}</header>${ficha(camposDoCredito())}</section>` : ""}
       <section class="crCard" data-secao="achados"><header><h2>Tudo Que Encontramos</h2></header>
         ${r.achados.length ? `<div class="odPilulas" role="group" aria-label="Filtrar">${[["", "Tudo", r.achados.length], ...tipos].map(([tipo, nome, n]) =>
           `<button type="button" class="odPilula" data-filtro="${tipo}" aria-pressed="${!tipo}">${nome} ${n}</button>`).join("")}</div>
@@ -558,9 +568,9 @@ const VISTAS = {
     return { titulo: e.nome, apoio: e.encerrada ? "Empresa Encerrada" : "Empresa", html: ficha([["CNPJ", e.cnpj], ["Situação", e.situacao], ["Qualificação", e.qualificacao], ["Entrada", e.entrada]]), pe: "" };
   },
   credito() {
-    const registros = r.credito.score?.registros || [];
-    return { titulo: "Registros de Crédito", apoio: r.credito.renda ? "Crédito e Renda" : "Crédito", html: ficha(camposDoCredito()) + secao("Quem Cobra", paginas(registros, x =>
-      ficha([["Credor", x.informante], ["Valor", reais(x.valor)], ["Data", x.data_debito]]), "crCobrancas")), pe: "" };
+    const registros = r.credito.reunido?.dividas ?? r.credito.score?.registros ?? [];
+    return { titulo: "Registros de Crédito", apoio: r.credito.reunido ? "Crédito Completo" : r.credito.renda ? "Crédito e Renda" : "Crédito", html: ficha(camposDoCredito()) + secao("Quem Cobra", paginas(registros, x =>
+      ficha([["Credor", x.credor ?? x.informante], ["Valor", reais(x.valor)], ["Data", x.data ?? x.data_debito]]), "crCobrancas")), pe: "" };
   },
 };
 

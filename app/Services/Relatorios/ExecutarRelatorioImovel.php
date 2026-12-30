@@ -285,6 +285,7 @@ class ExecutarRelatorioImovel
         $pessoas = [];
         foreach ($vendedores as $i => $v) {
             $mapa = $this->composicao->pessoa($modo, $v['tipo_pessoa'], $uf, $v['uf'] ?? null);
+            $mapa = CreditoRelatorio::acrescentarFontes($mapa, (array) data_get($pedido->composicao, "preco.credito_por_alvo.{$i}", []), $uf);
             $lotes = [];
             foreach ($mapa as $ufLote => $fontes) {
                 $lotes[] = $this->lotes->abrir($pedido, $this->pedidos->alvoPessoa($pedido, $v, (string) $ufLote), $fontes, RelatorioPedido::ETAPA_PROCESSOS)->id;

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-29
+atualizado: 2026-12-30
 owner: Felipe
 tags: [plataforma, api, relatorios, ficha-do-imovel]
 ---
@@ -21,6 +21,24 @@ liberada e token `consultas:todas`. Outra conta recebe `403`. Listas vazias = fe
 - `API_RELATORIOS_ISENTAS_TETO_DIA` (padrão 500): reais de cartório por dia de São Paulo, por conta
   isenta. Sem débito não há saldo que limite um token vazado; este é o limite. Pedido que falhou conta.
 - `API_RELATORIOS_MARCA_FICHA`: contas que podem pedir PDFs de relatórios e consultas avulsas de pessoa com `marca: ficha`.
+
+## Crédito Completo para a Ficha
+
+- [x] 30/12/2026 | Liberação administrativa e explícita por ID em `API_RELATORIOS_CREDITO_COMPLETO_CONTAS` (`api.relatorios.credito_completo_contas`). A porta privada de documentos continua exigindo conta parceira isenta e token habilitado. A lista específica começa vazia. Os preços da Serasa e da Quod vêm da tabela avulsa provisória.
+- CPF e CNPJ usam `POST /v1/orcamento/documento/credito-completo` e `POST /v1/documentos/credito-completo`. Envie `documento` e `nome`, com `nascimento` se a fonte exigir. No pedido, envie também `referencia` idempotente e `finalidade`. `GET /v1/documentos/{protocolo}` usa o envelope dos documentos do parceiro. Com `status: pronto`, leia `data[0].resultado.credito` e baixe o PDF em `data[0].documento_url`. `data[0].devolvido` soma o rateio das fontes sem resposta.
+- Em locação e compra, os POSTs de orçamento e pedido aceitam `credito_completo: true`. O orçamento acrescenta a linha numérica `credito_completo` ao mesmo objeto que já traz `total`. Compra aplica a opção aos vendedores informados. Locação aplica a opção ao inquilino.
+
+Campos exatos de `resultado.credito`, com valores monetários em reais e listas vazias quando não houver itens.
+
+| Campo | Tipo e conteúdo |
+|---|---|
+| `tipo` | String `completo` |
+| `total`, `quantidade`, `parcial`, `nada` | Número do total detalhado sem repetir, inteiro com o número de dívidas deduplicadas, booleano para detalhamento ou valor insuficiente, booleano de ausência de apontamentos nas bases consultadas com resposta conclusiva |
+| `bases[]` | `{chave, nome, consultada, respondeu, data, quantidade, score}`, na ordem `boavista`, `serasa`, `quod`. `data` é string ou nulo, `quantidade` é inteiro ou nulo. `score` é nulo ou `{valor: inteiro, faixa: string|null, motivo: string|null, escala: {minimo: inteiro, maximo: inteiro}|null}` |
+| `dividas[]` | `{credor: string|null, valor: número|null, data: string|null, bases: string[]}`, com data em `DD/MM/AAAA` |
+| `credores[]` | `{credor: string|null, quantidade: inteiro, valor: número|null, ultima_data: string|null, bases: string[]}` |
+| `protestos` | Nulo ou `{quantidade: inteiro, valor: número|null, fonte: "protestos"|"serasa"}` |
+| `consulta_protestos` | Nulo ou `{data: string|null, respondeu: booleano}`, estado da consulta própria de protestos, inclusive quando o resumo veio da Serasa |
 
 ## Fila e requisições por conta
 

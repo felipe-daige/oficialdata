@@ -104,6 +104,7 @@ class MontarRelatorioImovel
     public function gerar(RelatorioPedido $pedido): void
     {
         $inicioMedicao = MedicaoRelatorio::iniciar();
+        app(CreditoRelatorio::class)->estornar($pedido);
         [$bytes, $dados] = $this->pdf($pedido);
 
         $path = "arquivos/{$pedido->user_id}/relatorio-imovel-{$pedido->id}.pdf";
@@ -203,6 +204,9 @@ class MontarRelatorioImovel
                 }
             }
             $pessoa = $p + ['linhas' => $linhas, 'processos' => $processos, 'protestos' => $this->protestos($linhas, $resultados)];
+            if (($p['papel'] ?? null) === 'vendedor' && isset($comp['preco']['credito_por_alvo'][$p['indice'] ?? -1])) {
+                $pessoa['credito_reunido'] = app(CreditoRelatorio::class)->reunir($resultados, $p['tipo_pessoa'], CreditoRelatorio::fontes($p['tipo_pessoa']));
+            }
             if ($modo === 'garantia') {
                 $pessoa['cpr'] = $this->leitor->bloco($resultados, ComposicaoImovel::CPR);
                 $pessoa['ambiental'] = $this->leitor->bloco($resultados, 'ambiental_documento');
@@ -530,7 +534,7 @@ class MontarRelatorioImovel
                 'distribuicao' => $x['distribuicao'], 'valor' => \App\Support\Reports\LaudoImovel::valor($x['valor'] ?? null), 'uf' => $x['uf'] ?? null,
                 'local' => $x['local'] ?? null, 'polo' => $x['polo'] ?? null], (array) ($p['processos'] ?? []))),
             'protestos' => array_values((array) ($p['protestos'] ?? [])),
-        ];
+        ] + (isset($p['credito_reunido']) ? ['credito' => $p['credito_reunido']] : []);
     }
 
     /**

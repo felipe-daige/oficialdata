@@ -388,7 +388,8 @@ class GerarRelatorioJob implements ShouldQueue
             $mapa = $composicao->principal($pedido->tipo_pessoa, $ufBase, (array) $pedido->ufs, $pedido->tipo);
 
             $comp = (array) ($pedido->composicao ?? []);
-            $comp['principal'] = $mapa;
+            $comp['principal'] = $mapa = \App\Services\Relatorios\CreditoRelatorio::acrescentarFontes($mapa,
+                (array) data_get($comp, 'preco.credito_por_alvo.0', []), $ufBase);
             $comp['indisponiveis'] = array_values(array_unique(array_merge((array) ($comp['indisponiveis'] ?? []), $composicao->indisponiveis())));
             $comp['ufs_sem_cobertura'] = $composicao->ufsSemCobertura((array) $pedido->ufs, $pedido->tipo_pessoa);
             $pedido->update(['composicao' => $comp]);

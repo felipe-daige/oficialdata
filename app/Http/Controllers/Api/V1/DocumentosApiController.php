@@ -33,6 +33,7 @@ class DocumentosApiController extends Controller
         if (($negado = $this->porta($request)) !== null) {
             return $negado;
         }
+        DocumentosPessoaApi::exigirCreditoCompleto($this->conta(), $doc);
         $dados = $this->validar($request, $doc, false);
 
         try {
@@ -50,6 +51,7 @@ class DocumentosApiController extends Controller
         if (($negado = $this->porta($request)) !== null) {
             return $negado;
         }
+        DocumentosPessoaApi::exigirCreditoCompleto($this->conta(), $doc);
         $dados = $this->validar($request, $doc, true);
         $conta = $this->conta();
         if (isset($dados['marca']) && ! in_array((int) $conta->id, (array) config('api.relatorios.marca_ficha', []), true)) {
@@ -513,6 +515,8 @@ class DocumentosApiController extends Controller
     private function projetar(ConsultaLote $lote): array
     {
         $s = $this->documentos->situacao($lote);
+        $credito = data_get($lote->resultado_resumo, 'documento_parceiro.doc') === DocumentosPessoaApi::CREDITO_COMPLETO
+            ? ($s['resultado']['credito'] ?? null) : null;
 
         return [
             'protocolo' => (string) $lote->id,
@@ -544,7 +548,8 @@ class DocumentosApiController extends Controller
                 // Localizar pessoa: o resultado em campos, sem tribunal nenhum.
                 'endereco' => $s['resultado']['endereco'] ?? null, 'candidatos' => $s['resultado']['candidatos'] ?? null,
                 'empresas' => $s['resultado']['empresas'] ?? null,
-                'tribunais' => isset($s['resultado']['empresas']) || isset($s['resultado']['endereco']) || isset($s['resultado']['candidatos']) ? null : rescue(fn () => app(\App\Services\Api\AndamentoApi::class)->tribunais($lote), null, report: true)], fn ($v) => $v !== null)
+                'credito' => $credito,
+                'tribunais' => $credito !== null || isset($s['resultado']['empresas']) || isset($s['resultado']['endereco']) || isset($s['resultado']['candidatos']) ? null : rescue(fn () => app(\App\Services\Api\AndamentoApi::class)->tribunais($lote), null, report: true)], fn ($v) => $v !== null)
                 // Pesquisa prévia: o que apareceu. Certidão de IPTU: se consta débito. CIB: o cadastro do imóvel. Mapa: o resumo por tema.
                 : ($s['status'] === 'pronto' ? rescue(fn () => app(\App\Services\Api\AndamentoApi::class)->resultado($lote), null, report: true) : null),
         ];

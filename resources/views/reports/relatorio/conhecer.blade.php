@@ -106,6 +106,11 @@
     </div>
     @break
 
+@case('credito-reunido')
+    <div style="position: absolute; left: 0; right: 0; top: 108px">
+        @include('reports.relatorio._credito-reunido', ['reunido' => $reunido, 'totalCredores' => $totalCredores])
+    </div>
+    @break
 @case('blocos')
     @foreach ($blocos as $bloco)
         @php $d = $bloco['d']; @endphp
