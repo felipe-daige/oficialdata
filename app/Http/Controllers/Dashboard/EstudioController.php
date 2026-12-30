@@ -1195,7 +1195,7 @@ class EstudioController
             ->get(['p.id as partida_id', 'l.id as lote', 'o.fonte', 'o.tipo', 'o.papel', 'o.created_at', 'i.nome', 'o.investigacao_id', 'p.nome as partida', 'p.documento as partida_doc']);
         $procedencia = app(LigadosDaPessoa::class)->procedencia($p, $origens);
         $f = $fichas->paraDocumento($u, $p->documento, comIndicadores: true);
-        $dados = $this->resumoFicha($f, $p->documento) + [
+        $dados = $this->resumoFicha($f, $p->documento) + array_intersect_key($f, ['credito_reunido' => true]) + [
             'historico' => collect($f['historico'])->map(fn ($h) => array_intersect_key($h, array_flip(['chave', 'origem', 'estado', 'resultado_rotulo', 'resumo', 'apoio', 'credito', 'indicador', 'consultado_em', 'detalhes_url', 'comprovante_url', 'comprovante_estado'])))];
 
         $dados['bens'] = $imoveis->cartoes($u, $p->documento);

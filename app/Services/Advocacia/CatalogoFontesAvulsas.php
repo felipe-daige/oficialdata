@@ -34,6 +34,10 @@ class CatalogoFontesAvulsas
 
     private function regraComercial(string $chave, ?int $userId): array
     {
+        if ($chave === 'serasa') {
+            return ['modo' => 'tabela'];
+        }
+
         if ($chave === \App\Support\Consultas\CndEstadualAdministrativa::CHAVE) {
             return $this->regraComercial('cnd_estadual', $userId);
         }
@@ -175,7 +179,8 @@ class CatalogoFontesAvulsas
     private function kitsAtivosPara(int $userId): \Illuminate\Support\Collection
     {
         return $this->kitsAtivosMemo[$userId] ??= \App\Models\ConsultaKit::globais()->ativos()
-            ->paraUsuario($userId)->get();
+            ->paraUsuario($userId)->get()
+            ->reject(fn ($kit) => in_array('serasa', (array) $kit->fontes, true));
     }
 
     /**
@@ -362,6 +367,9 @@ class CatalogoFontesAvulsas
 
     private function inclusaNoPlano(string $chave, ?int $userId): bool
     {
+        if ($chave === 'serasa') {
+            return false;
+        }
         if ($chave === \App\Support\Consultas\CndEstadualAdministrativa::CHAVE) {
             return $this->inclusaNoPlano('cnd_estadual', $userId);
         }
@@ -576,7 +584,7 @@ class CatalogoFontesAvulsas
     }
 
     /** Só os critérios de presença na vitrine. A autorização para comprar continua em montarGrupos. */
-    private function fontesVisiveis(array $chavesGrupo, ?\App\Models\User $usuario, ?array $apenas = null): \Generator
+    private function fontesVisiveis(array $chavesGrupo, ?\App\Models\User $usuario, ?array $apenas = null, bool $comReservas = false): \Generator
     {
         foreach (FontesRetiradas::filtrar($chavesGrupo) as $chave) {
             if ($apenas !== null && ! isset($apenas[$chave])) {
@@ -584,6 +592,10 @@ class CatalogoFontesAvulsas
             }
             if ($chave === \App\Support\Consultas\CndEstadualAdministrativa::CHAVE
                 && ! \App\Support\Consultas\CndEstadualAdministrativa::permitida()) {
+                continue;
+            }
+            if (\App\Support\FonteSensivel::somenteAdmin($chave)
+                && ((! $usuario && ! $comReservas) || ! \App\Support\FonteSensivel::liberada($chave))) {
                 continue;
             }
             $fonte = $this->registry->get($chave);
@@ -676,7 +688,7 @@ class CatalogoFontesAvulsas
                     ...(array) config('advocacia.fontes_internas_busca_nacional', []),
                 ];
             }
-            foreach ($this->fontesVisiveis($chavesGrupo, $usuario, $apenas) as $chave => $fonte) {
+            foreach ($this->fontesVisiveis($chavesGrupo, $usuario, $apenas, $comReservas) as $chave => $fonte) {
                 $meta = (array) config("advocacia.catalogo_fontes.{$chave}", []);
                 $tiposOperacionais = $fonte
                     ? array_values(array_unique(array_map('strtoupper', $fonte->aceitaPessoa())))
@@ -1150,6 +1162,9 @@ class CatalogoFontesAvulsas
         }
         // A decisão acompanha o cálculo; o orçamento não deduz a regra pelo valor final.
         $condicao = ['motivo' => 'cobranca_avulsa', 'piso_minimo_aplicado' => false];
+        if ($chave === 'serasa') {
+            return max($this->precoGratuitoDe($chave), $this->custoDe($chave));
+        }
         unset($alvo['_fonte_acordo']);
         // 🔴 O `user_id` entra TAMBÉM no alvo vazio (card do catálogo, vitrine do plano): é por ele
         // que `PrecoOnr::condicao` acha a cota, o acordo e a taxa combinada com a conta. Sem isto o
@@ -2041,7 +2056,7 @@ class CatalogoFontesAvulsas
      */
     public function motivoNaoMonitoravel(string $chave, ?string $tipoPessoa = null, bool $finalidadeDeclarada = false, string $modo = MonitoramentoAssinatura::MODO_FREQUENCIA): ?string
     {
-        if ($chave === \App\Support\Consultas\CndEstadualAdministrativa::CHAVE) {
+        if ($chave === \App\Support\Consultas\CndEstadualAdministrativa::CHAVE || \App\Support\FonteSensivel::somenteAdmin($chave)) {
             return 'indisponivel'; // Piloto manual, sem emissão recorrente.
         }
         $modo = self::normalizarModo($modo);
@@ -2333,7 +2348,7 @@ class CatalogoFontesAvulsas
 
         $out = [];
         foreach (\App\Models\ConsultaKit::doUsuario($userId)->ativos()->get() as $preset) {
-            $fontes = array_values(array_intersect((array) $preset->fontes, $disponiveis));
+            $fontes = array_values(array_diff(array_intersect((array) $preset->fontes, $disponiveis), ['serasa']));
             if ($fontes === []) {
                 continue;
             }
@@ -2509,7 +2524,7 @@ class CatalogoFontesAvulsas
             $condicoes = [];
             foreach (array_unique($chaves) as $chave) {
                 $condicoes[$chave] = ['motivo' => 'cortesia', 'piso_minimo_aplicado' => false];
-                $precos[$chave] = $this->registry->get($chave) instanceof FontePrecoDinamico
+                $precos[$chave] = $chave === 'serasa' || $this->registry->get($chave) instanceof FontePrecoDinamico
                     ? $this->precoDe($chave, $alvo, $userId, $condicoes[$chave])
                     : 0.0;
             }

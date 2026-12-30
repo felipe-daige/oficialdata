@@ -277,7 +277,7 @@ return [
     ],
     // Fontes que custam quase nada e mesmo assim ficam FORA da cota. As três listas novas (28/12/2026)
     // ainda não estão à venda: tirar daqui ao liberar, se a decisão for incluí-las na cota.
-    'fora_da_cota_do_dia' => ['pep_cgu', 'ue_sancoes', 'uk_sancoes'],
+    'fora_da_cota_do_dia' => ['pep_cgu', 'ue_sancoes', 'uk_sancoes', 'serasa'],
     'custo_max_ordinaria' => 0.10,
     'reserva_ordinaria' => 0.05,
     'custo_max_parte_verificacao' => 0.08,

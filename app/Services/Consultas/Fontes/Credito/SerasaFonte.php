@@ -2,42 +2,28 @@
 
 namespace App\Services\Consultas\Fontes\Credito;
 
-use App\Services\Consultas\Fontes\FonteAppConsultaAiBase;
+use App\Services\Consultas\Contracts\FonteSemComprovanteDaOrigem;
+use App\Services\Consultas\Fontes\FonteSollosBase;
 use App\Support\Consultas\ExigeDeposito;
+use App\Support\DataBr;
+use App\Support\Dinheiro;
+use Illuminate\Support\Str;
 
-/**
- * Serasa Premium v3 (AppConsultaAi `credito/serasa-premium-v3`, entrada por DOCUMENTO, PF e PJ):
- * score, restrições por natureza, titular e vínculos societários. Lê `data.organizado`.
- *
- * Fonte sensível (`advocacia.fontes_sensiveis`) e atrás do primeiro depósito, como `cadastro_quod`.
- * Fora de `fontes_publicas_liberadas`: não está à venda. Chave ausente fica `null` (a origem não
- * disse nada), nunca `false`. Veredito: `resumo.tem_restricao` verdadeiro = `Positiva`; falso =
- * `Negativa`; sem o dado = `INDETERMINADO`.
- */
-class SerasaFonte extends FonteAppConsultaAiBase
+class SerasaFonte extends FonteSollosBase implements FonteSemComprovanteDaOrigem
 {
-    private const MAX_REGISTROS = 30;
-
-    private const MAX_SOCIOS = 30;
-
     public function chave(): string
     {
         return 'serasa';
     }
 
-    public function slug(): string
+    protected function idConsulta(string $tipoPessoa): string
     {
-        return 'credito/serasa-premium-v3';
+        return (string) config('consultas.providers.sollos.consultas.serasa_'.strtolower($tipoPessoa));
     }
 
     public function custoCreditos(): float
     {
-        return (float) config('consultas.fontes.serasa', 4.00);
-    }
-
-    protected function lerOrganizado(): bool
-    {
-        return true;
+        return (float) config('consultas.fontes.serasa', 5.49);
     }
 
     public function aplicavelPara(array $alvo): bool
@@ -55,158 +41,181 @@ class SerasaFonte extends FonteAppConsultaAiBase
 
     public function colunasComprovante(): array
     {
+        return ['informante' => 'Informante', 'data_debito' => 'Débito em', 'valor' => 'Valor', 'natureza' => 'Natureza'];
+    }
+
+    protected function origemBase(): string
+    {
+        return 'Informação de crédito da Serasa (base privada). A consulta não emite certidão.';
+    }
+
+    /** O cache de deduplicação da consulta guarda o envelope retornado pelo provider. */
+    public static function minimizarResposta(array $raw): array
+    {
+        $resultados = (array) ($raw['resultados'] ?? []);
+        $score = self::campos($resultados['score'] ?? null, ['valor', 'faixa', 'descricao', 'probabilidade_inadimplencia', 'escala_referencia', 'mensagem']);
+        $origem = (array) ($resultados['negativacao'] ?? []);
+        $negativacao = self::campos($origem, ['possui', 'quantidade_ativas', 'quantidade_protestos', 'valor_total']);
+        foreach ([
+            'resumo' => ['tipo', 'quantidade', 'valorTotal'],
+            'itens' => ['credor', 'data', 'valor', 'tipo'],
+            'protestos' => ['data', 'valor', 'cidade', 'cartorio'],
+        ] as $lista => $campos) {
+            if (is_array($origem[$lista] ?? null)) {
+                $negativacao[$lista] = array_map(fn ($item) => self::campos($item, $campos), self::itens($origem[$lista]));
+            }
+        }
+        $cheques = $origem['cheques_sem_fundo'] ?? null;
+        $negativacao['cheques_sem_fundo'] = is_array($cheques) ? count($cheques) : self::quantidade($cheques);
+
+        return ['resultados' => compact('score', 'negativacao')] + self::campos($raw, ['consultaId', 'status', 'success', 'id', 'data_execucao', 'query_execution']);
+    }
+
+    private static function campos(mixed $dados, array $chaves): array
+    {
+        return is_array($dados) ? array_filter(array_intersect_key($dados, array_flip($chaves)), 'is_scalar') : [];
+    }
+
+    protected function mapearSucesso(array $resultados): array
+    {
+        $score = $this->lerScore((array) ($resultados['score'] ?? []));
+        $neg = (array) ($resultados['negativacao'] ?? []);
+        $registros = array_values(array_map(fn (array $item) => [
+            'informante' => $this->texto($item['credor'] ?? null),
+            'data_debito' => $this->data($item['data'] ?? null),
+            'valor' => $this->valor($item['valor'] ?? null),
+            'natureza' => $this->texto($item['tipo'] ?? null),
+        ], self::itens($neg['itens'] ?? null)));
+        $protestos = array_values(array_map(fn (array $item) => [
+            'data' => $this->data($item['data'] ?? null),
+            'valor' => $this->valor($item['valor'] ?? null),
+            'cidade' => $this->texto($item['cidade'] ?? null),
+            'cartorio' => $this->texto($item['cartorio'] ?? null),
+        ], self::itens($neg['protestos'] ?? null)));
+
+        $resumo = [];
+        foreach (self::itens($neg['resumo'] ?? null) as $linha) {
+            $tipo = Str::slug($this->texto($linha['tipo'] ?? null) ?? '', '_');
+            $tipo = match ($tipo) {
+                'protestos' => 'protesto',
+                'cheques_sem_fundo' => 'cheque_sem_fundo',
+                default => $tipo,
+            };
+            if ($tipo !== '') {
+                $resumo[$tipo] = $linha;
+            }
+        }
+
+        $ativas = self::quantidade($neg['quantidade_ativas'] ?? null);
+        $qtdProtestos = self::quantidade($neg['quantidade_protestos'] ?? null);
+        $qtdResumoProtestos = self::quantidade($resumo['protesto']['quantidade'] ?? null);
+        $nProtestos = max($qtdProtestos ?? 0, $qtdResumoProtestos ?? 0, count($protestos));
+        $cheques = max(self::quantidade($resumo['cheque_sem_fundo']['quantidade'] ?? null) ?? 0,
+            is_array($neg['cheques_sem_fundo'] ?? null) ? count($neg['cheques_sem_fundo']) : (self::quantidade($neg['cheques_sem_fundo'] ?? null) ?? 0));
+        $semProtestos = array_diff_key($resumo, ['protesto' => true]);
+        $nResumo = array_sum(array_map(fn (array $linha) => self::quantidade($linha['quantidade'] ?? null) ?? 0, $semProtestos));
+        $nDividas = max($ativas === null ? $nResumo : $ativas - $nProtestos, count($registros));
+
+        $possui = $neg['possui'] ?? null;
+        $total = Dinheiro::lerReais($neg['valor_total'] ?? null);
+        $valorProtestos = Dinheiro::lerReais($resumo['protesto']['valorTotal'] ?? null);
+        $consta = $possui === true || $nDividas > 0 || $nResumo > 0 || $nProtestos > 0 || $cheques > 0
+            || $total > 0 || array_filter($resumo, fn ($linha) => Dinheiro::lerReais($linha['valorTotal'] ?? null) > 0) !== [];
+        $nada = $possui === false && ! $consta;
+        $apurouProtestos = $qtdProtestos !== null || $qtdResumoProtestos !== null || is_array($neg['protestos'] ?? null) || $nada;
+        if ($valorProtestos === null && ($nProtestos > 0 || $apurouProtestos || $ativas === 0)) {
+            $valorProtestos = count($protestos) === $nProtestos ? $this->somar($protestos, 'valor') : null;
+        }
+        $valorDividas = $resumo !== []
+            ? $this->somar($semProtestos, 'valorTotal')
+            : ($total !== null && $valorProtestos !== null && $total >= $valorProtestos ? $total - $valorProtestos : null);
+
         return [
-            'categoria' => 'Tipo',
-            'credor' => 'Credor',
-            'data' => 'Data',
-            'valor' => 'Valor',
-        ];
-    }
-
-    protected function mapearSucesso(array $o): array
-    {
-        $resumo = is_array($o['resumo'] ?? null) ? $o['resumo'] : null;
-        $score = is_array($o['score'] ?? null) ? $o['score'] : null;
-        $restricoes = is_array($o['restricoes'] ?? null) ? $o['restricoes'] : null;
-
-        $tipos = [
-            'pefin' => $this->categoria($restricoes, 'pefin'),
-            'refin' => $this->categoria($restricoes, 'refin'),
-            'protestos' => $this->categoria($restricoes, 'protestos'),
-            'acoes_judiciais' => $this->categoria($restricoes, 'acoes_judiciais'),
-            'cheques' => $this->categoria($restricoes, 'cheques_sem_fundo', 'bounced_check'),
-            'dividas_vencidas' => $this->categoria($restricoes, 'dividas_vencidas'),
-        ];
-
-        $temRestricao = $resumo['tem_restricao'] ?? null;
-        if (! is_bool($temRestricao)) {
-            $consta = array_filter(array_column(array_filter($tipos), 'consta'), fn ($c) => $c !== null);
-            $temRestricao = $consta === [] ? null : in_array(true, $consta, true);
-        }
-
-        if ($temRestricao === null && $score === null) {
-            return ['status' => 'INDETERMINADO', 'mensagem' => 'A origem respondeu sem score nem resumo de restrições.'];
-        }
-
-        $titular = is_array($o['titular'] ?? null) ? $o['titular'] : null;
-        $consulta = is_array($o['consulta'] ?? null) ? $o['consulta'] : null;
-        $socios = $this->socios($o['socios'] ?? null);
-        $registros = $this->registros($tipos);
-        $apont = $this->inteiro($resumo['total_ocorrencias'] ?? null);
-
-        $bloco = [
-            'status' => $temRestricao === null ? 'INDETERMINADO' : ($temRestricao ? 'Positiva' : 'Negativa'),
-            'nada_consta' => $temRestricao === null ? null : ! $temRestricao,
-            'score' => $score === null ? null : [
-                'valor' => $this->inteiro($score['valor'] ?? null),
-                'faixa' => $this->texto($score['nivel_risco'] ?? null),
-                'escala' => ['minimo' => $this->inteiro($score['minimo'] ?? null), 'maximo' => $this->inteiro($score['maximo'] ?? null)],
-                'probabilidade' => $this->texto($score['probabilidade_inadimplencia'] ?? null),
-            ],
-            'resumo' => $resumo === null && $temRestricao === null ? null : [
-                'tem_restricao' => $temRestricao,
-                'total_dividas' => $this->inteiro($resumo['valor_total_cents'] ?? null),
-                'apontamentos' => $apont,
-                'protestos' => $tipos['protestos']['quantidade'] ?? null,
-                'mais_recente' => $this->texto($resumo['mais_recente'] ?? null),
-            ],
-            'restricoes' => $restricoes === null ? null : $tipos,
-            'titular' => $titular === null && $consulta === null ? null : [
-                'nome' => $this->texto($titular['nome'] ?? $consulta['nome'] ?? null),
-                'documento' => $this->texto($titular['documento'] ?? $consulta['documento'] ?? null),
-                'nascimento' => $this->texto($titular['nascimento'] ?? null),
-                'situacao_cadastral' => $this->texto($consulta['situacao_cadastral'] ?? null),
-            ],
-            'consultas_ao_documento' => is_array($o['consultas_ao_documento'] ?? null) ? $o['consultas_ao_documento'] : null,
-            'socios' => $socios,
-            'total_socios' => $this->inteiro($o['socios_resumo']['total'] ?? null) ?? ($socios === null ? null : count($socios)),
-            'total_registros' => count($registros),
+            'status' => $consta ? 'Positiva' : ($nada ? 'Negativa' : 'INDETERMINADO'),
+            'nada_consta' => $consta ? false : ($nada ? true : null),
+            'total_registros' => $nDividas,
+            'valor_total' => $this->valor($valorDividas),
             'registros' => $registros,
-            'mensagem' => match ($temRestricao) {
-                true => 'Restrições encontradas no bureau'.($apont !== null ? ": {$apont} apontamento(s)." : '.'),
-                false => 'Nada consta de restrição no bureau para este documento.',
-                default => 'Score obtido, sem o resumo de restrições.',
+            'protestos_informados' => $apurouProtestos ? $nProtestos : null,
+            'protestos_valor_total' => $this->valor($valorProtestos),
+            'protestos' => $protestos,
+            'cheques_sem_fundo' => $cheques,
+            'mensagem' => match (true) {
+                $consta => 'A Serasa informou restrições de crédito.',
+                $nada => 'A Serasa não informou restrições para este documento.',
+                default => 'A Serasa não confirmou o resultado das restrições.',
             },
-        ];
-
-        return $bloco;
+        ] + $score;
     }
 
-    /** Primeira chave presente em `restricoes` ou em `restricoes.outras`. */
-    private function categoria(?array $restricoes, string ...$chaves): ?array
+    private function lerScore(array $score): array
     {
-        foreach ($chaves as $chave) {
-            $c = $restricoes[$chave] ?? $restricoes['outras'][$chave] ?? null;
-            if (is_array($c)) {
-                $regs = [];
-                foreach (is_array($c['registros'] ?? null) ? $c['registros'] : [] as $r) {
-                    if (is_array($r)) {
-                        $regs[] = [
-                            'credor' => $this->texto($r['credor'] ?? null),
-                            'valor_centavos' => $this->inteiro($r['valor_cents'] ?? null),
-                            'data' => $this->texto($r['data'] ?? null),
-                            'situacao' => $this->texto($r['situacao'] ?? null),
-                        ];
-                    }
-                }
+        $valor = self::quantidade($score['valor'] ?? null);
+        $faixa = $this->texto($score['faixa'] ?? $score['mensagem'] ?? null);
+        $faixa = $faixa === null ? null : Str::ucfirst(mb_strtolower($faixa));
+        $motivo = $this->texto($score['descricao'] ?? null);
+        if ($motivo !== null) {
+            $motivo = Str::ascii(mb_strtoupper($motivo)) === 'DEFAULT - DIVIDA VENCIDA COM INSTITUICAO FINANCEIRA HA MAIS DE 90 DIAS'
+                ? 'Dívida com banco há mais de 90 dias'
+                : Str::ucfirst(mb_strtolower(str_replace(['—', '–'], ',', $motivo)));
+        }
 
-                return [
-                    'consta' => is_bool($c['consta'] ?? null) ? $c['consta'] : null,
-                    'quantidade' => $this->inteiro($c['quantidade'] ?? null),
-                    'valor_total_centavos' => $this->inteiro($c['valor_total_cents'] ?? null),
-                    'registros' => $regs,
-                ];
+        $escala = $this->texto($score['escala_referencia'] ?? null);
+
+        return array_filter([
+            'score' => $valor,
+            'score_faixa' => $faixa,
+            'score_texto' => $valor !== null
+                ? 'Score '.$valor.($faixa !== null ? " ({$faixa})" : '').', estimativa da origem, não é decisão de crédito.'
+                : null,
+            'score_motivo' => $motivo,
+            'probabilidade' => $this->texto($score['probabilidade_inadimplencia'] ?? null),
+            'escala' => $escala !== null && preg_match('/^Escala de (\d+) a (\d+)$/i', $escala, $partes)
+                && (int) $partes[2] > (int) $partes[1]
+                ? ['minimo' => (int) $partes[1], 'maximo' => (int) $partes[2]] : null,
+        ], fn ($campo) => $campo !== null);
+    }
+
+    private static function itens(mixed $valor): array
+    {
+        return is_array($valor) ? array_filter($valor, 'is_array') : [];
+    }
+
+    private static function quantidade(mixed $valor): ?int
+    {
+        return is_numeric($valor) && $valor >= 0 ? (int) $valor : null;
+    }
+
+    protected function texto(mixed $valor): ?string
+    {
+        return is_string($valor) || is_numeric($valor) ? parent::texto($valor) : null;
+    }
+
+    private function data(mixed $valor): ?string
+    {
+        $data = DataBr::formatar($this->texto($valor));
+
+        return $data !== null && preg_match('#^\d{2}/\d{2}/\d{4}$#D', $data) ? $data : null;
+    }
+
+    private function valor(mixed $valor): ?string
+    {
+        $reais = Dinheiro::lerReais($valor);
+
+        return $reais === null ? null : $this->reais($reais);
+    }
+
+    private function somar(array $itens, string $campo): ?float
+    {
+        $total = 0.0;
+        foreach ($itens as $item) {
+            $valor = Dinheiro::lerReais($item[$campo] ?? null);
+            if ($valor === null) {
+                return null;
             }
+            $total += $valor;
         }
 
-        return null;
-    }
-
-    /** @return list<array{categoria: string, credor: ?string, data: ?string, valor: ?string}> */
-    private function registros(array $tipos): array
-    {
-        $linhas = [];
-        foreach ($tipos as $nome => $t) {
-            foreach ($t['registros'] ?? [] as $r) {
-                if (count($linhas) >= self::MAX_REGISTROS) {
-                    break 2;
-                }
-                $linhas[] = [
-                    'categoria' => $nome,
-                    'credor' => $r['credor'],
-                    'data' => $r['data'],
-                    'valor' => $r['valor_centavos'] === null ? null : 'R$ '.number_format($r['valor_centavos'] / 100, 2, ',', '.'),
-                ];
-            }
-        }
-
-        return $linhas;
-    }
-
-    private function socios(mixed $lista): ?array
-    {
-        if (! is_array($lista)) {
-            return null;
-        }
-        $saida = [];
-        foreach ($lista as $s) {
-            if (is_array($s) && count($saida) < self::MAX_SOCIOS) {
-                $saida[] = [
-                    'nome' => $this->texto($s['nome'] ?? null),
-                    'documento' => $this->texto($s['documento'] ?? null),
-                    'participacao' => $this->texto($s['participacao'] ?? null),
-                    'situacao' => $this->texto($s['situacao'] ?? null),
-                    'uf' => $this->texto($s['uf'] ?? null),
-                    'tem_restricao' => is_bool($s['tem_restricao'] ?? null) ? $s['tem_restricao'] : null,
-                ];
-            }
-        }
-
-        return $saida;
-    }
-
-    private function inteiro(mixed $v): ?int
-    {
-        return is_numeric($v) ? (int) $v : null;
+        return $total;
     }
 }

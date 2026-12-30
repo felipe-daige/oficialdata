@@ -352,7 +352,7 @@ final class DossieCaso
             in_array($chave, ['pgfn_devedores', 'pge_sp_divida_ativa', 'cadin_nacional', 'sefaz_sp_cadin', 'pref_sp_cadin', 'falencias'], true)
                 || str_contains($chave, 'protesto') => 'dividas',
             in_array($chave, ['participacao_societaria', 'vinculos_societarios', 'cadastro'], true) => 'vinculos',
-            in_array($chave, ['credito_score_pf', 'credito_score_pj', 'renda_presumida'], true) => 'credito',
+            CreditoEstudio::ehFonte($chave) || $chave === 'renda_presumida' => 'credito',
             $chave === 'busca_processual_nacional' || ResultadoFonte::processual($chave, []) => 'processos',
             preg_match('/^(cnd|certidao|crf_|ceat)/', $chave) === 1 => 'certidoes',
             default => null,
@@ -1008,8 +1008,10 @@ final class DossieCaso
                 }
                 break;
             case 'credito':
-                $fonte = collect(array_keys($daFamilia))->first(fn ($chave) => CreditoEstudio::ehFonte($chave)
+                $fontesCredito = array_filter(array_keys($daFamilia), fn ($chave) => CreditoEstudio::ehFonte($chave)
                     && ! in_array($chave, $falharam, true) && $lidos[$chave]->estado !== 'Em Andamento');
+                $fonte = collect($fontesCredito)->first(fn ($chave) => $chave !== 'serasa')
+                    ?? (in_array('serasa', $fontesCredito, true) ? 'serasa' : null);
                 $renda = $daFamilia['renda_presumida']['bloco']['renda_presumida'] ?? null;
                 if ($fonte !== null) {
                     $credito = CreditoEstudio::ler($daFamilia[$fonte]['bloco']);

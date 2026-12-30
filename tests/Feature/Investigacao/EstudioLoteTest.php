@@ -710,6 +710,38 @@ it('entrega as negativações do bureau com credor, valor e datas', function () 
         ->assertJsonPath('credito.destaque', 'Não Informado')->assertJsonPath('credito.apoio', 'Score 138');
 });
 
+it('mantém a Boa Vista no quadro e reúne as respostas mais recentes no lote e na ficha', function () {
+    $doc = str_repeat('0', 14);
+    $boaVista = ['status' => 'Positiva', 'score' => 512, 'nada_consta' => false, 'total_registros' => 1,
+        'registros' => [['informante' => 'BANCO MODELO', 'data_debito' => '21/11/2025', 'valor' => 'R$ 884,40']]];
+    $serasa = ['status' => 'Positiva', 'score' => 2, 'nada_consta' => false, 'total_registros' => 1,
+        'registros' => [['informante' => 'BM', 'data_debito' => '21/11/2025', 'valor' => 'R$ 884,00']]];
+    $dados = ['serasa' => $serasa, 'credito_score_pj' => $boaVista];
+    $lote = loteDoEstudio($this->admin, $dados, array_keys($dados), cpf: $doc);
+    $url = ESTUDIO_LOTE."/consultas/lote/$lote->id";
+
+    $this->getJson($url)->assertOk()->assertJsonPath('credito.score.valor', 512)
+        ->assertJsonPath('credito.negativacoes.fonte', 'credito_score_pj')
+        ->assertJsonPath('credito_reunido.total', 884.4)
+        ->assertJsonPath('credito_reunido.dividas.0.bases', ['boavista', 'serasa'])
+        ->assertJsonPath('credito_reunido.bases.1.score.valor', 2);
+
+    $registro = $lote->resultados()->firstOrFail();
+    $pessoa = \App\Models\Pessoa::unguarded(fn () => \App\Models\Pessoa::firstOrCreate(
+        ['user_id' => $this->admin->id, 'documento' => $doc], ['nome' => 'Alvo sintético'],
+    ));
+    $registro->forceFill(['pessoa_id' => $pessoa->id])->save();
+    $loteAntigo = loteDoEstudio($this->admin, ['serasa' => array_replace($serasa, ['score' => 400])], ['serasa'], cpf: $doc);
+    $loteAntigo->resultados()->firstOrFail()->forceFill(['pessoa_id' => $pessoa->id, 'consultado_em' => now()->subDay()])->save();
+    $this->getJson(ESTUDIO_LOTE."/ficha/$pessoa->id")->assertOk()
+        ->assertJsonPath('dados.credito_reunido.bases.1.score.valor', 2);
+
+    $registro->update(['resultado_dados' => ['credito_score_pj' => $boaVista]]);
+    $this->getJson($url)->assertOk()->assertJsonMissingPath('credito_reunido');
+    $registro->update(['resultado_dados' => ['serasa' => $serasa]]);
+    $this->getJson($url)->assertOk()->assertJsonPath('credito.score.valor', 2);
+});
+
 it('distingue o score zero real de ausência e usa a escala somente se fornecida', function () {
     $dados = ['credito_score_pj' => ['score' => 0, 'score_minimo' => 0, 'score_maximo' => 800]];
     $lote = loteDoEstudio($this->admin, $dados, array_keys($dados), cpf: '19131243000197');

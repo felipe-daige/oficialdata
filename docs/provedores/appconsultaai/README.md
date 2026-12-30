@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-18
+atualizado: 2026-12-29
 owner: Felipe
 tags: [provedor, appconsultaai, contrato, veicular, credito]
 ---
@@ -9,6 +9,10 @@ tags: [provedor, appconsultaai, contrato, veicular, credito]
 
 > Catálogo e preços: [`catalogo.md`](catalogo.md). Ledger de chamadas pagas: [`smokes.md`](smokes.md).
 > Código: `App\Services\Consultas\Providers\AppConsultaAiProvider`; config em `consultas.providers.appconsultaai`.
+
+A chave `serasa` usa a [Sollos](../sollos/README.md#serasa-administrativa-29122026) desde 29/12/2026.
+A integração AppConsultaAi continua atendendo fontes veiculares. O módulo `credito/serasa-premium-v3`
+consta no catálogo histórico do fornecedor.
 
 ## Base e autenticação
 

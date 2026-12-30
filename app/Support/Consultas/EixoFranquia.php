@@ -72,7 +72,7 @@ final class EixoFranquia
      */
     public static function de(string $chave, bool $ordinarias = false, bool $investigativo = false, bool $cartorio = false, bool $diaria = false): ?string
     {
-        if (FontesRetiradas::contem($chave)) {
+        if ($chave === 'serasa' || FontesRetiradas::contem($chave)) {
             return null;
         }
         if ($chave === CndEstadualAdministrativa::CHAVE) {

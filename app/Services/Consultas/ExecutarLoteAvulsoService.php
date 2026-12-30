@@ -63,6 +63,12 @@ class ExecutarLoteAvulsoService
             abort_unless(\App\Support\Consultas\CndEstadualAdministrativa::permitida(), 403);
             abort_if(isset($opcoes['frequencia_dias']), 422, 'A CND estadual própria exige execução administrativa manual.');
         }
+        if (in_array('serasa', $matriz->fontesSelecionadas(), true) || in_array('serasa', $matriz->fontesAplicaveis(), true)) {
+            abort_unless(\App\Support\FonteSensivel::liberada('serasa'), 403);
+            if (isset($opcoes['frequencia_dias']) || ! empty($opcoes['kyc']) || ($opcoes['modo'] ?? null) === 'api') {
+                throw \Illuminate\Validation\ValidationException::withMessages(['fontes' => 'A Serasa exige seleção avulsa na plataforma.']);
+            }
+        }
         // A API também trava: cartório ONR pela API disputa a cota desde 2026-10-15.
         // Busca processual nacional (API, 11/11/2026) também trava: a cotação decide se a busca sai
         // pela cota (R$ 0 + 1 unidade), e entre ela e a reserva outro lote não pode levar a unidade.
@@ -461,6 +467,8 @@ class ExecutarLoteAvulsoService
                     preconsultas: $token !== null ? ['investigativa_cpf' => $token] : null,
                     atorEstadualAdminId: in_array(\App\Support\Consultas\CndEstadualAdministrativa::CHAVE, $matriz->fontesDe($alvo), true)
                         ? \App\Support\Consultas\CndEstadualAdministrativa::ator()?->id : null,
+                    atorSerasaId: in_array('serasa', $matriz->fontesDe($alvo), true)
+                        ? \App\Support\FonteSensivel::ator()?->id : null,
                 );
             })->all();
 

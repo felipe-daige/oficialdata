@@ -245,7 +245,7 @@ final class Ficha
             ResultadoFonte::processual($chave, []) => 'processos',
             preg_match('/^(pesquisa_previa|registradores|sigef|car_|cib|spu|iptu|matricula|onr)/', $chave) === 1 => 'imoveis',
             in_array($chave, ['participacao_societaria', 'vinculos_societarios'], true) => 'empresas',
-            preg_match('/^(credito|renda|score|bcb_valores)/', $chave) === 1 => 'credito',
+            CreditoEstudio::ehFonte($chave) || preg_match('/^(credito|renda|score|bcb_valores)/', $chave) === 1 => 'credito',
             OrigemComprovante::comercial($chave) => 'onde',
             default => null,
         };
@@ -777,7 +777,11 @@ final class Ficha
             $registros = $valores = $datas = [];
             $total = $cartorios = 0;
             $score = $destaque = null;
-            foreach ($fontes[$assunto] ?? [] as $chave => $fonte) {
+            $daFamilia = $fontes[$assunto] ?? [];
+            if ($assunto === 'credito' && (isset($daFamilia['credito_score_pf']) || isset($daFamilia['credito_score_pj']))) {
+                unset($daFamilia['serasa']);
+            }
+            foreach ($daFamilia as $chave => $fonte) {
                 if (! $fonte['consultado']) {
                     continue;
                 }
@@ -838,6 +842,9 @@ final class Ficha
             $a['fato'] = $renda.' por Mês';
             $a['detalhe'] = 'Presumida';
         } elseif ($fontes) {
+            if (isset($fontes['credito_score_pf']) || isset($fontes['credito_score_pj'])) {
+                unset($fontes['serasa']);
+            }
             $principal = reset($fontes);
             $a['fato'] = $principal['fato'];
         } else {
