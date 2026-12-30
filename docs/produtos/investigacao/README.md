@@ -38,7 +38,9 @@ Log 24/12/2026: o Novo Caso deixou a barra de cima do Início e virou um dos ata
 
 ## Pessoas
 
-- [x] 30/12/2026 | **Log.** A busca dispensa a frase de orientação. Cartões sem achados oferecem **Completar Ficha** quando não há consulta em andamento. A contagem de casos fica junto à ação do rodapé. A pasta gira 90° ao abrir a lista de casos.
+- [x] 30/12/2026 | **Log.** O ícone da pasta mantém a mesma orientação com a lista de casos aberta ou fechada.
+
+- [x] 30/12/2026 | **Log.** A busca dispensa a frase de orientação. Cartões sem achados oferecem **Completar Ficha** quando não há consulta em andamento. A contagem de casos fica junto à ação do rodapé.
 
 - [x] 28/12/2026 | **Log.** Investigadas, busca nas duas categorias, Só Ligadas e gaveta por partida. A Ficha abre com a [procedência](../../plataforma/design-system/README.md#pessoas). A lista com cartões e `GET ficha/{id}/ligados` compartilham as regras de `LigadosDaPessoa`.
 
