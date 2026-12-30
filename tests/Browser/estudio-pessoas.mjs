@@ -335,8 +335,8 @@ try {
                 achados: i % 3 ? [] : [{ estado: "at", numero: "1", texto: "Protesto", icone: "olho" }] }));
             const fichaVazia = mais[1];
             await page.route("**/ficha/21", r => r.fulfill({ json: { p: fichaVazia, dados: {} } }));
-            await page.route("**/perfil/21", r => r.fulfill({ json: { rede: { nos: [] } } }));
-            await page.route("**/catalogo/21?familias=1", r => r.fulfill({ json: [] }));
+            await page.route("**/perfil/21", r => r.fulfill({ json: { rede: { nos: [], arestas: [] } } }));
+            await page.route("**/catalogo/21?familias=1", r => r.fulfill({ json: [{ chave: "pgfn_devedores", valor: 0 }] }));
             let previa;
             await page.route("**/consultas/alvos", r => {
                 previa = r.request().postDataJSON();
@@ -410,6 +410,7 @@ try {
             const gaveta = page.locator("dialog.gaveta[open]");
             await gaveta.getByText("Para Pessoa 2", { exact: true }).waitFor();
             assert.equal(await gaveta.locator("h2").innerText(), "Completar Ficha");
+            assert.match(await gaveta.locator('.op[data-familia="dividas"]').innerText(), /PGFN/);
             assert.deepEqual(previa, { previa: true, pessoas: [{ id: fichaVazia.id }] });
             assert.equal(new URL(page.url()).hash, "#pessoas");
             await gaveta.locator('[data-a="close"]').click();
