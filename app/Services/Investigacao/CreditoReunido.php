@@ -42,8 +42,10 @@ final class CreditoReunido
             $bases[] = ['chave' => $base, 'nome' => $nome, 'consultada' => $consultada, 'respondeu' => $respondeu,
                 'data' => self::texto($entrada['data'] ?? null), 'quantidade' => $quantidade, 'score' => $score];
 
-            $nada = $nada && $respondeu && $quantidade === 0 && $status !== 'POSITIVA'
-                && ($negativacoes['protestos'] ?? 0) === 0 && self::quantidade($bloco['cheques_sem_fundo'] ?? null) === 0;
+            if ($consultada) {
+                $nada = $nada && $respondeu && $quantidade === 0 && ! in_array($status, ['POSITIVA', 'POSITIVO'], true)
+                    && ($negativacoes['protestos'] ?? 0) === 0 && self::quantidade($bloco['cheques_sem_fundo'] ?? null) === 0;
+            }
             $parcial = $parcial || $quantidade > count($itens);
             foreach ($itens as $item) {
                 $centavos = self::centavos($item['valor'] ?? null);
@@ -53,7 +55,11 @@ final class CreditoReunido
         }
 
         $protestos = self::protestos($disponiveis);
-        $nada = $nada && ($protestos['quantidade'] ?? 0) === 0 && ! (($protestos['valor'] ?? null) > 0);
+        $consulta_protestos = isset($disponiveis['protestos']) ? [
+            'data' => self::texto($disponiveis['protestos']['data'] ?? null),
+            'respondeu' => ($protestos['fonte'] ?? null) === 'protestos',
+        ] : null;
+        $nada = $nada && ($consulta_protestos['respondeu'] ?? true) && ($protestos['quantidade'] ?? 0) === 0 && ! (($protestos['valor'] ?? null) > 0);
         usort($dividas, fn ($a, $b) => ($b['centavos'] ?? -1) <=> ($a['centavos'] ?? -1));
         $total = array_sum(array_column($dividas, 'centavos')) / 100.0;
         $dividas = array_map(fn ($d) => [
@@ -62,7 +68,7 @@ final class CreditoReunido
         ], $dividas);
         $quantidade = count($dividas);
 
-        return compact('bases', 'dividas', 'total', 'quantidade', 'parcial', 'protestos', 'nada')
+        return compact('bases', 'dividas', 'total', 'quantidade', 'parcial', 'protestos', 'consulta_protestos', 'nada')
             + ['credores' => self::credores($dividas)];
     }
 

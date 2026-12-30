@@ -1927,7 +1927,8 @@ class ConsultaController extends Controller
         ]);
 
         \App\Support\Consultas\CndEstadualAdministrativa::validarEntrada($request, $validated['fontes']);
-        $invalidas = array_diff($validated['fontes'], $catalogo->chavesDisponiveis(userId: Auth::id()));
+        $conferidas = $this->fontesAvulsasEstudio($request, $catalogo, $validated['fontes']);
+        $invalidas = array_diff($validated['fontes'], $catalogo->chavesDisponiveis(userId: Auth::id()), $conferidas);
         if ($invalidas !== []) {
             return response()->json([
                 'success' => false,
@@ -1986,7 +1987,7 @@ class ConsultaController extends Controller
         )->values()->map(fn (array $alvo, int $i) => $alvo + ['tipo' => 'preview', 'id' => $i]);
 
         $matriz = app(\App\Services\Consultas\Aplicabilidade\AplicabilidadeMatriz::class)
-            ->montar($validated['fontes'], $alvosPreview, \App\Services\Consultas\Aplicabilidade\Modo::PREVIEW);
+            ->montar($validated['fontes'], $alvosPreview, \App\Services\Consultas\Aplicabilidade\Modo::PREVIEW, $conferidas);
 
         if ($matriz->vazia() && ! \App\Services\Consultas\CndEstadualMultiUf::solicitada($validated['fontes'], $contextos->all())) {
             return response()->json([
@@ -3322,6 +3323,16 @@ class ConsultaController extends Controller
         ]);
     }
 
+    /** A Quod avulsa só vale no pedido de crédito do Estúdio, para quem pode comprá-la. */
+    private function fontesAvulsasEstudio(Request $request, \App\Services\Advocacia\CatalogoFontesAvulsas $catalogo, array $fontes): array
+    {
+        return in_array('quod_restritivo_acoes', $fontes, true)
+            && $request->boolean('credito_estudio')
+            && $request->input('frequencia', 'uma_vez') === 'uma_vez'
+            && ($catalogo->quodAvulsaEstudio((int) Auth::id())['selecionavel'] ?? false)
+            ? ['quod_restritivo_acoes'] : [];
+    }
+
     /**
      * Executa lote AVULSO por fontes (à la carte, vertical advocacia): sem plano — a seleção
      * explícita de fontes define escopo, etapas (dinâmicas por grupo) e preço (R$ por fonte,
@@ -3652,7 +3663,8 @@ class ConsultaController extends Controller
 
         $fontesSelecionadas = array_values(array_unique($validated['fontes']));
         \App\Support\Consultas\CndEstadualAdministrativa::validarEntrada($request, $fontesSelecionadas);
-        $invalidas = array_diff($fontesSelecionadas, $catalogo->chavesDisponiveis(userId: Auth::id()));
+        $conferidas = $this->fontesAvulsasEstudio($request, $catalogo, $fontesSelecionadas);
+        $invalidas = array_diff($fontesSelecionadas, $catalogo->chavesDisponiveis(userId: Auth::id()), $conferidas);
         if ($invalidas !== []) {
             return response()->json([
                 'success' => false,
@@ -4027,7 +4039,7 @@ class ConsultaController extends Controller
         // valendo integralmente; mudou só o escopo, que passou de lote para par.
         // Ver App\Services\Consultas\Aplicabilidade\Matriz.
         $matriz = app(\App\Services\Consultas\Aplicabilidade\AplicabilidadeMatriz::class)
-            ->montar($fontesSelecionadas, $alvos);
+            ->montar($fontesSelecionadas, $alvos, conferidas: $conferidas);
 
         if ($matriz->vazia() && ! \App\Services\Consultas\CndEstadualMultiUf::solicitada($fontesSelecionadas, $alvos->all())) {
             return response()->json([
@@ -4078,6 +4090,7 @@ class ConsultaController extends Controller
                     'telefone_direto' => $fontesSelecionadas === ['titular_telefone'] && $alvos->count() === 1 && $frequenciaDias === null,
                     'frequencia_dias' => $frequenciaDias,
                     'origem' => \App\Support\TelaOrigemConsulta::daRequisicao($request),
+                    'credito_estudio' => $conferidas !== [],
                 ],
             );
         } catch (\Illuminate\Validation\ValidationException $e) {

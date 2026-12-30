@@ -131,6 +131,7 @@ window.estudioConsultas = function ({
           dados_pf[0].cnd_estadual_ufs = [dados_pf[0].uf];
         return {
           fontes, ...identificadores(), dados_pf,
+          ...(fontes.includes("quod_restritivo_acoes") && { credito_estudio: true }),
           tipos_pessoa: [...new Set(alvos.map(a => a.tipo_pessoa))],
           fluxo: "alvos", frequencia: "uma_vez", quantidade: alvos.length,
           finalidade_sensivel, tab_id: id, ...(!nacional && { pedido_busca: id }),
@@ -192,7 +193,7 @@ window.estudioConsultas = function ({
           const data = history ? { itens: [] } : result;
           if (history) shadow.getElementById("main").hidden = false;
           window.estudioCatalogo({ shadow, formatos, data, initial, firstPage, api: read, resolverPessoas, open, contextoPedido, toast,
-            familiaDoCatalogo: familias.familiaDoCatalogo });
+            familiaDoCatalogo: familias.familiaDoCatalogo, consultarPessoa: familias.consultarPessoa, buscarFamilia: familias.buscar });
           if (!history) main.dataset.catalogoPronto = "1";
         },
         erro(e) {

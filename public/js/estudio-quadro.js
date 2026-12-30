@@ -279,7 +279,7 @@ export function createBoard({
             if (request === refreshId && err.name !== "AbortError") toast("Não foi possível atualizar o quadro. " + err.message, { estado: "falhou" });
         }
     }
-    const resultadoComApoio = o => o.chave === "credito" ? o.resultados.find(h => /^credito_score_(pf|pj)$/.test(h.chave))
+    const resultadoComApoio = o => o.chave === "credito" ? o.resultados.find(h => /^(credito_score_(pf|pj)|serasa)$/.test(h.chave))
         : o.chave === "dividas" ? o.resultados.find(h => h.resumo && h.estado === "Consultado") : undefined;
     function resultLabel(o) {
         const h = o.resultados[0];

@@ -33,6 +33,23 @@ window.familiasEstudio = (() => {
   const definicao = familia => DEFINICOES[familia] || DEFINICOES.outras;
   return { daFonte, definicao, ordem: Object.keys(DEFINICOES), titulo: familia => definicao(familia).titulo, simbolo: familia => definicao(familia).simbolo };
 })();
+const basesCreditoEstudio = (() => {
+  const fontes = { boavista: "credito_score_pf", serasa: "serasa", quod: "quod_restritivo_acoes", protestos: "protestos" };
+  const base = chave => /^credito_score_(pf|pj)$/.test(chave) ? "boavista"
+    : Object.keys(fontes).find(k => fontes[k] === chave);
+  const nomes = { boavista: "Boa Vista", serasa: "Serasa", quod: "Quod", protestos: "Protestos" };
+  let marcas;
+  function logo(chave, etiqueta = false) {
+    if (!marcas) {
+      try { marcas = JSON.parse(document.getElementById("consultasAssets").dataset.marcasCredito); } catch { marcas = {}; }
+    }
+    const marca = marcas[etiqueta && chave === "serasa" ? "serasa-nome" : fontes[chave] || chave];
+    if (!marca?.logo) return "";
+    return '<span class="odLogo"><img src="/' + marca.logo + '" alt="' + marca.nome + '"></span>';
+  }
+  return { fontes, base, nomes, logo, score: chave => /^(credito_score_(pf|pj)|serasa)$/.test(chave) };
+})();
+
 // As famílias só organizam o que a conta pode consultar. A oferta, o preço,
 // os requisitos e a cobertura de cada chave continuam no catálogo.
 window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedido, open, gaveta, icone, icon, esc, fmt, queryPeople, invalidar, novoCaso, objetivos, verResultado, precarregar }) {
@@ -40,6 +57,11 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
   const socios = "participacao_societaria", privada = "investigativa_cpf", imoveis = "pesquisa_previa_bens";
   const empresa = [socios, "Participações Societárias", "Receita Federal"];
   const score = tipo => tipo === "PF" ? "credito_score_pf" : "credito_score_pj";
+  const completo = catalogo => catalogo?.some(f => f.chave === "serasa" && f.estado !== "manutencao");
+  const bases = tipo => [[score(tipo), "Boa Vista", "Score e negativações"],
+    ["serasa", "Serasa", "Dívidas, score e motivo"], ["quod_restritivo_acoes", "Quod", "Dívidas e cobranças"],
+    ["protestos", "Protestos", "Cartórios do Brasil"]];
+  const renda = ["renda_presumida", "Renda Presumida", "Estimativa de renda"];
   const { daFonte, definicao } = window.familiasEstudio;
   const familias = {
     localizar: {
@@ -114,8 +136,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     credito: {
       ...definicao("credito"), rotulo: "Score de Crédito", pergunta: "O que consultar?",
       iniciais: ["credito_score_pf", "credito_score_pj"],
-      opcoes: ({ tipo }) => [[score(tipo), "Score de Crédito", tipo === "PF" ? "Pessoa física" : "Pessoa jurídica"],
-        ["renda_presumida", "Renda Presumida", "Estimativa de renda"]],
+      opcoes: ({ tipo }) => [[score(tipo), "Score de Crédito", tipo === "PF" ? "Pessoa física" : "Pessoa jurídica"], renda],
     },
   };
   // A mesma ordem e os mesmos nomes alimentam os atalhos de finalidade do Escolher.
@@ -164,8 +185,8 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     return item.promessa.then(valor => structuredClone(valor));
   }
 
-  function buscar(chave, termo = "", destaque = null) {
-    const objetivo = familias[chave];
+  function buscar(chave, termo = "", destaque = null, { creditoCompleto = false } = {}) {
+    const objetivo = creditoCompleto ? { ...familias.credito, titulo: "Crédito Completo", simbolo: "score", rotulo: "" } : familias[chave];
     const bloco = fragmento(`<div class="passo paraQuem">
       ${objetivo ? '<h3>Para quem é a consulta?</h3><p class="apoio">Escolha uma ficha ou digite um documento novo.</p>' : ""}
       <label class="buscarFicha">${icon("busca")}<input type="search" maxlength="100" autocomplete="off"
@@ -212,7 +233,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
             botao.className = "linhaFicha";
             botao.innerHTML = pessoa(p) + icon("arrow");
             botao.onclick = () => {
-              if (objetivo) escolher({ chave, p, q, destaque });
+              if (objetivo) escolher({ chave, p, q, destaque, creditoCompleto });
               else location.hash = "#perfil/" + Number(p.id);
             };
             lista.append(botao);
@@ -418,7 +439,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
   // A prévia só lê a ficha. O Escolher resolve de novo a oferta e o alvo antes de enviar.
   async function prepararSugestao({ p, dados }, { familia, fonte, uf, tribunais, motivo }) {
     const tipo = p.documento.length === 11 ? "PF" : "PJ";
-    const def = familias[familia];
+    let def = familias[familia];
     const [catalogo, perfil, resolucao] = await Promise.all([
       api("/catalogo/" + p.id + "?familias=1"),
       !uf && ["bens", "dividas"].includes(familia) && api("/perfil/" + p.id, { somente_locais: true }),
@@ -428,9 +449,12 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     const ufs = estados(perfil?.rede);
     uf ||= ufs[0] || alvo.uf;
     const historico = dados?.historico;
-    const info = { def, tipo, catalogo, historico, uf, ufs, p, alvo, fixa: true };
+    const creditoCompleto = familia === "credito" && completo(catalogo);
+    if (creditoCompleto) def = { ...def, opcoes: () => [...bases(tipo), renda] };
+    const info = { def, tipo, catalogo, historico, uf, ufs, p, alvo, fixa: true, creditoCompleto };
     const salvas = anteriores(historico, null, true);
     const disponiveis = itensDaFamilia(info).filter(f => f.disponivel);
+    if (creditoCompleto && fonte && salvas.has(fonte)) return;
     const itens = disponiveis.filter(f => fonte ? f.chave === fonte : !salvas.has(f.chave) &&
       (tribunais ? f.graus && f.ufs?.includes(uf) : def.iniciais.includes(f.chave)));
     if (!itens.length) return;
@@ -476,7 +500,8 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     const simbolo = completar ? "brilho" : entrada.nova || pacote ? "" : entrada.simbolo || inicial?.simbolo || (lista ? "" : "busca");
     const voltar = entrada.voltar || (fixa ? () => mostrarObjetivos(p, null, entrada.motivoCaso) : () => buscar(chave, q, destaque));
     const espera = gaveta.esperar({ nome: "Ficha e Consultas", etapa: 0, voltar: entrada.voltar,
-      titulo: completar ? "Completar Ficha" : inicial?.titulo || entrada.titulo || (entrada.nova || pacote || !lista ? "Nova Consulta" : undefined),
+      leitura: entrada.creditoCompleto ? "escolhaCredito" : undefined,
+      titulo: entrada.creditoCompleto ? "Crédito Completo" : completar ? "Completar Ficha" : inicial?.titulo || entrada.titulo || (entrada.nova || pacote || !lista ? "Nova Consulta" : undefined),
       // "Para" e o nome vêm com a ficha. Até lá, o lugar deles espera em barra.
       apoio: entrada.motivoCaso || entrada.nova || pacote ? null : inicial?.rotulo, origem: entrada.origem,
       selo: simbolo ? icone(simbolo) : entrada.artes && fragmento(entrada.artes.cpf) });
@@ -522,13 +547,17 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       if (completar) return montarCompletar({ ...comuns, enderecos: enderecos(perfil?.rede) }, espera);
       const fonte = pedidas?.size === 1 && catalogo.find(f => pedidas.has(f.chave));
       chave ||= familiaDaFonte(fonte, tipo) || "avulsa";
-      const def = familias[chave] || {
+      const creditoCompleto = chave === "credito" && completo(catalogo);
+      const def = creditoCompleto ? {
+        ...familias.credito, titulo: "Crédito Completo", simbolo: "score",
+        iniciais: bases(tipo).map(([k]) => k), opcoes: () => [...bases(tipo), renda],
+      } : familias[chave] || {
         titulo: entrada.titulo || texto(tituloEstudio(fonte?.nome)) || "Consulta Avulsa",
         rotulo: pedidas.size === 1 ? texto(fonte?.esfera) : "", simbolo: entrada.simbolo || "doc",
         pergunta: "O que consultar?", iniciais: [], opcoes: () => [],
       };
       const info = {
-        ...comuns, chave, def, voltar, motivo, descoberta, manual: chave === "processos" && !!pedidas?.size,
+        ...comuns, chave, def, creditoCompleto, voltar, motivo, descoberta, manual: chave === "processos" && !!pedidas?.size,
         destaque: typeof destaque === "function" ? destaque(tipo) : destaque,
       };
       // Só a busca por detentor vale para toda a ficha. O histórico por fonte
@@ -605,7 +634,18 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
   function opcoes(info) {
     const { def, destaque, historico, pedidas } = info;
     const itens = itensDaFamilia(info);
-    const salvas = anteriores(historico, itens, info.fixa);
+    const salvas = anteriores(historico, itens, info.fixa || info.creditoCompleto);
+    if (info.creditoCompleto) {
+      for (const f of itens) {
+        f.salva = salvas.get(f.chave);
+        f.marcada = f.disponivel && !f.salva && (pedidas?.size ? pedidas.has(f.chave) && !info.desmarcadas?.includes(f.chave)
+          : def.iniciais.includes(f.chave) && (!destaque || f.chave === destaque));
+      }
+      const protestos = itens.find(f => f.chave === "protestos");
+      if (!pedidas?.size && protestos && !itens.some(f => f !== protestos && f.marcada)) protestos.marcada = false;
+      itens.sort((a, b) => Number(!!a.salva) - Number(!!b.salva));
+      return { itens, jaTem: "", salvas };
+    }
     let jaTem = "";
     itens.forEach((f, i) => {
       const h = salvas.get(f.chave);
@@ -634,6 +674,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     }
     return Object.assign(contexto, {
       fixa: info.fixa,
+      creditoCompleto: info.creditoCompleto,
       // A escolha de região pode substituir o valor da ficha apenas neste pedido.
       regiaoDaFicha: { uf: alvo.uf || ufs[0], municipio: alvo.dados_pf?.municipio || alvo.municipio },
       extra: `${pedirNome ? `<label>${tipo === "PF" ? "Nome Completo" : "Razão Social"}
@@ -647,7 +688,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
         p.id = acompanhamento.pessoaId;
         p.nome ||= corpo.dados_pf[0].nome;
         if (info.fixa) acompanhamento.fixa = true;
-        acompanhamento.apoio = "Para " + (nome(p) || documento(p));
+        acompanhamento.apoio = (info.creditoCompleto ? "" : "Para ") + (nome(p) || documento(p));
       },
     });
   }
@@ -929,10 +970,10 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     Object.assign(contexto, {
       titulo: info.titulo === "Protestos" ? info.titulo : def.titulo, simbolo: def.simbolo, familia, motivoCaso, motivoInicial: info.motivo,
       confirmarSugestao: contextoConfirmado,
-      apoio: motivoCaso ? "Para " + (nome(p) || documento(p)) : def.rotulo,
-      voltar: info.fixa ? info.voltar : null,
+      apoio: info.creditoCompleto ? nome(p) || documento(p) : motivoCaso ? "Para " + (nome(p) || documento(p)) : def.rotulo,
+      voltar: info.fixa || info.creditoCompleto ? info.voltar : null,
       pergunta: info.parcela ? "Qual parcela consultar?" : def.pergunta, extra, oferta, nota: "Você só paga pelas consultas que marcar.",
-      alvosHtml: identificacao + jaTem,
+      alvosHtml: (info.creditoCompleto && !motivoCaso ? "" : identificacao) + jaTem,
       configurar(form, botoes, motivo, atualizar) {
         const obter = id => form.querySelector("#" + id);
         if (chave === "rural") {
@@ -942,7 +983,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
             codigo.readOnly = true;
           } else if (!info.parcela && !info.campos) configurarRural(form, botoes, atualizar);
         }
-        if (!info.fixa) obter("trocarPessoa").onclick = info.voltar;
+        if (!info.fixa && obter("trocarPessoa")) obter("trocarPessoa").onclick = info.voltar;
         for (const botao of form.querySelectorAll("[data-resultado]")) {
           const fonte = botao.dataset.resultado;
           botao.onclick = () => consultarPessoa({ pessoaId: p.id, casoId: p.casoId, fonte, resultado: salvas.get(fonte).url });
