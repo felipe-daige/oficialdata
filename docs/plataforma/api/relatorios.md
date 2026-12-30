@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-25
+atualizado: 2026-12-29
 owner: Felipe
 tags: [plataforma, api, relatorios, ficha-do-imovel]
 ---
@@ -625,7 +625,7 @@ Em `modo=compra`, `modo=anunciar` e `modo=escritura` (14/12/2026; o vigia tem bl
 - `resultado.pessoas[]`: `documento`, `nome`, `tipo_pessoa`, `papel` (`vendedor`, `co_dono`, `conjuge`,
   `dono_anterior`), `origem` (`informado` ou `matricula`), `vinculo` (ex.: `50% do imóvel`,
   `cônjuge de MARIA DA SILVA`), `consultada`, `motivo` (quem ficou de fora: `sem_documento`,
-  `acima_do_limite`, `separacao_de_bens`), `fontes[]{chave,rotulo,grupo,tema,situacao,status_texto}`,
+  `acima_do_limite`, `separacao_de_bens`), `fontes[]{chave,rotulo,grupo,tema,situacao,status_texto,detalhe}`,
   `processos[]{tribunal,numero,classe,distribuicao}` e `protestos[]{cartorio,cidade,uf,data,valor}` (até 30 títulos).
   `tema` é o da ficha da pessoa: `processos`, `protestos`, `dividas`, `certidoes`, `sancoes` ou `null` (identificação,
   crédito e o resto); vem também em relatório gravado antes de 15/12/2026, que não traz `protestos[]`. Co-dono e cônjuge em comunhão entram no preço, até 3
@@ -711,11 +711,18 @@ Para o parceiro mostrar a tela dele sem abrir o PDF. Tudo opcional: relatório m
 - `resultado.conta` (inquilino): `aluguel`, e de cada pessoa `renda`, `renda_texto`, `cobre` (vezes o aluguel), `score`, `score_faixa`, `despejos`; do fiador
   também `outorga`, `conjuge_nome` e `outros_donos[]`.
 - `resultado.bens[]` e `resultado.fontes[]` (bens), `resultado.bens[]` e `resultado.ufs` (pesquisa prévia, um estado ou o Brasil), `resultado.tribunais[]`
-  (consulta de pessoa) e `resultado.situacao` (certidão de IPTU). `vinculo` vem nulo quando a fonte não disse.
+  (consulta de pessoa) e `resultado.situacao` com `resultado.detalhe` (certidão de IPTU). `vinculo` vem nulo quando a fonte não disse.
 - `pessoas[].processos[]` ganhou `valor` e `uf`.
+- `fontes[].detalhe` (29/12/2026, `LeitorResultados::detalhe`): o que a fonte disse além do veredito, ou `null`. Só vêm as chaves que a
+  origem informou: `codigo` (o que se digita para conferir), `numero`, `emissao` e `validade` (`AAAA-MM-DD`), `valor` (número, PGFN e
+  Cadin), `total` de registros, `incompleto: true` (uma das bases não respondeu, pode haver mais) e até 20 `itens[]` com `nome`, `tipo`,
+  `orgao`, `uf`, `numero`, `matricula`, `situacao`, `data`, `fim`, `valor` ou `area_ha`. `valor`, `total` e `itens[]` só com `situacao: positiva`.
+  Nome ou documento de terceiro não sai aqui (detentor da parcela do SIGEF, nome escrito na lista de sanção): fica no PDF.
+  Relatório gravado antes traz `detalhe: null`.
 
 ## Log
 
+- 2026-12-29: `fontes[].detalhe` e `resultado.detalhe` do IPTU: código, validade, valor da dívida, sanções, embargos e parcelas. No mesmo conserto, `ambiental` passa a ter veredito: saía sempre `indeterminada`, com embargo ou sem, porque a fonte não mandava a contagem.
 - [x] 25/12/2026 — Rural por pessoa nas consultas avulsas: `ambiental`, `trabalho-escravo` e `terras-sigef`, nacionais e só caminho nosso. No "Posso comprar esta terra?", a certidão do ITR passa a sair pelo produto `nirf_imovel` (o `CaminhoDiretoResolver` escolhe o robô próprio quando liberado), e não mais pela chave do robô, fechado.
 - 25/12/2026 | Arrendamento e garantia rural ganham orçamento, pedido, perguntas próprias e PDF. As portas de ambos começam fechadas.
 - 25/12/2026 | Relatório rural Posso comprar esta terra? com acesso por conta, mapa, papéis, perguntas e PDF.

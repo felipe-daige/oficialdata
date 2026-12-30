@@ -108,7 +108,8 @@ final class AmbientalDocumentoFonte extends FonteDadosInfoSimples implements Fon
             'parcial' => $parcial,
             'busca' => $data['busca'] ?? null,
             'mensagem' => $mensagem, 'bases' => $bases, 'indisponiveis' => $faltantes,
-            'resumo' => $resumo, 'registros' => $registros,
+            // Sem a contagem, o leitor dos relatórios e da API não tem veredito e devolve "indeterminada".
+            'resumo' => $resumo, 'total_registros' => count($registros), 'registros' => $registros,
         ];
     }
 

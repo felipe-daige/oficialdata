@@ -142,7 +142,7 @@ class AndamentoApi
                 }
             }
             if (is_array($dados['cnd_imovel_municipal'] ?? null)) {
-                $iptu = $this->leitor->situacao($dados, 'cnd_imovel_municipal');
+                $iptu = ['situacao' => $this->leitor->situacao($dados, 'cnd_imovel_municipal'), 'detalhe' => $this->leitor->detalhe($dados, 'cnd_imovel_municipal')];
             }
             if (! is_array($bloco = $dados['pesquisa_previa_bens'] ?? null)) {
                 continue;
@@ -167,7 +167,7 @@ class AndamentoApi
             return $ccir;
         }
 
-        return $ufs !== [] ? ['bens' => array_slice($bens, 0, 200), 'ufs' => $ufs] : ($iptu !== null ? ['situacao' => $iptu] : null);
+        return $ufs !== [] ? ['bens' => array_slice($bens, 0, 200), 'ufs' => $ufs] : $iptu;
     }
 
     /**
