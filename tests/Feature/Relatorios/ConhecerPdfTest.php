@@ -103,6 +103,27 @@ it('empresa limpa tem três páginas de leitura e depois os registros da busca',
     }
 });
 
+it('o crédito completo entra depois da capa e o índice acompanha', function (int $credores, int $folhas) {
+    $dividas = array_map(fn (int $i) => ['informante' => "CREDOR {$i} DISTRIBUIDORA DE MATERIAIS LTDA", 'valor' => 1000 + $i, 'data_debito' => '15/10/2024'], range(1, $credores));
+    $protestos = array_map(fn (int $i) => ['cidade' => 'São Paulo', 'uf' => 'SP', 'data_protesto' => '10/10/2024', 'valor' => 'R$ 100,00'], range(1, 9));
+    $pdf = app(PdfConhecer::class)->gerar(crePedido('PJ', [
+        'credito_score_pj' => ['status' => 'Positiva', 'score' => 138, 'registros' => $dividas],
+        'serasa' => ['status' => 'Positiva', 'score' => 2, 'registros' => array_slice($dividas, 0, 1)],
+        'quod_restritivo_acoes' => ['status' => 'Negativa', 'negativacoes' => ['quantidade' => 0, 'itens' => []]],
+        'protestos' => ['status' => 'Positiva', 'total_registros' => 9, 'valor_total' => 'R$ 900,00', 'registros' => $protestos],
+    ], ['opcoes' => ['modelo' => 'conhecer', 'relacao' => 'cliente', 'credito_completo' => true],
+        'preco' => ['credito_por_alvo' => [['credito_score_pj' => 9.9, 'serasa' => 9.9, 'quod_restritivo_acoes' => 2.99, 'protestos' => 4.9]]],
+        'principal' => ['SP' => [...CRE_FONTES['PJ'], 'credito_score_pj', 'serasa', 'quod_restritivo_acoes', 'protestos']]]));
+    cpdfRegua($pdf);
+    $paginas = cpdfPaginas($pdf);
+
+    expect($paginas[1])->toContain('Paga em Dia?')->toContain("com {$credores} credores")->toContain('9 protestos em cartório.')->toContain('Score de Cada Base')
+        ->and($paginas[0])->toMatch('/Deve Para Alguém\?.{0,40}Pág\. 2\b/u')
+        ->toMatch('/A Empresa Existe\?.{0,40}Pág\. '.(2 + $folhas).'\b/u')->toMatch('/Está Sendo Processada\?.{0,60}Pág\. '.(3 + $folhas).'\b/u')
+        ->and($paginas[1 + $folhas])->toContain('Quem Manda na Empresa')
+        ->and(implode(' ', $paginas))->toContain("CREDOR {$credores} DISTRIBUIDORA");
+})->with([[2, 1], [30, 3]]);
+
 it('com processo entra a página do detalhe', function () {
     $paginas = cpdfPaginas(app(PdfConhecer::class)->gerar(cpdfComProcessos(1)));
 

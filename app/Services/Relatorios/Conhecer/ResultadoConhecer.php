@@ -607,6 +607,10 @@ class ResultadoConhecer
             return $piso.number_format($total, 0, ',', '.').($total === 1 ? ' processo' : ' processos')." em {$onde}".($total > $lidos ? ', '.self::plural($lidos, 'lido', 'lidos') : '');
         }
 
+        if ($chave === 'protestos' && $n > 1) {
+            return "{$n} protestos em cartório";
+        }
+
         return $dele[0]['tarefa'] === 'divida' && $n > 1 ? self::plural($n, 'dívida', 'dívidas')." em {$onde}" : $motivo['texto'];
     }
 

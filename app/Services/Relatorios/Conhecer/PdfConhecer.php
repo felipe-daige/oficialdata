@@ -217,8 +217,9 @@ class PdfConhecer
         $folhas = [['tipo' => 'capa']];
         if (isset($r['credito']['reunido'])) {
             $reunido = $r['credito']['reunido'];
-            foreach (array_chunk($reunido['credores'] ?: [], 12) ?: [[]] as $credores) {
-                $folhas[] = ['tipo' => 'credito-reunido', 'reunido' => array_replace($reunido, ['credores' => $credores]), 'totalCredores' => count($reunido['credores'])];
+            // A primeira folha divide o espaço com protestos e scores; as outras são só da lista.
+            foreach ([array_slice($reunido['credores'], 0, 6), ...array_chunk(array_slice($reunido['credores'], 6), 14)] as $i => $credores) {
+                $folhas[] = ['tipo' => 'credito-reunido', 'reunido' => array_replace($reunido, ['credores' => $credores]), 'totalCredores' => count($reunido['credores']), 'continua' => $i > 0];
             }
         }
 
@@ -332,7 +333,8 @@ class PdfConhecer
                 fn (array $n) => ['documento' => $n['alvo'] ? $r['alvo']['documento'] : $n['mascara']] + $n, $r['nomes'])];
         }
 
-        $folhas[0]['capa'] = $this->capa($pedido, $r, $this->ondeEsta($r, $folhas, $processos, $confirmar));
+        $doCredito = count(array_filter($folhas, fn (array $f) => $f['tipo'] === 'credito-reunido'));
+        $folhas[0]['capa'] = $this->capa($pedido, $r, $this->ondeEsta($r, $folhas, $processos, $confirmar), $doCredito);
 
         return $folhas;
     }
@@ -448,7 +450,8 @@ class PdfConhecer
         return DesenhoConhecer::cabe($t['texto'].$lugar.'.'.($t['acao'] !== null ? ' '.$t['acao'] : ''), 610, $px, linhas: 2);
     }
 
-    private function capa(RelatorioPedido $pedido, array $r, array $onde): array
+    /** `$doCredito`: folhas do Crédito Completo, que entram logo depois da capa e empurram as outras. */
+    private function capa(RelatorioPedido $pedido, array $r, array $onde, int $doCredito): array
     {
         $nome = $this->nome($r['alvo']['nome']);
         // O nome sai sempre inteiro: o comprido só fica menor.
@@ -471,11 +474,15 @@ class PdfConhecer
         $y = $topo + $faixa + 6;
         $escala = min(1, ($rodape - 12 - $lista - $y) / $figura['altura']);
         $altura = (int) floor($figura['altura'] * $escala);
-        $perguntas = array_map(function (array $p, int $i) use ($figura, $escala) {
+        $perguntas = array_map(function (array $p, int $i) use ($figura, $escala, $doCredito) {
             $px = $escala > .85 && DesenhoConhecer::linhas($p['resposta'], 330, 18, 'Bold') === 1 ? 18 : 16;
 
             return ['px' => $px, 'resposta' => DesenhoConhecer::cabe($p['resposta'], 330, $px, 'Bold'), 'meio' => ($figura['centro'] + $figura['passo'] * $i) * $escala,
-                'pagina' => in_array($p['chave'], ['identidade', 'vinculos', 'integridade'], true) ? 2 : 3] + $p;
+                'pagina' => match (true) {
+                    $doCredito > 0 && $p['chave'] === 'dividas' => 2,
+                    in_array($p['chave'], ['identidade', 'vinculos', 'integridade'], true) => 2 + $doCredito,
+                    default => 3 + $doCredito,
+                }] + $p;
         }, $r['partes'], array_keys($r['partes']));
 
         $yLista = $y + $altura + 4;
