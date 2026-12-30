@@ -160,6 +160,10 @@ body > #menu:hover, #studioHeader #theme:hover { background: var(--icone-fundo);
 }
 #rail :is(a, button):hover { color: white; background: #213f66; }
 #rail a.selected { background: #2459a5; color: white; }
+#rail [data-alertas-link] { position: relative; min-height: 44px; }
+#rail [data-alertas-link][hidden], #rail [data-alertas-link] b[hidden] { display: none; }
+#rail [data-alertas-link] b { margin-inline-start: auto; font-size: 14px; }
+body:not(.expanded) #rail [data-alertas-link] b { position: absolute; inset: 0 0 auto auto; }
 #rail :focus-visible { outline: 2px solid #90caff; outline-offset: -2px; }
 #rail #brand {
     color: #fff;

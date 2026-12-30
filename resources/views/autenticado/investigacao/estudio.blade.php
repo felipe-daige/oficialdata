@@ -64,6 +64,8 @@
 <script defer src="/js/estudio-tarefa.js?v={{ filemtime(public_path('js/estudio-tarefa.js')) }}"></script>
 <script defer src="/js/estudio-conta.js?v={{ filemtime(public_path('js/estudio-conta.js')) }}"></script>
 <script defer src="/js/estudio-saldo.js?v={{ filemtime(public_path('js/estudio-saldo.js')) }}"></script>
+<link rel="stylesheet" href="/css/estudio-alertas.css?v={{ filemtime(public_path('css/estudio-alertas.css')) }}">
+<script defer src="/js/estudio-alertas.js?v={{ filemtime(public_path('js/estudio-alertas.js')) }}"></script>
 <script defer src="/js/suporte-atendimentos.js?v={{ filemtime(public_path('js/suporte-atendimentos.js')) }}"></script>
 <script id="investigacaoAssets" src="/js/estudio.js?v={{ filemtime(public_path('js/estudio.js')) }}" defer
     data-quadro="/js/estudio-quadro.js?v={{ filemtime(public_path('js/estudio-quadro.js')) }}"

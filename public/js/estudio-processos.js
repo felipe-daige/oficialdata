@@ -1671,6 +1671,7 @@ const sectionPaths = {
 function routeHash(r) {
     const base = "#" + sectionPaths[r.key];
     if (r.key === "case") return base + "/" + r.id;
+    if (r.key === "sources" && r.type === "people") return base + "?aba=partes";
     if (r.key !== "calculos") return base;
     const caminho = r.id ? "/" + r.id : r.fluxo ? "/novo/" + r.fluxo : "";
     const params = new URLSearchParams(cleanFilters({ processo: r.processo, etapa: r.etapa, chave: r.chave }));
@@ -1689,6 +1690,7 @@ function initialSection() {
             processo: Number(params.get("processo")) || null, etapa: params.get("etapa"), chave: params.get("chave") };
     }
     if (key === "search") return { key, type: "Parte", q: "" };
+    if (key === "sources" && new URLSearchParams(query).get("aba") === "partes") return { key, id: 0, type: "people" };
     return { key, id: id ?? (key === "inbox" ? null : 0) };
 }
 const portfolioLink = $('#routes a[href="#processos"]');
