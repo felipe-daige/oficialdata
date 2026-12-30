@@ -1,9 +1,11 @@
-@extends('autenticado.investigacao._painel-estudio', ['titulo' => 'Relatórios', 'descricao' => $conhecer ? null : 'Relatórios prontos de uma pessoa, empresa ou imóvel. O valor aparece antes de confirmar.'])
+@extends('autenticado.investigacao._painel-estudio', ['titulo' => 'Relatórios', 'comFichas' => (bool) $conhecer, 'descricao' => $conhecer ? null : 'Relatórios prontos de uma pessoa, empresa ou imóvel. O valor aparece antes de confirmar.'])
 
 @push('painel-head')
     <script type="module" src="/js/estudio-checagem.js?v={{ filemtime(public_path('js/estudio-checagem.js')) }}"></script>
     @if($conhecer)
         <link rel="stylesheet" href="/css/estudio-conhecer.css?v={{ filemtime(public_path('css/estudio-conhecer.css')) }}">
+        <script src="/js/ficha-mascaras.js?v={{ filemtime(public_path('js/ficha-mascaras.js')) }}" defer></script>
+        <script src="/js/estudio-fichas.js?v={{ filemtime(public_path('js/estudio-fichas.js')) }}" defer></script>
         <script type="module" src="/js/estudio-conhecer.js?v={{ filemtime(public_path('js/estudio-conhecer.js')) }}"></script>
     @endif
 @endpush

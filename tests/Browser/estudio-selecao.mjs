@@ -16,7 +16,7 @@ async function pedidoLevaFamilia() {
     page.on("pageerror", e => erros.push(e.message));
     await page.setContent('<base href="http://localhost/">' + template + '<div id="workspace"></div>' + assetsConsultas());
     for (const js of ["ficha-mascaras", "estudio-titulos", "estudio-identidade", "estudio-navegacao", "estudio-paginacao", "consulta-cota", "estudio-consumo",
-        "estudio-rodape-preco", "estudio-pedido", "estudio-gaveta", "estudio-esqueleto", "estudio-familias", "estudio-catalogo"])
+        "estudio-rodape-preco", "estudio-pedido", "estudio-gaveta", "estudio-esqueleto", "estudio-familias", "estudio-fichas", "estudio-catalogo"])
         await page.addScriptTag({ path: "public/js/" + js + ".js" });
     const casos = [
         [["cndt"], "PF", "certidoes"], [["protestos"], "PF", "dividas"], [["participacao_societaria"], "PJ", "vinculos"],
@@ -57,7 +57,7 @@ async function incompativelNaoMarca() {
     page.on("pageerror", e => erros.push(e.message));
     await page.setContent('<base href="http://localhost/">' + template + '<div id="workspace"></div>' + assetsConsultas());
     for (const js of ["ficha-mascaras", "estudio-titulos", "estudio-identidade", "estudio-navegacao", "estudio-paginacao", "consulta-cota", "estudio-consumo",
-        "estudio-rodape-preco", "estudio-pedido", "estudio-gaveta", "estudio-esqueleto", "estudio-familias", "estudio-catalogo"])
+        "estudio-rodape-preco", "estudio-pedido", "estudio-gaveta", "estudio-esqueleto", "estudio-familias", "estudio-fichas", "estudio-catalogo"])
         await page.addScriptTag({ path: "public/js/" + js + ".js" });
     await page.evaluate(() => {
         const shadow = document.querySelector("#workspace").attachShadow({ mode: "open" });
@@ -141,6 +141,7 @@ try {
         await page.addScriptTag({ path: "public/js/estudio-gaveta.js" });
         await page.addScriptTag({ path: "public/js/estudio-esqueleto.js" });
         await page.addScriptTag({ path: "public/js/estudio-familias.js" });
+        await page.addScriptTag({ path: "public/js/estudio-fichas.js" });
         await page.addScriptTag({ path: "public/js/estudio-catalogo.js" });
         await page.evaluate(() => {
             const shadow = document.querySelector("#workspace").attachShadow({ mode: "open" });

@@ -757,6 +757,125 @@ class RelatoriosController extends Controller
         ]));
     }
 
+    /** O Conhecer para várias fichas, antes de pagar: quem é cada uma, quem fica fora da conta e o total. */
+    public function orcamentoVarios(Request $request, FichaCadastralPublica $fichas): JsonResponse
+    {
+        [$validated, $conhecer] = $this->validarVarios($request, ['documentos' => 'required|array|min:1|max:'.config('relatorios.conhecer.max_alvos'), 'documentos.*' => 'required|string|max:20']);
+        $alvos = $this->alvosVarios(array_map(fn ($d) => ['documento' => $d], $validated['documentos']), $fichas);
+        $abertos = RelatorioPedidoService::conhecerAbertos($this->owner(), array_column($alvos, 'documento'));
+
+        $itens = array_map(fn (array $a) => [
+            'documento' => $a['documento'], 'tipo' => $a['tipo_pessoa'], 'nome' => $a['nome'], 'erro' => $a['erro'],
+            'aberto' => $abertos->has($a['documento']) ? ['resultado_url' => $this->resultadoConhecer($abertos[$a['documento']])] : null,
+        ], $alvos);
+        $pagos = array_count_values(array_column(array_filter($itens, fn (array $i) => $i['erro'] === null && $i['aberto'] === null), 'tipo'));
+        $precos = $fontes = [];
+        $motivo = null;
+        try {
+            foreach (array_keys($pagos) as $tipo) {
+                $oferta = $this->ofertaConhecer($tipo, $conhecer['credito']);
+                $motivo ??= $oferta['credito']['motivo'];
+                $fontes[$tipo] = $oferta['fontes'];
+                if ($conhecer['credito']) {
+                    $this->pedidos->validarDepositoConhecer($this->owner(), $tipo);
+                }
+                $precos[$tipo] = $this->pedidos->precificar($this->owner(), $tipo, [], conhecer: $conhecer)['total'];
+            }
+        } catch (\RuntimeException $e) {
+            return response()->json(['success' => false,
+                'error' => $this->mensagemDoConhecer($e) ? $e->getMessage() : 'Não foi possível calcular o preço agora. Tente de novo.'], 422);
+        }
+
+        return response()->json([
+            'success' => true,
+            'itens' => $itens,
+            'precos' => (object) $precos,
+            'fontes' => (object) $fontes,
+            'quantidade' => array_sum($pagos),
+            'total' => round(array_sum(array_map(fn (string $tipo) => $precos[$tipo] * $pagos[$tipo], array_keys($pagos))), 2),
+            'credito' => ['disponivel' => $motivo === null, 'motivo' => $motivo],
+        ])->header('Cache-Control', 'no-store, private');
+    }
+
+    /** Pede o Conhecer para várias fichas: cobra a soma de uma vez, ou não cobra nada. */
+    public function storeVarios(Request $request, FichaCadastralPublica $fichas): JsonResponse
+    {
+        [$validated, $conhecer] = $this->validarVarios($request, [
+            'alvos' => 'required|array|min:1|max:'.config('relatorios.conhecer.max_alvos'),
+            'alvos.*.documento' => 'required|string|max:20',
+            'alvos.*.nome' => 'nullable|string|max:200',
+            'finalidade' => 'required|string|min:'.(int) config('advocacia.sensivel.finalidade_min', 10).'|max:2000',
+            'grupo' => 'required|uuid',
+            'total_confirmado' => 'required|numeric|min:0',
+        ]);
+        $alvos = $this->alvosVarios($validated['alvos'], $fichas);
+        foreach ($alvos as $alvo) {
+            if ($alvo['erro'] !== null) {
+                return response()->json(['success' => false, 'error' => Documento::formatar($alvo['documento']).': '.$alvo['erro']], 422);
+            }
+        }
+
+        try {
+            $feito = $this->pedidos->abrirVarios($this->owner(), $this->ator(), $alvos,
+                ['finalidade' => $validated['finalidade'], 'conhecer' => $conhecer], $validated['grupo'], (float) $validated['total_confirmado']);
+        } catch (PrecoMudou $e) {
+            return response()->json(['success' => false, 'error' => $e->getMessage(), 'preco' => ['total' => $e->total]], 422);
+        } catch (\RuntimeException $e) {
+            $semSaldo = $e->getMessage() === 'saldo_insuficiente';
+
+            return response()->json(['success' => false, 'recarregar_url' => $semSaldo ? '/app/saldo' : null, 'error' => match (true) {
+                $semSaldo => 'Saldo insuficiente para estes relatórios. Recarregue o saldo e tente de novo.',
+                $this->mensagemDoConhecer($e) => $e->getMessage(),
+                default => 'Não foi possível cobrar os relatórios agora. Nada foi debitado; tente de novo.',
+            }], 422);
+        }
+        $linha = fn (RelatorioPedido $p) => ['id' => $p->id, 'documento' => $p->documento, 'resultado_url' => $this->resultadoConhecer($p)];
+
+        return response()->json([
+            'success' => true,
+            'pedidos' => array_map($linha, $feito['pedidos']),
+            'ja_abertos' => array_map($linha, $feito['ja_abertos']),
+            'total' => round(array_sum(array_map(fn (RelatorioPedido $p) => (float) $p->preco_cobrado, $feito['pedidos'])), 2),
+        ]);
+    }
+
+    /** @return array{0: array<string, mixed>, 1: array{relacao: string, credito: bool}} */
+    private function validarVarios(Request $request, array $regras): array
+    {
+        abort_unless(RelatorioPedidoService::liberadoPara($this->ator()), 403);
+        $request->merge(['tipo' => 'conhecer']);
+        $max = config('relatorios.conhecer.max_alvos');
+        $validated = $request->validate(['tipo' => 'required', ...$this->regrasConhecer(), ...$regras],
+            ['documentos.max' => "Escolha até {$max} fichas por pedido.", 'alvos.max' => "Escolha até {$max} fichas por pedido."]);
+
+        return [$validated, $this->modelo($validated)[1]];
+    }
+
+    /**
+     * Um alvo por documento, com o que a Receita diz de cada CNPJ. Sem resposta dela, segue sem erro.
+     *
+     * @return list<array{documento: string, tipo_pessoa: string, nome: ?string, uf_base: ?string, municipio_base: ?string, erro: ?string}>
+     */
+    private function alvosVarios(array $entrada, FichaCadastralPublica $fichas): array
+    {
+        $alvos = [];
+        foreach ($entrada as $item) {
+            [$documento, $tipo, $erro] = $this->classificar($item['documento']);
+            $alvos[$documento] ??= ['documento' => $documento, 'tipo_pessoa' => $tipo, 'nome' => $item['nome'] ?? null, 'uf_base' => null, 'municipio_base' => null, 'erro' => $erro];
+        }
+        $cnpjs = array_column(array_filter($alvos, fn (array $a) => $a['tipo_pessoa'] === 'PJ' && $a['erro'] === null), 'documento');
+        $limite = 20;
+        foreach ($cnpjs === [] ? [] : $fichas->respostasDeMuitas($cnpjs, $limite) as $cnpj => $ficha) {
+            $dados = (array) ($ficha['dados'] ?? []);
+            $alvos[$cnpj]['erro'] = ($ficha['status'] ?? null) === 'nao_encontrado' ? 'A Receita Federal não conhece este CNPJ.' : null;
+            $alvos[$cnpj]['nome'] = $dados['razao_social'] ?? $alvos[$cnpj]['nome'];
+            $alvos[$cnpj]['uf_base'] = $dados['endereco']['uf'] ?? null;
+            $alvos[$cnpj]['municipio_base'] = $dados['endereco']['municipio'] ?? null;
+        }
+
+        return array_values($alvos);
+    }
+
     /**
      * O que a gaveta mostra antes de pedir: quantas fontes o relatório consulta e se dá para incluir o crédito.
      *

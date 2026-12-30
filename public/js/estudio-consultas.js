@@ -159,7 +159,8 @@ window.estudioConsultas = function ({
     };
   }
   async function show(main) {
-    await window.carregarModuloEstudio(document.getElementById("consultasAssets").dataset.catalogo);
+    const { catalogo, fichas } = document.getElementById("consultasAssets").dataset;
+    await Promise.all([catalogo, fichas].map(window.carregarModuloEstudio));
     if (!main.isConnected) return;
     const shadow = main.attachShadow({ mode: "open" });
     shadow.append(document.querySelector("#catalogTemplate").content.cloneNode(true));

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Dashboard;
 use App\Models\AccountMember;
 use App\Models\ConsultaLote;
 use App\Models\Investigacao;
+use App\Models\RelatorioPedido;
 use App\Models\User;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Services\Consultas\CaminhoDiretoResolver;
@@ -505,7 +506,7 @@ class EstudioController
     public function fichasConsulta(Request $request, FichaPessoa $fichas, HistoricoPorIdentificador $historico)
     {
         $conta = $this->conta();
-        $dados = $request->validate(['q' => 'nullable|string|max:120', 'page' => 'nullable|integer|min:1|max:100000', 'tipo' => 'nullable|in:PF,PJ']);
+        $dados = $request->validate(['q' => 'nullable|string|max:120', 'page' => 'nullable|integer|min:1|max:100000', 'tipo' => 'nullable|in:PF,PJ', 'relatorios' => 'boolean']);
         $busca = trim($dados['q'] ?? '');
         $documento = strtoupper(preg_replace('/[.\s\/-]/', '', $busca));
 
@@ -533,11 +534,20 @@ class EstudioController
             ->orderByDesc('r.id')->limit(100)->get()
             ->groupBy(fn ($r) => $porId->get($r->pessoa_id) ?? Documento::normalizar($r->alvo_documento));
 
-        $pessoas = collect($lista->items())->map(function ($p) use ($resultados, $conta, $fichas) {
+        // Só a tela de Relatórios pede: o Conhecer mais recente de cada documento.
+        $relatorios = ! $request->boolean('relatorios') ? null : RelatorioPedido::where('user_id', $conta)
+            ->whereIn('documento', $porId->values())->where('composicao->opcoes->modelo', 'conhecer')
+            ->where('status', '!=', RelatorioPedido::STATUS_FALHOU)->orderBy('id')->get(['id', 'documento', 'status', 'created_at'])->keyBy('documento');
+
+        $pessoas = collect($lista->items())->map(function ($p) use ($resultados, $conta, $fichas, $relatorios) {
             $resumos = $resultados->get($p->documento, collect())
                 ->flatMap(fn ($r) => $fichas->previasConsulta($conta, $r))->unique('chave')->values();
 
-            return ['id' => $p->id, 'nome' => $p->nome, 'documento' => $p->documento, 'historico' => $resumos];
+            return ['id' => $p->id, 'nome' => $p->nome, 'documento' => $p->documento, 'historico' => $resumos]
+                + ($relatorios === null ? [] : ['relatorio' => ($r = $relatorios->get($p->documento)) === null ? null : [
+                    'quando' => $r->created_at->toIso8601String(), 'aberto' => $r->aberto(),
+                    'url' => route('app.relatorios.resultado', ['id' => $r->id, 'estudio' => 1], false),
+                ]]);
         });
 
         return response()->json(['pessoas' => $pessoas, 'paginas' => $lista->lastPage(), 'mais' => $lista->hasMorePages()])->header('Cache-Control', 'private, no-store');

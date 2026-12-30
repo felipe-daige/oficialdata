@@ -985,6 +985,8 @@ Route::middleware([
         // Contagens separadas: sem o nome, os orçamentos da gaveta gastariam o limite do pedido.
         Route::post('/orcamento', [$ctrl, 'orcamento'])->middleware('throttle:30,1,relatorios-orcamento')->name('orcamento');
         Route::post('/', [$ctrl, 'store'])->middleware('throttle:10,1,relatorios-pedido')->name('store');
+        Route::post('/varios/orcamento', [$ctrl, 'orcamentoVarios'])->middleware('throttle:30,1,relatorios-orcamento')->name('varios.orcamento');
+        Route::post('/varios', [$ctrl, 'storeVarios'])->middleware('throttle:10,1,relatorios-pedido')->name('varios.store');
         Route::get('/{id}', [$ctrl, 'show'])->whereNumber('id')->name('show');
         Route::post('/{id}/dados', [$ctrl, 'dados'])->whereNumber('id')->name('dados');
         Route::get('/{id}/baixar', [$ctrl, 'baixar'])->whereNumber('id')->name('baixar');

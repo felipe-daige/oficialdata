@@ -1,0 +1,1 @@
+<section class="panel order"><div class="head"><h2 id="who"></h2><div class="field"><span id="whoIcon" class="flex"></span><input type="search" id="q" maxlength="120" placeholder="Nome, CPF ou CNPJ" aria-label="Nome, CPF ou CNPJ"></div></div><div id="people"></div><div id="pickLinks" class="between pickLinks"></div><div id="bottom" class="bottom"></div></section>

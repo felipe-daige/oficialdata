@@ -75,6 +75,12 @@ class GerarRelatorioJob implements ShouldQueue
             return;
         }
 
+        if ($pedido->status === RelatorioPedido::STATUS_FILA && ! $this->vezDoGrupo($pedido)) {
+            $this->esperar(60);
+
+            return;
+        }
+
         if ($pedido->status === RelatorioPedido::STATUS_FILA || $pedido->etapa_iniciada_em === null) {
             $pedido->update(['status' => RelatorioPedido::STATUS_PROCESSANDO, 'etapa_iniciada_em' => $pedido->etapa_iniciada_em ?? now()]);
         }
@@ -132,6 +138,28 @@ class GerarRelatorioJob implements ShouldQueue
             'concluido_em' => now(),
         ]);
         app(RelatorioPedidoService::class)->estornarTotal($pedido, 'falha interna');
+        $this->avisarGrupo($pedido);
+    }
+
+    /** Pedido de vários alvos começa por ordem de chegada, poucos por vez. O avulso não espera. */
+    private function vezDoGrupo(RelatorioPedido $pedido): bool
+    {
+        if (! isset($pedido->composicao['grupo'])) {
+            return true;
+        }
+
+        return RelatorioPedido::whereNotNull('composicao->grupo')
+            ->where(fn ($q) => $q->where('status', RelatorioPedido::STATUS_PROCESSANDO)
+                ->orWhere(fn ($f) => $f->where('status', RelatorioPedido::STATUS_FILA)->where('id', '<', $pedido->id)))
+            ->count() < max(1, (int) config('relatorios.conhecer.grupo_em_andamento', 4));
+    }
+
+    /** O último do grupo pode ser o que falhou: o e-mail sai do mesmo jeito. */
+    private function avisarGrupo(RelatorioPedido $pedido): void
+    {
+        if (isset($pedido->composicao['grupo'])) {
+            app(\App\Services\Relatorios\MontarRelatorio::class)->avisarQuemPediu($pedido);
+        }
     }
 
     // ── Etapa 1 ─────────────────────────────────────────────────────────────────────────────────
@@ -607,6 +635,7 @@ class GerarRelatorioJob implements ShouldQueue
     {
         $pedido->update(['status' => RelatorioPedido::STATUS_FALHOU, 'erro' => $mensagem, 'concluido_em' => now()]);
         $pedidos->estornarTotal($pedido, 'identificação não concluída');
+        $this->avisarGrupo($pedido);
     }
 
     /** Teto por hora da base privada, contado no sistema inteiro (§5.4). */
