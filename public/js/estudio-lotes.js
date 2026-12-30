@@ -125,7 +125,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
       if (!grupos.has(chave)) grupos.set(chave, []);
       const respondida = ["recebida", "concluido", "sucesso", "finalizado", "vazio"].includes(f.estado || f.status);
       grupos.get(chave).push({ ...linha(nome, f), chave, executada: f.executada, marca: f.marca,
-        estado: f.estado, sigla: f.sigla, veredito: f.veredito, respondida });
+        estado: f.estado, sigla: f.sigla, veredito: f.veredito, respondida, em: f.em });
     }
     return [...grupos.values()].map(grupo => {
       const [primeira] = grupo;
@@ -185,6 +185,14 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     const lista = rede.length ? rede : trilha;
     const fontes = lista.length ? porFonte(lista)
       : lote.fontes.map(nome => linha(nome, { status }));
+    if (familiaDaEspera(lote) === "credito" && fontes.filter(f => basesCreditoEstudio.base(f.chave)).length > 1) {
+      lote.ordemBases ??= new Map();
+      const respondidas = fontes.filter(f => f.respondida || f.tom === "aviso")
+        .sort((a, b) => (Date.parse(a.em) || 0) - (Date.parse(b.em) || 0));
+      for (const f of respondidas) if (!lote.ordemBases.has(f.chave)) lote.ordemBases.set(f.chave, lote.ordemBases.size);
+      const ordem = f => lote.ordemBases.get(f.chave) ?? Infinity;
+      fontes.sort((a, b) => ordem(a) - ordem(b) || Number(!!b.ativa) - Number(!!a.ativa));
+    }
     if ((encerrado ? lote.familia : familiaDaEspera(lote)) === "rural") {
       for (const f of fontes) f.nome = fontesRurais[f.chave] || fontesRurais[f.executada] || f.nome;
     }
@@ -555,7 +563,8 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
         };
       }
     }
-    const provaCredito = lote.familia === "credito" && lote.dados.comprovantes?.find(p => /\/credito_score_(pf|pj)$/.test(p.url));
+    const provaCredito = lote.familia === "credito" && (lote.dados.comprovantes?.find(p => basesCreditoEstudio.score(p.url.split("/").at(-1))) ||
+      lote.dados.comprovantes?.find(p => basesCreditoEstudio.base(p.url.split("/").at(-1))));
     if (provaCredito) {
       const prova = document.createElement("a");
       prova.href = provaCredito.url + "?preview=1";
@@ -563,6 +572,12 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
       prova.textContent = "Comprovante";
       prova.target = "_blank";
       prova.rel = "noopener";
+      acoes.append(prova);
+    } else if (lote.dados.detalhe?.credito_reunido) {
+      const prova = document.createElement("button");
+      prova.className = "odBotao grande";
+      prova.textContent = "Comprovante";
+      prova.disabled = true;
       acoes.append(prova);
     } else acoes.append(nova);
     if (Number.isSafeInteger(lote.pessoaId) && lote.pessoaId > 0) acoes.append(ficha);
@@ -725,6 +740,13 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
         const grupo = lote.dados.grupos.find(g => g.familia === botao.dataset.abrirGrupo);
         botao.onclick = () => abrirFamilia(lote, grupo);
       }
+    } else if (!final && tipo === "credito" && !lote.pacote) {
+      const fechar = document.createElement("button");
+      fechar.type = "button";
+      fechar.className = "odBotao grande";
+      fechar.textContent = "Fechar";
+      fechar.onclick = gaveta.fechar;
+      conteudo.pe = fechar;
     } else if (lote.pacote && !final) {
       const rodape = document.createDocumentFragment();
       const nota = document.createElement("span");
@@ -758,7 +780,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     } else if (final && lote.tela.el.querySelector(".resultadoFamilia")) {
       const corpo = document.createDocumentFragment();
       link.className = "acaoFicha resultadoCompleto";
-      corpo.append(lote.tela.el, link);
+      corpo.append(lote.tela.el, ...(lote.dados.detalhe?.credito_reunido ? [] : [link]));
       conteudo.corpo = corpo;
       conteudo.pe = acoesResultado(lote);
     }
@@ -828,7 +850,9 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     else lote.tela.recebe(dados);
   }
   function concluir(lote) {
-    if (temDetalhe(lote.familia) && !lote.terminal.erro && !Object.hasOwn(lote.terminal, "detalhe")) {
+    const creditoReunido = lote.familia === "credito" &&
+      lote.terminal.fontes.some(f => ["serasa", "quod_restritivo_acoes"].includes(f.chave));
+    if (temDetalhe(lote.familia) && (!lote.terminal.erro || creditoReunido) && !Object.hasOwn(lote.terminal, "detalhe")) {
       if (lote.leitura) return;
       // Mesmo no fechamento do lote não antecipamos a leitura seguinte nem
       // usamos uma parcial como resultado definitivo.
@@ -1169,7 +1193,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
           if (c?.score && !Number.isFinite(c.score.valor)) return;
           if (c?.obito && typeof c.obito.consta !== "boolean") return;
           if (c?.negativacoes && !Array.isArray(c.negativacoes.registros)) return;
-          if (!campos.some(k => c?.[k]) && !c?.negativacoes && !resumo.sem_resultados.length) return;
+          if (!detalhe.credito_reunido && !campos.some(k => c?.[k]) && !c?.negativacoes && !resumo.sem_resultados.length) return;
         } else if (!Array.isArray(detalhe[familia]) ||
             (!detalhe[familia].length && !resumo.sem_resultados.length)) return;
       }

@@ -312,3 +312,32 @@
 @media (max-width: 480px) {
   .gaveta #direct.completarFicha #options .op[data-familia] b { font-size: 14px; }
 }
+
+.gaveta #direct.escolhaCreditoCompleto #options .op {
+  grid-template-columns: 24px 48px minmax(0, 1fr) auto;
+  gap: 10px; min-height: 80px; border-radius: 0;
+}
+.gaveta #direct.escolhaCreditoCompleto #options .op .marca {
+  display: grid; width: 48px; height: 48px; border-radius: 12px; background: #fff;
+}
+.gaveta #direct.escolhaCreditoCompleto #options .op .marca img { width: 100%; height: 100%; object-fit: contain; }
+.gaveta #direct.escolhaCreditoCompleto #options .op > .ck { grid-row: 1; grid-column: 1; }
+.gaveta #direct.escolhaCreditoCompleto #options .op > .pr {
+  grid-row: 1; grid-column: 4; margin: 0; justify-self: end; font-size: 14px;
+}
+.gaveta #direct.escolhaCreditoCompleto #options .op > .marca { grid-column: 2; }
+.gaveta #direct.escolhaCreditoCompleto #options .op > span:nth-child(2) { display: block; grid-column: 3; min-width: 0; }
+.gaveta #direct.escolhaCreditoCompleto #options .op > span:nth-child(2) > :is(b, .apoio) {
+  display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.gaveta #direct.escolhaCreditoCompleto #options .op:not([aria-pressed="true"]):has(.creditoJaTem) .pr,
+.gaveta #direct.escolhaCreditoCompleto #options .op[aria-pressed="true"] .creditoJaTem { display: none; }
+.creditoGrupoSalvo { padding: 14px 0 8px; border-top: 1px solid var(--pauta); }
+@media (max-width: 420px) {
+  .gaveta #direct.escolhaCreditoCompleto #options .op { column-gap: 6px; padding-inline: 0; }
+  .gaveta #direct.escolhaCreditoCompleto #options .op .pr .seloConsumo { white-space: normal; max-width: 115px; }
+}
+
+.gaveta #direct.escolhaCreditoCompleto #options .op > .marca { grid: minmax(0, 1fr) / minmax(0, 1fr); }
+.gaveta #direct.escolhaCreditoCompleto #options .op > .marca img { display: block; min-width: 0; min-height: 0; }
+.es-credito-escolha { min-height: 80px; }

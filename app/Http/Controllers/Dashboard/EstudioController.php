@@ -449,11 +449,37 @@ class EstudioController
         return \App\Support\Monitoramento\LeituraProcessos::durante(fn () => $this->vitrine($conta, $catalogo, $descoberta, $modo));
     }
 
+    private function gruposConsultas(CatalogoFontesAvulsas $catalogo, int $conta, ?string $tipo = null): array
+    {
+        $grupos = $catalogo->grupos($tipo, $conta);
+        if (($quod = $catalogo->quodAvulsaEstudio($conta, $tipo)) && isset($grupos['credito'])) {
+            $grupos['credito']['fontes'][] = $quod;
+        }
+
+        return $grupos;
+    }
+
+    private function indiceConsultas(CatalogoFontesAvulsas $catalogo, \App\Models\User $usuario, bool $detalhar): array
+    {
+        $indice = $catalogo->indiceHistorico($usuario, $detalhar);
+        if (FonteSensivel::liberada('serasa')) {
+            $indice['quod_restritivo_acoes'] = $detalhar ? [
+                'chave' => 'quod_restritivo_acoes',
+                'nome' => \App\Support\NomeFonte::de('quod_restritivo_acoes'),
+                'grupo' => config('advocacia.grupos.credito.label'),
+                'esfera' => \App\Support\EsferaFonte::label(\App\Support\EsferaFonte::de('quod_restritivo_acoes')),
+                'tipos' => ['PF', 'PJ'],
+            ] : true;
+        }
+
+        return $indice;
+    }
+
     private function vitrine(int $conta, CatalogoFontesAvulsas $catalogo, \App\Services\Relatorios\DescobrirAlvoRelatorio $descoberta, ?string $modo)
     {
         $itens = [];
         if ($modo === 'indice') {
-            foreach ($catalogo->indiceHistorico(auth()->user(), true) as $chave => $fonte) {
+            foreach ($this->indiceConsultas($catalogo, auth()->user(), true) as $chave => $fonte) {
                 $itens[] = $fonte + ['marca' => $this->marcaFonte($catalogo, $chave)];
             }
 
@@ -465,7 +491,7 @@ class EstudioController
         $grupos = $modo === 'atalhos' ? $catalogo->gruposPorChave($conta, [
             'registradores_matricula', 'confirmacao_veicular', 'titular_telefone', 'titular_email',
             'busca_cpf_por_nome', 'registradores_certidao',
-        ]) : $catalogo->grupos(userId: $conta);
+        ]) : $this->gruposConsultas($catalogo, $conta);
         foreach ($grupos as $grupo) {
             foreach ($grupo['fontes'] as $f) {
                 $chave = $f['chave'];
@@ -583,7 +609,7 @@ class EstudioController
         // A busca na interface inclui os nomes amigáveis e as marcas do catálogo.
         // Só as chaves conhecidas da conta podem compor a busca ou a resposta.
         $indice = $request->boolean('indice');
-        $permitidas = \App\Support\Monitoramento\LeituraProcessos::durante(fn () => $catalogo->indiceHistorico($request->user(), false));
+        $permitidas = \App\Support\Monitoramento\LeituraProcessos::durante(fn () => $this->indiceConsultas($catalogo, $request->user(), false));
         $fontes = $busca === '' ? [] : array_values(array_merge(
             array_intersect($dados['fontes'] ?? [], array_keys($permitidas)),
             FontesRetiradas::buscarNoHistorico($busca)
@@ -602,6 +628,16 @@ class EstudioController
             ->selectRaw("f.id as ficha_id, $doc as documento_ficha, $nome as nome_ficha")
             ->when($dias, fn ($q) => $q->whereRaw("$data >= ?", [now('America/Sao_Paulo')->startOfDay()->subDays($dias - 1)->utc()]))
             ->when($comprovantes, fn ($q) => $q->whereRaw("(jsonb_path_exists(r.resultado_dados, '$.*.comprovante') or jsonb_path_exists(r.resultado_dados, '$.*.comprovante_arquivo'))"));
+        if (FonteSensivel::liberada('serasa')) {
+            $query->selectRaw(<<<'SQL'
+                (select jsonb_object_agg(chave, bloco)
+                 from jsonb_each(case when jsonb_typeof(r.resultado_dados) = 'object'
+                     then r.resultado_dados else '{}'::jsonb end) as base(chave, bloco)
+                 where chave in ('credito_score_pf', 'credito_score_pj', 'serasa', 'quod_restritivo_acoes', 'protestos',
+                    '_fontes_meta', '_fontes_erro', '_fontes_excluidas')
+                   and jsonb_exists_any(r.resultado_dados, array['serasa', 'quod_restritivo_acoes'])) as blocos_credito
+                SQL);
+        }
         if ($busca !== '') {
             $termo = '%'.addcslashes($busca, '\\%_').'%';
             $identificador = strtoupper(preg_replace('/[.\s\/-]/', '', $busca));
@@ -642,6 +678,14 @@ class EstudioController
             if ($visiveis->isEmpty()) {
                 continue;
             }
+            $credito = [];
+            if (($r->blocos_credito ?? null) && ! $comprovantes && $visiveis->count() === $resultados->count()) {
+                $linha = (clone $r)->setAttribute('resultado_dados', json_decode($r->blocos_credito, true, flags: JSON_THROW_ON_ERROR));
+                $reunido = $fichas->creditoReunido([$linha])['credito_reunido'] ?? null;
+                if ($reunido && collect($reunido['bases'])->where('consultada', true)->count() > 1) {
+                    $credito['credito_reunido'] = array_intersect_key($reunido, array_flip(['bases', 'total', 'quantidade', 'nada']));
+                }
+            }
             $itens[] = [
                 'id' => $r->id,
                 'lote' => $r->consulta_lote_id,
@@ -652,7 +696,7 @@ class EstudioController
                 'documento' => $r->documento_ficha,
                 'total' => $resultados->count(),
                 'fontes' => $visiveis->values(),
-            ];
+            ] + $credito;
         }
 
         $resposta = ['itens' => $itens, 'paginas' => $pagina->lastPage(), 'mais' => $pagina->hasMorePages(),
@@ -1250,8 +1294,8 @@ class EstudioController
 
     public function marcaFonte(CatalogoFontesAvulsas $catalogo, string $chave): array
     {
-        if ($chave === 'cadastro_quod') {
-            return ['nome' => 'Quod', 'logo' => '/images/orgaos/quod-estudio.png', 'fundo' => '#ffffff'];
+        if ($marca = config("orgaos.estudio.{$chave}")) {
+            return $this->marca($marca);
         }
 
         return $this->marca($catalogo->marcaOrgao($chave === 'cadastro_local' ? 'cadastro' : $chave));
@@ -1295,7 +1339,14 @@ class EstudioController
     private function camposEscolher(array $f): array
     {
         return [
-            'descricao' => $f['descricao'] ?? '',
+            'descricao' => match ($f['chave'] ?? null) {
+                'credito_score_pf', 'credito_score_pj' => 'Score e negativações da Boa Vista.',
+                'serasa' => 'Dívidas, score e motivo.',
+                'quod_restritivo_acoes' => 'Dívidas e cobranças.',
+                'renda_presumida' => 'Estimativa de renda para CPF.',
+                'cadastro_quod' => 'Cadastro e contatos associados ao documento.',
+                default => $f['descricao'] ?? '',
+            },
             'valor' => $f['preco_sob_consulta'] ? null : ($f['preco'] ?? null),
             'minimo' => (bool) $f['preco_a_partir_de'],
             'requisitos' => $f['requisitos_alvo'] ?? [],
@@ -1317,7 +1368,7 @@ class EstudioController
         $itens = [];
         $registry = app(FonteRegistry::class);
         $url = fn (string $chave) => $doc === null ? null : '/app/consultas?'.http_build_query(['documento' => $doc, 'fonte' => $chave]);
-        foreach ($catalogo->grupos($tipo, $conta) as $categoria => $grupo) {
+        foreach ($this->gruposConsultas($catalogo, $conta, $tipo) as $categoria => $grupo) {
             foreach ($grupo['fontes'] as $f) {
                 $chave = $f['chave'];
                 // Só o Início tem uma linha desabilitada para Veículos em manutenção.

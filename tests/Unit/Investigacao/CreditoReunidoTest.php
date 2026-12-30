@@ -61,9 +61,9 @@ it('não casa por valor sem data válida nem por data sem valor', function () {
     expect($r)->toMatchArray(['quantidade' => 4, 'total' => 400.0, 'parcial' => true]);
 });
 
-it('só declara nada consta com confirmação das três bases e sem protestos', function () {
+it('só declara nada consta quando toda base consultada confirma e não há protestos', function () {
     $blocos = ['credito_score_pf' => baseCreditoReunido(), 'serasa' => baseCreditoReunido()];
-    expect(CreditoReunido::montar($blocos)['nada'])->toBeFalse()
+    expect(CreditoReunido::montar($blocos)['nada'])->toBeTrue()
         ->and(CreditoReunido::montar($blocos + ['quod_restritivo_acoes' => baseCreditoReunido([], ['status' => 'INDETERMINADO'])])['nada'])->toBeFalse()
         ->and(CreditoReunido::montar($blocos + ['quod_restritivo_acoes' => baseCreditoReunido()])['nada'])->toBeTrue()
         ->and(CreditoReunido::montar(['protestos' => baseCreditoReunido()]))->toBeNull();
