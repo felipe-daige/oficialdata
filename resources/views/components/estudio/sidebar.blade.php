@@ -1,6 +1,6 @@
 <button type="button" id="menu" aria-label="Abrir menu" aria-controls="rail" aria-expanded="false"></button>
 <button type="button" id="railShade" aria-label="Fechar menu" tabindex="-1"></button>
-<aside id="rail" aria-label="OficialData" {{ \App\Services\Relatorios\RelatorioPedidoService::conhecerLiberado(auth()->user()) ? new \Illuminate\Support\HtmlString('data-conhecer-folha="/css/estudio-conhecer.css?v='.filemtime(public_path('css/estudio-conhecer.css')).'"') : '' }}>
+<aside id="rail" data-alertas="{{ app(\App\Services\Estudio\AlertasEstudio::class)->contagens(auth()->id(), app(\App\Support\AccountContext::class))['tudo'] }}" aria-label="OficialData" {{ \App\Services\Relatorios\RelatorioPedidoService::conhecerLiberado(auth()->user()) ? new \Illuminate\Support\HtmlString('data-conhecer-folha="/css/estudio-conhecer.css?v='.filemtime(public_path('css/estudio-conhecer.css')).'"') : '' }}>
     <button id="brand" title="Expandir menu">
         <img src="/binary_files/logo/oficialdata-simbolo-escuro.svg" alt="OficialData">
         <strong>OficialData</strong>

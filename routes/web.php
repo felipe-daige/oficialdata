@@ -1036,6 +1036,14 @@ Route::middleware([
                 Route::get('conta', [\App\Http\Controllers\Dashboard\EstudioContaController::class, 'perfil'])->name('conta');
                 Route::delete('conta/aparelhos', [\App\Http\Controllers\Dashboard\EstudioContaController::class, 'sairDosOutros'])
                     ->middleware('throttle:5,1,estudio-aparelhos')->name('conta.aparelhos');
+                Route::prefix('alertas')->name('alertas.')
+                    ->controller(\App\Http\Controllers\Dashboard\EstudioAlertasController::class)->group(function () {
+                        Route::get('/', 'index')->name('index');
+                        Route::post('vistos', 'vistos')->name('vistos');
+                        Route::post('desfazer', 'desfazer')->name('desfazer');
+                        Route::get('avisos', 'avisos')->name('avisos');
+                        Route::put('avisos', 'salvarAvisos')->name('avisos.salvar');
+                    });
                 Route::prefix('monitoramento')->name('monitoramento.')
                     ->controller(\App\Http\Controllers\Dashboard\AcompanhamentoEstudioController::class)->group(function () {
                         Route::post('/cotar', 'cotar')->middleware('throttle:90,1,estudio-monitoramento-cotar')->name('cotar');
