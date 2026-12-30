@@ -203,3 +203,62 @@ it('sem cargo público o resultado sai neutro, sem virar nada consta', function 
     // O tom `ok` somaria "1 Nada Consta" na contagem do resumo.
     expect($texto)->toContain('Nenhum Cargo Encontrado')->toContain('Não Encontrado')->not->toContain('Nada Consta');
 });
+
+it('remete à parte de dívidas e imprime uma linha por credor ou cartório', function () {
+    $doc = '52998224725';
+    $id = DB::table('pessoas')->insertGetId(['user_id' => $this->admin->id, 'documento' => $doc, 'nome' => 'Marina Teles']);
+    respostaFicha($this->admin, $doc, 'credito_score_pf', [
+        'status' => 'Positiva', 'score' => 138, 'score_faixa' => 'Baixo', 'total_registros' => 2, 'valor_total' => 300.30,
+        'registros' => [
+            ['informante' => 'SP-SP/CREDOR MODELO LTDA', 'valor' => 100.10, 'data_debito' => '21/02/2025'],
+            ['informante' => 'CREDOR MODELO LTDA', 'valor' => 200.20, 'data_debito' => '02/03/2025'],
+        ],
+    ]);
+    respostaFicha($this->admin, $doc, 'renda_presumida', ['renda_presumida' => 'R$ 3.000,00']);
+    respostaFicha($this->admin, $doc, 'protestos', [
+        'total_registros' => 3, 'registros' => [['cartorio' => 'Cartório Exemplo', 'valor_protestado' => 40]],
+    ]);
+    respostaFicha($this->admin, $doc, 'pge_sp_divida_ativa', [
+        'total_registros' => 1, 'registros' => [['valor_atualizado' => 25]],
+    ]);
+
+    $paginas = reguaFicha($this->get("/app/investigacao/estudio/ficha/$id/pdf")->assertOk()->getContent(), 0);
+    $parte = collect($paginas)->search(fn ($texto) => str_contains($texto, 'Dívidas por Credor'));
+
+    expect($parte)->toBe(1)
+        ->and($paginas[0])->toMatch('/Crédito e Renda R\$ 300,30, Renda Presumida de R\$ 3\.000,00 por Mês Consta Pág\. 2/u')
+        ->toContain('Crédito e Renda: R$ 300,30')->not->toContain('Nada pesa')
+        ->toMatch('/Protestos 3 Protestos Consta Pág\. 2/u')
+        ->toMatch('/Dívidas .*?Consta Pág\. 2/u')
+        ->and(implode(' ', array_slice($paginas, 1)))->toContain(
+            'Score 138, Baixo', 'Estimativa do bureau', 'Base privada de crédito, não é certidão.',
+            '2 Registros em 1 Credor', 'CREDOR MODELO LTDA 2 02/03/2025 R$ 300,30', 'Consulta em 22/12/2026',
+            '3 Registros em 1 Cartório', 'Cartório Exemplo', 'Valor Não Informado', 'Dívida Ativa', 'PGE-SP',
+        );
+});
+
+it('só inclui a parte de dívidas quando há registros', function () {
+    $doc = '52998224725';
+    $id = DB::table('pessoas')->insertGetId(['user_id' => $this->admin->id, 'documento' => $doc, 'nome' => 'Marina Teles']);
+    respostaFicha($this->admin, $doc, 'credito_score_pf', ['status' => 'Negativa', 'total_registros' => 0, 'score' => 700]);
+    respostaFicha($this->admin, $doc, 'protestos', ['status' => 'Negativa', 'nada_consta' => true]);
+    respostaFicha($this->admin, $doc, 'pgfn_devedores', ['status' => 'INDETERMINADO']);
+
+    $paginas = reguaFicha($this->get("/app/investigacao/estudio/ficha/$id/pdf")->assertOk()->getContent(), 0);
+
+    expect(implode(' ', $paginas))->not->toContain('Dívidas por Credor');
+});
+
+it('imprime os oito maiores credores e soma os demais no recorte', function () {
+    $doc = '52998224725';
+    $id = DB::table('pessoas')->insertGetId(['user_id' => $this->admin->id, 'documento' => $doc, 'nome' => 'Marina Teles']);
+    respostaFicha($this->admin, $doc, 'credito_score_pf', [
+        'status' => 'Positiva', 'total_registros' => 10,
+        'registros' => array_map(fn ($n) => ['informante' => "CREDOR MODELO $n LTDA", 'valor' => $n + 0.10], range(1, 10)),
+    ]);
+
+    $paginas = reguaFicha($this->get("/app/investigacao/estudio/ficha/$id/pdf")->assertOk()->getContent(), 0);
+
+    expect($paginas[1])->toContain('10 Registros em 10 Credores', 'CREDOR MODELO 10 LTDA', 'CREDOR MODELO 3 LTDA', 'Mais 2 credores, somando R$ 3,20')
+        ->not->toContain('CREDOR MODELO 1 LTDA', 'CREDOR MODELO 2 LTDA');
+});

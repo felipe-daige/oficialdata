@@ -234,10 +234,16 @@ async function todosOsExemplos() {
         // CSS do catálogo não pode tirar peça da tela do lugar (o aside da barra lateral antiga fazia isso).
         assert.deepEqual(await previa.evaluate(el => [...el.querySelectorAll("*")]
             .filter(n => ["fixed", "sticky"].includes(getComputedStyle(n).position)).map(n => n.className)), [], atual);
-        if (process.env.ESTUDIO_CAPTURAS && !capturadas.has(caso.familia)) {
-            capturadas.add(caso.familia);
+        if (tela === "dividas") {
+            const peca = previa.locator(".creditoCompleta");
+            assert.match(await peca.locator(".creditoTotal").innerText(), /Total em Aberto/, atual);
+            assert.equal(await peca.locator(".creditoScore").count(), 0, atual);
+        }
+        const captura = tela === "dividas" ? `dividas-${chave}${pj ? "-pj" : ""}` : caso.familia;
+        if (process.env.ESTUDIO_CAPTURAS && !capturadas.has(captura)) {
+            capturadas.add(captura);
             await page.waitForTimeout(800);
-            await page.screenshot({ path: `${process.env.ESTUDIO_CAPTURAS}/familia-${caso.familia}-${largura}-${tema}.png` });
+            await page.screenshot({ path: `${process.env.ESTUDIO_CAPTURAS}/familia-${captura}-${largura}-${tema}.png` });
         }
     }
     assert.ok(n > 0, "nenhum exemplo no filtro " + filtro);

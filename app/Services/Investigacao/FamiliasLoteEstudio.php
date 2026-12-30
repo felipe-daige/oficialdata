@@ -18,8 +18,6 @@ use App\Support\Parentesco;
 /** Projeção dos blocos já entregues no lote. Não lê outras consultas da ficha. */
 final class FamiliasLoteEstudio
 {
-    private const DIVIDAS = ['protestos', 'pgfn_devedores', 'pge_sp_divida_ativa'];
-
     private const BENS = ['pesquisa_previa_bens', 'participacao_societaria', 'historico_veicular'];
 
     private const VINCULOS = ['cadastro', 'participacao_societaria', 'vinculos_societarios', 'investigativa_cpf'];
@@ -64,8 +62,8 @@ final class FamiliasLoteEstudio
                 $nada = $bloco['nada_consta'] ?? ($ausente || $previa['resumo'] === 'Consulta negativa'
                     || (($bloco['total_registros'] ?? null) === 0 && $previa['resumo'] !== 'Consulta positiva'
                         && ! in_array(mb_strtoupper((string) ($bloco['status'] ?? '')), ['POSITIVA', 'POSITIVO'], true)));
-                if (in_array($fonte, self::DIVIDAS, true)) {
-                    $linhas = $this->dividas($origem, $bloco);
+                if (DividaEstudio::ehFonte($fonte)) {
+                    $linhas = array_map(fn ($linha) => $origem + $linha, DividaEstudio::registros($fonte, $bloco, legado: true));
                     if (! $linhas && $nada) {
                         $dividas[] = $origem + ['nada' => true];
                     }
@@ -148,7 +146,7 @@ final class FamiliasLoteEstudio
             $resultado = clone $resultado;
             $resultado->resultado_dados = $dados;
         }
-        $fontes = array_intersect_key($dados, array_flip([...self::DIVIDAS, ...self::BENS, ...self::VINCULOS, ...self::CREDITO]));
+        $fontes = array_intersect_key($dados, array_flip([...DividaEstudio::CHAVES, ...self::BENS, ...self::VINCULOS, ...self::CREDITO]));
         $documentos = preg_grep('/^(cnd|certidao_|crf_fgts|ceat_trt|cetesb_cnd|svma_certidao_ambiental|pge_sp_cndt)/', array_keys($dados));
         if (! $documentos && ! $fontes) {
             return;
@@ -417,37 +415,6 @@ final class FamiliasLoteEstudio
             'processo' => $positiva ? ($bloco['processo'] ?? $bloco['numero_processo'] ?? $linha['processo'] ?? $linha['numero_cnj'] ?? null) : null,
             'valor' => $positiva ? Dinheiro::lerReais($bloco['valor'] ?? $linha['valor'] ?? $linha['valor_causa'] ?? null) : null,
         ];
-    }
-
-    private function dividas(array $origem, array $bloco): array
-    {
-        $linhas = [];
-        $fonte = $origem['fonte'];
-        $orgao = match ($fonte) {
-            'pgfn_devedores' => 'PGFN',
-            'pge_sp_divida_ativa' => 'PGE-SP',
-            default => null,
-        };
-        // Na PGFN cada natureza agrupa inscrições. Não somar subtotais nem inscrições suspensas.
-        foreach ((array) ($bloco['registros'] ?? $bloco['protestos'] ?? []) as $grupo) {
-            if (! is_array($grupo) || ! $grupo) {
-                continue;
-            }
-            $itens = $grupo['debitos'] ?? [$grupo];
-            $grupo = array_filter($grupo, 'is_scalar');
-            foreach ($this->linhas($itens) as $r) {
-                $linhas[] = $origem + [
-                    'credor' => $r['cartorio'] ?? $r['credor'] ?? $orgao,
-                    'origem' => $r['origem'] ?? $r['receita'] ?? $grupo['descricao'] ?? null,
-                    'valor' => Dinheiro::lerReais($r['valor_protestado'] ?? $r['valor_divida'] ?? $r['normalizado_valor_atualizado']
-                        ?? $r['normalizad_valor_atualizado'] ?? $r['valor_atualizado'] ?? $r['valor'] ?? $r['total'] ?? null),
-                    'desde' => DataBr::formatar($r['data_protesto'] ?? $r['data_inscricao'] ?? $r['desde'] ?? null),
-                    'cidade' => $r['cidade'] ?? $r['municipio'] ?? null, 'uf' => $r['uf'] ?? null,
-                ];
-            }
-        }
-
-        return $linhas;
     }
 
     private function imovel(array $i, array &$enderecos): array

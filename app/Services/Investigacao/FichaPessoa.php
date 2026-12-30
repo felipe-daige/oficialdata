@@ -7,6 +7,7 @@ use App\Models\Pessoa;
 use App\Services\Consultas\CaminhoDiretoResolver;
 use App\Services\Consultas\ResultadoDetalhePresenter;
 use App\Support\DataBr;
+use App\Support\Dinheiro;
 use App\Support\Documento;
 use App\Support\EstadoFonteConsulta;
 use App\Support\Mapas\EnderecoTexto;
@@ -103,7 +104,9 @@ class FichaPessoa
                             'badge' => ['label' => $estado === 'Consultado' ? null : $estado],
                         ]);
                     }
-                    if (isset($linha['resumo'])) {
+                    if (array_key_exists('divida', $linha) && $linha['divida'] === null) {
+                        $indicador = EstadoFonteConsulta::resultado(['status_consulta' => 'INDETERMINADO']);
+                    } elseif (isset($linha['resumo'])) {
                         $indicador['label'] = $linha['resumo'];
                     }
                     $resposta['indicador'] = $indicador;
@@ -217,10 +220,16 @@ class FichaPessoa
             $estado = $this->estado($resultado, $bloco, $meta, $fonteCredito);
             $consultado = $estado === 'Consultado';
             $credito = $consultado && $fonteCredito ? CreditoEstudio::ler($bloco) : null;
-            $resumo = $consultado ? ($credito['destaque'] ?? $this->resumoDivida($chave, $bloco)) : null;
+            $fonteDivida = DividaEstudio::ehFonte($chave);
+            $divida = $consultado && $fonteDivida && ! in_array(mb_strtoupper((string) ($meta['status'] ?? '')), ['INDETERMINADO', 'INDETERMINADA'], true)
+                ? DividaEstudio::ler($chave, $bloco) : null;
+            $resumo = $credito['destaque'] ?? ($divida !== null ? $this->resumoDivida($chave, $divida) : null);
             $extras = $resumo !== null ? ['resumo' => $resumo] : [];
             if ($fonteCredito) {
                 $extras += ['credito' => $credito, 'apoio' => $credito['apoio'] ?? null];
+            }
+            if ($consultado && $fonteDivida) {
+                $extras += ['divida' => $divida, 'apoio' => $this->apoioDivida($chave, $divida, $bloco)];
             }
             $linhas[] = [
                 'chave' => $chave,
@@ -412,7 +421,7 @@ class FichaPessoa
                 continue;
             }
             $credito = $fonteCredito ? CreditoEstudio::ler($bloco) : null;
-            $divida = $this->resumoDivida($chave, $bloco);
+            $divida = $this->previaDivida($chave, $bloco);
             $resumo = $credito['destaque'] ?? $divida ?? $this->resultadoRotulo($chave, $bloco);
             $apoio = $credito['apoio'] ?? null;
             if ($chave === 'cadastro_quod') {
@@ -473,13 +482,50 @@ class FichaPessoa
         return $bloco === [] ? 'Sem informação' : 'Consultado';
     }
 
-    private function resumoDivida(string $chave, array $bloco): ?string
+    private function resumoDivida(string $chave, array $divida): ?string
+    {
+        if ($divida['nada']) {
+            return null;
+        }
+        if ($divida['valor'] !== null) {
+            return 'R$ '.number_format($divida['valor'], 2, ',', '.');
+        }
+
+        $total = max($divida['total'], count($divida['registros']));
+
+        return $chave === 'protestos'
+            ? ($total > 0 ? DossieCaso::quantos($total, 'Protesto', 'Protestos') : null)
+            : 'Dívida Ativa';
+    }
+
+    private function apoioDivida(string $chave, ?array $divida, array $bloco): ?string
+    {
+        if ($divida === null || $divida['nada'] || ($total = max($divida['total'], count($divida['registros']))) === 0) {
+            return null;
+        }
+        if ($chave !== 'protestos') {
+            return DossieCaso::quantos($total, 'Inscrição', 'Inscrições');
+        }
+
+        $cartorios = count((array) ($bloco['cartorios'] ?? []))
+            ?: count(array_filter(array_column(DividaEstudio::porCredor($divida['registros']), 'credor')));
+
+        return DossieCaso::quantos($total, 'Protesto', 'Protestos')
+            .($cartorios ? ' em '.DossieCaso::quantos($cartorios, 'Cartório', 'Cartórios') : '');
+    }
+
+    private function previaDivida(string $chave, array $bloco): ?string
     {
         if ($chave === 'protestos') {
             $total = max((int) ($bloco['total_registros'] ?? $bloco['total'] ?? 0),
                 (int) ($bloco['_protestos'] ?? count((array) ($bloco['protestos'] ?? []))));
 
-            return $total > 0 ? DossieCaso::quantos($total, 'Protesto', 'Protestos') : null;
+            if ($total === 0) {
+                return null;
+            }
+            $valor = Dinheiro::lerReais($bloco['valor_total'] ?? null);
+
+            return $valor !== null ? 'R$ '.number_format($valor, 2, ',', '.') : DossieCaso::quantos($total, 'Protesto', 'Protestos');
         }
         if ($chave !== 'pgfn_devedores') {
             return null;

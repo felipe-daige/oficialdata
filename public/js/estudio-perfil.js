@@ -95,7 +95,7 @@ export function createProfile({
                 vistas: abas() + (casos.length > 1 ? esperaCaso() : ""),
             })}
             <div id="profileWait">${filtros()}
-                <div class="pfPaper">${listaCategorias(ordem.map(chave => linhaCategoria(chave, { resumo: `<span class="odCatValor">${barra(96)}</span>`, corpo: chave === "credito" ? creditoEstudio.esqueleto(2) : esperaLinhas() })))}</div>
+                <div class="pfPaper">${listaCategorias(ordem.map(chave => linhaCategoria(chave, { resumo: `<span class="odCatValor">${barra(96)}</span>`, corpo: ["credito", "dividas"].includes(chave) ? creditoEstudio.esqueleto(2, chave === "credito") : esperaLinhas() })))}</div>
             </div>
         </div></div>`;
         el.querySelectorAll("button, input").forEach(c => c.inert = true);
@@ -509,13 +509,25 @@ export function createProfile({
         const respostas = [...results.values()].filter(h => h.estado === "Consultado");
         const historicoCredito = respostas.find(h => /^credito_score_(pf|pj)$/.test(h.chave));
         const credito = historicoCredito?.credito;
-        const creditoMedio = creditoEstudio.html(credito, { tamanho: "media",
-            data: historicoCredito?.consultado_em, resultado: historicoCredito?.detalhes_url });
-        const comRegistro = h => h.indicador?.estado === "irregular";
-        const nadaConsta = h => h.indicador?.estado === "nao_encontrado" || h.bloco?.nada_consta
-            || /^(nada consta|sem protestos|consulta negativa|negativa)$/i.test(h.indicador?.label || h.resumo || "");
+        const historicoDividas = respostas.filter(h => categoriaDaFonte(h.chave) === "dividas");
+        // A dívida ativa pode vir positiva sem nenhuma inscrição detalhada.
+        const dividasComRegistro = historicoDividas.filter(h => h.divida && !h.divida.nada);
+        const dividasDetalhadas = dividasComRegistro.filter(h => h.divida.registros.length);
+        const leituras = {
+            credito: creditoEstudio.html(credito, { tamanho: "media", data: historicoCredito?.consultado_em,
+                resultado: historicoCredito?.detalhes_url, fonte: historicoCredito?.chave }),
+            dividas: dividasDetalhadas.map(h => dividaEstudio.html([{
+                ...h.divida, centavos: Number.isFinite(h.divida.valor) ? Math.round(h.divida.valor * 100) : null,
+                fonte: h.chave, nome: h.origem, logo: brandFor(h.chave)?.logo, resultado: h.detalhes_url,
+            }], { tamanho: "media", separar: dividasComRegistro.length > 1 })).join(""),
+        };
+        const leituraPerfil = chave => leituras[chave] ? `<div data-leitura-perfil="${chave}"></div>` : "";
+        const comRegistro = h => h.divida === undefined ? h.indicador?.estado === "irregular" : !!h.divida && !h.divida.nada;
+        const nadaConsta = h => h.divida === undefined ? (h.indicador?.estado === "nao_encontrado" || h.bloco?.nada_consta
+            || /^(nada consta|sem protestos|consulta negativa|negativa)$/i.test(h.indicador?.label || h.resumo || "")) : h.divida?.nada === true;
         // Um selo só para a conclusão, na faixa da categoria e na linha da consulta.
-        const sinalDaConsulta = h => nadaConsta(h) ? seloValor("ok", "Nada Consta") : resultBadge(h);
+        const sinalDaConsulta = h => h.divida === null ? seloValor("nao", "Sem Resposta")
+            : nadaConsta(h) ? seloValor("ok", "Nada Consta") : h.divida ? seloValor("at", "Consta") : resultBadge(h);
         const situacaoRegular = /^(regular|ativa)$/i.test(status || "");
         const contar = (n, um, varios) => n + " " + (n === 1 ? um : varios);
         // O valor à direita da linha: [texto, tom]. "at" também conta em Com Registro.
@@ -537,11 +549,16 @@ export function createProfile({
             if (chave === "credito" && credito?.destaque)
                 return [credito.destaque, !credito.negativacoes ? "nao" : credito.negativacoes.nada ? "ok" : "at"];
             if (chave === "dividas") {
-                const protestos = daqui.find(h => h.chave === "protestos");
-                const contagem = protestos?.resumo?.match(/\b\d+ Protestos?\b/i)?.[0];
-                const valores = registros.flatMap(h => String(h.resumo || "").match(/R\$\s?[\d.]+(?:,\d{2})?/g) || []);
-                if (valores.length === 1) return [valores[0], "at"];
-                if (contagem) return [tituloEstudio(contagem), "at"];
+                if (dividasComRegistro.length) {
+                    const soProtestos = registros.every(h => h.chave === "protestos");
+                    const total = dividasComRegistro.reduce((n, h) => n + h.divida.total, 0);
+                    const valores = registros.map(h => h.divida?.valor);
+                    if (valores.every(Number.isFinite))
+                        return [moedaEstudio.formatarCentavos(valores.reduce((soma, v) => soma + Math.round(v * 100), 0)), "at"];
+                    if (!total) return [registros[0].resumo || "Com Registro", "at"];
+                    return [soProtestos ? contar(total, "Protesto", "Protestos") : contar(total, "Registro", "Registros"), "at"];
+                }
+                if (daqui.some(h => h.divida === null) && !registros.length) return ["Sem Resposta", "nao"];
             }
             if (registros.length) {
                 const valores = registros.length === 1 && String(registros[0].resumo || "").match(/R\$\s?[\d.]+(?:,\d{2})?/g);
@@ -563,7 +580,8 @@ export function createProfile({
         const resultLink = (h, title = tituloEstudio(h.origem)) => {
             const marca = brandFor(h.chave);
             const logo = marca?.logo ? `<span class="odLogo">${mark(marca)}</span>` : mark(marca);
-            const value = h.resumo || tituloEstudio((nadaConsta(h) ? "Nada Consta" : h.indicador?.label) || h.estado);
+            const value = h.divida === null ? "Sem Resposta"
+                : h.resumo || tituloEstudio((nadaConsta(h) ? "Nada Consta" : h.indicador?.label) || h.estado);
             return `<a class="pfRelation pfResult" data-fonte="${esc(h.chave)}" href="${escapeHtml(h.detalhes_url)}">
                 ${logo}<div class="grow"><small>${esc(title)}</small>${info(value)}</div>
                 <span class="pfResultMeta"><small>${esc(String(h.consultado_em || "").replace(" (Brasília)", ""))}</small>${sinalDaConsulta(h)}<span class="pfVer">Ver ${icon("arrow")}</span></span>
@@ -726,9 +744,9 @@ export function createProfile({
                 fontes: [societaria, ...(pj ? [] : [privada])],
             },
             bens: { dados: relatedRow("asset", "Bens", "home", proximoEmBens), linhas: linhasDe("home", ...assets), fontes: assets },
-            dividas: { linhas: linhasDe("wallet", ...debts), fontes: debts },
+            dividas: { dados: leituraPerfil("dividas"), linhas: linhasDe("wallet", ...debts), fontes: debts },
             credito: {
-                dados: (creditoMedio ? '<div data-credito-perfil></div>' : "") +
+                dados: leituraPerfil("credito") +
                     (d.renda != null ? row("wallet", "Renda Presumida", [info(d.renda, "Estimativa")]) : ""),
                 linhas: linhasDe("wallet", score, ...(pj ? [] : [renda])), fontes: [score, ...(pj ? [] : [renda])],
             },
@@ -881,7 +899,7 @@ export function createProfile({
                 const abrir = !section.hasAttribute("data-aberta");
                 fechadas[abrir ? "delete" : "add"](chave);
                 mostrarCategoria(section, abrir);
-                if (abrir && chave === "credito") creditoEstudio.animar(section.querySelector("[data-credito-perfil]"));
+                if (abrir && chave === "credito") creditoEstudio.animar(section.querySelector("[data-leitura-perfil]"));
             };
         }
         const offline = $(".pfOffline");
@@ -901,10 +919,10 @@ export function createProfile({
             offline.querySelector("div").append(line);
         }
         for (const section of all(".pfSection")) {
-            if (!section.querySelector(".pfRow, [data-credito-perfil]"))
+            if (!section.querySelector(".pfRow, [data-leitura-perfil]"))
                 section.querySelector(".odCatCorpo > div").innerHTML = '<p class="pfCatNada">As fontes daqui estão fora do ar agora.</p>';
         }
-        creditoEstudio.montar($("[data-credito-perfil]"), creditoMedio);
+        for (const leitura of all("[data-leitura-perfil]")) creditoEstudio.montar(leitura, leituras[leitura.dataset.leituraPerfil]);
         const counts = { all: presets.size, results: progress, new: remaining };
         for (const button of all(".pfFilters [data-mode]"))
             button.querySelector("span").textContent = counts[button.dataset.mode];
@@ -977,9 +995,10 @@ export function createProfile({
             alvo.scrollIntoView({ block: "start" });
         };
         el.querySelector("#pfV4").addEventListener("click", (event) => {
-            if (event.target.closest(".creditoMedia .creditoVer") && historicoCredito) {
+            const leitura = event.target.closest(".creditoMedia .creditoVer[data-fonte-perfil]");
+            if (leitura) {
                 event.preventDefault();
-                return consultarPessoa({ fonte: historicoCredito.chave, resultado: historicoCredito.detalhes_url });
+                return consultarPessoa({ fonte: leitura.dataset.fontePerfil, resultado: leitura.getAttribute("href") });
             }
             const achado = event.target.closest("[data-achado]");
             if (achado) return window.EstudioAlvos.abrirAchado(achado);

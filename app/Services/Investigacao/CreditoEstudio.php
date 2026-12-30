@@ -22,6 +22,11 @@ final class CreditoEstudio
         return compact('score', 'negativacoes') + self::resumo($score, $negativacoes);
     }
 
+    public static function porCredor(array $registros): array
+    {
+        return DividaEstudio::porCredor($registros, 'debito');
+    }
+
     public static function resumo(?array $score, ?array $negativacoes): array
     {
         $total = $negativacoes['total'] ?? 0;

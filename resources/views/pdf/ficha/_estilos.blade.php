@@ -52,3 +52,8 @@
     .identificacao .quadro, .identificacao.quadro { padding: 16px 20px; }
     .termos { margin-top: 16px; padding: 12px 20px; }
 @endif
+.cabeca-divida { margin-top: 12px; page-break-inside: avoid; page-break-after: avoid; }
+.tabela-dividas thead { page-break-after: avoid; }
+.tabela-dividas th { background-color: white; border-bottom: 1px solid #dce2ea; }
+.tabela-dividas .forte { overflow-wrap: break-word; }
+.valor-divida td { padding: 0; border: 0; }

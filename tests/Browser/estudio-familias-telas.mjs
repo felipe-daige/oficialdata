@@ -22,8 +22,9 @@ const familias = {
 async function testar(width, tema, familia, variante) {
     const altura = width === 390 ? 844 : 900;
     const reduzido = ["Vazio", "Muitos", "Cpf", "SoScore", "SoRenda", "SemRenda", "SemRegistro", "Negativado", "NoveCredores", "NadaConsta", "SoProtestos", "EmpresaSemFaixa"].includes(variante);
-    const extra = ["NoveCredores", "NadaConsta", "SoProtestos", "EmpresaSemFaixa"].includes(variante);
-    const lote = extra ? structuredClone(dados.lotes.creditoSoScore) : structuredClone(dados.lotes[familia + variante]);
+    const extra = familia === "credito" && ["NoveCredores", "NadaConsta", "SoProtestos", "EmpresaSemFaixa"].includes(variante);
+    const noveDividas = familia === "dividas" && variante === "NoveCredores";
+    const lote = extra ? structuredClone(dados.lotes.creditoSoScore) : structuredClone(dados.lotes[noveDividas ? "dividas" : familia + variante]);
     if (extra) {
         const score = { valor: 138, faixa: "Baixo" };
         const neg = { nada: false, total: 11, valor: 450.09, protestos: 0, registros: Array.from({ length: 9 }, (_, i) => ({
@@ -58,6 +59,26 @@ async function testar(width, tema, familia, variante) {
     const id = lote.final.consulta_lote_id;
     const empresa = lote.resultado.vinculos.tipo_pessoa === "PJ";
     const pessoaId = empresa ? dados.lista.pessoas.find(p => p.documento === "19131243000197").id : dados.busca.pessoas[0].id;
+    const ficha = noveDividas ? structuredClone(dados.comProtestos) : dados.comProtestos;
+    if (noveDividas) {
+        assert.equal(ficha.p.documento.replace(/\D/g, ""), lote.final.rede.alvos[0].documento.replace(/\D/g, ""));
+        const cartorio = lote.resultado.dividas.find(d => d.fonte === "protestos" && !d.nada);
+        const pge = lote.resultado.dividas.find(d => d.fonte === "pge_sp_divida_ativa");
+        const protestos = [{ ...cartorio, valor: 10.01 }, { ...cartorio, valor: 20.02, desde: "25/08/2025" }];
+        const credores = Array.from({ length: 9 }, (_, i) => ({
+            ...pge, credor: "Credora Exemplo " + (i + 1) + " Ltda.", desde: "03/03/2021",
+            valor: i === 8 ? null : (9 - i) * 10 + .01,
+        }));
+        lote.resultado.dividas = [...protestos, ...credores, ...lote.resultado.dividas.filter(d => d.nada)];
+        Object.assign(lote.resultado.resumo, { dividas: 11, credores: 10, total_aberto: 470.11 });
+        ficha.dados.historico = [
+            { chave: "protestos", estado: "Consultado", origem: "Protestos em Cartório", resumo: "R$ 30,03",
+                divida: { nada: false, total: 2, valor: 30.03, registros: protestos } },
+            { chave: "pge_sp_divida_ativa", estado: "Consultado", origem: "Dívida Ativa de SP", resumo: "11 Registros",
+                divida: { nada: false, total: 11, valor: null, registros: credores } },
+            { chave: "pgfn_devedores", estado: "Consultado", origem: "Dívida Ativa da União", resumo: "Nada Consta", divida: null },
+        ].map(h => ({ ...h, consultado_em: "21/12/2026", detalhes_url: lote.pagina + "?fonte=" + h.chave }));
+    }
     const p = await browser.newPage({
         viewport: { width, height: altura }, hasTouch: width === 390, reducedMotion: reduzido ? "reduce" : "no-preference",
     });
@@ -100,9 +121,10 @@ async function testar(width, tema, familia, variante) {
             return route.abort();
         }
         if (pathname === base + "/lista") return json(dados.lista);
-        if (pathname === base + "/ficha/" + pessoaId) return json(dados.comProtestos);
+        if (pathname === base + "/ficha/" + pessoaId) return json(ficha);
         if (pathname === base + "/catalogo/" + pessoaId) return json(dados.catalogoFicha);
         if (pathname === base + "/perfil/" + pessoaId && req.postDataJSON()?.somente_locais) return json(dados.comEndereco);
+        if (noveDividas && pathname === base + "/perfil/" + pessoaId) return json(dados.perfil[pessoaId]);
         if (pathname === base + "/consultas/alvos") return json(req.postDataJSON().previa ? dados.alvos : dados.confirmada);
         if (pathname === "/app/consulta/nova/fontes/calcular-custo") {
             const fontes = req.postDataJSON().fontes.join(",");
@@ -156,10 +178,10 @@ async function testar(width, tema, familia, variante) {
         if (reduzido) {
             assert.deepEqual(await g.evaluate(d => d.getAnimations({ subtree: true }).map(a => a.animationName)), []);
         }
-        if (prints && (!variante || familia === "credito" || variante === "Vazio")) {
+        if (prints && (!variante || ["credito", "dividas"].includes(familia) || variante === "Vazio")) {
             await p.evaluate(() => document.fonts.ready);
             const animations = etapa === "consultando" ? "allow" : "disabled";
-            await p.screenshot({ path: `${prints}/${familia}${familia === "credito" ? variante : ""}-${etapa}-${width}x${altura}-${tema}.png`, animations });
+            await p.screenshot({ path: `${prints}/${familia}${["credito", "dividas"].includes(familia) ? variante : ""}-${etapa}-${width}x${altura}-${tema}.png`, animations });
         }
     };
     try {
@@ -359,7 +381,8 @@ async function testar(width, tema, familia, variante) {
                 assert.ok(Math.abs(Number(await peca.locator(".agulha").getAttribute("data-angulo")) + 65.16) < .001);
             }
         } else if (variante === "Vazio") {
-            assert.equal(await resultado.locator("h3").innerText(), "Nada Consta");
+            if (familia === "dividas") assert.match(await resultado.locator(".creditoTotal").innerText(), /Nada Consta/);
+            else assert.equal(await resultado.locator("h3").innerText(), "Nada Consta");
             assert.equal(await resultado.locator(".semResultados .linhaFonte").count(), fontes.length);
             for (const linha of await resultado.locator(".semResultados .linhaFonte").all()) {
                 assert.ok((await linha.locator("b").innerText()).trim());
@@ -406,24 +429,41 @@ async function testar(width, tema, familia, variante) {
             assert.match(await resultado.locator(".listaEmpresas").innerText(), /19\.131\.243\/0001-97[\s\S]*40%/);
             assert.equal(await g.locator(".pe .proximoPasso b").innerText(), "Pedir as " + n + " Matrículas");
         } else if (familia === "dividas") {
-            assert.equal(await resultado.locator(".dividaAberta").count(), variante ? 15 : 3);
-            assert.equal(await resultado.locator(".barraCredores span").count(), 3);
+            const peca = resultado.locator(".creditoCompleta");
+            const cartorios = peca.getByRole("list", { name: "Cartórios" });
+            const credores = peca.getByRole("list", { name: "Credores", exact: true });
+            assert.equal(await peca.locator(".creditoScore").count(), 0);
+            assert.match(await peca.locator(".creditoTotal").innerText(), /Total em Aberto[\s\S]*Consta/);
+            assert.deepEqual(await peca.locator(".creditoOrigem b").allInnerTexts(), ["Protestos em Cartório", "Dívida Ativa de SP"]);
             assert.match(await resultado.locator(".semResultados").innerText(), /Dívida Ativa da União[\s\S]*Nada em Aberto/);
             assert.match(await g.locator(".pe").innerText(), /Nova Consulta\s+Abrir na Ficha/);
-            if (variante) {
-                assert.equal(await resultado.locator(".valorDivida").count(), 14);
-                assert.match(await resultado.innerText(), /apenas os valores informados/);
+            const primeiro = cartorios.locator(".creditoAbrirCredor").first();
+            const registros = cartorios.locator(".creditoRegistros:visible");
+            await primeiro.click();
+            if (noveDividas) {
+                assert.equal(await registros.locator("dl").count(), 2);
+                assert.match(await primeiro.innerText(), /2 Registros, até 08\/2025[\s\S]*30,03/);
+                assert.equal(await peca.locator(".creditoAbrirCredor:visible").count(), 4);
+                assert.match(await peca.locator(".creditoTotal strong").innerText(), /R\$\s*470,11/);
+                await peca.getByRole("button", { name: "Ver os 10 Credores e Cartórios" }).click();
+                assert.equal(await credores.locator(".creditoAbrirCredor:visible").count(), 9);
+                const ultimo = credores.locator(".creditoAbrirCredor").last();
+                assert.match(await ultimo.innerText(), /Desde 03\/2021[\s\S]*Não Informado/);
+                await ultimo.click();
+                assert.equal(await credores.locator(".creditoRegistros:visible dt").getByText("Valor", { exact: true }).count(), 0);
             } else {
-                assert.match(await resultado.locator("h3").innerText(), /R\$\s*2\.492,86 em Aberto/);
-                assert.equal(await resultado.locator(".cabResultado .apoio").innerText(), "Em 3 Credores");
-                const fracao = await resultado.locator(".barraCredores").evaluate(barra => {
-                    const larguras = [...barra.children].map(s => s.getBoundingClientRect().width);
-                    return larguras[0] / larguras.reduce((a, b) => a + b, 0);
-                });
-                assert.ok(Math.abs(fracao - 1234.56 / 2492.86) < 0.002);
-                assert.match(await resultado.locator(".dividaAberta").first().innerText(), /20\/08\/2025[\s\S]*Campinas/);
-                assert.doesNotMatch(await resultado.innerText(), /Cartórios [Ll]idos/);
+                assert.equal(await peca.locator(".creditoCredor").count(), 3);
+                assert.match(await registros.innerText(), /20\/08\/2025[\s\S]*Campinas|Campinas[\s\S]*20\/08\/2025/);
+                if (variante) {
+                    assert.equal(await peca.locator(".creditoRegistros dl").count(), 15);
+                } else {
+                    assert.match(await peca.locator(".creditoTotal strong").innerText(), /R\$\s*2\.492,86/);
+                    const fracao = await primeiro.locator(".creditoBarra i").evaluate(barra => parseFloat(barra.style.width) / 100);
+                    assert.ok(Math.abs(fracao - 1234.56 / 2492.86) < 0.002);
+                }
             }
+            await primeiro.click();
+            if (variante) assert.match(await peca.innerText(), /A soma considera apenas os valores informados\./);
         } else if (familia === "certidoes") {
             const muitas = variante === "Muitos";
             assert.match(await resultado.locator("h3").innerText(), muitas ? /10 Negativas e 1 Positiva/ : /2 Negativas e 1 Positiva/);
@@ -440,7 +480,7 @@ async function testar(width, tema, familia, variante) {
             assert.match(await resultado.innerText(), /Validade 19\/03\/2027/);
             assert.match(await g.locator(".pe .acoesResultado").innerText(), /Nova Consulta\s+Abrir na Ficha/);
         }
-        if (familia !== "credito") {
+        if (!["credito", "dividas"].includes(familia)) {
             // O desenho vem do módulo e conserva o espaço durante a leitura.
             await g.locator("[data-arte] > svg").first().waitFor();
             assert.equal(await g.locator("[data-arte] > svg").count(), await g.locator("[data-arte]").count());
@@ -449,6 +489,26 @@ async function testar(width, tema, familia, variante) {
         }
         assert.equal(await g.locator(".passo[data-tela]").getAttribute("data-tela"), "resultado:" + familia);
         await conferir(variante === "Vazio" ? "vazio" : "resultado");
+        if (noveDividas) {
+            await g.getByRole("link", { name: "Abrir na Ficha" }).click();
+            const categoria = p.locator('#pfV4 [data-categoria="dividas"]');
+            const media = categoria.locator(".creditoMedia");
+            await media.first().waitFor();
+            assert.equal(await media.count(), 2);
+            assert.match(await categoria.locator(".odCatValor").innerText(), /13 Registros/);
+            assert.match(await media.nth(0).locator(".creditoTotal").innerText(), /^Protestos em Cartório\s+R\$\s*30,03/);
+            assert.equal(await categoria.getByText("Consta", { exact: true }).count(), 2);
+            assert.equal(await media.nth(0).locator(".creditoCredor").count(), 1);
+            assert.equal(await media.nth(1).locator(".creditoCredor").count(), 2);
+            const ver = media.nth(1).getByRole("link", { name: "Ver os 9 Credores" });
+            assert.equal(await ver.getAttribute("href"), lote.pagina + "?fonte=pge_sp_divida_ativa");
+            if (prints) {
+                await media.nth(1).scrollIntoViewIfNeeded();
+                await p.screenshot({ path: `${prints}/dividasNoveCredores-ficha-${width}x${altura}-${tema}.png`, animations: "disabled" });
+            }
+            await ver.click();
+            await g.locator(".resultadoDividas .creditoCompleta").waitFor();
+        }
         if (familia === "vinculos") {
             assert.equal(await g.locator(".pe a").innerText(), empresa ? "Abrir Ficha da Empresa" : "Abrir na Ficha");
             assert.equal(await g.locator(".pe a").getAttribute("href"), "#perfil/" + pessoaId);
@@ -499,8 +559,7 @@ async function testar(width, tema, familia, variante) {
             // O histórico usa o mesmo molde, preserva o link da fonte e não cria um novo pedido.
             await g.getByRole("button", { name: "Nova Consulta" }).click();
             await g.locator('[data-resultado="protestos"]').click();
-            await resultado.locator("h3").waitFor();
-            assert.equal(await resultado.locator("h3").innerText(), "Nada Consta");
+            await resultado.locator(".creditoTotal").getByText("Nada Consta", { exact: true }).waitFor();
             assert.equal(await resultado.locator(".semResultados .linhaFonte").count(), 1);
             assert.equal(await resultado.locator(".seloData").innerText(), "21/12/2026");
             assert.equal(await g.locator(".resultadoCompleto").getAttribute("href"), "#consulta/" + dados.lotes.semProtestos.pagina.match(/lote\/(\d+)/)[1]);
@@ -568,7 +627,7 @@ try {
         if (familia === "vinculos") await testar(390, "escuro", familia, "Cpf");
         for (const width of larguras([1440, 390]))
             for (const tema of temas(["claro", "escuro"]))
-                for (const variante of familia === "credito" ? ["", "Vazio"] : ["", "Vazio", "Muitos"])
+                for (const variante of familia === "credito" ? ["", "Vazio"] : familia === "dividas" ? ["", "Vazio", "Muitos", "NoveCredores"] : ["", "Vazio", "Muitos"])
                     await testar(width, tema, familia, variante);
     }
 } finally {

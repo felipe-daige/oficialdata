@@ -3,6 +3,8 @@
 namespace App\Support\Pdf;
 
 use App\Services\Consultas\Cartorio\DocumentoSemRequerente;
+use App\Services\Investigacao\CreditoEstudio;
+use App\Services\Investigacao\DividaEstudio;
 use App\Support\Documento as Identificador;
 use App\Support\HoraBr;
 use App\Support\PdfReport;
@@ -99,6 +101,15 @@ final class Ficha
         $imoveis = self::imoveis($grupos['imoveis'], $fontes['imoveis'] ?? []);
         $processos = self::processos($grupos['processos'], $fontes['processos'] ?? []);
         $assuntos = $this->assuntos($pj, $fontes, $contatos, $familia, $empresas, $veiculos, $imoveis, $processos, $dados);
+        $dividas = self::dividas($fontes);
+        foreach (array_keys($dividas) as $chave) {
+            $assuntos[$chave]['interna'] = 'dividas';
+        }
+        if (isset($dividas['credito'])) {
+            // Base privada pesa como alerta, abaixo do que é registro público.
+            $assuntos['credito'] = ['fato' => $dividas['credito']['destaque'], 'selo' => 'Consta', 'tom' => 'alerta'] + $assuntos['credito'];
+            $assuntos['credito']['detalhe'] = filled($dados['renda'] ?? null) ? 'Renda Presumida de '.$dados['renda'].' por Mês' : '';
+        }
         $vazia = ! array_filter($fontes) && ! array_filter($contatos) && ! $familia && ! $empresas['lista'] && ! $veiculos && ! $imoveis['lista'];
 
         // Os anexos seguem a ordem das Fontes Consultadas. Só o que a conta arquivou em PDF entra.
@@ -155,6 +166,7 @@ final class Ficha
         $sha = hash('sha256', json_encode([
             $documento, $nome, array_map(fn ($a) => [$a['fato'], $a['detalhe'], $a['selo']], $assuntos),
             array_map(fn ($l) => [$l['chaves'], $l['data'], $l['selo'], $l['resultados']], $lista),
+            ...($dividas ? [$dividas] : []),
         ], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR));
         $hash = PdfReport::hashDocumento($conta, 'ficha', $documento, $sha);
         $lembrete = ($pj ? 'Empresa: ' : 'Pessoa: ').$nome.', '.$identificador;
@@ -163,6 +175,9 @@ final class Ficha
         }
 
         $partes = $vazia ? ['resumo', 'fontes'] : ($pj ? ['resumo', 'patrimonio', 'socios', 'tempo', 'fontes'] : ['resumo', 'patrimonio', 'tempo', 'fontes']);
+        if ($dividas) {
+            array_splice($partes, 1, 0, ['dividas']);
+        }
         $f = [
             'pj' => $pj, 'vazia' => $vazia, 'nome' => $nome, 'identificador' => $identificador,
             'numero' => 'OD-'.implode('-', str_split($hash, 4)), 'hash' => $hash, 'sha256' => $sha,
@@ -174,6 +189,7 @@ final class Ficha
             'atencao' => self::atencao($assuntos),
             'termos' => self::termos($assuntos, $lista),
             'faltam' => array_values(array_map(fn ($a) => $a['titulo'], array_filter($assuntos, fn ($a) => ! $a['consultado']))),
+            'dividas' => $dividas,
             'patrimonio' => self::patrimonio($pj, $imoveis, $veiculos, $empresas),
             'contatos' => $contatos, 'familia' => $familia, 'empresas' => $empresas, 'veiculos' => $veiculos,
             'tempo' => $tempo, 'mapas' => $mapas,
@@ -222,7 +238,7 @@ final class Ficha
             in_array($chave, ['cadastro_pf', 'analise_fiscal'], true) || str_starts_with($chave, 'obito') => null,
             ResultadoFonte::veicular($chave) => 'veiculos',
             str_contains($chave, 'protesto') => 'protestos',
-            in_array($chave, ['pgfn_devedores', 'cadin_nacional'], true) || str_starts_with($chave, 'divida_ativa') => 'dividas',
+            DividaEstudio::ehFonte($chave) || $chave === 'cadin_nacional' || str_starts_with($chave, 'divida_ativa') => 'dividas',
             preg_match('/^(cnd|crf|certidao|mte_certidao)/', $chave) === 1 => 'certidoes',
             str_starts_with($chave, 'pep_') => 'politico',
             preg_match('/^(ceis|cnep|cepim|improbidade|tcu|ofac|onu_|ue_|uk_|icij|trabalho_escravo|ibama|cgu)/', $chave) === 1 => 'sancoes',
@@ -239,16 +255,35 @@ final class Ficha
     {
         $porAssunto = [];
         foreach (self::escolherRespostas($historico) as $chave => $h) {
+            $consultado = ($h['estado'] ?? null) === 'Consultado';
+            $fonteDivida = $consultado && DividaEstudio::ehFonte($chave);
+            if ($fonteDivida) {
+                $original = (array) ($h['bloco'] ?? []);
+                if (! array_key_exists('divida', $h)) {
+                    $h['divida'] = DividaEstudio::ler($chave, $original);
+                }
+                $h['bloco'] = $h['divida'] === null
+                    ? ['status_consulta' => 'INDETERMINADO'] + $original
+                    : ['status' => $h['divida']['nada'] ? 'Negativa' : 'Positiva'] + $original
+                        + ['total_registros' => $h['divida']['total'], 'registros' => $original['protestos'] ?? []];
+            }
             if (! $r = self::resultadoDaFonte($chave, $h)) {
                 continue;
             }
             unset($r['frase']);
             $r['linhas'] = array_column($r['linhas'], 'valor', 'rotulo');
+            if ($fonteDivida) {
+                unset($r['linhas']['Valor Somado']);
+                if (($valor = $h['divida']['valor'] ?? null) !== null) {
+                    $r['linhas']['Valor Somado'] = TextoComprovante::reais($valor);
+                }
+                $r['bloco'] = $original;
+            }
             $porAssunto[self::assuntoDa($chave, $pj) ?? 'outras'][$chave] = $r + [
-                'chave' => $chave, 'data' => substr((string) ($h['consultado_em'] ?? ''), 0, 10),
+                'chave' => $chave, 'data' => substr((string) ($h['consultado_em'] ?? ''), 0, 10), 'consultado' => $consultado,
                 'resultado_id' => $h['resultado_id'] ?? null, 'total' => self::total($r['bloco']),
                 'anexo' => $r['comercial'] ? null : self::anexo($r['bloco'], $conta),
-            ];
+            ] + array_intersect_key($h, ['divida' => true, 'credito' => true]);
         }
 
         return $porAssunto;
@@ -735,6 +770,67 @@ final class Ficha
         return $a;
     }
 
+    private static function dividas(array $fontes): array
+    {
+        $blocos = [];
+        foreach (['credito' => 'Crédito', 'protestos' => 'Protestos', 'dividas' => 'Dívida Ativa'] as $assunto => $rotulo) {
+            $registros = $valores = $datas = [];
+            $total = $cartorios = 0;
+            $score = $destaque = null;
+            foreach ($fontes[$assunto] ?? [] as $chave => $fonte) {
+                if (! $fonte['consultado']) {
+                    continue;
+                }
+                if ($assunto === 'credito' && CreditoEstudio::ehFonte($chave)) {
+                    $credito = $fonte['credito'] ?? CreditoEstudio::ler($fonte['bloco']);
+                    $divida = $credito['negativacoes'];
+                } elseif (DividaEstudio::ehFonte($chave)) {
+                    $divida = $fonte['divida'];
+                } else {
+                    continue;
+                }
+                $quantidade = max($divida['total'] ?? 0, count($divida['registros'] ?? []));
+                if ($quantidade === 0 || $divida['nada']) {
+                    continue;
+                }
+
+                $total += $quantidade;
+                array_push($registros, ...$divida['registros']);
+                $valores[] = ['valor' => $divida['valor']
+                    ?? ($assunto === 'credito' && $quantidade === count($divida['registros'])
+                        ? DividaEstudio::somarValores($divida['registros']) : null)];
+                if ($data = TextoComprovante::data($fonte['data'])) {
+                    $datas[$data] = $data;
+                }
+                if ($assunto === 'credito') {
+                    $score ??= $credito['score'];
+                    $destaque ??= $credito['destaque'];
+                } elseif ($assunto === 'protestos') {
+                    $cartorios = count((array) ($fonte['bloco']['cartorios'] ?? []));
+                }
+            }
+            if ($total === 0) {
+                continue;
+            }
+
+            $linhas = $assunto === 'credito' ? CreditoEstudio::porCredor($registros) : DividaEstudio::porCredor($registros);
+            $protestos = $assunto === 'protestos';
+            $credores = max($cartorios, count(array_filter(array_column($linhas, 'credor'))));
+            $contagem = self::plural($total, 'Registro', 'Registros')
+                .($credores ? ' em '.self::plural($credores, $protestos ? 'Cartório' : 'Credor', $protestos ? 'Cartórios' : 'Credores') : '');
+            $restantes = array_slice($linhas, 8);
+            $blocos[$assunto] = compact('rotulo', 'contagem', 'datas', 'score', 'destaque', 'protestos') + [
+                'valor' => $valor = DividaEstudio::somarValores($valores),
+                'linhas' => array_slice($linhas, 0, 8),
+                'base' => $valor ?? array_sum(array_column($linhas, 'valor')),
+                'restantes' => count($restantes),
+                'valorRestante' => DividaEstudio::somarValores($restantes),
+            ];
+        }
+
+        return $blocos;
+    }
+
     private static function credito(array $a, array $fontes, array $dados): array
     {
         $renda = $dados['renda'] ?? null;
@@ -889,6 +985,7 @@ final class Ficha
             $frase = match ($chave) {
                 'dividas' => ! empty($a['ajuizada']) ? 'dívida cobrada na Justiça' : 'dívida ativa',
                 'protestos' => mb_strtolower($a['fato']),
+                'credito' => 'negativação no crédito',
                 'certidoes' => mb_strtolower(str_replace('Positiva em ', '', $a['selo'])).' certidão positiva',
                 'sancoes' => 'sanção registrada',
                 'imoveis' => $a['tom'] === 'alerta' ? mb_strtolower(str_replace('Penhora em ', '', $a['selo'])).' imóvel penhorado' : 'imóvel com restrição',

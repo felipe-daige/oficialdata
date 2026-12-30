@@ -539,6 +539,11 @@ async function testar(width, tema) {
 
         // Abrir uma linha não fecha a outra. Dentro, as fontes com selo; nada de botão de PDF ali.
         await abrir("dividas");
+        const pecaDividas = categoria("dividas").locator(".creditoCompleta");
+        assert.match(await pecaDividas.locator(".creditoTotal").innerText(), /Total em Aberto[\s\S]*4\.320,00[\s\S]*1 Registro em 1 Cartório/);
+        assert.equal(await pecaDividas.locator(".creditoScore").count(), 0);
+        await pecaDividas.getByRole("button", { name: /1º Tabelionato de Campinas/ }).click();
+        assert.deepEqual(await pecaDividas.locator(".creditoRegistros:visible dt").allInnerTexts(), ["Valor"]);
         await abrir("processos");
         await abrir("certidoes");
         assert.equal(await g.locator(".odCat[data-aberta]").count(), 4);
@@ -796,7 +801,7 @@ async function testar(width, tema) {
         await conferirTela("limite " + nome);
         await fotografar("limite");
         await abrir("dividas");
-        assert.equal((await categoria("dividas").locator(".rpCompleto").innerText()).replace(/\s/g, " "), "Total de R$ 12.845.678,90");
+        assert.equal((await categoria("dividas").locator(".creditoTotal strong").innerText()).replace(/\s/g, " "), "R$ 12.845.678,90");
         await abrir("credito");
         const credito = categoria("credito").locator(".creditoPeca");
         assert.match(await credito.innerText(), /Não Informado[\s\S]*Score de Crédito/);
@@ -848,6 +853,10 @@ async function testar(width, tema) {
         assert.deepEqual((await valores()).map(v => v[1]), ["Sem Resposta", "Sem Resposta", "Sem Resposta"]);
         assert.equal((await g.locator(".rpPe").innerText()).replace(/\s/g, " "), "Nenhuma fonte respondeu, R$ 2,30 devolvidos");
         await fotografar("sem-resposta");
+        if (await categoria("dividas").getAttribute("data-aberta") === null) await abrir("dividas");
+        const dividasSemResposta = categoria("dividas").locator(".creditoTotal");
+        assert.equal(await dividasSemResposta.locator("strong").innerText(), "Nenhuma Até Agora");
+        assert.match(await dividasSemResposta.innerText(), /Sem Resposta/);
         await p.evaluate(() => window.resultadoEstudio.abrir(1360));
         await g.locator(".rpPessoa").waitFor();
         await prontas();

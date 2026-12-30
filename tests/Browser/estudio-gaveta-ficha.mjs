@@ -373,10 +373,13 @@ async function cenario(width) {
     await fonteSalva.click();
     await conferirDividas(dividas);
     assert.deepEqual(detalhes, [dividas.final.consulta_lote_id]);
-    assert.match(await resultado.locator("h3").innerText(), /R\$\s*2\.492,86 em Aberto/);
-    const registros = resultado.locator(".dividaAberta");
-    assert.equal(await registros.count(), dividas.resultado.resumo.dividas);
-    assert.match(await registros.first().innerText(), /1\.234,56[\s\S]*20\/08\/2025[\s\S]*2º Tabelionato de Protesto[\s\S]*Campinas/);
+    assert.match(await resultado.locator(".creditoTotal strong").innerText(), /R\$\s*2\.492,86/);
+    const registros = resultado.locator(".creditoAbrirCredor");
+    assert.equal(await registros.count(), dividas.resultado.resumo.credores);
+    const primeiroCartorio = resultado.getByRole("button", { name: /2º Tabelionato de Protesto/ });
+    assert.match(await primeiroCartorio.innerText(), /1\.234,56/);
+    await primeiroCartorio.click();
+    assert.match(await resultado.locator(".creditoRegistros:visible").innerText(), /20\/08\/2025[\s\S]*Campinas/);
     await g.getByRole("button", { name: "Voltar", exact: true }).click();
     assert.equal(await historico.getAttribute("aria-pressed"), "true");
     assert.ok(await fonteSalva.isVisible());
@@ -397,11 +400,11 @@ async function cenario(width) {
     sim.falha = false;
     await g.getByRole("button", { name: "Tentar de Novo" }).click();
     await conferirDividas(semProtestos);
-    assert.equal(await resultado.locator("h3").innerText(), "Nada Consta");
+    await resultado.locator(".creditoTotal").getByText("Nada Consta", { exact: true }).waitFor();
     const vazia = resultado.locator(".semResultados .linhaFonte");
     assert.equal(await vazia.locator("b").innerText(), "Protestos em Cartório");
     assert.equal(await vazia.locator(".seloData").innerText(), "21/12/2026");
-    assert.equal(await resultado.locator(".dividaAberta").count(), 0);
+    assert.equal(await resultado.locator(".creditoCredor").count(), 0);
     const anteriores = leituras.length;
     const ficha = await page.locator("#pfV4").elementHandle();
     await fechar();
@@ -664,7 +667,8 @@ async function cenario(width) {
     sim.historico = [{ chave: "credito_score_pf", origem: "Score de Crédito", estado: "Consultado", resumo: creditoSalvo.destaque,
         credito: creditoSalvo, consultado_em: "17/12/2026", detalhes_url: creditoNegativado.pagina, indicador: { estado: "irregular", label: "Consta" } },
         { chave: "protestos", origem: "Protestos", estado: "Consultado", resumo: "4 Protestos",
-            consultado_em: "17/12/2026", detalhes_url: dividas.pagina, indicador: { estado: "irregular", label: "Consta" } }];
+            consultado_em: "17/12/2026", detalhes_url: dividas.pagina, indicador: { estado: "irregular", label: "Consta" },
+            divida: { nada: false, total: 4, valor: null, registros: dividas.resultado.dividas.filter(d => d.fonte === "protestos") } }];
     await page.reload();
     await abrir(pf);
     const categoriaCredito = page.locator('#pfV4 [data-categoria="credito"]');

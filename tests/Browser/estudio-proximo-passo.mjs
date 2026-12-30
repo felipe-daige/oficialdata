@@ -444,7 +444,7 @@ async function pacote(width) {
         const corpo = await g.locator(".corpo").boundingBox();
         const primeira = await linhas.first().boundingBox();
         assert.ok(primeira.y >= corpo.y, "A primeira família precisa caber na lista ao fim da rolagem");
-        for (const [familia, seletor] of [["bens", ".listaImoveis"], ["dividas", ".dividaAberta"], ["credito", ".dadosScore"]]) {
+        for (const [familia, seletor] of [["bens", ".listaImoveis"], ["dividas", ".creditoCredor"], ["credito", ".dadosScore"]]) {
             const abrir = resumo.locator('[data-abrir-grupo="' + familia + '"]');
             await abrir.click();
             await g.locator(".resultadoFamilia").locator(seletor).first().waitFor();
