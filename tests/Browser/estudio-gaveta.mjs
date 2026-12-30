@@ -119,6 +119,8 @@ try {
         if ([45, 53].some(id => pathname === base + "/consultas/lote/" + id)) return json(lotes.semTotal.resultado);
         const porLote = pathname.match(/^\/app\/investigacao\/estudio\/consultas\/lote\/(\d+)\/resultado$/);
         if (porLote && resultados[porLote[1]]) return json(resultados[porLote[1]]);
+        // Sem resultado gravado, a página #resultado/{id} aberta pela falha responde não encontrado.
+        if (porLote && [46, 47, 48, 49, 54].includes(Number(porLote[1]))) return json({}, 404);
         // O próximo passo da tela por pessoa fica fora deste roteiro.
         if (/^\/app\/investigacao\/estudio\/consultas\/lote\/\d+\/pessoa\//.test(pathname)) return json({}, 404);
         erros.push(pathname + searchParams);
