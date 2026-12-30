@@ -10,6 +10,8 @@ use App\Models\User;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Services\Cartorio\LeituraMatricula;
 use App\Services\Consultas\Cartorio\DocumentoSemRequerente;
+use App\Services\Consultas\Contracts\FonteSemComprovanteDaOrigem;
+use App\Services\Consultas\FonteRegistry;
 use App\Support\AccountContext;
 use App\Support\Documento;
 use App\Support\Estudio\FamiliaEstudio;
@@ -37,6 +39,12 @@ final class ResultadoPorPessoa
     private const PROCESSOS_MAX = 10;
 
     private const ITENS_MAX = 20;
+
+    /** Fonte que não declara colunas: sem isto a linha dela saía vazia (CEAT, dívida ativa de SP, CADIN paulistano). */
+    private const COLUNAS_PADRAO = ['nome' => 'Nome', 'descricao' => 'Descrição', 'numero' => 'Número', 'documento' => 'Documento',
+        'processo' => 'Processo', 'vara' => 'Vara', 'cda' => 'CDA', 'origem' => 'Origem', 'pendencias' => 'Pendências',
+        'orgao_responsavel' => 'Órgão Responsável', 'situacao' => 'Situação', 'data' => 'Data', 'valor' => 'Valor',
+        'valor_atualizado' => 'Valor Atualizado', 'endereco' => 'Endereço', 'email' => 'E-mail', 'ip' => 'IP'];
 
     /** Alvo que não é pessoa, no contexto gravado pelo motor. */
     private const ALVOS_SEM_DOCUMENTO = ['placa', 'telefone', 'email', 'imovel_matricula', 'matricula', 'car'];
@@ -444,6 +452,7 @@ final class ResultadoPorPessoa
                     'familia' => FamiliaEstudio::daFonte(Str::before($l['chave'], ':')),
                     'validade' => collect($l['r']['linhas'])->firstWhere('rotulo', 'Válida até')['valor'] ?? null,
                     'itens' => $this->itens($l['chave'], $l['r']['bloco']),
+                    'sancao' => SancaoEstudio::ler($l['chave'], $l['r']['bloco']),
                 ], $deste),
             ];
         }
@@ -454,16 +463,19 @@ final class ResultadoPorPessoa
     /** O texto de cada item é o da linha do comprovante em PDF (`ListaComprovante`), com o grupo (tribunal, cartório) na frente. */
     private function itens(string $chave, array $bloco): array
     {
-        $lista = ListaComprovante::de($chave, ResultadoFonte::itens($chave, $bloco), (array) ($bloco['colunas'] ?? []), self::ITENS_MAX);
+        // O bloco salvo não traz as colunas: quem sabe o nome dos campos é a fonte.
+        $fonte = app(FonteRegistry::class)->todas()[Str::before($chave, ':')] ?? null;
+        $colunas = $fonte instanceof FonteSemComprovanteDaOrigem ? $fonte->colunasComprovante() : self::COLUNAS_PADRAO;
+        $lista = ListaComprovante::de($chave, ResultadoFonte::itens($chave, $bloco), (array) ($bloco['colunas'] ?? $colunas), self::ITENS_MAX);
         $colunas = $lista['colunas'] ?? [];
 
-        return array_map(function (array $linha) use ($colunas) {
+        return array_values(array_filter(array_map(function (array $linha) use ($colunas) {
             $grupo = $linha['grupo'] === '' ? [] : explode(', ', $linha['grupo']);
             // Valor longo demais para a coluna desce para o detalhe da linha, sob o rótulo da coluna.
             $valores = array_map(fn ($campo) => $linha['celulas'][$campo] ?: ($linha['extra'][$colunas[$campo]['rotulo']] ?? ''), array_keys($colunas));
 
             return implode(', ', array_merge($grupo, array_diff(array_filter($valores), $grupo)));
-        }, $lista['linhas'] ?? []);
+        }, $lista['linhas'] ?? []), 'filled'));
     }
 
     private function nome(?Pessoa $cadastro, Collection $resultados, bool $pj): ?string

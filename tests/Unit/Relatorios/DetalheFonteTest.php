@@ -33,21 +33,31 @@ test('dívida manda o valor em número e cada item', function () {
 });
 
 test('sanção, embargo e parcela saem sem nome de terceiro, com teto de itens', function () {
-    $sancao = ['tipo' => 'Suspensão', 'orgao_sancionador' => 'Órgão X', 'processo' => '1', 'data_inicio' => '01/02/2026', 'nome_informado' => 'FULANO'];
-    $ceis = detalheDe('ceis', ['status' => 'Positiva', 'nada_consta' => false, 'total_registros' => 25, 'registros' => array_fill(0, 25, $sancao)]);
+    $sancao = ['tipo' => 'Suspensão', 'orgao_sancionador' => 'Órgão X', 'processo' => '1', 'data_inicio' => '01/02/2026', 'nome_informado' => 'FULANO', 'fundamentacao_legal' => 'Lei 8666, art. 87'];
+    $ceis = detalheDe('ceis', ['status' => 'Positiva', 'nada_consta' => false, 'total_registros' => 125, 'registros' => array_fill(0, 125, $sancao)]);
     $sigef = detalheDe('sigef_parcelas', ['status' => 'Positiva', 'nada_consta' => false, 'total_registros' => 1,
         'parcelas' => [['nome' => 'Fazenda Exemplo', 'codigo_parcela' => 'p1', 'matricula' => '10', 'area_ha' => 12.5, 'detentor' => ['nome' => 'FULANO']]]]);
     $bases = fn (?array $icmbio) => (new ReflectionMethod(AmbientalDocumentoFonte::class, 'mapearSucesso'))->invoke(app(AmbientalDocumentoFonte::class), ['bases' => [
         'ibama_embargos' => [['num_tad' => '9', 'data' => '2025-03-01', 'qtd_area_embargada' => 4, 'nome_imovel' => 'FULANO']], 'ibama_autos' => [], 'icmbio_embargos' => $icmbio]]);
     $ambiental = detalheDe('ambiental_documento', $bases(null));
 
-    expect($ceis['total'])->toBe(25)->and($ceis['itens'])->toHaveCount(20)
-        ->and($ceis['itens'][0])->toBe(['tipo' => 'Suspensão', 'orgao' => 'Órgão X', 'numero' => '1', 'data' => '2026-02-01'])
+    expect($ceis['total'])->toBe(125)->and($ceis['itens'])->toHaveCount(100)
+        ->and($ceis['itens'][0])->toBe(['tipo' => 'Suspensão', 'orgao' => 'Órgão X', 'numero' => '1', 'data' => '2026-02-01', 'fundamento' => 'Lei 8666, art. 87'])
         ->and($sigef)->toBe(['total' => 1, 'itens' => [['nome' => 'Fazenda Exemplo', 'numero' => 'p1', 'matricula' => '10', 'area_ha' => 12.5]]])
         ->and($ambiental)->toBe(['total' => 1, 'incompleto' => true, 'itens' => [['tipo' => 'embargo', 'orgao' => 'Ibama', 'numero' => '9', 'data' => '2025-03-01', 'area_ha' => 4.0]]])
         ->and(json_encode([$ceis, $sigef, $ambiental]))->not->toContain('FULANO')
         ->and(detalheDe('ceis', ['status' => 'Negativa', 'nada_consta' => true, 'total_registros' => 0, 'registros' => []]))->toBeNull();
 });
+
+test('listas de sanção e de trabalho escravo mandam cada registro, sem o nome escrito na lista', function (string $chave, array $registro, array $item) {
+    expect(detalheDe($chave, ['status' => 'Positiva', 'nada_consta' => false, 'total_registros' => 1, 'registros' => [$registro]]))
+        ->toBe(['total' => 1, 'itens' => [$item]]);
+})->with([
+    'OFAC' => ['ofac_sancoes', ['name' => 'FULANO', 'type' => 'Individual', 'program' => 'SDGT', 'list' => 'SDN'], ['tipo' => 'Individual', 'lista' => 'SDN', 'programa' => 'SDGT']],
+    'ONU' => ['onu_sancoes', ['first_name' => 'FULANO', 'un_list_type' => 'Al-Qaida', 'reference_number' => 'QDi.1', 'listed_on' => '2010-05-01'], ['lista' => 'Al-Qaida', 'numero' => 'QDi.1', 'data' => '2010-05-01']],
+    'trabalho escravo' => ['sit_trabalho_escravo', ['nome' => 'FULANO', 'estabelecimento' => 'Fazenda Exemplo', 'uf' => 'MG', 'ano_acao' => 2023, 'trabalhadores_envolvidos' => 4, 'inclusao_data' => '05/04/2024'],
+        ['nome' => 'Fazenda Exemplo', 'uf' => 'MG', 'ano' => '2023', 'trabalhadores' => '4', 'data' => '2024-04-05']],
+]);
 
 test('consulta ambiental tem veredito: com embargo é positiva, sem nada é negativa, sem resposta é indeterminada', function () {
     $situacao = function (mixed $linhas) {

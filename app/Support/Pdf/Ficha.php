@@ -254,7 +254,7 @@ final class Ficha
             DividaEstudio::ehFonte($chave) || $chave === 'cadin_nacional' || str_starts_with($chave, 'divida_ativa') => 'dividas',
             preg_match('/^(cnd|crf|certidao|mte_certidao)/', $chave) === 1 => 'certidoes',
             str_starts_with($chave, 'pep_') => 'politico',
-            preg_match('/^(ceis|cnep|cepim|improbidade|tcu|ofac|onu_|ue_|uk_|icij|trabalho_escravo|ibama|cgu)/', $chave) === 1 => 'sancoes',
+            preg_match('/^(ceis|cnep|cepim|improbidade|tcu|leniencia|ceaf|tce_|ofac|onu_|ue_|uk_|icij|sit_trabalho_escravo|trabalho_escravo|ibama|cgu)/', $chave) === 1 => 'sancoes',
             ResultadoFonte::processual($chave, []) => 'processos',
             preg_match('/^(pesquisa_previa|registradores|sigef|car_|cib|spu|iptu|matricula|onr)/', $chave) === 1 => 'imoveis',
             in_array($chave, ['participacao_societaria', 'vinculos_societarios'], true) => 'empresas',

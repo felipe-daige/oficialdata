@@ -42,7 +42,8 @@ final class SeloResultado
             $familia === 'localizar' => self::contar('achou', $n, 'telefone', 'Contato', sem: 'Contatos'),
             $familia === 'processos' => self::contar('achou', $n, 'balanca', 'Processo', sem: 'Processos Encontrados'),
             // Listas de sanções e de restrição pedem atenção.
-            (bool) preg_match('/^(ibama|ceis|cnep|cepim|ceaf|cnj_improbidade|trabalho_escravo|mte_|ofac|onu_|icij)/', $chave) => self::montar('at', Str::limit(NomeFonte::de($chave), 30), 'olho'),
+            str_starts_with($chave, 'mte_') || (FamiliaEstudio::categoria($chave) === 'integridade'
+                && $chave !== 'pep_cgu') => self::montar('at', Str::limit(NomeFonte::de($chave), 30), 'olho'),
             default => self::montar('achou', Str::limit(NomeFonte::de($chave), 30), 'check'),
         };
     }

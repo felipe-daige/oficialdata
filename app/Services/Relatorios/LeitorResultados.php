@@ -24,23 +24,23 @@ class LeitorResultados
     public const NEGATIVA = 'negativa';
 
     /** Registros por fonte em {@see detalhe()}: a lista inteira está no PDF. */
-    private const MAX_ITENS = 20;
+    private const MAX_ITENS = 100;
 
     /** Campo que o parceiro recebe => campo do registro, nas fontes de lista. Fonte fora daqui só manda código e datas. */
     private const CAMPOS_ITEM = [
         'ceis' => self::SANCAO_CGU,
         'cnep' => self::SANCAO_CGU + ['valor' => 'valor_multa'],
         'improbidade' => ['numero' => 'processo'],
-        'sit_trabalho_escravo' => [],
-        'ofac_sancoes' => [],
-        'onu_sancoes' => [],
+        'sit_trabalho_escravo' => ['nome' => 'estabelecimento', 'uf' => 'uf', 'ano' => 'ano_acao', 'trabalhadores' => 'trabalhadores_envolvidos', 'data' => 'inclusao_data'],
+        'ofac_sancoes' => ['tipo' => 'type', 'lista' => 'list', 'programa' => 'program'],
+        'onu_sancoes' => ['lista' => 'un_list_type', 'numero' => 'reference_number', 'data' => 'listed_on'],
         'pgfn_devedores' => ['nome' => 'descricao', 'valor' => 'total'],
         'cadin_nacional' => ['nome' => 'origem', 'numero' => 'inscricao', 'situacao' => 'situacao', 'data' => 'data_informacao', 'valor' => 'valor'],
         'ambiental_documento' => ['tipo' => 'tipo', 'orgao' => 'orgao', 'numero' => 'numero', 'data' => 'data', 'area_ha' => 'area'],
         'sigef_parcelas' => ['nome' => 'nome', 'numero' => 'codigo_parcela', 'matricula' => 'matricula', 'area_ha' => 'area_ha'],
     ];
 
-    private const SANCAO_CGU = ['tipo' => 'tipo', 'orgao' => 'orgao_sancionador', 'uf' => 'uf', 'numero' => 'processo', 'data' => 'data_inicio', 'fim' => 'data_termino'];
+    private const SANCAO_CGU = ['tipo' => 'tipo', 'orgao' => 'orgao_sancionador', 'uf' => 'uf', 'numero' => 'processo', 'data' => 'data_inicio', 'fim' => 'data_termino', 'fundamento' => 'fundamentacao_legal'];
 
     public const POSITIVA = 'positiva';
 
@@ -340,7 +340,7 @@ class LeitorResultados
 
         $registros = array_values(array_filter((array) ($b['registros'] ?? $b['parcelas'] ?? []), 'is_array'));
         $itens = array_map(fn (array $r) => $limpo(array_map(fn (string $de) => match (true) {
-            str_starts_with($de, 'data') => self::dataIso($r[$de] ?? null),
+            str_starts_with($de, 'data') || in_array($de, ['inclusao_data', 'listed_on'], true) => self::dataIso($r[$de] ?? null),
             in_array($de, ['valor', 'total', 'valor_multa', 'area', 'area_ha'], true) => self::decimal($r[$de] ?? null),
             default => $texto($r[$de] ?? null),
         }, $campos)), array_slice($registros, 0, self::MAX_ITENS));

@@ -715,8 +715,9 @@ Para o parceiro mostrar a tela dele sem abrir o PDF. Tudo opcional: relatório m
 - `pessoas[].processos[]` ganhou `valor` e `uf`.
 - `fontes[].detalhe` (29/12/2026, `LeitorResultados::detalhe`): o que a fonte disse além do veredito, ou `null`. Só vêm as chaves que a
   origem informou: `codigo` (o que se digita para conferir), `numero`, `emissao` e `validade` (`AAAA-MM-DD`), `valor` (número, PGFN e
-  Cadin), `total` de registros, `incompleto: true` (uma das bases não respondeu, pode haver mais) e até 20 `itens[]` com `nome`, `tipo`,
-  `orgao`, `uf`, `numero`, `matricula`, `situacao`, `data`, `fim`, `valor` ou `area_ha`. `valor`, `total` e `itens[]` só com `situacao: positiva`.
+  Cadin), `total` de registros, `incompleto: true` (uma das bases não respondeu, pode haver mais) e até 100 `itens[]` (eram 20 até 30/12/2026) com `nome`, `tipo`,
+  `orgao`, `uf`, `numero`, `matricula`, `situacao`, `data`, `fim`, `valor`, `area_ha`, `fundamento` (CEIS e CNEP), `lista` e `programa` (OFAC e ONU),
+  `ano` ou `trabalhadores` (trabalho escravo). `valor`, `total` e `itens[]` só com `situacao: positiva`.
   Nome ou documento de terceiro não sai aqui (detentor da parcela do SIGEF, nome escrito na lista de sanção): fica no PDF.
   Relatório gravado antes traz `detalhe: null`.
 

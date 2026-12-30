@@ -498,6 +498,7 @@
           </sc-for>
         </section>
       </sc-for>
+      <div data-bases-certidao data-manter></div>
       ${semResultados}
     </div>`;
     valores() {
@@ -521,6 +522,17 @@
     aoMontar(el) {
       super.aoMontar(el);
       for (const a of el.querySelectorAll("[data-pdf]")) a.href = a.dataset.pdf;
+      this.el = el;
+      this.montarBases();
+    }
+    recebe(dados) {
+      super.recebe(dados);
+      this.montarBases();
+    }
+    // A certidão consolidada (TCU, CGU) mostra cada base que ela verificou.
+    montarBases() {
+      sancaoEstudio.montar(this.el.querySelector("[data-bases-certidao]"), sancaoEstudio.html(this.dados.detalhe.certidoes
+        .filter(c => c.bases).map(c => ({ chave: c.fonte, nome: nomeFonte(c), sancao: c.bases })), { separar: this.dados.detalhe.certidoes.length > 1 }));
     }
   }
 
@@ -1858,6 +1870,60 @@
         quantidade: Math.max(resumo?.dividas || 0, totais?.quantidade || 0, linhas.filter(d => !d.nada).length),
         nada, separar: new Set([...fontes.map(f => f.executada || f.chave), ...linhas.map(d => d.fonte)]).size > 1,
       });
+    },
+  };
+
+  // Sanções, condenações e listas de Integridade: a mesma linha por credor, com o órgão no lugar dele.
+  const ordemData = d => String(d || "").split("/").reverse().join("");
+  const pesoSelo = g => g.registros.some(r => r.selo?.[0] === "at") ? 2 : g.registros.some(r => !r.selo) ? 1 : 0;
+  function agruparSancoes(registros) {
+    const grupos = new Map();
+    for (const r of registros) {
+      const chave = r.titulo.toLocaleLowerCase("pt-BR");
+      if (!grupos.has(chave)) grupos.set(chave, { titulo: r.titulo, ultima: "", registros: [] });
+      const g = grupos.get(chave);
+      g.registros.push(r);
+      if (ordemData(r.data) > g.ultima) g.ultima = ordemData(r.data);
+    }
+    return [...grupos.values()].sort((a, b) => pesoSelo(b) - pesoSelo(a) || b.ultima.localeCompare(a.ultima));
+  }
+  function linhaSancao(g, oculto) {
+    const [primeiro] = g.registros, um = g.registros.length === 1;
+    const vigentes = g.registros.filter(r => r.selo?.[1] === "Vigente").length;
+    const apoio = um ? [primeiro.tipo, primeiro.periodo].filter(Boolean) : [porExtenso(g.registros.length, "Registro"), vigentes && porExtenso(vigentes, "Vigente")].filter(Boolean);
+    const selo = g.registros.find(r => r.selo?.[0] === "at")?.selo || (g.registros.every(r => r.selo) ? primeiro.selo : null);
+    const campo = c => `<div${c.valor.length > 60 ? " data-longo" : ""}><dt>${escCredito(c.rotulo)}</dt><dd>${escCredito(c.valor)}</dd></div>`;
+    return `<li class="creditoCredor"${oculto ? " hidden" : ""}>
+      <button type="button" class="creditoAbrirCredor" aria-expanded="false">
+        <span class="creditoNomeCredor"><b title="${escCredito(g.titulo)}">${escCredito(g.titulo)}</b>${apoio.map(a => `<small title="${escCredito(a)}">${escCredito(a)}</small>`).join("")}</span>
+        <span class="creditoValorCredor">${selo ? seloValor(...selo) : ""}</span>
+        ${icon("arrow")}
+      </button>
+      <div class="creditoRegistros" hidden>${g.registros.map(r => `<dl>${r.campos.map(campo).join("")}</dl>`).join("")}</div>
+    </li>`;
+  }
+  globalThis.sancaoEstudio = {
+    montar: creditoEstudio.montar,
+    // fontes: [{ chave, nome, logo, resultado, sancao }], só as que têm registro.
+    html(fontes, { tamanho = "completa", separar = fontes.length > 1, comSelo = tamanho !== "media" } = {}) {
+      fontes = fontes.filter(f => f.sancao?.registros.length);
+      if (!fontes.length) return "";
+      const media = tamanho === "media", limite = media ? 2 : 4;
+      return fontes.map(f => {
+        const { registros, total, vigentes, por_orgao: porOrgao } = f.sancao, grupos = agruparSancoes(registros);
+        const bases = registros.every(r => r.selo) && !vigentes && !porOrgao && !registros.some(r => r.data);
+        const formato = porOrgao ? { singular: "Órgão", plural: "Órgãos" } : bases ? { singular: "Base", plural: "Bases" } : { singular: "Registro", plural: "Registros" };
+        const contagem = [porOrgao && porExtenso(grupos.length, "Órgão", "Órgãos"), vigentes && porExtenso(vigentes, "Vigente")].filter(Boolean).join(", ");
+        const semResposta = registros.some(r => r.selo?.[1] === "Sem Resposta");
+        const montante = bases ? porExtenso(registros.length, "Base Consultada", "Bases Consultadas") : porExtenso(total, "Registro");
+        const selo = !comSelo ? "" : total ? seloValor("at", "Consta") : semResposta ? seloValor("nao", "Incompleta") : seloValor("ok", "Nada Consta");
+        return `<section class="creditoPeca sancaoPeca ${media ? "creditoMedia" : "creditoCompleta"}">
+          ${totalCredores(separar || media ? escCredito(f.nome) : bases ? "Bases da Certidão" : "Registros Encontrados", selo, montante, contagem)}
+          <ul class="creditoCredores" aria-label="${formato.plural}">${(media ? grupos.slice(0, limite) : grupos).map((g, i) => linhaSancao(g, i >= limite)).join("")}</ul>
+          ${verCredores(grupos.length, formato, limite, media, f.resultado, f.chave)}
+          ${total > registros.length ? `<p class="creditoNota">A fonte informou ${porExtenso(total, "registro")} e detalhou ${registros.length}.</p>` : ""}
+        </section>`;
+      }).join("");
     },
   };
 

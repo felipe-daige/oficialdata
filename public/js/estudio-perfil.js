@@ -529,8 +529,10 @@ export function createProfile({
                 fonte: h.chave, nome: h.origem, logo: brandFor(h.chave)?.logo, resultado: h.detalhes_url,
             }], { tamanho: "media", separar: dividasComRegistro.length > 1 })).join(""),
         };
-        const leituraPerfil = chave => leituras[chave] ? `<div data-leitura-perfil="${chave}"></div>` : "";
         const comRegistro = h => h.divida === undefined ? h.indicador?.estado === "irregular" : !!h.divida && !h.divida.nada;
+        const sancoes = respostas.filter(h => h.sancao && categoriaDaFonte(h.chave) === "integridade" && comRegistro(h));
+        leituras.integridade = sancaoEstudio.html(sancoes.map(h => ({ chave: h.chave, nome: h.origem, resultado: h.detalhes_url, sancao: h.sancao })), { tamanho: "media" });
+        const leituraPerfil = chave => leituras[chave] ? `<div data-leitura-perfil="${chave}"></div>` : "";
         const nadaConsta = h => h.divida === undefined ? (h.indicador?.estado === "nao_encontrado" || h.bloco?.nada_consta
             || /^(nada consta|sem protestos|consulta negativa|negativa)$/i.test(h.indicador?.label || h.resumo || "")) : h.divida?.nada === true;
         // Um selo só para a conclusão, na faixa da categoria e na linha da consulta.
@@ -569,6 +571,8 @@ export function createProfile({
                 }
                 if (daqui.some(h => h.divida === null) && !registros.length) return ["Sem Resposta", "nao"];
             }
+            if (chave === "integridade" && sancoes.length)
+                return [contar(sancoes.reduce((n, h) => n + h.sancao.total, 0), "Registro", "Registros"), "at"];
             if (registros.length) {
                 const valores = registros.length === 1 && String(registros[0].resumo || "").match(/R\$\s?[\d.]+(?:,\d{2})?/g);
                 return [valores?.length === 1 ? valores[0] : registros.length === 1 ? "Com Registro" : registros.length + " Com Registro", "at"];
@@ -777,7 +781,7 @@ export function createProfile({
                 fontes: [["busca_processual_nacional", "Busca Nacional", "Uma consulta nos tribunais de todo o Brasil"]],
             },
             certidoes: { linhas: linhasDe("doc", ...fiscal), atalhos: localLinks, fontes: fiscal },
-            integridade: { linhas: linhasDe("doc", ...integrity), fontes: integrity },
+            integridade: { dados: leituraPerfil("integridade"), linhas: linhasDe("doc", ...integrity), fontes: integrity },
         };
         const body = listaCategorias(ordem.map(chave => secao(chave, blocos[chave])));
         const progress = [...presets].filter((key) => completed.has(key)).length;

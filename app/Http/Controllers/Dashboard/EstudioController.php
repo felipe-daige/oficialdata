@@ -1250,8 +1250,18 @@ class EstudioController
         $origens = $origens->reject(fn ($o) => is_string($o->fonte) && ! FonteSensivel::visivelNoEstudio($o->fonte))->values();
         $procedencia = app(LigadosDaPessoa::class)->procedencia($p, $origens);
         $f = $fichas->paraDocumento($u, $p->documento, comIndicadores: true);
+        // Os registros das sanções só vão na resposta mais recente de cada fonte, a única que a tela abre.
+        $vistas = [];
         $dados = $this->resumoFicha($f, $p->documento) + array_intersect_key($f, ['credito_reunido' => true]) + [
-            'historico' => collect($f['historico'])->map(fn ($h) => array_intersect_key($h, array_flip(['chave', 'origem', 'estado', 'resultado_rotulo', 'resumo', 'apoio', 'credito', 'indicador', 'consultado_em', 'detalhes_url', 'comprovante_url', 'comprovante_estado'])))];
+            'historico' => collect($f['historico'])->map(function ($h) use (&$vistas) {
+                $campos = ['chave', 'origem', 'estado', 'resultado_rotulo', 'resumo', 'apoio', 'credito', 'divida', 'indicador', 'consultado_em', 'detalhes_url', 'comprovante_url', 'comprovante_estado'];
+                if (! isset($vistas[$h['chave']])) {
+                    $campos[] = 'sancao';
+                }
+                $vistas[$h['chave']] = true;
+
+                return array_intersect_key($h, array_flip($campos));
+            })];
 
         $dados['bens'] = $imoveis->cartoes($u, $p->documento);
 

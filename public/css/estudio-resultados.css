@@ -1003,7 +1003,11 @@ body.dark .creditoPeca { --ambar: #f5b04e; }
   padding-block: 10px; border-top: 1px solid var(--edge); overflow-wrap: anywhere;
 }
 .creditoOrigem strong { margin-inline-start: auto; }
-[data-leitura-perfil="dividas"] > .creditoMedia + .creditoMedia { margin-top: 16px; }
+[data-leitura-perfil] > .creditoMedia + .creditoMedia { margin-top: 16px; }
+.sancaoPeca + .sancaoPeca { margin-top: 24px; }
+.sancaoPeca .creditoRegistros dl > div { grid-column: auto; }
+.sancaoPeca .creditoRegistros dl > [data-longo] { grid-column: 1 / -1; }
+.creditoRegistros [data-longo] dd { font-weight: 400; line-height: 1.4; }
 .creditoCredores { padding: 0; list-style: none; }
 .creditoPeca [hidden] { display: none; }
 :is(#pfV4, .gaveta, .rpPagina) .creditoPeca .creditoAbrirCredor {

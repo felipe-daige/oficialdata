@@ -322,6 +322,9 @@ class FichaPessoa
             if ($consultado && $fonteDivida) {
                 $extras += ['divida' => $divida, 'apoio' => $this->apoioDivida($chave, $divida, $bloco)];
             }
+            if ($consultado && ($sancao = SancaoEstudio::ler($chave, $bloco)) !== null) {
+                $extras += ['sancao' => $sancao];
+            }
             $linhas[] = [
                 'chave' => $chave,
                 'titulo' => NomeFonte::de($chave) ?? $chave,

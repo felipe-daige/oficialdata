@@ -183,6 +183,8 @@ final class AchadoEstudio
                         ?? $linha['valor_atualizado'] ?? $linha['valor'] ?? null))]
                 : ['Dívida Ativa Total', self::dinheiro($b['valor_total'])],
             'cadastro_pf', 'renda_presumida' => [$nome, null],
+            // O nome no registro é o da própria pessoa: vale quantos registros há.
+            'ceis', 'cnep', 'cepim', 'improbidade', 'leniencia', 'ceaf' => [$nome, null],
             default => [$nome, self::juntar($linha['nome'] ?? $linha['descricao'] ?? $linha['razao_social'] ?? $b['situacao'] ?? $b['nome'])],
         };
     }
