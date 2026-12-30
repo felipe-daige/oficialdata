@@ -122,6 +122,7 @@ globalThis.categoriasEstudio = (() => {
     carro: ["Veículo", '<path d="M3.500 17v-5L6 6.500h12l2.500 5.500v5ZM3.500 12h17M6.500 17v2.500M17.500 17v2.500M7 14.500h.01"/><circle class="pingo" cx="16.8" cy="14.5" r="1.6"/>'],
     telefone: ["Telefone", '<path d="M4.500 4H8l2 5-2.500 1.700q1.800 4 5.800 5.800L15 14l5 2v3q-.8 2-4.500 1.500Q5 18.500 3.300 8 3 4.800 4.500 4Z"/><circle class="pingo" cx="17" cy="7" r="2.8"/>'],
     relogio: ["Prazo", '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.500 2.200"/><circle class="pingo" cx="12" cy="12" r="2"/>'],
+    plano: ["Plano", '<path d="m12 3.500 2.600 5.300 5.900.900-4.300 4.100 1 5.900-5.200-2.800-5.200 2.800 1-5.900-4.300-4.100 5.900-.900Z"/><circle class="pingo" cx="18.8" cy="5" r="2.5"/>'],
     lista: ["Lista", '<path d="M10 6.500h10M10 12h10M10 17.500h10M4.800 12h.01M4.800 17.500h.01"/><circle class="pingo" cx="4.8" cy="6.5" r="2.3"/>'],
     adicionar: ["Adicionar", '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.500v7M8.500 12h7"/><circle class="pingo" cx="19" cy="5" r="2.6"/>'],
     saldo: ["Saldo", '<path d="M17 8V5H6.500a2.500 2.500 0 0 0 0 5M4 7.500V17a2.500 2.500 0 0 0 2.500 2.500H20V8H6.500"/><circle class="pingo" cx="16" cy="13.8" r="2.2"/>'],

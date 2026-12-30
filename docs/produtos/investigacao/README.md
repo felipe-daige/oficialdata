@@ -3606,6 +3606,7 @@ quadro (que também troca o título da investigação quando ele era o nome abre
 
 ## Log de progresso
 
+- 2026-12-30. Planos do Estúdio sem a tela antiga: o plano atual no topo (uso, próxima cobrança, forma de pagamento), ofertas com as mesmas linhas (`MatrizPlanos::linhasEstudio`), Comparar Tudo e gaveta em etapas para assinar, trocar e cancelar (`estudio-planos.js`), sobre as rotas `/app/assinatura*` que já existiam. Cartão salvo cobra na hora; Pix, boleto e outro cartão abrem a fatura do Asaas. A regra de cobrança não mudou: na troca, os dias que faltam do plano anterior não são descontados, e a gaveta avisa. Os cards de Investigação passaram a mostrar localizações e crédito, no lugar dos textos do Gratuito. Teste: `tests/Browser/estudio-planos.mjs`.
 - 29/12/2026 | A Ficha expõe os detalhes de Dívidas e Protestos e o PDF agrupa os registros por Credor ou Cartório. O comprovante de Crédito usa cinco colunas de leitura.
 - 2026-12-28. Consultas: lista e painel do pedido voltam a encostar no topo e no fim da coluna. A margem de `.panel` da folha base (18 e 26 px) vazava para o catálogo desde 27/12, quando a base entrou no Shadow DOM. Teste: `tests/Browser/estudio-selecao.mjs`.
 - 2026-12-28. Sem pulo no carregamento de Consultas e do Início de Processos em 390 px (título do serviço com 16 px e círculo de concluir do tamanho do botão), espera da carteira de Pessoas medida só com a lista real, e Planos com o título inteiro no celular, com Assinatura na barra fixa de baixo (`tests/Browser/estudio-esqueleto.mjs`).

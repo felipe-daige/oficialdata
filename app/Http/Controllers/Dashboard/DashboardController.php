@@ -1345,8 +1345,13 @@ class DashboardController extends Controller
             app(EstudioController::class)->conta();
 
             return response()->view('autenticado.investigacao.planos', [
-                'ofertas' => \App\Support\Planos\MatrizPlanos::colunas($planos, $planoAtual->codigo),
+                'colunas' => \App\Support\Planos\MatrizPlanos::colunas($planos, $planoAtual->codigo),
                 'plano' => \App\Support\Planos\NomePlano::de($user, $planoAtual),
+                'planoAtual' => $planoAtual,
+                'assinatura' => $user->subscription()->with('plan', 'cartaoSalvo')->first(),
+                'cota' => \App\Support\Consultas\FranquiaConsumo::paraUsuario($user->id),
+                'cartao' => app(\App\Services\Pagamentos\CarteiraCartoes::class)->ativo($user),
+                'pedirDocumento' => ! $user->cpf && ! $user->cnpj,
             ])->header('Cache-Control', 'private, no-store');
         }
 

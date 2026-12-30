@@ -22,7 +22,9 @@
                 ?? document.querySelector(".relPedidos")?.querySelectorAll(".relPedido").length ?? contar("#list .entry"),
             convites: contar(".odTituloLista + .odItens .odItem"),
             alertas: contar("#avisos > article"),
-            ofertas: contar(".relCards article, .studioPlans article"),
+            ofertas: contar(".relCards article, .studioPlans:not([hidden]) article"),
+            dadosPlano: contar(".planoDados > div:not(.planoNome)"),
+            acoesPlano: contar(".planoAcoes"),
             produtos: contar(".conCard"),
             situacoes: contar(".conLinha"),
             paginacao: contar(".pagination"),
@@ -208,27 +210,20 @@
         };
     }
     function planos(n) {
-        // Não antecipe o plano vigente, as cotas, as condições ou os preços.
-        const comuns = [1, 3, 2, 3, 1], escritorio = [1, 3, 2, 3, 3, 1], investigacao = [3, 2, 2, 3, 1];
-        const ofertas = [
-            ["Gratuito", [3, 2, 2, 1]], ["Essencial", comuns], ["Profissional", comuns],
-            ["Escritório", escritorio], ["Comercial", escritorio],
-            ["Investigação 5", investigacao], ["Investigação 15", investigacao], ["Investigação 50", investigacao],
-        ];
-        // Os benefícios médios só ocupam uma segunda linha em cartões estreitos.
-        function beneficio(tamanho) {
-            const extra = tamanho === 1 ? "" : `<span class="${tamanho === 2 ? "es-segunda" : ""}">${barra("53%")}</span>`;
-            return `<li>${barra(tamanho === 1 ? "65%" : "92%")}${extra}</li>`;
-        }
-        const cartoes = repetir(n("ofertas", ofertas.length), j => {
-            const [nome, itens] = ofertas[j] || [barra(132), comuns];
-            return `<article><h2>${nome}</h2><p><b>${barra(111)}</b> / mês</p>
-                <ul>${itens.map(beneficio).join("")}</ul><a class="odBotao"><span>${barra(100)}</span></a></article>`;
-        });
+        // Não antecipe o plano vigente, as cotas, os valores ou os preços: só os rótulos fixos.
+        const linhas = ["Consultas por Dia", "OABs", "Partes Vigiadas", "Cartório sem Taxa", "Desconto em Relatórios", "Pessoas na Conta"];
+        const total = n("ofertas", 4);
+        const cartoes = repetir(total, () => `<article><header>${barra(108, 18)}</header><p class="planoPreco"><b>${barra(96, 22)}</b></p>
+            <dl class="planoLinhas">${linhas.map(() => `<div><dt>${barra(124)}</dt><dd>${barra(34)}</dd></div>`).join("")}</dl><span class="odBotao">${barra(100)}</span></article>`);
+        const dado = () => `<div>${barra(96)}<b>${barra(140)}</b></div>`;
         return {
-            actions: '<a class="odBotao principal principalEmbaixo">Assinatura</a>',
-            intro: resumo(`Plano atual <b>${barra(101)}</b>`),
-            conteudo: `<div class="studioPlans">${cartoes}</div>`,
+            actions: "", intro: "",
+            conteudo: `<section class="planoAtual"><div class="planoDados"><div class="planoNome">${caixa(40)}<div>Seu Plano<b>${barra(132, 20)}</b></div></div>
+                ${repetir(n("dadosPlano"), dado)}</div>${n("acoesPlano") ? `<div class="planoAcoes"><span class="odBotao">${barra(148)}</span></div>` : ""}</section>
+                <div class="planoEscolha"><h2>Escolha o Plano</h2><div class="odPilulas"><span class="odPilula">${barra(56)}</span><span class="odPilula">${barra(84)}</span></div></div>
+                <div class="studioPlans" style="--planos: ${total}">${cartoes}</div>
+                <p class="planoNota">A cota do dia volta à meia-noite. Fora dela, você vê o preço antes de confirmar.</p>
+                <details class="planoComparar"><summary>Comparar Tudo</summary></details>`,
         };
     }
 
