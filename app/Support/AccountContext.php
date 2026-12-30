@@ -33,6 +33,8 @@ class AccountContext
      */
     public const ROTA_MARKETING = '/app/marketing';
 
+    public const ROTA_ESTUDIO = '/app/investigacao/estudio';
+
     public function __construct(
         private readonly User $actor,
         private readonly User $owner,
@@ -108,7 +110,7 @@ class AccountContext
             return self::ROTA_MARKETING;
         }
 
-        return $this->rotaInicialDoProduto();
+        return $this->actor->soEstudio() ? self::ROTA_ESTUDIO : $this->rotaInicialDoProduto();
     }
 
     /**
@@ -134,6 +136,10 @@ class AccountContext
 
         if ($user->ehMarketing()) {
             return self::ROTA_MARKETING;
+        }
+
+        if ($user->soEstudio()) {
+            return self::ROTA_ESTUDIO;
         }
 
         $membership = AccountMember::where('user_id', $user->id)->first();

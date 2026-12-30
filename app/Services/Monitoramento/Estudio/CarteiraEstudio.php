@@ -39,7 +39,7 @@ class CarteiraEstudio
         }
         $ctx = app(AccountContext::class);
 
-        return $ctx->isOwner() && $ctx->actor()->is_admin && $ctx->actor()->id === auth()->id() && $ctx->permits('processos');
+        return $ctx->isOwner() && $ctx->actor()->podeAcessarEstudio() && $ctx->actor()->id === auth()->id() && $ctx->permits('processos');
     }
 
     public function equipe(AccountContext $ctx): Collection

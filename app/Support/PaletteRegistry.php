@@ -154,7 +154,7 @@ class PaletteRegistry
             'onr_qualificada' => \App\Services\Consultas\Cartorio\PesquisaQualificada::habilitadaPara($user),
             'onr_eprotocolo' => \App\Services\Consultas\Cartorio\EProtocolo::habilitadaPara($user),
             'onr_cadeia' => \App\Services\Consultas\Fontes\Advocacia\RegistradoresCadeiaDominialFonte::habilitada(),
-            'estudio_processos' => (bool) $user?->is_admin && \App\Services\Monitoramento\Estudio\CarteiraEstudio::permitido(),
+            'estudio_processos' => (bool) $user?->podeAcessarEstudio() && \App\Services\Monitoramento\Estudio\CarteiraEstudio::permitido(),
             'admin' => (bool) $user?->is_admin,
             // Mesmo gate da tela, da aba e da sidebar: abrir para cliente é mudar só lá.
             'radar' => \App\Services\Monitoramento\RadarDistribuicaoService::liberadoPara($user),

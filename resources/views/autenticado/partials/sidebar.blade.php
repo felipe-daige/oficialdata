@@ -64,7 +64,7 @@
             $investigacaoLiberada = \App\Support\BuscaBens::liberadaPara($__atorMenu);
         @endphp
         @if($investigacaoLiberada || \App\Support\BuscaBens::acervoLiberadoPara($__atorMenu))
-        @if($__atorMenu?->is_admin && $__ehDono && $investigacaoLiberada)
+        @if($__atorMenu?->podeAcessarEstudio() && $__ehDono && $investigacaoLiberada)
         @foreach ([
             'inicio' => ['Início', 'M3 10 12 3l9 7v11h-6v-7H9v7H3z'],
             'casos' => ['Casos', 'M3 6a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v10H3zM3 10h18'],

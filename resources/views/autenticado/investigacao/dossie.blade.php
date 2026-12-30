@@ -2,7 +2,7 @@
 
 @php
     // Outro nome: `$voltar` é o contrato do painel (array com href e rotulo).
-    $voltarCaso = auth()->user()->is_admin
+    $voltarCaso = auth()->user()->podeAcessarEstudio()
         ? route('app.investigacao.estudio.index').'#resumo/'.$caso->id
         : route('app.investigacao.show', ['id' => $caso->id]);
     $ia = $aberto?->status === \App\Models\DossiePedido::STATUS_REVISAO ? ($aberto->opcoes['ia'] ?? []) : null;

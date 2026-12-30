@@ -21,7 +21,7 @@
      data-descoberta='@json($descoberta ?? [])'
      data-finalidade-min="{{ $finalidadeMin }}"
      data-inquilino-finalidade="{{ $inquilinoFinalidade ?? '' }}">
-    @if($liberado && request()->query('estudio') === '1' && $atorRelatorios?->is_admin && $atorRelatorios->id === auth()->id()
+    @if($liberado && request()->query('estudio') === '1' && $atorRelatorios?->podeAcessarEstudio() && $atorRelatorios->id === auth()->id()
         && (!isset($accountContext) || ($accountContext->isOwner() && $accountContext->permits('consultas'))))
         <link rel="stylesheet" href="/css/estudio-gaveta.css?v={{ filemtime(public_path('css/estudio-gaveta.css')) }}">
         <link rel="stylesheet" data-estudio-alvos

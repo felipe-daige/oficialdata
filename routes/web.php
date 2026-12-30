@@ -319,6 +319,8 @@ Route::middleware([
     // termos: quem está com termo defasado resolve aquilo primeiro, e as rotas do reaceite passam.
     \App\Http\Middleware\ExigeVerificacaoContato::class,
     \App\Http\Middleware\ImpersonacaoReadOnly::class,
+    // Perfil `estudio`: tela antiga leva ao Estúdio. Depois dos termos e da verificação.
+    \App\Http\Middleware\SoEstudio::class,
     \App\Http\Middleware\AvisoFiscalNoSpa::class,
 ])->group(function () {
     Route::post('/app/eventos-uso', \App\Http\Controllers\Dashboard\EventoUsoController::class)
@@ -765,7 +767,7 @@ Route::middleware([
     Route::get('app/processos', [\App\Http\Controllers\Dashboard\ProcessosController::class, 'index'])
         ->name('app.processos.index');
     Route::prefix('app/processos/studio')->name('app.processos.studio.')
-        ->middleware(\App\Http\Middleware\EnsureAdmin::class)
+        ->middleware(\App\Http\Middleware\EnsureAdmin::class.':estudio')
         ->controller(\App\Http\Controllers\Dashboard\EstudioProcessosController::class)->group(function () {
             Route::get('/', 'index')->name('index');
             Route::get('resumo', 'resumo')->name('resumo');
@@ -1032,7 +1034,7 @@ Route::middleware([
     Route::prefix('app/investigacao')->name('app.investigacao.')->group(function () {
         $ctrl = \App\Http\Controllers\Dashboard\InvestigacaoController::class;
 
-        Route::prefix('estudio')->name('estudio.')->middleware(\App\Http\Middleware\EnsureAdmin::class)
+        Route::prefix('estudio')->name('estudio.')->middleware(\App\Http\Middleware\EnsureAdmin::class.':estudio')
             ->controller(\App\Http\Controllers\Dashboard\EstudioController::class)->group(function () {
                 Route::get('/', 'index')->name('index');
                 Route::get('conta/saldo', [\App\Http\Controllers\Dashboard\EstudioContaController::class, 'saldo'])->name('conta.saldo');

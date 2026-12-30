@@ -90,7 +90,7 @@ class EstudioController
     {
         $ctx = app(AccountContext::class);
 
-        return $ctx->isOwner() && (bool) $ctx->actor()?->is_admin && $ctx->actor()->id === auth()->id() && $ctx->permits('consultas');
+        return $ctx->isOwner() && (bool) $ctx->actor()?->podeAcessarEstudio() && $ctx->actor()->id === auth()->id() && $ctx->permits('consultas');
     }
 
     /**

@@ -6,7 +6,6 @@ use App\Actions\Consultas\AtualizarNomeAlvoPf;
 use App\Actions\Consultas\CorrigirDocumentoAlvoPf;
 use App\Http\Controllers\Concerns\RespondeAjax;
 use App\Http\Controllers\Controller;
-use App\Http\Middleware\EnsureAdmin;
 use App\Models\Cliente;
 use App\Models\ConsultaLote;
 use App\Models\ConsultaResultado;
@@ -4810,7 +4809,7 @@ class ConsultaController extends Controller
         // Senha de abertura: o documento da empresa própria, anunciado na tela antes do download (SenhaPdf).
         $senha = $request->boolean('senha') ? SenhaPdf::documento() : null;
         if ($request->has('pessoa')) {
-            abort_unless(EnsureAdmin::permite(app(AccountContext::class)->actor()), 403);
+            abort_unless(app(AccountContext::class)->actor()->podeAcessarEstudio(), 403);
             $chave = $request->query('pessoa');
             abort_unless(is_string($chave), 404);
             $grupo = app(ResultadoPorPessoa::class)->agrupar($lote)[$chave] ?? abort(404);
