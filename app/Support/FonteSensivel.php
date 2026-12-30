@@ -68,7 +68,7 @@ final class FonteSensivel
     /** A fonte exige liberação por conta? */
     public static function exigeLiberacao(string $chave): bool
     {
-        return in_array($chave, self::chavesDoEixo(), true);
+        return self::somenteAdmin($chave) || in_array($chave, self::chavesDoEixo(), true);
     }
 
     /** Esta requisição pode selecionar e executar a fonte? Lê o ATOR, nunca `Auth::user()` direto. */

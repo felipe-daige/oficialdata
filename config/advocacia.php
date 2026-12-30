@@ -1627,7 +1627,7 @@ return [
     'fontes_liberacao_por_conta' => array_values(array_filter(array_map(
         'trim',
         explode(',', (string) env('ADVOCACIA_FONTES_LIBERACAO_POR_CONTA',
-            'investigativa_cpf,busca_cpf_por_nome,titular_telefone,titular_email,confirmacao_veicular,serasa')),
+            'investigativa_cpf,busca_cpf_por_nome,titular_telefone,titular_email,confirmacao_veicular')),
     ))),
 
     /*
