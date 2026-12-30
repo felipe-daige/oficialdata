@@ -67,6 +67,78 @@ it('mostra o registro de cada fonte', function (string $chave, array $registro, 
     'ONU' => ['onu_sancoes', ['first_name' => 'JOHN', 'second_name' => 'DOE', 'reference_number' => 'QDi.1'], 'JOHN DOE', ['Referência' => 'QDi.1']],
 ]);
 
+it('diz o que a sanção impede, até quando e quanto falta', function (array $dados, array $meio, array $fim, ?int $parte) {
+    $linha = SancaoEstudio::ler('ceis', ['status' => 'Positiva', 'registros' => [sancaoCeis($dados)]])['registros'][0]['linha'];
+
+    expect($linha['meio'])->toBe($meio)->and($linha['fim'])->toBe($fim)->and($linha['parte'])->toBe($parte);
+})->with([
+    'inidoneidade longa' => [['tipo' => 'Declaração de Inidoneidade com prazo determinado', 'data_inicio' => '2025-09-20', 'data_termino' => '2099-09-19'],
+        ['Inidoneidade', 'Vale em todo o país'], ['Até 19/09/2099', 'Faltam 72 anos'], 2],
+    'inidoneidade sem prazo' => [['tipo' => 'Declaração de Inidoneidade sem prazo determinado', 'data_termino' => null],
+        ['Inidoneidade', 'Vale em todo o país'], ['Sem Prazo', 'Até ser retirada'], 100],
+    'impedimento da 14.133' => [['fundamentacao_legal' => 'LEI 14133 - ART. 156, III - X', 'data_inicio' => '2025-02-14', 'data_termino' => '2027-02-14'],
+        ['Impedimento', 'Vale no governo que puniu'], ['Até 14/02/2027', 'Falta 1 mês'], 94],
+    'suspensão da 13.303' => [['tipo' => 'Suspensão', 'fundamentacao_legal' => 'LEI 13303 - ART. 83, III - X', 'data_termino' => '2026-12-30'],
+        ['Suspensão', 'Vale só no órgão que puniu'], ['Até 30/12/2026', 'Termina Hoje'], 100],
+    'lei antiga não afirma alcance' => [['tipo' => 'Suspensão', 'data_inicio' => '2020-01-01', 'data_termino' => '2022-01-01'],
+        ['Suspensão', ''], ['Até 01/01/2022', 'Encerrada'], 100],
+]);
+
+it('só a inidoneidade em vigor avisa que não pode contratar', function () {
+    $inidonea = ['tipo' => 'Declaração de Inidoneidade'];
+    $ler = fn (array ...$registros) => SancaoEstudio::ler('ceis', ['status' => 'Positiva', 'registros' => array_map(fn ($d) => sancaoCeis($d), $registros)]);
+
+    expect($ler([])['aviso'])->toBeNull()
+        ->and($ler($inidonea + ['data_termino' => '2022-01-01'])['aviso'])->toBeNull()
+        ->and($ler($inidonea)['aviso']['texto'])->toBe('É uma inidoneidade, até 14/09/2027.')
+        ->and($ler($inidonea, $inidonea + ['processo' => '2', 'data_termino' => '2031-10-29'])['aviso']['texto'])->toBe('São 2 inidoneidades, a mais longa até 29/10/2031.')
+        ->and($ler($inidonea, $inidonea + ['processo' => '2', 'data_termino' => null])['aviso']['texto'])->toBe('São 2 inidoneidades, uma delas sem prazo.');
+});
+
+it('junta o ato repetido só com o mesmo processo, período e sanção', function () {
+    $l = SancaoEstudio::ler('ceis', ['status' => 'Positiva', 'registros' => [
+        sancaoCeis(), sancaoCeis(['orgao_sancionador' => 'PREF. MODELO', 'processo' => '24.0/1']), sancaoCeis(['data_termino' => '2028-01-01']),
+        sancaoCeis(['tipo' => 'Declaração de Inidoneidade']), sancaoCeis(['processo' => null]), sancaoCeis(['processo' => null]),
+    ]]);
+    $junta = array_column(array_column($l['registros'], 'linha'), 'junta');
+
+    expect($junta[0])->toBe($junta[1])->not->toBe($junta[2])->not->toBe($junta[3])
+        ->and([$junta[4], $junta[5]])->toBe([null, null])
+        ->and($l['selo'])->toBe(['at', '5 Vigentes'])->and($l['vigentes'])->toBe(6);
+});
+
+it('escreve o nome do Ibama e a sigla do estado como se lê', function (string $chave, array $registro, string $nome) {
+    expect(SancaoEstudio::ler($chave, ['status' => 'Positiva', 'registros' => [$registro]])['registros'][0]['linha']['nome'])->toBe($nome);
+})->with([
+    ['ceis', sancaoCeis(['orgao_sancionador' => 'INST.BRAS.DO MEIO AMB.E DOS REC.NAT.RENOVAV.']), 'Ibama'],
+    ['sit_trabalho_escravo', ['nome' => 'Modelo', 'estabelecimento' => 'FAZENDA MODELO, MUNICÍPIO DE CORUMBÁ/MS'], 'Fazenda Modelo, Município de Corumbá/MS'],
+]);
+
+it('soma cada multa uma vez', function () {
+    $l = SancaoEstudio::ler('cnep', ['status' => 'Positiva', 'registros' => [
+        sancaoCeis(['tipo' => 'Multa', 'valor_multa' => '7.110,28']), sancaoCeis(['tipo' => 'Publicação extraordinária da decisão condenatória', 'valor_multa' => '0,00']),
+        sancaoCeis(['tipo' => 'Multa', 'valor_multa' => '189.040,33', 'processo' => '2']),
+    ]]);
+
+    expect($l['selo'])->toBe(['at', 'R$ 196.150,61 em Multas']);
+});
+
+it('acordo de leniência não aparece como punição', function () {
+    $l = SancaoEstudio::ler('leniencia', ['status' => 'Positiva', 'registros' => [['orgao_sancionador' => 'Controladoria-Geral da União',
+        'situacao' => 'Em Execução', 'data_inicio' => '31/05/2019', 'data_termino' => '30/01/2025', 'empresas' => 'MODELO S.A.; MODELO DOIS LTDA']]]);
+
+    expect($l['selo'])->toBe(['achou', '1 Acordo'])->and($l['aviso']['forte'])->toBe('Acordo não é punição.')
+        ->and($l['registros'][0]['linha'])->toMatchArray(['apoio' => '2 empresas no acordo', 'meio' => ['Em Execução', 'Desde 31/05/2019'],
+            'fim' => ['Até 30/01/2025', 'Prazo Vencido'], 'tom' => 'fora']);
+});
+
+it('lista por nome pede confirmação e mostra a semelhança', function () {
+    $l = SancaoEstudio::ler('ofac_sancoes', ['status' => 'Positiva', 'registros' => [['name' => 'MODEL CORP', 'program' => 'CUBA', 'list' => 'SDN', 'search_score' => 82]]]);
+
+    expect($l['selo'])->toBe(['at', '1 Nome'])->and($l['aviso']['forte'])->toBe('Só o nome coincide.')
+        ->and($l['registros'][0]['linha'])->toMatchArray(['fim' => ['82%', 'Nome Parecido'], 'parte' => 82]);
+});
+
 it('multa zerada não vira multa', function () {
     $l = SancaoEstudio::ler('cnep', ['status' => 'Positiva', 'registros' => [sancaoCeis(['valor_multa' => '0,00'])]]);
 
@@ -79,6 +151,7 @@ it('base limpa da certidão consolidada nunca conta como ocorrência', function 
     $mista = SancaoEstudio::ler('certidao_tcu', ['status' => 'Positiva', 'bases_consultadas' => [$base('Inidôneos', 'CONSTA'), $base('CNIA', 'Indisponível')]]);
 
     expect($limpa['total'])->toBe(0)->and(array_column($limpa['registros'], 'selo'))->each->toBe(['ok', 'Nada Consta'])
+        ->and($limpa['selo'])->toBe(['ok', 'Nada Consta'])->and($mista['selo'])->toBe(['at', '1 de 2 Bases'])
         ->and($mista['total'])->toBe(1)
         ->and(array_column($mista['registros'], 'selo'))->toBe([['at', 'Consta'], ['nao', 'Sem Resposta']]);
 });
