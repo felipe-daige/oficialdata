@@ -193,7 +193,7 @@
     function tarefas(n) {
         const itens = n("itens", 20);
         return {
-            actions: `<a class="odBotao principal">${icone("plus")}Nova Tarefa</a>`, intro: "",
+            actions: `<a class="odBotao principal principalEmbaixo">${icone("plus")}Nova Tarefa</a>`, intro: "",
             conteudo: `<div class="odTopoLista"><div class="odPilulas">${["Minhas", "Da Equipe", "Concluídas"].map((texto, i) =>
                 `<a class="odPilula"${i ? "" : ' aria-current="true"'}>${texto}${i < 2 ? ` <span class="num">${barra(13)}</span>` : ""}</a>`).join("")}</div>
                 ${busca("Buscar Tarefa")}</div>${itens ? `<div class="odItens">${linhasItens(itens)}</div>` : vazioEstudio.espera()}${pagina(n)}`,
@@ -201,9 +201,9 @@
     }
     function equipe(n) {
         const total = n("itens", 4);
-        const convites = n("convites");
+        const convites = n("convites", 1);
         return {
-            actions: `<a class="odBotao principal">${icone("plus")}Convidar Pessoa</a>`,
+            actions: `<a class="odBotao principal principalEmbaixo">${icone("plus")}Convidar Pessoa</a>`,
             intro: resumo(`<b>${barra(12)}</b> de <b>${barra(12)}</b>`),
             conteudo: `<div class="odItens">${linhasItens(total, 44)}</div>${convites ? `<h2 class="odTituloLista">Convites Enviados</h2>
                 <div class="odItens">${linhasItens(convites)}</div>` : ""}`,

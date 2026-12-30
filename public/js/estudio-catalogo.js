@@ -712,12 +712,13 @@ window.estudioCatalogo = function ({
         : btn(step, label + I("next"), "odBotao principal"));
   }
   const sign = (k) => '<span class="sign">' + I(k) + "</span>";
+  const situacoesHistorico = [["tudo", "Tudo"], ["andamento", "Em Andamento"], ["prontas", "Prontas"], ["sem_resposta", "Sem Resposta"]];
   // A primeira pintura usa os controles reais, antes de ligar os eventos
   // e a gaveta. Os dois painéis recebem as leituras em paralelo.
   if (preparar) {
     if (initial) {
       controlesHistorico();
-      $("archive").querySelector(".archiveControls").inert = true;
+      for (const el of $("archive").querySelectorAll(".odPilulas, .archiveControls")) el.inert = true;
       return () => { $("recent").innerHTML = historicoPendente(); };
     }
     atalhos();
@@ -1772,7 +1773,6 @@ window.estudioCatalogo = function ({
   const hourFormat = new Intl.DateTimeFormat("pt-BR", { timeZone: zone, hour: "2-digit", minute: "2-digit" });
   let ultimoHistorico = "";
   let archiveVersion = 0, archiveTimer, archivePage = 1, failedPage = 1, catalogY = 0;
-  const situacoesHistorico = [["tudo", "Tudo"], ["andamento", "Em Andamento"], ["prontas", "Prontas"], ["sem_resposta", "Sem Resposta"]];
   const situacaoHistorico = () => $("archive").querySelector("[data-situacao][aria-pressed=true]").dataset.situacao;
   function controlesHistorico() {
     $("archive").innerHTML =

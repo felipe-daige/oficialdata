@@ -7,7 +7,7 @@
 
 @section('acao')
     @if($podeCriar)
-        <button type="button" class="odBotao principal" id="add" data-tarefa aria-label="Nova Tarefa" aria-haspopup="dialog"><span data-icon="plus"></span>Nova Tarefa</button>
+        <button type="button" class="odBotao principal principalEmbaixo" id="add" data-tarefa aria-label="Nova Tarefa" aria-haspopup="dialog"><span data-icon="plus"></span>Nova Tarefa</button>
     @endif
 @endsection
 

@@ -6,7 +6,7 @@
 @endpush
 
 @section('acao')
-    <button type="button" class="odBotao principal" id="add" data-convidar aria-label="Convidar Pessoa" aria-haspopup="dialog"><span data-icon="plus"></span>Convidar Pessoa</button>
+    <button type="button" class="odBotao principal principalEmbaixo" id="add" data-convidar aria-label="Convidar Pessoa" aria-haspopup="dialog"><span data-icon="plus"></span>Convidar Pessoa</button>
 @endsection
 
 @section('resumo')
