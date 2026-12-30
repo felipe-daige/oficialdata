@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-29
+atualizado: 2026-12-30
 owner: OficialData
 tags: [produtos, investigacao, busca-de-bens, advocacia]
 ---
@@ -408,6 +408,7 @@ Na conferência e na gravação do lote, o mesmo número entra como `cpf` em `no
 
 - [x] **Consultando por família.** Ficha, Consultas, casos e histórico compartilham a escolha de tela. Quando o pedido não traz uma família, a gaveta usa a que `FamiliaEstudio` informa junto a cada fonte na rede. Com várias famílias, o pacote e os lotes comuns usam a mesma sequência. A ordem do servidor escolhe a cena em destaque, que fica até a família sair da execução. As prontas aparecem com seus achados em ordem de conclusão. As que continuam em espera mantêm o selo correspondente. As telas reutilizam os desenhos de `estudio-alvo-ilustracoes.js` e respeitam a preferência por movimento reduzido.
 
+- [x] **Consultando Crédito (30/12/2026).** Toda consulta que passa por Boa Vista, Serasa, Quod ou Protestos na família Crédito usa a mesma cena (`cenaCredito`, em `estudio-resultados.js`), com uma ou várias bases: cada base alimenta o medidor e o ponteiro assenta quando chega um score. Renda e CPF aparecem embaixo. Protestos sozinho, em Dívidas, mantém o cupom. Movimento reduzido deixa a cena parada.
 - [x] **Consultando Processos.** O lote informa o andamento de cada pesquisa em `resumo.pesquisas`. O plenário usa as contagens do lote. A pilha acompanha as respostas e distingue os graus do tribunal. O rodapé mostra o total consolidado. A cena atende a categoria avulsa e o palco da sequência.
 
 - [x] **Consultando o pacote.** A gaveta agrupa as respostas pelas chaves selecionadas de cada família e pelo lote da Busca Nacional. Aguardando retorno e emissão sobrevivem ao fim de uma etapa. O quadro recebe cada família quando pronta e Casos acompanha o pedido inteiro. Uma única pílula retoma os lotes. O navegador preserva IDs e opções, sem gravar motivo, documento ou resultados. O motivo vem do lote autorizado. Score e renda aparecem apenas quando informados pelas respectivas fontes.
