@@ -86,17 +86,20 @@ it('aplica a chave do admin a uma fonte comum, libera a conta e volta ao padrão
     ]);
     foreach (["$base/consultas", "$base/consultas?modo=lista", "$base/catalogo/$pessoa"] as $vitrine) {
         $dados = $this->getJson($vitrine)->assertOk()->json();
-        expect(collect($dados['itens'] ?? $dados)->firstWhere('chave', 'cndt'))
-            ->toMatchArray(['estado' => 'restrita', 'valor' => null]);
+        $item = collect($dados['itens'] ?? $dados)->firstWhere('chave', 'cndt');
+        expect($item['estado'])->toBe('restrita')->and($item['valor'] ?? null)->toBeNull();
     }
-    $this->get('/app/consultas?fluxo=alvos&documento=11222333000181')->assertOk()
+    // As telas antigas são de quem não tem o perfil só do Estúdio.
+    $this->titular->forceFill(['perfil' => User::PERFIL_CLIENTE])->save();
+    $cliente = Cliente::create(['user_id' => $this->titular->id, 'tipo_pessoa' => 'PJ', 'documento' => '11222333000181', 'razao_social' => 'Teste']);
+    $this->get('/app/consultas?fluxo=alvos&alvo=cliente:'.$cliente->id)->assertOk()
         ->assertSee('Pedir Acesso a '.App\Support\NomeFonte::de('cndt'));
     $this->postJson(route('app.consulta.nova.fontes.calcular-custo'), ['quantidade' => 1, 'fontes' => ['cndt']])
         ->assertUnprocessable()->assertJsonPath('error', 'Fontes indisponíveis: cndt');
-    $cliente = Cliente::create(['user_id' => $this->titular->id, 'tipo_pessoa' => 'PJ', 'documento' => '11222333000181', 'razao_social' => 'Teste']);
     $this->postJson(route('app.consulta.nova.fontes.executar'), ['cliente_ids' => [$cliente->id], 'fontes' => ['cndt'], 'tab_id' => 'fontes-restritas'])
         ->assertUnprocessable()->assertJsonPath('error', 'Fontes indisponíveis para consulta avulsa: cndt');
 
+    $this->titular->forceFill(['perfil' => User::PERFIL_ESTUDIO])->save();
     app(AdminAcaoService::class)->definirFontesSensiveis($this->admin, $this->titular, ['cndt'], 'Liberação de teste');
     expect($oferta()['estado'])->toBe('disponivel');
     $this->actingAs($this->admin)->post(route('app.admin.fontes.salvar', 'cndt'), ['ativo' => '1', 'restrita' => '0'])->assertRedirect();

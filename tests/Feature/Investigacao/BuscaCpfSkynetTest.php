@@ -287,6 +287,7 @@ it('a resposta paga sobrevive a uma falha na confirmação', function () {
 it('o colaborador não recebe confirmação que não é dele', function () {
     $this->seed(Database\Seeders\SubscriptionPlanSeeder::class);
     [$owner, $colaborador] = contaComColaborador();
+    $owner->ownedAccount()->first()->forceFill(['fontes_sensiveis_liberadas' => ['busca_cpf_por_nome' => ['em' => now()->toIso8601String(), 'por' => null]]])->save();
 
     $investigacao = Investigacao::create([
         'user_id' => $owner->id,

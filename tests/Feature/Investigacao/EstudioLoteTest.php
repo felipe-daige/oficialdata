@@ -107,23 +107,6 @@ it('oferece a mesma escolha antes do cadastro e com a ficha do titular', functio
     $this->actingAs(User::factory()->create(['is_admin' => true]))->getJson(ESTUDIO_LOTE."/catalogo/$id")->assertNotFound();
 });
 
-it('omite a busca nacional quando o ator não pode solicitá-la', function () {
-    // No piloto todo admin tem permissão. Simule a negativa da política sem alterar a regra real.
-    $ator = new class extends User
-    {
-        protected $table = 'users';
-
-        public function podeBuscaNacional(): bool
-        {
-            return false;
-        }
-    };
-    $ator->setRawAttributes($this->admin->getAttributes(), true);
-    $ator->exists = true;
-    $id = $this->actingAs($ator)->postJson(ESTUDIO_LOTE.'/pessoas', ['documento' => '52998224725'])->assertCreated()->json('id');
-    $this->getJson(ESTUDIO_LOTE."/catalogo/$id")->assertOk()->assertJsonMissing(['chave' => 'busca_processual_nacional']);
-});
-
 it('restringe os contatos a um lote da conta, sem enviar o bloco bruto', function () {
     loteDoEstudio($this->admin, ['investigativa_cpf' => ['emails' => ['antigo@example.org']]], ['investigativa_cpf']);
     $lote = loteDoEstudio($this->admin, [

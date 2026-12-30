@@ -44,7 +44,7 @@ class FontesInvestigacaoCompleta
         foreach ($permitidas as $chave) {
             $fonte = $disponiveis->get($chave);
 
-            if (! is_array($fonte) || (! $fonte['selecionavel'] && ! ($comRestritas && $fonte['estado'] === 'restrita'))) {
+            if (! is_array($fonte) || (! ($fonte['selecionavel'] ?? false) && ! ($comRestritas && ($fonte['estado'] ?? null) === 'restrita'))) {
                 continue;
             }
 
@@ -80,7 +80,7 @@ class FontesInvestigacaoCompleta
         foreach ($curadas as $chave) {
             $fonte = $disponiveis->get($chave);
 
-            if (! is_array($fonte) || (! $fonte['selecionavel'] && ! ($comRestritas && $fonte['estado'] === 'restrita'))) {
+            if (! is_array($fonte) || (! ($fonte['selecionavel'] ?? false) && ! ($comRestritas && ($fonte['estado'] ?? null) === 'restrita'))) {
                 continue;
             }
 
@@ -168,7 +168,7 @@ class FontesInvestigacaoCompleta
      */
     private function mapa(string $chave, array $fonte): array
     {
-        if ($fonte['estado'] === 'restrita') {
+        if (($fonte['estado'] ?? null) === 'restrita') {
             return array_intersect_key($fonte, array_flip(['chave', 'estado', 'estado_label', 'pedir_acesso_url']))
                 + ['titulo' => $fonte['nome']];
         }
