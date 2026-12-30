@@ -58,7 +58,6 @@ window.estudioInicio = (() => {
         return null;
     }
     const CHECK = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
-    const NO_CELULAR = 8;
     const LIVRES = ["acompanhar", "novo"];
     const celular = matchMedia("(max-width: 760px)");
     const placeholder = () => celular.matches ? "Nome, CPF ou CNPJ" : "Nome, CPF, CNPJ, Placa ou Telefone";
@@ -85,7 +84,6 @@ window.estudioInicio = (() => {
         </div></section>
         <div class="inicioCorpo">
             <div class="goals inicioAtalhos">${atalhos.map((a, i) => atalho(a, icon, i)).join("")}</div>
-            <button type="button" class="inicioMais odBotao" data-mais aria-expanded="false">Ver Mais ${atalhos.length - NO_CELULAR} Atalhos</button>
             <div class="inicioListas">
                 <section class="inicioBloco inicioContinuar"><header><h2>Continuar de Onde Parou</h2><a href="#casos">Ver Todos os Casos</a></header>
                     <div class="inicioLinhas" id="recent" aria-live="polite"></div></section>
@@ -97,7 +95,7 @@ window.estudioInicio = (() => {
 
     function ligar({ area, api, esc, icon, avatar, identidade, nome }) {
         const $ = s => area.querySelector(s);
-        const casos = $("#recent"), mudou = $("[data-mudou]"), voltar = $("[data-voltar]"), mais = $("[data-mais]");
+        const casos = $("#recent"), mudou = $("[data-mudou]"), voltar = $("[data-voltar]");
         const linha = (href, inicio, titulo, detalhe, fim, rotulo) => `<a class="inicioLinha" href="${esc(href)}"${rotulo ? ` aria-label="${esc(rotulo)}"` : ""}>${inicio}
             <span class="inicioTexto"><b title="${esc(titulo)}">${esc(titulo)}</b><span title="${esc(detalhe)}">${esc(detalhe)}</span></span>
             <span class="inicioEstado">${esc(fim)}</span></a>`;
@@ -106,12 +104,6 @@ window.estudioInicio = (() => {
         celular.onchange = () => {
             $("#target")?.setAttribute("placeholder", placeholder());
             if ($("#target")) ler();
-        };
-        mais.onclick = () => {
-            $(".inicioAtalhos").classList.add("inicioTodos");
-            mais.setAttribute("aria-expanded", "true");
-            mais.hidden = true;
-            $(".inicioAtalhos > :nth-child(" + (NO_CELULAR + 1) + ")")?.focus();
         };
         // Os casos que o Início já leu: um CPF ou CNPJ que está num deles é reconhecido sem nova chamada.
         let conhecidos = [];
@@ -122,6 +114,7 @@ window.estudioInicio = (() => {
             let acesos = 0;
             area.querySelectorAll(".inicioAtalho").forEach((el, i) => {
                 const dica = t?.acesos[i];
+                if (el.classList.contains("odLinhaRestrita")) return;
                 el.classList.toggle("inicioAceso", !!dica);
                 el.classList.toggle("inicioApagado", !!t && !dica);
                 el.querySelector(".inicioDica").textContent = dica || PADRAO[i];
@@ -146,11 +139,6 @@ window.estudioInicio = (() => {
         }
         alvo.addEventListener("input", ler);
         alvo.addEventListener("search", ler);
-        function contarMais() {
-            const ocultos = [...area.querySelectorAll(".inicioAtalho")].slice(NO_CELULAR).filter(a => !a.hidden).length;
-            mais.textContent = "Ver Mais " + ocultos + (ocultos === 1 ? " Atalho" : " Atalhos");
-            mais.hidden = ocultos === 0 || mais.getAttribute("aria-expanded") === "true";
-        }
         // Círculos brancos com o logo do órgão. Sem órgão (só bureau, ou nada a consultar), fica o ícone.
         const logos = marcas => `<span class="inicioLogos">${marcas.map(m => `<img src="${esc(m.logo)}" alt="" title="${esc(m.nome)}"
             width="30" height="30" decoding="async"${m.fundo ? ` style="background:${esc(m.fundo)}"` : ""}>`).join("")}</span>`;
@@ -163,10 +151,25 @@ window.estudioInicio = (() => {
                 const chave = selo.dataset.selo;
                 if (LIVRES.includes(chave)) continue;
                 const fonte = consumo[chave];
-                if (chave === "checagem" && !fonte) selo.closest(".inicioAtalho").hidden = true;
+                const item = selo.closest(".inicioAtalho");
+                if (fonte?.estado === "restrita") {
+                    const linha = document.createElement("div");
+                    linha.className = "inicioAtalho odLinhaRestrita";
+                    linha.dataset.atalho = chave;
+                    item.replaceWith(linha);
+                    linha.append(...item.childNodes);
+                    if (item.dataset.goal) {
+                        const nome = linha.querySelector(".inicioNome");
+                        item.replaceChildren(...nome.childNodes);
+                        item.className = "inicioNome inicioFamilia";
+                        item.removeAttribute("data-atalho");
+                        nome.replaceWith(item);
+                    }
+                    selo.innerHTML = window.acessoRestrito(fonte);
+                    continue;
+                }
                 selo.innerHTML = (fonte && window.seloFonteEstudio(fonte, { periodo: false })) || '<span class="inicioLivre">Ver Opções</span>';
             }
-            contarMais();
             conhecidos = [...lista, ...abertos];
             voltar.innerHTML = abertos.length ? '<span class="inicioRotulo">Voltar a</span>' + abertos.map(c => {
                 const [titulo] = identidade(c);

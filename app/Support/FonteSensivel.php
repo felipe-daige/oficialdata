@@ -2,8 +2,12 @@
 
 namespace App\Support;
 
+use App\Http\Controllers\Dashboard\ConsultaKycEmpresaController;
 use App\Models\ConsultaLote;
 use App\Models\User;
+use App\Services\Admin\ComercialParametroService;
+use App\Services\Relatorios\RelatorioPedidoService;
+use App\Support\Monitoramento\LeituraProcessos;
 use Illuminate\Support\Facades\Auth;
 
 /**
@@ -58,9 +62,10 @@ final class FonteSensivel
      */
     public static function chavesDoEixo(): array
     {
-        $chaves = array_values(array_unique(array_filter(
-            (array) config('advocacia.fontes_liberacao_por_conta', [])
-        )));
+        $padrao = array_fill_keys((array) config('advocacia.fontes_liberacao_por_conta', []), true);
+        $decisoes = app(ComercialParametroService::class)->definicoesFontesRestritas();
+        $chaves = array_values(array_filter(array_keys(array_filter(array_replace($padrao, $decisoes))),
+            fn (string $chave) => ! self::somenteAdmin($chave)));
         sort($chaves);
 
         return $chaves;
@@ -81,7 +86,7 @@ final class FonteSensivel
     /** A liberação manual da conta não substitui o papel administrativo neste piloto. */
     public static function somenteAdmin(string $chave): bool
     {
-        return $chave === 'serasa';
+        return in_array($chave, (array) config('advocacia.fontes_somente_admin', []), true);
     }
 
     /**
@@ -90,7 +95,59 @@ final class FonteSensivel
      */
     public static function visivelNoEstudio(string $chave): bool
     {
-        return ! in_array($chave, ['serasa', 'quod_restritivo_acoes'], true) || self::liberada('serasa');
+        return ! in_array($chave, (array) config('advocacia.fontes_credito_estudio', []), true) || self::liberada('serasa');
+    }
+
+    public const CHECAGEM_EMPRESA = 'checagem_empresa';
+
+    public const CONHECER = 'conhecer';
+
+    public const CREDITO_COMPLETO = 'credito_completo';
+
+    public const BUSCA_NACIONAL = 'busca_processual_nacional';
+
+    /** Estado da oferta. As rotas que executam ou abrem resultados continuam usando os próprios gates. */
+    public static function restrita(string $chave): bool
+    {
+        $ator = self::ator();
+
+        return match ($chave) {
+            self::CHECAGEM_EMPRESA => ! ConsultaKycEmpresaController::liberada($ator),
+            self::CONHECER => ! RelatorioPedidoService::conhecerLiberado($ator),
+            self::CREDITO_COMPLETO => ! self::liberada('serasa'),
+            self::BUSCA_NACIONAL => ! $ator?->podeBuscaNacional(),
+            default => ! self::liberadaPara($ator, $chave) || ! self::visivelNoEstudio($chave),
+        };
+    }
+
+    /** A publicação e a saúde públicas continuam com as regras do catálogo original. */
+    public static function liberadaNaVitrinePublica(string $chave): bool
+    {
+        if (self::somenteAdmin($chave)) {
+            return self::liberada($chave);
+        }
+
+        return ! self::restritaNoConfig($chave) || self::contaLiberada(self::ator(), $chave);
+    }
+
+    public static function restritaNoConfig(string $chave): bool
+    {
+        return in_array($chave, (array) config('advocacia.fontes_liberacao_por_conta', []), true);
+    }
+
+    /** @return array{estado: string, estado_label: string, pedir_acesso_url: string} */
+    public static function ofertaRestrita(string $nome): array
+    {
+        $url = trim((string) config('support.comercial_whatsapp_url'));
+        $email = self::ator()?->accountOwner()->email;
+        $mensagem = "Olá! Quero pedir acesso à consulta {$nome} no OficialData. Conta: {$email}.";
+
+        return [
+            'estado' => 'restrita',
+            'estado_label' => 'Restrita',
+            'pedir_acesso_url' => $url === '' ? '/app/investigacao/estudio#conta/suporte'
+                : $url.(str_contains($url, '?') ? '&' : '?').'text='.rawurlencode($mensagem),
+        ];
     }
 
     /** Protege as leituras que devolvem o lote inteiro, inclusive arquivos já gerados. */
@@ -117,6 +174,11 @@ final class FonteSensivel
             return true;
         }
 
+        return self::contaLiberada($user, $chave);
+    }
+
+    private static function contaLiberada(?User $user, string $chave): bool
+    {
         // Ver o 🔴 do docblock: fora de requisição não há quem barrar, e barrar aqui quebraria o
         // job de um lote pago.
         if (! $user) {
@@ -137,9 +199,13 @@ final class FonteSensivel
      */
     public static function mapaDe(?User $user): array
     {
-        $conta = $user?->accountOwner()->ownedAccount()->first();
+        $dono = $user?->accountOwner();
+        if ($dono === null) {
+            return [];
+        }
 
-        return (array) ($conta?->fontes_sensiveis_liberadas ?? []);
+        return LeituraProcessos::lembrar('fontes-sensiveis:'.$dono->id,
+            fn () => (array) ($dono->ownedAccount()->first()?->fontes_sensiveis_liberadas ?? []));
     }
 
     /**

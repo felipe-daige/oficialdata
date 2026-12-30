@@ -51,7 +51,9 @@ completo.logos = {
 };
 const SEM_ORGAO = ["localizar", "acompanhar", "novo"];
 const FORNECEDOR = /quod|sollos|serasa|boa ?vista|infosimples|bigdata|assertiva|directdata/i;
-const vazio = { casos: [], voltar: [], mudancas: [], atalhos: { ...completo.atalhos, checagem: null }, logos: completo.logos };
+const whatsapp = "https://wa.me/5500012345678?text=Pedir%20acesso";
+const vazio = { casos: [], voltar: [], mudancas: [], atalhos: { ...completo.atalhos,
+    checagem: { estado: "restrita", nome: "Checagem de Empresa", pedir_acesso_url: whatsapp } }, logos: completo.logos };
 const familias = [["localizar", "Contatos"], ["bens", "Bens"], ["dividas", "Dívidas e Protestos"],
     ["vinculos", "Vínculos"], ["processos", "Processos"], ["certidoes", "Certidões"], ["rural", "Imóvel Rural"]];
 
@@ -183,9 +185,9 @@ try {
             assert.equal(await p.locator("#studioActions > *").count(), 0, "O Novo Caso é um atalho, não um botão da barra");
             const nomes = await p.locator(".inicioAtalho b").evaluateAll(els => els.filter(el => el.checkVisibility()).map(el => el.innerText));
             if (celular) {
-                assert.deepEqual(nomes, ["Localizar", "Buscar Bens", "Ver Dívidas", "Ver Vínculos", "Processos", "Certidões", "Imóvel Rural", "Pesquisa"]);
+                assert.deepEqual(nomes, ["Localizar", "Buscar Bens", "Ver Dívidas", "Ver Vínculos", "Processos", "Certidões", "Imóvel Rural", "Pesquisa", "Matrícula", "Checagem", "Acompanhar", "Novo Caso"]);
                 assert.equal(await visiveis(".inicioSelo"), 0, "No celular os atalhos não têm selo");
-                assert.equal(await p.innerText("[data-mais]"), "Ver Mais 4 Atalhos");
+                assert.equal(await p.locator("[data-mais]").isVisible(), false);
                 assert.deepEqual(await p.locator(".inicioVoltar a").evaluateAll(els => els.filter(el => el.checkVisibility()).map(el => el.innerText)),
                     ["Marina Teles Andrade", "Ver Casos"]);
                 assert.equal(await p.locator(".inicioContinuar").isVisible(), false);
@@ -314,18 +316,9 @@ try {
             assert.deepEqual((await midia()).filter(m => m.cinza).map(m => m.chave), [], "Limpo, todos os logos voltam à cor");
             await conferirTela("limpo");
 
-            // Ver Mais abre os outros quatro no mesmo lugar.
-            if (celular) {
-                await p.click("[data-mais]");
-                assert.equal(await p.locator("[data-mais]").isVisible(), false);
-                assert.equal(await visiveis(".inicioAtalho"), 12);
-                await conferirTela("mais-atalhos");
-                await foto("2-mais-atalhos");
-            }
-
             // Cada atalho abre o que já existe.
             for (const [chave, titulo] of familias) {
-                await atalho(chave).click();
+                await atalho(chave).press("Enter");
                 await conferirGaveta(p, titulo, null, "largo");
                 await escaparGaveta(p, atalho(chave));
             }
@@ -346,7 +339,6 @@ try {
             await atalho("acompanhar").click();
             await p.waitForURL(u => u.pathname === "/app/monitoramento" && u.search === "?estudio=1" && u.hash === "#acompanhar");
             await abrir();
-            if (celular) await p.click("[data-mais]");
             await atalho("checagem").click();
             await p.waitForURL(u => u.pathname === "/app/relatorios/historico" && u.search === "?estudio=1" && u.hash === "#checagem");
             assert.deepEqual(navegacoes, ["/app/monitoramento?estudio=1", "/app/relatorios/historico?estudio=1"]);
@@ -374,13 +366,18 @@ try {
             cenario = vazio;
             await abrir();
             assert.equal(await p.locator(".inicioVoltar").isVisible(), false);
-            assert.equal(await atalho("checagem").isVisible(), false, "Sem a Checagem liberada, o atalho some");
+            assert.equal(await atalho("checagem").isVisible(), true);
+            assert.equal(await atalho("checagem").evaluate(el => el.tagName), "DIV");
+            const acesso = atalho("checagem").getByRole("link", { name: "Pedir Acesso a Checagem de Empresa" });
+            assert.equal(await acesso.getAttribute("href"), whatsapp);
+            assert.equal(await acesso.getAttribute("target"), "_blank");
+            assert.equal(await acesso.getAttribute("rel"), "noopener");
+            assert.ok((await acesso.boundingBox()).height >= (celular ? 48 : 44));
             const convite = p.locator(".inicioMudou .inicioLinha");
             assert.equal(await convite.count(), 1);
             assert.match(await convite.innerText(), /Nada Novo por Enquanto/);
             assert.equal(await convite.getAttribute("href"), "/app/monitoramento?estudio=1#acompanhar");
-            if (celular) assert.equal(await p.innerText("[data-mais]"), "Ver Mais 3 Atalhos");
-            else assert.match(await p.innerText("#recent"), /Nenhum Caso Ainda/);
+            if (!celular) assert.match(await p.innerText("#recent"), /Nenhum Caso Ainda/);
             await conferirTela("vazio");
             await foto("3-vazio");
 

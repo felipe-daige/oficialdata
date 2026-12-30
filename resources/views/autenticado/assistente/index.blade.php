@@ -89,5 +89,7 @@
          a tela restaurada do histórico é trocada inteira por `renovarAssistente`. --}}
     <x-preview-arquivo />
 </section>
+<link rel="stylesheet" href="/css/acesso-restrito.css?v={{ filemtime(public_path('css/acesso-restrito.css')) }}">
+<script src="/js/estudio-navegacao.js?v={{ filemtime(public_path('js/estudio-navegacao.js')) }}"></script>
 <script src="{{ asset('js/assistente.js') }}?v={{ filemtime(public_path('js/assistente.js')) }}" data-spa-init="initAssistente"></script>
 <script src="{{ asset('js/assistente-gaveta.js') }}?v={{ filemtime(public_path('js/assistente-gaveta.js')) }}" data-spa-init="initAssistenteGaveta"></script>

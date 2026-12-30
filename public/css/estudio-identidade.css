@@ -1,3 +1,5 @@
+@import url("/css/acesso-restrito.css");
+
 /* Compartilhado pela página, pelos painéis e pelo Shadow DOM de Consultas. */
 /* Avatar único: pessoa redonda, empresa de canto arredondado. Três tamanhos: 24 (mini), 40 e 64 (grande).
    A tela só decide a posição. */

@@ -1502,9 +1502,7 @@ class ConsultaController extends Controller
                 ->unique()->values()->all(),
             // Busca Processual Nacional (produto próprio) no catálogo — só admin/user 1. Item à
             // parte do `fontes[]` (orquestração multi-tribunal, preço único); `null` esconde.
-            'buscaNacional' => $user->podeBuscaNacional()
-                ? app(\App\Services\Investigacao\FontesInvestigacaoCompleta::class)->itemBuscaNacional($user->accountOwner())
-                : null,
+            'buscaNacional' => app(\App\Services\Investigacao\FontesInvestigacaoCompleta::class)->ofertaBuscaNacional($user->accountOwner()),
         ];
 
         if ($this->isAjaxRequest($request)) {
@@ -2527,6 +2525,18 @@ class ConsultaController extends Controller
         }
 
         $catalogo = app(\App\Services\Advocacia\CatalogoFontesAvulsas::class);
+        if (\App\Support\FonteSensivel::restrita('investigativa_cpf')) {
+            $fontes = $catalogo->gruposPorChave((int) Auth::id(), ['investigativa_cpf']);
+            $fonte = collect($fontes)->pluck('fontes')->flatten(1)->first();
+
+            return response()->json([
+                'success' => true,
+                'status' => 'oferecer_consulta',
+                'tipo_pessoa' => 'PF',
+                'consulta_cpf' => ['disponivel' => false]
+                    + array_intersect_key($fonte ?? [], array_flip(['estado', 'pedir_acesso_url', 'nome'])),
+            ]);
+        }
         $disponivel = in_array('investigativa_cpf', $catalogo->chavesDisponiveis(userId: Auth::id()), true);
         $dono = Auth::user()->accountOwner();
         $oferta = app(\App\Services\Consultas\CotaNaInvestigacao::class)->oferta(

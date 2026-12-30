@@ -282,9 +282,11 @@ function abrirPedido(origem, { relacao = "cliente", fichas = [] } = {}) {
       <p class="rot">${varias() ? "Procuramos processos no Brasil todo. Os relatórios saem aos poucos, e avisamos por e-mail quando todos terminarem."
         : "Procuramos processos no Brasil todo. Costuma levar até uma hora, e avisamos por e-mail quando ficar pronto."}</p>
       <button type="button" class="conCredito" role="switch"><span><b>${incluir}${dados.precos[vendo].credito ? `, <span class="conMais">+ ${curto(dados.precos[vendo].credito)}${varias() ? " em Cada" : ""}</span>` : ""}</b>
-        <span data-credito></span></span><span class="conChave"></span></button>` : ""}`;
+        <span data-credito></span></span><span class="conChave"></span></button>
+      ${dados.creditoRestrito?.estado === "restrita" ? `<div class="conCredito odLinhaRestrita">
+        <b>Incluir Crédito Completo</b>${window.acessoRestrito(dados.creditoRestrito, "Crédito Completo")}</div>` : ""}` : ""}`;
     if (!tipos.length) return rodape("Continuar", null, () => escolher());
-    const chave = ui.$(".conCredito"), ver = ui.$("[data-ver]");
+    const chave = ui.$("button.conCredito"), ver = ui.$("[data-ver]");
     const desenhar = () => {
       ver.lastElementChild.textContent = e.exemplo ? "Esconder Exemplo" : "Ver Exemplo";
       // O desenho fica no lugar: só as cores e as respostas mudam, sem piscar.

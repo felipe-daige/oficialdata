@@ -10,7 +10,7 @@
     <form class="adm-form" id="form-fontes-sensiveis" method="post" action="{{ route('app.admin.usuarios.fontes-sensiveis', $dono->id) }}">
         @csrf
         <input type="hidden" name="_gaveta" value="fontes-sensiveis">
-        <p class="adm-nota">Dado pessoal de terceiro. O que ficar desmarcado é revogado no mesmo ato; a equipe da conta herda a liberação.</p>
+        <p class="adm-nota">Marque as consultas que esta conta pode usar. A equipe herda as liberações da conta.</p>
         <div class="adm-caixas">
             @forelse ($fontes_opcoes as $opcao)
                 <label class="adm-caixa">

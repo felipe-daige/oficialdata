@@ -1,0 +1,50 @@
+/* Peça compartilhada entre as telas antigas e o Shadow DOM de Consultas. */
+.odAcessoRestrito {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    max-width: 100%;
+    font-size: 14px;
+}
+.odAcessoRestrito > .odChip,
+.odAcessoRestrito > a.odBotao {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    white-space: nowrap;
+    color: inherit;
+}
+.odAcessoRestrito > .odChip {
+    border-radius: 999px;
+    padding: 3px 8px;
+    background: var(--icone-fundo, var(--ui-surface-soft, transparent));
+}
+.odAcessoRestrito > a.odBotao {
+    box-sizing: border-box;
+    min-width: 44px;
+    min-height: 44px;
+    border: 1.5px solid var(--line, var(--ui-border, currentColor));
+    border-radius: 12px;
+    padding: 0 10px;
+    text-decoration: none;
+    font-weight: 600;
+}
+.odAcessoRestrito > a.odBotao:hover {
+    background: var(--icone-fundo, var(--ui-surface-soft, transparent));
+    text-decoration: underline;
+}
+.odAcessoRestrito > a.odBotao:focus-visible { outline: 2px solid var(--blue, var(--ui-action, currentColor)); }
+.odAcessoRestrito svg {
+    width: 16px;
+    height: 16px;
+    flex: none;
+}
+@media (max-width: 720px) {
+    .odAcessoRestrito > a.odBotao { min-height: 48px; min-width: 48px; }
+    .odAcessoRestrito > a.odBotao > span { display: none; }
+}
+
+.odLinhaRestrita { cursor: default; }
+.odLinhaRestrita > .odAcessoRestrito { flex-shrink: 0; }

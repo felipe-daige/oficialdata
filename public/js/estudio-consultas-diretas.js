@@ -53,6 +53,9 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       if (catalogo) return escolher(contexto, { minimo: Number(document.body.dataset.minimo) || 10 }, null);
       const data = await api("/consultas?modo=atalhos");
       if (!vigente(carregando)) return;
+      const oferta = source(data, k);
+      if (oferta?.estado === "restrita")
+        return abrir(contexto, `<div class="passo">${window.acessoRestrito(oferta)}</div>`, "");
       if (!source(data, k)?.disponivel && !(k === 0 && source(data, 4)?.disponivel))
         throw Error("Esta consulta está indisponível para a conta. Escolha outra fonte no catálogo.");
       escolher(contexto, data, i, k === 4 || (k === 0 && !source(data, 0)?.disponivel), entrada);
@@ -153,6 +156,10 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
     const titulo = tituloEstudio(f.nome).replace(/\bE-Mail(s?)\b/g, "E-mail$1");
     // Nome ou subtítulo longo: no celular o selo desce para baixo do texto, que não quebra linha.
     const longa = texto(titulo).length > 24 || texto(subtitulo).length > 30 ? " opLonga" : "";
+    if (f.estado === "restrita") return `<div class="op odLinhaRestrita${longa}" data-fonte="${esc(f.chave)}">
+      <span class="marca" aria-hidden="true">${logo || categoriasEstudio.icone(f.icone || "doc")}</span>
+      <span><b>${esc(texto(titulo))}</b><span class="apoio">${esc(texto(subtitulo))}</span></span>
+      ${window.acessoRestrito(f)}</div>`;
     return `<button type="button" class="op${f.recomendada ? " recomendada" : ""}${longa}" data-fonte="${esc(f.chave)}"
       aria-pressed="${selecionada}" ${f.disponivel ? "" : "disabled"}>
       <span class="marca" aria-hidden="true">${logo}</span>
@@ -366,12 +373,12 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
     const pessoa = f.querySelector(".pessoaEscolhida .pessoaDados b")?.textContent;
     const cadastrar = $("nomeCadastro"), descobrir = $("descobrir");
     if (contexto.familia && !pacote) botoes.forEach((b, j) => {
-      if (!opcoes[j].marca?.logo) b.querySelector(".marca").innerHTML = categoriasEstudio.icone(opcoes[j].icone);
+      if (b.matches("button") && !opcoes[j].marca?.logo) b.querySelector(".marca").innerHTML = categoriasEstudio.icone(opcoes[j].icone);
     });
     const servico = () => cartorio && inteiro ? 4 : i;
     // Descobrir o Estado passa por Justificar com a própria fonte, sem a seleção de tribunais.
     let descobrindo = false;
-    const selecionadas = () => descobrindo ? [contexto.oferta] : catalogo ? opcoes.filter((x, j) => botoes[j].ariaPressed === "true") : [source(data, servico())];
+    const selecionadas = () => descobrindo ? [contexto.oferta] : catalogo ? opcoes.filter((x, j) => botoes[j]?.getAttribute("aria-pressed") === "true") : [source(data, servico())];
     const fontesDe = lista => pacote ? [...new Set(lista.flatMap(g => g.fontes))] : lista;
     const marcadas = () => fontesDe(selecionadas());
     const lerCampos = catalogo ? camposDosAlvos(f, contexto, marcadas) : null;
@@ -580,7 +587,8 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
           const parcial = n && n < celulas.filter(c => c.chave === item.chave).length;
           const cotado = cotacao?.precos_por_fonte_reais?.[item.chave];
           const valor = cotado ?? item.valor;
-          const preco = botoes[j].ariaPressed === "true" ? precoOpcao(item, n > 0, valor, cotado != null) : precoOpcao(item);
+          if (item.estado === "restrita") return;
+          const preco = botoes[j]?.getAttribute("aria-pressed") === "true" ? precoOpcao(item, n > 0, valor, cotado != null) : precoOpcao(item);
           botoes[j].querySelector(".pr").innerHTML = rural && item.disponivel && Number.isFinite(valor)
             ? window.seloFonteEstudio(item, { coberta: valor === 0 && !!item.cota, valor, minimo: false })
             : parcial ? "Cota Parcial" : preco;
@@ -648,7 +656,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       }
       if (rural && $("porCodigo")) {
         const grupo = $("porCodigo");
-        const padrao = botoes.find(b => b.dataset.fonte !== "sigef_parcelas" && !b.disabled);
+        const padrao = botoes.find(b => b.matches("button:enabled") && b.dataset.fonte !== "sigef_parcelas");
         const preco = grupo.querySelector(".pr");
         preco.hidden = grupo.ariaPressed === "true" || !padrao;
         preco.innerHTML = padrao?.querySelector(".pr").innerHTML || "";
@@ -788,7 +796,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       const itens = marcadas();
       const n = itens.length;
       const nomes = descobrindo ? itens.map(x => texto(tituloEstudio(x.nome)))
-        : opcoes.length ? botoes.filter(b => b.ariaPressed === "true").map(b => b.querySelector("b").textContent) : [contexto.titulo];
+        : opcoes.length ? botoes.filter(b => b.getAttribute("aria-pressed") === "true").map(b => b.querySelector("b").textContent) : [contexto.titulo];
       const resumo = $("resumoPedido");
       resumo.querySelector("b").textContent = (n || "Nenhuma") + (completarFicha ? n < 2 ? " Fonte" : " Fontes" : n < 2 ? " Consulta" : " Consultas");
       resumo.querySelector(".apoio").textContent = new Intl.ListFormat("pt-BR").format(nomes);
@@ -801,6 +809,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       mudarEtapa(false);
     }
     botoes.forEach((btn, j) => {
+      if (!btn.matches("button")) return;
       btn.onclick = () => {
         edicao++;
         previaCartorio = null;

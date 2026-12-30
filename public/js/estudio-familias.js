@@ -57,7 +57,8 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
   const socios = "participacao_societaria", privada = "investigativa_cpf", imoveis = "pesquisa_previa_bens";
   const empresa = [socios, "Participações Societárias", "Receita Federal"];
   const score = tipo => tipo === "PF" ? "credito_score_pf" : "credito_score_pj";
-  const completo = catalogo => catalogo?.some(f => ["serasa", "quod_restritivo_acoes"].includes(f.chave) && f.estado !== "manutencao");
+  const creditoDoCatalogo = catalogo => catalogo?.find(f => f.chave === "credito_completo");
+  const completo = catalogo => creditoDoCatalogo(catalogo)?.estado === "disponivel";
   const bases = tipo => [[score(tipo), "Boa Vista", "Score e negativações"],
     ["serasa", "Serasa", "Dívidas, score e motivo"], ["quod_restritivo_acoes", "Quod", "Dívidas e cobranças"],
     ["protestos", "Protestos", "Cartórios do Brasil"]];
@@ -136,7 +137,8 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     credito: {
       ...definicao("credito"), rotulo: "Score de Crédito", pergunta: "O que consultar?",
       iniciais: ["credito_score_pf", "credito_score_pj"],
-      opcoes: ({ tipo }) => [[score(tipo), "Score de Crédito", tipo === "PF" ? "Pessoa física" : "Pessoa jurídica"], renda],
+      opcoes: ({ tipo, catalogo }) => [[score(tipo), "Score de Crédito", tipo === "PF" ? "Pessoa física" : "Pessoa jurídica"], renda,
+        ...(creditoDoCatalogo(catalogo)?.estado === "restrita" ? [["credito_completo", "Crédito Completo", "Dívidas e Score"]] : [])],
     },
   };
   // A mesma ordem e os mesmos nomes alimentam os atalhos de finalidade do Escolher.
@@ -593,7 +595,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       }
       itens.push({
         ...f, chave, nome: texto(titulo || f?.nome || "Fonte indisponível"), descricao: texto(subtitulo || f?.esfera),
-        requisitos: [...requisitos], pendente, disponivel: !!disponivel && !pendente && f.estado !== "manutencao",
+        requisitos: [...requisitos], pendente, disponivel: !!disponivel && !pendente && f.estado === "disponivel",
         recomendada: chave === def.recomendada,
         marca: chave === privada ? null : f?.marca,
         icone: chave === imoveis ? "home" : chave === privada ? "users" : def.simbolo,
@@ -620,7 +622,9 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       const reunido = chave === "credito" ? creditoReunido : null;
       const def = reunido ? { ...familias.credito, opcoes: () => [...bases(tipo).slice(0, 3), renda] } : familias[chave];
       const info = { def, tipo, catalogo, historico, manual: true, fixa: true };
-      const fontes = itensDaFamilia(info).filter(f => f.disponivel);
+      const itens = itensDaFamilia(info);
+      const fontes = itens.filter(f => f.disponivel);
+      const restritas = itens.filter(f => f.estado === "restrita");
       const chaves = new Set(def.opcoes(info).map(([id]) => id));
       const resultados = historico.filter(h => chaves.has(h.chave) && h.estado === "Consultado" && h.detalhes_url);
       const curtas = { protestos: "Protestos", pgfn_devedores: "União", pge_sp_divida_ativa: "SP",
@@ -628,7 +632,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       const nomes = fontes.map(f => curtas[f.chave] || f.nome);
       const resumo = nomes.length <= 3 ? new Intl.ListFormat("pt-BR").format(nomes) :
         `${nomes[0]} e Mais ${nomes.length - 1}`;
-      return { chave, titulo: def.titulo, simbolo: def.simbolo, resumo, resultados, reunido, menor: menorOferta(fontes) };
+      return { chave, titulo: def.titulo, simbolo: def.simbolo, resumo, resultados, reunido, restritas, menor: menorOferta(fontes) };
     });
   }
 
@@ -769,10 +773,12 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       { chave: "veiculos", familia: "bens", nome: "Veículos", simbolo: "car", def: familias.bens, so: "historico_veicular" },
     ];
     const grupos = [];
+    const restritas = new Map();
     for (const linha of linhas) {
       const { chave, def } = linha;
       const itens = itensDaFamilia({ ...info, chave, def, manual: chave === "dividas" })
         .filter(f => linha.so ? f.chave === linha.so : def.iniciais.includes(f.chave));
+      itens.filter(f => f.estado === "restrita").forEach(f => restritas.set(f.chave, f));
       const prontas = itens.filter(f => f.disponivel);
       const pendente = itens.some(f => f.pendente);
       if (!prontas.length && !pendente) continue;
@@ -786,6 +792,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     }
     // Pesquisa de matrículas por estado. Sem endereço na ficha, a UF é escolhida no formulário.
     const pesquisa = itensDaFamilia({ ...info, chave: "bens", def: familias.bens }).find(f => f.chave === imoveis);
+    if (pesquisa?.estado === "restrita") restritas.set(pesquisa.chave, pesquisa);
     if (pesquisa?.disponivel) {
       const ufs = locais.length ? locais : alvo.uf ? [{ uf: alvo.uf }] : [{}];
       ufs.forEach(({ uf, cidade }, i) => grupos.push({
@@ -823,6 +830,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     const atalhos = [["Tudo que Falta", g => g.falta], [semGasto, g => g.falta && gratis(g)], ["Nenhum", () => false]];
     for (const g of grupos) Object.assign(g, { marcada: g.disponivel && !g.cartorio && g.falta, arte: icon(g.simbolo) });
     const motivoCaso = info.motivoCaso;
+    const acesso = [...restritas.values()].map(f => `<div class="op odLinhaRestrita"><b>${esc(f.nome)}</b>${window.acessoRestrito(f)}</div>`).join("");
     let form, botoes, atualizar;
     function sincronizar() {
       const cartorio = grupos.find((g, i) => g.cartorio && botoes[i].ariaPressed === "true");
@@ -852,7 +860,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       apoio: "Para " + (nome(p) || documento(p)), pacote: grupos, pergunta: "Já Marcado", motivoCaso,
       alvosHtml: `<div class="atalhosCompletar" role="group" aria-label="Marcar Rápido">
         ${atalhos.map(([rotulo], j) => `<button type="button" class="odPilula" aria-pressed="${!j}">${rotulo}</button>`).join("")}</div>`,
-      extra: contexto.extra + (motivoCaso ? `<div class="motivoCaso" id="motivoCaso">
+      extra: acesso + contexto.extra + (motivoCaso ? `<div class="motivoCaso" id="motivoCaso">
         ${icon("doc")}<span class="pessoaDados"><span class="apoio">Motivo do Caso</span><b>${esc(motivoCaso)}</b></span>
         <button type="button" class="odLink acaoFicha" id="trocarMotivo">Trocar</button></div>` : ""),
       configurar(f, b, _, refazer) {
@@ -942,7 +950,8 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     const processos = chave === "processos";
     const mostrarEstados = processos && !manual && uf;
     const semEstado = processos && !uf && !manual;
-    const oferta = semEstado && !descoberta && info.catalogo.find(f => f.chave === quod && f.estado === "disponivel");
+    const cadastroEndereco = semEstado && !descoberta && info.catalogo.find(f => f.chave === quod);
+    const oferta = cadastroEndereco?.estado === "disponivel" ? cadastroEndereco : null;
     const avulsos = itens.findIndex(f => f.chave !== nacional);
     const troca = mostrarEstados && ufs.length > 1 ? `<select id="trocarEstado" aria-label="Trocar Estado">
       ${ufs.map(u => `<option ${u === uf ? "selected" : ""}>${esc(u)}</option>`).join("")}</select>` : "";
@@ -960,7 +969,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
         <b>${descoberta ? "A Quod não trouxe um endereço com estado." : "A ficha ainda não tem endereço."}</b>
         ${oferta ? `<p>Consulte a Quod para escolher os tribunais pelo endereço mais recente.</p>
           <div id="rodapeDescoberta"><button type="button" id="descobrir" disabled>Descobrir o Estado</button></div>
-          ` : ""}
+          ` : cadastroEndereco?.estado === "restrita" ? window.acessoRestrito(cadastroEndereco) : ""}
         <button type="button" class="odLink acaoFicha" id="manual">Escolher os Tribunais Um por Um</button></div>` : ""}
       ${vazio || (mostrarEstados && avulsos < 0) ? `<p class="apoio">Nenhuma opção disponível para este documento${mostrarEstados ? " no estado selecionado" : ""}.</p>` : ""}
       ${itens.length > limite ? `<button type="button" id="maisFontes" class="odLink acaoFicha">Ver Mais ${itens.length - limite}</button>` : ""}
@@ -1027,10 +1036,10 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
         && daPessoa(pessoaId, "locais", () => api("/perfil/" + pessoaId, { somente_locais: true })),
     ]);
     const uf = estados(perfil?.rede)[0];
-    const disponiveis = new Set(catalogo.filter(f => (!f.tipos?.length || f.tipos.includes(tipo))
-      && (!f.ufs?.length || f.ufs.includes(uf))).map(f => f.chave));
+    const disponiveis = new Map(catalogo.filter(f => (!f.tipos?.length || f.tipos.includes(tipo))
+      && (!f.ufs?.length || f.ufs.includes(uf))).map(f => [f.chave, f]));
     return familias[chave].opcoes({ catalogo, tipo, uf }).filter(([fonte]) => disponiveis.has(fonte))
-      .map(([fonte, titulo]) => [fonte, titulo]);
+      .map(([fonte, titulo]) => [fonte, titulo, disponiveis.get(fonte)]);
   }
 
   function reabrir(lote, descoberta, parcela) {

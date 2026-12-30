@@ -468,7 +468,9 @@ function abrir({
     const { tipo, previa: p } = atual;
     if (tipo === "cpf") {
       const id = p?.identidade;
-      if (!id?.disponivel || atual.d.nome) return "";
+      if (atual.d.nome) return "";
+      if (id?.estado === "restrita") return window.acessoRestrito(id, "Descobrir Nome e Nascimento");
+      if (!id?.disponivel) return "";
       // Busca sem custo com motivo pronto não pede clique: ela já roda sozinha.
       if (id.automatica && motivoValido() && (!atual.tentou || atual.busca || !atual.erroBusca)) return "";
       return botaoAtalho("Descobrir Nome e Nascimento", id.automatica ? "Não usa o saldo" : "Só desconta com o seu clique",
@@ -476,12 +478,15 @@ function abrir({
     }
     if (tipo === "nome") {
       const b = p?.busca;
-      if (!b?.disponivel || atual.cand || atual.escolhido || atual.buscouNome) return "";
+      if (atual.cand || atual.escolhido || atual.buscouNome) return "";
+      if (b?.estado === "restrita") return window.acessoRestrito(b, "Descobrir CPF pelo Nome");
+      if (!b?.disponivel) return "";
       return botaoAtalho("Descobrir CPF pelo Nome", "Mostra quem tem este nome", b.preco, b.na_cota && Number(b.preco) <= 0) +
         '<p class="apoio dica">O nascimento ajuda a achar a pessoa certa.</p>';
     }
     const consulta = def()?.consulta;
     if (!consulta || !atual.consulta) return "";
+    if (atual.consulta.estado === "restrita") return window.acessoRestrito(atual.consulta, consulta[2]);
     const { valor, cota } = atual.consulta;
     return botaoAtalho(consulta[2], consulta[3], valor, cota && !cota.cheia ? cota : null);
   }
@@ -490,9 +495,9 @@ function abrir({
   async function ofertaConsulta(v) {
     try {
       const dados = await pedir("/consultas?modo=atalhos");
-      const fonte = dados?.itens?.find(i => i.chave === def().consulta[1] && i.disponivel && i.estado !== "manutencao");
+      const fonte = dados?.itens?.find(i => i.chave === def().consulta[1] && (i.disponivel || i.estado === "restrita"));
       if (!vigente(v) || !fonte) return;
-      atual.consulta = { valor: fonte.valor, cota: fonte.cota };
+      atual.consulta = fonte;
       pintar();
     } catch {
       // Sem a consulta, o alvo continua podendo ser guardado.

@@ -92,6 +92,23 @@
                             </label>
                         </div>
                         <p class="af-ajuda">Preço vazio usa o padrão do sistema.</p>
+                        <div class="af-campo">
+                            @unless($f['somente_admin'])
+                                <input type="hidden" name="restrita" value="{{ (int) $f['restrita'] }}">
+                            @endunless
+                            <div class="flex items-center gap-3">
+                                <button type="button" class="odChave" role="switch" aria-label="Restrita"
+                                        aria-checked="{{ $f['restrita'] ? 'true' : 'false' }}"
+                                        data-chave-restrita @disabled($f['somente_admin'])></button>
+                                <span>Restrita</span>
+                            </div>
+                            <p class="af-ajuda">Só contas liberadas consultam. As outras veem a consulta com o botão Pedir Acesso. Vale também na API.</p>
+                            @if($f['somente_admin'])
+                                <p class="af-ajuda">Consulta reservada a administradores.</p>
+                            @elseif($f['restrita'])
+                                <p class="af-alerta" data-aviso-restrita role="status" hidden>Todas as contas vão poder consultar.</p>
+                            @endif
+                        </div>
                         @if(!empty($f['custo_sigef']))
                             @php($custoSigef = $f['custo_sigef'])
                             <div class="af-alerta">

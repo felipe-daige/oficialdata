@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-28
+atualizado: 2026-12-30
 owner: OficialData
 tags: [plataforma, design-system]
 ---
@@ -49,6 +49,10 @@ Para rodar só o Quadro de 390 px no escuro, use `ESTUDIO_LARGURA=390 ESTUDIO_TE
 
 - [x] 27/12/2026 | Início, Casos, Resumo, Consultas, Processos, gavetas e Admin novo adotam a família od nos controles de ação e seleção.
 - [x] 28/12/2026 | Topo dos painéis no celular: o principal com `.principalEmbaixo` (Monitoramento e Planos) desce para a barra fixa de baixo, a busca sai do topo, o título fica inteiro e o painel reserva o espaço do botão no fim. O esqueleto repete as medidas da tela pronta: título do serviço de Consultas com 16 px e o círculo de concluir do Início com as classes do botão real (`odBotao icone`).
+
+### Acesso a consultas restritas
+
+`acessoRestrito(oferta)` no Estúdio e `<x-acesso-restrito>` no Blade recebem o estado e o link de `FonteSensivel`. O selo neutro leva cadeado e a ação secundária **Pedir Acesso** leva o WhatsApp. A ação abre em outra aba, tem nome acessível com o nome da consulta e área de toque de 44 px, ou 48 px no celular. A oferta aparece na mesma lista com um contêiner de leitura, com o link de acesso no lugar do preço.
 
 ### Avisos, listas vazias e valores
 

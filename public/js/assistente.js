@@ -473,6 +473,12 @@ window.initAssistente = () => {
     const ordenarFontes = fontes => [...fontes].sort((a, b) =>
         window.ordemFonteConsulta(a.estado) - window.ordemFonteConsulta(b.estado));
     function linhaFonte(f, caixas) {
+        if (f.estado === 'restrita') {
+            const linha = el('div', null, 'assistente__fonte odLinhaRestrita');
+            linha.append(el('strong', f.nome));
+            linha.insertAdjacentHTML('beforeend', window.acessoRestrito(f));
+            return linha;
+        }
         const livre = f.estado === 'disponivel';
         // O destaque identificado pela faixa e pelo selo acompanha a fonte mesmo se estiver indisponível.
         const linha = el('label', null, 'assistente__fonte' + (livre ? '' : ' assistente__fonte--off') + (f.destaque ? ' assistente__fonte--destaque' : ''));
@@ -1622,7 +1628,7 @@ window.initAssistente = () => {
             const disponiveis = (data.fontes || []).filter(f => f.estado === 'disponivel');
             const head = el('header', null, 'assistente__rhead');
             // Inline, a linha clicada ja diz o nome do grupo: repetir o titulo e so ruido.
-            if (!inline) head.append(el('strong', `${data.label || 'Fontes'}, ${plural(data.fontes_no_grupo || data.fontes.length, 'fonte', 'fontes')}`));
+            if (!inline) head.append(el('strong', `${data.label || 'Fontes'}, ${plural(data.fontes_no_grupo ?? data.fontes.filter(f => f.estado !== 'restrita').length, 'fonte', 'fontes')}`));
             head.append(el('span', disponiveis.length
                 ? `${plural(disponiveis.length, 'fonte entrega', 'fontes entregam')} agora${data.uf ? ` em ${data.uf}` : ''}, marque o que quer consultar`
                 : `Nenhuma fonte deste grupo entrega agora${data.uf ? ` em ${data.uf}` : ' nesta conta'}.`, 'assistente__rsub'));
@@ -1635,7 +1641,8 @@ window.initAssistente = () => {
                 ? el('details', null, 'assistente__fonte-extras') : null;
             const fontes = ordenarFontes(data.fontes);
             fontes.forEach((f, indice) => {
-                const linha = linhaFonte(f, caixas);
+                const acesso = data.para_tela?.acessos_restritos?.[f.chave];
+                const linha = linhaFonte({ ...f, pedir_acesso_url: acesso }, caixas);
                 if (extras && indice >= VISIVEIS && f.destaque) extras.open = true;
                 (extras && indice >= VISIVEIS ? extras : box).append(linha);
             });

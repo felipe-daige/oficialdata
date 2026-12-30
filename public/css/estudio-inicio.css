@@ -272,8 +272,7 @@ body.dark #odstudio .inicioAtalho.inicioAceso {
     line-height: 18px;
     transition: color var(--mov-lento) ease;
 }
-#odstudio .inicioCurto,
-#odstudio .inicioMais {
+#odstudio .inicioCurto {
     display: none;
 }
 #odstudio .inicioSelo {
@@ -281,6 +280,25 @@ body.dark #odstudio .inicioAtalho.inicioAceso {
     align-items: center;
     max-width: 100%;
     min-height: 28px;
+}
+#odstudio .inicioAtalho.odLinhaRestrita { position: relative; }
+#odstudio .inicioAtalho.odLinhaRestrita .odChip { height: 28px; box-sizing: border-box; }
+#odstudio .inicioFamilia {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    text-align: left;
+    color: inherit;
+}
+#odstudio .inicioAtalho.odLinhaRestrita .odAcessoRestrito > a {
+    position: absolute;
+    top: 8px;
+    right: 10px;
+    width: 44px;
+    padding: 0;
+}
+#odstudio .inicioAtalho.odLinhaRestrita .odAcessoRestrito > a > span {
+    display: none;
 }
 /* O selo mais justo para caber no cartão de 1280 px; o preço vai sem a moeda. */
 #odstudio .inicioSelo .seloConsumo {
@@ -545,21 +563,20 @@ body.dark #odstudio .inicioAtalho.inicioAceso {
         font-size: 16px;
     }
     #odstudio :is(.inicioLongo, .inicioSelo, .inicioDica, .inicioContinuar),
-    #odstudio .inicioAtalhos:not(.inicioTodos) > :nth-child(n + 9),
     #odstudio .inicioMudou .inicioLinha:nth-child(n + 3) {
         display: none;
     }
+    #odstudio .inicioAtalho.odLinhaRestrita {
+        display: grid;
+        gap: 2px;
+        padding: 5px 62px 5px 12px;
+    }
+    #odstudio .inicioAtalho.odLinhaRestrita :is(.inicioIcone, .inicioLogos) { display: none; }
+    #odstudio .inicioAtalho.odLinhaRestrita .odAcessoRestrito > a { top: 50%; transform: translateY(-50%); }
+    #odstudio .inicioAtalho.odLinhaRestrita .inicioSelo { display: inline-flex; min-height: 22px; }
+    #odstudio .inicioAtalho.odLinhaRestrita .odChip { height: 22px; min-height: 22px; }
     #odstudio .inicioCurto {
         display: inline;
-    }
-    #odstudio .inicioMais:not([hidden]) {
-        display: block;
-        align-self: center;
-        min-height: 44px;
-        padding: 6px 12px;
-        color: var(--blue);
-        font-size: 16px;
-        font-weight: 600;
     }
     #odstudio .inicioListas {
         grid-template-columns: minmax(0, 1fr);

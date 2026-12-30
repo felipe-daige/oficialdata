@@ -9946,6 +9946,10 @@
                 email: 'Devolve os cadastros que a base liga a este endereço. ⚠️ Indício fraco: nenhum nome vira alvo '
                     + 'sozinho, você escolhe e confere.',
             }[tipo] || '';
+            if (sem.estado === 'restrita') {
+                return '<div class="inv-acao odLinhaRestrita"><strong>Descobrir ' + quem + '</strong>'
+                    + window.acessoRestrito(sem) + '</div>';
+            }
             var indisponivel = !sem.disponivel;
 
             return '<div class="inv-secao">'
@@ -12738,6 +12742,10 @@
             var confirmado = null, valorBusca = null, revisao = 0, timerPreco;
 
             function linhaFonte(f, marcada) {
+                if (f.estado === 'restrita') {
+                    return '<li class="inv-completa-item odLinhaRestrita"><b>' + esc(f.titulo) + '</b>'
+                        + window.acessoRestrito(f, f.titulo) + '</li>';
+                }
                 var valor = f.cota ? precoPlanoHtml(f) : f.incluso_no_plano ? 'Incluso' : esc(dinheiro(f.preco));
                 var preco = f.incluso_no_plano ? 0 : (Number(f.preco) || 0);
                 var tag = f.sensivel ? '<span class="inv-completa-tag">sensível</span>' : '';
@@ -13056,6 +13064,11 @@
                 + '<div class="inv-secao-titulo">Consultas e relações</div>';
 
             ordenarOfertas(expansoes).forEach(function ({ oferta: acao, indice }) {
+                if (acao.estado === 'restrita') {
+                    html += '<div class="inv-acao odLinhaRestrita"><b>' + esc(acao.titulo) + '</b>'
+                        + window.acessoRestrito(acao, acao.titulo) + '</div>';
+                    return;
+                }
                 var custo = custoDaAcao(acao);
                 var acaoHtml;
 
@@ -13177,7 +13190,7 @@
                     + '<div class="inv-acao-conteudo">'
                     + '<div class="inv-acao-linha">'
                     + '<span class="inv-acao-titulo">Buscar CPF pelo nome</span>'
-                    + '<span class="inv-acao-preco">' + precoLupa + '</span>'
+                    + (buscaCpf.estado === 'restrita' ? '' : '<span class="inv-acao-preco">' + precoLupa + '</span>')
                     + '</div>'
                     + '<p class="inv-acao-explica">Pesquisa o nome completo, cruza cada resultado '
                     + 'com a máscara ' + esc(no.mascara || '') + ' e deixa você escolher quando '
@@ -13189,7 +13202,8 @@
                             + 'Abrir a busca · ' + esc(precoLupaTexto) + '</button>'
                             + '<p class="inv-dica">O botão leva ao painel de identificação deste nó. '
                             + 'Nada é cobrado até você confirmar a busca lá.</p>'
-                        : '<p class="inv-erro">Busca de CPF por nome temporariamente indisponível.</p>')
+                        : buscaCpf.estado === 'restrita' ? window.acessoRestrito(buscaCpf)
+                            : '<p class="inv-erro">Busca de CPF por nome temporariamente indisponível.</p>')
                     + '</div>';
             }
 
@@ -13324,6 +13338,10 @@
         }
 
         function itemCatalogo(fonte) {
+            if (fonte.estado === 'restrita') {
+                return '<div class="inv-catalogo-item odLinhaRestrita"><b>' + esc(fonte.nome) + '</b>'
+                    + window.acessoRestrito(fonte) + '</div>';
+            }
             var custo = precoPlanoHtml(fonte);
             var marcada = fonte.fixa || catalogo.marcadas.has(fonte.chave);
             var meta = [];
@@ -13516,7 +13534,9 @@
                 catalogo.limite = Number(catalogo.dados.limite || catalogo.limite);
                 // O que já estava ligado no caso, inclusive fonte do outro tipo de pessoa: ela
                 // não aparece nesta lista, mas continua na seleção salva em vez de sumir.
-                catalogo.marcadas = new Set(catalogo.dados.escolhidas || []);
+                var restritas = new Set(catalogo.dados.grupos.flatMap(function (g) { return g.fontes; })
+                .filter(function (f) { return f.estado === 'restrita'; }).map(function (f) { return f.chave; }));
+            catalogo.marcadas = new Set((catalogo.dados.escolhidas || []).filter(function (chave) { return !restritas.has(chave); }));
                 pintarCatalogo();
                 salvar.disabled = false;
                 if (busca) { busca.focus(); }
@@ -14253,6 +14273,11 @@
 
             const ordem = ordenarOfertas(ofertas, oferta => !oferta.execucao_inline || oferta.disponivel !== false);
             ordem.forEach(function ({ oferta, indice, disponivel }) {
+                if (oferta.estado === 'restrita') {
+                    html += '<div class="inv-acao is-oferta odLinhaRestrita"><b>' + esc(oferta.titulo) + '</b>'
+                        + window.acessoRestrito(oferta) + '</div>';
+                    return;
+                }
                 var preco = oferta.cota ? precoPlanoHtml(oferta) : Number(oferta.preco) === 0 ? 'Incluso'
                     : (oferta.preco_variavel ? 'a partir de ' : '') + esc(dinheiro(oferta.preco));
                 var inline = !!oferta.execucao_inline;

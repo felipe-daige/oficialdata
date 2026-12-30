@@ -1239,6 +1239,13 @@
                         $trancada = $porta !== null && ! ($porta['disponivel'] ?? false);
                         $inicial = $chave === 'documento';
                     @endphp
+                    @if(($porta['estado'] ?? null) === 'restrita')
+                        <div class="invl-porta odLinhaRestrita">
+                            <span class="invl-porta-rotulo">{{ $rotulo }}</span>
+                            <x-acesso-restrito :nome="$porta['nome']" :oferta="$porta" />
+                        </div>
+                        @continue
+                    @endif
                     <button type="button" class="invl-porta" role="radio" data-inv-porta="{{ $chave }}"
                             aria-checked="{{ $inicial ? 'true' : 'false' }}" tabindex="{{ $inicial ? '0' : '-1' }}"
                             @if($trancada) data-bloqueada="1" aria-disabled="true" @endif>
@@ -1260,6 +1267,8 @@
                             <span class="invl-porta-preco">
                                 @if($trancada)
                                     Indisponível agora
+                                @elseif(($precoPorta['estado'] ?? null) === 'restrita')
+                                    CPF Restrito
                                 @elseif($precoPorta === null)
                                     <strong style="color: var(--ui-tint-green-text)">Grátis</strong>
                                 @elseif(isset($precoPorta['cota']['rotulo']))
@@ -1272,6 +1281,9 @@
                             </span>
                         </span>
                     </button>
+                    @if($chave === 'nome' && ($buscaCpfPorNome['estado'] ?? null) === 'restrita')
+                        <x-acesso-restrito :nome="$buscaCpfPorNome['nome']" :oferta="$buscaCpfPorNome" />
+                    @endif
                 @endforeach
             </div>
         </div>
@@ -2070,4 +2082,5 @@
 @php $investigacaoIndexJsVersion = @filemtime(public_path('js/investigacao.js')) ?: time(); @endphp
 {{-- O arquivo se auto-inicializa e expõe `window.initInvestigacao`, que é o nome que o SPA deriva
      do slug `/app/investigacao` — é o que religa a tela na 2ª visita sem tocar em `spa.js`. --}}
+<script src="/js/estudio-navegacao.js?v={{ filemtime(public_path('js/estudio-navegacao.js')) }}"></script>
 <script src="/js/investigacao.js?v={{ $investigacaoIndexJsVersion }}"></script>
