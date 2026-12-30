@@ -77,8 +77,18 @@ final class FonteSensivel
         return self::liberadaPara(self::ator(), $chave);
     }
 
+    /** A liberação manual da conta não substitui o papel administrativo neste piloto. */
+    public static function somenteAdmin(string $chave): bool
+    {
+        return $chave === 'serasa';
+    }
+
     public static function liberadaPara(?User $user, string $chave): bool
     {
+        if (self::somenteAdmin($chave)) {
+            return (bool) $user?->is_admin;
+        }
+
         if (! self::exigeLiberacao($chave)) {
             return true;
         }
@@ -114,7 +124,7 @@ final class FonteSensivel
      * 🔴 `ResolveAccountContext` faz `Auth::setUser($owner)` em rota de conta: ler daqui sem o
      * contexto erra nas duas direções. Mesma resolução da `JanelaFonte` e da `BuscaBens`.
      */
-    private static function ator(): ?User
+    public static function ator(): ?User
     {
         return app()->bound(AccountContext::class)
             ? app(AccountContext::class)->actor()

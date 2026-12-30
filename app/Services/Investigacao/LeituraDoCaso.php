@@ -169,6 +169,7 @@ final class LeituraDoCaso
             'renda_presumida' => 'Renda Presumida',
             'pge_sp_divida_ativa' => 'PGE-SP',
             'credito_score_pf', 'credito_score_pj' => 'Score de Crédito',
+            'serasa' => 'Serasa',
             'cnd_federal' => 'CND Federal',
             'cndt' => 'CNDT',
             default => mb_strlen($nome) <= 22 ? TextoOficial::nomeProprio(mb_strtoupper($nome)) ?? $nome

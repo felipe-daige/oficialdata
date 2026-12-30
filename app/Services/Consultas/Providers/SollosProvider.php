@@ -4,6 +4,7 @@ namespace App\Services\Consultas\Providers;
 
 use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\Dto\RespostaProvider;
+use App\Services\Consultas\Fontes\Credito\SerasaFonte;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -50,12 +51,17 @@ class SollosProvider implements ConsultaProvider
         $timeout = max(15, min((int) config('consultas.providers.sollos.timeout', 60), 300));
         $http = Http::timeout($timeout)->acceptJson()->withHeaders(['x-access-token' => $token]);
 
+        $serasa = in_array($slug, [
+            (string) config('consultas.providers.sollos.consultas.serasa_pf'),
+            (string) config('consultas.providers.sollos.consultas.serasa_pj'),
+        ], true);
+
         try {
             $resp = $http->post("{$base}/consultas/executar/{$slug}", $params);
         } catch (\Throwable $e) {
-            Log::warning('Sollos transporte', ['consulta' => $slug, 'erro' => $e->getMessage()]);
+            Log::warning('Sollos transporte', ['consulta' => $slug, 'erro' => $serasa ? null : $e->getMessage()]);
 
-            return new RespostaProvider('retry', 0, [], 'Falha de transporte: '.$e->getMessage());
+            return new RespostaProvider('retry', 0, [], $serasa ? 'A Serasa não concluiu a consulta.' : 'Falha de transporte: '.$e->getMessage());
         }
 
         $codigo = $resp->status();
@@ -73,7 +79,7 @@ class SollosProvider implements ConsultaProvider
         if ($codigo === 403) {
             // Limite diário/mensal da consulta ou permissão: derruba a fonte inteira, não o alvo.
             Log::critical('Sollos recusou (403): limite ou permissão da conta', [
-                'consulta' => $slug, 'mensagem' => $body['message'] ?? null,
+                'consulta' => $slug, 'mensagem' => $serasa ? null : ($body['message'] ?? null),
             ]);
         }
 
@@ -84,14 +90,14 @@ class SollosProvider implements ConsultaProvider
             'success' => $body['success'] ?? null,
             'query_execution' => $body['query_execution'] ?? null,
             'consulta_id' => $body['consultaId'] ?? null,
-            'documento_final' => $this->finalDoDocumento($params),
+            'documento_final' => $serasa ? null : $this->finalDoDocumento($params),
         ]);
 
         return new RespostaProvider(
             $status,
             $codigo,
-            $body,
-            $sucesso ? null : $this->mensagemDe($body, $codigo),
+            $serasa ? SerasaFonte::minimizarResposta($body) : $body,
+            $sucesso ? null : ($serasa ? 'A Serasa não concluiu a consulta.' : $this->mensagemDe($body, $codigo)),
             // Medido: `success` é cobrado (nada consta incluso); falha não. Assíncrona ainda
             // pendente fica `null` — não sabemos, e o motor trata como não faturada.
             $sucesso ? true : ($status === 'retry' && isset($body['consultaId']) ? null : false),

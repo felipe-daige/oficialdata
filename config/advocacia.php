@@ -44,6 +44,7 @@ $fontesPublicasValidadas = [
     // de fora (docs/provedores/sollos/credito-avulsas.md).
     'credito_score_pf',
     'credito_score_pj',
+    'serasa',
     'cadastro_quod',
     // Renda presumida (#83): entrou depois de 3 smokes — a base cobre parte dos CPFs (1 de 3 com dado).
     'renda_presumida',
@@ -1626,7 +1627,7 @@ return [
     'fontes_liberacao_por_conta' => array_values(array_filter(array_map(
         'trim',
         explode(',', (string) env('ADVOCACIA_FONTES_LIBERACAO_POR_CONTA',
-            'investigativa_cpf,busca_cpf_por_nome,titular_telefone,titular_email,confirmacao_veicular')),
+            'investigativa_cpf,busca_cpf_por_nome,titular_telefone,titular_email,confirmacao_veicular,serasa')),
     ))),
 
     /*
@@ -2664,6 +2665,7 @@ return [
         'cadin_nacional' => 'federal',
         'credito_score_pf' => 'privada',
         'credito_score_pj' => 'privada',
+        'serasa' => 'privada',
         'cadastro_quod' => 'privada',
         'quod_restritivo_acoes' => 'privada',
         'renda_presumida' => 'privada',
@@ -5117,6 +5119,11 @@ return [
             'tipos_pessoa' => ['PJ'],
             'requer_autenticacao' => false,
         ],
+        'serasa' => [
+            'descricao' => 'Score, negativações, protestos e cheques sem fundo da Serasa para CPF ou CNPJ.',
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'requer_autenticacao' => false,
+        ],
         'cadastro_quod' => [
             'descricao' => 'Cadastro do CPF ou CNPJ no bureau Quod: nome, nascimento ou abertura, situação do '
                 .'documento, endereços e telefones, com a data em que a base viu cada um. Informação de bureau de crédito (base privada). Não é certidão e não substitui a consulta formal ao SPC/Serasa/Boa Vista.',
@@ -7514,6 +7521,7 @@ return [
         // (Felipe; era R$ 2,99). Preço CHEIO (Gratuito).
         'credito_score_pf' => 9.90,
         'credito_score_pj' => 9.90,
+        'serasa' => 9.90, // provisório, preço em aberto
         'cadastro_quod' => 9.90,
         'renda_presumida' => 2.99,
 
@@ -7869,6 +7877,7 @@ return [
         // Bureau de crédito (Sollos, 2026-10-07). Quod: o maior dos dois ids (#119 PJ; o #118 PF é 0,59).
         'credito_score_pf' => 0.89,
         'credito_score_pj' => 1.29,
+        'serasa' => 5.49,
         'cadastro_quod' => 0.79,
         'renda_presumida' => 0.12,
         // Direct Data — as três restantes. Custo de tabela citado nas escadas de `precos_por_plano`.
@@ -10196,7 +10205,7 @@ return [
         // privada, não registro oficial, e o card diz isso.
         'credito' => [
             'label' => 'Crédito e restrições',
-            'fontes' => ['credito_score_pf', 'credito_score_pj', 'cadastro_quod', 'renda_presumida'],
+            'fontes' => ['credito_score_pf', 'credito_score_pj', 'serasa', 'cadastro_quod', 'renda_presumida'],
         ],
         'fiscal' => [
             'label' => 'Cadastro e certidões fiscais',

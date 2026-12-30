@@ -1263,6 +1263,7 @@ return [
         // do `historico_veicular`. A sigla separa PF de PJ: as duas convivem no catálogo inteiro.
         'credito_score_pf' => 'SCPF',
         'credito_score_pj' => 'SCPJ',
+        'serasa' => 'SERASA',
         'cadastro_quod' => 'QUOD',
         'renda_presumida' => 'RENDA',
 

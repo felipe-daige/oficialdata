@@ -47,10 +47,11 @@ final class LoteEstudio
         $data = null;
         $nacional = PainelBuscaNacional::ehBuscaNacional($lote);
         $recorte = $resultados !== null && $resultados->isNotEmpty();
-        $resultados = $recorte ? $this->respostasEfetivas($lote, $resultados) : $lote->resultados()->get([
+        $linhas = $recorte ? $resultados : $lote->resultados()->get([
             'id', 'consulta_lote_id', 'status', 'resultado_dados', 'consultado_em',
             'alvo_documento', 'participante_id', 'cliente_id',
         ]);
+        $resultados = $recorte ? $this->respostasEfetivas($lote, $linhas) : $linhas;
         foreach ($resultados as $linha) {
             $blocos = (array) $linha->resultado_dados;
             // `_fontes_meta`, `_fontes_erro` e afins são mapas por fonte: unem, não se substituem.
@@ -140,7 +141,16 @@ final class LoteEstudio
 
         $motivo = $lote->sensivel_finalidade;
 
-        return compact('contatos', 'processos', 'resumo', 'motivo') + $familias;
+        $mesmoAlvo = $individual || ($lote->total_participantes <= 1
+            && $linhas->groupBy(fn ($linha) => match (true) {
+                filled($linha->alvo_documento) => 'documento:'.$linha->alvo_documento,
+                $linha->participante_id !== null => 'participante:'.$linha->participante_id,
+                $linha->cliente_id !== null => 'cliente:'.$linha->cliente_id,
+                default => 'resultado:'.$linha->id,
+            })->count() === 1);
+        $credito = $mesmoAlvo ? $this->ficha->creditoReunido($linhas) : [];
+
+        return compact('contatos', 'processos', 'resumo', 'motivo') + $familias + $credito;
     }
 
     /**

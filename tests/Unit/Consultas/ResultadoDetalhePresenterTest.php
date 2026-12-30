@@ -945,15 +945,15 @@ it('sem divergência entre o local consultado e a sede, o card não ganha aviso 
     expect(bloco($blocos, 'sintegra')['ressalvas_leitura'] ?? [])->toBe([]);
 });
 
-it('família AppConsultaAi: card genérico mostra lista e mapa aninhado, sem selo nem fornecedor', function () {
-    // Fora de venda desde 21/11/2026; card desde 06/12/2026. O genérico não pode descartar o que a
-    // fonte resumiu: a lista de preços da FIPE e o score aninhado do Serasa são o produto.
+it('apresenta a lista da FIPE e o score da Serasa, sem selo nem fornecedor', function () {
+    // O card não pode descartar o que a fonte resumiu: a lista de preços e o score são o produto.
     $blocos = (new ResultadoDetalhePresenter)->blocos(resultadoComDados([
         'veicular_fipe' => ['status' => 'Positiva', 'precos' => [
             ['modelo' => 'Gol 1.0', 'ano_modelo' => '2015', 'valor_fipe' => 'R$ 30.000,00'],
         ]],
-        'serasa' => ['status' => 'Positiva', 'nada_consta' => false, 'score' => ['valor' => 512, 'faixa' => 'Médio'],
-            'mensagem' => 'Restrições encontradas no bureau: 2 apontamento(s).'],
+        'serasa' => ['status' => 'Positiva', 'nada_consta' => false, 'score' => 512, 'score_faixa' => 'Médio',
+            'score_motivo' => 'Dívida com banco há mais de 90 dias', 'total_registros' => 2,
+            'mensagem' => 'A Serasa informou restrições de crédito.'],
     ]));
 
     $fipe = bloco($blocos, 'veicular_fipe');
@@ -965,12 +965,12 @@ it('família AppConsultaAi: card genérico mostra lista e mapa aninhado, sem sel
 
     $serasa = bloco($blocos, 'serasa');
     $itens = collect($serasa['itens'])->keyBy('label');
-    expect($serasa['titulo'])->not->toContain('AppConsultaAi')
-        ->and($serasa['badge'])->toBeNull()
-        ->and($itens->get('Score: Valor')['valor'])->toBe('512')
-        ->and($itens->get('Score: Faixa')['valor'])->toBe('Médio')
-        ->and($itens->has('Nada consta'))->toBeFalse()
-        ->and($serasa['mensagem'])->toContain('2 apontamento');
+    expect($serasa['titulo'])->toBe('Serasa')
+        ->and($itens->get('Score de crédito (estimativa da origem)')['valor'])->toBe('512')
+        ->and($itens->get('Faixa do score')['valor'])->toBe('Médio')
+        ->and($itens->get('Motivo do score')['valor'])->toBe('Dívida com banco há mais de 90 dias')
+        ->and($itens->get('Negativações')['valor'])->toBe('2')
+        ->and($itens->has('Situação informada'))->toBeFalse();
 });
 
 it('pedido das telas próprias do RI aparece no lote: protocolo da certidão por tipo, matrícula do monitor', function () {

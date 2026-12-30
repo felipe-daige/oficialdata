@@ -6,7 +6,7 @@ use App\Support\Consultas\CustoFonte;
 use App\Support\Consultas\MetadadosFonte;
 
 /**
- * As três fontes de crédito da Sollos (2026-10-07) ligadas na vitrine com o preço, o custo, o grupo
+ * As fontes de crédito da Sollos (2026-10-07) ligadas na vitrine com o preço, o custo, o grupo
  * e as travas que a spec decidiu (docs/provedores/sollos/credito-avulsas.md).
  */
 const CRED_SOLLOS_CHAVES = ['credito_score_pf', 'credito_score_pj', 'cadastro_quod', 'renda_presumida'];
@@ -46,12 +46,12 @@ test('custo do provedor é o da conta, e a Sollos segue paga', function () {
         ->and(config('consultas.providers.sollos.precos'))->toMatchArray(['49' => 0.89, '88' => 1.29, '118' => 0.59, '119' => 0.79, '83' => 0.12]);
 });
 
-test('grupo "Crédito e restrições" logo depois do passivo, com as três', function () {
+test('grupo "Crédito e restrições" logo depois do passivo, com a Serasa', function () {
     $grupos = (array) config('advocacia.grupos');
     $ordem = array_keys($grupos);
 
     expect($grupos['credito']['label'])->toBe('Crédito e restrições')
-        ->and($grupos['credito']['fontes'])->toBe(CRED_SOLLOS_CHAVES)
+        ->and($grupos['credito']['fontes'])->toBe(['credito_score_pf', 'credito_score_pj', 'serasa', 'cadastro_quod', 'renda_presumida'])
         ->and(array_search('credito', $ordem, true))->toBe(array_search('passivo', $ordem, true) + 1);
 
     foreach (CRED_SOLLOS_CHAVES as $chave) {

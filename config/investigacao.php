@@ -25,14 +25,12 @@ return [
             'participacao_societaria',
             'credito_score_pf',
             'renda_presumida',
-            'serasa',
         ],
         'PJ' => [
             'cadastro',
             'participacao_societaria',
             'credito_score_pj',
             'sintegra',
-            'serasa',
         ],
     ],
 
