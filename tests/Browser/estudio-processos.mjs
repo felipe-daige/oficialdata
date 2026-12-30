@@ -510,7 +510,7 @@ try {
     await page.locator(".overview").waitFor();
     await page.evaluate(() => { openInbox(); openInbox(); });
     await page.locator(".readerBody .readActions").waitFor();
-    assert.match(await page.locator(".extract").innerText(), /Inteiro teor do ato sintético/);
+    await page.locator(".extract").getByText("Inteiro teor do ato sintético").first().waitFor();
     for (const url of [path + "/atos", path + "/" + cases[0].key + "/detalhes", "/js/estudio-processos-caixa.js"])
         assert.equal(requests.filter((request) => request === url).length, 1, url);
     await click("#messageList od-paginacao [aria-label='Próxima página']");
