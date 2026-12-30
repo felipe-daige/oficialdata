@@ -14,6 +14,8 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * Aplicado por FQCN nas rotas (bootstrap/app.php não é montado — mesma razão do
  * RequiresEntitlement). Visitante → login; autenticado sem flag → 403.
+ *
+ * Com o parâmetro `estudio`, passa também o perfil `estudio` (rotas do Estúdio).
  */
 class EnsureAdmin
 {
@@ -22,7 +24,7 @@ class EnsureAdmin
         return (bool) $ator?->is_admin;
     }
 
-    public function handle(Request $request, Closure $next): Response
+    public function handle(Request $request, Closure $next, ?string $area = null): Response
     {
         if (! Auth::check()) {
             return redirect()->guest(route('login'));
@@ -32,7 +34,7 @@ class EnsureAdmin
             ? app(AccountContext::class)->actor()
             : Auth::user();
 
-        if (! self::permite($actor)) {
+        if (! ($area === 'estudio' ? $actor?->podeAcessarEstudio() : self::permite($actor))) {
             abort(403, 'Acesso restrito ao operador OficialData.');
         }
 
