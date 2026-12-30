@@ -95,7 +95,7 @@ export function createProfile({
                 vistas: abas() + (casos.length > 1 ? esperaCaso() : ""),
             })}
             <div id="profileWait">${filtros()}
-                <div class="pfPaper">${listaCategorias(ordem.map(chave => linhaCategoria(chave, { resumo: `<span class="odCatValor">${barra(96)}</span>`, corpo: ["credito", "dividas"].includes(chave) ? creditoEstudio.esqueleto(2, chave === "credito") : esperaLinhas() })))}</div>
+                <div class="pfPaper">${listaCategorias(ordem.map(chave => linhaCategoria(chave, { resumo: `<span class="pfSectionCount">${barra(150)}</span><span class="odCatValor">${caixa(124, 28, 8)}</span>`, acao: `<span class="pfCategoria pfEspera">${caixa("100%", 30, 8)}</span>`, corpo: ["credito", "dividas"].includes(chave) ? creditoEstudio.esqueleto(2, chave === "credito") : esperaLinhas() })))}</div>
             </div>
         </div></div>`;
         el.querySelectorAll("button, input").forEach(c => c.inert = true);
@@ -367,7 +367,7 @@ export function createProfile({
                 aberta: !fechadas.has(chave),
                 resumo: resumoCategoria(chave, faltam.length),
                 acao: faltam.length
-                    ? `<button type="button" class="pfCategoria odBotao" data-completar="${chave}" aria-label="Completar ${tituloCategoria(chave)}" aria-haspopup="dialog" disabled>${completarIcone}Completar</button>` : "",
+                    ? `<button type="button" class="pfCategoria" data-completar="${chave}" aria-label="Completar ${tituloCategoria(chave)}" aria-haspopup="dialog" disabled>${icon("plus")}Completar</button>` : "",
                 // Primeiro o que já se sabe, depois o que falta consultar.
                 corpo: dados + html(feitas) + historyRows(chave) + html(novas) + atalhos,
             });
@@ -592,7 +592,7 @@ export function createProfile({
             const [valor, tom = ""] = valorCategoria(chave);
             valores.set(chave, tom);
             return `<span class="pfSectionCount"></span>` + (valor ? `<span class="odCatValor" data-tom="${tom}">${tom ? seloValor(tom, valor) : valor}</span>`
-                : faltam ? '<span class="odCatValor" data-falta>Falta Consultar</span>' : "");
+                : faltam ? `<span class="odCatValor" data-falta>${seloResultado({ estado: "falta", texto: "Falta Consultar" })}</span>` : "");
         }
         const resultLink = (h, title = tituloEstudio(h.origem)) => {
             const marca = brandFor(h.chave);
@@ -943,7 +943,7 @@ export function createProfile({
             const done = section.querySelectorAll("[data-completed]").length;
             // Com valor na linha e nada consultado, "0 de 2" só confundiria.
             if (count && (done || !section.querySelector(".odCatValor[data-tom]")))
-                section.querySelector(".pfSectionCount").textContent = done + " de " + count;
+                section.querySelector(".pfSectionCount").textContent = done + " de " + count + (count === 1 ? " fonte consultada" : " fontes consultadas");
             const chave = section.dataset.categoria;
             section.querySelector(".odCatAbre").onclick = () => {
                 const abrir = !section.hasAttribute("data-aberta");

@@ -1501,7 +1501,7 @@ try {
         await company.first().scrollIntoViewIfNeeded();
         await company.locator('button[data-consultar=participacao_societaria]').waitFor();
         await p.locator(".vHero").scrollIntoViewIfNeeded();
-        const progress = () => p.locator(".pfSectionCount").allTextContents();
+        const progress = async () => (await p.locator(".pfSectionCount").allTextContents()).map(t => t.replace(/ fontes? consultadas?$/, ""));
         assert.equal(await p.locator('[data-preset=jucesp_nire_socio], #pfOptions button[data-consultar=jucesp_nire_socio]').count(), 0);
         assert.equal(await p.locator('[data-preset=car_imovel], #pfOptions button[data-consultar=car_imovel], #pfOptions button[data-consultar=car_demonstrativo]').count(), 0);
         const ofac = p.locator('#pfOptions button[data-consultar=ofac_sancoes]');
