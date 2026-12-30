@@ -502,7 +502,7 @@ window.estudioAcervo = function ({
         if (location.hash === "#consultas/historico") {
             setHeader("Histórico", {
                 back: { label: "Consultas", href: "#consultas" },
-                actions: link("#consultas", icon("plus") + '<span>Nova Consulta</span>', "odBotao principal", 'id="novaConsulta"'),
+                actions: link("#consultas", icon("plus") + '<span class="studioWide">Nova Consulta</span>', "odBotao principal", 'id="novaConsulta" aria-label="Nova Consulta" title="Nova Consulta"'),
             });
         } else {
             setHeader("Consultas", {
