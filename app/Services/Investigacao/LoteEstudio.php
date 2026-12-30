@@ -148,7 +148,19 @@ final class LoteEstudio
                 $linha->cliente_id !== null => 'cliente:'.$linha->cliente_id,
                 default => 'resultado:'.$linha->id,
             })->count() === 1);
-        $credito = $mesmoAlvo ? $this->ficha->creditoReunido($linhas) : [];
+        $credito = $mesmoAlvo && \App\Support\FonteSensivel::liberada('serasa') ? $this->ficha->creditoReunido($linhas) : [];
+
+        if ($credito && $lote->origem === 'investigacao'
+            && ($doc = \App\Support\Documento::normalizar($linhas->first()?->alvo_documento))) {
+            $anteriores = $this->ficha->creditoAnterior(
+                $lote->user_id, $doc, $lote->id,
+                array_values(array_diff(CreditoReunido::FONTES, (array) $lote->fontes_selecionadas)),
+            );
+            $credito = $this->ficha->creditoReunido((function () use ($linhas, $anteriores) {
+                yield from $linhas;
+                yield from $anteriores;
+            })());
+        }
 
         return compact('contatos', 'processos', 'resumo', 'motivo') + $familias + $credito;
     }

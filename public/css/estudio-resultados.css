@@ -1292,3 +1292,58 @@ body.dark .creditoPeca { --ambar: #f5b04e; }
   73%, 94% { stroke-dashoffset: 0; fill-opacity: 1; }
   to { stroke-dashoffset: -100; fill-opacity: 0; }
 }
+
+/* As mesmas linhas e placas da leitura de crédito, na espera e no resultado. */
+.creditoLinhaBase {
+  display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 12px;
+  min-height: 80px; align-items: center; border-top: 1px solid var(--edge);
+}
+.creditoLinhaBase > .odLogo, .creditoReunida .creditoScore > .odLogo { --logo: 48px; border-radius: 12px; }
+.creditoLinhaBase b, .creditoLinhaBase strong { display: block; font-size: 16px; line-height: 1.25; }
+.creditoLinhaBase small { display: block; color: var(--sub); font-size: 14px; line-height: 1.35; }
+.creditoLinhaBase > span:nth-child(2) { min-width: 0; overflow-wrap: anywhere; }
+.creditoLinhaBase strong { white-space: nowrap; }
+.creditoAndamentoAvulso:not([hidden]) { display: grid; gap: 9px; }
+[data-bases-andamento] > h4, [data-bases-andamento] > p { padding-block: 12px; font-size: 16px; }
+[data-bases-andamento] > p { border-top: 1px solid var(--edge); font-size: 14px; }
+.creditoGirando {
+  width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--edge);
+  border-top-color: var(--blue); animation: credito-gira 1s linear infinite;
+}
+@keyframes credito-gira { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .creditoGirando { animation: none; } }
+
+.creditoReunida .creditoScore { grid-template-columns: 48px minmax(0, 1fr) 76px 50px; }
+:is(.gaveta, .rpPagina) .creditoReunida .creditoScore .mostrador { width: 76px; }
+.creditoReunida .creditoScore > span { min-width: 0; overflow-wrap: anywhere; }
+.creditoReunida .creditoScore > .odLogo { min-width: 48px; }
+.creditoReunida .creditoScore small { display: block; }
+.creditoPeca:not(.creditoReunida) .creditoScore > span > .odLogo { float: left; margin: 0 8px 0 0; }
+.creditoTotal .odSelo { flex-shrink: 0; }
+.creditoEtiquetas { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; margin-top: 4px; }
+.creditoEtiquetas .odLogo { width: 58px; height: 26px; border-radius: 6px; padding: 3px 5px; }
+.creditoEtiquetas small { margin: 0; }
+.creditoRegistros .creditoEtiquetas { margin: 0; }
+.creditoReunida .creditoAbrirCredor { min-width: 0; }
+.creditoReunida .creditoAbrirCredor .creditoNomeCredor b { overflow: visible; display: block; }
+.creditoProtestos { border-bottom: 1px solid var(--edge); }
+.creditoProtestos summary { display: grid; grid-template-columns: minmax(0, 1fr) 16px; gap: 10px; align-items: center; cursor: pointer; list-style: none; }
+.creditoProtestos summary::-webkit-details-marker { display: none; }
+.creditoProtestos summary > svg { width: 16px; height: 16px; color: var(--sub); }
+.creditoProtestos[open] summary > svg { transform: rotate(90deg); }
+.creditoProtestos .creditoLinhaBase { min-height: 74px; }
+.creditoReunida [data-credito-passo]:not(:empty) { margin: 18px 0 0; }
+.creditoReunida .creditoNota { margin-top: 16px; }
+.proximoCredito .iconeProximo { background: transparent; }
+.proximoCredito .odLogo { --logo: 40px; border-radius: 12px; }
+.proximoCredito > button { min-height: 44px; }
+.proximoCredito .rotuloProximo svg { display: none; }
+@media (max-width: 420px) {
+  .creditoReunida .creditoScore { column-gap: 8px; }
+  .creditoReunida .creditoScore .creditoNumero b { font-size: 26px; }
+  .creditoReunida .creditoAbrirCredor { column-gap: 6px; }
+  .creditoReunida .creditoValorCredor b, .creditoProtestos .creditoLinhaBase strong { font-size: 14px; }
+}
+
+:is(.creditoReunida, [data-bases-andamento], .proximoCredito) .odLogo { grid: minmax(0, 1fr) / minmax(0, 1fr); }
+:is(.creditoReunida, [data-bases-andamento], .proximoCredito) .odLogo img { display: block; min-width: 0; min-height: 0; }

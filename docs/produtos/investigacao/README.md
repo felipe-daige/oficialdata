@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-28
+atualizado: 2026-12-29
 owner: OficialData
 tags: [produtos, investigacao, busca-de-bens, advocacia]
 ---
@@ -464,6 +464,7 @@ Na conferência e na gravação do lote, o mesmo número entra como `cpf` em `no
 - `GET consultas/lote/{id}` exige o titular administrador, filtra por conta e envia `private, no-store`. Lê os contatos com o extrator do grafo. A Pesquisa Prévia informa matrícula e cartório, sem endereço do imóvel. O andamento e a consolidação compartilham as leituras da Busca Nacional, inclusive a deduplicação por CNJ e os processos apenas contados pela origem. Os avulsos usam a mesma projeção. A leitura dispensa acesso externo e cobrança.
 - [x] `FamiliasLoteEstudio` acrescenta `certidoes`, `dividas`, `bens` e contagens ao mesmo lote. A ficha fornece a prévia e a rota autenticada do comprovante. O presenter classifica a certidão. `resumo.total_aberto` soma em centavos só os valores lidos, sem repetir subtotais. Fica nulo quando nenhum valor foi informado. Negativas provisórias da pesquisa registral não comprovam ausência. O CNS pode preencher o pedido pelo catálogo local de serventias sem atribuir uma cidade ao imóvel.
 - [x] **Vínculos** lê o cadastro do CNPJ, as participações e a rede do próprio lote. Os parentes vêm apenas da Base Privada. Uma pista exige dois sócios do alvo no quadro da mesma outra empresa. Para CPF parcial, o cruzamento exige a mesma máscara e o nome completo normalizado. O nível do grafo sozinho não identifica o sócio. O resumo preserva `empresas` de Bens e conta `empresas_vinculos` separadamente. Só o clique em um documento completo abre a ficha vinculada.
+- [x] **Crédito Completo (29/12/2026).** No Estúdio administrativo, a gaveta usa o histórico de \`GET ficha/{id}\` para separar o que falta de **Você Já Tem**. A cotação só inclui bases marcadas e mantém a finalidade. Quod avulsa custa R$ 2,99 provisórios. O resultado usa o total deduplicado pelo servidor e exibe protestos à parte. A lista de Consultas expande as bases do pedido.
 - [x] **Crédito e Renda** lê o score separado do veredito das negativações. Escala, faixa, classe e valor presumido dependem da resposta original. A situação do CPF e o registro de óbito exigem as respectivas fontes no lote. A leitura de Vínculos e Crédito é individual para não misturar pessoas.
 - `estudio-resultados.js` registra os moldes locais de `Processando` e `Resultado` com `EstudioTela.definir`. As interpolações são texto. Falha na leitura do detalhe ou molde ausente preserva o resultado genérico. Quando disponível, **Nova Consulta** atualiza o histórico da mesma pessoa e volta ao Escolher. **Abrir na Ficha** leva a `#perfil/{id}`. O corpo mantém o link para o lote completo. A entrada e a contagem acontecem uma vez e respeitam movimento reduzido.
 - **Contatos** usa um radar neutro até o fim da consulta. A cronologia exige mais de uma cidade com data. “Visto em” informa a observação da fonte. Os contatos sem data vêm por último. São três por tipo, com cópia individual e expansão na gaveta. Uma negativa identifica a fonte e a data da consulta.

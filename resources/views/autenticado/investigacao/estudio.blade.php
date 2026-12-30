@@ -49,6 +49,7 @@
     data-ilustracoes="/js/estudio-alvo-ilustracoes.js?v={{ filemtime(public_path('js/estudio-alvo-ilustracoes.js')) }}"
     data-prefeituras="{{ json_encode(\App\Support\Consultas\CidadesImovel::opcoes()) }}"
     data-familias="{{ json_encode(\App\Support\Estudio\FamiliaEstudio::mapa()) }}"
+    data-marcas-credito="{{ json_encode(config('orgaos.estudio')) }}"
     data-categorias="{{ json_encode(\App\Support\Estudio\FamiliaEstudio::categorias()) }}"
     data-exemplos="/js/estudio-exemplos.js?v={{ filemtime(public_path('js/estudio-exemplos.js')) }}"></script>
 <script src="/js/estudio-familias.js?v={{ filemtime(public_path('js/estudio-familias.js')) }}" defer></script>

@@ -2670,3 +2670,55 @@ od-paginacao { --blue: var(--link, var(--accent)); --edge: var(--pauta, var(--bo
   font-size: 14px;
 }
 .cartaoPrevia p svg { flex: none; width: 18px; height: 18px; margin-top: 2px; }
+
+.svcCredito .service, .historyCredito .archiveResult, .historyCredito .odCatAbre {
+  min-height: 76px; gap: 14px; font-size: 16px;
+}
+.svcCredito .service :is(.mark, .odCategoria), .historyCredito :is(.mark, .odCategoria, .odLogo) {
+  width: 48px; height: 48px; border-radius: 12px; flex: none;
+}
+.svcCredito .service .mark, .historyCredito :is(.mark, .odLogo) { background: #fff; }
+.svcCredito .service .mark img { width: 100%; height: 100%; object-fit: contain; }
+.svcCredito .service .name, .historyCredito :is(.grow, .odCatNome) { min-width: 0; }
+.svcCredito .service .name :is(b, small), .historyCredito :is(.grow, .odCatNome) :is(b, small) {
+  display: block; font-size: 16px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+}
+.svcCredito .service .name small, .historyCredito :is(.grow, .odCatNome) small { font-size: 14px; color: var(--tinta-fraca, var(--muted)); }
+.svcCreditoCompleto .service { background: var(--acao-suave, var(--tint)); padding-right: 16px; }
+.svcCredito .detailsIcon { min-height: 44px; }
+.svcCredito .add { flex: none; }
+.historyCredito { padding: 0; }
+.historyCredito .odCat { border: 0; border-radius: 0; margin: 0; }
+.historyCredito .odCatAbre { background: var(--acao-suave, var(--tint)); padding: 10px 16px; }
+.historyCredito .odCatCorpo .archiveResult, .historyCredito > .archiveSource .archiveResult { padding: 10px 16px; }
+.historyCredito .archiveResult { border-top: 1px solid var(--pauta, var(--border)); }
+.historyCredito .archiveResult .odLink, .creditoVerResultado { min-height: 44px; }
+.creditoVerResultado { display: inline-flex; align-items: center; margin-inline: 16px; }
+@media (max-width: 520px) {
+  .svcCredito .service, .historyCredito .archiveResult, .historyCredito .odCatAbre { gap: 8px; }
+  .svcCredito .service .creditoConsultar { display: none; }
+}
+
+/* A Prévia fica depois da seta: embaixo do logo, como nas outras linhas, ela o cobriria. */
+@media (max-width: 620px) {
+  .svcCredito .service { display: flex; align-items: center; gap: 12px; padding-right: 54px; }
+  .svcCredito .service .mark { align-self: center; }
+  .svcCredito .service .name { flex: 1; }
+  .svcCredito .detailsIcon { inset: 0 6px 0 auto; margin: auto 0; width: 44px; height: 44px; }
+}
+.historyCredito .odCatAbre { grid-template-columns: 48px minmax(0, 1fr) auto 16px; }
+.historyCredito :is(.odCatAbre, .archiveResult) > svg { width: 16px; height: 16px; }
+.historyCredito .odCatAbre > .odSelo { grid-column: 3; grid-row: 1; max-width: none; }
+.historyCredito .odCatAbre > svg { grid-column: 4; }
+.historyCredito .odCatAbre > .odCategoria { grid-row: 1; }
+.historyCredito .odCatAbre > .odCatNome { align-self: center; }
+.historyCredito .archiveResult { display: flex; border-radius: 0; }
+.historyCredito .odLogo { grid: minmax(0, 1fr) / minmax(0, 1fr); overflow: hidden; }
+.historyCredito .odLogo img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.historyCredito .archiveResult > :is(.odSelo, .odLink) { flex: none; }
+/* No celular o valor desce para o nome caber inteiro. */
+@media (max-width: 520px) {
+  .historyCredito .odCatAbre { grid-template-columns: 48px minmax(0, 1fr) 16px; row-gap: 6px; }
+  .historyCredito .odCatAbre > .odSelo { grid-column: 2; grid-row: 2; justify-self: start; }
+  .historyCredito .odCatAbre > svg { grid-column: 3; grid-row: 1; }
+}

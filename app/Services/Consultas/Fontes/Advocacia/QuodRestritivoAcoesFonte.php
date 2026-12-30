@@ -7,7 +7,7 @@ use App\Services\Consultas\Fontes\FonteSollosBase;
 use App\Support\Consultas\ExigeDeposito;
 
 /**
- * Cobranças no bureau Quod pela Sollos (#32 CPF / #34 CNPJ). Uso interno no KYC.
+ * Cobranças no bureau Quod pela Sollos (#32 CPF / #34 CNPJ). Também disponível na venda avulsa administrativa do Estúdio.
  *
  * O retorno comprovado é o PJ (smoke de 23/12/2026). O envelope PF é SUPOSTO análogo, sem prova
  * paga: por isso os nomes com PJ/PF do caminho não são fixados. Se não bater, sai INDETERMINADO,

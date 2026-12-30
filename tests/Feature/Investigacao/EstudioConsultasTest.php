@@ -227,3 +227,51 @@ it('resultado sem cliente, participante nem pessoa entra na ficha pelo documento
     $lista = $this->getJson(VITRINE_ESTUDIO.'/fichas')->assertOk()->json('pessoas');
     expect(array_column($lista[0]['historico'], 'chave'))->toBe(['protestos']);
 });
+
+it('oferece as quatro bases de Crédito Completo só no Estúdio administrativo', function () {
+    config([
+        'consultas.sollos_ativo' => true,
+        'consultas.providers.sollos.token' => 'teste-sintetico',
+        'advocacia.fontes_exigem_deposito' => [],
+        'advocacia.fontes_publicas_liberadas' => [...config('advocacia.fontes_publicas_liberadas'), 'protestos'],
+    ]);
+    $catalogo = app(\App\Services\Advocacia\CatalogoFontesAvulsas::class);
+    foreach (['PF' => 'credito_score_pf', 'PJ' => 'credito_score_pj'] as $tipo => $score) {
+        $itens = collect($this->getJson(VITRINE_ESTUDIO.'?modo=familias&tipo_pessoa='.$tipo)->assertOk()->json())->keyBy('chave');
+        expect($itens->only([$score, 'serasa', 'quod_restritivo_acoes', 'protestos']))->toHaveCount(4)
+            ->and($itens[$score]['marca']['nome'])->toBe('Boa Vista')
+            ->and($itens['serasa']['valor'])->toEqual(9.90)
+            ->and($itens['quod_restritivo_acoes']['valor'])->toEqual(2.99)
+            ->and($itens['quod_restritivo_acoes']['cota'])->toBeNull();
+    }
+    expect($catalogo->chavesDisponiveis())->not->toContain('quod_restritivo_acoes')
+        ->and($catalogo->precoDe('quod_restritivo_acoes'))->toBe(2.99);
+
+    $pessoa = User::factory()->create(['is_admin' => false]);
+    $this->actingAs($pessoa)->getJson(VITRINE_ESTUDIO.'?modo=familias&tipo_pessoa=PJ')->assertForbidden();
+    expect($catalogo->quodAvulsaEstudio($pessoa->id))->toBeNull()
+        ->and(\App\Support\FonteSensivel::liberada('quod_restritivo_acoes'))->toBeTrue()
+        ->and(\App\Support\Kyc\ComposicaoKycEmpresa::fontes(['cobrancas']))->toContain('quod_restritivo_acoes');
+
+    $conta = app(\App\Services\Accounts\AccountService::class)->ensureForOwner($pessoa)->account;
+    expect(app(\App\Support\Kyc\PrecoKyc::class)->cotar($conta, ['cobrancas']))->toBe(1.50);
+    Http::assertNothingSent();
+});
+
+it('agrupa no histórico as bases do pedido pelo total deduplicado no servidor', function () {
+    $lote = ConsultaLote::create([
+        'user_id' => $this->titular->id, 'status' => 'concluido', 'total_participantes' => 1,
+        'fontes_selecionadas' => ['credito_score_pj', 'serasa'],
+    ]);
+    $divida = ['status' => 'Positiva', 'score' => 12, 'total_registros' => 1,
+        'registros' => [['informante' => 'CREDOR MODELO', 'data_debito' => '21/11/2025', 'valor' => 'R$ 884,40']]];
+    ConsultaResultado::create([
+        'consulta_lote_id' => $lote->id, 'alvo_documento' => '11222333000181', 'status' => 'sucesso', 'consultado_em' => now(),
+        'resultado_dados' => ['credito_score_pj' => $divida, 'serasa' => $divida],
+    ]);
+    $this->postJson(VITRINE_ESTUDIO.'/historico')->assertOk()
+        ->assertJsonPath('itens.0.credito_reunido.total', 884.4)
+        ->assertJsonPath('itens.0.credito_reunido.quantidade', 1)
+        ->assertJsonMissingPath('itens.0.credito_reunido.dividas');
+    Http::assertNothingSent();
+});

@@ -225,9 +225,7 @@ desta versão. Completo implementado e liberado comercialmente em 13/10/2026; us
 
 ### Quod Restritivo + Ações (#32 CPF / #34 CNPJ), fonte `quod_restritivo_acoes`
 
-Uso interno no KYC, fora da venda avulsa: está em `fontes_publicas_liberadas` só para o `pronta()`
-responder dentro do KYC, e fica sem card porque não está em grupo nenhum de `advocacia.grupos` (o teste
-da fonte vigia as duas coisas). Mesmo gate de 1º depósito do `cadastro_quod`. Parâmetro `cpf` (#32, R$ 0,69) ou `cnpj` (#34, R$ 0,89).
+A Quod entra no Crédito Completo do Estúdio administrativo por R$ 2,99 provisórios na venda avulsa. O KYC usa a tabela própria para todas as contas elegíveis. A fonte exige o primeiro depósito e fica fora dos grupos do catálogo geral. Parâmetro `cpf` (#32, R$ 0,69) ou `cnpj` (#34, R$ 0,89).
 
 Envelope PJ medido: `resultados.quodVerifiqPJ.VerifiQPJResponseEx.Response`, com `Header.Status`
 (0 = respondeu) e `Records.QdpjVerifiQPJOutput[0].Restrictive.Negative`:

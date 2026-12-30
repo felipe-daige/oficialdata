@@ -754,6 +754,16 @@ return [
     | exemplo CND estadual/municipal) ficam deliberadamente sem mapeamento e usam
     | o monograma da categoria, para não atribuir o produto ao órgão errado.
     */
+    'estudio' => [
+        'credito_score_pf' => ['nome' => 'Boa Vista', 'logo' => 'images/orgaos/boavista.svg', 'logo_fundo' => '#ffffff'],
+        'credito_score_pj' => ['nome' => 'Boa Vista', 'logo' => 'images/orgaos/boavista.svg', 'logo_fundo' => '#ffffff'],
+        'serasa' => ['nome' => 'Serasa', 'logo' => 'images/orgaos/serasa.svg', 'logo_fundo' => '#ffffff'],
+        'serasa-nome' => ['nome' => 'Serasa', 'logo' => 'images/orgaos/serasa-nome.svg', 'logo_fundo' => '#ffffff'],
+        'protestos' => ['nome' => 'Cenprot', 'logo' => 'images/orgaos/cenprot.png', 'logo_fundo' => '#ffffff'],
+        'quod_restritivo_acoes' => ['nome' => 'Quod', 'logo' => 'images/orgaos/quod-estudio.png', 'logo_fundo' => '#ffffff'],
+        'cadastro_quod' => ['nome' => 'Quod', 'logo' => 'images/orgaos/quod-estudio.png', 'logo_fundo' => '#ffffff'],
+    ],
+
     'por_fonte' => [
         'cadastro_pf' => 'receita_federal',
         'sintegra' => 'sintegra',

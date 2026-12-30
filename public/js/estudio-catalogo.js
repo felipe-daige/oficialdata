@@ -12,6 +12,8 @@ window.estudioCatalogo = function ({
   contextoPedido,
   open,
   toast,
+  consultarPessoa,
+  buscarFamilia,
   // Sem o mapa, nenhuma fonte tem tela de família (Prévia em texto, pedido no resumo).
   familiaDoCatalogo = () => undefined,
 }) {
@@ -67,7 +69,7 @@ window.estudioCatalogo = function ({
       h,
       k: x.chave,
       n: x.nome,
-      g: categoriasEstudio.titulo(categoriasEstudio.daFonte(x.chave)),
+      g: categoriasEstudio.titulo(x.chave === "credito_completo" ? "credito" : categoriasEstudio.daFonte(x.chave)),
       assunto: x.grupo,
       s: x.estado,
       o: agencies[h] || x.marca.nome || x.grupo,
@@ -84,10 +86,24 @@ window.estudioCatalogo = function ({
       r: x.requisitos || [],
     };
   }
-  const db = data.itens.map(normalizeSource)
+  const chaveCompleta = "credito_completo";
+  const fontesCredito = ["credito_completo", "credito_score_pf", "credito_score_pj", "serasa", "quod_restritivo_acoes", "renda_presumida", "protestos"];
+  const descricoesCredito = {
+    credito_completo: "Dívidas e Score, sem Repetir",
+    credito_score_pf: "Boa Vista", credito_score_pj: "Boa Vista", serasa: "Dívidas, score e motivo",
+    quod_restritivo_acoes: "Dívidas e cobranças", renda_presumida: "Só Pessoa Física", protestos: "Cartórios do Brasil",
+  };
+  const completa = data.itens.some(x => x.chave === "serasa" && x.estado === "disponivel");
+  const ofertas = completa ? [{
+    chave: chaveCompleta, nome: "Crédito Completo", grupo: "Crédito e restrições", marca: {},
+    estado: "disponivel", tipos: ["PF", "PJ"], descricao: descricoesCredito[chaveCompleta],
+  }, ...data.itens] : data.itens;
+  const db = ofertas.map(x => normalizeSource(completa && fontesCredito.includes(x.chave)
+    ? { ...x, descricao: descricoesCredito[x.chave] } : x))
     .sort((x, y) => (x.h < 0 ? 100 : x.h) - (y.h < 0 ? 100 : y.h));
   const describe = (x) => [
-    tituloEstudio(names[x.h] || x.n).replace(/\s*[·—]\s*|\s+•\s+/g, ", "),
+    tituloEstudio(completa && basesCreditoEstudio.score(x.k) ? (x.k === "serasa" ? "Serasa" : "Score de Crédito")
+      : x.k === "quod_restritivo_acoes" ? "Quod" : names[x.h] || x.n).replace(/\s*[·—]\s*|\s+•\s+/g, ", "),
     x.d,
     x.o,
     x.v,
@@ -259,8 +275,8 @@ window.estudioCatalogo = function ({
       : (variable ? "A Partir de " : "") + formatarCentavos(estimate.total);
     return { rows, skip, cost, lines, ...estimate };
   }
-  const mark = (i) =>
-    '<span class="mark ' +
+  const mark = (i) => db[i].k === chaveCompleta ? categoriasEstudio.icone("credito")
+    : '<span class="mark ' +
     (["Quod", "CENPROT"].includes(db[i].o) ? "" : "square") +
     '">' +
     (db[i].l
@@ -362,7 +378,12 @@ window.estudioCatalogo = function ({
   // Ordene apenas os índices visuais. O pedido e as prévias usam os índices originais.
   const byName = new Intl.Collator("pt-BR", { sensitivity: "base", numeric: true });
   const featured = i => db[i].h >= 0 && db[i].h < 6;
-  const byAvailability = (a, b) => window.ordemFonteConsulta(db[a].s) - window.ordemFonteConsulta(db[b].s);
+  const ordemCredito = i => fontesCredito.indexOf(db[i].k);
+  const byAvailability = (a, b) => {
+    if (completa && cat > 1 && ordemCredito(a) >= 0 && ordemCredito(b) >= 0)
+      return ordemCredito(a) - ordemCredito(b);
+    return window.ordemFonteConsulta(db[a].s) - window.ordemFonteConsulta(db[b].s);
+  };
   const catalog = db.map((_, i) => i).sort((a, b) => {
     if (featured(a) || featured(b)) return Number(featured(b)) - Number(featured(a));
     return byName.compare(services[a][0], services[b][0]);
@@ -389,7 +410,8 @@ window.estudioCatalogo = function ({
     const matches = [], descriptions = [];
     catalog.forEach((i) => {
       const x = db[i];
-      if (group > 1 && groupNames[group] !== x.g) return;
+      if (group > 1 && groupNames[group] !== x.g &&
+          !(completa && x.k === "protestos" && groupNames[group] === categoriasEstudio.titulo("credito"))) return;
       if ((tp && !x.t.includes(tp)) || (sc && x.e !== sc)) return;
       if (
         st === "gratis"
@@ -420,6 +442,15 @@ window.estudioCatalogo = function ({
       allowed = !who.length || who.some((j) => fits(i, j)),
       found = who.filter((j) => saved(j, i).length);
     const last = found.length ? saved(found[0], i)[0] : null;
+    if (completa && fontesCredito.includes(x.k) && !last) {
+      const conjunto = x.k === chaveCompleta;
+      const texto = mark(i) + '<span class="grow name"><b>' + esc(s[0]) + '</b><small>' + esc(x.d) + '</small></span>' +
+        (conjunto ? '<span class="odBotao principal creditoConsultar">Consultar</span>' : '') + '<span class="add">' + I("right") + '</span>';
+      return '<div class="svc svcCredito' + (conjunto ? ' svcCreditoCompleto' : '') + '">' +
+        btn("s:" + i, texto, "service", 'aria-label="' + esc("Consultar " + s[0]) + '"') +
+        (conjunto ? '' : btn("info:" + i, I("eye") + '<span>Prévia</span>', "detailsIcon", 'aria-label="Prévia de ' + esc(s[0]) + '"')) +
+        '</div>';
+    }
     const sub =
       !allowed && x.s === "disponivel"
         ? '<span class="warn">Somente ' + accepted(x) + ", escolha outra ficha</span>"
@@ -520,6 +551,13 @@ window.estudioCatalogo = function ({
   function intercept(i) {
     const x = db[i],
       idx = spKeys.indexOf(x.k);
+    if (x.k === chaveCompleta) {
+      // Quem vem de Combinações troca de painel, não empilha.
+      if (d.open) gaveta.fechar();
+      if (who.length === 1) consultarPessoa?.({ pessoaId: people[who[0]][4], familia: "credito" });
+      else buscarFamilia?.("credito", "", null, { creditoCompleto: true });
+      return true;
+    }
     if (x.s !== "disponivel") {
       info(i);
       return true;
@@ -1290,12 +1328,21 @@ window.estudioCatalogo = function ({
     for (const id of ["group", "kind", "state", "scope"]) $(id).onchange = update;
     update();
   }
+  // O Crédito Completo abre a escolha das bases, em vez de somar itens ao pedido.
+  function linhaCompleta() {
+    if (!completa) return "";
+    const bases = ["credito_score_pf", "serasa", "quod_restritivo_acoes", "protestos"].filter(k => index.has(k) || (k === "credito_score_pf" && index.has("credito_score_pj")));
+    return navRow("s:" + index.get(chaveCompleta), categoriasEstudio.icone("credito"), "Crédito Completo",
+      bases.map(k => basesCreditoEstudio.nomes[basesCreditoEstudio.base(k)]).join(", "),
+      '<div class="brandStack">' + bases.map(k => mark(index.get(k) ?? index.get("credito_score_pj"))).join("") + "</div>");
+  }
   function combinations() {
     drawer(
       "Combinações",
-      !kits.length
+      !kits.length && !completa
         ? "<p>Nenhuma combinação disponível no momento.</p>"
         : "<p>Escolha um grupo. Você pode retirar ou incluir consultas antes de confirmar.</p>" +
+            linhaCompleta() +
             kits
               .map(([name, k, ids], i) =>
                 navRow(
@@ -1527,6 +1574,12 @@ window.estudioCatalogo = function ({
         gaveta.fechar();
         break;
 
+      case "creditoBase": {
+        const base = a.split(":")[2];
+        const chave = basesCreditoEstudio.fontes[base];
+        if (chave) consultarPessoa?.({ pessoaId: i, familia: "credito", fonte: chave });
+        break;
+      }
       case "s":
         if (!sel.includes(i) && intercept(i)) break;
         // Não marca o que nenhuma ficha escolhida aceita: sobraria marcada ao retirar a outra.
@@ -1900,6 +1953,7 @@ window.estudioCatalogo = function ({
     const name = entry.nome && entry.nome !== doc ? nomeEstudio(entry.nome, doc) : formatted ? "Ficha sem nome" : "Consulta avulsa";
     const count = (entry.total > entry.fontes.length ? entry.fontes.length + " de " : "") + qty(entry.total, "fonte", "fontes");
     const time = date ? '<time datetime="' + date.toISOString() + '">' + I("clock") + hourFormat.format(date) + '</time>' : "";
+    if (entry.credito_reunido) return historyCredito(entry, name, date);
     const extra = entry.fontes.slice(3);
     const rest = extra.length
       ? '<details class="archiveMore"><summary><span>Ver mais ' + qty(extra.length, "fonte", "fontes") +
@@ -1913,6 +1967,32 @@ window.estudioCatalogo = function ({
       time + '<a href="' + esc(entry.pedido) + '" target="_blank" rel="noopener">Pedido #' + Number(entry.lote) + I("right") + '</a></div>' +
       entry.fontes.slice(0, 3).map((r, i) => historySource(r, i === 0)).join("") + rest + "</article>";
   }
+  function historyCredito(entry, name, date) {
+    const r = entry.credito_reunido;
+    const falhou = r.bases.some(b => b.consultada && !b.respondeu);
+    const valor = r.total > 0 ? formatarCentavos(Math.round(r.total * 100))
+      : r.quantidade ? qty(r.quantidade, "Registro", "Registros") : falhou ? "Resultado Incompleto" : r.nada ? "Nada Consta" : "Consta";
+    const bases = r.bases.map(b => {
+      const f = entry.fontes.find(f => basesCreditoEstudio.base(f.chave) === b.chave);
+      const resumo = b.consultada ? !b.respondeu ? "Sem Resposta" : [
+        b.quantidade == null ? "Resposta Recebida" : qty(b.quantidade, "Registro", "Registros"),
+        b.score && "Score " + b.score.valor,
+      ].filter(Boolean).join(", ") : "Ainda não consultada";
+      const acao = b.consultada ? seloValor(!b.respondeu || b.quantidade > 0 ? "at" : "ok",
+        !b.respondeu ? "Sem Resposta" : b.quantidade > 0 ? "Consta" : "Nada Consta")
+        : entry.ficha ? btn("creditoBase:" + entry.ficha + ":" + b.chave, "Consultar", "odLink") : "";
+      const corpo = basesCreditoEstudio.logo(b.chave) + '<span class="grow"><b>' + esc(b.nome) + '</b><small>' + esc(resumo) + '</small></span>' + acao;
+      return f ? '<a class="archiveResult creditoSubitem" href="' + esc(f.detalhes) + '" target="_blank" rel="noopener">' + corpo + '</a>'
+        : '<div class="archiveResult creditoSubitem">' + corpo + '</div>';
+    }).join("");
+    const outros = entry.fontes.filter(f => !basesCreditoEstudio.base(f.chave) || f.chave === "protestos");
+    return '<article class="historyEntry historyCredito">' + categoriasEstudio.linha({
+      chave: "credito-" + Number(entry.id), desenho: categoriasEstudio.icone("credito"),
+      nome: '<b>Crédito Completo</b><small>' + esc(name + (date ? ", " + date.toLocaleDateString("pt-BR") : "")) + '</small>',
+      resumo: seloValor(r.nada && !falhou ? "ok" : "at", valor),
+      corpo: bases + '<a class="odLink creditoVerResultado" href="#resultado/' + Number(entry.lote) + '">Ver Resultado Completo</a>',
+    }) + outros.map(f => historySource(f)).join("") + '</article>';
+  }
   function historySource(r, principal = false) {
     const i = index.get(r.chave);
     const title = r.nome_historico || (i === undefined ? tituloEstudio(r.chave.replaceAll("_", " ")) : services[i][0]);
@@ -1920,7 +2000,7 @@ window.estudioCatalogo = function ({
     // O detalhe só aparece quando diz mais do que o selo.
     const dito = r.selo ? [r.selo.numero, r.selo.texto].filter(Boolean).join(" ").toLowerCase() : "";
     const resumo = r.resumo || "Ver Resultado";
-    const credito = /^credito_score_(pf|pj)$/.test(r.chave) && r.resumo;
+    const credito = basesCreditoEstudio.score(r.chave) && r.resumo;
     const selo = credito && r.selo?.estado === "at" ? seloValor("at", resumo) : r.selo ? seloResultado(r.selo) : "";
     const detalhe = credito && r.selo?.estado === "at" ? "" : r.selo && (resumo.toLowerCase().startsWith(dito) || /^(ver resultado|nada consta|(consulta )?(positiv|negativ)[ao])$/i.test(resumo)) ? "" : resumo;
     const classe = principal && r.detalhes ? "archiveResult archivePrimary" : "archiveResult";
@@ -1985,6 +2065,10 @@ window.estudioCatalogo = function ({
     setup();
     if (firstPage) recentPeople(firstPage);
   }
+  shadow.addEventListener("click", e => {
+    const botao = e.target.closest(".historyCredito .odCatAbre");
+    if (botao) categoriasEstudio.abrir(botao.closest(".odCat"), botao.getAttribute("aria-expanded") !== "true");
+  });
   const syncHistory = () => historyPage(location.hash === "#consultas/historico");
   shadow.host.addEventListener("estudio:historico", syncHistory);
   shadow.host.addEventListener("estudio:cotas", ({ detail }) => {

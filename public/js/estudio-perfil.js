@@ -507,7 +507,7 @@ export function createProfile({
         }
         // A última tentativa prevalece, inclusive se estiver pendente ou tiver falhado.
         const respostas = [...results.values()].filter(h => h.estado === "Consultado");
-        const historicoCredito = respostas.find(h => /^credito_score_(pf|pj)$/.test(h.chave));
+        const historicoCredito = respostas.find(h => /^(credito_score_(pf|pj)|serasa)$/.test(h.chave));
         const credito = historicoCredito?.credito;
         const historicoDividas = respostas.filter(h => categoriaDaFonte(h.chave) === "dividas");
         // A dívida ativa pode vir positiva sem nenhuma inscrição detalhada.

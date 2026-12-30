@@ -50,15 +50,45 @@ class FichaPessoa
     public function paraDocumento(int $userId, string $documento, bool $comIndicadores = false, bool $comBlocos = false): array
     {
         $documento = Documento::normalizar($documento) ?? '';
+        $resultados = $this->resultadosDoDocumento($userId, $documento)->get();
+
+        return $this->lerResultados($userId, $documento, $resultados, $comIndicadores, $comBlocos);
+    }
+
+    private function resultadosDoDocumento(int $userId, string $documento): \Illuminate\Database\Eloquent\Builder
+    {
         $pessoa = Pessoa::where('user_id', $userId)->where('documento', $documento)->value('id');
-        $resultados = ConsultaResultado::with('lote:id,user_id,fontes_selecionadas')
+
+        return ConsultaResultado::with('lote:id,user_id,fontes_selecionadas')
             ->whereHas('lote', fn ($q) => $q->where('user_id', $userId))
             ->where(function ($q) use ($pessoa, $documento) {
                 $q->where(fn ($orfaos) => $orfaos->orfaos()
                     ->whereRaw(Documento::sqlChave('alvo_documento').' = ?', [$documento]))
                     ->when($pessoa, fn ($w) => $w->orWhere('pessoa_id', $pessoa));
             })
-            ->orderByDesc('consultado_em')->orderByDesc('id')->get();
+            ->orderByDesc('consultado_em')->orderByDesc('id');
+    }
+
+    /** Completa a leitura do pedido com respostas existentes para as bases que ficaram desmarcadas. */
+    public function creditoAnterior(int $conta, string $documento, int $lote, array $fontes): iterable
+    {
+        if ($fontes === []) {
+            return [];
+        }
+
+        return $this->resultadosDoDocumento($conta, $documento)
+            ->where('consulta_lote_id', '<', $lote)->where('status', 'sucesso')
+            ->whereRaw('jsonb_exists_any(resultado_dados, array(select jsonb_array_elements_text(?::jsonb)))', [json_encode($fontes)])
+            ->cursor()->map(function (ConsultaResultado $r) use ($fontes) {
+                $dados = array_intersect_key($r->resultado_dados, array_flip($fontes));
+                $dados['_fontes_meta'] = array_intersect_key((array) ($r->resultado_dados['_fontes_meta'] ?? []), $dados);
+
+                return $r->setAttribute('resultado_dados', $dados);
+            });
+    }
+
+    private function lerResultados(int $userId, string $documento, iterable $resultados, bool $comIndicadores, bool $comBlocos): array
+    {
 
         $presenter = $comIndicadores ? app(ResultadoDetalhePresenter::class) : null;
         $fontes = [];

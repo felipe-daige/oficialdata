@@ -1217,7 +1217,8 @@
   </svg>`;
   // Escala de 0 a 1.000 presumida, ainda sem confirmação do provedor.
   const MAXIMO_SCORE = 1000;
-  const anguloScore = valor => Math.max(0, Math.min(MAXIMO_SCORE, valor)) / MAXIMO_SCORE * 180 - 90;
+  const anguloScore = (valor, minimo = 0, maximo = MAXIMO_SCORE) =>
+    Math.max(0, Math.min(1, (valor - minimo) / (maximo - minimo))) * 180 - 90;
   const regua = `<div class="reguaRenda {{estadoRenda}}" aria-hidden="true">
     <sc-for list="{{classes}}" as="c"><span class="{{c.ativa}}">{{c.letra}}</span></sc-for>
     <sc-if value="{{cursor}}"><i class="cursorRenda"></i></sc-if>
@@ -1235,7 +1236,7 @@
       <span class="seloCredito">{{s.valor}}</span>
     </article>
   </sc-for>`;
-  const fontesScore = ["credito_score_pf", "credito_score_pj"];
+  const fontesScore = ["credito_score_pf", "credito_score_pj", "serasa"];
   function dadosCredito(dados) {
     const credito = dados.detalhe?.credito;
     const noLote = chave => dados.fontes.some(f => mesmaFonte(f, chave));
@@ -1279,6 +1280,7 @@
   }
   class BuscandoCredito extends Processando {
     static molde = `<div class="buscaCredito">
+      <div data-bases-andamento data-manter hidden></div><div class="creditoAndamentoAvulso">
       <sc-if value="{{temScore}}"><section class="buscaScore">
         <sc-if value="{{buscaScore}}">${mostrador("buscando", "")}</sc-if>
         <sc-if value="{{score}}">${mostrador("comFaixa", 'data-angulo="{{angulo}}"')}</sc-if>
@@ -1295,15 +1297,36 @@
         </div>${regua}
       </section></sc-if>
       ${situacoes}
-      ${andamento}
+      ${andamento}</div>
     </div>`;
     valores() { return dadosCredito(this.dados); }
+    pintarBases() {
+      const fontes = this.dados.fontes.filter(f => basesCreditoEstudio.base(f.chave));
+      if (fontes.length < 2) return;
+      const reunido = this.dados.detalhe?.credito_reunido;
+      const bases = new Map(reunido?.bases?.map(b => [b.chave, b]) || []);
+      const atual = this.el.querySelector("[data-bases-andamento]");
+      atual.hidden = false;
+      this.el.querySelector(".creditoAndamentoAvulso").hidden = true;
+      atual.innerHTML = '<h4>Consultando as Bases</h4>' + fontes.map(f => {
+        const chave = basesCreditoEstudio.base(f.chave);
+        const n = bases.get(chave)?.quantidade ?? (chave === "protestos" ? reunido?.protestos?.quantidade : null) ?? f.quantidade;
+        const texto = f.respondida && Number.isInteger(n)
+          ? n === 0 ? "Nada Consta" : porExtenso(n, chave === "protestos" ? "Protesto" : "Registro")
+          : f.ativa ? "Consultando Agora" : f.texto;
+        const selo = f.respondida && n != null ? seloValor(n > 0 ? "at" : "ok", n > 0 ? "Consta" : "Nada Consta")
+          : f.ativa ? '<span class="spin creditoGirando" aria-hidden="true"></span>' : "";
+        return filaBaseCredito(chave, basesCreditoEstudio.nomes[chave], texto, selo);
+      }).join("") + '<p class="apoio">Pode fechar. O resultado fica salvo.</p>';
+    }
     aoMontar(el) {
       this.el = el;
+      this.pintarBases();
       apontarScore(el);
     }
     recebe(dados) {
       super.recebe(dados);
+      this.pintarBases();
       apontarScore(this.el);
     }
   }
@@ -1313,6 +1336,10 @@
     (/^\d{4}-\d{2}-\d{2}$/.test(valor) ? valor.split("-").reverse().join("/") : dataDaConsulta(valor));
   const centavosCredito = valor => Number.isFinite(valor) ? Math.round(valor * 100) : null;
   const reaisCredito = centavos => centavos == null ? "Não Informado" : moedaEstudio.formatarCentavos(centavos);
+  const marcasCredito = bases => (bases || []).map(base => basesCreditoEstudio.logo(base, true)).join("");
+  const filaBaseCredito = (chave, nome, apoio, valor = "") => `<div class="creditoLinhaBase">
+    ${basesCreditoEstudio.logo(chave)}<span><b>${escCredito(nome)}</b><small>${escCredito(apoio)}</small></span>${valor}
+  </div>`;
 
   const creditoCredor = {
     singular: "Credor", plural: "Credores", data: "debito", desde: "Débito em",
@@ -1340,19 +1367,21 @@
   }
 
   function linhaCredor(grupo, total, formato, oculto) {
-    const { nome, centavos, ultima, registros } = grupo;
+    const { nome, centavos, ultima, registros, bases } = grupo;
     const mes = ultima ? ultima.slice(4, 6) + "/" + ultima.slice(0, 4) : "";
-    const apoio = registros.length > 1 ? porExtenso(registros.length, "Registro") + (mes ? ", até " + mes : "")
+    const apoio = bases ? (grupo.quantidade > 1 ? porExtenso(grupo.quantidade, "Registro") : mes) : registros.length > 1 ? porExtenso(registros.length, "Registro") + (mes ? ", até " + mes : "")
       : mes ? formato.desde + " " + mes : formato.omitirVazios ? "" : "Data do Débito não Informada";
     const parte = total > 0 ? Math.max(0, Math.min(100, centavos / total * 100)) : 0;
     const campos = d => [
       ["Valor", Number.isFinite(d.valor) ? reaisCredito(centavosCredito(d.valor)) : ""],
       ...formato.campos.map(([chave, rotulo]) => [rotulo, ["debito", "inclusao", "desde"].includes(chave) ? dataCredito(d[chave]) : d[chave]]),
     ].filter(([, valor]) => valor || !formato.omitirVazios)
-      .map(([rotulo, valor]) => `<div><dt>${rotulo}</dt><dd>${escCredito(valor || "Não Informado")}</dd></div>`).join("");
+      .map(([rotulo, valor]) => `<div><dt>${rotulo}</dt><dd>${escCredito(valor || "Não Informado")}</dd></div>`).join("") +
+      (d.bases?.length ? `<div><dt>Bases</dt><dd class="creditoEtiquetas">${marcasCredito(d.bases)}</dd></div>` : "");
     return `<li class="creditoCredor"${oculto ? " hidden" : ""}>
       <button type="button" class="creditoAbrirCredor" aria-expanded="false">
-        <span class="creditoNomeCredor"><b title="${escCredito(nome)}">${escCredito(nome || formato.singular + " não Informado")}</b>${apoio ? `<small>${apoio}</small>` : ""}</span>
+        <span class="creditoNomeCredor"><b title="${escCredito(nome)}">${escCredito(nome || formato.singular + " não Informado")}</b>
+          ${bases ? `<span class="creditoEtiquetas">${marcasCredito(bases)}${apoio ? `<small>${apoio}</small>` : ""}</span>` : apoio ? `<small>${apoio}</small>` : ""}</span>
         <span class="creditoValorCredor"><b>${reaisCredito(centavos)}</b>${centavos != null && total > 0 ? `<span class="creditoBarra" aria-hidden="true"><i style="width:${parte}%"></i></span>` : ""}</span>
         ${icon("arrow")}
       </button>
@@ -1378,9 +1407,60 @@
     <strong>${escCredito(montante)}</strong>${contagem ? `<p>${contagem}</p>` : ""}
   </div>`;
 
+  function leituraReunida(reunido, dividas) {
+    const consultadas = reunido.bases.filter(b => b.consultada);
+    const falhas = consultadas.filter(b => !b.respondeu);
+    const protestos = reunido.protestos;
+    const consultaProtestos = reunido.consulta_protestos;
+    if (consultaProtestos?.respondeu === false) falhas.push({ chave: "protestos", nome: "Protestos" });
+    const montante = reunido.total > 0 ? reaisCredito(centavosCredito(reunido.total)) : "";
+    const qtd = porExtenso(reunido.quantidade, "Registro");
+    const credores = porExtenso(reunido.credores.length, "Credor", "Credores");
+    const limpo = reunido.nada && consultadas.length > 0 && falhas.length === 0;
+    const estado = falhas.length ? "Resultado Incompleto" : limpo ? "Nada Consta" : "Consta";
+    const apoio = limpo ? "Em " + porExtenso(consultadas.length + Number(consultaProtestos?.respondeu === true), "Base Consultada", "Bases Consultadas")
+      : reunido.quantidade ? (montante ? qtd + " em " : "Em ") + credores : "";
+    const selo = seloValor(limpo ? "ok" : "at", estado);
+    const grupos = reunido.credores.map(c => ({
+      nome: c.credor, centavos: centavosCredito(c.valor), bases: c.bases, quantidade: c.quantidade,
+      ultima: dataCredito(c.ultima_data).split("/").reverse().join(""),
+      registros: reunido.dividas.filter(d => d.credor?.toLocaleLowerCase("pt-BR") === c.credor?.toLocaleLowerCase("pt-BR"))
+        .map(d => ({ ...d, debito: d.data })),
+    }));
+    const dias = [...consultadas, ...(consultaProtestos ? [{ ...consultaProtestos, nome: "Protestos" }] : [])]
+      .map(b => b.data && b.nome + " em " + dataCredito(b.data)).filter(Boolean).join(", ");
+    const cartorios = (dividas || []).filter(d => d.fonte === "protestos" && !d.nada);
+    const linhaProtestos = protestos && (protestos.quantidade > 0 || protestos.valor > 0) && filaBaseCredito("protestos",
+      porExtenso(protestos.quantidade, "Protesto em Cartório", "Protestos em Cartório"), "Fora do Total Acima",
+      `<strong>${reaisCredito(centavosCredito(protestos.valor))}</strong>`);
+    return `<section class="creditoPeca creditoCompleta creditoReunida">
+      ${totalCredores(limpo ? "" : "Total Negativado, sem Repetir", selo,
+        limpo ? "Nada Consta" : montante || (reunido.quantidade ? qtd : falhas.length ? "Resultado Incompleto" : "Não Informado"), apoio)}
+      ${consultadas.filter(b => Number.isFinite(b.score?.valor)).map(b => {
+        const { valor, motivo, escala } = b.score;
+        const minimo = escala?.minimo ?? 0, maximo = escala?.maximo ?? MAXIMO_SCORE;
+        const faixa = "De " + minimo.toLocaleString("pt-BR") + " a " + maximo.toLocaleString("pt-BR");
+        return `<div class="creditoScore dadosScore">
+          ${basesCreditoEstudio.logo(b.chave)}<span><b>Score ${escCredito(b.nome)}</b><small>${escCredito(motivo || faixa)}</small></span>
+          ${mostrador("comFaixa", 'data-angulo="' + anguloScore(valor, minimo, maximo) + '"')}
+          <span class="creditoNumero"><b data-score-valor="${valor}" data-minimo="${minimo}" data-maximo="${maximo}">${valor}</b></span>
+        </div>`;
+      }).join("")}
+      ${listaCredores(grupos, centavosCredito(reunido.total), { ...creditoCredor, campos: [["debito", "Data"]] }, 4, false)}
+      ${verCredores(grupos.length, creditoCredor, 4, false)}
+      ${linhaProtestos ? (cartorios.length ? `<details class="creditoProtestos"><summary>${linhaProtestos}${icon("arrow")}</summary>
+        ${listaCredores(agruparCredores(cartorios, "desde"), centavosCredito(protestos.valor), dividaCartorio, cartorios.length, false)}</details>`
+        : `<div class="creditoProtestos">${linhaProtestos}</div>`) : ""}
+      ${reunido.parcial ? '<p class="creditoNota">Uma base informou mais do que detalhou.</p>' : ""}
+      ${falhas.map(b => `<p class="creditoNota">${b.chave === "protestos" ? "A consulta de protestos" : "A " + escCredito(b.nome)} não respondeu. Pode haver dívida nela.</p>`).join("")}
+      <div data-credito-passo></div><p class="creditoNota">${dias ? escCredito(dias) + ". " : ""}Base privada de crédito, não é certidão.</p>
+    </section>`;
+  }
+
   const montagensCredito = new WeakMap();
   globalThis.creditoEstudio = {
-    html(credito, { tamanho = "completa", data, resultado, fonte, valor = credito?.destaque, apoio = credito?.apoio, selo } = {}) {
+    html(credito, { tamanho = "completa", data, resultado, fonte, valor = credito?.destaque, apoio = credito?.apoio, selo, reunido, dividas } = {}) {
+      if (reunido && tamanho === "completa") return leituraReunida(reunido, dividas);
       if (tamanho === "curta") return `<span class="creditoCurto"><b title="${escCredito(valor)}">${escCredito(valor)}</b>${apoio ? `<small title="${escCredito(apoio)}">${escCredito(apoio)}</small>` : ""}${selo || ""}</span>`;
       const neg = credito?.negativacoes, score = credito?.score;
       if (!neg && !Number.isFinite(score?.valor)) return "";
@@ -1404,7 +1484,7 @@
         ${!neg ? '<p class="creditoExplica">O bureau mandou o score, mas não as negativações. Isso não quer dizer que está sem dívida.</p>' : ""}
         ${Number.isFinite(score?.valor) ? `<div class="creditoScore dadosScore">
           ${mostrador("comFaixa", `data-angulo="${anguloScore(score.valor)}"`)}
-          <span><b>Score de Crédito</b><small>Estimativa do bureau</small></span>
+          <span>${tamanho === "completa" ? basesCreditoEstudio.logo(score.fonte || "boavista") : ""}<b>Score de Crédito</b><small>Estimativa do bureau</small></span>
           <span class="creditoNumero"><b data-score-valor="${score.valor}">${score.valor}</b>${faixa ? `<small data-faixa="${escCredito(faixa.toLowerCase())}">${escCredito(faixa)}</small>` : ""}</span>
         </div>` : ""}
         ${listaCredores(grupos, total, creditoCredor, limite, media)}
@@ -1438,8 +1518,11 @@
       creditoEstudio.animar(el);
     },
     animar(el) {
-      const score = el?.querySelector(".creditoScore");
-      if (!score || score.hasAttribute("data-animado")) return;
+      for (const score of el?.querySelectorAll(".creditoScore") || []) this.animarScore(score);
+    },
+    animarScore(score) {
+      // O esqueleto usa a mesma linha, sem número para animar.
+      if (!score?.querySelector("[data-score-valor]") || score.hasAttribute("data-animado")) return;
       apontarScore(score);
       requestAnimationFrame(() => {
         if (!score.getClientRects().length || score.closest(".odCat:not([data-aberta])") || score.hasAttribute("data-animado")) return;
@@ -1448,15 +1531,18 @@
         const valor = Number(numero.dataset.scoreValor);
         animarContagem(score, progresso => {
           numero.textContent = Math.round(valor * progresso);
-          apontarScore(score, anguloScore(valor * progresso));
+          apontarScore(score, anguloScore(valor * progresso, Number(numero.dataset.minimo ?? 0), Number(numero.dataset.maximo ?? MAXIMO_SCORE)));
         });
       });
     },
-    esqueleto(linhas = 3, comScore = true) {
+    esqueleto(linhas = 3, comScore = true, reunido = false) {
       const { barra, caixa, repetir } = esqueletoEstudio;
-      return `<div class="creditoPeca" aria-hidden="true">
+      const linhaScore = reunido
+        ? repetir(2, () => `<div class="creditoScore">${caixa(48, 48)}<span>${barra("90%", 16)}${barra("75%", 14)}</span>${caixa(76, 40)}${barra(42, 24)}</div>`)
+        : `<div class="creditoScore">${caixa(90, 46)}<span>${barra("95%", 16)}${barra("85%", 14)}</span>${barra(42, 24)}</div>`;
+      return `<div class="creditoPeca${reunido ? " creditoReunida" : ""}" aria-hidden="true">
         <div class="creditoTotal"><div>${barra(110, 14)}${caixa(84, 28)}</div>${barra(190, 30)}<p>${barra(160, 14)}</p></div>
-        ${comScore ? `<div class="creditoScore">${caixa(90, 46)}<span>${barra("95%", 16)}${barra("85%", 14)}</span>${barra(42, 24)}</div>` : ""}
+        ${comScore ? linhaScore : ""}
         ${repetir(linhas, () => `<div class="creditoAbrirCredor"><span>${barra("80%", 16)}${barra("65%", 14)}</span>${barra(92, 16)}</div>`)}
       </div>`;
     },
@@ -1561,7 +1647,7 @@
       const dados = dadosCredito(this.dados);
       const valor = /^R\$\s*(\d{1,3}(?:\.\d{3})*),(\d{2})$/.exec(dados.renda?.faixa);
       const reaisRenda = valor ? Number(valor[1].replaceAll(".", "") + "." + valor[2]) : null;
-      return { ...dados, reaisRenda, semPeca: !dados.score && !dados.negativacoes };
+      return { ...dados, reaisRenda, semPeca: !this.dados.detalhe?.credito_reunido && !dados.score && !dados.negativacoes };
     }
     aoMontar(el) {
       super.aoMontar(el);
@@ -1575,7 +1661,7 @@
     montarCredito() {
       const detalhe = this.dados.detalhe;
       creditoEstudio.montar(this.el.querySelector("[data-credito-conteudo]"), creditoEstudio.html(detalhe?.credito,
-        { data: detalhe?.resumo?.consultado_em }));
+        { data: detalhe?.resumo?.consultado_em, reunido: detalhe?.credito_reunido, dividas: detalhe?.dividas }));
     }
   }
 
