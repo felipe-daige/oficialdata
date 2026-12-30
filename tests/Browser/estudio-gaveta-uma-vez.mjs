@@ -61,7 +61,6 @@ try {
         const foto = nome => p.screenshot({ path: `${pasta}/${width}-${tema}-${nome}.png` });
         const contagem = () => p.evaluate(() => [window.selos, window.deslizes]);
         async function atalho(chave, pronto) {
-            if (await p.locator("[data-mais]").isVisible()) await p.click("[data-mais]");
             await p.evaluate(() => { window.selos = window.deslizes = 0; });
             reter();
             // Conta o que a rede já respondeu quando a espera aparece, e não o relógio, que varia com a máquina.

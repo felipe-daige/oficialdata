@@ -966,7 +966,6 @@ try {
         await p.goBack();
         await p.waitForSelector(".goals");
         // O Novo Caso do Início é um atalho. No celular ele está nos quatro de Ver Mais.
-        if (width <= 760) await p.click("[data-mais]");
         await p.click('.inicioAtalho[data-act="new"]');
         await p.fill(".gaveta #alvoValor", root.documento);
         await p.fill('.gaveta [data-campo="nome"]', "Marina Teles Andrade");

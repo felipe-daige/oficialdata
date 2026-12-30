@@ -182,15 +182,21 @@ try {
             assert.equal(await p.getAttribute("#target", "placeholder"), celular ? "Nome, CPF ou CNPJ" : "Nome, CPF, CNPJ, Placa ou Telefone");
             assert.equal(await p.locator("#studioActions > *").count(), 0, "O Novo Caso é um atalho, não um botão da barra");
             const nomes = await p.locator(".inicioAtalho b").evaluateAll(els => els.filter(el => el.checkVisibility()).map(el => el.innerText));
+            const encaixe = await p.evaluate(() => {
+                const botao = document.querySelector("#quick .odBotao.principal"), campo = botao.closest(".field");
+                const b = botao.getBoundingClientRect(), c = campo.getBoundingClientRect(), raio = el => parseFloat(getComputedStyle(el).borderTopRightRadius);
+                return { folgas: [b.top - c.top, c.right - b.right, c.bottom - b.bottom].map(Math.round), raio: raio(campo) - raio(botao), altura: b.height };
+            });
+            assert.deepEqual(encaixe.folgas, [4, 4, 4], "O botão tem a mesma folga nos três lados");
+            assert.equal(encaixe.raio, 4, "O canto do botão acompanha o do campo");
+            assert.ok(encaixe.altura >= 44, "O botão continua fácil de tocar");
             if (celular) {
-                assert.deepEqual(nomes, ["Localizar", "Buscar Bens", "Ver Dívidas", "Ver Vínculos", "Processos", "Certidões", "Imóvel Rural", "Pesquisa"]);
+                assert.deepEqual(nomes, ["Localizar", "Buscar Bens", "Ver Dívidas", "Ver Vínculos", "Processos", "Certidões", "Imóvel Rural", "Pesquisa",
+                    "Matrícula", "Checagem", "Acompanhar", "Novo Caso"]);
                 assert.equal(await visiveis(".inicioSelo"), 0, "No celular os atalhos não têm selo");
-                assert.equal(await p.innerText("[data-mais]"), "Ver Mais 4 Atalhos");
                 assert.deepEqual(await p.locator(".inicioVoltar a").evaluateAll(els => els.filter(el => el.checkVisibility()).map(el => el.innerText)),
                     ["Marina Teles Andrade", "Ver Casos"]);
-                assert.equal(await p.locator(".inicioContinuar").isVisible(), false);
-                assert.equal(await visiveis(".inicioMudou .inicioLinha"), 2);
-                assert.equal(await p.innerText(".inicioMudou header a"), "Ver Tudo");
+                assert.equal(await p.locator(".inicioListas").isVisible(), false, "No celular, só os atalhos");
             } else {
                 assert.deepEqual(nomes, ["Localizar", "Buscar Bens", "Ver Dívidas", "Ver Vínculos", "Processos", "Certidões",
                     "Ver Imóvel Rural", "Pesquisa Prévia", "Ver Matrícula", "Checar Empresa", "Acompanhar", "Novo Caso"]);
@@ -212,7 +218,7 @@ try {
                 assert.equal(await p.innerText(".inicioMudou header a"), "Ver Acompanhamentos");
             }
             assert.equal(await p.locator(".inicioMudou .inicioLinha").first().getAttribute("href"), "/app/monitoramento?estudio=1#mudanca/a1");
-            assert.match(await p.locator(".inicioMudou .inicioLinha").first().innerText(), /Marina Teles Andrade[\s\S]*Protesto Novo[\s\S]*Hoje/);
+            assert.match(await p.locator(".inicioMudou .inicioLinha").first().textContent(), /Marina Teles Andrade[\s\S]*Protesto Novo[\s\S]*Hoje/);
             // Sem partículas na faixa (Felipe, 24/12/2026): só o título, a barra e os atalhos, centrados.
             assert.equal(await p.locator(".inicioFaixa canvas, .inicioPalco").count(), 0, "A faixa não tem partículas");
             const centro = await p.evaluate(() => {
@@ -314,15 +320,6 @@ try {
             assert.deepEqual((await midia()).filter(m => m.cinza).map(m => m.chave), [], "Limpo, todos os logos voltam à cor");
             await conferirTela("limpo");
 
-            // Ver Mais abre os outros quatro no mesmo lugar.
-            if (celular) {
-                await p.click("[data-mais]");
-                assert.equal(await p.locator("[data-mais]").isVisible(), false);
-                assert.equal(await visiveis(".inicioAtalho"), 12);
-                await conferirTela("mais-atalhos");
-                await foto("2-mais-atalhos");
-            }
-
             // Cada atalho abre o que já existe.
             for (const [chave, titulo] of familias) {
                 await atalho(chave).click();
@@ -346,7 +343,6 @@ try {
             await atalho("acompanhar").click();
             await p.waitForURL(u => u.pathname === "/app/monitoramento" && u.search === "?estudio=1" && u.hash === "#acompanhar");
             await abrir();
-            if (celular) await p.click("[data-mais]");
             await atalho("checagem").click();
             await p.waitForURL(u => u.pathname === "/app/relatorios/historico" && u.search === "?estudio=1" && u.hash === "#checagem");
             assert.deepEqual(navegacoes, ["/app/monitoramento?estudio=1", "/app/relatorios/historico?estudio=1"]);
@@ -377,9 +373,9 @@ try {
             assert.equal(await atalho("checagem").isVisible(), false, "Sem a Checagem liberada, o atalho some");
             const convite = p.locator(".inicioMudou .inicioLinha");
             assert.equal(await convite.count(), 1);
-            assert.match(await convite.innerText(), /Nada Novo por Enquanto/);
+            assert.match(await convite.textContent(), /Nada Novo por Enquanto/);
             assert.equal(await convite.getAttribute("href"), "/app/monitoramento?estudio=1#acompanhar");
-            if (celular) assert.equal(await p.innerText("[data-mais]"), "Ver Mais 3 Atalhos");
+            if (celular) assert.equal(await visiveis(".inicioAtalho"), 11);
             else assert.match(await p.innerText("#recent"), /Nenhum Caso Ainda/);
             await conferirTela("vazio");
             await foto("3-vazio");

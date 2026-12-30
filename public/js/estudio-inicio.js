@@ -1,6 +1,7 @@
 "use strict";
 
 // O Início do Estúdio (24/12/2026): a busca, doze atalhos e o que retomar, sem rolar a página.
+// No celular ficam só a busca e os atalhos.
 // Cada atalho abre o que já existe: as gavetas de consulta, do cartório, da Checagem e do Acompanhar.
 // Enquanto se digita, a busca reconhece o tipo e acende os atalhos que servem.
 // Os atalhos com órgão mostram os logos oficiais (até três, do servidor); acender é o logo ganhar cor.
@@ -58,7 +59,6 @@ window.estudioInicio = (() => {
         return null;
     }
     const CHECK = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
-    const NO_CELULAR = 8;
     const LIVRES = ["acompanhar", "novo"];
     const celular = matchMedia("(max-width: 760px)");
     const placeholder = () => celular.matches ? "Nome, CPF ou CNPJ" : "Nome, CPF, CNPJ, Placa ou Telefone";
@@ -85,11 +85,10 @@ window.estudioInicio = (() => {
         </div></section>
         <div class="inicioCorpo">
             <div class="goals inicioAtalhos">${atalhos.map((a, i) => atalho(a, icon, i)).join("")}</div>
-            <button type="button" class="inicioMais odBotao" data-mais aria-expanded="false">Ver Mais ${atalhos.length - NO_CELULAR} Atalhos</button>
             <div class="inicioListas">
                 <section class="inicioBloco inicioContinuar"><header><h2>Continuar de Onde Parou</h2><a href="#casos">Ver Todos os Casos</a></header>
                     <div class="inicioLinhas" id="recent" aria-live="polite"></div></section>
-                <section class="inicioBloco inicioMudou"><header><h2>O Que Mudou</h2><a href="${MONITORAMENTO}">${nomes("Ver Acompanhamentos", "Ver Tudo")}</a></header>
+                <section class="inicioBloco inicioMudou"><header><h2>O Que Mudou</h2><a href="${MONITORAMENTO}">Ver Acompanhamentos</a></header>
                     <div class="inicioLinhas" data-mudou aria-live="polite"></div></section>
             </div>
         </div>`;
@@ -97,7 +96,7 @@ window.estudioInicio = (() => {
 
     function ligar({ area, api, esc, icon, avatar, identidade, nome }) {
         const $ = s => area.querySelector(s);
-        const casos = $("#recent"), mudou = $("[data-mudou]"), voltar = $("[data-voltar]"), mais = $("[data-mais]");
+        const casos = $("#recent"), mudou = $("[data-mudou]"), voltar = $("[data-voltar]");
         const linha = (href, inicio, titulo, detalhe, fim, rotulo) => `<a class="inicioLinha" href="${esc(href)}"${rotulo ? ` aria-label="${esc(rotulo)}"` : ""}>${inicio}
             <span class="inicioTexto"><b title="${esc(titulo)}">${esc(titulo)}</b><span title="${esc(detalhe)}">${esc(detalhe)}</span></span>
             <span class="inicioEstado">${esc(fim)}</span></a>`;
@@ -106,12 +105,6 @@ window.estudioInicio = (() => {
         celular.onchange = () => {
             $("#target")?.setAttribute("placeholder", placeholder());
             if ($("#target")) ler();
-        };
-        mais.onclick = () => {
-            $(".inicioAtalhos").classList.add("inicioTodos");
-            mais.setAttribute("aria-expanded", "true");
-            mais.hidden = true;
-            $(".inicioAtalhos > :nth-child(" + (NO_CELULAR + 1) + ")")?.focus();
         };
         // Os casos que o Início já leu: um CPF ou CNPJ que está num deles é reconhecido sem nova chamada.
         let conhecidos = [];
@@ -146,11 +139,6 @@ window.estudioInicio = (() => {
         }
         alvo.addEventListener("input", ler);
         alvo.addEventListener("search", ler);
-        function contarMais() {
-            const ocultos = [...area.querySelectorAll(".inicioAtalho")].slice(NO_CELULAR).filter(a => !a.hidden).length;
-            mais.textContent = "Ver Mais " + ocultos + (ocultos === 1 ? " Atalho" : " Atalhos");
-            mais.hidden = ocultos === 0 || mais.getAttribute("aria-expanded") === "true";
-        }
         // Círculos brancos com o logo do órgão. Sem órgão (só bureau, ou nada a consultar), fica o ícone.
         const logos = marcas => `<span class="inicioLogos">${marcas.map(m => `<img src="${esc(m.logo)}" alt="" title="${esc(m.nome)}"
             width="30" height="30" decoding="async"${m.fundo ? ` style="background:${esc(m.fundo)}"` : ""}>`).join("")}</span>`;
@@ -166,7 +154,6 @@ window.estudioInicio = (() => {
                 if (chave === "checagem" && !fonte) selo.closest(".inicioAtalho").hidden = true;
                 selo.innerHTML = (fonte && window.seloFonteEstudio(fonte, { periodo: false })) || '<span class="inicioLivre">Ver Opções</span>';
             }
-            contarMais();
             conhecidos = [...lista, ...abertos];
             voltar.innerHTML = abertos.length ? '<span class="inicioRotulo">Voltar a</span>' + abertos.map(c => {
                 const [titulo] = identidade(c);
