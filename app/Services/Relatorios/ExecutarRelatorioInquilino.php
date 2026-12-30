@@ -38,6 +38,8 @@ class ExecutarRelatorioInquilino
         $comp = (array) ($pedido->composicao ?? []);
         if (! array_key_exists('principal', $comp)) {
             $comp['principal'] = $this->composicao->principal($pedido->tipo_pessoa, (array) $pedido->ufs);
+            $comp['principal'] = CreditoRelatorio::acrescentarFontes($comp['principal'],
+                (array) data_get($comp, 'preco.credito_por_alvo.0', []), (string) ($pedido->ufs[0] ?? 'SP'));
             $comp['indisponiveis'] = $this->composicao->indisponiveis();
             $comp['ufs_sem_cobertura'] = $this->composicao->ufsSemCobertura((array) $pedido->ufs, $pedido->tipo_pessoa);
             $pedido->update(['composicao' => $comp]);

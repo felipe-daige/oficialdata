@@ -154,6 +154,9 @@ class ProcessarConsultaJob implements ShouldQueue
         // própria — a chave por alvo é sobrescrita (`Cache::put`). Null = um job por alvo, como sempre.
         public ?int $fatia = null,
         public ?int $atorSerasaId = null,
+        // Relatório, pedido da Ficha e reconsulta: a permissão foi conferida quando o pedido foi aceito,
+        // e aqui não há mais administrador na sessão. Vem do lote gravado, nunca do payload.
+        public bool $serasaDoPedido = false,
     ) {
         $this->timeout = $this->orcamentoSegundos();
         if ($this->usaCib()) {
@@ -865,7 +868,7 @@ class ProcessarConsultaJob implements ShouldQueue
             // município que exige IM sem IM no perfil) → pula sem chamar nem cobrar; persiste como
             // INDISPONIVEL com o MOTIVO (não é falha estornável).
             $pausado = PausaProvedor::ativa($fonte->provider());
-            $serasaBloqueada = $fonte->chave() === 'serasa'
+            $serasaBloqueada = $fonte->chave() === 'serasa' && ! $this->serasaDoPedido
                 && ! \App\Support\FonteSensivel::liberadaPara(
                     $this->atorSerasaId !== null ? \App\Models\User::find($this->atorSerasaId) : null, 'serasa',
                 );

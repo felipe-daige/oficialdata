@@ -6,6 +6,9 @@
 </style>
 <div class="credito-relatorio">
     <table class="sec"><tr><td class="sec-n-td"><span class="sec-n">{{ $num['credito'] }}</span></td><td class="sec-t">Crédito e renda estimada</td></tr></table>
+    @if(isset($credito['reunido']))
+        @include('reports.relatorio._credito-reunido', ['reunido' => $credito['reunido']])
+    @else
     <p class="txt">Crédito não altera a diligência oficial. Score não equivale a negativação; renda presumida não comprova renda.</p>
     @php
         $c = $credito['score'];
@@ -30,6 +33,7 @@
     </tbody></table>
     @endif
     </div>
+    @endif
     @if($pf)
         @php($r = $credito['renda'])
         <div class="bloco" style="page-break-inside: avoid;">

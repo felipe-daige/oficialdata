@@ -84,7 +84,8 @@ class ResultadoConhecer
         $l['linhas'] += $this->cargosDosSocios($l) + $this->buscasDosSocios($l);
         $achados = $this->achados->montar($pedido, $l, $this->respostaDoCadastro($pedido, $l));
         $resposta = $l['resposta'];
-        $comCredito = (bool) data_get($pedido->composicao, 'opcoes.credito', false);
+        $completo = isset($pedido->composicao['preco']['credito_por_alvo']);
+        $comCredito = $completo || (bool) data_get($pedido->composicao, 'opcoes.credito', false);
         ['fontes' => $fontes, 'nomes' => $nomes] = $this->fontes($pedido, $l);
 
         return $this->limpar([
@@ -100,7 +101,7 @@ class ResultadoConhecer
             'cadeia' => $pedido->tipo_pessoa === 'PJ' ? $this->cadeia($l['cadeia']) : null,
             'empresas' => $pedido->tipo_pessoa === 'PF' ? $this->empresas($l['dados']) : [],
             'linha_do_tempo' => $this->linhaDoTempo($pedido, $l, $achados),
-            'credito' => $comCredito ? $this->credito->ler($l['dados'], $pedido->tipo_pessoa)
+            'credito' => $comCredito ? $this->credito->ler($l['dados'], $pedido->tipo_pessoa, $completo ? CreditoRelatorio::fontes($pedido->tipo_pessoa) : [])
                 + ['devolvido' => data_get($pedido->composicao, 'estornos_parciais.credito')] : null,
             // Nome de sócio achado na lista não é resposta dela sobre o alvo.
             'totais' => ['responderam' => count(array_filter($fontes, fn (array $f) => self::respondeu($f) && self::respondeu($f['do_alvo']))), 'total' => count($fontes)],
@@ -181,6 +182,10 @@ class ResultadoConhecer
         }
         $creditoComRegistros = data_get($comp, 'opcoes.credito')
             && $this->leitor->situacao($dados, $pj ? 'credito_score_pj' : 'credito_score_pf') === LeitorResultados::POSITIVA;
+        if (isset($comp['preco']['credito_por_alvo'])) {
+            $reunido = $this->credito->reunir($dados, $pedido->tipo_pessoa, CreditoRelatorio::fontes($pedido->tipo_pessoa));
+            $creditoComRegistros = $creditoComRegistros || max(array_column($reunido['bases'], 'quantidade')) > 0 || ($reunido['protestos']['quantidade'] ?? 0) > 0;
+        }
         $nome = (string) ($ident['nome'] ?? $dados['razao_social'] ?? $pedido->nome_informado ?? '');
 
         $linhas = $this->linhas($pedido, $dados, $falecido ? 'irregular' : $cadastro);
@@ -600,6 +605,10 @@ class ResultadoConhecer
             $piso = $parcial !== null && ($parcial['piso'] || $parcial['total'] === null) ? 'Pelo menos ' : '';
 
             return $piso.number_format($total, 0, ',', '.').($total === 1 ? ' processo' : ' processos')." em {$onde}".($total > $lidos ? ', '.self::plural($lidos, 'lido', 'lidos') : '');
+        }
+
+        if ($chave === 'protestos' && $n > 1) {
+            return "{$n} protestos em cartório";
         }
 
         return $dele[0]['tarefa'] === 'divida' && $n > 1 ? self::plural($n, 'dívida', 'dívidas')." em {$onde}" : $motivo['texto'];

@@ -445,3 +445,63 @@ it('o orçamento do Conhecer só leva o que a gaveta mostra', function () {
     $this->postJson('/app/relatorios/orcamento', ['documento' => CONHECER_CNPJ, 'ufs' => ['SP']])->assertOk()
         ->assertJsonStructure(['documento', 'cobertura', 'preco' => ['custo_estimado', 'regra']]);
 });
+
+it('recusa crédito completo para quem pode emitir o Conhecer mas não pode comprar Serasa', function () {
+    config(['relatorios.liberado_para' => 'todos', 'relatorios.conhecer.liberado_para' => 'todos']);
+    $usuario = conhecerUser(admin: false);
+
+    foreach (['/app/relatorios/orcamento', '/app/relatorios'] as $rota) {
+        $this->actingAs($usuario)->postJson($rota, conhecerCorpo(['credito_completo' => true]))->assertForbidden();
+    }
+    expect(RelatorioPedido::count())->toBe(0);
+});
+
+it('mantém o pedido sem opção e estorna só o preço avulso gravado para a base adicional que falhou', function () {
+    $usuario = conhecerUser();
+    $servico = app(RelatorioPedidoService::class);
+    $comum = conhecerDados(['conhecer' => ['relacao' => 'cliente', 'credito' => true]]);
+    $base = $servico->precificar($usuario, 'PJ', [], conhecer: $comum['conhecer']);
+
+    expect($servico->precificar($usuario, 'PJ', [], conhecer: $comum['conhecer'], creditoCompleto: false))->toBe($base);
+    $semOpcao = $servico->abrir($usuario, $usuario, $comum);
+    expect($semOpcao->composicao['preco'])->not->toHaveKey('credito_por_alvo')
+        ->and($semOpcao->lotesDa(RelatorioPedido::ETAPA_PRINCIPAL))->toBe([]);
+
+    $registro = Mockery::mock(\App\Services\Consultas\FonteRegistry::class)->makePartial();
+    $fonte = Mockery::mock(\App\Services\Consultas\Contracts\Fonte::class);
+    $fonte->shouldReceive('pronta')->andReturnTrue();
+    $registro->shouldReceive('get')->withAnyArgs()->andReturn($fonte);
+    $registro->shouldReceive('aceitaTipo')->andReturnTrue();
+    $registro->shouldReceive('indisponivel')->andReturnFalse();
+    app()->instance(\App\Services\Consultas\FonteRegistry::class, $registro);
+
+    $catalogo = Mockery::mock(CatalogoFontesAvulsas::class);
+    $catalogo->shouldReceive('desativadaNoAdmin')->andReturnFalse();
+    $catalogo->shouldReceive('precoDe')->with('serasa', ['tipo_pessoa' => 'PJ'], $usuario->id)->andReturn(9.90);
+    $catalogo->shouldReceive('precoDe')->with('quod_restritivo_acoes', ['tipo_pessoa' => 'PJ'], $usuario->id)->andReturn(2.99);
+    app()->instance(CatalogoFontesAvulsas::class, $catalogo);
+    config(['advocacia.fontes_em_manutencao' => []]);
+
+    $servico = app(\App\Services\Relatorios\CreditoRelatorio::class);
+    $rateio = $servico::cotar($usuario, 'PJ', ['credito_score_pj', 'protestos']);
+    $preco = $servico::acrescentarPreco($base, [$rateio]);
+    expect($rateio)->toBe(['serasa' => 9.90, 'quod_restritivo_acoes' => 2.99])
+        ->and($preco['total'])->toBe(round($base['total'] + 12.89, 2))
+        ->and($servico::acrescentarFontes(['SP' => ['credito_score_pj', 'protestos']], $rateio, 'SP'))
+        ->toBe(['SP' => ['credito_score_pj', 'protestos', 'serasa', 'quod_restritivo_acoes']]);
+
+    $lote = \App\Models\ConsultaLote::create(['user_id' => $usuario->id, 'status' => \App\Models\ConsultaLote::STATUS_CONCLUIDO,
+        'total_participantes' => 1, 'creditos_cobrados' => 0, 'origem' => \App\Models\ConsultaLote::ORIGEM_RELATORIO]);
+    \App\Models\ConsultaResultado::create(['consulta_lote_id' => $lote->id, 'status' => \App\Models\ConsultaResultado::STATUS_SUCESSO,
+        'resultado_dados' => ['serasa' => ['status' => 'Negativa', 'total_registros' => 0], 'quod_restritivo_acoes' => ['status' => 'INDETERMINADO']]]);
+    $comp = $semOpcao->composicao;
+    $comp['preco'] = $preco;
+    $semOpcao->update(['composicao' => $comp, 'preco_cobrado' => $preco['total'], 'lotes' => [RelatorioPedido::ETAPA_PRINCIPAL => [$lote->id]]]);
+
+    $saldo = conhecerSaldo($usuario);
+    $servico->estornar($semOpcao);
+    $servico->estornar($semOpcao->fresh());
+
+    expect($semOpcao->fresh()->devolvido())->toBe(2.99)
+        ->and(conhecerSaldo($usuario))->toBe(round($saldo + 2.99, 2));
+});

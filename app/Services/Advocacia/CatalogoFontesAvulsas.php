@@ -246,7 +246,7 @@ class CatalogoFontesAvulsas
     }
 
     /** True se o admin desativou a fonte comercialmente (linha fonte_precos com ativo=false). */
-    private function desativadaNoAdmin(string $chave): bool
+    public function desativadaNoAdmin(string $chave): bool
     {
         $row = $this->precosDb()->get($chave);
 

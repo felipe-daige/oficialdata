@@ -20,7 +20,7 @@ class RespostaConhecer
     private const POR_NOME = ['ofac_sancoes', 'onu_sancoes', 'icij_offshore_leaks', 'ue_sancoes', 'uk_sancoes'];
 
     /** Respondem com conteúdo que não é achado: crédito, renda, cadastro do bureau e vínculos. */
-    private const INFORMATIVAS = ['credito_score_pf', 'credito_score_pj', 'renda_presumida', 'cadastro_quod', 'participacao_societaria'];
+    private const INFORMATIVAS = ['credito_score_pf', 'credito_score_pj', 'renda_presumida', 'cadastro_quod', 'participacao_societaria', 'serasa', 'quod_restritivo_acoes'];
 
     /** Até aqui cada tribunal é um motivo; acima disso, são contados num motivo só. */
     private const TRIBUNAIS_SOLTOS = 2;
@@ -209,6 +209,7 @@ class RespostaConhecer
         }
 
         [$gravidade, $texto] = match (true) {
+            $chave === 'protestos' => [13, 'Há protesto registrado em cartório'],
             in_array($chave, self::POR_NOME, true) => [10, "Nome parecido em {$nome}, falta confirmar se é o mesmo"],
             $chave === 'tcu_contas_irregulares' => [11, 'Há registro de contas irregulares no TCU'],
             $chave === 'tcu_cnp' => [15, 'Há processo no TCU'],

@@ -40,6 +40,10 @@ class RelatoriosApiController extends Controller
             return $negado;
         }
         $dados = $this->validar($request, $tipo, false);
+        // Fora do try: a recusa por conta é 403, e o catch de RuntimeException a viraria 422 sem motivo.
+        if ($dados['credito_completo'] ?? false) {
+            \App\Services\Relatorios\CreditoRelatorio::autorizar(null, (int) $this->conta()->id);
+        }
 
         try {
             return RespostaApi::sucessoSemCobranca([$this->relatorios->orcar($this->conta(), $tipo, $dados)], $request);
@@ -54,6 +58,9 @@ class RelatoriosApiController extends Controller
             return $negado;
         }
         $dados = $this->validar($request, $tipo, true);
+        if ($dados['credito_completo'] ?? false) {
+            \App\Services\Relatorios\CreditoRelatorio::autorizar(null, (int) $this->conta()->id);
+        }
         $marca = $dados['marca'] ?? null;
         if ($marca !== null && ! in_array((int) $this->conta()->id, (array) config('api.relatorios.marca_ficha', []), true)) {
             return RespostaApi::erroTransporte(422, 'Marca não liberada.', ['Esta conta não pode pedir o relatório com esta marca.'], $request);
@@ -254,6 +261,7 @@ class RelatoriosApiController extends Controller
                 // Posso alugar? (15/12/2026): o inquilino e o fiador, no mesmo formato.
                 'pessoas' => self::compra($p) || $p->tipo === 'inquilino' ? \App\Services\Relatorios\LeitorResultados::comTema(data_get($p->achados, 'pessoas')) : null,
                 'processos_onus' => self::compra($p) ? data_get($p->achados, 'processos_onus') : null,
+                'credito' => data_get($p->achados, 'credito'),
                 'paginas' => $p->paginas,
             ], fn ($v) => $v !== null) + (array) data_get($p->achados, 'terra', []) : null,
         ];
@@ -329,6 +337,7 @@ class RelatoriosApiController extends Controller
                 'documento' => ['required', 'string', 'max:20'],
                 'nome' => ['nullable', 'string', 'max:200'],
                 'uf' => ['required', Rule::in(ComposicaoEssencial::UFS)],
+                'credito_completo' => ['sometimes', 'boolean'],
                 'aluguel' => ['required', 'numeric', 'min:1', 'max:1000000'],
                 'aceite' => $pedido ? ['accepted'] : ['sometimes'],
                 'finalidade' => ['nullable', 'string', 'min:'.(int) config('advocacia.sensivel.finalidade_min', 10), 'max:500'],
@@ -356,6 +365,7 @@ class RelatoriosApiController extends Controller
             'ufs' => ['required', 'array', 'min:1', 'max:27'],
             'ufs.*' => ['required', Rule::in(ComposicaoEssencial::UFS)],
         ] : [
+            'credito_completo' => ['sometimes', 'boolean'],
             'modo' => ['required', Rule::in(ComposicaoImovel::MODOS)],
             'imovel.matricula' => ['required', 'string', 'max:30'],
             'imovel.cartorio' => ['required', 'string', 'max:10'],

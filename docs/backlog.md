@@ -7,6 +7,7 @@ tags: [backlog]
 
 - [x] 30/12/2026 | [Busca, Completar Ficha e ações dos cartões em Pessoas](produtos/investigacao/README.md#pessoas).
 - [x] 30/12/2026 | [Ícone da pasta fixo ao abrir a lista de casos em Pessoas](produtos/investigacao/README.md#pessoas).
+- [x] 30/12/2026 | [Crédito Completo nos relatórios administrativos e na integração privada da Ficha](plataforma/api/relatorios.md#crédito-completo-para-a-ficha).
 - [x] 30/12/2026 | Crédito Completo, passo 3, integrado na [Ficha, no Quadro e nos PDFs](produtos/investigacao/README.md#ficha-da-pessoa).
 - [x] 30/12/2026 | [Conhecer para várias fichas e lista de fichas única em Consultas e Relatórios](produtos/relatorios/r1-pessoa-empresa.md#conhecer-empresa-e-conhecer-pessoa-modelo-novo-só-admin).
 - [x] 29/12/2026 | [Crédito Completo para administradores no Estúdio](produtos/investigacao/README.md#gaveta-de-consultas).

@@ -610,6 +610,7 @@ class RetryConsultaService
             alvoIndice: $alvoIndice,
             totalAlvos: $totalAlvos,
             somenteFontes: $fontes,
+            serasaDoPedido: in_array('serasa', (array) $lote->fontes_selecionadas, true),
             // Sem isto o job cai no custo INTERNO da fonte (`valorEstornavel`) em vez do preço de
             // venda: a pendura criada durante a reconsulta reteria R$ 0,26 de uma fonte vendida a
             // R$ 1,00, e o estorno da pendência devolveria menos do que o usuário pagou.

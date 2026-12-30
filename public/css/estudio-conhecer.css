@@ -212,6 +212,7 @@ label:has(:checked) > .conMarca { visibility: visible; }
 .gaveta .conCredito { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 72px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 16px; background: var(--paper); font-size: 16px; font-weight: 400; }
 .conCredito b { display: block; font-size: 16px; font-weight: 700; }
 .conCredito > span:first-child > span { color: var(--sub); }
+.conMais { white-space: nowrap; }
 .conChave { flex: none; width: 56px; height: 32px; padding: 3px; border-radius: 16px; background: light-dark(#c3cad6, #3a4757); transition: background-color var(--mov-rapido); }
 .conChave::before { content: ""; display: block; width: 26px; height: 26px; border-radius: 50%; background: #fff; transition: transform var(--mov-rapido); }
 [aria-checked="true"] > .conChave { background: var(--acao); }
@@ -585,3 +586,5 @@ button.crNo:hover b { text-decoration: underline; }
   .crFigura .an { transform: none !important; }
   .crFigura .an[data-estado="lendo"] .feixe { animation: none; }
 }
+
+.gaveta .conCredito[aria-checked="true"] { border-color: var(--acao); }

@@ -55,7 +55,9 @@ class AndamentosParceiro
             $res[$p->id] = $this->linha($p, self::statusRelatorio($p), collect($p->lotes)->flatten()->all());
         }
         foreach ($this->lotes->only($documentos) as $lote) {
-            if ($lote->origem !== ConsultaLote::ORIGEM_PARCEIRO) {
+            if ($lote->origem !== ConsultaLote::ORIGEM_PARCEIRO
+                || (data_get($lote->resultado_resumo, 'documento_parceiro.doc') === DocumentosPessoaApi::CREDITO_COMPLETO
+                    && ! \App\Services\Relatorios\CreditoRelatorio::contaParceiraLiberada((int) $conta->id))) {
                 continue;
             }
             $ufs = data_get($lote->resultado_resumo, 'documento_parceiro.nacional.lotes', []);

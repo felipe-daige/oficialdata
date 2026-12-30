@@ -821,8 +821,14 @@ class DocumentosApi
     /** Só lote aberto por esta API e da própria conta. */
     public function doProtocolo(Account $conta, string $protocolo): ?ConsultaLote
     {
-        return ConsultaLote::whereKey((int) $protocolo)->where('user_id', (int) $conta->owner_user_id)
+        $lote = ConsultaLote::whereKey((int) $protocolo)->where('user_id', (int) $conta->owner_user_id)
             ->where('origem', ConsultaLote::ORIGEM_PARCEIRO)->first();
+        if (data_get($lote?->resultado_resumo, 'documento_parceiro.doc') === DocumentosPessoaApi::CREDITO_COMPLETO
+            && ! \App\Services\Relatorios\CreditoRelatorio::contaParceiraLiberada((int) $conta->id)) {
+            return null;
+        }
+
+        return $lote;
     }
 
     /**

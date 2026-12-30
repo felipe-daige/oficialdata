@@ -50,7 +50,11 @@ class LoteRelatorio
             $resumo + ($pedido->filaParceiro() ? ['relatorio_parceiro' => true] : []), $pedido->tipo === 'bens',
             antesDoJob: fn (ConsultaLote $lote) => $this->registrar($pedido, $etapa, $lote->id),
             nomeBatch: "relatorio-{$pedido->id}-{$etapa}", log: ['pedido' => $pedido->id, 'etapa' => $etapa],
-            fatiado: $fatiado, fila: $fila ?? $pedido->filaParceiro());
+            fatiado: $fatiado, fila: $fila ?? $pedido->filaParceiro(),
+            conferidas: isset($pedido->composicao['preco']['credito_por_alvo'])
+                ? array_values(array_filter(array_intersect($fontes, CreditoRelatorio::fontes((string) ($alvo['tipo_pessoa'] ?? $pedido->tipo_pessoa))),
+                    fn (string $chave) => CreditoRelatorio::fonteDisponivel($chave, (string) ($alvo['tipo_pessoa'] ?? $pedido->tipo_pessoa))))
+                : []);
     }
 
     /**
@@ -139,6 +143,7 @@ class LoteRelatorio
             etapas: $this->catalogo->etapasDe($aplicaveis, $tipoPessoa),
             somenteFontes: $this->catalogo->fontesExecutaveisPara($aplicaveis, $tipoPessoa),
             precosVenda: array_fill_keys($aplicaveis, 0.0),
+            serasaDoPedido: in_array('serasa', $aplicaveis, true),
         );
 
         $loteId = $lote->id;

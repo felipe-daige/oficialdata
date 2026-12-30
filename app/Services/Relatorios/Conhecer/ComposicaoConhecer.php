@@ -156,7 +156,7 @@ class ComposicaoConhecer
         if ($chave === 'tcu_cnp') {
             return 'processos';
         }
-        if (str_starts_with($chave, 'credito_') || $chave === 'renda_presumida') {
+        if (str_starts_with($chave, 'credito_') || in_array($chave, ['renda_presumida', 'serasa', 'quod_restritivo_acoes', 'protestos'], true)) {
             return 'dividas';
         }
         $grupo = app(LeitorResultados::class)->grupoDe($chave);

@@ -94,6 +94,9 @@ class LaudoPessoaPdf
         $blocos = fn () => array_combine($chaves, array_map(fn ($c) => (array) $this->leitor->bloco($dados, $c), $chaves));
         $laudo = match (true) {
             isset($localizacao['empresas']) => LaudoPessoa::empresas($localizacao['empresas']),
+            $doc === DocumentosPessoaApi::CREDITO_COMPLETO => [
+                'creditoReunido' => $localizacao['credito'], 'onde' => 'Bases privadas de crédito e protestos',
+            ],
             isset($localizacao['credito']) => LaudoPessoa::credito($localizacao['credito'], $empresa),
             isset($localizacao['candidatos']) => LaudoPessoa::candidatos($localizacao['candidatos']),
             isset($localizacao['endereco']) => LaudoPessoa::endereco($localizacao['endereco'], $empresa),
@@ -113,7 +116,7 @@ class LaudoPessoaPdf
         $paginas = array_sum(array_column($anexos, 'paginas'));
         $principal = ParecerPdf::render('reports.relatorio.pessoa', $laudo + [
             'comCapa' => false, 'laudo' => true, 'corResumo' => '#10422E', 'marcaDagua' => false, 'direitaSoMarca' => true,
-            'consulta' => LaudoPessoa::CONSULTAS[$doc] ?? 'Consulta da pessoa',
+            'consulta' => $doc === DocumentosPessoaApi::CREDITO_COMPLETO ? 'Crédito Completo' : (LaudoPessoa::CONSULTAS[$doc] ?? 'Consulta da pessoa'),
             // Sem nome no cadastro, o título é o documento.
             'nomePessoa' => $nome, 'rotuloDocumento' => $empresa ? 'CNPJ' : 'CPF', 'documento' => Documento::formatar($documento) ?? $documento,
             'emitidoEm' => HoraBr::agora(), 'hashDoc' => PdfReport::hashDocumento('lote', $lote->id, optional($lote->updated_at)->timestamp),

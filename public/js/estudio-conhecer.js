@@ -79,15 +79,17 @@ function abrirPedido(origem, { relacao = "cliente", fichas = [] } = {}) {
   }
   umaFicha();
 
-  const corpoPedido = extra => ({ tipo: "conhecer", relacao: e.relacao, documento: e.documento, credito: e.credito, ...extra });
+  const creditoCompleto = Boolean(dados.precos.PF.credito_completo || dados.precos.PJ.credito_completo);
+  const opcaoCredito = (ativo = e.credito) => creditoCompleto ? { credito_completo: ativo } : { credito: ativo };
+  const corpoPedido = extra => ({ tipo: "conhecer", relacao: e.relacao, documento: e.documento, ...opcaoCredito(), ...extra });
   // As que entram na conta: antes de o servidor responder, todas.
   const pagas = () => !varias() ? [{ tipo: pessoa }] : e.oferta?.itens.filter(i => !i.erro && !i.aberto) || fichas;
   const adicional = () => pagas().reduce((soma, f) => soma + (dados.precos[f.tipo].credito || 0), 0);
   const total = () => e.oferta?.preco.total ?? pagas().reduce((soma, f) => soma + dados.precos[f.tipo].preco, 0) + (e.credito ? adicional() : 0);
   async function cotar() {
     if (!varias()) return pedir(PEDIDOS + "/orcamento", corpoPedido());
-    const r = await pedir(PEDIDOS + "/varios/orcamento", { relacao: e.relacao, credito: e.credito, documentos: fichas.map(f => f.documento) });
-    return { ...r, preco: { total: r.total } };
+    const r = await pedir(PEDIDOS + "/varios/orcamento", { relacao: e.relacao, ...opcaoCredito(), documentos: fichas.map(f => f.documento) });
+    return { ...r, preco: { total: r.total, credito_completo: r.credito_completo } };
   }
 
   function rodape(acao, seguir, voltar) {
@@ -99,7 +101,13 @@ function abrirPedido(origem, { relacao = "cliente", fichas = [] } = {}) {
       secundaria = Object.assign(document.createElement("button"), { type: "button", textContent: "Voltar", className: "odBotao" });
       secundaria.onclick = () => { if (!ui.tela.inert) voltar(); };
     }
-    const pe = window.rodapePrecoEstudio({ campos: [{ rotulo: (varias() ? quantos(pagas().length) : "Preço") + (e.credito ? ", com Crédito" : ""), valor: curto(total()) }], principal: botao, secundaria });
+    const campos = [{ rotulo: (varias() ? quantos(pagas().length) : "Preço") + (e.credito && !creditoCompleto ? ", com Crédito" : ""), valor: curto(total()) }];
+    if (creditoCompleto && e.credito) {
+      const acrescimo = e.oferta?.preco.credito_completo ?? adicional();
+      campos.unshift({ rotulo: "Crédito Completo", valor: curto(acrescimo) });
+      campos[1].rotulo = "Total";
+    }
+    const pe = window.rodapePrecoEstudio({ campos, principal: botao, secundaria });
     secundaria?.classList.remove("odLink");
     pe.classList.add("conPe");
     pe.id = "conPe";
@@ -210,7 +218,7 @@ function abrirPedido(origem, { relacao = "cliente", fichas = [] } = {}) {
         if (minha !== vez || !ui.vigente()) return;
         e.nome = r.existente?.nome ? window.nomeEstudio(r.existente.nome, e.documento) : "";
       } else {
-        const r = await pedir(PEDIDOS + "/orcamento", corpoPedido({ credito: false }));
+        const r = await pedir(PEDIDOS + "/orcamento", corpoPedido(opcaoCredito(false)));
         if (minha !== vez || !ui.vigente()) return;
         identificada(r);
       }
@@ -256,7 +264,7 @@ function abrirPedido(origem, { relacao = "cliente", fichas = [] } = {}) {
     const tipos = tiposDe(pagas());
     // Empresas e pessoas juntas: as pílulas trocam a figura e as fontes.
     let vendo = tipos.includes(e.vendo) ? e.vendo : tipos[0] || pessoa;
-    const [incluir, oque] = tipos.length > 1 ? ["Incluir Crédito", "Nota de crédito de todos e renda das pessoas."] : PESSOAS[vendo].credito;
+    const [incluir, oque] = creditoCompleto ? ["Incluir Crédito Completo", "Boa Vista, Serasa e Quod, sem Repetir"] : tipos.length > 1 ? ["Incluir Crédito", "Nota de crédito de todos e renda das pessoas."] : PESSOAS[vendo].credito;
     const fora = !varias() ? [] : e.oferta.itens.filter(i => i.erro || i.aberto);
     const fontesDe = () => (varias() ? e.oferta.fontes[vendo] : e.oferta.fontes) || 0;
     etapa(2, "O Que Você Vai Receber");
@@ -273,7 +281,7 @@ function abrirPedido(origem, { relacao = "cliente", fichas = [] } = {}) {
         <div class="conLogos">${LOGOS.map(logo).join("")}<b data-fontes></b></div></div></section>
       <p class="rot">${varias() ? "Procuramos processos no Brasil todo. Os relatórios saem aos poucos, e avisamos por e-mail quando todos terminarem."
         : "Procuramos processos no Brasil todo. Costuma levar até uma hora, e avisamos por e-mail quando ficar pronto."}</p>
-      <button type="button" class="conCredito" role="switch"><span><b>${incluir}${dados.precos[vendo].credito ? ", + " + curto(dados.precos[vendo].credito) + (varias() ? " em Cada" : "") : ""}</b>
+      <button type="button" class="conCredito" role="switch"><span><b>${incluir}${dados.precos[vendo].credito ? `, <span class="conMais">+ ${curto(dados.precos[vendo].credito)}${varias() ? " em Cada" : ""}</span>` : ""}</b>
         <span data-credito></span></span><span class="conChave"></span></button>` : ""}`;
     if (!tipos.length) return rodape("Continuar", null, () => escolher());
     const chave = ui.$(".conCredito"), ver = ui.$("[data-ver]");
@@ -295,7 +303,7 @@ function abrirPedido(origem, { relacao = "cliente", fichas = [] } = {}) {
     desenhar();
     let espera = null;
     const mostrar = motivo => {
-      const impede = motivo || (credito.disponivel && adicional() ? null : credito.motivo || "Crédito indisponível agora.");
+      const impede = motivo || ((creditoCompleto ? tipos.every(t => dados.precos[t].credito != null) : credito.disponivel && adicional()) ? null : (creditoCompleto ? null : credito.motivo) || "Crédito Indisponível Agora.");
       chave.setAttribute("aria-checked", String(e.credito));
       chave.toggleAttribute("aria-disabled", !!impede);
       if (impede) chave.setAttribute("aria-disabled", "true");
@@ -391,7 +399,7 @@ function abrirPedido(origem, { relacao = "cliente", fichas = [] } = {}) {
     } catch (erro) {
       if (ui.vigente() && erro.preco) {
         // Nada foi cobrado: o rodapé passa a mostrar o preço novo e espera outra confirmação.
-        e.oferta = { ...e.oferta, preco: erro.preco };
+        e.oferta = { ...e.oferta, preco: { ...e.oferta.preco, ...erro.preco } };
         rodapeFinal();
         ui.g.el.querySelector(".precoPrincipal").focus({ preventScroll: true });
       }
@@ -414,7 +422,7 @@ function abrirPedido(origem, { relacao = "cliente", fichas = [] } = {}) {
     const alvos = pagas().map(i => ({ documento: i.documento, nome: i.nome || fichas.find(f => f.documento === i.documento).nome || undefined }));
     const escolha = JSON.stringify([alvos.map(a => a.documento), e.relacao, e.credito]);
     if (escolha !== e.escolha) Object.assign(e, { escolha, grupo: crypto.randomUUID() });
-    const r = await pedir(PEDIDOS + "/varios", { relacao: e.relacao, credito: e.credito, finalidade: motivo, grupo: e.grupo, total_confirmado: total(), alvos });
+    const r = await pedir(PEDIDOS + "/varios", { relacao: e.relacao, ...opcaoCredito(), finalidade: motivo, grupo: e.grupo, total_confirmado: total(), alvos });
     if (ui.vigente()) ui.g.fechar();
     lista.limpar();
     lista.carregar();

@@ -17,6 +17,7 @@ use App\Services\Relatorios\AlvoRelatorio;
 use App\Services\Relatorios\CandidatosPorNome;
 use App\Services\Relatorios\ComposicaoEssencial;
 use App\Services\Relatorios\ComposicaoImovel;
+use App\Services\Relatorios\CreditoRelatorio;
 use App\Services\Relatorios\EnderecoRecentePessoa;
 use App\Services\Relatorios\LaudoPessoaPdf;
 use App\Services\Relatorios\LeitorResultados;
@@ -52,7 +53,7 @@ class DocumentosPessoaApi
 {
     /** Os slugs da rota, na ordem do catálogo da Ficha. */
     public const DOCS = ['certidao-trabalhista', 'certidao-civel-tj', 'certidao-justica-federal', 'protestos', 'debitos-federais', 'dividas', 'sancoes', 'processos', 'endereco-recente',
-        'contatos-enderecos', 'endereco-completo', 'cpf-pelo-nome', self::EMPRESAS, ...self::RURAIS, ...self::CREDITO];
+        'contatos-enderecos', 'endereco-completo', 'cpf-pelo-nome', self::EMPRESAS, ...self::RURAIS, self::SCORE, self::RENDA];
 
     /**
      * Rural por pessoa (25/12/2026), só caminho nosso: embargos e autos do Ibama e do ICMBio nas bases abertas (os débitos do
@@ -71,7 +72,9 @@ class DocumentosPessoaApi
 
     public const RENDA = 'renda-estimada';
 
-    public const CREDITO = [self::SCORE, self::RENDA];
+    public const CREDITO_COMPLETO = 'credito-completo';
+
+    public const CREDITO = [self::SCORE, self::RENDA, self::CREDITO_COMPLETO];
 
     /** Sem a marca da Ficha, as que entregam a própria certidão da origem quando só uma fonte respondeu; as outras, o PDF do lote. */
     private const CERTIDOES = ['certidao-trabalhista', 'certidao-civel-tj', 'certidao-justica-federal', 'debitos-federais'];
@@ -171,6 +174,7 @@ class DocumentosPessoaApi
      */
     public function orcar(Account $conta, string $doc, array $dados): array
     {
+        self::exigirCreditoCompleto($conta, $doc);
         [$documento, $tipo, , $uf, $nascimento] = $this->pessoa($dados, $doc);
         [$chaves, $preco] = $this->selecionar($conta, $doc, $dados, $documento, $tipo, $uf);
         $motivo = $this->motivo($chaves, $tipo, $nascimento);
@@ -226,6 +230,8 @@ class DocumentosPessoaApi
      */
     public function pedir(Account $conta, string $doc, array $dados, string $referencia, ?array $marcaCliente = null): ConsultaLote
     {
+        self::exigirCreditoCompleto($conta, $doc);
+
         return Cache::lock('relatorios-api:'.$conta->id, 60)->block(20, function () use ($conta, $doc, $dados, $referencia, $marcaCliente) {
             if (($existente = DocumentosApi::daReferencia($conta, $referencia)) !== null) {
                 return $existente;
@@ -267,7 +273,7 @@ class DocumentosPessoaApi
                         'preco' => array_intersect_key($preco, array_flip(['taxa', 'execucao', 'emolumento', 'total', 'por_chave'])) + ['sem_fonte' => $semFonte]]],
                 log: ['documento' => $doc, 'referencia' => $referencia],
                 fatiado: $nacional, fila: $nacional ? (string) config('api.busca_nacional.fila', 'api-busca') : config('api.relatorios.fila'),
-                conferidas: self::exigeLiberacao($doc) ? $chaves : []);
+                conferidas: self::exigeLiberacao($doc) || $doc === self::CREDITO_COMPLETO ? $chaves : []);
         });
     }
 
@@ -293,6 +299,11 @@ class DocumentosPessoaApi
         $falhas = ($grupo?->certidoes($lote->id) ?? CertidaoPedido::where('consulta_lote_id', $lote->id)->get())
             ->where('estado', CertidaoPedido::FALHOU)->pluck('tipo')->all();
         $entregues = array_values(array_filter(array_keys($porChave), fn (string $c) => $this->entregue($dados, $c, $falhas)));
+        if (($dp['doc'] ?? null) === self::CREDITO_COMPLETO) {
+            $tipo = array_key_exists('credito_score_pj', $porChave) ? 'PJ' : 'PF';
+            $credito = app(CreditoRelatorio::class)->reunir($dados, $tipo, array_keys($porChave));
+            $entregues = array_values(array_filter($entregues, fn (string $chave) => CreditoRelatorio::respondeu($credito, $chave)));
+        }
         if ($entregues === []) {
             return array_merge($saida, ['status' => 'falhou', 'devolvido' => $preco, 'motivo' => 'As fontes não responderam. O valor volta inteiro.']);
         }
@@ -378,6 +389,16 @@ class DocumentosPessoaApi
 
             return ['empresas' => EmpresasSocio::montar($bloco, Documento::ehCnpj($documento))];
         }
+        if ($doc === self::CREDITO_COMPLETO) {
+            $chaves = (array) ($dp['chaves'] ?? []);
+            $tipo = in_array('credito_score_pj', $chaves, true) ? 'PJ' : 'PF';
+            foreach (array_diff($chaves, $entregues) as $chave) {
+                $dados['_fontes_erro'][$chave] = ['status' => 'erro'];
+            }
+            $credito = app(CreditoRelatorio::class)->reunir($dados, $tipo, $chaves);
+
+            return ['credito' => ['tipo' => 'completo'] + $credito];
+        }
         if (in_array($doc, self::CREDITO, true)) {
             return ['credito' => CreditoPessoa::montar($doc, (array) $this->leitor->bloco($dados, $entregues[0] ?? ''))];
         }
@@ -398,13 +419,24 @@ class DocumentosPessoaApi
     /** Esta conta pode pedir esta consulta? As da base de localização, só com a fonte liberada nela. A Ficha pergunta o mesmo dos clientes dela. */
     public static function contaLiberada(string $doc, ?User $dono): bool
     {
+        if ($doc === self::CREDITO_COMPLETO) {
+            return CreditoRelatorio::contaParceiraLiberada($dono?->ownedAccount()->value('id'));
+        }
+
         return ! self::exigeLiberacao($doc) || ($dono !== null
             && collect(self::FONTES_LOCALIZAR[$doc])->every(fn (string $c) => FonteSensivel::liberadaPara($dono, $c)));
     }
 
+    public static function exigirCreditoCompleto(Account $conta, string $doc): void
+    {
+        if ($doc === self::CREDITO_COMPLETO) {
+            CreditoRelatorio::autorizar(null, (int) $conta->id);
+        }
+    }
+
     public static function ehPessoa(string $doc): bool
     {
-        return in_array($doc, self::DOCS, true);
+        return $doc === self::CREDITO_COMPLETO || in_array($doc, self::DOCS, true);
     }
 
     /**
@@ -414,6 +446,11 @@ class DocumentosPessoaApi
      */
     public function chaves(string $doc, string $tipoPessoa, string $uf, ?array $fontesNacionais = null): array
     {
+        if ($doc === self::CREDITO_COMPLETO) {
+            $fontes = CreditoRelatorio::fontes($tipoPessoa);
+
+            return collect($fontes)->every(fn (string $chave) => CreditoRelatorio::fonteDisponivel($chave, $tipoPessoa)) ? $fontes : [];
+        }
         $uf = strtoupper($uf);
         $candidatas = match ($doc) {
             'certidao-trabalhista' => ['cndt'],
@@ -492,14 +529,18 @@ class DocumentosPessoaApi
             }
         } else {
             foreach ($chaves as $c) {
-                $porChave[$c] = round($this->catalogo->precoGratuitoDe($c), 2);
+                $porChave[$c] = round($doc === self::CREDITO_COMPLETO ? $this->catalogo->precoDe($c) : $this->catalogo->precoGratuitoDe($c), 2);
             }
         }
         $total = round(array_sum($porChave), 2);
         $piso = round(array_sum(array_map(fn (string $c) => $this->catalogo->custoDe($c), $chaves)), 2);
 
         return ['taxa' => $total, 'execucao' => 0.0, 'nosso' => $total, 'emolumento' => 0.0, 'total' => $total,
-            'desconto_sobre' => $doc === self::EMPRESAS ? 0.0 : $total, 'piso' => min($piso, $total), 'por_chave' => $porChave];
+            'desconto_sobre' => match ($doc) {
+                self::EMPRESAS => 0.0,
+                self::CREDITO_COMPLETO => round($total - ($porChave['serasa'] ?? 0) - ($porChave['quod_restritivo_acoes'] ?? 0), 2),
+                default => $total,
+            }, 'piso' => min($piso, $total), 'por_chave' => $porChave];
     }
 
     /**

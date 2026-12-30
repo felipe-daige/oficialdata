@@ -72,6 +72,9 @@
 
 <div @if(count($credito['registros']) <= 3)class="grupo-curto"@endif>
 @include('reports.relatorio._secao', ['numero' => ++$numeroSecao, 'titulo' => 'Crédito'])
+@if(isset($creditoReunido))
+    @include('reports.relatorio._credito-reunido', ['reunido' => $creditoReunido])
+@else
 @php([$rotuloCredito, $hexCredito] = $badge($credito['situacao']))
 @include('reports.relatorio._editorial-credito-status', ['situacaoCredito' => $credito['situacao'], 'temRegistrosCredito' => !empty($credito['registros']), 'dataConsultaCredito' => $credito['em'] ?? null])
 @if($credito['score'] !== null)
@@ -82,6 +85,7 @@
 <table class="table"><thead><tr><th>Credor</th><th>Débito em</th><th>Base</th><th class="right">Valor</th></tr></thead><tbody>
 @foreach($credito['registros'] as $r)<tr><td>{{ $r['informante'] ?? '-' }}</td><td>{{ $r['data_debito'] ?? '-' }}</td><td>{{ trim(($r['praca'] ?? '').' '.($r['uf'] ?? '')) ?: '-' }}</td><td class="right">{{ $r['valor'] ?? '-' }}</td></tr>@endforeach
 </tbody></table>
+@endif
 @endif
 <p>Cheques sem fundo (CCF): {{ $ccf ? $badge($ccf['situacao'])[0] : 'não consultada, fonte fora do ar na origem' }}.</p>
 @unless($pf)<p>Restrições da empresa e dos sócios: {{ $restricoesSocios ? $badge($restricoesSocios['situacao'])[0] : 'não consultada, fonte fora do ar na origem' }}.</p>@endunless

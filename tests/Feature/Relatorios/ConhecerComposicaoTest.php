@@ -149,7 +149,7 @@ it('a identificação cai em identidade', function (string $chave) {
 
 it('fonte sem parte definida não vira identidade em silêncio', function (string $chave) {
     conhecerNoAr()->parteDe($chave);
-})->with(['fonte_inventada', 'protestos', 'cnd_federal'])->throws(InvalidArgumentException::class);
+})->with(['fonte_inventada', 'cnd_federal'])->throws(InvalidArgumentException::class);
 
 it('lista não carregada não vira nada consta', function () {
     $busca = Mockery::mock(BuscaListasPublicas::class)->makePartial();

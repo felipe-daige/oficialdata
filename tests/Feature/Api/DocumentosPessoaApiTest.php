@@ -1109,3 +1109,66 @@ it('sem renda na base se cobra; resposta sem conclusão volta inteira', function
     $lote = loteCreditoPessoa($owner, 'score-negativacoes', 'credito_score_pf', 9.90, ['status' => 'INDETERMINADO', 'score' => 500]);
     expect($api->situacao($lote))->toMatchArray(['status' => 'falhou', 'devolvido' => 9.9]);
 });
+
+it('libera o crédito completo só para a conta indicada e mantém catálogo e escopos públicos', function () {
+    [$ficha, , $token] = contaPessoaDoc();
+    [, , $outro] = contaPessoaDoc();
+    $slug = DocumentosPessoaApi::CREDITO_COMPLETO;
+    $catalogo = app(\App\Services\Api\CatalogoApisProprias::class);
+    $rota = '/v1/orcamento/documento/'.$slug;
+    $this->postJson($rota, corpoPessoaDoc(), hPessoaDoc($token))->assertForbidden();
+    config(['api.relatorios.credito_completo_contas' => [$ficha->id], 'advocacia.fontes_em_manutencao' => []]);
+    app('auth')->forgetGuards();
+    $this->postJson($rota, corpoPessoaDoc(), hPessoaDoc($outro))->assertForbidden();
+    $this->postJson('/v1/documentos/'.$slug, corpoPessoaDoc(), hPessoaDoc($outro))->assertForbidden();
+    app('auth')->forgetGuards();
+
+    $fonte = Mockery::mock(\App\Services\Consultas\Contracts\Fonte::class);
+    $fonte->shouldReceive('pronta')->andReturnTrue();
+    $registry = Mockery::mock(FonteRegistry::class)->makePartial();
+    $todas = ['credito_score_pf', 'credito_score_pj', 'serasa', 'quod_restritivo_acoes', 'protestos'];
+    foreach ($todas as $chave) {
+        $registry->shouldReceive('get')->with($chave)->andReturn($fonte);
+        $registry->shouldReceive('indisponivel')->with($chave)->andReturnFalse();
+    }
+    $registry->shouldReceive('aceitaTipo')->andReturnTrue();
+    app()->instance(FonteRegistry::class, $registry);
+    $cat = app(CatalogoFontesAvulsas::class);
+    $cat->shouldReceive('aceitaTipo')->andReturnTrue();
+    $cat->shouldReceive('precoDe')->andReturnUsing(fn (string $c) => match ($c) {
+        'serasa' => 9.90, 'quod_restritivo_acoes' => 2.99, default => 4.90,
+    });
+
+    // Com a mesma lista de fontes, pedir não acrescenta nada ao catálogo público.
+    $abertas = $catalogo->abertasNaVitrine();
+    foreach (['11144477735', '11222333000181'] as $documento) {
+        $this->postJson($rota, corpoPessoaDoc(['documento' => $documento]), hPessoaDoc($token))
+            ->assertOk()->assertJsonPath('data.0.liberado', true)->assertJsonPath('data.0.total', 22.69);
+    }
+    expect($catalogo->abertasNaVitrine())->toBe($abertas)
+        ->and($catalogo->porSlug($slug))->toBeNull()
+        ->and(app(\App\Support\Api\EscoposApi::class)->emissivel('consultas:'.$slug))->toBeFalse()
+        ->and(DocumentosPessoaApi::DOCS)->not->toContain($slug);
+});
+
+it('entrega crédito completo com PDF e devolve somente as bases que falharam', function () {
+    [$ficha, $dono, $token] = contaPessoaDoc();
+    config(['api.relatorios.credito_completo_contas' => [$ficha->id]]);
+    $lote = lotePessoaDoc($dono, DocumentosPessoaApi::CREDITO_COMPLETO,
+        ['credito_score_pf' => 9.90, 'serasa' => 9.90, 'quod_restritivo_acoes' => 2.99, 'protestos' => 4.90],
+        ['credito_score_pf' => scoreComDivida(), 'serasa' => scoreComDivida(), 'quod_restritivo_acoes' => ['status' => 'INDETERMINADO'],
+            'protestos' => ['status' => 'Positiva', 'total_registros' => 1, 'valor_total' => 'R$ 100,00']],
+        array_fill_keys(['credito_score_pf', 'serasa', 'quod_restritivo_acoes', 'protestos'], ['status' => 'sucesso']));
+    $resumo = $lote->resultado_resumo;
+    $resumo['documento_parceiro']['marca'] = 'ficha';
+    $lote->update(['resultado_resumo' => $resumo]);
+
+    $this->getJson('/v1/documentos/'.$lote->id, hPessoaDoc($token))->assertOk()
+        ->assertJsonPath('data.0.status', 'pronto')
+        ->assertJsonPath('data.0.devolvido', 2.99)
+        ->assertJsonPath('data.0.resultado.credito.total', 900.0)
+        ->assertJsonPath('data.0.resultado.credito.protestos.valor', 100.0)
+        ->assertJsonPath('data.0.resultado.credito.bases.2.respondeu', false)
+        ->assertJsonPath('data.0.documento_url', "/v1/documentos/{$lote->id}/arquivo");
+    $this->get('/v1/documentos/'.$lote->id.'/arquivo', hPessoaDoc($token))->assertOk();
+});
