@@ -6,9 +6,9 @@ use App\Models\Processo;
 use App\Models\ProcessoPasta;
 use App\Services\Monitoramento\Estudio\AgendaEstudio;
 use App\Services\Monitoramento\Estudio\AtosEstudio;
+use App\Services\Monitoramento\Estudio\CalculosEstudio;
 use App\Services\Monitoramento\Estudio\CarteiraEstudio;
 use App\Services\Monitoramento\Estudio\ListasEstudio;
-use App\Services\Monitoramento\Estudio\QuadroEstudio;
 use App\Support\AccountContext;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
@@ -122,16 +122,30 @@ class EstudioProcessosController
         return $this->resposta($listas->fontes($conta, $dados['tipo'] ?? 'oab', $dados['pagina'] ?? 1));
     }
 
-    public function quadro(Request $request, QuadroEstudio $quadro)
+    public function calculos(Request $request, CalculosEstudio $calculos)
     {
         $conta = $this->conta();
         $dados = $request->validate([
-            'centro' => ['nullable', 'string', 'max:2000'], 'grupo' => ['nullable', 'string', 'max:2000'],
-            'q' => ['nullable', 'string', 'max:200'], 'processo' => ['integer', 'min:1'],
-            'grupos' => self::PAGINA, 'pagina' => self::PAGINA, 'lista' => ['boolean'], 'seletor' => ['boolean'],
+            'q' => self::FILTROS['q'], 'pagina' => self::PAGINA,
+            'situacao' => ['in:todos,processo,rascunho'], 'processo' => ['nullable', 'integer', 'min:1'],
         ]);
 
-        return $this->resposta($quadro->pagina($conta, $dados));
+        return $this->resposta($calculos->listar($conta, $request->user()->id, $dados));
+    }
+
+    public function calculoNovo(Request $request, CalculosEstudio $calculos)
+    {
+        $conta = $this->conta();
+        $dados = $request->validate([
+            'fluxo' => ['required', 'in:sentenca,atualizacao'], 'processo' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        return $this->resposta($calculos->novo($conta, $request->user()->id, $dados['fluxo'], $dados['processo'] ?? null));
+    }
+
+    public function calculo(Request $request, int $id, CalculosEstudio $calculos)
+    {
+        return $this->resposta($calculos->abrir($this->conta(), $request->user()->id, $id));
     }
 
     public function agenda(Request $request, AgendaEstudio $agenda)
@@ -153,7 +167,7 @@ class EstudioProcessosController
         return $this->resposta($agenda->obter($this->processo($processo), $processo, $id));
     }
 
-    public function detalhes(Request $request, int $processo, AgendaEstudio $agenda, ListasEstudio $listas)
+    public function detalhes(Request $request, int $processo, AgendaEstudio $agenda, ListasEstudio $listas, CalculosEstudio $calculos)
     {
         $conta = $this->processo($processo);
         $v = $request->validate(['notas' => self::PAGINA, 'tarefas' => self::PAGINA, 'ato' => self::ATO]);
@@ -163,7 +177,10 @@ class EstudioProcessosController
             ->when($ato, fn ($q) => $q->where('ato', $ato))
             ->orderByDesc('fixada')->orderByDesc('id')
             ->paginate(20, ['id', 'processo_id', 'ato', 'texto', 'fixada', 'updated_at'], 'notas', $v['notas'] ?? 1);
+        $modelo = Processo::findOrFail($processo, ['id', 'frequencia_escolhida']);
         $dados = [
+            'acompanhamento' => ['periodo' => (string) Processo::periodoValido($modelo->frequencia_escolhida)],
+            'calculoTotal' => $calculos->contar($conta, $request->user()->id, $processo),
             'notes' => $notas->getCollection()->map($this->nota(...)),
             'notePages' => $notas->lastPage(), 'noteTotal' => $notas->total(),
         ] + $agenda->doProcesso($conta, $processo, $v['tarefas'] ?? 1, $ato);

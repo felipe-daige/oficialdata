@@ -399,27 +399,17 @@ async function testarMovimentacoes({ page, segurar, capturar, medir }) {
     if (!celular) medir("movimentacoes", espera, await capturar("movimentacoes", ".mailbox", true));
 }
 
-async function testarQuadro({ page, segurar, capturar, medir }) {
-    const quadro = segurar("/quadro");
-    const detalhes = segurar("/50/detalhes");
-    await page.goto(origem + processos + "#quadro/50");
-    const inicio = await capturar("quadro", ".board");
-    quadro();
-    const painel = ".board .painelQuadro[open]";
-    await page.locator(painel + "[aria-busy]").waitFor();
-    const espera = await capturar("gaveta", painel);
-    detalhes();
-    await page.locator(painel + ":not([aria-busy]) .eventItem").first().waitFor();
-    medir("gaveta", espera, await capturar("gaveta", painel, true));
-    await page.locator(painel + " [data-a=close]").click();
-    await page.locator(".board.comGaveta").waitFor({ state: "detached" });
-    medir("quadro", inicio, await capturar("quadro", ".board", true));
-    const paineis = segurar("/quadro");
-    await page.locator(".tools.top .boardName").click();
-    const seletor = await capturar("seletor", ".boardPanels");
-    paineis();
-    await page.locator(".boardPanels:not([aria-busy]) button.boardChoice").first().waitFor();
-    medir("seletor", seletor, await capturar("seletor", ".boardPanels", true));
+async function testarCalculos({ page, segurar, capturar }) {
+    const liberar = segurar("/calculos");
+    await page.goto(origem + processos + "#calculos");
+    await capturar("calculos", "[data-calc-lista] .calcLista");
+    liberar();
+    await page.locator("[data-calc-lista] .calcNome").first().waitFor();
+    const abrir = segurar("/calculos/1");
+    await page.locator("[data-calc-lista] .calcNome").first().click();
+    await capturar("calculo", "[data-calc-editor] .calcGrade");
+    abrir();
+    await page.locator(".calcResultado .calcTotal").waitFor();
 }
 
 async function testarPessoas({ page, segurar, capturar, medir }) {
@@ -891,7 +881,7 @@ const testes = {
         [nome, contexto => testarPainel(contexto, nome, caminho)])),
     pessoas: testarPessoas, emolumentos: testarEmolumentos,
     ficha: testarFicha, consultas: testarConsultas, historico: testarHistorico,
-    carteira: testarCarteira, carteiraPessoas: testarCarteiraPessoas, agenda: testarAgenda, atos: testarMovimentacoes, quadro: testarQuadro,
+    carteira: testarCarteira, carteiraPessoas: testarCarteiraPessoas, agenda: testarAgenda, atos: testarMovimentacoes, calculos: testarCalculos,
     inicio: testarInicio, gavetas: testarGavetas, entrada: testarEntradaProcessos,
 };
 // ESQUELETO_TESTES=inicio,gavetas roda só esses, para conferir uma área.

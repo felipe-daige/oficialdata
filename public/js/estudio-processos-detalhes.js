@@ -177,23 +177,16 @@ async function moveCases(ids, id, confirmed = false) {
     toast("Destino, " + folderTitle(id));
 }
 
-function taskActions(ci, event, compact = false) {
+function taskActions(ci, event) {
     const tied = tasks.filter((t) => t.event === event && !t.done);
     return tied.length
         ? btn(
-              (compact ? "Prazo " : "Na Agenda ") + relative(tied[0].date) + " " + tied[0].time,
+              "Na Agenda " + relative(tied[0].date) + " " + tied[0].time,
               `taskCard(${tied[0].id})`,
               "secondary",
               "calendar",
           )
         : btn("Agendar Prazo", `editTask(null,${ci},${event})`, "primary", "calendarPlus");
-}
-function calc(ci) {
-    pop(
-        "Simular Honorários",
-        `<p>${esc(cases[ci].caption)}</p><form class="stack" onsubmit="event.preventDefault();this.querySelector('output').textContent=cash(this.base.value*this.rate.value/100)">${label("Valor Base (R$)", `<input name="base" type="number" step="0.01" min="0" required value="${cases[ci].value ?? ""}">`)}${label("Percentual (%)", '<input name="rate" type="number" step="0.01" min="0" required value="10">')}<footer data-enviar="Calcular"></footer><output class="inset">${cases[ci].value == null ? "Informe o valor base" : cash(cases[ci].value * 0.1)}</output></form>`,
-        "registrar",
-    );
 }
 const watchAction = (c, cls = "secondary") =>
     btn(
@@ -277,10 +270,8 @@ function caseActions(id) {
         <div class="modoLista">
             ${btn(c.star ? "Remover dos Favoritos" : "Favoritar Processo", `starCase(${id})`, "", "star")}
             ${saved(c) ? btn("Mover para Pasta", `moveDialog([${id}])`, "", "folder") : ""}
-            ${btn("Ver no Quadro Investigativo", `showBoard(${id})`, "", "map")}
             ${btn("Agendar Compromisso", `editTask(null,${id})`, "", "calendarPlus")}
             ${btn("Editar Responsável", `ownerDialog(${id})`, "", "pessoa")}
-            ${btn("Simular Honorários", `calc(${id})`, "", "calc")}
             ${watchAction(c, "")}
             ${btn("Ficha e Serviços do Processo", `location.assign(processUrl(${id}))`, "", "open")}
         </div>
@@ -531,13 +522,12 @@ function originDialog(ci) {
     );
 }
 
-// Trilha completa e abas compartilhadas com o quadro
-const caseTabs = ["Trilha", "Documentos", "Anotações", "Prazos", "Dados"];
-const tabKeys = ["trail", "docs", "notes", "dates", "meta"];
+const caseTabs = ["Trilha", "Documentos", "Anotações", "Prazos", "Cálculos", "Dados"];
+const tabKeys = ["trail", "docs", "notes", "dates", "calculos", "meta"];
 function detailTabs(c, active) {
     const d = details.get(c.id);
-    const totals = [0, pageState.get(c.id)?.total, d?.noteTotal, d?.openTotal, 0];
-    return abas(caseTabs.map((k, j) => [tabKeys[j], k + (totals[j] ? countLabel(totals[j]) : "")]),
+    const totals = [0, pageState.get(c.id)?.total, d?.noteTotal, d?.openTotal, d?.calculoTotal, 0];
+    return abas(caseTabs.map((k, j) => [tabKeys[j], k + (totals[j] ? countLabel(Number(totals[j])) : "")]),
         active, k => `view.tab='${k}';view.event=null;refresh(true)`, "Detalhes do Processo", "detailTabs");
 }
 function showEvent(ci, id) {
@@ -558,30 +548,27 @@ function focusEvent() {
     )
         el.scrollIntoView({ block: "center" });
 }
-function timelineBlock(e, first, compact) {
+function timelineBlock(e, first) {
     const active = view.event === e.id,
         n = eventNotes(e.id),
         st = tasks.filter((t) => t.event === e.id && !t.done);
-    const expanded = compact ? first || view.openEvent === e.id : active || first || view.openEvent === e.id;
+    const expanded = active || first;
     const time = `${short(e.date)}/${e.date.slice(0, 4)}`;
     return `<section class="eventItem ${active ? "jumpToEvent" : ""} ${expanded ? "expandedEvent" : ""}" data-actid="${e.id}">
  <div class="markerIcon">${eventIcon(e)}</div>
  <div class="eventBox stack gap8">
  <div class="flex when">${sourceTag(e)}<small>${time}</small>${!e.read && e.feed ? '<span class="fresh">Não lida</span>' : ""}</div>
- <div class="between"><button class="headlineBtn" onclick="readDoc(${e.id})">${esc(e.title)}</button>${compact ? "" : ib("star", e.star ? "Remover destaque" : "Destacar ato", `starEvent(${e.id})`, e.star ? "starred" : "")}</div>
- <p>${e.summary === e.title ? "" : esc(e.summary)}</p>${expanded && !compact ? `<p>${esc(e.body)}</p>` : ""}
- ${n.map((note) => (compact ? btn("Ver Anotação", "drawDrawer('notes')", "textBtn", "note") : noteBlock(note, true))).join("")}
- <div class="flex trailActions">${btn(compact ? "Ler" : "Ler documento", `readDoc(${e.id})`, "textBtn", "doc")}
- ${expanded || st.length ? taskActions(e.ci, e.id, compact) : ib("calendarPlus", "Agendar Prazo", `editTask(null,${e.ci},${e.id})`)}
- ${compact ? ib("note", "Anotar Ato", `noteEditor(${e.ci},${e.id})`) : btn("Anotar", `noteEditor(${e.ci},${e.id})`, "quiet", "note")}</div>
+ <div class="between"><button class="headlineBtn" onclick="readDoc(${e.id})">${esc(e.title)}</button>${ib("star", e.star ? "Remover destaque" : "Destacar ato", `starEvent(${e.id})`, e.star ? "starred" : "")}</div>
+ <p>${e.summary === e.title ? "" : esc(e.summary)}</p>${expanded ? `<p>${esc(e.body)}</p>` : ""}
+ ${n.map((note) => noteBlock(note, true)).join("")}
+ <div class="flex trailActions">${btn("Ler Documento", `readDoc(${e.id})`, "textBtn", "doc")}
+ ${expanded || st.length ? taskActions(e.ci, e.id) : ib("calendarPlus", "Agendar Prazo", `editTask(null,${e.ci},${e.id})`)}
+ ${btn("Anotar", `noteEditor(${e.ci},${e.id})`, "quiet", "note")}</div>
  </div></section>`;
 }
-function timeline(c, compact = false) {
+function timeline(c) {
     const rows = pageEvents(c.id);
-    return `${
-        compact
-            ? ""
-            : `<div class="flex trailTools">${quickFind("history", "Buscar na trilha", view.historyQuery, "view.historyQuery=this.value;view.event=null;view.pageEvents=1;filterSoon()")}
+    return `<div class="flex trailTools">${quickFind("history", "Buscar na trilha", view.historyQuery, "view.historyQuery=this.value;view.event=null;view.pageEvents=1;filterSoon()")}
  ${select(
      "trailFilter",
      [
@@ -595,21 +582,51 @@ function timeline(c, compact = false) {
      "view.trailFilter=this.value;view.event=null;view.pageEvents=1;refresh()",
      "Tipo de Ato",
  )}
- ${ib("sort", view.older ? "Mais recentes primeiro" : "Mais antigos primeiro", "view.older=!view.older;view.pageEvents=1;refresh()", "secondary")}</div>`
-    }
- <div class="eventTrail ${compact ? "shortTrail" : ""}">${rows.map((e, j) => timelineBlock(e, j === 0, compact)).join("") || empty("Nenhum Ato Encontrado", "Veja todos os atos do processo.", { icone: "busca", acao: "view.trailFilter='';view.historyQuery='';refresh()", rotulo: "Limpar Filtros" })}${eventControls(c.id)}</div>`;
+ ${ib("sort", view.older ? "Mais recentes primeiro" : "Mais antigos primeiro", "view.older=!view.older;view.pageEvents=1;refresh()", "secondary")}</div>
+ <div class="eventTrail">${rows.map((e, j) => timelineBlock(e, j === 0)).join("") || empty("Nenhum Ato Encontrado", "Veja todos os atos do processo.", { icone: "busca", acao: "view.trailFilter='';view.historyQuery='';refresh()", rotulo: "Limpar Filtros" })}${eventControls(c.id)}</div>`;
 }
 function processMeta(c) {
     const field = (k, v) =>
         `<div class="fieldPair"><small>${k}</small><b>${esc(v || "Não informado")}</b></div>`;
-    return `<div class="stack">${saved(c) ? folderMarker(c) : ""}${field("Parte Autora", tituloEstudio(c.a))}${field("Parte Ré", tituloEstudio(c.b))}${field("Cliente", clientLabel(c.client))}${field("Classe", c.type)}${field("Unidade", c.unit)}
- ${field("Valor da causa", cash(c.value))}${btn("Simular Honorários", `calc(${c.id})`, "secondary", "calc")}
+    return `<div class="calcFicha stack">${saved(c) ? folderMarker(c) : ""}<div class="calcCampos">${field("Parte Autora", tituloEstudio(c.a))}${field("Parte Ré", tituloEstudio(c.b))}${field("Cliente", clientLabel(c.client))}${field("Classe", c.shortType || c.type)}${field("Assunto", c.subject)}${field("Foro e Vara", c.unit)}
+ ${field("Valor da Causa", cash(c.value))}</div>
  <hr><div class="between"><div class="flex">${avatar("PF", people[c.lawyer])}<div><small>Responsável</small>${esc(people[c.lawyer])}</div></div>${ib("edit", "Editar Responsável", `ownerDialog(${c.id})`)}</div>
  <div class="stack gap8"><small>Origens do Processo</small>${statusInfo(c) || "Pesquisa"}</div>
  ${btn("Ficha e Serviços do Processo", `location.assign(processUrl(${c.id}))`, "secondary", "open")}
- ${watchAction(c)}</div>`;
+ ${dadosAcompanhamento(c)}</div>`;
 }
-function detailContent(c, key, compact = false) {
+function dadosAcompanhamento(c) {
+    const ficha = processUrl(c.id);
+    const linha = (icone, titulo, descricao, acao) => `<div class="calcLinha">${ico(icone)}
+        <div><strong>${titulo}</strong><small>${descricao}</small></div>${acao}</div>`;
+    const ajustes = details.get(c.id)?.acompanhamento;
+    const cadencias = [["", "Automático"], [1, "Diário"], [2, "A Cada 2 Dias"], [3, "A Cada 3 Dias"], [7, "Semanal"]];
+    const frequencia = tracked(c) ? select("periodo", cadencias,
+        ajustes?.periodo ?? "", `alterarFrequenciaNoEstudio(this,${c.id})`, "Frequência de Verificação") : watchAction(c);
+    return `<div class="calcDados surface">
+        ${linha("renovar", "Verificação do Tribunal", "Frequência de Acompanhamento", frequencia)}
+        ${linha("cadeado", "Chave do Processo", "Acesso aos Documentos do Tribunal",
+            btn("Abrir Configuração", `location.assign('${ficha}#ficha-monitoramento')`, "", "open"))}
+        ${linha("link", "Processos Ligados", "Apensos e Recursos",
+            btn("Abrir Vínculos", `location.assign('${ficha}#ficha-monitoramento')`, "", "open"))}
+    </div>`;
+}
+async function alterarFrequenciaNoEstudio(campo, ci) {
+    const detalhe = details.get(ci);
+    const anterior = detalhe?.acompanhamento?.periodo ?? "";
+    campo.disabled = true;
+    try {
+        const resultado = await send(processUrl(ci) + "/periodo", { periodo: campo.value }, "POST");
+        if (detalhe) detalhe.acompanhamento = { periodo: resultado.automatico ? "" : String(resultado.frequencia_dias) };
+        toast("Frequência Atualizada", { estado: "feito" });
+    } catch (erro) {
+        campo.value = anterior;
+        toast(errorText(erro), { estado: "falhou" });
+    } finally {
+        campo.disabled = false;
+    }
+}
+function detailContent(c, key) {
     const ns = caseNotes(c.id),
         ci = c.id;
     switch (key) {
@@ -632,10 +649,13 @@ function detailContent(c, key, compact = false) {
                     .join("") || (details.get(ci)?.openTotal ? "" : empty("Nenhum Compromisso em Aberto", "", { icone: "tarefa" }))
             }${done.length ? "<h3>Concluídos</h3>" + done.map((t) => dayTask(t, { shortTitle: true, showDate: true })).join("") : ""}${pager("pageTasks", details.get(ci)?.taskPages)}</div>`;
         }
+        case "calculos":
+            return `<section class="calcArea"><div data-calculos-processo>${esqueletoCalculos()}</div>
+                <h2>Começar com os Dados do Processo</h2>${tiposCalculo(ci)}</section>`;
         case "meta":
             return processMeta(c);
         default:
-            return timeline(c, compact);
+            return timeline(c);
     }
 }
 function caseSide(c, tab) {
@@ -665,6 +685,7 @@ function caseSide(c, tab) {
     return `<div class="stack sideCase">${tab === "notes" ? "" : blockNotes}${tab === "dates" ? "" : blockNext}${tab === "meta" ? "" : summary}</div>`;
 }
 function detalhesPendentes(ci, tab) {
+    if (tab === "calculos") return esqueletoCalculos();
     const { caixa, barra, repetir, linha } = esProcessos;
     const titulos = { docs: "Documentos do Processo", notes: "Anotações", dates: "Prazos e agenda" };
     const n = { notes: details.get(ci)?.notes?.length, dates: details.get(ci)?.tasks?.length,
@@ -679,14 +700,14 @@ function detailView(espera) {
     if (espera) return `<div class="stack detailWrap">
         <section class="caseTop stack">${esProcessos.barra("52%", 22)}${esProcessos.barra(230)}${esProcessos.barra("70%")}</section>
         ${detailTabs({ id: view.id }, tab)}
-        <div class="detailGrid"><div class="surface pad casePane">${detalhesPendentes(view.id, tab)}</div>
-        <div class="stack sideCase">${box(head("Anotações"), esProcessos.barra("82%"))}${box(head("Próximo Compromisso"), esProcessos.barra("63%"))}</div></div>
+        <div class="detailGrid ${["calculos", "meta"].includes(tab) ? "calcDetalhe" : ""}"><div class="surface pad casePane">${detalhesPendentes(view.id, tab)}</div>
+        ${["calculos", "meta"].includes(tab) ? "" : `<div class="stack sideCase">${box(head("Anotações"), esProcessos.barra("82%"))}${box(head("Próximo Compromisso"), esProcessos.barra("63%"))}</div>`}</div>
     </div>`;
     return `<div class="stack detailWrap"><div class="flex tight detailActions">${ib("open", "Ficha e Serviços do Processo", `location.assign(processUrl(${c.id}))`, "secondary")}${caseStar(c)}${ib("more", "Opções do Processo", `caseActions(${c.id})`, "secondary")}</div>
  <section class="caseTop between">
  <div class="stack gap8"><div class="flex"><h1>${esc(c.caption)}</h1>${statusChip(c)}</div>
  <div class="flex tight">${courtMark(c)}<b>${esc(c.court)}</b><span class="cnj">${esc(c.cnj)}</span>${ib("copiar", "Copiar Número", `copyText(cases[${c.id}].cnj)`)}</div>
  <p>${esc(c.type)}, ${esc(c.unit)}</p></div>
- <div class="flex">${btn("Ver no Quadro", `showBoard(${c.id})`, "secondary", "map")}${!tracked(c) ? watchAction(c, "primary") : btn("Nova Anotação", `noteEditor(${c.id})`, "primary", "note")}</div></section>
- ${c.gap ? '<div class="inset">Este processo pode ter movimentações ausentes. Confira o histórico no tribunal.</div>' : ""}${detailTabs(c, tab)}<div class="detailGrid"><div class="surface pad casePane">${detailContent(c, tab)}</div>${caseSide(c, tab)}</div></div>`;
+ <div class="flex">${!tracked(c) ? watchAction(c, "primary") : btn("Nova Anotação", `noteEditor(${c.id})`, "primary", "note")}</div></section>
+ ${c.gap ? '<div class="inset">Este processo pode ter movimentações ausentes. Confira o histórico no tribunal.</div>' : ""}${detailTabs(c, tab)}<div class="detailGrid ${["calculos", "meta"].includes(tab) ? "calcDetalhe" : ""}"><div class="surface pad casePane">${detailContent(c, tab)}</div>${["calculos", "meta"].includes(tab) ? "" : caseSide(c, tab)}</div></div>`;
 }

@@ -263,7 +263,7 @@
         const [titulo = 1, texto = 2] = n.linhas("foco"), noticias = n.linhas("noticias", [[1, 1], [1, 1], [1, 1], [1, 1]]);
         const compromissos = n.linhas("compromissos", [1, 1, 1, 1]), [destaqueTitulo = 1, destaqueTexto = 1] = n.linhas("destaque");
         // As abas de updateBar(): ícone, rótulo e a contagem de não lidas.
-        const abas = [["Visão Geral", "panelView"], ["Movimentações", "inbox"], ["Processos", "timeline"], ["Prazos", "agenda"], ["Quadro", "map"]]
+        const abas = [["Visão Geral", "panelView"], ["Movimentações", "inbox"], ["Processos", "timeline"], ["Prazos", "agenda"], ["Cálculos", "calc"]]
             .map(([aba, icone], j) => `<button type="button" class="odAba"${j ? "" : ' aria-current="page"'}>${svg(icone)}<span>${aba}</span>${j === 1 && naoLidas ? num(naoLidas) : ""}</button>`).join("");
         const resumo = n("resumo") ? `<p>${linhasDe(n.linhas("resumo", 1), Math.min(n("resumo") * 0.5, 40) + "em")}</p>` : "";
         const cartao = foco === 0

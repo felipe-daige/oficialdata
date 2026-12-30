@@ -7,7 +7,6 @@ use App\Models\ProcessoPasta;
 use App\Models\User;
 use App\Services\Monitoramento\Estudio\CarteiraEstudio;
 use App\Services\Monitoramento\Estudio\ListasEstudio;
-use App\Services\Monitoramento\Estudio\QuadroEstudio;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -82,7 +81,7 @@ it('entrega só as marcas locais dos tribunais da carteira, com miniatura e reco
     Http::assertNothingSent();
 });
 
-it('inclui os demais nomes dos dois polos no quadro sem expor procuradores nem alterar os dados originais', function () {
+it('inclui os demais nomes dos dois polos na carteira sem expor procuradores nem alterar os dados originais', function () {
     $this->processo->update([
         'polos' => [
             'polo_ativo' => [
@@ -113,7 +112,7 @@ it('inclui os demais nomes dos dois polos no quadro sem expor procuradores nem a
     Http::assertNothingSent();
 });
 
-it('mantém o CNJ como chave do quadro quando não há partes identificadas', function () {
+it('mantém o CNJ como referência da carteira quando não há partes identificadas', function () {
     $this->processo->update(['polos' => ['autor' => 'Advogado: Apenas representante', 'testemunha' => 'Outra pessoa']]);
 
     $res = $this->postJson(ESTUDIO_PROCESSOS.'/carteira')->assertOk()
@@ -240,33 +239,6 @@ it('encaminha a parte para o formulário de cotação sem consultar fontes ou co
         ->assertRedirect(route('app.processos.index'))->assertSessionHas('estudio_busca_'.$this->admin->id, '52998224725');
     $this->get('/app/processos')->assertOk()->assertSee('data-estudio-busca="52998224725"', false)->assertSee('Abrir Estúdio');
     $this->get('/app/processos')->assertOk()->assertDontSee('data-estudio-busca="52998224725"', false);
-    Http::assertNothingSent();
-});
-
-it('identifica o cliente do quadro sem enviar o documento nem classificar outro polo ou homônimo', function () {
-    $clientes = [
-        ['Horizonte da Serra', 'PJ', '12ABC34501DE35'], ['Sofia Teixeira', 'PF', '00000023648'],
-        ['Nome Ambíguo', 'PJ', '11222333000181'], ['Nome Ambíguo', 'PF', '52998224725'],
-    ];
-    foreach ($clientes as $i => [$nome, $tipo, $doc]) {
-        $cliente = App\Models\Cliente::create([
-            'user_id' => $this->admin->id, 'tipo_pessoa' => $tipo,
-            'nome' => $nome, 'razao_social' => $nome, 'documento' => $doc,
-        ]);
-        Processo::create([
-            'user_id' => $this->admin->id, 'cliente_id' => $cliente->id,
-            'numero_cnj' => sprintf('%07d8920268260001', $i + 5),
-            'polos' => ['autor' => $nome, 'reu' => 'Renata Monteiro'],
-        ]);
-    }
-    $resposta = $this->postJson(ESTUDIO_PROCESSOS.'/quadro', ['seletor' => true, 'grupo' => 'Horizonte da Serra'])->assertOk();
-    foreach (array_column($clientes, 2) as $doc) {
-        $resposta->assertDontSee($doc);
-    }
-    $tipos = collect($resposta->json('groups'))->pluck('personType', 'name')->all();
-    expect($tipos)->toMatchArray(['Horizonte da Serra' => 'PJ', 'Sofia Teixeira' => 'PF', 'Nome Ambíguo' => null, 'Renata Monteiro' => null]);
-    $this->postJson(ESTUDIO_PROCESSOS.'/quadro', ['centro' => 'Nome Ambíguo'])
-        ->assertOk()->assertJsonPath('total', 2)->assertJsonPath('groups.0.personType', null);
     Http::assertNothingSent();
 });
 
@@ -530,16 +502,6 @@ it('ordena, pesquisa, seleciona e move processos fora da página corrente com to
         ->assertJsonPath('portfolio.loose', 31)->assertJsonPath('folders.0.total', 0)->assertJsonPath('folders.1.total', 2);
     $this->postJson($url, ['fora' => $outra->id, 'seletor' => true])->assertOk()->assertJsonPath('total', 31);
 
-    $quadro = ESTUDIO_PROCESSOS.'/quadro';
-    $this->postJson($quadro, ['centro' => 'Pessoa da carteira'])->assertOk()->assertJsonCount(6, 'cases')
-        ->assertJsonPath('total', 32)->assertJsonPath('pages', 6);
-    $this->postJson($quadro, ['processo' => $outro->id])->assertOk()->assertJsonPath('page', 6)
-        ->assertJsonPath('cases.1.key', $outro->id);
-    $this->postJson($quadro, ['processo' => (string) $outro->id])->assertOk()
-        ->assertJsonPath('page', 6)->assertJsonPath('cases.1.key', $outro->id);
-    $this->postJson($quadro, ['seletor' => true, 'q' => 'reu 31'])->assertOk()->assertJsonPath('groupTotal', 1)
-        ->assertJsonCount(1, 'cases');
-    $this->postJson($quadro, ['seletor' => true, 'grupos' => 2])->assertOk()->assertJsonPath('groupPages', 2);
     Http::assertNothingSent();
 });
 
@@ -585,8 +547,6 @@ it('encontra atos e anotações além da primeira página e protege os detalhes 
         ->assertJsonPath('tasks.0.title', 'Audiência de Conciliação')->assertJsonPath('taskTotal', 1);
     $this->getJson($base.'/compromissos/audiencia-'.$p->id.'-0')->assertOk()->assertJsonPath('details', 'Marcada');
 
-    $this->postJson(ESTUDIO_PROCESSOS.'/quadro', ['processo' => $outro->id])->assertNotFound();
-    $this->postJson(ESTUDIO_PROCESSOS.'/quadro', ['seletor' => true, 'q' => 'outra conta'])->assertJsonPath('groupTotal', 0);
     $this->getJson(ESTUDIO_PROCESSOS.'/'.$outro->id.'/detalhes')->assertNotFound();
     $this->getJson(ESTUDIO_PROCESSOS.'/'.$outro->id.'/compromissos/1')->assertNotFound();
     $this->getJson($base.'/compromissos/audiencia-'.$outro->id.'-0')->assertNotFound();
@@ -596,7 +556,7 @@ it('encontra atos e anotações além da primeira página e protege os detalhes 
     foreach (['/resumo', '/fontes', '/filtros', '/agenda', '/'.$p->id.'/detalhes', '/'.$p->id.'/compromissos/1'] as $caminho) {
         $this->getJson(ESTUDIO_PROCESSOS.$caminho)->assertForbidden();
     }
-    foreach (['/atos', '/carteira', '/quadro'] as $caminho) {
+    foreach (['/atos', '/carteira'] as $caminho) {
         $this->postJson(ESTUDIO_PROCESSOS.$caminho)->assertForbidden();
     }
     Http::assertNothingSent();
@@ -625,14 +585,12 @@ it('carteira mostra a parte de um processo ligado só pela pessoa', function () 
         ->and($carteira['cases'][0]['origins'])->toBe(['CPF']);
 });
 
-it('quadro e pastas classificam como PF o processo ligado só pela pessoa', function () {
+it('pastas e filtros incluem o processo ligado só pela pessoa', function () {
     $conta = $this->admin->id;
     $processo = processoSoDaPessoa($conta, '00000018920268260001');
     $pasta = ProcessoPasta::create(['user_id' => $conta, 'nome' => 'Pasta']);
     $pasta->processos()->attach($processo);
 
-    $grupos = collect(app(QuadroEstudio::class)->pagina($conta, ['seletor' => true])['groups']);
-    expect($grupos->firstWhere('name', 'Marina Costa')['personType'])->toBe('PF');
     $listas = app(ListasEstudio::class);
     expect($listas->pastas($conta)->sole()->total)->toBe(1)
         ->and($listas->opcoes($conta)['types'])->toContain('CPF')
@@ -673,6 +631,4 @@ it('com cliente e participante de documentos diferentes vale a pessoa do partici
     expect($processo->fresh()->pessoa->documento)->toBe('11222333000181')
         ->and($carteira->formatar($carteira->consulta($conta)->findOrFail($processo->id), $carteira->origens($conta))['doc'])->toBe('11222333000181')
         ->and($carteira->pagina($conta, [$processo->id])['cases'][0]['origins'])->toBe(['CNPJ']);
-    $grupos = collect(app(QuadroEstudio::class)->pagina($conta, ['seletor' => true])['groups']);
-    expect($grupos->firstWhere('name', $processo->nomeDaParte())['personType'])->toBe('PJ');
 });

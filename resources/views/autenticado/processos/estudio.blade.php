@@ -64,8 +64,8 @@
         <link data-section="fontes" rel="stylesheet" href="/css/estudio-processos-fontes.css?v={{ filemtime(public_path('css/estudio-processos-fontes.css')) }}">
         <link data-section="detalhes" rel="stylesheet" href="/css/estudio-processos-detalhes.css?v={{ filemtime(public_path('css/estudio-processos-detalhes.css')) }}">
         <span data-section="detalhes" data-src="/js/estudio-processos-detalhes.js?v={{ filemtime(public_path('js/estudio-processos-detalhes.js')) }}"></span>
-        <link data-section="quadro" rel="stylesheet" href="/css/estudio-processos-quadro.css?v={{ filemtime(public_path('css/estudio-processos-quadro.css')) }}">
-        <span data-section="quadro" data-src="/js/estudio-processos-quadro.js?v={{ filemtime(public_path('js/estudio-processos-quadro.js')) }}"></span>
+        <link data-section="calculos" rel="stylesheet" href="/css/estudio-processos-calculos.css?v={{ filemtime(public_path('css/estudio-processos-calculos.css')) }}">
+        <span data-section="calculos" data-src="/js/estudio-processos-calculos.js?v={{ filemtime(public_path('js/estudio-processos-calculos.js')) }}"></span>
         <link data-section="agenda" rel="stylesheet" href="/css/estudio-processos-agenda.css?v={{ filemtime(public_path('css/estudio-processos-agenda.css')) }}">
         <span data-section="agenda" data-src="/js/estudio-processos-agenda.js?v={{ filemtime(public_path('js/estudio-processos-agenda.js')) }}"></span>
     </template>

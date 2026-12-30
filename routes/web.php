@@ -773,7 +773,9 @@ Route::middleware([
             Route::get('agenda', 'agenda')->name('agenda');
             // A busca por nome ou documento viaja no corpo, fora da URL.
             Route::post('carteira', 'carteira')->name('carteira');
-            Route::post('quadro', 'quadro')->name('quadro');
+            Route::get('calculos', 'calculos')->name('calculos');
+            Route::get('calculos/novo', 'calculoNovo')->name('calculos.novo');
+            Route::get('calculos/{id}', 'calculo')->whereNumber('id')->name('calculos.show');
             Route::get('atos', 'atos')->name('atos');
             Route::post('atos', 'atos')->name('atos.filtrar');
             Route::get('{processo}/detalhes', 'detalhes')->whereNumber('processo')->name('detalhes');

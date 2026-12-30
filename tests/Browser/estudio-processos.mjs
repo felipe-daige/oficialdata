@@ -4,7 +4,7 @@ import { chromium } from "./Admin/playwright.mjs";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 
-import { path, cases, data, summary, resource } from "./estudio-processos-fixture.mjs";
+import { path, cases, data, summary, resource, escritaCalculo, resetarCalculos } from "./estudio-processos-fixture.mjs";
 
 const template = componentes(readFileSync("resources/views/autenticado/processos/estudio.blade.php", "utf8"))
     .replace(/{{.*?}}/g, "test");
@@ -19,6 +19,7 @@ try {
     page.setDefaultNavigationTimeout(30000);
     page.on("pageerror", (err) => { console.error(err.message); errors.push(err.message); });
     page.on("console", (msg) => { if (msg.type() === "error" && /Error:/.test(msg.text())) console.error(msg.text()); });
+    let simularConflito = false;
     await page.route("**/*", (route) => {
         const url = new URL(route.request().url());
         requests.push(url.pathname);
@@ -26,6 +27,20 @@ try {
         if (/^\/(css|js|binary_files|images)\//.test(url.pathname))
             return route.fulfill({ path: "public" + url.pathname });
         if (url.pathname === path) return route.fulfill({ contentType: "text/html", body: html });
+        if (url.pathname.includes("/app/atualizacao-judicial/exportar/")) {
+            const formato = url.pathname.endsWith("/pdf") ? "pdf" : "xlsx";
+            return route.fulfill({
+                contentType: "application/octet-stream", headers: { "Content-Disposition": `attachment; filename="calculo.${formato}"` },
+                body: "arquivo sintético",
+            });
+        }
+        if (url.pathname === "/app/calculos/rascunho" || url.pathname === "/app/atualizacao-judicial/previa" ||
+            route.request().method() === "PUT" && /^\/app\/atualizacao-judicial\/\d+$/.test(url.pathname)) {
+            const mutacao = !url.pathname.endsWith("/previa");
+            const resposta = escritaCalculo(url, route.request(), mutacao && simularConflito);
+            if (mutacao) simularConflito = false;
+            return resposta ? route.fulfill({ json: resposta }) : route.fulfill({ status: 409, json: {} });
+        }
         const json = resource(url, route.request(), page.url().includes("?vazio"), page.url().includes("?identidades"));
         if (json) return route.fulfill({ json });
         errors.push(url.pathname);
@@ -40,7 +55,7 @@ try {
             && svg?.getBoundingClientRect().width > 0 && svg.dataset.iconeFicha === avatar.dataset.avatar
             ? avatar.dataset.avatar : "ícone oculto ou incorreto";
     }));
-    const ready = () => page.waitForFunction(() => !document.querySelector("#content[inert], .boardPanels[inert], [aria-busy=true]") && reads.size === 0);
+    const ready = () => page.waitForFunction(() => !document.querySelector("#content[inert], [aria-busy=true]") && reads.size === 0);
     const click = async (selector) => {
         await page.locator(selector).first().click();
         await ready();
@@ -53,55 +68,7 @@ try {
         return botao;
     }
     const aguardarFechamento = async () => {
-        await page.waitForFunction(() => !document.querySelector("dialog[open], .board.comGaveta"));
-        await ready();
-    };
-    async function conferirPainel(processo) {
-        const painel = page.locator(".board.comGaveta > dialog.painelQuadro[open]");
-        await painel.locator("#sheet .eventItem").first().waitFor();
-        assert.equal(await page.locator("dialog[open]").count(), 1);
-        assert.equal(await painel.getAttribute("data-modo"), "preso");
-        assert.equal(await painel.getAttribute("data-tamanho"), "largo");
-        assert.equal(await painel.locator(".kick").innerText(), processo.cnj);
-        assert.equal(await painel.getAttribute("aria-labelledby"), await painel.locator(".gt h2").getAttribute("id"));
-        assert.ok(await painel.locator(".etapas").isHidden());
-        const abas = painel.locator(".abasProcesso");
-        assert.deepEqual(await abas.getByRole("button").allTextContents(), ["Trilha", "Docs", "Notas", "Prazos", "Ficha"]);
-        const medidas = await painel.evaluate(async el => {
-            await Promise.allSettled(el.getAnimations().map(a => a.finished));
-            const mapa = el.parentElement.querySelector(".space").getBoundingClientRect();
-            const caixa = el.getBoundingClientRect();
-            const botoes = [...el.querySelectorAll("[data-aba]")];
-            return {
-                lado: caixa.left >= mapa.right && Math.abs(caixa.top - mapa.top) <= 1,
-                folha: caixa.top >= mapa.bottom && Math.abs(caixa.bottom - innerHeight) <= 1,
-                linhas: new Set(botoes.map(b => b.offsetTop)).size,
-                excesso: [el, el.querySelector(".abasProcesso"), ...botoes].some(b => b.scrollWidth > b.clientWidth + 1),
-                sobreposicao: [...document.querySelectorAll("#world .node")].some(no => {
-                    const r = no.getBoundingClientRect();
-                    return [...document.querySelectorAll(".space .tools:not([hidden])")].some(barra => {
-                        const b = barra.getBoundingClientRect();
-                        return r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top;
-                    });
-                }),
-            };
-        });
-        const celular = page.viewportSize().width <= 760;
-        assert.deepEqual(medidas, { lado: !celular, folha: celular, linhas: 1, excesso: false, sobreposicao: false });
-        assert.equal(await painel.locator(".alca").isVisible(), celular);
-        for (const [aba, conteudo] of [
-            ["Docs", ".documentLink"], ["Notas", "h2:has-text('Anotações')"],
-            ["Prazos", "h2:has-text('Prazos e Agenda')"], ["Ficha", ".fieldPair"], ["Trilha", ".eventItem"],
-        ]) {
-            await abas.getByRole("button", { name: aba, exact: true }).click();
-            await painel.locator("#sheet " + conteudo).first().waitFor();
-            assert.equal(await abas.locator("[aria-pressed=true]").innerText(), aba);
-            assert.ok(await painel.locator("#sheet").evaluate(el => el.scrollWidth <= el.clientWidth + 1), aba);
-            assert.ok(page.url().endsWith("#quadro/" + processo.key));
-        }
-    }
-    const queryBoard = async (text) => {
-        await page.locator("#boardQuery").fill(text);
+        await page.waitForFunction(() => !document.querySelector("dialog[open]"));
         await ready();
     };
     async function logo(selector) {
@@ -110,6 +77,105 @@ try {
         await img.evaluate((el) => el.decode());
         assert.equal(await img.getAttribute("alt"), "");
         assert.equal(await img.evaluate((el) => el.closest(".institution").getAttribute("aria-hidden")), "true");
+    }
+    async function testarCalculos() {
+        resetarCalculos();
+        await page.goto("http://localhost" + path + "#quadro");
+        await page.locator(".portfolio").waitFor();
+        assert.ok(page.url().endsWith("#processos"));
+        await page.goto("http://localhost" + path + "#quadro/50");
+        await page.locator(".eventItem").first().waitFor();
+        assert.ok(page.url().endsWith("#trilha/50"));
+
+        const cabe = async seletor => assert.ok(await page.locator(seletor).evaluate(el =>
+            el.scrollWidth <= el.clientWidth + 1), seletor);
+        await page.route("**/studio/calculos?*", route => route.fulfill({ status: 503, json: {} }), { times: 1 });
+        await click(".sectionNav button:has-text('Cálculos')");
+        await page.locator("#sectionState [role=alert]").waitFor();
+        await click("#sectionState button:has-text('Tentar de Novo')");
+        await page.locator(".calcLista .calcNome").first().waitFor();
+        await cabe("#content");
+        await click(".calcFiltros button:has-text('Rascunhos')");
+        await page.locator(".calcNome:has-text('Rascunho de Atualização')").waitFor();
+        assert.equal(await page.locator(".calcLista .calcNome").count(), 1);
+        await click(".calcFiltros button:has-text('Todos')");
+        await page.locator("[data-focus=calculos]").fill("Sentença Salva");
+        await page.waitForFunction(() => document.querySelectorAll(".calcLista .calcNome").length === 1);
+        await click(".calcLista .calcNome");
+        await page.locator(".calcResultado .calcTotal").waitFor();
+        assert.equal(await page.locator("[data-calc-acao=etapa]").count(), 0);
+        await click(".calcResultado summary");
+        await page.locator(".calcMemoriaLinha").waitFor();
+        await cabe(".calcEditor");
+
+        await page.goto("http://localhost" + path + "#calculos/novo/sentenca");
+        const editor = page.locator(".calcEditor");
+        await editor.getByRole("button", { name: "Continuar" }).click();
+        await editor.locator("[data-resposta=reu][aria-invalid=true]").first().waitFor();
+        assert.ok(await editor.locator(".calcOpcao > span").evaluateAll(els => els.every(el => el.offsetWidth > 90)), "opções legíveis");
+        await editor.getByText("Particular", { exact: true }).click();
+        await editor.getByRole("button", { name: "Continuar" }).click();
+        await editor.locator("[data-verba=descricao]").fill("Indenização");
+        await editor.locator("[data-verba=valor_cents]").fill("1000,00");
+        await editor.locator("[data-verba=data_correcao]").fill("2025-01-01");
+        await editor.getByRole("button", { name: "Continuar" }).click();
+        await editor.getByText("Padrão Legal · Recomendado", { exact: true }).click();
+        await editor.getByRole("button", { name: "Continuar" }).click();
+        await editor.getByText("Valor Fixo", { exact: true }).click();
+        await editor.locator("[data-moeda=sucumbencia_fixo_cents]").fill("10,00");
+        const concluir = page.waitForRequest(req => req.method() === "PUT" && req.url().includes("/app/atualizacao-judicial/"));
+        await editor.getByRole("button", { name: "Ver Resultado" }).click();
+        assert.equal((await concluir).postDataJSON().automatico, 1);
+        await editor.getByText("Salvo Agora", { exact: true }).waitFor();
+        await editor.getByRole("button", { name: "Alterar", exact: true }).first().click();
+        await editor.locator("h1:focus").waitFor();
+        simularConflito = true;
+        await editor.locator("[data-meta=parte_autora]").fill("Outra Parte");
+        await editor.getByText("Este cálculo mudou em outra aba.", { exact: true }).waitFor();
+        await editor.getByRole("button", { name: "Reabrir", exact: true }).click();
+        await editor.getByRole("button", { name: "Reabrir Versão da Conta" }).click();
+        await editor.getByText("Salvo Agora", { exact: true }).waitFor();
+
+        await page.goto("http://localhost" + path + "#trilha/50");
+        await click(".detailTabs button:has-text('Cálculos')");
+        const aba = page.locator(".detailTabs [aria-pressed=true]");
+        await page.locator("[data-calculos-processo] .calcNome").first().waitFor();
+        assert.match(await aba.innerText(), /1/);
+        await click(".calcDetalhe .calcTipo:has-text('Atualizar um Valor')");
+        const gaveta = page.locator(".gavetaCalculo[open]");
+        await gaveta.locator(".calcEditor").waitFor();
+        assert.ok(page.url().endsWith("#trilha/50"));
+        await gaveta.getByText("Em Parcelas", { exact: true }).click();
+        await gaveta.locator("[data-resposta=quantidade_parcelas]").fill("2");
+        await gaveta.getByText("Escolher o Vencimento de Cada Parcela", { exact: true }).click();
+        await gaveta.locator("[data-vencimento='0']").fill("2025-03-01");
+        await gaveta.locator("[data-vencimento='1']").fill("2025-04-01");
+        await gaveta.getByRole("button", { name: "Continuar" }).click();
+        await gaveta.locator("[data-resposta=indice]").waitFor();
+        await cabe(".gavetaCalculo .calcEditor");
+        await gaveta.getByRole("button", { name: "Fechar Painel" }).click();
+        await gaveta.waitFor({ state: "hidden" });
+        await page.locator("[data-calculos-processo] .calcNome:has-text('Cálculo em Preenchimento')").waitFor();
+        assert.match(await aba.innerText(), /2/);
+        await click("[data-calculos-processo] .calcNome:has-text('Cálculo em Preenchimento')");
+        await gaveta.locator("[data-resposta=indice]").waitFor();
+        await gaveta.getByRole("button", { name: "Voltar", exact: true }).click();
+        assert.equal(await gaveta.locator("[data-vencimento='1']").inputValue(), "2025-04-01");
+        await gaveta.getByRole("button", { name: "Continuar" }).click();
+        await gaveta.getByRole("button", { name: "Abrir em Tela Cheia" }).click();
+        await page.waitForURL(/#calculos\/\d+\?.*etapa=indices/);
+        await page.reload();
+        await editor.locator("[data-resposta=indice]").waitFor();
+        await editor.getByRole("button", { name: "Ver Resultado" }).click();
+        await editor.locator(".calcResultado .calcTotal").waitFor();
+        await editor.getByText("Salvo Agora", { exact: true }).waitFor();
+        await editor.getByRole("button", { name: "Baixar PDF", exact: true }).click();
+        await editor.getByRole("button", { name: "Simples", exact: true }).waitFor();
+        await editor.getByRole("button", { name: "Completo", exact: true }).waitFor();
+        const pdf = page.waitForRequest("**/app/atualizacao-judicial/exportar/pdf");
+        await editor.getByRole("button", { name: "Simples", exact: true }).click();
+        assert.equal((await pdf).postDataJSON().modelo_pdf, "simples");
+        await cabe("#content");
     }
     // A expansão temporária não desloca o conteúdo. A fixação persiste entre telas.
     await page.setViewportSize({ width: 1600, height: 900 });
@@ -207,9 +273,9 @@ try {
             const box = await alerts.boundingBox();
             assert.ok(box.height >= 44 && box.x + box.width <= width);
             if (width > 820) {
-                const board = await page.locator(".sectionNav button:has-text('Quadro')").boundingBox();
-                const gap = box.x - board.x - board.width;
-                assert.ok(gap > 0 && gap <= 31, `Distância entre Quadro e OAB e Alertas: ${gap}px`);
+                const calculos = await page.locator(".sectionNav button:has-text('Cálculos')").boundingBox();
+                const gap = box.x - calculos.x - calculos.width;
+                assert.ok(gap > 0 && gap <= 31, `Distância entre Cálculos e OAB e Alertas: ${gap}px`);
             }
             assert.equal(await page.innerText("#studioHeading h1"), "Processos");
             assert.equal(await page.getAttribute("#studioHeading .studioHome", "href"), "/app/investigacao/estudio#inicio");
@@ -231,14 +297,7 @@ try {
             const before = await page.locator(".casePages .headlineBtn").first().textContent();
             await click("#casePager [aria-label='Próxima página']");
             assert.notEqual(await page.locator(".casePages .headlineBtn").first().textContent(), before);
-            // Em notebooks estreitos a ação vai para o menu da linha.
-            if (width > 820 && width <= 1250) {
-                await click(".casePages button[title='Opções do Processo']");
-                await click("dialog.painelProcessos[open] button:has-text('Ver no quadro investigativo')");
-            } else {
-                await click(".casePages button[title='Ver no Quadro']");
-            }
-            await click(".board .painelQuadro[open] .fullTrail");
+            await click(".casePages .headlineBtn");
             await page.locator(".eventItem").first().waitFor();
             assert.ok(page.url().includes("#trilha/"));
             assert.equal(await page.innerText("#studioHeading .studioTitle"), "Trilha");
@@ -302,107 +361,9 @@ try {
             assert.equal(await alerts.getAttribute("aria-current"), null);
             await page.goForward();
             await fit(".sourcePage");
-            await click(".sectionNav button:has-text('Quadro')");
-            await logo("#world .node.processo .courtMark");
-            const geometry = await page.locator("#world .node.processo").first().evaluate((node) =>
-                [node.closest(".space"), document.querySelector("#viewport"), node.closest("#world"), node]
-                    .map((part) => getComputedStyle(part).position),
-            );
-            assert.deepEqual(geometry, ["relative", "absolute", "absolute", "absolute"]);
-            await click(".boardName");
-            async function fitsPicker() {
-                const overflow = await page.evaluate(() => {
-                    const painel = document.querySelector("dialog.painelProcessos[open]");
-                    const broken = [
-                        painel,
-                        ...painel.querySelectorAll(
-                            ".boardPanels,.boardChoice,.boardEntry,.boardFacts,.boardFoot,#boardHeading,#boardGroup,#boardGroups,.modoEstudio",
-                        ),
-                    ]
-                        .filter((el) => el.clientWidth && el.scrollWidth > el.clientWidth + 1)
-                        .map((el) => el.id || el.className);
-                    if (painel.scrollHeight > painel.clientHeight + 1) broken.push("altura do painel");
-                    return broken;
-                });
-                assert.deepEqual(overflow, [], [width, height, theme].join(" "));
-            }
-            await fitsPicker();
-            const input = page.locator("#boardQuery");
-            const choose = () => click(".boardChoice");
-            await queryBoard("luisa ferreira");
-            assert.equal(await page.locator(".boardChoice").count(), 1);
-            await choose();
-            await fitsPicker();
-            assert.match(await page.locator(".boardOpen").first().textContent(), /^Luísa Ferreira e Empreendimentos/);
-            await logo(".boardRef .courtMark");
-            const fields = await page.locator(".boardMeta > span").allTextContents();
-            assert.deepEqual(fields.slice(0, 2), ["Procedimento Comum Cível", "1ª Vara Cível, Campinas"]);
-            assert.match(fields[2], /R\$\s12.150,25/);
-            assert.equal(await page.locator(".boardMeta svg").count(), 3);
-            assert.match(await page.locator(".boardRef").textContent(), /TJSP, 2º grau/);
-            await click(".boardToggle");
-            await logo(".boardFacts .oabMark");
-            assert.match(await page.locator(".boardFacts:visible").textContent(), /OAB SP 123456/);
-            assert.match(await page.locator(".boardFacts:visible").textContent(), /Locação de imóvel/);
-            await fitsPicker();
-            await click(".boardReturn");
-            await queryBoard("sem-resultado-987654");
-            await page.locator("#boardVazio").waitFor();
-            await click("#boardVazio button");
-            assert.equal(await input.inputValue(), "");
-            await queryBoard(cases[102].cnj.replace(/\D/g, ""));
-            await choose();
-            assert.equal(await page.locator(".boardOpen").count(), 1);
-            await click(".boardOpen");
-            assert.ok(page.url().endsWith("#quadro/" + cases[102].key));
-            await logo(".board .painelQuadro[open] .gt .courtMark");
-            await conferirPainel(cases[102]);
-            await click(".board .painelQuadro[open] [aria-label='Fechar Painel']");
-            await aguardarFechamento();
-            assert.ok(page.url().endsWith("#quadro"));
-            await click(".tools.top button:has-text('Lista')");
-            await fitsPicker();
-            await queryBoard("Parte 102");
-            assert.equal(await page.locator(".boardOpen").count(), 1);
-            await click(".boardFoot .odLink");
-            assert.ok(page.url().endsWith("#trilha/" + cases[102].key));
-            await page.locator(".eventItem").first().waitFor();
+            if (width === 390 || width === 1440) await testarCalculos();
         }
     }
-    // A marca de leitura atualiza o quadro sem abrir uma segunda gaveta atrás do documento.
-    await page.route("**/studio/50/marcas", route => {
-        assert.equal(route.request().method(), "PUT");
-        assert.deepEqual(route.request().postDataJSON(), { ato: "d:50", lido: true });
-        return route.fulfill({ json: { ok: true } });
-    }, { times: 1 });
-    await page.goto("http://localhost" + path + "#quadro/50");
-    await click("#sheet .eventItem .headlineBtn");
-    await page.locator(".docSheet").waitFor();
-    await ready();
-    const anotar = await acaoModo("Ver um Item", "Publicação do DJEN", "Anotar");
-    await anotar.click();
-    const descartar = await acaoModo("Registrar", "Nova Anotação", "Cancelar");
-    await descartar.click();
-    await page.locator("#sheet .eventItem").first().waitFor();
-
-    // O formulário substitui o painel. Ao cancelar, a aba e o processo continuam selecionados.
-    await click(".abasProcesso [data-aba=notes]");
-    await click("#sheet button:has-text('Nova Anotação')");
-    const voltar = await acaoModo("Registrar", "Nova Anotação", "Cancelar");
-    await voltar.click();
-    await page.locator("#sheet button:has-text('Nova Anotação')").waitFor();
-    assert.equal(await page.locator(".abasProcesso [aria-pressed=true]").innerText(), "Notas");
-    assert.ok(page.url().endsWith("#quadro/50"));
-    await click("#world [data-node='51']");
-    await page.locator("#sheet .eventItem").first().waitFor();
-    assert.equal(await page.locator(".painelQuadro .kick").innerText(), cases[1].cnj);
-    assert.equal(await page.locator(".abasProcesso [aria-pressed=true]").innerText(), "Trilha");
-    await page.keyboard.press("Escape");
-    await aguardarFechamento();
-    assert.equal(await page.locator(".board.comGaveta").count(), 0);
-    assert.ok(page.url().endsWith("#quadro"));
-    assert.ok(await page.locator("[data-node='51']").evaluate(b => document.activeElement === b));
-
     // Cada total abre somente os processos daquela origem, inclusive a primeira OAB e partes homônimas.
     await page.setViewportSize({ width: 1366, height: 768 });
     await page.goto("http://localhost" + path + "#alertas");
@@ -438,55 +399,6 @@ try {
     assert.equal(await page.locator(".removeChip").count(), 0);
     assert.ok(await page.locator(".casePages article").count() > 1);
 
-    // Seleção, paginação por grupo, ausência de polos, escape de HTML e cópia sem usar o clipboard do host.
-    await page.setViewportSize({ width: 1366, height: 768 });
-    await page.goto("http://localhost" + path + "#quadro");
-    await click(".boardName");
-    await click(".boardChoice[aria-pressed=true]");
-    await logo(".boardRef .symbolOnly");
-    for (const text of ["Sem marca", "Imagem indisponível"]) {
-        const badge = page.locator(".boardRef").filter({ hasText: text }).locator(".courtMark");
-        await badge.locator("svg").waitFor({ state: "visible" });
-        assert.equal(await badge.locator("img").count(), 0);
-    }
-    await click(".boardReturn");
-    for (const [id, row] of [["boardGroups", ".boardChoice"], ["boardGroup", ".boardEntry"]]) {
-        if (id === "boardGroup") await click(".boardChoice[aria-pressed=true]");
-        const pages = page.locator("#" + id + " od-paginacao select");
-        const first = page.locator(row).first();
-        const before = await first.textContent();
-        await pages.selectOption("2");
-        await ready();
-        assert.notEqual(await first.textContent(), before);
-        await pages.selectOption("1");
-        await ready();
-        assert.equal(await first.textContent(), before);
-    }
-    await page.evaluate(() =>
-        Object.defineProperty(navigator, "clipboard", {
-            value: { writeText: async (text) => (window.copiedNumber = text) },
-        }),
-    );
-    await click(".boardCopy");
-    await page.waitForFunction(() => window.copiedNumber);
-    assert.equal(await page.evaluate(() => window.copiedNumber), cases[0].cnj);
-    await queryBoard("polo sem nome");
-    await page.locator("#boardVazio").waitFor();
-    await queryBoard(cases.at(-1).cnj);
-    assert.match(await page.locator(".boardEntry").textContent(), /Partes não informadas/);
-    await queryBoard("Luisa Ferreira");
-    await click(".boardChoice");
-    await click("#boardGo");
-    assert.equal(await page.locator(".boardName span").textContent(), "Luísa Ferreira");
-    assert.equal(await page.locator("#world .node.processo").count(), 1);
-    await click(".boardName");
-    await queryBoard("parceiro especial");
-    assert.equal(await page.locator("#boardGroups img").count(), 0);
-    assert.match(await page.locator("#boardGroups b").textContent(), /<img/);
-    await queryBoard("");
-    await page.keyboard.press("Escape");
-    await page.locator("dialog.painelProcessos[open]").waitFor({ state: "detached" });
-
     // O tipo do grupo vem do servidor. A parte oposta e os homônimos permanecem neutros.
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto("http://localhost" + path + "?identidades#alertas");
@@ -497,16 +409,6 @@ try {
     assert.doesNotMatch(await page.innerHTML(".sourceTable"), /12ABC34501DE35|00000023648/);
     assert.ok(await page.locator(".sourceTable").evaluate(el => el.scrollWidth <= el.clientWidth + 1));
     await page.setViewportSize({ width: 1366, height: 768 });
-    await click(".sectionNav button:has-text('Quadro')");
-    await page.waitForSelector("#world .node.root [data-avatar]");
-    assert.deepEqual(await avatars(page.locator("#world .node.root")), ["PJ"]);
-    await click(".boardName");
-    const group = (name) => page.locator(".boardChoice").filter({ hasText: name });
-    assert.deepEqual(await avatars(group("Horizonte da Serra")), ["PJ"]);
-    assert.deepEqual(await avatars(group("Sofia Teixeira")), ["PF"]);
-    assert.deepEqual(await avatars(group("Nome Ambíguo")), [null]);
-    assert.deepEqual(await avatars(group("Luísa Ferreira")), [null]);
-    await page.keyboard.press("Escape");
     await click(".sectionNav button:has-text('Prazos')");
     await click(".agendaTools button:has-text('Lista')");
     await click(".scheduleList .taskName");

@@ -170,33 +170,49 @@ function portfolio(f) {
         } : {}),
     };
 }
-function board(f, cases = data.cases, types = {}) {
-    const all = new Map();
-    const hub = f.centro || (cases.find((c) => c.key === f.processo) || cases[0]).hub;
-    for (const c of cases) {
-        const names = new Set([c.hub, ...(c.parties ? [...c.parties.ativo, ...c.parties.passivo] : [c.a, c.b])].filter(Boolean));
-        for (const name of names) {
-            if ((!f.seletor || f.lista) && name !== hub) continue;
-            const unnamed = name === c.cnj;
-            if (!all.has(name))
-                all.set(name, { name, personType: types[name] || null, label: unnamed ? c.type : name, unnamed, first: { ...c, id: c.key }, count: 0, rows: [] });
-            const group = all.get(name);
-            group.count++;
-            const values = [name, c.cnj, c.court, c.type, ...(f.lista ? names : [])];
-            if (values.some((value) => normal(value).includes(normal(f.q)))) group.rows.push(c);
-        }
-    }
-    const groups = [...all.values()].filter((g) => g.rows.length).sort((a, b) => Number(b.name === hub) - Number(a.name === hub));
-    const page = pageOf(groups, { pagina: f.grupos, tamanho: 30 });
-    const selected = groups.find((g) => g.name === f.grupo) || page.rows[0];
-    const match = selected?.rows || [];
-    const pagina = f.processo ? Math.floor(match.findIndex((c) => c.key === f.processo) / 6) + 1 : f.pagina;
-    const { rows, ...info } = pageOf(match, { pagina, tamanho: f.seletor ? 30 : 6 });
+const calculos = new Map();
+const previa = {
+    total_devido_cents: 123456, total_creditos_cents: 0, total_custas_cents: 1000, sucumbenciais_cents: 100,
+    linhas: [{ tipo: "debito", descricao: "Valor Principal", data: "2025-01-01", valor_original_cents: 100000,
+        correcao_cents: 20000, juros_cents: 2356, subtotal_cents: 122356, valor_corrigido_cents: 120000,
+        vencimento: "2026-01-01", trechos: [{ indice: "ipca", mes_de: "2025-01", mes_ate: "2026-01", fator: 1.2 }] }],
+};
+let ultimoCalculo = 900;
+function detalheCalculo(fluxo, processo, salvo = null) {
+    const c = cases.find(c => c.key === Number(processo));
     return {
-        ...context(rows), ...info, hub: selected?.name, label: selected?.label, count: selected?.count,
-        groupTotal: page.total, groupPages: page.pages,
-        groups: page.rows.map(({ rows, ...g }) => ({ ...g, courts: [...new Set(rows.map((c) => c.court))] })),
+        fluxo, salvo, processo: c ? { id: c.key, numero: c.cnj } : null,
+        sugestoes: c ? { id: c.key, numero: c.cnj, classe: c.type, autora: c.a, re: c.b,
+            valor_cents: 100000, distribuicao: "2025-01-01", cliente_id: null } : null,
+        descricoes: { particular: "Índices do particular", fazenda: "Índices da Fazenda" },
+        indices: [{ slug: "ipca", rotulo: "IPCA", comum: true }], sugestoes_verbas: ["Condenação"],
+        hoje: "2026-12-29", bens_penhora: true, memoria: fluxo === "memoria" ? previa : null,
+        entrada: fluxo === "memoria" ? { numero_processo: c.cnj, valor_causa_base_cents: 100000, data_base: "2025-01-01" } : null,
     };
+}
+function resetarCalculos() {
+    calculos.clear();
+    calculos.set(1, { id: 1, fluxo: "memoria", titulo: "Sentença Salva", revisao: 1, data_calculo: "2026-12-29",
+        processo: { id: 50, numero: cases[0].cnj }, numero_processo: cases[0].cnj, rascunho: null, total_cents: 123456 });
+    calculos.set(2, { id: 2, fluxo: "atualizacao", titulo: "Rascunho de Atualização", revisao: 1, total_cents: null,
+        rascunho: { editor: "atualizacao", etapa: "valor", dados: {} } });
+}
+resetarCalculos();
+
+function escritaCalculo(url, req, conflito = false) {
+    if (url.pathname.endsWith("/previa")) return { memoria: previa };
+    const body = req.postDataJSON();
+    const id = body.id || (req.method() === "PUT" ? Number(url.pathname.split("/").at(-1)) : ++ultimoCalculo);
+    const anterior = calculos.get(id);
+    if (conflito || (anterior && anterior.revisao !== body.revisao)) return null;
+    const form = body.rascunho?.dados || body;
+    const c = cases.find(c => c.cnj === form.numero_processo);
+    const revisao = body.revisao + 1;
+    const titulo = form.titulo || "Cálculo em Preenchimento";
+    calculos.set(id, { ...form, id, titulo, revisao, fluxo: form.respostas_assistente.fluxo,
+        processo: c ? { id: c.key, numero: c.cnj } : null, rascunho: body.rascunho || null,
+        data_calculo: form.respostas_assistente.respostas.data_calculo, total_cents: body.rascunho ? null : previa.total_devido_cents });
+    return { id, revisao, titulo };
 }
 function resource(url, request, empty, identities) {
     const route = url.pathname.slice(path.length);
@@ -204,13 +220,21 @@ function resource(url, request, empty, identities) {
     const [, id, action, task] = route.split("/");
     if (route === "/resumo") return summary;
     if (route === "/carteira") return portfolio(f);
-    if (route === "/quadro" && identities) {
-        const hubs = ["Horizonte da Serra", "Sofia Teixeira", "Nome Ambíguo", "Nome Ambíguo"];
-        return board(f, hubs.map((hub, i) => ({ ...cases[i], client: hub, hub })), {
-            "Horizonte da Serra": "PJ", "Sofia Teixeira": "PF",
-        });
+    if (route === "/calculos") {
+        const todos = [...calculos.values()].filter(c => (!f.processo || c.processo?.id === +f.processo) &&
+            (!f.q || normal(c.titulo + (c.numero_processo || "")).includes(normal(f.q))));
+        const vinculados = todos.filter(c => c.processo), rascunhos = todos.filter(c => c.rascunho);
+        const lista = f.situacao === "processo" ? vinculados : f.situacao === "rascunho" ? rascunhos : todos;
+        const pagina = pageOf(lista, { pagina: f.pagina });
+        return { ...pagina, rows: pagina.rows.map(c => ({ ...c, numero: c.numero_processo,
+            rascunho: !!c.rascunho, valores: 1, atualizado: data.today + "T12:00:00Z" })),
+            contagens: { todos: todos.length, processo: vinculados.length, rascunho: rascunhos.length } };
     }
-    if (route === "/quadro") return board(f);
+    if (route === "/calculos/novo") return detalheCalculo(f.fluxo, f.processo);
+    if (route.startsWith("/calculos/")) {
+        const salvo = calculos.get(Number(action));
+        if (salvo) return detalheCalculo(salvo.fluxo, salvo.processo?.id, salvo);
+    }
     if (route === "/agenda") return agenda(f);
     if (route === "/filtros")
         return { origin: ids.map(String), sources: data.sources, court: ["TJSP", "TJPR"], client: ["Cliente 1"] };
@@ -234,7 +258,7 @@ function resource(url, request, empty, identities) {
     if (action === "detalhes") {
         const ns = pageOf(data.notes.filter((n) => n.process === +id && (!f.ato || n.ref === f.ato)).reverse(), { pagina: f.notas });
         return { event: f.ato ? { ...items.find((e) => e.ref === f.ato), body: "Inteiro teor do ato sintético" } : null, ...context(cases.filter((c) => c.key === +id)), notes: ns.rows,
-            notePages: ns.pages, noteTotal: ns.total, taskPages: 1, tasks: data.tasks.filter((t) => t.process === +id) };
+            notePages: ns.pages, noteTotal: ns.total, calculoTotal: [...calculos.values()].filter(c => c.processo?.id === +id).length, taskPages: 1, tasks: data.tasks.filter((t) => t.process === +id) };
     }
     if (action === "anotacoes" && request.method() === "DELETE") {
         data.notes = data.notes.filter((n) => n.id !== +task || n.process !== +id);
@@ -250,4 +274,4 @@ function resource(url, request, empty, identities) {
         return { ...data.tasks.find((t) => t.id === +task), details: "Observações privadas do compromisso" };
 }
 
-export { path, cases, data, summary, resource, people, unlinked };
+export { path, cases, data, summary, resource, people, unlinked, escritaCalculo, resetarCalculos };
