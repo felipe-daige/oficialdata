@@ -155,10 +155,10 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
     const longa = texto(titulo).length > 24 || texto(subtitulo).length > 30 ? " opLonga" : "";
     return `<button type="button" class="op${f.recomendada ? " recomendada" : ""}${longa}" data-fonte="${esc(f.chave)}"
       aria-pressed="${selecionada}" ${f.disponivel ? "" : "disabled"}>
-      <span class="marca">${logo}</span>
+      <span class="marca" aria-hidden="true">${logo}</span>
       <span><b>${esc(texto(titulo))}</b>${f.recomendada ? '<span class="recomenda">Recomendada</span>' : ""}
-        <span class="apoio">${esc(texto(subtitulo))}</span></span>
-      <span class="pr">${precoOpcao(f)}</span><span class="ck" aria-hidden="true">✓</span>
+        <span class="apoio">${esc(f.salva?.data || texto(subtitulo))}</span></span>
+      <span class="pr">${precoOpcao(f)}</span>${f.salva ? '<span class="creditoJaTem">' + seloValor("ok", "Já Tem") + "</span>" : ""}<span class="ck" aria-hidden="true">✓</span>
     </button>`;
   }
   function linhaPacote(grupo, primeiraOpcional) {
@@ -337,12 +337,13 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       <span class="pessoaDados"><span class="apoio">Motivo da Consulta</span><b>${esc(respondido)}</b></span>
       <button type="button" class="odLink acaoFicha" id="trocarMotivo">Trocar</button></div>` : "";
     const f = abrir(contexto, `
-      <form class="passo${contexto.familia ? " escolhaFamilia" : ""}${pacote ? " motivoPrimeiro" : ""}${completarFicha ? " completarFicha" : ""}" id="direct" novalidate autocomplete="off">
+      <form class="passo${contexto.familia ? " escolhaFamilia" : ""}${pacote ? " motivoPrimeiro" : ""}${completarFicha ? " completarFicha" : ""}${contexto.creditoCompleto ? " escolhaCreditoCompleto" : ""}" id="direct" novalidate autocomplete="off">
         ${catalogo ? contexto.alvosHtml : ""}${linhaMotivo}
         ${opcoes.length ? `<h3>${cartorio ? "Qual documento você quer?" : esc(contexto.pergunta || "O que você quer consultar?")}</h3>
           <div id="options">${pacote ? pacote.map((g, j) => linhaPacote(g, g.opcional && !pacote[j - 1]?.opcional)).join("")
-            : opcoes.map((x, j) => x ? opcao(x, catalogo ? (x.marcada ?? true) : +inteiro === j,
-              cartorio ? ["Imagem do registro em PDF", "Documento assinado pelo cartório"][j] : x.descricao) : "").join("")}</div>` : ""}
+            : opcoes.map((x, j) => x ? (x.salva && !opcoes[j - 1]?.salva ? '<h3 class="creditoGrupoSalvo">Você Já Tem</h3>' : "") +
+              opcao(x, catalogo ? (x.marcada ?? true) : +inteiro === j,
+                cartorio ? ["Imagem do registro em PDF", "Documento assinado pelo cartório"][j] : x.descricao) : "").join("")}</div>` : ""}
         ${campo}${contexto.extra || ""}
         <div id="justificar">${!pedirMotivo ? "" : `<h3 id="pergunta">Para que é esta consulta?</h3>
           <div class="motivosConsulta" role="group" aria-labelledby="pergunta">
@@ -621,9 +622,9 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       } else if (justificando() && !motivoValido()) {
         impedimento = $("outro").hidden ? "Escolha o Motivo" : "Escreva o Motivo";
       }
-      if (completarFicha && !itens.length) impedimento = "Marque o que Consultar";
+      if ((completarFicha || contexto.creditoCompleto) && !itens.length) impedimento = "Marque o que Consultar";
       // No Completar Ficha o botão conta as fontes, não as famílias.
-      const acao = descobrindo ? "Descobrir o Estado" : completarFicha ? "Consultar " + itens.length + (itens.length === 1 ? " Fonte" : " Fontes") : undefined;
+      const acao = descobrindo ? "Descobrir o Estado" : completarFicha ? "Consultar " + itens.length + (itens.length === 1 ? " Fonte" : " Fontes") : contexto.creditoCompleto ? "Consultar " + itens.length + (itens.length === 1 ? " Base" : " Bases") : undefined;
       const uso = unidades > 0 && !cota?.cheia ? porEixo[cota?.eixo] ?? unidades : 0;
       // Cartório escolhido: o rodapé avisa que o valor inclui o cartório. A barra mostra a cota
       // principal da escolha depois deste pedido.
@@ -645,7 +646,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       // Preserve os valores individuais ao comparar opções ou explicar o Pix.
       for (const opcao of botoes) {
         const preco = opcao.querySelector(".pr");
-        preco.hidden = !completarFicha && !precisaMotivo() && selecao.length === 1 && opcao.ariaPressed === "true" && !impedimento && !pix && !falhou
+        preco.hidden = !completarFicha && !contexto.creditoCompleto && !precisaMotivo() && selecao.length === 1 && opcao.ariaPressed === "true" && !impedimento && !pix && !falhou
           && (custo != null || semGasto(preco));
       }
       if (rural && $("porCodigo")) {

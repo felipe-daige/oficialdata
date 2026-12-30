@@ -125,7 +125,14 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
       },
     },
     credito: {
-      propor({ credito }) {
+      propor({ credito, credito_reunido: reunido }) {
+        if (reunido) return ["serasa", "quod", "protestos"].filter(base => base === "protestos"
+          ? !reunido.consulta_protestos && reunido.protestos?.fonte !== "protestos"
+          : !reunido.bases.some(b => b.chave === base && b.consultada)).map(base => ({
+          familia: "credito", fonte: basesCreditoEstudio.fontes[base], base,
+          titulo: base === "protestos" ? "Consultar Protestos" : "Consultar a " + basesCreditoEstudio.nomes[base],
+          motivo: base === "protestos" ? "Confira os registros em cartório." : "Pode ter dívida que falta aqui.",
+        }));
         const n = credito?.negativacoes?.protestos;
         if (n > 0) return { familia: "dividas", fonte: "protestos", simbolo: "wallet",
           titulo: n === 1 ? "Ver o Protesto" : `Ver os ${n} Protestos`,
@@ -152,7 +159,8 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
       if (!dados || dados.erro || (!dados.final && !dados.filaRural)) continue;
       const nada = dados.vazio || dados.fontes?.length && dados.fontes.every(f => f.texto === "Nada Consta");
       const item = ((dados.detalhe || dados.filaRural) && regra.propor(dados.detalhe, dados.filaRural)) || (nada && regra.sem);
-      if (item?.fonte === "protestos") lista.unshift({ ...item, origem });
+      if (Array.isArray(item)) lista.unshift(...item.map(passo => ({ ...passo, origem })));
+      else if (item?.fonte === "protestos") lista.unshift({ ...item, origem });
       else if (item && (item.titulares || !porFamilia.has(item.familia))) lista.push({ ...item, origem });
     }
     // Uma avulsa fora do catálogo de famílias também pode confirmar ausência.
@@ -235,6 +243,7 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
     const previa = await familias.prepararSugestao(ficha, { ...item, motivo }).catch(erro => {
       if (!item.fonte) throw erro;
     });
+    if (item.base && (!previa || previa.total == null && !previa.cota)) return;
     if (!previa) {
       if (item.fonte === "protestos") return { acao: "Consultar", selecionar: {
         pessoaId: ficha.p.id, casoId: ficha.p.casoId, familia: item.familia, fontes: [item.fonte], titulo: "Protestos", motivo,
@@ -249,9 +258,13 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
     card.className = "proximoPasso";
     if (item.origem) card.dataset.origem = item.origem;
     if (item.fonte === "protestos") card.dataset.creditoProtestos = "";
+    if (item.base || item.fonte === "protestos") card.dataset.creditoPassoCard = "";
     card.innerHTML = `<span class="iconeProximo"></span><div><span class="rotuloProximo">Próximo Passo</span>
       <b>${esc(item.titulo)}</b><span class="apoio">${esc(item.motivo)}</span></div><button type="button"></button>`;
-    card.querySelector(".iconeProximo").innerHTML = categoriasEstudio.icone(item.simbolo);
+    if (item.base) {
+      card.classList.add("proximoCredito");
+      card.querySelector(".iconeProximo").innerHTML = basesCreditoEstudio.logo(item.base);
+    } else card.querySelector(".iconeProximo").innerHTML = categoriasEstudio.icone(item.simbolo);
     card.querySelector(".rotuloProximo").prepend(icone("back"));
     const botao = card.querySelector("button");
     botao.textContent = previa.acao;
@@ -272,7 +285,10 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
       botao.onclick = () => mostrar(aviso.alternar());
       return card;
     }
-    if ((previa.selecionar || item.pedidos) && item.fonte !== "protestos") {
+    if (item.base) {
+      botao.textContent = previa.cota?.rotulo || moedaEstudio.formatarCentavos(Math.round(previa.total * 100));
+      botao.setAttribute("aria-label", item.titulo + ", " + botao.textContent);
+    } else if ((previa.selecionar || item.pedidos) && item.fonte !== "protestos") {
       const { orcamento, cota, total } = previa;
       const saldo = orcamento?.saldo_disponivel_reais;
       card.append(rodapePedidoEstudio({
@@ -308,7 +324,9 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
     if (!atual() || !pessoa) return;
     const porFamilia = consultadas(pessoa);
     let n = 0;
+    let creditoOferecido = false;
     for (const item of candidatas) {
+      if (item.base && creditoOferecido) continue;
       let alvo = pessoa;
       if (item.titulares) {
         const titular = outroTitular(item.titulares, pessoa);
@@ -329,10 +347,11 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
       if (!previa) continue;
       const sugestao = item.cobranca ? { ...item, ...textoCobranca(pessoa, item.cobranca) } : item;
       const card = cartao(sugestao, previa, voltar, sair, aviso);
-      const credito = item.fonte === "protestos" && gaveta.el.querySelector(".resultadoCredito [data-credito-passo]");
+      const credito = (item.base || item.fonte === "protestos") && gaveta.el.querySelector(".resultadoCredito [data-credito-passo]");
       if (credito) credito.replaceChildren(card);
       else if (!n) acoes.before(card);
       else gaveta.el.querySelector(".corpo").append(card);
+      if (item.base) creditoOferecido = true;
       porFamilia.set(item.familia, true);
       if (++n === limite) break;
     }

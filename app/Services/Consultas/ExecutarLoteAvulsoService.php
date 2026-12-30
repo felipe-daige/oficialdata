@@ -69,6 +69,11 @@ class ExecutarLoteAvulsoService
                 throw \Illuminate\Validation\ValidationException::withMessages(['fontes' => 'A Serasa exige seleção avulsa na plataforma.']);
             }
         }
+        if (in_array('quod_restritivo_acoes', $matriz->fontesAplicaveis(), true) && empty($opcoes['kyc'])) {
+            abort_unless(! empty($opcoes['credito_estudio']) && \App\Support\FonteSensivel::liberada('serasa')
+                && ! isset($opcoes['frequencia_dias']) && ($opcoes['modo'] ?? null) !== 'api', 403);
+        }
+
         // A API também trava: cartório ONR pela API disputa a cota desde 2026-10-15.
         // Busca processual nacional (API, 11/11/2026) também trava: a cotação decide se a busca sai
         // pela cota (R$ 0 + 1 unidade), e entre ela e a reserva outro lote não pode levar a unidade.

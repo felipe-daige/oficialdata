@@ -34,7 +34,7 @@ class CatalogoFontesAvulsas
 
     private function regraComercial(string $chave, ?int $userId): array
     {
-        if ($chave === 'serasa') {
+        if (in_array($chave, ['serasa', 'quod_restritivo_acoes'], true)) {
             return ['modo' => 'tabela'];
         }
 
@@ -367,7 +367,7 @@ class CatalogoFontesAvulsas
 
     private function inclusaNoPlano(string $chave, ?int $userId): bool
     {
-        if ($chave === 'serasa') {
+        if (in_array($chave, ['serasa', 'quod_restritivo_acoes'], true)) {
             return false;
         }
         if ($chave === \App\Support\Consultas\CndEstadualAdministrativa::CHAVE) {
@@ -583,6 +583,17 @@ class CatalogoFontesAvulsas
         );
     }
 
+    public function quodAvulsaEstudio(int $conta, ?string $tipo = null): ?array
+    {
+        if (! \App\Support\FonteSensivel::liberada('serasa')) {
+            return null;
+        }
+
+        return \App\Support\Monitoramento\LeituraProcessos::durante(fn () => $this->montarGrupos(
+            $tipo, $conta, false, ['quod_restritivo_acoes' => true], quodEstudio: true,
+        )['credito']['fontes'][0] ?? null);
+    }
+
     /** Só os critérios de presença na vitrine. A autorização para comprar continua em montarGrupos. */
     private function fontesVisiveis(array $chavesGrupo, ?\App\Models\User $usuario, ?array $apenas = null, bool $comReservas = false): \Generator
     {
@@ -660,6 +671,7 @@ class CatalogoFontesAvulsas
         bool $comReservas,
         ?array $apenas = null,
         bool $somenteEstados = false,
+        bool $quodEstudio = false,
     ): array {
         $tipoPessoa = $tipoPessoa !== null ? strtoupper($tipoPessoa) : null;
         $descontoPlano = $userId !== null ? $this->descontoPlanoPara($userId) : 0.0;
@@ -679,6 +691,9 @@ class CatalogoFontesAvulsas
         foreach ((array) config('advocacia.grupos', []) as $chaveGrupo => $grupo) {
             $fontes = [];
             $chavesGrupo = (array) ($grupo['fontes'] ?? []);
+            if ($quodEstudio && $chaveGrupo === 'credito') {
+                $chavesGrupo[] = 'quod_restritivo_acoes';
+            }
             if ($comReservas && $chaveGrupo === 'processual') {
                 $chavesGrupo = [
                     ...$chavesGrupo,
@@ -1162,7 +1177,7 @@ class CatalogoFontesAvulsas
         }
         // A decisão acompanha o cálculo; o orçamento não deduz a regra pelo valor final.
         $condicao = ['motivo' => 'cobranca_avulsa', 'piso_minimo_aplicado' => false];
-        if ($chave === 'serasa') {
+        if (in_array($chave, ['serasa', 'quod_restritivo_acoes'], true)) {
             return max($this->precoGratuitoDe($chave), $this->custoDe($chave));
         }
         unset($alvo['_fonte_acordo']);
@@ -2524,7 +2539,7 @@ class CatalogoFontesAvulsas
             $condicoes = [];
             foreach (array_unique($chaves) as $chave) {
                 $condicoes[$chave] = ['motivo' => 'cortesia', 'piso_minimo_aplicado' => false];
-                $precos[$chave] = $chave === 'serasa' || $this->registry->get($chave) instanceof FontePrecoDinamico
+                $precos[$chave] = in_array($chave, ['serasa', 'quod_restritivo_acoes'], true) || $this->registry->get($chave) instanceof FontePrecoDinamico
                     ? $this->precoDe($chave, $alvo, $userId, $condicoes[$chave])
                     : 0.0;
             }

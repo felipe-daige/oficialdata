@@ -137,9 +137,16 @@
       const molde = document.createElement("template");
       molde.innerHTML = (categorias ? esqueletoEstudio.categorias(nome) : esqueletoEstudio.naGaveta(nome)) + esqueletoEstudio.peGaveta();
       const [espera, rodape] = molde.content.children;
-      if (leitura === "credito" || leitura === "dividas") {
+      if (leitura === "escolhaCredito") {
+        const { repetir, linha, caixa, barra } = esqueletoEstudio;
         espera.replaceChildren(espera.firstElementChild);
-        espera.insertAdjacentHTML("beforeend", creditoEstudio.esqueleto(3, leitura === "credito"));
+        espera.insertAdjacentHTML("beforeend", repetir(4, () => linha(
+          caixa(24, 24) + caixa(48, 48) + '<span class="es-texto">' + barra("85%", 16) + barra("70%", 14) + "</span>" + caixa(68, 28),
+          "es-credito-escolha")));
+      }
+      if (leitura === "credito" || leitura === "creditoCompleto" || leitura === "dividas") {
+        espera.replaceChildren(espera.firstElementChild);
+        espera.insertAdjacentHTML("beforeend", creditoEstudio.esqueleto(3, leitura !== "dividas", leitura === "creditoCompleto"));
       }
       abrir({ ...opcoes, espera: true, corpo: espera, pe: opcoes.pe === undefined ? rodape : opcoes.pe });
       return espera;

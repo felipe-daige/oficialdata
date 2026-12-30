@@ -168,6 +168,13 @@
       const conta = contaTipos([[empresas.length, "Empresa", "Empresas"], [socios.length, "Sócio", "Sócios"]], ["Vínculo", "Vínculos"]);
       if (conta) return [plural(...conta), constam ? "at" : ""];
     }
+    if (chave === "credito" && d.credito_reunido) {
+      const r = d.credito_reunido;
+      if (r.bases.some(b => b.consultada && !b.respondeu) || r.consulta_protestos?.respondeu === false)
+        return ["Resultado Incompleto", "at"];
+      if (r.nada) return ["Nada Consta", "ok"];
+      return [r.total > 0 ? reais(Math.round(r.total * 100)) : r.quantidade ? plural(r.quantidade, "Registro", "Registros") : "Consta", "at"];
+    }
     if (chave === "credito" && d.credito?.destaque) {
       const neg = d.credito.negativacoes;
       return [d.credito.destaque, !neg ? "nao" : neg.nada ? "ok" : "at"];
@@ -181,7 +188,8 @@
   }
   // Enquanto o detalhe não chega, a linha que depende dele espera em vez de mostrar um número que vai mudar.
   const esperaDetalhe = (chave, fontes) => chave === "processos" ||
-    (["localizar", "vinculos", "credito", "identidade", "dividas"].includes(chave) && fontes.some(f => !semResposta.has(f.estado)));
+    (["localizar", "vinculos", "credito", "identidade", "dividas"].includes(chave) &&
+      (fontes.some(f => !semResposta.has(f.estado)) || chave === "credito" && fontes.some(f => ["serasa", "quod_restritivo_acoes"].includes(f.chave))));
 
   // Os itens que "Ver Todos" lista, com os filtros de cada um. O que pede atenção vem primeiro.
   const bensDe = p => [...p.achados.filter(a => a.bem_id), ...(p.bens || [])];
@@ -662,14 +670,15 @@
           const resto = principais.length ? itens.length - principais.length : 0;
           const ver = principais.length ? resto > 0 : itens.length > 0;
           const artigo = /^(Empresa|Dívida)/.test(um || "") ? "a" : "o";
-          const naTela = fontesNaTela(estado, p, chave, fontes);
           const credito = chave === "credito";
+          const naTela = credito && d?.credito_reunido ? { lista: [], filtros: [] } : fontesNaTela(estado, p, chave, fontes);
           const leitura = credito || chave === "dividas" ? (
-            espera ? creditoEstudio.esqueleto(3, credito) : credito ? creditoEstudio.html(d?.credito,
-              { data: d?.resumo?.consultado_em || fontes.find(f => /^credito_score_/.test(f.chave))?.data })
+            espera ? creditoEstudio.esqueleto(3, credito, credito && fontes.some(f => ["serasa", "quod_restritivo_acoes"].includes(f.chave))) : credito ? creditoEstudio.html(d?.credito,
+              { data: d?.resumo?.consultado_em || fontes.find(f => basesCreditoEstudio.score(f.chave))?.data,
+                reunido: d?.credito_reunido, dividas: d?.dividas })
               : dividaEstudio.doResultado(d, fontes, p.dividas)
           ) : "";
-          return { chave, atraso: 40 * Math.min(i, 11) + "ms", titulo: chave === "outras" ? "Outras Consultas" : categoriasEstudio.titulo(chave), aberta: abertas.has(chave), selo: valor && (tom || "achou") + "|" + valor, tom: tom || "achou", explica, espera,
+          return { chave, atraso: 40 * Math.min(i, 11) + "ms", titulo: credito && d?.credito_reunido ? "Crédito Completo" : chave === "outras" ? "Outras Consultas" : categoriasEstudio.titulo(chave), aberta: abertas.has(chave), selo: valor && (tom || "achou") + "|" + valor, tom: tom || "achou", explica, espera,
             leitura, nova: fontes.some(f => novas.has(f.chave)) ? "sim" : undefined, principais,
             estados: chave === "bens" ? mapaDos(itens) : null, mais: resto > 0 ? "Mais " + plural(resto, um, muitos) : "",
             verTodos: ver ? itens.length === 1 ? `Ver ${artigo} ${um}` : `Ver ${artigo}s ${plural(itens.length, um, muitos)}` : "",
@@ -715,7 +724,10 @@
       const d = await api("/consultas/lote/" + estado.id + "/pessoa/" + pessoa.chave).catch(() => null);
       if (estado.detalhes.get(pessoa.chave) !== pedido) return;
       pedido.dados = d && typeof d === "object" ? d : null;
-      if (estado.vista && estado.chave === pessoa.chave) pintar(estado);
+      if (estado.vista && estado.chave === pessoa.chave) {
+        pintar(estado);
+        if (pedido.dados?.credito_reunido) estado.lugar.areaPe().replaceChildren(rodape(estado, pessoa));
+      }
       if (pedido.dados && proximoPasso && familias && temFicha(pessoa)) sugerir(estado, pessoa, pedido.dados);
     }
 
@@ -1015,7 +1027,15 @@
       const n = escopo.flatMap(p => p.assuntos.flatMap(a => a.fontes)).filter(f => caminhoPdf(f.comprovante_url)).length;
       const rotulo = plural(n, "Comprovante", "Comprovantes");
       const query = pessoa && estado.dados.pessoas.length > 1 ? "?pessoa=" + encodeURIComponent(pessoa.chave) : "";
-      if (n > 0) botoes.append(baixavel(link(rotulo, "/app/consulta/lote/" + estado.id + "/baixar" + query, "odBotao grande", "download"), {
+      const reunido = pessoa && estado.detalhes.get(pessoa.chave)?.dados?.credito_reunido;
+      const fontes = reunido && pessoa.assuntos.flatMap(a => a.fontes).filter(f => caminhoPdf(f.comprovante_url));
+      const prova = fontes && (fontes.find(f => basesCreditoEstudio.score(f.chave)) || fontes.find(f => basesCreditoEstudio.base(f.chave)));
+      if (prova) {
+        const comprovante = link("Comprovante", prova.comprovante_url + "?preview=1", "odBotao grande");
+        comprovante.target = "_blank";
+        comprovante.rel = "noopener";
+        botoes.append(comprovante);
+      } else if (n > 0) botoes.append(baixavel(link(rotulo, "/app/consulta/lote/" + estado.id + "/baixar" + query, "odBotao grande", "download"), {
         inicio: "Preparando os comprovantes.", falha: "Não foi possível baixar os comprovantes. Tente novamente.",
         nome: "resultado_lote_" + estado.id + ".pdf", zip: true }));
       else {
@@ -1047,7 +1067,7 @@
       const familia = caixa.querySelector(".proximoPasso")?.dataset.origem;
       const categoria = ["matricula", "rural"].includes(familia) ? "bens" : familia;
       const secao = estado.vista.querySelector(`.odCat[data-categoria="${categoria}"]`);
-      const dentro = caixa.querySelector("[data-credito-protestos]") && secao?.querySelector("[data-credito-passo]");
+      const dentro = caixa.querySelector("[data-credito-passo-card]") && secao?.querySelector("[data-credito-passo]");
       const lugar = dentro || secao?.querySelector(".rpProximo") || estado.vista.querySelector(".rpProximo");
       if (lugar && caixa.parentNode !== lugar) lugar.append(caixa);
       return caixa;

@@ -18,7 +18,8 @@ window.rodapePedidoEstudio = function ({
   const saldoAtual = saldo ?? (document.body.dataset.saldo ? Math.round(Number(document.body.dataset.saldo) * 100) : null);
   const insuficiente = custo > 0 && Number.isFinite(saldoAtual) && custo > saldoAtual;
   const excedente = temCota && cota.cheia && custo > 0 && !uso;
-  const plural = quantidade > 1 ? " as " + quantidade : "";
+  // A ação que já traz a contagem ("Consultar 2 Bases") não a repete.
+  const plural = quantidade > 1 && !/\d/.test(acao) ? " as " + quantidade : "";
   let principal = botao, aviso;
   let rotulo = acao + plural;
 

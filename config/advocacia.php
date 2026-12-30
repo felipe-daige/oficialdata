@@ -48,7 +48,7 @@ $fontesPublicasValidadas = [
     'cadastro_quod',
     // Renda presumida (#83): entrou depois de 3 smokes — a base cobre parte dos CPFs (1 de 3 com dado).
     'renda_presumida',
-    // Cobranças no Quod (#32/#34), do KYC de empresa. Sem card: quem a pede é a composição do KYC.
+    // Cobranças no Quod (#32/#34), do KYC de empresa e da venda avulsa administrativa no Estúdio.
     'quod_restritivo_acoes',
     // TCU — contas julgadas irregulares (PF/PJ) e o recorte eleitoral (só CPF), fontes NOVAS sem
     // par na revenda. Portal público do TCU, R$ 0 de provedor, medido ao vivo em 2026-09-29
@@ -1447,7 +1447,7 @@ return [
     'precos_sem_desconto' => [
         'investigativa_cpf', 'busca_cpf_por_nome', 'titular_telefone', 'titular_email',
         // O `precoDe()` já devolve o preço do plano (desconto percentual); não descontar de novo.
-        'tjba_pje_primeiro_grau', 'tjba_pje_segundo_grau',
+        'tjba_pje_primeiro_grau', 'tjba_pje_segundo_grau', 'quod_restritivo_acoes',
     ],
 
     // Expansão de páginas sob demanda (fontes `FontePaginada` — hoje só o TJSP, 25 por página).
@@ -7521,6 +7521,7 @@ return [
         // (Felipe; era R$ 2,99). Preço CHEIO (Gratuito).
         'credito_score_pf' => 9.90,
         'credito_score_pj' => 9.90,
+        'quod_restritivo_acoes' => 2.99, // venda avulsa no Estúdio
         'serasa' => 9.90, // provisório, preço em aberto
         'cadastro_quod' => 9.90,
         'renda_presumida' => 2.99,
