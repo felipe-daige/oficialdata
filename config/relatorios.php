@@ -60,6 +60,9 @@ return [
         'teto_tribunais' => (float) env('RELATORIOS_CONHECER_TETO_TRIBUNAIS', 3.00),
         'ao_mesmo_tempo' => (int) env('RELATORIOS_CONHECER_AO_MESMO_TEMPO', 2),
         'paginas_por_tribunal' => 5,
+        // Vários alvos num pedido: quantos cabem, e quantos relatórios de grupo andam ao mesmo tempo no sistema.
+        'max_alvos' => 50,
+        'grupo_em_andamento' => (int) env('RELATORIOS_CONHECER_GRUPO_EM_ANDAMENTO', 4),
     ],
 
     'aprofundamento' => ['preco_empresa' => 9.90, 'max_empresas' => 5],

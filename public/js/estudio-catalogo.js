@@ -116,153 +116,63 @@ window.estudioCatalogo = function ({
         : "",
   ];
   const services = db.map(describe);
-  const people = [],
-    known = new Map(),
+  const known = new Map(),
     index = new Map(db.map((x, i) => [x.k, i]));
-  let page = 1,
-    peoplePages = 1,
-    pagePeople = new Set(),
-    lookupType = "",
-    lookup = "",
-    sequence = 0,
-    delay;
-  function incorporate(payload) {
-    peoplePages = payload.paginas || 1;
-    pagePeople = new Set(payload.pessoas.map(p => p.documento));
-    for (const p of payload.pessoas) {
-      let j = people.findIndex((x) => x[3] === p.documento);
-      if (j < 0) {
-        j = people.length;
-        people.push([
-          nomeEstudio(p.nome, p.documento) || "Sem nome",
-          FichaMascaras.formatar("documento", p.documento),
-          p.documento.length === 11 ? "PF" : "PJ",
-          p.documento,
-          p.id,
-        ]);
-      }
-      if (!known.has(j)) known.set(j, new Map());
-      const results = known.get(j);
-      for (const item of p.historico) {
-        const i = index.get(item.chave);
-        if (i === undefined || results.has(i)) continue;
-        const date = item.data ? new Date(item.data) : null;
-        results.set(i, {
-          i,
-          j,
-          summary: item.resumo || services[i][0],
-          selo: item.selo,
-          when: date ? dataEstudio.dia(item.data) : "Salvo",
-          date: date?.getTime() || 0,
-          detail: [],
-          url: item.detalhes,
-          proof: item.comprovante,
-        });
-      }
+  const lista = window.fichasEstudio({
+    shadow, formatos, api, resolverPessoas, toast,
+    apoio: (j, acao) => (acao === "draft" ? recordPreview : hint)(j, acao),
+    aoIncorporar: guardarResultados,
+    aoMudar() {
+      if (!lista.who.length && state === "saved") state = "";
+      renderList(true);
+      renderTotals();
+    },
+    aoAbrir() { aguardando = null; },
+    aoUsar() {
+      if (aguardando !== null && !sel.includes(aguardando) && lista.who.some((j) => fits(aguardando, j)))
+        sel = [...sel, aguardando];
+      aguardando = null;
+    },
+    verFicha: (detail) => document.dispatchEvent(new CustomEvent("estudio:ver-ficha", { detail })),
+  });
+  const { people, trail, goBack, ava, identity } = lista;
+  const { sign, qty, notice, fragmento, flip } = lista.html;
+  function guardarResultados(p, j) {
+    if (!known.has(j)) known.set(j, new Map());
+    const results = known.get(j);
+    for (const item of p.historico) {
+      const i = index.get(item.chave);
+      if (i === undefined || results.has(i)) continue;
+      const date = item.data ? new Date(item.data) : null;
+      results.set(i, {
+        i,
+        j,
+        summary: item.resumo || services[i][0],
+        selo: item.selo,
+        when: date ? dataEstudio.dia(item.data) : "Salvo",
+        date: date?.getTime() || 0,
+        detail: [],
+        url: item.detalhes,
+        proof: item.comprovante,
+      });
     }
   }
-  if (fichas) incorporate(fichas);
-  const recent = people.map((_, i) => i);
-  let visiblePeople = recent;
-  function fichasPendentes() {
-    if (formatos.fichas === 0) return vazioEstudio.espera();
-    return repetir(formatos.fichas ?? 30, i =>
-      `<div class="personRow" aria-hidden="true">${linha(caixa(40, 40, "50%") +
-        `<span class="es-texto">${barra(128 + i % 3 * 18)}${barra(105)}${barra(132)}</span>` + caixa(20), "es-pessoa")}</div>`);
-  }
-  function recentPeople(promise) {
-    const version = sequence;
-    const list = $("people");
-    const pedido = promise ? promise.then(({ value, error }) => {
-      if (error) throw error;
-      return value;
-    }) : api("/consultas/fichas");
-    return aguardar(list, pedido, {
-      nome: "Fichas", desenhar: fichasPendentes, atual: () => version === sequence,
-      pronto(value) {
-        incorporate(value);
-        formatos.fichas = value.pessoas.length;
-        recent.push(...people.flatMap((p, i) => pagePeople.has(p[3]) ? [i] : []));
-        visiblePeople = [...new Set([...who, ...recent])];
-        renderPeople();
-        if ($("look")) drawMatches();
-      },
-      erro(e) {
-        if (e.name !== "AbortError") list.innerHTML = vazioEstudio({
-          icone: "falha", titulo: "Não Foi Possível Carregar as Fichas", frase: "Confira sua conexão e tente de novo.",
-          botao: btn("retryPeople", "Tentar de Novo", "odBotao principal"),
-        });
-      },
-    });
-  }
-  // Só a resposta da busca mais recente pode atualizar a lista. Os índices das fichas já selecionadas são estáveis.
-  function searchPeople(input, next = 1) {
-    clearTimeout(delay);
-    const term = input.value.trim();
-    const tipo = input.id === "look" ? pickType : "";
-    if (term === lookup && next === page && tipo === lookupType && !$("people").hasAttribute("aria-busy") && recent.length) {
-      sequence++;
-      return;
-    }
-    const ticket = ++sequence;
-    $("people").setAttribute("aria-busy", "true");
-    delay = setTimeout(
-      async () => {
-        if (!input.isConnected || ticket !== sequence) return;
-        try {
-          const result = await api("/consultas/fichas?" + new URLSearchParams({ q: term, page: next, tipo }));
-          if (!input.isConnected || input.value.trim() !== term || ticket !== sequence) return;
-          lookup = term;
-          lookupType = tipo;
-          page = next;
-          incorporate(result);
-          if (!term && !tipo && next === 1) {
-            formatos.fichas = result.pessoas.length;
-            recent.splice(0, recent.length, ...people.flatMap((p, i) => pagePeople.has(p[3]) ? [i] : []));
-            visiblePeople = [...new Set([...who, ...recent])];
-          }
-          render();
-          if ($("look")) {
-            drawMatches();
-            d.querySelector(".dbody").scrollTop = 0;
-          }
-        } catch (err) {
-          if (!input.isConnected || ticket !== sequence || err.name === "AbortError") return;
-          if ($("announce")) $("announce").textContent = err.message;
-          toast(err.message, { estado: "falhou" });
-        } finally {
-          if (ticket === sequence) $("people").removeAttribute("aria-busy");
-        }
-      },
-      next !== page ? 0 : 240,
-    );
-  }
-  function searchInput(el) {
-    const raw = el.value.replace(/[.\s/-]/g, "");
-    if (/^(?:\d{11}|[a-zA-Z0-9]{12}\d{2})$/.test(raw) && el.selectionStart === el.value.length) {
-      const formatted = FichaMascaras.formatar("documento", raw);
-      if (formatted.replace(/[.\s/-]/g, "") === raw.toUpperCase()) el.value = formatted;
-    }
-    searchPeople(el);
-  }
+  if (fichas) lista.iniciar(fichas);
   function specialForm(i) {
     if (d.open) d.close();
     open(i);
   }
   let cat = 1,
     sel = [],
-    who = [],
-    draft = [],
     // Consulta que nenhuma ficha escolhida aceita: entra só se a troca de ficha a atender.
     aguardando = null,
     d = $("drawer");
-  const flip = (arr, id) => (arr.includes(id) ? arr.filter((v) => v !== id) : [...arr, id]),
-    fits = (i, j) => !services[i][5] || services[i][5] === people[j][2];
+  const fits = (i, j) => !services[i][5] || services[i][5] === people[j][2];
   function calc() {
     let rows = [],
       skip = [];
-    for (const j of who) for (const i of sel) (fits(i, j) ? rows : skip).push([i, j]);
-    const cells = who.length ? rows : sel.map((i) => [i, 0]);
+    for (const j of lista.who) for (const i of sel) (fits(i, j) ? rows : skip).push([i, j]);
+    const cells = lista.who.length ? rows : sel.map((i) => [i, 0]);
     const estimate = window.estimarCotaConsultas(cells.map(([i, j]) => ({
       alvo: j, valor: db[i].v, cota: db[i].cota,
     })));
@@ -297,14 +207,6 @@ window.estudioCatalogo = function ({
     return window.seloFonteEstudio({ chave: x.k, cota: x.cota }, { coberta, valor, minimo: x.flex }) || "Sob Consulta";
   }
   const catalogPrice = i => price(i);
-  const ava = (j) => identidadeEstudio.letras(/^(Sem nome|Novo Documento)$/.test(people[j][0]) ? "" : people[j][0], people[j][2]);
-  const identity = (j) =>
-    ava(j) +
-    '<span class="grow"><b>' +
-    esc(people[j][0]) +
-    "</b><small>" +
-    esc(people[j][1]) +
-    "</small></span>";
   const hints = [
     "Contatos de uma pessoa, com datas",
     "Matrículas localizadas por estado",
@@ -343,7 +245,6 @@ window.estudioCatalogo = function ({
       "peek",
     );
   }
-  let restoreQuery = "";
   const statusText = {
     disponivel: "Disponível",
     indisponivel: "Indisponível",
@@ -417,7 +318,7 @@ window.estudioCatalogo = function ({
         st === "gratis"
           ? x.s !== "disponivel" || x.v !== 0
           : st === "saved"
-            ? !who.some((j) => saved(j, i).length)
+            ? !lista.who.some((j) => saved(j, i).length)
             : st && x.s !== st
       )
         return;
@@ -439,8 +340,8 @@ window.estudioCatalogo = function ({
     const x = db[i],
       s = services[i],
       on = sel.includes(i),
-      allowed = !who.length || who.some((j) => fits(i, j)),
-      found = who.filter((j) => saved(j, i).length);
+      allowed = !lista.who.length || lista.who.some((j) => fits(i, j)),
+      found = lista.who.filter((j) => saved(j, i).length);
     const last = found.length ? saved(found[0], i)[0] : null;
     if (completa && fontesCredito.includes(x.k) && !last) {
       const conjunto = x.k === chaveCompleta;
@@ -554,7 +455,7 @@ window.estudioCatalogo = function ({
     if (x.k === chaveCompleta) {
       // Quem vem de Combinações troca de painel, não empilha.
       if (d.open) gaveta.fechar();
-      if (who.length === 1) consultarPessoa?.({ pessoaId: people[who[0]][4], familia: "credito" });
+      if (lista.who.length === 1) consultarPessoa?.({ pessoaId: people[lista.who[0]][4], familia: "credito" });
       else buscarFamilia?.("credito", "", null, { creditoCompleto: true });
       return true;
     }
@@ -582,88 +483,7 @@ window.estudioCatalogo = function ({
       cat = 1;
       renderList();
     };
-    $("q").oninput = (e) => {
-      $("people").scrollTop = 0;
-      searchInput(e.target);
-      renderPeople();
-    };
-    render();
-  }
-  function matches(v) {
-    let q = norm(v);
-    return people
-      .map((p, i) => i)
-      .filter(
-        (i) =>
-          norm(people[i].slice(0, 4).join(" ")).includes(q) ||
-          (/^[0-9.\s/-]+$/.test(q) && people[i][1].replace(/\D/g, "").includes(q.replace(/\D/g, ""))),
-      );
-  }
-  function person(j, arr, action) {
-    let on = arr.includes(j);
-    return (
-      '<div class="record">' +
-      btn(
-        action + ":" + j,
-        identity(j) + '<span class="check">' + (on ? I("check") : "") + "</span>",
-        "person " + (on ? "selected" : ""),
-        'aria-pressed="' + on + '"',
-      ) +
-      (action === "draft" ? recordPreview(j, action) : hint(j, action)) +
-      (people[j][4] ? btn("ficha:" + j, "Ver Ficha" + I("right"), "verFicha", 'aria-haspopup="dialog" aria-label="Ver ficha de ' + esc(people[j][0]) + '"') : "") +
-      "</div>"
-    );
-  }
-  function showSelectedPeople() {
-    visiblePeople = [...new Set([...who, ...recent])];
-    $("q").value = "";
-    $("people").scrollTop = 0;
-  }
-  function renderPeople() {
-    const value = $("q").value;
-    const list = $("people");
-    const rows = value ? matches(value) : visiblePeople;
-    $("who").textContent = who.length ? "Quem será consultado?" : "Quem você quer consultar?";
-    list.innerHTML = rows.map(j => '<div class="personRow">' + person(j, who, "p") + "</div>").join("") ||
-      vazioEstudio(value ? { icone: "busca", titulo: "Nenhuma Ficha Encontrada", frase: "Veja as fichas disponíveis.",
-        botao: btn("resetPeople", "Limpar Filtros", "odBotao") } :
-        { icone: "identidade", titulo: "Nenhuma Ficha Ainda", frase: "Use um CPF ou CNPJ para começar.",
-          botao: btn("adddoc", "Usar CPF ou CNPJ", "odBotao principal") });
-    $("pickLinks").innerHTML =
-      btn("people", who.length ? "Editar Seleção" : "Ver todos " + I("right")) +
-      btn("batch", I("clip") + "Colar Lista");
-  }
-  // A altura útil já desconta busca, atalhos, total e avisos do pedido.
-  const peopleSize = new ResizeObserver(([entry]) => {
-    const list = entry.target;
-    const height = entry.contentRect.height;
-    if (!height) return;
-    const minimum = parseFloat(getComputedStyle(list).getPropertyValue("--row-min"));
-    const rows = Math.max(1, Math.floor(height / minimum));
-    list.style.setProperty("--row-height", height / rows + "px");
-  });
-  function render() {
-    if (!who.length && state === "saved") state = "";
-    renderList(true);
-    renderPeople();
-    renderTarget();
-    renderTotals();
-  }
-  function renderTarget() {
-    const selected = who.length;
-    const names = (selected ? who : people.slice(0, 2).map((_, j) => j))
-      .slice(0, 2).map((j) => esc(people[j][0].split(" ")[0])).join(", ");
-    const title = selected === 1 ? esc(people[who[0]][0]) : selected ? selected + " fichas selecionadas" : "Pessoas e Empresas";
-    $("target").innerHTML =
-      btn(
-        "people",
-        (selected === 1 ? ava(who[0]) : sign("users")) +
-          '<span class="grow"><b>' + title + '</b><small>' +
-          (selected === 1 ? esc(people[who[0]][1]) : names || "Buscar por nome, CPF ou CNPJ") +
-          '</small></span><span class="openList">' + (selected ? "Editar" : "Ver lista") + I("right") + "</span>",
-        "mobile target",
-        'aria-haspopup="dialog"',
-      ) + (selected === 1 ? hint(who[0], "p") : "");
+    lista.render();
   }
 
   // Marcar uma fonte não altera a lista filtrada. Preserve foco, rolagem e imagens.
@@ -689,7 +509,7 @@ window.estudioCatalogo = function ({
   function renderTotals() {
     const { rows, skip, cost, unidades } = calc(),
       text = sel.length ? sel.length + (sel.length === 1 ? " serviço" : " serviços") : "Escolha uma consulta",
-      selected = who.length,
+      selected = lista.who.length,
       ready = sel.length && selected && rows.length,
       step = !sel.length ? "catalog" : !selected ? "people" : !rows.length ? "people" : "review",
       label = !sel.length
@@ -749,7 +569,6 @@ window.estudioCatalogo = function ({
         ? btn("people", (selected ? "Editar Fichas" : "Escolher Ficha") + I("users"), "odBotao principal")
         : btn(step, label + I("next"), "odBotao principal"));
   }
-  const sign = (k) => '<span class="sign">' + I(k) + "</span>";
   const situacoesHistorico = [["tudo", "Tudo"], ["andamento", "Em Andamento"], ["prontas", "Prontas"], ["sem_resposta", "Sem Resposta"]];
   // A primeira pintura usa os controles reais, antes de ligar os eventos
   // e a gaveta. Os dois painéis recebem as leituras em paralelo.
@@ -761,8 +580,8 @@ window.estudioCatalogo = function ({
     }
     atalhos();
     inlineFilters(true, false);
-    renderTarget();
-    renderPeople();
+    lista.renderTarget();
+    lista.renderPeople();
     renderTotals();
     $("list").replaceChildren();
     $("people").replaceChildren();
@@ -771,7 +590,7 @@ window.estudioCatalogo = function ({
     for (const el of shadow.querySelectorAll("button, select, input")) el.inert = true;
     return () => {
       total.innerHTML = barra(24);
-      $("people").innerHTML = fichasPendentes();
+      $("people").innerHTML = lista.esperando();
       return repetir(7, i => {
         const dica = agencies[i] ? agencies[i] + ", " + hints[i] : "";
         const titulo = barra([185, 164, 143, 94, 177, 146, 158][i], 13);
@@ -782,18 +601,10 @@ window.estudioCatalogo = function ({
     };
   }
   for (const el of shadow.querySelectorAll("[inert]")) el.inert = false;
-  peopleSize.observe($("people"));
+  const gaveta = lista.ligar();
   shadow.addEventListener("paginar", (event) => {
-    const target = event.target;
-    if (target.closest("#matches")) {
-      searchPeople($("look"), event.detail);
-    } else if (target.closest("#archiveEnd")) {
-      loadHistory(event.detail);
-    }
+    if (event.target.closest("#archiveEnd")) loadHistory(event.detail);
   });
-  const qty = (n, one, many) => n + " " + (n === 1 ? one : many);
-  const notice = (icon, t, c = "") =>
-    '<div class="note ' + c + '">' + I(icon) + "<span>" + t + "</span></div>";
   const fact = (k, t) => '<div class="fact"><span>' + k + "</span><b>" + t + "</b></div>";
   const personCard = (j) => '<div class="identity">' + identity(j) + "</div>";
   const backBtn = (a, t) => btn(a, I("back") + t, "backBtn");
@@ -855,27 +666,11 @@ window.estudioCatalogo = function ({
     "Busca direta": ["lens", "Consultas"],
     "Resultado de exemplo": ["done", "Pedido simulado"],
   };
-  let pickType = "",
-    restoreScroll = 0;
-  const gaveta = EstudioGaveta.criar(d);
-  function fragmento(html) {
-    const tpl = document.createElement("template");
-    tpl.innerHTML = html;
-    return tpl.content;
-  }
+  let restoreScroll = 0;
   function drawer(title, body, foot = "", options = {}) {
     const [defaultIcon, context] = panels[title] || ["file", "Consultas"];
-    const { symbol = defaultIcon, hint = context, back = "", key = "" } = options;
-    remember(key);
-    d.dataset.view = key;
-    gaveta.abrir({
-      titulo: tituloEstudio(fragmento(title).textContent),
-      apoio: hint === "Consultas" ? apoioFichas(who) : fragmento(hint).textContent,
-      selo: symbol.startsWith("<") ? fragmento(symbol) : symbol,
-      corpo: fragmento(back + body + '<div id="announce" class="sr" aria-live="polite"></div>'),
-      pe: typeof foot === "string" ? (foot ? fragmento(foot) : null) : foot,
-      voltar: trail.length ? goBack : null,
-    });
+    const { symbol = defaultIcon, hint = context } = options;
+    lista.drawer(title, body, foot, { ...options, symbol, hint: hint === "Consultas" ? esc(apoioFichas(lista.who)) : hint });
   }
   function recordPreview(j, action) {
     const r = relevantResult(j, sel);
@@ -886,96 +681,14 @@ window.estudioCatalogo = function ({
       "peek",
     );
   }
-  function pick(reset = true) {
-    if (reset) {
-      draft = [...who];
-      pickType = "";
-      aguardando = null;
-    }
-    const filters = [
-      ["", "Todas"],
-      ["PF", "Pessoas"],
-      ["PJ", "Empresas"],
-    ];
-    drawer(
-      "Pessoas e Empresas",
-      '<p id="pickNotice" hidden></p><div class="pickTools"><div class="field">' +
-        I("lens") +
-        '<input id="look" type="search" maxlength="120" placeholder="Nome, CPF ou CNPJ" aria-label="Pesquisar fichas"></div><div class="segment odPilulas">' +
-        filters
-          .map(([k, t]) => btn("pickType:" + k, t, "odPilula", 'aria-pressed="' + (pickType === k) + '"'))
-          .join("") +
-        '</div></div><div class="caption"><span id="count"></span>' +
-        btn("batch", I("clip") + "Colar Lista") +
-        '</div><div id="matches"></div>',
-      btn("apply", "Usar Seleção", "odBotao principal full", 'id="apply"'),
-      { hint: "Escolher Fichas", symbol: "users", key: "pick" },
-    );
-    $("look").value = $("q").value;
-    searchPeople($("look"));
-    $("look").oninput = (e) => {
-      searchInput(e.target);
-      d.querySelector(".dbody").scrollTop = 0;
-      drawMatches();
-    };
-    drawMatches();
-  }
-  function drawMatches() {
-    const rows = matches($("look").value).filter((j) => pagePeople.has(people[j][3]) && (!pickType || people[j][2] === pickType));
-    // Ao reabrir, as fichas já escolhidas vêm primeiro e não mudam de posição a cada toque.
-    rows.sort((a, b) => Number(who.includes(b)) - Number(who.includes(a)));
-    $("count").textContent = qty(rows.length, "ficha", "fichas");
-    $("matches").innerHTML =
-      rows.map((j) => person(j, draft, "draft")).join("") ||
-      vazioEstudio(($("look").value || pickType) ? {
-        icone: "busca", titulo: "Nenhuma Ficha Encontrada", frase: "Veja as fichas disponíveis.",
-        botao: btn("resetPeople", "Limpar Filtros", "odBotao"),
-      } : {
-        icone: "identidade", titulo: "Nenhuma Ficha Ainda", frase: "Use um CPF ou CNPJ para começar.",
-        botao: btn("adddoc", "Adicionar por Documento", "odBotao principal"),
-      });
-    $("matches").insertAdjacentHTML("beforeend", paginacaoEstudio(page, peoplePages));
-    $("apply").textContent = draft.length
-      ? "Usar " + qty(draft.length, "ficha", "fichas")
-      : who.length
-        ? "Limpar Seleção"
-        : "Selecione uma Ficha";
-    $("apply").disabled = !draft.length && !who.length;
-    $("announce").textContent = qty(draft.length, "ficha selecionada", "fichas selecionadas");
-  }
-  function batchPanel() {
-    const fromPick = !!$("look");
-    const value = ($("look") || $("q")).value;
-    if (!fromPick) {
-      draft = [...who];
-      pickType = "";
-      aguardando = null;
-    } else restoreQuery = value;
-    drawer(
-      "Colar documentos",
-      '<p>Use um CPF ou CNPJ por linha. Também aceitamos listas separadas por vírgula.</p><textarea rows="7" id="docs" aria-label="Documentos" placeholder="Cole os documentos aqui">' +
-        esc(value) +
-        '</textarea><div id="error" class="err" role="alert"></div>' +
-        notice("info", "Documentos repetidos entram uma vez. Até 50 documentos por pedido."),
-      btn("parse", "Conferir lista " + I("next"), "odBotao principal full"),
-      {
-        symbol: "clip",
-        hint: "Pessoas e Empresas",
-        back: fromPick ? backBtn("backPick", "Voltar às Fichas") : "",
-      },
-    );
-  }
   function openPast(j, origin, i) {
-    if (origin === "draft") restoreQuery = $("look").value;
     restoreScroll = d.open ? d.querySelector(".dbody").scrollTop : 0;
-    const persons = j < 0 ? who.filter((x) => saved(x, i).length) : [j],
+    const persons = j < 0 ? lista.who.filter((x) => saved(x, i).length) : [j],
       one = persons.length === 1 ? persons[0] : null;
     const back =
       origin === "review"
         ? backBtn("backReview", "Voltar à Seleção")
-        : origin === "draft"
-          ? backBtn("backPick", "Voltar às Fichas")
-          : "";
+        : "";
     const cards = persons
       .map(
         (x) =>
@@ -996,9 +709,9 @@ window.estudioCatalogo = function ({
       )
       .join("");
     let foot = btn("close", "Voltar ao Pedido", "odBotao full");
-    if (origin === "draft") foot = btn("backPick", "Voltar à Seleção", "odBotao principal full");
+    if (origin === "draft") foot = btn("back", "Voltar à Seleção", "odBotao principal full");
     if (origin === "review") foot = btn("backReview", "Voltar à Seleção", "odBotao principal full");
-    if (origin === "list" && who.length === 1 && db[i].s === "disponivel" && !spKeys.includes(db[i].k)) {
+    if (origin === "list" && lista.who.length === 1 && db[i].s === "disponivel" && !spKeys.includes(db[i].k)) {
       const manter = fragmento(btn("reuse:" + i,
         sel.includes(i) ? "Retirar Nova Consulta do Pedido" : "Manter Resultado Salvo", "")).firstElementChild;
       foot = rodapeFonte(i, "repeat:" + i,
@@ -1030,7 +743,7 @@ window.estudioCatalogo = function ({
       "Localize processos em que a pessoa ou empresa aparece no primeiro grau do e-SAJ de São Paulo.",
       "Emita a Certidão Negativa de Débitos Trabalhistas (CNDT) para um CPF ou CNPJ.",
     ];
-    const matchesPrevious = who.filter((j) => saved(j, i).length);
+    const matchesPrevious = lista.who.filter((j) => saved(j, i).length);
     let body =
       '<div class="serviceIntro"><div class="caption"><b>O que você recebe</b>' +
       source +
@@ -1117,7 +830,7 @@ window.estudioCatalogo = function ({
   // A rota de cotacao_token é exclusiva dos atalhos de uma fonte específica.
   async function escolherPedido() {
     const { rows, skip } = calc();
-    const fichas = [...who], fontes = [...sel];
+    const fichas = [...lista.who], fontes = [...sel];
     if (skip.length || !rows.length || fichas.length > 50 ||
       fontes.some(i => db[i].k === "busca_processual_nacional")) return requisitos();
     const botoes = [...shadow.querySelectorAll('[data-a="review"]')];
@@ -1137,7 +850,7 @@ window.estudioCatalogo = function ({
         }
       }
       const docs = fichas.map(j => people[j][3]);
-      const previa = await resolve(docs);
+      const previa = await lista.resolver(docs);
       if (!vigente()) return;
       const alvos = [...previa.encontrados, ...previa.nao_encontrados];
       const encontrados = fichas.map(j => ({
@@ -1183,7 +896,7 @@ window.estudioCatalogo = function ({
     const { rows, skip, lines, unidades, porEixo } = selecao;
     let body =
       '<div class="summaryLine"><b>' +
-      qty(who.length, "ficha", "fichas") +
+      qty(lista.who.length, "ficha", "fichas") +
       "</b>" +
       btn("close", I("edit") + "Editar Pedido") +
       "</div>";
@@ -1206,7 +919,7 @@ window.estudioCatalogo = function ({
 
     if (unidades) body += notice("info", "Uso estimado do plano, " +
       Object.entries(porEixo).map(([eixo, n]) => window.unidadesCotaTexto(eixo, n)).join(", "));
-    body += who
+    body += lista.who
       .map((j) => {
         const entries = rows.filter((a) => a[1] === j);
         if (!entries.length) return "";
@@ -1301,7 +1014,7 @@ window.estudioCatalogo = function ({
           ["", "Qualquer situação"],
           ["disponivel", "Disponíveis"],
           ["gratis", "Grátis"],
-          ...(who.length ? [["saved", "Já consultadas para a seleção"]] : []),
+          ...(lista.who.length ? [["saved", "Já consultadas para a seleção"]] : []),
           ["orcamento", "Sob orçamento"],
           ["manutencao", "Em manutenção"],
           ["indisponivel", "Indisponíveis"],
@@ -1357,60 +1070,6 @@ window.estudioCatalogo = function ({
               .join(""),
     );
   }
-  function resolve(docs) {
-    return resolverPessoas(docs.map(documento => ({
-      documento, id: people.find(p => p[3] === documento)?.[4],
-    })));
-  }
-  async function parse() {
-    const docs = [
-      ...new Set(
-        $("docs")
-          .value.split(/[,;|\s]+/)
-          .map((x) => x.replace(/[.\/-]/g, "").toUpperCase())
-          .filter(Boolean),
-      ),
-    ];
-    if (
-      !docs.length ||
-      docs.some((x) => !/^(\d{11}|[A-Z0-9]{12}\d{2})$/.test(x) || !FichaMascaras.documentoValido(x))
-    ) {
-      $("error").textContent = "Confira o formato e os dígitos de cada CPF ou CNPJ.";
-      return;
-    }
-    if (docs.length > 50) {
-      $("error").textContent = "Use até 50 documentos por pedido.";
-      return;
-    }
-    const button = d.querySelector('[data-a="parse"]');
-    button.disabled = true;
-    try {
-      const r = await resolve(docs);
-      if (!button.isConnected || !d.open) return;
-      if (r.invalidos.length) throw Error("Confira os documentos informados.");
-      for (const doc of docs) {
-        const p = r.encontrados.find((x) => x.documento === doc);
-        let j = people.findIndex((x) => x[3] === doc);
-        if (j < 0)
-          j =
-            people.push([
-              nomeEstudio(p?.nome, doc) || "Novo Documento",
-              FichaMascaras.formatar("documento", doc),
-              doc.length === 11 ? "PF" : "PJ",
-              doc,
-              null,
-            ]) - 1;
-        if (!draft.includes(j)) draft.push(j);
-      }
-      $("q").value = "";
-      pickType = "";
-      pick(false);
-    } catch (e) {
-      if ($("error")) $("error").textContent = e.message;
-    } finally {
-      button.disabled = false;
-    }
-  }
   // O formulário completo resolve requisitos adicionais e cadastros ausentes.
   async function finish() {
     const button = d.querySelector('[data-a="confirm"]');
@@ -1419,7 +1078,7 @@ window.estudioCatalogo = function ({
     try {
       const docs = [...new Set(calc().rows.map(([, j]) => people[j][3]))];
       if (!docs.length || docs.length > 50) throw Error("Escolha de 1 a 50 fichas compatíveis.");
-      const r = await resolve(docs);
+      const r = await lista.resolver(docs);
       if (!button.isConnected || !d.open) return;
       const query = new URLSearchParams({ fonte: [...new Set(calc().rows.map(([i]) => db[i].k))].join(",") });
       if (r.encontrados.length === docs.length)
@@ -1482,9 +1141,9 @@ window.estudioCatalogo = function ({
     if (sel.length) {
       const selecao = calc();
       const { rows } = selecao;
-      const fontes = who.length ? rows.map(([i]) => db[i]) : sel.map(i => db[i]);
+      const fontes = lista.who.length ? rows.map(([i]) => db[i]) : sel.map(i => db[i]);
       const abrir = rows.length ? "reviewChosen" : "people";
-      const acao = !who.length ? "Escolher Ficha" : !rows.length ? "Trocar Pessoa" :
+      const acao = !lista.who.length ? "Escolher Ficha" : !rows.length ? "Trocar Pessoa" :
         rows.length > 1 ? "Revisar as " + rows.length : "Revisar Pedido";
       const voltar = fragmento(btn("close", "Voltar ao Catálogo", "")).firstElementChild;
       foot = rodapeCatalogo(abrir, acao, { ...selecao, fontes }, voltar);
@@ -1502,6 +1161,7 @@ window.estudioCatalogo = function ({
     );
   }
   function dispatch(a, origem) {
+    if (lista.agir(a, origem)) return;
     let [key, v] = a.split(":"),
       i = Number(v);
     switch (key) {
@@ -1534,11 +1194,6 @@ window.estudioCatalogo = function ({
         if (!spKeys.includes(db[i].k)) d.close();
         dispatch("s:" + i);
         break;
-      case "ficha":
-        document.dispatchEvent(new CustomEvent("estudio:ver-ficha", {
-          detail: { id: people[i][4], nome: people[i][0], documento: people[i][3], origem },
-        }));
-        break;
       case "peek":
         openPast(i, a.split(":")[2]);
         break;
@@ -1554,16 +1209,6 @@ window.estudioCatalogo = function ({
           break;
         }
         requisitos();
-        d.querySelector(".dbody").scrollTop = restoreScroll;
-        break;
-      case "backPick":
-        if (trail.length) {
-          goBack();
-          break;
-        }
-        pick(false);
-        $("look").value = restoreQuery;
-        drawMatches();
         d.querySelector(".dbody").scrollTop = restoreScroll;
         break;
       case "reuse":
@@ -1584,8 +1229,8 @@ window.estudioCatalogo = function ({
       case "s":
         if (!sel.includes(i) && intercept(i)) break;
         // Não marca o que nenhuma ficha escolhida aceita: sobraria marcada ao retirar a outra.
-        if (!sel.includes(i) && who.length && !who.some((j) => fits(i, j))) {
-          pick();
+        if (!sel.includes(i) && lista.who.length && !lista.who.some((j) => fits(i, j))) {
+          lista.pick();
           aguardando = i;
           $("pickNotice").hidden = false;
           $("pickNotice").innerHTML =
@@ -1598,34 +1243,10 @@ window.estudioCatalogo = function ({
         }
         setSelection(flip(sel, i));
         break;
-      case "p":
-        who = flip(who, i);
-        if ($("q").value) showSelectedPeople();
-        render();
-        $("people").querySelector(`[data-a="p:${i}"]`)?.focus({ preventScroll: true });
-        break;
       case "catalog":
         clearFilter();
         renderList();
         window.scrollTo(0, 0);
-        break;
-      case "people":
-        pick();
-        break;
-      case "draft":
-        $("look").blur();
-        draft = flip(draft, i);
-        drawMatches();
-        d.querySelector('[data-a="draft:' + i + '"]')?.focus({ preventScroll: true });
-        break;
-      case "pickType":
-        pickType = v;
-        searchPeople($("look"));
-        d.querySelector(".dbody").scrollTop = 0;
-        d.querySelectorAll(".segment button").forEach((b) =>
-          b.setAttribute("aria-pressed", b.dataset.a === a),
-        );
-        drawMatches();
         break;
       case "docType":
         $("kind").value = v;
@@ -1633,24 +1254,6 @@ window.estudioCatalogo = function ({
           b.setAttribute("aria-pressed", b.dataset.a === a),
         );
         $("kind").onchange();
-        break;
-      case "apply":
-        who = [...draft];
-        if (aguardando !== null && !sel.includes(aguardando) && who.some((j) => fits(aguardando, j)))
-          sel = [...sel, aguardando];
-        aguardando = null;
-        showSelectedPeople();
-        render();
-        gaveta.fechar();
-        break;
-      case "batch":
-      case "adddoc":
-        restoreScroll = d.open ? d.querySelector(".dbody").scrollTop : 0;
-        batchPanel();
-        break;
-      case "parse":
-        pickType = "";
-        parse();
         break;
       case "chosen":
         chosen();
@@ -1661,9 +1264,6 @@ window.estudioCatalogo = function ({
         break;
       case "clear":
         setSelection([]);
-        gaveta.fechar();
-        break;
-      case "close":
         gaveta.fechar();
         break;
       case "reviewChosen":
@@ -1689,20 +1289,6 @@ window.estudioCatalogo = function ({
       case "home":
         location.hash = "consultas";
         break;
-      case "resetPeople":
-        if ($("look")) {
-          $("look").value = "";
-          d.querySelector('[data-a="pickType:"]').click();
-          $("look").focus();
-        } else {
-          showSelectedPeople();
-          renderPeople();
-          $("q").focus();
-        }
-        break;
-      case "retryPeople":
-        recentPeople();
-        break;
       case "older":
         loadHistory(failedPage);
         break;
@@ -1725,56 +1311,15 @@ window.estudioCatalogo = function ({
         state = state === "gratis" ? "" : "gratis";
         renderList();
         break;
-      case "back":
-        goBack();
-        break;
     }
   }
-  $("q").onkeydown = (e) => {
-    if (e.key === "Enter") {
-      let a = matches($("q").value);
-      if (a.length === 1) dispatch("p:" + a[0]);
-      else dispatch(a.length ? "people" : "adddoc");
-    }
-  };
   shadow.addEventListener("click", (e) => {
     let b = e.target.closest("[data-a]");
     if (b) {
       dispatch(b.dataset.a, b);
-      if (/^(s|draft|p):/.test(b.dataset.a)) pulse(b.dataset.a);
+      if (/^(s|draft|p):/.test(b.dataset.a)) lista.pulse(b.dataset.a);
     }
   });
-  const trail = [];
-  function remember(key) {
-    if (!d.open) {
-      trail.length = 0;
-      return;
-    }
-    if (d.dataset.view === "chosen" && key === "chosen") {
-      trail.length = 0;
-      return;
-    }
-    trail.push({
-      nodes: [...d.childNodes],
-      view: d.dataset.view,
-      y: d.querySelector(".dbody").scrollTop,
-      focus: shadow.activeElement,
-    });
-  }
-  function goBack() {
-    const old = trail.pop();
-    if (!old) {
-      gaveta.fechar();
-      return;
-    }
-    d.replaceChildren(...old.nodes);
-    animarVolta();
-    d.dataset.view = old.view;
-    d.querySelector(".dbody").scrollTop = old.y;
-    (old.focus?.closest("button,input,select") || $("drawerTitle")).focus({ preventScroll: true });
-  }
-
-  d.addEventListener("gaveta:fechada", () => { trail.length = 0; });
   const kitDefs = [
     ["Localizar uma Pessoa", "user", [0, 2]],
     ["Buscar patrimônio", "home", [1, 2]],
@@ -1795,7 +1340,7 @@ window.estudioCatalogo = function ({
     if (exemplo.dados) {
       // A primeira ficha escolhida que a fonte aceita; sem nenhuma, o primeiro tipo da fonte.
       const aceitos = x.t.length ? x.t : ["PF"];
-      const tipo = who.map((j) => people[j][2]).find((t) => aceitos.includes(t)) || aceitos[0];
+      const tipo = lista.who.map((j) => people[j][2]).find((t) => aceitos.includes(t)) || aceitos[0];
       const familia = familiaDoCatalogo(x.k, tipo);
       if (!familia || !window.EstudioTela) return null;
       const conteudo = tipo === "PJ" && exemplo.pj ? exemplo.pj : exemplo.dados;
@@ -2074,27 +1619,9 @@ window.estudioCatalogo = function ({
       renderList();
     };
   }
-  function animarVolta() {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    d.querySelector(".dbody").animate(
-      [
-        { opacity: 0.35, transform: "translateX(-20px)" },
-        { opacity: 1, transform: "none" },
-      ],
-      { duration: 215, easing: "cubic-bezier(.2,.75,.25,1)" },
-    );
-  }
-  function bounce(b) {
-    if (b && !matchMedia("(prefers-reduced-motion: reduce)").matches)
-      b.animate([{ transform: "scale(.85)" }, { transform: "scale(1.1)" }, { transform: "none" }], 230);
-  }
-  function pulse(a) {
-    bounce(shadow.querySelector('[data-a="' + a + '"] .add,[data-a="' + a + '"] .check'));
-  }
-
   if (!initial) {
     setup();
-    if (firstPage) recentPeople(firstPage);
+    if (firstPage) lista.carregar(firstPage);
   }
   shadow.addEventListener("click", e => {
     const botao = e.target.closest(".historyCredito .odCatAbre");

@@ -14,6 +14,7 @@ use App\Support\NomeFonte;
 use App\Support\PdfReport;
 use App\Support\Reports\AnexosPdf;
 use App\Support\Reports\ParecerPdf;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -90,12 +91,27 @@ class MontarRelatorio
         ];
     }
 
-    /** O Conhecer leva até uma hora e ninguém espera na tela. O e-mail que falhar não desfaz o relatório. */
-    private function avisarQuemPediu(RelatorioPedido $pedido): void
+    /**
+     * O Conhecer leva até uma hora e ninguém espera na tela. O e-mail que falhar não desfaz o relatório. Quem pediu
+     * para várias fichas recebe um só, quando a última termina.
+     */
+    public function avisarQuemPediu(RelatorioPedido $pedido): void
     {
-        if ($pedido->conhecer() && $pedido->filaParceiro() === null) {
-            rescue(fn () => User::find($pedido->ator_user_id ?? $pedido->user_id)?->notify(new RelatorioProntoNotification($pedido)));
+        if (! $pedido->conhecer() || $pedido->filaParceiro() !== null) {
+            return;
         }
+        rescue(function () use ($pedido) {
+            $prontos = $falhas = 0;
+            if (($grupo = $pedido->composicao['grupo'] ?? null) !== null) {
+                $status = RelatorioPedido::where('user_id', $pedido->user_id)->where('composicao->grupo', $grupo)->pluck('status');
+                if ($status->intersect(RelatorioPedido::ABERTOS)->isNotEmpty() || ! Cache::add('relatorios:grupo_avisado:'.$grupo, true, now()->addDays(30))) {
+                    return;
+                }
+                $falhas = $status->filter(fn ($s) => $s === RelatorioPedido::STATUS_FALHOU)->count();
+                $prontos = $status->count() - $falhas;
+            }
+            User::find($pedido->ator_user_id ?? $pedido->user_id)?->notify(new RelatorioProntoNotification($pedido, $prontos, $falhas));
+        });
     }
 
     /**

@@ -2724,3 +2724,20 @@ od-paginacao { --blue: var(--link, var(--accent)); --edge: var(--pauta, var(--bo
 }
 #archive .odPilulas { margin-bottom: 14px; }
 #archive .odItens { margin-bottom: 14px; }
+
+/* Só a lista de fichas, dentro de outra página (Relatórios): quem dá a altura é a página. */
+.surface.soFichas { min-height: 0; height: 100%; padding: 0; background: none; }
+.soFichas .order { height: 100%; }
+/* Toda linha tem a altura de um nome em duas linhas. */
+.soFichas #people { --row-min: 98px; }
+.soFichas #people .record { align-self: stretch; display: grid; }
+.soFichas #people .person { padding-block: 8px 30px; line-height: 1.25; }
+.soFichas #people .person b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.faltaRelatorio { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; color: var(--warm); font-weight: 600; }
+.faltaRelatorio button { min-height: 44px; }
+@media (max-width: 960px) {
+  .soFichas #target { position: static; padding: 0; background: none; }
+  .soFichas .order { height: auto; }
+  .soFichas #falta:empty { display: none; }
+  .soFichas .faltaRelatorio { width: 100%; }
+}
