@@ -134,16 +134,6 @@ try {
                 const gap = botao.x - caso.x - caso.width;
                 assert.ok(gap >= 0 && gap <= 8, `Casos e ação devem ficar juntos em ${width}px`);
             }
-            const pasta = rodape(2).locator("summary svg");
-            const seletorPasta = '.pessoaCartao:has([data-row="2"]) summary svg';
-            assert.equal(await pasta.evaluate(el => getComputedStyle(el).transform), "none");
-            await pasta.click();
-            await page.waitForFunction(seletor => {
-                const matriz = new DOMMatrix(getComputedStyle(document.querySelector(seletor)).transform);
-                return Math.abs(matriz.a) < 0.01 && Math.abs(matriz.b - 1) < 0.01;
-            }, seletorPasta);
-            await page.keyboard.press("Escape");
-            await page.waitForFunction(seletor => getComputedStyle(document.querySelector(seletor)).transform === "none", seletorPasta);
             async function temas(tela) {
                 assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
                 assert.ok(await page.evaluate(() => [...document.querySelectorAll("dialog[open] .corpo,.pfProcedencia")]
@@ -158,6 +148,19 @@ try {
                     await page.evaluate(() => document.querySelector("#theme").click());
                 }
             }
+            const casosAbertos = rodape(2).locator(".pessoaCasos[open]");
+            const pasta = rodape(2).locator("summary svg");
+            assert.equal(await pasta.evaluate(el => getComputedStyle(el).transform), "none");
+            await pasta.click();
+            await casosAbertos.waitFor();
+            assert.equal(await pasta.evaluate(async el => {
+                await Promise.all(el.getAnimations().map(animacao => animacao.finished));
+                return getComputedStyle(el).transform;
+            }), "none");
+            await temas("pasta-aberta");
+            await rodape(2).locator("summary").press("Escape");
+            await casosAbertos.waitFor({ state: "detached" });
+            assert.equal(await pasta.evaluate(el => getComputedStyle(el).transform), "none");
             await temas("pessoas");
             await page.fill("#search", "Silva");
             await page.getByRole("button", { name: "Todas", exact: true }).waitFor();
