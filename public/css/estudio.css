@@ -898,34 +898,6 @@
     letter-spacing: -0.02em;
     margin-bottom: 10px;
 }
-.pfPlaces {
-    list-style: none;
-    padding: 0 0 0 6px;
-}
-.pfPlaces li {
-    position: relative;
-    font-size: 16px;
-    padding: 0 0 16px 18px;
-    border-left: 1px dashed var(--line);
-}
-.pfPlaces li:last-child {
-    padding-bottom: 0;
-    border-color: transparent;
-}
-.pfPlaces li:before {
-    content: "";
-    position: absolute;
-    top: 6px;
-    left: -6px;
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: var(--blue);
-    box-shadow: 0 0 0 4px var(--pale);
-}
-.pfPlaces li:first-child:before {
-    background: #20a485;
-}
 .pfOrigin {
     padding: 9px 0;
     font-size: 16px;
@@ -1053,7 +1025,6 @@
     font-size: 14px;
     font-weight: 400;
 }
-.pfPlaces .seenDate,
 #sheet .seenDate {
     margin-top: 6px;
 }
