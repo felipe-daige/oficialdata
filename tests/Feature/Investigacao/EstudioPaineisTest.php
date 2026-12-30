@@ -204,18 +204,38 @@ it('mantém a navegação e as ações de conta nos painéis do Estúdio', funct
     }
     expect(substr_count($pagina->getContent(), '<h1>'))->toBe(1);
 })->with([
-    ['/app/planos', 'Planos e Preços', 'app.planos'],
     ['/app/perfil/equipe', 'Equipe', 'Convidar Pessoa'],
     ['/app/tarefas', 'Tarefas', 'Nova Tarefa'],
     // Acompanhar abre a gaveta na página: o botão não leva mais à contratação antiga.
     ['/app/monitoramento', 'Monitoramento', 'Acompanhar Pessoa ou Empresa'],
 ]);
 
-it('escreve os planos do Estúdio em maiúsculas de título e sem ponto no meio dos benefícios', function () {
-    $pagina = $this->get('/app/planos?estudio=1')->assertOk()->assertSee('Gerenciar Plano')->assertSee('Ver Condições')
-        ->assertDontSee('Gerenciar plano')->assertDontSee('Ver condições')->getContent();
-    preg_match_all('/<li>(.*?)<\/li>/s', \Illuminate\Support\Str::after($pagina, 'class="studioPlans"'), $beneficios);
-    expect($beneficios[1])->not->toBeEmpty()->and(implode("\n", $beneficios[1]))->not->toContain(' · ')->toContain(', 1 OAB');
+it('compara os planos pelas mesmas linhas e não manda à tela antiga', function () {
+    $pagina = $this->get('/app/planos?estudio=1')->assertOk()
+        ->assertSee('<h1>Planos e Preços</h1>', false)->assertSee('estudio-planos.js')
+        ->assertSee('data-assinar-plano="profissional"', false)->assertSee('aria-label="Assinar Profissional"', false)
+        ->assertDontSee('data-cancelar-plano', false)->assertDontSee('href="'.route('app.planos').'"', false)
+        ->assertDontSee('sem mensalidade')->getContent();
+    $trecho = fn (string $nome) => \Illuminate\Support\Str::before(\Illuminate\Support\Str::after($pagina, '<h3>'.$nome.'</h3>'), '</article>');
+    expect($trecho('Profissional'))->toContain('<dt>Consultas por Dia</dt><dd>25</dd>')->toContain('<dt>OABs</dt><dd>3</dd>')
+        ->and($trecho('Escritório'))->toContain('<dt>Cartório sem Taxa</dt><dd>3 por Dia</dd>')
+        ->and($trecho('Investigação 15'))->toContain('<dt>Localizações por Dia</dt><dd>15</dd>')->toContain('<dt>Consultas de Crédito por Mês</dt><dd>30</dd>');
+});
+
+it('mostra no topo o plano assinado, a próxima cobrança e o cancelamento', function () {
+    $assinatura = \App\Models\AccountSubscription::create([
+        'user_id' => $this->admin->id, 'subscription_plan_id' => \App\Models\SubscriptionPlan::where('codigo', 'profissional')->value('id'),
+        'status' => 'ativa', 'ciclo' => 'mensal', 'iniciada_em' => now(), 'renova_em' => $renova = now()->addDays(12), 'asaas_subscription_id' => 'sub_teste',
+    ]);
+    $this->get('/app/planos?estudio=1')->assertOk()
+        ->assertSeeInOrder(['Seu Plano<b>Profissional</b>', '0 de 25 Consultas', 'Próxima Cobrança<b>'.$renova->format('d/m/Y'), 'data-cancelar-plano', 'Escolha o Plano'], false)
+        ->assertSee('aria-label="Mudar para Escritório"', false)->assertDontSee('data-assinar-plano="profissional"', false);
+
+    $assinatura->update(['cancela_em' => $renova]);
+    $this->get('/app/planos?estudio=1')->assertOk()->assertSee('Vale Até<b>'.$renova->format('d/m/Y'), false)->assertDontSee('data-cancelar-plano', false);
+
+    $assinatura->update(['cancela_em' => null, 'status' => 'inadimplente']);
+    $this->get('/app/planos?estudio=1')->assertOk()->assertSee('Pagamento Pendente')->assertSee('data-cancelar-plano', false);
 });
 
 it('convida pela gaveta no Estúdio e mantém o formulário da tela antiga', function () {
