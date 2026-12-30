@@ -75,11 +75,9 @@ Log de 20/12/2026 — Regressão do Estúdio de Processos em seis tamanhos nos t
 
 A carteira envia apenas as marcas dos tribunais presentes, com o recorte de `LogoTribunal` e as imagens locais de `LogoMiniatura`. Uma marca ausente ou indisponível dá lugar ao ícone de tribunal. A [marca oficial da OAB](https://www.oab.org.br/institucionalinstituicao/marcaoficial) usa o [arquivo da OAB Nacional](https://s.oab.org.br/imagens/marcas-oab/oab/positiva/2x/oab-nc.png) salvo em `public/images/orgaos/oab-nacional.png`. Ela identifica a inscrição. O canal de publicação continua identificado como DJEN.
 
-O seletor de quadros reúne o cadastro vinculado e as partes dos polos ativo e passivo identificados por `PolosProcesso`. A apresentação usa `TextoOficial` para nomes em caixa alta, `PolosDoCabecalho` para separar o papel processual e `TextoProcessual` para encurtar a classe, o assunto e a unidade sem alterar o cadastro. Cada processo aparece uma vez por nome, mesmo se o nome se repetir no mesmo polo. Quando faltam cadastro e polos, o CNJ identifica o quadro individual. A classe ou o tribunal dão o título. A busca por parte, CNJ, tribunal, classe, assunto ou unidade abrange toda a carteira. Em Lista, ela fica restrita ao quadro aberto. Cada painel mostra até 30 itens por página. Detalhes exibe os nomes completos, o assunto e as origens disponíveis.
-
 Log 20/12/2026 — O seletor e a lista compartilham a prévia dos processos. Links diretos para `#quadro` e `#alertas` funcionam também ao mudar de endereço na mesma aba. O teste `tests/Browser/estudio-processos.mjs` cobre busca, painéis, abertura de trilha e acesso à OAB nos dois temas.
 
-A Visão geral mostra a agenda, a próxima providência e até cinco atos para ler. No computador, a altura disponível define quantos itens cabem na carteira e nas listas da agenda. O quadro agrupa nomes da carteira para investigação. A coincidência de nomes precisa de conferência. O painel lateral e o endereço `#trilha/{id}` usam a mesma trilha com abas de atos, documentos, anotações, prazos e dados.
+A Visão geral mostra a agenda, a próxima providência e até cinco atos para ler. No computador, a altura disponível define quantos itens cabem na carteira e nas listas da agenda. O painel lateral e o endereço `#trilha/{id}` usam a mesma trilha com abas de atos, documentos, anotações, prazos e dados.
 
 A carteira mantém os vínculos de `processo_pasta_itens`. Mover a partir de uma pasta solta só esse vínculo. Em Todos, quem está em uma pasta troca de pasta e quem já está em várias recebe mais uma. Avulsos remove os vínculos das pastas da conta. Excluir uma pasta preserva processos, prazos e monitoramentos. A ficha de origens distingue OAB, descoberta por vigilância, vigilância vinculada à parte no mesmo tribunal e grau, correspondência por nome e identificação por documento ou CNJ. As tabelas da descoberta são opcionais.
 
@@ -101,9 +99,9 @@ A entrada e as leituras a seguir exigem o titular administrador da conta com a p
 | `POST /carteira` | Processos e últimas movimentações da página, totais, pastas e tipos de origem. Para distinguir CPF de CNPJ no filtro de origem, basta o comprimento do documento. As páginas seguintes dispensam os totais globais e o seletor de processo dispensa os atos. |
 | `GET /filtros` e `GET /fontes` | Opções disponíveis na conta e acompanhamentos em páginas de 25, com contagens sobre todos os vínculos. O ID positivo identifica a OAB e o negativo identifica a vigilância. A vigilância exibe apenas o fim do documento. Cada página de OAB obtém os totais de vínculos visíveis em uma agregação. Cada página de partes reúne as descobertas com os vínculos por cadastro, tribunal e grau sem contar duas vezes o mesmo processo. |
 | `GET /atos` e `POST /atos` | Consulta de ato, caixa ou trilha. O contexto traz os vínculos dos atos exibidos. A deduplicação do DJEN e a trava comercial valem antes da busca e da paginação. |
-| `GET /{processo}/detalhes` | Anotações e compromissos em páginas independentes de 20. Com `ato`, a resposta contém o documento escolhido, o ato anterior visível e os vínculos daquela movimentação. |
+| `GET /{processo}/detalhes` | Anotações e compromissos em páginas independentes de 20 e quantidade de cálculos vinculados. Com `ato`, a resposta contém o documento escolhido, o ato anterior visível e os vínculos daquela movimentação. |
 | `GET /agenda` e `GET /{processo}/compromissos/{id}` | Resumo, calendário, semana de até 70 itens por página e lista do mês. A observação é lida na abertura do compromisso. Datas do tribunal conservam os identificadores da agenda. |
-| `POST /quadro` | Seis processos por página do quadro. Os grupos e a lista de processos paginam separadamente. Abrir uma seleção pelo ID localiza a página mesmo quando o cartão ainda não chegou ao navegador. |
+| `GET /calculos`, `GET /calculos/novo` e `GET /calculos/{id}` | Lista paginada, abertura do assistente e leitura de cálculos salvos. |
 
 O navegador identifica processos pelo ID persistido, inclusive na seleção entre páginas e ao voltar de um link direto. A referência de uma movimentação inclui o processo. Cada leitura pode ser reutilizada em até 20 segundos, com limite de 12 respostas. Alterações invalidam essas páginas. Ao trocar de seção, a resposta antiga perde o direito de substituir o conteúdo. A falha de uma leitura oferece uma nova tentativa na seção afetada.
 
@@ -2198,6 +2196,8 @@ Teste da conta u583 (19/10): 11 de 24 processos terminaram em "o tribunal não r
 - [x] TJMT 17039 (`1009473-81.2023.8.11.0041`): DV válido, `nao_encontrado` na consulta pública do TJMT e ausente do DataJud (processo de 2023) — não é falha nossa; passa a aparecer como "não localizado".
 
 ## Log de progresso
+
+- 2026-12-29. Cálculos substitui o Quadro no Estúdio de Processos. A lista filtra por CNJ e os detalhes informam a quantidade de cálculos vinculados. A frequência de verificação fica na aba Dados.
 
 - 28/12/2026 | Esqueleto de Processos sem salto em 1440 e 390 px nos dois temas: carteira, pasta, agenda, movimentações, anotações e entrada pelo menu (`tests/Browser/estudio-esqueleto.mjs`, áreas `carteira,agenda,atos,entrada`).
 - 24/12/2026 | Carteira, quadro, pastas e mudanças leem a pessoa (`pessoa_id`): documento e PF/PJ vêm da ficha (participante antes do cliente). O nome segue o cadastro e, sem ele, a ficha. Processo sem cadastro entra na pessoa pelo cadastro da ficha (ficha sem cadastro segue em Sem Pessoa).

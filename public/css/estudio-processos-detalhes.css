@@ -218,7 +218,6 @@
 .documentLink small {
     margin-top: 4px;
 }
-.boardMeta span,
 .caseOrigins > span {
     display: inline-flex;
     align-items: center;
@@ -226,7 +225,6 @@
     min-width: 0;
     overflow-wrap: anywhere;
 }
-.boardMeta svg,
 .caseOrigins svg {
     width: 15px;
     height: 15px;

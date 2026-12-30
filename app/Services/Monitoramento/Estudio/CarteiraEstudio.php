@@ -173,7 +173,7 @@ class CarteiraEstudio
         return $fonte;
     }
 
-    public function logos(Collection $tribunais): array
+    private function logos(Collection $tribunais): array
     {
         $logos = LogoTribunal::mapaDe($tribunais->uniqueStrict());
         foreach ($logos as $sigla => $marca) {
@@ -203,7 +203,6 @@ class CarteiraEstudio
             ->selectRaw("extras->>'correspondencia' as correspondencia");
     }
 
-    /** Rótulos comuns à busca do quadro e aos cartões completos. */
     public function identificar(Processo $p): array
     {
         $polos = $this->nomesDosPolos($p);

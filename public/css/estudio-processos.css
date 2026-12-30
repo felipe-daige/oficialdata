@@ -423,7 +423,6 @@ button.smallBtn {
 .institution > span + svg {
     display: none;
 }
-.painelQuadro .courtMark,
 .associated .courtMark {
     width: 40px;
     height: 40px;

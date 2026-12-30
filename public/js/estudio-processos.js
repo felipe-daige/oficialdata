@@ -192,7 +192,7 @@ function invalid(input, message) {
     input.reportValidity();
 }
 function showError(message) {
-    const corpo = painelProcessos.querySelector(".modoEstudio") || gavetaQuadro.el.querySelector("#sheet");
+    const corpo = painelProcessos.querySelector(".modoEstudio");
     if (corpo) {
         let error = corpo.querySelector("[role=alert]");
         if (!error) {
@@ -349,7 +349,7 @@ function loadEvents(ci = null, page = 1) {
 }
 function detailPath(ci) {
     // A prévia lateral continua mostrando a primeira anotação e o próximo compromisso.
-    const tab = view.key === "board" ? view.drawerTab : view.tab;
+    const tab = view.tab;
     const notas = tab === "notes" ? view.pageNotes || 1 : 1;
     const tarefas = tab === "dates" ? view.pageTasks || 1 : 1;
     return "/" + ci + "/detalhes?" + new URLSearchParams({ notas, tarefas });
@@ -411,7 +411,6 @@ function loadSelection() {
 const main = $("#content");
 const gavetaProcessos = EstudioGaveta.criar();
 const painelProcessos = gavetaProcessos.el;
-const gavetaQuadro = EstudioGaveta.criar();
 const smallScreen = matchMedia("(max-width:820px)");
 const i = icon;
 const btn = (label, cmd, cls = "", ic = "") => {
@@ -516,7 +515,6 @@ function pop(title, html, cls = "", controls = "") {
     // Outra gaveta aberta no meio da espera vence a resposta que ainda vem.
     if (!abrindoPedida) gavetaPedida = null;
     hideToast();
-    if (gavetaQuadro.el.open) suspenderPainel();
     const corpo = corpoGaveta(controls + html);
     const { apoio, selo } = modoGaveta(cls);
     gavetaProcessos.abrir({
@@ -555,7 +553,6 @@ async function gavetaComDado(chave, { titulo, cls = "", nome = titulo, pedido, m
         if (!atual()) return;
         if (!respondeu) {
             hideToast();
-            if (gavetaQuadro.el.open) suspenderPainel();
             espera = gavetaProcessos.esperar({ ...modoGaveta(cls), titulo, nome, tamanho: "menor" });
         }
         const dado = await resposta;
@@ -591,12 +588,12 @@ const pages = {
     inbox: "Movimentações",
     portfolio: "Processos",
     schedule: "Prazos",
-    board: "Quadro",
+    calculos: "Cálculos",
     search: "Buscar Processos",
     sources: "OAB e Alertas",
     case: "Trilha do Processo",
 };
-const tabs = { home: "panelView", inbox: "inbox", portfolio: "timeline", schedule: "agenda", board: "map" };
+const tabs = { home: "panelView", inbox: "inbox", portfolio: "timeline", schedule: "agenda", calculos: "calc" };
 let view = { key: "home", id: 0 },
     historyId = 0;
 const breadcrumbs = new Map();
@@ -606,7 +603,8 @@ function savePosition() {
     view.splits = {};
     all("#content [data-scroll]").forEach((el) => (view.splits[el.dataset.scroll] = el.scrollTop));
 }
-function visit(key, id = 0, opts = {}) {
+async function visit(key, id = 0, opts = {}) {
+    if (typeof sairDeCalculos === "function" && !await sairDeCalculos()) return;
     savePosition();
     breadcrumbs.set(historyId, structuredClone(view));
     let prev = historyId;
@@ -623,7 +621,16 @@ function back() {
     }
     visit("home");
 }
-window.onpopstate = (e) => {
+window.onpopstate = async (e) => {
+    if (typeof sairDeCalculos === "function") {
+        navegandoCalculos = true;
+        const saiu = await sairDeCalculos();
+        navegandoCalculos = false;
+        if (!saiu) {
+            history.pushState({ num: historyId }, "", routeHash(view));
+            return;
+        }
+    }
     savePosition();
     breadcrumbs.set(historyId, structuredClone(view));
     // Um link direto para outro fragmento da página não traz posição no histórico do Estúdio.
@@ -647,14 +654,20 @@ function markOverflow() {
 sections.addEventListener("scroll", markOverflow);
 function updateBar() {
     const active = view.key === "case" ? "portfolio" : view.key;
+    const calculoAberto = view.key === "calculos" && (view.id || view.fluxo);
     const detail = view.key === "case" || view.key === "search";
     const previous = breadcrumbs.get(view.prev);
-    const title = { home: "Processos", portfolio: "Carteira", case: "Trilha" }[view.key] || pages[view.key];
+    const tituloCalculo = calculoAberto && main.querySelector(".calcEditor")
+        ? textoCalculo(sectionData.salvo?.titulo || nomesCalculo[sectionData.fluxo]) : "";
+    const title = tituloCalculo || { home: "Processos", portfolio: "Carteira", case: "Trilha" }[view.key] || pages[view.key];
     const parent = view.key === "home" ? null : { label: "Processos", run: () => visit("home") };
     setHeader(title, {
-        back: detail ? { label: previous && previous.key !== "home" ? viewLabel(previous) : "Processos", run: back } : parent,
+        back: calculoAberto ? { label: "Cálculos", run: () => visit("calculos") } : detail ? { label: previous && previous.key !== "home" ? viewLabel(previous) : "Processos", run: back } : parent,
         pageTitle: !main.querySelector("h1"),
-        actions: view.key === "search" ? "" :
+        actions: view.key === "calculos" ? (calculoAberto ? "" : btn("Novo Cálculo", "escolherCalculo()", "principal", "plus")) :
+            view.key === "case" && view.tab === "calculos" ? btn("Novo Cálculo", "escolherCalculo(view.id)", "principal", "plus") :
+            view.key === "case" && view.tab === "meta" ? `<a class="odBotao" href="${processUrl(view.id)}/relatorio.pdf">${i("download")}Gerar Relatório</a>` :
+            view.key === "search" ? "" :
             `<button type="button" class="odBotao principal" aria-label="Buscar Processos" title="Buscar Processos" onclick="openSearch()">${i("busca")}<span class="studioSearchLabel">Buscar<span class="studioWide"> Processos</span></span></button>`,
     });
     sections.innerHTML = Object.entries(tabs).map(([chave, icone]) => `<button type="button" class="odAba"
@@ -667,19 +680,20 @@ function updateBar() {
     if (selected) {
         sections.scrollLeft = selected.offsetLeft - sections.offsetLeft - (sections.clientWidth - selected.clientWidth) / 2;
     }
+    sections.parentElement.classList.toggle("emCalculo", !!calculoAberto);
     markOverflow();
     document.title = viewLabel(view) + ", OficialData";
 }
 // Arquivos clássicos conservam os comandos dos botões e são avaliados uma única vez.
 const resources = new Map();
 const sectionsByFile = {
-    detalhes: ["case", "board", "inbox", "portfolio"],
+    detalhes: ["case", "inbox", "portfolio"],
     carteira: ["portfolio", "search", "sources", "inbox"],
     caixa: ["inbox"],
     agenda: ["schedule"],
     fontes: ["sources", "search"],
     busca: ["search"],
-    quadro: ["board"],
+    calculos: ["calculos", "case"],
 };
 function loadResources(screen) {
     const template = $("#recursos-processos").content;
@@ -724,6 +738,13 @@ function agendaPath(mode) {
 const cleanFilters = (fields) => Object.fromEntries(
     Object.entries(fields).filter(([, v]) => v !== null && v !== undefined && v !== ""),
 );
+const calcListar = (pagina = 1, q = "", situacao = "todos", processo = null) =>
+    "/calculos?" + new URLSearchParams(cleanFilters({ pagina, q, situacao, processo }));
+function caminhoCalculos(r) {
+    if (r.id) return "/calculos/" + r.id;
+    if (r.fluxo) return "/calculos/novo?" + new URLSearchParams(cleanFilters({ fluxo: r.fluxo, processo: r.processo }));
+    return calcListar(r.pageCalculos, r.q, r.situacao);
+}
 function requestSection() {
     switch (view.key) {
         case "home": {
@@ -759,10 +780,8 @@ function requestSection() {
         }
         case "case":
             return readContext(view.id);
-        case "board":
-            return read("/quadro", cleanFilters({
-                centro: view.hub, processo: view.anchor, pagina: view.graphPage || 1,
-            }));
+        case "calculos":
+            return send(caminhoCalculos(view), null, "GET");
     }
 }
 function adjustPage(slot, last) {
@@ -775,7 +794,7 @@ async function readContext(ci) {
     const [detail, events] = await Promise.all([
         read(detailPath(ci)), read("/atos", eventParams(ci, view.pageEvents || 1)),
     ]);
-    if (turn === generation && (view.key === "case" || view.picked === ci) &&
+    if (turn === generation && view.key === "case" &&
         (adjustPage("pageNotes", detail.notePages) || adjustPage("pageTasks", detail.taskPages) ||
             adjustPage("pageEvents", events.pages))) return readContext(ci);
     return { detail, events };
@@ -807,13 +826,6 @@ function acceptSection(data) {
         case "schedule":
             currentAgenda = data;
             accept(data);
-            break;
-        case "board":
-            accept(data);
-            view.hub = data.hub;
-            view.graphPage = data.page;
-            if (view.pickFirst) view.picked = data.cases[0]?.key;
-            view.pickFirst = false;
             break;
         default:
             accept(data);
@@ -850,7 +862,6 @@ async function paint() {
     clearTimeout(searchDelay);
     const turn = ++generation, version = revision;
     if (!manterGaveta) closePop();
-    if (gavetaQuadro.el.open) recolherPainel();
     railOpen(false);
     const status = $("#sectionState");
     status.hidden = true;
@@ -887,6 +898,7 @@ async function paint() {
                     else if (view.key === "inbox" && $("#messageList")) $("#messageList").innerHTML = atosPendentes();
                     else if (view.key === "home" && $(".dailyList")) $(".dailyList").innerHTML = compromissosPendentes(Math.min(overview.dayTasks.length, capacities.pageHome), formaInicio.compromissos);
                     else if (view.key === "case" && $(".eventTrail")) $(".eventTrail").innerHTML = detalhesPendentes(view.id, "trail");
+                    else if (view.key === "calculos" && !view.id && !view.fluxo && $("[data-calc-lista]")) $("[data-calc-lista]").innerHTML = esqueletoCalculos();
                     else if (view.key !== "home") prepararSecao();
                 },
                 pronto: ([, result]) => result,
@@ -895,7 +907,7 @@ async function paint() {
             if (version !== revision) return paint();
             acceptSection(data);
             if (view.key === "schedule" && view.layout === "week" && adjustPage("pageWeek", data.weekPages)) return paint();
-            const slot = { portfolio: "pageCases", search: "pageSearch", sources: "pageSources", inbox: "pageEvents" }[view.key];
+            const slot = { portfolio: "pageCases", search: "pageSearch", sources: "pageSources", inbox: "pageEvents", calculos: "pageCalculos" }[view.key];
             const zero = slot === "pageCases";
             if (slot && data.pages && (view[slot] || 0) + Number(zero) > data.pages) {
                 view[slot] = data.pages - Number(zero);
@@ -932,12 +944,12 @@ function conteudoSecao(espera) {
         inbox: () => inboxView(espera),
         portfolio: () => portfolioView(espera),
         schedule: () => calendarView(espera),
-        board: () => boardView(espera),
+        calculos: () => telaCalculos(espera),
         search: () => searchView(espera),
         sources: () => sourcesView(espera),
         case: () => detailView(espera),
     }[view.key]();
-    return view.key === "board" || view.key === "inbox" ? html : `<div class="workspaceContent">${html}</div>`;
+    return view.key === "inbox" ? html : `<div class="workspaceContent">${html}</div>`;
 }
 function prepararSecao() {
     const html = conteudoSecao(true);
@@ -959,8 +971,8 @@ function renderSection() {
     trocaDeGrupo = false;
     updateBar();
     fitWorkspace();
-    if (view.key === "board") setupBoard();
     if (view.key === "inbox") setupInbox();
+    if (view.key === "calculos" || view.key === "case") montarCalculosDaTela();
     loadSelection();
     if (view.key === "case" && view.event != null && !view.scroll)
         requestAnimationFrame(() => {
@@ -988,9 +1000,6 @@ function quickFind(key, placeholder, text, cmd) {
 }
 function showCase(ci, tab = "trail", event = null) {
     visit("case", ci, { tab, event });
-}
-function showBoard(ci) {
-    visit("board", ci, { anchor: ci, picked: ci, hub: cases[ci]?.hub, drawerTab: "trail" });
 }
 function openInbox(id = null, by = "all", filter = {}) {
     visit("inbox", id, { reading: id != null, by, filter });
@@ -1492,10 +1501,6 @@ main.addEventListener("paginar", (event) => {
     } else if (event.target.closest("[data-events]")) {
         const ci = event.target.parentElement.dataset.events;
         loadEvents(ci === "" ? null : Number(ci), event.detail);
-    } else if (event.target.closest("#graphPager")) {
-        Object.assign(view, { graphPage: event.detail, anchor: null, pickFirst: true, picked: null,
-            pageEvents: 1, pageTasks: 1, pageNotes: 1, drawerTab: "trail" });
-        refresh();
     }
 });
 function fitWorkspace() {
@@ -1659,20 +1664,30 @@ const sectionPaths = {
     case: "trilha",
     inbox: "movimentacoes",
     schedule: "prazos",
-    board: "quadro",
+    calculos: "calculos",
     sources: "alertas",
     search: "buscar",
 };
 function routeHash(r) {
-    const detail = r.key === "case" || (r.key === "board" && r.picked != null);
-    return "#" + sectionPaths[r.key] + (detail ? "/" + (r.key === "case" ? r.id : r.picked) : "");
+    const base = "#" + sectionPaths[r.key];
+    if (r.key === "case") return base + "/" + r.id;
+    if (r.key !== "calculos") return base;
+    const caminho = r.id ? "/" + r.id : r.fluxo ? "/novo/" + r.fluxo : "";
+    const params = new URLSearchParams(cleanFilters({ processo: r.processo, etapa: r.etapa, chave: r.chave }));
+    return base + caminho + (params.size ? "?" + params : "");
 }
 function initialSection() {
-    const [section, value] = location.hash.slice(1).split("/");
+    const [hash, query] = location.hash.slice(1).split("?");
+    const [section, value, fluxo] = hash.split("/");
     const key = Object.keys(sectionPaths).find((k) => sectionPaths[k] === section) || "home";
     const id = /^[1-9]\d*$/.test(value) && Number.isSafeInteger(+value) ? +value : null;
+    if (section === "quadro") return id ? { key: "case", id } : { key: "portfolio" };
     if (key === "case" && id == null) return { key: "portfolio" };
-    if (key === "board" && id != null) return { key, id, picked: id, anchor: id };
+    if (key === "calculos") {
+        const params = new URLSearchParams(query);
+        return { key, id, fluxo: value === "novo" && ["sentenca", "atualizacao"].includes(fluxo) ? fluxo : null,
+            processo: Number(params.get("processo")) || null, etapa: params.get("etapa"), chave: params.get("chave") };
+    }
     if (key === "search") return { key, type: "Parte", q: "" };
     return { key, id: id ?? (key === "inbox" ? null : 0) };
 }
@@ -1686,8 +1701,6 @@ portfolioLink.onclick = (e) => {
 };
 
 window.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && gavetaQuadro.el.open && !document.querySelector("dialog:modal"))
-        gavetaQuadro.fechar();
     if (
         painelProcessos.open ||
         document.querySelector("dialog[open]") ||
@@ -1729,7 +1742,6 @@ function resizeWorkspace() {
         markOverflow();
         fitWorkspace();
         if (main.dataset.screen !== view.key) return;
-        if (view.key === "board" && $("#viewport")) arrange();
         if (view.key === "inbox" && !smallScreen.matches) revealMessage();
     }, 120);
 }

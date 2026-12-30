@@ -413,6 +413,8 @@ O banco isolado `oficialdata_test_calculos` recebeu as colunas de autosave e a t
 
 ## Log de progresso
 
+- 2026-12-29. O Estúdio de Processos oferece Cumprimento de Sentença, Atualizar um Valor e leitura de memórias antigas, com totais calculados pelo motor PHP. Dentro do processo, o mesmo preenchimento abre na gaveta e continua em tela cheia na mesma etapa. A busca alcança título, número e partes.
+
 - 2026-12-23 — PDFs da memória de cálculo e do custo do processo no desenho novo (Peça Jurídica, `docs/plataforma/pdf.md`): P1 Simples numa folha, critérios do Art. 798/524, versão do cálculo salvo e bens à penhora do caso.
 
 - 2026-10-09 — Identificação ampliada e separada da memória de cálculo, com menos repetição e autenticação compacta para manter os exemplos curtos em uma página.

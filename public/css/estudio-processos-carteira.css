@@ -559,9 +559,6 @@
         padding-inline: 9px;
         gap: 6px;
     }
-    .libraryMain .caseTools .ib[title="Ver no quadro"] {
-        display: none;
-    }
     .libraryMain .who .courtMark {
         width: 28px;
         height: 28px;

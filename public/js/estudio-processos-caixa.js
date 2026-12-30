@@ -84,7 +84,7 @@ function readingPane(e, q) {
  <section class="extract"><div class="eyebrow">${e.source === "DJEN" ? "Texto da publicação" : "Movimentação do tribunal"}</div><div data-body="${e.id}">${textOf(e)}</div>
  ${btn("Ver Documento", `readDoc(${e.id})`, "textBtn", "doc")}</section>
  <div class="eventExtras stack gap12">${eventExtras(e)}</div>
- <div class="caseContext stack gap12"><div class="between"><h3>Contexto do Processo</h3>${btn("Quadro", `showBoard(${c.id})`, "textBtn", "map")}</div>
+ <div class="caseContext stack gap12"><div class="between"><h3>Contexto do Processo</h3></div>
  <div class="metaRow"><span>Unidade</span><b>${esc(c.unit)}</b></div><div class="metaRow"><span>Responsável</span><b>${esc(people[c.lawyer])}</b></div>
  ${e.source === "DJEN" && oabsOf(c).length ? `<div class="metaRow"><span>Inscrição</span><b>${oabsOf(c).map(sourceName).map(esc).join("<br>")}</b></div>` : ""}
  <div id="previousEvent" hidden></div>

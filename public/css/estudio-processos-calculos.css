@@ -1,0 +1,217 @@
+#appbar.emCalculo { display: none; }
+.calcArea, .calcEditor {
+    container: calculos / inline-size;
+    min-width: 0;
+    display: grid;
+    gap: 18px;
+    color: var(--ink);
+    font-size: 16px;
+    overflow-wrap: anywhere;
+}
+.calcListaTopo, .calcConteudo, .calcCard, .calcGrupo, [data-calc-memoria], [data-calc-lista] {
+    display: grid;
+    gap: 18px;
+    min-width: 0;
+}
+[data-calc-memoria]:empty, [data-calc-extra]:empty { display: none; }
+.calcTipos, .calcCampos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+dialog.comecar .calcTipos { grid-template-columns: minmax(0, 1fr); }
+.calcTipo.odBotao, .calcNome.odBotao {
+    display: flex;
+    gap: 12px;
+    justify-content: flex-start;
+    text-align: left;
+    white-space: normal;
+    min-width: 0;
+    height: auto;
+}
+.calcTipo.odBotao { background: var(--paper); padding: 14px; border-color: var(--edge); border-radius: 16px; }
+.calcNome.odBotao { background: transparent; padding: 0; border-color: transparent; box-shadow: none; }
+.calcNome.odBotao:hover, .calcTipo.odBotao:hover { background: var(--icone-fundo); }
+:is(.calcArea, .calcEditor, .calcTipos) .square svg { color: inherit; }
+:is(.calcArea, .calcEditor, .calcTipos) .square {
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    flex: 0 0 40px;
+    border-radius: 12px;
+    color: var(--icone-bloco);
+    background: var(--icone-bloco-fundo);
+}
+.calcArea small, .calcEditor small, .calcTipos small { display: block; }
+.calcFiltros, .calcCabecalho, .calcAcoes, .calcVinculo, .calcProcesso {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    min-width: 0;
+}
+.calcFiltros, .calcCabecalho, .calcVinculo { justify-content: space-between; }
+.calcFiltros .odAbas { display: flex; gap: 10px; border: 0; overflow-x: auto; max-width: 100%; }
+.calcFiltros .odAba {
+    flex: none;
+    border: 1px solid var(--edge);
+    border-radius: 999px;
+    padding: 0 16px;
+    background: var(--paper);
+}
+.calcFiltros .odAba[aria-pressed=true] { color: var(--blue); border-color: var(--blue); background: var(--pale); }
+.calcFiltros .odAba::after { display: none; }
+.calcFiltros .qbox { flex: 0 1 320px; }
+.calcFiltros .qbox input { min-width: 0; width: 100%; }
+.calcLista { border-radius: 16px; }
+.calcLinha {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, auto) auto;
+    align-items: center;
+    gap: 14px;
+    min-height: 76px;
+    padding: 12px 20px;
+}
+.calcLinha + .calcLinha { border-top: 1px solid var(--edge); }
+.calcValor { text-align: right; font-variant-numeric: tabular-nums; }
+.calcValor .chip { display: table; margin-inline-start: auto; font-size: 14px; }
+.calcArea :is(button, input, select), .calcEditor :is(button, input:not([type=radio],[type=checkbox]), select),
+.gavetaCalculo :is(.round, .calcRodape button), .calcCard summary { min-height: 44px; }
+.calcArea .ib, .gavetaCalculo .round { min-width: 44px; }
+.calcGrade { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(280px, 1fr); align-items: start; gap: 20px; }
+.calcCard { padding: 22px; border-radius: 16px; }
+.calcVinculo h2 { margin-bottom: 10px; }
+.calcVinculo .calcProcesso { flex-wrap: nowrap; }
+.calcCampos .calcCampo { min-width: 0; }
+.calcCampo { display: grid; align-content: start; gap: 6px; font-size: 14px; font-weight: 600; }
+.calcCampo :is(input, select) {
+    width: 100%;
+    min-width: 0;
+    border: 1px solid var(--campo-borda);
+    border-radius: 12px;
+    background: var(--paper);
+    color: var(--ink);
+    font: inherit;
+    font-size: 16px;
+    font-weight: 400;
+    padding: 8px 12px;
+}
+.calcCampo input[type=date] { appearance: none; }
+.calcCampo :is(input, select)[aria-invalid=true] { border-color: var(--perigo); }
+.calcAjuda { color: var(--sub); font-size: 14px; }
+.calcEscolhas { display: flex; flex-wrap: wrap; gap: 10px; min-width: 0; border: 0; padding: 0; margin: 0; }
+.calcEscolhas legend { font-weight: 600; margin-bottom: 8px; }
+.calcOpcao {
+    flex: 1 1 155px;
+    cursor: pointer;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid var(--edge);
+    border-radius: 12px;
+}
+.calcOpcao input { flex: 0 0 18px; width: 18px; height: 18px; min-height: 0; padding: 0; margin: 2px 0 0; accent-color: var(--acao); }
+.calcOpcao > span { flex: 1; min-width: 0; }
+.calcOpcao:has(input:checked) { border-color: var(--blue); background: var(--pale); }
+.calcGrupo:not(:has(.calcVerba)) { margin-top: -10px; }
+.calcVerba { padding-block: 12px; border-bottom: 1px solid var(--edge); }
+.calcGrupo .odLink { justify-self: start; text-align: start; }
+.calcPassos { display: flex; gap: 8px; }
+.calcPasso.odBotao {
+    flex: 1;
+    align-items: start;
+    justify-content: start;
+    min-width: 0;
+    padding: 5px 0 0;
+    color: var(--sub);
+    background: transparent;
+    border: 0;
+    border-top: 4px solid var(--edge);
+    border-radius: 0;
+    white-space: normal;
+}
+.calcPasso.odBotao[aria-current=step] { color: var(--blue); border-color: var(--blue); }
+.calcPasso.odBotao:disabled { opacity: 1; }
+.calcSelo { padding: 4px 10px; border-radius: 8px; font-size: 14px; font-weight: 600; background: var(--pale); color: var(--blue); }
+.calcSelo[data-estado=feito] { background: var(--ok-fundo); color: var(--ok); }
+.calcSelo[data-estado=falha] { background: var(--perigo-fundo); color: var(--perigo); }
+.calcResumo { gap: 0; }
+.calcTotal { display: block; font-size: clamp(24px, 4cqi, 32px); font-variant-numeric: tabular-nums; line-height: 1.2; }
+.calcBarra { display: flex; overflow: hidden; height: 10px; gap: 2px; margin: 18px 0 8px; border-radius: 999px; }
+.calcComposicao { margin: 0; }
+.calcComposicao div, .calcParcela {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: start;
+    border-top: 1px solid var(--edge);
+    padding: 12px 0;
+}
+.calcComposicao dd { margin: 0; font-weight: 600; text-align: end; }
+.calcPremissas h2 { padding: 18px 20px; }
+.calcPremissa { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 14px 20px; border-top: 1px solid var(--edge); }
+.calcMemoriaLinha { padding: 12px 0; border-top: 1px solid var(--edge); }
+.calcCard summary { cursor: pointer; align-content: center; font-weight: 600; }
+.calcCard details p, .calcMemoriaLinha p { font-size: 14px; }
+.calcRodape { display: grid; gap: 8px; }
+.calcRodape .calcAcoes { justify-content: end; }
+.calcFaixa { display: none; }
+.calcDetalhe { grid-template-columns: minmax(0, 1fr); }
+.calcDetalhe .casePane { background: transparent; border: 0; box-shadow: none; padding: 0; }
+.gavetaCalculo .corpo { min-width: 0; }
+.calcEditor.naGaveta { padding: 4px 22px 22px; }
+.gavetaCalculo .pe { flex: none; background: var(--paper); }
+.gavetaCalculo .alca { display: none !important; }
+.gavetaCalculo .calcFaixa { display: grid; }
+.gavetaCalculo .calcResumo:not(.calcResultado .calcResumo) { display: none; }
+.gavetaCalculo .calcExportacoes > button { flex: 1 1 auto; }
+.gavetaCalculo [data-calc-acao=ampliar] { white-space: normal; height: auto; }
+.gavetaCalculo .calcGrade { grid-template-columns: minmax(0, 1fr); }
+[data-calc-encontrados] { display: grid; gap: 8px; max-height: 290px; overflow: auto; }
+[data-calc-encontrados] button { white-space: normal; height: auto; justify-content: start; text-align: left; }
+.calcDados { display: grid; gap: 12px; }
+.calcDados .calcLinha { grid-template-columns: 40px minmax(0,1fr) auto; }
+@container calculos (max-width: 690px) {
+    .calcGrade { grid-template-columns: minmax(0, 1fr); }
+    .calcGrade:not(.calcResultado) .calcResumo { display: none; }
+    .calcResultado .calcResumo { grid-row: 1; }
+    .calcFaixa { display: grid; padding: 8px 0; border-bottom: 1px solid var(--edge); }
+    .calcEditor:not(.naGaveta) > .calcRodape:has(.calcFaixa) { position: sticky; bottom: 0; z-index: 2; background: var(--bg); padding-bottom: 8px; }
+}
+@container calculos (max-width: 465px) {
+    .calcTipos, .calcCampos { grid-template-columns: minmax(0, 1fr); }
+    .calcListaTopo { display: none; }
+    .calcLinha { grid-template-columns: minmax(0, 1fr) minmax(90px, auto); padding: 12px 14px; gap: 8px; }
+    .calcLinha .calcAcoes { grid-column: 1 / -1; justify-content: end; }
+    .calcLinha .calcAbrir { display: none; }
+    .calcLista .calcLinha:has(.ib) { grid-template-columns: minmax(0, 1fr) 44px; }
+    .calcLista .calcLinha:has(.ib) .calcAcoes { grid-area: 1 / 2 / 3 / 3; }
+    .calcLista .calcLinha:has(.ib) .calcValor { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; padding-left: 52px; text-align: left; }
+    .calcLista .calcLinha:has(.ib) .chip { margin: 0; }
+    .calcFiltros .qbox { flex: 1 1 100%; }
+    .calcEditor.naGaveta { padding-inline: 16px; }
+    .calcCard { padding: 16px; }
+    .calcPremissa { padding-inline: 12px; }
+    .calcExportacoes > button { flex: 1 1 100%; }
+    .calcDados .calcLinha > :last-child { grid-column: 2; justify-self: start; }
+}
+@media (max-width: 760px) {
+    dialog.gavetaCalculo[data-modo] { inset: 0; width: 100%; height: 100dvh; border-radius: 0; }
+}
+
+.calcArea od-paginacao { --paginacao-toque: 44px; }
+.calcEditor:not(.naGaveta) .calcResultado > .calcRodape { grid-area: 1 / 1 / 2 / -1; }
+.calcDados select { min-height: 44px; max-width: 100%; }
+.calcDados .square { display: grid; place-items: center; }
+@container calculos (max-width: 690px) {
+    .calcEditor:not(.naGaveta) .calcResultado > .calcRodape { grid-area: 2 / 1 / 3 / 2; }
+}
+
+.calcLista { display: grid; grid-auto-rows: 1fr; }
+body:not(.dark) :is(.calcArea, .calcEditor, .calcTipos) .square {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--acao) 74%, var(--paper)), var(--acao-hover));
+    color: var(--paper);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--paper) 45%, transparent), var(--shadow);
+}
+.calcCampo input[readonly] { background: var(--bg); }
+.calcFicha { container: calculos / inline-size; }
+.detailGrid.calcDetalhe { grid-template-columns: minmax(0, 1fr); }

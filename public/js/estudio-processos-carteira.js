@@ -90,7 +90,7 @@ function portfolioItem(c) {
  <div class="dirColumn">${folderMarker(c)}</div>
  <div class="caseTrace">${originButton(c)}<small class="watchText ${tracked(c) ? "live" : ""}">${status(c)}</small></div>
  ${e ? `<button class="latestEvent" title="${esc(e.title)}" onclick="${inFeed(e) ? `openInbox(${e.id})` : `readDoc(${e.id})`}"><b>${esc(e.title)}</b><small>${relative(e.date)}${newItems ? ", " + newItems + " nova" + (newItems > 1 ? "s" : "") : ""}</small></button>` : '<small class="latestEvent">Sem movimentações</small>'}
- <div class="caseTools">${btn("Abrir Trilha", `showCase(${c.id})`, "trailBtn")}${ib("map", "Ver no Quadro", `showBoard(${c.id})`)}${ib("more", "Opções do Processo", `caseActions(${c.id})`)}</div></article>`;
+ <div class="caseTools">${btn("Abrir Trilha", `showCase(${c.id})`, "trailBtn")}${ib("more", "Opções do Processo", `caseActions(${c.id})`)}</div></article>`;
 }
 // A carteira é pesquisável por inteiro. Só a página atual cria elementos no DOM.
 let portfolioRows;
@@ -109,7 +109,7 @@ function processosPendentes() {
     if (!n) return avisoPendente();
     // No celular, o cartão tem a altura fixa da carteira: as partes em duas linhas e as ações com a altura dos botões.
     const partes = j => celular ? barra("94%") + barra(j % 2 ? "58%" : "72%") : barra(j % 2 ? "86%" : "72%");
-    const acoes = celular ? caixa(86, "var(--od-altura)", 12) + caixa(37, "var(--od-altura)", 12).repeat(2) : barra(80) + caixa(26) + caixa(26);
+    const acoes = celular ? caixa(86, "var(--od-altura)", 12) + caixa(37, "var(--od-altura)", 12) : barra(80) + caixa(26);
     return repetir(n, j => `<div class="portfolioRow es-processo" aria-hidden="true">
         <div class="who">${caixa(15, 15, 3)}${caixa(32)}<div class="es-texto">${partes(j)}${barra("92%", 10)}</div></div>
         <div class="dirColumn">${barra(68)}</div>
