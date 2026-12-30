@@ -9,6 +9,7 @@ use App\Models\ColaboracaoRegistro;
 use App\Models\ConsultaLote;
 use App\Models\ConsultaResultado;
 use App\Models\Investigacao;
+use App\Models\Pessoa;
 use App\Models\Processo;
 use App\Support\AccountContext;
 use App\Support\BuscaBens;
@@ -26,6 +27,7 @@ class ColaboracaoService
         'investigacao' => [Investigacao::class, 'consultas'],
         'processo' => [Processo::class, 'processos'],
         'cliente' => [Cliente::class, 'clientes'],
+        'pessoa' => [Pessoa::class, 'clientes'],
     ];
 
     public function visiveis(AccountContext $contexto): Builder
@@ -69,6 +71,7 @@ class ColaboracaoService
             'investigacao' => [$modelo->nome ?: 'Investigação #'.$id, '/app/investigacao/'.$id],
             'processo' => ['Processo '.($modelo->numero_cnj ?: '#'.$id), '/app/processos/'.$id],
             'cliente' => [$modelo->razao_social ?: $modelo->nome ?: 'Cliente #'.$id, '/app/cliente/'.$id],
+            'pessoa' => [$modelo->nome ?: \App\Support\Documento::formatar($modelo->documento), '/app/investigacao/estudio#perfil/'.$id],
         };
 
         return compact('tipo', 'id', 'modulo', 'titulo', 'url');

@@ -2670,3 +2670,6 @@ od-paginacao { --blue: var(--link, var(--accent)); --edge: var(--pauta, var(--bo
   font-size: 14px;
 }
 .cartaoPrevia p svg { flex: none; width: 18px; height: 18px; margin-top: 2px; }
+
+#archive .odPilulas { margin-bottom: 14px; }
+#archive .odItens { margin-bottom: 14px; }

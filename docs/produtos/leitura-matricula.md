@@ -7,6 +7,8 @@ tags: [produtos, cartorio, matricula, ia, relatorios]
 
 > Auditoria de custo em 11/10/2026: única linha real Gemini 3.6 Flash, 4.461/2.088 tokens, 17,1 s, R$0,0459 histórico preservado. Tarifa Standard específica corrigida para US$0,75/3,75 por milhão ([Google](https://ai.google.dev/gemini-api/docs/pricing)); equivalência atual R$0,060349 com câmbio estimado 5,40. Configuração atual GPT-6 Luna com duas leituras ainda sem amostra real. Apuração e pendências em [Relatórios](relatorios/README.md#medição-dos-cinco-tipos-com-anexos--11102026). Nenhuma chamada paga nova.
 
+Log: 29/12/2026: Matrícula Explicada e página do imóvel no Estúdio, com fichas e bens projetados após a leitura e identificadores declarados preservados no bem.
+
 Log: 26/12/2026: a conclusão grava o instante UTC em `leitura.lida_em` e a atualização do esquema preserva essa data. O Rastro exige a data e o vínculo do resultado com o caso. Leituras antigas sem essa data ficam fora do Rastro.
 
 Log: 14/12/2026: esquema 2, com cônjuge, estado civil e regime de bens de cada dono atual (`LeituraMatricula::VERSAO_ESQUEMA`), para o Posso comprar? consultar o cônjuge e o co-dono que a matrícula mostra.

@@ -49,7 +49,7 @@
             <p>Nenhum item disponível.</p>
         @endforelse
         @if($a['lote'])
-            <a class="monLote" href="{{ route('app.consulta.lote.show', $a['lote']) }}">
+            <a class="monLote" href="/app/investigacao/estudio#consulta/{{ $a['lote'] }}">
                 <span data-icon="doc"></span>Ver Último Resultado<span data-icon="arrow"></span>
             </a>
         @endif

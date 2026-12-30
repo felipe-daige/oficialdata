@@ -390,6 +390,7 @@ Route::middleware([
         Route::get('/', [$controller, 'index'])->name('index');
         Route::get('/nova', [$controller, 'create'])->name('create');
         Route::get('/resumo', [$controller, 'resumo'])->name('resumo');
+        Route::get('/estudio/{id?}', [$controller, 'gaveta'])->whereNumber('id')->name('estudio');
         Route::post('/', [$controller, 'store'])->name('store');
         Route::get('/{id}', [$controller, 'show'])->whereNumber('id')->name('show');
         Route::patch('/{id}', [$controller, 'update'])->whereNumber('id')->name('update');
@@ -1036,6 +1037,14 @@ Route::middleware([
                 Route::get('conta', [\App\Http\Controllers\Dashboard\EstudioContaController::class, 'perfil'])->name('conta');
                 Route::delete('conta/aparelhos', [\App\Http\Controllers\Dashboard\EstudioContaController::class, 'sairDosOutros'])
                     ->middleware('throttle:5,1,estudio-aparelhos')->name('conta.aparelhos');
+                Route::prefix('alertas')->name('alertas.')
+                    ->controller(\App\Http\Controllers\Dashboard\EstudioAlertasController::class)->group(function () {
+                        Route::get('/', 'index')->name('index');
+                        Route::post('vistos', 'vistos')->name('vistos');
+                        Route::post('desfazer', 'desfazer')->name('desfazer');
+                        Route::get('avisos', 'avisos')->name('avisos');
+                        Route::put('avisos', 'salvarAvisos')->name('avisos.salvar');
+                    });
                 Route::prefix('monitoramento')->name('monitoramento.')
                     ->controller(\App\Http\Controllers\Dashboard\AcompanhamentoEstudioController::class)->group(function () {
                         Route::post('/cotar', 'cotar')->middleware('throttle:90,1,estudio-monitoramento-cotar')->name('cotar');
@@ -1082,6 +1091,11 @@ Route::middleware([
                 Route::get('ficha/{id}/ligados', 'ligados')->whereNumber('id')->middleware($tempo)->name('ficha.ligados');
                 Route::get('ficha/{id}', 'ficha')->whereNumber('id')->middleware($tempo)->name('ficha');
                 Route::get('ficha/{id}/pdf', 'fichaPdf')->whereNumber('id')->middleware('throttle:10,1,estudio-ficha-pdf')->name('ficha.pdf');
+                $imoveis = \App\Http\Controllers\Dashboard\EstudioImoveisController::class;
+                Route::get('matricula/{resultado}', [$imoveis, 'matricula'])->whereNumber('resultado')->name('matricula');
+                Route::post('matricula/{resultado}/pessoa', [$imoveis, 'pessoa'])->whereNumber('resultado')->name('matricula.pessoa');
+                Route::get('imovel/{bem}', [$imoveis, 'imovel'])->whereNumber('bem')->name('imovel');
+                Route::patch('imovel/{bem}', [$imoveis, 'salvar'])->whereNumber('bem')->name('imovel.salvar');
                 Route::get('catalogo/{id}', 'catalogo')->whereNumber('id')->middleware($tempo)->name('catalogo');
                 Route::post('caso/{id}/vinculo', 'vinculo')->whereNumber('id')->name('vinculo');
                 Route::put('caso/{id}', 'salvar')->whereNumber('id')->name('salvar');

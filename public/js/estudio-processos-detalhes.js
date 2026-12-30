@@ -596,20 +596,51 @@ function processMeta(c) {
  ${dadosAcompanhamento(c)}</div>`;
 }
 function dadosAcompanhamento(c) {
-    const ficha = processUrl(c.id);
     const linha = (icone, titulo, descricao, acao) => `<div class="calcLinha">${ico(icone)}
         <div><strong>${titulo}</strong><small>${descricao}</small></div>${acao}</div>`;
-    const ajustes = details.get(c.id)?.acompanhamento;
+    const { acompanhamento: ajustes, chave, ligados } = details.get(c.id) || {};
     const cadencias = [["", "Automático"], [1, "Diário"], [2, "A Cada 2 Dias"], [3, "A Cada 3 Dias"], [7, "Semanal"]];
     const frequencia = tracked(c) ? select("periodo", cadencias,
         ajustes?.periodo ?? "", `alterarFrequenciaNoEstudio(this,${c.id})`, "Frequência de Verificação") : watchAction(c);
     return `<div class="calcDados surface">
         ${linha("renovar", "Verificação do Tribunal", "Frequência de Acompanhamento", frequencia)}
-        ${linha("cadeado", "Chave do Processo", "Acesso aos Documentos do Tribunal",
-            btn("Abrir Configuração", `location.assign('${ficha}#ficha-monitoramento')`, "", "open"))}
-        ${linha("link", "Processos Ligados", "Apensos e Recursos",
-            btn("Abrir Vínculos", `location.assign('${ficha}#ficha-monitoramento')`, "", "open"))}
+        ${chave?.aceita || chave?.tem ? linha("cadeado", "Chave do Processo", chave.tem ? "Chave Guardada" : "Mostra os Atos Mais Antigos",
+            btn(chave.tem ? "Trocar Chave" : "Informar Chave", `chaveDoProcesso(${c.id})`)) : ""}
+        ${linha("link", "Processos Ligados", ligados?.length ? `${ligados.length} ${ligados.length === 1 ? "Processo" : "Processos"}` : "Nenhum Apenso ou Recurso",
+            ligados?.length ? btn("Ver Ligados", `processosLigados(${c.id})`) : "")}
     </div>`;
+}
+function chaveDoProcesso(ci) {
+    const { chave } = details.get(ci);
+    pop("Chave do Processo", `<h3>${esc(cases[ci].caption)}</h3><form class="stack" onsubmit="event.preventDefault();salvarChaveDoProcesso(this,${ci})">
+        ${label("Chave de Acesso", '<input name="chave" maxlength="120" required autocomplete="off" autofocus>')}
+        <small>O tribunal entrega a chave a quem é parte ou advogado. Com ela, a trilha pode mostrar os atos mais antigos.</small>
+        <p role="alert" class="error"></p>${actions("Salvar Chave")}</form>
+        ${chave.tem ? btn("Remover Chave", `salvarChaveDoProcesso(null,${ci})`, "danger", "trash") : ""}`, "registrar");
+}
+async function salvarChaveDoProcesso(form, ci) {
+    const chave = form?.chave.value.trim() ?? "";
+    // O botão fica no rodapé da gaveta e continua do formulário pelo atributo form.
+    const botao = form && [...form.elements].find(el => el.type === "submit");
+    if (botao) botao.disabled = true;
+    try {
+        const r = await send(processUrl(ci) + "/chave-eproc", { chave }, "POST");
+        const detalhe = details.get(ci);
+        if (detalhe) detalhe.chave = { ...detalhe.chave, tem: r.tem_chave };
+        closePop();
+        toast(!r.tem_chave ? "Chave removida" : r.abriu ? "Chave aceita. A trilha completa vem na próxima verificação."
+            : "Chave guardada, mas o tribunal não abriu agora. Tentamos de novo na próxima verificação.", { estado: r.tem_chave && !r.abriu ? "andamento" : "feito" });
+        refresh();
+    } catch (erro) {
+        if (form) form.querySelector("[role=alert]").textContent = errorText(erro);
+        else toast(errorText(erro), { estado: "falhou" });
+        if (botao) botao.disabled = false;
+    }
+}
+function processosLigados(ci) {
+    pop("Processos Ligados", `<div class="odItens">${details.get(ci).ligados.map(l => `<div class="odItem"><div class="odItemTexto">
+        <b>${esc(l.numero)}</b><small>${esc(l.texto)}</small></div>${l.id ? `<span class="odChip ${l.monitorado ? "ok" : ""}">${l.monitorado ? "Acompanhado" : "Sem Acompanhar"}</span>
+        ${btn("Abrir", `closePop();location.hash='trilha/${l.id}'`)}` : btn("Pesquisar", `closePop();visit('search',0,{q:'${esc(l.numero)}',type:'CNJ',submitted:true})`)}</div>`).join("")}</div>`, "registrar");
 }
 async function alterarFrequenciaNoEstudio(campo, ci) {
     const detalhe = details.get(ci);

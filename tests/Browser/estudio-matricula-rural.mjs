@@ -182,7 +182,7 @@ async function testarMatricula(opcoes) {
         const texto = await g.innerText();
         for (const s of ["R-3", "180.000,00", "12/06/2021", "72 m²", "Campinas/SP"]) assert.ok(texto.includes(s));
         assert.doesNotMatch(texto, /Penhora|R-1|Confirmar Leitura/);
-        assert.equal(await g.getByText("Ler a Matrícula Explicada").getAttribute("href"), leituras + "/" + mat.pronta.leitura.id);
+        assert.equal(await g.getByText("Ver Matrícula Explicada").getAttribute("href"), "#matricula/" + mat.resultado.matricula.resultado_id);
         await conferir("matricula-resultado");
     });
 }
@@ -201,7 +201,7 @@ async function existente(detalhe) {
                 await g.getByText(/O valor voltou para o saldo/).waitFor();
                 await g.locator(".pedirLeitura").waitFor();
             } else {
-                await g.getByText("Ler a Matrícula Explicada").waitFor();
+                await g.getByText("Ver Matrícula Explicada").waitFor();
                 assert.equal(await g.locator(".pedirLeitura").count(), 0);
             }
             assert.equal(await g.locator(".onusMatricula").count(), detalhe === mat.resultado ? 1 : 0);

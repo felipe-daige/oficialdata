@@ -177,8 +177,17 @@ class EstudioProcessosController
             ->when($ato, fn ($q) => $q->where('ato', $ato))
             ->orderByDesc('fixada')->orderByDesc('id')
             ->paginate(20, ['id', 'processo_id', 'ato', 'texto', 'fixada', 'updated_at'], 'notas', $v['notas'] ?? 1);
-        $modelo = Processo::findOrFail($processo, ['id', 'frequencia_escolhida']);
+        $modelo = Processo::with('vinculos.ligado:id,user_id,monitorado')->findOrFail($processo);
         $dados = [
+            // A chave só aparece onde resolve: a origem mostra só parte dos atos e aceita chave.
+            'chave' => [
+                'aceita' => $modelo->historicoTruncado() && \Illuminate\Support\Str::contains($modelo->fonte_chave ?? '', ['eproc', 'esaj']),
+                'tem' => filled($modelo->eproc_chave),
+            ],
+            'ligados' => $modelo->vinculos->map(fn ($v) => [
+                'id' => $v->ligado?->user_id === $conta ? $v->ligado->id : null, 'numero' => $v->numeroFormatado(),
+                'texto' => implode(', ', array_filter([$v->rotulo(), $v->classe, $v->motivo])), 'monitorado' => (bool) $v->ligado?->monitorado,
+            ]),
             'acompanhamento' => ['periodo' => (string) Processo::periodoValido($modelo->frequencia_escolhida)],
             'calculoTotal' => $calculos->contar($conta, $request->user()->id, $processo),
             'notes' => $notas->getCollection()->map($this->nota(...)),

@@ -56,9 +56,22 @@ const historico = Array.from({ length: 25 }, (_, i) => ({
 }));
 const respostas = {
     "/inicio": { casos: [], voltar: [], mudancas: [], atalhos: {} },
+    "/alertas": {
+        rows: [{ id: 1, tipo: "oab_intimacao", familia: "processos", titulo: "Nova Intimação",
+            apoio: "Marina Prado", quando: "2026-12-20T20:00:00Z", grupo: "hoje", novo: true, icone: "processo", acao: null }],
+        total: 1, page: 1, pages: 1, contagens: { tudo: 1, processos: 1 },
+    },
+    "/alertas/avisos": {
+        email: { endereco: "marina@example.org", ligado: true },
+        whatsapp: { numero: null, confirmado: false, ligado: false, disponivel: false },
+        processos: null, monitoramento: { frequencia: "imediato" },
+        oabs: [], partes: { pessoas: 0, tribunais: 0 }, pode_editar: true,
+    },
     "/consultas": { itens: fontes, minimo: 10 },
     "/consultas/fichas": { pessoas: [{ ...pessoa, historico: [] }], paginas: 1 },
     "/consultas/historico": { itens: historico, indice: fontes, paginas: 1 },
+    "/matricula/4": { resultado_id: 4, status: null, preco: 14.9, imovel: { tipo: "casa", matricula: "12.345" } },
+    "/imovel/4": { id: 4, tipo: "casa", titulo: "Casa em Campinas", fatos: [], situacao: [], consultas: [], feitas: 0, donos: [] },
     "/ficha/3": ficha, "/perfil/3": perfil, "/catalogo/3": [
         ...dados.catalogoFicha,
         { chave: "cnd_estadual", nome: "CND Estadual" }, { chave: "cnd_municipal", nome: "CND Municipal" },
@@ -876,13 +889,49 @@ async function testarPainel({ page, segurar, capturar, medir, tema }, nome, cami
     await page.locator("#results [data-row]").first().waitFor();
     assert.equal(await page.locator("#esDestino:visible").count(), 0);
 }
+async function testarAlertas({ page, segurar, capturar }) {
+    const lista = segurar("/alertas");
+    await page.goto(origem + base + "#alertas");
+    const corpo = page.locator(".alertasLista");
+    await corpo.locator(".es-linha").first().waitFor();
+    assert.equal(await corpo.getAttribute("aria-busy"), "true");
+    await capturar("alertas", ".alertasLista");
+    lista();
+    await corpo.getByText("Nova Intimação").waitFor();
+    assert.equal(await corpo.getAttribute("aria-busy"), null);
+
+    const avisos = segurar("/alertas/avisos");
+    await page.getByRole("button", { name: "Configurar Avisos" }).click();
+    const gaveta = page.locator("dialog.alertasGaveta[open]");
+    await gaveta.locator(".esqueletoGaveta[aria-busy]").waitFor();
+    await capturar("alertas-avisos", "dialog.alertasGaveta[open]");
+    avisos();
+    await gaveta.getByRole("switch", { name: "E-mail" }).waitFor();
+    assert.equal(await gaveta.locator("[data-espera]").count(), 0);
+}
+async function testarImovel({ page, segurar, capturar }) {
+    for (const tipo of ["matricula", "imovel"]) {
+        const caminho = "/" + tipo + "/4";
+        const liberar = segurar(caminho);
+        if (tipo === "matricula") {
+            await page.goto(origem + base + "#" + caminho.slice(1), { waitUntil: "domcontentloaded" });
+        } else {
+            await page.evaluate(rota => { location.hash = rota; }, caminho.slice(1));
+        }
+        await capturar(tipo, "[data-im-esqueleto]");
+        liberar();
+        await page.locator(".imHeroTopo h2").waitFor();
+        assert.equal(await page.locator("[data-im-esqueleto]").count(), 0);
+    }
+}
 const testes = {
     ...Object.fromEntries(Object.entries(destinos).map(([nome, caminho]) =>
         [nome, contexto => testarPainel(contexto, nome, caminho)])),
     pessoas: testarPessoas, emolumentos: testarEmolumentos,
-    ficha: testarFicha, consultas: testarConsultas, historico: testarHistorico,
+    ficha: testarFicha, imovel: testarImovel, consultas: testarConsultas, historico: testarHistorico,
     carteira: testarCarteira, carteiraPessoas: testarCarteiraPessoas, agenda: testarAgenda, atos: testarMovimentacoes, calculos: testarCalculos,
     inicio: testarInicio, gavetas: testarGavetas, entrada: testarEntradaProcessos,
+    alertas: testarAlertas,
 };
 // ESQUELETO_TESTES=inicio,gavetas roda só esses, para conferir uma área.
 const escolhidos = process.env.ESQUELETO_TESTES?.split(",");

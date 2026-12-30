@@ -321,7 +321,7 @@ try {
             assert.equal(await page.locator("#routes a.selected").getAttribute("href"), "#processos");
             await fit(".sourcePage");
             await logo(".sourcePage .oabMark:visible");
-            assert.equal(await page.locator('.sourcePage a[href="/app/processos/avisos"]').count(), 1);
+            assert.equal(await page.locator('.sourcePage a[href="/app/investigacao/estudio#alertas/avisos"]').count(), 1);
             assert.equal(await page.locator('.sourcePage a[href="/app/oab"]').count(), 1);
             assert.deepEqual(await page.locator(".sourceTabs .num").allTextContents(), ["3", "3"]);
             assert.equal(await page.innerText(".sourceTools [role=status]"), "2 ativas, 1 pausada");
