@@ -3,6 +3,8 @@
 use App\Services\Consultas\CaminhoDiretoResolver;
 use App\Services\Consultas\FonteRegistry;
 
+uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
+
 /**
  * Caminho próprio é INDEPENDÊNCIA — o fio solto da pendência #21, fechado em 2026-09-14.
  *

@@ -122,3 +122,19 @@ it('abre a API do CIB, com os campos do imóvel e o aviso do dono', function () 
         ->and($spec->exemploResposta()['aviso_dono'])->toBe(\App\Services\Consultas\Fontes\Advocacia\CibImovelFonte::AVISO_DONO)
         ->and(app(\App\Services\Api\CatalogoApisProprias::class)->abertasNaVitrine())->toHaveKey('cib_imovel');
 });
+
+it('mostra na tela o imóvel que a consulta pagou, uma vez cada dado e sem o dono', function (array $dados, array $espera) {
+    $bloco = (new CibImovelFonte)->normalizar(['data' => [$dados]])['cib_imovel'];
+    $consulta = new App\Models\ConsultaResultado(['resultado_dados' => ['cib_imovel' => $bloco]]);
+    $card = collect((new App\Services\Consultas\ResultadoDetalhePresenter)->blocos($consulta, ['cib_imovel']))->firstWhere('chave', 'cib_imovel');
+    $itens = array_column($card['itens'], 'valor', 'label');
+
+    expect($itens)->toMatchArray($espera)
+        ->and($itens['Dono'])->toBe(CibImovelFonte::AVISO_DONO)
+        ->and(array_unique(array_column($card['itens'], 'label')))->toHaveCount(count($card['itens']));
+})->with([
+    'urbano' => [['cib' => 'ABC12345', 'municipio' => 'CAMPINAS', 'uf' => 'SP', 'situacaoCadastral' => 'Ativo', 'inscricaoImobiliaria' => '123.45', 'areaTerreno' => 250],
+        ['CIB' => 'ABC1234-5', 'Situação' => 'Ativo', 'Inscrição do IPTU' => '123.45', 'Município' => 'Campinas/SP', 'Área do terreno' => '250,00 m²']],
+    'rural' => [['tipoCadastro' => 'rural', 'cib' => 'ABC12345', 'denominacao' => 'FAZENDA MODELO', 'municipio' => 'SONORA', 'uf' => 'MS', 'areaTotalHa' => 12.5],
+        ['CIB' => 'ABC1234-5', 'Denominação' => 'Fazenda Modelo', 'Município da sede' => 'Sonora/MS', 'Área total' => '12,5000 ha']],
+]);

@@ -178,12 +178,12 @@ it('lote de 3: abertura com situação, por fonte e lista completa, e os 3 Resul
 
     expect($paginas[0])->toContain('Resultado da Consulta em Lote')->toContain('3 Empresas')
         ->toContain('Com Restrição, 33%')->toContain('Não Confirmadas, 33%')->toContain('Sem Restrição, 33%')
-        ->toContain('Mais Restrições Primeiro')->toContain('Alfa LTDA')
+        ->toContain('Mais Restrições Primeiro')->toContain('ALFA LTDA')
         ->toContain('Por Fonte');
     $lista = implode("\n", $paginas);
     expect($lista)->toContain('Lista Completa')
         ->and(substr_count($lista, 'Resultado da Consulta'.PHP_EOL))->toBeGreaterThanOrEqual(3)
-        ->and(strpos($lista, 'Alfa LTDA'))->toBeLessThan(strpos($lista, 'Gama LTDA'));
+        ->and(strpos($lista, 'ALFA LTDA'))->toBeLessThan(strpos($lista, 'GAMA LTDA'));
     conferirReguaResultado($pdf);
 });
 
@@ -212,7 +212,7 @@ it('lote de 11: o PDF do lote e um Resultado por documento, num ZIP', function (
         ->and($nomes[1])->toStartWith('001-empresa-1-ltda-00000001000191');
     expect(textoResultado($lotePdf)[0])->toContain('11 Empresas')
         ->and(implode("\n", textoResultado($lotePdf)))->not->toContain('Comprovante de Consulta');
-    expect(textoResultado($um)[0])->toContain('Resultado da Consulta')->toContain('Empresa 1 LTDA');
+    expect(textoResultado($um)[0])->toContain('Resultado da Consulta')->toContain('EMPRESA 1 LTDA');
 });
 
 it('lote de 200: a lista completa sai em partes abaixo de 128 MB e a fila divide o ZIP em tarefas', function () {
@@ -232,7 +232,7 @@ it('lote de 200: a lista completa sai em partes abaixo de 128 MB e a fila divide
     expect(memory_get_peak_usage() - $base)->toBeLessThan(128 * 1024 * 1024);
 
     $paginas = textoResultado($pdf);
-    expect(implode("\n", $paginas))->toContain('200 Empresas')->toContain('Empresa 200 LTDA');
+    expect(implode("\n", $paginas))->toContain('200 Empresas')->toContain('EMPRESA 200 LTDA');
     conferirReguaResultado($pdf);
 
     $fatias = Resultado::fatias($plano['documentos']);

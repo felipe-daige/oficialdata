@@ -31,12 +31,6 @@ use Illuminate\Http\Request;
  */
 class AdminAtendimentoAssistidoController extends Controller
 {
-    /**
-     * 🔴 A view é PARCIAL: quem a envolve é o layout autenticado, via `initialView`. Devolver
-     * `view($parcial)` direto entrega um fragmento sem `<html>`, sem CSS e sem sidebar — a tela
-     * chega ao operador como texto cru. É o contrato de toda tela do console admin, e a navegação
-     * SPA depende dele (por isso o ramo AJAX devolve só o fragmento).
-     */
     public function __construct(private CertidaoPedidoService $pedidos) {}
 
     /** Chaves atendidas por humano. Fonte única: o provider `assistido` do registry. */

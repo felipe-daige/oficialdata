@@ -7,10 +7,10 @@ use App\Models\ProcessoMovimentacao;
 use App\Models\User;
 use App\Support\Pdf\Calculo;
 use App\Support\Pdf\TextoPdf;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Symfony\Component\Process\Process;
 
-uses(DatabaseTransactions::class);
+uses(RefreshDatabase::class);
 
 beforeEach(function () {
     config(['app.url' => 'https://oficialdata.com.br']);

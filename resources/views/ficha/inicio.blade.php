@@ -133,7 +133,7 @@
                 <li>
                     <div class="fi-passos__tela" aria-hidden="true">
                         <div class="fi-passos__pagar">
-                            <svg class="fi-passos__qr" viewBox="0 0 21 21"><path fill="#092518" d="M0 0h7v7H0zM14 0h7v7h-7zM0 14h7v7H0z"/><path fill="#FFFFFF" d="M1 1h5v5H1zM15 1h5v5h-5zM1 15h5v5H1z"/><path fill="#092518" d="M2 2h3v3H2zM16 2h3v3h-3zM2 16h3v3H2zM8 1h2v2H8zM11 3h2v2h-2zM9 6h1v3H9zM12 8h3v1h-3zM8 10h2v2H8zM16 9h2v2h-2zM19 12h2v1h-2zM11 12h1v4h-1zM14 14h3v2h-3zM9 17h2v2H9zM13 18h3v3h-3zM18 17h3v1h-3zM18 19h1v2h-1zM1 9h3v1H1zM4 11h2v2H4z"/></svg>
+                            <svg class="fi-passos__qr" width="78" height="78" viewBox="0 0 21 21"><path fill="#092518" d="M0 0h7v7H0zM14 0h7v7h-7zM0 14h7v7H0z"/><path fill="#FFFFFF" d="M1 1h5v5H1zM15 1h5v5h-5zM1 15h5v5H1z"/><path fill="#092518" d="M2 2h3v3H2zM16 2h3v3h-3zM2 16h3v3H2zM8 1h2v2H8zM11 3h2v2h-2zM9 6h1v3H9zM12 8h3v1h-3zM8 10h2v2H8zM16 9h2v2h-2zM19 12h2v1h-2zM11 12h1v4h-1zM14 14h3v2h-3zM9 17h2v2H9zM13 18h3v3h-3zM18 17h3v1h-3zM18 19h1v2h-1zM1 9h3v1H1zM4 11h2v2H4z"/></svg>
                             <p><span>@include('ficha.partials.icone', ['nome' => 'recibo'])Pix</span>ou<span>@include('ficha.partials.icone', ['nome' => 'cartao'])Plano</span></p>
                         </div>
                     </div>

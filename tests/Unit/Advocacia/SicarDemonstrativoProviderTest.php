@@ -9,6 +9,8 @@ use App\Support\Planos\EscadaPlanos;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 
+uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
+
 /**
  * Caminho próprio da `car_demonstrativo`: consulta pública do car.gov.br + reCAPTCHA v2. O JSON é o
  * REAL de Araçuaí/MG, colhido em 2026-10-20 com um token pago (docs/provedores/sicar/smokes.md);
@@ -164,12 +166,12 @@ it('API: demonstrativo aberto na faixa própria com o caminho próprio', functio
         ->and($spec->precos())->toBe(['BR' => (float) config('api.faixa_propria_avulsa')]);
 });
 
-it('doc: preço único não vira "por UF" nem grade de cartório; preço por UF continua com a grade', function () {
+it('doc: preço igual em todo o país não vira "por UF" nem grade de cartório; preço por UF continua com a grade', function () {
     $catalogo = app(\App\Services\Api\CatalogoApisProprias::class);
 
     $unico = view('autenticado.apis.doc', ['spec' => $catalogo->porSlug('car-demonstrativo'), 'precos' => ['BR' => 2.99]])->render();
     // Página canônica (21/11/2026): a lista "Por UF" e os extremos só existem quando o preço varia.
-    expect($unico)->toContain('Preço único por consulta pelo canal API')
+    expect($unico)->toContain('Preço por chamada pelo canal API, pela faixa de volume da sua conta no mês')
         ->not->toContain('varia por UF', 'id="por-uf"', 'data-preco-uf', 'Menor total por UF', 'emolumento que o cartório');
 
     $porUf = view('autenticado.apis.doc', ['spec' => $catalogo->porSlug('pesquisa-previa-bens'), 'precos' => ['SP' => 20.0, 'MG' => 40.0]])->render();

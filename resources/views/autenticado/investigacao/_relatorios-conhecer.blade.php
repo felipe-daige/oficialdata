@@ -1,9 +1,9 @@
 @php
     // Os textos fixos também estão no esqueleto (estudio-esqueleto-paineis.js). estudio-relatorios.mjs confere que são iguais.
     $curto = fn (float $valor) => str_replace(',00', '', $reais($valor));
-    $arte = fn (string $nome) => '<svg class="conArte" data-arte="'.$nome.'" aria-hidden="true"><use href="/images/relatorios/cenas.svg?v='.filemtime(public_path('images/relatorios/cenas.svg')).'#'.$nome.'"/></svg>';
+    $arte = fn (string $nome) => '<svg class="conArte" width="112" height="202" data-arte="'.$nome.'" aria-hidden="true"><use href="/images/relatorios/cenas.svg?v='.filemtime(public_path('images/relatorios/cenas.svg')).'#'.$nome.'"/></svg>';
     $certo = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg>';
-    $seta = '<svg class="conSeta" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+    $seta = '<svg class="conSeta" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
     $produtos = [
         'PJ' => ['Conhecer Empresa', 'Ela é confiável?', ['Resposta em uma palavra', 'Processos, dívidas e sócios', 'PDF com comprovantes'], 'empresa', 'empresa'],
         'PF' => ['Conhecer Pessoa', 'Posso confiar nela?', ['Resposta em uma palavra', 'Processos e dívidas', 'PDF com comprovantes'], 'pessoa', 'pessoa'],
