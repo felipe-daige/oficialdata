@@ -589,6 +589,7 @@ class ResultadoDetalhePresenter
         'pref_sp_valor_referencia',
         'mapa_propriedade',
         'car_imovel',
+        'cib_imovel',
         'cafir_imovel',
         'nirf_imovel',
         // Caminho DIRETO dela (robô da Receita): mesmo produto, ao lado.
@@ -747,6 +748,7 @@ class ResultadoDetalhePresenter
         'pref_sp_valor_referencia' => 'VVR',
         'mapa_propriedade' => 'MAPA-RURAL',
         'car_imovel' => 'CAR',
+        'cib_imovel' => 'CIB',
         'cafir_imovel' => 'CAFIR',
         'sncr_ccir' => 'CCIR',
         'sncr_ccir_direta' => 'CCIR',
@@ -2260,6 +2262,7 @@ class ResultadoDetalhePresenter
                 'pref_sp_valor_referencia',
                 'mapa_propriedade',
                 'car_imovel',
+                'cib_imovel',
                 'cafir_imovel',
                 'sncr_ccir',
                 'sncr_ccir_direta',
@@ -7569,6 +7572,7 @@ class ResultadoDetalhePresenter
 
         $fonteComFicha = match ($chave) {
             'ambiental_documento' => new \App\Services\Consultas\Fontes\Advocacia\AmbientalDocumentoFonte,
+            'cib_imovel' => new \App\Services\Consultas\Fontes\Advocacia\CibImovelFonte,
             'mapa_propriedade' => new \App\Services\Consultas\Fontes\Advocacia\MapaPropriedadeFonte,
             default => null,
         };

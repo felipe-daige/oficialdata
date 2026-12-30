@@ -33,13 +33,13 @@ it('processo de execução ou cobrança pode alcançar o imóvel (✕); outro pr
         ->and(FichaDaPessoa::temas([fdpFonte('tjsp', 'processos', 'negativa')], [], [])[0])->toMatchArray(['icone' => 'ok', 'texto' => 'nada consta']);
 });
 
-it('protesto positivo mostra quantos e o total; dívida e sanção positivas são ✕', function () {
+it('protesto positivo mostra quantos e o total; dívida positiva é ✕ e sanção é atenção, a conferir', function () {
     $temas = FichaDaPessoa::temas([fdpFonte('protestos', 'protestos', 'positiva'), fdpFonte('pgfn', 'dividas', 'positiva'), fdpFonte('ceis', 'sancoes', 'positiva')], [],
         [['valor' => 12000.0], ['valor' => 4920.0], ['valor' => 1500.0]]);
 
     expect($temas[1])->toMatchArray(['icone' => 'x', 'texto' => '3 · R$ 18.420,00'])
         ->and($temas[2])->toMatchArray(['icone' => 'x', 'texto' => 'consta'])
-        ->and($temas[4])->toMatchArray(['icone' => 'x', 'texto' => 'consta']);
+        ->and($temas[4])->toMatchArray(['icone' => 'atencao', 'texto' => 'a conferir']);
 });
 
 it('fonte que não respondeu, sem positiva, é atenção; não consultada não conta', function () {

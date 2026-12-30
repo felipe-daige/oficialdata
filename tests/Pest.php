@@ -21,6 +21,11 @@ pest()->extend(Tests\TestCase::class)
 pest()->beforeEach(fn () => config()->set('consultas.fontes_pausadas', []))
     ->in('Feature', 'Unit/Advocacia', 'Unit/Consultas');
 
+// A revenda da CND municipal se desliga pelo `.env` de produção, que o app-test também lê. Baseline =
+// revenda ligada; quem testa o desligamento sobrescreve no próprio corpo.
+pest()->beforeEach(fn () => config()->set('consultas.cnd_municipal.infosimples_ativo', true))
+    ->in('Feature', 'Unit/Advocacia', 'Unit/Consultas');
+
 // `advocacia.fontes_exigem_deposito` é gate COMERCIAL (1º depósito): o usuário de factory nunca
 // depositou e toda suíte de cartório/protesto cairia nele. Baseline = gate desligado; quem testa o
 // gate (`ExigeDepositoTest`, `AcordoComercialTest`) liga a lista no próprio corpo.

@@ -278,6 +278,22 @@ it('preserva a identidade de solicitantes e fornecedores até em campos repetido
         ->and(OrigemComprovante::paraExibicao('outra', $dados, true))->toBe(['placa' => 'ABC1234']);
 });
 
+it('esconde o fornecedor do dado sem apagar nome real que contém as mesmas palavras', function () {
+    $reais = ['nome' => 'FORNECEDORA MODELO LTDA', 'socio' => 'Provedor de Internet Exemplo Ltda', 'endereco' => 'Rua Catálogo Fotográfico, 10',
+        'empresa' => 'LOGOS E IMAGEM LTDA', 'razao_social' => 'QUODLIBET EDITORA LTDA', 'titulo' => 'Foto Exemplo ME'];
+    $dados = ['registros' => [$reais], 'fichas' => [['titulo' => 'Vínculos', 'itens' => [
+        ['rotulo' => 'Empresa', 'valor' => 'Fornecedora Modelo Ltda'], ['rotulo' => 'Fornecedor', 'valor' => 'Nome Oculto'],
+    ]], ['titulo' => 'Logo da Fonte', 'itens' => [['rotulo' => 'Arquivo', 'valor' => 'x']]]]];
+
+    expect(OrigemComprovante::paraExibicao('vinculos_societarios', $dados, true))->toBe([
+        'registros' => [$reais],
+        'fichas' => [['titulo' => 'Vínculos', 'itens' => [['rotulo' => 'Empresa', 'valor' => 'Fornecedora Modelo Ltda']]]],
+    ]);
+    expect(OrigemComprovante::paraExibicao('vinculos_societarios', [
+        'nota' => 'Dados da base Quod', 'aviso' => 'Resposta Direct Data', 'linha' => 'Fornecedor: Nome Oculto', 'logo_url' => 'a.png', 'provedor_id' => 'x', 'uf' => 'SP',
+    ], true))->toBe(['uf' => 'SP']);
+});
+
 it('usa as cinco colunas de crédito com o nome registrado do credor', function (string $fonte) {
     $paginas = app(Comprovante::class)->paginas(7, $fonte, [
         'status' => 'Positiva', 'total_registros' => 1,

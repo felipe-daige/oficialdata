@@ -4,6 +4,7 @@ use App\Services\Consultas\CaminhoDiretoResolver;
 use App\Services\Consultas\Contracts\FonteCertidaoDireta;
 use App\Services\Consultas\FonteRegistry;
 use App\Services\Consultas\ResultadoDetalhePresenter;
+use App\Support\Consultas\FontesRetiradas;
 
 /**
  * Chave do CARD em que cada fonte registrada aparece. Só o caminho direto que apenas CONFERE
@@ -63,7 +64,8 @@ test('a ORDEM não tem chave órfã', function () {
     $registradas = array_keys($propriedade->getValue($registry));
     $ordem = (new ReflectionMethod(ResultadoDetalhePresenter::class, 'ordem'))->invoke(null);
 
-    $orfas = array_values(array_diff($ordem, $registradas));
+    // Fonte retirada da venda continua aqui: os lotes antigos ainda precisam aparecer.
+    $orfas = array_values(array_diff($ordem, $registradas, FontesRetiradas::CHAVES));
 
     expect($orfas)->toBe([], 'Chaves na ORDEM sem fonte registrada: '.implode(', ', $orfas));
 });
@@ -121,6 +123,7 @@ test('nenhuma sigla aponta para fonte inexistente', function () {
             array_keys($reflexao->getConstant('SIGLAS_DADOS')),
         ),
         $registradas,
+        FontesRetiradas::CHAVES,
     ));
 
     expect($orfas)->toBe([], 'Siglas sem fonte registrada: '.implode(', ', $orfas));

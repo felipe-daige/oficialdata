@@ -27,17 +27,17 @@
          data-consumo="/app/investigacao/estudio/consultas?modo=consumo" aria-label="Consumo do Plano">
     <a class="studioPlanLink" href="/app/investigacao/estudio#conta/saldo" aria-label="{{ $descricao }}">
         @if ($limite)
-            <svg class="studioRing" viewBox="0 0 44 44" aria-hidden="true">
+            <svg class="studioRing" width="42" height="42" viewBox="0 0 44 44" aria-hidden="true">
                 <circle cx="22" cy="22" r="19" />
                 <circle class="studioRingValue" cx="22" cy="22" r="19" pathLength="100"
                         stroke-dasharray="{{ min(100, 100 * $total / $limite) }} 100" transform="rotate(-90 22 22)" />
                 <text x="22" y="22" text-anchor="middle" dominant-baseline="central">{{ $numero($total) }}</text>
             </svg>
         @else
-            <svg class="studioWallet" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 8V5a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2V6m18 6h-4a2 2 0 0 0 0 4h4"/></svg>
+            <svg class="studioWallet" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 8V5a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2V6m18 6h-4a2 2 0 0 0 0 4h4"/></svg>
         @endif
         <span class="studioPlanName">Plano {{ $plano }}</span>
-        <svg class="studioPlanArrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        <svg class="studioPlanArrow" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
     </a>
     <div class="studioSummary">
         @if ($limite)

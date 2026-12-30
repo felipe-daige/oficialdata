@@ -20,6 +20,11 @@ final class OrigemComprovante
         'vinculos_societarios', 'obito_parentescos', 'enderecos', 'cadastro_quod_pf', 'cadastro_quod_pj',
     ];
 
+    /** Escondem o campo ou o rótulo. No valor podem ser parte de um nome real, como "Fornecedora Modelo Ltda". */
+    private const CAMPOS_DO_FORNECEDOR = ['provedor', 'provider', 'fornecedor', 'logo', 'foto', 'imagem'];
+
+    private const MARCAS_DO_FORNECEDOR = ['skynet', 'infosimples', 'direct data', 'directdata', 'sollos', 'quod', 'appconsultaai', 'buskar'];
+
     public static function comercial(string $chave, array $dados = []): bool
     {
         $tipo = $dados['tipo_fonte'] ?? '';
@@ -101,8 +106,6 @@ final class OrigemComprovante
             $ocultar = ['solicitante', 'requerente', 'solicitado por', 'requerido por', 'nome_solicitante'];
         }
         if ($comercial) {
-            $ocultar = [...$ocultar, 'provedor', 'provider', 'fornecedor', 'logo', 'foto', 'imagem', 'skynet',
-                'infosimples', 'direct data', 'directdata', 'sollos', 'quod', 'appconsultaai', 'buskar'];
             unset($dados['mensagem'], $dados['localizacoes'], $dados['capturas'], $dados['procedencia'], $dados['origem_paginas']);
         }
         // Algumas fontes também repetem o nome do fornecedor ou do requerente em outro campo.
@@ -120,18 +123,25 @@ final class OrigemComprovante
             }
         }
 
-        return self::filtrar($dados, $ocultar);
+        return self::filtrar($dados, $ocultar, $comercial);
     }
 
-    private static function filtrar(array $dados, array $ocultar): array
+    private static function filtrar(array $dados, array $ocultar, bool $comercial): array
     {
-        $oculto = static fn ($v) => is_string($v) && Str::contains(mb_strtolower($v), $ocultar);
+        $marcas = '/(?<![\pL\pN])('.implode('|', self::MARCAS_DO_FORNECEDOR).')(?![\pL\pN])/iu';
+        $rotulado = '/^\s*('.implode('|', self::CAMPOS_DO_FORNECEDOR).')\s*:/iu';
+        $valorOculto = static fn ($v) => is_string($v) && (Str::contains(mb_strtolower($v), $ocultar)
+            || ($comercial && (preg_match($marcas, $v) || preg_match($rotulado, $v))));
+        $campoOculto = static fn ($v) => is_string($v) && Str::contains(mb_strtolower($v),
+            $comercial ? [...$ocultar, ...self::CAMPOS_DO_FORNECEDOR, ...self::MARCAS_DO_FORNECEDOR] : $ocultar);
         foreach ($dados as $campo => $valor) {
-            if ($oculto($campo) || $oculto($valor)
-                || (is_array($valor) && ($oculto($valor['rotulo'] ?? null) || $oculto($valor['titulo'] ?? null)))) {
+            // `titulo` só é rótulo na ficha e na lista. Num registro ele é dado.
+            $titulo = is_array($valor) && (isset($valor['itens']) || isset($valor['listas']) || isset($valor['linhas'])) ? $valor['titulo'] ?? null : null;
+            if ($campoOculto($campo) || $valorOculto($valor) || $campoOculto($titulo)
+                || (is_array($valor) && ($campoOculto($valor['rotulo'] ?? null) || $valorOculto($valor['titulo'] ?? null)))) {
                 unset($dados[$campo]);
             } elseif (is_array($valor)) {
-                $dados[$campo] = self::filtrar($valor, $ocultar);
+                $dados[$campo] = self::filtrar($valor, $ocultar, $comercial);
             }
         }
 

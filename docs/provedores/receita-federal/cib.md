@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-25
+atualizado: 2026-12-29
 owner: OficialData
 tags: [provedor, receita-federal, cib, sinter, rpa, imovel]
 ---
@@ -218,3 +218,5 @@ escrita é atômica: grava um `.tmp` e depois faz `rename`.
   um JWT novo sozinha; o que faltou foi esperar a Receita (até 22 s). A rota protegida espera até
   30 leituras, a preparação recarrega mais uma vez de graça quando o portal está vivo e a tela veio
   sem token, e com o portal vivo o login pago não é mais chamado.
+- 29/12/2026: o resultado da consulta passou a mostrar a ficha do CIB, urbano e rural. A chave estava
+  fora de `ResultadoDetalhePresenter::ORDEM`, então o dado ficava guardado e a tela não o exibia.

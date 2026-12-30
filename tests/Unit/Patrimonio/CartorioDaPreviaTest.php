@@ -2,6 +2,8 @@
 
 use App\Services\Patrimonio\CartorioDaPrevia;
 
+uses(Tests\TestCase::class);
+
 /**
  * Os 13 nomes de serventia que a Pesquisa Prévia devolveu na base até 2026-09-24, com o que se lê
  * deles. O nome é o ÚNICO dado de local que a prévia traz além da UF (o CNS não resolve município).
