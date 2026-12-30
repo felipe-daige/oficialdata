@@ -203,7 +203,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       const chaves = new Set(contexto.itens.flatMap(x => x.campos[pos]));
       for (const chave of chaves) {
         const def = CamposConsulta.definicaoDe(chave);
-        if (!def || (def.controle === "lista" && chave !== "imovel_prefeitura")) continue;
+        if (!def) continue;
         const opcoes = chave === "imovel_prefeitura" ? JSON.parse(document.getElementById("consultasAssets").dataset.prefeituras)
           : def.mascara === "uf" ? CamposConsulta.UFS.map(uf => ({ valor: uf, label: uf })) : def.opcoes;
         const label = document.createElement("label");
@@ -274,7 +274,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         if (n) {
           const nome = contexto.pacote && fontes[0].chave === "cnd_federal"
             ? "Certidão Federal" : texto(tituloEstudio(fontes[0].nome));
-          const artigo = /^(Certidão|CND|Consulta|Pesquisa|Busca)\b/i.test(nome) ? "A" : "O";
+          const artigo = /^(Certidão|CND|Consulta|Pesquisa|Busca|Situação)(?!\p{L})/iu.test(nome) ? "A" : "O";
           const quem = fontes.length > 1 ? "As fontes pedem" : /^(Imóveis|Endereços)\b/i.test(nome)
             ? `Os ${nome} pedem` : `${artigo} ${nome} pede`;
           titulo.textContent = `${quem} ${n} ${n === 1 ? "dado" : "dados"}`;
@@ -407,12 +407,6 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
     function aviso(mensagem = "") {
       erro.textContent = texto(mensagem);
       erro.hidden = !mensagem;
-      if (mensagem && catalogo && !contexto.fixa) {
-        const link = document.createElement("a");
-        link.textContent = "Completar em Consultas";
-        link.href = contexto.completar(marcadas());
-        erro.append(" ", link);
-      }
     }
     let loading = 0;
     async function loadPlaces(city) {
@@ -583,7 +577,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         }
         opcoes.forEach((item, j) => {
           const n = cobertas.get(item.chave) || 0;
-          const parcial = n && n < contexto.encontrados.length;
+          const parcial = n && n < celulas.filter(c => c.chave === item.chave).length;
           const cotado = cotacao?.precos_por_fonte_reais?.[item.chave];
           const valor = cotado ?? item.valor;
           const preco = botoes[j].ariaPressed === "true" ? precoOpcao(item, n > 0, valor, cotado != null) : precoOpcao(item);
@@ -592,7 +586,10 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
             : parcial ? "Cota Parcial" : preco;
         });
       }
-      const n = pacote && !descobrindo ? selecao.length : celulas.length;
+      // A cotação do Catálogo diz quantas fichas cada consulta alcança. Sem ela, vale a contagem local.
+      const alcance = contexto.catalogo ? new Map(cotacao?.fontes_resumo?.map(x => [x.chave, x.aplicaveis])) : new Map();
+      const n = pacote && !descobrindo ? selecao.length
+        : celulas.filter(c => !alcance.has(c.chave)).length + [...alcance.values()].reduce((a, b) => a + b, 0);
       const valor = cotacao ? Number(cotacao.custo_total_reais) :
         cartorio || estimativa.aCotar || itens.some(x => x.minimo) ? null : estimativa.total / 100;
       const saldo = centavos(cotacao?.saldo_disponivel_reais ?? (document.body.dataset.saldo || null));
@@ -670,7 +667,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         contexto: {
           titulo: estado ? "Descobrir o Estado" : contexto.titulo, simbolo: estado ? "pin" : contexto.simbolo,
           apoio: contexto.apoio, fontes: itens.map(x => texto(tituloEstudio(x.nome))),
-          pessoaId: contexto.pessoaId, familia: contexto.familia, nacional: itens.some(x => x.chave === "busca_processual_nacional"),
+          pessoaId: contexto.pessoaId, familia: contexto.familia, catalogo: contexto.catalogo, nacional: itens.some(x => x.chave === "busca_processual_nacional"),
           descobrir: estado, motivo: motivo(),
           origemBens: cartorio && !!contexto.pessoaId,
           pacote: pacote ? familiasDoEnvio(selecionadas()) : undefined, completar: completarFicha || undefined,
@@ -717,8 +714,17 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         if (cotacao.cap_gratuito?.bloqueado) throw Error(cotacao.cap_gratuito.mensagem);
         if (!nome && !catalogo && !cotacao.cotacao_token)
           throw Error("Não foi possível confirmar o valor. Confira os dados e os limites da conta.");
-        if (catalogo && (cotacao.alvos_sem_fonte || cotacao.fontes_resumo?.some(x => x.aplicaveis < x.total)))
-          throw Error("Há consultas que não se aplicam às fichas escolhidas. Confira os requisitos em Consultas.");
+        const fora = catalogo ? cotacao.fontes_resumo?.filter(x => x.aplicaveis < x.total) || [] : [];
+        const semFicha = fora.filter(x => !x.aplicaveis);
+        // No Catálogo, a ficha que uma consulta não aceita sai do valor e o pedido segue com as outras.
+        if (semFicha.length || (!contexto.catalogo && (fora.length || cotacao.alvos_sem_fonte)))
+          throw Error([...new Set((semFicha.length ? semFicha : fora).flatMap(x => x.detalhes || []))].join(" ") ||
+            "Há consultas que não servem para esta ficha. Desmarque-as para continuar.");
+        const parciais = fora.filter(x => x.total - x.aplicaveis > contexto.alvos.length - contexto.celulas(itens).filter(c => c.chave === x.chave).length);
+        if (contexto.catalogo) {
+          $("nota").classList.toggle("caixaPedido", !!parciais.length);
+          $("nota").textContent = parciais.length ? "Fora do pedido, sem cobrança: " + texto([...new Set(parciais.flatMap(x => x.detalhes || []))].join(" ")) : contexto.nota;
+        }
         // A tela exibe o pedido inteiro. No pedido misto o executor valida a parcela do lote comum.
         const corpo = catalogo ? { ...pedido, total_confirmado: cotacao.total_lote_reais ?? total }
           : nome ? { nome: cleanSpaces(sp.value.normalize("NFC")), finalidade: reason, preco_confirmado: total, idempotencia: crypto.randomUUID() }

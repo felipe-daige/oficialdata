@@ -135,7 +135,7 @@ window.estudioCatalogo = function ({
     },
     verFicha: (detail) => document.dispatchEvent(new CustomEvent("estudio:ver-ficha", { detail })),
   });
-  const { people, trail, goBack, ava, identity } = lista;
+  const { people, ava, identity } = lista;
   const { sign, qty, notice, fragmento, flip } = lista.html;
   function guardarResultados(p, j) {
     if (!known.has(j)) known.set(j, new Map());
@@ -607,7 +607,6 @@ window.estudioCatalogo = function ({
   });
   const fact = (k, t) => '<div class="fact"><span>' + k + "</span><b>" + t + "</b></div>";
   const personCard = (j) => '<div class="identity">' + identity(j) + "</div>";
-  const backBtn = (a, t) => btn(a, I("back") + t, "backBtn");
   // A prévia usa o estimador do carrinho. Só a revisão pode contratar.
   function rodapeCatalogo(acao, texto, selecao, secundaria) {
     const { total, aCotar, porEixo, linhas } = selecao;
@@ -666,7 +665,6 @@ window.estudioCatalogo = function ({
     "Busca direta": ["lens", "Consultas"],
     "Resultado de exemplo": ["done", "Pedido simulado"],
   };
-  let restoreScroll = 0;
   function drawer(title, body, foot = "", options = {}) {
     const [defaultIcon, context] = panels[title] || ["file", "Consultas"];
     const { symbol = defaultIcon, hint = context } = options;
@@ -682,13 +680,8 @@ window.estudioCatalogo = function ({
     );
   }
   function openPast(j, origin, i) {
-    restoreScroll = d.open ? d.querySelector(".dbody").scrollTop : 0;
     const persons = j < 0 ? lista.who.filter((x) => saved(x, i).length) : [j],
       one = persons.length === 1 ? persons[0] : null;
-    const back =
-      origin === "review"
-        ? backBtn("backReview", "Voltar à Seleção")
-        : "";
     const cards = persons
       .map(
         (x) =>
@@ -710,7 +703,6 @@ window.estudioCatalogo = function ({
       .join("");
     let foot = btn("close", "Voltar ao Pedido", "odBotao full");
     if (origin === "draft") foot = btn("back", "Voltar à Seleção", "odBotao principal full");
-    if (origin === "review") foot = btn("backReview", "Voltar à Seleção", "odBotao principal full");
     if (origin === "list" && lista.who.length === 1 && db[i].s === "disponivel" && !spKeys.includes(db[i].k)) {
       const manter = fragmento(btn("reuse:" + i,
         sel.includes(i) ? "Retirar Nova Consulta do Pedido" : "Manter Resultado Salvo", "")).firstElementChild;
@@ -724,7 +716,6 @@ window.estudioCatalogo = function ({
       {
         hint: one === null ? "Histórico" : esc(people[one][1]),
         symbol: one === null ? "clock" : ava(one),
-        back: origin === "draft" || origin === "review" ? "" : back,
         key: "past",
       },
     );
@@ -830,9 +821,10 @@ window.estudioCatalogo = function ({
   // A rota de cotacao_token é exclusiva dos atalhos de uma fonte específica.
   async function escolherPedido() {
     const { rows, skip } = calc();
-    const fichas = [...lista.who], fontes = [...sel];
-    if (skip.length || !rows.length || fichas.length > 50 ||
-      fontes.some(i => db[i].k === "busca_processual_nacional")) return requisitos();
+    // Só entra quem tem ao menos um par possível. O que fica de fora aparece na gaveta.
+    const fichas = lista.who.filter(j => rows.some(r => r[1] === j)), fontes = sel.filter(i => rows.some(r => r[0] === i));
+    if (!rows.length) return toast("As consultas marcadas não servem para as fichas escolhidas.", { estado: "falhou" });
+    if (fichas.length > 50) return toast("Escolha até 50 fichas por pedido.", { estado: "falhou" });
     const botoes = [...shadow.querySelectorAll('[data-a="review"]')];
     const vigente = () => botoes[0]?.isConnected && !d.open && location.hash === "#consultas";
     if (botoes.some(b => b.getAttribute("aria-busy") === "true")) return;
@@ -844,10 +836,6 @@ window.estudioCatalogo = function ({
       if (extras.size) {
         await window.carregarModuloEstudio(document.getElementById("consultasAssets").dataset.campos);
         if (!vigente()) return;
-        for (const chave of extras) {
-          const campo = CamposConsulta.definicaoDe(chave);
-          if (!campo || (campo.controle === "lista" && chave !== "imovel_prefeitura")) return requisitos();
-        }
       }
       const docs = fichas.map(j => people[j][3]);
       const previa = await lista.resolver(docs);
@@ -860,14 +848,18 @@ window.estudioCatalogo = function ({
       const processos = fontes.every(i => /process|judicia/i.test(db[i].g + " " + db[i].n));
       const contexto = contextoPedido(fontes.map(i => ({
         chave: db[i].k, nome: processos ? db[i].n : services[i][0], descricao: db[i].org, marca: { logo: db[i].l },
-        requisitos: db[i].r, pf: db[i].pf,
+        requisitos: db[i].r, pf: db[i].pf, soTipo: services[i][5],
         valor: db[i].v == null ? null : db[i].v / 100, minimo: db[i].flex, cota: db[i].cota,
       })), encontrados);
       // Fontes de uma família só abrem a tela dela, a mesma da Prévia.
       const familias = new Set(fontes.flatMap(i => fichas.map(j => familiaDoCatalogo(db[i].k, people[j][2]))));
       const familia = familias.size === 1 ? [...familias][0] : undefined;
       const anteriores = rows.filter(([i, j]) => same(j, i));
-      const alvosHtml = fichas.map((j, pos) => `<div class="alvo">
+      // Uma linha por consulta: quem ela não aceita segue no pedido só com as outras.
+      const fora = sel.map(i => [i, skip.filter(r => r[0] === i)]).filter(([, pares]) => pares.length)
+        .map(([i, pares]) => `<li><b>${esc(services[i][0])}</b>, só ${accepted(db[i])}: ${
+          pares.length === 1 ? esc(people[pares[0][1]][0]) + " fica de fora" : pares.length + " fichas ficam de fora"}.</li>`).join("");
+      const alvosHtml = (fora ? `<ul class="caixaPedido foraPedido">${fora}</ul>` : "") + fichas.map((j, pos) => `<div class="alvo">
         ${fichas.length > 1 ? "<b>" + esc(people[j][0]) + "</b>" : ""}
         <span class="apoio">${people[j][2] === "PF" ? "CPF" : "CNPJ"} ${esc(people[j][1])}</span>
         <div data-campos="${pos}"></div>
@@ -877,7 +869,7 @@ window.estudioCatalogo = function ({
             <p>${esc(r.summary)}</p>${links(r)}</details>`;
         }).join("")}</div>`).join("");
       open({
-        ...contexto, alvosHtml, familia, pessoaId: fichas.length === 1 ? people[fichas[0]][4] : undefined,
+        ...contexto, catalogo: true, alvosHtml, familia, pessoaId: fichas.length === 1 ? people[fichas[0]][4] : undefined,
         titulo: processos ? "Processos" : contexto.itens.length === 1 ? contexto.itens[0].nome : "Consultas",
         simbolo: processos ? "processo" : "busca",
         apoio: apoioFichas(fichas),
@@ -890,81 +882,6 @@ window.estudioCatalogo = function ({
     }
   }
 
-  // Listas especiais e seleção parcial conservam o formulário completo.
-  function requisitos() {
-    const selecao = calc();
-    const { rows, skip, lines, unidades, porEixo } = selecao;
-    let body =
-      '<div class="summaryLine"><b>' +
-      qty(lista.who.length, "ficha", "fichas") +
-      "</b>" +
-      btn("close", I("edit") + "Editar Pedido") +
-      "</div>";
-    if (skip.length)
-      body += notice(
-        "alert",
-        skip
-          .map(
-            ([i, j]) =>
-              esc(people[j][0]) +
-              ", " +
-              esc(services[i][0]) +
-              " exige " +
-              accepted(db[i]) +
-              ". Fora do total.",
-          )
-          .join("<br>"),
-        "warn",
-      );
-
-    if (unidades) body += notice("info", "Uso estimado do plano, " +
-      Object.entries(porEixo).map(([eixo, n]) => window.unidadesCotaTexto(eixo, n)).join(", "));
-    body += lista.who
-      .map((j) => {
-        const entries = rows.filter((a) => a[1] === j);
-        if (!entries.length) return "";
-        return (
-          '<section class="itemBody">' +
-          personCard(j) +
-          entries
-            .map(([i]) => {
-              const r = same(j, i);
-              return (
-                '<div class="entry">' +
-                sourceLine(i, services[i][2], rows.length > 1 ? '<div class="price">' + price(i, lines.get(i + ":" + j)) + "</div>" : "") +
-                (r
-                  ? btn(
-                      "reviewPast:" + j + ":" + i,
-                      I("clock") +
-                        "Ver Resultado de " +
-                        r.when.toLowerCase().replace(/^há /, "") +
-                        (r.when.startsWith("Há") ? " atrás" : "") +
-                        I("right"),
-                      "savedReview",
-                    )
-                  : "") +
-                "</div>"
-              );
-            })
-            .join("") +
-          "</section>"
-        );
-      })
-      .join("");
-    const repeats = rows.filter(([i, j]) => same(j, i)).length;
-    if (repeats)
-      body += notice(
-        "info",
-        repeats === 1
-          ? "Uma consulta já tem resultado salvo. Se confirmar, ela será feita de novo."
-          : repeats + " consultas já têm resultados salvos. Se confirmar, elas serão feitas de novo.",
-      );
-    body += '<p id="nextMessage">Confira os requisitos e o valor final na próxima tela.</p>';
-    const foot = rodapeCatalogo("confirm", rows.length > 1 ? "Completar as " + rows.length : "Completar em Consultas", {
-      ...selecao, fontes: rows.map(([i]) => db[i]),
-    });
-    drawer("Completar Dados", body, foot, { symbol: "ticket", hint: "Consultas", key: "review" });
-  }
   function filterPanel() {
     function select(id, title, arr, value) {
       return (
@@ -1070,38 +987,6 @@ window.estudioCatalogo = function ({
               .join(""),
     );
   }
-  // O formulário completo resolve requisitos adicionais e cadastros ausentes.
-  async function finish() {
-    const button = d.querySelector('[data-a="confirm"]');
-    const message = $("nextMessage");
-    button.disabled = true;
-    try {
-      const docs = [...new Set(calc().rows.map(([, j]) => people[j][3]))];
-      if (!docs.length || docs.length > 50) throw Error("Escolha de 1 a 50 fichas compatíveis.");
-      const r = await lista.resolver(docs);
-      if (!button.isConnected || !d.open) return;
-      const query = new URLSearchParams({ fonte: [...new Set(calc().rows.map(([i]) => db[i].k))].join(",") });
-      if (r.encontrados.length === docs.length)
-        query.set("alvo", r.encontrados.map((x) => x.tipo + ":" + x.id).join(","));
-      else if (docs.length === 1 && !r.invalidos.length) query.set("documento", docs[0]);
-      else {
-        message.textContent =
-          "Há documentos fora da carteira. Cadastre-os antes de continuar em lote ou consulte uma ficha por vez.";
-        const a = document.createElement("a");
-        a.href = "/app/consultas";
-        a.target = "_blank";
-        a.rel = "noopener";
-        a.textContent = "Abrir Cadastro";
-        message.append(a);
-        return;
-      }
-      location.assign("/app/consultas?" + query);
-    } catch (e) {
-      message.textContent = e.message;
-    } finally {
-      button.disabled = false;
-    }
-  }
   function links(r) {
     const id = people[r.j][4];
     return (
@@ -1200,17 +1085,6 @@ window.estudioCatalogo = function ({
       case "past":
         openPast(-1, "list", i);
         break;
-      case "reviewPast":
-        openPast(i, "review", Number(a.split(":")[2]));
-        break;
-      case "backReview":
-        if (trail.length) {
-          goBack();
-          break;
-        }
-        requisitos();
-        d.querySelector(".dbody").scrollTop = restoreScroll;
-        break;
       case "reuse":
         setSelection(sel.filter((k) => k !== i));
         gaveta.fechar();
@@ -1272,9 +1146,6 @@ window.estudioCatalogo = function ({
         break;
       case "review":
         escolherPedido();
-        break;
-      case "confirm":
-        finish();
         break;
       case "kits":
         combinations();

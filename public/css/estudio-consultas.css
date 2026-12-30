@@ -34,7 +34,7 @@
 .gaveta .alvo a { padding-inline: 6px; color: var(--link, var(--blue)); }
 .gaveta .alvo .actions { display: flex; flex-wrap: wrap; }
 /* Justificar: o mesmo formulário em duas vistas. Os dados, a cotação e o envio continuam nele. */
-.gaveta #justificar, .gaveta #direct[data-etapa="justificar"] > :not(#justificar, .notaCartorio) { display: none; }
+.gaveta #justificar, .gaveta #direct[data-etapa="justificar"] > :not(#justificar, .notaCartorio, #nota.caixaPedido) { display: none; }
 .gaveta #direct[data-etapa="justificar"] > #justificar, .gaveta .motivosConsulta { display: grid; gap: 10px; }
 .gaveta .motivosConsulta { grid-auto-rows: 1fr; }
 .gaveta .motivosConsulta .odOpcao { width: 100%; text-align: left; }
@@ -84,6 +84,8 @@
   background: var(--fundo, var(--bg));
 }
 .gaveta #direct [data-campos] .caixaPedido { margin-top: 10px; }
+.gaveta .foraPedido { margin: 0; list-style: none; }
+.gaveta .foraPedido li + li { margin-top: 6px; }
 .gaveta .caixaPedido.ambar {
   background: light-dark(var(--atencao-fundo), #3a2d10);
   color: light-dark(var(--atencao), #ffd27a);
@@ -91,7 +93,7 @@
   text-wrap: pretty;
 }
 .gaveta #direct[data-estado] .pessoaEscolhida:not(:has(#trocarPessoa)) { display: none; }
-.gaveta #direct[data-estado].escolhaFamilia #nota { display: none; }
+.gaveta #direct[data-estado].escolhaFamilia #nota:not(.caixaPedido) { display: none; }
 .gaveta #direct[data-estado] #options { gap: 0; }
 .gaveta #direct[data-estado] .op {
   grid-template-columns: minmax(0, 1fr) auto 24px;

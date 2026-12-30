@@ -97,9 +97,10 @@ window.estudioConsultas = function ({
   function contextoPedido(fontes, encontrados, casoId) {
     const preparados = new WeakSet();
     const alvos = encontrados.map(({ tipo, id, documento, tipo_pessoa }) => ({ tipo, id, documento, tipo_pessoa }));
+    const serve = (f, a) => !f.soTipo || f.soTipo === a.tipo_pessoa;
     const itens = fontes.map(f => ({
       ...f, disponivel: f.estado !== "manutencao" && f.disponivel !== false,
-      campos: alvos.map(a => [...(f.requisitos || []), ...(a.tipo_pessoa === "PF" ? f.pf || [] : [])]),
+      campos: alvos.map(a => !serve(f, a) ? [] : [...(f.requisitos || []), ...(a.tipo_pessoa === "PF" ? f.pf || [] : [])]),
     }));
     function identificadores() {
       return {
@@ -109,22 +110,16 @@ window.estudioConsultas = function ({
     }
     return {
       itens, encontrados, alvos,
-      celulas: lista => alvos.flatMap((_, alvo) => lista.map(x => ({
+      celulas: lista => alvos.flatMap((a, alvo) => lista.filter(x => serve(x, a)).map(x => ({
         alvo, chave: x.chave, valor: x.valor == null ? null : Math.round(x.valor * 100), cota: x.cota,
       }))),
-      completar(lista) {
-        const query = new URLSearchParams({ fonte: lista.map(x => x.chave).join(",") });
-        if (alvos.every(x => x.id)) query.set("alvo", alvos.map(x => x.tipo + ":" + x.id).join(","));
-        else if (alvos.length === 1) query.set("documento", alvos[0].documento);
-        return "/app/consultas?" + query;
-      },
       pedido(lista, finalidade_sensivel, complementos) {
         const id = crypto.randomUUID();
         const fontes = lista.map(x => x.chave);
         // O executor nacional só é selecionado sem pedido_busca. Não permite
         // repetir um envio incerto com segurança, ao contrário do lote comum.
         const nacional = fontes.includes("busca_processual_nacional");
-        if (nacional && fontes.length !== 1 && !this.pacote) throw Error("Escolha a Busca Nacional ou os tribunais avulsos.");
+        if (nacional && fontes.length !== 1 && !this.pacote && !this.catalogo) throw Error("Escolha a Busca Nacional ou os tribunais avulsos.");
         const dados_pf = alvos.map((a, j) => ({ ...a, ...complementos[j] }));
         // A CND estadual de uma única UF segue o mesmo escopo da entrada regional.
         if (this.fixa && fontes.length === 1 && fontes[0] === "cnd_estadual" && dados_pf[0].uf)

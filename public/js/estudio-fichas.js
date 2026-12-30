@@ -505,7 +505,7 @@ window.fichasEstudio = function ({
 
   return {
     people, trail, iniciar, carregar, esperando, ligar, agir, pulse, render, renderPeople, renderTarget, pick,
-    drawer, goBack, resolver, ava, identity,
+    drawer, resolver, ava, identity,
     html: { btn, esc, sign, qty, notice, fragmento, flip },
     get who() { return who; },
     escolhidas: () => who.map((j) => {

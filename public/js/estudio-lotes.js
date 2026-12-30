@@ -1403,6 +1403,14 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
       const url = new URL(r.redirect_url, location.href);
       const id = Number(url.pathname.match(/^\/app\/consulta\/lote\/(\d+)\/?$/)?.[1]);
       const ids = new Set([id, ...(r.busca_nacional_lote_ids || []), ...(r.lote_ids || [])].map(Number));
+      // Vários lotes de um pedido do Catálogo (Busca Nacional por ficha ou com outras consultas): o Histórico mostra todos.
+      if (contexto.catalogo && [...ids].filter(n => n > 0).length > 1) {
+        if (mostrar) {
+          gaveta.fechar();
+          location.hash = "consultas/historico";
+        }
+        return toast?.("Pedido enviado. Acompanhe no Histórico.");
+      }
       const nacionalId = contexto.nacional ? Number(r.busca_nacional_lote_ids?.[0] || id) : null;
       const misto = contexto.pacote?.length && nacionalId && nacionalId !== id && ids.has(nacionalId);
       if ([...ids].some(n => !Number.isSafeInteger(n) || n <= 0) || ids.size !== (misto ? 2 : 1) ||
