@@ -382,6 +382,11 @@ it('entrega as partes do endereço na ficha e preserva o texto que não pôde se
         ->and($locais->firstWhere('sub', 'Estrada do Lago, km 15'))->toMatchArray([
             'logradouro' => null, 'cidade' => null, 'uf' => null, 'cep' => null,
         ]);
+    config(['consultas.cnd_estadual.ufs_cobertas' => ['SP'], 'consultas.cnd_estadual.ufs_govbr' => [], 'consultas.janelas_portal' => []]);
+    // A linha da CND mostra o estado por extenso, com o brasão dele.
+    $estado = collect($this->postJson($url)->json('locais'))->firstWhere('chave', 'cnd_estadual');
+    expect($estado)->toMatchArray(['uf' => 'SP', 'nome' => 'São Paulo'])
+        ->and($estado['marca']['logo'])->toContain('estado-sp');
     $this->postJson($url, ['somente_locais' => true])->assertOk()
         ->assertJsonCount(2, 'rede.nos')->assertJsonMissingPath('rede.nos.0.logradouro')
         ->assertJsonMissingPath('rede.nos.0.cep');

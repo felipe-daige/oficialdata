@@ -31,6 +31,10 @@ const tipo = p => p.id === pf.id ? "PF" : "PJ";
 const catalogo = p => dados.catalogo[tipo(p)].filter(f => chaves.includes(f.chave)).map(f => ({
     ...f, url: "/app/consultas?documento=" + p.documento + "&fonte=" + f.chave,
 }));
+// Uma chave de cada Justiça que a amostra local não tem ligada. O TJMS prova que só o tribunal militar sai de Estadual.
+const justicas = { 2: ["ceat_trt"], 3: ["pdpj_processos_tse"], 4: ["pdpj_processos_tjmsp_g1"], 5: ["certidao_stj", "pdpj_processos_stj"] };
+const comJusticas = lista => lista.concat([...Object.values(justicas).flat(), "pdpj_processos_tjms_g1"]
+    .map(chave => ({ ...lista.find(f => f.chave === tjsp[0]), chave, nome: chave })));
 
 function perfil(p) {
     const raiz = { id: "alvo", rotulo: p.nome, documento: p.documento, tipo_pessoa: tipo(p), estado: "raiz", nivel: 0 };
@@ -116,7 +120,7 @@ async function cenario(width) {
         if (pathname === base + "/consultas") return json({ itens: dados.catalogoFicha, minimo: 10 });
         if (pathname === base + "/consultas/fichas") return json({ pessoas: dados.lista.pessoas.map((p, i) => ({ ...p, historico: i ? [] : dados.jaTem.dados.historico })), paginas: 1 });
         if (pathname === base + "/catalogo/" + p.id)
-            return json(sim.completo ? dados.catalogo[tipo(p)].filter(f => f.estado === "disponivel") : catalogo(p));
+            return json(sim.completo ? dados.catalogo[tipo(p)].filter(f => f.estado === "disponivel") : sim.justicas ? comJusticas(catalogo(p)) : catalogo(p));
         if (pathname === base + "/consultas/alvos") {
             ponte.push(body);
             // A prévia da gaveta vai só com o id da ficha. A confirmação leva o documento.
@@ -334,7 +338,7 @@ async function cenario(width) {
     await g.locator('[data-a="close"]').click();
     await g.waitFor({ state: "detached" });
     for (const fonte of regional) {
-        await page.locator(`#pfPlaces [data-consultar=${fonte}]`).click();
+        await page.locator(`[data-local=${fonte}] [data-consultar]`).click();
         await conferir(pj, [fonte], "Certidões");
         assert.equal(await g.locator("#alvo-0-uf").inputValue(), "RJ");
         if (fonte === "cnd_municipal") assert.equal(await g.locator("#alvo-0-municipio").inputValue(), "Rio de Janeiro");
@@ -346,6 +350,19 @@ async function cenario(width) {
         else assert.deepEqual(cotacao.dados_pf[0].cnd_estadual_ufs, ["RJ"]);
         await fechar();
     }
+    // Cada Justiça abre só as fontes dela.
+    sim.justicas = true;
+    await page.reload();
+    await abrir(pj);
+    for (const [i, fontes] of Object.entries({ 0: [...tjsp, "pdpj_processos_tjms_g1"], ...justicas })) {
+        await page.click(`[data-judicial="${i}"]`);
+        await g.locator("#direct .op[data-fonte]").first().waitFor();
+        assert.deepEqual((await g.locator('.op[data-fonte][aria-pressed="true"]').evaluateAll(l => l.map(o => o.dataset.fonte))).sort(), [...fontes].sort());
+        await fechar();
+    }
+    sim.justicas = false;
+    await page.reload();
+    await abrir(pj);
     assert.equal(pedidos.length, 0);
     console.log("Gaveta por pessoa, fontes, catálogo e CND", width, "OK");
 
@@ -451,7 +468,7 @@ async function cenario(width) {
     const idQuod = dados.lotes.localizar.final.consulta_lote_id;
     assert.deepEqual(detalhes, [dividas.final.consulta_lote_id, idQuod]);
     await fechar();
-    await page.waitForFunction(() => document.querySelector("[data-categoria=localizar] .pfSectionCount")?.textContent === "1 de 1");
+    await page.waitForFunction(() => document.querySelector("[data-categoria=localizar] .pfSectionCount")?.textContent === "1 de 1 fonte consultada");
     assert.equal(await page.locator(".pfMeter b").innerText(), "1 de 22");
     assert.equal(await page.locator("#content").evaluate(el => el.scrollTop), top);
     assert.equal(await page.locator("#pfNote").inputValue(), "Rascunho sem salvar");

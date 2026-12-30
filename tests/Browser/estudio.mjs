@@ -1501,7 +1501,7 @@ try {
         await company.first().scrollIntoViewIfNeeded();
         await company.locator('button[data-consultar=participacao_societaria]').waitFor();
         await p.locator(".vHero").scrollIntoViewIfNeeded();
-        const progress = () => p.locator(".pfSectionCount").allTextContents();
+        const progress = async () => (await p.locator(".pfSectionCount").allTextContents()).map(t => t.replace(/ fontes? consultadas?$/, ""));
         assert.equal(await p.locator('[data-preset=jucesp_nire_socio], #pfOptions button[data-consultar=jucesp_nire_socio]').count(), 0);
         assert.equal(await p.locator('[data-preset=car_imovel], #pfOptions button[data-consultar=car_imovel], #pfOptions button[data-consultar=car_demonstrativo]').count(), 0);
         const ofac = p.locator('#pfOptions button[data-consultar=ofac_sancoes]');
@@ -1523,8 +1523,19 @@ try {
         assert.equal(await dividas.getAttribute("data-tom"), "at");
         assert.ok(await p.locator('[data-judicial="1"]').isDisabled());
         assert.equal(await p.locator(".pfMeter b").innerText(), "4 de 22");
-        assert.equal(await p.locator('#pfPlaces [data-consultar=cnd_estadual][data-uf=SP] .seloConsumo .seloApoio').textContent(), "12/175");
-        assert.equal(await p.locator('#pfPlaces [data-consultar=cnd_municipal][data-uf=SP][data-municipio="São Paulo"]').count(), 1);
+        assert.equal(await p.locator('[data-local=cnd_estadual] [data-consultar=cnd_estadual][data-uf=SP] .seloConsumo .seloApoio').textContent(), "12/175");
+        assert.equal(await p.locator('[data-local=cnd_municipal] [data-consultar=cnd_municipal][data-uf=SP][data-municipio="São Paulo"]').count(), 1);
+        assert.deepEqual(await p.locator(".pfJudicial .pfLabel").allTextContents(), ["Por Justiça", "Por Assunto"]);
+        assert.deepEqual(await p.locator("[data-judicial] .grow").allTextContents(), ["Estadual", "Federal", "Trabalho", "Eleitoral", "Militar", "STJ",
+            "Cíveis", "Criminais", "Inventários", "Execuções Fiscais", "Execuções Patrimoniais", "Falência e Insolvência"]);
+        // Células do mesmo tamanho em cada quadro, sem nome cortado.
+        for (const quadro of await p.locator(".pfGrade").all()) {
+            const medidas = await quadro.locator("button").evaluateAll(lista => lista.map(b => {
+                const r = b.getBoundingClientRect(), nome = b.querySelector(".grow");
+                return { l: Math.round(r.width), a: Math.round(r.height), corta: nome.scrollWidth > nome.clientWidth + 1 };
+            }));
+            assert.ok(medidas.every(m => Math.abs(m.l - medidas[0].l) <= 1 && m.a === medidas[0].a && !m.corta), JSON.stringify(medidas));
+        }
         assert.deepEqual(await progress(), expected);
         for (const [href, state] of [
             ["/cadin", "at"],

@@ -1206,15 +1206,16 @@ body.acervo #odstudio {
 #odstudio .pessoaAchados { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 8px; min-height: 68px; }
 #odstudio .pessoaAchados > .sub { align-self: center; font-size: 14px; }
 /* Completar Ficha no lugar dos achados (desenho: chip azul forte). Fica por cima do link do cartão. */
-#odstudio .pessoaCompletar {
+/* O mesmo Completar em Pessoas e nas categorias da Ficha. */
+:is(#odstudio .pessoaCompletar, #pfV4 .pfCategoria) {
     position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 10px;
     border: 0; border-radius: 8px; background: var(--acao); color: white; font: 600 14px/1.2 var(--font-sans);
     white-space: nowrap; cursor: pointer; transition: background-color var(--mov-rapido), transform var(--mov-rapido) var(--mov-curva);
 }
-#odstudio .pessoaCompletar:hover { background: var(--acao-hover); color: white; }
-#odstudio .pessoaCompletar:active { transform: scale(.97); }
-#odstudio .pessoaCompletar:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
-#odstudio .pessoaCompletar svg { width: 15px; height: 15px; flex: none; color: inherit; stroke-width: 2.6; }
+:is(#odstudio .pessoaCompletar, #pfV4 .pfCategoria):hover { background: var(--acao-hover); color: white; }
+:is(#odstudio .pessoaCompletar, #pfV4 .pfCategoria):active { transform: scale(.97); }
+:is(#odstudio .pessoaCompletar, #pfV4 .pfCategoria):focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+:is(#odstudio .pessoaCompletar, #pfV4 .pfCategoria) svg { width: 15px; height: 15px; flex: none; color: inherit; stroke-width: 2.6; }
 #odstudio .pessoaRodape {
     display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 0 18px;
     border-top: 1px solid var(--edge); color: var(--sub); font-size: 14px; white-space: nowrap;

@@ -247,7 +247,7 @@ async function testarFicha({ page, segurar, capturar, medir }) {
     await capturar("ficha", "#pfV4", true);
     medir("ficha", inicio, await altura());
     await abrirCategorias(page);
-    const secoes = { oferta: ".pfRow[data-preset=cadastro_pf]", regioes: "#pfPlaces", catalogo: "#pfOptions" };
+    const secoes = { oferta: ".pfRow[data-preset=cadastro_pf]", regioes: "[data-local=cnd_estadual]", catalogo: "#pfOptions" };
     await page.locator("#pfOptions").scrollIntoViewIfNeeded();
     await page.locator("#pfOptions[data-esqueleto]").waitFor();
     const antesCatalogo = {};

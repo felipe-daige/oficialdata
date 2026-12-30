@@ -165,6 +165,7 @@ async function cenario(width) {
 
         await page.locator('[data-completar="dividas"]').evaluate(b => b.scrollIntoView({ block: "center" }));
         await capturar("01-categorias");
+        await conferirLinhas(page);
         // Completar por categoria: só o que falta, cartório e CND sem região desmarcados.
         const catalogo = new Set(d.catalogosPacote.plano.map(f => f.chave));
         const categorias = page.locator("#pfV4 .pfCategoria:visible");
@@ -366,6 +367,48 @@ async function cenario(width) {
     } finally {
         await page.close();
     }
+}
+
+// As linhas de categoria: colunas alinhadas, mesma altura, nada encosta e a faixa acende inteira.
+async function conferirLinhas(page) {
+    const tela = page.viewportSize();
+    for (const width of [1440, 768, 390, 360]) {
+        await page.setViewportSize({ width, height: tela.height });
+        const linhas = await page.locator("#pfV4 .pfCategorias .odCat:not([hidden]) .odCatCab").evaluateAll(lista => lista.map(cab => {
+            const caixa = el => { const r = el?.getBoundingClientRect(); return r?.width ? { x: r.left, y: r.top, r: r.right, b: r.bottom, meio: r.left + r.width / 2 } : null; };
+            const visivel = el => el && getComputedStyle(el).visibility !== "hidden" ? el : null;
+            const selo = cab.querySelector(".odSelo"), texto = selo?.querySelector("span");
+            const contagem = cab.querySelector(".pfSectionCount");
+            return { nome: cab.querySelector(".odCatNome").textContent, altura: cab.getBoundingClientRect().height, cab: caixa(cab), selo: caixa(selo),
+                botao: caixa(visivel(cab.querySelector(".pfCategoria"))), seta: caixa(cab.querySelector(".odCatAbre > svg")), titulo: caixa(cab.querySelector(".odCatNome")),
+                contagem: caixa(contagem), cortou: !!texto && texto.scrollWidth > texto.clientWidth + 1 };
+        }));
+        const erro = width + " " + JSON.stringify(linhas);
+        const junto = (a, b) => a && b && a.x < b.r - 0.5 && b.x < a.r - 0.5 && a.y < b.b - 0.5 && b.y < a.b - 0.5;
+        const iguais = valores => valores.every(v => Math.abs(v - valores[0]) <= 1);
+        assert.ok(iguais(linhas.map(l => l.altura)) && Math.abs(linhas[0].altura - (width <= 760 ? 76 : 68)) <= 1, erro);
+        assert.ok(linhas.some(l => l.botao) && linhas.some(l => l.selo), erro);
+        const x = width <= 760 ? "x" : "meio";
+        assert.ok(iguais(linhas.filter(l => l.selo).map(l => l.selo[x])), "selos " + erro);
+        assert.ok(iguais(linhas.filter(l => l.botao).map(l => l.botao.meio)), "botões " + erro);
+        for (const l of linhas) {
+            assert.ok(!l.cortou, "selo cortado " + erro);
+            const pecas = [l.titulo, l.contagem, l.selo, l.botao, l.seta];
+            pecas.forEach((a, i) => pecas.slice(i + 1).forEach(b => assert.ok(!junto(a, b), "sobreposição em " + l.nome + " " + erro)));
+            if (l.selo && l.botao) assert.ok(l.botao.x - l.selo.r >= 4, "encostou " + l.nome + " " + erro);
+        }
+    }
+    await page.setViewportSize(tela);
+    const cab = page.locator('#pfV4 .odCatCab:has([data-completar="dividas"])');
+    const fundo = async () => { await page.waitForTimeout(250); return cab.evaluate(el => getComputedStyle(el).backgroundColor); };
+    await page.mouse.move(0, 0);
+    const parado = await fundo();
+    await cab.locator(".odCatNome").hover();
+    const noNome = await fundo();
+    await cab.locator(".pfCategoria").hover();
+    assert.notEqual(noNome, parado);
+    assert.equal(await fundo(), noNome);
+    await page.mouse.move(0, 0);
 }
 
 try {
