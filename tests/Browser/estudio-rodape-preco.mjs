@@ -152,7 +152,13 @@ async function conferir(width, height) {
     await verificar("sem-motivo", tema, "Escolha o Motivo", ["Gasto Agora", "Depende dos Dados"], "Consultas Depois Desta 1 de 8 Usadas");
     assert.ok(await enviar.isDisabled());
     // O ponteiro continua sobre o botão depois de Continuar: desabilitado não acende.
-    assert.equal(await enviar.evaluate(b => getComputedStyle(b).backgroundColor === getComputedStyle(b.closest(".gaveta").querySelector(".odOpcaoIcone")).backgroundColor), true);
+    assert.equal(await enviar.evaluate(b => {
+      const apagado = b.parentElement.appendChild(document.createElement("i"));
+      apagado.style.background = "var(--icone-fundo)";
+      const cor = getComputedStyle(apagado).backgroundColor;
+      apagado.remove();
+      return getComputedStyle(b).backgroundColor === cor;
+    }), true);
     await fechar();
 
     const trio = Object.fromEntries(dividas.map(chave => [chave, { valor: 9.9 }]));
@@ -180,7 +186,7 @@ async function conferir(width, height) {
       { rotulos: { [score]: ["Score", "Pontuação de crédito"] } });
     await verificar("faltou-saldo", tema, "Pagar R$ 12,40 com Pix", []);
     assert.equal(limpar(await pe.locator(".precoAviso").innerText()), "Faltam R$ 12,40 Seu saldo é R$ 7,40");
-    assert.equal(await pe.locator("#pixPedido").getAttribute("href"), "/app/saldo");
+    assert.equal(await pe.locator("#pixPedido").getAttribute("href"), "/app/investigacao/estudio#conta/saldo/depositar");
     assert.ok(await enviar.isDisabled() && await enviar.isHidden());
     sim.custo = 4.9;
     await pe.getByRole("button", { name: "Tirar Score e Consultar por R$ 4,90" }).click();

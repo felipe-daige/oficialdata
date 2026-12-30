@@ -15,7 +15,7 @@ export function abrirGuardado(alvo, { caso, origem } = {}) {
   const ui = montar({ titulo: tipos[tipo][0], arte: tipo, origem });
   const valor = esc(formatar(alvo));
   ui.corpo.innerHTML = `<div class="alvoBloco alvoLinha">
-      <span class="alvoIcone">${icone(tipos[tipo][2])}</span>
+      <span class="alvoIcone">${categoriasEstudio.icone(tipo)}</span>
       <div class="alvoInfoGuardado">
         <small>${tipos[tipo][3]}</small><h4>${valor}</h4>
         ${apelido ? `<small>Apelido</small><strong>${esc(apelido)}</strong>` : ""}

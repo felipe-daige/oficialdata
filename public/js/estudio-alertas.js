@@ -60,7 +60,7 @@
             gaveta.dispensar();
             executar();
         };
-        gaveta.abrir({ titulo: "Marcar Tudo como Visto", corpo, pe, origem });
+        gaveta.abrir({ titulo: "Marcar Tudo como Visto", selo: "aviso", corpo, pe, origem });
     }
 
     function configurarAvisos({ esc, origem }) {
@@ -81,7 +81,7 @@
         const horario = (nome, titulo, valor, erro = nome) => `<label>${titulo}<input class="odCampo" type="time" name="${nome}"
             aria-describedby="alertas-erro-${erro}" value="${esc(valor)}"></label>`;
         const editar = (href, titulo) => `<a class="odBotao" href="${href}" aria-label="Editar ${titulo}">Editar</a>`;
-        const opcoes = () => ({ titulo: "Configurar Avisos", apoio: "Alertas", selo: elementos(blocoIcone("bell")), origem });
+        const opcoes = () => ({ titulo: "Configurar Avisos", apoio: "Alertas", selo: "aviso", origem });
 
         function montar(dados) {
             const { email, whatsapp, processos, monitoramento, oabs, partes, pode_editar: editavel } = dados;

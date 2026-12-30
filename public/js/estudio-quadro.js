@@ -512,7 +512,7 @@ export function createBoard({
             searchProfile = null;
             searchNodes();
             drawer.abrir({
-                titulo: "Itens do Quadro", apoio: clean(a.nome), selo: estudioModos.selo("rede"),
+                titulo: "Itens do Quadro", apoio: clean(a.nome), selo: "vinculos",
                 corpo: picker, tamanho: "menor", modo: "flutuante", origem: $("#browseNodes"),
             });
             input.focus({ preventScroll: true });
@@ -989,8 +989,8 @@ export function createBoard({
         foot.className = "qFoot";
         foot.innerHTML = footer || "";
         foot.addEventListener("click", handlePanel);
-        const stamp = document.createElement("span");
-        stamp.innerHTML = initials || icon(glyph);
+        const stamp = initials ? document.createElement("span") : glyph;
+        if (initials) stamp.innerHTML = initials;
         drawer.abrir({
             titulo: title == null ? null : clean(title), apoio: clean(subtitle), selo: stamp, corpo: sheet,
             pe: footer && foot, voltar: back, origem,
@@ -1028,7 +1028,7 @@ export function createBoard({
     }
     function topicRow(group) {
         const { first } = summary(group);
-        return `<button class="qRow" data-open="${group.key}"><span class="qIcon">${icon(group.glyph)}</span>
+        return `<button class="qRow" data-open="${group.key}"><span class="qIcon">${categoriasEstudio.icone(group.glyph)}</span>
             <span class="grow"><strong>${group.title} <span>${group.items.length}</span></strong><small>${esc(first)}</small></span>${icon("arrow")}</button>`;
     }
     async function personPanel(back = null) {
@@ -1053,7 +1053,7 @@ export function createBoard({
                 <div id="tags">${badges}${clues ? `<button class="qChip amber" id="hits" data-hints>${icon("link")}${clues} ${clues === 1 ? "Pista" : "Pistas"}</button>` : ""}</div>
                 ${active.rede.truncado ? '<p class="notice">Quadro parcial. Consulte o acervo para ver outros resultados.</p>' : ""}
                 <h3>${solta ? "Já na Ficha" : "Já no Quadro"}</h3><div class="qRows qPersonTopics"></div><div class="qOffers"></div>
-                ${n.raiz_provisoria ? `<a class="link" href="/app/investigacao/${Number(active.id)}">Continuar Identificação no Quadro Clássico ${icon("arrow")}</a>` : ""}
+                ${n.raiz_provisoria ? `<button type="button" class="odBotao principal" data-identificar>Informar ${n.tipo_pessoa === "PJ" ? "CNPJ" : "CPF"}</button>` : ""}
                 ${f ? `<div class="qLinks">
                     <button data-catalog>${icon("busca")}Catálogo Completo</button>
                     <button data-sources>${icon("doc")}Fontes e Comprovantes</button>
@@ -1171,7 +1171,7 @@ export function createBoard({
                     return `<button class="qRow" data-person="${esc(n.id)}">${initials(n)}
                     <span class="grow"><strong>${esc(valueOf(n))}</strong>${facts.map(sourceInfo).join("") || "<small>Neste Quadro</small>"}</span>${icon("arrow")}</button>`;
                 }).join("")}
-                ${external.map(o => `<a class="qRow" href="#caso/${Number(o.id)}"><span class="qIcon">${icon("rede")}</span><span class="grow">
+                ${external.map(o => `<a class="qRow" href="#caso/${Number(o.id)}"><span class="qIcon">${categoriasEstudio.icone("rede")}</span><span class="grow">
                     <strong>${esc(tituloEstudio(o.nome) || "Caso " + o.id)}</strong><small>Outro Caso, Visto em ${esc(shortDate(o.observado))}</small></span>${icon("arrow")}</a>`).join("")}</div>
                 <p class="qExplanation">Um contato em comum é uma pista. Confirmar registra sua avaliação no caso, sem criar um vínculo.</p>`,
             footer: option("descartado", "Não Serve") + option("confirmado", "Confirmar"),
@@ -1192,7 +1192,7 @@ export function createBoard({
                     const names = p.pessoas.filter(id => nodeBy(id) && id !== focusId).map(id => valueOf(nodeBy(id)));
                     for (const o of p.outros_casos || []) names.push(tituloEstudio(o.nome));
                     const status = clueStatus(p);
-                    return `<button class="qRow" data-clue="${esc(p.meio)}" data-contact="${kind(n)}"><span class="qIcon">${icon(kind(n))}</span>
+                    return `<button class="qRow" data-clue="${esc(p.meio)}" data-contact="${kind(n)}"><span class="qIcon">${categoriasEstudio.icone(kind(n))}</span>
                         <span class="grow"><strong>${esc(valueOf(n))}</strong><small>${esc(names.join(", "))}</small>
                         ${status ? chip(status === "confirmado" ? "Confirmado por Você" : "Descartado") : ""}</span>${icon("arrow")}</button>`;
                 }).join("")}</div>`,
@@ -1377,6 +1377,29 @@ export function createBoard({
             }
         };
     }
+    // Caso aberto só pelo nome, telefone ou placa. O documento vira o investigado e destrava as consultas.
+    function identificar() {
+        const pj = nodeBy(focusId).tipo_pessoa === "PJ", rotulo = pj ? "CNPJ" : "CPF";
+        const sheet = panel({
+            title: "Informar " + rotulo, subtitle: "Investigado do Caso", glyph: "identidade", back: personPanel,
+            body: `<form class="odForm" id="formIdentificar"><label>${rotulo} da ${pj ? "Empresa" : "Pessoa"}<input class="odCampo" name="documento" maxlength="20" autocomplete="off" required></label>
+                <p>É grátis. Depois de confirmado, o investigado deste caso não muda mais. Não sabe o número? Use Adicionar Alvo e busque pelo nome.</p><p role="alert"></p></form>`,
+            footer: '<button type="submit" form="formIdentificar" class="odBotao principal">Confirmar</button>',
+        });
+        const form = sheet.querySelector("form"), confirmar = drawer.el.querySelector('[form="formIdentificar"]');
+        form.elements.documento.focus({ preventScroll: true });
+        form.onsubmit = async e => {
+            e.preventDefault();
+            confirmar.disabled = true;
+            try {
+                await api("/../" + Number(active.id) + "/alvo/definir", { documento: form.elements.documento.value });
+                location.reload();
+            } catch (erro) {
+                form.querySelector("[role=alert]").textContent = erro.message;
+                confirmar.disabled = false;
+            }
+        };
+    }
     function handlePanel(e) {
         const b = e.target.closest("button");
         if (!b) return abrirResultado(e, consultarPessoa);
@@ -1391,6 +1414,7 @@ export function createBoard({
         if (data.photo) return photo(b);
         if (data.mark || data.decision) return changeMark(b);
         if ("hints" in data) return listClues();
+        if ("identificar" in data) return identificar();
         if ("sources" in data) return sources(false);
         if ("catalog" in data || data.objective) return sources(true, goalFor(data.objective));
         if ("note" in data) return notes();

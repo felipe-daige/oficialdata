@@ -370,14 +370,19 @@ class MinhaEmpresaController extends Controller
             'senha' => 'required|string',
         ]);
 
+        // A senha do certificado nunca volta para a sessão: a recusa leva só o erro.
+        $recusar = fn (array $erros) => $request->expectsJson()
+            ? response()->json(['message' => collect($erros)->flatten()->first(), 'errors' => $erros], 422)
+            : back()->withErrors($erros);
+
         $empresa = Auth::user()->empresaPropria();
         if (! $empresa) {
-            return back()->withErrors(['certificado' => 'Configure sua empresa própria antes de cadastrar o certificado.']);
+            return $recusar(['certificado' => 'Configure sua empresa própria antes de cadastrar o certificado.']);
         }
 
         $ext = strtolower((string) $request->file('certificado')->getClientOriginalExtension());
         if (! in_array($ext, ['pfx', 'p12'], true)) {
-            return back()->withErrors(['certificado' => 'Envie um arquivo .pfx ou .p12 (certificado A1). A3 (token/cartão) não é suportado por upload.']);
+            return $recusar(['certificado' => 'Envie um arquivo .pfx ou .p12 (certificado A1). A3 (token/cartão) não é suportado por upload.']);
         }
 
         try {
@@ -387,10 +392,11 @@ class MinhaEmpresaController extends Controller
                 $empresa
             );
         } catch (ValidationException $e) {
-            return back()->withErrors($e->errors());
+            return $recusar($e->errors());
         }
 
-        return back()->with('status', 'Certificado digital cadastrado com sucesso.');
+        return $request->expectsJson() ? response()->json(['message' => 'Certificado digital salvo.'])
+            : back()->with('status', 'Certificado digital cadastrado com sucesso.');
     }
 
     /**
@@ -407,7 +413,8 @@ class MinhaEmpresaController extends Controller
             app(CertificadoDigitalService::class)->remover($empresa);
         }
 
-        return back()->with('status', 'Certificado removido.');
+        return $request->expectsJson() ? response()->json(['message' => 'Certificado removido.'])
+            : back()->with('status', 'Certificado removido.');
     }
 
     /**

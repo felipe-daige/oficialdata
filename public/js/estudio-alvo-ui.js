@@ -1,5 +1,3 @@
-import { ilustracoes } from "./estudio-alvo-ilustracoes.js";
-
 export const base = "/app/investigacao/estudio";
 export const esc = texto => String(texto ?? "").replace(/[&<>"']/g, c => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
@@ -112,10 +110,7 @@ export function montar({ titulo, apoio, arte = "cpf", voltar, origem, gaveta }) 
   const $ = seletor => tela.querySelector(seletor);
   function cabecalho(titulo, arte, apoio) {
     g.el.querySelector("h2").textContent = titulo;
-    const selo = g.el.querySelector(".selo");
-    const simples = ["placa", "telefone", "email", "nome", "imovel"].includes(arte);
-    selo.classList.toggle("seloAlvo", simples);
-    selo.innerHTML = simples ? icone(tipos[arte][2]) : ilustracoes[arte] || icone(arte);
+    g.el.querySelector(".selo").innerHTML = categoriasEstudio.icone(arte);
     g.apoio(apoio);
   }
   function erro(mensagem) {

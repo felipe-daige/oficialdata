@@ -55,7 +55,6 @@
         pe.innerHTML = botoes;
         return pe;
     }
-    const selo = () => { const m = document.createElement("template"); m.innerHTML = categoriasEstudio.icone("tarefa"); return m.content.firstElementChild; };
     // Só uma gravação por vez. A recusa fica escrita na gaveta, sem perder o que foi preenchido.
     async function gravar(form, pe, acao) {
         const erro = form.querySelector("[role=alert]");
@@ -72,7 +71,7 @@
         const t = { titulo, descricao, prazo, responsavel_id: dados.eu };
         const form = formulario(campos(t, dados.membros) + ligado(dados.origem));
         const pe = rodape('<button type="submit" form="tarefaForm" class="odBotao principal">Criar Tarefa</button>');
-        gaveta().abrir({ titulo: "Nova Tarefa", apoio: "Tarefa", selo: selo(), corpo: form, pe, tamanho: "menor", ...opcoes });
+        gaveta().abrir({ titulo: "Nova Tarefa", apoio: "Tarefa", selo: "tarefa", corpo: form, pe, tamanho: "menor", ...opcoes });
         form.onsubmit = async e => {
             e.preventDefault();
             const valores = Object.fromEntries(new FormData(form));
@@ -97,7 +96,7 @@
         const concluir = t.transicoes.includes("concluida");
         const pe = t.pode_comentar && rodape(`<button type="submit" form="tarefaForm" class="odBotao ${concluir ? "" : "principal"}">Salvar</button>`
             + (concluir ? `<button type="button" class="odBotao principal" data-concluir>${iconeEstudio("check")}Concluir</button>` : ""));
-        gaveta().abrir({ titulo: t.titulo, apoio: "Tarefa", selo: selo(), corpo: form, pe: pe || null, tamanho: "menor", ...opcoes });
+        gaveta().abrir({ titulo: t.titulo, apoio: "Tarefa", selo: "tarefa", corpo: form, pe: pe || null, tamanho: "menor", ...opcoes });
         if (!pe) return;
         const salvar = async destino => {
             const v = Object.fromEntries(new FormData(form));
@@ -141,7 +140,7 @@
 
     window.tarefaEstudio = async ({ id, ligados = [], voltar, origem: botao, ...valores } = {}) => {
         const origem = ligados[0];
-        const espera = gaveta().esperar({ nome: "Tarefa", titulo: id ? null : "Nova Tarefa", apoio: "Tarefa", selo: selo(), tamanho: "menor", voltar, origem: botao });
+        const espera = gaveta().esperar({ nome: "Tarefa", titulo: id ? null : "Nova Tarefa", apoio: "Tarefa", selo: "tarefa", tamanho: "menor", voltar, origem: botao });
         try {
             const dados = await pedir("/app/tarefas/estudio" + (id ? "/" + Number(id)
                 : origem ? "?" + new URLSearchParams({ origem_tipo: origem.tipo, origem_id: origem.id }) : ""));

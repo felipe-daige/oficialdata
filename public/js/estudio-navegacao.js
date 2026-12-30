@@ -215,7 +215,7 @@
         seta: "arrow", right: "arrow", next: "seguir", down: "baixo", up: "cima",
         mais: "plus", x: "fechar", cross: "fechar", lock: "cadeado", clip: "comprovante",
         car: "carro", phone: "telefone", reset: "renovar", done: "feito", limpo: "feito",
-        layers: "camadas", eye: "olho", acompanhar: "olho", mudou: "bell", dividas: "dinheiro",
+        credito: "score", integridade: "escudo", layers: "camadas", eye: "olho", acompanhar: "olho", mudou: "bell", dividas: "dinheiro",
         vinculos: "rede", matricula: "livro", cobrancas: "recibo", trabalhista: "maleta",
         hash: "numero", dotcheck: "feito", certo: "feito", alert: "atencao", copy: "copiar", ticket: "recibo", scales: "processo", tree: "rede", colar: "comprovante", ficha: "doc",
     };
@@ -229,6 +229,7 @@
     // Só o traço, para quem monta o próprio <svg>.
     window.iconeEstudio.traco = nome => paths[apelidos[nome] || nome] || identidadeEstudio.desenho(apelidos[nome] || nome) || paths.doc;
     window.iconeEstudio.aplicar = (root) => {
+        for (const el of root.querySelectorAll("[data-relevo]")) el.innerHTML = categoriasEstudio.icone(el.dataset.relevo);
         for (const el of root.querySelectorAll("[data-icon]")) {
             const chave = el.dataset.icon;
             if (el.matches(".ico") && (chave === "pessoa" || chave === "empresa"))

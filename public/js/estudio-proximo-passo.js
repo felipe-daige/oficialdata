@@ -213,7 +213,7 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
         corpo.append(link);
       }
     }
-    gaveta.abrir({ titulo: item.titulo, selo: icone(item.simbolo), corpo, voltar });
+    gaveta.abrir({ titulo: item.titulo, selo: item.simbolo, corpo, voltar });
   }
 
   // A matrícula pedida sai da sugestão já durante a emissão, não só depois da entrega.
@@ -264,7 +264,7 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
     if (item.base) {
       card.classList.add("proximoCredito");
       card.querySelector(".iconeProximo").innerHTML = basesCreditoEstudio.logo(item.base);
-    } else card.querySelector(".iconeProximo").append(icone(item.simbolo));
+    } else card.querySelector(".iconeProximo").innerHTML = categoriasEstudio.icone(item.simbolo);
     card.querySelector(".rotuloProximo").prepend(icone("back"));
     const botao = card.querySelector("button");
     botao.textContent = previa.acao;

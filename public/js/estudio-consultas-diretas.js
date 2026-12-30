@@ -21,7 +21,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
     } catch { ultimoMotivo = ""; }
     return ultimoMotivo;
   };
-  const simbolosMotivo = ["moeda", "pin", "escudo", "lapis"];
+  const simbolosMotivo = ["dividas", "localizar", "integridade", "papel"];
   // Ordem dos atalhos. O inteiro teor (4) abre na segunda opção de Matrícula, com o formulário dela:
   // por isso as listas por posição abaixo deixam a quarta casa vazia.
   const keys = [
@@ -36,7 +36,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
   const ufs = "AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO".split(" ");
   const source = (data, k) => data.itens.find((x) => x.chave === keys[k]);
   function abrir({ titulo, simbolo, apoio, voltar, selo, comMotivo }, corpo, pe, etapa = 0) {
-    gaveta.abrir({ titulo, apoio, voltar, comMotivo, selo: selo || icone(simbolo), etapa, corpo: node(corpo), pe: pe && node(pe) });
+    gaveta.abrir({ titulo, apoio, voltar, comMotivo, selo: selo || simbolo, etapa, corpo: node(corpo), pe: pe && node(pe) });
     return el.querySelector(".corpo").firstElementChild;
   }
   const vigente = (ancora) => el.open && ancora.isConnected && !el.classList.contains("sai");
@@ -47,7 +47,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
     // Um envio sem confirmação abre o Pedido Pendente no lugar do formulário.
     const token = sessionStorage.getItem(pending);
     const pendente = token && k !== 3;
-    const carregando = catalogo || pendente ? null : gaveta.esperar({ nome: contexto.titulo, titulo: contexto.titulo, selo: icone(contexto.simbolo), etapa: 0, comMotivo: true });
+    const carregando = catalogo || pendente ? null : gaveta.esperar({ nome: contexto.titulo, titulo: contexto.titulo, selo: contexto.simbolo, etapa: 0, comMotivo: true });
     try {
       if (pendente) return recuperar(token);
       if (catalogo) return escolher(contexto, { minimo: Number(document.body.dataset.minimo) || 10 }, null);
@@ -366,7 +366,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
     const pessoa = f.querySelector(".pessoaEscolhida .pessoaDados b")?.textContent;
     const cadastrar = $("nomeCadastro"), descobrir = $("descobrir");
     if (contexto.familia && !pacote) botoes.forEach((b, j) => {
-      if (!opcoes[j].marca?.logo) b.querySelector(".marca").append(icone(opcoes[j].icone));
+      if (!opcoes[j].marca?.logo) b.querySelector(".marca").innerHTML = categoriasEstudio.icone(opcoes[j].icone);
     });
     const servico = () => cartorio && inteiro ? 4 : i;
     // Descobrir o Estado passa por Justificar com a própria fonte, sem a seleção de tribunais.
@@ -808,7 +808,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       };
     });
     const escolhas = [...f.querySelectorAll(".motivosConsulta button")];
-    escolhas.forEach((btn, j) => btn.querySelector(".odOpcaoIcone").append(icone(simbolosMotivo[j])));
+    escolhas.forEach((btn, j) => btn.querySelector(".odOpcaoIcone").innerHTML = categoriasEstudio.icone(simbolosMotivo[j]));
     if (pedirMotivo) {
       $("resumoPedido").prepend(icone("busca"));
       $("editarPedido").onclick = voltarAEscolher;

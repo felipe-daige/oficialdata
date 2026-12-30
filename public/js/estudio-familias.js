@@ -200,7 +200,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     let versao = 0, timer;
     gaveta.abrir({
       tamanho: objetivo ? "largo" : "menor", titulo: objetivo?.titulo || "Pesquisar Fichas",
-      apoio: objetivo?.rotulo, selo: icone(objetivo?.simbolo || "busca"), etapa: 0, corpo: bloco,
+      apoio: objetivo?.rotulo, selo: objetivo?.simbolo || "busca", etapa: 0, corpo: bloco,
       pe: fragmento(objetivo ? '<button type="button" class="odBotao principal grande" disabled>Escolha a Pessoa</button>' :
         '<button type="button" class="odBotao grande" id="novoCaso">Novo Caso</button>'),
     });
@@ -319,7 +319,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
   function consultarPessoa({ pessoaId, casoId, familia, fonte, fontes, uf, municipio, titulo, rotulos, resultado, nova, motivo, motivoCaso,
     listaFontes, origem, voltar, confirmarSugestao, completar, desmarcadas, simbolo, documento, nome, precoSugerido, campos }) {
     if (listaFontes) {
-      return gaveta.abrir({ titulo, selo: icone("list"), etapa: 0, corpo: listaFontes, origem });
+      return gaveta.abrir({ titulo, selo: "lista", etapa: 0, corpo: listaFontes, origem });
     }
     if (resultado) {
       const url = new URL(resultado, location.origin);
@@ -371,7 +371,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       ${cartoesMotivo(artes)}</div>`);
     ligarMotivos(bloco, p, artes);
     gaveta.abrir({
-      titulo: "Nova Consulta", apoio: "Para " + (nome(p) || documento(p)), selo: fragmento(artes.cpf), etapa: 0, corpo: bloco,
+      titulo: "Nova Consulta", apoio: "Para " + (nome(p) || documento(p)), selo: "identidade", etapa: 0, corpo: bloco,
       pe: rodapePrecoEstudio({
         principal: Object.assign(document.createElement("button"), { type: "button", disabled: true, textContent: "Escolha o Motivo" }),
       }),
@@ -399,7 +399,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       pe = fragmento('<button type="button" class="odBotao grande">Escolher Várias Famílias</button>');
       pe.firstElementChild.onclick = outro.abrir;
     }
-    gaveta.abrir({ titulo: "Nova Consulta", selo: outro ? fragmento(outro.artes.cpf) : icone("busca"),
+    gaveta.abrir({ titulo: "Nova Consulta", selo: outro ? "identidade" : "busca",
       etapa: 0, corpo: bloco, pe, voltar: outro && (() => mostrarMotivos(p, outro.artes)) });
   }
 
@@ -504,7 +504,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       titulo: entrada.creditoCompleto ? "Crédito Completo" : completar ? "Completar Ficha" : inicial?.titulo || entrada.titulo || (entrada.nova || pacote || !lista ? "Nova Consulta" : undefined),
       // "Para" e o nome vêm com a ficha. Até lá, o lugar deles espera em barra.
       apoio: entrada.motivoCaso || entrada.nova || pacote ? null : inicial?.rotulo, origem: entrada.origem,
-      selo: simbolo ? icone(simbolo) : entrada.artes && fragmento(entrada.artes.cpf) });
+      selo: simbolo || (entrada.artes && "identidade") });
     // As cores do motivo valem desde o clique.
     if (entrada.nova || pacote || entrada.motivoCaso) espera.classList.add("motivoPrimeiro");
     try {
@@ -728,7 +728,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     aplicarUf(info.uf || alvo.uf);
     for (const g of grupos) g.marcada = !manual && !g.opcional && g.disponivel;
     return open(Object.assign(contexto, {
-      titulo: "Nova Consulta", simbolo: "busca", selo: fragmento(artes.cpf), familia: "pacote",
+      titulo: "Nova Consulta", simbolo: "busca", selo: "identidade", familia: "pacote",
       apoio: "Para " + (nome(p) || documento(p)), pacote: grupos,
       pergunta: manual ? "Escolha as Famílias" : "Pacote para " + pacote.nome,
       motivoInicial: manual ? pacote.nome : info.motivoCaso || pacote.nome,

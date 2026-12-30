@@ -12,6 +12,7 @@ const perfil = {
     cpf:"52998224725", cpf_conferido:true, telefone:"(19) 99812-4410", celular_confirmado:true, empresa:"Costa & Lima Advogados Associados",
     cnpj:"11.222.333/0001-81", whatsapp:true, aparelhos:[{ atual:true, navegador:"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36" },
         { navegador:"Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 Version/18.1 Mobile/15E148 Safari/604.1", atividade:1798362345 }],
+    certificado:{ pode:true, titular:"COSTA E LIMA ADVOGADOS ASSOCIADOS", cnpj:"11.222.333/0001-81", validade:"14/01/2027", dias:15 },
     plano:"Profissional", saldo:182.40, cota:{ limite:25, usado:7, diaria:true }, total:12,
     equipe:[{nome:"Marina Costa",papel:"Titular"},{nome:"Pedro Lima",papel:"Gestor"},{nome:"Ana Souza",papel:"Operador"},{nome:"Rui Dias",papel:"Operador"}],
 };
@@ -45,6 +46,15 @@ try {
                 // Alterna: aguardando o Pix e, no pedido seguinte, já creditado (Asaas simulado).
                 return route.fulfill({json:++pagamentos % 2 ? {saldo_liberado:false, point_of_interaction:{transaction_data:{qr_code:"pix-teste"}}}
                     : {saldo_liberado:true, comprovante:{saldo_adicionado:100, saldo_atual:282.4}}});
+            }
+            if (path === "/app/minha-empresa/certificado") {
+                gravacoes.push(route.request().method() + " certificado");
+                if (route.request().method() === "POST") {
+                    assert.match(route.request().headers()["content-type"], /^multipart\/form-data/);
+                    return route.fulfill({status:422, json:{message:"Não foi possível abrir o certificado: senha incorreta ou arquivo inválido."}});
+                }
+                perfil.certificado = { pode:true };
+                return route.fulfill({json:{message:"Certificado removido."}});
             }
             if (path === "/app/perfil/privacidade") return route.fulfill({json:privados});
             if (path.startsWith("/app/privacidade/")) {
@@ -136,7 +146,7 @@ try {
                 await p.locator(".odAcoes summary").click();
                 await foto("saldo-mais");
                 await p.locator(".odAcoesLista .odAcao").first().waitFor();
-                assert.deepEqual(await p.locator(".odAcoesLista .odAcao b").allInnerTexts(), ["Ver Tudo do Plano", "Ver Extrato Completo"]);
+                assert.deepEqual(await p.locator(".odAcoesLista .odAcao b").allInnerTexts(), ["Ver Tudo do Plano"]);
                 await p.mouse.click(10, 10);
                 await p.locator(".odAcoes[open]").waitFor({state:"detached"});
             }
@@ -186,6 +196,27 @@ try {
             await p.locator("dialog[open] .pe").getByRole("button",{name:"Fechar"}).click();
             await p.locator("dialog[open]").waitFor({state:"hidden"});
         }
+        // Certificado Digital na gaveta: a recusa fica nela e a remoção pergunta antes.
+        await p.goto("http://estudio.test/app/investigacao/estudio#conta");
+        await p.reload();
+        const linhaCertificado = p.locator(".contaLinha", {hasText:"Certificado Digital"}), certificado = p.locator("dialog.gaveta[open]");
+        assert.match(await linhaCertificado.innerText(), /Válido até 14\/01\/2027[\s\S]*Vence em 15 Dias/);
+        await linhaCertificado.getByRole("button", {name:"Ver"}).click();
+        await certificado.locator("[name=certificado]").setInputFiles({name:"empresa.pfx", mimeType:"application/x-pkcs12", buffer:Buffer.from("x")});
+        await certificado.locator("[name=senha]").fill("errada");
+        await certificado.getByRole("button", {name:"Trocar Certificado"}).click();
+        await certificado.getByRole("alert").filter({hasText:"senha incorreta"}).waitFor();
+        assert.equal(await certificado.locator(".selo .odCategoria svg").count(), 1);
+        for (const tema of ["claro","escuro"]) {
+            if (tema === "escuro") await p.evaluate(() => document.querySelector("#theme").click());
+            await p.waitForTimeout(400);
+            await p.screenshot({path:pasta+"/perfil-certificado-"+width+"-"+tema+".png"});
+        }
+        await p.evaluate(() => document.querySelector("#theme").click());
+        await certificado.getByRole("button", {name:"Remover"}).click();
+        await p.getByRole("alertdialog").getByRole("button", {name:"Remover"}).click();
+        await linhaCertificado.getByText("Nenhum Certificado").waitFor();
+        perfil.certificado = { pode:true, titular:"COSTA E LIMA", cnpj:"11.222.333/0001-81", validade:"14/01/2027", dias:15 };
         // Seus Dados na gaveta: a chave grava na hora e a exclusão só vai depois da confirmação.
         await p.goto("http://estudio.test/app/investigacao/estudio#conta");
         await p.reload();

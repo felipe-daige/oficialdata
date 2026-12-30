@@ -287,6 +287,27 @@ class OabController extends Controller
         return response()->json(['ok' => true]);
     }
 
+    /** Uma inscrição aberta na gaveta do Estúdio: os estados e o que cada um entrega. */
+    public function detalhe(int $id)
+    {
+        abort_unless(MonitoramentoOab::liberado(), 403, 'O monitoramento por OAB ainda não está disponível para a sua conta.');
+        $oab = OabMonitorada::where('user_id', Auth::id())->withCount(['processos', 'comunicacoes'])->findOrFail($id);
+
+        return response()->json([
+            'id' => $oab->id,
+            'titular' => $oab->titular_nome,
+            'inscricao' => 'OAB/'.$oab->uf.' '.$oab->numero.$oab->complemento,
+            'ativa' => $oab->status === 'ativa',
+            'estados' => array_values($oab->estados ?: [$oab->uf]),
+            'processos' => $oab->processos_count,
+            'publicacoes' => $oab->comunicacoes_count,
+            'acompanhados' => $oab->processos()->where('processos.monitorado', true)->count(),
+            'somente_alertas' => app(\App\Services\Entitlements\EntitlementService::class)->oabSomenteAlertas(Auth::user()),
+            'cobertura' => $this->carteira->cobertura(array_values(VarreduraOab::UFS_TJ), $oab),
+            'regioes' => self::REGIOES,
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
     /** O conteúdo do cartão de espera desta OAB, no formato do `ProgressoCard.atualizar()`. */
     public function progresso(int $id)
     {

@@ -29,7 +29,7 @@ const html = componentes(`<!doctype html>
         <div>
             <form data-update="1" action="/pausar"><input type="hidden" name="_token" value="teste"><button class="grande">Pausar</button></form>
             <form data-update="2" action="/retomar" hidden><button class="grande">Retomar</button></form>
-            <a href="/carteira" class="grande bp">Mudar o Que Acompanhar</a>
+            <button type="button" class="grande bp" data-mudar-acompanhamento="529.982.247-25">Mudar o Que Acompanhar</button>
         </div>
     </div>
 </template>
@@ -87,7 +87,7 @@ async function testar(width, tema) {
     await page.fill("#q", "sao");
     await page.click("[data-open]");
     const dialog = await conferirGaveta(page, "Marina da Costa");
-    const save = dialog.locator(".pe button:visible");
+    const save = dialog.locator(".pe button:not([data-mudar-acompanhamento]):visible");
     const selecao = dialog.locator("[data-renovacao]");
     assert.equal(await save.innerText(), "Pausar");
     await selecao.selectOption("2");
@@ -98,7 +98,7 @@ async function testar(width, tema) {
         assert.ok((await sent).url().endsWith("/retomar"));
         assert.ok(await save.isDisabled());
         assert.ok(await selecao.isDisabled());
-        assert.ok(await dialog.locator(".pe a").evaluate(el => el.inert));
+        assert.ok(await dialog.locator(".pe [data-mudar-acompanhamento]").evaluate(el => el.inert));
         await dialog.locator("form:visible").evaluate(form => form.requestSubmit());
         assert.equal(await dialog.locator(".painelItem").getAttribute("aria-busy"), "true");
         await escaparGaveta(page, page.locator("[data-open]"));

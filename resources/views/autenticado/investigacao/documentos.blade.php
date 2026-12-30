@@ -5,7 +5,7 @@
 @endsection
 
 @section('resumo')
-    <div class="line"><span>Armazenamento</span><a href="{{ route('app.arquivos.index') }}" aria-label="Gerenciar armazenamento">Gerenciar</a></div>
+    <div class="line"><span>Armazenamento</span></div>
     <div><b>{{ $resumoArquivos['usado_formatado'] }}</b> usados @if($resumoArquivos['quota_bytes'] !== null) de {{ $resumoArquivos['quota_formatada'] }} @else · Ilimitado @endif</div>
     @if($resumoArquivos['quota_bytes'] !== null)
         <div class="track"><i style="width:{{ min(100,(float) $resumoArquivos['percentual']) }}%"></i></div>
@@ -84,7 +84,7 @@
                     @if(!empty($logoLista['logo']))
                         <img class="file-brand" src="{{ $logoLista['logo'] }}" alt="" style="background-color:{{ $logoLista['fundo'] ?: '#fff' }}">
                     @else
-                        <span class="ico" data-icon="{{ $icon }}"></span>
+                        <span class="ico" data-relevo="{{ $icon }}"></span>
                     @endif
                     <span class="file-name">
                         <b @if($a['origem'] !== 'upload') data-titulo-estudio @endif>{{ $a['nome'] }}</b>
