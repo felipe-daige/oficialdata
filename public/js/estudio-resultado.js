@@ -140,6 +140,10 @@
         return [p.dividas.centavos > 0 ? resumido(p.dividas.centavos) : plural(p.dividas.quantidade, "Registro", "Registros"), "at"];
       if (p.dividas?.sem_resposta && !p.dividas.respondeu) return ["Sem Resposta", "nao"];
     }
+    if (chave === "integridade" && constam) {
+      const total = fontes.filter(f => f.estado === "Consta").reduce((n, f) => n + (f.sancao?.total || 0), 0);
+      if (total) return [plural(total, "Registro", "Registros"), "at"];
+    }
     if (chave === "bens") {
       const bens = bensDe(p), b = p.inventario || {};
       const conta = contaTipos([[b.imoveis, "Imóvel", "Imóveis"], [b.veiculos, "Veículo", "Veículos"]], ["Bem", "Bens"]) ||
@@ -384,9 +388,11 @@
         <dt><span data-icone="{{c.icone}}" aria-hidden="true"></span>{{c.rotulo}}</dt><dd>{{c.valor}}</dd>
       </div></sc-for></dl></sc-if>
       <sc-if value="{{itens.length}}"><section class="rpItens"><h4>Registros</h4>
-        <ul><sc-for list="{{itens}}" as="i"><li>{{i}}</li></sc-for></ul></section></sc-if>`;
+        <ul><sc-for list="{{itens}}" as="i"><li>{{i}}</li></sc-for></ul></section></sc-if>
+      <sc-if value="{{f.sancao}}"><div data-registros-fonte data-manter></div></sc-if>`;
     aoMontar(el) {
       el.classList.add("rp", "rpFolha");
+      if (this.dados.f.sancao) sancaoEstudio.montar(el.querySelector("[data-registros-fonte]"), sancaoEstudio.html([this.dados.f], { comSelo: false }));
       decorar(el);
     }
   }
@@ -672,7 +678,7 @@
           const artigo = /^(Empresa|Dívida)/.test(um || "") ? "a" : "o";
           const credito = chave === "credito";
           const naTela = credito && d?.credito_reunido ? { lista: [], filtros: [] } : fontesNaTela(estado, p, chave, fontes);
-          const leitura = credito || chave === "dividas" ? (
+          const leitura = chave === "integridade" ? sancaoEstudio.html(fontes) : credito || chave === "dividas" ? (
             espera ? creditoEstudio.esqueleto(3, credito, credito && fontes.some(f => ["serasa", "quod_restritivo_acoes"].includes(f.chave))) : credito ? creditoEstudio.html(d?.credito,
               { data: d?.resumo?.consultado_em || fontes.find(f => basesCreditoEstudio.score(f.chave))?.data,
                 reunido: d?.credito_reunido, dividas: d?.dividas })
@@ -944,7 +950,7 @@
         fonte.data && { icone: "clock", rotulo: "Consultado em", valor: dia(fonte.data) },
         ...(fonte.linhas || []).map(l => ({ icone: simbolos[l.icone] || "doc", rotulo: l.rotulo, valor: l.valor }))].filter(Boolean);
       const tela = EstudioTela.montar("resultado:fonte", { f: fonte, selo: seloDaFonte(fonte.estado), campos,
-        itens: Array.isArray(fonte.itens) ? fonte.itens : [] }, EstudioTela.Resultado);
+        itens: Array.isArray(fonte.itens) && !fonte.sancao ? fonte.itens : [] }, EstudioTela.Resultado);
       const acoes = elemento("div", "rp rpAcoesFolha");
       const caminho = caminhoPdf(fonte.comprovante_url);
       if (caminho) {

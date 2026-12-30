@@ -1,0 +1,125 @@
+<?php
+
+use App\Models\ConsultaLote;
+use App\Models\ConsultaResultado;
+use App\Models\User;
+use App\Services\Accounts\AccountService;
+use App\Services\Investigacao\FichaPessoa;
+use App\Services\Investigacao\ResultadoPorPessoa;
+use App\Services\Investigacao\SancaoEstudio;
+use App\Services\Investigacao\SeloResultado;
+use App\Support\AccountContext;
+use Illuminate\Support\Facades\DB;
+
+uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
+
+beforeEach(fn () => $this->travelTo('2026-12-30 12:00:00'));
+
+function sancaoCeis(array $dados = []): array
+{
+    return $dados + ['uf' => 'RS', 'tipo' => 'Impedimento de contratar', 'processo' => '24.0.1', 'data_inicio' => '2025-09-15',
+        'data_termino' => '2027-09-14', 'nome_informado' => 'EMPRESA MODELO LTDA', 'orgao_sancionador' => 'Prefeitura Modelo',
+        'fundamentacao_legal' => 'LEI 8666 - ART. 87, III;', 'data_transito_julgado' => null];
+}
+
+function sancaoCampos(array $registro): array
+{
+    return array_column($registro['campos'], 'valor', 'rotulo');
+}
+
+it('lê a sanção com órgão, vigência e todos os campos', function () {
+    $l = SancaoEstudio::ler('ceis', ['status' => 'Positiva', 'total_registros' => 3, 'registros' => [
+        sancaoCeis(), sancaoCeis(['data_inicio' => '01/02/2020', 'data_termino' => '01/02/2022']), sancaoCeis(['data_termino' => null]),
+    ]]);
+
+    expect($l)->toMatchArray(['total' => 3, 'vigentes' => 1, 'por_orgao' => true])
+        ->and(array_column($l['registros'], 'selo'))->toBe([['at', 'Vigente'], ['nao', 'Encerrada'], null])
+        ->and(array_column($l['registros'], 'periodo'))->toBe(['Até 14/09/2027', 'Até 01/02/2022', 'Desde 15/09/2025'])
+        ->and($l['registros'][0]['titulo'])->toBe('Prefeitura Modelo')
+        ->and(sancaoCampos($l['registros'][0]))->toMatchArray(['Processo' => '24.0.1', 'Início' => '15/09/2025',
+            'Término' => '14/09/2027', 'Fundamentação Legal' => 'LEI 8666 - ART. 87, III']);
+});
+
+it('a sanção que termina hoje ainda vale em São Paulo', function () {
+    $this->travelTo('2026-12-31 01:00:00');
+    $l = SancaoEstudio::ler('ceis', ['status' => 'Positiva', 'registros' => [sancaoCeis(['data_termino' => '2026-12-30'])]]);
+
+    expect($l['registros'][0]['selo'])->toBe(['at', 'Vigente']);
+});
+
+it('mostra o registro de cada fonte', function (string $chave, array $registro, string $titulo, array $campos) {
+    $r = SancaoEstudio::ler($chave, ['status' => 'Positiva', 'registros' => [$registro]])['registros'][0];
+
+    expect($r['titulo'])->toBe($titulo)->and(sancaoCampos($r))->toMatchArray($campos);
+})->with([
+    'cnep' => ['cnep', sancaoCeis(['tipo' => 'Multa', 'valor_multa' => '7.110,28']), 'Prefeitura Modelo', ['Valor da Multa' => 'R$ 7.110,28']],
+    'cepim' => ['cepim', ['motivo' => 'MOTIVO QUALQUER', 'convenio' => 'CV 1/2005', 'orgao_superior' => 'Ministério Modelo - Unidades com vínculo direto'],
+        'Ministério Modelo', ['Convênio' => 'CV 1/2005']],
+    'leniência' => ['leniencia', ['descricao' => '3 - ACORDO DE LENIÊNCIA – LEI 12.846/2013', 'orgao_sancionador' => 'Controladoria-Geral da União'],
+        'Controladoria-Geral da União', ['Descrição' => 'ACORDO DE LENIÊNCIA, LEI 12.846/2013']],
+    'improbidade' => ['improbidade', ['nome' => 'EMPRESA MODELO LTDA', 'cpf_cnpj' => '11222333000181', 'processo' => '00111873420094058400', 'condenacao' => null],
+        'Processo 0011187-34.2009.4.05.8400', ['Documento' => '11.222.333/0001-81']],
+    'TCU' => ['tcu_contas_irregulares', ['processo' => '015.398/2002-5', 'acordao' => '1386/2010-PL', 'data_transito_julgado' => '10/12/2010'],
+        'Acórdão 1386/2010-PL', ['Processo' => '015.398/2002-5', 'Trânsito em Julgado' => '10/12/2010']],
+    'trabalho escravo' => ['sit_trabalho_escravo', ['nome' => 'Empresa Modelo', 'estabelecimento' => 'Fazenda Modelo', 'trabalhadores_envolvidos' => 4],
+        'Empresa Modelo', ['Estabelecimento' => 'Fazenda Modelo', 'Trabalhadores' => '4']],
+    'OFAC' => ['ofac_sancoes', ['name' => 'MODEL CORP', 'program' => 'SDGT', 'list' => 'SDN'], 'MODEL CORP', ['Programa' => 'SDGT', 'Lista' => 'SDN']],
+    'ONU' => ['onu_sancoes', ['first_name' => 'JOHN', 'second_name' => 'DOE', 'reference_number' => 'QDi.1'], 'JOHN DOE', ['Referência' => 'QDi.1']],
+]);
+
+it('multa zerada não vira multa', function () {
+    $l = SancaoEstudio::ler('cnep', ['status' => 'Positiva', 'registros' => [sancaoCeis(['valor_multa' => '0,00'])]]);
+
+    expect(sancaoCampos($l['registros'][0]))->not->toHaveKey('Valor da Multa');
+});
+
+it('base limpa da certidão consolidada nunca conta como ocorrência', function () {
+    $base = fn (string $nome, string $resultado) => ['emissor' => 'TCU', 'descricao' => $nome, 'resultado_consulta' => $resultado];
+    $limpa = SancaoEstudio::ler('certidao_tcu', ['status' => 'Negativa', 'registros' => [$base('Inidôneos', 'NADA CONSTA'), $base('CNIA', 'Nada Consta')]]);
+    $mista = SancaoEstudio::ler('certidao_tcu', ['status' => 'Positiva', 'bases_consultadas' => [$base('Inidôneos', 'CONSTA'), $base('CNIA', 'Indisponível')]]);
+
+    expect($limpa['total'])->toBe(0)->and(array_column($limpa['registros'], 'selo'))->each->toBe(['ok', 'Nada Consta'])
+        ->and($mista['total'])->toBe(1)
+        ->and(array_column($mista['registros'], 'selo'))->toBe([['at', 'Consta'], ['nao', 'Sem Resposta']]);
+});
+
+it('não devolve registro sem ocorrência confirmada nem de outro assunto', function (string $chave, array $bloco) {
+    expect(SancaoEstudio::ler($chave, $bloco))->toBeNull();
+})->with([
+    'negativa' => ['ceis', ['status' => 'Negativa', 'registros' => []]],
+    'indeterminada' => ['ceis', ['status' => 'INDETERMINADO', 'registros' => [['uf' => 'RS']]]],
+    'outro assunto' => ['protestos', ['registros' => [['cartorio' => '1º']]]],
+]);
+
+it('sanção positiva usa o selo de atenção', function (string $chave) {
+    expect(SeloResultado::daFonte(['achou' => true, 'chave' => $chave, 'total' => 1, 'resumo' => 'x'])['estado'])->toBe('at');
+})->with(['ceis', 'improbidade', 'leniencia', 'sit_trabalho_escravo', 'tcu_contas_irregulares']);
+
+it('leva os registros ao resultado e à ficha, sem linha vazia', function () {
+    $u = User::factory()->create(['is_admin' => true]);
+    $this->actingAs($u);
+    $membro = app(AccountService::class)->ensureForOwner($u);
+    app()->instance(AccountContext::class, new AccountContext($u, $u, $membro->account, $membro));
+    $lote = ConsultaLote::create(['user_id' => $u->id, 'status' => 'concluido', 'total_participantes' => 1, 'fontes_selecionadas' => ['ceis', 'ceat_trt_digital']]);
+    $pessoa = DB::table('pessoas')->insertGetId(['user_id' => $u->id, 'documento' => '11222333000181', 'nome' => 'Empresa Modelo Ltda']);
+    foreach (range(1, 2) as $dia) {
+        ConsultaResultado::forceCreate(['consulta_lote_id' => $lote->id, 'status' => 'sucesso', 'consultado_em' => now()->subDays($dia),
+            'alvo_documento' => '11222333000181', 'pessoa_id' => $pessoa, 'resultado_dados' => [
+                'ceis' => ['status' => 'Positiva', 'total_registros' => 65, 'registros' => array_fill(0, 65, sancaoCeis())],
+                'ceat_trt_digital' => ['status' => 'Positiva', 'registros' => [['vara' => '1ª Vara', 'processo' => '0010001-11.2020.5.02.0001']]],
+            ]]);
+    }
+
+    $fontes = collect(app(ResultadoPorPessoa::class)->ler($lote)['pessoas'][0]['assuntos'])->flatMap(fn ($a) => $a['fontes'])->keyBy('chave');
+    expect($fontes['ceis']['sancao']['registros'])->toHaveCount(65)
+        ->and($fontes['ceis']['itens'])->toHaveCount(20)->each->toContain('Prefeitura Modelo')
+        ->and($fontes['ceat_trt_digital']['itens'][0])->toContain('0010001-11.2020.5.02.0001')
+        ->and($fontes['ceat_trt_digital']['sancao'])->toBeNull();
+
+    $historico = collect(app(FichaPessoa::class)->paraDocumento($u->id, '11222333000181')['historico'])->firstWhere('chave', 'ceis');
+    expect($historico['sancao']['total'])->toBe(65);
+
+    $tela = collect($this->getJson('/app/investigacao/estudio/ficha/'.$pessoa)->assertOk()->json('dados.historico'))->where('chave', 'ceis')->values();
+    expect($tela[0]['sancao']['registros'])->toHaveCount(65)
+        ->and($tela->filter(fn ($h) => isset($h['sancao'])))->toHaveCount(1);
+});

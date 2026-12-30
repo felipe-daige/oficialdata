@@ -46,7 +46,8 @@ final class FamiliasLoteEstudio
                     if ($ausente) {
                         $vazias[] = $origem + ['familia' => 'certidoes'];
                     } else {
-                        $certidoes[] = $origem + $this->certidao($bloco, $indicador, $previa, $incerta);
+                        $certidoes[] = $origem + $this->certidao($bloco, $indicador, $previa, $incerta)
+                            + (($bases = SancaoEstudio::ler($fonte, $bloco)) !== null ? ['bases' => $bases] : []);
                     }
 
                     continue;
