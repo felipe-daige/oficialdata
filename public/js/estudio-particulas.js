@@ -61,6 +61,10 @@
   let leitor = null;
 
   const suave = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+  // Partida e chegada mais longas que a de suave: é a curva das partículas.
+  const macia = (x) => x * x * x * (x * (x * 6 - 15) + 10);
+  // Quanto tempo (ms) a partícula ainda desliza no embalo que tinha ao receber um alvo novo.
+  const EMBALO = 340;
   const rgba = (c, a) => "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + a + ")";
   const densidade = () => Math.min(2, window.devicePixelRatio || 1);
   const p2 = (nome) => caminhos[nome] || (caminhos[nome] = ICP[nome].map((d) => new Path2D(d)));
@@ -236,7 +240,8 @@
       A.ps = [];
       for (let i = 0; i < A.N; i++) {
         const x = Math.random() * A.W, y = Math.random() * A.H;
-        A.ps.push({ x, y, fx: x, fy: y, tx: x, ty: y, dl: 0, amp: 0, ph: Math.random() * TAU, r: 0.55 + Math.random() * 0.85, k: Math.random(), ok: false });
+        // bx, by: posição sem o balanço nem o ponteiro. vx, vy: velocidade (px/ms). ex, ey: embalo na troca de alvo.
+        A.ps.push({ x, y, bx: x, by: y, vx: 0, vy: 0, ex: 0, ey: 0, j: 5, fx: x, fy: y, tx: x, ty: y, dl: 0, amp: 0, ph: Math.random() * TAU, r: 0.55 + Math.random() * 0.85, k: Math.random(), ok: false });
       }
     }
 
@@ -267,8 +272,8 @@
       if (W === A.W && H === A.H) return false;
       const kx = W / A.W, ky = H / A.H;
       A.ps.forEach((p) => {
-        p.x *= kx; p.fx *= kx; p.tx *= kx;
-        p.y *= ky; p.fy *= ky; p.ty *= ky;
+        p.x *= kx; p.bx *= kx; p.fx *= kx; p.tx *= kx;
+        p.y *= ky; p.by *= ky; p.fy *= ky; p.ty *= ky;
       });
       A.W = W;
       A.H = H;
@@ -404,13 +409,35 @@
       return alvos;
     }
 
+    // Guarda de onde a partícula sai e com que velocidade, para a troca de alvo não frear o movimento.
+    partir(p) {
+      p.fx = p.bx;
+      p.fy = p.by;
+      p.ex = p.vx;
+      p.ey = p.vy;
+    }
+
+    // O movimento novo conta do último quadro desenhado: contar de agora deixaria um quadro parado na troca.
+    partida(now) {
+      const antes = this.A.antes;
+      return now - antes < 100 ? antes : now;
+    }
+
+    // Espalha pelo quadro todo mantendo a ordem da esquerda para a direita: caminhos curtos, sem cruzar tudo.
+    espalhar() {
+      const A = this.A, out = new Array(A.N);
+      A.ps.map((p, i) => i).sort((a, b) => A.ps[a].bx - A.ps[b].bx).forEach((pi, j) => {
+        out[pi] = [((j + Math.random()) / A.N) * A.W, Math.random() * A.H];
+      });
+      return out;
+    }
+
     ir(alvos, D, dmax, amp, now) {
       const A = this.A, cx = A.W / 2;
       A.D = D;
-      A.T = now;
+      A.T = this.partida(now);
       A.ps.forEach((p, i) => {
-        p.fx = p.x;
-        p.fy = p.y;
+        this.partir(p);
         p.tx = alvos[i][0];
         p.ty = alvos[i][1];
         p.dl = (Math.abs(p.tx - cx) / cx) * dmax * 0.6 + Math.random() * dmax * 0.4;
@@ -445,11 +472,10 @@
         return;
       }
       if (m === "busca") {
-        A.Tb = now;
+        A.Tb = this.partida(now);
         A.nosIc = CATS[info.t] || null;
         A.ps.forEach((p) => {
-          p.fx = p.x;
-          p.fy = p.y;
+          this.partir(p);
           p.dl = Math.random() * 220;
         });
         return;
@@ -496,12 +522,12 @@
 
     // Parado, o canvas mostra um documento de cada tipo virando o seu ícone.
     ocioso(now) {
-      const A = this.A, L = 6800, t = now - A.idleT0, c = Math.floor(t / L), u = t % L;
+      const A = this.A, L = 6350, t = now - A.idleT0, c = Math.floor(t / L), u = t % L;
       if (c !== A.cena) {
         A.cena = c;
         A.marc = {};
         const cena = CENAS[((c % 5) + 5) % 5];
-        A.aTxt = this.texto(cena[0]);
+        A.aTxt = this.texto(cena[0], true);
         A.aIc = this.icone(cena[1]);
       }
       const passo = (n, ms, fn) => {
@@ -512,19 +538,20 @@
       };
       passo("texto", 0, () => {
         A.fase = "texto";
-        this.ir(A.aTxt, 1000, 380, 34, now);
+        this.ir(A.aTxt, 1500, 220, 26, now);
       });
-      passo("icone", 2000, () => {
+      passo("icone", 2400, () => {
         A.fase = "icone";
-        this.ir(A.aIc, 1150, 320, 52, now);
+        this.ir(A.aIc, 1250, 300, 40, now);
       });
-      passo("liga", 3150, () => {
+      passo("liga", 3650, () => {
         A.fase = "liga";
         A.Tl = now;
       });
-      passo("espalha", 4900, () => {
+      // A cena seguinte começa com as partículas ainda em movimento: espalhar e reagrupar viram um gesto só.
+      passo("espalha", 5300, () => {
         A.fase = "espalha";
-        this.ir(A.ps.map(() => [Math.random() * A.W, Math.random() * A.H]), 1300, 260, 80, now);
+        this.ir(this.espalhar(), 1500, 240, 30, now);
       });
     }
 
@@ -582,8 +609,9 @@
         A.modo = "tipo";
       }
       A.ps.forEach((p) => {
-        p.x = p.fx = p.tx;
-        p.y = p.fy = p.ty;
+        p.x = p.bx = p.fx = p.tx;
+        p.y = p.by = p.fy = p.ty;
+        p.vx = p.vy = p.ex = p.ey = 0;
       });
       A.T = -1e9;
       A.ligT = A.ligT ? -1e9 : 0;
@@ -730,25 +758,43 @@
       if (A.escuro) g.globalCompositeOperation = "lighter";
       const fixo = !idle || A.fase === "texto" || A.fase === "icone" || A.fase === "liga";
       const sucesso = A.modo === "achou" || A.modo === "ja" || A.modo === "pronto";
+      const dt = parado ? 0 : Math.max(0, now - (A.antes ?? now)), passado = now - A.T;
+      A.antes = now;
+      const solta = idle && (A.fase === "amb" || A.fase === "espalha") ? 0.38 : 0.8;
+      A.al = parado || A.al === undefined ? solta : A.al + (solta - A.al) * (1 - Math.exp(-dt / 320));
+      const acalma = 1 - Math.exp(-dt / 260);
       for (const p of A.ps) {
-        let x, y;
+        let x, y, calma = 0;
+        // Segue no embalo que tinha, perdendo força, enquanto o alvo novo puxa.
+        const desliza = EMBALO * (1 - Math.exp(-Math.max(0, A.modo === "busca" ? now - A.Tb : passado) / EMBALO));
+        const ox = p.fx + p.ex * desliza, oy = p.fy + p.ey * desliza;
         if (A.modo === "busca" && !parado) {
           const a = p.ph + now * 0.0017 * (0.55 + p.k), r = 14 + p.k * 50, vx = cx + Math.cos(a) * r * 1.55, vy = cy + Math.sin(a) * r * 0.82;
           let q = (now - A.Tb - p.dl) / 650;
-          q = q < 0 ? 0 : q > 1 ? 1 : e(q);
-          x = p.fx + (vx - p.fx) * q;
-          y = p.fy + (vy - p.fy) * q;
+          q = q < 0 ? 0 : q > 1 ? 1 : macia(q);
+          x = ox + (vx - ox) * q;
+          y = oy + (vy - oy) * q;
+          calma = 1;
         } else {
-          let k = (now - A.T - p.dl) / A.D;
+          let k = (passado - p.dl) / A.D;
           k = k < 0 ? 0 : k > 1 ? 1 : k;
-          const q = e(k), dx = p.tx - p.fx, dy = p.ty - p.fy, len = Math.hypot(dx, dy) || 1, arc = Math.sin(Math.PI * q) * p.amp;
-          x = p.fx + dx * q - (dy / len) * arc;
-          y = p.fy + dy * q + (dx / len) * arc;
-          const j = fixo && k >= 1 ? (A.modo === "digitando" ? 1 : 0.6) : 5;
-          if (!parado) {
-            x += Math.sin(t * 0.0011 + p.ph) * j;
-            y += Math.cos(t * 0.0013 + p.ph * 1.3) * j;
-          }
+          const q = macia(k), dx = p.tx - ox, dy = p.ty - oy, len = Math.hypot(dx, dy) || 1, arc = Math.sin(Math.PI * q) * p.amp;
+          x = ox + dx * q - (dy / len) * arc;
+          y = oy + dy * q + (dx / len) * arc;
+          calma = fixo ? q : 0;
+        }
+        if (dt > 0) {
+          // Depois de uma pausa longa entre quadros a velocidade medida não vale.
+          p.vx = dt < 100 ? (x - p.bx) / dt : 0;
+          p.vy = dt < 100 ? (y - p.by) / dt : 0;
+        }
+        p.bx = x;
+        p.by = y;
+        if (!parado) {
+          const quieta = A.modo === "busca" ? 0 : A.modo === "digitando" ? 1 : 0.6;
+          p.j += (5 + (quieta - 5) * calma - p.j) * acalma;
+          x += Math.sin(t * 0.0011 + p.ph) * p.j;
+          y += Math.cos(t * 0.0013 + p.ph * 1.3) * p.j;
         }
         // O ponteiro afasta as partículas por perto.
         if (M && !parado) {
@@ -763,7 +809,7 @@
         p.y = y;
         const verde = sucesso && p.ok;
         const brilho = p.k > 0.93 && !parado && !verde ? 0.6 + 0.4 * Math.sin(t * 0.008 + p.ph) : 0;
-        const a = verde && A.escuro ? 0.42 : (idle && (A.fase === "amb" || A.fase === "espalha") ? 0.38 : 0.8) + p.k * 0.2;
+        const a = verde && A.escuro ? 0.42 : A.al + p.k * 0.2;
         const c = verde ? A.ok : brilho ? A.c2 : A.c1;
         g.fillStyle = rgba(c, Math.min(1, a + brilho * 0.3));
         g.beginPath();
