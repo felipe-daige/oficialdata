@@ -46,7 +46,7 @@ class AlertasEstudio
             in_array($classe, ['notas_fiscais', 'pis_cofins', 'importacao', 'fornecedores'], true) => null,
             $classe === 'processos', $tipo === 'oab_intimacao' => 'processos',
             $classe === 'compliance', $tipo === 'certidao_renovada', $tipo === 'monitoramento_certidao_vencendo',
-                str_starts_with($tipo, self::PREFIXO_RENOVACAO) => 'certidoes',
+            str_starts_with($tipo, self::PREFIXO_RENOVACAO) => 'certidoes',
             $classe === 'conta', $tipo === 'franquia_esgotando' => 'conta',
             $classe === 'rede' => 'pessoas',
             default => 'monitoramento',
@@ -288,7 +288,7 @@ class AlertasEstudio
         $acao = match (true) {
             isset($d['consulta_lote_id']) => $alvos['lotes']->has($lote) ? $this->acao('Ver Resultado', self::BASE.'#resultado/'.$lote) : null,
             isset($d['monitoramento_consulta_id']) && ! $ciclo, isset($d['certidao_id']) && ! $certidao,
-                $alerta->cliente_id && ! $cliente, $alerta->participante_id && ! $participante => null,
+            $alerta->cliente_id && ! $cliente, $alerta->participante_id && ! $participante => null,
             $renovar && $pessoa => $this->acao('Renovar', self::BASE.'#perfil/'.$pessoa->id),
             $renovar && ($cliente || $participante || $certidao) => $this->acao('Renovar', self::BASE.'#consultas'),
             $lote !== null => $alvos['lotes']->has($lote) ? $this->acao('Ver Resultado', self::BASE.'#resultado/'.$lote) : null,

@@ -53,6 +53,7 @@ final class MatriculaExplicada
             ];
             if ($pessoa['papel'] !== 'dono') {
                 $outras[] = $item + ['papel' => $pessoa['papel'], 'tem_documento' => $doc !== null];
+
                 continue;
             }
             $forma = $pessoa['forma_aquisicao'] ?? null;
@@ -240,6 +241,7 @@ final class MatriculaExplicada
             $linha = $this->ato($ato, 'chave', $titulo.(filled($ato['valor'] ?? null) ? ' por '.$ato['valor'] : ''));
             if (in_array(LeituraMatricula::chaveAto((string) ($ato['ato'] ?? '')), $chavesAtuais, true)) {
                 $atosAtuais[] = $linha;
+
                 continue;
             }
             $historia[] = compact('de', 'ate', 'nomes') + ['atual' => false, 'atos' => [$linha]];
