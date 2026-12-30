@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use App\Services\Relatorios\RelatorioPedidoService;
 use App\Support\AccountContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -36,6 +37,17 @@ it('leva a tela antiga ao Estúdio e deixa passar o que o Estúdio usa', functio
     foreach (['/app/tarefas', '/app/arquivos', '/app/relatorios/historico', '/app/perfil/equipe', '/app/monitoramento', '/app/planos'] as $url) {
         $this->get($url.'?estudio=1')->assertOk();
     }
+});
+
+it('vê e orça o Conhecer com o portão padrão, e o cliente comum não', function () {
+    config(['relatorios.liberado_para' => 'todos']);
+    expect(config('relatorios.conhecer.liberado_para'))->toBe('estudio');
+    $cliente = User::factory()->create(['is_admin' => false]);
+
+    expect(RelatorioPedidoService::conhecerLiberado($this->pessoa))->toBeTrue()
+        ->and(RelatorioPedidoService::conhecerLiberado($cliente))->toBeFalse();
+    $this->actingAs($this->pessoa)->get('/app/relatorios/historico?estudio=1')->assertOk()->assertSee('Conhecer Empresa');
+    $this->actingAs($cliente)->get('/app/relatorios/historico?estudio=1')->assertDontSee('Conhecer Empresa');
 });
 
 it('não muda nada para o cliente comum', function () {
