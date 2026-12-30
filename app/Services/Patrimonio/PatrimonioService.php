@@ -7,6 +7,7 @@ use App\Models\ConsultaResultado;
 use App\Support\Bem;
 use App\Support\Documento;
 use App\Support\Telegram\ComandoSkynet;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Agregador patrimonial: transforma o `resultado_dados` (jsonb POR FONTE) em linhas POR BEM.
@@ -213,68 +214,82 @@ class PatrimonioService
         $gravados = 0;
 
         foreach ($bens as $bem) {
-            $chave = [
-                'user_id' => $userId,
-                'alvo_tipo' => $alvoTipo,
-                'alvo_documento' => $documento,
-                'tipo' => $bem['tipo'],
-                'identificador' => $bem['identificador'],
-            ];
+            $chave = self::chaveBem($userId, $alvoTipo, $documento, $bem['tipo'], $bem['identificador']);
+            DB::transaction(function () use ($chave, $bem, $participanteId, $clienteId, $consultaLoteId, $consultadoEm) {
+                self::travarBem($chave);
+                $existente = BemEncontrado::where($chave)->lockForUpdate()->first();
 
-            $existente = BemEncontrado::where($chave)->first();
+                // Promover é permitido, rebaixar não: a matrícula que confirmou um imóvel não volta a
+                // ser "cadastro oficial" porque a ficha da SPU rodou depois. Sem esta trava, a ordem
+                // das consultas mudaria o veredito na tela.
+                $rebaixaria = $existente
+                    && Bem::forca($bem['confianca']) < Bem::forca($existente->confianca);
 
-            // Promover é permitido, rebaixar não: a matrícula que confirmou um imóvel não volta a
-            // ser "cadastro oficial" porque a ficha da SPU rodou depois. Sem esta trava, a ordem
-            // das consultas mudaria o veredito na tela.
-            $rebaixaria = $existente
-                && Bem::forca($bem['confianca']) < Bem::forca($existente->confianca);
+                $valores = [
+                    'participante_id' => $participanteId,
+                    'cliente_id' => $clienteId,
+                    'descricao' => $bem['descricao'],
+                    'uf' => $bem['uf'],
+                    'municipio' => $bem['municipio'],
+                    'medida_tipo' => $bem['medida_tipo'],
+                    'medida_valor' => $bem['medida_valor'],
+                    'consulta_lote_id' => $consultaLoteId,
+                    'consultado_em' => $bem['consultado_em'] ?: $consultadoEm,
+                    'detalhes' => $bem['detalhes'],
+                ];
 
-            $valores = [
-                'participante_id' => $participanteId,
-                'cliente_id' => $clienteId,
-                'descricao' => $bem['descricao'],
-                'uf' => $bem['uf'],
-                'municipio' => $bem['municipio'],
-                'medida_tipo' => $bem['medida_tipo'],
-                'medida_valor' => $bem['medida_valor'],
-                'consulta_lote_id' => $consultaLoteId,
-                'consultado_em' => $bem['consultado_em'] ?: $consultadoEm,
-                'detalhes' => $bem['detalhes'],
-            ];
-
-            if (! $rebaixaria) {
-                $valores['vinculo'] = $bem['vinculo'];
-                $valores['confianca'] = $bem['confianca'];
-                $valores['fonte'] = $bem['fonte'];
-            }
-
-            // Campo nulo vindo de uma fonte mais pobre não apaga o que outra já trouxe: a certidão
-            // da SPU informa UF/município, a ficha não. Sobrescrever com null perderia dado pago.
-            if ($existente) {
-                foreach (['descricao', 'uf', 'municipio', 'medida_tipo', 'medida_valor'] as $campo) {
-                    if (($valores[$campo] ?? null) === null) {
-                        unset($valores[$campo]);
-                    }
+                if (! $rebaixaria) {
+                    $valores['vinculo'] = $bem['vinculo'];
+                    $valores['confianca'] = $bem['confianca'];
+                    $valores['fonte'] = $bem['fonte'];
                 }
 
-                // 🔴 `detalhes` também é dado pago, e era escrito por cima sem guarda. Rodar o kit
-                // de novo depois de comprar o detalhe da parcela apagava cartório/matrícula/
-                // situação — e, como o `ja_entregue_se` olha justamente o `cartorio`, o dossiê
-                // voltava a OFERECER o aprofundamento já pago. Funde: o que chega preenche, o que
-                // já existe só é substituído por valor não-nulo.
-                $valores['detalhes'] = array_merge(
-                    (array) ($existente->detalhes ?? []),
-                    array_filter((array) ($valores['detalhes'] ?? []), fn ($v) => $v !== null),
-                );
-            }
+                // Campo nulo vindo de uma fonte mais pobre não apaga o que outra já trouxe: a certidão
+                // da SPU informa UF/município, a ficha não. Sobrescrever com null perderia dado pago.
+                if ($existente) {
+                    foreach (['descricao', 'uf', 'municipio', 'medida_tipo', 'medida_valor'] as $campo) {
+                        if (($valores[$campo] ?? null) === null) {
+                            unset($valores[$campo]);
+                        }
+                    }
 
-            BemEncontrado::updateOrCreate($chave, $valores);
+                    // 🔴 `detalhes` também é dado pago, e era escrito por cima sem guarda. Rodar o kit
+                    // de novo depois de comprar o detalhe da parcela apagava cartório/matrícula/
+                    // situação — e, como o `ja_entregue_se` olha justamente o `cartorio`, o dossiê
+                    // voltava a OFERECER o aprofundamento já pago. Funde: o que chega preenche, o que
+                    // já existe só é substituído por valor não-nulo.
+                    $valores['detalhes'] = array_merge(
+                        (array) ($existente->detalhes ?? []),
+                        array_filter((array) ($valores['detalhes'] ?? []), fn ($v) => $v !== null),
+                    );
+                }
+
+                BemEncontrado::updateOrCreate($chave, $valores);
+            });
             $gravados++;
         }
 
         $this->marcarZonaRural($userId, $alvoTipo, $documento);
 
         return $gravados;
+    }
+
+    public static function chaveBem(int $usuario, string $alvo, string $documento, string $tipo, string $identificador): array
+    {
+        return [
+            'user_id' => $usuario, 'alvo_tipo' => $alvo, 'alvo_documento' => $documento,
+            'tipo' => $tipo, 'identificador' => $identificador,
+        ];
+    }
+
+    public static function travarBem(array $chave): void
+    {
+        DB::select('select pg_advisory_xact_lock(hashtext(?))', [implode(':', $chave)]);
+    }
+
+    public static function identificadorMatricula(?string $cns, ?string $matricula): string
+    {
+        return implode('/', array_filter([$cns, $matricula], fn ($valor) => filled($valor)));
     }
 
     /**
@@ -327,16 +342,17 @@ class PatrimonioService
             ->get();
 
         foreach ($matriculados as $bem) {
-            $detalhes = (array) ($bem->detalhes ?? []);
+            DB::transaction(function () use ($bem, $identidades) {
+                $atual = BemEncontrado::lockForUpdate()->find($bem->id);
+                $detalhes = (array) $atual?->detalhes;
+                if ($atual === null || ($detalhes['zona'] ?? null) === Bem::ZONA_RURAL) {
+                    return;
+                }
 
-            if (($detalhes['zona'] ?? null) === Bem::ZONA_RURAL) {
-                continue;
-            }
-
-            $detalhes['zona'] = Bem::ZONA_RURAL;
-            $detalhes['zona_origem'] = $identidades[$bem->identificador];
-            $bem->detalhes = $detalhes;
-            $bem->save();
+                $detalhes['zona'] = Bem::ZONA_RURAL;
+                $detalhes['zona_origem'] = $identidades[$atual->identificador];
+                $atual->update(['detalhes' => $detalhes]);
+            });
         }
     }
 
@@ -699,7 +715,7 @@ class PatrimonioService
             $matricula = $this->texto($item['matricula'] ?? null);
             $cns = $this->texto($item['cns'] ?? null);
             $cartorio = $this->texto($item['cartorio'] ?? null);
-            $identificador = implode('/', array_filter([$cns, $matricula]));
+            $identificador = self::identificadorMatricula($cns, $matricula);
 
             $bens[] = [
                 'tipo' => Bem::TIPO_IMOVEL_MATRICULADO,

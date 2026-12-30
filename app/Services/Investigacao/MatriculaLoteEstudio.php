@@ -3,6 +3,7 @@
 namespace App\Services\Investigacao;
 
 use App\Models\ConsultaResultado;
+use App\Models\MatriculaLeitura;
 use App\Services\Cartorio\LeituraMatricula;
 use App\Services\Cartorio\LeituraMatriculaService;
 use App\Support\AccountContext;
@@ -16,10 +17,10 @@ final class MatriculaLoteEstudio
 {
     public function __construct(private readonly CadastroPessoaEstudio $cadastro) {}
 
-    public function ler(ConsultaResultado $resultado, AccountContext $conta): ?array
+    public function ler(ConsultaResultado $resultado, AccountContext $conta, ?MatriculaLeitura &$leitura = null, bool $inteiroTeor = false): ?array
     {
         $documento = LeituraMatriculaService::documentoDoResultado($resultado);
-        if (! $documento || $documento['fonte'] === 'registradores_certidao') {
+        if (! $documento || (! $inteiroTeor && $documento['fonte'] === 'registradores_certidao')) {
             return null;
         }
 

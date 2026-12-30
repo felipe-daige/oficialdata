@@ -70,6 +70,8 @@ const respostas = {
     "/consultas": { itens: fontes, minimo: 10 },
     "/consultas/fichas": { pessoas: [{ ...pessoa, historico: [] }], paginas: 1 },
     "/consultas/historico": { itens: historico, indice: fontes, paginas: 1 },
+    "/matricula/4": { resultado_id: 4, status: null, preco: 14.9, imovel: { tipo: "casa", matricula: "12.345" } },
+    "/imovel/4": { id: 4, tipo: "casa", titulo: "Casa em Campinas", fatos: [], situacao: [], consultas: [], feitas: 0, donos: [] },
     "/ficha/3": ficha, "/perfil/3": perfil, "/catalogo/3": [
         ...dados.catalogoFicha,
         { chave: "cnd_estadual", nome: "CND Estadual" }, { chave: "cnd_municipal", nome: "CND Municipal" },
@@ -907,11 +909,26 @@ async function testarAlertas({ page, segurar, capturar }) {
     await gaveta.getByRole("switch", { name: "E-mail" }).waitFor();
     assert.equal(await gaveta.locator("[data-espera]").count(), 0);
 }
+async function testarImovel({ page, segurar, capturar }) {
+    for (const tipo of ["matricula", "imovel"]) {
+        const caminho = "/" + tipo + "/4";
+        const liberar = segurar(caminho);
+        if (tipo === "matricula") {
+            await page.goto(origem + base + "#" + caminho.slice(1), { waitUntil: "domcontentloaded" });
+        } else {
+            await page.evaluate(rota => { location.hash = rota; }, caminho.slice(1));
+        }
+        await capturar(tipo, "[data-im-esqueleto]");
+        liberar();
+        await page.locator(".imHeroTopo h2").waitFor();
+        assert.equal(await page.locator("[data-im-esqueleto]").count(), 0);
+    }
+}
 const testes = {
     ...Object.fromEntries(Object.entries(destinos).map(([nome, caminho]) =>
         [nome, contexto => testarPainel(contexto, nome, caminho)])),
     pessoas: testarPessoas, emolumentos: testarEmolumentos,
-    ficha: testarFicha, consultas: testarConsultas, historico: testarHistorico,
+    ficha: testarFicha, imovel: testarImovel, consultas: testarConsultas, historico: testarHistorico,
     carteira: testarCarteira, carteiraPessoas: testarCarteiraPessoas, agenda: testarAgenda, atos: testarMovimentacoes, calculos: testarCalculos,
     inicio: testarInicio, gavetas: testarGavetas, entrada: testarEntradaProcessos,
     alertas: testarAlertas,
