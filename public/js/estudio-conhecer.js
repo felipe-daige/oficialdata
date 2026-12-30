@@ -13,10 +13,10 @@ const RELACOES = {
   devedor: ["Devedor", "Vale a Pena Cobrar?", ""],
 };
 const PESSOAS = {
-  PJ: { titulo: "Conhecer Empresa", quem: "Quem É Esta Empresa para Você?", tipo: "cnpj", rotulo: "CNPJ", tamanho: 14,
-    exemplo: "00.000.000/0000-00", arte: "empresa-partes", credito: ["Incluir Crédito", "Nota de crédito da empresa."] },
-  PF: { titulo: "Conhecer Pessoa", quem: "Quem É Esta Pessoa para Você?", tipo: "cpf", rotulo: "CPF", tamanho: 11,
-    exemplo: "000.000.000-00", arte: "pessoa-partes", credito: ["Incluir Crédito e Renda", "Nota de crédito e renda estimada."] },
+  PJ: { titulo: "Conhecer Empresa", quem: "Quem É Esta Empresa para Você?", tipo: "cnpj", rotulo: "CNPJ",
+    arte: "empresa-partes", credito: ["Incluir Crédito", "Nota de crédito da empresa."] },
+  PF: { titulo: "Conhecer Pessoa", quem: "Quem É Esta Pessoa para Você?", tipo: "cpf", rotulo: "CPF",
+    arte: "pessoa-partes", credito: ["Incluir Crédito e Renda", "Nota de crédito e renda estimada."] },
 };
 // O exemplo da figura, na ordem das perguntas: o que a linha responde e o tom da parte.
 const EXEMPLOS = {
@@ -256,7 +256,7 @@ function abrirPedido(origem, { relacao = "cliente", fichas = [] } = {}) {
     const tipos = tiposDe(pagas());
     // Empresas e pessoas juntas: as pílulas trocam a figura e as fontes.
     let vendo = tipos.includes(e.vendo) ? e.vendo : tipos[0] || pessoa;
-    const [incluir, oque] = PESSOAS[tipos.length > 1 ? "PJ" : vendo].credito;
+    const [incluir, oque] = tipos.length > 1 ? ["Incluir Crédito", "Nota de crédito de todos e renda das pessoas."] : PESSOAS[vendo].credito;
     const fora = !varias() ? [] : e.oferta.itens.filter(i => i.erro || i.aberto);
     const fontesDe = () => (varias() ? e.oferta.fontes[vendo] : e.oferta.fontes) || 0;
     etapa(2, "O Que Você Vai Receber");

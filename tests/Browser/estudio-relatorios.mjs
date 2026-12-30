@@ -619,7 +619,7 @@ async function testarVarias(browser, width, tema) {
     await pilulas.getByRole("button", { name: "Pessoas" }).click();
     await gaveta.getByText("O CPF Está Regular?").waitFor();
     const chave = gaveta.getByRole("switch");
-    assert.match(await chave.innerText(), /\+ R\$\s15 em Cada/);
+    assert.match(await chave.innerText(), /\+ R\$\s15 em Cada\s+Nota de crédito de todos e renda das pessoas\./);
     await chave.click();
     await page.waitForFunction(() => /R\$\s162/.test(document.querySelector(".conPe dd").textContent));
     await chave.scrollIntoViewIfNeeded();
