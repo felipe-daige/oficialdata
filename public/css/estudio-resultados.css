@@ -1347,3 +1347,73 @@ body.dark .creditoPeca { --ambar: #f5b04e; }
 
 :is(.creditoReunida, [data-bases-andamento], .proximoCredito) .odLogo { grid: minmax(0, 1fr) / minmax(0, 1fr); }
 :is(.creditoReunida, [data-bases-andamento], .proximoCredito) .odLogo img { display: block; min-width: 0; min-height: 0; }
+
+/* Espera do Crédito Completo: as bases alimentam o medidor. */
+.cenaCredito {
+  --ambar: #e8902a; --ponto-cena: #b3bfd2;
+  position: relative; height: 262px; margin-bottom: 6px; border-radius: 12px; background: var(--cena); overflow: hidden;
+}
+body.dark .cenaCredito { --ambar: #f5b04e; --ponto-cena: #3d4a63; }
+.cenaCredito canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cenaBases { position: relative; display: flex; justify-content: space-evenly; margin: 0; padding: 16px 10px 0; list-style: none; }
+.cenaBases li { position: relative; border-radius: 14px; transition: transform .4s cubic-bezier(.3, 1.4, .5, 1), box-shadow .4s, opacity .4s; }
+.cenaBases .odLogo { --logo: 52px; border-radius: 14px; }
+.cenaBases [data-estado="espera"] { opacity: .55; transform: scale(.9); }
+.cenaBases [data-estado="consultando"] { transform: scale(1.06); box-shadow: 0 0 0 2px var(--blue); }
+.cenaBases [data-estado="consultando"]::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; border: 2px solid var(--blue);
+  animation: cena-base 1.8s cubic-bezier(.2, .6, .3, 1) infinite; will-change: transform, opacity;
+}
+@keyframes cena-base { from { transform: scale(1); opacity: 1; } to { transform: scale(1.42); opacity: 0; } }
+.cenaBases li > i, .creditoBases i {
+  position: absolute; right: -7px; top: -7px; display: grid; place-items: center; width: 22px; height: 22px;
+  border-radius: 50%; color: #fff; background: #0d6b35; border: 2px solid var(--cena);
+}
+.cenaBases li > i:empty { display: none; }
+.cenaBases li > i { animation: cena-carimba .45s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes cena-carimba { from { opacity: 0; transform: scale(2.4); } }
+:is(.cenaBases, .creditoBases) i svg { width: 12px; height: 12px; stroke-width: 3; }
+:is(.cenaBases, .creditoBases) [data-estado="consta"] i { background: #b45f06; }
+:is(.cenaBases, .creditoBases) [data-estado="falha"] i { background: #66718a; }
+.gaveta .cenaMedidor { position: absolute; left: 50%; bottom: 58px; width: 128px; margin-left: -64px; }
+.gaveta .cenaMedidor .mostrador { width: 100%; height: auto; }
+.gaveta .cenaMedidor .mostrador .agulha { animation: none; transition: none; will-change: transform; }
+.gaveta .cenaMedidor .mostrador path { transition: stroke .7s ease; }
+.gaveta .cenaCredito .cenaConta { position: absolute; inset: auto 0 8px; margin: 0; text-align: center; font-variant-numeric: tabular-nums; }
+.cenaConta b { display: block; font-size: 24px; line-height: 1.15; color: var(--ink); }
+.cenaConta small { font-size: 14px; color: var(--sub); }
+.creditoLinhas > :first-child .creditoLinhaBase { border-top: 0; }
+.creditoLinhas > [data-estado="espera"] .odLogo { opacity: .6; }
+@media (max-width: 480px) { .cenaCredito { height: 236px; } .cenaBases .odLogo { --logo: 46px; } .gaveta .cenaMedidor { width: 112px; margin-left: -56px; } }
+
+/* Resultado: quem respondeu o quê, e os scores lado a lado. */
+.gaveta .creditoReunida .creditoRepetidas, .rpPagina .creditoReunida .creditoRepetidas { display: flex; gap: 8px; margin: -4px 0 14px; color: var(--sub); }
+.creditoRepetidas svg { width: 18px; height: 18px; flex: none; color: var(--ok); }
+.creditoBases { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin: 0; padding: 14px 0; border-top: 1px solid var(--edge); list-style: none; }
+.creditoBases li { position: relative; display: grid; justify-items: center; gap: 6px; text-align: center; }
+.creditoBases .odLogo { --logo: 48px; border-radius: 12px; }
+.creditoBases i { right: calc(50% - 31px); border-color: var(--surface, var(--bg)); }
+.creditoBases [data-estado="consta"] small { color: var(--ink); font-weight: 600; }
+.creditoScores[data-quantos="2"] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding-bottom: 14px; }
+.creditoReunida .creditoScores[data-quantos="2"] .creditoScore {
+  grid-template-columns: minmax(0, 1fr) auto; align-content: start; gap: 8px; padding: 12px; border: 1px solid var(--edge); border-radius: 12px;
+}
+.creditoScores[data-quantos="2"] .odLogo { display: none; }
+.creditoScores[data-quantos="2"] .creditoScore > span:not(.creditoNumero) { grid-column: 1 / -1; grid-row: 2; }
+.creditoScores[data-quantos="2"] .mostrador { grid-row: 1; }
+/* O resultado entra em cascata, com o topo já à vista, sem piscar em branco. */
+.gaveta .passo:has(.creditoReunida) { animation: none; }
+.gaveta .creditoReunida > * { animation: credito-cascata .5s cubic-bezier(.2, .8, .2, 1) backwards; }
+.gaveta .creditoReunida > :nth-child(2) { animation-delay: 60ms; }
+.gaveta .creditoReunida > :nth-child(3) { animation-delay: 120ms; }
+.gaveta .creditoReunida > :nth-child(4) { animation-delay: 180ms; }
+.gaveta .creditoReunida > :nth-child(n + 5) { animation-delay: 240ms; }
+@keyframes credito-cascata { from { opacity: 0; transform: translateY(14px); } }
+.creditoReunida .creditoBarra i { animation: credito-cresce .8s cubic-bezier(.2, .8, .2, 1); }
+@keyframes credito-cresce { from { width: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .cenaBases li { transition: none; }
+  .cenaBases li::after, .cenaBases li > i, .creditoReunida .creditoBarra i { animation: none !important; }
+  .creditoReunida > * { animation: none !important; }
+}
+:is(.cenaCredito, .creditoBases) .odLogo { display: grid; grid: minmax(0, 1fr) / minmax(0, 1fr); background: #fff; overflow: hidden; }

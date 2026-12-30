@@ -211,7 +211,7 @@ async function testar(width, tema) {
         const botao = g.locator("#sendOrder");
         await botao.click();
         await g.locator(".motivosConsulta button").first().click();
-        await g.getByRole("button", { name: /^Consultar 2 Bases/ }).waitFor();
+        await g.getByRole("button", { name: /^Consultar 2 Bases, R/ }).waitFor();
         assert.match(await g.locator(".pe").innerText(), /12,89/);
         await botao.click();
         const consultando = g.locator("[data-bases-andamento]");
@@ -224,7 +224,11 @@ async function testar(width, tema) {
         await conferir(consultando, "Consultando");
         await foto("consultando");
         andamento = 1;
-        await consultando.getByText("2 Registros", { exact: true }).waitFor();
+        await consultando.getByText("2 Registros, Score 2", { exact: true }).waitFor();
+        await consultando.locator(".cenaBases [data-base='serasa'][data-estado='consta']").waitFor({ state: "attached" });
+        await consultando.locator(".cenaMedidor .comFaixa").waitFor({ state: "attached" });
+        await conferir(consultando, "Primeira base respondeu");
+        await foto("respondeu");
         assert.deepEqual(await consultando.locator(".creditoLinhaBase b").allTextContents(), ["Serasa", "Quod"]);
         await g.locator(".pe").getByRole("button", { name: "Fechar", exact: true }).waitFor();
         andamento = 2;
@@ -234,6 +238,8 @@ async function testar(width, tema) {
         await g.getByText("Fora do Total Acima").waitFor();
         await g.locator(".creditoReunida img").first().evaluate(img => img.decode());
         await conferir(g.locator(".creditoReunida"), "Resultado");
+        assert.deepEqual(await g.locator(".creditoBases li").evaluateAll(els => els.map(e => e.dataset.estado)), ["consta", "consta", "nada", "consta"]);
+        await g.getByText("1 dívida apareceu em mais de uma base").waitFor();
         await g.getByRole("link", { name: "Comprovante" }).waitFor();
         assert.equal(await g.locator(".creditoRegistros:visible img[alt='Serasa']").count(), 2);
         await foto("credor-aberto");

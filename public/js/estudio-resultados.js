@@ -1278,6 +1278,182 @@
     const ponteiro = el.querySelector(".agulha[data-angulo]");
     if (ponteiro) ponteiro.style.setProperty("--angulo", (angulo ?? Number(ponteiro.dataset.angulo)) + "deg");
   }
+  // As bases alimentam o medidor. Tudo reage à resposta real: quem consulta agora manda azul,
+  // quem achou manda âmbar, quem não achou manda verde, e o ponteiro só para quando chega um score.
+  // Um quadro só move fluxo, ponteiro e total. Nada depende de sorteio por quadro, então não treme.
+  function cenaCredito(lugar, bases) {
+    lugar.innerHTML = `<section class="cenaCredito" aria-hidden="true"><canvas></canvas>
+      <ul class="cenaBases">${bases.map(b => `<li data-base="${b.chave}">${basesCreditoEstudio.logo(b.chave)}<i></i></li>`).join("")}</ul>
+      <div class="cenaMedidor">${mostrador("buscando", 'data-angulo="-90"')}</div>
+      <p class="cenaConta"><b></b><small></small></p></section>
+      <div class="creditoLinhas"></div><p class="apoio">Pode fechar. O resultado fica salvo.</p>`;
+    const cena = lugar.querySelector(".cenaCredito"), tela = cena.querySelector("canvas"), linhas = lugar.querySelector(".creditoLinhas");
+    const caixa = cena.querySelector(".cenaMedidor"), medidor = caixa.querySelector(".mostrador"), agulha = medidor.querySelector(".agulha");
+    const numero = cena.querySelector(".cenaConta b"), pincel = tela.getContext("2d");
+    const parado = matchMedia("(prefers-reduced-motion: reduce)");
+    const CONTA = 22, estados = new Map(), rajadas = [], ondas = [];
+    const respondeu = estado => ["consta", "nada", "recebida"].includes(estado);
+    const fluxos = new Map(bases.map(b => [b.chave, { forca: 0, cor: null, gotas: Array.from({ length: CONTA }, (_, i) => ({
+      fase: (i + Math.random() * .7) / CONTA, desvio: (Math.random() - .5) * 16, raio: 1.2 + Math.random() * 1.5 })) }]));
+    let quadro = 0, antes = 0, relogio = 0, esperas = 0, caminhos = [], medida = "", cores;
+    let angulo = -90, giro = 0, alvo = null, total = 0, totalAlvo = 0;
+
+    const rgb = cor => {
+      pincel.fillStyle = cor;
+      return pincel.fillStyle.match(/[\da-f]{2}/gi).map(h => parseInt(h, 16));
+    };
+    function medir() {
+      const largura = cena.clientWidth, altura = cena.clientHeight;
+      if (!largura) return false;
+      const agora = largura + "x" + altura + document.body.className;
+      if (agora === medida) return true;
+      medida = agora;
+      const densidade = Math.min(2, devicePixelRatio || 1);
+      tela.width = largura * densidade;
+      tela.height = altura * densidade;
+      pincel.setTransform(densidade, 0, 0, densidade, 0, 0);
+      const estilo = getComputedStyle(cena), cor = nome => rgb(estilo.getPropertyValue(nome).trim());
+      const azul = cor("--blue"), neutra = cor("--ponto-cena");
+      cores = { espera: neutra, falha: neutra, consultando: azul, recebida: azul, consta: cor("--ambar"), nada: cor("--ok") };
+      const x0 = caixa.offsetLeft + caixa.offsetWidth / 2, y0 = caixa.offsetTop + caixa.offsetHeight * .1;
+      caminhos = [...cena.querySelectorAll("li")].map(li => {
+        const x = li.offsetLeft + li.offsetWidth / 2, y = li.offsetTop + li.offsetHeight + 5, fim = x0 + (x - x0) * .12;
+        return { chave: li.dataset.base, x, y, fim, y0, meio: y + (y0 - y) * .55 };
+      });
+      return true;
+    }
+    // Curva que desce da base e entra por cima do medidor. O desvio some nas pontas.
+    function ponto(c, t, desvio = 0) {
+      const u = 1 - t, a = u * u * u, b = 3 * u * u * t, d = 3 * u * t * t, e = t * t * t;
+      return [(a + b) * c.x + (d + e) * c.fim + desvio * Math.sin(t * Math.PI), a * c.y + (b + d) * c.meio + e * c.y0];
+    }
+    const tinta = (cor, alfa) => `rgba(${cor[0] | 0},${cor[1] | 0},${cor[2] | 0},${alfa})`;
+    function gota(c, t, { desvio, raio }, cor, alfa) {
+      const visivel = alfa * Math.min(1, t * 7, (1 - t) * 6);
+      if (visivel < .02) return;
+      const [x, y] = ponto(c, t, desvio), [xa, ya] = ponto(c, Math.max(0, t - .055), desvio);
+      const rastro = pincel.createLinearGradient(xa, ya, x, y);
+      rastro.addColorStop(0, tinta(cor, 0));
+      rastro.addColorStop(1, tinta(cor, visivel * .7));
+      pincel.strokeStyle = rastro;
+      pincel.lineWidth = raio * 1.5;
+      pincel.beginPath();
+      pincel.moveTo(xa, ya);
+      pincel.lineTo(x, y);
+      pincel.stroke();
+      pincel.fillStyle = tinta(cor, visivel);
+      pincel.beginPath();
+      pincel.arc(x, y, raio, 0, 7);
+      pincel.fill();
+    }
+    function pintar(agora) {
+      quadro = 0;
+      if (!cena.isConnected || !medir()) {
+        // A gaveta pode montar a tela antes de abrir. Fora dela o quadro para; a próxima resposta o religa.
+        if (++esperas < 240) quadro = requestAnimationFrame(pintar);
+        return;
+      }
+      esperas = 0;
+      const delta = parado.matches ? 9 : Math.min(.04, (agora - antes) / 1000 || 0);
+      antes = agora;
+      relogio += parado.matches ? 0 : delta;
+      const rumo = passo => 1 - Math.exp(-delta * passo);
+      pincel.clearRect(0, 0, cena.clientWidth, cena.clientHeight);
+      pincel.lineCap = "round";
+      for (const c of caminhos) {
+        const estado = estados.get(c.chave), fluxo = fluxos.get(c.chave), cor = cores[estado] || cores.espera;
+        fluxo.cor = fluxo.cor ? fluxo.cor.map((v, i) => v + (cor[i] - v) * rumo(4)) : [...cor];
+        fluxo.forca += ((estado === "consultando" ? 1 : respondeu(estado) ? .32 : 0) - fluxo.forca) * rumo(3);
+        pincel.strokeStyle = tinta(fluxo.cor, respondeu(estado) ? .5 : .32);
+        pincel.lineWidth = 1.5;
+        pincel.beginPath();
+        pincel.moveTo(c.x, c.y);
+        pincel.bezierCurveTo(c.x, c.meio, c.fim, c.meio, c.fim, c.y0);
+        pincel.stroke();
+        if (parado.matches) continue;
+        for (const g of fluxo.gotas) gota(c, (g.fase + relogio * .42) % 1, g, fluxo.cor, fluxo.forca);
+      }
+      for (let i = rajadas.length - 1; i >= 0; i--) {
+        const r = rajadas[i];
+        r.t += delta * r.passo;
+        if (r.t >= 1) rajadas.splice(i, 1);
+        else if (r.t > 0) gota(caminhos.find(c => c.chave === r.chave), r.t * r.t * (3 - 2 * r.t), r, cores[r.estado], 1);
+      }
+      const cx = caixa.offsetLeft + caixa.offsetWidth / 2, cy = caixa.offsetTop + caixa.offsetHeight * .89;
+      for (let i = ondas.length - 1; i >= 0; i--) {
+        const o = ondas[i];
+        o.t += delta / 1.1;
+        if (o.t >= 1) { ondas.splice(i, 1); continue; }
+        if (o.t < 0) continue;
+        const abre = 1 - (1 - o.t) ** 3;
+        pincel.strokeStyle = tinta(cores[o.estado], (1 - o.t) * .55);
+        pincel.lineWidth = 3 * (1 - o.t) + .5;
+        pincel.beginPath();
+        pincel.arc(cx, cy, caixa.offsetWidth * (.5 + abre * .55), Math.PI, 0);
+        pincel.stroke();
+      }
+      // Ponteiro com mola: procura num vaivém macio e assenta no score.
+      const destino = alvo ?? Math.sin(relogio * 1.5) * 52 + Math.sin(relogio * .67 + 1) * 24;
+      if (parado.matches) angulo = alvo ?? -90;
+      else for (let n = 0; n < 4; n++) {
+        giro += ((destino - angulo) * 46 - giro * 8.5) * delta / 4;
+        angulo = Math.max(-92, Math.min(92, angulo + giro * delta / 4));
+      }
+      agulha.style.transform = `rotate(${angulo.toFixed(2)}deg)`;
+      if (total !== totalAlvo) {
+        total += (totalAlvo - total) * rumo(4.5);
+        if (Math.abs(totalAlvo - total) < 1 || parado.matches) total = totalAlvo;
+        numero.textContent = reaisCredito(Math.round(total));
+      }
+      if (!parado.matches) quadro = requestAnimationFrame(pintar);
+    }
+    return {
+      recebe(novas, valor) {
+        const posicoes = new Map([...linhas.children].map(l => [l.dataset.chave, l.offsetTop]));
+        for (const [i, b] of novas.entries()) {
+          const antiga = estados.get(b.chave), item = cena.querySelector('[data-base="' + b.chave + '"]');
+          let linha = linhas.querySelector('[data-chave="' + b.chave + '"]');
+          if (!linha) {
+            linha = document.createElement("div");
+            linha.dataset.chave = b.chave;
+          }
+          // Só a linha que mudou é refeita, para o giro das outras não recomeçar.
+          if (linha.conteudo !== b.html) linha.innerHTML = linha.conteudo = b.html;
+          if (linhas.children[i] !== linha) linhas.insertBefore(linha, linhas.children[i] || null);
+          if (antiga === b.estado) continue;
+          estados.set(b.chave, b.estado);
+          linha.dataset.estado = b.estado;
+          if (!item) continue;
+          item.dataset.estado = b.estado;
+          item.querySelector("i").innerHTML = ["nada", "recebida"].includes(b.estado) ? icon("check") : ["consta", "falha"].includes(b.estado) ? icon("alerta") : "";
+          if (!antiga || parado.matches) continue;
+          for (const parte of linha.querySelectorAll("small, .odSelo, .creditoGirando"))
+            parte.animate([{ opacity: 0, transform: "translateY(7px)" }, { opacity: 1, transform: "none" }], { duration: 420, easing: "cubic-bezier(.2,.8,.2,1)" });
+          if (!respondeu(b.estado)) continue;
+          for (let n = 0; n < 60; n++) rajadas.push({ chave: b.chave, estado: b.estado, t: -n / 75, passo: .95,
+            desvio: (Math.random() - .5) * 26, raio: 1.4 + Math.random() * 1.8 });
+          for (const atraso of [.8, 1.05]) ondas.push({ estado: b.estado, t: -atraso });
+        }
+        if (!parado.matches) for (const l of linhas.children) {
+          const desceu = posicoes.get(l.dataset.chave) - l.offsetTop;
+          if (desceu) l.animate([{ transform: `translateY(${desceu}px)` }, { transform: "none" }], { duration: 480, easing: "cubic-bezier(.2,.8,.2,1)" });
+        }
+        const score = novas.findLast(b => b.score)?.score;
+        if (score) {
+          medidor.classList.replace("buscando", "comFaixa");
+          alvo = anguloScore(score.valor, score.escala?.minimo ?? 0, score.escala?.maximo ?? MAXIMO_SCORE);
+        }
+        const respondidas = novas.filter(b => respondeu(b.estado)).length;
+        totalAlvo = centavosCredito(valor) || 0;
+        cena.querySelector(".cenaConta small").textContent = totalAlvo > 0
+          ? "Até Agora, " + respondidas + " de " + bases.length + " Bases" : "Bases Responderam";
+        if (!totalAlvo) numero.textContent = respondidas + " de " + bases.length;
+        esperas = 0;
+        quadro ||= requestAnimationFrame(pintar);
+      },
+    };
+  }
+
   class BuscandoCredito extends Processando {
     static molde = `<div class="buscaCredito">
       <div data-bases-andamento data-manter hidden></div><div class="creditoAndamentoAvulso">
@@ -1304,20 +1480,24 @@
       const fontes = this.dados.fontes.filter(f => basesCreditoEstudio.base(f.chave));
       if (fontes.length < 2) return;
       const reunido = this.dados.detalhe?.credito_reunido;
-      const bases = new Map(reunido?.bases?.map(b => [b.chave, b]) || []);
-      const atual = this.el.querySelector("[data-bases-andamento]");
-      atual.hidden = false;
+      const lidas = new Map(reunido?.bases?.map(b => [b.chave, b]) || []);
+      const lugar = this.el.querySelector("[data-bases-andamento]");
+      lugar.hidden = false;
       this.el.querySelector(".creditoAndamentoAvulso").hidden = true;
-      atual.innerHTML = '<h4>Consultando as Bases</h4>' + fontes.map(f => {
-        const chave = basesCreditoEstudio.base(f.chave);
-        const n = bases.get(chave)?.quantidade ?? (chave === "protestos" ? reunido?.protestos?.quantidade : null) ?? f.quantidade;
+      const bases = fontes.map(f => {
+        const chave = basesCreditoEstudio.base(f.chave), lida = lidas.get(chave);
+        const n = lida?.quantidade ?? (chave === "protestos" ? reunido?.protestos?.quantidade : null) ?? f.quantidade;
+        const estado = f.respondida ? n > 0 ? "consta" : n === 0 ? "nada" : "recebida"
+          : f.ativa ? "consultando" : f.tom === "aviso" ? "falha" : "espera";
         const texto = f.respondida && Number.isInteger(n)
-          ? n === 0 ? "Nada Consta" : porExtenso(n, chave === "protestos" ? "Protesto" : "Registro")
+          ? (n === 0 ? "Nenhum Registro" : porExtenso(n, chave === "protestos" ? "Protesto" : "Registro")) + (lida?.score ? ", Score " + lida.score.valor : "")
           : f.ativa ? "Consultando Agora" : f.texto;
-        const selo = f.respondida && n != null ? seloValor(n > 0 ? "at" : "ok", n > 0 ? "Consta" : "Nada Consta")
+        const selo = ["consta", "nada"].includes(estado) ? seloValor(n > 0 ? "at" : "ok", n > 0 ? "Consta" : "Nada Consta")
           : f.ativa ? '<span class="spin creditoGirando" aria-hidden="true"></span>' : "";
-        return filaBaseCredito(chave, basesCreditoEstudio.nomes[chave], texto, selo);
-      }).join("") + '<p class="apoio">Pode fechar. O resultado fica salvo.</p>';
+        return { chave, estado, score: lida?.score, html: filaBaseCredito(chave, basesCreditoEstudio.nomes[chave], texto, selo) };
+      });
+      this.cena ||= cenaCredito(lugar, bases);
+      this.cena.recebe(bases, reunido?.total);
     }
     aoMontar(el) {
       this.el = el;
@@ -1402,9 +1582,9 @@
       : `<button class="creditoVer" type="button" data-credito-todos aria-expanded="false">${ver}</button>`;
   }
 
-  const totalCredores = (rotulo, selo, montante, contagem) => `<div class="creditoTotal">
+  const totalCredores = (rotulo, selo, montante, contagem, sobe) => `<div class="creditoTotal">
     <div><span>${rotulo}</span>${selo}</div>
-    <strong>${escCredito(montante)}</strong>${contagem ? `<p>${contagem}</p>` : ""}
+    <strong${sobe > 0 ? ` data-total-credito="${sobe}"` : ""}>${escCredito(montante)}</strong>${contagem ? `<p>${contagem}</p>` : ""}
   </div>`;
 
   function leituraReunida(reunido, dividas) {
@@ -1416,6 +1596,12 @@
     const montante = reunido.total > 0 ? reaisCredito(centavosCredito(reunido.total)) : "";
     const qtd = porExtenso(reunido.quantidade, "Registro");
     const credores = porExtenso(reunido.credores.length, "Credor", "Credores");
+    const scores = consultadas.filter(b => Number.isFinite(b.score?.valor));
+    const repetidas = reunido.dividas.filter(d => d.bases?.length > 1).length;
+    const respostas = [...consultadas, ...(consultaProtestos ? [{ chave: "protestos", respondeu: consultaProtestos.respondeu, quantidade: protestos?.quantidade ?? 0 }] : [])]
+      .map(({ chave, respondeu, quantidade: n }) => ({ chave,
+        estado: !respondeu ? "falha" : n > 0 ? "consta" : n === 0 ? "nada" : "recebida",
+        texto: !respondeu ? "Sem Resposta" : n > 0 ? porExtenso(n, chave === "protestos" ? "Protesto" : "Registro") : n === 0 ? "Nada Consta" : "Respondeu" }));
     const limpo = reunido.nada && consultadas.length > 0 && falhas.length === 0;
     const estado = falhas.length ? "Resultado Incompleto" : limpo ? "Nada Consta" : "Consta";
     const apoio = limpo ? "Em " + porExtenso(consultadas.length + Number(consultaProtestos?.respondeu === true), "Base Consultada", "Bases Consultadas")
@@ -1435,8 +1621,11 @@
       `<strong>${reaisCredito(centavosCredito(protestos.valor))}</strong>`);
     return `<section class="creditoPeca creditoCompleta creditoReunida">
       ${totalCredores(limpo ? "" : "Total Negativado, sem Repetir", selo,
-        limpo ? "Nada Consta" : montante || (reunido.quantidade ? qtd : falhas.length ? "Resultado Incompleto" : "Não Informado"), apoio)}
-      ${consultadas.filter(b => Number.isFinite(b.score?.valor)).map(b => {
+        limpo ? "Nada Consta" : montante || (reunido.quantidade ? qtd : falhas.length ? "Resultado Incompleto" : "Não Informado"), apoio, centavosCredito(reunido.total))}
+      ${repetidas ? `<p class="creditoRepetidas">${icon("check")}<span>${repetidas === 1 ? "1 dívida apareceu em mais de uma base e foi contada" : repetidas + " dívidas apareceram em mais de uma base e foram contadas"} uma vez só.</span></p>` : ""}
+      ${respostas.length > 1 ? `<ul class="creditoBases" aria-label="Bases Consultadas">${respostas.map(b => `<li data-estado="${b.estado}">
+        ${basesCreditoEstudio.logo(b.chave)}<i aria-hidden="true">${icon(b.estado === "nada" || b.estado === "recebida" ? "check" : "alerta")}</i><small>${b.texto}</small></li>`).join("")}</ul>` : ""}
+      ${scores.length ? `<div class="creditoScores" data-quantos="${scores.length}">` : ""}${scores.map(b => {
         const { valor, motivo, escala } = b.score;
         const minimo = escala?.minimo ?? 0, maximo = escala?.maximo ?? MAXIMO_SCORE;
         const faixa = "De " + minimo.toLocaleString("pt-BR") + " a " + maximo.toLocaleString("pt-BR");
@@ -1445,7 +1634,7 @@
           ${mostrador("comFaixa", 'data-angulo="' + anguloScore(valor, minimo, maximo) + '"')}
           <span class="creditoNumero"><b data-score-valor="${valor}" data-minimo="${minimo}" data-maximo="${maximo}">${valor}</b></span>
         </div>`;
-      }).join("")}
+      }).join("")}${scores.length ? "</div>" : ""}
       ${listaCredores(grupos, centavosCredito(reunido.total), { ...creditoCredor, campos: [["debito", "Data"]] }, 4, false)}
       ${verCredores(grupos.length, creditoCredor, 4, false)}
       ${linhaProtestos ? (cartorios.length ? `<details class="creditoProtestos"><summary>${linhaProtestos}${icon("arrow")}</summary>
@@ -1519,6 +1708,10 @@
     },
     animar(el) {
       for (const score of el?.querySelectorAll(".creditoScore") || []) this.animarScore(score);
+      const total = el?.querySelector("[data-total-credito]:not([data-animado])");
+      if (!total?.getClientRects().length) return;
+      total.dataset.animado = "";
+      animarContagem(total, progresso => { total.textContent = reaisCredito(Math.round(total.dataset.totalCredito * progresso)); });
     },
     animarScore(score) {
       // O esqueleto usa a mesma linha, sem número para animar.
@@ -1538,7 +1731,7 @@
     esqueleto(linhas = 3, comScore = true, reunido = false) {
       const { barra, caixa, repetir } = esqueletoEstudio;
       const linhaScore = reunido
-        ? repetir(2, () => `<div class="creditoScore">${caixa(48, 48)}<span>${barra("90%", 16)}${barra("75%", 14)}</span>${caixa(76, 40)}${barra(42, 24)}</div>`)
+        ? `<div class="creditoBases">${repetir(3, () => caixa(48, 48))}</div><div class="creditoScores" data-quantos="2">${repetir(2, () => caixa("100%", 132))}</div>`
         : `<div class="creditoScore">${caixa(90, 46)}<span>${barra("95%", 16)}${barra("85%", 14)}</span>${barra(42, 24)}</div>`;
       return `<div class="creditoPeca${reunido ? " creditoReunida" : ""}" aria-hidden="true">
         <div class="creditoTotal"><div>${barra(110, 14)}${caixa(84, 28)}</div>${barra(190, 30)}<p>${barra(160, 14)}</p></div>
