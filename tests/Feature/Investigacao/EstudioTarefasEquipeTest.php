@@ -20,7 +20,7 @@ beforeEach(function () {
 });
 
 it('cria pela gaveta com a pessoa ligada, edita, comenta e conclui direto', function () {
-    $pessoa = DB::table('pessoas')->insertGetId(['user_id' => $this->dono->id, 'documento' => '52998224725', 'tipo' => 'PF', 'nome' => 'Marina Prado', 'created_at' => now(), 'updated_at' => now()]);
+    $pessoa = DB::table('pessoas')->insertGetId(['user_id' => $this->dono->id, 'documento' => '52998224725', 'nome' => 'Marina Prado', 'created_at' => now()]);
     $this->getJson('/app/tarefas/estudio?origem_tipo=pessoa&origem_id='.$pessoa)->assertOk()
         ->assertJsonPath('origem.titulo', 'Marina Prado')->assertJsonPath('origem.url', '/app/investigacao/estudio#perfil/'.$pessoa)
         ->assertJsonPath('eu', $this->dono->id)->assertJsonCount(2, 'membros');

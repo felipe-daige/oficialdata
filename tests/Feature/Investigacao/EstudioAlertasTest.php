@@ -149,7 +149,7 @@ it('liga trilha, resultado, ficha e saldo somente a destinos próprios do Estúd
 
 it('reaproveita preferências, calcula automático e preserva regras personalizadas e específicas', function () {
     config(['services.evolution.avisos_ativo' => true]);
-    $this->admin->forceFill(['telefone' => '11987654321', 'telefone_verificado_em' => now(), 'alertas_monitoramento' => true])->save();
+    $this->admin->forceFill(['telefone' => '11987654321', 'telefone_verificado_em' => now()->subDay(), 'alertas_monitoramento' => true])->save();
     $categoria = ResolverRegraAvisoProcessual::CATEGORIAS_URGENTES[0];
     $chave = ['user_id' => $this->admin->id, 'categoria' => $categoria, 'canal' => 'email'];
     $padrao = ProcessoAvisoRegra::create($chave + ['escopo' => 'padrao', 'escopo_id' => 0, 'frequencia' => 'diario']);

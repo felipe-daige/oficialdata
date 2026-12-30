@@ -2,7 +2,8 @@ import { larguras, temas } from "./cenarios.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
-import { caminhoPublico, evidencias, saidaPhp } from "../Frontend/support/caminhos.mjs";
+import { caminhoPublico, evidencias } from "../Frontend/support/caminhos.mjs";
+import { saidaPhp } from "../Frontend/support/saida-php.mjs";
 
 // Tarefas e Equipe: páginas reais do Laravel, com a lista e uma gaveta só. A rede é sintética.
 const paineis = process.env.ESTUDIO_HTML_PAINEIS ? JSON.parse(readFileSync(process.env.ESTUDIO_HTML_PAINEIS, "utf8"))

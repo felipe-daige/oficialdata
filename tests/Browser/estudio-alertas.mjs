@@ -107,6 +107,8 @@ try {
         await intimacao.waitFor();
         await barra(6);
 
+        // No celular o aviso passa por cima dos filtros até sair sozinho.
+        await page.locator("#toast").waitFor({ state: "hidden", timeout: 12000 });
         await page.getByRole("button", { name: "Certidões 2" }).click();
         await intimacao.waitFor({ state: "hidden" });
         assert.equal(await fila.count(), 2);
