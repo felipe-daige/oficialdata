@@ -76,3 +76,9 @@ test('a data de lista diz Hoje e Ontem, e a de documento é inteira', () => {
     assert.equal(quando(''), '');
     assert.equal(quando('sem data'), '');
 });
+
+test('o nome e o CPF têm desenhos diferentes na mesma gaveta', () => {
+    const { icone: categoria } = context.categoriasEstudio;
+    assert.notEqual(categoria('nome'), categoria('cpf'));
+    assert.equal(categoria('cpf'), categoria('identidade'));
+});
