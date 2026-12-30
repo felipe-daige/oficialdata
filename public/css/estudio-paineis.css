@@ -1545,7 +1545,7 @@ body {
     .chkMini { flex: 1; min-height: 44px; }
 }
 .odTopoLista { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 0 18px; }
-.odTopoLista .search { flex: 0 0 320px; }
+.odTopoLista .search { flex: 0 0 320px; margin: 0; }
 @media (max-width: 760px) {
     .odTopoLista { flex-direction: column; align-items: stretch; gap: 12px; }
     .odTopoLista .search { flex: none; }

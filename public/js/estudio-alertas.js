@@ -217,7 +217,7 @@
         el.innerHTML = `<div class="alertasPagina"><h1>Alertas</h1>
             <div class="alertasFiltros">
                 <div class="odPilulas alertasPilulas" role="group" aria-label="Família de Alerta"></div>
-                <label class="alertasBusca">${icone("busca")}<input type="search" maxlength="200" placeholder="Buscar Alertas" aria-label="Buscar Alertas"></label>
+                <label class="search alertasBusca"><span data-icon="busca">${icone("busca")}</span><input type="search" maxlength="200" placeholder="Buscar Alertas" aria-label="Buscar Alertas"></label>
             </div>
             <div class="alertasLista"></div>
         </div>`;

@@ -191,7 +191,7 @@
         };
     }
     function tarefas(n) {
-        const itens = n("itens", 6);
+        const itens = n("itens", 20);
         return {
             actions: `<a class="odBotao principal">${icone("plus")}Nova Tarefa</a>`, intro: "",
             conteudo: `<div class="odTopoLista"><div class="odPilulas">${["Minhas", "Da Equipe", "Concluídas"].map((texto, i) =>
