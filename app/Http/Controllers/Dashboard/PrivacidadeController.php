@@ -53,6 +53,9 @@ class PrivacidadeController extends Controller
 
         /** @var User $user */
         $user = Auth::user();
+        if ($request->boolean('estudio')) {
+            return $this->dadosDaGaveta($user);
+        }
 
         $data = [
             'user' => $user,
@@ -81,6 +84,33 @@ class PrivacidadeController extends Controller
         }
 
         return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => $view], $data));
+    }
+
+    /** A gaveta Seus Dados do Perfil no Estúdio. */
+    private function dadosDaGaveta(User $user)
+    {
+        app(EstudioController::class)->conta();
+        $aceites = $this->ultimoAceitePorDocumento($user);
+        $conta = $this->contextoDeConta($user);
+
+        return response()->json([
+            'documentos' => collect($aceites)->map(fn ($aceite, $slug) => [
+                'nome' => $slug === \App\Support\DocumentoLegal::TERMOS ? 'Termos de Uso' : 'Política de Privacidade',
+                'aceito_em' => ($aceite->created_at ?? $user->terms_accepted_at)?->toIso8601String(), 'url' => '/'.$slug,
+            ])->values(),
+            'novidades' => (bool) $user->marketing_opt_in,
+            'exclusao_em' => $user->deletion_requested_at?->toIso8601String(),
+            'papel' => match (true) {
+                $conta !== null && ! $conta['eh_dono'] => 'membro',
+                $conta !== null && ! $conta['sozinho'] => 'titular_com_equipe',
+                default => 'titular',
+            },
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
+    private function feito(Request $request, string $mensagem)
+    {
+        return $request->expectsJson() ? response()->json(['message' => $mensagem]) : back()->with('status', $mensagem);
     }
 
     /**
@@ -116,7 +146,7 @@ class PrivacidadeController extends Controller
         (new ConsentLogService)->registrar($user->id, ConsentLog::TIPO_MARKETING, ConsentLog::ACAO_REVOGACAO,
             valor: false, ip: $request->ip(), userAgent: $request->userAgent());
 
-        return back()->with('status', 'Consentimento de marketing revogado.');
+        return $this->feito($request, 'Consentimento de marketing revogado.');
     }
 
     /**
@@ -138,7 +168,7 @@ class PrivacidadeController extends Controller
             valor: true, versao: config('legal.privacy_version'),
             ip: $request->ip(), userAgent: $request->userAgent());
 
-        return back()->with('status', 'Consentimento de marketing concedido. Você pode revogar quando quiser.');
+        return $this->feito($request, 'Consentimento de marketing concedido. Você pode revogar quando quiser.');
     }
 
     public function exportarDados(Request $request)
@@ -394,7 +424,7 @@ class PrivacidadeController extends Controller
             }
         }
 
-        return back()->with('status', 'Pedido de exclusão registrado. Nossa equipe processará respeitando a retenção fiscal obrigatória.');
+        return $this->feito($request, 'Pedido de exclusão registrado. Nossa equipe processará respeitando a retenção fiscal obrigatória.');
     }
 
     public function cancelarExclusao(Request $request)
@@ -407,7 +437,7 @@ class PrivacidadeController extends Controller
         (new ConsentLogService)->registrar($user->id, ConsentLog::TIPO_EXCLUSAO, ConsentLog::ACAO_CANCELAMENTO,
             ip: $request->ip(), userAgent: $request->userAgent());
 
-        return back()->with('status', 'Pedido de exclusão cancelado.');
+        return $this->feito($request, 'Pedido de exclusão cancelado.');
     }
 
     /**

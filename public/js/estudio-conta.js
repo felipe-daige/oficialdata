@@ -76,8 +76,9 @@
                 linha("telefone", "Celular e WhatsApp", esc(p.telefone) || "Sem cadastro", botao("Alterar", "celular"), "",
                     confirmado ? chip("Confirmado") : ""))}
             ${p.empresa || p.cnpj ? bloco("empresa", "Sua Empresa", '<div class="contaEmpresa">' + linha("empresa", "Empresa da Conta", esc(p.empresa || p.cnpj),
-                pode("gestor") ? `<a class="odBotao" href="/app/minha-empresa">${icone("list")}<span>Abrir<span class="contaResto"> Ficha</span></span></a>` : "",
-                p.cnpj ? `<span class="contaDoc">CNPJ ${esc(p.cnpj)}</span>` : "") + "</div>") : ""}
+                p.empresa_ficha ? `<a class="odBotao" href="#perfil/${Number(p.empresa_ficha)}">${icone("list")}<span>Abrir<span class="contaResto"> Ficha</span></span></a>` : "",
+                p.cnpj ? `<span class="contaDoc">CNPJ ${esc(p.cnpj)}</span>` : "") +
+                (pode("gestor") ? linha("chave", "Certificado Digital", "Certificado A1 da Empresa", link("Gerenciar", "/app/minha-empresa")) : "") + "</div>") : ""}
             ${bloco("cadeado", "Acesso",
                 linha("email", "E-mail de Acesso", esc(p.email), botao("Trocar", "email"), "", p.verificado ? chip("Verificado") : "") +
                 // "Trocada em" só com data gravada: o cadastro não guarda quando a senha mudou.
@@ -85,8 +86,8 @@
                 (p.aparelhos ? linha("aparelho", "Aparelhos Conectados", qtd + (qtd === 1 ? " Aparelho" : " Aparelhos"), botao("Ver", "aparelhos"),
                     esc(resumoAparelhos(p.aparelhos))) : ""))}
             ${bloco("bell", "Avisos e Privacidade",
-                linha("bell", "Avisos", p.whatsapp ? "E-mail e WhatsApp" : "E-mail", link("Ajustar", "/app/perfil/configuracoes")) +
-                linha("arquivo", "Seus Dados", "Cópia ou Exclusão", link("Abrir", "/app/perfil/privacidade")) +
+                linha("bell", "Avisos", p.whatsapp ? "E-mail e WhatsApp" : "E-mail", link("Ajustar", "#alertas/avisos")) +
+                linha("arquivo", "Seus Dados", "Cópia ou Exclusão", botao("Abrir", "dados")) +
                 linha("moon", "Tema", "Claro ou Escuro", '<div class="odPilulas"><button class="odPilula" data-tema="false">Claro</button><button class="odPilula" data-tema="true">Escuro</button></div>'))}
         </div><div>
             ${bloco("wallet", "Sua Conta", `
@@ -105,7 +106,72 @@
         </div></div>`;
     }
 
+    // Termos, novidades por e-mail, cópia e exclusão. Excluir só registra o pedido, depois da confirmação.
+    async function seusDados(email, esc) {
+        const painel = window.EstudioGaveta;
+        const selo = () => {
+            const m = document.createElement("template");
+            m.innerHTML = categoriasEstudio.icone("dados");
+            return m.content.firstElementChild;
+        };
+        const comum = { titulo: "Seus Dados", apoio: "Perfil", tamanho: "menor" };
+        const espera = painel.esperar({ nome: "Seus Dados", ...comum, selo: selo(), pe: null });
+        let d;
+        try { d = await pedir("/app/perfil/privacidade?estudio=1"); } catch (erro) {
+            if (painel.vigente(espera)) painel.falhar(espera, erro.message, () => seusDados(email, esc));
+            return;
+        }
+        if (!painel.vigente(espera)) return;
+        const item = (desenho, nome, apoio, acao) => `<div class="odItem">${categoriasEstudio.icone(desenho)}
+            <div class="odItemTexto"><b>${nome}</b><small>${apoio}</small></div>${acao}</div>`;
+        const corpo = document.createElement("div");
+        corpo.className = "odForm";
+        corpo.innerHTML = `<div class="odItens">${d.documentos.map(t => item("certidoes", t.nome,
+                t.aceito_em ? "Aceite em " + dataEstudio.dia(t.aceito_em) : "Ainda sem aceite",
+                `<a class="odBotao" href="${esc(t.url)}" target="_blank" rel="noopener" aria-label="Ler ${t.nome}">Ler</a>`)).join("")}
+                ${item("convite", "Novidades por E-mail", "Ofertas e lançamentos",
+                    `<button type="button" class="odChave" role="switch" aria-label="Novidades por E-mail" aria-checked="${d.novidades}"></button>`)}</div>
+            <div class="odItens">${item("baixar", "Baixar Meus Dados", "Tudo o que guardamos sobre você",
+                '<a class="odBotao" href="/app/privacidade/exportar" download aria-label="Baixar Meus Dados">Baixar</a>')}
+                ${d.exclusao_em ? item("falha", "Exclusão da Conta Pedida", "Em " + dataEstudio.dia(d.exclusao_em),
+                    '<button type="button" class="odBotao" data-exclusao="cancelar">Cancelar Pedido</button>')
+                    : item("falha", "Excluir Minha Conta", "Pedimos confirmação antes",
+                        '<button type="button" class="odBotao apagar" data-exclusao="">Pedir</button>')}</div><p role="alert"></p>`;
+        painel.abrir({ ...comum, selo: selo(), corpo });
+        const erro = corpo.querySelector("[role=alert]");
+        const chave = corpo.querySelector(".odChave"), exclusao = corpo.querySelector("[data-exclusao]");
+        chave.onclick = async () => {
+            const ligar = chave.getAttribute("aria-checked") !== "true";
+            erro.textContent = "";
+            chave.disabled = true;
+            try {
+                await pedir("/app/privacidade/marketing/" + (ligar ? "conceder" : "revogar"), "POST");
+                chave.setAttribute("aria-checked", String(ligar));
+            } catch (e) { erro.textContent = e.message; }
+            chave.disabled = false;
+        };
+        exclusao.onclick = async () => {
+            const cancelar = exclusao.dataset.exclusao;
+            const consequencia = {
+                titular: "Ela continua funcionando até a nossa equipe concluir o pedido, e você pode cancelar antes disso.",
+                titular_com_equipe: "Sem titular, ninguém da equipe mexe mais em cobrança e assinatura. Você pode cancelar antes de a nossa equipe concluir o pedido.",
+                membro: "O seu acesso termina e os seus dados pessoais são apagados. A conta e o saldo continuam com o titular. Você pode cancelar antes de concluirmos.",
+            }[d.papel];
+            if (!cancelar && !await window.confirmarAcao(`Excluir a conta ${email}? ${consequencia}`, "Excluir Minha Conta")) return;
+            erro.textContent = "";
+            exclusao.disabled = true;
+            try {
+                await pedir("/app/privacidade/exclusao" + (cancelar ? "/cancelar" : ""), "POST");
+                window.avisoEstudio(cancelar ? "Pedido de exclusão cancelado" : "Pedido de exclusão registrado");
+                if (painel.el.contains(corpo)) seusDados(email, esc);
+            } catch (e) {
+                erro.textContent = e.message;
+                exclusao.disabled = false;
+            }
+        };
+    }
     function editar(acao, p, esc, recarregar) {
+        if (acao === "dados") return seusDados(p.email, esc);
         const senha = ["current_password", "Senha Atual", "password"];
         const opcoes = {
             nome: ["Alterar Nome", "/app/perfil", "PATCH", [["name", "Nome"], ["sobrenome", "Sobrenome"]]],

@@ -632,3 +632,20 @@ it('com cliente e participante de documentos diferentes vale a pessoa do partici
         ->and($carteira->formatar($carteira->consulta($conta)->findOrFail($processo->id), $carteira->origens($conta))['doc'])->toBe('11222333000181')
         ->and($carteira->pagina($conta, [$processo->id])['cases'][0]['origins'])->toBe(['CNPJ']);
 });
+
+it('oferece a chave só onde ela resolve e mostra os ligados sem abrir processo de outra conta', function () {
+    $url = ESTUDIO_PROCESSOS.'/'.$this->processo->id.'/detalhes';
+    $meu = Processo::create(['user_id' => $this->admin->id, 'numero_cnj' => '62345678920268260001', 'monitorado' => true]);
+    $alheio = Processo::create(['user_id' => User::factory()->create()->id, 'numero_cnj' => '72345678920268260001', 'monitorado' => true]);
+    foreach ([$meu, $alheio] as $ligado) {
+        $this->processo->vinculos()->create(['numero_cnj' => $ligado->numero_cnj, 'tipo' => 'apenso', 'processo_ligado_id' => $ligado->id]);
+    }
+    $res = $this->getJson($url)->assertOk()->assertJsonPath('chave', ['aceita' => false, 'tem' => true])
+        ->assertJsonCount(2, 'ligados')->assertDontSee('segredo-eproc');
+    $ids = array_column($res->json('ligados'), 'id');
+    expect($ids)->toContain($meu->id, null)->not->toContain($alheio->id);
+
+    $this->processo->forceFill(['fonte_chave' => 'tjsp_eproc_processos', 'extras' => ['janela_movimentacoes' => 10, 'eventos_janela' => ['total' => 40, 'visiveis' => 10]]])->save();
+    $this->getJson($url)->assertJsonPath('chave.aceita', true);
+    Http::assertNothingSent();
+});

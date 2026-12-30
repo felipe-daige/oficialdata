@@ -18,9 +18,9 @@
     if (document.body.dataset.painel && destinos[location.pathname] && location.search === "?estudio=1") {
         const contar = seletor => document.querySelectorAll(seletor).length;
         const quantidades = {
-            itens: document.querySelector(".reportList")?.querySelectorAll("article").length
+            itens: document.querySelector(".workspace .odItens")?.querySelectorAll(".odItem").length ?? document.querySelector(".reportList")?.querySelectorAll("article").length
                 ?? document.querySelector(".relPedidos")?.querySelectorAll(".relPedido").length ?? contar("#list .entry"),
-            convites: contar(".reportList + h2 + .reportList article"),
+            convites: contar(".odTituloLista + .odItens .odItem"),
             alertas: contar("#avisos > article"),
             ofertas: contar(".relCards article, .studioPlans article"),
             produtos: contar(".conCard"),
@@ -46,10 +46,10 @@
     const acao = (simbolo, texto, longo) => `<a class="odBotao principal">${icone(simbolo)}${texto}<span class="studioWide">${longo}</span></a>`;
     const resumo = html => `<div id="summary">${html}</div>`;
     const busca = texto => `<label class="search">${icone("busca")}<input type="search" placeholder="${texto}"></label>`;
-    const selecionar = (...opcoes) => `<select>${opcoes.map(texto => `<option>${texto}</option>`).join("")}</select>`;
     const pagina = n => n("paginacao") ? `<div class="pagination">${caixa(144, matchMedia("(pointer:coarse)").matches ? 40 : 30)}</div>` : "";
     const nome = j => barra([176, 142, 158, 131][j % 4], 13);
-    const alvo = j => `<div class="reportTarget">${caixa(42)}<div><h2>${nome(j)}</h2><small>${barra(154)}</small></div></div>`;
+    const linhasItens = (total, icone = 40) => repetir(total, j => `<div class="odItem">${caixa(icone)}
+        <div class="odItemTexto"><b>${nome(j)}</b><small>${barra(154)}</small></div>${caixa(82, 28, 8)}${caixa(76, 44, 12)}</div>`);
     const linhas = (total, item) => total ? repetir(total, item) : vazioEstudio.espera();
 
     // Relatórios com o Conhecer. O servidor marca o menu quando a conta já vê a página nova, e os
@@ -187,32 +187,26 @@
                 <div class="search">${icone("busca")}<input type="search" placeholder="Nome, CPF ou CNPJ"></div></div>
                 <div class="line results">${barra(140)}</div>
                 <div id="list" class="panel mon"><div class="columns">${colunas.map(c => `<span>${c}</span>`).join("")}</div>
-                ${itens}</div><div class="bottom"><a>${icone("clock")}Histórico</a><a>${icone("users")}Gerenciar Grupos e Limites</a></div>`,
+                ${itens}</div><div class="bottom"><a>${icone("users")}Gerenciar Grupos e Limites</a></div>`,
         };
     }
     function tarefas(n) {
-        const itens = linhas(n("itens", 20), j => `<article>
-            <div class="reportTarget">${caixa(19, 19, "50%")}<div><b>${nome(j)}</b><small>${barra(107)}</small></div></div>
-            <div>${barra(75)}<small>${barra(93)}</small></div><a class="odBotao">Abrir tarefa</a></article>`);
+        const itens = n("itens", 6);
         return {
-            actions: acao("plus", "Nova", "tarefa"),
-            intro: resumo(`<b>${barra(25)}</b> em aberto <b>${barra(22)}</b> em atraso`),
-            conteudo: `<div class="reportFilters linhaUnica">${busca("Buscar tarefa")}${selecionar("Minhas tarefas", "Toda a equipe")}
-                ${selecionar("Em aberto", "Em atraso", "Todas as situações")}
-                <div class="flex"><button class="odBotao">Filtrar</button><a class="odLink">Limpar</a></div></div>
-                <div class="reportList">${itens}</div>${pagina(n)}`,
+            actions: `<a class="odBotao principal">${icone("plus")}Nova Tarefa</a>`, intro: "",
+            conteudo: `<div class="odTopoLista"><div class="odPilulas">${["Minhas", "Da Equipe", "Concluídas"].map((texto, i) =>
+                `<a class="odPilula"${i ? "" : ' aria-current="true"'}>${texto}${i < 2 ? ` <span class="num">${barra(13)}</span>` : ""}</a>`).join("")}</div>
+                ${busca("Buscar Tarefa")}</div>${itens ? `<div class="odItens">${linhasItens(itens)}</div>` : vazioEstudio.espera()}${pagina(n)}`,
         };
     }
     function equipe(n) {
         const total = n("itens", 4);
-        const membros = linhas(total, j =>
-            `<article>${alvo(j)}<div>${barra(95)}</div><a class="odBotao">Ver atividade</a></article>`);
-        const convites = repetir(n("convites", 1), j =>
-            `<article><b>${nome(j)}</b><div>${barra(94)}</div><small>${barra(116)}</small></article>`);
+        const convites = n("convites");
         return {
-            actions: acao("plus", "Convidar", "membro"),
-            intro: resumo(`<b>${barra(22)}</b> ${total === 1 ? "membro" : "membros"} <a class="link">Gerenciar equipe</a>`),
-            conteudo: `<div class="reportList">${membros}</div>${convites ? `<h2>Convites pendentes</h2><div class="reportList">${convites}</div>` : ""}`,
+            actions: `<a class="odBotao principal">${icone("plus")}Convidar Pessoa</a>`,
+            intro: resumo(`<b>${barra(12)}</b> de <b>${barra(12)}</b>`),
+            conteudo: `<div class="odItens">${linhasItens(total, 44)}</div>${convites ? `<h2 class="odTituloLista">Convites Enviados</h2>
+                <div class="odItens">${linhasItens(convites)}</div>` : ""}`,
         };
     }
     function planos(n) {

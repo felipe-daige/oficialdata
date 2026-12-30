@@ -502,7 +502,7 @@ window.estudioAcervo = function ({
         if (location.hash === "#consultas/historico") {
             setHeader("Histórico", {
                 back: { label: "Consultas", href: "#consultas" },
-                actions: link("/app/consulta/historico", icon("list") + '<span class="studioWide">Todos os pedidos</span>', "odBotao studioOpcional", 'id="allOrders" aria-label="Todos os pedidos" title="Todos os pedidos"'),
+                actions: link("#consultas", icon("plus") + '<span>Nova Consulta</span>', "odBotao principal", 'id="novaConsulta"'),
             });
         } else {
             setHeader("Consultas", {

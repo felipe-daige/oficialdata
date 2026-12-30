@@ -160,7 +160,6 @@
         </od-vazio>
     </div>
     <div class="bottom">
-        <a href="{{ route('app.monitoramento.historico') }}"><span data-icon="clock"></span>Histórico</a>
         <a href="{{ route('app.monitoramento.painel') }}"><span data-icon="users"></span>Gerenciar Grupos e Limites</a>
     </div>
 @endsection

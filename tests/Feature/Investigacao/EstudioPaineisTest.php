@@ -205,8 +205,8 @@ it('mantém a navegação e as ações de conta nos painéis do Estúdio', funct
     expect(substr_count($pagina->getContent(), '<h1>'))->toBe(1);
 })->with([
     ['/app/planos', 'Planos e Preços', 'app.planos'],
-    ['/app/perfil/equipe', 'Equipe', 'app.equipe.index'],
-    ['/app/tarefas', 'Tarefas', 'app.tarefas.create'],
+    ['/app/perfil/equipe', 'Equipe', 'Convidar Pessoa'],
+    ['/app/tarefas', 'Tarefas', 'Nova Tarefa'],
     // Acompanhar abre a gaveta na página: o botão não leva mais à contratação antiga.
     ['/app/monitoramento', 'Monitoramento', 'Acompanhar Pessoa ou Empresa'],
 ]);
@@ -218,10 +218,10 @@ it('escreve os planos do Estúdio em maiúsculas de título e sem ponto no meio 
     expect($beneficios[1])->not->toBeEmpty()->and(implode("\n", $beneficios[1]))->not->toContain(' · ')->toContain(', 1 OAB');
 });
 
-it('leva ao formulário de convite sem perder o acesso à gestão da equipe', function () {
+it('convida pela gaveta no Estúdio e mantém o formulário da tela antiga', function () {
     $this->get('/app/perfil/equipe?estudio=1')->assertOk()
-        ->assertSee('<span class="ico" data-icon="pessoa"></span>', false)
-        ->assertSeeInOrder(['id="studioHeader"', '?convidar=1#team-invite-email', 'Convidar membro', '</header>', 'Gerenciar equipe'], false);
+        ->assertSeeInOrder(['id="studioHeader"', 'data-convidar', 'Convidar Pessoa', '</header>', 'data-membro='], false)
+        ->assertDontSee('?convidar=1', false);
     $aberto = '/<details id="team-invite"[^>]*\bopen\b[^>]*>/';
     $foco = '/<input [^>]*id="team-invite-email"[^>]*\bautofocus\b[^>]*>/';
     expect($this->get('/app/perfil/equipe?convidar=1')->assertOk()->getContent())
@@ -241,7 +241,7 @@ it('pagina tarefas da equipe com o filtro aplicado e abre o detalhe correto', fu
     }
     $url = '/app/tarefas?estudio=1&aba=equipe&busca=Revisar';
     $this->get($url)->assertOk()->assertSee('od-paginacao')
-        ->assertSee(route('app.tarefas.show', $tarefa->id), false)
+        ->assertSee('data-tarefa="'.$tarefa->id.'"', false)
         ->assertSee('estudio=1&aba=equipe&busca=Revisar&page=2');
     $this->get($url.'&page=2')->assertOk()->assertViewHas('assuntos', fn ($lista) => $lista->count() === 1);
 });

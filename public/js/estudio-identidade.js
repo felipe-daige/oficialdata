@@ -94,6 +94,14 @@ globalThis.categoriasEstudio = (() => {
     falha: ["Falha", '<path d="M12 4 2.8 19.5h18.4Z"/><path d="M12 10v4.2"/><circle class="pingo" cx="12" cy="16.9" r="1.3"/>'],
     tarefa: ["Tarefa", '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12.3 2.8 2.7L16 9.5"/><circle class="pingo" cx="19" cy="5" r="2.6"/>'],
   });
+  Object.assign(LISTA, {
+    caso: ["Caso", '<path d="M3 18V6.5A1.5 1.5 0 0 1 4.500 5H9l2.500 3h8A1.500 1.500 0 0 1 21 9.500V18a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 18Z"/><circle class="pingo" cx="12" cy="13.6" r="2.3"/>'],
+    papel: ["Papel", '<path d="M4 20l1.200-4.800L15.500 5l3.600 3.600L8.800 18.800Z"/><circle class="pingo" cx="17.800" cy="6.200" r="2.500"/>'],
+    leitura: ["Leitura", '<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12Z"/><circle class="pingo" cx="12" cy="12" r="2.800"/>'],
+    convite: ["Convite", '<rect x="3" y="5.500" width="18" height="13" rx="2.500"/><path d="m4 7.500 8 6 8-6"/><circle class="pingo" cx="19.500" cy="6" r="2.500"/>'],
+    baixar: ["Baixar", '<path d="M12 9v7m-3.500-3.500L12 16l3.500-3.500M5 20h14"/><circle class="pingo" cx="12" cy="5" r="2"/>'],
+    dados: ["Seus Dados", '<path d="m12 3 8 3v6c0 4.800-3.300 7.500-8 9-4.700-1.500-8-4.200-8-9V6Z"/><circle class="pingo" cx="12" cy="11.500" r="2.500"/>'],
+  });
   let mapa;
   function daFonte(chave, semRegra = "certidoes") {
     try { mapa ||= JSON.parse(document.getElementById("consultasAssets").dataset.categorias); } catch { mapa = {}; }

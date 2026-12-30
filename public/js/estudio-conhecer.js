@@ -331,7 +331,7 @@ function abrirPedido(origem, pessoa, relacao = "cliente") {
         ui.g.el.querySelector(".precoPrincipal").focus({ preventScroll: true });
       }
       if (ui.vigente() && /^Saldo insuficiente/.test(erro.message)) {
-        const link = Object.assign(document.createElement("a"), { href: "/app/saldo", textContent: "Recarregar o Saldo" });
+        const link = Object.assign(document.createElement("a"), { href: "/app/investigacao/estudio#conta/saldo/depositar", textContent: "Recarregar o Saldo" });
         ui.g.pe(window.rodapePrecoEstudio({ campos: [{ rotulo: "Preço", valor: curto(total()) }], principal: link }));
       }
       throw erro;

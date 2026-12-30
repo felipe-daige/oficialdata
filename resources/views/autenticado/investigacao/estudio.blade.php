@@ -59,6 +59,9 @@
 <script src="/js/estudio-casos.js?v={{ filemtime(public_path('js/estudio-casos.js')) }}" defer></script>
 <script type="module" src="/js/estudio-adicionar-alvo.js?v={{ filemtime(public_path('js/estudio-adicionar-alvo.js')) }}"></script>
 <link rel="stylesheet" href="/css/estudio-conta.css?v={{ filemtime(public_path('css/estudio-conta.css')) }}">
+<link rel="stylesheet" href="/css/confirmar.css?v={{ filemtime(public_path('css/confirmar.css')) }}">
+<script defer src="/js/confirmar.js?v={{ filemtime(public_path('js/confirmar.js')) }}"></script>
+<script defer src="/js/estudio-tarefa.js?v={{ filemtime(public_path('js/estudio-tarefa.js')) }}"></script>
 <script defer src="/js/estudio-conta.js?v={{ filemtime(public_path('js/estudio-conta.js')) }}"></script>
 <script defer src="/js/estudio-saldo.js?v={{ filemtime(public_path('js/estudio-saldo.js')) }}"></script>
 <script defer src="/js/suporte-atendimentos.js?v={{ filemtime(public_path('js/suporte-atendimentos.js')) }}"></script>

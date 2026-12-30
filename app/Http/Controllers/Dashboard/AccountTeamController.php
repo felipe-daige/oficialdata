@@ -97,7 +97,7 @@ class AccountTeamController extends Controller
             ->with($estudio ? 'user:id,name,sobrenome,email' : 'user')
             ->orderBy('id')->get();
         $invitations = $account->invitations()
-            ->when($estudio, fn ($q) => $q->select(['email', 'papel', 'expira_em']))
+            ->when($estudio, fn ($q) => $q->select(['id', 'email', 'papel', 'expira_em']))
             ->whereNull('aceito_em')
             ->whereNull('revogado_em')
             ->where('expira_em', '>', now())
@@ -109,7 +109,10 @@ class AccountTeamController extends Controller
             return response()->view('autenticado.investigacao.equipe', [
                 'members' => $members,
                 'invitations' => $invitations,
-                'roles' => ['owner' => 'Titular'] + $roles,
+                'roles' => ['owner' => 'Titular', 'admin' => 'Gestor', 'operador' => 'Operador', 'leitura' => 'Só Leitura'],
+                'papeis' => array_keys($roles),
+                'padroes' => collect(array_keys($roles))->mapWithKeys(fn ($role) => [$role => AccountMember::permissoesPadrao($role)])->all(),
+                'vagas' => ['usadas' => $this->accounts->seatsUsed($account), 'total' => $this->accounts->seatsIncluded($account)],
             ])->header('Cache-Control', 'private, no-store');
         }
 
@@ -146,6 +149,40 @@ class AccountTeamController extends Controller
         return view('autenticado.layouts.app', array_merge(['initialView' => $view], $data));
     }
 
+    /** O Estúdio pede JSON e atualiza a gaveta; a tela antiga volta com o aviso. */
+    private function feito(Request $request, string $mensagem)
+    {
+        return $request->expectsJson() ? response()->json(['mensagem' => $mensagem]) : back()->with('status', $mensagem);
+    }
+
+    /** @param array<string, string> $erros */
+    private function recusado(Request $request, array $erros)
+    {
+        return $request->expectsJson() ? throw \Illuminate\Validation\ValidationException::withMessages($erros) : back()->withErrors($erros);
+    }
+
+    /** Uma pessoa da equipe na gaveta do Estúdio: papel, acesso, limite e atividade dos últimos 30 dias. */
+    private function pessoaDoEstudio(AccountContext $context, AccountMember $membership, $eventos, bool $podeGerenciar)
+    {
+        app(EstudioController::class)->conta();
+
+        return response()->json([
+            'id' => $membership->id, 'usuario' => $membership->user_id,
+            'nome' => trim($membership->user->name.' '.$membership->user->sobrenome), 'email' => $membership->user->email,
+            'papel' => $membership->papel, 'eu' => $membership->user_id === $context->actor()->id,
+            'permissoes' => collect(AccountMember::MODULOS)->mapWithKeys(fn ($m) => [$m => $membership->permits($m)]),
+            'pode_gerir' => $podeGerenciar,
+            'limite' => $context->isOwner() && ! $membership->isOwner() ? $this->cotas->resumo($membership) : null,
+            'atividade' => [
+                'itens' => $eventos->map(fn ($e) => [
+                    'verbo' => TrilhaConta::verbo($e->acao), 'objeto' => TrilhaConta::objeto($e), 'grupo' => TrilhaConta::grupo($e->acao),
+                    'valor' => TrilhaConta::valor($e), 'credito' => $e->acao === TrilhaConta::CREDITO, 'quando' => $e->created_at?->toIso8601String(),
+                ])->values(),
+                'pagina' => $eventos->currentPage(), 'paginas' => $eventos->lastPage(),
+            ],
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
     public function invite(Request $request)
     {
         $context = app(AccountContext::class);
@@ -157,11 +194,11 @@ class AccountTeamController extends Controller
 
         $existingUser = User::whereRaw('lower(email) = ?', [$email])->first();
         if ($existingUser?->accountMembership()->exists()) {
-            return back()->withErrors(['email' => 'Este e-mail já pertence a uma conta OficialData.']);
+            return $this->recusado($request, ['email' => 'Este e-mail já pertence a uma conta OficialData.']);
         }
 
         if ($account->members()->whereHas('user', fn ($q) => $q->whereRaw('lower(email) = ?', [$email]))->exists()) {
-            return back()->withErrors(['email' => 'Esta pessoa já faz parte da equipe.']);
+            return $this->recusado($request, ['email' => 'Esta pessoa já faz parte da equipe.']);
         }
 
         $rawToken = Str::random(64);
@@ -192,14 +229,14 @@ class AccountTeamController extends Controller
                 ], $request->ip());
             });
         } catch (RuntimeException $e) {
-            return back()->withErrors(['email' => $e->getMessage()]);
+            return $this->recusado($request, ['email' => $e->getMessage()]);
         }
 
         Notification::route('mail', $email)->notify(
             new AccountInvitationNotification($account, $context->actor(), $rawToken)
         );
 
-        return back()->with('status', 'Convite enviado para '.$email.'.');
+        return $this->feito($request, 'Convite enviado para '.$email.'.');
     }
 
     public function update(Request $request, int $member)
@@ -222,7 +259,7 @@ class AccountTeamController extends Controller
             'papel' => $data['papel'],
         ], $request->ip());
 
-        return back()->with('status', 'Permissões de '.$membership->user->name.' atualizadas.');
+        return $this->feito($request, 'Permissões de '.$membership->user->name.' atualizadas.');
     }
 
     public function remove(Request $request, int $member)
@@ -241,7 +278,7 @@ class AccountTeamController extends Controller
         ], $request->ip());
         $membership->delete();
 
-        return back()->with('status', $name.' foi removido da conta.');
+        return $this->feito($request, $name.' foi removido da conta.');
     }
 
     public function revokeInvitation(Request $request, int $invitation)
@@ -255,7 +292,7 @@ class AccountTeamController extends Controller
             'email' => $invite->email,
         ], $request->ip());
 
-        return back()->with('status', 'Convite revogado.');
+        return $this->feito($request, 'Convite revogado.');
     }
 
     /**
@@ -323,6 +360,13 @@ class AccountTeamController extends Controller
             ->paginate(40)
             ->withQueryString();
 
+        $podeGerenciar = ! $membership->isOwner()
+            && $membership->user_id !== $context->actor()->id
+            && ($context->isOwner() || $membership->papel !== AccountMember::PAPEL_ADMIN);
+        if ($request->boolean('estudio')) {
+            return $this->pessoaDoEstudio($context, $membership, $eventos, $podeGerenciar);
+        }
+
         $data = [
             'account' => $account,
             'context' => $context,
@@ -338,9 +382,7 @@ class AccountTeamController extends Controller
                 ->mapWithKeys(fn (string $role) => [$role => AccountMember::permissoesPadrao($role)])
                 ->all(),
             'modules' => $this->moduleLabels(),
-            'podeGerenciar' => ! $membership->isOwner()
-                && $membership->user_id !== $context->actor()->id
-                && ($context->isOwner() || $membership->papel !== AccountMember::PAPEL_ADMIN),
+            'podeGerenciar' => $podeGerenciar,
             // `array_replace` e não `+`: o operador de união preserva a chave da ESQUERDA, e
             // `membro` já existe em $filtros (null) — a contagem sairia da conta inteira.
             'resumoGrupos' => $this->resumoPorGrupo($account->id, array_replace($filtros, ['membro' => $membership->user_id])),
@@ -383,7 +425,7 @@ class AccountTeamController extends Controller
         if ($nova !== null) {
             $consumido = $this->cotas->consumido($membership);
             if ($nova < $consumido) {
-                return back()->withErrors([
+                return $this->recusado($request, [
                     'cota_reais' => 'Esta pessoa já consumiu R$ '.number_format($consumido, 2, ',', '.')
                         .'. O teto não pode ficar abaixo disso, use este valor para zerar o disponível.',
                 ]);
@@ -392,7 +434,7 @@ class AccountTeamController extends Controller
 
         $this->cotas->definir($membership, $nova, $context->actor(), $request->ip());
 
-        return back()->with('status', $semTeto
+        return $this->feito($request, $semTeto
             ? $membership->user->name.' volta a usar o caixa da conta sem teto.'
             : 'Teto de '.$membership->user->name.' definido em R$ '.number_format((float) $nova, 2, ',', '.').'.');
     }

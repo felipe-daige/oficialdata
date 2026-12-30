@@ -390,6 +390,7 @@ Route::middleware([
         Route::get('/', [$controller, 'index'])->name('index');
         Route::get('/nova', [$controller, 'create'])->name('create');
         Route::get('/resumo', [$controller, 'resumo'])->name('resumo');
+        Route::get('/estudio/{id?}', [$controller, 'gaveta'])->whereNumber('id')->name('estudio');
         Route::post('/', [$controller, 'store'])->name('store');
         Route::get('/{id}', [$controller, 'show'])->whereNumber('id')->name('show');
         Route::patch('/{id}', [$controller, 'update'])->whereNumber('id')->name('update');

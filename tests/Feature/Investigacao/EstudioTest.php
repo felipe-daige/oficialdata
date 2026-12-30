@@ -887,6 +887,32 @@ it('preserva repetições no histórico, filtra comprovantes e restringe a conta
     Http::assertNothingSent();
 });
 
+it('separa os pedidos em andamento e sem resposta no histórico, sem misturar contas', function () {
+    $url = ESTUDIO.'/consultas/historico';
+    $pedido = fn ($dono, $status) => ConsultaLote::create(['user_id' => $dono, 'status' => $status, 'total_participantes' => 1, 'fontes_selecionadas' => ['cadastro_quod']]);
+    $corre = $pedido($this->admin->id, ConsultaLote::STATUS_PROCESSANDO);
+    $vazio = $pedido($this->admin->id, ConsultaLote::STATUS_FINALIZADO);
+    $pronto = $pedido($this->admin->id, ConsultaLote::STATUS_FINALIZADO);
+    foreach ([[$vazio, 'erro'], [$pronto, 'sucesso']] as [$lote, $status]) {
+        ConsultaResultado::create(['consulta_lote_id' => $lote->id, 'alvo_documento' => '52998224725', 'status' => $status, 'consultado_em' => now(),
+            'resultado_dados' => ['_alvo_contexto' => ['nome' => 'Marina Exemplo'], 'cadastro_quod' => ['registros' => []]]]);
+    }
+    $outra = User::factory()->create(['is_admin' => true]);
+    $pedido($outra->id, ConsultaLote::STATUS_PROCESSANDO);
+    $contagens = ['andamento' => 1, 'prontas' => 1, 'sem_resposta' => 1];
+
+    $geral = $this->postJson($url)->assertOk()->assertJsonPath('contagens', $contagens)->assertJsonCount(1, 'itens')->json('pedidos');
+    expect(array_column($geral, 'estado', 'lote'))->toBe([$corre->id => 'andamento', $vazio->id => 'sem_resposta']);
+    $this->postJson($url, ['estado' => 'andamento'])->assertJsonCount(0, 'itens')->assertJsonCount(1, 'pedidos')->assertJsonPath('pedidos.0.lote', $corre->id);
+    $this->postJson($url, ['estado' => 'sem_resposta'])->assertJsonCount(1, 'pedidos')->assertJsonPath('pedidos.0.nome', 'Marina Exemplo');
+    $this->postJson($url, ['estado' => 'prontas'])->assertJsonCount(1, 'itens')->assertJsonMissingPath('pedidos');
+    $this->postJson($url, ['q' => 'Pedido '.$vazio->id])->assertJsonCount(0, 'itens')->assertJsonCount(1, 'pedidos');
+    $this->postJson($url, ['q' => (string) $pronto->id])->assertJsonCount(1, 'itens');
+    $this->postJson($url, ['estado' => 'outro'])->assertUnprocessable();
+    $this->actingAs($outra)->postJson($url, ['estado' => 'sem_resposta'])->assertJsonCount(0, 'pedidos')->assertJsonPath('contagens.andamento', 1);
+    Http::assertNothingSent();
+});
+
 it('leva o município escolhido à revisão da CND municipal e isola as outras fontes', function () {
     Participante::create(['user_id' => $this->admin->id, 'documento' => '19131243000197', 'cliente_id' => donoTeste($this->admin->id), 'razao_social' => 'Teste']);
     foreach (['cnd_municipal', 'cnd_estadual'] as $fonte) {
