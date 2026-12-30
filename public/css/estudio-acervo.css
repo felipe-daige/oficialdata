@@ -1147,9 +1147,7 @@ body.acervo #odstudio {
 #odstudio .es-pessoa :is(.pessoaIdentidade, .pessoaAchados) > :is(b, .sub) { display: flex; align-items: center; height: 1lh; }
 #odstudio .pessoasPagina .odChip { display: inline-flex; height: auto; min-width: 0; white-space: nowrap; }
 #odstudio #pessoasBusca { display: grid; gap: 8px; }
-#odstudio #pessoasBusca p { margin: 0; color: var(--sub); font-size: 14px; line-height: 24px; }
-/* Ver Exemplo cabe na linha do texto; o toque ganha altura sem empurrar o campo. */
-#odstudio #pessoasBusca .pessoasExemplo { min-height: 0; padding: 10px 0 10px 6px; margin: -10px 0; font-size: 14px; line-height: 24px; vertical-align: baseline; }
+#odstudio #pessoasBusca .pessoasExemplo { justify-self: start; min-height: 44px; padding: 0; }
 #odstudio .pessoasCampo { position: relative; display: block; }
 #odstudio .pessoasCampo svg { position: absolute; left: 18px; top: 50%; width: 22px; height: 22px; transform: translateY(-50%); color: var(--icone); pointer-events: none; }
 #odstudio .pessoasCampo input {
@@ -1221,6 +1219,8 @@ body.acervo #odstudio {
     display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 0 18px;
     border-top: 1px solid var(--edge); color: var(--sub); font-size: 14px; white-space: nowrap;
 }
+#odstudio .pessoaAcoesRodape { display: flex; flex: none; align-items: center; gap: 8px; margin-left: auto; }
+#odstudio .pessoaAcoesRodape :is(.pessoaIr, .pessoaLigados) { margin-left: 0; }
 #odstudio .pessoaQuando { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
 #odstudio .pessoaQuando > span { overflow: hidden; text-overflow: ellipsis; }
 #odstudio .pessoaRodape svg { width: 16px; height: 16px; flex: none; color: var(--icone); }
@@ -1231,6 +1231,7 @@ body.acervo #odstudio {
 }
 #odstudio .pessoaRodape .pessoaCaso:is(:hover, :focus-visible) { color: var(--blue); background: transparent; }
 #odstudio .pessoaRodape .pessoaCasos summary::after { margin-left: 2px; }
+#odstudio .pessoaCasos[open] > summary > svg { transform: none; }
 /* A lista se prende ao cartão, não ao botão: assim nunca passa da borda da tela. */
 #odstudio .pessoaRodape .pessoaCasos { position: static; }
 #odstudio .pessoaRodape .pessoaCasos > div {
@@ -1279,8 +1280,11 @@ body.acervo #odstudio {
     #odstudio .pessoaCartao > :is(.pessoaCorpo, .es-pessoa) { gap: 10px; padding: 14px 14px 12px; }
     #odstudio .pessoaCartaoTopo { gap: 10px; }
     #odstudio .pessoaIdentidade b { font-size: 16px; }
-    #odstudio .pessoaCartao .pessoaNovidade, #odstudio .pessoaIr { display: none; }
+    #odstudio .pessoaCartao .pessoaNovidade, #odstudio .pessoaPropria .pessoaIr { display: none; }
     #odstudio .pessoaBolha, #odstudio .pessoaChevron { display: grid; }
+    #odstudio .pessoaAcoesRodape:not(:has(.pessoaCaso)) .pessoaIr,
+    #odstudio .pessoaCartao:has(.pessoaCaso):has(.pessoaIr) .pessoaChevron { display: none; }
+    #odstudio .pessoaAcoesRodape .pessoaIr { font-size: 14px; }
     #odstudio .pessoaAchados { gap: 6px; min-height: 0; }
     #odstudio .pessoaRodape { min-height: 46px; margin-top: 4px; padding: 0 14px; }
     #odstudio .pessoaPropria { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 12px; padding: 16px; }
@@ -1300,15 +1304,15 @@ body.acervo #odstudio {
     height: 44px; min-height: 44px; padding: 0; gap: 4px; font-size: 14px; white-space: nowrap;
 }
 #odstudio .pessoaLigados svg { width: 16px; height: 16px; color: currentColor; }
-#odstudio .pessoaRodape:has(.pessoaLigados) { gap: 8px; }
 #odstudio .pessoaPropriaFim:has(.pessoaLigados) .pessoaLigados { margin-block: -6px; }
 #odstudio .pessoaLigados:hover { text-decoration: underline; }
 #odstudio .pessoaLigados:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
 #odstudio .pessoasGrade:has(> .pessoaCartao) { grid-auto-rows: 1fr; }
 #odstudio .pessoaCartao { container-type: inline-size; }
 @container (width < 330px) {
-    #odstudio .pessoaRodape:has(.pessoaLigados) { gap: 6px; padding-inline: 10px; }
-    #odstudio .pessoaRodape:has(.pessoaLigados) :is(.pessoaQuando, .pessoaCaso) svg { display: none; }
+    #odstudio .pessoaRodape { gap: 6px; padding-inline: 10px; }
+    #odstudio .pessoaAcoesRodape { gap: 6px; }
+    #odstudio .pessoaRodape .pessoaQuando svg { display: none; }
     #odstudio .pessoaLigados { gap: 2px; }
 }
 

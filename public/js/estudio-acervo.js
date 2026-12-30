@@ -214,7 +214,7 @@ window.estudioAcervo = function ({
                 <label class="pessoasCampo campoGrande">${icon("busca")}
                     <input class="odCampo" id="search" type="search" maxlength="100" autocomplete="off" placeholder="Nome, CPF ou CNPJ" aria-label="Buscar ou investigar">
                 </label>
-                <p>CPF ou CNPJ novo abre a investigação.<button type="button" class="odLink pessoasExemplo" data-exemplo hidden>Ver Exemplo</button></p>
+                <button type="button" class="odLink pessoasExemplo" data-exemplo hidden>Ver Exemplo</button>
             </form>
             <div id="filters" class="odPilulas" role="group" aria-label="Filtrar Pessoas">${filtrosPessoas()}</div>
             <div class="pessoasTitulo"><h2 id="pessoasContagem" aria-live="polite"></h2><span class="sub">Mais recentes primeiro</span></div>
@@ -416,7 +416,7 @@ window.estudioAcervo = function ({
         const selo = novidades ? `<span class="odChip pessoaSelo pessoaNovidade">${icon("bell")}${texto}</span>`
             : pessoa.investigada !== true && peopleType !== "ligadas" && /descobert|vínculo|sóci[oa]/i.test(pessoa.papel || "") ? '<span class="odChip neutro pessoaSelo">Descoberta</span>' : "";
         const casos = pessoa.casos_lista || [];
-        // Só o cadastro lido, ou nada: o atalho abre o Completar Ficha da própria ficha.
+        // Sem achados no cartão ou só com cadastro: abre o Completar Ficha da própria pessoa.
         const completar = pessoa.completar ? `<button type="button" class="pessoaCompletar" data-completar-ficha="${Number(pessoa.id)}"
             ${casos.length === 1 ? `data-caso="${Number(casos[0].id)}"` : ""} aria-haspopup="dialog" aria-label="Completar Ficha de ${nome}">${icon("plus")}Completar Ficha</button>` : "";
         const rodape = rodapePessoa(pessoa);
@@ -431,12 +431,14 @@ window.estudioAcervo = function ({
                         <span class="pessoaChevron">${chevron()}</span>
                     </div>
                 </a>
-                <div class="pessoaAchados">${achadosDaPessoa(pessoa) || (completar ? "" : '<span class="sub">Sem Consulta</span>')}${completar}</div>
+                <div class="pessoaAchados">${achadosDaPessoa(pessoa)}${completar}</div>
             </div>
             <div class="pessoaRodape">
                 ${rodape ? `<span class="pessoaQuando" title="${esc(rodape)}">${icon("clock")}<span>${esc(rodape)}</span></span>` : ""}
-                ${casos.length || !(pessoa.ligados || (pessoa.vinculo && !pessoa.investigada)) ? casoDaPessoa(pessoa) : ""}
-                ${abrirOuLigados(pessoa)}
+                <div class="pessoaAcoesRodape">
+                    ${casos.length || !(pessoa.ligados || (pessoa.vinculo && !pessoa.investigada)) ? casoDaPessoa(pessoa) : ""}
+                    ${abrirOuLigados(pessoa)}
+                </div>
             </div>
         </article>`;
     }
