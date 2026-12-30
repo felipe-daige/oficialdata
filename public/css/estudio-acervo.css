@@ -1231,6 +1231,7 @@ body.acervo #odstudio {
 }
 #odstudio .pessoaRodape .pessoaCaso:is(:hover, :focus-visible) { color: var(--blue); background: transparent; }
 #odstudio .pessoaRodape .pessoaCasos summary::after { margin-left: 2px; }
+#odstudio .pessoaCasos[open] > summary > svg { transform: none; }
 /* A lista se prende ao cartão, não ao botão: assim nunca passa da borda da tela. */
 #odstudio .pessoaRodape .pessoaCasos { position: static; }
 #odstudio .pessoaRodape .pessoaCasos > div {
