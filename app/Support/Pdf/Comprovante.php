@@ -39,6 +39,8 @@ class Comprovante
         }
         $fonte = OrigemComprovante::identificar($chave, $comercial);
         $prova = self::procedencia($dados, $fonte, $bloco, $anexo, $comercial);
+        // O filtro esconde quem nos fornece o dado. O credor é o resultado e não passa por ele.
+        $negativacoes = CreditoEstudio::ehFonte($chave) ? CreditoEstudio::ler($dados)['negativacoes'] : null;
         $dados = OrigemComprovante::paraExibicao($chave, $dados, $comercial);
         $documento = (string) ($dados['documento'] ?? $dados['pesquisado_documento'] ?? '');
         $hash = $dados['hash_documento'] ?? PdfReport::hashDocumento($userId, 'evidencia', $chave, $documento, $prova['sha256']);
@@ -54,7 +56,7 @@ class Comprovante
         $resultado = ResultadoFonte::de($chave, ['registros' => $registros, 'fichas' => $fichas] + $dados);
         $credito = CreditoEstudio::ehFonte($chave);
         if ($credito) {
-            $registros = CreditoEstudio::ler($dados)['negativacoes']['registros'] ?? [];
+            $registros = $negativacoes['registros'] ?? [];
         }
         $lista = ListaComprovante::de($chave, $registros, $credito ? [] : (array) ($dados['colunas'] ?? []),
             max(1, $teto ?? (int) config('consultas.comprovantes.max_registros', 500)));

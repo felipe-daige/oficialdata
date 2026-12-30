@@ -282,13 +282,13 @@ it('usa as cinco colunas de crédito com o nome registrado do credor', function 
     $paginas = app(Comprovante::class)->paginas(7, $fonte, [
         'status' => 'Positiva', 'total_registros' => 1,
         'registros' => [[
-            'informante' => 'SP-SP/CREDOR MODELO LTDA', 'data_debito' => '2025-02-21', 'data_disponibilizacao' => '2025-03-02',
+            'informante' => 'SP-SP/FORNECEDOR E PROVEDOR MODELO LTDA', 'data_debito' => '2025-02-21', 'data_disponibilizacao' => '2025-03-02',
             'praca' => 'São Paulo', 'uf' => 'SP', 'valor' => '100,10',
         ]],
     ]);
 
     expect(array_column($paginas[0]['lista']['colunas'], 'rotulo'))->toBe(['Credor', 'Débito em', 'Incluído em', 'Base', 'Valor'])
         ->and($paginas[0]['grupos'][''][0]['celulas'])->toMatchArray([
-            'credor' => 'CREDOR MODELO LTDA', 'debito' => '21/02/2025', 'inclusao' => '02/03/2025', 'base' => 'São Paulo', 'valor' => 'R$ 100,10',
+            'credor' => 'FORNECEDOR E PROVEDOR MODELO LTDA', 'debito' => '21/02/2025', 'inclusao' => '02/03/2025', 'base' => 'São Paulo', 'valor' => 'R$ 100,10',
         ]);
 })->with(['credito_score_pf', 'credito_score_pj']);
