@@ -37,6 +37,7 @@ use App\Support\Consultas\ContadorCota;
 use App\Support\Consultas\EscopoUfFonte;
 use App\Support\Consultas\FontesRetiradas;
 use App\Support\Consultas\FranquiaConsumo;
+use App\Support\Consultas\MarcaCnd;
 use App\Support\Documento;
 use App\Support\FonteSensivel;
 use App\Support\Kyc\ComposicaoKycEmpresa;
@@ -1187,16 +1188,27 @@ class EstudioController
             $alvo = ['documento' => $documento, 'user_id' => $conta, 'tipo_pessoa' => strlen($documento) === 11 ? 'PF' : 'PJ', 'uf' => $uf];
             if (! array_key_exists($uf, $locais)) {
                 $fonte = app(CaminhoDiretoResolver::class)->efetiva(app(CndEstadualFonte::class), $alvo);
-                $locais[$uf] = $fonte->aplicavelPara($alvo) ? ['chave' => 'cnd_estadual', 'uf' => $uf] : null;
+                $locais[$uf] = $fonte->aplicavelPara($alvo) ? $this->localCnd('cnd_estadual', $uf) : null;
             }
             $id = $uf.'/'.mb_strtolower($municipio);
             if ($municipio !== '' && ! array_key_exists($id, $locais)) {
                 $locais[$id] = app(CndMunicipalFonte::class)->aplicavelPara($alvo + ['municipio' => $municipio])
-                    ? ['chave' => 'cnd_municipal', 'uf' => $uf, 'municipio' => $municipio] : null;
+                    ? $this->localCnd('cnd_municipal', $uf, $municipio) : null;
             }
         }
 
         return array_values(array_filter($locais));
+    }
+
+    /** A linha da CND na ficha: o lugar por extenso e o brasão do estado ou da prefeitura. */
+    private function localCnd(string $chave, string $uf, ?string $municipio = null): array
+    {
+        $local = ['uf' => $uf] + ($municipio === null ? [] : ['municipio' => $municipio]);
+
+        return ['chave' => $chave] + $local + [
+            'nome' => $municipio === null ? Uf::nome($uf) : $municipio.'/'.$uf,
+            'marca' => $this->marca(MarcaCnd::para($chave, $local) ?? []),
+        ];
     }
 
     public function salvarPerfil(int $id, Request $request)

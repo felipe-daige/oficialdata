@@ -1037,6 +1037,32 @@ body.dark #pfV4 {
 }
 
 
+/* Por Justiça e Por Assunto: um quadro só, com células do mesmo tamanho. */
+#pfV4 .pfJudicial { display: block; padding-block: 14px; }
+#pfV4 .pfJudicial .pfLabel { min-height: 0; margin-bottom: 8px; }
+#pfV4 .pfGrade { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; overflow: hidden; border: 1px solid var(--edge); border-radius: 12px; background: var(--edge); }
+#pfV4 .pfGrade button { display: flex; align-items: center; justify-content: flex-start; gap: 10px; min-width: 0; height: 60px; padding: 0 12px; border: 0; border-radius: 0; background: var(--paper); color: var(--ink); font-size: 16px; font-weight: 600; line-height: 1.2; text-align: left; }
+#pfV4 .pfGrade .grow { white-space: normal; }
+#pfV4 .pfGrade button:enabled:hover { background: var(--icone-fundo); }
+#pfV4 .pfGrade button:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+#pfV4 .pfGrade button:disabled { background: var(--icone-fundo); color: var(--sub); opacity: 1; }
+#pfV4 .pfGrade :is(.symbol, .odLogo) { --logo: 36px; flex: none; width: 36px; height: 36px; border-radius: 9px; }
+#pfV4 .pfGrade .odLogo { grid: minmax(0, 1fr) / minmax(0, 1fr); }
+#pfV4 .pfGrade .symbol { background: var(--icone-bloco-fundo); color: var(--icone-bloco); }
+#pfV4 .pfGrade .symbol svg { width: 20px; height: 20px; color: inherit; }
+#pfV4 .pfGrade button > svg { flex: none; width: 16px; height: 16px; color: var(--icone); }
+/* O logo do TSE traz o nome ao lado: na miniatura fica só o símbolo. */
+#pfV4 .pfGrade img[data-recorte] { object-fit: cover; object-position: left; }
+@container (max-width: 680px) {
+    #pfV4 .pfGrade { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (max-width: 440px) {
+    #pfV4 .pfJudicial:last-child .pfGrade { grid-template-columns: minmax(0, 1fr); }
+    /* Duas colunas em 320 px: a seta sai para o nome da Justiça caber inteiro. */
+    #pfV4 .pfJudicial:not(:last-child) .pfGrade button { gap: 8px; padding: 0 8px; }
+    #pfV4 .pfJudicial:not(:last-child) .pfGrade button > svg { display: none; }
+}
+
 /* A gaveta preenche o preço depois do primeiro desenho. Reserve a altura do selo. */
 #pfV4 .pfRow .pfAvailability { min-height: var(--action-height); }
 #pfV4 .pfRow .offerPrice { box-sizing: border-box; padding-block: 2px; min-height: var(--action-height); }
