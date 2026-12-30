@@ -3,6 +3,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
 import { componentes } from "./estudio-componentes.mjs";
+import { evidencias } from "../Frontend/support/caminhos.mjs";
+
+const pasta = evidencias("estudio-imovel");
 
 const base = "/app/investigacao/estudio";
 const html = componentes(readFileSync("resources/views/autenticado/investigacao/estudio.blade.php", "utf8"))
@@ -110,7 +113,10 @@ try {
         const ir = rota => page.evaluate(rota => { location.hash = rota; }, rota);
         const corpo = page.locator(".imPagina");
         const gaveta = page.locator("dialog.gaveta[open]");
-        const conferir = async () => {
+        const conferir = async nome => {
+            await page.setViewportSize({ width, height: 1700 });
+            await page.screenshot({ path: `${pasta}/${nome}-${width}-${tema}.png` });
+            await page.setViewportSize({ width, height: 900 });
             assert.ok(await page.evaluate(() => [document.documentElement, document.querySelector("#content"), document.querySelector("dialog[open]")]
                 .filter(Boolean).every(el => el.scrollWidth <= el.clientWidth + 1)));
         };
@@ -121,11 +127,13 @@ try {
         assert.equal(await page.getByRole("link", { name: "Baixar PDF" }).getAttribute("href"), registro.pdf);
         await corpo.getByRole("button", { name: "Ver o Texto do Cartório", exact: true }).click();
         await gaveta.getByText(garantia.trecho).waitFor();
-        await conferir();
+        await conferir("matricula-texto");
         await gaveta.getByRole("button", { name: "Fechar Painel" }).click();
         await corpo.getByRole("button", { name: /2008 a 2019/ }).click();
         await corpo.getByText("Comprou a Casa").waitFor();
+        await conferir("matricula");
         await corpo.getByRole("button", { name: "Informar CPF", exact: true }).click();
+        await conferir("informar-cpf");
         await gaveta.getByLabel("CPF", { exact: true }).fill("529.982.247-25");
         await gaveta.getByRole("button", { name: "Salvar", exact: true }).click();
         await corpo.locator('a[href="#perfil/6"]').waitFor();
@@ -133,7 +141,7 @@ try {
             await ir("matricula/" + n);
             await corpo.locator(seletor).first().waitFor();
             assert.equal(await corpo.locator(seletor).count(), total);
-            await conferir();
+            await conferir("matricula-" + n);
         }
         await ir("matricula/5");
         const pedir = corpo.getByRole("button", { name: /Ler a Matrícula.*14,90/ });
@@ -144,7 +152,7 @@ try {
             await ir("imovel/" + n);
             await corpo.getByRole("heading", { name: bem(n).titulo }).waitFor();
             await corpo.getByText("1 de 2 feitas").waitFor();
-            await conferir();
+            await conferir("imovel-" + n);
         }
         await corpo.getByRole("button", { name: "Informar Código do Incra" }).click();
         await gaveta.getByLabel("Código do Incra", { exact: true }).fill("1234567890123");
@@ -156,7 +164,7 @@ try {
         await page.getByText("Confirmado na Matrícula", { exact: true }).waitFor();
         await page.getByText("Falta Confirmar", { exact: true }).waitFor();
         await page.getByText("Já Foi Dono", { exact: true }).waitFor();
-        await conferir();
+        await conferir("bens");
         await ir("imovel/99");
         await corpo.getByRole("button", { name: "Tentar de Novo" }).click();
         await corpo.getByRole("heading", { name: "Casa em Campinas" }).waitFor();

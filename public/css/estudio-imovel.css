@@ -77,6 +77,7 @@
 }
 .imCab { justify-content: space-between; min-height: 60px; }
 .imLinha { border-top: 1px solid var(--edge); }
+.imOutras .imLinha:first-child { border-top: 0; }
 .imTexto { flex: 1; min-width: 0; }
 .imAcoes, .imBotoes { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
 .imAcoes { justify-content: flex-end; }
@@ -117,24 +118,24 @@
 .imPartes.hachurada { background: repeating-linear-gradient(135deg, var(--icone-fundo) 0 6px, var(--line) 6px 8px); }
 .imTitulares { display: grid; grid-template-columns: minmax(0, 1fr); }
 .imTitulares[data-quantidade="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.imTitular { min-width: 0; display: grid; gap: 14px; padding: 20px 24px 24px; }
+.imTitular { min-width: 0; display: grid; align-content: start; gap: 14px; padding: 20px 24px 24px; }
 .imTitular + .imTitular { border-top: 1px solid var(--edge); }
 .imTitulares[data-quantidade="2"] .imTitular + .imTitular { border-top: 0; border-left: 1px solid var(--edge); }
 .imNome { display: flex; align-items: center; gap: 14px; }
 .imNome .imAvatar { width: 56px; height: 56px; font-size: 18px; border-radius: 16px; }
 .imNome .imTexto strong { font: 700 22px/1.2 var(--font-sans); }
 .imParte { flex: none; font: 700 42px/1.1 var(--font-sans); }
-.imParte.indefinida { font: var(--od-dado); color: var(--sub); }
+.imParte.indefinida { font: var(--od-dado); white-space: nowrap; color: var(--sub); }
 .imDadosDono { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; }
 .imDadosDono dd { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; }
-.imDadosDono .imCopia { min-height: 44px; min-width: 44px; padding: 0; border-color: transparent; }
+.imDadosDono .imCopia { min-height: 44px; min-width: 44px; padding: 0; margin: -11px 0 -11px -8px; border-color: transparent; }
 .imGarantia { background: var(--atencao-fundo); color: var(--atencao); }
 .imGarantia small, .imGarantia .odBotao { color: inherit; }
 .imGarantia .odBotao { border-color: currentColor; background: transparent; }
 .imGarantia .odBotao:hover { background: var(--paper); }
 .imHistoria { padding: 4px 22px 18px; }
 .imPeriodos { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 16px; }
-.imPeriodos .odBotao { flex: 1 1 90px; align-items: flex-start; flex-direction: column; gap: 2px; background: var(--icone-fundo); text-align: left; }
+.imPeriodos .odBotao { flex: 1 1 90px; align-items: flex-start; flex-direction: column; gap: 2px; height: auto; min-height: 60px; padding-block: 8px; background: var(--icone-fundo); text-align: left; }
 .imPeriodos .odBotao[aria-pressed=true] { background: var(--acao); border-color: transparent; color: #fff; }
 .imPeriodos .odBotao[aria-pressed=true] small { color: inherit; }
 .imAto .imLinha { border: 0; padding-inline: 0; }
@@ -166,6 +167,7 @@
 .imBemCorpo dd { text-align: right; }
 .imBemCorpo .imBotoes { margin-top: auto; }
 .imGaveta, .imGaveta form, .imGaveta label { display: grid; gap: 12px; }
+.imGaveta { padding: 4px 20px 20px; }
 .imGaveta .imLinha { padding-inline: 0; border-top: 0; }
 .imGaveta .odCampo { min-width: 0; width: 100%; min-height: 44px; }
 .imErro, .imLeitura .erroLeitura { color: var(--perigo); }
@@ -179,6 +181,9 @@
     .imHeroTopo { grid-template-columns: minmax(0, 1fr); gap: 8px; padding-top: 22px; }
     .imHeroTopo h2 { font-size: 24px; }
     .imHeroTopo .imFatos { margin-block: 14px; gap: 12px; }
+    /* O topo guarda o nome da página: a busca continua no menu. */
+    body:has(.imPagina) #buscarNoEstudio { display: none; }
+    body:has(.imPagina) #studioHeading > :is(h1, .studioTitle) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .imHero .imFaixa { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .imFaixa > div { padding: 12px 14px; }
     .imFaixa dd { font-size: 16px; }
