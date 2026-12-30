@@ -128,7 +128,7 @@ body.dark #odstudio .inicioFaixa {
     min-width: 0;
     max-width: 260px;
     height: 30px;
-    padding: 0 12px 0 4px;
+    padding: 0 12px 0 2px;
     border: 1px solid rgba(255, 255, 255, .16);
     border-radius: 999px;
     background: rgba(255, 255, 255, .1);
@@ -482,7 +482,7 @@ body.dark #odstudio .inicioAtalho.inicioAceso {
         stroke: rgba(255, 255, 255, .28);
         --barra: #90baff;
     }
-    body:has(.inicioPagina) #studioHeader :is(#buscarNoEstudio, #theme) {
+    body:has(.inicioPagina) #studioHeader :is(#buscarNoEstudio, #theme, #studioSuporte, #studioSuporte > svg) {
         color: #b9c8de;
     }
     body.dark #odstudio .inicioFaixa {

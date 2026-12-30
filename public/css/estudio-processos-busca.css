@@ -64,7 +64,8 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 7px 8px 7px 20px;
+    min-height: 60px;
+    padding: 3px 3px 3px 20px;
     border-radius: 16px;
     box-shadow: var(--shadow);
 }
@@ -85,6 +86,7 @@
     padding-inline: 0;
 }
 .lookupCase .odBotao.principal {
+    align-self: stretch;
     font-size: 16px;
     padding: 11px 32px;
 }

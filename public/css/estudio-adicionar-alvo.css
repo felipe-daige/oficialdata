@@ -355,7 +355,7 @@ body:has(#relatorios-container [data-estudio-alvos]) .gaveta:has(.alvoTela) :foc
   flex: none;
   padding: 2px 7px;
   border: 1px solid var(--edge);
-  border-radius: 8px;
+  border-radius: 4px;
   color: var(--sub);
   font: 600 14px/1.45 Archivo, sans-serif;
   white-space: nowrap;
@@ -455,6 +455,11 @@ dialog.alvoBusca::backdrop { background: rgb(8 18 32 / 26%); }
 .alvoUnica .colar:hover { background: var(--acao-hover, #1147ab); }
 .alvoUnica .limpar { display: grid; place-items: center; flex: none; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--sub); }
 .alvoUnica .limpar:hover { background: var(--icone-fundo); color: var(--ink); }
+/* Encaixe: 4 px de folga nos três lados e raio 12 dentro do campo de raio 16. */
+.alvoUnica .campo > :is(.tico, .colar, .limpar) { align-self: stretch; height: auto; margin-block: 2.5px; border-radius: 12px; }
+.alvoUnica .campo > :is(.colar, .limpar) { margin-right: -5.5px; }
+.alvoUnica .campo > :is(.tico, .limpar) { width: 48px; }
+.alvoUnica .campo > .tico { margin-left: -11.5px; }
 .alvoUnica :is(.colar, .limpar)[hidden] { display: none; }
 .alvoTela .alvoUnica .rec { display: flex; align-items: center; gap: 8px; min-height: 28px; margin: 8px 0 0; font-size: 14px; color: var(--sub); }
 .alvoUnica .rec.ok { color: var(--ok); font-weight: 600; }

@@ -610,6 +610,7 @@ a:is(.odBotao, .odLink):active { transform: scale(.97); }
 .odContador { min-height: 22px; min-width: 22px; padding: 0 6px; border-radius: 999px; background: var(--acao); color: white; }
 .odLogo { display: inline-grid; place-items: center; flex: none; width: var(--logo, 32px); height: var(--logo, 32px); border: 1px solid var(--edge); border-radius: 8px; background: white; object-fit: contain; padding: 3px; }
 .odLogo img { width: 100%; height: 100%; object-fit: contain; }
+.odLogo > .stamp { border-radius: 4px; }
 .odBarraCelular { display: none; }
 /* Ícone de categoria, o único do Estúdio: bloco em relevo e o pingo da marca. */
 .odCategoria { display: grid; place-items: center; flex: none; width: 40px; height: 38px; margin-bottom: 4px; border-radius: 12px; background: linear-gradient(#4f83f5, var(--acao)); box-shadow: inset 0 1.5px 0 #a9c4ff, 0 4px 0 #143a9c, 0 7px 8px #0e1a2b33; }
@@ -729,7 +730,7 @@ a:is(.odBotao, .odLink):active { transform: scale(.97); }
     width: max-content;
     max-width: min(480px, calc(100% - 24px));
     min-height: 52px;
-    padding: 6px 8px 6px 16px;
+    padding: 3px 3px 3px 16px;
     border: 1px solid light-dark(#0e1a2b, #3a4757);
     border-radius: 16px;
     background: light-dark(#0e1a2b, #19212d);
@@ -758,7 +759,7 @@ a:is(.odBotao, .odLink):active { transform: scale(.97); }
     overflow-wrap: anywhere;
 }
 .odAviso > button {
-    min-height: 40px;
+    min-height: 44px;
     padding: 0 12px;
     border: 0;
     border-radius: 12px;
@@ -769,7 +770,7 @@ a:is(.odBotao, .odLink):active { transform: scale(.97); }
 .odAviso > .odAvisoFechar {
     display: grid;
     place-items: center;
-    width: 40px;
+    width: 44px;
     padding: 0;
 }
 .odAvisoFechar svg {
