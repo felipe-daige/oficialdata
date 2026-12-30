@@ -1247,6 +1247,7 @@ class EstudioController
             })->leftJoin('consulta_lotes as l', fn ($join) => $join->on('l.id', '=', 'r.consulta_lote_id')->where('l.user_id', $u))
             ->leftJoin('pessoas as p', fn ($join) => $join->on('o.partida', '=', 'p.id')->where('p.user_id', $u))->where(['o.user_id' => $u, 'o.pessoa_id' => $id])->latest('o.created_at')->latest('o.id')
             ->get(['p.id as partida_id', 'l.id as lote', 'o.fonte', 'o.tipo', 'o.papel', 'o.created_at', 'i.nome', 'o.investigacao_id', 'p.nome as partida', 'p.documento as partida_doc']);
+        $origens = $origens->reject(fn ($o) => is_string($o->fonte) && ! FonteSensivel::visivelNoEstudio($o->fonte))->values();
         $procedencia = app(LigadosDaPessoa::class)->procedencia($p, $origens);
         $f = $fichas->paraDocumento($u, $p->documento, comIndicadores: true);
         $dados = $this->resumoFicha($f, $p->documento) + array_intersect_key($f, ['credito_reunido' => true]) + [
@@ -1273,7 +1274,8 @@ class EstudioController
         set_time_limit(120);
         $pessoa = DB::table('pessoas')->where(['user_id' => $u, 'id' => $id])->firstOrFail();
         $f = $fichas->paraDocumento($u, $pessoa->documento, comIndicadores: true, comBlocos: true);
-        $conteudo = $pdf->gerar($u, $pessoa, $acervo->perfil($u, $pessoa), $this->resumoFicha($f, $pessoa->documento) + ['historico' => $f['historico']]);
+        $conteudo = $pdf->gerar($u, $pessoa, $acervo->perfil($u, $pessoa), $this->resumoFicha($f, $pessoa->documento)
+            + array_intersect_key($f, ['credito_reunido' => true, 'historico' => true]));
         $nome = (strlen(Documento::normalizar($pessoa->documento)) === 11 ? 'ficha-pessoa-' : 'ficha-empresa-').Documento::normalizar($pessoa->documento).'.pdf';
 
         return response($conteudo, 200, [

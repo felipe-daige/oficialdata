@@ -24,6 +24,19 @@
         .folha { position: relative; width: 682px; }
         .seguinte { page-break-before: always; }
         .mono { font-family: IBMPlexMono; font-weight: 500; }
+        .credito-pdf { color: #0e1a2b; background: #fff; font-size: 11pt; }
+        .credito-pdf-identificacao { font-size: 11pt; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 2px solid #1a4fd0; }
+        .credito-pdf-total { font-size: 20pt; line-height: 1.3; margin-right: 12px; }
+        .credito-pdf-linha { margin: 2px 0 4px; }
+        .credito-pdf-barra { position: relative; width: 110px; height: 5px; margin: 5px 0 0 auto; background: #e6ebf2; border-radius: 3px; }
+        .credito-pdf-barra i { position: absolute; top: 0; height: 5px; border-radius: 3px; background: #e8912d; }
+        .credito-pdf-barra b { position: absolute; top: -3px; width: 5px; height: 11px; margin-left: -2px; border-radius: 2px; background: #0e1a2b; }
+        .credito-pdf h3 { margin: 16px 0 6px; font-size: 11pt; page-break-after: avoid; }
+        .credito-pdf .apoio { font-size: 9pt; }
+        .credito-pdf-tabela { margin: 8px 0 12px; font-size: 10pt; }
+        .credito-pdf-tabela tr { page-break-inside: avoid; }
+        .credito-pdf-tabela th, .credito-pdf-tabela td { padding: 7px 4px; border-bottom: 1px solid #dce2ea; text-align: left; }
+        .credito-pdf-tabela th:last-child, .credito-pdf-tabela td:last-child { text-align: right; }
         .apoio { color: #45536a; font-size: 12px; line-height: 16px; }
         .topo { border-bottom: 1px solid #dce2ea; padding-bottom: 16px; }
         .titulo { font-size: 22px; line-height: 26px; font-weight: 700; }

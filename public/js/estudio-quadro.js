@@ -219,12 +219,12 @@ export function createBoard({
             await entrada;
             if (request !== offersRequest) return;
             if (active.solta) {
-                offers = ofertasQuadro(isCompany(nodeBy(id)) ? "PJ" : "PF", cat, f.dados?.historico || []);
+                offers = ofertasQuadro(isCompany(nodeBy(id)) ? "PJ" : "PF", cat, f.dados?.historico || [], f.dados?.credito_reunido);
                 return updatePersonOffers();
             }
             const antes = !$("#world .qOffer") && $("#world").style.transform;
-            offers = ofertasQuadro(isCompany(nodeBy(id)) ? "PJ" : "PF", cat, f.dados?.historico || []);
-            if (offers.some(o => o.menor || o.resultados.length) || jobs.size || $("#world .qOffer")) draw();
+            offers = ofertasQuadro(isCompany(nodeBy(id)) ? "PJ" : "PF", cat, f.dados?.historico || [], f.dados?.credito_reunido);
+            if (offers.some(o => o.menor || o.reunido || o.resultados.length) || jobs.size || $("#world .qOffer")) draw();
             if (antes !== false) chegar(antes);
             updatePersonOffers();
         } catch (error) {
@@ -238,7 +238,7 @@ export function createBoard({
             const list = running.filter(j => j.familia === o.chave);
             const job = list.find(j => !j.final) || list.at(-1);
             const busy = job && !job.final;
-            const done = !busy && (job?.final || o.resultados.length > 0);
+            const done = !busy && (job?.final || o.reunido || o.resultados.length > 0);
             return { ...o, busy, done, job };
         }).filter(o => !topicsOf(o.chave).length && (o.menor || o.job || o.done));
     }
@@ -287,7 +287,8 @@ export function createBoard({
         if (resumo) return resumo;
         return clean(o.job?.quantidade || o.job?.situacao || h?.resultado_rotulo || h?.origem || "Consultado");
     }
-    function leituraCurta(o, valor) {
+    function leituraCurta(o, valor, acao) {
+        if (o.reunido) return creditoEstudio.html(null, { tamanho: "curta", reunido: o.reunido, acao });
         const h = resultadoComApoio(o);
         if (!h?.resumo) return "";
         const estado = o.chave === "dividas" && Object.hasOwn(h, "divida") ? (!h.divida ? "nao" : h.divida.nada ? "ok" : "at")
@@ -301,9 +302,9 @@ export function createBoard({
         const price = o.done ? "Ver Resultado" : o.busy ? "Acompanhar" : "Consultar, " + o.menor.rotulo;
         return `<button class="qOffer ${state}" data-offer="${o.chave}" ${o.done ? `data-topic="${o.chave}"` : ""}>
             ${categoriasEstudio.icone(o.chave)}<strong>${o.titulo}</strong>
-            ${(o.done && leituraCurta(o, text)) || `<small title="${esc(text)}">${esc(text)}</small>`}
+            ${(o.done && leituraCurta(o, text, price)) || `<small title="${esc(text)}">${esc(text)}</small>`}
             ${o.busy ? '<span class="qProgress"><i></i></span>' : ""}
-            <span class="qPrice">${esc(price)}</span></button>`;
+            ${o.done && o.reunido ? "" : `<span class="qPrice">${esc(price)}</span>`}</button>`;
     }
     function offerRow(o) {
         return `<button class="qRow" data-offer="${o.chave}">${categoriasEstudio.icone(o.chave)}
@@ -324,6 +325,12 @@ export function createBoard({
         const o = familyCards().find(o => o.chave === key);
         if (!o) return;
         if (drawer.el.open && !drawer.el.querySelector(".qDetails")) drawer.dispensar();
+        if (o.reunido && !o.busy) {
+            const painel = panel({ title: o.titulo, subtitle: valueOf(nodeBy(focusId)), glyph: o.simbolo, card: topicId(key),
+                body: '<div data-quadro-credito></div>',
+                footer: `<a class="odBotao principal" href="#perfil/${active.pessoas[focusId]}">Abrir Ficha da Pessoa</a>` });
+            return creditoEstudio.montar(painel.querySelector("[data-quadro-credito]"), creditoEstudio.html(null, { tamanho: "media", reunido: o.reunido }));
+        }
         if (o.job || o.resultados.length === 1) {
             const h = o.resultados[0];
             return consultarPessoa({ familia: key, resultado: o.job?.url || h.detalhes_url, fonte: h?.chave });
@@ -847,9 +854,11 @@ export function createBoard({
             const row = people.slice(i, i + 3);
             bottom = Math.max(...row.map((id, j) => position(id, 70 + j * 270, bottom))) + 10;
         }
+        // O cartão do Crédito Completo é mais largo: o passo acompanha o maior da grade.
+        const passo = Math.max(235, ...visible.map(o => sizes.get(topicId(o.chave)).w + 20));
         for (let j = 0; j < visible.length; j += 4) {
             const row = visible.slice(j, j + 4), top = bottom + 17;
-            bottom = Math.max(...row.map((o, n) => position(topicId(o.chave), (4 - row.length) * 117.5 + n * 235, top)));
+            bottom = Math.max(...row.map((o, n) => position(topicId(o.chave), 470 + (n - row.length / 2) * passo, top)));
         }
     }
     function place(el) {

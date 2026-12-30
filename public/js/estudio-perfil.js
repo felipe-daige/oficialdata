@@ -289,12 +289,14 @@ export function createProfile({
         const root = nodes.get(rede.raiz) || {};
         const profileType = identidadeEstudio.tipo(p.tipo_pessoa || root.tipo_pessoa, p.documento);
         const pj = profileType === "PJ";
+        const reunido = d.credito_reunido;
+        const chaveBase = base => base === "boavista" && pj ? "credito_score_pj" : basesCreditoEstudio.fontes[base];
         const name =
             p.nome ||
             d.resumo?.nome ||
             root.rotulo ||
             (pj ? "Empresa" : "Pessoa");
-        const displayName = nomeEstudio(name, profileType);
+        const displayName = reunido && pj ? textoFicha(name) : nomeEstudio(name, profileType);
         const path = "/perfil/" + p.id,
             marks = { ...estado.marcas };
         const docType = pj ? "CNPJ" : "CPF";
@@ -357,7 +359,7 @@ export function createProfile({
         const faltas = new Map();
         const secao = (chave, { dados = "", atalhos = "", linhas = [], fontes = [] }) => {
             const faltam = fontes.filter(([fonte]) => !["Consulta em andamento", "Consulta indisponível"].includes(results.get(fonte)?.estado)
-                && !window.consultaRecenteEstudio(completed.get(fonte)?.consultado_em));
+                && (chave === "credito" && reunido ? !completed.has(fonte) : !window.consultaRecenteEstudio(completed.get(fonte)?.consultado_em)));
             if (faltam.length) faltas.set(chave, faltam);
             const [feitas, novas] = [true, false].map(feita => linhas.filter(([fonte]) => completed.has(fonte) === feita));
             const html = lista => lista.map(([, linha]) => linha).join("");
@@ -520,7 +522,8 @@ export function createProfile({
         const dividasDetalhadas = dividasComRegistro.filter(h => h.divida.registros.length);
         const leituras = {
             credito: creditoEstudio.html(credito, { tamanho: "media", data: historicoCredito?.consultado_em,
-                resultado: historicoCredito?.detalhes_url, fonte: historicoCredito?.chave }),
+                resultado: historicoCredito?.detalhes_url, fonte: historicoCredito?.chave, reunido,
+                dividas: dividasDetalhadas.filter(h => h.chave === "protestos").map(h => ({ ...h.divida, fonte: h.chave })) }),
             dividas: dividasDetalhadas.map(h => dividaEstudio.html([{
                 ...h.divida, centavos: Number.isFinite(h.divida.valor) ? Math.round(h.divida.valor * 100) : null,
                 fonte: h.chave, nome: h.origem, logo: brandFor(h.chave)?.logo, resultado: h.detalhes_url,
@@ -551,6 +554,7 @@ export function createProfile({
             }
             if (chave === "bens" && (imoveis.length || groups.asset.length)) return [contar(imoveis.length + groups.asset.length, "Bem", "Bens"), "achou"];
             if (chave === "processos" && groups.law.length) return [contar(groups.law.length, "Processo", "Processos"), "achou"];
+            if (chave === "credito" && reunido) return creditoEstudio.resumoReunido(reunido);
             if (chave === "credito" && credito?.destaque)
                 return [credito.destaque, !credito.negativacoes ? "nao" : credito.negativacoes.nada ? "ok" : "at"];
             if (chave === "dividas") {
@@ -725,10 +729,17 @@ export function createProfile({
         const indisponiveis = [...results.values()].filter(h => h.estado === "Consulta indisponível" && !completed.has(h.chave));
         const historyRows = chave => row("doc", "Histórico", [...results.values()]
             .filter(h => categoriaDaFonte(h.chave) === chave && !indisponiveis.includes(h)
+                && !(chave === "credito" && reunido && basesCreditoEstudio.base(h.chave))
                 && (!presets.has(h.chave) || completed.get(h.chave) !== h))
             .map(h => resultLink(h)));
         const cadastral = pj ? ["cadastro", "CNPJ e Sócios", "Cadastro e quadro societário"] : ["cadastro_pf", "Situação do CPF", "Receita Federal"];
         const score = [pj ? "credito_score_pj" : "credito_score_pf", "Crédito", "Score e negativações"];
+        const consultaCredito = reunido && [...results.values()].find(h =>
+            ["serasa", "quod_restritivo_acoes"].includes(h.chave) && h.estado === "Consultado");
+        const acoesCredito = consultaCredito ? `<div class="creditoAcoes">
+            ${consultaCredito.comprovante_url ? `<a class="odBotao" href="${esc(consultaCredito.comprovante_url)}" target="_blank" rel="noopener">Comprovante</a>` : ""}
+            <a class="odBotao principal" href="${esc(consultaCredito.detalhes_url)}" data-credito-resultado="${esc(consultaCredito.chave)}">Ver Resultado</a>
+        </div>` : "";
         const blocos = {
             identidade: {
                 dados: pj ? row("doc", "CNPJ", [
@@ -755,7 +766,9 @@ export function createProfile({
             credito: {
                 dados: leituraPerfil("credito") +
                     (d.renda != null ? row("wallet", "Renda Presumida", [info(d.renda, "Estimativa")]) : ""),
-                linhas: linhasDe("wallet", score, ...(pj ? [] : [renda])), fontes: [score, ...(pj ? [] : [renda])],
+                linhas: reunido ? linhasDe("wallet", ...(pj ? [] : [renda])) : linhasDe("wallet", score, ...(pj ? [] : [renda])),
+                fontes: reunido ? reunido.bases.filter(b => !b.consultada).map(b => [chaveBase(b.chave), b.nome]) : [score, ...(pj ? [] : [renda])],
+                atalhos: acoesCredito,
             },
             processos: {
                 dados: relatedRow("law", "Processos", "processo"),
@@ -1006,6 +1019,11 @@ export function createProfile({
             if (acaoBem) {
                 const { atalho } = imoveis[Number(acaoBem.dataset.indice)];
                 return consultarPessoa({ fontes: [atalho.chave], campos: atalho.campos, origem: acaoBem });
+            }
+            const creditoResultado = event.target.closest("[data-credito-resultado]");
+            if (creditoResultado) {
+                event.preventDefault();
+                return consultarPessoa({ familia: "credito", fonte: creditoResultado.dataset.creditoResultado, resultado: creditoResultado.href });
             }
             const leitura = event.target.closest(".creditoMedia .creditoVer[data-fonte-perfil]");
             if (leitura) {
@@ -1380,6 +1398,10 @@ export function createProfile({
                 // Sem fonte, o botão some e o espaço fica: a ficha não pula com o catálogo.
                 button.disabled = !fontes.length;
                 const chaves = fontes.map(([chave]) => chave);
+                if (chave === "credito" && reunido) {
+                    button.onclick = () => consultarPessoa({ familia: "credito", fontes: chaves, creditoCompleto: true });
+                    continue;
+                }
                 const local = chaves.some((chave) => chave in semRegiao) ? regiao : null;
                 button.onclick = () => consultarPessoa({
                     familia: "avulsa", titulo: "Completar " + tituloCategoria(chave), simbolo: "brilho", fontes: chaves,
@@ -1533,6 +1555,13 @@ export function createProfile({
         $("#pfCompletar").onclick = () => consultarPessoa({ completar: true });
         // O mesmo Próximo Passo da gaveta, abaixo dos imóveis. Um pedido feito na gaveta muda a
         // revisão das leituras: ao fechar, a ficha relê o histórico e o passo some.
+        const passoCredito = $('[data-leitura-perfil="credito"] [data-credito-passo]');
+        if (reunido && passoCredito && proximoPasso) {
+            const fichaCredito = { ...f, p: { ...p, casoId: caso } };
+            proximoPasso.credito(fichaCredito, reunido, caso ? data.finalidade_lgpd?.trim() : null).then(card => {
+                if (card && passoCredito.isConnected) passoCredito.replaceChildren(card);
+            }).catch(() => {});
+        }
         const lugarPasso = $("[data-proximo-bens]");
         const lotePasso = pesquisaBens?.detalhes_url?.match(/\/consulta\/lote\/(\d+)/)?.[1];
         if (lugarPasso && lotePasso && proximoPasso) {
