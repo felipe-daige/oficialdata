@@ -895,7 +895,7 @@ async function testarAlertas({ page, segurar, capturar }) {
     const corpo = page.locator(".alertasLista");
     await corpo.locator(".es-linha").first().waitFor();
     assert.equal(await corpo.getAttribute("aria-busy"), "true");
-    await capturar("alertas", corpo);
+    await capturar("alertas", ".alertasLista");
     lista();
     await corpo.getByText("Nova Intimação").waitFor();
     assert.equal(await corpo.getAttribute("aria-busy"), null);
@@ -904,7 +904,7 @@ async function testarAlertas({ page, segurar, capturar }) {
     await page.getByRole("button", { name: "Configurar Avisos" }).click();
     const gaveta = page.locator("dialog.alertasGaveta[open]");
     await gaveta.locator(".esqueletoGaveta[aria-busy]").waitFor();
-    await capturar("alertas-avisos", gaveta);
+    await capturar("alertas-avisos", "dialog.alertasGaveta[open]");
     avisos();
     await gaveta.getByRole("switch", { name: "E-mail" }).waitFor();
     assert.equal(await gaveta.locator("[data-espera]").count(), 0);
