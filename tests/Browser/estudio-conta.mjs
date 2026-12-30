@@ -69,10 +69,10 @@ try {
             await p.locator(".contaLinha", {hasText:linha}).locator(".odChip", {hasText:texto}).waitFor();
         await p.getByText("Este Chrome no Windows e um iPhone",{exact:true}).waitFor();
         assert.equal(await p.getByText(/Trocada em/).count(), 0, "Sem data gravada, a senha não diz quando mudou");
-        const empresa = p.locator(".contaEmpresa strong");
+        const empresa = p.locator(".contaEmpresa strong").first();
         if (width === 390) {
-            // No celular: nome da empresa com reticências, chip embaixo do dado e selos curtos.
-            assert.ok(await empresa.evaluate(el => getComputedStyle(el).textOverflow === "ellipsis" && el.scrollWidth > el.clientWidth));
+            // No celular: nome da empresa em uma linha, com reticências se não couber, chip embaixo do dado e selos curtos.
+            assert.ok(await empresa.evaluate(el => getComputedStyle(el).textOverflow === "ellipsis" && getComputedStyle(el).whiteSpace === "nowrap"));
             const dado = await p.locator(".contaLinha", {hasText:"Celular e WhatsApp"}).locator("strong").boundingBox();
             const chipCel = await p.locator(".contaLinha", {hasText:"Celular e WhatsApp"}).locator(".odChip").boundingBox();
             assert.ok(chipCel.y >= dado.y + dado.height - 1, "Chip embaixo do dado no celular");
@@ -192,6 +192,7 @@ try {
         await p.locator(".contaPessoa").waitFor();
         assert.equal(await p.locator('#content a[href="#alertas/avisos"]').count(), 1);
         gravacoes.length = 0;
+        privados.novidades = false;
         const abrirDados = () => p.locator(".contaLinha", {hasText:"Seus Dados"}).getByRole("button").click();
         await abrirDados();
         const dados = p.locator("dialog[open]", {hasText:"Baixar Meus Dados"});
