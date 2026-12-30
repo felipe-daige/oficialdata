@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 30/12/2026 | [Busca, Completar Ficha e ações dos cartões em Pessoas](produtos/investigacao/README.md#pessoas).
 - [x] 30/12/2026 | [Conhecer para várias fichas e lista de fichas única em Consultas e Relatórios](produtos/relatorios/r1-pessoa-empresa.md#conhecer-empresa-e-conhecer-pessoa-modelo-novo-só-admin).
 - [x] 29/12/2026 | [Crédito Completo para administradores no Estúdio](produtos/investigacao/README.md#gaveta-de-consultas).
 - [x] 29/12/2026 | [Tarefas, Equipe, Histórico, Perfil e Dados do processo no Estúdio](produtos/investigacao/README.md#log-de-progresso).

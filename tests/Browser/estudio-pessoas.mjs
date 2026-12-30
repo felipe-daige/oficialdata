@@ -72,7 +72,7 @@ try {
             const atlas = { ...person(2, "Atlas Transportes LTDA"), documento: "19131243000197", ligados: 120,
                 ultima: joao.ultima, casos_lista: [1, 2, 3].map(id => ({ id, nome: "Caso " + id })), completar: true };
             const pessoas = [joao, atlas, { ...person(3, "Clara Dias"), ligados: 1, novidades: 2, ultima: "2020-03-16T15:00:00Z" },
-                { ...person(4, "Bruno Reis"), ultima: joao.ultima }, person(5, "Associação " + "A".repeat(67)), person(6, null)];
+                { ...person(4, "Bruno Reis"), ultima: joao.ultima, casos_lista: [{ id: 4, nome: "Imóvel" }] }, person(5, "Associação " + "A".repeat(67)), person(6, null)];
             const ligadas = ["Maria Silva", "Ana Silva", "Pedro Lima", "Lia Moura"].map((nome, i) => ({
                 ...person(i + 10, nome), investigada: false, papel: "Descoberta", completar: true,
                 vinculo: { texto: ["Possível Parente de João", "Mãe de João", "Sócio da Atlas", "Irmã de João"][i], em: "2026-12-18T01:00:00Z" },
@@ -126,6 +126,24 @@ try {
             // Sem a hora, a data de outro ano mostra o ano.
             assert.match(await page.locator(".pessoaCartao").nth(2).locator(".pessoaQuando").innerText(), /^03\/2020$/);
             assert.equal(await page.locator(".pessoaRodape").first().evaluate(el=>el.offsetHeight), width <= 390 ? 46 : 54);
+            const rodape = id => page.locator(".pessoaCartao", { has: page.locator(`[data-row="${id}"]`) }).locator(".pessoaRodape");
+            for (const [id, acao] of [[2, ".pessoaLigados"], [4, ".pessoaIr"]]) {
+                const grupo = rodape(id).locator(".pessoaAcoesRodape");
+                const caso = await grupo.locator(".pessoaCaso").boundingBox();
+                const botao = await grupo.locator(acao).boundingBox();
+                const gap = botao.x - caso.x - caso.width;
+                assert.ok(gap >= 0 && gap <= 8, `Casos e ação devem ficar juntos em ${width}px`);
+            }
+            const pasta = rodape(2).locator("summary svg");
+            const seletorPasta = '.pessoaCartao:has([data-row="2"]) summary svg';
+            assert.equal(await pasta.evaluate(el => getComputedStyle(el).transform), "none");
+            await pasta.click();
+            await page.waitForFunction(seletor => {
+                const matriz = new DOMMatrix(getComputedStyle(document.querySelector(seletor)).transform);
+                return Math.abs(matriz.a) < 0.01 && Math.abs(matriz.b - 1) < 0.01;
+            }, seletorPasta);
+            await page.keyboard.press("Escape");
+            await page.waitForFunction(seletor => getComputedStyle(document.querySelector(seletor)).transform === "none", seletorPasta);
             async function temas(tela) {
                 assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
                 assert.ok(await page.evaluate(() => [...document.querySelectorAll("dialog[open] .corpo,.pfProcedencia")]
@@ -313,7 +331,17 @@ try {
                 vinculo: { texto: "Sócia da Atlas", papel: "Sócia", nome: "Atlas Logística LTDA", documento: "04252011000110", propria: false, em: "2026-12-17T15:00:00Z" },
                 achados: [{ estado: "achou", texto: "Só o Cadastro", icone: "pessoas" }] };
             const mais = Array.from({ length: 7 }, (_, i) => ({ ...person(20 + i, "Pessoa " + (i + 1)),
-                documento: i % 2 ? "19131243000197" : "52998224725", achados: i % 3 ? [] : [{ estado: "at", numero: "1", texto: "Protesto", icone: "olho" }] }));
+                documento: i % 2 ? "04252011000110" : "52998224725", completar: i % 3 !== 0,
+                achados: i % 3 ? [] : [{ estado: "at", numero: "1", texto: "Protesto", icone: "olho" }] }));
+            const fichaVazia = mais[1];
+            await page.route("**/ficha/21", r => r.fulfill({ json: { p: fichaVazia, dados: {} } }));
+            await page.route("**/perfil/21", r => r.fulfill({ json: { rede: { nos: [] } } }));
+            await page.route("**/catalogo/21?familias=1", r => r.fulfill({ json: [] }));
+            let previa;
+            await page.route("**/consultas/alvos", r => {
+                previa = r.request().postDataJSON();
+                return r.fulfill({ json: { encontrados: [{ documento: fichaVazia.documento, tipo_pessoa: "PJ" }] } });
+            });
             s.list = ({ tipo, q }) => {
                 const todas = [nova, outra, ...mais];
                 const pessoas = q ? [] : tipo === "novidades" ? [nova] : todas;
@@ -337,7 +365,9 @@ try {
             const completar = helena.getByRole("button", { name: "Completar Ficha de Helena Teles" });
             assert.equal(await completar.innerText(), "Completar Ficha");
             assert.equal(await completar.getAttribute("data-caso"), "3");
-            assert.equal(await page.locator("#results .pessoaCompletar").count(), 1);
+            assert.equal(await page.locator("#results .pessoaCompletar").count(), 5);
+            assert.equal(await page.locator("#results").getByText("Sem Consulta", { exact: true }).count(), 0);
+            assert.equal(await page.getByText("CPF ou CNPJ novo abre a investigação.", { exact: true }).count(), 0);
             // O atalho fica por cima do link do cartão: o clique é dele, não da ficha.
             assert.ok(await completar.evaluate(el => {
                 const r = el.getBoundingClientRect();
@@ -376,6 +406,14 @@ try {
             await page.click("#theme");
             await page.mouse.move(width - 4, 1);
             await capture("pessoas-muitas-escuro");
+            await page.getByRole("button", { name: "Completar Ficha de Pessoa 2" }).click();
+            const gaveta = page.locator("dialog.gaveta[open]");
+            await gaveta.getByText("Para Pessoa 2", { exact: true }).waitFor();
+            assert.equal(await gaveta.locator("h2").innerText(), "Completar Ficha");
+            assert.deepEqual(previa, { previa: true, pessoas: [{ id: fichaVazia.id }] });
+            assert.equal(new URL(page.url()).hash, "#pessoas");
+            await gaveta.locator('[data-a="close"]').click();
+            await gaveta.waitFor({ state: "detached" });
             await filtro.click();
             await page.locator("#results [data-row='9']").waitFor({ state: "detached" });
             assert.equal(await filtro.getAttribute("aria-pressed"), "true");
