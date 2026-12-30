@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-29
+atualizado: 2026-12-30
 owner: Felipe
 tags: [produtos, relatorios, dossie, due-diligence, design]
 ---
@@ -619,6 +619,15 @@ Código: `RelatorioNoHistorico`, `AgrupadorRelatorios`; testes `RelatorioAgrupad
   Mudar o portão exige a variável no `.env`, `config:cache` e novo restart dos workers. Antes de abrir a clientes: um pedido real
   de empresa e um de pessoa, com OK do Felipe, medindo a etapa final.
 - **Pedido aberto:** procurado por documento, tipo e modelo; o Conhecer e o Essencial não se confundem.
+- **Várias fichas (30/12/2026):** `POST /app/relatorios/varios/orcamento` e `POST /app/relatorios/varios`, até
+  `conhecer.max_alvos` (50) por pedido. Cada ficha vira um pedido comum, com o mesmo uuid em `composicao.grupo`, sem
+  migration. `RelatorioPedidoService::abrirVarios` cobra a soma numa transação: abre todos ou nenhum, e repetir o mesmo
+  `grupo` devolve os pedidos já feitos sem cobrar. Quem já tem Conhecer aberto e CNPJ que a Receita não conhece ficam
+  fora do total. Só `conhecer.grupo_em_andamento` (4) pedidos de grupo andam por vez, no sistema inteiro; o avulso não
+  espera. Sai um e-mail só, quando o último termina ou falha, com quantos ficaram prontos e quantos voltaram ao saldo.
+- **Página de Relatórios (30/12/2026):** a lista de fichas é a de Consultas (`estudio-fichas.js`, ver design system).
+  Conhecer Empresa e Conhecer Pessoa marcam o que cada ficha recebe; a gaveta mantém as três etapas e aceita uma ou
+  várias. Sem ficha escolhida, Contratar Fornecedor e Cobrar Devedor pedem o CPF ou CNPJ na própria gaveta.
 - **O que consulta** (`Conhecer\ComposicaoConhecer`): a identificação do R1; PGFN, CADIN, CNDT, as sanções
   nacionais e internacionais (CEIS, CNEP, improbidade, TCU, trabalho escravo, OFAC, ONU, offshore; CEPIM
   e leniência no CNPJ, CEAF e inabilitados no CPF); processos no Brasil todo

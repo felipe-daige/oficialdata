@@ -406,7 +406,7 @@ class RelatorioPedidoService
                     'municipio' => $dados['municipio_base'] ?? null,
                     'nome' => filled($dados['nome'] ?? null) ? trim((string) $dados['nome']) : null,
                 ]), $dados['dados_tjms']),
-                'composicao' => array_filter(['socio_anexo' => $dados['socio_anexo'] ?? null, 'cobertura_prometida' => app(CoberturaRelatorio::class)->planejar($tipo, (string) $dados['tipo_pessoa'], $ufs, $dados['uf_base'] ?? null, $documento, $conhecer !== null ? ['modelo' => 'conhecer', 'user_id' => (int) $owner->id] + $conhecer : []), 'preco' => $preco, 'opcoes' => $tipo === 'inquilino'
+                'composicao' => array_filter(['grupo' => $dados['grupo'] ?? null, 'socio_anexo' => $dados['socio_anexo'] ?? null, 'cobertura_prometida' => app(CoberturaRelatorio::class)->planejar($tipo, (string) $dados['tipo_pessoa'], $ufs, $dados['uf_base'] ?? null, $documento, $conhecer !== null ? ['modelo' => 'conhecer', 'user_id' => (int) $owner->id] + $conhecer : []), 'preco' => $preco, 'opcoes' => $tipo === 'inquilino'
                     ? ['aluguel' => round((float) ($dados['aluguel'] ?? 0), 2), 'aceite_autorizacao' => true, 'aceite_em' => now()->toIso8601String(), 'aceite_ator_id' => $ator->id]
                         + ($fiador !== null ? ['fiador' => $fiador + ['emolumento' => $emolumentoFiador]] : [])
                     : ($conhecer !== null ? ['modelo' => 'conhecer'] + $conhecer
@@ -451,6 +451,60 @@ class RelatorioPedidoService
         }
 
         return $pedido;
+    }
+
+    /**
+     * Um Conhecer por alvo, cobrados juntos: ou abre todos, ou nenhum. Repetir o mesmo `$grupo` devolve os pedidos
+     * que ele já abriu. Quem já tem pedido aberto fica fora da conta.
+     *
+     * @param  list<array{documento: string, tipo_pessoa: string, nome?: ?string, uf_base?: ?string, municipio_base?: ?string}>  $alvos
+     * @param  array{finalidade: string, conhecer: array{relacao: string, credito: bool}}  $comum
+     * @return array{pedidos: list<RelatorioPedido>, ja_abertos: list<RelatorioPedido>}
+     *
+     * @throws PrecoMudou|\RuntimeException
+     */
+    public function abrirVarios(User $owner, User $ator, array $alvos, array $comum, string $grupo, float $totalConfirmado): array
+    {
+        return DB::transaction(function () use ($owner, $ator, $alvos, $comum, $grupo, $totalConfirmado) {
+            User::whereKey($owner->id)->lockForUpdate()->firstOrFail();
+            $feitos = RelatorioPedido::where('user_id', $owner->id)->where('composicao->grupo', $grupo)->orderBy('id')->get();
+            if ($feitos->isNotEmpty()) {
+                return ['pedidos' => $feitos->all(), 'ja_abertos' => []];
+            }
+
+            $abertos = self::conhecerAbertos($owner, array_column($alvos, 'documento'));
+            $novos = array_values(array_filter($alvos, fn (array $a) => ! $abertos->has($a['documento'])));
+            $precos = [];
+            foreach (array_unique(array_column($novos, 'tipo_pessoa')) as $tipo) {
+                $precos[$tipo] = (float) $this->precificar($owner, $tipo, [], conhecer: $comum['conhecer'])['total'];
+            }
+            $total = round(array_sum(array_map(fn (array $a) => $precos[$a['tipo_pessoa']], $novos)), 2);
+            if (abs($total - $totalConfirmado) >= 0.005) {
+                throw new PrecoMudou($total);
+            }
+            if (! $this->saldo->hasEnough($owner, $total)) {
+                throw new \RuntimeException('saldo_insuficiente');
+            }
+
+            return [
+                'pedidos' => array_map(fn (array $a) => $this->abrir($owner, $ator, $a + $comum
+                    + ['ufs' => [], 'grupo' => $grupo, 'preco_confirmado' => $precos[$a['tipo_pessoa']]]), $novos),
+                'ja_abertos' => $abertos->values()->all(),
+            ];
+        });
+    }
+
+    /**
+     * Os Conhecer abertos da conta para estes documentos.
+     *
+     * @param  list<string>  $documentos
+     * @return \Illuminate\Support\Collection<string, RelatorioPedido>
+     */
+    public static function conhecerAbertos(User $owner, array $documentos): \Illuminate\Support\Collection
+    {
+        return RelatorioPedido::where('user_id', $owner->id)->whereIn('documento', $documentos)
+            ->where('composicao->opcoes->modelo', 'conhecer')->whereIn('status', RelatorioPedido::ABERTOS)
+            ->orderBy('id')->get()->keyBy('documento');
     }
 
     /** Pedido aberto do mesmo documento, tipo e modelo: o Conhecer e o R1 não se confundem. */

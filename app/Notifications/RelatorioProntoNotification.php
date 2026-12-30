@@ -21,7 +21,8 @@ class RelatorioProntoNotification extends Notification implements ShouldQueue
 
     public string $caminho;
 
-    public function __construct(RelatorioPedido $pedido)
+    /** `$prontos` e `$falhas`: só no pedido de várias fichas, contando o grupo inteiro. */
+    public function __construct(RelatorioPedido $pedido, public int $prontos = 0, public int $falhas = 0)
     {
         $nome = (string) (data_get($pedido->dados_identificacao, 'nome') ?? $pedido->nome_informado ?? '');
         $this->produto = $pedido->rotuloTipo();
@@ -36,10 +37,32 @@ class RelatorioProntoNotification extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
+        if ($this->prontos + $this->falhas > 0) {
+            return $this->doGrupo();
+        }
+
         return Blocos::comEtiqueta(new MailMessage, 'Relatório pronto')
             ->subject("Relatório pronto: {$this->alvo}")
             ->greeting("{$this->produto}: {$this->alvo}")
             ->line('O relatório que você pediu está pronto, com a resposta, os processos encontrados e o PDF.')
             ->action('Ver o relatório', url($this->caminho));
+    }
+
+    private function doGrupo(): MailMessage
+    {
+        $titulo = match ($this->prontos) {
+            0 => 'Não foi possível fazer os relatórios',
+            1 => '1 relatório pronto',
+            default => "{$this->prontos} relatórios prontos",
+        };
+        $email = Blocos::comEtiqueta(new MailMessage, $this->prontos ? 'Relatórios prontos' : 'Relatórios não feitos')->subject($titulo)->greeting($titulo);
+        if ($this->prontos) {
+            $email->line('O pedido que você fez terminou. Cada relatório tem a resposta, os processos encontrados e o PDF.');
+        }
+        if ($this->falhas) {
+            $email->line($this->falhas === 1 ? '1 não pôde ser feito e o valor voltou ao seu saldo.' : "{$this->falhas} não puderam ser feitos e o valor voltou ao seu saldo.");
+        }
+
+        return $email->action('Ver os relatórios', route('app.relatorios.historico', ['estudio' => 1]));
     }
 }

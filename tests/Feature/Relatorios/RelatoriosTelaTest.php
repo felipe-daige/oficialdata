@@ -511,9 +511,10 @@ it('portão admin: Relatórios mostra os quatro produtos na ordem, com o preço 
         ->assertSeeInOrder(['data-conhecer="PJ"', 'Conhecer Empresa', 'data-conhecer="PF"', 'Conhecer Pessoa', 'Encontrar Bens', 'Conhecer Imóvel',
             'Para Cada Situação', 'Contratar Fornecedor', 'Aprovar Inquilino', 'Cobrar Devedor', 'Em Breve', 'O Que Você Recebe', 'id="pedidos"'], false)
         ->assertSee('data-checagem', false)
-        ->assertSee('data-conhecer="PJ" data-relacao="fornecedor"', false)
-        ->assertSee('data-conhecer="PJ" data-relacao="devedor"', false)
+        ->assertSee('data-relacao="fornecedor"', false)
+        ->assertSee('data-relacao="devedor"', false)
         ->assertSee('estudio-conhecer.js', false)->assertSee('data-conhecer-folha', false)
+        ->assertSee('id="conFichas"', false)->assertSee('estudio-fichas.js', false)->assertDontSee('conFiltro', false)
         ->assertDontSee('Essencial')->assertDontSee('Completo')
         ->assertDontSee('R$ 9,90</b>', false)->assertDontSee('axa de');
     foreach (['bens' => 'relatorios.bens.precos.base', 'imovel' => 'relatorios.imovel.precos.base'] as $tipo => $preco) {

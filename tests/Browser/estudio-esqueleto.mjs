@@ -274,7 +274,7 @@ async function testarConsultas({ page, segurar, capturar, medir }) {
     await lista.waitFor();
     await page.locator("#list[data-esqueleto]").waitFor();
     assert.equal(await lista.locator(".es-servico").count(), 7);
-    assert.match(await page.locator("#who").textContent(), /Quem você quer consultar/);
+    assert.match(await page.locator("#who").textContent(), /Quem Você Quer Consultar/);
     assert.match(await page.locator("#shortcuts").textContent(), /Buscar por/);
     const { width } = page.viewportSize();
     const painel = page.locator(width <= 920 ? "#cart" : ".order");

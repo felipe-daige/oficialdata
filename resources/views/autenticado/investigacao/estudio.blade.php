@@ -45,6 +45,7 @@
 <script src="/js/estudio-lotes.js?v={{ filemtime(public_path('js/estudio-lotes.js')) }}" defer></script>
 <script id="consultasAssets" src="/js/estudio-consultas.js?v={{ filemtime(public_path('js/estudio-consultas.js')) }}" defer
     data-catalogo="/js/estudio-catalogo.js?v={{ filemtime(public_path('js/estudio-catalogo.js')) }}"
+    data-fichas="/js/estudio-fichas.js?v={{ filemtime(public_path('js/estudio-fichas.js')) }}"
     data-campos="/js/campos-consulta.js?v={{ filemtime(public_path('js/campos-consulta.js')) }}"
     data-ilustracoes="/js/estudio-alvo-ilustracoes.js?v={{ filemtime(public_path('js/estudio-alvo-ilustracoes.js')) }}"
     data-prefeituras="{{ json_encode(\App\Support\Consultas\CidadesImovel::opcoes()) }}"
@@ -99,7 +100,7 @@
 <div class="wrap catalogTools flex"><div id="shortcuts"></div></div>
 <main class="wrap" hidden id="archive"></main><main class="wrap" id="main">
 <div class="columns"><section class="catalog"><div id="target"></div><div class="field"><span class="flex" id="lens"></span><input type="search" id="search" placeholder="Buscar consultas" aria-label="Buscar consultas"><span class="key">/</span></div><div class="filters odPilulas" id="filters"></div><div id="caption"></div><div class="panel" id="list" role="region" aria-label="Catálogo de consultas" tabindex="0"></div><div class="between more" id="more"></div></section>
-<section class="panel order"><div class="head"><h2 id="who"></h2><div class="field"><span id="whoIcon" class="flex"></span><input type="search" id="q" maxlength="120" placeholder="Nome, CPF ou CNPJ" aria-label="Nome, CPF ou CNPJ"></div></div><div id="people"></div><div id="pickLinks" class="between pickLinks"></div><div id="bottom" class="bottom"></div></section></div>
+<x-estudio.fichas /></div>
 <div id="cart" class="mobile cart between"></div></main>
 <dialog id="drawer" aria-labelledby="drawerTitle"></dialog>
 </div>

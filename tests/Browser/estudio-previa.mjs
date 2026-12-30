@@ -11,7 +11,7 @@ const template = componentes(readFileSync("resources/views/autenticado/investiga
         "<style>" + readFileSync("public/css/" + file, "utf8") + "</style>");
 const scripts = ["ficha-mascaras", "estudio-titulos", "estudio-identidade", "estudio-navegacao", "estudio-paginacao",
     "consulta-cota", "estudio-consumo", "estudio-rodape-preco", "estudio-pedido", "estudio-gaveta", "estudio-esqueleto",
-    "estudio-tela", "estudio-resultados", "estudio-familias", "estudio-catalogo"];
+    "estudio-tela", "estudio-resultados", "estudio-familias", "estudio-fichas", "estudio-catalogo"];
 
 const certidao = motivo => ({
     final: true, situacao: "Consulta Concluída", tom: "ok",

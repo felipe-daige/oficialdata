@@ -130,6 +130,7 @@ $fichas->shouldReceive('consultar')->andReturnUsing(fn (string $cnpj) => match (
     default => ['status' => 'sucesso', 'dados' => ['razao_social' => 'HORIZONTE ALIMENTOS E DISTRIBUICAO DE BEBIDAS DO CENTRO OESTE LTDA', 'situacao_cadastral' => 'ATIVA',
         'endereco' => $cnpj === '06990590000123' ? [] : ['uf' => 'MG', 'municipio' => 'BELO HORIZONTE']]],
 });
+$fichas->shouldReceive('respostasDeMuitas')->andReturnUsing(fn (array $cnpjs) => collect($cnpjs)->mapWithKeys(fn ($c) => [$c => $fichas->consultar($c)])->all());
 $app->instance(FichaCadastralPublica::class, $fichas);
 
 // Os quatro cenários rodam em segundos com a mesma conta. O limite de pedidos é do Pest.
@@ -167,6 +168,15 @@ try {
         $pedido->save();
         $pedido->forceFill(['created_at' => now()->subHours($horas)])->save();
     }
+
+    // A lista de fichas da conta, da mais nova para a mais antiga. A primeira já tem um Conhecer aberto.
+    foreach ([['19131243000197', 'CONSTRUTORA MODELO SA'], ['60316817000103', 'TRANSPORTES FICTICIOS LTDA'], ['11144477735', 'MARINA EXEMPLO DA SILVA'],
+        ['00360305000104', 'MERCADO AMOSTRA LTDA'], ['39053344705', 'PAULO FICTICIO'], ['15350946056', 'CARLA MENDES ROCHA'], ['11444777000161', 'HORIZONTE LOGISTICA LTDA']] as $i => [$documento, $nome]) {
+        DB::table('pessoas')->updateOrInsert(['user_id' => $admin->id, 'documento' => $documento], ['nome' => $nome, 'created_at' => now()->subHours($i)]);
+    }
+    RelatorioPedido::create(['user_id' => $admin->id, 'documento' => '19131243000197', 'tipo_pessoa' => 'PJ', 'tipo' => 'essencial', 'ufs' => [], 'finalidade' => 'Cadastro Novo',
+        'status' => 'processando', 'preco_cobrado' => 39, 'nome_informado' => 'Construtora Modelo SA',
+        'composicao' => ['opcoes' => ['modelo' => 'conhecer', 'relacao' => 'cliente', 'credito' => false]]])->forceFill(['created_at' => now()->subHours(300)])->save();
 
     loteDaTela($admin, $cliente, [
         ['11222333000181', 'ATLAS COMERCIO DE ALIMENTOS LTDA', dadosDaEmpresa('ATLAS COMERCIO DE ALIMENTOS LTDA', ['dividas', 'cobrancas', 'processos'])],
@@ -210,8 +220,8 @@ try {
         }
         $html = $metodo === 'GET' && (str_starts_with($url, '/app/relatorios/historico?estudio=1')
             || preg_match('#^/app/consultas/kyc-empresa/\d+(\?empresa=[pcr]\d+)?$#D', $url));
-        $permitido = $html || ($metodo === 'POST' && in_array($url, ['/app/consultas/kyc-empresa/cotar', '/app/consultas/kyc-empresa/executar',
-            '/app/relatorios/orcamento', '/app/relatorios'], true));
+        $permitido = $html || ($metodo === 'GET' && str_starts_with($url, '/app/investigacao/estudio/consultas/fichas?')) || ($metodo === 'POST' && in_array($url, ['/app/consultas/kyc-empresa/cotar', '/app/consultas/kyc-empresa/executar',
+            '/app/relatorios/orcamento', '/app/relatorios', '/app/relatorios/varios/orcamento', '/app/relatorios/varios', '/app/investigacao/estudio/consultas/alvos'], true));
         if (! $permitido) {
             throw new RuntimeException("Requisição inesperada $metodo $url");
         }
