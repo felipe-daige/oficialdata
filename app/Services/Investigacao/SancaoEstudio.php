@@ -29,7 +29,7 @@ final class SancaoEstudio
     private const FIM = ['data_termino', 'saida_cadastro', 'fim'];
 
     /** Fontes cuja data final é a da própria sanção. */
-    private const COM_VIGENCIA = ['ceis', 'cnep', 'ceaf', 'tce_sp_apenados', 'tcu_cni_inidoneo', 'tcu_cni_inabilitado'];
+    public const COM_VIGENCIA = ['ceis', 'cnep', 'ceaf', 'tce_sp_apenados', 'tcu_cni_inidoneo', 'tcu_cni_inabilitado'];
 
     /** Campo => rótulo, na ordem da tela. Somam-se as colunas que a própria fonte declara. */
     private const CAMPOS = [
@@ -61,7 +61,7 @@ final class SancaoEstudio
     /**
      * `null` quando não há registro para mostrar: nada consta, sem resposta ou fonte de outro assunto.
      *
-     * @return array{total: int, por_orgao: bool, vigentes: int, registros: list<array>}|null
+     * @return array{total: int, por_orgao: bool, vigentes: int, registros: list<array>, descricao: string, colunas: list<string>, selo: array, aviso: ?array}|null
      */
     public static function ler(string $chave, array $bloco): ?array
     {
@@ -82,13 +82,15 @@ final class SancaoEstudio
         }
         $registros = array_map(fn ($r) => $consolidada ? self::base($r, $colunas) : self::registro($chave, $r, $colunas), $lista);
 
+        $total = $consolidada ? count(array_filter($registros, fn ($r) => ($r['selo'][0] ?? null) === 'at'))
+            : max(count($registros), (int) ($bloco['total_registros'] ?? 0), (int) ($bloco['total_processos'] ?? 0));
+
         return [
-            'total' => $consolidada ? count(array_filter($registros, fn ($r) => ($r['selo'][0] ?? null) === 'at'))
-                : max(count($registros), (int) ($bloco['total_registros'] ?? 0), (int) ($bloco['total_processos'] ?? 0)),
+            'total' => $total,
             'por_orgao' => ! $consolidada && (bool) array_intersect_key($lista[0], array_flip(self::ORGAO)),
             'vigentes' => count(array_filter($registros, fn ($r) => ($r['selo'][1] ?? null) === 'Vigente')),
             'registros' => $registros,
-        ];
+        ] + LinhaSancao::fonte($chave, $registros, $total, $consolidada);
     }
 
     private static function registro(string $chave, array $r, array $colunas): array
@@ -115,7 +117,7 @@ final class SancaoEstudio
             $selo = $ordem >= now('America/Sao_Paulo')->format('Ymd') ? ['at', 'Vigente'] : ['nao', 'Encerrada'];
         }
 
-        return [
+        $lido = [
             'titulo' => $titulo ?? 'Registro', 'tipo' => $tipo ?? '', 'data' => $inicio = TextoComprovante::data($inicio),
             'periodo' => match (true) {
                 $vigencia && ($fim = TextoComprovante::data($fim)) !== null => 'Até '.$fim,
@@ -124,6 +126,8 @@ final class SancaoEstudio
             },
             'selo' => $selo, 'campos' => self::campos($r, $colunas, [$campoTitulo]),
         ];
+
+        return $lido + ['linha' => LinhaSancao::registro($chave, $r, $lido, $texto)];
     }
 
     private static function base(array $r, array $colunas): array
@@ -131,7 +135,7 @@ final class SancaoEstudio
         $texto = fn (string $campo) => self::texto($campo, $r[$campo] ?? null);
         $resultado = $texto('resultado_consulta') ?? $texto('situacao') ?? 'Sem Resposta';
 
-        return [
+        $lida = [
             'titulo' => $texto('descricao') ?? $texto('nome') ?? 'Base Consultada', 'tipo' => $texto('emissor') ?? '', 'data' => null, 'periodo' => '',
             'selo' => match (true) {
                 preg_match('/nada consta|n[ãa]o consta|n[ãa]o h[áa]|negativ|sem registro/iu', $resultado) === 1 => ['ok', 'Nada Consta'],
@@ -141,6 +145,8 @@ final class SancaoEstudio
             },
             'campos' => self::campos($r, $colunas, ['descricao', 'nome']),
         ];
+
+        return $lida + ['linha' => LinhaSancao::base($lida)];
     }
 
     /** @return list<array{rotulo: string, valor: string}> */
