@@ -622,6 +622,12 @@ export function createProfile({
                 return `<div class="pfRow pfAnswered" data-kind="${glyph}" data-preset="${key}" data-completed data-limit="1">${label}<div class="pfData"><div class="pfItem">${resultLink(previous, title)}<small class="pfAvailability"></small></div>${proximo}</div></div>`;
             return `<div class="pfRow offerLine" data-kind="${glyph}" data-preset="${key}" data-offer>${label}<span class="offerInfo" hidden></span><span class="pfAvailability"></span></div>`;
         }
+        function linhaLocal({ chave, uf, municipio, nome, marca }, title) {
+            const lugar = nome || (municipio ? municipio + "/" + uf : uf);
+            return `<div class="pfRow offerLine" data-kind="doc" data-local="${esc(chave)}" data-uf="${esc(uf)}" data-municipio="${esc(municipio)}" data-offer>
+                <div class="pfLabel">${marca?.logo ? `<span class="odLogo">${mark(marca)}</span>` : `<span class="symbol">${icon("mapa")}</span>`}<div><small>${title}</small><span class="pfValue">${esc(lugar)}</span></div></div>
+                <span class="pfAvailability"></span></div>`;
+        }
         const familyHistory = !pj && groups.family.length > 0 && completed.has("investigativa_cpf");
         if (familyHistory) presets.add("investigativa_cpf");
         const familyAction = familyHistory
@@ -685,26 +691,36 @@ export function createProfile({
             });
             return row("identidade", "Dados Pessoais", values, Math.max(4, fields.filter(conflicts).length));
         }
-        const isJudicial = (key) => /^(tj|trf|pdpj_processos_|certidao_(tj|trf))/.test(key);
-        const judicial = [
-            ["Estadual", /^(tj|certidao_tj|pdpj_processos_tj)/],
-            ["Federal", /^(trf|certidao_trf|pdpj_processos_trf)/],
-            ["Execuções Fiscais", /execucao_fiscal/],
-            ["Execuções Patrimoniais", /execucao_patrimonial/],
-            ["Inventários", /inventario/],
-            ["Falência e Insolvência", /falencia|insolvencia/],
-            ["Cíveis", /civel/],
-            ["Criminais", /criminal|folha_corrida/],
+        const isJudicial = (key) => /^(tj|trf|trt|tse|ceat_trt|pdpj_processos_|certidao_(tj|trf|stj))/.test(key);
+        // Logo oficial quando a Justiça tem uma marca só; ícone quando o botão reúne vários tribunais.
+        const orgaos = "/images/orgaos/";
+        const justicas = [
+            ["Estadual", /^(tj|certidao_tj|pdpj_processos_tj(?!m(sp|mg|rs)))/, "court"],
+            ["Federal", /^(trf|certidao_trf|pdpj_processos_trf)/, "", orgaos + "justica-federal.svg"],
+            ["Trabalho", /^(ceat_trt|trt|pdpj_processos_trt)/, "", orgaos + "mini/justica-trabalho.webp"],
+            ["Eleitoral", /^(tse|pdpj_processos_tse)/, "", orgaos + "tse.png"],
+            ["Militar", /^pdpj_processos_tjm(sp|mg|rs)/, "escudo"],
+            ["STJ", /^(certidao_stj|pdpj_processos_stj)/, "", orgaos + "mini/stj.webp"],
         ];
+        const assuntos = [
+            ["Cíveis", /civel/, "balanca"],
+            ["Criminais", /criminal|folha_corrida/, "martelo"],
+            ["Inventários", /inventario/, "rede"],
+            ["Execuções Fiscais", /execucao_fiscal/, "recibo"],
+            ["Execuções Patrimoniais", /execucao_patrimonial/, "home"],
+            ["Falência e Insolvência", /falencia|insolvencia/, "queda"],
+        ];
+        const judicial = [...justicas, ...assuntos];
         const matchesCourt = (index, key) => isJudicial(key) && judicial[index][1].test(key);
-        const shortcuts = (title, glyph, content, id = "") =>
-            `<div class="pfRow pfChoices" data-offer data-kind="${glyph}"><div class="pfLabel"><span class="symbol">${icon(glyph)}</span>${title}</div><div class="pfLinks"${id ? ` id="${id}"` : ""}>${content}</div></div>`;
-        const judicialLinks = judicial.map(([title], i) =>
-            `<button type="button" disabled data-judicial="${i}" aria-haspopup="dialog">${title}${icon("arrow")}</button>`).join("");
+        const shortcuts = (title, glyph, content) =>
+            `<div class="pfRow pfChoices" data-offer data-kind="${glyph}"><div class="pfLabel"><span class="symbol">${icon(glyph)}</span>${title}</div><div class="pfLinks">${content}</div></div>`;
+        const quadroJudicial = (title, itens) => `<div class="pfRow pfJudicial" data-offer data-kind="processo"><div class="pfLabel">${title}</div><div class="pfGrade">${itens.map((item) => {
+            const [nome, , glyph, logo] = item;
+            const marca = logo ? `<span class="odLogo"><img src="${logo}" alt="" loading="lazy"${nome === "Eleitoral" ? " data-recorte" : ""}></span>` : `<span class="symbol">${icon(glyph)}</span>`;
+            return `<button type="button" disabled data-judicial="${judicial.indexOf(item)}" aria-haspopup="dialog">${marca}<span class="grow">${nome}</span>${icon("arrow")}</button>`;
+        }).join("")}</div></div>`;
         const camposAusentes = complements.length
             ? shortcuts("Campos Ausentes", "identidade", `<button type="button" data-check="complemento" aria-haspopup="dialog">${icon("busca")}Complementar Dados Pessoais</button>`) : "";
-        const localLinks = (data.locais || []).length
-            ? shortcuts("CND por Região", "pin", "", "pfPlaces") : "";
         const debts = [
             ["pgfn_devedores", "PGFN", "Lista de devedores da União"],
             ["cadin_nacional", "CADIN Nacional", "Dívida ativa da União, FGTS e Previdência"],
@@ -733,6 +749,12 @@ export function createProfile({
         const renda = ["renda_presumida", "Renda Presumida", "Renda Presumida e classe econômica"];
         // Registre todos os atalhos antes de desenhar: o Histórico não repete a fonte que já tem linha.
         const linhasDe = (glyph, ...entries) => entries.map(([key, title, source]) => [key, preset(key, title, glyph, source)]);
+        // Cada lugar dos endereços da ficha é uma linha de CND; a escolha livre vem depois, como Outro.
+        const linhasFiscais = fiscal.flatMap(([key, title, source]) => {
+            const locais = (data.locais || []).filter((l) => l.chave === key);
+            const outro = locais.length ? key === "cnd_estadual" ? "Outro Estado" : "Outro Município" : source;
+            return [...locais.map((local) => ["", linhaLocal(local, title)]), ...linhasDe("doc", [key, title, outro])];
+        });
         // Fonte fora do ar sem resposta anterior fica só no bloco Fora do Ar, nunca repetida no Histórico.
         const indisponiveis = [...results.values()].filter(h => h.estado === "Consulta indisponível" && !completed.has(h.chave));
         const historyRows = chave => row("doc", "Histórico", [...results.values()]
@@ -781,10 +803,10 @@ export function createProfile({
             processos: {
                 dados: relatedRow("law", "Processos", "processo"),
                 linhas: linhasDe("processo", ["tjsp_eproc_distribuicao_primeiro_grau", "TJSP", "eproc, Distribuição de 1º grau"]),
-                atalhos: shortcuts("Por Finalidade", "busca", judicialLinks),
+                atalhos: quadroJudicial("Por Justiça", justicas) + quadroJudicial("Por Assunto", assuntos),
                 fontes: [["busca_processual_nacional", "Busca Nacional", "Uma consulta nos tribunais de todo o Brasil"]],
             },
-            certidoes: { linhas: linhasDe("doc", ...fiscal), atalhos: localLinks, fontes: fiscal },
+            certidoes: { linhas: linhasFiscais, fontes: fiscal },
             integridade: { dados: leituraPerfil("integridade"), linhas: linhasDe("doc", ...integrity), fontes: integrity },
         };
         const body = listaCategorias(ordem.map(chave => secao(chave, blocos[chave])));
@@ -1309,22 +1331,18 @@ export function createProfile({
         function loadCatalog() {
             if (stock) return stock;
             observer?.disconnect();
-            const places = el.querySelector("#pfPlaces");
             const actions = el.querySelectorAll(".pfAvailability");
-            const ocupados = [...actions, places].filter(Boolean);
-            for (const item of ocupados) {
+            for (const item of actions) {
                 item.setAttribute("aria-busy", "true");
                 const aviso = document.createElement("span");
                 aviso.className = "es-leitor";
-                aviso.textContent = item === places ? "Carregando Regiões" : "Carregando Disponibilidade";
+                aviso.textContent = "Carregando Disponibilidade";
                 item.replaceChildren(aviso);
             }
             stock = aguardar(offers, api("/catalogo/" + p.id), {
                 nome: "Catálogo",
                 desenhar() {
                     for (const item of actions) item.insertAdjacentHTML("beforeend", caixa("100%", "var(--action-height)"));
-                    if (places) places.insertAdjacentHTML("beforeend", data.locais.map(({ uf, municipio }) =>
-                        `<span><span aria-hidden="true" class="es-barra" style="height:.74em;overflow:hidden;color:transparent">CND de ${esc(municipio ? municipio + "/" + uf : uf)}</span>${caixa(16)}</span>`).join(""));
                     return repetir(totalAssuntos, i => linha(caixa(40, 42, 11) + barra(102 + i % 4 * 20) + barra(22), "es-assunto"));
                 },
                 pronto(catalog) {
@@ -1336,13 +1354,12 @@ export function createProfile({
                 stock = null;
                 if (offers.isConnected) {
                     for (const row of actions) row.textContent = "Catálogo não carregado";
-                    if (places) places.textContent = "Catálogo não carregado";
                     offers.innerHTML = '<small role="alert">Não foi possível carregar as fontes.</small> <button type="button" class="plain">Tentar de Novo</button>';
                     offers.querySelector("button").onclick = requestCatalog;
                 }
                 throw error;
             }).finally(() => {
-                for (const item of ocupados) item.removeAttribute("aria-busy");
+                for (const item of actions) item.removeAttribute("aria-busy");
             });
             return stock;
         }
@@ -1439,8 +1456,12 @@ export function createProfile({
         function updatePresets(catalog) {
             const byKey = new Map(catalog?.map((c) => [c.chave, c]));
             updateCategorias(byKey);
+            const indisponivel = `<button type="button" disabled class="offerPrice odBotao" title="Indisponível para nova consulta">${icon("indisponivel")}Indisponível</button>`;
+            const botaoConsultar = (c, nome, lugar = "") => {
+                const label = esc(c.preco_label || "Consultar");
+                return `<button class="offerPrice odBotao" type="button" data-consultar="${esc(c.chave)}" ${lugar} aria-haspopup="dialog" title="${label}" aria-label="Consultar, ${esc(nome)}, ${label}">${icon("busca")}Consultar<span class="odBotaoPreco">${offerAmount(c, "", true)}</span></button>`;
+            };
             if (catalog) updateSummary(byKey);
-            const quota = (source) => source?.cota ? offerAmount(source) : "";
             for (const button of el.querySelectorAll("[data-judicial]")) {
                 const index = button.dataset.judicial;
                 const fontes = catalog.filter(c => matchesCourt(index, c.chave)).map(c => c.chave);
@@ -1448,27 +1469,25 @@ export function createProfile({
                 button.onclick = () => consultarPessoa({ familia: "processos", fontes, titulo: judicial[index][0] });
                 if (button.disabled) {
                     button.title = "Indisponível";
-                    button.querySelector("svg")?.remove();
+                    button.querySelector(":scope > svg")?.remove();
                     button.insertAdjacentHTML("beforeend", icon("indisponivel"));
                 }
             }
-            const places = el.querySelector("#pfPlaces");
-            if (places) {
-                const links = (data.locais || []).flatMap(({ chave, uf, municipio }) => {
-                    const source = byKey.get(chave);
-                    if (!source) return [];
-                    const title = municipio ? municipio + "/" + uf : uf;
-                    return [`<button type="button" data-consultar="${esc(chave)}" data-uf="${esc(uf)}" data-municipio="${esc(municipio)}" aria-haspopup="dialog">CND de ${esc(title)}${quota(source)}${icon("arrow")}</button>`];
-                });
-                if (links.length) places.innerHTML = links.join("");
-                else places.closest(".pfRow").remove();
+            for (const item of el.querySelectorAll("[data-local]")) {
+                const { local, uf, municipio } = item.dataset;
+                const state = item.querySelector(".pfAvailability");
+                const c = byKey.get(local);
+                if (!catalog) state.textContent = "Catálogo não carregado";
+                else if (!c) state.outerHTML = indisponivel;
+                else state.outerHTML = botaoConsultar(c, item.querySelector(".pfLabel small").textContent + ", " + item.querySelector(".pfValue").textContent,
+                    `data-uf="${esc(uf)}" data-municipio="${esc(municipio)}"`);
             }
             const quod = el.querySelector('[data-check="quod"]');
             if (quod && !completed.has("cadastro_quod") && results.get("cadastro_quod")?.estado !== "Consulta em andamento") {
                 const source = byKey.get("cadastro_quod");
                 if (source) {
                     // O selo compartilhado conserva o período, a descrição acessível e qualquer excedente.
-                    quod.insertAdjacentHTML("beforeend", quota(source));
+                    if (source.cota) quod.insertAdjacentHTML("beforeend", offerAmount(source));
                 } else {
                     quod.disabled = true;
                     quod.innerHTML = icon("indisponivel") + (catalog ? "Quod Indisponível" : "Catálogo não carregado");
@@ -1487,7 +1506,7 @@ export function createProfile({
                 } else if (!catalog) {
                     state.textContent = "Catálogo não carregado";
                 } else if (!c) {
-                    state.outerHTML = `<button type="button" disabled class="offerPrice odBotao" title="Indisponível para nova consulta">${icon("indisponivel")}Indisponível</button>`;
+                    state.outerHTML = indisponivel;
                 } else if (completed.has(key)) {
                     const price = offerAmount(c, "Reconsultar", true);
                     const label = esc(c.preco_label || "Reconsultar");
@@ -1502,8 +1521,10 @@ export function createProfile({
                     name.textContent = tituloEstudio(c.nome);
                     // Título, órgão e marca da linha já identificam a fonte. O nome fica só para a busca da ficha.
                     name.hidden = true;
-                    const label = esc(c.preco_label || "Consultar");
-                    state.outerHTML = `<button class="offerPrice odBotao" type="button" data-consultar="${esc(key)}" aria-haspopup="dialog" title="${label}" aria-label="Consultar, ${esc(tituloEstudio(c.nome))}, ${label}">${icon("busca")}Consultar<span class="odBotaoPreco">${offerAmount(c, "", true)}</span></button>`;
+                    const escolha = el.querySelector(`[data-local="${key}"]`) && (key === "cnd_estadual" ? "Escolher Estado" : "Escolher Município");
+                    state.outerHTML = escolha
+                        ? `<button class="offerPrice odBotao" type="button" data-consultar="${esc(key)}" aria-haspopup="dialog">${escolha}${icon("arrow")}</button>`
+                        : botaoConsultar(c, tituloEstudio(c.nome));
                 }
             }
             if (!catalog) {
@@ -1541,7 +1562,7 @@ export function createProfile({
                 filterProfile();
             };
         }
-        const needsCatalog = "[data-preset], [data-completar], [data-judicial], #pfPlaces, [data-check=quod], .pfOffers";
+        const needsCatalog = "[data-preset], [data-completar], [data-judicial], [data-check=quod], .pfOffers";
         if (initialCatalog) {
             stock = Promise.resolve(initialCatalog);
             updatePresets(initialCatalog);
