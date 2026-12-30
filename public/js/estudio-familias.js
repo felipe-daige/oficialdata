@@ -57,7 +57,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
   const socios = "participacao_societaria", privada = "investigativa_cpf", imoveis = "pesquisa_previa_bens";
   const empresa = [socios, "Participações Societárias", "Receita Federal"];
   const score = tipo => tipo === "PF" ? "credito_score_pf" : "credito_score_pj";
-  const completo = catalogo => catalogo?.some(f => f.chave === "serasa" && f.estado !== "manutencao");
+  const completo = catalogo => catalogo?.some(f => ["serasa", "quod_restritivo_acoes"].includes(f.chave) && f.estado !== "manutencao");
   const bases = tipo => [[score(tipo), "Boa Vista", "Score e negativações"],
     ["serasa", "Serasa", "Dívidas, score e motivo"], ["quod_restritivo_acoes", "Quod", "Dívidas e cobranças"],
     ["protestos", "Protestos", "Cartórios do Brasil"]];
@@ -200,7 +200,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     let versao = 0, timer;
     gaveta.abrir({
       tamanho: objetivo ? "largo" : "menor", titulo: objetivo?.titulo || "Pesquisar Fichas",
-      apoio: objetivo?.rotulo, selo: icone(objetivo?.simbolo || "busca"), etapa: 0, corpo: bloco,
+      apoio: objetivo?.rotulo, selo: objetivo?.simbolo || "busca", etapa: 0, corpo: bloco,
       pe: fragmento(objetivo ? '<button type="button" class="odBotao principal grande" disabled>Escolha a Pessoa</button>' :
         '<button type="button" class="odBotao grande" id="novoCaso">Novo Caso</button>'),
     });
@@ -317,9 +317,9 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
   }
 
   function consultarPessoa({ pessoaId, casoId, familia, fonte, fontes, uf, municipio, titulo, rotulos, resultado, nova, motivo, motivoCaso,
-    listaFontes, origem, voltar, confirmarSugestao, completar, desmarcadas, simbolo, documento, nome, precoSugerido, campos }) {
+    listaFontes, origem, voltar, confirmarSugestao, completar, desmarcadas, simbolo, documento, nome, precoSugerido, campos, creditoCompleto = false }) {
     if (listaFontes) {
-      return gaveta.abrir({ titulo, selo: icone("list"), etapa: 0, corpo: listaFontes, origem });
+      return gaveta.abrir({ titulo, selo: "lista", etapa: 0, corpo: listaFontes, origem });
     }
     if (resultado) {
       const url = new URL(resultado, location.origin);
@@ -333,7 +333,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     }
     return escolher({
       // Sem ficha, o documento basta: a consulta cria a ficha.
-      p: { id: pessoaId, casoId, documento, nome }, chave: familia, fixa: true, uf: uf || campos?.uf, municipio, campos, titulo, rotulos, voltar, nova, motivo, motivoCaso, recorte: !!fontes,
+      p: { id: pessoaId, casoId, documento, nome }, chave: familia, fixa: true, uf: uf || campos?.uf, municipio, campos, titulo, rotulos, voltar, nova, motivo, motivoCaso, creditoCompleto, recorte: !!fontes && !creditoCompleto,
       pedidas: new Set(fontes || (fonte ? [fonte] : [])), confirmarSugestao, completar, desmarcadas, simbolo, precoSugerido, origem,
     });
   }
@@ -371,7 +371,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       ${cartoesMotivo(artes)}</div>`);
     ligarMotivos(bloco, p, artes);
     gaveta.abrir({
-      titulo: "Nova Consulta", apoio: "Para " + (nome(p) || documento(p)), selo: fragmento(artes.cpf), etapa: 0, corpo: bloco,
+      titulo: "Nova Consulta", apoio: "Para " + (nome(p) || documento(p)), selo: "identidade", etapa: 0, corpo: bloco,
       pe: rodapePrecoEstudio({
         principal: Object.assign(document.createElement("button"), { type: "button", disabled: true, textContent: "Escolha o Motivo" }),
       }),
@@ -399,7 +399,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       pe = fragmento('<button type="button" class="odBotao grande">Escolher Várias Famílias</button>');
       pe.firstElementChild.onclick = outro.abrir;
     }
-    gaveta.abrir({ titulo: "Nova Consulta", selo: outro ? fragmento(outro.artes.cpf) : icone("busca"),
+    gaveta.abrir({ titulo: "Nova Consulta", selo: outro ? "identidade" : "busca",
       etapa: 0, corpo: bloco, pe, voltar: outro && (() => mostrarMotivos(p, outro.artes)) });
   }
 
@@ -458,7 +458,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     const itens = disponiveis.filter(f => fonte ? f.chave === fonte : !salvas.has(f.chave) &&
       (tribunais ? f.graus && f.ufs?.includes(uf) : def.iniciais.includes(f.chave)));
     if (!itens.length) return;
-    const selecionar = { pessoaId: p.id, casoId: p.casoId, familia, fontes: itens.map(f => f.chave), uf, motivo,
+    const selecionar = { pessoaId: p.id, casoId: p.casoId, familia, fontes: itens.map(f => f.chave), uf, motivo, creditoCompleto,
       titulo: fonte === "protestos" ? "Protestos" : tribunais ? "Tribunais de " + uf : undefined };
     const contexto = pedidoDaPessoa(info, itens);
     const complemento = {};
@@ -504,7 +504,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       titulo: entrada.creditoCompleto ? "Crédito Completo" : completar ? "Completar Ficha" : inicial?.titulo || entrada.titulo || (entrada.nova || pacote || !lista ? "Nova Consulta" : undefined),
       // "Para" e o nome vêm com a ficha. Até lá, o lugar deles espera em barra.
       apoio: entrada.motivoCaso || entrada.nova || pacote ? null : inicial?.rotulo, origem: entrada.origem,
-      selo: simbolo ? icone(simbolo) : entrada.artes && fragmento(entrada.artes.cpf) });
+      selo: simbolo || (entrada.artes && "identidade") });
     // As cores do motivo valem desde o clique.
     if (entrada.nova || pacote || entrada.motivoCaso) espera.classList.add("motivoPrimeiro");
     try {
@@ -615,9 +615,10 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     return opcoes.sort((a, b) => (a.preco ?? Infinity) - (b.preco ?? Infinity))[0];
   }
 
-  function ofertasQuadro(tipo, catalogo, historico) {
+  function ofertasQuadro(tipo, catalogo, historico, creditoReunido) {
     return window.categoriasEstudio.ordem.filter(chave => familias[chave]).map(chave => {
-      const def = familias[chave];
+      const reunido = chave === "credito" ? creditoReunido : null;
+      const def = reunido ? { ...familias.credito, opcoes: () => [...bases(tipo).slice(0, 3), renda] } : familias[chave];
       const info = { def, tipo, catalogo, historico, manual: true, fixa: true };
       const fontes = itensDaFamilia(info).filter(f => f.disponivel);
       const chaves = new Set(def.opcoes(info).map(([id]) => id));
@@ -627,7 +628,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       const nomes = fontes.map(f => curtas[f.chave] || f.nome);
       const resumo = nomes.length <= 3 ? new Intl.ListFormat("pt-BR").format(nomes) :
         `${nomes[0]} e Mais ${nomes.length - 1}`;
-      return { chave, titulo: def.titulo, simbolo: def.simbolo, resumo, resultados, menor: menorOferta(fontes) };
+      return { chave, titulo: def.titulo, simbolo: def.simbolo, resumo, resultados, reunido, menor: menorOferta(fontes) };
     });
   }
 
@@ -728,7 +729,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     aplicarUf(info.uf || alvo.uf);
     for (const g of grupos) g.marcada = !manual && !g.opcional && g.disponivel;
     return open(Object.assign(contexto, {
-      titulo: "Nova Consulta", simbolo: "busca", selo: fragmento(artes.cpf), familia: "pacote",
+      titulo: "Nova Consulta", simbolo: "busca", selo: "identidade", familia: "pacote",
       apoio: "Para " + (nome(p) || documento(p)), pacote: grupos,
       pergunta: manual ? "Escolha as Famílias" : "Pacote para " + pacote.nome,
       motivoInicial: manual ? pacote.nome : info.motivoCaso || pacote.nome,

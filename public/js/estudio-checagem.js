@@ -34,10 +34,7 @@ function extrair(texto) {
 }
 
 function abrirChecagem(origem) {
-  const ui = montar({ titulo: "Checagem de Empresa", apoio: "Relatório Pronto", arte: "cnpj", origem });
-  const selo = ui.g.el.querySelector(".selo");
-  selo.classList.add("seloAlvo");
-  selo.innerHTML = svg("checagem");
+  const ui = montar({ titulo: "Checagem de Empresa", apoio: "Relatório Pronto", arte: "integridade", origem });
   ui.corpo.classList.add("chkGaveta");
   ui.corpo.innerHTML = `
     <div class="chkFaixa">${icone("clock")}<span><strong>Pronto em Até 5 Minutos ou o Valor Volta</strong>
@@ -59,7 +56,7 @@ function abrirChecagem(origem) {
     <div class="chkGrupo">
       <p class="chkRotulo">O Que Checar</p>
       <ul class="chkInclui">${inclui(origem.dataset.tribunais || 38).map(([chave, rotulo]) =>
-        `<li><span class="relIco cinza">${svg(chave)}</span><span>${rotulo}</span></li>`).join("")}</ul>
+        `<li><span class="relIco cinza">${categoriasEstudio.icone(chave)}</span><span>${rotulo}</span></li>`).join("")}</ul>
     </div>`;
   const campo = ui.$("#chkCnpj");
   const lista = ui.$(".chkEmpresas");
@@ -138,7 +135,7 @@ function abrirChecagem(origem) {
   function desenhar() {
     const itens = [...empresas];
     lista.innerHTML = itens.slice(0, VISIVEIS).map(([cnpj, { nome }]) => `<li>
-      <span class="relIco cinza">${svg("cadastro")}</span>
+      <span class="relIco cinza">${categoriasEstudio.icone("cadastro")}</span>
       <span class="chkQuem"><span class="chkNome" title="${esc(nome || "")}">${esc(nome ||
         (nome === "" ? "Não Achada na Receita" : nome === false ? "Nome Confirmado ao Checar" : "Buscando o Nome"))}</span>
         <span class="rot">${cnpjFormatado(cnpj)}</span></span>

@@ -669,7 +669,7 @@ window.estudioCatalogo = function ({
   let restoreScroll = 0;
   function drawer(title, body, foot = "", options = {}) {
     const [defaultIcon, context] = panels[title] || ["file", "Consultas"];
-    const { symbol = sign(defaultIcon), hint = context } = options;
+    const { symbol = defaultIcon, hint = context } = options;
     lista.drawer(title, body, foot, { ...options, symbol, hint: hint === "Consultas" ? esc(apoioFichas(lista.who)) : hint });
   }
   function recordPreview(j, action) {
@@ -723,7 +723,7 @@ window.estudioCatalogo = function ({
       foot,
       {
         hint: one === null ? "Histórico" : esc(people[one][1]),
-        symbol: one === null ? sign("clock") : ava(one),
+        symbol: one === null ? "clock" : ava(one),
         back: origin === "draft" || origin === "review" ? "" : back,
         key: "past",
       },
@@ -963,7 +963,7 @@ window.estudioCatalogo = function ({
     const foot = rodapeCatalogo("confirm", rows.length > 1 ? "Completar as " + rows.length : "Completar em Consultas", {
       ...selecao, fontes: rows.map(([i]) => db[i]),
     });
-    drawer("Completar Dados", body, foot, { symbol: sign("ticket"), hint: "Consultas", key: "review" });
+    drawer("Completar Dados", body, foot, { symbol: "ticket", hint: "Consultas", key: "review" });
   }
   function filterPanel() {
     function select(id, title, arr, value) {

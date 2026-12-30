@@ -119,6 +119,8 @@ try {
         if ([45, 53].some(id => pathname === base + "/consultas/lote/" + id)) return json(lotes.semTotal.resultado);
         const porLote = pathname.match(/^\/app\/investigacao\/estudio\/consultas\/lote\/(\d+)\/resultado$/);
         if (porLote && resultados[porLote[1]]) return json(resultados[porLote[1]]);
+        // Sem resultado gravado, a página #resultado/{id} aberta pela falha responde não encontrado.
+        if (porLote && [46, 47, 48, 49, 54].includes(Number(porLote[1]))) return json({}, 404);
         // O próximo passo da tela por pessoa fica fora deste roteiro.
         if (/^\/app\/investigacao\/estudio\/consultas\/lote\/\d+\/pessoa\//.test(pathname)) return json({}, 404);
         erros.push(pathname + searchParams);
@@ -398,8 +400,9 @@ try {
     };
     const reconectando = painel.locator('[role="status"]', { hasText: "Reconectando" });
     const tentativas = id => consultas.filter(c => c.url === "/app/consulta/lote/" + id + "/status").length;
-    const verificarDestino = async (id, antiga = true) => {
-        await p.waitForURL("**/lote/" + id + "?origem=teste" + (antiga ? "&antiga=1" : ""));
+    // Falha ao mostrar na gaveta abre a página própria do resultado, dentro do Estúdio.
+    const verificarDestino = async (id, pagina = true) => {
+        await p.waitForURL(pagina ? "**/app/investigacao/estudio#resultado/" + id : "**/lote/" + id + "?origem=teste");
         assert.equal(await salvo("estudio:lote:test:" + id), null);
     };
     // Uma desconexão não reenvia o pedido. SUCESSO sem quantidade não informa quantos achados houve.

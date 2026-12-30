@@ -142,7 +142,7 @@ async function conferirEscolher({ p, width, height, sim, gaveta, motivo, sair, c
         await motivo();
         const pix = gaveta.getByRole("link", { name: /Pagar R\$\s14,60 com Pix/ });
         await pix.waitFor();
-        assert.equal(await pix.getAttribute("href"), "/app/saldo");
+        assert.equal(await pix.getAttribute("href"), "/app/investigacao/estudio#conta/saldo/depositar");
         assert.match(await situacao.locator(".precoAviso").innerText(), /^Faltam R\$\s14,60\s+Seu saldo é R\$\s15,20$/);
         assert.doesNotMatch(await gaveta.innerText(), /Saldo Depois|Conferir Valor Novamente/);
         assert.ok(await enviar.isDisabled());

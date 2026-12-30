@@ -16,13 +16,13 @@
     @endphp
     <section class="monResumo" aria-label="Resumo do Monitoramento">
         <div>
-            <span class="ico" aria-hidden="true" data-icon="users"></span>
+            <span class="ico" aria-hidden="true" data-relevo="users"></span>
             <span>Acompanhando</span>
             <strong>{{ $ativas }} {{ $ativas === 1 ? 'Ativo' : 'Ativos' }}</strong>
             <span>{{ $pausadas }} {{ $pausadas === 1 ? 'Pausado' : 'Pausados' }}</span>
         </div>
         <div>
-            <span class="ico" aria-hidden="true" data-icon="wallet"></span>
+            <span class="ico" aria-hidden="true" data-relevo="wallet"></span>
             <span>Por Mês</span>
             <strong>{{ Dinheiro::brl($mensal) }}</strong>
             @if($limite <= 0)
@@ -34,7 +34,7 @@
             @endif
         </div>
         <button type="button" aria-haspopup="dialog" data-open="mon-limite" title="Alterar Limite" aria-label="Alterar Limite" aria-describedby="monValorLimite">
-            <span class="ico" aria-hidden="true" data-icon="calendar"></span>
+            <span class="ico" aria-hidden="true" data-relevo="calendar"></span>
             <span>Limite do Mês</span>
             <strong id="monValorLimite">{{ $limite > 0 ? Dinheiro::brl($limite) : 'Sem Limite' }}</strong>
             <span class="monBarra @if($limite > 0 && $restante < 0) excesso @endif" aria-hidden="true">
@@ -158,8 +158,5 @@
             data-frase="Tente outro nome ou situação." hidden>
             <button type="button" class="odBotao" data-mon-limpar>Limpar Filtros</button>
         </od-vazio>
-    </div>
-    <div class="bottom">
-        <a href="{{ route('app.monitoramento.painel') }}"><span data-icon="users"></span>Gerenciar Grupos e Limites</a>
     </div>
 @endsection

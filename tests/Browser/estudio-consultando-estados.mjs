@@ -133,7 +133,7 @@ async function testarFila(opcoes, familia) {
         await fila.waitFor();
         assert.equal(await etapa.innerText(), "Consultando");
         assert.equal(await g.locator(".fontesFila li").count(), 3);
-        assert.equal(await g.getByText("Abrir em Tela Cheia").getAttribute("href"), l.amostra.pagina + (l.amostra.pagina.includes("?") ? "&" : "?") + "antiga=1");
+        assert.ok(await g.getByRole("button", { name: "Fechar, a Consulta Continua" }).isVisible());
         assert.match(await g.locator(".caixaEstado").innerText(), /não está respondendo.*Avisamos no sino\./s);
         await conferirCor(fila, "var(--pingo-texto, light-dark(#7a4b00, #ffd27a))");
         if (processos) {

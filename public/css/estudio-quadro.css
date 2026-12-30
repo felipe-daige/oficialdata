@@ -668,3 +668,12 @@
     from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--blue) 45%, transparent); }
     70%, to { box-shadow: 0 0 0 var(--q-anel, 26px) transparent; }
 }
+
+@media (min-width: 761px) {
+    #world:has(.creditoQuadro) .qOffer.done { width: 278px; min-height: 228px; }
+}
+#world .qOffer:has(.creditoQuadro) { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 4px 10px; align-content: start; align-items: center; }
+#world .qOffer:has(.creditoQuadro) .odCategoria { grid-area: 1 / 1; }
+#world .qOffer:has(.creditoQuadro) > strong { grid-column: 2; }
+#world .qOffer .creditoQuadro { grid-column: 1 / -1; width: 100%; }
+.qOffer:has(.creditoQuadro) .qPrice { min-height: 44px; }

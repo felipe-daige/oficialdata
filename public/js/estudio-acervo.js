@@ -651,7 +651,7 @@ window.estudioAcervo = function ({
         salvar.dataset.act = "salvarResponsavel";
         d.el.classList.remove("drawer");
         gaveta.abrir({
-            titulo: "Responsável", apoio: "Definir", selo: estudioModos.selo("users"), tamanho: "menor", corpo, pe: salvar,
+            titulo: "Responsável", apoio: "Definir", selo: "equipe", tamanho: "menor", corpo, pe: salvar,
             origem: $(".rsmTopo summary"),
         });
         corpo.querySelector("[aria-pressed=true]")?.focus({ preventScroll: true });
@@ -695,7 +695,7 @@ window.estudioAcervo = function ({
         d.el.classList.add("drawer");
         gaveta.abrir({
             titulo: title, apoio: d.mode === "property" ? previa[1] : "",
-            corpo, pe, selo: arte(intro || icon(d.mode === "clue" ? "rede" : d.mode === "fees" ? "report" : "pessoa")), tamanho: steps ? "largo" : "menor", voltar,
+            corpo, pe, selo: intro ? arte(intro) : d.mode === "clue" ? "vinculos" : d.mode === "fees" ? "matricula" : "identidade", tamanho: steps ? "largo" : "menor", voltar,
         });
     }
     function anotarConsulta(pessoaId, texto) {
@@ -731,7 +731,7 @@ window.estudioAcervo = function ({
         d.el.classList.remove("drawer");
         gaveta.abrir({
             titulo: note ? "Anotações" : "Próxima Ação", apoio: "Registrar",
-            selo: estudioModos.selo(note ? "note" : "flag"), tamanho: "menor", corpo, pe: salvar,
+            selo: note ? "papel" : "tarefa", tamanho: "menor", corpo, pe: salvar,
             origem: $(`[data-act="${mode}"]`),
         });
         memo.focus({ preventScroll: true });

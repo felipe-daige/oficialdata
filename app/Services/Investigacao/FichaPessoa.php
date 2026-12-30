@@ -10,6 +10,7 @@ use App\Support\DataBr;
 use App\Support\Dinheiro;
 use App\Support\Documento;
 use App\Support\EstadoFonteConsulta;
+use App\Support\FonteSensivel;
 use App\Support\Mapas\EnderecoTexto;
 use App\Support\NomeFonte;
 use App\Support\Parentesco;
@@ -81,10 +82,33 @@ class FichaPessoa
             ->whereRaw('jsonb_exists_any(resultado_dados, array(select jsonb_array_elements_text(?::jsonb)))', [json_encode($fontes)])
             ->cursor()->map(function (ConsultaResultado $r) use ($fontes) {
                 $dados = array_intersect_key($r->resultado_dados, array_flip($fontes));
-                $dados['_fontes_meta'] = array_intersect_key((array) ($r->resultado_dados['_fontes_meta'] ?? []), $dados);
+                foreach (['_fontes_meta', '_fontes_erro', '_fontes_excluidas'] as $campo) {
+                    $dados[$campo] = array_intersect_key((array) ($r->resultado_dados[$campo] ?? []), array_flip($fontes));
+                }
 
                 return $r->setAttribute('resultado_dados', $dados);
             });
+    }
+
+    /** Leitura do comprovante no pedido, incluindo bases já compradas antes dele. */
+    public function creditoDoResultado(ConsultaResultado $resultado, string $documento): array
+    {
+        $documento = Documento::normalizar($documento);
+        $lote = $resultado->lote;
+        $linhas = $documento ? $this->resultadosDoDocumento($lote->user_id, $documento)
+            ->where('consulta_lote_id', $lote->id)->get() : collect();
+        if (! $linhas->contains('id', $resultado->id)) {
+            $linhas->push($resultado);
+        }
+
+        $fontes = array_merge((array) $lote->fontes_selecionadas, ...$linhas->map(fn ($linha) => array_keys((array) $linha->resultado_dados))->all());
+        $anteriores = $documento ? $this->creditoAnterior($lote->user_id, $documento, $lote->id,
+            array_values(array_diff(CreditoReunido::FONTES, $fontes))) : [];
+
+        return $this->creditoReunido((function () use ($linhas, $anteriores) {
+            yield from $linhas;
+            yield from $anteriores;
+        })());
     }
 
     private function lerResultados(int $userId, string $documento, iterable $resultados, bool $comIndicadores, bool $comBlocos): array
@@ -231,7 +255,7 @@ class FichaPessoa
             'obitos' => array_values(array_filter($fontes, fn ($fonte) => $fonte['estado'] === 'Consultado'
                 && (($fonte['dados']['consta_obito'] ?? null) === true || ($fonte['dados']['falecido'] ?? null) === true))),
             'historico' => $historico,
-        ] + $this->creditoReunido($resultados);
+        ] + (FonteSensivel::liberada('serasa') ? $this->creditoReunido($resultados) : []);
     }
 
     /** @param iterable<ConsultaResultado> $resultados do mesmo alvo */
@@ -335,9 +359,10 @@ class FichaPessoa
             (array) ($resultado->lote?->fontes_selecionadas ?? []),
             array_keys((array) ($dados['_fontes_meta'] ?? [])),
             array_values(array_filter(array_keys($dados), fn ($chave) => isset(self::ORIGENS[$chave])
-                || in_array($chave, ['cadastro_quod', 'protestos', 'pgfn_devedores'], true)
+                || in_array($chave, ['cadastro_quod', 'quod_restritivo_acoes', 'protestos', 'pgfn_devedores'], true)
                 || (is_string($chave) && CreditoEstudio::ehFonte($chave)))),
-        )), fn ($chave) => is_string($chave) && ! str_starts_with($chave, '_')));
+        )), fn ($chave) => is_string($chave) && ! str_starts_with($chave, '_')
+            && FonteSensivel::visivelNoEstudio($chave)));
     }
 
     private function camposEstudio(array $evidencias): array
@@ -480,7 +505,8 @@ class FichaPessoa
             : (array) $resultado->resultado_dados;
         $previas = [];
         foreach ($dados as $chave => $bloco) {
-            if (! is_string($chave) || str_starts_with($chave, '_') || ! is_array($bloco) || ! $bloco) {
+            if (! is_string($chave) || str_starts_with($chave, '_') || ! is_array($bloco) || ! $bloco
+                || ! FonteSensivel::visivelNoEstudio($chave)) {
                 continue;
             }
             $meta = $projetado ? ['status' => $bloco['_status_fonte']] : (array) ($dados['_fontes_meta'][$chave] ?? []);
@@ -644,7 +670,7 @@ class FichaPessoa
         $remoto = is_string($original) && filter_var($original, FILTER_VALIDATE_URL)
             && in_array(parse_url($original, PHP_URL_SCHEME), ['http', 'https'], true);
 
-        return $local || $remoto
+        return $local || $remoto || ($bloco !== [] && in_array($chave, ['serasa', 'quod_restritivo_acoes'], true) && FonteSensivel::liberada('serasa'))
             ? route('app.consulta.comprovante', ['resultado' => $resultado->id, 'fonte' => $chave, 'preview' => 1])
             : null;
     }

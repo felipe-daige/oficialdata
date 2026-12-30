@@ -56,7 +56,7 @@ export function instalarBusca(abrir) {
     const existe = doc && encontrar(itens, alvo.valor);
     const faltou = q && !existe && (doc || !itens.length);
     const opcoes = [];
-    const simbolo = chave => `<span class="alvoIcone">${icone(chave)}</span>`;
+    const simbolo = chave => `<span class="alvoIcone">${categoriasEstudio.icone(chave)}</span>`;
     if (faltou) {
       const descricao = doc ? tipos[alvo.tipo][3] + " " + formatar(alvo) : "Alvo";
       // A ficha criada já oferece Completar Ficha: um atalho de consulta aqui repetiria o mesmo caminho.

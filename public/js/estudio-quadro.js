@@ -219,12 +219,12 @@ export function createBoard({
             await entrada;
             if (request !== offersRequest) return;
             if (active.solta) {
-                offers = ofertasQuadro(isCompany(nodeBy(id)) ? "PJ" : "PF", cat, f.dados?.historico || []);
+                offers = ofertasQuadro(isCompany(nodeBy(id)) ? "PJ" : "PF", cat, f.dados?.historico || [], f.dados?.credito_reunido);
                 return updatePersonOffers();
             }
             const antes = !$("#world .qOffer") && $("#world").style.transform;
-            offers = ofertasQuadro(isCompany(nodeBy(id)) ? "PJ" : "PF", cat, f.dados?.historico || []);
-            if (offers.some(o => o.menor || o.resultados.length) || jobs.size || $("#world .qOffer")) draw();
+            offers = ofertasQuadro(isCompany(nodeBy(id)) ? "PJ" : "PF", cat, f.dados?.historico || [], f.dados?.credito_reunido);
+            if (offers.some(o => o.menor || o.reunido || o.resultados.length) || jobs.size || $("#world .qOffer")) draw();
             if (antes !== false) chegar(antes);
             updatePersonOffers();
         } catch (error) {
@@ -238,7 +238,7 @@ export function createBoard({
             const list = running.filter(j => j.familia === o.chave);
             const job = list.find(j => !j.final) || list.at(-1);
             const busy = job && !job.final;
-            const done = !busy && (job?.final || o.resultados.length > 0);
+            const done = !busy && (job?.final || o.reunido || o.resultados.length > 0);
             return { ...o, busy, done, job };
         }).filter(o => !topicsOf(o.chave).length && (o.menor || o.job || o.done));
     }
@@ -287,7 +287,8 @@ export function createBoard({
         if (resumo) return resumo;
         return clean(o.job?.quantidade || o.job?.situacao || h?.resultado_rotulo || h?.origem || "Consultado");
     }
-    function leituraCurta(o, valor) {
+    function leituraCurta(o, valor, acao) {
+        if (o.reunido) return creditoEstudio.html(null, { tamanho: "curta", reunido: o.reunido, acao });
         const h = resultadoComApoio(o);
         if (!h?.resumo) return "";
         const estado = o.chave === "dividas" && Object.hasOwn(h, "divida") ? (!h.divida ? "nao" : h.divida.nada ? "ok" : "at")
@@ -301,9 +302,9 @@ export function createBoard({
         const price = o.done ? "Ver Resultado" : o.busy ? "Acompanhar" : "Consultar, " + o.menor.rotulo;
         return `<button class="qOffer ${state}" data-offer="${o.chave}" ${o.done ? `data-topic="${o.chave}"` : ""}>
             ${categoriasEstudio.icone(o.chave)}<strong>${o.titulo}</strong>
-            ${(o.done && leituraCurta(o, text)) || `<small title="${esc(text)}">${esc(text)}</small>`}
+            ${(o.done && leituraCurta(o, text, price)) || `<small title="${esc(text)}">${esc(text)}</small>`}
             ${o.busy ? '<span class="qProgress"><i></i></span>' : ""}
-            <span class="qPrice">${esc(price)}</span></button>`;
+            ${o.done && o.reunido ? "" : `<span class="qPrice">${esc(price)}</span>`}</button>`;
     }
     function offerRow(o) {
         return `<button class="qRow" data-offer="${o.chave}">${categoriasEstudio.icone(o.chave)}
@@ -324,6 +325,12 @@ export function createBoard({
         const o = familyCards().find(o => o.chave === key);
         if (!o) return;
         if (drawer.el.open && !drawer.el.querySelector(".qDetails")) drawer.dispensar();
+        if (o.reunido && !o.busy) {
+            const painel = panel({ title: o.titulo, subtitle: valueOf(nodeBy(focusId)), glyph: o.simbolo, card: topicId(key),
+                body: '<div data-quadro-credito></div>',
+                footer: `<a class="odBotao principal" href="#perfil/${active.pessoas[focusId]}">Abrir Ficha da Pessoa</a>` });
+            return creditoEstudio.montar(painel.querySelector("[data-quadro-credito]"), creditoEstudio.html(null, { tamanho: "media", reunido: o.reunido }));
+        }
         if (o.job || o.resultados.length === 1) {
             const h = o.resultados[0];
             return consultarPessoa({ familia: key, resultado: o.job?.url || h.detalhes_url, fonte: h?.chave });
@@ -512,7 +519,7 @@ export function createBoard({
             searchProfile = null;
             searchNodes();
             drawer.abrir({
-                titulo: "Itens do Quadro", apoio: clean(a.nome), selo: estudioModos.selo("rede"),
+                titulo: "Itens do Quadro", apoio: clean(a.nome), selo: "vinculos",
                 corpo: picker, tamanho: "menor", modo: "flutuante", origem: $("#browseNodes"),
             });
             input.focus({ preventScroll: true });
@@ -847,9 +854,11 @@ export function createBoard({
             const row = people.slice(i, i + 3);
             bottom = Math.max(...row.map((id, j) => position(id, 70 + j * 270, bottom))) + 10;
         }
+        // O cartão do Crédito Completo é mais largo: o passo acompanha o maior da grade.
+        const passo = Math.max(235, ...visible.map(o => sizes.get(topicId(o.chave)).w + 20));
         for (let j = 0; j < visible.length; j += 4) {
             const row = visible.slice(j, j + 4), top = bottom + 17;
-            bottom = Math.max(...row.map((o, n) => position(topicId(o.chave), (4 - row.length) * 117.5 + n * 235, top)));
+            bottom = Math.max(...row.map((o, n) => position(topicId(o.chave), 470 + (n - row.length / 2) * passo, top)));
         }
     }
     function place(el) {
@@ -989,8 +998,8 @@ export function createBoard({
         foot.className = "qFoot";
         foot.innerHTML = footer || "";
         foot.addEventListener("click", handlePanel);
-        const stamp = document.createElement("span");
-        stamp.innerHTML = initials || icon(glyph);
+        const stamp = initials ? document.createElement("span") : glyph;
+        if (initials) stamp.innerHTML = initials;
         drawer.abrir({
             titulo: title == null ? null : clean(title), apoio: clean(subtitle), selo: stamp, corpo: sheet,
             pe: footer && foot, voltar: back, origem,
@@ -1028,7 +1037,7 @@ export function createBoard({
     }
     function topicRow(group) {
         const { first } = summary(group);
-        return `<button class="qRow" data-open="${group.key}"><span class="qIcon">${icon(group.glyph)}</span>
+        return `<button class="qRow" data-open="${group.key}"><span class="qIcon">${categoriasEstudio.icone(group.glyph)}</span>
             <span class="grow"><strong>${group.title} <span>${group.items.length}</span></strong><small>${esc(first)}</small></span>${icon("arrow")}</button>`;
     }
     async function personPanel(back = null) {
@@ -1053,7 +1062,7 @@ export function createBoard({
                 <div id="tags">${badges}${clues ? `<button class="qChip amber" id="hits" data-hints>${icon("link")}${clues} ${clues === 1 ? "Pista" : "Pistas"}</button>` : ""}</div>
                 ${active.rede.truncado ? '<p class="notice">Quadro parcial. Consulte o acervo para ver outros resultados.</p>' : ""}
                 <h3>${solta ? "Já na Ficha" : "Já no Quadro"}</h3><div class="qRows qPersonTopics"></div><div class="qOffers"></div>
-                ${n.raiz_provisoria ? `<a class="link" href="/app/investigacao/${Number(active.id)}">Continuar Identificação no Quadro Clássico ${icon("arrow")}</a>` : ""}
+                ${n.raiz_provisoria ? `<button type="button" class="odBotao principal" data-identificar>Informar ${n.tipo_pessoa === "PJ" ? "CNPJ" : "CPF"}</button>` : ""}
                 ${f ? `<div class="qLinks">
                     <button data-catalog>${icon("busca")}Catálogo Completo</button>
                     <button data-sources>${icon("doc")}Fontes e Comprovantes</button>
@@ -1171,7 +1180,7 @@ export function createBoard({
                     return `<button class="qRow" data-person="${esc(n.id)}">${initials(n)}
                     <span class="grow"><strong>${esc(valueOf(n))}</strong>${facts.map(sourceInfo).join("") || "<small>Neste Quadro</small>"}</span>${icon("arrow")}</button>`;
                 }).join("")}
-                ${external.map(o => `<a class="qRow" href="#caso/${Number(o.id)}"><span class="qIcon">${icon("rede")}</span><span class="grow">
+                ${external.map(o => `<a class="qRow" href="#caso/${Number(o.id)}"><span class="qIcon">${categoriasEstudio.icone("rede")}</span><span class="grow">
                     <strong>${esc(tituloEstudio(o.nome) || "Caso " + o.id)}</strong><small>Outro Caso, Visto em ${esc(shortDate(o.observado))}</small></span>${icon("arrow")}</a>`).join("")}</div>
                 <p class="qExplanation">Um contato em comum é uma pista. Confirmar registra sua avaliação no caso, sem criar um vínculo.</p>`,
             footer: option("descartado", "Não Serve") + option("confirmado", "Confirmar"),
@@ -1192,7 +1201,7 @@ export function createBoard({
                     const names = p.pessoas.filter(id => nodeBy(id) && id !== focusId).map(id => valueOf(nodeBy(id)));
                     for (const o of p.outros_casos || []) names.push(tituloEstudio(o.nome));
                     const status = clueStatus(p);
-                    return `<button class="qRow" data-clue="${esc(p.meio)}" data-contact="${kind(n)}"><span class="qIcon">${icon(kind(n))}</span>
+                    return `<button class="qRow" data-clue="${esc(p.meio)}" data-contact="${kind(n)}"><span class="qIcon">${categoriasEstudio.icone(kind(n))}</span>
                         <span class="grow"><strong>${esc(valueOf(n))}</strong><small>${esc(names.join(", "))}</small>
                         ${status ? chip(status === "confirmado" ? "Confirmado por Você" : "Descartado") : ""}</span>${icon("arrow")}</button>`;
                 }).join("")}</div>`,
@@ -1377,6 +1386,29 @@ export function createBoard({
             }
         };
     }
+    // Caso aberto só pelo nome, telefone ou placa. O documento vira o investigado e destrava as consultas.
+    function identificar() {
+        const pj = nodeBy(focusId).tipo_pessoa === "PJ", rotulo = pj ? "CNPJ" : "CPF";
+        const sheet = panel({
+            title: "Informar " + rotulo, subtitle: "Investigado do Caso", glyph: "identidade", back: personPanel,
+            body: `<form class="odForm" id="formIdentificar"><label>${rotulo} da ${pj ? "Empresa" : "Pessoa"}<input class="odCampo" name="documento" maxlength="20" autocomplete="off" required></label>
+                <p>É grátis. Depois de confirmado, o investigado deste caso não muda mais. Não sabe o número? Use Adicionar Alvo e busque pelo nome.</p><p role="alert"></p></form>`,
+            footer: '<button type="submit" form="formIdentificar" class="odBotao principal">Confirmar</button>',
+        });
+        const form = sheet.querySelector("form"), confirmar = drawer.el.querySelector('[form="formIdentificar"]');
+        form.elements.documento.focus({ preventScroll: true });
+        form.onsubmit = async e => {
+            e.preventDefault();
+            confirmar.disabled = true;
+            try {
+                await api("/../" + Number(active.id) + "/alvo/definir", { documento: form.elements.documento.value });
+                location.reload();
+            } catch (erro) {
+                form.querySelector("[role=alert]").textContent = erro.message;
+                confirmar.disabled = false;
+            }
+        };
+    }
     function handlePanel(e) {
         const b = e.target.closest("button");
         if (!b) return abrirResultado(e, consultarPessoa);
@@ -1391,6 +1423,7 @@ export function createBoard({
         if (data.photo) return photo(b);
         if (data.mark || data.decision) return changeMark(b);
         if ("hints" in data) return listClues();
+        if ("identificar" in data) return identificar();
         if ("sources" in data) return sources(false);
         if ("catalog" in data || data.objective) return sources(true, goalFor(data.objective));
         if ("note" in data) return notes();

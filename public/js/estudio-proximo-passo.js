@@ -213,7 +213,7 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
         corpo.append(link);
       }
     }
-    gaveta.abrir({ titulo: item.titulo, selo: icone(item.simbolo), corpo, voltar });
+    gaveta.abrir({ titulo: item.titulo, selo: item.simbolo, corpo, voltar });
   }
 
   // A matrícula pedida sai da sugestão já durante a emissão, não só depois da entrega.
@@ -264,7 +264,7 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
     if (item.base) {
       card.classList.add("proximoCredito");
       card.querySelector(".iconeProximo").innerHTML = basesCreditoEstudio.logo(item.base);
-    } else card.querySelector(".iconeProximo").append(icone(item.simbolo));
+    } else card.querySelector(".iconeProximo").innerHTML = categoriasEstudio.icone(item.simbolo);
     card.querySelector(".rotuloProximo").prepend(icone("back"));
     const botao = card.querySelector("button");
     botao.textContent = previa.acao;
@@ -364,6 +364,18 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
     if (!item || consultadas(ficha).has(item.familia)) return;
     const previa = await preparar(item, ficha);
     return previa && cartao(item, previa, null, () => {});
+  };
+  sugerir.credito = async function (ficha, reunido, motivo) {
+    const items = regras.credito.propor({ credito_reunido: reunido }).filter(item => item.base !== "protestos");
+    if (reunido.bases.some(b => b.chave === "boavista" && !b.consultada)) {
+      items.push({ familia: "credito", base: "boavista",
+        fonte: identidadeEstudio.tipo(ficha.p.tipo_pessoa, ficha.p.documento) === "PJ" ? "credito_score_pj" : "credito_score_pf",
+        titulo: "Consultar a Boa Vista", motivo: "Pode ter dívida que falta aqui." });
+    }
+    for (const item of items) {
+      const previa = await preparar(item, ficha, motivo);
+      if (previa) return cartao(item, previa, null, () => {});
+    }
   };
   return sugerir;
 };

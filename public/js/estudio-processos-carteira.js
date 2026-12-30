@@ -301,7 +301,7 @@ function sourceRow(s, k, amount) {
     return `<tr>
         <th scope="row"><div class="sourceIdentity">
             ${avatar(s.type, bar ? "" : name) || ico(originIcon(s.type))}
-            <div><b>${esc(name)}</b><small>${esc(detail)}</small></div>
+            <div>${s.ended ? `<b>${esc(name)}</b>` : `<button type="button" onclick="abrirFonte(${k})"><b>${esc(name)}</b></button>`}<small>${esc(detail)}</small></div>
         </div></th>
         <td><span class="chip ${status.tone}" style="background-color: ${status.background}">${i(status.icon)}${status.label}</span></td>
         <td><span class="sourceCoverage">${i(bar ? "pin" : "processo")}<span>${esc(coverage)}</span></span></td>
@@ -343,7 +343,7 @@ function sourcesView(espera) {
     const actionStyle = indices.length ? "secondary" : "primary";
     const manage = bars
         ? btn("Cadastrar OAB", "sourceEditor()", actionStyle, "plus")
-        : `<a class="odBotao${indices.length ? "" : " principal"}" href="/app/vigilancia">${indices.length ? i("users") + "Gerenciar partes" : i("plus") + "Adicionar parte"}</a>`;
+        : btn("Adicionar Parte", "adicionarParte()", actionStyle, "plus");
     return `<div class="sourcePage">
         <h1 class="barTitle">${bars ? oabMark() : ico("users")}Acompanhamentos</h1>
         <div class="sourceActions">
@@ -356,7 +356,6 @@ function sourcesView(espera) {
         </div>
         ${indices.length ? `<div class="sourceTools">
             <span role="status">${summary}</span>
-            ${bars ? `<a href="/app/oab">Gerenciar OABs${i("outward")}</a>` : ""}
         </div>` : ""}
         <div class="surface" id="sourceList">${espera
             ? esProcessos.repetir(sectionData.sources?.length || 10, () => esProcessos.linha(

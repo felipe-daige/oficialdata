@@ -147,7 +147,7 @@
             <time class="date">${barra(83)}</time><a class="down">${caixa(20)}<span class="pc">${barra(46)}</span></a></div>`);
         return {
             actions: acao("upload", "Enviar", "arquivos"),
-            intro: resumo(`<div class="line"><span>Armazenamento</span><a>Gerenciar</a></div>
+            intro: resumo(`<div class="line"><span>Armazenamento</span></div>
                 <div><b>${barra(73)}</b> usados de ${barra(56)}</div><div class="track"></div>`),
             conteudo: `<form class="flex" id="bar"><div class="search">${icone("busca")}<input type="search" id="q" placeholder="Buscar documentos">
                 <button class="odBotao">Buscar</button></div>
@@ -161,7 +161,7 @@
         const botao = '<a class="odBotao principal principalEmbaixo">' + icone("plus") + 'Acompanhar Pessoa ou Empresa</a>';
         const indicadores = ["Acompanhando", "Por Mês", "Limite do Mês"].map((texto, i) => {
             const tag = i === 2 ? "button" : "div";
-            return `<${tag}><span class="ico" data-icon="${["users", "wallet", "calendar"][i]}"></span>
+            return `<${tag}><span class="ico" data-relevo="${["users", "wallet", "calendar"][i]}"></span>
                 <span>${texto}</span><strong>${barra(89, 16)}</strong><span>${barra(96)}</span></${tag}>`;
         }).join("");
         const avisos = n("alertas");
@@ -185,7 +185,7 @@
                 <div class="search">${icone("busca")}<input type="search" placeholder="Nome, CPF ou CNPJ"></div></div>
                 <div class="line results">${barra(140)}</div>
                 <div id="list" class="panel mon"><div class="columns">${colunas.map(c => `<span>${c}</span>`).join("")}</div>
-                ${itens}</div><div class="bottom"><a>${icone("users")}Gerenciar Grupos e Limites</a></div>`,
+                ${itens}</div>`,
         };
     }
     function tarefas(n) {

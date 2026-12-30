@@ -256,7 +256,7 @@ window.estudioConsultas = function ({
       const [simbolo, titulo] = typeof k === "object" ? [k.simbolo, k.titulo] : other[k === 4 ? 0 : k];
       const pendente = k !== 3 && sessionStorage.getItem(pending);
       const espera = jaEspera ? origem : gaveta.esperar({ nome: titulo, etapa: 0,
-        ...(pendente ? {} : { titulo, selo: k.selo || icone(simbolo) }) });
+        ...(pendente ? {} : { titulo, selo: k.selo || simbolo }) });
       try {
         direct = await carregarAtalhos();
       } catch {

@@ -488,12 +488,12 @@ async function abrirCalculo(valor, ci = null) {
     if (!await sairDeCalculos()) return;
     const vez = ++aguardandoGaveta;
     const abrir = async () => {
-        const espera = gavetaCalculo.esperar({ nome: "Cálculo", origem });
+        const espera = gavetaCalculo.esperar({ nome: "Cálculo", selo: "calculo", origem });
         try {
             const dados = await send(caminhoCalculos({ id, fluxo, processo: ci }), null, "GET");
             if (!gavetaCalculo.vigente(espera) || vez !== aguardandoGaveta) return;
             const host = document.createElement("div"), pe = document.createElement("div");
-            gavetaCalculo.abrir({ titulo: textoCalculo(dados.salvo?.titulo || nomesCalculo[dados.fluxo]), corpo: host, pe, origem });
+            gavetaCalculo.abrir({ titulo: textoCalculo(dados.salvo?.titulo || nomesCalculo[dados.fluxo]), selo: "calculo", corpo: host, pe, origem });
             montarEditorCalculo(host, dados, { ci, origem, pe });
         } catch (erro) {
             gavetaCalculo.falhar(espera, errorText(erro), abrir);

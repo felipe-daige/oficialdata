@@ -254,7 +254,7 @@ window.fichasEstudio = function ({
     gaveta.abrir({
       titulo: tituloEstudio(fragmento(title).textContent),
       apoio: fragmento(hint).textContent,
-      selo: fragmento(symbol),
+      selo: symbol.startsWith("<") ? fragmento(symbol) : symbol,
       corpo: fragmento(back + body + '<div id="announce" class="sr" aria-live="polite"></div>'),
       pe: typeof foot === "string" ? (foot ? fragmento(foot) : null) : foot,
       voltar: trail.length ? goBack : null,
@@ -299,7 +299,7 @@ window.fichasEstudio = function ({
         btn("batch", I("clip") + "Colar Lista") +
         '</div><div id="matches"></div>',
       btn("apply", "Usar Seleção", "odBotao principal full", 'id="apply"'),
-      { hint: "Escolher Fichas", symbol: sign("users"), key: "pick" },
+      { hint: "Escolher Fichas", symbol: "users", key: "pick" },
     );
     $("look").value = $("q").value;
     searchPeople($("look"));
@@ -344,7 +344,7 @@ window.fichasEstudio = function ({
         '</textarea><div id="error" class="err" role="alert"></div>' +
         notice("info", "Documentos repetidos entram uma vez. Até " + limite + " documentos por pedido."),
       btn("parse", "Conferir lista " + I("next"), "odBotao principal full"),
-      { symbol: sign("clip"), hint: "Pessoas e Empresas", back: fromPick ? btn("back", I("back") + "Voltar às Fichas", "backBtn") : "" },
+      { symbol: "clip", hint: "Pessoas e Empresas", back: fromPick ? btn("back", I("back") + "Voltar às Fichas", "backBtn") : "" },
     );
   }
   function resolver(docs) {

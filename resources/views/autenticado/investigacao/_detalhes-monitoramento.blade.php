@@ -2,7 +2,6 @@
     use App\Services\Monitoramento\MudancasEstudio;
     $linhas = $a['renovacoes'] ?? [$a];
     $grupoDeCertidoes = count($linhas) > 1;
-    $ancora = $a['renovacao'] ? 'painel-monitorados' : 'freq-rotulo-'.$a['id'];
 @endphp
 <template data-monitoramento id="mon-{{ $a['id'] }}" data-selo="{{ $a['tipo'] }}"
     data-titulo="{{ $a['alvo_nome'] }}" data-apoio="{{ $a['documento'] }}">
@@ -26,7 +25,7 @@
         <h3>O Que Verificamos</h3>
         @forelse($a['itens'] as $item)
             <div class="monFonte">
-                <span class="ico" data-icon="{{ $item['icone'] }}"></span>
+                <span class="ico" data-relevo="{{ $item['icone'] }}"></span>
                 <div class="monLeitura">
                     <b data-titulo-estudio title="{{ $item['nome'] }}">{{ $item['nome'] }}</b>
                     <x-estudio.selo :estado="$item['cor']" :texto="$item['selo']" />
@@ -98,7 +97,7 @@
         @endif
     </section>
     @if($grupoDeCertidoes)
-        <label>Certidão para Pausar ou Retomar
+        <label>Certidão para Pausar, Retomar ou Parar
             <select data-renovacao>
                 @foreach($linhas as $r)
                     <option value="{{ $r['id'] }}">{{ $r['renovacao']['fonte'] }}</option>
@@ -106,6 +105,16 @@
             </select>
         </label>
     @endif
+    @foreach($linhas as $r)
+        <form class="monParar" data-encerrar="{{ $r['id'] }}" @unless($loop->first) hidden @endunless method="post"
+            action="{{ route($r['renovacao'] ? 'app.consulta.renovacao.desligar' : 'app.monitoramento.assinatura.cancelar', $r['id']) }}"
+            data-pergunta="{{ $r['renovacao'] ? 'Parar de renovar '.$r['renovacao']['fonte'].'? As certidões já emitidas continuam na ficha.'
+                : 'Parar de acompanhar '.$a['alvo_nome'].'? O histórico continua salvo e nada mais é cobrado.' }}">
+            @csrf
+            @method('DELETE')
+            <button type="submit" class="odBotao apagar">{{ $r['renovacao'] ? 'Parar de Renovar' : 'Parar de Acompanhar' }}</button>
+        </form>
+    @endforeach
     <div class="monPe">
         <p role="alert"></p>
         <div>
@@ -122,9 +131,6 @@
             @if(!$a['renovacao'] && in_array($a['tipo'], ['pessoa', 'empresa']))
                 <button type="button" class="grande bp" data-mudar-acompanhamento="{{ $a['documento'] }}"
                     aria-haspopup="dialog">Mudar o Que Acompanhar</button>
-            @else
-                <a class="grande bp" href="{{ route('app.monitoramento.painel') }}#{{ $ancora }}"
-                    title="{{ $a['renovacao'] ? 'Gerenciar Renovações na Carteira' : 'Ajustar Frequência na Carteira' }}">Mudar o Que Acompanhar</a>
             @endif
         </div>
     </div>

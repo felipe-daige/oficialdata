@@ -86,7 +86,7 @@
             ${acesso(papel, padroes[papel])}<p role="alert"></p></form>`);
         const ler = ligarAcesso(form);
         const pe = no('<div class="odPeAcoes"><button type="button" class="odBotao" data-cancelar>Cancelar</button><button type="submit" form="equipeForm" class="odBotao principal">Enviar Convite</button></div>');
-        gaveta().abrir({ titulo: "Convidar Pessoa", apoio: "Equipe", selo: no(icone("convite")), corpo: form, pe, tamanho: "menor", origem });
+        gaveta().abrir({ titulo: "Convidar Pessoa", apoio: "Equipe", selo: "convite", corpo: form, pe, tamanho: "menor", origem });
         pe.querySelector("[data-cancelar]").onclick = () => gaveta().fechar();
         form.onsubmit = e => {
             e.preventDefault();
@@ -110,7 +110,7 @@
                 : "<p>Nada nos últimos 30 dias.</p>"}</div>
             ${p.atividade.paginas > 1 ? '<button type="button" class="odBotao" data-mais>Ver Mais</button>' : ""}<p role="alert"></p></form>`);
         const pe = p.pode_gerir ? no('<div class="odPeAcoes"><button type="button" class="odBotao apagar" data-remover>Remover da Equipe</button><button type="submit" form="equipeForm" class="odBotao principal">Salvar</button></div>') : null;
-        gaveta().abrir({ titulo: p.nome, apoio: PAPEIS[p.papel]?.[0], selo: no(icone("identidade")), corpo: form, pe, tamanho: "menor", origem });
+        gaveta().abrir({ titulo: p.nome, apoio: PAPEIS[p.papel]?.[0], selo: "identidade", corpo: form, pe, tamanho: "menor", origem });
         let pagina = 1;
         const mais = form.querySelector("[data-mais]");
         if (mais) mais.onclick = async () => {
@@ -146,7 +146,7 @@
         };
     }
     async function abrir(id, origem) {
-        const espera = gaveta().esperar({ nome: "Pessoa", selo: no(icone("identidade")), tamanho: "menor", origem });
+        const espera = gaveta().esperar({ nome: "Pessoa", selo: "identidade", tamanho: "menor", origem });
         try {
             const p = await pedir(`/app/perfil/equipe/membro/${id}?estudio=1`);
             if (gaveta().vigente(espera)) pessoa(p, origem);
