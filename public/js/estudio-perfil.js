@@ -394,17 +394,21 @@ export function createProfile({
         }
         function pistaContato(k, outros) {
             if (!outros.length) return "";
-            const [outro] = outros;
-            // O elo com o contato não informa parentesco. Só vale a filiação
-            // que parte da ficha atual e aponta para a mesma pessoa do grafo.
-            const familiar = groups.family.find(({ n, e }) =>
-                n.id === outro.id && e.de === rede.raiz && !e.hipotese && parentRoles[e.vinculo]);
-            const papel = familiar && parentRoles[familiar.e.vinculo];
-            const de = papel === "Mãe" ? "da Mãe, " : papel === "Pai" ? "do Pai, " : "de ";
             const dado = { telefone: "Número", home: "Endereço", email: "E-mail" }[k];
-            const mais = outros.length > 1 ? " e mais " + (outros.length - 1) : "";
-            const pista = hint("Mesmo " + dado + " " + de + nomeEstudio(outro.rotulo, outro.documento || outro.tipo_pessoa || outro.id) + mais);
-            return pessoas[outro.id] ? `<a href="#perfil/${Number(pessoas[outro.id])}">${pista}</a>` : pista;
+            // Uma linha por pessoa: cada pista abre a ficha de quem ela cita.
+            const linhas = outros.map((outro) => {
+                // O elo com o contato não informa parentesco. Só vale a filiação
+                // que parte da ficha atual e aponta para a mesma pessoa do grafo.
+                const familiar = groups.family.find(({ n, e }) =>
+                    n.id === outro.id && e.de === rede.raiz && !e.hipotese && parentRoles[e.vinculo]);
+                const papel = familiar && parentRoles[familiar.e.vinculo];
+                const de = papel === "Mãe" ? "da Mãe, " : papel === "Pai" ? "do Pai, " : "de ";
+                const pista = hint("Mesmo " + dado + " " + de + nomeEstudio(outro.rotulo, outro.documento || outro.tipo_pessoa || outro.id));
+                return pessoas[outro.id] ? `<a href="#perfil/${Number(pessoas[outro.id])}">${pista}</a>` : pista;
+            });
+            const resto = linhas.splice(3);
+            return `<div class="pfPistas">${linhas.join("")}${resto.length
+                ? `<details><summary>Ver Mais ${resto.length}</summary><div class="pfPistas">${resto.join("")}</div></details>` : ""}</div>`;
         }
         let totalContatos = 0;
         const contacts = (k, title) => {

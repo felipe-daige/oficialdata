@@ -681,16 +681,29 @@ body.dark #pfV4 {
     color: var(--icone);
 }
 #pfV4 .pfContact .pfState:empty { display: none; }
-#pfV4 .pfContactData > a {
+#pfV4 .pfPistas {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    min-width: 0;
+}
+#pfV4 .pfPistas a {
     max-width: 100%;
-    text-align: left;
-    align-self: flex-start;
     padding: 0;
     border: 0;
 }
+#pfV4 .pfPistas summary {
+    width: fit-content;
+    padding: 4px 0;
+    color: var(--link, var(--blue));
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+#pfV4 .pfPistas details[open] > summary { display: none; }
 #pfV4 .pfHint {
     display: inline-flex;
-    align-self: flex-start;
     align-items: center;
     gap: 6px;
     min-height: 28px;
@@ -803,6 +816,7 @@ body.dark #pfV4 {
     #pfV4 .vDocument { gap: 4px 8px; }
     #pfV4 .pfRowActions :is(.seloConsumo, .seloPar) { margin-left: 2px; }
     #pfV4 .pfRow .pfMore { min-height: 44px; }
+    #pfV4 .pfPistas summary { padding-block: 12px; }
     #pfV4 .vDocument button,
     #pfV4 .pfContact .pfTools button {
         min-height: 44px;
@@ -1114,7 +1128,6 @@ body.dark #pfV4 {
     #pfV4 .pfContactData > * { grid-column: 1; }
     #pfV4 .pfContactData > .pfFields { grid-row: 1; grid-template-columns: minmax(0, 2.1fr) minmax(0, 1.2fr) minmax(0, 1.4fr) 90px; }
     #pfV4 .pfContactData > .pfCredits { grid-column: 2; grid-row: 1; }
-    #pfV4 .pfHint { justify-self: start; }
 }
 @media (min-width: 761px) and (max-width: 1280px) {
     #pfV4 .vHero h1 { font-size: 22px; }
