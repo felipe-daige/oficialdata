@@ -4,6 +4,12 @@
 @if ($abertura)
     <div class="primeiro-topo">@include('pdf._topo', ['paginaAtual' => 1])</div>
 @endif
+@if (! empty($creditoReunido))
+    @if ($abertura)
+        <div class="credito-pdf-identificacao"><strong>{{ $alvo['nome'] }}</strong> <span class="apoio">{{ $alvo['identificador'] }}</span></div>
+        @include('pdf.ficha._dividas', ['creditoReunido' => $creditoReunido, 'f' => ['dividas' => []]])
+    @endif
+@else
 @if ($abertura)
     @include('pdf.comprovante._abertura')
     @if ($resultado->estado === 'Sem Emissão')
@@ -66,4 +72,5 @@
     @unless ($longo)
         @include('pdf._procedencia', $prova)
     @endunless
+@endif
 @endif

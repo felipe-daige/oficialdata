@@ -1415,3 +1415,37 @@ body.dark .cenaCredito { --ambar: #f5b04e; --ponto-cena: #3d4a63; }
   .creditoReunida > * { animation: none !important; }
 }
 :is(.cenaCredito, .creditoBases) .odLogo { display: grid; grid: minmax(0, 1fr) / minmax(0, 1fr); background: #fff; overflow: hidden; }
+
+.creditoMedia.creditoReunida { min-width: 0; }
+.creditoSinais { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 16px; margin-bottom: 20px; border-radius: 14px; background: var(--icone-fundo); }
+.creditoSinais > div { display: flex; align-items: center; gap: 12px; min-height: 44px; overflow-wrap: anywhere; }
+.creditoSinais i { display: grid; place-items: center; flex: 0 0 40px; height: 40px; border-radius: 12px; color: var(--ink); background: color-mix(in srgb, var(--ambar) 26%, var(--paper)); }
+.creditoSinais svg { width: 20px; height: 20px; }
+.creditoColunas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 40px; }
+:is(#pfV4, .gaveta, .rpPagina) .creditoMedia.creditoReunida .creditoScore .mostrador { width: 76px; }
+.creditoMedia.creditoReunida .creditoProtestos summary { min-height: 44px; }
+.creditoTempo { margin-top: 20px; }
+.creditoTempo > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 28px; margin-top: 12px; }
+.creditoTempo p { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; margin: 8px 0 0; padding-top: 8px; border-top: 1px solid var(--edge); font-size: 14px; }
+.creditoMedia.creditoReunida [data-credito-passo] + .creditoNota { margin-top: 14px; }
+.creditoAcoes { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.creditoAcoes .odBotao { min-height: 44px; }
+.creditoQuadro.creditoPeca { margin: 0; padding: 0; border: 0; background: transparent; }
+.creditoQuadro > b { font-size: 22px; }
+.creditoQuadro > small { white-space: normal; }
+.creditoQuadroRodape { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 4px; flex-wrap: wrap; }
+.creditoQuadro .qPrice { background: transparent; padding: 0; gap: 4px; }
+.creditoQuadro .qPrice svg { width: 14px; height: 14px; }
+.creditoMedia.creditoReunida .creditoScore .creditoNumero { white-space: nowrap; overflow-wrap: normal; }
+.creditoScoreCurto, .creditoBasesCurto { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.creditoScoreCurto .mostrador { width: 40px; height: auto; }
+.creditoScoreCurto small { font-size: 14px; }
+.creditoBasesCurto .odLogo { width: 48px; height: 26px; background: #fff; overflow: hidden; }
+.creditoBasesCurto .odLogo img { display: block; width: 100%; height: 100%; object-fit: contain; }
+@media (max-width: 700px) {
+  .creditoColunas, .creditoTempo > div, .creditoSinais { grid-template-columns: minmax(0, 1fr); }
+  .creditoMedia.creditoReunida .creditoScore { grid-template-columns: 40px minmax(0, 1fr) 52px 48px; }
+  .creditoMedia.creditoReunida .creditoScore > .odLogo { --logo: 40px; min-width: 0; }
+  :is(#pfV4, .gaveta, .rpPagina) .creditoMedia.creditoReunida .creditoScore .mostrador { width: 52px; }
+  .creditoMedia.creditoReunida .creditoNumero b { font-size: 22px; }
+}

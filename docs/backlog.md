@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 30/12/2026 | Crédito Completo, passo 3, integrado na [Ficha, no Quadro e nos PDFs](produtos/investigacao/README.md#ficha-da-pessoa).
 - [x] 29/12/2026 | [Crédito Completo para administradores no Estúdio](produtos/investigacao/README.md#gaveta-de-consultas).
 - [x] 29/12/2026 | [Tarefas, Equipe, Histórico, Perfil e Dados do processo no Estúdio](produtos/investigacao/README.md#log-de-progresso).
 - [x] 29/12/2026 | [Iniciais, datas, avatar e textos de botão iguais em todo o Estúdio](plataforma/design-system/README.md#avisos-listas-vazias-e-valores).
