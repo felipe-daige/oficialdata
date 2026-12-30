@@ -160,7 +160,8 @@ window.estudioConsultas = function ({
     };
   }
   async function show(main) {
-    await window.carregarModuloEstudio(document.getElementById("consultasAssets").dataset.catalogo);
+    const { catalogo, fichas } = document.getElementById("consultasAssets").dataset;
+    await Promise.all([catalogo, fichas].map(window.carregarModuloEstudio));
     if (!main.isConnected) return;
     const shadow = main.attachShadow({ mode: "open" });
     shadow.append(document.querySelector("#catalogTemplate").content.cloneNode(true));
@@ -255,7 +256,7 @@ window.estudioConsultas = function ({
       const [simbolo, titulo] = typeof k === "object" ? [k.simbolo, k.titulo] : other[k === 4 ? 0 : k];
       const pendente = k !== 3 && sessionStorage.getItem(pending);
       const espera = jaEspera ? origem : gaveta.esperar({ nome: titulo, etapa: 0,
-        ...(pendente ? {} : { titulo, selo: k.selo || icone(simbolo) }) });
+        ...(pendente ? {} : { titulo, selo: k.selo || simbolo }) });
       try {
         direct = await carregarAtalhos();
       } catch {

@@ -1144,7 +1144,7 @@ export function createProfile({
             };
             EstudioGaveta.abrir({
                 tamanho: "menor", titulo: "Registrar Tentativa", apoio: alvo,
-                selo: estudioModos.selo("note"), corpo: form, pe: salvar, origem,
+                selo: "papel", corpo: form, pe: salvar, origem,
             });
         }
         const statuses = {
@@ -1349,11 +1349,11 @@ export function createProfile({
             const lista = corpo.querySelector(".pfEvidence");
             lista.className = "modoLista";
             for (const link of lista.querySelectorAll("a")) {
-                if (!link.querySelector(".stamp")) link.prepend(estudioModos.selo("doc"));
+                if (!link.querySelector(".stamp")) link.insertAdjacentHTML("afterbegin", iconeEstudio("doc"));
             }
             lista.onclick = event => abrirResultado(event, consultarPessoa, fontesDoNome);
             EstudioGaveta.abrir({
-                tamanho: "menor", titulo: "Fontes do Nome", selo: estudioModos.selo("identidade"),
+                tamanho: "menor", titulo: "Fontes do Nome", selo: "identidade",
                 corpo, origem: nomeBotao,
             });
         }

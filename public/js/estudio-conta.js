@@ -9,9 +9,9 @@
             headers: {
                 Accept: "application/json", "X-Requested-With": "XMLHttpRequest",
                 "X-CSRF-TOKEN": document.querySelector("meta[name=csrf-token]").content,
-                "Content-Type": "application/json",
+                ...(dados instanceof FormData ? {} : { "Content-Type": "application/json" }),
             },
-            body: JSON.stringify(dados),
+            body: dados instanceof FormData ? dados : JSON.stringify(dados),
         });
         const json = await resposta.json().catch(() => null);
         if (!resposta.ok || !json || json.success === false)
@@ -78,7 +78,8 @@
             ${p.empresa || p.cnpj ? bloco("empresa", "Sua Empresa", '<div class="contaEmpresa">' + linha("empresa", "Empresa da Conta", esc(p.empresa || p.cnpj),
                 p.empresa_ficha ? `<a class="odBotao" href="#perfil/${Number(p.empresa_ficha)}">${icone("list")}<span>Abrir<span class="contaResto"> Ficha</span></span></a>` : "",
                 p.cnpj ? `<span class="contaDoc">CNPJ ${esc(p.cnpj)}</span>` : "") +
-                (pode("gestor") ? linha("chave", "Certificado Digital", "Certificado A1 da Empresa", link("Gerenciar", "/app/minha-empresa")) : "") + "</div>") : ""}
+                (pode("gestor") ? linha("chave", "Certificado Digital", p.certificado?.validade ? "Válido até " + esc(p.certificado.validade) : "Nenhum Certificado",
+                    botao(p.certificado?.validade ? "Ver" : "Enviar", "certificado"), "", p.certificado?.validade ? estadoCertificado(p.certificado.dias) : "") : "") + "</div>") : ""}
             ${bloco("cadeado", "Acesso",
                 linha("email", "E-mail de Acesso", esc(p.email), botao("Trocar", "email"), "", p.verificado ? chip("Verificado") : "") +
                 // "Trocada em" só com data gravada: o cadastro não guarda quando a senha mudou.
@@ -106,16 +107,49 @@
         </div></div>`;
     }
 
+    const estadoCertificado = dias => dias > 30 ? chip("Válido")
+        : `<span class="odChip ${dias < 0 ? "erro" : "atencao"}">${icone("clock")}${dias < 0 ? "Vencido" : dias ? "Vence em " + dias + (dias === 1 ? " Dia" : " Dias") : "Vence Hoje"}</span>`;
+    // O certificado A1 da empresa. A senha só sai daqui para o servidor, que devolve apenas a validade.
+    function certificado(p, esc, recarregar) {
+        const painel = window.EstudioGaveta, c = p.certificado, url = "/app/minha-empresa/certificado";
+        const form = document.createElement("form");
+        form.className = "odForm";
+        form.id = "contaForm";
+        form.innerHTML = (c.validade ? `<div class="odItens"><div class="odItem">${categoriasEstudio.icone("chave")}<div class="odItemTexto"><b>${esc(c.titular || p.empresa)}</b>
+                <small>CNPJ ${esc(c.cnpj)}, válido até ${esc(c.validade)}</small></div>${estadoCertificado(c.dias)}</div></div><h3>Trocar Certificado</h3>` : "") +
+            (c.pode ? `<label>Arquivo do Certificado A1<input class="odCampo" type="file" name="certificado" accept=".pfx,.p12" required></label>
+                <label>Senha do Certificado<input class="odCampo" type="password" name="senha" autocomplete="off" required></label>
+                <p>Aceita .pfx ou .p12 do CNPJ da sua empresa. Certificado em token ou cartão (A3) não pode ser enviado.</p>`
+                : "<p>Cadastre o CNPJ da sua empresa para enviar o certificado.</p>") + '<p role="alert"></p>';
+        const pe = document.createElement("div");
+        pe.className = "odPeAcoes";
+        pe.innerHTML = (c.validade ? '<button type="button" class="odBotao apagar">Remover</button>' : "") +
+            (c.pode ? `<button type="submit" form="contaForm" class="odBotao principal">${c.validade ? "Trocar Certificado" : "Enviar Certificado"}</button>` : "");
+        painel.abrir({ titulo: "Certificado Digital", apoio: "Sua Empresa", selo: "chave", corpo: form, pe, tamanho: "menor" });
+        const erro = form.querySelector("[role=alert]"), botoes = [...pe.children];
+        async function gravar(metodo, dados) {
+            erro.textContent = "";
+            for (const b of botoes) b.disabled = true;
+            try {
+                const { message } = await pedir(url, metodo, dados);
+                if (painel.el.contains(form)) painel.fechar();
+                await recarregar(message);
+            } catch (e) {
+                erro.textContent = e.message;
+                for (const b of botoes) b.disabled = false;
+            }
+        }
+        form.onsubmit = e => { e.preventDefault(); gravar("POST", new FormData(form)); };
+        const remover = pe.querySelector(".apagar");
+        if (remover) remover.onclick = async () => {
+            if (await window.confirmarAcao("Remover o certificado digital? As consultas que dependem dele param até você enviar outro.", "Remover")) gravar("DELETE");
+        };
+    }
     // Termos, novidades por e-mail, cópia e exclusão. Excluir só registra o pedido, depois da confirmação.
     async function seusDados(email, esc) {
         const painel = window.EstudioGaveta;
-        const selo = () => {
-            const m = document.createElement("template");
-            m.innerHTML = categoriasEstudio.icone("dados");
-            return m.content.firstElementChild;
-        };
-        const comum = { titulo: "Seus Dados", apoio: "Perfil", tamanho: "menor" };
-        const espera = painel.esperar({ nome: "Seus Dados", ...comum, selo: selo(), pe: null });
+        const comum = { titulo: "Seus Dados", apoio: "Perfil", selo: "dados", tamanho: "menor" };
+        const espera = painel.esperar({ nome: "Seus Dados", ...comum, pe: null });
         let d;
         try { d = await pedir("/app/perfil/privacidade?estudio=1"); } catch (erro) {
             if (painel.vigente(espera)) painel.falhar(espera, erro.message, () => seusDados(email, esc));
@@ -137,7 +171,7 @@
                     '<button type="button" class="odBotao" data-exclusao="cancelar">Cancelar Pedido</button>')
                     : item("falha", "Excluir Minha Conta", "Pedimos confirmação antes",
                         '<button type="button" class="odBotao apagar" data-exclusao="">Pedir</button>')}</div><p role="alert"></p>`;
-        painel.abrir({ ...comum, selo: selo(), corpo });
+        painel.abrir({ ...comum, corpo });
         const erro = corpo.querySelector("[role=alert]");
         const chave = corpo.querySelector(".odChave"), exclusao = corpo.querySelector("[data-exclusao]");
         chave.onclick = async () => {
@@ -172,6 +206,7 @@
     }
     function editar(acao, p, esc, recarregar) {
         if (acao === "dados") return seusDados(p.email, esc);
+        if (acao === "certificado") return certificado(p, esc, recarregar);
         const senha = ["current_password", "Senha Atual", "password"];
         const opcoes = {
             nome: ["Alterar Nome", "/app/perfil", "PATCH", [["name", "Nome"], ["sobrenome", "Sobrenome"]]],
@@ -182,6 +217,7 @@
             aparelhos: ["Aparelhos Conectados", base + "/aparelhos", "DELETE", [senha]],
         };
         const [titulo, url, metodo, campos] = opcoes[acao];
+        const selo = { celular: "telefone", email: "convite", senha: "chave", aparelhos: "aparelho" }[acao] || "identidade";
         const form = document.createElement("form");
         form.className = "contaForm";
         form.id = "contaForm";
@@ -201,7 +237,7 @@
             enviar.textContent = aparelhos ? "Sair dos Outros" : "Salvar";
         }
         const painel = window.EstudioGaveta;
-        painel.abrir({ titulo, corpo: form, pe: enviar, tamanho: "menor" });
+        painel.abrir({ titulo, selo, corpo: form, pe: enviar, tamanho: "menor" });
         form.onsubmit = async e => {
             e.preventDefault();
             const dados = Object.fromEntries(new FormData(form));

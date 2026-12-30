@@ -71,9 +71,9 @@ const emCurso1284 = comAlvos(semProtestos.emCurso, 1284, tres);
 const detalhes = { 77: dados.lotes.matricula.resultado };
 const miniatura = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="#fff"/></svg>';
 
-// Toda página antiga da gaveta leva antiga=1, menos o download dos comprovantes.
+// Nenhum link da gaveta leva à página antiga do lote. O download dos comprovantes fica.
 const paginasAntigas = g => g.evaluate(d => [...d.querySelectorAll("a[href]")].map(a => new URL(a.href))
-    .filter(u => /^\/app\/consulta\/lote\/\d+/.test(u.pathname) && !u.pathname.endsWith("/baixar") && u.searchParams.get("antiga") !== "1")
+    .filter(u => /^\/app\/consulta\/lote\/\d+/.test(u.pathname) && !u.pathname.endsWith("/baixar"))
     .map(u => u.pathname + u.search));
 
 // Lote acompanhado salvo na sessão, como depois de recarregar a página.

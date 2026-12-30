@@ -27,47 +27,47 @@
 .conArte { display: block; width: 100%; height: auto; aspect-ratio: 220 / 130; overflow: visible; fill: #000; stroke: none; stroke-width: 1; stroke-linecap: butt; stroke-linejoin: miter; }
 .conArte[data-arte="empresa"] { aspect-ratio: 95 / 197; }
 .conArte[data-arte="pessoa"] { aspect-ratio: 112 / 202; }
-.conFiltro { margin: 0 0 20px; }
-.conFiltro .odPilula { min-height: 42px; }
-.conFiltro .odPilula[aria-pressed="true"] { color: #fff; background: var(--acao); border-color: var(--acao); }
-:is(.conOferta, .conBreve, .conRecebe) [hidden], .conBreve[hidden] { display: none; }
-.conCards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; position: relative; }
+/* Os relatórios à esquerda e a lista de fichas à direita. No celular a lista vira o cartão do topo. */
+.wrap:has(> .conPagina) { width: 100%; max-width: var(--studio-width); padding-inline: var(--studio-x); }
+.conPagina { display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, 430px); align-items: start; gap: 20px; }
+.conFichas { position: sticky; top: calc(var(--studio-height) + 16px); height: calc(100dvh - var(--studio-height) - 48px); min-height: 520px; max-height: 800px; }
+.conEspera { display: flex; flex-direction: column; height: 100%; border: 1px solid var(--edge); border-radius: 16px; background: var(--paper); overflow: hidden; }
+.conEsperaAlvo { display: none; padding: 11px; }
+.conEsperaTopo { padding: 20px 20px 16px; }
+.conEsperaTopo h2 { margin: 0 0 17px; font-size: 18px; letter-spacing: -.02em; }
+.conEsperaLinhas { flex: 1; min-height: 0; overflow: hidden; }
+.conEsperaLinhas > * { height: 98px; padding: 0 20px; border-top: 1px solid var(--edge); }
+.conEsperaPe { display: grid; gap: 29px; padding: 18px 20px 20px; border-top: 1px solid var(--edge); }
+.conEsperaPe > :not(:last-child) { justify-content: space-between; }
+.conOferta h2 { margin: 0 0 14px; font-size: 18px; font-weight: 700; letter-spacing: -.02em; }
+.conCards, .conLinhas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.conLinhas { gap: 12px 16px; }
 .conCard, .conLinha, .conProvas article { overflow: hidden; background: var(--paper); border: 1px solid var(--edge); border-radius: 16px; }
-.conCard { display: flex; flex-direction: column; height: 544px; }
-.conCard > .conCena { flex: none; height: 206px; }
-.conCard .conArte[data-arte="empresa"] { width: 95px; }
-.conCard .conArte[data-arte="pessoa"] { width: 112px; }
-.conCard .conArte { max-width: 290px; }
-.conCard > .conTexto { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 18px 20px 12px; }
-.conCard :is(h3, p, ul) { margin: 0; }
-.conCard h3 { font-size: 22px; line-height: 1.2; font-weight: 700; letter-spacing: -.02em; }
-.conCard .conPergunta { margin: 2px 0 12px; font-size: 16px; color: var(--sub); }
-.conCard ul { padding: 0; list-style: none; }
-.conCard li { display: flex; align-items: center; gap: 8px; min-height: 30px; font-size: 16px; line-height: 1.25; }
-.conCard li svg { flex: none; width: 17px; height: 17px; color: var(--icone-bloco); stroke-width: 2.4; }
-.conCard .conPreco { margin-top: auto; }
-:is(.conCard, .conGaveta) .rot { font-size: 14px; line-height: 1.4; color: var(--sub); }
-.conCard .conValor { font-size: 18px; line-height: 1.2; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.conCard .conValor b { font-weight: 700; color: var(--ink); }
-.conCard .conValor s { color: var(--sub); font-size: 14px; font-weight: 400; }
-.conCard .conExtra { min-height: 20px; margin-top: 2px; font-size: 14px; line-height: 20px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.conCard .conPedir { flex: none; min-height: 46px; margin: 0 20px 20px; }
-.conCard > .conSeta { display: none; }
+.conCard, .conLinha { display: grid; align-items: center; color: var(--ink); font-size: 16px; font-weight: 400; text-align: left; text-decoration: none; }
+.conCard { grid-template-columns: 132px minmax(0, 1fr) 26px; gap: 0 16px; height: 184px; padding: 0 16px 0 0; border-width: 2px; }
+.conLinha { grid-template-columns: minmax(0, 1fr) 24px; gap: 0 14px; height: 66px; padding: 0 16px; }
+.conCard[aria-pressed="true"] { border-color: var(--acao); }
+:is(.conCard, .conLinha):is(:hover, :focus-visible):not([aria-pressed="true"]) { border-color: var(--line); background: var(--paper); }
+.conCard[aria-pressed="true"]:hover { background: var(--paper); }
+.conCard > .conCena { align-self: stretch; }
+.conCard .conArte { width: 112px; }
+.conCard .conArte[data-arte="empresa"] { width: 68px; }
+.conCard .conArte[data-arte="pessoa"] { width: 76px; }
+:is(.conCard, .conLinha) .conTexto { display: grid; min-width: 0; line-height: 1.3; }
+:is(.conCard, .conLinha) .conTexto > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:is(.conCard, .conLinha) .conNome { font-size: 18px; font-weight: 700; letter-spacing: -.02em; }
+:is(.conCard, .conLinha) .conPergunta { color: var(--sub); }
+.conCard .conPreco { margin-top: 20px; font-variant-numeric: tabular-nums; }
+.conCard .conPreco b { font-weight: 700; }
+.conCard .conPreco :is(span, s) { font-size: 14px; color: var(--sub); }
+.conCheck { display: grid; place-items: center; width: 26px; height: 26px; border: 2px solid var(--line); border-radius: 8px; color: #fff; }
+.conCheck svg { width: 18px; height: 18px; stroke-width: 2.6; visibility: hidden; }
+[aria-pressed="true"] > .conCheck { border-color: var(--acao); background: var(--acao); }
+[aria-pressed="true"] > .conCheck svg { visibility: visible; }
 .conSeta { flex: none; width: 24px; height: 24px; color: var(--icone-bloco); stroke-width: 2.4; }
 :is(.conSituacoes, .conRecebe, .conBreve) h2 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -.02em; }
-.conSituacoes { margin-top: 24px; }
-.conLinhas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 14px; }
-.conLinhas:not(:has(> :nth-child(4))) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.conLinha { display: grid; grid-template-columns: 88px minmax(0, 1fr) 24px; align-items: center; gap: 0 14px; height: 96px; padding: 0 14px 0 0; text-align: left; }
-.conLinha > .conCena { align-self: stretch; }
-.conLinha .conCena .conArte { width: 82px; }
-.conLinha .conCena .conArte[data-arte="empresa"] { width: 38px; }
-.conLinha:is(:hover, :focus-visible) { border-color: var(--line); background: var(--paper); }
-.conLinha .conTexto { display: grid; min-width: 0; line-height: 1.3; }
-.conLinha .conTexto > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.conLinha .conNome { font-size: 18px; font-weight: 700; letter-spacing: -.02em; }
-.conLinha .conPergunta { font-size: 16px; font-weight: 400; color: var(--sub); }
-.conLinha .conValor { margin-top: 2px; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.conSituacoes { margin-top: 28px; }
+.conSituacoes h2 { margin-bottom: 14px; }
 .conBreve { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; }
 .conBreve h2 { font-size: 14px; font-weight: 600; letter-spacing: 0; color: var(--sub); }
 .conBreve ul { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none; }
@@ -102,42 +102,28 @@
   background: linear-gradient(var(--folha-linha), var(--folha-linha)) 0 0 / 95% 5px no-repeat, linear-gradient(var(--folha-linha), var(--folha-linha)) 0 11px / 80% 5px no-repeat, linear-gradient(var(--folha-linha), var(--folha-linha)) 0 22px / 60% 5px no-repeat;
 }
 @media (max-width: 1260px) {
-  .conCards, .conLinhas, .conLinhas:not(:has(> :nth-child(4))) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .conProvas { grid-template-columns: minmax(0, 1fr); }
+  .conCard { grid-template-columns: 96px minmax(0, 1fr) 26px; height: 128px; }
+  .conCard .conArte { width: 88px; }
+  .conCard .conArte[data-arte="empresa"] { width: 50px; }
+  .conCard .conArte[data-arte="pessoa"] { width: 54px; }
+  .conCard .conPreco { margin-top: 6px; }
+  .conPagina .conCards, .conPagina .conLinhas, .conProvas { grid-template-columns: minmax(0, 1fr); }
 }
-/* No celular os produtos e as situações viram uma lista só, em linhas iguais. */
-@media (max-width: 760px) {
-  .conFiltro { display: grid; grid-template-columns: repeat(4, auto); gap: 8px; margin: 0 0 12px; overflow: visible; }
-  .conFiltro .odPilula { min-height: 44px; padding: 0 6px; }
-  .conOferta { display: flex; flex-direction: column; gap: 12px; }
-  .conCards, .conSituacoes, .conLinhas { display: contents; }
-  .conSituacoes[hidden] .conLinha, .conSituacoes h2 { display: none; }
-  .conCard, .conLinha { flex: none; }
-  .conCard { position: relative; display: grid; grid-template-columns: 88px minmax(0, 1fr) 24px; align-items: center; gap: 0 14px; height: 96px; padding-right: 14px; }
-  .conCard > .conCena { align-self: stretch; height: auto; }
-  .conCard .conArte { width: 82px; }
+@media (max-width: 960px) {
+  .wrap:has(> .conPagina) { padding: 12px 16px calc(100px + env(safe-area-inset-bottom)); }
+  .conPagina { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .conFichas { position: static; order: -1; height: auto; min-height: 76px; max-height: none; }
+  .conEspera { height: 76px; }
+  .conEspera > * { display: none; }
+  .conEsperaAlvo { display: block; }
+  .conCard { grid-template-columns: 88px minmax(0, 1fr) 26px; height: 104px; }
+  .conCard .conArte { width: 78px; }
   .conCard .conArte[data-arte="empresa"] { width: 38px; }
-  .conCard .conArte[data-arte="pessoa"] { width: 40px; }
-  .conCard > .conTexto { display: grid; padding: 0; line-height: 1.3; }
-  .conCard h3 { font-size: 18px; line-height: 1.3; white-space: nowrap; }
-  .conCard .conPergunta { margin: 0; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .conCard ul, .conCard .rot, .conCard s { display: none; }
-  .conCard .conPreco { display: flex; gap: 4px; margin-top: 2px; font-size: 16px; line-height: 1.3; font-weight: 700; }
-  .conCard .conValor { font-size: 16px; line-height: 1.3; color: var(--ink); }
-  .conCard .conExtra { display: none; }
-  .conCard[data-tipo="imovel"] .conExtra { display: block; margin: 0; min-height: 0; line-height: 1.3; color: inherit; }
-  .conCard[data-tipo="bens"] .conValor::before { content: "A partir de "; }
-  .conCard > .conSeta { display: block; }
-  .conCard .conPedir { position: absolute; inset: 0; min-height: 0; margin: 0; border: 0; border-radius: 16px; background: transparent; }
-  .conCard .odBotao.conPedir:is(:hover, :focus-visible, :active) { background: transparent; border-color: transparent; transform: none; }
-  .conCard .conPedir span { opacity: 0; }
-  .conCard .conPedir:focus-visible, .conLinha:focus-visible { outline-offset: -3px; }
-  .conCard[data-tipo="imovel"] { order: 1; }
-  .conLinha { order: 2; }
-  .conCard[data-tipo="bens"] { order: 3; }
-  .conLinha[data-checagem] { order: 4; }
+  .conCard .conArte[data-arte="pessoa"] { width: 42px; }
+  .conCard .conPreco { margin-top: 2px; }
+  .conPagina .conCards, .conPagina .conLinhas { gap: 12px; }
   .conBreve { display: block; margin-top: 24px; }
-  .conBreve h2, .conRecebe h2 { font-size: 18px; color: var(--ink); font-weight: 700; }
+  .conBreve h2 { font-size: 18px; color: var(--ink); font-weight: 700; }
   .conBreve ul { display: block; margin-top: 4px; }
   .conBreve li { height: 44px; padding: 0; background: none; font-weight: 400; font-size: 16px; }
   .conBreve li + li { border-top: 1px solid var(--edge); }
@@ -184,6 +170,17 @@ label:has(:checked) > .conMarca { visibility: visible; }
 .conAchado > b { flex: 1; min-width: 0; font-size: 16px; line-height: 1.3; }
 .conIniciais { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--icone-bloco-fundo); color: var(--icone-bloco); font-size: 16px; font-weight: 700; }
 .conAchado .conEncontrada { display: flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 8px; background: var(--ok-fundo); color: var(--ok); font-size: 14px; font-weight: 600; }
+.gaveta .conEscolhidas { max-height: 326px; padding: 0; border: 1px solid var(--edge); border-radius: 16px; overflow-y: auto; list-style: none; }
+.conEscolhidas li { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 12px; height: 65px; padding: 0 8px 0 14px; }
+.conEscolhidas li + li { border-top: 1px solid var(--edge); }
+.conEscolhidas .conQuem { display: grid; min-width: 0; line-height: 1.2; }
+.conEscolhidas .conQuem > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conEscolhidas .conQuem b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; font-size: 16px; font-weight: 700; }
+.conEscolhidas .conQuem span { font-size: 14px; color: var(--sub); }
+.gaveta .conTirar { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; color: var(--sub); }
+.gaveta .conTirar svg { width: 18px; height: 18px; }
+.conEscolhidas a { padding: 12px 6px; font-size: 16px; font-weight: 600; color: var(--link, var(--blue)); }
+.gaveta .conGaveta .conFora h3 { margin-bottom: 12px; }
 .conQuadro { padding: 18px; border-radius: 16px; background: var(--marinho); color: #fff; }
 .gaveta .conQuadro h3 { font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
 .gaveta .conQuadro p { font-size: 16px; color: var(--claro); }

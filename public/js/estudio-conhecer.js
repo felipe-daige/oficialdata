@@ -13,10 +13,10 @@ const RELACOES = {
   devedor: ["Devedor", "Vale a Pena Cobrar?", ""],
 };
 const PESSOAS = {
-  PJ: { titulo: "Conhecer Empresa", quem: "Quem É Esta Empresa para Você?", tipo: "cnpj", rotulo: "CNPJ", tamanho: 14,
-    exemplo: "00.000.000/0000-00", arte: "empresa-partes", credito: ["Incluir Crédito", "Nota de crédito da empresa."] },
-  PF: { titulo: "Conhecer Pessoa", quem: "Quem É Esta Pessoa para Você?", tipo: "cpf", rotulo: "CPF", tamanho: 11,
-    exemplo: "000.000.000-00", arte: "pessoa-partes", credito: ["Incluir Crédito e Renda", "Nota de crédito e renda estimada."] },
+  PJ: { titulo: "Conhecer Empresa", quem: "Quem É Esta Empresa para Você?", tipo: "cnpj", rotulo: "CNPJ",
+    arte: "empresa-partes", credito: ["Incluir Crédito", "Nota de crédito da empresa."] },
+  PF: { titulo: "Conhecer Pessoa", quem: "Quem É Esta Pessoa para Você?", tipo: "cpf", rotulo: "CPF",
+    arte: "pessoa-partes", credito: ["Incluir Crédito e Renda", "Nota de crédito e renda estimada."] },
 };
 // O exemplo da figura, na ordem das perguntas: o que a linha responde e o tom da parte.
 const EXEMPLOS = {
@@ -32,6 +32,7 @@ const LOGOS = ["mini/receita-federal.webp", "mini/pgfn.webp", "tcu.png", "mini/j
 
 const arte = nome => `<svg class="conArte alvoArte" data-arte="${nome}" aria-hidden="true"><use href="${dados.cenas}#${nome}"/></svg>`;
 const logo = arquivo => `<span class="conLogo"><img src="/images/orgaos/${arquivo}" alt="" width="18" height="18" decoding="async"></span>`;
+const quantos = n => n + (n === 1 ? " Relatório" : " Relatórios");
 const curto = valor => reais(valor).replace(",00", "");
 const minimo = Number(document.querySelector('meta[name="finalidade-min"]')?.content) || 10;
 
@@ -50,10 +51,15 @@ function quadro(relacao) {
     <ul>${RESPOSTAS.map(([nome, fundo, cor, d]) => `<li><span style="background:${fundo};color:${cor}">${icone(d)}</span>${nome}</li>`).join("")}</ul></section>`;
 }
 
-function abrirPedido(origem, pessoa, relacao = "cliente") {
-  const p = PESSOAS[pessoa];
-  const preco = dados.precos[pessoa];
-  const ui = montar({ titulo: p.titulo, apoio: "Etapa 1, Escolher", origem });
+// `fichas`: as escolhidas na lista. Sem nenhuma, a pessoa digita o CPF ou CNPJ. Duas ou mais viram um pedido só,
+// com um relatório para cada, e o servidor cobra a soma de uma vez.
+function abrirPedido(origem, { relacao = "cliente", fichas = [] } = {}) {
+  let pessoa = fichas[0]?.tipo || "PJ";
+  const digitar = !fichas.length;
+  const varias = () => fichas.length > 1;
+  const tiposDe = lista => [...new Set(lista.map(f => f.tipo))];
+  const titulo = () => varias() ? `Conhecer ${fichas.length} Fichas` : digitar && !e.documento ? "Conhecer" : PESSOAS[pessoa].titulo;
+  const ui = montar({ titulo: "Conhecer", apoio: "Etapa 1, Escolher", origem });
   ui.tela.classList.add("conGaveta");
   const etapas = document.createElement("ol");
   etapas.className = "conEtapas";
@@ -63,21 +69,37 @@ function abrirPedido(origem, pessoa, relacao = "cliente") {
 
   // Tudo o que a pessoa escolheu. As etapas são redesenhadas daqui, então voltar não perde nada.
   const e = { relacao, documento: "", valor: "", nome: "", credito: false, exemplo: false,
-    motivo: MOTIVOS[0][0], outro: "", oferta: null };
+    motivo: MOTIVOS[0][0], outro: "", oferta: null, grupo: "", escolha: "" };
   let vez = 0;
+  function umaFicha() {
+    const [ficha] = fichas;
+    if (varias() || !ficha) return;
+    pessoa = ficha.tipo;
+    Object.assign(e, { documento: ficha.documento, valor: ficha.formatado, nome: ficha.nome });
+  }
+  umaFicha();
 
   const corpoPedido = extra => ({ tipo: "conhecer", relacao: e.relacao, documento: e.documento, credito: e.credito, ...extra });
-  const total = () => e.oferta?.preco.total ?? preco.preco + (e.credito ? preco.credito : 0);
+  // As que entram na conta: antes de o servidor responder, todas.
+  const pagas = () => !varias() ? [{ tipo: pessoa }] : e.oferta?.itens.filter(i => !i.erro && !i.aberto) || fichas;
+  const adicional = () => pagas().reduce((soma, f) => soma + (dados.precos[f.tipo].credito || 0), 0);
+  const total = () => e.oferta?.preco.total ?? pagas().reduce((soma, f) => soma + dados.precos[f.tipo].preco, 0) + (e.credito ? adicional() : 0);
+  async function cotar() {
+    if (!varias()) return pedir(PEDIDOS + "/orcamento", corpoPedido());
+    const r = await pedir(PEDIDOS + "/varios/orcamento", { relacao: e.relacao, credito: e.credito, documentos: fichas.map(f => f.documento) });
+    return { ...r, preco: { total: r.total } };
+  }
 
   function rodape(acao, seguir, voltar) {
     const botao = Object.assign(document.createElement("button"), { type: "button", textContent: acao });
-    botao.onclick = () => ui.executar(seguir, botao);
+    if (pagas().length) botao.onclick = () => ui.executar(seguir, botao);
+    else botao.disabled = true;
     let secundaria;
     if (voltar) {
       secundaria = Object.assign(document.createElement("button"), { type: "button", textContent: "Voltar", className: "odBotao" });
       secundaria.onclick = () => { if (!ui.tela.inert) voltar(); };
     }
-    const pe = window.rodapePrecoEstudio({ campos: [{ rotulo: "Preço" + (e.credito ? ", com Crédito" : ""), valor: curto(total()) }], principal: botao, secundaria });
+    const pe = window.rodapePrecoEstudio({ campos: [{ rotulo: (varias() ? quantos(pagas().length) : "Preço") + (e.credito ? ", com Crédito" : ""), valor: curto(total()) }], principal: botao, secundaria });
     secundaria?.classList.remove("odLink");
     pe.classList.add("conPe");
     pe.id = "conPe";
@@ -110,40 +132,63 @@ function abrirPedido(origem, pessoa, relacao = "cliente") {
   }
 
   function escolher(focar) {
-    etapa(1, p.titulo, focar);
-    ui.corpo.innerHTML = `<fieldset><legend><h3>${p.quem}</h3></legend><div class="conRelacoes">${Object.entries(RELACOES).map(([chave, [nome, pergunta, sigla]]) =>
+    etapa(1, titulo(), focar);
+    ui.corpo.innerHTML = `${digitar ? "" : `<ul class="conEscolhidas">${fichas.map(f => linhaFicha(f, PESSOAS[f.tipo].titulo,
+      `<button type="button" class="conTirar" data-tirar="${f.documento}" aria-label="Retirar ${esc(f.nome || f.formatado)}">${icone("fechar")}</button>`)).join("")}</ul>`}
+      <fieldset><legend><h3>${varias() ? "Quem São para Você?" : digitar && !e.documento ? "Quem É para Você?" : PESSOAS[pessoa].quem}</h3></legend><div class="conRelacoes">${Object.entries(RELACOES).map(([chave, [nome, pergunta, sigla]]) =>
       `<label><input type="radio" name="conRelacao" value="${chave}" ${chave === e.relacao ? "checked" : ""}>
         <span class="conCena">${arte(chave)}</span>${sigla ? `<span class="conSigla">${sigla}</span>` : ""}<span class="conMarca">${icone("check")}</span>
         <span class="conNome"><b>${nome}</b><span>${pergunta}</span></span></label>`).join("")}</div></fieldset>
-      <div class="conCampos">
-        <div class="conCampo"><label for="conDocumento">${p.rotulo}</label><input id="conDocumento" type="text" autocomplete="off" spellcheck="false"
-          ${pessoa === "PF" ? 'inputmode="numeric"' : ""} placeholder="${p.exemplo}" value="${esc(e.valor)}" aria-describedby="conDocumentoErro">
+      ${digitar ? `<div class="conCampos">
+        <div class="conCampo"><label for="conDocumento">CPF ou CNPJ</label><input id="conDocumento" type="text" autocomplete="off" spellcheck="false"
+          placeholder="000.000.000-00" value="${esc(e.valor)}" aria-describedby="conDocumentoErro">
           <p class="conErro" id="conDocumentoErro" role="alert"></p></div>
       </div>
-      <div class="conAchado" role="status" hidden></div>`;
-    const campo = ui.$("#conDocumento");
+      <div class="conAchado" role="status" hidden></div>` : ""}`;
     ui.corpo.querySelectorAll('[name="conRelacao"]').forEach(radio => { radio.onchange = () => { e.relacao = radio.value; }; });
-    campo.oninput = () => ler(campo);
-    campo.onkeydown = evento => {
-      if (evento.key !== "Enter") return;
-      evento.preventDefault();
-      ui.g.el.querySelector(".conPe .precoPrincipal").click();
-    };
-    achado();
+    ui.corpo.querySelectorAll("[data-tirar]").forEach(botao => { botao.onclick = () => tirar(botao.dataset.tirar); });
+    const campo = ui.$("#conDocumento");
+    if (campo) {
+      campo.oninput = () => ler(campo);
+      campo.onkeydown = evento => {
+        if (evento.key !== "Enter") return;
+        evento.preventDefault();
+        ui.g.el.querySelector(".conPe .precoPrincipal").click();
+      };
+      achado();
+    }
     rodape("Continuar", seguir);
+  }
+
+  function linhaFicha(f, apoio, fim) {
+    return `<li>${identidadeEstudio.letras(f.nome, f.tipo)}<span class="conQuem"><b>${esc(f.nome || f.formatado)}</b><span>${esc(apoio)}</span></span>${fim}</li>`;
+  }
+
+  function tirar(documento) {
+    const lugar = fichas.findIndex(f => f.documento === documento);
+    fichas = fichas.filter(f => f.documento !== documento);
+    lista.retirar(documento);
+    if (!fichas.length) return ui.g.fechar();
+    e.oferta = null;
+    umaFicha();
+    escolher(false);
+    [...ui.corpo.querySelectorAll("[data-tirar]")][Math.min(lugar, fichas.length - 1)].focus();
   }
 
   function achado(buscando = false) {
     const caixa = ui.$(".conAchado");
     if (!caixa) return;
     caixa.hidden = !e.nome && !buscando;
-    caixa.innerHTML = buscando ? `<span class="es-leitor">Procurando a empresa</span>${esqueletoEstudio.caixa(44, 44, "50%")}<b>${esqueletoEstudio.barra("70%", 16)}</b>` : e.nome ? `<span class="conIniciais" aria-hidden="true">${esc(identidadeEstudio.iniciais(e.nome, p.tipo))}</span><b>${esc(e.nome)}</b>
+    caixa.innerHTML = buscando ? `<span class="es-leitor">Procurando a empresa</span>${esqueletoEstudio.caixa(44, 44, "50%")}<b>${esqueletoEstudio.barra("70%", 16)}</b>` : e.nome ? `<span class="conIniciais" aria-hidden="true">${esc(identidadeEstudio.iniciais(e.nome, PESSOAS[pessoa].tipo))}</span><b>${esc(e.nome)}</b>
       <span class="conEncontrada">${icone("check")}Encontrada</span>` : "";
   }
 
+  const tamanhos = { 11: "PF", 14: "PJ" };
   function ler(campo) {
     const limpo = campo.value.replace(/[^\da-z]/gi, "").toUpperCase();
-    if (limpo.length === p.tamanho && documentoValido(limpo)) campo.value = formatar({ tipo: p.tipo, valor: limpo });
+    const completo = !!tamanhos[limpo.length] && documentoValido(limpo);
+    if (completo) pessoa = tamanhos[limpo.length];
+    if (completo) campo.value = formatar({ tipo: PESSOAS[pessoa].tipo, valor: limpo });
     e.valor = campo.value;
     errar("conDocumento");
     if (limpo === e.documento) return;
@@ -151,7 +196,7 @@ function abrirPedido(origem, pessoa, relacao = "cliente") {
     e.nome = "";
     e.oferta = null;
     achado();
-    if (limpo.length === p.tamanho && documentoValido(limpo)) identificar();
+    if (completo) identificar();
   }
 
   // O nome aparece sem custo: a empresa vem do orçamento; a pessoa, da própria carteira.
@@ -184,14 +229,13 @@ function abrirPedido(origem, pessoa, relacao = "cliente") {
   async function seguir() {
     // O campo volta a aceitar foco antes de mostrar o erro nele.
     const recusar = (campo, mensagem) => { ui.tela.inert = false; errar(campo, mensagem); };
-    if (e.documento.length !== p.tamanho || !documentoValido(e.documento)) {
-      return recusar("conDocumento", e.documento.length === p.tamanho || !e.documento
-        ? (e.documento ? `${p.rotulo} inválido. Confira os dígitos.` : `Digite o ${p.rotulo}.`)
-        : `O ${p.rotulo} tem ${p.tamanho} dígitos. Confira o número.`);
+    if (digitar && (!tamanhos[e.documento.length] || !documentoValido(e.documento))) {
+      return recusar("conDocumento", !e.documento ? "Digite o CPF ou CNPJ."
+        : tamanhos[e.documento.length] ? `${PESSOAS[tamanhos[e.documento.length]].rotulo} inválido. Confira os dígitos.` : "O CPF tem 11 dígitos e o CNPJ tem 14. Confira o número.");
     }
     vez++;
     try {
-      e.oferta = await pedir(PEDIDOS + "/orcamento", corpoPedido());
+      e.oferta = await cotar();
     } catch (erro) {
       if (!ui.vigente()) return;
       if (e.credito && /[Cc]rédito|depósito/.test(erro.message)) {
@@ -199,63 +243,83 @@ function abrirPedido(origem, pessoa, relacao = "cliente") {
         e.credito = false;
         return seguir();
       }
-      if (erro.status === 422) return recusar("conDocumento", erro.message);
+      if (digitar && erro.status === 422) return recusar("conDocumento", erro.message);
       throw erro;
     }
     if (!ui.vigente()) return;
-    identificada(e.oferta);
+    if (!varias()) identificada(e.oferta);
     conferir();
   }
 
   function conferir() {
-    const { credito, fontes } = e.oferta;
-    const [incluir, oque] = p.credito;
+    const { credito } = e.oferta;
+    const tipos = tiposDe(pagas());
+    // Empresas e pessoas juntas: as pílulas trocam a figura e as fontes.
+    let vendo = tipos.includes(e.vendo) ? e.vendo : tipos[0] || pessoa;
+    const [incluir, oque] = tipos.length > 1 ? ["Incluir Crédito", "Nota de crédito de todos e renda das pessoas."] : PESSOAS[vendo].credito;
+    const fora = !varias() ? [] : e.oferta.itens.filter(i => i.erro || i.aberto);
+    const fontesDe = () => (varias() ? e.oferta.fontes[vendo] : e.oferta.fontes) || 0;
     etapa(2, "O Que Você Vai Receber");
-    ui.corpo.innerHTML = `${quadro(e.relacao)}
-      <section><div class="conTopo"><h3>6 Perguntas Respondidas</h3>
-        <button type="button" class="odBotao" data-ver>${icone("olho")}<span></span></button></div><div data-figura>${figura(pessoa, e.exemplo)}</div></section>
+    ui.corpo.innerHTML = `${fora.length ? `<section class="conFora"><h3>Fora Deste Pedido</h3><ul class="conEscolhidas">${fora.map(i => {
+      const ficha = fichas.find(f => f.documento === i.documento);
+      return linhaFicha(ficha, i.aberto ? "Já Tem Pedido Aberto" : i.erro, i.aberto ? `<a href="${esc(i.aberto.resultado_url)}">Abrir</a>` : "");
+    }).join("")}</ul></section>` : ""}${tipos.length ? quadro(e.relacao) : ""}
+      ${tipos.length > 1 ? `<div class="odPilulas" role="group" aria-label="Ver o Relatório de">${[["PJ", "Empresas"], ["PF", "Pessoas"]].map(([tipo, nome]) =>
+        `<button type="button" class="odPilula" data-vendo="${tipo}" aria-pressed="${tipo === vendo}">${nome}</button>`).join("")}</div>` : ""}
+      ${tipos.length ? `<section><div class="conTopo"><h3>6 Perguntas Respondidas</h3>
+        <button type="button" class="odBotao" data-ver>${icone("olho")}<span></span></button></div><div data-figura>${figura(vendo, e.exemplo)}</div></section>
       <section class="conPdf"><div class="conFolhas" aria-hidden="true"><i>${logo(LOGOS[3])}</i><i>${logo(LOGOS[0])}</i></div>
         <div><h3>PDF com Comprovantes</h3><p>Com os comprovantes que os órgãos emitem.</p>
-        <div class="conLogos">${LOGOS.map(logo).join("")}<b data-fontes>${Number(fontes)} Fontes</b></div></div></section>
-      <p class="rot">Procuramos processos no Brasil todo. Costuma levar até uma hora, e avisamos por e-mail quando ficar pronto.</p>
-      <button type="button" class="conCredito" role="switch"><span><b>${incluir}${preco.credito ? ", + " + curto(preco.credito) : ""}</b>
-        <span data-credito></span></span><span class="conChave"></span></button>`;
+        <div class="conLogos">${LOGOS.map(logo).join("")}<b data-fontes></b></div></div></section>
+      <p class="rot">${varias() ? "Procuramos processos no Brasil todo. Os relatórios saem aos poucos, e avisamos por e-mail quando todos terminarem."
+        : "Procuramos processos no Brasil todo. Costuma levar até uma hora, e avisamos por e-mail quando ficar pronto."}</p>
+      <button type="button" class="conCredito" role="switch"><span><b>${incluir}${dados.precos[vendo].credito ? ", + " + curto(dados.precos[vendo].credito) + (varias() ? " em Cada" : "") : ""}</b>
+        <span data-credito></span></span><span class="conChave"></span></button>` : ""}`;
+    if (!tipos.length) return rodape("Continuar", null, () => escolher());
     const chave = ui.$(".conCredito"), ver = ui.$("[data-ver]");
     const desenhar = () => {
       ver.lastElementChild.textContent = e.exemplo ? "Esconder Exemplo" : "Ver Exemplo";
       // O desenho fica no lugar: só as cores e as respostas mudam, sem piscar.
-      ui.$(".conFigura").style.cssText = cores(pessoa, e.exemplo);
-      ui.$(".conFigura ol").innerHTML = linhas(pessoa, e.exemplo);
+      ui.$(".conFigura").style.cssText = cores(vendo, e.exemplo);
+      ui.$(".conFigura ol").innerHTML = linhas(vendo, e.exemplo);
     };
+    ui.corpo.querySelectorAll("[data-vendo]").forEach(pilula => {
+      pilula.onclick = () => {
+        e.vendo = vendo = pilula.dataset.vendo;
+        ui.corpo.querySelectorAll("[data-vendo]").forEach(b => b.setAttribute("aria-pressed", String(b === pilula)));
+        ui.$("[data-figura]").innerHTML = figura(vendo, e.exemplo);
+        ui.$("[data-fontes]").textContent = fontesDe() + " Fontes";
+      };
+    });
     ver.onclick = () => { e.exemplo = !e.exemplo; desenhar(); };
     desenhar();
     let espera = null;
     const mostrar = motivo => {
-      const fora = motivo || (credito.disponivel && preco.credito ? null : credito.motivo || "Crédito indisponível agora.");
+      const impede = motivo || (credito.disponivel && adicional() ? null : credito.motivo || "Crédito indisponível agora.");
       chave.setAttribute("aria-checked", String(e.credito));
-      chave.toggleAttribute("aria-disabled", !!fora);
-      if (fora) chave.setAttribute("aria-disabled", "true");
-      ui.$("[data-credito]").textContent = fora || oque;
-      ui.$("[data-fontes]").textContent = e.oferta.fontes + " Fontes";
+      chave.toggleAttribute("aria-disabled", !!impede);
+      if (impede) chave.setAttribute("aria-disabled", "true");
+      ui.$("[data-credito]").textContent = impede || oque;
+      ui.$("[data-fontes]").textContent = fontesDe() + " Fontes";
       rodape("Continuar", async () => {
         await espera;
         if (ui.vigente()) justificar();
       }, () => escolher());
-      return fora;
+      return impede;
     };
-    let fora = mostrar();
+    let impedido = mostrar();
     const cotacoes = { [e.credito]: e.oferta };
     chave.onclick = () => {
-      if (fora) return;
+      if (impedido) return;
       e.credito = !e.credito;
       const pedida = e.credito;
       // O preço muda na hora; o do servidor confirma em seguida e é o que vale.
-      e.oferta = cotacoes[pedida] || { ...e.oferta, preco: { total: e.oferta.preco.total + (pedida ? preco.credito : -preco.credito) } };
+      e.oferta = cotacoes[pedida] || { ...e.oferta, preco: { total: e.oferta.preco.total + (pedida ? adicional() : -adicional()) } };
       mostrar();
       espera = null;
       if (cotacoes[pedida]) return;
       const minha = vez;
-      const orcamento = pedir(PEDIDOS + "/orcamento", corpoPedido()).then(r => {
+      const orcamento = cotar().then(r => {
         // A resposta atrasada fica guardada, mas só vale se ainda for a da escolha atual.
         cotacoes[pedida] = r;
         if (minha !== vez || !ui.vigente() || e.credito !== pedida) return;
@@ -266,7 +330,7 @@ function abrirPedido(origem, pessoa, relacao = "cliente") {
         if (minha !== vez || !ui.vigente() || e.credito !== pedida || cotacoes[pedida]) return;
         e.credito = !pedida;
         e.oferta = cotacoes[!pedida];
-        if (erro.status === 422) fora = mostrar(erro.message);
+        if (erro.status === 422) impedido = mostrar(erro.message);
         else {
           mostrar();
           ui.erro(erro.message);
@@ -311,7 +375,7 @@ function abrirPedido(origem, pessoa, relacao = "cliente") {
       voltar.onclick = conferir;
       return ui.g.pe(window.rodapePedidoEstudio({ botao, custo: Math.round(total() * 100), secundaria: voltar }));
     }
-    rodape("Consultar", consultar, conferir);
+    rodape(varias() ? `Pedir ${quantos(pagas().length)}` : "Consultar", consultar, conferir);
   }
 
   async function consultar() {
@@ -322,6 +386,7 @@ function abrirPedido(origem, pessoa, relacao = "cliente") {
     }
     let r;
     try {
+      if (varias()) return await pedirVarias(motivo);
       r = await pedir(PEDIDOS, corpoPedido({ finalidade: motivo, nome: e.nome || undefined, preco_confirmado: total() }));
     } catch (erro) {
       if (ui.vigente() && erro.preco) {
@@ -336,17 +401,30 @@ function abrirPedido(origem, pessoa, relacao = "cliente") {
       }
       throw erro;
     }
-    if (!ui.vigente()) return naLista(r);
+    if (!ui.vigente()) return naLista(r.ja_aberto ? "Este pedido já estava aberto. Nada foi cobrado agora." : "Pedido feito. Ele está em Meus Pedidos.",
+      { rotulo: "Abrir", executar: () => { location.href = r.resultado_url; } });
     if (r.ja_aberto) return aberto(r);
     location.href = r.resultado_url;
     // Pedido feito: a gaveta segue travada até a tela do resultado chegar.
     await new Promise(() => {});
   }
 
-  // Fechou a gaveta durante o envio: ninguém sai da página, e a lista ganha o pedido.
-  async function naLista(r) {
-    window.avisoEstudio(r.ja_aberto ? "Este pedido já estava aberto. Nada foi cobrado agora." : "Pedido feito. Ele está em Meus Pedidos.",
-      { acao: { rotulo: "Abrir", executar: () => { location.href = r.resultado_url; } } });
+  // O mesmo pedido enviado de novo leva o mesmo `grupo`, e o servidor não cobra duas vezes.
+  async function pedirVarias(motivo) {
+    const alvos = pagas().map(i => ({ documento: i.documento, nome: i.nome || fichas.find(f => f.documento === i.documento).nome || undefined }));
+    const escolha = JSON.stringify([alvos.map(a => a.documento), e.relacao, e.credito]);
+    if (escolha !== e.escolha) Object.assign(e, { escolha, grupo: crypto.randomUUID() });
+    const r = await pedir(PEDIDOS + "/varios", { relacao: e.relacao, credito: e.credito, finalidade: motivo, grupo: e.grupo, total_confirmado: total(), alvos });
+    if (ui.vigente()) ui.g.fechar();
+    lista.limpar();
+    lista.carregar();
+    const n = r.pedidos.length;
+    await naLista(n === 1 ? "1 relatório pedido. Avisamos por e-mail quando terminar." : `${n} relatórios pedidos. Avisamos por e-mail quando todos terminarem.`);
+  }
+
+  // Ninguém sai da página, e Meus Pedidos ganha o que foi pedido.
+  async function naLista(mensagem, acao) {
+    window.avisoEstudio(mensagem, { acao });
     const resposta = await fetch(location.href, { cache: "no-store" }).catch(() => null);
     if (!resposta?.ok) return;
     const nova = new DOMParser().parseFromString(await resposta.text(), "text/html");
@@ -363,7 +441,7 @@ function abrirPedido(origem, pessoa, relacao = "cliente") {
     ui.g.el.querySelector("h2").textContent = "Pedido em Andamento";
     ui.g.apoio(e.nome || e.valor);
     ui.corpo.innerHTML = `<section class="conQuadro" role="status"><h3>${esc(r.ja_aberto.pergunta)}</h3>
-      <p>Já existe um pedido aberto deste ${p.rotulo}, com esta pergunta. Nada foi cobrado agora.</p></section>
+      <p>Já existe um pedido aberto deste ${PESSOAS[pessoa].rotulo}, com esta pergunta. Nada foi cobrado agora.</p></section>
       <dl class="conPedido"><div><dt>Crédito</dt><dd>${r.ja_aberto.credito ? "Incluído" : "Não Incluído"}</dd></div></dl>`;
     const link = Object.assign(document.createElement("a"), { href: r.resultado_url, textContent: "Abrir o Pedido" });
     ui.g.pe(window.rodapePrecoEstudio({ principal: link }));
@@ -371,31 +449,79 @@ function abrirPedido(origem, pessoa, relacao = "cliente") {
   }
 
   escolher(false);
-  ui.$("#conDocumento").focus({ preventScroll: true });
+  (ui.$("#conDocumento") || ui.g.el.querySelector("h2")).focus({ preventScroll: true });
 }
 
 function abrirExemplo(origem, pessoa) {
   const ui = montar({ titulo: "Exemplo de Resposta", apoio: "Dados Fictícios", origem });
   ui.tela.classList.add("conGaveta");
   ui.corpo.innerHTML = `${quadro("cliente")}<section><h3>6 Perguntas Respondidas</h3>${figura(pessoa, true)}</section>`;
-  const botao = Object.assign(document.createElement("button"), { type: "button", textContent: PESSOAS[pessoa].titulo });
-  botao.onclick = () => abrirPedido(origem, pessoa);
+  const botao = Object.assign(document.createElement("button"), { type: "button", textContent: "Fechar" });
+  botao.onclick = () => ui.g.fechar();
   ui.g.pe(window.rodapePrecoEstudio({ principal: botao }));
 }
 
-const filtros = [...document.querySelectorAll("[data-filtro]")];
-const filtro = () => filtros.find(b => b.getAttribute("aria-pressed") === "true").dataset.filtro;
+// A lista de fichas é a de Consultas, sobre a mesma marcação e a mesma folha. Aqui ela só soma os relatórios.
+const lugar = document.getElementById("conFichas");
+const shadow = lugar.attachShadow({ mode: "open" });
+shadow.append(document.getElementById("conFichasTemplate").content);
+const noLugar = id => shadow.getElementById(id);
+const tema = () => shadow.querySelector(".surface").classList.toggle("dark", document.body.classList.contains("dark"));
+new MutationObserver(tema).observe(document.body, { attributeFilter: ["class"] });
+tema();
+
+const cartoes = [...document.querySelectorAll("[data-conhecer]")];
+const marcado = tipo => cartoes.some(c => c.dataset.conhecer === tipo && c.getAttribute("aria-pressed") === "true");
+const relatorios = new Map();
+const lista = window.fichasEstudio({
+  shadow,
+  api: caminho => pedir(caminho),
+  resolverPessoas: pessoas => pedir("/consultas/alvos", { previa: true, pessoas: pessoas.map(({ id, documento }) => ({ id: id || undefined, documento })) }),
+  toast: window.avisoEstudio,
+  parametros: { relatorios: 1 },
+  aoIncorporar: p => relatorios.set(p.documento, p.relatorio),
+  apoio(j) {
+    const r = relatorios.get(lista.people[j][3]);
+    return `<span class="peek emptyPeek">${icone("clock")}<span>${!r ? "Sem Relatório Ainda" : r.aberto ? "Relatório em Andamento" : "Relatório de " + dataEstudio.quando(r.quando, true)}</span></span>`;
+  },
+  aoMudar: somar,
+  verFicha: ({ id }) => window.open(`/app/investigacao/estudio#perfil/${Number(id)}`, "_blank", "noopener"),
+});
+const compativeis = () => lista.escolhidas().filter(f => marcado(f.tipo));
+
+function somar() {
+  const { btn } = lista.html;
+  const fichas = compativeis(), faltam = lista.escolhidas().filter(f => !marcado(f.tipo));
+  const quantidade = fichas.length ? quantos(fichas.length) : lista.who.length ? "Nenhum Relatório" : "Nenhuma Ficha";
+  const valor = curto(fichas.reduce((soma, f) => soma + dados.precos[f.tipo].preco, 0));
+  const aviso = faltam.length ? `<div class="faltaRelatorio"><span>${faltam.length} ${faltam.length === 1 ? "Ficha" : "Fichas"} sem ${[...new Set(faltam.map(f => PESSOAS[f.tipo].titulo))].join(" e ")}</span>${btn("incluir", "Incluir")}</div>` : "";
+  const conferir = extra => btn("conferir", "Conferir Pedido" + icone("next"), "odBotao principal " + extra, fichas.length ? 'aria-haspopup="dialog"' : "disabled");
+  noLugar("bottom").innerHTML = `${aviso}<div class="between"><span class="muted">${quantidade}</span><span class="amount">${valor}</span></div>${conferir("full")}`;
+  noLugar("falta").innerHTML = aviso;
+  noLugar("cart").innerHTML = `<span><small>${quantidade}</small><b>${valor}</b></span>` + (lista.who.length ? conferir("") : btn("people", "Escolher Fichas", "odBotao principal", 'aria-haspopup="dialog"'));
+}
+function marcar(cartao, sim) {
+  cartao.setAttribute("aria-pressed", String(sim));
+  somar();
+}
+
+noLugar("whoIcon").innerHTML = icone("lens");
+lista.ligar();
+lista.render();
+lista.carregar();
+shadow.addEventListener("click", evento => {
+  const botao = evento.target.closest("[data-a]");
+  if (!botao || lista.agir(botao.dataset.a, botao)) return botao && /^(p|draft):/.test(botao.dataset.a) && lista.pulse(botao.dataset.a);
+  if (botao.dataset.a === "conferir") abrirPedido(botao, { fichas: compativeis() });
+  if (botao.dataset.a === "incluir") {
+    for (const cartao of cartoes) if (lista.escolhidas().some(f => f.tipo === cartao.dataset.conhecer)) marcar(cartao, true);
+    shadow.querySelector('#bottom [data-a="conferir"]').focus();
+  }
+});
 document.addEventListener("click", evento => {
   const alvo = seletor => evento.target.closest(seletor);
-  const pilula = alvo("[data-filtro]"), pedido = alvo("[data-conhecer]"), exemplo = alvo("[data-exemplo]");
-  if (pilula) {
-    filtros.forEach(b => b.setAttribute("aria-pressed", String(b === pilula)));
-    for (const item of document.querySelectorAll("[data-para]")) {
-      item.hidden = !!pilula.dataset.filtro && !item.dataset.para.split(" ").includes(pilula.dataset.filtro);
-    }
-  } else if (pedido) {
-    // Cobrar Devedor vale para os dois: segue o filtro escolhido.
-    const devedor = pedido.dataset.relacao === "devedor";
-    abrirPedido(pedido, devedor && filtro() === "pessoa" ? "PF" : pedido.dataset.conhecer, pedido.dataset.relacao);
-  } else if (exemplo) abrirExemplo(exemplo, filtro() === "pessoa" ? "PF" : "PJ");
+  const cartao = alvo("[data-conhecer]"), situacao = alvo("[data-relacao]"), exemplo = alvo("[data-exemplo]");
+  if (cartao) marcar(cartao, cartao.getAttribute("aria-pressed") !== "true");
+  else if (situacao) abrirPedido(situacao, { relacao: situacao.dataset.relacao, fichas: compativeis() });
+  else if (exemplo) abrirExemplo(exemplo, marcado("PJ") || !marcado("PF") ? "PJ" : "PF");
 });

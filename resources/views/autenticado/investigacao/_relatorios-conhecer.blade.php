@@ -2,20 +2,19 @@
     // Os textos fixos também estão no esqueleto (estudio-esqueleto-paineis.js). estudio-relatorios.mjs confere que são iguais.
     $curto = fn (float $valor) => str_replace(',00', '', $reais($valor));
     $arte = fn (string $nome) => '<svg class="conArte" width="112" height="202" data-arte="'.$nome.'" aria-hidden="true"><use href="/images/relatorios/cenas.svg?v='.filemtime(public_path('images/relatorios/cenas.svg')).'#'.$nome.'"/></svg>';
-    $certo = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg>';
     $seta = '<svg class="conSeta" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
     $produtos = [
-        'PJ' => ['Conhecer Empresa', 'Ela é confiável?', ['Resposta em uma palavra', 'Processos, dívidas e sócios', 'PDF com comprovantes'], 'empresa', 'empresa'],
-        'PF' => ['Conhecer Pessoa', 'Posso confiar nela?', ['Resposta em uma palavra', 'Processos e dívidas', 'PDF com comprovantes'], 'pessoa', 'pessoa'],
-        'bens' => ['Encontrar Bens', 'O que ela tem para pagar?', ['Imóveis, terras e marcas', 'Empresas em que é sócia', 'PDF com comprovantes'], 'bens', 'empresa pessoa'],
-        'imovel' => ['Conhecer Imóvel', 'Posso comprar?', ['Dono e dívidas na matrícula', 'Situação de quem vende', 'O que fazer antes de assinar'], 'imovel', 'imovel'],
+        'PJ' => ['Conhecer Empresa', 'Ela é confiável?', 'Por empresa', 'empresa'],
+        'PF' => ['Conhecer Pessoa', 'Posso confiar nela?', 'Por pessoa', 'pessoa'],
+        'bens' => ['Encontrar Bens', 'O que tem para pagar?', 'Até '.(int) config('relatorios.bens.empresas_inclusas', 5).' empresas', 'bens'],
+        'imovel' => ['Conhecer Imóvel', 'Posso comprar?', '+ cartório', 'imovel'],
     ];
     $botao = 'button type="button" aria-haspopup="dialog" ';
     $linhas = array_filter([
-        ['Contratar Fornecedor', 'Está tudo em dia?', $curto($conhecer['cartoes']['PJ']['preco']), 'fornecedor', 'empresa', $botao.'data-conhecer="PJ" data-relacao="fornecedor"'],
-        $conhecer['inquilino'] ? ['Aprovar Inquilino', 'Vai pagar o aluguel?', $curto($conhecer['inquilino']['preco']), 'inquilino', 'pessoa', 'a href="'.e($conhecer['inquilino']['href']).'"'] : null,
-        ['Cobrar Devedor', 'Vale a pena cobrar?', $curto($conhecer['cartoes']['PJ']['preco']), 'devedor', 'empresa pessoa', $botao.'data-conhecer="PJ" data-relacao="devedor"'],
-        $conhecer['checagem'] ? ['Checagem de Empresa', 'Tem uma lista de CNPJs?', $curto($conhecer['checagem']['preco']).' por empresa', 'empresa', 'empresa',
+        ['Contratar Fornecedor', 'Está tudo em dia?', $botao.'data-relacao="fornecedor"'],
+        $conhecer['inquilino'] ? ['Aprovar Inquilino', 'Vai pagar o aluguel?', 'a href="'.e($conhecer['inquilino']['href']).'"'] : null,
+        ['Cobrar Devedor', 'Vale a pena cobrar?', $botao.'data-relacao="devedor"'],
+        $conhecer['checagem'] ? ['Checagem de Empresa', 'Tem uma lista de CNPJs?',
             $botao.'data-checagem data-tribunais="'.count(\App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::chaves()).'"'] : null,
     ]);
     $logo = fn (string $arquivo) => '<span class="conLogo"><img src="/images/orgaos/'.$arquivo.'" alt="" width="18" height="18" decoding="async"></span>';
@@ -27,64 +26,53 @@
     ];
 @endphp
 <script type="application/json" id="conhecerDados">@json($dados)</script>
-<div class="odPilulas conFiltro" role="group" aria-label="Quem Você Quer Consultar">
-    @foreach(['' => 'Todos', 'empresa' => 'Empresa', 'pessoa' => 'Pessoa', 'imovel' => 'Imóvel'] as $valor => $rotulo)
-        <button type="button" class="odPilula" data-filtro="{{ $valor }}" aria-pressed="{{ $valor === '' ? 'true' : 'false' }}">{{ $rotulo }}</button>
+<div class="conPagina">
+    <div class="conOferta">
+        <section aria-labelledby="relPedirTitulo">
+            <h2 id="relPedirTitulo">O Que Você Quer Saber?</h2>
+            <div class="conCards">
+                @foreach(array_intersect_key($produtos, $conhecer['cartoes']) as $tipo => [$nome, $pergunta, $extra, $cena])
+                    @php($cartao = $conhecer['cartoes'][$tipo])
+                    <{!! isset($cartao['href']) ? 'a href="'.e($cartao['href']).'"' : 'button type="button" aria-pressed="true" data-conhecer="'.$tipo.'"' !!} class="conCard" data-tipo="{{ $tipo }}">
+                        <span class="conCena">{!! $arte($cena) !!}</span>
+                        <span class="conTexto"><b class="conNome">{{ $nome }}</b><span class="conPergunta">{{ $pergunta }}</span>
+                            <span class="conPreco"><b>{{ $curto($cartao['preco']) }}</b>@if($cartao['original']) <s>{{ $curto($cartao['original']) }}</s>@endif <span>{{ $extra }}</span></span></span>
+                        @if(isset($cartao['href'])){!! $seta !!}@else<span class="conCheck" data-icon="check"></span>@endif
+                    </{{ isset($cartao['href']) ? 'a' : 'button' }}>
+                @endforeach
+            </div>
+        </section>
+        <section class="conSituacoes" aria-labelledby="conSituacoesTitulo">
+            <h2 id="conSituacoesTitulo">Para Cada Situação</h2>
+            <div class="conLinhas">
+                @foreach($linhas as [$nome, $pergunta, $acao])
+                    <{!! $acao !!} class="conLinha">
+                        <span class="conTexto"><b class="conNome">{{ $nome }}</b><span class="conPergunta">{{ $pergunta }}</span></span>
+                        {!! $seta !!}
+                    </{{ str_starts_with($acao, 'a ') ? 'a' : 'button' }}>
+                @endforeach
+            </div>
+        </section>
+    </div>
+    <div id="conFichas" class="conFichas"></div>
+</div>
+<template id="conFichasTemplate">
+    @foreach(['estudio-base', 'estudio-catalogo', 'estudio-identidade', 'estudio-esqueleto', 'estudio-gaveta'] as $css)
+        <link rel="stylesheet" href="/css/{{ $css }}.css?v={{ filemtime(public_path("css/$css.css")) }}">
     @endforeach
-</div>
-<div class="conOferta">
-    <section class="conCards" aria-labelledby="relPedirTitulo">
-        <h2 id="relPedirTitulo" class="es-leitor">Pedir um Relatório</h2>
-        @foreach(array_intersect_key($produtos, $conhecer['cartoes']) as $tipo => [$nome, $pergunta, $itens, $cena, $para])
-            @php
-                $cartao = $conhecer['cartoes'][$tipo];
-                $extra = match ($tipo) {
-                    'PJ' => ($cartao['credito'] ?? null) ? '+ '.$curto($cartao['credito']).' com crédito' : null,
-                    'PF' => ($cartao['credito'] ?? null) ? '+ '.$curto($cartao['credito']).' com crédito e renda' : null,
-                    'imovel' => '+ cartório',
-                    default => 'Até '.(int) config('relatorios.bens.empresas_inclusas', 5).' empresas incluídas',
-                };
-            @endphp
-            <article class="conCard" data-tipo="{{ $tipo }}" data-para="{{ $para }}">
-                <div class="conCena">{!! $arte($cena) !!}</div>
-                <div class="conTexto">
-                    <h3>{{ $nome }}</h3>
-                    <p class="conPergunta">{{ $pergunta }}</p>
-                    <ul>@foreach($itens as $item)<li>{!! $certo !!}{{ $item }}</li>@endforeach</ul>
-                    <div class="conPreco">
-                        <p class="rot">{{ $tipo === 'bens' ? 'A Partir de' : 'Preço' }}</p>
-                        <p class="conValor"><b>{{ $curto($cartao['preco']) }}</b>@if($cartao['original']) <s>{{ $curto($cartao['original']) }}</s>@endif</p>
-                        <p class="conExtra">{{ $extra }}</p>
-                    </div>
-                </div>
-                @if(isset($cartao['href']))
-                    <a class="odBotao principal conPedir" href="{{ $cartao['href'] }}" aria-label="Pedir {{ $nome }}"><span>Pedir</span></a>
-                @else
-                    <button type="button" class="odBotao principal conPedir" data-conhecer="{{ $tipo }}" aria-haspopup="dialog" aria-label="Pedir {{ $nome }}"><span>Pedir</span></button>
-                @endif
-                {!! $seta !!}
-            </article>
-        @endforeach
-    </section>
-    <section class="conSituacoes" aria-labelledby="conSituacoesTitulo" data-para="empresa pessoa">
-        <h2 id="conSituacoesTitulo">Para Cada Situação</h2>
-        <div class="conLinhas">
-            @foreach($linhas as [$nome, $pergunta, $preco, $cena, $para, $acao])
-                <{!! $acao !!} class="conLinha" data-tipo="{{ $cena }}" data-para="{{ $para }}">
-                    <span class="conCena">{!! $arte($cena) !!}</span>
-                    <span class="conTexto"><b class="conNome">{{ $nome }}</b><span class="conPergunta">{{ $pergunta }}</span><b class="conValor">{{ $preco }}</b></span>
-                    {!! $seta !!}
-                </{{ str_starts_with($acao, 'a ') ? 'a' : 'button' }}>
-            @endforeach
-        </div>
-    </section>
-</div>
-<section class="conBreve" aria-labelledby="conBreveTitulo" data-para="empresa pessoa">
+    <div class="surface soFichas">
+        <div id="target"></div><div id="falta" class="mobile"></div>
+        <x-estudio.fichas />
+        <div id="cart" class="mobile cart between"></div>
+        <dialog id="drawer" aria-labelledby="drawerTitle"></dialog>
+    </div>
+</template>
+<section class="conBreve" aria-labelledby="conBreveTitulo">
     <h2 id="conBreveTitulo">Em Breve</h2>
     <ul>
-        <li data-para="empresa pessoa">Acompanhar Carteira</li>
-        <li data-para="empresa">Grupo Econômico</li>
-        <li data-para="empresa">Comprar Empresa</li>
+        <li>Acompanhar Carteira</li>
+        <li>Grupo Econômico</li>
+        <li>Comprar Empresa</li>
     </ul>
 </section>
 <section class="conRecebe" aria-labelledby="conRecebeTitulo">

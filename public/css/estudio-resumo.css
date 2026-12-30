@@ -394,10 +394,7 @@
 .gaveta:has(.rsmGaveta) .gt { padding: 20px 24px; border-bottom: 1px solid var(--r-pauta); }
 .gaveta:has(.rsmGaveta) .titulos { display: flex; flex-direction: column; }
 .gaveta:has(.rsmGaveta) .kick { order: 1; color: var(--r-tf); }
-.gaveta:has(.rsmGaveta) .selo:has(.rsmSeloGaveta) { width: 40px; height: 40px; border-radius: 12px; color: var(--r-azs); background: var(--r-ilf); }
-.gaveta:has(.rsmGaveta) .selo .rsmSeloGaveta { display: grid; place-items: center; }
-.gaveta:has(.rsmGaveta) .selo .rsmSeloGaveta svg { width: 22px; height: 22px; }
-.gaveta .rsmGaveta :is(svg), .gaveta:has(.rsmGaveta) .rsmSeloGaveta svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.gaveta .rsmGaveta svg:where(:not(.odCategoriaTraco)) { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .gaveta .corpo > .rsmGaveta { display: flex; flex-direction: column; gap: 24px; padding: 24px; font-size: 16px; line-height: 1.5; }
 :where(.gaveta .rsmGaveta) :is(p, h3, ol) { margin: 0; padding: 0; }
 .gaveta .rsmGavetaResumo { overflow-wrap: anywhere; display: grid; justify-items: start; gap: 10px; }

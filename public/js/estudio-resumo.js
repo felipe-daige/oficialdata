@@ -54,7 +54,6 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
         t.innerHTML = html.trim();
         return t.content.firstElementChild;
     };
-    const selado = (nome) => no(`<span class="rsmSeloGaveta">${ico(nome)}</span>`);
     const aberta = (node) => node.isConnected && gaveta.el.open && !gaveta.el.classList.contains("sai");
 
     // O mesmo caminho da Ficha: o resultado salvo abre pelo lote, na gaveta.
@@ -92,7 +91,7 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
     function linhaDaGaveta({ classe = "", icone, titulo, detalhe, meta = "", inteiro, acao = "" }) {
         const tag = acao ? "button" : "div";
         return `<${tag} class="rsmBem ${classe}"${acao ? ' type="button" ' + acao : ""} title="${esc(inteiro || junte(titulo, detalhe))}">
-            <span class="rsmIco">${ico(icone)}</span>
+            <span class="rsmIco">${categoriasEstudio.icone(icone)}</span>
             <b class="odReticencias">${esc(previa(titulo, 28) || "Ver Detalhes")}</b>
             <span class="rsmBemOnde"><span class="odReticencias">${esc(detalhe)}</span>${meta}</span>
             ${acao ? ico("seta") : ""}</${tag}>`;
@@ -194,7 +193,7 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
             else if (e.target.closest("a")) gaveta.dispensar();
         };
         gaveta.abrir({
-            titulo: p.pergunta, selo: selado(p.icone), corpo, pe,
+            titulo: p.pergunta, selo: p.icone, corpo, pe,
             apoio: (nomeEstudio(l.raiz.nome, l.raiz.tipo) || l.raiz.documento_formatado) + ", " + l.papel.toLowerCase(),
         });
         // As que faltam dependem do catálogo da conta, que diz o que ela pode consultar para este tipo.
@@ -233,7 +232,7 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
         const cabecalho = {
             titulo: "Linha do Tempo " + donoDaLinha(l), apoio: quantos(l.linha.total, "fato", "fatos") + ", pela data de cada um",
         };
-        const espera = gaveta.esperar({ ...cabecalho, nome: "Fatos", selo: selado("calendario"), pe: null });
+        const espera = gaveta.esperar({ ...cabecalho, nome: "Fatos", selo: "agenda", pe: null });
         try {
             const r = await api("/resumo/" + c.id + "/linha");
             if (!aberta(espera)) return;
@@ -244,7 +243,7 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
                 const alvo = e.target.closest("[data-prova]");
                 if (alvo) verProva(c, alvo.dataset.prova, () => abrirLinhaInteira(c), r.provas);
             };
-            gaveta.abrir({ ...cabecalho, selo: selado("calendario"), corpo });
+            gaveta.abrir({ ...cabecalho, selo: "agenda", corpo });
         } catch (erro) {
             gaveta.falhar(espera, erro.message, () => abrirLinhaInteira(c));
         }
@@ -345,7 +344,7 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
         const corpo = no(`<div class="rsmGaveta"><p class="rsmDetalheInteiro">${esc(detalhe)}</p>
             ${prova ? '<button type="button" class="odBotao">Ver Prova</button>' : ""}</div>`);
         if (prova) corpo.querySelector("button").onclick = () => verProva(c, prova, voltar);
-        gaveta.abrir({ titulo, apoio, selo: selado(icone), corpo, voltar: voltarAnterior });
+        gaveta.abrir({ titulo, apoio, selo: icone, corpo, voltar: voltarAnterior });
     }
 
     function abrirItem(c, indice) {
@@ -590,7 +589,7 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
             consultas.consultarPessoa({ pessoaId, casoId: c.id, fonte, voltar,
                 resultado: "/app/consulta/lote/" + Number(lote) + "?fonte=" + encodeURIComponent(fonte) });
         };
-        gaveta.abrir({ titulo: "Comparar Fontes", apoio: contato?.sub || contato?.rotulo, selo: selado("link"), corpo });
+        gaveta.abrir({ titulo: "Comparar Fontes", apoio: contato?.sub || contato?.rotulo, selo: "vinculos", corpo });
     }
 
     function conteudoPistas(c) {

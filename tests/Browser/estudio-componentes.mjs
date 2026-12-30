@@ -88,6 +88,7 @@ export function componentes(html, consumo) {
     return html.replace("{{ json_encode(\\App\\Support\\Estudio\\FamiliaEstudio::mapa()) }}", atributoFamilias)
         .replace("{{ json_encode(\\App\\Support\\Estudio\\FamiliaEstudio::categorias()) }}", atributoCategorias)
         .replace("<x-estudio.sidebar />", sidebar)
+        .replace("<x-estudio.fichas />", view("fichas"))
         .replace("@include('partials.motivo-atalhos')",
             `<script type="application/json" id="motivo-atalhos-dados">${JSON.stringify(motivos)}</script>`)
         .replace(/data-relogio-cota="{{.*?}}"/, `data-relogio-cota='${JSON.stringify(relogio)}'`)

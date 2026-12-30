@@ -9,6 +9,7 @@ use App\Services\Consultas\Fontes\CadastroFonte;
 use App\Support\AccountContext;
 use App\Support\Dinheiro;
 use App\Support\Documento;
+use App\Support\Estudio\FamiliaEstudio;
 use App\Support\Monitoramento\RenovacaoCertidao;
 use App\Support\NomeFonte;
 use Carbon\CarbonInterface;
@@ -293,14 +294,6 @@ class MonitoramentoEstudio
 
     public function icone(string $chave): string
     {
-        return match ($chave) {
-            'cadastro', 'cadastro_pf', 'cadastro_quod' => 'identidade',
-            'protestos', 'cenprot_sp_protestos', 'protestos_resumo' => 'registro',
-            'cndt', 'ceat_trt' => 'processo',
-            'crf_fgts', 'pgfn_devedores' => 'wallet',
-            'cnd_estadual', 'cnd_municipal' => 'pin',
-            'participacao_societaria' => 'users',
-            default => str_starts_with($chave, 'cnd') || str_starts_with($chave, 'certidao') ? 'certificate' : 'doc',
-        };
+        return FamiliaEstudio::categoria($chave);
     }
 }

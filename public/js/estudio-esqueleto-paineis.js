@@ -2,7 +2,7 @@
 // as grades do próprio destino, isoladas dos estilos da página ainda aberta.
 (() => {
     "use strict";
-    const { barra, caixa, repetir, anunciar } = esqueletoEstudio;
+    const { barra, caixa, linha, repetir, anunciar } = esqueletoEstudio;
     const icone = nome => `<span data-icon="${nome}"></span>`;
     const destinos = {
         "/app/relatorios/historico": relatorios,
@@ -58,24 +58,22 @@
     function conhecer(n) {
         const arte = nome => `<svg class="conArte" data-arte="${nome}"></svg>`;
         const seta = '<svg class="conSeta" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>';
-        const certo = '<svg viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></svg>';
         const produtos = [
-            ["PJ", "Conhecer Empresa", "Ela é confiável?", "empresa", "Resposta em uma palavra", "Processos, dívidas e sócios", "PDF com comprovantes"],
-            ["PF", "Conhecer Pessoa", "Posso confiar nela?", "pessoa", "Resposta em uma palavra", "Processos e dívidas", "PDF com comprovantes"],
-            ["bens", "Encontrar Bens", "O que ela tem para pagar?", "bens", "Imóveis, terras e marcas", "Empresas em que é sócia", "PDF com comprovantes"],
-            ["imovel", "Conhecer Imóvel", "Posso comprar?", "imovel", "Dono e dívidas na matrícula", "Situação de quem vende", "O que fazer antes de assinar"],
+            ["PJ", "Conhecer Empresa", "Ela é confiável?", "empresa"], ["PF", "Conhecer Pessoa", "Posso confiar nela?", "pessoa"],
+            ["bens", "Encontrar Bens", "O que tem para pagar?", "bens"], ["imovel", "Conhecer Imóvel", "Posso comprar?", "imovel"],
         ];
-        const situacoes = [["Contratar Fornecedor", "Está tudo em dia?", "fornecedor"], ["Aprovar Inquilino", "Vai pagar o aluguel?", "inquilino"],
-            ["Cobrar Devedor", "Vale a pena cobrar?", "devedor"], ["Checagem de Empresa", "Tem uma lista de CNPJs?", "empresa"]];
-        return `<div class="odPilulas conFiltro">${["Todos", "Empresa", "Pessoa", "Imóvel"].map((nome, j) => `<button class="odPilula" aria-pressed="${!j}">${nome}</button>`).join("")}</div>
-            <div class="conOferta"><section class="conCards">${produtos.slice(0, n("produtos", produtos.length)).map(([tipo, nome, pergunta, cena, ...itens]) =>
-                `<article class="conCard" data-tipo="${tipo}"><div class="conCena">${arte(cena)}</div><div class="conTexto"><h3>${nome}</h3><p class="conPergunta">${pergunta}</p>
-                <ul>${itens.map(item => `<li>${certo}${item}</li>`).join("")}</ul><div class="conPreco"><p class="rot">${tipo === "bens" ? "A Partir de" : "Preço"}</p>
-                <p class="conValor"><b>${barra(64)}</b></p><p class="conExtra">${barra(130)}</p></div></div>
-                <a class="odBotao principal conPedir"><span>Pedir</span></a>${seta}</article>`).join("")}</section>
-            <section class="conSituacoes"><h2>Para Cada Situação</h2><div class="conLinhas">${situacoes.slice(0, n("situacoes", situacoes.length)).map(([nome, pergunta, cena], j) =>
-                `<button class="conLinha" ${j === 3 ? "data-checagem" : ""}><span class="conCena">${arte(cena)}</span><span class="conTexto"><b class="conNome">${nome}</b>
-                <span class="conPergunta">${pergunta}</span><b class="conValor">${barra(56)}</b></span>${seta}</button>`).join("")}</div></section></div>
+        const situacoes = [["Contratar Fornecedor", "Está tudo em dia?"], ["Aprovar Inquilino", "Vai pagar o aluguel?"],
+            ["Cobrar Devedor", "Vale a pena cobrar?"], ["Checagem de Empresa", "Tem uma lista de CNPJs?"]];
+        const texto = (nome, pergunta, resto = "") => `<span class="conTexto"><b class="conNome">${nome}</b><span class="conPergunta">${pergunta}</span>${resto}</span>`;
+        return `<div class="conPagina"><div class="conOferta"><section><h2>O Que Você Quer Saber?</h2><div class="conCards">${produtos.slice(0, n("produtos", produtos.length)).map(([tipo, nome, pergunta, cena], j) =>
+                `<button class="conCard" data-tipo="${tipo}" ${j < 2 ? 'aria-pressed="true"' : ""}><span class="conCena">${arte(cena)}</span>${texto(nome, pergunta, `<span class="conPreco">${barra(120)}</span>`)}
+                ${j < 2 ? `<span class="conCheck">${icone("check")}</span>` : seta}</button>`).join("")}</div></section>
+            <section class="conSituacoes"><h2>Para Cada Situação</h2><div class="conLinhas">${situacoes.slice(0, n("situacoes", situacoes.length)).map(([nome, pergunta]) =>
+                `<button class="conLinha">${texto(nome, pergunta)}${seta}</button>`).join("")}</div></section></div>
+            <div class="conFichas"><div class="conEspera"><div class="conEsperaAlvo">${linha(caixa(40) + `<span class="es-texto">${barra(150)}${barra(110)}</span>`)}</div>
+                <div class="conEsperaTopo"><h2>Quem Você Quer Consultar?</h2>${caixa("100%", 44, 12)}</div>
+                <div class="conEsperaLinhas">${repetir(8, () => linha(caixa(40, 40, "50%") + `<span class="es-texto">${barra(150)}${barra(110)}${barra(132)}</span>` + caixa(20), "es-pessoa"))}</div>
+                <div class="conEsperaPe">${linha(barra(64) + barra(84))}${linha(barra(90) + barra(56, 20))}${caixa("100%", 44, 12)}</div></div></div></div>
             <section class="conBreve"><h2>Em Breve</h2><ul><li>Acompanhar Carteira</li><li>Grupo Econômico</li><li>Comprar Empresa</li></ul></section>
             <section class="conRecebe"><div class="conRecebeTopo"><h2>O Que Você Recebe</h2><button class="odBotao">Ver Exemplo</button></div>
             <div class="conProvas">${repetir(3, () => `<article>${caixa("100%", 104, 12)}<div class="es-texto">${barra("80%")}${barra("95%")}</div></article>`)}</div></section>`;
@@ -149,7 +147,7 @@
             <time class="date">${barra(83)}</time><a class="down">${caixa(20)}<span class="pc">${barra(46)}</span></a></div>`);
         return {
             actions: acao("upload", "Enviar", "arquivos"),
-            intro: resumo(`<div class="line"><span>Armazenamento</span><a>Gerenciar</a></div>
+            intro: resumo(`<div class="line"><span>Armazenamento</span></div>
                 <div><b>${barra(73)}</b> usados de ${barra(56)}</div><div class="track"></div>`),
             conteudo: `<form class="flex" id="bar"><div class="search">${icone("busca")}<input type="search" id="q" placeholder="Buscar documentos">
                 <button class="odBotao">Buscar</button></div>
@@ -163,7 +161,7 @@
         const botao = '<a class="odBotao principal principalEmbaixo">' + icone("plus") + 'Acompanhar Pessoa ou Empresa</a>';
         const indicadores = ["Acompanhando", "Por Mês", "Limite do Mês"].map((texto, i) => {
             const tag = i === 2 ? "button" : "div";
-            return `<${tag}><span class="ico" data-icon="${["users", "wallet", "calendar"][i]}"></span>
+            return `<${tag}><span class="ico" data-relevo="${["users", "wallet", "calendar"][i]}"></span>
                 <span>${texto}</span><strong>${barra(89, 16)}</strong><span>${barra(96)}</span></${tag}>`;
         }).join("");
         const avisos = n("alertas");
@@ -187,7 +185,7 @@
                 <div class="search">${icone("busca")}<input type="search" placeholder="Nome, CPF ou CNPJ"></div></div>
                 <div class="line results">${barra(140)}</div>
                 <div id="list" class="panel mon"><div class="columns">${colunas.map(c => `<span>${c}</span>`).join("")}</div>
-                ${itens}</div><div class="bottom"><a>${icone("users")}Gerenciar Grupos e Limites</a></div>`,
+                ${itens}</div>`,
         };
     }
     function tarefas(n) {

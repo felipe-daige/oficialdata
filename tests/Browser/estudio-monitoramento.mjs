@@ -261,6 +261,15 @@ async function testar(browser, width, tema) {
     await recarregar(retomar);
     assert.equal(await ana.getAttribute("data-state"), "ativo");
     assert.match(await ana.innerText(), /29\/12\/2026/);
+    // Parar pergunta antes. Cancelar mantém tudo como estava.
+    await abrir.click();
+    await dialog.getByRole("button", { name: "Parar de Acompanhar" }).click();
+    const pergunta = page.getByRole("alertdialog");
+    assert.match(await pergunta.innerText(), /Parar de acompanhar Ana Lúcia.*\?[\s\S]*histórico continua salvo/);
+    await print("parar");
+    await pergunta.getByRole("button", { name: "Cancelar" }).click();
+    assert.equal(await ana.getAttribute("data-state"), "ativo");
+    await escaparGaveta(page, abrir);
 
     await enviar("sem-data");
     await page.reload();

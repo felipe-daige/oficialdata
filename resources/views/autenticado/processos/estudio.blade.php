@@ -62,6 +62,7 @@
         <span data-section="carteira" data-src="/js/estudio-processos-carteira.js?v={{ filemtime(public_path('js/estudio-processos-carteira.js')) }}"></span>
         <link data-section="busca" rel="stylesheet" href="/css/estudio-processos-busca.css?v={{ filemtime(public_path('css/estudio-processos-busca.css')) }}">
         <link data-section="fontes" rel="stylesheet" href="/css/estudio-processos-fontes.css?v={{ filemtime(public_path('css/estudio-processos-fontes.css')) }}">
+        <span data-section="fontes" data-src="/js/estudio-processos-fontes.js?v={{ filemtime(public_path('js/estudio-processos-fontes.js')) }}"></span>
         <link data-section="detalhes" rel="stylesheet" href="/css/estudio-processos-detalhes.css?v={{ filemtime(public_path('css/estudio-processos-detalhes.css')) }}">
         <span data-section="detalhes" data-src="/js/estudio-processos-detalhes.js?v={{ filemtime(public_path('js/estudio-processos-detalhes.js')) }}"></span>
         <link data-section="calculos" rel="stylesheet" href="/css/estudio-processos-calculos.css?v={{ filemtime(public_path('css/estudio-processos-calculos.css')) }}">

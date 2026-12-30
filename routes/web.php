@@ -985,6 +985,8 @@ Route::middleware([
         // Contagens separadas: sem o nome, os orçamentos da gaveta gastariam o limite do pedido.
         Route::post('/orcamento', [$ctrl, 'orcamento'])->middleware('throttle:30,1,relatorios-orcamento')->name('orcamento');
         Route::post('/', [$ctrl, 'store'])->middleware('throttle:10,1,relatorios-pedido')->name('store');
+        Route::post('/varios/orcamento', [$ctrl, 'orcamentoVarios'])->middleware('throttle:30,1,relatorios-orcamento')->name('varios.orcamento');
+        Route::post('/varios', [$ctrl, 'storeVarios'])->middleware('throttle:10,1,relatorios-pedido')->name('varios.store');
         Route::get('/{id}', [$ctrl, 'show'])->whereNumber('id')->name('show');
         Route::post('/{id}/dados', [$ctrl, 'dados'])->whereNumber('id')->name('dados');
         Route::get('/{id}/baixar', [$ctrl, 'baixar'])->whereNumber('id')->name('baixar');
@@ -1225,6 +1227,8 @@ Route::middleware([
         ->name('app.vigilancia.status');
     // Trocar de cadência é rota PRÓPRIA, não cancelar+reassinar: reassinar cobraria um ciclo novo
     // na hora e perderia a linha de base do acervo — quem quer pagar menos pagaria mais.
+    Route::get('app/vigilancia/{id}', [\App\Http\Controllers\Dashboard\VigilanciaController::class, 'detalhe'])
+        ->whereNumber('id')->name('app.vigilancia.detalhe');
     Route::patch('app/vigilancia/{id}/cadencia', [\App\Http\Controllers\Dashboard\VigilanciaController::class, 'cadencia'])
         ->whereNumber('id')->name('app.vigilancia.cadencia');
     Route::delete('app/vigilancia/{id}', [\App\Http\Controllers\Dashboard\VigilanciaController::class, 'cancelar'])
@@ -1233,6 +1237,7 @@ Route::middleware([
     Route::get('app/oab', [\App\Http\Controllers\Dashboard\OabController::class, 'index'])->name('app.oab.index');
     Route::post('app/oab', [\App\Http\Controllers\Dashboard\OabController::class, 'store'])->name('app.oab.store');
     Route::post('app/oab/extra', [\App\Http\Controllers\Dashboard\OabController::class, 'comprarExtra'])->name('app.oab.extra');
+    Route::get('app/oab/{id}', [\App\Http\Controllers\Dashboard\OabController::class, 'detalhe'])->whereNumber('id')->name('app.oab.detalhe');
     Route::patch('app/oab/{id}/estados', [\App\Http\Controllers\Dashboard\OabController::class, 'estados'])->whereNumber('id')->name('app.oab.estados');
     Route::get('app/oab/{id}/progresso', [\App\Http\Controllers\Dashboard\OabController::class, 'progresso'])->whereNumber('id')->name('app.oab.progresso');
     Route::delete('app/oab/{id}', [\App\Http\Controllers\Dashboard\OabController::class, 'destroy'])->whereNumber('id')->name('app.oab.destroy');

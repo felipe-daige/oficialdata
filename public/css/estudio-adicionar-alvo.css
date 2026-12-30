@@ -92,7 +92,6 @@ body:has(#relatorios-container [data-estudio-alvos]) .gaveta:has(.alvoTela) :foc
   background: var(--wash);
   animation: none;
 }
-.gaveta:has(.alvoTela) .selo.seloAlvo { color: var(--icone-bloco); background: var(--icone-bloco-fundo); }
 .alvoCampo input:not(:focus) { text-overflow: ellipsis; }
 .gaveta:has(.alvoTela) .pe { background: var(--paper); border-color: var(--edge); }
 .gaveta .alvoArte { width: 38px; height: 32px; color: var(--art); stroke-width: 1.45; }

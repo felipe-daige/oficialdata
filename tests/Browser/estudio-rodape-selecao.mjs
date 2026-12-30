@@ -24,7 +24,7 @@ async function conferir(width) {
     await page.addStyleTag({ content: base });
     await page.evaluate(() => Promise.all([400, 500, 700].map(p => document.fonts.load(p + " 16px Archivo"))));
     for (const js of ["ficha-mascaras", "estudio-titulos", "estudio-identidade", "estudio-navegacao", "estudio-paginacao", "consulta-cota", "estudio-consumo",
-        "estudio-rodape-preco", "estudio-pedido", "estudio-gaveta", "estudio-esqueleto", "estudio-familias", "estudio-catalogo"])
+        "estudio-rodape-preco", "estudio-pedido", "estudio-gaveta", "estudio-esqueleto", "estudio-familias", "estudio-fichas", "estudio-catalogo"])
         await page.addScriptTag({ path: "public/js/" + js + ".js" });
     await page.evaluate(() => {
         const shadow = document.querySelector("#workspace").attachShadow({ mode: "open" });

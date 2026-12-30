@@ -71,7 +71,7 @@ export function colarVarios(estado, voltar, inicial = "", corrigir = "") {
       placeholder="CPF ou CNPJ, até 500 por vez" aria-describedby="alvoContagem"></textarea>
     <small id="alvoContagem" role="status"></small>
     <input type="file" id="alvoArquivo" accept=".csv,.txt,text/csv,text/plain" hidden>
-    <button class="alvoVarios" type="button" data-arquivo><span class="alvoIcone">${icone("doc")}</span>
+    <button class="alvoVarios" type="button" data-arquivo><span class="alvoIcone">${categoriasEstudio.icone("doc")}</span>
       <span><strong>Ou Suba uma Planilha</strong>
         <small>CSV ou TXT. A coluna do documento é achada sozinha.</small></span>${icone("arrow")}</button>`;
   const campo = ui.$("#alvoTexto");

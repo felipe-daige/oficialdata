@@ -94,7 +94,7 @@
         window.prepararPainelEstudio(corpo);
         EstudioGaveta.abrir({
             tamanho: "menor", titulo: monitor ? tituloEstudio(titulo) : titulo,
-            apoio, selo: estudioModos.selo(selo), corpo, origem, voltar: aoSalvar ? () => aoSalvar() : null,
+            apoio, selo, corpo, origem, voltar: aoSalvar ? () => aoSalvar() : null,
         });
         if (modelo.hasAttribute("data-documentos")) documentos(corpo);
         else if (monitor) prepareMonitor(corpo, modelo, origem);
@@ -274,7 +274,7 @@
 
     function prepareMonitor(corpo, modelo, origem) {
         const pe = corpo.querySelector(".monPe");
-        const formularios = [...pe.querySelectorAll("[data-update]")];
+        const formularios = [...pe.querySelectorAll("[data-update]"), ...corpo.querySelectorAll("[data-encerrar]")];
         const selecao = corpo.querySelector("[data-renovacao]");
         const erro = pe.querySelector("[role=alert]");
         const situacao = corpo.querySelector("[data-situacao]");
@@ -294,7 +294,7 @@
         function selecionar() {
             if (!selecao) return;
             erro.textContent = "";
-            for (const form of formularios) form.hidden = form.dataset.update !== selecao.value;
+            for (const form of formularios) form.hidden = (form.dataset.update || form.dataset.encerrar) !== selecao.value;
         }
         if (selecao) selecao.onchange = selecionar;
 
@@ -307,28 +307,28 @@
             }
             erro.textContent = "";
             corpo.setAttribute("aria-busy", "true");
-            mudar.inert = true;
+            if (mudar) mudar.inert = true;
             for (const form of formularios) form.querySelector("button").disabled = true;
             pedido.then(mensagem => {
                 if (!corpo.isConnected) return;
                 corpo.removeAttribute("aria-busy");
                 if (selecao) selecao.disabled = false;
-                mudar.inert = false;
+                if (mudar) mudar.inert = false;
                 for (const form of formularios) form.querySelector("button").disabled = false;
                 erro.textContent = mensagem || "";
             });
         }
-        const mudar = pe.querySelector("a, [data-mudar-acompanhamento]");
-        if (mudar.hasAttribute("data-mudar-acompanhamento")) {
-            mudar.onclick = () => window.EstudioAcompanhamento.editar(mudar.dataset.mudarAcompanhamento, origem);
-        }
+        const mudar = pe.querySelector("[data-mudar-acompanhamento]");
+        if (mudar) mudar.onclick = () => window.EstudioAcompanhamento.editar(mudar.dataset.mudarAcompanhamento, origem);
         if (ativos.has(modelo)) aguardar(ativos.get(modelo));
         for (const form of formularios) {
-            form.onsubmit = e => {
+            form.onsubmit = async e => {
                 e.preventDefault();
                 if (ativos.has(modelo) || form.hidden) return;
+                const { pergunta } = form.dataset;
+                if (pergunta && (!await window.confirmarAcao(pergunta, form.innerText.trim()) || ativos.has(modelo))) return;
                 const pedido = save(form.action, new FormData(form)).finally(() => ativos.delete(modelo));
-                const operacao = { pedido, assinatura: form.dataset.update };
+                const operacao = { pedido, assinatura: form.dataset.update || form.dataset.encerrar };
                 ativos.set(modelo, operacao);
                 aguardar(operacao);
             };

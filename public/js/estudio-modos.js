@@ -2,12 +2,6 @@
 
 // Conteúdos curtos do Estúdio. A abertura, o foco e a folha no celular são da EstudioGaveta.
 window.estudioModos = (() => {
-    function selo(chave) {
-        const modelo = document.createElement("template");
-        modelo.innerHTML = iconeEstudio(chave);
-        return modelo.content.firstElementChild;
-    }
-
     function botao(texto, form) {
         const el = document.createElement("button");
         el.type = form ? "submit" : "button";
@@ -33,5 +27,5 @@ window.estudioModos = (() => {
         return dados;
     }
 
-    return { selo, botao, contexto };
+    return { botao, contexto };
 })();

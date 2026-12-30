@@ -64,7 +64,7 @@ it('calcula o mês só das ativas com quatro verificações semanais e controla 
         ->assertViewHas('mensal', $mensal)->assertSee('Sobram '.Dinheiro::brl(100 - $mensal))
         ->assertSee('1 Ativo')->assertSee('1 Pausado')->assertSee('Sem Custo')->assertSee('Nenhuma')
         ->assertSee('Verificando')->assertSee('Próxima Verificação em 29/12/2026')
-        ->assertSee('data-icon="registro" role="img" title="Protestos" aria-label="Protestos"', false)
+        ->assertSee('data-icon="dividas" role="img" title="Protestos" aria-label="Protestos"', false)
         ->assertDontSee('Sem previsão')->assertDontSee('Novo monitoramento');
     $this->postJson(route('app.monitoramento.limite-consumo'), ['limite' => '125.45'])->assertOk();
     $this->get($this->pagina)->assertOk()->assertViewHas('limite', 125.45);

@@ -115,7 +115,9 @@
       else cabecalho.textContent = titulo;
       el.toggleAttribute("data-sem-titulo", titulo == null);
       const marca = document.createElement("div");
-      if (selo) marca.append(selo);
+      // O nome vira o ícone em relevo. Avatar e marca de órgão chegam prontos.
+      if (typeof selo === "string") marca.innerHTML = categoriasEstudio.icone(selo);
+      else if (selo) marca.append(selo);
       else if (espera) marca.innerHTML = esqueletoEstudio.caixa("100%", "100%", 16);
       if (marca.innerHTML !== buscar(".selo").innerHTML) buscar(".selo").replaceChildren(...marca.childNodes);
       voltarPara(voltar);

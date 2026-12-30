@@ -813,7 +813,8 @@ try {
                 items.length >= 2 && items.every(item => item.scrollWidth <= item.clientWidth)));
             await capture("quadro-" + theme);
             await p.click(".qPerson.root");
-            await p.waitForSelector('#sheet a[href="/app/investigacao/42"]');
+            await p.waitForSelector("#sheet .qPersonTopics", { state: "attached" });
+            assert.equal(await p.locator('#sheet a[href="/app/investigacao/42"]').count(), 0, "A placa não abre a tela antiga do caso");
             await fecharGaveta();
             await navigateRail("casos", "#menu");
             await verQuadro(1);
