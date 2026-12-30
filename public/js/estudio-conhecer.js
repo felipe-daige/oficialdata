@@ -281,7 +281,7 @@ function abrirPedido(origem, { relacao = "cliente", fichas = [] } = {}) {
         <div class="conLogos">${LOGOS.map(logo).join("")}<b data-fontes></b></div></div></section>
       <p class="rot">${varias() ? "Procuramos processos no Brasil todo. Os relatórios saem aos poucos, e avisamos por e-mail quando todos terminarem."
         : "Procuramos processos no Brasil todo. Costuma levar até uma hora, e avisamos por e-mail quando ficar pronto."}</p>
-      <button type="button" class="conCredito" role="switch"><span><b>${incluir}${dados.precos[vendo].credito ? ", + " + curto(dados.precos[vendo].credito) + (varias() ? " em Cada" : "") : ""}</b>
+      <button type="button" class="conCredito" role="switch"><span><b>${incluir}${dados.precos[vendo].credito ? `, <span class="conMais">+ ${curto(dados.precos[vendo].credito)}${varias() ? " em Cada" : ""}</span>` : ""}</b>
         <span data-credito></span></span><span class="conChave"></span></button>` : ""}`;
     if (!tipos.length) return rodape("Continuar", null, () => escolher());
     const chave = ui.$(".conCredito"), ver = ui.$("[data-ver]");

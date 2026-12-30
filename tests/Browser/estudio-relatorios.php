@@ -209,7 +209,10 @@ try {
         }
         // `ninguem` é a página de hoje; `sem-credito` é o Conhecer aberto com a fonte de crédito fora do ar.
         // `preco-novo` é a tabela que subiu depois de a pessoa ver o preço.
-        config(['relatorios.conhecer.liberado_para' => $portao === 'ninguem' ? 'ninguem' : 'admin',
+        // O Crédito Completo do admin precisa das quatro fontes prontas; as credenciais são falsas e o HTTP está travado.
+        config(['consultas.sollos_ativo' => $portao !== 'sem-credito', 'consultas.providers.sollos.token' => 'teste-sintetico',
+            'advocacia.fontes_publicas_liberadas' => [...config('advocacia.fontes_publicas_liberadas'), 'protestos'], 'advocacia.fontes_em_manutencao' => [], 'advocacia.fontes_exigem_deposito' => [],
+            'relatorios.conhecer.liberado_para' => $portao === 'ninguem' ? 'ninguem' : 'admin',
             'relatorios.conhecer.precos.base' => $portao === 'preco-novo' ? 45.00 : 39.00]);
         $app->instance(FonteRegistry::class, $portao === 'ninguem' ? $registroFalso : $registroReal);
         $portao === 'ninguem' ? $app->forgetInstance(ComposicaoEssencial::class)

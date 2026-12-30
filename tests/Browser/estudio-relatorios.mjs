@@ -362,7 +362,7 @@ async function testarGavetaConhecer(browser, width, tema) {
     let soltar, presos = 0, comCredito = null;
     const { page, gaveta, erros, pedidos, orcamentos, conferir } = await abrirConhecer(browser, width, tema, {
         segurar: (pathname, dados) => pathname === "/app/relatorios" ? presos++ === 0 ? new Promise(f => { soltar = f; }) : null
-            : dados.credito ? comCredito : null,
+            : dados.credito_completo ? comCredito : null,
     });
     const cnpj = documentos[width + tema];
     const abrir = () => page.locator(".conLinha").filter({ hasText: "Contratar Fornecedor" }).click();
@@ -414,13 +414,13 @@ async function testarGavetaConhecer(browser, width, tema) {
     await gaveta.getByRole("button", { name: "Ver Exemplo" }).click();
     await gaveta.getByText("Falta 1 Resposta").waitFor();
     await conferir("gaveta-exemplo");
-    const valor = gaveta.locator(".conPe dd");
+    const valor = gaveta.locator(".conPe dd").last();
     assert.match(await valor.innerText(), /^R\$\s39$/);
     const chave = gaveta.getByRole("switch");
     // Ligar e desligar antes de o orçamento voltar: a resposta atrasada não troca a escolha nem o preço.
     let responder;
     comCredito = new Promise(f => { responder = f; });
-    const atrasada = page.waitForResponse(r => r.url().endsWith("/orcamento") && r.request().postDataJSON().credito);
+    const atrasada = page.waitForResponse(r => r.url().endsWith("/orcamento") && r.request().postDataJSON().credito_completo);
     await chave.click();
     await chave.click();
     responder();
@@ -431,8 +431,8 @@ async function testarGavetaConhecer(browser, width, tema) {
     assert.match(await valor.innerText(), /^R\$\s39$/);
     assert.equal(await gaveta.locator("[data-fontes]").innerText(), fontes + " Fontes");
     // O preço muda no mesmo instante, antes de o servidor confirmar.
-    assert.match(await chave.evaluate(el => { el.click(); return document.querySelector(".conPe dd").textContent; }), /^R\$\s54$/);
-    await page.waitForFunction(n => document.querySelector("[data-fontes]").textContent === n + 1 + " Fontes", fontes);
+    assert.match(await chave.evaluate(el => { el.click(); return [...document.querySelectorAll(".conPe dd")].at(-1).textContent; }), /^R\$\s71,69$/);
+    await page.waitForFunction(n => document.querySelector("[data-fontes]").textContent === n + 4 + " Fontes", fontes);
     assert.equal(await chave.getAttribute("aria-checked"), "true");
     await chave.scrollIntoViewIfNeeded();
     await conferir("gaveta-credito");
@@ -442,7 +442,7 @@ async function testarGavetaConhecer(browser, width, tema) {
     await passo(gaveta, "Etapa 1, Escolher");
     assert.equal(await gaveta.locator("[name=conRelacao]:checked").inputValue(), "fornecedor");
     assert.equal((await campo.inputValue()).replace(/\D/g, ""), cnpj);
-    assert.match(await valor.innerText(), /^R\$\s54$/);
+    assert.match(await valor.innerText(), /^R\$\s71,69$/);
     await acao(gaveta).click();
     await passo(gaveta, "Etapa 2, Conferir");
     assert.equal(await chave.getAttribute("aria-checked"), "true");
@@ -468,7 +468,7 @@ async function testarGavetaConhecer(browser, width, tema) {
     await page.waitForURL(/\/app\/relatorios\/\d+\/resultado\?estudio=1$/);
     const resultado = page.url();
     assert.equal(pedidos.length, 1);
-    assert.deepEqual({ ...pedidos[0], documento: pedidos[0].documento.replace(/\D/g, "") }, { tipo: "conhecer", relacao: "fornecedor", documento: cnpj, credito: true, preco_confirmado: 54,
+    assert.deepEqual({ ...pedidos[0], documento: pedidos[0].documento.replace(/\D/g, "") }, { tipo: "conhecer", relacao: "fornecedor", documento: cnpj, credito_completo: true, preco_confirmado: 71.69,
         finalidade: "Contrato de fornecimento de bebidas", nome: pedidos[0].nome });
 
     // O mesmo documento por outra relação: a gaveta avisa e leva ao pedido que já existe.
@@ -497,7 +497,7 @@ async function testarGavetaConhecer(browser, width, tema) {
     await conferir("gaveta-pessoa-escolher");
     await acao(gaveta).click();
     await gaveta.getByText("O CPF Está Regular?").waitFor();
-    await gaveta.getByText("Incluir Crédito e Renda").waitFor();
+    await gaveta.getByText("Incluir Crédito Completo").waitFor();
     await gaveta.locator("[data-figura]").evaluate(el => el.scrollIntoView({ block: "start" }));
     await conferir("gaveta-pessoa-conferir");
     await page.keyboard.press("Escape");
@@ -516,7 +516,7 @@ async function testarGavetaConhecer(browser, width, tema) {
         const desligada = sem.gaveta.getByRole("switch");
         await desligada.click({ force: true });
         assert.deepEqual([await desligada.getAttribute("aria-disabled"), await desligada.getAttribute("aria-checked")], ["true", "false"]);
-        assert.match(await desligada.innerText(), /Crédito indisponível agora/);
+        assert.match(await desligada.innerText(), /Crédito indisponível agora/i);
         await desligada.scrollIntoViewIfNeeded();
         await sem.conferir("gaveta-sem-credito");
         // Sem saldo, o rodapé da última etapa leva à recarga em vez de pedir.
@@ -619,9 +619,9 @@ async function testarVarias(browser, width, tema) {
     await pilulas.getByRole("button", { name: "Pessoas" }).click();
     await gaveta.getByText("O CPF Está Regular?").waitFor();
     const chave = gaveta.getByRole("switch");
-    assert.match(await chave.innerText(), /\+ R\$\s15 em Cada\s+Nota de crédito de todos e renda das pessoas\./);
+    assert.match(await chave.innerText(), /\+ R\$\s32,69 em Cada\s+Boa Vista, Serasa e Quod, sem Repetir/);
     await chave.click();
-    await page.waitForFunction(() => /R\$\s162/.test(document.querySelector(".conPe dd").textContent));
+    await page.waitForFunction(() => /R\$\s215,07/.test([...document.querySelectorAll(".conPe dd")].at(-1).textContent));
     await chave.scrollIntoViewIfNeeded();
     await conferir("varias-credito");
     await chave.click();

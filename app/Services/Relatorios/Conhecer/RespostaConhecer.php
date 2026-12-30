@@ -209,6 +209,7 @@ class RespostaConhecer
         }
 
         [$gravidade, $texto] = match (true) {
+            $chave === 'protestos' => [13, 'Há protesto registrado em cartório'],
             in_array($chave, self::POR_NOME, true) => [10, "Nome parecido em {$nome}, falta confirmar se é o mesmo"],
             $chave === 'tcu_contas_irregulares' => [11, 'Há registro de contas irregulares no TCU'],
             $chave === 'tcu_cnp' => [15, 'Há processo no TCU'],

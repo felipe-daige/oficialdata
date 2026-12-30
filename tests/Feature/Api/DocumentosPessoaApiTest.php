@@ -1115,8 +1115,6 @@ it('libera o crédito completo só para a conta indicada e mantém catálogo e e
     [, , $outro] = contaPessoaDoc();
     $slug = DocumentosPessoaApi::CREDITO_COMPLETO;
     $catalogo = app(\App\Services\Api\CatalogoApisProprias::class);
-    $abertas = $catalogo->abertasNaVitrine();
-
     $rota = '/v1/orcamento/documento/'.$slug;
     $this->postJson($rota, corpoPessoaDoc(), hPessoaDoc($token))->assertForbidden();
     config(['api.relatorios.credito_completo_contas' => [$ficha->id], 'advocacia.fontes_em_manutencao' => []]);
@@ -1141,6 +1139,8 @@ it('libera o crédito completo só para a conta indicada e mantém catálogo e e
         'serasa' => 9.90, 'quod_restritivo_acoes' => 2.99, default => 4.90,
     });
 
+    // Com a mesma lista de fontes, pedir não acrescenta nada ao catálogo público.
+    $abertas = $catalogo->abertasNaVitrine();
     foreach (['11144477735', '11222333000181'] as $documento) {
         $this->postJson($rota, corpoPessoaDoc(['documento' => $documento]), hPessoaDoc($token))
             ->assertOk()->assertJsonPath('data.0.liberado', true)->assertJsonPath('data.0.total', 22.69);

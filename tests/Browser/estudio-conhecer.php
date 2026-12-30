@@ -93,6 +93,15 @@ function pedidoDaTela(User $user, string $cenario): RelatorioPedido
         'credito-indefinido' => $credito(['status' => 'Indeterminado']),
         'credito-limpo' => $credito(['status' => 'Negativa', 'nada_consta' => true]),
         'credito-registros' => $credito(['status' => 'Positiva', 'nada_consta' => false, 'registros' => [['informante' => 'BANCO EXEMPLO', 'valor' => 'R$ 100,00']]]),
+        'credito-completo' => crePedido('PJ', $qsa + [
+            'credito_score_pj' => ['status' => 'Positiva', 'score' => 138, 'registros' => [
+                ['informante' => 'BANCO EXEMPLO S.A.', 'valor' => 49001.86, 'data_debito' => '15/10/2024'], ['informante' => 'FORNECEDOR MODELO LTDA', 'valor' => 10322, 'data_debito' => '10/10/2024']]],
+            'serasa' => ['status' => 'Positiva', 'score' => 2, 'registros' => [['informante' => 'BANCO EXEMPLO S.A.', 'valor' => 49001, 'data_debito' => '15/10/2024']]],
+            'quod_restritivo_acoes' => ['status' => 'Negativa', 'negativacoes' => ['quantidade' => 0, 'itens' => []]],
+            'protestos' => ['status' => 'Positiva', 'total_registros' => 2, 'valor_total' => 'R$ 18.816,60']],
+            ['cadeia' => $cadeia, 'opcoes' => ['modelo' => 'conhecer', 'relacao' => 'cliente', 'credito_completo' => true],
+                'preco' => ['credito_por_alvo' => [['credito_score_pj' => 9.9, 'serasa' => 9.9, 'quod_restritivo_acoes' => 2.99, 'protestos' => 4.9]]],
+                'principal' => ['SP' => [...CRE_FONTES['PJ'], 'credito_score_pj', 'serasa', 'quod_restritivo_acoes', 'protestos']]], $ident),
         'sem-socios' => crePedido('PJ', $qsa, ['cadeia' => ['pessoas' => [], 'empresas' => [], 'completa' => false, 'falhou' => true, 'cortada' => false, 'motivo' => 'A busca dos sócios não respondeu', 'consultado_em' => null]], $ident),
         // Pedido de antes de a empresa guardar o caminho dela, e dois sócios com o mesmo nome.
         'indireta' => crePedido('PJ', $qsa, ['cadeia' => ['pessoas' => [$joao('***.111.111-**'), $joao('***.222.222-**')],

@@ -199,7 +199,8 @@ async function brasil(browser, combinacao) {
     await linha(2).click();
     await gaveta.getByRole("heading", { name: "Nada Consta" }).waitFor();
     const antes = estado.consultas;
-    await page.waitForTimeout(700);
+    // Com a máquina cheia, a próxima pergunta demora mais que o intervalo da tela.
+    for (let i = 0; i < 50 && estado.consultas === antes; i++) await page.waitForTimeout(200);
     assert.ok(estado.consultas > antes, "a prévia parou de perguntar");
     assert.equal(await gaveta.count(), 1);
     await page.keyboard.press("Escape");
@@ -476,6 +477,21 @@ async function igual(browser, combinacao) {
         assert.equal(await page.locator(".crCampos div", { hasText: "Negativações" }).locator("dd").innerText(), texto, cenario);
     }
     await t.conferir("credito");
+
+    // A dívida que as duas bases trazem entra uma vez só, e os protestos ficam fora do total.
+    await t.abrir(await novo("credito-completo"));
+    const completo = page.locator(".crCard", { has: page.getByRole("heading", { name: "Crédito Completo" }) });
+    const campo = async rotulo => (await completo.locator(".crCampos div", { hasText: rotulo }).locator("dd").innerText()).replace(/\u00a0/g, " ");
+    assert.equal(await campo("Dívidas sem Repetir"), "R$ 59.323,86");
+    assert.equal(await campo("Protestos"), "2, R$ 18.816,60");
+    assert.equal(await campo("Serasa"), "Score 2");
+    await page.getByText("Há protesto registrado em cartório").first().waitFor();
+    await completo.scrollIntoViewIfNeeded();
+    await t.conferir("credito-completo");
+    await completo.getByRole("button", { name: "Ver Registros" }).click();
+    await gaveta.getByText("Quem Cobra").waitFor();
+    await t.conferir("credito-completo-registros");
+    await page.keyboard.press("Escape");
 
     await t.abrir(await novo("sem-socios"));
     await aba("Sócios");
