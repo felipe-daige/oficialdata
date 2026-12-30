@@ -854,8 +854,8 @@
 .gaveta :is(.buscaCredito, .resultadoCredito) { display: flex; flex-direction: column; gap: 9px; }
 .gaveta :is(.buscaCredito, .resultadoCredito) h4 { margin: 0; line-height: 1.4; }
 .gaveta .buscaCredito .andamentoFamilia { justify-content: flex-end; }
-.gaveta :is(.buscaScore, .buscaRenda, .dadosRenda) { border-radius: 12px; background: var(--cena); }
-.gaveta :is(.buscaScore, .buscaRenda, .dadosRenda) h4 {
+.gaveta :is(.buscaRenda, .dadosRenda) { border-radius: 12px; background: var(--cena); }
+.gaveta :is(.buscaRenda, .dadosRenda) h4 {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -863,9 +863,7 @@
   font-size: 14px;
   font-weight: 500;
 }
-.gaveta :is(.buscaScore, .buscaRenda, .dadosRenda) h4 svg { width: 15px; height: 15px; flex: none; }
-.gaveta .buscaScore { display: grid; justify-items: center; gap: 3px; padding: 8px 0 6px; }
-.gaveta .buscaScore > b { font-size: 28px; line-height: 1.1; }
+.gaveta :is(.buscaRenda, .dadosRenda) h4 svg { width: 15px; height: 15px; flex: none; }
 .gaveta .mostrador { display: block; width: 210px; height: 120px; max-width: 100%; }
 :is(.gaveta, .creditoPeca) .mostrador path { fill: none; stroke: var(--risco, var(--edge)); stroke-width: 18; stroke-linecap: butt; }
 :is(.gaveta, .creditoPeca) .mostrador.comFaixa path:nth-child(1) { stroke: var(--perigo); }

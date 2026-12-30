@@ -174,7 +174,6 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
   const situacaoDo = r => r.status === "concluido" && r.rede?.status ? r.rede.status : r.status;
   const encerrou = r => ["erro", "falha", "timeout", "finalizado", "concluido"].includes(situacaoDo(r));
   const doCartorio = f => /^registradores_/.test(f.chave);
-  const variasBases = dados => dados.fontes?.filter(f => basesCreditoEstudio.base(f.chave)).length > 1;
   function resumo(lote, r) {
     const status = situacaoDo(r);
     const erro = ["erro", "falha", "timeout"].includes(status);
@@ -741,7 +740,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
         const grupo = lote.dados.grupos.find(g => g.familia === botao.dataset.abrirGrupo);
         botao.onclick = () => abrirFamilia(lote, grupo);
       }
-    } else if (!final && tipo === "credito" && variasBases(lote.dados)) {
+    } else if (!final && tipo === "credito" && !lote.pacote) {
       const fechar = document.createElement("button");
       fechar.type = "button";
       fechar.className = "odBotao grande";
@@ -829,8 +828,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
   function atualizar(lote, dados) {
     const mudou = lote.dados.fontes !== dados.fontes;
     const trocouTela = lote.dados.tela !== dados.tela || lote.dados.cartorio !== dados.cartorio || lote.dados.filaRural?.chave !== dados.filaRural?.chave ||
-      (!dados.tela && lote.cena !== cenaDaEspera(lote)) ||
-      (familiaDaEspera(lote) === "credito" && variasBases(dados) !== variasBases(lote.dados));
+      (!dados.tela && lote.cena !== cenaDaEspera(lote));
     lote.dados = dados;
     if (lote.avisoRural) {
       const fonte = dados.fontes.find(f => f.chave === lote.avisoRural);

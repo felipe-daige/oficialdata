@@ -261,6 +261,40 @@ async function testar(width, tema) {
             if (id === 9905) assert.doesNotMatch(await leitura.locator(".creditoTotal").innerText(), /R\$\s*0,00/);
             await conferir(leitura, "Página " + id);
         }
+        // Uma base só, sozinha ou com renda: a mesma cena, com um card.
+        for (const comRenda of [false, true]) {
+            await p.evaluate(comRenda => {
+                const dados = (chave, respondida) => ({ fontes: [
+                    { chave: chave && "serasa", nome: "Serasa", respondida, ativa: !!chave && !respondida, tom: "", texto: "Na Fila", quantidade: respondida ? 2 : null },
+                    ...(comRenda ? [{ chave: chave && "renda_presumida", nome: "Renda Presumida", tom: "", texto: "Na Fila" }] : []),
+                ], detalhe: respondida ? { resumo: {}, credito: { score: { valor: 2, fonte: "serasa" } } } : null });
+                document.querySelector("#umaBase")?.remove();
+                const tela = EstudioTela.montar("processando:credito", dados(false, false));
+                const gaveta = document.createElement("dialog");
+                gaveta.id = "umaBase";
+                gaveta.className = "gaveta";
+                gaveta.dataset.modo = "flutuante";
+                gaveta.innerHTML = '<div class="corpo dbody"></div>';
+                gaveta.firstChild.append(tela.el);
+                document.body.append(gaveta);
+                gaveta.show();
+                window.umaBase = { tela, dados };
+            }, comRenda);
+            const uma = p.locator("#umaBase");
+            await uma.getByText("Chamando as Bases").waitFor();
+            await uma.locator(".cenaCredito").evaluate(el => { el.dataset.mesma = "1"; });
+            await p.evaluate(() => umaBase.tela.recebe(umaBase.dados(true, false)));
+            await uma.getByText("Consultando Agora").waitFor();
+            await p.evaluate(() => umaBase.tela.recebe(umaBase.dados(true, true)));
+            await uma.getByText("2 Registros, Score 2", { exact: true }).waitFor();
+            assert.equal(await uma.locator(".cenaBases li, .creditoLinhaBase").count(), 2);
+            assert.equal(await uma.locator(".cenaCredito[data-mesma] .comFaixa").count(), 1);
+            assert.equal(await uma.locator(".cenaConta small").innerText(), "Serasa");
+            assert.equal(await uma.locator(".buscaRenda").count(), Number(comRenda));
+            await conferir(uma, "Uma base");
+            await foto(comRenda ? "uma-com-renda" : "uma");
+        }
+        await p.evaluate(() => document.querySelector("#umaBase").remove());
         await ir("#consultas/historico");
         const linha = p.locator(".historyCredito .odCat");
         await linha.locator(".odCatAbre").click();

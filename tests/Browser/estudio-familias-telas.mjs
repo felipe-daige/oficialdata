@@ -12,7 +12,7 @@ const html = componentes(readFileSync("resources/views/autenticado/investigacao/
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 const prints = process.env.ESTUDIO_CAPTURAS;
 const familias = {
-    credito: { titulo: "Crédito e Renda", simbolo: "report", cena: ".buscaCredito", espera: ".mostrador .agulha" },
+    credito: { titulo: "Crédito e Renda", simbolo: "report", cena: ".buscaCredito", espera: ".cursorRenda" },
     vinculos: { titulo: "Vínculos", simbolo: "rede", cena: ".teiaVinculos", espera: ".noTeia.raiz" },
     bens: { titulo: "Bens", simbolo: "home", cena: ".mapaBens", espera: ".varreduraBens" },
     dividas: { titulo: "Dívidas e Protestos", simbolo: "wallet", cena: ".impressora", espera: ".fenda span" },
@@ -196,7 +196,8 @@ async function testar(width, tema, familia, variante) {
             assert.ok(await g.locator(espera).first().evaluate(el => el.getAnimations().some(a => a.playState === "running")));
             assert.equal(await g.locator(".pessoaTeia, .empresaTeia, .pistaVinculos").count(), 0);
             if (familia === "credito") {
-                assert.equal(await g.locator(".buscaScore b, .selecionada, .situacaoCredito").count(), 0);
+                assert.equal(await g.locator(".comFaixa, .selecionada, .situacaoCredito").count(), 0);
+                assert.match(await g.locator(".cenaConta").innerText(), /Consultando/);
                 assert.ok(await g.locator(".cursorRenda").evaluate(el => el.getAnimations().some(a => a.playState === "running")));
             }
             liberar();
@@ -204,9 +205,9 @@ async function testar(width, tema, familia, variante) {
                 assert.equal(lote.emCurso.rede.alvos[0].fontes.filter(f => f.estado === "recebida").length, 1);
                 if (variante === "Escala") {
                     assert.equal(fontes.length, 3);
-                    await g.locator(".buscaScore b", { hasText: "637" }).waitFor();
-                    const graus = await g.locator(".agulha").getAttribute("data-angulo");
-                    assert.ok(Math.abs(Number(graus) - 24.66) < .001);
+                    await g.locator(".creditoLinhaBase", { hasText: "Score 637" }).waitFor();
+                    // O ponteiro tem mola: assenta no ângulo do score.
+                    await p.waitForFunction(() => Math.abs(parseFloat(document.querySelector(".cenaMedidor .agulha").style.transform.slice(7)) - 24.66) < .1);
                     assert.equal(await g.locator(".mostrador.buscando, .selecionada").count(), 0);
                     assert.equal(await g.locator(".reguaRenda.buscando").count(), 1);
                 } else if (variante === "Classe") {
@@ -214,10 +215,10 @@ async function testar(width, tema, familia, variante) {
                     await g.locator(".reguaRenda .selecionada").waitFor();
                     assert.equal(await g.locator(".selecionada").innerText(), "B");
                     assert.equal(await g.locator(".mostrador.buscando").count(), 1);
-                    assert.equal(await g.locator(".buscaScore b, .reguaRenda.buscando").count(), 0);
+                    assert.equal(await g.locator(".cenaMedidor .comFaixa, .reguaRenda.buscando").count(), 0);
                 } else {
                     await g.locator(".situacaoCredito.regular").waitFor();
-                    assert.equal(await g.locator(".buscaScore b, .selecionada").count(), 0);
+                    assert.equal(await g.locator(".cenaMedidor .comFaixa, .selecionada").count(), 0);
                     assert.equal(await g.locator(".mostrador.buscando, .reguaRenda.buscando").count(), 2);
                     assert.deepEqual(await g.locator(".situacaoCredito .seloCredito").allInnerTexts(), ["Regular", "Aguardando"]);
                 }
@@ -271,7 +272,7 @@ async function testar(width, tema, familia, variante) {
             // A última parcial dura 900 ms. Ler a cena no navegador evita que ela
             // desapareça entre duas chamadas do Playwright em máquinas ocupadas.
             const marcadores = {
-                credito: [".buscaScore b", ".buscaRenda .selecionada"],
+                credito: [".cenaMedidor .comFaixa", ".buscaRenda .selecionada"],
                 vinculos: [".noTeia.comum"],
                 dividas: [".totalCupom"],
             }[familia];
@@ -281,7 +282,7 @@ async function testar(width, tema, familia, variante) {
                     const quantidade = s => d.querySelectorAll(s).length;
                     if (!seletores.every(s => d.querySelector(s)?.getClientRects().length)) return;
                     d.ultimaParcial = {
-                        score: texto(".buscaScore b"), classe: texto(".buscaRenda .selecionada"),
+                        score: texto(".creditoLinhaBase"), classe: texto(".buscaRenda .selecionada"),
                         buscando: quantidade(".buscaCredito .buscando"),
                         empresas: quantidade(".empresaTeia"), fios: quantidade(".fioTeia.comum"), pista: texto(".pistaVinculos"),
                         itens: quantidade(".itemCupom"), total: texto(".totalCupom"), rolo: texto(".rolo"),

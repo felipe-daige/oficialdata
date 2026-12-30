@@ -1209,7 +1209,6 @@
     }
   }
 
-  const iconeScore = icon("score");
   const mostrador = (estado, atributos) => `<svg class="mostrador ${estado}" viewBox="20 20 220 126" aria-hidden="true">
     <path d="M30 132A100 100 0 0 1 78 46.6"/>
     <path d="M85 42.7A100 100 0 0 1 175 42.7"/>
@@ -1251,8 +1250,7 @@
     const semScore = vazios.find(v => fontesScore.includes(v.fonte));
     const semRenda = vazios.find(v => v.fonte === "renda_presumida");
     const aguardando = !dados.final && !dados.fontes.some(f => f.chave);
-    const buscaScore = !dados.final && !score && !semScore && !negativacoes && (aguardando || fontesScore.some(noLote));
-    const buscaRenda = !dados.final && !renda && !semRenda && (aguardando || noLote("renda_presumida"));
+    const buscaRenda = !dados.final && !renda && !semRenda && (aguardando ? dados.fontes.some(f => /renda/i.test(f.nome)) : noLote("renda_presumida"));
 
     const grupo = /^([A-E])\d*$/i.exec(renda?.classe)?.[1].toUpperCase();
     const classes = [..."EDCBA"].map(letra => ({ letra, ativa: grupo === letra ? "selecionada" : "" }));
@@ -1270,8 +1268,8 @@
     const apoio = regular && obito?.consta === false
       ? (/^viv[ao]$/i.test(obito.situacao) ? "Viva e com CPF Regular" : "CPF Regular e sem Registro de Óbito") : "";
     return {
-      score, renda, negativacoes, situacoes, apoio, semScore, semRenda, buscaScore, buscaRenda,
-      temScore: !!(score || semScore || buscaScore), temRenda: !!(renda || semRenda || buscaRenda),
+      score, renda, negativacoes, situacoes, apoio, semScore, semRenda, buscaRenda,
+      temRenda: !!(renda || semRenda || buscaRenda),
       angulo: score ? anguloScore(score.valor) : -90,
       classes, cursor: buscaRenda || !!grupo, estadoRenda: buscaRenda ? "buscando" : grupo ? "classe" + grupo : "",
       andamento: fonteEmCurso(dados),
@@ -1285,9 +1283,9 @@
   // As bases alimentam o medidor. Tudo reage à resposta real: quem consulta agora manda azul,
   // quem achou manda âmbar, quem não achou manda verde, e o ponteiro só para quando chega um score.
   // Um quadro só move fluxo, ponteiro e total. Nada depende de sorteio por quadro, então não treme.
-  function cenaCredito(lugar, bases) {
+  function cenaCredito(lugar) {
     lugar.innerHTML = `<section class="cenaCredito" aria-hidden="true"><canvas></canvas>
-      <ul class="cenaBases">${bases.map(b => `<li data-base="${b.chave}">${basesCreditoEstudio.logo(b.chave)}<i></i></li>`).join("")}</ul>
+      <ul class="cenaBases"></ul>
       <div class="cenaMedidor">${mostrador("buscando", 'data-angulo="-90"')}</div>
       <p class="cenaConta"><b></b><small></small></p></section>
       <div class="creditoLinhas"></div><p class="apoio">Pode fechar. O resultado fica salvo.</p>`;
@@ -1297,8 +1295,8 @@
     const parado = matchMedia("(prefers-reduced-motion: reduce)");
     const CONTA = 22, estados = new Map(), rajadas = [], ondas = [];
     const respondeu = estado => ["consta", "nada", "recebida"].includes(estado);
-    const fluxos = new Map(bases.map(b => [b.chave, { forca: 0, cor: null, gotas: Array.from({ length: CONTA }, (_, i) => ({
-      fase: (i + Math.random() * .7) / CONTA, desvio: (Math.random() - .5) * 16, raio: 1.2 + Math.random() * 1.5 })) }]));
+    const fluxos = new Map(), novoFluxo = () => ({ forca: 0, cor: null, gotas: Array.from({ length: CONTA }, (_, i) => ({
+      fase: (i + Math.random() * .7) / CONTA, desvio: (Math.random() - .5) * 16, raio: 1.2 + Math.random() * 1.5 })) });
     let quadro = 0, antes = 0, relogio = 0, esperas = 0, caminhos = [], medida = "", cores;
     let angulo = -90, giro = 0, alvo = null, total = 0, totalAlvo = 0;
 
@@ -1413,6 +1411,12 @@
     }
     return {
       recebe(novas, valor) {
+        const placas = cena.querySelector(".cenaBases");
+        for (const { chave } of novas) if (!fluxos.has(chave)) {
+          fluxos.set(chave, novoFluxo());
+          placas.insertAdjacentHTML("beforeend", `<li data-base="${chave}">${basesCreditoEstudio.logo(chave)}<i></i></li>`);
+          medida = "";
+        }
         const posicoes = new Map([...linhas.children].map(l => [l.dataset.chave, l.offsetTop]));
         for (const [i, b] of novas.entries()) {
           const antiga = estados.get(b.chave), item = cena.querySelector('[data-base="' + b.chave + '"]');
@@ -1449,9 +1453,12 @@
         }
         const respondidas = novas.filter(b => respondeu(b.estado)).length;
         totalAlvo = centavosCredito(valor) || 0;
-        cena.querySelector(".cenaConta small").textContent = totalAlvo > 0
-          ? "Até Agora, " + respondidas + " de " + bases.length + " Bases" : "Bases Responderam";
-        if (!totalAlvo) numero.textContent = respondidas + " de " + bases.length;
+        const uma = novas.length === 1, nome = uma && basesCreditoEstudio.nomes[novas[0].chave];
+        cena.querySelector(".cenaConta small").textContent = !novas.length ? "Chamando as Bases"
+          : uma ? totalAlvo ? "Total na " + nome : nome
+          : totalAlvo ? "Até Agora, " + respondidas + " de " + novas.length + " Bases" : "Bases Responderam";
+        if (!totalAlvo) numero.textContent = novas.length > 1 ? respondidas + " de " + novas.length
+          : { nada: "Nada Consta", consta: "Consta", recebida: "Resposta Recebida", falha: "Sem Resposta" }[novas[0]?.estado] || "Consultando";
         esperas = 0;
         quadro ||= requestAnimationFrame(pintar);
       },
@@ -1461,14 +1468,6 @@
   class BuscandoCredito extends Processando {
     static molde = `<div class="buscaCredito">
       <div data-bases-andamento data-manter hidden></div><div class="creditoAndamentoAvulso">
-      <sc-if value="{{temScore}}"><section class="buscaScore">
-        <sc-if value="{{buscaScore}}">${mostrador("buscando", "")}</sc-if>
-        <sc-if value="{{score}}">${mostrador("comFaixa", 'data-angulo="{{angulo}}"')}</sc-if>
-        <h4>${iconeScore}Score de Crédito</h4>
-        <sc-if value="{{buscaScore}}"><span class="apoio">Calculando</span></sc-if>
-        <sc-if value="{{score}}"><b>{{score.valor}}</b></sc-if>
-        <sc-if value="{{semScore}}"><span class="apoio">Resposta Recebida</span></sc-if>
-      </section></sc-if>
       <sc-if value="{{temRenda}}"><section class="buscaRenda">
         <div><h4>${icon("wallet")}Renda Presumida</h4>
           <sc-if value="{{buscaRenda}}"><b>Calculando</b></sc-if>
@@ -1477,30 +1476,39 @@
         </div>${regua}
       </section></sc-if>
       ${situacoes}
-      ${andamento}</div>
+      <sc-if value="{{semCena}}">${andamento}</sc-if></div>
     </div>`;
-    valores() { return dadosCredito(this.dados); }
+    // Toda consulta que passa por uma base de crédito usa a cena, com uma ou várias. Renda e CPF vêm embaixo.
+    // Antes da primeira resposta só há o nome das fontes, e a cena já entra procurando.
+    comCena() {
+      const { fontes } = this.dados;
+      return fontes.some(f => f.chave) ? fontes.some(f => basesCreditoEstudio.base(f.chave))
+        : fontes.some(f => /score|serasa|boa vista|quod|protesto/i.test(f.nome));
+    }
+    valores() { return { ...dadosCredito(this.dados), semCena: !this.comCena() }; }
     pintarBases() {
+      const lugar = this.el.querySelector("[data-bases-andamento]");
+      lugar.hidden = !this.comCena();
+      if (lugar.hidden) return;
       const fontes = this.dados.fontes.filter(f => basesCreditoEstudio.base(f.chave));
-      if (fontes.length < 2) return;
       const reunido = this.dados.detalhe?.credito_reunido;
       const lidas = new Map(reunido?.bases?.map(b => [b.chave, b]) || []);
-      const lugar = this.el.querySelector("[data-bases-andamento]");
-      lugar.hidden = false;
-      this.el.querySelector(".creditoAndamentoAvulso").hidden = true;
+      const avulso = fontes.filter(f => basesCreditoEstudio.score(f.chave)).length === 1 ? dadosCredito(this.dados).score : null;
       const bases = fontes.map(f => {
         const chave = basesCreditoEstudio.base(f.chave), lida = lidas.get(chave);
+        // Como no resultado avulso, a escala que o bureau manda ainda não vale: o ponteiro não pula na troca.
+        const score = lida?.score || (basesCreditoEstudio.score(f.chave) && avulso ? { valor: avulso.valor } : null);
         const n = lida?.quantidade ?? (chave === "protestos" ? reunido?.protestos?.quantidade : null) ?? f.quantidade;
         const estado = f.respondida ? n > 0 ? "consta" : n === 0 ? "nada" : "recebida"
           : f.ativa ? "consultando" : f.tom === "aviso" ? "falha" : "espera";
-        const texto = f.respondida && Number.isInteger(n)
-          ? (n === 0 ? "Nenhum Registro" : porExtenso(n, chave === "protestos" ? "Protesto" : "Registro")) + (lida?.score ? ", Score " + lida.score.valor : "")
-          : f.ativa ? "Consultando Agora" : f.texto;
+        const lido = f.respondida && [Number.isInteger(n) && (n === 0 ? "Nenhum Registro" : porExtenso(n, chave === "protestos" ? "Protesto" : "Registro")),
+          score && "Score " + score.valor].filter(Boolean).join(", ");
+        const texto = lido || (f.ativa ? "Consultando Agora" : f.texto);
         const selo = ["consta", "nada"].includes(estado) ? seloValor(n > 0 ? "at" : "ok", n > 0 ? "Consta" : "Nada Consta")
           : f.ativa ? '<span class="spin creditoGirando" aria-hidden="true"></span>' : "";
-        return { chave, estado, score: lida?.score, html: filaBaseCredito(chave, basesCreditoEstudio.nomes[chave], texto, selo) };
+        return { chave, estado, score, html: filaBaseCredito(chave, basesCreditoEstudio.nomes[chave], texto, selo) };
       });
-      this.cena ||= cenaCredito(lugar, bases);
+      this.cena ||= cenaCredito(lugar);
       this.cena.recebe(bases, reunido?.total);
     }
     aoMontar(el) {
