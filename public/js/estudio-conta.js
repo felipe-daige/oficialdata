@@ -131,7 +131,7 @@
                 `<a class="odBotao" href="${esc(t.url)}" target="_blank" rel="noopener" aria-label="Ler ${t.nome}">Ler</a>`)).join("")}
                 ${item("convite", "Novidades por E-mail", "Ofertas e lançamentos",
                     `<button type="button" class="odChave" role="switch" aria-label="Novidades por E-mail" aria-checked="${d.novidades}"></button>`)}</div>
-            <div class="odItens">${item("baixar", "Baixar Meus Dados", "Tudo o que guardamos sobre você",
+            <div class="odItens">${item("baixar", "Baixar Meus Dados", "Cópia em um arquivo",
                 '<a class="odBotao" href="/app/privacidade/exportar" download aria-label="Baixar Meus Dados">Baixar</a>')}
                 ${d.exclusao_em ? item("falha", "Exclusão da Conta Pedida", "Em " + dataEstudio.dia(d.exclusao_em),
                     '<button type="button" class="odBotao" data-exclusao="cancelar">Cancelar Pedido</button>')
