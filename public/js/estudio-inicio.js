@@ -1,6 +1,7 @@
 "use strict";
 
 // O Início do Estúdio (24/12/2026): a busca, doze atalhos e o que retomar, sem rolar a página.
+// No celular ficam só a busca e os atalhos.
 // Cada atalho abre o que já existe: as gavetas de consulta, do cartório, da Checagem e do Acompanhar.
 // Enquanto se digita, a busca reconhece o tipo e acende os atalhos que servem.
 // Os atalhos com órgão mostram os logos oficiais (até três, do servidor); acender é o logo ganhar cor.
@@ -87,7 +88,7 @@ window.estudioInicio = (() => {
             <div class="inicioListas">
                 <section class="inicioBloco inicioContinuar"><header><h2>Continuar de Onde Parou</h2><a href="#casos">Ver Todos os Casos</a></header>
                     <div class="inicioLinhas" id="recent" aria-live="polite"></div></section>
-                <section class="inicioBloco inicioMudou"><header><h2>O Que Mudou</h2><a href="${MONITORAMENTO}">${nomes("Ver Acompanhamentos", "Ver Tudo")}</a></header>
+                <section class="inicioBloco inicioMudou"><header><h2>O Que Mudou</h2><a href="${MONITORAMENTO}">Ver Acompanhamentos</a></header>
                     <div class="inicioLinhas" data-mudou aria-live="polite"></div></section>
             </div>
         </div>`;

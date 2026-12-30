@@ -993,7 +993,7 @@ body.dark #pfV4 {
 #pfV4 .pfRow .pfLabel, #pfV4 .pfFields dt, #pfV4 small { color: var(--m); font-size: 14px; font-weight: 400; }
 #pfV4 .pfRow .pfValue, #pfV4 .pfFields dd { font-size: 16px; font-weight: 600; }
 #pfV4 .pfRow .odLogo { --logo: 40px; }
-#pfV4 .odLogo .stamp { width: 100%; height: 100%; border: 0; padding: 0; }
+#pfV4 .odLogo .stamp { width: 100%; height: 100%; border: 0; border-radius: 4px; padding: 0; }
 #pfV4 .pfAnswered > .pfLabel { display: none; }
 #pfV4 .pfAnswered > .pfData { grid-column: 1 / -1; }
 #pfV4 .pfResultMeta, #pfV4 .pfVer { display: flex; align-items: center; gap: 8px; }

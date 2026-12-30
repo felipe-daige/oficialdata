@@ -1568,7 +1568,7 @@ button.peek:hover,
   background: var(--fundo, var(--soft));
   padding: 4px;
   gap: 3px;
-  border-radius: 12px;
+  border-radius: 28px;
   margin: 10px 0 16px;
 }
 #drawer .record {

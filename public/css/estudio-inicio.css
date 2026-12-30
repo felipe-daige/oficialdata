@@ -34,13 +34,19 @@ body.dark #odstudio .inicioFaixa {
 /* A busca é branca nos dois temas. */
 #odstudio .inicioFaixa .field {
     height: 52px;
-    padding: 0 6px 0 20px;
+    padding: 0 4px 0 20px;
     gap: 12px;
     border: 0;
     border-radius: 16px;
     background: #fff;
     color: var(--icone);
     box-shadow: 0 10px 30px rgba(4, 14, 30, .28);
+}
+/* A mesma folga de 4 px em cima, embaixo e ao lado: o canto de 12 px do botão acompanha o de 16 px do campo. */
+#odstudio .inicioFaixa .field > .odBotao {
+    align-self: stretch;
+    min-height: 0;
+    margin-block: 4px;
 }
 /* O anel do foco fica só no campo, que tem cantos arredondados. */
 #odstudio .inicioFaixa #quick:focus-within {
@@ -122,7 +128,7 @@ body.dark #odstudio .inicioFaixa {
     min-width: 0;
     max-width: 260px;
     height: 30px;
-    padding: 0 12px 0 4px;
+    padding: 0 12px 0 2px;
     border: 1px solid rgba(255, 255, 255, .16);
     border-radius: 999px;
     background: rgba(255, 255, 255, .1);
@@ -495,7 +501,7 @@ body.dark #odstudio .inicioAtalho.inicioAceso {
         stroke: rgba(255, 255, 255, .28);
         --barra: #90baff;
     }
-    body:has(.inicioPagina) #studioHeader :is(#buscarNoEstudio, #theme) {
+    body:has(.inicioPagina) #studioHeader :is(#buscarNoEstudio, #theme, #studioSuporte, #studioSuporte > svg) {
         color: #b9c8de;
     }
     body.dark #odstudio .inicioFaixa {
@@ -519,7 +525,7 @@ body.dark #odstudio .inicioAtalho.inicioAceso {
     }
     #odstudio .inicioFaixa .field {
         height: 52px;
-        padding: 0 6px 0 16px;
+        padding: 0 4px 0 16px;
         gap: 10px;
     }
     #odstudio .inicioFaixa .field input {
@@ -562,8 +568,8 @@ body.dark #odstudio .inicioAtalho.inicioAceso {
     #odstudio .inicioNome b {
         font-size: 16px;
     }
-    #odstudio :is(.inicioLongo, .inicioSelo, .inicioDica, .inicioContinuar),
-    #odstudio .inicioMudou .inicioLinha:nth-child(n + 3) {
+    /* Só os atalhos: retomar um caso fica no Voltar a, na faixa. O aviso de falha continua à vista. */
+    #odstudio :is(.inicioLongo, .inicioSelo, .inicioDica, .inicioListas:not(:has(.inicioErro))) {
         display: none;
     }
     #odstudio .inicioAtalho.odLinhaRestrita {
