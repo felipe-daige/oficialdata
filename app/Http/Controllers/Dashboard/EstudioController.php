@@ -22,6 +22,7 @@ use App\Services\Investigacao\FontesInvestigacaoCompleta;
 use App\Services\Investigacao\LeituraDoCaso;
 use App\Services\Investigacao\LigadosDaPessoa;
 use App\Services\Investigacao\ListaCasosEstudio;
+use App\Services\Investigacao\ImovelEstudio;
 use App\Services\Investigacao\LoteEstudio;
 use App\Services\Investigacao\PontePessoaEstudio;
 use App\Services\Investigacao\ResolverAlvoPorSemente;
@@ -999,7 +1000,7 @@ class EstudioController
         return $this->caso($acervo, $id);
     }
 
-    public function perfil(int $id, AcervoInvestigativo $acervo, CatalogoFontesAvulsas $catalogo)
+    public function perfil(int $id, AcervoInvestigativo $acervo, CatalogoFontesAvulsas $catalogo, ImovelEstudio $imoveis)
     {
         $u = $this->conta();
         $pessoa = DB::table('pessoas')->where(['user_id' => $u, 'id' => $id])->firstOrFail();
@@ -1008,6 +1009,7 @@ class EstudioController
         }
         $entrada = request()->validate(['caso' => 'nullable|integer|min:1']);
         $dados = $acervo->perfil($u, $pessoa, casoSelecionado: $entrada['caso'] ?? null);
+        $dados['bens'] = $imoveis->cartoes($u, $pessoa->documento);
         $dados['locais'] = $this->locaisCnd($dados['rede'], $pessoa->documento, $u);
         $dados['marcas'] = collect($dados['rede']['arestas'])
             ->flatMap(fn ($aresta) => array_merge([$aresta['fonte'] ?? $aresta['origem'] ?? null], $aresta['fontes'] ?? []))
@@ -1082,7 +1084,7 @@ class EstudioController
         return response()->json(compact('revisao', 'tentativas'))->header('Cache-Control', 'private, no-store');
     }
 
-    public function ficha(int $id, FichaPessoa $fichas, CatalogoFontesAvulsas $catalogo)
+    public function ficha(int $id, FichaPessoa $fichas, CatalogoFontesAvulsas $catalogo, ImovelEstudio $imoveis)
     {
         $u = $this->conta();
         $p = DB::table('pessoas')->where(['user_id' => $u, 'id' => $id])->firstOrFail(['id', 'nome', 'documento']);
@@ -1098,6 +1100,8 @@ class EstudioController
         $f = $fichas->paraDocumento($u, $p->documento, comIndicadores: true);
         $dados = $this->resumoFicha($f, $p->documento) + [
             'historico' => collect($f['historico'])->map(fn ($h) => array_intersect_key($h, array_flip(['chave', 'origem', 'estado', 'resultado_rotulo', 'resumo', 'apoio', 'credito', 'indicador', 'consultado_em', 'detalhes_url', 'comprovante_url', 'comprovante_estado'])))];
+
+        $dados['bens'] = $imoveis->cartoes($u, $p->documento);
 
         $marcas = collect($dados['historico'])->pluck('chave')->merge($origens->pluck('fonte'))
             ->filter(fn ($chave) => is_string($chave) && preg_match('/^[a-z0-9_]+$/D', $chave))

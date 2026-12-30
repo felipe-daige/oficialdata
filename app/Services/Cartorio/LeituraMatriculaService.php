@@ -260,6 +260,18 @@ class LeituraMatriculaService
             } catch (\Throwable $e) {
                 report($e);
             }
+
+            try {
+                $dono = $linha->account?->owner;
+                if ($dono?->is_admin && self::liberadoPara($linha->ator)) {
+                    $resultado = $linha->resultado;
+                    if ($resultado === null || (int) $resultado->lote?->user_id === $dono->id) {
+                        app(\App\Services\Investigacao\MatriculaExplicada::class)->registrar($dono->id, $resultado, $linha);
+                    }
+                }
+            } catch (\Throwable $e) {
+                report($e);
+            }
         }
     }
 

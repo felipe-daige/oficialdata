@@ -1082,6 +1082,11 @@ Route::middleware([
                 Route::get('ficha/{id}/ligados', 'ligados')->whereNumber('id')->middleware($tempo)->name('ficha.ligados');
                 Route::get('ficha/{id}', 'ficha')->whereNumber('id')->middleware($tempo)->name('ficha');
                 Route::get('ficha/{id}/pdf', 'fichaPdf')->whereNumber('id')->middleware('throttle:10,1,estudio-ficha-pdf')->name('ficha.pdf');
+                $imoveis = \App\Http\Controllers\Dashboard\EstudioImoveisController::class;
+                Route::get('matricula/{resultado}', [$imoveis, 'matricula'])->whereNumber('resultado')->name('matricula');
+                Route::post('matricula/{resultado}/pessoa', [$imoveis, 'pessoa'])->whereNumber('resultado')->name('matricula.pessoa');
+                Route::get('imovel/{bem}', [$imoveis, 'imovel'])->whereNumber('bem')->name('imovel');
+                Route::patch('imovel/{bem}', [$imoveis, 'salvar'])->whereNumber('bem')->name('imovel.salvar');
                 Route::get('catalogo/{id}', 'catalogo')->whereNumber('id')->middleware($tempo)->name('catalogo');
                 Route::post('caso/{id}/vinculo', 'vinculo')->whereNumber('id')->name('vinculo');
                 Route::put('caso/{id}', 'salvar')->whereNumber('id')->name('salvar');
