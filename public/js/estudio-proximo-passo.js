@@ -365,5 +365,17 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
     const previa = await preparar(item, ficha);
     return previa && cartao(item, previa, null, () => {});
   };
+  sugerir.credito = async function (ficha, reunido, motivo) {
+    const items = regras.credito.propor({ credito_reunido: reunido }).filter(item => item.base !== "protestos");
+    if (reunido.bases.some(b => b.chave === "boavista" && !b.consultada)) {
+      items.push({ familia: "credito", base: "boavista",
+        fonte: identidadeEstudio.tipo(ficha.p.tipo_pessoa, ficha.p.documento) === "PJ" ? "credito_score_pj" : "credito_score_pf",
+        titulo: "Consultar a Boa Vista", motivo: "Pode ter dívida que falta aqui." });
+    }
+    for (const item of items) {
+      const previa = await preparar(item, ficha, motivo);
+      if (previa) return cartao(item, previa, null, () => {});
+    }
+  };
   return sugerir;
 };

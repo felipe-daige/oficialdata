@@ -262,3 +262,75 @@ it('imprime os oito maiores credores e soma os demais no recorte', function () {
     expect($paginas[1])->toContain('10 Registros em 10 Credores', 'CREDOR MODELO 10 LTDA', 'CREDOR MODELO 3 LTDA', 'Mais 2 credores, somando R$ 3,20')
         ->not->toContain('CREDOR MODELO 1 LTDA', 'CREDOR MODELO 2 LTDA');
 });
+
+it('reúne o crédito mais recente por base da ficha e mantém o acervo separado por conta', function () {
+    $doc = '52998224725';
+    $conta = $this->admin;
+    $id = DB::table('pessoas')->insertGetId(['user_id' => $conta->id, 'documento' => $doc, 'nome' => 'Pessoa de Exemplo']);
+    $url = "/app/investigacao/estudio/ficha/$id";
+    $item = ['informante' => 'BANCO MODELO S.A.', 'valor' => 100.25, 'data_debito' => '21/11/2025'];
+    $negativas = ['status' => 'Positiva', 'total_registros' => 1, 'registros' => [$item]];
+    respostaFicha($conta, $doc, 'credito_score_pf', $negativas + ['score' => 138]);
+    $this->getJson($url)->assertOk()->assertJsonMissingPath('dados.credito_reunido');
+
+    respostaFicha($conta, $doc, 'serasa', $negativas + ['score' => 500]);
+    respostaFicha($conta, $doc, 'serasa', $negativas + ['score' => 2]);
+    $this->getJson($url)->assertOk()->assertJsonPath('dados.credito_reunido.total', 100.25)
+        ->assertJsonPath('dados.credito_reunido.quantidade', 1)
+        ->assertJsonPath('dados.credito_reunido.bases.1.score.valor', 2)
+        ->assertJsonPath('dados.credito_reunido.bases.2.consultada', false);
+
+    $outraConta = User::factory()->create();
+    respostaFicha($outraConta, $doc, 'serasa', $negativas + ['score' => 999]);
+    respostaFicha($conta, $doc, 'quod_restritivo_acoes', ['status' => 'Positiva', 'negativacoes' => [
+        'quantidade' => 1, 'itens' => [['credor' => 'FINANCEIRA MODELO', 'valor' => 98.75, 'ocorrido_em' => '2025-10-21']],
+    ]]);
+    $this->getJson($url)->assertOk()
+        ->assertJsonPath('dados.credito_reunido.bases.2.respondeu', true)
+        ->assertJsonPath('dados.credito_reunido.quantidade', 2)
+        ->assertJsonPath('dados.credito_reunido.total', 199);
+    respostaFicha($conta, $doc, 'quod_restritivo_acoes', ['status_consulta' => 'INDISPONIVEL']);
+    respostaFicha($conta, $doc, 'protestos', ['total_registros' => 1, 'registros' => [
+        ['cartorio' => 'CARTÓRIO MODELO', 'valor_protestado' => 800, 'data_protesto' => '2026-10-19'],
+    ]]);
+    $r = $this->getJson($url)->assertOk()
+        ->assertJsonPath('dados.credito_reunido.bases.1.score.valor', 2)
+        ->assertJsonPath('dados.credito_reunido.bases.2.consultada', true)
+        ->assertJsonPath('dados.credito_reunido.bases.2.respondeu', false)
+        ->assertJsonPath('dados.credito_reunido.protestos.quantidade', 1)
+        ->json('dados.credito_reunido');
+
+    $idSerasa = ConsultaResultado::whereHas('lote', fn ($q) => $q->where('user_id', $conta->id))
+        ->whereRaw("jsonb_exists(resultado_dados, 'serasa')")->latest('id')->value('id');
+    $comprovante = $this->get("/app/consulta/resultado/$idSerasa/comprovante/serasa")->assertOk()
+        ->assertHeader('Content-Type', 'application/pdf');
+    expect(textoFicha($comprovante->getContent()))->toContain('Crédito Completo', 'R$ 100,25', 'Score 138', 'Score 2');
+
+    $pessoa = DB::table('pessoas')->find($id);
+    [$f] = app(Ficha::class)->montar($conta->id, $pessoa, [], ['credito_reunido' => $r]);
+    $html = view('pdf.ficha._dividas', compact('f'))->render();
+    expect(str_replace("\u{A0}", ' ', $html))->toContain('R$ 100,25', 'R$ 800,00', 'BANCO MODELO S.A.', 'Boa Vista, Serasa',
+        'Score 138', 'Score 2', 'Quod', 'Sem Resposta sobre Negativações', 'Base privada de crédito, não é certidão.');
+
+    $this->app->forgetInstance(\App\Support\AccountContext::class);
+    $this->actingAs($outraConta);
+    $ficha = app(\App\Services\Investigacao\FichaPessoa::class)->paraDocumento($conta->id, $doc);
+    expect($ficha)->not->toHaveKey('credito_reunido')
+        ->and(array_column($ficha['historico'], 'chave'))->not->toContain('serasa', 'quod_restritivo_acoes');
+    $idDaOutraConta = ConsultaResultado::whereHas('lote', fn ($q) => $q->where('user_id', $outraConta->id))->value('id');
+    $this->get("/app/consulta/resultado/$idDaOutraConta/comprovante/serasa")->assertNotFound();
+    $this->getJson($url)->assertForbidden();
+});
+
+it('deixa o cliente do KYC abrir o próprio lote com Quod e guarda a Serasa para admin', function () {
+    $cliente = User::factory()->create();
+    respostaFicha($cliente, '11222333000181', 'quod_restritivo_acoes', ['status' => 'Negativa']);
+    respostaFicha($cliente, '11222333000181', 'serasa', ['status' => 'Negativa']);
+    [$quod, $serasa] = ConsultaResultado::whereHas('lote', fn ($q) => $q->where('user_id', $cliente->id))->orderBy('id')->get()->all();
+
+    $this->app->forgetInstance(\App\Support\AccountContext::class);
+    $this->actingAs($cliente);
+    expect(\App\Support\FonteSensivel::liberadaPara($cliente, 'quod_restritivo_acoes'))->toBeTrue()
+        ->and(\App\Support\FonteSensivel::podeVerLote($quod->lote))->toBeTrue()
+        ->and(\App\Support\FonteSensivel::podeVerLote($serasa->lote))->toBeFalse();
+});

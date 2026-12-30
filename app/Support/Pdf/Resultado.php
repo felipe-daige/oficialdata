@@ -10,8 +10,11 @@ use App\Services\Consultas\CaminhoDiretoResolver;
 use App\Services\Consultas\Cartorio\DocumentoSemRequerente;
 use App\Services\Consultas\ComprovanteArquivador;
 use App\Services\Consultas\FonteRegistry;
+use App\Services\Investigacao\CreditoReunido;
+use App\Services\Investigacao\FichaPessoa;
 use App\Support\Documento as Identificador;
 use App\Support\Documento\Conferencia;
+use App\Support\FonteSensivel;
 use App\Support\HoraBr;
 use App\Support\PdfReport;
 use App\Support\Reports\AnexosPdf;
@@ -363,14 +366,19 @@ final class Resultado
     private function folhas(ConsultaLote $lote, array $documento, string $prefixo, array &$copias): array
     {
         $dados = [];
-        $consultadoEm = null;
-        foreach (ConsultaResultado::whereKey($documento['ids'])->orderBy('id')->get(['id', 'resultado_dados', 'consultado_em']) as $linha) {
+        $linhas = ConsultaResultado::whereKey($documento['ids'])->orderBy('id')->get(['id', 'resultado_dados', 'consultado_em']);
+        foreach ($linhas as $linha) {
             $dados += (array) $linha->resultado_dados;
-            $consultadoEm ??= $linha->consultado_em;
         }
         $fontes = self::fontes($dados);
         unset($dados);
+        $consultadoEm = $linhas->first()?->consultado_em;
         $alvo = ['documento' => $documento['documento'], 'nome' => $documento['nome'], 'consultado_em' => $consultadoEm?->toIso8601String()];
+        $credito = [];
+        $fonteCredito = array_key_first(array_intersect_key($fontes, array_flip(['serasa', 'quod_restritivo_acoes'])));
+        if ($fonteCredito !== null && FonteSensivel::liberadaPara($lote->user, 'serasa')) {
+            $credito = app(FichaPessoa::class)->creditoReunido($linhas);
+        }
         $sha = hash('sha256', json_encode($fontes, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_PARTIAL_OUTPUT_ON_ERROR));
         $hash = PdfReport::hashDocumento($lote->user_id, 'resultado', $lote->id, $documento['documento'], $sha);
         $numero = 'OD-'.implode('-', str_split($hash, 4));
@@ -378,8 +386,12 @@ final class Resultado
 
         $grupos = array_fill_keys(array_keys(self::GRUPOS), []);
         foreach ($fontes as $chave => $bloco) {
+            if ($credito && $chave !== $fonteCredito && in_array($chave, CreditoReunido::FONTES, true) && $chave !== 'protestos') {
+                continue;
+            }
             $anexo = self::original($lote->user_id, $chave, $bloco, $copias);
-            $folhas = $this->comprovante->paginas($lote->user_id, $chave, $this->arquivador->contexto($lote->user_id, $chave, $bloco, $alvo),
+            $contexto = $this->arquivador->contexto($lote->user_id, $chave, $bloco, $alvo);
+            $folhas = $this->comprovante->paginas($lote->user_id, $chave, $contexto + ($chave === $fonteCredito ? $credito : []),
                 $anexo, self::LINHAS_POR_FONTE);
             $estado = $folhas[0]['resultado']->estado;
             $grupos[$estado === 'Não Encontrado' ? 'Nada Consta' : $estado][$chave] = $folhas;

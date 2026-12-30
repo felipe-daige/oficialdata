@@ -31,6 +31,9 @@ Log 24/12/2026: o Novo Caso deixou a barra de cima do Início e virou um dos ata
 
 ## Ficha da Pessoa
 
+- [x] 30/12/2026 | Crédito Completo na Ficha, no Quadro e nos PDFs. O resumo usa a última resposta de cada base da conta, soma cada dívida uma vez e exibe protestos à parte. Serasa e Quod de crédito aparecem apenas para admins. Completar abre a gaveta com as bases faltantes e o Próximo Passo usa o preço cotado.
+- **Log 30/12/2026.** Comprovante e PDF da Ficha mostram as bases em texto, seguindo a regra comercial de marcas. O comprovante de consulta usa os dados daquele pedido e reaproveita respostas anteriores das bases que ficaram de fora.
+
 - [x] 27/12/2026 | **Log.** A Ficha recebeu abas de vista, filtros com contagem, progresso, estimativa de cota, fontes indisponíveis recolhidas e barra de ações no celular.
 
 ## Pessoas

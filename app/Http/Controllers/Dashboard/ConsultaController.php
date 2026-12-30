@@ -4792,6 +4792,8 @@ class ConsultaController extends Controller
             abort(404, 'Lote não encontrado.');
         }
 
+        abort_unless(\App\Support\FonteSensivel::podeVerLote($lote), 404);
+
         if (! $lote->isFinalizado()) {
             abort(400, 'Lote ainda não foi processado.');
         }
@@ -5503,6 +5505,8 @@ class ConsultaController extends Controller
             abort(404);
         }
 
+        abort_unless(\App\Support\FonteSensivel::podeVerLote($lote), 404);
+
         // `?antiga=1` e `?visao=completa` (Ver cada pesquisa) ficam na página de sempre.
         if (! $request->boolean('antiga') && $request->query('visao') !== 'completa' && EstudioController::liberado()) {
             $fonte = $request->query('fonte');
@@ -5990,11 +5994,13 @@ class ConsultaController extends Controller
     public function respostaRede(Request $request, int $id, int $resultado): JsonResponse
     {
         $lote = ConsultaLote::where('user_id', Auth::id())->findOrFail($id);
+        $fonte = (string) $request->query('fonte', '');
+        abort_if(\App\Support\FonteSensivel::somenteAdmin($fonte) && ! \App\Support\FonteSensivel::liberada($fonte), 404);
+
         $row = $lote->resultados()->with([
             'participante' => fn ($q) => $q->where('user_id', $lote->user_id),
             'cliente' => fn ($q) => $q->where('user_id', $lote->user_id),
         ])->findOrFail($resultado);
-        $fonte = (string) $request->query('fonte', '');
         $snapshot = app(\App\Services\Consultas\RedeOficialPresenter::class)->snapshotDoLote($lote);
         $alvo = collect($snapshot['alvos'])->firstWhere('resultado_id', $row->id);
         $item = collect($alvo['fontes'] ?? [])->firstWhere('chave', $fonte);
@@ -6023,6 +6029,8 @@ class ConsultaController extends Controller
         if (! $lote) {
             return response()->json(['success' => false], 404);
         }
+
+        abort_unless(\App\Support\FonteSensivel::podeVerLote($lote), 404);
 
         if ($request->boolean('cnd_multiuf')) {
             $cndUfs = app(\App\Services\Consultas\CndEstadualMultiUfPresenter::class)->snapshot($lote);
@@ -6130,6 +6138,8 @@ class ConsultaController extends Controller
         if (! $lote) {
             return response()->json(['success' => false], 404);
         }
+
+        abort_unless(\App\Support\FonteSensivel::podeVerLote($lote), 404);
 
         $resultados = $lote->resultados()
             ->with('participante:id,documento,razao_social,uf,crt,regime_tributario')

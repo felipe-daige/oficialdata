@@ -308,3 +308,25 @@ it('usa as cinco colunas de crédito com o nome registrado do credor', function 
             'credor' => 'FORNECEDOR E PROVEDOR MODELO LTDA', 'debito' => '21/02/2025', 'inclusao' => '02/03/2025', 'base' => 'São Paulo', 'valor' => 'R$ 100,10',
         ]);
 })->with(['credito_score_pf', 'credito_score_pj']);
+
+it('imprime a leitura reunida do comprovante e informa a base que falta', function () {
+    $bloco = ['status' => 'Positiva', 'total_registros' => 1, 'registros' => [
+        ['informante' => 'BANCO MODELO S.A.', 'valor' => 100.25, 'data_debito' => '21/11/2025'],
+    ]];
+    $reunido = \App\Services\Investigacao\CreditoReunido::montar([
+        'credito_score_pj' => ['bloco' => $bloco + ['score' => 138]],
+        'serasa' => ['bloco' => $bloco + ['score' => 2, 'protestos_informados' => 1, 'protestos_valor_total' => 800]],
+    ]);
+    $pdf = app(Comprovante::class);
+    $dados = ['documento' => '11222333000181', 'alvo_nome' => 'Horizonte Serviços Ltda',
+        'bloco' => $bloco, 'credito_reunido' => $reunido];
+    $folha = $pdf->paginas(7, 'serasa', $dados)[0];
+    expect($folha['titulo'])->toBe('Crédito Completo')
+        ->and($folha['creditoReunido']['total'])->toBe(100.25)
+        ->and($pdf->paginas(7, 'credito_score_pj', $dados)[0]['creditoReunido'])->toBeNull();
+    $html = view('pdf.ficha._dividas', ['creditoReunido' => $folha['creditoReunido'], 'f' => ['dividas' => []]])->render();
+    expect(str_replace("\u{A0}", ' ', $html))->toContain('R$ 100,25', 'R$ 800,00', 'BANCO MODELO S.A.', 'Boa Vista, Serasa',
+        'Score 138', 'Score 2', 'Quod', 'Não Consultada', 'Base privada de crédito, não é certidão.')
+        ->not->toContain('images/orgaos/')
+        ->and($pdf->paginas(7, 'quod_restritivo_acoes', ['documento' => '11222333000181', 'bloco' => ['status' => 'Negativa']])[0]['titulo'])->not->toBe('Crédito Completo');
+});

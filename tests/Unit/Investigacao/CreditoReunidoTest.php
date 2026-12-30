@@ -29,6 +29,7 @@ it('une a repetida mantendo os centavos e o nome mais completo', function () {
         ->and($r['dividas'])->toBe([
             ['credor' => 'FINANCEIRA MODELO', 'valor' => 884.40, 'data' => '21/11/2025', 'bases' => ['boavista', 'serasa']],
         ])
+        ->and($r['anos'])->toBe([['ano' => 2025, 'dividas' => ['quantidade' => 1, 'valor' => 884.40]]])
         ->and($r['credores'][0])->toBe([
             'credor' => 'FINANCEIRA MODELO', 'quantidade' => 1, 'valor' => 884.40, 'ultima_data' => '21/11/2025',
             'bases' => ['boavista', 'serasa'],
@@ -77,10 +78,10 @@ it('prefere a consulta de protestos e mantém o seu valor fora das dívidas', fu
     $semTotal = ['serasa' => baseCreditoReunido([], [
         'protestos_informados' => 1, 'protestos' => [['valor' => 'R$ 75,30']],
     ])];
-    expect(CreditoReunido::montar($blocos)['protestos'])->toBe(['quantidade' => 4, 'valor' => 600.0, 'fonte' => 'serasa'])
-        ->and(CreditoReunido::montar($semTotal)['protestos'])->toBe(['quantidade' => 1, 'valor' => 75.30, 'fonte' => 'serasa'])
+    expect(CreditoReunido::montar($blocos)['protestos'])->toMatchArray(['quantidade' => 4, 'valor' => 600.0, 'fonte' => 'serasa'])
+        ->and(CreditoReunido::montar($semTotal)['protestos'])->toMatchArray(['quantidade' => 1, 'valor' => 75.30, 'fonte' => 'serasa'])
         ->and(CreditoReunido::montar($blocos + ['protestos' => $propria]))->toMatchArray([
-            'total' => 500.0, 'quantidade' => 1, 'protestos' => ['quantidade' => 7, 'valor' => 940.12, 'fonte' => 'protestos'],
+            'total' => 500.0, 'quantidade' => 1, 'protestos' => ['quantidade' => 7, 'valor' => 940.12, 'fonte' => 'protestos', 'registros' => []],
         ]);
 });
 

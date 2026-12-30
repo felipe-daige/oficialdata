@@ -55,6 +55,14 @@ const reunido = {
         { credor: "BANCO EXEMPLO S.A.", valor: 2090, data: "05/10/2024", bases: ["serasa"] },
     ],
 };
+const raiz = { id: "alvo", rotulo: pessoa.nome, documento: pessoa.documento, tipo_pessoa: "PJ", estado: "raiz" };
+const perfil = { rede: { raiz: "alvo", nos: [raiz], arestas: [] }, pessoas: { alvo: pessoa.id }, estado: {}, revisao: 0 };
+const fichaCompleta = { ...ficha, origens: [], casos: [], dados: { ...ficha.dados, credito_reunido: { ...reunido, anos: [
+    { ano: 2024, dividas: { quantidade: 2, valor: 11940.08 } },
+    { ano: 2025, dividas: { quantidade: 2, valor: 51091.86 }, protestos: { quantidade: 2, valor: 5187.15 } },
+    { ano: 2026, protestos: { quantidade: 2, valor: 26731 } },
+] }, historico: [{ chave: "serasa", estado: "Consultado", consultado_em: "29/12/2026",
+    detalhes_url: detalhes("serasa"), comprovante_url: "/app/consulta/resultado/901/comprovante/serasa?preview=1" }, ...ficha.dados.historico] } };
 const legado = {
     score: { valor: 138, fonte: boaVista },
     negativacoes: { valor: 51091.86, total: 2, fonte: boaVista,
@@ -119,7 +127,7 @@ async function testar(width, tema) {
     const p = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: "reduce", locale: "pt-BR", hasTouch: width === 390 });
     p.setDefaultTimeout(7500);
     const erros = [];
-    let envio, andamento = 0;
+    let envio, andamento = 0, verFichaCompleta = false;
     p.on("pageerror", erro => erros.push(erro.stack));
     await p.route("**/*", async route => {
         const req = route.request(), { hostname, pathname } = new URL(req.url());
@@ -133,7 +141,9 @@ async function testar(width, tema) {
         if (pathname === base + "/consultas/fichas") return json({ pessoas: [{ ...pessoa, historico: [] }], paginas: 1 });
         if (pathname === base + "/consultas/historico") return json({ itens: [historico], paginas: 1, indice: catalogo });
         if (pathname === base + "/consultas") return json({ itens: catalogo });
-        if (pathname === base + "/ficha/501") return json(ficha);
+        if (pathname === base + "/ficha/501") return json(verFichaCompleta ? fichaCompleta : ficha);
+        if (pathname === base + "/perfil/501") return json(perfil);
+        if (pathname === base + "/caso/1") return json({ ...perfil, id: 1, nome: pessoa.nome, pistas: [], historico: [], layout: {} });
         if (pathname === base + "/catalogo/501") return json(catalogo);
         if (pathname === base + "/consultas/alvos") return json({ encontrados: [{
             ...pessoa, tipo: "cliente", pessoa_id: pessoa.id, dados_pf: {},
@@ -302,6 +312,49 @@ async function testar(width, tema) {
         assert.equal(await linha.locator(".creditoSubitem").count(), 3);
         await conferir(linha, "Lista com subitens");
         await foto("lista");
+        verFichaCompleta = true;
+        // A abertura da ficha guarda a leitura anterior por pessoa. Esta navegação testa a ficha atualizada.
+        await p.goto("http://localhost" + base + "?ficha=1#perfil/501");
+        if (tema === "escuro" && !await p.locator("body.dark").count()) await p.click("#theme");
+        const categoria = p.locator("#pfV4 [data-categoria='credito']");
+        const leitura = categoria.locator(".creditoMedia.creditoReunida");
+        await leitura.waitFor().catch(async erro => {
+            throw new Error([erro.message, ...erros, await p.locator("#workspace").innerText()].join("\n"));
+        });
+        await leitura.getByText("Quando Aconteceu").waitFor();
+        assert.deepEqual(await leitura.locator(".creditoScore .creditoNumero").allTextContents(), ["138", "2"]);
+        assert.ok(await leitura.locator(".creditoScore .creditoNumero").evaluateAll(els => els.every(el => el.offsetHeight < 38)),
+            "O score deve caber em uma linha");
+        const qu = leitura.getByRole("button", { name: /Consultar a Quod.*2,99/ });
+        await qu.waitFor();
+        for (const botao of [qu, leitura.getByRole("button", { name: /BANCO EXEMPLO/ }), categoria.getByRole("link", { name: "Comprovante" })])
+            assert.ok(await botao.evaluate(el => el.getBoundingClientRect().height >= 44));
+        await conferir(leitura, "Ficha da Pessoa");
+        await leitura.scrollIntoViewIfNeeded();
+        await foto("ficha");
+        await categoria.locator(".odCatAbre").click();
+        assert.match(await categoria.locator(".odCatValor").innerText(), /63.031,94/);
+        await categoria.locator("[data-completar=credito]").click();
+        const faltar = g.locator(".escolhaCreditoCompleto");
+        await faltar.waitFor();
+        assert.deepEqual(await faltar.locator("[data-fonte][aria-pressed='true']").evaluateAll(els => els.map(el => el.dataset.fonte)), [quod]);
+        await g.getByRole("button", { name: "Fechar Painel" }).click();
+        await g.waitFor({ state: "hidden" });
+        await ir("#caso/1");
+        const card = p.locator("#world [data-offer='credito']");
+        await card.locator(".creditoQuadro").waitFor();
+        assert.equal(await card.count(), 1);
+        assert.match(await card.innerText(), /63.031,94[\s\S]*3 Credores, 4 Protestos/);
+        assert.equal(await card.locator(".creditoQuadro .mostrador").count(), 1);
+        await conferir(card.locator(".creditoQuadro"), "Quadro do Caso");
+        assert.ok(await p.locator("#world .qOffer").evaluateAll(els => {
+            const caixas = els.map(e => e.getBoundingClientRect());
+            return caixas.every((a, i) => caixas.slice(i + 1).every(b =>
+                a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top));
+        }), "Cartões do quadro encavalados");
+        await foto("quadro");
+        await card.click();
+        await g.locator("[data-quadro-credito] .creditoTotal").getByText(/63.031,94/).waitFor();
         assert.deepEqual(erros, []);
         console.log("Crédito Completo", width, tema, "OK");
     } finally { await p.close(); }

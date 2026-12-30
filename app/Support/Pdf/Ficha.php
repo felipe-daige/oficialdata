@@ -5,6 +5,7 @@ namespace App\Support\Pdf;
 use App\Services\Consultas\Cartorio\DocumentoSemRequerente;
 use App\Services\Investigacao\CreditoEstudio;
 use App\Services\Investigacao\DividaEstudio;
+use App\Support\Dinheiro;
 use App\Support\Documento as Identificador;
 use App\Support\HoraBr;
 use App\Support\PdfReport;
@@ -101,11 +102,22 @@ final class Ficha
         $imoveis = self::imoveis($grupos['imoveis'], $fontes['imoveis'] ?? []);
         $processos = self::processos($grupos['processos'], $fontes['processos'] ?? []);
         $assuntos = $this->assuntos($pj, $fontes, $contatos, $familia, $empresas, $veiculos, $imoveis, $processos, $dados);
-        $dividas = self::dividas($fontes);
+        $creditoReunido = $dados['credito_reunido'] ?? null;
+        $dividas = self::dividas($fontes, $creditoReunido !== null);
         foreach (array_keys($dividas) as $chave) {
             $assuntos[$chave]['interna'] = 'dividas';
         }
-        if (isset($dividas['credito'])) {
+        if ($creditoReunido) {
+            $incompleta = $creditoReunido['parcial'] || ($creditoReunido['consulta_protestos']['respondeu'] ?? true) === false
+                || collect($creditoReunido['bases'])->contains(fn ($b) => $b['consultada'] && ! $b['respondeu']);
+            $assuntos['credito'] = [
+                'consultado' => true, 'comercial' => true, 'interna' => 'dividas',
+                'fato' => $creditoReunido['total'] > 0 ? Dinheiro::brl($creditoReunido['total'])
+                    : ($creditoReunido['nada'] ? 'Nada Consta' : ($incompleta ? 'Resultado Incompleto' : 'Valor Não Informado')),
+                'selo' => $incompleta ? 'Resultado Incompleto' : ($creditoReunido['nada'] ? 'Nada Consta' : 'Consta'),
+                'tom' => $creditoReunido['nada'] && ! $incompleta ? 'ok' : 'alerta',
+            ] + $assuntos['credito'];
+        } elseif (isset($dividas['credito'])) {
             // Base privada pesa como alerta, abaixo do que é registro público.
             $assuntos['credito'] = ['fato' => $dividas['credito']['destaque'], 'selo' => 'Consta', 'tom' => 'alerta'] + $assuntos['credito'];
             $assuntos['credito']['detalhe'] = filled($dados['renda'] ?? null) ? 'Renda Presumida de '.$dados['renda'].' por Mês' : '';
@@ -167,6 +179,7 @@ final class Ficha
             $documento, $nome, array_map(fn ($a) => [$a['fato'], $a['detalhe'], $a['selo']], $assuntos),
             array_map(fn ($l) => [$l['chaves'], $l['data'], $l['selo'], $l['resultados']], $lista),
             ...($dividas ? [$dividas] : []),
+            ...($creditoReunido ? [$creditoReunido] : []),
         ], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR));
         $hash = PdfReport::hashDocumento($conta, 'ficha', $documento, $sha);
         $lembrete = ($pj ? 'Empresa: ' : 'Pessoa: ').$nome.', '.$identificador;
@@ -175,7 +188,7 @@ final class Ficha
         }
 
         $partes = $vazia ? ['resumo', 'fontes'] : ($pj ? ['resumo', 'patrimonio', 'socios', 'tempo', 'fontes'] : ['resumo', 'patrimonio', 'tempo', 'fontes']);
-        if ($dividas) {
+        if ($dividas || $creditoReunido) {
             array_splice($partes, 1, 0, ['dividas']);
         }
         $f = [
@@ -189,7 +202,7 @@ final class Ficha
             'atencao' => self::atencao($assuntos),
             'termos' => self::termos($assuntos, $lista),
             'faltam' => array_values(array_map(fn ($a) => $a['titulo'], array_filter($assuntos, fn ($a) => ! $a['consultado']))),
-            'dividas' => $dividas,
+            'dividas' => $dividas, 'credito_reunido' => $creditoReunido,
             'patrimonio' => self::patrimonio($pj, $imoveis, $veiculos, $empresas),
             'contatos' => $contatos, 'familia' => $familia, 'empresas' => $empresas, 'veiculos' => $veiculos,
             'tempo' => $tempo, 'mapas' => $mapas,
@@ -245,7 +258,7 @@ final class Ficha
             ResultadoFonte::processual($chave, []) => 'processos',
             preg_match('/^(pesquisa_previa|registradores|sigef|car_|cib|spu|iptu|matricula|onr)/', $chave) === 1 => 'imoveis',
             in_array($chave, ['participacao_societaria', 'vinculos_societarios'], true) => 'empresas',
-            CreditoEstudio::ehFonte($chave) || preg_match('/^(credito|renda|score|bcb_valores)/', $chave) === 1 => 'credito',
+            $chave === 'quod_restritivo_acoes' || CreditoEstudio::ehFonte($chave) || preg_match('/^(credito|renda|score|bcb_valores)/', $chave) === 1 => 'credito',
             OrigemComprovante::comercial($chave) => 'onde',
             default => null,
         };
@@ -770,10 +783,13 @@ final class Ficha
         return $a;
     }
 
-    private static function dividas(array $fontes): array
+    private static function dividas(array $fontes, bool $creditoReunido): array
     {
         $blocos = [];
         foreach (['credito' => 'Crédito', 'protestos' => 'Protestos', 'dividas' => 'Dívida Ativa'] as $assunto => $rotulo) {
+            if ($creditoReunido && in_array($assunto, ['credito', 'protestos'], true)) {
+                continue;
+            }
             $registros = $valores = $datas = [];
             $total = $cartorios = 0;
             $score = $destaque = null;
