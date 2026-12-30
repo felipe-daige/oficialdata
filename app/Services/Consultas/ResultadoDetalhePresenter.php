@@ -265,8 +265,6 @@ class ResultadoDetalhePresenter
         'cadastro_quod',
         'quod_restritivo_acoes',
         'renda_presumida',
-        // Serasa (AppConsultaAi, 21/11/2026), fora de venda: card genérico da família, ver
-        // `blocoAppConsultaAi()`.
         'serasa',
         'ambiental_documento',
         'ibama_embargos',
@@ -1649,7 +1647,7 @@ class ResultadoDetalhePresenter
     private const SEM_VEREDITO = FonteSemVeredito::CHAVES;
 
     /** Fontes de bureau de crédito (Sollos, 2026-10-07): o card diz o fato, não o código Positiva/Negativa. */
-    private const CREDITO_BUREAU = ['credito_score_pf', 'credito_score_pj', 'cadastro_quod', 'quod_restritivo_acoes', 'renda_presumida'];
+    private const CREDITO_BUREAU = ['credito_score_pf', 'credito_score_pj', 'serasa', 'cadastro_quod', 'quod_restritivo_acoes', 'renda_presumida'];
 
     /**
      * Chave VENDIDA → chave do caminho de execução DIRETO (portal do órgão, sem provedor).
@@ -2239,7 +2237,7 @@ class ResultadoDetalhePresenter
                 'titular_email' => $this->blocoTitularEmail($dados[$chave], $resultado->getKey()),
                 'investigativa_cpf' => $this->blocoInvestigativaCpf($dados[$chave], $resultado->getKey(), $resultado),
                 'confirmacao_veicular' => $this->blocoConfirmacaoVeicular($dados[$chave], $resultado->getKey()),
-                'serasa',
+                'serasa' => $this->blocoConsultaPublica($chave, $dados[$chave], $resultado->getKey()),
                 'veicular_base_nacional',
                 'veicular_buskar_total',
                 'veicular_recall',
@@ -4793,14 +4791,13 @@ class ResultadoDetalhePresenter
      * venda" na cabeça de quem lê, e ela não é isso — é o teto da posse do dono atual.
      */
     /**
-     * Família AppConsultaAi (21/11/2026): Serasa e as 13 veiculares por placa. Estão FORA de venda e
+     * Família AppConsultaAi (21/11/2026): as 13 veiculares por placa. Estão FORA de venda e
      * ganharam card em 06/12/2026 (decisão do Felipe) para nenhuma fonte registrada rodar sem
      * aparecer no detalhe, o defeito do lote 275.
      *
      * Cada fonte devolve um resumo próprio, então o card é genérico e não descarta nada: escalar vira
      * item, mapa vira itens com o rótulo do pai e lista vira lista em campos. Sem badge e com sigla
-     * neutra (`SIGLAS_DADOS`): no Serasa "Positiva" é ter restrição, e o selo certo fica para quando a
-     * fonte entrar em venda e ganhar card próprio, como o bureau da Sollos.
+     * neutra (`SIGLAS_DADOS`): o selo certo fica para quando a fonte entrar em venda.
      */
     private function blocoAppConsultaAi(string $chave, array $d, int|string|null $resultadoId = null): array
     {
@@ -5402,6 +5399,7 @@ class ResultadoDetalhePresenter
             // em que a base viu cada um. `praca`, e não `cidade`, porque o valor é "SCPC SAO PAULO".
             'informante' => 'Informante',
             'data_debito' => 'Débito em',
+            'natureza' => 'Natureza',
             'data_disponibilizacao' => 'Incluído em',
             'praca' => 'Base',
             'contato' => 'Contato',
@@ -5555,12 +5553,16 @@ class ResultadoDetalhePresenter
             // Bureau de crédito (2026-10-07) pela mesma razão: no score "Positiva" é TER negativação, e no
             // Quod e na renda é só "achou". O fato vai na linha "Negativações" e nos dados do próprio card.
             $this->item('Situação informada', in_array($chave, ['bcb_valores_receber', 'garantia_safra', 'pep_cgu', ...self::CREDITO_BUREAU], true) ? null : ($d['status'] ?? null)),
-            $this->item('Negativações', in_array($chave, ['credito_score_pf', 'credito_score_pj'], true) && isset($d['total_registros'])
+            $this->item('Negativações', in_array($chave, ['credito_score_pf', 'credito_score_pj', 'serasa'], true) && isset($d['total_registros'])
                 ? ((int) $d['total_registros'] > 0 ? (string) $d['total_registros'] : 'Nenhuma')
                 : null),
             // Bureau de crédito: o score é estimativa da origem, e o rótulo diz isso.
             $this->item('Score de crédito (estimativa da origem)', $d['score'] ?? null),
             $this->item('Faixa do score', $d['score_faixa'] ?? null),
+            $this->item('Motivo do score', $chave === 'serasa' ? ($d['score_motivo'] ?? null) : null),
+            $this->item('Probabilidade de inadimplência', $chave === 'serasa' ? ($d['probabilidade'] ?? null) : null),
+            $this->item('Protestos informados', $chave === 'serasa' ? ($d['protestos_informados'] ?? null) : null),
+            $this->item('Cheques sem fundo', $chave === 'serasa' ? ($d['cheques_sem_fundo'] ?? null) : null),
             $this->item('Nome', $d['nome'] ?? $d['interessado'] ?? null),
             $this->item('Nome fantasia', $d['nome_fantasia'] ?? null),
             $this->item('Data de abertura', $d['data_abertura'] ?? null),

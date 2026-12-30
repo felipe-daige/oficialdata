@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 /**
- * AppConsultaAi — bureau veicular e de crédito (Serasa e afins).
+ * AppConsultaAi — bureau veicular.
  *
  * Contrato: docs/provedores/appconsultaai/README.md · catálogo: catalogo.md · ledger: smokes.md.
  * O `slug` é o fim do caminho (`veicular/auto-recall`): `POST {base_url}/{slug}` com corpo JSON

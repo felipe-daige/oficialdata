@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-16
+atualizado: 2026-12-29
 owner: Felipe
 tags: [provedor, appconsultaai, catalogo, precos]
 ---
@@ -8,6 +8,10 @@ tags: [provedor, appconsultaai, catalogo, precos]
 # AppConsultaAi — catálogo e preços
 
 > Tabela de 2026-11-16 (`assets-privados/appconsultaai/precos-2026-11-16.txt`). Preço em R$ por consulta; `-` = não oferecido. **Localizar e precificar apenas: contrato em [`README.md`](README.md).** Catálogo vivo e gratuito: `GET /api/v1/modules`.
+
+A chave `serasa` usa a [Sollos](../sollos/README.md#serasa-administrativa-29122026) desde 29/12/2026.
+A integração AppConsultaAi continua atendendo fontes veiculares. O módulo `credito/serasa-premium-v3`
+consta no catálogo histórico do fornecedor.
 
 | Categoria | Slug | PF | PJ | Descrição |
 |---|---|---|---|---|

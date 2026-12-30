@@ -39,7 +39,7 @@ final class NomeFonte
         'tcu_contas_irregulares' => 'Contas Julgadas (TCU)', 'sit_trabalho_escravo' => 'Trabalho Escravo',
         'ofac_sancoes' => 'Lista dos Estados Unidos', 'onu_sancoes' => 'Nações Unidas', 'ue_sancoes' => 'União Europeia', 'uk_sancoes' => 'Reino Unido',
         'icij_offshore_leaks' => 'Offshore Leaks', 'pep_cgu' => 'Cargos Públicos (CGU)',
-        'credito_score_pf' => 'Score de Crédito', 'credito_score_pj' => 'Score de Crédito', 'renda_presumida' => 'Renda Presumida',
+        'credito_score_pf' => 'Score de Crédito', 'credito_score_pj' => 'Score de Crédito', 'serasa' => 'Serasa', 'renda_presumida' => 'Renda Presumida',
     ];
 
     /** Tribunais com mais de um sistema no mesmo grau: sem o sistema, duas fontes teriam o mesmo nome. */

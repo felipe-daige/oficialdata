@@ -8,7 +8,7 @@ final class CreditoEstudio
 {
     public static function ehFonte(string $chave): bool
     {
-        return in_array($chave, ['credito_score_pf', 'credito_score_pj'], true);
+        return in_array($chave, ['credito_score_pf', 'credito_score_pj', 'serasa'], true);
     }
 
     public static function ler(array $bloco): array
@@ -35,12 +35,14 @@ final class CreditoEstudio
         $contagem = match (true) {
             $total > 0 => number_format($total, 0, ',', '.').($total === 1 ? ' Negativação' : ' Negativações'),
             $protestos > 0 => number_format($protestos, 0, ',', '.').($protestos === 1 ? ' Protesto Informado' : ' Protestos Informados'),
+            ($negativacoes['cheques'] ?? 0) > 0 => $negativacoes['cheques'].($negativacoes['cheques'] === 1 ? ' Cheque sem Fundo' : ' Cheques sem Fundo'),
             default => null,
         };
         $destaque = match (true) {
             $total > 0 && $valor > 0 => 'R$ '.number_format($valor, 2, ',', '.'),
             $contagem !== null => $contagem,
             $negativacoes['nada'] ?? false => 'Nada Consta',
+            $negativacoes['restricao'] ?? false => 'Restrições Informadas',
             default => 'Não Informado',
         };
         $apoio = implode(', ', array_filter([$contagem, $score !== null ? 'Score '.$score['valor'] : null]));
@@ -63,17 +65,25 @@ final class CreditoEstudio
                 'base' => $r['praca'] ?? null, 'uf' => $r['uf'] ?? null,
             ];
         }
-        $total = max((int) ($bloco['total_registros'] ?? $bloco['total'] ?? 0), count($registros));
-        $protestos = max(0, (int) ($bloco['protestos_informados'] ?? 0));
-        $nada = $total === 0 && $protestos === 0;
+        $total = max(self::contagem($bloco['total_registros'] ?? $bloco['total'] ?? null), count($registros));
+        $protestos = self::contagem($bloco['protestos_informados'] ?? null);
+        $cheques = self::contagem($bloco['cheques_sem_fundo'] ?? null);
+        $restricao = array_key_exists('cheques_sem_fundo', $bloco) && ($bloco['status'] ?? null) === 'Positiva';
+        $nada = $total === 0 && $protestos === 0 && $cheques === 0 && ! $restricao;
         $confirmado = $bloco['nada_consta'] ?? ((isset($bloco['total_registros']) || isset($bloco['total']))
-            && mb_strtolower((string) ($bloco['status'] ?? '')) === 'negativa');
+            && is_string($bloco['status'] ?? null) && mb_strtolower($bloco['status']) === 'negativa');
         if ($nada && $confirmado !== true) {
             return null;
         }
         usort($registros, fn ($a, $b) => ($b['valor'] ?? 0) <=> ($a['valor'] ?? 0));
         $valor = Dinheiro::lerReais($bloco['valor_total'] ?? null);
 
-        return compact('nada', 'total', 'valor', 'protestos', 'registros');
+        return compact('nada', 'total', 'valor', 'protestos', 'registros')
+            + ($cheques > 0 ? compact('cheques') : []) + ($restricao ? compact('restricao') : []);
+    }
+
+    private static function contagem(mixed $valor): int
+    {
+        return is_numeric($valor) ? max(0, (int) $valor) : 0;
     }
 }

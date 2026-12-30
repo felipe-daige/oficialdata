@@ -22,7 +22,7 @@ final class FamiliasLoteEstudio
 
     private const VINCULOS = ['cadastro', 'participacao_societaria', 'vinculos_societarios', 'investigativa_cpf'];
 
-    private const CREDITO = ['credito_score_pf', 'credito_score_pj', 'renda_presumida', 'cadastro_pf', 'obito'];
+    private const CREDITO = ['credito_score_pf', 'credito_score_pj', 'serasa', 'renda_presumida', 'cadastro_pf', 'obito'];
 
     public function __construct(
         private readonly FichaPessoa $ficha,
@@ -36,6 +36,8 @@ final class FamiliasLoteEstudio
         $certidoes = $dividas = $imoveis = $empresas = $veiculos = $vazias = [];
         $enderecos = $fontesVinculos = [];
         $alvo = null;
+        $serasa = null;
+        $temBoaVista = false;
         $credito = ['score' => null, 'negativacoes' => null, 'renda' => null, 'cpf_situacao' => null, 'obito' => null];
         foreach ($resultados as $resultado) {
             foreach ($this->respostas($conta, $resultado) as [$origem, $bloco, $previa, $indicador, $ausente, $incerta]) {
@@ -50,7 +52,10 @@ final class FamiliasLoteEstudio
                     continue;
                 }
                 if (in_array($fonte, self::CREDITO, true)) {
-                    if ($individual) {
+                    if ($individual && $fonte === 'serasa') {
+                        $serasa ??= [$origem, $bloco, $incerta];
+                    } elseif ($individual) {
+                        $temBoaVista = $temBoaVista || CreditoEstudio::ehFonte($fonte);
                         $this->credito($credito, $vazias, $origem, $bloco, $incerta);
                     }
 
@@ -111,6 +116,9 @@ final class FamiliasLoteEstudio
             }
         }
 
+        if (! $temBoaVista && $serasa !== null) {
+            $this->credito($credito, $vazias, ...$serasa);
+        }
         if (isset($credito['destaque'])) {
             $credito = array_replace($credito, CreditoEstudio::resumo($credito['score'], $credito['negativacoes']));
         }

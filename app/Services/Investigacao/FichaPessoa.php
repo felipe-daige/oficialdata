@@ -201,7 +201,44 @@ class FichaPessoa
             'obitos' => array_values(array_filter($fontes, fn ($fonte) => $fonte['estado'] === 'Consultado'
                 && (($fonte['dados']['consta_obito'] ?? null) === true || ($fonte['dados']['falecido'] ?? null) === true))),
             'historico' => $historico,
-        ];
+        ] + $this->creditoReunido($resultados);
+    }
+
+    /** @param iterable<ConsultaResultado> $resultados do mesmo alvo */
+    public function creditoReunido(iterable $resultados): array
+    {
+        $fontes = [];
+        $ordem = [];
+        foreach ($resultados as $resultado) {
+            $dados = (array) $resultado->resultado_dados;
+            foreach (CreditoReunido::FONTES as $chave) {
+                $bloco = $dados[$chave] ?? null;
+                $erro = isset($dados['_fontes_erro'][$chave]) || isset($dados['_fontes_excluidas'][$chave]);
+                if (! is_array($bloco) && ! $erro) {
+                    continue;
+                }
+                $meta = $dados['_fontes_meta'][$chave] ?? [];
+                $data = $this->texto($meta['em'] ?? null) ?? $resultado->consultado_em?->toIso8601String();
+                $instante = $data !== null ? strtotime($data) : false;
+                $posicao = [$instante === false ? ($resultado->consultado_em?->getTimestamp() ?? 0) : $instante, $resultado->id];
+                if (isset($ordem[$chave]) && $posicao <= $ordem[$chave]) {
+                    continue;
+                }
+                $estado = mb_strtoupper($this->texto($meta['status'] ?? null) ?? '');
+                if ($erro || in_array($estado, ['FATAL', 'RETRY', 'ERRO_PARTICIPANTE', 'NAO_APLICAVEL', 'INDISPONIVEL', 'NAO_CONSULTADO'], true)) {
+                    $bloco = ['status_consulta' => 'INDISPONIVEL'];
+                } elseif (in_array($estado, ['INDETERMINADO', 'INDETERMINADA'], true)) {
+                    $bloco['status_consulta'] = $estado;
+                }
+                $ordem[$chave] = $posicao;
+                $fontes[$chave] = ['bloco' => $bloco, 'data' => $data];
+            }
+        }
+        if (! isset($fontes['serasa']) && ! isset($fontes['quod_restritivo_acoes'])) {
+            return [];
+        }
+
+        return ['credito_reunido' => CreditoReunido::montar($fontes)];
     }
 
     /**
@@ -371,7 +408,7 @@ class FichaPessoa
     /** O que o selo de resultado precisa além da prévia: contagem, valor e situação, nunca o conteúdo da resposta. */
     private const CAMPOS_SELO = <<<'SQL'
         , 'nada_consta', bloco->'nada_consta', 'provisorio', bloco->'provisorio',
-          'total', case when chave in ('credito_score_pf', 'credito_score_pj') then
+          'total', case when chave in ('credito_score_pf', 'credito_score_pj', 'serasa') then
               coalesce(bloco->'total_registros', bloco->'total',
                   case when jsonb_typeof(bloco->'registros') = 'array'
                       then to_jsonb(nullif(jsonb_array_length(bloco->'registros'), 0)) end)
@@ -379,8 +416,9 @@ class FichaPessoa
                   case when jsonb_typeof(bloco->'registros') = 'array' then to_jsonb(jsonb_array_length(bloco->'registros')) end) end,
           'validade', coalesce(bloco->'data_validade', bloco->'validade', bloco->'validade_data'),
           'valor_total', coalesce(bloco->'valor_total', bloco->'total_divida'),
-          'score', case when chave in ('credito_score_pf', 'credito_score_pj') then bloco->'score' end,
-          'protestos_informados', case when chave in ('credito_score_pf', 'credito_score_pj') then bloco->'protestos_informados' end,
+          'score', case when chave in ('credito_score_pf', 'credito_score_pj', 'serasa') then bloco->'score' end,
+          'protestos_informados', case when chave in ('credito_score_pf', 'credito_score_pj', 'serasa') then bloco->'protestos_informados' end,
+          'cheques_sem_fundo', case when chave = 'serasa' then bloco->'cheques_sem_fundo' end,
           'em', r.resultado_dados->'_fontes_meta'->chave->'em'
         SQL;
 
@@ -393,7 +431,7 @@ class FichaPessoa
     // Casos mostra também o início da lista de cada fonte. Só a Quod precisa
     // comparar datas de todos os contatos para escolher o endereço mais recente.
     public const PREVIAS_CASOS = self::CAMPOS_PREVIA.self::CAMPOS_SELO.<<<'SQL'
-        , 'linha', case when chave not in ('credito_score_pf', 'credito_score_pj')
+        , 'linha', case when chave not in ('credito_score_pf', 'credito_score_pj', 'serasa')
           then coalesce(case when chave = 'qsa' then bloco->0 end,
               bloco->'registros'->0, bloco->'participacoes'->0, bloco->'encerradas'->0,
               bloco->'protestos'->0, bloco->'imoveis'->0, bloco->'processos'->0) end,

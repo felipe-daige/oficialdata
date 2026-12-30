@@ -330,4 +330,6 @@ Chamadas autorizadas pelo Felipe, para o KYC de empresa. Custo total R$ 5,09.
 | 2026-12-23 | #19 Processos Judiciais Completo PF | CPF com 2 processos no TJSP | 200 / success | 0,8 s | R$ 1,40 | **a Sollos não trouxe os 2 processos conhecidos** | `assets-privados/sollos-processos-pf-20261223/` |
 | 2026-12-23 | #19 Processos Judiciais Completo PF | CPF do dono | 200 / success | 0,7 s | R$ 1,40 | resposta no mesmo formato | `assets-privados/sollos-processos-pf-20261223/` |
 | 2026-12-23 | #34 Quod Restritivo + Ações PJ | CNPJ do Banco do Brasil | 200 / success | 24,3 s | R$ 0,89 | 970 ações, 3 falências, 9 negativações (R$ 558 mil) e bloco CCF (nada consta); 520 KB | `assets-privados/sollos-processos-pf-20261223/` |
-
+| 29/12/2026 | #128 Serasa PF | CPF do dono | 200 / success | 9,1 s | R$ 4,90 | Nada consta, score 585 | `_referencias/sollos-serasa-spc-20261229/` |
+| 29/12/2026 | #149 Serasa PJ | CNPJ sem restrição | 200 / success | 9 s | R$ 5,49 | Sem restrições, score 363 | `_referencias/sollos-serasa-spc-20261229/` |
+| 29/12/2026 | #149 Serasa PJ | CNPJ com dívida conhecida | 200 / success | 8,8 s | R$ 5,49 | Score 2, 2 REFIN e 4 protestos, valores arredondados. Ficaram de fora 2 dívidas vistas apenas na Boa Vista. Cobertura do SPC não comprovada. | `_referencias/sollos-serasa-spc-20261229/` |

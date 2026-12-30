@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-23
+atualizado: 2026-12-29
 owner: Felipe
 tags: [provedor, sollos, contrato, credito, protesto]
 ---
@@ -171,6 +171,24 @@ decide são as negativações. Como sensível, a categoria de preço seria `inve
 `CatalogoFontesAvulsas::categoriaDePreco()` devolve `simples` para a etapa `credito`, e o preço
 da spec vale. O custo de tabela do Quod é o maior dos dois ids (R$ 0,79); o ledger do provedor
 registra o preço real por id.
+
+### Serasa administrativa (29/12/2026)
+
+A chave `serasa` usa `POST /consultas/executar/128` com `cpf` (R$ 4,90) ou
+`POST /consultas/executar/149` com `cnpj` (R$ 5,49). O preço avulso provisório é R$ 9,90.
+A seleção avulsa exige administrador, finalidade declarada e a regra de primeiro depósito.
+A fonte fica fora de API, relatórios, kits e cotas.
+
+O envelope de sucesso traz `resultados.score` e `resultados.negativacao`. O score vem como
+inteiro, com faixa, motivo, probabilidade e escala quando informados. Os totais da origem
+incluem protestos. O bloco guarda dívida e protesto em campos separados: conta as dívidas
+subtraindo a contagem de protestos e calcula o valor pelo resumo sem a linha de protestos.
+Sem resumo, usa a diferença entre o total e os protestos quando o detalhe permite. Só confirma
+ausência de restrições com `possui: false` e sem evidência contrária. Score sozinho deixa
+o veredito indeterminado. O comprovante é sintético. Contratos, identificação cadastral,
+endereços, telefones e dados familiares são descartados antes de guardar a resposta do provedor.
+
+A cobertura observada é registrada como Serasa. Veja os três casos no [ledger](smokes.md).
 
 **Quod na Ficha do Imóvel (18/12/2026):** `cadastro_quod` atende a consulta avulsa "Endereço mais recente", pela API de
 documentos (`endereco-recente`, [contrato](../../plataforma/api/relatorios.md#consultas-avulsas-de-pessoa-11122026)). É a única

@@ -9,7 +9,7 @@ $porFamilia = [
     'vinculos' => ['participacao_societaria', 'cadastro', 'vinculos_societarios'],
     'localizar' => ['cadastro_quod', 'investigativa_cpf', 'titular_telefone'],
     'dividas' => ['protestos', 'pgfn_devedores', 'pge_sp_divida_ativa', 'cadin_nacional', 'sefaz_sp_cadin', 'pref_sp_cadin', 'pref_sp_multas_unai', 'falencias'],
-    'credito' => ['credito_score_pf', 'credito_score_pj', 'renda_presumida'],
+    'credito' => ['credito_score_pf', 'credito_score_pj', 'serasa', 'renda_presumida'],
     'processos' => ['busca_processual_nacional', 'tjsp_processos', 'trf3_processos', 'pdpj_processos_x', 'mp_sp_inquerito_civil', 'carf_processo', 'cvm_processo_administrativo'],
     'certidoes' => ['cnd_federal', 'cndt', 'cnd_estadual', 'certidao_tjsp_criminal', 'crf_fgts', 'ceat_trt2', 'svma_certidao_ambiental', 'cetesb_cnd', 'pge_sp_cndt'],
     // As de baixo ficam sem família de propósito: a projeção do resultado não as lê, a tela abriria vazia.

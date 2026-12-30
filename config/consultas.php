@@ -2790,6 +2790,8 @@ return [
                 // Crédito (bureau), Fase A 2026-10-07 — docs/provedores/sollos/credito-avulsas.md.
                 'credito_score_pf' => '49',
                 'credito_score_pj' => '88',
+                'serasa_pf' => '128',
+                'serasa_pj' => '149',
                 'cadastro_quod_pf' => '118',
                 'cadastro_quod_pj' => '119',
                 'quod_restritivo_acoes_pf' => '32',
@@ -2799,7 +2801,7 @@ return [
             // Preço de tabela da conta por id (R$), para o ledger de custo do provedor.
             'precos' => ['217' => 1.80, '52' => 0.19, '59' => 0.19,
                 '49' => 0.89, '88' => 1.29, '118' => 0.59, '119' => 0.79, '83' => 0.12,
-                '32' => 0.69, '34' => 0.89],
+                '32' => 0.69, '34' => 0.89, '128' => 4.90, '149' => 5.49],
 
             /*
              * 🔴 O `400` que é falha NOSSA, não do alvo — assinaturas no corpo da resposta.
@@ -3674,6 +3676,7 @@ return [
         // Bureau de crédito pela Sollos (2026-10-07): etapa e grupo próprios, "Crédito e restrições".
         'credito_score_pf' => 'credito',
         'credito_score_pj' => 'credito',
+        'serasa' => 'credito',
         'cadastro_quod' => 'credito',
         'quod_restritivo_acoes' => 'credito',
         'renda_presumida' => 'credito',
@@ -4041,7 +4044,7 @@ return [
         'renda_presumida' => 'Renda presumida e classe econômica',
         // AppConsultaAi (21/11/2026), fora de venda: nome dado em 06/12/2026 para a tela nunca
         // mostrar a chave nem o fornecedor quando abrirem.
-        'serasa' => 'Score e restrições de crédito (Serasa)',
+        'serasa' => 'Serasa',
         'veicular_base_nacional' => 'Veículo pela placa: dados e restrições',
         'veicular_buskar_total' => 'Veículo pela placa: dossiê completo',
         'veicular_recall' => 'Veículo pela placa: recall do fabricante',
@@ -5270,8 +5273,8 @@ return [
         'veicular_endereco_telefone_placa' => 6.00,
         'veicular_roubo_furto' => 6.80,
         'veicular_leilao_score' => 11.20,
-        // Serasa Premium v3 pela AppConsultaAi (PF e PJ; PJ sem preço próprio no catálogo, mesmo valor).
-        'serasa' => 4.00,
+        // Sollos #128 (CPF, 4,90) e #149 (CNPJ, 5,49): vale o maior.
+        'serasa' => 5.49,
         'renda_presumida' => (float) env('CONSULTA_CREDITOS_RENDA_PRESUMIDA', 0.12),
         // Histórico Veicular Nacional (Direct Data `HistoricoVeiculosNacional`). Custo de
         // TABELA do catálogo — conferir na primeira fatura e corrigir aqui se divergir.

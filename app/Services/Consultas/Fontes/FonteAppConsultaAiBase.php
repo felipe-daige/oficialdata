@@ -8,7 +8,7 @@ use App\Support\Documento;
 use App\Support\Telegram\ComandoSkynet;
 
 /**
- * Base das fontes servidas pela **AppConsultaAi** (veicular, Serasa e afins) — gêmea da
+ * Base das fontes servidas pela **AppConsultaAi** (veiculares) — gêmea da
  * `FonteSollosBase`. Contrato: docs/provedores/appconsultaai/README.md.
  *
  * A fonte só DECLARA (`provider()`, `slug()`, `params()`, `normalizar()`); quem chama o provedor é
@@ -19,7 +19,7 @@ use App\Support\Telegram\ComandoSkynet;
  * placa canônica). Quem precisar de outra coisa sobrescreve `params()`.
  *
  * Envelope de sucesso `{query_id, cost_cents, pdf_base64, data}`: `mapearSucesso()` recebe `data`
- * — ou `data.organizado` se a subclasse devolver `true` em `lerOrganizado()` (BUSKAR/Serasa).
+ * — ou `data.organizado` se a subclasse devolver `true` em `lerOrganizado()` (BUSKAR).
  */
 abstract class FonteAppConsultaAiBase implements Fonte, FonteSemComprovanteDaOrigem
 {

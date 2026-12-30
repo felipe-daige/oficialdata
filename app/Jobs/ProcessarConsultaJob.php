@@ -153,6 +153,7 @@ class ProcessarConsultaJob implements ShouldQueue
         // cadeia do alvo. Várias fatias do mesmo alvo no mesmo lote precisam de chave de estorno
         // própria — a chave por alvo é sobrescrita (`Cache::put`). Null = um job por alvo, como sempre.
         public ?int $fatia = null,
+        public ?int $atorSerasaId = null,
     ) {
         $this->timeout = $this->orcamentoSegundos();
         if ($this->usaCib()) {
@@ -864,8 +865,16 @@ class ProcessarConsultaJob implements ShouldQueue
             // município que exige IM sem IM no perfil) → pula sem chamar nem cobrar; persiste como
             // INDISPONIVEL com o MOTIVO (não é falha estornável).
             $pausado = PausaProvedor::ativa($fonte->provider());
-            if ($pausado || ! $fonte->aplicavelPara($alvo)) {
-                $motivo = $pausado ? PausaProvedor::MOTIVO : $fonte->motivoIndisponivel($alvo);
+            $serasaBloqueada = $fonte->chave() === 'serasa'
+                && ! \App\Support\FonteSensivel::liberadaPara(
+                    $this->atorSerasaId !== null ? \App\Models\User::find($this->atorSerasaId) : null, 'serasa',
+                );
+            if ($serasaBloqueada || $pausado || ! $fonte->aplicavelPara($alvo)) {
+                $motivo = match (true) {
+                    $serasaBloqueada => 'Consulta disponível apenas para administradores.',
+                    $pausado => PausaProvedor::MOTIVO,
+                    default => $fonte->motivoIndisponivel($alvo),
+                };
                 $persistencia->gravar($this->loteId, $this->alvoTipo, $this->alvoId, new ResultadoFonte(
                     $fonte->chave(),
                     $fonte->normalizar(['_motivo' => $motivo], 'nao_aplicavel'),
@@ -1905,7 +1914,7 @@ class ProcessarConsultaJob implements ShouldQueue
                 // na hora — ver ResultadoFonte::ehPenduravel().
                 $resp->billable, $resp->httpCode,
                 // O CIB antecipado já esgotou as tentativas dentro do prazo do pedido.
-                retestavel: ! $naoIdempotente && ! $resp->semRetentativa && $antecipada === null,
+                retestavel: $fonte->chave() !== 'serasa' && ! $naoIdempotente && ! $resp->semRetentativa && $antecipada === null,
             );
             $persistencia->gravar($this->loteId, $this->alvoTipo, $this->alvoId, $resultado);
 

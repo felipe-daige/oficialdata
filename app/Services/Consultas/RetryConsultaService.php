@@ -98,6 +98,9 @@ class RetryConsultaService
                 : [];
 
             foreach ($erros as $chave => $e) {
+                if ($chave === 'serasa') {
+                    continue;
+                }
                 $fonte = $this->registry->get($chave);
 
                 // `custoCreditos()` de uma `FontePrecoDinamico` é o TETO de catálogo, não o preço
