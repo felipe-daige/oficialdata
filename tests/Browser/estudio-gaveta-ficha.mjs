@@ -468,7 +468,7 @@ async function cenario(width) {
     const idQuod = dados.lotes.localizar.final.consulta_lote_id;
     assert.deepEqual(detalhes, [dividas.final.consulta_lote_id, idQuod]);
     await fechar();
-    await page.waitForFunction(() => document.querySelector("[data-categoria=localizar] .pfSectionCount")?.textContent === "1 de 1");
+    await page.waitForFunction(() => document.querySelector("[data-categoria=localizar] .pfSectionCount")?.textContent === "1 de 1 fonte consultada");
     assert.equal(await page.locator(".pfMeter b").innerText(), "1 de 22");
     assert.equal(await page.locator("#content").evaluate(el => el.scrollTop), top);
     assert.equal(await page.locator("#pfNote").inputValue(), "Rascunho sem salvar");

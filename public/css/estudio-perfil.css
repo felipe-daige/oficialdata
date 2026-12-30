@@ -981,7 +981,7 @@ body.dark #pfV4 {
 /* A ficha divide o cabeçalho, a lista e o índice. O Estúdio fornece os controles. */
 #pfV4 .pfActions { display: flex; margin-left: auto; align-self: flex-start; gap: 10px; }
 #pfV4 .pfActions[hidden], #pfV4 [hidden] { display: none; }
-#pfV4 .pfActions svg, #pfV4 .pfCategoria svg { width: 20px; height: 20px; }
+#pfV4 .pfActions svg { width: 20px; height: 20px; }
 #pfV4 .pfActions .odBotaoPreco { padding: 4px 8px; border-radius: 12px; margin: 0; background: #ffffff26; border: 0; }
 #pfV4 .pfFilters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 #pfV4 .pfFilters .odPilulas { min-width: 0; align-items: center; flex-wrap: wrap; }
@@ -1134,14 +1134,27 @@ body.dark #pfV4 {
 }
 
 /* As nove categorias: um bloco cada, com a faixa do título e o conteúdo embaixo. */
-#pfV4 .pfCategorias { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+#pfV4 .pfCategorias { --cat-altura: 68px; --cat-vao: 12px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
 #pfV4 .pfSection { scroll-margin-top: 84px; }
-#pfV4 .pfSectionCount { flex: none; color: var(--m); font-size: 14px; font-weight: 500; }
-#pfV4 .odCatValor[data-falta] { visibility: hidden; }
-/* A seta deixa livre o lugar do Completar. */
-#pfV4 .odCatAbre > svg { margin-left: 164px; }
+/* O fundo é da faixa, que contém também o Completar: a linha acende inteira. */
+#pfV4 .pfCategorias .odCatCab { transition: background-color var(--mov-rapido); }
+#pfV4 .pfCategorias .odCatCab:hover { background: var(--icone-fundo); }
+#pfV4 .pfCategorias [data-aberta] .odCatCab { background: var(--pale); }
+#pfV4 .pfCategorias [data-aberta] .odCatCab:hover { background: color-mix(in srgb, var(--pale) 93%, var(--ink)); }
+/* Ícone, nome, selo, lugar do Completar e seta: as mesmas colunas em toda linha, com ou sem botão. */
+#pfV4 .pfCategorias .odCatAbre { display: grid; grid-template-columns: 40px minmax(0, 1fr) 168px 112px 20px; gap: 0 16px; align-content: center; background: none; }
+#pfV4 .pfCategorias .odCatAbre > .odCategoria { grid-area: 1 / 1 / 3; margin: 0 0 4px; }
+#pfV4 .pfCategorias .odCatNome { grid-area: 1 / 2; align-self: end; line-height: 1.25; }
+#pfV4 .pfCategorias .pfSectionCount { grid-area: 2 / 2; align-self: start; color: var(--sub); font-size: 14px; font-weight: 400; line-height: 1.4; }
+#pfV4 .pfCategorias .pfSectionCount:empty { display: none; }
+#pfV4 .pfCategorias .odCatNome:not(:has(~ .pfSectionCount:not(:empty))) { grid-row: 1 / 3; align-self: center; }
+#pfV4 .pfCategorias .odCatValor { grid-area: 1 / 3 / 3; place-self: center; min-width: 0; text-align: center; }
+#pfV4 .pfCategorias .odCatAbre > svg { grid-area: 1 / 5 / 3; align-self: center; margin: 0; }
 /* Completar fica ao lado do botão que abre a linha: um botão não pode conter outro. */
-#pfV4 .pfCategoria { position: absolute; top: 50%; right: 64px; min-width: 142px; translate: 0 -50%; }
+#pfV4 .pfCategorias .pfCategoria { position: absolute; top: 50%; right: calc(var(--cat-margem, 24px) + 92px); translate: 50% -50%; }
+/* Toque de 44 px sem crescer o desenho. */
+#pfV4 .pfCategorias .pfCategoria::after { content: ""; position: absolute; inset: -7px 0; }
+#pfV4 .pfCategorias .pfCategoria.pfEspera { width: 108px; padding: 0; background: none; }
 #pfV4 [data-aberta] .pfRow:first-child { border-top: 1px solid var(--b); }
 #pfV4 .pfCatNada { padding: 16px 24px; color: var(--m); }
 #pfV4 .pfSection .pfRow { padding-block: 12px; }
@@ -1216,17 +1229,23 @@ body.dark #pfV4 {
     #pfV4 .odAba { flex: 0 1 auto; min-width: 0; padding: 0 6px; font-size: 14px; }
     #pfV4 .odAba svg { display: none; }
     #pfV4.es-ficha .pfActions { display: none; }
-    #pfV4 .pfSectionCount { display: none; }
-    #pfV4 .odCatValor[data-falta] { visibility: visible; color: var(--m); font-weight: 500; }
-    #pfV4 .odCatNome:has(~ .pfSectionCount:last-of-type) { grid-row: 1 / 3; align-self: center; }
-    #pfV4 .odCatAbre { gap: 2px 12px; min-height: 74px; }
-    #pfV4 .odCatAbre > svg { margin: 0; }
-    #pfV4 .pfCategoria { right: 44px; min-width: 0; min-height: 44px; padding-inline: 12px; font-size: 14px; }
-    #pfV4 .pfCategoria svg { display: none; }
+    /* Nome em cima; embaixo, o selo à esquerda e o Completar à direita. */
+    #pfV4 .pfCategorias { --cat-altura: 76px; --cat-margem: 14px; }
+    #pfV4 .pfCategorias .odCatAbre { grid-template-columns: 40px minmax(0, 1fr) 20px; gap: 4px 12px; }
+    #pfV4 .pfCategorias .pfSectionCount { display: none; }
+    #pfV4 .pfCategorias .odCatNome { grid-row: 1; align-self: end; }
+    #pfV4 .pfCategorias .odCatNome:not(:has(~ .odCatValor)) { grid-row: 1 / 3; align-self: center; }
+    #pfV4 .pfCategorias .odCatValor { grid-area: 2 / 2; place-self: start; }
+    #pfV4 .pfCategorias .odCatAbre > svg { grid-area: 1 / 3 / 3; }
+    #pfV4 .pfCategorias .pfCategoria { top: auto; bottom: 10px; right: calc(var(--cat-margem) + 32px); translate: none; }
+    #pfV4 .pfCategorias .pfCategoria svg { display: none; }
+    #pfV4 .pfCategorias .pfCategoria.pfEspera { width: 87px; }
     #pfV4 .pfCategorias :is(.pfRow, .pfCatNada) { padding-inline: 14px; }
 }
 @media (max-width: 380px) {
     #pfV4 .odCatNome { font-size: 16px; }
-    #pfV4 .pfCategoria { padding-inline: 8px; }
+    #pfV4 .pfCategorias { --cat-margem: 12px; }
+    #pfV4 .pfCategorias .odCatAbre { column-gap: 8px; }
+    #pfV4 .pfCategorias .pfCategoria { right: calc(var(--cat-margem) + 26px); padding-inline: 8px; }
     #pfV4 .odAba { padding-inline: 3px; }
 }
