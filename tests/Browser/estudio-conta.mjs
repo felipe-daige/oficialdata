@@ -16,6 +16,8 @@ const perfil = {
     equipe:[{nome:"Marina Costa",papel:"Titular"},{nome:"Pedro Lima",papel:"Gestor"},{nome:"Ana Souza",papel:"Operador"},{nome:"Rui Dias",papel:"Operador"}],
 };
 let pagamentos = 0;
+const gravacoes = [], privados = { novidades:false, exclusao_em:null, papel:"titular", documentos:[
+    {nome:"Termos de Uso", url:"/termos", aceito_em:"2026-10-12T15:00:00Z"}, {nome:"Política de Privacidade", url:"/privacidade", aceito_em:"2026-10-12T15:00:00Z"}] };
 const browser = await chromium.launch({ executablePath:process.env.CHROMIUM_PATH });
 try {
     for (const width of larguras([1440,390])) {
@@ -44,6 +46,13 @@ try {
                 return route.fulfill({json:++pagamentos % 2 ? {saldo_liberado:false, point_of_interaction:{transaction_data:{qr_code:"pix-teste"}}}
                     : {saldo_liberado:true, comprovante:{saldo_adicionado:100, saldo_atual:282.4}}});
             }
+            if (path === "/app/perfil/privacidade") return route.fulfill({json:privados});
+            if (path.startsWith("/app/privacidade/")) {
+                gravacoes.push(path);
+                if (path.includes("/marketing/")) privados.novidades = path.endsWith("/conceder");
+                else privados.exclusao_em = path.endsWith("/cancelar") ? null : "2026-12-29T15:00:00Z";
+                return route.fulfill({json:{message:"ok"}});
+            }
             if (path.endsWith("/estudio/conta")) return route.fulfill({json:perfil});
             if (path === "/app/perfil" && route.request().method()==="PATCH") {
                 perfil.name = route.request().postDataJSON().name;
@@ -60,10 +69,10 @@ try {
             await p.locator(".contaLinha", {hasText:linha}).locator(".odChip", {hasText:texto}).waitFor();
         await p.getByText("Este Chrome no Windows e um iPhone",{exact:true}).waitFor();
         assert.equal(await p.getByText(/Trocada em/).count(), 0, "Sem data gravada, a senha não diz quando mudou");
-        const empresa = p.locator(".contaEmpresa strong");
+        const empresa = p.locator(".contaEmpresa strong").first();
         if (width === 390) {
-            // No celular: nome da empresa com reticências, chip embaixo do dado e selos curtos.
-            assert.ok(await empresa.evaluate(el => getComputedStyle(el).textOverflow === "ellipsis" && el.scrollWidth > el.clientWidth));
+            // No celular: nome da empresa em uma linha, com reticências se não couber, chip embaixo do dado e selos curtos.
+            assert.ok(await empresa.evaluate(el => getComputedStyle(el).textOverflow === "ellipsis" && getComputedStyle(el).whiteSpace === "nowrap"));
             const dado = await p.locator(".contaLinha", {hasText:"Celular e WhatsApp"}).locator("strong").boundingBox();
             const chipCel = await p.locator(".contaLinha", {hasText:"Celular e WhatsApp"}).locator(".odChip").boundingBox();
             assert.ok(chipCel.y >= dado.y + dado.height - 1, "Chip embaixo do dado no celular");
@@ -177,6 +186,33 @@ try {
             await p.locator("dialog[open] .pe").getByRole("button",{name:"Fechar"}).click();
             await p.locator("dialog[open]").waitFor({state:"hidden"});
         }
+        // Seus Dados na gaveta: a chave grava na hora e a exclusão só vai depois da confirmação.
+        await p.goto("http://estudio.test/app/investigacao/estudio#conta");
+        await p.reload();
+        await p.locator(".contaPessoa").waitFor();
+        assert.equal(await p.locator('#content a[href="#alertas/avisos"]').count(), 1);
+        gravacoes.length = 0;
+        privados.novidades = false;
+        const abrirDados = () => p.locator(".contaLinha", {hasText:"Seus Dados"}).getByRole("button").click();
+        await abrirDados();
+        const dados = p.locator("dialog[open]", {hasText:"Baixar Meus Dados"});
+        await dados.getByText("Aceite em 12/10/2026").first().waitFor();
+        await dados.getByRole("switch").click();
+        await dados.locator(".odChave[aria-checked=true]").waitFor();
+        for (const tema of ["claro","escuro"]) {
+            if (tema === "escuro") await p.evaluate(() => document.querySelector("#theme").click());
+            await p.waitForTimeout(400);
+            await p.screenshot({path:pasta+"/perfil-dados-"+width+"-"+tema+".png"});
+        }
+        await p.evaluate(() => document.querySelector("#theme").click());
+        await dados.getByRole("button", {name:"Pedir"}).click();
+        await p.getByRole("button", {name:"Excluir Minha Conta"}).waitFor();
+        assert.deepEqual(gravacoes, ["/app/privacidade/marketing/conceder"]);
+        await p.getByRole("button", {name:"Excluir Minha Conta"}).click();
+        await dados.getByRole("button", {name:"Cancelar Pedido"}).click();
+        await dados.getByRole("button", {name:"Pedir"}).waitFor();
+        assert.deepEqual(gravacoes.slice(1), ["/app/privacidade/exclusao", "/app/privacidade/exclusao/cancelar"]);
+        await p.keyboard.press("Escape");
         // Membro: caixa da conta e o próprio limite; nada de depósito, cartão, recarga ou plano.
         Object.assign(perfil, { titular:false, limite_membro:{ teto:50, disponivel:32.5 } });
         await p.goto("http://estudio.test/app/investigacao/estudio#conta");

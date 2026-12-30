@@ -238,3 +238,17 @@ it('mantém o Estúdio fechado ao membro e recusa as escritas de cobrança dele'
         $this->actingAs($membro)->postJson($rota)->assertForbidden();
     }
 });
+
+it('mostra e grava os próprios dados na gaveta do Estúdio, sem sair da página', function () {
+    $dados = '/app/perfil/privacidade?estudio=1';
+    $this->getJson($dados)->assertOk()->assertJsonCount(2, 'documentos')->assertJsonPath('documentos.0.url', '/termos')
+        ->assertJsonPath('novidades', false)->assertJsonPath('exclusao_em', null)->assertJsonPath('papel', 'titular');
+    $this->postJson('/app/privacidade/marketing/conceder')->assertOk()->assertJsonStructure(['message']);
+    $this->postJson('/app/privacidade/exclusao')->assertOk();
+    $this->getJson($dados)->assertJsonPath('novidades', true)->assertJsonPath('exclusao_em', fn ($data) => $data !== null);
+    $this->postJson('/app/privacidade/marketing/revogar')->assertOk();
+    $this->postJson('/app/privacidade/exclusao/cancelar')->assertOk();
+    $this->getJson($dados)->assertJsonPath('novidades', false)->assertJsonPath('exclusao_em', null);
+    // A tela antiga continua voltando para ela mesma.
+    $this->from('/app/perfil/privacidade')->post('/app/privacidade/marketing/conceder')->assertRedirect('/app/perfil/privacidade');
+});

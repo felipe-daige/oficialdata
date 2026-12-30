@@ -2197,6 +2197,8 @@ Teste da conta u583 (19/10): 11 de 24 processos terminaram em "o tribunal não r
 
 ## Log de progresso
 
+- 29/12/2026 | O Estúdio reúne alertas ativos com busca, filtros, marcação de vistos e desfazer. A gaveta Configurar Avisos usa as preferências vigentes de cada login.
+
 - 2026-12-29. Cálculos substitui o Quadro no Estúdio de Processos. A lista filtra por CNJ e os detalhes informam a quantidade de cálculos vinculados. A frequência de verificação fica na aba Dados.
 
 - 28/12/2026 | Esqueleto de Processos sem salto em 1440 e 390 px nos dois temas: carteira, pasta, agenda, movimentações, anotações e entrada pelo menu (`tests/Browser/estudio-esqueleto.mjs`, áreas `carteira,agenda,atos,entrada`).

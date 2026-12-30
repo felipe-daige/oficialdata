@@ -343,6 +343,11 @@ export function createProfile({
             `<span class="pfValue">${esc(value)}</span>${detail ? `<small>${esc(detail)}</small>` : ""}`;
         const hint = (text) =>
             `<span class="pfHint">${icon("link")}${esc(textoFicha(text))}</span>`;
+        const imoveis = data.bens || d.bens || [];
+        if (imoveis.length) {
+            groups.asset = groups.asset.filter(({ n }) => !/^imovel_(matriculado|urbano|rural|uniao)$/.test(n.bem?.tipo));
+        }
+
         const row = (glyph, title, items, limit = 3, footer = "") =>
             items.length || footer
                 ? `<div class="pfRow" data-kind="${glyph}" data-limit="${limit}"><div class="pfLabel"><span class="symbol">${icon(title === "Endereços" || title === "Sede" ? "pin" : glyph)}</span>${esc(title)}</div><div class="pfData">${items.map((item) => `<div class="pfItem">${item}</div>`).join("")}${footer}</div></div>`
@@ -544,7 +549,7 @@ export function createProfile({
                 if (empresas && !pessoas && !pj) return [contar(empresas, "Empresa", "Empresas"), "achou"];
                 if (empresas + pessoas) return [contar(empresas + pessoas, "Vínculo", "Vínculos"), "achou"];
             }
-            if (chave === "bens" && groups.asset.length) return [contar(groups.asset.length, "Bem", "Bens"), "achou"];
+            if (chave === "bens" && (imoveis.length || groups.asset.length)) return [contar(imoveis.length + groups.asset.length, "Bem", "Bens"), "achou"];
             if (chave === "processos" && groups.law.length) return [contar(groups.law.length, "Processo", "Processos"), "achou"];
             if (chave === "credito" && credito?.destaque)
                 return [credito.destaque, !credito.negativacoes ? "nao" : credito.negativacoes.nada ? "ok" : "at"];
@@ -591,7 +596,7 @@ export function createProfile({
         // no quadro, fica abaixo do resultado da pesquisa no cartório.
         const pesquisaBens = completed.get("pesquisa_previa_bens");
         const lugarProximo = '<div class="pfProximo" data-proximo-bens hidden></div>';
-        const proximoEmBens = pesquisaBens && groups.asset.length ? lugarProximo : "";
+        const proximoEmBens = pesquisaBens && (imoveis.length || groups.asset.length) ? lugarProximo : "";
         // A lista da ficha independe da vitrine. Apenas o catálogo atual libera a ação.
         const presets = new Set();
         function preset(key, title, glyph, source) {
@@ -743,7 +748,9 @@ export function createProfile({
                 linhas: [...linhasDe("empresa", societaria), ...(pj || familyHistory ? [] : linhasDe("email", privada))],
                 fontes: [societaria, ...(pj ? [] : [privada])],
             },
-            bens: { dados: relatedRow("asset", "Bens", "home", proximoEmBens), linhas: linhasDe("home", ...assets), fontes: assets },
+            bens: { dados: (imoveis.length ? `<div class="pfRow pfImoveis"><span class="pfLabel" hidden>Imóveis</span>
+                <div class="pfItem">${imovelEstudio.cartoesBens(imoveis)}</div></div>` : "")
+                + relatedRow("asset", "Bens", "home", proximoEmBens), linhas: linhasDe("home", ...assets), fontes: assets },
             dividas: { dados: leituraPerfil("dividas"), linhas: linhasDe("wallet", ...debts), fontes: debts },
             credito: {
                 dados: leituraPerfil("credito") +
@@ -995,6 +1002,11 @@ export function createProfile({
             alvo.scrollIntoView({ block: "start" });
         };
         el.querySelector("#pfV4").addEventListener("click", (event) => {
+            const acaoBem = event.target.closest('[data-im-acao="bem"]');
+            if (acaoBem) {
+                const { atalho } = imoveis[Number(acaoBem.dataset.indice)];
+                return consultarPessoa({ fontes: [atalho.chave], campos: atalho.campos, origem: acaoBem });
+            }
             const leitura = event.target.closest(".creditoMedia .creditoVer[data-fonte-perfil]");
             if (leitura) {
                 event.preventDefault();

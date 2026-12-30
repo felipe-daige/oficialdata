@@ -348,7 +348,7 @@ function sourcesView(espera) {
         <h1 class="barTitle">${bars ? oabMark() : ico("users")}Acompanhamentos</h1>
         <div class="sourceActions">
             ${manage}
-            <a class="odBotao${indices.length ? " principal" : ""}" href="/app/processos/avisos">${i("bell")}Configurar avisos</a>
+            <a class="odBotao${indices.length ? " principal" : ""}" href="/app/investigacao/estudio#alertas/avisos">${i("bell")}Configurar Avisos</a>
         </div>
         <div class="odPilulas sourceTabs" role="group" aria-label="Tipo de Acompanhamento">
             ${toggle("oab", oabMark() + '<span><span class="sourceLong">Inscrições </span>OAB</span>')}

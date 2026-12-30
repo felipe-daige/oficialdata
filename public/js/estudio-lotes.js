@@ -401,9 +401,25 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
   function prepararLeitura(lote, acoes) {
     const { tela, dados } = lote;
     const m = dados.detalhe.matricula;
-    const buscar = seletor => tela.el.querySelector(seletor);
-    const ativa = () => aberto === lote && lote.tela === tela && tela.el.isConnected &&
-      gaveta.el.open && !gaveta.el.classList.contains("sai");
+    ligarLeitura(m, {
+      buscar: seletor => tela.el.querySelector(seletor),
+      ativa: () => aberto === lote && lote.tela === tela && tela.el.isConnected &&
+        gaveta.el.open && !gaveta.el.classList.contains("sai"),
+      pe: gaveta.pe, acoes, casoId: lote.casoId,
+      agendar: (fn, demora) => { lote.timer = setTimeout(fn, demora); },
+      pendente: () => exibir(lote),
+      async concluida(ativa) {
+        const detalhe = await lerDetalhe(lote, AbortSignal.timeout(10000), true);
+        if (!ativa()) return;
+        if (detalhe?.matricula?.resultado_id !== m.resultado_id) throw Error();
+        dados.detalhe = detalhe;
+        invalidar?.();
+        exibir(lote);
+      },
+    });
+  }
+
+  function ligarLeitura(m, { buscar, ativa, pe, acoes, casoId, agendar = setTimeout, pendente, concluida }) {
     const aviso = mensagem => {
       const erro = buscar(".erroLeitura");
       erro.textContent = mensagem;
@@ -420,14 +436,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
             terminou = !leitura.em_andamento;
           }
           if (!ativa()) return;
-          if (terminou) {
-            const detalhe = await lerDetalhe(lote, AbortSignal.timeout(10000), true);
-            if (!ativa()) return;
-            if (detalhe?.matricula?.resultado_id !== m.resultado_id) throw Error();
-            dados.detalhe = detalhe;
-            invalidar?.();
-            return exibir(lote);
-          }
+          if (terminou) return await concluida(ativa);
           falhas = 0;
           aviso("");
         } catch {
@@ -436,11 +445,11 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
           falhas++;
         }
       }
-      lote.timer = setTimeout(() => conferir(terminou), Math.min(10000, 2500 * 2 ** falhas));
+      agendar(() => conferir(terminou), Math.min(10000, 2500 * 2 ** falhas));
     }
 
     if (buscar(".lendoMatricula")) {
-      lote.timer = setTimeout(conferir, 2500);
+      agendar(conferir, 2500);
       return;
     }
     const pedir = buscar(".pedirLeitura");
@@ -455,10 +464,10 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
       pedir.setAttribute("aria-expanded", String(aberta));
       if (aberta) {
         confirmar.disabled = false;
-        gaveta.pe(rodapePedidoEstudio({
+        pe(rodapePedidoEstudio({
           botao: confirmar, acao: "Confirmar", custo: Math.round(m.preco * 100), secundaria: cancelar,
         }));
-      } else gaveta.pe(acoes);
+      } else pe(acoes);
       (aberta ? cancelar : pedir).focus();
     }
     pedir.onclick = () => confirmarLeitura(true);
@@ -469,7 +478,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
       aviso("");
       try {
         const { leitura } = await request("/app/matricula/leituras", {
-          consulta_resultado_id: m.resultado_id, caso_id: lote.casoId,
+          consulta_resultado_id: m.resultado_id, caso_id: casoId,
         });
         if (!ativa()) return;
         if (!Number.isSafeInteger(leitura?.id)) throw Error("Confira o andamento da leitura na página da consulta.");
@@ -479,7 +488,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
         m.status = leitura.status;
         m.leitura_id = leitura.id;
         m.preco = null;
-        exibir(lote);
+        pendente();
       } catch (erro) {
         if (!ativa()) return;
         confirmar.disabled = cancelar.disabled = false;
@@ -487,6 +496,8 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
       }
     };
   }
+
+  window.ligarLeituraMatriculaEstudio = ligarLeitura;
 
   // Use apenas a ficha do mesmo documento. Um lote coletivo conserva o título neutro.
   async function tituloImoveis({ dados, pessoaId, tela }) {

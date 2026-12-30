@@ -935,6 +935,16 @@
       <p class="apoio">Exemplo de leitura. Os dados do seu documento aparecem ao terminar.</p>
     </section>`;
 
+  window.pedidoLeituraMatriculaEstudio = custo => `
+          <button class="odBotao principal grande pedirLeitura" type="button" aria-expanded="false">Ler a Matrícula, ${custo}</button>
+          <section class="notaResultado confirmarLeitura" hidden>
+            <h4>Confirmar Leitura</h4>
+            <p>A leitura usa IA. Se falhar, o valor volta ao saldo.</p>
+            <button type="button" data-cancelar>Cancelar</button>
+            <button type="button" data-confirmar>Confirmar</button>
+          </section>
+  `;
+
   class Matricula extends ResultadoFamilia {
     static molde = `<sc-if value="{{lendo}}">${lendoMatricula}</sc-if>
       <sc-if value="{{entregue}}"><div class="resultadoFamilia resultadoMatricula">
@@ -962,16 +972,10 @@
             <p class="apoio">{{o.explicacao}}</p>
           </section>
         </sc-for>
-        <sc-if value="{{pronta}}"><a class="odBotao grande explicada" target="_blank" rel="noopener">Ler a Matrícula Explicada</a></sc-if>
+        <sc-if value="{{pronta}}"><a class="odBotao principal grande explicada">Ver Matrícula Explicada</a></sc-if>
         <sc-if value="{{falhou}}"><p class="notaResultado aviso" role="status">Não foi possível ler este documento. O valor voltou para o saldo.</p></sc-if>
         <sc-if value="{{custo}}">
-          <button class="odBotao grande pedirLeitura" type="button" aria-expanded="false">Ler a Matrícula, {{custo}}</button>
-          <section class="notaResultado confirmarLeitura" hidden>
-            <h4>Confirmar Leitura</h4>
-            <p>A leitura usa IA. Se falhar, o valor volta ao saldo.</p>
-            <button type="button" data-cancelar>Cancelar</button>
-            <button type="button" data-confirmar>Confirmar</button>
-          </section>
+          ${window.pedidoLeituraMatriculaEstudio("{{custo}}")}
         </sc-if>
       </div></sc-if>
       <p class="apoio erroLeitura" role="alert" hidden></p>`;
@@ -995,13 +999,13 @@
       const capa = el.querySelector(".miniaturaMatricula");
       // A Prévia do catálogo é exemplo: nada de pedir a miniatura de um PDF que não existe.
       if (!capa || this.dados.previa) return;
+      const link = el.querySelector(".explicada");
+      if (link) link.href = "#matricula/" + Number(m.resultado_id);
       capa.href = m.pdf + "?preview=1";
       const img = new Image();
       img.alt = "";
       img.onload = () => capa.replaceChildren(img);
       img.src = m.pdf + "?miniatura=1";
-      const link = el.querySelector(".explicada");
-      if (link) link.href = "/app/matricula/leituras/" + m.leitura_id;
     }
   }
 

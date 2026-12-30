@@ -19,6 +19,7 @@ use App\Services\Investigacao\AlvosSemDocumento;
 use App\Services\Investigacao\CadastroPessoaEstudio;
 use App\Services\Investigacao\FichaPessoa;
 use App\Services\Investigacao\FontesInvestigacaoCompleta;
+use App\Services\Investigacao\ImovelEstudio;
 use App\Services\Investigacao\LeituraDoCaso;
 use App\Services\Investigacao\LigadosDaPessoa;
 use App\Services\Investigacao\ListaCasosEstudio;
@@ -579,11 +580,22 @@ class EstudioController
             'dias' => 'nullable|integer|in:0,1,7,30,90',
             'comprovantes' => 'boolean',
             'indice' => 'boolean',
+            'estado' => 'nullable|in:andamento,prontas,sem_resposta',
             'page' => 'integer|min:1|max:100000',
         ]);
         $busca = trim($dados['q'] ?? '');
         $dias = (int) ($dados['dias'] ?? 0);
         $comprovantes = $request->boolean('comprovantes');
+        $estado = $dados['estado'] ?? null;
+        $pedidos = $this->pedidosSemResultado($request->user(), $historico, $busca, $dias);
+        if (in_array($estado, ['andamento', 'sem_resposta'], true)) {
+            $pagina = $pedidos($estado)->orderByDesc('consulta_lotes.id')->paginate(25);
+
+            return response()->json([
+                'itens' => [], 'pedidos' => $this->linhasDePedido($pagina->getCollection()), 'paginas' => $pagina->lastPage(),
+                'mais' => $pagina->hasMorePages(), 'contagens' => $this->contagensDePedidos($historico, $request->user()),
+            ])->header('Cache-Control', 'private, no-store');
+        }
         // A busca na interface inclui os nomes amigáveis e as marcas do catálogo.
         // Só as chaves conhecidas da conta podem compor a busca ou a resposta.
         $indice = $request->boolean('indice');
@@ -624,6 +636,10 @@ class EstudioController
             if (preg_match('/^(?:[0-9]{1,14}|[A-Z0-9]{12}[0-9]{2})$/', $identificador)) {
                 $expressao .= " or $doc like ?";
                 $params[] = '%'.$identificador.'%';
+            }
+            if (($pedido = $this->numeroDoPedido($busca)) !== null) {
+                $expressao .= ' or r.consulta_lote_id = ?';
+                $params[] = $pedido;
             }
             $query->selectRaw("case when ($expressao) then 1 else 0 end as por_ficha", $params)
                 ->where(function ($q) use ($expressao, $params, $fontes) {
@@ -673,7 +689,19 @@ class EstudioController
             ] + $credito;
         }
 
-        $resposta = ['itens' => $itens, 'paginas' => $pagina->lastPage(), 'mais' => $pagina->hasMorePages()];
+        $resposta = ['itens' => $itens, 'paginas' => $pagina->lastPage(), 'mais' => $pagina->hasMorePages(),
+            'contagens' => $this->contagensDePedidos($historico, $request->user())];
+        if ($estado === null && ! $comprovantes) {
+            // Os pedidos sem resposta entram no dia deles: cada página leva os do próprio intervalo.
+            $quando = fn ($r) => Carbon::parse($r->consultado_em ?? $r->created_at)->utc();
+            $primeira = $pagina->onFirstPage();
+            $sem = $pedidos('sem_resposta')
+                ->when(! $primeira && $pagina->isNotEmpty(), fn ($q) => $q->where('consulta_lotes.created_at', '<=', $quando($pagina->first())))
+                ->when($pagina->hasMorePages(), fn ($q) => $q->where('consulta_lotes.created_at', '>', $quando($pagina->last())))
+                ->orderByDesc('consulta_lotes.id')->limit(50)->get();
+            $andamento = $primeira ? $pedidos('andamento')->orderByDesc('consulta_lotes.id')->limit(50)->get() : $sem->take(0);
+            $resposta['pedidos'] = $this->linhasDePedido($andamento->concat($sem));
+        }
         if ($indice) {
             $resposta['indice'] = [];
             foreach (collect($itens)->pluck('fontes')->collapse()->pluck('chave')->unique() as $chave) {
@@ -688,6 +716,76 @@ class EstudioController
         }
 
         return response()->json($resposta)->header('Cache-Control', 'private, no-store');
+    }
+
+    private function numeroDoPedido(string $busca): ?int
+    {
+        return preg_match('/^(?:pedido\s*)?#?\s*(\d{1,9})$/iu', $busca, $m) ? (int) $m[1] : null;
+    }
+
+    /** Pedidos que ainda não têm resposta: os que correm e os que fecharam sem nenhuma. */
+    private function pedidosPorEstado(HistoricoPorIdentificador $historico, User $conta, string $estado)
+    {
+        $abertos = [ConsultaLote::STATUS_PENDENTE, ConsultaLote::STATUS_PROCESSANDO];
+        $comResposta = fn ($q) => $q->select(DB::raw(1))->from('consulta_resultados as cr')
+            ->whereColumn('cr.consulta_lote_id', 'consulta_lotes.id')->where('cr.status', 'sucesso');
+
+        return match ($estado) {
+            'andamento' => $historico->lotesVisiveis($conta)->whereIn('consulta_lotes.status', $abertos),
+            'sem_resposta' => $historico->lotesVisiveis($conta)->whereNotIn('consulta_lotes.status', $abertos)->whereNotExists($comResposta),
+            'prontas' => $historico->lotesVisiveis($conta)->whereNotIn('consulta_lotes.status', $abertos)->whereExists($comResposta),
+        };
+    }
+
+    private function contagensDePedidos(HistoricoPorIdentificador $historico, User $conta): array
+    {
+        return collect(['andamento', 'prontas', 'sem_resposta'])
+            ->mapWithKeys(fn ($estado) => [$estado => $this->pedidosPorEstado($historico, $conta, $estado)->count()])->all();
+    }
+
+    /** @return \Closure(string): \Illuminate\Database\Eloquent\Builder */
+    private function pedidosSemResultado(User $conta, HistoricoPorIdentificador $historico, string $busca, int $dias): \Closure
+    {
+        // Quem foi consultado pode estar só na lista do pedido, antes da primeira resposta.
+        $alvo = DB::table('consulta_lotes as l')
+            ->leftJoin('consulta_lote_participantes as lp', 'lp.consulta_lote_id', '=', 'l.id')
+            ->leftJoin('participantes as p', fn ($j) => $j->on('p.id', '=', 'lp.participante_id')->where('p.user_id', $conta->id))
+            ->leftJoin('clientes as c', fn ($j) => $j->on('c.id', '=', 'l.cliente_id')->where('c.user_id', $conta->id))
+            ->leftJoin('consulta_resultados as r', 'r.consulta_lote_id', '=', 'l.id')
+            ->whereColumn('l.id', 'consulta_lotes.id')->orderBy('p.id')->limit(1)
+            ->selectRaw("coalesce(nullif(p.razao_social,''), nullif(c.razao_social,''), nullif(c.nome,''), r.resultado_dados->'_alvo_contexto'->>'nome') as alvo_nome,
+                coalesce(p.documento, c.documento, nullif(r.alvo_documento,'')) as alvo_documento");
+
+        return fn (string $estado) => $this->pedidosPorEstado($historico, $conta, $estado)
+            ->leftJoinLateral($alvo, 'alvo')
+            ->addSelect('consulta_lotes.status', 'consulta_lotes.fontes_selecionadas', 'consulta_lotes.total_participantes',
+                'consulta_lotes.created_at', 'alvo.alvo_nome', 'alvo.alvo_documento')
+            ->when($dias, fn ($q) => $q->where('consulta_lotes.created_at', '>=',
+                now('America/Sao_Paulo')->startOfDay()->subDays($dias - 1)->utc()))
+            ->when($busca !== '', function ($q) use ($busca) {
+                $documento = strtoupper(preg_replace('/[.\s\/-]/', '', $busca));
+                $pedido = $this->numeroDoPedido($busca);
+                $q->where(fn ($w) => $w->where('alvo.alvo_nome', 'ilike', '%'.addcslashes($busca, '\\%_').'%')
+                    ->when(preg_match('/^(?:[0-9]{3,14}|[A-Z0-9]{12}[0-9]{2})$/', $documento),
+                        fn ($o) => $o->orWhereRaw(Documento::sqlChave('alvo.alvo_documento').' like ?', ['%'.$documento.'%']))
+                    ->when($pedido !== null, fn ($o) => $o->orWhere('consulta_lotes.id', $pedido)));
+            });
+    }
+
+    private function linhasDePedido(\Illuminate\Support\Collection $lotes): array
+    {
+        return $lotes->map(function (ConsultaLote $lote) {
+            $fontes = array_values((array) $lote->fontes_selecionadas);
+            $nome = $fontes ? \App\Support\NomeFonte::de($fontes[0]) : 'Consulta de CNPJ';
+
+            return [
+                'lote' => $lote->id, 'pedido' => route('app.consulta.lote.show', ['id' => $lote->id]),
+                'data' => $lote->created_at?->toIso8601String(),
+                'estado' => in_array($lote->status, [ConsultaLote::STATUS_PENDENTE, ConsultaLote::STATUS_PROCESSANDO], true) ? 'andamento' : 'sem_resposta',
+                'chave' => $fontes[0] ?? null, 'titulo' => $nome, 'outras' => max(0, count($fontes) - 1),
+                'nome' => $lote->alvo_nome, 'documento' => $lote->alvo_documento, 'alvos' => (int) $lote->total_participantes,
+            ];
+        })->values()->all();
     }
 
     private function resultadosVisiveis(Request $request, HistoricoPorIdentificador $historico)
@@ -1043,7 +1141,7 @@ class EstudioController
         return $this->caso($acervo, $id);
     }
 
-    public function perfil(int $id, AcervoInvestigativo $acervo, CatalogoFontesAvulsas $catalogo)
+    public function perfil(int $id, AcervoInvestigativo $acervo, CatalogoFontesAvulsas $catalogo, ImovelEstudio $imoveis)
     {
         $u = $this->conta();
         $pessoa = DB::table('pessoas')->where(['user_id' => $u, 'id' => $id])->firstOrFail();
@@ -1052,6 +1150,7 @@ class EstudioController
         }
         $entrada = request()->validate(['caso' => 'nullable|integer|min:1']);
         $dados = $acervo->perfil($u, $pessoa, casoSelecionado: $entrada['caso'] ?? null);
+        $dados['bens'] = $imoveis->cartoes($u, $pessoa->documento);
         $dados['locais'] = $this->locaisCnd($dados['rede'], $pessoa->documento, $u);
         $dados['marcas'] = collect($dados['rede']['arestas'])
             ->flatMap(fn ($aresta) => array_merge([$aresta['fonte'] ?? $aresta['origem'] ?? null], $aresta['fontes'] ?? []))
@@ -1126,7 +1225,7 @@ class EstudioController
         return response()->json(compact('revisao', 'tentativas'))->header('Cache-Control', 'private, no-store');
     }
 
-    public function ficha(int $id, FichaPessoa $fichas, CatalogoFontesAvulsas $catalogo)
+    public function ficha(int $id, FichaPessoa $fichas, CatalogoFontesAvulsas $catalogo, ImovelEstudio $imoveis)
     {
         $u = $this->conta();
         $p = DB::table('pessoas')->where(['user_id' => $u, 'id' => $id])->firstOrFail(['id', 'nome', 'documento']);
@@ -1142,6 +1241,8 @@ class EstudioController
         $f = $fichas->paraDocumento($u, $p->documento, comIndicadores: true);
         $dados = $this->resumoFicha($f, $p->documento) + array_intersect_key($f, ['credito_reunido' => true]) + [
             'historico' => collect($f['historico'])->map(fn ($h) => array_intersect_key($h, array_flip(['chave', 'origem', 'estado', 'resultado_rotulo', 'resumo', 'apoio', 'credito', 'indicador', 'consultado_em', 'detalhes_url', 'comprovante_url', 'comprovante_estado'])))];
+
+        $dados['bens'] = $imoveis->cartoes($u, $p->documento);
 
         $marcas = collect($dados['historico'])->pluck('chave')->merge($origens->pluck('fonte'))
             ->filter(fn ($chave) => is_string($chave) && preg_match('/^[a-z0-9_]+$/D', $chave))

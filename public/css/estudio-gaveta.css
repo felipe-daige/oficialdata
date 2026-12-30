@@ -64,6 +64,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
   color: var(--ilustra-traco, var(--blue));
   animation: gaveta-selo .56s .2s var(--entra) both;
 }
+.gaveta .selo > .odCategoria { width: 100%; height: 100%; margin: 0; border-radius: inherit; }
 .gaveta .selo > svg, .pilulas svg { width: 32px; height: 32px; }
 .gaveta .etapas { display: flex; flex: none; gap: 8px; margin: 16px 0; padding: 0 20px 16px; border-bottom: 1px solid var(--pauta, var(--edge)); }
 .gaveta .etapas li { flex: 1; display: flex; flex-direction: column; gap: 7px; color: var(--tinta-suave, var(--sub)); font-size: 14px; font-weight: 600; }

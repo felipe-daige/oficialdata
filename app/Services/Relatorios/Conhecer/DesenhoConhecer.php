@@ -32,7 +32,7 @@ final class DesenhoConhecer
     /** Os desenhos de public/js/estudio-familias.js; `pingo` é o ponto âmbar da marca. */
     private const CATEGORIAS = [
         'identidade' => '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M5.8 16c.6-2.4 4.8-2.4 5.4 0M14.5 10.5H18M14.5 14H18"/><circle pingo cx="8.5" cy="10.2" r="2"/>',
-        'vinculos' => '<path d="M10.6 8.2L7 15.4M13.4 8.2l3.6 7.2M8.5 18h7"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><circle pingo cx="12" cy="5.6" r="2.6"/>',
+        'vinculos' => '<path d="M12 8.5v3.700M6.500 15v-1.300a1.500 1.500 0 0 1 1.500-1.500h8a1.500 1.500 0 0 1 1.500 1.500V15"/><rect x="3.500" y="15" width="6" height="6" rx="1.600"/><rect x="14.500" y="15" width="6" height="6" rx="1.600"/><circle pingo cx="12" cy="5.6" r="3"/>',
         'dividas' => '<rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M6.5 12h.1M17.5 12h.1"/><circle pingo cx="12" cy="12" r="2.5"/>',
         'processos' => '<path d="M12 7.5V20M8 20h8M5 9.5h14M5 9.5L2.5 15h5ZM19 9.5L16.5 15h5Z"/><circle pingo cx="12" cy="5" r="2.3"/>',
         'trabalhista' => '<path d="M11 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v3M14 3v5h5M8.5 12h4M8.5 16h2"/><circle pingo cx="16.8" cy="17" r="3"/>',

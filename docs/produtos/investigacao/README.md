@@ -558,6 +558,7 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 
 ### Log de progresso
 
+- 29/12/2026: Tarefas e Equipe abrem em uma gaveta só no Estúdio (criar, comentar, concluir; papel, acesso, limite, convite). O Histórico separa Em Andamento, Prontas e Sem Resposta e busca pelo número do pedido. O Perfil traz Seus Dados em gaveta. A Chave do Processo e os Processos Ligados ficam na aba Dados. Ainda abrem a tela antiga: certificado A1, grupos e limites do Monitoramento, renovação de certidões e contratação de Partes Vigiadas.
 - 2026-12-29. Ficha, Quadro, Consultas e Resumo do Caso leem o crédito pelo mesmo contrato, com o total informado pelo bureau e distinção entre Nada Consta e Não Informado.
 
 - 2026-12-29. Resultado (gaveta e página) com o menu de três pontos comum (`acoesEstudio`) no lugar do "Mais" próprio. Os movimentos passam a ser os da gaveta (`gaveta-surge`, `gaveta-passo`, `gaveta-veu`) com os tempos `--mov-*`; na página eles não rodavam, porque `--entra` só existe na gaveta.

@@ -317,7 +317,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
   }
 
   function consultarPessoa({ pessoaId, casoId, familia, fonte, fontes, uf, municipio, titulo, rotulos, resultado, nova, motivo, motivoCaso,
-    listaFontes, origem, voltar, confirmarSugestao, completar, desmarcadas, simbolo, documento, nome, precoSugerido }) {
+    listaFontes, origem, voltar, confirmarSugestao, completar, desmarcadas, simbolo, documento, nome, precoSugerido, campos }) {
     if (listaFontes) {
       return gaveta.abrir({ titulo, selo: icone("list"), etapa: 0, corpo: listaFontes, origem });
     }
@@ -333,8 +333,8 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     }
     return escolher({
       // Sem ficha, o documento basta: a consulta cria a ficha.
-      p: { id: pessoaId, casoId, documento, nome }, chave: familia, fixa: true, uf, municipio, titulo, rotulos, voltar, nova, motivo, motivoCaso, recorte: !!fontes,
-      pedidas: new Set(fontes || (fonte ? [fonte] : [])), confirmarSugestao, completar, desmarcadas, simbolo, precoSugerido,
+      p: { id: pessoaId, casoId, documento, nome }, chave: familia, fixa: true, uf: uf || campos?.uf, municipio, campos, titulo, rotulos, voltar, nova, motivo, motivoCaso, recorte: !!fontes,
+      pedidas: new Set(fontes || (fonte ? [fonte] : [])), confirmarSugestao, completar, desmarcadas, simbolo, precoSugerido, origem,
     });
   }
 
@@ -503,7 +503,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       leitura: entrada.creditoCompleto ? "escolhaCredito" : undefined,
       titulo: entrada.creditoCompleto ? "Crédito Completo" : completar ? "Completar Ficha" : inicial?.titulo || entrada.titulo || (entrada.nova || pacote || !lista ? "Nova Consulta" : undefined),
       // "Para" e o nome vêm com a ficha. Até lá, o lugar deles espera em barra.
-      apoio: entrada.motivoCaso || entrada.nova || pacote ? null : inicial?.rotulo,
+      apoio: entrada.motivoCaso || entrada.nova || pacote ? null : inicial?.rotulo, origem: entrada.origem,
       selo: simbolo ? icone(simbolo) : entrada.artes && fragmento(entrada.artes.cpf) });
     // As cores do motivo valem desde o clique.
     if (entrada.nova || pacote || entrada.motivoCaso) espera.classList.add("motivoPrimeiro");
@@ -562,7 +562,8 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       };
       // Só a busca por detentor vale para toda a ficha. O histórico por fonte
       // não distingue códigos de imóveis nem parcelas do mesmo titular.
-      if (chave === "rural") info.historico = info.historico?.filter(h => h.chave === "sigef_parcelas");
+      if (entrada.campos) info.historico = [];
+      else if (chave === "rural") info.historico = info.historico?.filter(h => h.chave === "sigef_parcelas");
       await montar(info, espera);
     } catch (erro) {
       gaveta.falhar(espera, erro.message, () => escolher(entrada));
@@ -663,7 +664,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
 
   function pedidoDaPessoa(info, itens) {
     const { p, alvo, uf, ufs, tipo } = info;
-    const dados_pf = { ...alvo.dados_pf };
+    const dados_pf = { ...alvo.dados_pf, ...info.campos };
     if (info.municipio) dados_pf.municipio = info.municipio;
     const contexto = contextoPedido(itens, [{ ...alvo, pessoa_id: p.id, nome: nome(p), uf: uf || alvo.uf, dados_pf }], p.casoId);
     const preparar = contexto.preparar;
@@ -980,7 +981,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
             const codigo = obter("alvo-0-parcela_codigo");
             codigo.value = info.parcela;
             codigo.readOnly = true;
-          } else if (!info.parcela) configurarRural(form, botoes, atualizar);
+          } else if (!info.parcela && !info.campos) configurarRural(form, botoes, atualizar);
         }
         if (!info.fixa && obter("trocarPessoa")) obter("trocarPessoa").onclick = info.voltar;
         for (const botao of form.querySelectorAll("[data-resultado]")) {

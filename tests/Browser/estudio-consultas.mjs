@@ -53,6 +53,11 @@ try {
                     failNext = false;
                     return route.fulfill({ status: 503, json: {} });
                 }
+                if (params.estado === "andamento" || params.estado === "sem_resposta") return route.fulfill({ json: {
+                    itens: [], paginas: 1, contagens: { andamento: 1, prontas: 4, sem_resposta: 1 },
+                    pedidos: [{ lote: 91, pedido: "/app/consulta/lote/91", data: anterior.data, estado: params.estado, chave: "cadastro_quod",
+                        titulo: "Cadastro Quod", outras: 2, nome: "Marina Prado", documento: "52998224725", alvos: 1 }],
+                } });
                 if (params.q === "lenta") await slow.promise;
                 const nome = params.q || "Página " + (params.page ?? 1);
                 const resultados = params.q === "Quod" ? [anterior, ...outros] : [anterior];
@@ -60,6 +65,7 @@ try {
                     itens: [{ ...pessoa, nome, lote: 77, pedido: "/app/consulta/lote/77", data: anterior.data,
                         ficha: 33, fontes: resultados, total: resultados.length }],
                     paginas: 2, ...(params.indice ? { indice: [fontes[0]] } : {}),
+                    contagens: { andamento: 1, prontas: 4, sem_resposta: 1 },
                 } });
             }
             if (path === "/consultas/fichas") {
@@ -249,6 +255,18 @@ try {
             }
         };
         await fotografar("historico");
+        assert.equal(await page.locator("#archive .odPilula[aria-pressed=true]").innerText().then(t => t.replace(/\s+/g, " ")), "Tudo 6");
+        for (const [nome, acao] of [["Em Andamento", "Acompanhar"], ["Sem Resposta", "Abrir"]]) {
+            await page.locator("#archive .odPilula", { hasText: nome }).click();
+            const pedido = page.locator("#recent [data-pedido='91']", { hasText: nome });
+            await pedido.waitFor();
+            assert.match(await pedido.innerText(), /Cadastro Quod e Mais 2/);
+            assert.equal(await pedido.getByRole("link", { name: acao }).getAttribute("href"), "/app/consulta/lote/91");
+            assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+        }
+        await fotografar("historico-sem-resposta");
+        await page.locator("#archive .odPilula", { hasText: "Tudo" }).click();
+        await aguardarLinha();
         await go("consultas");
         await service.waitFor();
         await fotografar("catalogo");

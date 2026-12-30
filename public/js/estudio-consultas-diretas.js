@@ -972,7 +972,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
     const contexto = { titulo: "Pedido Pendente", simbolo: "doc", fontes: ["Consulta"] };
     const f = abrir(contexto,
       '<div class="passo"><p>O envio anterior ainda não foi confirmado. Recupere o mesmo pedido antes de iniciar outro.</p>' +
-      '<a href="/app/consulta/historico">Ver Histórico</a></div>',
+      '<a href="/app/investigacao/estudio#consultas/historico">Ver Histórico</a></div>',
       '<div role="alert" id="erroPedido" hidden></div><button class="odBotao principal grande" id="sendOrder">Recuperar Pedido</button>', null);
     $("sendOrder").onclick = () => executar({ corpo: { cotacao_token: token }, contexto }, f);
   }
@@ -1062,7 +1062,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         }
       } else if (contexto.nacional) {
         botao.textContent = "Conferir Histórico";
-        botao.onclick = e => { e.preventDefault(); location.assign("/app/consulta/historico"); };
+        botao.onclick = e => { e.preventDefault(); location.assign("/app/investigacao/estudio#consultas/historico"); };
       } else {
         // Só o próprio pedido, com a mesma identidade, pode ser reenviado.
         botao.textContent = "Recuperar Pedido";

@@ -73,6 +73,7 @@ class EstudioContaController
             'celular_confirmado' => (bool) $user->telefone_verificado_em,
             'cpf_conferido' => $this->cpfConferido($user, $context),
             'email' => $user->email, 'verificado' => $user->hasVerifiedEmail(),
+            'empresa_ficha' => app(\App\Services\Investigacao\LigadosDaPessoa::class)->empresa()?->id,
             'empresa' => $dono->empresa, 'cnpj' => Documento::formatar($dono->cnpj),
             'whatsapp' => $user->whatsapp_avisos,
             'aparelhos' => $aparelhos,

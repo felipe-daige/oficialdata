@@ -735,7 +735,7 @@
         kind, label, nodeDocument, nodeDocumentLine, nodeAvatar, nodeIcon, contactActions, copyContact, contactText, seenDate, catalogSheet,
         mark, dateKey, familyEdge, identityFields, identityValue, identityBadges, badge, resultBadge, entries, shortDate, shortSource,
     };
-    let board, profile;
+    let board, profile, alertas;
     window.EstudioGaveta.el.addEventListener("estudio:resultado-fechado", ({ detail }) => {
         // Com o resultado no endereço (#consulta/...), a ficha é a tela que ficou por baixo.
         const tela = location.hash.startsWith("#consulta/") ? fundo : location.hash;
@@ -794,6 +794,12 @@
         let [name, id, objective] = (
             location.hash.slice(1) || "inicio"
         ).split("/");
+        if (name === "alertas" && alertas) {
+            fundo = location.hash;
+            return alertas.sincronizar();
+        }
+        alertas?.sair();
+        alertas = null;
         // O resultado mantém a tela de baixo. Na entrada direta, o Início fica por baixo.
         const consulta = name === "consulta" && { id: Number(id), fonte: /^[\w:]+$/.test(objective || "") ? objective : undefined };
         if (consulta && fundo) return workspace.verConsulta(consulta.id, consulta.fonte, { fundo });
@@ -808,7 +814,7 @@
             )
         )
             profileTrail.length = 0;
-        const section = name === "perfil" ? "pessoas" : ["caso", "resumo"].includes(name) ? "casos" : name === "resultado" ? "consultas" : name;
+        const section = ["perfil", "imovel"].includes(name) ? "pessoas" : ["caso", "resumo"].includes(name) ? "casos" : ["resultado", "matricula"].includes(name) ? "consultas" : name;
         all("#routes a").forEach((a) => {
             const selected = a.hash === "#" + section;
             a.classList.toggle("selected", selected);
@@ -817,7 +823,7 @@
         });
         const el = $("#content");
         const legacy = ["perfil", "caso"].includes(name) && /^\d+$/.test(id);
-        document.body.classList.toggle("acervo", !legacy && !["conta", "resultado"].includes(name));
+        document.body.classList.toggle("acervo", !legacy && !["alertas", "conta", "resultado", "matricula", "imovel"].includes(name));
         railOpen(false);
         const saving = board?.leave();
         workspace.leave();
@@ -829,11 +835,23 @@
         if (turn !== ticket) return;
         if (window.EstudioGaveta.el.querySelector(".contaForm, .suportePainel")) window.EstudioGaveta.dispensar();
         if (name !== "conta" || id !== "suporte") window.origemSuporte = location.pathname + "#" + name;
+        if (name === "alertas") {
+            alertas = window.estudioAlertas(el, { esc: escapeHtml, setHeader });
+            return alertas.sincronizar();
+        }
         if (name === "conta") {
             setHeader(id === "saldo" ? "Saldo" : id === "suporte" ? "Suporte" : "Perfil", { back: { label: "Minha Conta", href: "#conta" } });
             return window.estudioConta(el, escapeHtml, () => turn === ticket, id, objective);
         }
         if (name === "resultado") return abrirResultadoEmPagina(el, Number(id), objective, () => turn === ticket);
+        if (["matricula", "imovel"].includes(name)) {
+            el.innerHTML = "<div></div>";
+            el.scrollTop = 0;
+            return imovelEstudio.abrir(el.firstElementChild, name, Number(id), {
+                atual: () => turn === ticket, api, setHeader, consultar: workspace.consultarPessoa,
+                recarregar: () => render(), toast, start,
+            });
+        }
         if (!legacy) {
             const montada = workspace.show(name, id);
             if (consulta) workspace.verConsulta(consulta.id, consulta.fonte, { fundo });
@@ -867,6 +885,11 @@
                     pronto([{ view, f }, { info, error }]) {
                         if (error) throw error;
                         view.show(el, f, info);
+                        if (objective === "bens") {
+                            const bens = el.querySelector('[data-categoria="bens"]');
+                            if (bens && !bens.hasAttribute("data-aberta")) bens.querySelector(".odCatAbre").click();
+                            bens?.scrollIntoView({ block: "start" });
+                        }
                     },
                 });
                 return;

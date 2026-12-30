@@ -2722,3 +2722,5 @@ od-paginacao { --blue: var(--link, var(--accent)); --edge: var(--pauta, var(--bo
   .historyCredito .odCatAbre > .odSelo { grid-column: 2; grid-row: 2; justify-self: start; }
   .historyCredito .odCatAbre > svg { grid-column: 3; grid-row: 1; }
 }
+#archive .odPilulas { margin-bottom: 14px; }
+#archive .odItens { margin-bottom: 14px; }

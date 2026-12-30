@@ -750,12 +750,13 @@ window.estudioCatalogo = function ({
         : btn(step, label + I("next"), "odBotao principal"));
   }
   const sign = (k) => '<span class="sign">' + I(k) + "</span>";
+  const situacoesHistorico = [["tudo", "Tudo"], ["andamento", "Em Andamento"], ["prontas", "Prontas"], ["sem_resposta", "Sem Resposta"]];
   // A primeira pintura usa os controles reais, antes de ligar os eventos
   // e a gaveta. Os dois painéis recebem as leituras em paralelo.
   if (preparar) {
     if (initial) {
       controlesHistorico();
-      $("archive").querySelector(".archiveControls").inert = true;
+      for (const el of $("archive").querySelectorAll(".odPilulas, .archiveControls")) el.inert = true;
       return () => { $("recent").innerHTML = historicoPendente(); };
     }
     atalhos();
@@ -1709,7 +1710,12 @@ window.estudioCatalogo = function ({
         $("proofOnly").setAttribute("aria-pressed", String($("proofOnly").getAttribute("aria-pressed") !== "true"));
         refreshHistory();
         break;
+      case "oldState":
+        for (const b of $("archive").querySelectorAll("[data-situacao]")) b.setAttribute("aria-pressed", String(b.dataset.situacao === v));
+        refreshHistory();
+        break;
       case "resetHistory":
+        for (const b of $("archive").querySelectorAll("[data-situacao]")) b.setAttribute("aria-pressed", String(b.dataset.situacao === "tudo"));
         $("findOld").value = "";
         $("oldDays").value = "0";
         $("proofOnly").setAttribute("aria-pressed", "false");
@@ -1820,10 +1826,13 @@ window.estudioCatalogo = function ({
   const hourFormat = new Intl.DateTimeFormat("pt-BR", { timeZone: zone, hour: "2-digit", minute: "2-digit" });
   let ultimoHistorico = "";
   let archiveVersion = 0, archiveTimer, archivePage = 1, failedPage = 1, catalogY = 0;
+  const situacaoHistorico = () => $("archive").querySelector("[data-situacao][aria-pressed=true]").dataset.situacao;
   function controlesHistorico() {
     $("archive").innerHTML =
+      '<div class="odPilulas" role="group" aria-label="Situação">' + situacoesHistorico.map(([chave, nome]) =>
+        btn("oldState:" + chave, nome + ' <span class="num"></span>', "odPilula", 'data-situacao="' + chave + '" aria-pressed="' + (chave === "tudo") + '"')).join("") + "</div>" +
       '<div class="archiveControls"><div class="field">' + I("lens") +
-      '<input type="search" maxlength="120" id="findOld" aria-label="Buscar por nome, CPF, CNPJ ou fonte" placeholder="Nome, CPF, CNPJ ou Fonte"></div>' +
+      '<input type="search" maxlength="120" id="findOld" aria-label="Buscar por nome, CPF, CNPJ, fonte ou pedido" placeholder="Nome, CPF, CNPJ, Fonte ou Pedido"></div>' +
       '<div class="archiveOptions"><select id="oldDays" aria-label="Período">' +
       '<option value="0">Todo o período</option><option value="1">Hoje</option>' +
       '<option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="90">Últimos 90 dias</option></select>' +
@@ -1894,6 +1903,7 @@ window.estudioCatalogo = function ({
       const fontes = q ? db.filter((x, i) => words.every(w => keywords[i].includes(w))).map(x => x.k) : [];
       const params = { q, fontes, dias: Number($("oldDays").value),
         comprovantes: $("proofOnly").getAttribute("aria-pressed") === "true", page: next };
+      if (situacaoHistorico() !== "tudo") params.estado = situacaoHistorico();
       if (!indexed) params.indice = true;
       const result = initial || await api("/consultas/historico", params);
       initial = null;
@@ -1907,12 +1917,21 @@ window.estudioCatalogo = function ({
       if (!resposta || !atual() || !lista.isConnected) return;
       const { result, params } = resposta;
       if (result.indice) addSources(result.indice);
+      const pedidos = result.pedidos || [];
+      const andamento = pedidos.filter(p => p.estado === "andamento");
+      // Os sem resposta entram no dia deles, entre os que já têm resultado.
+      const entradas = [...result.itens, ...pedidos.filter(p => p.estado !== "andamento")]
+        .sort((a, b) => new Date(b.data || 0) - new Date(a.data || 0));
+      if (result.contagens) {
+        const total = { ...result.contagens, tudo: Object.values(result.contagens).reduce((a, b) => a + b, 0) };
+        for (const [chave] of situacoesHistorico) $("archive").querySelector(`[data-situacao=${chave}] .num`).textContent = total[chave];
+      }
       const formato = [];
-      let html = "", archiveDay = "";
-      for (const entry of result.itens) {
+      let html = andamento.length ? '<div class="odItens" data-em-andamento>' + andamento.map(pedidoHistorico).join("") + "</div>" : "", archiveDay = "";
+      for (const entry of entradas) {
         const date = entry.data ? new Date(entry.data) : null;
         const day = date ? dayFormat.format(date) : "Sem data";
-        formato.push({
+        if (entry.fontes) formato.push({
           dia: day !== archiveDay, fontes: entry.fontes.slice(0, 3).map(f => !!f.comprovante), mais: entry.fontes.length > 3,
         });
         if (day !== archiveDay) {
@@ -1920,7 +1939,7 @@ window.estudioCatalogo = function ({
           const today = day === dayFormat.format(new Date());
           html += '<h2 class="archiveDay">' + (today ? "Hoje, " : "") + day + "</h2>";
         }
-        html += historyEntry(entry, date);
+        html += entry.fontes ? historyEntry(entry, date) : '<div class="odItens">' + pedidoHistorico(entry) + "</div>";
       }
       formatos.historico = formato;
       formatos.paginado = result.paginas > 1;
@@ -1930,7 +1949,7 @@ window.estudioCatalogo = function ({
       archivePage = next;
       $("archiveEnd").innerHTML = result.paginas > 1
         ? (html ? "" : "<p>Sem correspondências nesta página.</p>") + paginacaoEstudio(next, result.paginas)
-        : html ? "" : vazioEstudio(q || params.dias || params.comprovantes ? {
+        : html ? "" : vazioEstudio(q || params.dias || params.comprovantes || params.estado ? {
           icone: "busca", titulo: "Nenhuma Consulta Encontrada", frase: "Tente outro nome ou período.",
           botao: btn("resetHistory", "Limpar Filtros", "odBotao"),
         } : {
@@ -1946,6 +1965,18 @@ window.estudioCatalogo = function ({
     }
   }
 
+  function pedidoHistorico(p) {
+    const doc = p.documento || "";
+    const nome = p.alvos > 1 ? p.alvos + " Pessoas e Empresas" : p.nome && p.nome !== doc ? nomeEstudio(p.nome, doc)
+      : /^(?:\d{11}|[A-Z0-9]{12}\d{2})$/.test(doc) ? FichaMascaras.formatar("documento", doc) : "Consulta Avulsa";
+    const titulo = p.titulo + (p.outras ? " e Mais " + p.outras : "");
+    const andando = p.estado === "andamento";
+    return '<article class="odItem" data-pedido="' + Number(p.lote) + '">' + categoriasEstudio.icone(categoriasEstudio.daFonte(p.chave || "receita_federal")) +
+      '<div class="odItemTexto"><b>' + esc(titulo) + "</b><small>" + esc(nome) + ", " + dataEstudio.quando(p.data) + ", pedido " + Number(p.lote) +
+      '</small></div><span class="odChip ' + (andando ? "atencao" : "") + '">' + (andando ? "Em Andamento" : "Sem Resposta") + "</span>" +
+      '<a class="odBotao" href="' + esc(p.pedido) + '" aria-label="' + (andando ? "Acompanhar " : "Abrir ") + esc(titulo) + '">' +
+      (andando ? "Acompanhar" : "Abrir") + "</a></article>";
+  }
   function historyEntry(entry, date) {
     const doc = entry.documento || "";
     const formatted = /^(?:\d{11}|[A-Z0-9]{12}\d{2})$/.test(doc)

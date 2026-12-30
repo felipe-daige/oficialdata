@@ -366,10 +366,11 @@ window.navegacaoEstudio ??= (onThemeChange) => {
         ["report", "Relatórios", "/app/relatorios/historico?estudio=1"],
         ["doc", "Documentos", "/app/arquivos?estudio=1"],
         ["link", "Monitoramento", "/app/monitoramento?estudio=1"],
+        ["bell", "Alertas", base + "#alertas"],
     ]
         .map(
             ([k, v, url]) =>
-                `<a href="${url}" title="${v}">${icon(k)}<span>${v}</span></a>`,
+                `<a href="${url}" title="${v}"${k === "bell" ? " data-alertas-link" : ""}>${icon(k)}<span>${v}</span>${k === "bell" ? '<b class="odContador" hidden aria-hidden="true"></b>' : ""}</a>`,
         )
         .join("");
 
@@ -377,6 +378,19 @@ window.navegacaoEstudio ??= (onThemeChange) => {
     $("#menu").innerHTML = icon("menu");
     const rail = $("#rail"),
         wide = matchMedia("(min-width:821px)");
+    const alertasLink = rail.querySelector("[data-alertas-link]");
+    const atualizarAlertas = (quantidade) => {
+        const total = Math.max(0, Number(quantidade) || 0);
+        rail.dataset.alertas = total;
+        alertasLink.hidden = false;
+        const selo = alertasLink.querySelector("b");
+        selo.hidden = !total;
+        selo.textContent = total > 99 ? "99+" : total;
+        alertasLink.setAttribute("aria-label", total ? `Alertas, ${total} ${total === 1 ? "ativo" : "ativos"}` : "Alertas");
+    };
+    window.addEventListener("estudio:alertas", ({ detail }) => atualizarAlertas(detail));
+    if (rail.hasAttribute("data-alertas")) atualizarAlertas(rail.dataset.alertas);
+    else alertasLink.hidden = Boolean(base);
     const consumo = window.iniciarConsumoEstudio(rail, $("#menu"));
     window.consumoEstudio = consumo;
     const pin = $("#railPin");
