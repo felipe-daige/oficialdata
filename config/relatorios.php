@@ -51,10 +51,11 @@ return [
 
     /*
     | Conhecer Empresa e Conhecer Pessoa: modelo do R1 (pedido `essencial` com
-    | `composicao.opcoes.modelo = conhecer`). Portão próprio: `ninguem`, `admin` (padrão) ou `todos`.
+    | `composicao.opcoes.modelo = conhecer`). Portão próprio: `ninguem`, `admin`, `estudio`
+    | (quem abre o Estúdio, padrão) ou `todos`.
     */
     'conhecer' => [
-        'liberado_para' => env('RELATORIOS_CONHECER_LIBERADO_PARA', 'admin'),
+        'liberado_para' => env('RELATORIOS_CONHECER_LIBERADO_PARA', 'estudio'),
         'precos' => ['base' => 39.00, 'credito' => 15.00],
         'credito' => ['PF' => ['credito_score_pf', 'renda_presumida'], 'PJ' => ['credito_score_pj']],
         // Processos no Brasil todo: R$ que um relatório pode gastar neles, pedidos que procuram ao mesmo tempo e

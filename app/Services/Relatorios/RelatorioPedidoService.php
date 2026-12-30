@@ -69,7 +69,7 @@ class RelatorioPedidoService
         return $ator !== null && (config('relatorios.completo.liberado_para', 'admin') === 'todos' || (bool) $ator->is_admin || \App\Support\Planos\EscadaPlanos::ativa($ator));
     }
 
-    /** Portão próprio do Conhecer, além do gate do R1: `ninguem`, `admin` (padrão) ou `todos`. */
+    /** Portão próprio do Conhecer, além do gate do R1: `ninguem`, `admin`, `estudio` (quem abre o Estúdio, padrão) ou `todos`. */
     public static function conhecerLiberado(?User $ator): bool
     {
         if ($ator === null) {
@@ -78,6 +78,7 @@ class RelatorioPedidoService
 
         return match (config('relatorios.conhecer.liberado_para', 'ninguem')) {
             'todos' => true,
+            'estudio' => $ator->podeAcessarEstudio(),
             'admin' => (bool) $ator->is_admin,
             default => false,
         };

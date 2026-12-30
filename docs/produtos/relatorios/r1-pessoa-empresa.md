@@ -606,13 +606,13 @@ Código: `RelatorioNoHistorico`, `AgrupadorRelatorios`; testes `RelatorioAgrupad
 
 - 2026-10-11 — Contrato atualizado para compensação por bloco prometido ausente, reserva única por PDF, reconciliação local e retenção aprovada; regras compartilhadas e evidências em [Relatórios](README.md#salvaguardas-em-implementação--11102026). Sem nova chamada paga. Decisão sobre reserva provisória de R$ 1 ainda pendente.
 
-## Conhecer Empresa e Conhecer Pessoa (modelo novo, só admin)
+## Conhecer Empresa e Conhecer Pessoa (modelo novo, quem abre o Estúdio)
 
 É um modelo dentro do R1: o pedido continua `tipo = essencial`, marcado por
 `composicao.opcoes = {modelo: conhecer, relacao, credito}`. Sem migration.
 
-- **Portão:** `relatorios.conhecer.liberado_para` (`RELATORIOS_CONHECER_LIBERADO_PARA`), `admin` por
-  padrão desde 29/12/2026, `ninguem` ou `todos`. Vale junto com o gate do R1.
+- **Portão:** `relatorios.conhecer.liberado_para` (`RELATORIOS_CONHECER_LIBERADO_PARA`), `estudio` por
+  padrão desde 30/12/2026 (admin e perfil Estúdio, `User::podeAcessarEstudio`), `admin`, `ninguem` ou `todos`. Vale junto com o gate do R1.
 - **Preço:** R$ 39, mais R$ 15 com crédito, com o desconto do plano e o piso de custo do R1
   (`PrecoConhecer`). Os processos do Brasil todo estão no preço, sem adicional; o relatório incluso do plano não cobre. Crédito exige o primeiro depósito e a fonte de score disponível: senão orçamento e pedido recusam, sem cobrar.
 - **Pôr no ar:** deploy sem relatório em andamento, reiniciar os workers logo depois e conferir os PIDs novos.
@@ -713,5 +713,5 @@ Código: `RelatorioNoHistorico`, `AgrupadorRelatorios`; testes `RelatorioAgrupad
 - **Acesso:** as duas rotas respondem 404 a outra conta e a pedido de outro modelo. Não olham o portão: quem pagou abre
   o resultado mesmo com o portão fechado, que só barra pedido novo.
 - **Totais:** lista que só achou um sócio, sem responder sobre o alvo, não conta em `totais.responderam`.
-- **Pôr a tela no ar:** as rotas novas exigem `route:cache`. Só admin pede; a página antiga segue para os demais.
+- **Pôr a tela no ar:** as rotas novas exigem `route:cache`. Pede quem abre o Estúdio; a página antiga segue para os demais.
 

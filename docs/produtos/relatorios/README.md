@@ -11,6 +11,8 @@ tags: [produtos, relatorios, dossie, due-diligence, comercial]
 
 ## Relatórios no Estúdio
 
+- [x] 30/12/2026 | A tela de Relatórios do Estúdio, com o Conhecer, abre para quem abre o Estúdio (admin e perfil Estúdio), não só admin. O Crédito Completo e o fiador seguem só para admin.
+
 - [x] 30/12/2026 | Crédito Completo opcional para administradores no Conhecer Empresa, Conhecer Pessoa, Completo, Inquilino e Compra de Imóvel (vendedores informados). A opção começa desligada e o adicional avulso é discriminado antes de confirmar. O pedido guarda o rateio das fontes novas e devolve a parcela de quem falhar. O PDF consolida dívidas, separa protestos e informa o retorno e o score de cada base.
 
 - [x] 29/12/2026 | Com `relatorios.conhecer.liberado_para` aberto para a conta, a página mostra Conhecer Empresa, Conhecer Pessoa, Encontrar Bens e Conhecer Imóvel, as situações, o que vem em breve e um exemplo da resposta. O pedido do Conhecer é uma gaveta de três etapas (Escolher, Conferir, Justificar) em `public/js/estudio-conhecer.js`. O orçamento devolve `fontes` e `credito` (disponível e motivo) e o pedido devolve `resultado_url` e `ja_aberto`. Com o portão em `ninguem`, padrão, a página não muda.
