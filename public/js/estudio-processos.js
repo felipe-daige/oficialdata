@@ -232,7 +232,7 @@ async function send(path, data, method) {
     if (response.status === 204) return {};
     const json = await response.json().catch(() => null);
     if (!response.ok || !json) {
-        throw Error(
+        throw Object.assign(Error(
             response.status === 419 || response.status === 401
                 ? "Sua sessão expirou. Entre novamente para continuar."
                 : response.status === 404
@@ -240,7 +240,7 @@ async function send(path, data, method) {
                   : json?.erro || (response.status === 422
                     ? Object.values(json?.errors || {})[0]?.[0] || "Confira os dados informados."
                     : "Não foi possível concluir a operação. Tente novamente."),
-        );
+        ), { extra: json?.extra });
     }
     return json;
 }
@@ -500,9 +500,11 @@ function modoGaveta(cls) {
     painelProcessos.className = "gaveta painelProcessos " + cls;
     const registrar = painelProcessos.classList.contains("registrar");
     const comecar = painelProcessos.classList.contains("comecar");
+    if (painelProcessos.classList.contains("inscricao")) return { apoio: "Acompanhamento por OAB", selo: "certidoes" };
+    if (painelProcessos.classList.contains("parte")) return { apoio: "Parte Vigiada", selo: "identidade" };
     return {
         apoio: comecar ? "Começar" : registrar ? "Registrar" : "Ver um Item",
-        selo: estudioModos.selo(comecar ? "plus" : registrar ? "registro" : "processo"),
+        selo: comecar ? "adicionar" : registrar ? "papel" : "processos",
     };
 }
 function corpoGaveta(html) {
@@ -1649,9 +1651,14 @@ async function registerOab(form) {
     const submit = painelProcessos.querySelector(".pe .principal");
     submit.disabled = true;
     submit.textContent = "Cadastrando…";
-    const result = await api("/app/oab", { oab: form.bar.value.trim() });
-    if (result?.ok) updatedLocation("alertas");
-    else {
+    const inscricao = form.bar.value.trim();
+    try {
+        await send("/app/oab", { oab: inscricao }, "POST");
+        updatedLocation("alertas");
+    } catch (error) {
+        if (!form.isConnected) return;
+        if (error.extra?.disponivel) return oferecerInscricaoExtra(inscricao, error.extra);
+        showError(errorText(error));
         submit.disabled = false;
         submit.textContent = "Cadastrar OAB";
     }

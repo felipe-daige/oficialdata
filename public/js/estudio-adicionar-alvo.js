@@ -235,7 +235,7 @@ function abrir({
         const tipo = p.documento.length === 11 ? "cpf" : "cnpj";
         const doc = tipos[tipo][3] + " " + formatar({ tipo, valor: p.documento });
         return `<button type="button" class="linha" data-pessoa-acompanhar="${i}">
-          <span class="ic cinza">${icone(tipo === "cpf" ? "pessoa" : "empresa")}</span>
+          <span class="ic cinza">${categoriasEstudio.icone(tipo === "cpf" ? "pessoa" : "empresa")}</span>
           <span class="tx"><b>${esc(nome(p.nome, p.documento || atual.tipo) || doc)}</b><small>${esc(doc)}</small></span>${icone("arrow")}</button>`;
       }).join("") : `<p role="status">${esc(mensagem)}</p>`}
       </div>`;
@@ -420,7 +420,7 @@ function abrir({
           `<input class="inp" data-campo="${k}" aria-label="${esc(rotulo)}" placeholder="${esc(dica)}" autocomplete="off"
             ${k === "nasc" ? 'inputmode="numeric" maxlength="10"' : k === "cpf" ? 'inputmode="numeric" maxlength="14"' : 'maxlength="120"'}
             value="${esc(atual.dig[k] || "")}">`;
-    return `<div class="dado"><span class="ic cinza">${icone(simbolo)}</span><span class="tx"><small>${esc(rotulo)}</small>${conteudo}</span></div>`;
+    return `<div class="dado"><span class="ic cinza">${categoriasEstudio.icone(simbolo)}</span><span class="tx"><small>${esc(rotulo)}</small>${conteudo}</span></div>`;
   }
 
   function faltam() {
@@ -433,7 +433,7 @@ function abrir({
     const texto = estado.motivo.trim();
     const valido = motivoValido();
     const atalho = (motivos().atalhos || []).find(a => a.texto.trim().toLowerCase() === texto.toLowerCase());
-    return `<div class="motivo${valido ? "" : " vazio"}"><span class="ic cinza">${icone("balanca")}</span>
+    return `<div class="motivo${valido ? "" : " vazio"}"><span class="ic cinza">${categoriasEstudio.icone("balanca")}</span>
         <span class="tx"><small>Motivo da Consulta</small><b>${esc(valido ? atalho?.rotulo || texto : "Escolha o Motivo")}</b>
         <em>${valido ? texto === estado.motivoInicial.trim() ? "O último que você usou" : "Escolhido agora" : "Pedido antes de buscar dados da pessoa"}</em></span>
         <button type="button" class="lnk" data-motivo aria-expanded="${estado.motivoAberto}" aria-controls="motivoGaveta">${valido ? "Trocar" : "Escolher"}</button></div>
@@ -527,7 +527,7 @@ function abrir({
       const c = casoEscolhido();
       return `<p class="rot topo">Caso</p>
         <button type="button" class="linha casoLinha" data-trocar-caso>
-          <span class="ic">${icone("folder")}</span><span class="tx"><b>${esc(c ? nome(c.nome) || "Caso " + c.id : "Abrir um Caso Novo")}</b>
+          <span class="ic">${categoriasEstudio.icone("folder")}</span><span class="tx"><b>${esc(c ? nome(c.nome) || "Caso " + c.id : "Abrir um Caso Novo")}</b>
           <small>${c ? "O alvo entra neste caso" : "O caso nasce com o alvo"}</small></span><span class="lnk">Trocar</span></button>`;
     }
     const lista = [...(estado.casos || [])];
@@ -586,9 +586,9 @@ function abrir({
     const achado = c.ultimo_achado;
     return `<div class="alvoRepetido">${aviso(quem + " já tem um caso aberto", "atencao")}
       <div class="dados">
-        <div class="dado"><span class="ic cinza">${icone("folder")}</span><span class="tx"><small>Caso</small>
+        <div class="dado"><span class="ic cinza">${categoriasEstudio.icone("folder")}</span><span class="tx"><small>Caso</small>
           <b>${esc(nome(c.nome) || "Caso " + Number(c.id))}</b></span></div>
-        <div class="dado"><span class="ic cinza">${icone("doc")}</span><span class="tx"><small>Último Achado</small>
+        <div class="dado"><span class="ic cinza">${categoriasEstudio.icone("doc")}</span><span class="tx"><small>Último Achado</small>
           <b${achado ? "" : ' class="falta"'}>${esc(achado?.valor || "Nenhum Achado")}</b></span></div>
       </div></div>`;
   }
@@ -602,12 +602,12 @@ function abrir({
   function jaCadastrado(p) {
     // Com o aviso de caso repetido, a ficha aparece só pelo nome: o aviso já diz onde ela está.
     const repetido = casoRepetido();
-    return `<div class="para"><span class="ic ok">${icone(p.documento.length === 11 ? "pessoa" : "empresa")}</span>
+    return `<div class="para"><span class="ic ok">${categoriasEstudio.icone(p.documento.length === 11 ? "pessoa" : "empresa")}</span>
         <span class="tx"><small>Já Está nas Suas Pessoas</small><b>${esc(nome(p.nome, p.documento || atual.tipo) || formatar(atual.alvo))}</b></span></div>
       ${repetido ? "" : `<div class="dados">
-        <div class="dado"><span class="ic cinza">${icone("identidade")}</span><span class="tx"><small>${tipos[atual.tipo][3]}</small>
+        <div class="dado"><span class="ic cinza">${categoriasEstudio.icone("identidade")}</span><span class="tx"><small>${tipos[atual.tipo][3]}</small>
           <b class="num">${esc(formatar(atual.alvo))}</b></span></div>
-        <div class="dado"><span class="ic cinza">${icone("folder")}</span><span class="tx"><small>Casos</small>
+        <div class="dado"><span class="ic cinza">${categoriasEstudio.icone("folder")}</span><span class="tx"><small>Casos</small>
           <b>${p.casos ? "Em " + plural(p.casos, "Caso", "Casos") : "Em Nenhum Caso"}</b></span></div>
       </div>
       <p class="apoio nota">Nada é criado de novo. A mesma ficha entra onde você estiver.</p>`}
@@ -622,7 +622,7 @@ function abrir({
       <div class="tipos3${lista.length === 7 ? " sete" : ""}">${lista.map(([t, r]) =>
         `<button type="button" class="tipo" data-tipo="${t}" aria-pressed="${estado.escolhido === t}">
           <span class="tq">${icone(tipos[t][2])}</span>${esc(r)}</button>`).join("")}</div>
-      ${aoUsar ? "" : `<button type="button" class="linha" data-varios><span class="ic cinza">${icone("list")}</span>
+      ${aoUsar ? "" : `<button type="button" class="linha" data-varios><span class="ic cinza">${categoriasEstudio.icone("list")}</span>
         <span class="tx"><b>Colar Vários de Uma Vez</b><small>Uma lista ou uma planilha</small></span>${icone("arrow")}</button>`}`;
   }
 
@@ -649,7 +649,7 @@ function abrir({
     const l = estado.imovel;
     const opcoes = (lista, vazio, atualV, rotulo = x => x, valor = x => x) => `<option value="">${esc(vazio)}</option>` +
       (lista || []).map(x => `<option value="${esc(valor(x))}"${String(valor(x)) === String(atualV) ? " selected" : ""}>${esc(rotulo(x))}</option>`).join("");
-    const lista = (id, rotulo, simbolo, html, desligado) => `<div class="dado"><span class="ic cinza">${icone(simbolo)}</span>
+    const lista = (id, rotulo, simbolo, html, desligado) => `<div class="dado"><span class="ic cinza">${categoriasEstudio.icone(simbolo)}</span>
       <span class="tx"><small>${rotulo}</small><select id="${id}" class="inp" aria-label="${rotulo}"${desligado ? " disabled" : ""}>${html}</select></span></div>`;
     const carregando = parte => l.carregando === parte ? "Carregando" : "";
     return `${cartaoMotivo()}
@@ -930,7 +930,7 @@ function abrir({
         <p class="nomeP">${esc(principalNome || sub)}</p>${principalNome ? `<p class="apoio num">${esc(sub)}</p>` : ""}</div>
       <p class="rot topo">Já Aparece Em</p>
       <div class="ondeAparece">${lugares.map(([i, t], n) => `<div class="onde" style="animation-delay:${250 + n * 180}ms">
-        <span class="ic cinza">${icone(i)}</span><span class="tx">${esc(t)}</span><span class="ok">${icone("check")}</span></div>`).join("")}</div>
+        <span class="ic cinza">${categoriasEstudio.icone(i)}</span><span class="tx">${esc(t)}</span><span class="ok">${icone("check")}</span></div>`).join("")}</div>
       <div class="depois"><button type="button" class="lnk" data-outro>Adicionar Outro</button>
         ${(r.desfazer || r.salvo?.desfazer) && !r.dadosCaso ? '<button type="button" class="lnk" data-desfazer>Desfazer</button>' : ""}</div>`;
     topo(tituloTopo(), r.tipo, apoioTopo());

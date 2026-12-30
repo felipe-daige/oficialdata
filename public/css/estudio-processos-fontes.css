@@ -283,3 +283,34 @@
     .sourceTools a { gap: 0; }
 }
 .sourcePage #sourceList [data-slot] { padding: 10px 14px; }
+/* A linha inteira abre a gaveta. O total de processos continua sendo um botão próprio. */
+.sourceTable tbody tr { position: relative; }
+.sourceIdentity button { min-height: 0; padding: 0; border: 0; background: none; color: inherit; text-align: left; font: inherit; }
+.sourceIdentity button::after { content: ""; position: absolute; inset: 0; }
+.sourceIdentity button:hover b { color: var(--blue); }
+.sourceTable .odLink { position: relative; z-index: 1; }
+/* Gavetas de inscrição e de parte vigiada. */
+.painelProcessos .modoEstudio p.inset { padding: 12px 14px; }
+.painelProcessos .modoEstudio label.checkline { gap: 10px; }
+.fonteTopo { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.fonteTopo > div { min-width: 0; }
+.fonteTopo b { font-size: 16px; }
+.painelProcessos .modoEstudio small { font-size: 14px; color: var(--sub); }
+.fonteTopo small, .odOpcao small, .fonteLinhas small { display: block; }
+.fonteGrade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.fonteLista { display: grid; gap: 8px; }
+.fonteLista:not(:empty) { margin-top: 10px; }
+.painelProcessos .odOpcao { text-align: left; line-height: 1.35; }
+.painelProcessos .odOpcao > span:not(.odAvatar) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.fonteGrade .odOpcao { min-height: 88px; padding: 10px 12px; gap: 8px; }
+.fonteDados > div, .fonteLinhas > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; padding: 12px 0; border-top: 1px solid var(--edge); }
+.fonteDados > div:first-child, .fonteLinhas > div:first-child { border-top: 0; }
+.fonteDados dt { color: var(--sub); }
+.fonteDados dd { font-weight: 600; text-align: right; }
+.fonteLinhas { padding: 0 14px; border: 1px solid var(--edge); border-radius: 12px; }
+.fonteLinhas span { grid-area: 1 / 2 / span 2; align-self: center; max-width: 22ch; text-align: right; font-size: 14px; }
+.fonteTribunais { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; margin-bottom: 8px; }
+.fonteTribunais > div { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 52px; border-top: 1px solid var(--edge); }
+.fonteTribunais > div > span { display: flex; gap: 6px; }
+.fonteTribunais .odPilula { min-width: 44px; padding: 0 10px; }
+@media (max-width: 480px) { .fonteTribunais { gap: 0 14px; } .fonteTribunais b { font-size: 14px; } .fonteTribunais > div > span { gap: 4px; } .fonteTribunais .odPilula { padding: 0; } }

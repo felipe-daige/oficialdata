@@ -205,7 +205,7 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
         corpo.append(link);
       }
     }
-    gaveta.abrir({ titulo: item.titulo, selo: icone(item.simbolo), corpo, voltar });
+    gaveta.abrir({ titulo: item.titulo, selo: item.simbolo, corpo, voltar });
   }
 
   // A matrícula pedida sai da sugestão já durante a emissão, não só depois da entrega.
@@ -251,7 +251,7 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
     if (item.fonte === "protestos") card.dataset.creditoProtestos = "";
     card.innerHTML = `<span class="iconeProximo"></span><div><span class="rotuloProximo">Próximo Passo</span>
       <b>${esc(item.titulo)}</b><span class="apoio">${esc(item.motivo)}</span></div><button type="button"></button>`;
-    card.querySelector(".iconeProximo").append(icone(item.simbolo));
+    card.querySelector(".iconeProximo").innerHTML = categoriasEstudio.icone(item.simbolo);
     card.querySelector(".rotuloProximo").prepend(icone("back"));
     const botao = card.querySelector("button");
     botao.textContent = previa.acao;

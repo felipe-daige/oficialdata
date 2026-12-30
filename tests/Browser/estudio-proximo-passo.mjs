@@ -381,7 +381,7 @@ async function pacote(width) {
         assert.ok(await pulso.evaluate(b => b.getAnimations().some(a => a.animationName === "pulso")));
         await p.emulateMedia({ reducedMotion: "reduce" });
         assert.equal(await g.locator(".notaFecharPacote").innerText(), "Pode Fechar: Avisamos Quando as 3 Terminarem");
-        assert.equal(await g.getByText("Abrir em Tela Cheia").getAttribute("href"), lote.pagina + (lote.pagina.includes("?") ? "&" : "?") + "antiga=1");
+        assert.ok(await g.getByRole("button", { name: "Fechar, a Consulta Continua" }).isVisible());
         for (const tema of temas(["claro", "escuro"])) await capturar("02-consultando", tema);
         await g.locator('[data-a="close"]').click();
         await g.waitFor({ state: "detached" });

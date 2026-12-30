@@ -115,6 +115,37 @@ globalThis.categoriasEstudio = (() => {
     baixar: ["Baixar", '<path d="M12 9v7m-3.500-3.500L12 16l3.500-3.500M5 20h14"/><circle class="pingo" cx="12" cy="5" r="2"/>'],
     dados: ["Seus Dados", '<path d="m12 3 8 3v6c0 4.800-3.300 7.500-8 9-4.700-1.500-8-4.200-8-9V6Z"/><circle class="pingo" cx="12" cy="11.500" r="2.500"/>'],
   });
+  Object.assign(LISTA, {
+    aviso: ["Aviso", '<path d="M18 10.500a6 6 0 0 0-12 0c0 5-2.500 6-2.500 6h17s-2.500-1-2.500-6M10 20q2 1.500 4 0"/><circle class="pingo" cx="17.5" cy="5.5" r="2.6"/>'],
+    equipe: ["Equipe", '<circle cx="8.500" cy="9" r="3.500"/><path d="M2.500 19.500c.8-5.200 11.200-5.200 12 0M17 13.500c2.500.3 4 1.900 4.500 4.500"/><circle class="pingo" cx="17" cy="8" r="2.6"/>'],
+    empresa: ["Empresa", '<path d="M4 21V5.500A1.500 1.500 0 0 1 5.500 4h8A1.500 1.500 0 0 1 15 5.500V21M15 10h3.500a1.500 1.500 0 0 1 1.500 1.500V21M2.500 21h19M8 8.500h3M8 12.500h3"/><path class="pingo" d="M7.700 21v-3a1.800 1.800 0 0 1 3.600 0v3Z"/>'],
+    carro: ["Veículo", '<path d="M3.500 17v-5L6 6.500h12l2.500 5.500v5ZM3.500 12h17M6.500 17v2.500M17.500 17v2.500M7 14.500h.01"/><circle class="pingo" cx="16.8" cy="14.5" r="1.6"/>'],
+    telefone: ["Telefone", '<path d="M4.500 4H8l2 5-2.500 1.700q1.800 4 5.800 5.800L15 14l5 2v3q-.8 2-4.500 1.500Q5 18.500 3.300 8 3 4.800 4.500 4Z"/><circle class="pingo" cx="17" cy="7" r="2.8"/>'],
+    relogio: ["Prazo", '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.500 2.200"/><circle class="pingo" cx="12" cy="12" r="2"/>'],
+    lista: ["Lista", '<path d="M10 6.500h10M10 12h10M10 17.500h10M4.800 12h.01M4.800 17.500h.01"/><circle class="pingo" cx="4.8" cy="6.5" r="2.3"/>'],
+    adicionar: ["Adicionar", '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.500v7M8.500 12h7"/><circle class="pingo" cx="19" cy="5" r="2.6"/>'],
+    saldo: ["Saldo", '<path d="M17 8V5H6.500a2.500 2.500 0 0 0 0 5M4 7.500V17a2.500 2.500 0 0 0 2.500 2.500H20V8H6.500"/><circle class="pingo" cx="16" cy="13.8" r="2.2"/>'],
+    calculo: ["Cálculo", '<rect x="5" y="3" width="14" height="18" rx="2.500"/><path d="M8.500 7.500h7M8.700 12h.01M12 12h.01M8.700 16.500h.01M12 16.500h.01"/><circle class="pingo" cx="15.5" cy="14.5" r="2"/>'],
+    enviar: ["Enviar", '<path d="M12 16.500V9m-3.500 3.500L12 9l3.500 3.500M5 20h14"/><circle class="pingo" cx="12" cy="5" r="2"/>'],
+    aparelho: ["Aparelho", '<rect x="3" y="4.500" width="18" height="12" rx="2.500"/><path d="M12 16.500V20M8 20.500h8"/><circle class="pingo" cx="12" cy="10.5" r="2.2"/>'],
+    alvo: ["Alvo", '<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4.800"/><circle class="pingo" cx="12" cy="12" r="2"/>'],
+  });
+  // Nomes que as telas e o servidor já usam para o mesmo assunto.
+  const apelidos = {
+    bell: "aviso", mudou: "aviso", users: "equipe", pessoas: "equipe", pessoa: "identidade", user: "identidade", cpf: "identidade", nome: "identidade",
+    cnpj: "empresa", building: "empresa", cadastro: "empresa", placa: "carro", phone: "telefone", email: "convite", inbox: "convite", mailOpen: "convite",
+    imovel: "bens", home: "bens", casa: "bens", pin: "localizar", alfinete: "localizar", rural: "sitio", mapaRural: "mapa", map: "mapa", folha: "car",
+    processo: "processos", balanca: "processos", scales: "processos", court: "processos", trabalhista: "processos", maleta: "processos",
+    rede: "vinculos", tree: "vinculos", link: "vinculos", layers: "lista", camadas: "lista", list: "lista", rows: "lista", filter: "lista", organizar: "lista",
+    dinheiro: "dividas", cobrancas: "dividas", recibo: "saldo", ticket: "saldo", wallet: "saldo", carteira: "saldo", cartao: "saldo", moeda: "saldo", score: "credito",
+    escudo: "integridade", shield: "integridade", checagem: "integridade", livro: "matricula", book: "matricula", banco: "cib", cartorio: "matricula",
+    doc: "certidoes", documento: "certidoes", file: "certidoes", ficha: "certidoes", report: "certidoes", certificate: "certidoes", certificado: "certidoes",
+    clip: "certidoes", comprovante: "certidoes", planilha: "certidoes", folder: "caso", pasta: "caso", arquivo: "caso", note: "papel", lapis: "papel", registro: "papel",
+    clock: "relogio", ampulheta: "relogio", calendar: "agenda", calendario: "agenda", calendarPlus: "agenda", lens: "busca", previa: "busca", brilho: "busca",
+    flag: "tarefa", bandeira: "tarefa", check: "tarefa", done: "tarefa", feito: "tarefa", certo: "tarefa", plus: "adicionar", mais: "adicionar",
+    calc: "calculo", upload: "enviar", download: "baixar", eye: "leitura", olho: "leitura", lock: "cadeado", alerta: "falha", alert: "falha", atencao: "falha",
+    suporte: "convite", help: "convite", lampada: "alvo", pulso: "valor", timeline: "agenda",
+  };
   let mapa;
   function daFonte(chave, semRegra = "certidoes") {
     try { mapa ||= JSON.parse(document.getElementById("consultasAssets").dataset.categorias); } catch { mapa = {}; }
@@ -122,7 +153,7 @@ globalThis.categoriasEstudio = (() => {
     const familia = globalThis.familiasEstudio.daFonte(chave);
     return Object.hasOwn(LISTA, familia) ? familia : semRegra;
   }
-  const icone = chave => `<span class="odCategoria" aria-hidden="true"><svg class="odCategoriaTraco" viewBox="0 0 24 24">${(Object.hasOwn(LISTA, chave) ? LISTA[chave] : LISTA.identidade)[1]}</svg></span>`;
+  const icone = chave => `<span class="odCategoria" aria-hidden="true"><svg class="odCategoriaTraco" viewBox="0 0 24 24">${(LISTA[Object.hasOwn(LISTA, chave) ? chave : apelidos[chave]] || LISTA.identidade)[1]}</svg></span>`;
   // A linha que abre no lugar, com o estilo de .odCat (estudio-base.css). Ao lado do nome vai o resumo,
   // em texto ou selo. A ação fica fora do botão que abre: um botão não pode conter outro.
   // Nome e ícone podem vir prontos, para quem usa a linha como molde.

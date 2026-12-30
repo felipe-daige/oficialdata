@@ -11,7 +11,7 @@ window.estudioSaldo = async function (raiz, { esc, atual, abas, acao, pedir, din
     const doc = d => d.documento ? '<label>CPF ou CNPJ<input name="documento" class="odCampo" required maxlength="32"></label>' : "";
     const campoValor = (name, rotulo, valor, minimo) =>
         '<label>' + rotulo + '<input type="number" required step="0.01" min="' + minimo + '" class="odCampo" name="' + name + '" value="' + esc(valor) + '"></label>';
-    let dados, filtro = "", geracao = 0;
+    let dados, filtro = "", linhasExtrato = 5, geracao = 0;
     const aviso = '<div role="status"></div>';
     const mensagem = (el, texto) => el.querySelector('[role=status]').textContent = texto;
     // Trilha de 3 barras do desenho: a etapa atual e as anteriores ficam azuis.
@@ -50,7 +50,7 @@ window.estudioSaldo = async function (raiz, { esc, atual, abas, acao, pedir, din
                     "Escolha quanto depositar quando o saldo baixar.") + '</p></div><div class="contaFim">' + botao("Ajustar Valores", "data-recarga") + '</div>',
                 '<button type="button" class="odChave" role="switch" aria-label="Recarga Automática" aria-checked="' + ativa + '" data-chave></button>'),
             '</div>'] : []),
-            bloco("list", "Extrato", '<div id="saldoExtrato"></div>' + (titular ? '<div class="contaFim">' + link("Ver Extrato Completo", "/app/saldo") + "</div>" : ""),
+            bloco("list", "Extrato", '<div id="saldoExtrato"></div>' + '<div class="contaFim" data-mais hidden>' + botao("Ver Mais", "data-mais-extrato") + "</div>",
                 '<div class="odPilulas saldoFiltros" aria-label="Mostrar no Extrato">' + [["", "Tudo"], ["entradas", "Entradas"], ["saidas", "Saídas"]]
                     .map(([f, nome]) => '<button class="odPilula" data-filtro="' + f + '" aria-pressed="' + (filtro === f) + '">' + nome + '</button>').join("") + "</div>"),
             '</div><div>',
@@ -61,16 +61,16 @@ window.estudioSaldo = async function (raiz, { esc, atual, abas, acao, pedir, din
             '</div></div>',
             ...(titular ? ['<div class="odBarraCelular">' + acoesEstudio.montar("Saldo e Plano", [
                 { icone: "star", titulo: "Ver Tudo do Plano", apoio: "Cotas, preços e troca de plano", href: "/app/planos?estudio=1" },
-                { icone: "list", titulo: "Ver Extrato Completo", apoio: "Todas as entradas e saídas", href: "/app/saldo" },
             ]) + depositar + '</div>'] : []),
         ].join("");
-        extrato(d.extrato);
+        extrato(d);
         // O relógio da cota é o do Estúdio (estudio-relogio-cota.js), com a referência do servidor.
         const relogio = raiz.querySelector(".saldoRelogio");
         if (relogio && window.relogioCotaEstudio) relogio.append(window.relogioCotaEstudio(c));
         else relogio?.remove();
     }
-    function extrato(linhas) {
+    function extrato({ extrato: linhas, ha_mais }) {
+        raiz.querySelector("[data-mais]").hidden = !ha_mais;
         raiz.querySelector("#saldoExtrato").innerHTML = linhas.map(t =>
             '<div class="saldoTransacao"><time>' + esc(t.data) + '</time>' +
             (t.logo ? '<span class="odLogo"><img src="' + esc(t.logo) + '" alt="' + esc(t.orgao) + '"></span>' :
@@ -81,11 +81,11 @@ window.estudioSaldo = async function (raiz, { esc, atual, abas, acao, pedir, din
     }
     async function carregar(texto = "") {
         const numero = ++geracao;
-        const resposta = await pedir(base + (filtro ? "?mostrar=" + filtro : ""));
+        const resposta = await pedir(base + "?linhas=" + linhasExtrato + (filtro ? "&mostrar=" + filtro : ""));
         if (!atual() || numero !== geracao) return;
         dados = resposta;
         if (!raiz.querySelector(".saldoStudio")) render(resposta);
-        else if (!texto) extrato(resposta.extrato);
+        else if (!texto) extrato(resposta);
         else render(resposta);
         mensagem(raiz, texto);
     }
@@ -105,7 +105,7 @@ window.estudioSaldo = async function (raiz, { esc, atual, abas, acao, pedir, din
         form.innerHTML = html + aviso;
         const enviarBotao = form.querySelector("button.odBotao:not([type=button])");
         enviarBotao.setAttribute("form", form.id);
-        painel.abrir({ titulo, corpo: form, pe: rodape(enviarBotao, secundario), tamanho: "menor" });
+        painel.abrir({ titulo, selo: "saldo", corpo: form, pe: rodape(enviarBotao, secundario), tamanho: "menor" });
         form.onsubmit = async e => {
             e.preventDefault();
             const botao = e.submitter;
@@ -179,7 +179,7 @@ window.estudioSaldo = async function (raiz, { esc, atual, abas, acao, pedir, din
     function acompanhar(r, troca = false) {
         const caixa = document.createElement("div");
         caixa.className = "contaForm";
-        painel.abrir({ titulo: troca ? "Cartão Salvo" : "Depositar", corpo:caixa, tamanho:"menor" });
+        painel.abrir({ titulo: troca ? "Cartão Salvo" : "Depositar", selo: "saldo", corpo: caixa, tamanho:"menor" });
         let ultimo;
         const fechar = principal => {
             const botao = document.createElement("button");
@@ -261,8 +261,15 @@ window.estudioSaldo = async function (raiz, { esc, atual, abas, acao, pedir, din
             if (dados.recarga?.status === "ativa") confirmar("Desligar Recarga", "Desligar a recarga automática?", "/app/recarga-automatica/cancelar");
             else recarga();
         }
+        if ("maisExtrato" in d) {
+            linhasExtrato = Math.min(500, linhasExtrato + 20);
+            b.disabled = true;
+            try { await carregar(); } catch (erro) { mensagem(raiz, erro.message); }
+            b.disabled = false;
+        }
         if ("filtro" in d) {
             filtro = d.filtro;
+            linhasExtrato = 5;
             for (const item of raiz.querySelectorAll("[data-filtro]")) item.setAttribute("aria-pressed", String(item === b));
             try { await carregar(); } catch (erro) { mensagem(raiz, erro.message); }
         }

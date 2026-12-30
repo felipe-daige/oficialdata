@@ -398,8 +398,9 @@ try {
     };
     const reconectando = painel.locator('[role="status"]', { hasText: "Reconectando" });
     const tentativas = id => consultas.filter(c => c.url === "/app/consulta/lote/" + id + "/status").length;
-    const verificarDestino = async (id, antiga = true) => {
-        await p.waitForURL("**/lote/" + id + "?origem=teste" + (antiga ? "&antiga=1" : ""));
+    // Falha ao mostrar na gaveta abre a página própria do resultado, dentro do Estúdio.
+    const verificarDestino = async (id, pagina = true) => {
+        await p.waitForURL(pagina ? "**/app/investigacao/estudio#resultado/" + id : "**/lote/" + id + "?origem=teste");
         assert.equal(await salvo("estudio:lote:test:" + id), null);
     };
     // Uma desconexão não reenvia o pedido. SUCESSO sem quantidade não informa quantos achados houve.

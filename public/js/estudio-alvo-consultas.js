@@ -17,7 +17,7 @@ export function processo(ui, alvo, destino, vigente) {
     ["Número", v.slice(0, 7)], ["Dígito", "-" + v.slice(7, 9)], ["Ano", "." + v.slice(9, 13)],
     [justicas[v[13]] || "Justiça", "." + v[13]], ["Tribunal", "." + v.slice(14, 16)], ["Origem", "." + v.slice(16)],
   ])}</div>
-  <div class="alvoBloco alvoLinha"><span class="alvoIcone">${icone("processo")}</span>
+  <div class="alvoBloco alvoLinha"><span class="alvoIcone">${categoriasEstudio.icone("processo")}</span>
     <div><small>O número já diz onde corre</small><h4>${esc(alvo.tribunal)}</h4>
     <p>Entra na sua carteira de Processos.</p></div></div>
   <div data-preco role="status">Conferindo cobertura e preço…</div>`;

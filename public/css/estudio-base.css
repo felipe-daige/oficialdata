@@ -615,6 +615,10 @@ a:is(.odBotao, .odLink):active { transform: scale(.97); }
 .odCategoria { display: grid; place-items: center; flex: none; width: 40px; height: 38px; margin-bottom: 4px; border-radius: 12px; background: linear-gradient(#4f83f5, var(--acao)); box-shadow: inset 0 1.5px 0 #a9c4ff, 0 4px 0 #143a9c, 0 7px 8px #0e1a2b33; }
 .odCategoria > svg.odCategoriaTraco { width: 24px; height: 24px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 1.5px 0 #143a9c); }
 .odCategoria .pingo { fill: #ffc62e; stroke: none; }
+/* O mesmo ícone no lugar que a linha de uma gaveta já reservava, do tamanho desse lugar. */
+:is(.ic, .ico, .alvoIcone, .rsmIco, .relIco, .qIcon, .iconeProximo, .marca, .odOpcao > .odOpcaoIcone):has(> .odCategoria) { padding: 0; background: none; }
+:is(.ic, .ico, .alvoIcone, .rsmIco, .relIco, .qIcon, .iconeProximo, .marca, .odOpcaoIcone) > .odCategoria { width: 100%; height: 100%; margin: 0; border-radius: inherit; color: #fff; box-shadow: inset 0 1px 0 #a9c4ff, 0 2.5px 0 #143a9c, 0 5px 6px #0e1a2b33; }
+:is(.ic, .ico, .alvoIcone, .rsmIco, .relIco, .qIcon, .iconeProximo, .marca, .odOpcaoIcone) > .odCategoria > svg { min-width: 62%; min-height: 62%; }
 /* A categoria em uma linha que abre no lugar: ficha e resultado da consulta. Ver categoriasEstudio.linha.
    O :is() dá a mesma força nas duas telas, acima dos estilos gerais de botão e título de cada uma. */
 :is(#pfV4, .gaveta, .rpPagina) .odCatLista { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--cat-vao, 20px); }
@@ -830,6 +834,7 @@ a:is(.odBotao, .odLink):active { transform: scale(.97); }
 .odForm [data-acessos] h3 { margin-bottom: 12px; }
 .odForm label { display: flex; flex-direction: column; gap: 6px; min-width: 0; margin: 0; font: 600 14px/1.4 var(--font-sans); color: var(--sub); }
 .odForm :is(input, select, textarea) { width: 100%; min-height: 44px; margin: 0; font-size: 16px; }
+.odForm ::file-selector-button { min-height: 32px; margin-right: 12px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--blue); font: 600 14px/1 var(--font-sans); cursor: pointer; }
 .odForm textarea { min-height: 88px; resize: vertical; }
 .odForm p { margin: 0; color: var(--sub); }
 .odForm [role=alert] { color: var(--perigo); font-weight: 600; }

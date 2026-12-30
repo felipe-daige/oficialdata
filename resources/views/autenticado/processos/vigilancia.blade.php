@@ -67,12 +67,7 @@
         return $valores === [] ? [$fallback, $fallback] : [min($valores), max($valores)];
     };
 
-    $motivoPausa = [
-        'saldo' => 'Pausada por saldo insuficiente, sem verificação até a recarga.',
-        'cobertura' => 'Tribunal indisponível no momento, verificação suspensa até a origem voltar.',
-        'documento' => 'Documento inválido para consulta, corrija o cadastro da parte.',
-        'cota_plano' => 'Fora da cota do plano, verificação suspensa.',
-    ];
+    $motivoPausa = \App\Http\Controllers\Dashboard\VigilanciaController::MOTIVO_PAUSA;
 
     // A carteira é agrupada por PARTE: a pergunta é "o que estou vigiando do fulano?".
     $porParte = [];
@@ -97,7 +92,7 @@
             if ($pausada) {
                 $estado = ['tipo' => 'pausada', 'texto' => $motivoPausa[$v->pausada_motivo] ?? 'Pausada, sem verificação no momento.'];
             } elseif (! $coberto) {
-                $estado = ['tipo' => 'pausada', 'texto' => 'Fora da cobertura atual, não há verificação neste tribunal e grau.'];
+                $estado = ['tipo' => 'pausada', 'texto' => \App\Http\Controllers\Dashboard\VigilanciaController::FORA_DA_COBERTURA];
             } elseif ($escopoTjsp) {
                 $estado = ['tipo' => 'parcial', 'texto' => $escopoTjsp['titulo'].', consulte os acervos e datas acima.'];
             } elseif ($v->ultima_varredura_em === null) {

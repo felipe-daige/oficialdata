@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-28
+atualizado: 2026-12-30
 owner: OficialData
 tags: [produtos, investigacao, busca-de-bens, advocacia]
 ---
@@ -9,6 +9,7 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Minha Conta
 
+- [x] 30/12/2026 | **Saídas para a tela antiga.** Resolvem dentro do Estúdio: Certificado Digital (gaveta no Perfil, `minha-empresa/certificado` em JSON, a senha nunca volta), OAB e partes vigiadas (gavetas em `estudio-processos-fontes.js`, com `GET /app/oab/{id}` e `GET /app/vigilancia/{id}`), parar de renovar e de acompanhar no Monitoramento, extrato completo (`?linhas=`), documento do caso aberto só pelo nome (Quadro) e a consulta que falha ao abrir na gaveta (`#resultado/{id}`). Grupos do Monitoramento não vieram: nenhum foi criado. Ainda abrem a tela antiga: contratar ou trocar de plano e a revisão de consultas com campos extras no Catálogo. A lista vigiada está em `EstudioSemTelaAntigaTest`.
 - [x] 28/12/2026 | Etapa **Justificar** na gaveta de Consultas, entre Escolher e Consultando. Aparece só quando falta o motivo (ver **Justificar** em Motivo do Caso).
 - [x] 28/12/2026 | Rodapé de Consultas: o contador soma a escolha e mostra um selo por cota usada (Consultas, Especiais, Crédito). No celular o botão fica em uma linha.
 - [x] 27/12/2026 | Suporte no desenho aprovado: assunto em pílulas, Anexar Arquivo, conversa em balões com resposta no rodapé da gaveta e três situações na lista.

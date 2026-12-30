@@ -83,8 +83,11 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
   document.body.append(pilulas);
   let aberto, resultadoVisto;
   const caminho = (id) => "/app/consulta/lote/" + id;
-  // A página antiga fica só para acompanhar em tela cheia. O resultado concluído abre na gaveta.
-  const antiga = (url) => url + (url.includes("?") ? "&" : "?") + "antiga=1";
+  // Sem conseguir mostrar na gaveta, a página própria do resultado lê o servidor de novo.
+  function abrirPagina(lote) {
+    gaveta.dispensar();
+    location.assign("/app/investigacao/estudio#resultado/" + lote.id);
+  }
   const nacional = "busca_processual_nacional";
   // Fonte de várias UFs chega como cnd_estadual:MG. A família é a da chave sem a UF.
   const semUf = chave => String(chave || "").split(":")[0];
@@ -329,7 +332,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
   const tituloLista = n => n + " Consultas em Andamento";
   let lista;
   function abrirLote(lote) {
-    try { lote.dados.final ? concluido(lote, { pelaPilula: true }) : exibir(lote, true); } catch { location.assign(antiga(lote.url)); }
+    try { lote.dados.final ? concluido(lote, { pelaPilula: true }) : exibir(lote, true); } catch { abrirPagina(lote); }
   }
   botao.onclick = () => {
     const grupo = emSegundoPlano();
@@ -347,7 +350,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     todas.href = "#consultas";
     todas.textContent = "Ver Todas em Consultas";
     todas.onclick = gaveta.fechar;
-    gaveta.abrir({ tamanho: "menor", titulo: tituloLista(itens.length), selo: icone("clock"), corpo: lista.el, pe: todas });
+    gaveta.abrir({ tamanho: "menor", titulo: tituloLista(itens.length), selo: "relogio", corpo: lista.el, pe: todas });
     botao.remove();
   };
 
@@ -678,7 +681,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
   }
 
   function exibir(lote, pelaPilula = false, restaurar = false) {
-    if (lote.fallback) return location.assign(antiga(lote.url));
+    if (lote.fallback) return abrirPagina(lote);
     const daLista = !!lista;
     lista = null;
     if (lote.descobrir && lote.dados.final && lote.dados.detalhe && !lote.dados.erro) {
@@ -708,12 +711,16 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     lote.cena = cena;
     lote.tela = EstudioTela.montar(molde, lote.dados, classe);
     if (novaCena) lote.tela.el.classList.add("entraCena");
-    const link = document.createElement("a");
+    const link = document.createElement(final ? "a" : "button");
     link.className = final ? "odBotao principal grande" : "odBotao grande";
-    link.textContent = final ? "Ver o Resultado Completo" : "Abrir em Tela Cheia";
-    link.href = final ? "#consulta/" + lote.id : antiga(lote.url);
-    if (final) link.onclick = e => abrirCompleto(e, lote);
-    if (lote.dados.tela === "fila") link.prepend(icone("expandir"));
+    link.textContent = final ? "Ver o Resultado Completo" : "Fechar, a Consulta Continua";
+    if (final) {
+      link.href = "#consulta/" + lote.id;
+      link.onclick = e => abrirCompleto(e, lote);
+    } else {
+      link.type = "button";
+      link.onclick = gaveta.fechar;
+    }
     const parcial = lote.dados.tela === "parcial" || lote.dados.tela === "resultado:rural";
     const conteudo = { apoio: lote.apoio || "", etapa: final || parcial ? 2 : 1, corpo: lote.tela.el, pe: link };
     if (lote.pacote && final && lote.tela.el.querySelector(".resumoPacote")) {
@@ -763,7 +770,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
       conteudo.pe = acoesResultado(lote);
     }
     if (gaveta.el.open && !lote.descobrir && !daLista && !restaurar) gaveta.atualizar(conteudo);
-    else gaveta.abrir({ ...conteudo, titulo: lote.titulo, selo: icone(lote.simbolo), voltar: lote.voltar, comMotivo: lote.comMotivo });
+    else gaveta.abrir({ ...conteudo, titulo: lote.titulo, selo: lote.simbolo, voltar: lote.voltar, comMotivo: lote.comMotivo });
     if (lote.voltar) gaveta.voltarPara(lote.voltar);
     lote.pelaPilula ||= pelaPilula;
     lote.resultadoExibido = final;
@@ -793,7 +800,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     const visivel = aberto === lote && gaveta.el.open && !gaveta.el.classList.contains("sai");
     if (visivel) {
       retirar(lote);
-      return location.assign(antiga(lote.url));
+      return abrirPagina(lote);
     }
     // Se o status cair em segundo plano, oferecer a página do lote na
     // própria lista, sem repetir a leitura nem retomar o erro na recarga.

@@ -350,7 +350,7 @@ async function testar(width, tema) {
         const acoes = pg.locator(".odAcoes");
         await acoes.locator("summary").click();
         await acoes.locator(".odAcoesLista").waitFor();
-        assert.deepEqual(await acoes.locator(".odAcao b").allInnerTexts(), ["Nova Consulta", "Gerar PDF da Ficha", "Abrir Página Antiga"]);
+        assert.deepEqual(await acoes.locator(".odAcao b").allInnerTexts(), ["Nova Consulta", "Gerar PDF da Ficha"]);
         await acoes.locator(".odAcoesLista").evaluate(l => Promise.all(l.getAnimations().map(a => a.finished)));
         assert.ok(await acoes.locator(".odAcoesLista").evaluate(l => {
             const r = l.getBoundingClientRect();
@@ -574,7 +574,7 @@ async function testar(width, tema) {
         await mais.click();
         await menu.waitFor();
         assert.deepEqual(await menu.locator(".odAcao b").allInnerTexts(),
-            ["Abrir em Tela Cheia", "Nova Consulta", "Gerar PDF da Ficha", "Abrir Página Antiga"]);
+            ["Abrir em Tela Cheia", "Nova Consulta", "Gerar PDF da Ficha"]);
         await menu.evaluate(l => Promise.all(l.getAnimations().map(a => a.finished)));
         const caixa = await menu.evaluate(l => ({ ...l.getBoundingClientRect().toJSON(), folha: getComputedStyle(l).position === "fixed" }));
         assert.equal(caixa.folha, celular);
@@ -589,7 +589,6 @@ async function testar(width, tema) {
         await mais.click();
         assert.equal(await menu.getByRole("link", { name: "Gerar PDF da Ficha" }).getAttribute("href"), base + "/ficha/501/pdf");
         assert.equal(await rodape.getByRole("link", { name: "2 Comprovantes" }).getAttribute("href"), "/app/consulta/lote/1284/baixar?pessoa=p%3A501");
-        assert.equal(await menu.getByRole("link", { name: "Abrir Página Antiga" }).getAttribute("href"), "/app/consulta/lote/1284?antiga=1");
         await conferirTela("menu " + nome);
         await fotografar("menu");
         await p.keyboard.press("Escape");

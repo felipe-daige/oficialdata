@@ -15,6 +15,7 @@ use App\Models\SaldoTransacao;
 use App\Models\User;
 use App\Services\Accounts\CotaMembroService;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
+use App\Services\Clearance\CertificadoDigitalService;
 use App\Services\Consultas\FranquiaCota;
 use App\Services\Entitlements\EntitlementService;
 use App\Services\Pagamentos\CarteiraCartoes;
@@ -74,6 +75,7 @@ class EstudioContaController
             'cpf_conferido' => $this->cpfConferido($user, $context),
             'email' => $user->email, 'verificado' => $user->hasVerifiedEmail(),
             'empresa_ficha' => app(\App\Services\Investigacao\LigadosDaPessoa::class)->empresa()?->id,
+            'certificado' => $context->canManageTeam() ? $this->certificado($dono) : null,
             'empresa' => $dono->empresa, 'cnpj' => Documento::formatar($dono->cnpj),
             'whatsapp' => $user->whatsapp_avisos,
             'aparelhos' => $aparelhos,
@@ -90,12 +92,24 @@ class EstudioContaController
         ];
     }
 
+    /** O que a tela diz do certificado A1. O arquivo e a senha nunca saem do servidor. */
+    private function certificado(User $dono): array
+    {
+        $empresa = $dono->empresaPropria();
+        $atual = $empresa ? app(CertificadoDigitalService::class)->status($empresa) : null;
+
+        return ['pode' => $empresa !== null] + ($atual ? [
+            'titular' => $atual['titular_nome'], 'cnpj' => Documento::formatar($atual['cnpj']),
+            'validade' => $atual['validade']->format('d/m/Y'), 'dias' => $atual['dias_para_expirar'],
+        ] : []);
+    }
+
     public function saldo(Request $request, AccountContext $context, PricingCatalogService $precos, CatalogoFontesAvulsas $catalogo): JsonResponse
     {
         abort_unless(EstudioController::liberado(), 403);
-        $filtro = $request->validate(['mostrar' => ['nullable', 'in:entradas,saidas']])['mostrar'] ?? null;
+        $pedido = $request->validate(['mostrar' => ['nullable', 'in:entradas,saidas'], 'linhas' => ['nullable', 'integer', 'min:5', 'max:500']]);
 
-        return response()->json($this->dadosDoSaldo($context, $filtro, $precos, $catalogo))
+        return response()->json($this->dadosDoSaldo($context, $pedido['mostrar'] ?? null, $precos, $catalogo, (int) ($pedido['linhas'] ?? 5)))
             ->header('Cache-Control', 'private, no-store');
     }
 
@@ -122,19 +136,19 @@ class EstudioContaController
      *
      * @return array<string, mixed>
      */
-    public function dadosDoSaldo(AccountContext $context, ?string $filtro, PricingCatalogService $precos, CatalogoFontesAvulsas $catalogo): array
+    public function dadosDoSaldo(AccountContext $context, ?string $filtro, PricingCatalogService $precos, CatalogoFontesAvulsas $catalogo, int $linhas = 5): array
     {
         $titular = $context->isOwner();
         $user = $context->owner();
         $extrato = SaldoTransacao::where('user_id', $user->id)
             ->when(! $titular, fn ($query) => $query->where('actor_user_id', $context->actor()->id))
             ->when($filtro, fn ($query) => $query->where('amount', $filtro === 'entradas' ? '>' : '<', 0))
-            ->latest()->orderByDesc('id')->limit(5)->get()
+            ->latest()->orderByDesc('id')->limit($linhas + 1)->get()
             ->map(fn ($t) => $this->transacao($t, $catalogo));
         if ($filtro !== 'entradas') {
             // O que a cota cobriu não passa pelo saldo, mas o desenho do extrato o lista junto.
-            $extrato = $extrato->concat($this->usosDaCota($user, $catalogo, $titular ? null : $context->actor()->id))
-                ->sortByDesc('quando')->take(5)->values();
+            $extrato = $extrato->concat($this->usosDaCota($user, $catalogo, $titular ? null : $context->actor()->id, $linhas + 1))
+                ->sortByDesc('quando')->values();
         }
         $recarga = $titular ? RecargaAutomatica::where('user_id', $user->id)->whereIn('status', [
             RecargaAutomatica::STATUS_ATIVA, RecargaAutomatica::STATUS_PENDENTE, RecargaAutomatica::STATUS_INADIMPLENTE,
@@ -157,7 +171,8 @@ class EstudioContaController
             // Só bandeira e final: o Asaas não devolve a validade, e o contrato proíbe guardá-la.
             'cartao' => $cartao ? ['rotulo' => $cartao->rotulo(), 'bandeira' => $cartao->bandeira, 'final' => $cartao->final] : null,
             'recarga' => $recarga?->only('status', 'valor', 'limite_creditos'),
-            'extrato' => $extrato->map(fn ($linha) => array_diff_key($linha, ['quando' => true]))->values(),
+            'ha_mais' => $extrato->count() > $linhas && $linhas < 500,
+            'extrato' => $extrato->take($linhas)->map(fn ($linha) => array_diff_key($linha, ['quando' => true]))->values(),
         ];
     }
 
@@ -167,7 +182,7 @@ class EstudioContaController
      *
      * @return Collection<int, array<string, mixed>>
      */
-    private function usosDaCota(User $user, CatalogoFontesAvulsas $catalogo, ?int $atorId = null): Collection
+    private function usosDaCota(User $user, CatalogoFontesAvulsas $catalogo, ?int $atorId = null, int $limite = 5): Collection
     {
         $conta = $user->ownedAccount;
         if ($conta === null) {
@@ -179,9 +194,9 @@ class EstudioContaController
                 ->where('a.account_id', $conta->id)->where('a.actor_user_id', $atorId)->select('a.subject_id')))
             // O ato de cartório na cota ainda paga o emolumento: a transação dele já está no extrato.
             ->whereIn('eixo', array_diff(EixoFranquia::TODOS, [EixoFranquia::CARTORIO]))
-            ->latest()->orderByDesc('id')->limit(40)->get()
+            ->latest()->orderByDesc('id')->limit($limite * 8)->get()
             ->groupBy(fn ($r) => $r->consulta_lote_id ? 'lote:'.$r->consulta_lote_id : 'linha:'.$r->id)
-            ->take(5);
+            ->take($limite);
         $nomes = $this->nomesDosAlvos($user, $grupos->collapse()->pluck('alvo_chave'));
         $franquia = app(FranquiaCota::class);
 

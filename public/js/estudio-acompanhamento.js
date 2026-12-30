@@ -43,12 +43,12 @@ function escolher(inicial, origem, mensagem = "", passos = true) {
     if (passos) passosAcompanhamento(ui, 1);
     ui.corpo.classList.add("monEscolher");
     ui.corpo.innerHTML = `<div class="monAlvo">
-      <span class="ic">${icone(alvo.tipo === "PF" ? "pessoa" : "empresa")}</span>
+      <span class="ic">${categoriasEstudio.icone(alvo.tipo === "PF" ? "pessoa" : "empresa")}</span>
       <span><b title="${esc(alvoTexto)}">${esc(alvoTexto)}</b><small>${esc(identificacao)}</small></span>
       <button type="button" class="monLink" data-trocar>Trocar</button>
     </div>
     ${alvo.exige_finalidade ? `<section class="monMotivo">
-      <div class="monMotivoLinha"><span class="ic">${icone("balanca")}</span>
+      <div class="monMotivoLinha"><span class="ic">${categoriasEstudio.icone("balanca")}</span>
         <span class="monMotivoTexto"><small>Motivo do Acompanhamento</small><b></b></span>
         <button type="button" class="monLink" data-motivo aria-controls="monMotivoCampo"></button></div>
       <div id="monMotivoCampo"><textarea id="monFinalidade" name="finalidade" rows="2" maxlength="2000"
@@ -127,7 +127,7 @@ function escolher(inicial, origem, mensagem = "", passos = true) {
     lista.innerHTML = fontes.filter(f => inteira || visiveis.has(f.chave) || selecionadas.has(f.chave)).map(f => `
       <label class="monOpcao" data-fonte="${esc(f.chave)}">
         <input type="checkbox" aria-label="${esc(f.nome)}" data-chave="${esc(f.chave)}" ${selecionadas.has(f.chave) ? "checked" : ""}>
-        <span class="ic">${icone(f.icone)}</span>
+        <span class="ic">${categoriasEstudio.icone(f.icone)}</span>
         <span class="monOpcaoTexto"><b title="${esc(f.nome)}">${esc(f.nome)}</b>
           <small title="${esc(f.descricao)}">${esc(f.descricao)}</small></span>
         <strong data-preco-fonte></strong>
@@ -278,7 +278,7 @@ function pronto(resultado, alvo, identificacao, origem, atualizar, passos) {
     ["clock", "Próximas", resultado.proximas],
     ["list", "O Que Verificamos", resultado.fontes],
     ["wallet", "Por Mês", resultado.total === 0 ? "Grátis" : reais(resultado.total)],
-  ].map(([simbolo, rotulo, valor]) => `<div><span class="ic">${icone(simbolo)}</span>
+  ].map(([simbolo, rotulo, valor]) => `<div><span class="ic">${categoriasEstudio.icone(simbolo)}</span>
     <div><dt>${rotulo}</dt>${[valor].flat().map(v => `<dd title="${esc(v)}">${esc(v)}</dd>`).join("")}</div></div>`).join("")}</dl>`;
   async function mostrar() {
     try {

@@ -180,7 +180,7 @@ async function conferir(width, height) {
       { rotulos: { [score]: ["Score", "Pontuação de crédito"] } });
     await verificar("faltou-saldo", tema, "Pagar R$ 12,40 com Pix", []);
     assert.equal(limpar(await pe.locator(".precoAviso").innerText()), "Faltam R$ 12,40 Seu saldo é R$ 7,40");
-    assert.equal(await pe.locator("#pixPedido").getAttribute("href"), "/app/saldo");
+    assert.equal(await pe.locator("#pixPedido").getAttribute("href"), "/app/investigacao/estudio#conta/saldo/depositar");
     assert.ok(await enviar.isDisabled() && await enviar.isHidden());
     sim.custo = 4.9;
     await pe.getByRole("button", { name: "Tirar Score e Consultar por R$ 4,90" }).click();

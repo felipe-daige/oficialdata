@@ -567,7 +567,7 @@
       ativo = estado;
       const { raiz, pessoa } = montarRaiz(estado, chave, lembrar);
       const { manchete, apoio } = estado.dados.lote;
-      gaveta.abrir({ titulo: manchete, apoio, selo: icone("busca"), corpo: raiz,
+      gaveta.abrir({ titulo: manchete, apoio, selo: "busca", corpo: raiz,
         pe: rodape(estado, estado.verLote ? null : pessoa), voltar: estado.voltar });
       if (!lembrar.foco) contarManchete(estado);
       if (lembrar.rolagem) gaveta.el.querySelector(".corpo").scrollTop = lembrar.rolagem;
@@ -826,7 +826,7 @@
         }
       });
       const volta = lembrar.volta || { rolagem: gaveta.el.querySelector(".corpo")?.scrollTop || 0, foco: `[data-lista="${chave}"]` };
-      gaveta.abrir({ titulo: plural(itens.length, um, muitos), apoio: categoriasEstudio.titulo(chave) + " de " + identidade(pessoa).curto, selo: icone("list"),
+      gaveta.abrir({ titulo: plural(itens.length, um, muitos), apoio: categoriasEstudio.titulo(chave) + " de " + identidade(pessoa).curto, selo: "lista",
         corpo: tela.el, pe: null, voltar: () => estado.lugar.mostrar(estado, pessoa.chave, volta) });
       if (lembrar.rolagem) gaveta.el.querySelector(".corpo").scrollTop = lembrar.rolagem;
       if (lembrar.foco) tela.el.querySelector(`.rpItem[data-indice="${lembrar.foco}"]`)?.focus({ preventScroll: true });
@@ -950,7 +950,7 @@
       retorno.prepend(icone("back"));
       retorno.onclick = voltar;
       tela.el.prepend(retorno);
-      gaveta.abrir({ titulo: fonte.nome || "Fonte Consultada", apoio: nomeDe(pessoa), selo: icone("doc"), corpo: tela.el,
+      gaveta.abrir({ titulo: fonte.nome || "Fonte Consultada", apoio: nomeDe(pessoa), selo: "certidoes", corpo: tela.el,
         pe: acoes.childElementCount ? acoes : null, voltar });
     }
 
@@ -1004,7 +1004,6 @@
         novaConsulta && pessoa && { icone: "buscaMais", titulo: "Nova Consulta", apoio: "Escolher o que consultar agora", acao: "nova-do-resultado" },
         temFicha(pessoa) && { icone: "baixarFicha", titulo: "Gerar PDF da Ficha", apoio: "Arquivo para salvar ou enviar",
           href: "/app/investigacao/estudio/ficha/" + pessoa.pessoa_id + "/pdf" },
-        { icone: "clock", titulo: "Abrir Página Antiga", apoio: "O resultado no formato anterior", href: "/app/consulta/lote/" + estado.id + "?antiga=1" },
       ]);
       const mais = molde.content.firstElementChild;
       const nova = mais.querySelector('[data-act="nova-do-resultado"]'), pdf = mais.querySelector('a[href$="/pdf"]');

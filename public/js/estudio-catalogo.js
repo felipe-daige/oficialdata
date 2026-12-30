@@ -827,13 +827,13 @@ window.estudioCatalogo = function ({
   }
   function drawer(title, body, foot = "", options = {}) {
     const [defaultIcon, context] = panels[title] || ["file", "Consultas"];
-    const { symbol = sign(defaultIcon), hint = context, back = "", key = "" } = options;
+    const { symbol = defaultIcon, hint = context, back = "", key = "" } = options;
     remember(key);
     d.dataset.view = key;
     gaveta.abrir({
       titulo: tituloEstudio(fragmento(title).textContent),
       apoio: hint === "Consultas" ? apoioFichas(who) : fragmento(hint).textContent,
-      selo: fragmento(symbol),
+      selo: symbol.startsWith("<") ? fragmento(symbol) : symbol,
       corpo: fragmento(back + body + '<div id="announce" class="sr" aria-live="polite"></div>'),
       pe: typeof foot === "string" ? (foot ? fragmento(foot) : null) : foot,
       voltar: trail.length ? goBack : null,
@@ -871,7 +871,7 @@ window.estudioCatalogo = function ({
         btn("batch", I("clip") + "Colar Lista") +
         '</div><div id="matches"></div>',
       btn("apply", "Usar Seleção", "odBotao principal full", 'id="apply"'),
-      { hint: "Escolher Fichas", symbol: sign("users"), key: "pick" },
+      { hint: "Escolher Fichas", symbol: "users", key: "pick" },
     );
     $("look").value = $("q").value;
     searchPeople($("look"));
@@ -921,7 +921,7 @@ window.estudioCatalogo = function ({
         notice("info", "Documentos repetidos entram uma vez. Até 50 documentos por pedido."),
       btn("parse", "Conferir lista " + I("next"), "odBotao principal full"),
       {
-        symbol: sign("clip"),
+        symbol: "clip",
         hint: "Pessoas e Empresas",
         back: fromPick ? backBtn("backPick", "Voltar às Fichas") : "",
       },
@@ -972,7 +972,7 @@ window.estudioCatalogo = function ({
       foot,
       {
         hint: one === null ? "Histórico" : esc(people[one][1]),
-        symbol: one === null ? sign("clock") : ava(one),
+        symbol: one === null ? "clock" : ava(one),
         back: origin === "draft" || origin === "review" ? "" : back,
         key: "past",
       },
@@ -1212,7 +1212,7 @@ window.estudioCatalogo = function ({
     const foot = rodapeCatalogo("confirm", rows.length > 1 ? "Completar as " + rows.length : "Completar em Consultas", {
       ...selecao, fontes: rows.map(([i]) => db[i]),
     });
-    drawer("Completar Dados", body, foot, { symbol: sign("ticket"), hint: "Consultas", key: "review" });
+    drawer("Completar Dados", body, foot, { symbol: "ticket", hint: "Consultas", key: "review" });
   }
   function filterPanel() {
     function select(id, title, arr, value) {
