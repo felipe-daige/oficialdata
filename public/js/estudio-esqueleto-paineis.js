@@ -49,7 +49,7 @@
     const pagina = n => n("paginacao") ? `<div class="pagination">${caixa(144, matchMedia("(pointer:coarse)").matches ? 40 : 30)}</div>` : "";
     const nome = j => barra([176, 142, 158, 131][j % 4], 13);
     const linhasItens = (total, icone = 40) => repetir(total, j => `<div class="odItem">${caixa(icone)}
-        <div class="odItemTexto"><b>${nome(j)}</b><small>${barra(154)}</small></div>${caixa(82, 28, 8)}${caixa(76, 44, 12)}</div>`);
+        <div class="odItemTexto"><b>${nome(j)}</b><small>${barra(154)}</small></div><span class="odChip">${barra(58)}</span><span class="odBotao">${barra(38)}</span></div>`);
     const linhas = (total, item) => total ? repetir(total, item) : vazioEstudio.espera();
 
     // Relatórios com o Conhecer. O servidor marca o menu quando a conta já vê a página nova, e os
