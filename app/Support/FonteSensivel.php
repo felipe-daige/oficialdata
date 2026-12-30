@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\ConsultaLote;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 
@@ -81,6 +82,29 @@ final class FonteSensivel
     public static function somenteAdmin(string $chave): bool
     {
         return $chave === 'serasa';
+    }
+
+    /**
+     * O que o Crédito Completo mostra no Estúdio. A Quod não é `somenteAdmin()`: clientes do KYC a compram
+     * e leem o próprio lote fora daqui.
+     */
+    public static function visivelNoEstudio(string $chave): bool
+    {
+        return ! in_array($chave, ['serasa', 'quod_restritivo_acoes'], true) || self::liberada('serasa');
+    }
+
+    /** Protege as leituras que devolvem o lote inteiro, inclusive arquivos já gerados. */
+    public static function podeVerLote(ConsultaLote $lote): bool
+    {
+        if (self::liberada('serasa')) {
+            return true;
+        }
+
+        if (array_filter((array) $lote->fontes_selecionadas, self::somenteAdmin(...))) {
+            return false;
+        }
+
+        return ! $lote->resultados()->whereRaw("jsonb_exists_any(resultado_dados, array['serasa'])")->exists();
     }
 
     public static function liberadaPara(?User $user, string $chave): bool

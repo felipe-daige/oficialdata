@@ -31,9 +31,16 @@ Log 24/12/2026: o Novo Caso deixou a barra de cima do Início e virou um dos ata
 
 ## Ficha da Pessoa
 
+- [x] 30/12/2026 | Crédito Completo na Ficha, no Quadro e nos PDFs. O resumo usa a última resposta de cada base da conta, soma cada dívida uma vez e exibe protestos à parte. Serasa e Quod de crédito aparecem apenas para admins. Completar abre a gaveta com as bases faltantes e o Próximo Passo usa o preço cotado.
+- **Log 30/12/2026.** Comprovante e PDF da Ficha mostram as bases em texto, seguindo a regra comercial de marcas. O comprovante de consulta usa os dados daquele pedido e reaproveita respostas anteriores das bases que ficaram de fora.
+
 - [x] 27/12/2026 | **Log.** A Ficha recebeu abas de vista, filtros com contagem, progresso, estimativa de cota, fontes indisponíveis recolhidas e barra de ações no celular.
 
 ## Pessoas
+
+- [x] 30/12/2026 | **Log.** O ícone da pasta mantém a mesma orientação com a lista de casos aberta ou fechada.
+
+- [x] 30/12/2026 | **Log.** A busca dispensa a frase de orientação. Cartões sem achados oferecem **Completar Ficha** quando não há consulta em andamento. A contagem de casos fica junto à ação do rodapé.
 
 - [x] 28/12/2026 | **Log.** Investigadas, busca nas duas categorias, Só Ligadas e gaveta por partida. A Ficha abre com a [procedência](../../plataforma/design-system/README.md#pessoas). A lista com cartões e `GET ficha/{id}/ligados` compartilham as regras de `LigadosDaPessoa`.
 
@@ -3607,6 +3614,7 @@ quadro (que também troca o título da investigação quando ele era o nome abre
 ## Log de progresso
 
 - 2026-12-30. O pedido do Catálogo termina no Estúdio: saíram a tela Completar Dados e os links para `/app/consultas`. Consulta que não aceita uma das fichas avisa quem fica de fora e o valor conta só o que vale; exclusão vinda do servidor aparece como "Fora do pedido, sem cobrança", e consulta sem nenhuma ficha possível para o pedido com o motivo. A Busca Nacional entra junto com as outras, e pedido que abre vários lotes segue no Histórico do Estúdio. Limite de 50 fichas por pedido, o mesmo de antes. Teste: `tests/Browser/estudio-catalogo-gaveta.mjs`.
+- 2026-12-30. Ficha: contato partilhado mostra uma linha por pessoa ("Mesmo E-mail de ..."), cada uma com o link da própria ficha, alinhadas à esquerda; da quarta em diante, sob Ver Mais. Antes, "e mais 1" levava à ficha da primeira. Teste: `tests/Browser/estudio.mjs`.
 - 2026-12-30. Planos do Estúdio sem a tela antiga: o plano atual no topo (uso, próxima cobrança, forma de pagamento), ofertas com as mesmas linhas (`MatrizPlanos::linhasEstudio`), Comparar Tudo e gaveta em etapas para assinar, trocar e cancelar (`estudio-planos.js`), sobre as rotas `/app/assinatura*` que já existiam. Cartão salvo cobra na hora; Pix, boleto e outro cartão abrem a fatura do Asaas. A regra de cobrança não mudou: na troca, os dias que faltam do plano anterior não são descontados, e a gaveta avisa. Os cards de Investigação passaram a mostrar localizações e crédito, no lugar dos textos do Gratuito. Teste: `tests/Browser/estudio-planos.mjs`.
 - 29/12/2026 | A Ficha expõe os detalhes de Dívidas e Protestos e o PDF agrupa os registros por Credor ou Cartório. O comprovante de Crédito usa cinco colunas de leitura.
 - 2026-12-28. Consultas: lista e painel do pedido voltam a encostar no topo e no fim da coluna. A margem de `.panel` da folha base (18 e 26 px) vazava para o catálogo desde 27/12, quando a base entrou no Shadow DOM. Teste: `tests/Browser/estudio-selecao.mjs`.

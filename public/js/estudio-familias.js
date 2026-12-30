@@ -57,7 +57,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
   const socios = "participacao_societaria", privada = "investigativa_cpf", imoveis = "pesquisa_previa_bens";
   const empresa = [socios, "Participações Societárias", "Receita Federal"];
   const score = tipo => tipo === "PF" ? "credito_score_pf" : "credito_score_pj";
-  const completo = catalogo => catalogo?.some(f => f.chave === "serasa" && f.estado !== "manutencao");
+  const completo = catalogo => catalogo?.some(f => ["serasa", "quod_restritivo_acoes"].includes(f.chave) && f.estado !== "manutencao");
   const bases = tipo => [[score(tipo), "Boa Vista", "Score e negativações"],
     ["serasa", "Serasa", "Dívidas, score e motivo"], ["quod_restritivo_acoes", "Quod", "Dívidas e cobranças"],
     ["protestos", "Protestos", "Cartórios do Brasil"]];
@@ -317,7 +317,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
   }
 
   function consultarPessoa({ pessoaId, casoId, familia, fonte, fontes, uf, municipio, titulo, rotulos, resultado, nova, motivo, motivoCaso,
-    listaFontes, origem, voltar, confirmarSugestao, completar, desmarcadas, simbolo, documento, nome, precoSugerido, campos }) {
+    listaFontes, origem, voltar, confirmarSugestao, completar, desmarcadas, simbolo, documento, nome, precoSugerido, campos, creditoCompleto = false }) {
     if (listaFontes) {
       return gaveta.abrir({ titulo, selo: "lista", etapa: 0, corpo: listaFontes, origem });
     }
@@ -333,7 +333,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     }
     return escolher({
       // Sem ficha, o documento basta: a consulta cria a ficha.
-      p: { id: pessoaId, casoId, documento, nome }, chave: familia, fixa: true, uf: uf || campos?.uf, municipio, campos, titulo, rotulos, voltar, nova, motivo, motivoCaso, recorte: !!fontes,
+      p: { id: pessoaId, casoId, documento, nome }, chave: familia, fixa: true, uf: uf || campos?.uf, municipio, campos, titulo, rotulos, voltar, nova, motivo, motivoCaso, creditoCompleto, recorte: !!fontes && !creditoCompleto,
       pedidas: new Set(fontes || (fonte ? [fonte] : [])), confirmarSugestao, completar, desmarcadas, simbolo, precoSugerido, origem,
     });
   }
@@ -458,7 +458,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     const itens = disponiveis.filter(f => fonte ? f.chave === fonte : !salvas.has(f.chave) &&
       (tribunais ? f.graus && f.ufs?.includes(uf) : def.iniciais.includes(f.chave)));
     if (!itens.length) return;
-    const selecionar = { pessoaId: p.id, casoId: p.casoId, familia, fontes: itens.map(f => f.chave), uf, motivo,
+    const selecionar = { pessoaId: p.id, casoId: p.casoId, familia, fontes: itens.map(f => f.chave), uf, motivo, creditoCompleto,
       titulo: fonte === "protestos" ? "Protestos" : tribunais ? "Tribunais de " + uf : undefined };
     const contexto = pedidoDaPessoa(info, itens);
     const complemento = {};
@@ -615,9 +615,10 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     return opcoes.sort((a, b) => (a.preco ?? Infinity) - (b.preco ?? Infinity))[0];
   }
 
-  function ofertasQuadro(tipo, catalogo, historico) {
+  function ofertasQuadro(tipo, catalogo, historico, creditoReunido) {
     return window.categoriasEstudio.ordem.filter(chave => familias[chave]).map(chave => {
-      const def = familias[chave];
+      const reunido = chave === "credito" ? creditoReunido : null;
+      const def = reunido ? { ...familias.credito, opcoes: () => [...bases(tipo).slice(0, 3), renda] } : familias[chave];
       const info = { def, tipo, catalogo, historico, manual: true, fixa: true };
       const fontes = itensDaFamilia(info).filter(f => f.disponivel);
       const chaves = new Set(def.opcoes(info).map(([id]) => id));
@@ -627,7 +628,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       const nomes = fontes.map(f => curtas[f.chave] || f.nome);
       const resumo = nomes.length <= 3 ? new Intl.ListFormat("pt-BR").format(nomes) :
         `${nomes[0]} e Mais ${nomes.length - 1}`;
-      return { chave, titulo: def.titulo, simbolo: def.simbolo, resumo, resultados, menor: menorOferta(fontes) };
+      return { chave, titulo: def.titulo, simbolo: def.simbolo, resumo, resultados, reunido, menor: menorOferta(fontes) };
     });
   }
 

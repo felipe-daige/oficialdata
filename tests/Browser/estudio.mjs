@@ -262,10 +262,10 @@ responses.perfil = {
             if (n.id === "info_1") return { ...n, sub: "(11) 3000-1111" };
             if (n.id === "info_2") return { ...n, sub: "(11) 9****-0002" };
             return n;
-        }), { id: "bia", tipo_pessoa: "PF", rotulo: "Bia Nunes" }],
-        arestas: [...rede.arestas, { de: "bia", para: "info_1", rotulo: "Telefone", fonte: "investigativa_cpf" }],
+        }), ...["Bia Nunes", "Caio Prado", "Davi Reis", "Eva Lima", "Gil Souza"].map((rotulo, i) => ({ id: "dono_" + i, tipo_pessoa: "PF", rotulo }))],
+        arestas: [...rede.arestas, ...[0, 1, 2, 3, 4].map(i => ({ de: "dono_" + i, para: "info_1", rotulo: "Telefone", fonte: "investigativa_cpf" }))],
     },
-    pessoas: responses.caso.pessoas,
+    pessoas: { ...responses.caso.pessoas, dono_1: 41, dono_4: 44 },
     estado: {},
     revisao: 0,
     caso: 1,
@@ -1241,7 +1241,20 @@ try {
         assert.deepEqual(await fields(10), [["E-mail", "teste3@example.org"]]);
         assert.equal(await first.locator(".seenDate").innerText(), "Visto em 19/12/2026");
         assert.equal(await p.locator('[data-contact-id="info_1"] .seenDate').textContent(), "Sem Data");
-        assert.equal(await p.locator('[data-contact-id="info_1"] .pfHint').textContent(), "Mesmo Número de Bia Nunes");
+        // Uma linha por pessoa, com ou sem ficha, todas na mesma margem; da quarta em diante, sob Ver Mais.
+        const pistas = p.locator('[data-contact-id="info_1"] .pfHint');
+        assert.deepEqual(await pistas.allTextContents(), ["Bia Nunes", "Caio Prado", "Davi Reis", "Eva Lima", "Gil Souza"].map(n => "Mesmo Número de " + n));
+        assert.deepEqual(await p.locator('[data-contact-id="info_1"] .pfPistas a').evaluateAll(els => els.map(el => [el.getAttribute("href"), el.textContent])),
+            [["#perfil/41", "Mesmo Número de Caio Prado"], ["#perfil/44", "Mesmo Número de Gil Souza"]]);
+        const verTelefones = p.locator(".pfRow[data-kind=telefone] .pfMore");
+        await verTelefones.click();
+        assert.equal(await pistas.last().isVisible(), false);
+        await p.locator('[data-contact-id="info_1"] summary').click();
+        assert.ok(await pistas.last().isVisible());
+        const margem = await p.locator('[data-contact-id="info_1"] .pfFields').evaluate(el => el.getBoundingClientRect().left);
+        for (const x of await pistas.evaluateAll(els => els.map(el => el.getBoundingClientRect().left))) assert.ok(Math.abs(x - margem) <= 1, `pista a ${x - margem}px da margem`);
+        if (process.env.ESTUDIO_CAPTURAS) await p.locator('[data-contact-id="info_1"]').screenshot({ path: `${process.env.ESTUDIO_CAPTURAS}/pistas-${width}.png` });
+        await verTelefones.click();
         assert.equal(await p.locator(".pfRow[data-kind=home] .pfMore").first().innerText(), "Ver Mais 16");
         assert.doesNotMatch(await p.locator("#pfV4").innerText(), /—| · /);
         await conferirCor(first.locator(".pfTools [data-register] svg"), "var(--icone)");

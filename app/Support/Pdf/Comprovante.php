@@ -3,6 +3,7 @@
 namespace App\Support\Pdf;
 
 use App\Services\Investigacao\CreditoEstudio;
+use App\Services\Investigacao\CreditoReunido;
 use App\Support\Documento as Identificador;
 use App\Support\HoraBr;
 use App\Support\PdfReport;
@@ -31,7 +32,15 @@ class Comprovante
     public function paginas(int $userId, string $chave, array $contexto, ?string $anexo = null, ?int $teto = null): array
     {
         $bloco = (array) ($contexto['bloco'] ?? []);
-        unset($contexto['bloco']);
+        $creditoReunido = match ($chave) {
+            'serasa' => $contexto['credito_reunido'] ?? CreditoReunido::montar([
+                $chave => ['bloco' => $bloco ?: $contexto, 'data' => $contexto['consultado_em'] ?? null],
+            ]),
+            // Sozinha, a Quod é do KYC e mantém o comprovante dele.
+            'quod_restritivo_acoes' => $contexto['credito_reunido'] ?? null,
+            default => null,
+        };
+        unset($contexto['bloco'], $contexto['credito_reunido']);
         $dados = $contexto + $bloco;
         $comercial = OrigemComprovante::comercial($chave, $dados);
         if ($comercial) {
@@ -51,6 +60,24 @@ class Comprovante
             static fn ($r) => is_array($r) && $r !== []));
         if (! $registros && str_contains($chave, 'protesto') && filled($dados['data_protesto'] ?? null)) {
             $registros[] = $dados;
+        }
+        if ($creditoReunido) {
+            $titulo = 'Crédito Completo';
+            $alvo['nome'] = trim((string) ($dados['alvo_nome'] ?? '')) ?: $alvo['nome'];
+            $fonte['nome'] = $titulo;
+            $lembrete = implode(', ', array_filter([$alvo['nome'], $alvo['identificador']]));
+            $emitidoEm = $dados['emitido_em'] ?? CarbonImmutable::now(HoraBr::FUSO);
+            $consta = $creditoReunido['quantidade'] > 0 || ($creditoReunido['protestos']['quantidade'] ?? 0) > 0
+                || ($creditoReunido['protestos']['valor'] ?? 0) > 0;
+            $resultado = ResultadoFonte::de($chave, [
+                'status' => $consta ? 'Positiva' : ($creditoReunido['nada'] ? 'Negativa' : 'Indeterminado'),
+                'total_registros' => $creditoReunido['quantidade'],
+            ]);
+
+            return [compact('creditoReunido', 'titulo', 'numero', 'lembrete', 'emitidoEm', 'alvo', 'fonte', 'resultado') + [
+                'vista' => 'pdf.comprovante.index', 'estilos' => 'pdf.comprovante._estilos', 'abertura' => true, 'fluxo' => true,
+                'alertas' => [], 'tipo' => 'credito', 'longo' => false, 'fichas' => [], 'enderecos' => [], 'total' => 0,
+            ]];
         }
         $fichas = FichasComprovante::de($chave, $dados, $anexo !== null);
         $resultado = ResultadoFonte::de($chave, ['registros' => $registros, 'fichas' => $fichas] + $dados);
@@ -116,7 +143,7 @@ class Comprovante
         if (mb_strlen($lembrete) > 100 && $alvo['identificador']) {
             $lembrete = $alvo['identificador'].', '.$fonte['nome'];
         }
-        $comum = compact('titulo', 'numero', 'lembrete', 'emitidoEm', 'alvo', 'fonte', 'resultado', 'comercial', 'lista', 'tipo',
+        $comum = compact('creditoReunido', 'titulo', 'numero', 'lembrete', 'emitidoEm', 'alvo', 'fonte', 'resultado', 'comercial', 'lista', 'tipo',
             'total', 'fichas', 'mapa', 'longo', 'resumo', 'alertas', 'avisos', 'capturas', 'mensagem', 'nota', 'prova', 'enderecos',
             'totalAlertas', 'recorte') + ['vista' => 'pdf.comprovante.index', 'estilos' => 'pdf.comprovante._estilos',
                 'anexas' => $anexo ? (int) AnexosPdf::paginas($anexo) : 0];

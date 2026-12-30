@@ -4,6 +4,7 @@ namespace App\Services\Investigacao;
 
 use App\Support\DataBr;
 use App\Support\Dinheiro;
+use App\Support\Pdf\TextoComprovante;
 
 final class CreditoReunido
 {
@@ -68,8 +69,38 @@ final class CreditoReunido
         ], $dividas);
         $quantidade = count($dividas);
 
-        return compact('bases', 'dividas', 'total', 'quantidade', 'parcial', 'protestos', 'consulta_protestos', 'nada')
+        $registrosProtestos = $protestos['registros'] ?? [];
+        $anos = self::anos($dividas, $registrosProtestos);
+        $datasProtestos = array_filter(array_map(fn ($r) => self::data($r['desde'] ?? null), $registrosProtestos));
+        usort($datasProtestos, fn ($a, $b) => TextoComprovante::ordemData($b) <=> TextoComprovante::ordemData($a));
+        $ultimo_protesto = $datasProtestos[0] ?? null;
+
+        return compact('bases', 'dividas', 'total', 'quantidade', 'parcial', 'protestos', 'consulta_protestos', 'nada', 'anos', 'ultimo_protesto')
             + ['credores' => self::credores($dividas)];
+    }
+
+    private static function anos(array $dividas, array $protestos): array
+    {
+        $anos = [];
+        foreach (compact('dividas', 'protestos') as $tipo => $registros) {
+            foreach ($registros as $registro) {
+                if (($data = self::data($registro['data'] ?? $registro['desde'] ?? null)) !== null) {
+                    $ano = (int) substr($data, -4);
+                    $anos[$ano][$tipo][] = $registro;
+                }
+            }
+        }
+        ksort($anos);
+
+        $linhas = [];
+        foreach ($anos as $ano => $grupos) {
+            $linhas[] = ['ano' => $ano] + array_map(fn ($grupo) => [
+                'quantidade' => count($grupo),
+                'valor' => DividaEstudio::somarValores($grupo),
+            ], $grupos);
+        }
+
+        return $linhas;
     }
 
     private static function unir(array &$dividas, string $base, ?string $credor, ?int $centavos, ?string $data): void
@@ -141,7 +172,7 @@ final class CreditoReunido
         $propria['status_consulta'] = self::texto($propria['status_consulta'] ?? null);
         if (! self::incerta($propria) && ($consulta = DividaEstudio::ler('protestos', $propria)) !== null) {
             return ['quantidade' => max($consulta['total'], count($consulta['registros'])),
-                'valor' => $consulta['valor'] ?? ($consulta['nada'] ? 0.0 : null), 'fonte' => 'protestos'];
+                'valor' => $consulta['valor'] ?? ($consulta['nada'] ? 0.0 : null), 'fonte' => 'protestos', 'registros' => $consulta['registros']];
         }
 
         $serasa = $blocos['serasa']['bloco'] ?? [];
@@ -158,7 +189,9 @@ final class CreditoReunido
             $valor = in_array(null, $centavos, true) ? null : array_sum($centavos) / 100.0;
         }
 
-        return compact('quantidade', 'valor') + ['fonte' => 'serasa'];
+        $registros = DividaEstudio::registros('protestos', ['protestos' => $itens]);
+
+        return compact('quantidade', 'valor', 'registros') + ['fonte' => 'serasa'];
     }
 
     private static function score(array $bloco): ?array
