@@ -24,22 +24,22 @@ const rotuloEntrada = "CPF, CNPJ, Nome, Placa ou Telefone";
 // O imóvel só existe dentro do registro: a matrícula sozinha não basta, e o caso não nasce dele.
 const camposImovel = { imUf: "uf", imCidade: "municipio", imCartorio: "cartorio" };
 const definicoes = {
-  cpf: { cria: "Criar Ficha", pronto: "Ficha Criada", campos: [["nome", "Nome", "Digite, se souber", "pessoa"], ["nasc", "Nascimento", "dd/mm/aaaa", "calendar"]] },
+  cpf: { cria: "Criar Ficha", pronto: "Ficha Criada", campos: [["nome", "Nome", "Digite, se souber", "nome"], ["nasc", "Nascimento", "dd/mm/aaaa", "calendar"]] },
   cnpj: { cria: "Criar Ficha", pronto: "Ficha Criada", campos: [["razao", "Razão Social", "", "empresa"], ["sit", "Situação", "", "escudo"], ["abertura", "Abertura", "", "calendar"]] },
   nome: { cria: "Criar Ficha", pronto: "Ficha Criada", campos: [["cpf", "CPF", "000.000.000-00", "identidade"], ["nasc", "Nascimento", "dd/mm/aaaa, ajuda a achar", "calendar"]] },
   placa: {
     cria: "Guardar Veículo", pronto: "Veículo Guardado", ver: "Ver o Veículo",
-    campos: [["modelo", "Modelo", "Digite, se souber", "carro"], ["dono", "Dono", "Nome ou CPF, se souber", "pessoa"]],
+    campos: [["modelo", "Modelo", "Digite, se souber", "carro"], ["dono", "Dono", "Nome ou CPF, se souber", "nome"]],
     consulta: [1, "confirmacao_veicular", "Descobrir Dono e Modelo", "Abre a consulta do veículo"],
   },
   telefone: {
     cria: "Guardar Telefone", pronto: "Telefone Guardado", ver: "Ver o Telefone",
-    campos: [["titular", "Titular", "Nome ou CPF, se souber", "pessoa"]],
+    campos: [["titular", "Titular", "Nome ou CPF, se souber", "nome"]],
     consulta: [2, "titular_telefone", "Descobrir o Titular", "Abre a consulta do titular"],
   },
   email: {
     cria: "Guardar E-mail", pronto: "E-mail Guardado", ver: "Ver o E-mail",
-    campos: [["titular", "Titular", "Nome ou CPF, se souber", "pessoa"]],
+    campos: [["titular", "Titular", "Nome ou CPF, se souber", "nome"]],
     consulta: [5, "titular_email", "Descobrir o Titular", "Abre a consulta do e-mail"],
   },
   imovel: { cria: "Guardar Imóvel", pronto: "Imóvel Guardado", ver: "Ver o Imóvel", campos: [["apelido", "Apelido", "Como você chama, se quiser", "note"]] },
@@ -682,7 +682,7 @@ function abrir({
     const campos = tipo === "cnpj" && atual.previa && !atual.d.razao ? d.campos.slice(0, 1) : d.campos;
     const linhas = campos.map(c => linhaDado(...c));
     if (tipo === "cpf" && atual.d.mae) linhas.push(linhaDado("mae", "Mãe", "", "users"));
-    if (tipo === "nome" && atual.escolhido) linhas.unshift(linhaDado("nome", "Nome Completo", "", "pessoa"));
+    if (tipo === "nome" && atual.escolhido) linhas.unshift(linhaDado("nome", "Nome Completo", "", "nome"));
     const cand = atual.cand || [];
     return `${tipo === "cnpj" ? "" : cartaoMotivo()}
       <h3>Dados Básicos da Ficha</h3>

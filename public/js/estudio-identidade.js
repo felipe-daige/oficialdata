@@ -129,11 +129,12 @@ globalThis.categoriasEstudio = (() => {
     calculo: ["Cálculo", '<rect x="5" y="3" width="14" height="18" rx="2.500"/><path d="M8.500 7.500h7M8.700 12h.01M12 12h.01M8.700 16.500h.01M12 16.500h.01"/><circle class="pingo" cx="15.5" cy="14.5" r="2"/>'],
     enviar: ["Enviar", '<path d="M12 16.500V9m-3.500 3.500L12 9l3.500 3.500M5 20h14"/><circle class="pingo" cx="12" cy="5" r="2"/>'],
     aparelho: ["Aparelho", '<rect x="3" y="4.500" width="18" height="12" rx="2.500"/><path d="M12 16.500V20M8 20.500h8"/><circle class="pingo" cx="12" cy="10.5" r="2.2"/>'],
+    nome: ["Nome", '<path d="M4 20.500c0-4.200 3.200-6.500 8-6.500s8 2.300 8 6.500Z"/><circle class="pingo" cx="12" cy="7.200" r="3.800"/>'],
     alvo: ["Alvo", '<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4.800"/><circle class="pingo" cx="12" cy="12" r="2"/>'],
   });
   // Nomes que as telas e o servidor já usam para o mesmo assunto.
   const apelidos = {
-    bell: "aviso", mudou: "aviso", users: "equipe", pessoas: "equipe", pessoa: "identidade", user: "identidade", cpf: "identidade", nome: "identidade",
+    bell: "aviso", mudou: "aviso", users: "equipe", pessoas: "equipe", pessoa: "identidade", user: "identidade", cpf: "identidade",
     cnpj: "empresa", building: "empresa", cadastro: "empresa", placa: "carro", phone: "telefone", email: "convite", inbox: "convite", mailOpen: "convite",
     imovel: "bens", home: "bens", casa: "bens", pin: "localizar", alfinete: "localizar", rural: "sitio", mapaRural: "mapa", map: "mapa", folha: "car",
     processo: "processos", balanca: "processos", scales: "processos", court: "processos", trabalhista: "processos", maleta: "processos",
