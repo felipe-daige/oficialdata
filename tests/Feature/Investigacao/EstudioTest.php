@@ -265,7 +265,19 @@ it('leva ao cartão o total da dívida que a fonte informou, de quem a ficha foi
         ->and($pessoas['11144477735']['achados'][0]['texto'])->toBe('Só o Cadastro')
         ->and($pessoas['11144477735']['completar'])->toBeTrue()
         ->and($pessoas['11144477735']['vinculo'])->toMatchArray(['papel' => 'Sócio', 'documento' => '19131243000197', 'propria' => true]);
-    $this->getJson(ESTUDIO.'/lista?modo=lista&cartoes=1')->assertOk()->assertJsonMissingPath('sua_empresa.completar');
+    $this->getJson(CARTOES_ESTUDIO)->assertOk()->assertJsonMissingPath('sua_empresa.completar');
+
+    $loteContatos = ConsultaLote::create(['user_id' => $u, 'status' => 'concluido', 'total_participantes' => 1,
+        'fontes_selecionadas' => ['cadastro_quod']]);
+    ConsultaResultado::create(['consulta_lote_id' => $loteContatos->id, 'alvo_documento' => '52998224725', 'status' => ConsultaResultado::STATUS_SUCESSO,
+        'consultado_em' => now(), 'resultado_dados' => ['cadastro_quod' => [
+            'status' => 'Positiva', 'registros' => [['tipo' => 'Telefone', 'contato' => '11987654321']],
+        ]]]);
+    $cartao = fn () => collect($this->getJson(CARTOES_ESTUDIO.'&q=52998224725')->assertOk()->json('pessoas'))->firstWhere('documento', '52998224725');
+    expect($cartao())->toMatchArray(['achados' => [], 'completar' => true]);
+
+    $loteContatos->update(['status' => ConsultaLote::STATUS_PROCESSANDO]);
+    expect($cartao())->toMatchArray(['achados' => [], 'completar' => false]);
     Http::assertNothingSent();
 });
 

@@ -524,6 +524,42 @@ class MatrizPlanos
             .(int) ($caps['desconto_relatorios_pct'] ?? 0).'% em relatórios.';
     }
 
+    /**
+     * As linhas curtas da tela Planos do Estúdio, com os mesmos rótulos em toda a categoria: a
+     * pessoa compara os planos linha a linha, e a gaveta mostra o antes e o depois da troca.
+     *
+     * @return array<string, string>
+     */
+    public static function linhasEstudio(SubscriptionPlan $plano): array
+    {
+        $caps = (array) ($plano->capabilities ?? []);
+        $n = fn (string $chave): int => (int) ($caps[$chave] ?? 0);
+        $relatorios = $n('desconto_relatorios_pct') > 0 ? $n('desconto_relatorios_pct').'%' : 'Não Tem';
+        $pessoas = $plano->assentos_inclusos >= 9999 ? 'Sem Limite' : (string) max(1, (int) $plano->assentos_inclusos);
+
+        if ($plano->categoria() === 'investigativo') {
+            return [
+                'Localizações por Dia' => (string) $n('localizacao_inclusas_dia'),
+                'Consultas de Crédito por Mês' => (string) $n('credito_inclusas_mes'),
+                'Desconto Fora da Cota' => 'Até '.(self::descontoAvulsa($caps) ?? 0).'%',
+                'Desconto em Relatórios' => $relatorios,
+                'Pessoas na Conta' => $pessoas,
+            ];
+        }
+
+        $oabs = $n('oabs_monitoradas');
+
+        return [
+            'Consultas por Dia' => EscadaPlanos::diaria($caps) ? (string) $n('consultas_inclusas_dia')
+                : ($n('consultas_inclusas_mes') > 0 ? $n('consultas_inclusas_mes').' por Mês' : 'Pagas por Uso'),
+            'OABs' => $oabs === 0 ? 'Não Tem' : $oabs.(($caps['oab_somente_alertas'] ?? false) ? ', Só Alertas' : ''),
+            'Partes Vigiadas' => $n('partes_inclusas') > 0 ? (string) $n('partes_inclusas') : 'Não Tem',
+            'Cartório sem Taxa' => $n('cartorio_inclusos_dia') > 0 ? $n('cartorio_inclusos_dia').' por Dia' : 'Não Tem',
+            'Desconto em Relatórios' => $relatorios,
+            'Pessoas na Conta' => $pessoas,
+        ];
+    }
+
     public static function descontoAvulsa(array $caps): ?int
     {
         $m = (array) ($caps['margem_avulsa'] ?? []);

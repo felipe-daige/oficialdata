@@ -802,7 +802,8 @@ function conferirTextos(nome, previa, pagina) {
     // Compare na ordem de leitura, sem reutilizar um rótulo repetido nem
     // aceitar, por exemplo, "Investigação 50" no lugar de "Investigação 5".
     for (const [i, trechos] of previa.entries()) {
-        assert.ok(trechos.length, nome + " sem texto na prévia");
+        // Uma tela sem ação no topo também não anuncia nenhuma na prévia.
+        assert.ok(trechos.length || !pagina[i].length, nome + " sem texto na prévia");
         let inicio = 0;
         for (const { tipo, texto } of trechos) {
             const pos = pagina[i].findIndex((item, j) => j >= inicio && item.tipo === tipo && item.texto === texto);

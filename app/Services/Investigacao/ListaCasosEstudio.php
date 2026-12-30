@@ -131,7 +131,7 @@ final class ListaCasosEstudio
     /**
      * O cartão de cada ficha em Pessoas, pela mesma leitura dos Casos: até três achados em texto curto (o que
      * pede atenção primeiro) e, para Sua Empresa, a situação na Receita, certidões e processos. `completar`
-     * liga o atalho Completar Ficha quando só o cadastro foi lido e nenhuma consulta está em andamento.
+     * liga o atalho Completar Ficha sem achados ou com só o cadastro, se nenhuma consulta está em andamento.
      */
     public function cartoesPessoas(User $user, array $documentos): array
     {
@@ -149,7 +149,7 @@ final class ListaCasosEstudio
 
             return [
                 'achados' => $achados,
-                'completar' => ! isset($raiz['andamento']) && ($fontes->isEmpty() || ($achados[0]['texto'] ?? null) === 'Só o Cadastro'),
+                'completar' => ! isset($raiz['andamento']) && ($achados === [] || $achados[0]['texto'] === 'Só o Cadastro'),
                 'receita' => is_string($raiz['receita'] ?? null) ? $raiz['receita'] : null,
                 'certidoes' => $certidoes->isEmpty() ? null : ($certidoes->contains(SeloResultado::pendente(...)) ? 'Com Pendência' : 'Em Dia'),
                 'processos' => match ($processos) {
