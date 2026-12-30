@@ -126,7 +126,8 @@ final class LinhaSancao
     public static function fonte(string $chave, array $registros, int $total, bool $consolidada): array
     {
         $unicos = self::unicos($registros);
-        $vigentes = count(array_filter($unicos, fn ($r) => ($r['selo'][1] ?? null) === 'Vigente'));
+        // Sanção sem prazo também vale hoje.
+        $vigentes = count(array_filter($unicos, fn ($r) => ($r['selo'][1] ?? null) === 'Vigente' || $r['linha']['fim'][0] === 'Sem Prazo'));
         $n = max($total, count($registros)) === count($registros) ? count($unicos) : $total;
         [$descricao, $colunas] = self::FONTES[$chave] ?? ['', $consolidada ? ['Base', 'Resultado', 'Emissor'] : ['Registro', 'Tipo', 'Data']];
         if (in_array($chave, ['tce_sp_apenados', 'tcu_cni_inidoneo', 'tcu_cni_inabilitado'], true)) {
