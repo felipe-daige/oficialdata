@@ -493,6 +493,26 @@ async function cenario(width, tema) {
   await alinhado(areaNome);
   assert.ok(await principal.isDisabled());
   await foto("fn-2-gaveta");
+  // Fechar o teclado do iPhone nem sempre avisa: sem campo em foco, a gaveta volta ao tamanho dela.
+  if (width === 390) {
+    const caixa = () => g.evaluate(el => [el.getBoundingClientRect().bottom, el.getBoundingClientRect().height, el.classList.contains("alvoCompacto")].map(v => typeof v === "number" ? Math.round(v) : v));
+    const normal = await caixa();
+    await areaNome.locator("#fnCpf").focus();
+    await page.evaluate(() => {
+      Object.defineProperty(visualViewport, "height", { configurable: true, get: () => innerHeight - 420 });
+      visualViewport.dispatchEvent(new Event("resize"));
+    });
+    const teclado = await caixa();
+    assert.ok(teclado[0] < normal[0] - 400 && teclado[2], "a gaveta sobe com o teclado");
+    // Passar de um campo ao outro não a derruba.
+    await areaNome.locator("#fnNasc").focus();
+    await page.waitForTimeout(250);
+    assert.deepEqual(await caixa(), teclado);
+    await page.evaluate(() => document.activeElement.blur());
+    await page.waitForTimeout(250);
+    assert.deepEqual(await caixa(), normal);
+    await page.evaluate(() => { delete visualViewport.height; visualViewport.dispatchEvent(new Event("resize")); });
+  }
   await areaNome.locator("#fnCpf").fill("52998224726");
   assert.equal(await areaNome.locator("#fnCpf").inputValue(), "529.982.247-26");
   await areaNome.locator(".fnCpf button").click();
