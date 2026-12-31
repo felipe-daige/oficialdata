@@ -43,6 +43,11 @@ return [
         'operationIndicatorCode' => '100301',
     ],
 
+    // Último dia em que `tributos` vale. A Receita (comunicado conjunto RFB/CGIBS de 24/12/2026) manteve PIS e COFINS até
+    // 28/02/2027; em 01/03/2027 a CBS toma o lugar deles. Depois desta data o emissor recusa. Para liberar: conferir no
+    // Asaas o que enviar em `pisCofinsTaxStatus`, `operationPis` e `operationCofins`, trocar acima e mudar a data.
+    'tributos_ate' => '2027-02-28',
+
     'descricao_padrao' => 'Licenciamento de uso da plataforma OficialData (software como serviço) '
         .'para consultas a fontes oficiais pela plataforma e pela API. Crédito pré-pago.',
 ];
