@@ -30,6 +30,7 @@ Para rodar só o Quadro de 390 px no escuro, use `ESTUDIO_LARGURA=390 ESTUDIO_TE
 - [x] 28/12/2026 | Filtros de Monitoramento, Documentos, Relatórios e Quadro do Caso e abas de Movimentações e do detalhe do processo usam `.odPilulas` e `.odAbas`. O efeito do mouse mora só no padrão.
 - [x] 28/12/2026 | Campo, cor e efeito únicos em todo o Estúdio. As sete paletas locais (Pessoas, Consultas, Ficha, Processos, Quadro e gavetas de alvo) foram apagadas e tudo herda `estudio-base.css`; o escuro é grafite em todas as telas.
 - [x] 30/12/2026 | Ícone de Consultar: `consultar` (lupa sobre a base) no botão com a fonte já definida, da linha ao rodapé do pedido (`rodapePedidoEstudio`). `busca` (lupa simples) no menu e em toda referência a Consultas, como Nova Consulta e Ver Consultas. `buscaMais` saiu.
+- [x] 30/12/2026 | Selo em lista fica no meio da coluna, em tela e em PDF, com o título da coluna também no meio. Tabela usa `text-center` no `th` e no `td`. Linha do Admin usa `.adm-selo` (coluna de largura fixa). Linha do Estúdio usa grade com coluna fixa e `justify-self: center`. Etiqueta colada ao nome (Grupo, Trial, Dono) faz parte do nome e não vira coluna.
 - [x] 30/12/2026 | O selo do cabeçalho e as linhas internas de toda gaveta usam `categoriasEstudio.icone`. `EstudioGaveta.abrir({ selo })` recebe o nome da categoria (nomes antigos valem por apelido) ou um nó pronto (avatar, logo de órgão). No Blade, `data-relevo="nome"`. Traço fino fica só em ação (setas, fechar, menu) e em aviso com cor de severidade.
 - [x] 28/12/2026 | Ícone de categoria: `categoriasEstudio.icone(chave)` (`.odCategoria`, 40 px, "Pingo em 3D") é o único pacote. Menu de três pontos: `acoesEstudio.montar(nome, itens)` (`.odAcoes`), que já fecha sozinho, lista ao lado do botão no computador e folha no celular.
 
@@ -224,6 +225,7 @@ Ficha renderizados da branch, 1440/390, claro/escuro.
 
 ## Miniaturas de logos de órgão — 16/11/2026
 
+- **TST e CNDT (30/12/2026):** `tst.png` tinha 48 px e o símbolo fora do centro. Foi refeito do vetor oficial (`justica-trabalho.svg`) em 512 px, centralizado, com miniatura e versão de PDF.
 - [x] Logo exibido a ≤ 64 px passa por `App\Support\LogoMiniatura::caminho()`, que serve
   `public/images/orgaos/mini/<mesmo caminho>.webp` (lado maior ≥ 128 px, altura ≥ 80 px, nunca
   ampliado) e cai no original quando não há miniatura. Usado em `x-icone-fonte`, `x-logo-tribunal`,

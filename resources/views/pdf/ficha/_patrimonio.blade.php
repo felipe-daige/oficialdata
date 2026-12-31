@@ -86,7 +86,7 @@
                     <td style="width: 20px"><img src="{{ $icone(isset($contato['tipo']) ? ($contato['tipo'] === 'E-mail' ? 'email' : 'telefone') : 'alfinete') }}" width="16" height="16" class="icone" alt=""></td>
                     @if (isset($contato['tipo']))
                         <td style="width: 290px" class="mono junto">{{ $contato['linha'] }}</td>
-                        <td style="width: 140px">@include('pdf._pilula', ['texto' => $contato['tipo']])</td>
+                        <td style="width: 140px; text-align: center">@include('pdf._pilula', ['texto' => $contato['tipo']])</td>
                     @else
                         <td style="width: 438px" colspan="2">{{ $contato['linha'] }}@if ($contato['local'] !== '')<div class="sub">{{ $contato['local'] }}</div>@endif</td>
                     @endif
@@ -110,15 +110,15 @@
     @if ($f['empresas']['socios'])
         <table class="tabela">
             <thead>
-                <tr><th style="width: 20px"></th><th style="width: 300px">Sócio</th><th style="width: 160px">Cargo</th><th style="width: 70px">Desde</th><th style="width: 92px">Tem Ficha</th></tr>
+                <tr><th style="width: 20px"></th><th style="width: 300px">Sócio</th><th style="width: 160px; text-align: center">Cargo</th><th style="width: 70px">Desde</th><th style="width: 92px; text-align: center">Tem Ficha</th></tr>
             </thead>
             @foreach (array_slice($f['empresas']['socios'], 0, $maximo) as $socio)
                 <tr>
                     <td><img src="{{ $icone('perfil') }}" width="16" height="16" class="icone" alt=""></td>
                     <td><div class="forte">{{ $socio['nome'] }}</div>@if ($socio['documento'] !== '')<div class="sub mono junto">{{ $socio['documento'] }}</div>@endif</td>
-                    <td>@include('pdf._pilula', ['texto' => $socio['papel']])</td>
+                    <td style="text-align: center">@include('pdf._pilula', ['texto' => $socio['papel']])</td>
                     <td>{{ $socio['inicio'] ?? '-' }}</td>
-                    <td>@if ($socio['ficha'])@include('pdf._selo', ['estado' => 'Sim', 'tom' => 'info'])@else<span class="apoio">Não</span>@endif</td>
+                    <td style="text-align: center">@if ($socio['ficha'])@include('pdf._selo', ['estado' => 'Sim', 'tom' => 'info'])@else<span class="apoio">Não</span>@endif</td>
                 </tr>
             @endforeach
         </table>
@@ -157,9 +157,9 @@
                         @endif
                     </td>
                     @if (! $lado && $linhaPessoas['selos'])
-                        <td style="width: 200px">@foreach ($linhaPessoas['selos'] as $seloLinha)@include('pdf._selo', ['estado' => $seloLinha['texto'], 'tom' => $seloLinha['tom']]) @endforeach</td>
+                        <td style="width: 200px; text-align: center">@foreach ($linhaPessoas['selos'] as $seloLinha)@include('pdf._selo', ['estado' => $seloLinha['texto'], 'tom' => $seloLinha['tom']]) @endforeach</td>
                     @endif
-                    <td style="width: {{ $lado ? 84 : 120 }}px; text-align: right">
+                    <td style="width: {{ $lado ? 84 : 120 }}px; text-align: {{ $linhaPessoas['pilula'] ? 'center' : 'right' }}">
                         @if ($linhaPessoas['pilula'])
                             @include('pdf._pilula', ['texto' => $linhaPessoas['pilula']])
                         @elseif ($linhaPessoas['valor'])
@@ -190,15 +190,15 @@
     @if ($listaEmpresas)
         <table class="tabela">
             <thead>
-                <tr><th style="width: 20px"></th><th style="width: 146px">CNPJ</th><th style="width: 216px">Empresa</th><th style="width: 120px">Papel</th><th style="width: 86px">Situação</th><th style="width: 46px">Desde</th></tr>
+                <tr><th style="width: 20px"></th><th style="width: 146px">CNPJ</th><th style="width: 216px">Empresa</th><th style="width: 120px; text-align: center">Papel</th><th style="width: 86px; text-align: center">Situação</th><th style="width: 46px">Desde</th></tr>
             </thead>
             @foreach (array_slice($listaEmpresas, 0, $maximo) as $empresa)
                 <tr>
                     <td><img src="{{ $icone('predio') }}" width="16" height="16" class="icone" alt=""></td>
                     <td class="mono junto" style="font-size: 12px">{{ $empresa['documento'] }}</td>
                     <td class="forte">{{ $empresa['nome'] }}</td>
-                    <td>@include('pdf._pilula', ['texto' => $empresa['papel']])</td>
-                    <td>@if ($empresa['situacao'] !== '')@include('pdf._selo', ['estado' => $empresa['situacao'], 'tom' => $empresa['tom']])@endif</td>
+                    <td style="text-align: center">@include('pdf._pilula', ['texto' => $empresa['papel']])</td>
+                    <td style="text-align: center">@if ($empresa['situacao'] !== '')@include('pdf._selo', ['estado' => $empresa['situacao'], 'tom' => $empresa['tom']])@endif</td>
                     <td>{{ $empresa['inicio'] ?? '-' }}</td>
                 </tr>
             @endforeach

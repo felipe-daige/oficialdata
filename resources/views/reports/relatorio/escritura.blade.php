@@ -32,12 +32,12 @@ Matrícula {{ $imovel['matricula'] ?? '-' }} · Pedido #{{ ($marcaPdf ?? null)?-
 <div class="aviso-kit"><p>{{ $aviso }} Os documentos estão juntados depois desta página, na ordem da lista.</p></div>
 
 @include('reports.relatorio._secao', ['numero' => 1, 'titulo' => 'Documentos para a escritura'])
-<table class="table"><thead><tr><th style="width:34%">Documento</th><th style="width:24%">Órgão</th><th style="width:20%">Em nome de</th><th style="width:22%">Situação</th></tr></thead><tbody>
+<table class="table"><thead><tr><th style="width:34%">Documento</th><th style="width:24%">Órgão</th><th style="width:20%">Em nome de</th><th class="center" style="width:22%">Situação</th></tr></thead><tbody>
 @foreach($documentos as $d)
     <tr><td>{{ $d['documento'] }}@if($d['emissao'])<div class="nota">Emitida em {{ $d['emissao'] }}</div>@endif</td>
         <td>{{ $d['orgao'] }}</td>
         <td>{{ $d['pessoa'] ?? 'Imóvel' }}@if(filled($d['vinculo'] ?? null))<div class="nota">{{ $d['vinculo'] }}, achado na matrícula</div>@endif</td>
-        <td><span class="badge" style="background-color: {{ $d['emitida'] ? '#047857' : '#d97706' }}">{{ $d['emitida'] ? 'Emitida' : 'Não emitida' }}</span>
+        <td class="center"><span class="badge" style="background-color: {{ $d['emitida'] ? '#047857' : '#d97706' }}">{{ $d['emitida'] ? 'Emitida' : 'Não emitida' }}</span>
             <div class="nota">{{ $d['resultado'] }}</div>@if($d['orientacao'])<div class="nota">{{ $d['orientacao'] }}</div>@endif</td></tr>
 @endforeach
 </tbody></table>
@@ -61,10 +61,10 @@ Matrícula {{ $imovel['matricula'] ?? '-' }} · Pedido #{{ ($marcaPdf ?? null)?-
 
 @if(! empty($conferencia['vendedores']))
 @include('reports.relatorio._secao', ['numero' => ++$secao, 'titulo' => 'Vendedor e matrícula'])
-<table class="table"><thead><tr><th style="width:44%">Vendedor informado</th><th style="width:26%">Documento</th><th style="width:30%">Na matrícula</th></tr></thead><tbody>
+<table class="table"><thead><tr><th style="width:44%">Vendedor informado</th><th style="width:26%">Documento</th><th class="center" style="width:30%">Na matrícula</th></tr></thead><tbody>
 @foreach((array) $conferencia['vendedores'] as $v)
     <tr><td>{{ $v['nome'] ?: '-' }}</td><td><x-documento-pdf :valor="$v['documento']" /></td>
-        <td><span class="badge" style="background-color: {{ $confHex[$v['resultado']] ?? '#6b7280' }}">{{ $confRotulo[$v['resultado']] ?? $v['resultado'] }}</span>
+        <td class="center"><span class="badge" style="background-color: {{ $confHex[$v['resultado']] ?? '#6b7280' }}">{{ $confRotulo[$v['resultado']] ?? $v['resultado'] }}</span>
         @if(($v['resultado'] ?? '') === 'nao_confere')<div class="nota">O nome ou o documento não bate com o proprietário na matrícula. Confira antes de assinar.</div>@endif</td></tr>
 @endforeach
 </tbody></table>

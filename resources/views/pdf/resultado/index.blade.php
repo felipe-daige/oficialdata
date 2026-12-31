@@ -86,7 +86,7 @@
                         <strong>{{ $item['titulo'] }}</strong>
                         <div class="apoio" style="margin-top: 4px">{{ $item['detalhe'] }}</div>
                     </td>
-                    <td style="width: 128px">@include('pdf._selo', ['estado' => $item['selo'], 'tom' => $item['tom']])</td>
+                    <td style="width: 128px; text-align: center">@include('pdf._selo', ['estado' => $item['selo'], 'tom' => $item['tom']])</td>
                     <td style="width: 64px" class="pagina">{{ $pag($item['ancora']) }}</td>
                 </tr>
             @endforeach
@@ -187,12 +187,12 @@
         @include('pdf._secao', ['titulo' => 'Pedem Atenção', 'icone' => 'triangulo', 'notaSecao' => 'Mais Restrições Primeiro'])
         <table class="tabela atencao-lote">
             <thead>
-                <tr><th>Documento</th><th style="width: 300px">Restrições</th><th style="width: 52px; text-align: right">Total</th>@if ($atencaoLote[0]['ancora'] !== null)<th style="width: 64px"></th>@endif</tr>
+                <tr><th>Documento</th><th style="width: 300px; text-align: center">Restrições</th><th style="width: 52px; text-align: right">Total</th>@if ($atencaoLote[0]['ancora'] !== null)<th style="width: 64px"></th>@endif</tr>
             </thead>
             @foreach ($atencaoLote as $item)
                 <tr>
                     <td><strong>{{ $item['nome'] }}</strong><div class="mono apoio" style="white-space: nowrap">{{ $item['documento'] }}</div></td>
-                    <td>@foreach ($item['restricoes'] as $nomeRestricao)@include('pdf._selo', ['estado' => $nomeRestricao, 'tom' => 'restricao']) @endforeach</td>
+                    <td style="text-align: center">@foreach ($item['restricoes'] as $nomeRestricao)@include('pdf._selo', ['estado' => $nomeRestricao, 'tom' => 'restricao']) @endforeach</td>
                     <td class="numero-col">{{ count($item['restricoes']) }}</td>
                     @if ($item['ancora'] !== null)<td class="pagina">{{ $pag($item['ancora']) }}</td>@endif
                 </tr>

@@ -92,10 +92,10 @@
 
 </div>
 @include('reports.relatorio._secao', ['numero' => ++$numeroSecao, 'titulo' => 'Protestos e dívida ativa'])
-<table class="table"><thead><tr><th>Fonte</th><th>Resultado</th><th>Detalhe</th></tr></thead><tbody>
+<table class="table"><thead><tr><th>Fonte</th><th class="center">Resultado</th><th>Detalhe</th></tr></thead><tbody>
 @forelse($dividas as $l)
 @php([$r, $h] = $badge($l['situacao']))
-<tr><td>{{ $l['rotulo'] }}</td><td><span class="badge" style="background-color: {{ $h }}">{{ $r }}</span></td><td>{{ $l['bloco']['mensagem'] ?? $l['status_texto'] ?? '' }}</td></tr>
+<tr><td>{{ $l['rotulo'] }}</td><td class="center"><span class="badge" style="background-color: {{ $h }}">{{ $r }}</span></td><td>{{ $l['bloco']['mensagem'] ?? $l['status_texto'] ?? '' }}</td></tr>
 @if(!empty($l['bloco']['registros']) && $l['grupo'] === 'protesto')
 @foreach(array_slice((array) $l['bloco']['registros'], 0, 20) as $p)<tr><td></td><td colspan="2">{{ $p['cartorio'] ?? '' }} {{ $p['data_protesto'] ?? $p['data'] ?? '' }} {{ $p['valor'] ?? '' }}</td></tr>@endforeach
 @endif

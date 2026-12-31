@@ -74,7 +74,7 @@
                     <tr>
                         <th class="px-4 py-3">Alvo</th>
                         <th class="px-3 py-3">Certidão</th>
-                        <th class="px-3 py-3">Situação</th>
+                        <th class="text-center px-3 py-3">Situação</th>
                         <th class="px-3 py-3">Válida até</th>
                         <th class="px-3 py-3">Renovação automática</th>
                         <th class="px-3 py-3"><span class="sr-only">PDF</span></th>
@@ -94,7 +94,7 @@
                                 <span class="block whitespace-nowrap text-sm text-gray-500">{{ \App\Support\Documento::formatar($c->alvo_documento) ?? $c->alvo_documento }}</span>
                             </td>
                             <td class="px-3 py-3 text-base text-gray-800">{{ \App\Support\NomeFonte::de($c->tipo) }}</td>
-                            <td class="px-3 py-3">
+                            <td class="text-center px-3 py-3">
                                 <span class="inline-flex rounded px-2 py-0.5 text-sm font-semibold text-white" style="background-color: {{ $badge['hex'] }}">{{ $badge['label'] }}</span>
                             </td>
                             <td class="px-3 py-3">

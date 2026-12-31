@@ -14,7 +14,7 @@
                     <thead class="adm-superficie text-sm adm-secundario">
                         <tr>
                             <th class="px-3 py-2.5"><span class="sr-only">Abrir</span></th>
-                            <th class="px-3 py-2.5 text-left">Situação</th>
+                            <th class="px-3 py-2.5 text-center">Situação</th>
                             <th class="px-3 py-2.5 text-left">Quem Ativou</th>
                             <th class="px-3 py-2.5 text-left">Alvo</th>
                             <th class="px-3 py-2.5 text-left">O que Acompanha</th>
@@ -33,7 +33,7 @@
                                     <button data-admin-control="selection" type="button" class="trilha-seta" aria-controls="trilha-disparos-{{ $cert->id }}"
                                             aria-expanded="{{ $_aberto ? 'true' : 'false' }}" aria-label="Ver os disparos de {{ $cert->rotulo }}"><span aria-hidden="true">{{ $_aberto ? '▾' : '▸' }}</span></button>
                                 </td>
-                                <td class="px-3 py-2 align-top whitespace-nowrap trilha-mcel--situacao" data-col="situacao">
+                                <td class="text-center px-3 py-2 align-top whitespace-nowrap trilha-mcel--situacao" data-col="situacao">
                                     <span class="inline-block px-2 py-0.5 rounded text-sm font-semibold" style="color:{{ $_corSit }};background-color:{{ $_fundoSit }}">{{ $_rotSit }}</span>
                                     @if($cert->situacao === 'pausado' && $cert->pausada_motivo)
                                         <div class="text-sm adm-secundario mt-0.5">por {{ $cert->pausada_motivo }}</div>

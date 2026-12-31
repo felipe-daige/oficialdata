@@ -30,7 +30,7 @@
                             <tr class="border-b border-gray-300">
                                 <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Data</th>
                                 <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Plano</th>
-                                <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Consultas Realizadas</th>
+                                <th class="px-4 py-3 text-center text-sm font-semibold text-gray-600 bg-gray-50">Consultas Realizadas</th>
                                 <th class="px-4 py-3 text-center text-sm font-semibold text-gray-600 bg-gray-50">Status</th>
                                 <th class="px-4 py-3 text-center text-sm font-semibold text-gray-600 bg-gray-50">Score</th>
                                 <th class="px-4 py-3 text-right text-sm font-semibold text-gray-600 bg-gray-50">Ações</th>
@@ -60,8 +60,8 @@
                                     <td class="px-3 py-3 whitespace-nowrap" data-label="Plano">
                                         <div class="text-sm text-gray-700">{{ $consulta->lote->plano->nome ?? 'N/A' }}</div>
                                     </td>
-                                    <td class="px-3 py-3" data-label="Consultas">
-                                        <div class="flex flex-wrap gap-1">
+                                    <td class="text-center px-3 py-3" data-label="Consultas">
+                                        <div class="flex justify-center flex-wrap gap-1">
                                             @foreach($consulta->getConsultasRealizadas() as $tipo)
                                                 <span class="whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded text-sm font-semibold text-white"
                                                       style="background-color: #374151">

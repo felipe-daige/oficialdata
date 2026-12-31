@@ -21,7 +21,7 @@
                         {{ $k->publico === 'selecionados' ? ($k->usuarios_count === 1 ? 'para 1 usuário' : 'para '.$k->usuarios_count.' usuários') : 'para todos' }}
                     </span>
                 </div>
-                <span class="chip {{ $k->ativo ? 'ok' : 'ci' }}">{{ $k->ativo ? 'Ativo' : 'Inativo' }}</span>
+                <span class="adm-selo"><span class="chip {{ $k->ativo ? 'ok' : 'ci' }}">{{ $k->ativo ? 'Ativo' : 'Inativo' }}</span></span>
                 <span class="adm-valor">{{ Dinheiro::brl($resumo['total']) }}</span>
                 <a class="odBotao" href="{{ route('app.admin.ofertas', ['kit' => $k->id]) }}" aria-label="Editar o kit {{ $k->nome }}">Editar</a>
             </div>

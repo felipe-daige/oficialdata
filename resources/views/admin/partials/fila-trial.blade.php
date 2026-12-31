@@ -31,7 +31,7 @@
             <span class="dd">{{ $q->account?->nome ?: trim($u?->name.' '.$u?->sobrenome) }}</span>
             <span class="rt">{{ trim($u?->name.' '.$u?->sobrenome) }}, {{ $u?->email }}@if ($u?->telefone), {{ $u->telefone }}@endif, pediu em {{ \App\Support\HoraBr::de($q->created_at, 'd/m') }}</span>
         </div>
-        <span class="chip {{ $corSituacao }}">{{ $situacao }}</span>
+        <span class="adm-selo"><span class="chip {{ $corSituacao }}">{{ $situacao }}</span></span>
     </div>
     <div class="adm-pedido-corpo">
         @if ($resumo !== '')

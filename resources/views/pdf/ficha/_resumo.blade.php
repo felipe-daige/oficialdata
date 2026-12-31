@@ -113,7 +113,7 @@
                             <div class="sub">{{ $atencao['origem'] }}</div>
                         @endif
                     </td>
-                    <td style="width: 136px">@include('pdf._selo', ['estado' => $atencao['selo'], 'tom' => $atencao['tom']])</td>
+                    <td style="width: 136px; text-align: center">@include('pdf._selo', ['estado' => $atencao['selo'], 'tom' => $atencao['tom']])</td>
                     <td style="width: 56px" class="pagina-ref">@if ($paginaAtencao !== null)Pág. {{ $paginaAtencao }}@endif</td>
                 </tr>
             @endforeach

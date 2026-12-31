@@ -2396,6 +2396,10 @@ button.peek:hover,
 .archiveResult:hover { background: transparent; }
 .archiveResult:hover .grow b { color: var(--link, var(--accent)); }
 .archiveResult > svg { width: 18px; flex: none; }
+@media (min-width: 761px) {
+  .archiveResult:has(> .odSelo) { display: grid; grid-template-columns: auto minmax(0, 1fr) 168px 18px; align-items: center; }
+  .archiveResult > .odSelo { justify-self: center; }
+}
 .archiveProof {
   gap: 6px;
   padding: 0 12px;

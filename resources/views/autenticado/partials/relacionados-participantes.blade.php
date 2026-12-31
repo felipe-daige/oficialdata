@@ -49,8 +49,8 @@
                     <tr class="border-b border-gray-300">
                         <th class="bg-gray-50 px-4 py-3 text-left text-sm font-semibold text-gray-600">Participante</th>
                         <th class="bg-gray-50 px-4 py-3 text-left text-sm font-semibold text-gray-600">Documento</th>
-                        <th class="bg-gray-50 px-4 py-3 text-left text-sm font-semibold text-gray-600">Situação</th>
-                        <th class="bg-gray-50 px-4 py-3 text-left text-sm font-semibold text-gray-600">Origem</th>
+                        <th class="bg-gray-50 px-4 py-3 text-center text-sm font-semibold text-gray-600">Situação</th>
+                        <th class="bg-gray-50 px-4 py-3 text-center text-sm font-semibold text-gray-600">Origem</th>
                         <th class="bg-gray-50 px-4 py-3 text-right text-sm font-semibold text-gray-600">Ação</th>
                     </tr>
                 </thead>
@@ -73,7 +73,7 @@
                                 </a>
                             </td>
                             <td class="px-4 py-4 align-top text-base text-gray-700 font-mono break-words" data-label="Documento">{{ $participante->cnpj_formatado }}</td>
-                            <td class="px-4 py-4 align-top" data-label="Situação">
+                            <td class="text-center px-4 py-4 align-top" data-label="Situação">
                                 @if(($participante->situacao_cadastral ?? '') === 'ATIVA')
                                     <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #047857">Ativa</span>
                                 @elseif($participante->situacao_cadastral)
@@ -84,7 +84,7 @@
                                     <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #9ca3af">Sem Mov.</span>
                                 @endif
                             </td>
-                            <td class="px-4 py-4 align-top" data-label="Origem">
+                            <td class="text-center px-4 py-4 align-top" data-label="Origem">
                                 <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $origem['hex'] }}">
                                     {{ $origem['label'] }}
                                 </span>

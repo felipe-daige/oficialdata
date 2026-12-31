@@ -16,6 +16,7 @@ h3 { font-family: 'InterSemi'; font-weight: normal; font-size: 11pt; margin: 5mm
 .table td { padding: 2.2mm 2mm 2.2mm 0; border-bottom: 0.5pt solid #e8ebf0; vertical-align: top; font-size: 10pt; word-wrap: break-word; }
 .table tr { page-break-inside: avoid; }
 .table .mono { font-size:10pt; }
+.table .center { text-align: center; }
 .right { text-align: right; }
 .table th.right { text-align: right; }
 .box { border-left: 2pt solid #061122; background-color: #f3f5f8; padding: 4mm; margin: 4mm 0; }

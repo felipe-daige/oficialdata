@@ -508,8 +508,8 @@
                                                     <th class="bg-gray-50 px-4 py-3 text-left text-sm font-semibold text-gray-600">Bem</th>
                                                     <th class="bg-gray-50 px-4 py-3 text-left text-sm font-semibold text-gray-600">Onde está registrado</th>
                                                     <th class="bg-gray-50 px-4 py-3 text-left text-sm font-semibold text-gray-600">Vínculo</th>
-                                                    <th class="bg-gray-50 px-4 py-3 text-left text-sm font-semibold text-gray-600">Evidência</th>
-                                                    <th class="bg-gray-50 px-4 py-3 text-left text-sm font-semibold text-gray-600">Documento</th>
+                                                    <th class="bg-gray-50 px-4 py-3 text-center text-sm font-semibold text-gray-600">Evidência</th>
+                                                    <th class="bg-gray-50 px-4 py-3 text-center text-sm font-semibold text-gray-600">Documento</th>
                                                 </tr>
                                             </thead>
 
@@ -559,7 +559,7 @@
                                                             </span>
                                                         </td>
 
-                                                        <td class="px-4 py-4 align-top" data-label="Evidência">
+                                                        <td class="text-center px-4 py-4 align-top" data-label="Evidência">
                                                             @if($possivelImovel)
                                                                 <span class="inline-block cursor-help rounded px-2 py-0.5 text-sm font-semibold"
                                                                       style="background-color: var(--ui-tint-amber-bg); border: 1px solid var(--ui-tint-red-border); color: var(--ui-tint-red-text)"
@@ -575,7 +575,7 @@
                                                             @endif
                                                         </td>
 
-                                                        <td class="px-4 py-4 align-top" data-label="Documento">
+                                                        <td class="text-center px-4 py-4 align-top" data-label="Documento">
                                                             @if($documentosBem === [])
                                                                 <span class="text-sm text-gray-500">-</span>
                                                             @else

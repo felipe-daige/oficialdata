@@ -98,9 +98,11 @@
                     <span class="dd">{{ $c['user']->name }}</span>
                     <span class="rt">{{ $c['r']['plano_atual'] }}, {{ $c['r']['consultas'] }} consultas, {{ Dinheiro::brl($c['r']['gasto_gratuito']) }} no Gratuito{{ $mm ? ', melhor no '.$mm['nome'] : '' }}</span>
                 </span>
-                @if ($c['mostraria'])
-                    <span class="chip ok">Apareceria</span>
-                @endif
+                <span class="adm-selo">
+                    @if ($c['mostraria'])
+                        <span class="chip ok">Apareceria</span>
+                    @endif
+                </span>
                 <span class="adm-valor">{{ $mm ? Dinheiro::brl($mm['economia']) : '-' }}</span>
             </a>
         @empty

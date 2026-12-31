@@ -117,13 +117,13 @@
             $pf ? $pf.($pf === 1 ? ' Pessoa' : ' Pessoas') : null, $pj ? $pj.($pj === 1 ? ' Empresa' : ' Empresas') : null]))])
         <table class="lista-dossie">
             <thead>
-                <tr><th class="icone"></th><th>Nome</th><th style="width: 150px">No Caso</th><th style="width: 170px">O Que Achamos</th><th style="width: 64px; text-align: right">Ficha</th></tr>
+                <tr><th class="icone"></th><th>Nome</th><th style="width: 150px; text-align: center">No Caso</th><th style="width: 170px">O Que Achamos</th><th style="width: 64px; text-align: right">Ficha</th></tr>
             </thead>
             @foreach ($mostradas as $i => $p)
                 <tr class="inteiro">
                     <td class="icone"><img src="{{ $ico($p['tipo'] === 'PF' ? 'perfil' : 'predio') }}" width="16" height="16" alt="" style="margin-top: 2px"></td>
                     <td><div class="titulo-linha" style="white-space: nowrap; overflow: hidden; width: 196px">{{ \Illuminate\Support\Str::limit($p['nome'], 24) }}</div><div class="doc">{{ $docDe($p['documento']) }}</div></td>
-                    <td>@include('pdf._pilula', ['texto' => \Illuminate\Support\Str::limit($p['papel'], 20, preserveWords: true)])</td>
+                    <td style="text-align: center">@include('pdf._pilula', ['texto' => \Illuminate\Support\Str::limit($p['papel'], 20, preserveWords: true)])</td>
                     <td><div style="font-weight: 600; white-space: nowrap; overflow: hidden; width: 170px">{{ \Illuminate\Support\Str::limit($p['achado'], 22) }}</div><div class="apoio" style="white-space: nowrap; overflow: hidden; width: 170px">{{ \Illuminate\Support\Str::limit($p['achado_detalhe'], 27) }}</div></td>
                     <td style="text-align: right">{!! $pag($p['pagina']) !!}</td>
                 </tr>
@@ -187,7 +187,7 @@
             : 'Nenhum Bem Encontrado'])
         @if ($listaBens)
             <table class="lista-dossie">
-                <thead><tr><th class="icone"></th><th>Bem</th><th style="width: 200px">Onde</th><th style="width: 144px">Situação</th><th style="width: 72px; text-align: right">Página</th></tr></thead>
+                <thead><tr><th class="icone"></th><th>Bem</th><th style="width: 200px">Onde</th><th style="width: 144px; text-align: center">Situação</th><th style="width: 72px; text-align: right">Página</th></tr></thead>
                 @foreach ($listaBens as $b)
                     <tr class="inteiro">
                         <td class="icone"><img src="{{ $ico($b['tipo'] === 'veiculo' ? 'chave' : 'casa') }}" width="16" height="16" alt="" style="margin-top: 2px"></td>
@@ -196,7 +196,7 @@
                             @if ($b['descricao'] !== '')<div class="apoio">{{ $b['descricao'] }}</div>@endif
                         </td>
                         <td><div style="font-weight: 600">{{ $b['onde'] }}</div><div class="apoio">{{ $b['onde_detalhe'] }}</div></td>
-                        <td>@include('pdf._selo', ['estado' => $b['situacao'], 'tom' => $b['tom']])</td>
+                        <td style="text-align: center">@include('pdf._selo', ['estado' => $b['situacao'], 'tom' => $b['tom']])</td>
                         <td style="text-align: right">{!! $pag($b['pagina']) !!}</td>
                     </tr>
                 @endforeach

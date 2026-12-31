@@ -6,7 +6,7 @@
         <tr>
             <th class="px-2 py-1.5 text-left">Quando</th>
             <th class="px-2 py-1.5 text-left">Quem</th>
-            <th class="px-2 py-1.5 text-left">Resultado</th>
+            <th class="px-2 py-1.5 text-center">Resultado</th>
             <th class="px-2 py-1.5 text-left">Tempo</th>
             <th class="px-2 py-1.5 text-right">Custo</th>
             <th class="px-2 py-1.5 text-right">Cobrado</th>
@@ -32,8 +32,8 @@
                     <div class="text-sm adm-secundario">via {{ $lote->tela }}</div>
                 @endif
             </td>
-            <td class="px-2 py-1.5 trilha-fcel--resultado" data-label="Resultado">
-                <div class="flex flex-wrap gap-1">
+            <td class="text-center px-2 py-1.5 trilha-fcel--resultado" data-label="Resultado">
+                <div class="flex justify-center flex-wrap gap-1">
                     @foreach($lote->desfechos as $_status => $_quantas)
                         <x-estudio.selo admin :estado="$_estado($_status)" :numero="$_quantas" :texto="$_rotulo[$_status] ?? $_status" />
                     @endforeach

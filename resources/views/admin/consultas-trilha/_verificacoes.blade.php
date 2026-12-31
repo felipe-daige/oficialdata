@@ -10,7 +10,7 @@
                 <th class="px-2 py-1.5 text-left">Alvo</th>
             @endif
             <th class="px-2 py-1.5 text-left">Fonte</th>
-            <th class="px-2 py-1.5 text-left">Resultado</th>
+            <th class="px-2 py-1.5 text-center">Resultado</th>
             <th class="px-2 py-1.5 text-left" title="Da primeira chamada à origem até o registro. Medido desde 21/10/2026.">Tempo</th>
             <th class="px-2 py-1.5 text-right" title="O que o ledger provedor_custos gravou durante a verificação. Numa consulta que cobre vários processos, rateado entre eles.">Custo</th>
             <th class="px-2 py-1.5 text-right" title="Débito da verificação e o motivo. R$ 0 por franquia, mês pago ou cota do plano não deixa linha no extrato, por isso o motivo aparece aqui.">Cobrado</th>
@@ -38,7 +38,7 @@
                 </td>
             @endif
             <td class="px-2 py-1.5 text-sm adm-tinta trilha-fcel--fonte" data-label="Fonte">{{ $exec->fonte_nome }}</td>
-            <td class="px-2 py-1.5 trilha-fcel--resultado" data-label="Resultado">
+            <td class="text-center px-2 py-1.5 trilha-fcel--resultado" data-label="Resultado">
                 <span class="inline-block px-2 py-0.5 rounded text-sm font-semibold" style="color:{{ $_cor }};background-color:{{ $_fundo }}">{{ $exec->desfecho_rotulo }}</span>
             </td>
             <td class="px-2 py-1.5 whitespace-nowrap tabular-nums adm-tinta trilha-fcel--tempo" data-label="Tempo">{{ $exec->tempo_texto }}</td>
