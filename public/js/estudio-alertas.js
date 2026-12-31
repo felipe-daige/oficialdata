@@ -267,8 +267,10 @@
                 icone: "tarefa", titulo: "Nenhum Alerta", frase: q ? "Nenhum alerta corresponde à busca." : "",
             });
         }
-        const esqueleto = () => `<section>${esqueletoEstudio.barra(95, 16)}<div class="alertasCartao">${esqueletoEstudio.repetir(4, () =>
-            esqueletoEstudio.linha(esqueletoEstudio.caixa(40, 38, 12) + esqueletoEstudio.barra(180, 16), "alertasLinha"))}</div></section>`;
+        const { barra, caixa, repetir } = esqueletoEstudio;
+        const esqueleto = () => `<section aria-hidden="true"><h2>${barra(64)}</h2><div class="alertasCartao">${repetir(4, i => `<div class="alertasLinha es-linha">
+            <div class="alertasDadosLinha">${caixa(40, 38, 11)}<div class="alertasDados"><b>${barra([168, 210, 146, 188][i])}</b><span>${barra([116, 98, 132, 104][i])}</span></div>
+                <span class="odChip neutro">${barra(34)}</span><span class="odBotao alertasAcao">${barra(72)}</span></div>${caixa(44, 44, "50%")}</div>`)}</div></section>`;
 
         function interromper() {
             leitura?.abort();

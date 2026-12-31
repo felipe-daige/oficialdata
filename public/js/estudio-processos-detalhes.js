@@ -681,7 +681,7 @@ function detailContent(c, key) {
             }${done.length ? "<h3>Concluídos</h3>" + done.map((t) => dayTask(t, { shortTitle: true, showDate: true })).join("") : ""}${pager("pageTasks", details.get(ci)?.taskPages)}</div>`;
         }
         case "calculos":
-            return `<section class="calcArea"><div data-calculos-processo>${esqueletoCalculos()}</div>
+            return `<section class="calcArea"><div data-calculos-processo>${esqueletoCalculos(true)}</div>
                 <h2>Começar com os Dados do Processo</h2>${tiposCalculo(ci)}</section>`;
         case "meta":
             return processMeta(c);
@@ -716,7 +716,7 @@ function caseSide(c, tab) {
     return `<div class="stack sideCase">${tab === "notes" ? "" : blockNotes}${tab === "dates" ? "" : blockNext}${tab === "meta" ? "" : summary}</div>`;
 }
 function detalhesPendentes(ci, tab) {
-    if (tab === "calculos") return esqueletoCalculos();
+    if (tab === "calculos") return esqueletoCalculos(true);
     const { caixa, barra, repetir, linha } = esProcessos;
     const titulos = { docs: "Documentos do Processo", notes: "Anotações", dates: "Prazos e agenda" };
     const n = { notes: details.get(ci)?.notes?.length, dates: details.get(ci)?.tasks?.length,

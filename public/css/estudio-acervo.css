@@ -1286,7 +1286,7 @@ body.acervo #odstudio {
     #odstudio .pessoaAcoesRodape:not(:has(.pessoaCaso)) .pessoaIr,
     #odstudio .pessoaCartao:has(.pessoaCaso):has(.pessoaIr) .pessoaChevron { display: none; }
     #odstudio .pessoaAcoesRodape .pessoaIr { font-size: 14px; }
-    #odstudio .pessoaAchados { gap: 6px; min-height: 0; }
+    #odstudio .pessoaAchados { gap: 6px; min-height: 30px; }
     #odstudio .pessoaRodape { min-height: 46px; margin-top: 4px; padding: 0 14px; }
     #odstudio .pessoaPropria { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 12px; padding: 16px; }
     #odstudio .pessoaPropria .pessoaCartaoTopo { flex: none; }

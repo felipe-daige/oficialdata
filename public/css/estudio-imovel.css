@@ -171,8 +171,10 @@
 .imGaveta .imLinha { padding-inline: 0; border-top: 0; }
 .imGaveta .odCampo { min-width: 0; width: 100%; min-height: 44px; }
 .imErro, .imLeitura .erroLeitura { color: var(--perigo); }
-.imEsqueleto .imFaixa > span { display: block; }
-.imEsqueleto .imSemDados, .imEsqueleto .imFatos { display: grid; gap: 16px; }
+/* Na espera, a maquete e os valores do topo ficam claros sobre o azul. */
+[data-im-esqueleto] .imHero { --edge: color-mix(in srgb, var(--im-palco) 72%, white); --icone: var(--edge); }
+[data-im-esqueleto] .imPartes .es-caixa { background: color-mix(in srgb, var(--edge) 85%, var(--icone)); }
+[data-im-esqueleto] .imCena .es-caixa { aspect-ratio: 344 / 154; }
 @media (max-width: 980px) {
     .imBens { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

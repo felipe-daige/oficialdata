@@ -81,21 +81,23 @@
             <div class="conProvas">${repetir(3, () => `<article>${caixa("100%", 104, 12)}<div class="es-texto">${barra("80%")}${barra("95%")}</div></article>`)}</div></section>`;
     }
     function relatorios(n) {
-        // Os seis pedidos na ordem da página. O valor de cada um vem da conta.
+        // Os pedidos na ordem da página. O valor de cada um vem da conta. Sem o Conhecer liberado, os dois ficam para pedir acesso.
         const tipos = [
             ["Uma Empresa ou Uma Lista", "Checagem de Empresa", "Dívidas, cobranças, trabalhista e processos", "Por Empresa"],
+            ["Empresa", "Conhecer Empresa", "Cadastro, certidões, processos e restrições", "", true],
+            ["Pessoa", "Conhecer Pessoa", "Cadastro, certidões, processos e restrições", "", true],
             ["Pessoa ou Empresa", "Essencial", "Cadastro, certidões, processos e restrições"],
             ["Pessoa ou Empresa", "Completo", "O Essencial com score, negativações e renda"],
             ["Pessoa ou Empresa", "Busca de Bens", "Imóveis, veículos e empresas ligadas"],
             ["Imóvel", "Compra de Imóvel", "Matrícula, vendedor e riscos da compra"],
             ["Pessoa ou Empresa", "Inquilino", "Crédito, processos de locação e parecer"],
         ];
-        const cartoes = tipos.slice(0, n("ofertas", tipos.length)).map(([para, nome, texto, rotulo], j) =>
-            `<article class="relCard"><span class="relIco">${caixa(22)}</span>
+        const cartoes = tipos.slice(0, n("ofertas", tipos.length)).map(([para, nome, texto, rotulo, restrita], j) =>
+            `<article class="relCard"${restrita ? ' data-estado="restrita"' : ""}><span class="relIco">${caixa(22)}</span>
             <div class="relNome"><p class="rot"${j ? "" : ' data-curto="Empresa ou Lista"'}><span>${para}</span></p><h3>${nome}</h3></div>${j ? "" : '<span class="selo and relNovo">Novo</span>'}
-            <p class="relDesc">${texto}</p><div class="relPe"><div class="relPreco"><p class="rot">${rotulo || "A Partir de"}</p>
+            <p class="relDesc">${texto}</p><div class="relPe">${restrita ? `<span class="odAcessoRestrito"><span class="odChip neutro">${caixa(14, 14, 4)}Restrita</span><a class="odBotao">${caixa(20, 20, 6)}<span>Pedir<i> Acesso</i></span></a></span>` : `<div class="relPreco"><p class="rot">${rotulo || "A Partir de"}</p>
             <p class="dado">${barra(78)}</p></div>${j ? "" : '<div class="relPrazo"><p class="rot">Pronto em</p><p class="dado">Até 5 Min</p></div>'}
-            <a class="odBotao relBotao">Pedir</a><span class="relSeta">${icone("arrow")}</span></div></article>`).join("");
+            <a class="odBotao relBotao">Pedir</a><span class="relSeta">${icone("arrow")}</span>`}</div></article>`).join("");
         const total = n("itens", 20);
         const pedidos = total ? `<div class="relCabeca"><span>Pedido</span><span>Estado</span><span>Pedido em</span><span>Valor</span></div>`
             + repetir(total, j => `<a class="relPedido"><span class="relIco cinza">${caixa(20)}</span>

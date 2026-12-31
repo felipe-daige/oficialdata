@@ -23,17 +23,34 @@ function escolherCalculo(ci = null) {
     origemNovoCalculo = ci ? document.activeElement : null;
     pop("Novo Cálculo", tiposCalculo(ci), "comecar");
 }
-function esqueletoCalculos() {
+// As colunas da linha pronta. Dentro do processo não há o menu de três pontos.
+function esqueletoCalculos(ci = false) {
     const { caixa, barra, linha, repetir } = esProcessos;
-    return '<div class="surface calcLista" data-espera>' + repetir(4, () =>
-        linha(caixa(40) + '<span class="es-texto">' + barra("65%") + barra("38%") + '</span>' + barra(100), "calcLinha")) + '</div>';
+    return '<div class="surface calcLista" data-espera>' + repetir(4, i => '<article class="calcLinha" aria-hidden="true">' +
+        linha(caixa(40) + '<span class="es-texto">' + barra([156, 188, 132, 172][i]) + barra([176, 104, 176, 120][i]) + '</span>') +
+        '<div class="calcValor"><strong>' + barra(96) + '</strong><small>' + barra(64) + '</small></div>' +
+        '<div class="calcAcoes"><span class="odBotao calcAbrir">' + barra(38) + '</span>' + (ci ? "" : '<span class="ib odBotao icone">' + caixa(20, 20, 6) + '</span>') + '</div></article>') + '</div>';
 }
+// O salvo abre no resultado; o novo, na primeira etapa; o rascunho, na etapa em que parou.
 function esqueletoPreenchimento() {
-    const { barra, repetir } = esProcessos;
-    return '<div class="calcEditor" data-espera><div class="calcCabecalho">' + barra("38%", 26) + '</div>' +
-        '<div class="calcGrade"><section class="surface calcCard">' + barra("45%", 20) +
-        repetir(4, () => '<div class="calcCampo">' + barra("30%") + barra("100%", 44) + '</div>') +
-        '</section><aside class="surface calcCard calcResumo">' + barra("40%") + barra("70%", 30) + '</aside></div></div>';
+    const { barra, caixa, repetir } = esProcessos;
+    const linha = (sectionData.rows || []).find(l => l.id === view.id);
+    const salvo = !!view.id && !linha?.rascunho;
+    const etapas = Object.values(etapasCalculo[view.fluxo || linha?.fluxo] || etapasCalculo.sentenca);
+    const titulo = view.id || view.etapa ? barra(salvo ? 230 : 128) : etapas[0];
+    const pergunta = largura => '<div class="calcCampo"><span>' + barra(largura) + '</span>' + caixa("100%", 44, 12) + '</div>';
+    return '<div class="calcEditor" data-espera aria-hidden="true"><div class="calcCabecalho"><div><h1>' + titulo + '</h1>' +
+        (salvo ? '<small>' + barra(176) + '</small>' : "") + '</div></div>' +
+        (salvo ? "" : '<nav class="calcPassos">' + etapas.map(nome => '<button type="button" class="odBotao calcPasso" disabled>' + nome + '</button>').join("") + '</nav>') +
+        '<div class="calcGrade' + (salvo ? " calcResultado" : "") + '"><div class="calcConteudo">' +
+        (salvo ? '<section class="surface calcCard"><h2>Parcelas e Vencimentos</h2><p class="calcAjuda">' + barra("74%") + '</p>' + repetir(3, i =>
+            '<div class="calcParcela"><div><strong>' + barra(72) + '</strong><small>' + barra(132) + '</small><small>' + barra([236, 212, 224][i]) + '</small></div><strong>' + barra(88) + '</strong></div>') + '</section>'
+            : '<section class="surface calcCard calcVinculo"><div><h2>Sem Processo</h2></div><div class="calcAcoes"><span class="odBotao">Ligar Processo</span></div></section>' +
+                '<section class="surface calcCard"><h2>' + barra(190) + '</h2><p class="calcAjuda">' + barra("56%") + '</p><div class="calcCampos">' +
+                repetir(4, i => pergunta([84, 78, 142, 56][i])) + '</div></section>') +
+        '</div><aside class="surface calcCard calcResumo"><small>' + barra(112) + '</small><strong class="calcTotal">' + barra(168) + '</strong>' +
+        (salvo ? '<div class="calcBarra"></div><dl class="calcComposicao">' + repetir(4, i => '<div><dt>' + barra([72, 96, 56, 84][i]) + '</dt><dd>' + barra(72) + '</dd></div>') + '</dl>' : "") + '</aside>' +
+        (salvo ? '<footer class="calcRodape"><div class="calcAcoes calcExportacoes">' + repetir(2, i => '<span class="odBotao">' + barra([92, 104][i]) + '</span>') + '</div></footer>' : "") + '</div></div>';
 }
 function opcoesCalculo(row) {
     pop("Opções do Cálculo", '<div class="modoLista">' +

@@ -2,7 +2,7 @@ import { larguras, temas } from "./cenarios.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
-import { componentes } from "./estudio-componentes.mjs";
+import { abrirCategoriaFicha, componentes } from "./estudio-componentes.mjs";
 import { evidencias } from "../Frontend/support/caminhos.mjs";
 
 const pasta = evidencias("estudio-imovel");
@@ -159,6 +159,7 @@ try {
         await gaveta.getByRole("button", { name: "Salvar", exact: true }).click();
         await corpo.getByRole("button", { name: "Consultar" }).waitFor();
         await corpo.getByRole("link", { name: "Abrir Ficha" }).click();
+        await abrirCategoriaFicha(page, "bens");
         await page.locator(".imBem").first().waitFor();
         assert.equal(await page.locator(".imBem").count(), 3);
         await page.getByText("Confirmado na Matrícula", { exact: true }).waitFor();

@@ -69,6 +69,7 @@ dialog.comecar .calcTipos { grid-template-columns: minmax(0, 1fr); }
     min-height: 76px;
     padding: 12px 20px;
 }
+.calcLista[data-espera] .es-linha { min-height: 44px; }
 .calcLinha + .calcLinha { border-top: 1px solid var(--edge); }
 .calcValor { text-align: right; font-variant-numeric: tabular-nums; }
 .calcValor .chip { display: table; margin-inline-start: auto; font-size: 14px; }
@@ -185,7 +186,7 @@ dialog.comecar .calcTipos { grid-template-columns: minmax(0, 1fr); }
     .calcLinha .calcAbrir { display: none; }
     .calcLista .calcLinha:has(.ib) { grid-template-columns: minmax(0, 1fr) 44px; }
     .calcLista .calcLinha:has(.ib) .calcAcoes { grid-area: 1 / 2 / 3 / 3; }
-    .calcLista .calcLinha:has(.ib) .calcValor { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; padding-left: 52px; text-align: left; }
+    .calcLista .calcLinha:has(.ib) .calcValor { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; min-height: 28px; padding-left: 52px; text-align: left; }
     .calcLista .calcLinha:has(.ib) .chip { margin: 0; }
     .calcFiltros .qbox { flex: 1 1 100%; }
     .calcEditor.naGaveta { padding-inline: 16px; }
