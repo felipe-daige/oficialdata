@@ -1189,8 +1189,11 @@ try {
         await navigateRail("pessoas", "#menu");
         await p.click('[data-row="1"]');
         await p.waitForSelector(".pfIdentity");
-        // Todas abertas ao entrar; o título fecha e abre de novo.
-        assert.equal(await p.locator(".pfSection[data-aberta]").count(), 9);
+        // Todas abertas ao entrar, menos, no celular, as que só têm Falta Consultar.
+        const semNada = width <= 760 ? await p.locator(".pfSection:has(.odCatValor[data-falta])").count() : 0;
+        assert.equal(await p.locator(".pfSection[data-aberta]").count(), 9 - semNada);
+        assert.equal(await p.locator(".pfSection:not([data-aberta]):has(.odCatValor[data-falta])").count(), semNada);
+        await abrirCategorias(p);
         const bens = p.locator("[data-categoria=bens]");
         await bens.locator(".odCatAbre").click();
         assert.equal(await bens.locator(".odCatAbre").getAttribute("aria-expanded"), "false");
@@ -1324,8 +1327,8 @@ try {
         await p.click("[data-check=quod]");
         assert.match(await p.locator('.gaveta .op[data-fonte=cadastro_quod] .pr').textContent(), /^Na Cota\d+\/150(no Mês)?$/);
         await fecharGaveta();
-        await p.waitForSelector('.offerLine button[data-consultar=protestos]');
-        assert.match(await p.locator('.offerLine button[data-consultar=protestos] .seloConsumo').getAttribute("title"), /\. Conta 2 por Alvo$/);
+        await p.waitForSelector('.pfLinha button[data-consultar=protestos]');
+        assert.match(await p.locator('.pfLinha[data-linha=protestos] .seloConsumo').getAttribute("title"), /\. Conta 2 por Alvo$/);
         const assertPrices = async (selector) => {
             const amounts = await p.locator(selector).evaluateAll((items) =>
                 items.map((item) => {
@@ -1346,7 +1349,7 @@ try {
             );
         };
         await assertPrices(
-            ".offerLine .offerPrice:visible, .pfOffer .offerAmount:visible",
+            ".pfLinha .pfAvailability:not([data-parada]):visible, .pfOffer .offerAmount:visible",
         );
         assert.equal(await p.locator(".pfContact:visible").count(), 0);
         await p.click("[data-mode=results]");
@@ -1496,7 +1499,7 @@ try {
             await abrirCategorias(p);
         };
         await recarregar();
-        const company = p.locator('.offerLine[data-kind="empresa"]');
+        const company = p.locator('.pfLinha[data-kind="empresa"]');
         // O catálogo só é solicitado quando as ofertas se aproximam da área visível.
         await company.first().scrollIntoViewIfNeeded();
         await company.locator('button[data-consultar=participacao_societaria]').waitFor();
@@ -1523,7 +1526,7 @@ try {
         assert.equal(await dividas.getAttribute("data-tom"), "at");
         assert.ok(await p.locator('[data-judicial="1"]').isDisabled());
         assert.equal(await p.locator(".pfMeter b").innerText(), "4 de 22");
-        assert.equal(await p.locator('[data-local=cnd_estadual] [data-consultar=cnd_estadual][data-uf=SP] .seloConsumo .seloApoio').textContent(), "12/175");
+        assert.equal(await p.locator('[data-local=cnd_estadual]:has([data-consultar=cnd_estadual][data-uf=SP]) .seloConsumo .seloApoio').textContent(), "12/175");
         assert.equal(await p.locator('[data-local=cnd_municipal] [data-consultar=cnd_municipal][data-uf=SP][data-municipio="São Paulo"]').count(), 1);
         assert.deepEqual(await p.locator(".pfJudicial .pfLabel").allTextContents(), ["Por Justiça", "Por Assunto"]);
         assert.deepEqual(await p.locator("[data-judicial] .grow").allTextContents(), ["Estadual", "Federal", "Trabalho", "Eleitoral", "Militar", "STJ",
@@ -1543,14 +1546,12 @@ try {
             // Protestos fora do ar fica só na linha do bloco Fora do Ar; o link de resultado com o tom é o da fonte avulsa.
             ["/stj-fora", "nao"],
         ]) {
-            const result = p.locator(`.pfResult[href="${href}"] .odSelo`);
+            const result = p.locator(`.pfLinha:has(.pfResult[href="${href}"]) .odSelo`);
             assert.equal(await result.getAttribute("data-estado"), state);
         }
         const federal = p.locator("[data-preset=cnd_federal]");
-        const disabled = federal.getByRole("button", { name: "Indisponível" });
-        assert.ok(await disabled.isDisabled());
-        await disabled.locator("svg").waitFor();
-        assert.equal(await disabled.evaluate((b) => getComputedStyle(b).cursor), "not-allowed");
+        assert.match(await federal.locator(".pfAvailability").textContent(), /Fonte em Pausa$/);
+        assert.equal(await federal.locator("button").count(), 0);
         const personal = p.locator(".pfRow").filter({ has: p.getByText("Dados Pessoais", { exact: true }) });
         assert.doesNotMatch(await p.locator(".vDocument").innerText(), /anos/);
         const nameSources = p.locator(width <= 720 ? "#pfMais #pfNameSources" : ".pfIdentity #pfNameSources");
@@ -1607,7 +1608,7 @@ try {
         await p.locator(".gaveta .op").getByText("Sollos (Estimativa)").waitFor();
         assert.doesNotMatch(await p.locator(".gaveta #options").innerText(), /Nascimento|Estado Civil|Mãe/i);
         await fecharGaveta();
-        assert.equal(await personal.locator("xpath=following-sibling::*[1]").getAttribute("data-preset"), "cadastro_pf");
+        assert.equal(await personal.locator("xpath=following-sibling::*[contains(@class, 'pfLinha')][1]").getAttribute("data-preset"), "cadastro_pf");
         const details = await personal.locator("..").textContent();
         for (const value of ["01/01/1980", "02/01/1980", "Casada"])
             assert.equal(details.toLowerCase().split(value.toLowerCase()).length, 2);
@@ -1615,10 +1616,10 @@ try {
         assert.doesNotMatch(details, /SEM DESCRIÇÃO/i);
         assert.equal(await federal.locator("a").count(), 0);
         await p.locator('[data-preset=cadastro_pf] a[href="/app/consulta/lote/21?fonte=cadastro_pf"]').waitFor();
-        assert.match(await p.locator("[data-preset=cadastro_pf]").innerText(), /Indisponível/);
+        assert.match(await p.locator("[data-preset=cadastro_pf]").textContent(), /em Pausa/);
         assert.equal(await p.locator("[data-preset=cadastro_quod] a").count(), 0);
         // Fonte fora do ar vai para o bloco fechado, sem ação de compra.
-        await p.locator('.pfOffline [data-preset=protestos] .pfAvailability:text("Fora do Ar")').waitFor({ state: "attached" });
+        await p.locator('.pfOffline [data-preset=protestos] .pfAvailability:has-text("Fora do Ar")').waitFor({ state: "attached" });
         // Fora do ar sem resposta anterior aparece uma vez só, no bloco fechado, e nunca no Histórico.
         for (const chave of ["protestos", "certidao_stj", "certidao_stf"])
             assert.equal(await p.locator(`#pfV4 :is([data-fonte="${chave}"], [data-preset="${chave}"])`).count(), 1, chave);
@@ -1656,10 +1657,7 @@ try {
         for (const theme of ["light", "dark"]) {
             const sizes = await p.locator(".pfPaper .offerPrice:visible").evaluateAll((buttons) =>
                 buttons.map((b) => [b.offsetHeight, b.offsetWidth, b.scrollWidth <= b.clientWidth + 1]));
-            assert.ok(sizes.every(([h, w, fits]) => h === (width <= 720 ? 48 : 44) && w === sizes[0][1] && fits), JSON.stringify(sizes));
-            const x = (await p.locator(".pfData:visible").first().boundingBox()).x;
-            for (const source of await p.locator(".offerInfo:visible").all())
-                assert.ok(Math.abs((await source.boundingBox()).x - x) < 1);
+            assert.ok(sizes.every(([h, w, fits]) => h === (width < 1100 ? 44 : 34) && w === sizes[0][1] && fits), JSON.stringify(sizes));
             await company.locator("button.offerPrice").focus();
             await company.locator("button.offerPrice").hover();
             if (process.env.ESTUDIO_CAPTURAS)
@@ -1705,7 +1703,7 @@ try {
         await recarregar();
         await federal.scrollIntoViewIfNeeded();
         await federal.locator('button[data-consultar=cnd_federal]').waitFor();
-        assert.equal(await disabled.count(), 0);
+        assert.equal(await federal.locator(".pfParada").count(), 0);
         await p.click("[data-check=complemento]");
         assert.match(await p.locator('.gaveta .op[data-fonte=renda_presumida] .pr').innerText(), /R\$\s0,50/);
         await fecharGaveta();
@@ -1717,7 +1715,7 @@ try {
         await fecharGaveta();
         await p.locator('[data-preset=cadastro_pf] button[data-consultar=cadastro_pf]').waitFor();
         await p.locator('[data-preset=cadastro_pf] a[href="/app/consulta/lote/21?fonte=cadastro_pf"]').waitFor();
-        assert.match(await federal.innerText(), /R\$ 3,00/);
+        assert.match(await federal.innerText(), /R\$\s3,00/);
         assert.deepEqual(await progress(), expected);
         assert.equal(await p.locator('#pfOptions button[data-consultar=cnd_federal]').count(), 0);
         await p.route("**/estudio/catalogo/1", (r) => r.abort());
@@ -1775,7 +1773,7 @@ try {
         } }));
         await recarregar();
         await p.locator("[data-preset=cadastro]").first().scrollIntoViewIfNeeded();
-        await p.locator("[data-preset=cadastro]").getByText("Indisponível").waitFor();
+        await p.locator("[data-preset=cadastro]").getByText("Fonte em Pausa").waitFor();
         await profileIcons("PJ");
         assert.ok(await p.locator(".vDocument button").evaluate(el => el.getBoundingClientRect().right <= innerWidth));
         assert.equal(await p.locator("[data-check=obito], [data-check=complemento]").count(), 0);
