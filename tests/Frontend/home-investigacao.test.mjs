@@ -171,41 +171,7 @@ async function capturarFicha(page, prefixo, estado) {
   });
 }
 
-async function aguardarAbertura(page) {
-  await rolarAte(page, '.rede__corpo');
-  await page.waitForFunction(() => !document.querySelector('.rede__particulas, .rede__corpo--espera, .rede__corpo--nasce'),
-    null, {timeout: Math.max(15000, timeout)});
-  await page.evaluate(() => scrollTo({top: 0, behavior: 'instant'}));
-}
-
-async function testarAbertura() {
-  for (const [acao, reducedMotion] of [['clique', 'no-preference'], ['foco', 'no-preference'], ['parado', 'reduce']]) {
-    const ctx = await contexto({viewport: {width: 1366, height: 800}, reducedMotion});
-    try {
-      const page = await ctx.newPage();
-      const erros = [];
-      page.on('pageerror', erro => erros.push(erro.message));
-      await carregar(page, '/');
-      const canvas = page.locator('.rede__particulas');
-      if (acao === 'parado') {
-        assert.equal(await canvas.count(), 0, 'Movimento reduzido mostra a ficha direto');
-      } else {
-        assert.equal(await canvas.count(), 1);
-        assert.equal(await canvas.getAttribute('aria-hidden'), 'true');
-        if (acao === 'clique') await canvas.click();
-        else await page.locator('[data-rede-card]').first().focus();
-        await page.waitForFunction(() => !document.querySelector('.rede__particulas'), null, {timeout: 3000});
-      }
-      assert.equal(await page.locator('.rede__achados > li').last().evaluate(el => getComputedStyle(el).opacity), '1');
-      assert.deepEqual(erros, []);
-    } finally {
-      await ctx.close();
-    }
-  }
-}
-
 async function testarFicha(page, prefixo) {
-  await aguardarAbertura(page);
   const ficha = page.locator('figure[data-rede]');
   const linhas = await ficha.locator('button[data-rede-card]').all();
   const pdf = ficha.getByRole('link', {name: 'Ver em PDF', exact: true});
@@ -563,7 +529,6 @@ try {
       for (const theme of ['light', 'dark']) await testarPagina(caminho, width, height, theme);
     }
   }
-  await testarAbertura();
   await testarSemJavaScript();
 } finally {
   writeFileSync(`${saida}/relatorio.json`, JSON.stringify({excecoesToque, paginas: relatorio}, null, 2));

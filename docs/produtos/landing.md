@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-30
+atualizado: 2026-12-21
 owner: OficialData
 tags: [landing, investigacao, banners, capturas, home]
 ---
@@ -16,7 +16,6 @@ A home (`resources/views/landing_page/paginas/inicio.blade.php`) usa o exemplo f
 
 - [x] Os canais comerciais permanecem na home. Na [consulta pública de CNPJ](consulta-publica/README.md#contato-da-empresa-consultada), o menu e o rodapé omitem a agenda e os contatos da OficialData.
 
-- [x] 30/12/2026 · A ficha do topo abre com as partículas do Estúdio (`estudio-particulas.js`, chamado por `abrirFicha` em `home-ao-vivo.js`): escrevem um CPF, viram uma pessoa e pousam no avatar e nos ícones, em cerca de 5 s. Clique ou foco adianta. Com movimento reduzido ou sem JavaScript, a ficha aparece direto.
 - [x] 20/12/2026 — O menu Plataforma abre a ficha, os assuntos, os produtos processuais e a vitrine de imóveis. Para quem usa os quatro perfis de `PaginasPublico`. `NavegacaoPublica` define os destinos para os dois tamanhos de tela e o rodapé. A documentação da API usa o mesmo cabeçalho com links técnicos e entrada própria.
 - [x] 20/12/2026 — Em “O que você descobre”, o botão de grade e lupa abre o catálogo em “Todas”. Os botões brancos de cada assunto mantêm o filtro específico. O convite final combina a pasta da OficialData com cadastro e contato.
 - [x] 20/12/2026 · A ficha de Maria fica no topo. Depois da faixa de fontes oficiais vêm “Como funciona”, “O que você descobre”, públicos, produtos processuais, API, planos, dúvidas e convite para investigar.
