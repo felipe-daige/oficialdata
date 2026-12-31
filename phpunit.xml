@@ -163,6 +163,9 @@
         <server name="TRACKING_ENABLED" value="false" force="true"/>
         <server name="API_BUSCA_NACIONAL_CORTESIA" value="" force="true"/>
         <server name="API_RELATORIOS_CONTAS" value="" force="true"/>
+        <server name="RELATORIO_TERRA_CONTAS" value="" force="true"/>
+        <server name="RELATORIO_ARRENDAR_CONTAS" value="" force="true"/>
+        <server name="RELATORIO_GARANTIA_CONTAS" value="" force="true"/>
         <server name="API_RELATORIOS_ISENTAS" value="" force="true"/>
         <server name="API_RELATORIOS_MARCA_FICHA" value="" force="true"/>
         <!-- Certidões do TJTO por tipo -->
