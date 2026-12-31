@@ -749,6 +749,8 @@ Para o parceiro mostrar a tela dele sem abrir o PDF. Tudo opcional: relatório m
 ## Log
 
 - 2026-12-31: Kit da escritura com os dados a mais do vendedor (SP, AL, BA, ES, GO e RS): `acesa_com_dados` e `pede` em `escritura_ufs`.
+- 2026-12-31: `opcoes` lê as fontes no ar uma vez para montar `consultas_pessoa`, e não a cada documento, estado e tipo (972 vezes). Medido em produção, só leitura: o mapa foi de 197 s para 1,3 s, com a mesma saída.
+
 - 2026-12-29: `fontes[].detalhe` e `resultado.detalhe` do IPTU: código, validade, valor da dívida, sanções, embargos e parcelas. No mesmo conserto, `ambiental` passa a ter veredito: saía sempre `indeterminada`, com embargo ou sem, porque a fonte não mandava a contagem.
 - [x] 25/12/2026 — Rural por pessoa nas consultas avulsas: `ambiental`, `trabalho-escravo` e `terras-sigef`, nacionais e só caminho nosso. No "Posso comprar esta terra?", a certidão do ITR passa a sair pelo produto `nirf_imovel` (o `CaminhoDiretoResolver` escolhe o robô próprio quando liberado), e não mais pela chave do robô, fechado.
 - 25/12/2026 | Arrendamento e garantia rural ganham orçamento, pedido, perguntas próprias e PDF. As portas de ambos começam fechadas.

@@ -159,6 +159,9 @@ class DocumentosPessoaApi
     /** @var array<string, list<string>> fontes da busca nacional por tipo de pessoa (a composição custa ~0,5 s) */
     private array $nacional = [];
 
+    /** @var list<string>|null fontes no ar, guardadas só enquanto `mapa()` monta (31/12/2026) */
+    private ?array $noArDoMapa = null;
+
     public function __construct(
         private ComposicaoEssencial $essencial,
         private CatalogoFontesAvulsas $catalogo,
@@ -488,7 +491,7 @@ class DocumentosPessoaApi
     private function todasNoAr(array $chaves, string $tipoPessoa): array
     {
         $registro = app(FonteRegistry::class);
-        $noAr = $this->catalogo->chavesDisponiveis();
+        $noAr = $this->noAr();
         $ok = fn (string $c) => $this->catalogo->aceitaTipo($c, $tipoPessoa) && (FonteSensivel::exigeLiberacao($c)
             ? $registro->get($c)?->pronta() === true && ! $registro->indisponivel($c) && ! CatalogoFontesAvulsas::emManutencao($c) && ! JanelaFonte::emJanelaFechada($c)
             : in_array($c, $noAr, true));
@@ -552,18 +555,24 @@ class DocumentosPessoaApi
     public function mapa(?User $dono = null): array
     {
         $saida = [];
-        foreach (self::DOCS as $doc) {
-            if (! self::contaLiberada($doc, $dono)) {
-                $saida[$doc] = array_fill_keys(ComposicaoEssencial::UFS, ['PF' => null, 'PJ' => null]);
+        // Uma leitura do catálogo para o mapa inteiro. Refeita a cada documento, estado e tipo, a rota levava mais de 2 minutos.
+        $this->noArDoMapa = $this->catalogo->chavesDisponiveis();
+        try {
+            foreach (self::DOCS as $doc) {
+                if (! self::contaLiberada($doc, $dono)) {
+                    $saida[$doc] = array_fill_keys(ComposicaoEssencial::UFS, ['PF' => null, 'PJ' => null]);
 
-                continue;
-            }
-            foreach (ComposicaoEssencial::UFS as $uf) {
-                foreach (['PF', 'PJ'] as $tipo) {
-                    $chaves = $this->chaves($doc, $tipo, $uf);
-                    $saida[$doc][$uf][$tipo] = $chaves === [] ? null : $this->preco($chaves, $doc)['total'];
+                    continue;
+                }
+                foreach (ComposicaoEssencial::UFS as $uf) {
+                    foreach (['PF', 'PJ'] as $tipo) {
+                        $chaves = $this->chaves($doc, $tipo, $uf);
+                        $saida[$doc][$uf][$tipo] = $chaves === [] ? null : $this->preco($chaves, $doc)['total'];
+                    }
                 }
             }
+        } finally {
+            $this->noArDoMapa = null;
         }
 
         return $saida;
@@ -790,6 +799,12 @@ class DocumentosPessoaApi
         return $grupos !== [] && ! collect($grupos)->contains(fn ($g) => array_diff((array) $g, ['nome']) === []);
     }
 
+    /** @return list<string> fora do mapa a leitura é sempre nova: o processo da fila vive horas */
+    private function noAr(): array
+    {
+        return $this->noArDoMapa ?? $this->catalogo->chavesDisponiveis();
+    }
+
     /**
      * No ar, aceita o tipo e, no CPF, emite com nome e nascimento. A fonte que fica fora do catálogo da tela de propósito
      * (a CEAT por região, só da busca nacional) está no ar quando ela mesma diz que está.
@@ -799,7 +814,7 @@ class DocumentosPessoaApi
      */
     private function filtrar(array $chaves, string $tipoPessoa): array
     {
-        $noAr = $this->catalogo->chavesDisponiveis();
+        $noAr = $this->noAr();
 
         return array_values(array_filter(array_unique($chaves), fn (string $c) => (in_array($c, $noAr, true) || self::foraDoCatalogoNoAr($c))
             && $this->catalogo->aceitaTipo($c, $tipoPessoa)
