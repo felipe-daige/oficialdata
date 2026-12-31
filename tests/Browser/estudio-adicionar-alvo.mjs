@@ -43,6 +43,8 @@ async function cenario(width, tema) {
   const posts = rota => chamadas.filter(c => c.path === rota && c.method === "POST");
   let existe = false, existeEmpresa = false, manutencao = false, mudou = false, preco = 7.5;
   let identidade = { disponivel: true, conhecida: false, automatica: true, preco: 0, na_cota: true };
+  const restrita = { estado: "restrita", estado_label: "Restrita", disponivel: false, pedir_acesso_url: "https://wa.me/5500012345678?text=Pedir%20acesso" };
+  let buscaNome = { disponivel: true, preco: 2.5, na_cota: false };
   const guardados = [];
   let ultimo = 0;
   const itens = [
@@ -105,7 +107,7 @@ async function cenario(width, tema) {
         gratis: { ...gratis, usados: 15, restantes: 0, sobram: 0, bloqueado: true, mensagem: esgotou } });
       if (tipo === "cnpj") return json({ tipo, existente: null, socios: { total: socios.length, itens: socios }, gratis,
         empresa: { razao_social: "ATLAS COMERCIO LTDA", situacao_cadastral: "ATIVA", data_inicio_atividade: "2012-03-14" } });
-      if (tipo === "nome") return json({ tipo, busca: { disponivel: true, preco: 2.5, na_cota: false } });
+      if (tipo === "nome") return json({ tipo, busca: buscaNome });
       return json({ tipo });
     }
     if (path === "/app/investigacao/identidade") {
@@ -288,7 +290,9 @@ async function cenario(width, tema) {
   await campo.fill("111.444.777-35");
   const descobrir = g.locator("[data-atalho]");
   await descobrir.waitFor();
-  assert.match(await descobrir.innerText(), /Descobrir Nome e Nascimento[\s\S]*R\$\s2,50/);
+  assert.equal(await descobrir.innerText(), "Preencher pelo CPF");
+  assert.match(await g.locator(".buscaFicha").innerText(), /Preencher Nome e Nascimento[\s\S]*Pelo CPF[\s\S]*R\$\s2,50/);
+  assert.ok((await descobrir.boundingBox()).height >= 56, "O botão de preencher é grande");
   assert.equal(pedidos("/app/investigacao/identidade").length, 1);
   assert.equal(await principal.innerText(), "Criar Ficha no Caso");
   await foto("04-cpf-com-preco");
@@ -305,9 +309,35 @@ async function cenario(width, tema) {
   assert.equal(await g.locator("[data-atalho]").count(), 0);
   await fechar();
 
+  // Conta sem a busca: o mesmo bloco, com o WhatsApp no lugar do botão, antes do motivo. O preço não aparece.
+  const pedirAcesso = async (tipo, texto) => {
+    await page.evaluate(() => EstudioAlvos.abrir({ origem: "alvo" }));
+    await campo.fill(texto);
+    const bloco = g.locator(".buscaFicha.fechada"), zap = bloco.getByRole("link", { name: "Pedir Acesso pelo WhatsApp" });
+    await zap.waitFor();
+    assert.equal(await zap.getAttribute("href"), restrita.pedir_acesso_url);
+    assert.ok((await zap.boundingBox()).height >= 56, "O botão do WhatsApp é grande");
+    assert.match(await bloco.innerText(), tipo === "cpf" ? /Preencher Nome e Nascimento/ : /Preencher CPF e Nascimento/);
+    assert.doesNotMatch(await bloco.innerText(), /R\$/);
+    assert.equal(await g.locator("[data-atalho]").count(), 0);
+    assert.equal(await zap.locator("path").first().evaluate(el => getComputedStyle(el).strokeWidth), "1.3px");
+    assert.ok(await bloco.evaluate(el => !!(el.compareDocumentPosition(document.querySelector(".gaveta .motivo") ||
+      document.querySelector(".gaveta .motivoCampo")) & Node.DOCUMENT_POSITION_FOLLOWING)), "O bloco restrito vem antes do motivo");
+    await foto("04-restrita-" + tipo);
+    await fechar();
+  };
+  identidade = buscaNome = restrita;
+  await pedirAcesso("cpf", "111.444.777-35");
+  await pedirAcesso("nome", "Marina Teles");
+  identidade = { disponivel: false };
+  buscaNome = { disponivel: true, preco: 2.5, na_cota: false };
+
   // Nome: homônimos, É Esta e o nome completo da busca.
   await page.evaluate(() => EstudioAlvos.abrir({ origem: "alvo" }));
   await campo.fill("Marina Teles");
+  await g.locator("[data-atalho]").waitFor();
+  assert.match(await g.locator(".buscaFicha").innerText(), /Preencher CPF e Nascimento[\s\S]*Pelo Nome Completo[\s\S]*Preencher pelo Nome[\s\S]*R\$\s2,50/);
+  await foto("04-nome-com-preco");
   await g.locator("[data-atalho]").click();
   await g.locator(".cand").first().waitFor();
   assert.equal(await g.locator(".cand").count(), 2);

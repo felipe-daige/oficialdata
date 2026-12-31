@@ -299,6 +299,10 @@ body.dark #odstudio .inicioAtalho.inicioAceso {
 #odstudio .inicioAtalho.odLinhaRestrita .odAcessoRestrito > a > span {
     display: none;
 }
+#odstudio .inicioAtalho.odLinhaRestrita .odAcessoRestrito > a > svg {
+    width: 24px;
+    height: 24px;
+}
 /* O selo mais justo para caber no cartão de 1280 px; o preço vai sem a moeda. */
 #odstudio .inicioSelo .seloConsumo {
     gap: 5px;

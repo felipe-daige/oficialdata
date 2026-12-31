@@ -55,7 +55,7 @@ Para rodar só o Quadro de 390 px no escuro, use `ESTUDIO_LARGURA=390 ESTUDIO_TE
 
 ### Acesso a consultas restritas
 
-`acessoRestrito(oferta)` no Estúdio e `<x-acesso-restrito>` no Blade recebem o estado e o link de `FonteSensivel`. O selo neutro leva cadeado e a ação secundária **Pedir Acesso** leva o WhatsApp. A ação abre em outra aba, tem nome acessível com o nome da consulta e área de toque de 44 px, ou 48 px no celular. A oferta aparece na mesma lista com um contêiner de leitura, com o link de acesso no lugar do preço.
+`acessoRestrito(oferta)` no Estúdio e `<x-acesso-restrito>` no Blade recebem o estado e o link de `FonteSensivel`. O selo neutro leva cadeado e a ação secundária **Pedir Acesso** leva o WhatsApp, em verde suave e com o ícone de linha fina (`window.iconeWhatsapp`, 24 px). A ação abre em outra aba, tem nome acessível com o nome da consulta e área de toque de 44 px, ou 48 px no celular. A oferta aparece na mesma lista com um contêiner de leitura, com o link de acesso no lugar do preço.
 
 ### Avisos, listas vazias e valores
 

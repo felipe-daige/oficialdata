@@ -463,26 +463,42 @@ function abrir({
     return window.seloConsumo(g.ilimitado ? { tipo: "ilimitado" } : { tipo: "gratis", usado: g.limite - g.restantes, limite: g.limite });
   }
 
+  // O bloco grande de preencher a ficha (30/12/2026). Conta sem a busca vê o mesmo bloco, com o WhatsApp no lugar.
+  const preencher = {
+    nome: ["Preencher CPF e Nascimento", "Pelo Nome Completo", "Buscamos quem tem este nome e você escolhe a pessoa certa.", "Preencher pelo Nome"],
+    cpf: ["Preencher Nome e Nascimento", "Pelo CPF", "Buscamos de quem é este CPF e preenchemos a ficha.", "Preencher pelo CPF"],
+  };
+  function blocoBusca(oferta) {
+    const [titulo, apoio, texto, acao] = preencher[atual.tipo];
+    const restrita = oferta.estado === "restrita";
+    const selo = restrita ? `<span class="chipR">${window.iconeEstudio("cadeado")}Restrita</span>`
+      : oferta.na_cota && Number(oferta.preco) <= 0 ? seloCota() : window.seloConsumo({ tipo: "pago", valor: Number(oferta.preco) || 0 });
+    const nota = restrita ? "Abre a conversa pronta" : !motivoValido() ? "O motivo é pedido antes de buscar"
+      : oferta.automatica ? "Não usa o saldo" : "Só desconta com o seu clique";
+    return `<section class="buscaFicha${restrita ? " fechada" : ""}">
+      <div class="topoB"><span class="ic">${icone(restrita ? tipos[atual.tipo][2] : "brilho")}</span><span class="tx"><b>${titulo}</b><em>${apoio}</em></span></div>
+      <p>${restrita ? "Sua conta ainda não tem esta busca. Peça a liberação para a nossa equipe." : texto}</p>
+      ${restrita ? `<a class="agir zap" href="${esc(oferta.pedir_acesso_url)}" target="_blank" rel="noopener">${window.iconeWhatsapp}<span>Pedir Acesso pelo WhatsApp</span></a>`
+        : `<button type="button" class="agir" data-atalho ${atual.busca ? "disabled" : ""}>${atual.busca ? '<span class="gira" aria-hidden="true"></span>' : icone("brilho")}<span>${atual.busca ? "Buscando Agora" : acao}</span></button>`}
+      <div class="peB">${selo}<small>${nota}</small></div></section>`;
+  }
+
   // O atalho só aparece onde a busca existe para a conta e ainda falta o dado.
   function atalho() {
     const { tipo, previa: p } = atual;
     if (tipo === "cpf") {
       const id = p?.identidade;
       if (atual.d.nome) return "";
-      if (id?.estado === "restrita") return window.acessoRestrito(id, "Descobrir Nome e Nascimento");
+      if (id?.estado === "restrita") return blocoBusca(id);
       if (!id?.disponivel) return "";
       // Busca sem custo com motivo pronto não pede clique: ela já roda sozinha.
       if (id.automatica && motivoValido() && (!atual.tentou || atual.busca || !atual.erroBusca)) return "";
-      return botaoAtalho("Descobrir Nome e Nascimento", id.automatica ? "Não usa o saldo" : "Só desconta com o seu clique",
-        id.preco, id.automatica && id.na_cota) + (motivoValido() ? "" : '<p class="apoio dica">O motivo é pedido antes de buscar.</p>');
+      return blocoBusca(id);
     }
     if (tipo === "nome") {
       const b = p?.busca;
       if (atual.cand || atual.escolhido || atual.buscouNome) return "";
-      if (b?.estado === "restrita") return window.acessoRestrito(b, "Descobrir CPF pelo Nome");
-      if (!b?.disponivel) return "";
-      return botaoAtalho("Descobrir CPF pelo Nome", "Mostra quem tem este nome", b.preco, b.na_cota && Number(b.preco) <= 0) +
-        '<p class="apoio dica">O nascimento ajuda a achar a pessoa certa.</p>';
+      return b?.estado === "restrita" || b?.disponivel ? blocoBusca(b) : "";
     }
     const consulta = def()?.consulta;
     if (!consulta || !atual.consulta) return "";
@@ -689,12 +705,15 @@ function abrir({
     if (tipo === "cpf" && atual.d.mae) linhas.push(linhaDado("mae", "Mãe", "", "users"));
     if (tipo === "nome" && atual.escolhido) linhas.unshift(linhaDado("nome", "Nome Completo", "", "nome"));
     const cand = atual.cand || [];
-    return `${tipo === "cnpj" ? "" : cartaoMotivo()}
+    // O bloco restrito vem antes do motivo, que não serve a quem não pode buscar. O liberado, depois.
+    const bloco = preencher[tipo] ? atalho() : "";
+    const fechada = bloco && (atual.previa.busca || atual.previa.identidade).estado === "restrita";
+    return `${fechada ? bloco : ""}${tipo === "cnpj" ? "" : cartaoMotivo()}${fechada ? "" : bloco}
       <h3>Dados Básicos da Ficha</h3>
       ${auto ? `<p class="auto${girando ? "" : " ok"}">${girando ? '<span class="gira" aria-hidden="true"></span>' : icone("check")}<span>${esc(auto)}</span>${seloAuto}</p>` :
         esgotou ? `${aviso(esgotou, "atencao")}<div class="faixaConsumo">${window.seloConsumo({ tipo: "gratis", usado: atual.previa.gratis.limite, limite: atual.previa.gratis.limite })}<a href="/app/planos?estudio=1">Assinar para Ilimitado</a></div>` :
-        '<p class="apoio">Preencha o que souber. O resto, descubra.</p>'}
-      ${atalho()}
+        `<p class="apoio">${bloco ? "Ou digite você mesmo." : "Preencha o que souber. O resto, descubra."}</p>`}
+      ${bloco ? "" : atalho()}
       ${atual.erroBusca ? aviso(atual.erroBusca, "atencao") : ""}
       ${cand.length ? `<p class="rot topo">${cand.length} Pessoas com Este Nome. Qual É?</p>
         <div class="dados lista">${cand.map((c, i) => `<div class="cand">${identidadeEstudio.letras(c.nome, c.tipo_pessoa)}
