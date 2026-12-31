@@ -39,6 +39,66 @@
         return {marcar, abrir, atual: () => atual};
     }
 
+    // Abertura da ficha do topo: as partículas escrevem um CPF, viram uma pessoa e pousam no avatar e
+    // nos ícones. Toca uma vez por carga, quando a ficha aparece. Clique ou foco adianta a ficha.
+    function abrirFicha(corpo, signal) {
+        if (!corpo?.classList.contains('rede__corpo--espera')) return;
+        if (!window.EstudioParticulas) { corpo.classList.remove('rede__corpo--espera'); return; }
+        corpo.dataset.abertura = '1';
+        corpo.querySelectorAll('.rede__achados > li').forEach((linha, i) => linha.style.setProperty('--ordem', i + 1));
+        const canvas = document.createElement('canvas');
+        canvas.className = 'rede__particulas';
+        canvas.setAttribute('aria-hidden', 'true');
+        corpo.append(canvas);
+        const prazos = [], em = (ms, fn) => prazos.push(setTimeout(fn, ms));
+        const fim = new AbortController();
+        let particulas = null, entregue = false;
+
+        function encerrar() {
+            prazos.forEach(clearTimeout);
+            fim.abort();
+            observer.disconnect();
+            particulas?.parar();
+            canvas.remove();
+            corpo.classList.remove('rede__corpo--espera', 'rede__corpo--nasce');
+        }
+        function entregar() {
+            if (entregue) return;
+            if (!particulas) { encerrar(); return; }
+            entregue = true;
+            prazos.forEach(clearTimeout);
+            // A ficha é inclinada: a escala volta das medidas da tela para as do canvas.
+            const base = canvas.getBoundingClientRect(), escala = canvas.offsetWidth / base.width;
+            particulas.entregar([...corpo.querySelectorAll('.rede__avatar, .rede__icone')].map(alvo => {
+                const r = alvo.getBoundingClientRect();
+                return [(r.left - base.left + r.width / 2) * escala, (r.top - base.top + r.height / 2) * escala, r.width * escala / 2];
+            }));
+            em(420, () => {
+                canvas.classList.add('rede__particulas--sai');
+                corpo.classList.replace('rede__corpo--espera', 'rede__corpo--nasce');
+            });
+            em(1700, encerrar);
+        }
+        function comecar() {
+            if (fim.signal.aborted) return;
+            particulas = window.EstudioParticulas.montar(canvas);
+            [[150, '000'], [380, '000.000'], [610, '000.000.000'], [840, '000.000.000-00']].forEach(([ms, texto]) =>
+                em(ms, () => particulas.sinal({modo: 'digitando', texto})));
+            em(1750, () => particulas.sinal({modo: 'tipo', tipo: 'cpf'}));
+            em(3900, entregar);
+        }
+
+        const observer = new IntersectionObserver(entradas => {
+            if (!entradas.some(entrada => entrada.isIntersecting)) return;
+            observer.disconnect();
+            Promise.resolve(document.fonts?.load('800 40px Archivo')).catch(() => {}).then(comecar);
+        }, {threshold: .25});
+        observer.observe(corpo);
+        canvas.addEventListener('click', entregar);
+        corpo.addEventListener('focusin', encerrar, {signal: fim.signal});
+        signal.addEventListener('abort', encerrar, {once: true, signal: fim.signal});
+    }
+
     function init() {
         const home = document.querySelector('[data-home-live]');
         if (!home) { dispose(); return; }
@@ -80,6 +140,8 @@
                 });
             });
         }
+
+        abrirFicha(home.querySelector('[data-rede] .rede__corpo'), controller.signal);
 
         // Sem o acordeão, o resumo e o PDF continuam disponíveis.
         const linhas = [...home.querySelectorAll('[data-rede-card]')].map(botao => ({

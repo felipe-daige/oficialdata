@@ -94,6 +94,15 @@
           @endforeach
         </ul>
       </div>
+      {{-- Esconde a ficha antes da primeira pintura, para a abertura em partículas (home-ao-vivo.js) não
+           piscar. Se aquele script não assumir em 4 s, a ficha volta sozinha. --}}
+      <script>
+        (corpo => {
+          if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+          corpo.classList.add('rede__corpo--espera');
+          setTimeout(() => { if (!corpo.dataset.abertura) corpo.classList.remove('rede__corpo--espera'); }, 4000);
+        })(document.currentScript.previousElementSibling);
+      </script>
     </figure>
   </div>
 </section>
