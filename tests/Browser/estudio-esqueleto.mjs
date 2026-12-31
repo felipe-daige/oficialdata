@@ -73,7 +73,8 @@ const respostas = {
     "/matricula/4": { resultado_id: 4, status: null, preco: 14.9, imovel: { tipo: "casa", matricula: "12.345" } },
     "/imovel/4": { id: 4, tipo: "casa", titulo: "Casa em Campinas", fatos: [], situacao: [], consultas: [], feitas: 0, donos: [] },
     "/ficha/3": ficha, "/perfil/3": perfil, "/catalogo/3": [
-        ...dados.catalogoFicha,
+        ...dados.catalogoFicha.filter(f => f.chave !== "cadastro_pf"),
+        fontes.find(f => f.chave === "cadastro_pf"),
         { chave: "cnd_estadual", nome: "CND Estadual" }, { chave: "cnd_municipal", nome: "CND Municipal" },
     ],
     "/lista": { casos: [], pessoas: Array.from({ length: 40 }, (_, i) => ({
@@ -253,12 +254,18 @@ async function testarFicha({ page, segurar, capturar, medir }) {
         await page.locator(seletor).evaluate(el => el.scrollIntoView({ block: "center" }));
         antesCatalogo[nome] = await capturar(nome, seletor);
     }
-    const ofertas = () => page.locator(".pfLinha").evaluateAll(lista =>
-        lista.map(el => el.getBoundingClientRect().height));
+    const ofertas = () => page.locator("#pfFaltas .pfLinha:visible").evaluateAll(lista => lista.map(el => ({
+        grupo: el.closest("details").dataset.pfGrupo,
+        chave: el.dataset.linha,
+        local: el.dataset.lugar,
+        altura: el.getBoundingClientRect().height,
+    })));
     const alturas = await ofertas();
+    const chavesOfertadas = new Set(respostas["/catalogo/3"].map(f => f.chave));
+    assert.ok(alturas.some(f => !chavesOfertadas.has(f.chave)), "A espera inclui fontes que ainda precisam ser confirmadas");
     catalogo();
     await page.locator('#pfOptions .pfTopic').first().waitFor({ state: "attached" });
-    assert.deepEqual(await ofertas(), alturas);
+    assert.deepEqual(await ofertas(), alturas.filter(f => chavesOfertadas.has(f.chave)));
     for (const [nome, seletor] of Object.entries(secoes)) {
         await page.locator(seletor).evaluate(el => el.scrollIntoView({ block: "center" }));
         medir(nome, antesCatalogo[nome], await capturar(nome, seletor, true));

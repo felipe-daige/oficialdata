@@ -17,6 +17,9 @@ const historico = Object.keys(mapa).map((chave, i) => ({
     indicador: { estado: i < 4 ? "irregular" : "nao_encontrado", label: i < 4 ? `${i + 1} Processos` : "Nada Consta" },
     detalhes_url: `/app/consulta/lote/${i + 1}?fonte=${chave}`,
 }));
+for (const [i, estado, label] of [[0, "irregular", "Irregular"], [4, "regular", "Regular"], [5, "nao_encontrado", "Nada Consta"]]) {
+    Object.assign(historico[i], { estado: "Sem informação", indicador: { estado, label } });
+}
 const f = { p: pessoa, origens: [], casos: [], dados: {
     situacao: "Regular", historico, cruzamentos: { identidade: [
         { campo: "nome", divergencia: true, valores: [
@@ -35,11 +38,12 @@ const perfil = p => ({ rede: { raiz: "alvo", nos: [{ ...p, id: "alvo", rotulo: p
 const catalogo = ["cadastro_pf", "protestos", "cnd_federal", ...Object.keys(mapa)].map(chave => ({
     chave, nome: chave, estado: "disponivel", valor: 3, preco_label: "R$ 3,00",
 }));
-const browser = await chromium.launch();
-try {
-    for (const [width, height] of larguras([[1366, 768], [1440, 900], [1024, 768], [390, 844], [320, 700]])) {
+for (const [width, height] of larguras([[1366, 768], [1440, 900], [1024, 768], [390, 844], [320, 700]])) {
+    const browser = await chromium.launch();
+    try {
         for (const tema of temas(["claro", "escuro"])) {
             const page = await browser.newPage({ viewport: { width, height }, reducedMotion: "reduce" });
+            page.setDefaultTimeout(10000);
             const mobile = width <= 860;
             const erros = [];
             page.on("pageerror", e => erros.push(e.message));
@@ -106,6 +110,12 @@ try {
                 assert.ok(await conteudo.evaluate(el => el.scrollHeight <= el.clientHeight + 1),
                     JSON.stringify(await conteudo.evaluate(el => [el, ...el.querySelectorAll("#pfV4, .vMain, .vHero, [data-page='0'], .pfMesa, .pfMenu, .pfQuadro")].map(node => [node.className, node.clientHeight, node.scrollHeight, getComputedStyle(node).overflow, node.getBoundingClientRect().bottom]))));
             }
+            for (const [i, texto, estado] of [[0, "Irregular", "at"], [4, "Regular", "ok"], [5, "Nada Consta", "ok"]]) {
+                const linha = processos.locator(`[data-linha="${chave(i)}"]`);
+                assert.equal(await linha.locator(".odSelo").innerText(), texto);
+                assert.equal(await linha.locator(".odSelo").getAttribute("data-estado"), estado);
+                assert.equal(await processos.locator(`.pfSemItens [data-linha="${chave(i)}"]`).count(), 0);
+            }
             const busca = page.locator("#pfFind");
             await busca.fill("consulta trabalhista 140");
             await page.locator("#pfBuscaResultados .pfLinha[data-linha=" + chave(139) + "]:visible").waitFor();
@@ -116,7 +126,7 @@ try {
             const grupos = page.locator("#pfFaltas details");
             assert.ok(await grupos.count() > 1);
             assert.equal(await grupos.count(), await page.locator("#pfFaltas details[open]").count());
-            assert.ok(await page.getByRole("button", { name: "Completar Tudo", exact: true }).isVisible());
+            assert.equal(await page.getByRole("button", { name: "Completar Tudo", exact: true, includeHidden: true }).count(), 0);
             assert.ok(await page.locator('#pfFaltas [data-completar="dividas"]').isEnabled());
             for (const selo of (await page.locator("#pfFaltas .pfLinha:visible > .odSelo").all()).slice(0, 5)) assert.ok(await selo.evaluate(seloInteiro));
             await page.goto("http://localhost" + base + "#perfil/4");
@@ -130,7 +140,7 @@ try {
             await page.close();
             console.log("Ficha leve", width, height, tema, "OK");
         }
+    } finally {
+        await browser.close();
     }
-} finally {
-    await browser.close();
 }

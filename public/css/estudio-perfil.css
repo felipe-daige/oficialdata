@@ -1002,6 +1002,7 @@ body.dark #pfV4 {
 #pfV4 .pfLinha > .pfResult { position: absolute; inset: 0; }
 #pfV4 .pfLinha > .pfResult:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
 #pfV4 .pfLinha > :not(.pfResult) { position: relative; pointer-events: none; }
+#pfV4 .pfLinha > .pfResult:is(:hover, :focus-visible) { background: transparent; }
 #pfV4 .pfLinha .pfAvailability > * { pointer-events: auto; }
 #pfV4 .pfLinha > :is(.odLogo, .symbol) { --logo: 36px; width: 36px; height: 36px; border-radius: 8px; }
 #pfV4 .pfLinha > .symbol { display: grid; place-items: center; background: var(--icone-bloco-fundo); color: var(--icone-bloco); }
@@ -1051,7 +1052,7 @@ body.dark #pfV4 {
 }
 
 /* A altura vem de #content, que já desconta a barra do Estúdio. */
-#pfV4 > .vMain { --pf-selo: 154px; --pf-custo: 296px; box-sizing: border-box; width: min(100% - 32px, 1380px); margin: 0 auto; padding-block: 12px 16px; }
+#pfV4 > .vMain { --pf-selo: 154px; --pf-custo: 312px; box-sizing: border-box; width: min(100% - 32px, 1380px); margin: 0 auto; padding-block: 12px 16px; }
 #pfV4 .vHero { padding: 0; }
 #pfV4 .pfCabecalho > .vHero > .vFlex { align-items: center; gap: 12px; padding: 12px 16px; }
 #pfV4 .vAvatar { align-self: center; flex: none; }
@@ -1122,7 +1123,7 @@ body.dark #pfV4 {
 #pfV4 .pfGrupo:has(> .pfCategoria) summary { position: relative; padding-right: 132px; }
 #pfV4 .pfGrupo:has(> .pfCategoria) summary > small { margin-left: auto; }
 #pfV4 .pfGrupo:has(> .pfCategoria) summary > svg { position: absolute; right: 14px; }
-#pfV4 .pfGrupo > .pfCategoria { position: absolute; top: 3px; right: 34px; padding-inline: 6px; border: 0; background: transparent; color: var(--blue); font-size: 14px; }
+#pfV4 .pfGrupo > .pfCategoria { position: absolute; top: 0; height: 50px; min-height: 0; right: 34px; padding-inline: 6px; border: 0; background: transparent; color: var(--blue); font-size: 14px; }
 #pfV4 .pfGrupo > .pfCategoria:hover:enabled { text-decoration: underline; }
 #pfV4 .pfGrupo > .pfCategoria:disabled { color: var(--sub); }
 #pfV4 .pfLimite.odBotao { display: flex; width: 100%; justify-content: center; min-height: 42px; border: 0; border-top: 1px solid var(--edge); border-radius: 0; color: var(--blue); }
@@ -1194,6 +1195,11 @@ body.dark #pfV4 {
     #pfV4 .pfResumo > div:not(:empty) + div:not(:empty) { margin-top: 10px; }
     #pfV4 .pfCategorias > .pfSection { border-radius: 0; border-bottom: 0; scroll-margin-top: 8px; }
     #pfV4 .pfCategorias > .pfSection:first-child { border-radius: 12px 12px 0 0; }
+    #pfV4 .pfCategorias .odCatAbre { display: flex; }
+    #pfV4 .pfCategorias .odCatAbre > * { align-self: center; }
+    #pfV4 .pfTituloCategoria { justify-content: flex-end; min-height: 44px; padding-block: 0; }
+    #pfV4 .pfTituloCategoria h2, #pfV4 .pfFalta > header { display: none; }
+    #pfV4 .pfTituloCategoria .pfCategoria { min-height: 44px; border: 0; background: transparent; color: var(--blue); }
     #pfV4 .pfTituloCategoria:not(:has(.pfCategoria:not(:disabled))) { display: none; }
     #pfV4 #pfFaltaCelular { display: flex; border: 1px solid var(--edge); border-radius: 0 0 12px 12px; background: var(--paper); }
     #pfV4 .pfEsperaCelular { display: block; }
@@ -1226,4 +1232,7 @@ body.dark #pfV4 {
     #pfV4 .pfMenu { grid-template-rows: repeat(11, minmax(0, 1fr)); height: min(100%, 496px); }
     #pfV4 .pfMenu .odAba { height: 100%; min-height: 0; }
     #pfV4 .pfMenu .odCategoria { width: 30px; height: min(30px, 100%); }
+}
+@media (min-width: 861px) {
+    #pfV4 .pfContact .pfFields { grid-template-columns: minmax(136px, 1.6fr) minmax(72px, 1fr) minmax(0, 1.4fr); }
 }

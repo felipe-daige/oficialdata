@@ -174,11 +174,11 @@ export async function escaparGaveta(page, origem) {
     });
 }
 
-// Consultas monta a lista em uma shadow root. O innerText do body não cobre essa árvore
-// nem os separadores que o CSS insere antes ou depois de uma informação.
-// As categorias da ficha nascem fechadas. Quem confere o conteúdo abre todas antes.
+// Abre a mesma categoria pelo menu no computador ou pela faixa no celular.
 export async function abrirCategoriaFicha(page, chave, grupo) {
     await page.locator(".pfIdentity:not(.es-identidade)").waitFor();
+    const voltarDasOfertas = page.locator(".pfOffers").getByRole("button", { name: "Voltar ao Resumo" });
+    if (!await page.locator(".pfMenu").isVisible() && await voltarDasOfertas.isVisible()) await voltarDasOfertas.click();
     const secao = page.locator(`.pfSection[data-categoria="${chave}"]`);
     const abrir = secao.locator(".odCatAbre");
     if (await abrir.getAttribute("aria-expanded") !== "true") {
@@ -199,6 +199,7 @@ export async function abrirOfertasFicha(page) {
     await page.locator("#pfExtras").click();
     await page.locator(".pfOffers").waitFor();
 }
+// O innerText do body não cobre a shadow root de Consultas nem os separadores do CSS.
 export async function separadoresVisiveis(page, tela) {
     const trechos = await page.locator("body, body *").evaluateAll(elementos => {
         const achados = new Set();

@@ -499,7 +499,7 @@ async function testar(width, tema, familia, variante) {
             assert.equal(await media.count(), 2);
             assert.equal(await p.locator('.pfMenu [data-pf-ir="dividas"] .pfContagem').textContent(), "2");
             assert.match(await media.nth(0).locator(".creditoTotal").innerText(), /^Protestos em Cartório\s+R\$\s*30,03/);
-            assert.equal(await categoria.getByText("Consta", { exact: true }).count(), 2);
+            assert.deepEqual(await categoria.locator(".pfLinha[data-estado-linha=at] .odSelo").allTextContents(), ["2 Protestos", "11 Registros"]);
             assert.equal(await media.nth(0).locator(".creditoCredor").count(), 1);
             assert.equal(await media.nth(1).locator(".creditoCredor").count(), 2);
             const ver = media.nth(1).getByRole("link", { name: "Ver os 9 Credores" });

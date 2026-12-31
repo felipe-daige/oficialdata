@@ -162,7 +162,7 @@ async function cenario(width, parte = "completar") {
         await abrirFaltasFicha(page);
         assert.equal(await page.locator(".pfFalta .pfRow[data-completed]:visible").count(), 0);
         assert.equal(await page.locator("#pfFaltas details[open]").count(), await page.locator("#pfFaltas details").count());
-        assert.ok(await page.getByRole("button", { name: "Completar Tudo", exact: true }).isVisible());
+        assert.equal(await page.getByRole("button", { name: "Completar Tudo", exact: true, includeHidden: true }).count(), 0);
         await capturar("01-categorias");
         // Completar por categoria: só o que falta, cartório e CND sem região desmarcados.
         const catalogo = new Set(d.catalogosPacote.plano.map(f => f.chave));
@@ -376,6 +376,8 @@ async function conferirLinhas(page) {
     for (const width of [1440, 768, 390, 360]) {
         await page.setViewportSize({ width, height: tela.height });
         const seletor = width > 860 ? ".pfMenu button:visible" : ".pfCategorias .odCatAbre:visible, #pfFaltaCelular:visible";
+        // O aviso de mudança de largura chega no quadro seguinte.
+        await page.locator(seletor).nth(width > 860 ? 10 : 9).waitFor();
         const linhas = await page.locator(seletor).evaluateAll(lista => lista.map(cab => {
             const r = cab.getBoundingClientRect();
             const pecas = [...cab.children].map(el => el.getBoundingClientRect()).filter(box => box.width && box.height);
@@ -460,8 +462,11 @@ async function conferirFontes(page, sim) {
             const medidas = await secao.locator(".pfLinha:visible").evaluateAll(lista => lista.map(el => {
                 const caixa = e => { const r = e?.getBoundingClientRect(); return r?.width ? { x: r.left, y: r.top, r: r.right, b: r.bottom, meio: r.left + r.width / 2 } : null; };
                 const q = s => el.querySelector(s);
+                // A seta ocupa a área de padding do título empilhado. Compare com a área do texto.
+                const titulo = document.createRange();
+                titulo.selectNodeContents(q("b"));
                 const corta = ["b", "small", ".odSelo > span", ".seloConsumo", "button", ".odChip", ".odBotao", ".pfAvailability"].filter(s => [...el.querySelectorAll(s)].some(e => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1));
-                return { nome: q("b").textContent, altura: el.offsetHeight, linha: caixa(el), logo: caixa(q(".odLogo, .symbol")), titulo: caixa(q("b")), data: caixa(q("small")),
+                return { nome: q("b").textContent, altura: el.offsetHeight, linha: caixa(el), logo: caixa(q(".odLogo, .symbol")), titulo: caixa(titulo), data: caixa(q("small")),
                     selo: caixa(q(".odSelo")), custo: caixa(q(".seloPar, .seloConsumo, .pfCusto, .odChip")), botao: caixa(q(".odBotao")), seta: caixa(el.querySelector(":scope > svg")), corta };
             }));
             const erro = width + " " + tema + " " + JSON.stringify(medidas);

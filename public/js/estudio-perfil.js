@@ -467,7 +467,9 @@ export function createProfile({
         const completed = new Map();
         for (const h of d.historico || []) {
             if (!results.has(h.chave)) results.set(h.chave, h);
-            if (h.estado === "Consultado" && !completed.has(h.chave))
+            // "Sem informação" com conclusão do órgão também é consulta feita.
+            const concluida = h.estado === "Sem informação" && h.indicador?.label && h.indicador.estado !== "atencao";
+            if ((h.estado === "Consultado" || concluida) && !completed.has(h.chave))
                 completed.set(h.chave, h);
         }
         // A última tentativa prevalece, inclusive se estiver pendente ou tiver falhado.
@@ -493,14 +495,19 @@ export function createProfile({
         const leituraPerfil = chave => leituras[chave] ? `<div data-leitura-perfil="${chave}"></div>` : "";
         const nadaConsta = h => h.divida === undefined ? (h.indicador?.estado === "nao_encontrado" || h.bloco?.nada_consta
             || /^(nada consta|sem protestos|consulta negativa|negativa)$/i.test(h.indicador?.label || h.resumo || "")) : h.divida?.nada === true;
-        // Um selo só para a conclusão, na faixa da categoria e na linha da consulta.
+        const seloDivida = h => {
+            const total = h.divida.total || h.divida.registros?.length;
+            const nomes = h.chave === "protestos" ? ["Protesto", "Protestos"] : ["Registro", "Registros"];
+            return seloValor("at", total ? contar(total, ...nomes) : "Consta");
+        };
+        // A linha mantém a contagem total publicada mesmo quando a fonte resume a lista de registros.
         const sinalDaConsulta = h => h.divida === null ? seloValor("nao", "Sem Resposta")
             : h.sancao?.vigentes > 0 ? seloValor("at", contar(h.sancao.vigentes, "Vigente", "Vigentes"))
             : h.sancao?.total > 0 ? seloValor(h.sancao.selo?.[0] || "at", contar(h.sancao.total, "Registro", "Registros"))
-            : nadaConsta(h) ? seloValor("ok", "Nada Consta") : h.divida ? seloValor("at", h.divida.registros?.length ? contar(h.divida.registros.length, "Registro", "Registros") : "Consta") : resultBadge(h);
+            : nadaConsta(h) ? seloValor("ok", "Nada Consta") : h.divida ? seloDivida(h) : resultBadge(h);
         const situacaoRegular = /^(regular|ativa)$/i.test(status || "");
         const contar = (n, um, varios) => n + " " + (n === 1 ? um : varios);
-        const semResposta = h => ["Consulta indisponível", "Sem informação"].includes(h.estado) || h.divida === null ||
+        const semResposta = h => h.estado === "Consulta indisponível" || (h.estado === "Sem informação" && !h.indicador?.label) || h.divida === null ||
             /indetermin|sem resposta|fora do ar|indispon|não (respondeu|conclu|consultad)|falh|erro|timeout/i
                 .test([h.indicador?.estado, h.indicador?.label, h.resultado_rotulo, h.resumo].join(" "));
         const seloConsulta = h => {
@@ -509,7 +516,7 @@ export function createProfile({
             const selo = sinalDaConsulta(h).replace(/Positiva com Efeitos? de Negativa/i, "Efeito de Negativa")
                 .replace(/Consulta Concluída/i, "Concluída");
             return h.indicador?.estado === "informativo" && selo.includes('data-estado="nao"')
-                ? seloValor("achou", tituloEstudio(h.indicador.label || h.resultado_rotulo || "Consultado")) : selo;
+                ? seloValor("achou", tituloEstudio(h.indicador.label || h.resultado_rotulo || "Consultado").replace(/^Consulta Concluída$/i, "Concluída")) : selo;
         };
         const estadoResultado = h => seloConsulta(h).match(/data-estado="([^"]+)"/)?.[1] || "nao";
         const porCategoria = new Map(ordem.map(chave => [chave, [...results.values()].filter(h => categoriaDaFonte(h.chave) === chave)]));
@@ -839,8 +846,7 @@ export function createProfile({
         ${body}
         <button class="odAba" id="pfFaltaCelular" type="button" data-pf-ir="falta" aria-controls="pfFaltaPainel" aria-expanded="false">${contaFalta(pendentes.size)}Falta Consultar${icon("arrow")}</button>
         <section id="pfFaltaPainel" class="pfCartao pfFalta" hidden>
-            <header><h2>Falta Consultar</h2>
-                <button type="button" class="odBotao" data-pf-completar-ficha aria-haspopup="dialog">${icon("plus")}Completar Tudo</button></header>
+            <header><h2>Falta Consultar</h2></header>
             <div id="pfFaltas"></div><p id="pfFaltasVazio" hidden>Nenhuma consulta pendente na ficha.</p>
         </section>
         <section id="pfSem" class="pfCartao" hidden><header><h2>Sem Resposta do Órgão</h2>
@@ -1524,7 +1530,6 @@ export function createProfile({
                     total += rows.length;
                 }
                 $("#pfFaltasVazio").hidden = !!total;
-                falta.querySelector("[data-pf-completar-ficha]").disabled = !total;
             } else if (vista === "sem") for (const itens of respostasPorCategoria.values()) moverPara(itens, sem.lastElementChild);
             ajustar();
         }
