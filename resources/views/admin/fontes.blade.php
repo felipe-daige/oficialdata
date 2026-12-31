@@ -38,7 +38,7 @@
                         <div class="ln">
                             <span class="ic">@include('admin.partials.icone', ['nome' => 'cadeado', 'tamanho' => 20])</span>
                             <div class="tx"><span class="dd">{{ $sessao['nome'] }}</span><span class="rt">{{ $sessao['conta'] }}{{ $sessao['religa_sozinho'] ? ', religa sozinho' : '' }}</span></div>
-                            <span class="chip adm-chip-texto rs">{{ $acao['caiu_em'] ? 'Caiu em '.PainelSessoes::hora($acao['caiu_em']) : $estado }}</span>
+                            <span class="adm-selo"><span class="chip adm-chip-texto rs">{{ $acao['caiu_em'] ? 'Caiu em '.PainelSessoes::hora($acao['caiu_em']) : $estado }}</span></span>
                             <button type="button" class="odBotao" data-abrir="sessao-{{ $chave }}">Como Religar</button>
                         </div>
                     @else
@@ -46,7 +46,7 @@
                         <button type="button" class="ln ln-botao" data-abrir="sessao-{{ $chave }}" aria-label="Ver a sessão {{ $sessao['nome'] }}">
                             <span class="ic">@include('admin.partials.icone', ['nome' => 'cadeado', 'tamanho' => 20])</span>
                             <span class="tx"><span class="dd">{{ $sessao['nome'] }}</span><span class="rt">{{ $sessao['conta'] }}{{ $sessao['religa_sozinho'] ? ', religa sozinho' : '' }}</span></span>
-                            <span class="chip adm-chip-texto {{ $sessao['estado'] === 'ok' ? 'ok' : 'ci' }}">{{ $estado }}</span>
+                            <span class="adm-selo"><span class="chip adm-chip-texto {{ $sessao['estado'] === 'ok' ? 'ok' : 'ci' }}">{{ $estado }}</span></span>
                             @include('admin.partials.icone', ['nome' => 'seta', 'tamanho' => 18])
                         </button>
                     @endif
@@ -87,7 +87,7 @@
                         @if ($fonte['no_catalogo_comercial'])
                             <div><span class="rt">Preço de Tabela</span><strong>{{ Dinheiro::brl((float) $fonte['preco']) }}</strong></div>
                         @endif
-                        <span class="chip adm-chip-texto {{ $fonte['tem_problema'] ? 'at' : 'ci' }}">{{ $fonte['pausada'] ? 'Pausada' : ($fonte['status']?->label ?? 'Sem Medição') }}</span>
+                        <span class="adm-selo"><span class="chip adm-chip-texto {{ $fonte['tem_problema'] ? 'at' : 'ci' }}">{{ $fonte['pausada'] ? 'Pausada' : ($fonte['status']?->label ?? 'Sem Medição') }}</span></span>
                         <a class="odBotao" href="{{ request()->fullUrlWithQuery(['fonte' => $fonte['chave'], 'ver' => null]) }}">Editar</a>
                     </div>
                 @empty

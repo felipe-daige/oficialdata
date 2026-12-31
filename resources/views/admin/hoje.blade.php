@@ -41,7 +41,7 @@
                             <span class="dd">{{ $linha['rotulo'] }}</span>
                             <span class="rt">{{ $linha['detalhe'] }}</span>
                         </div>
-                        <span class="chip {{ $linha['bloqueante'] ? 'rs' : 'at' }}">{{ $linha['quantidade'] }}</span>
+                        <span class="adm-selo"><span class="chip {{ $linha['bloqueante'] ? 'rs' : 'at' }}">{{ $linha['quantidade'] }}</span></span>
                         <a class="odBotao" href="{{ $linha['rota'] }}" data-abrir="fila-{{ $linha['chave'] }}">{{ $linha['chave'] === 'atendimentos' ? 'Responder' : 'Abrir' }}</a>
                     </div>
                 @empty
@@ -105,7 +105,7 @@
                             <span class="dd">{{ $fontes['rotulo'] }}</span>
                             <span class="rt">{{ $fontes['detalhe'] }}</span>
                         </div>
-                        <span class="chip {{ $fontes['bloqueante'] ? 'rs' : 'at' }}">{{ $fontes['quantidade'] }}</span>
+                        <span class="adm-selo"><span class="chip {{ $fontes['bloqueante'] ? 'rs' : 'at' }}">{{ $fontes['quantidade'] }}</span></span>
                     </div>
                 @else
                     <div class="ln">
@@ -114,7 +114,7 @@
                             <span class="dd">Respondendo</span>
                             <span class="rt">Robôs Próprios e Provedores</span>
                         </div>
-                        <span class="chip ok">Em Dia</span>
+                        <span class="adm-selo"><span class="chip ok">Em Dia</span></span>
                     </div>
                 @endif
             </section>
@@ -164,7 +164,7 @@
                                 <span class="dd">{{ $integracao->nome }}</span>
                                 <span class="rt">{{ \App\Models\IntegracaoStatus::statusLabels()[$integracao->status] ?? $integracao->status }}@if ($integracao->mensagem), {{ $integracao->mensagem }}@endif</span>
                             </div>
-                            <span class="chip {{ $integracao->status === \App\Models\IntegracaoStatus::STATUS_DEGRADADO ? 'at' : 'rs' }}">{{ $integracao->status === \App\Models\IntegracaoStatus::STATUS_DEGRADADO ? 'Instável' : 'Fora' }}</span>
+                            <span class="adm-selo"><span class="chip {{ $integracao->status === \App\Models\IntegracaoStatus::STATUS_DEGRADADO ? 'at' : 'rs' }}">{{ $integracao->status === \App\Models\IntegracaoStatus::STATUS_DEGRADADO ? 'Instável' : 'Fora' }}</span></span>
                         </div>
                     @endforeach
                 </div>

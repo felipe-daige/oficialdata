@@ -14,12 +14,12 @@
                     <thead class="adm-superficie text-sm adm-secundario">
                         <tr>
                             <th class="px-3 py-2.5"><span class="sr-only">Abrir</span></th>
-                            <th class="px-3 py-2.5 text-left">Situação</th>
+                            <th class="px-3 py-2.5 text-center">Situação</th>
                             <th class="px-3 py-2.5 text-left">Quem Ativou</th>
                             <th class="px-3 py-2.5 text-left">Alvo</th>
                             <th class="px-3 py-2.5 text-left">Início</th>
                             <th class="px-3 py-2.5 text-left">Encerramento</th>
-                            <th class="px-3 py-2.5 text-left">Última Verificação</th>
+                            <th class="px-3 py-2.5 text-center">Última Verificação</th>
                             <th class="px-3 py-2.5 text-right" title="Soma do cobrado nas verificações do período, menos o estornado.">Cobrado</th>
                         </tr>
                     </thead>
@@ -35,7 +35,7 @@
                                     <button data-admin-control="selection" type="button" class="trilha-seta" aria-controls="trilha-verificacoes-{{ $mon->tipo }}-{{ $mon->alvo_id }}"
                                             aria-expanded="{{ $_aberto ? 'true' : 'false' }}" aria-label="Ver as verificações de {{ $mon->rotulo }}"><span aria-hidden="true">{{ $_aberto ? '▾' : '▸' }}</span></button>
                                 </td>
-                                <td class="px-3 py-2 align-top whitespace-nowrap trilha-mcel--situacao" data-col="situacao">
+                                <td class="text-center px-3 py-2 align-top whitespace-nowrap trilha-mcel--situacao" data-col="situacao">
                                     <span class="inline-block px-2 py-0.5 rounded text-sm font-semibold" style="color:{{ $_corSit }};background-color:{{ $_fundoSit }}">{{ $_rotSit }}</span>
                                 </td>
                                 {{-- Quem ativou, não só a conta: a requisição do membro roda como dono (21/10/2026). --}}
@@ -63,7 +63,7 @@
                                         <div class="adm-secundario">em andamento</div>
                                     @endif
                                 </td>
-                                <td class="px-3 py-2 align-top trilha-mcel--ultima" data-col="ultima">
+                                <td class="text-center px-3 py-2 align-top trilha-mcel--ultima" data-col="ultima">
                                     @if($mon->ultima_verificacao)
                                         @php([$_cor, $_fundo] = $_tomMonitor($mon->ultimo_desfecho))
                                         <div class="adm-tinta tabular-nums whitespace-nowrap">{{ $_fmt($mon->ultima_verificacao, 'd/m H:i') }}</div>

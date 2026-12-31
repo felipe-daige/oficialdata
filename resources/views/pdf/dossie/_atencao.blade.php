@@ -9,7 +9,7 @@
             <tr class="inteiro">
                 <td class="icone"><img src="{{ $ico($a['icone']) }}" width="16" height="16" alt="" style="margin-top: 2px"></td>
                 <td><div class="titulo-linha">{{ $a['titulo'] }}</div><div class="apoio">{{ $a['detalhe'] }}</div></td>
-                <td style="width: 120px">@include('pdf._selo', ['estado' => $a['selo'], 'tom' => $a['tom']])</td>
+                <td style="width: 120px; text-align: center">@include('pdf._selo', ['estado' => $a['selo'], 'tom' => $a['tom']])</td>
                 <td style="width: 64px; text-align: right">{!! $pag($a['pagina']) !!}</td>
             </tr>
         @endforeach

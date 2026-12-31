@@ -37,13 +37,15 @@
                     <span class="rt">nº {{ $linha['id'] }}, {{ $linha['conta'] }}, aberto em {{ $linha['data'] }}</span>
                     <span class="dd">{{ $linha['assunto'] }}</span>
                 </div>
-                @if ($linha['espera'])
-                    <span class="chip at">{{ $linha['espera'] }}</span>
-                @elseif ($linha['status'] === \App\Models\SuporteAtendimento::RESOLVIDO)
-                    <span class="chip ok">Resolvido</span>
-                @else
-                    <span class="chip ci">{{ $linha['status'] === \App\Models\SuporteAtendimento::EM_ANDAMENTO ? 'Em Andamento' : 'Respondemos' }}</span>
-                @endif
+                <span class="adm-selo">
+                    @if ($linha['espera'])
+                        <span class="chip at">{{ $linha['espera'] }}</span>
+                    @elseif ($linha['status'] === \App\Models\SuporteAtendimento::RESOLVIDO)
+                        <span class="chip ok">Resolvido</span>
+                    @else
+                        <span class="chip ci">{{ $linha['status'] === \App\Models\SuporteAtendimento::EM_ANDAMENTO ? 'Em Andamento' : 'Respondemos' }}</span>
+                    @endif
+                </span>
                 <button type="button" class="odBotao" data-atendimento="{{ $linha['id'] }}" aria-label="Abrir Atendimento {{ $linha['id'] }}">Abrir</button>
             </div>
         @empty

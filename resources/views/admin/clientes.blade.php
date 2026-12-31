@@ -53,18 +53,20 @@
                             <span class="dd">{{ $conta['nome'] }}</span>
                             <span class="rt">{{ $conta['plano'] }}, {{ $conta['saldo'] === null ? 'conta interna' : 'saldo '.\App\Support\Dinheiro::brl($conta['saldo']) }}, {{ $conta['atividade'] }}</span>
                         </div>
-                        @if ($conta['chip_plano'])
-                            <span class="chip az">{{ $conta['plano'] }}</span>
-                        @endif
-                        @if ($conta['trial'])
-                            <span class="chip at">Trial</span>
-                        @endif
-                        @if ($conta['api'])
-                            <span class="chip ok">API</span>
-                        @endif
-                        @if ($conta['bloqueada'])
-                            <span class="chip rs">Bloqueada</span>
-                        @endif
+                        <span class="adm-selo">
+                            @if ($conta['chip_plano'])
+                                <span class="chip az">{{ $conta['plano'] }}</span>
+                            @endif
+                            @if ($conta['trial'])
+                                <span class="chip at">Trial</span>
+                            @endif
+                            @if ($conta['api'])
+                                <span class="chip ok">API</span>
+                            @endif
+                            @if ($conta['bloqueada'])
+                                <span class="chip rs">Bloqueada</span>
+                            @endif
+                        </span>
                         <a class="odBotao" href="{{ $conta['ficha'] }}">Abrir Ficha</a>
                     </div>
                 @empty

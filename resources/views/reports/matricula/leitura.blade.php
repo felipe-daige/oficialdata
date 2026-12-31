@@ -17,6 +17,7 @@ p { margin-bottom: 3mm; line-height: 1.6; }
 .table th { text-align: left; font-family: 'InterSemi'; font-weight: normal; font-size: 10pt; color: #5f6b7c; padding: 0 2mm 2mm 0; border-bottom: 1pt solid #0f1a29; }
 .table td { padding: 2.2mm 2mm 2.2mm 0; border-bottom: 0.5pt solid #e8ebf0; vertical-align: top; font-size: 10pt; word-wrap: break-word; }
 .table tr { page-break-inside: avoid; }
+.table .center { text-align: center; }
 .right { text-align: right; }
 .badge { display: inline-block; font-family: 'InterSemi'; font-size: 9pt; padding: 0.5mm 2mm; color: #fff; }
 .badge[style*='#d97706'] { color: #0f1a29; }

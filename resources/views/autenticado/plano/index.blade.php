@@ -173,7 +173,7 @@
                                 <thead>
                                     <tr class="border-b border-gray-300">
                                         <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Data</th>
-                                        <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Lançamento</th>
+                                        <th class="px-4 py-3 text-center text-sm font-semibold text-gray-600 bg-gray-50">Lançamento</th>
                                         <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Descrição</th>
                                         <th class="px-4 py-3 text-right text-sm font-semibold text-gray-600 bg-gray-50">Valor (R$)</th>
                                         <th class="px-4 py-3 text-right text-sm font-semibold text-gray-600 bg-gray-50">Saldo após</th>
@@ -183,7 +183,7 @@
                                     @foreach($extrato['linhas'] as $__linha)
                                         <tr class="hover:bg-gray-50/50 transition-colors">
                                             <td class="px-3 py-2.5 text-sm text-gray-700 whitespace-nowrap">{{ $__linha['data']->format('d/m/Y H:i') }}</td>
-                                            <td class="px-3 py-2.5 text-sm" data-label="Lançamento">
+                                            <td class="text-center px-3 py-2.5 text-sm" data-label="Lançamento">
                                                 <span class="whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $__linha['hex'] }}">{{ $__linha['label'] }}</span>
                                             </td>
                                             <td class="px-3 py-2.5 text-sm text-gray-600" data-label="Descrição">

@@ -54,7 +54,7 @@
     @media (min-width: 1024px) {
         .pf-item, .pf-cabeca { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.2fr) minmax(0, 1.1fr) 7.5rem 16.5rem; grid-template-areas: "fonte alvo ritmo status acoes"; align-items: center; column-gap: 20px; }
         .pf-cabeca { display: grid; padding: 10px 16px; background: var(--ui-surface-muted); border-bottom: 1px solid var(--ui-border); font-size: 14px; font-weight: 600; color: var(--ui-text-muted); }
-        .pf-status { justify-self: start; }
+        .pf-status { justify-self: center; text-align: center; }
         .pf-acoes { justify-content: flex-end; }
         .pf-item .pf-rotulo[data-so-mobile] { display: none; }
     }

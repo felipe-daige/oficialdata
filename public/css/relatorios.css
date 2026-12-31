@@ -143,6 +143,7 @@
 .rel-tabela th { text-align: left; font-size: 14px; font-weight: 600; color: var(--ui-text-soft); background: var(--ui-surface-muted); border-bottom: 1px solid var(--ui-border); padding: 12px; }
 .rel-tabela td { border-bottom: 1px solid var(--ui-border-soft); padding: 16px 12px; vertical-align: middle; color: var(--ui-text-soft); }
 .rel-tabela tr:last-child td { border-bottom: 0; }
+@media (min-width: 761px) { .rel-tabela :is(th:nth-child(4), td[data-rotulo="Resultado"]) { text-align: center; } }
 .rel-tabela tbody tr:hover { background: var(--ui-surface-muted); }
 .rel-tabela td strong { color: var(--ui-text); font-weight: 600; }
 .rel-tabela td:nth-child(5), .rel-tabela td:last-child .rel-btn { white-space: nowrap; }

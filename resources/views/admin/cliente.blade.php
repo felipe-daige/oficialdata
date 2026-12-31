@@ -176,9 +176,11 @@
                         @endif
                     </div>
                     @if ($conta)
-                        @if ($api['pedida_em'] && ! $api['liberada'])
-                            <span class="chip at">Pedido</span>
-                        @endif
+                        <span class="adm-selo">
+                            @if ($api['pedida_em'] && ! $api['liberada'])
+                                <span class="chip at">Pedido</span>
+                            @endif
+                        </span>
                         <button type="button" class="odBotao" data-abrir="api">{{ $api['liberada'] ? 'Retirar' : 'Liberar' }}</button>
                     @endif
                 </div>
@@ -244,7 +246,7 @@
                             <span class="dd">{{ $assinatura->plan->nome }}@if ($centavos > 0 && ! $acordo), {{ \App\Support\Dinheiro::brl($centavos / 100) }} por {{ $anual ? 'ano' : 'mês' }}@endif</span>
                             <span class="rt">Assinatura {{ $anual ? 'anual' : 'mensal' }} {{ $ondeCobra }}@if ($assinatura->renova_em && ! $acordo), renova em {{ $data($assinatura->renova_em) }}@endif</span>
                         </div>
-                        <span class="chip {{ $corPlano }}">{{ $situacaoPlano }}</span>
+                        <span class="adm-selo"><span class="chip {{ $corPlano }}">{{ $situacaoPlano }}</span></span>
                     @else
                         <div class="tx">
                             <span class="dd">Gratuito</span>
@@ -260,7 +262,7 @@
                             <span class="dd">{{ $acordo['rotulo'] }}</span>
                             <span class="rt">{{ $acordo['mensalidade_centavos'] === null ? 'Mensalidade Indeterminada' : ($acordo['mensalidade_centavos'] === 0 ? 'Sem Mensalidade' : \App\Support\Dinheiro::brl($acordo['mensalidade_centavos'] / 100).' por mês') }}, {{ $acordo['termina_em'] ? 'até '.$data($acordo['termina_em']) : 'sem prazo' }}</span>
                         </div>
-                        <span class="chip {{ $acordo['vigente'] ? 'ok' : 'ci' }}">{{ $acordo['vigente'] ? 'Vigente' : 'Fora da Vigência' }}</span>
+                        <span class="adm-selo"><span class="chip {{ $acordo['vigente'] ? 'ok' : 'ci' }}">{{ $acordo['vigente'] ? 'Vigente' : 'Fora da Vigência' }}</span></span>
                         <a class="odBotao" href="{{ route('app.admin.cliente', ['user' => $dono->id, 'acordo' => 1]) }}">Editar Acordo</a>
                     @else
                         <div class="tx">
@@ -316,7 +318,7 @@
                             <span class="dd">{{ $consulta['titulo'] }}</span>
                             <span class="rt">{{ $consulta['detalhe'] }}</span>
                         </div>
-                        <x-estudio.selo admin :estado="$consulta['cor']" :texto="$consulta['situacao']" />
+                        <span class="adm-selo"><x-estudio.selo admin :estado="$consulta['cor']" :texto="$consulta['situacao']" /></span>
                     </div>
                 @empty
                     <p class="vazio">Nenhuma consulta ainda.</p>
@@ -362,7 +364,7 @@
                             <span class="dd">{{ $pessoa['nome'] }}</span>
                             <span class="rt">{{ $acesso($pessoa['ultimo_acesso']) }}</span>
                         </span>
-                        <span class="chip {{ $pessoa['usuario']->bloqueado_em ? 'rs' : 'ci' }}">{{ $pessoa['usuario']->bloqueado_em ? 'Bloqueada' : $pessoa['papel'] }}</span>
+                        <span class="adm-selo"><span class="chip {{ $pessoa['usuario']->bloqueado_em ? 'rs' : 'ci' }}">{{ $pessoa['usuario']->bloqueado_em ? 'Bloqueada' : $pessoa['papel'] }}</span></span>
                         @include('admin.partials.icone', ['nome' => 'seta', 'tamanho' => 18])
                     </button>
                 @endforeach
@@ -382,7 +384,7 @@
                             <span class="dd">{{ $convites }} {{ $convites === 1 ? 'convite enviado' : 'convites enviados' }}</span>
                             <span class="rt">Ainda sem resposta</span>
                         </div>
-                        <span class="chip ci">Pendente</span>
+                        <span class="adm-selo"><span class="chip ci">Pendente</span></span>
                     </div>
                 @endif
                 @unless ($conta)

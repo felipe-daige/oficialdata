@@ -103,18 +103,18 @@ Matrícula {{ $imovel['matricula'] ?? '-' }} · {{ $imovel['municipio'] ?? '' }}
 
 @if($laudo)
 @include('reports.relatorio._secao', ['numero' => ++$n, 'titulo' => $papel.' na matrícula', 'icone' => 'perfil'])
-<table class="table"><thead><tr><th style="width:50%">{{ $papel }} informado</th><th style="width:50%">Conferência</th></tr></thead><tbody>
+<table class="table"><thead><tr><th style="width:50%">{{ $papel }} informado</th><th class="center" style="width:50%">Conferência</th></tr></thead><tbody>
 @foreach((array) ($conferencia['vendedores'] ?? []) as $v)
     <tr><td><strong>{{ \App\Support\Reports\LaudoImovel::nome($v['nome'] ?? null) ?: '-' }}</strong><span class="sob">{{ strlen((string) preg_replace('/\W/', '', (string) $v['documento'])) > 11 ? 'CNPJ' : 'CPF' }} {{ $doc($v['documento']) }}</span></td>
-        <td>{!! $pilula(['confere' => 'verde', 'nao_confere' => 'vermelho'][$v['resultado']] ?? 'amarelo', ['confere' => 'Confere', 'nao_confere' => 'Não confere'][$v['resultado']] ?? 'Não deu para conferir') !!}@if(filled($v['por'] ?? null))<span class="sob">{{ ['documento' => 'Pelo CPF ou CNPJ', 'nome' => 'Pelo nome', 'nome_parecido' => 'Nome parecido, confira o documento'][$v['por']] ?? $v['por'] }}</span>@endif</td></tr>
+        <td class="center">{!! $pilula(['confere' => 'verde', 'nao_confere' => 'vermelho'][$v['resultado']] ?? 'amarelo', ['confere' => 'Confere', 'nao_confere' => 'Não confere'][$v['resultado']] ?? 'Não deu para conferir') !!}@if(filled($v['por'] ?? null))<span class="sob">{{ ['documento' => 'Pelo CPF ou CNPJ', 'nome' => 'Pelo nome', 'nome_parecido' => 'Nome parecido, confira o documento'][$v['por']] ?? $v['por'] }}</span>@endif</td></tr>
 @endforeach
 </tbody></table>
 @else
 @include('reports.relatorio._secao', ['numero' => ++$n, 'titulo' => $papel.' × matrícula'])
-<table class="table"><thead><tr><th style="width:44%">{{ $papel }} informado</th><th style="width:26%">Documento</th><th style="width:30%">Conferência</th></tr></thead><tbody>
+<table class="table"><thead><tr><th style="width:44%">{{ $papel }} informado</th><th style="width:26%">Documento</th><th class="center" style="width:30%">Conferência</th></tr></thead><tbody>
 @foreach((array) ($conferencia['vendedores'] ?? []) as $v)
     <tr><td>{{ $v['nome'] ?: '-' }}</td><td><x-documento-pdf :valor="$v['documento']" /></td>
-        <td><span class="badge" style="background-color: {{ $confHex[$v['resultado']] ?? '#6b7280' }}">{{ $confRotulo[$v['resultado']] ?? $v['resultado'] }}</span>@if($v['por'])<div class="nota">Por {{ $v['por'] }}</div>@endif
+        <td class="center"><span class="badge" style="background-color: {{ $confHex[$v['resultado']] ?? '#6b7280' }}">{{ $confRotulo[$v['resultado']] ?? $v['resultado'] }}</span>@if($v['por'])<div class="nota">Por {{ $v['por'] }}</div>@endif
         @if($v['resultado'] === 'nao_confere')<div class="nota">Conferir documento do {{ $anunciar ? 'dono informado' : 'vendedor' }} e titular na matrícula.</div>@endif</td></tr>
 @endforeach
 </tbody></table>

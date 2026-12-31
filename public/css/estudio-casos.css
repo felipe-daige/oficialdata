@@ -272,6 +272,12 @@
     align-items: start;
     gap: 10px;
 }
+/* Último Achado: selo, valor e data no meio da coluna, com o título. */
+@media (min-width: 761px) {
+    #odstudio .casosTabela thead th:nth-child(3) { text-align: center; }
+    #odstudio .casoAchadoTexto:has(> .odSelo) { justify-items: center; text-align: center; }
+    #odstudio .casoAchadoTexto:has(> .odSelo) > b { max-width: 100%; }
+}
 #odstudio .casoAchado:not(:has(.casoAchadoIcone)) { grid-template-columns: minmax(0, 1fr); }
 #odstudio .casoAchadoIcone {
     display: grid;

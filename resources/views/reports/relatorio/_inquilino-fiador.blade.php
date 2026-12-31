@@ -43,12 +43,12 @@
 
 <h3>Crédito, dívidas e processos do fiador</h3>
 <table class="table"><tbody>
-<tr><td>Score e negativações</td><td>@if($pessoa['credito']['score'] !== null)Score {{ $pessoa['credito']['score'] }}@if($pessoa['credito']['faixa']) ({{ $pessoa['credito']['faixa'] }})@endif · @endif{{ $pessoa['credito']['negativacoes'] }} negativação(ões)</td></tr>
-@if($f['tipo_pessoa'] === 'PF')<tr><td>Renda presumida</td><td>{{ \App\Support\Reports\ValorMonetarioPdf::formatar($pessoa['renda']['valor_texto'] ?? null, true) }}@if($pessoa['renda_multiplo'] !== null) · {{ number_format($pessoa['renda_multiplo'], 1, ',', '.') }}× o aluguel @endif</td></tr>@endif
+<tr><td>Score e negativações</td><td class="center">@if($pessoa['credito']['score'] !== null)Score {{ $pessoa['credito']['score'] }}@if($pessoa['credito']['faixa']) ({{ $pessoa['credito']['faixa'] }})@endif · @endif{{ $pessoa['credito']['negativacoes'] }} negativação(ões)</td></tr>
+@if($f['tipo_pessoa'] === 'PF')<tr><td>Renda presumida</td><td class="center">{{ \App\Support\Reports\ValorMonetarioPdf::formatar($pessoa['renda']['valor_texto'] ?? null, true) }}@if($pessoa['renda_multiplo'] !== null) · {{ number_format($pessoa['renda_multiplo'], 1, ',', '.') }}× o aluguel @endif</td></tr>@endif
 @foreach(array_merge($pessoa['dividas'], $pessoa['certidoes']) as $l)
 @php([$r, $h] = \App\Services\Relatorios\MontarRelatorio::badge((string) $l['situacao']))
-<tr><td>{{ $l['rotulo'] }}</td><td><span class="badge" style="background-color: {{ $h }}">{{ $r }}</span></td></tr>
+<tr><td>{{ $l['rotulo'] }}</td><td class="center"><span class="badge" style="background-color: {{ $h }}">{{ $r }}</span></td></tr>
 @endforeach
-@foreach($pessoa['processos'] as $bloco)<tr><td>{{ $bloco['rotulo'] }}</td><td>{{ $bloco['total'] }} processo(s) listado(s)</td></tr>@endforeach
-<tr><td>Ações de locação como réu</td><td>{{ count($pessoa['locacao']['reu']) }}@if($pessoa['locacao']['sem_polo'] !== []) · {{ count($pessoa['locacao']['sem_polo']) }} sem polo informado @endif</td></tr>
+@foreach($pessoa['processos'] as $bloco)<tr><td>{{ $bloco['rotulo'] }}</td><td class="center">{{ $bloco['total'] }} processo(s) listado(s)</td></tr>@endforeach
+<tr><td>Ações de locação como réu</td><td class="center">{{ count($pessoa['locacao']['reu']) }}@if($pessoa['locacao']['sem_polo'] !== []) · {{ count($pessoa['locacao']['sem_polo']) }} sem polo informado @endif</td></tr>
 </tbody></table>

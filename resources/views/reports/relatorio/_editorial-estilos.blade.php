@@ -123,7 +123,7 @@ a { color: #10422E; }
 .laudo-card-corpo { padding: 3mm 4mm 3mm 1mm; }
 .laudo-card-topo { width: 100%; }
 .laudo-card-topo td { vertical-align: top; padding: 0; }
-.laudo-card-selo { width: 30mm; text-align: right; white-space: nowrap; }
+.laudo-card-selo { width: 30mm; text-align: center; white-space: nowrap; }
 .laudo-card p { margin: 0; line-height: 1.38; }
 .laudo-ponto-t { font-family: 'InterSemi'; font-size: 11.5pt; }
 .laudo-ponto-d { font-size: 10pt; color: #56625B; }
@@ -138,7 +138,7 @@ a { color: #10422E; }
 .laudo-caixa { width: 3.8mm; height: 3.8mm; border: 0.9pt solid #10422E; border-radius: 0.9mm; margin-top: 1.7mm; }
 .ck-item { font-family: 'InterSemi'; font-size: 11pt; }
 .ck-porque { font-size: 9.5pt; color: #56625B; margin-top: 0.6mm !important; }
-.ck-quem { width: 40mm; text-align: right; padding-left: 3mm !important; }
+.ck-quem { width: 40mm; text-align: center; padding-left: 3mm !important; }
 .ck-tag { display: inline-block; font-family: 'InterSemi'; font-size: 8.5pt; color: #10422E; background-color: #EEF4EF; padding: 0.7mm 2.4mm; border-radius: 3mm; }
 .sec-laudo td.sec-icone { width: 8mm; vertical-align: top; padding-top: 3.7mm; }
 .laudo-apoio { font-size: 10pt; line-height: 1.35; color: #56625B; margin: 0 0 2mm; }
@@ -150,7 +150,7 @@ a { color: #10422E; }
 .sec-laudo .resultado-selo { text-align: right; }
 .laudo-pessoa { width: 100%; margin: 0 0 1mm; }
 .laudo-pessoa td { font-size: 10pt; color: #56625B; vertical-align: middle; padding: 0; }
-.laudo-pessoa td.laudo-pessoa-selo { width: 34mm; text-align: right; }
+.laudo-pessoa td.laudo-pessoa-selo { width: 34mm; text-align: center; }
 .table th { color: #56625B; border-bottom: 0.8pt solid #10422E; }
 .table td { font-size: 10.5pt; }
 .table-resto { margin-top: -4mm; page-break-inside: avoid; }
@@ -165,7 +165,7 @@ a { color: #10422E; }
 .laudo-registro { border: 0.7pt solid #E1E7E3; border-radius: 3mm; padding: 2.6mm 4mm 2.2mm; margin: 0 0 3mm; page-break-inside: avoid; }
 .laudo-registro-topo { width: 100%; }
 .laudo-registro-topo td { vertical-align: middle; padding: 0; font-size: 11.5pt; }
-.laudo-registro-topo td.laudo-registro-selo { width: 34mm; text-align: right; }
+.laudo-registro-topo td.laudo-registro-selo { width: 34mm; text-align: center; }
 .laudo-registro-topo td.laudo-registro-de { width: 60mm; font-size: 10pt; color: #56625B; }
 .campos { width: 100%; table-layout: fixed; }
 .campos td { vertical-align: top; padding: 1.6mm 3mm 0 0; }

@@ -77,7 +77,7 @@
                                         {{ $linha['tribunal'] }}
                                     </th>
                                     @if ($linha['fora'])
-                                        <td colspan="2"><span class="cob-selo">Temporariamente fora</span></td>
+                                        <td colspan="2" class="text-center"><span class="cob-selo">Temporariamente fora</span></td>
                                     @else
                                         @foreach (['PJ', 'PF'] as $tipo)
                                             <td @if ($linha[$tipo] === null) class="cobl-ausente" @endif>{{ $linha[$tipo] ?? 'Não pesquisado' }}</td>
