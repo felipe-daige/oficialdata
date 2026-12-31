@@ -2,7 +2,7 @@ import { larguras, temas } from "./cenarios.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
-import { abrirCategoriaFicha, componentes } from "./estudio-componentes.mjs";
+import { abrirCategoriaFicha, componentes, usarAlvo } from "./estudio-componentes.mjs";
 import { evidencias } from "../Frontend/support/caminhos.mjs";
 
 const pasta = evidencias("estudio-imovel");
@@ -92,6 +92,7 @@ try {
                 return variante ? json({ ...variante, resultado_id: n }) : json({}, 404);
             }
             const dados = req.postData();
+            if (caminho === "/alvos/previa") return json({ tipo: "cpf", existente: { id: 6, nome: "Carlos Nogueira", documento: "52998224725" } });
             if (caminho === "/matricula/1/pessoa" && req.method() === "POST") {
                 gravacoes.push(req.postDataJSON());
                 return json({ pessoa_id: 6, nome: "Carlos Nogueira", consultas: 0 });
@@ -134,8 +135,7 @@ try {
         await conferir("matricula");
         await corpo.getByRole("button", { name: "Informar CPF", exact: true }).click();
         await conferir("informar-cpf");
-        await gaveta.getByLabel("CPF", { exact: true }).fill("529.982.247-25");
-        await gaveta.getByRole("button", { name: "Salvar", exact: true }).click();
+        await usarAlvo(page, "529.982.247-25", "Usar na Matrícula");
         await corpo.locator('a[href="#perfil/6"]').waitFor();
         for (const [n, seletor, total] of [[2, ".imTitular", 1], [3, ".imPartes > span", 4], [4, ".imPartes.hachurada", 1]]) {
             await ir("matricula/" + n);
@@ -169,7 +169,7 @@ try {
         await ir("imovel/99");
         await corpo.getByRole("button", { name: "Tentar de Novo" }).click();
         await corpo.getByRole("heading", { name: "Casa em Campinas" }).waitFor();
-        assert.deepEqual(gravacoes, [{ chave: "x", documento: "529.982.247-25" }, { campo: "codigo_incra", valor: "1234567890123" }]);
+        assert.deepEqual(gravacoes, [{ chave: "x", documento: "52998224725" }, { campo: "codigo_incra", valor: "1234567890123" }]);
         assert.deepEqual(erros, []);
         await page.close();
     }

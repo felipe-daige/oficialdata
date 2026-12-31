@@ -364,3 +364,11 @@ export async function justificar(gaveta, motivo = "Cobrança de Dívida") {
     assert.equal(await gaveta.locator('[aria-current="step"]').innerText(), "Justificar");
     await gaveta.locator(`.motivosConsulta [data-motivo="${motivo}"]`).click();
 }
+
+// A gaveta Adicionar Alvo, com uma ficha que a conta já tem: digitar, conferir o título e usar.
+export async function usarAlvo(page, valor, botao) {
+    const gaveta = page.locator("dialog.gaveta[open]:has(#alvoValor)");
+    if (valor) await gaveta.locator("#alvoValor").fill(valor);
+    await gaveta.getByRole("heading", { name: "Adicionar Alvo", exact: true }).waitFor();
+    await gaveta.getByRole("button", { name: botao, exact: true }).click();
+}

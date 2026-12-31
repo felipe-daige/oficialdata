@@ -1,7 +1,6 @@
 // Conhecer Empresa e Conhecer Pessoa: os filtros de Relatórios e a gaveta do pedido, em três etapas.
 // O preço, as fontes e a cobrança são do servidor (/app/relatorios); aqui ficam só as escolhas.
-import { documentoValido } from "./estudio-alvo.js";
-import { esc, formatar, icone, montar, pedir, reais } from "./estudio-alvo-ui.js";
+import { esc, icone, montar, pedir, reais } from "./estudio-alvo-ui.js";
 
 const dados = JSON.parse(document.getElementById("conhecerDados").textContent);
 const PEDIDOS = "/app/relatorios";
@@ -51,14 +50,13 @@ function quadro(relacao) {
     <ul>${RESPOSTAS.map(([nome, fundo, cor, d]) => `<li><span style="background:${fundo};color:${cor}">${icone(d)}</span>${nome}</li>`).join("")}</ul></section>`;
 }
 
-// `fichas`: as escolhidas na lista. Sem nenhuma, a pessoa digita o CPF ou CNPJ. Duas ou mais viram um pedido só,
+// `fichas`: as escolhidas na lista. Sem nenhuma, a pessoa vem de Adicionar Alvo antes. Duas ou mais viram um pedido só,
 // com um relatório para cada, e o servidor cobra a soma de uma vez.
-function abrirPedido(origem, { relacao = "cliente", fichas = [] } = {}) {
-  let pessoa = fichas[0]?.tipo || "PJ";
-  const digitar = !fichas.length;
+function abrirPedido(origem, { relacao = "cliente", fichas }) {
+  let pessoa = fichas[0].tipo;
   const varias = () => fichas.length > 1;
   const tiposDe = lista => [...new Set(lista.map(f => f.tipo))];
-  const titulo = () => varias() ? `Conhecer ${fichas.length} Fichas` : digitar && !e.documento ? "Conhecer" : PESSOAS[pessoa].titulo;
+  const titulo = () => varias() ? `Conhecer ${fichas.length} Fichas` : PESSOAS[pessoa].titulo;
   const ui = montar({ titulo: "Conhecer", apoio: "Etapa 1, Escolher", origem });
   ui.tela.classList.add("conGaveta");
   const etapas = document.createElement("ol");
@@ -141,30 +139,14 @@ function abrirPedido(origem, { relacao = "cliente", fichas = [] } = {}) {
 
   function escolher(focar) {
     etapa(1, titulo(), focar);
-    ui.corpo.innerHTML = `${digitar ? "" : `<ul class="conEscolhidas">${fichas.map(f => linhaFicha(f, PESSOAS[f.tipo].titulo,
-      `<button type="button" class="conTirar" data-tirar="${f.documento}" aria-label="Retirar ${esc(f.nome || f.formatado)}">${icone("fechar")}</button>`)).join("")}</ul>`}
-      <fieldset><legend><h3>${varias() ? "Quem São para Você?" : digitar && !e.documento ? "Quem É para Você?" : PESSOAS[pessoa].quem}</h3></legend><div class="conRelacoes">${Object.entries(RELACOES).map(([chave, [nome, pergunta, sigla]]) =>
+    ui.corpo.innerHTML = `<ul class="conEscolhidas">${fichas.map(f => linhaFicha(f, PESSOAS[f.tipo].titulo,
+      `<button type="button" class="conTirar" data-tirar="${f.documento}" aria-label="Retirar ${esc(f.nome || f.formatado)}">${icone("fechar")}</button>`)).join("")}</ul>
+      <fieldset><legend><h3>${varias() ? "Quem São para Você?" : PESSOAS[pessoa].quem}</h3></legend><div class="conRelacoes">${Object.entries(RELACOES).map(([chave, [nome, pergunta, sigla]]) =>
       `<label><input type="radio" name="conRelacao" value="${chave}" ${chave === e.relacao ? "checked" : ""}>
         <span class="conCena">${arte(chave)}</span>${sigla ? `<span class="conSigla">${sigla}</span>` : ""}<span class="conMarca">${icone("check")}</span>
-        <span class="conNome"><b>${nome}</b><span>${pergunta}</span></span></label>`).join("")}</div></fieldset>
-      ${digitar ? `<div class="conCampos">
-        <div class="conCampo"><label for="conDocumento">CPF ou CNPJ</label><input id="conDocumento" type="text" autocomplete="off" spellcheck="false"
-          placeholder="000.000.000-00" value="${esc(e.valor)}" aria-describedby="conDocumentoErro">
-          <p class="conErro" id="conDocumentoErro" role="alert"></p></div>
-      </div>
-      <div class="conAchado" role="status" hidden></div>` : ""}`;
+        <span class="conNome"><b>${nome}</b><span>${pergunta}</span></span></label>`).join("")}</div></fieldset>`;
     ui.corpo.querySelectorAll('[name="conRelacao"]').forEach(radio => { radio.onchange = () => { e.relacao = radio.value; }; });
     ui.corpo.querySelectorAll("[data-tirar]").forEach(botao => { botao.onclick = () => tirar(botao.dataset.tirar); });
-    const campo = ui.$("#conDocumento");
-    if (campo) {
-      campo.oninput = () => ler(campo);
-      campo.onkeydown = evento => {
-        if (evento.key !== "Enter") return;
-        evento.preventDefault();
-        ui.g.el.querySelector(".conPe .precoPrincipal").click();
-      };
-      achado();
-    }
     rodape("Continuar", seguir);
   }
 
@@ -183,64 +165,11 @@ function abrirPedido(origem, { relacao = "cliente", fichas = [] } = {}) {
     [...ui.corpo.querySelectorAll("[data-tirar]")][Math.min(lugar, fichas.length - 1)].focus();
   }
 
-  function achado(buscando = false) {
-    const caixa = ui.$(".conAchado");
-    if (!caixa) return;
-    caixa.hidden = !e.nome && !buscando;
-    caixa.innerHTML = buscando ? `<span class="es-leitor">Procurando a empresa</span>${esqueletoEstudio.caixa(44, 44, "50%")}<b>${esqueletoEstudio.barra("70%", 16)}</b>` : e.nome ? `<span class="conIniciais" aria-hidden="true">${esc(identidadeEstudio.iniciais(e.nome, PESSOAS[pessoa].tipo))}</span><b>${esc(e.nome)}</b>
-      <span class="conEncontrada">${icone("check")}Encontrada</span>` : "";
-  }
-
-  const tamanhos = { 11: "PF", 14: "PJ" };
-  function ler(campo) {
-    const limpo = campo.value.replace(/[^\da-z]/gi, "").toUpperCase();
-    const completo = !!tamanhos[limpo.length] && documentoValido(limpo);
-    if (completo) pessoa = tamanhos[limpo.length];
-    if (completo) campo.value = formatar({ tipo: PESSOAS[pessoa].tipo, valor: limpo });
-    e.valor = campo.value;
-    errar("conDocumento");
-    if (limpo === e.documento) return;
-    e.documento = limpo;
-    e.nome = "";
-    e.oferta = null;
-    achado();
-    if (completo) identificar();
-  }
-
-  // O nome aparece sem custo: a empresa vem do orçamento; a pessoa, da própria carteira.
-  async function identificar() {
-    const minha = ++vez;
-    // O nome da pessoa quase nunca está na carteira: só a empresa mostra que está sendo procurada.
-    achado(pessoa === "PJ");
-    try {
-      if (pessoa === "PF") {
-        const r = await pedir("/alvos/previa", { valor: e.documento, tipo: "cpf" });
-        if (minha !== vez || !ui.vigente()) return;
-        e.nome = r.existente?.nome ? window.nomeEstudio(r.existente.nome, e.documento) : "";
-      } else {
-        const r = await pedir(PEDIDOS + "/orcamento", corpoPedido(opcaoCredito(false)));
-        if (minha !== vez || !ui.vigente()) return;
-        identificada(r);
-      }
-      achado();
-    } catch (erro) {
-      if (minha !== vez || !ui.vigente()) return;
-      achado();
-      if (/Receita Federal não conhece/.test(erro.message)) errar("conDocumento", erro.message);
-    }
-  }
-
   function identificada(r) {
     e.nome = r.identificacao.nome ? window.nomeEstudio(r.identificacao.nome, e.documento) : e.nome;
   }
 
   async function seguir() {
-    // O campo volta a aceitar foco antes de mostrar o erro nele.
-    const recusar = (campo, mensagem) => { ui.tela.inert = false; errar(campo, mensagem); };
-    if (digitar && (!tamanhos[e.documento.length] || !documentoValido(e.documento))) {
-      return recusar("conDocumento", !e.documento ? "Digite o CPF ou CNPJ."
-        : tamanhos[e.documento.length] ? `${PESSOAS[tamanhos[e.documento.length]].rotulo} inválido. Confira os dígitos.` : "O CPF tem 11 dígitos e o CNPJ tem 14. Confira o número.");
-    }
     vez++;
     try {
       e.oferta = await cotar();
@@ -251,7 +180,6 @@ function abrirPedido(origem, { relacao = "cliente", fichas = [] } = {}) {
         e.credito = false;
         return seguir();
       }
-      if (digitar && erro.status === 422) return recusar("conDocumento", erro.message);
       throw erro;
     }
     if (!ui.vigente()) return;
@@ -459,7 +387,7 @@ function abrirPedido(origem, { relacao = "cliente", fichas = [] } = {}) {
   }
 
   escolher(false);
-  (ui.$("#conDocumento") || ui.g.el.querySelector("h2")).focus({ preventScroll: true });
+  ui.g.el.querySelector("h2").focus({ preventScroll: true });
 }
 
 function abrirExemplo(origem, pessoa) {
@@ -528,10 +456,19 @@ shadow.addEventListener("click", evento => {
     shadow.querySelector('#bottom [data-a="conferir"]').focus();
   }
 });
+// Sem ninguém escolhido, a pessoa vem de Adicionar Alvo e o pedido segue com ela.
+function comRelacao(origem) {
+  const { relacao } = origem.dataset, fichas = compativeis();
+  if (fichas.length) return abrirPedido(origem, { relacao, fichas });
+  window.EstudioAlvos.abrir({ foco: origem, async aoUsar(p) {
+    await lista.incluir(p);
+    abrirPedido(origem, { relacao, fichas: lista.escolhidas().filter(f => f.documento === p.documento) });
+  } });
+}
 document.addEventListener("click", evento => {
   const alvo = seletor => evento.target.closest(seletor);
   const cartao = alvo("[data-conhecer]"), situacao = alvo("[data-relacao]"), exemplo = alvo("[data-exemplo]");
   if (cartao) marcar(cartao, cartao.getAttribute("aria-pressed") !== "true");
-  else if (situacao) abrirPedido(situacao, { relacao: situacao.dataset.relacao, fichas: compativeis() });
+  else if (situacao) comRelacao(situacao);
   else if (exemplo) abrirExemplo(exemplo, marcado("PJ") || !marcado("PF") ? "PJ" : "PF");
 });

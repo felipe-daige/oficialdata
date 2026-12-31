@@ -149,28 +149,31 @@ function escolherParte(e, abrir = pop) {
         const achadas = e.partes.filter((p) => !termo ? true : textoBusca(p.nome).includes(termo) || (doc.length > 2 && p.documento.includes(doc)));
         // As escolhidas ficam à vista mesmo quando a busca muda.
         const vistas = [...e.partes.filter((p) => e.alvos.has(p.chave)), ...achadas.filter((p) => !e.alvos.has(p.chave)).slice(0, 5)];
-        const novo = /^(\d{11}|[A-Z0-9]{12}\d{2})$/.test(doc) && !e.partes.some((p) => p.documento === doc);
         lista.innerHTML = vistas.map((p) => `<button type="button" class="odOpcao" value="${esc(p.chave)}" aria-pressed="${e.alvos.has(p.chave)}">
             ${avatar(p.documento.length === 11 ? "CPF" : "CNPJ", p.nome)}<span><b>${esc(p.nome === p.documento ? "Nome não informado" : tituloEstudio(p.nome))}</b><small>${esc(p.documento_formatado)}</small></span></button>`).join("") +
-            (novo ? `<div class="inset stack">${doc.length === 11 ? label("Motivo da Busca", '<input name="motivo" minlength="10" maxlength="500" placeholder="Ex. defesa em processo judicial">') : ""}
-                ${btn("Incluir Este " + (doc.length === 11 ? "CPF" : "CNPJ"), "", "", "plus")}</div>`
-                : achadas.length || vistas.length ? (achadas.length > 5 ? "<small>Digite para encontrar outras pessoas e empresas.</small>" : "")
-                : "<small>Ninguém encontrado. Digite o CPF ou CNPJ completo para incluir.</small>");
-        const incluir = lista.querySelector(".inset .odBotao");
-        if (incluir) incluir.onclick = () => incluirDocumento(doc, incluir);
+            (achadas.length > 5 ? "<small>Digite para encontrar outras pessoas e empresas.</small>" : "") +
+            (!termo || vistas.some((p) => p.documento === doc) ? "" : btn("Adicionar Alvo", "", "", "plus"));
+        const novo = lista.querySelector(":scope > .odBotao");
+        if (novo) novo.onclick = () => {
+            const valor = busca.value.trim();
+            closePop();
+            window.EstudioAlvos.abrir({
+                valor, usar: "Usar na Vigilância", pedeMotivo: true, aoUsar: incluirDocumento,
+                voltar: () => { window.EstudioGaveta.dispensar(); escolherParte(e); },
+            });
+        };
     }
-    async function incluirDocumento(documento, botao) {
-        botao.disabled = true;
-        const r = await api("/app/investigacao/estudio/consultas/alvos", {
-            previa: false, pessoas: [{ documento }], finalidade: lista.querySelector("[name=motivo]")?.value.trim(),
-        });
+    async function incluirDocumento({ id, documento, nome, finalidade }) {
+        escolherParte(e);
+        const r = await api("/app/investigacao/estudio/consultas/alvos", { previa: false, pessoas: [{ id, documento }], finalidade });
         const alvo = r?.encontrados?.[0];
-        if (!alvo) return void (botao.disabled = false);
+        if (!alvo) return;
         const chave = alvo.tipo + ":" + alvo.id;
-        e.partes.push({ chave, documento, nome: alvo.nome || alvo.razao_social || documento, documento_formatado: alvo.documento_formatado || documento });
+        if (!e.partes.some((p) => p.chave === chave)) e.partes.push({
+            chave, documento, nome: alvo.nome || alvo.razao_social || nome || documento, documento_formatado: alvo.documento_formatado || documento,
+        });
         e.alvos.add(chave);
-        busca.value = "";
-        pintar();
+        escolherParte(e);
     }
     busca.oninput = pintar;
     lista.onclick = ({ target }) => {

@@ -159,17 +159,12 @@
 .conSigla { position: absolute; left: 8px; top: 8px; padding: 2px 8px; border-radius: 8px; background: var(--paper); color: var(--icone-bloco); font-size: 14px; font-weight: 700; }
 .conMarca { position: absolute; right: 8px; top: 8px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--acao); color: #fff; visibility: hidden; }
 label:has(:checked) > .conMarca { visibility: visible; }
-.conCampos { display: grid; gap: 12px; }
 .gaveta .conCampo { display: grid; align-content: start; gap: 8px; font-size: 16px; font-weight: 600; }
 .conCampo :is(input, select, textarea) { width: 100%; min-width: 0; }
 .gaveta .conCampo label { font-size: 16px; font-weight: 600; color: var(--ink); }
 .gaveta .conCampo [aria-invalid="true"] { border-color: var(--perigo); }
 .gaveta .conErro { max-height: none; color: var(--perigo); font-size: 16px; line-height: 1.3; font-weight: 500; }
 .conErro:empty { display: none; }
-.conAchado { display: flex; align-items: center; gap: 12px; min-height: 68px; padding: 10px 14px; border-radius: 12px; background: var(--icone-fundo); }
-.conAchado > b { flex: 1; min-width: 0; font-size: 16px; line-height: 1.3; }
-.conIniciais { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--icone-bloco-fundo); color: var(--icone-bloco); font-size: 16px; font-weight: 700; }
-.conAchado .conEncontrada { display: flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 8px; background: var(--ok-fundo); color: var(--ok); font-size: 14px; font-weight: 600; }
 .gaveta .conEscolhidas { max-height: 326px; padding: 0; border: 1px solid var(--edge); border-radius: 16px; overflow-y: auto; list-style: none; }
 .conEscolhidas li { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 12px; height: 65px; padding: 0 8px 0 14px; }
 .conEscolhidas li + li { border-top: 1px solid var(--edge); }
@@ -247,9 +242,6 @@ label:has(:checked) > .conMarca { visibility: visible; }
   .conPdf { padding-inline: 12px; }
   .conLogos b { margin-left: 0; }
   .conTopo .odBotao { flex: none; padding-inline: 12px; }
-  .conAchado { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 6px 12px; }
-  .conAchado .conIniciais { grid-row: span 2; }
-  .conAchado .conEncontrada { justify-self: start; }
   .gaveta:has(.conGaveta) .pe:has(> #conPe.conPe) { padding-inline: 14px; }
   .conPe .precoPrincipal { min-width: 104px; min-height: 50px; padding-inline: 16px; }
   .conPe .precoAlternativa { min-height: 50px; padding-inline: 14px; }

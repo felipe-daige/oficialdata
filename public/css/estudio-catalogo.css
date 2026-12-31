@@ -1794,15 +1794,6 @@ button.peek:hover,
   max-height: 23px;
   max-width: 30px;
 }
-#drawer .backBtn {
-  min-height: 36px;
-  margin: -7px 0 12px;
-  color: var(--link, var(--accent));
-  padding-inline: 0 7px;
-}
-#drawer .backBtn svg {
-  width: 16px;
-}
 #drawer .dbody label:first-child {
   margin-top: 0;
 }

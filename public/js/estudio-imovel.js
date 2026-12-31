@@ -296,23 +296,29 @@ window.imovelEstudio = (() => {
             };
         }
 
+        async function ligarPessoa(p, documento) {
+            const r = await api(caminho + "/pessoa", { chave: p.chave, documento });
+            return () => {
+                Object.assign(p, r);
+                desenhar(dados);
+                area.querySelector(`a[href="${ficha(r.pessoa_id)}"]`)?.focus();
+            };
+        }
+
+        // Com o número na matrícula, basta confirmar. Sem ele, a pessoa nasce na gaveta Adicionar Alvo.
         function identificar(p, documentoNaMatricula, origem) {
             const doc = p.empresa ? "CNPJ" : "CPF";
+            if (!documentoNaMatricula) return window.EstudioAlvos.abrir({
+                tipo: p.empresa ? "cnpj" : undefined, nome: p.nome, usar: "Usar na Matrícula", foco: origem,
+                aoUsar: ({ documento }) => ligarPessoa(p, documento).then(pronto => { if (atual()) pronto(); },
+                    e => toast(e.message, { estado: "falhou" })),
+            });
             formulario({
-                titulo: documentoNaMatricula ? "Criar Ficha" : "Quem É " + p.nome + "?",
+                titulo: "Criar Ficha",
                 apoio: "Matrícula " + (dados.imovel?.matricula || ""), chave: "identidade", origem, atual,
-                rotulo: documentoNaMatricula ? "" : doc,
-                resumo: linha(avatar(p), p.nome, p.papel || "Citado na Matrícula", "", selo(documentoNaMatricula ? doc + " na Matrícula" : "Sem " + doc)),
-                async salvar(documento) {
-                    const corpo = { chave: p.chave };
-                    if (documento) corpo.documento = documento;
-                    const r = await api(caminho + "/pessoa", corpo);
-                    return () => {
-                        Object.assign(p, r);
-                        desenhar(dados);
-                        area.querySelector(`a[href="${ficha(r.pessoa_id)}"]`)?.focus();
-                    };
-                },
+                rotulo: "",
+                resumo: linha(avatar(p), p.nome, p.papel || "Citado na Matrícula", "", selo(doc + " na Matrícula")),
+                salvar: () => ligarPessoa(p),
             });
         }
 

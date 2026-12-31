@@ -89,6 +89,51 @@ async function incompativelNaoMarca() {
     await page.close();
     console.log("Consulta incompatível com a ficha não fica marcada OK");
 }
+// Pessoa nova nasce em Adicionar Alvo e volta escolhida: na conta vazia, na busca sem resultado e na gaveta de escolher.
+async function pessoaNovaVoltaEscolhida() {
+    const page = await browser.newPage({ viewport: { width: 1366, height: 900 }, reducedMotion: "reduce" });
+    const erros = [];
+    page.on("pageerror", e => erros.push(e.message));
+    await page.setContent('<base href="http://localhost/">' + template + '<div id="workspace"></div>' + assetsConsultas());
+    for (const js of ["ficha-mascaras", "estudio-titulos", "estudio-identidade", "estudio-navegacao", "estudio-paginacao", "consulta-cota", "estudio-consumo",
+        "estudio-rodape-preco", "estudio-pedido", "estudio-gaveta", "estudio-esqueleto", "estudio-familias", "estudio-fichas", "estudio-catalogo"])
+        await page.addScriptTag({ path: "public/js/" + js + ".js" });
+    await page.evaluate(() => {
+        const shadow = document.querySelector("#workspace").attachShadow({ mode: "open" });
+        shadow.append(document.querySelector("#catalogTemplate").content.cloneNode(true));
+        location.hash = "consultas";
+        window.EstudioAlvos = { abrir: opcoes => { window.pedido = opcoes; } };
+        const vazia = { pessoas: [], paginas: 1 };
+        window.estudioCatalogo({ shadow, data: { itens: [{ chave: "a", nome: "a", grupo: "Teste", estado: "disponivel", marca: { nome: "Teste" },
+            valor: 2, tipos: ["PF", "PJ"], pf: [], requisitos: [] }] }, firstPage: Promise.resolve({ value: vazia }), api: async () => vazia,
+            familiaDoCatalogo: () => undefined, resolverPessoas: async () => ({ encontrados: [], nao_encontrados: [] }),
+            contextoPedido: itens => ({ itens }), open: () => {} });
+    });
+    const usar = pessoa => page.evaluate(p => window.pedido.aoUsar(p), pessoa);
+    const nomes = () => page.locator("#people .person[aria-pressed=true] b").allInnerTexts();
+    await page.locator("#people").getByRole("button", { name: "Adicionar Alvo" }).waitFor();
+    // Sem nenhuma ficha, Ver Todos não abre uma lista vazia.
+    await page.locator('#pickLinks [data-a="people"]').click();
+    assert.equal(await page.locator("#drawer[open]").count(), 0);
+    assert.equal(await page.evaluate(() => window.pedido.usar), "Usar Esta Ficha");
+    await usar({ id: 7, documento: "52998224725", nome: "Marina Teles" });
+    assert.deepEqual(await nomes(), ["Marina Teles"]);
+    // Quem não está na lista segue com o que foi digitado.
+    await page.locator("#q").fill("11222333000181");
+    await page.locator("#people").getByRole("button", { name: "Adicionar Alvo" }).click();
+    assert.equal((await page.evaluate(() => window.pedido.valor)).replace(/\D/g, ""), "11222333000181");
+    await usar({ id: 8, documento: "11222333000181", nome: "Atlas Ltda" });
+    assert.equal((await nomes()).length, 2);
+    // Da gaveta de escolher, Voltar devolve à lista. Colar Lista tem uma seta só, a do topo.
+    await page.locator('#pickLinks [data-a="people"]').click();
+    assert.equal(await page.locator("#matches .person").count(), 2);
+    await page.locator('#drawer [data-a="batch"]').click();
+    await page.locator("#docs").waitFor();
+    assert.equal(await page.locator("#drawer").getByRole("button", { name: /Voltar/ }).count(), 1);
+    assert.deepEqual(erros, []);
+    await page.close();
+    console.log("Pessoa nova volta escolhida OK");
+}
 // A folha base pede a letra em /css/fonts. A página de teste não tem servidor, então a rota entrega o arquivo.
 const letraDoSistema = page => page.route("http://localhost/css/fonts/**", route => route.fulfill({
     path: "public" + new URL(route.request().url()).pathname, headers: { "Access-Control-Allow-Origin": "*" },
@@ -383,6 +428,7 @@ try {
     }
     await pedidoLevaFamilia();
     await incompativelNaoMarca();
+    await pessoaNovaVoltaEscolhida();
     await linhaMarcadaNaoEspreme();
 } finally {
     await browser.close();

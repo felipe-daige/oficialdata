@@ -528,7 +528,7 @@ it('portão admin: Relatórios mostra os quatro produtos na ordem, com o preço 
 it('portão ninguem: Relatórios continua a página de antes', function () {
     $this->actingAs(relTelaEstudio('ninguem'))->get('/app/relatorios/historico?estudio=1')->assertOk()
         ->assertSeeInOrder(['Checagem de Empresa', 'data-checagem', 'Essencial', 'Completo', 'Busca de Bens', 'Compra de Imóvel', 'Inquilino', 'id="pedidos"'], false)
-        ->assertDontSee('data-conhecer', false)->assertDontSee('estudio-conhecer', false)->assertDontSee('Para Cada Situação');
+        ->assertDontSee('data-conhecer', false)->assertDontSee('/css/estudio-conhecer.css', false)->assertDontSee('Para Cada Situação');
 });
 
 it('Meus Pedidos lista o Conhecer com a resposta dele e o endereço do resultado', function (string $codigo, string $rotulo, string $tom) {
