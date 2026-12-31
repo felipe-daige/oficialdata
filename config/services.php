@@ -14,6 +14,12 @@ return [
     |
     */
 
+    'google' => [
+        'ativo' => (bool) env('GOOGLE_LOGIN_ATIVO', false),
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+    ],
+
     'resend' => [
         'key' => env('RESEND_KEY'),
     ],

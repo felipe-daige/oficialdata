@@ -7,6 +7,17 @@ tags: [plataforma, schema, banco, referencia]
 
 # Mapa do schema — toda tabela, seu dono e onde está documentada
 
+## Login com Google
+
+A migration existente `0001_01_01_000000_create_users_table.php` inclui `users.google_sub`, identificador opcional e único da [conta Google vinculada](login-google.md). O campo fica fora de `$fillable` e oculto na serialização. Em bases existentes aplicar antes de habilitar o login e conferir a coluna e o índice.
+
+```sql
+BEGIN;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS google_sub varchar(255);
+CREATE UNIQUE INDEX IF NOT EXISTS users_google_sub_unique ON users (google_sub);
+COMMIT;
+```
+
 ## Investigação · piloto de 19/12/2026
 
 A migration existente `2026_01_30_100000_create_consulta_resultados_table.php` usa `database/sql/pessoas_investigacao.sql`. Em base existente aplicar esse SQL idempotente em transação antes da publicação. Conferir as cinco tabelas e índices. O delta é aditivo e não converte registros antigos. Acesso via `AcervoInvestigativo` e `EstudioController`.

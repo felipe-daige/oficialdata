@@ -26,6 +26,7 @@ return new class extends Migration
             $table->unsignedBigInteger('suspeita_por')->nullable();
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
+            $table->string('google_sub')->nullable()->unique();
             // Troca de e-mail no perfil: só vira `email` depois de confirmado no e-mail NOVO
             // (link assinado). Até lá o e-mail antigo continua válido pra login.
             $table->string('pending_email')->nullable();
