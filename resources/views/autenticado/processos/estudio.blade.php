@@ -6,6 +6,7 @@
     <meta name="color-scheme" content="light dark">
     <meta name="theme-color" content="#102642">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    @include('partials.modulos-estudio')
     <script defer src="/js/estudio-titulos.js?v={{ filemtime(public_path('js/estudio-titulos.js')) }}"></script>
     <script defer src="/js/estudio-identidade.js?v={{ filemtime(public_path('js/estudio-identidade.js')) }}"></script>
     <script defer src="/js/estudio-paginacao.js?v={{ filemtime(public_path('js/estudio-paginacao.js')) }}"></script>

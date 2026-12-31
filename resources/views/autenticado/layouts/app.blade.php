@@ -52,6 +52,7 @@
          escrever a classe depois faria o conteúdo aparecer e sumir. Sem JS nada fica invisível. --}}
     <script>document.documentElement.classList.add('motion-js');</script>
 
+    @include('partials.modulos-estudio')
     @vite(['resources/css/app.css', 'resources/js/spa.js'])
     <link rel="stylesheet" href="{{ asset('css/consulta-cota.css') }}?v={{ filemtime(public_path('css/consulta-cota.css')) }}">
     @include('partials.layout-canonico')
