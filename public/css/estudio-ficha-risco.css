@@ -217,12 +217,69 @@ a.frTribunal:hover { background: var(--icone-fundo); }
     .frConta > .odBotao { width: 100%; }
 }
 
+/* Celular: a resposta primeiro, uma linha por item e a ação sempre no mesmo lugar. */
+.fichaTroca, .frListaUf { display: none; }
+@container (max-width: 640px) {
+    .fichaTroca { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 12px 12px 8px; padding: 4px; border-radius: 13px; background: var(--icone-fundo); }
+    .fichaTroca button { min-height: 44px; border: 0; border-radius: 10px; background: none; color: var(--sub); font: 500 15px var(--font-sans); }
+    .fichaTroca [aria-pressed=true] { background: var(--paper); color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px #0003; }
+    [data-fr-processos] > .frFiltros { display: flex; flex-wrap: nowrap; padding: 4px 12px 12px; overflow-x: auto; scrollbar-width: none; }
+    [data-vista=lista] > .frProcessos { display: none; }
+    [data-vista=lista] > .frListaUf { display: block; }
+    .frListaUf > .apoio { padding: 10px 14px; border-top: 1px solid var(--edge); }
+    .frLinhaUf { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; min-height: 58px; padding: 7px 12px; border: 0; border-top: 1px solid var(--edge); border-radius: 0; background: none; color: inherit; font: inherit; text-align: left; }
+    button.frLinhaUf { grid-template-columns: minmax(0, 1fr) auto; }
+    .frLinhaUf b { display: block; }
+    .frLinhaUf .odBotao { min-height: 44px; padding: 0 12px; white-space: nowrap; }
+    .frLinhaUf > .frSimbolo { font-size: 14px; font-weight: 600; }
+    .frGrafico svg { height: 132px; }
+    .frMedidor { grid-template-columns: 84px minmax(0, 1fr) auto; gap: 0 12px; align-items: center; justify-items: start; padding-top: 12px; text-align: left; }
+    .frMedidor > svg { grid-row: 1 / 3; }
+    .frMedidor strong { align-self: end; margin: 0; font-size: 28px; }
+    .frMedidor small { grid-column: 2; align-self: start; margin: 0; }
+    .frMedidor .odSelo { grid-area: 1 / 3 / 3; }
+    .frCredito { gap: 12px; padding-bottom: 12px; }
+    .frMedidor + .frTeste { padding-top: 12px; border-top: 1px solid var(--edge); }
+    .frTestes { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    .frTestes li { grid-template-columns: minmax(0, 1fr); gap: 2px; justify-items: center; align-content: start; padding: 8px 4px; text-align: center; }
+    .frDados > div { display: grid; grid-template-columns: 108px minmax(0, 1fr); gap: 0 10px; align-items: baseline; }
+    .frDados > div > small:first-child { grid-row: 1 / 3; }
+    .frDados > div > small + b + small { grid-column: 2; }
+    .frCertidoes li { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; }
+    .frCertidoes .frSimbolo { display: none; }
+    .frCertidoes li > .odSelo { grid-area: 1 / 2; justify-self: end; }
+    .frCertidoes .frValidade { grid-column: 1; }
+    .frCertidoes .frAcao, .frCertidoes li:not(:has(.frValidade > *)) .frAcao { display: flex; gap: 8px; grid-column: 2; }
+    .frCertidoes li:not(:has(.frValidade > *, .frAcao > *)) .frAcao { display: none; }
+    .fr:has(> .frIntegridade) { display: flex; flex-direction: column; }
+    .frEmpresas { order: -1; border-top: 0; }
+    .fr .frCarimbo { display: none; }
+    .frIntegridade.limpo { padding-block: 0; }
+    .frIntegridade.limpo li:last-child > * { border-bottom: 0; }
+    .frEscolher { border-top: 0; }
+    .frEscolher .frFiltros { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+}
+/* A barra de baixo da ficha já traz o botão. */
+@media (max-width: 860px) {
+    .frConta > .odBotao { display: none; }
+}
+.pfTituloCategoria > .frCarimbo { --fr-verde: light-dark(#2a9d60, #3fae74); display: none; }
+@media (max-width: 860px) {
+    #pfV4 .pfTituloCategoria > .frCarimbo { display: block; flex: none; width: 46px; height: 46px; margin: 0; }
+    #pfV4 .pfTituloCategoria > .frCarimbo > :is(.borda, .certo) { stroke-width: 6; }
+}
+
 /* Em 320 px o selo desce para a linha de baixo e o texto usa a largura toda. */
 @container (max-width: 340px) {
-    .frCertidoes li { grid-template-columns: 36px minmax(0, 1fr); }
-    .frCertidoes li > .odSelo, .frCertidoes li > .frValidade, .frCertidoes li > .frAcao, .frCertidoes li:not(:has(.frValidade > *)) .frAcao { grid-column: 2; justify-self: start; }
-    .frCertidoes li > .frValidade { justify-self: stretch; }
-    .frCertidoes li:not(:has(.frAcao > *)) .frAcao { display: none; }
     .frFalta { grid-template-columns: 22px minmax(0, 1fr); }
     .frFalta > :last-child { grid-column: 2; justify-self: start; }
+    .frCertidoes li { padding-inline: 12px; }
+    .frMedidor { grid-template-columns: 64px minmax(0, 1fr) auto; }
+    .frMedidor small { grid-column: 1 / -1; }
+    .frMedidor > svg { grid-row: 1; }
+    .frMedidor .odSelo { grid-area: 1 / 3; }
+    .frTestes { grid-template-columns: minmax(0, 1fr); }
+    .frTestes li { grid-template-columns: 20px minmax(0, 1fr); justify-items: start; padding: 6px 12px; text-align: left; }
+    .frLinhaUf:has(> .odBotao) { grid-template-columns: 36px minmax(0, 1fr); }
+    .frLinhaUf > .odBotao { grid-column: 2; justify-self: start; }
 }

@@ -111,7 +111,7 @@ export function createProfile({
     const medidor = (feitas, total, conta) => `<div class="pfCelula pfMeter"><span class="pfCelulaTexto"><small>Consultas Feitas</small><b>${conta}</b></span>
         <progress max="${total}" value="${feitas}" aria-label="Consultas feitas"></progress></div>`;
     const cabecalho = ({ tipo = "PF", avatar, identidade, acoes, situacao, vistas }) => `<div class="pfCabecalho"><article class="vHero">
-        <div class="vFlex"><button type="button" id="pfVoltar" class="odBotao" aria-label="Voltar às Categorias">${icon("arrow")}</button><span class="vAvatar odAvatar grande" data-avatar="${tipo}" aria-hidden="true">${avatar}</span>${identidade}<section class="pfSituacao" aria-label="Situação e consultas">${situacao}</section>${acoes}</div>
+        <div class="vFlex"><span class="vAvatar odAvatar grande" data-avatar="${tipo}" aria-hidden="true">${avatar}</span>${identidade}<section class="pfSituacao" aria-label="Situação e consultas">${situacao}</section>${acoes}</div>
         <div class="pfAbas">${vistas}</div></article>${barraFicha()}</div>`;
     const esperaCaso = () => `<div class="pfCaso" aria-hidden="true">${barra(32)}${caixa(108, 30, 8)}</div>`;
     const esperaOferta = () => caixa("62%", 14, 7) + caixa("100%", "100%", 0);
@@ -147,15 +147,16 @@ export function createProfile({
     const menuFicha = (resumo = () => "", faltam = "", leitura = () => "") => `<nav class="pfMenu" aria-label="Categorias da ficha">
         ${[["resumo", "Resumo", "list"], ...ordem.map(c => [c, tituloCategoria(c), c]), ["falta", "Falta Consultar"]]
             .map(([chave, nome, glyph]) => `<button type="button" class="odAba" data-pf-ir="${chave}"${chave === "resumo" ? ' aria-current="page"' : ""}>
-                ${glyph ? iconeCategoria(glyph) : contaFalta(faltam, "pfFaltaConta")}<span>${nome}${leitura(chave)}</span>${glyph ? resumo(chave) : ""}</button>`).join("")}</nav>`;
+                ${glyph ? iconeCategoria(glyph) : contaFalta(faltam, "pfFaltaConta")}<span>${nome.replace(/ .+/, '<i class="pfResto">$&</i>')}${leitura(chave)}</span>${glyph ? resumo(chave) : ""}</button>`).join("")}
+        <button type="button" class="odAba pfSoCelular" data-pf-ir="historico">${iconeCategoria("clock")}<span>Histórico</span></button></nav>`;
     const blocoResumo = (titulo, linhas, classe = "", apoio = "") => `<section class="pfCartao ${classe}">
         <header><h2>${titulo}</h2>${apoio ? `<small>${apoio}</small>` : ""}</header>${linhas}</section>`;
+    // Os mesmos elementos da linha pronta dão a mesma altura no computador e no celular.
+    const linhasEspera = (n, selo = true) => repetir(n, i => linha(caixa(36, 36, 8) + `<span class="pfCompactaTexto"><b>${barra([168, 132, 150, 116][i % 4])}</b><small>${barra([112, 128, 96, 120][i % 4])}</small></span>`
+        + (selo ? caixa(92, 28, 8) : ""), "pfCompacta odBotao"));
     function opening(el, casos = []) {
         const espera = barra(72);
-        // Os mesmos elementos da linha pronta dão a mesma altura no computador e no celular.
-        const linhas = (n, selo = true) => repetir(n, i => linha(caixa(36, 36, 8) + `<span class="pfCompactaTexto"><b>${barra([168, 132, 150, 116][i % 4])}</b><small>${barra([112, 128, 96, 120][i % 4])}</small></span>`
-            + (selo ? caixa(92, 28, 8) : ""), "pfCompacta odBotao"));
-        el.innerHTML = `<div id="pfV4" class="es-ficha"><div class="vMain">
+        el.innerHTML = `<div id="pfV4" class="es-ficha" data-leitura><div class="vMain">
             ${cabecalho({
                 avatar: caixa("100%", "100%", "inherit"),
                 identidade: `<div class="pfIdentity es-identidade"><div class="pfName"><h1>${barra("10em")}</h1></div>
@@ -166,12 +167,15 @@ export function createProfile({
             })}
             <div id="profileWait" data-page="0"><div class="pfMesa">${menuFicha(undefined, "", () => `<small>${barra(84)}</small>`)}
                 <div class="pfQuadro"><section class="pfCartao pfEsperaConclusao"><p>${barra("70%")}</p><div>${repetir(4, () => `<span>${barra(72)}${barra(118)}${barra(96)}</span>`)}</div></section>
-                <div class="pfResumo"><div>${blocoResumo("Pede Atenção", linhas(3))}</div><div>${blocoResumo("Cruzamentos", linhas(3))}</div></div>
-                <div class="pfEsperaCelular">${listaCategorias(ordem.map(chave => linhaCategoria(chave, {})))}</div></div>
+                <div class="pfResumo"><div>${blocoResumo("Pede Atenção", linhasEspera(3))}</div><div>${blocoResumo("Cruzamentos", linhasEspera(3))}</div></div></div>
             </div></div></div></div>`;
         el.querySelectorAll(".pfAbas, button, input").forEach(c => c.inert = true);
     }
 
+    function topoCelular(nome, documento, opcoes) {
+        setHeader(nome, opcoes);
+        $("#studioHeading .studioTitle").insertAdjacentHTML("beforeend", `<small>${esc(documento)}</small>`);
+    }
     function identify(el, { p, dados, casos = [] }) {
         const vistas = el.querySelector(".pfAbas");
         if (casos.length && !vistas.querySelector("#pfResumo")) vistas.querySelector(".odAbas").outerHTML = abas([], casos[0]);
@@ -191,6 +195,8 @@ export function createProfile({
         el.querySelector(".vDocument").innerHTML = `<b>${pj ? "CNPJ" : "CPF"} ${esc(fmt(p.documento))}</b>${caixa(32)}` +
             (dados.resumo?.idade ? `<small>${esc(dados.resumo.idade)} anos</small>` : "");
         el.querySelector(".vAvatar").dataset.avatar = pj ? "PJ" : "PF";
+        // No celular o nome aparece no topo do Estúdio desde a espera.
+        if (matchMedia("(max-width: 860px)").matches) topoCelular(el.querySelector("h1").textContent, (pj ? "CNPJ " : "CPF ") + fmt(p.documento), { back: { label: "Pessoas", href: "#pessoas" } });
         const situacao = el.querySelector(".pfCelula");
         situacao.querySelector("small").textContent = pj ? "CNPJ" : "CPF";
         if (!pj && dados.obito && !situacao.nextElementSibling.matches(".pfCelula:not(.pfMeter)"))
@@ -871,18 +877,33 @@ export function createProfile({
         const novaConsulta = () => consultarPessoa();
         function profileHeader(index) {
             // A primeira aba já oferece Nova Consulta ao lado da busca.
-            setHeader("Ficha", {
-                pageTitle: false,
-                back,
-                actions: index === 0 ? "" :
-                    `<button type="button" id="pfConsult" class="primary" aria-label="Consultar" aria-haspopup="dialog">${icon("busca")}Consultar</button>`,
+            const naVista = celular();
+            const montar = naVista ? opcoes => topoCelular(nomeNoTopo, titleDoc, opcoes) : opcoes => setHeader("Ficha", { pageTitle: false, ...opcoes });
+            montar({
+                back: naVista && (index || vista !== "resumo") ? { label: "Resumo", run: () => irPara("resumo") } : back,
+                actions: naVista ? `<button type="button" class="odBotao icone" id="pfLupa" aria-label="Buscar na Ficha" aria-expanded="${$("#pfV4").hasAttribute("data-busca")}" aria-controls="pfNav">${icon("busca")}</button>`
+                    : index === 0 ? "" : `<button type="button" id="pfConsult" class="primary" aria-label="Consultar" aria-haspopup="dialog">${icon("busca")}Consultar</button>`,
             });
-            if (index !== 0) $("#pfConsult").onclick = novaConsulta;
+            if ($("#pfConsult")) $("#pfConsult").onclick = novaConsulta;
+            if (!naVista) return;
+            $("#pfLupa").onclick = () => {
+                const aberta = $("#pfV4").toggleAttribute("data-busca");
+                $("#pfLupa").setAttribute("aria-expanded", String(aberta));
+                if (aberta) return find.focus();
+                find.value = "";
+                find.oninput();
+            };
         }
-        profileHeader(0);
+        // No celular a ficha tem um topo só: o do Estúdio, com o nome, a busca e as ações.
+        const mobile = matchMedia("(max-width: 860px)");
+        const celular = () => !!leitura && mobile.matches;
+        let vistaAberta = 0, origemPrincipal = null, precoFicha = "", nomeNoTopo = displayName;
+        const precoCategoria = new Map();
         // O caso de onde a pessoa veio; sem ele, o que o perfil resolveu; por último, o primeiro da lista.
         const casoDe = id => f.casos?.find(c => c.id === Number(id));
         const casoAberto = casoDe(restore?.caso) || casoDe(history.state?.caso) || casoDe(data.caso) || f.casos?.[0];
+        // As ações da ficha anterior podem estar no topo, com os mesmos ids.
+        $("#studioActions").replaceChildren();
         el.innerHTML = `<div id="pfV4"${leitura ? " data-leitura" : ""}><div class="vMain">
         ${cabecalho({
             tipo: profileType,
@@ -903,7 +924,12 @@ export function createProfile({
                     { id: "pfExtras", icone: "busca", titulo: "Explorar por Assunto", apoio: "Mais fontes para consultar" },
                     !pj && !d.obito && { id: "pfMenuObito", icone: "doc", titulo: "Consulta de Óbito" },
                     f.procedencia && { id: "pfMenuOrigem", icone: "doc", titulo: "Procedência da Ficha" },
+                    leitura && { id: "pfMenuConsulta", icone: "busca", titulo: "Nova Consulta", apoio: "Escolher o que você quer saber" },
+                    leitura && { id: "pfMenuQuadro", icone: "rede", titulo: "Ver no Quadro", apoio: "O desenho das ligações" },
+                    leitura && casoAberto && { id: "pfMenuCaso", icone: "report", titulo: "Resumo do Caso" },
+                    leitura && { id: "pfMenuCopiar", icone: "copiar", titulo: "Copiar " + docType, apoio: titleDoc },
                     { href: monitor, icone: "bell", titulo: "Acompanhar Mudanças", apoio: "Receber aviso se algo mudar" },
+                    leitura && { id: "pfMenuSistema", icone: "menu", titulo: "Menu do Sistema", apoio: "Outras telas e sua cota" },
                 ])}
             </div>`,
             situacao, vistas: abas(f.casos, casoAberto),
@@ -915,7 +941,7 @@ export function createProfile({
         ${body}
         <button class="odAba" id="pfFaltaCelular" type="button" data-pf-ir="falta" aria-controls="pfFaltaPainel" aria-expanded="false">${contaFalta(pendentes.size)}Falta Consultar${icon("arrow")}</button>
         <section id="pfFaltaPainel" class="pfCartao pfFalta" hidden>
-            ${leitura ? `<div class="pfTituloCategoria" data-leitura>${contaFalta(pendentes.size)}<div><h2>Falta Consultar</h2><p class="pfResposta" id="pfRespostaFalta">Carregando as Consultas</p></div></div><div id="pfTelaFalta"></div>` : "<header><h2>Falta Consultar</h2></header>"}
+            ${leitura ? `<div class="pfTituloCategoria" data-leitura>${contaFalta(pendentes.size)}<div><h2>Falta Consultar</h2><p class="pfResposta" id="pfRespostaFalta">${barra("70%")}</p></div></div><div id="pfTelaFalta"><div class="fr" aria-hidden="true">${linhasEspera(Math.min(pendentes.size, 6))}</div></div>` : "<header><h2>Falta Consultar</h2></header>"}
             <div id="pfFaltas"></div><p id="pfFaltasVazio" hidden>Nenhuma consulta pendente na ficha.</p>
         </section>
         <section id="pfSem" class="pfCartao" hidden><header><h2>Sem Resposta do Órgão</h2>
@@ -971,9 +997,15 @@ export function createProfile({
         const find = $("#pfFind");
         passo?.abort();
         passo = new AbortController();
-        const options = $(".odAcoes");
+        const options = $("#pfV4 .odAcoes"), acoesDaFicha = options.parentElement;
         const nomeBotao = $("#pfNameSources");
-        const mobile = matchMedia("(max-width: 860px)");
+        if (leitura) {
+            $("#pfMenuQuadro").onclick = () => view(1);
+            if (casoAberto) $("#pfMenuCaso").onclick = () => $("#pfResumo").click();
+            $("#pfMenuCopiar").onclick = () => $(".vDocument [data-copy]").click();
+            // O clique que fecha a folha também fecharia o menu recém-aberto.
+            $("#pfMenuSistema").onclick = () => setTimeout(() => $("#menu").click());
+        }
         $("#pfMenuObito")?.setAttribute("data-check", "obito");
         if ($("#pfMenuOrigem")) $("#pfMenuOrigem").onclick = () => {
             options.open = false;
@@ -1026,9 +1058,13 @@ export function createProfile({
                 index = 3;
                 $("#pfSources").open = true;
             }
-            profileHeader(index);
+            vistaAberta = index;
+            topo();
+            // No celular a fila de categorias continua no Histórico.
+            const comFila = index === 3 && celular();
             for (const screen of all("#pfV4 [data-page]"))
-                screen.hidden = Number(screen.dataset.page) !== index;
+                screen.hidden = Number(screen.dataset.page) !== index && !(comFila && screen.dataset.page === "0");
+            quadro.hidden = comFila;
             for (const b of all("#pfV4 [data-view]")) {
                 const on = Number(b.dataset.view) === index;
                 b.classList.toggle("on", on);
@@ -1037,10 +1073,11 @@ export function createProfile({
                 b.setAttribute("aria-pressed", String(on));
             }
             $("#pfNav").hidden = index !== 0;
+            marcarMenu();
             el.scrollTop = 0;
             if (origens) $("#pfSources").scrollIntoView();
-            // No computador, nas outras vistas o principal é o do topo. No celular ele fica sempre na barra de baixo.
-            $("#pfCompletar").hidden = index !== 0 && !matchMedia("(max-width: 860px)").matches;
+            // No computador, nas outras vistas o principal é o do topo. No celular ele fica na barra de baixo.
+            $("#pfCompletar").hidden = index !== 0 && !mobile.matches;
             if (index === 3) abrirHistorico();
             if (index === 0) ajustar();
         }
@@ -1507,7 +1544,8 @@ export function createProfile({
                 if (destino.origin === location.origin) location.assign(destino);
                 else window.open(destino, "_blank", "noopener");
             },
-            irPara: chave => chave === "historico" ? view(3) : navegar(chave),
+            irPara,
+            aoEscolher: pintarPrincipal,
             abrirPerfil,
             abrirQuadro: () => view(1),
             async guardar(mudanca) {
@@ -1515,7 +1553,11 @@ export function createProfile({
                 Object.assign(estado, mudanca);
                 const ok = await storeProfile(null, null, false, false, estado.nota ?? "");
                 if (!ok) Object.assign(estado, antes);
-                else if (estado.nome_escolhido && offers.isConnected) $("#pfV4 h1").textContent = nomeEstudio(estado.nome_escolhido, profileType);
+                else if (estado.nome_escolhido && offers.isConnected) {
+                    nomeNoTopo = nomeEstudio(estado.nome_escolhido, profileType);
+                    $("#pfV4 h1").textContent = nomeNoTopo;
+                    if (celular()) topo();
+                }
                 return ok;
             },
             marcarContato: (chave, marca, texto = estado.nota ?? "") => storeProfile(chave, marca, !!marca, false, texto),
@@ -1738,27 +1780,24 @@ export function createProfile({
             ofertasVisiveis();
             const termos = texto(find.value).split(/\s+/).filter(Boolean);
             const procurando = !!termos.length;
-            // Na leitura nova, o celular mostra a lista ou uma categoria por vez, com o topo em uma linha.
-            const dentro = !!leitura && mobile.matches && vista !== "resumo" && !procurando;
-            $("#pfV4").toggleAttribute("data-dentro", dentro);
-            resumo.hidden = procurando || dentro || (mobile.matches ? vista === "sem" || vista === "extras" : vista !== "resumo");
-            categorias.hidden = procurando || (mobile.matches && !dentro ? vista === "extras" : !ordem.includes(vista));
+            // Sem a leitura, o celular mostra todas as categorias em lista. Com ela, uma tela por vez.
+            const lista = mobile.matches && !leitura;
+            $("#pfV4").dataset.vista = procurando ? "busca" : vista;
+            resumo.hidden = procurando || (lista ? vista === "sem" || vista === "extras" : vista !== "resumo");
+            categorias.hidden = procurando || (lista ? vista === "extras" : !ordem.includes(vista));
             sem.hidden = procurando || vista !== "sem";
             busca.hidden = !procurando;
             extras.hidden = procurando || vista !== "extras";
             $(".pfMenu").hidden = procurando;
-            for (const button of $(".pfMenu").querySelectorAll("button")) {
-                if (button.dataset.pfIr === vista || button.dataset.pfIr === "resumo" && vista === "sem") button.setAttribute("aria-current", "page");
-                else button.removeAttribute("aria-current");
-            }
+            marcarMenu();
             for (const section of secoes) {
                 const ativa = section.dataset.categoria === vista;
-                section.hidden = (!mobile.matches || dentro) && !ativa;
+                section.hidden = !lista && !ativa;
                 categoriasEstudio.abrir(section, ativa);
                 if (ativa && !categorias.hidden) ligarTela(vista, section.querySelector(".pfTela"));
             }
             if (!resumo.hidden) ligarTela("resumo", resumo);
-            $("#pfFaltaCelular").hidden = procurando || dentro || vista === "extras";
+            $("#pfFaltaCelular").hidden = procurando || !lista || vista === "extras";
             $("#pfFaltaCelular").setAttribute("aria-expanded", String(vista === "falta"));
             falta.hidden = procurando || vista !== "falta";
             if (procurando) resultadosBusca(termos);
@@ -1776,25 +1815,59 @@ export function createProfile({
                 if (leitura) ligarTela("falta", $("#pfTelaFalta"));
             } else if (vista === "sem") for (const itens of respostasPorCategoria.values()) moverPara(itens, sem.lastElementChild);
             ajustar();
+            if (celular()) topo();
         }
 
-        let posicaoLista = 0;
+        function marcarMenu() {
+            const atual = vistaAberta === 3 ? "historico" : vista === "sem" ? "resumo" : vista;
+            const fila = $(".pfMenu");
+            for (const button of fila.querySelectorAll("button")) {
+                if (button.dataset.pfIr !== atual) { button.removeAttribute("aria-current"); continue; }
+                button.setAttribute("aria-current", "page");
+                if (celular()) fila.scrollLeft = button.offsetLeft - (fila.clientWidth - button.offsetWidth) / 2;
+            }
+        }
+        function topo() {
+            $("#pfV4").dataset.tela = vistaAberta;
+            profileHeader(vistaAberta);
+            // A folha de ações sobe para o topo no celular e volta para a ficha no computador.
+            if (celular()) $("#studioActions").append(options);
+            else if (options.parentElement !== acoesDaFicha) acoesDaFicha.append(options);
+            pintarPrincipal();
+        }
+        // No celular o botão de baixo faz o que a tela aberta pede e usa a ação que ela já tem.
+        function pintarPrincipal() {
+            const botao = $("#pfCompletar");
+            if (!celular() || vistaAberta) origemPrincipal = null;
+            else origemPrincipal = vista === "falta" ? $("#pfTelaFalta [data-fr-consultar]")
+                : quadro.querySelector(`.pfSection[data-categoria="${vista}"] .pfTituloCategoria [data-completar]`);
+            botao.disabled = !!origemPrincipal?.disabled && vista === "falta";
+            const daCategoria = origemPrincipal && vista !== "falta" && !origemPrincipal.disabled;
+            if (vista === "falta" && origemPrincipal) botao.innerHTML = origemPrincipal.innerHTML;
+            else {
+                if (!daCategoria) origemPrincipal = null;
+                const preco = daCategoria ? precoCategoria.get(vista) : precoFicha;
+                botao.innerHTML = `${icon("plus")}Completar ${daCategoria ? tituloCategoria(vista).split(" ")[0] : "Ficha"}<span class="odBotaoPreco"${preco ? "" : " hidden"}>${esc(preco || "")}</span>`;
+            }
+        }
+        function irPara(chave) {
+            if (chave === "historico") return view(3);
+            if (vistaAberta) view(0);
+            navegar(chave);
+        }
         function navegar(chave, alternar = false) {
-            const anterior = vista;
-            if (mobile.matches && anterior === "resumo") posicaoLista = el.scrollTop;
+            const anterior = vista, lista = mobile.matches && !leitura;
             const entrouEmFalta = chave === "falta" && vista !== "falta";
-            vista = mobile.matches && alternar && vista === chave ? "resumo" : chave;
+            vista = lista && alternar && vista === chave ? "resumo" : chave;
             if (entrouEmFalta && !leitura) for (const d of all('#pfFaltas details')) d.open = true;
             find.value = "";
+            $("#pfV4").removeAttribute("data-busca");
             antesDaBusca = null;
             mostrarVista();
             quadro.scrollTop = 0;
             if (!mobile.matches && ["sem", "extras"].includes(vista)) quadro.focus({ preventScroll: true });
-            if (leitura && mobile.matches) {
-                el.scrollTop = vista === "resumo" ? posicaoLista : 0;
-                if (vista !== "resumo") $("#pfVoltar").focus({ preventScroll: true });
-                else quadro.querySelector(`.pfSection[data-categoria="${anterior}"] .odCatAbre`)?.focus({ preventScroll: true });
-            } else if (mobile.matches && vista !== "resumo") {
+            if (celular()) el.scrollTop = 0;
+            else if (lista && vista !== "resumo") {
                 const alvo = vista === "falta" ? $("#pfFaltaCelular") : quadro.querySelector(`.pfSection[data-categoria="${vista}"]`) || (vista === "extras" ? extras : sem);
                 alvo.scrollIntoView({ block: "start" });
             } else if (vista === "resumo" && !alternar && anterior !== vista) el.scrollTop = 0;
@@ -1802,15 +1875,15 @@ export function createProfile({
         }
 
         $("#pfV4").addEventListener("click", event => {
-            const botao = event.target.closest("[data-pf-ir], [data-pf-limite], [data-pf-origem], [data-pf-objetivo], #pfVoltar");
+            const botao = event.target.closest("[data-pf-ir], [data-pf-limite], [data-pf-origem], [data-pf-objetivo]");
             if (!botao) return;
-            if (botao.id === "pfVoltar") return navegar("resumo");
             if (botao.dataset.pfOrigem) return abrirOrigem(botao);
             if (botao.dataset.pfObjetivo) {
                 const [titulo, , glyph, fontes] = objetivos[Number(botao.dataset.pfObjetivo)];
                 return completarCom(titulo, fontes, glyph, { origem: botao, desmarcar: true });
             }
-            if (botao.dataset.pfIr) navegar(botao.dataset.pfIr, botao.id === "pfFaltaCelular");
+            if (botao.id === "pfFaltaCelular") navegar("falta", true);
+            else if (botao.dataset.pfIr) irPara(botao.dataset.pfIr);
             else {
                 const aberto = botao.getAttribute("aria-expanded") !== "true";
                 botao.setAttribute("aria-expanded", String(aberto));
@@ -1832,7 +1905,7 @@ export function createProfile({
             requestCatalog();
         };
         $("#pfExplore").oninput = ofertasVisiveis;
-        mobile.addEventListener("change", mostrarVista, { signal: passo.signal });
+        mobile.addEventListener("change", () => { mostrarVista(); view(vistaAberta); }, { signal: passo.signal });
         window.addEventListener("resize", ajustar, { signal: passo.signal });
 
         function loadCatalog() {
@@ -1933,6 +2006,9 @@ export function createProfile({
                 // Sem fonte, o botão some e o espaço fica: a ficha não pula com o catálogo.
                 button.disabled = !fontes.length;
                 const chaves = fontes.map(([chave]) => chave);
+                // O preço é o das consultas que já abrem marcadas. A do cartório e as sem região a pessoa marca.
+                if (!(chave === "credito" && reunido)) precoCategoria.set(chave, precoDe(fontes.map(([chave]) => byKey.get(chave))
+                    .filter(c => c.estado !== "restrita" && c.chave !== "pesquisa_previa_bens" && !semRegiao[c.chave])));
                 if (chave === "credito" && reunido) {
                     button.onclick = () => consultarPessoa({ familia: "credito", fontes: chaves, creditoCompleto: true });
                     continue;
@@ -1955,6 +2031,13 @@ export function createProfile({
                 desmarcadas: desmarcar ? chaves.filter((chave) => chave === "pesquisa_previa_bens" || semRegiao[chave]) : [],
                 rotulos: Object.fromEntries(fontes.map(([chave, ...detalhes]) => [chave, detalhes])),
             });
+        }
+        function precoDe(fontes) {
+            const { linhas, cobertas } = window.estimarCotaConsultas(fontes.map(c => ({ alvo: 0, cota: c.cota, valor: c.valor == null ? null : Math.round(c.valor * 100) })));
+            const pagas = linhas.filter(l => l.preco !== 0);
+            if (pagas.some(l => l.preco == null)) return "";
+            const total = pagas.reduce((soma, l) => soma + l.preco, 0);
+            return total ? ctx.pecas.dinheiro(total / 100) : cobertas ? cobertas + " na Cota" : "";
         }
         function custoDaFonte(c) {
             if (c.valor === 0 || /^grátis/i.test(c.preco_label || "")) return { tipo: "gratis", valor: null };
@@ -1989,9 +2072,8 @@ export function createProfile({
                 alvo: 0, cota: source.cota, valor: source.valor == null ? null : Math.round(source.valor * 100),
             })));
             const covered = estimation?.cobertas || 0;
-            const price = $("#pfCompletar .odBotaoPreco");
-            price.hidden = !covered;
-            price.textContent = covered ? covered + " na Cota" : "";
+            precoFicha = covered ? covered + " na Cota" : "";
+            pintarPrincipal();
             for (const conta of all(".pfContaFalta")) conta.textContent = abertas.length;
         }
         function updatePresets(catalog) {
@@ -2057,7 +2139,10 @@ export function createProfile({
             }
             if (!catalog) {
                 $("#allSources").hidden = true;
-                if (leitura) $("#pfRespostaFalta").textContent = "Não foi possível carregar as fontes.";
+                if (leitura) {
+                    $("#pfRespostaFalta").textContent = "Não foi possível carregar as fontes.";
+                    $("#pfTelaFalta").replaceChildren();
+                }
                 offers.innerHTML = "<small>Não foi possível carregar as fontes.</small>";
                 return;
             }
@@ -2103,7 +2188,7 @@ export function createProfile({
         if (initialCatalog) {
             stock = Promise.resolve(initialCatalog);
             updatePresets(initialCatalog);
-        } else if ("IntersectionObserver" in window) {
+        } else if (!celular() && "IntersectionObserver" in window) {
             observer = new IntersectionObserver((rows) => {
                 if (rows.some((row) => row.isIntersecting)) requestCatalog();
             }, { root: el, rootMargin: "240px" });
@@ -2112,12 +2197,12 @@ export function createProfile({
         for (const input of el.querySelectorAll("#pfFind, #pfExplore"))
             input.addEventListener("input", requestCatalog, { once: true });
 
-        $("#pfSummaryConsult").onclick = () => {
+        for (const botao of document.querySelectorAll("#pfSummaryConsult, #pfMenuConsulta")) botao.onclick = () => {
             options.open = false;
             consultarPessoa({ nova: true });
         };
         for (const botao of all("[data-pf-completar-ficha]"))
-            botao.onclick = () => consultarPessoa({ completar: true });
+            botao.onclick = () => origemPrincipal ? origemPrincipal.click() : consultarPessoa({ completar: true });
         // O mesmo Próximo Passo da gaveta, abaixo dos imóveis. Um pedido feito na gaveta muda a
         // revisão das leituras: ao fechar, a ficha relê o histórico e o passo some.
         const passoCredito = $('[data-leitura-perfil="credito"] [data-credito-passo]');
@@ -2169,6 +2254,7 @@ export function createProfile({
                 if (sheet.isConnected && e.name !== "AbortError") sheet.textContent = e.message;
             }
         };
+        topo();
         if (restore) {
             if (restore.draft !== undefined && (position || restore.revision === revision)) {
                 note.value = restore.draft;

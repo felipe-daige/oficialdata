@@ -354,7 +354,7 @@ async function pacote(width) {
     Object.assign(fonte(sim.status, "pgfn_devedores"), { estado: "consultando" });
     await testar(width, sim, async ({ p, g, pedidos, capturar, cartao }) => {
         if (await p.locator("#pfSummaryConsult").isHidden()) await p.click(".odAcoes summary");
-        await p.click("#pfSummaryConsult");
+        await p.locator("#pfSummaryConsult:visible, #pfMenuConsulta:visible").click();
         await g.locator('[data-motivo="0"]').click();
         const enviar = g.locator("#sendOrder:enabled");
         await enviar.waitFor();

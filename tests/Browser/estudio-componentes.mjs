@@ -179,19 +179,13 @@ export async function escaparGaveta(page, origem) {
 }
 
 // Abre a mesma categoria pelo menu no computador ou pela faixa no celular.
-// No celular, dentro de uma categoria só ela aparece.
-export async function voltarAsCategorias(page) {
-    const voltar = page.locator("#pfVoltar");
-    if (await voltar.isVisible()) await voltar.click();
-}
 export async function abrirCategoriaFicha(page, chave, grupo) {
-    await page.locator(".pfIdentity:not(.es-identidade)").waitFor();
+    await page.locator(".pfIdentity:not(.es-identidade)").waitFor({ state: "attached" });
     const voltarDasOfertas = page.locator(".pfOffers").getByRole("button", { name: "Voltar ao Resumo" });
     if (!await page.locator(".pfMenu").isVisible() && await voltarDasOfertas.isVisible()) await voltarDasOfertas.click();
     const secao = page.locator(`.pfSection[data-categoria="${chave}"]`);
     const abrir = secao.locator(".odCatAbre");
     if (await abrir.getAttribute("aria-expanded") !== "true") {
-        await voltarAsCategorias(page);
         // O menu lateral aberto pelo ponteiro cobre as categorias.
         if (page.viewportSize().width > 860) await page.mouse.move(page.viewportSize().width - 8, 8);
         await page.locator(`.pfMenu [data-pf-ir="${chave}"]:visible, .pfSection[data-categoria="${chave}"] .odCatAbre:visible`).click();
@@ -207,13 +201,12 @@ export async function abrirCategoriaFicha(page, chave, grupo) {
     return secao;
 }
 export async function abrirFaltasFicha(page) {
-    await voltarAsCategorias(page);
     await page.locator('.pfMenu [data-pf-ir="falta"]:visible, #pfFaltaCelular:visible').click();
     await page.locator(".pfFalta").waitFor();
     await page.locator("#pfFaltas details").evaluateAll(grupos => grupos.forEach(grupo => { grupo.open = true; }));
 }
 export async function abrirOfertasFicha(page) {
-    await page.locator("#pfV4 .odAcoes summary").click();
+    await page.locator(".odAcoes:has(#pfExtras) summary").click();
     await page.locator("#pfExtras").click();
     await page.locator(".pfOffers").waitFor();
 }

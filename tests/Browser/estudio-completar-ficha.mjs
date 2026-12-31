@@ -202,6 +202,8 @@ async function cenario(width, parte = "completar") {
         cotacoes.length = 0;
         sim.categoria = false;
 
+        // No celular o botão de baixo completa a categoria aberta. No Resumo, a ficha toda.
+        if (width === 390) await page.locator('.pfMenu [data-pf-ir="resumo"]').click();
         await botao.click();
         await g.locator(".atalhosCompletar").waitFor();
         await g.locator("#direct").waitFor();
@@ -375,21 +377,22 @@ async function conferirLinhas(page) {
     const tela = page.viewportSize();
     for (const width of [1440, 768, 390, 360]) {
         await page.setViewportSize({ width, height: tela.height });
-        const seletor = width > 860 ? ".pfMenu button:visible" : ".pfCategorias .odCatAbre:visible, #pfFaltaCelular:visible";
+        const seletor = ".pfMenu button:visible";
         // O aviso de mudança de largura chega no quadro seguinte.
-        await page.locator(seletor).nth(width > 860 ? 10 : 9).waitFor();
+        await page.locator(seletor).nth(width > 860 ? 10 : 11).waitFor();
         const linhas = await page.locator(seletor).evaluateAll(lista => lista.map(cab => {
             const r = cab.getBoundingClientRect();
             const pecas = [...cab.children].map(el => el.getBoundingClientRect()).filter(box => box.width && box.height);
-            return { altura: r.height, largura: r.width, contem: pecas.every(p => p.left >= r.left && p.right <= r.right + 1),
-                separadas: pecas.every((p, i) => pecas.slice(i + 1).every(q => p.right <= q.left + 1 || q.right <= p.left + 1)) };
+            return { altura: r.height, largura: r.width, contem: pecas.every(p => p.left >= r.left - 1 && p.right <= r.right + 1),
+                separadas: pecas.every((p, i) => pecas.slice(i + 1).every(q => p.right <= q.left + 1 || q.right <= p.left + 1 || p.bottom <= q.top + 1 || q.bottom <= p.top + 1)) };
         }));
-        assert.equal(linhas.length, width > 860 ? 11 : 10);
+        assert.equal(linhas.length, width > 860 ? 11 : 12);
         assert.ok(linhas.every(l => Math.abs(l.altura - linhas[0].altura) <= 2 && l.contem && l.separadas), JSON.stringify(linhas));
     }
     await page.setViewportSize(tela);
     await abrirCategoriaFicha(page, "dividas");
-    assert.ok(await page.locator('.pfSection[data-categoria="dividas"] [data-completar="dividas"]').isVisible());
+    if (tela.width > 860) assert.ok(await page.locator('.pfSection[data-categoria="dividas"] [data-completar="dividas"]').isVisible());
+    else assert.match(await page.locator("#pfCompletar").innerText(), /^Completar Dívidas/);
     if (tela.width > 860) assert.equal(await page.locator('.pfMenu [aria-current="page"]').innerText().then(t => t.split("\n")[0]), "Dívidas e Protestos");
 }
 // As linhas das consultas: nome sem o tribunal, resultado no centro, a própria cota ao lado do botão e o resto recolhido.

@@ -77,6 +77,30 @@ const arestas = nos.map(({ id, vinculo = "contato" }) => ({ de: "alvo", para: id
 const bens = [{ bem_id: 71, titulo: "Apartamento 82", tipo: "apartamento", situacao: "confirmado", matricula: "45.120", endereco: "Rua das Acácias, 120" },
     { bem_id: 72, titulo: "Matrícula 9.881", tipo: "imovel", situacao: "possivel", matricula: "9.881" }];
 
+async function usarNoCelular(page, onde, gravados) {
+    const ir = chave => page.locator(`.pfMenu [data-pf-ir="${chave}"]`).click();
+    await ir("localizar");
+    const contato = page.locator('[data-fp-contato="fone"]');
+    assert.equal(await contato.locator("a", { hasText: "Ligar" }).getAttribute("href"), "tel:+5511988881111", onde);
+    assert.ok(!await contato.locator(".fpFoi").isVisible(), onde);
+    await contato.locator("a", { hasText: "Ligar" }).evaluate(a => { a.addEventListener("click", e => e.preventDefault(), { once: true }); a.click(); });
+    await contato.getByRole("button", { name: "Atendeu", exact: true }).click();
+    await contato.getByText("Você confirmou").waitFor();
+    assert.ok(gravados.length, onde);
+    await ir("vinculos");
+    assert.ok(await page.locator("[data-fp-vista-lista]").isVisible(), onde);
+    await page.locator('.odAba[data-fp-vista="rede"]').click();
+    assert.ok(await page.locator(".fpRede svg line, .fpRede svg path").count(), `${onde}: o desenho tem linhas`);
+    await ir("processos");
+    assert.ok(await page.locator(".frListaUf").isVisible() && !await page.locator(".frMapa").isVisible(), onde);
+    await page.locator('[data-fr-vista="mapa"]').click();
+    assert.ok(await page.locator(".frMapa").isVisible(), onde);
+    await page.locator("#studioActions .odAcoes summary").click();
+    await page.locator("#pfMenuSistema").click();
+    await page.locator("body.expanded #rail").waitFor();
+    await page.keyboard.press("Escape");
+}
+
 for (const [width, height] of larguras([[1366, 768], [390, 844], [320, 700]])) {
     const browser = await chromium.launch();
     try {
@@ -107,21 +131,21 @@ for (const [width, height] of larguras([[1366, 768], [390, 844], [320, 700]])) {
             await page.goto(`http://localhost${base}#perfil/${p.id}`);
             await page.locator(".pfOffers[data-loaded]").waitFor({ state: "attached" });
             await page.mouse.move(width / 2, height / 2);
-            if (tema === "escuro") await page.locator("#theme").click();
+            if (tema === "escuro") await page.locator("#theme").evaluate(b => b.click());
             const conteudo = page.locator("#content"), quadro = page.locator(".pfQuadro");
             const cabe = async parte => {
                 assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${onde} ${parte}: largura`);
                 assert.deepEqual(await conteudo.evaluate(el => {
                     const { right } = el.getBoundingClientRect();
-                    return [...el.querySelectorAll("#pfV4 *")].filter(n => n.checkVisibility() && !n.closest("svg, .odAbas, .odPilulas")
-                        && n.getBoundingClientRect().right > right + 1).map(n => n.tagName + "." + n.className).slice(0, 5);
+                    return [...el.querySelectorAll("#pfV4 *")].filter(n => n.checkVisibility() && !n.closest("svg, .odAbas, .odPilulas, .pfMenu > *, .frFiltros > *")
+                        && n.getBoundingClientRect().right > right + 1).map(n => n.tagName + "." + n.className + " " + n.getBoundingClientRect().right).slice(0, 5);
                 }), [], `${onde} ${parte}: sobra`);
                 if (!mobile) assert.ok(await conteudo.evaluate(el => el.scrollHeight <= el.clientHeight + 1), `${onde} ${parte}: a página rola`);
             };
             const foto = parte => process.env.ESTUDIO_CAPTURAS
                 && page.screenshot({ path: `${process.env.ESTUDIO_CAPTURAS}/por-dentro-${cena}-${parte}-${width}-${tema}.png` });
-            await cabe("resumo");
             await foto("resumo");
+            await cabe("resumo");
 
             if (cena === "vazia") {
                 await quadro.getByText("O Que Você Vai Fazer?").waitFor();
@@ -137,9 +161,8 @@ for (const [width, height] of larguras([[1366, 768], [390, 844], [320, 700]])) {
             } else {
                 assert.ok(await quadro.locator(".fpConclusao").isVisible(), onde);
                 for (const chave of categorias) {
-                    const abre = page.locator(mobile ? `.pfSection[data-categoria="${chave}"] .odCatAbre` : `.pfMenu [data-pf-ir="${chave}"]`);
+                    const abre = page.locator(`.pfMenu [data-pf-ir="${chave}"]`);
                     await abre.scrollIntoViewIfNeeded();
-                    const antes = await conteudo.evaluate(el => el.scrollTop);
                     await abre.click();
                     const secao = page.locator(`.pfSection[data-categoria="${chave}"]`);
                     await secao.locator(".pfRodape").waitFor();
@@ -148,12 +171,13 @@ for (const [width, height] of larguras([[1366, 768], [390, 844], [320, 700]])) {
                     if (lida.respostas[chave]) assert.equal(await secao.locator(".pfResposta").innerText(), lida.respostas[chave], onde);
                     if (lida[chave]) assert.equal(await secao.locator(`[data-pf-grupo="${chave}-todas"][open]`).count(), 0, onde);
                     if (!mobile) continue;
-                    assert.ok(await page.locator(".vHero").evaluate(el => el.getBoundingClientRect().height <= 64), `${onde}: topo em uma linha`);
+                    assert.ok(await page.locator(".pfMenu").evaluate(el => el.getBoundingClientRect().bottom <= 136), `${onde}: um topo só`);
+                    assert.equal(await page.locator("#studioHeading .studioTitle").evaluate(el => el.firstChild.data), p.nome, onde);
+                    assert.match(await page.locator("#pfCompletar").innerText(), /^Completar /, onde);
                     assert.equal(await page.locator(".pfSection:visible").count(), 1, onde);
-                    await page.locator("#pfVoltar").click();
-                    assert.ok(Math.abs(await conteudo.evaluate(el => el.scrollTop) - antes) < 400, `${onde}: a lista volta para o lugar`);
                 }
-                await page.locator(mobile ? '.pfSection[data-categoria="dividas"] .odCatAbre' : '.pfMenu [data-pf-ir="dividas"]').click();
+                if (mobile) await usarNoCelular(page, onde, gravados);
+                await page.locator('.pfMenu [data-pf-ir="dividas"]').click();
                 await page.getByRole("button", { name: "De Onde Veio: Dívida Ativa da União" }).click();
                 const origem = page.getByRole("dialog").filter({ hasText: "Consultado em" });
                 await origem.waitFor();
@@ -165,11 +189,19 @@ for (const [width, height] of larguras([[1366, 768], [390, 844], [320, 700]])) {
                 assert.equal(await page.locator("#pfTelaFalta").getByText("renda_presumida").count(), 0);
                 await cabe("falta");
                 await foto("falta");
-                if (mobile) await page.locator("#pfVoltar").click();
+                if (mobile) {
+                    const consultar = page.locator("#pfCompletar");
+                    await page.locator('[data-fr-atalho="tudo"]').click();
+                    assert.match(await consultar.innerText(), /^Consultar \d+\s*R\$/, onde);
+                    await page.locator('[data-fr-atalho="nenhuma"]').click();
+                    assert.ok(await consultar.isDisabled(), onde);
+                    await page.locator("#studioHeading .studioBack").click();
+                    assert.ok(await page.locator(".fpConclusao").isVisible(), `${onde}: a seta volta ao Resumo`);
+                }
             }
 
             if (cena !== "vazia") {
-                await page.getByRole("button", { name: "Histórico", exact: true }).click();
+                await page.locator('[data-pf-ir="historico"]:visible, [data-view="3"]:visible').click();
                 assert.ok(await page.locator("#pfNote").isVisible());
                 if (cena !== "semLeitura") {
                     assert.equal(await page.locator("#pfTempo .pfNovo").count(), 1, onde);

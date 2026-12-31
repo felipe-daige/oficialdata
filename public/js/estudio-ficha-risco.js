@@ -8,7 +8,7 @@ const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 let memoria = {};
 function escolhas(ctx) {
     const id = ctx.pessoa?.id ?? ctx.nome;
-    if (memoria.id !== id) memoria = { id, lado: "total" };
+    if (memoria.id !== id) memoria = { id, lado: "total", vista: "lista" };
     return memoria;
 }
 
@@ -44,7 +44,7 @@ function comData(dividas) {
 function grafico(svg, dividas, marcada, esc) {
     const largura = svg.clientWidth;
     if (!largura) return;
-    const itens = comData(dividas), altura = 186, base = altura - 24, topo = 26, fim = largura - 8;
+    const itens = comData(dividas), altura = svg.clientHeight, base = altura - 24, topo = 26, fim = largura - 8;
     const total = itens.reduce((soma, x) => soma + (x.soma ? x.valor : 0), 0);
     const primeiro = Number(itens[0].data.slice(0, 4));
     const ultimo = Math.max(new Date().getFullYear(), Number(itens.at(-1).data.slice(0, 4))) + 1;
@@ -190,10 +190,13 @@ function palavrasLado(ctx) {
     return feminino == null ? { re: "Parte Ré", autora: "Parte Autora" } : feminino ? { re: "Ré", autora: "Autora" } : { re: "Réu", autora: "Autor" };
 }
 
-function linhaTribunal(ctx, t, lado) {
-    const { esc, icon } = ctx.pecas, nomes = palavrasLado(ctx), sem = t.total - t.re - t.autora;
-    const apoio = !t.total ? "Nenhum processo" : !(t.re + t.autora) ? "O tribunal não informa o lado"
+function apoioLado(t, nomes) {
+    const sem = t.total - t.re - t.autora;
+    return !t.total ? "Nenhum processo" : !(t.re + t.autora) ? "O tribunal não informa o lado"
         : [t.re && `${nomes.re} em ${t.re}`, t.autora && `${nomes.autora} em ${t.autora}`, sem > 0 && `${sem} sem lado informado`].filter(Boolean).join(", ");
+}
+function linhaTribunal(ctx, t, lado) {
+    const { esc, icon } = ctx.pecas, apoio = apoioLado(t, palavrasLado(ctx));
     const corpo = `<span><b>${esc(t.nome)}</b><small>${apoio}</small></span><b>${esc(t[lado])}</b>`;
     return t.url ? `<a class="frTribunal" href="${esc(t.url)}" data-fr-url>${corpo}${icon("arrow")}</a>` : `<div class="frTribunal">${corpo}</div>`;
 }
@@ -223,7 +226,22 @@ function telaProcessos(ctx) {
     const marca = { tem: () => selo(n ? "at" : "achou", plural(n, "Processo", "Processos")), nada: () => selo("ok", "Nada Consta"), sem: () => selo("nao", "Sem Resposta"), nao: () => selo("falta", "Não Consultado") }[atual.estado]();
     const faltam = siglas.filter(u => uf(u).estado === "nao").length;
     const nacionais = p.sem_uf || [];
-    return `<div class="frFiltros" role="group" aria-label="Filtrar processos">${filtros}</div>
+    // No celular os tribunais vêm em lista, com processo primeiro. O mapa fica a um toque.
+    const linhaLista = (sigla, nome, apoio, fim, url) => {
+        const corpo = `<span class="frSimbolo">${sigla}</span><span><b>${esc(nome)}</b>${apoio ? `<small>${esc(apoio)}</small>` : ""}</span>${fim}`;
+        return url ? `<a class="frLinhaUf" href="${esc(url)}" data-fr-url>${corpo}</a>` : `<div class="frLinhaUf">${corpo}</div>`;
+    };
+    const seloLado = t => selo(t[lado] ? "at" : t.total ? "achou" : "ok", t.total ? plural(t[lado], "Processo", "Processos") : "Nada Consta");
+    const lista = [...siglas].filter(u => uf(u).estado !== "nao").sort((a, b) => peso[uf(b).estado] - peso[uf(a).estado] || (uf(b)[lado] || 0) - (uf(a)[lado] || 0)).map(u => {
+        const x = uf(u);
+        if (x.estado === "nada") return linhaLista(u, x.tribunais?.length === 1 ? x.tribunais[0].nome : u, x.consultado_em, selo("ok", "Nada Consta"), x.tribunais?.[0]?.url);
+        const linhas = (x.tribunais || []).filter(t => t.total).map(t => linhaLista(u, t.nome, apoioLado(t, nomes), seloLado(t), t.url)).join("");
+        return linhas + (x.estado === "sem" ? linhaLista(u, u, "Um tribunal não respondeu", `<button type="button" class="odBotao" data-fr-consultar="${u}" aria-label="Tentar de Novo, ${u}">${icon("renovar")}Tentar de Novo</button>`) : "");
+    }).join("") + nacionais.map(t => linhaLista(icon("processo"), t.nome, apoioLado(t, nomes), seloLado(t), t.url)).join("");
+    const abas = [["lista", "Lista"], ["mapa", "Mapa"]].map(([k, t]) => `<button type="button" data-fr-vista="${k}" aria-pressed="${k === estado.vista}">${t}</button>`).join("");
+    return `<div class="fichaTroca" role="group" aria-label="Formato dos Processos">${abas}</div><div class="frFiltros" role="group" aria-label="Filtrar processos">${filtros}</div>
+        <div class="frListaUf">${lista}${faltam ? `<button type="button" class="frLinhaUf" data-fr-ir="falta"><span><b>${faltam === 1 ? "Falta 1 Estado" : `Faltam ${faltam} Estados`}</b><small>Veja o que ainda dá para consultar</small></span>${icon("arrow")}</button>` : ""}
+            ${p.valor_re_ativos != null ? `<p class="apoio">Causas em andamento em que é ${nomes.re.toLowerCase()}: ${esc(dinheiro(p.valor_re_ativos))}.</p>` : ""}</div>
         <div class="frProcessos"><div class="frMapa" role="group" aria-label="Processos por estado">${quadros}</div>
         <div class="frLado"><section class="frPainel" aria-live="polite"><header><b>${estado.uf}</b>${marca}</header>${painel}</section>
         ${nacionais.length ? `<section class="frPainel"><header><b>Tribunais Nacionais</b></header>${nacionais.map(t => linhaTribunal(ctx, t, lado)).join("")}</section>` : ""}
@@ -232,13 +250,14 @@ function telaProcessos(ctx) {
 }
 
 const processos = {
-    html: ctx => ctx.leitura?.processos ? `<div class="fr" data-fr-processos>${telaProcessos(ctx)}</div>` : "",
+    html: ctx => ctx.leitura?.processos ? `<div class="fr" data-fr-processos data-vista="${escolhas(ctx).vista}">${telaProcessos(ctx)}</div>` : "",
     ligar(el, ctx) {
         const tela = el.querySelector("[data-fr-processos]"), estado = escolhas(ctx);
         const pintar = foco => { tela.innerHTML = telaProcessos(ctx); tela.querySelector(foco).focus({ preventScroll: true }); };
         return ouvir(el, ctx, { click(evento) {
-            const { frLado, frUf, frConsultar } = evento.target.closest("button")?.dataset || {};
-            if (frLado) { estado.lado = frLado; pintar(`[data-fr-lado="${frLado}"]`); }
+            const { frLado, frUf, frConsultar, frVista } = evento.target.closest("button")?.dataset || {};
+            if (frVista) { tela.dataset.vista = estado.vista = frVista; pintar(`[data-fr-vista="${frVista}"]`); }
+            else if (frLado) { estado.lado = frLado; pintar(`[data-fr-lado="${frLado}"]`); }
             else if (frUf) { estado.uf = frUf; pintar(`[data-fr-uf="${frUf}"]`); }
             else if (frConsultar) ctx.consultar({ familia: "processos", uf: frConsultar }, evento.target.closest("button"));
         } });
@@ -253,16 +272,16 @@ const certidoes = {
         return `<div class="fr"><ul class="frCertidoes">${lista.map(c => {
             const sem = c.estado === "nao", titulo = c.url ? `<a href="${esc(c.url)}" data-fr-url>${esc(c.titulo)}</a>` : esc(c.titulo);
             const quando = c.emitida_em && `${sem ? "tentada" : "emitida"} em ${c.emitida_em}`;
+            const daUniao = c.estado === "at" && /^cnd_federal/.test(c.chave || "") && ctx.leitura.dividas?.uniao > 0;
             let validade = "";
             if (c.valida_ate) {
                 const texto = c.dias < 0 ? "Venceu em " + c.valida_ate : c.dias === 0 ? "Vence Hoje" : "Vence em " + c.valida_ate;
                 const barra = c.prazo > 0 && c.dias != null ? `<i data-tom="${c.dias < 30 ? "at" : "ok"}" style="--parte:${Math.min(100, Math.max(0, c.dias / c.prazo * 100))}%" aria-hidden="true"></i>` : "";
                 validade = `${barra}<small>${esc(texto)}</small>`;
-            } else if (c.estado === "at" && /^cnd_federal/.test(c.chave || "") && ctx.leitura.dividas?.uniao > 0) {
-                validade = `<button type="button" class="odLink" data-fr-ir="dividas">Ver a Dívida</button>`;
-            } else if (["ok", "at"].includes(c.estado)) validade = "<small>Validade Não Informada</small>";
-            const acao = sem ? `<button type="button" class="odBotao" data-fr-tentar="${esc(c.chave)}" data-uf="${esc(c.uf || "")}" data-municipio="${esc(c.municipio || "")}" aria-label="Tentar de Novo, ${esc(c.titulo)}">${icon("renovar")}Tentar de Novo</button>`
-                : c.pdf ? `<a class="odBotao" href="${esc(c.pdf)}" target="_blank" rel="noopener" aria-label="PDF, ${esc(c.titulo)}">${icon("download")}PDF</a>` : "";
+            } else if (daUniao) validade = "<small>Há dívida com a União</small>";
+            else if (["ok", "at"].includes(c.estado)) validade = "<small>Validade Não Informada</small>";
+            const acao = (daUniao ? '<button type="button" class="odBotao" data-fr-ir="dividas">Ver a Dívida</button>' : "") + (sem ? `<button type="button" class="odBotao" data-fr-tentar="${esc(c.chave)}" data-uf="${esc(c.uf || "")}" data-municipio="${esc(c.municipio || "")}" aria-label="Tentar de Novo, ${esc(c.titulo)}">${icon("renovar")}Tentar de Novo</button>`
+                : c.pdf ? `<a class="odBotao" href="${esc(c.pdf)}" target="_blank" rel="noopener" aria-label="PDF, ${esc(c.titulo)}">${icon("download")}PDF</a>` : "");
             return `<li><span class="frSimbolo">${icon("doc")}</span><span class="frTexto"><b>${titulo}</b><small>${esc([c.orgao, quando].filter(Boolean).join(", "))}</small></span>
                 ${selo(c.estado, c.rotulo)}<span class="frValidade">${validade}</span><span class="frAcao">${acao}</span></li>`;
         }).join("")}</ul></div>`;
@@ -295,10 +314,14 @@ const integridade = {
             ${faltam.length > 3 ? `<button type="button" class="odLink" data-fr-ir="vinculos">Mais ${faltam.length - 3} em Vínculos</button>` : ""}</section>`;
         return `<div class="fr">${listas.length ? `<div class="frIntegridade${limpo ? " limpo" : ""}">${limpo ? CARIMBO : ""}<ul class="frCadastros">${linhas}</ul></div>` : ""}${empresas}</div>`;
     },
-    ligar: (el, ctx) => ouvir(el, ctx, { click(evento) {
-        const botao = evento.target.closest("[data-fr-empresa]");
-        if (botao) ctx.abrirPerfil(botao.dataset.frEmpresa);
-    } }),
+    ligar(el, ctx) {
+        // No celular o carimbo fica pequeno, ao lado da frase.
+        if (el.querySelector(".frIntegridade.limpo")) el.closest(".pfSection").querySelector(".pfTituloCategoria").insertAdjacentHTML("afterbegin", CARIMBO);
+        return ouvir(el, ctx, { click(evento) {
+            const botao = evento.target.closest("[data-fr-empresa]");
+            if (botao) ctx.abrirPerfil(botao.dataset.frEmpresa);
+        } });
+    },
 };
 
 /* Falta Consultar */
@@ -356,6 +379,7 @@ const falta = {
             for (const caixa of el.querySelectorAll("[data-fr-falta]")) caixa.checked = marca.has(caixa.dataset.frFalta);
             // Sem consulta de um tipo, dois atalhos dão a mesma escolha: só o primeiro acende.
             const igual = k => { const alvo = doAtalho(ctx, k); return alvo.length === marca.size && alvo.every(c => marca.has(c)); };
+            ctx.aoEscolher();
             const ativo = marca.size ? Object.keys(ATALHOS).find(igual) : "nenhuma";
             for (const botao of el.querySelectorAll("[data-fr-atalho]")) botao.setAttribute("aria-pressed", botao.dataset.frAtalho === ativo);
         };

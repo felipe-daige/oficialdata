@@ -37,7 +37,7 @@ const resumo = {
             ["deve", "dividas", "O Que Deve?"],
         ];
         const passos = (ctx.leitura?.passos ?? []).slice(0, 3);
-        return tela(`<div class="fpCaixa"><p class="fpConclusao">${esc(ctx.leitura?.respostas?.resumo ?? "Não Informado")}</p>
+        return tela(`<div class="fpCaixa fpAbertura"><p class="fpConclusao">${esc(ctx.leitura?.respostas?.resumo ?? "Não Informado")}</p>
             <div class="fpPerguntas">${perguntas.map(([chave, destino, rotulo]) => {
                 const resposta = ctx.pj && chave === "onde"
                     ? gestor && {
@@ -99,9 +99,10 @@ const identidade = {
         const escolhido = ctx.estado?.nome_escolhido;
         return tela(`<div class="fpGradeIdentidade">${grupos.filter(g => g.campos?.length).map(g =>
             `<section><h3>${esc(g.titulo)}</h3><div class="fpCampos">${g.campos.map(campo => {
-                const fontes = new Set((campo.valores ?? []).flatMap(v => (v.fontes ?? []).map(f => f.chave || f.nome)).filter(Boolean)).size;
+                const nomes = new Map((campo.valores ?? []).flatMap(v => v.fontes ?? []).filter(f => f.chave || f.nome).map(f => [f.chave || f.nome, f.nome || f.chave]));
+                const fontes = nomes.size;
                 return botao(`<small>${esc(campo.rotulo)}</small><b data-fp-valor>${esc(valorCampo(campo, escolhido) ?? "Não Informado")}</b>
-                    ${campo.diverge ? selo(ctx, "at", "Diverge") : fontes ? `<small>${esc(fontes)} ${fontes === 1 ? "Fonte" : "Fontes"}</small>` : ""}`,
+                    ${campo.diverge ? selo(ctx, "at", "Diverge") : fontes ? `<small><span class="fpConta">${esc(fontes)} ${fontes === 1 ? "Fonte" : "Fontes"}</span><span class="fpQuem">${esc(fontes === 1 ? [...nomes.values()][0] : fontes + " Fontes")}</span></small>` : ""}`,
                     `data-fp-campo="${esc(campos.indexOf(campo))}" aria-pressed="${campo === inicial}"`);
             }).join("")}</div></section>`).join("")}</div>
             <div class="fpPainel" data-fp-identidade>${painelIdentidade(inicial, ctx, escolhido)}</div><p role="status" data-fp-estado hidden></p>`);
@@ -130,6 +131,7 @@ const identidade = {
                 atual = b;
                 atual.setAttribute("aria-pressed", "true");
                 painel.innerHTML = painelIdentidade(campos[Number(b.dataset.fpCampo)], ctx, escolhido);
+                painel.scrollIntoView({ block: "nearest" });
                 return;
             }
             const campo = campos[Number(atual.dataset.fpCampo)];
@@ -192,6 +194,9 @@ function contatosDaFicha(ctx) {
     return itens;
 }
 
+// O contato tentado continua perguntando como foi mesmo depois de a ficha se atualizar.
+const tentados = new Set();
+const chaveTentativa = (ctx, chave) => (ctx.pessoa?.id ?? ctx.nome) + ":" + chave;
 function cartaoContato(c, ctx, marcas, destaque) {
     const { esc, icon, marca } = ctx.pecas;
     const tipo = tiposContato[c.tipo];
@@ -199,10 +204,17 @@ function cartaoContato(c, ctx, marcas, destaque) {
     const opcoes = Object.keys(marcasContato);
     const nacional = c.valor.replace(/\D/g, "").replace(/^55(?=\d{11}$)/, "");
     const celular = c.tipo === "telefone" && /^(?:\+55)?[\d ().-]+$/.test(c.valor) && /^[1-9]\d9\d{8}$/.test(nacional);
+    // No celular o contato abre num toque, e só depois a ficha pergunta como foi.
+    const falar = [
+        c.tipo === "telefone" && /^[1-9]\d{9,10}$/.test(nacional.replace(/^55(?=\d{10}$)/, "")) && ["Ligar", "telefone", "tel:+55" + nacional.replace(/^55(?=\d{10}$)/, "")],
+        celular && ["WhatsApp", "telefone", "https://wa.me/55" + nacional],
+        c.tipo === "email" && /^[^\s<>@?]+@[^\s<>@?]+$/.test(c.valor) && ["Escrever", "email", "mailto:" + encodeURIComponent(c.valor).replace("%40", "@")],
+        c.tipo === "home" && ["Ver no Mapa", "pin", "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(c.valor)],
+    ].filter(Boolean);
     const link = c.tipo === "home" ? ["Ver no Mapa", "mapa", "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(c.valor)]
         : celular ? ["Abrir no WhatsApp", "telefone", "https://wa.me/55" + nacional]
         : c.tipo === "email" && /^[^\s<>@?]+@[^\s<>@?]+$/.test(c.valor) ? ["Escrever E-mail", "email", "mailto:" + encodeURIComponent(c.valor).replace("%40", "@")] : null;
-    return `<article class="fpContato" data-fp-contato="${esc(c.chave)}" data-fp-marca="${esc(status)}">
+    return `<article class="fpContato" data-fp-contato="${esc(c.chave)}" data-fp-marca="${esc(status)}" ${tentados.has(chaveTentativa(ctx, c.chave)) && !status ? "data-fp-tentado" : ""}>
         ${categoria(tipo.icone)}<div><small>${tipo.titulo}</small><b>${esc(c.valor)}</b>
         ${c.apoio ? `<small>${esc(c.apoio)}</small>` : ""}
         ${c.fontes.size || c.data ? `<small>${esc([c.fontes.size ? c.fontes.size + (c.fontes.size === 1 ? " Fonte" : " Fontes") : "", c.data].filter(Boolean).join(", "))}</small>` : ""}
@@ -211,12 +223,14 @@ function cartaoContato(c, ctx, marcas, destaque) {
             return branding ? marca(branding) : "";
         }).join("")}${Object.hasOwn(marcasContato, status) ? selo(ctx, ...marcasContato[status]) : ""}</div></div>
         <div class="fpAcoes">${status === "descartado" ? botao("Limpar", 'data-fp-limpar') :
-            `<select class="odCampo" data-fp-como aria-label="Como Foi o Contato com ${esc(c.valor)}?">
+            `${falar.map(([rotulo, glyph, url]) => `<a class="odBotao fpFalar${destaque && c.tipo === "telefone" && rotulo === "Ligar" ? " principal" : ""}" href="${esc(url)}" data-fp-falar ${/^https/.test(url) ? 'target="_blank" rel="noopener noreferrer"' : ""}>${rotulo === "WhatsApp" ? globalThis.iconeWhatsapp : icon(glyph)}${rotulo}</a>`).join("")}
+            <div class="fpFoi" role="group" aria-label="Como Foi o Contato com ${esc(c.valor)}?"><b>Como Foi?</b>${opcoes.map((opcao, i) => botao(tipo.respostas[i], `data-fp-foi="${opcao}"`)).join("")}</div>
+            <select class="odCampo" data-fp-como aria-label="Como Foi o Contato com ${esc(c.valor)}?">
                 <option value="" ${status ? "" : "selected"}>Como Foi?</option>
                 ${opcoes.map((opcao, i) => `<option value="${opcao}" ${status === opcao ? "selected" : ""}>${tipo.respostas[i]}</option>`).join("")}
             </select>
             ${botao(icon("copiar"), 'data-fp-copiar title="Copiar" aria-label="Copiar"')}
-            ${destaque && link ? `<a class="odBotao" href="${esc(link[2])}" title="${link[0]}" aria-label="${link[0]}" ${celular ? "data-fp-whatsapp" : ""} ${c.tipo === "email" ? "" : 'target="_blank" rel="noopener noreferrer"'}>${icon(link[1])}</a>` : ""}
+            ${destaque && link ? `<a class="odBotao fpAtalho" href="${esc(link[2])}" title="${link[0]}" aria-label="${link[0]}" ${celular ? "data-fp-whatsapp" : ""} ${c.tipo === "email" ? "" : 'target="_blank" rel="noopener noreferrer"'}>${icon(link[1])}</a>` : ""}
             ${status ? botao("Limpar", "data-fp-limpar") : ""}`}</div></article>`;
 }
 
@@ -245,11 +259,16 @@ const localizar = {
         let gravando = false;
         let ativo = true;
         const informar = frase => { if (ativo) { retorno.hidden = false; retorno.textContent = frase; } };
-        const botoes = "[data-fp-como], [data-fp-limpar]";
+        const botoes = "[data-fp-como], [data-fp-foi], [data-fp-limpar]";
         const agir = async evento => {
-            const b = evento.target.closest(evento.type === "change" ? "[data-fp-como]" : "[data-fp-copiar], [data-fp-limpar]");
+            const b = evento.target.closest(evento.type === "change" ? "[data-fp-como]" : "[data-fp-copiar], [data-fp-limpar], [data-fp-falar], [data-fp-foi]");
             if (!b) return;
-            const chave = b.closest("[data-fp-contato]").dataset.fpContato;
+            const cartao = b.closest("[data-fp-contato]"), chave = cartao.dataset.fpContato;
+            if (b.hasAttribute("data-fp-falar")) {
+                tentados.add(chaveTentativa(ctx, chave));
+                if (!marcas[chave]) cartao.setAttribute("data-fp-tentado", "");
+                return;
+            }
             if (b.hasAttribute("data-fp-copiar")) {
                 try {
                     await navigator.clipboard.writeText(contatos.find(c => String(c.chave) === chave).valor);
@@ -258,7 +277,7 @@ const localizar = {
                 return;
             }
             if (gravando) return;
-            const status = b.value || null;
+            const status = b.dataset.fpFoi || b.value || null;
             if (evento.type === "change" && !status) {
                 b.value = marcas[chave] ?? "";
                 return;
@@ -270,6 +289,7 @@ const localizar = {
                 if (await ctx.marcarContato(chave, status) === false) throw Error();
                 if (status) marcas[chave] = status;
                 else delete marcas[chave];
+                tentados.delete(chaveTentativa(ctx, chave));
                 if (!ativo) return;
                 lista.innerHTML = listaContatos(contatos, ctx, marcas);
                 const contato = [...lista.querySelectorAll("[data-fp-contato]")].find(c => c.dataset.fpContato === chave);
@@ -342,6 +362,8 @@ function painelVinculo(no, nos, ligados, ctx) {
 const vinculos = {
     html(ctx) {
         const { esc, icon } = ctx.pecas;
+        // No celular a lista se lê melhor. O desenho fica a um toque.
+        const emLista = matchMedia("(max-width: 860px)").matches;
         const nos = dadosVinculos(ctx);
         if (!nos.length) return tela(semDados);
         const socios = ctx.pj ? nos.filter(n => n.sociedade) : [];
@@ -355,16 +377,16 @@ const vinculos = {
             [ctx.pj ? "Sócios e Outros" : "Empresas e Outros", nos.filter(n => !n.familia)],
         ].filter(([, lado]) => lado.length);
         return tela(`${barra}<div class="odAbas fpAbas" aria-label="Formato dos Vínculos">
-            <button type="button" class="odAba" data-fp-vista="rede" aria-pressed="true">Ver Desenho</button>
-            <button type="button" class="odAba" data-fp-vista="lista" aria-pressed="false">Ver Lista</button></div>
-            <div data-fp-vista-rede><div class="fpRede" data-fp-lados="${esc(lados.length)}"><svg aria-hidden="true"></svg>
+            <button type="button" class="odAba" data-fp-vista="rede" aria-pressed="${!emLista}">Ver Desenho</button>
+            <button type="button" class="odAba" data-fp-vista="lista" aria-pressed="${emLista}">Ver Lista</button></div>
+            <div data-fp-vista-rede ${emLista ? "hidden" : ""}><div class="fpRede" data-fp-lados="${esc(lados.length)}"><svg aria-hidden="true"></svg>
                 <div class="fpRaiz"><span class="fpAvatar">${ctx.iniciais ? esc(ctx.iniciais) : categoria(ctx.pj ? "empresa" : "identidade")}</span><b>${esc(ctx.nome)}</b></div>
                 ${lados.map(([titulo, lado], i) => `<section class="fpLado" data-fp-lado="${esc(i)}"><h3>${titulo}</h3>
                     ${lado.slice(0, 3).map(n => noVinculo(n, ctx)).join("")}
                     ${lado.length > 3 ? botao("Mais " + esc(lado.length - 3), 'data-fp-vista="lista"') : ""}</section>`).join("")}</div>
                 <ul class="fpLegenda"><li>Registro</li><li>Indício</li><li>Ligados entre Si</li></ul>
                 ${ctx.abrirQuadro ? botao("Abrir no Quadro", "data-fp-quadro") : ""}</div>
-            <div data-fp-vista-lista hidden>
+            <div data-fp-vista-lista ${emLista ? "" : "hidden"}>
                 <label class="fpBusca">${icon("busca")}<input type="search" class="odCampo" data-fp-busca aria-label="Buscar nas Ligações" placeholder="Buscar nome ou relação"></label>
                 <div class="fpListaVinculos">${lados.map(([titulo, lado]) => `<section><h3>${titulo}</h3>${lado.map(n => noVinculo(n, ctx)).join("")}</section>`).join("")}</div>
                 <p class="fpVazio" data-fp-sem-busca hidden>Ninguém com Esse Nome ou Relação</p></div>
@@ -439,7 +461,10 @@ const vinculos = {
             const b = evento.target.closest("[data-fp-vista], [data-fp-no], [data-fp-perfil], [data-achado], [data-fp-quadro]");
             if (!b) return;
             if (b.hasAttribute("data-fp-quadro")) return ctx.abrirQuadro(b);
-            if (b.hasAttribute("data-fp-no")) return selecionar(porId.get(b.dataset.fpNo));
+            if (b.hasAttribute("data-fp-no")) {
+                selecionar(porId.get(b.dataset.fpNo));
+                return painel.scrollIntoView({ block: "nearest" });
+            }
             if (b.hasAttribute("data-achado")) {
                 evento.stopPropagation();
                 return globalThis.EstudioAlvos.abrirAchado(b);
@@ -458,7 +483,7 @@ const vinculos = {
                 painel.hidden = false;
                 desenharLinhas();
             } else {
-                buscaEl.focus();
+                if (matchMedia("(hover: hover)").matches) buscaEl.focus();
                 painel.hidden = ![...lista.querySelectorAll("[data-fp-no]:not([hidden])")].some(o => o.dataset.fpNo === selecionado.id);
             }
         });
@@ -514,7 +539,7 @@ const bens = {
                 ${selos.length ? `<div class="fpMarcas">${selos.join("")}</div>` : ""}
                 ${imovel && nivel >= 0 ? `<ol class="fpEtapas" aria-label="Etapas do Imóvel">${titulos.map((titulo, j) =>
                     `<li ${j <= nivel ? "data-fp-feito" : ""} ${j === Math.min(nivel, 2) ? 'aria-current="step"' : ""}>${esc(titulo)}</li>`).join("")}</ol>` : ""}</div>
-                ${imovel ? `<div class="fpAcoes">${idPositivo(bem.bem_id) ? `<a class="odBotao" href="#imovel/${esc(bem.bem_id)}">Abrir Imóvel</a>` : ""}
+                ${imovel ? `<div class="fpAcoes">${idPositivo(bem.bem_id) ? `<a class="odBotao fpAbreBem" href="#imovel/${esc(bem.bem_id)}" aria-label="Abrir Imóvel, ${esc(bem.titulo)}"><span>Abrir Imóvel</span>${icon("arrow")}</a>` : ""}
                 ${bem.atalho?.chave ? botao(esc(bem.atalho.titulo), `data-fp-bem="${esc(i)}"`) : ""}</div>` : ""}</article>`;
         }).join("");
         return tela(conteudo + (imoveis.length ? `<p class="fpAvisoBem">${icon("atencao")}<span>A matrícula mostra a situação na data da leitura. Leia de novo antes de fechar negócio.</span></p>` : ""));

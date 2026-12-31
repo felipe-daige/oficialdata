@@ -205,8 +205,42 @@
     .fpContato, .fpBem { grid-template-columns: auto minmax(0, 1fr); }
     :is(.fpContato, .fpBem) > .fpAcoes { grid-column: 1 / -1; }
 }
+/* Celular: linhas curtas, o contato num toque e o imóvel inteiro como botão. */
+.fpFalar, .fpFoi, .fpQuem, .fpAbreBem > svg { display: none; }
+@container (max-width: 680px) {
+    .fpAbertura, .fpResumoColunas { display: contents; }
+    .fpTela .fpAbertura > .fpConclusao { order: -2; padding: 0 4px; font-size: 20px; font-weight: 700; line-height: 1.2; }
+    .fpResumoColunas > :first-child { order: -1; }
+    .fpTela .fpPerguntas { grid-template-columns: minmax(0, 1fr); border: 1px solid var(--edge); border-radius: 12px; background: var(--paper); overflow: hidden; }
+    .fpTela .fpPerguntas .odBotao { grid-template-columns: 96px minmax(0, 1fr); gap: 0 10px; align-items: baseline; border: 0; background: none; }
+    .fpTela .fpPerguntas .odBotao + .odBotao { border-top: 1px solid var(--edge); }
+    .fpPerguntas .odBotao > small + b + small { grid-column: 2; }
+    .fpTela .fpGradeIdentidade { grid-template-columns: minmax(0, 1fr); }
+    .fpGradeIdentidade > section { border: 1px solid var(--edge); border-radius: 12px; background: var(--paper); overflow: hidden; }
+    .fpGradeIdentidade h3 { margin: 0; padding: 10px 12px; }
+    .fpCampos { gap: 0; }
+    .fpTela .fpCampos .odBotao { grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; padding: 8px 12px; border: 0; border-top: 1px solid var(--edge); border-radius: 0; }
+    .fpCampos .odBotao > :nth-child(3) { grid-area: 1 / 2 / 3; align-self: center; max-width: 150px; text-align: end; }
+    .fpConta { display: none; }
+    .fpQuem { display: inline; }
+    .fpTela .fpAcoes .fpFalar { display: inline-flex; flex: 1; gap: 5px; padding-inline: 6px; font-size: 15px; white-space: nowrap; }
+    .fpTela .fpAcoes :is(.fpAtalho, select) { display: none; }
+    .fpCaixa > .fpContato .fpAcoes { flex-wrap: wrap; }
+    [data-fp-tentado] .fpFoi { display: grid; order: 1; flex: 1 1 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    .fpFoi > b { grid-column: 1 / -1; }
+    .fpTela .fpFoi .odBotao { padding: 4px; white-space: normal; line-height: 1.2; }
+    .fpAbas > [data-fp-vista="lista"] { order: -1; }
+    .fpBem { position: relative; }
+    .fpBem > .fpAcoes:has(> .fpAbreBem:only-child) { display: contents; }
+    .fpTela .fpAbreBem { position: absolute; inset: 0; justify-content: flex-end; align-items: flex-start; padding: 12px; border: 0; background: none; }
+    .fpTela .fpAbreBem:hover { background: none; }
+    .fpAbreBem > span { display: none; }
+    .fpAbreBem > svg { display: block; }
+    .fpBem > .fpAcoes > .odBotao:not(.fpAbreBem) { position: relative; z-index: 1; flex: 1; }
+    .fpBem:has(.fpAbreBem) h3 { padding-inline-end: 28px; }
+}
 @container (max-width: 460px) {
-    .fpResumoColunas, .fpGradeIdentidade, .fpListaVinculos { grid-template-columns: minmax(0, 1fr); }
+    .fpListaVinculos { grid-template-columns: minmax(0, 1fr); }
     .fpRede, .fpRede[data-fp-lados="1"] { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
     .fpRaiz { grid-column: 1 / -1; }
     .fpLado[data-fp-lado="0"] { grid-column: 1; grid-row: 2; }

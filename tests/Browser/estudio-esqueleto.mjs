@@ -29,7 +29,7 @@ const html = pagina("investigacao");
 const pessoa = { id: 3, nome: "Marina Prado", documento: "52998224725" };
 const ficha = {
     p: pessoa, origens: [],
-    dados: { situacao: "Regular", obito: "Sem registro de óbito", resumo: { idade: 42 }, historico: [] },
+    dados: { situacao: "Regular", obito: "Sem registro de óbito", resumo: { idade: 42 }, historico: [], leitura: { respostas: { resumo: "1 consulta feita." }, menu: {}, perguntas: {}, passos: [] } },
 };
 const nos = [
     { id: "raiz", rotulo: pessoa.nome, documento: pessoa.documento, tipo_pessoa: "PF", estado: "raiz" },
@@ -246,15 +246,16 @@ async function testarFicha({ page, segurar, capturar, medir }) {
     const catalogo = segurar("/catalogo/3");
     await page.goto(origem + base + "#perfil/3");
     await page.locator('.es-abertura[data-esqueleto] .pfMesa').waitFor({ state: "attached" });
-    assert.equal(await page.locator(".pfMenu button").count(), 11);
-    assert.equal(await page.locator(".odAbas button").count(), 3);
+    assert.equal(await page.locator(".pfMenu button:visible").count(), page.viewportSize().width > 860 ? 11 : 12);
+    assert.equal(await page.locator("#pfV4 .odAbas button").count(), 3);
     assert.equal(await page.locator(".pfSection[data-aberta]").count(), 0);
-    const altura = async () => page.locator(".vHero").evaluate(el =>
-        document.querySelector(".pfMesa").getBoundingClientRect().top - el.getBoundingClientRect().top);
+    // No celular o topo é a barra do Estúdio com a fila de categorias.
+    const altura = async () => page.viewportSize().width <= 860 ? page.locator(".pfMenu").evaluate(el => el.getBoundingClientRect().bottom)
+        : page.locator(".vHero").evaluate(el => document.querySelector(".pfMesa").getBoundingClientRect().top - el.getBoundingClientRect().top);
     await capturar("ficha", "#pfV4");
     const inicio = await altura();
     liberar();
-    await page.locator(".pfIdentity:not(.es-identidade)").waitFor();
+    await page.locator(".pfIdentity:not(.es-identidade)").waitFor({ state: "attached" });
     await capturar("ficha", "#pfV4", true);
     medir("ficha", inicio, await altura());
     await abrirFaltasFicha(page);
@@ -279,7 +280,8 @@ async function testarFicha({ page, segurar, capturar, medir }) {
     assert.deepEqual(await ofertas(), alturas.filter(f => chavesOfertadas.has(f.chave)));
     for (const [nome, seletor] of Object.entries(secoes)) {
         await page.locator(seletor).evaluate(el => el.scrollIntoView({ block: "center" }));
-        medir(nome, antesCatalogo[nome], await capturar(nome, seletor, true));
+        // As perguntas de Falta Consultar chegam acima da lista. Aqui a medida é a altura da linha.
+        medir(nome, antesCatalogo[nome], (await page.locator(seletor).boundingBox()).height);
     }
 }
 

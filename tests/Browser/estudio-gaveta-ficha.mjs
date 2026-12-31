@@ -2,7 +2,7 @@ import { larguras, temas } from "./cenarios.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
-import { abrirCategoriaFicha, abrirFaltasFicha, abrirOfertasFicha, componentes, conferirGaveta, escaparGaveta, justificar, voltarAsCategorias } from "./estudio-componentes.mjs";
+import { abrirCategoriaFicha, abrirFaltasFicha, abrirOfertasFicha, componentes, conferirGaveta, escaparGaveta, justificar } from "./estudio-componentes.mjs";
 import { amostras } from "./estudio-amostras.mjs";
 
 // As amostras são da worktree. Nenhuma rota, nem mesmo a de execução, sai do Playwright.
@@ -187,7 +187,7 @@ async function cenario(width) {
     };
     const abrir = async p => {
         await page.goto("http://localhost" + base + "#perfil/" + p.id);
-        await page.locator(".pfIdentity h1", { hasText: p.nome.split(" ")[0] }).waitFor();
+        await page.locator(".pfIdentity h1", { hasText: p.nome.split(" ")[0] }).waitFor({ state: "attached" });
         await page.locator(".pfOffers[data-loaded]").waitFor({ state: "attached" });
         assert.equal(await page.locator('#pfCheckDialog, #pfV4 a[href*="/app/consultas"]').count(), 0);
     };
@@ -248,7 +248,7 @@ async function cenario(width) {
             await page.reload();
             await abrir(pf);
             for (const tema of ["claro", "escuro"]) {
-                if (await page.locator("body.dark").count() !== Number(tema === "escuro")) await page.click("#theme");
+                if (await page.locator("body.dark").count() !== Number(tema === "escuro")) await page.locator("#theme").evaluate(b => b.click());
                 await captura("ficha-" + nome, tema);
                 await abrirFaltasFicha(page);
                 await captura("ficha-" + nome + "-filtro", tema);
@@ -256,19 +256,19 @@ async function cenario(width) {
             }
         }
         sim.historico = [];
-        await page.click("#theme");
+        await page.locator("#theme").evaluate(b => b.click());
         await page.reload();
         await abrir(pf);
     }
     for (const tema of ["claro", "escuro"]) {
-        if (tema === "escuro") await page.click("#theme");
+        if (tema === "escuro") await page.locator("#theme").evaluate(b => b.click());
         assert.equal(await page.locator("body").evaluate(b => b.classList.contains("dark")), tema === "escuro");
         await abrirCategoriaFicha(page, "localizar");
         pista[tema] = await cores(page.locator(".pfHint").first());
-        await voltarAsCategorias(page);
+        if (width <= 860) await page.locator(`.pfMenu [data-pf-ir="resumo"]`).click();
         await page.locator("#content").evaluate(el => el.scrollTop = 0);
         if (await page.locator("#pfSummaryConsult").isHidden()) await page.click(".odAcoes summary");
-        await page.click("#pfSummaryConsult");
+        await page.locator("#pfSummaryConsult:visible, #pfMenuConsulta:visible").click();
         await g.getByText("Para que é esta investigação?").waitFor();
         assert.match(await g.locator(".kick").innerText(), /Para Marina/);
         await captura("01-nova-consulta", tema);
@@ -324,13 +324,14 @@ async function cenario(width) {
 
     await abrir(pj);
     if (await page.locator("#pfSummaryConsult").isHidden()) await page.click(".odAcoes summary");
-    await page.click("#pfSummaryConsult");
+    await page.locator("#pfSummaryConsult:visible, #pfMenuConsulta:visible").click();
     await g.getByRole("button", { name: /^Outro/ }).click();
     await conferir(pj, null, "Nova Consulta");
     await g.locator("[data-goal=vinculos]").click();
     await conferir(pj, ["participacao_societaria", "cadastro"], "Vínculos");
     await fechar();
-    await page.click("[data-check=cadastro]");
+    if (width <= 860) await page.locator('.pfMenu [data-pf-ir="resumo"]').click();
+    await page.locator("[data-check=cadastro]:visible").first().click();
     await conferir(pj, ["cadastro"], "Situação do CNPJ");
     await fechar();
     await abrirCategoriaFicha(page, "credito", "falta");
@@ -348,7 +349,7 @@ async function cenario(width) {
     await fechar();
     // Completar a categoria: a CND já vem marcada com a região do endereço da ficha.
     const certidoes = await abrirCategoriaFicha(page, "certidoes", "falta");
-    await certidoes.locator('[data-completar="certidoes"]').click();
+    await (width <= 860 ? page.locator("#pfCompletar") : certidoes.locator('[data-completar="certidoes"]')).click();
     await g.locator("#direct").waitFor();
     for (const fonte of regional) assert.equal(await g.locator(`.op[data-fonte=${fonte}]`).getAttribute("aria-pressed"), "true", fonte);
     assert.equal(await g.locator("#alvo-0-uf").inputValue(), "RJ");
@@ -460,10 +461,10 @@ async function cenario(width) {
     assert.equal(cotacoes.length, cotadas);
     await fechar();
 
-    await voltarAsCategorias(page);
-    await page.click("[data-view='3']");
+    if (width <= 860) await page.locator(`.pfMenu [data-pf-ir="resumo"]`).click();
+    await page.locator('[data-view="3"]:visible, [data-pf-ir="historico"]:visible').click();
     await page.fill("#pfNote", "Rascunho sem salvar");
-    await page.click("[data-view='0']");
+    await page.locator('[data-view="0"]:visible, [data-pf-ir="resumo"]:visible').click();
     if (width > 860) assert.ok(await page.locator('.pfSection[data-categoria="localizar"][data-aberta]').isVisible());
     else await abrirCategoriaFicha(page, "localizar");
     await page.click('[data-check="quod"]');
@@ -530,7 +531,7 @@ async function cenario(width) {
         assert.equal(await painel.locator('a[href*="/app/consultas"]').count(), 0);
     };
     for (const tema of ["claro", "escuro"]) {
-        await page.click("#theme");
+        await page.locator("#theme").evaluate(b => b.click());
         assert.equal(await page.locator("body").evaluate(b => b.classList.contains("dark")), tema === "escuro");
         await page.goto("http://localhost" + base + "#" + caso);
         await page.locator("#world .root").waitFor();
@@ -617,7 +618,7 @@ async function cenario(width) {
     });
     await abrir(pf);
     for (const tema of temas(["claro", "escuro"])) {
-        if (await page.locator("body.dark").count() !== Number(tema === "escuro")) await page.click("#theme");
+        if (await page.locator("body.dark").count() !== Number(tema === "escuro")) await page.locator("#theme").evaluate(b => b.click());
         Object.assign(sim, { atraso: 700, atrasoCotacao: 900 });
         // Na volta de outra aba o acervo descarta o que guardou. A ficha sai da rede.
         await voltarDeOutraAba();
@@ -659,9 +660,9 @@ async function cenario(width) {
         await fechar();
         // Nova Consulta espera na mesma largura e com o mesmo cabeçalho em que chega.
         await voltarDeOutraAba();
-        await voltarAsCategorias(page);
+        if (width <= 860) await page.locator(`.pfMenu [data-pf-ir="resumo"]`).click();
         if (await page.locator("#pfSummaryConsult").isHidden()) await page.click(".odAcoes summary");
-        await page.click("#pfSummaryConsult");
+        await page.locator("#pfSummaryConsult:visible, #pfMenuConsulta:visible").click();
         await esqueleto.waitFor();
         const caixas = () => g.evaluate(el => [el.offsetWidth, el.querySelector(".gt").offsetHeight, el.querySelector("h2").offsetTop, el.querySelector(".selo").offsetWidth]);
         const naEspera = await caixas();
@@ -733,7 +734,7 @@ async function cenario(width) {
     assert.equal(await media.locator(".creditoCredor").count(), 2);
     assert.match(await media.locator(".creditoAbrirCredor").first().innerText(), /BANCO EXEMPLO S\.A\.[\s\S]*51\.091,86/);
     if (process.env.ESTUDIO_CAPTURAS) for (const tema of ["claro", "escuro"]) {
-        if (await page.locator("body.dark").count() !== Number(tema === "escuro")) await page.click("#theme");
+        if (await page.locator("body.dark").count() !== Number(tema === "escuro")) await page.locator("#theme").evaluate(b => b.click());
         await media.scrollIntoViewIfNeeded();
         await captura("ficha-credito", tema);
     }
@@ -815,7 +816,7 @@ async function cenario(width) {
         assert.equal(await page.evaluate(() => window.fechadas), 0, "A gaveta não fecha no caminho");
 
         await g.getByRole("link", { name: "Ficha Completa" }).click();
-        await page.locator(".pfIdentity h1", { hasText: pf.nome.split(" ")[0] }).waitFor();
+        await page.locator(".pfIdentity h1", { hasText: pf.nome.split(" ")[0] }).waitFor({ state: "attached" });
         await g.waitFor({ state: "detached" });
         assert.equal(page.url(), "http://localhost" + base + "#perfil/" + pf.id);
         assert.equal(await page.evaluate(() => history.state?.caso), 42);

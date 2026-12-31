@@ -104,7 +104,7 @@ async function cenario(width, falhaNacional = false) {
     const mudou = () => page.evaluate(() => window.estudioAcervo.alvos.alterou());
     const abrir = async () => {
         if (await page.locator("#pfSummaryConsult").isHidden()) await page.click(".odAcoes summary");
-        await page.click("#pfSummaryConsult");
+        await page.locator("#pfSummaryConsult:visible, #pfMenuConsulta:visible").click();
         await g.getByText("Para que é esta investigação?").waitFor();
     };
     const fechar = async () => {
@@ -159,7 +159,7 @@ async function cenario(width, falhaNacional = false) {
             return;
         }
         for (const tema of temas(["claro", "escuro"])) {
-            if (tema === "escuro") await page.click("#theme");
+            if (tema === "escuro") await page.locator("#theme").evaluate(b => b.click());
             assert.equal(await page.locator("body").evaluate(b => b.classList.contains("dark")), tema === "escuro");
             sim.perfil = "plano";
             await mudou();
@@ -227,7 +227,7 @@ async function cenario(width, falhaNacional = false) {
         const divida = page.locator('.pfRow[data-preset="protestos"] .offerPrice');
         await selecionarCaso(7);
         if (await page.locator("#pfSummaryConsult").isHidden()) await page.click(".odAcoes summary");
-        await page.click("#pfSummaryConsult");
+        await page.locator("#pfSummaryConsult:visible, #pfMenuConsulta:visible").click();
         await marcadas("bens", "dividas", "credito");
         await conferir(0, pacote);
         assert.equal(await g.getByText("Para que é esta investigação?").count(), 0);
@@ -237,7 +237,7 @@ async function cenario(width, falhaNacional = false) {
         const bloco = g.locator("#motivoCaso");
         for (const tema of temas(["claro", "escuro"])) {
             if (await page.locator("body").evaluate(b => b.classList.contains("dark")) !== (tema === "escuro"))
-                await page.click("#theme");
+                await page.locator("#theme").evaluate(b => b.click());
             await linha.click();
             await g.locator("#sendOrder:enabled").waitFor();
             assert.equal(await bloco.locator("b").innerText(), motivos[0]);
@@ -263,7 +263,7 @@ async function cenario(width, falhaNacional = false) {
 
         await selecionarCaso(8);
         if (await page.locator("#pfSummaryConsult").isHidden()) await page.click(".odAcoes summary");
-        await page.click("#pfSummaryConsult");
+        await page.locator("#pfSummaryConsult:visible, #pfMenuConsulta:visible").click();
         await marcadas();
         assert.equal(await motivo(3).getAttribute("aria-pressed"), "true");
         assert.equal(await g.locator("#why").inputValue(), livre);
@@ -335,9 +335,9 @@ async function cenario(width, falhaNacional = false) {
 
         // A empresa não exige nascimento, não tem UF e usa o score de CNPJ.
         await page.goto("http://localhost" + base + "#perfil/" + pj.id);
-        await page.locator(".pfIdentity h1", { hasText: "Horizonte" }).waitFor();
+        await page.locator(".pfIdentity h1", { hasText: "Horizonte" }).waitFor({ state: "attached" });
         if (await page.locator("#pfSummaryConsult").isHidden()) await page.click(".odAcoes summary");
-        await page.click("#pfSummaryConsult");
+        await page.locator("#pfSummaryConsult:visible, #pfMenuConsulta:visible").click();
         await marcadas("certidoes", "processos", "dividas", "credito");
         await g.locator("#sendOrder:enabled").waitFor();
         assert.deepEqual(cotacoes.at(-1).fontes, ["cnd_federal", "cndt", nacional, ...dividas.slice(0, 2), "credito_score_pj"]);
