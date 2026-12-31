@@ -252,7 +252,6 @@
     </dialog>
 </div>
 <script src="{{ asset('js/consulta-barra.js') }}?v={{ filemtime(public_path('js/consulta-barra.js')) }}" data-spa-init="initConsultaBarra"></script>
-<script src="{{ asset('js/pix-primeira-consulta.js') }}?v={{ filemtime(public_path('js/pix-primeira-consulta.js')) }}"></script>
 <script src="{{ asset('js/consulta-especifica.js') }}?v={{ filemtime(public_path('js/consulta-especifica.js')) }}"></script>
 <script src="{{ asset('js/consulta-filiais.js') }}?v={{ filemtime(public_path('js/consulta-filiais.js')) }}"></script>
 <script src="{{ asset('js/consulta-alvos.js') }}?v={{ filemtime(public_path('js/consulta-alvos.js')) }}" data-spa-init="initConsultaAlvos"></script>

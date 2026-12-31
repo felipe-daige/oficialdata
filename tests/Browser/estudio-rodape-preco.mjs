@@ -177,14 +177,14 @@ async function conferir(width, height) {
     await fechar();
 
     await abrir("credito", { [score]: { valor: 14.9 } }, { custo: 14.9, saldo: 2.5 });
-    await verificar("faltou-saldo-sem-retirada", tema, "Pagar R$ 12,40 com Pix", []);
+    await verificar("faltou-saldo-sem-retirada", tema, "Fazer um Depósito", []);
     assert.equal(limpar(await pe.locator(".precoAviso").innerText()), "Faltam R$ 12,40 Seu saldo é R$ 2,50");
     assert.equal(await pe.locator(".precoAlternativa").count(), 0);
     await fechar();
 
     await abrir("credito", { [score]: { valor: 14.9 }, [renda]: { valor: 4.9 } }, { custo: 19.8, saldo: 7.4 },
       { rotulos: { [score]: ["Score", "Pontuação de crédito"] } });
-    await verificar("faltou-saldo", tema, "Pagar R$ 12,40 com Pix", []);
+    await verificar("faltou-saldo", tema, "Fazer um Depósito", []);
     assert.equal(limpar(await pe.locator(".precoAviso").innerText()), "Faltam R$ 12,40 Seu saldo é R$ 7,40");
     assert.equal(await pe.locator("#pixPedido").getAttribute("href"), "/app/investigacao/estudio#conta/saldo/depositar");
     assert.ok(await enviar.isDisabled() && await enviar.isHidden());

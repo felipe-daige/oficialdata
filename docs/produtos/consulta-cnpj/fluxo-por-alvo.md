@@ -17,7 +17,7 @@ atalho (matrícula, telefone, placa) seguia sozinha.
 
 - [x] Janela aberta pelo botão de consultar: o último botão dela diz "Consultar agora" e a faixa
   mostra "Tudo preenchido. Total R$ X." (o rodapé com o total fica atrás da janela). O clique segue
-  pelo mesmo caminho do botão da tela, depois da cotação nova: Pix da primeira consulta, confirmação
+  pelo mesmo caminho do botão da tela, depois da cotação nova: confirmação
   de valor alto, cartório e volume continuam valendo (`motivosConfirmacao`).
 - [x] Voltar às fontes, X, Esc e clique fora desistem. Janela aberta por outro caminho (lápis da
   seleção, revisão, fila automática dos dados) continua com "Concluir".

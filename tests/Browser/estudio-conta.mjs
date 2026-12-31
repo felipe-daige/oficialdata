@@ -42,10 +42,10 @@ try {
                 ],
             }});
             if (path === "/app/pagamento/asaas") {
-                assert.deepEqual(route.request().postDataJSON(), {amount:100,forma:"pix"});
+                assert.deepEqual(route.request().postDataJSON(), {amount:200,forma:"pix"});
                 // Alterna: aguardando o Pix e, no pedido seguinte, já creditado (Asaas simulado).
                 return route.fulfill({json:++pagamentos % 2 ? {saldo_liberado:false, point_of_interaction:{transaction_data:{qr_code:"pix-teste"}}}
-                    : {saldo_liberado:true, comprovante:{saldo_adicionado:100, saldo_atual:282.4}}});
+                    : {saldo_liberado:true, comprovante:{saldo_adicionado:200, saldo_atual:382.4}}});
             }
             if (path === "/app/minha-empresa/certificado") {
                 gravacoes.push(route.request().method() + " certificado");
@@ -156,38 +156,38 @@ try {
             await p.locator("#saldoExtrato").scrollIntoViewIfNeeded();
             await foto("saldo-extrato");
             await p.evaluate(() => document.querySelector("#content").scrollTop = 0);
-            await p.getByRole("button",{name:"R$ 100",exact:true}).click();
-            assert.equal(await p.locator("dialog input[name=amount]").inputValue(),"100");
+            await p.getByRole("button",{name:"R$ 200",exact:true}).click();
+            assert.equal(await p.locator("dialog input[name=amount]").inputValue(),"200");
             const passo = () => p.locator("dialog[open] .saldoPassos [aria-current=step]").innerText();
             const rodape = () => p.locator("dialog[open] .pe").innerText().then(t => t.replace(/\s+/g," ").trim());
             assert.equal(await passo(), "Valor");
             assert.equal(await rodape(), "Cancelar Continuar");
-            assert.equal((await p.locator("dialog[open] .saldoDepois output").innerText()).replace(/\s/g," "), "R$ 282,40");
+            assert.equal((await p.locator("dialog[open] .saldoDepois output").innerText()).replace(/\s/g," "), "R$ 382,40");
             await foto("saldo-valor");
             await p.getByRole("button",{name:"Continuar",exact:true}).click();
             await p.getByRole("radio",{name:"Pix",exact:true}).waitFor();
             assert.equal(await p.locator("dialog[open] .gt h2").innerText(),"Depositar");
             assert.equal(await passo(), "Pagamento");
             assert.equal(await p.locator("dialog[open] .saldoPassos .feito").count(), 2);
-            assert.equal(await rodape(), "Voltar Pagar R$ 100,00");
+            assert.equal(await rodape(), "Voltar Pagar R$ 200,00");
             // Voltar leva à etapa do valor sem perder o que foi escolhido.
             await p.locator("dialog[open] .pe").getByRole("button",{name:"Voltar"}).click();
-            assert.equal(await p.locator("dialog input[name=amount]").inputValue(),"100");
+            assert.equal(await p.locator("dialog input[name=amount]").inputValue(),"200");
             await p.getByRole("button",{name:"Continuar",exact:true}).click();
             await p.getByRole("radio",{name:"Pix",exact:true}).waitFor();
             const radio = await p.getByRole("radio",{name:"Pix",exact:true}).boundingBox();
             assert.ok(radio.x - (await p.locator("dialog[open]").boundingBox()).x >= 16, "Gaveta sem respiro lateral");
             await foto("saldo-pagamento");
-            await p.getByRole("button",{name:"Pagar R$ 100,00",exact:true}).click();
+            await p.getByRole("button",{name:"Pagar R$ 200,00",exact:true}).click();
             await p.getByText("Pix Copia e Cola").waitFor();
             assert.equal(await rodape(), "Fechar");
             await foto("saldo-pronto");
             await p.keyboard.press("Escape");
             await p.locator("dialog[open]").waitFor({state:"hidden"});
             // Depósito confirmado: a terceira barra acende e o rodapé só fecha.
-            await p.getByRole("button",{name:"R$ 100",exact:true}).click();
+            await p.getByRole("button",{name:"R$ 200",exact:true}).click();
             await p.getByRole("button",{name:"Continuar",exact:true}).click();
-            await p.getByRole("button",{name:"Pagar R$ 100,00",exact:true}).click();
+            await p.getByRole("button",{name:"Pagar R$ 200,00",exact:true}).click();
             await p.locator("dialog[open] .saldoPronto h3").filter({hasText:"na Sua Conta"}).waitFor();
             assert.equal(await passo(), "Pronto");
             assert.equal(await p.locator("dialog[open] .saldoPassos .feito").count(), 3);
