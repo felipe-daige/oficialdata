@@ -230,6 +230,8 @@ try {
             await page.locator('[data-row="10"]').click();
             const bloco = page.locator(".pfProcedencia");
             const abrirOrigem = async () => {
+                // A gaveta da ficha anterior ainda pode estar saindo.
+                await page.locator(".gaveta[open]").waitFor({ state: "hidden" });
                 await page.locator("#pfV4 .odAcoes summary").click();
                 await page.locator("#pfMenuOrigem").click();
                 await bloco.waitFor();
@@ -251,12 +253,13 @@ try {
             await temas("ficha-consultada");
             await page.evaluate(() => history.back());
             await page.waitForURL("**#perfil/10");
-            await bloco.getByText("De Onde Veio").waitFor({ state: "attached" });
-            await abrirSelos();
+            await abrirOrigem();
+            await bloco.getByText("De Onde Veio").waitFor();
             await page.evaluate(() => history.back());
             await page.locator('[data-row="10"]').waitFor();
             assert.equal(await page.locator('[data-act="peopleType:ligadas"]').getAttribute("aria-pressed"), "true");
             // A pílula escolhida continua à vista quando a busca não acha nenhuma ligada.
+            await page.locator(".gaveta[open]").waitFor({ state: "hidden" });
             await page.locator("#search").fill("Ninguém");
             await page.locator("#filters", { hasText: "Todas 0" }).waitFor();
             assert.equal(await page.locator('[data-act="peopleType:ligadas"]').getAttribute("aria-pressed"), "true");
@@ -270,7 +273,7 @@ try {
             await botao.click();
             await g.locator(".odLinha").first().click();
             await page.waitForURL("**#perfil/100");
-            await bloco.waitFor({ state: "attached" });
+            await page.locator("#pfMenuOrigem").waitFor({ state: "attached" });
             await page.evaluate(() => history.back());
             await botao.waitFor();
             assert.equal(await page.inputValue("#search"), "Silva");

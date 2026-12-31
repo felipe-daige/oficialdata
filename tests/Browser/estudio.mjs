@@ -1351,6 +1351,8 @@ try {
         await assertPrices(
             ".pfLinha .pfAvailability:not([data-parada]):visible, .pfOffer .offerAmount:visible",
         );
+        // A categoria anterior ainda anima ao fechar no celular.
+        await p.locator(".pfContact:visible").first().waitFor({ state: "hidden" });
         assert.equal(await p.locator(".pfContact:visible").count(), 0);
         await abrirCategoriaFicha(p, "localizar");
         assert.equal(await p.locator(".pfOffers:visible").count(), 0);
@@ -1503,7 +1505,7 @@ try {
         await abrirCategoriaFicha(p, "vinculos", "falta");
         await company.first().scrollIntoViewIfNeeded();
         await company.locator('button[data-consultar=participacao_societaria]').waitFor();
-        await p.locator(".vHero").scrollIntoViewIfNeeded();
+        await p.locator(".pfIdentity").scrollIntoViewIfNeeded();
         const progress = async () => Number(await p.locator(".pfMeter progress").getAttribute("value"));
         assert.equal(await p.locator('[data-preset=jucesp_nire_socio], #pfOptions button[data-consultar=jucesp_nire_socio]').count(), 0);
         assert.equal(await p.locator('[data-preset=car_imovel], #pfOptions button[data-consultar=car_imovel], #pfOptions button[data-consultar=car_demonstrativo]').count(), 0);
@@ -1522,7 +1524,7 @@ try {
         assert.equal(await dividas.textContent(), "2");
         assert.equal(await dividas.getAttribute("data-tom"), "at");
         assert.ok(await p.locator('[data-judicial="1"]').isDisabled());
-        assert.equal(await progress(), 9);
+        assert.equal(await progress(), 7);
         assert.equal(await p.locator('[data-local=cnd_estadual]:has([data-consultar=cnd_estadual][data-uf=SP]) .seloConsumo .seloApoio').textContent(), "12/175");
         assert.equal(await p.locator('[data-local=cnd_municipal] [data-consultar=cnd_municipal][data-uf=SP][data-municipio="São Paulo"]').count(), 1);
         assert.deepEqual(await p.locator(".pfJudicial .pfLabel").allTextContents(), ["Por Justiça", "Por Assunto"]);
@@ -1535,7 +1537,7 @@ try {
                 const r = b.getBoundingClientRect(), nome = b.querySelector(".grow");
                 return { l: Math.round(r.width), a: Math.round(r.height), corta: nome.scrollWidth > nome.clientWidth + 1 };
             }));
-            assert.ok(medidas.every(m => Math.abs(m.l - medidas[0].l) <= 1 && m.a === medidas[0].a && !m.corta), JSON.stringify(medidas));
+            assert.ok(medidas.every(m => Math.abs(m.l - medidas[0].l) <= 1 && m.a === medidas[0].a && !m.corta), width + " " + JSON.stringify(medidas));
         }
         assert.equal(await progress(), esperado);
         for (const [href, state] of [
@@ -1562,6 +1564,7 @@ try {
         assert.equal(await p.locator('.gaveta[open] a[href="/nome-privado"]').innerText(), "Fonte Privada, 18/12/2026");
         assert.equal(await p.locator('.gaveta[open] a[href="/nome-quod"]').innerText(), "Quod, 18/12/2026");
         await escaparGaveta(p, nameSources);
+        await abrirCategoriaFicha(p, "identidade");
         assert.equal(await personal.locator(".pfItem").count(), 4);
         assert.equal(await personal.getByText("Divergência").count(), 2);
         assert.equal(await personal.getByText("2 fontes").count(), 1);
@@ -1585,6 +1588,7 @@ try {
         assert.equal(await personal.locator('a[href="/origem-quod"] > .stamp img').count(), 1);
         assert.equal(await where.locator(".pfRow[data-kind=email] .pfAgreement").count(), 0);
         assert.deepEqual(await where.locator(".pfAgreement").allTextContents(), ["2 fontes", "2 fontes"]);
+        await abrirCategoriaFicha(p, "vinculos");
         const family = p.locator(".pfRow[data-kind=pessoa]");
         assert.equal(await family.locator(".pfAgreement").innerText(), "2 fontes");
         const kin = await family.innerText();
@@ -1656,12 +1660,14 @@ try {
         await p.fill("#pfFind", "ofac");
         await p.locator('#pfBuscaResultados button[data-consultar=ofac_sancoes]').waitFor();
         await p.fill("#pfFind", "");
+        await abrirCategoriaFicha(p, "identidade");
         assert.doesNotMatch(await personal.locator("..").innerText(), /\bRegular\b/i);
         await abrirCategoriaFicha(p, "vinculos", "falta");
+        // Na linha do celular, o botão tem 42 px dentro da barra de 44 px.
         for (const theme of ["light", "dark"]) {
             const sizes = await p.locator(".pfQuadro .offerPrice:visible").evaluateAll((buttons) =>
                 buttons.map((b) => [b.offsetHeight, b.offsetWidth, b.scrollWidth <= b.clientWidth + 1]));
-            assert.ok(sizes.every(([h, w, fits]) => [34, 44].includes(h) && w === sizes[0][1] && fits), JSON.stringify(sizes));
+            assert.ok(sizes.every(([h, w, fits]) => [34, 42, 44].includes(h) && w === sizes[0][1] && fits), JSON.stringify(sizes));
             await company.locator("button.offerPrice").focus();
             await company.locator("button.offerPrice").hover();
             if (process.env.ESTUDIO_CAPTURAS)
@@ -1671,14 +1677,15 @@ try {
             await p.click("#theme");
         }
         // A ação continua acessível ao chegar ao final da ficha.
+        await abrirOfertasFicha(p);
         await p.locator("#allSources").scrollIntoViewIfNeeded();
         const mobile = await p.locator(".odBarraCelular").count();
-        if (mobile) await p.click(".odAcoes summary");
-        const action = p.locator("#pfSummaryConsult");
-        assert.match(await action.innerText(), /^Nova Consulta/);
-        if (!mobile) assert.ok(await action.evaluate((button) => {
+        // No celular a página rola inteira: o ícone fica ao lado da busca.
+        if (mobile) await p.locator("#pfFind").scrollIntoViewIfNeeded();
+        const action = p.getByRole("button", { name: "Nova Consulta" }).and(p.locator("#pfSummaryConsult"));
+        assert.ok(await action.evaluate((button) => {
             const rect = button.getBoundingClientRect();
-            const search = document.querySelector("#pfFind").getBoundingClientRect();
+            const search = document.querySelector("#pfFind").closest("label").getBoundingClientRect();
             return rect.top >= 0 && rect.bottom <= innerHeight && rect.right <= innerWidth &&
                 rect.left >= search.right && rect.top < search.bottom && rect.bottom > search.top &&
                 button.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));

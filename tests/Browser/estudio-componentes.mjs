@@ -184,6 +184,7 @@ export async function abrirCategoriaFicha(page, chave, grupo) {
     if (await abrir.getAttribute("aria-expanded") !== "true") {
         await page.locator(`.pfMenu [data-pf-ir="${chave}"]:visible, .pfSection[data-categoria="${chave}"] .odCatAbre:visible`).click();
     }
+    await secao.locator(".pfTituloCategoria, .odCatCorpo > div > :nth-child(2)").filter({ visible: true }).first().waitFor();
     if (grupo) {
         const detalhes = secao.locator(`details[data-pf-grupo="${chave}-${grupo}"]`);
         if (await detalhes.getAttribute("open") === null) await detalhes.locator("summary").click();

@@ -900,6 +900,7 @@ body.dark #pfV4 {
 
 /* Por Justiça e Por Assunto: um quadro só, com células do mesmo tamanho. */
 #pfV4 .pfJudicial { display: block; padding-block: 14px; }
+#pfV4 .pfSection .pfGrupo + .pfRow.pfJudicial { border-top: 1px solid var(--edge); }
 #pfV4 .pfJudicial .pfLabel { min-height: 0; margin-bottom: 8px; }
 #pfV4 .pfGrade { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; overflow: hidden; border: 1px solid var(--edge); border-radius: 12px; background: var(--edge); }
 #pfV4 .pfGrade button { display: flex; align-items: center; justify-content: flex-start; gap: 10px; min-width: 0; height: 60px; padding: 0 12px; border: 0; border-radius: 0; background: var(--paper); color: var(--ink); font-size: 16px; font-weight: 600; line-height: 1.2; text-align: left; }
@@ -918,10 +919,11 @@ body.dark #pfV4 {
     #pfV4 .pfGrade { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @container (max-width: 440px) {
-    #pfV4 .pfJudicial:last-child .pfGrade { grid-template-columns: minmax(0, 1fr); }
+    #pfV4 .pfSection .pfRow.pfJudicial { padding-inline: 8px; }
+    #pfV4 .pfJudicial + .pfJudicial .pfGrade { grid-template-columns: minmax(0, 1fr); }
     /* Duas colunas em 320 px: a seta sai para o nome da Justiça caber inteiro. */
-    #pfV4 .pfJudicial:not(:last-child) .pfGrade button { gap: 8px; padding: 0 8px; }
-    #pfV4 .pfJudicial:not(:last-child) .pfGrade button > svg { display: none; }
+    #pfV4 .pfJudicial:has(+ .pfJudicial) .pfGrade button { gap: 8px; padding: 0 8px; }
+    #pfV4 .pfJudicial:has(+ .pfJudicial) .pfGrade button > svg { display: none; }
 }
 
 
