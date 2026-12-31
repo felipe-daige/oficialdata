@@ -13,7 +13,7 @@
                 <span class="rt">Display {{ $chrome['display'] ?? '?' }} desde {{ PainelSessoes::hora($chrome['desde'] ?? null) }}</span>
                 <span class="rt">{{ $chrome['memoria_mb'] ?? '?' }} MB, CPU {{ $chrome['cpu_pct'] ?? '?' }}%, {{ $chrome['abas'] ?? '?' }} abas</span>
             </div>
-            <span class="chip {{ $chrome['porta_escutando'] ? 'ok' : 'rs' }}">Porta {{ $chrome['porta'] ?? 'consentida' }} {{ $chrome['porta_escutando'] ? 'aberta' : 'fechada' }}</span>
+            <span class="adm-selo"><span class="chip {{ $chrome['porta_escutando'] ? 'ok' : 'rs' }}">Porta {{ $chrome['porta'] ?? 'consentida' }} {{ $chrome['porta_escutando'] ? 'aberta' : 'fechada' }}</span></span>
         </div>
     @endforeach
     @forelse ($painelSessoes['vnc'] as $vnc)

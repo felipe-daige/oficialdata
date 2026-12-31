@@ -20,7 +20,7 @@
                         <th class="px-3 py-2.5 text-left">Quando</th>
                         <th class="px-3 py-2.5 text-left">Quem Pediu</th>
                         <th class="px-3 py-2.5 text-left">Pedido</th>
-                        <th class="px-3 py-2.5 text-left">Resultado</th>
+                        <th class="px-3 py-2.5 text-center">Resultado</th>
                         <th class="px-3 py-2.5 text-left">Tempo</th>
                         <th class="px-3 py-2.5 text-right" title="O que a OficialData pagou aos provedores nas fontes deste pedido (ledger provedor_custos).">Custo</th>
                         <th class="px-3 py-2.5 text-right" title="O débito do lote inteiro, menos o estornado.">Cobrado</th>
@@ -86,12 +86,12 @@
                                 </div>
                             </td>
                             {{-- A quebra por desfecho faz a linha valer sozinha: sem ela o operador abriria todos os lotes para achar a falha. --}}
-                            <td class="px-3 py-2 align-top trilha-pcel--resultado" data-col="resultado">
+                            <td class="text-center px-3 py-2 align-top trilha-pcel--resultado" data-col="resultado">
                                 @php($_faltam = $lote->nacional && ! $lote->nacional->recortado ? count($lote->nacional->faltando) : 0)
                                 @if($lote->nacional && ! $lote->nacional->recortado)
                                     <div class="text-sm font-semibold mb-1" style="color:{{ $_faltam > 0 && ! $lote->nacional->aberto ? 'var(--ui-tint-red-text)' : 'var(--ui-text)' }}">{{ $lote->nacional->responderam }} de {{ $lote->nacional->total }} responderam</div>
                                 @endif
-                                <div class="flex flex-wrap gap-1">
+                                <div class="flex justify-center flex-wrap gap-1">
                                     @if($_faltam > 0)
                                         @php($_tomFalta = $lote->nacional->aberto ? 'amber' : 'red')
                                         <span class="whitespace-nowrap px-1.5 py-0.5 rounded text-sm font-semibold" style="color:var(--ui-tint-{{ $_tomFalta }}-text);background-color:var(--ui-tint-{{ $_tomFalta }}-bg)">{{ $_faltam }} {{ $lote->nacional->aberto ? 'na fila' : ($_faltam === 1 ? 'não consultada' : 'não consultadas') }}</span>

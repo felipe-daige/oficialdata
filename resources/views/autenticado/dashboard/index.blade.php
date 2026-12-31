@@ -122,7 +122,7 @@
                         <span class="inicio__item-detalhe">{{ $item['detalhe'] }}{{ $quando($item['data']) !== '' ? ' · '.$quando($item['data']) : '' }}</span>
                     </span>
                     @if($item['status'])
-                        <span class="inicio__selo" style="background-color: {{ $item['status']['hex'] }}">{{ $item['status']['label'] }}</span>
+                        <span class="w-32 shrink-0 text-center"><span class="inicio__selo" style="background-color: {{ $item['status']['hex'] }}">{{ $item['status']['label'] }}</span></span>
                     @endif
                 </a>
             @empty

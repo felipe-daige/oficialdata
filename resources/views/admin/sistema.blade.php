@@ -88,7 +88,7 @@
                                 <span class="dd">{{ $base['rotulo'] }}</span>
                                 <span class="rt">{{ $base['publicada']?->terminada_em ? 'Atualizada em '.$base['publicada']->terminada_em->format('d/m/Y') : 'Nunca carregada' }}</span>
                             </div>
-                            <span class="chip adm-chip-texto {{ $tom }}">{{ $estado }}</span>
+                            <span class="adm-selo"><span class="chip adm-chip-texto {{ $tom }}">{{ $estado }}</span></span>
                             <button type="button" class="odBotao" data-abrir="base-{{ $base['chave'] }}" aria-label="Atualizar {{ $base['rotulo'] }}">Atualizar</button>
                         </div>
                     @empty

@@ -344,7 +344,7 @@
                     @foreach($_pv['pausadas'] as $_pa)
                         <li class="px-4 py-2.5 flex items-center justify-between gap-3 flex-wrap" data-pausada="{{ $_pa['assinatura_id'] }}">
                             <span class="text-sm font-medium text-gray-900 min-w-0 truncate">{{ $_pa['alvo_nome'] }}</span>
-                            <span class="inline-flex px-1.5 py-0.5 rounded text-white text-sm shrink-0" style="background-color: {{ $_pa['sem_saldo'] ? '#b91c1c' : '#6b7280' }}">{{ $_pa['motivo_label'] }}</span>
+                            <span class="w-44 shrink-0 text-center"><span class="inline-flex px-1.5 py-0.5 rounded text-white text-sm" style="background-color: {{ $_pa['sem_saldo'] ? '#b91c1c' : '#6b7280' }}">{{ $_pa['motivo_label'] }}</span></span>
                         </li>
                     @endforeach
                 </ul>
@@ -531,10 +531,10 @@
                         <tr class="border-b border-gray-200 text-sm text-gray-500">
                             <th class="w-full px-4 py-2.5 text-left font-semibold">Alvo</th>
                             <th class="whitespace-nowrap px-3 text-left font-semibold">O que monitoramos</th>
-                            <th class="whitespace-nowrap px-3 text-left font-semibold">Última varredura</th>
+                            <th class="whitespace-nowrap px-3 text-center font-semibold">Última varredura</th>
                             <th class="whitespace-nowrap px-3 text-left font-semibold">Próxima</th>
                             <th class="px-3 text-right font-semibold">Custo</th>
-                            <th class="whitespace-nowrap px-3 text-left font-semibold">Situação</th>
+                            <th class="whitespace-nowrap px-3 text-center font-semibold">Situação</th>
                             <th class="px-2 text-right font-semibold"><span class="sr-only">Ações</span></th>
                         </tr>
                     </thead>
@@ -576,9 +576,9 @@
                                     <span class="block text-sm capitalize text-gray-500">{{ $a['frequencia'] }}</span>
                                 </td>
 
-                                <td class="px-3 py-3">
+                                <td class="text-center px-3 py-3">
                                     @if($a['ultima'])
-                                        <span class="flex items-center gap-1.5">
+                                        <span class="flex justify-center items-center gap-1.5">
                                             <span class="inline-flex rounded px-1.5 py-0.5 text-sm capitalize text-white" style="background-color: {{ $hex }}">{{ $a['ultima']['situacao'] ?? $a['ultima']['status'] }}</span>
                                             {{-- Sem este selo a linha do alvo que ACABOU de piorar exibe "Regular" em verde
                                                  logo abaixo do bloco vermelho que o denuncia. Não é bug do badge: ele mostra
@@ -619,7 +619,7 @@
 
                                 {{-- Ativo é o normal: ponto, não pílula. Pílula só para o que
                                      desvia do normal, que é onde o olho tem de parar. --}}
-                                <td class="whitespace-nowrap px-3 py-3">
+                                <td class="text-center whitespace-nowrap px-3 py-3">
                                     @if($ativo && empty($a['aguardando_ciclo']))
                                         <span class="inline-flex items-center gap-1.5 text-sm text-gray-600">
                                             <span class="inline-block h-1.5 w-1.5 rounded-full" style="background-color: #047857"></span>

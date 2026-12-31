@@ -7,7 +7,7 @@
         <tr>
             <th class="px-2 py-1.5 text-left">Fonte</th>
             @if($lote->alvos > 1)<th class="px-2 py-1.5 text-left">Alvo</th>@endif
-            <th class="px-2 py-1.5 text-left">Resultado</th>
+            <th class="px-2 py-1.5 text-center">Resultado</th>
             <th class="px-2 py-1.5 text-left">Código</th>
             <th class="px-2 py-1.5 text-left">Tempo</th>
             <th class="px-2 py-1.5 text-right">Custo</th>
@@ -38,7 +38,7 @@
                     </div>
                 </td>
             @endif
-            <td class="px-2 py-1.5 trilha-fcel--resultado" data-label="Resultado">
+            <td class="text-center px-2 py-1.5 trilha-fcel--resultado" data-label="Resultado">
                 <x-estudio.selo admin :estado="$_estado($linha->status)" :texto="$_rotulo[$linha->status] ?? ($linha->status ?: 'Sem Registro')" />
                 @if($linha->error_message)
                     <div class="text-sm adm-secundario mt-0.5">{{ $linha->error_message }}</div>

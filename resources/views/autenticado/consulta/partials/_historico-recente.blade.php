@@ -34,7 +34,7 @@
                 @endphp
                 <a href="{{ route('app.consulta.lote.show', ['id' => $loteHistorico->id]) }}"
                    data-link
-                   class="grid grid-cols-2 sm:grid-cols-[minmax(0,1.4fr)_auto_auto_auto] items-center gap-3 px-4 py-3 hover:bg-gray-50">
+                   class="grid grid-cols-2 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_7rem_9rem] items-center gap-3 px-4 py-3 hover:bg-gray-50">
                     <div class="min-w-0">
                         <div class="flex flex-wrap items-center gap-2">
                             <p class="text-sm font-semibold text-gray-900">Lote #{{ $loteHistorico->id }}</p>
@@ -52,7 +52,7 @@
                         <p class="text-sm text-gray-500 uppercase">Participantes</p>
                         <p class="text-sm font-semibold text-gray-900">{{ number_format($loteHistorico->total_participantes, 0, ',', '.') }}</p>
                     </div>
-                    <div class="col-span-2 sm:col-span-1 sm:text-right">
+                    <div class="col-span-2 text-center sm:col-span-1">
                         <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $statusMeta['hex'] }}">{{ $statusMeta['label'] }}</span>
                     </div>
                 </a>

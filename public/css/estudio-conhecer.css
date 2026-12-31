@@ -424,6 +424,10 @@ label:has(:checked) > .conMarca { visibility: visible; }
 .crItem .crTexto b { font-size: 18px; line-height: 1.2; color: var(--ink); }
 .crItem > svg { flex: none; color: var(--sub); }
 .crItem .odSelo { flex: none; }
+@media (min-width: 761px) {
+    .crItem:has(> .odSelo) { display: grid; grid-template-columns: auto minmax(0, 1fr) 176px auto; }
+    .crItem > .odSelo { justify-self: center; }
+}
 .crMaisDaLista { width: 100%; margin-top: 10px; }
 .crCobrancas { display: grid; gap: 18px; }
 .crIndiretas { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--edge); }

@@ -31,7 +31,7 @@
                             <span class="dd">{{ $assinatura['nome'] }}</span>
                             <span class="rt">{{ $assinatura['plano'] }}, {{ Dinheiro::brl($assinatura['valor']) }} por mês</span>
                         </div>
-                        <span class="chip ok">Em Dia</span>
+                        <span class="adm-selo"><span class="chip ok">Em Dia</span></span>
                         <a class="odBotao" href="{{ route('app.admin.cliente', $assinatura['user_id']) }}">Abrir Ficha</a>
                     </div>
                 @empty

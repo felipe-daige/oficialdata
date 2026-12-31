@@ -46,10 +46,10 @@ Matrícula {{ $imovel['matricula'] ?? '-' }} · Pedido #{{ ($marcaPdf ?? null)?-
 <p>{{ $matricula['texto'] }}</p>
 
 @include('reports.relatorio._secao', ['numero' => 3, 'titulo' => 'Consultas feitas'])
-<table class="table"><thead><tr><th style="width:18%">Data</th><th style="width:26%">Consulta</th><th style="width:16%">Situação</th><th>Não conferido</th></tr></thead><tbody>
+<table class="table"><thead><tr><th style="width:18%">Data</th><th style="width:26%">Consulta</th><th class="center" style="width:16%">Situação</th><th>Não conferido</th></tr></thead><tbody>
 @foreach($rodadas as $r)
     <tr><td>{{ $r['data'] ?? '-' }}</td><td>{{ $r['rotulo'] }}</td>
-        <td><span class="badge" style="background-color: {{ $r['situacao'] === 'Completa' ? '#047857' : '#d97706' }}">{{ $r['situacao'] }}</span></td>
+        <td class="center"><span class="badge" style="background-color: {{ $r['situacao'] === 'Completa' ? '#047857' : '#d97706' }}">{{ $r['situacao'] }}</span></td>
         <td>{{ $r['nao_conferidas'] === [] ? '-' : implode(', ', $r['nao_conferidas']) }}</td></tr>
 @endforeach
 </tbody></table>

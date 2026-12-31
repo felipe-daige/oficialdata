@@ -74,7 +74,7 @@
                     <span class="rt">Uploads {{ $contaQuota['uploads_formatado'] }}, comprovantes {{ $contaQuota['comprovantes_formatado'] }}</span>
                 </span>
                 <span><span class="rt">Usado</span><strong>{{ $contaQuota['usado_formatado'] }} de {{ $contaQuota['quota_formatada'] }}</strong></span>
-                <span class="chip adm-chip-texto {{ $tomQuota($contaQuota['status']) }}">{{ $contaQuota['status_label'] }}</span>
+                <span class="adm-selo"><span class="chip adm-chip-texto {{ $tomQuota($contaQuota['status']) }}">{{ $contaQuota['status_label'] }}</span></span>
                 @include('admin.partials.icone', ['nome' => 'seta', 'tamanho' => 18])
             </a>
         @empty

@@ -55,9 +55,9 @@
                                 <li class="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
                                     <span class="text-gray-700 min-w-0">{{ $fd['titulo'] }}</span>
                                     @if((float) $fd['preco_creditos'] <= 0)
-                                        <span class="shrink-0 inline-flex px-1.5 py-0.5 rounded text-xs font-semibold text-white" style="background-color: #047857">Sem custo</span>
+                                        <span class="w-24 shrink-0 text-center"><span class="inline-flex px-1.5 py-0.5 rounded text-xs font-semibold text-white" style="background-color: #047857">Sem custo</span></span>
                                     @else
-                                        <span class="shrink-0 text-gray-600 whitespace-nowrap">{{ \App\Support\Dinheiro::brl($fd['preco_creditos']) }}</span>
+                                        <span class="w-24 shrink-0 text-center text-gray-600 whitespace-nowrap">{{ \App\Support\Dinheiro::brl($fd['preco_creditos']) }}</span>
                                     @endif
                                 </li>
                             @endforeach
@@ -93,7 +93,7 @@
                         };
                     @endphp
                     <li class="px-4 py-3 text-sm flex flex-col sm:flex-row sm:items-start gap-1.5 sm:gap-3">
-                        <span class="self-start shrink-0 inline-flex px-1.5 py-0.5 rounded text-xs font-semibold text-white whitespace-nowrap" style="background-color: {{ $corSelo }}">{{ $selo }}</span>
+                        <span class="shrink-0 sm:w-36 sm:text-center"><span class="inline-flex px-1.5 py-0.5 rounded text-xs font-semibold text-white whitespace-nowrap" style="background-color: {{ $corSelo }}">{{ $selo }}</span></span>
                         <div class="min-w-0 space-y-0.5">
                             <p class="font-semibold text-gray-900 leading-snug">{{ $i['titulo'] }}</p>
                             <p class="text-xs text-gray-500">{{ $docFmt($i['cnpj']) }}@if($explica) · {{ $explica }}@endif</p>

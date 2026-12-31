@@ -41,7 +41,7 @@
                         <thead class="adm-superficie text-sm adm-secundario">
                             <tr>
                                 <th class="px-4 py-2 text-left font-semibold">Imóvel</th>
-                                <th class="px-4 py-2 text-left font-semibold">Origem</th>
+                                <th class="px-4 py-2 text-center font-semibold">Origem</th>
                                 <th class="px-4 py-2 text-left font-semibold">Pedido</th>
                                 <th class="px-4 py-2 text-left font-semibold">Desde</th>
                                 <th class="px-4 py-2 text-left font-semibold">Libera em</th>
@@ -55,7 +55,7 @@
                                         <p class="font-semibold adm-tinta">Matrícula {{ $b['matricula'] }}</p>
                                         <p class="text-sm adm-secundario">{{ $b['cartorio'] }}º RI de {{ $b['municipio'] }}/{{ $b['uf'] }}</p>
                                     </td>
-                                    <td class="px-4 py-3">
+                                    <td class="text-center px-4 py-3">
                                         {{-- Protocolo pagou emolumento e tem documento; recusa não pagou nada. A
                                              distinção decide se há PDF para o suporte localizar. --}}
                                         <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white"

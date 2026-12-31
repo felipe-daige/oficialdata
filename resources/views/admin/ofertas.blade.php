@@ -42,9 +42,11 @@
                             <span class="dd">{{ $linha['plano']->nome }}</span>
                             <span class="rt">{{ $linha['detalhe'] }}</span>
                         </div>
-                        @unless ($linha['plano']->is_active)
-                            <span class="chip ci">Inativo</span>
-                        @endunless
+                        <span class="adm-selo">
+                            @unless ($linha['plano']->is_active)
+                                <span class="chip ci">Inativo</span>
+                            @endunless
+                        </span>
                         <span class="adm-valor">{{ $linha['preco'] }}</span>
                         <a class="odBotao" href="{{ route('app.admin.ofertas', ['plano' => $linha['plano']->id]) }}" aria-label="Editar o plano {{ $linha['plano']->nome }}">Editar</a>
                     </div>
@@ -107,9 +109,11 @@
                             <span class="dd">{{ $valorParametro($p, $p['efetivo']) }}</span>
                             <span class="rt">{{ $p['rotulo'] }}</span>
                         </div>
-                        @if ($p['override'] !== null)
-                            <span class="chip at">Customizado</span>
-                        @endif
+                        <span class="adm-selo">
+                            @if ($p['override'] !== null)
+                                <span class="chip at">Customizado</span>
+                            @endif
+                        </span>
                         <button type="button" class="odBotao" data-abrir="parametro-{{ $chave }}" aria-label="Editar {{ $p['rotulo'] }}">Editar</button>
                     </div>
                 @endforeach
@@ -168,7 +172,7 @@
                             <span class="dd">{{ $interno->nome }}</span>
                             <span class="rt">{{ $interno->codigo }}</span>
                         </div>
-                        <span class="chip {{ $interno->is_active ? 'at' : 'ci' }}">{{ $interno->is_active ? 'Ativo no Banco, Revisar' : 'Inativo' }}</span>
+                        <span class="adm-selo"><span class="chip {{ $interno->is_active ? 'at' : 'ci' }}">{{ $interno->is_active ? 'Ativo no Banco, Revisar' : 'Inativo' }}</span></span>
                     </div>
                 @endforeach
             </section>

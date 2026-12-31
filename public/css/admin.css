@@ -323,6 +323,17 @@ body.adm:has(dialog[open]) {
 .adm .bt + .ln {
     border-top: 0;
 }
+/* Coluna do selo: largura igual em toda linha e selo sempre no meio dela. */
+.adm .adm-selo {
+    display: flex;
+    flex: 0 0 176px;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 0;
+    text-align: center;
+}
 /* Rótulo de botão não quebra em duas linhas. */
 .adm .bt > .odBotao,
 .adm .ln > .odBotao {
@@ -941,6 +952,12 @@ body.adm:has(dialog[open]) {
     .adm .ln .odBotao {
         flex: 1 1 100%;
     }
+    .adm .adm-selo {
+        flex-basis: 128px;
+    }
+    .adm .adm-selo:not(:has(*)) {
+        display: none;
+    }
     .adm .nums > div {
         flex: 1 1 40%;
         padding: 14px 16px;
@@ -1208,7 +1225,7 @@ body.adm:has(dialog[open]) {
     font-weight: 600;
 }
 .adm .adm-item > .chip {
-    justify-self: start;
+    justify-self: center;
 }
 
 /* Gavetas de Sistema: texto livre, saída de comando, transcrição da Clara e erro técnico. */

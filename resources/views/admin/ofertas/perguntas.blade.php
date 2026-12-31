@@ -21,7 +21,7 @@
                     <span class="dd">{{ $p->rotulo }}</span>
                     <span class="rt">{{ $p->chave }}, {{ $p->perguntas_count === 1 ? '1 pergunta' : $p->perguntas_count.' perguntas' }}, {{ $p->tipo_pessoa ?? 'PF e PJ' }}</span>
                 </div>
-                <span class="chip {{ $p->ativo ? 'ok' : 'ci' }}">{{ $p->ativo ? 'Ativa' : 'Inativa' }}</span>
+                <span class="adm-selo"><span class="chip {{ $p->ativo ? 'ok' : 'ci' }}">{{ $p->ativo ? 'Ativa' : 'Inativa' }}</span></span>
                 <a class="odBotao" href="{{ route('app.admin.ofertas', ['pauta' => $p->id]) }}" aria-label="Editar a pauta {{ $p->rotulo }}">Editar</a>
             </div>
         @empty
@@ -43,10 +43,12 @@
                     <span class="dd">{{ $q->rotulo }}</span>
                     <span class="rt">{{ $q->chave }}, eixo {{ $q->eixo }}, {{ count((array) $q->fontes) }} {{ count((array) $q->fontes) === 1 ? 'fonte' : 'fontes' }}, {{ count((array) $q->padrao) }} no padrão</span>
                 </div>
-                <span class="chip {{ $cor }}">{{ $rotuloCobertura }}</span>
-                @unless ($q->ativo)
-                    <span class="chip ci">Inativa</span>
-                @endunless
+                <span class="adm-selo">
+                    <span class="chip {{ $cor }}">{{ $rotuloCobertura }}</span>
+                    @unless ($q->ativo)
+                        <span class="chip ci">Inativa</span>
+                    @endunless
+                </span>
                 <a class="odBotao" href="{{ route('app.admin.ofertas', ['pergunta' => $q->id]) }}" aria-label="Editar a pergunta {{ $q->rotulo }}">Editar</a>
             </div>
         @empty

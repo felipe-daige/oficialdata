@@ -6,7 +6,7 @@
 @if ($f['fontes'])
     <table class="tabela">
         <thead>
-            <tr><th style="width: 28px"></th><th style="width: 314px">Fonte</th><th style="width: 84px">Consultada</th><th style="width: 136px">Resultado</th><th style="width: 80px">Comprovante</th></tr>
+            <tr><th style="width: 28px"></th><th style="width: 314px">Fonte</th><th style="width: 84px">Consultada</th><th style="width: 136px; text-align: center">Resultado</th><th style="width: 80px">Comprovante</th></tr>
         </thead>
         @foreach ($f['fontes'] as $linhaFonte)
             <tr>
@@ -19,7 +19,7 @@
                 </td>
                 <td><div class="forte">{{ $linhaFonte['nome'] }}</div><div class="sub">{{ $linhaFonte['orgao'] }}</div></td>
                 <td>{{ $linhaFonte['data'] ?: '-' }}</td>
-                <td>@include('pdf._selo', ['estado' => $linhaFonte['selo'], 'tom' => $linhaFonte['tom']])</td>
+                <td style="text-align: center">@include('pdf._selo', ['estado' => $linhaFonte['selo'], 'tom' => $linhaFonte['tom']])</td>
                 <td class="{{ isset($linhaFonte['offset']) ? 'mono junto' : 'apoio' }}" style="font-size: 12px">{{ isset($linhaFonte['offset']) ? 'Página '.$paginaDoAnexo($linhaFonte['offset']) : 'Sem Anexo' }}</td>
             </tr>
         @endforeach

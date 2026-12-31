@@ -2,7 +2,7 @@
      modelo/numero/serie/data/chave/valor. title da <tr> (no include) = chave quando houver. --}}
 @php($modelos = ['55' => 'NF-e', '65' => 'NFC-e', '57' => 'CT-e', '67' => 'CT-e OS', '59' => 'SAT', '01' => 'NF', '1B' => 'NF'])
 @php($modeloLabel = $modelos[$n['modelo'] ?? ''] ?? ('Mod ' . ($n['modelo'] ?? '-')))
-<td class="pl-3 pr-2 py-1.5 whitespace-nowrap align-top">
+<td class="pl-3 pr-2 py-1.5 text-center whitespace-nowrap align-top">
     <span class="inline-flex items-center px-1.5 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #475569">{{ $modeloLabel }}</span>
 </td>
 <td class="pr-2 py-1.5 font-mono tabular-nums text-gray-700 whitespace-nowrap align-top">{{ $n['numero'] ?? '-' }}@if(!empty($n['serie']))/{{ $n['serie'] }}@endif

@@ -20,7 +20,7 @@
         <tr>
             <th style="width: 28px">Nº</th>
             @foreach ($lista['colunas'] as $coluna)
-                <th style="width: {{ $coluna['largura'] - 16 }}px; text-align: {{ $coluna['tipo'] === 'dinheiro' ? 'right' : 'left' }}">{{ $coluna['rotulo'] }}</th>
+                <th style="width: {{ $coluna['largura'] - 16 }}px; text-align: {{ ['dinheiro' => 'right', 'papel' => 'center', 'selo' => 'center'][$coluna['tipo']] ?? 'left' }}">{{ $coluna['rotulo'] }}</th>
             @endforeach
         </tr>
         </thead>
@@ -35,7 +35,7 @@
                 <td class="ordem" style="width: 28px">{{ $item['n'] }}</td>
                 @foreach ($lista['colunas'] as $campo => $coluna)
                     @php($valor = $item['celulas'][$campo])
-                    <td style="width: {{ $coluna['largura'] - 16 }}px" class="{{ $coluna['tipo'] === 'selo' ? '' : $coluna['tipo'] }}">
+                    <td style="width: {{ $coluna['largura'] - 16 }}px{{ in_array($coluna['tipo'], ['papel', 'selo'], true) ? '; text-align: center' : '' }}" class="{{ $coluna['tipo'] === 'selo' ? '' : $coluna['tipo'] }}">
                         @if ($valor !== '' && $coluna['tipo'] === 'papel')
                             @include('pdf._pilula', ['texto' => $valor])
                         @elseif ($valor !== '' && $coluna['tipo'] === 'selo')

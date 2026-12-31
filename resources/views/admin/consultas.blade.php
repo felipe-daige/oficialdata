@@ -72,7 +72,7 @@
                     <div class="ln">
                         <span class="ic">@include('admin.partials.icone', ['nome' => 'relogio', 'tamanho' => 20])</span>
                         <div class="tx"><span class="dd">{{ $andamento->produto ?? 'Consulta #'.$andamento->id }}</span><span class="rt">{{ $andamento->user_nome }}</span></div>
-                        <span class="chip at">Em Andamento</span>
+                        <span class="adm-selo"><span class="chip at">Em Andamento</span></span>
                         <a class="odBotao" href="{{ route('app.admin.consultas', ['gaveta' => 'trilha'] + ['lote' => $andamento->id]) }}" aria-label="Abrir o pedido #{{ $andamento->id }}">Abrir</a>
                     </div>
                 @endforeach
@@ -88,7 +88,7 @@
                                 $lote->alvo_documento ? Documento::formatar($lote->alvo_documento) : ($lote->alvos > 1 ? $lote->alvos.' alvos' : null),
                             ])) }}</span>
                         </div>
-                        <x-estudio.selo admin :estado="$lote->tom" :texto="$lote->situacao" />
+                        <span class="adm-selo"><x-estudio.selo admin :estado="$lote->tom" :texto="$lote->situacao" /></span>
                         <span class="adm-valor">{{ $lote->cobrado > 0 ? Dinheiro::brl($lote->cobrado) : 'Sem Cobrança' }}</span>
                         <a class="odBotao" href="{{ route('app.admin.consultas', ['gaveta' => 'trilha'] + ['lote' => $lote->id]) }}" aria-label="Detalhes do pedido #{{ $lote->id }}">Detalhes</a>
                     </div>

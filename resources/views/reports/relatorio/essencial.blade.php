@@ -203,7 +203,7 @@
 <div class="bloco">
     <table class="sec"><tr><td class="sec-n-td"><span class="sec-n">{{ $num['certidoes'] }}</span></td><td class="sec-t">Certidões</td></tr></table>
     <table class="t" @if(count($certidoes) <= 4)style="page-break-inside:avoid;"@endif>
-        <thead><tr><th>CERTIDÃO</th><th style="width:12%;">ÂMBITO</th><th style="width:27%;" class="r">RESULTADO</th></tr></thead>
+        <thead><tr><th>CERTIDÃO</th><th style="width:12%;">ÂMBITO</th><th style="width:27%;text-align:center;">RESULTADO</th></tr></thead>
         <tbody>
         @foreach($gruposCertidao as $titulo => $grupos)
             @php $doGrupo = array_values(array_filter($certidoes, fn ($c) => in_array($c['grupo'], $grupos, true))); @endphp
@@ -218,7 +218,7 @@
                         @endforeach
                     </td>
                     <td>{{ $comUf($c) && $c['uf'] ? $c['uf'] : 'Federal' }}</td>
-                    <td class="r"><span class="chip {{ $cls }}">{{ $rot }}</span></td>
+                    <td style="text-align:center;"><span class="chip {{ $cls }}">{{ $rot }}</span></td>
                 </tr>
             @endforeach
         @endforeach
@@ -272,7 +272,7 @@
 <div class="bloco{{ count($linhas) <= 3 ? ' grupo-curto' : '' }}">
     <table class="sec"><tr><td class="sec-n-td"><span class="sec-n">{{ $num[$chaveSec] }}</span></td><td class="sec-t">{{ $titulo }}</td></tr></table>
     <table class="t">
-        <thead><tr><th>FONTE</th><th style="width:27%;" class="r">RESULTADO</th></tr></thead>
+        <thead><tr><th>FONTE</th><th style="width:27%;text-align:center;">RESULTADO</th></tr></thead>
         <tbody>
         @php
             // A lista da PGFN (dados abertos) não publica dívida negociada; o CADIN Nacional publica.
@@ -305,7 +305,7 @@
             @endphp
             <tr @if($l['situacao'] === L::POSITIVA)style="background-color:#fff4df;"@endif>
                 <td id="fonte-{{ $l['chave'] }}"><span class="semi">{{ $l['rotulo'] }}</span>@if(!empty($l['em']))<div class="det">Consulta: {{ $l['em'] }}</div>@endif @if($det)<div class="det">{{ implode(' · ', $det) }}</div>@endif</td>
-                <td class="r"><span class="chip {{ $cls }}">{{ $rot }}</span></td>
+                <td style="text-align:center;"><span class="chip {{ $cls }}">{{ $rot }}</span></td>
             </tr>
             @if($l['chave'] === 'cadin_nacional' && $l['situacao'] === L::POSITIVA)
                 @foreach(\App\Services\Relatorios\DestaqueRelatorio::de($l['chave'], $b)['fatos'] as $fato)

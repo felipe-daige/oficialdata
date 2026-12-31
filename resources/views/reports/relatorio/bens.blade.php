@@ -94,10 +94,10 @@ Identidade do sócio declarada pelo solicitante; nome ou CPF parcial não afasta
 @if($empresa['bens'] !== [])
 @include('reports.relatorio._lista-bens', ['listaBens' => $empresa['bens'], 'titularBens' => $empresa])
 @endif
-<div class="fontes-empresa">
-@forelse($empresa['fontes'] as $fonte)<p class="nota"><span class="fonte-empresa-nome">{{ $fonte['fonte'] }} ·</span> <span class="resultado-badge" style="{{ $corResultado($fonte['situacao']) }}">{{ $resultadoFonte($fonte['situacao']) }}</span></p>
-@empty<p class="nota">Cobertura por fonte não informada.</p>@endforelse
-</div>
+<table class="fontes-empresa">
+@forelse($empresa['fontes'] as $fonte)<tr><td>{{ $fonte['fonte'] }}</td><td class="fonte-empresa-selo"><span class="resultado-badge" style="{{ $corResultado($fonte['situacao']) }}">{{ $resultadoFonte($fonte['situacao']) }}</span></td></tr>
+@empty<tr><td colspan="2">Cobertura por fonte não informada.</td></tr>@endforelse
+</table>
 @endforeach
 @endif
 @if($outrasParticipacoes !== [])
@@ -138,9 +138,9 @@ Identidade do sócio declarada pelo solicitante; nome ou CPF parcial não afasta
 <p class="nota">Cartórios · {{ implode(', ', $pedido->ufs ?? []) ?: 'não contratada' }}</p>
 @if(!empty($pedido->finalidade))<p class="nota">Finalidade: {{ $pedido->finalidade }}</p>@endif
 </div>
-<table class="table"><thead><tr><th style="width:40%;">Fonte / UF</th><th style="width:40%;">Resultado</th><th style="width:20%;">Data</th></tr></thead><tbody>
+<table class="table"><thead><tr><th style="width:40%;">Fonte / UF</th><th class="center" style="width:40%;">Resultado</th><th style="width:20%;">Data</th></tr></thead><tbody>
 @forelse($fontes as $fonte)
-<tr><td>{{ $fonte['fonte'] }}{{ !empty($fonte['uf']) ? ' · '.$fonte['uf'] : '' }}</td><td><span class="resultado-badge" style="{{ $corResultado($fonte['situacao']) }}">{{ $resultadoFonte($fonte['situacao']) }}</span>@if(!empty($fonte['texto']) && !in_array(mb_strtolower(trim($fonte['texto'], '. ')), [mb_strtolower($resultadoFonte($fonte['situacao'])), 'pesquisa sem resposta', 'matrículas vinculadas ao documento'], true))<div class="nota">{{ $fonte['texto'] }}</div>@endif</td><td>{{ $formatarData($fonte['em'] ?? null) }}</td></tr>
+<tr><td>{{ $fonte['fonte'] }}{{ !empty($fonte['uf']) ? ' · '.$fonte['uf'] : '' }}</td><td class="center"><span class="resultado-badge" style="{{ $corResultado($fonte['situacao']) }}">{{ $resultadoFonte($fonte['situacao']) }}</span>@if(!empty($fonte['texto']) && !in_array(mb_strtolower(trim($fonte['texto'], '. ')), [mb_strtolower($resultadoFonte($fonte['situacao'])), 'pesquisa sem resposta', 'matrículas vinculadas ao documento'], true))<div class="nota">{{ $fonte['texto'] }}</div>@endif</td><td>{{ $formatarData($fonte['em'] ?? null) }}</td></tr>
 @empty<tr><td colspan="3">Cobertura por fonte não informada.</td></tr>@endforelse
 </tbody></table>
 @if(!empty($pgfn['mensagem']) || !empty($pgfn['status']))<p class="nota"><strong>PGFN:</strong> {{ $pgfn['mensagem'] ?? $pgfn['status'] }}</p>@endif

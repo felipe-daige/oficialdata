@@ -950,8 +950,8 @@ window.consultaCompletarEntrada = window.consultaCompletarEntrada || function (f
                                                 @foreach($bloco['regioes_trf'] as $regiao)
                                                     <li class="flex flex-wrap items-start gap-x-3 gap-y-1 px-3 py-2">
                                                         <span class="w-12 shrink-0 font-mono text-sm font-semibold text-gray-900">{{ $regiao['sigla'] }}</span>
-                                                        <span class="inline-flex shrink-0 items-center rounded px-2 py-0.5 text-xs font-semibold text-white"
-                                                              style="background-color: {{ $regiao['hex'] }}">{{ $regiao['rotulo'] }}</span>
+                                                        <span class="w-36 shrink-0 text-center"><span class="inline-flex items-center rounded px-2 py-0.5 text-xs font-semibold text-white"
+                                                              style="background-color: {{ $regiao['hex'] }}">{{ $regiao['rotulo'] }}</span></span>
                                                         <span class="min-w-0 flex-1 text-sm text-gray-600">
                                                             <span class="block text-xs text-gray-500">{{ $regiao['ufs'] }}</span>
                                                             @if(!empty($regiao['detalhe']))
