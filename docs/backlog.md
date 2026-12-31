@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 30/12/2026 | [Busca Processual Nacional aberta a todas as contas na tela, com fila de duas por vez](plataforma/api/busca-processual-nacional.md#log).
 - [ ] 30/12/2026 | [Acesso com Google](plataforma/login-google.md): código pronto e desligado; faltam a coluna em produção, as credenciais do Google e a prova real.
 - [x] 30/12/2026 | [Controle de fontes restritas e Pedir Acesso na área autenticada](produtos/investigacao/README.md#log-de-progresso).
 - [x] 30/12/2026 | [Busca, Completar Ficha e ações dos cartões em Pessoas](produtos/investigacao/README.md#pessoas).

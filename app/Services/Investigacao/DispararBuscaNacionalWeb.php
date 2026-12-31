@@ -9,9 +9,13 @@ use App\Services\Api\CatalogoApisProprias;
 use App\Services\Api\EspecificacaoBuscaProcessualNacional;
 use App\Services\Api\ResolvedorAlvoApi;
 use App\Services\Consultas\Aplicabilidade\AplicabilidadeMatriz;
+use App\Services\Consultas\Aplicabilidade\Matriz;
 use App\Services\Consultas\Aplicabilidade\Modo;
+use App\Services\Consultas\Exceptions\SaldoInsuficiente;
 use App\Services\Consultas\ExecutarLoteAvulsoService;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
 /**
@@ -38,6 +42,10 @@ class DispararBuscaNacionalWeb
     {
         abort_unless($ator->podeBuscaNacional(), 403, 'Busca processual nacional indisponível para esta conta.');
 
+        // Dado judicial de terceiro: a finalidade vale em toda porta, não só no formulário.
+        $min = (int) config('advocacia.sensivel.finalidade_min', 10);
+        abort_if(mb_strlen(trim((string) $finalidade)) < $min, 422, "Informe o motivo da consulta (mínimo {$min} caracteres).");
+
         $dono = $ator->accountOwner();
 
         /** @var EspecificacaoBuscaProcessualNacional|null $spec */
@@ -62,15 +70,25 @@ class DispararBuscaNacionalWeb
         $fontes = $matriz->fontesDe($alvo);
         abort_if($fontes === [], 422, 'Nenhum tribunal da busca nacional atende este documento agora. Nada foi cobrado.');
 
-        // Uma busca de cada vez por conta: matriz e filiais juntas ocupariam os dois robôs da fila e
-        // estourariam a janela do lote. Todas nascem e são cobradas agora; cada uma começa quando a
-        // anterior fecha (`ProcessarConsultaJob::aguardaBuscaAnterior`).
-        $anterior = ConsultaLote::where('user_id', $dono->id)
-            ->whereNotNull('resultado_resumo->busca_nacional')
-            ->whereIn('status', [ConsultaLote::STATUS_PENDENTE, ConsultaLote::STATUS_PROCESSANDO])
-            ->latest('id')->first(['id', 'resultado_resumo']);
+        // A trava cobre escolher a vez e criar o lote: dois pedidos juntos não pegam a mesma vaga.
+        try {
+            $execucao = Cache::lock('busca-nacional:fila-web', 60)->block(20, fn () => $this->executar($dono, $matriz, $request, $spec, $fontes, $finalidade, $origem));
+        } catch (SaldoInsuficiente $e) {
+            abort(402, $e->motivo ?? 'Saldo insuficiente. Esta busca custa R$ '.number_format($e->valorNecessario, 2, ',', '.')
+                .' e você tem R$ '.number_format($e->saldoDisponivel, 2, ',', '.').'.');
+        } catch (LockTimeoutException) {
+            abort(503, 'Muitos pedidos ao mesmo tempo. Tente de novo em instantes. Nada foi cobrado.');
+        }
 
-        $execucao = $this->executor->executar($dono, $matriz, [
+        return $execucao['lote'];
+    }
+
+    /** @return array<string, mixed> */
+    private function executar(User $dono, Matriz $matriz, Request $request, EspecificacaoBuscaProcessualNacional $spec, array $fontes, ?string $finalidade, ?string $origem): array
+    {
+        $anterior = $this->naFrente($dono);
+
+        return $this->executor->executar($dono, $matriz, [
             'tab_id' => (string) Str::uuid(),
             'rotulo' => 'Busca processual nacional',
             'modo' => 'web',
@@ -86,7 +104,42 @@ class DispararBuscaNacionalWeb
             // Origem da TELA (ex. 'investigacao'); quem chama amarra o `investigacao_id` depois.
             'origem' => $origem,
         ]);
+    }
 
-        return $execucao['lote'];
+    /**
+     * A busca que esta espera, ou null se começa já. Rodam `em_voo.global` por vez, somando todas as
+     * contas (acima disso elas intercalam nos workers e estouram a janela do lote), e uma por conta.
+     * Todas nascem e são cobradas agora; cada uma começa quando a da frente fecha
+     * (`ProcessarConsultaJob::aguardaBuscaAnterior`). Cada fila é uma corrente de `aguarda_lote`.
+     */
+    private function naFrente(User $dono): ?ConsultaLote
+    {
+        $abertas = ConsultaLote::whereNotNull('resultado_resumo->busca_nacional')
+            ->whereIn('status', [ConsultaLote::STATUS_PENDENTE, ConsultaLote::STATUS_PROCESSANDO])
+            ->orderBy('id')->get(['id', 'user_id', 'resultado_resumo'])->keyBy('id');
+        $espera = $abertas->map(fn (ConsultaLote $l) => $l->resultado_resumo['busca_nacional']['aguarda_lote'] ?? null);
+
+        // Quem já tem busca aberta entra no fim da corrente dela.
+        if ($propria = $abertas->where('user_id', $dono->id)->keys()->last()) {
+            while (($seguinte = $espera->search($propria)) !== false) {
+                $propria = $seguinte;
+            }
+
+            return $abertas[$propria];
+        }
+
+        $pontas = $abertas->except($espera->filter()->all());
+        if ($pontas->count() < max(1, (int) config('api.busca_nacional.em_voo.global', 2))) {
+            return null;
+        }
+
+        // A corrente mais curta agora: o que já fechou na frente não conta.
+        return $pontas->sortBy(function (ConsultaLote $l) use ($abertas, $espera) {
+            for ($n = 0, $id = $l->id; $abertas->has($espera[$id] ?? 0); $id = $espera[$id]) {
+                $n++;
+            }
+
+            return $n;
+        })->first();
     }
 }

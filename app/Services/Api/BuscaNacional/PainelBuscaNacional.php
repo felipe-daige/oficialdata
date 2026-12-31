@@ -126,6 +126,9 @@ class PainelBuscaNacional
                 'tipo' => strlen($documento) === 11 ? 'CPF' : 'CNPJ',
             ],
             'minutos' => max(0, (int) round($lote->created_at->diffInSeconds($fim) / 60)),
+            // Outra busca na frente (`DispararBuscaNacionalWeb::naFrente`): ainda não começou.
+            'esperando' => ! $terminal && ($frente = $lote->resultado_resumo['busca_nacional']['aguarda_lote'] ?? null) !== null
+                && ConsultaLote::whereKey($frente)->whereIn('status', [ConsultaLote::STATUS_PENDENTE, ConsultaLote::STATUS_PROCESSANDO])->exists(),
             'previstas' => count($pesquisas),
             'feitas' => count($pesquisas) - ($estados['fila'] ?? 0) - ($estados['pesquisando'] ?? 0),
             'distintos' => $this->projecao->tribunaisDistintos(array_column($pesquisas, 'fonte')),

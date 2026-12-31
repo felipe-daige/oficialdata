@@ -10,13 +10,8 @@ beforeEach(function () {
     Illuminate\Support\Facades\Http::preventStrayRequests();
 });
 
-it('endpoint avulso: 403 comum, dispara para admin', function () {
-    User::factory()->create(); // ocupa id 1
-    $admin = User::factory()->create(['is_admin' => true]);
-    $comum = User::factory()->create(['is_admin' => false]);
-
-    $this->actingAs($comum)->postJson('/app/consulta/busca-nacional', ['cpf_cnpj' => '111.444.777-35'])
-        ->assertStatus(403);
+it('endpoint avulso: dispara para conta comum, 403 quando a busca está restrita', function () {
+    $admin = User::factory()->create(['is_admin' => false]);
 
     $lote = ConsultaLote::create(['user_id' => $admin->id, 'status' => 'processando', 'total_participantes' => 1]);
     $fake = Mockery::mock(DispararBuscaNacionalWeb::class);
@@ -28,6 +23,9 @@ it('endpoint avulso: 403 comum, dispara para admin', function () {
     $this->actingAs($admin)->postJson('/app/consulta/busca-nacional', ['cpf_cnpj' => '111.444.777-35'])
         ->assertOk()
         ->assertJsonPath('lote_id', $lote->id);
+
+    config(['advocacia.fontes_liberacao_por_conta' => ['busca_processual_nacional']]);
+    $this->postJson('/app/consulta/busca-nacional', ['cpf_cnpj' => '111.444.777-35'])->assertStatus(403);
 });
 
 it('card comum: executar só com a busca nacional dispara por alvo e redireciona ao lote', function () {
@@ -51,15 +49,14 @@ it('card comum: executar só com a busca nacional dispara por alvo e redireciona
         ->assertJsonPath('redirect_url', route('app.consulta.lote.show', ['id' => $lote->id]));
 });
 
-it('card comum: executar exige finalidade e barra conta sem busca nacional', function () {
-    User::factory()->create();
-    $admin = User::factory()->create(['is_admin' => true]);
+it('card comum: executar exige finalidade e barra a busca restrita', function () {
     $comum = User::factory()->create(['is_admin' => false]);
     $payload = ['fontes' => ['busca_processual_nacional'], 'cliente_ids' => [], 'tab_id' => 'aba-1'];
 
-    $this->actingAs($comum)->postJson('/app/consulta/nova/fontes/executar', $payload)->assertStatus(403);
-    $this->actingAs($admin)->postJson('/app/consulta/nova/fontes/executar', $payload)
+    $this->actingAs($comum)->postJson('/app/consulta/nova/fontes/executar', $payload)
         ->assertStatus(422)->assertJsonPath('requer_finalidade_sensivel', true);
+    config(['advocacia.fontes_liberacao_por_conta' => ['busca_processual_nacional']]);
+    $this->postJson('/app/consulta/nova/fontes/executar', $payload)->assertStatus(403);
 });
 
 it('card comum: cotação soma o preço único por alvo', function () {
@@ -234,26 +231,25 @@ it('modal de cobertura nacional: seletor CNPJ | CPF troca pontos, resumo e paine
     expect($porTipo($es, 'PF'))->toContain('0 de 3 justiças')->toContain('TRF2: só por CNPJ');
 });
 
-it('plano salvo aceita a busca nacional para quem tem o gate e a conserva ao listar', function () {
-    User::factory()->create();
-    $admin = User::factory()->create(['is_admin' => true]);
+it('plano salvo aceita a busca nacional e a conserva ao listar; restrita, recusa', function () {
     $comum = User::factory()->create(['is_admin' => false]);
     $item = Mockery::mock(App\Services\Investigacao\FontesInvestigacaoCompleta::class);
     $item->shouldReceive('itemBuscaNacional')->andReturn(['preco' => 4.5, 'incluso_no_plano' => false]);
     app()->instance(App\Services\Investigacao\FontesInvestigacaoCompleta::class, $item);
 
     $this->actingAs($comum)->postJson('/app/consulta/meus-planos', [
-        'nome' => 'Sem gate', 'fontes' => ['busca_processual_nacional'],
-    ])->assertStatus(422);
-
-    $this->actingAs($admin)->postJson('/app/consulta/meus-planos', [
         'nome' => 'Varredura', 'fontes' => ['busca_processual_nacional'],
     ])->assertOk()
         ->assertJsonPath('preset.fontes', ['busca_processual_nacional'])
         ->assertJsonPath('preset.preco_total', 4.5);
 
-    $presets = app(App\Services\Advocacia\CatalogoFontesAvulsas::class)->presets($admin->id);
+    $presets = app(App\Services\Advocacia\CatalogoFontesAvulsas::class)->presets($comum->id);
     expect($presets)->toHaveCount(1)
         ->and($presets[0]['fontes'])->toBe(['busca_processual_nacional'])
         ->and($presets[0]['preco_total'])->toBe(4.5);
+
+    config(['advocacia.fontes_liberacao_por_conta' => ['busca_processual_nacional']]);
+    $this->postJson('/app/consulta/meus-planos', [
+        'nome' => 'Restrita', 'fontes' => ['busca_processual_nacional'],
+    ])->assertStatus(422);
 });

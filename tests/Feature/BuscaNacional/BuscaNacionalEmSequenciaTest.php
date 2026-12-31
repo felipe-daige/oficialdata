@@ -140,21 +140,47 @@ it('🔴 o total de vários CNPJs é o que será debitado: cortesia, depois cota
         ->and(PrecoBuscaNacional::totalPara($dono, 5, 1))->toBe(11.70);
 });
 
-it('conta só com cortesia não passa do teto: a cotação e a execução recusam antes de cobrar', function () {
-    User::factory()->create();
-    $dono = User::factory()->create(['is_admin' => false]);
-    $conta = Account::create(['owner_user_id' => $dono->id, 'nome' => 'Piloto']);
-    config(['api.busca_nacional.cortesia' => $conta->id.':2']);
+it('🔴 todas as contas somadas: duas rodam por vez e a terceira espera a fila mais curta', function () {
+    config(['api.busca_nacional.em_voo.global' => 2]);
+    [$a, $b, $c, $d] = User::factory()->count(4)->create();
+    $pedir = function (User $dono) {
+        $cap = [];
+        seqDisparador($cap, $dono)->disparar($dono, Request::create('/', 'POST'), '11144477735', 'PF', null, 'Diligência de localização.');
+
+        return $cap['aguarda_lote'];
+    };
+
+    expect($pedir($a))->toBeNull();
+    $a1 = seqLote($a, 'processando');
+    expect($pedir($b))->toBeNull();
+    // A mesma conta não ocupa a segunda vaga.
+    expect($pedir($a))->toBe($a1->id);
+    $a2 = seqLote($a, 'processando', ['aguarda_lote' => $a1->id, 'posicao_fila' => 1]);
+    $b1 = seqLote($b, 'processando');
+
+    // Duas correntes abertas (a1 ← a2, b1): a terceira conta entra atrás da mais curta.
+    expect($pedir($c))->toBe($b1->id);
+    $c1 = seqLote($c, 'processando', ['aguarda_lote' => $b1->id, 'posicao_fila' => 1]);
+    // A conta B volta para o fim da corrente dela, que agora termina em C.
+    expect($pedir($b))->toBe($c1->id);
+
+    // A1 fechou: a corrente de A ficou com uma só e é a mais curta.
+    $a1->update(['status' => 'concluido']);
+    expect($pedir($d))->toBe($a2->id);
+});
+
+it('pedido acima de 50 documentos é recusado na cotação e no envio, sem cobrar', function () {
+    $dono = User::factory()->create();
+    Account::create(['owner_user_id' => $dono->id, 'nome' => 'Conta']);
     $cliente = App\Models\Cliente::create(['user_id' => $dono->id, 'tipo_pessoa' => 'PJ', 'documento' => '00000000000191', 'razao_social' => 'X', 'nome' => 'X', 'ativo' => true]);
-    $ids = collect(range(1, 3))->map(fn ($o) => Participante::create(['user_id' => $dono->id, 'cliente_id' => $cliente->id, 'documento' => App\Support\Cnpj::daOrdem('33000167', $o), 'razao_social' => 'EMPRESA TESTE SA'])->id)->all();
+    $ids = collect(range(1, 51))->map(fn ($o) => Participante::create(['user_id' => $dono->id, 'cliente_id' => $cliente->id, 'documento' => App\Support\Cnpj::daOrdem('33000167', $o), 'razao_social' => 'EMPRESA TESTE SA'])->id)->all();
+    $cotar = fn (int $n) => $this->actingAs($dono)->postJson(route('app.consulta.nova.fontes.calcular-custo'), ['fontes' => ['busca_processual_nacional'], 'quantidade' => $n]);
 
-    expect($dono->buscasNacionaisPermitidas())->toBe(2);
-
-    $this->actingAs($dono)->postJson(route('app.consulta.nova.fontes.calcular-custo'), ['fontes' => ['busca_processual_nacional'], 'quantidade' => 3])
-        ->assertStatus(422)->assertJsonPath('success', false);
-    $this->actingAs($dono)->postJson(route('app.consulta.nova.fontes.executar'), [
+    $cotar(50)->assertOk();
+    $cotar(51)->assertStatus(422)->assertJsonPath('success', false);
+    $this->postJson(route('app.consulta.nova.fontes.executar'), [
         'fontes' => ['busca_processual_nacional'], 'participante_ids' => $ids, 'finalidade_sensivel' => 'Diligência de localização de bens.', 'tab_id' => 'x',
-    ])->assertStatus(422);
+    ])->assertStatus(422)->assertSee('50 documentos por pedido');
 
     expect(ConsultaLote::count())->toBe(0);
 });

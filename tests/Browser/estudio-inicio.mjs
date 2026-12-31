@@ -53,6 +53,7 @@ const SEM_ORGAO = ["localizar", "acompanhar", "novo"];
 const FORNECEDOR = /quod|sollos|serasa|boa ?vista|infosimples|bigdata|assertiva|directdata/i;
 const whatsapp = "https://wa.me/5500012345678?text=Pedir%20acesso";
 const vazio = { casos: [], voltar: [], mudancas: [], atalhos: { ...completo.atalhos,
+    processos: { estado: "restrita", nome: "Busca Processual Nacional", pedir_acesso_url: whatsapp },
     checagem: { estado: "restrita", nome: "Checagem de Empresa", pedir_acesso_url: whatsapp } }, logos: completo.logos };
 const familias = [["localizar", "Contatos"], ["bens", "Bens"], ["dividas", "Dívidas e Protestos"],
     ["vinculos", "Vínculos"], ["processos", "Processos"], ["certidoes", "Certidões"], ["rural", "Imóvel Rural"]];
@@ -385,6 +386,9 @@ try {
             assert.equal(await convite.getAttribute("href"), "/app/monitoramento?estudio=1#acompanhar");
             if (celular) assert.equal(await visiveis(".inicioAtalho"), 12);
             else assert.match(await p.innerText("#recent"), /Nenhum Caso Ainda/);
+            // Categoria com a fonte do selo restrita segue aberta: ela tem outras consultas.
+            assert.match(await atalho("processos").locator("[data-selo]").textContent(), /Ver Opções/);
+            assert.equal(await atalho("processos").evaluate(el => el.tagName), "BUTTON");
             await conferirTela("vazio");
             await foto("3-vazio");
 

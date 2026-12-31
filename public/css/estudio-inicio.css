@@ -289,13 +289,6 @@ body.dark #odstudio .inicioAtalho.inicioAceso {
 }
 #odstudio .inicioAtalho.odLinhaRestrita { position: relative; }
 #odstudio .inicioAtalho.odLinhaRestrita .odChip { height: 28px; box-sizing: border-box; }
-#odstudio .inicioFamilia {
-    padding: 0;
-    border: 0;
-    background: transparent;
-    text-align: left;
-    color: inherit;
-}
 #odstudio .inicioAtalho.odLinhaRestrita .odAcessoRestrito > a {
     position: absolute;
     top: 8px;

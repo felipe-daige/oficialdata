@@ -12,10 +12,9 @@ beforeEach(function () {
     config(['busca_bens.publica' => true, 'rfb.disponivel_forcado' => true]);
 });
 
-it('recusa 403 e NÃO dispara para usuário comum', function () {
-    User::factory()->create(); // ocupa o id 1 (gate libera o user 1)
+it('recusa 403 e NÃO dispara quando a busca está restrita', function () {
+    config(['advocacia.fontes_liberacao_por_conta' => ['busca_processual_nacional']]);
     $comum = User::factory()->create(['is_admin' => false]);
-    expect($comum->id)->not->toBe(1);
     $inv = Investigacao::create(['user_id' => $comum->id, 'nome' => 'Alvo', 'alvo_documento' => '11144477735']);
 
     $fake = Mockery::mock(DispararBuscaNacionalWeb::class);
@@ -26,11 +25,10 @@ it('recusa 403 e NÃO dispara para usuário comum', function () {
         ->assertStatus(403);
 });
 
-it('admin dispara uma vez e o lote nasce preso ao quadro', function () {
-    User::factory()->create(); // ocupa o id 1
-    $admin = User::factory()->create(['is_admin' => true]);
-    $inv = Investigacao::create(['user_id' => $admin->id, 'nome' => 'Alvo', 'alvo_documento' => '11144477735']);
-    $lote = ConsultaLote::create(['user_id' => $admin->id, 'status' => 'processando', 'total_participantes' => 1]);
+it('conta comum dispara uma vez e o lote nasce preso ao quadro', function () {
+    $dono = User::factory()->create(['is_admin' => false]);
+    $inv = Investigacao::create(['user_id' => $dono->id, 'nome' => 'Alvo', 'alvo_documento' => '11144477735']);
+    $lote = ConsultaLote::create(['user_id' => $dono->id, 'status' => 'processando', 'total_participantes' => 1]);
 
     $fake = Mockery::mock(DispararBuscaNacionalWeb::class);
     $fake->shouldReceive('disparar')->once()
@@ -39,7 +37,7 @@ it('admin dispara uma vez e o lote nasce preso ao quadro', function () {
         ->andReturn($lote);
     app()->instance(DispararBuscaNacionalWeb::class, $fake);
 
-    $this->actingAs($admin)->postJson("/app/investigacao/{$inv->id}/busca-nacional", ['total_confirmado' => 0])
+    $this->actingAs($dono)->postJson("/app/investigacao/{$inv->id}/busca-nacional", ['total_confirmado' => 0])
         ->assertOk()
         ->assertJsonPath('success', true)
         ->assertJsonPath('lote_id', $lote->id);
