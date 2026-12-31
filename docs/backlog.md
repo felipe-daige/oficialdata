@@ -6,6 +6,7 @@ tags: [backlog]
 ---
 
 - [ ] Até 28/02/2027 | [Impostos da NFS-e: CBS no lugar de PIS e COFINS](produtos/admin/notas-fiscais.md#log). A emissão para em 01/03/2027 até atualizar.
+- [ ] 31/12/2026 | [Certidão cível em SE, PI, RR, RN, RO, AP e PB para o Kit da escritura](verticais/advocacia/certidoes-distribuicao-nacional.md#11-log-de-progresso): portais medidos por leitura; SE é o candidato seguinte.
 - [x] 31/12/2026 | Testes dos relatórios rurais não leem mais as contas liberadas do `.env` (`phpunit.xml` e `phpunit-api.xml`).
 - [x] 31/12/2026 | [`/v1/relatorios/opcoes` lê o catálogo uma vez por mapa](plataforma/api/relatorios.md#log): levava mais de 2 minutos.
 - [x] 31/12/2026 | [Máscara pelo tipo escolhido em Adicionar Alvo e teclado do iPhone com gaveta sobre página longa](produtos/investigacao/README.md#minha-conta).
