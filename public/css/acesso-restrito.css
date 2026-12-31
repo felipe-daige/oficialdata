@@ -14,9 +14,9 @@
     justify-content: center;
     gap: 6px;
     white-space: nowrap;
-    color: inherit;
 }
 .odAcessoRestrito > .odChip {
+    color: inherit;
     border-radius: 999px;
     padding: 3px 8px;
     background: var(--icone-fundo, var(--ui-surface-soft, transparent));
@@ -25,25 +25,30 @@
     box-sizing: border-box;
     min-width: 44px;
     min-height: 44px;
-    border: 1.5px solid var(--line, var(--ui-border, currentColor));
+    border: 1.5px solid light-dark(#a9d8bd, #2f6b4c);
     border-radius: 12px;
     padding: 0 10px;
+    background: light-dark(#e5f5eb, #163a29);
     text-decoration: none;
-    font-weight: 600;
+    font-weight: 700;
 }
-.odAcessoRestrito > a.odBotao:hover {
-    background: var(--icone-fundo, var(--ui-surface-soft, transparent));
-    text-decoration: underline;
-}
+/* O verde do WhatsApp em tom suave: numa lista ele não disputa com o azul das ações. */
+.odAcessoRestrito > a.odBotao, .odAcessoRestrito > a.odBotao:hover { color: light-dark(#0b6638, #8fdfb0); }
+.odAcessoRestrito > a.odBotao:hover { background: light-dark(#d3eddd, #1e4c36); }
+.odAcessoRestrito > a.odBotao i { font-style: normal; }
 .odAcessoRestrito > a.odBotao:focus-visible { outline: 2px solid var(--blue, var(--ui-action, currentColor)); }
 .odAcessoRestrito svg {
     width: 16px;
     height: 16px;
     flex: none;
 }
+.odAcessoRestrito svg.zapFino { width: 24px; height: 24px; }
+svg.zapFino path { fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linejoin: round; }
+/* Direto no traço: as telas pintam o svg de cinza. */
+.odAcessoRestrito svg.zapFino path { stroke: light-dark(#0b6638, #8fdfb0); }
 @media (max-width: 720px) {
     .odAcessoRestrito > a.odBotao { min-height: 48px; min-width: 48px; }
-    .odAcessoRestrito > a.odBotao > span { display: none; }
+    .odAcessoRestrito > a.odBotao i { display: none; }
 }
 
 .odLinhaRestrita { cursor: default; }

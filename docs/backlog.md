@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 30/12/2026 | [Bloco grande de preencher a ficha em Adicionar Alvo e novo botão de Pedir Acesso](produtos/investigacao/README.md#log-de-progresso).
 - [x] 30/12/2026 | [Controle de fontes restritas e Pedir Acesso na área autenticada](produtos/investigacao/README.md#log-de-progresso).
 - [x] 30/12/2026 | [Busca, Completar Ficha e ações dos cartões em Pessoas](produtos/investigacao/README.md#pessoas).
 - [x] 30/12/2026 | [Ícone da pasta fixo ao abrir a lista de casos em Pessoas](produtos/investigacao/README.md#pessoas).
