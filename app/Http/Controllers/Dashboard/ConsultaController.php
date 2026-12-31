@@ -1776,6 +1776,9 @@ class ConsultaController extends Controller
             return response()->json(['success' => false, 'error' => 'Busca processual nacional indisponível para esta conta.'], Response::HTTP_FORBIDDEN);
         }
         $quantidade = (int) $request->validate(['quantidade' => 'required|integer|min:1|max:1000'])['quantidade'];
+        if (($recusa = $this->recusaPorLimiteDeBuscas($quantidade)) !== null) {
+            return $recusa;
+        }
         $precoBusca = \App\Support\Api\PrecoBuscaNacional::totalPara($user->accountOwner(), 1);
         $restantes = array_values(array_diff($fontes, [$chaveBusca]));
 
@@ -1829,6 +1832,17 @@ class ConsultaController extends Controller
         $dados['saldo_suficiente'] = $this->saldoService->hasEnough($user, (float) $dados['custo_total_reais']);
 
         return response()->json($dados, $resposta->status());
+    }
+
+    /** Cada busca ocupa uma das duas vagas por uns 20 min: pedido grande prenderia a fila de todas as contas. */
+    private function recusaPorLimiteDeBuscas(int $quantidade): ?JsonResponse
+    {
+        $limite = (int) config('api.busca_nacional.documentos_por_pedido', 50);
+
+        return $quantidade <= $limite ? null : response()->json([
+            'success' => false,
+            'error' => "A Busca Processual Nacional aceita até {$limite} documentos por pedido. Este tem {$quantidade}. Divida em pedidos menores. Nada foi cobrado.",
+        ], Response::HTTP_UNPROCESSABLE_ENTITY);
     }
 
     private function calcularCustoFontesComum(Request $request): JsonResponse
@@ -3438,6 +3452,10 @@ class ConsultaController extends Controller
                 'success' => false,
                 'error' => 'Selecione ao menos um alvo com CPF ou CNPJ para a busca processual nacional.',
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        if (($recusa = $this->recusaPorLimiteDeBuscas($alvos->count())) !== null) {
+            return $recusa;
         }
 
         $restantes = array_values(array_diff((array) $request->input('fontes', []), [$chaveBusca]));
