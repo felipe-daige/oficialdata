@@ -54,10 +54,10 @@
                     </{{ str_starts_with($acao, 'a ') ? 'a' : 'button' }}>
                 @endforeach
                 @if($checagemRestrita)
-                    <div class="conLinha odLinhaRestrita">
+                    <button type="button" class="conLinha" aria-haspopup="dialog" data-consulta-fechada="checagem" data-acesso="{{ $conhecer['checagem']['pedir_acesso_url'] }}">
                         <span class="conTexto"><b class="conNome">Checagem de Empresa</b><span class="conPergunta">Tem uma lista de CNPJs?</span></span>
-                        <x-acesso-restrito nome="Checagem de Empresa" :oferta="$conhecer['checagem']" />
-                    </div>
+                        {!! $seta !!}
+                    </button>
                 @endif
             </div>
         </section>

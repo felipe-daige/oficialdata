@@ -60,7 +60,7 @@ it('publica a mesma oferta restrita nas leituras autenticadas e mantém a seleç
     $this->getJson("$base/inicio")->assertOk()->assertJsonPath('atalhos.checagem.estado', 'restrita')
         ->assertJsonPath('atalhos.processos.valor', 3.9)->assertJsonMissingPath('atalhos.processos.estado');
     $this->get('/app/relatorios/historico?estudio=1')->assertOk()
-        ->assertSee('Pedir Acesso a Checagem de Empresa')->assertSee('Pedir Acesso a Conhecer Pessoa');
+        ->assertSee('data-consulta-fechada="checagem"', false)->assertSee('Ver Mais sobre Conhecer Pessoa');
     Http::assertNothingSent();
 });
 
@@ -122,6 +122,22 @@ it('mostra a restrita como restrita mesmo antes do primeiro depósito', function
         expect($itens[$chave]['estado'])->toBe('restrita', $chave)->and($itens[$chave]['valor'] ?? null)->toBeNull();
     }
     expect(app(CatalogoFontesAvulsas::class)->chavesDisponiveis())->not->toContain('cndt');
+});
+
+it('diz que a matrícula abre com o primeiro depósito em vez de indisponível', function () {
+    config(['advocacia.fontes_exigem_deposito' => ['registradores_matricula', 'pesquisa_previa_bens']]);
+    $this->titular->forceFill(['credits' => 150])->save();
+    $this->actingAs($this->titular);
+    $base = '/app/investigacao/estudio';
+    $matricula = fn () => collect($this->getJson("$base/consultas?modo=atalhos")->assertOk()->json('itens'))->firstWhere('chave', 'registradores_matricula');
+    $this->getJson("$base/inicio")->assertOk()->assertJsonPath('atalhos.matricula.estado', 'deposito')
+        ->assertJsonPath('atalhos.previa.estado', 'deposito');
+    expect($matricula())->toMatchArray(['disponivel' => false, 'deposito' => true]);
+
+    config(['advocacia.fontes_exigem_deposito' => []]);
+    $this->getJson("$base/inicio")->assertOk()->assertJsonMissingPath('atalhos.matricula.estado');
+    expect($matricula())->not->toHaveKey('deposito');
+    Http::assertNothingSent();
 });
 
 it('respeita pausa e preserva o estado do catálogo público após um override', function () {

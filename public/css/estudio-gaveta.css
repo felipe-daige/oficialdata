@@ -868,3 +868,34 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
 .gaveta .motivoCaso .pessoaDados b { font-size: 16px; white-space: pre-wrap; }
 .gaveta .motivoCaso .motivoCurto { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .gaveta :is(.motivoCaso, .resumoEscolha) .acaoFicha { flex: none; min-height: 40px; }
+
+/* A consulta que a conta ainda não abre: o que ela entrega e como abrir. */
+.gaveta .ofertaConsulta > p { margin: 0; font-size: 16px; line-height: 1.5; }
+.gaveta .ofertaConsulta h3 { margin: 20px 0 10px; font-size: 16px; font-weight: 700; }
+.gaveta .ofertaConsulta ul { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.gaveta .ofertaConsulta li { display: flex; align-items: center; gap: 12px; font-size: 16px; }
+.gaveta .ofertaConsulta li > svg { flex: none; width: 24px; height: 24px; }
+.gaveta .ofertaFechada { display: flex; gap: 12px; margin-top: 20px; padding: 14px; border-radius: 12px; background: var(--bg); }
+.gaveta .ofertaFechada > svg { flex: none; width: 20px; height: 20px; margin-top: 2px; }
+.gaveta .ofertaFechada > span { display: grid; gap: 2px; min-width: 0; }
+.gaveta .ofertaFechada b { font-size: 16px; font-weight: 600; }
+.gaveta .ofertaFechada span span { color: var(--sub); font-size: 14px; line-height: 1.45; }
+.gaveta .pe > .agir.zap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  border: 1.5px solid light-dark(#a9d8bd, #2f6b4c);
+  border-radius: 12px;
+  background: light-dark(#e5f5eb, #163a29);
+  color: light-dark(#0b6638, #8fdfb0);
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.gaveta .pe > .agir.zap:hover { background: light-dark(#d3eddd, #1e4c36); }
+.gaveta .pe > .agir.zap svg { width: 24px; height: 24px; }
+.gaveta .pe > .odBotao.grande { width: 100%; }
+.gaveta .ofertaMembro { margin: 0; font-size: 16px; text-align: center; }

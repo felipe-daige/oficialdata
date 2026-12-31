@@ -245,7 +245,7 @@ function prepararRelatorios() {
   if (location.hash === "#checagem" && document.querySelector("[data-checagem]")) {
     history.replaceState(null, "", location.pathname + location.search);
     abrirChecagem(document.querySelector("[data-checagem]"));
-  }
+  } else if (location.hash === "#checagem") document.querySelector('[data-consulta-fechada="checagem"]')?.click();
 }
 
 function prepararLote(conteudo) {

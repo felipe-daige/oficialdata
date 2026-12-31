@@ -95,11 +95,17 @@ async function testar(browser, width, tema) {
         ["Checagem de Empresa", "Conhecer Empresa", "Conhecer Pessoa", "Essencial", "Completo", "Busca de Bens", "Compra de Imóvel", "Inquilino"]);
     for (const nome of ["Conhecer Empresa", "Conhecer Pessoa"]) {
         const card = cards.filter({ has: page.getByRole("heading", { name: nome, exact: true }) });
-        const acesso = card.getByRole("link", { name: "Pedir Acesso a " + nome });
         assert.match(await card.innerText(), /Restrita/);
         assert.doesNotMatch(await card.innerText(), /R\$/);
+        await card.getByRole("button", { name: "Ver Mais sobre " + nome }).click();
+        const gaveta = page.locator("dialog.gaveta[open]");
+        const acesso = gaveta.getByRole("link", { name: "Pedir Acesso a " + nome });
+        await acesso.waitFor();
+        await print("restrita-" + nome.split(" ")[1].toLowerCase());
         assert.equal(await acesso.getAttribute("target"), "_blank");
         assert.equal(await acesso.getAttribute("rel"), "noopener");
+        await gaveta.getByRole("button", { name: "Fechar Painel" }).click();
+        await gaveta.waitFor({ state: "hidden" });
     }
     const checagem = cards.first();
     if (!celular) assert.match(await checagem.innerText(), /Novo/);

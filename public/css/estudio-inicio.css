@@ -287,22 +287,8 @@ body.dark #odstudio .inicioAtalho.inicioAceso {
     max-width: 100%;
     min-height: 28px;
 }
-#odstudio .inicioAtalho.odLinhaRestrita { position: relative; }
-#odstudio .inicioAtalho.odLinhaRestrita .odChip { height: 28px; box-sizing: border-box; }
-#odstudio .inicioAtalho.odLinhaRestrita .odAcessoRestrito > a {
-    position: absolute;
-    top: 8px;
-    right: 10px;
-    width: 44px;
-    padding: 0;
-}
-#odstudio .inicioAtalho.odLinhaRestrita .odAcessoRestrito > a > span {
-    display: none;
-}
-#odstudio .inicioAtalho.odLinhaRestrita .odAcessoRestrito > a > svg {
-    width: 24px;
-    height: 24px;
-}
+#odstudio .inicioAtalho[data-fechada] .odChip { display: inline-flex; align-items: center; gap: 6px; height: 28px; box-sizing: border-box; }
+#odstudio .inicioAtalho[data-fechada] .odChip svg { width: 16px; height: 16px; }
 /* O selo mais justo para caber no cartão de 1280 px; o preço vai sem a moeda. */
 #odstudio .inicioSelo .seloConsumo {
     gap: 5px;
@@ -569,15 +555,12 @@ body.dark #odstudio .inicioAtalho.inicioAceso {
     #odstudio :is(.inicioLongo, .inicioSelo, .inicioDica, .inicioListas:not(:has(.inicioErro))) {
         display: none;
     }
-    #odstudio .inicioAtalho.odLinhaRestrita {
-        display: grid;
-        gap: 2px;
-        padding: 5px 62px 5px 12px;
-    }
-    #odstudio .inicioAtalho.odLinhaRestrita :is(.inicioIcone, .inicioLogos) { display: none; }
-    #odstudio .inicioAtalho.odLinhaRestrita .odAcessoRestrito > a { top: 50%; transform: translateY(-50%); }
-    #odstudio .inicioAtalho.odLinhaRestrita .inicioSelo { display: inline-flex; min-height: 22px; }
-    #odstudio .inicioAtalho.odLinhaRestrita .odChip { height: 22px; min-height: 22px; }
+    /* A consulta fechada fica com o cadeado no fim da linha; o leitor de tela lê o nome do selo. */
+    #odstudio .inicioAtalho[data-fechada] { gap: 8px; }
+    #odstudio .inicioAtalho[data-fechada] .inicioNome { flex: 1; }
+    #odstudio .inicioAtalho[data-fechada] .inicioSelo { display: flex; flex: none; min-height: 0; }
+    #odstudio .inicioAtalho[data-fechada] .odChip { height: auto; min-height: 0; padding: 0; background: none; color: var(--sub); }
+    #odstudio .inicioAtalho[data-fechada] .odChip > span { display: none; }
     #odstudio .inicioCurto {
         display: inline;
     }
