@@ -95,6 +95,48 @@ export function linhaMotivo(motivo, rotulo = "Motivo da Consulta") {
     <b class="motivoCurto" title="${esc(motivo)}">${esc(motivo)}</b></span><button type="button" class="odLink acaoFicha" data-trocar-motivo>Trocar</button></div>`;
 }
 
+// O consumo vai no selo da plataforma, com as usadas da cota (public/js/consulta-cota.js).
+export function seloCota(cota) {
+  const c = cota || window.cotaEstudio();
+  return window.seloConsumo(c ? { ...c, tipo: "cota" } : { tipo: "cota" });
+}
+
+// Preencher a ficha com um clique. Conta sem a busca vê o mesmo bloco, com o WhatsApp no lugar.
+export const preencher = {
+  nome: ["Preencher CPF e Nascimento", "Preencher pelo Nome"],
+  cpf: ["Preencher Nome e Nascimento", "Preencher pelo CPF"],
+};
+export function blocoBusca(tipo, oferta, buscando) {
+  const [titulo, acao] = preencher[tipo];
+  const restrita = oferta.estado === "restrita";
+  const selo = restrita ? `<span class="chipR">${window.iconeEstudio("cadeado")}Restrita</span>`
+    : oferta.na_cota && Number(oferta.preco) <= 0 ? seloCota() : window.seloConsumo({ tipo: "pago", valor: Number(oferta.preco) || 0 });
+  return `<section class="buscaFicha${restrita ? " fechada" : ""}">
+    <div class="topoB"><b>${titulo}</b>${selo}</div>
+    ${restrita ? `<a class="agir zap" href="${esc(oferta.pedir_acesso_url)}" target="_blank" rel="noopener" aria-label="Pedir Acesso pelo WhatsApp">${window.iconeWhatsapp}<span>Pedir Acesso<i> pelo WhatsApp</i></span></a>`
+      : `<button type="button" class="agir" data-atalho ${buscando ? "disabled" : ""}>${buscando ? '<span class="gira" aria-hidden="true"></span>' : icone("consultar")}<span>${buscando ? "Buscando Agora" : acao}</span></button>`}
+  </section>`;
+}
+
+export const chaveUnica = () => crypto.randomUUID?.() || Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 14);
+export const dataBr = valor => /^\d{4}-\d{2}-\d{2}/.test(valor || "") ? valor.slice(0, 10).split("-").reverse().join("/") : valor || "";
+export function idade(valor) {
+  const [d, m, a] = dataBr(valor).split("/").map(Number);
+  if (!a) return "";
+  const hoje = new Date();
+  const anos = hoje.getFullYear() - a - (hoje.getMonth() + 1 < m || (hoje.getMonth() + 1 === m && hoje.getDate() < d) ? 1 : 0);
+  return anos > 0 && anos < 130 ? anos + " anos" : "";
+}
+
+// As pessoas que a busca pelo nome devolveu. `data-escolher` traz a posição de quem foi tocado.
+export function listaCandidatos(cand) {
+  return `<p class="rot topo">${cand.length === 1 ? "1 Pessoa com Este Nome. É Ela?" : cand.length + " Pessoas com Este Nome. Qual É?"}</p>
+    <div class="dados lista">${cand.map((c, i) => `<div class="cand">${identidadeEstudio.letras(c.nome, c.tipo_pessoa)}
+      <span class="tx"><b title="${esc(nome(c.nome))}">${esc(nome(c.nome))}</b><small class="num">CPF ${esc(c.documento_formatado || formatar({ tipo: "cpf", valor: c.documento }))}</small>
+      ${idade(c.nascimento) ? `<small>${idade(c.nascimento)}</small>` : ""}</span>
+      <button type="button" class="odBotao" data-escolher="${i}">É Esta</button></div>`).join("")}</div>`;
+}
+
 export function abrirFicha(id) {
   window.EstudioGaveta.fechar();
   location.href = base + "#perfil/" + Number(id);

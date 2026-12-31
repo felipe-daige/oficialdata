@@ -494,23 +494,29 @@ try {
                 { id: 4, tipo: "telefone", valor: "11987654321", apelido: "Telefone Comercial", ...caso },
                 { id: 3, tipo: "email", valor: "marina@example.org", apelido: "Contato", caso_id: null },
                 { id: 2, tipo: "imovel", valor: { uf: "SP", municipio: "Campinas", cartorio: "2", valor: "45.210" }, ...caso },
-                { id: 1, tipo: "nome", valor: "Luísa Ramos", apelido: "Testemunha", caso_id: null },
             ];
+            const semCpf = { id: 1, tipo: "nome", valor: "LUÍSA RAMOS", ultima: new Date().toISOString(), ...caso };
             s.list = params => {
                 const achados = params.q ? itens.filter(a => a.valor === params.q) : itens;
                 return { json: { pessoas: params.q ? [] : [person(1, "Marina Teles")], paginas: 1,
-                    outros_alvos: params.outros_alvos ? { itens: achados, mais: !params.q } : undefined } };
+                    total_pessoas: params.q ? 0 : 2, sem_cpf: params.q ? [] : [semCpf], outros_alvos: params.outros_alvos ? { itens: achados, mais: !params.q } : undefined } };
             };
             await page.route("**/estudio/consultas?modo=atalhos", route =>
                 route.fulfill({ json: { itens: [{ chave: "confirmacao_veicular", disponivel: true, valor: 3.9 }] } }));
-            await page.route("**/estudio/alvos/guardados?antes=1&sem_dono=1", route =>
+            await page.route("**/estudio/alvos/guardados?antes=2&sem_dono=1", route =>
                 route.fulfill({ json: { itens: [{ id: 6, tipo: "email", valor: "outro@example.org" }], mais: false } }));
             await start();
             const secao = page.locator("#outrosAlvos");
             const linhas = secao.locator("[data-alvo]");
             await linhas.first().waitFor();
-            assert.equal(await linhas.count(), 5);
-            assert.equal(await linhas.locator(".iconeAlvo svg").count(), 5);
+            assert.equal(await linhas.count(), 4);
+            assert.equal(await linhas.locator(".iconeAlvo svg").count(), 4);
+            // A ficha só com o nome fica junto das outras, com o selo no lugar do CPF.
+            const cartao = page.locator("#results .pessoaCartao").first();
+            assert.equal(await cartao.locator(".pessoaFicha").getAttribute("href"), "#nome/1");
+            assert.match(await cartao.innerText(), /Luísa Ramos[\s\S]*Sem CPF[\s\S]*1 Caso/);
+            const alturas = await page.locator("#results .pessoaCartao").evaluateAll(els => els.map(e => e.offsetHeight));
+            assert.ok(Math.max(...alturas) - Math.min(...alturas) <= 1, "Alturas " + alturas);
             assert.match(await secao.innerText(), /ABC-1234[\s\S]*Veículo de Entrega[\s\S]*Cobrança Atlas/);
             assert.match(await secao.innerText(), /\(11\) 98765-4321/);
             assert.match(await secao.innerText(), /45\.210, 2º RI de Campinas, SP/);
@@ -533,7 +539,7 @@ try {
             await g.waitFor({ state: "hidden" });
             await secao.getByRole("button", { name: "Ver Mais Alvos" }).click();
             await secao.getByText("outro@example.org").waitFor();
-            assert.equal(await linhas.count(), 6);
+            assert.equal(await linhas.count(), 5);
             await page.fill("#search", "marina@example.org");
             await page.waitForFunction(() => document.querySelectorAll("#outrosAlvos [data-alvo]").length === 1);
             assert.match(await linhas.innerText(), /marina@example.org/);

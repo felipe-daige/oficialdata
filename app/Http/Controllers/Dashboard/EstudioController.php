@@ -223,6 +223,17 @@ class EstudioController
             $dados['ficha_exata'] = Documento::valido($documento)
                 ? DB::table('pessoas')->where('user_id', $u)->where('documento', $documento)->value('id')
                 : null;
+            // Ficha só com o nome: ainda não é linha de `pessoas`, onde o documento é obrigatório.
+            $semCpf = AlvosSemDocumento::fichasSemCpf($u, $request->string('q')->toString());
+            $dados['contagens']['PF'] += count($semCpf);
+            $dados['contagens']['todas'] += count($semCpf);
+            if (in_array($request->input('tipo'), [null, '', 'PF'], true)) {
+                $dados['total_pessoas'] += count($semCpf);
+                $dados['sem_cpf'] = Paginator::resolveCurrentPage() === 1 ? $semCpf : [];
+                foreach ($dados['sem_cpf'] as $ficha) {
+                    $ficha->ultima = Carbon::parse($ficha->ultima, 'UTC')->toIso8601String();
+                }
+            }
         }
         if ($modo === 'lista' && $request->boolean('outros_alvos') && ! $request->filled('tipo')) {
             $dados['outros_alvos'] = AlvosSemDocumento::listar($u, busca: $request->string('q')->toString(), semDono: true);
@@ -923,8 +934,15 @@ class EstudioController
             } else {
                 $caso = Investigacao::create($alvo + ['user_id' => $u, 'nome' => mb_substr($nome ?: $rotulo, 0, 120),
                     'alvo_documento' => null, 'finalidade_lgpd' => $motivo, 'grafo' => null]);
-                $alvos->guardar($u, ['tipo' => $dados['tipo'], 'valor' => $dados['valor'], 'caso_id' => $caso->id,
-                    'apelido' => trim($dados['apelido'] ?? '') ?: null]);
+                $guardar = ['tipo' => $dados['tipo'], 'valor' => $dados['valor'], 'caso_id' => $caso->id,
+                    'apelido' => trim($dados['apelido'] ?? '') ?: null];
+                $guardado = $alvos->guardar($u, $guardar);
+                // A ficha só com o nome que estava solta entra no caso. Se já é de outro caso, este ganha a sua.
+                if ($dados['tipo'] === 'nome' && $guardado['caso_id'] === null) {
+                    $alvos->ligar($u, $guardado['id'], $caso->id);
+                } elseif ($dados['tipo'] === 'nome' && $guardado['caso_id'] !== $caso->id) {
+                    $alvos->guardar($u, $guardar + ['outra' => true]);
+                }
             }
             if (! empty($dados['tarefa'])) {
                 DB::table('investigacao_painel')->insert([

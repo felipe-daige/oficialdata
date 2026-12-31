@@ -442,6 +442,19 @@ window.estudioAcervo = function ({
             </div>
         </article>`;
     }
+    // Ficha só com o nome: a falta do CPF fica no lugar do documento.
+    function cartaoSemCpf(ficha) {
+        const nome = esc(nomeEstudio(ficha.valor, "PF")), href = "#nome/" + Number(ficha.id);
+        return `<article class="pessoaCartao pessoaLinha">
+            <div class="pessoaCorpo"><a class="pessoaFicha" data-row="n${Number(ficha.id)}" href="${href}" aria-label="${nome}, Sem CPF">
+                <div class="pessoaCartaoTopo"><span class="pessoaAvatar">${identidadeEstudio.letras(ficha.valor, "PF")}</span>
+                    <div class="pessoaIdentidade"><b title="${nome}">${nome}</b>${seloResultado({ estado: "at", texto: "Sem CPF" })}</div>
+                    <span class="pessoaChevron">${chevron()}</span></div></a></div>
+            <div class="pessoaRodape"><span class="pessoaQuando">${icon("clock")}<span>${esc(quando(ficha.ultima))}</span></span>
+                <div class="pessoaAcoesRodape">${casoDaPessoa({ nome: ficha.valor, casos_lista: ficha.caso_id ? [{ id: ficha.caso_id, nome: ficha.caso_nome }] : [] })}
+                    ${abrirOuLigados({})}</div></div>
+        </article>`;
+    }
     function mostrarPropria(pessoa) {
         const propria = $("#suaEmpresa");
         if (!propria) return;
@@ -463,7 +476,8 @@ window.estudioAcervo = function ({
             () => turn === epoch && seq === peopleRequest,
             (r) => {
                 const focus = document.activeElement?.dataset.row;
-                quantidadePessoas = r.pessoas.length;
+                const semCpf = r.sem_cpf || [];
+                quantidadePessoas = r.pessoas.length + semCpf.length;
                 paginasPessoas = r.paginas;
                 const secao = $("#outrosAlvos");
                 secao.hidden = !r.outros_alvos?.itens.length;
@@ -484,7 +498,7 @@ window.estudioAcervo = function ({
                 $("#pessoasContagem").textContent = novo ? "Pessoa Nova"
                     : count === 0 ? "Nenhuma Pessoa" : count === 1 ? "1 Pessoa" : count + " Pessoas";
                 const tipo = documento.length === 11 ? "pessoa" : "empresa";
-                $("[data-exemplo]").hidden = !!(peopleQuery || peopleType || peoplePage > 1 || r.pessoas.length);
+                $("[data-exemplo]").hidden = !!(peopleQuery || peopleType || peoplePage > 1 || quantidadePessoas);
                 // O exemplo mostra o convite, mas não abre investigação de um CPF que ninguém digitou.
                 const exemplo = documento === exemploPessoas;
                 const convite = novo ? `<article class="pessoaConvite novo">${identidadeEstudio.avatar(tipo)}<div class="pessoaIdentidade">
@@ -492,11 +506,17 @@ window.estudioAcervo = function ({
                         ? "Exemplo. Digite o CPF ou CNPJ de quem você quer investigar." : "Ainda não está nas suas fichas."}</span></div>
                     <button type="button" class="odBotao principal" ${exemplo ? "disabled" : `data-investigar="${esc(documento)}"`}>${icon("busca")}Investigar</button>
                 </article>` : "";
-                const cartoes = r.pessoas.map(cartaoPessoa).join("");
+                // A ordem das pessoas é a do servidor: a ficha sem CPF só entra no lugar da data dela.
+                const semLugar = [...semCpf];
+                const cartoes = r.pessoas.map(p => {
+                    const antes = [];
+                    while (semLugar.length && !(Date.parse(p.ultima) > Date.parse(semLugar[0].ultima))) antes.push(cartaoSemCpf(semLugar.shift()));
+                    return antes.join("") + cartaoPessoa(p);
+                }).join("") + semLugar.map(cartaoSemCpf).join("");
                 const paginas = paginacaoEstudio(peoplePage, r.paginas);
                 const grade = paginas && cartoes ? '<div class="pessoasGrade">' + cartoes + '</div>' : cartoes;
                 box.innerHTML = convite + (grade || (secao.hidden && !novo ? nenhumaPessoa() : "")) + paginas;
-                if (focus) $('#results [data-row="' + Number(focus) + '"]')?.focus({ preventScroll: true });
+                if (focus) $('#results [data-row="' + CSS.escape(focus) + '"]')?.focus({ preventScroll: true });
             },
         );
     }

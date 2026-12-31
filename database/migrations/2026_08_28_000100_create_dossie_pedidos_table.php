@@ -193,13 +193,14 @@ return new class extends Migration
                 created_at timestamp NOT NULL DEFAULT now(),
                 CONSTRAINT alvos_tipo_check CHECK (tipo IN ('placa', 'telefone', 'email', 'imovel', 'nome')),
                 CONSTRAINT alvos_finalidade_check CHECK (btrim(finalidade) <> ''),
-                CONSTRAINT alvos_user_id_tipo_valor_key UNIQUE (user_id, tipo, valor),
                 CONSTRAINT alvos_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
                 CONSTRAINT alvos_user_id_pessoa_id_fkey FOREIGN KEY (user_id, pessoa_id)
                     REFERENCES pessoas(user_id, id) ON DELETE SET NULL (pessoa_id),
                 CONSTRAINT alvos_user_id_investigacao_id_fkey FOREIGN KEY (user_id, investigacao_id)
                     REFERENCES investigacoes(user_id, id) ON DELETE SET NULL (investigacao_id)
             );
+            -- O nome pode repetir: homônimo ganha ficha própria.
+            CREATE UNIQUE INDEX alvos_conta_valor ON alvos (user_id, tipo, valor) WHERE tipo <> 'nome';
             CREATE INDEX alvos_conta_lista ON alvos (user_id, id DESC);
             CREATE INDEX alvos_conta_caso ON alvos (user_id, investigacao_id, id DESC);
             CREATE INDEX alvos_conta_pessoa ON alvos (user_id, pessoa_id);

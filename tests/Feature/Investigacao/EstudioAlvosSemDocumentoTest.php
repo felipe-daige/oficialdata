@@ -176,7 +176,7 @@ it('liga apenas o proprietário e o titular confirmados no próprio acervo, ante
         ->assertCreated()->assertJsonPath('pessoa_id', $ids['12345678909'])->assertJsonPath('dono', 'Caio Teste');
     $this->getJson(GUARDADOS.'?q=abc-1234')->assertOk()->assertJsonPath('itens.0.dono', 'Bia Teste')
         ->assertJsonPath('itens.0.pessoa_id', $ids['11144477735']);
-    $this->postJson(GUARDADOS, ['tipo' => 'nome', 'valor' => 'Caio Teste'] + $this->alvo)->assertJsonPath('pessoa_id', null);
+    $this->postJson(GUARDADOS, ['tipo' => 'email', 'valor' => 'caio@example.org'] + $this->alvo)->assertJsonPath('pessoa_id', null);
     // Em Pessoas, sem busca, Outros Alvos traz só o que não tem dono. A busca acha também o que tem.
     $this->getJson(GUARDADOS.'?sem_dono=1')->assertOk()->assertJsonCount(1, 'itens')->assertJsonPath('itens.0.pessoa_id', null);
     $this->getJson('/app/investigacao/estudio/lista?modo=lista&outros_alvos=1')->assertOk()
@@ -208,4 +208,58 @@ it('lista por cursor sem repetir a primeira página e preserva o alvo se o caso 
         ->assertJsonPath('itens.0.valor', 'teste1@example.org');
     DB::table('investigacoes')->where('id', $this->caso)->delete();
     expect(DB::table('alvos')->whereNull('investigacao_id')->count())->toBe(41);
+});
+
+it('mostra o nome sem CPF como ficha em Pessoas, avisa o nome repetido e aceita homônimo', function () {
+    $dados = ['tipo' => 'nome', 'valor' => 'Mária Teles', 'finalidade' => 'Cobrança de Dívida'];
+    $id = $this->postJson(GUARDADOS, $dados)->assertCreated()->json('id');
+    $this->postJson(GUARDADOS, ['valor' => 'MARIA  TELES'] + $dados)->assertOk()->assertJsonPath('id', $id);
+    $previa = $this->postJson('/app/investigacao/estudio/alvos/previa', ['valor' => 'maria teles'])->assertOk();
+    $previa->assertJsonCount(1, 'mesmo_nome')->assertJsonPath('mesmo_nome.0.alvo', $id)->assertJsonPath('mesmo_nome.0.documento', null);
+    $outra = $this->postJson(GUARDADOS, $dados + ['outra' => true, 'caso_id' => $this->caso])->assertCreated()->json('id');
+    expect($outra)->not->toBe($id);
+
+    $lista = '/app/investigacao/estudio/lista?modo=lista&cartoes=1&outros_alvos=1';
+    $this->getJson($lista)->assertJsonCount(2, 'sem_cpf')->assertJsonPath('sem_cpf.0.caso_nome', 'Caso Horizonte')
+        ->assertJsonPath('total_pessoas', 2)->assertJsonPath('contagens.PF', 2)->assertJsonPath('contagens.todas', 2)
+        ->assertJsonCount(0, 'outros_alvos.itens');
+    $this->getJson($lista.'&q=maria')->assertJsonCount(2, 'sem_cpf')->assertJsonCount(0, 'outros_alvos.itens');
+    $this->getJson($lista.'&q=joana')->assertJsonCount(0, 'sem_cpf');
+    $this->getJson($lista.'&tipo=PJ')->assertJsonMissingPath('sem_cpf')->assertJsonPath('total_pessoas', 0)->assertJsonPath('contagens.PF', 2);
+    $this->getJson(GUARDADOS."/$id")->assertOk()->assertJsonPath('finalidade', 'Cobrança de Dívida')->assertJsonStructure(['busca' => ['disponivel']]);
+    // As outras chaves continuam únicas.
+    $this->postJson(GUARDADOS, $this->alvo)->assertCreated();
+    $this->postJson(GUARDADOS, $this->alvo + ['outra' => true])->assertOk()->assertJsonPath('criado', false);
+});
+
+it('confirma o CPF no mesmo caso, guarda o motivo e junta com a ficha que já existe', function () {
+    $dados = ['tipo' => 'nome', 'valor' => 'Maria Teles', 'finalidade' => 'Cobrança de Dívida'];
+    $id = $this->postJson(GUARDADOS, $dados + ['caso_id' => $this->caso])->assertCreated()->json('id');
+    $this->postJson(GUARDADOS."/$id/cpf", ['cpf' => '529.982.247-26'])->assertUnprocessable()->assertJsonValidationErrors('cpf');
+    $ficha = $this->postJson(GUARDADOS."/$id/cpf", ['cpf' => '529.982.247-25'])->assertOk()
+        ->assertJsonPath('criada', true)->assertJsonPath('documento', '52998224725')->assertJsonPath('nome', 'Maria Teles')->json('id');
+    $this->assertDatabaseHas('investigacao_pessoa', ['investigacao_id' => $this->caso, 'pessoa_id' => $ficha]);
+    $this->assertDatabaseHas('alvos', ['id' => $id, 'pessoa_id' => $ficha, 'finalidade' => 'Localizar Parte de Processo']);
+    $this->postJson(GUARDADOS."/$id/cpf", ['cpf' => '529.982.247-25'])->assertConflict();
+    $this->getJson("/app/investigacao/estudio/resumo/$this->caso")->assertJsonCount(0, 'outros_alvos.itens');
+    $this->getJson('/app/investigacao/estudio/lista?modo=lista&cartoes=1')->assertJsonCount(0, 'sem_cpf')->assertJsonPath('total_pessoas', 1);
+
+    // O mesmo CPF em outra ficha só com o nome: vira a mesma pessoa.
+    $solta = $this->postJson(GUARDADOS, $dados)->assertCreated()->json('id');
+    $this->postJson(GUARDADOS."/$solta/cpf", ['cpf' => '52998224725'])->assertOk()->assertJsonPath('id', $ficha)->assertJsonPath('criada', false);
+    $this->assertDatabaseCount('pessoas', 1);
+
+    $outro = User::factory()->create(['is_admin' => true]);
+    $this->actingAs($outro)->getJson(GUARDADOS."/$id")->assertNotFound();
+    $this->postJson(GUARDADOS."/$id/cpf", ['cpf' => '52998224725'])->assertNotFound();
+});
+
+it('passa o caso que nasceu do nome para o CPF confirmado', function () {
+    $novo = ['tipo' => 'nome', 'valor' => 'Maria Teles', 'finalidade' => 'Cobrança de Dívida'];
+    $solta = $this->postJson(GUARDADOS, $novo)->assertCreated()->json('id');
+    $caso = $this->postJson('/app/investigacao/estudio/novo', $novo)->assertOk()->json('id');
+    $this->assertDatabaseHas('alvos', ['id' => $solta, 'investigacao_id' => $caso]);
+    $ficha = $this->postJson(GUARDADOS."/$solta/cpf", ['cpf' => '52998224725'])->assertOk()->json('id');
+    $this->assertDatabaseHas('investigacoes', ['id' => $caso, 'alvo_tipo' => 'documento', 'alvo_documento' => '52998224725', 'alvo_nome_canonico' => null]);
+    $this->assertDatabaseHas('investigacao_pessoa', ['investigacao_id' => $caso, 'pessoa_id' => $ficha, 'raiz' => true]);
 });

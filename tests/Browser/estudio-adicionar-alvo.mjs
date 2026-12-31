@@ -48,6 +48,7 @@ async function cenario(width, tema) {
   const restrita = { estado: "restrita", estado_label: "Restrita", disponivel: false, pedir_acesso_url: "https://wa.me/5500012345678?text=Pedir%20acesso" };
   let buscaNome = { disponivel: true, preco: 2.5, na_cota: false };
   const guardados = [];
+  let mesmoNome = [];
   let casosDaConta = [caso, outro, { id: 53, nome: "Busca Patrimonial Souza" }];
   let ultimo = 0;
   const itens = [
@@ -77,7 +78,7 @@ async function cenario(width, tema) {
       if (body.caso_id === 49 && !body.finalidade)
         return json({ errors: { finalidade: ["Este caso ainda não tem motivo. Escolha o motivo do alvo."] } }, 422);
       if (!body.caso_id && !body.finalidade) return json({ errors: { finalidade: ["Escolha o motivo."] } }, 422);
-      const repetido = guardados.find(a => a.tipo === body.tipo && JSON.stringify(a.valor) === JSON.stringify(body.valor));
+      const repetido = !body.outra && guardados.find(a => a.tipo === body.tipo && JSON.stringify(a.valor) === JSON.stringify(body.valor));
       if (repetido) return json({ ...repetido, criado: false });
       const salvo = { id: ++ultimo, tipo: body.tipo, valor: body.valor, apelido: body.apelido || null,
         caso_id: body.caso_id || null, caso_nome: body.caso_id === caso.id ? caso.nome : body.caso_id ? "Caso Antigo" : null };
@@ -95,6 +96,11 @@ async function cenario(width, tema) {
         Object.assign(guardados[i], { caso_id: body.caso_id, caso_nome: body.caso_id ? caso.nome : null });
         return json(guardados[i]);
       }
+      if (req.method() === "GET") return json({ ...guardados[i], pessoa_id: null, finalidade: "Cobrança de Dívida", busca: buscaNome });
+      if (path.endsWith("/cpf")) {
+        if (body.cpf.replace(/\D/g, "") !== cpf) return json({ errors: { cpf: ["Confira o CPF. Os números não batem."] } }, 422);
+        return json({ id: marina.id, criada: true, documento: cpf, nome: "Marina Teles", caso_id: guardados.splice(i, 1)[0].caso_id });
+      }
     }
     if (path === "/app/consultas/alvos/ja-consultados" && req.method() === "GET")
       return json({ grupos: [{ tipo: "email", identificador: params.get("termo"), lote_id: 30, consultado_em: "2026-12-01" }],
@@ -110,7 +116,7 @@ async function cenario(width, tema) {
         gratis: { ...gratis, usados: 15, restantes: 0, sobram: 0, bloqueado: true, mensagem: esgotou } });
       if (tipo === "cnpj") return json({ tipo, existente: null, socios: { total: socios.length, itens: socios }, gratis,
         empresa: { razao_social: "ATLAS COMERCIO LTDA", situacao_cadastral: "ATIVA", data_inicio_atividade: "2012-03-14" } });
-      if (tipo === "nome") return json({ tipo, busca: buscaNome });
+      if (tipo === "nome") return json({ tipo, busca: buscaNome, mesmo_nome: mesmoNome });
       return json({ tipo });
     }
     if (path === "/app/investigacao/identidade") {
@@ -191,13 +197,18 @@ async function cenario(width, tema) {
   const etapa = nome => g.locator('.etapas:visible [aria-current="step"]').filter({ hasText: nome }).waitFor();
   const semEtapas = async () => assert.ok(await g.locator(".etapas").isHidden());
   // Prende o evento de Ver Ficha: aqui só interessa o que a gaveta manda para a ficha.
-  const verFicha = async () => {
+  const verFicha = async (acionar = () => botao("Ver Ficha").click()) => {
     await page.evaluate(() => document.addEventListener("estudio:ver-ficha", e => {
       e.stopImmediatePropagation();
       window.fichaVista = JSON.stringify(e.detail);
     }, { capture: true, once: true }));
-    await botao("Ver Ficha").click();
-    return JSON.parse(await page.evaluate(() => window.fichaVista));
+    await acionar();
+    await page.waitForFunction(() => window.fichaVista);
+    return JSON.parse(await page.evaluate(() => {
+      const vista = window.fichaVista;
+      window.fichaVista = "";
+      return vista;
+    }));
   };
   const fechar = async () => {
     await g.locator('[data-a="close"]').click();
@@ -213,7 +224,7 @@ async function cenario(width, tema) {
   const legivel = new Set(["01-vazio", "02-cpf-na-cota", "03-pronto", "04-cpf-com-preco", "06-ja-cadastrado", "07-placa-no-caso",
     "08-tipos-no-caso", "09-imovel", "10-imovel-guardado", "11-cnpj-socios", "12-cnpj-socios-todos", "13-cnpj-pronto",
     "14-email-titular", "15-email-consulta", "16-caso-linha", "17-trocar-caso", "18-outro-caso-pronto", "19-cnpj-esgotou",
-    "20-quem", "21-justificar"]);
+    "20-quem", "21-justificar", "fn-1-criar", "fn-2-gaveta", "fn-3-quem", "fn-5-repetido"]);
   const problemasDeTexto = painel => painel.evaluate(d => {
     const ruins = [];
     const textos = el => {
@@ -449,6 +460,82 @@ async function cenario(width, tema) {
   await g.locator(".ondeAparece").waitFor();
   assert.deepEqual(pedidos(base + "/alvos").at(-1), { valor: cpf, tipo: "cpf", nome: "MARINA TELES ANDRADE", selecao_token: "t".repeat(48) });
   await fechar();
+
+  // Ficha só com o nome: nasce sem CPF e completa a Identidade na gaveta ou na página.
+  const rotaNome = base + "/alvos/guardados";
+  const criarSoNome = async () => {
+    await page.evaluate(() => EstudioAlvos.abrir({ origem: "alvo" }));
+    await campo.fill("Marina Teles");
+    await etapa("Quem");
+  };
+  await criarSoNome();
+  await continuar();
+  await g.locator("[data-atalho]").waitFor();
+  assert.equal(await principal.innerText(), "Criar Ficha sem CPF");
+  await foto("fn-1-criar");
+  await principal.click();
+  await g.locator(".ondeAparece").waitFor();
+  assert.match(await g.innerText(), /Ficha Criada/);
+  assert.equal(await principal.innerText(), "Ver Ficha");
+  await principal.click();
+  const areaNome = g.locator(".fichaNome");
+  await areaNome.locator("#fnCpf").waitFor();
+  assert.match(await areaNome.innerText(), /Sem CPF[\s\S]*Identidade[\s\S]*Preencher CPF e Nascimento[\s\S]*Já Sabe o CPF\?[\s\S]*Falta Consultar/);
+  assert.equal(await areaNome.locator(".fnFaltas .dado").count(), 8);
+  await blocoBaixo(areaNome.locator(".buscaFicha"));
+  const alinhado = async raiz => {
+    const [a, b] = await Promise.all([raiz.locator("#fnCpf"), raiz.locator(".fnCpf button")].map(x => x.boundingBox()));
+    assert.ok(Math.abs(a.y - b.y) < 1 && Math.abs(a.height - b.height) < 1, "Campo e Confirmar desalinhados");
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  };
+  await alinhado(areaNome);
+  assert.ok(await principal.isDisabled());
+  await foto("fn-2-gaveta");
+  await areaNome.locator("#fnCpf").fill("52998224726");
+  assert.equal(await areaNome.locator("#fnCpf").inputValue(), "529.982.247-26");
+  await areaNome.locator(".fnCpf button").click();
+  await areaNome.getByText("Os números não batem").waitFor();
+  await areaNome.locator("[data-atalho]").click();
+  await areaNome.locator(".cand").first().waitFor();
+  assert.equal(await areaNome.locator(".cand").count(), 2);
+  assert.equal(pedidos("/app/consultas/alvos/descobrir-nome").at(-1).finalidade, "Cobrança de Dívida");
+  assert.equal(await principal.innerText(), "Nenhuma Destas");
+  await foto("fn-3-quem");
+  await principal.click();
+  await areaNome.locator("#fnCpf").waitFor();
+  await fechar();
+
+  // A mesma ficha em página, com a busca bloqueada e depois o CPF digitado.
+  buscaNome = restrita;
+  await page.evaluate(id => { location.hash = "#nome/" + id; }, guardados.at(-1).id);
+  const paginaNome = page.locator(".fnPagina");
+  await paginaNome.locator("#fnCpf").waitFor();
+  assert.match(await paginaNome.innerText(), /Marina Teles[\s\S]*Sem CPF[\s\S]*Identidade[\s\S]*Pedir Acesso/);
+  await alinhado(paginaNome);
+  assert.equal(await page.locator("dialog[open]").count(), 0);
+  assert.deepEqual(await problemasDeTexto(paginaNome), []);
+  if (process.env.EVIDENCIAS_DIR) await page.screenshot({ path: `${process.env.EVIDENCIAS_DIR}/fn-4-pagina-${width}-${tema}.png`, fullPage: true });
+  buscaNome = { disponivel: true, preco: 2.5, na_cota: false };
+
+  // Nome repetido: avisa antes, e o homônimo segue com um clique.
+  mesmoNome = [{ alvo: guardados.at(-1).id, nome: "Marina Teles", documento: null, caso_nome: caso.nome }];
+  await criarSoNome();
+  await g.getByText("Já Existe uma Ficha com Este Nome").waitFor();
+  assert.equal(await g.locator(".pe").innerText(), "É Outra Pessoa\nVer Ficha");
+  await foto("fn-5-repetido");
+  await g.locator(".pe").getByText("É Outra Pessoa").click();
+  await etapa("Conferir");
+  await principal.click();
+  await g.locator(".ondeAparece").waitFor();
+  assert.equal(pedidos(rotaNome).at(-1).outra, true);
+  await principal.click();
+  await areaNome.locator("#fnCpf").fill(cpf);
+  assert.deepEqual(await verFicha(() => areaNome.locator(".fnCpf button").click()),
+    { id: marina.id, nome: "Marina Teles", documento: cpf, casoId: null });
+  assert.equal(pedidos(rotaNome + "/" + ultimo + "/cpf").at(-1).cpf, "529.982.247-25");
+  mesmoNome = [];
+  await page.evaluate(() => { EstudioGaveta.fechar(); location.hash = "#inicio"; });
+  await g.waitFor({ state: "detached" });
 
   // Já cadastrado: nada é criado de novo.
   existe = true;

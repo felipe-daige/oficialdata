@@ -33,6 +33,8 @@ COMMIT;
 
 Log de 22/12/2026 | Estrutura de leitura por usuário conferida no catálogo do PostgreSQL da worktree. A aplicação dupla do SQL em esquema isolado produziu as mesmas colunas, restrições e índices da migration.
 
+- [x] 31/12/2026 | `alvos`: a chave `alvos_user_id_tipo_valor_key` virou o índice parcial `alvos_conta_valor`. Aplique antes do código, na mesma transação: `ALTER TABLE alvos DROP CONSTRAINT IF EXISTS alvos_user_id_tipo_valor_key; CREATE UNIQUE INDEX IF NOT EXISTS alvos_conta_valor ON alvos (user_id, tipo, valor) WHERE tipo <> 'nome';`
+
 - [x] 22/12/2026 | A tabela `alvos` leva o total a 132 nos mesmos nove arquivos. O esquema novo coincide com o anterior acrescido do SQL da tabela, das chaves e dos índices. Aplique esse SQL manualmente antes da atualização nas bases que já registraram a migration dos dossiês.
 
 - [x] A instalação padrão já inclui a colaboração com chat, as pastas e os avisos processuais, o Estúdio de Processos e os campos de certidão, cobrança e retomada do TJMT. A descoberta TJSP continua opcional.
@@ -75,7 +77,7 @@ A migration de dossiês cria o modelo de pessoas usado por `AcervoInvestigativo`
 |---|---|
 | `pessoas` | Documento único por conta, `perfil` JSONB para nota e marcas de contatos e `perfil_revisao` inteiro para concorrência. `cliente_id` e `participante_id` são opcionais, mutuamente exclusivos e têm FK com `user_id`. `cadastro` JSONB (padrão `{}`) guarda os dados oficiais do cliente ou participante, separados do `perfil` do editor, nas chaves `razao_social`, `nome_fantasia`, `situacao_cadastral`, `uf`, `municipio`, `codigo_municipal`, `cep`, `endereco`, `numero`, `complemento`, `bairro`, `telefone`, `email` (só do cliente), `inscricao_estadual`, `inscricao_municipal`, `crt`, `regime_tributario`, `data_inicio_atividade`, `natureza_juridica`, `porte`, `capital_social`, `cnae_principal`, `cnae_principal_descricao`, `cnpj_matriz` e `lgpd` (o trecho de `origem_ref`), sem as vazias. `propria` marca a empresa própria, uma por conta (índice único parcial `pessoas_propria`) |
 | `pessoa_origens` | Evento por conta, partida, papel, fonte, referência e caso opcional |
-| `alvos` | [Alvos sem documento](../produtos/investigacao/README.md#adicionar-alvo) únicos por conta, tipo e valor. Motivo obrigatório, apelido, dono e caso opcionais. As chaves compostas preservam a conta ao retirar um vínculo. |
+| `alvos` | [Alvos sem documento](../produtos/investigacao/README.md#adicionar-alvo) únicos por conta, tipo e valor, menos o nome, que pode repetir (`alvos_conta_valor`, índice parcial `WHERE tipo <> 'nome'`). Nome sem `pessoa_id` é a ficha sem CPF. Motivo obrigatório, apelido, dono e caso opcionais. As chaves compostas preservam a conta ao retirar um vínculo. |
 | `investigacao_pessoa` | Participação no caso e indicador de raiz |
 | `investigacao_relacoes` | Origem, cruzamento ou vínculo manual com evidência JSONB e encerramento histórico |
 | `investigacao_painel` | Layout, notas e marcações com revisão para controlar gravações concorrentes |
