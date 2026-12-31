@@ -41,7 +41,7 @@
                     Entre ou crie uma conta para solicitar {{ (int) config('trial.validade_dias') }} dias do plano {{ \App\Support\TrialOferta::plano() }}, sujeitos à aprovação.
                     Sua conta da Ficha do Imóvel continua separada.
                 @else
-                    {{ $loginApi ? 'Use sua conta OficialData para acessar o painel das suas integrações.' : 'Entre com o e-mail e a senha da sua conta para abrir o painel.' }}
+                    {{ $loginApi ? 'Use sua conta OficialData para acessar o painel das suas integrações.' : (\App\Services\Auth\LoginGoogle::ativo() ? 'Escolha como acessar sua conta OficialData.' : 'Entre com o e-mail e a senha da sua conta para abrir o painel.') }}
                 @endif
             </p>
 
@@ -81,10 +81,14 @@
                 </div>
             @endif
 
+            @if (\App\Services\Auth\LoginGoogle::ativo())
+                <form id="iniciar-google" method="POST" action="{{ route('login.google') }}">@csrf</form>
+            @endif
             <form id="login-form" class="mt-7" method="POST" action="/login">
                 @csrf
+                @include('landing_page.auth._google', ['cadastroGoogle' => false])
 
-                <div class="space-y-5">
+                <div class="space-y-5 {{ \App\Services\Auth\LoginGoogle::ativo() ? 'mt-7' : '' }}">
                     <div>
                         <label for="email" class="rotulo">E-mail de acesso</label>
                         <input

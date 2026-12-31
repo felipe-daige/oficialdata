@@ -88,6 +88,7 @@ class User extends Authenticatable implements MustVerifyEmail
     protected $hidden = [
         'password',
         'remember_token',
+        'google_sub',
     ];
 
     /**
@@ -98,6 +99,10 @@ class User extends Authenticatable implements MustVerifyEmail
     protected static function booted(): void
     {
         static::saving(function (User $user) {
+            if ($user->exists && $user->isDirty('email') && $user->getRawOriginal('google_sub') !== null) {
+                $user->google_sub = null;
+            }
+
             if ($user->exists && $user->isDirty('telefone') && ! $user->isDirty('telefone_verificado_em')
                 && \App\Support\TelefoneBr::canonico($user->getOriginal('telefone')) !== \App\Support\TelefoneBr::canonico($user->telefone)) {
                 $user->telefone_verificado_em = null;

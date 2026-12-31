@@ -203,6 +203,8 @@ Route::get('/llms.txt', function () {
 // Rota nova com `throttle` leva prefixo próprio, sempre.
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1,login')->name('login.post');
+Route::post('/login/google', [AuthController::class, 'iniciarGoogle'])->middleware('throttle:10,1,google-inicio')->name('login.google');
+Route::get('/login/google/retorno', [AuthController::class, 'retornarGoogle'])->middleware('throttle:15,1,google-retorno')->name('login.google.retorno');
 // Cadastro. A URL virou /cadastro em 2026-08-16 e /criar-conta segue respondendo no GET (301
 // preservando a query) porque a página está indexada e é destino de CTA em material publicado.
 //
