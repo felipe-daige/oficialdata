@@ -13,7 +13,7 @@ window.estudioInicio = (() => {
         ["vinculos", "Ver Vínculos", "goal:3"], ["processos", "Processos", "goal:4"], ["certidoes", "Certidões", "goal:5"],
         ["rural", "Ver Imóvel Rural", "goal:6", "Imóvel Rural"], ["previa", "Pesquisa Prévia", "fees:0", "Pesquisa"],
         ["matricula", "Ver Matrícula", "fees:1", "Matrícula"],
-        ["checagem", "Checar Empresa", "/app/relatorios/historico?estudio=1#checagem", "Checagem"],
+        ["checagem", "KYC e KYB", "/app/relatorios/historico?estudio=1#checagem"],
         ["acompanhar", "Acompanhar", MONITORAMENTO + "#acompanhar"], ["novo", "Novo Caso", "new"],
     ];
     // A dica de cada atalho, na ordem da lista acima.

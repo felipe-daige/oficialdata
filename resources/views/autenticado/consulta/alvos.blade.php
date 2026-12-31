@@ -48,9 +48,9 @@
     <section class="ca-console" aria-label="Adicionar alvo">
         <div class="ca-busca-intro"><p class="ca-sobretitulo">Seleção de alvos</p><h1>Quem você vai consultar?</h1><p>Adicione pessoas e empresas ou escolha na sua carteira.</p>
             @if($kycLiberado ?? false)
-                <p><a href="{{ route('app.relatorios.historico', ['estudio' => 1]) }}#checagem" class="ca-link">Checagem de empresa: cole uma lista de CNPJ</a></p>
+                <p><a href="{{ route('app.relatorios.historico', ['estudio' => 1]) }}#checagem" class="ca-link">KYC e KYB de empresa: cole uma lista de CNPJ</a></p>
             @else
-                <div>Checagem de Empresa <x-acesso-restrito nome="Checagem de Empresa" /></div>
+                <div>KYC e KYB <x-acesso-restrito nome="KYC e KYB" /></div>
             @endif
         </div>
         <div class="ca-entradas">
