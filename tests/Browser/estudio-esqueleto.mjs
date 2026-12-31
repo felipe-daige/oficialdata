@@ -441,6 +441,13 @@ async function testarCalculos({ page, segurar, capturar, medir }) {
     abrir();
     await page.locator(".calcResultado:not([data-espera] *) .calcTotal").waitFor();
     await capturar("calculo", "[data-calc-editor] .calcResumo", true);
+    const novo = segurar("/calculos/novo");
+    await page.goto(origem + processos + "#calculos/novo/sentenca");
+    await page.locator("[data-calc-editor] [data-espera] .calcPassos").waitFor();
+    await capturar("calculo-novo", "[data-calc-editor] .calcGrade");
+    novo();
+    await page.locator(".calcEditor:not([data-espera]) .calcPassos").waitFor();
+    await capturar("calculo-novo", "[data-calc-editor] .calcGrade", true);
 }
 
 async function testarPessoas({ page, segurar, capturar, medir }) {

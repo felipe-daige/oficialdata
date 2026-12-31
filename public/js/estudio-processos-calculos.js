@@ -31,18 +31,23 @@ function esqueletoCalculos(ci = false) {
         '<div class="calcValor"><strong>' + barra(96) + '</strong><small>' + barra(64) + '</small></div>' +
         '<div class="calcAcoes"><span class="odBotao calcAbrir">' + barra(38) + '</span>' + (ci ? "" : '<span class="ib odBotao icone">' + caixa(20, 20, 6) + '</span>') + '</div></article>') + '</div>';
 }
-// O salvo abre no resultado; o novo, na primeira etapa.
-function esqueletoPreenchimento(salvo) {
+// O salvo abre no resultado; o novo, na primeira etapa; o rascunho, na etapa em que parou.
+function esqueletoPreenchimento() {
     const { barra, caixa, repetir } = esProcessos;
+    const linha = (sectionData.rows || []).find(l => l.id === view.id);
+    const salvo = !!view.id && !linha?.rascunho;
+    const etapas = Object.values(etapasCalculo[view.fluxo || linha?.fluxo] || etapasCalculo.sentenca);
+    const titulo = view.id || view.etapa ? barra(salvo ? 230 : 128) : etapas[0];
     const pergunta = largura => '<div class="calcCampo"><span>' + barra(largura) + '</span>' + caixa("100%", 44, 12) + '</div>';
-    return '<div class="calcEditor" data-espera aria-hidden="true"><div class="calcCabecalho"><div><h1>' + barra(230) + '</h1>' +
+    return '<div class="calcEditor" data-espera aria-hidden="true"><div class="calcCabecalho"><div><h1>' + titulo + '</h1>' +
         (salvo ? '<small>' + barra(176) + '</small>' : "") + '</div></div>' +
-        (salvo ? "" : '<nav class="calcPassos">' + repetir(3, () => '<span class="odBotao calcPasso">' + barra(84) + '</span>') + '</nav>') +
+        (salvo ? "" : '<nav class="calcPassos">' + etapas.map(nome => '<button type="button" class="odBotao calcPasso" disabled>' + nome + '</button>').join("") + '</nav>') +
         '<div class="calcGrade' + (salvo ? " calcResultado" : "") + '"><div class="calcConteudo">' +
         (salvo ? '<section class="surface calcCard"><h2>Parcelas e Vencimentos</h2><p class="calcAjuda">' + barra("74%") + '</p>' + repetir(3, i =>
             '<div class="calcParcela"><div><strong>' + barra(72) + '</strong><small>' + barra(132) + '</small><small>' + barra([236, 212, 224][i]) + '</small></div><strong>' + barra(88) + '</strong></div>') + '</section>'
             : '<section class="surface calcCard calcVinculo"><div><h2>Sem Processo</h2></div><div class="calcAcoes"><span class="odBotao">Ligar Processo</span></div></section>' +
-                '<section class="surface calcCard">' + repetir(3, i => pergunta([148, 118, 166][i])) + '</section>') +
+                '<section class="surface calcCard"><h2>' + barra(190) + '</h2><p class="calcAjuda">' + barra("56%") + '</p><div class="calcCampos">' +
+                repetir(4, i => pergunta([84, 78, 142, 56][i])) + '</div></section>') +
         '</div><aside class="surface calcCard calcResumo"><small>' + barra(112) + '</small><strong class="calcTotal">' + barra(168) + '</strong>' +
         (salvo ? '<div class="calcBarra"></div><dl class="calcComposicao">' + repetir(4, i => '<div><dt>' + barra([72, 96, 56, 84][i]) + '</dt><dd>' + barra(72) + '</dd></div>') + '</dl>' : "") + '</aside>' +
         (salvo ? '<footer class="calcRodape"><div class="calcAcoes calcExportacoes">' + repetir(2, i => '<span class="odBotao">' + barra([92, 104][i]) + '</span>') + '</div></footer>' : "") + '</div></div>';
@@ -95,7 +100,7 @@ function listaCalculos(dados, ci = null) {
         pager("pageCalculos", dados.pages));
 }
 function telaCalculos(espera) {
-    if (view.id || view.fluxo) return '<div data-calc-editor>' + (espera ? esqueletoPreenchimento(!!view.id) : "") + '</div>';
+    if (view.id || view.fluxo) return '<div data-calc-editor>' + (espera ? esqueletoPreenchimento() : "") + '</div>';
     const filtro = view.situacao || "todos";
     return '<div class="calcArea"><div class="calcListaTopo"><h1>Cálculos</h1>' + tiposCalculo() + '</div>' +
         '<div class="calcFiltros">' + abas(Object.entries({ todos: "Todos", processo: "Com Processo", rascunho: "Rascunhos" })
