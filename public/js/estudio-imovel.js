@@ -309,7 +309,7 @@ window.imovelEstudio = (() => {
         function identificar(p, documentoNaMatricula, origem) {
             const doc = p.empresa ? "CNPJ" : "CPF";
             if (!documentoNaMatricula) return window.EstudioAlvos.abrir({
-                tipo: p.empresa ? "cnpj" : undefined, nome: p.nome, usar: "Usar na Matrícula", foco: origem,
+                tipo: p.empresa ? "cnpj" : undefined, nome: p.nome, usar: "Usar na Matrícula", soPessoa: true, foco: origem,
                 aoUsar: ({ documento }) => ligarPessoa(p, documento).then(pronto => { if (atual()) pronto(); },
                     e => toast(e.message, { estado: "falhou" })),
             });

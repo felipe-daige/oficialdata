@@ -107,8 +107,13 @@ const abrirPessoa = pessoa => {
   }));
 };
 
-export function abrirFichaNome(alvo, { origem, caso } = {}) {
-  const ui = montar({ titulo: nome(alvo.valor), apoio: "Ficha", arte: "identidade", origem });
+// Com `aoConfirmar`, a pessoa volta a quem abriu assim que o CPF chega.
+export function abrirFichaNome(alvo, { origem, caso, voltar, aoConfirmar } = {}) {
+  const ui = montar({ titulo: nome(alvo.valor), apoio: "Ficha", arte: "identidade", origem, voltar });
+  const pronta = aoConfirmar ? pessoa => {
+    ui.g.dispensar();
+    aoConfirmar(pessoa);
+  } : abrirPessoa;
   ui.g.el.querySelector(".selo").innerHTML = identidadeEstudio.letras(alvo.valor, "PF");
   ui.corpo.innerHTML = window.esqueletoEstudio?.naGaveta("Ficha") || "";
   const completa = document.createElement("button");
@@ -133,10 +138,10 @@ export function abrirFichaNome(alvo, { origem, caso } = {}) {
         window.estudioAcervo?.alvos?.alterou();
         document.dispatchEvent(new CustomEvent("estudio:outros-alvos", { detail: { casos: [ficha.caso_id].filter(Boolean) } }));
       }, "A ficha foi retirada das suas Pessoas.");
-      painelCaso(ui, ficha, ui.$("[data-caso]"), { caso: !alvo.criado && caso ? caso : casoDoAlvo(ficha), reabrir: novo => abrirFichaNome(novo) });
+      painelCaso(ui, ficha, ui.$("[data-caso]"), { caso: !alvo.criado && caso ? caso : casoDoAlvo(ficha), reabrir: novo => abrirFichaNome(novo, { voltar, aoConfirmar }) });
       ui.g.apoio("Ficha");
       identidade(ui.$("[data-identidade]"), ficha, {
-        vigente: ui.vigente, pronta: abrirPessoa, recarregar: carregar,
+        vigente: ui.vigente, pronta, recarregar: carregar,
         aoEscolha(nenhuma, escolhendo) {
           ui.$("[data-resto]").hidden = escolhendo;
           if (escolhendo) ui.pe("Nenhuma Destas", nenhuma && (async () => nenhuma()));

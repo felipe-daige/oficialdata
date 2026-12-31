@@ -15,7 +15,7 @@ import { abrirFichaNome, paginaFichaNome } from "./estudio-ficha-nome.js";
 const origens = {
   novo: ["Novo Caso", "Comece por uma Pessoa ou Alvo"],
   buscar: ["Buscar", "Ache ou Adicione"],
-  alvo: ["Adicionar Alvo", "Pessoa, Empresa, Veículo ou Contato"],
+  alvo: ["Adicionar Alvo", "Comece por Qualquer Dado"],
   acompanhar: ["Quem Acompanhar", "Acompanhar"],
   caso: ["Adicionar ao Caso", ""],
 };
@@ -69,7 +69,7 @@ const minimo = () => Number(document.body.dataset.minimo || motivos().min ||
   document.querySelector('meta[name="finalidade-min"]')?.content) || 10;
 
 function abrir({
-  valor = "", tipo, caso = casoAtual(), achado, nome: sugestao = "", origem, foco, aoUsar, usar = "Usar no Relatório", pedeMotivo, voltar, gaveta, abrirCaso, copiar = false,
+  valor = "", tipo, caso = casoAtual(), achado, nome: sugestao = "", origem, foco, aoUsar, usar = "Usar no Relatório", pedeMotivo, usarVarios, soPessoa, voltar, gaveta, abrirCaso, copiar = false,
   aoAcompanhar,
 } = {}) {
   if (aoUsar && tipo === "imovel") {
@@ -77,6 +77,8 @@ function abrir({
     return imovelParaRelatorio(ui, ui.corpo, valor, ui.vigente, aoUsar);
   }
   const acompanhando = typeof aoAcompanhar === "function";
+  // O que segue igual em Adicionar Outro e na volta de Colar Vários.
+  const comum = { gaveta, abrirCaso, voltar, aoUsar, usar, pedeMotivo, usarVarios };
   const modo = acompanhando ? "acompanhar" : aoUsar ? "alvo" : origens[origem] ? (origem === "caso" && !caso ? "alvo" : origem) : caso ? "caso" : "alvo";
   // Buscar de dentro de um caso já deixa o caso escolhido no seletor.
   const casoDaTela = modo === "buscar" && caso ? caso : null;
@@ -101,7 +103,7 @@ function abrir({
   corpo.innerHTML = `${particulas ? `<div class="alvoIlus"><canvas role="img"
       aria-label="As partículas acompanham o que você digita e mostram o tipo reconhecido"></canvas></div>` : ""}
     <div class="alvoUnica" data-conteudo>
-      <div data-entrada><label class="rot" for="alvoValor">${aoUsar || acompanhando ? "CPF, CNPJ ou Nome" : rotuloEntrada}</label>
+      <div data-entrada><label class="rot" for="alvoValor">${soPessoa || acompanhando ? "CPF, CNPJ ou Nome" : rotuloEntrada}</label>
       <div class="campo campoGrande"><span class="tico" data-tico></span>
         <input id="alvoValor" type="text" autocomplete="off" maxlength="255" spellcheck="false" autocorrect="off"
           placeholder="Cole ou digite aqui">
@@ -147,7 +149,7 @@ function abrir({
       const c = casoEscolhido();
       return c ? nome(c.nome) || "Caso " + c.id : "Num Caso Novo";
     }
-    return aoUsar ? "Pessoa ou Empresa" : origens[modo][1];
+    return soPessoa ? "Pessoa ou Empresa" : origens[modo][1];
   }
   function casoEscolhido() {
     if (aoUsar || !/^\d+$/.test(estado.destino)) return null;
@@ -155,9 +157,11 @@ function abrir({
       (casoInicial && String(casoInicial.id) === estado.destino ? casoInicial : null);
   }
   const vigente = v => ui.vigente() && v === versao;
+  // Só pessoa e empresa voltam escolhidas a quem abriu. O resto fica guardado, como em qualquer lugar.
+  const devolve = () => !!aoUsar && (documento(atual.tipo) || atual.tipo === "nome");
   const def = () => definicoes[atual.tipo];
   const comEtapas = () => !acompanhando && !!def() && atual.tipo !== "cnpj" && !atual.previa?.existente && estado.etapa !== "pronto";
-  const comPrevia = () => ["cpf", "cnpj", "nome"].includes(atual.tipo) || (!aoUsar && ["placa", "telefone"].includes(atual.tipo));
+  const comPrevia = () => ["cpf", "cnpj", "nome"].includes(atual.tipo) || ["placa", "telefone"].includes(atual.tipo);
   const motivoValido = () => estado.motivo.trim().length >= minimo();
   const cpfDoNome = () => {
     if (atual.tipo !== "nome") return null;
@@ -198,8 +202,9 @@ function abrir({
         { tipo: "imovel", valor: matricula } : reconhecer(texto);
     if (alvo.ambiguo && ["cpf", "telefone"].includes(estado.escolhido))
       alvo = alvo.candidatos.find(c => c.tipo === estado.escolhido) || alvo;
-    if (aoUsar && alvo.tipo && !["cpf", "cnpj", "nome"].includes(alvo.tipo))
+    if (soPessoa && alvo.tipo && !["cpf", "cnpj", "nome"].includes(alvo.tipo))
       alvo = { erro: "Informe um CPF, CNPJ ou nome." };
+    if (aoUsar && alvo.tipo === "processo") alvo = { erro: "Informe um CPF, CNPJ, nome, placa, telefone ou e-mail." };
     if (acompanhando && alvo.ambiguo) alvo = alvo.candidatos.find(c => c.tipo === "cpf") || alvo;
     if (acompanhando && alvo.tipo && !["cpf", "cnpj", "nome"].includes(alvo.tipo))
       alvo = { erro: "Informe um CPF, CNPJ ou nome das suas Pessoas." };
@@ -654,12 +659,12 @@ function abrir({
 
   function vazio() {
     // O Novo Caso não nasce de um imóvel: ali a grade fica com as seis de antes.
-    const lista = grade.filter(([t]) => aoUsar ? ["cpf", "cnpj", "nome"].includes(t) : t !== "imovel" || modo !== "novo");
+    const lista = grade.filter(([t]) => soPessoa ? ["cpf", "cnpj", "nome"].includes(t) : t !== "imovel" || modo !== "novo");
     return `<p class="rot topo">Ou Comece Pelo Tipo</p>
       <div class="tipos3${lista.length === 7 ? " sete" : ""}">${lista.map(([t, r]) =>
         `<button type="button" class="tipo" data-tipo="${t}" aria-pressed="${estado.escolhido === t}">
           <span class="tq">${icone(tipos[t][2])}</span>${esc(r)}</button>`).join("")}</div>
-      ${aoUsar ? "" : `<button type="button" class="linha" data-varios><span class="ic cinza">${categoriasEstudio.icone("list")}</span>
+      ${soPessoa ? "" : `<button type="button" class="linha" data-varios><span class="ic cinza">${categoriasEstudio.icone("list")}</span>
         <span class="tx"><b>Colar Vários de Uma Vez</b><small>Uma lista ou uma planilha</small></span>${icone("arrow")}</button>`}`;
   }
 
@@ -700,7 +705,12 @@ function abrir({
           l.cartorio, c => c.rotulo, c => c.numero), !l.cartorios)}
         ${linhaDado(...def().campos[0])}
       </div>
+      ${avisoGuardado()}
       ${seletorCaso()}`;
+  }
+
+  function avisoGuardado() {
+    return aoUsar && !devolve() ? aviso("Fica guardado nas suas Pessoas. Para usar aqui, informe o CPF ou o CNPJ de alguém.") : "";
   }
 
   function formulario() {
@@ -730,6 +740,7 @@ function abrir({
       ${atual.erroBusca ? aviso(atual.erroBusca, "atencao") : ""}
       ${cand.length ? listaCandidatos(cand) : ""}
       <div class="dados">${linhas.join("")}</div>
+      ${avisoGuardado()}
       ${blocoSocios()}
       ${seletorCaso()}`;
   }
@@ -808,7 +819,7 @@ function abrir({
     if (comEtapas() && estado.etapa === "quem") return "Continuar";
     if (!def()) return "Digite ou Cole o Dado";
     if (faltaCaso()) return "Escolha o Caso";
-    if (aoUsar) return tipo === "nome" && !cpfDoNome() ? "Descubra ou Digite o CPF" : usar;
+    if (devolve()) return tipo === "nome" && !cpfDoNome() ? "Descubra ou Digite o CPF" : usar;
     const semCpf = tipo === "nome" && !cpfDoNome();
     const sufixo = abreCaso() ? " e Abrir Caso" : casoEscolhido() ? " no Caso" : "";
     return (semCpf ? "Criar Ficha sem CPF" : def().cria) + sufixo;
@@ -1005,7 +1016,7 @@ function abrir({
         ${(r.desfazer || r.salvo?.desfazer) && !r.dadosCaso ? '<button type="button" class="lnk" data-desfazer>Desfazer</button>' : ""}</div>`;
     topo(tituloTopo(), r.tipo, apoioTopo());
     sinal("pronto", { nome: principalNome });
-    $("[data-outro]").onclick = () => abrir({ caso: modo === "caso" ? r.caso || caso : caso, origem: modo, gaveta, abrirCaso, voltar });
+    $("[data-outro]").onclick = () => abrir({ caso: modo === "caso" ? r.caso || caso : caso, origem: modo, ...comum });
     if (r.desfazer && !r.dadosCaso) {
       permitirDesfazer(ui, r, "/alvos", () => {
         alterou();
@@ -1050,9 +1061,9 @@ function abrir({
     const botao = g.el.querySelector(".pe .alvoPrincipal");
     if (botao && !botao.disabled) botao.click();
   };
-  const varios = texto => colarVarios({ caso }, () => abrir({ caso, origem: modo, gaveta, abrirCaso, voltar }), texto);
+  const varios = texto => colarVarios({ caso, usar: usarVarios, concluir: aoUsar && voltar }, () => abrir({ caso, origem: modo, ...comum }), texto);
   entrada.onpaste = e => {
-    if (aoUsar || acompanhando) return;
+    if (soPessoa || acompanhando) return;
     const texto = e.clipboardData?.getData("text/plain").trim();
     if (!texto || !/[\r\n;,\t]/.test(texto)) return;
     e.preventDefault();
@@ -1061,7 +1072,7 @@ function abrir({
   $("[data-colar]").onclick = async () => {
     try {
       const texto = (await navigator.clipboard.readText()).trim();
-      if (/[\r\n;,\t]/.test(texto) && !aoUsar && !acompanhando) return varios(texto);
+      if (/[\r\n;,\t]/.test(texto) && !soPessoa && !acompanhando) return varios(texto);
       entrada.value = texto;
       pintar();
     } catch {
@@ -1165,7 +1176,7 @@ function abrirAchado(botao) {
   abrir({ valor, nome: rotulo, achado, foco: botao });
 }
 
-window.EstudioAlvos = { abrir, abrirFichaNome, paginaFichaNome, listarGuardados, reconhecer, botaoAchado, abrirAchado };
+window.EstudioAlvos = { abrir, colarVarios, abrirFichaNome, paginaFichaNome, listarGuardados, reconhecer, botaoAchado, abrirAchado };
 instalarBusca(abrir);
 
 // O mesmo cabeçalho serve também Processos e os painéis do Estúdio.

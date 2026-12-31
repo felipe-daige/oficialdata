@@ -1,5 +1,5 @@
 "use strict";
-// Pessoas e Empresas: a lista de fichas da conta, a gaveta de escolher e Colar Lista. Consultas e Relatórios usam
+// Pessoas e Empresas: a lista de fichas da conta, a gaveta de escolher e quem ainda está sem CPF. Consultas e Relatórios usam
 // esta peça sobre a mesma marcação (<x-estudio.fichas>) e a mesma folha (estudio-catalogo.css). Quem a usa
 // diz o que vai na linha de baixo de cada ficha e o que fazer quando a escolha muda.
 window.fichasEstudio = function ({
@@ -41,6 +41,8 @@ window.fichasEstudio = function ({
     d = $("drawer"),
     trail = [];
   let who = [],
+    // Fichas só com o nome. Ainda não têm documento, então aparecem na lista mas não entram num pedido.
+    semCpf = [],
     draft = [],
     pickType = "",
     visiblePeople = [],
@@ -61,6 +63,7 @@ window.fichasEstudio = function ({
   function incorporar(payload) {
     peoplePages = payload.paginas || 1;
     pagePeople = new Set(payload.pessoas.map((p) => p.documento));
+    semCpf = payload.sem_cpf || [];
     payload.pessoas.forEach(juntar);
   }
   function juntar(p) {
@@ -102,7 +105,7 @@ window.fichasEstudio = function ({
       pronto(value) {
         incorporar(value);
         formatos.fichas = value.pessoas.length;
-        semFichas = !people.length;
+        semFichas = !people.length && !semCpf.length;
         recent.splice(0, recent.length, ...new Set([...recent, ...daPagina()]));
         ordenar();
         renderPeople();
@@ -177,7 +180,7 @@ window.fichasEstudio = function ({
       );
   }
 
-  const ava = (j) => identidadeEstudio.letras(/^(Sem nome|Novo Documento)$/.test(people[j][0]) ? "" : people[j][0], people[j][2]);
+  const ava = (j) => identidadeEstudio.letras(people[j][0] === "Sem nome" ? "" : people[j][0], people[j][2]);
   const identity = (j) =>
     ava(j) + '<span class="grow"><b>' + esc(people[j][0]) + "</b><small>" + esc(people[j][1]) + "</small></span>";
   function person(j, arr, action) {
@@ -195,6 +198,21 @@ window.fichasEstudio = function ({
       "</div>"
     );
   }
+  const pessoaSemCpf = (f) =>
+    '<div class="record">' +
+    btn("cpf:" + f.id, identidadeEstudio.letras(f.valor, "PF") + '<span class="grow"><b>' + esc(nomeEstudio(f.valor)) +
+      "</b><small>Falta o CPF para consultar</small></span>", "person", 'aria-haspopup="dialog"') +
+    '<span class="peek">' + window.seloResultado({ estado: "at", texto: "Sem CPF" }) + "</span>" +
+    btn("cpf:" + f.id, "Informar CPF" + I("right"), "verFicha", 'aria-haspopup="dialog" aria-label="Informar CPF de ' + esc(nomeEstudio(f.valor)) + '"') +
+    "</div>";
+  const semCpfDe = (busca, tipo = "") => (tipo === "PJ" ? [] : semCpf.filter((f) => norm(f.valor).includes(norm(busca))));
+  // A ordem é a do servidor: `antes` é o documento da ficha que vem logo depois.
+  function intercalar(rows, soltas, desenhar) {
+    const resto = [...soltas];
+    const antes = (documento) => resto.filter((f) => f.antes === documento)
+      .map((f) => { resto.splice(resto.indexOf(f), 1); return desenhar(pessoaSemCpf(f)); }).join("");
+    return rows.map(([j, html]) => antes(people[j][3]) + desenhar(html)).join("") + resto.map((f) => desenhar(pessoaSemCpf(f))).join("");
+  }
   function showSelectedPeople() {
     ordenar();
     $("q").value = "";
@@ -204,14 +222,14 @@ window.fichasEstudio = function ({
     const value = $("q").value;
     const rows = value ? matches(value) : visiblePeople;
     $("who").textContent = who.length ? "Quem Será Consultado?" : "Quem Você Quer Consultar?";
-    $("people").innerHTML = rows.map((j) => '<div class="personRow">' + person(j, who, "p") + "</div>").join("") ||
+    $("people").innerHTML = intercalar(rows.map((j) => [j, person(j, who, "p")]), semCpfDe(value), (html) => '<div class="personRow">' + html + "</div>") ||
       vazioEstudio(value ? { icone: "busca", titulo: "Nenhuma Ficha Encontrada", frase: "Adicione quem você procura.",
         botao: btn("adddoc", "Adicionar Alvo", "odBotao principal") } :
         { icone: "identidade", titulo: "Nenhuma Ficha Ainda", frase: "Comece por uma pessoa ou empresa.",
           botao: btn("adddoc", "Adicionar Alvo", "odBotao principal") });
     $("pickLinks").innerHTML =
       btn("people", who.length ? "Editar Seleção" : "Ver Todos " + I("right")) +
-      btn("batch", I("clip") + "Colar Lista");
+      btn("batch", I("clip") + "Colar Vários");
   }
   // A altura útil já desconta busca, atalhos, total e avisos do pedido.
   const peopleSize = new ResizeObserver(([entry]) => {
@@ -301,7 +319,7 @@ window.fichasEstudio = function ({
           .map(([k, t]) => btn("pickType:" + k, t, "odPilula", 'aria-pressed="' + (pickType === k) + '"'))
           .join("") +
         '</div></div><div class="caption"><span id="count"></span>' +
-        btn("batch", I("clip") + "Colar Lista") +
+        btn("batch", I("clip") + "Colar Vários") +
         '</div><div id="matches"></div>',
       btn("apply", "Usar Seleção", "odBotao principal full", 'id="apply"'),
       { hint: "Escolher Fichas", symbol: "users", key: "pick" },
@@ -319,9 +337,10 @@ window.fichasEstudio = function ({
     const rows = matches($("look").value).filter((j) => pagePeople.has(people[j][3]) && (!pickType || people[j][2] === pickType));
     // Ao reabrir, as fichas já escolhidas vêm primeiro e não mudam de posição a cada toque.
     rows.sort((a, b) => Number(who.includes(b)) - Number(who.includes(a)));
-    $("count").textContent = qty(rows.length, "ficha", "fichas");
+    const soltas = semCpfDe($("look").value, pickType);
+    $("count").textContent = qty(rows.length + soltas.length, "ficha", "fichas");
     $("matches").innerHTML =
-      rows.map((j) => person(j, draft, "draft")).join("") ||
+      intercalar(rows.map((j) => [j, person(j, draft, "draft")]), soltas, (html) => html) ||
       vazioEstudio(($("look").value || pickType) ? {
         icone: "busca", titulo: "Nenhuma Ficha Encontrada", frase: $("look").value ? "Adicione quem você procura." : "Veja as fichas disponíveis.",
         botao: $("look").value ? btn("adddoc", "Adicionar Alvo", "odBotao principal") : btn("resetPeople", "Limpar Filtros", "odBotao"),
@@ -338,33 +357,39 @@ window.fichasEstudio = function ({
     $("apply").disabled = !draft.length && !who.length;
     $("announce").textContent = qty(draft.length, "ficha selecionada", "fichas selecionadas");
   }
-  function batchPanel() {
-    const fromPick = !!$("look");
-    const value = ($("look") || $("q")).value;
-    if (!fromPick) comecar();
-    drawer(
-      "Colar documentos",
-      '<p>Use um CPF ou CNPJ por linha. Também aceitamos listas separadas por vírgula.</p><textarea rows="7" id="docs" aria-label="Documentos" placeholder="Cole os documentos aqui">' +
-        esc(value) +
-        '</textarea><div id="error" class="err" role="alert"></div>' +
-        notice("info", "Documentos repetidos entram uma vez. Até " + limite + " documentos por pedido."),
-      btn("parse", "Conferir lista " + I("next"), "odBotao principal full"),
-      { symbol: "clip", hint: "Pessoas e Empresas" },
-    );
-  }
-  // Pessoa nova nasce na gaveta Adicionar Alvo, a mesma do Novo Caso, e volta escolhida.
-  function adicionar() {
+  // Quem abriu da gaveta de escolher volta para ela, com o que já estava marcado.
+  function sair() {
     const daGaveta = d.open && !!$("look");
-    const valor = $(daGaveta ? "look" : "q").value.trim(), foco = daGaveta ? undefined : shadow.activeElement;
+    const saida = { daGaveta, valor: $(daGaveta ? "look" : "q").value.trim(), foco: daGaveta ? undefined : shadow.activeElement };
     if (daGaveta) gaveta.dispensar();
     else comecar();
-    window.EstudioAlvos.abrir({
-      valor, usar: "Usar Esta Ficha", foco,
-      voltar: daGaveta ? () => { window.EstudioGaveta.dispensar(); pick(false); } : undefined,
-      aoUsar: (p) => incluir(p, daGaveta ? draft : who),
+    return { ...saida, voltar: daGaveta ? () => { window.EstudioGaveta.dispensar(); pick(false); } : undefined };
+  }
+  // Pessoa nova nasce na gaveta Adicionar Alvo, a mesma do Novo Caso, e volta escolhida.
+  function adicionar(varios) {
+    const { daGaveta, valor, foco, voltar } = sair();
+    const base = () => (daGaveta ? draft : who);
+    const usarVarios = { limite, aoUsar: (fichas) => incluirVarios(fichas, base()) };
+    if (varios) return window.EstudioAlvos.colarVarios({ usar: usarVarios }, voltar, valor);
+    window.EstudioAlvos.abrir({ valor, usar: "Usar Esta Ficha", foco, voltar, usarVarios, aoUsar: (p) => incluir(p, base()) });
+  }
+  // Confirmado o CPF, a ficha deixa de ser só um nome e volta marcada para onde a pessoa estava.
+  function informarCpf(id) {
+    const ficha = semCpf.find((f) => f.id === id);
+    const { daGaveta, foco, voltar } = sair();
+    window.EstudioAlvos.abrirFichaNome(ficha, {
+      origem: foco, voltar,
+      async aoConfirmar(p) {
+        semCpf = semCpf.filter((f) => f !== ficha);
+        if (!daGaveta) return incluir(p);
+        const j = await trazer(p);
+        if (!draft.includes(j)) draft = alternar(draft, j);
+        render();
+        pick(false);
+      },
     });
   }
-  async function incluir({ id, documento, nome }, escolhidas = who) {
+  async function trazer({ id, documento, nome }) {
     let j = people.findIndex((p) => p[3] === documento);
     // Ficha que já existia traz o que foi consultado antes. Sem resposta, ela entra só com o nome.
     if (j < 0) {
@@ -373,74 +398,48 @@ window.fichasEstudio = function ({
       juntar(p || { id, documento, nome, historico: [] });
       j = people.findIndex((x) => x[3] === documento);
     }
+    return guardar(j, id);
+  }
+  function guardar(j, id) {
     people[j][4] ??= id;
     semFichas = false;
-    pagePeople.add(documento);
+    pagePeople.add(people[j][3]);
     if (!recent.includes(j)) recent.unshift(j);
-    who = escolhidas.includes(j) ? [...escolhidas] : [...alternar(escolhidas, j)];
+    ordenar();
+    return j;
+  }
+  function usar(escolhidas) {
+    who = escolhidas;
     aoUsar();
     showSelectedPeople();
     render();
+  }
+  async function incluir(p, escolhidas = who) {
+    const j = await trazer(p);
+    usar(escolhidas.includes(j) ? [...escolhidas] : [...alternar(escolhidas, j)]);
+  }
+  // A lista colada soma com as já escolhidas. O nome vem numa consulta só; sem ela, fica o documento.
+  async function incluirVarios(fichas, escolhidas = who) {
+    const r = await resolver(fichas.map((f) => f.documento)).catch(() => null);
+    const indices = fichas.map(({ id, documento }) => {
+      if (!people.some((p) => p[3] === documento))
+        juntar({ id, documento, nome: r?.encontrados.find((x) => x.documento === documento)?.nome, historico: [] });
+      return guardar(people.findIndex((p) => p[3] === documento), id);
+    });
+    const todas = [...new Set([...escolhidas, ...indices])];
+    if (todas.length > limite) avisarLimite();
+    usar(todas.slice(0, limite));
   }
   function resolver(docs) {
     return resolverPessoas(docs.map((documento) => ({
       documento, id: people.find((p) => p[3] === documento)?.[4],
     })));
   }
-  async function parse() {
-    pickType = "";
-    const docs = [
-      ...new Set(
-        $("docs")
-          .value.split(/[,;|\s]+/)
-          .map((x) => x.replace(/[.\/-]/g, "").toUpperCase())
-          .filter(Boolean),
-      ),
-    ];
-    if (
-      !docs.length ||
-      docs.some((x) => !/^(\d{11}|[A-Z0-9]{12}\d{2})$/.test(x) || !FichaMascaras.documentoValido(x))
-    ) {
-      $("error").textContent = "Confira o formato e os dígitos de cada CPF ou CNPJ.";
-      return;
-    }
-    // As já escolhidas contam: a lista colada soma com elas.
-    if (new Set([...docs, ...draft.map((j) => people[j][3])]).size > limite) {
-      $("error").textContent = "Use até " + limite + " documentos por pedido.";
-      return;
-    }
-    const button = d.querySelector('[data-a="parse"]');
-    button.disabled = true;
-    try {
-      const r = await resolver(docs);
-      if (!button.isConnected || !d.open) return;
-      if (r.invalidos.length) throw Error("Confira os documentos informados.");
-      for (const doc of docs) {
-        const p = r.encontrados.find((x) => x.documento === doc);
-        let j = people.findIndex((x) => x[3] === doc);
-        if (j < 0)
-          j =
-            people.push([
-              nomeEstudio(p?.nome, doc) || "Novo Documento",
-              FichaMascaras.formatar("documento", doc),
-              doc.length === 11 ? "PF" : "PJ",
-              doc,
-              null,
-            ]) - 1;
-        if (!draft.includes(j)) draft.push(j);
-      }
-      $("q").value = "";
-      pick(false);
-    } catch (e) {
-      if ($("error")) $("error").textContent = e.message;
-    } finally {
-      button.disabled = false;
-    }
-  }
+  const avisarLimite = () => toast("Escolha até " + limite + " fichas por pedido.", { estado: "falhou" });
   // Marca ou desmarca, sem passar do limite do pedido.
   function alternar(arr, j) {
     if (arr.includes(j) || arr.length < limite) return flip(arr, j);
-    toast("Escolha até " + limite + " fichas por pedido.", { estado: "falhou" });
+    avisarLimite();
     return arr;
   }
   function pulse(a) {
@@ -483,13 +482,13 @@ window.fichasEstudio = function ({
         gaveta.fechar();
         return true;
       case "batch":
-        batchPanel();
+        adicionar(true);
         return true;
       case "adddoc":
         adicionar();
         return true;
-      case "parse":
-        parse();
+      case "cpf":
+        informarCpf(i);
         return true;
       case "resetPeople":
         if ($("look")) {
@@ -536,19 +535,20 @@ window.fichasEstudio = function ({
     $("q").onkeydown = (e) => {
       if (e.key !== "Enter") return;
       const a = matches($("q").value);
-      agir(a.length === 1 ? "p:" + a[0] : a.length ? "people" : "adddoc");
+      const soltas = semCpfDe($("q").value);
+      agir(a.length + soltas.length > 1 ? "people" : a.length ? "p:" + a[0] : soltas.length ? "cpf:" + soltas[0].id : "adddoc");
     };
     return gaveta;
   }
 
   return {
     people, trail, iniciar, carregar, esperando, ligar, agir, pulse, render, renderPeople, renderTarget, pick,
-    drawer, resolver, ava, identity, incluir,
+    drawer, resolver, ava, identity, incluir, incluirVarios,
     html: { btn, esc, sign, qty, notice, fragmento, flip },
     get who() { return who; },
     escolhidas: () => who.map((j) => {
       const [nome, formatado, tipo, documento, id] = people[j];
-      return { nome: nome === "Novo Documento" || nome === "Sem nome" ? "" : nome, formatado, tipo, documento, id };
+      return { nome: nome === "Sem nome" ? "" : nome, formatado, tipo, documento, id };
     }),
     retirar(documento) {
       who = who.filter((j) => people[j][3] !== documento);

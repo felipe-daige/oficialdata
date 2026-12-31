@@ -231,7 +231,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       paginas.replaceChildren();
       timer = setTimeout(() => {
         if (!atual()) return;
-        queryPeople({ q, modo: "seletor", page }, atual, ({ pessoas, paginas: total }) => {
+        queryPeople({ q, modo: "seletor", page }, atual, ({ pessoas, sem_cpf: semCpf = [], paginas: total }) => {
           const foco = document.activeElement?.dataset.pickId;
           lista.inert = false;
           lista.replaceChildren();
@@ -248,8 +248,23 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
             lista.append(botao);
             if (foco === botao.dataset.pickId) botao.focus({ preventScroll: true });
           }
+          for (const f of semCpf) {
+            const botao = document.createElement("button");
+            botao.type = "button";
+            botao.className = "linhaFicha semCpf";
+            botao.innerHTML = `${identidadeEstudio.letras(f.valor, "PF")}<span class="pessoaDados"><b>${esc(nomeEstudio(f.valor))}</b>
+              <span class="apoio">Informar CPF para consultar</span></span>${window.seloResultado({ estado: "at", texto: "Sem CPF" })}${icon("arrow")}`;
+            botao.onclick = () => window.EstudioAlvos.abrirFichaNome(f, {
+              origem: botao, voltar: () => buscar(chave, q, destaque, { creditoCompleto }),
+              ...(objetivo && { aoConfirmar({ id, documento, nome }) {
+                invalidar();
+                escolher({ chave, p: { id, documento, nome }, q, destaque, creditoCompleto });
+              } }),
+            });
+            lista.append(botao);
+          }
           paginas.innerHTML = paginacaoEstudio(page, total);
-          if (!pessoas.length) lista.textContent = "Nenhuma ficha encontrada.";
+          if (!pessoas.length && !semCpf.length) lista.textContent = "Nenhuma ficha encontrada.";
           const usar = valido && !pessoas.some(p => p.documento === doc);
           if (!objetivo && (!q || (pessoas.length && !usar))) return;
           nova.hidden = false;
@@ -262,7 +277,10 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
             <span class="apoio">${invalido ? "Confira os dígitos do documento." :
               q ? "Abrir com o dado informado." : "Escolha o tipo ou cole o número."}</span></span>${icon("arrow")}`;
           adicionar.onclick = () => window.EstudioAlvos.abrir(objetivo ? {
-            valor: q, usar: "Usar na Consulta", voltar: () => buscar(chave, q, destaque, { creditoCompleto }),
+            valor: q, usar: "Usar na Consulta", voltar() {
+              invalidar();
+              buscar(chave, q, destaque, { creditoCompleto });
+            },
             aoUsar({ id, documento, nome, finalidade }) {
               invalidar();
               escolher({ chave, p: { id, documento, nome }, q, destaque, creditoCompleto, motivo: finalidade });
