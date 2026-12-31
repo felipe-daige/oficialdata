@@ -698,8 +698,8 @@ async function naFicha(width) {
     // Sem bens no quadro, o passo fica abaixo do resultado do cartório. Pedida, a matrícula não volta a ser sugerida.
     if (width === 1440) await testar(width, { perfil: perfil(false), ficha: structuredClone(ficha), cartorio: [] }, async ({ p }) => {
         const linha = p.locator('.pfRow[data-preset="' + pesquisa + '"]');
-        await linha.locator("[data-proximo-bens] .proximoPasso").waitFor();
-        assert.match(await linha.locator(".pfLabel").innerText(), /^Imóveis/);
+        await linha.locator("+ [data-proximo-bens] .proximoPasso").waitFor();
+        assert.equal(await linha.locator(".pfLinhaTexto b").innerText(), "Imóveis por Estado");
     });
     const pedida = structuredClone(ficha);
     pedida.dados.historico.push({ ...pedida.dados.historico[0], chave: "registradores_matricula_direta", estado: "Consultado" });

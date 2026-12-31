@@ -1391,10 +1391,10 @@
     margin-top: 18px;
 }
 @media (max-width: 760px) {
-    #pfV4 .pfRow:not(.offerLine) {
+    #pfV4 .pfRow:not(.pfLinha) {
         grid-template-columns: minmax(0, 1fr);
     }
-    #pfV4 .pfRow:not(.offerLine) > .pfData {
+    #pfV4 .pfRow:not(.pfLinha) > .pfData {
         grid-column: 1/-1;
     }
     #pfV4 .pfRow {
@@ -1439,10 +1439,6 @@
     max-width: 100%;
     min-width: 0;
 }
-#pfV4 .pfRow.offerLine .pfLabel {
-    margin-top: 0;
-    align-self: center;
-}
 #pfV4 .vGraph .vShared {
     margin: 0 auto;
     background: var(--gold);
@@ -1483,11 +1479,6 @@
 #pfV4 #pfSources h2:not(.vHeading h2) {
     margin-top: 22px;
 }
-#pfV4 .offerInfo,
-#pfV4 .offerLine .pfLabel {
-    min-width: 0;
-    overflow-wrap: anywhere;
-}
 #pfV4 .pfOffer .pfValue,
 #pfV4 .pfOffer small:not(.offerAmount),
 .sourceOpen .sourceName,
@@ -1497,10 +1488,6 @@
     white-space: nowrap;
     text-overflow: ellipsis;
 }
-#pfV4 .offerLine .pfLabel {
-    font-size: 14px;
-}
-#pfV4 .offerPrice,
 .offerAmount {
     white-space: nowrap;
     overflow-wrap: normal;
@@ -1570,44 +1557,6 @@
 #pfV4 .pfTopic button.plain, #pfV4 #allSources { min-height: 44px; margin: 4px auto; }
 #pfV4 .pfPaper {
     container-type: inline-size;
-}
-@media (max-width: 760px) {
-    #pfV4 .pfRow.offerLine {
-        grid-template-columns: minmax(0, 1fr) auto;
-        gap: 8px;
-    }
-    #pfV4 .offerLine .pfLabel {
-        grid-column: 1;
-    }
-    #pfV4 .offerLine .offerInfo {
-        grid-column: 1/-1;
-        grid-row: 2;
-    }
-    #pfV4 .offerLine :is(.offerPrice, .pfAvailability) {
-        grid-column: 2;
-        grid-row: 1;
-    }
-}
-@container (max-width: 620px) {
-    #pfV4 [data-completed] .pfItem {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 8px;
-    }
-    #pfV4 [data-completed] .offerPrice {
-        justify-self: end;
-    }
-}
-@container (max-width: 440px) {
-    #pfV4 .offerPrice {
-        width: 100%;
-    }
-    #pfV4 .offerLine .pfLabel {
-        grid-column: 1/-1;
-    }
-    #pfV4 .offerLine :is(.offerPrice, .pfAvailability) {
-        grid-column: 1/-1;
-        grid-row: 3;
-    }
 }
 @media (max-width: 620px) {
     #pfV4 .proofData {
@@ -1740,7 +1689,7 @@
     #pfV4 .pfEvidence a { min-height: 36px; }
 }
 
-#pfV4 :is(.offerInfo, .pfResult, .pfOffer, .pfEvidence a),
+#pfV4 :is(.pfOffer, .pfEvidence a),
 #pfV4 #pfSources :is(.pfOrigin, .evidence) {
     column-gap: var(--pf-mark-gap);
 }

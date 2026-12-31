@@ -255,7 +255,7 @@ async function testarFicha({ page, segurar, capturar, medir }) {
         await page.locator(seletor).evaluate(el => el.scrollIntoView({ block: "center" }));
         antesCatalogo[nome] = await capturar(nome, seletor);
     }
-    const ofertas = () => page.locator(".offerLine").evaluateAll(lista =>
+    const ofertas = () => page.locator(".pfLinha").evaluateAll(lista =>
         lista.map(el => el.getBoundingClientRect().height));
     const alturas = await ofertas();
     catalogo();
