@@ -535,7 +535,7 @@ export function createProfile({
         };
         const comRegistro = h => h.divida === undefined ? h.indicador?.estado === "irregular" : !!h.divida && !h.divida.nada;
         const sancoes = respostas.filter(h => h.sancao && categoriaDaFonte(h.chave) === "integridade" && comRegistro(h));
-        leituras.integridade = sancaoEstudio.html(sancoes.map(h => ({ chave: h.chave, nome: h.origem, resultado: h.detalhes_url, sancao: h.sancao })), { tamanho: "media" });
+        leituras.integridade = sancaoEstudio.html(sancoes.map(h => ({ chave: h.chave, nome: h.origem, logo: brandFor(h.chave)?.logo, sancao: h.sancao })));
         const leituraPerfil = chave => leituras[chave] ? `<div data-leitura-perfil="${chave}"></div>` : "";
         const nadaConsta = h => h.divida === undefined ? (h.indicador?.estado === "nao_encontrado" || h.bloco?.nada_consta
             || /^(nada consta|sem protestos|consulta negativa|negativa)$/i.test(h.indicador?.label || h.resumo || "")) : h.divida?.nada === true;

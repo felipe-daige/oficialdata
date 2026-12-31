@@ -18,19 +18,32 @@ const sancao = (titulo, vigente, data) => ({
     selo: vigente ? ["at", "Vigente"] : ["nao", "Encerrada"],
     campos: [["Início", data], ["Término", "14/09/" + (vigente ? 2027 : 2022)], ["Processo", "24.0.000039233-9"], ["Estado", "RS"], ["Fundamentação Legal", lei]]
         .map(([rotulo, valor]) => ({ rotulo, valor })),
+    linha: { nome: titulo, apoio: "Rio Grande do Sul", classe: "impedimento", junta: null, icone: "cadeado", tom: vigente ? "" : "fora",
+        meio: ["Impedimento", ""], fim: ["Até 14/09/" + (vigente ? 2027 : 2022), vigente ? "Faltam 8 meses" : "Encerrada"], parte: vigente ? 60 : 100 },
 });
-const ceis = { total: 65, por_orgao: true, vigentes: 6, registros: [
+const inidonea = i => { const s = sancao("Controladoria Modelo " + i, true, "10/10/202" + i);
+    return { ...s, linha: { ...s.linha, classe: "inidoneidade", icone: "proibido", tom: "at", meio: ["Inidoneidade", "Vale em todo o país"] } }; };
+// O mesmo ato, com o órgão escrito de dois jeitos.
+const repetido = titulo => { const s = sancao(titulo, true, "15/09/2020"); return { ...s, linha: { ...s.linha, junta: "24" } }; };
+const topo = (descricao, colunas, selo, aviso = null) => ({ descricao, colunas, selo, aviso });
+const ceis = { total: 65, por_orgao: true, vigentes: 10, ...topo('Cadastro de Empresas Inidôneas e Suspensas', ['Órgão', 'Sanção', 'Vale Até'], ['at', '10 Vigentes'],
+    { tom: 'at', icone: 'proibido', forte: 'Não pode contratar com nenhum órgão público.', texto: 'São 4 inidoneidades, a mais longa até 14/09/2027.' }), registros: [
     sancao("Câmara Municipal de Exemplo", false, "14/09/2020"),
-    ...Array.from({ length: 6 }, (_, i) => sancao(i < 2 ? "Prefeitura Municipal de Porto Alegre (RS)" : "Órgão Modelo " + i, true, "15/09/202" + i)),
+    repetido("Prefeitura Municipal de Porto Alegre (RS)"), repetido("PREFEITURA DE PORTO ALEGRE"),
+    ...Array.from({ length: 4 }, (_, i) => sancao("Órgão Modelo " + i, true, "15/09/202" + i)),
+    ...Array.from({ length: 4 }, (_, i) => inidonea(i)),
 ] };
-const improbidade = { total: 1, por_orgao: false, vigentes: 0, registros: [{ titulo: "Processo 0011187-34.2009.4.05.8400", tipo: "", data: null,
-    periodo: "", selo: null, campos: [{ rotulo: "Nome", valor: "Horizonte Serviços Ltda" }] }] };
-const bases = { total: 0, por_orgao: false, vigentes: 0, registros: ["Licitantes Inidôneos", "CEIS", "CNEP", "CNIA"].map(titulo => ({
-    titulo, tipo: "TCU", data: null, periodo: "", selo: ["ok", "Nada Consta"], campos: [{ rotulo: "Resultado", valor: "NADA CONSTA" }] })) };
+const improbidade = { total: 1, por_orgao: false, vigentes: 0, ...topo('Condenações no CNJ', ['Processo', 'Nome no Processo', 'Documento'], ['at', '1 Registro']), registros: [{ titulo: "Processo 0011187-34.2009.4.05.8400", tipo: "", data: null,
+    periodo: "", selo: null, campos: [{ rotulo: "Nome", valor: "Horizonte Serviços Ltda" }], linha: { nome: "0011187-34.2009.4.05.8400", apoio: "", classe: null, junta: null,
+        icone: "martelo", tom: "at", meio: ["Horizonte Serviços Ltda", ""], fim: ["11.222.333/0001-81", ""], parte: null } }] };
+const bases = { total: 0, por_orgao: false, vigentes: 0, ...topo('4 bases consultadas em uma certidão', ['Base', 'Resultado', 'Emissor'], ['ok', 'Nada Consta']), registros: ["Licitantes Inidôneos", "CEIS", "CNEP", "CNIA"].map(titulo => ({
+    titulo, tipo: "TCU", data: null, periodo: "", selo: ["ok", "Nada Consta"], campos: [{ rotulo: "Resultado", valor: "NADA CONSTA" }],
+    linha: { nome: titulo, apoio: "", classe: null, junta: null, icone: "feito", tom: "ok", meio: ["Nada Consta", ""], fim: ["TCU", ""], parte: null } })) };
 const nomes = { ceis: "CEIS", improbidade: "Improbidade (CNJ)", certidao_tcu: "Certidão Consolidada do TCU" };
 const sancoes = { ceis, improbidade, certidao_tcu: bases };
 const detalhes = (lote, chave) => "/app/consulta/lote/" + lote + "?fonte=" + chave;
-const ficha = { p: pessoa, origens: [], casos: [], dados: { historico: ["ceis", "improbidade"].map(chave => ({
+const govbr = '/images/orgaos/govbr.png';
+const ficha = { p: pessoa, marcas: { ceis: { logo: govbr } }, origens: [], casos: [], dados: { historico: ["ceis", "improbidade"].map(chave => ({
     chave, origem: nomes[chave], estado: "Consultado", resumo: "Consta", indicador: { estado: "irregular", label: "Consta" },
     consultado_em: "30/12/2026", detalhes_url: detalhes(9901, chave), sancao: sancoes[chave],
 })) } };
@@ -101,24 +114,47 @@ async function testar(width, tema) {
         assert.match(await p.locator(".odCat", { has: leitura }).first().innerText(), /66 Registros/);
         if (!await leitura.isVisible()) await p.locator(".odCat", { has: leitura }).locator("button").first().click();
         const naFicha = leitura.locator(".sancaoPeca").first();
-        assert.equal(await naFicha.locator(".creditoCredor").count(), 2);
-        await naFicha.locator(".creditoAbrirCredor").first().click();
-        await naFicha.getByText("Fundamentação Legal").first().waitFor();
+        const celular = width <= 760, linhas = naFicha.locator(".sancaoLinha:visible");
+        // Dez atos: três inidoneidades e dois impedimentos à vista, o resto a um toque.
+        assert.equal(await linhas.count(), 5);
+        assert.match(await linhas.first().innerText(), /Controladoria Modelo/);
+        assert.match(await naFicha.innerText(), /Não pode contratar com nenhum órgão público/);
+        const logo = naFicha.locator(".sancaoTopo img");
+        await logo.waitFor();
+        assert.ok(await logo.evaluate(el => el.offsetWidth <= 44 && el.offsetHeight <= 44), "O logo saiu da moldura");
         await conferir(leitura, "Ficha");
         await naFicha.scrollIntoViewIfNeeded();
         await foto("ficha");
+        await linhas.first().locator(".sancaoAbrir").click();
+        if (celular) {
+            await g.getByText("Fundamentação Legal").waitFor();
+            const nome = await g.locator("h2").innerText();
+            await conferir(g, "Folha da sanção");
+            await foto("folha-sancao");
+            assert.ok(await g.getByRole("button", { name: "Anterior" }).isDisabled());
+            await g.getByRole("button", { name: "Próxima" }).click();
+            assert.notEqual(await g.locator("h2").innerText(), nome);
+            await g.getByRole("button", { name: "Fechar Painel" }).click();
+            await g.waitFor({ state: "hidden" });
+        } else {
+            await naFicha.getByText("Fundamentação Legal").first().waitFor();
+            await foto("ficha-aberta");
+        }
+        await naFicha.locator("[data-filtrar='impedimento']").click();
+        assert.equal(await linhas.count(), 6);
+        assert.match(await linhas.last().innerText(), /Câmara Municipal de Exemplo[\s\S]*Encerrada/);
+        await naFicha.locator("[data-filtrar='impedimento']").click();
+        await naFicha.locator(celular ? "[data-ver-classe='inidoneidade']" : "[data-ver-todas]").click();
+        assert.equal(await linhas.count(), celular ? 4 : 10);
 
         await ir("#consulta/9901/ceis");
         const folha = g.locator(".rpFolha");
-        await folha.locator(".creditoCredor").first().waitFor();
-        const primeira = folha.locator(".creditoCredor").first();
-        assert.match(await folha.innerText(), /65 Registros/);
-        assert.match(await folha.innerText(), /A fonte informou 65 registros e detalhou 7\./);
-        assert.match(await folha.locator(".creditoCredor").last().textContent(), /Câmara Municipal de Exemplo[\s\S]*Encerrada/);
-        const varias = folha.locator(".creditoCredor", { hasText: "Porto Alegre" });
-        await folha.getByRole("button", { name: /Ver os 6 Órgãos/ }).click();
-        await varias.locator(".creditoAbrirCredor").click();
-        assert.equal(await varias.locator("dl:visible").count(), 2);
+        const primeira = folha.locator(".sancaoLinha").first();
+        await primeira.waitFor();
+        assert.match(await folha.innerText(), /A fonte informou 65 registros e detalhou 11\./);
+        const varias = folha.locator(".sancaoLinha", { hasText: "Porto Alegre" });
+        assert.equal(await varias.count(), 1);
+        assert.equal(await varias.locator("dl").count(), 2);
         assert.equal(await folha.locator("img[src='x']").count(), 0);
         await conferir(folha, "Folha");
         await primeira.scrollIntoViewIfNeeded();
@@ -132,7 +168,7 @@ async function testar(width, tema) {
         await ir("#consulta/9901/certidao_tcu");
         await g.locator(".sancaoPeca", { hasText: "Licitantes Inidôneos" }).waitFor();
         const tcu = await g.locator(".sancaoPeca").innerText();
-        assert.match(tcu, /4 Bases Consultadas/);
+        assert.match(tcu, /Licitantes Inidôneos[\s\S]*Nada Consta/);
         assert.doesNotMatch(tcu, /(^|\n)Consta/);
         await foto("tcu");
         assert.deepEqual(erros, []);

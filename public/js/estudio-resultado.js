@@ -392,7 +392,7 @@
       <sc-if value="{{f.sancao}}"><div data-registros-fonte data-manter></div></sc-if>`;
     aoMontar(el) {
       el.classList.add("rp", "rpFolha");
-      if (this.dados.f.sancao) sancaoEstudio.montar(el.querySelector("[data-registros-fonte]"), sancaoEstudio.html([this.dados.f], { comSelo: false }));
+      if (this.dados.f.sancao) sancaoEstudio.montar(el.querySelector("[data-registros-fonte]"), sancaoEstudio.html([this.dados.f], { comTopo: false }));
       decorar(el);
     }
   }
