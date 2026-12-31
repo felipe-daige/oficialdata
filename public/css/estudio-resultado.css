@@ -164,7 +164,12 @@
 :is(.gaveta, .rpPagina) .rpItem:disabled { opacity: 1; cursor: default; }
 :is(.gaveta, .rpPagina) :is(.rpItem, .rpFonte):hover:enabled { background: var(--icone-fundo); color: var(--ink); }
 :is(.gaveta, .rpPagina) .rpItem .rpTexto b, :is(.gaveta, .rpPagina) .rpFonte .rpTexto b { font-size: 16px; font-weight: 600; }
-:is(.gaveta, .rpPagina) :is(.rpItem, .rpFonte) .rpSelo { flex: none; max-width: 45%; }
+:is(.gaveta, .rpPagina) .rpFonte .rpSelo { flex: none; max-width: 45%; }
+:is(.gaveta, .rpPagina) .rpSelosProcessos { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+:is(.gaveta, .rpPagina) .rpSelosItem { display: grid; flex: none; gap: 4px; justify-items: center; }
+:is(.gaveta, .rpPagina) .rpLinhaFonte:has(.rpPdf) { display: flex; align-items: center; gap: 12px; }
+:is(.gaveta, .rpPagina) .rpLinhaFonte:has(.rpPdf) .rpFonte { flex: 1; min-width: 0; }
+:is(.gaveta, .rpPagina) .rpLinhaFonte .rpPdf { flex: none; min-height: 44px; min-width: 44px; font-size: 14px; }
 :is(.gaveta, .rpPagina) .rpMaisItens { padding: 12px 0; border-top: 1px solid var(--edge); color: var(--sub); font-size: 16px; font-weight: 600; }
 :is(.gaveta, .rpPagina) .rpTodos { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; border: 0; border-radius: 12px; background: none; color: var(--blue); font-size: 16px; font-weight: 600; }
 :is(.gaveta, .rpPagina) .rpTodos:hover { background: var(--pale); color: var(--blue); }
@@ -250,7 +255,12 @@
 @media (max-width: 380px) {
   /* Sem largura para o selo ao lado do nome da fonte: ele desce. */
   :is(.gaveta, .rpPagina) .rpFonte { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 6px 12px; }
-  :is(.gaveta, .rpPagina) .rpFonte .rpSelo { grid-column: 2; justify-self: start; max-width: none; }
+  :is(.gaveta, .rpPagina) .rpFonte .rpSelo { grid-column: 2; justify-self: center; max-width: none; }
+}
+@media (max-width: 480px) {
+  :is(.gaveta, .rpPagina) .rpLinhaFonte:has(.rpPdf) .rpFonte { display: grid; grid-template-columns: 34px minmax(0, 1fr); }
+  :is(.gaveta, .rpPagina) .rpLinhaFonte:has(.rpPdf) .rpSelo { grid-column: 2; justify-self: center; max-width: none; }
+  :is(.gaveta, .rpPagina) .rpItem:has(.rpSelosItem) { flex-wrap: wrap; gap: 4px 12px; }
 }
 
 /* O resultado em página própria (#resultado/{id}). As mesmas peças da gaveta, com mais espaço. */

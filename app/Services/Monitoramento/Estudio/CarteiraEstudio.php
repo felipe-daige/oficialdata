@@ -14,6 +14,7 @@ use App\Support\LogoTribunal;
 use App\Support\Monitoramento\PolosDoCabecalho;
 use App\Support\Monitoramento\TextoProcessual;
 use App\Support\Monitoramento\TribunalCnj;
+use App\Support\Reports\LaudoPessoa;
 use App\Support\TextoOficial;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -227,11 +228,19 @@ class CarteiraEstudio
         [$fontes, $vinculos] = $this->fontesDoProcesso($p, $origens, strlen($doc ?? ''));
 
         return $this->identificar($p) + [
-            'doc' => $doc,
+            'doc' => $doc, 'side' => $this->lado($p),
             'value' => $p->valor_acao === null ? null : (float) $p->valor_acao,
             'star' => (bool) $p->favorito, 'gap' => (bool) $p->possivel_lacuna,
             'folders' => $p->relationLoaded('pastas') ? $p->pastas->modelKeys() : [], 'origins' => $fontes, 'linked' => $vinculos,
         ];
+    }
+
+    /** @return 'autora'|'cobrada'|null o lado da pessoa vinculada, só quando os polos gravados o dizem */
+    private function lado(Processo $p): ?string
+    {
+        $partes = array_map(fn (array $parte) => $parte['papel'].': '.str_replace([';', ':'], ' ', $parte['nome']), $this->polos->legiveis($p));
+
+        return LaudoPessoa::papel(['classe' => $p->classe, 'partes' => implode('; ', $partes)], $p->nomeDaParte(), (int) $p->grau === 2);
     }
 
     public function fontesDoProcesso(Processo|\stdClass $p, array $origens, int $tamanhoDocumento): array

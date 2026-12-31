@@ -83,12 +83,14 @@ function filtersBtn() {
 
 function portfolioItem(c) {
     const e = latest(c),
-        newItems = c.unread;
+        newItems = c.unread,
+        lado = { autora: "Parte Autora", cobrada: "Parte Ré" }[c.side],
+        situacao = [lado, status(c)].filter(Boolean).join(", ");
     return `<article class="portfolioRow" draggable="true" ondragstart="dragCase(event,${c.id})">
  <div class="who"><input type="checkbox" ${view.selection.includes(c.id) ? "checked" : ""} value="${c.id}" aria-label="Selecionar ${esc(c.caption)}" onchange="selectCaseRow(${c.id},this.checked)">
  ${courtMark(c)}<div class="grow"><button class="headlineBtn" title="${esc(c.caption)}" onclick="showCase(${c.id})">${esc(c.caption)}</button><small class="caseId" title="${esc(c.court)}, ${esc(c.cnj)}"><span>${esc(c.court)},&nbsp;</span><span>${esc(c.cnj)}</span></small></div></div>
  <div class="dirColumn">${folderMarker(c)}</div>
- <div class="caseTrace">${originButton(c)}<small class="watchText ${tracked(c) ? "live" : ""}">${status(c)}</small></div>
+ <div class="caseTrace">${originButton(c)}<small class="watchText ${tracked(c) ? "live" : ""}" title="${esc(lado ? c.client + ": " + situacao : situacao)}">${situacao}</small></div>
  ${e ? `<button class="latestEvent" title="${esc(e.title)}" onclick="${inFeed(e) ? `openInbox(${e.id})` : `readDoc(${e.id})`}"><b>${esc(e.title)}</b><small>${relative(e.date)}${newItems ? ", " + newItems + " nova" + (newItems > 1 ? "s" : "") : ""}</small></button>` : '<small class="latestEvent">Sem movimentações</small>'}
  <div class="caseTools">${btn("Abrir Trilha", `showCase(${c.id})`, "trailBtn")}${ib("more", "Opções do Processo", `caseActions(${c.id})`)}</div></article>`;
 }
