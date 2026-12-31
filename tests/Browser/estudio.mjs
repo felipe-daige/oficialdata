@@ -1681,15 +1681,17 @@ try {
         await p.locator("#allSources").scrollIntoViewIfNeeded();
         const mobile = await p.locator(".odBarraCelular").count();
         // No celular a página rola inteira: o ícone fica ao lado da busca.
-        if (mobile) await p.locator("#pfFind").scrollIntoViewIfNeeded();
+        if (mobile) await p.locator("#pfFind").evaluate(el => el.scrollIntoView({ block: "center" }));
         const action = p.getByRole("button", { name: "Nova Consulta" }).and(p.locator("#pfSummaryConsult"));
-        assert.ok(await action.evaluate((button) => {
+        // A folha de Mais Ações ainda pode estar saindo da frente.
+        await p.waitForFunction(() => {
+            const button = document.querySelector("#pfSummaryConsult");
             const rect = button.getBoundingClientRect();
             const search = document.querySelector("#pfFind").closest("label").getBoundingClientRect();
             return rect.top >= 0 && rect.bottom <= innerHeight && rect.right <= innerWidth &&
                 rect.left >= search.right && rect.top < search.bottom && rect.bottom > search.top &&
                 button.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
-        }));
+        });
         await action.click();
         await p.locator(".gaveta .motivos").waitFor();
         assert.equal(await p.locator(".gaveta [data-motivo]").count(), 4);
@@ -1731,7 +1733,7 @@ try {
         await fecharGaveta();
         await p.locator('[data-preset=cadastro_pf] button[data-consultar=cadastro_pf]').waitFor({ state: 'attached' });
         await p.locator('[data-preset=cadastro_pf] a[href="/app/consulta/lote/21?fonte=cadastro_pf"]').waitFor({ state: "attached" });
-        assert.match(await federal.innerText(), /R\$\s3,00/);
+        assert.match(await federal.textContent(), /R\$\s3,00/);
         assert.equal(await progress(), esperado);
         assert.equal(await p.locator('#pfOptions button[data-consultar=cnd_federal]').count(), 0);
         await p.route("**/estudio/catalogo/1", (r) => r.abort());

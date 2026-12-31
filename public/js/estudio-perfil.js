@@ -104,19 +104,21 @@ export function createProfile({
         <header><h2>${titulo}</h2>${apoio ? `<small>${apoio}</small>` : ""}</header>${linhas}</section>`;
     function opening(el, casos = []) {
         const espera = barra(72);
-        const linhas = repetir(3, () => linha(caixa(36, 36, 8) + `<span class="pfCompactaTexto">${barra("75%")}${barra("55%")}</span>` + caixa(92, 28, 8), "pfCompacta odBotao"));
+        // Os mesmos elementos da linha pronta dão a mesma altura no computador e no celular.
+        const linhas = (n, selo = true) => repetir(n, i => linha(caixa(36, 36, 8) + `<span class="pfCompactaTexto"><b>${barra([168, 132, 150, 116][i % 4])}</b><small>${barra([112, 128, 96, 120][i % 4])}</small></span>`
+            + (selo ? caixa(92, 28, 8) : ""), "pfCompacta odBotao"));
         el.innerHTML = `<div id="pfV4" class="es-ficha"><div class="vMain">
             ${cabecalho({
                 avatar: caixa("100%", "100%", "inherit"),
                 identidade: `<div class="pfIdentity es-identidade"><div class="pfName"><h1>${barra("10em")}</h1></div>
                     <div class="vDocument">${barra(148)}${caixa(32)}<small>${barra(53)}</small></div></div>`,
                 acoes: `<div class="pfActions"><span class="pfCompletar" aria-hidden="true">${caixa("100%", 44, 12)}</span>${caixa(44, 44, 12)}</div>`,
-                situacao: celula("nada", "check", "CPF", espera) + celula("nada", "busca", "Óbito", espera) + medidor(0, 1, espera),
+                situacao: celula("nada", "check", "CPF", espera) + medidor(0, 1, espera),
                 vistas: abas([], casos[0]) + (casos.length > 1 ? esperaCaso() : ""),
             })}
             <div id="profileWait" data-page="0"><div class="pfMesa">${menuFicha()}
-                <div class="pfQuadro"><div class="pfResumo"><div>${blocoResumo("Pede Atenção", linhas)}</div>
-                <div>${blocoResumo("Cruzamentos", linhas)}</div></div>
+                <div class="pfQuadro"><div class="pfResumo"><div>${blocoResumo("Pede Atenção", linhas(4), "", barra(72))}${blocoResumo("Outros Resultados", linhas(3), "pfApoio")}</div>
+                <div>${blocoResumo(barra(118), linhas(2), "", barra(84))}${blocoResumo("Contatos e Vínculos", linhas(4, false), "pfApoio")}</div></div>
                 <div class="pfEsperaCelular">${listaCategorias(ordem.map(chave => linhaCategoria(chave, {})))}</div></div>
             </div></div></div></div>`;
         el.querySelectorAll(".pfAbas, button, input").forEach(c => c.inert = true);
@@ -141,9 +143,10 @@ export function createProfile({
         el.querySelector(".vDocument").innerHTML = `<b>${pj ? "CNPJ" : "CPF"} ${esc(fmt(p.documento))}</b>${caixa(32)}` +
             (dados.resumo?.idade ? `<small>${esc(dados.resumo.idade)} anos</small>` : "");
         el.querySelector(".vAvatar").dataset.avatar = pj ? "PJ" : "PF";
-        const [situacao, obito] = el.querySelectorAll(".pfCelula");
+        const situacao = el.querySelector(".pfCelula");
         situacao.querySelector("small").textContent = pj ? "CNPJ" : "CPF";
-        if (pj || !dados.obito) obito.remove();
+        if (!pj && dados.obito && !situacao.nextElementSibling.matches(".pfCelula:not(.pfMeter)"))
+            situacao.insertAdjacentHTML("afterend", celula("nada", "busca", "Óbito", barra(72)));
     }
 
     function profileLimits() {
