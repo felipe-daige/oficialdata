@@ -989,6 +989,12 @@ body.dark #pfV4 {
     #pfV4 .pfSituacao { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; margin: 0 0 8px; border: 0; border-radius: 0; }
     #pfV4 .pfSituacao:has(> :nth-child(3)) { grid-template-columns: minmax(0, auto) auto minmax(0, 1fr); column-gap: 12px; }
     #pfV4 .pfCelula b { overflow: hidden; text-overflow: ellipsis; }
+    #pfV4 .pfCelula:not(.pfMeter) { display: grid; grid-template-columns: 20px minmax(0, 1fr); align-content: center; gap: 0 6px; }
+    #pfV4 .pfCelula:not(.pfMeter) .pfCelulaTexto { display: contents; }
+    #pfV4 .pfCelula:not(.pfMeter) small { grid-area: 1 / 1 / 2 / -1; }
+    #pfV4 .pfCelula .pfCelulaIcone { display: grid; grid-area: 2 / 1; width: 20px; height: 20px; }
+    #pfV4 .pfCelula .pfCelulaIcone svg { width: 12px; height: 12px; stroke-width: 3; }
+    #pfV4 .pfCelula:not(.pfMeter) b { grid-area: 2 / 2; }
     #pfV4 .pfCelula, #pfV4 .pfCelula + .pfCelula { min-height: 48px; padding: 2px 0; border: 0; }
     #pfV4 .pfCelula[data-tom=ok] b { color: var(--ok); }
     #pfV4 .pfCelula[data-tom=at] b { color: var(--atencao); }
@@ -1231,6 +1237,10 @@ body.dark #pfV4 {
 }
 @media (max-width: 350px) {
     #pfV4 > .vMain { --pf-selo: 134px; }
+    #pfV4 .pfSituacao:has(> :nth-child(3)) { column-gap: 7px; }
+    #pfV4 .pfSituacao:has(> :nth-child(3)) .pfCelula:not(.pfMeter) { grid-template-columns: 16px minmax(0, 1fr); column-gap: 3px; }
+    #pfV4 .pfSituacao:has(> :nth-child(3)) .pfCelulaIcone { width: 16px; height: 16px; }
+    #pfV4 .pfSituacao:has(> :nth-child(3)) b { font-size: 13px; }
     #pfV4 .vHero .vDocument :is(b, small) { font-size: 14px; }
     #pfV4 .vHero .vDocument :is(button, .es-caixa) { margin-inline: -6px; }
     #pfV4 :is(.pfCompacta, .pfLinha) > .odSelo > svg { display: none; }
