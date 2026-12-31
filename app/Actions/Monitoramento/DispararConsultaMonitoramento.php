@@ -62,14 +62,34 @@ class DispararConsultaMonitoramento
             return $consulta;
         }
 
+        if ($alaCarte && $fontesSelecionadas === [] && collect($assinatura->fontesSelecionadas())->contains(
+            fn (string $chave) => ! \App\Support\FonteSensivel::liberadaPara($user, $chave)
+        )) {
+            $consulta->marcarErro('fonte_restrita', 'As consultas desta assinatura exigem liberação da conta.');
+
+            return $consulta;
+        }
+
         // Assinatura que só tinha fonte sensível e perdeu a finalidade vigente: não há o que
         // consultar. Erro, e não sucesso — sucesso silencioso diria ao cliente que o alvo foi
         // vigiado neste ciclo, e o motivo aqui é acionável (reafirmar a finalidade).
-        if ($alaCarte && $fontesSelecionadas === []) {
+        if ($alaCarte && $fontesSelecionadas === [] && $assinatura->fontesSelecionadas() !== []) {
             $consulta->marcarErro(
                 'finalidade_sensivel_ausente',
                 'As fontes desta assinatura tratam dado sensível e a finalidade declarada não está '
                     .'mais vigente. Refaça a consulta declarando a finalidade para retomar a repetição.',
+            );
+
+            return $consulta;
+        }
+
+        // Como na contratação, uma seleção reduzida só ao cadastro grátis não pode
+        // repetir sem o teto do plano gratuito. Preserve as cortesias das demais assinaturas.
+        if ($alaCarte && ($fontesSelecionadas === [] || ($custo <= 0 && $assinatura->temFonteRetirada()))) {
+            $consulta->marcarErro(
+                'fontes_retiradas',
+                'Após a retirada de consultas do catálogo, este ciclo ficou sem consultas pagas. '
+                    .'Revise a seleção do monitoramento.',
             );
 
             return $consulta;

@@ -17,6 +17,7 @@ use App\Services\PricingCatalogService;
 use App\Services\SaldoService;
 use App\Support\Consultas\EixoFranquia;
 use App\Support\Consultas\MargemOnrResolver;
+use App\Support\Kyc\PrecoKyc;
 use App\Support\Planos\EscadaPlanos;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Log;
@@ -62,11 +63,22 @@ class ExecutarLoteAvulsoService
             abort_unless(\App\Support\Consultas\CndEstadualAdministrativa::permitida(), 403);
             abort_if(isset($opcoes['frequencia_dias']), 422, 'A CND estadual própria exige execução administrativa manual.');
         }
+        if (in_array('serasa', $matriz->fontesSelecionadas(), true) || in_array('serasa', $matriz->fontesAplicaveis(), true)) {
+            abort_unless(\App\Support\FonteSensivel::liberada('serasa'), 403);
+            if (isset($opcoes['frequencia_dias']) || ! empty($opcoes['kyc']) || ($opcoes['modo'] ?? null) === 'api') {
+                throw \Illuminate\Validation\ValidationException::withMessages(['fontes' => 'A Serasa exige seleção avulsa na plataforma.']);
+            }
+        }
+        if (in_array('quod_restritivo_acoes', $matriz->fontesAplicaveis(), true) && empty($opcoes['kyc'])) {
+            abort_unless(! empty($opcoes['credito_estudio']) && \App\Support\FonteSensivel::liberada('serasa')
+                && ! isset($opcoes['frequencia_dias']) && ($opcoes['modo'] ?? null) !== 'api', 403);
+        }
+
         // A API também trava: cartório ONR pela API disputa a cota desde 2026-10-15.
         // Busca processual nacional (API, 11/11/2026) também trava: a cotação decide se a busca sai
         // pela cota (R$ 0 + 1 unidade), e entre ela e a reserva outro lote não pode levar a unidade.
         if (\App\Support\Planos\EscadaPlanos::ativa($user) || \App\Support\Planos\EscadaPlanos::investigativo($user)
-            || ! empty($opcoes['busca_nacional'])) {
+            || ! empty($opcoes['busca_nacional']) || ! empty($opcoes['kyc'])) {
             return \Illuminate\Support\Facades\DB::transaction(function () use ($user, $matriz, $opcoes) {
                 $conta = $user->accountOwner()->ownedAccount;
                 if ($conta) {
@@ -106,8 +118,28 @@ class ExecutarLoteAvulsoService
         $precosPorAlvo = [];
         $buscaNacional = ! empty($opcoes['busca_nacional']);
         $cotacoesBusca = [];
+        // KYC de empresa: preço por CNPJ (`PrecoKyc`, a faixa avança dentro do lote), fora da cota e do
+        // volume. Cotado aqui, sob a trava da conta, para dois pedidos não pegarem a mesma faixa. Fonte
+        // fora do ar não entra na linha do CNPJ nem é cobrada; as que ficam somam o total do CNPJ.
+        $kyc = $opcoes['kyc'] ?? null;
+        if ($kyc !== null) {
+            $precosKyc = app(PrecoKyc::class)->precificar(
+                $user->accountOwner()->ownedAccount,
+                $kyc['partes'],
+                $alvos->map(fn (array $alvo) => $matriz->fontesDe($alvo))->values()->all(),
+            );
+        }
+        // Os dois têm preço próprio do pedido: não disputam cota célula a célula nem contam volume.
+        $precoFechado = $buscaNacional || $kyc !== null;
         foreach ($alvos as $alvo) {
             $chaveAlvo = Matriz::chaveDe($alvo);
+            if ($kyc !== null) {
+                ['precos' => $porFonte, 'total' => $total] = $precosKyc[count($precosPorAlvo)];
+                $precosPorAlvo[$chaveAlvo] = ['precos' => $porFonte, 'total' => $total, 'bruto' => $total,
+                    'desconto_reais' => 0.0, 'kit' => null];
+
+                continue;
+            }
             if ($buscaNacional) {
                 // 🔴 Preço por BUSCA, não por tribunal ({@see \App\Support\Api\PrecoBuscaNacional}):
                 // o total rateado vira o `precosVenda` do job, e o estorno por fonte que já existe
@@ -136,6 +168,12 @@ class ExecutarLoteAvulsoService
             );
         }
 
+        // Alvo com ao menos uma fonte grátis (R$ 0 na tabela, fora da cota e da ficha já paga no
+        // modal) conta 1 nas grátis do dia, mesmo com fonte paga no mesmo lote (24/12/2026). Lido
+        // antes da cota, que também zera a célula. O preço fechado do pedido (busca nacional, KYC)
+        // rateia um valor pago entre as fontes e não tem fonte grátis.
+        $alvosGratis = $precoFechado ? 0 : count(array_filter($precosPorAlvo, self::temFonteGratis(...)));
+
         // Cota do plano (escada 2026-10), na tela E na API (Felipe, 2026-10-16 — a decisão F7, que
         // deixava a API fora da cota, caiu): toda chamada paga a operação UMA vez, ou gastando 1 da
         // cota (R$ 0; cartório pelo emolumento), ou pela faixa do canal (`FaixaPrecoApi`).
@@ -147,14 +185,14 @@ class ExecutarLoteAvulsoService
         // A busca nacional não disputa a cota célula a célula: ela é UMA unidade, já decidida na
         // cotação acima e reservada depois de o lote nascer (`reservarBusca`).
         ['precos_por_alvo' => $precosPorAlvo, 'cobertas' => $celulasCobertas, 'cota_onr' => $cotaOnr, 'cota_onr_taxa' => $cotaOnrTaxa] =
-            $buscaNacional
+            $precoFechado
                 ? ['precos_por_alvo' => $precosPorAlvo, 'cobertas' => [], 'cota_onr' => [], 'cota_onr_taxa' => []]
                 : $this->aplicarFranquia($user, $precosPorAlvo, $semCota, $alvosPorChave);
 
         // Desconto por VOLUME no mês (07/12/2026): cada célula paga ganha a posição dela no mês da
         // conta e é repreçada nessa faixa. A posição viaja no alvo do job e vira linha no ledger.
         ['precos_por_alvo' => $precosPorAlvo, 'posicoes' => $posicoesVolume, 'registros' => $registrosVolume] =
-            $buscaNacional
+            $precoFechado
                 ? ['precos_por_alvo' => $precosPorAlvo, 'posicoes' => [], 'registros' => []]
                 : $this->aplicarVolume($user, $precosPorAlvo, $celulasCobertas, $alvosPorChave);
 
@@ -168,12 +206,17 @@ class ExecutarLoteAvulsoService
 
         // Seleção sem custo (só fontes grátis, como cadastro e participação societária) NÃO passa pelo gate de saldo:
         // `hasEnough($user, 0)` é sempre true. Sem o cap aqui, a consulta cadastral vira ilimitada
-        // para quem nunca comprou.
-        if ($custoTotal <= 0 && $preconsultas === [] && empty($opcoes['cap_gratuito_verificado'])) {
-            $cap = $this->pricing->gratuitoCapStatus($user, $totalAlvos);
+        // para quem nunca comprou. Com fonte paga junto, contam só os alvos com fonte grátis, e o
+        // lote guarda quantos foram (`ConsultaLote::ALVOS_GRATIS`) para a contagem do dia.
+        $gratisNoDia = $custoTotal > 0 ? $alvosGratis
+            : ($preconsultas === [] && empty($opcoes['cap_gratuito_verificado']) ? $totalAlvos : 0);
+        $gratisDoLoteMisto = 0;
+        if ($gratisNoDia > 0) {
+            $cap = $this->pricing->gratuitoCapStatus($user, $gratisNoDia);
             if ($cap['bloqueado']) {
                 throw new CapGratuitoAtingido($cap);
             }
+            $gratisDoLoteMisto = $custoTotal > 0 && ! $cap['ilimitado'] ? $alvosGratis : 0;
         }
 
         if (! $this->saldo->hasEnough($user, $custoTotal)) {
@@ -231,7 +274,14 @@ class ExecutarLoteAvulsoService
                 'total_participantes' => $totalAlvos,
                 'creditos_cobrados' => $custoTotal,
                 'tab_id' => $tabId,
-                'resultado_resumo' => isset($opcoes['api_slug'])
+                'resultado_resumo' => $kyc !== null
+                    ? array_filter(['api_slug' => $opcoes['api_slug'] ?? null]) + [
+                        // Só CNPJ que levou o pacote inteiro conta no volume do mês (`PrecoKyc`).
+                        'kyc' => ['partes' => $kyc['partes'], 'pacotes' => count(array_filter(array_column($precosKyc, 'pacote')))],
+                        // Lido pelo job (`PrazoDoAlvo`), por isso nasce com o lote, antes do dispatch.
+                        'prazo_segundos' => (int) config('api.kyc_empresa.prazo_segundos'),
+                    ]
+                    : (isset($opcoes['api_slug'])
                     // Marca de QUAL API criou o lote (busca nacional, 11/11/2026): o lote multi-fonte
                     // não se deixa deduzir pela fonte, e o acompanhamento, o consumo e o webhook
                     // leem esta chave antes da dedução. Ver `App\Support\Api\ApiDoLote`.
@@ -257,7 +307,7 @@ class ExecutarLoteAvulsoService
                         ], fn ($v) => $v !== null) : null,
                     ], fn ($v) => $v !== null)
                     : (isset($opcoes['cnd_multiuf']) ? ['cnd_multiuf' => $opcoes['cnd_multiuf']]
-                    : (! empty($opcoes['telefone_direto']) ? ['telefone_direto' => true] : null)),
+                    : (! empty($opcoes['telefone_direto']) ? ['telefone_direto' => true] : null))),
                 // QUEM criou este lote. Até 2026-08-31 o `$modo` só ia para o log, e o fechamento
                 // não tinha como saber se devia chamar o webhook do cliente — a mesma fonte é
                 // vendida na tela, então inferir pela fonte faria o ERP dele reagir a um clique
@@ -274,6 +324,10 @@ class ExecutarLoteAvulsoService
             // deixa a trilha do admin dizer QUAL membro da equipe pediu, e o que faz o estorno
             // herdar o ator e devolver cota a quem gastou.
             $this->saldo->vincularOrigem($debitado, $lote);
+
+            if ($gratisDoLoteMisto > 0) {
+                $lote->forceFill(['resultado_resumo' => ['gratis_no_dia' => $gratisDoLoteMisto] + (array) $lote->resultado_resumo])->save();
+            }
 
             // A trava da conta cobre preço e reserva nas duas categorias: outro lote não pode
             // levar a última unidade entre a cotação gratuita e a gravação do consumo.
@@ -418,6 +472,8 @@ class ExecutarLoteAvulsoService
                     preconsultas: $token !== null ? ['investigativa_cpf' => $token] : null,
                     atorEstadualAdminId: in_array(\App\Support\Consultas\CndEstadualAdministrativa::CHAVE, $matriz->fontesDe($alvo), true)
                         ? \App\Support\Consultas\CndEstadualAdministrativa::ator()?->id : null,
+                    atorSerasaId: in_array('serasa', $matriz->fontesDe($alvo), true)
+                        ? \App\Support\FonteSensivel::ator()?->id : null,
                 );
             })->all();
 
@@ -822,6 +878,23 @@ class ExecutarLoteAvulsoService
         }
 
         return $preco;
+    }
+
+    /**
+     * Alvo que conta 1 nas grátis do dia: tem fonte a R$ 0 na tabela, fora a ficha de CPF já paga
+     * no modal. A cotação da etapa 3 usa a mesma regra para avisar o limite antes do envio.
+     *
+     * @param  array<string, mixed>  $preco  saída de `precificarAlvo()`, antes da cota
+     */
+    public static function temFonteGratis(array $preco): bool
+    {
+        foreach ($preco['precos'] as $fonte => $valor) {
+            if ((float) $valor <= 0 && ! ($fonte === 'investigativa_cpf' && (float) ($preco['abatimento_preconsulta_reais'] ?? 0) > 0)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** @param list<string> $fontes */

@@ -56,3 +56,16 @@ test('🔴 o badge de progresso nunca mostra a chave: fallback do etapa_label e 
         ->and($label)->not->toContain('_')
         ->and($numero)->toBe(1);
 });
+
+it('nome curto separa tribunal, grau e sistema, e cai no rótulo inteiro quando não conhece', function (string $chave, string $curto) {
+    expect(NomeFonte::curto($chave))->toBe($curto);
+})->with([
+    ['pgfn_devedores', 'Dívida Ativa da União'],
+    ['tjsp_esaj_primeiro_grau', 'TJSP, 1º Grau'],
+    ['trf3_pje_primeiro_grau', 'Justiça Federal, TRF3, 1º Grau'],
+    ['trf2_eproc_rj_primeiro_grau', 'Justiça Federal, TRF2 RJ, 1º Grau'],
+    ['ceat_trt_digital_nacional_trt12', 'TRT12'],
+    ['ceat_trt_nacional_trt2', 'TRT2, Processos Antigos'],
+    ['pdpj_processos_stj', 'STJ'],
+    ['pdpj_processos_tjsp_g2', 'TJSP, 2º Grau'],
+]);

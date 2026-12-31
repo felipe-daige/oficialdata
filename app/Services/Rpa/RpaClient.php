@@ -112,6 +112,8 @@ class RpaClient
         'SESSAO_OCUPADA',
         'VISAO_SC_OCUPADA',
         'OPERACAO_AL_OCUPADA',
+        // SEFAZ-PE (23/12/2026): um atendimento por vez no Chrome do SP; o segundo pedido espera a vez.
+        'ATENDIMENTO_PE_OCUPADO',
     ];
 
     /**
@@ -943,7 +945,7 @@ class RpaClient
             (int) config('rpa.sefaz_se.timeout', 180));
     }
 
-    /** DF: um POST nativo e relatório PDF; nó isolado explícito, sem retry. */
+    /** DF: um POST nativo e relatório PDF; nó isolado explícito, sem retry. Turnstile pago só após falha nativa. */
     public function sefazDfCertidao(string $documento, ?string $pedidoId = null): array
     {
         if (trim((string) config('rpa.sefaz_df.base_url', '')) === '') {

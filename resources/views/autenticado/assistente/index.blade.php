@@ -25,14 +25,14 @@
                 </span>
                 <h1 class="assistente__barra-titulo">
                     <span data-titulo-atual>{{ $conversaTitulo ?: 'Nova conversa' }}</span>
-                    <small>Clara · Assistente IA</small>
+                    <small>Clara, Assistente IA</small>
                 </h1>
                 <span class="assistente__selo-piloto">{{ config('assistente.aberto_para_todos') ? 'Beta' : 'Piloto privado' }}</span>
                 {{-- Atalho do admin para o painel de uso (conversas, incompletos, custo por turno). Decide pelo ATOR:
                      quando a Clara abrir para todos, cliente não vê este botão; a rota segue barrada pelo EnsureAdmin. --}}
                 @php $atorAssistente = app()->bound(\App\Support\AccountContext::class) ? app(\App\Support\AccountContext::class)->actor() : auth()->user(); @endphp
                 @if($atorAssistente?->is_admin)
-                    <a href="{{ route('app.admin.assistente.conversas') }}" data-link data-no-active data-uso-admin
+                    <a href="{{ route('app.admin.sistema', ['gaveta' => 'clara']) }}" data-no-active data-uso-admin
                        class="assistente__icone" aria-label="Uso do assistente (admin)" title="Uso do assistente (admin)">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
                     </a>
@@ -77,7 +77,7 @@
                     </button>
                 </div>
                 <div class="assistente__caixa-pe">
-                    <span class="assistente__dica" aria-hidden="true"><kbd>Enter</kbd> envia · <kbd>Shift</kbd> + <kbd>Enter</kbd> quebra a linha</span>
+                    <span class="assistente__dica" aria-hidden="true"><kbd>Enter</kbd> envia, <kbd>Shift</kbd> + <kbd>Enter</kbd> quebra a linha</span>
                     {{-- Link para rota PÚBLICA: nova aba e sem data-link (o SPA recarregaria a página inteira na landing). --}}
                     <p class="assistente__aviso">A IA pode errar. Confira os dados antes de decidir. <a href="{{ route('privacidade') }}#assistente-ia" target="_blank" rel="noopener" data-aviso-privacidade>Privacidade</a></p>
                     <span class="assistente__contador" data-contador hidden></span>
@@ -89,5 +89,7 @@
          a tela restaurada do histórico é trocada inteira por `renovarAssistente`. --}}
     <x-preview-arquivo />
 </section>
+<link rel="stylesheet" href="/css/acesso-restrito.css?v={{ filemtime(public_path('css/acesso-restrito.css')) }}">
+<script src="/js/estudio-navegacao.js?v={{ filemtime(public_path('js/estudio-navegacao.js')) }}"></script>
 <script src="{{ asset('js/assistente.js') }}?v={{ filemtime(public_path('js/assistente.js')) }}" data-spa-init="initAssistente"></script>
 <script src="{{ asset('js/assistente-gaveta.js') }}?v={{ filemtime(public_path('js/assistente-gaveta.js')) }}" data-spa-init="initAssistenteGaveta"></script>

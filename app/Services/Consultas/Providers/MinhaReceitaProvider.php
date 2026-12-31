@@ -4,6 +4,7 @@ namespace App\Services\Consultas\Providers;
 
 use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\Dto\RespostaProvider;
+use App\Support\Documento;
 use Illuminate\Http\Client\Pool;
 use Illuminate\Support\Facades\Http;
 
@@ -27,7 +28,7 @@ class MinhaReceitaProvider implements ConsultaProvider
 
     public function consultar(string $slug, array $params): RespostaProvider
     {
-        $cnpj = preg_replace('/[^0-9]/', '', (string) ($params['cnpj'] ?? ''));
+        $cnpj = Documento::normalizar((string) ($params['cnpj'] ?? ''));
 
         try {
             $resp = Http::timeout($this->timeout())->acceptJson()->get($this->url($cnpj));
@@ -162,7 +163,7 @@ class MinhaReceitaProvider implements ConsultaProvider
             $status,
             $code,
             $raw,
-            $raw['message'] ?? null,
+            is_scalar($raw['message'] ?? null) ? (string) $raw['message'] : null,
             // Provedor gratuito: nenhuma chamada é faturada. Explícito (e não `null`) porque a
             // origem existe e pode cair — a falha dele VOTA na saúde da fonte igual às pagas,
             // só não tem dinheiro envolvido.

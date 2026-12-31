@@ -2,17 +2,19 @@
 
 namespace App\Http\Controllers\Dashboard;
 
-use App\Http\Controllers\Concerns\RespondeAjax;
 use App\Http\Controllers\Controller;
 use App\Models\AdminActionLog;
 use App\Models\FontePreco;
 use App\Models\FonteSaudeEvento;
 use App\Models\IntegracaoStatus;
+use App\Services\Admin\ComercialParametroService;
 use App\Services\Admin\IntegracaoStatusEditor;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Services\Consultas\FonteRegistry;
+use App\Support\FonteSensivel;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 /**
@@ -32,10 +34,6 @@ use Illuminate\Validation\Rule;
  */
 class AdminFontesController extends Controller
 {
-    use RespondeAjax;
-
-    private const AUTH_LAYOUT_VIEW = 'autenticado.layouts.app';
-
     /** Falhas/transições mostradas por fonte — o bastante para ver o padrão sem virar log. */
     private const EVENTOS_POR_FONTE = 8;
 
@@ -45,15 +43,25 @@ class AdminFontesController extends Controller
         private IntegracaoStatusEditor $editor,
     ) {}
 
-    public function index(Request $request)
+    public const FILTROS = [
+        'no-ar' => 'No ar',
+        'instavel' => 'Instáveis',
+        'pausada' => 'Pausadas',
+        'login' => 'Com login',
+        'problema' => 'Com problema',
+        'publicada' => 'Publicadas',
+        'sem-medicao' => 'Sem medição',
+        'restrita' => 'Restritas',
+    ];
+
+    public function dados(Request $request): array
     {
         $request->validate(['q' => 'nullable|string|max:120', 'estado' => 'nullable|string', 'fonte' => 'nullable|string|max:120', 'page' => 'nullable|integer|min:1']);
-        $view = 'autenticado.admin.console.fontes';
 
         // Mesmo overlay da tela pública: pausa por env precisa aparecer como indisponível, senão o
         // operador procura defeito numa fonte que ele mesmo desligou no `.env`.
         $statuses = IntegracaoStatus::aplicarPausaPorEnv(
-            IntegracaoStatus::query()->ordenado()->with('atualizadoPor')->get()
+            IntegracaoStatus::atuais()->ordenado()->with('atualizadoPor')->get()
         )->keyBy('chave');
 
         // Uma query para todas as fontes (não N+1); o agrupamento é em memória.
@@ -65,68 +73,32 @@ class AdminFontesController extends Controller
             ->groupBy('chave');
 
         $grupos = $this->grupos($statuses, $eventos);
-        $fontes = collect($grupos)->flatMap(fn ($g) => $g['fontes'])->sortBy('nome')->values();
+        $fontes = $grupos->flatMap(fn ($g) => $g['fontes'])->unique('chave')->sortBy('nome')->values();
         $busca = mb_strtolower(trim((string) $request->query('q', '')));
         $filtradas = $fontes->filter(function ($f) use ($request, $busca) {
             return ($busca === '' || str_contains(mb_strtolower($f['nome'].' '.$f['chave'].' '.($f['provider'] ?? '')), $busca))
                 && match ($request->query('estado')) {
-                    'problema' => $f['tem_problema'], 'publicada' => $f['publicada'],
-                    'sem-medicao' => $f['sem_saude'], 'pausada' => $f['pausada'], default => true,
+                    'restrita' => $f['restrita'],
+                    'problema' => $f['tem_problema'],
+                    'publicada' => $f['no_catalogo_comercial'] && $f['publicada'],
+                    'sem-medicao' => $f['sem_saude'], 'pausada' => $f['pausada'],
+                    'login' => $f['requer_autenticacao'],
+                    'instavel' => $f['status']?->status === IntegracaoStatus::STATUS_DEGRADADO && ! $f['pausada'],
+                    'no-ar' => $f['status']?->status === IntegracaoStatus::STATUS_OPERACIONAL && ! $f['pausada'],
+                    default => true,
                 };
         })->values();
         $pagina = max(1, $request->integer('page', 1));
-        $fontesPagina = new \Illuminate\Pagination\LengthAwarePaginator($filtradas->forPage($pagina, 25)->values(), $filtradas->count(), 25, $pagina, ['path' => $request->url(), 'query' => $request->query()]);
+        $fontesPagina = new \Illuminate\Pagination\LengthAwarePaginator($filtradas->forPage($pagina, 25)->values(), $filtradas->count(), 25, $pagina, ['path' => $request->url(), 'query' => $request->only(['q', 'estado'])]);
 
-        $data = array_merge($this->dadosDoForm(), [
+        return array_merge($this->dadosDoForm(), [
             'grupos' => $grupos,
+            'comProblema' => $fontes->filter(fn ($fonte) => $fonte['tem_problema']),
             'fontesPagina' => $fontesPagina,
             'fonteSelecionada' => $fontes->firstWhere('chave', $request->query('fonte')),
             'saudeAtiva' => (bool) config('consultas.saude.ativo', true),
             'resumo' => $this->resumo($grupos, $statuses),
         ]);
-
-        if ($this->isAjaxRequest($request)) {
-            return response(view($view, $data)->render())->header('Content-Type', 'text/html');
-        }
-
-        return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => $view], $data));
-    }
-
-    /**
-     * Painel de edição de UMA fonte, buscado quando a linha abre.
-     *
-     * O índice só traz o form inline para a fonte com problema (que já nasce aberta): montar form
-     * e trilha de ~280 fontes de uma vez fazia a página pesar ~4 MB de HTML. Mesma `linha()` do
-     * índice, então o painel buscado e o inline não divergem.
-     */
-    public function edicao(string $chave)
-    {
-        $noCatalogo = in_array($chave, $this->chavesCatalogo(), true);
-        abort_unless($noCatalogo || IntegracaoStatus::where('chave', $chave)->exists(), 404);
-
-        $statuses = IntegracaoStatus::aplicarPausaPorEnv(
-            IntegracaoStatus::query()->where('chave', $chave)->with('atualizadoPor')->get()
-        )->keyBy('chave');
-
-        $eventos = FonteSaudeEvento::query()
-            ->where('chave', $chave)
-            ->where('created_at', '>=', now()->subDays(7))
-            ->orderByDesc('created_at')
-            ->limit(self::EVENTOS_POR_FONTE * 4)
-            ->get()
-            ->groupBy('chave');
-
-        $linha = $this->linha(
-            $chave,
-            $statuses,
-            FontePreco::where('chave', $chave)->get()->keyBy('chave'),
-            $eventos,
-            (array) config('consultas.fontes_pausadas', []),
-            $noCatalogo,
-        );
-
-        return response(view('autenticado.admin.partials.fonte-edicao', array_merge($this->dadosDoForm(), ['f' => $linha]))->render())
-            ->header('Content-Type', 'text/html');
     }
 
     /** O que o form de edição precisa além da linha — comum ao índice e ao painel buscado. */
@@ -151,7 +123,7 @@ class AdminFontesController extends Controller
     public function salvar(Request $request, string $chave)
     {
         abort_unless(in_array($chave, $this->chavesCatalogo(), true)
-            || IntegracaoStatus::where('chave', $chave)->exists(), 404);
+            || IntegracaoStatus::atuais()->where('chave', $chave)->exists(), 404);
 
         $regrasLimiar = [];
         foreach (IntegracaoStatus::LIMIARES_EDITAVEIS as $limiar) {
@@ -162,6 +134,7 @@ class AdminFontesController extends Controller
             'acao' => ['nullable', Rule::in(['salvar', 'automatizar'])],
             'preco' => ['nullable', 'numeric', 'min:0', 'max:9999.99'],
             'ativo' => ['nullable'],
+            'restrita' => ['sometimes', 'boolean'],
             'status' => ['nullable', Rule::in(IntegracaoStatus::statusesValidos())],
             'mensagem' => ['nullable', 'string', 'max:500'],
             // Data vencida é aceita para que um prazo editorial antigo não bloqueie a edição de
@@ -171,7 +144,7 @@ class AdminFontesController extends Controller
             'limiares' => ['array'],
         ], $regrasLimiar));
 
-        $integracao = IntegracaoStatus::where('chave', $chave)->first();
+        $integracao = IntegracaoStatus::atuais()->where('chave', $chave)->first();
 
         // Pausa por env (`CONSULTAS_FONTES_PAUSADAS`) é overlay EM MEMÓRIA: a linha do banco pode
         // estar operacional. Aceitar escrita de saúde aqui converteria a pausa temporária numa
@@ -193,7 +166,7 @@ class AdminFontesController extends Controller
 
             $this->editor->automatizar($integracao, (int) Auth::id());
 
-            return redirect()->route('app.admin.fontes.index', $this->retornoConsole($request, $chave))
+            return $this->redirecionarDepoisDeSalvar($request, $chave)
                 ->with('status', "{$integracao->nome} voltou ao controle automático.");
         }
 
@@ -201,7 +174,13 @@ class AdminFontesController extends Controller
             return back()->withInput()->withErrors(['preco' => $erro]);
         }
 
-        $this->salvarComercial($chave, $dados, $request);
+        if (! array_key_exists('restrita', $dados) || $request->hasAny(['ativo', 'preco'])) {
+            $this->salvarComercial($chave, $dados, $request);
+        }
+        if (array_key_exists('restrita', $dados) && in_array($chave, $this->chavesCatalogo(), true)
+            && ! FonteSensivel::somenteAdmin($chave)) {
+            $this->salvarRestricao($chave, (bool) $dados['restrita'], $request);
+        }
         $integracao = $this->salvarPrevisao($integracao, $chave, $dados);
 
         if ($integracao !== null && ! $pausadaPorEnv && ! empty($dados['status'])) {
@@ -215,8 +194,50 @@ class AdminFontesController extends Controller
             $this->editor->limiares($integracao, (array) ($dados['limiares'] ?? []));
         }
 
-        return redirect()->route('app.admin.fontes.index', $this->retornoConsole($request, $chave))
+        return $this->redirecionarDepoisDeSalvar($request, $chave)
             ->with('status', \App\Support\NomeFonte::de($chave).' atualizada.');
+    }
+
+    private function salvarRestricao(string $chave, bool $restrita, Request $request): void
+    {
+        DB::transaction(function () use ($chave, $restrita, $request) {
+            $admin = (int) Auth::id();
+            $antes = app(ComercialParametroService::class)->definirFonteRestrita($chave, $restrita, $admin);
+            if ($antes === null) {
+                return;
+            }
+
+            AdminActionLog::create([
+                'admin_user_id' => $admin,
+                'target_user_id' => null,
+                'acao' => 'fonte_restrita_editar',
+                'motivo' => 'Edição da liberação da fonte',
+                'detalhe' => ['chave' => $chave, 'antes' => $antes, 'depois' => $restrita],
+                'ip' => $request->ip(),
+                'created_at' => now(),
+            ]);
+        });
+    }
+
+    private function redirecionarDepoisDeSalvar(Request $request, string $chave): \Illuminate\Http\RedirectResponse
+    {
+        $novaTela = $request->input('_gaveta') === 'editar-fonte';
+        $parametros = $this->retornoConsole($request, $chave);
+
+        return $novaTela
+            ? redirect()->route('app.admin.fontes', $parametros + ['fonte' => $chave])
+            : redirect()->route('app.admin.fontes.index', $parametros);
+    }
+
+    private function retornoConsole(Request $request, string $chave): array
+    {
+        if (! $request->boolean('_console')) {
+            return [];
+        }
+
+        return ['fonte' => $chave, 'q' => mb_substr((string) $request->input('_retorno_q', ''), 0, 120),
+            'estado' => in_array($request->input('_retorno_estado'), array_keys(self::FILTROS), true) ? $request->input('_retorno_estado') : '',
+            'page' => max(1, min(100000, $request->integer('_retorno_page', 1)))];
     }
 
     /**
@@ -228,17 +249,6 @@ class AdminFontesController extends Controller
      *
      * @param  array<string, mixed>  $dados
      */
-    private function retornoConsole(Request $request, string $chave): array
-    {
-        if (! $request->boolean('_console')) {
-            return [];
-        }
-
-        return ['fonte' => $chave, 'q' => mb_substr((string) $request->input('_retorno_q', ''), 0, 120),
-            'estado' => in_array($request->input('_retorno_estado'), ['problema', 'publicada', 'sem-medicao', 'pausada'], true) ? $request->input('_retorno_estado') : '',
-            'page' => max(1, min(100000, $request->integer('_retorno_page', 1)))];
-    }
-
     private function salvarPrevisao(?IntegracaoStatus $integracao, string $chave, array $dados): ?IntegracaoStatus
     {
         if (! array_key_exists('previsao_disponibilidade_em', $dados)) {
@@ -272,7 +282,7 @@ class AdminFontesController extends Controller
 
     private function familiaDaChave(string $chave): string
     {
-        foreach ((array) config('advocacia.grupos', []) as $familia => $grupo) {
+        foreach ($this->gruposDoCatalogo() as $familia => $grupo) {
             if (in_array($chave, (array) ($grupo['fontes'] ?? []), true)) {
                 return (string) $familia;
             }
@@ -350,11 +360,21 @@ class AdminFontesController extends Controller
             .'). Ajuste o preço ou tire a consulta do catálogo.';
     }
 
-    /** Chaves de fonte do catálogo comercial (todos os grupos de `advocacia.grupos`). */
+    private function gruposDoCatalogo(): array
+    {
+        $grupos = (array) config('advocacia.grupos', []);
+        if (isset($grupos['credito'])) {
+            $grupos['credito']['fontes'][] = CatalogoFontesAvulsas::QUOD_AVULSA_ESTUDIO;
+        }
+
+        return $grupos;
+    }
+
+    /** Chaves de fonte do catálogo comercial. */
     private function chavesCatalogo(): array
     {
         $chaves = [];
-        foreach ((array) config('advocacia.grupos', []) as $grupo) {
+        foreach ($this->gruposDoCatalogo() as $grupo) {
             foreach ((array) ($grupo['fontes'] ?? []) as $chave) {
                 $chaves[$chave] = true;
             }
@@ -377,7 +397,7 @@ class AdminFontesController extends Controller
         $vistos = [];
         $grupos = [];
 
-        foreach ((array) config('advocacia.grupos', []) as $chaveGrupo => $grupo) {
+        foreach ($this->gruposDoCatalogo() as $chaveGrupo => $grupo) {
             $fontes = [];
             foreach ((array) ($grupo['fontes'] ?? []) as $chave) {
                 $vistos[$chave] = true;
@@ -463,6 +483,9 @@ class AdminFontesController extends Controller
                 ? (string) config("consultas.fonte_nome.{$chave}", $status->nome)
                 : \App\Support\NomeFonte::de($chave),
             'no_catalogo_comercial' => $noCatalogoComercial,
+            'restrita' => $noCatalogoComercial && FonteSensivel::exigeLiberacao($chave),
+            'restrita_no_config' => FonteSensivel::restritaNoConfig($chave),
+            'somente_admin' => FonteSensivel::somenteAdmin($chave),
             'preco' => $noCatalogoComercial ? $this->catalogo->precoDe($chave) : null,
             'tem_override' => $override !== null,
             'custo_sigef' => in_array($chave, ['sigef_parcelas', 'sigef_detalhes_parcela'], true)

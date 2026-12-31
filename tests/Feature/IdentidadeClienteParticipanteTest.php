@@ -62,6 +62,28 @@ it('cadastro-duplicado: participante SEM nota que vira cliente é consolidado (d
         ->and(app(IdentidadeClienteParticipanteService::class)->totalDuplicidades())->toBe(0);
 });
 
+it('reinstala a guarda de identidade e consolida colisões anteriores uma única vez', function () {
+    $user = User::factory()->create();
+    $dados = ['user_id' => $user->id, 'documento' => '97551165000193', 'razao_social' => 'Empresa teste'];
+    $participante = Participante::create($dados + [
+        'cliente_id' => donoTeste($user->id),
+        'tipo_documento' => 'PJ',
+        'inscricao_municipal' => 'IM-42',
+    ]);
+
+    // Simula uma base com dados anteriores à instalação do gatilho, dentro da transação do teste.
+    DB::statement('DROP TRIGGER clientes_identidade_exclusiva_merge ON clientes');
+    $cliente = Cliente::create($dados + ['tipo_pessoa' => 'PJ']);
+    expect(app(IdentidadeClienteParticipanteService::class)->totalDuplicidades())->toBe(1);
+
+    $this->artisan('identidades:consolidar-cliente-participante')->assertSuccessful();
+    $this->artisan('identidades:consolidar-cliente-participante')->assertSuccessful();
+
+    $this->assertDatabaseMissing('participantes', ['id' => $participante->id]);
+    expect($cliente->fresh()->inscricao_municipal)->toBe('IM-42')
+        ->and(app(IdentidadeClienteParticipanteService::class)->totalDuplicidades())->toBe(0);
+});
+
 it('recusa o espelho no cadastro manual com uma mensagem de dominio', function () {
     $user = User::factory()->create();
     $cliente = Cliente::create([

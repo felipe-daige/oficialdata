@@ -81,6 +81,8 @@ it('mostra versão carregada, versão nova na origem, a falha em vermelho e a pr
     ]);
 
     $this->actingAs($this->admin)->get('/app/admin/bases-locais')
+        ->assertRedirect(route('app.admin.sistema'));
+    $this->get(route('app.admin.sistema', ['verificar-base' => 'pgfn']))
         ->assertOk()
         ->assertSee('Dívida Ativa (PGFN)')
         ->assertSee('06/2026')                       // posição carregada
@@ -90,7 +92,7 @@ it('mostra versão carregada, versão nova na origem, a falha em vermelho e a pr
         ->assertSee('falhou em 6 faixa(s)')
         ->assertSee('Contatos do CNPJ (Receita)')
         ->assertSee('Nunca carregada')
-        ->assertSee('Próxima execução');
+        ->assertSee('Próxima Execução');
 });
 
 it('a próxima execução vem da MESMA agenda que o scheduler usa', function () {
@@ -178,11 +180,63 @@ it('lista pública publicada aparece com a data da versão e o tamanho em MB', f
         'iniciada_em' => now()->subMinutes(3), 'terminada_em' => now()->subMinutes(2), 'bytes' => 2000000, 'linhas' => 1234,
     ]);
 
-    $this->actingAs($this->admin)->get('/app/admin/bases-locais')
+    $this->actingAs($this->admin)->get(route('app.admin.sistema'))
         ->assertOk()
         ->assertSee('Sanções ONU')
         ->assertSee('05/12/2026')
         ->assertSee('1.234')
         ->assertSee('MB')
         ->assertSee('Lista suja do trabalho escravo (MTE)');
+});
+
+it('PEP, União Europeia e Reino Unido têm horário na mesma agenda do scheduler', function (string $lista, string $cron) {
+    expect(AgendaCargas::cron('lista_'.$lista))->toBe($cron);
+
+    $eventos = array_values(array_filter(
+        app(\Illuminate\Console\Scheduling\Schedule::class)->events(),
+        fn ($e) => preg_match('/listas:sync \'?'.$lista.'\'?( |$)/', $e->command ?? '') === 1,
+    ));
+
+    expect($eventos)->toHaveCount(1)
+        ->and($eventos[0]->expression)->toBe($cron);
+})->with([
+    'UE' => ['ue', '50 6 * * *'],
+    'Reino Unido' => ['uk', '0 7 * * *'],
+    'PEP, às segundas' => ['pep', '10 7 * * 1'],
+]);
+
+it('PEP, União Europeia e Reino Unido aparecem no painel com nome e origem, e aceitam pedido', function () {
+    $db = DB::connection('rfb');
+    $db->statement('create table lista_pep_c9 (x int)');
+    $db->statement('create view lista_pep as select * from lista_pep_c9');
+    $db->table('lista_publica_carga')->insert([
+        'lista' => 'pep', 'tabela' => 'lista_pep_c9', 'versao' => '2026-10', 'hash' => str_repeat('b', 64),
+        'iniciada_em' => now()->subMinutes(3), 'terminada_em' => now()->subMinutes(2), 'bytes' => 2500000, 'linhas' => 133773,
+    ]);
+
+    $this->actingAs($this->admin)->get(route('app.admin.sistema'))
+        ->assertOk()
+        ->assertSee('Pessoas expostas politicamente (CGU)')
+        ->assertSee('Portal da Transparência')
+        ->assertSee('10/2026')
+        ->assertSee('133.773')
+        ->assertSee('Sanções União Europeia')
+        ->assertSee('Comissão Europeia')
+        ->assertSee('Sanções Reino Unido')
+        ->assertSee('governo britânico');
+
+    foreach (['pep', 'ue', 'uk'] as $lista) {
+        Cache::forget("bases-locais:pedido:lista_{$lista}");
+        $this->actingAs($this->admin)->post("/app/admin/bases-locais/lista_{$lista}/atualizar")
+            ->assertRedirect()->assertSessionHas('sucesso');
+    }
+
+    $chamadas = [];
+    app(PedidosCarga::class)->atender(function (string $comando, array $opcoes) use (&$chamadas) {
+        $chamadas[] = [$comando, $opcoes['lista']];
+
+        return [0, 'ok'];
+    });
+
+    expect($chamadas)->toContain(['listas:sync', ['pep']], ['listas:sync', ['ue']], ['listas:sync', ['uk']]);
 });

@@ -33,7 +33,8 @@
     $ufsSegmento = $ufsSegmento ?? [];
     // Nome curto da cadência no cartão da etapa 2; o rótulo completo fica no `title`.
     $nomeCadencia = fn (array $c) => match ((int) $c['dias']) { 1 => 'Todo dia útil', 7 => 'Semanal', 30 => 'Mensal', default => ucfirst($c['rotulo']) };
-    $contadorSemanal = $cotaPartes['disponiveis'].' de '.$cotaPartes['limite'].' vagas disponíveis';
+    // Usadas sobre o total, como o selo de consumo em toda a plataforma (Felipe, 24/12/2026).
+    $contadorSemanal = $cotaPartes['usadas'].' de '.$cotaPartes['limite'].' Usadas';
     $rotuloPorDias = array_column($cadencias, 'rotulo', 'dias');
     // Assinatura numa cadência que saiu da tabela continua legível — "a cada N dias" nunca mente.
     $rotuloCadencia = fn ($dias) => $rotuloPorDias[(int) $dias] ?? 'a cada '.(int) $dias.' dias';
@@ -66,12 +67,7 @@
         return $valores === [] ? [$fallback, $fallback] : [min($valores), max($valores)];
     };
 
-    $motivoPausa = [
-        'saldo' => 'Pausada por saldo insuficiente, sem verificação até a recarga.',
-        'cobertura' => 'Tribunal indisponível no momento, verificação suspensa até a origem voltar.',
-        'documento' => 'Documento inválido para consulta, corrija o cadastro da parte.',
-        'cota_plano' => 'Fora da cota do plano, verificação suspensa.',
-    ];
+    $motivoPausa = \App\Http\Controllers\Dashboard\VigilanciaController::MOTIVO_PAUSA;
 
     // A carteira é agrupada por PARTE: a pergunta é "o que estou vigiando do fulano?".
     $porParte = [];
@@ -96,7 +92,7 @@
             if ($pausada) {
                 $estado = ['tipo' => 'pausada', 'texto' => $motivoPausa[$v->pausada_motivo] ?? 'Pausada, sem verificação no momento.'];
             } elseif (! $coberto) {
-                $estado = ['tipo' => 'pausada', 'texto' => 'Fora da cobertura atual, não há verificação neste tribunal e grau.'];
+                $estado = ['tipo' => 'pausada', 'texto' => \App\Http\Controllers\Dashboard\VigilanciaController::FORA_DA_COBERTURA];
             } elseif ($escopoTjsp) {
                 $estado = ['tipo' => 'parcial', 'texto' => $escopoTjsp['titulo'].', consulte os acervos e datas acima.'];
             } elseif ($v->ultima_varredura_em === null) {
@@ -680,7 +676,7 @@
          aqui: ela se confirma na etapa de revisão. --}}
     <x-modal-painel id="vigilancia-confirma"
                     titulo="Confirmar"
-                    largura="28rem"
+                    tamanho="pequena"
                     :z="60"
                     fechar="window.vigilanciaConfirmaFechar && window.vigilanciaConfirmaFechar()">
         <div id="vigilancia-confirma-corpo" class="vig-confirma"></div>

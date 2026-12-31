@@ -220,12 +220,37 @@ class FranquiaCota
         ];
     }
 
+    private function consumosAtivos(int $accountId): \Illuminate\Database\Eloquent\Builder
+    {
+        return FranquiaConsumoRegistro::query()->where('account_id', $accountId)->whereNull('estornado_em');
+    }
+
+    /**
+     * Soma os medidores em uma leitura, com o início de cada janela definido pelo plano.
+     *
+     * @param  array<string, CarbonInterface>  $inicios
+     * @return array<string, int>
+     */
+    public function usadosPorEixo(int $accountId, array $inicios): array
+    {
+        if (! $inicios) {
+            return [];
+        }
+
+        return $this->consumosAtivos($accountId)
+            ->where(function ($janelas) use ($inicios) {
+                foreach ($inicios as $eixo => $inicio) {
+                    $janelas->orWhere(fn ($q) => $q->where('eixo', $eixo)->where('created_at', '>=', $inicio));
+                }
+            })
+            ->groupBy('eixo')->selectRaw('eixo, sum(unidades) as total')
+            ->pluck('total', 'eixo')->map(fn ($total) => (int) $total)->all();
+    }
+
     public function usado(int $accountId, string $eixo, CarbonInterface $desde): int
     {
-        return (int) FranquiaConsumoRegistro::query()
-            ->where('account_id', $accountId)
+        return (int) $this->consumosAtivos($accountId)
             ->where('eixo', $eixo)
-            ->whereNull('estornado_em')
             ->where('created_at', '>=', $desde)
             ->sum('unidades');
     }

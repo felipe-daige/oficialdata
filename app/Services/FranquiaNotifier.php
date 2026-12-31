@@ -68,7 +68,7 @@ class FranquiaNotifier
         $nome = match ($eixo) {
             'consultas' => 'consultas',
             'certidoes' => 'certidões de tribunais',
-            'protesto_divida' => 'pesquisas de protesto e dívida ativa',
+            'protesto_divida' => 'pesquisas no CADIN Nacional',
             default => 'processos monitorados',
         };
 

@@ -118,7 +118,7 @@ it('sem cotação pronta, o pedido cota com a referência e responde cotando, se
     Queue::assertPushed(AndarPesquisaQualificadaJob::class, fn ($j) => true);
 });
 
-it('cartórios acima do pago e teto do dia recusam sem lote', function () {
+it('cartório acima do pago recusa e acima do teto espera no lote', function () {
     [, $t] = qualApiConta();
     $id = $this->postJson('/v1/orcamento/documento/pesquisa-qualificada', qualApiDados(), qualApiH($t))->json('data.0.cotacao');
     qualApiCotar(CertidaoPedido::findOrFail($id));
@@ -127,8 +127,10 @@ it('cartórios acima do pago e teto do dia recusam sem lote', function () {
         ->assertStatus(422);
     config(['api.relatorios.isentas_teto_dia' => 10]);
     $this->postJson('/v1/documentos/pesquisa-qualificada', qualApiDados(['referencia' => 'ficha-4', 'emolumento_max' => 15.24, 'cotacao' => $id]), qualApiH($t))
-        ->assertStatus(422)->assertJsonPath('errors.0', 'O limite diário de cartório desta conta foi atingido.');
-    expect(ConsultaLote::count())->toBe(0);
+        ->assertStatus(202)->assertJsonPath('data.0.espera', 'cartorio');
+    expect(ConsultaLote::count())->toBe(1);
+    $this->artisan('parceiro:liberar-teto 200')->assertSuccessful();
+    expect(CertidaoPedido::findOrFail($id)->correlacao)->not->toHaveKey('espera_teto');
 });
 
 it('não enviada ao ONR: falhou com tudo de volta ao parceiro', function () {

@@ -1,11 +1,26 @@
 ---
 status: em-andamento
-atualizado: 2026-12-03
+atualizado: 2026-12-25
 owner: OficialData
 tags: [provedor, origem, cnj]
 ---
 
 # CNJ — fontes e integrações
+
+## Serventia por CNS (Justiça Aberta, público) — 25/12/2026
+
+API do site novo do Justiça Aberta (`justicaaberta.cnj.jus.br`, SPA), sem login e sem custo:
+`GET https://justicaabertaapi.cnj.jus.br/v1/api/serventias/{cns}` (CNS só com dígitos; `00.756-7` dá
+404) devolve `denominacao_fantasia`, `denominacao_padrao`, `status`, `situacao_juridica_cartorio` e
+`atribuicoes` ("Registro de Imóveis | Notas | ..."); `.../{cns}/localizacao` devolve endereço,
+telefone, e-mail e `cidade{nome, uf, codigo_ibge}`. CNS desconhecido = 404 com `message`. A listagem
+geral (`/api/serventias/extrajudiciais`) exige login (401).
+
+Uso: `App\Services\Consultas\Cartorio\ServentiaPorCns` (config `cartorio.cnj_serventias`, cache de
+30 dias por CNS, 1 dia para CNS desconhecido, nada em falha de rede). Endereça a matrícula de uma
+parcela do SIGEF, que só traz o CNS: a CNJ dá a cidade do cartório (parcela de Jaborandi/BA está no
+Ofício único de Coribe) e o número sai do catálogo do ONR (`cartorio_serventias`), único da cidade ou
+escrito no nome. Sem isso, vai a cidade sem número. Não preenche `cartorio_serventias.cns`.
 
 ## Revisão processual PF para o kit — 01/11/2026
 
@@ -41,6 +56,8 @@ Providers declarados no registry: `cnj_improbidade`, `datajud`, `infosimples`.
 
 ## Log
 
+- 2026-12-25 — Serventia por CNS pela API pública do Justiça Aberta (`ServentiaPorCns`): cidade e nome do cartório de cada parcela do SIGEF no mapa da propriedade, número pelo catálogo do ONR. Medição R$ 0 em [smokes](smokes.md#2026-12-25--serventia-por-cns-no-justiça-aberta-r-000).
+- 2026-12-24 — 🔴 **DataJud: chave pública trocada pelo CNJ.** A configurada passou a devolver `401` em todos os índices (o canário `rpa:canario-publico` marca `AUTENTICACAO_RECUSADA` desde antes de 12/12, nos logs que ainda existem). A vigente da [Wiki](https://datajud-wiki.cnj.jus.br/api-publica/acesso/) foi lida em 24/12 e aceita em POST grátis (`api_publica_tjrr/_search`, `size=1`: `429 es_rejected_execution_exception`, fila do CNJ, não recusa de chave; a velha, no mesmo minuto, `401`). Default de `consultas.datajud.api_key` trocado; o `.env` não define `DATAJUD_API_KEY`. `datajud_historico` não está na vitrine e não teve pedido em 14 dias, então ninguém foi cobrado sem entrega.
 - 2026-12-03 — Regra da reserva num lugar só (`PdpjProcessosFonte::cabeComoReserva`), lida pelo modal "Buscar processos" e pela busca nacional; no TJMG a combinada entra ao lado da própria ([motivo](../tjmg/README.md#log)).
 - 2026-11-23 — 🔴 **PDPJ: `503` em massa desde 18/11 às 23h** (busca por documento, `/api/v2/processos`). Registros dos atendentes: 18–19/11 0 de 466 pesquisas com `503`; 21/11 75%; 22/11 82% e nenhum `200` (só `404` = nada encontrado, legítimo). O `503` é JSON da APLICAÇÃO do CNJ ("Serviço indisponível, tente novamente mais tarde", com `correlationId`), depois de aceitar o Bearer, e aparece nas DUAS sessões (`:90` e reserva); a sonda já falhava antes das rajadas das buscas. Começou logo depois da maior rajada nossa (456 pesquisas em 3 h em 18/11, inclusive INSS com dezenas de milhares de linhas). Felipe: não está instável para todo mundo. Hipótese em aberto: limite por usuário ou por IP. Feito (R$ 0, TDD em `docker/rpa/testes/pdpj-atendente.test.mjs`): `503` com corpo da aplicação conta como sessão VIVA (`cnj: instavel` no status), 1 pedido por sonda em vez de até 3, sonda a cada 5 min (era 2), status.json regravado a cada 1 min sem nova sonda (o Laravel e o vigia dão o atendente por morto acima de 300 s), e cada busca com `5xx` registra mensagem e `correlationId`. Antes: até ~4 mil pedidos/dia só de sonda nas duas sessões; e com 3 `503` a instância parava de atender por 2 min. Duas instâncias relançadas pelo `pdpj-atendente.sh`, sessões preservadas.
 
@@ -324,13 +341,26 @@ Smoke R$ 0 em produção, código atual (a varredura por grau já existia): [led
 - [x] Reserva por GRAU (18/11/2026): `pdpj_processos_<trib>_g1|_g2` (56 chaves, cadastro gerado por
   `PdpjProcessosFonte::porGrau()`; presenter por `ordem()`/`siglas()`). Entra quando a fonte própria cobre o
   tribunal num grau só. O PDPJ não filtra grau: o provider varre até `pagina_maxima` páginas, guarda as
-  linhas com tramitação no grau, detalha 100 e marca `relacao_parcial` acima do teto.
+  linhas com tramitação no grau, detalha 100 e marca `relacao_parcial` acima do teto. No bloco normalizado o corte sai como
+  `varredura_cortada` (fora do TRF1 2º grau, do TJPB e da reserva sob a chave vendida, que usam `relacao_parcial`); só o
+  relatório Conhecer lê essa chave.
+- [x] 20/12/2026 — No [TRF1 em segundo grau](../trf1/README.md), `ConferenciaPorGrau` exige tribunal
+  e grau na tramitação. Confere total, paginação, duplicatas e limites. Sem positivo confirmado,
+  uma lacuna gera `retry` sem débito. Com positivos, preserva a lista parcial e identifica a origem.
 - [x] **Reserva na EXECUÇÃO** (18/11/2026): fonte processual própria fora do ar quando o job roda (breaker
   ou `fontes_pausadas`) não vira INDISPONÍVEL se o PDPJ cobre o mesmo tribunal e grau —
   `App\Services\Consultas\Pdpj\ReservaPdpj` escolhe a reserva (inteira para própria de 1º+2º, `_gN` para
   própria de um grau) e o `ProcessarConsultaJob` a roda sob a chave vendida (`PdpjProcessosFonte::substituindo`),
   sem estorno. Sem sessão PDPJ, o caminho antigo (INDISPONÍVEL + estorno) segue. Teste:
   `tests/Feature/Consultas/ReservaPdpjNaExecucaoTest.php`.
+- [x] 20/12/2026 — Se a fonte própria cair entre a compra e a execução, a reserva PDPJ do
+  outro grau pode continuar no plano. Uma reserva do mesmo grau ou a combinada já cobre a consulta
+  e impede repetição, inclusive quando está em outra fatia da busca nacional de um único alvo.
+  Em lote com vários alvos, a união de fontes não comprova a compra por uma pessoa específica.
+  A substituição exige sessão válida e tipo de pessoa aceito pelo catálogo,
+  pela fonte vendida e pelo PDPJ. A chave e o preço originais são preservados. A origem efetiva
+  do grau aparece em `origem_por_grau` no bloco, usado pela API e pelo laudo da Ficha.
+  Uma leitura parcial vazia da substituta por grau não confirma ausência de processos.
 - [x] **Vigia** (18/11/2026): `pdpj_atendente` no painel de sessões e no aviso de queda.
 - [x] Segunda sessão PDPJ (outro Chrome/conta) para não depender só do `govbr-recuperacao`.
   19/11/2026: NO AR. Login humano no VNC (2FA lembrado no navegador), failover provado (principal
@@ -348,6 +378,7 @@ Smoke R$ 0 em produção, código atual (a varredura por grau já existia): [led
 
 Log 18/11/2026: fonte PDPJ por tribunal no ar para ES, PI e RS. [Ledger](smokes.md#2026-11-18--pdpj-por-tribunal-pelo-laravel-de-produção).
 Log 18/11/2026: TJAM e TJPR entram pelo mesmo caminho; STJ/STF/TRF1 recusados pela guarda (misturam tribunais), JT `404`. [Ledger](smokes.md#2026-11-18--pdpj-tjam-e-tjpr-pelo-laravel-de-produção).
+Log 20/12/2026 — [Prova simulada](smokes.md#2026-12-20--reserva-na-execução-por-grau) da troca após a compra no TJPB e no TRF1.
 Log 18/11/2026: reserva na execução (fonte própria fora do ar → PDPJ sob a chave vendida) e `pdpj_atendente` no vigia.
 Log 18/11/2026: reserva por grau (CNPJ 6 variantes, CPF 4). [Ledger](smokes.md#2026-11-18--pdpj-de-reserva-por-grau).
 Log 18/11/2026: reserva para 22 TJs + TRF1–6 (CPF 87/87), só onde falta fonte própria. [Ledger](smokes.md#2026-11-18--pdpj-de-reserva-22-tjs-e-trf1trf6-provados-antes-de-ligar).

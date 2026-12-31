@@ -1,13 +1,23 @@
 "use strict";
 window.estudioCatalogo = function ({
   shadow,
+  formatos = {},
   data,
   fichas,
+  initial,
+  firstPage,
+  preparar,
   api,
-  request,
+  resolverPessoas,
+  contextoPedido,
   open,
   toast,
+  consultarPessoa,
+  buscarFamilia,
+  // Sem o mapa, nenhuma fonte tem tela de família (Prévia em texto, pedido no resumo).
+  familiaDoCatalogo = () => undefined,
 }) {
+  const { barra, caixa, linha, repetir, aguardar } = esqueletoEstudio;
   const $ = (id) => shadow.getElementById(id),
     esc = (s) =>
       String(s)
@@ -15,40 +25,14 @@ window.estudioCatalogo = function ({
         .replaceAll("<", "&lt;")
         .replaceAll(">", "&gt;")
         .replaceAll('"', "&quot;"),
-    money = (n) => (n / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }),
+    formatarCentavos = moedaEstudio.formatarCentavos,
     norm = (s) =>
       s
         .normalize("NFD")
         .replace(/[\u0300-\u036f]/g, "")
         .toLowerCase()
         .trim();
-  const paths = {
-    lens: "M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0M16 16l6 6",
-    clock: "M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l4 2",
-    moon: "M21 13a9 9 0 1 1-10-10 7.7 7.7 0 0 0 10 10Z",
-    sun: "M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1",
-    up: "M5 15l7-7 7 7",
-    down: "M5 9l7 7 7-7",
-    right: "M9 5l7 7-7 7",
-    next: "M4 12h16m-6-6 6 6-6 6",
-    plus: "M12 5v14M5 12h14",
-    check: "M4 12l5 5L20 6",
-    x: "M6 6l12 12M18 6 6 18",
-    lock: "M6 10h12a2 2 0 0 1 2 2v8H4v-8q0-2 2-2M8 10V7a4 4 0 0 1 8 0v3M12 14v2",
-    folder: "M3 5h7l3 3h8v12H3zM3 11h18",
-    user: "M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21v-2a8 5 0 0 1 16 0v2",
-    building: "M4 21V3h11v18M2 21h20M15 9h5v12M8 7h3m-3 4h3m-3 4h3",
-    clip: "M8 5H4v16h16V5h-4M9 3h6v4H9zM9 12h6m-6 4h4",
-    home: "M3 10l9-7 9 7v10h-6v-7H9v7H3z",
-    car: "M3 11l3-6h12l3 6v8H3zM3 11h18M6 15h2m8 0h2M6 19v2m12-2v2",
-    phone: "M5 3h4l2 5-3 2q2 5 6 6l2-3 5 2v4q0 3-5 2A20 20 0 0 1 3 8Q2 3 5 3Z",
-    star: "M6 3h12v18l-6-4-6 4z",
-    reset: "M3 12a9 9 0 1 1 2 6M3 6v6h6",
-    done: "M22 12a10 10 0 1 1-4-8M7 11l5 5 9-11",
-    file: "M5 3h9l5 5v13H5zM14 3v6h5M9 13h6m-6 4h5",
-    layers: "M3 8l9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5",
-  };
-  const I = (k) => '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="' + paths[k] + '"/></svg>',
+  const I = window.iconeEstudio,
     btn = (a, t, c = "text", extra = "") =>
       '<button data-a="' + a + '" class="' + c + '" ' + extra + ">" + t + "</button>",
     mini = (a, k, t, c = "") => btn(a, I(k), c, 'aria-label="' + t + '" title="' + t + '"');
@@ -72,39 +56,51 @@ window.estudioCatalogo = function ({
     "Protestos",
     "Processos em São Paulo",
     "Certidão trabalhista",
-    "Score de crédito e negativações · CPF",
+    "Score de crédito e negativações, CPF",
     "Dívida ativa da União",
     "Regularidade do FGTS",
     "Cadastro da empresa",
   ];
   const agencies = ["Quod", "ONR", "Receita Federal", "CENPROT", "TJSP", "TST"];
   const logos = ["quod-estudio.png", "onr.svg", "receita-federal.svg", "cenprot.png", "tjsp.png", "tst.png"];
-  const db = data.itens
-    .map((x) => {
-      const h = highlights.indexOf(x.chave);
-      return {
-        h,
-        k: x.chave,
-        n: x.nome,
-        g: x.grupo,
-        s: x.estado,
-        o: agencies[h] || x.marca.nome || x.grupo,
-        org: x.marca.nome || agencies[h] || x.grupo,
-        l: logos[h] ? "/images/orgaos/" + logos[h] : x.marca.logo,
-        d: x.descricao || "",
-        e: x.esfera || "Outras",
-        v: x.valor == null ? null : Math.round(Number(x.valor) * 100),
-        flex: x.minimo,
-        cota: x.cota,
-        oferta: x.preco,
-        t: x.tipos || [],
-        pf: x.pf,
-        r: x.requisitos,
-      };
-    })
+  function normalizeSource(x) {
+    const h = highlights.indexOf(x.chave);
+    return {
+      h,
+      k: x.chave,
+      n: x.nome,
+      g: categoriasEstudio.titulo(x.chave === "credito_completo" ? "credito" : categoriasEstudio.daFonte(x.chave)),
+      assunto: x.grupo,
+      s: x.estado,
+      acesso: x.pedir_acesso_url,
+      o: agencies[h] || x.marca?.nome || x.grupo,
+      org: x.marca?.nome || agencies[h] || x.grupo,
+      l: logos[h] ? "/images/orgaos/" + logos[h] : x.marca?.logo,
+      d: x.descricao || "",
+      e: x.esfera || "Outras",
+      v: x.valor == null ? null : Math.round(Number(x.valor) * 100),
+      flex: x.minimo,
+      cota: x.cota,
+      oferta: x.preco,
+      t: x.tipos || [],
+      pf: x.pf || [],
+      r: x.requisitos || [],
+    };
+  }
+  const chaveCompleta = "credito_completo";
+  const fontesCredito = ["credito_completo", "credito_score_pf", "credito_score_pj", "serasa", "quod_restritivo_acoes", "renda_presumida", "protestos"];
+  const descricoesCredito = {
+    credito_completo: "Dívidas e Score, sem Repetir",
+    credito_score_pf: "Boa Vista", credito_score_pj: "Boa Vista", serasa: "Dívidas, score e motivo",
+    quod_restritivo_acoes: "Dívidas e cobranças", renda_presumida: "Só Pessoa Física", protestos: "Cartórios do Brasil",
+  };
+  const completa = data.itens.some(x => x.chave === chaveCompleta && x.estado === "disponivel");
+  const db = data.itens.map(x => normalizeSource(completa && fontesCredito.includes(x.chave)
+    ? { ...x, descricao: descricoesCredito[x.chave] } : x))
     .sort((x, y) => (x.h < 0 ? 100 : x.h) - (y.h < 0 ? 100 : y.h));
-  const services = db.map((x) => [
-    tituloEstudio(names[x.h] || x.n),
+  const describe = (x) => [
+    tituloEstudio(completa && basesCreditoEstudio.score(x.k) ? (x.k === "serasa" ? "Serasa" : "Score de Crédito")
+      : x.k === "quod_restritivo_acoes" ? "Quod" : names[x.h] || x.n).replace(/\s*[·—]\s*|\s+•\s+/g, ", "),
     x.d,
     x.o,
     x.v,
@@ -115,157 +111,99 @@ window.estudioCatalogo = function ({
       : x.k === "pesquisa_previa_bens"
         ? "patrimônio casa apartamento bens"
         : "",
-  ]);
-  const people = [],
-    known = [],
+  ];
+  const services = db.map(describe);
+  const known = new Map(),
     index = new Map(db.map((x, i) => [x.k, i]));
-  let page = 1,
-    peoplePages = 1,
-    pagePeople = new Set(),
-    lookupType = "",
-    lookup = "",
-    sequence = 0,
-    delay;
-  function incorporate(payload) {
-    peoplePages = payload.paginas || 1;
-    pagePeople = new Set(payload.pessoas.map(p => p.documento));
-    for (const p of payload.pessoas) {
-      let j = people.findIndex((x) => x[3] === p.documento);
-      if (j < 0) {
-        j = people.length;
-        people.push([
-          tituloEstudio(p.nome) || "Sem nome",
-          FichaMascaras.formatar("documento", p.documento),
-          p.documento.length === 11 ? "PF" : "PJ",
-          p.documento,
-          p.id,
-        ]);
-      }
-      for (const item of p.historico) {
-        const i = index.get(item.chave);
-        if (i === undefined || known.some((x) => x.j === j && x.i === i)) continue;
-        const date = item.data ? new Date(item.data) : null;
-        known.push({
-          i,
-          j,
-          summary: item.resumo || services[i][0],
-          warn: item.alerta,
-          when: date ? date.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "Salvo",
-          date: date?.getTime() || 0,
-          detail: [],
-          url: item.detalhes,
-          proof: item.comprovante,
-        });
-      }
+  const lista = window.fichasEstudio({
+    shadow, formatos, api, resolverPessoas, toast,
+    apoio: (j, acao) => (acao === "draft" ? recordPreview : hint)(j, acao),
+    aoIncorporar: guardarResultados,
+    aoMudar() {
+      if (!lista.who.length && state === "saved") state = "";
+      renderList(true);
+      renderTotals();
+    },
+    aoAbrir() { aguardando = null; },
+    aoUsar() {
+      if (aguardando !== null && !sel.includes(aguardando) && lista.who.some((j) => fits(aguardando, j)))
+        sel = [...sel, aguardando];
+      aguardando = null;
+    },
+    verFicha: (detail) => document.dispatchEvent(new CustomEvent("estudio:ver-ficha", { detail })),
+  });
+  const { people, ava, identity } = lista;
+  const { sign, qty, notice, fragmento, flip } = lista.html;
+  function guardarResultados(p, j) {
+    if (!known.has(j)) known.set(j, new Map());
+    const results = known.get(j);
+    for (const item of p.historico) {
+      const i = index.get(item.chave);
+      if (i === undefined || results.has(i)) continue;
+      const date = item.data ? new Date(item.data) : null;
+      results.set(i, {
+        i,
+        j,
+        summary: item.resumo || services[i][0],
+        selo: item.selo,
+        when: date ? dataEstudio.dia(item.data) : "Salvo",
+        date: date?.getTime() || 0,
+        detail: [],
+        url: item.detalhes,
+        proof: item.comprovante,
+      });
     }
   }
-  incorporate(fichas);
-  const recent = people.map((_, i) => i);
-  let visiblePeople = recent;
-  // Só a resposta da busca mais recente pode atualizar a lista. Os índices das fichas já selecionadas são estáveis.
-  function searchPeople(input, next = 1) {
-    clearTimeout(delay);
-    const ticket = ++sequence;
-    const term = input.value.trim();
-    const tipo = input.id === "look" ? pickType : "";
-    if (term === lookup && next === page && tipo === lookupType) return;
-    delay = setTimeout(
-      async () => {
-        try {
-          const result = await api("/consultas/fichas?" + new URLSearchParams({ q: term, page: next, tipo }));
-          if (!input.isConnected || input.value.trim() !== term || ticket !== sequence) return;
-          lookup = term;
-          lookupType = tipo;
-          page = next;
-          incorporate(result);
-          render();
-          if ($("look")) {
-            drawMatches();
-            d.querySelector(".dbody").scrollTop = 0;
-          }
-        } catch (err) {
-          if ($("announce")) $("announce").textContent = err.message;
-          toast(err.message);
-        }
-      },
-      next !== page ? 0 : 240,
-    );
-  }
-  function searchInput(el) {
-    const raw = el.value.replace(/[.\s/-]/g, "");
-    if (/^(?:\d{11}|[a-zA-Z0-9]{12}\d{2})$/.test(raw) && el.selectionStart === el.value.length) {
-      const formatted = FichaMascaras.formatar("documento", raw);
-      if (formatted.replace(/[.\s/-]/g, "") === raw.toUpperCase()) el.value = formatted;
-    }
-    searchPeople(el);
-  }
+  if (fichas) lista.iniciar(fichas);
   function specialForm(i) {
     if (d.open) d.close();
     open(i);
   }
   let cat = 1,
     sel = [],
-    who = [],
-    draft = [],
+    // Consulta que nenhuma ficha escolhida aceita: entra só se a troca de ficha a atender.
+    aguardando = null,
     d = $("drawer");
-  const flip = (arr, id) => (arr.includes(id) ? arr.filter((v) => v !== id) : [...arr, id]),
-    fits = (i, j) => !services[i][5] || services[i][5] === people[j][2];
+  const fits = (i, j) => !services[i][5] || services[i][5] === people[j][2];
   function calc() {
     let rows = [],
       skip = [];
-    for (const j of who) for (const i of sel) (fits(i, j) ? rows : skip).push([i, j]);
-    const cells = who.length ? rows : sel.map((i) => [i, 0]);
+    for (const j of lista.who) for (const i of sel) (fits(i, j) ? rows : skip).push([i, j]);
+    const cells = lista.who.length ? rows : sel.map((i) => [i, 0]);
     const estimate = window.estimarCotaConsultas(cells.map(([i, j]) => ({
       alvo: j, valor: db[i].v, cota: db[i].cota,
     })));
     const lines = new Map(cells.map(([i, j], n) => [i + ":" + j, estimate.linhas[n]]));
     const variable = cells.some(([i]) => db[i].flex);
-    const cost = estimate.aCotar
-      ? estimate.atos === cells.length ? "Emolumentos" : "Sob consulta"
-      : estimate.cobertas && !estimate.total ? "Na cota" : (variable ? "≥ " : "") + money(estimate.total);
+    // Total zero: os selos dizem a cota de cada eixo já com a escolha, ou grátis. O cartório na
+    // cota espera o registro.
+    const cost = !cells.length ? "A Confirmar" : estimate.aCotar ? "Sob Consulta"
+      : !estimate.total && !variable ? window.selosEscolhaEstudio(cells.map(([i]) => db[i].cota), estimate.porEixo) || window.seloFonteEstudio({ valor: 0 })
+      : (variable ? "A Partir de " : "") + formatarCentavos(estimate.total);
     return { rows, skip, cost, lines, ...estimate };
   }
-  const mark = (i) =>
-    '<span class="mark ' +
+  const mark = (i) => db[i].k === chaveCompleta ? categoriasEstudio.icone("credito")
+    : '<span class="mark ' +
     (["Quod", "CENPROT"].includes(db[i].o) ? "" : "square") +
-    '" style="background:#fff">' +
+    '">' +
     (db[i].l
       ? '<img loading="lazy" alt="' + esc(db[i].o) + '" title="' + esc(db[i].org) + '" src="' + esc(db[i].l) + '">'
       : I("file")) +
     "</span>";
   function offer(x) {
-    return x.cota?.rotulo || x.oferta || (x.v === null
+    return x.cota?.rotulo || (x.oferta ? moedaEstudio.semQuebra(x.oferta.replace(/^A partir de /i, "A Partir de ")) : null) || (x.v === null
       ? "Sob consulta"
-      : x.v ? (x.flex ? "A partir de " : "") + money(x.v) : "Grátis");
+      : x.v ? (x.flex ? "A Partir de " : "") + formatarCentavos(x.v) : "Grátis");
   }
+  // O consumo vai no selo da plataforma, com a cota da própria linha (estudio-consumo.js).
   function price(i, line) {
     const x = db[i];
     if (x.s !== "disponivel") return '<span class="state">' + esc(statusText[x.s] || "Indisponível") + "</span>";
-    if (x.cota) {
-      const included = line ? line.coberta : !x.cota.cheia;
-      const label = !line ? offer(x)
-        : included ? (x.cota.cartorio ? "Só emolumentos" : "Na cota")
-        : line.preco == null ? "Sob consulta" : (x.flex ? "A partir de " : "") + money(line.preco);
-      return '<span class="planUsage' + (included ? " good" : "") + '" title="' + esc(offer(x)) + '">' +
-        esc(label) + "</span>";
-    }
-    if (x.v === 0) return '<span class="planUsage good">' + esc(offer(x)) + '</span>';
-    return x.v === null ? "Sob consulta" : (x.flex ? "<small>A partir de</small>" : "") + money(x.v);
+    const coberta = line ? line.coberta : !!(x.cota && !x.cota.cheia);
+    const valor = line ? (line.preco == null ? null : line.preco / 100) : x.v == null ? null : x.v / 100;
+    return window.seloFonteEstudio({ chave: x.k, cota: x.cota }, { coberta, valor, minimo: x.flex }) || "Sob Consulta";
   }
-  // Só a lista usa o selo. A prévia e o nome acessível mantêm a oferta completa.
-  function catalogPrice(i) {
-    const x = db[i];
-    return x.s === "disponivel" && x.cota ? window.seloCotaHtml(x.cota, { rotulo: offer(x) }) : price(i);
-  }
-  const ava = (j) => identidadeEstudio.avatar(people[j][2]);
-  const identity = (j) =>
-    ava(j) +
-    '<span class="grow"><b>' +
-    esc(people[j][0]) +
-    "</b><small>" +
-    esc(people[j][1]) +
-    "</small></span>";
-  paths.alert = "M12 3 2 20h20L12 3ZM12 9v5m0 3v.1";
+  const catalogPrice = i => price(i);
   const hints = [
     "Contatos de uma pessoa, com datas",
     "Matrículas localizadas por estado",
@@ -278,7 +216,12 @@ window.estudioCatalogo = function ({
     "Certificado de regularidade",
     "Situação cadastral e sede",
   ];
-  const saved = (j, i) => known.filter((r) => r.j === j && (i === undefined || r.i === i));
+  const saved = (j, i) => {
+    const rows = known.get(j);
+    if (i === undefined) return rows ? [...rows.values()] : [];
+    const result = rows?.get(i);
+    return result ? [result] : [];
+  };
   const same = (j, i) => saved(j, i)[0];
   function relevantResult(j, selection) {
     const all = saved(j);
@@ -288,44 +231,59 @@ window.estudioCatalogo = function ({
     }
     return all[0];
   }
+  const peekBody = r =>
+    (r.selo ? seloResultado(r.selo) : "<span>" + esc(r.summary) + "</span>") + "<small>" + r.when + "</small>" + I("right");
   function hint(j, origin) {
     const r = relevantResult(j, sel);
     if (!r) return '<span class="peek emptyPeek">' + I("clock") + "Sem resultado recente</span>";
     return btn(
       "peek:" + j + ":" + origin,
-      I(r.warn ? "alert" : "clock") +
-        "<span>" +
-        esc(r.summary) +
-        " · " +
-        r.when.toLowerCase() +
-        "</span>" +
-        I("right"),
-      "peek " + (r.warn ? "warn" : "blue"),
+      peekBody(r),
+      "peek",
     );
   }
-  let restoreQuery = "";
+  const totalCatalogo = () => db.filter(x => x.s !== "restrita").length;
   const statusText = {
+    restrita: "Restrita",
     disponivel: "Disponível",
     indisponivel: "Indisponível",
     orcamento: "Orçamento",
     manutencao: "Manutenção",
     em_breve: "Em breve",
   };
-  const groups = [...new Set(db.map((x) => x.g))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+  const groups = categoriasEstudio.ordem.map(categoriasEstudio.titulo).filter((g) => db.some((x) => x.g === g));
   const groupNames = ["Destaques", "Todas", ...groups];
   const accepted = (x) => (x.t.length === 1 ? (x.t[0] === "PF" ? "CPF" : "CNPJ") : "CPF e CNPJ");
-  const keywords = db.map((x, i) =>
+  const wordsFor = (x, i) =>
     norm(
-      [x.n, x.g, x.k.replaceAll("_", " "), x.o, x.org, x.e, services[i][0], services[i][6], accepted(x)].join(
+      [x.n, x.g, x.assunto, x.k.replaceAll("_", " "), x.o, x.org, x.e, services[i][0], services[i][6], accepted(x)].join(
         " ",
       ),
-    ),
-  );
+    );
+  const keywords = db.map(wordsFor);
+  // Uma entrada direta no histórico recebe só as marcas da página. A primeira
+  // busca textual usa exatamente os mesmos termos e apelidos da vitrine.
+  let indexed = !initial;
+  function addSources(items) {
+    for (const item of items) {
+      const x = normalizeSource(item);
+      const i = index.get(x.k) ?? db.length;
+      index.set(x.k, i);
+      db[i] = x;
+      services[i] = describe(x);
+      keywords[i] = wordsFor(x, i);
+    }
+  }
   const extra = db.map((x) => norm(x.d));
   // Ordene apenas os índices visuais. O pedido e as prévias usam os índices originais.
   const byName = new Intl.Collator("pt-BR", { sensitivity: "base", numeric: true });
   const featured = i => db[i].h >= 0 && db[i].h < 6;
-  const byAvailability = (a, b) => window.ordemFonteConsulta(db[a].s) - window.ordemFonteConsulta(db[b].s);
+  const ordemCredito = i => fontesCredito.indexOf(db[i].k);
+  const byAvailability = (a, b) => {
+    if (completa && cat > 1 && ordemCredito(a) >= 0 && ordemCredito(b) >= 0)
+      return ordemCredito(a) - ordemCredito(b);
+    return window.ordemFonteConsulta(db[a].s) - window.ordemFonteConsulta(db[b].s);
+  };
   const catalog = db.map((_, i) => i).sort((a, b) => {
     if (featured(a) || featured(b)) return Number(featured(b)) - Number(featured(a));
     return byName.compare(services[a][0], services[b][0]);
@@ -340,8 +298,6 @@ window.estudioCatalogo = function ({
   let state = "",
     type = "",
     scope = "";
-  paths.filter = "M3 7h5m5 0h8M3 17h9m5 0h4M8 4h5v6H8zM12 14h5v6h-5z";
-  paths.info = "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 11v5m0-9v.1";
   function clearFilter() {
     cat = 1;
     state = type = scope = "";
@@ -354,13 +310,14 @@ window.estudioCatalogo = function ({
     const matches = [], descriptions = [];
     catalog.forEach((i) => {
       const x = db[i];
-      if (group > 1 && groupNames[group] !== x.g) return;
+      if (group > 1 && groupNames[group] !== x.g &&
+          !(completa && x.k === "protestos" && groupNames[group] === categoriasEstudio.titulo("credito"))) return;
       if ((tp && !x.t.includes(tp)) || (sc && x.e !== sc)) return;
       if (
         st === "gratis"
           ? x.s !== "disponivel" || x.v !== 0
           : st === "saved"
-            ? !who.some((j) => saved(j, i).length)
+            ? !lista.who.some((j) => saved(j, i).length)
             : st && x.s !== st
       )
         return;
@@ -372,9 +329,9 @@ window.estudioCatalogo = function ({
   }
   function serviceAction(i, on, prior) {
     const x = db[i], available = x.s === "disponivel";
-    const verb = on ? "Retirar " : !available ? "Detalhes de " : prior ? "Consultar novamente · " : "Adicionar ";
+    const verb = on ? "Retirar " : !available ? "Detalhes de " : prior ? "Consultar Novamente, " : "Adicionar ";
     return {
-      label: verb + services[i][0] + " · " + x.o + " · " + (available ? offer(x) : statusText[x.s] || "Indisponível"),
+      label: verb + services[i][0] + ", " + x.o + ", " + (available ? offer(x) : statusText[x.s] || "Indisponível"),
       icon: on ? "check" : !available || spKeys.includes(x.k) ? "right" : "plus",
     };
   }
@@ -382,22 +339,35 @@ window.estudioCatalogo = function ({
     const x = db[i],
       s = services[i],
       on = sel.includes(i),
-      allowed = !who.length || who.some((j) => fits(i, j)),
-      found = who.filter((j) => saved(j, i).length);
+      allowed = !lista.who.length || lista.who.some((j) => fits(i, j)),
+      found = lista.who.filter((j) => saved(j, i).length);
+    if (x.s === "restrita") return `<div class="svc"><div class="service odLinhaRestrita">
+      ${mark(i)}<span class="grow name"><b>${esc(s[0])}</b><small>${esc(x.o)}, ${accepted(x)}</small></span>
+      ${window.acessoRestrito({ estado: x.s, pedir_acesso_url: x.acesso }, x.n)}
+    </div></div>`;
     const last = found.length ? saved(found[0], i)[0] : null;
+    if (completa && fontesCredito.includes(x.k) && !last) {
+      const conjunto = x.k === chaveCompleta;
+      const texto = mark(i) + '<span class="grow name"><b>' + esc(s[0]) + '</b><small>' + esc(x.d) + '</small></span>' +
+        (conjunto ? '<span class="odBotao principal creditoConsultar">' + I("consultar") + 'Consultar</span>' : '') + '<span class="add">' + I("right") + '</span>';
+      return '<div class="svc svcCredito' + (conjunto ? ' svcCreditoCompleto' : '') + '">' +
+        btn("s:" + i, texto, "service", 'aria-label="' + esc("Consultar " + s[0]) + '"') +
+        (conjunto ? '' : btn("info:" + i, I("eye") + '<span>Prévia</span>', "detailsIcon", 'aria-label="Prévia de ' + esc(s[0]) + '"')) +
+        '</div>';
+    }
     const sub =
       !allowed && x.s === "disponivel"
-        ? '<span class="warn">Somente ' + accepted(x) + " · escolha outra ficha</span>"
+        ? '<span class="warn">Somente ' + accepted(x) + ", escolha outra ficha</span>"
         : x.h >= 0 && x.h < 6
-          ? esc(x.o) + " · " + hints[x.h]
-          : esc(x.o) + " · " + accepted(x);
+          ? esc(x.o) + ", " + hints[x.h]
+          : esc(x.o) + ", " + accepted(x);
     const previous = last
       ? btn(
           "past:" + i,
           I("clock") +
             "<span>" +
-            (found.length === 1 ? last.when + (last.uf ? " · " + last.uf : "") : found.length + " fichas") +
-            "</span><b>Ver resultado" +
+            (found.length === 1 ? last.when + (last.uf ? ", " + last.uf : "") : found.length + " fichas") +
+            "</span><b>Ver Resultado" +
             (found.length > 1 ? "s" : "") +
             "</b>" +
             I("right"),
@@ -441,7 +411,7 @@ window.estudioCatalogo = function ({
       has = state || type || scope,
       normal = !q && !has && cat <= 1;
     inlineFilters(normal, has);
-    let title = cat > 1 ? tituloEstudio(groupNames[cat]) : q ? "Resultados" : "Todas as consultas";
+    let title = cat > 1 ? groupNames[cat] : q ? "Resultados" : "Todas as consultas";
     let tags = [
       type === "PF" ? "CPF" : type ? "CNPJ" : "",
       statusText[state] || { gratis: "Grátis", saved: "Já consultadas" }[state] || "",
@@ -452,28 +422,19 @@ window.estudioCatalogo = function ({
       : '<div class="between matches"><div><b>' +
         esc(title) +
         " (" +
-        list.length +
+        list.filter(i => db[i].s !== "restrita").length +
         ")</b>" +
-        (tags.length ? "<small>" + tags.join(" · ") + "</small>" : "") +
+        (tags.length ? "<small>" + tags.join(", ") + "</small>" : "") +
         "</div>" +
         btn("catalog", "Limpar") +
         "</div>";
     const scroll = keepPosition ? $("list").scrollTop : 0;
     $("list").innerHTML =
       list.map(serviceRow).join("") ||
-      '<div class="empty">Nenhuma consulta para esses filtros.<br>' +
-        btn("catalog", "Limpar filtros") +
-        "</div>";
+      vazioEstudio({ icone: "busca", titulo: "Nenhuma Consulta Encontrada", frase: "Tente outro nome ou outra categoria.",
+        botao: btn("catalog", "Limpar Filtros", "odBotao") });
     $("list").scrollTop = scroll;
   }
-  shadow.addEventListener("paginar", (event) => {
-    const target = event.target;
-    if (target.closest("#matches")) {
-      searchPeople($("look"), event.detail);
-    } else if (target.closest("#archiveEnd")) {
-      loadHistory(event.detail);
-    }
-  });
   const fields = {
     birthdate: "data de nascimento",
     nome_mae: "nome da mãe",
@@ -494,6 +455,13 @@ window.estudioCatalogo = function ({
   function intercept(i) {
     const x = db[i],
       idx = spKeys.indexOf(x.k);
+    if (x.k === chaveCompleta) {
+      // Quem vem de Combinações troca de painel, não empilha.
+      if (d.open) gaveta.fechar();
+      if (lista.who.length === 1) consultarPessoa?.({ pessoaId: people[lista.who[0]][4], familia: "credito" });
+      else buscarFamilia?.("credito", "", null, { creditoCompleto: true });
+      return true;
+    }
     if (x.s !== "disponivel") {
       info(i);
       return true;
@@ -505,102 +473,27 @@ window.estudioCatalogo = function ({
     return false;
   }
 
-  function setup() {
+  function atalhos() {
     $("more").innerHTML = btn("kits", I("layers") + "Combinações");
     quick();
     $("lens").innerHTML = I("lens");
     $("whoIcon").innerHTML = I("user");
-    $("search").placeholder = "Buscar em " + db.length + " consultas";
+  }
+  function setup() {
+    atalhos();
+    $("search").placeholder = "Buscar em " + totalCatalogo() + " consultas";
     $("search").oninput = () => {
       cat = 1;
       renderList();
     };
-    $("q").oninput = (e) => {
-      $("people").scrollTop = 0;
-      searchInput(e.target);
-      renderPeople();
-    };
-    render();
-  }
-  function matches(v) {
-    let q = norm(v);
-    return people
-      .map((p, i) => i)
-      .filter(
-        (i) =>
-          norm(people[i].slice(0, 4).join(" ")).includes(q) ||
-          (/^[0-9.\s/-]+$/.test(q) && people[i][1].replace(/\D/g, "").includes(q.replace(/\D/g, ""))),
-      );
-  }
-  function person(j, arr, action) {
-    let on = arr.includes(j);
-    return (
-      '<div class="record">' +
-      btn(
-        action + ":" + j,
-        identity(j) + '<span class="check">' + (on ? I("check") : "") + "</span>",
-        "person " + (on ? "selected" : ""),
-        'aria-pressed="' + on + '"',
-      ) +
-      (action === "draft" ? recordPreview(j, action) : hint(j, action)) +
-      "</div>"
-    );
-  }
-  function showSelectedPeople() {
-    visiblePeople = [...new Set([...who, ...recent])];
-    $("q").value = "";
-    $("people").scrollTop = 0;
-  }
-  function renderPeople() {
-    const value = $("q").value;
-    const list = $("people");
-    const rows = value ? matches(value) : visiblePeople;
-    $("who").textContent = who.length ? "Quem será consultado?" : "Quem você quer consultar?";
-    list.innerHTML = rows.map(j => '<div class="personRow">' + person(j, who, "p") + "</div>").join("") ||
-      '<div class="empty">Nenhuma ficha encontrada.<br>' + btn("adddoc", "Usar CPF ou CNPJ") + "</div>";
-    $("pickLinks").innerHTML =
-      btn("people", who.length ? "Editar seleção" : "Ver todos " + I("right")) +
-      btn("batch", I("clip") + "Colar lista");
-  }
-  // A altura útil já desconta busca, atalhos, total e avisos do pedido.
-  const peopleSize = new ResizeObserver(([entry]) => {
-    const list = entry.target;
-    const height = entry.contentRect.height;
-    if (!height) return;
-    const minimum = parseFloat(getComputedStyle(list).getPropertyValue("--row-min"));
-    const rows = Math.max(1, Math.floor(height / minimum));
-    list.style.setProperty("--row-height", height / rows + "px");
-  });
-  peopleSize.observe($("people"));
-  function render() {
-    if (!who.length && state === "saved") state = "";
-    renderList(true);
-    renderPeople();
-    renderTarget();
-    renderTotals();
-  }
-  function renderTarget() {
-    const selected = who.length;
-    const names = (selected ? who : people.slice(0, 2).map((_, j) => j))
-      .slice(0, 2).map((j) => esc(people[j][0].split(" ")[0])).join(" · ");
-    const title = selected === 1 ? esc(people[who[0]][0]) : selected ? selected + " fichas selecionadas" : "Pessoas e Empresas";
-    $("target").innerHTML =
-      btn(
-        "people",
-        (selected === 1 ? ava(who[0]) : sign("users")) +
-          '<span class="grow"><b>' + title + '</b><small>' +
-          (selected === 1 ? esc(people[who[0]][1]) : names || "Buscar por nome, CPF ou CNPJ") +
-          '</small></span><span class="openList">' + (selected ? "Editar" : "Ver lista") + I("right") + "</span>",
-        "mobile target",
-        'aria-haspopup="dialog"',
-      ) + (selected === 1 ? hint(who[0], "p") : "");
+    lista.render();
   }
 
   // Marcar uma fonte não altera a lista filtrada. Preserve foco, rolagem e imagens.
   function setSelection(next) {
     const previous = sel;
     sel = next;
-    for (const button of $("list").querySelectorAll(".service")) {
+    for (const button of $("list").querySelectorAll("button.service[data-a]")) {
       const i = Number(button.dataset.a.split(":")[1]);
       const on = sel.includes(i);
       if (button.classList.contains("selected") === on) continue;
@@ -619,35 +512,35 @@ window.estudioCatalogo = function ({
   function renderTotals() {
     const { rows, skip, cost, unidades } = calc(),
       text = sel.length ? sel.length + (sel.length === 1 ? " serviço" : " serviços") : "Escolha uma consulta",
-      selected = who.length,
+      selected = lista.who.length,
       ready = sel.length && selected && rows.length,
       step = !sel.length ? "catalog" : !selected ? "people" : !rows.length ? "people" : "review",
       label = !sel.length
-        ? "Revisar consulta"
+        ? "Escolher Consultas"
         : !selected
-          ? "Escolher ficha"
+          ? "Escolher Ficha"
           : !rows.length
-            ? "Trocar pessoa"
-            : "Revisar consulta";
+            ? "Trocar Pessoa"
+            : "Escolher Consultas";
     $("bottom").innerHTML =
       '<div class="between">' +
       (sel.length
         ? btn("chosen", text + " " + I("down"), "blue")
-        : '<span class="muted">Total estimado</span>') +
+        : '<span class="muted">Total Estimado</span>') +
       '<span class="amount">' +
       cost +
       "</span></div>" +
       btn(
         step,
-        (ready ? "Revisar consulta" : !sel.length ? "Revisar consulta" : label) + I("next"),
-        "primary full",
+        label + I("next"),
+        "odBotao principal full",
         !sel.length ? "disabled" : "",
       ) +
       '<div class="mini">' +
       (skip.length
         ? '<span class="warn">' +
           rows.length +
-          (rows.length === 1 ? " consulta · " : " consultas · ") +
+          (rows.length === 1 ? " consulta, " : " consultas, ") +
           skip.length +
           (skip.length === 1 ? " item fora do total" : " itens fora do total") +
           "</span>"
@@ -659,7 +552,7 @@ window.estudioCatalogo = function ({
               selected +
               (selected === 1 ? " ficha" : " fichas")
             : I("lock") + "Você confere antes de confirmar") +
-      (unidades ? " · " + unidades + (unidades === 1 ? " unidade do plano" : " unidades do plano") : "") +
+      (unidades ? ", " + unidades + (unidades === 1 ? " unidade do plano" : " unidades do plano") : "") +
       "</div>";
     $("cart").innerHTML =
       btn(
@@ -676,28 +569,65 @@ window.estudioCatalogo = function ({
           I("up"),
         "",
       ) + (!sel.length
-        ? btn("people", (selected ? "Editar fichas" : "Escolher ficha") + I("users"), "primary")
-        : btn(step, label + I("next"), "primary"));
+        ? btn("people", (selected ? "Editar Fichas" : "Escolher Ficha") + I("users"), "odBotao principal")
+        : btn(step, label + I("next"), "odBotao principal"));
   }
-  Object.assign(paths, {
-    back: "M20 12H4m7-7-7 7 7 7",
-    users: "M14 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M2 21v-2a8 5 0 0 1 16 0v2M18 4q6 3 0 7m1 4q4 1 3 6",
-    pin: "M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0",
-    copy: "M9 9h12v12H9zM5 15H3V3h12v2",
-    edit: "M13 5H4v15h15v-9m-10 4 4-1L22 5l-3-3-9 9-1 4Z",
-    ticket: "M5 3h14v18l-4-2-3 2-3-2-4 2zM9 8h6M9 12h4",
-    scales: "M12 3v18M6 21h12M4 6h16M5 6 1 14q4 4 8 0L5 6m14 0-4 8q4 4 8 0l-4-8",
-    tree: "M8 3h8v5H8zM12 8v4M5 16v-4h14v4M2 16h6v5H2zM16 16h6v5h-6z",
+  const situacoesHistorico = [["tudo", "Tudo"], ["andamento", "Em Andamento"], ["prontas", "Prontas"], ["sem_resposta", "Sem Resposta"]];
+  // A primeira pintura usa os controles reais, antes de ligar os eventos
+  // e a gaveta. Os dois painéis recebem as leituras em paralelo.
+  if (preparar) {
+    if (initial) {
+      controlesHistorico();
+      for (const el of $("archive").querySelectorAll(".odPilulas, .archiveControls")) el.inert = true;
+      return () => { $("recent").innerHTML = historicoPendente(); };
+    }
+    atalhos();
+    inlineFilters(true, false);
+    lista.renderTarget();
+    lista.renderPeople();
+    renderTotals();
+    $("list").replaceChildren();
+    $("people").replaceChildren();
+    const total = $("filters").querySelector("span");
+    total.textContent = "";
+    for (const el of shadow.querySelectorAll("button, select, input")) el.inert = true;
+    return () => {
+      total.innerHTML = barra(24);
+      $("people").innerHTML = lista.esperando();
+      return repetir(7, i => {
+        const dica = agencies[i] ? agencies[i] + ", " + hints[i] : "";
+        const titulo = barra([185, 164, 143, 94, 177, 146, 158][i], 13);
+        return linha(
+          caixa(40) + `<span class="es-texto" data-dica="${esc(dica)}">${titulo}${barra(125 + i % 3 * 34)}</span>` +
+          `<span class="es-preco">${caixa(100, 32, "999px")}</span>` + caixa(32, 32, "50%") + caixa(56, 14), "es-servico");
+      });
+    };
+  }
+  for (const el of shadow.querySelectorAll("[inert]")) el.inert = false;
+  const gaveta = lista.ligar();
+  shadow.addEventListener("paginar", (event) => {
+    if (event.target.closest("#archiveEnd")) loadHistory(event.detail);
   });
-  const sign = (k) => '<span class="sign">' + I(k) + "</span>";
-  const qty = (n, one, many) => n + " " + (n === 1 ? one : many);
-  const notice = (icon, t, c = "") =>
-    '<div class="note ' + c + '">' + I(icon) + "<span>" + t + "</span></div>";
   const fact = (k, t) => '<div class="fact"><span>' + k + "</span><b>" + t + "</b></div>";
   const personCard = (j) => '<div class="identity">' + identity(j) + "</div>";
-  const backBtn = (a, t) => btn(a, I("back") + t, "backBtn");
-  const amountLine = (label, amt) =>
-    '<div class="between"><span>' + label + '</span><span class="amount">' + amt + "</span></div>";
+  // A prévia usa o estimador do carrinho. Só a revisão pode contratar.
+  function rodapeCatalogo(acao, texto, selecao, secundaria) {
+    const { total, aCotar, porEixo, linhas } = selecao;
+    const fonte = selecao.fontes.find(x => porEixo[x.cota?.eixo] > 0) || selecao.fontes.find(x => x.cota);
+    const cota = fonte?.cota;
+    const botao = fragmento(btn(acao, texto, "")).firstElementChild;
+    const uso = porEixo[cota?.eixo] || 0;
+    return rodapePedidoEstudio({
+      botao, acao: texto, secundaria, previa: true, cota, uso,
+      nota: "", consumo: window.consumoDepoisEstudio({ cota, uso }),
+      custo: aCotar || !linhas.length || selecao.fontes.some((x, i) => x.flex && !linhas[i].coberta) ? null : total,
+    });
+  }
+  function rodapeFonte(i, acao, texto, secundaria) {
+    const fonte = db[i];
+    const estimativa = window.estimarCotaConsultas([{ alvo: 0, valor: fonte.v, cota: fonte.cota }]);
+    return rodapeCatalogo(acao, texto, { ...estimativa, fontes: [fonte] }, secundaria);
+  }
   const sourceLine = (i, subtitle, end = "", label = "") =>
     '<div class="source">' +
     mark(i) +
@@ -722,139 +652,39 @@ window.estudioCatalogo = function ({
         I("right"),
       "menuitem",
     );
+  function apoioFichas(fichas) {
+    if (!fichas.length) return "";
+    if (fichas.length > 1) return "Para " + fichas.length + " fichas";
+    const [nome, documento] = people[fichas[0]];
+    return "Para " + (!nome || nome === "Sem nome" || nome === "Novo Documento" ? documento : nome);
+  }
   const panels = {
-    "Filtrar consultas": ["filter", "Catálogo · " + db.length + " consultas"],
+    "Filtrar consultas": ["filter", "Catálogo, " + totalCatalogo() + " consultas"],
     "Adicionar documentos": ["clip", "Pessoas e Empresas"],
-    "Consultas escolhidas": ["layers", "Seu pedido"],
-    "Revisar consulta": ["ticket", "Confirmar pedido"],
+    "Consultas escolhidas": ["layers", "Seu Pedido"],
+    "Escolher Consultas": ["ticket", "Confirmar pedido"],
     Combinações: ["layers", "Consultas"],
-    Histórico: ["clock", "Seu acervo"],
+    Histórico: ["clock", "Seu Acervo"],
     "Busca direta": ["lens", "Consultas"],
     "Resultado de exemplo": ["done", "Pedido simulado"],
   };
-  let pickType = "",
-    restoreScroll = 0;
   function drawer(title, body, foot = "", options = {}) {
     const [defaultIcon, context] = panels[title] || ["file", "Consultas"];
-    const { symbol = sign(defaultIcon), hint = context, back = "", focus = "", key = "" } = options;
-    remember(key);
-    d.dataset.view = key;
-    d.innerHTML =
-      '<div class="dtop">' +
-      mini("back", "back", "Voltar", "round") +
-      symbol +
-      '<div class="grow"><div class="kicker">' +
-      hint +
-      '</div><h2 id="drawerTitle" tabindex="-1">' +
-      title +
-      "</h2></div>" +
-      mini("close", "x", "Fechar painel", "round") +
-      '</div><div class="dbody">' +
-      back +
-      body +
-      "</div>" +
-      (foot ? '<div class="dfoot">' + foot + "</div>" : "") +
-      '<div id="announce" class="sr" aria-live="polite"></div>';
-    if (!d.open) d.showModal();
-    d.querySelector(".dbody").scrollTop = 0;
-    const target = focus && innerWidth > 920 ? $(focus) : $("drawerTitle");
-    target.focus({ preventScroll: true });
-    motion(false);
+    const { symbol = defaultIcon, hint = context } = options;
+    lista.drawer(title, body, foot, { ...options, symbol, hint: hint === "Consultas" ? esc(apoioFichas(lista.who)) : hint });
   }
   function recordPreview(j, action) {
     const r = relevantResult(j, sel);
     if (!r) return '<span class="peek emptyPeek">' + I("clock") + "Sem resultado recente</span>";
     return btn(
       "peek:" + j + ":" + action,
-      mark(r.i) + "<span>" + esc(r.summary) + "</span><small>" + r.when + "</small>" + I("right"),
-      "peek " + (r.warn ? "warn" : "blue"),
-    );
-  }
-  function pick(reset = true) {
-    if (reset) {
-      draft = [...who];
-      pickType = "";
-    }
-    const filters = [
-      ["", "Todas"],
-      ["PF", "Pessoas"],
-      ["PJ", "Empresas"],
-    ];
-    drawer(
-      "Pessoas e Empresas",
-      '<p id="pickNotice" hidden></p><div class="pickTools"><div class="field">' +
-        I("lens") +
-        '<input id="look" type="search" maxlength="120" placeholder="Nome, CPF ou CNPJ" aria-label="Pesquisar fichas"></div><div class="segment">' +
-        filters
-          .map(([k, t]) => btn("pickType:" + k, t, "", 'aria-pressed="' + (pickType === k) + '"'))
-          .join("") +
-        '</div></div><div class="caption"><span id="count"></span>' +
-        btn("batch", I("clip") + "Colar lista") +
-        '</div><div id="matches"></div>',
-      btn("apply", "Usar seleção", "primary full", 'id="apply"'),
-      { hint: "Escolher fichas", symbol: sign("users"), focus: "look", key: "pick" },
-    );
-    $("look").value = $("q").value;
-    searchPeople($("look"));
-    $("look").oninput = (e) => {
-      searchInput(e.target);
-      d.querySelector(".dbody").scrollTop = 0;
-      drawMatches();
-    };
-    drawMatches();
-  }
-  function drawMatches() {
-    const rows = matches($("look").value).filter((j) => pagePeople.has(people[j][3]) && (!pickType || people[j][2] === pickType));
-    // Ao reabrir, as fichas já escolhidas vêm primeiro e não mudam de posição a cada toque.
-    rows.sort((a, b) => Number(who.includes(b)) - Number(who.includes(a)));
-    $("count").textContent = qty(rows.length, "ficha", "fichas");
-    $("matches").innerHTML =
-      rows.map((j) => person(j, draft, "draft")).join("") ||
-      '<div class="empty">Nenhuma ficha encontrada.<br>' +
-        btn("adddoc", I("plus") + "Adicionar por documento") +
-        "</div>";
-    $("matches").insertAdjacentHTML("beforeend", paginacaoEstudio(page, peoplePages));
-    $("apply").textContent = draft.length
-      ? "Usar " + qty(draft.length, "ficha", "fichas")
-      : who.length
-        ? "Limpar seleção"
-        : "Selecione uma ficha";
-    $("apply").disabled = !draft.length && !who.length;
-    $("announce").textContent = qty(draft.length, "ficha selecionada", "fichas selecionadas");
-  }
-  function batchPanel() {
-    const fromPick = !!$("look");
-    const value = ($("look") || $("q")).value;
-    if (!fromPick) {
-      draft = [...who];
-      pickType = "";
-    } else restoreQuery = value;
-    drawer(
-      "Colar documentos",
-      '<p>Use um CPF ou CNPJ por linha. Também aceitamos listas separadas por vírgula.</p><textarea rows="7" id="docs" aria-label="Documentos" placeholder="Cole os documentos aqui">' +
-        esc(value) +
-        '</textarea><div id="error" class="err" role="alert"></div>' +
-        notice("info", "Documentos repetidos entram uma vez. Até 50 documentos por pedido."),
-      btn("parse", "Conferir lista " + I("next"), "primary full"),
-      {
-        symbol: sign("clip"),
-        hint: "Pessoas e Empresas",
-        back: fromPick ? backBtn("backPick", "Voltar às fichas") : "",
-        focus: "docs",
-      },
+      mark(r.i) + peekBody(r),
+      "peek",
     );
   }
   function openPast(j, origin, i) {
-    if (origin === "draft") restoreQuery = $("look").value;
-    restoreScroll = d.open ? d.querySelector(".dbody").scrollTop : 0;
-    const persons = j < 0 ? who.filter((x) => saved(x, i).length) : [j],
+    const persons = j < 0 ? lista.who.filter((x) => saved(x, i).length) : [j],
       one = persons.length === 1 ? persons[0] : null;
-    const back =
-      origin === "review"
-        ? backBtn("backReview", "Voltar à revisão")
-        : origin === "draft"
-          ? backBtn("backPick", "Voltar às fichas")
-          : "";
     const cards = persons
       .map(
         (x) =>
@@ -863,7 +693,7 @@ window.estudioCatalogo = function ({
             .map((r, n) => {
               return (
                 '<section class="resultRow">' +
-                sourceLine(r.i, services[r.i][2] + " · " + r.when) +
+                sourceLine(r.i, services[r.i][2] + ", " + r.when) +
                 "<h3>" +
                 esc(r.summary) +
                 "</h3>" +
@@ -874,22 +704,13 @@ window.estudioCatalogo = function ({
             .join(""),
       )
       .join("");
-    let foot = btn("close", "Voltar ao pedido", "linebtn full");
-    if (origin === "draft") foot = btn("backPick", "Voltar à seleção", "primary full");
-    if (origin === "review") foot = btn("backReview", "Voltar à revisão", "primary full");
-    if (origin === "list" && who.length === 1 && db[i].s === "disponivel" && !spKeys.includes(db[i].k)) {
-      const fee = esc(offer(db[i]));
-      foot =
-        btn(
-          "reuse:" + i,
-          sel.includes(i) ? "Retirar nova consulta do pedido" : "Manter resultado salvo",
-          "primary full",
-        ) +
-        btn(
-          "repeat:" + i,
-          sel.includes(i) ? "Continuar com a nova consulta" : "Consultar novamente · " + fee,
-          "text full",
-        );
+    let foot = btn("close", "Voltar ao Pedido", "odBotao full");
+    if (origin === "draft") foot = btn("back", "Voltar à Seleção", "odBotao principal full");
+    if (origin === "list" && lista.who.length === 1 && db[i].s === "disponivel" && !spKeys.includes(db[i].k)) {
+      const manter = fragmento(btn("reuse:" + i,
+        sel.includes(i) ? "Retirar Nova Consulta do Pedido" : "Manter Resultado Salvo", "")).firstElementChild;
+      foot = rodapeFonte(i, "repeat:" + i,
+        sel.includes(i) ? "Continuar com a Nova Consulta" : "Consultar Novamente", manter);
     }
     drawer(
       one === null ? "Resultados salvos" : esc(people[one][0]),
@@ -897,8 +718,7 @@ window.estudioCatalogo = function ({
       foot,
       {
         hint: one === null ? "Histórico" : esc(people[one][1]),
-        symbol: one === null ? sign("clock") : ava(one),
-        back: origin === "draft" || origin === "review" ? "" : back,
+        symbol: one === null ? "clock" : ava(one),
         key: "past",
       },
     );
@@ -917,27 +737,13 @@ window.estudioCatalogo = function ({
       "Localize processos em que a pessoa ou empresa aparece no primeiro grau do e-SAJ de São Paulo.",
       "Emita a Certidão Negativa de Débitos Trabalhistas (CNDT) para um CPF ou CNPJ.",
     ];
-    const matchesPrevious = who.filter((j) => saved(j, i).length);
+    const matchesPrevious = lista.who.filter((j) => saved(j, i).length);
     let body =
       '<div class="serviceIntro"><div class="caption"><b>O que você recebe</b>' +
       source +
       '</div><p class="intro">' +
       esc(benefits[x.h] || x.d || x.n) +
       "</p></div>";
-    if (matchesPrevious.length)
-      body += navRow(
-        "past:" + i,
-        sign("clock"),
-        "Ver resultado salvo",
-        qty(matchesPrevious.length, "ficha com resultado", "fichas com resultados") + " · Grátis",
-      );
-    body +=
-      '<div class="facts">' +
-      fact("Fonte", esc(x.org)) +
-      fact("Categoria", esc(tituloEstudio(x.g))) +
-      fact("Tipo de Documento", accepted(x)) +
-      (req.length ? fact("Pode pedir", esc(req.join(", "))) : "") +
-      "</div>";
     if (!available)
       body += notice(
         "info",
@@ -950,116 +756,135 @@ window.estudioCatalogo = function ({
         "info",
         "O valor pode mudar conforme os dados da pesquisa. Confira a cotação antes de confirmar.",
       );
-    body += exhibit(i);
-    const foot = available
-      ? amountLine(
-          x.cota ? "Uso do plano" : x.flex ? "Preço mínimo" : "Por ficha",
-          price(i),
-        ) +
-        btn(
-          "fromInfo:" + i,
-          sel.includes(i)
-            ? "Retirar do pedido"
-            : spKeys.includes(x.k)
-              ? "Informar dados"
-              : "Adicionar ao pedido " + I("plus"),
-          "primary full",
-        )
-      : btn("close", "Voltar ao catálogo", "linebtn full");
+    if (matchesPrevious.length)
+      body += navRow(
+        "past:" + i,
+        sign("clock"),
+        "Ver Resultado Salvo",
+        qty(matchesPrevious.length, "ficha com resultado", "fichas com resultados") + ", Grátis",
+      );
+    body +=
+      '<div data-preview></div><div class="facts">' +
+      fact("Fonte", esc(x.org)) +
+      fact("Categoria", esc(x.g)) +
+      fact("Tipo de Documento", accepted(x)) +
+      (req.length ? fact("Pode pedir", esc(req.join(", "))) : "") +
+      "</div>";
+    let foot = btn("close", "Voltar ao Catálogo", "odBotao full");
+    if (available && sel.includes(i)) {
+      const retirar = fragmento(btn("fromInfo:" + i, "Retirar do Pedido", "")).firstElementChild;
+      foot = rodapeFonte(i, "close", "Manter no Pedido", retirar);
+    } else if (available) {
+      foot = rodapeFonte(i, "fromInfo:" + i, spKeys.includes(x.k) ? "Informar Dados" : "Adicionar ao Pedido");
+    }
     drawer(heading, body, foot, {
       symbol: x.l
         ? mark(i)
-        : sign(
-            x.g.includes("judicia") || x.g.includes("process")
-              ? "scales"
-              : x.g.includes("imóv")
-                ? "home"
-                : "file",
-          ),
+        : categoriasEstudio.icone(categoriasEstudio.daFonte(x.k)),
       hint: available ? esc(x.o) : statusText[x.s],
       key: "info",
     });
-    const preview = d.querySelector(".spec");
-    if (preview) preview.ontoggle = () => {
-      if (preview.open && preview.isConnected)
-        preview.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
-    };
+    previa(i);
   }
-  function review() {
-    const { rows, skip, cost, lines, unidades, porEixo } = calc();
-    let body =
-      '<div class="summaryLine"><b>' +
-      qty(rows.length, "consulta", "consultas") +
-      " · " +
-      qty(who.length, "ficha", "fichas") +
-      "</b>" +
-      btn("close", I("edit") + "Editar pedido") +
-      "</div>";
-    if (skip.length)
-      body += notice(
-        "alert",
-        skip
-          .map(
-            ([i, j]) =>
-              esc(people[j][0]) +
-              " · " +
-              esc(services[i][0]) +
-              " exige " +
-              accepted(db[i]) +
-              ". Fora do total.",
-          )
-          .join("<br>"),
-        "warn",
-      );
+  // A Prévia é a tela real de resultado com dados fictícios. É opcional: falha de rede,
+  // fonte sem exemplo ou exemplo que não monta a tela da família não impedem o pedido.
+  async function previa(i, retry = false) {
+    const box = d.querySelector("[data-preview]");
+    if (!box) return;
+    if (!window.estudioExemplos) {
+      const url = document.getElementById("consultasAssets")?.dataset.exemplos;
+      if (!url) return box.remove();
+      try {
+        await import(retry ? url + "&retry=" + Date.now() : url);
+      } catch {
+        if (!box.isConnected) return;
+        box.innerHTML = '<button class="text" type="button">Tentar Carregar a Prévia de Novo</button>';
+        box.firstElementChild.onclick = () => {
+          box.replaceChildren();
+          previa(i, true);
+        };
+        return;
+      }
+    }
+    if (!box.isConnected) return;
+    const tela = telaPrevia(i);
+    if (!tela) return box.remove();
+    const secao = document.createElement("section");
+    secao.className = "previaResultado";
+    secao.setAttribute("aria-label", "Prévia do Resultado, Exemplo Fictício");
+    secao.innerHTML = '<div class="faixaPrevia">' + I("eye") + "<span>Prévia do Resultado</span><span>Exemplo Fictício</span></div>";
+    secao.append(tela);
+    // Exemplo não abre PDF, não navega e não pede nada.
+    for (const a of secao.querySelectorAll("a")) a.removeAttribute("href");
+    for (const b of secao.querySelectorAll("button")) b.disabled = true;
+    secao.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); }, true);
+    box.replaceWith(secao);
+  }
+  // Os pedidos da carteira usam o motor normal de Fontes.
+  // A rota de cotacao_token é exclusiva dos atalhos de uma fonte específica.
+  async function escolherPedido() {
+    const { rows, skip } = calc();
+    // Só entra quem tem ao menos um par possível. O que fica de fora aparece na gaveta.
+    const fichas = lista.who.filter(j => rows.some(r => r[1] === j)), fontes = sel.filter(i => rows.some(r => r[0] === i));
+    if (!rows.length) return toast("As consultas marcadas não servem para as fichas escolhidas.", { estado: "falhou" });
+    if (fichas.length > 50) return toast("Escolha até 50 fichas por pedido.", { estado: "falhou" });
+    const botoes = [...shadow.querySelectorAll('[data-a="review"]')];
+    const vigente = () => botoes[0]?.isConnected && !d.open && location.hash === "#consultas";
+    if (botoes.some(b => b.getAttribute("aria-busy") === "true")) return;
+    botoes.forEach(b => b.setAttribute("aria-busy", "true"));
+    try {
+      const campos = (i, pf) => pf ? [...db[i].r, ...db[i].pf] : db[i].r;
+      const temPf = fichas.some(j => people[j][2] === "PF");
+      const extras = new Set(fontes.flatMap(i => campos(i, temPf)));
+      if (extras.size) {
+        await window.carregarModuloEstudio(document.getElementById("consultasAssets").dataset.campos);
+        if (!vigente()) return;
+      }
+      const docs = fichas.map(j => people[j][3]);
+      const previa = await lista.resolver(docs);
+      if (!vigente()) return;
+      const alvos = [...previa.encontrados, ...previa.nao_encontrados];
+      const encontrados = fichas.map(j => ({
+        ...alvos.find(a => a.documento === people[j][3]), pessoa_id: people[j][4],
+      }));
+      if (encontrados.some(a => !a.documento)) throw Error("Confira os documentos selecionados.");
+      const processos = fontes.every(i => /process|judicia/i.test(db[i].g + " " + db[i].n));
+      const contexto = contextoPedido(fontes.map(i => ({
+        chave: db[i].k, nome: processos ? db[i].n : services[i][0], descricao: db[i].org, marca: { logo: db[i].l },
+        requisitos: db[i].r, pf: db[i].pf, soTipo: services[i][5],
+        valor: db[i].v == null ? null : db[i].v / 100, minimo: db[i].flex, cota: db[i].cota,
+      })), encontrados);
+      // Fontes de uma família só abrem a tela dela, a mesma da Prévia.
+      const familias = new Set(fontes.flatMap(i => fichas.map(j => familiaDoCatalogo(db[i].k, people[j][2]))));
+      const familia = familias.size === 1 ? [...familias][0] : undefined;
+      const anteriores = rows.filter(([i, j]) => same(j, i));
+      // Uma linha por consulta: quem ela não aceita segue no pedido só com as outras.
+      const fora = sel.map(i => [i, skip.filter(r => r[0] === i)]).filter(([, pares]) => pares.length)
+        .map(([i, pares]) => `<li><b>${esc(services[i][0])}</b>, só ${accepted(db[i])}: ${
+          pares.length === 1 ? esc(people[pares[0][1]][0]) + " fica de fora" : pares.length + " fichas ficam de fora"}.</li>`).join("");
+      const alvosHtml = (fora ? `<ul class="caixaPedido foraPedido">${fora}</ul>` : "") + fichas.map((j, pos) => `<div class="alvo">
+        ${fichas.length > 1 ? "<b>" + esc(people[j][0]) + "</b>" : ""}
+        <span class="apoio">${people[j][2] === "PF" ? "CPF" : "CNPJ"} ${esc(people[j][1])}</span>
+        <div data-campos="${pos}"></div>
+        ${anteriores.filter(([, alvo]) => alvo === j).map(([i]) => {
+          const r = same(j, i);
+          return `<details><summary>Resultado Salvo de ${esc(services[i][0])}</summary>
+            <p>${esc(r.summary)}</p>${links(r)}</details>`;
+        }).join("")}</div>`).join("");
+      open({
+        ...contexto, catalogo: true, alvosHtml, familia, pessoaId: fichas.length === 1 ? people[fichas[0]][4] : undefined,
+        titulo: processos ? "Processos" : contexto.itens.length === 1 ? contexto.itens[0].nome : "Consultas",
+        simbolo: processos ? "processo" : "busca",
+        apoio: apoioFichas(fichas),
+        nota: anteriores.length ? "Consultas marcadas com resultado salvo serão feitas de novo." : "Você só paga pelas consultas que marcar.",
+      });
+    } catch (e) {
+      if (botoes[0]?.isConnected) toast(e.message, { estado: "falhou" });
+    } finally {
+      botoes.forEach(b => b.removeAttribute("aria-busy"));
+    }
+  }
 
-    if (unidades) body += notice("info", "Uso estimado do plano · " +
-      Object.entries(porEixo).map(([eixo, n]) => window.unidadesCotaTexto(eixo, n)).join(" · "));
-    body += who
-      .map((j) => {
-        const entries = rows.filter((a) => a[1] === j);
-        if (!entries.length) return "";
-        return (
-          '<section class="itemBody">' +
-          personCard(j) +
-          entries
-            .map(([i]) => {
-              const r = same(j, i);
-              return (
-                '<div class="entry">' +
-                sourceLine(i, db[i].cota ? offer(db[i]) : services[i][2], '<div class="price">' + price(i, lines.get(i + ":" + j)) + "</div>") +
-                (r
-                  ? btn(
-                      "reviewPast:" + j + ":" + i,
-                      I("clock") +
-                        "Ver resultado de " +
-                        r.when.toLowerCase().replace(/^há /, "") +
-                        (r.when.startsWith("Há") ? " atrás" : "") +
-                        I("right"),
-                      "savedReview",
-                    )
-                  : "") +
-                "</div>"
-              );
-            })
-            .join("") +
-          "</section>"
-        );
-      })
-      .join("");
-    const repeats = rows.filter(([i, j]) => same(j, i)).length;
-    if (repeats)
-      body += notice(
-        "info",
-        repeats === 1
-          ? "Uma consulta já tem resultado salvo. Se confirmar, ela será feita de novo."
-          : repeats + " consultas já têm resultados salvos. Se confirmar, elas serão feitas de novo.",
-      );
-    const foot =
-      amountLine("Total estimado", cost) +
-      btn("confirm", "Continuar para confirmação " + I("next"), "primary full") +
-      '<small id="nextMessage" role="status">Confira os requisitos e o valor final na próxima tela.</small>';
-    drawer("Revisar pedido", body, foot, { symbol: sign("ticket"), hint: "Consultas", key: "review" });
-  }
   function filterPanel() {
     function select(id, title, arr, value) {
       return (
@@ -1085,8 +910,8 @@ window.estudioCatalogo = function ({
       ["PJ", "CNPJ"],
     ];
     let content =
-      '<div class="caption">Tipo de Documento</div><div class="segment">' +
-      docs.map(([v, t]) => btn("docType:" + v, t, "", 'aria-pressed="' + (type === v) + '"')).join("") +
+      '<div class="caption">Tipo de Documento</div><div class="segment odPilulas">' +
+      docs.map(([v, t]) => btn("docType:" + v, t, "odPilula", 'aria-pressed="' + (type === v) + '"')).join("") +
       '</div><input type="hidden" id="kind" value="' +
       type +
       '">';
@@ -1097,7 +922,7 @@ window.estudioCatalogo = function ({
         groupNames
           .map((g, i) => [
             i,
-            i === 1 ? "Todas as categorias" : tituloEstudio(g) + " (" + db.filter((x) => x.g === g).length + ")",
+            i === 1 ? "Todas as categorias" : g + " (" + db.filter((x) => x.g === g && x.s !== "restrita").length + ")",
           ])
           .slice(1),
         cat || 1,
@@ -1109,7 +934,7 @@ window.estudioCatalogo = function ({
           ["", "Qualquer situação"],
           ["disponivel", "Disponíveis"],
           ["gratis", "Grátis"],
-          ...(who.length ? [["saved", "Já consultadas para a seleção"]] : []),
+          ...(lista.who.length ? [["saved", "Já consultadas para a seleção"]] : []),
           ["orcamento", "Sob orçamento"],
           ["manutencao", "Em manutenção"],
           ["indisponivel", "Indisponíveis"],
@@ -1126,8 +951,8 @@ window.estudioCatalogo = function ({
     drawer(
       "Filtrar consultas",
       content,
-      btn("applyFilters", "Aplicar filtros", "primary full", 'id="applyFilters"') +
-        btn("resetFilters", "Limpar filtros", "text full"),
+      btn("applyFilters", "Aplicar Filtros", "odBotao principal full", 'id="applyFilters"') +
+        btn("resetFilters", "Limpar Filtros", "text full"),
     );
     const update = () => {
       let n = getList(+$("group").value, $("state").value, $("kind").value, $("scope").value).length;
@@ -1137,108 +962,33 @@ window.estudioCatalogo = function ({
     for (const id of ["group", "kind", "state", "scope"]) $(id).onchange = update;
     update();
   }
+  // O Crédito Completo abre a escolha das bases, em vez de somar itens ao pedido.
+  function linhaCompleta() {
+    if (!completa) return "";
+    const bases = ["credito_score_pf", "serasa", "quod_restritivo_acoes", "protestos"].filter(k => index.has(k) || (k === "credito_score_pf" && index.has("credito_score_pj")));
+    return navRow("s:" + index.get(chaveCompleta), categoriasEstudio.icone("credito"), "Crédito Completo",
+      bases.map(k => basesCreditoEstudio.nomes[basesCreditoEstudio.base(k)]).join(", "),
+      '<div class="brandStack">' + bases.map(k => mark(index.get(k) ?? index.get("credito_score_pj"))).join("") + "</div>");
+  }
   function combinations() {
     drawer(
       "Combinações",
-      !kits.length
+      !kits.length && !completa
         ? "<p>Nenhuma combinação disponível no momento.</p>"
         : "<p>Escolha um grupo. Você pode retirar ou incluir consultas antes de confirmar.</p>" +
+            linhaCompleta() +
             kits
               .map(([name, k, ids], i) =>
                 navRow(
                   "kit:" + i,
                   sign(k),
                   name,
-                  ids.map((x) => esc(services[x][0])).join(" · "),
+                  ids.map((x) => esc(services[x][0])).join(", "),
                   '<div class="brandStack">' + ids.map(mark).join("") + "</div>",
                 ),
               )
               .join(""),
     );
-  }
-  async function resolve(docs) {
-    return request("/app/consulta/nova/alvo/resolver-lote", { documentos: docs.join("\n") });
-  }
-  async function parse() {
-    const docs = [
-      ...new Set(
-        $("docs")
-          .value.split(/[,;|\s]+/)
-          .map((x) => x.replace(/[.\/-]/g, "").toUpperCase())
-          .filter(Boolean),
-      ),
-    ];
-    if (
-      !docs.length ||
-      docs.some((x) => !/^(\d{11}|[A-Z0-9]{12}\d{2})$/.test(x) || !FichaMascaras.documentoValido(x))
-    ) {
-      $("error").textContent = "Confira o formato e os dígitos de cada CPF ou CNPJ.";
-      return;
-    }
-    if (docs.length > 50) {
-      $("error").textContent = "Use até 50 documentos por pedido.";
-      return;
-    }
-    const button = d.querySelector('[data-a="parse"]');
-    button.disabled = true;
-    try {
-      const r = await resolve(docs);
-      if (!button.isConnected || !d.open) return;
-      if (r.invalidos.length) throw Error("Confira os documentos informados.");
-      for (const doc of docs) {
-        const p = r.encontrados.find((x) => x.documento === doc);
-        let j = people.findIndex((x) => x[3] === doc);
-        if (j < 0)
-          j =
-            people.push([
-              tituloEstudio(p?.nome) || "Novo Documento",
-              FichaMascaras.formatar("documento", doc),
-              doc.length === 11 ? "PF" : "PJ",
-              doc,
-              null,
-            ]) - 1;
-        if (!draft.includes(j)) draft.push(j);
-      }
-      $("q").value = "";
-      pickType = "";
-      pick(false);
-    } catch (e) {
-      if ($("error")) $("error").textContent = e.message;
-    } finally {
-      button.disabled = false;
-    }
-  }
-  // A próxima etapa usa os ids da carteira. O Estúdio não cria participantes nem executa o lote.
-  async function finish() {
-    const button = d.querySelector('[data-a="confirm"]');
-    const message = $("nextMessage");
-    button.disabled = true;
-    try {
-      const docs = [...new Set(calc().rows.map(([, j]) => people[j][3]))];
-      if (!docs.length || docs.length > 50) throw Error("Escolha de 1 a 50 fichas compatíveis.");
-      const r = await resolve(docs);
-      if (!button.isConnected || !d.open) return;
-      const query = new URLSearchParams({ fonte: [...new Set(calc().rows.map(([i]) => db[i].k))].join(",") });
-      if (r.encontrados.length === docs.length)
-        query.set("alvo", r.encontrados.map((x) => x.tipo + ":" + x.id).join(","));
-      else if (docs.length === 1 && !r.invalidos.length) query.set("documento", docs[0]);
-      else {
-        message.textContent =
-          "Há documentos fora da carteira. Cadastre-os antes de continuar em lote ou consulte uma ficha por vez.";
-        const a = document.createElement("a");
-        a.href = "/app/consultas";
-        a.target = "_blank";
-        a.rel = "noopener";
-        a.textContent = "Abrir cadastro";
-        message.append(a);
-        return;
-      }
-      location.assign("/app/consultas?" + query);
-    } catch (e) {
-      message.textContent = e.message;
-    } finally {
-      button.disabled = false;
-    }
   }
   function links(r) {
     const id = people[r.j][4];
@@ -1265,16 +1015,27 @@ window.estudioCatalogo = function ({
           esc(services[i][0]) +
           "</b><small>" +
           esc(services[i][2]) +
-          " · " +
+          ", " +
           (services[i][5] === "PF" ? "CPF" : services[i][5] === "PJ" ? "CNPJ" : "CPF e CNPJ") +
           "</small></div>" +
-          price(i) +
+          (sel.length > 1 ? price(i) : "") +
           mini("remove:" + i, "x", "Retirar " + esc(services[i][0]), "round") +
           "</div>",
       )
       .join("");
   }
   function chosen() {
+    let foot = btn("close", "Voltar ao Catálogo", "odBotao principal full");
+    if (sel.length) {
+      const selecao = calc();
+      const { rows } = selecao;
+      const fontes = lista.who.length ? rows.map(([i]) => db[i]) : sel.map(i => db[i]);
+      const abrir = rows.length ? "reviewChosen" : "people";
+      const acao = !lista.who.length ? "Escolher Ficha" : !rows.length ? "Trocar Pessoa" :
+        rows.length > 1 ? "Revisar as " + rows.length : "Revisar Pedido";
+      const voltar = fragmento(btn("close", "Voltar ao Catálogo", "")).firstElementChild;
+      foot = rodapeCatalogo(abrir, acao, { ...selecao, fontes }, voltar);
+    }
     drawer(
       "Consultas escolhidas",
       sel.length
@@ -1283,11 +1044,12 @@ window.estudioCatalogo = function ({
             "</div>" +
             btn("clear", "Limpar consultas")
         : "<p>Use o botão + ao lado de uma consulta para incluí-la.</p>",
-      btn("close", "Voltar ao catálogo", "primary full"),
+      foot,
       { key: "chosen" },
     );
   }
-  function dispatch(a) {
+  function dispatch(a, origem) {
+    if (lista.agir(a, origem)) return;
     let [key, v] = a.split(":"),
       i = Number(v);
     switch (key) {
@@ -1304,7 +1066,7 @@ window.estudioCatalogo = function ({
         state = $("state").value;
         type = $("kind").value;
         scope = $("scope").value;
-        d.close();
+        gaveta.fechar();
         renderList();
         break;
       case "resetFilters":
@@ -1326,78 +1088,42 @@ window.estudioCatalogo = function ({
       case "past":
         openPast(-1, "list", i);
         break;
-      case "reviewPast":
-        openPast(i, "review", Number(a.split(":")[2]));
-        break;
-      case "backReview":
-        if (trail.length) {
-          goBack();
-          break;
-        }
-        review();
-        d.querySelector(".dbody").scrollTop = restoreScroll;
-        break;
-      case "backPick":
-        if (trail.length) {
-          goBack();
-          break;
-        }
-        pick(false);
-        $("look").value = restoreQuery;
-        drawMatches();
-        d.querySelector(".dbody").scrollTop = restoreScroll;
-        break;
       case "reuse":
         setSelection(sel.filter((k) => k !== i));
-        d.close();
+        gaveta.fechar();
         break;
       case "repeat":
         if (!sel.includes(i)) setSelection([...sel, i]);
-        d.close();
+        gaveta.fechar();
         break;
 
+      case "creditoBase": {
+        const base = a.split(":")[2];
+        const chave = basesCreditoEstudio.fontes[base];
+        if (chave) consultarPessoa?.({ pessoaId: i, familia: "credito", fonte: chave });
+        break;
+      }
       case "s":
         if (!sel.includes(i) && intercept(i)) break;
-        setSelection(flip(sel, i));
-        if (sel.includes(i) && who.length && !who.some((j) => fits(i, j))) {
-          pick();
+        // Não marca o que nenhuma ficha escolhida aceita: sobraria marcada ao retirar a outra.
+        if (!sel.includes(i) && lista.who.length && !lista.who.some((j) => fits(i, j))) {
+          lista.pick();
+          aguardando = i;
           $("pickNotice").hidden = false;
           $("pickNotice").innerHTML =
             '<span class="warn">' +
             esc(services[i][0]) +
-            " · selecione " +
+            ", selecione " +
             (services[i][5] === "PF" ? "uma pessoa com CPF" : "uma empresa com CNPJ") +
             " para este serviço.</span>";
+          break;
         }
-        break;
-      case "p":
-        who = flip(who, i);
-        if ($("q").value) showSelectedPeople();
-        render();
-        $("people").querySelector(`[data-a="p:${i}"]`)?.focus({ preventScroll: true });
+        setSelection(flip(sel, i));
         break;
       case "catalog":
         clearFilter();
         renderList();
         window.scrollTo(0, 0);
-        break;
-      case "people":
-        pick();
-        break;
-      case "draft":
-        $("look").blur();
-        draft = flip(draft, i);
-        drawMatches();
-        d.querySelector('[data-a="draft:' + i + '"]')?.focus({ preventScroll: true });
-        break;
-      case "pickType":
-        pickType = v;
-        searchPeople($("look"));
-        d.querySelector(".dbody").scrollTop = 0;
-        d.querySelectorAll(".segment button").forEach((b) =>
-          b.setAttribute("aria-pressed", b.dataset.a === a),
-        );
-        drawMatches();
         break;
       case "docType":
         $("kind").value = v;
@@ -1405,21 +1131,6 @@ window.estudioCatalogo = function ({
           b.setAttribute("aria-pressed", b.dataset.a === a),
         );
         $("kind").onchange();
-        break;
-      case "apply":
-        who = [...draft];
-        showSelectedPeople();
-        render();
-        d.close();
-        break;
-      case "batch":
-      case "adddoc":
-        restoreScroll = d.open ? d.querySelector(".dbody").scrollTop : 0;
-        batchPanel();
-        break;
-      case "parse":
-        pickType = "";
-        parse();
         break;
       case "chosen":
         chosen();
@@ -1430,23 +1141,21 @@ window.estudioCatalogo = function ({
         break;
       case "clear":
         setSelection([]);
-        d.close();
+        gaveta.fechar();
         break;
-      case "close":
-        d.close();
+      case "reviewChosen":
+        gaveta.dispensar();
+        escolherPedido();
         break;
       case "review":
-        review();
-        break;
-      case "confirm":
-        finish();
+        escolherPedido();
         break;
       case "kits":
         combinations();
         break;
       case "kit":
         setSelection([...new Set([...sel, ...kits[i][2]])]);
-        d.close();
+        chosen();
         break;
       case "special":
         specialForm(i);
@@ -1455,13 +1164,18 @@ window.estudioCatalogo = function ({
         location.hash = "consultas";
         break;
       case "older":
-        loadHistory();
+        loadHistory(failedPage);
         break;
       case "proofOnly":
         $("proofOnly").setAttribute("aria-pressed", String($("proofOnly").getAttribute("aria-pressed") !== "true"));
         refreshHistory();
         break;
+      case "oldState":
+        for (const b of $("archive").querySelectorAll("[data-situacao]")) b.setAttribute("aria-pressed", String(b.dataset.situacao === v));
+        refreshHistory();
+        break;
       case "resetHistory":
+        for (const b of $("archive").querySelectorAll("[data-situacao]")) b.setAttribute("aria-pressed", String(b.dataset.situacao === "tudo"));
         $("findOld").value = "";
         $("oldDays").value = "0";
         $("proofOnly").setAttribute("aria-pressed", "false");
@@ -1471,68 +1185,15 @@ window.estudioCatalogo = function ({
         state = state === "gratis" ? "" : "gratis";
         renderList();
         break;
-      case "back":
-        goBack();
-        break;
     }
   }
-  $("q").onkeydown = (e) => {
-    if (e.key === "Enter") {
-      let a = matches($("q").value);
-      if (a.length === 1) dispatch("p:" + a[0]);
-      else dispatch(a.length ? "people" : "adddoc");
-    }
-  };
   shadow.addEventListener("click", (e) => {
     let b = e.target.closest("[data-a]");
     if (b) {
-      dispatch(b.dataset.a);
-      if (/^(s|draft|p):/.test(b.dataset.a)) pulse(b.dataset.a);
-    } else if (e.target === d && (e.clientX < d.getBoundingClientRect().left || e.clientY < d.getBoundingClientRect().top)) d.close();
-  });
-  shadow.addEventListener("keydown", (e) => {
-    if (e.key === "/" && !d.open && !["INPUT", "TEXTAREA"].includes(e.target.tagName)) {
-      e.preventDefault();
-      $("search").focus();
+      dispatch(b.dataset.a, b);
+      if (/^(s|draft|p):/.test(b.dataset.a)) lista.pulse(b.dataset.a);
     }
   });
-  const trail = [];
-  function remember(key) {
-    if (!d.open) {
-      trail.length = 0;
-      return;
-    }
-    if (d.dataset.view === "chosen" && key === "chosen") {
-      trail.length = 0;
-      return;
-    }
-    trail.push({
-      nodes: [...d.childNodes],
-      view: d.dataset.view,
-      y: d.querySelector(".dbody").scrollTop,
-      focus: shadow.activeElement,
-    });
-  }
-  function goBack() {
-    const old = trail.pop();
-    if (!old) {
-      d.close();
-      return;
-    }
-    d.replaceChildren(...old.nodes);
-    motion(true);
-    d.dataset.view = old.view;
-    d.querySelector(".dbody").scrollTop = old.y;
-    (old.focus?.closest("button,input,select") || $("drawerTitle")).focus({ preventScroll: true });
-  }
-
-  d.addEventListener("cancel", (e) => {
-    if (trail.length) {
-      e.preventDefault();
-      goBack();
-    }
-  });
-  paths.eye = "M2 12Q12 -4 22 12Q12 28 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0";
   const kitDefs = [
     ["Localizar uma Pessoa", "user", [0, 2]],
     ["Buscar patrimônio", "home", [1, 2]],
@@ -1547,31 +1208,79 @@ window.estudioCatalogo = function ({
   const kits = kitDefs
     .map(([label, icon, ids]) => [label, icon, ids.map((n) => index.get(kitKeys[n]))])
     .filter(([, , ids]) => ids.every((i) => db[i]?.s === "disponivel"));
-  const samples = window.estudioExemplos;
-  const sample = (i) => samples[db[i].k];
-  function exhibit(i) {
-    const p = sample(i);
-    if (!p) return "";
-    return (
-      '<details class="spec"><summary>' + I("eye") +
-      '<span class="grow">Prévia do resultado<small>Exemplo fictício</small></span>' +
-      I("down") + '</summary><div class="example"><h3>' +
-      esc(/^(Certidão|Certificado|Comprovante)\b/.test(p.title) ? tituloEstudio(p.title) : p.title) + '</h3>' +
-      p.facts.map(([k, v], n) =>
-        (n && p.groups?.[n] ? '</dl>' : '') +
-        (p.groups?.[n] ? '<h4>' + esc(tituloEstudio(p.groups[n])) + '</h4>' : '') +
-        (!n || p.groups?.[n] ? '<dl>' : '') +
-        '<div><dt>' + esc(tituloEstudio(k)) + '</dt><dd>' +
-        esc(["Nome", "Nome oficial", "Nome encontrado", "Empresa", "Razão social", "Titular", "Proprietário"].includes(k)
-          ? tituloEstudio(v) : v) + '</dd></div>').join("") +
-      '</dl><p>' + I("info") + '<span>' + esc(p.note) + '</span></p></div></details>'
-    );
+  function telaPrevia(i) {
+    const x = db[i], exemplo = window.estudioExemplos?.[x.k];
+    if (!exemplo) return null;
+    if (exemplo.dados) {
+      // A primeira ficha escolhida que a fonte aceita; sem nenhuma, o primeiro tipo da fonte.
+      const aceitos = x.t.length ? x.t : ["PF"];
+      const tipo = lista.who.map((j) => people[j][2]).find((t) => aceitos.includes(t)) || aceitos[0];
+      const familia = familiaDoCatalogo(x.k, tipo);
+      if (!familia || !window.EstudioTela) return null;
+      const conteudo = tipo === "PJ" && exemplo.pj ? exemplo.pj : exemplo.dados;
+      // O exemplo traz só o que a fonte respondeu. O envelope de lote concluído vem do catálogo.
+      const fonte = { nome: x.n, chave: x.k, executada: x.k, marca: { nome: x.org, logo: x.l }, estado: "recebida",
+        texto: "Resposta Recebida", tom: "ok", respondida: true };
+      // `previa` avisa a tela para não pedir nada (miniatura, PDF, leitura).
+      const dados = { previa: true, final: true, situacao: "Consulta Concluída", tom: "ok", quantidade: "", mensagem: "", orientacao: "",
+        fontes: [fonte], ...conteudo, detalhe: { contatos: [], processos: [], certidoes: [], dividas: [], ...conteudo.detalhe,
+          resumo: { consultado_em: "2026-12-21T14:30:00Z", sem_resultados: [], falhas: [], inconclusivos: [], tribunais: [],
+            ...conteudo.detalhe?.resumo } } };
+      const { el } = EstudioTela.montar("resultado:" + familia, dados, EstudioTela.Resultado);
+      return el.querySelector(".resultadoFamilia") ? el : null;
+    }
+    // Formato antigo ({ title, facts, note }) até as entradas serem reescritas.
+    const titulo = exemplo.titulo ?? exemplo.title, nota = exemplo.nota ?? exemplo.note;
+    const campos = exemplo.campos ?? (exemplo.facts || []).map(([k, v]) => [tituloEstudio(k), v]);
+    if (!titulo || !campos.length) return null;
+    return fragmento(
+      '<article class="cartaoResultado cartaoPrevia"><h3>' + esc(titulo) + "</h3><dl>" +
+      campos.map(([k, v]) => "<div><dt>" + esc(k) + "</dt><dd>" + esc(v) + "</dd></div>").join("") +
+      "</dl>" + (nota ? "<p>" + I("info") + "<span>" + esc(nota) + "</span></p>" : "") + "</article>",
+    ).firstElementChild;
   }
 
   const zone = "America/Sao_Paulo";
   const dayFormat = new Intl.DateTimeFormat("pt-BR", { timeZone: zone, day: "2-digit", month: "long", year: "numeric" });
   const hourFormat = new Intl.DateTimeFormat("pt-BR", { timeZone: zone, hour: "2-digit", minute: "2-digit" });
-  let archiveVersion = 0, archiveTimer, archivePage = 1, catalogY = 0;
+  let ultimoHistorico = "";
+  let archiveVersion = 0, archiveTimer, archivePage = 1, failedPage = 1, catalogY = 0;
+  const situacaoHistorico = () => $("archive").querySelector("[data-situacao][aria-pressed=true]").dataset.situacao;
+  function controlesHistorico() {
+    $("archive").innerHTML =
+      '<div class="odPilulas" role="group" aria-label="Situação">' + situacoesHistorico.map(([chave, nome]) =>
+        btn("oldState:" + chave, nome + ' <span class="num"></span>', "odPilula", 'data-situacao="' + chave + '" aria-pressed="' + (chave === "tudo") + '"')).join("") + "</div>" +
+      '<div class="archiveControls"><div class="field">' + I("lens") +
+      '<input type="search" maxlength="120" id="findOld" aria-label="Buscar por nome, CPF, CNPJ, fonte ou pedido" placeholder="Nome, CPF, CNPJ, Fonte ou Pedido"></div>' +
+      '<div class="archiveOptions"><select id="oldDays" aria-label="Período">' +
+      '<option value="0">Todo o período</option><option value="1">Hoje</option>' +
+      '<option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="90">Últimos 90 dias</option></select>' +
+      btn("proofOnly", I("clip") + "Comprovantes", "", 'id="proofOnly" aria-pressed="false"') +
+      '</div></div><div id="recent"></div><div id="archiveEnd" role="status"></div>';
+  }
+  function historicoPendente() {
+    const anteriores = formatos.historico;
+    const fim = $("archiveEnd");
+    if (!fim.querySelector("od-paginacao")) {
+      fim.innerHTML = formatos.paginado
+        ? `<div class="es-paginacao" aria-hidden="true">${caixa(156, matchMedia("(pointer:coarse)").matches ? 40 : 30)}</div>`
+        : "";
+    }
+    if (anteriores?.length === 0) return vazioEstudio.espera();
+    const dia = `<h2 class="archiveDay" aria-hidden="true">${barra("12em")}</h2>`;
+    return repetir(anteriores?.length ?? 25, i => {
+      const anterior = anteriores?.[i];
+      return (!i || anterior?.dia ? dia : "") + `<div class="historyEntry es-historico" aria-hidden="true">
+        <div class="archiveIdentity"><div><b>${barra(152 + i % 3 * 20)}</b><small>${barra(131)}</small></div>${caixa(64, 32)}</div>
+        <div class="archiveMeta">${barra(66)}${barra(52)}${barra(96)}</div>
+        ${repetir(anterior?.fontes.length ?? 1, j =>
+          `<div class="archiveSource"><div class="archiveResult">${caixa(46)}
+          <div class="grow"><b>${barra(165)}</b><small>${barra(122)}</small></div></div>
+          ${anterior?.fontes[j] ? `<span class="archiveProof">${barra(114)}</span>` : ""}</div>`)}
+        ${anterior?.mais ? `<div class="es-mais">${barra(138)}</div>` : ""}
+      </div>`;
+    });
+  }
   function historyPage(active) {
     if ($("main").hidden === active) return;
     if (active) catalogY = window.scrollY;
@@ -1583,74 +1292,122 @@ window.estudioCatalogo = function ({
       archiveVersion++;
       return;
     }
-    $("archive").innerHTML =
-      '<div class="archiveControls"><div class="field">' + I("lens") +
-      '<input type="search" maxlength="120" id="findOld" aria-label="Buscar por nome, CPF, CNPJ ou fonte" placeholder="Nome, CPF, CNPJ ou Fonte"></div>' +
-      '<div class="archiveOptions"><select id="oldDays" aria-label="Período">' +
-      '<option value="0">Todo o período</option><option value="1">Hoje</option>' +
-      '<option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="90">Últimos 90 dias</option></select>' +
-      btn("proofOnly", I("clip") + "Comprovantes", "", 'id="proofOnly" aria-pressed="false"') +
-      '</div></div><div id="recent"></div><div id="archiveEnd" role="status"></div>';
+    controlesHistorico();
     $("findOld").oninput = () => refreshHistory(320);
     $("oldDays").onchange = () => refreshHistory();
-    refreshHistory();
+    if (initial) loadHistory(1);
+    else refreshHistory();
   }
 
   function refreshHistory(wait = 0) {
     clearTimeout(archiveTimer);
     archiveVersion++;
     archivePage = 1;
-    $("recent").replaceChildren();
-    $("archiveEnd").textContent = "Buscando consultas…";
+    $("recent").setAttribute("aria-busy", "true");
     archiveTimer = setTimeout(loadHistory, wait);
   }
   async function loadHistory(next = archivePage) {
+    if (!shadow.host.isConnected || $("archive").hidden || location.hash !== "#consultas/historico") return;
     const version = ++archiveVersion;
     const q = $("findOld").value.trim();
-    const words = norm(q).split(/\s+/);
-    const fontes = q ? db.filter((x, i) => words.every(w => keywords[i].includes(w))).map(x => x.k) : [];
-    const params = { q, fontes, dias: Number($("oldDays").value),
-      comprovantes: $("proofOnly").getAttribute("aria-pressed") === "true", page: next };
-    $("archiveEnd").textContent = "Buscando consultas…";
+    const atual = () => version === archiveVersion && !$("archive").hidden;
+    async function buscar() {
+      if (q && !indexed) {
+        const { itens } = await api("/consultas?modo=indice");
+        if (!shadow.host.isConnected || version !== archiveVersion) return;
+        addSources(itens);
+        indexed = true;
+      }
+      const words = norm(q).split(/\s+/);
+      const fontes = q ? db.filter((x, i) => words.every(w => keywords[i].includes(w))).map(x => x.k) : [];
+      const params = { q, fontes, dias: Number($("oldDays").value),
+        comprovantes: $("proofOnly").getAttribute("aria-pressed") === "true", page: next };
+      if (situacaoHistorico() !== "tudo") params.estado = situacaoHistorico();
+      if (!indexed) params.indice = true;
+      const result = initial || await api("/consultas/historico", params);
+      initial = null;
+      return { result, params };
+    }
+    const lista = $("recent");
     try {
-      const result = await api("/consultas/historico", params);
-      if (!shadow.host.isConnected || version !== archiveVersion) return;
-      let html = "", archiveDay = "";
-      for (const entry of result.itens) {
+      const resposta = await aguardar(lista, buscar(), {
+        nome: "Histórico", atual, desenhar: historicoPendente, pronto: value => value,
+      });
+      if (!resposta || !atual() || !lista.isConnected) return;
+      const { result, params } = resposta;
+      if (result.indice) addSources(result.indice);
+      const pedidos = result.pedidos || [];
+      const andamento = pedidos.filter(p => p.estado === "andamento");
+      // Os sem resposta entram no dia deles, entre os que já têm resultado.
+      const entradas = [...result.itens, ...pedidos.filter(p => p.estado !== "andamento")]
+        .sort((a, b) => new Date(b.data || 0) - new Date(a.data || 0));
+      if (result.contagens) {
+        const total = { ...result.contagens, tudo: Object.values(result.contagens).reduce((a, b) => a + b, 0) };
+        for (const [chave] of situacoesHistorico) $("archive").querySelector(`[data-situacao=${chave}] .num`).textContent = total[chave];
+      }
+      const formato = [];
+      let html = andamento.length ? '<div class="odItens" data-em-andamento>' + andamento.map(pedidoHistorico).join("") + "</div>" : "", archiveDay = "";
+      for (const entry of entradas) {
         const date = entry.data ? new Date(entry.data) : null;
         const day = date ? dayFormat.format(date) : "Sem data";
+        if (entry.fontes) formato.push({
+          dia: day !== archiveDay, fontes: entry.fontes.slice(0, 3).map(f => !!f.comprovante), mais: entry.fontes.length > 3,
+        });
         if (day !== archiveDay) {
           archiveDay = day;
           const today = day === dayFormat.format(new Date());
           html += '<h2 class="archiveDay">' + (today ? "Hoje, " : "") + day + "</h2>";
         }
-        html += historyEntry(entry, date);
+        html += entry.fontes ? historyEntry(entry, date) : '<div class="odItens">' + pedidoHistorico(entry) + "</div>";
       }
-      $("recent").innerHTML = html;
+      formatos.historico = formato;
+      formatos.paginado = result.paginas > 1;
+      ultimoHistorico = html;
+      lista.innerHTML = html;
       if (archivePage !== next) $("archive").scrollIntoView({ block: "start" });
       archivePage = next;
       $("archiveEnd").innerHTML = result.paginas > 1
         ? (html ? "" : "<p>Sem correspondências nesta página.</p>") + paginacaoEstudio(next, result.paginas)
-        : html ? "" : '<div class="empty">' + I("clock") +
-          (q || params.dias || params.comprovantes ? "<p>Nenhuma consulta com esses filtros.</p>" + btn("resetHistory", "Limpar filtros")
-            : "<p>Nenhum resultado salvo neste período.</p>" + btn("home", "Voltar às consultas")) + "</div>";
-    } catch {
-      if (version === archiveVersion)
-        $("archiveEnd").innerHTML = "<p>Não foi possível carregar o histórico.</p>" + btn("older", "Tentar novamente");
+        : html ? "" : vazioEstudio(q || params.dias || params.comprovantes || params.estado ? {
+          icone: "busca", titulo: "Nenhuma Consulta Encontrada", frase: "Tente outro nome ou período.",
+          botao: btn("resetHistory", "Limpar Filtros", "odBotao"),
+        } : {
+          icone: "certidoes", titulo: "Nenhum Resultado Salvo Ainda", frase: "Os resultados das suas consultas aparecem aqui.",
+          botao: btn("home", "Voltar às Consultas", "odBotao principal"),
+        });
+    } catch (error) {
+      if (version !== archiveVersion || !shadow.host.isConnected || error.name === "AbortError") return;
+      failedPage = next;
+      lista.innerHTML = ultimoHistorico;
+      $("archiveEnd").innerHTML = vazioEstudio({ icone: "falha", titulo: "Não Foi Possível Carregar o Histórico",
+        frase: "Confira sua conexão e tente de novo.", botao: btn("older", "Tentar de Novo", "odBotao principal") });
     }
   }
 
+  function pedidoHistorico(p) {
+    const doc = p.documento || "";
+    const nome = p.alvos > 1 ? p.alvos + " Pessoas e Empresas" : p.nome && p.nome !== doc ? nomeEstudio(p.nome, doc)
+      : /^(?:\d{11}|[A-Z0-9]{12}\d{2})$/.test(doc) ? FichaMascaras.formatar("documento", doc) : "Consulta Avulsa";
+    const titulo = p.titulo + (p.outras ? " e Mais " + p.outras : "");
+    const andando = p.estado === "andamento";
+    return '<article class="odItem" data-pedido="' + Number(p.lote) + '">' + categoriasEstudio.icone(categoriasEstudio.daFonte(p.chave || "receita_federal")) +
+      '<div class="odItemTexto"><b>' + esc(titulo) + "</b><small>" + esc(nome) + ", " + dataEstudio.quando(p.data) + ", pedido " + Number(p.lote) +
+      '</small></div><span class="odChip ' + (andando ? "atencao" : "") + '">' + (andando ? "Em Andamento" : "Sem Resposta") + "</span>" +
+      '<a class="odBotao" href="' + esc(p.pedido) + '" aria-label="' + (andando ? "Acompanhar " : "Abrir ") + esc(titulo) + '">' +
+      (andando ? "Acompanhar" : "Abrir") + "</a></article>";
+  }
   function historyEntry(entry, date) {
     const doc = entry.documento || "";
     const formatted = /^(?:\d{11}|[A-Z0-9]{12}\d{2})$/.test(doc)
       ? (doc.length === 11 ? "CPF " : "CNPJ ") + FichaMascaras.formatar("documento", doc) : "";
-    const name = entry.nome && entry.nome !== doc ? tituloEstudio(entry.nome) : formatted ? "Ficha sem nome" : "Consulta avulsa";
+    const name = entry.nome && entry.nome !== doc ? nomeEstudio(entry.nome, doc) : formatted ? "Ficha sem nome" : "Consulta avulsa";
     const count = (entry.total > entry.fontes.length ? entry.fontes.length + " de " : "") + qty(entry.total, "fonte", "fontes");
     const time = date ? '<time datetime="' + date.toISOString() + '">' + I("clock") + hourFormat.format(date) + '</time>' : "";
+    if (entry.credito_reunido) return historyCredito(entry, name, date);
     const extra = entry.fontes.slice(3);
     const rest = extra.length
       ? '<details class="archiveMore"><summary><span>Ver mais ' + qty(extra.length, "fonte", "fontes") +
-        '</span><span>Recolher fontes</span>' + I("down") + '</summary>' + extra.map(historySource).join("") + '</details>'
+        '</span><span>Recolher fontes</span>' + I("down") + '</summary>' + extra.map(r => historySource(r)).join("") + '</details>'
       : "";
     return '<article class="historyEntry"><div class="archiveIdentity"><div><b>' + esc(name) + '</b>' +
       (formatted ? '<small>' + esc(formatted) + '</small>' : "") + '</div>' +
@@ -1658,16 +1415,49 @@ window.estudioCatalogo = function ({
         esc(name) + '">' + identidadeEstudio.icone(identidadeEstudio.tipo("", doc)) + 'Ficha</a>' : '') +
       '</div><div class="archiveMeta"><span class="' + (entry.total > 1 ? 'multi' : '') + '">' + I("layers") + count + '</span>' +
       time + '<a href="' + esc(entry.pedido) + '" target="_blank" rel="noopener">Pedido #' + Number(entry.lote) + I("right") + '</a></div>' +
-      entry.fontes.slice(0, 3).map(historySource).join("") + rest + "</article>";
+      entry.fontes.slice(0, 3).map((r, i) => historySource(r, i === 0)).join("") + rest + "</article>";
   }
-  function historySource(r) {
+  function historyCredito(entry, name, date) {
+    const r = entry.credito_reunido;
+    const falhou = r.bases.some(b => b.consultada && !b.respondeu);
+    const valor = r.total > 0 ? formatarCentavos(Math.round(r.total * 100))
+      : r.quantidade ? qty(r.quantidade, "Registro", "Registros") : falhou ? "Resultado Incompleto" : r.nada ? "Nada Consta" : "Consta";
+    const bases = r.bases.map(b => {
+      const f = entry.fontes.find(f => basesCreditoEstudio.base(f.chave) === b.chave);
+      const resumo = b.consultada ? !b.respondeu ? "Sem Resposta" : [
+        b.quantidade == null ? "Resposta Recebida" : qty(b.quantidade, "Registro", "Registros"),
+        b.score && "Score " + b.score.valor,
+      ].filter(Boolean).join(", ") : "Ainda não consultada";
+      const acao = b.consultada ? seloValor(!b.respondeu || b.quantidade > 0 ? "at" : "ok",
+        !b.respondeu ? "Sem Resposta" : b.quantidade > 0 ? "Consta" : "Nada Consta")
+        : entry.ficha ? btn("creditoBase:" + entry.ficha + ":" + b.chave, "Consultar", "odLink") : "";
+      const corpo = basesCreditoEstudio.logo(b.chave) + '<span class="grow"><b>' + esc(b.nome) + '</b><small>' + esc(resumo) + '</small></span>' + acao;
+      return f ? '<a class="archiveResult creditoSubitem" href="' + esc(f.detalhes) + '" target="_blank" rel="noopener">' + corpo + '</a>'
+        : '<div class="archiveResult creditoSubitem">' + corpo + '</div>';
+    }).join("");
+    const outros = entry.fontes.filter(f => !basesCreditoEstudio.base(f.chave) || f.chave === "protestos");
+    return '<article class="historyEntry historyCredito">' + categoriasEstudio.linha({
+      chave: "credito-" + Number(entry.id), desenho: categoriasEstudio.icone("credito"),
+      nome: '<b>Crédito Completo</b><small>' + esc(name + (date ? ", " + date.toLocaleDateString("pt-BR") : "")) + '</small>',
+      resumo: seloValor(r.nada && !falhou ? "ok" : "at", valor),
+      corpo: bases + '<a class="odLink creditoVerResultado" href="#resultado/' + Number(entry.lote) + '">Ver Resultado Completo</a>',
+    }) + outros.map(f => historySource(f)).join("") + '</article>';
+  }
+  function historySource(r, principal = false) {
     const i = index.get(r.chave);
-    const title = i === undefined ? tituloEstudio(r.chave.replaceAll("_", " ")) : services[i][0];
+    const title = r.nome_historico || (i === undefined ? tituloEstudio(r.chave.replaceAll("_", " ")) : services[i][0]);
     const brand = i === undefined ? sign("file") : mark(i);
-    return '<div class="archiveSource"><a class="archiveResult" href="' + esc(r.detalhes) +
+    // O detalhe só aparece quando diz mais do que o selo.
+    const dito = r.selo ? [r.selo.numero, r.selo.texto].filter(Boolean).join(" ").toLowerCase() : "";
+    const resumo = r.resumo || "Ver Resultado";
+    const credito = basesCreditoEstudio.score(r.chave) && r.resumo;
+    const selo = credito && r.selo?.estado === "at" ? seloValor("at", resumo) : r.selo ? seloResultado(r.selo) : "";
+    const detalhe = credito && r.selo?.estado === "at" ? "" : r.selo && (resumo.toLowerCase().startsWith(dito) || /^(ver resultado|nada consta|(consulta )?(positiv|negativ)[ao])$/i.test(resumo)) ? "" : resumo;
+    const classe = principal && r.detalhes ? "archiveResult archivePrimary" : "archiveResult";
+    return '<div class="archiveSource"><a class="' + classe + '" href="' + esc(r.detalhes) +
       '" target="_blank" rel="noopener" aria-label="Abrir resultado de ' + esc(title) + '">' + brand +
-      '<span class="grow"><b>' + esc(title) + '</b><small class="' + (r.alerta ? "warn" : "") + '">' +
-      esc(r.resumo || "Ver resultado") + '</small></span>' + I("right") + '</a>' +
+      '<span class="grow"><b>' + esc(title) + '</b>' + (detalhe ? '<small>' + esc(detalhe) + '</small>' : "") +
+      '</span>' + selo + I("right") + '</a>' +
       (r.comprovante ? '<a class="archiveProof" target="_blank" rel="noopener" href="' + esc(r.comprovante) +
         '" aria-label="Comprovante de ' + esc(title) + '">' + I("clip") + 'Comprovante</a>' : "") + '</div>';
   }
@@ -1680,8 +1470,8 @@ window.estudioCatalogo = function ({
   }
   function inlineFilters(normal, has) {
     $("filters").innerHTML =
-      btn("group:1", "Todas <span>" + db.length + "</span>", normal && cat === 1 ? "active" : "") +
-      btn("group:0", "Destaques", normal && cat === 0 ? "active" : "") +
+      btn("group:1", "Todas <span>" + totalCatalogo() + "</span>", "odPilula", 'aria-pressed="' + (normal && cat === 1) + '"') +
+      btn("group:0", "Destaques", "odPilula", 'aria-pressed="' + (normal && cat === 0) + '"') +
       '<select id="byGroup" aria-label="Categoria"><option value="1">Categoria</option>' +
       groups
         .map(
@@ -1691,37 +1481,26 @@ window.estudioCatalogo = function ({
             '" ' +
             (cat === i + 2 ? "selected" : "") +
             ">" +
-            esc(tituloEstudio(x)) +
+            esc(x) +
             "</option>",
         )
         .join("") +
       "</select>" +
-      btn("free", "Grátis", state === "gratis" ? "active" : "") +
-      btn("cats", I("filter") + "Filtros" + (has ? " •" : ""), "openFilters " + (has ? "chosenCat" : ""));
+      btn("free", "Grátis", "odPilula", 'aria-pressed="' + (state === "gratis") + '"') +
+      btn("cats", I("filter") + "Filtros", "openFilters odBotao", 'aria-label="' + (has ? "Filtros Ativos" : "Filtros") + '"');
     $("byGroup").onchange = (e) => {
       cat = +e.target.value;
       renderList();
     };
   }
-  function motion(reverse) {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    d.querySelector(".dbody").animate(
-      [
-        { opacity: 0.35, transform: "translateX(" + (reverse ? -20 : 24) + "px)" },
-        { opacity: 1, transform: "none" },
-      ],
-      { duration: 215, easing: "cubic-bezier(.2,.75,.25,1)" },
-    );
+  if (!initial) {
+    setup();
+    if (firstPage) lista.carregar(firstPage);
   }
-  function bounce(b) {
-    if (b && !matchMedia("(prefers-reduced-motion: reduce)").matches)
-      b.animate([{ transform: "scale(.85)" }, { transform: "scale(1.1)" }, { transform: "none" }], 230);
-  }
-  function pulse(a) {
-    bounce(shadow.querySelector('[data-a="' + a + '"] .add,[data-a="' + a + '"] .check'));
-  }
-
-  setup();
+  shadow.addEventListener("click", e => {
+    const botao = e.target.closest(".historyCredito .odCatAbre");
+    if (botao) categoriasEstudio.abrir(botao.closest(".odCat"), botao.getAttribute("aria-expanded") !== "true");
+  });
   const syncHistory = () => historyPage(location.hash === "#consultas/historico");
   shadow.host.addEventListener("estudio:historico", syncHistory);
   shadow.host.addEventListener("estudio:cotas", ({ detail }) => {
@@ -1732,7 +1511,9 @@ window.estudioCatalogo = function ({
       x.oferta = item.preco;
       x.v = item.valor == null ? null : Math.round(item.valor * 100);
       x.s = item.estado;
+      x.acesso = item.pedir_acesso_url;
     }
+    sel = sel.filter(i => db[i].s !== "restrita");
     renderList(true);
     renderTotals();
   });

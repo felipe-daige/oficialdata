@@ -15,6 +15,8 @@ use Illuminate\Support\Facades\DB;
  */
 class ComercialParametroService
 {
+    public const PREFIXO_FONTE_RESTRITA = 'fonte_restrita:';
+
     /**
      * Grupo dos parâmetros que compõem o preço de documento de cartório. A tela os separa do resto
      * porque não são valores soltos: os três entram na MESMA fórmula, e mexer num sem ver os outros
@@ -45,17 +47,17 @@ class ComercialParametroService
         // Verificação de celular obrigatória para TODOS (docs/plataforma/verificacao-celular.md).
         // Nasce desligada: só liga depois do piloto na conta do Felipe.
         'celular_obrigatorio' => [
-            'rotulo' => 'Confirmação de celular obrigatória',
+            'rotulo' => 'Confirmação de Celular Obrigatória',
             'tipo' => 'int',
             'default' => 0,
-            'opcoes' => ['0' => 'Desligada', '1' => 'Ligada para todos'],
+            'opcoes' => ['0' => 'Desligada', '1' => 'Ligada para Todos'],
             'dica' => 'Ligada, todo usuário confirma o celular por código no WhatsApp antes de usar o sistema.',
         ],
         // Teto de gasto MENSAL, em R$, com a API de mapas do Google (prévia de endereço do canvas
         // de investigação). Editado em /app/admin/mapas, ao lado da curva de consumo que ele freia
         // — número de teto sem o gasto à vista é palpite. `0` = sem freio.
         'mapas_teto_mensal_reais' => [
-            'rotulo' => 'Teto mensal do Google Maps (R$)',
+            'rotulo' => 'Teto Mensal do Google Maps (R$)',
             'tipo' => 'float',
             'default' => 0.0,
             'grupo' => self::GRUPO_EXTERNO,
@@ -63,7 +65,7 @@ class ComercialParametroService
         ],
 
         'minimum_deposit' => [
-            'rotulo' => 'Depósito mínimo (R$)',
+            'rotulo' => 'Depósito Mínimo (R$)',
             'tipo' => 'float',
             'default' => PricingCatalogService::MINIMUM_DEPOSIT, // 100.00
             'dica' => 'Valor mínimo de recarga avulsa.',
@@ -88,7 +90,7 @@ class ComercialParametroService
         // (`matric/download`). Sem repassar isto, a margem líquida ficava em R$ 19,52 quando o
         // admin configurou 20 — diferença pequena por venda e invisível no agregado.
         'custo_api_repasse_cartorio' => [
-            'rotulo' => 'Custo de API por documento',
+            'rotulo' => 'Custo de API por Documento',
             'tipo' => 'float',
             'grupo' => self::GRUPO_CARTORIO,
             'default' => 0.48,
@@ -162,6 +164,47 @@ class ComercialParametroService
         // A instância é reusada pelo request inteiro (binding `scoped`): sem largar o cache aqui, o
         // painel que acabou de gravar recarregaria mostrando o valor antigo.
         $this->cache = null;
+    }
+
+    public function definicoesFontesRestritas(): array
+    {
+        $definicoes = [];
+        foreach ($this->overrides() as $chave => $valor) {
+            if (str_starts_with($chave, self::PREFIXO_FONTE_RESTRITA)) {
+                $definicoes[substr($chave, strlen(self::PREFIXO_FONTE_RESTRITA))] = (string) $valor === '1';
+            }
+        }
+
+        return $definicoes;
+    }
+
+    /** Retorna o estado anterior para a auditoria, ou null se a decisão não mudou. */
+    public function definirFonteRestrita(string $chave, bool $restrita, int $admin): ?bool
+    {
+        return DB::transaction(fn () => $this->gravarFonteRestrita($chave, $restrita, $admin));
+    }
+
+    private function gravarFonteRestrita(string $chave, bool $restrita, int $admin): ?bool
+    {
+        $parametro = self::PREFIXO_FONTE_RESTRITA.$chave;
+        DB::select('select pg_advisory_xact_lock(hashtextextended(?, 0))', [$parametro]);
+        $valor = DB::table('comercial_parametros')->where('chave', $parametro)->value('valor');
+        $antes = $valor === null ? \App\Support\FonteSensivel::restritaNoConfig($chave) : (string) $valor === '1';
+        if ($antes === $restrita) {
+            return null;
+        }
+
+        DB::table('comercial_parametros')->upsert([[
+            'chave' => $parametro,
+            'valor' => $restrita ? '1' : '0',
+            'updated_by' => $admin,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]], ['chave'], ['valor', 'updated_by', 'updated_at']);
+
+        $this->cache = null;
+
+        return $antes;
     }
 
     public function resetar(string $chave): void
@@ -250,13 +293,14 @@ class ComercialParametroService
      */
     public function orfaos(): array
     {
-        return array_diff_key($this->overrides(), self::DEFAULTS);
+        return array_filter(array_diff_key($this->overrides(), self::DEFAULTS),
+            fn (string $chave) => ! str_starts_with($chave, self::PREFIXO_FONTE_RESTRITA), ARRAY_FILTER_USE_KEY);
     }
 
     /** Remove um override órfão. Recusa chave que ainda existe (essa se reseta pelo caminho normal). */
     public function removerOrfao(string $chave): void
     {
-        if (array_key_exists($chave, self::DEFAULTS)) {
+        if (array_key_exists($chave, self::DEFAULTS) || str_starts_with($chave, self::PREFIXO_FONTE_RESTRITA)) {
             throw new \InvalidArgumentException("Parâmetro ativo não é órfão: {$chave}");
         }
 

@@ -81,7 +81,9 @@ h3 { font-size: 12pt; margin: 5mm 0 2mm; }
 .endereco-composicao .endereco-texto { padding-right: 5mm; }
 .imagens-bens { margin: 0; }
 .imagens-bens td { padding: 0; }
-.fontes-empresa p { page-break-inside: avoid; margin: 1mm 0; }
-.fontes-empresa .fonte-empresa-nome, .fontes-empresa .resultado-badge { display: inline-block; vertical-align: middle; line-height: 1.2; }
-.fontes-empresa .fonte-empresa-nome { margin-right: 1mm; }
+.fontes-empresa { width: 100%; border-collapse: collapse; margin: 1mm 0; }
+.fontes-empresa tr { page-break-inside: avoid; }
+.fontes-empresa td { border: 0; padding: 1mm 0; vertical-align: middle; }
+.fontes-empresa .fonte-empresa-selo { width: 45mm; text-align: center; }
+.fontes-empresa .resultado-badge { display: inline-block; line-height: 1.2; }
 </style>

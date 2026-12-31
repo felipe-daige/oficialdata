@@ -7,6 +7,7 @@ use App\Models\ConsultaResultado;
 use App\Models\Investigacao;
 use App\Models\User;
 use App\Services\Investigacao\FichaPessoa;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 
@@ -251,7 +252,11 @@ it('usa o mesmo selo do detalhe da consulta no Estúdio', function (string $chav
     $card = collect($cards)->firstWhere('chave', $chave);
     expect($card)->not->toBeNull();
     $ficha = app(FichaPessoa::class)->paraDocumento($this->user->id, $this->cliente->documento, comIndicadores: true);
-    expect($ficha['historico'][0]['indicador'])->toBe(\App\Support\EstadoFonteConsulta::resultado($card));
+    $esperado = \App\Support\EstadoFonteConsulta::resultado($card);
+    if ($chave === 'pgfn_devedores' && $bloco['status'] === 'Positiva') {
+        $esperado['label'] = 'Dívida Ativa';
+    }
+    expect($ficha['historico'][0]['indicador'])->toBe($esperado);
 })->with([
     ['pgfn_devedores', ['status' => 'Positiva']],
     ['pgfn_devedores', ['status' => 'Negativa']],
@@ -310,3 +315,106 @@ it('distingue negativa de protestos de ausência de resposta e falha', function 
     ['protestos', ['total_titulos' => 1], false],
     ['protestos', ['status_consulta' => 'ERRO'], false],
 ]);
+
+it('ficha mostra o resultado ligado só pela pessoa', function () {
+    $lote = ConsultaLote::create(['user_id' => $this->user->id, 'status' => 'concluido',
+        'total_participantes' => 1, 'fontes_selecionadas' => ['cadastro_pf']]);
+    $pessoa = DB::table('pessoas')->where(['user_id' => $this->user->id, 'documento' => '52998224725'])->value('id');
+    ConsultaResultado::forceCreate(['consulta_lote_id' => $lote->id, 'pessoa_id' => $pessoa, 'status' => 'sucesso',
+        'consultado_em' => now(), 'resultado_dados' => ['cadastro_pf' => ['nome' => 'Pessoa Teste']]]);
+
+    // Lote de outra conta com a pessoa desta conta: a FK simples aceita, a conta do lote barra.
+    $outra = User::factory()->create();
+    $loteAlheio = ConsultaLote::create(['user_id' => $outra->id, 'status' => 'concluido',
+        'total_participantes' => 1, 'fontes_selecionadas' => ['protestos']]);
+    $alheio = DB::table('consulta_resultados')->insertGetId(['consulta_lote_id' => $loteAlheio->id, 'status' => 'sucesso',
+        'consultado_em' => now()->addMinute(), 'resultado_dados' => json_encode(['protestos' => ['status' => 'Positiva']])]);
+    DB::table('consulta_resultados')->where('id', $alheio)->update(['pessoa_id' => $pessoa]);
+    expect(DB::table('consulta_resultados')->where('id', $alheio)->value('pessoa_id'))->toBe($pessoa);
+
+    $ficha = app(FichaPessoa::class)->paraDocumento($this->user->id, '52998224725');
+    expect(array_column($ficha['historico'], 'chave'))->toBe(['cadastro_pf']);
+
+    // A mesma ficha em outra conta não enxerga o resultado.
+    DB::table('pessoas')->insert(['user_id' => $outra->id, 'documento' => '52998224725']);
+    expect(app(FichaPessoa::class)->paraDocumento($outra->id, '52998224725')['historico'])->toBe([]);
+});
+
+it('preserva o resultado do bureau na ficha, no quadro e na prévia projetada', function (
+    array $bloco, string $destaque, string $apoio, ?bool $nada, ?string $valorDoSelo,
+) {
+    $chave = 'credito_score_pf';
+    $r = respostaFichaPessoa($this->user, $this->cliente, $chave, $bloco, '2026-10-11T20:12:15+00:00');
+    $id = app(\App\Services\Investigacao\AcervoInvestigativo::class)->registrar(
+        $this->user->id, $this->cliente->documento, 'Pessoa Teste', 'vinculo', '1', $chave, 'Alvo'
+    );
+    $this->actingAs($this->user)->getJson('/app/investigacao/estudio/ficha/'.$id)->assertOk()
+        ->assertJsonPath('dados.historico.0.resumo', $destaque)
+        ->assertJsonPath('dados.historico.0.resultado_rotulo', $destaque)
+        ->assertJsonPath('dados.historico.0.apoio', $apoio)
+        ->assertJsonPath('dados.historico.0.credito.negativacoes'.($nada === null ? '' : '.nada'), $nada);
+
+    $leve = ConsultaResultado::from('consulta_resultados as r')->where('r.id', $r->id)
+        ->select(['r.id', 'r.consulta_lote_id', 'r.status', 'r.consultado_em'])
+        ->selectRaw(FichaPessoa::PREVIAS_ESTUDIO)->firstOrFail();
+    $previa = app(FichaPessoa::class)->previasConsulta($this->user->id, $leve)[0];
+
+    expect($leve->previas_estudio)->not->toContain('CREDOR FICTÍCIO LTDA')
+        ->and($previa)->toMatchArray(['resumo' => $destaque, 'apoio' => $apoio])
+        ->and($previa['selo']['numero'])->toBe($valorDoSelo)
+        ->and($previa['selo']['texto'] === 'Nada Consta')->toBe($nada === true);
+})->with([
+    'com dívida' => [['status' => 'Positiva', 'total_registros' => 4, 'valor_total' => '63031,94', 'score' => 138,
+        'registros' => [['informante' => 'CREDOR FICTÍCIO LTDA']]], 'R$ 63.031,94', '4 Negativações, Score 138', false, 'R$ 63.031,94'],
+    'nada consta' => [['status' => 'Negativa', 'nada_consta' => true, 'total_registros' => 0, 'score' => 700],
+        'Nada Consta', 'Score 700', true, null],
+    'não informado' => [['status' => 'INDETERMINADO', 'score' => 138], 'Não Informado', 'Score 138', null, null],
+    'só protestos' => [['status' => 'Positiva', 'total_registros' => 0, 'protestos_informados' => 3],
+        '3 Protestos Informados', '3 Protestos Informados', false, null],
+]);
+
+it('usa contagem de protestos e total informado pela PGFN no histórico', function (string $fonte, array $bloco, string $resumo) {
+    respostaFichaPessoa($this->user, $this->cliente, $fonte, $bloco, '2026-10-11T20:12:15+00:00');
+
+    $linha = app(FichaPessoa::class)->paraDocumento($this->user->id, $this->cliente->documento, comIndicadores: true)['historico'][0];
+
+    expect($linha)->toMatchArray(['resumo' => $resumo, 'resultado_rotulo' => $resumo])
+        ->and($linha['indicador']['label'])->toBe($resumo);
+})->with([
+    ['protestos', ['protestos' => array_fill(0, 4, ['cartorio' => 'Cartório Fictício'])], '4 Protestos'],
+    ['pgfn_devedores', ['registros' => [['descricao' => 'Tributário']], 'total_divida' => '1240,08'], 'R$ 1.240,08'],
+    ['pgfn_devedores', ['registros' => [['valor' => '100,00']]], 'R$ 100,00'],
+]);
+
+it('inclui os detalhes das dívidas somente para fontes consultadas no histórico da ficha', function () {
+    $resultado = respostaFichaPessoa($this->user, $this->cliente, 'protestos', [
+        'total_registros' => 4, 'valor_total' => 1647.06,
+        'cartorios' => [['cartorio' => 'Cartório Modelo'], ['cartorio' => 'Cartório Exemplo'], ['cartorio' => 'Cartório Teste']],
+        'registros' => [['cartorio' => 'Cartório Modelo', 'valor_protestado' => 800.10, 'data_protesto' => '2025-03-01']],
+    ], '2026-10-10T20:12:15+00:00');
+    respostaFichaPessoa($this->user, $this->cliente, 'pgfn_devedores', [
+        'total_registros' => 1, 'registros' => [['descricao' => 'Tributário', 'debitos' => [
+            ['valor_divida' => 20], ['valor_divida' => 30],
+        ]]],
+    ], '2026-10-11T20:12:15+00:00');
+    respostaFichaPessoa($this->user, $this->cliente, 'pge_sp_divida_ativa', [
+        'status' => 'INDETERMINADO',
+    ], '2026-10-12T20:12:15+00:00');
+
+    $ficha = app(FichaPessoa::class);
+    $historico = array_column($ficha->paraDocumento($this->user->id, $this->cliente->documento)['historico'], null, 'chave');
+    expect($historico['protestos'])->toMatchArray(['estado' => 'Consultado', 'resumo' => 'R$ 1.647,06', 'apoio' => '4 Protestos em 3 Cartórios'])
+        ->and($historico['protestos']['divida'])->toBe([
+            'nada' => false, 'total' => 4, 'valor' => 1647.06, 'registros' => [[
+                'credor' => 'Cartório Modelo', 'origem' => null, 'valor' => 800.10, 'desde' => '01/03/2025', 'cidade' => null, 'uf' => null,
+            ]],
+        ])
+        ->and($historico['pgfn_devedores'])->toMatchArray(['resumo' => 'R$ 50,00', 'apoio' => '2 Inscrições'])
+        ->and($historico['pge_sp_divida_ativa'])->toHaveKey('divida', null);
+
+    $leve = ConsultaResultado::from('consulta_resultados as r')->where('r.id', $resultado->id)
+        ->select(['r.id', 'r.consulta_lote_id', 'r.status', 'r.consultado_em'])
+        ->selectRaw(FichaPessoa::PREVIAS_ESTUDIO)->firstOrFail();
+
+    expect($ficha->previasConsulta($this->user->id, $leve)[0]['resumo'])->toBe('R$ 1.647,06');
+});

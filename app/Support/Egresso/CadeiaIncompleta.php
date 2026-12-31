@@ -28,6 +28,7 @@ final class CadeiaIncompleta
         'sefaz_ap' => 'soluti-v2-gr46-ov-tls-ca-2025.pem',
         // Prescon (Itapecerica da Serra, situação fiscal do imóvel): serve só a folha, medido em 07/12/2026.
         'prescon' => 'globalsign-gcc-r6-alphassl-ca-2025.pem',
+        'funai' => 'sectigo-public-server-authentication-ca-ov-r36.pem',
     ];
 
     /**

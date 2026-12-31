@@ -666,3 +666,113 @@ it('kit montado sem o plano (relatório antigo) não grava pessoas', function ()
 
     expect(array_keys((array) $pedido->fresh()->achados))->toEqualCanonicalizing(['documentos', 'conferencia']);
 });
+
+// ── MT e DF (20/12/2026): cíveis só do Kit, sem mexer em R1, R3 e R4 ─────────────────────────
+
+const KIT_NUCLEO_MT_DF = ['registradores_certidao', 'certidao_trf', 'cndt', 'protestos', 'cnd_federal',
+    'certidao_tjmt_civel', 'certidao_tjmt_civel_2g', 'certidao_tjmt_criminal', 'certidao_tjdft_civel', 'certidao_tjdft_criminal'];
+
+if (! function_exists('kitCatalogoTiposReais')) {
+    /** Catálogo com as disponíveis dadas e o tipo de pessoa das certidões de TJ lido das fontes reais (o resto aceita os dois). */
+    function kitCatalogoTiposReais(array $disponiveis = KIT_NUCLEO_MT_DF): void
+    {
+        $reg = app(FonteRegistry::class);
+        $cat = Mockery::mock(App\Services\Advocacia\CatalogoFontesAvulsas::class);
+        $cat->shouldReceive('chavesDisponiveis')->andReturn($disponiveis);
+        $cat->shouldReceive('aceitaTipo')->andReturnUsing(fn (string $c, string $t) => str_starts_with($c, 'certidao_tj') ? $reg->aceitaTipo($c, $t) : true);
+        $cat->shouldReceive('fonteDe')->andReturnUsing(fn (string $c) => $reg->get($c));
+        app()->instance(App\Services\Advocacia\CatalogoFontesAvulsas::class, $cat);
+    }
+}
+
+it('MT acende com as duas cíveis do SEC e o DF com a cível do NUCER quando a PF está provada', function () {
+    config()->set('advocacia.fontes_pf_liberadas', ['certidao_tjdft_civel']);
+    kitCatalogoTiposReais();
+    $composicao = app(ComposicaoImovel::class);
+    $mapa = $composicao->mapaEscritura();
+
+    expect($mapa['MT']['acesa'])->toBeTrue()
+        ->and($mapa['DF']['acesa'])->toBeTrue()
+        ->and($mapa['MT']['vem'])->toContain('Certidão cível do Tribunal de Justiça')
+        ->and($mapa['DF']['vem'])->toContain('Certidão cível do Tribunal de Justiça')
+        ->and($composicao->escrituraAcesa('DF'))->toBeTrue()
+        ->and($composicao->vendedorEscritura('PF', 'MT'))
+        ->toBe(['MT' => ['certidao_tjmt_civel', 'certidao_tjmt_civel_2g', 'certidao_trf', 'cndt', 'protestos']])
+        ->and($composicao->vendedorEscritura('PF', 'DF'))
+        ->toBe(['DF' => ['certidao_tjdft_civel', 'certidao_trf', 'cndt', 'protestos']])
+        // Domicílio em estado aceso soma a cível de lá, sem a criminal.
+        ->and($composicao->vendedorEscritura('PF', 'DF', 'MT')['MT'])->toBe(['certidao_tjmt_civel', 'certidao_tjmt_civel_2g'])
+        // O SEC do TJMT é só pessoa física: vendedor empresa não acende MT; no DF a cível PJ já existia.
+        ->and($composicao->escrituraAcesa('MT', 'PJ'))->toBeFalse()
+        ->and($composicao->escrituraAcesa('DF', 'PJ'))->toBeTrue()
+        ->and($composicao->vendedorEscritura('PJ', 'DF')['DF'])->toBe(['certidao_tjdft_civel', 'certidao_trf', 'cndt', 'protestos', 'cnd_federal']);
+});
+
+it('sem a prova real da PF o DF segue apagado; o MT não depende dela', function () {
+    config()->set('advocacia.fontes_pf_liberadas', []);
+    kitCatalogoTiposReais();
+    $mapa = app(ComposicaoImovel::class)->mapaEscritura();
+
+    expect($mapa['DF']['acesa'])->toBeFalse()
+        ->and($mapa['DF']['nao_vem_agora'])->toContain('Certidão cível do Tribunal de Justiça')
+        ->and($mapa['MT']['acesa'])->toBeTrue();
+});
+
+it('R1, Posso comprar? e R4 não mudam em MT e DF: as cíveis novas são só do Kit', function () {
+    config()->set('advocacia.fontes_pf_liberadas', ['certidao_tjdft_civel']);
+    kitCatalogoTiposReais();
+    $essencial = app(App\Services\Relatorios\ComposicaoEssencial::class);
+    $r1Df = $essencial->principal('PF', 'DF', ['DF']);
+    $r1Mt = $essencial->principal('PF', 'MT', ['MT']);
+
+    expect($essencial->certidoesTj('DF', 'PF'))->toBe(['civel' => [], 'criminal' => []])
+        ->and($essencial->certidoesTj('MT', 'PF'))->toBe(['civel' => [], 'criminal' => []])
+        ->and($r1Df['DF'])->not->toContain('certidao_tjdft_civel')
+        ->and($r1Mt['MT'])->not->toContain('certidao_tjmt_civel')->not->toContain('certidao_tjmt_civel_2g')
+        ->and($essencial->indisponiveis())->not->toContain('certidao_tjdft_civel')
+        // CNPJ segue igual: a cível do TJDFT continua no R1 de empresa.
+        ->and($essencial->certidoesTj('DF', 'PJ')['civel'])->toBe(['certidao_tjdft_civel'])
+        // Posso comprar? usa o R1 para o vendedor.
+        ->and(app(ComposicaoImovel::class)->vendedor('PF', 'DF')['DF'])->not->toContain('certidao_tjdft_civel');
+});
+
+it('as cíveis só do Kit contam como cível estadual na leitura e na cobertura', function () {
+    $leitor = app(App\Services\Relatorios\LeitorResultados::class);
+
+    expect($leitor->grupoDe('certidao_tjmt_civel'))->toBe('tj_civel')
+        ->and($leitor->grupoDe('certidao_tjmt_civel_2g'))->toBe('tj_civel')
+        ->and($leitor->grupoDe('certidao_tjdft_civel'))->toBe('tj_civel');
+});
+
+it('pasta do kit no MT e no DF nomeia cada cível e o tribunal; TJMT sem a negativa online vira não emitida', function () {
+    kitSemRequerente();
+    $dono = User::factory()->create(['is_admin' => true]);
+    $mt = ['certidao_tjmt_civel' => ['status' => 'Negativa', 'nada_consta' => true],
+        // Constam processos: o SEC não emite a negativa online e o bloco vem sem PDF da origem.
+        'certidao_tjmt_civel_2g' => ['status' => 'Positiva', 'nada_consta' => false, 'comprovante_sintetico' => true],
+        'certidao_trf' => ['status_consulta' => 'SUCESSO'], 'cndt' => ['status_consulta' => 'SUCESSO'],
+        'protestos' => ['status_consulta' => 'SUCESSO', 'registros' => []]];
+    $pedido = kitParaMontar($dono, $mt);
+    $comp = (array) $pedido->composicao;
+    $comp['pessoas'][0]['fontes'] = ['MT' => array_keys($mt)];
+    $comp['opcoes']['imovel']['uf'] = 'MT';
+    $pedido->update(['composicao' => $comp]);
+
+    $docs = collect(app(MontarRelatorioEscritura::class)->documentos($pedido))->keyBy('chave');
+
+    expect($docs['certidao_tjmt_civel'])->toMatchArray(['documento' => 'Certidão Cível de 1º Grau (TJMT)',
+        'orgao' => 'Tribunal de Justiça de MT', 'emitida' => true, 'resultado' => 'Negativa'])
+        ->and($docs['certidao_tjmt_civel_2g'])->toMatchArray(['documento' => 'Certidão Cível de 2º Grau (TJMT)',
+            'emitida' => false, 'resultado' => 'Não emitida', 'orientacao' => 'Peça em Tribunal de Justiça de MT.']);
+
+    app(MontarRelatorioEscritura::class)->gerar($pedido);
+    expect(data_get($pedido->fresh()->composicao, 'sem_pdf'))->toBe([R2_CPF.'|certidao_tjmt_civel_2g']);
+
+    $comp = (array) $pedido->fresh()->composicao;
+    $comp['pessoas'][0]['fontes'] = ['DF' => ['certidao_tjdft_civel']];
+    $pedido->update(['composicao' => $comp]);
+    $df = collect(app(MontarRelatorioEscritura::class)->documentos($pedido))->firstWhere('chave', 'certidao_tjdft_civel');
+
+    expect($df['documento'])->toBe('Certidão de Distribuição Cível (TJDFT)')
+        ->and($df['orgao'])->toBe('Tribunal de Justiça do Distrito Federal e dos Territórios');
+});

@@ -294,8 +294,9 @@ it('salva os detalhes de outro e os inclui na memória e no Excel', function () 
         ->and($calc->lancamentos()->first()->descricao)->toBe($descricao);
     $memoria = $this->postJson(route('app.atualizacao-judicial.previa'), $payload)->assertOk()->json('memoria');
     expect($memoria['linhas'][0]['descricao'])->toBe($descricao);
-    $html = view('autenticado.atualizacao-judicial.pdf.memoria', ['memoria' => $memoria, 'form' => $payload, 'geradoEm' => now()])->render();
-    expect($html)->toContain($descricao);
+    $pdf = $this->post(route('app.atualizacao-judicial.exportar.pdf'), $payload + ['modelo_pdf' => 'simples'])->assertOk()->getContent();
+    $texto = (new Symfony\Component\Process\Process(['pdftotext', '-raw', '-', '-']))->setInput($pdf)->mustRun()->getOutput();
+    expect(preg_replace('/\s+/u', ' ', $texto))->toContain('Aluguéis em Atraso', 'Vencimento');
     $response = $this->post(route('app.atualizacao-judicial.exportar.excel'), $payload)->assertOk();
     $zip = new ZipArchive;
     $path = $response->baseResponse->getFile()->getPathname();

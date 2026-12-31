@@ -31,7 +31,7 @@
 
 <style>
     .od-about { max-width: 960px; margin: auto; padding: 64px 24px; color: var(--public-text, #172d48); }
-    .od-about h1 { font-family: var(--font-sans, Inter, sans-serif); font-size: clamp(2rem, 5vw, 3.5rem); line-height: 1.15; margin: 16px 0 24px; }
+    .od-about h1 { font-family: var(--font-sans, Archivo, sans-serif); font-size: clamp(2rem, 5vw, 3.5rem); line-height: 1.15; margin: 16px 0 24px; }
     .od-about h2 { font-size: 1.5rem; font-weight: 700; margin: 0 0 16px; }
     .od-about h3 { font-size: 1.15rem; font-weight: 700; margin: 24px 0 8px; }
     .od-about p, .od-about li { font-size: 1.05rem; line-height: 1.8; margin-bottom: 16px; }

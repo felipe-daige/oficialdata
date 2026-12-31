@@ -1,5 +1,5 @@
 {{-- Quadro de fontes ($quadro, de QuadroFontesPdf): três números, o que exige leitura, e uma
-     linha por fonte agrupada por assunto. Usado pelo relatório de consulta e pelo dossiê. --}}
+     linha por fonte agrupada por assunto. --}}
         {{-- 1. Os três números que respondem "deu alguma coisa?". --}}
         <div class="secao">
         <table class="quadro-kpis">

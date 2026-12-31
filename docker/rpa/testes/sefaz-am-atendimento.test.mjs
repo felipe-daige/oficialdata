@@ -6,16 +6,100 @@ import{criarAtendimentoAm}from'../src/sefaz-am/certidao.mjs';
 import{abrirIntencaoAm,conferirIntencaoAm,gravarPrivadoAm,registradorPrivadoAm}from'../src/sefaz-am/arquivos.mjs';
 import{criarServidorEstadual}from'../src/sefaz-estaduais/servidor.mjs';
 import{criarRegistroPedidos}from'../src/sefaz-estaduais/pedidos.mjs';
+import { ENTRADA_AM } from '../src/sefaz-am/medicao.mjs';
 import{emFila}from'../src/fila.js';
 const pedido=()=>({documento:'63112970000107',responsavel_id:'42',pedido_id:randomUUID()});
 const hash=b=>createHash('sha256').update(b).digest('hex');
 async function fixture(t){const base=await mkdtemp(join(tmpdir(),'am-checkpoint-'));t.after(()=>rm(base,{recursive:true,force:true}));return base;}
-test('AM reserva antes de abrir navegador e nova instância não repete ato após falha',async t=>{
- const base=await fixture(t),p=pedido();let browsers=0;
- const deps={base,token:'token-interno-testes',comChrome:async()=>{browsers++;assert.equal((await readdir(base)).length,1);throw Error('Falha antes de emitir');}};
- const a=await criarAtendimentoAm(deps);assert.equal((await a.consultar(p)).codigo,'ATO_AM_A_CONFERIR_SEM_REPETICAO');
- assert.equal((await(await criarAtendimentoAm(deps)).consultar(p)).codigo,'INTENCAO_AM_INVALIDA_OU_JA_RESERVADA');
- assert.equal((await a.recuperar(p)).estado,'FALHA');assert.equal(browsers,1);
+test('AM libera o mesmo pedido antes do POST e o preserva após o POST', async t => {
+  const base = await fixture(t), p = pedido();
+  const atos = join(base, 'atos'), pedidos = join(base, 'pedidos');
+  const pasta = join(atos, hash('AM:' + p.pedido_id));
+  const logs = [], enviados = [], bloqueados = [];
+  let navegadores = 0;
+  const requestId = 'post-emissor';
+  const eventoPost = {
+    requestId,
+    request: {
+      url: ENTRADA_AM,
+      method: 'POST',
+      postData: new URLSearchParams({
+        nrDocumento: p.documento, method: 'emitir', 'g-recaptcha-response': 'token-ficticio',
+      }).toString(),
+    },
+  };
+  const atendimento = await criarAtendimentoAm({
+    base: atos, token: 'token-interno-testes',
+    registrarFalha: (_mensagem, contexto) => logs.push(contexto),
+    comChrome: async (_rotulo, executar) => {
+      navegadores++;
+      assert.ok((await readdir(pasta)).includes('reserva.json'));
+      const cdp = new EventEmitter();
+      let concluirPost;
+      const postTratado = new Promise(resolve => { concluirPost = resolve; });
+      cdp.send = async (comando, dados) => {
+        if (dados?.requestId !== requestId) return;
+        if (comando === 'Fetch.continueRequest') enviados.push(requestId);
+        if (comando === 'Fetch.failRequest') bloqueados.push(requestId);
+        concluirPost();
+      };
+      cdp.detach = async () => {};
+      const frame = {
+        url: () => 'https://sistemas.sefaz.am.gov.br/GAE/html/recaptcha-script.html',
+        waitForFunction: async () => {},
+        click: async () => {
+          if (navegadores === 2) {
+            cdp.emit('Fetch.requestPaused', eventoPost);
+            await postTratado;
+          }
+          throw Error('Falha simulada no acionamento');
+        },
+      };
+      const page = {
+        target: () => ({ createCDPSession: async () => cdp }),
+        goto: async () => {},
+        $eval: async seletor => seletor === '#csCompleto' ? false : p.documento,
+        evaluate: async () => {},
+        type: async () => {},
+        frames: () => [frame],
+        close: async () => {},
+      };
+      try {
+        return await executar(page, { cookies: async () => [] });
+      } finally {
+        if (navegadores === 1) {
+          cdp.emit('Fetch.requestPaused', eventoPost);
+          await postTratado;
+        }
+      }
+    },
+  });
+  const servidor = criarServidorEstadual({
+    token: 'token-interno-testes', ufs: ['AM'],
+    am: atendimento.consultar, registrar: criarRegistroPedidos(pedidos), fila: emFila,
+  });
+  await new Promise(resolve => servidor.listen(0, '127.0.0.1', resolve));
+  t.after(async () => {
+    servidor.closeAllConnections();
+    await new Promise(resolve => servidor.close(resolve));
+  });
+  const pedir = async () => (await fetch('http://127.0.0.1:' + servidor.address().port + '/sefaz-am/certidao', {
+    method: 'POST', headers: { Authorization: 'Bearer token-interno-testes' }, body: JSON.stringify(p),
+  })).json();
+
+  assert.deepEqual(await pedir(), { estado: 'FALHA', codigo: 'AM_NADA_ENVIADO', posts: 0, recuperavel: true });
+  assert.deepEqual(enviados, []);
+  assert.deepEqual(bloqueados, [requestId]);
+  assert.deepEqual(await readdir(atos), []);
+  assert.deepEqual(await readdir(pedidos), []);
+
+  assert.equal((await pedir()).codigo, 'ATO_AM_A_CONFERIR_SEM_REPETICAO');
+  assert.deepEqual(enviados, [requestId]);
+  assert.equal(JSON.parse(await readFile(join(pasta, 'post.json'), 'utf8')).documento, p.documento);
+  assert.equal((await atendimento.consultar(p)).codigo, 'INTENCAO_AM_INVALIDA_OU_JA_RESERVADA');
+  assert.equal((await pedir()).codigo, 'PEDIDO_JA_RECEBIDO_CONFERIR_RESULTADO');
+  assert.equal(navegadores, 2);
+  assert.deepEqual(logs.slice(0, 2).map(log => log.posts), [0, 1]);
 });
 test('AM recuperação confere dono alvo e hashes sem navegador ou rede',async t=>{
  const base=await fixture(t),p=pedido(),plano=conferirIntencaoAm(p),dir=await abrirIntencaoAm(base,plano,true);
@@ -86,6 +170,7 @@ test('AM desativa o observador da máscara antes de digitar todos os dígitos do
     },
     $eval: async (seletor, fn) => fn(seletor === '#csCompleto' ? { checked: false } : { value: valor }),
     frames: () => { chegouAoCaptcha = true; return []; },
+    close: async () => {},
   };
   const atendimento = await criarAtendimentoAm({
     base, token: 'token-interno-testes', comChrome: async (_rotulo, executar) => executar(page),
@@ -96,12 +181,11 @@ test('AM desativa o observador da máscara antes de digitar todos os dígitos do
 
   assert.equal(valor, p.documento);
   assert.equal(chegouAoCaptcha, true);
-  assert.equal(resultado.codigo, 'ATO_AM_A_CONFERIR_SEM_REPETICAO');
+  assert.equal(resultado.codigo, 'AM_NADA_ENVIADO');
   assert.deepEqual(logs, [{
     evento: 'SEFAZ_AM_FALHA', etapa: 'captcha', codigo: 'CAPTCHA_AM_AUSENTE', posts: 0,
   }]);
-  const [reserva] = await readdir(base);
-  assert.deepEqual(await readdir(join(base, reserva)), ['reserva.json']);
+  assert.deepEqual(await readdir(base), []);
 });
 
 test('AM registra etapa e código de falha do navegador sem expor a exceção', async t => {
@@ -114,7 +198,7 @@ test('AM registra etapa e código de falha do navegador sem expor a exceção', 
     registrarFalha: (_mensagem, contexto) => logs.push(contexto),
   });
 
-  assert.equal((await atendimento.consultar(p)).codigo, 'ATO_AM_A_CONFERIR_SEM_REPETICAO');
+  assert.equal((await atendimento.consultar(p)).codigo, 'AM_NADA_ENVIADO');
   assert.deepEqual(logs, [{
     evento: 'SEFAZ_AM_FALHA', etapa: 'navegador', codigo: 'ERRO_AM_NA_ETAPA', posts: 0,
   }]);

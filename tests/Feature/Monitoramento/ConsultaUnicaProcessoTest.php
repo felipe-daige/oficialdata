@@ -178,20 +178,21 @@ it('processo monitorado com varredura já agendada adiante: não adianta a data'
 });
 
 it('a tela do processo oferece "Consultar agora" com o preço antes do clique', function () {
-    $valor = $this->preco == 0 ? 'grátis' : 'R$ '.number_format($this->preco, 2, ',', '.');
+    // O preço vai no selo de consumo ao lado do botão (24/12/2026).
+    $valor = $this->preco == 0 ? 'Grátis' : \App\Support\Dinheiro::brl((float) $this->preco);
 
     $this->actingAs($this->user)->get("/app/processos/{$this->p->id}")
         ->assertOk()
         ->assertSee('data-consultar-agora="'.$this->p->id.'"', false)
-        ->assertSee('Consultar agora · '.$valor, false)
+        ->assertSeeInOrder(['Consultar Agora', '<span class="seloPalavra">'.$valor.'</span>'], false)
         ->assertSee('window.consultarProcessoAgora = function', false);
 });
 
-it('processo monitorado: o botão vira "Verificar agora"', function () {
+it('processo monitorado: o botão vira "Verificar Agora"', function () {
     $this->p->update(['monitorado' => true, 'proxima_varredura_em' => now()->addDay()]);
 
     $this->actingAs($this->user)->get("/app/processos/{$this->p->id}")
-        ->assertOk()->assertSee('Verificar agora ·', false)->assertDontSee('Consultar agora ·', false);
+        ->assertOk()->assertSee('Verificar Agora', false)->assertDontSee('Consultar Agora', false);
 });
 
 it('tribunal não atendido: botão desabilitado com o motivo, sem rota de cobrança', function () {
@@ -200,7 +201,7 @@ it('tribunal não atendido: botão desabilitado com o motivo, sem rota de cobran
 
     $this->actingAs($this->user)->get("/app/processos/{$this->p->id}")
         ->assertOk()
-        ->assertSee('Consultar agora · indisponível', false)
+        ->assertSee('Consultar Agora, Indisponível', false)
         ->assertSee('title="'.e($motivo).'"', false)
         ->assertDontSee('data-consultar-agora=', false);
 });
@@ -213,7 +214,7 @@ it('consulta em andamento: o botão sai desabilitado, dizendo que está consulta
     expect($html)->toMatch('/<button[^>]*data-consultar-agora="'.$this->p->id.'"[^>]*data-em-andamento[^>]*disabled/')
         ->toContain('Consultando o tribunal…')
         // O rótulo normal só sobrevive no `data-rotulo` (para voltar), nunca como texto do botão.
-        ->not->toMatch('/>\s*Consultar agora ·/');
+        ->not->toMatch('/>\s*Consultar Agora\s*</');
 });
 
 it('logo depois do clique, antes do job escrever a espera, o botão já sai travado', function () {
@@ -228,5 +229,5 @@ it('espera emperrada há mais de 15 minutos não deixa o botão desabilitado', f
     $this->travelBack();
 
     $this->actingAs($this->user)->get("/app/processos/{$this->p->id}")->assertOk()
-        ->assertSee('Consultar agora ·', false)->assertDontSee('Consultando o tribunal…')->assertDontSee('data-em-andamento', false);
+        ->assertSee('Consultar Agora', false)->assertDontSee('Consultando o tribunal…')->assertDontSee('data-em-andamento', false);
 });

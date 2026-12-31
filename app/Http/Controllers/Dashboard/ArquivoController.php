@@ -7,7 +7,6 @@ use App\Http\Controllers\Controller;
 use App\Services\Arquivos\ArquivoUsuarioService;
 use App\Services\Entitlements\EntitlementService;
 use App\Support\Documento;
-use App\Support\Monitoramento\LeituraProcessos;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -174,14 +173,17 @@ class ArquivoController extends Controller
             $data['contagens'] = $agrupados->countBy('origem');
             // Um relatório pode conter comprovantes e aparecer nos dois filtros.
             foreach ($agrupados as $arquivo) {
-                foreach (collect($arquivo['relatorio']['filhos'] ?? [])->pluck('origem')->unique() as $tipo) {
+                if (empty($arquivo['relatorio']['filhos'])) {
+                    continue;
+                }
+                foreach (array_unique(array_column($arquivo['relatorio']['filhos'], 'origem')) as $tipo) {
                     if ($tipo !== $arquivo['origem']) {
                         $data['contagens']->put($tipo, $data['contagens']->get($tipo, 0) + 1);
                     }
                 }
             }
 
-            return LeituraProcessos::durante(fn () => response()->view('autenticado.investigacao.documentos', $data))
+            return response()->view('autenticado.investigacao.documentos', $data)
                 ->header('Cache-Control', 'private, no-store');
         }
 

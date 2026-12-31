@@ -1,4 +1,4 @@
-@props(['executivo', 'perfil', 'entidade', 'containerId', 'exportId'])
+@props(['executivo', 'perfil', 'entidade', 'containerId'])
 @php
     $pe = $executivo;
     $secao = $pe['secao'];
@@ -20,7 +20,9 @@
                         <p><span class="pe-documento">{{ $isCpf ? 'CPF' : 'CNPJ' }} {{ $pe['documento'] }}</span>@if($entidade->municipio || $entidade->uf)<span class="pe-separador">|</span>{{ implode('/', array_filter([$entidade->municipio, $entidade->uf])) }}@endif</p>
                 </div>
                 <div class="pe-cabecalho-acoes">
-                    <button type="button" class="pe-botao pe-botao-primario pe-gerar-relatorio" aria-haspopup="dialog" aria-controls="{{ $exportId }}" onclick="var modal = document.getElementById('{{ $exportId }}'); modal.classList.remove('hidden'); modal.focus();"><x-perfil.icone />Gerar relatório</button>
+                    <a href="{{ $pe['base'] }}/exportar-xlsx" data-download class="pe-botao pe-botao-primario pe-gerar-relatorio">
+                        <x-perfil.icone />Gerar relatório (.xlsx)
+                    </a>
                     <a href="#perfil-acoes" class="pe-botao pe-mais" aria-label="Ações do {{ $pe['tipo'] }}"><x-perfil.icone nome="mais" /></a>
                 </div>
             </div>

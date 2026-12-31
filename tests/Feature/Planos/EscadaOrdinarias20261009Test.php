@@ -175,6 +175,7 @@ test('a oferta Empresarial supera o Comercial nas cotas do mês', function () {
 });
 
 test('certidão e consulta ordinária gastam a mesma cota, uma unidade cada', function () {
+    cndFederalPelaRevenda();
     $user = contaEscadaOrdinarias('essencial');
     $user->subscription->plan->update(['capabilities' => array_replace($user->subscription->plan->capabilities, ['consultas_inclusas_mes' => 2, 'consultas_inclusas_dia' => 2])]);
     $user = $user->fresh();
@@ -188,6 +189,7 @@ test('certidão e consulta ordinária gastam a mesma cota, uma unidade cada', fu
 });
 
 test('fonte cara ou desconhecida não entra na cota; cartório ONR tem eixo próprio no Escritório e no Comercial', function () {
+    cndFederalPelaRevenda();
     // Cota diária (08/12/2026): o cartório da cota tem eixo PRÓPRIO, não gasta consultas.
     expect(EixoFranquia::de('registradores_matricula', true, cartorio: true))->toBe('cartorio')
         ->and(EixoFranquia::de('registradores_matricula', true))->toBeNull()
@@ -198,6 +200,7 @@ test('fonte cara ou desconhecida não entra na cota; cartório ONR tem eixo pró
 });
 
 test('extraordinária do Empresarial cobra custo mais dez centavos com gross-up', function () {
+    cndFederalPelaRevenda();
     $user = topoEscadaOrdinarias();
     $catalogo = app(CatalogoFontesAvulsas::class);
     expect($catalogo->precoDe('cnd_federal', [], $user->id))->toBe(0.48)
@@ -396,12 +399,12 @@ test('opção semanal mostra as vagas da conta incluindo membros e excluindo can
     $html = $this->actingAs($user)->get('/app/vigilancia')->assertOk()->getContent();
     // Resumo da carteira e topo da escolha de frequência. Desde os cartões enxutos (27/10/2026) o
     // contador fica no topo da seção, não dentro do cartão semanal.
-    expect(substr_count($html, '1 de 3 vagas disponíveis'))->toBe(2)
+    expect(substr_count($html, '2 de 3 Usadas'))->toBe(2)
         ->and($html)->toContain('data-cota-partes-painel', 'data-cota-partes-semanal');
     preg_match('/data-cadencia-opcao="7".*?<\/label>/s', $html, $semanal);
     expect($semanal[0])->toContain('vig-frequencia__nome">Semanal<');
     preg_match('/id="vig-bloco-frequencia".*?<div class="vig-frequencias"/s', $html, $topo);
-    expect($topo[0])->toContain('data-cota-partes-semanal', '1 de 3 vagas disponíveis');
+    expect($topo[0])->toContain('data-cota-partes-semanal', '2 de 3 Usadas');
     preg_match('/data-cadencia-opcao="1".*?<\/label>/s', $html, $diaria);
     expect($diaria[0])->not->toContain('data-cota-partes-semanal');
 });

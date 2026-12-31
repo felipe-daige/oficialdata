@@ -1,5 +1,5 @@
-import {chromium} from '../../video/node_modules/playwright/index.mjs';
-import {readFileSync} from 'node:fs';
+import { phpTeste, publico } from './support/caminhos.mjs';
+import {chromium} from '../Browser/Admin/playwright.mjs';
 import {execFileSync} from 'node:child_process';
 import assert from 'node:assert/strict';
 
@@ -9,11 +9,10 @@ import assert from 'node:assert/strict';
 // dois passos sobre a tela real. Antes: tela com cara de viva e morta (formulário fazia submit nativo,
 // gaveta sem clique), e uma ilha `data-historico` da carga antiga que perderia as mensagens novas.
 const tela = execFileSync('docker', ['exec', '-e', 'SESSION_DRIVER=array', '-e', 'CACHE_STORE=array',
-    'oficialdata-app-test-1', 'php', 'tests/Frontend/fixtures/assistente-gaveta.php'], {encoding: 'utf8', maxBuffer: 16 * 1024 * 1024});
-const css = JSON.parse(readFileSync('/var/www/html/oficialdata/public/build/manifest.json', 'utf8'))['resources/css/app.css'].file;
+    ...phpTeste, 'tests/Frontend/fixtures/assistente-gaveta.php'], {encoding: 'utf8', maxBuffer: 16 * 1024 * 1024});
+const css = JSON.parse(publico('/build/manifest.json', 'utf8'))['resources/css/app.css'].file;
 const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="csrf-token" content="t">
 <link rel="stylesheet" href="/build/${css}"></head><body><main id="app">${tela}</main></body></html>`;
-const publico = '/var/www/html/oficialdata/public';
 
 const browser = await chromium.launch({args: ['--no-sandbox']});
 try {
@@ -27,7 +26,7 @@ try {
         const path = new URL(req.url()).pathname;
         if (/^\/(build|js|css|images|binary_files)\//.test(path)) {
             try {
-                return route.fulfill({body: readFileSync(publico + path), contentType: path.endsWith('.js') ? 'application/javascript' : path.endsWith('.css') ? 'text/css' : 'application/octet-stream'});
+                return route.fulfill({body: publico(path), contentType: path.endsWith('.js') ? 'application/javascript' : path.endsWith('.css') ? 'text/css' : 'application/octet-stream'});
             } catch { return route.fulfill({status: 404, body: ''}); }
         }
         if (path === '/app/assistente') {

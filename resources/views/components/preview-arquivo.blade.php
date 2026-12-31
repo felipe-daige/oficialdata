@@ -24,7 +24,7 @@
         {{-- Classes idênticas às do modal antigo (base full-bleed + `sm:`): o modal só abre
                  em ≥640px, então quem vale é sempre a faixa `sm:`. Reaproveitar a string evita
                  classe inédita no Tailwind v4, que exigiria `npm run build` para existir no CSS. --}}
-        <div class="relative mx-auto w-full h-[100dvh] sm:my-6 sm:w-[calc(100%-3rem)] sm:max-w-[1440px] sm:h-[calc(100dvh-3rem)] bg-white border-0 sm:border border-gray-300 rounded-none sm:rounded shadow-xl flex flex-col overflow-hidden">
+        <div class="relative mx-auto w-full h-[100dvh] sm:my-6 sm:w-[calc(100%-3rem)] sm:h-[calc(100dvh-3rem)] bg-white border-0 sm:border border-gray-300 rounded-none sm:rounded shadow-xl flex flex-col overflow-hidden" style="max-width: 1200px">
             <div class="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-gray-200 bg-gray-50 shrink-0">
                 <span id="preview-arquivo-titulo" class="text-sm font-semibold text-gray-800 truncate"></span>
                 <div class="flex items-center gap-2 shrink-0">

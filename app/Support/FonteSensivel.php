@@ -2,7 +2,12 @@
 
 namespace App\Support;
 
+use App\Http\Controllers\Dashboard\ConsultaKycEmpresaController;
+use App\Models\ConsultaLote;
 use App\Models\User;
+use App\Services\Admin\ComercialParametroService;
+use App\Services\Relatorios\RelatorioPedidoService;
+use App\Support\Monitoramento\LeituraProcessos;
 use Illuminate\Support\Facades\Auth;
 
 /**
@@ -57,9 +62,10 @@ final class FonteSensivel
      */
     public static function chavesDoEixo(): array
     {
-        $chaves = array_values(array_unique(array_filter(
-            (array) config('advocacia.fontes_liberacao_por_conta', [])
-        )));
+        $padrao = array_fill_keys((array) config('advocacia.fontes_liberacao_por_conta', []), true);
+        $decisoes = app(ComercialParametroService::class)->definicoesFontesRestritas();
+        $chaves = array_values(array_filter(array_keys(array_filter(array_replace($padrao, $decisoes))),
+            fn (string $chave) => ! self::somenteAdmin($chave)));
         sort($chaves);
 
         return $chaves;
@@ -68,7 +74,7 @@ final class FonteSensivel
     /** A fonte exige liberação por conta? */
     public static function exigeLiberacao(string $chave): bool
     {
-        return in_array($chave, self::chavesDoEixo(), true);
+        return self::somenteAdmin($chave) || in_array($chave, self::chavesDoEixo(), true);
     }
 
     /** Esta requisição pode selecionar e executar a fonte? Lê o ATOR, nunca `Auth::user()` direto. */
@@ -77,12 +83,102 @@ final class FonteSensivel
         return self::liberadaPara(self::ator(), $chave);
     }
 
+    /** A liberação manual da conta não substitui o papel administrativo neste piloto. */
+    public static function somenteAdmin(string $chave): bool
+    {
+        return in_array($chave, (array) config('advocacia.fontes_somente_admin', []), true);
+    }
+
+    /**
+     * O que o Crédito Completo mostra no Estúdio. A Quod não é `somenteAdmin()`: clientes do KYC a compram
+     * e leem o próprio lote fora daqui.
+     */
+    public static function visivelNoEstudio(string $chave): bool
+    {
+        return ! in_array($chave, (array) config('advocacia.fontes_credito_estudio', []), true) || self::liberada('serasa');
+    }
+
+    public const CHECAGEM_EMPRESA = 'checagem_empresa';
+
+    public const CONHECER = 'conhecer';
+
+    public const CREDITO_COMPLETO = 'credito_completo';
+
+    public const BUSCA_NACIONAL = 'busca_processual_nacional';
+
+    /** Estado da oferta. As rotas que executam ou abrem resultados continuam usando os próprios gates. */
+    public static function restrita(string $chave): bool
+    {
+        $ator = self::ator();
+
+        return match ($chave) {
+            self::CHECAGEM_EMPRESA => ! ConsultaKycEmpresaController::liberada($ator),
+            self::CONHECER => ! RelatorioPedidoService::conhecerLiberado($ator),
+            self::CREDITO_COMPLETO => ! self::liberada('serasa'),
+            self::BUSCA_NACIONAL => ! $ator?->podeBuscaNacional(),
+            default => ! self::liberadaPara($ator, $chave) || ! self::visivelNoEstudio($chave),
+        };
+    }
+
+    /** A publicação e a saúde públicas continuam com as regras do catálogo original. */
+    public static function liberadaNaVitrinePublica(string $chave): bool
+    {
+        if (self::somenteAdmin($chave)) {
+            return self::liberada($chave);
+        }
+
+        return ! self::restritaNoConfig($chave) || self::contaLiberada(self::ator(), $chave);
+    }
+
+    public static function restritaNoConfig(string $chave): bool
+    {
+        return in_array($chave, (array) config('advocacia.fontes_liberacao_por_conta', []), true);
+    }
+
+    /** @return array{estado: string, estado_label: string, pedir_acesso_url: string} */
+    public static function ofertaRestrita(string $nome): array
+    {
+        $url = trim((string) config('support.comercial_whatsapp_url'));
+        $email = self::ator()?->accountOwner()->email;
+        $mensagem = "Olá! Quero pedir acesso à consulta {$nome} no OficialData. Conta: {$email}.";
+
+        return [
+            'estado' => 'restrita',
+            'estado_label' => 'Restrita',
+            'pedir_acesso_url' => $url === '' ? '/app/investigacao/estudio#conta/suporte'
+                : $url.(str_contains($url, '?') ? '&' : '?').'text='.rawurlencode($mensagem),
+        ];
+    }
+
+    /** Protege as leituras que devolvem o lote inteiro, inclusive arquivos já gerados. */
+    public static function podeVerLote(ConsultaLote $lote): bool
+    {
+        if (self::liberada('serasa')) {
+            return true;
+        }
+
+        if (array_filter((array) $lote->fontes_selecionadas, self::somenteAdmin(...))) {
+            return false;
+        }
+
+        return ! $lote->resultados()->whereRaw("jsonb_exists_any(resultado_dados, array['serasa'])")->exists();
+    }
+
     public static function liberadaPara(?User $user, string $chave): bool
     {
+        if (self::somenteAdmin($chave)) {
+            return (bool) $user?->is_admin;
+        }
+
         if (! self::exigeLiberacao($chave)) {
             return true;
         }
 
+        return self::contaLiberada($user, $chave);
+    }
+
+    private static function contaLiberada(?User $user, string $chave): bool
+    {
         // Ver o 🔴 do docblock: fora de requisição não há quem barrar, e barrar aqui quebraria o
         // job de um lote pago.
         if (! $user) {
@@ -103,9 +199,13 @@ final class FonteSensivel
      */
     public static function mapaDe(?User $user): array
     {
-        $conta = $user?->accountOwner()->ownedAccount()->first();
+        $dono = $user?->accountOwner();
+        if ($dono === null) {
+            return [];
+        }
 
-        return (array) ($conta?->fontes_sensiveis_liberadas ?? []);
+        return LeituraProcessos::lembrar('fontes-sensiveis:'.$dono->id,
+            fn () => (array) ($dono->ownedAccount()->first()?->fontes_sensiveis_liberadas ?? []));
     }
 
     /**
@@ -114,7 +214,7 @@ final class FonteSensivel
      * 🔴 `ResolveAccountContext` faz `Auth::setUser($owner)` em rota de conta: ler daqui sem o
      * contexto erra nas duas direções. Mesma resolução da `JanelaFonte` e da `BuscaBens`.
      */
-    private static function ator(): ?User
+    public static function ator(): ?User
     {
         return app()->bound(AccountContext::class)
             ? app(AccountContext::class)->actor()

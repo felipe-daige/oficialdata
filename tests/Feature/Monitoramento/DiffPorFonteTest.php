@@ -24,7 +24,7 @@ uses(RefreshDatabase::class);
  * processo — tudo que o catálogo à la carte abriu para monitoramento — não movem aquele escalar.
  * Antes disto o ciclo detectava o protesto novo, cobrava por ele e não avisava ninguém.
  *
- * `cenprot_sp_protestos` é usada aqui justamente por estar FORA de `CERTIDOES_BADGE`: se o
+ * `protestos` é usada aqui justamente por estar FORA de `CERTIDOES_BADGE`: se o
  * alerta sair, saiu pelo caminho novo.
  */
 function cicloMonitorado(User $user, Participante $p, array $dados, ?MonitoramentoAssinatura $assinatura = null): MonitoramentoConsulta
@@ -61,17 +61,17 @@ it('acusa a fonte que mudou de estado, nomeando-a', function () {
 
     $antes = cicloMonitorado($user, $p, [
         'situacao_cadastral' => 'ATIVA',
-        'cenprot_sp_protestos' => ['status' => 'Negativa', 'registros' => []],
+        'protestos' => ['status' => 'Negativa', 'registros' => []],
     ]);
     $agora = cicloMonitorado($user, $p, [
         'situacao_cadastral' => 'ATIVA',
-        'cenprot_sp_protestos' => ['status' => 'Positiva', 'registros' => [['numero' => '1']]],
+        'protestos' => ['status' => 'Positiva', 'registros' => [['numero' => '1']]],
     ]);
 
     $mudancas = app(DiffPorFonte::class)->entre($antes, $agora);
 
     expect($mudancas)->toHaveCount(1)
-        ->and($mudancas[0]['chave'])->toBe('cenprot_sp_protestos')
+        ->and($mudancas[0]['chave'])->toBe('protestos')
         ->and($mudancas[0]['de'])->toBe('regular')
         ->and($mudancas[0]['para'])->toBe('atencao')
         ->and($mudancas[0]['piorou'])->toBeTrue();
@@ -85,10 +85,10 @@ it('não acusa nada quando a fonte fica no mesmo estado', function () {
     // acusaria mudança aqui — e como quase toda fonte devolve protocolo/data novos a cada
     // ciclo, o alerta dispararia sempre, que é o mesmo que nunca disparar.
     $antes = cicloMonitorado($user, $p, [
-        'cenprot_sp_protestos' => ['status' => 'Negativa', 'protocolo_consulta' => 'A-1'],
+        'protestos' => ['status' => 'Negativa', 'protocolo_consulta' => 'A-1'],
     ]);
     $agora = cicloMonitorado($user, $p, [
-        'cenprot_sp_protestos' => ['status' => 'Negativa', 'protocolo_consulta' => 'B-2'],
+        'protestos' => ['status' => 'Negativa', 'protocolo_consulta' => 'B-2'],
     ]);
 
     expect(app(DiffPorFonte::class)->entre($antes, $agora))->toBe([]);
@@ -98,9 +98,9 @@ it('ignora fonte que só existe em um dos ciclos — seleção mudou, o alvo nã
     $user = User::factory()->create();
     $p = participanteDoDiff($user);
 
-    $antes = cicloMonitorado($user, $p, ['cenprot_sp_protestos' => ['status' => 'Negativa']]);
+    $antes = cicloMonitorado($user, $p, ['protestos' => ['status' => 'Negativa']]);
     $agora = cicloMonitorado($user, $p, [
-        'cenprot_sp_protestos' => ['status' => 'Negativa'],
+        'protestos' => ['status' => 'Negativa'],
         'pref_sp_cadin' => ['status' => 'Positiva'],
     ]);
 
@@ -109,16 +109,25 @@ it('ignora fonte que só existe em um dos ciclos — seleção mudou, o alvo nã
     expect(app(DiffPorFonte::class)->entre($antes, $agora))->toBe([]);
 });
 
+it('não compara um protesto paulista histórico com a consulta nacional de outro ciclo', function () {
+    $user = User::factory()->create();
+    $p = participanteDoDiff($user);
+    $antes = cicloMonitorado($user, $p, ['cenprot_sp_protestos' => ['status' => 'Negativa']]);
+    $agora = cicloMonitorado($user, $p, ['protestos' => ['status' => 'Positiva']]);
+
+    expect(app(DiffPorFonte::class)->entre($antes, $agora))->toBe([]);
+});
+
 it('ordena piora antes de melhora — a linha que custa dinheiro vem primeiro', function () {
     $user = User::factory()->create();
     $p = participanteDoDiff($user);
 
     $antes = cicloMonitorado($user, $p, [
-        'cenprot_sp_protestos' => ['status' => 'Positiva'],
+        'protestos' => ['status' => 'Positiva'],
         'pref_sp_cadin' => ['status' => 'Negativa'],
     ]);
     $agora = cicloMonitorado($user, $p, [
-        'cenprot_sp_protestos' => ['status' => 'Negativa'],
+        'protestos' => ['status' => 'Negativa'],
         'pref_sp_cadin' => ['status' => 'Positiva'],
     ]);
 
@@ -135,17 +144,17 @@ it('gera alerta de fonte MESMO com a situação geral parada — o buraco que is
     $p = participanteDoDiff($user);
     $assinatura = MonitoramentoAssinatura::create([
         'user_id' => $user->id, 'participante_id' => $p->id, 'plano_id' => null,
-        'fontes' => ['cenprot_sp_protestos'], 'status' => 'ativo', 'frequencia_dias' => 30,
+        'fontes' => ['protestos'], 'status' => 'ativo', 'frequencia_dias' => 30,
         'proxima_execucao_em' => now(),
     ]);
 
     $antes = cicloMonitorado($user, $p, [
         'situacao_cadastral' => 'ATIVA',
-        'cenprot_sp_protestos' => ['status' => 'Negativa'],
+        'protestos' => ['status' => 'Negativa'],
     ], $assinatura);
     $agora = cicloMonitorado($user, $p, [
         'situacao_cadastral' => 'ATIVA',
-        'cenprot_sp_protestos' => ['status' => 'Positiva'],
+        'protestos' => ['status' => 'Positiva'],
     ], $assinatura);
 
     app(AvaliarMudancaSituacao::class)->execute($agora);

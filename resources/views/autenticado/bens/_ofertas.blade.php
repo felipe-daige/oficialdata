@@ -81,34 +81,38 @@
                 <span class="min-w-0 basis-full sm:basis-0 sm:flex-1 text-base font-semibold break-words"
                       style="color: var(--ui-text)" title="{{ $ofDica }}">{{ $ofTitulo }}</span>
 
-                @if($oferta['sensivel'] ?? false)
-                    <span class="shrink-0 px-1.5 py-0.5 rounded text-sm font-semibold"
-                          style="background-color: var(--ui-canvas); border: 1px solid var(--ui-border-soft); color: var(--ui-text-soft)"
-                          title="Fonte sensível: o painel pede a finalidade declarada antes de executar.">
-                        Exige finalidade
-                    </span>
-                @endif
-
-                @if (isset($oferta['cota']['rotulo']))
-                    <x-consultas.selo-cota :cota="$oferta['cota']" />
+                @if(($oferta['estado'] ?? null) === 'restrita')
+                    <x-acesso-restrito :nome="$oferta['nome']" :oferta="$oferta" />
                 @else
-                    <span class="shrink-0 text-sm tabular-nums" style="color: var(--ui-text-soft)">@if($oferta['preco_variavel'])<span class="text-sm" style="color: var(--ui-text-muted)">a partir de </span>@endif<span class="font-semibold" style="color: var(--ui-text)">{{ Dinheiro::brl($oferta['preco']) }}</span></span>
-                @endif
+                    @if($oferta['sensivel'] ?? false)
+                        <span class="shrink-0 px-1.5 py-0.5 rounded text-sm font-semibold"
+                              style="background-color: var(--ui-canvas); border: 1px solid var(--ui-border-soft); color: var(--ui-text-soft)"
+                              title="Fonte sensível: o painel pede a finalidade declarada antes de executar.">
+                            Exige finalidade
+                        </span>
+                    @endif
 
-                {{-- `data-no-active` obrigatório: o `setActiveLink` do `layout.js` varre todo
-                     `[data-link]` que não seja `btn-*`, tira o `font-semibold` e pinta de cinza —
-                     o rótulo branco deste botão azul nasceria cinza e sem peso.
-                     Tailwind v4 não dá `cursor:pointer` a link-botão — vai explícito. --}}
-                <a href="{{ $oferta['url'] }}" data-link data-no-active
-                   class="shrink-0 inline-flex items-center rounded px-4 py-2 text-sm font-semibold text-white cursor-pointer"
-                   style="background-color: var(--ui-action-solido)" title="{{ $ofDica }}">
-                    {{ $ofBotao($oferta) }}
-                </a>
+                    @if (isset($oferta['cota']['rotulo']))
+                        <x-selo-consumo :cota="$oferta['cota']" />
+                    @else
+                        <span class="shrink-0 text-sm tabular-nums" style="color: var(--ui-text-soft)">@if($oferta['preco_variavel'])<span class="text-sm" style="color: var(--ui-text-muted)">a partir de </span>@endif<span class="font-semibold" style="color: var(--ui-text)">{{ Dinheiro::brl($oferta['preco']) }}</span></span>
+                    @endif
 
-                {{-- 🔴 Aviso de dinheiro em TEXTO, largura total, embaixo da linha que ele governa.
-                     Quem só lê depois de clicar já gastou. --}}
-                @if(($oferta['alerta'] ?? null) || ($oferta['ressalva'] ?? null))
-                    <p class="w-full text-sm leading-relaxed" style="color: var(--ui-tint-amber-text)">@if($oferta['alerta'] ?? null)<strong>{{ $oferta['alerta'] }}.</strong> @endif{{ $oferta['ressalva'] }}</p>
+                    {{-- `data-no-active` obrigatório: o `setActiveLink` do `layout.js` varre todo
+                         `[data-link]` que não seja `btn-*`, tira o `font-semibold` e pinta de cinza —
+                         o rótulo branco deste botão azul nasceria cinza e sem peso.
+                         Tailwind v4 não dá `cursor:pointer` a link-botão — vai explícito. --}}
+                    <a href="{{ $oferta['url'] }}" data-link data-no-active
+                       class="shrink-0 inline-flex items-center rounded px-4 py-2 text-sm font-semibold text-white cursor-pointer"
+                       style="background-color: var(--ui-action-solido)" title="{{ $ofDica }}">
+                        {{ $ofBotao($oferta) }}
+                    </a>
+
+                    {{-- 🔴 Aviso de dinheiro em TEXTO, largura total, embaixo da linha que ele governa.
+                         Quem só lê depois de clicar já gastou. --}}
+                    @if(($oferta['alerta'] ?? null) || ($oferta['ressalva'] ?? null))
+                        <p class="w-full text-sm leading-relaxed" style="color: var(--ui-tint-amber-text)">@if($oferta['alerta'] ?? null)<strong>{{ $oferta['alerta'] }}.</strong> @endif{{ $oferta['ressalva'] }}</p>
+                    @endif
                 @endif
             </div>
         @endforeach

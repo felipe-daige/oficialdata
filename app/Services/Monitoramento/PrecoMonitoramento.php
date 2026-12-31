@@ -487,6 +487,11 @@ class PrecoMonitoramento
         }, $cobertura);
     }
 
+    public function projetarCicloMensal(float $custo, int $dias): float
+    {
+        return round($custo * $this->varredurasPorMes($dias), 2);
+    }
+
     /**
      * Quantas varreduras cabem em 30 dias nesta frequência.
      *

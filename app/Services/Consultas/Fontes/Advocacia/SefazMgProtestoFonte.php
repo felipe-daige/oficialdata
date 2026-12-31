@@ -7,8 +7,8 @@ use App\Services\Consultas\Fontes\FonteListaInfoSimples;
 /**
  * Protesto de dívida ativa ESTADUAL de Minas Gerais (SEFAZ/MG).
  *
- * ⚠️ **Não confundir com protesto de cartório.** `cenprot_sp_protestos` e `ieptb/protestos` leem as
- * centrais de cartório; aqui quem protestou é a **Fazenda de Minas Gerais**, e o título é um PTA
+ * A consulta nacional de cartórios usa a chave 'protestos'. Nesta fonte, quem
+ * protestou foi a Fazenda de Minas Gerais, e o título é um PTA
  * (Processo Tributário Administrativo). São passivos diferentes: um alvo pode estar limpo numa base
  * e não na outra, e o card precisa dizer qual das duas foi consultada.
  *

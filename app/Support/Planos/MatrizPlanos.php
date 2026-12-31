@@ -110,7 +110,7 @@ class MatrizPlanos
                 'processos_monitorados_inclusos' => ['Processos de terceiros', ' acompanhados'],
                 'consultas_inclusas_mes' => ['Consultas', '/mês'],
                 'certidoes_inclusas_mes' => ['Certidões de tribunais', '/mês'],
-                'protesto_divida_inclusas_mes' => ['Protesto e dívida ativa', '/mês'],
+                'protesto_divida_inclusas_mes' => ['CADIN Nacional', '/mês'],
             ] as $chave => [$rotulo, $sufixo]) {
                 if ((int) ($caps[$chave] ?? 0) > 0) {
                     $itens[] = [$rotulo, number_format((int) $caps[$chave], 0, ',', '.').$sufixo];
@@ -524,6 +524,42 @@ class MatrizPlanos
             .(int) ($caps['desconto_relatorios_pct'] ?? 0).'% em relatórios.';
     }
 
+    /**
+     * As linhas curtas da tela Planos do Estúdio, com os mesmos rótulos em toda a categoria: a
+     * pessoa compara os planos linha a linha, e a gaveta mostra o antes e o depois da troca.
+     *
+     * @return array<string, string>
+     */
+    public static function linhasEstudio(SubscriptionPlan $plano): array
+    {
+        $caps = (array) ($plano->capabilities ?? []);
+        $n = fn (string $chave): int => (int) ($caps[$chave] ?? 0);
+        $relatorios = $n('desconto_relatorios_pct') > 0 ? $n('desconto_relatorios_pct').'%' : 'Não Tem';
+        $pessoas = $plano->assentos_inclusos >= 9999 ? 'Sem Limite' : (string) max(1, (int) $plano->assentos_inclusos);
+
+        if ($plano->categoria() === 'investigativo') {
+            return [
+                'Localizações por Dia' => (string) $n('localizacao_inclusas_dia'),
+                'Consultas de Crédito por Mês' => (string) $n('credito_inclusas_mes'),
+                'Desconto Fora da Cota' => 'Até '.(self::descontoAvulsa($caps) ?? 0).'%',
+                'Desconto em Relatórios' => $relatorios,
+                'Pessoas na Conta' => $pessoas,
+            ];
+        }
+
+        $oabs = $n('oabs_monitoradas');
+
+        return [
+            'Consultas por Dia' => EscadaPlanos::diaria($caps) ? (string) $n('consultas_inclusas_dia')
+                : ($n('consultas_inclusas_mes') > 0 ? $n('consultas_inclusas_mes').' por Mês' : 'Pagas por Uso'),
+            'OABs' => $oabs === 0 ? 'Não Tem' : $oabs.(($caps['oab_somente_alertas'] ?? false) ? ', Só Alertas' : ''),
+            'Partes Vigiadas' => $n('partes_inclusas') > 0 ? (string) $n('partes_inclusas') : 'Não Tem',
+            'Cartório sem Taxa' => $n('cartorio_inclusos_dia') > 0 ? $n('cartorio_inclusos_dia').' por Dia' : 'Não Tem',
+            'Desconto em Relatórios' => $relatorios,
+            'Pessoas na Conta' => $pessoas,
+        ];
+    }
+
     public static function descontoAvulsa(array $caps): ?int
     {
         $m = (array) ($caps['margem_avulsa'] ?? []);
@@ -541,7 +577,7 @@ class MatrizPlanos
 
     /**
      * As linhas curtas do card (planos simples 2026-10): até 6, 7 quando o tier tem reunião com o
-     * time (a linha da cesta de protesto e dívida ativa entrou em 2026-10-08). Tudo sai da capability — franquia ausente não vira linha, nunca "0".
+     * time (a linha do CADIN Nacional entrou em 2026-10-08). Tudo sai da capability — franquia ausente não vira linha, nunca "0".
      *
      * @param  array<string, mixed>  $caps
      * @return array<int, string>
@@ -631,10 +667,10 @@ class MatrizPlanos
             }
             $linhas[] = implode(' e ', $partes).' por mês incluídas';
         }
-        // Cesta "Protesto e dívida ativa" (repasse de 2026-10-08). "Pesquisas", nunca "consultas":
+        // Cesta "CADIN Nacional" (repasse de 2026-10-08). "Pesquisas", nunca "consultas":
         // o cliente leria que saem da cota de consultas. O "+" marca que é a mais.
         if (($pd = $caps['protesto_divida_inclusas_mes'] ?? null) !== null) {
-            $linhas[] = '+ '.$n($pd).' '.((int) $pd === 1 ? 'pesquisa' : 'pesquisas').' de protesto e dívida ativa por mês';
+            $linhas[] = '+ '.$n($pd).' '.((int) $pd === 1 ? 'pesquisa' : 'pesquisas').' no CADIN Nacional por mês';
         }
         if ($plano->categoria() === SubscriptionPlan::CATEGORIA_INVESTIGATIVO) {
             $linhas[] = self::descontosInvestigacao($caps);

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-19
+atualizado: 2026-12-22
 owner: Claude
 tags: [documentacao, convencao, indice]
 ---
@@ -22,6 +22,7 @@ No host, `/var/www/html` é a pasta pai. Confira o mapa em `/var/www/html/README
 
 1. Confira a tarefa e a árvore de trabalho. Os dois diretórios acima são produção. Na OficialData execute `/var/www/html/oficialdata/scripts/agente/nova-tarefa <agente> <tarefa>` e entre em `/var/www/trabalho/<agente>-<tarefa>`. Na Ficha siga o README próprio.
 2. Na worktree da OficialData rode `scripts/agente/pest <arquivo>` e `scripts/agente/pint <arquivo>`. Se a branch for anterior à mudança de pastas, invoque esses scripts por caminho absoluto a partir da worktree, usando a versão em `/var/www/html/oficialdata/scripts/agente/`.
+   Teste de tela: `node tests/Browser/<arquivo>.mjs`, sem escolher navegador. A máquina roda 2 navegadores e 2 suítes Pest por vez; "esperando vaga" é fila. Todos ficam na `testes.slice` (4 GB e 2 dos 4 núcleos somados, sem swap; unidade em `scripts/agente/testes.slice`, instalada em `/etc/systemd/system`). Os dados de exemplo gerados pelo PHP valem 20 minutos e são refeitos quando o código muda; `SEM_CACHE_PHP=1` força. Quem precisa do Chromium inteiro, como o leitor de PDF, pede `channel: "chromium"`; `NAVEGADOR_COMPLETO=1` força para todos. Importe o navegador sempre de `tests/Browser/Admin/playwright.mjs`.
 3. Commit e PR no repositório da tarefa. Para alterar um contrato HTTP, valide cliente e servidor separadamente e preserve a compatibilidade durante os dois deploys. Somente com autorização do Felipe integre e publique. A prévia é `/var/www/html/oficialdata/scripts/deploy/puxar --ver`. O mesmo script sem a opção efetua o deploy da OficialData.
 4. Confira `https://oficialdata.com.br/api/health`, `/login`, workers e agenda. Recriar o servidor web pode causar 502 até o início do Nginx e PHP-FPM. Se persistir, confira processo, rede do Traefik e logs antes de repetir qualquer operação.
 
@@ -187,6 +188,7 @@ dentro.
 | [`plataforma/pagamento-de-custas.md`](plataforma/pagamento-de-custas.md) | ⏳ **Pagar a ORIGEM** quando o pedido só existe depois da guia compensada (PR, BA, CE). Contrato único com `assistido` e `btg`; o Mercado Pago só recebe, não paga |
 | [`plataforma/egresso-e-proxies.md`](plataforma/egresso-e-proxies.md) | **De qual IP cada fonte é falada.** Os dois proxies (navegador × residencial), quem precisa de cada um — 9 TRTs e a CNDT recusam o datacenter — e o método para refazer a medição ao trocar de servidor |
 | [`plataforma/dump-rfb.md`](provedores/receita-federal/dump-rfb.md) | **Dump da RFB** — quadro societário nacional carregado aqui dentro (banco `rfb`, carga mensal, `rfb:socios-sync`) |
+| [`plataforma/pdf.md`](plataforma/pdf.md) | PDFs da OficialData, componentes, geração em partes e estado dos seis tipos |
 | [`plataforma/design-system/`](plataforma/design-system/README.md) | DANFE Modernizado — regra visual de toda view autenticada |
 | [`plataforma/canais-de-contato.md`](plataforma/canais-de-contato.md) | **Dois WhatsApp e qual toca.** Suporte técnico × número da empresa: a pergunta que decide, o mapa de cada superfície e por que nenhum número volta a ser cravado em blade |
 | [`plataforma/telas-de-erro.md`](plataforma/telas-de-erro.md) | As 7 telas de erro (401→503) no DANFE Modernizado. Favicon explícito, por que o 500 não pode tocar em sessão nem em banco, e por que `@vite` em comentário mata a view |
@@ -221,7 +223,8 @@ envelope, códigos, params com grafia exata) · `smokes.md` (o que já foi prova
 | Pasta | Conteúdo |
 |---|---|
 | [`produtos/colaboracao.md`](produtos/colaboracao.md) | Tarefas opcionais, conversas, delegação, revisão e avisos da equipe |
-| [`produtos/leitura-matricula.md`](produtos/leitura-matricula.md) | Leitura da matrícula por IA (R$ 14,90): dono, cadeia de donos, ônus — spec pendente |
+| [`produtos/kyc-empresa.md`](produtos/kyc-empresa.md) | KYC de empresa por CNPJ, na API e na tela, só admin até o smoke pago |
+| [`produtos/leitura-matricula.md`](produtos/leitura-matricula.md) | Leitura da matrícula por IA, com titulares, cadeia de donos, ônus e acesso pelo Estúdio |
 | [`produtos/consulta-cnpj/`](produtos/consulta-cnpj/README.md) | Consulta CNPJ/CPF por fonte + monitoramento contínuo |
 | [`produtos/consulta-publica/`](produtos/consulta-publica/README.md) | `/consulta` — dossiê de CNPJ grátis, sem login, com export e modal do catálogo |
 | [`produtos/clearance/`](produtos/clearance/README.md) | Clearance DF-e — NF-e, CT-e, busca avulsa, CNPJ mascarado |

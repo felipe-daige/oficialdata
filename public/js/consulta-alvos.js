@@ -280,17 +280,6 @@
         });
         $$('[data-entrada]').forEach(function (botao) {
             botao.addEventListener('click', function () {
-                // Chip trancado (conta sem a fonte habilitada): explica o caminho e não abre o
-                // campo. Quem decide é o servidor (`entradasBloqueadas`); o catálogo recusa igual.
-                var bloqueio = $('#ca-entrada-bloqueio');
-                if (botao.dataset.bloqueada) {
-                    var nome = botao.dataset.entrada === 'nome' ? 'nome completo' : (botao.dataset.entrada === 'placa' ? 'placa de veículo' : 'telefone');
-                    bloqueio.innerHTML = 'A consulta por ' + nome + ' fica disponível para contas habilitadas. '
-                        + '<a href="/app/suporte?contexto=' + encodeURIComponent('Liberar consulta por ' + nome) + '" data-link>Fale com o suporte para liberar.</a>';
-                    bloqueio.hidden = false;
-                    return;
-                }
-                bloqueio.hidden = true;
                 if (botao.dataset.entrada === 'nome') { abrirBuscaNome(campo.value); return; }
                 if (entradas[botao.dataset.entrada]) { especifica.abrir(botao.dataset.entrada); return; }
                 if (entrada === botao.dataset.entrada) return;
@@ -731,7 +720,7 @@
             $('#ca-nome-resposta').hidden = true;
             const precoNome = $('#ca-nome-preco');
             precoNome.textContent = 'Cadastrar o cliente depois da busca não custa nada.';
-            if (ofertaNome.cota) precoNome.insertAdjacentHTML('afterbegin', window.seloCotaHtml(ofertaNome.cota, { precoNoBotao: ofertaNome.preco }) + ' ');
+            if (ofertaNome.cota) precoNome.insertAdjacentHTML('afterbegin', window.seloCota(ofertaNome.cota, { precoNoBotao: ofertaNome.preco }) + ' ');
             $('#ca-nome-buscar').textContent = 'Buscar CPF e dados · ' + (ofertaNome.preco > 0 ? brl(ofertaNome.preco) : ofertaNome.na_cota ? 'usar cota' : 'incluído no plano');
             statusNome('');
             buscaNomeAtual = buscasNome[valor.toLocaleUpperCase('pt-BR')] || null;
@@ -828,6 +817,11 @@
                 if (!form.isConnected || !r.success) return;
                 if (r.status === 'preenchido' && r.nome) { preencher(r.nome, 'Nome já conhecido nesta conta, sem custo.'); return; }
                 var oferta = r.consulta_cpf || {};
+                if (oferta.estado === 'restrita') {
+                    aviso('Buscar Nome pelo CPF');
+                    status.insertAdjacentHTML('beforeend', window.acessoRestrito(oferta));
+                    return;
+                }
                 if (r.status !== 'oferecer_consulta' || !oferta.disponivel) return;
                 btn.dataset.preco = String(oferta.preco_reais);
                 btn.textContent = oferta.incluso_no_plano
@@ -835,7 +829,7 @@
                     : 'Buscar nome pelo CPF · ' + brl(oferta.preco_reais);
                 btn.hidden = false;
                 aviso('Traz nome, nascimento e filiação a partir do CPF. Base privada, sem fé pública.');
-                if (oferta.cota) status.insertAdjacentHTML('afterbegin', window.seloCotaHtml(oferta.cota, { precoNoBotao: oferta.preco_reais }) + ' ');
+                if (oferta.cota) status.insertAdjacentHTML('afterbegin', window.seloCota(oferta.cota, { precoNoBotao: oferta.preco_reais }) + ' ');
             });
 
             btn.addEventListener('click', function () {
@@ -1614,7 +1608,7 @@
             var chipPlaca = $('[data-entrada="placa"]');
             if (chipPlaca) {
                 chipPlaca.click();
-                if (!chipPlaca.dataset.bloqueada && raiz.dataset.placaInicial) {
+                if (raiz.dataset.placaInicial) {
                     $('#ca-entrada-valor').value = raiz.dataset.placaInicial;
                     $('#ca-entrada-valor').dispatchEvent(new Event('input', { bubbles: true }));
                 }

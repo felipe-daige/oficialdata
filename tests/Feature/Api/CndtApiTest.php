@@ -14,6 +14,8 @@ use App\Support\Consultas\MargemOnrResolver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 
 uses(RefreshDatabase::class);
 
@@ -78,14 +80,16 @@ beforeEach(function () {
 it('a CNDT pela API debita a faixa do canal no aceite quando a cota acabou', function () {
     [, $owner, $texto] = contaApiCndt();
     $plano = $owner->subscription->plan;
-    $plano->update(['capabilities' => array_merge((array) $plano->capabilities, ['consultas_inclusas_mes' => 0])]);
+    // A conta Profissional também tem franquia do dia. Simule a ausência de saldo nas duas cotas.
+    $plano->update(['capabilities' => array_merge((array) $plano->capabilities, [
+        'consultas_inclusas_mes' => 0, 'consultas_inclusas_dia' => 0,
+    ])]);
     $antes = (float) app(SaldoService::class)->getBalance($owner);
 
     $r = $this->withHeaders(['Authorization' => "Bearer {$texto}", 'Idempotency-Key' => (string) Str::uuid()])
         ->postJson('/v1/consultas/cndt', ['cpf_cnpj' => '19131243000197']);
 
-    // A faixa segue o PROVIDER: este arquivo força `cndt_provider = infosimples`, então a
-    // chamada sai por revenda e custa R$ 0,39. Pelo robô próprio seria a faixa de R$ 0,19.
+    // A faixa segue o provedor definido no beforeEach.
     $r->assertStatus(202)->assertJsonPath('header.price', FaixaPrecoApi::precoDe('cndt'));
     expect(round($antes - (float) app(SaldoService::class)->getBalance($owner->fresh()), 2))->toBe(FaixaPrecoApi::precoDe('cndt'))
         ->and(ConsultaLote::where('user_id', $owner->id)->firstOrFail()->fontes_selecionadas)->toContain('cndt');
@@ -107,14 +111,22 @@ it('CNDT sem chave cria nova consulta com protocolo e débito próprios para os 
 it('o acompanhamento entrega o contrato v1 publicado, sem caminho de disco', function (string $status, string $classe, bool $regular) {
     [, $owner, $texto] = contaApiCndt();
     $r = $this->withHeaders(['Authorization' => "Bearer {$texto}", 'Idempotency-Key' => (string) Str::uuid()])
-        ->postJson('/v1/consultas/cndt', ['cpf_cnpj' => '19131243000197'])->assertStatus(202);
+        ->postJson('/v1/consultas/cndt', ['cpf_cnpj' => '19131243000197', 'documento_oficial' => true])->assertStatus(202);
     $lote = ConsultaLote::findOrFail((int) $r->json('data.0.protocolo'));
     $lote->update(['status' => ConsultaLote::STATUS_CONCLUIDO]);
+    Http::preventStrayRequests();
+    $disco = Storage::fake('local');
+    $bloco = blocoCndtTela($status);
+    $bloco['arquivo_path'] = $bloco['comprovante_arquivo'] = "comprovantes/{$owner->id}/cndt.pdf";
+    $bloco['comprovante_consulta_arquivo'] = "comprovantes/{$owner->id}/com-abertura.pdf";
+    $original = "%PDF-1.4\nDocumento do órgão {$classe}\n%%EOF";
+    $disco->put($bloco['comprovante_arquivo'], $original);
+    $disco->put($bloco['comprovante_consulta_arquivo'], "%PDF-1.4\nComprovante de Consulta\n%%EOF");
     ConsultaResultado::create([
         'consulta_lote_id' => $lote->id,
         'participante_id' => Participante::where('user_id', $owner->id)->value('id'),
         'status' => 'sucesso',
-        'resultado_dados' => ['cndt' => blocoCndtTela($status)],
+        'resultado_dados' => ['cndt' => $bloco],
         'consultado_em' => now(),
     ]);
     Auth::forgetGuards();
@@ -128,7 +140,13 @@ it('o acompanhamento entrega o contrato v1 publicado, sem caminho de disco', fun
         ->assertJsonPath('data.0.data_validade', '2027-04-14')
         ->assertJsonPath('data.0.certidao_codigo', '87499298/2026')
         ->assertJsonPath('data.0.documento_url', url("/v1/consultas/{$lote->id}/documento"));
-    expect($resposta->json('data.0'))->not->toHaveKeys(['arquivo_rpa', 'arquivo_path', 'comprovante_arquivo', 'arquivo_comprovante', 'cndt']);
+    expect($resposta->json('data.0'))->not->toHaveKeys(['arquivo_rpa', 'arquivo_path', 'comprovante_arquivo', 'comprovante_consulta_arquivo', 'arquivo_comprovante', 'cndt']);
+
+    Auth::forgetGuards();
+    $arquivo = $this->withHeader('Authorization', "Bearer {$texto}")->get("/v1/consultas/{$lote->id}/documento");
+    $arquivo->assertOk()->assertDownload();
+    expect($arquivo->streamedContent())->toBe($original);
+    Http::assertNothingSent();
 
     // Contrato publicado = contrato entregue: todo campo da doc existe na resposta.
     foreach (app(CatalogoApisProprias::class)->porSlug('cndt')->camposResposta() as $campo) {

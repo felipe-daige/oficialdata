@@ -224,11 +224,13 @@ it('vincula um resultado pelo lote sem depender de cadastro do alvo', function (
     $this->actingAs($this->dono)->get('/app/tarefas/'.$a->id)->assertOk()->assertSee('/app/consulta/lote/'.$this->lote->id, false);
 });
 
-it('schema aditivo pode ser reaplicado sem perder conversas ou tarefas', function () {
-    $a = assuntoColaboracaoTeste($this);
-    $migration = require database_path('migrations/0001_01_01_000000_create_users_table.php');
-    $migration->instalarColaboracao();
-    expect($a->fresh())->not->toBeNull()->and($a->registros()->count())->toBe(1);
+it('cria uma tarefa com registro inicial sem reservar uma conversa de chat', function () {
+    $assunto = assuntoColaboracaoTeste($this);
+
+    $this->assertDatabaseHas('colaboracao_assuntos', [
+        'id' => $assunto->id, 'chat_chave' => null, 'chat_destinatario_id' => null,
+    ]);
+    expect($assunto->registros()->count())->toBe(1);
 });
 
 it('não marca entrega de hoje como atrasada por diferença de timezone', function () {

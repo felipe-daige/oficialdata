@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\Accounts\AccountService;
 use App\Services\SaldoService;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -158,5 +159,34 @@ class BonusQualificacaoService
 
             return 0.0;
         });
+    }
+
+    /**
+     * Outros cadastros com o mesmo telefone, CPF ou documento de quem pediu o trial, com
+     * `trial_used` para a tela marcar "(teve trial)". Só informa, nunca bloqueia. Usado pela tela
+     * antiga de pedidos e pela gaveta de Hoje do admin novo.
+     *
+     * @return Collection<int, User>
+     */
+    public function duplicados(?User $u): Collection
+    {
+        $chaves = $u === null ? [] : array_filter([
+            'telefone' => $u->telefone,
+            'cpf' => $u->cpf,
+            'cnpj' => $u->cnpj,
+        ], fn ($v) => filled($v));
+
+        if ($chaves === []) {
+            return collect();
+        }
+
+        return User::where('id', '!=', $u->id)
+            ->where(function ($q) use ($chaves) {
+                foreach ($chaves as $coluna => $valor) {
+                    $q->orWhere($coluna, $valor);
+                }
+            })
+            ->limit(10)
+            ->get(['id', 'name', 'sobrenome', 'email', 'trial_used']);
     }
 }

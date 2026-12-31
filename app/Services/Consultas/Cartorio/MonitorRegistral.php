@@ -121,7 +121,7 @@ class MonitorRegistral
                     'parceiro' => ['conta' => (int) $conta->id, 'referencia' => $referencia, 'isento' => true]],
                 'solicitado_em' => now(),
             ]);
-            DB::afterCommit(fn () => \App\Jobs\AndarMonitorRegistralJob::dispatch($p->id, 'cotar'));
+            DB::afterCommit(fn () => \App\Jobs\AndarMonitorRegistralJob::dispatch($p->id, 'cotar')->onQueue(config('api.relatorios.fila')));
 
             return $p;
         });
@@ -173,7 +173,10 @@ class MonitorRegistral
             $c['mr_fase'] = 'preparacao';
             $c['parceiro']['referencia'] = $referencia;
             $p->update(['estado' => self::ENVIANDO, 'consulta_lote_id' => $lote->id, 'correlacao' => $c]);
-            DB::afterCommit(fn () => \App\Jobs\AndarMonitorRegistralJob::dispatch($p->id, 'enviar'));
+            if (app(\App\Services\Api\TetoCartorioParceiro::class)->cartorio($conta, $p, $emolumento, \App\Jobs\AndarMonitorRegistralJob::class)) {
+                return $p;
+            }
+            DB::afterCommit(fn () => \App\Jobs\AndarMonitorRegistralJob::dispatch($p->id, 'enviar')->onQueue(config('api.relatorios.fila')));
 
             return $p;
         });

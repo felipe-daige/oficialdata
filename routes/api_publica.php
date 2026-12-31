@@ -92,6 +92,17 @@ Route::prefix('v1')
                 ->name("consultas.{$slugBusca}");
         }
 
+        $kyc = $catalogoRotas->porSlug(\App\Services\Api\EspecificacaoKycEmpresa::SLUG);
+        if ($kyc !== null && $catalogoRotas->roteavel($kyc)) {
+            $slugKyc = $kyc->slug();
+            Route::post("/orcamento/{$slugKyc}", [\App\Http\Controllers\Api\V1\KycEmpresaController::class, 'orcamento'])
+                ->middleware("api.escopo:{$slugKyc}")
+                ->name("orcamento.{$slugKyc}");
+            Route::post("/consultas/{$slugKyc}", \App\Http\Controllers\Api\V1\KycEmpresaController::class)
+                ->middleware(["api.escopo:{$slugKyc}", 'api.idempotencia'])
+                ->name("consultas.{$slugKyc}");
+        }
+
         // Cadeia dominial (BETA): pedido grátis, orçamento do cartório e aprovação. Controllers próprios.
         $cadeia = $catalogoRotas->porSlug(\App\Services\Api\EspecificacaoRegistradoresCadeiaDominial::SLUG);
         if ($cadeia !== null && $catalogoRotas->roteavel($cadeia)) {
@@ -243,6 +254,7 @@ Route::prefix('v1')
         */
         Route::controller(\App\Http\Controllers\Api\V1\RelatoriosApiController::class)->name('relatorios.')->group(function () {
             Route::post('/orcamento/relatorio-{tipo}', 'orcar')->where('tipo', 'imovel|bens|inquilino')->name('orcar');
+            Route::post('/andamentos', 'andamentos')->name('andamentos');
             Route::get('/relatorios/opcoes', 'opcoes')->name('opcoes');
             Route::get('/relatorios/saude', 'saude')->name('saude');
             Route::post('/relatorios/relatorio-{tipo}', 'pedir')->where('tipo', 'imovel|bens|inquilino')->name('pedir');
@@ -264,7 +276,7 @@ Route::prefix('v1')
             Route::post('/orcamento/documento/pesquisa-nacional', 'orcarNacional')->name('nacional.orcar');
             Route::post('/documentos/pesquisa-nacional', 'pedirNacional')->name('nacional.pedir');
             // Consultas avulsas de pessoa (11/12/2026): trabalhista, cível do TJ, Justiça Federal, protestos, débitos federais e processos.
-            $docs = 'pesquisa-previa|matricula|inteiro-teor|certidao-iptu|'.implode('|', \App\Services\Api\DocumentosPessoaApi::DOCS);
+            $docs = 'pesquisa-previa|matricula|inteiro-teor|certidao-iptu|cib|mapa-propriedade|ccir|'.implode('|', [...\App\Services\Api\DocumentosPessoaApi::DOCS, \App\Services\Api\DocumentosPessoaApi::CREDITO_COMPLETO]);
             Route::post('/orcamento/documento/{doc}', 'orcar')->where('doc', $docs)->name('orcar');
             Route::post('/documentos/{doc}', 'pedir')->where('doc', $docs)->name('pedir');
             // Certidões por tipo do RI Digital (F2): cotação assíncrona no robô, depois o pedido.

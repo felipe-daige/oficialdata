@@ -898,3 +898,14 @@ indeterminado bloqueia o relogin. Cenários simulados, sem nova navegação na o
   `comprovantes/1/2026/12/`. Registro do pedido `CONCLUIDO`. Em seguida, `RPA_SEFAZ_PE_BASE_URL`
   passou de `http://rpa:3018` para `http://rpa:3033` (backup `/root/env-20261217-antes-pe`),
   `config:cache` em 15 contêineres e os 11 workers com PID novo. Gate aberto neste commit.
+
+### 21/12/2026: relogin e emissão no mesmo pedido
+
+- **13h11 a 13h13, BRT.** Primeira prova do caminho completo com a sessão gov.br vencida (quatro dias
+  sem pedido de PE), gate aberto, release `18942d76`, CNPJ da casa. O robô relogou no grupo `sefaz-pe`
+  (2 rodadas, R$ 0,04, "Login Único aceitou"), voltou ao portal, autorizou, abriu o formulário e
+  emitiu no mesmo pedido, em 129,7 s. Certidão de Regularidade Fiscal nº **2026.000023011346-85**,
+  emitida em 21/12/2026, situação REGULAR (`Negativa` no bloco), válida até **20/03/2027**, ressalva de
+  licitação condicional a contribuinte localizado em PE, SHA-256
+  `923662ece586f429d6f40dcacf2ece0c514efe6abec29118317893403eee914d`. Registro do pedido `CONCLUIDO`.
+  Até aqui não houve pedido real de cliente para PE desde a abertura em 17/12.

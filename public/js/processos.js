@@ -1048,14 +1048,10 @@
     function ligarPararMonitoramento() {
         var modal = document.getElementById('modal-parar-monitoramento');
 
-        // Botão morto é pior que diálogo feio: tela que renderize a linha do acervo sem o partial
-        // do modal continua desligando pelo caminho antigo.
-        function semModal(id) {
-            // O mês já pago não volta (não há proration). Dizer isso no confirm é o que evita o
-                // cancelamento feito na expectativa de estorno.
-                if (!confirm('Parar de monitorar este processo? O histórico já coletado continua '
-                    + 'disponível, e o mês já pago não é devolvido.')) return;
-            desmonitorarProcesso(id, null);
+        // Tela que renderize a linha do acervo sem o partial do modal continua desligando por aqui.
+        async function semModal(id) {
+            if (await window.confirmarAcao('Parar de monitorar este processo? O histórico já coletado continua '
+                + 'disponível, e o mês já pago não é devolvido.', 'Parar de Monitorar')) desmonitorarProcesso(id, null);
         }
 
         if (!modal) return semModal;
@@ -1650,6 +1646,7 @@
                 var mensagem = e.status === 401 ? 'Sua sessão expirou. Entre novamente para retomar esta busca.'
                     : [403, 404].includes(e.status) ? 'Esta busca não está disponível para sua conta.'
                         : 'Sem conexão com o andamento. Seus resultados permanecem salvos. Recarregue a página para retomar.';
+                card.toggleAttribute('data-sessao-expirada', e.status === 401);
                 window.ProcessosAcompanhamento.ligar(card).falhar({ estado: 'Sem atualização', detalhe: mensagem });
                 if ([401, 403, 404].includes(e.status) || falhas >= 5) return;
             }
@@ -1831,7 +1828,7 @@
                 b.disabled = false;
                 b.classList.remove('cursor-wait');
                 b.title = 'Lê a ficha e as movimentações no tribunal agora. Se o tribunal não responder, o valor volta ao saldo.';
-                b.textContent = b.dataset.rotulo || 'Consultar agora';
+                b.textContent = b.dataset.rotulo || 'Consultar Agora';
             });
         }
 

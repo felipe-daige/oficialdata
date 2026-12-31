@@ -31,6 +31,7 @@ class ConsultaAlvosController extends Controller
         }
 
         $dados = [
+            'kycLiberado' => ConsultaKycEmpresaController::liberada(Auth::user()),
             'limiteRelacao' => ConsultaPorAlvo::LIMITE_RELACAO,
             'buscaNome' => $this->ofertaBuscaNome(),
             // Vindos da tradução da tela antiga (ConsultaController::destinoNoFluxoPorAlvo):
@@ -54,15 +55,9 @@ class ConsultaAlvosController extends Controller
                 ->except(['documento', 'matricula', 'alvo', 'fluxo', 'clientes', 'participantes', 'filiais', 'entrada', 'placa', 'busca'])
                 ->filter(fn ($v) => is_string($v) && $v !== '')
                 ->all()),
-            // Chips de entrada que a conta ainda não pode usar. O chip continua VISÍVEL para todos
-            // (mostra que dá para começar por telefone ou placa), mas trancado: a fonte de cada um
-            // só roda na conta habilitada (FonteSensivel). É UX — a trava de verdade segue no
-            // catálogo e no /executar.
-            'entradasBloqueadas' => array_keys(array_filter([
-                'nome' => ! \App\Support\FonteSensivel::liberada('busca_cpf_por_nome'),
-                'telefone' => ! \App\Support\FonteSensivel::liberada('titular_telefone'),
-                'placa' => ! \App\Support\FonteSensivel::liberada('confirmacao_veicular'),
-            ])),
+            // Entrada restrita continua visível, com Pedir Acesso. A trava de verdade é o /executar.
+            'entradasBloqueadas' => array_map(fn ($fonte) => $fonte['estado'] === 'restrita' ? $fonte : null,
+                $this->ofertasDasEntradas((int) Auth::id())),
             // Matrícula, telefone ou placa sem ninguém selecionado vão direto, associados à empresa
             // própria da conta (EnsureEmpresaPropriaExists garante que ela existe). A associação só
             // organiza o lote: não afirma quem é o titular do bem ou da linha.
@@ -85,14 +80,18 @@ class ConsultaAlvosController extends Controller
         return view(self::AUTH_LAYOUT_VIEW, ['initialView' => $view] + $dados);
     }
 
+    private function ofertasDasEntradas(int $usuario): array
+    {
+        $entradas = ['nome' => 'busca_cpf_por_nome', 'telefone' => 'titular_telefone', 'placa' => 'confirmacao_veicular'];
+        $grupos = app(\App\Services\Advocacia\CatalogoFontesAvulsas::class)->gruposPorChave($usuario, array_values($entradas));
+        $fontes = collect($grupos)->pluck('fontes')->flatten(1)->keyBy('chave');
+
+        return array_filter(array_map(fn ($chave) => $fontes->get($chave), $entradas));
+    }
+
     private function ofertaBuscaNome(): array
     {
-        $catalogo = app(\App\Services\Advocacia\CatalogoFontesAvulsas::class);
-        $oferta = app(\App\Services\Relatorios\DescobrirAlvoRelatorio::class)->opcoes(Auth::user()->accountOwner())['PF'];
-        $oferta['disponivel'] = $oferta['disponivel']
-            && in_array('busca_cpf_por_nome', $catalogo->chavesDisponiveis(userId: Auth::id()), true);
-
-        return $oferta;
+        return app(\App\Services\Relatorios\DescobrirAlvoRelatorio::class)->ofertaNome(Auth::user()->accountOwner(), (int) Auth::id());
     }
 
     /** Descoberta paga no modal da etapa 1; não cria cliente nem lote de fontes. */
@@ -243,7 +242,14 @@ class ConsultaAlvosController extends Controller
     public function jaConsultados(Request $request, \App\Services\Consultas\HistoricoPorIdentificador $historico)
     {
         abort_unless(Auth::check() && ConsultaPorAlvo::liberada(), 403);
-        $termo = is_string($request->query('termo')) ? mb_substr($request->query('termo'), 0, 80) : '';
+        $termo = $request->query('termo');
+        $termo = is_string($termo) ? trim($termo) : '';
+        // A gaveta aceita e-mails de até 254 caracteres. Cortar um endereço pode buscar outro.
+        if (str_contains($termo, '@')) {
+            $termo = strlen($termo) <= 254 ? $termo : '';
+        } else {
+            $termo = mb_substr($termo, 0, 80);
+        }
 
         return response()->json([
             'grupos' => $historico->buscar(Auth::user(), $termo),

@@ -395,13 +395,10 @@ it('é a própria cnd_estadual por outro caminho: só MA e só liberada', functi
         ->and($fonte->aplicavelPara(['documento' => '63112970000107', 'uf' => 'PI']))->toBeFalse();
 });
 
-it('o gate de MA nasce FECHADO na configuração de produção', function () {
-    $liberadas = require base_path('config/advocacia.php');
-    $liberadas = $liberadas['fontes_publicas_liberadas'];
+it('o gate de MA está ABERTO na configuração de produção desde 09/12/2026', function () {
+    $advocacia = require base_path('config/advocacia.php');
 
-    // Asserção que PODE falhar: se o RS não estiver na lista, a comparação abaixo não prova nada.
-    expect($liberadas)->toContain('cnd_estadual_direta_rs')
-        ->and($liberadas)->not->toContain('cnd_estadual_direta_ma');
+    expect($advocacia['fontes_publicas_liberadas'])->toContain('cnd_estadual_direta_ma');
 });
 
 it('o resolver troca só o alvo MA liberado, sem mexer nas outras UFs', function () {

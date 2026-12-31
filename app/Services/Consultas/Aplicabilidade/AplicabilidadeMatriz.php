@@ -4,6 +4,7 @@ namespace App\Services\Consultas\Aplicabilidade;
 
 use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Services\Consultas\PausaProvedor;
+use App\Support\Consultas\FontesRetiradas;
 use App\Support\Documento;
 
 /**
@@ -24,10 +25,13 @@ class AplicabilidadeMatriz
      * @param  Modo  $modo  quanto exigir do alvo e a que custo — ver `Modo`
      * @param  list<string>  $conferidas  fontes que quem chama JÁ conferiu no ar e liberadas para a conta. O catálogo decide
      *                                    a liberação por conta pela pessoa logada, e na API não há pessoa (`DocumentosPessoaApi`).
+     * @param  bool  $umaVezPorRaiz  matriz e filiais no mesmo pedido levam a fonte da raiz uma vez só ({@see self::umaVezPorRaiz()}).
+     *                               O KYC de empresa desliga: cada CNPJ é um KYC inteiro, com preço fechado por CNPJ.
      */
-    public function montar(array $fontes, iterable $alvos, Modo $modo = Modo::EXECUCAO, array $conferidas = []): Matriz
+    public function montar(array $fontes, iterable $alvos, Modo $modo = Modo::EXECUCAO, array $conferidas = [], bool $umaVezPorRaiz = true): Matriz
     {
-        $fontes = array_values(array_unique(array_map('strval', $fontes)));
+        // Até a lista de fontes já conferidas pode vir de um pedido salvo antes da retirada.
+        $fontes = FontesRetiradas::filtrar(array_unique(array_map('strval', $fontes)));
         $disponiveis = array_values(array_unique([...$this->catalogo->chavesDisponiveis(), ...$conferidas]));
 
         $linhas = [];
@@ -78,7 +82,7 @@ class AplicabilidadeMatriz
             ];
         }
 
-        return new Matriz($fontes, $this->umaVezPorRaiz($linhas, $fontes), $ordem);
+        return new Matriz($fontes, $umaVezPorRaiz ? $this->umaVezPorRaiz($linhas, $fontes) : $linhas, $ordem);
     }
 
     /**
@@ -295,7 +299,11 @@ class AplicabilidadeMatriz
      */
     private function camposFaltantes(string $chave, array $alvo, string $tipoPessoa): array
     {
-        $requisitos = $this->catalogo->requisitosAlvoDe($chave);
+        // Bem endereçado por outro caminho completo (`requisitos_alvo_alternativos`): a lista normal fica satisfeita.
+        $alternativos = (array) config("advocacia.requisitos_alvo_alternativos.{$chave}", []);
+        $grupoCompleto = array_filter($alternativos, fn ($grupo) => array_filter((array) $grupo,
+            fn (string $campo) => trim((string) ($alvo[$campo] ?? '')) === '') === []);
+        $requisitos = $grupoCompleto !== [] ? [] : $this->catalogo->requisitosAlvoDe($chave);
         if ($tipoPessoa === 'PF') {
             $requisitos = array_merge($requisitos, $this->catalogo->requisitosPfDe($chave));
         }

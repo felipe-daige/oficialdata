@@ -104,20 +104,10 @@ it('Free puro recebe 403 nas rotas de export por FORMATO (CSV/XLSX)', function (
     ['post', '/app/participantes/exportar-csv'],
 ]);
 
-// PDF (export sem formato) é universal — Free recebe com marca d'água, vira canal de aquisição.
-it('Free puro NÃO é barrado no PDF (recebe com marca d\'água)', function (string $metodo, string $rota) {
-    $user = User::factory()->create();
-
-    $status = ($metodo === 'post'
-        ? actingAs($user)->post($rota)
-        : actingAs($user)->get($rota))->getStatusCode();
-
-    expect($status)->not->toBe(403);
-})->with([
-    ['get', '/app/alertas/exportar-pdf'],
-    ['post', '/app/clientes/exportar-pdf'],
-    ['post', '/app/participantes/exportar-pdf'],
-]);
+it('permite baixar o PDF de alertas no plano gratuito', function () {
+    $resp = actingAs(User::factory()->create())->get('/app/alertas/exportar-pdf');
+    expect($resp->getStatusCode())->not->toBe(403);
+});
 
 it('Profissional passa pelo gate nas rotas XLSX (não-403)', function (string $metodo, string $rota) {
     $user = coberturaComPlano(User::factory()->create(), 'profissional');

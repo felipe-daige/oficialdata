@@ -72,7 +72,7 @@ beforeEach(function () {
         '*/v3/subscriptions/sub_f' => Http::response(['deleted' => true, 'id' => 'sub_f']),
     ]);
     $cat = Mockery::mock(CatalogoFontesAvulsas::class);
-    $cat->shouldReceive('chavesDisponiveis')->andReturn(['cnd_federal', 'cndt', 'protestos_resumo']);
+    $cat->shouldReceive('chavesDisponiveis')->andReturn(['cnd_federal', 'cndt', 'protestos']);
     $cat->shouldReceive('aceitaTipo')->andReturn(true);
     $cat->shouldReceive('fonteDe')->andReturn(null);
     app()->instance(CatalogoFontesAvulsas::class, $cat);

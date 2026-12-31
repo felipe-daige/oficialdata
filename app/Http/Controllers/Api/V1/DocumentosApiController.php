@@ -33,6 +33,7 @@ class DocumentosApiController extends Controller
         if (($negado = $this->porta($request)) !== null) {
             return $negado;
         }
+        DocumentosPessoaApi::exigirCreditoCompleto($this->conta(), $doc);
         $dados = $this->validar($request, $doc, false);
 
         try {
@@ -50,6 +51,7 @@ class DocumentosApiController extends Controller
         if (($negado = $this->porta($request)) !== null) {
             return $negado;
         }
+        DocumentosPessoaApi::exigirCreditoCompleto($this->conta(), $doc);
         $dados = $this->validar($request, $doc, true);
         $conta = $this->conta();
         if (isset($dados['marca']) && ! in_array((int) $conta->id, (array) config('api.relatorios.marca_ficha', []), true)) {
@@ -513,10 +515,13 @@ class DocumentosApiController extends Controller
     private function projetar(ConsultaLote $lote): array
     {
         $s = $this->documentos->situacao($lote);
+        $credito = data_get($lote->resultado_resumo, 'documento_parceiro.doc') === DocumentosPessoaApi::CREDITO_COMPLETO
+            ? ($s['resultado']['credito'] ?? null) : null;
 
         return [
             'protocolo' => (string) $lote->id,
             'referencia' => data_get($lote->resultado_resumo, 'documento_parceiro.referencia'),
+            'espera' => isset($lote->resultado_resumo['espera_teto']) ? 'cartorio' : null,
             'status' => $s['status'],
             'motivo' => $s['motivo'],
             // Sem débito do lado de cá: é quanto o parceiro devolve ao cliente dele.
@@ -543,8 +548,9 @@ class DocumentosApiController extends Controller
                 // Localizar pessoa: o resultado em campos, sem tribunal nenhum.
                 'endereco' => $s['resultado']['endereco'] ?? null, 'candidatos' => $s['resultado']['candidatos'] ?? null,
                 'empresas' => $s['resultado']['empresas'] ?? null,
-                'tribunais' => isset($s['resultado']['empresas']) || isset($s['resultado']['endereco']) || isset($s['resultado']['candidatos']) ? null : rescue(fn () => app(\App\Services\Api\AndamentoApi::class)->tribunais($lote), null, report: true)], fn ($v) => $v !== null)
-                // Pesquisa prévia: o que apareceu. Certidão de IPTU: se consta débito.
+                'credito' => $credito,
+                'tribunais' => $credito !== null || isset($s['resultado']['empresas']) || isset($s['resultado']['endereco']) || isset($s['resultado']['candidatos']) ? null : rescue(fn () => app(\App\Services\Api\AndamentoApi::class)->tribunais($lote), null, report: true)], fn ($v) => $v !== null)
+                // Pesquisa prévia: o que apareceu. Certidão de IPTU: se consta débito. CIB: o cadastro do imóvel. Mapa: o resumo por tema.
                 : ($s['status'] === 'pronto' ? rescue(fn () => app(\App\Services\Api\AndamentoApi::class)->resultado($lote), null, report: true) : null),
         ];
     }
@@ -590,10 +596,59 @@ class DocumentosApiController extends Controller
                 // A PGFN pode usar uma UF opcional para desempatar homônimos.
                 'uf' => [DocumentosPessoaApi::semEstado($doc) ? 'nullable' : 'required', Rule::in(ComposicaoEssencial::UFS)],
                 'nascimento' => ['nullable', 'date_format:Y-m-d', 'before:today'],
-            ] + (DocumentosPessoaApi::localiza($doc) ? [
+            ] + (DocumentosPessoaApi::exigeMotivo($doc) ? [
                 // Dado pessoal: o motivo de quem pede vai gravado no lote.
                 'finalidade' => [$pedido ? 'required' : 'nullable', 'string', 'min:'.(int) config('advocacia.sensivel.finalidade_min', 10), 'max:500'],
             ] : []));
+        }
+        if ($doc === 'cib') {
+            // O CIB sozinho basta; sem ele, cidade, UF e inscrição do IPTU. Quem pede entra no pedido, como na matrícula.
+            $dados = $request->validate($comum + [
+                'imovel' => ['nullable', 'array'],
+                'imovel.cib' => ['nullable', 'string', 'max:12'],
+                'imovel.municipio' => ['nullable', 'string', 'max:80'],
+                'imovel.uf' => ['nullable', Rule::in(ComposicaoEssencial::UFS)],
+                'imovel.inscricao' => ['nullable', 'string', 'max:40'],
+                'solicitante.documento' => ['nullable', 'string', 'max:20'],
+                'solicitante.nome' => ['nullable', 'string', 'max:200'],
+            ]);
+            $cib = strlen((string) preg_replace('/[^0-9A-Za-z]/', '', (string) data_get($dados, 'imovel.cib', ''))) === 8;
+            $iptu = filled(data_get($dados, 'imovel.municipio')) && filled(data_get($dados, 'imovel.uf')) && filled(data_get($dados, 'imovel.inscricao'));
+            if (! $cib && ! $iptu) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['imovel' => 'Informe o CIB ou a cidade, a UF e a inscrição do IPTU.']);
+            }
+
+            return $dados;
+        }
+        if ($doc === 'mapa-propriedade') {
+            // Só o CAR; quem pede é opcional, como no CIB (sem ele, a pessoa da conta).
+            $dados = $request->validate($comum + [
+                'imovel.car' => ['required', 'string', 'max:80'],
+                'solicitante.documento' => ['nullable', 'string', 'max:20'],
+                'solicitante.nome' => ['nullable', 'string', 'max:200'],
+            ]);
+            if (\App\Services\Consultas\Providers\SicarWfsProvider::normalizarCar((string) data_get($dados, 'imovel.car')) === null) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['imovel.car' => 'Confira o número do CAR: UF, código do município e o código do imóvel, como BA-2917359-1E24...']);
+            }
+
+            return $dados;
+        }
+        if ($doc === 'ccir') {
+            // Código do imóvel no SNCR (13 dígitos), UF e município da sede, e o titular declarante, que o Incra confere.
+            // A natureza jurídica do titular PJ é opcional: sem ela, sai do cadastro público da Receita.
+            $dados = $request->validate($comum + [
+                'imovel.codigo' => ['required', 'string', 'max:20'],
+                'imovel.uf' => ['required', Rule::in(ComposicaoEssencial::UFS)],
+                'imovel.municipio' => ['required', 'string', 'min:2', 'max:80'],
+                'titular.documento' => ['required', 'string', 'max:20'],
+                'titular.nome' => ['nullable', 'string', 'max:200'],
+                'titular.natureza' => ['nullable', 'string', 'max:120'],
+            ]);
+            if (strlen((string) preg_replace('/\D/', '', (string) data_get($dados, 'imovel.codigo'))) !== 13) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['imovel.codigo' => 'Confira o código do imóvel no Incra: 13 números, como 908.070.000.175-6.']);
+            }
+
+            return $dados;
         }
         if ($doc === 'certidao-iptu') {
             // A cidade é uma da lista de `/v1/relatorios/opcoes` (`cidades_iptu`); o proprietário vai junto porque

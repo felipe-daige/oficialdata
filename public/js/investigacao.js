@@ -159,9 +159,9 @@
         return '<span class="inv-cota-gratuita" style="display:inline-flex;align-items:center;font-size:14px;line-height:1.5;'
             + 'font-weight:600;padding:3px 9px;border-radius:999px;background-color:'
             + (esgotada ? '#fffbeb;color:#92400e;border:1px solid #fde68a' : '#eff6ff;color:#1e40af;border:1px solid #bfdbfe') + '"'
-            + ' title="' + esc(cap.restantes) + ' consultas restantes. Cota compartilhada entre consultas gratuitas até o primeiro depósito confirmado.">'
-            + esc(cap.usados) + ' de ' + esc(cap.limite) + ' usadas'
-            + (esgotada ? ' · limite atingido' : '') + '</span>';
+            + ' title="Consultas grátis do dia, somadas na conta. Voltam amanhã; quem assina não tem limite.">'
+            + (esgotada ? 'Grátis Volta Amanhã' : 'Grátis, ' + esc(cap.restantes) + ' de ' + esc(cap.limite) + ' Hoje')
+            + '</span>';
     }
 
     // Os botões usam o índice original para consultar a fonte certa após a ordenação visual.
@@ -173,7 +173,7 @@
     function precoPlanoHtml(item) {
         item = item || {};
         if (item.cota && item.cota.rotulo) {
-            return window.seloCotaHtml(item.cota);
+            return window.seloCota(item.cota);
         }
         var preco = Number(item.preco || 0);
         var cheio = Number(item.preco_cheio === undefined ? preco : item.preco_cheio);
@@ -2164,7 +2164,7 @@
 
         // Régua de texto da miniatura: um canvas só para todas as medidas — o contexto guarda a
         // fonte entre chamadas, e criar um por rótulo custaria mais que o desenho inteiro.
-        var FAMILIA_MINI = 'Inter, ui-sans-serif, system-ui, sans-serif';
+        var FAMILIA_MINI = 'Archivo, ui-sans-serif, system-ui, sans-serif';
         var reguaMini = null;
 
         function medirMini(texto, tamanho, peso) {
@@ -9946,6 +9946,10 @@
                 email: 'Devolve os cadastros que a base liga a este endereço. ⚠️ Indício fraco: nenhum nome vira alvo '
                     + 'sozinho, você escolhe e confere.',
             }[tipo] || '';
+            if (sem.estado === 'restrita') {
+                return '<div class="inv-acao odLinhaRestrita"><strong>Descobrir ' + quem + '</strong>'
+                    + window.acessoRestrito(sem) + '</div>';
+            }
             var indisponivel = !sem.disponivel;
 
             return '<div class="inv-secao">'
@@ -12738,6 +12742,10 @@
             var confirmado = null, valorBusca = null, revisao = 0, timerPreco;
 
             function linhaFonte(f, marcada) {
+                if (f.estado === 'restrita') {
+                    return '<li class="inv-completa-item odLinhaRestrita"><b>' + esc(f.titulo) + '</b>'
+                        + window.acessoRestrito(f, f.titulo) + '</li>';
+                }
                 var valor = f.cota ? precoPlanoHtml(f) : f.incluso_no_plano ? 'Incluso' : esc(dinheiro(f.preco));
                 var preco = f.incluso_no_plano ? 0 : (Number(f.preco) || 0);
                 var tag = f.sensivel ? '<span class="inv-completa-tag">sensível</span>' : '';
@@ -13056,6 +13064,11 @@
                 + '<div class="inv-secao-titulo">Consultas e relações</div>';
 
             ordenarOfertas(expansoes).forEach(function ({ oferta: acao, indice }) {
+                if (acao.estado === 'restrita') {
+                    html += '<div class="inv-acao odLinhaRestrita"><b>' + esc(acao.titulo) + '</b>'
+                        + window.acessoRestrito(acao, acao.titulo) + '</div>';
+                    return;
+                }
                 var custo = custoDaAcao(acao);
                 var acaoHtml;
 
@@ -13177,7 +13190,7 @@
                     + '<div class="inv-acao-conteudo">'
                     + '<div class="inv-acao-linha">'
                     + '<span class="inv-acao-titulo">Buscar CPF pelo nome</span>'
-                    + '<span class="inv-acao-preco">' + precoLupa + '</span>'
+                    + (buscaCpf.estado === 'restrita' ? '' : '<span class="inv-acao-preco">' + precoLupa + '</span>')
                     + '</div>'
                     + '<p class="inv-acao-explica">Pesquisa o nome completo, cruza cada resultado '
                     + 'com a máscara ' + esc(no.mascara || '') + ' e deixa você escolher quando '
@@ -13189,7 +13202,8 @@
                             + 'Abrir a busca · ' + esc(precoLupaTexto) + '</button>'
                             + '<p class="inv-dica">O botão leva ao painel de identificação deste nó. '
                             + 'Nada é cobrado até você confirmar a busca lá.</p>'
-                        : '<p class="inv-erro">Busca de CPF por nome temporariamente indisponível.</p>')
+                        : buscaCpf.estado === 'restrita' ? window.acessoRestrito(buscaCpf)
+                            : '<p class="inv-erro">Busca de CPF por nome temporariamente indisponível.</p>')
                     + '</div>';
             }
 
@@ -13324,6 +13338,10 @@
         }
 
         function itemCatalogo(fonte) {
+            if (fonte.estado === 'restrita') {
+                return '<div class="inv-catalogo-item odLinhaRestrita"><b>' + esc(fonte.nome) + '</b>'
+                    + window.acessoRestrito(fonte) + '</div>';
+            }
             var custo = precoPlanoHtml(fonte);
             var marcada = fonte.fixa || catalogo.marcadas.has(fonte.chave);
             var meta = [];
@@ -13516,7 +13534,9 @@
                 catalogo.limite = Number(catalogo.dados.limite || catalogo.limite);
                 // O que já estava ligado no caso, inclusive fonte do outro tipo de pessoa: ela
                 // não aparece nesta lista, mas continua na seleção salva em vez de sumir.
-                catalogo.marcadas = new Set(catalogo.dados.escolhidas || []);
+                var restritas = new Set(catalogo.dados.grupos.flatMap(function (g) { return g.fontes; })
+                .filter(function (f) { return f.estado === 'restrita'; }).map(function (f) { return f.chave; }));
+            catalogo.marcadas = new Set((catalogo.dados.escolhidas || []).filter(function (chave) { return !restritas.has(chave); }));
                 pintarCatalogo();
                 salvar.disabled = false;
                 if (busca) { busca.focus(); }
@@ -14253,6 +14273,11 @@
 
             const ordem = ordenarOfertas(ofertas, oferta => !oferta.execucao_inline || oferta.disponivel !== false);
             ordem.forEach(function ({ oferta, indice, disponivel }) {
+                if (oferta.estado === 'restrita') {
+                    html += '<div class="inv-acao is-oferta odLinhaRestrita"><b>' + esc(oferta.titulo) + '</b>'
+                        + window.acessoRestrito(oferta) + '</div>';
+                    return;
+                }
                 var preco = oferta.cota ? precoPlanoHtml(oferta) : Number(oferta.preco) === 0 ? 'Incluso'
                     : (oferta.preco_variavel ? 'a partir de ' : '') + esc(dinheiro(oferta.preco));
                 var inline = !!oferta.execucao_inline;
@@ -16000,120 +16025,6 @@
 
         var botaoExportar = document.getElementById('inv-exportar');
         if (botaoExportar) { botaoExportar.addEventListener('click', exportarPng, { signal: sinal }); }
-
-        // ── Dossiê do caso ───────────────────────────────────────────────────
-        // 🔴 O PNG ao lado exporta o QUADRO; este exporta o CASO — 39 páginas, anexos originais e
-        // manifesto SHA-256, montados na fila. Duas confirmações antes de qualquer coisa: a
-        // primeira porque este é o único botão pago da barra, a segunda porque texto de IA num
-        // documento que vai a juízo é escolha de quem assina, nunca default silencioso.
-        var botaoDossie = document.getElementById('inv-dossie');
-
-        if (botaoDossie) {
-            var badgeDossie = document.getElementById('inv-dossie-badge');
-            var pedidoDossie = null;
-            var timerDossie = null;
-
-            try {
-                pedidoDossie = botaoDossie.dataset.pedido ? JSON.parse(botaoDossie.dataset.pedido) : null;
-            } catch (e) { pedidoDossie = null; }
-
-            function urlDoPedido(id) {
-                return String(botaoDossie.dataset.statusUrl || '').replace(/\/0$/, '/' + id);
-            }
-
-            function refletirDossie(pedido) {
-                pedidoDossie = pedido || null;
-
-                if (!badgeDossie) { return; }
-
-                if (pedidoDossie && pedidoDossie.pronto) {
-                    badgeDossie.hidden = false;
-                    badgeDossie.textContent = '✓';
-                    botaoDossie.setAttribute('data-label', 'Baixar o dossiê (' + (pedidoDossie.paginas || '?') + ' páginas)');
-                } else if (pedidoDossie && pedidoDossie.aberto) {
-                    badgeDossie.hidden = false;
-                    badgeDossie.textContent = '…';
-                    botaoDossie.setAttribute('data-label', pedidoDossie.rotulo + '…');
-                } else {
-                    badgeDossie.hidden = true;
-                }
-            }
-
-            function acompanharDossie(id) {
-                if (timerDossie) { clearTimeout(timerDossie); }
-
-                timerDossie = setTimeout(async function () {
-                    try {
-                        var dados = await getJson(urlDoPedido(id));
-                        refletirDossie(dados.pedido);
-
-                        if (dados.pedido && dados.pedido.aberto) {
-                            acompanharDossie(id);
-                            return;
-                        }
-
-                        if (dados.pedido && dados.pedido.pronto) {
-                            status('dossiê pronto: clique para baixar');
-                        } else if (dados.pedido) {
-                            status('o dossiê falhou: ' + (dados.pedido.erro || 'motivo não informado'));
-                        }
-                    } catch (e) {
-                        // Perder o polling não perde o pedido: ele continua na fila e o botão
-                        // reencontra o estado no próximo carregamento da tela.
-                        status('não foi possível acompanhar o dossiê');
-                    }
-                }, 3000);
-            }
-
-            botaoDossie.addEventListener('click', async function () {
-                if (pedidoDossie && pedidoDossie.pronto) {
-                    window.Downloads.download(urlDoPedido(pedidoDossie.id) + '/baixar', { button: botaoDossie });
-                    return;
-                }
-
-                if (pedidoDossie && pedidoDossie.aberto) {
-                    status('o dossiê já está sendo montado');
-                    return;
-                }
-
-                var preco = parseFloat(botaoDossie.dataset.preco || '0');
-                var aviso = preco > 0
-                    ? 'Gerar o dossiê completo desta investigação custa R$ ' + preco.toFixed(2).replace('.', ',') + '. Continuar?'
-                    : 'Gerar o dossiê completo desta investigação? Está incluso no seu plano.';
-
-                if (!window.confirm(aviso)) { return; }
-
-                var comLeitura = window.confirm(
-                    'Incluir a leitura assistida por IA?\n\n'
-                    + 'Ela redige sumário, leitura da rede, próximos passos e hipóteses SOBRE os fatos '
-                    + 'já apurados, sem consultar origem e sem acrescentar dado. Vem carimbada como '
-                    + '"não é fonte", e todo número citado é conferido contra o acervo.\n\n'
-                    + 'OK inclui · Cancelar gera sem ela.'
-                );
-
-                status('pedindo o dossiê…');
-
-                try {
-                    var resposta = await postJson(botaoDossie.dataset.url, {
-                        leitura: comLeitura,
-                        zip: true,
-                        imagens: false,
-                    });
-
-                    refletirDossie(resposta.pedido);
-                    status('dossiê na fila: o botão avisa quando ficar pronto');
-                    acompanharDossie(resposta.pedido.id);
-                } catch (e) {
-                    status(e.message || 'não foi possível pedir o dossiê');
-                }
-            }, { signal: sinal });
-
-            refletirDossie(pedidoDossie);
-
-            if (pedidoDossie && pedidoDossie.aberto) {
-                acompanharDossie(pedidoDossie.id);
-            }
-        }
 
         var botaoTelaInteira = document.getElementById('inv-tela-inteira');
 

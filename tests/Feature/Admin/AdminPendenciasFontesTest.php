@@ -22,10 +22,10 @@ beforeEach(function () {
 });
 
 it('mostra a fila com o total retido em destaque', function () {
-    $this->actingAs($this->admin)->get('/app/admin/pendencias-fontes')
+    $this->actingAs($this->admin)->get('/app/admin?fila=pendencias-fontes&detalhes=1')
         ->assertOk()
-        ->assertSee('Consultas penduradas')
-        ->assertSee('Valor retido')
+        ->assertSee('Consultas Penduradas')
+        ->assertSee('Valor Retido')
         ->assertSee(\App\Support\Dinheiro::brl(4.00))
         ->assertSee('CND Federal (Receita/PGFN)');
 });
@@ -94,7 +94,7 @@ it('ação em massa estorna todas as pendências da fonte', function () {
 it('filtra por fonte e por status', function () {
     app(PendenciaService::class)->pendurar($this->cliente->id, 2, 'cndt', 'participante', 8, null, 1.00, 615, null);
 
-    $this->actingAs($this->admin)->get('/app/admin/pendencias-fontes?fonte=cndt')
+    $this->actingAs($this->admin)->get('/app/admin?fila=pendencias-fontes&detalhes=1&fonte=cndt')
         ->assertOk()
         ->assertSee('CNDT (débitos trabalhistas)')
         ->assertDontSee('11222333000181');
@@ -104,6 +104,7 @@ it('não-admin não acessa nem age', function () {
     $comum = User::factory()->create(['is_admin' => false]);
 
     $this->actingAs($comum)->get('/app/admin/pendencias-fontes')->assertForbidden();
+    $this->get('/app/admin?fila=pendencias-fontes&detalhes=1')->assertForbidden();
     $this->actingAs($comum)
         ->post("/app/admin/pendencias-fontes/{$this->pendencia->id}/estornar")
         ->assertForbidden();
@@ -114,7 +115,7 @@ it('não-admin não acessa nem age', function () {
  * navegador não diz quanto volta nem para quem, e no celular some atrás da barra de endereço.
  */
 it('confirma estorno e encerramento pelo modal do DS, com o valor na linha', function () {
-    $html = $this->actingAs($this->admin)->get('/app/admin/pendencias-fontes')
+    $html = $this->actingAs($this->admin)->get('/app/admin?fila=pendencias-fontes&detalhes=1')
         ->assertOk()
         ->assertSee('id="pf-modal-estornar"', false)
         ->assertSee('id="pf-modal-liberar"', false)
@@ -127,8 +128,8 @@ it('confirma estorno e encerramento pelo modal do DS, com o valor na linha', fun
 it('chip de status traz a contagem e marca o filtro ativo', function () {
     app(PendenciaService::class)->estornar($this->pendencia, 'teste');
 
-    $this->actingAs($this->admin)->get('/app/admin/pendencias-fontes?status=estornada')
+    $this->actingAs($this->admin)->get('/app/admin?fila=pendencias-fontes&detalhes=1&status=estornada')
         ->assertOk()
         ->assertSeeInOrder(['aria-current="true"', 'Estornada', '<span>1</span>'], false)
-        ->assertSee('Limpar filtros');
+        ->assertSee('Limpar Filtros');
 });

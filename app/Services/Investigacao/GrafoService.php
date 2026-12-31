@@ -22,6 +22,7 @@ use App\Support\Cnpj;
 use App\Support\Cpf;
 use App\Support\DataBr;
 use App\Support\Documento;
+use App\Support\HoraBr;
 use App\Support\Investigacao\NomeCompativel;
 use App\Support\Mapas\EnderecoTexto;
 use App\Support\Mapas\PreviaLocalizacao;
@@ -2637,6 +2638,7 @@ class GrafoService
                 'investigativa_cpf',
                 ['fonte' => 'investigativa_cpf'],
             );
+            $aresta['apoios_contato']['investigativa_cpf'] = $ficha['_prova_contato'] ?? [];
             $arestas[$aresta['id']] ??= $aresta;
         }
 
@@ -2872,6 +2874,9 @@ class GrafoService
             $aresta['fontes'] = $anterior ? [$anterior['fonte'], 'cadastro_quod'] : ['cadastro_quod'];
             $aresta['fonte_rotulo'] = $anterior ? 'Fonte privada + Quod' : 'Quod';
             $aresta['visto_em'] = $this->data($item['data']);
+            $aresta['apoios_contato'] = $anterior['apoios_contato'] ?? [];
+            $aresta['apoios_contato']['cadastro_quod'] = array_filter(['data' => $aresta['visto_em']])
+                + ($bloco['_prova_contato'] ?? []);
             $aresta['explicacao'] = $telefone
                 ? 'O telefone aparece associado ao documento. A associação não comprova titularidade da linha.'
                 : 'O endereço aparece associado ao documento. A associação não comprova residência atual nem propriedade.';
@@ -3016,7 +3021,10 @@ class GrafoService
             $dados = (array) ($resultados->get($linha->id)?->resultado_dados ?? []);
 
             if ($dados !== []) {
-                $mapa[(string) $linha->documento][] = $dados;
+                $r = $resultados->get($linha->id);
+                $mapa[(string) $linha->documento][] = $dados + ['_prova_contato' => [
+                    'lote' => $r->consulta_lote_id, 'data' => HoraBr::de($r->consultado_em ?? $r->created_at, 'd/m/Y'),
+                ]];
             }
         }
 
@@ -3056,7 +3064,8 @@ class GrafoService
                     $bloco = $dados[$chave] ?? null;
 
                     if (is_array($bloco) && $bloco !== []) {
-                        $mapa[$doc][$chave] = $bloco;
+                        $mapa[$doc][$chave] = in_array($chave, ['investigativa_cpf', 'cadastro_quod'], true)
+                            ? $bloco + ['_prova_contato' => $dados['_prova_contato']] : $bloco;
                     }
                 }
             }
@@ -3529,8 +3538,28 @@ class GrafoService
      */
     private function doSocio(array $socio, string $idEmpresa, int $nivel): array
     {
+        $no = $this->noSocioPublicado($socio, $nivel);
+        if ($no === null) {
+            return [null, []];
+        }
+
+        // No QSA publicado, "Administrador" e "Diretor" não são sócios.
+        $qualificacao = $no['meta']['qualificacao'] ?? null;
+        $papel = Bem::vinculoPorQualificacao($qualificacao) ?? Bem::VINCULO_SOCIO;
+
+        return [$no, $this->aresta($no['id'], $idEmpresa, $papel, Bem::CONFIANCA_REGISTRO_OFICIAL, 'qsa', [
+            'desde' => $this->texto($socio['data_entrada'] ?? null),
+            'ate' => null,
+            'fonte' => 'cadastro',
+            'rotulo_extra' => $qualificacao,
+        ])];
+    }
+
+    /** Identidade publicada no QSA local. */
+    private function noSocioPublicado(array $socio, int $nivel = 1): ?array
+    {
         $nome = $this->texto($socio['nome'] ?? null);
-        $documento = $this->digitos((string) ($socio['cpf_cnpj'] ?? ''));
+        $documento = Documento::normalizar((string) ($socio['cpf_cnpj'] ?? ''));
         $mascarado = str_contains((string) ($socio['cpf_cnpj'] ?? ''), '*');
         $qualificacao = $this->texto($socio['qualificacao'] ?? null);
 
@@ -3543,7 +3572,7 @@ class GrafoService
         }
 
         if ($nome === null && $documento === '') {
-            return [null, []];
+            return null;
         }
 
         // Sócio PJ: CNPJ inteiro, nó consultável como qualquer outro.
@@ -3568,7 +3597,7 @@ class GrafoService
             $mascara = $this->texto($socio['cpf_cnpj'] ?? null);
 
             if ($nome === null) {
-                return [null, []];
+                return null;
             }
 
             $no = [
@@ -3577,7 +3606,7 @@ class GrafoService
                 'nivel' => $nivel,
                 'documento' => null,
                 'mascara' => $mascara,
-                'tipo_pessoa' => $socio['tipo'] === 'PJ' ? 'PJ' : 'PF',
+                'tipo_pessoa' => ($socio['tipo'] ?? null) === 'PJ' ? 'PJ' : 'PF',
                 'rotulo' => $nome,
                 'sub' => $mascara ? 'CPF '.$mascara : 'Documento não publicado',
                 'alvo' => null,
@@ -3589,17 +3618,7 @@ class GrafoService
             ];
         }
 
-        // Mesma regra do dump: no QSA publicado, "Administrador" e "Diretor" não são sócios.
-        $papel = Bem::vinculoPorQualificacao($qualificacao) ?? Bem::VINCULO_SOCIO;
-
-        return [$no, $this->aresta($no['id'], $idEmpresa, $papel, Bem::CONFIANCA_REGISTRO_OFICIAL, 'qsa', [
-            'desde' => $this->texto($socio['data_entrada'] ?? null),
-            'ate' => null,
-            // O QSA vem da ficha cadastral pública, a mesma fonte do telefone e do endereço. Sem
-            // isto o drawer da linha ficava sem origem — e relação sem origem não se defende.
-            'fonte' => 'cadastro',
-            'rotulo_extra' => $qualificacao,
-        ])];
+        return $no;
     }
 
     /**
@@ -4489,8 +4508,7 @@ class GrafoService
      * TODA consulta que sustenta o dossiê deste documento — uma linha por execução.
      *
      * 🔴 **Sem teto, de propósito.** `DossieDoNo::consultas()` corta nas 8 últimas porque desenha
-     * um drawer; folha de proveniência com corte não é proveniência, é amostra. É a mesma correção
-     * que as movimentações já receberam (`DossieExport::movimentacoesDoDossie()`).
+     * um drawer; folha de proveniência com corte não é proveniência, é amostra.
      *
      * ⚠️ O custo continua sendo **rateio do lote**, pelo motivo escrito em `gastoPorDocumento()`:
      * não existe custo por fonte no banco. `rateado` é o que autoriza a folha a escrever "aprox.".

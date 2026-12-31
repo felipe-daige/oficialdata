@@ -95,8 +95,7 @@ it('mantem preco proprio de fonte igual nos dois degraus', function () {
     // Protestos tem preço próprio: aplicar o degrau levaria a completa a R$ 7,63, perto dos
     // R$ 8,10 do concorrente, e o argumento de "metade do preço" iria junto.
     expect(FaixaPrecoApi::precoDe('protestos', userId: $semPlano->id))->toBe(4.49)
-        ->and(FaixaPrecoApi::precoDe('protestos', userId: $assinante->id))->toBe(4.49)
-        ->and(FaixaPrecoApi::precoDe('protestos_resumo', userId: $semPlano->id))->toBe(1.49);
+        ->and(FaixaPrecoApi::precoDe('protestos', userId: $assinante->id))->toBe(4.49);
 });
 
 /**

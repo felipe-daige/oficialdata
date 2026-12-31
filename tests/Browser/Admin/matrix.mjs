@@ -1,10 +1,11 @@
-const credentials=JSON.parse(await readFile(process.env.ADMIN_E2E_CREDENTIALS||'assets-privados/admin-redesign-validacao/20261018/credentials.json','utf8'));
+import { evidenciasAdmin } from '../../Frontend/support/caminhos.mjs';
+const credentials=JSON.parse(await readFile(process.env.ADMIN_E2E_CREDENTIALS||evidenciasAdmin() + '/credentials.json','utf8'));
 import { chromium } from './playwright.mjs';
 import { mkdir, writeFile, readFile } from 'node:fs/promises';
 import {login} from './auth.mjs';
 const baseURL = process.env.ADMIN_E2E_URL;
 if (!baseURL || !/^http:\/\/(127\.0\.0\.1|172\.\d+\.\d+\.\d+):8918$/.test(baseURL)) throw Error('URL exclusiva de teste obrigatória');
-const out=process.env.ADMIN_E2E_OUTPUT||'assets-privados/admin-redesign-validacao/20261018';
+const out=evidenciasAdmin(process.env.ADMIN_E2E_OUTPUT);
 await mkdir(out,{recursive:true});
 const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
 const entries=[['central','/app/admin'],['contas','/app/admin/usuarios'],['operacao','/app/admin/operacao'],['comercial','/app/admin/qualificacoes'],['fontes','/app/admin/fontes'],['comunicacao','/app/whatsapp'],['sistema','/app/admin/sistema']];

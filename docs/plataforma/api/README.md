@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-20
+atualizado: 2026-12-23
 owner: OficialData
 tags: [api, integracao, catalogo, produto, indice]
 ---
@@ -195,6 +195,8 @@ de impressão claro alterado; sem tela web, mudança de preço ou consulta exter
   processuais usam `reports.partials._lista-orgaos`: mesma marca, nome, recortes e referência
   à direita. Logos locais como data URI, fallback institucional de `config/orgaos.php`, sem
   imagens remotas. A lista comercial de APIs em desenvolvimento preserva a seleção aprovada.
+  Desde o Guia das APIs (28/11/2026) a lista é `api_docs.partials.guia._orgao-linha`; o partial antigo
+  foi apagado em 23/12/2026.
 - [x] Catálogo completo da plataforma nos grupos `judicial` e `processual` de
   `CatalogoFontesAvulsas::grupos()`: 97 fontes de certidões e 55 de processos na leitura local,
   sem filtro pelo nome conter “cível/criminal”. Cada fonte aparece uma vez; nomes, PF/PJ,
@@ -791,6 +793,7 @@ Tabela histórica, substituída pelas [condições vigentes de 31/10/2026](#prop
 | `em-andamento` | [`playbook-operacao.md`](playbook-operacao.md) | **Como operar a API em produção.** Acompanhar o uso (consulta pronta), triagem de "deu erro" por protocolo, invariantes de dinheiro, checklist de publicação (config:cache, workers, imagem do ONR) e particularidades da matrícula. |
 | `em-andamento` | [`handoff-testes-e2e.md`](handoff-testes-e2e.md) | **Onde parou o primeiro teste e2e**: quem está liberado, qual token existe, qual das três APIs dá para executar hoje e com que caixa. Retome por aqui |
 | `em-andamento` | [`relatorios.md`](relatorios.md) | **Relatórios pela API** (03/12/2026): R2 (compra e anunciar) e R3 (bens) para conta de parceiro listada; a da Ficha do Imóvel é isenta, com teto diário de cartório. Fechada: nenhuma conta na lista |
+| `em-andamento` | [`kyc-empresa.md`](kyc-empresa.md) | **KYC de empresa** (`POST /v1/consultas/kyc-empresa`): cadastro, dívidas, cobranças, trabalhista e processos de um CNPJ, com veredito. Só admin até o smoke pago |
 | `em-andamento` | [`leitura-matricula.md`](leitura-matricula.md) | **Leitura da matrícula por IA na API** (20/11/2026): `POST`/`GET /v1/consultas/{protocolo}/leitura`, opcional e à parte, R$ 2,90 avulso / R$ 1,90 Integrador, sobre o PDF já entregue |
 | `concluido` | [`tela-tokens.md`](tela-tokens.md) | **Tela `/app/apis/tokens` e ver o token de novo.** Cópia cifrada (`token_cifrado`), senha confirmada por 15 min, trilha e ocultação em 30 s; segredo do webhook no mesmo fluxo |
 
@@ -827,6 +830,9 @@ Detalhe e justificativa em [`padrao-de-implementacao.md`](padrao-de-implementaca
 
 ## Log
 
+- 2026-12-20 — [x] A [saúde da Ficha](relatorios.md#saúde-das-fontes) consulta os estados das fontes do parceiro sem montar os preços e os cards do catálogo completo.
+- 2026-12-20 — [x] A [consulta nacional de protestos](precos-por-faixa-e-protestos.md) inclui a data de cada título. A modalidade sem datas saiu do catálogo, das rotas de orçamento e execução e dos escopos de token.
+- 2026-12-20 — [x] A [saúde dos relatórios](relatorios.md#saúde-das-fontes) identifica por produto as fontes cobertas por reserva e preserva o estado de cada origem.
 - 2026-12-20 — [x] O cabeçalho da documentação pública carrega a Inter, o módulo de movimento e os controles pelo próprio host da API. A instância local do Vite preserva a configuração do site e do painel.
 - 2026-12-20 — [x] A documentação usa o cabeçalho compartilhado da [landing](../../produtos/landing.md), com rotas do portal. Nos cartões estreitos, os endereços longos mantêm o fim visível em uma linha e o caminho completo na dica. O selo de procedência dos dois catálogos abre a dica para dentro do cartão.
 - 2026-12-09 — [x] Destaque da documentação em subgrupos, no caminho de uso (Felipe): *Encontre os imóveis de uma pessoa* (prévia, nacional, qualificada), *Leia e certifique a matrícula* (visualização, inteiro teor, cadeia), *Acompanhe e registre* (monitor, e-Protocolo), *IPTU e processos* e *Mais certidões do registro de imóveis* (`CategoriaApi::SUBGRUPOS_DESTAQUE`, `SUBGRUPO_RESTO`). IPTU e busca nacional deixaram de abrir o destaque (decisão de 02/12); voltar é mover a linha. Texto de abertura novo; o filtro esconde o subgrupo sem card. Conferido no Chrome sem tela, claro e escuro, 1366 e 390 px.

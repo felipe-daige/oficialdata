@@ -119,8 +119,8 @@ it('compara períodos completos sem duplicar compradores e renderiza a visão ex
         ->and($dados['periodos'][1]['receita'])->toBe(25.0);
     $this->actingAs($cliente)->get('/app/admin/analytics')->assertForbidden();
     $admin = User::factory()->create(['is_admin' => true]);
-    $this->actingAs($admin)->get('/app/admin/analytics?periodo=7', ['X-Requested-With' => 'XMLHttpRequest'])
-        ->assertOk()->assertSee('R$ 50,00')->assertSee('19/11/2026');
+    $this->actingAs($admin)->get('/app/admin/dinheiro?gaveta=analytics&periodo=7')
+        ->assertOk()->assertSee(\App\Support\Dinheiro::brl(50))->assertSee('19/11/2026');
 });
 
 it('agrupa receita e cadastros por dia no horário de Brasília, separando assinatura de saldo', function () {
@@ -184,10 +184,10 @@ it('renderiza os gráficos com a tabela de dados por semana', function () {
     $this->travelTo(\Illuminate\Support\Carbon::parse('2026-11-26 14:00:00', 'UTC'));
     $admin = User::factory()->create(['is_admin' => true]);
 
-    $this->actingAs($admin)->get('/app/admin/analytics?periodo=30&agrupar=semana', ['X-Requested-With' => 'XMLHttpRequest'])
+    $this->actingAs($admin)->get('/app/admin/dinheiro?gaveta=analytics&periodo=30&agrupar=semana')
         ->assertOk()
-        ->assertSee('Receita aprovada por semana')
-        ->assertSee('Novos titulares por semana')
+        ->assertSee('Receita Aprovada por Semana')
+        ->assertSee('Novos Titulares por Semana')
         ->assertSee('Semana de 23/11 a 25/11/2026')
         ->assertSee('parcial', false)
         ->assertSee('agrupar=dia', false);

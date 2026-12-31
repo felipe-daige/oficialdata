@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-13
+atualizado: 2026-12-24
 owner: OficialData
 tags: [provedor, organizacao, catalogo]
 ---
@@ -33,14 +33,15 @@ e a matriz por integração/fonte de15/10, abrir [Auditoria de sessões e interv
 | [cade](cade/README.md) | 1 | [Catálogo](cade/catalogo-operacional.md) |
 | [caixa](caixa/README.md) | 1 | [Catálogo](caixa/catalogo-operacional.md) |
 | [carf](carf/README.md) | 1 | [Catálogo](carf/catalogo-operacional.md) |
-| [cenprot](cenprot/README.md) | 2 | [Catálogo](cenprot/catalogo-operacional.md) |
+| [cenprot](cenprot/README.md) | 2 em 07/10, 1 desde 21/12 | [Catálogo](cenprot/catalogo-operacional.md) |
 | [cetesb](cetesb/README.md) | 3 | [Catálogo](cetesb/catalogo-operacional.md) |
-| [cgu](cgu/README.md) | 7 | [Catálogo](cgu/catalogo-operacional.md) |
+| [cgu](cgu/README.md) | 9 | [Catálogo](cgu/catalogo-operacional.md) |
 | [cjf](cjf/README.md) | 5 | [Catálogo](cjf/catalogo-operacional.md) |
 | [cnj](cnj/README.md) | 4 | [Catálogo](cnj/catalogo-operacional.md) |
 | [cnpjws](cnpjws/README.md) | 0 | [Catálogo](cnpjws/catalogo-operacional.md) |
 | [cvm](cvm/README.md) | 1 | [Catálogo](cvm/catalogo-operacional.md) |
 | [directdata](directdata/README.md) | 4 | [Catálogo](directdata/catalogo-operacional.md) |
+| [Geo público](geo-publico/README.md) | 1 | [Catálogo](geo-publico/catalogo.md) |
 | [ibama](ibama/README.md) | 4 | [Catálogo](ibama/catalogo-operacional.md) |
 | [icij](icij/README.md) | 1 | [Catálogo](icij/catalogo-operacional.md) |
 | [incra](incra/README.md) | 3 | [Catálogo](incra/catalogo-operacional.md) |
@@ -66,6 +67,7 @@ e a matriz por integração/fonte de15/10, abrir [Auditoria de sessões e interv
 | [prefeitura-sp](prefeitura-sp/README.md) | 15 | [Catálogo](prefeitura-sp/catalogo-operacional.md) |
 | [prefeituras](prefeituras/README.md) | 3 | [Catálogo](prefeituras/catalogo-operacional.md) |
 | [receita-federal](receita-federal/README.md) | 9 | [Catálogo](receita-federal/catalogo-operacional.md) |
+| [reino-unido](reino-unido/README.md) | 1, fechada ao público | [Catálogo](reino-unido/catalogo-operacional.md) |
 | [registro-civil](registro-civil/README.md) | 2 | [Catálogo](registro-civil/catalogo-operacional.md) |
 | [registro-pj](registro-pj/README.md) | 1 | [Catálogo](registro-pj/catalogo-operacional.md) |
 | [sefaz-ba](sefaz-ba/README.md) | 1 | [Catálogo](sefaz-ba/catalogo-operacional.md) |
@@ -138,6 +140,7 @@ e a matriz por integração/fonte de15/10, abrir [Auditoria de sessões e interv
 | [trt9](trt9/README.md) | 2 | [Catálogo](trt9/catalogo-operacional.md) |
 | [tse](tse/README.md) | 2 | [Catálogo](tse/catalogo-operacional.md) |
 | [tst](tst/README.md) | 2 | [Catálogo](tst/catalogo-operacional.md) |
+| [ue](ue/README.md) | 1, fechada ao público | [Catálogo](ue/catalogo-operacional.md) |
 
 ## Escopo e limites
 

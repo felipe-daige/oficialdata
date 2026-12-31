@@ -15,6 +15,9 @@ Illuminate\Support\Facades\URL::forceRootUrl('https://processos.test');
 Illuminate\Support\Facades\URL::useAssetOrigin('https://processos.test');
 Illuminate\Support\Facades\DB::beginTransaction();
 try {
+    if (Illuminate\Support\Facades\Artisan::call('tjsp:estrutura-vigilancia', ['--aplicar' => true]) !== 0) {
+        throw new RuntimeException('Falha ao preparar a descoberta TJSP no teste.');
+    }
     // Permite revisar a versão exata preparada para o commit, sem trocar a view compartilhada.
     $viewRoot = getenv('TJSP_VIGILANCIA_VIEW_ROOT');
     if ($viewRoot && str_starts_with($viewRoot, '/tmp/tjsp-')) {

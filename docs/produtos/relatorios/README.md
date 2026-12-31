@@ -1,11 +1,51 @@
 ---
 status: em-andamento
-atualizado: 2026-12-20
+atualizado: 2026-12-30
 owner: Felipe
 tags: [produtos, relatorios, dossie, due-diligence, comercial]
 ---
 
+- [x] 25/12/2026 · [Posso arrendar?](arrendar.md) e [A garantia rural está limpa?](garantia-rural.md) ganham motor, API e PDF, com acesso por conta fechado por padrão.
+- [x] 25/12/2026 · [Posso comprar esta terra?](terra-comprar.md) ganha motor, API e PDF. A tela segue no PR da Ficha.
+- [x] 23/12/2026 | [Fila do parceiro](../../plataforma/api/relatorios.md#fila-e-requisições-por-conta) nas etapas e nas retomadas dos pedidos da API. A tela mantém a fila padrão.
+
 ## Relatórios no Estúdio
+
+- [x] 30/12/2026 | A tela de Relatórios do Estúdio, com o Conhecer, abre para quem abre o Estúdio (admin e perfil Estúdio), não só admin. O Crédito Completo e o fiador seguem só para admin.
+
+- [x] 30/12/2026 | Crédito Completo opcional para administradores no Conhecer Empresa, Conhecer Pessoa, Completo, Inquilino e Compra de Imóvel (vendedores informados). A opção começa desligada e o adicional avulso é discriminado antes de confirmar. O pedido guarda o rateio das fontes novas e devolve a parcela de quem falhar. O PDF consolida dívidas, separa protestos e informa o retorno e o score de cada base.
+
+- [x] 29/12/2026 | Com `relatorios.conhecer.liberado_para` aberto para a conta, a página mostra Conhecer Empresa, Conhecer Pessoa, Encontrar Bens e Conhecer Imóvel, as situações, o que vem em breve e um exemplo da resposta. O pedido do Conhecer é uma gaveta de três etapas (Escolher, Conferir, Justificar) em `public/js/estudio-conhecer.js`. O orçamento devolve `fontes` e `credito` (disponível e motivo) e o pedido devolve `resultado_url` e `ja_aberto`. Com o portão em `ninguem`, padrão, a página não muda.
+
+Log 29/12/2026 | Relatórios no padrão do Estúdio: selo único e data Hoje ou Ontem em Meus Pedidos, no Conhecer e na Checagem, ícones de `iconeEstudio`, escala de letras e cantos, esqueleto ao abrir o resultado e logos sob demanda. Vermelho só em Restrição Encontrada.
+
+Log 29/12/2026 | Página e gaveta do Conhecer conferidas nos dois temas, em desktop e celular. Orçamento e pedido passam a contar limites separados.
+
+Log 29/12/2026 | O pedido do Conhecer exige `preco_confirmado`: se o total final for outro, responde 422 com o preço novo e não cobra. `ja_aberto` vem sempre que o documento já tem pedido aberto, com pergunta, estado e crédito dele. O orçamento do Conhecer devolve só o que a gaveta mostra.
+
+- [x] 24/12/2026 | A prévia de carregamento lista os cinco tipos de Relatórios. O teste compara a sequência de ofertas com o Blade. O Dossiê do Caso abre na investigação.
+
+- [x] 22/12/2026 | A etapa de confirmação de Relatório, Compra de Imóvel e anexo do sócio usa o [rodapé de preço](../../plataforma/design-system/README.md#rodapé-de-preço-do-estúdio). A entrada autorizada por `?estudio=1` mostra o total no botão e o saldo projetado na faixa. Ao mudar a cobertura, a ação anterior perde a validade.
+
+- [x] 22/12/2026 | **Pagar e gerar relatório** confirma a pessoa na [ponte do Estúdio](../investigacao/README.md#pessoa-e-registro-da-consulta) antes de enviar o pedido. A ponte recebe o documento e, se a escolha veio de Adicionar Alvo, o identificador da ficha. A busca e o orçamento continuam sem cobrança.
+
+- [x] 21/12/2026 — **Adicionar Alvo** no formulário do administrador titular que entra pelo Estúdio com `?estudio=1`. O acesso comum mantém a inclusão no próprio campo.
+
+**Usar no Relatório** envia a pessoa ou empresa pelo mesmo caminho das sugestões do acervo. A busca por nome permite informar o documento sem iniciar uma busca paga. Só o cadastro confirmado grava uma nova ficha e a confirmação mantém Desfazer durante o prazo autorizado. Em **Compra de imóvel**, a gaveta usa a matrícula digitada e devolve número, ofício, município e UF. Uma troca invalida o orçamento anterior. A contratação depende do botão **Gerar Relatório** no Estúdio.
+
+Log 22/12/2026 | O formulário mantém o fluxo externo e bloqueia o envio no Estúdio se a confirmação da pessoa falhar.
+
+Log 21/12/2026 — [Adicionar Alvo](../investigacao/README.md#adicionar-alvo) testado nos modos claro e escuro, com CPF, CNPJ numérico e alfanumérico, matrícula e acesso fora do Estúdio. As rotas de pagamento e execução ficaram bloqueadas no teste.
+
+- [x] R1 e R4 consultam protestos de cartório apenas pela nacional com datas. Se ela estiver indisponível, o relatório indica a lacuna.
+
+Log 21/12/2026 — [CENPROT-SP](../../provedores/cenprot/README.md) retirada da composição e da saúde. Pedidos antigos conservam os dados originais.
+
+Log 20/12/2026 — Retirada definitiva da [consulta nacional sem data](../../provedores/sollos/README.md).
+
+- [x] 20/12/2026 — A página de pedidos lê os campos visíveis, inclusive retenção, tipo de anexo e entrega parcial. Achados, composição integral e certidões detalhadas ficam para a abertura do pedido.
+
+Log de 20/12/2026 — A listagem paginada compartilha o resumo com o detalhe e dispensa a leitura de certidões por pedido.
 
 - [x] 20/12/2026 — O nome do titular e o tipo do relatório seguem o [padrão do Estúdio](../../plataforma/design-system/README.md#nomes-e-documentos-no-estúdio) nas ofertas, nos filtros e em **Meus Pedidos**.
 
@@ -144,6 +184,8 @@ gov.br, e só voltam depois de uma emissão real conferida.
 Log: 02/11/2026 — Continuação a partir das três modalidades existentes, mantendo acesso somente admin. Três regressões reproduzidas antes da correção; validação final: **57 testes/366 asserções** e Pint em cinco arquivos. Banco exclusivo, HTTP bloqueado e disco de teste. Chromium com Blade real: admin/equipe em 1440/390 px, claro/escuro, alternância de tema, arquivo comum preservado e grupo judicial oculto para equipe; oito cenários sem erros JS/overflow. Revisão visual da peça isolada; casca da fixture conserva sobreposição preexistente da sidebar no desktop e rótulos comprimidos no resumo mobile. Evidências em `assets-privados/dossie-judicial-continuacao-20261102/`. Celular emulado. Sem nova consulta paga ou alteração de pedidos/PDFs de clientes; esta rodada não homologa execução paga nas origens.
 
 ## Dossiê Judicial com três modalidades e mapa — 02/11/2026
+
+> 🔴 **Removido em 23/12/2026** com o redesenho dos PDFs ([Dossiê do Caso](../../plataforma/pdf.md#dossiê-do-caso)): tela, rotas, job, serviços, PDF e testes do Dossiê Judicial saíram. Os pedidos `judicial_*` antigos continuam em `relatorio_pedidos`, sem tela própria. O que segue é história.
 
 - [x] Um configurador administrativo em `/app/relatorios/judicial`: **Certidões R$ 9,90**, **Varredura processual R$ 19,90** e **Dossiê aprofundado R$ 29,90**, valores do serviço **mais as fontes aplicáveis**. Autoridade dos valores e escopos: `DossieJudicial::CLASSES`. A opção aprofundada reúne certidões e descoberta independentes, com detalhamento já disponível no acervo; não promete consulta nova por CNJ, páginas adicionais ou monitoramento.
 - [x] Seleção das 27 UFs pelo SVG canônico `_mapa-ufs`, teclado e botões equivalentes; filtros Estadual, Federal, Trabalhista e Tribunais superiores. Cor representa alguma fonte estadual/regional candidata ao documento/modalidade/esfera; contorno representa a seleção. Fonte de escopo próprio fica separada e não pinta os 27 estados. “Selecionar todas” seleciona UFs, sem prometer cobertura nacional integral. Certidão CJF conserva as regiões efetivamente emitidas; CNDT é BNDT, não carteira processual trabalhista.
@@ -644,6 +686,8 @@ formato de entrega · prazo · preço por plano · custo · o que já existe e o
 Contrato vigente do R1 e decisões de implementação: [`r1-pessoa-empresa.md`](r1-pessoa-empresa.md) §3 e §14.
 
 ## Log
+
+- 22/12/2026 | Confirmação com o total do orçamento no Estúdio e controles próprios preservados no acesso comum.
 
 - 20/12/2026 — O preço da busca por CPF aparece junto ao selo quando a cota acaba. A identificação por CPF já publicado continua sem custo.
 - 20/12/2026 — A descoberta por nome usa a cota da conta, devolve a unidade em falha e informa o uso atualizado no reenvio do mesmo pedido.

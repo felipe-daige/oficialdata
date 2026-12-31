@@ -171,7 +171,7 @@ it('duas fontes de bucket na mesma direcao no mesmo ciclo geram DOIS alertas gra
     $consulta = contagemCiclo($user, $p, $a, []);
     $notifier = app(MonitoramentoNotifier::class);
 
-    foreach (['cenprot_sp_protestos' => 'Protestos', 'pref_sp_cadin' => 'CADIN'] as $chave => $titulo) {
+    foreach (['protestos' => 'Protestos', 'pref_sp_cadin' => 'CADIN'] as $chave => $titulo) {
         $notifier->fonteMudou($consulta, [
             'chave' => $chave, 'titulo' => $titulo, 'de' => 'regular', 'para' => 'atencao', 'piorou' => true,
         ]);

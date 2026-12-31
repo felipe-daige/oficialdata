@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Dashboard;
 
-use App\Http\Controllers\Concerns\RespondeAjax;
 use App\Http\Controllers\Controller;
 use App\Models\AdminActionLog;
 use App\Models\SubscriptionPlan;
@@ -19,53 +18,24 @@ use Illuminate\Support\Facades\Auth;
  */
 class AdminPlanosController extends Controller
 {
-    use RespondeAjax;
-
-    private const AUTH_LAYOUT_VIEW = 'autenticado.layouts.app';
-
     /** Profundidades válidas do auto-monitor (rank cadastral → due_diligence). */
-    private const PROFUNDIDADES = ['cadastral', 'validacao', 'licitacao', 'compliance', 'due_diligence'];
+    public const PROFUNDIDADES = ['cadastral', 'validacao', 'licitacao', 'compliance', 'due_diligence'];
 
     /** Formatos de export possíveis (capability `export`). */
-    private const EXPORT_FORMATS = ['csv', 'excel', 'api'];
+    public const EXPORT_FORMATS = ['csv', 'excel', 'api'];
 
-    public function index(Request $request)
-    {
-        $view = 'autenticado.admin.planos';
-        $data = [
-            'planos' => SubscriptionPlan::whereIn('codigo', SubscriptionPlan::CODIGOS_VITRINE)->orderBy('ordem')->get(),
-            'planosInternos' => SubscriptionPlan::whereNotIn('codigo', SubscriptionPlan::CODIGOS_VITRINE)->orderBy('ordem')->get(),
-        ];
-
-        if ($this->isAjaxRequest($request)) {
-            return response(view($view, $data)->render())->header('Content-Type', 'text/html');
-        }
-
-        return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => $view], $data));
-    }
-
-    public function edit(Request $request, int $id)
+    /** Plano da vitrine que esta tela e a gaveta de Ofertas editam; o resto é registro interno (404). */
+    public function editavel(int $id): SubscriptionPlan
     {
         $plano = SubscriptionPlan::findOrFail($id);
         abort_unless(in_array($plano->codigo, SubscriptionPlan::CODIGOS_VITRINE, true), 404);
-        $view = 'autenticado.admin.planos-editar';
-        $data = [
-            'plano' => $plano,
-            'profundidades' => self::PROFUNDIDADES,
-            'exportFormats' => self::EXPORT_FORMATS,
-        ];
 
-        if ($this->isAjaxRequest($request)) {
-            return response(view($view, $data)->render())->header('Content-Type', 'text/html');
-        }
-
-        return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => $view], $data));
+        return $plano;
     }
 
     public function update(Request $request, int $id)
     {
-        $plano = SubscriptionPlan::findOrFail($id);
-        abort_unless(in_array($plano->codigo, SubscriptionPlan::CODIGOS_VITRINE, true), 404);
+        $plano = $this->editavel($id);
 
         $dados = $request->validate([
             'nome' => ['required', 'string', 'max:120'],
@@ -210,6 +180,8 @@ class AdminPlanosController extends Controller
             'created_at' => now(),
         ]);
 
-        return redirect()->route('app.admin.planos.index')->with('status', "Plano \"{$plano->nome}\" atualizado.");
+        // A gaveta de Ofertas (admin novo) volta para Ofertas; a tela antiga, para a lista antiga.
+        return redirect()->route($request->input('_gaveta') === 'editar-plano' ? 'app.admin.ofertas' : 'app.admin.planos.index')
+            ->with('status', "Plano \"{$plano->nome}\" atualizado.");
     }
 }

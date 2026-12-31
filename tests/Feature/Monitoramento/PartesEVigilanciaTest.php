@@ -1628,15 +1628,23 @@ test('zerar a tabela BASE nao vira vigilancia de graca — so o degrau do plano 
 
 // ── Catálogo avulso no plano AO CUSTO (2026-09-02) ────────────────────────────
 
-test('no Corporativo, acima da franquia, a fonte avulsa custa o repasse medido', function () {
+test('no Corporativo, acima da franquia, a fonte avulsa custa o repasse medido', function (bool $direta, float $repasse) {
+    // O caminho da CND Federal pode mudar independentemente do plano contratado.
+    $liberadas = array_diff((array) config('advocacia.fontes_publicas_liberadas'), ['cnd_federal_direta']);
+    if ($direta) {
+        $liberadas[] = 'cnd_federal_direta';
+    }
+    config(['advocacia.fontes_publicas_liberadas' => array_values($liberadas)]);
+
     $user = corporativoAcimaDaFranquia();
     $catalogo = app(App\Services\Advocacia\CatalogoFontesAvulsas::class);
 
-    // `sintegra` custa R$ 0,24 medidos e `cnd_federal` R$ 0,30: cada uma paga o próprio repasse, não
-    // um preço fixo do plano (era R$ 0,40 para toda fonte).
     expect($catalogo->precoDe('sintegra', [], $user->id))->toBe(0.24)
-        ->and($catalogo->precoDe('cnd_federal', [], $user->id))->toBe(0.30);
-});
+        ->and($catalogo->precoDe('cnd_federal', [], $user->id))->toBe($repasse);
+})->with([
+    'revenda da CND Federal' => [false, 0.30],
+    'emissão própria da CND Federal' => [true, 0.0],
+]);
 
 test('fonte de duas etapas paga o CICLO medido, nunca uma etapa so', function () {
     $user = corporativoAcimaDaFranquia();

@@ -147,8 +147,8 @@
                     @foreach($problemas->sortByDesc(fn ($i) => $gravidade[$i->status] ?? 0) as $p)
                         <div class="px-4 py-2 flex flex-col sm:flex-row sm:items-baseline gap-1.5 sm:gap-3">
                             <span class="shrink-0 sm:w-72 text-sm font-semibold text-gray-900">{{ $p->nome }}</span>
-                            <span class="shrink-0 px-2 py-0.5 rounded text-sm font-semibold text-white self-start"
-                                  style="background-color: {{ $p->cor_hex }}">{{ $p->label }}</span>
+                            <span class="shrink-0 sm:w-40 sm:text-center"><span class="inline-block px-2 py-0.5 rounded text-sm font-semibold text-white"
+                                  style="background-color: {{ $p->cor_hex }}">{{ $p->label }}</span></span>
                             <span class="flex-1 min-w-0 text-sm text-gray-600">
                                 @if($p->status === IntegracaoStatus::STATUS_FORA)
                                     Consulta suspensa enquanto a origem não responde, não é cobrada.
@@ -215,7 +215,7 @@
                     <thead>
                         <tr class="border-b border-gray-300">
                             <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Fonte</th>
-                            <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50 w-52">Status</th>
+                            <th class="px-4 py-3 text-center text-sm font-semibold text-gray-600 bg-gray-50 w-52">Status</th>
                             <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50 w-40">Desde</th>
                             <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Observação</th>
                         </tr>
@@ -261,7 +261,7 @@
                                     data-nome="{{ mb_strtolower($i->nome) }} {{ $i->chave }}"
                                     data-status="{{ $i->status }}">
                                     <td class="px-3 py-2 text-sm {{ $ok ? 'text-gray-700' : 'font-semibold text-gray-900' }}">{{ $i->nome }}</td>
-                                    <td class="px-3 py-2" data-label="Status">
+                                    <td class="px-3 py-2 text-center" data-label="Status">
                                         {{-- Operacional é ponto + texto cinza; só quem está fora ganha selo
                                              preenchido. 89 selos verdes idênticos escondiam os poucos que
                                              importam — o destaque tem de ser da exceção. --}}
@@ -347,7 +347,7 @@
                         <thead>
                             <tr class="border-b border-gray-300">
                                 <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Fonte</th>
-                                <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50 w-52">Etapa</th>
+                                <th class="px-4 py-3 text-center text-sm font-semibold text-gray-600 bg-gray-50 w-52">Etapa</th>
                                 <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Observação</th>
                             </tr>
                         </thead>
@@ -384,7 +384,7 @@
                                         data-nome="{{ mb_strtolower($i->nome) }} {{ $i->chave }}"
                                         data-status="desenvolvimento">
                                         <td class="px-3 py-2 text-sm text-gray-700">{{ $i->nome }}</td>
-                                        <td class="px-3 py-2" data-label="Etapa">
+                                        <td class="px-3 py-2 text-center" data-label="Etapa">
                                             <span class="inline-flex items-center gap-1.5 text-sm text-gray-500">
                                                 <span class="w-2 h-2 rounded-full shrink-0" style="background-color:#64748b"></span>
                                                 Em desenvolvimento

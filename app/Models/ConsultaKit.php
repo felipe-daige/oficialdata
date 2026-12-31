@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Consultas\FontesRetiradas;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -29,6 +30,12 @@ class ConsultaKit extends Model
             'ativo' => 'boolean',
             'fontes_em' => 'datetime',
         ];
+    }
+
+    /** Kits já salvos podem ter uma seleção antiga. Não substituir uma retirada pela nacional paga. */
+    public function getFontesAttribute($value): array
+    {
+        return FontesRetiradas::filtrar((array) $this->castAttribute('fontes', $value));
     }
 
     /** Pauta de origem do snapshot (null = kit montado à mão). */

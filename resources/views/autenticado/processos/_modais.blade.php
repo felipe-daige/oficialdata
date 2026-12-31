@@ -30,7 +30,7 @@
                 data-processos-drawer="1"
                 titulo="Buscar e monitorar"
                 subtitulo="Localize o processo e configure o acompanhamento por e-mail."
-                largura="640px"
+                tamanho="media"
                 fechar-id="btn-fechar-processo"
                 :esc-externo="true"
                 fundo="confirma">
@@ -269,7 +269,7 @@
                 data-processos-drawer="1"
                 :titulo="($relatorioJudicial ?? false) ? 'Revisar relatório judicial' : 'Revisar busca'"
                 subtitulo="Informe a parte e escolha os tribunais que deseja consultar."
-                largura="580px"
+                tamanho="media"
                 fechar-id="btn-fechar-busca"
                 :esc-externo="true"
                 fundo="confirma">

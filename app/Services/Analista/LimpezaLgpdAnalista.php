@@ -8,9 +8,13 @@ use App\Models\AssistentePedido;
 use App\Models\ContatoMarketing;
 use App\Models\EventoUso;
 use App\Models\ParecerUso;
+use App\Models\SuporteAtendimento;
+use App\Models\SuporteMensagem;
 use App\Models\User;
 use App\Models\UsuarioEstado;
 use App\Services\SaldoService;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * O que o Analista de uso sabe de uma pessoa, do ponto de vista da LGPD
@@ -47,6 +51,7 @@ class LimpezaLgpdAnalista
         // Assistente: o texto digitado é a conversa da pessoa (inclui documentos de terceiros) e o pedido
         // mascarado é o corpus dela. `users` é anonimizado, nunca apagado, então o cascade das FKs não dispara:
         // as mensagens saem junto com a conversa.
+        $this->limparSuporte($user);
         AssistentePedido::where('ator_id', $user->id)->delete();
         AssistenteConversa::doAtor($user->id)->delete();
 
@@ -110,5 +115,27 @@ class LimpezaLgpdAnalista
                     'texto' => $p->texto_mascarado, 'intencao' => $p->intencao, 'produto' => $p->produto, 'em' => $iso($p->created_at),
                 ])->all(),
         ];
+    }
+
+    /**
+     * O Suporte guarda o que o titular escreveu e anexou: o texto vira aviso de remoção (ficam data,
+     * categoria e situação) e o anexo sai do disco, que nem o cascade apaga. O arquivo só depois do
+     * commit: rollback não pode deixar a linha apontando para um arquivo que já sumiu.
+     */
+    private function limparSuporte(User $user): void
+    {
+        $atendimentos = SuporteAtendimento::query()
+            ->where(fn ($q) => $q->where('user_id', $user->id)->orWhere('titular_id', $user->id));
+        $mensagens = SuporteMensagem::whereIn('atendimento_id', (clone $atendimentos)->select('id'));
+        $arquivos = (clone $mensagens)->whereNotNull('anexo')->pluck('anexo')->all();
+
+        // `toBase` preserva o `updated_at`: anonimizar não é movimento no atendimento.
+        $removido = 'Removido a Pedido do Titular';
+        (clone $mensagens)->toBase()->update(['texto' => $removido, 'anexo' => null, 'anexo_nome' => null]);
+        $atendimentos->toBase()->update(['assunto' => $removido]);
+
+        if ($arquivos !== []) {
+            DB::afterCommit(fn () => Storage::disk('local')->delete($arquivos));
+        }
     }
 }

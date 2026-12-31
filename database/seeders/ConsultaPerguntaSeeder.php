@@ -89,8 +89,8 @@ class ConsultaPerguntaSeeder extends Seeder
                 'fontes' => ['renda_presumida', 'credito_score_pf', 'pesquisa_previa_bens', 'spu_dados_imoveis', 'participacao_societaria'],
                 'padrao' => ['renda_presumida', 'credito_score_pf', 'spu_dados_imoveis', 'participacao_societaria']],
             ['chave' => 'protestos', 'rotulo' => 'Protestos', 'eixo' => 'dinheiro', 'texto' => 'Há títulos protestados no nome?',
-                'fontes' => ['protestos_resumo', 'protestos', 'cenprot_sp_protestos'],
-                'padrao' => ['protestos_resumo']], // cenprot_sp_protestos está indisponível; protestos é o aprofundamento
+                'fontes' => ['protestos'],
+                'padrao' => []], // A escolha da consulta nacional paga é explícita.
             ['chave' => 'deve_ao_poder_publico', 'rotulo' => 'Deve ao poder público', 'eixo' => 'dinheiro', 'texto' => 'Deve à União ou está em dívida ativa federal?',
                 'fontes' => ['pgfn_devedores', 'cadin_nacional', 'cnd_federal', 'cndt', 'crf_fgts']],
             ['chave' => 'cnd_estadual_municipal', 'rotulo' => 'Regular com estado e município', 'eixo' => 'dinheiro', 'texto' => 'Está regular com o estado e o município?',

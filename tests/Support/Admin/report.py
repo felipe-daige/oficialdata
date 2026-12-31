@@ -6,7 +6,11 @@ from pathlib import Path
 import re
 import subprocess
 
-root = Path("assets-privados/admin-redesign-validacao/20261018")
+root = Path(subprocess.check_output(
+    ["node", "--input-type=module", "-e",
+     "import { evidenciasAdmin } from './tests/Frontend/support/caminhos.mjs'; console.log(evidenciasAdmin())"],
+    cwd=Path(__file__).resolve().parents[3], text=True,
+).strip())
 
 
 def records(filename):

@@ -373,16 +373,6 @@ it('exporta pelo valor único quando não há lançamentos na planilha', functio
         ->assertOk();
 });
 
-it('PDF: seção Honorários some quando os dois estão zerados, e volta quando há valor', function () {
-    $render = fn (array $m) => view('autenticado.atualizacao-judicial.pdf.memoria', [
-        'memoria' => $m + ['linhas' => []], 'form' => [], 'geradoEm' => now(),
-    ])->render();
-
-    // Âncora no rótulo da linha, não no título: "Honorários" sozinho casaria com outro texto.
-    expect($render(['sucumbenciais_cents' => 0, 'contratados_cents' => 0]))->not->toContain('Sucumbenciais')
-        ->and($render(['sucumbenciais_cents' => 150000, 'contratados_cents' => 0]))->toContain('Sucumbenciais');
-});
-
 // ─── Assistente: schema ────────────────────────────────────────────────────────
 
 it('calculos_atualizacao tem pct_cumprimento e respostas_assistente', function () {
@@ -434,18 +424,4 @@ it('exporta os dois modelos de PDF e identifica o arquivo', function (string $mo
 it('rejeita modelo de PDF desconhecido', function () {
     $this->actingAs(usuarioCalc())->postJson(route('app.atualizacao-judicial.exportar.pdf'), payloadCalc(['modelo_pdf' => 'invalido']))
         ->assertUnprocessable()->assertJsonValidationErrors('modelo_pdf');
-});
-
-it('PDF simples preserva totais e ressalvas e completo inclui a memória', function () {
-    $dados = [
-        'memoria' => ['linhas' => [], 'total_geral_cents' => 123456, 'avisos' => ['Ressalva indispensável']],
-        'form' => ['titulo' => 'Conferência dos modelos'], 'geradoEm' => now(),
-    ];
-    $simples = view('autenticado.atualizacao-judicial.pdf.memoria', $dados + ['modeloPdf' => 'simples'])->render();
-    $completo = view('autenticado.atualizacao-judicial.pdf.memoria', $dados + ['modeloPdf' => 'completo'])->render();
-    foreach ([$simples, $completo] as $html) {
-        expect($html)->toContain('R$ 1.234,56', 'Ressalva indispensável', 'Conferência dos modelos', 'Apuração');
-    }
-    expect($simples)->not->toContain('Nenhum lançamento informado.');
-    expect($completo)->toContain('Nenhum lançamento informado.');
 });

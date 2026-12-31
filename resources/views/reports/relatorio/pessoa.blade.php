@@ -3,7 +3,7 @@
 @extends('reports.relatorio.layout')
 @php
     $cores = \App\Support\Reports\LaudoImovel::CORES;
-    $cor = $cores[$sinal['cor']];
+    $cor = $cores[$sinal['cor'] ?? 'info'];
     $icone = fn (string $nome, string $c = '#10422E') => \App\Support\Reports\IconePdf::uri($nome, $c);
     $nome = \App\Support\Reports\LaudoImovel::nome($nomePessoa);
     $junto = fn ($x) => \App\Support\Reports\TextoPdf::junto((string) $x);
@@ -35,6 +35,9 @@
 @if($nome !== '' && $documento !== '')<p class="laudo-onde">{{ $rotuloDocumento }} {{ $documento }}</p>@endif
 <p class="laudo-meta">{{ $onde }} · Emitido em {{ $emitidoEm }}</p>
 
+@if(isset($creditoReunido))
+    @include('reports.relatorio._credito-reunido', ['reunido' => $creditoReunido])
+@else
 <div class="laudo-sinal" style="background-color: {{ $cor['fundo'] }}; border-color: {{ $cor['borda'] }};"><table class="laudo-sinal-t"><tr>
     <td class="laudo-sinal-icone"><div class="laudo-circulo" style="background-color: {{ $cor['ponto'] }};">{{ $sinal['cor'] === 'verde' ? '✓' : ($sinal['cor'] === 'info' ? 'i' : '!') }}</div></td>
     <td class="laudo-sinal-corpo">
@@ -90,6 +93,15 @@
 @endif
 @endforeach
 
+@if(($dividas ?? []) !== [])
+<h2 class="laudo-h laudo-h-pontos"><img class="laudo-h-icone" src="{{ $icone('alerta') }}" alt="" width="17" height="17" style="width: 4.6mm; height: 4.6mm;"> Cada dívida</h2>
+<table class="table"><thead><tr><th style="width:40%">Quem informou</th><th style="width:20%">Data da dívida</th><th style="width:20%">Incluída em</th><th style="width:20%">Valor</th></tr></thead><tbody>
+@foreach($dividas as $d)
+<tr><td>{{ $d['informante'] ?? 'Não informado' }}{{ filled($d['uf'] ?? null) ? ' ('.$d['uf'].')' : '' }}</td><td>{{ $d['data'] ?? '-' }}</td><td>{{ $d['incluida_em'] ?? '-' }}</td><td>{{ $d['valor'] ?? '-' }}</td></tr>
+@endforeach
+</tbody></table>
+@if(($maisDividas ?? 0) > 0)<p class="laudo-meta">A base informa mais {{ $maisDividas }}, sem detalhe.</p>@endif
+@endif
 @foreach ($empresas ?? [] as $empresa)
     <div class="laudo-junto">
         <h2 class="laudo-h">{{ $empresa['nome'] }}</h2>
@@ -170,5 +182,6 @@
     </table>
     <p class="laudo-fonte">Os links abrem as bases públicas, que podem mudar após a pesquisa. Para conferir este relatório, use o QR Code ou o endereço abaixo.</p>
 </div>
+@endif
 @endif
 @endsection

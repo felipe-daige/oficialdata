@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-20
+atualizado: 2026-12-30
 owner: Felipe
 tags: [plataforma, api, relatorios, ficha-do-imovel]
 ---
@@ -22,21 +22,65 @@ liberada e token `consultas:todas`. Outra conta recebe `403`. Listas vazias = fe
   isenta. Sem débito não há saldo que limite um token vazado; este é o limite. Pedido que falhou conta.
 - `API_RELATORIOS_MARCA_FICHA`: contas que podem pedir PDFs de relatórios e consultas avulsas de pessoa com `marca: ficha`.
 
+## Crédito Completo para a Ficha
+
+- [x] 30/12/2026 | Liberação administrativa e explícita por ID em `API_RELATORIOS_CREDITO_COMPLETO_CONTAS` (`api.relatorios.credito_completo_contas`). A porta privada de documentos continua exigindo conta parceira isenta e token habilitado. A lista específica começa vazia. Os preços da Serasa e da Quod vêm da tabela avulsa provisória.
+- CPF e CNPJ usam `POST /v1/orcamento/documento/credito-completo` e `POST /v1/documentos/credito-completo`. Envie `documento` e `nome`, com `nascimento` se a fonte exigir. No pedido, envie também `referencia` idempotente e `finalidade`. `GET /v1/documentos/{protocolo}` usa o envelope dos documentos do parceiro. Com `status: pronto`, leia `data[0].resultado.credito` e baixe o PDF em `data[0].documento_url`. `data[0].devolvido` soma o rateio das fontes sem resposta.
+- Em locação e compra, os POSTs de orçamento e pedido aceitam `credito_completo: true`. O orçamento acrescenta a linha numérica `credito_completo` ao mesmo objeto que já traz `total`. Compra aplica a opção aos vendedores informados. Locação aplica a opção ao inquilino.
+
+Campos exatos de `resultado.credito`, com valores monetários em reais e listas vazias quando não houver itens.
+
+| Campo | Tipo e conteúdo |
+|---|---|
+| `tipo` | String `completo` |
+| `total`, `quantidade`, `parcial`, `nada` | Número do total detalhado sem repetir, inteiro com o número de dívidas deduplicadas, booleano para detalhamento ou valor insuficiente, booleano de ausência de apontamentos nas bases consultadas com resposta conclusiva |
+| `bases[]` | `{chave, nome, consultada, respondeu, data, quantidade, score}`, na ordem `boavista`, `serasa`, `quod`. `data` é string ou nulo, `quantidade` é inteiro ou nulo. `score` é nulo ou `{valor: inteiro, faixa: string|null, motivo: string|null, escala: {minimo: inteiro, maximo: inteiro}|null}` |
+| `dividas[]` | `{credor: string|null, valor: número|null, data: string|null, bases: string[]}`, com data em `DD/MM/AAAA` |
+| `credores[]` | `{credor: string|null, quantidade: inteiro, valor: número|null, ultima_data: string|null, bases: string[]}` |
+| `protestos` | Nulo ou `{quantidade: inteiro, valor: número|null, fonte: "protestos"|"serasa"}` |
+| `consulta_protestos` | Nulo ou `{data: string|null, respondeu: booleano}`, estado da consulta própria de protestos, inclusive quando o resumo veio da Serasa |
+
+## Fila e requisições por conta
+
+- [x] Os documentos e relatórios da API usam `api.relatorios.fila` (`API_RELATORIOS_FILA`, padrão `parceiro`).
+  O `worker-parceiro` tem duas réplicas. A sonda `api:sonda-fila` avisa aos 10 minutos do job disponível
+  mais antigo (`api.relatorios.sonda_idade_maxima_minutos`). Ao renomear a fila, ajuste também o comando do worker.
+- O [CIB](../../provedores/receita-federal/cib.md) em fila aguarda até 20 s na primeira passagem. Sem resposta, preserva o pedido e libera o worker. A próxima tentativa ocorre após 30 s.
+- A origem fica em `documento_parceiro` ou em `composicao.referencia_parceiro`, replicada como indicador
+  `resultado_resumo.relatorio_parceiro` nos lotes de relatório. Ela acompanha as etapas, a leitura, as
+  retomadas do ONR, o reteste de pendências e a expansão de páginas. O relatório da tela continua na
+  `default` mesmo na mesma conta. A busca processual nacional segue na `api-busca`.
+- `API_RATE_LIMIT_CONTAS="12:600,40:300"` define requisições por minuto por ID de conta.
+  A conta 12 do exemplo pode fazer até 600 no conjunto de tokens, com o mesmo limite em cada token.
+  Fora do mapa valem os limites gerais de 60 por token e 120 por conta. A restrição de origens continua independente.
+
+## Teto de cartório
+
+- [x] A conta isenta pode continuar orçando e pedindo ao atingir o teto. O pedido mantém o protocolo e o status habitual. Os GETs `/v1/documentos/{protocolo}` e `/v1/relatorios/{id}` retornam `espera: "cartorio"` durante a espera e `null` nos demais casos. O preço máximo autorizado continua obrigatório onde já era exigido.
+- `TetoCartorioParceiro` soma emolumentos de relatórios e documentos liberados no dia de São Paulo sob a mesma trava por conta. A aprovação da cadeia entra na liberação do pagamento. A pesquisa nacional espera pela soma das UFs. O relatório espera inteiro. Itens gratuitos seguem sem consumir teto.
+- `espera_teto` fica no resumo do lote, também na correlação de pedidos ONR e na composição de relatórios. Os dados para retomar consultas ficam cifrados e saem na liberação. Não há devolução por tempo de fila.
+- `php artisan parceiro:retomar-teto` roda a cada cinco minutos (no minuto 4 de cada cinco, fora do :00 cheio do agendador) sem sobreposição, por ordem de chegada. Um pedido maior que o teto pode sair sozinho como primeiro do dia seguinte, com aviso ao administrador.
+- `php artisan parceiro:liberar-teto 200` acrescenta R$ 200 ao teto das contas isentas até a meia-noite de São Paulo e roda a retomada imediatamente. A chave é `api:teto-extra:{Y-m-d}`.
+- E-mail e Telegram avisam por conta ao atingir 80% e na primeira espera do dia. Depois de duas horas de espera há no máximo um lembrete por hora.
+
 ## Rotas
 
 | Rota | O que faz | Cobra |
 |---|---|---|
+| `POST /v1/andamentos` | [Andamentos em lote](#andamentos-em-lote) de até 200 relatórios e documentos | não |
 | `GET /v1/relatorios/saude` | Saúde das fontes dos relatórios e documentos do parceiro | não |
 | `GET /v1/relatorios/opcoes` | cidades com IPTU, preço por estado da busca de bens e `escritura_ufs` (mapa do kit da escritura) | não |
 | `POST /v1/orcamento/relatorio-imovel` · `relatorio-bens` · `relatorio-inquilino` | `nosso`, `emolumento`, `total`, `desconto_sobre`, `piso`, `liberado`, `motivo` | não |
 | `POST /v1/relatorios/relatorio-imovel` · `relatorio-bens` · `relatorio-inquilino` | abre o relatório, `202` com o protocolo | sim, menos a conta isenta |
-| `GET /v1/relatorios/{protocolo}` | status, etapa, motivo, `devolvido`, `devolvido_cartorio`, `em_conferencia`, `documento_url` e, pronto, `resultado` (`semaforo`, `gatilhos[]{cor,texto}`, `termometro{faixa,contagens}`, `iptu_negativa`, `paginas`; no Posso comprar? (`modo=compra`) também `pessoas[]` e `processos_onus[]`, ver abaixo; no kit da escritura, `documentos[]` sem `semaforo`; no inquilino também `rotulo`, `fiador{cor,rotulo,gatilhos[]}` e `garantia`); no inquilino, `fiador_em_conferencia` (a matrícula do fiador ficou em conferência no cartório e o PDF saiu sem ela) e `fiador_documento_tardio` (ela chegou depois, e fica no pedido) | não |
+| `GET /v1/relatorios/{protocolo}` | status, etapa, motivo, `devolvido`, `devolvido_cartorio`, `em_conferencia`, `documento_url` e, pronto, `resultado` (`semaforo`, `gatilhos[]{cor,texto}`, `termometro{faixa,contagens}`, `iptu_negativa`, `paginas`; no Posso comprar? e nos modos rurais também `pessoas[]` e `processos_onus[]`, ver abaixo; no rural, `mapa`, `papeis`, `perguntas` e `antes_de_assinar`; no kit da escritura, `documentos[]` sem `semaforo`; no inquilino também `rotulo`, `fiador{cor,rotulo,gatilhos[]}` e `garantia`); no inquilino, `fiador_em_conferencia` (a matrícula do fiador ficou em conferência no cartório e o PDF saiu sem ela) e `fiador_documento_tardio` (ela chegou depois, e fica no pedido) | não |
 | `GET /v1/relatorios/{protocolo}/documento` | o PDF arquivado | não |
 | `POST /v1/relatorios/{protocolo}/marca` | relatório da Ficha pronto (`marca: ficha`): o PDF de novo com `marca_cliente` (nome, contato, logo em base64), montado do que já está guardado (`RelatorioComMarca`, sem consulta); o pedido e o PDF entregue não mudam; só para as contas de `api.relatorios.marca_ficha` (16/12/2026) | não |
 
-Imóvel: `modo` (`compra`, `anunciar` ou `escritura`), `imovel{matricula,cartorio,municipio,uf}`,
+Imóvel: `modo` (`compra`, `anunciar`, `escritura`, `vigia`, `regular`, `terra`, `arrendar`, `garantia`), `imovel{matricula,cartorio,municipio,uf}`,
 `vendedores[]{documento,nome,nascimento?,uf?}`, `iptu_prefeitura?`, `iptu_inscricao?`. `uf` do vendedor é o
-domicílio dele e só pesa no kit da escritura.
+domicílio dele. Em `modo=terra`, informe também `car` no formato UF-IBGE7-HASH32, com
+`nirf` opcional de oito dígitos e `ccir{codigo_imovel,uf_sede,municipio_sede}` opcional.
+Veja [o contrato do modo terra](#posso-comprar-esta-terra-25122026) e [as entradas de arrendamento e garantia](#arrendamento-e-garantia-rural).
 Bens: `documento`, `nome`, `finalidade`, `ufs[]`.
 Inquilino (R4, "Posso alugar?"): `documento`, `nome?`, `uf`, `aluguel`, `aceite` (só no pedido), `finalidade?`
 (padrão `relatorios.inquilino.finalidade_padrao`) e `fiador?{documento,nome,nascimento?,imovel{matricula,cartorio,municipio,uf}}`.
@@ -51,7 +95,36 @@ O desconto do plano do parceiro vale só sobre `desconto_sobre` e nunca abaixo d
 `max(desconto_sobre × (1 − desconto), piso) + (nosso − desconto_sobre) + emolumento`.
 
 Erros: `402` sem saldo, `403` conta fora da lista, `404` protocolo de outra conta ou sem PDF, `422`
-dado inválido, venda travada ou teto do dia.
+dado inválido ou venda travada.
+
+## Andamentos em lote
+
+`POST /v1/andamentos` usa a autorização dos relatórios e consome uma requisição. As listas são opcionais. Envie até 200 IDs inteiros positivos no total, incluindo repetições. Acima disso a API responde `422`. Exemplo de corpo com dados de teste.
+
+```json
+{"relatorios":[1,2,3],"documentos":[1,2]}
+```
+
+Trecho `data[0]` da resposta sem cobrança.
+
+```json
+{
+  "relatorios": {
+    "1": {"status":"fila","atualizado_em":"2026-12-23T20:15:52+00:00","espera":null},
+    "2": {"status":"fila","atualizado_em":"2026-12-23T20:15:52+00:00","espera":null},
+    "3": {"status":"fila","atualizado_em":"2026-12-23T20:15:52+00:00","espera":null}
+  },
+  "documentos": {
+    "2": {"status":"falhou","atualizado_em":"2026-12-23T20:15:52+00:00","espera":null},
+    "1": {"status":"processando","atualizado_em":"2026-12-23T20:15:52+00:00","espera":null}
+  }
+}
+```
+
+Cada mapa contém somente protocolos da API da própria conta. IDs ausentes, da tela ou de outras contas são omitidos. Mapa vazio sai como `{}`.
+O status segue a leitura individual. `espera` vale `cartorio` quando há `espera_teto` e `null` nos demais casos.
+`atualizado_em` usa o maior horário de atualização entre o pedido, os lotes e suas peças, inclusive as UFs da pesquisa nacional. Compare os três campos para decidir quando buscar o GET detalhado.
+A leitura agrupa os registros por tabela e não chama provedores. Quando o PDF de pessoa ainda precisa de montagem local, o lote enfileira essa montagem e mostra `processando` até o arquivo ficar pronto. O GET individual pode concluir a montagem na própria chamada.
 
 ## Saúde das fontes
 
@@ -60,25 +133,44 @@ Retorna `401` sem token ou `403` para conta ou escopo sem acesso. A resposta tem
 `header.price: 0.0`, `data_count: 1` e `data` como objeto, conforme este contrato. O snapshot tem cache interno
 de 60 segundos. A leitura usa configuração e registros locais, sem abrir lote, emitir documento, chamar origem ou robô.
 
+O painel da Ficha espera até três segundos pela API e guarda a última leitura boa. Em 20/12,
+com o servidor sob carga, uma leitura sem cache levou 10,69 s. A etapa de estados da vitrine
+sozinha executou 58 consultas em outra medição. Para evitar esse trabalho, a API pede ao catálogo
+só a disponibilidade e o motivo das fontes dos produtos do parceiro. Usa o mesmo cálculo da
+vitrine para pausas, manutenção, liberação por conta e janela comercial. Dispensa os preços,
+cotas, logotipos e o autor da última edição. As fontes técnicas fora da vitrine e os dados das
+últimas 24 horas continuam fazendo parte da resposta.
+
 | Campo | Conteúdo |
 |---|---|
 | `data.gerado_em` | Data e hora da leitura em ISO 8601 UTC |
 | `data.produtos[]` | `chave`, `status`, `fora_para` (lista de `PF`/`PJ` para quem o produto não sai), lista de chaves `fontes`, subconjunto `essenciais` e `essenciais_por_pessoa` (`{PF: [...], PJ: [...]}`) |
+| `data.produtos[].fontes_cobertas` | Chaves de fontes indisponíveis que uma alternativa operacional cobre nessa composição. Lista vazia quando nenhuma se aplica. |
 | `data.fontes[]` | `chave`, `nome`, `status`, `mensagem`, `desde` em UTC e `previsao` como data `AAAA-MM-DD`. Mensagem, detecção e previsão podem ser nulas. Inclui `ultimas_24h` e `tempo_mediano_s`. |
+
+Para uma fonte `operacional` sob controle automático que ainda guarda uma mensagem de incidente,
+a resposta mantém `mensagem`, `desde` e `previsao` com valor `null`. Uma nota publicada manualmente
+e os dados de incidentes em curso continuam visíveis. Sem mensagem residual, a API conserva as
+datas existentes. A regra vale apenas para a resposta do parceiro. O histórico, os estados das
+fontes e dos produtos e as métricas permanecem intactos.
 
 A chave do produto é `relatorio-imovel:{modo}`, `relatorio-bens`, `relatorio-inquilino`, `documento:{doc}`
 ou `documento:certidao:{chave}` para certidões por tipo. `fontes` reúne as dependências da composição
 para PF, PJ e todas as UFs atendidas, incluindo candidatas de reserva e fontes temporariamente indisponíveis.
 O diagnóstico usa as chaves comerciais da OficialData.
 
+Para exibir os problemas de um produto, retire de sua lista de alertas as chaves em `fontes_cobertas` antes de limitar a quantidade exibida. A lista geral continua mostrando a situação de cada origem. Quando o mesmo item reúne mais de um produto da API, aplique o filtro separadamente antes de reunir as fontes. Leituras antigas podem omitir o campo. Nesse caso, considere a lista vazia.
+
 O status de cada fonte vem de `StatusIntegracoesService`, a mesma leitura de `/app/status`: `operacional`,
 `degradado`, `fora` ou `manutencao`. No produto, fonte essencial `fora` ou `manutencao` para PF e para PJ dá status `fora`; se ela só vale para um tipo (a CND federal do vendedor PJ no kit da escritura, o cadastro do CNPJ na busca de bens), o produto fica `degradado` e `fora_para` diz o tipo.
-Qualquer outra fonte fora do estado `operacional` degrada o produto, menos a reserva de uma cadeia
-(protestos: com datas, resumo nacional, CENPROT SP) em que outra fonte segue `operacional`: a
-composição pega a primeira disponível, então a reserva parada não muda a entrega (15/12/2026). Ela
-continua em `fontes[]` com o status real. Em `documento:processos` a fonte própria `fora` também não degrada quando o PDPJ de
+Qualquer outra dependência com falha degrada o produto, salvo quando uma reserva operacional cobre a consulta.
+Se a consulta nacional de protestos com datas ficar indisponível, R1 e R4 ficam degradados e
+a consulta avulsa de protestos fica fora. O parceiro não recebe a antiga chave paulista.
+Em `documento:processos` a fonte própria `fora` não degrada o produto quando o PDPJ de
 reserva assume o tribunal e o grau dela (16/12/2026, TRF1 2º grau). Vale a regra da composição: com outra fonte própria de
-pé no mesmo grau a reserva não entra, e aí degrada. Os relatórios não fazem essa troca. Fonte essencial já em `degradado`
+pé no mesmo grau a reserva não entra, e aí degrada. No TJPB de primeiro grau a cobertura
+também vale durante a degradação do PJe, desde que a combinada dos dois graus esteja operacional,
+elegível e com sonda recente aprovada. Os relatórios não fazem essa troca. Fonte essencial já em `degradado`
 também degrada o produto. As dependências essenciais seguem as travas de emissão e devolução do pedido.
 A certidão cível exigida no Kit e a busca estadual do Vigia dependem da UF. Elas ficam na lista de fontes.
 Para CNPJ, a CND Federal é obrigatória no Kit e o cadastro na Receita é obrigatório na busca de bens. Para o inquilino, a composição inclui
@@ -126,7 +218,9 @@ Composição única em `ComposicaoImovel` (`vendedorEscritura`, `imovelEscritura
   disponíveis hoje; acende sozinha quando a cobertura chega. É de onde a Ficha desenha o mapa.
   A cível do TJ só conta se sair com nome, CPF e nascimento do vendedor (`DADOS_VENDEDOR_KIT`): a do
   TJSP exige gênero e RG ou CIN, e AL, RS, BA e GO pedem outros dados, então esses estados ficam
-  apagados até o pedido levar esses campos.
+  apagados até o pedido levar esses campos. Além da cível de `relatorios.tj`, o Kit soma as de
+  `relatorios.imovel.escritura.civel` (MT com as duas do SEC, 20/12/2026; DF com a do NUCER, acesa
+  desde a prova da PF em 22/12/2026).
 - UF apagada: `422` "Ainda não emitimos o kit da escritura neste estado.". Vendedor CNPJ, enquanto a CND
   federal não estiver disponível: `422` "Vendedor empresa ainda não entra no kit da escritura.".
 - Duplicata e caixa do ONR são as da certidão de inteiro teor (`motivoVendaBloqueada` da
@@ -153,7 +247,9 @@ cotada duas vezes (início e véspera), só o cartório. Desenho: `ComposicaoImo
 - Pedido: `escritura_em` (AAAA-MM-DD, obrigatório no vigia; de hoje + 3 a hoje + 60 dias em São Paulo,
   senão `422` "A data da escritura precisa estar entre ...") e `aviso.telefone` opcional (WhatsApp do
   número da OficialData; inválido vira nulo). UF apagada: `422` "Ainda não vigiamos imóveis neste estado.".
-  `vigia_ufs` em `opcoes`: por UF, `acesa` (matrícula, processos do TJ por documento e protestos).
+  `vigia_ufs` em `opcoes`: por UF, `acesa` (matrícula, processos do TJ por documento e protestos). Desde
+  22/12/2026 as 27 UFs acendem: o Vigia soma ao mapa compartilhado com R1 a R4 um mapa próprio de processos
+  do TJ e da Justiça Federal (`relatorios.imovel.vigia`), e o formato da resposta não muda.
 - Início: matrícula lida pela IA e a primeira consulta do vendedor (processos do TJ da UF do imóvel e da
   Justiça Federal da região, protestos) viram a base; o pedido fica `status: vigiando`, etapa `vigia`.
 - Rodada semanal (`relatorios:vigiar`, de hora em hora): processo (número CNJ) ou protesto que não estava
@@ -195,7 +291,9 @@ Pesquisa prévia, matrícula e inteiro teor avulsos, para a Ficha do Imóvel ven
 `{doc}`: `pesquisa-previa` (`documento`, `nome`, `uf`, `finalidade`), `matricula` e `inteiro-teor`
 (`imovel{matricula,cartorio,municipio,uf}`, `solicitante{documento,nome}`), e `certidao-iptu`
 (`imovel{prefeitura,inscricao}`, `proprietario{documento,nome?}`; `prefeitura` é um `valor` de `cidades_iptu`
-em `GET /v1/relatorios/opcoes`).
+em `GET /v1/relatorios/opcoes`), e `cib` (`imovel{cib}` ou `imovel{municipio,uf,inscricao}`,
+`solicitante?{documento?,nome?}`), e `mapa-propriedade` (`imovel{car}`, `solicitante?{documento?,nome?}`), e `ccir`
+(`imovel{codigo,uf,municipio}`, `titular{documento,nome?,natureza?}`).
 
 - **Certidão de IPTU (07/12/2026):** é da prefeitura (`cnd_imovel_municipal`), não do cartório. Preço fechado de
   R$ 7,90 (`api.relatorios.preco_certidao_iptu`, Felipe), `emolumento` 0, sem desconto de plano
@@ -204,6 +302,67 @@ em `GET /v1/relatorios/opcoes`).
   cidade (`aplicavelPara`). Falhou, ou fechou sem o PDF da prefeitura: `devolvido = preco`, nunca em conferência
   (a prefeitura não cobra; o nosso custo é o captcha, até R$ 0,04). O PDF baixa como veio da prefeitura.
 
+- **CIB do imóvel (22/12/2026):** o Cadastro Imobiliário Brasileiro (CIB), da Receita (`cib_imovel`, atendente no rpa-1,
+  `docs/provedores/receita-federal/cib.md`), não do cartório. Preço fechado de R$ 4,90
+  (`api.relatorios.preco_cib`), `emolumento` 0, sem desconto de plano. Entra pelo CIB ou por cidade, UF e
+  inscrição do IPTU (exata, nunca prefixo); sem nenhum dos dois, 422 "Informe o CIB ou a cidade, a UF e a
+  inscrição do IPTU.". Só no CIB o solicitante é opcional também no pedido.
+  Sem documento válido, o lote usa o CPF ou CNPJ do titular da conta e, na falta dos dois, o
+  `API_CIB_DOCUMENTO_PADRAO` (padrão `63112970000107`). A Receita recebe apenas os dados do imóvel.
+  - `pronto` tanto com cadastro quanto sem CIB na origem: o comprovante é nosso, em ficha, e sai nos dois.
+    `resultado` traz `encontrado: true` com `cib`, `situacao`, `inscricao_imobiliaria`, `municipio`, `uf`,
+    `ibge`, `endereco`, `cep`, `tipo_imovel`, `tipologia`, `ano_construcao`, as áreas (`null` = não informada),
+    `origem_dados`, `aviso_dono` e `consultado_em`; ou `encontrado: false` com `mensagem` e `aviso_dono`.
+  - Fora do ar (atendente parado, sessão ou freio): `falhou`, `devolvido = preco`, nunca em conferência, motivo
+    "A Receita não respondeu à consulta do CIB.". Nunca vira "sem CIB".
+  - O CIB não mostra o dono: `aviso_dono` vem sempre, para a tela do parceiro repetir.
+  - A matriz aceita o OU dos campos pelo `advocacia.requisitos_alvo_alternativos`.
+  - A [prova de 22/12](../../provedores/receita-federal/smokes.md) liberou o CIB.
+    Enquanto aguarda o atendente, o documento segue `processando` por até 30 min, ou 10 min de parada.
+    O [contrato do CIB](../../provedores/receita-federal/cib.md) explica a retomada e a devolução.
+
+- **Mapa da propriedade rural (24/12/2026):** o CAR cruzado com as bases públicas (`mapa_propriedade`,
+  `docs/provedores/geo-publico/README.md`): embargos e autos do Ibama e do ICMBio, SIGEF, crédito rural do Sicor,
+  áreas protegidas, terras indígenas, assentamentos, quilombolas, desmatamento, supressão e outros CARs. Sem
+  cartório e sem custo de origem: preço fechado de R$ 4,90 (`api.relatorios.preco_mapa_propriedade`, o da tela),
+  que o parceiro cobra do cliente dele; o lote abre a R$ 0, como todo documento da conta isenta (a Ficha não
+  paga a OficialData). CAR fora do formato `UF-0000000-código` dá 422 "Confira o número do CAR...". O
+  solicitante é opcional como no CIB, com a mesma ordem de documento; a UF do lote é a do CAR.
+  - `pronto` com o PDF nosso (comprovante em ficha, um bloco por tema). `resultado` traz `car`, `uf`,
+    `municipio` (nome do SICAR ou da cópia do Ibama, grafia do IBGE; nulo em mapa anterior a 25/12/2026),
+    `area_ha`, `parcial`, `resumo[]` (`{tema, texto}`: "nenhum", "sim (...)" ou "não consultado: ..."),
+    `consultado_em` e, desde 25/12/2026, o que a tela do parceiro desenha:
+    - `contorno`: anel externo do CAR, `[lon, lat]` com 5 casas (o polígono já vem simplificado a 500 pontos);
+    - `manchas[]`: anéis do desmatamento PRODES de 2009 em diante (marco de 22/07/2008), até 40; vêm inteiros, o
+      parceiro recorta pelo contorno;
+    - `resolucao_ha`: menor área que a estimativa mede;
+    - `temas{chave}`: os de `ConsultaMapaRural::TEMAS`, com `total`, `faltantes[]`, `area_estimativa_ha`,
+      `percentual_estimativa`, `abaixo_resolucao`, os extras do tema (`recortes` e `anos` do PRODES; `valor_total`,
+      `a_vencer`, `glebas_sem_detalhe`, `operacoes_sem_detalhe` do crédito) e `itens[]` (até 50, as feições sem a
+      geometria). A ordem das chaves não é garantida;
+    - `pessoas`: `total`, `faltantes[]` e `lista[]` (até 20, CPF mascarado), ou nulo;
+    - em `temas.sigef.itens[]`, `cartorio` (desde 25/12/2026): `{cns, nome, cidade, uf, cartorio}` do CNS da parcela pelo
+      Justiça Aberta da CNJ, com o número do cartório do nosso catálogo (nulo quando a cidade tem vários e o nome não diz),
+      pronto para o pedido de matrícula; nulo quando a CNJ não respondeu ou o CNS não é de registro de imóveis.
+  - Indeterminado (um tema fora do ar e nada achado) fecha sem PDF: `falhou`, `devolvido = preco`, nunca em
+    conferência, motivo "Os órgãos públicos não responderam ao mapa da propriedade." quando a fonte não deu um.
+
+- **CCIR do Incra (25/12/2026):** o Certificado de Cadastro de Imóvel Rural pela tela pública do SNCR, por robô
+  próprio (`sncr_ccir`, caminho direto `sncr_ccir_direta`, `docs/provedores/incra/ccir.md`). Sem cartório e sem custo
+  de origem: preço fechado de R$ 4,90 (`api.relatorios.preco_ccir`); o lote abre a R$ 0. Entra pelo código do imóvel
+  no SNCR (13 números; fora disso, 422 "Confira o código do imóvel no Incra..."), UF e município da sede, e o
+  titular declarante, que é a pessoa do lote e que o Incra confere contra o cadastro. Titular PJ: `natureza` é a da
+  Receita ("Sociedade Anônima Fechada"); sem ela, sai do cadastro público do CNPJ. Titular PF não precisa.
+  - `pronto` com o PDF oficial do Incra. `resultado` traz `encontrado: true`, `codigo_imovel`, `numero_ccir`,
+    `numero_autenticidade`, `denominacao_imovel`, `municipio_sede`, `uf`, `localizacao_imovel`,
+    `classificacao_fundiaria`, as áreas em ha, `modulo_fiscal_ha`, `numero_modulos_fiscais`, `exercicio`,
+    `situacao_ccir`, `situacao_pagamento`, `taxa_valor_total`, `cib_vinculado`, `car_vinculado`, `matriculas[]`
+    {`local` ("MS/SONORA"), `cns`, `matricula`, `data_registro`, `area_ha`, `cartorio`} (`cartorio` como no mapa:
+    `cns`, `nome`, `cidade`, `uf` e o número; o CNS do Incra vem sem o zero e é completado; nulo sem resposta da CNJ) e `titulares[]` {`nome`, `condicao`, `percentual`}
+    (o documento do co-titular fica só no PDF).
+  - Recusa do Incra ("dados divergentes", imóvel inativo) ou robô parado: `falhou`, `devolvido = preco`, nunca em
+    conferência, com o recado do Incra no `motivo`. Orçamento com o robô parado: `liberado: false`.
+
 - **Preço = o do Gratuito na tela da OficialData** (Felipe, 03/12/2026): `PrecoOnr::detalhar` com `user_id` 0,
   nunca pelo plano da conta parceira. Taxa 29,90 (prévia e matrícula) ou 39,90 (inteiro teor), mais o cartório.
   Desde 20/12/2026 a emissão própria da matrícula e do inteiro teor retorna `execucao = 0` e `nosso = taxa`.
@@ -211,7 +370,7 @@ em `GET /v1/relatorios/opcoes`).
 - O lote é o do relatório sem o relatório (`LoteRelatorio::abrirLote`): `origem = parceiro`, sem débito e
   com preço de venda zero, então o estorno por fonte também é zero. `tab_id = doc-{referencia}` é a
   idempotência; `resultado_resumo.documento_parceiro` guarda referência e preço e sobrevive ao fechamento.
-- O teto do dia é um só para relatórios e documentos (`CartorioIsentoHoje`), com o mesmo lock.
+- O [teto de cartório](#teto-de-cartório) é compartilhado entre documentos e relatórios.
 - `falhou` sem prova de que o cartório cobrou: `devolvido = preco`. Com sinal de cobrança (custo de
   provedor, número de pedido, protocolo de documento), `em_conferencia = true` e `devolvido = 0`.
 - O comprovante da prévia é impresso depois do fechamento: entregue sem arquivo ainda é `processando`.
@@ -330,8 +489,8 @@ Corpo: `documento`, `nome` opcional, `finalidade` e `ufs[]` (só estados com val
 junto com a pesquisa nacional da tela (`PesquisaNacional::habilitadaPara`).
 
 - O protocolo é um lote a R$ 0 que junta um lote de prévia por estado, cada um aberto pela mesma porta da prévia de um
-  estado (`DocumentosApi::pedir`, referência `{referencia}-{UF}`). O teto do dia conta o cartório nos estados, não no
-  protocolo (`CartorioIsentoHoje` ignora o lote com `documento_parceiro.nacional`).
+  estado (`DocumentosApi::abrirEstados`, referência `{referencia}-{UF}`). O teto do dia conta o cartório nos estados, não no
+  protocolo (`TetoCartorioParceiro` ignora o lote com `documento_parceiro.nacional`).
 - Situação: `processando` até o último estado; `pronto` quando algum saiu, com um PDF só (`pdfunite`, guardado em
   `comprovantes/{user}/nacional-{id}.pdf`) e `devolvido` = o cartório dos estados que não saíram; `falhou` quando nenhum
   saiu (tudo de volta, a taxa junto). Estado em conferência não volta. `devolvido_cartorio` diz quanto do devolvido é
@@ -353,12 +512,23 @@ Doze consultas de pessoa previstas para venda avulsa pela Ficha conforme a dispo
 | `empresas-socio` | `participacao_societaria`, CPF e CNPJ, R$ 2,90 | vínculos da base mensal da Receita, sem os demais sócios |
 | `dividas` | PGFN e Cadin Nacional em `relatorios.composicao.dividas`, por tipo | PDF por fonte, separado da certidão fiscal |
 | `sancoes` | CEIS, CNEP, improbidade, OFAC, ONU e, para PJ, trabalho escravo em `relatorios.composicao.sancoes` | PDF por fonte com correspondências a conferir |
+| `score-negativacoes` | `credito_score_pf` ou `credito_score_pj`, R$ 9,90 (29/12/2026) | score e cada dívida negativada, com quem informou, data e valor; exige `finalidade` |
+| `renda-estimada` | `renda_presumida`, só CPF, R$ 2,99 (29/12/2026) | renda estimada, renda da família, classe e profissão; exige `finalidade` |
 | `endereco-recente` | só `cadastro_quod`, PF e PJ, R$ 9,90 (18/12/2026) | o endereço mais recente com a data em que a base o viu, em laudo; exige `finalidade` |
 | `contatos-enderecos` | só `investigativa_cpf`, PF, R$ 19,90 (18/12/2026) | endereços sem data, telefones e e-mails, em laudo; exige `finalidade` e conta liberada |
 | `endereco-completo` | `cadastro_quod` + `investigativa_cpf`, PF, R$ 24,90 fechado (18/12/2026) | as duas juntas, com a data da Quod; exige `finalidade` e conta liberada |
 | `cpf-pelo-nome` | só `busca_cpf_por_nome`, R$ 9,90 (18/12/2026) | as pessoas que a base tem com aquele nome, em laudo; corpo sem `documento`; exige `finalidade` e conta liberada |
+| `ambiental` | `ambiental_documento` (embargos e autos do Ibama e do ICMBio, bases abertas, caminho nosso) + `ibama_debitos` quando a revenda voltar; sem estado (25/12/2026) | o PDF do lote |
+| `trabalho-escravo` | `sit_trabalho_escravo` (lista do MTE, base própria); sem estado (25/12/2026) | o PDF do lote |
+| `terras-sigef` | `sigef_parcelas` (parcelas certificadas no SIGEF em nome do CPF ou CNPJ, robô próprio); sem estado (25/12/2026) | o PDF do lote |
 | `debitos-federais` | `cnd_federal` (fora desde 02/12/2026: nasce indisponível) | a certidão |
 | `processos` | a busca nacional: as fontes de `EspecificacaoBuscaProcessualNacional::fontesPara` (sem estado; `uf` opcional e ignorado), R$ 4,90 fechado (`api.consultas_pessoa.preco_fixo`) rateado entre as fontes em partes iguais (o centavo que sobra vai de um em um). Inclui a Justiça do Trabalho (CEAT por região, `FonteForaDoCatalogo`) desde 15/12/2026; em `pessoas[]` toda fonte sai no tema `processos` | o PDF do lote |
+
+Em `documento:processos`, as reservas de [segundo grau do TRF1](../../provedores/trf1/README.md)
+e [dos dois graus do TJPB](../../provedores/tjpb/fontes.md) identificam o PDPJ do CNJ em `resultado.pessoas[].fontes[].rotulo` e `resultado.pessoas[].processos[].tribunal`.
+O cartão exibe até 30 processos por fonte. O campo `status_texto` avisa se a consulta ficou parcial
+ou se a lista exibe menos processos que o total confirmado. O laudo com a marca da Ficha também
+registra a origem e as limitações da cobertura.
 
 | Rota | O que faz | Cobra |
 |---|---|---|
@@ -366,7 +536,7 @@ Doze consultas de pessoa previstas para venda avulsa pela Ficha conforme a dispo
 | `POST /v1/documentos/{doc}` | abre o lote: `referencia` (até 32), `emolumento_max` (opcional, ignorado), `preco_cotado` (opcional: o `total` do orçamento); `202` com `protocolo` | não (conta isenta) |
 
 Corpo: `documento`, `nome` (3 a 200), `uf` (das 27) e `nascimento` (`AAAA-MM-DD`, opcional).
-A UF é opcional para `certidao-justica-federal`, `processos`, `protestos`, `dividas`, `sancoes`, `empresas-socio` e as quatro de localizar pessoa no orçamento e no pedido. A Ficha a omite.
+A UF é opcional para `certidao-justica-federal`, `processos`, `protestos`, `dividas`, `sancoes`, `empresas-socio`, `score-negativacoes`, `renda-estimada` e as quatro de localizar pessoa no orçamento e no pedido. A Ficha a omite.
 Em Dívidas, a base local da PGFN pode usar uma UF enviada por um parceiro para desempatar homônimos com CPF parcial.
 Sem desempate, a fonte pode devolver resultado ambíguo. Só entra fonte no ar, que
 aceita o tipo e, no CPF, que emite com nome e nascimento (o que a Ficha pergunta). `liberado: false` com
@@ -409,6 +579,7 @@ motivos. Documento inválido é `422` (`Confira o CPF ou CNPJ.`).
   - `falecido`: a base indica titular falecido.
   - `emails`, `bases` (`quod`, `localizacao`) e `faltou` (a base que não respondeu) vêm nas três de endereço.
 - **`empresas-socio`** (18/12/2026). Nome e documento bastam. Preço fechado em `api.consultas_pessoa.preco_fixo` (`API_PESSOA_PRECO_EMPRESAS_SOCIO`, padrão R$ 2,90), sem desconto. A falta de vínculo é cobrada. Falha da fonte após o pedido devolve o total. Em `resultado.pessoas`, a pessoa fica com `consultada=false` e sem linhas de risco.
+- **`score-negativacoes`** e **`renda-estimada`** (29/12/2026, `App\Services\Api\CreditoPessoa`): dado pessoal de bureau, sem estado e com `finalidade` obrigatória no pedido. O resultado sai em `resultado.credito` (`tipo` = `score` ou `renda`). "Não tem" (`situacao=nada`) é resposta e se cobra; resposta sem conclusão devolve o total. A pessoa vem com `consultada=false`, sem linha de risco. Protesto não é prometido aqui: tem consulta própria.
   - `resultado.empresas` contém `situacao` (`achou` ou `nada`), `competencia` (mês da base), `confianca` (`INDICIO` para CPF parcial e nome, `EXATO` para CNPJ), `ativas` e `encerradas`.
   - Cada item traz `cnpj`, `razao_social`, `situacao`, `qualificacao`, `entrada`, `saida_detectada_em`, `municipio` e `uf`. Dados ausentes são nulos. Até oito empresas detalhadas nas duas listas juntas. Saída indica o mês em que o vínculo sumiu da base. O laudo usa apenas esses campos, inclusive na versão com marca do cliente.
 - **`contatos-enderecos`, `endereco-completo` e `cpf-pelo-nome`** (18/12/2026, `DocumentosPessoaApi::COM_LIBERACAO`):
@@ -472,7 +643,7 @@ Em `modo=compra`, `modo=anunciar` e `modo=escritura` (14/12/2026; o vigia tem bl
 - `resultado.pessoas[]`: `documento`, `nome`, `tipo_pessoa`, `papel` (`vendedor`, `co_dono`, `conjuge`,
   `dono_anterior`), `origem` (`informado` ou `matricula`), `vinculo` (ex.: `50% do imóvel`,
   `cônjuge de MARIA DA SILVA`), `consultada`, `motivo` (quem ficou de fora: `sem_documento`,
-  `acima_do_limite`, `separacao_de_bens`), `fontes[]{chave,rotulo,grupo,tema,situacao,status_texto}`,
+  `acima_do_limite`, `separacao_de_bens`), `fontes[]{chave,rotulo,grupo,tema,situacao,status_texto,detalhe}`,
   `processos[]{tribunal,numero,classe,distribuicao}` e `protestos[]{cartorio,cidade,uf,data,valor}` (até 30 títulos).
   `tema` é o da ficha da pessoa: `processos`, `protestos`, `dividas`, `certidoes`, `sancoes` ou `null` (identificação,
   crédito e o resto); vem também em relatório gravado antes de 15/12/2026, que não traz `protestos[]`. Co-dono e cônjuge em comunhão entram no preço, até 3
@@ -483,6 +654,67 @@ Em `modo=compra`, `modo=anunciar` e `modo=escritura` (14/12/2026; o vigia tem bl
   `classe`, `situacao` (`em_andamento`, `suspenso`, `arquivado`, lida da movimentação mais recente: o
   tribunal não informa), `valor`, `partes[]`, `ultima_movimentacao{data,texto}`, `ato`, `tipo_onus`,
   `credor`. Até 5 por pedido.
+
+### Posso comprar esta terra? (25/12/2026)
+
+O modo `terra` usa as rotas de orçamento, pedido e acompanhamento de relatório do imóvel. A conta precisa
+também estar em `relatorios.terra.contas`, configurada com `RELATORIO_TERRA_CONTAS`. A lista vazia fecha o modo. Uma conta fora dela
+recebe 422 com o motivo “modo indisponível”. Vale a referência idempotente do pedido.
+
+O preço é o de `compra` mais `relatorios.terra.adicional` (`RELATORIO_TERRA_ADICIONAL`, padrão R$ 0), somado depois do desconto. A isenção
+da conta continua valendo.
+
+O resultado conserva os campos da compra, incluindo `pessoas[]` e `processos_onus[]`. Também devolve:
+
+- `mapa` com o formato de `mapa-propriedade` na API de documentos, incluindo contorno, manchas, temas, pessoas
+  e o cartório de cada parcela SIGEF quando identificado pelo CNS. Vem nulo quando o cruzamento do CAR
+  está indisponível.
+- `papeis{ccir,cafir}` com `{situacao,texto,informado}`. As situações são `nao_informado`, `sem_resposta` ou `localizado`. O texto do CCIR
+  traz a situação do certificado e do pagamento. O do CAFIR traz o veredito da fonte própria para o ITR.
+- `perguntas[]` com `dono`, `onus`, `ambiental`, `garantias`, `papeis`, `vendedor`, `divisa`, nessa ordem. Cada item traz `{chave,pergunta,cor,resposta,significa,fazer,fonte,trecho}`.
+  A cor pode ser verde, amarelo, vermelho ou cinza. Cinza indica dado ausente ou sem confirmação.
+- `antes_de_assinar[]` com um item por gatilho amarelo ou vermelho, em ordem de gravidade.
+
+O semáforo reúne os gatilhos de `compra` e os riscos próprios do modo rural. A cor final segue a
+maior gravidade. Perguntas em cinza nos temas `dono`, `onus`, `ambiental`, `garantias` e `vendedor`
+também geram um gatilho amarelo e um item em `antes_de_assinar[]` com a frase “Não deu para confirmar:” seguida da pergunta.
+Papéis opcionais ausentes e divisa sem cartório identificado ficam em cinza na pergunta.
+
+O PDF arquivado inclui o mapa e a seção A terra. A régua do semáforo e as fontes consultadas estão na
+[documentação do produto](../../produtos/relatorios/terra-comprar.md).
+
+### Arrendamento e garantia rural
+
+Os modos `arrendar` (Posso arrendar?) e `garantia` (A garantia rural está limpa?) usam o orçamento e o pedido de
+`relatorio-imovel` e o acompanhamento pelo protocolo. Em ambos, envie `imovel{matricula,cartorio,municipio,uf}`,
+`car` (UF-IBGE7-HASH32) e `proprietarios[]{documento,nome,nascimento?,uf?}` no formato dos vendedores da compra.
+O opcional `ccir{codigo,uf,municipio}` contém os 13 dígitos do imóvel no Incra e a UF e município da sede.
+O titular da consulta é o primeiro proprietário da lista. O pedido segue a regra da referência idempotente.
+
+A liberação é por conta em `RELATORIO_ARRENDAR_CONTAS` ou `RELATORIO_GARANTIA_CONTAS`, respectivamente.
+As listas vazias fecham os modos. Uma conta habilitada na API de relatórios e fora da lista do modo recebe
+`422` com o motivo “modo indisponível”. O preço é o de `compra` mais `RELATORIO_ARRENDAR_ADICIONAL` ou
+`RELATORIO_GARANTIA_ADICIONAL` (padrão R$ 0), após desconto. A isenção da conta segue a mesma regra.
+
+O resultado inclui `perguntas[]`, `antes_de_assinar[]`, `mapa` e `papeis.ccir`. As perguntas usam
+`{chave,pergunta,cor,resposta,significa,fazer,fonte,trecho}`. O mapa fica nulo se a consulta não localizou
+o CAR. O papel do CCIR pode vir `nao_informado`, `sem_resposta`, `recusado` ou `localizado`.
+
+| Modo | Perguntas em ordem |
+|---|---|
+| `arrendar` | `dono` (direito de arrendar), `bloqueio` (embargo ou área protegida), `car` (situação do CAR), `onus` (penhora ou bloqueio), `processos` (risco à posse), `divisa` (sobreposição ou disputa) |
+| `garantia` | `dono` (proprietário na matrícula), `onus` (hipoteca, alienação fiduciária ou cédula), `outra_cpr` (CPR em aberto), `impedimentos` (restrições pesquisadas), `indisponibilidade` (indisponibilidade ou penhora), `ccir` (emissão e quitação) |
+
+O semáforo combina os gatilhos da compra e os do modo rural, na ordem de gravidade. Uma pergunta essencial
+sem confirmação fica cinza e acrescenta um gatilho amarelo. O CCIR ausente na entrada e as lacunas que
+dependem de fonte da AppConsultaAI ainda não registrada ficam em cinza sem acrescentar gatilho. No modo
+`garantia`, outras matrículas identificadas no CCIR também entram em `antes_de_assinar[]`.
+
+A integração futura vai normalizar vínculos para `{status_consulta,vinculos:[{documento,tipo}]}` e CPR para
+`{status_consulta,cedulas:[{numero?,situacao,imovel?:{car?,matricula?,cartorio?,uf?,municipio?}}]}`. Esses
+formatos são internos e cobertos por fontes simuladas. A confirmação do contrato do provedor fica no smoke.
+Veja [Posso arrendar?](../../produtos/relatorios/arrendar.md) e
+[A garantia rural está limpa?](../../produtos/relatorios/garantia-rural.md).
 
 ### Andamento e campos do resultado (16/12/2026)
 
@@ -497,17 +729,46 @@ Para o parceiro mostrar a tela dele sem abrir o PDF. Tudo opcional: relatório m
 - `resultado.conta` (inquilino): `aluguel`, e de cada pessoa `renda`, `renda_texto`, `cobre` (vezes o aluguel), `score`, `score_faixa`, `despejos`; do fiador
   também `outorga`, `conjuge_nome` e `outros_donos[]`.
 - `resultado.bens[]` e `resultado.fontes[]` (bens), `resultado.bens[]` e `resultado.ufs` (pesquisa prévia, um estado ou o Brasil), `resultado.tribunais[]`
-  (consulta de pessoa) e `resultado.situacao` (certidão de IPTU). `vinculo` vem nulo quando a fonte não disse.
+  (consulta de pessoa) e `resultado.situacao` com `resultado.detalhe` (certidão de IPTU). `vinculo` vem nulo quando a fonte não disse.
 - `pessoas[].processos[]` ganhou `valor` e `uf`.
+- `fontes[].detalhe` (29/12/2026, `LeitorResultados::detalhe`): o que a fonte disse além do veredito, ou `null`. Só vêm as chaves que a
+  origem informou: `codigo` (o que se digita para conferir), `numero`, `emissao` e `validade` (`AAAA-MM-DD`), `valor` (número, PGFN e
+  Cadin), `total` de registros, `incompleto: true` (uma das bases não respondeu, pode haver mais) e até 100 `itens[]` (eram 20 até 30/12/2026) com `nome`, `tipo`,
+  `orgao`, `uf`, `numero`, `matricula`, `situacao`, `data`, `fim`, `valor`, `area_ha`, `fundamento` (CEIS e CNEP), `lista` e `programa` (OFAC e ONU),
+  `ano` ou `trabalhadores` (trabalho escravo). `valor`, `total` e `itens[]` só com `situacao: positiva`.
+  Nome ou documento de terceiro não sai aqui (detentor da parcela do SIGEF, nome escrito na lista de sanção): fica no PDF.
+  Relatório gravado antes traz `detalhe: null`.
 
 ## Log
 
+- 2026-12-29: `fontes[].detalhe` e `resultado.detalhe` do IPTU: código, validade, valor da dívida, sanções, embargos e parcelas. No mesmo conserto, `ambiental` passa a ter veredito: saía sempre `indeterminada`, com embargo ou sem, porque a fonte não mandava a contagem.
+- [x] 25/12/2026 — Rural por pessoa nas consultas avulsas: `ambiental`, `trabalho-escravo` e `terras-sigef`, nacionais e só caminho nosso. No "Posso comprar esta terra?", a certidão do ITR passa a sair pelo produto `nirf_imovel` (o `CaminhoDiretoResolver` escolhe o robô próprio quando liberado), e não mais pela chave do robô, fechado.
+- 25/12/2026 | Arrendamento e garantia rural ganham orçamento, pedido, perguntas próprias e PDF. As portas de ambos começam fechadas.
+- 25/12/2026 | Relatório rural Posso comprar esta terra? com acesso por conta, mapa, papéis, perguntas e PDF.
+- 25/12/2026 | Mapa: cada parcela do SIGEF leva o cartório do CNS (nome, cidade, UF e número), pela CNJ.
+- 25/12/2026 | Mapa: `uf`, `municipio`, `contorno`, `manchas`, `temas` e `pessoas` no resultado, para a tela da Ficha.
+- 25/12/2026 | `ccir` nos documentos (CCIR do Incra por robô próprio, R$ 4,90), titular PF ou PJ.
+- 24/12/2026 | `mapa-propriedade` nos documentos (mapa da propriedade rural pelo CAR, R$ 4,90), fonte já aberta.
+- 23/12/2026 | Fila própria para a emissão e as retomadas, CIB com solicitante opcional e limite configurável por conta.
+- 23/12/2026 | Teto diário com espera, retomada e avisos operacionais.
+
+- 2026-12-22: `cib` nos documentos (CIB do imóvel, R$ 4,90), fechado até a prova real.
+- [x] 21/12/2026 — Protestos de cartório usam somente a nacional com datas. A cobertura por tribunal e grau continua em `fontes_cobertas`.
+- [x] 23/12/2026 | Andamentos em lote com status, atualização das peças e espera por protocolo.
+
+- [x] 20/12/2026 — A saúde da Ficha omite avisos encerrados nas fontes operacionais em controle automático.
+- [x] 20/12/2026 — A leitura de saúde da Ficha usa os estados das dependências sem montar os cards da vitrine. Preço, autenticação, validade e formato da resposta seguem iguais.
+- [x] 20/12/2026 — A consulta da Paraíba pelo PDPJ reúne os dois graus em uma busca e mantém o preço fechado da Ficha. A saúde do produto acompanha a mesma condição de cobertura.
+- 20/12/2026 — A saúde informa `fontes_cobertas` por produto. A reserva do TRF1 na consulta nacional e a reserva de protestos dos relatórios só contam onde participam da composição.
 - 18/12/2026: novas consultas `contatos-enderecos`, `endereco-completo` e `cpf-pelo-nome`, só para conta liberada; preço de localizar pessoa passa a R$ 19,90, R$ 9,90 e R$ 24,90.
 - 18/12/2026: nova consulta avulsa `endereco-recente`, só com a Quod, com `finalidade` obrigatória no pedido.
+- 29/12/2026: consultas avulsas `score-negativacoes` e `renda-estimada` (capacidade financeira) para a Ficha.
 
 - 17/12/2026 — UF opcional para as avulsas nacionais de Protestos, Dívidas e Sanções.
 
 - 17/12/2026 — Incluídas `dividas` e `sancoes` em opções, orçamento, pedido, PDF e retorno da pessoa. O total soma as fontes elegíveis do catálogo e a devolução segue o valor de cada uma.
+
+- [x] 20/12/2026 — O resultado e o PDF da consulta nacional identificam o segundo grau do TRF1 pelo PDPJ e avisam quando a relação fica parcial.
 
 - 2026-12-16: `andamento` no GET aberto e os campos das telas de resultado (`laudo`, `conta`, `bens`, `fontes`, `tribunais`, `atos[]` com trecho sem documento).
 

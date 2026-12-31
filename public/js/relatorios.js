@@ -6,6 +6,9 @@ window.initRelatorios = function () {
     var raiz = document.getElementById('relatorios-container');
     if (!raiz || raiz._relatoriosLigado) return;
     raiz._relatoriosLigado = true;
+    var estudio = raiz.querySelector('[data-estudio-alvos]');
+    var noEstudio = !!estudio;
+    if (estudio?.dataset.relogioCota) window.relogioCotaEstudio?.sincronizar(JSON.parse(estudio.dataset.relogioCota));
     window.initRelatorioImovel?.();
     var dadosIniciais = JSON.parse(raiz.querySelector('[data-relatorios-iniciais]')?.textContent || '{}');
     var porId = function (id) { return id ? raiz.querySelector('#' + CSS.escape(id)) : null; };
@@ -40,7 +43,17 @@ window.initRelatorios = function () {
         var n = parseFloat(t);
         return isFinite(n) && n > 0 ? n : null;
     }
-    function dinheiro(valor) { return Number(valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
+    var separador = ', ';
+    function dinheiro(valor) {
+        if (noEstudio && valor != null && Number(valor) === 0) return 'Na Cota';
+        return Number(valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+    // Célula de preço: no Estúdio, o valor zero é a cota do plano e leva o selo da plataforma
+    // (sem contador: a cotação do relatório não devolve as usadas).
+    function precoEm(elemento, valor) {
+        if (noEstudio && valor != null && Number(valor) === 0 && window.seloConsumo) elemento.innerHTML = window.seloConsumo({ tipo: 'cota' });
+        else elemento.textContent = dinheiro(valor);
+    }
     /* R4 com fiador (r4-inquilino.md, "Fiador"): o bloco só existe para quem o portão libera. */
     var blocoFiador = porId('rel-fiador');
     var fiadorObrigatorios = { documento: 'Informe o CPF ou CNPJ do fiador.', nome: 'Informe o nome do fiador.', matricula: 'Informe o número da matrícula do imóvel do fiador.', cartorio: 'Informe o número do cartório do imóvel do fiador.', municipio: 'Informe o município do imóvel do fiador.', uf: 'Informe a UF do imóvel do fiador.' };
@@ -68,6 +81,11 @@ window.initRelatorios = function () {
     var passoAtual = 1;
     var relatorioEscolhido = false;
     var continuar = porId('rel-continuar');
+    function separarItensDoEstudio(el) {
+        if (!noEstudio || !el) return;
+        el.style.whiteSpace = 'pre-line';
+        el.textContent = el.textContent.replace(/\s*·\s*/g, '\n');
+    }
     function atualizarNavegacao() {
         raiz.dataset.passoAtual = String(passoAtual);
         porId('rel-etapa-contagem').textContent = 'Etapa ' + passoAtual + ' de 5';
@@ -84,10 +102,11 @@ window.initRelatorios = function () {
         });
         var titulo = relTipo.options[relTipo.selectedIndex].text;
         porId('rel-resumo-escolhas').textContent = passoAtual >= 4 && pedidoAtual
-            ? pedidoAtual.tipo_rotulo + ' · ' + (pedidoAtual.nome || pedidoAtual.documento)
+            ? pedidoAtual.tipo_rotulo + ', ' + (pedidoAtual.nome || pedidoAtual.documento)
             : relatorioEscolhido
-            ? titulo + (nome.value ? ' · ' + nome.value : '')
+            ? titulo + (nome.value ? ', ' + nome.value : '')
             : 'Escolha o relatório para começar.';
+        separarItensDoEstudio(porId('rel-resumo-escolhas'));
         salvarEstado();
     }
     function irParaPasso(passo, focar) {
@@ -163,7 +182,12 @@ window.initRelatorios = function () {
         if (e.target.name === 'ufs[]' && ufsMarcadas().length) limparErroCampo('rel-ufs');
     });
     form.addEventListener('reset', function () { Object.keys(camposInvalidos).forEach(limparErroCampo); });
-    function digitos(v) { return (v || '').replace(/\D/g, ''); }
+    function cnpjEstudio(v) {
+        if (!noEstudio) return '';
+        var limpo = (v || '').toUpperCase().replace(/[.\s/-]/g, '');
+        return /^[A-Z0-9]{12}\d{2}$/.test(limpo) ? limpo : '';
+    }
+    function digitos(v) { return cnpjEstudio(v) || (v || '').replace(/\D/g, ''); }
     function ufsMarcadas() {
         return Array.prototype.map.call(raiz.querySelectorAll('#rel-ufs input:checked'), function (i) { return i.value; });
     }
@@ -199,19 +223,19 @@ window.initRelatorios = function () {
             var disponiveis = [], indisponiveis = [];
             raiz.querySelectorAll('.rel-uf').forEach(function (el) {
                 var preco = precosBens[el.dataset.uf];
-                var texto = preco == null ? 'Pesquisa indisponível' : 'Pesquisa disponível · ' + dinheiro(preco);
+                var texto = preco == null ? 'Pesquisa indisponível' : 'Pesquisa disponível' + separador + dinheiro(preco);
                 (preco == null ? indisponiveis : disponiveis).push(el.dataset.uf);
                 el.querySelector('input').disabled = preco == null;
                 if (preco == null) el.querySelector('input').checked = false;
                 el.querySelector('[data-cobertura-uf]').textContent = texto;
                 var estado = raiz.querySelector('[data-mapa-uf="' + el.dataset.uf + '"]');
                 estado.dataset.cobertura = texto; estado.dataset.categoria = preco == null ? 'sem' : 'completo';
-                estado.setAttribute('aria-label', el.dataset.uf + ' · ' + texto);
-                estado.querySelector('title').textContent = el.dataset.uf + ' · ' + texto;
+                estado.setAttribute('aria-label', el.dataset.uf + separador + texto);
+                estado.querySelector('title').textContent = el.dataset.uf + separador + texto;
                 raiz.querySelector('[data-mapa-rotulo="' + el.dataset.uf + '"]').dataset.categoria = estado.dataset.categoria;
             });
-            legendaBens.querySelector('[data-bens-legenda="disponivel"]').textContent = disponiveis.join(' · ') || 'Nenhum estado';
-            legendaBens.querySelector('[data-bens-legenda="indisponivel"]').textContent = indisponiveis.join(' · ') || 'Nenhum estado';
+            legendaBens.querySelector('[data-bens-legenda="disponivel"]').textContent = disponiveis.join(separador) || 'Nenhum estado';
+            legendaBens.querySelector('[data-bens-legenda="indisponivel"]').textContent = indisponiveis.join(separador) || 'Nenhum estado';
             return;
         }
         raiz.querySelector('.rel-mapa-legenda').hidden = false;
@@ -229,12 +253,12 @@ window.initRelatorios = function () {
             estado.dataset.categoria = categoria;
             var rotulo = raiz.querySelector('[data-mapa-rotulo="' + el.dataset.uf + '"]');
             rotulo.dataset.categoria = categoria;
-            estado.setAttribute('aria-label', el.dataset.uf + ' · ' + texto);
-            estado.querySelector('title').textContent = el.dataset.uf + ' · ' + texto;
+            estado.setAttribute('aria-label', el.dataset.uf + separador + texto);
+            estado.querySelector('title').textContent = el.dataset.uf + separador + texto;
             estado.classList.toggle('rel-mapa__estado--sem', !c.certidoes && !c.processos);
         });
         Object.keys(grupos).forEach(function (categoria) {
-            raiz.querySelector('[data-legenda-cobertura="' + categoria + '"] [data-legenda-ufs]').textContent = grupos[categoria].join(' · ') || 'Nenhum estado';
+            raiz.querySelector('[data-legenda-cobertura="' + categoria + '"] [data-legenda-ufs]').textContent = grupos[categoria].join(separador) || 'Nenhum estado';
         });
     }
 
@@ -263,15 +287,16 @@ window.initRelatorios = function () {
     function mostrarAprofundamento() {
         mostrar(porId('rel-aprofundamento'), ['essencial', 'completo'].indexOf(relTipo.value) !== -1);
     }
-    function aplicarOrcamento(r, marcarUfs) {
+    function configurarCamposDoRelatorio(r) {
         ultimoOrcamento = r;
+        mostrar(porId('rel-credito-opcao'), aceitaCreditoCompleto());
         var camposTjms = r.campos_tjms || [];
         mostrar(porId('rel-dados-tjms'), camposTjms.length > 0);
         raiz.querySelectorAll('[data-tjms-campo]').forEach(function (el) { el.hidden = camposTjms.indexOf(el.dataset.tjmsCampo) === -1; });
         if (camposTjms.length && !porId('rel-tjms-nome').value) porId('rel-tjms-nome').value = nome.value;
 
         if (r.cobertura) cobertura = r.cobertura;
-        porId('rel-cobertura-prometida').textContent = 'Blocos previstos: ' + ((r.cobertura_prometida || {}).blocos || []).map(function (b) { return b.rotulo; }).join(' · ');
+        porId('rel-cobertura-prometida').textContent = 'Blocos previstos: ' + ((r.cobertura_prometida || {}).blocos || []).map(function (b) { return b.rotulo; }).join(separador);
         mostrarAprofundamento();
         tipoAtual = r.tipo_pessoa;
         etapa2.classList.toggle('rel-configuracao--bens', bensAtivo());
@@ -284,17 +309,30 @@ window.initRelatorios = function () {
         if (inquilinoAtivo()) porId('rel-ufs-ajuda').textContent = 'Marque a UF do imóvel; ela está inclusa no preço. Outras UFs, onde o pretendente morou ou trabalhou, custam à parte. Tab e Espaço ou Enter para selecionar.';
         else porId('rel-ufs-ajuda').textContent = bensAtivo() ? 'Escolha onde pesquisar imóveis do alvo.' : 'Selecione os estados. A primeira UF está inclusa no preço.';
         if (bensAtivo()) {
-            porId('rel-nacional-preco').textContent = 'Pesquisa nacional: ' + Object.keys(precosBens).length + ' UFs · ' + dinheiro(r.preco.nacional_total) + ' de pesquisa, além do valor do relatório. MA sem preço disponível.';
+            porId('rel-nacional-preco').textContent = 'Pesquisa nacional: ' + Object.keys(precosBens).length + ' UFs' + separador + dinheiro(r.preco.nacional_total) + ' de pesquisa, além do valor do relatório. MA sem preço disponível.';
             var vistos = {}; (r.base_propria || []).forEach(function (b) { if (b.uf) vistos[b.uf] = b.consultado_em; });
-            porId('rel-acervo-bens').textContent = Object.keys(vistos).length ? 'Base própria: ' + Object.keys(vistos).map(function (uf) { return uf + ' · já visto aqui em ' + (vistos[uf] ? new Date(vistos[uf]).toLocaleDateString('pt-BR') : 'data não informada'); }).join('; ') : 'A base própria não tem imóvel anterior para este documento.';
+            porId('rel-acervo-bens').textContent = Object.keys(vistos).length ? 'Base própria: ' + Object.keys(vistos).map(function (uf) { return uf + separador + 'já visto aqui em ' + (vistos[uf] ? new Date(vistos[uf]).toLocaleDateString('pt-BR') : 'data não informada'); }).join('; ') : 'A base própria não tem imóvel anterior para este documento.';
         }
+    }
+    function linhasDeIdentificacao(r) {
         var id = r.identificacao || {};
         if (bensAtivo() && id.uf) ufSugestaoBens = id.uf;
         var nomeAlvo = id.nome || nome.value;
         var linhas = nomeAlvo ? ['<strong>' + esc(nomeAlvo) + '</strong>'] : [];
-        linhas.push(esc(r.documento) + ' · ' + (tipoAtual === 'PF' ? 'Pessoa física' : 'Empresa') + (id.situacao ? ' · ' + esc(id.situacao) : ''));
+        if (noEstudio) {
+            linhas.push('<strong>' + (tipoAtual === 'PF' ? 'CPF' : 'CNPJ') + '</strong><br>' + esc(r.documento));
+            if (id.situacao) linhas.push('<strong>Situação</strong><br>' + esc(id.situacao));
+            if (id.uf) linhas.push('<strong>Sede</strong><br>' + esc(id.municipio || '') + '/' + esc(id.uf));
+            return linhas;
+        }
+        linhas.push(esc(r.documento) + ', ' + (tipoAtual === 'PF' ? 'Pessoa física' : 'Empresa') + (id.situacao ? ', ' + esc(id.situacao) : ''));
         if (origemAlvo) linhas.push(esc(origemAlvo));
         if (id.uf) linhas.push('Sede: ' + esc(id.municipio || '') + '/' + esc(id.uf));
+        return linhas;
+    }
+    function aplicarOrcamento(r, marcarUfs) {
+        configurarCamposDoRelatorio(r);
+        var linhas = linhasDeIdentificacao(r);
         if (tipoAtual === 'PF' && inquilinoAtivo()) linhas.push('Nome e data de nascimento vêm do cadastro em bureau de crédito e são conferidos na Receita Federal.');
         else if (tipoAtual === 'PF' && !bensAtivo()) linhas.push('O nome e a data de nascimento são localizados na base privada e conferidos na Receita Federal. Sem UF marcada, usamos a do endereço encontrado.');
         selecionado.innerHTML = linhas.join('<br>');
@@ -309,44 +347,60 @@ window.initRelatorios = function () {
         mostrar(avisoSem, sem.length > 0);
         porId('rel-preco').textContent = r.preco_label;
         var p = r.preco || {};
+        mostrar(porId('rel-preco-credito'), p.credito_completo != null);
+        if (p.credito_completo != null) {
+            precoEm(porId('rel-preco-sem-credito'), p.total - p.credito_completo);
+            precoEm(porId('rel-preco-adicional-credito'), p.credito_completo);
+        }
         var comFiador = inquilinoAtivo() && Number(p.fiador_bruto || 0) > 0;
-        mostrar(porId('rel-preco-fiador'), comFiador);
+        mostrar(porId('rel-preco-fiador'), comFiador && (!noEstudio || Number(p.nosso) !== Number(p.total)));
         if (comFiador) {
-            porId('rel-preco-fiador-nosso').textContent = dinheiro(p.nosso);
-            porId('rel-preco-fiador-cartorio').textContent = r.emolumento_label || dinheiro(p.emolumentos || 0);
+            precoEm(porId('rel-preco-fiador-nosso'), p.nosso - (p.credito_completo || 0));
+            if (r.emolumento_label) porId('rel-preco-fiador-cartorio').textContent = r.emolumento_label;
+            else precoEm(porId('rel-preco-fiador-cartorio'), p.emolumentos || 0);
         }
         if (blocoFiador) statusFiador(comFiador ? 'Fiador incluído no preço.' : (fiadorPreenchido() ? 'Preencha CPF ou CNPJ, nome, matrícula, cartório, município e UF para incluir o fiador no preço.' : ''));
         var det = (bensAtivo() ? p.ufs : (p.ufs || 1)) + (p.ufs > 1 ? ' UFs' : ' UF');
-        if (p.desconto_pct) det += ' · ' + r.bruto_label + ' com ' + String(p.desconto_pct).replace('.', ',') + '% de desconto do plano';
-        else if (p.regra === 'custo') det += ' · preço de custo do seu plano';
-        mostrar(porId('rel-preco-bens'), bensAtivo());
+        if (p.desconto_pct) det += separador + r.bruto_label + ' com ' + String(p.desconto_pct).replace('.', ',') + '% de desconto do plano';
+        else if (p.regra === 'custo') det += separador + 'preço de custo do seu plano';
+        // Sem pesquisa em cartório a base é o total, já mostrado no botão.
+        mostrar(porId('rel-preco-bens'), bensAtivo() && (!noEstudio || Number(p.base_total) !== Number(p.total)));
         if (bensAtivo()) {
-            det = 'Até ' + p.empresas + ' empresas' + (p.desconto_pct ? ' · ' + p.desconto_pct + '% de desconto aplicado' : '');
+            det = 'Até ' + p.empresas + ' empresas' + (p.desconto_pct ? separador + p.desconto_pct + '% de desconto aplicado' : '');
             porId('rel-empresas-quantidade').textContent = 'Até ' + p.empresas + ' empresas';
             porId('rel-empresas-inclusao').textContent = Number(extrasBens.value) > 0
                 ? (p.empresas - Number(extrasBens.value)) + ' incluídas + ' + Number(extrasBens.value) + ' adicionais'
                 : 'Incluídas automaticamente';
             porId('rel-escopo-cartorios').textContent = !incluirCartorios.checked ? 'Sem pesquisa em cartório' : 'Cartórios nos estados escolhidos';
-            porId('rel-ampliar-empresas-rotulo').textContent = 'Pesquisar mais empresas' + (Number(extrasBens.value) > 0 ? ' · até ' + p.empresas + ' empresas' : '');
-            porId('rel-preco-base-bens').textContent = dinheiro(p.base_total);
-            porId('rel-preco-emolumentos').textContent = dinheiro(p.emolumentos);
-            porId('rel-preco-taxas').textContent = dinheiro(p.taxas_pesquisa);
+            porId('rel-ampliar-empresas-rotulo').textContent = 'Pesquisar mais empresas' + (Number(extrasBens.value) > 0 ? separador + 'até ' + p.empresas + ' empresas' : '');
+            precoEm(porId('rel-preco-base-bens'), p.base_total);
+            precoEm(porId('rel-preco-emolumentos'), p.emolumentos);
+            precoEm(porId('rel-preco-taxas'), p.taxas_pesquisa);
             porId('rel-cartorios-status').textContent = p.ufs
-                ? 'Cartórios: ' + p.ufs + (p.ufs === 1 ? ' estado' : ' estados') + ' · ' + dinheiro(p.imoveis_total)
-                : (incluirCartorios.checked ? 'Escolha os estados para incluir cartórios.' : 'Sem cartórios · R$ 0,00');
+                ? 'Cartórios: ' + p.ufs + (p.ufs === 1 ? ' estado' : ' estados') + separador + dinheiro(p.imoveis_total)
+                : (incluirCartorios.checked ? 'Escolha os estados para incluir cartórios.' : noEstudio ? 'Sem pesquisa em cartório' : 'Sem cartórios, R$ 0,00');
         }
-        if (p.aprofundamento) det += ' · até ' + p.aprofundamento.quantidade + ' empresas: ' + dinheiro(p.aprofundamento.total) + ' (incluído no total)';
+        if (p.aprofundamento) det += separador + 'até ' + p.aprofundamento.quantidade + ' empresas: ' + dinheiro(p.aprofundamento.total) + ' (incluído no total)';
         porId('rel-preco-det').textContent = det;
+        pagar.disabled = false;
+        if (noEstudio) window.rodapeRelatorioEstudio(pagar, 'Gerar Relatório', p.total);
         mostrar(etapa2, passoAtual === 3);
+    }
+
+    function invalidarPreco() {
+        pagar.disabled = true;
+        mostrar(porId('rel-preco-credito'), false);
+        if (noEstudio && pagar.closest('.rodapePreco')) window.rodapeRelatorioEstudio(pagar, 'Gerar Relatório');
     }
 
     function orcar(marcarUfs) {
         setErro('');
         var documento = digitos(doc.value);
         var seq = ++orcamentoSeq;
-        documentoOrcado = null; pagar.disabled = true; identificar.disabled = true; atualizarNavegacao();
+        documentoOrcado = null; invalidarPreco(); identificar.disabled = true; atualizarNavegacao();
         identificar.textContent = 'Calculando preço…';
         var corpo = { documento: documento, tipo: relTipo.value, aprofundar_empresas: quantidadeEmpresas(), empresas_extras: bensAtivo() ? Number(extrasBens.value || 0) : 0 };
+        if (creditoCompletoAtivo()) corpo.credito_completo = true;
         if (bensAtivo()) {
             if (!incluirCartorios.checked) corpo.ufs = [];
             else if (!marcarUfs) corpo.ufs = ufsMarcadas();
@@ -356,7 +410,7 @@ window.initRelatorios = function () {
         if (fiadorCorpo) corpo.fiador = fiadorCorpo;
         return http('POST', '/app/relatorios/orcamento', corpo).then(function (r) {
             if (seq !== orcamentoSeq || !document.body.contains(raiz)) return;
-            aplicarOrcamento(r, marcarUfs); documentoOrcado = documento; fiadorOrcado = JSON.stringify(fiadorCorpo); pagar.disabled = false; atualizarNavegacao();
+            aplicarOrcamento(r, marcarUfs); documentoOrcado = documento; fiadorOrcado = JSON.stringify(fiadorCorpo); atualizarNavegacao();
         }).catch(function (e) { if (seq === orcamentoSeq) setErro(e.message); })
             .finally(function () {
                 if (seq === orcamentoSeq) { identificar.disabled = false; atualizarEntradaExterna();
@@ -383,6 +437,8 @@ window.initRelatorios = function () {
     var ativo = -1;
     var nomeAutomatico = null;
     var origemAlvo = null;
+    var pessoaEstudio = null;
+    var enviandoEstudio = false;
     var orcamentoSeq = 0;
     var documentoOrcado = null;
 
@@ -398,7 +454,7 @@ window.initRelatorios = function () {
     function pintarCandidatos() {
         resultadosDescoberta.innerHTML = candidatosExternos.map(function (c, i) {
             return '<button type="button" class="rel-candidato" data-candidato="' + i + '"><strong>' + esc(c.nome) + '</strong><span>' + esc(c.documento_formatado) + '</span>'
-                + (c.nascimento || c.sexo ? '<span>' + esc([c.nascimento ? 'Nascimento: ' + c.nascimento : '', c.sexo ? 'Sexo: ' + c.sexo : ''].filter(Boolean).join(' · ')) + '</span>' : '')
+                + (c.nascimento || c.sexo ? '<span>' + esc([c.nascimento ? 'Nascimento: ' + c.nascimento : '', c.sexo ? 'Sexo: ' + c.sexo : ''].filter(Boolean).join(', ')) + '</span>' : '')
                 + '<small>' + esc(c.origem) + '</small><b>Selecionar para o relatório →</b></button>';
         }).join('');
     }
@@ -416,13 +472,13 @@ window.initRelatorios = function () {
         mostrar(porId('rel-descoberta-finalidade-campo'), tipo === 'PF');
         var info = porId('rel-descoberta-info');
         info.textContent = tipo === 'PF'
-            ? (opcao.cota ? '' : 'Busca por nome completo · ' + valor + '. ')
+            ? (opcao.cota ? '' : 'Busca por nome completo, ' + valor + '. ')
                 + (opcao.na_cota ? 'A busca usa a cota mesmo sem correspondências. Em caso de falha, a unidade volta para o plano.'
                     : 'A busca é cobrada mesmo sem correspondências. Em caso de falha, o valor é estornado.')
                 + ' Confira nascimento e sexo para distinguir homônimos.'
             : 'Busca gratuita por razão social exata na base RFB. A cobertura inclui empresas que são sócias de outras empresas; não encontrar um CNPJ não significa que a empresa não existe.';
-        if (tipo === 'PF' && opcao.cota) info.insertAdjacentHTML('afterbegin', window.seloCotaHtml(opcao.cota) + ' ');
-        btnDescobrir.textContent = (tipo === 'PF' ? 'Buscar CPF · ' : 'Buscar CNPJ · ') + (opcao.na_cota ? 'Usar cota' : valor);
+        if (tipo === 'PF' && opcao.cota) info.insertAdjacentHTML('afterbegin', window.seloCota(opcao.cota) + ' ');
+        btnDescobrir.textContent = (tipo === 'PF' ? 'Buscar CPF, ' : 'Buscar CNPJ, ') + (opcao.na_cota ? 'Usar Cota' : valor);
         btnDescobrir.disabled = !opcao.disponivel;
         if (!opcao.disponivel) statusDescoberta.textContent = 'Busca indisponível agora. Informe o CPF/CNPJ diretamente ou tente mais tarde.';
     }
@@ -440,7 +496,7 @@ window.initRelatorios = function () {
     tipoDescoberta.addEventListener('change', function () { limparDescoberta(); pintarDescoberta(); });
     finalidadeDescoberta.addEventListener('input', function () { limparDescoberta(); });
     btnDescobrir.addEventListener('click', function () {
-        if (descobrindo) return;
+        if (descobrindo || noEstudio) return;
         var termo = doc.value.trim(), finalidade = finalidadeDescoberta.value.trim(), tipo = tipoDescoberta.value;
         if (termo.split(/\s+/).filter(Boolean).length < 2) { statusDescoberta.textContent = 'Informe o nome completo ou a razão social com pelo menos duas palavras.'; doc.focus(); return; }
         if (tipo === 'PF' && finalidade.length < minFinalidade) { statusDescoberta.textContent = 'Descreva a finalidade com pelo menos ' + minFinalidade + ' caracteres.'; finalidadeDescoberta.focus(); return; }
@@ -488,7 +544,7 @@ window.initRelatorios = function () {
 
     });
 
-    function temNome(v) { return /[a-zÀ-ÿ]/i.test(v || ''); }
+    function temNome(v) { return !cnpjEstudio(v) && /[a-zÀ-ÿ]/i.test(v || ''); }
     function normalizarTexto(v) { return String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
     function statusBusca(msg) { buscaStatus.textContent = msg || ''; mostrar(buscaStatus, !!msg); }
     function fecharSugestoes() {
@@ -538,13 +594,22 @@ window.initRelatorios = function () {
                 + '<div role="listbox" id="rel-sugestoes-lista" aria-label="Pessoas e empresas do seu acervo">'
                 + hits.map(function (h, i) {
                     var iniciais = (h.nome || '').split(/\s+/).filter(Boolean).slice(0, 2).map(function (v) { return v[0]; }).join('');
-                    return '<div class="rel-sug-item" role="option" id="rel-sug-' + i + '" aria-selected="false" data-indice="' + i + '">'
+                    var inicio = '<div class="rel-sug-item" role="option" id="rel-sug-' + i + '" aria-selected="false" data-indice="' + i + '">'
                         + '<span class="rel-sug-avatar" aria-hidden="true">' + esc(iniciais.toUpperCase()) + '</span>'
-                        + '<div class="rel-sug-id"><strong>' + destacar(h.nome, termo, false) + '</strong><span>' + destacar(h.documento_formatado, numero ? termo : '', numero)
-                        + (h.municipio || h.uf ? ' · ' + esc([h.municipio, h.uf].filter(Boolean).join('/')) : '') + '</span>'
-                        + '<span class="rel-sug-origem">' + esc(h.origem) + ' · ' + (h.tipo_pessoa === 'PF' ? 'Pessoa física' : 'Empresa') + '</span></div>'
-                        + '<span class="rel-sug-acao" aria-hidden="true">Selecionar</span></div>';
-                }).join('') + '</div><div class="rel-sug-rod">↑ ↓ para escolher · Enter para selecionar · Esc para fechar</div>';
+                        + '<div class="rel-sug-id"><strong>' + destacar(h.nome, termo, false) + '</strong><span>' + destacar(h.documento_formatado, numero ? termo : '', numero);
+                    var acao = '<span class="rel-sug-acao" aria-hidden="true">Selecionar</span></div>';
+                    if (noEstudio) {
+                        var local = [h.municipio, h.uf].filter(Boolean).join('/');
+                        return inicio + (local ? '<br>' + esc(local) : '') + '</span>'
+                            + '<span class="rel-sug-origem">' + (h.tipo_pessoa === 'PF' ? 'Pessoa Física' : 'Empresa') + '</span></div>'
+                            + acao;
+                    }
+                    return inicio
+                        + (h.municipio || h.uf ? ', ' + esc([h.municipio, h.uf].filter(Boolean).join('/')) : '') + '</span>'
+                        + '<span class="rel-sug-origem">' + esc(h.origem) + ', ' + (h.tipo_pessoa === 'PF' ? 'Pessoa física' : 'Empresa') + '</span></div>'
+                        + acao;
+                }).join('') + '</div><div class="rel-sug-rod">↑ ↓ para escolher, Enter para selecionar, Esc para fechar</div>';
+            separarItensDoEstudio(conteudoSugestoes.querySelector('.rel-sug-rod'));
             pintarAcaoNova(termo);
             mostrar(sugestoes, true); doc.setAttribute('aria-expanded', 'true');
             if (hits.length === 1) marcarAtivo(0);
@@ -552,14 +617,23 @@ window.initRelatorios = function () {
             if (seq === buscaSeq) { fecharSugestoes(); conteudoSugestoes.innerHTML = ''; pintarAcaoNova(termo); mostrar(sugestoes, !acoesBusca.hidden); statusBusca('Não foi possível buscar no acervo. ' + e.message); }
         }).finally(function () { if (seq === buscaSeq) doc.removeAttribute('aria-busy'); });
     }
-    function escolherAlvo(indice) {
-        var h = hits[indice]; if (!h) return;
+    function preencherPessoaSelecionada(h, pessoaId) {
         ufSugestaoBens = h.uf || null;
         buscaSeq++; clearTimeout(buscaTimer); doc.removeAttribute('aria-busy');
         doc.value = h.documento_formatado;
         nome.value = h.nome; nomeAutomatico = h.nome;
+        pessoaEstudio = pessoaId || null;
+        if (noEstudio) {
+            origemAlvo = null;
+            selecionado.innerHTML = '<strong>' + esc(h.nome) + '</strong><br>' + esc(h.documento_formatado);
+            return;
+        }
         origemAlvo = h.origem + ' do seu acervo';
-        selecionado.innerHTML = '<strong>' + esc(h.nome) + '</strong><br>' + esc(h.documento_formatado) + ' · ' + esc(h.origem) + ' do seu acervo';
+        selecionado.innerHTML = '<strong>' + esc(h.nome) + '</strong><br>' + esc(h.documento_formatado) + ', ' + esc(h.origem) + ' do seu acervo';
+    }
+    function escolherAlvo(h, pessoaId) {
+        if (!h) return;
+        preencherPessoaSelecionada(h, pessoaId);
         mostrar(selecionado, true); fecharSugestoes(); statusBusca(''); mostrar(painelDescoberta, false); mostrar(abrirDescoberta, false);
         mostrar(identificar, false); identificar.textContent = 'Identificar e calcular preço';
         doc.focus({ preventScroll: true });
@@ -567,7 +641,7 @@ window.initRelatorios = function () {
         orcar(true);
     }
     sugestoes.addEventListener('pointerdown', function (e) { if (e.target.closest('[role="option"]')) e.preventDefault(); });
-    sugestoes.addEventListener('click', function (e) { var item = e.target.closest('[data-indice]'); if (item) escolherAlvo(Number(item.dataset.indice)); });
+    sugestoes.addEventListener('click', function (e) { var item = e.target.closest('[data-indice]'); if (item) escolherAlvo(hits[Number(item.dataset.indice)]); });
     sugestoes.addEventListener('mousemove', function (e) {
         var item = e.target.closest('[data-indice]'); if (item && ativo !== Number(item.dataset.indice)) marcarAtivo(Number(item.dataset.indice));
     });
@@ -575,23 +649,43 @@ window.initRelatorios = function () {
         var numero = digitos(termo), porNome = temNome(termo);
         var completo = !porNome && (numero.length === 11 || numero.length === 14);
         var existe = hits.some(function (h) { return h.documento === numero; });
-        mostrar(abrirDescoberta, porNome);
-        mostrar(adicionarNovo, completo && !existe);
+        mostrar(abrirDescoberta, !noEstudio && porNome);
+        mostrar(adicionarNovo, (completo && !existe) || (noEstudio && porNome));
         mostrar(acoesBusca, porNome || (completo && !existe));
-        adicionarNovo.innerHTML = '<strong>+ Adicionar ' + esc(termo) + ' ao acervo</strong><span>Documento novo · guardar e usar no relatório</span>';
+        if (noEstudio) {
+            adicionarNovo.setAttribute('aria-haspopup', 'dialog');
+            adicionarNovo.innerHTML = '<strong><span aria-hidden="true">+</span> Adicionar Alvo</strong>';
+            return;
+        }
+        adicionarNovo.innerHTML = '<strong>+ Adicionar ' + esc(termo) + ' ao acervo</strong><span>Documento novo, guardar e usar no relatório</span>';
     }
     function selecionarGuardado(h) {
         ufSugestaoBens = h.uf || null;
         nome.value = h.nome; nomeAutomatico = h.nome;
         origemAlvo = h.origem || 'No seu acervo';
-        selecionado.innerHTML = '<strong>' + esc(h.nome) + '</strong><br>' + esc(doc.value) + ' · ' + esc(h.origem || 'No seu acervo');
+        selecionado.innerHTML = '<strong>' + esc(h.nome) + '</strong><br>' + esc(doc.value) + ', ' + esc(h.origem || 'No seu acervo');
         mostrar(selecionado, true); fecharSugestoes(); mostrar(novoDocumento, false); statusBusca('');
         if (finNovo.value.trim()) porId('rel-finalidade').value = finNovo.value.trim();
         orcar(true);
     }
     function abrirNovoDocumento() {
         var numero = digitos(doc.value);
-        if (![11, 14].includes(numero.length) || guardandoNovo) return;
+        if (guardandoNovo) return;
+        if (noEstudio) {
+            if (!window.EstudioAlvos) return setErro('Não foi possível abrir Adicionar Alvo. Tente novamente.');
+            var termo = doc.value.trim(), porNome = temNome(termo);
+            buscaSeq++; clearTimeout(buscaTimer); doc.removeAttribute('aria-busy');
+            fecharSugestoes(); statusBusca('');
+            window.EstudioAlvos.abrir({
+                tipo: porNome ? undefined : numero.length === 11 ? 'cpf' : 'cnpj',
+                valor: porNome ? '' : termo, nome: porNome ? termo : '', origem: doc,
+                aoUsar: function (alvo) {
+                    if (!encerrado && raiz.isConnected) escolherAlvo(alvo, alvo.id);
+                },
+            });
+            return;
+        }
+        if (![11, 14].includes(numero.length)) return;
         var atual = doc.value, seq = ++buscaSeq;
         clearTimeout(buscaTimer); doc.removeAttribute('aria-busy');
         documentoNovo = numero; nomeNovo.value = ''; novoStatus.textContent = ''; finNovo.value = '';
@@ -616,7 +710,7 @@ window.initRelatorios = function () {
     }
     adicionarNovo.addEventListener('click', abrirNovoDocumento);
     guardarNovo.addEventListener('click', function () {
-        if (guardandoNovo || documentoNovo !== digitos(doc.value)) return;
+        if (noEstudio || guardandoNovo || documentoNovo !== digitos(doc.value)) return;
         var nomeInformado = nomeNovo.value.trim(), finalidade = finNovo.value.trim(), numero = documentoNovo, seq = buscaSeq;
         if (!nomeInformado || finalidade.length < minFinalidade) { novoStatus.textContent = 'Informe o nome completo e a finalidade com pelo menos ' + minFinalidade + ' caracteres.'; return; }
         guardandoNovo = true; guardarNovo.disabled = true; doc.readOnly = true;
@@ -632,12 +726,12 @@ window.initRelatorios = function () {
     });
 
     function identificarAlvo() {
-        if (temNome(doc.value)) { abrirBuscaExterna(); return; }
+        if (temNome(doc.value)) return noEstudio ? abrirNovoDocumento() : abrirBuscaExterna();
         var d = digitos(doc.value);
         if (d.length !== 11 && d.length !== 14) { setErro('Informe um CPF/CNPJ completo ou selecione um alvo encontrado no acervo.'); doc.focus(); return; }
+        var h = noEstudio && hits.find(function (h) { return h.documento === d; });
+        if (h) return escolherAlvo(h);
         buscaSeq++; clearTimeout(buscaTimer); doc.removeAttribute('aria-busy'); fecharSugestoes(); statusBusca('');
-        var h = hits.find(function (h) { return h.documento === d; });
-        if (h) { escolherAlvo(hits.indexOf(h)); return; }
         abrirNovoDocumento();
     }
     identificar.addEventListener('click', identificarAlvo);
@@ -650,13 +744,14 @@ window.initRelatorios = function () {
         if (nomeAutomatico !== null && nome.value === nomeAutomatico) nome.value = '';
         raiz.querySelectorAll('[data-tjms-campo] input, [data-tjms-campo] select').forEach(function (el) { el.value = ''; });
         nomeAutomatico = null; ufSugestaoBens = null;
-        origemAlvo = null;
+        origemAlvo = null; pessoaEstudio = null;
         atualizarEntradaExterna(); atualizarNavegacao();
         identificar.textContent = temNome(doc.value) ? 'Buscar CPF/CNPJ fora do acervo' : 'Identificar e calcular preço';
         if (!e.isComposing) buscaTimer = setTimeout(buscarAlvos, 250);
     });
     doc.addEventListener('compositionend', function () { doc.dispatchEvent(new Event('input', { bubbles: true })); });
     doc.addEventListener('focus', function () {
+        if (noEstudio && !selecionado.hidden) return;
         if (hits.length) { mostrar(sugestoes, true); doc.setAttribute('aria-expanded', 'true'); }
         else if (doc.value.trim().length >= 2 && !documentoOrcado) { clearTimeout(buscaTimer); buscaTimer = setTimeout(buscarAlvos, 250); }
     });
@@ -673,7 +768,7 @@ window.initRelatorios = function () {
         if (e.key === 'Escape') { e.preventDefault(); buscaSeq++; clearTimeout(buscaTimer); fecharSugestoes(); statusBusca(''); doc.removeAttribute('aria-busy'); return; }
         if (e.key === 'Enter') {
             e.preventDefault();
-            if (aberto && ativo >= 0) escolherAlvo(ativo);
+            if (aberto && ativo >= 0) escolherAlvo(hits[ativo]);
             else if (aberto) marcarAtivo(0);
             else identificarAlvo();
         }
@@ -701,13 +796,23 @@ window.initRelatorios = function () {
     porId('rel-ufs').addEventListener('change', function () {
         if (bensAtivo() && ufsMarcadas().length) incluirCartorios.checked = true;
         atualizarMapa();
-        orcamentoSeq++; documentoOrcado = null; pagar.disabled = true;
+        orcamentoSeq++; documentoOrcado = null; invalidarPreco();
         clearTimeout(timerOrcamento);
         timerOrcamento = setTimeout(function () { orcar(false); }, 250);
     });
 
+    function aceitaCreditoCompleto() {
+        return ['completo', 'inquilino'].includes(relTipo.value);
+    }
+    function creditoCompletoAtivo() {
+        return aceitaCreditoCompleto() && porId('rel-credito-completo')?.checked;
+    }
+    porId('rel-credito-completo')?.addEventListener('change', function () { orcar(false); });
+
     function trocarRelatorio() {
-        orcamentoSeq++; documentoOrcado = null; pagar.disabled = true;
+        mostrar(porId('rel-credito-opcao'), aceitaCreditoCompleto());
+        if (!aceitaCreditoCompleto() && porId('rel-credito-completo')) porId('rel-credito-completo').checked = false;
+        orcamentoSeq++; documentoOrcado = null; invalidarPreco();
         porId('rel-pedido-titulo').textContent = bensAtivo() ? 'Nova busca de bens' : (inquilinoAtivo() ? 'Novo relatório do inquilino' : (relTipo.value === 'completo' ? 'Novo relatório Completo' : 'Novo relatório Essencial'));
         mostrar(porId('rel-opcoes-bens'), bensAtivo());
         mostrarAprofundamento();
@@ -743,12 +848,12 @@ window.initRelatorios = function () {
     // Mexer no fiador muda o preço: o pagamento fica travado até o orçamento novo voltar.
     if (blocoFiador) blocoFiador.addEventListener('input', function (ev) {
         if (ev.target && ev.target.id) limparErroCampo(ev.target.id);
-        orcamentoSeq++; pagar.disabled = true; clearTimeout(timerOrcamento);
+        orcamentoSeq++; invalidarPreco(); clearTimeout(timerOrcamento);
         // `tipoAtual` (e não `documentoOrcado`): um orçamento recusado zera o segundo, e corrigir o
         // fiador tem de refazer o preço sem obrigar a identificar o alvo de novo.
         timerOrcamento = setTimeout(function () { if (tipoAtual) orcar(false); }, 400);
     });
-    extrasBens.addEventListener('input', function () { orcamentoSeq++; documentoOrcado = null; pagar.disabled = true; clearTimeout(timerOrcamento); timerOrcamento = setTimeout(function () { if (tipoAtual) orcar(false); }, 250); });
+    extrasBens.addEventListener('input', function () { orcamentoSeq++; documentoOrcado = null; invalidarPreco(); clearTimeout(timerOrcamento); timerOrcamento = setTimeout(function () { if (tipoAtual) orcar(false); }, 250); });
     function selecionarBens(todas) {
         limparErroCampo('rel-ufs');
         incluirCartorios.checked = todas;
@@ -765,7 +870,9 @@ window.initRelatorios = function () {
 
     form.addEventListener('submit', function (ev) {
         ev.preventDefault();
+        if (noEstudio && enviandoEstudio) return;
         if (passoAtual !== 3) { if (!continuar.disabled) irParaPasso(3); else identificarAlvo(); return; }
+        if (noEstudio && (pagar.disabled || pagar.hidden)) return;
         if (!sugestoes.hidden && !novoDocumento.hidden) { guardarNovo.click(); return; }
         if (etapa2.hidden || !documentoOrcado || documentoOrcado !== digitos(doc.value)) { identificarAlvo(); return; }
         if (inquilinoAtivo() && JSON.stringify(fiadorParaOrcamento()) !== fiadorOrcado) { orcar(false); return; }
@@ -787,17 +894,41 @@ window.initRelatorios = function () {
             setErro('Preencha os campos destacados para gerar o relatório.');
             return;
         }
+        var rotuloPagar = pagar.textContent;
         pagar.disabled = true; pagar.textContent = 'Gerando…';
-        http('POST', '/app/relatorios', { tipo: relTipo.value, aprofundar_empresas: quantidadeEmpresas(), empresas_extras: bensAtivo() ? Number(extrasBens.value || 0) : 0, documento: digitos(doc.value), nome: nome.value.trim() || null, dados_tjms: Object.fromEntries(((ultimoOrcamento || {}).campos_tjms || []).map(function (campo) { return [campo, porId('rel-tjms-' + campo).value.trim() || null]; })), ufs: ufsMarcadas(), finalidade: fin, aluguel: inquilinoAtivo() ? valorAluguel() : null, aceite: inquilinoAtivo() && porId('rel-aceite').checked, fiador: inquilinoAtivo() ? fiadorDados() : null })
+        var pedido = { tipo: relTipo.value, aprofundar_empresas: quantidadeEmpresas(), empresas_extras: bensAtivo() ? Number(extrasBens.value || 0) : 0, documento: digitos(doc.value), nome: nome.value.trim() || null, dados_tjms: Object.fromEntries(((ultimoOrcamento || {}).campos_tjms || []).map(function (campo) { return [campo, porId('rel-tjms-' + campo).value.trim() || null]; })), ufs: ufsMarcadas(), finalidade: fin, aluguel: inquilinoAtivo() ? valorAluguel() : null, aceite: inquilinoAtivo() && porId('rel-aceite').checked, fiador: inquilinoAtivo() ? fiadorDados() : null };
+        if (creditoCompletoAtivo()) Object.assign(pedido, { credito_completo: true, preco_confirmado: ultimoOrcamento?.preco?.total });
+        function gerar() { return http('POST', '/app/relatorios', pedido); }
+        // Só Adicionar Alvo fornece um id de pessoa. A busca compartilhada identifica pelo documento.
+        function prepararPessoa() {
+            enviandoEstudio = true;
+            return http('POST', '/app/investigacao/estudio/consultas/alvos', {
+                previa: false, finalidade: fin,
+                pessoas: [{
+                    id: pessoaEstudio || undefined, documento: pedido.documento,
+                    nome: pedido.nome && pedido.nome.length <= 120 ? pedido.nome : undefined,
+                }],
+            }).then(function (r) {
+                var alvo = r.encontrados && r.encontrados[0];
+                if (!alvo || !alvo.pessoa_id || alvo.documento !== pedido.documento)
+                    throw new Error('Confira o documento da pessoa antes de gerar o relatório.');
+                return gerar();
+            });
+        }
+        (noEstudio ? prepararPessoa() : gerar())
             .then(function (r) {
                 form.reset(); fiadorOrcado = 'null'; statusFiador(''); if (blocoFiador) blocoFiador.open = false; mostrar(porId('rel-preco-fiador'), false);
                 mostrar(porId('rel-opcoes-inquilino'), inquilinoAtivo()); atualizarEntradaExterna(); mostrar(etapa2, false); mostrar(selecionado, false); fecharSugestoes(); statusBusca('');
-                buscaSeq++; clearTimeout(buscaTimer); orcamentoSeq++; documentoOrcado = null; tipoAtual = null; nomeAutomatico = null; origemAlvo = null;
+                buscaSeq++; clearTimeout(buscaTimer); orcamentoSeq++; documentoOrcado = null; tipoAtual = null; nomeAutomatico = null; origemAlvo = null; pessoaEstudio = null;
                 relatorioEscolhido = false;
                 acompanhar(r.pedido);
             })
             .catch(function (e) {
                 var msg = e.message;
+                if (e.dados?.preco && creditoCompletoAtivo()) {
+                    orcar(false).then(function () { setErro(msg); });
+                    return;
+                }
                 Object.entries((e.dados || {}).errors || {}).forEach(function (entrada) {
                     var chave = entrada[0].replace(/^dados_tjms\./, '');
                     var id = ((ultimoOrcamento || {}).campos_tjms || []).includes(chave)
@@ -813,7 +944,7 @@ window.initRelatorios = function () {
                     erro.appendChild(a);
                 }
             })
-            .finally(function () { pagar.disabled = false; pagar.textContent = 'Pagar e gerar relatório'; });
+            .finally(function () { enviandoEstudio = false; pagar.disabled = false; pagar.textContent = rotuloPagar; });
     });
 
     var painel = porId('rel-andamento');
@@ -848,7 +979,7 @@ window.initRelatorios = function () {
         if (!ev.target.closest('#rel-preview-toggle') || !pedidoAtual?.preview_url) return;
         if (porId('rel-preview').open) { fecharPrevia(true); return; }
         previewPedido = pedidoAtual.id;
-        porId('rel-preview-pdf').title = 'PDF · ' + (pedidoAtual.nome || pedidoAtual.documento);
+        porId('rel-preview-pdf').title = 'PDF, ' + (pedidoAtual.nome || pedidoAtual.documento);
         porId('rel-preview-pdf').src = pedidoAtual.preview_url;
         porId('rel-preview-abrir').href = pedidoAtual.preview_url;
         porId('rel-preview-baixar').href = pedidoAtual.download_url;
@@ -878,7 +1009,7 @@ window.initRelatorios = function () {
         pedidoAtual = p;
         passoAtual = p.pronto ? 5 : 4;
         atualizarNavegacao();
-        porId('rel-andamento-titulo').textContent = (p.socio_anexo_origem_id ? 'Anexo de sócio · ' : (p.tipo === 'bens' ? 'Busca de bens · ' : (p.tipo === 'inquilino' ? 'Inquilino · ' : (p.tipo === 'completo' ? 'Completo · ' : 'Relatório de ')))) + (p.nome || p.documento);
+        porId('rel-andamento-titulo').textContent = (p.socio_anexo_origem_id ? 'Anexo de sócio, ' : (p.tipo === 'bens' ? 'Busca de bens, ' : (p.tipo === 'inquilino' ? 'Inquilino, ' : (p.tipo === 'completo' ? 'Completo, ' : 'Relatório de ')))) + (p.nome || p.documento);
         var st = porId('rel-andamento-status');
         st.textContent = p.pronto ? (p.cobertura_parcial ? 'Entrega parcial' : p.semaforo_rotulo) : p.rotulo;
         st.style.backgroundColor = p.pronto ? (p.cobertura_parcial ? '#b45309' : p.semaforo_hex) : (p.status === 'falhou' ? '#b91c1c' : (p.aguardando_dados ? '#b45309' : '#1e4679'));
@@ -904,7 +1035,7 @@ window.initRelatorios = function () {
         if (p.preview_url) porId('rel-andamento-acoes').innerHTML += '<button id="rel-preview-toggle" type="button" class="rel-btn rel-btn--secundario" aria-controls="rel-preview" aria-expanded="false">Pré-visualizar PDF</button>';
         atualizarBotaoPrevia();
         (p.certidoes_posteriores || []).forEach(function (c) {
-            porId('rel-andamento-acoes').innerHTML += '<a class="rel-btn rel-btn--secundario" href="' + esc(c.url) + '" data-link>Certidão TJMS ' + esc(c.modelo) + ' · ' + esc(c.estado) + '</a>';
+            porId('rel-andamento-acoes').innerHTML += '<a class="rel-btn rel-btn--secundario" href="' + esc(c.url) + '" data-link>Certidão TJMS ' + esc(c.modelo) + ', ' + esc(c.estado) + '</a>';
         });
         if ((p.certidoes_posteriores || []).length) msg.textContent += ' Certidões TJMS: acompanhe e baixe os documentos no lote vinculado, sem nova cobrança. O PDF do relatório retrata o momento da montagem; SAJ não cobre eproc.';
         if (p.matricula_url) porId('rel-andamento-acoes').innerHTML += '<a class="rel-btn rel-btn--secundario" href="' + esc(p.matricula_url) + '" target="_blank" rel="noopener">Baixar matrícula do cartório</a>';
@@ -951,9 +1082,9 @@ window.initRelatorios = function () {
         var acao = '<button type="button" class="rel-btn rel-btn--secundario" data-acompanhar="' + p.id + '">' + (p.aberto ? 'Acompanhar' : 'Ver pedido') + '</button>' + (p.download_url
             ? '<a class="rel-btn rel-btn--secundario" href="' + esc(p.download_url) + '" target="_blank" rel="noopener">Baixar PDF</a>'
             : '');
-        var html = '<td class="rel-tabela__alvo"><div><strong>' + esc(p.nome || p.documento) + '</strong><br><span class="rel-ajuda">' + esc(p.documento) + ' · ' + esc(p.tipo_rotulo) + (p.ufs.length ? ' · ' + esc(p.ufs.join(', ')) : '') + '</span></div></td>'
+        var html = '<td class="rel-tabela__alvo"><div><strong>' + esc(p.nome || p.documento) + '</strong><br><span class="rel-ajuda">' + esc(p.documento) + ', ' + esc(p.tipo_rotulo) + (p.ufs.length ? ', ' + esc(p.ufs.join(', ')) : '') + '</span></div></td>'
             + '<td data-rotulo="Pedido em">' + esc(p.pedido_em) + '</td>'
-            + '<td data-rotulo="Situação">' + esc(p.arquivo_expirado ? 'PDF expirado' : p.rotulo) + (p.estornado ? ' · valor devolvido' : '') + '</td>'
+            + '<td data-rotulo="Situação">' + esc(p.arquivo_expirado ? 'PDF expirado' : p.rotulo) + (p.estornado ? ', valor devolvido' : '') + '</td>'
             + '<td data-rotulo="Resultado">' + resultado + '</td>'
             + '<td data-rotulo="Valor">' + esc(p.preco_label) + '</td><td data-rotulo=""><div class="rel-historico-acoes">' + acao + '</div></td>';
         if (linha.dataset.conteudo !== html) { linha.innerHTML = html; linha.dataset.conteudo = html; }
@@ -964,7 +1095,7 @@ window.initRelatorios = function () {
 
     function atualizarContagem() {
         var total = Object.values(pedidos).filter(function (p) { return p.aberto; }).length;
-        porId('rel-historico-titulo').textContent = 'Seus relatórios' + (total ? ' · ' + total + ' em andamento' : '');
+        porId('rel-historico-titulo').textContent = 'Seus relatórios' + (total ? ', ' + total + ' em andamento' : '');
     }
 
     function acompanhar(p) {
@@ -997,7 +1128,7 @@ window.initRelatorios = function () {
     porId('rel-gerar-outro').addEventListener('click', function () {
         pedidoAtual = null;
         form.reset(); formDados.reset(); documentoOrcado = null; ultimoOrcamento = null; tipoAtual = null;
-        nomeAutomatico = null; origemAlvo = null; relatorioEscolhido = false;
+        nomeAutomatico = null; origemAlvo = null; pessoaEstudio = null; relatorioEscolhido = false;
         mostrar(selecionado, false); atualizarEntradaExterna(); fecharSugestoes();
         trocarRelatorio();
         irParaPasso(1);
@@ -1091,10 +1222,9 @@ window.initRelatorios = function () {
         if (estado.orcamento && estado.documentoOrcado === digitos(doc.value)) {
             aplicarOrcamento(estado.orcamento, false);
             documentoOrcado = estado.documentoOrcado;
-            pagar.disabled = false;
         }
         if (origemAlvo && nome.value) {
-            selecionado.innerHTML = '<strong>' + esc(nome.value) + '</strong><br>' + esc(doc.value) + ' · ' + esc(origemAlvo);
+            selecionado.innerHTML = '<strong>' + esc(nome.value) + '</strong><br>' + esc(doc.value) + ', ' + esc(origemAlvo);
             mostrar(selecionado, true);
         }
         var imovel = porId('rel-imovel-form');
@@ -1108,11 +1238,11 @@ window.initRelatorios = function () {
             var busca = estado.busca || {};
             chaveDescoberta = busca.chave || null; payloadDescoberta = busca.payload || null;
             candidatosExternos = busca.candidatos || [];
-            if (busca.descobertaAberta) {
+            if (!noEstudio && busca.descobertaAberta) {
                 mostrar(sugestoes, true); mostrar(painelDescoberta, true); mostrar(acoesBusca, false); conteudoSugestoes.innerHTML = '';
                 tipoDescoberta.disabled = false; finalidadeDescoberta.readOnly = false;
                 pintarDescoberta(); pintarCandidatos(); statusDescoberta.textContent = busca.mensagem || '';
-            } else if (busca.novoAberto && busca.novoDocumento === digitos(doc.value)) {
+            } else if (!noEstudio && busca.novoAberto && busca.novoDocumento === digitos(doc.value)) {
                 documentoNovo = busca.novoDocumento;
                 mostrar(sugestoes, true); mostrar(novoDocumento, true); mostrar(acoesBusca, false); conteudoSugestoes.innerHTML = '';
                 var pf = documentoNovo.length === 11;
@@ -1180,6 +1310,7 @@ window.initRelatorios = function () {
     window._cleanupFunctions = window._cleanupFunctions || {};
     window._cleanupFunctions.relatorios = function () {
         fecharPrevia();
+        if (noEstudio) window.EstudioGaveta?.dispensar();
         encerrado = true; transporte.abort();
         if (trilhaUi) { trilhaUi.destruir(); trilhaUi = null; }
         clearTimeout(timerStatus); clearTimeout(timerOrcamento); clearTimeout(buscaTimer); clearInterval(timerCobertura);

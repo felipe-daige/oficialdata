@@ -79,13 +79,13 @@ it('compartilha os destinos do menu e do rodapé em páginas internas e na home'
     $mobile = $links('//*[@id="mobile-menu"]');
     $rodape = $links('//footer//nav');
     $home = route('home');
-    foreach ([$home.'#fechamento', $home.'#descobre', $home.'#processos', $home.'#duvidas',
+    foreach ([$home.'#topo', $home.'#descobre', $home.'#processos', $home.'#duvidas',
         route('consulta'), route('solucoes.ferramenta', ['ferramenta' => 'imoveis']), route('agendar')] as $destino) {
         foreach ([$desktop, $mobile, $rodape] as $urls) {
             expect(array_keys($urls, $destino, true))->toHaveCount(1);
         }
     }
-    foreach (['fechamento', 'descobre', 'processos', 'como-funciona', 'duvidas'] as $id) {
+    foreach (['topo', 'descobre', 'processos', 'como-funciona', 'duvidas'] as $id) {
         expect($mobile)->toContain($home.'#'.$id);
         if ($url === '/') {
             expect($xpath->query('//section[@id="'.$id.'"]')->length)->toBe(1);

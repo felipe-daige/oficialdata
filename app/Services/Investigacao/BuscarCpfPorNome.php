@@ -93,6 +93,10 @@ class BuscarCpfPorNome
 
             // Cota do plano primeiro (spec 2026-10-14): dentro dela a busca sai a R$ 0. Só disputa a
             // cota o que custa — fonte já grátis não queima unidade (mesma regra do lote).
+            if (! \App\Support\FonteSensivel::liberadaPara(\App\Support\FonteSensivel::ator() ?? $user, 'busca_cpf_por_nome')) {
+                throw new RuntimeException('Esta consulta está indisponível para a conta.');
+            }
+
             $reservaCota = $this->cota->reservarConfirmada($user, 'busca_cpf_por_nome', 'nome:'.hash('sha256', mb_strtolower(trim($nome))), $preco, $precoConfirmado);
             if ($reservaCota !== null) {
                 $preco = 0.0;

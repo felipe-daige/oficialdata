@@ -25,6 +25,7 @@
                 @foreach(['pdf' => 'Baixar memória em PDF', 'excel' => 'Baixar planilha'] as $formato => $rotulo)
                     <form method="POST" action="{{ route('app.atualizacao-judicial.exportar.'.$formato) }}">
                         @csrf
+                        <input type="hidden" name="calculo_id" value="{{ $calculo->id }}">
                         @foreach(\Illuminate\Support\Arr::dot($estado) as $chave => $valor)
                             @if($valor !== null && is_scalar($valor))
                                 @php

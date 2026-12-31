@@ -6,16 +6,14 @@ use App\Http\Controllers\Concerns\RespondeAjax;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SalvarCalculoAtualizacaoRequest;
 use App\Models\CalculoAtualizacao;
-use App\Models\Cliente;
 use App\Models\LancamentoAtualizacao;
 use App\Models\Processo;
 use App\Services\Calculos\RascunhoCalculo;
 use App\Services\Correcao\AssistenteSentenca;
+use App\Services\Correcao\DadosAssistenteCalculo;
 use App\Services\Correcao\Export\AtualizacaoJudicialXlsxBuilder;
 use App\Services\Correcao\MemoriaAtualizacao;
-use App\Services\Correcao\PresetSentenca;
-use App\Services\Monitoramento\PolosProcesso;
-use Barryvdh\DomPDF\Facade\Pdf;
+use App\Support\Pdf\Calculo;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -37,6 +35,7 @@ class AtualizacaoJudicialController extends Controller
 
     public function __construct(
         private MemoriaAtualizacao $memoria,
+        private DadosAssistenteCalculo $assistente,
     ) {}
 
     /**
@@ -69,7 +68,7 @@ class AtualizacaoJudicialController extends Controller
     // Sem index(): a listagem é compartilhada em /app/calculos (CalculosController).
     // O prefixo nu desta calculadora redireciona para lá já filtrado.
 
-    public function create(Request $request, PolosProcesso $polos)
+    public function create(Request $request)
     {
         // A criação usa o assistente, inclusive nos links sem fluxo do acervo.
         $fluxo = $request->query('fluxo', 'atualizacao');
@@ -77,24 +76,17 @@ class AtualizacaoJudicialController extends Controller
             $fluxo = 'atualizacao';
         }
 
-        return $this->render($request, 'assistente', $this->dadosAssistente($request, $fluxo, null, $polos));
+        return $this->render($request, 'assistente', $this->dadosAssistente($request, $fluxo, null));
     }
 
     public function show(Request $request, int $calculo)
     {
         $modelo = $this->acharDoUsuario($request, $calculo);
 
-        if ($modelo->rascunho && in_array($modelo->rascunho['editor'], ['sentenca', 'atualizacao'], true)) {
-            return $this->render($request, 'assistente', $this->dadosAssistente(
-                $request, $modelo->rascunho['editor'], $modelo, app(PolosProcesso::class),
-            ));
-        }
-
         // Cálculos do assistente sempre reabrem nele, inclusive URLs antigas com ?avancado=1.
-        if (! $modelo->rascunho && AssistenteSentenca::versaoValida($modelo->respostas_assistente)) {
-            return $this->render($request, 'assistente', $this->dadosAssistente(
-                $request, $modelo->respostas_assistente['fluxo'], $modelo, app(PolosProcesso::class),
-            ));
+        $fluxo = $this->assistente->fluxo($modelo);
+        if ($fluxo !== 'memoria') {
+            return $this->render($request, 'assistente', $this->dadosAssistente($request, $fluxo, $modelo));
         }
 
         $estado = $modelo->rascunho['dados'] ?? array_merge($this->doModelo($modelo), $modelo->only(['cliente_id', 'numero_processo', 'parte_autora', 'parte_re', 'observacoes']));
@@ -105,7 +97,7 @@ class AtualizacaoJudicialController extends Controller
             'estado' => $estado,
             'memoria' => $modelo->rascunho ? null : $this->tentarMemoria($this->doModelo($modelo)),
             // Caminho inverso: cálculo salvo cujo número bate com processo do acervo vira link.
-            'processoVinculado' => $this->resumoDoProcesso(
+            'processoVinculado' => $this->assistente->resumoDoProcesso(
                 $this->processoPeloNumero($request, $modelo->numero_processo)
             ),
         ]);
@@ -133,6 +125,9 @@ class AtualizacaoJudicialController extends Controller
 
         $modelo = DB::transaction(function () use ($request, $modelo) {
             $modelo = CalculoAtualizacao::doUsuario($request->user()->id)->lockForUpdate()->findOrFail($modelo->id);
+            // Versão nova só para conta concluída que mudou, e uma por sessão de edição: o salvamento
+            // automático grava a cada pausa, e cada pausa não é uma versão do documento.
+            $antes = $modelo->rascunho === null && $modelo->updated_at?->lt(now()->subMinutes(10)) ? $this->impressao($modelo) : null;
             if ($request->boolean('automatico')) {
                 RascunhoCalculo::conferirRevisao($modelo, $request);
                 $memoria = $this->montarMemoria($request->all());
@@ -148,6 +143,9 @@ class AtualizacaoJudicialController extends Controller
             // completa, e casar linha a linha só criaria caminho para órfão.
             $modelo->lancamentos()->delete();
             $this->sincronizarLancamentos($modelo, $request);
+            if ($antes !== null && $antes !== $this->impressao($modelo->fresh('lancamentos'))) {
+                $modelo->increment('versao');
+            }
 
             return $modelo;
         });
@@ -169,52 +167,14 @@ class AtualizacaoJudicialController extends Controller
         return AssistenteSentenca::versaoValida($respostas) ? $respostas : null;
     }
 
-    /** @return array<string,mixed> */
-    private function dadosAssistente(Request $request, string $fluxo, ?CalculoAtualizacao $modelo, PolosProcesso $polos): array
+    private function dadosAssistente(Request $request, string $fluxo, ?CalculoAtualizacao $modelo): array
     {
         $processo = $modelo === null
             ? $this->processoDoUsuario($request, $request->integer('processo'))
             : $this->processoPeloNumero($request, $modelo->rascunho['dados']['numero_processo'] ?? $modelo->numero_processo);
 
-        return [
-            'processoVinculado' => $this->resumoDoProcesso($processo),
+        return $this->assistente->montar($request->user()->id, $modelo, $processo) + [
             'fluxo' => $fluxo,
-            'salvo' => $modelo === null ? null : [
-                'id' => $modelo->id,
-                'rascunho' => $modelo->rascunho,
-                'revisao' => $modelo->revisao,
-                'titulo' => $modelo->titulo,
-                'cliente_id' => $modelo->cliente_id,
-                'parte_autora' => $modelo->parte_autora,
-                'parte_re' => $modelo->parte_re,
-                'numero_processo' => $modelo->numero_processo,
-                'respostas_assistente' => $modelo->respostas_assistente,
-                // O rascunho local só vale se for MAIS NOVO que o registro — senão um rascunho
-                // antigo de outro navegador (ou abandonado) mostraria número que não é o salvo.
-                'atualizado_em' => $modelo->updated_at?->getTimestampMs(),
-            ],
-            // Só SUGESTÕES: o valor da causa não é a condenação, e a tela diz de onde veio.
-            'sugestoes' => $processo === null ? null : $this->resumoParaAssistente($processo, $polos),
-            'clientes' => $this->clientesDoUsuario($request),
-            'descricoes' => [
-                'particular' => PresetSentenca::descricao('particular'),
-                'fazenda' => PresetSentenca::descricao('fazenda'),
-            ],
-        ];
-    }
-
-    /** @return array<string,mixed> */
-    private function resumoParaAssistente(Processo $p, PolosProcesso $polos): array
-    {
-        return [
-            'id' => $p->id,
-            'numero' => $p->numero_formatado ?: $p->numero_cnj,
-            'classe' => $p->classe,
-            'autora' => $polos->autora($p) ?? '',
-            're' => $polos->re($p) ?? '',
-            'valor_cents' => (int) round(((float) $p->valor_acao) * 100),
-            'distribuicao' => $p->distribuicao_em?->toDateString(),
-            'cliente_id' => $p->cliente_id,
         ];
     }
 
@@ -250,9 +210,13 @@ class AtualizacaoJudicialController extends Controller
         return redirect()->to($destino)->with('success', $mensagem);
     }
 
-    public function destroy(Request $request, int $calculo): RedirectResponse
+    public function destroy(Request $request, int $calculo): JsonResponse|RedirectResponse
     {
         $this->acharDoUsuario($request, $calculo)->delete();
+
+        if ($request->wantsJson()) {
+            return response()->json(['ok' => true]);
+        }
 
         return redirect()
             ->route('app.calculos.index')
@@ -273,7 +237,11 @@ class AtualizacaoJudicialController extends Controller
 
     public function exportarPdf(SalvarCalculoAtualizacaoRequest $request)
     {
-        $request->validate(['modelo_pdf' => ['sometimes', 'required', 'in:simples,completo']]);
+        $request->validate([
+            'modelo_pdf' => ['sometimes', 'required', 'in:simples,completo'],
+            'calculo_id' => ['nullable', 'integer'],
+            'incluir_bens' => ['nullable', 'boolean'],
+        ]);
         $modeloPdf = $request->input('modelo_pdf', 'completo');
 
         $memoria = $this->montarMemoria($request->all());
@@ -282,14 +250,15 @@ class AtualizacaoJudicialController extends Controller
             return $erro;
         }
 
-        return Pdf::loadView('autenticado.atualizacao-judicial.pdf.memoria', [
-            'modeloPdf' => $modeloPdf,
-            'memoria' => $memoria,
-            'form' => $request->all(),
-            'geradoEm' => now(),
-        ])
-            ->setPaper('a4', 'portrait')
-            ->download('atualizacao-judicial-'.$modeloPdf.'.pdf');
+        // O cálculo salvo dá o Nº estável e a versão; o processo vinculado dá vara, partes e andamentos.
+        $salvo = $request->filled('calculo_id') ? CalculoAtualizacao::doUsuario($request->user()->id)->find($request->integer('calculo_id')) : null;
+        $processo = $this->processoDoUsuario($request, (int) data_get($request->input('respostas_assistente'), 'respostas.processo_id') ?: null)
+            ?? $this->processoPeloNumero($request, $request->input('numero_processo'));
+
+        return response(Calculo::memoria($request->all(), $memoria, $modeloPdf, $request->user(), $salvo, $processo, $request->boolean('incluir_bens', true)), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="atualizacao-judicial-'.$modeloPdf.'.pdf"',
+        ]);
     }
 
     public function exportarExcel(SalvarCalculoAtualizacaoRequest $request, AtualizacaoJudicialXlsxBuilder $builder)
@@ -337,53 +306,15 @@ class AtualizacaoJudicialController extends Controller
             ->findOrFail($id);
     }
 
-    /** @return \Illuminate\Support\Collection<int,array{id:int,nome:string}> */
-    private function clientesDoUsuario(Request $request)
-    {
-        return Cliente::where('user_id', $request->user()->id)
-            ->where('ativo', true)
-            ->orderBy('nome')
-            ->get(['id', 'nome', 'razao_social', 'nome_fantasia'])
-            ->map(fn ($c) => [
-                'id' => $c->id,
-                'nome' => $c->nome ?: ($c->nome_fantasia ?: $c->razao_social),
-            ])
-            ->values();
-    }
-
     /** Processo do acervo DESTE usuário, ou null. Mesmo racional de escopo do acharDoUsuario(). */
     private function processoDoUsuario(Request $request, ?int $id): ?Processo
     {
         return $id ? Processo::where('user_id', $request->user()->id)->find($id) : null;
     }
 
-    /**
-     * Processo do acervo cujo número casa com o do cálculo, comparando só dígitos — que é como o
-     * resto do sistema compara número de processo (`Processo::normalizarNumero`).
-     *
-     * Exige os 20 dígitos do padrão CNJ: número parcial digitado à mão casaria por prefixo com
-     * processo alheio ao caso e criaria link errado entre duas peças jurídicas.
-     */
     private function processoPeloNumero(Request $request, ?string $numero): ?Processo
     {
-        $digitos = Processo::normalizarNumero($numero);
-
-        if (strlen($digitos) !== 20) {
-            return null;
-        }
-
-        return Processo::where('user_id', $request->user()->id)
-            ->where('numero_cnj', $digitos)
-            ->first();
-    }
-
-    /** @return array{id:int,numero:string}|null */
-    private function resumoDoProcesso(?Processo $processo): ?array
-    {
-        return $processo === null ? null : [
-            'id' => $processo->id,
-            'numero' => $processo->numero_formatado ?: $processo->numero_cnj,
-        ];
+        return $this->assistente->processoPeloNumero(Processo::where('user_id', $request->user()->id), $numero);
     }
 
     private function sincronizarLancamentos(CalculoAtualizacao $calculo, Request $request): void
@@ -403,6 +334,12 @@ class AtualizacaoJudicialController extends Controller
             $lancamento->user_id = $calculo->user_id;
             $calculo->lancamentos()->save($lancamento);
         }
+    }
+
+    /** O que muda a conta. Título, partes e observações não mudam a versão. */
+    private function impressao(CalculoAtualizacao $c): string
+    {
+        return md5(json_encode(array_diff_key($this->memoria->entradaDoModelo($c), ['titulo' => true])));
     }
 
     /**

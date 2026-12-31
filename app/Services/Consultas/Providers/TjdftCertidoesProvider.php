@@ -15,9 +15,15 @@ use Illuminate\Support\Facades\Log;
  *
  * Medido ao vivo em 2026-09-15, com seis certidões reais emitidas de graça: o canal do NUCER é uma
  * SPA Quasar sobre uma **API REST aberta**, e o contrato inteiro saiu do bundle antes de qualquer
- * chamada. São duas requisições para emitir e uma para baixar, todas gratuitas, **sem captcha e sem
- * login** — o Keycloak do tribunal existe, mas só as rotas `/interno/*` o exigem; `/api/ext/*` é a
- * instância pública do cliente HTTP deles.
+ * chamada. São duas requisições para emitir e uma para baixar, todas gratuitas, **sem login** — o
+ * Keycloak do tribunal existe, mas só as rotas `/interno/*` o exigem; `/api/ext/*` é a instância
+ * pública do cliente HTTP deles.
+ *
+ * 🔴 **Desde dez/2026 o passo 1 exige ALTCHA** (medido em 22/12/2026: sem ele, `400 CaptchaInvalido`).
+ * É prova de trabalho, não captcha de imagem: `GET /api/ext/captcha/desafio` devolve parâmetros PBKDF2
+ * assinados, o cliente acha o contador e manda a solução no header `X-Altcha`, como a SPA faz no
+ * navegador (`gr.adicionarCaptcha` no bundle). Resolvido aqui, sem solver pago: R$ 0, alguns segundos
+ * de CPU (`resolverDesafioAltcha`). Vale para PJ e PF; o POST de emissão não pede.
  *
  * 🔴 **O CNPJ é a chave, e quem consulta a Receita é o TRIBUNAL.** `GET /api/ext/pessoas/{doc}`
  * devolve a razão social, e é ela que vai no pedido. É o OPOSTO do TJRS
@@ -25,6 +31,14 @@ use Illuminate\Support\Facades\Log;
  * inexistente recebia certidão negativa. Aqui o inexistente é barrado no passo 1 (`500`
  * `ErroNaConsultaReceita`) e nunca chega à emissão — não há como fabricar um "nada consta".
  * Consequência de desenho: nunca mandar nome do NOSSO cadastro, só o que a origem resolveu.
+ *
+ * ⚠️ **CPF (só a cível): provado em 22/12/2026.** A SPA pede o nome junto do CPF e a origem confere
+ * o PRIMEIRO nome na Receita no passo 1 (`GET /api/ext/pessoas/{doc}?nome=`, o mesmo parâmetro que
+ * vai vazio no CNPJ): o nome informado vai em maiúsculas e sem acento (`nomeParaConferencia`). Na
+ * prova o passo 1 devolveu o `nome_receita` inteiro, sem máscara, e ele é o que vai no pedido; o
+ * nome conferido só entra se a origem um dia não o devolver. O erro de primeiro nome que não confere
+ * não foi exercido (a SPA o chama de `PrimeiroNomeDiferenteNaReceitaError`): qualquer recusa nomeada
+ * do passo 1 para CPF fecha sem cobrar. Ver `docs/provedores/tjdft/smokes.md`.
  *
  * 🔴 **A URL do PDF expira em 900 segundos** (`X-Amz-Expires=900`, MinIO presignado). O download
  * acontece na mesma execução, logo após o POST — não é um link para guardar e buscar depois, como
@@ -67,18 +81,39 @@ class TjdftCertidoesProvider implements ConsultaProvider
             return $this->resposta('fatal', 'Pedido ao TJDFT sem documento ou sem tipo de certidão.');
         }
 
+        $pf = Documento::ehCpf($documento);
+        $nomeInformado = $pf ? self::nomeParaConferencia((string) ($params['nome'] ?? '')) : '';
+
+        if ($pf && $nomeInformado === '') {
+            return $this->resposta('fatal', 'Para CPF, o TJDFT confere o primeiro nome da pessoa na Receita antes de '
+                .'emitir, e o pedido chegou sem o nome. Nada foi cobrado.');
+        }
+
+        // ── 0 · a verificação de segurança que o passo 1 exige (ALTCHA, prova de trabalho) ─────
+        $altcha = $this->altcha($api);
+
+        if ($altcha === null) {
+            return $this->resposta('retry', 'O TJDFT não entregou a verificação de segurança, ou ela não foi resolvida a tempo.');
+        }
+
         // ── 1 · quem é o alvo, segundo a Receita que o PRÓPRIO tribunal consulta ───────────────
-        $pessoa = $this->pegar($api.'/api/ext/pessoas/'.rawurlencode($documento).'?nome=');
+        // CNPJ: `?nome=` vazio, como a SPA manda. CPF: o nome informado, que a origem confere.
+        $pessoa = $this->pegar($api.'/api/ext/pessoas/'.rawurlencode($documento).'?nome='.rawurlencode($nomeInformado), ['X-Altcha' => $altcha]);
 
         if ($pessoa === null) {
             return $this->resposta('retry', 'O TJDFT não respondeu à identificação do consultado.');
         }
 
         if (! $pessoa->successful()) {
-            return $this->identificacaoRecusada($pessoa);
+            return $this->identificacaoRecusada($pessoa, $pf);
         }
 
         $nome = trim((string) ($pessoa->json('nome_receita') ?? ''));
+
+        // CPF: se o passo 1 não devolver o nome (ou devolver mascarado), vai o que ele acabou de conferir.
+        if ($pf && ($nome === '' || str_contains($nome, '*'))) {
+            $nome = $nomeInformado;
+        }
 
         if ($nome === '') {
             return $this->resposta('retry', 'O TJDFT identificou o documento mas não devolveu a razão social.');
@@ -169,19 +204,134 @@ class TjdftCertidoesProvider implements ConsultaProvider
      * vota no breaker — é a cicatriz da CNDT de 2026-09-14, em que três documentos com dígito ruim
      * tiraram a fonte da venda para a base inteira ([[project-cndt-http-api-stateless]]).
      */
-    private function identificacaoRecusada(Response $resposta): RespostaProvider
+    private function identificacaoRecusada(Response $resposta, bool $pf = false): RespostaProvider
     {
-        if ((string) ($resposta->json('erro') ?? '') !== 'ErroNaConsultaReceita') {
-            return $this->resposta('retry', 'O TJDFT recusou a identificação do consultado ('.$resposta->status().').');
+        $erro = (string) ($resposta->json('erro') ?? '');
+
+        // A verificação de segurança voltou recusada: é o nosso lado (solução velha ou errada), não o
+        // documento nem o nome. Tentar de novo resolve um desafio novo.
+        if ($erro === 'CaptchaInvalido') {
+            Log::warning('tjdft: verificação de segurança recusada no passo 1', ['http' => $resposta->status()]);
+
+            return $this->resposta('retry', 'O TJDFT recusou a verificação de segurança do passo 1.');
         }
 
-        return $this->resposta(
-            'fatal',
-            'O TJDFT não conseguiu identificar este CPF/CNPJ na Receita Federal, e sem isso ele não '
-                .'emite certidão. 🔴 Isso NÃO significa que não existam processos: o documento sequer '
-                .'chegou a ser pesquisado. Nada foi cobrado.',
-            origemRespondeu: true,
-        );
+        if ($erro === 'ErroNaConsultaReceita') {
+            return $this->resposta(
+                'fatal',
+                'O TJDFT não conseguiu identificar este CPF/CNPJ na Receita Federal'
+                    .($pf ? ' com o nome informado' : '').', e sem isso ele não emite certidão. 🔴 Isso '
+                    .'NÃO significa que não existam processos: o documento sequer chegou a ser pesquisado. '
+                    .'Nada foi cobrado.',
+                origemRespondeu: true,
+            );
+        }
+
+        // CPF com recusa NOMEADA pela origem e que não é queda (4xx, ou 500 com `erro`): o mais
+        // provável é o primeiro nome não conferir. Repetir daria a mesma recusa. O código vai ao log
+        // para a prova real fixar o nome do erro (ainda não medido).
+        if ($pf && $erro !== '' && ($resposta->clientError() || $resposta->status() === 500)) {
+            Log::warning('tjdft: CPF recusado na identificação', ['erro' => $erro, 'http' => $resposta->status()]);
+
+            return $this->resposta(
+                'fatal',
+                'O TJDFT não confirmou o nome informado para este CPF na Receita Federal (ele confere o '
+                    .'primeiro nome). Confira o nome e peça de novo. 🔴 Isso NÃO significa que não existam '
+                    .'processos: o documento sequer chegou a ser pesquisado. Nada foi cobrado.',
+                origemRespondeu: true,
+            );
+        }
+
+        return $this->resposta('retry', 'O TJDFT recusou a identificação do consultado ('.$resposta->status().').');
+    }
+
+    /**
+     * O nome que vai para a origem conferir: maiúsculas, sem acento e com um espaço entre as partes,
+     * como a Receita grava. Isolado de propósito: é o ponto que a prova real pode ajustar.
+     */
+    public static function nomeParaConferencia(string $nome): string
+    {
+        return trim((string) preg_replace('/\s+/u', ' ', mb_strtoupper(\Illuminate\Support\Str::ascii($nome))));
+    }
+
+    /**
+     * O valor do header `X-Altcha`: o desafio como a origem o mandou mais a solução, em JSON e base64,
+     * exatamente o que a SPA envia. `null` se o desafio não veio ou não foi resolvido antes de expirar.
+     */
+    private function altcha(string $api): ?string
+    {
+        $resposta = $this->pegar($api.'/api/ext/captcha/desafio');
+        $desafio = $resposta !== null && $resposta->successful() ? $resposta->json() : null;
+
+        if (! is_array($desafio)) {
+            return null;
+        }
+
+        // Até onde dá para procurar: o teto da config, e nunca além da validade do desafio (com folga).
+        $limite = (float) config('consultas.providers.tjdft_certidoes.captcha_segundos', 200);
+        $expira = (int) data_get($desafio, 'parameters.expiresAt', 0);
+        if ($expira > 0) {
+            $limite = min($limite, $expira - time() - 15);
+        }
+
+        $solucao = $limite > 0 ? self::resolverDesafioAltcha($desafio, $limite) : null;
+
+        if ($solucao === null) {
+            Log::warning('tjdft: verificação de segurança não resolvida', ['limite_s' => $limite]);
+
+            return null;
+        }
+
+        return base64_encode((string) json_encode(['challenge' => $desafio, 'solution' => $solucao], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+    }
+
+    /**
+     * ALTCHA v2 por PBKDF2, como o worker da SPA: senha = nonce + contador (uint32 big-endian), sal e
+     * custo do desafio; a solução é o primeiro contador cuja chave derivada começa por `keyPrefix`.
+     * `openssl_pbkdf2` é ~5x mais rápido que `hash_pbkdf2` (medido: 2,8 ms contra 14,7 ms por tentativa
+     * com custo 5.000; o desafio de 22/12 saiu no contador 7.747, ~22 s).
+     *
+     * @param  array<string, mixed>  $desafio
+     * @return array{counter: int, derivedKey: string}|null
+     */
+    public static function resolverDesafioAltcha(array $desafio, float $limiteSegundos): ?array
+    {
+        $p = (array) ($desafio['parameters'] ?? []);
+        $algoritmo = match ((string) ($p['algorithm'] ?? '')) {
+            'PBKDF2/SHA-256' => 'sha256',
+            'PBKDF2/SHA-384' => 'sha384',
+            'PBKDF2/SHA-512' => 'sha512',
+            default => null,
+        };
+        $custo = (int) ($p['cost'] ?? 0);
+        $tamanho = (int) ($p['keyLength'] ?? 32);
+        $prefixo = strtolower((string) ($p['keyPrefix'] ?? ''));
+        $hex = fn (mixed $v) => is_string($v) && $v !== '' && strlen($v) % 2 === 0 && ctype_xdigit($v) ? hex2bin($v) : false;
+        $nonce = $hex($p['nonce'] ?? null);
+        $sal = $hex($p['salt'] ?? null);
+
+        if ($algoritmo === null || $custo < 1 || $tamanho < 1 || $nonce === false || $sal === false
+            || $prefixo === '' || ! ctype_xdigit($prefixo) || strlen($prefixo) > $tamanho * 2) {
+            return null;
+        }
+
+        $fim = microtime(true) + $limiteSegundos;
+
+        for ($contador = 0; $contador <= 0xFFFFFFFF; $contador++) {
+            if ($contador % 10 === 0 && microtime(true) > $fim) {
+                return null;
+            }
+            $chave = openssl_pbkdf2($nonce.pack('N', $contador), $sal, $tamanho, $custo, $algoritmo);
+            if ($chave === false) {
+                return null;
+            }
+            $chaveHex = bin2hex($chave);
+            if (str_starts_with($chaveHex, $prefixo)) {
+                return ['counter' => $contador, 'derivedKey' => $chaveHex];
+            }
+        }
+
+        return null;
     }
 
     /** O passo 2 recusou o pedido. */
@@ -215,10 +365,11 @@ class TjdftCertidoesProvider implements ConsultaProvider
         );
     }
 
-    private function pegar(string $url): ?Response
+    /** @param  array<string, string>  $headers */
+    private function pegar(string $url, array $headers = []): ?Response
     {
         try {
-            return $this->cliente()->get($url);
+            return $this->cliente()->withHeaders($headers)->get($url);
         } catch (\Throwable) {
             return null;
         } finally {

@@ -28,6 +28,9 @@
     <div class="rel-secao-topo"><div><h2 id="rel-imovel-pedido-titulo">Novo relatório Compra de imóvel</h2><p>Informe a matrícula e quem está vendendo. O preço aparece antes de pagar.</p></div></div>
     <form id="rel-imovel-form" class="rel-col" novalidate data-max-vendedores="{{ 1 + (int) config('relatorios.imovel.vendedores_extra_max', 3) }}" data-orcamento-url="{{ route('app.relatorios.imovel.orcamento') }}" data-store-url="{{ route('app.relatorios.imovel.store') }}">
         <div class="rel-passo"><div><h3>Matrícula</h3><p>Município e UF são os do <strong>cartório</strong>, que pode não ser o do imóvel.</p></div></div>
+        <div id="rel-imovel-alvo" hidden>
+            <button type="button" class="rel-btn rel-btn--secundario" id="rel-imovel-adicionar" aria-haspopup="dialog"><span aria-hidden="true">+</span> Adicionar Alvo</button>
+        </div>
         @if($acervoImovel !== [])
             <div class="rel-campo">
                 <label for="rel-imovel-acervo">Usar matrícula que já comprei</label>
@@ -75,11 +78,22 @@
         <p class="rel-ajuda">O prazo de emissão da matrícula depende do cartório. Acompanhamos o mesmo pedido, sem repetir a compra. Se a entrega falhar, o pagamento na origem precisa ser conferido antes do estorno. Cada bloco de análise dos vendedores precisa de ao menos uma resposta útil; bloco inteiro ausente gera entrega parcial e compensação proporcional do serviço, com peso igual por bloco e preservação dos custos externos comprovadamente pagos.</p>
         <label class="rel-aceite" for="rel-imovel-aceite"><input type="checkbox" id="rel-imovel-aceite"> <span>Declaro ter legítimo interesse na compra deste imóvel.</span></label>
 
+        @if(! \App\Support\FonteSensivel::restrita(\App\Support\FonteSensivel::CREDITO_COMPLETO))
+            <label class="rel-credito-opcao">
+                <span><strong>Incluir Crédito Completo</strong><span>Boa Vista, Serasa e Quod, sem Repetir, para os Vendedores Informados</span></span>
+                <input id="rel-imovel-credito-completo" type="checkbox" role="switch">
+            </label>
+        @else
+            <div class="rel-credito-opcao odLinhaRestrita"><strong>Incluir Crédito Completo</strong><x-acesso-restrito nome="Crédito Completo" /></div>
+        @endif
         <div class="rel-preco">
             <div>
                 <span class="rel-ajuda">Total do relatório</span>
                 <div class="rel-preco__valor" id="rel-imovel-preco" aria-live="polite">-</div>
                 <div class="rel-preco__det" id="rel-imovel-preco-det"></div>
+                <dl id="rel-imovel-preco-credito" class="rel-preco-bens" hidden>
+                    <div><dt>Crédito Completo</dt><dd id="rel-imovel-adicional-credito"></dd></div>
+                </dl>
             </div>
             <div class="rel-navegacao-acoes">
                 <button type="button" class="rel-btn rel-btn--secundario" id="rel-imovel-cotar">Calcular preço</button>

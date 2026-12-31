@@ -86,14 +86,23 @@ it('aprovar segue para a quitação sem débito; o teto do dia vale', function (
     $p = cadApiOrcar($protocolo);
     $corpo = ['versao' => $p->correlacao['orcamento']['versao'], 'emolumento_max' => 153.96];
 
+    \Illuminate\Support\Facades\Notification::fake();
+    $admin = User::factory()->create(['is_admin' => true]);
     config(['api.relatorios.isentas_teto_dia' => 100]);
-    $this->postJson("/v1/documentos/{$protocolo}/aprovar", $corpo, cadApiH($t))->assertStatus(422)
-        ->assertJsonPath('errors.0', 'O limite diário de cartório desta conta foi atingido.');
-    config(['api.relatorios.isentas_teto_dia' => 500]);
+    $this->postJson("/v1/documentos/{$protocolo}/aprovar", $corpo, cadApiH($t))->assertStatus(202)
+        ->assertJsonPath('data.0.espera', 'cartorio');
+    Queue::assertNotPushed(QuitarCadeiaDominialJob::class);
+    $this->artisan('parceiro:retomar-teto')->assertSuccessful();
+    Queue::assertNotPushed(QuitarCadeiaDominialJob::class);
+    $this->travel(1)->day();
+    $this->artisan('parceiro:retomar-teto')->assertSuccessful();
+    \Illuminate\Support\Facades\Notification::assertSentTo($admin, App\Notifications\TetoParceiroAdmin::class,
+        fn ($aviso) => $aviso->tipo === 'excecao');
 
     $this->postJson("/v1/documentos/{$protocolo}/aprovar", $corpo, cadApiH($t))->assertStatus(202)->assertJsonPath('data.0.status', 'processando');
     expect($p->fresh()->estado)->toBe(O::QUITANDO)->and(SaldoTransacao::count())->toBe(0);
     Queue::assertPushed(QuitarCadeiaDominialJob::class, 1);
+    Queue::assertPushedOn('parceiro', QuitarCadeiaDominialJob::class);
 });
 
 it('aprovar com o cartório acima do pago recusa', function () {

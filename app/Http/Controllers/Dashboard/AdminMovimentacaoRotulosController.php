@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Dashboard;
 
-use App\Http\Controllers\Concerns\RespondeAjax;
 use App\Http\Controllers\Controller;
 use App\Models\AdminActionLog;
 use App\Models\MovimentacaoRotulo;
@@ -27,18 +26,13 @@ use Illuminate\Support\Facades\DB;
  */
 class AdminMovimentacaoRotulosController extends Controller
 {
-    use RespondeAjax;
-
-    private const AUTH_LAYOUT_VIEW = 'autenticado.layouts.app';
-
     public function __construct(
         private ClassificadorMovimentacao $classificador,
     ) {}
 
-    public function index(Request $request)
+    /** Fila de triagem, também lida pela gaveta "Rótulos processuais" do Sistema novo. */
+    public function dados(): array
     {
-        $view = 'autenticado.admin.movimentacao-rotulos';
-
         $rotulos = MovimentacaoRotulo::query()
             // Desconhecido primeiro, e dentro dele o mais visto — é a ordem do impacto: o rótulo
             // que aparece 500 vezes classificado errado polui 500 alertas.
@@ -47,7 +41,7 @@ class AdminMovimentacaoRotulosController extends Controller
             ->limit(300)
             ->get();
 
-        $data = [
+        return [
             'rotulos' => $rotulos,
             'pendentes' => $rotulos->where('origem', 'desconhecido')->count(),
             'tiers' => [
@@ -56,12 +50,6 @@ class AdminMovimentacaoRotulosController extends Controller
                 ProcessoMovimentacao::TIER_RUIDO => 'Ruído: nunca notifica',
             ],
         ];
-
-        if ($this->isAjaxRequest($request)) {
-            return response(view($view, $data)->render())->header('Content-Type', 'text/html');
-        }
-
-        return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => $view], $data));
     }
 
     /**
@@ -110,6 +98,13 @@ class AdminMovimentacaoRotulosController extends Controller
             ],
         ]);
 
+        // Formulário da gaveta do Sistema novo (página inteira, sem fetch): volta para a gaveta.
+        if ($this->daGaveta($request)) {
+            return redirect()->route('app.admin.sistema', ['gaveta' => 'rotulos'])->with('status', $afetadas > 0
+                ? "Classificação salva. {$afetadas} ".($afetadas === 1 ? 'movimentação corrigida.' : 'movimentações corrigidas.')
+                : 'Classificação salva.');
+        }
+
         return response()->json([
             'ok' => true,
             'tier' => $validado['tier'],
@@ -134,6 +129,17 @@ class AdminMovimentacaoRotulosController extends Controller
         $tier = $this->classificador->classificar($rotulo)['tier'];
         ProcessoMovimentacao::where('rotulo', $rotulo)->update(['tier' => $tier]);
 
+        if ($this->daGaveta($request)) {
+            return redirect()->route('app.admin.sistema', ['gaveta' => 'rotulos'])
+                ->with('status', 'A frase voltou à classificação automática.');
+        }
+
         return response()->json(['ok' => true, 'tier' => $tier]);
+    }
+
+    /** A tela antiga posta por fetch e espera JSON; a gaveta do Sistema novo posta o formulário. */
+    private function daGaveta(Request $request): bool
+    {
+        return $request->input('_gaveta') === 'rotulos' && ! $request->expectsJson();
     }
 }

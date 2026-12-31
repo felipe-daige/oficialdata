@@ -193,8 +193,8 @@
         });
     }
 
-    function desligar(botao, assinaturaId, ref) {
-        if (!window.confirm('Desligar o acompanhamento desta certidão?')) return;
+    async function desligar(botao, assinaturaId, ref) {
+        if (!await window.confirmarAcao('Desligar o acompanhamento desta certidão?', 'Desligar')) return;
         botao.disabled = true;
         var params = alvoDe(botao, ref);
         delete params.certidao_id;

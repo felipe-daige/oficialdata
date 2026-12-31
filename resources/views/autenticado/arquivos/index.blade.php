@@ -186,7 +186,7 @@
                                 <thead>
                                     <tr class="border-b border-gray-200 bg-white">
                                         <th class="px-4 py-2 text-left text-sm font-semibold text-gray-600">Arquivo</th>
-                                        <th class="px-3 py-2 text-left text-sm font-semibold text-gray-600">Origem</th>
+                                        <th class="px-3 py-2 text-center text-sm font-semibold text-gray-600">Origem</th>
                                         <th class="px-3 py-2 text-left text-sm font-semibold text-gray-600">Tamanho</th>
                                         <th class="px-3 py-2 text-left text-sm font-semibold text-gray-600">Data</th>
                                         <th class="px-3 py-2 text-right text-sm font-semibold text-gray-600">Ações</th>
@@ -222,7 +222,7 @@
                                                     </div>
                                                 </div>
                                             </td>
-                                            <td class="px-3 py-3">
+                                            <td class="text-center px-3 py-3">
                                                 <span class="inline-flex px-2 py-0.5 rounded text-sm font-semibold text-white" title="{{ $arquivo['origem_label'] }}" style="background-color: {{ $badgeOrigem[$arquivo['origem']][1] ?? '#047857' }}">
                                                     {{ $badgeOrigem[$arquivo['origem']][0] ?? 'Sistema' }}
                                                 </span>
@@ -448,7 +448,7 @@
     <x-confirmar-exclusao-arquivo />
 
     @if(($espacoAddon['is_owner'] ?? false) && ($espacoAddon['tem_assinatura'] ?? false))
-        <x-modal-painel id="modal-espaco" titulo="Confirmar espaço adicional" largura="28rem"
+        <x-modal-painel id="modal-espaco" titulo="Confirmar espaço adicional" tamanho="pequena"
                         fechar="fecharModalEspaco()">
             <div class="space-y-3 text-sm">
                 <div class="flex items-center justify-between"><span class="text-gray-600">Pacotes de espaço</span><strong id="modal-espaco-qtd" class="text-gray-900"></strong></div>

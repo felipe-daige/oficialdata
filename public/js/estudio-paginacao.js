@@ -1,5 +1,5 @@
 // O mesmo controle atende Blade, listas locais e o catálogo em Shadow DOM.
-class PaginacaoEstudio extends HTMLElement {
+if (!customElements.get("od-paginacao")) customElements.define("od-paginacao", class extends HTMLElement {
     connectedCallback() {
         if (this.shadowRoot) return;
         const atual = Number(this.getAttribute("pagina"));
@@ -19,17 +19,17 @@ class PaginacaoEstudio extends HTMLElement {
                 `<option ${i + 1 === atual ? "selected" : ""}>${i + 1}</option>`).join("")}</select>`
             : `<input aria-label="Página" type="number" inputmode="numeric" min="1" max="${total}" value="${atual}" required>`;
         root.innerHTML = `<style>
-            :host {display:inline-flex;vertical-align:middle;color:var(--ink);font:500 14px/1.2 Inter,sans-serif}
+            :host {display:inline-flex;vertical-align:middle;color:var(--ink);font:500 14px/1.2 Archivo,sans-serif}
             nav {display:flex;align-items:center;gap:5px;white-space:nowrap;font-variant-numeric:tabular-nums}
-            button,select,input {height:30px;border:1px solid var(--edge);border-radius:9px;background:var(--paper);color:inherit;font:inherit;cursor:pointer;padding:0 5px}
-            button {display:grid;place-items:center;width:30px;color:var(--blue)}
+            button,select,input {height:var(--paginacao-toque, 30px);border:1px solid var(--edge);border-radius:9px;background:var(--paper);color:inherit;font:inherit;cursor:pointer;padding:0 5px}
+            button {display:grid;place-items:center;width:var(--paginacao-toque, 30px);color:var(--blue)}
             svg {width:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
             input {width:6ch;text-align:center;cursor:text;appearance:textfield}
             input::-webkit-inner-spin-button {appearance:none}
             :is(button,select,input):enabled:hover {border-color:var(--blue)}
             :focus-visible {outline:2px solid var(--blue);outline-offset:1px}
             button:disabled {color:var(--sub);opacity:.48;cursor:default}
-            @media(pointer:coarse){button,select,input {min-height:40px} button {width:40px}}
+            @media(pointer:coarse){button,select,input {min-height:var(--paginacao-toque, 40px)} button {width:var(--paginacao-toque, 40px)}}
         </style><nav aria-label="Paginação">${seta(-1, "Página anterior")}${campo} de ${total}${seta(1, "Próxima página")}</nav>`;
         const ir = (pagina) => {
             if (pagina === atual) return;
@@ -57,8 +57,7 @@ class PaginacaoEstudio extends HTMLElement {
         anterior.onclick = () => ir(atual - 1);
         proxima.onclick = () => ir(atual + 1);
     }
-}
-customElements.define("od-paginacao", PaginacaoEstudio);
+});
 window.paginacaoEstudio = (pagina, total) => total > 1
     ? `<od-paginacao pagina="${Number(pagina)}" total="${Number(total)}"></od-paginacao>`
     : "";

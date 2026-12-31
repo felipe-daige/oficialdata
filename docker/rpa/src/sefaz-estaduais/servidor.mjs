@@ -130,14 +130,20 @@ export function criarFilaSpPe(emFila) {
   };
 }
 
+/** Com a CRF do PE na porta própria (17/12/2026), a ponte legada do PE sai do atendente principal. */
+export function ufsDoAtendentePrincipal(ufs, regularidadePe) {
+  return regularidadePe ? ufs.filter(uf => uf !== 'PE') : ufs;
+}
+
 export async function iniciar() {
   const ufs = (process.env.RPA_ESTADUAIS_UFS ?? 'AP,SP,PE,PB').split(',');
   if (!ufs.length || ufs.some(uf => !['AP', 'SP', 'PE', 'PB', 'DF', 'AM', 'CE', 'AL', 'SC', 'RR', 'SE', 'RO', 'TO', 'PI', 'MT'].includes(uf))) throw Error('ESCOPO_ESTADUAL_INVALIDO');
   const regularidadePe = process.env.RPA_SEFAZ_PE_REGULARIDADE === '1';
   if (regularidadePe && !ufs.includes('SP')) throw Error('REGULARIDADE_PE_EXIGE_SP_NO_MESMO_PROCESSO');
+  const ufsPrincipal = ufsDoAtendentePrincipal(ufs, regularidadePe);
   const [{ config }, { emFila }, { pedirCertidao }, { servicoSp }, { servicoPe }, { pedirCertidaoPb }, { pedirCertidaoDf }, { pedirCertidaoAm, recuperarCertidaoAm }, { pedirCertidaoCe, recuperarCertidaoCe }, { pedirCertidaoAl, recuperarCertidaoAl }, { pedirCertidaoSc, recuperarCertidaoSc }, { pedirCertidaoRr, recuperarCertidaoRr }, { pedirCertidaoSe, recuperarCertidaoSe }, { pedirCertidaoRo, recuperarCertidaoRo }, { pedirCertidaoTo, recuperarCertidaoTo }, { pedirCertidaoPi, recuperarCertidaoPi }, { pedirCertidaoMt, recuperarCertidaoMt }] = await Promise.all([
     import('../config.js'), import('../fila.js'), ufs.includes('AP') ? import('../sefaz-ap/certidao.mjs') : {},
-    ufs.includes('SP') ? import('../sefaz-sp/servico.mjs') : {}, ufs.includes('PE') ? import('../sefaz-pe/servico.mjs') : {},
+    ufs.includes('SP') ? import('../sefaz-sp/servico.mjs') : {}, ufsPrincipal.includes('PE') ? import('../sefaz-pe/servico.mjs') : {},
     ufs.includes('PB') ? import('../sefaz-pb/certidao.mjs') : {},
     ufs.includes('DF') ? import('../sefaz-df/certidao.mjs') : {},
     ufs.includes('AM') ? import('../sefaz-am/certidao.mjs') : {},
@@ -162,7 +168,7 @@ export async function iniciar() {
     ce: pedirCertidaoCe, recuperarCe: recuperarCertidaoCe, al: pedirCertidaoAl, recuperarAl: recuperarCertidaoAl, sc: pedirCertidaoSc, recuperarSc: recuperarCertidaoSc, rr: pedirCertidaoRr, recuperarRr: recuperarCertidaoRr, se: pedirCertidaoSe, recuperarSe: recuperarCertidaoSe, ro: pedirCertidaoRo, recuperarRo: recuperarCertidaoRo, to: pedirCertidaoTo, recuperarTo: recuperarCertidaoTo, pi: pedirCertidaoPi, recuperarPi: recuperarCertidaoPi,
     mt: pedirCertidaoMt, recuperarMt: recuperarCertidaoMt,
     fila: filaSpPe.principal, revisao,
-    registrar: criarRegistroPedidos(diretorio + '/pedidos'), ufs });
+    registrar: criarRegistroPedidos(diretorio + '/pedidos'), ufs: ufsPrincipal });
   const portaPe = Number(process.env.RPA_SEFAZ_PE_PORTA ?? 3033);
   const servidores = [[servidor, porta]];
   if (regularidadePe) {

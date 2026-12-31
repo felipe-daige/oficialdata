@@ -81,9 +81,9 @@ it('a prévia nunca vai à rede — o painel não pode depender do cartório est
 
 it('renderiza o painel com o bloco de cartório e a prévia', function () {
     $this->actingAs($this->admin)
-        ->get(route('app.admin.comercial.index'))
+        ->get(route('app.admin.ofertas'))
         ->assertOk()
-        ->assertSee('Documentos de cartório')
-        ->assertSee('Custo de API por documento')
+        ->assertSee('Documentos de Cartório')
+        ->assertSee('Custo de API por Documento')
         ->assertSee('Rio de Janeiro/RJ');
 });

@@ -255,6 +255,8 @@ test('o painel conta partes com a MESMA chave do acervo — participante 5 nao e
     // Aqui o encontro é FORÇADO: no banco de teste a factory do usuário e o middleware de empresa
     // própria já consumiram as duas sequências em ritmos diferentes.
     expect(Participante::whereKey($cliente->id)->exists())->toBeFalse();
+    // A ficha da pessoa prende o id do participante; sai antes da renumeração e renasce com ela.
+    DB::table('pessoas')->where('participante_id', $participante->id)->delete();
     DB::table('participantes')->where('id', $participante->id)->update(['id' => $cliente->id]);
     $participante = Participante::findOrFail($cliente->id);
     expect($participante->id)->toBe($cliente->id);

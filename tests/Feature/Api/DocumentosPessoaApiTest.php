@@ -58,10 +58,30 @@ it('cada consulta monta as chaves do estado e do tipo', function () {
         ->and($api->chaves('certidao-justica-federal', 'PF', ''))->toBe(['certidao_trf'])
         ->and($api->chaves('protestos', 'PF', 'SP'))->toBe(['protestos'])
         ->and($api->chaves('debitos-federais', 'PJ', 'SP'))->toBe(['cnd_federal'])
-        ->and(DocumentosPessoaApi::DOCS)->toBe(['certidao-trabalhista', 'certidao-civel-tj', 'certidao-justica-federal', 'protestos', 'debitos-federais', 'dividas', 'sancoes', 'processos', 'endereco-recente', 'contatos-enderecos', 'endereco-completo', 'cpf-pelo-nome', 'empresas-socio'])
+        ->and(DocumentosPessoaApi::DOCS)->toBe(['certidao-trabalhista', 'certidao-civel-tj', 'certidao-justica-federal', 'protestos', 'debitos-federais', 'dividas', 'sancoes', 'processos', 'endereco-recente', 'contatos-enderecos', 'endereco-completo', 'cpf-pelo-nome', 'empresas-socio', 'ambiental', 'trabalho-escravo', 'terras-sigef', 'score-negativacoes', 'renda-estimada'])
         ->and($api->chaves('endereco-recente', 'PF', ''))->toBe(['cadastro_quod'])->and($api->chaves('endereco-recente', 'PJ', ''))->toBe(['cadastro_quod'])
         ->and(DocumentosPessoaApi::ehPessoa('protestos'))->toBeTrue()
         ->and(DocumentosPessoaApi::ehPessoa('matricula'))->toBeFalse();
+});
+
+it('rural por pessoa: ambiental, trabalho escravo e terras do SIGEF, nacionais e só com a fonte no ar', function () {
+    // 25/12/2026: só caminho nosso. Os débitos do Ibama (revenda) entram quando estiverem no ar.
+    catalogoPessoa([...chavesPessoaTodas(), 'ambiental_documento', 'sit_trabalho_escravo', 'sigef_parcelas'], ['ambiental_documento' => 2.99, 'sit_trabalho_escravo' => 2.99, 'sigef_parcelas' => 2.99]);
+    $api = app(DocumentosPessoaApi::class);
+
+    foreach (['PF', 'PJ'] as $tipo) {
+        expect($api->chaves('ambiental', $tipo, ''))->toBe(['ambiental_documento'])
+            ->and($api->chaves('trabalho-escravo', $tipo, ''))->toBe(['sit_trabalho_escravo'])
+            ->and($api->chaves('terras-sigef', $tipo, ''))->toBe(['sigef_parcelas']);
+    }
+    expect(DocumentosPessoaApi::semEstado('ambiental'))->toBeTrue()
+        ->and(DocumentosPessoaApi::semEstado('trabalho-escravo'))->toBeTrue()
+        ->and(DocumentosPessoaApi::semEstado('terras-sigef'))->toBeTrue()
+        ->and($api->preco(['ambiental_documento'], 'ambiental')['total'])->toBe(2.99);
+
+    catalogoPessoa([...chavesPessoaTodas(), 'ambiental_documento', 'ibama_debitos']);
+    expect(app(DocumentosPessoaApi::class)->chaves('ambiental', 'PJ', ''))->toBe(['ambiental_documento', 'ibama_debitos'])
+        ->and(app(DocumentosPessoaApi::class)->chaves('terras-sigef', 'PJ', ''))->toBe([]);
 });
 
 it('protestos é só a consulta com datas: preço único, e sem ela no ar não vende', function () {
@@ -188,7 +208,7 @@ it('pede: lote a R$ 0, sem débito, com as chaves, o nascimento e o preço por c
         ->and((float) data_get($lote->resultado_resumo, 'documento_parceiro.preco.total'))->toBe(4.9)
         ->and((float) data_get($lote->resultado_resumo, 'documento_parceiro.preco.por_chave.cndt'))->toBe(4.9)
         ->and(app(App\Services\SaldoService::class)->getBalance($owner->fresh()))->toEqual(0.0);
-    Bus::assertBatched(fn ($batch) => data_get($batch->jobs->first(), 'alvo.birthdate') === '1980-05-10'
+    Bus::assertBatched(fn ($batch) => $batch->queue() === 'parceiro' && data_get($batch->jobs->first(), 'alvo.birthdate') === '1980-05-10'
         && data_get($batch->jobs->first(), 'alvo.uf') === 'SP' && data_get($batch->jobs->first(), 'alvo.cpf') === '11144477735');
 });
 
@@ -947,3 +967,208 @@ it('empresas do sócio cobra sem vínculo e devolve com base indisponível', fun
         $r->assertJsonPath('data.0.status', 'falhou');
     }
 })->with([['Negativa', 0.0], ['INDISPONIVEL', 2.9]]);
+
+it('entrega à Ficha o segundo grau do TRF1 pelo PDPJ com a ressalva da relação no resultado e no PDF', function (bool $parcial) {
+    [, $owner, $t] = contaPessoaDoc();
+    $chave = 'pdpj_processos_trf1_g2';
+    $bloco = app(FonteRegistry::class)->get($chave)->normalizar(['data' => [[
+        'processos' => [['processo' => '5000001-11.2026.4.01.3400', 'grau' => 2, 'graus' => [2], 'sistema_origem' => 'PDPJ']],
+        'total_encontrado' => 1, 'relacao_parcial' => $parcial,
+    ]]]);
+    $lote = lotePessoaDoc($owner, 'processos', [$chave => 0.10], $bloco, [$chave => ['status' => 'sucesso']]);
+    $lote->update(['resultado_resumo' => array_replace_recursive((array) $lote->resultado_resumo, ['documento_parceiro' => ['marca' => 'ficha']])]);
+
+    $r = $this->getJson('/v1/documentos/'.$lote->id, hPessoaDoc($t))->assertOk()
+        ->assertJsonPath('data.0.status', 'pronto')->assertJsonPath('data.0.devolvido', 0.0)
+        ->assertJsonPath('data.0.resultado.tribunais.0.sigla', 'TRF1')
+        ->assertJsonPath('data.0.resultado.tribunais.0.grau', 2)
+        ->assertJsonPath('data.0.resultado.tribunais.0.n', 1)
+        ->json('data.0.resultado.pessoas.0');
+    expect($r['fontes'][0]['rotulo'])->toContain('TRF1', 'PDPJ', '2º grau')
+        ->and($r['processos'][0]['tribunal'])->toBe($r['fontes'][0]['rotulo'])
+        ->and(str_contains($r['fontes'][0]['status_texto'], 'parcial'))->toBe($parcial);
+
+    $pdf = $this->get('/v1/documentos/'.$lote->id.'/arquivo', hPessoaDoc($t))->assertOk()->streamedContent();
+    $arquivo = tempnam(sys_get_temp_dir(), 'trf1-teste-');
+    try {
+        file_put_contents($arquivo, $pdf);
+        $texto = preg_replace('/\s+/u', ' ', (string) shell_exec('pdftotext '.escapeshellarg($arquivo).' - 2>/dev/null'));
+        expect($texto)->toContain('TRF1', 'PDPJ', '2º grau')
+            ->and(str_contains($texto, 'parcial'))->toBe($parcial);
+    } finally {
+        unlink($arquivo);
+    }
+})->with(['parcial' => true, 'sem corte' => false]);
+
+it('devolve apenas a parcela da reserva do TRF1 sem resposta e mantém o primeiro grau da Ficha', function () {
+    [, $owner, $t] = contaPessoaDoc();
+    $g1 = 'trf1_pje_primeiro_grau';
+    $g2 = 'pdpj_processos_trf1_g2';
+    $lote = lotePessoaDoc($owner, 'processos', [$g1 => 0.10, $g2 => 0.10],
+        [$g1 => ['status' => 'Negativa', 'nada_consta' => true, 'registros' => []]],
+        [$g1 => ['status' => 'nao_encontrado'], $g2 => ['status' => 'retry', 'billable' => false]]);
+
+    $dados = $this->getJson('/v1/documentos/'.$lote->id, hPessoaDoc($t))->assertOk()
+        ->assertJsonPath('data.0.status', 'pronto')->assertJsonPath('data.0.devolvido', 0.1)
+        ->json('data.0.resultado.tribunais');
+    expect(array_column($dados, 'estado', 'grau'))->toMatchArray([1 => 'nada', 2 => 'falhou']);
+});
+
+it('distingue a lista de 30 da Ficha do total de processos confirmados no TRF1', function () {
+    [, $owner, $t] = contaPessoaDoc();
+    $chave = 'pdpj_processos_trf1_g2';
+    $itens = array_map(fn (int $i) => ['processo' => sprintf('5%06d-11.2026.4.01.3400', $i), 'grau' => 2], range(1, 35));
+    $bloco = app(FonteRegistry::class)->get($chave)->normalizar(['data' => [[
+        'processos' => $itens, 'total_encontrado' => 35, 'relacao_parcial' => true,
+    ]]]);
+    $lote = lotePessoaDoc($owner, 'processos', [$chave => 0.10], $bloco, [$chave => ['status' => 'sucesso']]);
+    $lote->update(['resultado_resumo' => array_replace_recursive((array) $lote->resultado_resumo, ['documento_parceiro' => ['marca' => 'ficha']])]);
+
+    $r = $this->getJson('/v1/documentos/'.$lote->id, hPessoaDoc($t))->assertOk()
+        ->assertJsonPath('data.0.resultado.tribunais.0.n', 35)
+        ->json('data.0.resultado.pessoas.0');
+    expect($r['processos'])->toHaveCount(30)
+        ->and($r['fontes'][0]['status_texto'])->toContain('parcial', '30 de 35');
+});
+
+it('andamentos pede a montagem local em lote e reconhece o PDF de pessoa pronto', function () {
+    [, $owner, $t] = contaPessoaDoc();
+    $lote = lotePessoaDoc($owner, 'processos', ['tjmg_eproc_primeiro_grau' => 3.9],
+        ['tjmg_eproc_primeiro_grau' => ['processos' => [], 'total' => 0]],
+        ['tjmg_eproc_primeiro_grau' => ['status' => 'sucesso']]);
+    \Illuminate\Support\Facades\Queue::fake();
+    $ler = fn () => $this->postJson('/v1/andamentos', ['documentos' => [$lote->id]], hPessoaDoc($t))->assertOk();
+    $ler()->assertJsonPath("data.0.documentos.{$lote->id}.status", 'processando');
+    \Illuminate\Support\Facades\Queue::assertPushed(App\Jobs\PrepararPdfPessoaParceiroJob::class, 1);
+    (new App\Jobs\PrepararPdfPessoaParceiroJob($lote->id))->handle(app(App\Services\Api\DocumentosPessoaApi::class));
+    $get = $this->getJson('/v1/documentos/'.$lote->id, hPessoaDoc($t))->assertOk()->assertJsonPath('data.0.status', 'pronto');
+    $ler()->assertJsonPath("data.0.documentos.{$lote->id}.status", $get->json('data.0.status'));
+    \Illuminate\Support\Facades\Queue::assertPushed(App\Jobs\PrepararPdfPessoaParceiroJob::class, 1);
+});
+
+/* Capacidade financeira (29/12/2026): score com cada negativação e renda estimada. */
+
+function catalogoCreditoPessoa(): void
+{
+    catalogoPessoa([...chavesPessoaTodas(), 'credito_score_pf', 'credito_score_pj', 'renda_presumida'],
+        ['credito_score_pf' => 9.90, 'credito_score_pj' => 9.90, 'renda_presumida' => 2.99]);
+}
+
+/** O pedido real sempre leva a marca da Ficha: o laudo é o único PDF destas consultas. */
+function loteCreditoPessoa(App\Models\User $owner, string $doc, string $chave, float $preco, array $bloco): App\Models\ConsultaLote
+{
+    $lote = lotePessoaDoc($owner, $doc, [$chave => $preco], [$chave => $bloco], [$chave => ['status' => 'sucesso']]);
+    $lote->update(['resultado_resumo' => array_replace_recursive((array) $lote->resultado_resumo, ['documento_parceiro' => ['marca' => 'ficha', 'ficha_pedido' => 9]])]);
+
+    return $lote;
+}
+
+function scoreComDivida(): array
+{
+    return ['status' => 'Positiva', 'nada_consta' => false, 'total_registros' => 2, 'valor_total' => 'R$ 1.250,00', 'score' => 312, 'score_faixa' => 'Baixo', 'protestos_informados' => 0,
+        'registros' => [['informante' => 'BANCO EXEMPLO', 'data_debito' => '10/03/2026', 'data_disponibilizacao' => '20/04/2026', 'uf' => 'RS', 'valor' => 'R$ 900,00', 'praca' => 'INTERNO']]];
+}
+
+it('score sai para CPF e CNPJ, renda só para CPF, sem estado, pelo preço do Gratuito', function () {
+    catalogoCreditoPessoa();
+    $api = app(DocumentosPessoaApi::class);
+    expect($api->chaves('score-negativacoes', 'PF', ''))->toBe(['credito_score_pf'])->and($api->chaves('score-negativacoes', 'PJ', ''))->toBe(['credito_score_pj'])
+        ->and($api->chaves('renda-estimada', 'PF', ''))->toBe(['renda_presumida'])->and($api->chaves('renda-estimada', 'PJ', ''))->toBe([])
+        ->and($api->mapa()['score-negativacoes']['RS'])->toBe(['PF' => 9.9, 'PJ' => 9.9])
+        ->and($api->mapa()['renda-estimada']['RS'])->toBe(['PF' => 2.99, 'PJ' => null]);
+});
+
+it('capacidade financeira exige o motivo no pedido e o grava no lote', function (string $doc) {
+    Bus::fake();
+    catalogoCreditoPessoa();
+    [, , $t] = contaPessoaDoc();
+    $corpo = ['documento' => '11144477735', 'nome' => 'MARIA DA SILVA', 'referencia' => 'ficha-9', 'emolumento_max' => 0];
+    $this->postJson('/v1/documentos/'.$doc, $corpo, hPessoaDoc($t))->assertStatus(422);
+    expect(App\Models\ConsultaLote::count())->toBe(0);
+    $this->postJson('/v1/documentos/'.$doc, $corpo + ['finalidade' => 'Análise de crédito para locação'], hPessoaDoc($t))->assertStatus(202);
+    expect(App\Models\ConsultaLote::sole()->sensivel_finalidade)->toBe('Análise de crédito para locação');
+})->with(['score-negativacoes', 'renda-estimada']);
+
+it('entrega cada negativação em campos, sem apontamento no cartão nem dado que não vendemos', function () {
+    [, $owner] = contaPessoaDoc();
+    $lote = loteCreditoPessoa($owner, 'score-negativacoes', 'credito_score_pf', 9.90, scoreComDivida());
+    $s = app(DocumentosPessoaApi::class)->situacao($lote);
+    expect($s['status'])->toBe('pronto')->and($s['devolvido'])->toBe(0.0)
+        ->and($s['resultado']['credito'])->toMatchArray(['tipo' => 'score', 'situacao' => 'consta', 'score' => 312, 'faixa' => 'Baixo', 'total' => 2, 'valor_total' => 'R$ 1.250,00'])
+        ->and($s['resultado']['credito']['dividas'])->toBe([['informante' => 'BANCO EXEMPLO', 'data' => '10/03/2026', 'incluida_em' => '20/04/2026', 'uf' => 'RS', 'valor' => 'R$ 900,00']])
+        ->and($s['resultado']['pessoas'][0]['consultada'])->toBeFalse();
+});
+
+it('sem renda na base se cobra; resposta sem conclusão volta inteira', function () {
+    [, $owner] = contaPessoaDoc();
+    $api = app(DocumentosPessoaApi::class);
+    $vazia = loteCreditoPessoa($owner, 'renda-estimada', 'renda_presumida', 2.99, ['status' => 'Negativa', 'nada_consta' => true]);
+    expect($api->situacao($vazia))->toMatchArray(['status' => 'pronto', 'devolvido' => 0.0])
+        ->and($api->situacao($vazia->fresh())['resultado']['credito'])->toMatchArray(['tipo' => 'renda', 'situacao' => 'nada', 'renda' => null]);
+    App\Models\Cliente::query()->update(['documento' => '52998224725']);
+    $lote = loteCreditoPessoa($owner, 'score-negativacoes', 'credito_score_pf', 9.90, ['status' => 'INDETERMINADO', 'score' => 500]);
+    expect($api->situacao($lote))->toMatchArray(['status' => 'falhou', 'devolvido' => 9.9]);
+});
+
+it('libera o crédito completo só para a conta indicada e mantém catálogo e escopos públicos', function () {
+    [$ficha, , $token] = contaPessoaDoc();
+    [, , $outro] = contaPessoaDoc();
+    $slug = DocumentosPessoaApi::CREDITO_COMPLETO;
+    $catalogo = app(\App\Services\Api\CatalogoApisProprias::class);
+    $rota = '/v1/orcamento/documento/'.$slug;
+    $this->postJson($rota, corpoPessoaDoc(), hPessoaDoc($token))->assertForbidden();
+    config(['api.relatorios.credito_completo_contas' => [$ficha->id], 'advocacia.fontes_em_manutencao' => []]);
+    app('auth')->forgetGuards();
+    $this->postJson($rota, corpoPessoaDoc(), hPessoaDoc($outro))->assertForbidden();
+    $this->postJson('/v1/documentos/'.$slug, corpoPessoaDoc(), hPessoaDoc($outro))->assertForbidden();
+    app('auth')->forgetGuards();
+
+    $fonte = Mockery::mock(\App\Services\Consultas\Contracts\Fonte::class);
+    $fonte->shouldReceive('pronta')->andReturnTrue();
+    $registry = Mockery::mock(FonteRegistry::class)->makePartial();
+    $todas = ['credito_score_pf', 'credito_score_pj', 'serasa', 'quod_restritivo_acoes', 'protestos'];
+    foreach ($todas as $chave) {
+        $registry->shouldReceive('get')->with($chave)->andReturn($fonte);
+        $registry->shouldReceive('indisponivel')->with($chave)->andReturnFalse();
+    }
+    $registry->shouldReceive('aceitaTipo')->andReturnTrue();
+    app()->instance(FonteRegistry::class, $registry);
+    $cat = app(CatalogoFontesAvulsas::class);
+    $cat->shouldReceive('aceitaTipo')->andReturnTrue();
+    $cat->shouldReceive('precoDe')->andReturnUsing(fn (string $c) => match ($c) {
+        'serasa' => 9.90, 'quod_restritivo_acoes' => 2.99, default => 4.90,
+    });
+
+    // Com a mesma lista de fontes, pedir não acrescenta nada ao catálogo público.
+    $abertas = $catalogo->abertasNaVitrine();
+    foreach (['11144477735', '11222333000181'] as $documento) {
+        $this->postJson($rota, corpoPessoaDoc(['documento' => $documento]), hPessoaDoc($token))
+            ->assertOk()->assertJsonPath('data.0.liberado', true)->assertJsonPath('data.0.total', 22.69);
+    }
+    expect($catalogo->abertasNaVitrine())->toBe($abertas)
+        ->and($catalogo->porSlug($slug))->toBeNull()
+        ->and(app(\App\Support\Api\EscoposApi::class)->emissivel('consultas:'.$slug))->toBeFalse()
+        ->and(DocumentosPessoaApi::DOCS)->not->toContain($slug);
+});
+
+it('entrega crédito completo com PDF e devolve somente as bases que falharam', function () {
+    [$ficha, $dono, $token] = contaPessoaDoc();
+    config(['api.relatorios.credito_completo_contas' => [$ficha->id]]);
+    $lote = lotePessoaDoc($dono, DocumentosPessoaApi::CREDITO_COMPLETO,
+        ['credito_score_pf' => 9.90, 'serasa' => 9.90, 'quod_restritivo_acoes' => 2.99, 'protestos' => 4.90],
+        ['credito_score_pf' => scoreComDivida(), 'serasa' => scoreComDivida(), 'quod_restritivo_acoes' => ['status' => 'INDETERMINADO'],
+            'protestos' => ['status' => 'Positiva', 'total_registros' => 1, 'valor_total' => 'R$ 100,00']],
+        array_fill_keys(['credito_score_pf', 'serasa', 'quod_restritivo_acoes', 'protestos'], ['status' => 'sucesso']));
+    $resumo = $lote->resultado_resumo;
+    $resumo['documento_parceiro']['marca'] = 'ficha';
+    $lote->update(['resultado_resumo' => $resumo]);
+
+    $this->getJson('/v1/documentos/'.$lote->id, hPessoaDoc($token))->assertOk()
+        ->assertJsonPath('data.0.status', 'pronto')
+        ->assertJsonPath('data.0.devolvido', 2.99)
+        ->assertJsonPath('data.0.resultado.credito.total', 900.0)
+        ->assertJsonPath('data.0.resultado.credito.protestos.valor', 100.0)
+        ->assertJsonPath('data.0.resultado.credito.bases.2.respondeu', false)
+        ->assertJsonPath('data.0.documento_url', "/v1/documentos/{$lote->id}/arquivo");
+    $this->get('/v1/documentos/'.$lote->id.'/arquivo', hPessoaDoc($token))->assertOk();
+});

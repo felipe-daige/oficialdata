@@ -311,117 +311,90 @@ class InvestigacaoController extends Controller
         private ResolverAlvoPorSemente $resolverSemente,
         private \App\Services\Investigacao\VeiculoDaSemente $veiculoDaSemente,
         private \App\Services\Investigacao\NovidadesDosCasos $novidades,
+        private \App\Services\Investigacao\AcervoInvestigativo $acervo,
     ) {}
 
     /**
-     * Abre o pedido de dossiê: cobra e manda para a fila.
+     * A tela do Dossiê do Caso: pedir (com ou sem leitura por IA), revisar o texto da IA e baixar.
      *
-     * 🔴 Não gera nada aqui. Medido no caso 20: 9 s de montagem e render sem imagens, mais o
-     * pacote — e com fachadas embutidas passa de 200 MB de memória. Requisição HTTP não é lugar
-     * para isso, e a fila é o que permite subir o `memory_limit` só deste trabalho.
+     * 🔴 Gate PRÓPRIO, além do gate do módulo: esta tela COBRA. `dossie_publico` decide quem vê;
+     * admin sempre vê. A rota de download também recusa: esconder o botão e deixar a URL viva
+     * seria gate de fachada.
      */
-    public function dossie(Request $request, int $id): JsonResponse
+    public function dossieTela(int $id)
     {
-        if (! Auth::check()) {
-            return response()->json(['success' => false, 'error' => 'Não autenticado.'], 401);
-        }
+        $caso = $this->casoDoDossie($id);
+        $pedidos = DossiePedido::where(['user_id' => $caso->user_id, 'investigacao_id' => $caso->id])->latest('id')->limit(5)->get();
 
-        // 🔴 Gate PRÓPRIO do dossiê, além do gate do módulo. O canvas abriu ao público em
-        // 2026-08-30; o dossiê não. São coisas de prontidão diferente: esta rota COBRA, despacha
-        // para a fila e monta 39 páginas com imagens. Um gate só para as duas abriria a mais cara
-        // junto com a mais barata, sem ninguém decidir isso.
-        if (! BuscaBens::liberada() || ! BuscaBens::dossieLiberado()) {
-            return response()->json(['success' => false, 'error' => 'O dossiê ainda não está liberado.'], 403);
-        }
-
-        $user = Auth::user();
-        $investigacao = Investigacao::doUsuario($user->id)->whereKey($id)->first();
-
-        if ($investigacao === null) {
-            return response()->json(['success' => false, 'error' => 'Investigação não encontrada.'], 404);
-        }
-
-        $resultado = $this->dossiePedidos->abrir($user, $investigacao, [
-            'imagens' => $request->boolean('imagens'),
-            'leitura' => $request->boolean('leitura'),
-            'zip' => $request->boolean('zip', true),
-        ]);
-
-        if ($resultado['erro'] === 'sem_saldo') {
-            return response()->json([
-                'success' => false,
-                'error' => 'Saldo insuficiente para gerar o dossiê.',
-                'preco' => $this->dossiePedidos->precoPara($user),
-            ], 402);
-        }
-
-        return response()->json([
-            'success' => true,
-            'pedido' => $this->dossiePedidos->paraTela($resultado['pedido']),
-        ]);
+        return response()->view('autenticado.investigacao.dossie', [
+            'caso' => $caso,
+            'preco' => $this->dossiePedidos->precoPara(Auth::user()),
+            'aberto' => $pedidos->first(fn (DossiePedido $p) => $p->aberto()),
+            'prontos' => $pedidos->filter(fn (DossiePedido $p) => $p->pronto())->values(),
+            'falhou' => $pedidos->first()?->status === DossiePedido::STATUS_ERRO ? $pedidos->first() : null,
+        ])->header('Cache-Control', 'private, no-store');
     }
 
-    /** O polling da tela enquanto a fila trabalha. Leitura pura, não cobra. */
-    public function dossieStatus(int $id, int $pedido): JsonResponse
+    /** Abre o pedido: cobra antes de despachar e nunca abre um segundo enquanto houver um aberto. */
+    public function dossie(Request $request, int $id)
     {
-        if (! Auth::check()) {
-            return response()->json(['success' => false, 'error' => 'Não autenticado.'], 401);
-        }
+        $caso = $this->casoDoDossie($id);
+        $resultado = $this->dossiePedidos->abrir(Auth::user(), $caso, $request->boolean('leitura'));
+        $voltar = redirect()->route('app.investigacao.dossie.tela', ['id' => $caso->id]);
 
-        if (! BuscaBens::dossieLiberado()) {
-            return response()->json(['success' => false, 'error' => 'O dossiê ainda não está liberado.'], 403);
-        }
+        return $resultado['erro'] === 'sem_saldo'
+            ? $voltar->with('error', 'Saldo insuficiente para gerar o dossiê.')
+            : $voltar->with('success', 'Pedido recebido. Esta tela avisa quando o dossiê ficar pronto.');
+    }
 
-        $user = Auth::user();
-        $registro = DossiePedido::where('user_id', $user->id)
-            ->where('investigacao_id', $id)
-            ->whereKey($pedido)
-            ->first();
-
-        if ($registro === null) {
-            return response()->json(['success' => false, 'error' => 'Pedido não encontrado.'], 404);
-        }
-
-        return response()->json([
-            'success' => true,
-            'pedido' => $this->dossiePedidos->paraTela($registro),
-            'url' => $registro->pronto()
-                ? route('app.investigacao.dossie.baixar', ['id' => $id, 'pedido' => $registro->id])
-                : null,
+    /** Grava a revisão da leitura com IA (ou a dispensa) e devolve o pedido à fila. */
+    public function dossieRevisar(Request $request, int $id, int $pedido)
+    {
+        $caso = $this->casoDoDossie($id);
+        $registro = DossiePedido::where(['user_id' => $caso->user_id, 'investigacao_id' => $caso->id, 'status' => DossiePedido::STATUS_REVISAO])
+            ->whereKey($pedido)->firstOrFail();
+        $texto = $request->validate([
+            'sintese' => ['array', 'max:5'], 'sintese.*.texto' => ['nullable', 'string', 'max:400'],
+            'hipoteses' => ['array', 'max:3'], 'hipoteses.*.*' => ['nullable', 'string', 'max:400'],
+            'passos' => ['array', 'max:4'], 'passos.*.*' => ['nullable', 'string', 'max:200'],
         ]);
+        $estranhos = $this->dossiePedidos->revisar($registro, Auth::user(), $texto, $request->input('acao') === 'revisei');
+        $voltar = redirect()->route('app.investigacao.dossie.tela', ['id' => $caso->id]);
+
+        return $estranhos === []
+            ? $voltar->with('success', 'Revisão gravada. O dossiê está sendo montado.')
+            : $voltar->withInput()->withErrors(['revisao' => 'Estes números não estão no dossiê: '.implode(', ', $estranhos).'. Corrija ou apague a frase.']);
     }
 
     /**
-     * Entrega o arquivo.
-     *
-     * ⚠️ O escopo é (usuário, investigação, pedido) — nunca o caminho vindo do navegador. O
-     * arquivo mora na raiz de Meus Arquivos do próprio usuário, e é de lá que ele pode baixar de
-     * novo depois sem regerar (e sem pagar de novo).
+     * Entrega o pacote, ou só o PDF de dentro dele. O escopo é (usuário, caso, pedido), nunca um
+     * caminho vindo do navegador.
      */
-    public function dossieBaixar(int $id, int $pedido)
+    public function dossieBaixar(Request $request, int $id, int $pedido)
     {
-        if (! Auth::check()) {
-            abort(401);
-        }
-
-        // 🔴 A rota de DOWNLOAD também recusa. Esconder o botão e deixar a URL viva é gate de
-        // fachada — quem já tiver um pedido antigo, ou adivinhar `{id}/dossie/{pedido}/baixar`,
-        // passaria direto.
-        if (! BuscaBens::dossieLiberado()) {
-            abort(403);
-        }
-
-        $user = Auth::user();
-        $registro = DossiePedido::where('user_id', $user->id)
-            ->where('investigacao_id', $id)
-            ->whereKey($pedido)
-            ->first();
-
+        $caso = $this->casoDoDossie($id);
+        $registro = DossiePedido::where(['user_id' => $caso->user_id, 'investigacao_id' => $caso->id])->whereKey($pedido)->first();
         if ($registro === null || ! $registro->pronto() || ! Storage::disk('local')->exists($registro->arquivo_path)) {
             abort(404);
         }
+        if ($request->query('formato') !== 'pdf') {
+            return Storage::disk('local')->download($registro->arquivo_path, basename($registro->arquivo_path));
+        }
+        $zip = new \ZipArchive;
+        abort_unless($zip->open(Storage::disk('local')->path($registro->arquivo_path)) === true, 404);
+        $nome = collect(range(0, $zip->numFiles - 1))->map(fn ($i) => $zip->getNameIndex($i))->first(fn ($n) => ! str_contains($n, '/') && str_ends_with($n, '.pdf'));
+        $pdf = $nome ? $zip->getFromName($nome) : false;
+        $zip->close();
+        abort_if($pdf === false, 404);
 
-        return Storage::disk('local')->download($registro->arquivo_path, basename($registro->arquivo_path));
+        return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'attachment; filename="'.$nome.'"']);
+    }
+
+    private function casoDoDossie(int $id): Investigacao
+    {
+        abort_unless(BuscaBens::liberada() && BuscaBens::dossieLiberado(), 403, 'O dossiê ainda não está liberado.');
+
+        return Investigacao::doUsuario(Auth::id())->whereKey($id)->firstOrFail();
     }
 
     public function index(Request $request)
@@ -505,16 +478,12 @@ class InvestigacaoController extends Controller
             // Estado da descoberta paga de identidade, para o formulário de abertura desenhar o
             // botão com o preço real e desabilitado quando a origem está fora. Mesmo gate do
             // endpoint — a tela nunca decide sozinha se a porta está aberta.
-            'descobertaCpf' => [
-                'disponivel' => $this->descobertaPorCpfLigada(),
-            ] + $this->precoFonteParaTela('investigativa_cpf'),
+            'descobertaCpf' => $this->ofertaDescoberta('investigativa_cpf', $this->descobertaPorCpfLigada()),
             // ⚠️ Irmã da de cima, e NÃO a mesma: aquela parte do CPF (`/cpf3`), esta parte do nome
             // (`/nome`). Os dois preços vivem em chaves separadas em `config/telegram.php` e o
             // modal de abrir-pelo-nome cobra ESTE — anunciar o outro seria mostrar um número que
             // não é o que sai do saldo no clique seguinte.
-            'buscaCpfPorNome' => [
-                'disponivel' => $this->buscaCpfPorNomeLigada(),
-            ] + $this->precoFonteParaTela('busca_cpf_por_nome'),
+            'buscaCpfPorNome' => $this->ofertaDescoberta('busca_cpf_por_nome', $this->buscaCpfPorNomeLigada()),
             // As três SEMENTES do campo de abertura, cada uma com o seu próprio gate e o seu
             // próprio preço — nenhum dos dois é dedutível dos outros dois, e o modal precisa dos
             // seis números para escrever o rótulo do botão sem mentir.
@@ -952,8 +921,7 @@ class InvestigacaoController extends Controller
                     'chave' => 'busca_cpf_por_nome',
                     'titulo' => 'Descobrir o CPF e a data de nascimento',
                     'preco_a_partir_de' => false,
-                    'disponivel' => $this->buscaCpfPorNomeLigada(),
-                ] + $this->precoFonteParaTela('busca_cpf_por_nome', $userId),
+                ] + $this->ofertaDescoberta('busca_cpf_por_nome', $this->buscaCpfPorNomeLigada(), $userId),
             ];
         }
 
@@ -1000,13 +968,16 @@ class InvestigacaoController extends Controller
     /** Irmão do gate acima, para o comando `/cpf3`: ponte de pé E caminho de busca ligado. */
     private function descobertaPorCpfLigada(): bool
     {
-        return (bool) config('telegram.ponte.ativa')
-            && (bool) config('telegram.skynet.comandos.cpf');
+        return DescobrirIdentidadePorCpf::ligada();
     }
 
     /** Para uma ação individual, destacar o consumo em vez do preço avulso da fonte coberta. */
     private function ofertaDoCatalogo(array $fonte, bool $disponivel): array
     {
+        if (($fonte['estado'] ?? null) === 'restrita') {
+            return array_intersect_key($fonte, array_flip(['estado', 'pedir_acesso_url'])) + ['preco' => null];
+        }
+
         $cota = $disponivel ? ($fonte['cota'] ?? $fonte['cota_cartorio'] ?? null) : null;
         $coberta = $cota !== null && ! $cota['cheia'] && ! $cota['cartorio'];
 
@@ -1018,6 +989,18 @@ class InvestigacaoController extends Controller
             'preco_a_partir_de' => (bool) $fonte['preco_a_partir_de'],
             'incluso_no_plano' => (bool) ($fonte['incluso_no_plano'] ?? false),
         ];
+    }
+
+    private function ofertaDescoberta(string $chave, bool $disponivel, ?int $userId = null): array
+    {
+        if ($disponivel && \App\Support\FonteSensivel::restrita($chave)) {
+            $grupos = $this->catalogo->gruposPorChave($userId ?? (int) Auth::id(), [$chave]);
+            $fonte = collect($grupos)->pluck('fontes')->flatten(1)->first();
+
+            return ['disponivel' => false] + array_intersect_key($fonte ?? [], array_flip(['estado', 'pedir_acesso_url', 'nome']));
+        }
+
+        return ['disponivel' => $disponivel] + $this->precoFonteParaTela($chave, $userId);
     }
 
     private function precoFonteParaTela(string $chave, ?int $userId = null): array
@@ -1541,12 +1524,9 @@ class InvestigacaoController extends Controller
             ]);
         }
 
-        $guarda = $this->guardarRaiz->execute(
-            $user,
-            $investigacao,
-            trim($nomeAlvo) ?: ($nomeDoAcervo ?: (string) $nomeAutomatico),
-            $validated['nascimento'] ?? null,
-        );
+        $nomeRaiz = trim($nomeAlvo) ?: ($nomeDoAcervo ?: (string) $nomeAutomatico);
+        $this->acervo->ligarAlvo($investigacao, $nomeRaiz, automatico: ! $novaInvestigacao);
+        $guarda = $this->guardarRaiz->execute($user, $investigacao, $nomeRaiz, $validated['nascimento'] ?? null);
 
         return response()->json([
             'success' => true,
@@ -1945,10 +1925,8 @@ class InvestigacaoController extends Controller
 
         foreach (Investigacao::ALVOS_SEMENTE as $tipo) {
             $chave = $this->resolverSemente->chaveFonteDe($tipo);
-            $sementes[$tipo] = [
-                'disponivel' => $this->resolverSemente->ligada($tipo),
-                'rotulo' => $this->resolverSemente->comandoDe($tipo)->rotulo(),
-            ] + $this->precoFonteParaTela($chave, $userId);
+            $sementes[$tipo] = $this->ofertaDescoberta($chave, $this->resolverSemente->ligada($tipo), $userId)
+                + ['rotulo' => $this->resolverSemente->comandoDe($tipo)->rotulo()];
         }
 
         return $sementes;
@@ -2227,6 +2205,7 @@ class InvestigacaoController extends Controller
                 : $investigacao->nome,
         ])->save();
 
+        $this->acervo->ligarAlvo($investigacao, $nome);
         $guarda = $this->guardarRaiz->execute($user, $investigacao, $nome, $nascimento);
 
         // O carro que a placa revelou entra no acervo do dono escolhido — sem isto a busca paga
@@ -2352,14 +2331,6 @@ class InvestigacaoController extends Controller
                 'hipotese_confirmada_em' => $investigacao->alvo_confirmado_em,
             ],
             'legenda' => $this->legenda(),
-            // Preço do dossiê no rótulo do botão: este é o único botão pago da barra, e barra de
-            // ferramentas que cobra sem dizer quanto é armadilha.
-            'dossiePreco' => $this->dossiePedidos->precoPara(Auth::user()),
-            // Pedido que já está na fila (recarregar a página não pode perder o acompanhamento) e
-            // o último pronto, para reoferecer o download sem regerar — regerar cobra de novo.
-            'dossiePedido' => $this->dossiePedidos->paraTela(
-                $this->dossiePedidos->emAberto($investigacao) ?? $this->dossiePedidos->ultimoPronto($investigacao)
-            ),
         ];
 
         if ($this->isAjaxRequest($request)) {
@@ -2402,16 +2373,12 @@ class InvestigacaoController extends Controller
             'nome' => $investigacao->nome,
             'resumo_caso' => $resumo,
             'finalidade_declarada' => $investigacao->finalidadeDeclarada(),
-            'busca_cpf' => [
-                'disponivel' => $this->buscaCpfPorNomeLigada(),
-            ] + $this->precoFonteParaTela('busca_cpf_por_nome'),
+            'busca_cpf' => $this->ofertaDescoberta('busca_cpf_por_nome', $this->buscaCpfPorNomeLigada()),
             // A irmã INVERSA da de cima, e o painel precisa das duas: o nó mascarado compra nome
             // -> CPF (`/nome`), o nó aberto só com o documento compra CPF -> nome (`/cpf3`). Gates
             // e preços são independentes — deduzir um do outro escreveria no botão um número que
             // não é o que sai do saldo.
-            'descoberta_cpf' => [
-                'disponivel' => $this->descobertaPorCpfLigada(),
-            ] + $this->precoFonteParaTela('investigativa_cpf'),
+            'descoberta_cpf' => $this->ofertaDescoberta('investigativa_cpf', $this->descobertaPorCpfLigada()),
             // Gate e preço da semente que abriu ESTE quadro (`null` quando não foi semente). Vai
             // no payload do grafo pelo mesmo motivo do `busca_cpf`: o painel da raiz provisória
             // escreve o rótulo do botão com o número que vai sair do saldo, e o número muda por
@@ -2420,10 +2387,10 @@ class InvestigacaoController extends Controller
                 'tipo' => $investigacao->alvo_tipo,
                 'rotulo' => $investigacao->rotuloDaSemente(),
                 'valor' => $investigacao->sementeDoAlvo(),
-                'disponivel' => $this->resolverSemente->ligada((string) $investigacao->alvo_tipo),
                 'promove_sozinha' => $this->resolverSemente->promoveSozinha((string) $investigacao->alvo_tipo),
-            ] + $this->precoFonteParaTela(
+            ] + $this->ofertaDescoberta(
                 $this->resolverSemente->chaveFonteDe((string) $investigacao->alvo_tipo),
+                $this->resolverSemente->ligada((string) $investigacao->alvo_tipo),
             )) : null,
         ] + $grafo);
     }
@@ -2802,13 +2769,12 @@ class InvestigacaoController extends Controller
         $documento = (string) $investigacao->alvo_documento;
 
         $resolvedor = app(FontesInvestigacaoCompleta::class);
-        $fontes = $resolvedor->para($user->accountOwner(), $tipoPessoa);
-        $opcionais = $resolvedor->opcionais($user->accountOwner(), $tipoPessoa);
-
-        // Gate no ATOR (admin é por-usuário), preço na CONTA. O item sintético entra no topo dos
-        // extras só para quem pode — a tela que esconde nunca é a única defesa (o endpoint recusa).
-        if ($user->podeBuscaNacional()) {
-            array_unshift($opcionais, $resolvedor->itemBuscaNacional($user->accountOwner()));
+        $dono = $user->accountOwner();
+        $ofertas = $resolvedor->para($dono, $tipoPessoa, comRestritas: true);
+        $fontes = array_filter($ofertas, fn ($f) => ($f['estado'] ?? null) !== 'restrita');
+        $opcionais = $resolvedor->opcionais($dono, $tipoPessoa, comRestritas: true);
+        if ($busca = $resolvedor->ofertaBuscaNacional($dono)) {
+            array_unshift($opcionais, $busca);
         }
         // A mesma última unidade não pode zerar duas fontes do Raio-X.
         $celulas = collect($fontes)->filter(fn ($f) => $f['preco'] > 0 && isset($f['cota']) && ! $f['cota']['cartorio'])
@@ -2825,7 +2791,7 @@ class InvestigacaoController extends Controller
                 'tipo_pessoa' => $tipoPessoa,
                 'nome' => $investigacao->alvo_nome,
             ],
-            'fontes' => $fontes,
+            'fontes' => $ofertas,
             'fontes_opcionais' => $opcionais,
             'total_estimado' => $total,
             'exige_finalidade' => $temSensivel && $finalidade === null,
@@ -3359,7 +3325,8 @@ class InvestigacaoController extends Controller
                     continue;
                 }
 
-                $fixa = in_array($chave, $fixas, true);
+                $restrita = $fonte['estado'] === 'restrita';
+                $fixa = ! $restrita && in_array($chave, $fixas, true);
 
                 $fontes[] = [
                     'chave' => $chave,
@@ -3376,7 +3343,7 @@ class InvestigacaoController extends Controller
                     'sensivel' => (bool) $fonte['sensivel'],
                     // Fixa vem sempre marcada e sem checkbox editável: é o piso do painel.
                     'fixa' => $fixa,
-                    'selecionada' => $fixa || in_array($chave, $escolhidas, true),
+                    'selecionada' => ! $restrita && ($fixa || in_array($chave, $escolhidas, true)),
                 ];
             }
 
@@ -3435,6 +3402,7 @@ class InvestigacaoController extends Controller
         // num nó PF não pode apagar a fonte de PJ que o caso já usava em outro nó.
         $doCatalogo = collect($this->catalogo->grupos(null, $user->id))
             ->flatMap(fn (array $grupo) => $grupo['fontes'])
+            ->where('estado', '!=', 'restrita')
             ->pluck('chave')
             ->all();
 

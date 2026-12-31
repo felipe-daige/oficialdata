@@ -279,7 +279,7 @@ class AgendaPrazos
      * Espelha `ClassificadorMovimentacao::dataInicioPrazo()` na MESMA ordem de precedência —
      * publicação primeiro. Divergir daqui faria o rótulo mentir sobre a origem da data.
      */
-    private function origem(string $texto): string
+    public function origem(string $texto): string
     {
         if (preg_match('/data\s+da\s+publica[cç][aã]o/ui', $texto)) {
             return 'Publicação no DJE';
@@ -330,14 +330,15 @@ class AgendaPrazos
      *
      * @return Collection<int, array<string,mixed>>
      */
-    private function audiencias(int $userId, Carbon $de, Carbon $ate): Collection
+    public function audiencias(int $userId, Carbon $de, Carbon $ate, bool $estudio = false, ?int $processo = null): Collection
     {
         $processos = Processo::where('user_id', $userId)
-            ->whereRaw("jsonb_array_length(coalesce(extras->'audiencias', '[]'::jsonb)) > 0")
-            ->get([
-                'id', 'numero_formatado', 'numero_cnj', 'classe', 'extras',
-                'monitorado', 'ultima_verificacao_em', 'cliente_id', 'participante_id',
-            ]);
+            ->when($estudio, fn ($q) => $q->whereNull('excluido_em'))
+            ->when($processo, fn ($q) => $q->whereKey($processo))
+            ->whereRaw("jsonb_typeof(extras->'audiencias') = 'array' and extras->'audiencias' <> '[]'::jsonb")
+            ->select(['id', 'numero_formatado', 'numero_cnj', 'classe',
+                'monitorado', 'ultima_verificacao_em', 'cliente_id', 'participante_id'])
+            ->selectRaw("jsonb_build_object('audiencias', extras->'audiencias') as extras")->get();
 
         $itens = collect();
 

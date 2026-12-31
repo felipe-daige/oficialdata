@@ -104,7 +104,7 @@
                             <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                                 <span class="text-base font-semibold text-gray-900">{{ $fonte['nome'] }}</span>
                                 @isset($fonte['cota'])
-                                    <x-consultas.selo-cota :cota="$fonte['cota']" />
+                                    <x-selo-consumo :cota="$fonte['cota']" />
                                 @endisset
 
                                 @if($fonte['ja_consultada'])
@@ -173,7 +173,7 @@
                                          seletor de estado alternar o checkbox. --}}
                                     <label for="bensPreviaCheck" class="text-base font-semibold text-gray-900 cursor-pointer">{{ $recPrevia['nome'] }}</label>
                                     @isset($recPrevia['cota'])
-                                        <x-consultas.selo-cota :cota="$recPrevia['cota']" />
+                                        <x-selo-consumo :cota="$recPrevia['cota']" />
                                     @endisset
                                     @if($recPreviaHistorico === [])
                                         <span class="px-1.5 py-0.5 rounded text-sm font-semibold"

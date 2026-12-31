@@ -23,7 +23,7 @@
     @include('reports.relatorio._secao', ['numero' => ++$n, 'titulo' => 'Alertas'])
     <table class="table"><tbody>
     @foreach($alertas as $a)
-        <tr><td style="width:14%"><span class="badge" style="background-color: {{ ($a['nivel'] ?? '') === 'vermelho' ? '#b91c1c' : '#d97706' }}">{{ ($a['nivel'] ?? '') === 'vermelho' ? 'Atenção' : 'Confira' }}</span></td><td>{{ $a['texto'] }}</td></tr>
+        <tr><td class="center" style="width:14%"><span class="badge" style="background-color: {{ ($a['nivel'] ?? '') === 'vermelho' ? '#b91c1c' : '#d97706' }}">{{ ($a['nivel'] ?? '') === 'vermelho' ? 'Atenção' : 'Confira' }}</span></td><td>{{ $a['texto'] }}</td></tr>
     @endforeach
     </tbody></table>
 @endif

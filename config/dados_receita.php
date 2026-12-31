@@ -103,6 +103,7 @@ return [
         'certidao_tjms_inventarios' => ['municipio'],
         'certidao_tjsp_direta' => ['municipio'],
         'cnd_municipal' => ['municipio'],
+        'cnd_municipal_direta' => ['municipio'],
         'pm_sp_licenca_bombeiros' => ['municipio', 'endereco'],
         'sivisa_sp' => ['municipio'],
     ],
@@ -173,6 +174,8 @@ return [
         'pesquisa_previa_bens' => ['uf'],
         'sintegra' => ['uf'],
         'tjto_sproc_historico' => ['razao_social'],
+        'ue_sancoes' => ['razao_social'],
+        'uk_sancoes' => ['razao_social'],
     ],
 
     /*
@@ -226,6 +229,10 @@ return [
         'avcb_imovel',
         // Situação fiscal do imóvel (07/12/2026): endereçada pela inscrição, o assunto é o imóvel.
         'situacao_fiscal_imovel',
+        // CIB do imóvel (22/12/2026): pelo CIB ou pela inscrição; a pessoa do lote é só quem pede.
+        'cib_imovel',
+        // Mapa da propriedade rural (24/12/2026): pelo CAR; a pessoa do lote é só quem pede.
+        'mapa_propriedade',
     ],
 
 ];

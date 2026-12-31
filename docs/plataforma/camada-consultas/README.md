@@ -1,11 +1,17 @@
 ---
 status: em-andamento
-atualizado: 2026-12-19
+atualizado: 2026-12-24
 owner: Felipe / Claude
 tags: [consultas, motor, fonte, provider, estorno, breaker]
 ---
 
+## Filas do parceiro
+
+- [x] 23/12/2026 | [Documentos e relatórios](../api/relatorios.md#fila-e-requisições-por-conta) seguem a fila de origem. `ReprocessarPendenciasParceiroJob` agrupa o reteste por lote com a decisão de entrega, reagendamento ou estorno. A espera do [CIB](../../provedores/receita-federal/cib.md) amplia a janela do lote para o vigia.
+
 ## Controle por provedor
+
+- [x] 24/12/2026 | Os testes de inscrição municipal ligam explicitamente a revenda simulada. A CND municipal direta declara município entre os dados cadastrais usados na consulta.
 
 - [x] 19/12/2026 — Chaves individuais para os 113 provedores do `ProviderResolver`. A lista alfabética fica no fim do `.env.example`. Uma nova entrada no registro já recebe a chave no Laravel. Inclua também o exemplo correspondente.
 
@@ -19,7 +25,7 @@ A regra é `CONSULTAS_PROVEDOR_<NOME>_ATIVO`, com o nome de execução em maiús
 
 O catálogo preserva caminhos próprios mapeados. A matriz verifica o provedor efetivo por alvo antes de cotar. O job reavalia a pausa e usa o fluxo de devolução do adiantamento. `ProviderObservado::consultar` recusa a chamada antes de registrar custo ou voto de saúde. A InfoSimples também verifica a pausa na classe concreta porque existem comandos que a recebem diretamente. A regra geral cobre chamadas pelo resolver. Integrações externas ao motor e chamadas a classes concretas fora dele precisam de verificação própria. Uma chamada já enviada não pode ser cancelada pela chave.
 
-Teste de referência em `tests/Feature/Consultas/PausaProvedorTest.php`.
+Teste de referência em `tests/Feature/Consultas/PausaProvedorTest.php`. Os perfis `phpunit.xml` e `phpunit-api.xml` isolam a pausa operacional da InfoSimples para permitir a simulação das fontes. A integração real continua desabilitada no ambiente de teste.
 
 ## Cota diária de consultas — 08/12/2026
 
@@ -123,7 +129,7 @@ Log: 18/10/2026 — Espera compartilhada para emissão e proteção contra execu
 - [x] 16/12/2026: dispensa da conta 194 (trial do Escritório com saldo zero) para as 8 fontes de bens da vitrine que exigem depósito; nenhuma gasta cota, ele paga cada uma pelo Pix. Saíram as contas 123 (já depositou) e 88 (saldo zero já libera, sem uso desde 16/10).
 Log 16/10/2026 — Dispensa do histórico de depósito por conta/fonte para liberação assistida, sem criar compra, saldo ou contrato comercial fictício.
 
-- [x] `protestos`, `pesquisa_previa_bens`, `registradores_matricula` e `registradores_certidao` só abrem com **compra confirmada** do dono da conta (`credit_transactions.type = purchase`), **assinatura paga vigente** ou **acordo personalizado vigente** — no Cenprot, o `cenprot_liberado` do acordo decide nos dois sentidos. Trial, `trial_bonus` e `manual_add` não liberam; membros herdam o depósito do dono. Cenprot SP é outra fonte e não muda.
+- [x] `protestos`, `pesquisa_previa_bens`, `registradores_matricula` e `registradores_certidao` só abrem com **compra confirmada** do dono da conta (`credit_transactions.type = purchase`), **assinatura paga vigente** ou **acordo personalizado vigente** — no Cenprot, o `cenprot_liberado` do acordo decide nos dois sentidos. Trial, `trial_bonus` e `manual_add` não liberam; membros herdam o depósito do dono.
 - Lista em `config('advocacia.fontes_exigem_deposito')`, regra única em `App\Support\Consultas\ExigeDeposito`, lida pela vitrine (motivo + fora da seleção), por `precificar()` (recusa inclusive no canal API), pelo `aplicavelPara()` das 4 fontes (o job não executa) e pelo `RetryConsultaService` (não oferece reconsulta cobrada). Substituiu o bloqueio só-no-trial de 2026-09-09, que deixava o Gratuito sem depósito comprar.
 - 🔴 `tests/Pest.php` zera a lista em toda a suíte (usuário de factory nunca depositou). Quem testa o gate liga a lista no corpo; `ExigeDepositoTest` confere também que a chave mora no nível raiz do config.
 - Testes: `ExigeDepositoTest`, `RetryAlaCarteTest`, `AcordoComercialTest`.
@@ -260,16 +266,16 @@ Registro/configuração não comprovam saúde externa ou homologação.
     "cor" com o mesmo peso de "alienação fiduciária", e é a restrição que decide a penhora.
     Auditoria de 2026-08-27 (4.000 resultados): só `cnd_municipal` e as 5 do bot entregavam sem
     papel; as 5 foram corrigidas, a CND municipal segue pendente.
-12. **Endereço no resultado vira satélite + fachada no comprovante** (`FonteComprovanteLocalizavel`).
-    Não é ilustração: é filtro de diligência — satélite de terreno baldio diz que o endereço
-    envelheceu ANTES de o escritório pagar um oficial de justiça, e a fachada diz se é casa, prédio
-    ou galpão, o que muda quem recebe a citação. A legenda é obrigatória e limita o que a imagem
-    afirma (como É o imóvel na data da captura, nunca que o alvo mora ali). Teto configurado de 2
-    endereços, com exceção aprovada em 16/10/2026: `investigativa_cpf` inclui todos os endereços
-    distintos no comprovante e o relatório complementa imagens ausentes nos arquivos antigos.
-    Orçamento e precisão continuam em `ConsumoMapasService`/`PreviaLocalizacao`; imagem indisponível
-    não remove o endereço nem impede o comprovante. A cobertura registrada no resultado só evita
-    nova busca quando o arquivo correspondente foi efetivamente incorporado ao PDF.
+
+    A geração passa por [Comprovante de Consulta](../pdf.md#comprovante-de-consulta). Para certidão com
+    PDF original, o arquivo da API e dos anexos permanece em `comprovante_arquivo`. Quando a composição é possível,
+    o download da consulta usa `comprovante_consulta_arquivo` com a abertura e o anexo. A decisão de entregar
+    o documento pelo canal da API vem antes da composição.
+12. **Endereços e imagens.** A evidência comercial, inclusive a investigativa de CPF e a consulta veicular,
+    apresenta os endereços por escrito, sem marca do fornecedor, fotos de imóveis ou capturas.
+    As fontes oficiais elegíveis continuam usando `CapturarTelaOrigemJob` e `FonteComprovanteLocalizavel`.
+    O relatório de lote mantém sua própria apresentação das imagens e pode completar as antigas conforme
+    a cobertura registrada em `comprovante_enderecos_ilustrados`, o orçamento e a precisão disponíveis.
 13. **Lote que não entrega NADA devolve tudo, seja qual for o motivo** (`FecharLoteService`). O
     estorno preciso por fonte só cobre a fonte que rodou e falhou — ele soma o que os JOBS gravaram
     no cache, e job que morre antes da primeira fonte não grava nada. A rede de segurança pergunta
@@ -285,10 +291,15 @@ Registro/configuração não comprovam saúde externa ou homologação.
 
 ## Pendências
 
+- [x] 22/12/2026 | Comprovante por fonte com lista em partes, anexo autorizado e tratamento de fontes comerciais.
 - Concluir a migração de comportamento antigo para este hub sem perder histórico.
 - Nunca versionar exemplo com CPF/CNPJ, credencial ou dado processual real sem sanitizar.
 
 ## Log
+
+- [x] 21/12/2026 — A pergunta de protestos oferece apenas a nacional com datas, sem seleção automática. O kit Complemento São Paulo mantém TJSP e-SAJ dos dois graus, PGE e CADIN. A [consulta paulista](../../provedores/cenprot/README.md) só aparece em resultados antigos.
+
+- [x] 20/12/2026 — [Protestos nacionais sem datas](../../provedores/sollos/README.md) retirados da venda. A reconsulta preserva a escolha das demais fontes e o titular continua com acesso ao resultado e ao comprovante original.
 
 - 2026-11-02 — Corrigidas perda de estorno na retomada e duplicação por job tardio; execução e fechamento testados em processos/PG separados, com fontes sintéticas e sem alterar gates ou preços.
 - 2026-11-02 — Correção carregada nos quatro workers por recarga graciosa, PIDs renovados e cache de configuração idêntico. 50 testes/266 asserções aprovados; 12 falhas antigas de preço na suíte ampliada reproduzidas com as classes anteriores, sem ajustar tarifas.
@@ -338,7 +349,7 @@ Preço de custo desconhecido usa tabela. Cenprot Nacional e RI Digital exigem o 
 
 - [x] Gratuidade na plataforma com a cota pré-depósito existente.
 
-A cota é compartilhada com o cadastro, sem renovação diária: `trial.limite_consultas_gratuito` (5 alvos). Primeira compra confirmada, plano não gratuito ou administrador removem o limite, conforme o serviço existente. Seleções com fontes pagas seguem a cobrança normal e não usam essa cota.
+Desde 24/12/2026 a cota é de 15 consultas grátis por dia para quem não assina, com ou sem depósito, compartilhada com o cadastro: `trial.limite_gratuitas_dia`. Assinante, acordo, teste e administrador não têm limite. Numa seleção com fonte paga, a fonte paga segue a cobrança normal e cada alvo que leva uma fonte grátis conta 1 na cota. Regra inteira em [Cota diária](cota-diaria.md#grátis-com-limite-15-por-dia-para-quem-não-assina).
 
 ## Log de progresso
 

@@ -510,7 +510,8 @@
                         'X-Requested-With': 'XMLHttpRequest',
                         'X-CSRF-TOKEN': csrf(),
                     },
-                    body: JSON.stringify(payload()),
+                    // O cálculo salvo dá ao PDF o Nº estável e a versão.
+                    body: JSON.stringify(Object.assign(payload(), { calculo_id: Number(root.dataset.salvo) || null })),
                 });
 
                 if (!resp.ok) {

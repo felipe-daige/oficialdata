@@ -23,6 +23,7 @@ config(['database.connections.rfb' => config('database.connections.pgsql'), 'mai
 config(['services.evolution.base_url' => 'http://e2e.invalid', 'services.evolution.instance' => 'admin-e2e', 'services.evolution.api_key' => 'synthetic']);
 Illuminate\Support\Facades\Http::preventStrayRequests();
 Illuminate\Support\Facades\Http::fake([
+    'https://api.asaas.com/v3/invoices*' => Illuminate\Support\Facades\Http::response(['data' => [], 'hasMore' => false]),
     'http://e2e.invalid/message/sendText/*' => function ($request) {
         if (str_contains((string) $request['text'], '[FALHAR]')) {
             return Illuminate\Support\Facades\Http::response(['error' => 'Falha sintética de envio'], 500);

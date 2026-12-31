@@ -58,7 +58,7 @@ it('com a localização do dia usada, só o bureau sai na cota', function () {
         ->and($kit['preco_fora_da_cota'])->toBe(8.31);
 });
 
-it('na tela, o kit diz "Na cota do plano" e o card de localização leva a cota para o rodapé', function () {
+it('na tela, o kit leva o selo da cota e o card de localização leva a cota para o rodapé', function () {
     $user = usuarioNoPlano('investigacao_100');
 
     $html = $this->actingAs($user)->get('/app/consultas?documento=52998224725')->assertOk()->getContent();
@@ -66,14 +66,18 @@ it('na tela, o kit diz "Na cota do plano" e o card de localização leva a cota 
     $inicioKit = strpos($html, 'data-nome="Endereço atualizado"');
     expect($inicioKit)->not->toBeFalse();
     $cardKit = substr($html, $inicioKit, strpos($html, '</button>', $inicioKit) - $inicioKit);
-    expect($cardKit)->toContain('Na cota do plano')
+    // Selo de consumo (24/12/2026). As fontes deste kit gastam eixos diferentes (localização e
+    // consultas): sem um número só do servidor, o selo vai sem contador, nunca com um inventado.
+    expect($cardKit)->toContain('<span class="seloPalavra">Na Cota</span>')
+        ->not->toContain('seloApoio')
         ->not->toContain('R$ 12,89');
 
     $input = strpos($html, 'value="investigativa_cpf"');
     $inicioCard = strrpos(substr($html, 0, $input), 'fonte-opt fonte-opt--selecionavel');
     $cardFonte = substr($html, $inicioCard, $input - $inicioCard + 2000);
-    expect($cardFonte)->toContain('>Na cota</span>')
-        ->not->toContain('>À parte</span>')
+    // A cota vai no selo do rodapé do card, com as usadas e o total que o card carrega.
+    expect($cardFonte)->toContain('data-cota-usado="0"', 'data-cota-limite="15"')
+        ->not->toContain('>À Parte</span>')
         ->toContain('data-cota-eixo="localizacao"')
         ->toContain('data-cota-restante="15"');
 });

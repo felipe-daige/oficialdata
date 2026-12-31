@@ -7,9 +7,10 @@ use App\Services\ListasPublicas\BuscaListasPublicas;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * Fonte de lista pública (OFAC, ONU, ICIJ, lista suja do MTE) com troca de provider por `.env`:
- * `consultas.<chave>_provider` = `infosimples` (revenda, padrão) ou `listas_publicas` (base local
- * no banco `rfb`, R$ 0).
+ * Fonte de lista pública na base própria. Em OFAC, ONU, ICIJ e lista suja do MTE o provider troca
+ * por `.env`: `consultas.<chave>_provider` = `infosimples` (revenda, padrão) ou `listas_publicas`
+ * (base local no banco `rfb`, R$ 0). PEP, União Europeia e Reino Unido não têm revenda: são fixas em
+ * `listas_publicas`.
  *
  * Chave, preço, veredito e mapeamento não mudam: o {@see ListasPublicasProvider} devolve o envelope
  * da revenda. No ramo local o gate deixa de depender do token da InfoSimples (fornecedor que a fonte

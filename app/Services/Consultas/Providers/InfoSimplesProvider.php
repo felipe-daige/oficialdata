@@ -6,6 +6,7 @@ use App\Services\Consultas\ClassificadorCodigo;
 use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\Dto\RespostaProvider;
 use App\Services\Consultas\PausaProvedor;
+use App\Support\Consultas\FontesRetiradas;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -20,6 +21,10 @@ class InfoSimplesProvider implements ConsultaProvider
 
     public function consultar(string $slug, array $params): RespostaProvider
     {
+        if (FontesRetiradas::contem(trim($slug, '/'))) {
+            return new RespostaProvider('fatal', 0, [], 'Consulta retirada do catálogo.', billable: false, price: 0.0);
+        }
+
         if (PausaProvedor::ativa($this->nome())) {
             return PausaProvedor::recusa();
         }

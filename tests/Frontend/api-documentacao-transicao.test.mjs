@@ -1,4 +1,4 @@
-import { chromium } from '../../video/node_modules/playwright/index.mjs';
+import { chromium } from '../Browser/Admin/playwright.mjs';
 import { readFileSync, existsSync } from 'node:fs';
 import assert from 'node:assert/strict';
 

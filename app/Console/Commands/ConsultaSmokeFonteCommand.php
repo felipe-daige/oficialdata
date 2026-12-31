@@ -56,7 +56,7 @@ class ConsultaSmokeFonteCommand extends Command
         .' {--uf-sede= : UF da SEDE DO IMÓVEL (sncr_ccir), não é a do cartório}'
         .' {--municipio-sede= : município da SEDE DO IMÓVEL (sncr_ccir)}'
         .' {--car= : nº de inscrição no Cadastro Ambiental Rural (car_imovel, car_demonstrativo, onr_mapa_registro)}'
-        .' {--cib= : CIB do imóvel rural (cafir_imovel, nirf_imovel)}'
+        .' {--cib= : CIB do imóvel (cafir_imovel, nirf_imovel, cib_imovel)}'
         .' {--nirf= : NIRF do imóvel rural (nirf_imovel: tem precedência sobre o CIB)}'
         .' {--natureza-juridica= : natureza do titular declarante (sncr_ccir, o select "Pessoa Titular Declarante" do SNCR)}'
         .' {--parcela= : código (UUID) da parcela SIGEF, sai de sigef_parcelas, nunca digitado}'

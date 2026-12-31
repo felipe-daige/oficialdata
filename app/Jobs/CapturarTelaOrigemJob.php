@@ -133,6 +133,7 @@ class CapturarTelaOrigemJob implements ShouldQueue
                 $this->chaveFonte,
                 $this->rotulo,
                 [
+                    'bloco' => $bloco,
                     'documento' => $documento,
                     'alvo_nome' => $this->alvoNome,
                     'mensagem' => (string) ($bloco['mensagem'] ?? ''),

@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-12-20
+atualizado: 2026-12-23
 owner: OficialData
 tags: [plataforma, multiusuario]
 ---
@@ -55,6 +55,7 @@ Log 20/12/2026 — Gestão da equipe e atividade individual abrem as rotas auten
 - [x] Mensagens da equipe no cabeçalho e Conversar em cada colega ativo com acesso; Geral e individuais em `/app/mensagens` ([contrato](../produtos/colaboracao.md)).
 - [x] Cabeçalho com tarefas/conversas, atividade e convite. O formulário inicia recolhido e reabre em erro de validação.
 - [x] No Estúdio, **Convidar membro** leva a `/app/perfil/equipe?convidar=1#team-invite-email` com o formulário aberto e foco no e-mail. **Gerenciar equipe** mantém a entrada habitual.
+- [x] O painel de equipe verifica o titular administrador antes de ler os membros e convites válidos. A projeção omite os tokens e traz apenas os campos exibidos.
 - [x] Capacidade e assentos extras sob demanda; atividade completa mantém rota própria.
 - [x] Temas claro/escuro, Inter, piso de 14 px e comportamento em celular conferidos.
 
@@ -270,14 +271,15 @@ de todo mundo também responde por isso.
   caminho cru, status, IP e user-agent: quem exporta trilha está montando evidência, e evidência
   sem dado técnico não sustenta conclusão. Streaming por `cursor()` com teto de 50 mil linhas, e o
   aviso de truncamento vai **na última linha do arquivo**, para ele nunca mentir por omissão.
-- **PDF (formato de ENTREGA)** leva sete colunas — quando, quem, tipo, ação, o quê, quanto, de onde
-  — porque é o que cabe legível em A4 retrato, e o rodapé aponta onde estão as colunas técnicas.
-  Teto de `LIMITE_LINHAS_PDF` (1.500) com o aviso de corte no corpo do documento, não no fim de uma
-  linha de tabela: um PDF de dezenas de milhares de linhas não é entregue nem lido.
+- **PDF (formato de ENTREGA)** usa a Exportação de [`plataforma/pdf.md`](pdf.md#exportação) desde
+  23/12/2026: registros agrupados por dia com hora, pessoa, o que aconteceu, valor em R$ e origem (IPv6
+  desce inteiro para a linha de detalhe), barrados em "Pedem Atenção" e a nota das colunas técnicas que
+  ficam só na planilha. Teto de `Exportacao::LIMITE` (1.500) com a faixa "Recortado" na página 1 e
+  "Fim do Recorte" no fim. A hora sai em São Paulo (o PDF antigo imprimia UTC).
 
 **Formato tabular é capability de plano** (2026-08-20), como em todo export do app: CSV exige `csv`
-e XLSX exige `excel`. O PDF segue a regra global (`:export` sem formato — universal, com marca
-d'água nos tiers de ENTRADA, hoje Gratuito e Essencial) porque é a peça que se anexa a um processo
+e XLSX exige `excel`. O PDF segue a regra global (`:export` sem formato, universal; desde
+23/12/2026 sem marca d'água) porque é a peça que se anexa a um processo
 ou a uma resposta a titular: com ele aberto, nenhum plano fica sem levar a própria trilha embora.
 O que o plano compra é o formato de TRABALHO — planilha que filtra, soma e pivota —, não o direito
 de ver o que a equipe fez. Quem não tem o formato lê a linha explicando, nunca uma lista mais curta.
@@ -396,6 +398,8 @@ teto de verdade, e é por isso que "sem teto" precisa ser NULL.
 
 ## Log de progresso
 
+- 2026-12-20 — Equipe no Estúdio com leitura restrita aos dados da lista e aos convites pendentes da conta.
+
 - 2026-12-20 — Conferidos convite pelo Estúdio, foco no e-mail e acesso normal com o formulário recolhido. A abertura não envia o convite.
 
 - 2026-10-12 — Aviso de pendências usa o ator, sem herdar as pendências do dono; edição pessoal liberada para leitura, validada com isolamento da conta.
@@ -446,3 +450,5 @@ teto de verdade, e é por isso que "sem teto" precisa ser NULL.
   `scrollWidth` estourado; no desktop a linha continua idêntica (`sm:flex-nowrap` + `sm:order-last`
   no valor). Vale para os três consumidores de `_trilha.blade.php`: Equipe, Atividade e ficha da
   pessoa.
+- 2026-12-23 — PDF da trilha no esqueleto da Exportação (`TrilhaExportBuilder::pdf` → `Exportacao::pdf`), com
+  hora de São Paulo, barrados em "Pedem Atenção", faixas de recorte e sem marca d'água. CSV e XLSX sem mudança.

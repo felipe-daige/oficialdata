@@ -17,10 +17,12 @@ use App\Services\Relatorios\AlvoRelatorio;
 use App\Services\Relatorios\CandidatosPorNome;
 use App\Services\Relatorios\ComposicaoEssencial;
 use App\Services\Relatorios\ComposicaoImovel;
+use App\Services\Relatorios\CreditoRelatorio;
 use App\Services\Relatorios\EnderecoRecentePessoa;
 use App\Services\Relatorios\LaudoPessoaPdf;
 use App\Services\Relatorios\LeitorResultados;
 use App\Services\Relatorios\LoteRelatorio;
+use App\Services\Relatorios\MontarRelatorioImovel;
 use App\Support\Documento;
 use App\Support\Ficha\MarcaFicha;
 use App\Support\FonteSensivel;
@@ -51,9 +53,28 @@ class DocumentosPessoaApi
 {
     /** Os slugs da rota, na ordem do catálogo da Ficha. */
     public const DOCS = ['certidao-trabalhista', 'certidao-civel-tj', 'certidao-justica-federal', 'protestos', 'debitos-federais', 'dividas', 'sancoes', 'processos', 'endereco-recente',
-        'contatos-enderecos', 'endereco-completo', 'cpf-pelo-nome', self::EMPRESAS];
+        'contatos-enderecos', 'endereco-completo', 'cpf-pelo-nome', self::EMPRESAS, ...self::RURAIS, self::SCORE, self::RENDA];
+
+    /**
+     * Rural por pessoa (25/12/2026), só caminho nosso: embargos e autos do Ibama e do ICMBio nas bases abertas (os débitos do
+     * Ibama entram quando a revenda voltar), a lista de trabalho escravo do MTE e as parcelas do SIGEF em nome do CPF ou CNPJ.
+     * Nacionais, sem estado.
+     */
+    public const RURAIS = ['ambiental', 'trabalho-escravo', 'terras-sigef'];
 
     public const EMPRESAS = 'empresas-socio';
+
+    /**
+     * Capacidade financeira (Felipe, 29/12/2026): score com cada negativação (CPF e CNPJ) e renda estimada (só CPF), do bureau
+     * de crédito. Dado pessoal: motivo obrigatório, como em localizar pessoa. O resultado sai em `resultado.credito`.
+     */
+    public const SCORE = 'score-negativacoes';
+
+    public const RENDA = 'renda-estimada';
+
+    public const CREDITO_COMPLETO = 'credito-completo';
+
+    public const CREDITO = [self::SCORE, self::RENDA, self::CREDITO_COMPLETO];
 
     /** Sem a marca da Ficha, as que entregam a própria certidão da origem quando só uma fonte respondeu; as outras, o PDF do lote. */
     private const CERTIDOES = ['certidao-trabalhista', 'certidao-civel-tj', 'certidao-justica-federal', 'debitos-federais'];
@@ -110,7 +131,19 @@ class DocumentosPessoaApi
     /** A abrangência não muda a fila e o rateio exclusivos da busca processual. */
     public static function semEstado(string $doc): bool
     {
-        return in_array($doc, [self::NACIONAL, 'certidao-justica-federal', 'protestos', 'dividas', 'sancoes', self::EMPRESAS, ...self::LOCALIZAR], true);
+        return in_array($doc, [self::NACIONAL, 'certidao-justica-federal', 'protestos', 'dividas', 'sancoes', self::EMPRESAS, ...self::LOCALIZAR, ...self::RURAIS, ...self::CREDITO], true);
+    }
+
+    /** Dado pessoal de base privada: só sai com o motivo de quem pede, gravado no lote. */
+    public static function exigeMotivo(string $doc): bool
+    {
+        return self::localiza($doc) || in_array($doc, self::CREDITO, true);
+    }
+
+    /** O resultado sai em campos próprios, sem comprovante da origem nem linha de apontamento. */
+    public static function emCampos(string $doc): bool
+    {
+        return self::exigeMotivo($doc) || $doc === self::EMPRESAS;
     }
 
     public static function localiza(string $doc): bool
@@ -141,6 +174,7 @@ class DocumentosPessoaApi
      */
     public function orcar(Account $conta, string $doc, array $dados): array
     {
+        self::exigirCreditoCompleto($conta, $doc);
         [$documento, $tipo, , $uf, $nascimento] = $this->pessoa($dados, $doc);
         [$chaves, $preco] = $this->selecionar($conta, $doc, $dados, $documento, $tipo, $uf);
         $motivo = $this->motivo($chaves, $tipo, $nascimento);
@@ -196,6 +230,8 @@ class DocumentosPessoaApi
      */
     public function pedir(Account $conta, string $doc, array $dados, string $referencia, ?array $marcaCliente = null): ConsultaLote
     {
+        self::exigirCreditoCompleto($conta, $doc);
+
         return Cache::lock('relatorios-api:'.$conta->id, 60)->block(20, function () use ($conta, $doc, $dados, $referencia, $marcaCliente) {
             if (($existente = DocumentosApi::daReferencia($conta, $referencia)) !== null) {
                 return $existente;
@@ -205,7 +241,7 @@ class DocumentosPessoaApi
             if (($motivo = $this->motivo($chaves, $tipo, $nascimento)) !== null) {
                 throw new RuntimeException($motivo);
             }
-            $finalidade = self::localiza($doc) ? trim((string) ($dados['finalidade'] ?? '')) : self::FINALIDADE;
+            $finalidade = self::exigeMotivo($doc) ? trim((string) ($dados['finalidade'] ?? '')) : self::FINALIDADE;
             if ($finalidade === '') {
                 throw new RuntimeException(self::SEM_MOTIVO);
             }
@@ -220,7 +256,7 @@ class DocumentosPessoaApi
                 $alvo['nome_busca'] = $porNome;
             }
             // O laudo é o único PDF destas, com ou sem a marca pedida.
-            $marcaFicha = ($dados['marca'] ?? null) === MarcaPdf::FICHA || self::exigeLiberacao($doc) || $doc === self::EMPRESAS;
+            $marcaFicha = ($dados['marca'] ?? null) === MarcaPdf::FICHA || self::exigeLiberacao($doc) || $doc === self::EMPRESAS || in_array($doc, self::CREDITO, true);
             $nacional = $doc === self::NACIONAL;
             if ($nacional) {
                 // Como a busca nacional da API: cada tribunal arquivaria um PDF que ninguém vê; o PDF é o do lote.
@@ -236,8 +272,8 @@ class DocumentosPessoaApi
                     + [
                         'preco' => array_intersect_key($preco, array_flip(['taxa', 'execucao', 'emolumento', 'total', 'por_chave'])) + ['sem_fonte' => $semFonte]]],
                 log: ['documento' => $doc, 'referencia' => $referencia],
-                fatiado: $nacional, fila: $nacional ? (string) config('api.busca_nacional.fila', 'api-busca') : null,
-                conferidas: self::exigeLiberacao($doc) ? $chaves : []);
+                fatiado: $nacional, fila: $nacional ? (string) config('api.busca_nacional.fila', 'api-busca') : config('api.relatorios.fila'),
+                conferidas: self::exigeLiberacao($doc) || $doc === self::CREDITO_COMPLETO ? $chaves : []);
         });
     }
 
@@ -247,7 +283,7 @@ class DocumentosPessoaApi
      *
      * @return array{status: string, motivo: ?string, em_conferencia: bool, devolvido: float, preco: float, prazo: ?string, arquivo: ?string, fonte: ?string, orcamento: null}
      */
-    public function situacao(ConsultaLote $lote): array
+    public function situacao(ConsultaLote $lote, ?AndamentosParceiro $grupo = null): array
     {
         $dp = (array) data_get($lote->resultado_resumo, 'documento_parceiro', []);
         $porChave = array_map('floatval', (array) data_get($dp, 'preco.por_chave', []));
@@ -255,23 +291,33 @@ class DocumentosPessoaApi
         $saida = ['status' => 'processando', 'motivo' => null, 'em_conferencia' => false, 'devolvido' => 0.0, 'preco' => $preco,
             'prazo' => null, 'arquivo' => null, 'fonte' => null, 'orcamento' => null];
         $fechado = in_array($lote->status, [ConsultaLote::STATUS_CONCLUIDO, ConsultaLote::STATUS_ERRO, ConsultaLote::STATUS_FINALIZADO], true)
-            && $this->lotes->fechados([$lote->id]);
+            && ($grupo?->fechado($lote->id) ?? $this->lotes->fechados([$lote->id]));
         if (! $fechado) {
             return $saida;
         }
-        $dados = (array) (ConsultaResultado::where('consulta_lote_id', $lote->id)->value('resultado_dados') ?? []);
-        $falhas = CertidaoPedido::where('consulta_lote_id', $lote->id)->where('estado', CertidaoPedido::FALHOU)->pluck('tipo')->all();
+        $dados = $grupo?->dados($lote->id) ?? (array) (ConsultaResultado::where('consulta_lote_id', $lote->id)->value('resultado_dados') ?? []);
+        $falhas = ($grupo?->certidoes($lote->id) ?? CertidaoPedido::where('consulta_lote_id', $lote->id)->get())
+            ->where('estado', CertidaoPedido::FALHOU)->pluck('tipo')->all();
         $entregues = array_values(array_filter(array_keys($porChave), fn (string $c) => $this->entregue($dados, $c, $falhas)));
+        if (($dp['doc'] ?? null) === self::CREDITO_COMPLETO) {
+            $tipo = array_key_exists('credito_score_pj', $porChave) ? 'PJ' : 'PF';
+            $credito = app(CreditoRelatorio::class)->reunir($dados, $tipo, array_keys($porChave));
+            $entregues = array_values(array_filter($entregues, fn (string $chave) => CreditoRelatorio::respondeu($credito, $chave)));
+        }
         if ($entregues === []) {
             return array_merge($saida, ['status' => 'falhou', 'devolvido' => $preco, 'motivo' => 'As fontes não responderam. O valor volta inteiro.']);
         }
         $devolvido = round(array_sum(array_diff_key($porChave, array_flip($entregues))) + (float) data_get($dp, 'preco.sem_fonte', 0), 2);
-        [$arquivo, $tentativasEsgotadas] = $this->arquivo($lote, $dp, $dados, $entregues);
+        [$arquivo, $tentativasEsgotadas] = $this->arquivo($lote, $dp, $dados, $entregues, $grupo);
         if ($tentativasEsgotadas) {
             return array_merge($saida, ['status' => 'falhou', 'devolvido' => $preco, 'motivo' => 'Não conseguimos montar o PDF. O valor volta inteiro.']);
         }
         if ($arquivo === null) {
             return $saida;
+        }
+
+        if ($grupo) {
+            return array_merge($saida, ['status' => 'pronto', 'arquivo' => $arquivo]);
         }
 
         return array_merge($saida, ['status' => 'pronto', 'devolvido' => $devolvido, 'arquivo' => $arquivo,
@@ -295,26 +341,43 @@ class DocumentosPessoaApi
         if ($documento === '' || $doc === self::NOME) {
             return [];
         }
-        $montar = app(\App\Services\Relatorios\MontarRelatorioImovel::class);
+        $montar = app(MontarRelatorioImovel::class);
         // Cadastro e vínculos têm resposta própria. A situação da fonte não é um apontamento.
-        $complementar = self::localiza($doc) || $doc === self::EMPRESAS;
+        $complementar = self::emCampos($doc);
         $linhas = $complementar ? [] : $montar->linhas(['' => $chaves], $dados);
         if ($doc === self::NACIONAL) {
             // Na busca nacional, toda fonte é de processos. O grupo do leitor só conhece as do Posso comprar?, e o resto
             // (PDPJ, PJe de vários estados, CEAT) cairia em "outros": o processo achado sumia da página da pessoa.
-            $linhas = array_map(fn (array $l) => array_replace($l, ['grupo' => 'processos']), $linhas);
+            $linhas = array_map(function (array $linha) use ($dados) {
+                $linha['grupo'] = 'processos';
+                $bloco = $dados[$linha['chave']] ?? [];
+                if (isset($bloco['origem_por_grau'])) {
+                    // O rótulo acompanha cada processo, inclusive se a reserva executou sob a chave vendida.
+                    $linha['rotulo'] = $bloco['origem_por_grau'];
+                    if (! empty($bloco['relacao_parcial'])) {
+                        $linha['status_texto'] .= ' · Consulta parcial. Outros processos podem ter ficado de fora.';
+                    }
+                    $total = (int) ($bloco['total_registros'] ?? 0);
+                    $exibidos = min(count($bloco['registros'] ?? []), MontarRelatorioImovel::PROCESSOS_POR_FONTE);
+                    if ($exibidos < $total) {
+                        $linha['status_texto'] .= " A lista exibe {$exibidos} de {$total} processos encontrados.";
+                    }
+                }
+
+                return $linha;
+            }, $linhas);
         }
 
-        return [[...\App\Services\Relatorios\MontarRelatorioImovel::cartao(['documento' => $documento, 'nome' => (string) ($alvo->nome ?? $alvo->razao_social ?? ''),
+        return [[...MontarRelatorioImovel::cartao(['documento' => $documento, 'nome' => (string) ($alvo->nome ?? $alvo->razao_social ?? ''),
             'tipo_pessoa' => strlen($documento) === 11 ? 'PF' : 'PJ', 'papel' => 'pessoa', 'linhas' => $linhas,
             'processos' => $montar->processos($linhas, $dados, null), 'protestos' => $montar->protestos($linhas, $dados)], 'informado', null), 'consultada' => ! $complementar]];
     }
 
     /**
-     * O resultado em campos das consultas de localização e participação societária, o mesmo que o PDF lê.
+     * O resultado em campos das consultas de localização, participação societária e capacidade financeira, o mesmo que o PDF lê.
      *
      * @param  list<string>  $entregues
-     * @return array{endereco?: array<string, mixed>, candidatos?: array<string, mixed>, empresas?: array<string, mixed>}
+     * @return array{endereco?: array<string, mixed>, candidatos?: array<string, mixed>, empresas?: array<string, mixed>, credito?: array<string, mixed>}
      */
     public function localizacao(ConsultaLote $lote, array $dp, array $dados, array $entregues): array
     {
@@ -325,6 +388,19 @@ class DocumentosPessoaApi
             $bloco = (array) $this->leitor->bloco($dados, 'participacao_societaria');
 
             return ['empresas' => EmpresasSocio::montar($bloco, Documento::ehCnpj($documento))];
+        }
+        if ($doc === self::CREDITO_COMPLETO) {
+            $chaves = (array) ($dp['chaves'] ?? []);
+            $tipo = in_array('credito_score_pj', $chaves, true) ? 'PJ' : 'PF';
+            foreach (array_diff($chaves, $entregues) as $chave) {
+                $dados['_fontes_erro'][$chave] = ['status' => 'erro'];
+            }
+            $credito = app(CreditoRelatorio::class)->reunir($dados, $tipo, $chaves);
+
+            return ['credito' => ['tipo' => 'completo'] + $credito];
+        }
+        if (in_array($doc, self::CREDITO, true)) {
+            return ['credito' => CreditoPessoa::montar($doc, (array) $this->leitor->bloco($dados, $entregues[0] ?? ''))];
         }
         if (! self::localiza($doc)) {
             return [];
@@ -343,13 +419,24 @@ class DocumentosPessoaApi
     /** Esta conta pode pedir esta consulta? As da base de localização, só com a fonte liberada nela. A Ficha pergunta o mesmo dos clientes dela. */
     public static function contaLiberada(string $doc, ?User $dono): bool
     {
+        if ($doc === self::CREDITO_COMPLETO) {
+            return CreditoRelatorio::contaParceiraLiberada($dono?->ownedAccount()->value('id'));
+        }
+
         return ! self::exigeLiberacao($doc) || ($dono !== null
             && collect(self::FONTES_LOCALIZAR[$doc])->every(fn (string $c) => FonteSensivel::liberadaPara($dono, $c)));
     }
 
+    public static function exigirCreditoCompleto(Account $conta, string $doc): void
+    {
+        if ($doc === self::CREDITO_COMPLETO) {
+            CreditoRelatorio::autorizar(null, (int) $conta->id);
+        }
+    }
+
     public static function ehPessoa(string $doc): bool
     {
-        return in_array($doc, self::DOCS, true);
+        return $doc === self::CREDITO_COMPLETO || in_array($doc, self::DOCS, true);
     }
 
     /**
@@ -359,6 +446,11 @@ class DocumentosPessoaApi
      */
     public function chaves(string $doc, string $tipoPessoa, string $uf, ?array $fontesNacionais = null): array
     {
+        if ($doc === self::CREDITO_COMPLETO) {
+            $fontes = CreditoRelatorio::fontes($tipoPessoa);
+
+            return collect($fontes)->every(fn (string $chave) => CreditoRelatorio::fonteDisponivel($chave, $tipoPessoa)) ? $fontes : [];
+        }
         $uf = strtoupper($uf);
         $candidatas = match ($doc) {
             'certidao-trabalhista' => ['cndt'],
@@ -369,6 +461,11 @@ class DocumentosPessoaApi
             'debitos-federais' => ['cnd_federal'],
             self::ENDERECO, self::CONTATOS, self::COMPLETO, self::NOME => self::FONTES_LOCALIZAR[$doc],
             self::EMPRESAS => ['participacao_societaria'],
+            self::SCORE => [$tipoPessoa === 'PF' ? 'credito_score_pf' : 'credito_score_pj'],
+            self::RENDA => $tipoPessoa === 'PF' ? ['renda_presumida'] : [],
+            'ambiental' => ['ambiental_documento', 'ibama_debitos'],
+            'trabalho-escravo' => ['sit_trabalho_escravo'],
+            'terras-sigef' => ['sigef_parcelas'],
             'dividas', 'sancoes' => (array) config("relatorios.composicao.{$doc}.{$tipoPessoa}", []),
             self::NACIONAL => $fontesNacionais ?? ($this->nacional[$tipoPessoa] ??= app(EspecificacaoBuscaProcessualNacional::class)->fontesPara($tipoPessoa, 0)),
             default => [],
@@ -432,14 +529,18 @@ class DocumentosPessoaApi
             }
         } else {
             foreach ($chaves as $c) {
-                $porChave[$c] = round($this->catalogo->precoGratuitoDe($c), 2);
+                $porChave[$c] = round($doc === self::CREDITO_COMPLETO ? $this->catalogo->precoDe($c) : $this->catalogo->precoGratuitoDe($c), 2);
             }
         }
         $total = round(array_sum($porChave), 2);
         $piso = round(array_sum(array_map(fn (string $c) => $this->catalogo->custoDe($c), $chaves)), 2);
 
         return ['taxa' => $total, 'execucao' => 0.0, 'nosso' => $total, 'emolumento' => 0.0, 'total' => $total,
-            'desconto_sobre' => $doc === self::EMPRESAS ? 0.0 : $total, 'piso' => min($piso, $total), 'por_chave' => $porChave];
+            'desconto_sobre' => match ($doc) {
+                self::EMPRESAS => 0.0,
+                self::CREDITO_COMPLETO => round($total - ($porChave['serasa'] ?? 0) - ($porChave['quod_restritivo_acoes'] ?? 0), 2),
+                default => $total,
+            }, 'piso' => min($piso, $total), 'por_chave' => $porChave];
     }
 
     /**
@@ -486,8 +587,8 @@ class DocumentosPessoaApi
         if ($chave === 'participacao_societaria') {
             return in_array($bloco['status'] ?? null, ['Positiva', 'Negativa'], true);
         }
-        if ($chave === 'cadastro_quod' && ($bloco['status'] ?? null) === 'INDETERMINADO') {
-            // A base respondeu sem dizer se há cadastro: não é resposta. "Sem cadastro" (`Negativa`) é, e se cobra.
+        if (in_array($chave, ['cadastro_quod', 'credito_score_pf', 'credito_score_pj', 'renda_presumida'], true) && ($bloco['status'] ?? null) === 'INDETERMINADO') {
+            // A base respondeu sem dizer se há cadastro, negativação ou renda: não é resposta. "Não tem" (`Negativa`) é, e se cobra.
             return false;
         }
 
@@ -501,7 +602,7 @@ class DocumentosPessoaApi
      * @param  list<string>  $entregues
      * @return array{0: ?string, 1: bool} Caminho do arquivo e se as tentativas acabaram.
      */
-    private function arquivo(ConsultaLote $lote, array $dp, array $dados, array $entregues): array
+    private function arquivo(ConsultaLote $lote, array $dp, array $dados, array $entregues, ?AndamentosParceiro $grupo): array
     {
         $disco = Storage::disk('local');
         $caminho = "comprovantes/{$lote->user_id}/consulta-pessoa-{$lote->id}.pdf";
@@ -518,6 +619,17 @@ class DocumentosPessoaApi
                 && str_starts_with((string) $disco->get($origem), '%PDF-')) {
                 return [$origem, false];
             }
+        }
+
+        // A montagem sob demanda consulta os detalhes de cada PDF. O polling em lote
+        // só lê arquivos existentes e reúne os que ainda precisam de montagem local.
+        if ($grupo) {
+            $esgotadas = (int) ($dp['pdf_tentativas'] ?? 0) >= self::TENTATIVAS_PDF;
+            if (! $esgotadas) {
+                $grupo->prepararPdf($lote);
+            }
+
+            return [null, $esgotadas];
         }
 
         return Cache::lock('consulta-pessoa-pdf:'.$lote->id, 300)->get(function () use ($lote, $caminho, $disco, $dados, $laudo, $entregues) {
@@ -548,7 +660,7 @@ class DocumentosPessoaApi
 
                     return [null, false];
                 }
-                if ($pdf === null && (self::exigeLiberacao((string) ($dp['doc'] ?? '')) || ($dp['doc'] ?? '') === self::EMPRESAS)) {
+                if ($pdf === null && (self::exigeLiberacao((string) ($dp['doc'] ?? '')) || in_array($dp['doc'] ?? '', [self::EMPRESAS, ...self::CREDITO], true))) {
                     // O PDF genérico do lote imprime a ficha inteira da base, com parentes: sem laudo, o pedido volta.
                     throw new RuntimeException('Sem o laudo não há PDF para esta consulta.');
                 }
@@ -594,7 +706,7 @@ class DocumentosPessoaApi
         $marca = MarcaPdf::ficha((int) ($dp['ficha_pedido'] ?? 0) ?: null, MarcaCliente::paraPdf($marcaCliente));
         try {
             $pdf = app(LaudoPessoaPdf::class)->gerar($lote, (string) $dp['doc'], $dados, (array) ($dp['chaves'] ?? []), $marca,
-                array_intersect_key($s['resultado'], ['endereco' => true, 'candidatos' => true, 'empresas' => true]));
+                array_intersect_key($s['resultado'], ['endereco' => true, 'candidatos' => true, 'empresas' => true, 'credito' => true]));
         } catch (\Throwable $e) {
             Log::warning('consulta de pessoa: laudo com a marca do cliente não saiu', ['lote' => $lote->id, 'erro' => $e->getMessage()]);
 

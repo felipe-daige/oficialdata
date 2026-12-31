@@ -175,7 +175,7 @@ class ProcessarPesquisaPreviaRpaJob implements ShouldQueue
             ->first();
 
         if ($proximo !== null) {
-            self::dispatch($proximo->id)->onQueue('rpa')->delay(now()->addSeconds(2));
+            self::dispatch($proximo->id)->onQueue($proximo->fila())->delay(now()->addSeconds(2));
         }
     }
 
@@ -200,7 +200,7 @@ class ProcessarPesquisaPreviaRpaJob implements ShouldQueue
             if ($codigo === 'SEM_SALDO' && (int) $pedido->tentativas === 1) {
                 app(EsperaCaixaOnr::class)->avisarEntrada();
             }
-            self::dispatch($pedido->id)->onQueue('rpa')->delay(now()->addMinutes(EsperaCaixaOnr::RETENTAR_MINUTOS));
+            self::dispatch($pedido->id)->onQueue($pedido->fila())->delay(now()->addMinutes(EsperaCaixaOnr::RETENTAR_MINUTOS));
 
             return;
         }
@@ -213,6 +213,6 @@ class ProcessarPesquisaPreviaRpaJob implements ShouldQueue
             return;
         }
 
-        self::dispatch($pedido->id)->onQueue('rpa')->delay(now()->addMinutes(self::ESPERA_MINUTOS));
+        self::dispatch($pedido->id)->onQueue($pedido->fila())->delay(now()->addMinutes(self::ESPERA_MINUTOS));
     }
 }

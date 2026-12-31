@@ -1,5 +1,13 @@
 <?php
 
+// Exceções por conta nos dois limites de requisições. Pares inválidos conservam os limites gerais.
+$limitesPorConta = [];
+foreach (explode(',', (string) env('API_RATE_LIMIT_CONTAS', '')) as $par) {
+    if (preg_match('/^\s*([1-9]\d*)\s*:\s*([1-9]\d*)\s*$/D', $par, $valores)) {
+        $limitesPorConta[(int) $valores[1]] = (int) $valores[2];
+    }
+}
+
 // Desconto por VOLUME nas demais APIs (Felipe, 07/12/2026), no lugar do degrau "assinante" do
 // Integrador: preço por chamada, marginal, pela posição no mês da conta (só canal API, mês de São
 // Paulo). Padrão 1 a 500, Volume 501 a 2.000, Atacado 2.001 em diante: as três primeiras divisas da
@@ -231,6 +239,11 @@ return [
         'bombeiros_sp',
         // Situação fiscal do imóvel (07/12/2026): portal da prefeitura lido por HTTP nosso, R$ 0.
         'prefeitura_situacao',
+        // CIB do imóvel (22/12/2026): tela da Receita (Sinter) pelo atendente nosso no rpa-1; custo só
+        // do captcha do login, rateado (R$ 0,04). Sem revenda.
+        'receita_cib',
+        // CCIR do Incra (25/12/2026): tela pública do SNCR pelo atendente nosso no rpa-1, R$ 0. Sem revenda.
+        'incra_ccir',
     ],
 
     /*
@@ -366,8 +379,7 @@ return [
     | Mesmo papel da faixa: vale para todo plano e vence inclusão/desconto de tier; a cota
     | ordinária continua sendo gasta antes, quando a fonte é ordinária. Nunca abaixo da faixa.
     |
-    | Protestos (2026-11-08): a Sollos nos cobra R$ 0,28 no resumo e R$ 1,80 na versão com data, e a
-    | Direct Data vende as equivalentes a R$ 2,95 e R$ 8,10 — estes preços ficam 2 a 3× abaixo dela.
+    | Protestos nacionais com data (#217) custam R$ 1,80 na Sollos.
     | CAR saiu daqui no mesmo dia: é caminho nosso (SICAR), então cai na faixa própria.
     */
     /*
@@ -414,7 +426,6 @@ return [
     ],
 
     'precos_por_fonte' => [
-        'protestos_resumo' => 1.49,
         'protestos' => 4.49,
         // Localizar pessoa (Felipe, 18/12/2026): o mesmo preço da tela, sem degrau de volume.
         'investigativa_cpf' => 19.90,
@@ -479,6 +490,7 @@ return [
     'dispensa_cadastro' => ['registradores_matricula', 'registradores_certidao'],
 
     'rate_limit' => [
+        'contas' => $limitesPorConta,
         'por_minuto' => (int) env('API_RATE_LIMIT_POR_MINUTO', 60),
 
         // §9.4: o balde de cima, da CONTA. Sem ele, 20 tokens × 60/min = 1.200 req/min por conta,
@@ -686,18 +698,41 @@ return [
     ],
 
     /*
+    | KYC de empresa: um por CNPJ, fora da cota do plano. `preco` é o pacote (as quatro partes pagas);
+    | `faixas` = [pacotes já feitos no mês, preço do pacote dali em diante], em ordem crescente.
+    | Seleção parcial soma `partes`. Contagem e piso: `App\Support\Kyc\PrecoKyc`.
+    */
+    'kyc_empresa' => [
+        'preco' => 2.90,
+        'faixas' => [[100, 2.40], [500, 1.90]],
+        'partes' => ['processos' => 1.90, 'cobrancas' => 1.50, 'trabalhista' => 0.50, 'dividas' => 0.30, 'cadastro' => 0.0],
+        'prazo_segundos' => 300,
+        'fila' => 'api',
+    ],
+
+    /*
     | Relatórios pela API (docs/plataforma/api/relatorios.md). Listas de `account_id`, vazias = fechado.
     | `isentas`: não pagam nada, nem o cartório (Felipe, 03/12/2026, só para a Ficha do Imóvel). O
     | cartório sai do nosso caixa, então `isentas_teto_dia` limita o emolumento por dia de São Paulo.
     */
     'relatorios' => [
+        'fila' => env('API_RELATORIOS_FILA', 'parceiro'),
+        'sonda_idade_maxima_minutos' => 10,
+        'cib_documento_padrao' => env('API_CIB_DOCUMENTO_PADRAO', '63112970000107'),
         'contas' => array_values(array_filter(array_map('intval', explode(',', (string) env('API_RELATORIOS_CONTAS', ''))))),
         'isentas' => array_values(array_filter(array_map('intval', explode(',', (string) env('API_RELATORIOS_ISENTAS', ''))))),
         'marca_ficha' => array_values(array_filter(array_map('intval', explode(',', (string) env('API_RELATORIOS_MARCA_FICHA', ''))))),
+        'credito_completo_contas' => array_values(array_filter(array_map('intval', explode(',', (string) env('API_RELATORIOS_CREDITO_COMPLETO_CONTAS', ''))), fn (int $id) => $id > 0)),
         'isentas_teto_dia' => (float) env('API_RELATORIOS_ISENTAS_TETO_DIA', 500),
         // Certidão de IPTU avulsa pela API de documentos (a Ficha do Imóvel), Felipe, 07/12/2026: R$ 7,90
         // fechado, sem desconto de plano. A prefeitura não cobra; o custo nosso é o captcha (até R$ 0,04).
         'preco_certidao_iptu' => 7.90,
+        // CIB do imóvel pela Receita (22/12/2026): preço fechado, sem cartório.
+        'preco_cib' => (float) env('API_RELATORIOS_PRECO_CIB', 4.90),
+        // Mapa da propriedade rural pelo CAR (24/12/2026): o preço da tela, fechado. A Ficha não paga a OficialData.
+        'preco_mapa_propriedade' => (float) env('API_RELATORIOS_PRECO_MAPA_PROPRIEDADE', 4.90),
+        // CCIR do Incra (25/12/2026): robô próprio, sem cartório; preço fechado como o CIB.
+        'preco_ccir' => (float) env('API_RELATORIOS_PRECO_CCIR', 4.90),
     ],
 
 ];

@@ -74,7 +74,9 @@ class RetryConsultaService
         $porFonte = $lote->ehAvulsoPorFontes();
         $penduradas = $this->fontesPenduradas($lote);
 
-        $rows = ConsultaResultado::where('consulta_lote_id', $lote->id)
+        // KYC de empresa tem preço fechado por CNPJ (`PrecoKyc`): repetir fonte a fonte cobraria o preço
+        // de catálogo. O que falhou já voltou ao saldo; repete-se o KYC pela tela dele.
+        $rows = isset($lote->resultado_resumo['kyc']) ? collect() : ConsultaResultado::where('consulta_lote_id', $lote->id)
             ->with(['participante', 'cliente'])
             ->get();
 
@@ -96,6 +98,9 @@ class RetryConsultaService
                 : [];
 
             foreach ($erros as $chave => $e) {
+                if ($chave === 'serasa') {
+                    continue;
+                }
                 $fonte = $this->registry->get($chave);
 
                 // `custoCreditos()` de uma `FontePrecoDinamico` é o TETO de catálogo, não o preço
@@ -545,10 +550,13 @@ class RetryConsultaService
 
             // `finally` (não `then`): roda no sucesso E na falha → o lote nunca fica preso em
             // `processando` e o settlement (estorno se zero-sucesso) sempre acontece.
-            Bus::batch($jobs)
+            $batch = Bus::batch($jobs)
                 ->name("consulta-retry-{$lote->id}")
-                ->finally(fn () => app(FecharRetryService::class)->fechar($lote->id, $alvosFontes))
-                ->dispatch();
+                ->finally(fn () => app(FecharRetryService::class)->fechar($lote->id, $alvosFontes));
+            if (($fila = $lote->filaParceiro()) !== null) {
+                $batch->onQueue($fila);
+            }
+            $batch->dispatch();
         } catch (\Throwable $e) {
             // Nenhum job foi enfileirado → estorna o débito e restaura o terminal (não fica preso).
             $this->credits->add(
@@ -602,6 +610,7 @@ class RetryConsultaService
             alvoIndice: $alvoIndice,
             totalAlvos: $totalAlvos,
             somenteFontes: $fontes,
+            serasaDoPedido: in_array('serasa', (array) $lote->fontes_selecionadas, true),
             // Sem isto o job cai no custo INTERNO da fonte (`valorEstornavel`) em vez do preço de
             // venda: a pendura criada durante a reconsulta reteria R$ 0,26 de uma fonte vendida a
             // R$ 1,00, e o estorno da pendência devolveria menos do que o usuário pagou.

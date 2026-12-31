@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { after, before, test } from 'node:test';
-import { chromium } from '/var/www/html/oficialdata/video/node_modules/playwright/index.mjs';
+import { chromium } from '../Browser/Admin/playwright.mjs';
 
 // Matrícula sendo lida: a tela pergunta de 20 em 20 segundos sem recarregar, para a animação não piscar do zero.
 // Recarrega só quando a leitura chegou; erro do servidor não troca a tela.

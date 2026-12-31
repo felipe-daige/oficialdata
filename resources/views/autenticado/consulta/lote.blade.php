@@ -62,11 +62,6 @@
             </div>
         </div>
 
-        @if($statusLote === 'finalizado')
-            {{-- Overlay de download (spinner) — compartilhado pelas opções do export --}}
-            <x-download-overlay id="download-overlay-lote" texto="Gerando relatório…" />
-        @endif
-
         @if($temEsperaDocumental)
             <div id="espera-documentos" class="espera-documentos"
                  data-url="{{ route('app.consulta.lote.status', ['id' => $lote->id]) }}"
@@ -273,7 +268,7 @@
                         $retryQtd = $retryPorFonte ? count($retryElegiveis) : count($retryAlvos);
                         $retryTitulo = $retryQtd.' '.($retryPorFonte ? ($retryQtd === 1 ? 'fonte com falha' : 'fontes com falha') : ($retryQtd === 1 ? 'alvo com falha' : 'alvos com falha'));
                     @endphp
-                    <x-modal-painel id="modal-retry-{{ $lote->id }}" rotulo="Reconsultar com {{ $retryDescontoPct }}% off" :titulo="$retryTitulo" largura="34rem">
+                    <x-modal-painel id="modal-retry-{{ $lote->id }}" rotulo="Reconsultar com {{ $retryDescontoPct }}% off" :titulo="$retryTitulo" tamanho="pequena">
                         <x-slot:corpo>
                             {{-- Lazy: o corpo chega por fetch quando o modal abre (ver `carregarRetry`).
                                  Até lá, spinner — o preço mostrado é sempre o da hora do clique. --}}
@@ -393,7 +388,7 @@
                 @endif
 
                 @if(!empty($tentarNovamente))
-                    <x-modal-painel id="modal-tentar-{{ $lote->id }}" rotulo="Nova tentativa" titulo="Tentar novamente" largura="32rem">
+                    <x-modal-painel id="modal-tentar-{{ $lote->id }}" rotulo="Nova tentativa" titulo="Tentar novamente" tamanho="pequena">
                         <x-slot:corpo>
                             <div class="p-4 space-y-3 text-sm" style="color: var(--ui-text, #111827)">
                                 <p>A falha foi do nosso lado e o valor desta consulta já voltou ao seu saldo. Confirme para consultar de novo, com os mesmos dados. Esta consulta fica no histórico; a nova abre em seguida.</p>
@@ -503,7 +498,7 @@
                      O lote à la carte (modo `tela`) não tem modal desde 2026-10-14: o botão é um
                      link para a tela de consulta já preenchida (`ReconsultaPelaTela`). --}}
                 @if(!empty($reconsultaTudo) && ($reconsultaTudo['modo'] ?? null) !== 'tela')
-                    <x-modal-painel id="modal-reconsulta-{{ $lote->id }}" titulo="Consultar novamente" largura="32rem">
+                    <x-modal-painel id="modal-reconsulta-{{ $lote->id }}" titulo="Consultar novamente" tamanho="pequena">
                         <x-slot:corpo>
                             <form id="form-reconsulta-{{ $lote->id }}" class="p-4 space-y-3">
                                     <p class="text-sm text-gray-500">Refaz a consulta dos <strong>{{ $reconsultaTudo['total_alvos'] }} CNPJ(s)</strong> deste lote no plano escolhido, a preço integral. Cria uma <strong>nova consulta</strong>: esta permanece no histórico.</p>

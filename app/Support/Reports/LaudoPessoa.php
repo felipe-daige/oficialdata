@@ -39,6 +39,8 @@ final class LaudoPessoa
         'contatos-enderecos' => 'Contatos e endereços',
         'endereco-completo' => 'Localização completa',
         'cpf-pelo-nome' => 'CPF pelo nome',
+        'score-negativacoes' => 'Score e negativações',
+        'renda-estimada' => 'Renda estimada',
     ];
 
     private const ADVOGADO = 'Peça a certidão do processo e mostre a um advogado.';
@@ -148,11 +150,14 @@ final class LaudoPessoa
             }
         }
         $falta = [...(array) $r['sem_resposta'], ...(array) $r['inconclusivos'], ...array_keys($emParte)];
+        $origens = (array) ($r['origens_por_grau'] ?? []);
+        $parciais = array_keys(array_filter($origens));
 
         // Cobrança contra a pessoa primeiro; ação que ela mesma abriu por último.
         usort($lista, fn ($a, $b) => self::peso($a, $cobra($a)) <=> self::peso($b, $cobra($b)));
 
         $frases = array_filter([
+            $parciais === [] ? null : 'Consulta parcial no '.implode(' e no ', $parciais).'. Pode haver outros processos.',
             $contra === 0 ? null : ($contra === 1 ? 'Um cobra uma dívida dela.' : $contra.' cobram dívidas dela.'),
             $autora === 0 ? null : 'Em '.match (true) {
                 $autora === $total => $total === 1 ? 'ele' : 'todos',
@@ -161,7 +166,7 @@ final class LaudoPessoa
             $falta === [] ? null : (count($falta) === 1 ? 'Faltou a resposta do '.$falta[0].'.' : count($falta).' tribunais não responderam.'),
         ]);
         $sinal = match (true) {
-            $total > 0 => ['cor' => $autora === $total && $falta === [] ? 'info' : 'amarelo', 'titulo' => 'Encontramos '.self::n($total, 'processo', 'processos'),
+            $total > 0 => ['cor' => $autora === $total && $falta === [] && $parciais === [] ? 'info' : 'amarelo', 'titulo' => 'Encontramos '.self::n($total, 'processo', 'processos'),
                 'frase' => implode(' ', $frases) ?: 'Veja abaixo o que cada um significa antes de fechar negócio.'],
             $falta !== [] => ['cor' => 'amarelo', 'titulo' => 'Nada encontrado onde houve resposta', 'frase' => implode(' ', $frases).' Sem essa resposta, não dá para dizer que nada consta no Brasil inteiro.'],
             default => ['cor' => 'verde', 'titulo' => 'Nenhum processo encontrado', 'frase' => 'Nenhum dos '.(int) $r['tribunais_total'].' tribunais consultados mostrou processo com este '.$doc.'.'],
@@ -181,7 +186,7 @@ final class LaudoPessoa
         $cobranca = match (true) {
             $contra > 0 => ['consta', 'Sim, '.self::n($contra, 'processo', 'processos')],
             $talvez > 0 => ['amarelo', self::n($talvez, 'processo', 'processos').' a conferir'],
-            $semClasse => ['cinza', 'Nenhum identificado'],
+            $semClasse || $parciais !== [] => ['cinza', 'Nenhum identificado'],
             default => ['verde', 'Não'],
         };
 
@@ -209,7 +214,11 @@ final class LaudoPessoa
                     $autora > 0 => ['info', 'Sim, em '.$autora],
                     default => ['cinza', 'Nenhum identificado'],
                 }] : null,
-                ['relogio', 'Todos os tribunais responderam?', ...($falta === [] ? ['verde', 'Sim'] : ['amarelo', 'Não, '.(count($falta) === 1 ? 'faltou '.$falta[0] : 'faltaram '.count($falta))])],
+                ['relogio', 'Todos os tribunais responderam?', ...match (true) {
+                    $falta !== [] => ['amarelo', 'Não, '.(count($falta) === 1 ? 'faltou '.$falta[0] : 'faltaram '.count($falta))],
+                    $parciais !== [] => ['amarelo', 'Resposta parcial'],
+                    default => ['verde', 'Sim'],
+                }],
             ])),
             'tituloPontos' => 'O que achamos e o que fazer',
             'pontos' => array_map(fn (array $p) => self::cartao($p, $cobra($p), $ela), array_slice($lista, 0, self::MAX_CARTOES)),
@@ -220,6 +229,7 @@ final class LaudoPessoa
             'tribunais' => $tabela,
             'semNada' => self::emFaixas($semNada), 'semNadaTotal' => count($semNada),
             'limite' => 'Busca pelo '.$doc.'. Processo em segredo de justiça pode não aparecer.'
+                .($origens === [] ? '' : ' '.implode('. ', array_keys($origens)).'.')
                 .match (true) {
                     $anexos === 0 => ' Estes tribunais mostram o resultado na tela e não emitem documento.',
                     $anexos === 1 => ' O documento que um dos tribunais emitiu está no fim deste PDF. Os outros que responderam só mostram o resultado na tela.',
@@ -479,6 +489,52 @@ final class LaudoPessoa
                 ? 'Informação de base privada'.($quod ? ', uma delas a Quod, bureau de crédito' : ' de localização').'. Não é certidão. '
                 : 'Informação da Quod, bureau de crédito, que é base privada. Não é certidão. ')
                 .($p === null ? '' : 'A data é a última vez que a base viu '.$alvo.' ali, não a prova de que continua no lugar. ').'Use só para o motivo informado no pedido.',
+        ];
+    }
+
+    /**
+     * Capacidade financeira (29/12/2026): score com cada negativação, ou renda estimada. É estimativa de bureau, então a renda
+     * nunca sai verde nem vermelha, e o score só pinta pelo que existe de dívida.
+     *
+     * @param  array<string, mixed>  $c  `resultado.credito`
+     * @return array<string, mixed>
+     */
+    public static function credito(array $c, bool $empresa): array
+    {
+        $doc = $empresa ? 'CNPJ' : 'CPF';
+        $quadro = fn (string $icone, string $rotulo, mixed $valor) => filled($valor) ? [$icone, $rotulo, null, (string) $valor] : null;
+        $vazio = ['pontos' => [], 'outros' => [], 'mais' => 0, 'protestos' => [], 'maisProtestos' => 0, 'tribunais' => [], 'semNada' => [], 'semNadaTotal' => 0, 'onde' => 'Bureau de crédito'];
+        if (($c['tipo'] ?? null) === 'renda') {
+            $achou = ($c['situacao'] ?? null) === 'achou';
+
+            return $vazio + [
+                'sinal' => $achou
+                    ? ['cor' => 'info', 'rotulo' => 'Estimativa', 'titulo' => filled($c['renda'] ?? null) ? 'Renda estimada de '.$c['renda'].' por mês' : 'A base tem dados de renda',
+                        'frase' => 'É estimativa do bureau, não comprovação. Peça o comprovante de renda antes de decidir.']
+                    : ['cor' => 'cinza', 'rotulo' => 'Sem renda na base', 'titulo' => 'A base não tem renda estimada', 'frase' => 'Não quer dizer que a pessoa não tem renda. Peça o comprovante.'],
+                'tituloQuadros' => 'A renda',
+                'quadros' => array_values(array_filter([$quadro('dinheiro', 'Renda estimada', $c['renda'] ?? null), $quadro('casa', 'Renda da família', $c['familiar'] ?? null),
+                    $quadro('lista', 'Classe econômica', $c['classe'] ?? null), $quadro('perfil', 'Profissão na base', $c['profissao'] ?? null)])),
+                'limite' => 'Informação de bureau de crédito, base privada. Não é certidão nem comprovante. Use só para o motivo informado no pedido.',
+            ];
+        }
+        $total = (int) ($c['total'] ?? 0);
+        $protestos = (int) ($c['protestos'] ?? 0);
+        $score = is_numeric($c['score'] ?? null) ? $c['score'].(filled($c['faixa'] ?? null) ? ' ('.$c['faixa'].')' : '') : null;
+        $frase = $score === null ? 'A base não informou o score.' : "Score {$score}, estimativa do bureau.";
+
+        return $vazio + [
+            'sinal' => match (true) {
+                $total > 0 => ['cor' => 'amarelo', 'rotulo' => 'Consta', 'titulo' => self::n($total, 'dívida negativada', 'dívidas negativadas').(filled($c['valor_total'] ?? null) ? ', '.$c['valor_total'] : ''), 'frase' => $frase.' Peça o comprovante de quitação ou do acordo.'],
+                ($c['situacao'] ?? null) === 'consta' => ['cor' => 'amarelo', 'rotulo' => 'Consta', 'titulo' => 'A base indica título protestado', 'frase' => $frase.' Para ver data, valor e cartório, consulte os protestos.'],
+                default => ['cor' => 'verde', 'rotulo' => 'Nada consta', 'titulo' => 'Nenhuma negativação neste '.$doc, 'frase' => $frase],
+            },
+            'tituloQuadros' => 'O crédito',
+            'quadros' => array_values(array_filter([$quadro('cartao', 'Score', $score), $quadro('alerta', 'Negativações', $total ?: 'Nenhuma'),
+                $quadro('dinheiro', 'Valor total', $c['valor_total'] ?? null), $protestos > 0 ? $quadro('documento', 'Títulos protestados', $protestos) : null])),
+            'dividas' => array_values((array) ($c['dividas'] ?? [])),
+            'maisDividas' => max(0, $total - count((array) ($c['dividas'] ?? []))),
+            'limite' => 'Informação de bureau de crédito, base privada. Não é certidão nem decisão de crédito. Protesto em cartório tem consulta própria. Use só para o motivo informado no pedido.',
         ];
     }
 

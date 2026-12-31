@@ -83,3 +83,51 @@ it('consulta que resolveu desafio declara o custo do token; sem desafio o preço
     $desafios = 0;
     expect($p->consultar('tjpb-pje/primeiro-grau', ['documento' => '00000000000191'])->price)->toBe(0.0);
 });
+
+it('usa um prazo único na ponte do TJPB e conserva a relação se a ficha falhar sem reabrir a sessão', function () {
+    config(['consultas.providers.pje_legado.portais.tjpb.max_fichas' => 1]);
+    $chamadas = [];
+    $ponte = Mockery::mock(PonteNavegadorPje::class);
+    $ponte->shouldReceive('requisitar')->andReturnUsing(function (string $s, string $url, ?string $corpo, int $espera, ?float $prazo = null) use (&$chamadas) {
+        $chamadas[] = compact('s', 'espera', 'prazo');
+        if (str_contains($url, '/DetalheProcessoConsultaPublica/')) {
+            return null;
+        }
+        $html = file_get_contents(base_path('tests/Fixtures/TjcePje/'.($corpo === null ? 'formulario-1g.html' : 'relacao-documento-1g.html')));
+
+        return ['http' => 200, 'corpo' => str_replace(['/pje1grau', '.8.06.'], ['/pje', '.8.15.'], $html)];
+    });
+    $ponte->shouldReceive('desafiosResolvidos')->once()->andReturn(1);
+    $ponte->shouldReceive('fechar')->once();
+    app()->instance(PonteNavegadorPje::class, $ponte);
+    $inicio = microtime(true);
+
+    $r = app(PjeLegadoPortaisProvider::class)->consultar('tjpb-pje/primeiro-grau', ['documento' => '00000000000191']);
+
+    expect($r->status)->toBe('sucesso')
+        ->and($r->raw['data'][0]['processos'][0]['movimentacoes_nao_servidas'])->toBeTrue()
+        ->and($chamadas)->toHaveCount(3)
+        ->and(array_unique(array_column($chamadas, 's')))->toHaveCount(1)
+        ->and(array_unique(array_column($chamadas, 'espera')))->toBe([115])
+        ->and(array_unique(array_column($chamadas, 'prazo')))->toHaveCount(1)
+        ->and($chamadas[0]['prazo'])->toBeGreaterThanOrEqual($inicio + 450)
+        ->and($chamadas[0]['prazo'])->toBeLessThanOrEqual(microtime(true) + 450);
+    Http::assertNothingSent();
+});
+
+it('uma entrada incompleta do TJPB não autoriza o POST nem vira ausência de processos', function (?array $entrada) {
+    $ponte = Mockery::mock(PonteNavegadorPje::class);
+    $ponte->shouldReceive('requisitar')->once()->andReturn($entrada);
+    $ponte->shouldReceive('desafiosResolvidos')->once()->andReturn(1);
+    $ponte->shouldReceive('fechar')->once();
+    app()->instance(PonteNavegadorPje::class, $ponte);
+
+    $r = app(PjeLegadoPortaisProvider::class)->consultar('tjpb-pje/primeiro-grau', ['documento' => '00000000000191']);
+
+    expect($r->status)->toBe('retry')->and($r->price)->toBe(0.04)->and($r->billable)->toBeFalse();
+    Http::assertNothingSent();
+})->with([
+    'timeout' => [null],
+    'sem formulário' => [['http' => 200, 'corpo' => '<html><title>Consulta pública</title><script>var A4J={};</script></html>']],
+    'recusa' => [['http' => 403, 'corpo' => '']],
+]);

@@ -147,7 +147,7 @@ window.alternarListaConsulta = window.alternarListaConsulta || function (botao) 
 {{-- JUCESP: emissão da ficha por NIRE. A consulta por CNPJ devolve os NIREs encontrados, não a
      ficha — emitir é 2ª chamada paga, e quem escolhe o registro é o usuário (um CNPJ pode ter dois
      NIREs na Junta). Confirma antes de debitar, como a compra de páginas. --}}
-window.emitirFichaJucesp = window.emitirFichaJucesp || function (botao) {
+window.emitirFichaJucesp = window.emitirFichaJucesp || async function (botao) {
     var seletor = botao.dataset.fichaSeletor ? document.getElementById(botao.dataset.fichaSeletor) : null;
     var nire = seletor ? seletor.value : botao.dataset.fichaNire;
     if (!nire) { alert('Escolha a empresa cuja ficha deve ser emitida.'); return; }
@@ -158,8 +158,8 @@ window.emitirFichaJucesp = window.emitirFichaJucesp || function (botao) {
         ? seletor.selectedOptions[0].textContent.trim()
         : ('NIRE ' + nire);
 
-    if (!window.confirm('Emitir a ficha cadastral de ' + rotulo + ' por ' + brl(preco) + '?\n\n'
-        + 'A JUCESP cobra por emissão. Se ela não devolver a ficha, o valor é estornado.')) { return; }
+    if (!await window.confirmarAcao('Emitir a ficha cadastral de ' + rotulo + ' por ' + brl(preco) + '? '
+        + 'A JUCESP cobra por emissão. Se ela não devolver a ficha, o valor é estornado.', 'Emitir Ficha, ' + brl(preco))) { return; }
 
     var token = document.querySelector('meta[name="csrf-token"]');
     botao.disabled = true;
@@ -217,7 +217,7 @@ window.desfazerTitular = window.desfazerTitular || function (botao) {
         }
     }).catch(function () { botao.disabled = false; });
 };
-window.guardarDocumentoConsulta = window.guardarDocumentoConsulta || function (botao) {
+window.guardarDocumentoConsulta = window.guardarDocumentoConsulta || async function (botao) {
     var seletor = document.getElementById(botao.dataset.guardarSeletor);
     // Modo um clique (sem seletor): o vínculo vem pronto da regra do alvo — titular-automatico.md.
     var associacao = seletor ? seletor.value : (botao.dataset.guardarAssociacao || 'novo_cliente');
@@ -231,11 +231,11 @@ window.guardarDocumentoConsulta = window.guardarDocumentoConsulta || function (b
 
     var detalhe = botao.dataset.guardarDetalhe || '';
 
-    if (!window.confirm('Guardar ' + nome + ' (' + rotulo + ') no seu cadastro?\n\n'
+    if (!await window.confirmarAcao('Guardar ' + nome + ' (' + rotulo + ') no seu cadastro? '
         + (detalhe ? detalhe + '\n' : '')
         + (destino ? destino + '\n\n' : '\n')
         + 'Guardar cria a ficha e nada mais: não executa consulta, não cobra e não afirma que '
-        + 'esta é a pessoa que você procura.')) { return; }
+        + 'esta é a pessoa que você procura.', 'Guardar')) { return; }
 
     var corpo = { documento: botao.dataset.guardarDocumento, nome: nome, associacao: associacao };
     if (associacao === 'cliente') { corpo.cliente_id = parseInt(botao.dataset.guardarCliente, 10) || null; }
@@ -523,6 +523,9 @@ window.consultaCompletarEntrada = window.consultaCompletarEntrada || function (f
                             // Teal comunica "fonte entregue" sem prometer regularidade jurídica.
                             // Verde/vermelho de certidão continua vindo exclusivamente do badge.
                             $acento = $mesaEditorial ? \App\Support\EstadoFonteConsulta::hex(\App\Support\EstadoFonteConsulta::classificar($bloco)) : $acentoFonte($bloco);
+                            if (($bloco['chave'] ?? null) === 'mapa_propriedade') {
+                                $acento = '#9ca3af';
+                            }
                             $itensResumo = collect($bloco['itens'] ?? []);
                             $autenticidadeUrl = $itensResumo->firstWhere('label', 'Conferir autenticidade')['valor'] ?? null;
                             if (!filter_var($autenticidadeUrl, FILTER_VALIDATE_URL)
@@ -947,8 +950,8 @@ window.consultaCompletarEntrada = window.consultaCompletarEntrada || function (f
                                                 @foreach($bloco['regioes_trf'] as $regiao)
                                                     <li class="flex flex-wrap items-start gap-x-3 gap-y-1 px-3 py-2">
                                                         <span class="w-12 shrink-0 font-mono text-sm font-semibold text-gray-900">{{ $regiao['sigla'] }}</span>
-                                                        <span class="inline-flex shrink-0 items-center rounded px-2 py-0.5 text-xs font-semibold text-white"
-                                                              style="background-color: {{ $regiao['hex'] }}">{{ $regiao['rotulo'] }}</span>
+                                                        <span class="w-36 shrink-0 text-center"><span class="inline-flex items-center rounded px-2 py-0.5 text-xs font-semibold text-white"
+                                                              style="background-color: {{ $regiao['hex'] }}">{{ $regiao['rotulo'] }}</span></span>
                                                         <span class="min-w-0 flex-1 text-sm text-gray-600">
                                                             <span class="block text-xs text-gray-500">{{ $regiao['ufs'] }}</span>
                                                             @if(!empty($regiao['detalhe']))

@@ -97,15 +97,6 @@ dataset('fontes_novas', [
             'processo' => '1111111-11.1111', 'data_transito_julgado' => '03/08/2024',
         ]],
     ]]], 'Prefeitura de Santos'],
-    'CENPROT-SP' => ['cenprot_sp_protestos', ['data' => [[
-        'quantidade_titulos' => 2, 'retornou_todos_os_protestos_do_site' => true,
-        'protocolo_consulta' => '0123456789',
-        'cartorios' => ['SP' => [[
-            'nome' => '1º Tabelião de Protesto', 'comarca' => 'MIRANTE DO PARANAPANEMA',
-            'quantidade' => 2, 'valor' => 30304.86,
-            'protestos' => [['valor' => 26524.86, 'valor_cancelamento' => 3527.22]],
-        ]]],
-    ]]], 'MIRANTE DO PARANAPANEMA'],
     'JUCESP ficha' => ['jucesp_ficha', ['data' => [[
         'nome' => 'ACP ACUCAR E ALCOOL LTDA', 'nire' => '35219661994',
         'objeto_social' => 'FABRICAÇÃO DE AÇÚCAR EM BRUTO',
@@ -177,18 +168,13 @@ dataset('fontes_novas', [
     ], 'Área Reabilitada para o Uso Declarado (AR)'],
     // Protestos nacionais pela Sollos (2026-10-07). Envelope `{success, resultados}`, payload no
     // formato REAL do smoke pago (reduzido a 1 título): o card tem de mostrar o município e o
-    // cartório — "onde pedir a certidão". A versão com datas mostra a data; a resumo, não.
+    // cartório — "onde pedir a certidão". O card também mostra a data.
     'Protestos com datas (Sollos #217)' => ['protestos', ['status' => 'completed', 'success' => true, 'resultados' => [
         'num_protestos' => 1, 'valor_total' => '26524,86',
         'dados' => [['uf' => 'SP', 'cartorios' => [[
             'municipio' => 'MIRANTE DO PARANAPANEMA', 'num_protestos' => 1, 'descricao' => 'TABELIAO DE PROTESTO',
             'protesto' => [['data_protesto' => '31/08/2021', 'valor_protestado' => '26524,86']],
         ]]]],
-    ]], 'MIRANTE DO PARANAPANEMA'],
-    'Protestos resumo (Sollos #40)' => ['protestos_resumo', ['status' => 'completed', 'success' => true, 'resultados' => [
-        'protestoresumo' => ['totalocorrencias' => 1, 'valortotal' => '26.524,86'],
-        'protesto' => [['nome' => 'TABELIAO DE PROTESTO', 'cidade' => 'MIRANTE DO PARANAPANEMA', 'uf' => 'SP', 'protestos' => 1,
-            'protesto' => [['valor' => '26.524,86', 'valorProtestado' => '26.524,86', 'data' => 'NAO DIVULGADO']]]],
     ]], 'MIRANTE DO PARANAPANEMA'],
     // CADIN Nacional pela Sollos (#59), fixture REAL da Fase A de 2026-10-07. O card tem de mostrar
     // a inscrição e o estado dela (parcelada no SISPAR) — `estado` é rótulo "UF" no presenter, por

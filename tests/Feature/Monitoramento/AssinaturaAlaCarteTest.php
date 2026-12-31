@@ -74,6 +74,55 @@ it('disparo à la carte cria lote SEM plano e COM fontes_selecionadas, cobra o t
     Bus::assertBatchCount(1);
 });
 
+it('mantém só as fontes vigentes no preço e no lote da assinatura antiga, sem trocar protestos', function () {
+    Bus::fake();
+    $user = User::factory()->create(['credits' => 100]);
+    $fontes = ['cenprot_sp_protestos', 'cndt', 'protestos_resumo'];
+    $a = MonitoramentoAssinatura::create([
+        'user_id' => $user->id, 'participante_id' => participanteAssinaturaAlaCarteDe($user)->id,
+        'fontes' => $fontes, 'status' => 'ativo', 'frequencia_dias' => 30, 'proxima_execucao_em' => now(),
+    ]);
+
+    expect($a->fontesSelecionadas())->toBe(['cndt'])
+        ->and($a->fontesDoCiclo())->toBe(['cndt'])
+        ->and($a->custoCiclo())->toBe(1.0);
+
+    $consulta = app(DispararConsultaMonitoramento::class)->execute($a);
+    $lote = ConsultaLote::findOrFail($consulta->consulta_lote_id);
+    expect($a->fresh()->fontes)->toBe($fontes)
+        ->and($lote->fontes_selecionadas)->toBe(['cndt'])
+        ->and((float) $lote->creditos_cobrados)->toBe(1.0)
+        ->and((float) $user->fresh()->credits)->toBe(99.0);
+    Bus::assertBatchCount(1);
+});
+
+it('não converte retirada em plano, consulta gratuita sem teto ou autorização para dado sensível', function (array $fontes, string $erro) {
+    Bus::fake();
+    $user = User::factory()->create(['credits' => 100]);
+    $a = MonitoramentoAssinatura::create([
+        'user_id' => $user->id, 'participante_id' => participanteAssinaturaAlaCarteDe($user)->id,
+        'fontes' => $fontes, 'status' => 'ativo', 'frequencia_dias' => 30, 'proxima_execucao_em' => now(),
+    ]);
+
+    expect($a->usaAlaCarte())->toBeTrue()
+        ->and($a->custoCiclo())->toBe(0.0);
+
+    $consulta = app(DispararConsultaMonitoramento::class)->execute($a);
+    expect($consulta->status)->toBe('erro')
+        ->and($consulta->error_code)->toBe($erro)
+        ->and((float) $consulta->creditos_cobrados)->toBe(0.0)
+        ->and($consulta->consulta_lote_id)->toBeNull()
+        ->and($a->fresh()->fontes)->toBe($fontes)
+        ->and((float) $user->fresh()->credits)->toBe(100.0);
+    Bus::assertBatchCount(0);
+})->with([
+    'chave' => [['cenprot_sp_protestos'], 'fontes_retiradas'],
+    'alias' => [['cenprot-sp-protestos'], 'fontes_retiradas'],
+    'slug' => [['cenprot-sp/protestos'], 'fontes_retiradas'],
+    'só restou cadastro' => [['cenprot_sp_protestos', 'cadastro'], 'fontes_retiradas'],
+    'restou sensível sem declaração' => [['cenprot_sp_protestos', 'mandado_prisao'], 'finalidade_sensivel_ausente'],
+]);
+
 it('disparo legado (plano) segue com plano_id no lote e fontes null — backward-compat', function () {
     Bus::fake();
     $user = User::factory()->create(['credits' => 100]);

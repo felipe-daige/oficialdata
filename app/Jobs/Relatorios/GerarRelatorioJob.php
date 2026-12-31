@@ -52,6 +52,11 @@ class GerarRelatorioJob implements ShouldQueue
 
     public function __construct(public int $pedidoId) {}
 
+    public static function despachar(RelatorioPedido $pedido): \Illuminate\Foundation\Bus\PendingDispatch
+    {
+        return self::dispatch($pedido->id)->onQueue($pedido->filaParceiro());
+    }
+
     public function handle(
         LoteRelatorio $lotes,
         ComposicaoEssencial $composicao,
@@ -66,7 +71,13 @@ class GerarRelatorioJob implements ShouldQueue
 
             return;
         }
-        if ($pedido === null || ! in_array($pedido->status, [RelatorioPedido::STATUS_FILA, RelatorioPedido::STATUS_PROCESSANDO, RelatorioPedido::STATUS_VIGIANDO], true)) {
+        if ($pedido === null || isset($pedido->composicao['espera_teto']) || ! in_array($pedido->status, [RelatorioPedido::STATUS_FILA, RelatorioPedido::STATUS_PROCESSANDO, RelatorioPedido::STATUS_VIGIANDO], true)) {
+            return;
+        }
+
+        if ($pedido->status === RelatorioPedido::STATUS_FILA && ! $this->vezDoGrupo($pedido)) {
+            $this->esperar(60);
+
             return;
         }
 
@@ -77,6 +88,13 @@ class GerarRelatorioJob implements ShouldQueue
         // Inclusive pedidos que avançaram com o limite antigo: nenhum PDF sai com entrega ativa.
         if ($pedido->etapa === RelatorioPedido::ETAPA_MONTAGEM && ! $lotes->fechados($pedido->todosLotes())) {
             $this->esperar();
+
+            return;
+        }
+
+        // O Conhecer guarda `tipo = essencial`: quem o separa do R1 é a composição, lida antes do mapa por tipo.
+        if ($pedido->conhecer() && $pedido->etapa !== RelatorioPedido::ETAPA_IDENTIFICACAO) {
+            app(\App\Services\Relatorios\Conhecer\ExecutarRelatorioConhecer::class)->executar($pedido);
 
             return;
         }
@@ -120,6 +138,28 @@ class GerarRelatorioJob implements ShouldQueue
             'concluido_em' => now(),
         ]);
         app(RelatorioPedidoService::class)->estornarTotal($pedido, 'falha interna');
+        $this->avisarGrupo($pedido);
+    }
+
+    /** Pedido de vários alvos começa por ordem de chegada, poucos por vez. O avulso não espera. */
+    private function vezDoGrupo(RelatorioPedido $pedido): bool
+    {
+        if (! isset($pedido->composicao['grupo'])) {
+            return true;
+        }
+
+        return RelatorioPedido::whereNotNull('composicao->grupo')
+            ->where(fn ($q) => $q->where('status', RelatorioPedido::STATUS_PROCESSANDO)
+                ->orWhere(fn ($f) => $f->where('status', RelatorioPedido::STATUS_FILA)->where('id', '<', $pedido->id)))
+            ->count() < max(1, (int) config('relatorios.conhecer.grupo_em_andamento', 4));
+    }
+
+    /** O último do grupo pode ser o que falhou: o e-mail sai do mesmo jeito. */
+    private function avisarGrupo(RelatorioPedido $pedido): void
+    {
+        if (isset($pedido->composicao['grupo'])) {
+            app(\App\Services\Relatorios\MontarRelatorio::class)->avisarQuemPediu($pedido);
+        }
     }
 
     // ── Etapa 1 ─────────────────────────────────────────────────────────────────────────────────
@@ -315,8 +355,9 @@ class GerarRelatorioJob implements ShouldQueue
         }
 
         // Pedido de parceiro pela API (o R4 da Ficha): não há tela para responder, e parar prenderia o
-        // pedido pago. Segue com a identificação marcada como não confirmada, como a busca de bens.
-        if (data_get($pedido->composicao, 'referencia_parceiro') !== null) {
+        // pedido pago. Segue com a identificação marcada como não confirmada, como a busca de bens. O
+        // Conhecer também segue: o que a Receita não confirmou sai na parte do cadastro.
+        if (data_get($pedido->composicao, 'referencia_parceiro') !== null || $pedido->conhecer()) {
             $ufs = $pedido->ufs ?: array_filter([$ident['uf_privada'] ?? null]);
             $ident['uf'] = $ufs[0] ?? null;
             $ident['nascimento_confirmado'] = false;
@@ -347,7 +388,8 @@ class GerarRelatorioJob implements ShouldQueue
             $mapa = $composicao->principal($pedido->tipo_pessoa, $ufBase, (array) $pedido->ufs, $pedido->tipo);
 
             $comp = (array) ($pedido->composicao ?? []);
-            $comp['principal'] = $mapa;
+            $comp['principal'] = $mapa = \App\Services\Relatorios\CreditoRelatorio::acrescentarFontes($mapa,
+                (array) data_get($comp, 'preco.credito_por_alvo.0', []), $ufBase);
             $comp['indisponiveis'] = array_values(array_unique(array_merge((array) ($comp['indisponiveis'] ?? []), $composicao->indisponiveis())));
             $comp['ufs_sem_cobertura'] = $composicao->ufsSemCobertura((array) $pedido->ufs, $pedido->tipo_pessoa);
             $pedido->update(['composicao' => $comp]);
@@ -483,16 +525,6 @@ class GerarRelatorioJob implements ShouldQueue
             }
         }
 
-        // Protesto: o resumo (sem datas) deu positivo → busca as datas. Não depende de UF; vai no
-        // lote da primeira UF do mapa, ou da UF base quando não há processo a pedir.
-        if ($this->algumLoteTem($pedido, 'protestos_resumo')
-            && $leitor->situacao($dados, 'protestos_resumo') === LeitorResultados::POSITIVA
-            && ($comDatas = $composicao->protestosComDatas($tipo)) !== null) {
-            $uf = array_key_first($mapa) ?? (string) (data_get($pedido->dados_identificacao, 'uf') ?: ($ufs[0] ?? ''));
-            $mapa[$uf] = array_values(array_unique(array_merge($mapa[$uf] ?? [], [$comDatas])));
-            $motivo[] = ['uf' => $uf, 'tipo' => 'protestos', 'fontes' => ['protestos_resumo'], 'situacoes' => [LeitorResultados::POSITIVA]];
-        }
-
         return ['mapa' => $mapa, 'motivo' => $motivo];
     }
 
@@ -511,9 +543,9 @@ class GerarRelatorioJob implements ShouldQueue
      * @param  list<int>  $ids  lotes da etapa de processos
      * @return array<string, array{total_paginas: int, buscadas_ate: int, restantes: int}>
      */
-    public static function expandirPaginas(RelatorioPedido $pedido, array $ids, LoteRelatorio $lotes, FonteRegistry $registry): array
+    public static function expandirPaginas(RelatorioPedido $pedido, array $ids, LoteRelatorio $lotes, FonteRegistry $registry, ?int $teto = null, bool $soSemCusto = false): array
     {
-        $teto = max(1, (int) config('relatorios.paginas_max_por_tribunal', 20));
+        $teto = max(1, $teto ?? (int) config('relatorios.paginas_max_por_tribunal', 20));
         $saida = [];
 
         foreach (ConsultaResultado::whereIn('consulta_lote_id', $ids)->get() as $resultado) {
@@ -530,6 +562,9 @@ class GerarRelatorioJob implements ShouldQueue
 
                 $ate = min($total, $teto, $fonte->paginaMaximaConsultavel() ?? $total);
                 $coletadas = array_map('intval', array_merge([(int) ($bloco['pagina_atual'] ?? 1)], (array) ($bloco['paginas_coletadas'] ?? [])));
+                if ($soSemCusto && (float) \App\Support\Consultas\CustoFonte::de((string) $chave) > 0) {
+                    $ate = min($total, max($coletadas));
+                }
                 $faltam = array_values(array_diff(range(1, $ate), $coletadas));
 
                 $saida[(string) $chave] = [
@@ -589,18 +624,19 @@ class GerarRelatorioJob implements ShouldQueue
     private function avancar(RelatorioPedido $pedido, string $etapa, array $extra = []): void
     {
         $pedido->update(array_merge($extra, ['etapa' => $etapa, 'etapa_iniciada_em' => now(), 'erro' => null]));
-        self::dispatch($pedido->id);
+        self::despachar($pedido);
     }
 
     private function esperar(?int $segundos = null): void
     {
-        self::dispatch($this->pedidoId)->delay(now()->addSeconds($segundos ?? max(1, (int) config('relatorios.espera_segundos', 15))));
+        self::dispatch($this->pedidoId)->onQueue($this->queue)->delay(now()->addSeconds($segundos ?? max(1, (int) config('relatorios.espera_segundos', 15))));
     }
 
     private function falhar(RelatorioPedido $pedido, RelatorioPedidoService $pedidos, string $mensagem): void
     {
         $pedido->update(['status' => RelatorioPedido::STATUS_FALHOU, 'erro' => $mensagem, 'concluido_em' => now()]);
         $pedidos->estornarTotal($pedido, 'identificação não concluída');
+        $this->avisarGrupo($pedido);
     }
 
     /** Teto por hora da base privada, contado no sistema inteiro (§5.4). */

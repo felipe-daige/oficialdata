@@ -101,8 +101,7 @@ class DossieDoNo
      *                          drawer de 380 px — no papel eles cortam acervo em silêncio: a ficha
      *                          da investigação 20 imprimia "24 bens" no cabeçalho enquanto o total
      *                          do caso dizia 47, e ninguém que lesse o PDF saberia dos 23 que
-     *                          faltavam. Mesma correção que as movimentações já tinham recebido em
-     *                          `DossieExport::movimentacoesDoDossie()`, agora na origem.
+     *                          faltavam.
      */
     public function paraDocumento(int $userId, string $documento, bool $comTetos = true): array
     {

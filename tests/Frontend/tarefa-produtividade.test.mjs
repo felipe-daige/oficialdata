@@ -1,27 +1,28 @@
-import { chromium } from '../../video-demo/node_modules/playwright/index.mjs';
-import { readFileSync, mkdirSync } from 'node:fs';
+import { evidencias, phpTeste, publico } from './support/caminhos.mjs';
+import { alternarTema } from './support/tema.mjs';
+import { chromium } from '../Browser/Admin/playwright.mjs';
+import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 
 // Blade real com transporte sintético: não altera tarefas de clientes.
-const fixtures = JSON.parse(execFileSync('docker', ['exec', '-i', 'oficialdata-app-test-1', 'php', '/dev/stdin'], {
+const fixtures = JSON.parse(execFileSync('docker', ['exec', '-i', ...phpTeste, '/dev/stdin'], {
     input: readFileSync(new URL('./fixtures/colaboracao.php', import.meta.url)), maxBuffer: 10 * 1024 * 1024,
 }));
-const publicRoot = new URL('../../public/', import.meta.url);
-const manifest = JSON.parse(readFileSync(new URL('build/manifest.json', publicRoot)));
+const manifest = JSON.parse(publico('/build/manifest.json'));
 const css = manifest['resources/css/app.css'].file;
-const evidence = '/var/www/html/oficialdata/storage/app/evidencias-frontend/tarefas-produtividade-20261009';
-mkdirSync(evidence, { recursive: true });
+const evidence = evidencias('tarefas-produtividade-20261009');
 const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
 try {
     for (const width of [1440, 390, 320]) for (const theme of ['light', 'dark']) {
-        const page = await browser.newPage({ viewport: { width, height: 1000 } });
+        const page = await browser.newPage({ viewport: { width, height: 1000 }, reducedMotion: 'reduce' });
+        await page.clock.install();
         const errors = []; let state = 'pendente', fail = false;
         page.on('pageerror', e => errors.push(e.message));
         await page.route('**/*', async route => {
             const req = route.request(), url = new URL(req.url());
             if (/^\/(build|css|js)\//.test(url.pathname)) {
-                try { return route.fulfill({ body: readFileSync(new URL(url.pathname.slice(1), publicRoot)), contentType: url.pathname.endsWith('.js') ? 'application/javascript' : url.pathname.endsWith('.woff2') ? 'font/woff2' : 'text/css' }); }
+                try { return route.fulfill({ body: publico(url.pathname), contentType: url.pathname.endsWith('.js') ? 'application/javascript' : url.pathname.endsWith('.woff2') ? 'font/woff2' : 'text/css' }); }
                 catch { return route.fulfill({ status: 404, body: '' }); }
             }
             if (url.pathname.endsWith('/resumo')) return route.fulfill({ contentType:'application/json', body:'{"nao_lidos":0}' });
@@ -71,7 +72,8 @@ try {
         await page.getByRole('button', { name:'Pausar cronômetro', exact:true }).click();
         await page.getByRole('button', { name:'Retomar cronômetro', exact:true }).waitFor();
         const paused = await page.locator('[data-tarefa-cronometro]').textContent();
-        await page.waitForTimeout(1150);
+        // Avança um ciclo do cronômetro de um segundo, inclusive com a tarefa pausada.
+        await page.clock.fastForward(1150);
         assert.equal(await page.locator('[data-tarefa-cronometro]').textContent(), paused);
         assert.equal(await page.locator('#colab-comentario').inputValue(), 'Dúvida preservada enquanto registro o trabalho');
         assert.equal(await page.locator('#colab-entrega').inputValue(), 'Parecer preparado com as evidências');
@@ -103,8 +105,7 @@ try {
         assert.equal(await page.locator('[aria-current=step] strong').textContent(), 'Concluir');
         assert.equal(await page.locator('.colab-checklist button').count(), 0);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
-        await page.locator('[data-theme-toggle]').click();
-        assert.equal(await page.locator('html').getAttribute('data-theme'), theme === 'dark' ? 'light' : 'dark');
+        await alternarTema(page, page.locator('[data-theme-toggle]'), theme);
         assert.deepEqual(errors, []);
         console.log(`PASS tarefa ${width}px ${theme}: etapas, tempo, pausa, retomada, falha, sincronização, rascunhos, revisão e tema`);
         await page.close();

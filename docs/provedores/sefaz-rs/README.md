@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-19
+atualizado: 2026-12-21
 owner: OficialData
 tags: [provedor, origem, sefaz-rs]
 ---
@@ -43,11 +43,13 @@ Providers declarados no registry: `ccc`; caminho direto deCND estadual: `sefaz_r
 ## Próximos passos e manutenção
 
 - [x] Origem, chaves e referências localizadas no inventário de 07/10/2026.
+- [x] Leitura da CSF com observações antes ou depois da situação e validade com ou sem zeros à esquerda.
 - [ ] Revalidar contrato e smoke da operação antes de ampliar ou alterar o conector.
 - [ ] Consolidar eventuais parâmetros ainda dispersos na implementação, somente após medição.
 
 ## Log
 
+- 21/12/2026 · [CSF](certidao-situacao-fiscal.md) conferida nos dois layouts com testes locais, sem emissão. [Registro](smokes.md).
 - 2026-11-19 — **CCC de volta (parado desde 10/11).** O par `rpa-humano-ccc` + `rpa-ccc-atendente-central` (modo porta CDP) segue parado; o atendente passou ao `rpa-1` em modo central (`CCC_SESSAO_CENTRAL=1`, lease na instância `govbr-recuperacao`, Chrome `:90`), lançador `docker/rpa/ferramentas/ccc-atendente.sh`, linha `ccc` do religador apontada para ele. A sessão gov.br do `:90` tinha caído; login pelo certificado só com captcha (Felipe, VNC). Consulta real no CNPJ da casa: SP e MS `nao_encontrado` em 12–20 s, R$ 0; a primeira chamada pegou `CAPACIDADE_ESGOTADA` (lease da partida), transitório.
 - 2026-10-07 — Organização institucional baseada no registry e catálogo reais; sem consulta externa ou mudança de gates.
 

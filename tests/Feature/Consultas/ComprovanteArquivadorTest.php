@@ -382,25 +382,22 @@ it('a evidência das origens sem documento leva a TABELA do que a origem devolve
     expect($comTabela)->toBeGreaterThan(strlen(Storage::disk('local')->get($vazio['path'])));
 });
 
-it('a evidência declara o corte quando a relação passa do teto de linhas', function () {
-    config()->set('consultas.comprovantes.max_registros', 2);
-
+it('a evidência identifica o corte da própria fonte sem descartar os itens disponíveis', function () {
     $arquivo = app(ComprovanteArquivador::class)->arquivarEvidenciaNadaConsta(
         42,
         'siam_processos',
         'SIAM-MG teto',
         [
+            'total_registros' => 8,
             'documento' => '33592510000154',
             'registros' => array_map(fn ($i) => ['processo' => "{$i}/2012"], range(1, 5)),
             'colunas' => ['processo' => 'Processo técnico'],
         ],
     );
 
-    // Comprovante que trunca CALADO vira prova de um universo menor do que o real — por isso o
-    // rodapé da tabela diz "exibindo N de M". Aqui só garantimos que o PDF saiu com o corte
-    // aplicado; o texto do aviso é responsabilidade da blade.
     expect($arquivo)->not->toBeNull();
-    Storage::disk('local')->assertExists($arquivo['path']);
+    $texto = (new \Symfony\Component\Process\Process(['pdftotext', '-raw', Storage::disk('local')->path($arquivo['path']), '-']))->mustRun()->getOutput();
+    expect($texto)->toContain('Exibindo 5 de 8 registros', '1/2012', '5/2012');
 });
 
 it('não gera evidência sintética quando o arquivamento está desligado', function () {
@@ -534,4 +531,32 @@ it('não repete no histórico a página que a passada nova reaproveitou', functi
     );
 
     expect($bloco)->not->toHaveKey('comprovantes_anteriores');
+});
+
+it('preserva as letras do CNPJ e os nomes dos sócios da participação arquivada', function () {
+    $arquivo = app(ComprovanteArquivador::class)->arquivarParticipacaoSocietaria(42, 'Participações', [
+        'competencia' => '2026-12',
+        'participacoes' => [[
+            'cnpj' => '00ABCDEF000195',
+            'razao_social' => 'SERRARIA DO VALE LTDA',
+            'socios' => [['nome' => 'ELISA DA COSTA', 'qualificacao' => 'Administradora']],
+        ]],
+    ], ['documento' => '12345678909', 'alvo_nome' => 'ELISA DA COSTA']);
+
+    expect($arquivo)->not->toBeNull();
+    $path = Storage::disk('local')->path($arquivo['path']);
+    $texto = (new \Symfony\Component\Process\Process(['pdftotext', '-raw', $path, '-']))->mustRun()->getOutput();
+    expect(preg_replace('/\s+/u', ' ', $texto))->toContain('00.ABC.DEF/0001-95', 'Serraria do Vale LTDA', 'Elisa da Costa (Administradora)');
+});
+
+it('mantém a cópia com anexo anterior no histórico uma só vez e exclui a atual do histórico', function () {
+    $anterior = 'comprovantes/7/2026/12/copia-1.pdf';
+    $atual = 'comprovantes/7/2026/12/copia-2.pdf';
+    $bloco = ComprovanteArquivador::preservarComprovanteAnterior(
+        ['comprovante_consulta_arquivo' => $anterior, 'comprovantes_anteriores' => [$anterior, $atual]],
+        ['comprovante_consulta_arquivo' => $atual],
+    );
+
+    expect($bloco['comprovante_consulta_arquivo'])->toBe($atual)
+        ->and($bloco['comprovantes_anteriores'])->toBe([$anterior]);
 });

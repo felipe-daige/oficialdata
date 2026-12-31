@@ -16,7 +16,8 @@ import { prepararFormularioAl, resolverDesafioAl, submeterAl } from './navegacao
 import { adquirirTravaAl } from './trava.mjs';
 const falha = (codigo, extra = {}) => ({ estado: 'FALHA', codigo, recuperavel: false, ...extra });
 const sha = b => createHash('sha256').update(b).digest('hex');
-const MAX_TAREFAS_AL = 4;
+// 21/12/2026: o 2Captcha errou 2 de 2 respostas do enunciado das rodas; 4 tarefas não fechavam uma sessão.
+const MAX_TAREFAS_AL = 6;
 async function esperar(p, ms) {
   let t;try { return await Promise.race([p, new Promise(r => { t = setTimeout(() => r(falha('AL_TEMPO_ESGOTADO_SEM_REPETICAO')), ms); })]); }
   finally { clearTimeout(t); }
@@ -143,12 +144,12 @@ export function criarAtendimentoAl({ base, token, comChrome, emitir = false, aut
   } };
 }
 /**
- * Modo autônomo (09/12/2026): cada pedido ganha a própria autorização (até 4 CoordinatesTask) se o livro
+ * Modo autônomo (09/12/2026): cada pedido ganha a própria autorização (até 6 tarefas) se o livro
  * do mês couber no teto `RPA_SEFAZ_AL_TETO_USD_MES` (padrão US$ 5). A reserva conta o pior caso
- * (4 × US$ 0,006 medidos) e fica no livro mesmo que o processo caia: gasto nunca é subcontado.
+ * (6 × US$ 0,006 medidos) e fica no livro mesmo que o processo caia: gasto nunca é subcontado.
  * Mesmo desenho do SC (`criarAutorizacaoAutonomaSc`).
  */
-export function criarAutorizacaoAutonomaAl({ livro, tetoUsd = 5, reservaUsd = 0.024, agora = () => Date.now(), ler = readFile, anexar }) {
+export function criarAutorizacaoAutonomaAl({ livro, tetoUsd = 5, reservaUsd = 0.036, agora = () => Date.now(), ler = readFile, anexar }) {
   return async p => {
     const mes = new Date(agora() - 3 * 3600000).toISOString().slice(0, 7);
     const linhas = (await ler(livro, 'utf8').catch(() => '')).split('\n').filter(Boolean).map(l => { try { return JSON.parse(l); } catch { return {}; } });

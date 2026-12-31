@@ -36,7 +36,6 @@ class ArquivoUsuarioService
         $disk = Storage::disk(self::DISK);
         $arquivos = collect();
         $origens = null;
-        $judiciaisRestritos = array_flip($this->judiciaisRestritos($user));
 
         foreach ($this->raizesDoUsuario($user) as $origem => $raiz) {
             // O disco local já devolve tamanho e data na varredura. allFiles() descartava
@@ -59,11 +58,14 @@ class ArquivoUsuarioService
 
             foreach ($itens as $item) {
                 $path = $item->path();
-                if (isset($judiciaisRestritos[$path]) || ! $this->pathPermitido($path, $user)) {
+                if (! $this->pathPermitido($path, $user)) {
                     continue;
                 }
 
-                $origens ??= $this->origensPorPath($user);
+                // Uploads não têm consulta de origem. Uma conta só com uploads dispensa o histórico.
+                if ($origem === 'comprovante') {
+                    $origens ??= $this->origensPorPath($user);
+                }
                 $arquivos->push($this->item(
                     $origem, $path, (int) $item->fileSize(), (int) $item->lastModified(), $origens[$path] ?? null,
                 ));
@@ -182,12 +184,6 @@ class ArquivoUsuarioService
     {
         $arquivos ??= $this->listar($user);
         $usado = (int) $arquivos->sum('tamanho_bytes');
-        // O gate administrativo restringe leitura, sem liberar artificialmente espaço da conta.
-        foreach ($this->judiciaisRestritos($user) as $path) {
-            if (Storage::disk(self::DISK)->exists($path)) {
-                $usado += max(0, (int) Storage::disk(self::DISK)->size($path));
-            }
-        }
         // Anexos individuais contam na quota, mas não aparecem na central compartilhada.
         $privados = Storage::disk(self::DISK)->listContents('arquivos/'.$user->id.'/mensagens-privadas', true);
         foreach ($privados as $item) {
@@ -293,7 +289,7 @@ class ArquivoUsuarioService
     public function localizar(User $user, string $id): ?array
     {
         $path = $this->pathDoIdentificador($id);
-        if ($path === null || ! $this->pathPermitido($path, $user) || in_array($path, $this->judiciaisRestritos($user), true)) {
+        if ($path === null || ! $this->pathPermitido($path, $user)) {
             return null;
         }
 
@@ -414,6 +410,11 @@ class ArquivoUsuarioService
                     $alterado = true;
                 }
 
+                if (($bloco['comprovante_consulta_arquivo'] ?? null) === $path) {
+                    unset($dados[$chave]['comprovante_consulta_arquivo']);
+                    $alterado = true;
+                }
+
                 if (($bloco['comprovante_arquivo'] ?? null) !== $path) {
                     continue;
                 }
@@ -457,16 +458,18 @@ class ArquivoUsuarioService
                 CASE WHEN jsonb_typeof(r.resultado_dados) = 'object'
                      THEN r.resultado_dados ELSE '{}'::jsonb END
             ) AS f(chave, bloco)"))
-            ->whereRaw("jsonb_exists_any(f.bloco, ARRAY['comprovante_arquivo', 'comprovantes_anteriores', 'origem_paginas'])")
+            ->whereRaw("jsonb_exists_any(f.bloco, ARRAY['comprovante_arquivo', 'comprovante_consulta_arquivo', 'comprovantes_anteriores', 'origem_paginas'])")
             ->when($apenas !== null, fn ($q) => $q->whereRaw("(
                 f.bloco->>'comprovante_arquivo' = ?
+                OR f.bloco->>'comprovante_consulta_arquivo' = ?
                 OR jsonb_exists(f.bloco->'comprovantes_anteriores', ?)
                 OR f.bloco->'origem_paginas' @> ?::jsonb
-            )", [$apenas, $apenas, json_encode([['arquivo' => $apenas]], JSON_THROW_ON_ERROR)]))
+            )", [$apenas, $apenas, $apenas, json_encode([['arquivo' => $apenas]], JSON_THROW_ON_ERROR)]))
             ->selectRaw("l.id as lote_id, f.chave,
                 coalesce(p.documento, c.documento) as documento,
                 coalesce(p.razao_social, c.razao_social, c.nome) as nome,
                 f.bloco->>'comprovante_arquivo' as arquivo,
+                f.bloco->>'comprovante_consulta_arquivo' as comprovante,
                 f.bloco->'comprovantes_anteriores' as anteriores,
                 f.bloco->'origem_paginas' as paginas")
             ->cursor();
@@ -505,6 +508,14 @@ class ArquivoUsuarioService
                         'entrega' => false,
                     ];
                 }
+            }
+
+            if (! empty($fonte->comprovante)) {
+                $mapa[$fonte->comprovante] = $origem + [
+                    'tipo_comprovante' => 'Comprovante de Consulta',
+                    'ref' => $ref,
+                    'entrega' => false,
+                ];
             }
 
             if (! empty($fonte->arquivo)) {
@@ -731,23 +742,6 @@ class ArquivoUsuarioService
         }
 
         return number_format($valor, 2, ',', '.').' TB';
-    }
-
-    /** @return list<string> */
-    private function judiciaisRestritos(User $user): array
-    {
-        $ator = app()->bound(\App\Support\AccountContext::class)
-            ? app(\App\Support\AccountContext::class)->actor() : (auth()->user() ?? $user);
-        if ($ator?->is_admin) {
-            return [];
-        }
-
-        return \App\Models\RelatorioPedido::where('user_id', $user->id)
-            ->whereIn('tipo', array_map(\App\Services\Relatorios\DossieJudicial::tipo(...), array_keys(\App\Services\Relatorios\DossieJudicial::CLASSES)))
-            ->get(['id', 'arquivo_path'])
-            // Inclui o caminho de trabalho, mesmo se a transação de conclusão sofreu rollback.
-            ->flatMap(fn ($pedido) => [$pedido->arquivo_path, 'arquivos/'.$user->id.'/dossie-judicial-'.$pedido->id.'.pdf'])
-            ->filter()->unique()->values()->all();
     }
 
     /** @return array<string, string> */

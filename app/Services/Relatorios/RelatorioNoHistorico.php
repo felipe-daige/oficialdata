@@ -40,8 +40,7 @@ class RelatorioNoHistorico
     public function lotesOcultos(int $userId): array
     {
         return $this->pedidosDe($userId)
-            ->flatMap(fn (RelatorioPedido $p) => $this->judicialRestrito($p)
-                ? $this->idsOrdenados($p) : array_slice($this->idsOrdenados($p), 1))
+            ->flatMap(fn (RelatorioPedido $p) => array_slice($this->idsOrdenados($p), 1))
             ->values()
             ->all();
     }
@@ -53,8 +52,14 @@ class RelatorioNoHistorico
      */
     public function pedidoPorLote(int $userId): array
     {
+        return $this->indexarPorLote($this->pedidosDe($userId));
+    }
+
+    /** @param Collection<int, RelatorioPedido> $pedidos */
+    public function indexarPorLote(Collection $pedidos): array
+    {
         $mapa = [];
-        foreach ($this->pedidosDe($userId) as $pedido) {
+        foreach ($pedidos as $pedido) {
             foreach ($this->idsOrdenados($pedido) as $loteId) {
                 $mapa[$loteId] = $pedido;
             }
@@ -73,9 +78,6 @@ class RelatorioNoHistorico
     {
         $linhas = [];
         foreach ($this->pedidosDe($userId) as $pedido) {
-            if ($this->judicialRestrito($pedido)) {
-                continue;
-            }
             $etapas = $this->etapas($pedido);
             if ($etapas === [] || ! in_array($etapas[0]['lote_id'], $loteIds, true)) {
                 continue;
@@ -109,14 +111,6 @@ class RelatorioNoHistorico
         }
 
         return $etapas;
-    }
-
-    private function judicialRestrito(RelatorioPedido $pedido): bool
-    {
-        $ator = app()->bound(\App\Support\AccountContext::class)
-            ? app(\App\Support\AccountContext::class)->actor() : auth()->user();
-
-        return DossieJudicial::ehJudicial($pedido) && ! $ator?->is_admin;
     }
 
     /** @return list<int> */

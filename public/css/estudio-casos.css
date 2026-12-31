@@ -1,0 +1,653 @@
+/* A tabela e os cartões usam a mesma linha e a mesma ordem de leitura. */
+#odstudio .listaCasos {
+    --altura-caso: 104px;
+    --lado-fonte: 28px;
+    --espaco-caso: 12px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 16px;
+    font-size: 14px;
+    line-height: 1.35;
+}
+#odstudio .wrap.page.listaCasos { padding-top: 14px; }
+#odstudio .listaCasos .field > svg { display: block; }
+#odstudio .casosOpcoes,
+#odstudio .casosOpcoes label,
+#odstudio .casosFiltros {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+#odstudio .casosOpcoes {
+    flex-wrap: wrap;
+    gap: 12px 16px;
+    color: var(--sub);
+}
+#odstudio .casosFiltros {
+    flex-wrap: wrap;
+    margin-right: auto;
+    gap: 6px;
+}
+#odstudio .casosFiltros button span {
+    color: var(--sub);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+#odstudio .casosLegenda,
+#odstudio .casosLegenda > span {
+    display: flex;
+    align-items: center;
+    font-size: 14px;
+    gap: 6px;
+    white-space: nowrap;
+}
+#odstudio .casosLegenda { gap: 14px; }
+#odstudio .casosLegenda i {
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+}
+#odstudio .listaCasos [data-cobertura] {
+    background: var(--paper);
+    border: 1px solid color-mix(in srgb, var(--icone) 48%, var(--edge));
+    color: var(--icone);
+}
+#odstudio .listaCasos [data-cobertura=achou] {
+    color: var(--icone-bloco);
+    background: var(--icone-bloco-fundo);
+    border-color: transparent;
+}
+#odstudio .listaCasos [data-cobertura=pendente] {
+    border-style: dashed;
+    border-color: var(--icone);
+    background: transparent;
+}
+#odstudio .casoFontes {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 4px;
+    max-width: 188px;
+}
+#odstudio .casoFonte {
+    display: grid;
+    place-items: center;
+    height: var(--lado-fonte);
+    border-radius: 8px;
+}
+#odstudio .casoFonte svg { width: 16px; height: 16px; }
+#odstudio .listaCasos .casoFonte[aria-describedby]:focus-visible {
+    border-color: var(--blue);
+    color: var(--blue);
+    background: var(--tint);
+}
+#odstudio .casoDica {
+    position: fixed;
+    inset: auto;
+    width: min(258px, 100vw - 24px);
+    margin: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--edge);
+    border-radius: 12px;
+    color: light-dark(var(--paper), var(--ink));
+    background: light-dark(var(--ink), var(--bg));
+    box-shadow: 0 8px 24px #0003;
+    font-size: 14px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+    pointer-events: none;
+}
+#odstudio .casoDica b,
+#odstudio .casoDica strong { display: block; }
+#odstudio .casoDica strong {
+    margin-top: 3px;
+    color: light-dark(#accbff, var(--blue));
+}
+
+#odstudio .casosTabela {
+    width: 100%;
+    table-layout: fixed;
+    background: var(--paper);
+    border: 1px solid var(--edge);
+    border-radius: 12px;
+    border-spacing: 0;
+    border-collapse: separate;
+    overflow: clip;
+    text-align: left;
+}
+#odstudio .casosTabela tr > * {
+    vertical-align: middle;
+    padding: 0 var(--espaco-caso);
+    text-align: left;
+    font-weight: 400;
+}
+#odstudio .casosTabela thead th {
+    background: color-mix(in srgb, var(--bg) 75%, var(--paper));
+    color: var(--sub);
+    height: 40px;
+    font-weight: 600;
+}
+#odstudio .casosTabela th:nth-child(1) { width: 29%; }
+#odstudio .casosTabela th:nth-child(2) { width: 22%; }
+#odstudio .casosTabela th:nth-child(3) { width: 25%; }
+#odstudio .casosTabela th:nth-child(5) { width: 84px; }
+#odstudio .casosTabela tbody tr { height: var(--altura-caso); }
+/* Qualquer ponto da linha abre o Quadro (estudio-casos.js, abrirLinha). */
+#odstudio .casosTabela tbody tr[data-caso] { cursor: pointer; }
+#odstudio .casosTabela tbody tr > * { border-top: 1px solid var(--edge); }
+#odstudio .casosTabela [data-caso]:focus-within { background: var(--tint); }
+#odstudio .casosTabela [data-caso] a[href] { scroll-margin-block: calc(var(--studio-height) + 12px); }
+#odstudio .casoIdentidade {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px var(--espaco-caso);
+}
+#odstudio .listaCasos .casoPessoa {
+    display: flex;
+    align-items: center;
+    justify-content: start;
+    gap: var(--espaco-caso);
+    min-width: 0;
+    max-width: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    color: var(--ink);
+    background: transparent;
+    font: inherit;
+    text-align: left;
+}
+#odstudio .casoAvatar {
+    position: relative;
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    color: var(--icone);
+    background: var(--icone-fundo);
+}
+#odstudio .casoAvatar[data-tipo="PF"] { border-radius: 50%; }
+/* Azul suave quando o avatar abre a Ficha. Sem ficha, continua cinza. */
+#odstudio .listaCasos a.casoPessoa .casoAvatar {
+    color: var(--icone-bloco);
+    background: var(--icone-bloco-fundo);
+    transition: box-shadow var(--mov-rapido);
+}
+#odstudio .casoAvatar[data-iniciais] {
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1;
+}
+#odstudio .casoNovo {
+    position: absolute;
+    top: -3px;
+    right: -3px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--blue);
+    border: 2px solid var(--paper);
+}
+#odstudio .listaCasos .casoMaisPessoas {
+    height: 26px;
+    margin-left: calc(40px + var(--espaco-caso));
+    padding: 0 9px;
+    gap: 5px;
+    border: 0;
+    border-radius: 999px;
+    color: var(--sub);
+    background: var(--icone-fundo);
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+#odstudio .casoMaisPessoas svg { width: 14px; height: 14px; stroke-width: 2; }
+/* Com o selo, o nome fica numa linha só, para a altura da linha não mudar. */
+#odstudio .casoIdentidade:has(.casoMaisPessoas) .casoNome { -webkit-line-clamp: 1; }
+/* No celular o selo fica na linha dos quadradinhos. */
+#odstudio .casoFontes + .casoMaisPessoas { display: none; }
+#odstudio .casoAvatar svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+#odstudio .casosTabela :is(.casoNome, .casoAchadoTexto > b, .casoEstado span) {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
+}
+#odstudio .listaCasos .casoNome {
+    width: fit-content;
+    max-width: 100%;
+    color: var(--ink);
+    font-weight: 600;
+    font-size: 16px;
+    line-height: 1.25;
+}
+#odstudio .casoMeta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px 6px;
+    margin-top: 3px;
+    align-items: center;
+    color: var(--sub);
+}
+#odstudio .casoEtiqueta,
+#odstudio .casoAchadoTexto > span:not(.odSelo) {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+#odstudio .casoEtiqueta {
+    font-size: 14px;
+    max-width: 100%;
+    padding: 1px 8px;
+    border-radius: 8px;
+    color: var(--ink);
+    background: var(--icone-fundo);
+    font-weight: 600;
+}
+#odstudio .casoAchadoTexto,
+#odstudio .casoEstado {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    color: var(--sub);
+    gap: 2px;
+}
+#odstudio .casoAchado {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr);
+    align-items: start;
+    gap: 10px;
+}
+/* Último Achado: selo, valor e data no meio da coluna, com o título. */
+@media (min-width: 761px) {
+    #odstudio .casosTabela thead th:nth-child(3) { text-align: center; }
+    #odstudio .casoAchadoTexto:has(> .odSelo) { justify-items: center; text-align: center; }
+    #odstudio .casoAchadoTexto:has(> .odSelo) > b { max-width: 100%; }
+}
+#odstudio .casoAchado:not(:has(.casoAchadoIcone)) { grid-template-columns: minmax(0, 1fr); }
+#odstudio .casoAchadoIcone {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    margin-top: 2px;
+    border-radius: 8px;
+    color: var(--icone);
+    background: var(--icone-fundo);
+}
+#odstudio .casoAchadoIcone svg { width: 15px; height: 15px; stroke-width: 2; }
+#odstudio .casoAchadoTexto > b {
+    color: var(--ink);
+    font-weight: 600;
+    font-size: 14px;
+}
+#odstudio .casoEstado b {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+#odstudio .casoEstado[data-estado=novidade] b { color: var(--blue); }
+#odstudio .casoEstado[data-estado=parado] b { color: var(--warm); }
+#odstudio .casoEstado[data-estado=consultando] b { color: var(--ink); }
+#odstudio .casoEstado:is([data-estado=novidade], [data-estado=parado], [data-estado=andamento]) b::before {
+    content: "";
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+}
+#odstudio .casoEstado svg { width: 16px; height: 16px; color: var(--icone); }
+/* Arquivado: estado neutro, e o único controle da linha além de abrir. */
+#odstudio .casoEstado[data-estado=arquivado] b { color: var(--ink); }
+#odstudio .casoEstado .casoDesarquivar {
+    justify-self: start;
+    min-height: 32px;
+    padding: 0;
+    font-size: 14px;
+    font-weight: 600;
+}
+/* Responsável: dado com rótulo em cima, sob os quadradinhos. Só com outro membro na conta. */
+#odstudio .casoResponsavel {
+    display: grid;
+    gap: 1px;
+    margin-top: 8px;
+    min-width: 0;
+    color: var(--sub);
+}
+#odstudio .casoResponsavel :is(span, b) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+#odstudio .casoResponsavel b { color: var(--ink); font-weight: 600; font-size: 14px; }
+#odstudio .casoEstado progress {
+    appearance: none;
+    accent-color: var(--blue);
+    width: min(100%, 140px);
+    height: 4px;
+    border: 0;
+    border-radius: 4px;
+    overflow: hidden;
+    background: var(--icone-bloco-fundo);
+    margin-block: 2px;
+}
+#odstudio .casoEstado progress::-webkit-progress-bar { background: var(--icone-bloco-fundo); }
+#odstudio .casoEstado progress::-webkit-progress-value { background: var(--blue); }
+
+/* A linha só tem o botão de prévia; os destinos ficam dentro dela. */
+#odstudio .casoAbrir { display: flex; justify-content: flex-end; }
+/* No esqueleto o botão fica só no contorno. */
+#odstudio .casoAbrir > .es-caixa {
+    box-sizing: border-box;
+    background-color: transparent;
+    border: 1px solid color-mix(in srgb, var(--edge) 85%, var(--icone));
+}
+#odstudio .listaCasos .casoMais { min-width: var(--od-altura); }
+#odstudio .listaCasos .casoMais svg { width: 20px; height: 20px; transform: rotate(90deg); transition: transform var(--mov-medio) var(--mov-curva); }
+#odstudio .listaCasos .casoMais[aria-expanded=true] svg { color: inherit; transform: rotate(-90deg); }
+#odstudio .listaCasos .casoMais:is(:focus-visible, [aria-expanded=true]) {
+    color: var(--paper);
+    background: var(--blue);
+    border-color: var(--blue);
+}
+#odstudio .casosTabela tr[data-caso]:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+#odstudio .casosTabela tr:is([data-caso]:has(+ .casoPrevia), .casoPrevia) {
+    background: color-mix(in srgb, var(--tint) 45%, var(--paper));
+}
+#odstudio .casosTabela tbody tr.casoPrevia { height: auto; }
+#odstudio .casosTabela .casoPrevia > td { padding: 16px 20px 18px; border-top: 1px dashed var(--edge); }
+#odstudio .casoPrevia td > div { display: flex; flex-wrap: wrap; gap: 24px; font-size: 14px; }
+#odstudio .casoProxima { flex: 1 1 240px; display: flex; flex-direction: column; gap: 2px; }
+#odstudio .casoProxima b { font-size: 16px; overflow-wrap: anywhere; }
+#odstudio .casoRastro { flex: 2 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+#odstudio :is(.casoProxima, .casoRastro) > span { color: var(--sub); }
+#odstudio .casoRastro ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+#odstudio .casoRastro li { display: flex; gap: 10px; }
+#odstudio .casoRastro li span { min-width: 0; overflow-wrap: anywhere; }
+#odstudio .casoRastro time { flex: none; width: 40px; color: var(--sub); font-variant-numeric: tabular-nums; }
+#odstudio .casoDestinos { flex: 0 0 180px; display: flex; flex-direction: column; gap: 8px; margin-left: auto; }
+#odstudio .listaCasos .casoDestinos a svg { width: 16px; height: 16px; stroke-width: 1.9; }
+@media (hover: hover) {
+    #odstudio .casosTabela [data-caso]:hover {
+        background: var(--icone-fundo);
+    }
+    #odstudio .listaCasos .casoFonte[aria-describedby]:hover {
+        border-color: var(--line);
+        background: var(--icone-fundo);
+    }
+    #odstudio .listaCasos a.casoPessoa:hover .casoNome {
+        color: var(--blue);
+        text-decoration: underline;
+    }
+    #odstudio .listaCasos a.casoPessoa:hover .casoAvatar { box-shadow: 0 0 0 2px var(--blue); }
+    #odstudio .listaCasos .casoMaisPessoas:hover {
+        background: var(--icone-fundo);
+    }
+    #odstudio .casosAviso button:hover { background: var(--icone-fundo); }
+    #odstudio .casosInicio .goals button:hover {
+        border-color: var(--line);
+        color: var(--blue);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    #odstudio .listaCasos a.casoPessoa .casoAvatar { transition: none; }
+}
+#odstudio .casosRodape,
+#odstudio .casosTeclas,
+#odstudio .casosTeclas span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+#odstudio #results .casosRodape od-paginacao { margin: 0; }
+#odstudio .casosRodape {
+    justify-content: space-between;
+    margin-top: 10px;
+    min-height: 30px;
+}
+#odstudio .casosTeclas {
+    gap: 20px;
+    color: var(--sub);
+    font-size: 14px;
+}
+#odstudio .listaCasos kbd {
+    display: inline-block;
+    min-width: 22px;
+    padding: 2px 5px;
+    border: 1px solid var(--edge);
+    border-radius: 4px;
+    background: var(--paper);
+    color: var(--sub);
+    text-align: center;
+    font: 600 14px/1.3 Archivo, sans-serif;
+}
+#odstudio .casosAviso:not([hidden]) {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 3px 3px 3px 14px;
+    border-radius: 16px;
+    background: var(--tint);
+    border: 1px solid var(--dot);
+    font-size: 14px;
+}
+#odstudio .casosAviso::before {
+    content: "";
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--blue);
+}
+
+@container (max-width: 1180px) {
+    #odstudio .listaCasos { --espaco-caso: 8px; }
+}
+@container (max-width: 960px) {
+    #odstudio .listaCasos {
+        --altura-caso: 120px;
+        --espaco-caso: 6px;
+    }
+    #odstudio .casoAvatar { width: 32px; height: 32px; }
+    #odstudio .casoFontes { grid-template-columns: repeat(3, 28px); }
+    #odstudio .casosOpcoes label { margin-right: auto; }
+    #odstudio .casosTabela thead th { height: 50px; }
+    #odstudio .casosTabela th:nth-child(1) { width: 31%; }
+    #odstudio .casosTabela th:nth-child(2) { width: 18%; }
+    #odstudio .casosTabela th:nth-child(3) { width: 25%; }
+    #odstudio .listaCasos .casoNome { font-size: 16px; }
+    #odstudio .listaCasos .casoMaisPessoas { margin-left: calc(32px + var(--espaco-caso)); }
+    #odstudio .casoDocumento { overflow-wrap: anywhere; }
+    #odstudio .casoMeta { font-size: 14px; line-height: 1.25; }
+    #odstudio .casoEstado { line-height: 1.25; }
+}
+
+#odstudio .listaCasos:has(.casosInicio) > :is(.field, .casosOpcoes) { display: none; }
+#odstudio .casosInicio {
+    max-width: 760px;
+    margin: 28px auto;
+    font-size: 16px;
+    text-align: center;
+}
+#odstudio .casosInicio h2 {
+    font-size: 28px;
+    letter-spacing: -.04em;
+}
+#odstudio .casosInicio p { color: var(--sub); margin: 10px 0 24px; }
+#odstudio .casosInicio #quick {
+    display: flex;
+    min-height: 50px;
+    gap: 8px;
+}
+#odstudio .casosInicio .field { flex: 1; }
+#odstudio .casosInicio .goals {
+    display: grid;
+    gap: 10px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: 22px;
+}
+#odstudio .casosInicio .goals button {
+    gap: 12px;
+    padding: 14px;
+    border-radius: 12px;
+    border: 1px solid var(--edge);
+    background: var(--paper);
+    font-size: 14px;
+}
+#odstudio .casosInicio .goals .sub { font-size: 14px; }
+#odstudio .casoObjetivo {
+    display: grid;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    place-items: center;
+    background: var(--icone-bloco-fundo);
+    color: var(--icone-bloco);
+    border-radius: 12px;
+}
+
+@media (max-width: 760px) {
+    #odstudio .wrap.page.listaCasos {
+        --lado-fonte: 32px;
+        --espaco-caso: 12px;
+        padding-inline: 14px;
+        gap: 12px;
+    }
+    #odstudio .casosOpcoes {
+        overflow-x: auto;
+        flex-wrap: nowrap;
+        scrollbar-width: none;
+        margin-inline: -14px;
+        padding-inline: 14px;
+        scroll-padding-inline: 14px;
+    }
+    #odstudio .casosOpcoes :focus-visible { outline-offset: -3px; }
+    #odstudio .casosOpcoes > * { flex: none; }
+    #odstudio .listaCasos kbd,
+    #odstudio .casosTeclas,
+    #odstudio .casosRodape:not(:has(od-paginacao, .es-caixa)) { display: none; }
+    #odstudio .casosRodape { justify-content: center; min-height: 40px; }
+    #odstudio .casosTabela {
+        display: block;
+        background: none;
+        border: 0;
+        overflow: visible;
+    }
+    #odstudio .casosTabela thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        clip-path: inset(50%);
+        overflow: hidden;
+    }
+    #odstudio .casosTabela tbody {
+        display: grid;
+        gap: 12px;
+    }
+    #odstudio .casosTabela tbody tr:not(.casoPrevia) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 44px;
+        grid-template-rows: 60px 30px var(--lado-fonte) 106px;
+        gap: 8px;
+        height: auto;
+        border: 1px solid var(--edge);
+        border-radius: 16px;
+        padding: 12px 14px;
+        background: var(--paper);
+    }
+    #odstudio .casosTabela tbody tr:not(.casoPrevia) > :nth-child(n) {
+        display: grid;
+        align-content: center;
+        width: 100%;
+        border: none;
+        padding: 0;
+        min-width: 0;
+        grid-column: 1 / -1;
+    }
+    #odstudio .casosTabela tbody tr:not(.casoPrevia) > :nth-child(1) { grid-area: 1 / 1; }
+    #odstudio .casosTabela tbody tr:not(.casoPrevia) > :nth-child(5) { grid-area: 1 / 2; }
+    #odstudio .casosTabela tbody tr:not(.casoPrevia) > :nth-child(4) { grid-row: 2; }
+    /* Quadradinhos só informam no celular: o toque cai no cartão e abre o Quadro. */
+    #odstudio .casosTabela tbody tr:not(.casoPrevia) > :nth-child(2) {
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 8px;
+    }
+    #odstudio .casosTabela .casoFonte { pointer-events: none; }
+    #odstudio .casoIdentidade .casoMaisPessoas { display: none; }
+    #odstudio .listaCasos .casoFontes + .casoMaisPessoas {
+        display: inline-flex;
+        height: var(--lado-fonte);
+        margin: 0;
+    }
+    #odstudio .listaCasos .casoAvatar { width: 40px; height: 40px; }
+    #odstudio .listaCasos .casoNome { font-size: 16px; }
+    #odstudio .casoMeta { flex-wrap: nowrap; }
+    #odstudio .casoEtiqueta { min-width: 0; }
+    #odstudio .casoDocumento { flex: none; }
+    #odstudio .casoEstado {
+        grid-template-columns: auto minmax(0, 1fr);
+        align-items: center;
+        gap: 4px 8px;
+    }
+    #odstudio .casoEstado progress {
+        grid-row: 2;
+        grid-column: 1 / -1;
+        width: 100%;
+        margin-block: 0;
+    }
+    #odstudio .casosTabela .casoEstado span { -webkit-line-clamp: 1; }
+    /* Com Responsável, a linha dos quadradinhos ganha o dado embaixo. */
+    #odstudio .casosTabela tbody tr:has(.casoResponsavel) {
+        grid-template-rows: 60px 30px auto 106px;
+    }
+    #odstudio .casoResponsavel { grid-column: 1 / -1; margin-top: 2px; }
+    #odstudio .casoFontes {
+        grid-template-columns: repeat(6, minmax(0, var(--lado-fonte)));
+        max-width: none;
+        gap: 6px;
+    }
+    #odstudio .casoAchado {
+        padding: 9px 12px;
+        background: var(--bg);
+        border-radius: 12px;
+        font-size: 14px;
+        align-content: center;
+        min-height: 76px;
+    }
+    #odstudio .casosTabela tbody tr.casoPrevia {
+        display: block;
+        margin-top: -12px;
+        border: 1px solid var(--edge);
+        border-top: 0;
+        border-radius: 0 0 16px 16px;
+    }
+    #odstudio .casosTabela tbody tr[data-caso]:has(+ .casoPrevia) { border-radius: 16px 16px 0 0; }
+    #odstudio .casosTabela .casoPrevia > td { display: block; padding: 14px; }
+    #odstudio .casoPrevia td > div { flex-direction: column; gap: 16px; }
+    #odstudio :is(.casoProxima, .casoRastro, .casoDestinos) { flex: none; }
+    #odstudio .casoDestinos { margin: 0; }
+    #odstudio .casosInicio { margin-block: 14px; }
+    #odstudio .casosInicio h2 { font-size: 22px; }
+    #odstudio .casosInicio .goals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 620px) {
+    #odstudio .casosInicio #quick { flex-direction: column; }
+    #odstudio .casosInicio .goals { grid-template-columns: 1fr; gap: 8px; }
+    #odstudio .casosInicio .goals button { padding: 10px 12px; }
+}

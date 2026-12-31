@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-06
+atualizado: 2026-12-28
 owner: Felipe
 tags: [plataforma, rpa, sessoes, login, keep-alive, govbr, admin, monitoramento]
 ---
@@ -139,6 +139,7 @@ recreate/rebuild apaga** login e confiança do 2FA. O volume `/estado` sobrevive
 | ONR / RI Digital | jar no `rpa-onr`, conta `pj-a1` · `cookie_http` | `rpa:sessao-manter` horário (janela de 4 h rolante) | `onr` VIVO | `rpa:sessao-importar` (humano) | as 3 de imóveis |
 | MTE eProcesso | aba no `:93` · `aba_fixa` + atendente | `mte-atendente` (renova a cada 600 s, batimento 30 s) | `mte` e `mte_atendente` VIVO | Permitir no VNC; gov.br caído → login pelo e-CNPJ | `mte_certidao_debitos` operacional |
 | Jus Postulandi (eproc SP 1º grau) | `:93` · `aba_fixa` | ninguém | sem sinal | — | radar (experimental) |
+| CIB do imóvel (Receita, Sinter), 22/12/2026 | Chrome próprio `:98` · `aba_fixa` + atendente | `cib-atendente` (batimento 30 s); login quando chega pedido, hCaptcha pelo 2Captcha | `cib_atendente` | religador; sessão expirada é o repouso | `cib_imovel` (fechada até a prova) |
 | JUCEES/JUCESE/JUCEMG, PDPJ processos/SEEU | Chrome + `govbr-manter` · `encadeado_govbr` | **parado desde 17/10 09:29** | silêncio (já `CAIU` desde 16/10 e 17/10 00:48) | relogin automático + encadear | nenhuma ligada ao breaker |
 | CCC (SVRS) | Chrome `:90` (fechado) + `ccc-atendente` parado | — | silêncio + `processo_parado` | encadear + atendente | `ccc_ie` FORA |
 | TJTO 1º/2º grau | atendente no `:92` | — | `processo_parado` desde 17/10 09:32 | religar + gov.br no `:92` | `tjto_eproc_primeiro_grau`/`segundo_grau` FORA |
@@ -391,6 +392,7 @@ Revê duas decisões: a de 20/10/2026 (não terceirizar o desafio do gov.br) e a
 
 ## Log
 
+- 2026-12-28 — **Queda da VPS por falta de memória às 17:46; CCIR não voltou sozinho.** Memória e swap (6 GB) acabaram com várias sessões rodando testes de navegador ao lado dos Chromes dos robôs; o kernel matou processos por falta de memória das 17:35 às 17:45 e a máquina reiniciou. O religador trouxe 11 atendentes entre 17:50 e 18:02. O do CCIR ficou parado até 20:27 por dois motivos: a cópia em `/usr/local/bin/rpa-religador.sh` era anterior a ele, e faltava a linha dele em `religador-processo.mjs`. Correção: cópia atualizada, linha incluída, e o `puxar` avisa quando a cópia do host difere do repositório. Testes: 2 navegadores e 2 suítes Pest por vez na máquina toda, contêiner de teste com teto de 2 GB, prints em `/var/tmp` (o `/tmp` é memória). O swap de apoio entrou no `fstab`.
 - 2026-12-07 — **Saldo do 2Captcha sem alarme falso de silêncio.** O `rpa:saldo-solver` grava de hora em hora e o vigia usava os 20 min padrão: o sinal `solver_2captcha` ficava em "silêncio" uns 40 min de cada hora desde 20/11. Agora o silêncio dele é 130 min, e o batimento de 2 h continua acusando o processo parado.
 - 2026-12-07 — **Grade do hCaptcha recarregando não derruba o relogin.** A sessão principal do PDPJ venceu às 04h (teto de ~12 h do gov.br) e o relogin, depois de pedir outro desafio, fotografou a grade ainda sem tamanho: `Cannot take screenshot with 0 width`. A leitura do desafio (`lerGeo`) devolve nulo para elemento sem tamanho e o relogin relê até ~5 s antes de fotografar; só então acusa formato inesperado. A reserva manteve a busca processual no ar.
 - 2026-12-07 — **Teto do relogin sobe para R$ 40 por mês; JUCEMG parada.** Decisão do Felipe depois do gasto de novembro (R$ 14,96 dos R$ 15) e de dezembro (R$ 8,94 até o dia 7): `TETO_MENSAL_BRL = 40` em `govbr-relogar-certificado.mjs`, ainda um só para todos os relogins (`RPA_RELOGIN_TETO_BRL` sobrepõe). A JUCEMG saiu do keep-alive (`govbr-manter-seguro.sh` mantém só `pdpjprocessos,pdpjseeu`) e da vigilância (`FORA_DA_VIGILANCIA`): sem fonte à venda, gastava R$ 1,32 do teto no mês. A ficha `juntas` do painel fica sem sinais (paradas de propósito). Vale quando cada processo sobe de novo (o módulo é copiado na subida).

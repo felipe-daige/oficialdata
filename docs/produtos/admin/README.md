@@ -1,23 +1,72 @@
 ---
-status: concluido
-atualizado: 2026-12-08
+status: em-andamento
+atualizado: 2026-12-28
 owner: Codex
 tags: [produtos, admin]
 ---
 
-- [x] 08/12/2026 — [Notas fiscais](notas-fiscais.md): emissão de NFS-e sob pedido por pagamento Asaas, com conferência do tomador e cancelamento (Comercial → Notas fiscais).
+# Administração da OficialData
 
-Log 08/12/2026 — Tela de notas fiscais no console.
+## Admin novo (do zero)
 
-- [x] 07/12/2026 — O Analytics mostra a receita de hoje (depósitos e planos aprovados) e o lucro bruto por origem, da meia-noite de Brasília até agora. A margem soma a parcela paga do consumo, líquida de estornos, e desconta os custos diretos no dia do lançamento, inclusive tentativas cobradas e IA medida dos relatórios. Contas internas, recargas, bônus e despesas fixas ficam fora da margem. A franquia gera custo quando acionada e nenhuma receita avulsa. Cada movimento aparece em uma só linha. O canal API prevalece quando identificado, inclusive em pedidos de relatório. Origem ausente fica discriminada e medições pendentes sinalizam resultado parcial. A receita diária usa a data do pagamento Asaas ou do crédito do depósito, com recurso à criação da cobrança nos registros antigos. Layout conferido com dados de exemplo em Chromium a 390 e 1440 px nos temas claro e escuro.
+- [x] 27/12/2026 | Atendimentos em Hoje: "Responder" abre a lista de quem espera há mais tempo, a conversa volta pela seta e o resolvido registra quem e quando.
+- [x] 27/12/2026 | A fila Atendimentos em Hoje abre a conversa para responder, baixar anexo, marcar resolvido e acessar a conta ou consulta ligada.
 
-Log 07/12/2026 — Receita e margem do dia com composição por origem no Analytics executivo.
+O painel em /app/admin atende ao ator com permissão de administrador. As sete abas usam o layout de resources/views/admin e o menu App\Support\Admin\MenuAdmin. As ações em gaveta passam pelas rotas de escrita e pelas validações do domínio. As permissões de WhatsApp, Clientes novos, Funil e Materiais comerciais são avaliadas por perfil em NavegacaoComunicacao.
 
-- [x] 26/11/2026 — Analytics executivo reúne MRR auditado, assinaturas pagantes e comparação dos últimos 7, 30 ou 90 dias completos com o intervalo anterior.
-- [x] 26/11/2026 — Analytics executivo redesenhado: MRR em destaque, variação em % contra o período anterior, receita por comprador e gráficos de receita (assinatura × saldo pré-pago) e novos titulares por dia ou por semana.
-- [x] 26/11/2026 — A trilha administrativa compartilha a contagem de alvos por lote entre cartões e paginação e detalha apenas os pedidos da página.
-- [x] 26/11/2026 — Console com links e submenus de 16 px, linhas de 44 px e textos auxiliares da trilha a partir de 14 px.
-- [x] 26/11/2026 — Despesas incluem vencimentos da VPS Hostinger (R$ 196,99 desde 12/12/2026), domínio anual (R$ 64,99 desde 15/07/2027) e diferença positiva entre faturamento diário Sollos e consumo local no mesmo dia UTC. Sincronização às 04h15 de São Paulo, desde 26/11/2026.
+| Aba | Endereço | Operação |
+|---|---|---|
+| Hoje | /app/admin | Filas com itens que pedem ação, receita e custo do dia, contas novas e saúde das fontes |
+| Clientes | /app/admin/clientes | Busca por conta e pessoa, recortes, criação de conta e fila do Analista |
+| Consultas | /app/admin/consultas | Pedidos, trilha de consultas, penduradas e certidões por e-mail |
+| Dinheiro | /app/admin/dinheiro | Entradas, assinaturas, auditoria de receita, margens, notas fiscais e custos de provedores |
+| Fontes | /app/admin/fontes | Catálogo, sessões, tempos, prova de vida, inventário e edição por fonte |
+| Ofertas | /app/admin/ofertas | Planos, comparativo, kits, perguntas, pautas, parâmetros comerciais e materiais |
+| Sistema | /app/admin/sistema | Auditoria, bases locais, armazenamento, Clara, novidades, rótulos, saúde, mapas e cadastro |
+
+A ficha em /app/admin/clientes/{user} usa o ID do titular. Endereços de membros abrem a seção Equipe da conta responsável. O saldo vem da conta. Cada pessoa tem sua gaveta com telefone, data de bloqueio, bloqueio do titular e atalho para a trilha individual. Cadastro, plano, acordo, trial, saldo, API, fontes sensíveis e pareceres são geridos na ficha. A lista de Clientes tem o recorte Com acordo. Planos e condições preservam a validação do motivo e o registro na trilha administrativa.
+
+A trilha completa fica em Consultas com gaveta=trilha. As quatro listas de pedidos, certidões, processos e chamadas fora de pedido mantêm os filtros de histórico e a autoria. Dinheiro reúne a receita (gaveta=receita), gráficos executivos (gaveta=analytics), caixa de provedores (gaveta=custos) e emissão de notas. Em Fontes, ver=inventario abre sessões e religador, ver=atencao abre a prova de vida filtrada e ver=proprias lista a prova de vida de todas as fontes próprias. Em Sistema, Verificar versão na origem consulta só a base escolhida. A abertura da lista usa o cache.
+
+### Endereços antigos
+
+Os GET de compatibilidade de routes/web.php continuam atrás de EnsureAdmin. Os POST, PUT, PATCH, DELETE e downloads conservam os contratos de ação.
+
+| Endereços sob /app/admin | Destino |
+|---|---|
+| /operacao, /pendencias, /pendencias-fontes, /certidoes-quarentena, /remocoes-lgpd, /atendimento-assistido, /fila-credito, /bloqueios-cartorio, /qualificacoes | Hoje, com a fila correspondente |
+| /usuarios, /usuarios/novo, /analista, /acordos | Clientes, com busca, editor, Analista ou recorte de acordos |
+| /usuarios/{id}, /usuarios/{id}/editar, /analista/{id}, /acordos/{id}/editar, /contexto/{tipo}/{id} | Ficha, com edição de cadastro, parecer ou acordo conforme o endereço |
+| /consultas/trilha | Consultas, com a seleção e os filtros |
+| /central, /analytics, /provedores, /notas-fiscais | Dinheiro, na gaveta correspondente |
+| /fontes/catalogo, /fontes/tempos, /fontes/{chave}/edicao, /sessoes e /sessoes/fontes | Fontes, com catálogo, gráfico, editor ou inventário |
+| /planos, /planos/{id}/editar, /comparativo-planos, /kits, /perguntas e respectivos editores, /comercial | Ofertas, inclusive editores por ID |
+| /sistema/visao-geral, /armazenamento, /mapas, /bases-locais, /auditoria, /novidades, /movimentacao-rotulos, /cadastro, /integracoes, /assistente/* | Sistema, inclusive conversa da Clara por ID com registro de leitura |
+
+O desenho de referência fica em docs/superpowers/specs/2026-12-24-admin-do-zero-design.md. A paleta Ctrl+K, os breadcrumbs, o cabeçalho, a sidebar e os novos avisos usam os destinos canônicos. Os avisos de pedido de trial usam fila=qualificacoes&detalhes=1&pedido={id} para abrir o pedido correto.
+
+### Validação da entrega 4
+
+- [x] Casca, Hoje, Clientes, Ficha, Consultas, Dinheiro, Fontes, Ofertas e Sistema no painel novo.
+- [x] Telas GET antigas redirecionadas e formulários migrados na branch da entrega.
+- [ ] Revisão do PR #856.
+
+A suíte de administração cobre leitura, autorização, trilha de auditoria e ações. Scripts de navegador em tests/Browser/Admin/entrega-2.mjs, entrega-3.mjs e entrega-4.mjs usam dados de teste e percorrem os temas claro e escuro em 1440 e 390 px. O roteiro 4 confere o destino, a abertura e o fechamento de cada gaveta e a largura do conteúdo.
+
+Log 26/12/2026. A entrega 4 unificou a navegação, migrou endereços e recuperou as informações de telefone confirmado, bloqueio da equipe, evidência de aceite, pedido de trial, resumo por perfil, dados do caixa e contadores das fontes próprias. [PR #856](https://github.com/felipe-daige/oficialdata/pull/856).
+
+Log 27/12/2026. Botões e recortes do Admin novo usam o Padrão do Sistema do Estúdio.
+
+Log 27/12/2026. Os atalhos para o Admin carregam o layout completo e as confirmações das ações são exibidas nas telas de destino.
+
+- [x] 26/12/2026. A gaveta da equipe dá acesso à confirmação de anonimização. O operador informa o motivo, digita ANONIMIZAR e confirma. O serviço valida a solicitação e registra a ação em admin_action_logs.
+
+Log 26/12/2026. A paleta usa Clientes e a gaveta de pessoa mantém o indicador de rolagem nas ações de acesso e de anonimização.
+
+## Registros anteriores à entrega 4
+
+As seções a seguir preservam os contratos de domínio, as decisões e as medições das entregas anteriores. Endereços, nomes de abas e referências a componentes do console anteriores à entrega 4 descrevem a interface da data do registro.
+
 ## Analytics executivo: redesenho e gráficos — 26/11/2026
 
 - [x] `/app/admin/analytics?periodo=7|30|90&agrupar=dia|semana`. Sem `agrupar`, 90 dias abre por semana e os demais por dia; 7 dias não oferece semana.
@@ -326,7 +375,8 @@ definição técnica; as imagens não significam que estes recursos já estejam 
 ## Resumo da operação no WhatsApp — 16/10/2026
 
 `resumo:operacao` manda ao WhatsApp administrativo (`config/resumo.php`, o mesmo número dos avisos de
-trial) o **diário** às 8h (ontem; dia sem movimento não envia) e o **semanal** na segunda às 8h05 (semana
+trial) o **diário** às 8h (ontem; dia sem movimento só envia se houver recomendação do analista ou item em
+**Atenção**, desde 22/12/2026) e o **semanal** na segunda às 8h05 (semana
 passada, comparada com a anterior). Fonte única: `App\Services\Comercial\ResumoOperacao`.
 
 - **Consultas por origem:** tela de consulta, API, investigação, relatórios, renovação automática,
@@ -335,7 +385,8 @@ passada, comparada com a anterior). Fonte única: `App\Services\Comercial\Resumo
 - **Dinheiro só de clientes, real:** consumo, estorno, receita líquida (bônus/trial à parte), consumo por
   produto, custo de provedores (uso interno separado), margem e depósitos.
 - **Quem mais usou** (3 no diário, 5 no semanal + clientes ativos), **falhas estornadas por fonte**,
-  **Atenção** (emolumento pago e devolvido ao cliente; pedido de cartório ambíguo há mais de 30 min) e
+  **Atenção** (emolumento pago e devolvido ao cliente; pedido de cartório ambíguo há mais de 30 min; desde
+  22/12/2026, a Receita voltou a entregar o PDF oficial do CIB, lido de `ecib` em `rpa/cib/status.json`) e
   **novos** (cadastros, pedidos de trial, assinaturas com plano).
 - Janela no dia de São Paulo convertida para UTC (colunas sem fuso). Conferir sem enviar:
   `php artisan resumo:operacao diario --data=AAAA-MM-DD`. Testes: `tests/Feature/Comercial/ResumoOperacaoTest.php`.
@@ -842,6 +893,8 @@ Implementação e homologação pendentes; executar a [spec](redesign-implementa
 Conjunto visual definido, com verificação dos contratos reais antes de cada alteração.
 
 ## Log de progresso
+
+- 2026-12-28: Admin e Suporte, pendências. Lista completa de atendimentos (`/app/admin/atendimentos`: situação, busca, o mais antigo esperando em cima, conversa na gaveta); anonimizar a conta apaga os anexos do suporte no disco (o texto da conversa fica); admin novo em Title Case e sem " · "; "Ver fontes" não quebra em Hoje.
 
 - 2026-12-01 — Provedores: cartões IPRoyal leem tráfego residencial, carteira e validade do ISP pela API (`IproyalApi`); aviso de "data registrada passou" separado do bloqueio real. Ver `docs/plataforma/egresso-e-proxies.md`.
 

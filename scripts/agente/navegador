@@ -1,0 +1,10 @@
+#!/bin/sh
+# Navegador dos testes: o headless shell do Playwright (113 MB contra 276 MB do Chromium do sistema,
+# medido em 28/12/2026) dentro da testes.slice, sem swap e com teto próprio. Teste que vaza memória
+# morre sozinho. O exec mantém o PID, então o Playwright fecha o navegador normalmente.
+# Sem o barramento da sessão, o Chromium não consegue se mudar para um grupo próprio, fora do teto.
+# A fatia é scripts/agente/testes.slice, instalada em /etc/systemd/system.
+# Sem acesso ao systemd (sandbox do Codex) o navegador abre sem o teto, mas ainda na fila.
+systemctl show -p Version >/dev/null 2>&1 && [ "$(id -u)" = 0 ] || exec "$NAVEGADOR_REAL" "$@"
+exec env -u DBUS_SESSION_BUS_ADDRESS -u XDG_RUNTIME_DIR systemd-run --scope --quiet --collect --slice=testes.slice \
+    -p MemoryMax=1536M -p MemorySwapMax=0 "$NAVEGADOR_REAL" "$@"

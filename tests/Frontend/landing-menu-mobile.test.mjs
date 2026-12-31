@@ -1,14 +1,15 @@
 // HOME_URL=http://127.0.0.1:18672 node tests/Frontend/landing-menu-mobile.test.mjs
+import { evidencias } from './support/caminhos.mjs';
 import assert from 'node:assert/strict';
-import {mkdirSync, writeFileSync} from 'node:fs';
+import {writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 
-const {chromium} = await import(process.env.PLAYWRIGHT_MODULE ?? '../../video/node_modules/playwright/index.mjs');
+import { chromium } from '../Browser/Admin/playwright.mjs';
 const base = new URL(process.env.HOME_URL || 'https://oficialdata.com.br/');
 const local = ['127.0.0.1', 'localhost', '[::1]'].includes(base.hostname);
-const out = process.env.HOME_QA_OUT || new URL('../../assets-privados/criativos/landing-home-2026-10/menu-mobile-qa/', import.meta.url).pathname;
+const out = evidencias('criativos/landing-home-2026-10/menu-mobile-qa', process.env.HOME_QA_OUT) + '/';
 const profiles = ['/advocacia', '/imobiliarias', '/credito-e-cobranca', '/empresas'];
-mkdirSync(out, {recursive: true});
+
 const browser = await chromium.launch({args: ['--no-sandbox']});
 const report = [];
 const box = locator => locator.boundingBox();

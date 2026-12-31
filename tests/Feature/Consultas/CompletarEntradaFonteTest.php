@@ -6,8 +6,15 @@ use App\Models\Participante;
 use App\Models\User;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 
 uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
+
+beforeEach(function () {
+    Http::preventStrayRequests();
+    // São Bernardo usa a revenda, que pode estar desligada independentemente da CND própria.
+    config(['consultas.cnd_municipal.infosimples_ativo' => true]);
+});
 
 /**
  * Lote à la carte FINALIZADO de um CNPJ de São Bernardo com a CND Municipal INDISPONÍVEL por falta
@@ -137,7 +144,7 @@ it('o card da CND Municipal mostra o campo para informar a IM', function () {
 it('ponta a ponta: continuar chama São Bernardo com `inscricao` e o requerente, e grava a CND', function () {
     config()->set('consultas.infosimples_ativo', true);
     config()->set('consultas.providers.infosimples.token', 'tok');
-    \Illuminate\Support\Facades\Http::fake(['api.infosimples.com/*' => \Illuminate\Support\Facades\Http::response([
+    Http::fake(['api.infosimples.com/*' => Http::response([
         'code' => 200, 'header' => ['billable' => true, 'price' => '0.24'],
         'data' => [['conseguiu_emitir_certidao_negativa' => true, 'mensagem' => 'Certidão negativa emitida']],
     ], 200)]);
@@ -146,7 +153,7 @@ it('ponta a ponta: continuar chama São Bernardo com `inscricao` e o requerente,
 
     postarIm($lote, $p, $u)->assertOk();
 
-    \Illuminate\Support\Facades\Http::assertSent(fn ($req) => str_contains($req->url(), 'pref/sp/sao-bernardo/cnd')
+    Http::assertSent(fn ($req) => str_contains($req->url(), 'pref/sp/sao-bernardo/cnd')
         && ($req['inscricao'] ?? null) === '123456'
         && ($req['requerente_cpf'] ?? null) === '11144477735'
         && ($req['requerente_telefone'] ?? null) === '11999998888'

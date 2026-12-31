@@ -15,6 +15,8 @@ beforeEach(function () {
     config()->set('rpa.token', 'teste');
     config()->set('rpa.sefaz_sp.base_url', 'http://rpa-sp.test');
     config()->set('advocacia.fontes_publicas_liberadas', []);
+    // O aviso único da 1ª CPEN manda WhatsApp; só o teste dele o rearma.
+    \Illuminate\Support\Facades\Cache::put('aviso:sefaz-sp:cpen-primeira', true);
 });
 
 function contextoSpReal(): array
@@ -357,3 +359,24 @@ it('CPEN sem PDF recusa alvo, resultado ou data divergentes', function (array $t
     'resultado divergente' => [['resultado_origem' => 'Positiva']],
     'data inválida' => [['data_emissao_origem' => '31/02/2026 14:47:42']],
 ]);
+
+it('avisa o admin uma vez só no primeiro caso real de positiva com efeito de negativa', function () {
+    \Illuminate\Support\Facades\Bus::fake([\App\Jobs\AvisarFalhaSefazSpAdminJob::class]);
+    \Illuminate\Support\Facades\Cache::forget('aviso:sefaz-sp:cpen-primeira');
+    Http::fake(['rpa-sp.test/sefaz-sp/certidao' => Http::sequence()
+        ->push(envelopeSpReal())
+        ->push(envelopeCpenSp())
+        ->push(envelopeCpenSp())]);
+    $provider = app(SefazSpCertidaoProvider::class);
+
+    $provider->consultar('', ['documento' => '63112970000107']);
+    \Illuminate\Support\Facades\Bus::assertNotDispatched(\App\Jobs\AvisarFalhaSefazSpAdminJob::class);
+
+    expect($provider->consultar('', ['documento' => '63112970000107'])->status)->toBe('sucesso')
+        ->and($provider->consultar('', ['documento' => '63112970000107'])->status)->toBe('sucesso');
+    \Illuminate\Support\Facades\Bus::assertDispatchedTimes(\App\Jobs\AvisarFalhaSefazSpAdminJob::class, 1);
+    \Illuminate\Support\Facades\Bus::assertDispatched(\App\Jobs\AvisarFalhaSefazSpAdminJob::class,
+        fn ($job) => $job->motivo === 'CPEN_PRIMEIRA' && str_contains((string) $job->detalhe, 'sem PDF'));
+    expect(\App\Jobs\AvisarFalhaSefazSpAdminJob::texto('CPEN_PRIMEIRA', 'entregue sem PDF'))
+        ->toContain('primeiro pedido real')->toContain('não se repete')->not->toContain('—');
+});

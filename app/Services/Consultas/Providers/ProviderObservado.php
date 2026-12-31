@@ -77,6 +77,11 @@ final class ProviderObservado implements \App\Services\Consultas\Contracts\Provi
             throw $e;
         }
 
+        // Uma espera local na fila não é uma chamada nem um voto na saúde da origem.
+        if ($resposta->status === 'aguardando') {
+            return $resposta;
+        }
+
         $this->tempo?->registrar(
             $this->interno->nome(), $slug, $chave, $resposta->status, $resposta->httpCode, $this->msDesde($inicio),
         );

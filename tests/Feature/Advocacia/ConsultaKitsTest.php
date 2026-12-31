@@ -27,6 +27,16 @@ function kitContencioso(float $desconto = 10): ConsultaKit
     ]);
 }
 
+it('dispensa o catálogo completo quando nenhuma composição atende a seleção', function () {
+    kitContencioso();
+    $usuario = User::factory()->create();
+    $catalogo = Mockery::mock(CatalogoFontesAvulsas::class)->makePartial();
+    $catalogo->shouldNotReceive('chavesDisponiveis');
+    $catalogo->shouldNotReceive('precoSelecao');
+
+    expect($catalogo->kitPara(['cndt'], $usuario->id))->toBeNull();
+});
+
 it('kit casa a selecao exata mas nao desconta fonte elegivel ao preco fixo do plano; selecao ajustada perde o kit', function () {
     kitContencioso(10);
     $uid = User::factory()->create()->id;
@@ -307,8 +317,8 @@ it('kit DO SISTEMA nao pode ser excluido pelo CRUD admin; preset pessoal fica fo
         'fontes' => ['certidao_stj'], 'desconto_percentual' => 0, 'ativo' => true, 'ordem' => 0,
     ]);
 
-    $this->actingAs($admin)->get('/app/admin/kits')->assertOk()->assertDontSee('Meu plano');
-    $this->actingAs($admin)->get("/app/admin/kits/{$preset->id}/editar")->assertStatus(404);
+    $this->actingAs($admin)->get(route('app.admin.ofertas', ['gaveta' => 'kits']))->assertOk()->assertDontSee('Meu plano');
+    $this->actingAs($admin)->followingRedirects()->get("/app/admin/kits/{$preset->id}/editar")->assertStatus(404);
     $this->actingAs($admin)->post("/app/admin/kits/{$preset->id}/excluir")->assertStatus(404);
     expect(ConsultaKit::find($preset->id))->not->toBeNull();
 });

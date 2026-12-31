@@ -1,5 +1,4 @@
-{{-- Estilos do relatório de consulta (quadro de fontes, cartões de resultado, listas). Também
-     usados pelo dossiê, que mostra as mesmas fontes com o mesmo desenho. --}}
+{{-- Estilos do relatório de consulta (quadro de fontes, cartões de resultado, listas). --}}
 <style>
     .muted { color: #6b7280; }
     .badge { white-space: nowrap; }

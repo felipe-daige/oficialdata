@@ -131,7 +131,7 @@
             </div>
         </div>
 
-        <x-modal-painel id="modal-reconciliar" titulo="Manter monitorados ativos" largura="32rem">
+        <x-modal-painel id="modal-reconciliar" titulo="Manter monitorados ativos" tamanho="pequena">
             <x-slot:subtitulo>Selecione até <span class="font-semibold">{{ $_rec['cap'] }}</span>. <span id="reconciliar-contador" class="font-semibold"></span></x-slot:subtitulo>
             <x-slot:corpo>
                 <div class="p-2 divide-y divide-gray-100">
@@ -344,7 +344,7 @@
                     @foreach($_pv['pausadas'] as $_pa)
                         <li class="px-4 py-2.5 flex items-center justify-between gap-3 flex-wrap" data-pausada="{{ $_pa['assinatura_id'] }}">
                             <span class="text-sm font-medium text-gray-900 min-w-0 truncate">{{ $_pa['alvo_nome'] }}</span>
-                            <span class="inline-flex px-1.5 py-0.5 rounded text-white text-sm shrink-0" style="background-color: {{ $_pa['sem_saldo'] ? '#b91c1c' : '#6b7280' }}">{{ $_pa['motivo_label'] }}</span>
+                            <span class="w-44 shrink-0 text-center"><span class="inline-flex px-1.5 py-0.5 rounded text-white text-sm" style="background-color: {{ $_pa['sem_saldo'] ? '#b91c1c' : '#6b7280' }}">{{ $_pa['motivo_label'] }}</span></span>
                         </li>
                     @endforeach
                 </ul>
@@ -485,7 +485,7 @@
                                         <button type="button" data-acoes-item role="menuitem" onclick="painelAcao('{{ route('app.monitoramento.assinatura.reativar', ['id' => $a['id']]) }}', 'POST')"
                                             class="flex w-full items-center gap-2 whitespace-nowrap px-3 py-2 text-left text-sm transition-colors hover:bg-gray-50" style="color: var(--ui-tint-green-text)">Reativar</button>
                                     @endif
-                                    <button type="button" data-acoes-item role="menuitem" onclick="if(confirm('Cancelar este monitoramento?')) painelAcao('{{ route('app.monitoramento.assinatura.cancelar', ['id' => $a['id']]) }}', 'DELETE')"
+                                    <button type="button" data-acoes-item role="menuitem" data-confirmar="Cancelar este monitoramento?" onclick="painelAcao('{{ route('app.monitoramento.assinatura.cancelar', ['id' => $a['id']]) }}', 'DELETE')"
                                         class="flex w-full items-center gap-2 whitespace-nowrap px-3 py-2 text-left text-sm transition-colors hover:bg-red-50" style="color: var(--ui-tint-red-text)">Cancelar monitoramento</button>
                                 </x-acoes-menu>
                             </div>
@@ -531,10 +531,10 @@
                         <tr class="border-b border-gray-200 text-sm text-gray-500">
                             <th class="w-full px-4 py-2.5 text-left font-semibold">Alvo</th>
                             <th class="whitespace-nowrap px-3 text-left font-semibold">O que monitoramos</th>
-                            <th class="whitespace-nowrap px-3 text-left font-semibold">Última varredura</th>
+                            <th class="whitespace-nowrap px-3 text-center font-semibold">Última varredura</th>
                             <th class="whitespace-nowrap px-3 text-left font-semibold">Próxima</th>
                             <th class="px-3 text-right font-semibold">Custo</th>
-                            <th class="whitespace-nowrap px-3 text-left font-semibold">Situação</th>
+                            <th class="whitespace-nowrap px-3 text-center font-semibold">Situação</th>
                             <th class="px-2 text-right font-semibold"><span class="sr-only">Ações</span></th>
                         </tr>
                     </thead>
@@ -576,9 +576,9 @@
                                     <span class="block text-sm capitalize text-gray-500">{{ $a['frequencia'] }}</span>
                                 </td>
 
-                                <td class="px-3 py-3">
+                                <td class="text-center px-3 py-3">
                                     @if($a['ultima'])
-                                        <span class="flex items-center gap-1.5">
+                                        <span class="flex justify-center items-center gap-1.5">
                                             <span class="inline-flex rounded px-1.5 py-0.5 text-sm capitalize text-white" style="background-color: {{ $hex }}">{{ $a['ultima']['situacao'] ?? $a['ultima']['status'] }}</span>
                                             {{-- Sem este selo a linha do alvo que ACABOU de piorar exibe "Regular" em verde
                                                  logo abaixo do bloco vermelho que o denuncia. Não é bug do badge: ele mostra
@@ -619,7 +619,7 @@
 
                                 {{-- Ativo é o normal: ponto, não pílula. Pílula só para o que
                                      desvia do normal, que é onde o olho tem de parar. --}}
-                                <td class="whitespace-nowrap px-3 py-3">
+                                <td class="text-center whitespace-nowrap px-3 py-3">
                                     @if($ativo && empty($a['aguardando_ciclo']))
                                         <span class="inline-flex items-center gap-1.5 text-sm text-gray-600">
                                             <span class="inline-block h-1.5 w-1.5 rounded-full" style="background-color: #047857"></span>
@@ -647,7 +647,7 @@
                                             <button type="button" data-acoes-item role="menuitem" onclick="painelAcao('{{ route('app.monitoramento.assinatura.reativar', ['id' => $a['id']]) }}', 'POST')"
                                                 class="flex w-full items-center gap-2 whitespace-nowrap px-3 py-2 text-left text-sm transition-colors hover:bg-gray-50" style="color: var(--ui-tint-green-text)">Reativar</button>
                                         @endif
-                                        <button type="button" data-acoes-item role="menuitem" onclick="if(confirm('Cancelar este monitoramento?')) painelAcao('{{ route('app.monitoramento.assinatura.cancelar', ['id' => $a['id']]) }}', 'DELETE')"
+                                        <button type="button" data-acoes-item role="menuitem" data-confirmar="Cancelar este monitoramento?" onclick="painelAcao('{{ route('app.monitoramento.assinatura.cancelar', ['id' => $a['id']]) }}', 'DELETE')"
                                             class="flex w-full items-center gap-2 whitespace-nowrap px-3 py-2 text-left text-sm transition-colors hover:bg-red-50" style="color: var(--ui-tint-red-text)">Cancelar monitoramento</button>
                                     </x-acoes-menu>
                                 </td>
@@ -804,7 +804,7 @@
                         </div>
                         <div class="whitespace-nowrap">
                             <button type="button" onclick="painelGrupoModal({{ $g->id }}, {{ json_encode($g->nome) }})" class="text-sm underline" style="color: #2563eb">gerenciar</button>
-                            <button type="button" onclick="if(confirm('Excluir o grupo? Um monitoramento ativo dele será cancelado.')) painelAcao('{{ route('app.monitoramento.grupos.excluir', ['id' => $g->id]) }}', 'DELETE')" class="text-sm underline ml-2" style="color: var(--ui-tint-red-text)">excluir</button>
+                            <button type="button" data-confirmar="Excluir o grupo? Um monitoramento ativo dele será cancelado." onclick="painelAcao('{{ route('app.monitoramento.grupos.excluir', ['id' => $g->id]) }}', 'DELETE')" class="text-sm underline ml-2" style="color: var(--ui-tint-red-text)">excluir</button>
                         </div>
                     </div>
                 @endforeach
@@ -815,7 +815,7 @@
     {{-- Modal Novo monitorado: fluxo único — busca alvos (multi-seleção) e, opcionalmente,
          agrupa (grupo existente ou novo). Assinatura de grupo é dinâmica: membros avaliados
          a cada ciclo. --}}
-    <x-modal-painel id="modal-monitorar" titulo="Novo monitorado" largura="32rem">
+    <x-modal-painel id="modal-monitorar" titulo="Novo monitorado" tamanho="pequena">
         <x-slot:corpo>
             <form id="form-monitorar" class="p-4 space-y-3">
                 <div>
@@ -894,7 +894,7 @@
          o modal vira edição na hora, pra já adicionar membros sem sair dele. --}}
     {{-- Título dinâmico: o JS troca o texto de `#grupo-titulo` ao abrir em edição, por isso ele
          vai como SLOT (elemento próprio dentro do `<h2>`) e não como prop de texto. --}}
-    <x-modal-painel id="modal-grupo" largura="32rem" fechar="grupoFechar()">
+    <x-modal-painel id="modal-grupo" tamanho="pequena" fechar="grupoFechar()">
         <x-slot:titulo><span id="grupo-titulo">Novo grupo</span></x-slot:titulo>
         <x-slot:corpo>
             <div class="p-4 space-y-3">

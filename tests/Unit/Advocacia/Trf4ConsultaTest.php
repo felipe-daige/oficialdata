@@ -15,8 +15,11 @@ use Illuminate\Support\Facades\Http;
 beforeEach(function () {
     config()->set('consultas.providers.trf4_consulta', [
         'habilitado' => true, 'url' => 'https://trf4.test/trf4', 'custo_captcha' => 0.01,
-        'max_fichas' => 1, 'paginas_eventos' => 0, 'paginas_eventos_relacao' => 0, 'pausa_ms' => 0,
+        'max_fichas' => 1, 'paginas_eventos' => 0, 'paginas_eventos_relacao' => 0, 'pausa_ms' => 0, 'proxy_isp' => true,
     ]);
+    // Desde 21/12/2026 a origem só responde pela ISP: toda requisição sai por ela.
+    config()->set('rpa.proxy_isp', ['ativo' => true, 'host' => 'isp.test', 'porta' => 12323, 'usuario' => 'i', 'senha' => 'j', 'tipo' => 'http']);
+    config()->set('egresso.sobrepor', '');
 });
 
 function trf4Html(string $nome)
@@ -165,4 +168,55 @@ it('relação maior que o corte guarda os primeiros e declara o total real', fun
     expect($r->raw['data'][0]['processos'])->toHaveCount(5)
         ->and($r->raw['data'][0]['total_encontrado'])->toBe(19)
         ->and($bloco['relacao_limitada'])->toBeTrue();
+});
+
+it('toda requisição sai pela ISP, da busca ao POST do Turnstile e à ficha', function () {
+    Http::preventStrayRequests();
+    $proxies = [];
+    $respostas = ['formulario', 'relacao_por_cnpj', 'ficha'];
+    Http::fake(function ($request, $options) use (&$proxies, &$respostas) {
+        $proxies[] = [$request->method(), $options['proxy'] ?? null];
+
+        return trf4Html(array_shift($respostas));
+    });
+
+    $r = (new Trf4ConsultaProvider(capsolver: trf4Turnstile(1)))->consultar('trf4/segundo-grau', ['documento' => '00360305000104']);
+    $isp = 'http://i:j@isp.test:12323';
+
+    expect($r->status)->toBe('sucesso')
+        ->and($proxies)->toBe([['GET', $isp], ['POST', $isp], ['GET', $isp]]);
+});
+
+it('sem a ISP a consulta recusa: nenhuma requisição, nenhum captcha, e a fonte não fica pronta', function () {
+    Http::fake();
+    config()->set('advocacia.fontes_publicas_liberadas', ['trf4_processos_primeiro_grau']);
+    config()->set('rpa.proxy_isp.host', '');
+    $m = Mockery::mock(CapSolver::class);
+    $m->shouldNotReceive('resolverTurnstileSemProxy');
+
+    $r = (new Trf4ConsultaProvider(capsolver: $m))->consultar('trf4/primeiro-grau', ['documento' => '00360305000104']);
+
+    expect($r->status)->toBe('retry')
+        ->and($r->billable)->toBeFalse()
+        ->and(App\Support\Egresso\Egresso::para('trf4_consulta')->recusa())->toBeTrue();
+    Http::assertNothingSent();
+
+    config()->set('rpa.proxy_isp.ativo', false);
+    expect((new Trf4ProcessosPrimeiroGrauFonte)->pronta())->toBeFalse();
+});
+
+it('com `proxy_isp` desligado volta a sair direto', function () {
+    config()->set('consultas.providers.trf4_consulta.proxy_isp', false);
+    $proxies = [];
+    $respostas = ['formulario', 'documento_nao_cadastrado'];
+    Http::fake(function ($request, $options) use (&$proxies, &$respostas) {
+        $proxies[] = $options['proxy'] ?? null;
+
+        return trf4Html(array_shift($respostas));
+    });
+
+    (new Trf4ConsultaProvider(capsolver: trf4Turnstile(1)))->consultar('trf4/segundo-grau', ['documento' => '29979036000140']);
+
+    expect(App\Support\Egresso\Egresso::para('trf4_consulta')->tipo)->toBe('direto')
+        ->and($proxies)->toBe([null, null]);
 });

@@ -97,3 +97,7 @@ Verificação local com dados sintéticos em `tests/Browser/estudio.mjs` e `Estu
 ## 2026-12-20 — Verificação local do consumo exibido
 
 Testes de busca por nome e identificação por CPF com respostas simuladas cobriram reserva, reenvio idempotente, estorno e recusa de excedente sem consentimento. Sem chamada à origem ou custo externo.
+
+## 2026-12-18 — Consulta por placa
+
+Uma chamada autorizada a `/placa` pelo SkynetProvider. HTTP 200, `nao_encontrado`, sem dados estruturados, `billable=true`. Sem reenvio.

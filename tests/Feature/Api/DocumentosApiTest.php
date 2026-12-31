@@ -199,7 +199,8 @@ it('o teto do dia soma relatórios e documentos', function () {
         'origem' => ConsultaLote::ORIGEM_PARCEIRO, 'tab_id' => 'doc-ficha-0', 'resultado_resumo' => ['documento_parceiro' => ['preco' => ['emolumento' => 60.0]]]]);
 
     $this->postJson('/v1/documentos/matricula', corpoMatriculaDoc(['referencia' => 'ficha-1', 'emolumento_max' => 44.10]), hDocumentos($t))
-        ->assertStatus(422)->assertJsonPath('errors.0', 'O limite diário de cartório desta conta foi atingido.');
+        ->assertStatus(202)->assertJsonPath('data.0.espera', 'cartorio');
+    Bus::assertNothingBatched();
     expect(app(App\Services\Api\CartorioIsentoHoje::class)->valor(App\Models\Account::where('owner_user_id', $owner->id)->firstOrFail()))->toBe(60.0);
 });
 
@@ -305,6 +306,7 @@ it('pronto com leitura: o PDF sai na hora, a leitura é pedida uma vez só, a R$
             ->assertJsonPath('data.0.status', 'pronto')->assertJsonPath('data.0.leitura.estado', 'lendo');
     }
 
+    Queue::assertPushedOn('parceiro', App\Jobs\LerMatriculaJob::class);
     Queue::assertPushed(App\Jobs\LerMatriculaJob::class, 1);
     $linha = App\Models\MatriculaLeitura::sole();
     expect($linha->origem)->toBe('documento')->and((float) $linha->valor_cobrado)->toBe(0.0)->and((float) $owner->fresh()->credits)->toBe(0.0);
@@ -369,6 +371,7 @@ it('documento ilegível ou leitura que falhou: indisponível, sem pedir de novo,
 
     $r = $this->getJson('/v1/documentos/'.$lote->id, hDocumentos($t))->assertOk()->assertJsonPath('data.0.status', 'pronto')->assertJsonPath('data.0.leitura', ['estado' => 'indisponivel']);
     expect($r->getContent())->not->toContain('detalhe técnico');
+    Queue::assertPushedOn('parceiro', App\Jobs\LerMatriculaJob::class);
     Queue::assertPushed(App\Jobs\LerMatriculaJob::class, 1);
 })->with(['ilegivel', 'falhou']);
 
@@ -404,6 +407,7 @@ it('pede a leitura do PDF enviado: uma leitura a R$ 0, e o mesmo pedido devolve 
     $linha = App\Models\MatriculaLeitura::sole();
     expect($a)->toBe($b)->and($a)->toBe((string) $linha->id)->and($linha->origem)->toBe('documento')->and((float) $linha->valor_cobrado)->toBe(0.0)
         ->and($linha->arquivo_path)->toStartWith("comprovantes/{$owner->id}/");
+    Queue::assertPushedOn('parceiro', App\Jobs\LerMatriculaJob::class);
     Queue::assertPushed(App\Jobs\LerMatriculaJob::class, 1);
 });
 
@@ -626,4 +630,405 @@ it('IPTU pronto baixa o PDF da prefeitura como veio', function () {
 
     $this->getJson('/v1/documentos/'.$lote->id, hDocumentos($t))->assertOk()->assertJsonPath('data.0.status', 'pronto');
     expect($this->get('/v1/documentos/'.$lote->id.'/arquivo', hDocumentos($t))->assertOk()->streamedContent())->toBe('%PDF-1.4 iptu');
+});
+
+/* CIB do imóvel (22/12/2026): Receita, não cartório. Preço fechado de R$ 4,90, sem emolumento. */
+
+function cibDoc(bool $liberada = true): void
+{
+    if ($liberada) {
+        config(['advocacia.fontes_publicas_liberadas' => [...(array) config('advocacia.fontes_publicas_liberadas'), 'cib_imovel']]);
+    }
+    $registry = app(FonteRegistry::class);
+    $real = new App\Services\Consultas\Fontes\Advocacia\CibImovelFonte;
+    $outro = Mockery::mock(FonteRegistry::class)->makePartial();
+    $outro->shouldReceive('get')->andReturnUsing(fn (string $chave) => $chave === 'cib_imovel' ? $real : $registry->get($chave));
+    app()->instance(FonteRegistry::class, $outro);
+    $cat = Mockery::mock(CatalogoFontesAvulsas::class, [app(FonteRegistry::class)])->makePartial();
+    $cat->shouldReceive('chavesDisponiveis')->andReturn($liberada ? ['cib_imovel'] : []);
+    app()->instance(CatalogoFontesAvulsas::class, $cat);
+}
+
+function corpoCibDoc(array $imovel = ['cib' => 'vq9gcfq-1'], array $s = []): array
+{
+    return array_replace(['imovel' => $imovel, 'solicitante' => ['documento' => '11144477735', 'nome' => 'MARIA DA SILVA']], $s);
+}
+
+it('orça o CIB a R$ 4,90 fechado, sem cartório e sem desconto', function () {
+    cibDoc();
+    [, , $t] = contaDocumentos();
+    $this->postJson('/v1/orcamento/documento/cib', corpoCibDoc(), hDocumentos($t))->assertOk()
+        ->assertJsonPath('data.0.taxa', 4.9)->assertJsonPath('data.0.emolumento', 0.0)->assertJsonPath('data.0.total', 4.9)
+        ->assertJsonPath('data.0.desconto_sobre', 0.0)->assertJsonPath('data.0.liberado', true);
+    expect(ConsultaLote::count())->toBe(0);
+});
+
+it('CIB sem código e sem inscrição completa é recusado com a frase', function (array $imovel) {
+    cibDoc();
+    [, , $t] = contaDocumentos();
+    $this->postJson('/v1/orcamento/documento/cib', corpoCibDoc($imovel), hDocumentos($t))->assertStatus(422)
+        ->assertJsonFragment(['Informe o CIB ou a cidade, a UF e a inscrição do IPTU.']);
+})->with([
+    'vazio' => [[]],
+    'CIB curto' => [['cib' => '123']],
+    'sem UF' => [['municipio' => 'Dourados', 'inscricao' => '1000']],
+]);
+
+it('com a fonte fechada o CIB não está à venda', function () {
+    cibDoc(liberada: false);
+    [, , $t] = contaDocumentos();
+    $this->postJson('/v1/orcamento/documento/cib', corpoCibDoc(), hDocumentos($t))->assertOk()
+        ->assertJsonPath('data.0.liberado', false)->assertJsonPath('data.0.motivo', 'Este documento não está à venda agora.');
+});
+
+it('pede o CIB pela inscrição: lote a R$ 0 com quem pede, e a fonte recebe cidade, UF e inscrição', function () {
+    Bus::fake();
+    cibDoc();
+    [, $owner, $t] = contaDocumentos();
+    $corpo = corpoCibDoc(['municipio' => ' Dourados ', 'uf' => 'MS', 'inscricao' => '01.02.003'], ['referencia' => 'ficha-cib-1', 'emolumento_max' => 0]);
+    $protocolo = $this->postJson('/v1/documentos/cib', $corpo, hDocumentos($t))->assertStatus(202)->json('data.0.protocolo');
+    $outra = $this->postJson('/v1/documentos/cib', $corpo, hDocumentos($t))->assertStatus(202)->json('data.0.protocolo');
+
+    $lote = ConsultaLote::findOrFail((int) $protocolo);
+    expect($outra)->toBe($protocolo)->and(ConsultaLote::count())->toBe(1)
+        ->and($lote->fontes_selecionadas)->toBe(['cib_imovel'])->and((float) $lote->creditos_cobrados)->toBe(0.0)
+        ->and((float) data_get($lote->resultado_resumo, 'documento_parceiro.preco.total'))->toBe(4.9)
+        ->and(app(SaldoService::class)->getBalance($owner->fresh()))->toEqual(0.0);
+    $alvo = Bus::batched(fn () => true)[0]->jobs->first()->alvo ?? null;
+    expect($alvo)->not->toBeNull()
+        ->and((new App\Services\Consultas\Fontes\Advocacia\CibImovelFonte)->params($alvo))->toBe(['municipio' => 'Dourados', 'uf' => 'MS', 'inscricao' => '01.02.003'])
+        ->and($alvo['documento'])->toBe('11144477735');
+});
+
+it('CIB sem solicitante válido usa a pessoa da conta ou o documento padrão, na fila parceira', function (?string $cpf, ?string $cnpj, string $esperado) {
+    Bus::fake();
+    cibDoc();
+    [, $owner, $t] = contaDocumentos();
+    $owner->update(compact('cpf', 'cnpj'));
+    config(['api.relatorios.cib_documento_padrao' => '00000000000191']);
+
+    $corpo = ['imovel' => ['cib' => 'VQ9GCFQ1'], 'referencia' => 'ficha-cib-2', 'emolumento_max' => 0];
+    if ($cnpj !== null) {
+        $corpo['solicitante'] = ['documento' => 'invalido', 'nome' => 'Outro nome'];
+    }
+    $this->postJson('/v1/documentos/cib', $corpo, hDocumentos($t))->assertStatus(202);
+
+    Bus::assertBatched(fn ($batch) => $batch->queue() === 'parceiro' && $batch->jobs->first()->alvo['documento'] === $esperado);
+})->with([
+    ['52998224725', null, '52998224725'],
+    [null, '11222333000181', '11222333000181'],
+    [null, null, '00000000000191'],
+]);
+
+it('matrícula continua exigindo quem pede mesmo com CPF na conta', function () {
+    Bus::fake();
+    [, $owner, $t] = contaDocumentos();
+    $owner->update(['cpf' => '52998224725']);
+    $corpo = corpoMatriculaDoc(['referencia' => 'ficha-mat', 'emolumento_max' => 50]);
+    unset($corpo['solicitante']);
+    $this->postJson('/v1/documentos/matricula', $corpo, hDocumentos($t))->assertStatus(422);
+    expect(ConsultaLote::count())->toBe(0);
+});
+
+it('CIB sem cadastro na origem fica pronto com o comprovante, sem devolver, e diz que não achou', function () {
+    cibDoc();
+    [, $owner, $t] = contaDocumentos();
+    $caminho = "comprovantes/{$owner->id}/cib.pdf";
+    Storage::disk('local')->put($caminho, '%PDF-1.4 cib');
+    $lote = loteDocumento($owner, 'cib_imovel', ['status_consulta' => 'NAO_ENCONTRADO', 'mensagem' => 'A prefeitura ainda não enviou este imóvel ao CIB.',
+        'comprovante_arquivo' => $caminho], ['billable' => false, 'status' => 'nao_encontrado']);
+
+    $this->getJson('/v1/documentos/'.$lote->id, hDocumentos($t))->assertOk()
+        ->assertJsonPath('data.0.status', 'pronto')->assertJsonPath('data.0.devolvido', 0.0)
+        ->assertJsonPath('data.0.resultado.encontrado', false)
+        ->assertJsonPath('data.0.resultado.mensagem', 'A prefeitura ainda não enviou este imóvel ao CIB.')
+        ->assertJsonPath('data.0.resultado.aviso_dono', 'O CIB não mostra o dono. Para saber quem é o dono, peça a matrícula.');
+});
+
+it('CIB pronto devolve o cadastro com área não informada nula', function () {
+    cibDoc();
+    [, $owner, $t] = contaDocumentos();
+    $caminho = "comprovantes/{$owner->id}/cib-ok.pdf";
+    Storage::disk('local')->put($caminho, '%PDF-1.4 cib');
+    $lote = loteDocumento($owner, 'cib_imovel', ['status_consulta' => 'SUCESSO', 'cib' => 'VQ9GCFQ-1', 'situacao' => 'Ativa', 'area_construida' => 100.0,
+        'comprovante_arquivo' => $caminho], ['billable' => false, 'status' => 'sucesso']);
+
+    $this->getJson('/v1/documentos/'.$lote->id, hDocumentos($t))->assertOk()
+        ->assertJsonPath('data.0.status', 'pronto')->assertJsonPath('data.0.resultado.encontrado', true)
+        ->assertJsonPath('data.0.resultado.cib', 'VQ9GCFQ-1')->assertJsonPath('data.0.resultado.situacao', 'Ativa')
+        ->assertJsonPath('data.0.resultado.area_construida', 100)->assertJsonPath('data.0.resultado.area_terreno', null)
+        ->assertJsonPath('data.0.documento_url', "/v1/documentos/{$lote->id}/arquivo");
+});
+
+it('CIB que falhou sem arquivo devolve tudo, sem conferência', function () {
+    cibDoc();
+    [, $owner, $t] = contaDocumentos();
+    $lote = loteDocumento($owner, 'cib_imovel', [], ['billable' => false, 'status' => 'fatal']);
+
+    $this->getJson('/v1/documentos/'.$lote->id, hDocumentos($t))->assertOk()
+        ->assertJsonPath('data.0.status', 'falhou')->assertJsonPath('data.0.em_conferencia', false)
+        ->assertJsonPath('data.0.devolvido', 74.48)->assertJsonPath('data.0.motivo', 'A Receita não respondeu à consulta do CIB.');
+});
+
+/* Mapa da propriedade rural (24/12/2026): bases públicas pelo CAR, sem cartório, preço fechado; a Ficha não paga. */
+
+const CAR_MAPA_DOC = 'BA-2917359-78A2C7F33650417A8E3E2D852A491FFE';
+
+/** O registro e o catálogo falsos do `beforeEach` não têm o mapa; a fonte é a real (aberta em produção desde #829). */
+function mapaDoc(bool $liberada = true): void
+{
+    $registry = app(FonteRegistry::class);
+    $real = new App\Services\Consultas\Fontes\Advocacia\MapaPropriedadeFonte;
+    $outro = Mockery::mock(FonteRegistry::class)->makePartial();
+    $outro->shouldReceive('get')->andReturnUsing(fn (string $chave) => $chave === 'mapa_propriedade' ? $real : $registry->get($chave));
+    app()->instance(FonteRegistry::class, $outro);
+    $cat = Mockery::mock(CatalogoFontesAvulsas::class, [app(FonteRegistry::class)])->makePartial();
+    $cat->shouldReceive('chavesDisponiveis')->andReturn($liberada ? ['mapa_propriedade'] : []);
+    app()->instance(CatalogoFontesAvulsas::class, $cat);
+}
+
+it('orça o mapa da propriedade a R$ 4,90 fechado e recusa CAR fora do formato', function () {
+    mapaDoc();
+    [, , $t] = contaDocumentos();
+    $this->postJson('/v1/orcamento/documento/mapa-propriedade', ['imovel' => ['car' => ' ba-2917359-78a2c7f33650417a8e3e2d852a491ffe ']], hDocumentos($t))->assertOk()
+        ->assertJsonPath('data.0.motivo', null)->assertJsonPath('data.0.total', 4.9)->assertJsonPath('data.0.emolumento', 0.0)->assertJsonPath('data.0.liberado', true);
+    $this->postJson('/v1/orcamento/documento/mapa-propriedade', ['imovel' => ['car' => 'BA-123']], hDocumentos($t))->assertStatus(422)
+        ->assertJsonFragment(['Confira o número do CAR: UF, código do município e o código do imóvel, como BA-2917359-1E24...']);
+    expect(ConsultaLote::count())->toBe(0);
+});
+
+it('com o mapa fora do catálogo ele não está à venda', function () {
+    mapaDoc(liberada: false);
+    [, , $t] = contaDocumentos();
+    $this->postJson('/v1/orcamento/documento/mapa-propriedade', ['imovel' => ['car' => CAR_MAPA_DOC]], hDocumentos($t))->assertOk()
+        ->assertJsonPath('data.0.liberado', false)->assertJsonPath('data.0.motivo', 'Este documento não está à venda agora.');
+});
+
+it('pede o mapa: lote a R$ 0 na fila parceira, com o CAR normalizado e a UF dele', function () {
+    Bus::fake();
+    mapaDoc();
+    [, $owner, $t] = contaDocumentos();
+    $owner->update(['cpf' => '52998224725']);
+    config(['api.relatorios.fila' => 'parceiro']);
+    $corpo = ['imovel' => ['car' => strtolower(CAR_MAPA_DOC)], 'referencia' => 'ficha-mapa-1', 'emolumento_max' => 0];
+    $protocolo = $this->postJson('/v1/documentos/mapa-propriedade', $corpo, hDocumentos($t))->assertStatus(202)->json('data.0.protocolo');
+    $this->postJson('/v1/documentos/mapa-propriedade', $corpo, hDocumentos($t))->assertStatus(202)->assertJsonPath('data.0.protocolo', $protocolo);
+
+    $lote = ConsultaLote::findOrFail((int) $protocolo);
+    expect(ConsultaLote::count())->toBe(1)->and($lote->fontes_selecionadas)->toBe(['mapa_propriedade'])
+        ->and((float) $lote->creditos_cobrados)->toBe(0.0)
+        ->and((float) data_get($lote->resultado_resumo, 'documento_parceiro.preco.total'))->toBe(4.9)
+        ->and(app(SaldoService::class)->getBalance($owner->fresh()))->toEqual(0.0);
+    Bus::assertBatched(fn ($batch) => $batch->queue() === 'parceiro'
+        && (new App\Services\Consultas\Fontes\Advocacia\MapaPropriedadeFonte)->params($batch->jobs->first()->alvo) === ['car' => CAR_MAPA_DOC]
+        && $batch->jobs->first()->alvo['uf'] === 'BA' && $batch->jobs->first()->alvo['documento'] === '52998224725');
+});
+
+it('mapa pronto devolve o resumo por tema e o PDF; sem PDF, falha e devolve tudo', function () {
+    [, $owner, $t] = contaDocumentos();
+    $caminho = "comprovantes/{$owner->id}/mapa.pdf";
+    Storage::disk('local')->put($caminho, '%PDF-1.4 mapa');
+    $lote = loteDocumento($owner, 'mapa_propriedade', ['status_consulta' => 'SUCESSO', 'identificadores' => ['car' => CAR_MAPA_DOC],
+        'imovel' => ['car' => CAR_MAPA_DOC, 'municipio' => 'Jaborandi', 'area_sicar_ha' => 5534.2, 'area_calculada_ha' => 5531.9, 'resolucao_estimativa_ha' => 23.06,
+            'geometria' => ['type' => 'Polygon', 'coordinates' => [[[-45.837883049, -13.89767363], [-45.76468, -13.97635], [-45.79825, -14.0022], [-45.837883049, -13.89767363]]]]],
+        'parcial' => false,
+        'temas' => [
+            'credito' => ['total' => 1, 'valor_total' => 2929995, 'a_vencer' => 0, 'faltantes' => [], 'omitidas' => 0, 'camadas_selecionadas' => ['x'],
+                'feicoes' => [['banco' => 'BCO DO BRASIL S.A.', 'valor' => 2929995, 'vencimento' => '2021-07-15', 'geometria' => ['type' => 'Polygon', 'coordinates' => []]]]],
+            'prodes' => ['total' => 2, 'faltantes' => [], 'recortes' => [2008 => ['area_estimativa_ha' => 553.4, 'percentual_estimativa' => 10]], 'feicoes' => [
+                ['ano' => 2008, 'geometria' => ['type' => 'Polygon', 'coordinates' => [[[-45.8, -13.9], [-45.79, -13.9], [-45.79, -13.91], [-45.8, -13.9]]]]],
+                ['ano' => 2012, 'geometria' => ['type' => 'MultiPolygon', 'coordinates' => [[[[-45.81, -13.95], [-45.8, -13.95], [-45.8, -13.96], [-45.81, -13.95]]]]]]]],
+            'sigef' => ['total' => 1, 'faltantes' => [], 'feicoes' => [['matricula' => '7590', 'cns' => '00.756-7', 'nome' => 'Fazenda Jatobá VII']]],
+            'tema_inventado' => ['total' => 9],
+        ],
+        'pessoas' => ['total' => 0, 'lista' => [], 'faltantes' => [], 'omitidas' => 0],
+        'resumo' => ['Embargo' => 'nenhum', 'Crédito rural com recurso público' => 'sim (2 operação(ões))'], 'comprovante_arquivo' => $caminho],
+        ['billable' => false, 'status' => 'sucesso']);
+
+    $this->getJson('/v1/documentos/'.$lote->id, hDocumentos($t))->assertOk()
+        ->assertJsonPath('data.0.status', 'pronto')->assertJsonPath('data.0.devolvido', 0.0)
+        ->assertJsonPath('data.0.resultado.car', CAR_MAPA_DOC)->assertJsonPath('data.0.resultado.area_ha', 5534.2)
+        ->assertJsonPath('data.0.resultado.resumo.1', ['tema' => 'Crédito rural com recurso público', 'texto' => 'sim (2 operação(ões))'])
+        ->assertJsonPath('data.0.documento_url', "/v1/documentos/{$lote->id}/arquivo");
+
+    // A tela do parceiro: contorno arredondado, só as manchas depois de 2008 e os temas sem geometria.
+    Http::fake([
+        'justicaabertaapi.cnj.jus.br/v1/api/serventias/007567/localizacao' => Http::response(['cidade' => ['uf' => 'BA', 'nome' => 'Coribe']]),
+        'justicaabertaapi.cnj.jus.br/v1/api/serventias/007567' => Http::response(['denominacao_fantasia' => 'SERVENTIA EXTRAJUDICIAL DE OFICIO ÚNICO', 'atribuicoes' => 'Registro de Imóveis']),
+    ]);
+    $r = $this->getJson('/v1/documentos/'.$lote->id, hDocumentos($t))->json('data.0.resultado');
+    expect($r['uf'])->toBe('BA')->and($r['municipio'])->toBe('Jaborandi')->and($r['resolucao_ha'])->toBe(23.06)
+        ->and($r['contorno'][0])->toBe([-45.83788, -13.89767])->and($r['manchas'])->toHaveCount(1)
+        ->and($r['manchas'][0][0])->toBe([-45.81, -13.95])
+        ->and(array_keys($r['temas']))->toEqualCanonicalizing(['credito', 'prodes', 'sigef'])
+        // A parcela do SIGEF leva o cartório do CNS (sem a linha no catálogo, sem número).
+        ->and($r['temas']['sigef']['itens'][0]['cartorio'])->toBe(['cns' => '00.756-7', 'nome' => 'Ofício único de Coribe', 'cidade' => 'Coribe', 'uf' => 'BA', 'cartorio' => null])
+        ->and($r['temas']['credito'])->toMatchArray(['total' => 1, 'valor_total' => 2929995, 'a_vencer' => 0])
+        ->and($r['temas']['credito'])->not->toHaveKey('camadas_selecionadas')
+        ->and($r['temas']['credito']['itens'][0])->toBe(['banco' => 'BCO DO BRASIL S.A.', 'valor' => 2929995, 'vencimento' => '2021-07-15'])
+        ->and($r['temas']['prodes']['recortes'][2008]['area_estimativa_ha'])->toBe(553.4)
+        ->and($r['pessoas'])->toBe(['total' => 0, 'faltantes' => [], 'lista' => []]);
+
+    $falhou = loteDocumento($owner, 'mapa_propriedade', ['status_consulta' => 'INDETERMINADO', 'mensagem' => ''], ['billable' => false, 'status' => 'indeterminado']);
+    $this->getJson('/v1/documentos/'.$falhou->id, hDocumentos($t))->assertOk()
+        ->assertJsonPath('data.0.status', 'falhou')->assertJsonPath('data.0.em_conferencia', false)
+        ->assertJsonPath('data.0.devolvido', 74.48)->assertJsonPath('data.0.motivo', 'Os órgãos públicos não responderam ao mapa da propriedade.');
+});
+
+/* CCIR do Incra (25/12/2026): robô próprio pelo código do imóvel, sede e titular; sem cartório, preço fechado. */
+
+/** A vendida real e a direta com a fila do atendente falsa (viva ou parada), no registro e no catálogo do teste. */
+function ccirDoc(bool $vivo = true, bool $liberada = true): void
+{
+    $fila = new class($vivo) extends App\Services\Consultas\Incra\CcirFila
+    {
+        public function __construct(private bool $vivo) {}
+
+        public function atendenteVivo(): bool
+        {
+            return $this->vivo;
+        }
+    };
+    $vendida = new App\Services\Consultas\Fontes\Advocacia\SncrCcirFonte;
+    $direta = new App\Services\Consultas\Fontes\Advocacia\SncrCcirDiretaFonte($fila);
+    $registry = app(FonteRegistry::class);
+    $outro = Mockery::mock(FonteRegistry::class)->makePartial();
+    $outro->shouldReceive('get')->andReturnUsing(fn (string $chave) => match ($chave) {
+        'sncr_ccir' => $vendida, 'sncr_ccir_direta' => $direta, default => $registry->get($chave),
+    });
+    $outro->shouldReceive('bloqueioHumano')->andReturn(false);
+    app()->instance(FonteRegistry::class, $outro);
+    $cat = Mockery::mock(CatalogoFontesAvulsas::class, [app(FonteRegistry::class)])->makePartial();
+    $cat->shouldReceive('chavesDisponiveis')->andReturn($liberada ? ['sncr_ccir'] : []);
+    app()->instance(CatalogoFontesAvulsas::class, $cat);
+    config(['advocacia.fontes_publicas_liberadas' => ['sncr_ccir_direta']]);
+}
+
+function corpoCcirDoc(array $s = []): array
+{
+    return array_replace_recursive(['imovel' => ['codigo' => '908.070.000.175-6', 'uf' => 'MS', 'municipio' => 'Sonora'],
+        'titular' => ['documento' => '11144477735', 'nome' => 'JOSE DA SILVA']], $s);
+}
+
+it('orça o CCIR a R$ 4,90 fechado com o robô vivo; parado ou sem código válido, não vende', function () {
+    ccirDoc();
+    [, , $t] = contaDocumentos();
+    $this->postJson('/v1/orcamento/documento/ccir', corpoCcirDoc(), hDocumentos($t))->assertOk()
+        ->assertJsonPath('data.0.motivo', null)->assertJsonPath('data.0.total', 4.9)->assertJsonPath('data.0.emolumento', 0.0)->assertJsonPath('data.0.liberado', true);
+    $this->postJson('/v1/orcamento/documento/ccir', corpoCcirDoc(['imovel' => ['codigo' => '123']]), hDocumentos($t))->assertStatus(422)
+        ->assertJsonFragment(['Confira o código do imóvel no Incra: 13 números, como 908.070.000.175-6.']);
+    $this->postJson('/v1/orcamento/documento/ccir', ['imovel' => ['codigo' => '9080700001756', 'uf' => 'MS', 'municipio' => 'Sonora']], hDocumentos($t))
+        ->assertStatus(422)->assertJsonValidationErrors('titular.documento');
+
+    ccirDoc(vivo: false);
+    $this->postJson('/v1/orcamento/documento/ccir', corpoCcirDoc(), hDocumentos($t))->assertOk()->assertJsonPath('data.0.liberado', false);
+    expect(ConsultaLote::count())->toBe(0);
+});
+
+it('titular PJ sem natureza: busca no cadastro da Receita; com ela, usa a que veio', function () {
+    ccirDoc();
+    Http::fake(['*' => Http::response(['cnpj' => '11222333000181', 'razao_social' => 'AGRO EXEMPLO', 'natureza_juridica' => 'Sociedade Anônima Fechada'])]);
+    [$conta] = contaDocumentos();
+    $api = app(App\Services\Api\DocumentosApi::class);
+
+    $alvo = $api->alvo($conta, 'ccir', corpoCcirDoc(['titular' => ['documento' => '11.222.333/0001-81']]));
+    expect($alvo['natureza_juridica'])->toBe('Sociedade Anônima Fechada')->and($alvo['cnpj'])->toBe('11222333000181')
+        ->and($alvo['codigo_imovel'])->toBe('9080700001756')->and($alvo['uf_sede'])->toBe('MS');
+
+    $alvo = $api->alvo($conta, 'ccir', corpoCcirDoc(['titular' => ['documento' => '11222333000181', 'natureza' => '2062 - Sociedade Empresária Limitada']]));
+    expect((new App\Services\Consultas\Fontes\Advocacia\SncrCcirDiretaFonte)->params($alvo)['natureza_juridica'])->toBe('Sociedade Empresária Limitada');
+});
+
+it('pede o CCIR: lote a R$ 0 na fila parceira, com o titular como pessoa e o imóvel no alvo', function () {
+    Bus::fake();
+    ccirDoc();
+    [, $owner, $t] = contaDocumentos();
+    config(['api.relatorios.fila' => 'parceiro']);
+    $corpo = corpoCcirDoc(['referencia' => 'ficha-ccir-1', 'emolumento_max' => 0]);
+    $protocolo = $this->postJson('/v1/documentos/ccir', $corpo, hDocumentos($t))->assertStatus(202)->json('data.0.protocolo');
+    $this->postJson('/v1/documentos/ccir', $corpo, hDocumentos($t))->assertStatus(202)->assertJsonPath('data.0.protocolo', $protocolo);
+
+    $lote = ConsultaLote::findOrFail((int) $protocolo);
+    expect(ConsultaLote::count())->toBe(1)->and($lote->fontes_selecionadas)->toBe(['sncr_ccir'])
+        ->and((float) $lote->creditos_cobrados)->toBe(0.0)
+        ->and((float) data_get($lote->resultado_resumo, 'documento_parceiro.preco.total'))->toBe(4.9)
+        ->and(app(SaldoService::class)->getBalance($owner->fresh()))->toEqual(0.0);
+    Bus::assertBatched(fn ($batch) => $batch->queue() === 'parceiro'
+        && (new App\Services\Consultas\Fontes\Advocacia\SncrCcirFonte)->params($batch->jobs->first()->alvo) === ['codigo_imovel' => '9080700001756',
+            'uf_sede' => 'MS', 'municipio_sede' => 'Sonora', 'cpf_titular' => '11144477735', 'natureza_juridica' => 'Produtor Rural (Pessoa Física)']
+        && $batch->jobs->first()->alvo['uf'] === 'MS' && $batch->jobs->first()->alvo['documento'] === '11144477735');
+});
+
+it('CCIR pronto devolve o imóvel, as matrículas e o PDF do Incra; recusa falha e devolve tudo', function () {
+    [, $owner, $t] = contaDocumentos();
+    // O Incra imprime o CNS sem o zero: a consulta à serventia vai com 6 dígitos.
+    $serventia = Mockery::mock(App\Services\Consultas\Cartorio\ServentiaPorCns::class);
+    $serventia->shouldReceive('resolver')->with('012345')->andReturn(['cns' => '01.234-5', 'nome' => 'Registro de Imóveis de Sonora', 'cidade' => 'Sonora', 'uf' => 'MS', 'cartorio' => 1]);
+    app()->instance(App\Services\Consultas\Cartorio\ServentiaPorCns::class, $serventia);
+    $caminho = "comprovantes/{$owner->id}/ccir.pdf";
+    Storage::disk('local')->put($caminho, '%PDF-1.4 ccir');
+    $lote = loteDocumento($owner, 'sncr_ccir', [], ['billable' => false, 'status' => 'sucesso']);
+    App\Models\ConsultaResultado::where('consulta_lote_id', $lote->id)->update(['resultado_dados' => ['sncr_ccir_direta' => ['status_consulta' => 'SUCESSO',
+        'identificadores' => ['codigo_imovel' => '908.070.000.175-6', 'numero_ccir' => '12345678901'],
+        'dados' => ['denominacao_imovel' => 'Fazenda Exemplo', 'municipio_sede' => 'SONORA', 'uf' => 'MS', 'area_total_ha' => '15.979,5893',
+            'situacao_ccir' => 'CCIR Quitado', 'registros' => [['cartorio_uf_municipio' => 'MS/SONORA', 'cns_oficio' => '12345', 'matricula' => '515',
+                'data_registro' => '24/07/2012', 'area' => '1.195,3791', 'registro' => 'R-0']],
+            'titulares' => [['cpf_cnpj' => '11.222.333/0001-81', 'nome' => 'AGRO EXEMPLO', 'condicao' => 'Proprietario', 'detencao_percentual' => '100,00']]],
+        'comprovante_arquivo' => $caminho]]]);
+
+    $this->getJson('/v1/documentos/'.$lote->id, hDocumentos($t))->assertOk()
+        ->assertJsonPath('data.0.status', 'pronto')->assertJsonPath('data.0.devolvido', 0.0)
+        ->assertJsonPath('data.0.resultado.numero_ccir', '12345678901')->assertJsonPath('data.0.resultado.area_total_ha', '15.979,5893')
+        ->assertJsonPath('data.0.resultado.matriculas.0', ['local' => 'MS/SONORA', 'cns' => '12345', 'matricula' => '515', 'data_registro' => '24/07/2012', 'area_ha' => '1.195,3791',
+            'cartorio' => ['cns' => '01.234-5', 'nome' => 'Registro de Imóveis de Sonora', 'cidade' => 'Sonora', 'uf' => 'MS', 'cartorio' => 1]])
+        ->assertJsonPath('data.0.resultado.titulares.0', ['nome' => 'AGRO EXEMPLO', 'condicao' => 'Proprietario', 'percentual' => '100,00'])
+        ->assertJsonPath('data.0.documento_url', "/v1/documentos/{$lote->id}/arquivo");
+
+    $falhou = loteDocumento($owner, 'sncr_ccir', [], ['billable' => false, 'status' => 'fatal']);
+    App\Models\ConsultaResultado::where('consulta_lote_id', $falhou->id)->update(['resultado_dados' => ['sncr_ccir_direta' => ['status_consulta' => 'FALHA',
+        'mensagem' => 'O Incra não emitiu o CCIR: "Dados informados divergentes com o cadastro." Nada foi cobrado.'],
+        '_fontes_meta' => ['sncr_ccir_direta' => ['billable' => false, 'status' => 'fatal']]]]);
+    $this->getJson('/v1/documentos/'.$falhou->id, hDocumentos($t))->assertOk()
+        ->assertJsonPath('data.0.status', 'falhou')->assertJsonPath('data.0.em_conferencia', false)->assertJsonPath('data.0.devolvido', 74.48)
+        ->assertJsonPath('data.0.motivo', 'O Incra não emitiu o CCIR: "Dados informados divergentes com o cadastro." Nada foi cobrado.');
+});
+
+it('o teto libera na ordem no dia de SP e avisa por janela', function () {
+    Bus::fake();
+    \Illuminate\Support\Facades\Notification::fake();
+    $admin = User::factory()->create(['is_admin' => true]);
+    [$conta, , $t] = contaDocumentos();
+    $this->travelTo(now('America/Sao_Paulo')->setTime(19, 30)->utc());
+    config(['api.relatorios.isentas_teto_dia' => 50, 'api.relatorios.fila' => 'parceiro']);
+    $teto = app(App\Services\Api\TetoCartorioParceiro::class);
+    foreach ([1, 2, 3] as $i) {
+        $id = $this->postJson('/v1/documentos/matricula', corpoMatriculaDoc(['referencia' => 'fila-'.$i, 'emolumento_max' => 44.10]), hDocumentos($t))
+            ->assertStatus(202)->json('data.0.protocolo');
+        $this->getJson("/v1/documentos/{$id}", hDocumentos($t))->assertJsonPath('data.0.espera', $i === 1 ? null : 'cartorio');
+        $this->travel(1)->seconds();
+    }
+    Bus::assertBatchCount(1);
+    $avisos = fn () => \Illuminate\Support\Facades\Notification::sent($admin, App\Notifications\TetoParceiroAdmin::class)->pluck('tipo')->all();
+    expect($avisos())->toBe(['consumo', 'fila']);
+    $this->travel(121)->minutes();
+    $this->artisan('parceiro:retomar-teto')->assertSuccessful();
+    $this->artisan('parceiro:retomar-teto')->assertSuccessful();
+    expect($avisos())->toBe(['consumo', 'fila', 'demora']);
+    $this->travel(61)->minutes();
+    $this->artisan('parceiro:retomar-teto')->assertSuccessful();
+    expect($avisos())->toBe(['consumo', 'fila', 'demora', 'demora']);
+    $this->travel(2)->hours();
+    $this->artisan('parceiro:retomar-teto')->assertSuccessful();
+    Bus::assertBatchCount(2);
+    expect($teto->liberadoHoje($conta))->toBe(44.1)
+        ->and(ConsultaLote::where('tab_id', 'doc-fila-2')->first()->resultado_resumo)->not->toHaveKey('espera_teto')
+        ->and(ConsultaLote::where('tab_id', 'doc-fila-3')->first()->resultado_resumo)->toHaveKey('espera_teto');
+    $this->artisan('parceiro:liberar-teto 200')->assertSuccessful();
+    $this->artisan('parceiro:retomar-teto')->assertSuccessful();
+    Bus::assertBatchCount(3);
+    $liberado = ConsultaLote::where('tab_id', 'doc-fila-3')->firstOrFail();
+    Bus::assertBatched(fn ($batch) => $batch->jobs->first()->loteId === $liberado->id && $batch->queue() === 'parceiro');
+    expect($teto->liberadoHoje($conta))->toBe(88.2);
+    $this->travel(1)->day();
+    expect($teto->cabe($conta, 100))->toBeFalse();
 });

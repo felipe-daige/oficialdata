@@ -1,11 +1,13 @@
 ---
-status: prospeccao
-atualizado: 2026-08-26
+status: congelado
+atualizado: 2026-12-23
 owner: OficialData
 tags: [produtos, investigacao, dossie, export, pdf]
 ---
 
 # Dossiê exportável — prospecção
+
+> 🔴 **Substituído em 23/12/2026.** O dossiê exportável foi refeito como **Dossiê do Caso** ([contrato](../../plataforma/pdf.md#dossiê-do-caso)). `DossieExport`, `DossiePacote`, `DossieDados`, `DossieDocx`, `GrafoImagem`, a apresentação em paisagem, os CSV e o DOCX foram apagados. O que segue é história do plano anterior.
 
 > Hoje a investigação sai da tela como **PNG do quadro** (`#inv-exportar`, `canvas.blade.php:129`).
 > O pedido: um **relatório completo** — ficha geral do caso + **uma ficha por CPF/CNPJ**, com todos
@@ -207,10 +209,9 @@ Formatos de saída, em ordem de valor:
    Maltego. É export barato (o grafo já é estrutura) e é diferencial que nenhum concorrente
    brasileiro oferece.
 
-## 6.1 🔴 Medido em produção (2026-08-26) — o spike existe e roda
+## 6.1 Medição histórica em produção (26/08/2026)
 
-`App\Services\Investigacao\DossieExport` + `reports/dossie-investigacao/*` +
-`php artisan dossie:spike {id}`. Dados reais, orçamento zero de chamada paga.
+A medição usou `App\Services\Investigacao\DossieExport`, `reports/dossie-investigacao/*` e o comando `dossie:spike`, removido em 22/12/2026 na [limpeza dos PDFs](../../plataforma/pdf.md). Usou dados reais, sem chamada paga.
 
 | Caso | Fichas | Bens | Páginas | Montagem | Render dompdf | Pico RAM | Arquivo |
 |---|---|---|---|---|---|---|---|

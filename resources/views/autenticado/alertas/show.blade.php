@@ -738,7 +738,7 @@
 {{-- MODAL DE RESOLUÇÃO — só faz sentido para alerta ainda ativo --}}
 @if($alerta->status === 'ativo')
 <x-modal-painel id="modal-resolver-alerta" titulo="Marcar alerta como resolvido"
-                subtitulo="{{ $alerta->titulo }}" largura="32rem">
+                subtitulo="{{ $alerta->titulo }}" tamanho="pequena">
     <div class="space-y-4">
         {{-- Faixa "rede de segurança": alinhada ao comportamento (resolvido reativa). --}}
         <div class="flex gap-2.5 rounded px-3 py-2.5" style="border: 1px solid var(--ui-tint-action-border); background-color:var(--ui-tint-action-bg)">

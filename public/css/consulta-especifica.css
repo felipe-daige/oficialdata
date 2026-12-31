@@ -1,4 +1,4 @@
-.ce-modal { width:min(760px,calc(100vw - 24px)); max-height:92dvh; padding:0; color:var(--ui-text); background:var(--ui-surface); }
+.ce-modal { width:min(720px,calc(100vw - 24px)); max-height:92dvh; padding:0; color:var(--ui-text); background:var(--ui-surface); }
 .ce-modal[open] { display:flex; flex-direction:column; }
 .ce-modal #ce-form { display:flex; flex-direction:column; overflow:hidden; min-height:0; }
 .ce-modal .ce-corpo { overflow-y:auto; overscroll-behavior:contain; min-height:0; padding:20px; }
@@ -35,7 +35,6 @@
 .ce-modal .ca-sub { color:var(--ui-text-soft); line-height:1.6; font-size:14px; }
 .ce-modal .ca-erro { color:var(--ui-tint-red-text,var(--ui-text)); }
 .ca .ce-modal { overflow:hidden; }
-.ca .ce-modal.ce-imovel { width:min(880px,calc(100vw - 32px)); }
 .ca .ce-modal #ce-preenchimento > .ca-f { margin:16px 0; }
 .ca .ce-modal .ce-grade .ca-f { margin:8px 0; }
 .ce-modal .ce-servicos:has(input:checked) { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px; }

@@ -1,11 +1,13 @@
 ---
-status: em-andamento
-atualizado: 2026-08-28
+status: congelado
+atualizado: 2026-12-23
 owner: OficialData
 tags: [produtos, investigacao, dossie, export, relatorio, ia]
 ---
 
 # Relatório investigativo — plano de execução
+
+> 🔴 **Substituído em 23/12/2026.** O dossiê exportável foi refeito como **Dossiê do Caso** ([contrato](../../plataforma/pdf.md#dossiê-do-caso)). `DossieExport`, `DossiePacote`, `DossieDados`, `DossieDocx`, `GrafoImagem`, a apresentação em paisagem, os CSV e o DOCX foram apagados. O que segue é história do plano anterior.
 
 > Companheiro de [`dossie-exportavel-prospeccao.md`](./dossie-exportavel-prospeccao.md), que é a
 > prospecção e declara não ser plano. **Este é o plano.** O leitor final não mudou: investigador
@@ -25,12 +27,11 @@ SHA-256 — e existe um relatório do acervo por período que não depende de in
 que a próxima rodada não comece do zero. **Não tratar as decisões abaixo como definitivas** — o que
 está fechado é o esqueleto, não o acabamento.
 
-### 0.1 Como ver funcionando
+### 0.1 Geração pela tela
+
+O comando de medição foi retirado em 22/12/2026 na [limpeza dos PDFs](../../plataforma/pdf.md). A geração de dossiês de investigação segue pela aplicação.
 
 ```bash
-# dossiê completo de uma investigação, com pacote e leitura por IA
-docker exec oficialdata-app-1 php artisan dossie:spike 20 --zip --leitura
-
 # pela tela: /app/investigacao/20 → botão "Gerar dossiê" (ao lado do "Exportar PNG")
 # o .zip cai em Meus Arquivos (arquivos/{user}/) e pode ser rebaixado sem regerar
 
@@ -45,7 +46,7 @@ docker exec oficialdata-app-1 php artisan dossie:spike 20 --zip --leitura
 **Novos:** `app/Jobs/GerarDossieInvestigacaoJob.php` · `app/Models/DossiePedido.php` ·
 `app/Services/Investigacao/{DossieDados,DossieDocx,DossiePacote,DossiePedidoService,LeituraAssistida,RelatorioAcervo}.php` ·
 `database/migrations/2026_08_28_000100_create_dossie_pedidos_table.php` ·
-`resources/views/reports/acervo/{periodo,alvo}.blade.php` ·
+`resources/views/reports/acervo/{periodo,alvo}.blade.php` (trocados em 23/12/2026 pela Exportação de `plataforma/pdf.md`) ·
 `resources/views/reports/dossie-investigacao/apresentacao.blade.php` ·
 `tests/Feature/Investigacao/{DossieFormatos,DossiePacote,DossiePedido,LeituraAssistida,RelatorioAcervo}Test.php`.
 

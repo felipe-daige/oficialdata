@@ -5,6 +5,10 @@ use App\Models\FranquiaConsumoRegistro;
 use App\Models\SubscriptionPlan;
 use App\Models\User;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
+use App\Services\Consultas\FranquiaCota;
+use App\Support\Consultas\ContadorCota;
+use App\Support\TrialOferta;
+use Illuminate\Support\Carbon;
 
 /*
  * Card do catálogo com cota: contador no lugar do preço, e o valor só quando a cota acaba
@@ -44,9 +48,9 @@ test('com vaga, o card leva quanto já foi usado hoje', function () {
     expect(cardDoContador($user, 'certidao_trf')['cota'])->toMatchArray(['usado' => 12, 'limite' => 75, 'diaria' => true, 'cheia' => false, 'valor' => 0.5]);
 
     $pagina = $this->actingAs($user)->get('/app/consultas')->assertOk()
-        ->assertSee('css/consulta-cota.css', false)->assertSee('Cota do dia', false)
-        ->assertSee('aria-label="12/75 usadas hoje"', false)
-        ->assertSee('class="quotaBadge"', false)->assertSee('<strong>12/75</strong> hoje', false);
+        ->assertSee('css/consulta-cota.css', false)->assertSee('Cota do Dia', false)
+        ->assertSee('aria-label="Na Cota, 12 de 75 Usadas Hoje"', false)
+        ->assertSee('<span class="seloApoio">12/75</span>', false);
 
     preg_match_all('/<label class="fonte-opt [^>]*data-estado="([^"]+)"/', $pagina->getContent(), $estados);
     $ordem = ['disponivel' => 0, 'orcamento' => 1, 'manutencao' => 2, 'em_breve' => 2, 'indisponivel' => 3];
@@ -61,9 +65,9 @@ test('cota cheia: o contador fica e o valor da próxima aparece ao lado', functi
     expect(cardDoContador($user, 'certidao_trf')['cota'])->toMatchArray(['usado' => 75, 'limite' => 75, 'cheia' => true, 'valor' => 0.5]);
 
     $this->actingAs($user)->get('/app/consultas')->assertOk()
-        ->assertSee('class="quotaBadge fullQuota"', false)->assertSee('<strong>75/75</strong> hoje', false)
-        ->assertSee('class="quotaNote">'.\App\Support\Dinheiro::brl(0.50), false)
-        ->assertSee('Cota do dia usada', false)->assertDontSee('12/75', false);
+        ->assertSee('class="seloConsumo seloAcabou"', false)->assertSee('Cota do Dia Acabou', false)
+        ->assertSee('<span class="seloPalavra">'.\App\Support\Dinheiro::brl(0.50).'</span>', false)
+        ->assertSee('Cota do Dia Usada', false)->assertDontSee('12/75', false);
 });
 
 test('tribunal da busca: o valor é o de um bloco de tribunais, não o de um só', function () {
@@ -88,6 +92,36 @@ test('sem usuário (vitrine pública) não há contador', function () {
     expect($card['cota'])->toBeNull();
 });
 
+test('o relógio do Estúdio usa a meia-noite de São Paulo mesmo depois da virada em UTC', function () {
+    $this->travelTo(Carbon::parse('2026-12-23 02:59:39', 'UTC'));
+    $dono = contaDoContador();
+
+    $relogio = ContadorCota::relogioEstudio($dono);
+    expect($relogio['agora'])->toBe(now()->getTimestamp())
+        ->and($relogio['diaria'] - $relogio['agora'])->toBe(21)
+        ->and($relogio['trial'])->toBeFalse();
+
+    $this->travel(21)->seconds();
+    $relogio = ContadorCota::relogioEstudio($dono);
+    expect($relogio['diaria'] - $relogio['agora'])->toBe(86400);
+});
+
+test('o relógio respeita a hora exata do fim do teste e a data local do contador', function () {
+    $this->travelTo(Carbon::parse('2026-12-23 15:00:00', 'UTC'));
+    $dono = contaDoContador('free');
+    $fim = Carbon::parse('2026-12-26 01:32:45', 'UTC');
+    $dono->forceFill([
+        'trial_used' => true, 'trial_started_at' => now()->subDay(), 'trial_expires_at' => $fim,
+        'trial_source' => TrialOferta::MANUAL_COMERCIAL,
+    ])->save();
+    $dono = $dono->fresh();
+
+    $relogio = ContadorCota::relogioEstudio($dono);
+    expect($relogio['trial'])->toBeTrue()
+        ->and($relogio['ciclo'])->toBe($fim->getTimestamp())
+        ->and(ContadorCota::de($dono, 'especiais', 1, 3.90))->toMatchArray(['trial' => true, 'volta_em' => '25/12']);
+});
+
 test('acordo de cota mensal conta o ciclo e diz quando volta', function () {
     $user = contaDoContador('free');
     (new \Database\Seeders\PlanoPersonalizadoSeeder)->run();
@@ -101,6 +135,9 @@ test('acordo de cota mensal conta o ciclo e diz quando volta', function () {
     $cota = cardDoContador($user, 'certidao_trf')['cota'];
     expect($cota)->toMatchArray(['usado' => 5, 'limite' => 480, 'diaria' => false, 'cheia' => false])
         ->and($cota['volta_em'])->toMatch('/^\d{2}\/\d{2}$/');
+    $relogio = ContadorCota::relogioEstudio($user);
+    expect($relogio['ciclo'])->toBe(FranquiaCota::inicioDoCiclo($user)->addMonthNoOverflow()->getTimestamp())
+        ->and(Carbon::createFromTimestamp($relogio['ciclo'], 'America/Sao_Paulo')->format('d/m'))->toBe($cota['volta_em']);
 });
 
 test('uma unidade livre não cobre uma fonte que exige duas e não esgota a cota das demais', function () {
@@ -110,20 +147,19 @@ test('uma unidade livre não cobre uma fonte que exige duas e não esgota a cota
 
     expect($cota['cheia'])->toBeTrue()
         ->and($cota['rotulo'])->toContain('74/75 usadas hoje', 'exige 2 por alvo', \App\Support\Dinheiro::brl(1.50))
-        ->and($html)->toContain('Cota insuficiente para esta fonte', 'exige 2')
+        ->and($html)->toContain('Cota Insuficiente para Esta Fonte', 'exige 2', '74/75')
         ->not->toContain('As 75 consultas de hoje já foram usadas')
         ->and(\App\Support\Consultas\ContadorCota::de($user, 'consultas', 1, 0.50, restante: 1)['cheia'])->toBeFalse();
 });
 
-test('o selo mantém emolumentos, teto do teste e descrições sem contador', function () {
-    $selo = fn (array $cota) => view('components.consultas.selo-cota', compact('cota'))->render();
+test('o selo mantém os atos do cartório, o preço mínimo e o teto do teste', function () {
+    $selo = fn (array $cota) => (string) $this->blade('<x-selo-consumo :cota="$cota" />', compact('cota'));
     $ato = \App\Support\Consultas\ContadorCota::de(contaDoContador('corporativo'), 'cartorio', 1, 9.52, restante: 5, cartorio: true);
 
-    expect($selo($ato))->toContain('Só emolumentos', '<strong>3/8</strong> hoje')
-        ->and($selo([...$ato, 'cheia' => true, 'usado' => 8, 'restante' => 0]))->toContain('A partir de '.\App\Support\Dinheiro::brl(9.52))
-        ->and($selo([...$ato, 'cartorio' => false, 'cheia' => true, 'teto_trial' => true, 'rotulo' => 'Limite do teste']))
-        ->toContain('Limite do teste', 'fullQuota')->not->toContain('data-uso', '<strong>3/8</strong>')
-        ->and(trim($selo(['rotulo' => 'Preço <avulso>'])))->toBe('Preço &lt;avulso&gt;');
+    expect($selo($ato))->toContain('<span class="seloPalavra">Cartório</span>', '<span class="seloApoio">3/8</span>', '3 de 8 Atos Usados Hoje')
+        ->and($selo([...$ato, 'cheia' => true, 'usado' => 8, 'restante' => 0]))->toContain('seloPar', 'A Partir de '.\App\Support\Dinheiro::brl(9.52))
+        ->and($selo([...$ato, 'cartorio' => false, 'cheia' => true, 'teto_trial' => true]))
+        ->toContain('Limite do Teste', 'seloAcabou')->not->toContain('3/8');
 });
 
 test('a Clara recebe o mesmo contador do card', function () {

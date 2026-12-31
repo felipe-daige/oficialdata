@@ -685,7 +685,11 @@
         if (!downloadDone) return;
         try {
             const dados = corpo(estado);
-            if (formato === 'pdf') dados.modelo_pdf = modeloPdf;
+            if (formato === 'pdf') {
+                // O cálculo salvo dá ao PDF o Nº estável e a versão; a caixa só existe quando há bens levantados.
+                const bens = root.querySelector('[data-incluir-bens]');
+                Object.assign(dados, { modelo_pdf: modeloPdf, calculo_id: Number(root.dataset.salvo) || null }, bens ? { incluir_bens: bens.checked } : {});
+            }
             const resp = await postar(url, dados);
             if (!resp.ok) { window._assistenteMostrarErro('Não foi possível gerar o arquivo. Tente novamente.'); return; }
             const blob = await resp.blob();

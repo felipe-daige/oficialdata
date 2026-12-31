@@ -25,7 +25,7 @@ class ColaboracaoController extends Controller
     {
         $contexto = app(AccountContext::class);
         $filtros = $request->validate([
-            'aba' => ['nullable', Rule::in(['minhas', 'equipe', 'conversas', 'avisos'])],
+            'aba' => ['nullable', Rule::in(['minhas', 'equipe', 'conversas', 'avisos', 'concluidas'])],
             'status' => ['nullable', Rule::in(array_merge(['abertas', 'atrasadas', 'todas'], array_keys(ColaboracaoAssunto::STATUS)))],
             'origem_tipo' => ['nullable', Rule::in(array_keys(ColaboracaoService::ORIGENS))],
             'origem_id' => ['nullable', 'required_with:origem_tipo', 'integer', 'min:1'],
@@ -38,7 +38,15 @@ class ColaboracaoController extends Controller
         if ($origem) {
             $base->where('origem_tipo', $origem['tipo'])->where('origem_id', $origem['id']);
         }
-        $query = (clone $base)->with(['responsavel', 'criador']);
+        $estudio = $request->boolean('estudio');
+        if ($estudio) {
+            app(EstudioController::class)->conta();
+            abort_unless(in_array($aba, ['minhas', 'equipe', 'concluidas'], true), 404);
+            $status = $aba === 'concluidas' ? 'concluida' : $status;
+        }
+        $query = $estudio
+            ? (clone $base)->select(['id', 'tipo', 'responsavel_id', 'titulo', 'status', 'prazo'])->with('responsavel:id,name,sobrenome')
+            : (clone $base)->with(['responsavel', 'criador']);
         if ($aba === 'avisos') {
             $query->whereIn('id', $this->colaboracao->avisos($contexto)->whereNull('lido_em')->select('assunto_id'));
         } elseif ($aba === 'conversas') {
@@ -64,19 +72,25 @@ class ColaboracaoController extends Controller
             $query->where('titulo', 'ilike', '%'.str_replace(['%', '_'], ['\\%', '\\_'], $filtros['busca']).'%');
         }
         $tarefas = (clone $base)->where('tipo', 'tarefa');
-        $resumo = [
-            'minhas' => (clone $tarefas)->where('responsavel_id', $contexto->actor()->id)->whereNotIn('status', ['concluida', 'cancelada'])->count(),
-            'abertas' => (clone $tarefas)->whereNotIn('status', ['concluida', 'cancelada'])->count(),
-            'atrasadas' => (clone $tarefas)->whereNotIn('status', ['concluida', 'cancelada'])->where('prazo', '<', today('America/Sao_Paulo')->toDateString())->count(),
-            'revisao' => (clone $tarefas)->where('status', 'em_revisao')->count(),
-        ];
+        $resumo = (array) $tarefas->whereNotIn('status', ['concluida', 'cancelada'])
+            ->toBase()->selectRaw("count(*) as abertas,
+                count(*) filter (where responsavel_id = ?) as minhas,
+                count(*) filter (where prazo < ?) as atrasadas,
+                count(*) filter (where status = 'em_revisao') as revisao",
+                [$contexto->actor()->id, today('America/Sao_Paulo')->toDateString()])->first();
 
-        $assuntos = $query->orderByDesc('updated_at')->orderByDesc('id')->paginate(20)->withQueryString();
-        if ($request->boolean('estudio')) {
-            app(EstudioController::class)->conta();
-            abort_unless(in_array($aba, ['minhas', 'equipe'], true), 404);
-
-            return response()->view('autenticado.investigacao.tarefas', compact('assuntos', 'aba', 'status', 'resumo', 'filtros'))
+        // Só reutilizar um total se os filtros da página forem os mesmos do indicador.
+        $total = null;
+        if ($estudio && empty($filtros['busca']) && ($aba === 'minhas' || empty($filtros['responsavel']))) {
+            $total = match (true) {
+                $status === 'abertas' => $resumo[$aba === 'minhas' ? 'minhas' : 'abertas'],
+                $aba === 'equipe' && $status === 'atrasadas' => $resumo['atrasadas'],
+                default => null,
+            };
+        }
+        $assuntos = $query->orderByDesc('updated_at')->orderByDesc('id')->paginate(20, total: $total)->withQueryString();
+        if ($estudio) {
+            return response()->view('autenticado.investigacao.tarefas', compact('assuntos', 'aba', 'status', 'resumo', 'filtros') + ['podeCriar' => ! $contexto->isReadOnly()])
                 ->header('Cache-Control', 'private, no-store');
         }
 
@@ -125,6 +139,112 @@ class ColaboracaoController extends Controller
         ]);
     }
 
+    /** A gaveta do Estúdio: a tarefa aberta ou, sem id, o que a nova precisa. Só leitura. */
+    public function gaveta(Request $request, ?int $id = null)
+    {
+        app(EstudioController::class)->conta();
+        $contexto = app(AccountContext::class);
+        if (! $id) {
+            abort_if($contexto->isReadOnly(), 403);
+            $dados = $request->validate([
+                'origem_tipo' => ['nullable', Rule::in(array_keys(ColaboracaoService::ORIGENS))],
+                'origem_id' => ['nullable', 'required_with:origem_tipo', 'integer', 'min:1'],
+            ]);
+            $origem = $this->colaboracao->origem($contexto, $dados['origem_tipo'] ?? null, $dados['origem_id'] ?? null);
+
+            return response()->json([
+                'origem' => $this->origemDaGaveta($origem), 'eu' => $contexto->actor()->id,
+                'membros' => $this->membrosDaGaveta($contexto, $origem['modulo'] ?? null, $origem['tipo'] ?? null),
+            ])->header('Cache-Control', 'private, no-store');
+        }
+        $tarefa = $this->colaboracao->assunto($contexto, $id)->load('responsavel');
+        abort_unless($tarefa->tipo === 'tarefa', 404);
+        $this->colaboracao->avisos($contexto)->where('assunto_id', $id)->whereNull('lido_em')->update(['lido_em' => now()]);
+
+        return response()->json($this->dadosDaGaveta($contexto, $tarefa))->header('Cache-Control', 'private, no-store');
+    }
+
+    /** @return array<string, mixed> */
+    private function dadosDaGaveta(AccountContext $contexto, ColaboracaoAssunto $tarefa): array
+    {
+        $origem = null;
+        if ($tarefa->origem_tipo) {
+            try {
+                $origem = $this->colaboracao->origem($contexto, $tarefa->origem_tipo, $tarefa->origem_id);
+            } catch (\Illuminate\Database\Eloquent\ModelNotFoundException) {
+                // O cadastro ligado foi apagado. A tarefa continua.
+            }
+        }
+
+        return [
+            'id' => $tarefa->id, 'titulo' => $tarefa->titulo, 'descricao' => $tarefa->descricao,
+            'responsavel_id' => $tarefa->responsavel_id,
+            'responsavel' => $tarefa->responsavel ? trim($tarefa->responsavel->name.' '.$tarefa->responsavel->sobrenome) : null,
+            'prazo' => $tarefa->prazo?->format('Y-m-d'), 'prioridade' => $tarefa->prioridade, 'status' => $tarefa->status,
+            'versao' => (int) $tarefa->registros()->max('id'),
+            'pode_gerir' => $this->colaboracao->podeGerir($contexto, $tarefa),
+            'pode_comentar' => ! $contexto->isReadOnly(),
+            'transicoes' => $this->transicoesDaGaveta($contexto, $tarefa),
+            'origem' => $this->origemDaGaveta($origem),
+            'membros' => $this->membrosDaGaveta($contexto, $tarefa->origem_modulo, $tarefa->origem_tipo),
+            'registros' => $tarefa->registros()->with('autor')->orderByDesc('id')->limit(50)->get()->map(fn ($r) => [
+                'autor' => $r->autor ? trim($r->autor->name.' '.$r->autor->sobrenome) : 'Pessoa Removida',
+                'comentario' => $r->tipo === 'comentario', 'texto' => $r->texto, 'quando' => $r->created_at?->toIso8601String(),
+                'anexos' => collect($r->dados['anexos'] ?? [])->map(fn ($path, $i) => [
+                    'nome' => basename((string) $path), 'url' => route('app.tarefas.anexo', [$tarefa->id, $r->id, $i], false),
+                ])->values(),
+            ]),
+        ];
+    }
+
+    /** No Estúdio, quem gere a tarefa conclui direto. Quem executa entrega para revisão, como sempre. */
+    private function transicoesDaGaveta(AccountContext $contexto, ColaboracaoAssunto $tarefa): array
+    {
+        $transicoes = $this->colaboracao->transicoes($contexto, $tarefa);
+        if (in_array($tarefa->status, ['pendente', 'em_andamento'], true) && $this->colaboracao->podeGerir($contexto, $tarefa)) {
+            $transicoes[] = 'concluida';
+        }
+
+        return $transicoes;
+    }
+
+    private function membrosDaGaveta(AccountContext $contexto, ?string $modulo, ?string $origemTipo): array
+    {
+        return $this->colaboracao->membros($contexto, $modulo, $origemTipo)->reject(fn ($m) => $m->isReadOnly())
+            ->map(fn ($m) => ['id' => $m->user_id, 'nome' => trim($m->user->name.' '.$m->user->sobrenome)])->values()->all();
+    }
+
+    private function origemDaGaveta(?array $origem): ?array
+    {
+        if (! $origem) {
+            return null;
+        }
+        $estudio = '/app/investigacao/estudio#';
+        $id = $origem['id'];
+
+        return ['tipo' => $origem['tipo'], 'id' => $id, 'titulo' => str_replace(' · ', ', ', $origem['titulo']), 'url' => match ($origem['tipo']) {
+            'investigacao' => $estudio.'resumo/'.$id,
+            'processo' => '/app/processos/studio#trilha/'.$id,
+            'lote' => $estudio.'consulta/'.$id,
+            'resultado' => $estudio.'consulta/'.\App\Models\ConsultaResultado::whereKey($id)->value('consulta_lote_id'),
+            'cliente' => ($pessoa = DB::table('clientes')->where('id', $id)->value('pessoa_id')) ? $estudio.'perfil/'.$pessoa : null,
+            'pessoa' => $estudio.'perfil/'.$id,
+        }];
+    }
+
+    /** A resposta de quem gravou: a gaveta do Estúdio recebe os dados, a tela antiga recebe o próprio HTML. */
+    private function gravado(Request $request, int $id, string $mensagem)
+    {
+        if ($request->boolean('estudio')) {
+            $contexto = app(AccountContext::class);
+
+            return response()->json(['mensagem' => $mensagem,
+                'tarefa' => $this->dadosDaGaveta($contexto, $this->colaboracao->assunto($contexto, $id)->load('responsavel'))]);
+        }
+
+        return response()->json(['url' => route('app.tarefas.show', $id), 'mensagem' => $mensagem, 'html' => $this->show($request, $id)->render()]);
+    }
+
     public function store(Request $request)
     {
         $contexto = app(AccountContext::class);
@@ -158,7 +278,7 @@ class ColaboracaoController extends Controller
 
         $mensagem = $assunto->tipo === 'tarefa' ? 'Tarefa criada.' : 'Conversa iniciada.';
         if ($request->expectsJson()) {
-            return response()->json(['url' => route('app.tarefas.show', $assunto->id), 'mensagem' => $mensagem, 'tipo' => $assunto->tipo], 201);
+            return response()->json(['id' => $assunto->id, 'url' => route('app.tarefas.show', $assunto->id), 'mensagem' => $mensagem, 'tipo' => $assunto->tipo], 201);
         }
 
         return redirect()->route('app.tarefas.show', $assunto->id)->with('success', $mensagem);
@@ -231,7 +351,7 @@ class ColaboracaoController extends Controller
         });
 
         if ($request->expectsJson()) {
-            return response()->json(['url' => route('app.tarefas.show', $id), 'mensagem' => 'Dados salvos.', 'html' => $this->show($request, $id)->render()]);
+            return $this->gravado($request, $id, 'Dados salvos.');
         }
 
         return redirect()->route('app.tarefas.show', $id)->with('success', 'Dados salvos.');
@@ -244,10 +364,12 @@ class ColaboracaoController extends Controller
             'status' => ['required', Rule::in(array_keys(ColaboracaoAssunto::STATUS))],
             'texto' => ['nullable', 'string', 'max:10000'], 'versao' => ['required', 'integer'],
         ]);
-        DB::transaction(function () use ($contexto, $dados, $id) {
+        $estudio = $request->boolean('estudio');
+        DB::transaction(function () use ($contexto, $dados, $id, $estudio) {
             $assunto = $this->colaboracao->visiveis($contexto)->lockForUpdate()->findOrFail($id);
             $this->verificarVersao($assunto, $dados['versao']);
-            abort_unless(in_array($dados['status'], $this->colaboracao->transicoes($contexto, $assunto), true), 403);
+            abort_unless(in_array($dados['status'], $estudio ? $this->transicoesDaGaveta($contexto, $assunto)
+                : $this->colaboracao->transicoes($contexto, $assunto), true), 403);
             if (($dados['status'] === 'em_revisao' || ($assunto->status === 'em_revisao' && $dados['status'] === 'em_andamento')) && trim($dados['texto'] ?? '') === '') {
                 throw ValidationException::withMessages(['texto' => 'Descreva a entrega ou o ajuste solicitado.']);
             }
@@ -266,7 +388,7 @@ class ColaboracaoController extends Controller
         });
 
         if ($request->expectsJson()) {
-            return response()->json(['url' => route('app.tarefas.show', $id), 'mensagem' => 'Andamento atualizado.', 'html' => $this->show($request, $id)->render()]);
+            return $this->gravado($request, $id, 'Andamento atualizado.');
         }
 
         return redirect()->route('app.tarefas.show', $id)->with('success', 'Andamento atualizado.');
@@ -296,7 +418,7 @@ class ColaboracaoController extends Controller
         }
 
         if ($request->expectsJson()) {
-            return response()->json(['url' => route('app.tarefas.show', $id), 'mensagem' => 'Comentário enviado.', 'html' => $this->show($request, $id)->render()]);
+            return $this->gravado($request, $id, 'Comentário enviado.');
         }
 
         return redirect()->route('app.tarefas.show', $id)->with('success', 'Comentário enviado.');

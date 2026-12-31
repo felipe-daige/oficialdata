@@ -57,9 +57,46 @@ class DiffPorFonte
             return [];
         }
 
-        $bucketsAntes = $this->bucketsDe($antes);
-        $bucketsAgora = $this->bucketsDe($agora);
+        return $this->comparar($this->bucketsDe($antes), $this->bucketsDe($agora));
+    }
 
+    /**
+     * Pares recentes do painel, em blocos para limitar o pico de JSON. Um lote de grupo
+     * pode ter vários resultados, por isso o alvo segue o mesmo critério de resultadoDe().
+     */
+    public function entrePares(\Illuminate\Support\Collection $pares): array
+    {
+        $mudancas = [];
+        foreach ($pares->chunk(50) as $bloco) {
+            $ids = $bloco->flatten(1)->pluck('id')->all();
+            $resultados = ConsultaResultado::query()->from('consulta_resultados as r')
+                ->join('monitoramento_consultas as m', 'm.consulta_lote_id', 'r.consulta_lote_id')
+                ->join('consulta_lotes as l', 'l.id', 'r.consulta_lote_id')
+                ->whereColumn('l.user_id', 'm.user_id')
+                ->whereIntegerInRaw('m.id', $ids)
+                ->whereRaw('case when m.cliente_id is not null then r.cliente_id = m.cliente_id
+                    when m.participante_id is not null then r.participante_id = m.participante_id else true end')
+                ->distinct('m.id')->orderBy('m.id')->orderBy('r.id')
+                ->with(['lote:id,user_id,fontes_selecionadas', 'cliente:id,documento', 'participante:id,documento'])
+                ->get(['m.id as ciclo_id', 'r.id', 'r.consulta_lote_id', 'r.alvo_documento', 'r.participante_id', 'r.cliente_id', 'r.resultado_dados'])
+                ->keyBy('ciclo_id');
+            foreach ($bloco as $assinatura => $par) {
+                $antes = $resultados->get($par->last()->id);
+                $agora = $resultados->get($par->first()->id);
+                if ($antes && $agora) {
+                    $mudancas[$assinatura] = $this->comparar(
+                        $this->bucketsDosBlocos($this->blocosDe($antes)),
+                        $this->bucketsDosBlocos($this->blocosDe($agora)),
+                    );
+                }
+            }
+        }
+
+        return $mudancas;
+    }
+
+    private function comparar(array $bucketsAntes, array $bucketsAgora): array
+    {
         $mudancas = [];
         foreach ($bucketsAgora as $chave => $atual) {
             if (! isset($bucketsAntes[$chave])) {

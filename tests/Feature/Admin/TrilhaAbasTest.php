@@ -69,14 +69,14 @@ it('a renovação pedida à mão conta como monitoramento mesmo sem a amarra', f
 });
 
 it('a aba de pedidos não mostra o disparo, e a de certidões mostra a assinatura e o disparo', function () {
-    $pedidos = $this->actingAs($this->admin)->get('/app/admin/consultas')->assertOk()->getContent();
+    $pedidos = $this->actingAs($this->admin)->get('/app/admin/consultas?gaveta=trilha')->assertOk()->getContent();
     expect($pedidos)->toContain('data-consulta-lote="'.$this->pedido.'"')
         ->not->toContain('data-consulta-lote="'.$this->disparo.'"')
         ->not->toContain('Verificações do monitoramento')
         ->not->toContain('data-trilha-execucoes');
 
-    $this->actingAs($this->admin)->get('/app/admin/consultas?aba=certidoes')->assertOk()
-        ->assertSee('Certidões monitoradas: CNPJ e CPF')
+    $this->actingAs($this->admin)->get('/app/admin/consultas?gaveta=trilha&aba=certidoes')->assertOk()
+        ->assertSee('Certidões Monitoradas: CNPJ e CPF')
         ->assertSee('data-certidao-monitorada="'.$this->assinatura.'"', false)
         // O disparo mora dentro da assinatura (redesenho de 21/10/2026), não numa segunda lista.
         ->assertSee('data-disparo="'.$this->disparo.'"', false)
@@ -87,11 +87,11 @@ it('a aba de pedidos não mostra o disparo, e a de certidões mostra a assinatur
 });
 
 it('o link direto para um disparo abre na aba de certidões', function () {
-    $this->actingAs($this->admin)->get('/app/admin/consultas?lote='.$this->disparo)->assertOk()
+    $this->actingAs($this->admin)->get('/app/admin/consultas?gaveta=trilha&lote='.$this->disparo)->assertOk()
         ->assertSee('data-certidao-monitorada="'.$this->assinatura.'" data-aberto="1"', false)
         ->assertSee('data-disparo="'.$this->disparo.'"', false);
 
-    $this->actingAs($this->admin)->get('/app/admin/consultas?aba=certidoes&lote='.$this->pedido)->assertOk()
+    $this->actingAs($this->admin)->get('/app/admin/consultas?gaveta=trilha&aba=certidoes&lote='.$this->pedido)->assertOk()
         ->assertDontSee('data-certidao-monitorada', false)
         ->assertSee('data-consulta-lote="'.$this->pedido.'"', false);
 });
@@ -132,16 +132,16 @@ it('fora de pedido não repete a chamada do lote nem a da varredura', function (
         ->and((int) $svc->resumo(['fora_de_pedido' => true])->chamadas)->toBe(2)
         ->and(round((float) $svc->resumo(['so_monitoramento' => true])->custo, 2))->toBe(0.02);
 
-    $this->actingAs($this->admin)->get('/app/admin/consultas?aba=fora')->assertOk()
+    $this->actingAs($this->admin)->get('/app/admin/consultas?gaveta=trilha&aba=fora')->assertOk()
         ->assertSee('Fora de pedido: chamadas a fornecedor sem pedido nem monitoramento')
         ->assertSee('SEM CLIENTE')
         ->assertDontSee('data-consulta-lote', false);
 });
 
 it('as abas levam pessoa e período, e a de processos mostra o custo do fornecedor', function () {
-    $html = $this->actingAs($this->admin)->get('/app/admin/consultas?aba=processos&user='.$this->dono.'&de=2026-10-01')
+    $html = $this->actingAs($this->admin)->get('/app/admin/consultas?gaveta=trilha&aba=processos&user='.$this->dono.'&de=2026-10-01')
         ->assertOk()
-        ->assertSee('Monitoramentos: processos, partes e OAB')
+        ->assertSee('Monitoramentos: Processos, Partes e OAB')
         // O custo do fornecedor mora no cartão "Cobrado líquido" desde o redesenho (21/10/2026).
         ->assertSee('data-cartao="Cobrado líquido"', false)
         ->assertSee("custo R$\u{A0}", false)
@@ -175,9 +175,9 @@ it('certidões mostram uma lista, com os disparos dentro da assinatura', functio
         'consulta_lote_id' => $segundo, 'created_at' => now(), 'updated_at' => now()]);
     tabResultado($segundo, $this->participante);
 
-    $html = $this->actingAs($this->admin)->get('/app/admin/consultas?aba=certidoes')->assertOk()
+    $html = $this->actingAs($this->admin)->get('/app/admin/consultas?gaveta=trilha&aba=certidoes')->assertOk()
         ->assertDontSee('Disparos — um lote por execução')
-        ->assertSee('Quem ativou')
+        ->assertSee('Quem Ativou')
         ->getContent();
     expect(tabBlocoDaAssinatura($html, $this->assinatura))->toContain('data-disparo="'.$this->disparo.'"')
         ->toContain('data-disparo="'.$segundo.'"');
@@ -192,7 +192,7 @@ it('filtro de resultado recorta as assinaturas pelos disparos', function () {
 
     expect($trilha->assinaturasComDisparo(['status' => 'fatal']))->toBe([$outra])
         ->and($trilha->assinaturasComDisparo([]))->toBeNull();
-    $html = $this->actingAs($this->admin)->get('/app/admin/consultas?aba=certidoes&status=fatal')->assertOk()->getContent();
+    $html = $this->actingAs($this->admin)->get('/app/admin/consultas?gaveta=trilha&aba=certidoes&status=fatal')->assertOk()->getContent();
     expect($html)->toContain('data-certidao-monitorada="'.$outra.'"')
         ->not->toContain('data-certidao-monitorada="'.$this->assinatura.'"');
 });
@@ -206,7 +206,7 @@ it('disparo sem assinatura não some', function () {
 
     $trilha = app(TrilhaConsultasService::class);
     expect(collect($trilha->disparosDasAssinaturas([], [$this->assinatura])['sem_assinatura'])->pluck('id')->all())->toBe([$orfao]);
-    $this->actingAs($this->admin)->get('/app/admin/consultas?aba=certidoes')->assertOk()
+    $this->actingAs($this->admin)->get('/app/admin/consultas?gaveta=trilha&aba=certidoes')->assertOk()
         ->assertSee('Disparos sem assinatura')
         ->assertSee('data-disparo="'.$orfao.'"', false);
 });

@@ -1,11 +1,11 @@
+import { evidencias, pastaFixtures, publico } from './support/caminhos.mjs';
 import assert from 'node:assert/strict';
-import {readFileSync, mkdirSync} from 'node:fs';
+import {readFileSync} from 'node:fs';
 import {chromium} from '../Browser/Admin/playwright.mjs';
 
 // Gerar com fixtures/perfil-executivo.php no banco exclusivo indicado pelo fixture.
-const fixture = JSON.parse(readFileSync(process.env.PERFIL_FIXTURE || '/tmp/perfil-spa-fixture.json', 'utf8'));
-const out = process.env.PERFIL_EVIDENCIAS || '/tmp/perfis-spa';
-mkdirSync(out, {recursive: true});
+const fixture = JSON.parse(readFileSync(process.env.PERFIL_FIXTURE || pastaFixtures + '/perfil-spa-fixture.json', 'utf8'));
+const out = evidencias('perfis-spa', process.env.PERFIL_EVIDENCIAS);
 const browser = await chromium.launch({args: ['--no-sandbox']});
 try {
     for (const width of [1440, 390]) for (const theme of ['light', 'dark']) {
@@ -18,6 +18,8 @@ try {
         await page.addInitScript(theme => localStorage.setItem('oficialdata-theme', theme), theme);
         await page.route('**/*', async route => {
             const req = route.request(), url = new URL(req.url());
+            // Desliga só o coletor. Toda escrita iniciada pela tela continua sob verificação.
+            if (req.method() === 'GET' && url.pathname === '/js/analista-eventos.js') return route.fulfill({ contentType: 'application/javascript', body: '' });
             if (req.method() !== 'GET') {
                 writes.push({path: url.pathname, body: req.postDataJSON()});
                 return route.fulfill(sucessoAssinatura ? {json: {success: true}} : {status: 422, json: {error: 'Resposta simulada'}});
@@ -25,7 +27,7 @@ try {
             if (/^\/(build|js|css|images|binary_files)\//.test(url.pathname)) {
                 try {
                     const ext = url.pathname.split('.').pop();
-                    return route.fulfill({body: readFileSync('/var/www/html/oficialdata/public' + url.pathname), contentType: ({js: 'application/javascript', css: 'text/css', woff2: 'font/woff2', svg: 'image/svg+xml'})[ext] || 'image/png'});
+                    return route.fulfill({body: publico(url.pathname), contentType: ({js: 'application/javascript', css: 'text/css', woff2: 'font/woff2', svg: 'image/svg+xml'})[ext] || 'image/png'});
                 } catch { return route.fulfill({status: 404, body: ''}); }
             }
             const ajax = req.headers()['x-requested-with'] === 'XMLHttpRequest';
@@ -85,8 +87,9 @@ try {
                 await page.keyboard.press('Escape');
                 await page.locator('#modal-criar-assinatura').waitFor({state: 'hidden'});
             }
-            await page.locator('.pe-gerar-relatorio').click();
-            await page.keyboard.press('Escape');
+            const planilha = page.getByRole('link', {name: 'Gerar relatório (.xlsx)'});
+            assert.equal(await planilha.getAttribute('href'), fixture[dono + '_base'] + '/exportar-xlsx');
+            assert.equal(await planilha.getAttribute('data-download'), '');
             assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
             await page.screenshot({path: `${out}/${dono}-${width}-${theme}.png`, fullPage: true});
         }

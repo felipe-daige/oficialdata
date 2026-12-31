@@ -47,3 +47,15 @@ it('serve os ícones da raiz com a marca da OficialData, não com a âncora do F
     expect($cabecalho['tipo'])->toBe(1)
         ->and($cabecalho['qtd'])->toBe(3);
 });
+
+it('declara o favicon que acompanha o tema do navegador', function () {
+    $html = view('components.favicon')->render();
+
+    expect($html)->toContain('oficialdata-favicon.svg')->toContain('oficialdata-favicon-32.png')
+        ->and(file_get_contents(public_path('binary_files/logo/oficialdata-favicon.svg')))
+        ->toContain('prefers-color-scheme:dark');
+
+    // A haste do i vazada deixava só o pingo visível na aba escura.
+    $im = imagecreatefrompng(public_path('binary_files/logo/oficialdata-favicon-32.png'));
+    expect(imagecolorat($im, 16, 20))->toBe(0xFFFFFF);
+});

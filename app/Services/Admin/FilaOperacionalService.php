@@ -8,6 +8,7 @@ use App\Models\ConsultaPendencia;
 use App\Models\FontePreco;
 use App\Models\IntegracaoStatus;
 use App\Models\MovimentacaoRotulo;
+use Illuminate\Support\Collection;
 
 /**
  * Tudo que espera uma ação do operador OficialData, num lugar só.
@@ -24,13 +25,17 @@ use App\Models\MovimentacaoRotulo;
 class FilaOperacionalService
 {
     /**
+     * `$ignorarPausaPorEnv` tira da fila `fontes` o que está pausado de propósito no env
+     * (`CONSULTAS_FONTES_PAUSADAS`, mapa ONR fechado): não é ação, e contado deixaria o Hoje do admin
+     * novo aceso para sempre. O console antigo segue no padrão, que conta a pausa.
+     *
      * @return list<array{chave: string, rotulo: string, quantidade: int, detalhe: string, rota: string, bloqueante: bool}>
      */
-    public function filas(): array
+    public function filas(bool $ignorarPausaPorEnv = false): array
     {
         $retido = ConsultaPendencia::aguardando()->sum('valor_retido');
         $penduradas = ConsultaPendencia::aguardando()->count();
-        $foraDoAr = $this->saudeDasIntegracoes();
+        $foraDoAr = $this->saudeDasIntegracoes($ignorarPausaPorEnv);
         $quarentena = CertidaoEmailQuarentena::acionaveis()->count();
         $vencidas = AdminPendencia::vencidas()->count();
         $abertas = AdminPendencia::abertas()->count();
@@ -41,65 +46,65 @@ class FilaOperacionalService
         return [
             [
                 'chave' => 'qualificacoes',
-                'rotulo' => 'Pedidos de trial',
-                'quantidade' => \App\Models\TrialQualificacao::whereIn('status', [\App\Models\TrialQualificacao::RESPONDIDO, ...\App\Models\TrialQualificacao::EM_ATENDIMENTO])->count(),
+                'rotulo' => 'Pedidos de Trial',
+                'quantidade' => \App\Models\TrialQualificacao::aguardando()->count(),
                 'detalhe' => 'Aprovação manual, sem concessão de saldo',
-                'rota' => route('app.admin.qualificacoes.index'),
+                'rota' => route('app.admin.index', ['fila' => 'qualificacoes', 'detalhes' => 1]),
                 'bloqueante' => false,
             ],
             [
                 'chave' => 'pendencias-fontes',
-                'rotulo' => 'Consultas penduradas',
+                'rotulo' => 'Consultas Penduradas',
                 'quantidade' => $penduradas,
                 'detalhe' => $penduradas > 0
                     ? \App\Support\Dinheiro::brl($retido).' retidos aguardando entrega ou estorno'
                     : 'nenhum valor de cliente retido',
-                'rota' => route('app.admin.pendencias-fontes.index'),
+                'rota' => route('app.admin.index', ['fila' => 'pendencias-fontes', 'detalhes' => 1]),
                 'bloqueante' => true,
             ],
             [
                 'chave' => 'fontes',
-                'rotulo' => 'Integrações com problema',
+                'rotulo' => 'Integrações com Problema',
                 'quantidade' => $foraDoAr['problemas'],
                 // Fonte fora NÃO cobra e NÃO entrega (`FonteRegistry::indisponivel` barra antes da
                 // chamada), então não é dinheiro perdido — mas plataforma fora (pagamento, e-mail)
                 // é, e é por isso que a fila conta as duas famílias juntas. `degradado` segue
                 // vendendo com aviso: conta, mas não bloqueia.
                 'detalhe' => $foraDoAr['problemas'] > 0
-                    ? $foraDoAr['fora'].' fora do ar · '.$foraDoAr['instaveis'].' instável(is) · '
+                    ? $foraDoAr['fora'].' fora do ar, '.$foraDoAr['instaveis'].' instável(is), '
                         .$foraDoAr['publicadas_fora'].' publicada(s) no catálogo e bloqueada(s)'
                     : 'todas as origens respondendo',
-                'rota' => route('app.admin.fontes.index'),
+                'rota' => route('app.admin.fontes', ['estado' => 'problema']),
                 'bloqueante' => $foraDoAr['fora'] > 0,
             ],
             [
                 'chave' => 'certidoes-quarentena',
-                'rotulo' => 'Certidões por e-mail a revisar',
+                'rotulo' => 'Certidões por E-mail a Revisar',
                 'quantidade' => $quarentena,
                 'detalhe' => $quarentena > 0
                     ? 'PDF de tribunal já pago sem pedido identificado'
                     : 'tudo que chegou casou sozinho',
-                'rota' => route('app.admin.certidoes-quarentena.index'),
+                'rota' => route('app.admin.index', ['fila' => 'certidoes-quarentena', 'detalhes' => 1]),
                 'bloqueante' => true,
             ],
             [
                 'chave' => 'pendencias',
-                'rotulo' => 'Pendências vencidas',
+                'rotulo' => 'Pendências Vencidas',
                 'quantidade' => $vencidas,
                 'detalhe' => $abertas.' aberta(s) no total',
-                'rota' => route('app.admin.pendencias.index'),
+                'rota' => route('app.admin.index', ['fila' => 'pendencias', 'detalhes' => 1]),
                 'bloqueante' => true,
             ],
             [
                 'chave' => 'movimentacao-rotulos',
-                'rotulo' => 'Rótulos processuais a classificar',
+                'rotulo' => 'Rótulos Processuais a Classificar',
                 'quantidade' => $rotulos,
                 // Fail-open: rótulo desconhecido JÁ notifica como relevante. Triar melhora a
                 // precisão do alerta, não destrava ninguém — por isso não é bloqueante.
                 'detalhe' => $rotulos > 0
                     ? 'já notificam como relevante; triar reduz ruído no alerta'
                     : 'vocabulário todo classificado',
-                'rota' => route('app.admin.movimentacao-rotulos.index'),
+                'rota' => route('app.admin.sistema', ['gaveta' => 'rotulos']),
                 'bloqueante' => false,
             ],
         ];
@@ -118,6 +123,20 @@ class FilaOperacionalService
     }
 
     /**
+     * Integrações fora de `operacional`, na ordem da tela de fontes, já com a pausa do env sobreposta.
+     * Com `$ignorarPausaPorEnv`, a pausa deliberada (origem `env`) sai da lista.
+     *
+     * @return Collection<int, IntegracaoStatus>
+     */
+    public function integracoesComProblema(bool $ignorarPausaPorEnv = false): Collection
+    {
+        return IntegracaoStatus::aplicarPausaPorEnv(IntegracaoStatus::atuais()->ordenado()->get())
+            ->where('status', '!=', IntegracaoStatus::STATUS_OPERACIONAL)
+            ->reject(fn (IntegracaoStatus $s) => $ignorarPausaPorEnv && $s->origem === IntegracaoStatus::ORIGEM_ENV)
+            ->values();
+    }
+
+    /**
      * Panorama da saúde: fontes de consulta E serviços de plataforma na mesma conta.
      *
      * `publicadas_fora` é o recorte comercial — consulta que o usuário vê no catálogo e não
@@ -126,10 +145,9 @@ class FilaOperacionalService
      *
      * @return array{problemas: int, fora: int, instaveis: int, publicadas_fora: int}
      */
-    private function saudeDasIntegracoes(): array
+    private function saudeDasIntegracoes(bool $ignorarPausaPorEnv): array
     {
-        $linhas = IntegracaoStatus::aplicarPausaPorEnv(IntegracaoStatus::query()->get());
-        $comProblema = $linhas->where('status', '!=', IntegracaoStatus::STATUS_OPERACIONAL);
+        $comProblema = $this->integracoesComProblema($ignorarPausaPorEnv);
 
         $doCatalogo = [];
         foreach ((array) config('advocacia.grupos', []) as $grupo) {

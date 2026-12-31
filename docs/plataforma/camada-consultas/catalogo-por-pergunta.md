@@ -1,6 +1,6 @@
 ---
 status: pendente
-atualizado: 2026-11-07
+atualizado: 2026-12-21
 owner: Felipe / Claude
 tags: [consultas, catalogo, vitrine, ux, agrupamento, perguntas, tribunais]
 ---
@@ -79,7 +79,7 @@ Diagnóstico que organiza o trabalho inteiro. Só a quarta é escolha real do cl
 | Razão | Exemplos medidos | O que fazer |
 |---|---|---|
 | **Caminho de execução** | `cnd_estadual` × `cnd_estadual_propria`; SAJ × PJe no mesmo tribunal | Nunca deveria ser card. Quem troca a instância é o resolver, não o cliente |
-| **Formato do mesmo pedido** | JUCESP 5 (`completa`, `simplificada`, `documentos`, `documento`, `nire_socio`); SIGEF 2; CAR 2; protestos 3 (`protestos`, `protestos_resumo`, `cenprot_sp_protestos`); veicular 2 | Um card, opção por dentro |
+| **Formato do mesmo pedido** | JUCESP 5 (`completa`, `simplificada`, `documentos`, `documento`, `nire_socio`); SIGEF 2; CAR 2; veicular 2 | Um card, opção por dentro |
 | **Perguntas que o cliente sempre faz juntas** | Integridade 19; GeoSampa 10; dívida pública SP 6 (`pref_sp_divida_ativa`, `pref_sp_cadin`, `pref_sp_multas_unai`, `pge_sp_divida_ativa`, `pge_sp_cndt`, `sefaz_sp_cadin`); IBAMA 4 | Um card por **pergunta** |
 | **Escolha jurídica real** | Modelo de certidão (cível, criminal, falência, inventário, juizado) | Fica, agrupado por tribunal **e finalidade** |
 
@@ -337,7 +337,7 @@ Nenhuma delas é sua; estão aqui para você derrubar se discordar.
    convivem; é a maior variação de tamanho do plano e esta é a ponta barata.
 4. **A cadastral do topo NÃO executa consulta em page-load.** Mostra o que o registro já tem
    (`resolverAlvo()` hoje só cria/acha Cliente e Participante). Motivo: o cap do Gratuito é de
-   **5 consultas por conta** antes da primeira compra, e alvo digitado e abandonado queimaria uma; e
+   **15 consultas grátis por dia** (desde 24/12/2026), e alvo digitado e abandonado queimaria uma; e
    **para CPF não existe cadastral grátis** (`cadastro_pf` custa R$ 0,24 e exige `birthdate`). Em
    alvo sem registro, o bloco nasce com o documento e nada mais — sem prometer o que não tem.
 5. **Kit e pergunta não mostram dois preços para o mesmo conjunto.** Já existem `ConsultaKit`

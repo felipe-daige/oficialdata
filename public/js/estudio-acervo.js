@@ -12,44 +12,11 @@ window.estudioAcervo = function ({
     start,
     toast,
     icon,
-    paths,
     setHeader,
+    invalidar,
 }) {
-    const art =
-        '<svg class="art" viewBox="0 0 360 240" preserveAspectRatio="xMaxYMid meet" aria-hidden="true"><g fill="none" stroke="currentColor" opacity=".24"><circle cx="235" cy="121" r="76" stroke-dasharray="3 5"/><circle cx="235" cy="121" r="120"/><circle cx="235" cy="121" r="156" stroke-dasharray="2 6"/><path d="M0 0 131 61 235 121 186 202 64 149 131 61 195 -20M131 61 287 43 348 165 186 202 248 263M287 43 382 65M235 121 395 233M186 202 80 263M287 43 260 -10"/></g><path d="M131 61 235 121 287 43M235 121 186 202M235 121 348 165" stroke="currentColor" fill="none" stroke-width="1.7"/>' +
-        [
-            [64, 149],
-            [348, 165],
-            [128, 177],
-            [287, 43],
-            [131, 61],
-            [186, 202],
-            [235, 121],
-        ]
-            .map(
-                ([x, y], j) =>
-                    '<g transform="translate(' +
-                    x +
-                    " " +
-                    y +
-                    ')"><circle r="' +
-                    [4, 6, 3, 18, 19, 17, 31][j] +
-                    '" fill="' +
-                    (j === 6 ? "#195fe1" : "var(--paper)") +
-                    '" stroke="currentColor" stroke-width="1.5"/>' +
-                    (j > 2
-                        ? '<g transform="scale(' +
-                          (j === 6 ? 1.35 : 0.85) +
-                          ') translate(-12 -12)" stroke="' +
-                          (j === 6 ? "white" : "currentColor") +
-                          '" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="' +
-                          paths[["empresa", "pin", "telefone", "pessoa"][j - 3]] +
-                          '"/></g>'
-                        : "") +
-                    "</g>",
-            )
-            .join("") +
-        "</svg>";
+    // A gravura da gaveta de vínculos usa os traços da identidade compartilhada.
+    const traco = window.iconeEstudio.traco;
     const engraving = (drawing) =>
         '<svg class="engraving" aria-hidden="true" viewBox="0 0 108 90" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" stroke-linecap="round">' +
         drawing +
@@ -59,14 +26,9 @@ window.estudioAcervo = function ({
             '<g class="sheet"><path d="M6 68 20 24 45 31 71 20 94 27 102 72 76 65 48 78Z"/><path class="wash" d="M6 68 20 24 45 31 48 78Z M71 20 94 27 102 72 76 65Z"/></g><path opacity=".5" d="m18 32 25 7m-29 5 29 8m-32 4 35 9M29 28 17 70m19-41L28 73m18-32 25-11m-24 22 25-12m-25 23 27-12m-26 23 27-13M73 37l22 6M74 49l24 6M81 24l7 44m0-42 8 43"/><path class="solid" d="m24 54 10 3-4 11-10-3Z"/><path d="M30 61Q47 77 56 59t24-9" stroke-dasharray="2 4" stroke-width="2"/><ellipse cx="57" cy="55" rx="10" ry="3" class="wash"/><g class="lift"><path class="solid" d="M57 54C50 44 38 33 38 22a19 19 0 0 1 38 0C76 34 64 45 57 54Z"/><circle cx="57" cy="22" r="8" class="sheet"/></g>',
         ),
         engraving(
-            '<g transform="rotate(-10 44 47)"><rect x="22" y="12" width="49" height="66" rx="2" class="wash"/><path d="M26 18h38v55H26Z"/></g><g transform="rotate(5 54 43)"><rect x="30" y="7" width="50" height="67" rx="2" class="sheet"/><path d="M35 12h40v57H35Z M35 26h40M35 32h40M35 44h40M35 58h40M44 26v43M40 16h15m-15 4h21M48 37h20m-20 3h15M48 49h18m-18 4h14M48 63h11" stroke-width="1"/><path d="M65 22h7m-6 0v-4m5 4v-4m-6 0 3-2 4 2Z"/></g><g class="lift"><path d="m80 60 17 17q3 4-2 6l-4-1-16-17" class="solid"/><circle cx="66" cy="51" r="21" class="solid"/><circle cx="66" cy="51" r="17" class="sheet"/><g transform="rotate(5 66 51)"><path d="M51 43h30M50 57h32M57 37v28m5-17h16m-16 5h12M63 62h8" stroke-width="2"/></g></g>',
-        ),
-        engraving(
             '<path class="wash" d="m23 13 57-4 4 65-57 6Z"/><rect class="sheet" x="26" y="6" width="55" height="69" rx="2"/><path d="M30 10h47v61H30ZM35 15h37v51H35Z" stroke-width=".95"/><path d="M45 26h16m-15-6 7-3 7 3Zm2 2v2m4-2v2m5-2v2M41 32h24m-26 6h29m-29 5h25m-25 5h21m-21 5h19" /><path d="M40 63q11-13 7-5t4 1q-4 5 6 2"/><g class="lift"><path class="solid" d="m68 59-6 24 9-5 6 7 3-20 6 17 5-8 8 3-12-23Z"/><circle cx="78" cy="51" r="17" class="sheet"/><circle cx="78" cy="51" r="14" stroke-dasharray="1 2" stroke-width="3"/><circle cx="78" cy="51" r="10" class="solid"/><path d="m73 51 3 3 7-7" stroke="white" stroke-width="2.5"/></g>',
         ),
     ];
-    const folderArt =
-        '<svg class="fileArt" viewBox="0 0 52 46" aria-hidden="true"><path fill="#cd8c30" d="M3 9q0-4 4-4h13l6 6h18q4 0 4 4v24H3Z"/><g class="paper"><rect x="8" y="11" width="34" height="24" rx="2" fill="#f9fbff" stroke="#c6b398" transform="rotate(-6 25 24)"/><rect x="7" y="14" width="37" height="22" rx="2" fill="#fff" stroke="#e2ded7"/></g><path fill="url(#manila)" stroke="#d99d3c" d="M3 17h44q3 0 3 3l-2 18q0 3-4 3H7q-4 0-4-4L1 20q0-3 2-3Z"/><path d="M7 23h11" stroke="#fff7d9" stroke-width="3" stroke-linecap="round"/></svg>';
     const ink = [
         drawings[0],
         engraving(
@@ -93,7 +55,7 @@ window.estudioAcervo = function ({
                             '"/><g transform="translate(-12 -12)" stroke="' +
                             (i === 2 ? "white" : "currentColor") +
                             '" stroke-width="1.8"><path d="' +
-                            paths[i === 1 ? "empresa" : "pessoa"] +
+                            traco(i === 1 ? "empresa" : "pessoa") +
                             '"/></g></g>',
                     )
                     .join("") +
@@ -111,50 +73,19 @@ window.estudioAcervo = function ({
                     .join("") +
                 '<path class="solid" d="M12 26 54 5 96 26v6H12Z"/><path stroke="white" d="M23 26h62L54 11Z"/><circle cx="54" cy="20" r="3" fill="white"/>',
         ),
-        drawings[2],
+        drawings[1],
     ];
     const root = document.querySelector("#odstudio"),
         $ = (s) => root.querySelector(s);
     const sections = ["inicio", "casos", "pessoas", "consultas"];
-    const names = ["Localizar", "Buscar bens", "Ver dívidas", "Ver vínculos", "Processos", "Certidões"];
-    const previews = [
-        "Endereços e telefones",
-        "Matrículas, veículos e imóveis rurais",
-        "Dívida ativa, protestos e crédito",
-        "Sócios, parentes e empresas",
-        "Ações e movimentações judiciais",
-        "Emissões, pendências e validade",
+    const names = ["Localizar", "Buscar Bens", "Ver Dívidas", "Ver Vínculos", "Processos", "Certidões"];
+    // A consulta rural é avulsa. Não acrescenta uma pendência de cobertura à Lista de Casos.
+    const consultasAvulsas = [
+        ...goals.map((g, i) => ({ ...g, nome: names[i] })),
+        { key: "rural", nome: "Ver Imóvel Rural", title: "Imóvel Rural", icon: "rural", hint: "SIGEF, CAR, CCIR e CIB" },
     ];
-    const highlights = [
-        [
-            "Localizar Pessoa",
-            "Endereços e telefones · Quod",
-            "/images/orgaos/quod-estudio.png",
-            0,
-            ["cadastro_quod"],
-        ],
-        [
-            "Sócios e Empresas",
-            "Participações · Receita Federal",
-            "/images/orgaos/receita-federal.svg",
-            3,
-            ["participacao_societaria"],
-        ],
-        [
-            "Score de Crédito",
-            "CPF ou CNPJ · Sollos IT",
-            "/images/orgaos/sollos-estudio.png",
-            2,
-            ["credito_score_pf", "credito_score_pj"],
-        ],
-        ["Protestos", "Títulos protestados · CENPROT", "/images/orgaos/cenprot.png", 2, ["protestos"]],
-    ];
-    const property = [
-        ["Pesquisa Prévia", "Buscar por CPF ou CNPJ", "pesquisa_previa_bens"],
-        ["Ver Matrícula", "Imagem do Registro", "registradores_matricula_direta"],
-        ["Inteiro Teor", "Certidão Digital da Matrícula", "registradores_certidao_direta"],
-    ];
-    const states = { revisar: "A revisar", andamento: "Em andamento", concluido: "Concluído" };
+    const previa = ["Pesquisa Prévia", "Buscar por CPF ou CNPJ"];
+    const states = { andamento: "Em Andamento", concluido: "Concluído" };
     const action = (key, label, cls = "link", attrs = "") =>
         `<button type="button" data-act="${key}" class="${cls}" ${attrs}>${label}</button>`;
     const link = (href, label, cls = "link", attrs = "") =>
@@ -162,8 +93,8 @@ window.estudioAcervo = function ({
     const pair = (title, sub) =>
         `<span class="grow stack"><b>${esc(title)}</b><span class="sub">${esc(sub)}</span></span>`;
     const heading = (title, right = "") => `<div class="cap flex space"><h2>${title}</h2>${right}</div>`;
-    const field = (placeholder, id, submit = "", label = placeholder) =>
-        `<div class="field">${icon("busca")}<input id="${id}" type="search" maxlength="100" autocomplete="off" aria-label="${label}" placeholder="${placeholder}">${submit}</div>`;
+    const field = (placeholder, id, submit = "", label = placeholder, classe = "field") =>
+        `<div class="${classe}">${icon("busca")}<input id="${id}" type="search" maxlength="100" autocomplete="off" aria-label="${label}" placeholder="${placeholder}">${submit}</div>`;
     const chips = (options, chosen, attr) =>
         `<div class="chips">${Object.entries(options)
             .map(([key, value]) =>
@@ -175,36 +106,64 @@ window.estudioAcervo = function ({
                 ),
             )
             .join("")}</div>`;
+    const semNome = (p) => !p.nome?.trim() || compactDocument(p.nome.trim()) === p.documento;
     const avatar = (p) =>
-        identidadeEstudio.avatar(identidadeEstudio.tipo(p.tipo_pessoa, p.documento));
+        identidadeEstudio.letras(semNome(p) ? "" : p.nome, identidadeEstudio.tipo(p.tipo_pessoa, p.documento));
     const personName = (p) => {
-        const nome = p.nome?.trim();
-        if (nome && compactDocument(nome) !== p.documento) return tituloEstudio(nome);
+        if (!semNome(p)) return nomeEstudio(p.nome.trim(), p.documento || p.tipo_pessoa);
         return p.documento.length === 11 ? "Nome não informado" : "Razão social não informada";
     };
     const personLabel = (p) => (p.documento.length === 11 ? "CPF " : "CNPJ ") + fmt(p.documento);
-    const day = (value) =>
-        value ? new Date(value).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "";
+    const day = dataEstudio.dia;
     const empty = (msg) => `<div class="blank sub">${esc(msg)}</div>`;
     const arrow = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>';
     const stages = ["Ficha", "Consulta", "Resultado"];
+    const gaveta = window.EstudioGaveta.criar();
+    gaveta.el.addEventListener("gaveta:fechada", () => {
+        clearTimeout(dialogState?.delay);
+        dialogState = null;
+    });
     let epoch = 0,
         synced = false,
         syncing = null,
         caseData = null,
         dialogState = null,
         peopleRequest = 0,
-        delay,
-        allCases = [];
+        delay;
     let activeRoute,
         peoplePage = 1,
         peopleType = "",
-        peopleQuery = "",
-        caseType = "",
-        caseQuery = "";
-    const consultas = window.estudioConsultas({api, icon, paths, esc, action, link, pair, toast, openPanel, panel, closePanel, root});
+        peopleQuery = "";
+    let registro;
+    const consultas = window.estudioConsultas({
+        api, icon, esc, toast, root, fmt, queryPeople, invalidar,
+        objetivos: consultasAvulsas,
+        novoCaso: (query, voltar) => start(query, null, voltar),
+        registrarNoCaso(id, pessoaId, texto) {
+            if (activeRoute === "resumo" && caseData?.id === id) return anotarConsulta(pessoaId, texto);
+            registro = { id, pessoaId, texto };
+            location.hash = "#resumo/" + id;
+        },
+    });
+    const casos = window.estudioCasos({
+        api, esc, icon, day, field, caseIdentity, compactDocument, normalizeText, consultas, goals, toast,
+        primeiroCaso: inicioInvestigacao,
+        iniciais: identidadeEstudio.iniciais,
+    });
+    const resumo = window.estudioResumo({ api, esc, icon, toast, membros: renderMembers, atual: () => caseData, consultas });
+    window.estudioAcervo.alvos = {
+        consultarPessoa: consultas.consultarPessoa,
+        direta: consultas.open,
+        motivos: consultas.familias.motivos,
+        alterou() {
+            invalidar();
+            if (!root.hidden && activeRoute === "pessoas" && $("#results")) peopleList();
+        },
+    };
     function leave() {
         epoch++;
+        ultimaBusca = null;
+        casos.sair();
         clearTimeout(delay);
         closePanel();
         root.hidden = true;
@@ -212,17 +171,20 @@ window.estudioAcervo = function ({
         caseData = null;
     }
     function chrome() {
-        return `<svg aria-hidden="true" style="position:absolute;width:0;height:0"><defs><linearGradient id="manila" x2="0%" y2="100%"><stop stop-color="#ffe198"/><stop offset="1" stop-color="#f4bb55"/></linearGradient></defs></svg>
- <div class="wrap page" id="workspace"></div><dialog class="drawer" aria-labelledby="drawerTitle"></dialog>`;
+        return '<div class="wrap page" id="workspace"></div>';
+    }
+    function inicioInvestigacao() {
+        const objetivos = consultasAvulsas.map((g, i) => action("goal:" + i,
+            `<span class="casoObjetivo">${icon(g.icon)}</span>${pair(tituloEstudio(g.title), g.hint)}`,
+            "", `data-goal="${g.key}"`)).join("");
+        const adicionar = action("addTarget", icon("plus") + "Adicionar Alvo", "primary", 'aria-haspopup="dialog"');
+        return `<section class="casosInicio"><h2>Quem você quer investigar?</h2>
+            <p>Comece com um dado. O caso junta tudo o que for achado.</p>
+            <form id="quick">${field("CPF, CNPJ, placa, telefone ou nome", "target")}${adicionar}</form>
+            <div class="goals">${objetivos}</div></section>`;
     }
     function home() {
-        return `<div class="hero">${art}<h1>Quem você quer investigar?</h1>
- <form id="quick">${field("Nome, CPF ou CNPJ", "target", '<button class="primary">Buscar ' + arrow + "</button>")}</form>
- <div class="chips goals">${goals.map((g, i) => action("goal:" + i, icon(g.icon) + names[i], "", `data-goal="${g.key}"`)).join("")}</div></div>
- <div class="registry">${heading("Registro de Imóveis <span>ONR</span>", action("fees:3", "Ver emolumentos " + icon("arrow")))}
- <div class="shortcuts">${property.map(([title, sub], i) => action("fees:" + i, drawings[i] + pair(title, sub), "service")).join("")}</div></div>
- <div class="cols"><div>${heading("Casos Recentes", link("#casos", "Ver todos " + arrow))}<div class="box" id="recent" aria-live="polite">Carregando…</div></div>
- <div class="features">${heading("Consultas em Destaque", link("#consultas", "Ver todas " + arrow))}<div class="box">${highlights.map(([title, sub, file], i) => action("highlight:" + i, `<span class="provider"><img src="${file}" alt=""></span>` + pair(title, sub) + arrow, "line")).join("")}</div></div></div>`;
+        return estudioInicio.montagem({ icon, field });
     }
     const phoneLabel = (value) => value.replace(/^(\d{2})(\d{4,5})(\d{4})$/, "($1) $2-$3");
     function caseIdentity(c) {
@@ -233,107 +195,162 @@ window.estudioAcervo = function ({
             .map((v) => v?.trim())
             .find((v) => v && compactDocument(v) !== compactDocument(doc || ""));
         if (c.alvo_tipo === "documento" && doc)
-            return [tituloEstudio(name) || personName({ documento: doc }), personLabel({ documento: doc })];
+            return [nomeEstudio(name, doc) || personName({ documento: doc }), personLabel({ documento: doc })];
         const pending = { nome: "CPF a identificar", razao_social: "CNPJ a identificar" };
-        return [tituloEstudio(name) || "Caso " + c.id, pending[c.alvo_tipo] || [category(c), doc].filter(Boolean).join(" ")];
-    }
-    const status = (s) =>
-        `<span class="tag ${s === "revisar" ? "amber" : ""}">${states[s] || states.andamento}</span>`;
-    function caseLine(c, short) {
-        const url = "#resumo/" + Number(c.id),
-            [name, detail] = caseIdentity(c),
-            label = "Abrir caso " + name;
-        if (short)
-            return link(
-                url,
-                folderArt +
-                    pair(name, detail) +
-                    '<span class="sub when">' +
-                    day(c.updated_at) +
-                    "</span>",
-                "line",
-                `aria-label="${esc(label)}" title="${esc(detail)}"`,
-            );
-        const title = c.nome && !c.placa && !c.telefone && !normalizeText(name).startsWith(normalizeText(c.nome.trim()))
-            && compactDocument(c.nome) !== c.alvo_documento ? tituloEstudio(c.nome) : "";
-        const meta = ["#" + c.id, title, c.tarefa].filter(Boolean).join(" · ");
-        const identity = `<span class="grow stack"><b title="${esc(name)}">${esc(name)}</b><span class="sub caseDocument">${esc(detail)}</span><span class="sub caseMeta">${esc(meta)}</span></span>`;
-        const button = (href, glyph, label, cls = "") =>
-            link(href, icon(glyph) + `<span><span class="verb">Abrir </span>${label}</span>`,
-                "link " + cls, `aria-label="Abrir ${label.toLowerCase()}"`);
-        const profileIcon = c.alvo_documento?.length === 14 ? "empresa" : "pessoa";
-        return `<div class="caseEntry">${link(url, folderArt + identity + status(c.situacao) + '<span class="place sub">' + day(c.updated_at) + "</span>", "line", `aria-label="${esc(label)}"`)}
- <div class="caseActions" role="group" aria-label="Ações do caso #${Number(c.id)}">
-    ${button(url, "folder", "Caso")}
-    ${c.ficha_id
-        ? button("#perfil/" + Number(c.ficha_id), profileIcon, "Ficha")
-        : `<span class="noProfile">${icon(profileIcon)}Sem ficha</span>`}
-    ${button("#caso/" + Number(c.id), "rede", "Quadro", "canvasGo")}
- </div></div>`;
-    }
-    function renderCases() {
-        const query = normalizeText(caseQuery);
-        const identifier = compactDocument(caseQuery).replace(/[()]/g, "");
-        const quick = activeRoute === "inicio",
-            list = quick
-                ? allCases.slice(0, 4)
-                : allCases.filter(
-                      (c) =>
-                          (!caseType || (c.situacao || "andamento") === caseType) &&
-                          (!caseQuery ||
-                              [c.nome, c.alvo_nome, c.nome_ficha, c.tarefa].some(
-                                  (value) => value && normalizeText(value).includes(query),
-                              ) ||
-                              String(c.id) === caseQuery.replace(/^#/, "") ||
-                              (identifier && [c.alvo_documento, c.placa, c.telefone].some((value) => value?.includes(identifier)))),
-                  );
-        $(quick ? "#recent" : "#results").innerHTML =
-            list.map((c) => caseLine(c, quick)).join("") ||
-            empty(
-                allCases.length
-                    ? "Nenhum caso com esses filtros."
-                    : "Comece com um CPF ou CNPJ para abrir seu primeiro caso.",
-            ) +
-                action(
-                    allCases.length ? "resetCases" : "new",
-                    allCases.length ? "Limpar filtros" : "Novo Caso",
-                );
+        return [nomeEstudio(name, c.alvo_tipo) || "Caso " + c.id, pending[c.alvo_tipo] || [category(c), doc].filter(Boolean).join(" ")];
     }
     const types = { "": "Todos", PF: "Pessoas Físicas", PJ: "Empresas" };
-    const compactList = matchMedia("(max-width: 374px)");
-    const searchHint = (people) => compactList.matches ? "Buscar" : people ? "Buscar pessoas" : "Buscar nos casos";
-    compactList.addEventListener("change", () => {
-        const input = $(".page .tools input[type=search]");
-        if (input) input.placeholder = searchHint(input.id === "search");
-    });
-    function listView(people) {
-        const filters = people ? { ...types, rede: "Descobertas" } : { "": "Todos", ...states };
-        const current = people ? peopleType : caseType;
-        const kind = people ? "peopleType" : "caseType";
-        const search = people
-            ? field(searchHint(true), "search", "", "Nome, CPF, CNPJ ou Caso")
-            : field(searchHint(false), "caseSearch", "", "Buscar por nome, documento, placa, telefone ou número do caso");
-        return `<div class="flex tools">${search}
- <select id="mobileFilter" data-kind="${kind}" aria-label="${people ? "Filtrar por tipo" : "Filtrar por situação"}">${Object.entries(filters).map(([key,label]) => `<option value="${key}" ${key === current ? "selected" : ""}>${label}</option>`).join("")}</select>
- <div id="filters">${chips(filters, current, kind)}</div></div>
- <div class="box indexlist" id="results" aria-live="polite">Carregando…</div>`;
+    const filtrosPessoas = (contagens) => [
+        ["", peopleQuery ? "Todas" : "Investigadas"], ["PF", "Pessoas Físicas", "pessoa"], ["PJ", "Empresas", "empresa"],
+        ["novidades", "Com Novidades", "bell"],
+        ...(contagens?.ligadas || peopleType === "ligadas" ? [["ligadas", "Só Ligadas", "rede"]] : []),
+    ].map(([tipo, texto, simbolo]) =>
+        action("peopleType:" + tipo, (simbolo ? icon(simbolo) : "") + texto
+            + (contagens ? ` <span>${Number(contagens[tipo || "todas"])}</span>` : ""), "odPilula",
+            `aria-label="${texto}" aria-pressed="${peopleType === tipo}"`)).join("");
+    function listView() {
+        return `<section class="pessoasPagina">
+            <form id="pessoasBusca">
+                <label class="pessoasCampo campoGrande">${icon("busca")}
+                    <input class="odCampo" id="search" type="search" maxlength="100" autocomplete="off" placeholder="Nome, CPF ou CNPJ" aria-label="Buscar ou investigar">
+                </label>
+                <button type="button" class="odLink pessoasExemplo" data-exemplo hidden>Ver Exemplo</button>
+            </form>
+            <div id="filters" class="odPilulas" role="group" aria-label="Filtrar Pessoas">${filtrosPessoas()}</div>
+            <div class="pessoasTitulo"><h2 id="pessoasContagem" aria-live="polite"></h2><span class="sub">Mais recentes primeiro</span></div>
+            <div id="suaEmpresa" hidden></div>
+            <div class="pessoasGrade" id="results" aria-live="polite"></div>
+            <section id="outrosAlvos" hidden>${heading("Outros Alvos")}
+                <p class="sub pessoasOutros">Placa, telefone e e-mail que ainda não têm dono. Os que têm ficam na ficha da pessoa.</p>
+                <div aria-live="polite"></div></section>
+        </section>`;
     }
-    async function sync() {
-        if (synced) return;
-        if (!syncing)
-            syncing = (async () => {
-                let cursor = { apos: 0, mais: true };
+    // A lista e o seletor compartilham a atualização, inclusive ao trocar de tela.
+    function sync() {
+        if (synced && Date.now() - synced < 30000) return null;
+        if (syncing) return syncing;
+        let firstChange;
+        const task = { changes: 0, first: new Promise((resolve) => { firstChange = resolve; }) };
+        syncing = task;
+        task.done = (async () => {
+            let cursor = { apos: 0, mais: true };
+            try {
                 while (cursor.mais) {
-                    cursor = await api("/sincronizar", { apos: cursor.apos });
+                    const previous = cursor.apos;
+                    cursor = await api("/sincronizar", { apos: previous });
+                    if (typeof cursor.mais !== "boolean" || (cursor.mais && !(cursor.apos > previous)))
+                        throw Error("Atualização interrompida.");
+                    if (cursor.alterado) {
+                        task.changes++;
+                        firstChange();
+                    }
                 }
-                synced = true;
-            })().finally(() => (syncing = null));
-        return syncing;
+                synced = Date.now();
+                return true;
+            } catch {
+                return false;
+            } finally {
+                firstChange();
+                syncing = null;
+            }
+        })();
+        return task;
     }
-    const queryPeople = async (q, tipo, page, modo = "lista") => {
-        await sync();
-        return api("/lista?" + new URLSearchParams({ q, tipo, page, modo }));
-    };
+
+    let quantidadePessoas = 40, paginasPessoas;
+    function nenhumaPessoa(espera = false) {
+        const { barra, caixa } = esqueletoEstudio;
+        // A espera de uma busca reserva o mesmo convite que a resposta vazia mostra.
+        if (espera && peopleQuery) return `<article class="pessoaConvite">${caixa(40, 40, 10)}
+            <div class="pessoaIdentidade">${barra(190, 22)}${barra(300, 18)}</div><span aria-hidden="true" class="es-caixa pessoaConviteEspera"></span></article>`;
+        if (espera) return vazioEstudio.espera(!!peopleType, true);
+        if (peopleQuery) {
+            return `<article class="pessoaConvite"><span class="ico" aria-hidden="true">${icon("busca")}</span><div class="pessoaIdentidade">
+                <b>Ninguém com “${esc(peopleQuery)}”</b><span class="sub">Para investigar alguém novo, digite o CPF ou CNPJ.</span></div>
+                <button type="button" class="odBotao" data-limpar-busca>Limpar Busca</button></article>`;
+        }
+        return peopleType ? vazioEstudio({
+            icone: "busca", titulo: "Nenhuma Pessoa Neste Filtro", frase: "Veja todas as fichas para começar outra busca.", cartao: true,
+            botao: '<button type="button" class="odBotao" data-limpar-filtros>Limpar Filtros</button>',
+        }) : vazioEstudio({ icone: "identidade", titulo: "Nenhuma Pessoa Ainda",
+            frase: "Digite um CPF ou CNPJ no campo acima para começar.", cartao: true });
+    }
+    function pessoasPendentes() {
+        const { barra, caixa, linha, repetir } = esqueletoEstudio;
+        if (!quantidadePessoas) return nenhumaPessoa(true);
+        const cartoes = repetir(quantidadePessoas, j => `<article class="pessoaCartao">${linha(
+            `<div class="pessoaCartaoTopo">${caixa(40, 40, 20)}
+                <div class="pessoaIdentidade"><b>${barra([211, 167, 187, 145][j % 4])}</b><span class="sub">${barra(138)}</span></div></div>
+            <div class="pessoaAchados"><span class="sub">${barra(120)}</span></div>`, "es-pessoa",
+        )}<div class="pessoaRodape">${barra(90)}${barra(75)}</div></article>`);
+        // Grade própria: as linhas de altura igual não esticam a reserva da paginação.
+        return paginasPessoas === 1 ? cartoes
+            : `<div class="pessoasGrade">${cartoes}</div><div class="es-paginacao" aria-hidden="true">${caixa(156, "100%")}</div>`;
+    }
+    async function queryPeople(params, current, render, destino, sincronizar = true) {
+        const picker = params.modo === "seletor";
+        const box = destino || $(picker ? "#pickList" : "#results");
+        const url = "/lista?" + new URLSearchParams(params);
+        const local = api(url);
+        const task = sincronizar ? sync() : null;
+        let revision = task?.changes;
+        const temItens = r => r.pessoas.length || r.outros_alvos?.itens.length;
+        let visible = !!box.querySelector("[data-row]") || (!picker && !!$("#outrosAlvos [data-alvo]"));
+        function warn(message) {
+            if (!current()) return;
+            if (!visible || box.querySelector(".es-pessoa")) box.replaceChildren();
+            box.insertAdjacentHTML("afterbegin", '<div class="syncNotice sub"><span>' + esc(message) + "</span>" +
+                action(picker ? "pickAgain" : "reloadPeople", "Tentar de Novo") + "</div>");
+        }
+        // Na primeira importação, espere pelo primeiro lote útil. As atualizações
+        // posteriores preservam a lista já disponível e o foco da pessoa.
+        async function primeiroLote() {
+            const resultado = await local;
+            if (!picker && current()) mostrarPropria(resultado.sua_empresa);
+            if (!task || !current() || visible || temItens(resultado)) return resultado;
+            await task.first;
+            if (!current() || revision === task.changes) return resultado;
+            revision = task.changes;
+            const primeiro = await api(url);
+            if (!temItens(primeiro) && current()) await task.done;
+            return primeiro;
+        }
+        try {
+            let data = picker ? await local : await esqueletoEstudio.aguardar(box, primeiroLote(), {
+                nome: "Pessoas", atual: current, desenhar: pessoasPendentes, pronto: result => result,
+            });
+            if (!current() || !data) return;
+            if (!task) return render(data);
+            if (temItens(data)) {
+                render(data);
+                visible = true;
+            }
+            async function refresh() {
+                if (!current() || revision === task.changes) return;
+                revision = task.changes;
+                const next = await api(url);
+                if (!current() || JSON.stringify(next) === JSON.stringify(data)) return;
+                data = next;
+                if (temItens(data)) {
+                    render(data, visible);
+                    visible = true;
+                }
+            }
+            // Sem acervo local, mostrar o primeiro lote útil antes de terminar o histórico.
+            if (!visible && picker) {
+                await task.first;
+                await refresh();
+            }
+            const ok = await task.done;
+            await refresh();
+            if (!current()) return;
+            if (!ok) warn("Não foi possível atualizar todas as fichas.");
+            else if (!temItens(data)) render(data);
+        } catch {
+            warn(visible ? "Não foi possível atualizar as fichas." : "Não foi possível carregar as fichas.");
+        }
+    }
+
     function profileLink(p, extra = "") {
         return link(
             "#perfil/" + Number(p.id),
@@ -346,62 +363,179 @@ window.estudioAcervo = function ({
             'data-row="' + Number(p.id) + '"',
         );
     }
-    async function peopleList() {
+    function casoDaPessoa(p) {
+        const lista = p.casos_lista || [];
+        const nome = esc(personName(p));
+        if (!lista.length) return `<span class="pessoaSemCaso">${icon("folder")}Sem caso</span>`;
+        if (lista.length === 1)
+            return link("#resumo/" + Number(lista[0].id), icon("folder") + "1 Caso", "pessoaCaso", `aria-label="Ver Resumo de ${nome}"`);
+        return `<details class="pessoaCasos"><summary class="pessoaCaso" aria-label="${lista.length} Casos de ${nome}">${icon("folder")}${lista.length} Casos</summary>
+            <div>${lista.map(c => link("#resumo/" + Number(c.id), esc(tituloEstudio(c.nome || "Caso " + c.id)), "")).join("")}</div></details>`;
+    }
+    const chevron = () => icon("arrow");
+    const { quando } = dataEstudio;
+    const achadosDaPessoa = (p) => (p.achados || []).map(seloResultado).join("");
+    function fichaPropria(pessoa) {
+        const { id, documento, receita, certidoes, processos, acompanhando_desde, ultima } = pessoa;
+        const nome = esc(personName(pessoa));
+        const dados = [
+            ["Na Receita", receita ? tituloEstudio(receita) : "Sem Consulta"],
+            ["Certidões", certidoes || "Sem Consulta"],
+            ["Processos", processos || "Sem Consulta"],
+            ["Acompanhando", acompanhando_desde ? "Desde " + day(acompanhando_desde + "T12:00:00Z").slice(0, 5) : "Não"],
+        ];
+        const abrir = id ? `<a class="pessoaAbrir" href="#perfil/${Number(id)}" title="${nome}">${nome}</a>`
+            : `<button type="button" class="pessoaAbrir" data-ficha-propria="${esc(documento)}" title="${nome}">${nome}</button>`;
+        return `<article class="pessoaPropria">
+            <div class="pessoaCartaoTopo"><span class="pessoaAvatar">${avatar(pessoa)}</span><div class="pessoaIdentidade">
+                <span class="odChip neutro pessoaSelo">${icon("empresa")}Sua Empresa</span>
+                <b>${abrir}</b><span class="sub">${esc(personLabel(pessoa))}</span>
+            </div><span class="pessoaChevron">${chevron()}</span></div>
+            <dl>${dados.map(([rotulo, valor]) => `<div><dt>${rotulo}</dt><dd title="${esc(valor)}">${esc(valor)}</dd></div>`).join("")}</dl>
+            <div class="pessoaPropriaFim">${ultima ? `<span>${icon("clock")}Atualizada em ${esc(day(ultima).slice(0, 5))}</span>` : ""}
+                ${abrirOuLigados(pessoa)}</div>
+        </article>`;
+    }
+    function abrirOuLigados(p) {
+        const n = Number(p.ligados);
+        if (!n) return `<span class="pessoaIr" aria-hidden="true">Abrir Ficha ${chevron()}</span>`;
+        return `<button class="odLink pessoaLigados" type="button" data-ligados="${Number(p.id)}" aria-haspopup="dialog"
+            aria-label="Ver ${n} ligado${n === 1 ? "" : "s"} de ${esc(personName(p))}">
+            ${icon("rede")}${n} Ligado${n === 1 ? "" : "s"} ${chevron()}</button>`;
+    }
+    function rodapePessoa(p) {
+        const v = p.vinculo;
+        if (v?.texto) return v.texto + (v.em && !p.ligados ? ", " + day(v.em).slice(0, 5) : "");
+        return quando(p.ultima, p.ligados > 0);
+    }
+    function cartaoPessoa(pessoa) {
+        const novidades = Number(pessoa.novidades) || 0;
+        const texto = novidades + (novidades === 1 ? " Novidade" : " Novidades");
+        const nome = esc(personName(pessoa));
+        // Um selo só: a novidade vence a descoberta.
+        const selo = novidades ? `<span class="odChip pessoaSelo pessoaNovidade">${icon("bell")}${texto}</span>`
+            : pessoa.investigada !== true && peopleType !== "ligadas" && /descobert|vínculo|sóci[oa]/i.test(pessoa.papel || "") ? '<span class="odChip neutro pessoaSelo">Descoberta</span>' : "";
+        const casos = pessoa.casos_lista || [];
+        // Sem achados no cartão ou só com cadastro: abre o Completar Ficha da própria pessoa.
+        const completar = pessoa.completar ? `<button type="button" class="pessoaCompletar" data-completar-ficha="${Number(pessoa.id)}"
+            ${casos.length === 1 ? `data-caso="${Number(casos[0].id)}"` : ""} aria-haspopup="dialog" aria-label="Completar Ficha de ${nome}">${icon("plus")}Completar Ficha</button>` : "";
+        const rodape = rodapePessoa(pessoa);
+        return `<article class="pessoaCartao pessoaLinha">
+            <div class="pessoaCorpo">
+                <a class="pessoaFicha" data-row="${Number(pessoa.id)}" href="#perfil/${Number(pessoa.id)}"
+                    aria-label="${nome}${novidades ? ", " + texto : ""}">
+                    <div class="pessoaCartaoTopo"><span class="pessoaAvatar">${avatar(pessoa)}
+                        ${novidades ? `<span class="odContador pessoaBolha" aria-hidden="true">${novidades}</span>` : ""}
+                    </span><div class="pessoaIdentidade"><b title="${nome}">${nome}</b>
+                        <span class="sub">${esc(personLabel(pessoa))}</span></div>${selo}
+                        <span class="pessoaChevron">${chevron()}</span>
+                    </div>
+                </a>
+                <div class="pessoaAchados">${achadosDaPessoa(pessoa)}${completar}</div>
+            </div>
+            <div class="pessoaRodape">
+                ${rodape ? `<span class="pessoaQuando" title="${esc(rodape)}">${icon("clock")}<span>${esc(rodape)}</span></span>` : ""}
+                <div class="pessoaAcoesRodape">
+                    ${casos.length || !(pessoa.ligados || (pessoa.vinculo && !pessoa.investigada)) ? casoDaPessoa(pessoa) : ""}
+                    ${abrirOuLigados(pessoa)}
+                </div>
+            </div>
+        </article>`;
+    }
+    function mostrarPropria(pessoa) {
+        const propria = $("#suaEmpresa");
+        if (!propria) return;
+        propria.hidden = !pessoa;
+        const html = pessoa ? fichaPropria(pessoa) : "";
+        if (propria.innerHTML !== html) propria.innerHTML = html;
+    }
+    let ultimaBusca = null;
+    // CPF de exemplo do desenho (dígitos válidos). Só preenche o campo.
+    const exemploPessoas = "12345678909";
+    function peopleList() {
+        clearTimeout(delay);
         const turn = epoch,
             seq = ++peopleRequest;
-        $("#results").innerHTML = empty("Organizando as fichas…");
-        try {
-            const r = await queryPeople(peopleQuery, peopleType, peoplePage);
-            if (turn !== epoch || seq !== peopleRequest) return;
-            $("#results").innerHTML =
-                (r.pessoas
-                    .map((p) => {
-                        const origin = esc(tituloEstudio(p.papel)) + " · " + esc(tituloEstudio(src(p.fonte)));
-                        return profileLink(
-                            p,
-                            `<span class="place sub" title="${origin}">${origin}</span><span class="linked">${icon("folder")}${Number(p.casos || 0)} ${Number(p.casos) === 1 ? "caso" : "casos"}</span>`,
-                        );
-                    })
-                    .join("") || empty("Nenhuma ficha encontrada.") + action("newPerson", "Nova Pessoa ou Empresa", "link", 'aria-haspopup="dialog"')) +
-                paginacaoEstudio(peoplePage, r.paginas);
-        } catch (e) {
-            if (turn === epoch && seq === peopleRequest) $("#results").innerHTML = empty(e.message);
-        }
+        const box = $("#results");
+        box.querySelector(".syncNotice")?.remove();
+        return queryPeople(
+            { q: peopleQuery, tipo: peopleType, page: peoplePage, modo: "lista", cartoes: 1, ...(!peopleType && { outros_alvos: 1 }) },
+            () => turn === epoch && seq === peopleRequest,
+            (r) => {
+                const focus = document.activeElement?.dataset.row;
+                quantidadePessoas = r.pessoas.length;
+                paginasPessoas = r.paginas;
+                const secao = $("#outrosAlvos");
+                secao.hidden = !r.outros_alvos?.itens.length;
+                window.EstudioAlvos.listarGuardados(secao.lastElementChild, r.outros_alvos, { busca: peopleQuery, semDono: true });
+                mostrarPropria(r.sua_empresa);
+                const filtro = document.activeElement?.dataset.act;
+                $("#filters").innerHTML = filtrosPessoas(r.contagens);
+                if (filtro?.startsWith("peopleType:")) {
+                    $("#filters").querySelector('[aria-pressed=true]')?.focus({ preventScroll: true });
+                }
+                const alvo = window.EstudioAlvos.reconhecer(peopleQuery);
+                const documento = ["cpf", "cnpj"].includes(alvo.tipo) ? alvo.valor : "";
+                const id = r.ficha_exata ?? (r.sua_empresa?.documento === documento ? r.sua_empresa.id : null)
+                    ?? r.pessoas.find(p => p.documento === documento)?.id;
+                ultimaBusca = { termo: peopleQuery, documento, id };
+                const novo = documento && !id && r.sua_empresa?.documento !== documento;
+                const count = r.total_pessoas ?? r.pessoas.length;
+                $("#pessoasContagem").textContent = novo ? "Pessoa Nova"
+                    : count === 0 ? "Nenhuma Pessoa" : count === 1 ? "1 Pessoa" : count + " Pessoas";
+                const tipo = documento.length === 11 ? "pessoa" : "empresa";
+                $("[data-exemplo]").hidden = !!(peopleQuery || peopleType || peoplePage > 1 || r.pessoas.length);
+                // O exemplo mostra o convite, mas não abre investigação de um CPF que ninguém digitou.
+                const exemplo = documento === exemploPessoas;
+                const convite = novo ? `<article class="pessoaConvite novo">${identidadeEstudio.avatar(tipo)}<div class="pessoaIdentidade">
+                    <b>${documento.length === 11 ? "CPF" : "CNPJ"} ${esc(fmt(documento))}</b><span class="sub">${exemplo
+                        ? "Exemplo. Digite o CPF ou CNPJ de quem você quer investigar." : "Ainda não está nas suas fichas."}</span></div>
+                    <button type="button" class="odBotao principal" ${exemplo ? "disabled" : `data-investigar="${esc(documento)}"`}>${icon("busca")}Investigar</button>
+                </article>` : "";
+                const cartoes = r.pessoas.map(cartaoPessoa).join("");
+                const paginas = paginacaoEstudio(peoplePage, r.paginas);
+                const grade = paginas && cartoes ? '<div class="pessoasGrade">' + cartoes + '</div>' : cartoes;
+                box.innerHTML = convite + (grade || (secao.hidden && !novo ? nenhumaPessoa() : "")) + paginas;
+                if (focus) $('#results [data-row="' + Number(focus) + '"]')?.focus({ preventScroll: true });
+            },
+        );
     }
     function catalogHeader() {
         if (location.hash === "#consultas/historico") {
             setHeader("Histórico", {
                 back: { label: "Consultas", href: "#consultas" },
-                actions: link("/app/consulta/historico", '<span class="studioWide">Todos os pedidos</span><span class="studioShort">Pedidos</span>', "secondary", 'aria-label="Todos os pedidos"'),
+                actions: link("#consultas", icon("busca") + '<span class="studioWide">Nova Consulta</span>', "odBotao principal", 'id="novaConsulta" aria-label="Nova Consulta" title="Nova Consulta"'),
             });
         } else {
             setHeader("Consultas", {
-                actions: link("#consultas/historico", icon("clock") + "Histórico", "secondary", 'id="history"'),
+                actions: link("#consultas/historico", icon("clock") + '<span class="studioWide">Histórico</span>', "odBotao", 'id="history" aria-label="Histórico" title="Histórico"'),
             });
         }
     }
     async function show(name, id) {
         const turn = epoch;
+        const anotacao = registro;
+        registro = null;
         activeRoute =
             name === "resumo" && /^\d+$/.test(id) ? name : sections.includes(name) ? name : "inicio";
         root.hidden = false;
         root.innerHTML = chrome();
+        root.append(gaveta.el);
         const main = $("#workspace");
         window.scrollTo(0, 0);
         try {
             if (activeRoute === "resumo") {
-                const back = { label: "Casos", href: "#casos" };
-                setHeader("Resumo", { back });
-                main.innerHTML = empty("Abrindo caso…");
-                const data = await api("/caso/" + id, {});
-                if (turn !== epoch) return;
-                caseData = data;
-                setHeader("Resumo", {
-                    back, pageTitle: false,
-                    actions: link("#caso/" + Number(data.id), icon("rede") + '<span class="studioWide">Abrir quadro</span><span class="studioShort">Quadro</span>', "primary", 'aria-label="Abrir quadro"'),
+                setHeader("Caso " + Number(id), { back: { label: "Casos", href: "#casos" }, pageTitle: false });
+                resumo.abertura(main, id);
+                return await esqueletoEstudio.aguardar(main, api("/resumo/" + id + "?leitura=1"), {
+                    nome: "Caso", atual: () => turn === epoch,
+                    pronto(data) {
+                        caseData = data;
+                        resumo.desenhar(main);
+                        if (anotacao?.id === data.id) anotarConsulta(anotacao.pessoaId, anotacao.texto);
+                        if (!data.rede) loadLinks(data);
+                    },
                 });
-                renderCase();
-                return;
             }
             if (activeRoute === "consultas") {
                 catalogHeader();
@@ -411,311 +545,320 @@ window.estudioAcervo = function ({
             }
             const people = activeRoute === "pessoas";
             if (people) {
-                setHeader("Pessoas", {
-                    actions: action("newPerson", icon("plus") + '<span class="studioWide">Nova Pessoa ou Empresa</span><span class="studioShort">Nova Ficha</span>',
-                        "primary", 'aria-label="Nova Pessoa ou Empresa" aria-haspopup="dialog"'),
-                });
-                document.querySelector("#studioActions [data-act=newPerson]").onclick = newPerson;
+                setHeader("Pessoas");
+            } else if (activeRoute === "inicio") {
+                // O Novo Caso é um dos atalhos do Início.
+                setHeader("Início", { isHome: true, pageTitle: false });
             } else {
-                setHeader(activeRoute === "inicio" ? "Início" : "Casos", {
-                    isHome: activeRoute === "inicio",
-                    pageTitle: activeRoute !== "inicio",
-                    actions: action("new", icon("plus") + "Novo Caso", "primary", 'aria-haspopup="dialog"'),
-                });
+                setHeader("Casos", { actions: action("new", icon("plus") + "Novo Caso", "odBotao principal", 'aria-haspopup="dialog"') });
                 document.querySelector("#studioActions [data-act=new]").onclick = () => openNew();
             }
-            main.innerHTML = activeRoute === "inicio" ? home() : listView(people);
+            if (activeRoute === "casos") return casos.mostrar(main);
+            main.innerHTML = people ? listView() : home();
             if (people) {
                 $("#search").value = peopleQuery;
                 return peopleList();
             }
-            if ($("#caseSearch")) $("#caseSearch").value = caseQuery;
-            const r = await api("/lista");
-            if (turn !== epoch) return;
-            allCases = r.casos;
-            renderCases();
+            main.classList.add("inicioPagina");
+            return estudioInicio.ligar({ area: main, api, esc, icon, avatar: casos.avatar, identidade: caseIdentity, nome: tituloEstudio });
         } catch (e) {
             if (turn === epoch)
                 ($("#recent") || main).innerHTML =
-                    empty(e.message) + action("retry", "Tentar novamente");
+                    vazioEstudio({ icone: "falha", titulo: "Não Foi Possível Carregar", frase: e.message,
+                        botao: action("retry", "Tentar de Novo", "odBotao principal"), cartao: true });
         }
     }
-    function renderCase() {
-        const c = caseData;
-        const nodes = new Map(c.rede.nos.map((n) => [n.id, n]));
-        const clues = c.pistas.map((p, i) => {
-            const n = nodes.get(p.meio);
-            return `<div class="hint"><h3>${esc(n?.rotulo || "Contato")} em comum</h3><p>${esc(n?.sub)} · ${esc(
-                p.pessoas
-                    .map((k) => tituloEstudio(nodes.get(k)?.rotulo))
-                    .filter(Boolean)
-                    .join(" e "),
-            )}</p>${action("clue:" + i, "Comparar fontes " + arrow)}</div>`;
+    function renderMembers(c) {
+        const caixa = $("#casePeople");
+        const lista = c.fichas.map(p => profileLink(p)).join("");
+        caixa.innerHTML = lista || (c.outros_alvos?.itens.length ? "" :
+            empty(c.rede ? "Nenhuma ficha vinculada." : "Atualizando fichas…"));
+        const alvos = document.createElement("div");
+        caixa.append(alvos);
+        window.EstudioAlvos.listarGuardados(alvos, c.outros_alvos, { caso: c.id });
+    }
+    function refreshMembers({ detail }) {
+        const ids = detail?.casos || [Number(detail?.caso?.id)];
+        if (!caseData || !ids.includes(Number(caseData.id))) return;
+        // Ignorar respostas anteriores e atualizar uma única vez ao colar uma lista.
+        const c = caseData = { ...caseData };
+        queueMicrotask(() => {
+            if (c === caseData) loadLinks(c);
         });
-        const relations = c.rede.arestas.filter((a) => c.pessoas[a.de] && c.pessoas[a.para]);
-        const members =
-            c.fichas ||
-            Array.from(nodes.values())
-                .filter((n) => c.pessoas[n.id] && n.documento)
-                .map((n) => ({ id: c.pessoas[n.id], nome: n.rotulo, documento: n.documento }));
-        $("#workspace").innerHTML =
-            `<div class="flex caseTitle">${folderArt}<h1 class="grow">${esc(tituloEstudio(c.nome))}</h1>${status(c.layout.situacao)}</div>
- <div class="worknext">${icon("flag")}<div class="grow stack"><b>${c.layout.situacao === "concluido" ? "Encerramento" : "Próxima ação"}</b>${esc(c.layout.tarefa || "Defina o próximo passo do caso.")}</div>${action("task", "Editar")}</div>
- <div class="cols"><div>${heading("Pessoas e Empresas", action("attach", icon("plus") + "Adicionar"))}<div class="box paths">${members.map((p) => profileLink(p)).join("") || empty("Nenhuma ficha vinculada.")}</div>
- <div class="notebook">${heading("Anotações", action("note", c.layout.nota ? "Editar" : "Anotar"))}<div class="note">${esc(c.layout.nota || "Registre aqui o que já foi verificado.")}</div></div></div>
- <div>${heading("Ligações no Caso")}<div class="box">${clues.join("")}${relations
-     .slice(0, 5)
-     .map(
-         (a) =>
-             `<div class="hint"><h3>${esc(a.rotulo || a.vinculo)}</h3><p>${esc(tituloEstudio(nodes.get(a.de)?.rotulo))} · ${esc(tituloEstudio(nodes.get(a.para)?.rotulo))}</p>${link("#perfil/" + Number(c.pessoas[a.para]), "Abrir ficha " + arrow)}</div>`,
-     )
-     .join(
-         "",
-     )}${!relations.length && !clues.length ? empty("Nenhum vínculo identificado nos dados do quadro.") : ""}
- </div></div></div>`;
+    }
+    document.addEventListener("estudio:alvo-adicionado", refreshMembers);
+    document.addEventListener("estudio:alvo-desfeito", refreshMembers);
+    document.addEventListener("estudio:outros-alvos", refreshMembers);
+    // Pistas e pessoas do caso. O caso sem CPF ou CNPJ não tem a seção de Pistas.
+    async function loadLinks(c) {
+        $("#caseLinks")?.setAttribute("aria-busy", "true");
+        $("#rsmLigacoesFalha")?.replaceChildren();
+        let conhecidas = c.fichas;
+        try {
+            const data = await api("/resumo/" + c.id + "/ligacoes", {});
+            if (caseData !== c) return;
+            const fichas = JSON.stringify(c.fichas) !== JSON.stringify(data.fichas);
+            const changed = fichas || JSON.stringify(c.outros_alvos) !== JSON.stringify(data.outros_alvos);
+            conhecidas = data.fichas;
+            const guardar = () => Object.assign(c, { rede: data.rede, pistas: data.pistas, pessoas: data.pessoas,
+                fichas: data.fichas, outros_alvos: data.outros_alvos });
+            // Pessoa nova muda a leitura: o caso sem CPF ou CNPJ pode passar a ter uma.
+            if (fichas && activeRoute === "resumo") {
+                const { leitura } = await api("/resumo/" + c.id + "?leitura=1");
+                if (caseData !== c) return;
+                // A abertura já gravou a visita, então esta leitura volta sem Novo. Os marcadores da primeira valem.
+                const novos = new Set([...(c.leitura?.perguntas || []), ...(c.leitura?.mais_perguntas || [])]
+                    .filter((p) => p.novo).map((p) => p.familia));
+                for (const p of leitura ? [...leitura.perguntas, ...leitura.mais_perguntas] : []) p.novo ||= novos.has(p.familia);
+                // Só agora: se a releitura falha, "Tentar de Novo" ainda enxerga a ficha nova.
+                guardar();
+                c.leitura = leitura;
+                return resumo.desenhar();
+            }
+            guardar();
+            if (changed || !data.fichas.length) renderMembers(c);
+            resumo.atualizarLigacoes(c);
+        } catch (error) {
+            if (caseData !== c) return;
+            if (!conhecidas.length && !c.outros_alvos?.itens.length) $("#casePeople").innerHTML = empty("Nenhuma ficha salva ainda.");
+            // Caso sem CPF ou CNPJ não tem a seção de Pistas: a falha aparece na conclusão.
+            const caixa = $("#caseLinks") || $("#rsmLigacoesFalha");
+            if (caixa) caixa.innerHTML = empty(error.message) + action("retryLinks", "Tentar de Novo");
+        } finally {
+            if (caseData === c) $("#caseLinks")?.removeAttribute("aria-busy");
+        }
+    }
+    // Arquivar não apaga nada: o caso continua abrindo por aqui e pelo link.
+    async function arquivarCaso(arquivado, c = caseData, desfazendo = false) {
+        const r = await api("/caso/" + c.id, { arquivado }, "PATCH");
+        c.arquivado = r.arquivado;
+        if (caseData !== c || activeRoute !== "resumo") return;
+        resumo.desenhar();
+        $(".rsmTopo summary").focus({ preventScroll: true });
+        if (!desfazendo) toast(arquivado ? "Caso arquivado" : "Caso desarquivado", { desfazer: () => arquivarCaso(!arquivado, c, true).catch((e) => toast(e.message, { estado: "falhou" })) });
+    }
+    function definirResponsavel() {
+        const d = openPanel("responsavel"), c = caseData;
+        const corpo = document.createElement("div");
+        corpo.className = "modoEstudio";
+        corpo.innerHTML = `<fieldset><legend>Responsável</legend><div class="mt" id="responsavelCaso">
+            ${c.membros.map((m) => `<button type="button" data-membro="${Number(m.id)}" aria-pressed="${m.id === c.responsavel?.id}">${esc(m.nome)}</button>`).join("")}
+            </div></fieldset><div role="alert" class="derr"></div>`;
+        const botoes = corpo.querySelectorAll("[data-membro]");
+        for (const botao of botoes) botao.onclick = () => {
+            for (const item of botoes) item.setAttribute("aria-pressed", String(item === botao));
+        };
+        corpo.append(estudioModos.contexto(tituloEstudio(c.nome)));
+        const salvar = estudioModos.botao("Salvar no Caso");
+        salvar.dataset.act = "salvarResponsavel";
+        d.el.classList.remove("drawer");
+        gaveta.abrir({
+            titulo: "Responsável", apoio: "Definir", selo: "equipe", tamanho: "menor", corpo, pe: salvar,
+            origem: $(".rsmTopo summary"),
+        });
+        corpo.querySelector("[aria-pressed=true]")?.focus({ preventScroll: true });
+    }
+    async function salvarResponsavel(d) {
+        const c = caseData, corpo = $("#responsavelCaso").closest(".modoEstudio");
+        corpo.inert = true;
+        try {
+            const r = await api("/caso/" + c.id, { responsavel: Number($("#responsavelCaso [aria-pressed=true]").dataset.membro) }, "PATCH");
+            if (caseData !== c) return;
+            Object.assign(c, { responsavel: r.responsavel, membros: r.membros });
+            if (d === dialogState) closePanel();
+            resumo.desenhar();
+            toast("Responsável: " + r.responsavel.nome);
+        } finally {
+            corpo.inert = false;
+        }
     }
     function closePanel() {
-        const el = $("dialog");
-        if (el?.open) el.close();
-        dialogState = null;
+        gaveta.dispensar();
     }
     function openPanel(mode, extra = {}) {
-        closePanel();
-        const el = $("dialog"),
-            d = { el, mode, step: 0, query: "", type: "", page: 1, seq: 0, ...extra };
-        dialogState = d;
-        el.showModal();
-        el.oncancel = () => {
-            dialogState = null;
-        };
-        el.onclick = (e) => {
-            if (e.target === el && e.clientX < el.getBoundingClientRect().left) closePanel();
-        };
-        return d;
+        clearTimeout(dialogState?.delay);
+        dialogState = { el: gaveta.el, mode, step: 0, query: "", type: "", page: 1, seq: 0, ...extra };
+        return dialogState;
+    }
+    function arte(html) {
+        const molde = document.createElement("template");
+        molde.innerHTML = html;
+        return molde.content;
     }
     function panel(d, title, content, foot = "", intro = "", steps = false) {
-        const el = d.el;
-        el.innerHTML = `<div class="dtop"><div class="flex">${intro}<div class="grow"><h2 id="drawerTitle">${title}</h2></div>${action("close", "×", "round", 'aria-label="Fechar painel"')}</div>
- ${steps ? '<div class="dsteps">' + stages.map((v, i) => `<span class="${i === d.step ? "now" : i < d.step ? "done" : ""}" ${i === d.step ? 'aria-current="step"' : ""}><b>${i < d.step ? "✓" : i + 1}</b>${v}</span>`).join("<em></em>") + "</div>" : ""}</div>
- <div class="dbody">${content}</div><div role="alert" class="derr"></div><div class="dfoot">${foot}</div>`;
-        el.querySelector(".round").focus({ preventScroll: true });
+        const corpo = document.createElement("div");
+        corpo.innerHTML = (steps ? '<div class="dsteps">' + stages.map((v, i) =>
+            `<span class="${i === d.step ? "now" : i < d.step ? "done" : ""}" ${i === d.step ? 'aria-current="step"' : ""}><b>${i < d.step ? "✓" : i + 1}</b>${v}</span>`
+        ).join("<em></em>") + "</div>" : "") + content + '<div role="alert" class="derr"></div>';
+        const pe = document.createElement("div");
+        pe.className = "acoesAcervo";
+        pe.innerHTML = foot;
+        const voltar = d.step === 2 ? () => review(d) : d.step === 1 ? () => pickPerson(d) : d.voltar;
+        d.el.classList.add("drawer");
+        gaveta.abrir({
+            titulo: title, apoio: d.mode === "property" ? previa[1] : "",
+            corpo, pe, selo: intro ? arte(intro) : d.mode === "clue" ? "vinculos" : d.mode === "fees" ? "matricula" : "identidade", tamanho: steps ? "largo" : "menor", voltar,
+        });
     }
-    // O teclado pode diminuir só a área visível, sem alterar os 100dvh da página.
-    const viewport = window.visualViewport;
-    function fitPersonDrawer(event) {
-        const d = dialogState;
-        if (d?.mode !== "newPerson" || !d.el.open || !viewport?.height || viewport.scale > 1) return;
-        d.el.style.setProperty("--ficha-topo", viewport.offsetTop + "px");
-        d.el.style.setProperty("--ficha-altura", viewport.height + "px");
-        const field = document.activeElement;
-        if (event?.type === "resize" && field?.matches("#personForm input"))
-            field.scrollIntoView({ block: "nearest" });
-    }
-    viewport?.addEventListener("resize", fitPersonDrawer);
-    viewport?.addEventListener("scroll", fitPersonDrawer);
-
-    function newPerson() {
-        const d = openPanel("newPerson");
-        panel(
-            d,
-            "Nova Pessoa ou Empresa",
-            `<form id="personForm" class="editor" method="post">
-                <p class="sub">Salve sem abrir um caso ou fazer uma consulta.</p>
-                <label>CPF ou CNPJ
-                    <input name="documento" data-mascara="documento" maxlength="20" autocomplete="off" required>
-                </label>
-                <label><span>Nome ou Razão Social <span class="sub">(opcional)</span></span>
-                    <input name="nome" maxlength="120" autocomplete="off">
-                </label>
-                <p class="sub">Se o documento já tiver ficha, ela será aberta.</p>
-            </form>`,
-            action("close", "Cancelar") + '<button type="submit" form="personForm" class="primary">Salvar ficha</button>',
-        );
-        const form = $("#personForm");
-        const doc = compactDocument(peopleQuery);
-        const prefill = FichaMascaras.documentoValido(doc) && FichaMascaras.normalizarDocumento(doc) === doc;
-        if (prefill) form.elements.documento.value = doc;
-        FichaMascaras.iniciar(form);
-        fitPersonDrawer();
-        (prefill ? form.elements.nome : form.elements.documento).focus();
-        form.onsubmit = async (event) => {
-            if (event.defaultPrevented) return;
-            event.preventDefault();
-            if (d.saving) return;
-            const button = d.el.querySelector('[form="personForm"]');
-            d.saving = button.disabled = true;
-            button.textContent = "Salvando…";
-            $(".derr").textContent = "";
-            try {
-                const ficha = await api("/pessoas", Object.fromEntries(new FormData(form)));
-                if (dialogState !== d) return;
-                closePanel();
-                location.hash = "#perfil/" + ficha.id;
-                toast(ficha.criada ? "Ficha criada." : "Ficha já cadastrada.");
-            } catch (error) {
-                if (dialogState !== d) return;
-                $(".derr").textContent = error.message;
-                d.saving = button.disabled = false;
-                button.textContent = "Salvar ficha";
-            }
-        };
+    function anotarConsulta(pessoaId, texto) {
+        if (!caseData.fichas.some(f => f.id === pessoaId)) return toast("A ficha não está mais neste caso.", { estado: "falhou" });
+        const nota = caseData.layout.nota || "";
+        const nova = nota.includes(texto) ? nota : [nota, texto].filter(Boolean).join("\n\n");
+        if (nova.length > 10000) return toast("Falta espaço nas anotações do caso.", { estado: "falhou" });
+        // O editor conserva a revisão do resumo e só grava quando a pessoa salvar.
+        edit("note");
+        $("#memo").value = nova;
+        $("#memo").setSelectionRange(nova.length, nova.length);
     }
     function edit(mode) {
-        const d = openPanel(mode),
-            c = caseData,
-            note = mode === "note";
-        panel(
-            d,
-            note ? "Anotações" : "Próxima ação",
-            `<div class="editor"><h3>${esc(tituloEstudio(c.nome))}</h3><label>${note ? "O que você verificou?" : "O que falta fazer?"}<textarea id="memo" maxlength="${note ? 10000 : 140}">${esc(note ? c.layout.nota : c.layout.tarefa)}</textarea></label>
- ${
-     note
-         ? ""
-         : `<label>Situação<select id="stateCase">${Object.entries(states)
-               .map(
-                   ([key, v]) =>
-                       `<option value="${key}" ${key === (c.layout.situacao || "andamento") ? "selected" : ""}>${v}</option>`,
-               )
-               .join("")}</select></label>`
- }</div>`,
-            action("close", "Cancelar") + action("commit", "Salvar", "primary"),
-        );
-        $("#memo").focus();
+        const d = openPanel(mode), c = caseData, note = mode === "note";
+        const corpo = document.createElement("div");
+        corpo.className = "modoEstudio";
+        corpo.innerHTML = `${note ? "" : `<fieldset><legend>Situação</legend><div class="mt" id="stateCase">
+            ${Object.entries(states).map(([key, v]) =>
+                `<button type="button" data-state="${key}" aria-pressed="${key === (c.layout.situacao || "andamento")}">${v}</button>`
+            ).join("")}</div></fieldset>`}
+            <label>${note ? "Anotação" : "Próxima Ação"}<textarea id="memo" rows="4" maxlength="${note ? 10000 : 140}"
+                placeholder="${note ? "O que você verificou?" : "O que falta fazer?"}"></textarea></label>
+            <div role="alert" class="derr"></div>`;
+        const memo = corpo.querySelector("#memo");
+        memo.value = (note ? c.layout.nota : c.layout.tarefa) || "";
+        const botoes = corpo.querySelectorAll("[data-state]");
+        for (const botao of botoes) botao.onclick = () => {
+            for (const item of botoes) item.setAttribute("aria-pressed", String(item === botao));
+        };
+        corpo.append(estudioModos.contexto(tituloEstudio(c.nome)));
+        const salvar = estudioModos.botao("Salvar no Caso");
+        salvar.dataset.act = "commit";
+        d.el.classList.remove("drawer");
+        gaveta.abrir({
+            titulo: note ? "Anotações" : "Próxima Ação", apoio: "Registrar",
+            selo: note ? "papel" : "tarefa", tamanho: "menor", corpo, pe: salvar,
+            origem: $(`[data-act="${mode}"]`),
+        });
+        memo.focus({ preventScroll: true });
     }
     async function commit(d) {
-        const c = caseData,
-            layout = { ...c.layout };
-        if (d.mode === "note") layout.nota = $("#memo").value;
+        const c = caseData, layout = {}, memo = $("#memo");
+        if (d.mode === "note") layout.nota = memo.value;
         else {
-            layout.tarefa = $("#memo").value.trim();
-            layout.situacao = $("#stateCase").value;
+            layout.tarefa = memo.value.trim();
+            layout.situacao = $("#stateCase [aria-pressed=true]").dataset.state;
         }
-        const r = await api("/caso/" + c.id, { layout, revisao: c.revisao }, "PUT");
-        if (caseData !== c) return;
-        c.layout = layout;
-        c.revisao = r.revisao;
-        if (d === dialogState) closePanel();
-        renderCase();
-    }
-    function compare(i) {
-        const c = caseData,
-            p = c.pistas[i],
-            n = c.rede.nos.find((n) => n.id === p.meio);
-        const entries = c.rede.arestas.filter((a) => a.para === p.meio && p.pessoas.includes(a.de));
-        panel(
-            openPanel("clue"),
-            "Comparar fontes",
-            `<h3>${esc(n?.sub || n?.rotulo)}</h3><p>Uma coincidência de contato é uma pista. Confira a origem antes de concluir que existe um vínculo.</p>
- ${entries.map((a) => link("#perfil/" + Number(c.pessoas[a.de]), pair(tituloEstudio(c.rede.nos.find((n) => n.id === a.de)?.rotulo), [(a.fontes || [a.fonte]).map(src).join(", "), a.visto_em].filter(Boolean).join(" · ")) + icon("arrow"), "line")).join("")}
- ${(p.outros_casos || []).map((o) => link("#resumo/" + Number(o.id), pair(tituloEstudio(o.nome), "Outro caso com o mesmo contato") + icon("arrow"), "line")).join("")}`,
-            action("close", "Voltar") + link("#caso/" + Number(c.id), "Abrir quadro", "primary"),
-        );
+        const corpo = memo.closest(".modoEstudio");
+        corpo.inert = true;
+        try {
+            const r = await api("/caso/" + c.id, { layout, revisao: c.revisao, resumo: true }, "PUT");
+            if (caseData !== c) return;
+            Object.assign(c.layout, layout);
+            c.revisao = r.revisao;
+            const aberto = d === dialogState;
+            if (aberto) closePanel();
+            resumo.desenhar();
+            if (aberto) $(`[data-act="${d.mode}"]`)?.focus({ preventScroll: true });
+        } finally {
+            corpo.inert = false;
+        }
     }
     let fees;
-    async function propertyPanel(i) {
-        const d = openPanel("fees", { service: i });
-        panel(d, "Registro de Imóveis", empty("Carregando emolumentos…"));
-        fees ??= await api("/emolumentos");
-        if (d !== dialogState) return;
-        d.uf = Object.keys(fees).includes("SP") ? "SP" : Object.keys(fees)[0];
-        renderFees(d);
+    async function propertyPanel() {
+        const d = openPanel("fees");
+        function exibir(valores) {
+            fees = valores;
+            d.uf = Object.keys(fees).includes("SP") ? "SP" : Object.keys(fees)[0];
+            renderFees(d);
+        }
+        if (fees) return exibir(fees);
+        d.el.classList.add("drawer");
+        const espera = gaveta.esperar({ nome: "Emolumentos", titulo: previa[0], selo: arte(drawings[0]), tamanho: "menor" });
+        try {
+            const valores = await api("/emolumentos");
+            if (d === dialogState && gaveta.vigente(espera)) exibir(valores);
+        } catch (error) {
+            if (d === dialogState) gaveta.falhar(espera, error.message, propertyPanel);
+        }
     }
+    // A Pesquisa Prévia: o emolumento de referência do estado antes de escolher a Ficha.
     function renderFees(d) {
-        const data = fees[d.uf],
-            towns = Object.keys(data.municipios).sort((a, b) => a.localeCompare(b, "pt-BR"));
-        d.city = d.city || towns[0];
-        const values = [
-            data.previa,
-            data.municipios[d.city]?.visualizacao,
-            data.municipios[d.city]?.certidao,
-        ];
-        const options = (items, value) =>
-            items.map((v) => `<option ${v === value ? "selected" : ""}>${esc(v)}</option>`).join("");
-        const i = d.service;
+        const valor = fees[d.uf].previa;
+        const estados = Object.keys(fees).map((v) => `<option ${v === d.uf ? "selected" : ""}>${esc(v)}</option>`).join("");
         panel(
             d,
-            i === 3 ? "Emolumentos" : property[i][0],
-            `<div class="fees"><p>${["Localize matrículas que mencionam um CPF ou CNPJ no estado escolhido.", "Consulte o custo de visualizar a imagem da matrícula.", "Consulte o custo da certidão digital de inteiro teor.", "Compare os valores de referência do registro de imóveis."][i]}</p>
- <div class="feegrid"><label>Estado<select id="uf">${options(Object.keys(fees), d.uf)}</select></label>${i === 0 ? "" : `<label>Município<select id="city">${options(towns, d.city)}</select></label>`}</div>
- ${["Pesquisa Prévia · " + d.uf, "Visualização de Matrícula", "Certidão de Inteiro Teor"].map((v, j) => (i === 3 || i === j ? `<div class="amount"><span>${v}</span><b>${Number(values[j]) > 0 ? Number(values[j]).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "Sem referência"}</b></div>` : "")).join("")}
- <p>ONR / RI Digital. ${i === 0 ? "" : "Referência do 1º registro de imóveis em " + esc(data.medido_em?.split("-").reverse().join("/")) + ". "}O valor final depende do cartório e do plano. Confira antes de confirmar.</p></div>`,
-            action("close", "Fechar") +
-                (i === 3
-                    ? ""
-                    : i === 0
-                      ? action("property", "Escolher ficha", "primary")
-                      : link(
-                            "/app/consultas?fonte=" + property[i][2],
-                            "Ir para consultas " + arrow,
-                            "primary",
-                        )),
-            i === 3 ? "" : drawings[i],
+            previa[0],
+            `<div class="fees"><p>Localize matrículas que mencionam um CPF ou CNPJ no estado escolhido.</p>
+ <div class="feegrid"><label>Estado<select id="uf">${estados}</select></label></div>
+ <div class="amount"><span>Pesquisa Prévia ${esc(d.uf)}</span><b>${Number(valor) > 0 ? moedaEstudio.formatarReais(valor) : "Sem referência"}</b></div>
+ <p>ONR / RI Digital. O valor final depende do cartório e do plano. Confira antes de confirmar.</p></div>`,
+            action("close", "Fechar") + action("property", "Escolher Ficha", "primary"),
+            drawings[0],
         );
     }
-    function choose(mode, g = null, feature = null) {
+    function choose(mode, g = null) {
+        const anterior = dialogState;
         const d = openPanel(mode, {
             g,
-            feature,
+            voltar: anterior?.mode === "fees" ? () => {
+                dialogState = anterior;
+                renderFees(anterior);
+            } : null,
             query: mode === "attach" ? "" : $("#target")?.value.trim() || "",
         });
         pickPerson(d);
     }
     function flowPanel(d, content, foot) {
-        const item = highlights[d.feature];
-        const title = item
-            ? item[0]
-            : d.mode === "property"
-              ? property[0][0]
-              : d.mode === "attach"
-                ? "Adicionar ao caso"
-                : d.g === null
-                  ? "Pesquisar fichas"
-                  : names[d.g];
-        const sub = item ? item[1] : d.mode === "property" ? property[0][1] : previews[d.g];
+        const title = d.mode === "attach" ? "Adicionar ao Caso" : previa[0];
         panel(
             d,
-            title + (sub ? "<small>" + sub + "</small>" : ""),
+            title,
             content,
             foot,
-            item ? `<span class="provider"><img src="${item[2]}" alt=""></span>` : ink[d.g] || "",
+            ink[d.g] || "",
             d.g !== null,
         );
     }
     function pickPerson(d) {
         d.step = 0;
-        const pf = d.feature === 0;
-        if (pf) d.type = "PF";
         flowPanel(
             d,
-            `<h3>${pf ? "Escolha uma pessoa" : "Escolha uma pessoa ou empresa"}</h3>
- ${field(pf ? "Nome ou CPF" : "Nome, CPF ou CNPJ", "findPerson")}${pf ? "" : chips(types, d.type, "pickType")}<div id="pickList" aria-live="polite"></div>`,
+            `<h3>Escolha uma Pessoa ou Empresa</h3>
+ ${field("Nome, CPF ou CNPJ", "findPerson")}${chips(types, d.type, "pickType")}<div id="pickList" aria-live="polite"></div>`,
             action("new", icon("plus") + "Novo Caso") + '<div class="dpages"></div>',
         );
         $("#findPerson").value = d.query;
+        $("#findPerson").onkeydown = e => {
+            if (e.key === "Escape" && !e.isComposing) {
+                e.preventDefault();
+                gaveta.fechar();
+            }
+        };
         if (window.innerWidth > 755) $("#findPerson").focus();
         loadChoices(d);
     }
-    async function loadChoices(d) {
+    function loadChoices(d) {
+        clearTimeout(d.delay);
         const seq = ++d.seq;
-        $("#pickList").innerHTML = empty("Buscando fichas…");
+        const lista = $("#pickList");
+        if (lista.querySelector("[data-pick-id]")) lista.inert = true;
+        else lista.innerHTML = esqueletoEstudio.fichas();
         $(".dpages").innerHTML = "";
-        try {
-            const r = await queryPeople(d.query, d.type, d.page, "seletor");
-            if (d !== dialogState || seq !== d.seq || d.step) return;
-            d.rows = r.pessoas;
-            d.pages = r.paginas;
-            showChoices(d);
-        } catch (e) {
-            if (d === dialogState && d.seq === seq)
-                $("#pickList").innerHTML = empty(e.message) + action("pickAgain", "Tentar novamente");
-        }
+        return queryPeople(
+            { q: d.query, tipo: d.type, page: d.page, modo: "seletor" },
+            () => d === dialogState && seq === d.seq && !d.step,
+            (r, refresh) => {
+                d.rows = r.pessoas;
+                d.pages = r.paginas;
+                showChoices(d, refresh);
+            },
+        ).finally(() => { if (seq === d.seq) lista.inert = false; });
     }
-    function showChoices(d) {
-        const box = $("#pickList");
+    function showChoices(d, refresh) {
+        const body = d.el.querySelector(".corpo");
+        const box = body.querySelector("#pickList");
         if (!box || !d.rows) return;
-        const body = $(".dbody");
-        body.scrollTop = 0;
+        const focus = document.activeElement?.dataset.pickId;
+        if (!refresh) body.scrollTop = 0;
         let stop = 0;
+        box.inert = false;
         box.replaceChildren();
         const taken = new Set((caseData?.fichas || []).map((p) => p.id));
         while (stop < d.rows.length) {
@@ -729,7 +872,7 @@ window.estudioAcervo = function ({
                         pair(personName(p), personLabel(p)) +
                         (included ? "Já incluída" : icon("arrow")),
                     "line",
-                    included ? "disabled" : "",
+                    'data-pick-id="' + Number(p.id) + '"' + (included ? " disabled" : ""),
                 ),
             );
             stop++;
@@ -738,36 +881,26 @@ window.estudioAcervo = function ({
             box.innerHTML =
                 empty("Nenhuma ficha encontrada. Use o documento completo para iniciar um novo caso.") +
                 link("#casos", "Ver casos");
-        $(".dpages").innerHTML = paginacaoEstudio(d.page, d.pages);
+        d.el.querySelector(".dpages").innerHTML = paginacaoEstudio(d.page, d.pages);
+        if (focus) box.querySelector('[data-pick-id="' + Number(focus) + '"]')?.focus({ preventScroll: true });
     }
     function target(d) {
         return `<div class="flex dperson">${avatar(d.p)}${pair(personName(d.p), personLabel(d.p))}${action("swap", "Trocar")}</div>`;
     }
-    const keyMatches = (d, key, terms = "") => {
-        if (d.feature !== null) return highlights[d.feature][4].includes(key);
-        if (d.mode === "property") return key === "pesquisa_previa_bens";
-        const g = goals[d.g];
-        return g.sources?.includes(key) || g.match.test(normalizeText(key + " " + terms));
-    };
+    const keyMatches = (d, key) => d.mode === "property" && key === "pesquisa_previa_bens";
     async function pick(d, i) {
         const p = d.rows[i];
-        if (d.mode === "lookup") {
-            closePanel();
-            location.hash = "#perfil/" + Number(p.id);
-            return;
-        }
         if (d.mode === "attach") {
             const c = caseData;
-            const r = await api("/caso/" + c.id + "/pessoas", { pessoa: p.id });
+            await api("/caso/" + c.id + "/pessoas", { pessoa: p.id });
             if (c !== caseData) return;
             if (d === dialogState) closePanel();
-            caseData = r;
-            renderCase();
+            loadLinks(c);
             return;
         }
         d.p = p;
         d.step = 1;
-        flowPanel(d, target(d) + empty("Conferindo o catálogo da conta…"), action("swap", "Voltar"));
+        flowPanel(d, target(d) + esqueletoEstudio.naGaveta("Catálogo"), action("swap", "Voltar"));
         const catalog = await api("/catalogo/" + p.id);
         if (d !== dialogState || d.step !== 1 || d.p !== p) return;
         d.items = catalog.filter((c) =>
@@ -780,15 +913,16 @@ window.estudioAcervo = function ({
         d.step = 1;
         const available = d.items
             .map(
-                (c, i) =>
-                    `<label class="doption">${icon(goals[d.g].icon)}${pair(tituloEstudio(c.nome), c.preco_label || "Ver preço na revisão")}<input type="radio" name="origin" value="${i}" ${d.choice === String(i) ? "checked" : ""}></label>`,
+                (c, i) => c.estado === "restrita"
+                    ? `<div class="doption odLinhaRestrita">${icon(goals[d.g].icon)}<b>${esc(tituloEstudio(c.nome))}</b>${window.acessoRestrito(c)}</div>`
+                    : `<label class="doption">${icon(goals[d.g].icon)}${pair(tituloEstudio(c.nome), c.preco_label || "Ver preço na revisão")}<input type="radio" name="origin" value="${i}" ${d.choice === String(i) ? "checked" : ""}></label>`,
             )
             .join("");
         flowPanel(
             d,
             target(d) +
                 `<h3>O que você quer verificar?</h3>
- <label class="doption">${icon("folder")}${pair("Consultar o acervo", "Dados já disponíveis · sem cobrança")}<input type="radio" name="origin" value="" ${d.choice === "" ? "checked" : ""}></label>
+ <label class="doption">${icon("folder")}${pair("Consultar o acervo", "Dados já disponíveis sem cobrança")}<input type="radio" name="origin" value="" ${d.choice === "" ? "checked" : ""}></label>
  ${available ? "<p>Ou escolha uma fonte para revisar uma nova consulta.</p>" + available : empty("Nenhuma nova fonte disponível neste filtro.")}
  <p>Nada será cobrado nesta etapa.</p>`,
             action("swap", icon("back") + "Voltar") +
@@ -804,27 +938,11 @@ window.estudioAcervo = function ({
             const n = nodes.get(edge.de === network.raiz ? edge.para : edge.de);
             if (!n) continue;
             const info = n.tipo_informacao;
-            const relevant = [
-                ["localizacao", "endereco", "telefone", "email"].includes(info),
-                n.estado === "bem" || n.bem,
-                false,
-                ["PF", "PJ"].includes(n.tipo_pessoa),
-                n.estado === "processo",
-                false,
-            ][d.g];
             const sources = edge.fontes || [edge.fonte || edge.origem];
-            if (
-                !relevant ||
-                (d.mode === "property" && !sources.includes("pesquisa_previa_bens")) ||
-                (d.feature !== null &&
-                    (d.feature >= 2 ||
-                        (!sources.some((k) => keyMatches(d, k)) &&
-                            !(d.feature === 1 && sources.includes("cadastro")))))
-            )
-                continue;
+            if (!(n.estado === "bem" || n.bem) || !sources.includes("pesquisa_previa_bens")) continue;
             const label = info ? n.sub || n.rotulo
-                : ["PF", "PJ"].includes(n.tipo_pessoa) ? tituloEstudio(n.rotulo) : n.rotulo;
-            const meta = [edge.rotulo, ...sources.map(src), edge.visto_em].filter(Boolean).join(" · ");
+                : ["PF", "PJ"].includes(n.tipo_pessoa) ? nomeEstudio(n.rotulo, n.documento || n.tipo_pessoa || n.id) : n.rotulo;
+            const meta = [edge.rotulo, ...sources.map(src), edge.visto_em].filter(Boolean).join(", ");
             const related = profile.pessoas[n.id];
             rows.set(
                 n.id,
@@ -837,7 +955,7 @@ window.estudioAcervo = function ({
             if (!keyMatches(d, item.chave, item.origem)) continue;
             const data = pair(
                 item.indicador?.label || item.resultado_rotulo || item.estado,
-                [item.origem, item.consultado_em].filter(Boolean).join(" · "),
+                [item.origem, item.consultado_em].filter(Boolean).join(", "),
             );
             rows.set(
                 "history:" + item.chave + ":" + item.consultado_em,
@@ -856,7 +974,7 @@ window.estudioAcervo = function ({
             flowPanel(
                 d,
                 target(d) +
-                    `<h3>${esc(tituloEstudio(c.nome))}</h3><p>${esc(tituloEstudio(c.grupo))} · ${esc(c.preco_label || "Preço sob consulta")}</p><p>Na próxima tela, confira os requisitos e o valor final antes de confirmar.</p>`,
+                    `<h3>${esc(tituloEstudio(c.nome))}</h3><p>${esc(tituloEstudio(c.grupo))}, ${esc(c.preco_label || "Preço sob consulta")}</p><p>Na próxima tela, confira os requisitos e o valor final antes de confirmar.</p>`,
                 back + link(c.url, "Ir para consulta " + arrow, "primary"),
             );
             return;
@@ -880,7 +998,8 @@ window.estudioAcervo = function ({
                 "link fullLink",
             );
         else body += action("startGoal", "Criar caso e abrir quadro", "link fullLink");
-        flowPanel(d, body, back + link("#perfil/" + Number(p.id), "Abrir ficha " + arrow, "primary"));
+        d.retomarResultado = () => flowPanel(d, body, back + link("#perfil/" + Number(p.id), "Abrir Ficha " + arrow, "primary"));
+        d.retomarResultado();
     }
     root.addEventListener("paginar", (event) => {
         if (event.target.closest(".dpages")) {
@@ -893,9 +1012,16 @@ window.estudioAcervo = function ({
         }
     });
     function openNew(d, goal) {
-        const doc = compactDocument(d?.p?.documento || d?.query || $("#target")?.value || "");
-        closePanel();
-        start(/^(?:\d{11}|[A-Z0-9]{12}\d{2})$/.test(doc) ? doc : "", goal);
+        const termo = d?.p?.documento || d?.query || $("#target")?.value.trim() || "";
+        if (!d) return start(termo, goal);
+        // O seletor do Acervo continua no mesmo diálogo e recupera a pesquisa ao voltar.
+        dialogState = null;
+        gaveta.el.classList.remove("drawer");
+        start(termo, goal, () => {
+            dialogState = d;
+            if (d.step === 2 && d.retomarResultado) d.retomarResultado();
+            else pickPerson(d);
+        }, gaveta);
     }
     async function dispatch(key, d) {
         const [name, param] = key.split(":"),
@@ -910,21 +1036,12 @@ window.estudioAcervo = function ({
             case "close":
                 closePanel();
                 break;
-            case "goal":
-                choose("goal", i);
-                break;
-            case "highlight":
-                choose("goal", highlights[i][3], i);
-                break;
             case "direta":
                 await consultas.open(i);
                 break;
             case "fees":
-                if (i === 1 || i === 2) {
-                    await consultas.open(i === 1 ? 0 : 4);
-                    break;
-                }
-                await propertyPanel(i);
+                if (i === 1) await consultas.open(0);
+                else await propertyPanel();
                 break;
             case "property":
                 choose("property", 1);
@@ -936,8 +1053,24 @@ window.estudioAcervo = function ({
             case "commit":
                 await commit(d);
                 break;
+            case "arquivar":
+            case "desarquivar":
+                await arquivarCaso(name === "arquivar");
+                break;
+            case "responsavel":
+                definirResponsavel();
+                break;
+            case "salvarResponsavel":
+                await salvarResponsavel(d);
+                break;
+            case "retryLinks":
+                await loadLinks(caseData);
+                break;
             case "clue":
-                compare(i);
+                resumo.compararFontes(caseData, i);
+                break;
+            case "addCaseTarget":
+                window.EstudioAlvos.abrir({ caso: { id: caseData.id, nome: caseData.nome }, origem: $('[data-act="addCaseTarget"]') });
                 break;
             case "attach":
                 choose("attach");
@@ -963,26 +1096,15 @@ window.estudioAcervo = function ({
             case "result":
                 await result(d);
                 break;
-            case "caseType":
-            case "resetCases":
-                caseType = param || "";
-                $("#mobileFilter").value = caseType;
-                if (name === "resetCases") {
-                    caseQuery = "";
-                    $("#caseSearch").value = "";
-                }
-                $("#filters").innerHTML = chips({ "": "Todos", ...states }, caseType, "caseType");
-                renderCases();
-                break;
             case "peopleType":
                 peopleType = param;
-                $("#mobileFilter").value = peopleType;
                 peoplePage = 1;
-                $("#filters").innerHTML = chips(
-                    { ...types, rede: "Descobertas" },
-                    peopleType,
-                    "peopleType",
-                );
+                for (const filtro of $("#filters").querySelectorAll("[data-act]")) {
+                    filtro.setAttribute("aria-pressed", String(filtro.dataset.act === "peopleType:" + peopleType));
+                }
+                await peopleList();
+                break;
+            case "reloadPeople":
                 await peopleList();
                 break;
             case "retry":
@@ -992,36 +1114,80 @@ window.estudioAcervo = function ({
         }
     }
     root.onclick = async (e) => {
+        const menu = $(".pessoaCasos[open]");
+        if (menu && !menu.querySelector("div").contains(e.target) && !menu.querySelector("summary").contains(e.target)) menu.open = false;
+        const propria = e.target.closest("[data-ficha-propria]");
+        if (propria) return window.EstudioAlvos.abrir({ valor: propria.dataset.fichaPropria, origem: "alvo" });
+        if (e.target.closest("[data-limpar-filtros]")) {
+            $('#filters [data-act="peopleType:"]')?.click();
+            $("#search").focus();
+            return;
+        }
+        if (e.target.closest("[data-limpar-busca]")) {
+            const campo = $("#search");
+            campo.value = "";
+            campo.dispatchEvent(new Event("input", { bubbles: true }));
+            return campo.focus();
+        }
+        if (e.target.closest("[data-exemplo]")) {
+            const campo = $("#search");
+            campo.value = fmt(exemploPessoas);
+            campo.dispatchEvent(new Event("input", { bubbles: true }));
+            return campo.focus();
+        }
+        const completarFicha = e.target.closest("[data-completar-ficha]");
+        if (completarFicha) {
+            const caso = Number(completarFicha.dataset.caso) || undefined;
+            return consultas.consultarPessoa({ pessoaId: Number(completarFicha.dataset.completarFicha), casoId: caso, completar: true });
+        }
+        const investigar = e.target.closest("[data-investigar]");
+        if (investigar) {
+            investigar.focus({ preventScroll: true });
+            return start(investigar.dataset.investigar);
+        }
+        const ligados = e.target.closest("[data-ligados]");
+        if (ligados) return window.estudioLigados(ligados, { api, gaveta, esc, avatar, personName, personLabel, icon, chevron, day });
         const btn = e.target.closest("[data-act]");
         if (!btn) {
             if (e.target.closest("a") && dialogState) closePanel();
             return;
         }
         // Mantenha o botão habilitado para o diálogo devolver o foco ao fechar.
-        if (btn.dataset.act === "newPerson") return newPerson();
+        if (btn.dataset.act === "addTarget") return window.EstudioAlvos.abrir({ valor: $("#target").value.trim() });
+        const [acao, indice] = btn.dataset.act.split(":");
+        if (acao === "goal") return consultas.familias.buscar(consultasAvulsas[indice].key, $("#target").value.trim());
         const d = dialogState;
         if (d) d.el.querySelector(".derr").textContent = "";
-        btn.disabled = true;
+        if (d || !["task", "note", "fees", "new", "clue", "attach", "responsavel"].includes(acao)) btn.disabled = true;
         try {
             await dispatch(btn.dataset.act, d);
         } catch (err) {
+            if (err.name === "AbortError" || !btn.isConnected) return;
             if (dialogState && (!d || d === dialogState)) $(".derr").textContent = err.message;
-            else if (!d) toast(err.message);
+            else if (!d) toast(err.message, { estado: "falhou" });
         } finally {
             btn.disabled = false;
         }
     };
-    root.onsubmit = (e) => {
+    root.onsubmit = async (e) => {
         e.preventDefault();
-        if (e.target.id === "quick") choose("lookup");
+        if (e.target.id === "pessoasBusca") {
+            const termo = $("#search").value.trim();
+            if (ultimaBusca?.termo !== termo) await peopleList();
+            if (activeRoute !== "pessoas" || peopleQuery !== termo || ultimaBusca?.termo !== termo || !ultimaBusca.documento) return;
+            if (ultimaBusca.id) location.hash = "#perfil/" + Number(ultimaBusca.id);
+            else if (ultimaBusca.documento !== exemploPessoas) start(ultimaBusca.documento);
+            return;
+        }
+        if (e.target.id !== "quick") return;
+        if (activeRoute === "casos") return $("#quick [data-act=addTarget]").click();
+        consultas.familias.buscar(null, $("#target").value.trim());
     };
     root.oninput = (e) => {
         const el = e.target;
-        if (el.id === "caseSearch") {
-            caseQuery = el.value.trim();
-            renderCases();
-        }
         if (el.id === "search") {
+            ultimaBusca = null;
+            $("#results [data-investigar]")?.closest(".pessoaConvite")?.remove();
             peopleQuery = el.value.trim();
             peoplePage = 1;
             peopleRequest++;
@@ -1034,7 +1200,7 @@ window.estudioAcervo = function ({
             d.page = 1;
             d.rows = null;
             d.seq++;
-            $("#pickList").innerHTML = empty("Buscando…");
+            $("#pickList").innerHTML = esqueletoEstudio.fichas();
             $(".dpages").innerHTML = "";
             clearTimeout(d.delay);
             d.delay = setTimeout(() => {
@@ -1045,28 +1211,73 @@ window.estudioAcervo = function ({
     root.onchange = (e) => {
         const d = dialogState,
             el = e.target;
-        if (el.id === "mobileFilter") {
-            dispatch(el.dataset.kind + ":" + el.value, null);
-            return;
-        }
         if (el.name === "origin") {
             d.choice = el.value;
             $("[data-act=result]").textContent = d.choice === "" ? "Ver resultado" : "Revisar fonte";
         }
-        if (el.id === "uf" || el.id === "city") {
-            if (el.id === "uf") {
-                d.uf = el.value;
-                d.city = null;
-            } else d.city = el.value;
+        if (el.id === "uf") {
+            d.uf = el.value;
             renderFees(d);
-            $("#" + el.id).focus();
+            $("#uf").focus();
         }
     };
+    // Um único atalho de busca para Casos, Consultas e seu histórico.
+    document.addEventListener("keydown", e => {
+        if (root.hidden || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.isComposing ||
+            !["casos", "consultas"].includes(activeRoute)) return;
+        const shadow = $("#workspace")?.shadowRoot;
+        if (document.querySelector("dialog[open]") || shadow?.querySelector("dialog[open]")) return;
+        const alvo = e.composedPath()[0];
+        const naBusca = alvo.id === "caseSearch";
+        if (alvo.isContentEditable || (alvo.matches("input, textarea, select") && !(naBusca && e.key === "ArrowDown"))) return;
+        if (e.key === "/") {
+            const busca = activeRoute === "casos" ? $("#target") || $("#caseSearch") :
+                shadow?.getElementById(shadow.getElementById("archive")?.hidden ? "search" : "findOld");
+            if (!busca || !busca.getClientRects().length) return;
+            e.preventDefault();
+            busca.focus();
+        } else if (activeRoute === "casos") {
+            const linha = alvo.closest?.("tr[data-caso]") || alvo.closest?.("tr[data-previa]")?.previousElementSibling;
+            if (e.key === "Enter" && !e.repeat && alvo.matches("tr[data-caso]")) {
+                e.preventDefault();
+                location.hash = "#caso/" + Number(alvo.dataset.caso);
+            } else if (e.key.toLowerCase() === "r" && !e.repeat && linha) {
+                e.preventDefault();
+                location.hash = "#resumo/" + Number(linha.dataset.caso);
+            } else if (e.key.toLowerCase() === "n" && !e.repeat) {
+                e.preventDefault();
+                openNew();
+            } else if (e.key.toLowerCase() === "f" && !e.repeat) {
+                // F abre a Ficha da linha em foco pelo link da pessoa, que leva o caso junto.
+                // Sem ficha, nada acontece.
+                const ficha = linha?.querySelector("a.casoPessoa[href]");
+                if (!ficha) return;
+                e.preventDefault();
+                ficha.click();
+            } else if (["ArrowUp", "ArrowDown"].includes(e.key)) {
+                if (!linha && !naBusca) return;
+                const linhas = [...document.querySelectorAll("#results tr[data-caso]")];
+                const destino = linhas[naBusca ? 0 : linhas.indexOf(linha) + (e.key === "ArrowDown" ? 1 : -1)];
+                e.preventDefault();
+                destino?.focus();
+            }
+        }
+    });
     root.onkeydown = (e) => {
+        const casosDaLinha = e.key === "Escape" && e.target.closest(".pessoaCasos[open]");
+        if (casosDaLinha) {
+            casosDaLinha.open = false;
+            casosDaLinha.querySelector("summary").focus();
+        }
         if (e.target.id === "findPerson" && ["Enter", "ArrowDown"].includes(e.key)) {
             e.preventDefault();
             $("#pickList button:not([disabled])")?.focus();
         }
     };
-    return { show, leave, catalogHeader };
+    return {
+        show, leave, catalogHeader, consultarPessoa: consultas.consultarPessoa,
+        ofertasQuadro: consultas.familias.ofertasQuadro, observarLotes: consultas.observarLotes,
+        proximoPasso: consultas.proximoPasso, verConsulta: consultas.verConsulta,
+        paginaResultado: consultas.paginaResultado, sairDaPagina: consultas.sairDaPagina,
+    };
 };

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-12-21
 owner: OficialData
 tags: [provedor, catalogo, infosimples]
 ---
@@ -34,7 +34,6 @@ Chaves declaradas com este provider, embora a documentação da origem fique no 
 - `ceat_trt_digital` → [justica-trabalho](../justica-trabalho/README.md).
 - `certidao_mpt` → [mpt](../mpt/README.md).
 - `certidao_mpf` → [mpf](../mpf/README.md).
-- `cenprot_sp_protestos` → [cenprot](../cenprot/README.md).
 - `falencias` → [tst](../tst/README.md).
 - `cgu_cnc` → [cgu](../cgu/README.md).
 - `cgu_cnc_agente_publico` → [cgu](../cgu/README.md).

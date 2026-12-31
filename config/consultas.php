@@ -8,6 +8,12 @@ foreach (array_keys(\App\Services\Consultas\ProviderResolver::PROVEDORES) as $no
 }
 
 return [
+    'cib' => [
+        'espera_inicial_segundos' => 20,
+        'espera_total_minutos' => 30,
+        'release_segundos' => 30,
+        'atendente_parado_minutos' => 10,
+    ],
 
     /*
     | Teto anti-abuso de chamadas por minuto, por CONTA.
@@ -33,15 +39,14 @@ return [
         // system do gov.br: o recibo do SIGEF `612` (33 KB) passava de 256 MB e 2 min com ela, e
         // sai em 1,9 s e 18 MB sem ela (medido em 2026-09-30, lotes 756 e 807).
         'css_bloqueado' => ['dsgov'],
-        // Teto de LINHAS impressas na evidência sintética das origens que não emitem documento
-        // (CETESB, SIAM/MG). O corte é declarado no rodapé da tabela — comprovante que trunca
-        // calado vira prova de um universo menor do que o real.
-        'max_registros' => (int) env('CONSULTAS_COMPROVANTE_MAX_REGISTROS', 400),
+        // Teto de LINHAS da "Lista Completa" no comprovante. O comprovante nasce dentro do job da
+        // consulta (timeout 600 s): 1.500 linhas custaram 131 s de CPU, e em 90 dias houve listas
+        // de 20.608 (pesquisa prévia), 7.851 e 2.000. Resultado, resumo e destaques contam a lista
+        // inteira; só a lista impressa é cortada, com o corte declarado na página 1 e no fim.
+        'max_registros' => (int) env('CONSULTAS_COMPROVANTE_MAX_REGISTROS', 500),
 
-        // Teto de ENDEREÇOS que ganham satélite + fachada no comprovante.
-        //
-        // A ficha investigativa de CPF é exceção desde 16/10/2026: todos os endereços distintos
-        // ganham seção, sem corte numérico, respeitando os gates e o orçamento de mapas.
+        // Imagens de localização nas fontes oficiais elegíveis. O comprovante comercial
+        // usa somente texto, inclusive para a ficha investigativa de CPF.
         'max_localizacoes' => (int) env('CONSULTAS_COMPROVANTE_MAX_LOCALIZACOES', 2),
 
         // Origem que responde uma TELA e mais nada (CETESB, SIAM/MG): a página que ela devolveu é
@@ -127,7 +132,7 @@ return [
     // lado. Faltando aqui, `consulta:smoke-fonte` anunciava "1 consulta PAGA ao InfoSimples"
     // antes de auditar um TJMG ou um TRF1 — e ainda exigia o documento na allowlist de teste
     // do InfoSimples para deixar rodar o que não custa nada.
-    'providers_gratuitos' => ['minhareceita', 'cetesb', 'siam', 'esaj', 'pje', 'tjrs_certidoes', 'tjdft_certidoes', 'stj_certidoes', 'rpa_mpf', 'rpa_trf3', 'rpa_trf6', 'mte_sit', 'datageo', 'geosampa', 'rfb_dump', 'sefaz_mg_cdt', 'sefaz_rs_csf', 'sefaz_go_certidao', 'sefaz_ba_dscre', 'sefaz_ms_pndfis', 'sefaz_mt_cnd', 'sefaz_ma_cnd', 'sefaz_pr_cnd', 'sefaz_ap_certidao', 'sefaz_pe_regularidade', 'sefaz_sp_certidao', 'assistido', 'datajud', 'portal_transparencia', 'tcu_certidoes', 'tjrj_certidoes', 'tjba_certidoes', 'tjba_saj', 'tjto_sproc', 'tjto_certidoes', 'tjgo_certidoes', 'seeu_publico', 'requerimento_email', 'sicar_wfs'],
+    'providers_gratuitos' => ['geo_publico', 'minhareceita', 'cetesb', 'siam', 'esaj', 'pje', 'tjrs_certidoes', 'tjdft_certidoes', 'stj_certidoes', 'rpa_mpf', 'rpa_trf3', 'rpa_trf6', 'mte_sit', 'receita_cib', 'incra_ccir', 'rfb_rffp', 'datageo', 'geosampa', 'rfb_dump', 'sefaz_mg_cdt', 'sefaz_rs_csf', 'sefaz_go_certidao', 'sefaz_ba_dscre', 'sefaz_ms_pndfis', 'sefaz_mt_cnd', 'sefaz_ma_cnd', 'sefaz_pr_cnd', 'sefaz_ap_certidao', 'sefaz_pe_regularidade', 'sefaz_sp_certidao', 'assistido', 'datajud', 'portal_transparencia', 'tcu_certidoes', 'tjrj_certidoes', 'tjba_certidoes', 'tjba_saj', 'tjto_sproc', 'tjto_certidoes', 'tjgo_certidoes', 'seeu_publico', 'requerimento_email', 'sicar_wfs'],
 
     // Caminho público medido por CNJ; documento continua no contrato da revenda.
     'cnj_seeu_provider' => env('CONSULTAS_CNJ_SEEU_PROVIDER', 'infosimples'),
@@ -964,6 +969,9 @@ return [
             // São 3 requisições por emissão (identificar, pedir, baixar). A origem é gratuita e
             // não declara limite; a pausa é educação com serviço público, como no TJRS.
             'pausa_ms' => (int) env('TJDFT_CERTIDOES_PAUSA_MS', 400),
+            // Teto para resolver o ALTCHA do passo 1 (prova de trabalho, 22/12/2026). O desafio vale
+            // 5 min; o provider para antes da validade, e o que passar vira retry.
+            'captcha_segundos' => (int) env('TJDFT_CERTIDOES_CAPTCHA_SEGUNDOS', 200),
         ],
 
         // STJ — certidão de distribuição pelo formulário público (caminho direto da `certidao_stj`).
@@ -1184,6 +1192,7 @@ return [
          * (docs/provedores/trf4/consulta.md). O eproc da 4ª Região não busca por parte; este
          * portal busca por CPF/CNPJ, OAB e número, por origem (TRF, PR, RS, SC). Turnstile resolvido
          * sem proxy foi aceito do nosso IP; as fichas da mesma sessão abrem sem token novo.
+         * Desde 21/12/2026 os pedidos saem pela ISP BR (`proxy_isp`, ponto `trf4_consulta`).
          */
         /*
          * Índice da Lista de Distribuição pública do eproc do TJSP (2026-10-02): a lista do dia traz todo
@@ -1220,6 +1229,8 @@ return [
         'trf4_consulta' => [
             'habilitado' => (bool) env('TRF4_CONSULTA_HABILITADO', false),
             'url' => env('TRF4_CONSULTA_URL', 'https://consulta.trf4.jus.br/trf4'),
+            // Desde 21/12/2026 o IP da VPS leva `500` vazio; pela ISP BR responde. Desligado = direto.
+            'proxy_isp' => (bool) env('TRF4_CONSULTA_PROXY_ISP', true),
             'timeout' => (int) env('TRF4_CONSULTA_TIMEOUT', 40),
             // A relação vem numa página só e pode ser enorme (Caixa no RS: 8.391 processos, 3,1 MB, 63 s).
             'timeout_relacao' => (int) env('TRF4_CONSULTA_TIMEOUT_RELACAO', 150),
@@ -1436,8 +1447,11 @@ return [
                         'primeiro-grau' => ['url' => 'https://consultapublica.tjpb.jus.br', 'contexto' => '/pje'],
                     ],
                     'graus_documento' => [1],
-                    'timeout' => 60, 'pausa_retentativa_ms' => 5000, 'pausa_entre_requisicoes_ms' => 2500,
-                    'max_buscas' => 1, 'max_fichas' => 1, 'tempo_max_s' => 150,
+                    // Ponte: 30 s para abrir, até 60 s de navegação e 15 s da entrada. O Laravel
+                    // soma 15 s ao timeout. O prazo de 450 s inclui a espera de ritmo e a ficha.
+                    'timeout' => 100, 'pausa_retentativa_ms' => 5000, 'pausa_entre_requisicoes_ms' => 2500,
+                    'prazo_ponte_s' => 450, 'limite_tarefas_ponte' => 1, 'tentativas_numero_ficha' => 1,
+                    'max_buscas' => 1, 'max_fichas' => 1, 'tempo_max_s' => 450,
                     'intervalo_minimo_s' => 90, 'espera_ritmo_max_s' => 120,
                 ],
                 // Rajada derruba: 12 fatias seguidas levaram o Akamai a recusar (403) até aba nova. No
@@ -2308,13 +2322,14 @@ return [
          * advogado — só número, classe, assunto, órgão julgador e `movimentos`. A descoberta por
          * documento continua sendo do e-SAJ e do PJe.
          *
-         * ⚠️ **A chave pública ROTACIONA.** A anterior foi revogada e devolve
+         * ⚠️ **A chave pública ROTACIONA** (trocada de novo antes de 12/12/2026: a velha passou a dar
+         * `401`, visto pelo canário em 24/12). A anterior foi revogada e devolve
          * `unable to find apikey`. A vigente sai de `datajud-wiki.cnj.jus.br/api-publica/acesso/`.
          * Sem chave configurada a fonte nasce `pronta() === false` — nunca consulta sem credencial.
          */
         'datajud' => [
             'base_url' => env('DATAJUD_BASE_URL', 'https://api-publica.datajud.cnj.jus.br'),
-            'api_key' => env('DATAJUD_API_KEY', 'cDZHYzlZa0JadVREZDJCendQbXY6SkJlTzNjLV9TRENyQk1RdnFKZGRQdw=='),
+            'api_key' => env('DATAJUD_API_KEY', 'TXpyMllLSUJIOW84aDU4bldtY2M6ZnQxaTN0WkxRcENaanQzWU9aRGw2dw=='),
             'timeout' => (int) env('DATAJUD_TIMEOUT', 30),
             /*
              * Teto de PEÇAS do mesmo número trazidas numa consulta.
@@ -2484,6 +2499,11 @@ return [
         // SICAR — WFS público do GeoServer, caminho próprio da `car_imovel` (`SicarWfsProvider`).
         // Sem login, sem captcha; responde direto da VPS de SP (medido 2026-10-20).
         // `max_vertices`: acima disso a geometria não é guardada no resultado, só a contagem.
+        'geo_publico' => [
+            'timeout' => (int) env('CONSULTAS_GEO_PUBLICO_TIMEOUT', 20),
+            'mapa_max_chamadas' => (int) env('CONSULTAS_GEO_MAPA_MAX_CHAMADAS', 80),
+            'mapa_max_segundos' => (float) env('CONSULTAS_GEO_MAPA_MAX_SEGUNDOS', 75),
+        ],
         'sicar_wfs' => [
             'base_url' => env('SICAR_WFS_BASE_URL', 'https://geoserver.car.gov.br/geoserver/sicar/wfs'),
             'timeout' => (int) env('SICAR_WFS_TIMEOUT', 30),
@@ -2528,6 +2548,14 @@ return [
             // O que UM desafio custa do nosso caixa no 2Captcha, em R$. Vai para `provedor_custos`
             // multiplicado pelas tentativas — nunca o preço de venda da fonte.
             'custo_captcha' => (float) env('BCB_SVR_CUSTO_CAPTCHA', 0.01),
+        ],
+
+        // Receita Federal: representações fiscais para fins penais (RFFP). Público, sem captcha; a página
+        // entrega o cookie do balanceador e a consulta sem ele não responde. Relatório de empresa grande
+        // levou 9 s na recon (22/12/2026). docs/provedores/receita-federal/rffp.md
+        'rfb_rffp' => [
+            'base_url' => env('RFB_RFFP_BASE_URL', 'https://servicos.receitafederal.gov.br/servico/rffp'),
+            'timeout' => (int) env('RFB_RFFP_TIMEOUT', 60),
         ],
 
         // CDT — Certidão de Débitos Tributários da SEFAZ-MG. Origem PÚBLICA e gratuita, mas atrás
@@ -2756,21 +2784,24 @@ return [
             // Id da consulta por chave de fonte (conferido em `GET /consultas`, 2026-10-07).
             'consultas' => [
                 'protestos' => '217',
-                'protestos_resumo_pf' => '39',
-                'protestos_resumo_pj' => '40',
                 // CADIN Nacional (dívida ativa União/FGTS/Previdência/BB/Bacen/ANM), Fase A 2026-10-07.
                 'cadin_nacional_pf' => '52',
                 'cadin_nacional_pj' => '59',
                 // Crédito (bureau), Fase A 2026-10-07 — docs/provedores/sollos/credito-avulsas.md.
                 'credito_score_pf' => '49',
                 'credito_score_pj' => '88',
+                'serasa_pf' => '128',
+                'serasa_pj' => '149',
                 'cadastro_quod_pf' => '118',
                 'cadastro_quod_pj' => '119',
+                'quod_restritivo_acoes_pf' => '32',
+                'quod_restritivo_acoes_pj' => '34',
                 'renda_presumida' => '83',
             ],
             // Preço de tabela da conta por id (R$), para o ledger de custo do provedor.
-            'precos' => ['217' => 1.80, '39' => 0.28, '40' => 0.28, '52' => 0.19, '59' => 0.19,
-                '49' => 0.89, '88' => 1.29, '118' => 0.59, '119' => 0.79, '83' => 0.12],
+            'precos' => ['217' => 1.80, '52' => 0.19, '59' => 0.19,
+                '49' => 0.89, '88' => 1.29, '118' => 0.59, '119' => 0.79, '83' => 0.12,
+                '32' => 0.69, '34' => 0.89, '128' => 4.90, '149' => 5.49],
 
             /*
              * 🔴 O `400` que é falha NOSSA, não do alvo — assinaturas no corpo da resposta.
@@ -2822,9 +2853,6 @@ return [
             // qualquer entrada aqui confortavelmente abaixo de 590.
             'timeout_por_slug' => [
                 'ibama/autuacoes' => (int) env('INFOSIMPLES_TIMEOUT_IBAMA_AUTUACOES', 300),
-                // O painel media 68,8s, mas o smoke PF de 2026-07-30 passou de 120s e teria virado
-                // `605` no default — timeout cobrado, sem entregar nada.
-                'cenprot-sp/protestos' => (int) env('INFOSIMPLES_TIMEOUT_CENPROT_SP', 240),
                 // Média medida no painel: 155,3 s — acima do default de 120 s, que devolveria
                 // `605` (timeout) num pedido que a origem estava processando normalmente.
                 // 300s NÃO bastou: medido `605` em 2026-08-11 com `code_message` "A consulta não foi
@@ -3292,6 +3320,10 @@ return [
     // docs/plataforma/camada-consultas/listas-publicas.md
     'ofac_sancoes_provider' => env('CONSULTAS_OFAC_SANCOES_PROVIDER', 'infosimples'),
     'onu_sancoes_provider' => env('CONSULTAS_ONU_SANCOES_PROVIDER', 'infosimples'),
+    // PEP, União Europeia e Reino Unido só existem na base própria: não há revenda para voltar.
+    'pep_cgu_provider' => 'listas_publicas',
+    'ue_sancoes_provider' => 'listas_publicas',
+    'uk_sancoes_provider' => 'listas_publicas',
     'icij_offshore_leaks_provider' => env('CONSULTAS_ICIJ_OFFSHORE_LEAKS_PROVIDER', 'infosimples'),
     'sit_trabalho_escravo_provider' => env('CONSULTAS_SIT_TRABALHO_ESCRAVO_PROVIDER', 'infosimples'),
 
@@ -3456,7 +3488,6 @@ return [
         'trf4_processos_segundo_grau' => 'a consulta do TRF4 abre a ficha de cada processo e pode levar cerca de 1 minuto',
         'sigef_parcelas' => 'o SIGEF/INCRA é lento e pode levar 1–2 minutos',
         'sigef_detalhes_parcela' => 'o SIGEF/INCRA é lento e pode levar 1–2 minutos',
-        'cenprot_sp_protestos' => 'a central de protestos de SP pode levar 1–3 minutos',
         'certidao_tjsp' => 'o portal de certidões do TJSP é lento na hora de baixar a certidão',
         'certidao_tjsp_civel_2grau' => 'o portal de certidões do TJSP é lento na hora de baixar a certidão',
         'certidao_tjsp_criminal_eproc' => 'o portal de certidões do TJSP é lento na hora de baixar a certidão',
@@ -3638,16 +3669,17 @@ return [
         'cepim' => 'integridade',
         'leniencia' => 'integridade',
         'ceaf' => 'integridade',
+        'garantia_safra' => 'imoveis',
         'tce_sp_apenados' => 'integridade',
         'protestos' => 'passivo',
-        'protestos_resumo' => 'passivo',
         'cadin_nacional' => 'passivo',
         // Bureau de crédito pela Sollos (2026-10-07): etapa e grupo próprios, "Crédito e restrições".
         'credito_score_pf' => 'credito',
         'credito_score_pj' => 'credito',
+        'serasa' => 'credito',
         'cadastro_quod' => 'credito',
+        'quod_restritivo_acoes' => 'credito',
         'renda_presumida' => 'credito',
-        'cenprot_sp_protestos' => 'passivo',
         'falencias' => 'passivo',
         'cadastro_pf' => 'cadastrais',
         // As três buscas inversas rodam ANTES de qualquer coisa que dependa do documento — são
@@ -3680,6 +3712,7 @@ return [
         'tcu_contas_irregulares_eleitoral' => 'integridade',
         'bcb_valores_receber' => 'patrimonio',
         'inpi_marcas_titular' => 'patrimonio',
+        'ambiental_documento' => 'ambiental',
         'ibama_embargos' => 'ambiental',
         'ibama_debitos' => 'ambiental',
         'ibama_regularidade' => 'ambiental',
@@ -3710,10 +3743,14 @@ return [
         'participacao_societaria' => 'patrimonio',
         'historico_veicular' => 'patrimonio',
         'confirmacao_veicular' => 'patrimonio',
+        'mapa_propriedade' => 'imoveis',
         'car_imovel' => 'imoveis',
         'cafir_imovel' => 'imoveis',
+        'cib_imovel' => 'imoveis',
         'nirf_imovel' => 'imoveis',
+        'nirf_imovel_direta' => 'imoveis',
         'sncr_ccir' => 'imoveis',
+        'sncr_ccir_direta' => 'imoveis',
         'pref_sp_valor_referencia' => 'imoveis',
         'tse_processos' => 'processual',
         'trf2_processos' => 'processual',
@@ -3730,6 +3767,7 @@ return [
         'mte_certidao_debitos' => 'passivo',
         'mte_certidao_debitos_direta' => 'passivo',
         'sit_trabalho_escravo' => 'integridade',
+        'rfb_representacao_penal' => 'integridade',
         'pref_sp_ccm' => 'cadastrais',
         'jucesp_ficha' => 'cadastrais',
         'jucesp_completa' => 'cadastrais',
@@ -3787,6 +3825,10 @@ return [
         'cnj_seeu_processos' => 'processual',
         'ofac_sancoes' => 'integridade',
         'onu_sancoes' => 'integridade',
+        'ue_sancoes' => 'integridade',
+        'uk_sancoes' => 'integridade',
+        // A etapa de integridade se chama "Integridade e Sanções", e cargo público não é sanção.
+        'pep_cgu' => 'cadastrais',
         'icij_offshore_leaks' => 'integridade',
     ],
 
@@ -3987,23 +4029,22 @@ return [
         'cgu_cnc_agente_publico' => 'CGU: Certidão Correcional de agente público',
         'cepim' => 'CEPIM (entidades privadas impedidas)',
         'leniencia' => 'Acordos de Leniência (CGU)',
+        'garantia_safra' => 'Portal da Transparência: Garantia-Safra',
         'ceaf' => 'CEAF (expulsões da administração federal)',
         'tce_sp_apenados' => 'TCE-SP: Certidão de Apenados',
         // "Nacionais" no rótulo é o que separa esta da irmã paulista na vitrine: as duas viviam
         // como "Protestos em Cartório", e o cliente escolhia pela sigla entre parênteses. O
         // ALCANCE é a diferença que importa na hora de comprar, então ele vai no nome.
-        // Duas consultas, mesma relação de títulos: a diferença vendida é a DATA, e ela vai no nome
-        // (Felipe, 2026-10-07). Sollos #217 × #39/#40 — ver ProtestosFonte e ProtestosResumoFonte.
         'protestos' => 'Protestos Nacionais, com a data de cada protesto',
-        'protestos_resumo' => 'Protestos Nacionais: resumo, sem datas',
         'cadin_nacional' => 'Dívida ativa: CADIN Nacional (União, FGTS, Previdência)',
         'credito_score_pf' => 'Score de crédito e negativações: CPF',
         'credito_score_pj' => 'Score de crédito e risco: CNPJ',
         'cadastro_quod' => 'Cadastro em bureau de crédito (Quod)',
+        'quod_restritivo_acoes' => 'Cobranças, negativações, falências e cheques sem fundo',
         'renda_presumida' => 'Renda presumida e classe econômica',
         // AppConsultaAi (21/11/2026), fora de venda: nome dado em 06/12/2026 para a tela nunca
         // mostrar a chave nem o fornecedor quando abrirem.
-        'serasa' => 'Score e restrições de crédito (Serasa)',
+        'serasa' => 'Serasa',
         'veicular_base_nacional' => 'Veículo pela placa: dados e restrições',
         'veicular_buskar_total' => 'Veículo pela placa: dossiê completo',
         'veicular_recall' => 'Veículo pela placa: recall do fabricante',
@@ -4020,7 +4061,6 @@ return [
         // "Nacional" no rótulo é o alcance, que é a decisão de compra — e o que separa esta
         // da `ConsultaVeicularEstadual`, que entra por PLACA e é outro produto.
         'historico_veicular' => 'Veículos por CPF/CNPJ: Nacional',
-        'cenprot_sp_protestos' => 'Protestos em Cartório de São Paulo (CENPROT-SP)',
         'falencias' => 'Falências e Recuperações (TST)',
         'cadastro_pf' => 'Cadastro e situação do CPF (Receita Federal)',
         // O rótulo tem de separar as duas na vitrine sem exigir que o cliente leia a descrição:
@@ -4065,6 +4105,7 @@ return [
         'tcu_contas_irregulares_eleitoral' => 'TCU: Contas Irregulares (fins eleitorais)',
         'bcb_valores_receber' => 'Banco Central: Valores a Receber',
         'inpi_marcas_titular' => 'INPI: Marcas por titular',
+        'ambiental_documento' => 'Embargos e autuações ambientais (Ibama e ICMBio)',
         'ibama_embargos' => 'IBAMA: Certidão de Embargos',
         'ibama_debitos' => 'IBAMA: Certidão de Débitos',
         'ibama_regularidade' => 'IBAMA: Certificado de Regularidade',
@@ -4073,10 +4114,14 @@ return [
         'sigef_detalhes_parcela' => 'INCRA/SIGEF: Detalhe e registro da parcela',
         'vinculos_societarios' => 'Vínculos societários (participações)',
         'participacao_societaria' => 'Participação societária (Receita Federal, base nacional)',
+        'mapa_propriedade' => 'Mapa da propriedade rural',
         'car_imovel' => 'CAR: Dados e polígono do imóvel',
         'cafir_imovel' => 'Receita Federal: CAFIR do imóvel',
+        'cib_imovel' => 'Receita Federal: Cadastro Imobiliário Brasileiro (CIB)',
         'nirf_imovel' => 'Receita Federal: Certidão NIRF/CIB',
+        'nirf_imovel_direta' => 'Receita Federal: Certidão NIRF/CIB',
         'sncr_ccir' => 'SNCR: Certificado CCIR',
+        'sncr_ccir_direta' => 'SNCR: Certificado CCIR',
         'tse_processos' => 'TSE/PJe: Processos por parte',
         'trf2_processos' => 'TRF2: Processos por parte',
         'trf5_processos' => 'TRF5: Processos por parte',
@@ -4312,6 +4357,7 @@ return [
         'mte_certidao_debitos' => 'MTE: Certidão de Débitos Trabalhistas',
         'mte_certidao_debitos_direta' => 'MTE: Certidão de Débitos Trabalhistas',
         'sit_trabalho_escravo' => 'SIT: Trabalho Escravo',
+        'rfb_representacao_penal' => 'Receita Federal: Representações Fiscais para Fins Penais',
         'pref_sp_divida_ativa' => 'Prefeitura de São Paulo: Dívida Ativa',
         'pref_sp_cadin' => 'Prefeitura de São Paulo: CADIN',
         'mp_sp_inquerito_civil' => 'MP-SP: Inquérito Civil',
@@ -4324,6 +4370,9 @@ return [
         'cnj_seeu_processos' => 'CNJ/SEEU: Processos',
         'ofac_sancoes' => 'OFAC: Sanções',
         'onu_sancoes' => 'ONU: Sanções',
+        'ue_sancoes' => 'União Europeia: Sanções',
+        'uk_sancoes' => 'Reino Unido: Sanções',
+        'pep_cgu' => 'CGU: Pessoas Expostas Politicamente',
         'icij_offshore_leaks' => 'ICIJ: Offshore Leaks',
 
         // Verticais São Paulo F7–F10 — fontes de dado/gov/cart ainda em manutenção.
@@ -5195,18 +5244,13 @@ return [
         'cgu_cnc_agente_publico' => (float) env('CONSULTA_CREDITOS_CGU_CNC_AGENTE_PUBLICO', 1.00),
         'cepim' => (float) env('CONSULTA_CREDITOS_CEPIM', 1.00),
         'leniencia' => (float) env('CONSULTA_CREDITOS_LENIENCIA', 1.00),
+        'garantia_safra' => (float) env('CONSULTA_CREDITOS_GARANTIA_SAFRA', 1.00),
         'ceaf' => (float) env('CONSULTA_CREDITOS_CEAF', 1.00),
         // Custo real R$ 0,28 (R$ 0,24 + R$ 0,04 de adicional por chamada, painel 2026-07-29) — o
         // único slug do vertical com adicional. Venda no padrão de R$ 1,00.
         'tce_sp_apenados' => (float) env('CONSULTA_CREDITOS_TCE_SP_APENADOS', 1.00),
-        // Protestos IEPTB nacional MUDOU DE PROVEDOR em 2026-08-27: saiu da InfoSimples
-        // (`ieptb/protestos`, R$ 0,32 + login GOV.BR do solicitante + limite diário) e passou para
-        // a Direct Data (`ProtestosOnline`), sem login. O custo é o de TABELA do catálogo
-        // Direct Data — conferir na primeira fatura e corrigir aqui se divergir.
-        // Desde 2026-10-07: Sollos #217 (com datas) a R$ 1,80 e #39/#40 (resumo, sem datas) a R$ 0,28,
-        // preços da conta conferidos em `GET /consultas` e no `/faturamento`.
+        // Sollos #217 com datas, conferida em GET /consultas e no faturamento.
         'protestos' => (float) env('CONSULTA_CREDITOS_PROTESTOS', 1.80),
-        'protestos_resumo' => (float) env('CONSULTA_CREDITOS_PROTESTOS_RESUMO', 0.28),
         // CADIN Nacional pela Sollos (#52/#59), preço da conta medido na Fase A de 2026-10-07.
         'cadin_nacional' => (float) env('CONSULTA_CREDITOS_CADIN_NACIONAL', 0.19),
         // Bureau de crédito pela Sollos, preço da conta medido na Fase A de 2026-10-07. Quod: o maior
@@ -5214,6 +5258,7 @@ return [
         'credito_score_pf' => (float) env('CONSULTA_CREDITOS_CREDITO_SCORE_PF', 0.89),
         'credito_score_pj' => (float) env('CONSULTA_CREDITOS_CREDITO_SCORE_PJ', 1.29),
         'cadastro_quod' => (float) env('CONSULTA_CREDITOS_CADASTRO_QUOD', 0.79),
+        'quod_restritivo_acoes' => 0.89,
         // Consulta Veicular Nacional pela AppConsultaAi (placa). Fora de venda: sem preço comercial ainda.
         'veicular_base_nacional' => 1.70,
         'veicular_buskar_total' => 25.00,
@@ -5228,15 +5273,14 @@ return [
         'veicular_endereco_telefone_placa' => 6.00,
         'veicular_roubo_furto' => 6.80,
         'veicular_leilao_score' => 11.20,
-        // Serasa Premium v3 pela AppConsultaAi (PF e PJ; PJ sem preço próprio no catálogo, mesmo valor).
-        'serasa' => 4.00,
+        // Sollos #128 (CPF, 4,90) e #149 (CNPJ, 5,49): vale o maior.
+        'serasa' => 5.49,
         'renda_presumida' => (float) env('CONSULTA_CREDITOS_RENDA_PRESUMIDA', 0.12),
         // Histórico Veicular Nacional (Direct Data `HistoricoVeiculosNacional`). Custo de
         // TABELA do catálogo — conferir na primeira fatura e corrigir aqui se divergir.
         // A irmã `ConsultaVeicularFrotasNacional` traz renavam+motor a mais por R$ 4,55
         // (2,5x) sobre a MESMA base anual e sem data de aquisição: fora, por decisão.
         'historico_veicular' => (float) env('CONSULTA_CREDITOS_HISTORICO_VEICULAR', 1.80),
-        'cenprot_sp_protestos' => (float) env('CONSULTA_CREDITOS_CENPROT_SP_PROTESTOS', 1.00),
         'falencias' => (float) env('CONSULTA_CREDITOS_FALENCIAS', 1.00),
         'cadastro_pf' => (float) env('CONSULTA_CREDITOS_CADASTRO_PF', 0.20),
         // Óbito (Direct Data `Obito`). Custo de TABELA do catálogo — conferir na primeira fatura.
@@ -5309,6 +5353,7 @@ return [
         'tcu_contas_irregulares_eleitoral' => (float) env('CONSULTA_CREDITOS_TCU_CONTAS_IRREGULARES_ELEITORAL', 1.00),
         'bcb_valores_receber' => (float) env('CONSULTA_CREDITOS_BCB_VALORES_RECEBER', 1.00),
         'inpi_marcas_titular' => (float) env('CONSULTA_CREDITOS_INPI_MARCAS_TITULAR', 1.00),
+        'ambiental_documento' => (float) env('CONSULTA_CREDITOS_AMBIENTAL_DOCUMENTO', 1.00),
         'ibama_embargos' => (float) env('CONSULTA_CREDITOS_IBAMA_EMBARGOS', 1.00),
         'ibama_debitos' => (float) env('CONSULTA_CREDITOS_IBAMA_DEBITOS', 1.00),
         'ibama_regularidade' => (float) env('CONSULTA_CREDITOS_IBAMA_REGULARIDADE', 1.00),
@@ -5322,8 +5367,13 @@ return [
         'participacao_societaria' => 0.00,
         // Vertical rural — stub R$ 1,00 até o `header.price` real aparecer no smoke.
         'sncr_ccir' => (float) env('CONSULTA_CREDITOS_SNCR_CCIR', 1.00),
+        'sncr_ccir_direta' => (float) env('CONSULTA_CREDITOS_SNCR_CCIR', 1.00),
         'cafir_imovel' => (float) env('CONSULTA_CREDITOS_CAFIR_IMOVEL', 1.00),
+        'cib_imovel' => (float) env('CONSULTA_CREDITOS_CIB_IMOVEL', 1.00),
         'nirf_imovel' => (float) env('CONSULTA_CREDITOS_NIRF_IMOVEL', 1.00),
+        // Caminho direto (robô da Receita, 24/12/2026): mesmo produto, mesmo preço, mesma env.
+        'nirf_imovel_direta' => (float) env('CONSULTA_CREDITOS_NIRF_IMOVEL', 1.00),
+        'mapa_propriedade' => (float) env('CONSULTA_CREDITOS_MAPA_PROPRIEDADE', 4.90),
         'car_imovel' => (float) env('CONSULTA_CREDITOS_CAR_IMOVEL', 1.00),
         // Consultas processuais (lista de processos por parte) — custo conservador até smoke.
         'trf2_processos' => (float) env('CONSULTA_CREDITOS_TRF2_PROCESSOS', 1.00),
@@ -5411,6 +5461,7 @@ return [
         'mte_certidao_debitos' => (float) env('CONSULTA_CREDITOS_MTE_CERTIDAO_DEBITOS', 1.00),
         'mte_certidao_debitos_direta' => (float) env('CONSULTA_CREDITOS_MTE_CERTIDAO_DEBITOS', 1.00),
         'sit_trabalho_escravo' => (float) env('CONSULTA_CREDITOS_SIT_TRABALHO_ESCRAVO', 1.00),
+        'rfb_representacao_penal' => (float) env('CONSULTA_CREDITOS_RFB_REPRESENTACAO_PENAL', 1.00),
         'pref_sp_ccm' => (float) env('CONSULTA_CREDITOS_PREF_SP_CCM', 0.20),
         // O painel ecoa `price: "0.00001"` no exemplo do 200 — implausível para o padrão da casa
         // (R$ 0,20–0,28) e tratado como placeholder. Preço de venda no padrão até o smoke medir.
@@ -5468,6 +5519,9 @@ return [
         'cnj_seeu_processos' => (float) env('CONSULTA_CREDITOS_CNJ_SEEU_PROCESSOS', 1.00),
         'ofac_sancoes' => (float) env('CONSULTA_CREDITOS_OFAC_SANCOES', 1.00),
         'onu_sancoes' => (float) env('CONSULTA_CREDITOS_ONU_SANCOES', 1.00),
+        'ue_sancoes' => (float) env('CONSULTA_CREDITOS_UE_SANCOES', 1.00),
+        'uk_sancoes' => (float) env('CONSULTA_CREDITOS_UK_SANCOES', 1.00),
+        'pep_cgu' => (float) env('CONSULTA_CREDITOS_PEP_CGU', 1.00),
         'icij_offshore_leaks' => (float) env('CONSULTA_CREDITOS_ICIJ_OFFSHORE_LEAKS', 1.00),
         // Situação Fiscal (GOV.BR): custo InfoSimples real R$ 0,28 (0,08 adicional + base).
         'receita_situacao_fiscal' => (float) env('CONSULTA_CREDITOS_RECEITA_SITUACAO_FISCAL', 1.00),

@@ -4,20 +4,27 @@ namespace App\Services\Consultas\Providers;
 
 use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\Dto\RespostaProvider;
+use App\Services\Consultas\Rfb\CertidaoPdf;
+use App\Services\Consultas\Rfb\CertidoesFila;
 use App\Services\Rpa\EstadoLeitura;
-use App\Services\Rpa\RpaClient;
 use App\Support\Cno;
+use App\Support\PdfTexto;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Certidões da Receita Federal direto de `servicos.receitafederal.gov.br`, pelo contêiner de RPA —
- * no lugar da revenda InfoSimples.
+ * Certidões da Receita Federal direto de `servicos.receitafederal.gov.br` — no lugar da revenda InfoSimples.
  *
- * 🟢 **Atende TRÊS alvos da mesma SPA** (`params['tipo']`), e é por isso que a classe se chama pelo
+ * 🟢 **Transporte desde 22/12/2026: a fila do atendente do CIB** ({@see CertidoesFila}). A porta da tela
+ * recusa Chrome limpo com `023` (era o que derrubou o robô antigo do rpa-1) e abre sem desafio no Chrome do
+ * CIB, logado no portal com o e-CNPJ. O contrato de resposta é o mesmo do robô antigo, então as regras de
+ * desfecho abaixo não mudaram. Medição: docs/provedores/receita-federal/cnd-federal.md.
+ *
+ * 🟢 **Atende QUATRO alvos da mesma SPA** (`params['tipo']`), e é por isso que a classe se chama pelo
  * provedor e não pela certidão: `PJ` e `PF` são a CND Federal ({@see CndFederalDiretaFonte}); `OBRA`
  * é a Certidão de Regularidade Fiscal de Obra ({@see \App\Services\Consultas\Fontes\CndObraFonte}),
- * que entra pelo CNO + aferição e é a linha A52 do checklist de imóvel urbano. Mesmo host, mesmo
+ * que entra pelo CNO + aferição e é a linha A52 do checklist de imóvel urbano; `ITR` é a certidão de
+ * imóvel rural ({@see \App\Services\Consultas\Fontes\NirfImovelDiretaFonte}, 24/12/2026), pelo NIRF/CIB. Mesmo host, mesmo
  * captcha, mesma fila, mesmos desfechos — muda a rota da SPA e um campo de formulário.
  *
  * Molde do {@see RpaCndtProvider} (mesma casa: `RpaClient` injetado, `RespostaProvider` na saída),
@@ -84,7 +91,7 @@ class RfbCertidoesProvider implements ConsultaProvider
      *
      * ⚠️ Nenhum dos dois diz nada sobre débito da obra. Sem documento não há veredito.
      */
-    private const IDENTIFICADOR_RECUSADO = ['NaoCadastrado', 'AfericaoCancelada'];
+    private const IDENTIFICADOR_RECUSADO = ['NaoCadastrado', 'AfericaoCancelada', 'DataNascimentoDiferente'];
 
     /**
      * Códigos que precisam de MÃO HUMANA — viram `fatal`, que estorna e alerta.
@@ -95,7 +102,12 @@ class RfbCertidoesProvider implements ConsultaProvider
      */
     private const EXIGE_HUMANO = ['032', 'SELETOR_AUSENTE', 'FORMA_INESPERADA'];
 
-    public function __construct(private RpaClient $rpa = new RpaClient) {}
+    public function __construct(private ?CertidoesFila $fila = null) {}
+
+    private function fila(): CertidoesFila
+    {
+        return $this->fila ??= app(CertidoesFila::class);
+    }
 
     public function nome(): string
     {
@@ -103,12 +115,15 @@ class RfbCertidoesProvider implements ConsultaProvider
     }
 
     /**
-     * @param  array{ni?:string, tipo?:'PJ'|'PF'|'OBRA', nascimento?:string, afericao?:string, teto?:int}  $params
+     * @param  array{ni?:string, tipo?:'PJ'|'PF'|'OBRA'|'ITR', nascimento?:string, afericao?:string, teto?:int}  $params
      */
     public function consultar(string $slug, array $params): RespostaProvider
     {
-        $documento = preg_replace('/\D/', '', (string) ($params['ni'] ?? ''));
         $tipo = strtoupper((string) ($params['tipo'] ?? 'PJ'));
+        // O número do imóvel rural (NIRF/CIB) aceita letras na tela da origem; os outros três são só dígitos.
+        $documento = $tipo === 'ITR'
+            ? strtoupper((string) preg_replace('/[^0-9A-Za-z]/', '', (string) ($params['ni'] ?? '')))
+            : preg_replace('/\D/', '', (string) ($params['ni'] ?? ''));
         $nascimento = $params['nascimento'] ?? null;
 
         // 🔴 A OBRA é o terceiro tipo desta SPA, e a checagem dela é OUTRA: 12 dígitos com dígito
@@ -119,6 +134,14 @@ class RfbCertidoesProvider implements ConsultaProvider
             if (! Cno::valido($documento)) {
                 return new RespostaProvider('fatal', 422, ['_faltando' => 'cno'],
                     'A Certidão de Obra não chegou a ser pedida: o CNO informado não passou no dígito verificador.',
+                    billable: false, price: 0.0);
+            }
+        } elseif ($tipo === 'ITR') {
+            // Imóvel rural (24/12/2026): a tela `#/home/cib` exige 8 caracteres. Conferir aqui evita a
+            // corrida contra o captcha para ouvir "não cadastrado" no fim.
+            if (preg_match('/^[A-Z0-9]{8}$/', $documento) !== 1) {
+                return new RespostaProvider('fatal', 422, ['_faltando' => 'cib'],
+                    'A certidão de imóvel rural não chegou a ser pedida: o NIRF ou CIB informado não tem 8 caracteres.',
                     billable: false, price: 0.0);
             }
         } elseif (strlen($documento) !== 11 && strlen($documento) !== 14) {
@@ -165,11 +188,10 @@ class RfbCertidoesProvider implements ConsultaProvider
             return $this->naoConcluiu('COOLDOWN');
         }
 
-        $r = $this->rpa->cndFederalEmitir(
+        $r = $this->fila()->emitir(
             $documento,
             $tipo,
             $nascimento,
-            (int) ($params['teto'] ?? 40),
             $tipo === 'OBRA' ? Cno::afericao($params['afericao'] ?? null) : null,
         );
 
@@ -200,9 +222,13 @@ class RfbCertidoesProvider implements ConsultaProvider
         if (in_array($codigo, self::IDENTIFICADOR_RECUSADO, true)) {
             return new RespostaProvider('erro_participante', 200, [
                 '_codigo' => $codigo,
-                'mensagem' => (string) ($r['mensagem'] ?? ($codigo === 'NaoCadastrado'
-                    ? 'A Receita Federal não encontrou este CNO no cadastro de obras.'
-                    : 'A aferição informada para esta obra está cancelada.')),
+                'mensagem' => (string) (filled($r['mensagem'] ?? null) ? $r['mensagem'] : match ($codigo) {
+                    'NaoCadastrado' => $tipo === 'ITR'
+                        ? 'A Receita Federal não encontrou este imóvel rural (NIRF/CIB) no cadastro.'
+                        : 'A Receita Federal não encontrou este CNO no cadastro de obras.',
+                    'DataNascimentoDiferente' => 'A data de nascimento informada não confere com a do CPF na Receita Federal.',
+                    default => 'A aferição informada para esta obra está cancelada.',
+                }),
             ], null, billable: false, price: 0.0);
         }
 
@@ -260,12 +286,24 @@ class RfbCertidoesProvider implements ConsultaProvider
     {
         $certidao = (array) ($r['certidao'] ?? []);
 
+        // 🔴 A emissão nova devolve o PDF sem tipo (medido em 22/12/2026). O robô reconsulta; se a
+        // reconsulta falhou, o tipo sai do texto do próprio PDF. Sem nenhum dos dois, fica sem tipo, e a
+        // fonte diz INDETERMINADO: nunca "Negativa" por suposição.
+        if (blank($certidao['tipoCertidao'] ?? null)) {
+            $lido = $this->lerPdf((string) $r['pdf']);
+            $certidao['tipoCertidao'] = $lido['tipo'];
+            $certidao['numeroControle'] ??= $lido['codigo'];
+            $certidao['dataValidade'] ??= $lido['validade'];
+        }
+
         return new RespostaProvider('sucesso', 200, [
             // 🔴 A obra é identificada pelo par CNO + aferição, e ele é ECOADO da entrada porque a
             // origem não o repete na resposta. Sem isto o card da certidão sairia sem dizer DE QUAL
             // obra ele fala — e o cliente que consultou três obras no mesmo lote não teria como
             // distinguir os documentos.
             'cno' => $tipo === 'OBRA' ? $ni : null,
+            // Mesmo motivo para o imóvel rural: a origem não repete o número na resposta.
+            'cib' => $tipo === 'ITR' ? $ni : null,
             'afericao' => $tipo === 'OBRA' ? $afericao : null,
             // 🔴 O tipo vai como a ORIGEM declarou. "Positiva com efeitos de negativa" NÃO é
             // "Negativa": é débito com exigibilidade suspensa, e quem lê um parecer precisa saber a
@@ -283,6 +321,16 @@ class RfbCertidoesProvider implements ConsultaProvider
             // Lido e APAGADO pelo job depois de arquivar o arquivo — nunca chega ao banco.
             'pdf' => $r['pdf'],
         ], null, billable: false, price: 0.0);
+    }
+
+    /** @return array{tipo: ?string, codigo: ?string, validade: ?string} */
+    private function lerPdf(string $base64): array
+    {
+        try {
+            return CertidaoPdf::ler(app(PdfTexto::class)->extrair((string) base64_decode($base64, true)));
+        } catch (\Throwable) {
+            return ['tipo' => null, 'codigo' => null, 'validade' => null];
+        }
     }
 
     /**

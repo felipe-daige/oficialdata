@@ -1,0 +1,209 @@
+.gaveta .pacoteEstudio { display: grid; gap: 10px; }
+.gaveta .topoPacote { display: flex; align-items: center; gap: 14px; }
+.gaveta .topoPacote h3 { font-size: 18px; letter-spacing: -.025em; }
+.gaveta .topoPacote h3 + .apoio { margin: 2px 0 0; line-height: 1.35; }
+.gaveta .artePacote, .gaveta .arteGrupo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: var(--icone-bloco);
+}
+.gaveta .artePacote {
+  position: relative;
+  width: 62px;
+  height: 62px;
+  border-radius: 16px;
+  background: var(--icone-bloco-fundo);
+}
+.gaveta .arteGrupo svg { width: 36px; height: 36px; }
+.gaveta .artePacote svg { width: 46px; height: 46px; }
+.gaveta .pacoteEstudio .verde { --sinal: var(--ok); --tinta-sinal: var(--ok-fundo); }
+/* O cliente não vê vermelho: o que pede atenção é âmbar, como no selo único. */
+.gaveta .pacoteEstudio :is(.vermelho, .ambar) { --sinal: var(--atencao); --tinta-sinal: var(--atencao-fundo); }
+.gaveta .pacoteEstudio .andando { --sinal: var(--icone-bloco); --tinta-sinal: var(--icone-bloco-fundo); }
+.gaveta .seloPacote {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 16px;
+  padding: 5px 9px;
+  background: var(--tinta-sinal, var(--icone-fundo));
+  color: var(--sinal, var(--sub));
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  line-height: 1.2;
+}
+.gaveta .notaFecharPacote { text-align: center; }
+
+/* Sequência: as prontas em cima, a família consultada no palco e as que faltam embaixo. */
+.gaveta .sequenciaEstudio { gap: 12px; }
+.gaveta .linhasSequencia { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.gaveta .linhasSequencia:empty, .gaveta .lugarPalco:empty { display: none; }
+.gaveta .linhaSequencia {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) fit-content(55%);
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 6px 12px 6px 8px;
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  background: var(--paper);
+}
+.gaveta .linhaSequencia b { font-size: 16px; font-weight: 600; line-height: 1.3; }
+.gaveta .linhaSequencia.fila { border-style: dashed; background: var(--bg); }
+.gaveta .linhaSequencia.fila [data-arte] { opacity: .65; }
+.gaveta .lugarSelo { display: flex; justify-content: flex-end; min-width: 0; }
+.gaveta .lugarSelo .seloPacote { min-height: 30px; justify-content: center; }
+.gaveta .seloPacote .spin {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+}
+.gaveta .arteLinha { width: 44px; height: 34px; }
+.gaveta .artePalco { width: 46px; height: 38px; }
+.gaveta .sequenciaEstudio :is(.arteLinha, .artePalco) > svg { width: 38px; height: 32px; color: var(--traco-arte); }
+.gaveta .sequenciaEstudio .artePalco > svg { width: 44px; height: 37px; }
+.gaveta .lugarPalco { display: grid; min-width: 0; }
+.gaveta .palco {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px;
+  border: 1.5px solid color-mix(in srgb, var(--blue) 45%, var(--edge));
+  border-radius: 16px;
+  background: var(--paper);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--blue) 9%, transparent);
+}
+.gaveta .palcoTopo { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.gaveta .palcoTopo h3 { font-size: 18px; font-weight: 700; line-height: 1.2; }
+.gaveta .agoraLabel { display: flex; align-items: center; gap: 6px; color: var(--blue); font-size: 14px; font-weight: 600; }
+.gaveta .pulso { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--blue); }
+/* A tela da família entra inteira no palco, sem a moldura do passo. */
+.gaveta .palco .cenaPalco { min-width: 0; }
+.gaveta .palco .passo { padding: 0; animation: none; }
+.gaveta .prontoTudo {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 26px 14px;
+  border-radius: 16px;
+  background: var(--conforme-bg);
+  text-align: center;
+}
+.gaveta .prontoTudo .ok {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--conforme);
+  color: var(--paper);
+}
+.gaveta .prontoTudo .ok svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.gaveta .prontoTudo h3 { color: var(--conforme); font-size: 22px; }
+@media (prefers-reduced-motion: no-preference) {
+  .gaveta .palco, .gaveta .prontoTudo { animation: entra .5s var(--entra) both; }
+  .gaveta .linhaSequencia.pronta { animation: sobe .55s var(--entra) both; }
+  .gaveta .lugarSelo > .seloPacote { animation: salta .42s cubic-bezier(.3, 1.6, .5, 1) both; }
+  .gaveta .linhaSequencia.pronta .lugarSelo > .seloPacote { animation-delay: .3s; }
+  .gaveta .prontoTudo .ok { animation: carimba .5s .15s cubic-bezier(.3, 1.6, .5, 1) both; }
+  .gaveta .pulso { animation: pulso 1.2s ease-in-out infinite; }
+}
+@keyframes entra { from { opacity: 0; transform: translateY(14px); } }
+@keyframes sobe { from { opacity: 0; transform: translateY(46px) scale(.97); } }
+@keyframes salta { from { opacity: 0; transform: scale(.6); } }
+@keyframes carimba { from { opacity: 0; transform: scale(2.2); } }
+@keyframes pulso { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--blue) 25%, transparent); } }
+@media (max-width: 480px) {
+  .gaveta .linhaSequencia { gap: 8px; padding-right: 8px; }
+  .gaveta .palco { padding: 12px; }
+}
+
+/* Resumo do pacote. */
+.gaveta .resumoPacote .topoPacote { position: relative; }
+.gaveta .prontoPacote {
+  position: absolute;
+  z-index: 1;
+  top: calc(50% + 11px);
+  left: 43px;
+  width: 23px;
+  height: 23px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 2px solid var(--paper);
+  background: var(--conforme);
+  color: var(--paper);
+}
+.gaveta .prontoPacote svg { width: 14px; height: 14px; stroke-width: 3; }
+.gaveta .resumoGrupo { border-radius: 16px; border: 1px solid var(--edge); overflow: hidden; }
+.gaveta .resumoGrupo header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid var(--edge);
+  padding: 10px 12px;
+}
+.gaveta .resumoGrupo header > [data-icone] {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  color: var(--icone-bloco);
+  background: var(--icone-bloco-fundo);
+  border-radius: 12px;
+}
+.gaveta .pacoteEstudio [data-icone] > svg { width: 18px; height: 18px; }
+.gaveta .pacoteEstudio h4 { flex: 1; margin: 0; font-size: 16px; line-height: 1.3; }
+.gaveta .pacoteEstudio .resumoGrupo.vermelho { border-color: color-mix(in srgb, var(--sinal) 55%, var(--edge)); }
+.gaveta .resumoGrupo.vermelho header {
+  background: var(--tinta-sinal);
+  border-color: color-mix(in srgb, var(--sinal) 35%, var(--edge));
+}
+.gaveta .resumoGrupo header > [data-icone]:has(.odCategoria) { width: 40px; height: 38px; background: none; }
+.gaveta .resumoGrupo header .odCategoria { margin: 0; }
+.gaveta .resumoGrupo.vermelho dl > div:first-child dd { color: var(--sinal); }
+.gaveta .resumoGrupo dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 12px;
+}
+.gaveta .resumoGrupo dl:empty { display: none; }
+.gaveta .resumoGrupo p { padding: 12px; }
+.gaveta .resumoGrupo dt { display: flex; align-items: center; gap: 4px; color: var(--sub); font-size: 14px; line-height: 1.25; }
+.gaveta .resumoGrupo dt [data-icone] { display: inline-flex; color: var(--icone); }
+.gaveta .resumoGrupo dt [data-icone] svg { width: 15px; height: 15px; }
+.gaveta .resumoGrupo dd { margin: 3px 0 0; font-size: 16px; font-weight: 600; line-height: 1.3; }
+.gaveta .abrirResultados h4 { padding: 3px 0 6px; }
+.gaveta .abrirResultados button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  text-align: left;
+  border-radius: 0;
+  border-top: 1px solid var(--edge);
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.3;
+  font-size: 16px;
+}
+.gaveta .abrirResultados button > span:nth-child(2) { flex: 1; }
+.gaveta .abrirResultados button .apoio { margin-top: 2px; }
+.gaveta .abrirResultados [data-icone] { display: flex; color: var(--blue); }
+.gaveta .abrirResultados button:is(:hover,:focus-visible) { background: var(--icone-fundo); }
+.gaveta .abrirResultados button:focus-visible { outline-offset: -2px; }
+@media (max-width: 480px) {
+  .gaveta .abrirResultados button { padding-block: 6px; }
+  .gaveta .abrirResultados button .apoio { margin-top: 0; }
+}

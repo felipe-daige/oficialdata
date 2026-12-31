@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-10-14
+atualizado: 2026-12-20
 owner: Felipe
 tags: [produtos, relatorios, processamento, trilha, mapa, design]
 ---
@@ -125,6 +125,9 @@ histórico, e só o pedido que está na tela precisa da trilha. A carga inicial 
 }
 ```
 
+No Conhecer cada origem leva também `parte`, a pergunta do resultado em que ela entra (`identidade`, `vinculos`,
+`dividas`, `processos`, `trabalhista`, `integridade`); origem sem parte definida sai `null`.
+
 `nacional: true` = origem federal (CJF, dívidas, sanções, crédito…). `uf: null` com `nacional: false` = origem estadual cujo lote ainda não gravou a UF. `lote` distingue a mesma origem em lotes diferentes (páginas extras, pesquisa por UF). `estado` da etapa reaproveita a regra atual (`feita | atual | pendente`).
 
 ### 4.3 Estado agregado por UF e Nacional
@@ -190,7 +193,6 @@ O motivo hoje é calculado e descartado. Passa a ser gravado no mesmo `update` q
     ['uf' => 'SP', 'tipo' => 'certidao', 'fontes' => ['certidao_tjsp_civel'], 'situacoes' => ['positiva']],
     ['uf' => 'PR', 'tipo' => 'sem_certidao'],
     ['uf' => null, 'tipo' => 'federal', 'fontes' => ['certidao_trf'], 'situacoes' => ['positiva']],
-    ['uf' => 'SP', 'tipo' => 'protestos', 'fontes' => ['protestos_resumo'], 'situacoes' => ['positiva']],
 ],
 ```
 
@@ -209,7 +211,7 @@ Frases (no front, a partir do `tipo`):
 | `certidao` | "Abriu {tribunal} porque a certidão {natureza} de {UF} {voltou positiva / ficou indeterminada / não respondeu}" |
 | `sem_certidao` | "{UF}: sem certidão do tribunal neste relatório; a pesquisa de processos é a evidência" |
 | `federal` | "Abriu os TRFs porque a certidão do CJF {voltou positiva / ficou indeterminada / não respondeu}" |
-| `protestos` | "Buscou as datas dos protestos porque o resumo voltou positivo" |
+| `protestos` | Apenas em trilhas históricas, para explicar uma consulta com datas já executada |
 | `sempre` | "Processos consultados em todas as UFs do pedido" |
 
 `sem_certidao` cobre UF sem certidão no `config/relatorios.php` e UF cuja certidão está fora do ar agora (o `ComposicaoEssencial` já filtra por disponibilidade); por isso a frase não diz "online".

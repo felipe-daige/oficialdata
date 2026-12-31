@@ -43,7 +43,7 @@ it('sair restaura o admin', function () {
 
     actingAs($alvo)->withSession(['impersonator_id' => $this->admin->id])
         ->post('/app/admin/impersonar/sair')
-        ->assertRedirect("/app/admin/usuarios/{$alvo->id}");
+        ->assertRedirect(route('app.admin.cliente', $alvo->id));
 
     expect(auth()->id())->toBe($this->admin->id);
     expect(session('impersonator_id'))->toBeNull();

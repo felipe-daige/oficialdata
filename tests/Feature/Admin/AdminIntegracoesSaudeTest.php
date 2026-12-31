@@ -36,14 +36,14 @@ it('renderiza o console com procedência, evidência e trilha', function () {
         $saude->registrar('cnd_federal', falhaOrigem(615), $cnpj);
     }
 
-    $resp = $this->actingAs($this->admin)->get('/app/admin/fontes/cnd_federal/edicao');
+    $resp = $this->actingAs($this->admin)->get(route('app.admin.fontes', ['fonte' => 'cnd_federal']));
 
     $resp->assertOk()
         ->assertSee('Indisponível no momento')
         ->assertSee('Controle automático')
         ->assertSee('Por quê:', false)
-        ->assertSee('Limiares desta fonte')
-        ->assertSee('Trilha (7 dias)');
+        ->assertSee('Limiares Desta Fonte')
+        ->assertSee('Trilha (7 Dias)');
 });
 
 it('mostra falha faturada como não-votante na trilha', function () {
@@ -188,7 +188,7 @@ it('edição manual registra transição na trilha', function () {
 it('não-admin não acessa o console', function () {
     $comum = User::factory()->create(['is_admin' => false]);
 
-    $this->actingAs($comum)->get('/app/admin/fontes')->assertForbidden();
+    $this->actingAs($comum)->get(route('app.admin.fontes.index'))->assertForbidden();
     $this->actingAs($comum)
         ->post("/app/admin/integracoes/{$this->integracao->id}/automatizar")
         ->assertForbidden();
@@ -198,13 +198,13 @@ it('não-admin não acessa o console', function () {
 });
 
 it('usa rótulo suave também no seletor do admin', function () {
-    $resp = $this->actingAs($this->admin)->get('/app/admin/fontes');
+    $resp = $this->actingAs($this->admin)->get(route('app.admin.fontes', ['fonte' => 'cnd_federal']));
 
     $resp->assertOk()->assertDontSee('>Degradado<', false)->assertDontSee('>Fora<', false);
 });
 
 it('fontes registradas sem linha de saúde aparecem sem medição', function () {
-    $resp = $this->actingAs($this->admin)->get('/app/admin/fontes')->assertOk();
+    $resp = $this->actingAs($this->admin)->get(route('app.admin.fontes'))->assertOk();
 
     $fontes = collect($resp->viewData('grupos'))->flatMap(fn ($g) => $g['fontes'])->keyBy('chave');
 

@@ -32,45 +32,31 @@ function fonteMonitorada(string $chave, string $status = IntegracaoStatus::STATU
 
 // ── Navegação ────────────────────────────────────────────────────────────────────────────────
 
-it('a navegação tem sete grupos e mostra a subaba só do grupo ativo', function () {
-    $html = actingAs(adminConsole())->get('/app/admin/fontes')->assertOk()->getContent();
-
-    foreach (['Central', 'Contas e pessoas', 'Fontes e provedores', 'Comercial', 'Operação', 'Comunicação', 'Sistema'] as $grupo) {
-        expect($html)->toContain($grupo);
-    }
-
-    // Só o grupo ATIVO abre a segunda faixa. É isso que tira as 13 abas da cara do operador sem
-    // esconder rota nenhuma. A asserção mira o `aria-label` da faixa: os rótulos das telas também
-    // aparecem no PaletteRegistry (Ctrl+K), que está em toda página autenticada.
-    expect($html)->toContain('aria-label="Telas de Fontes e provedores"')
-        ->and($html)->not->toContain('aria-label="Telas de Operação"');
+it('o índice antigo do catálogo abre Fontes', function () {
+    actingAs(adminConsole())->get(route('app.admin.fontes.index'))->assertRedirect(route('app.admin.fontes'));
 });
 
-it('a subaba de Operação aparece dentro de Operação', function () {
-    $html = actingAs(adminConsole())->get('/app/admin/pendencias')->assertOk()->getContent();
-
-    expect($html)->toContain('aria-label="Telas de Operação"')
-        ->toContain('/app/admin/movimentacao-rotulos')
-        ->toContain('/app/admin/certidoes-quarentena')
-        ->and($html)->not->toContain('aria-label="Telas de Fontes"');
+it('as pendências abrem a fila de tarefas em Hoje', function () {
+    actingAs(adminConsole())->get('/app/admin/pendencias')
+        ->assertRedirect(route('app.admin.index', ['fila' => 'pendencias', 'detalhes' => 1]));
 });
 
 // ── Fontes: as duas telas viraram uma ────────────────────────────────────────────────────────
 
-it('/app/admin/integracoes redireciona para o console unificado', function () {
+it('/app/admin/integracoes abre a saúde das fontes em Sistema', function () {
     actingAs(adminConsole())->get('/app/admin/integracoes')
-        ->assertRedirect(route('app.admin.fontes.index'));
+        ->assertRedirect(route('app.admin.sistema', ['gaveta' => 'saude-fontes']));
 });
 
 it('a linha da fonte traz os dois eixos: preço/publicação e saúde/procedência', function () {
     fonteMonitorada('cnd_federal', IntegracaoStatus::STATUS_FORA);
 
-    $html = actingAs(adminConsole())->get('/app/admin/fontes/cnd_federal/edicao')->assertOk()->getContent();
+    $html = actingAs(adminConsole())->get(route('app.admin.fontes', ['fonte' => 'cnd_federal']))->assertOk()->getContent();
 
     expect($html)->toContain('CND Federal')      // comercial
-        ->toContain('Aparece no catálogo do usuário')
+        ->toContain('Aparece no Catálogo do Usuário')
         ->toContain('Controle automático')       // operacional
-        ->toContain('Limiares desta fonte');
+        ->toContain('Limiares Desta Fonte');
 });
 
 it('um POST por fonte grava preço, publicação e status de uma vez', function () {
@@ -178,20 +164,22 @@ it('integração degradada conta sem bloquear; fora do ar bloqueia', function ()
     expect($fila()['bloqueante'])->toBeTrue();
 });
 
-it('a Visão Geral lista a fila inteira, inclusive as zeradas', function () {
+it('Hoje mostra a pendência vencida e omite as filas zeradas', function () {
     AdminPendencia::create([
         'titulo' => 'Renovar certificado',
-        'prazo_em' => now()->subDay(),
+        'lembrar_em' => now()->subDay(),
         'criado_por' => adminConsole()->id,
     ]);
 
-    $html = actingAs(adminConsole())->get('/app/admin')->assertOk()->getContent();
+    $filas = collect(app(FilaOperacionalService::class)->filas());
+    expect($filas->pluck('rotulo')->all())->toContain('Consultas Penduradas', 'Rótulos Processuais a Classificar', 'Certidões por E-mail a Revisar');
 
-    expect($html)->toContain('Precisa de você agora')
-        ->toContain('Consultas penduradas')
-        ->toContain('Pendências vencidas')
-        ->toContain('Rótulos processuais a classificar')
-        ->toContain('Certidões por e-mail a revisar');
+    actingAs(adminConsole())->get(route('app.admin.index'))->assertOk()
+        ->assertSee('Precisa de Você')->assertSee('Pendências Vencidas')
+        ->assertSee('data-fila="pendencias"', false)
+        ->assertDontSee('data-fila="pendencias-fontes"', false)
+        ->assertDontSee('data-fila="movimentacao-rotulos"', false)
+        ->assertDontSee('data-fila="certidoes-quarentena"', false);
 });
 
 // ── Comercial: overrides órfãos ──────────────────────────────────────────────────────────────
@@ -203,8 +191,8 @@ it('override cuja chave saiu do código aparece como órfão e pode ser removido
 
     expect(app(ComercialParametroService::class)->orfaos())->toHaveKey('ledger_unidade');
 
-    $html = actingAs(adminConsole())->get('/app/admin/comercial')->assertOk()->getContent();
-    expect($html)->toContain('Overrides órfãos')->toContain('ledger_unidade');
+    $html = actingAs(adminConsole())->get(route('app.admin.ofertas'))->assertOk()->getContent();
+    expect($html)->toContain('Valores Órfãos')->toContain('ledger_unidade');
 
     actingAs(adminConsole())->post('/app/admin/comercial/orfaos/ledger_unidade')->assertRedirect();
 
@@ -217,33 +205,34 @@ it('parâmetro ativo não pode ser removido pela rota de órfãos', function () 
 
 // ── Painel de edição sob demanda ─────────────────────────────────────────────────────────────
 
-it('fonte saudável não traz o form no índice: ele vem de /edicao ao abrir a linha', function () {
+it('fonte saudável só carrega o formulário ao abrir a gaveta', function () {
     fonteMonitorada('cnd_federal');
 
-    $html = actingAs(adminConsole())->get('/app/admin/fontes')->assertOk()->getContent();
+    $html = actingAs(adminConsole())->get(route('app.admin.fontes', ['q' => 'CND Federal']))->assertOk()->getContent();
 
     // A linha existe e aponta para o painel; o form de salvar dela não está no HTML.
-    expect($html)->toContain('data-fonte="cnd_federal"')
-        ->toContain('/app/admin/fontes/cnd_federal/edicao')
+    expect($html)->toContain('CND Federal')
+        ->toContain(e(route('app.admin.fontes', ['q' => 'CND Federal', 'fonte' => 'cnd_federal'])))
         ->and($html)->not->toContain('action="'.route('app.admin.fontes.salvar', 'cnd_federal').'"');
 
-    $painel = actingAs(adminConsole())->get('/app/admin/fontes/cnd_federal/edicao')->assertOk()->getContent();
+    $this->get('/app/admin/fontes/cnd_federal/edicao')->assertRedirect(route('app.admin.fontes', ['fonte' => 'cnd_federal']));
+    $painel = $this->get(route('app.admin.fontes', ['fonte' => 'cnd_federal']))->assertOk()->getContent();
 
     expect($painel)->toContain('action="'.route('app.admin.fontes.salvar', 'cnd_federal').'"')
-        ->toContain('Limiares desta fonte')
-        ->and($painel)->not->toContain('<!DOCTYPE html>');
+        ->toContain('Limiares Desta Fonte')
+        ->toContain('data-gaveta-aberta="editar-fonte"');
 });
 
 it('fonte com problema abre o mesmo formulário no contexto selecionado', function () {
     fonteMonitorada('cnd_federal', IntegracaoStatus::STATUS_FORA);
 
-    $html = actingAs(adminConsole())->get('/app/admin/fontes/cnd_federal/edicao')->assertOk()->getContent();
+    $html = actingAs(adminConsole())->get(route('app.admin.fontes', ['fonte' => 'cnd_federal']))->assertOk()->getContent();
 
     expect($html)->toContain('action="'.route('app.admin.fontes.salvar', 'cnd_federal').'"');
 });
 
 it('painel de edição: 404 para chave desconhecida e 403 para não-admin', function () {
-    actingAs(adminConsole())->get('/app/admin/fontes/nao_existe/edicao')->assertNotFound();
+    actingAs(adminConsole())->followingRedirects()->get('/app/admin/fontes/nao_existe/edicao')->assertNotFound();
 
     actingAs(User::factory()->create(['is_admin' => false]))
         ->get('/app/admin/fontes/cnd_federal/edicao')->assertForbidden();
@@ -255,12 +244,12 @@ it('fonte pausada por env não expõe controle de saúde e explica de onde vem a
     fonteMonitorada('cnd_federal');
     config()->set('consultas.fontes_pausadas', ['cnd_federal']);
 
-    $html = actingAs(adminConsole())->get('/app/admin/fontes/cnd_federal/edicao')->assertOk()->getContent();
+    $html = actingAs(adminConsole())->get(route('app.admin.fontes', ['fonte' => 'cnd_federal']))->assertOk()->getContent();
 
     expect($html)->toContain('CONSULTAS_FONTES_PAUSADAS')
-        ->toContain('Disponibilidade: definida pelo ambiente')
+        ->toContain('Disponibilidade: Definida pelo Ambiente')
         // Oferecer o botão prometia uma ação que o servidor recusa.
-        ->and($html)->not->toContain('Devolver ao controle automático');
+        ->and($html)->not->toContain('Devolver ao Controle Automático');
 });
 
 it('salvar em fonte pausada por env NÃO congela a pausa como decisão manual', function () {

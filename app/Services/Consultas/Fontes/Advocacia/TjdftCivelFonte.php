@@ -36,6 +36,16 @@ class TjdftCivelFonte extends TjdftDistribuicaoFonteBase
     }
 
     /**
+     * A cível é a única com ramo PF: a carta de serviço exige filiação só na criminal e na especial.
+     * O nome vai à origem, que confere o primeiro nome na Receita. Venda pela lista de provadas
+     * (`advocacia.fontes_pf_liberadas`, prova de 22/12/2026); é a cível do Kit da escritura no DF.
+     */
+    protected function atendePf(): bool
+    {
+        return true;
+    }
+
+    /**
      * `AÇÕES CÍVEIS` como o extrator o entrega (acento vira `?`), ancorado nas pontas para NÃO
      * casar com `ESPECIAL - AÇÕES CÍVEIS E CRIMINAIS`, que é outro documento da mesma origem.
      */

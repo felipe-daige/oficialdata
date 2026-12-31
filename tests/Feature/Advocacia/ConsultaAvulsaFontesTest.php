@@ -1157,10 +1157,10 @@ it('retry em lote avulso SEM falha não tem o que reconsultar (422, sem cobrar)'
         ->assertStatus(422);
 });
 
-it('seleção só de fontes gratuitas respeita o cap de consultas grátis (sem 1ª compra)', function () {
+it('seleção só de fontes gratuitas respeita as consultas grátis do dia', function () {
     Bus::fake();
     Http::fake();
-    config()->set('trial.limite_consultas_gratuito', 3);
+    config()->set('trial.limite_gratuitas_dia', 3);
 
     [$user, $pid] = criarUserComParticipante(0.0);
     $outros = collect(range(1, 3))->map(fn ($i) => DB::table('participantes')->insertGetId([
@@ -1190,10 +1190,10 @@ it('seleção só de fontes gratuitas respeita o cap de consultas grátis (sem 1
     expect($cap['usados'])->toBe(1)->and($cap['restantes'])->toBe(2);
 });
 
-it('cap grátis não se aplica a seleção paga nem a quem já comprou', function () {
+it('o limite grátis não se aplica a seleção paga', function () {
     Bus::fake();
     Http::fake();
-    config()->set('trial.limite_consultas_gratuito', 1);
+    config()->set('trial.limite_gratuitas_dia', 1);
 
     [$user, $pid] = criarUserComParticipante(10.0);
 
@@ -1306,11 +1306,11 @@ it('parcela_codigo chega ao alvo — sem isso a fonte SIGEF cobra e nunca roda',
     Bus::assertBatched(fn ($batch) => $batch->jobs->first()->alvo['parcela_codigo'] === 'ref:0123456789abcdef');
 });
 
-it('participação societária gratuita compartilha a cota cadastral e libera após depósito', function () {
+it('participação societária gratuita compartilha as grátis do dia, e o depósito não libera', function () {
     Bus::fake();
     Http::preventStrayRequests();
     config()->set('rfb.disponivel_forcado', true);
-    config()->set('trial.limite_consultas_gratuito', 3);
+    config()->set('trial.limite_gratuitas_dia', 3);
     [$user, $pid] = criarUserComParticipante(0.0);
 
     ConsultaLote::create([
@@ -1332,10 +1332,12 @@ it('participação societária gratuita compartilha a cota cadastral e libera ap
         ->assertStatus(402)->assertJsonPath('cap_gratuito.limite', 3);
     expect(ConsultaLote::where('tab_id', 'societaria-bloqueada')->exists())->toBeFalse();
 
+    // Desde 24/12/2026 quem não assina segue limitado por dia, com ou sem depósito. Recusa sem cobrar.
     \App\Models\SaldoTransacao::create(['user_id' => $user->id, 'type' => 'purchase', 'amount' => 100, 'balance_after' => 100]);
     $pedido['tab_id'] = 'societaria-apos-deposito';
-    $this->postJson('/app/consulta/nova/fontes/executar', $pedido)->assertOk();
-    expect((float) ConsultaLote::where('tab_id', 'societaria-apos-deposito')->firstOrFail()->creditos_cobrados)->toBe(0.0);
+    $this->postJson('/app/consulta/nova/fontes/executar', $pedido)->assertStatus(402)
+        ->assertJsonPath('error', 'As 3 Consultas Grátis de Hoje Acabaram. Voltam Amanhã, ou Assine para Ilimitado.');
+    expect(ConsultaLote::where('tab_id', 'societaria-apos-deposito')->exists())->toBeFalse();
     Http::assertNothingSent();
 });
 

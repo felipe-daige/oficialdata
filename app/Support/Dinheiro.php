@@ -22,4 +22,16 @@ final class Dinheiro
 
         return (float) str_replace(',', '.', str_replace('.', '', $s));
     }
+
+    public static function lerReais(mixed $valor): ?float
+    {
+        if (is_numeric($valor)) {
+            return round((float) $valor, 2);
+        }
+        if (is_string($valor) && preg_match('/^(?:R\$\s*)?(?:\d{1,3}(?:\.\d{3})+|\d+),\d{2}$/uD', trim($valor))) {
+            return self::deBrl($valor);
+        }
+
+        return null;
+    }
 }

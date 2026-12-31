@@ -6,6 +6,7 @@ use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Dashboard\AccountTeamController;
 use App\Http\Controllers\Dashboard\ArquivoController;
+use App\Http\Controllers\Dashboard\AtendimentoController;
 use App\Http\Controllers\Dashboard\AtualizacaoJudicialController;
 use App\Http\Controllers\Dashboard\CalculosController;
 use App\Http\Controllers\Dashboard\ClienteController;
@@ -26,6 +27,7 @@ use App\Http\Controllers\Landing\LandingPageController;
 use App\Http\Controllers\Landing\SitemapController;
 use App\Http\Controllers\SaldoController;
 use App\Http\Middleware\RequiresEntitlement;
+use App\Support\Admin\RedirecionamentoLegado;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -319,6 +321,8 @@ Route::middleware([
     // termos: quem está com termo defasado resolve aquilo primeiro, e as rotas do reaceite passam.
     \App\Http\Middleware\ExigeVerificacaoContato::class,
     \App\Http\Middleware\ImpersonacaoReadOnly::class,
+    // Perfil `estudio`: tela antiga leva ao Estúdio. Depois dos termos e da verificação.
+    \App\Http\Middleware\SoEstudio::class,
     \App\Http\Middleware\AvisoFiscalNoSpa::class,
 ])->group(function () {
     Route::post('/app/eventos-uso', \App\Http\Controllers\Dashboard\EventoUsoController::class)
@@ -390,6 +394,7 @@ Route::middleware([
         Route::get('/', [$controller, 'index'])->name('index');
         Route::get('/nova', [$controller, 'create'])->name('create');
         Route::get('/resumo', [$controller, 'resumo'])->name('resumo');
+        Route::get('/estudio/{id?}', [$controller, 'gaveta'])->whereNumber('id')->name('estudio');
         Route::post('/', [$controller, 'store'])->name('store');
         Route::get('/{id}', [$controller, 'show'])->whereNumber('id')->name('show');
         Route::patch('/{id}', [$controller, 'update'])->whereNumber('id')->name('update');
@@ -666,15 +671,13 @@ Route::middleware([
     Route::get('/app/clientes', [DashboardController::class, 'clientes'])->name('app.clientes');
     Route::get('/app/clientes/todos-ids', [ClienteController::class, 'todosIds'])->name('app.clientes.todos-ids');
     Route::delete('/app/clientes/bulk-delete', [ClienteController::class, 'bulkDestroy'])->name('app.clientes.bulk-delete');
-    Route::post('/app/clientes/dossie-lote', [ClienteController::class, 'dossieLote'])->name('app.clientes.dossie-lote');
-    Route::post('/app/clientes/exportar-pdf', [ClienteController::class, 'exportarPdf'])->middleware(RequiresEntitlement::class.':export')->name('app.clientes.exportar-pdf');
     Route::post('/app/clientes/exportar-xlsx', [ClienteController::class, 'exportarXlsx'])->middleware(RequiresEntitlement::class.':export,excel')->name('app.clientes.exportar-xlsx');
     Route::post('/app/clientes/exportar-csv', [ClienteController::class, 'exportarCsv'])->middleware(RequiresEntitlement::class.':export,csv')->name('app.clientes.exportar-csv');
     Route::get('/app/cliente/{id}/editar', [ClienteController::class, 'edit'])->name('app.cliente.edit');
     Route::put('/app/cliente/{id}', [ClienteController::class, 'update'])->name('app.cliente.update');
     Route::delete('/app/cliente/{id}', [ClienteController::class, 'destroy'])->name('app.cliente.destroy');
     Route::get('/app/cliente/{id}/participantes', [DashboardController::class, 'clienteParticipantes'])->name('app.cliente.participantes');
-    Route::get('/app/cliente/{id}/dossie', [DashboardController::class, 'clienteDossiePdf'])->name('app.cliente.dossie');
+    Route::get('/app/cliente/{id}/exportar-xlsx', [DashboardController::class, 'clienteXlsx'])->name('app.cliente.exportar-xlsx');
     Route::get('/app/cliente/{id}', [DashboardController::class, 'clienteDetalhes'])->name('app.cliente.detalhes');
 
     // Participantes (rotas independentes)
@@ -683,8 +686,6 @@ Route::middleware([
         Route::get('/participantes', [ParticipanteController::class, 'index'])->name('participantes');
         Route::get('/participantes/todos-ids', [ParticipanteController::class, 'todosIds'])->name('participantes.todos-ids');
         Route::delete('/participantes/bulk-delete', [ParticipanteController::class, 'bulkExcluir'])->name('participantes.bulk-delete');
-        Route::post('/participantes/dossie-lote', [ParticipanteController::class, 'dossieLote'])->name('participantes.dossie-lote');
-        Route::post('/participantes/exportar-pdf', [ParticipanteController::class, 'exportarPdf'])->middleware(RequiresEntitlement::class.':export')->name('participantes.exportar-pdf');
         Route::post('/participantes/exportar-xlsx', [ParticipanteController::class, 'exportarXlsx'])->middleware(RequiresEntitlement::class.':export,excel')->name('participantes.exportar-xlsx');
         Route::post('/participantes/exportar-csv', [ParticipanteController::class, 'exportarCsv'])->middleware(RequiresEntitlement::class.':export,csv')->name('participantes.exportar-csv');
         Route::post('/participantes/associar-grupo', [ParticipanteGrupoController::class, 'associar'])->name('participantes.associar-grupo');
@@ -696,9 +697,9 @@ Route::middleware([
         Route::post('/participante/novo', [ParticipanteController::class, 'store'])->name('participante.novo.store');
 
         // Participante individual
-        Route::get('/participante/{id}/dossie', [ParticipanteController::class, 'dossiePdf'])
+        Route::get('/participante/{id}/exportar-xlsx', [ParticipanteController::class, 'perfilXlsx'])
             ->middleware(\App\Http\Middleware\RequiresEntitlement::class.':export')
-            ->name('participante.dossie');
+            ->name('participante.exportar-xlsx');
         Route::get('/participante/{id}', [ParticipanteController::class, 'show'])->name('participante');
         Route::get('/participante/{id}/editar', [ParticipanteController::class, 'edit'])->name('participante.editar');
         Route::put('/participante/{id}', [ParticipanteController::class, 'update'])->name('participante.update');
@@ -742,6 +743,8 @@ Route::middleware([
 
         // Assinaturas
         Route::post('/assinatura', [MonitoramentoController::class, 'criarAssinatura'])->name('assinatura.criar');
+        Route::post('/assinatura/{id}/visto/{mudanca}', [MonitoramentoController::class, 'marcarMudancaVista'])
+            ->whereNumber('id')->where('mudanca', '[a-f0-9]{64}')->middleware('signed:relative')->name('assinatura.visto');
         Route::post('/assinatura/{id}/pausar', [MonitoramentoController::class, 'pausarAssinatura'])->name('assinatura.pausar');
         Route::post('/assinatura/{id}/reativar', [MonitoramentoController::class, 'reativarAssinatura'])->name('assinatura.reativar');
         // Trocar a cadência de um monitoramento já contratado. Ação própria em vez de
@@ -766,10 +769,23 @@ Route::middleware([
     Route::get('app/processos', [\App\Http\Controllers\Dashboard\ProcessosController::class, 'index'])
         ->name('app.processos.index');
     Route::prefix('app/processos/studio')->name('app.processos.studio.')
-        ->middleware(\App\Http\Middleware\EnsureAdmin::class)
+        ->middleware(\App\Http\Middleware\EnsureAdmin::class.':estudio')
         ->controller(\App\Http\Controllers\Dashboard\EstudioProcessosController::class)->group(function () {
             Route::get('/', 'index')->name('index');
+            Route::get('resumo', 'resumo')->name('resumo');
+            Route::get('filtros', 'filtros')->name('filtros');
+            Route::get('fontes', 'fontes')->name('fontes');
+            Route::get('agenda', 'agenda')->name('agenda');
+            // A busca por nome ou documento viaja no corpo, fora da URL.
+            Route::post('carteira', 'carteira')->name('carteira');
+            Route::get('calculos', 'calculos')->name('calculos');
+            Route::get('calculos/novo', 'calculoNovo')->name('calculos.novo');
+            Route::get('calculos/{id}', 'calculo')->whereNumber('id')->name('calculos.show');
             Route::get('atos', 'atos')->name('atos');
+            Route::post('atos', 'atos')->name('atos.filtrar');
+            Route::get('{processo}/detalhes', 'detalhes')->whereNumber('processo')->name('detalhes');
+            Route::get('{processo}/compromissos/{id}', 'compromisso')
+                ->whereNumber('processo')->where('id', '[0-9]+|prazo-[0-9]+|audiencia-[0-9]+-[0-9]+')->name('compromisso');
             Route::post('busca', 'busca')->name('busca');
             Route::post('pastas', 'pasta')->name('pastas');
             Route::delete('pastas/{id}', 'excluirPasta')->whereNumber('id')->name('pastas.excluir');
@@ -967,24 +983,21 @@ Route::middleware([
 
         Route::get('/', [$ctrl, 'index'])->name('index');
         Route::get('/historico', [$ctrl, 'historico'])->name('historico');
-        Route::get('/judicial', \App\Http\Controllers\Dashboard\RelatorioJudicialController::class)
-            ->middleware(\App\Http\Middleware\EnsureAdmin::class)->name('judicial');
-        Route::post('/judicial/orcamento', [\App\Http\Controllers\Dashboard\RelatorioJudicialController::class, 'orcamento'])
-            ->middleware([\App\Http\Middleware\EnsureAdmin::class, 'throttle:30,1'])->name('judicial.orcamento');
-        Route::post('/judicial', [\App\Http\Controllers\Dashboard\RelatorioJudicialController::class, 'store'])
-            ->middleware([\App\Http\Middleware\EnsureAdmin::class, 'throttle:10,1'])->name('judicial.store');
-        Route::get('/judicial/pedidos/{id}', [\App\Http\Controllers\Dashboard\RelatorioJudicialController::class, 'show'])
-            ->middleware(\App\Http\Middleware\EnsureAdmin::class)->whereNumber('id')->name('judicial.show');
         Route::get('/cobertura', [$ctrl, 'cobertura'])->middleware('throttle:30,1')->name('cobertura');
         Route::get('/alvos', [$ctrl, 'alvos'])->middleware('throttle:60,1,relatorios-alvos')->name('alvos');
         Route::post('/descobrir-alvo', [$ctrl, 'descobrirAlvo'])->middleware('throttle:5,1,relatorios-descoberta')->name('descobrir-alvo');
-        Route::post('/orcamento', [$ctrl, 'orcamento'])->middleware('throttle:30,1')->name('orcamento');
-        Route::post('/', [$ctrl, 'store'])->middleware('throttle:10,1')->name('store');
+        // Contagens separadas: sem o nome, os orçamentos da gaveta gastariam o limite do pedido.
+        Route::post('/orcamento', [$ctrl, 'orcamento'])->middleware('throttle:30,1,relatorios-orcamento')->name('orcamento');
+        Route::post('/', [$ctrl, 'store'])->middleware('throttle:10,1,relatorios-pedido')->name('store');
+        Route::post('/varios/orcamento', [$ctrl, 'orcamentoVarios'])->middleware('throttle:30,1,relatorios-orcamento')->name('varios.orcamento');
+        Route::post('/varios', [$ctrl, 'storeVarios'])->middleware('throttle:10,1,relatorios-pedido')->name('varios.store');
         Route::get('/{id}', [$ctrl, 'show'])->whereNumber('id')->name('show');
         Route::post('/{id}/dados', [$ctrl, 'dados'])->whereNumber('id')->name('dados');
         Route::get('/{id}/baixar', [$ctrl, 'baixar'])->whereNumber('id')->name('baixar');
         Route::get('/{id}/visualizar', [$ctrl, 'visualizar'])->whereNumber('id')->name('visualizar');
         Route::get('/{id}/matricula', [$ctrl, 'matricula'])->whereNumber('id')->name('matricula');
+        Route::get('/{id}/resultado', [$ctrl, 'resultado'])->whereNumber('id')->name('resultado');
+        Route::get('/{id}/comprovante/{fonte}', [$ctrl, 'comprovante'])->whereNumber('id')->where('fonte', '[a-z0-9_]+')->name('comprovante');
         $socios = \App\Http\Controllers\Dashboard\RelatorioSociosController::class;
         Route::get('/{id}/socios', [$socios, 'index'])->whereNumber('id')->name('socios.index');
         Route::post('/{id}/socios/buscar', [$socios, 'buscar'])->whereNumber('id')->middleware('throttle:5,1,relatorios-descoberta')->name('socios.buscar');
@@ -1023,25 +1036,76 @@ Route::middleware([
     Route::prefix('app/investigacao')->name('app.investigacao.')->group(function () {
         $ctrl = \App\Http\Controllers\Dashboard\InvestigacaoController::class;
 
-        Route::prefix('estudio')->name('estudio.')->middleware(\App\Http\Middleware\EnsureAdmin::class)
+        Route::prefix('estudio')->name('estudio.')->middleware(\App\Http\Middleware\EnsureAdmin::class.':estudio')
             ->controller(\App\Http\Controllers\Dashboard\EstudioController::class)->group(function () {
                 Route::get('/', 'index')->name('index');
+                Route::get('conta/saldo', [\App\Http\Controllers\Dashboard\EstudioContaController::class, 'saldo'])->name('conta.saldo');
+                Route::get('conta', [\App\Http\Controllers\Dashboard\EstudioContaController::class, 'perfil'])->name('conta');
+                Route::delete('conta/aparelhos', [\App\Http\Controllers\Dashboard\EstudioContaController::class, 'sairDosOutros'])
+                    ->middleware('throttle:5,1,estudio-aparelhos')->name('conta.aparelhos');
+                Route::prefix('alertas')->name('alertas.')
+                    ->controller(\App\Http\Controllers\Dashboard\EstudioAlertasController::class)->group(function () {
+                        Route::get('/', 'index')->name('index');
+                        Route::post('vistos', 'vistos')->name('vistos');
+                        Route::post('desfazer', 'desfazer')->name('desfazer');
+                        Route::get('avisos', 'avisos')->name('avisos');
+                        Route::put('avisos', 'salvarAvisos')->name('avisos.salvar');
+                    });
+                Route::prefix('monitoramento')->name('monitoramento.')
+                    ->controller(\App\Http\Controllers\Dashboard\AcompanhamentoEstudioController::class)->group(function () {
+                        Route::post('/cotar', 'cotar')->middleware('throttle:90,1,estudio-monitoramento-cotar')->name('cotar');
+                        Route::post('/assinatura', 'salvar')->middleware('throttle:20,1,estudio-monitoramento-salvar')->name('salvar');
+                    });
                 Route::get('lista', 'lista')->name('lista');
                 Route::post('pessoas', 'cadastrarPessoa')->name('pessoas.store');
+                Route::prefix('alvos')->name('alvos.')->controller(\App\Http\Controllers\Dashboard\EstudioAlvoController::class)
+                    ->group(function () {
+                        Route::post('reconhecer', 'reconhecer')->middleware('throttle:60,1,estudio-reconhecer')->name('reconhecer');
+                        Route::post('/', 'cadastrar')->middleware('throttle:30,1,estudio-alvo')->name('store');
+                        Route::post('previa', 'previa')->middleware('throttle:60,1,estudio-previa')->name('previa');
+                        Route::prefix('guardados')->name('guardados.')->middleware('throttle:30,1,estudio-alvo')->group(function () {
+                            Route::get('/', 'guardados')->name('index');
+                            Route::post('/', 'guardar')->name('store');
+                            Route::patch('{alvo}/caso', 'ligar')->whereNumber('alvo')->name('caso');
+                            Route::delete('{alvo}', 'desfazerGuardado')->whereNumber('alvo')->name('desfazer');
+                        });
+                        Route::post('lote/conferir', 'conferir')->middleware('throttle:30,1,estudio-conferir')->name('lote.conferir');
+                        Route::post('lote', 'lote')->middleware('throttle:10,1,estudio-lote')->name('lote');
+                        Route::delete('{pessoa}', 'desfazer')->whereNumber('pessoa')->middleware('throttle:60,1,estudio-desfazer')->name('desfazer');
+                    });
                 Route::get('consultas', 'consultas')->name('consultas');
+                // A gaveta da ficha lê estas quatro juntas. Server-Timing mede cada uma.
+                $tempo = \App\Http\Middleware\TempoNoServidor::class;
+                Route::get('inicio', 'inicio')->middleware($tempo)->name('inicio');
+                Route::post('consultas/alvos', 'alvosConsulta')->middleware($tempo)->name('consultas.alvos');
                 Route::post('consultas/historico', 'historicoConsultas')->name('consultas.historico');
                 Route::get('consultas/fichas', 'fichasConsulta')->name('consultas.fichas');
+                Route::get('consultas/lote/{id}', 'consultaLote')->whereNumber('id')->name('consultas.lote');
+                Route::get('consultas/lote/{id}/resultado', 'resultadoLote')->whereNumber('id')->name('consultas.resultado');
+                Route::get('consultas/lote/{id}/pessoa/{chave}', 'pessoaLote')->whereNumber('id')
+                    ->where('chave', '[pdr]:[0-9A-Za-z]+')->name('consultas.pessoa');
                 Route::get('emolumentos', 'emolumentos')->name('emolumentos');
                 Route::post('caso/{id}/pessoas', 'adicionar')->whereNumber('id')->name('adicionar');
                 Route::post('sincronizar', 'sincronizar')->name('sincronizar');
                 Route::post('novo', 'novo')->name('novo');
+                Route::get('resumo/{id}', 'resumo')->whereNumber('id')->name('resumo');
+                Route::get('resumo/{id}/linha', 'linha')->whereNumber('id')->name('resumo.linha');
+                Route::post('resumo/{id}/ligacoes', 'ligacoes')->whereNumber('id')->name('resumo.ligacoes');
                 Route::post('caso/{id}', 'caso')->whereNumber('id')->name('caso');
-                Route::post('perfil/{id}', 'perfil')->whereNumber('id')->name('perfil');
+                Route::post('perfil/{id}', 'perfil')->whereNumber('id')->middleware($tempo)->name('perfil');
                 Route::put('perfil/{id}', 'salvarPerfil')->whereNumber('id')->name('perfil.salvar');
-                Route::get('ficha/{id}', 'ficha')->whereNumber('id')->name('ficha');
-                Route::get('catalogo/{id}', 'catalogo')->whereNumber('id')->name('catalogo');
+                Route::get('ficha/{id}/ligados', 'ligados')->whereNumber('id')->middleware($tempo)->name('ficha.ligados');
+                Route::get('ficha/{id}', 'ficha')->whereNumber('id')->middleware($tempo)->name('ficha');
+                Route::get('ficha/{id}/pdf', 'fichaPdf')->whereNumber('id')->middleware('throttle:10,1,estudio-ficha-pdf')->name('ficha.pdf');
+                $imoveis = \App\Http\Controllers\Dashboard\EstudioImoveisController::class;
+                Route::get('matricula/{resultado}', [$imoveis, 'matricula'])->whereNumber('resultado')->name('matricula');
+                Route::post('matricula/{resultado}/pessoa', [$imoveis, 'pessoa'])->whereNumber('resultado')->name('matricula.pessoa');
+                Route::get('imovel/{bem}', [$imoveis, 'imovel'])->whereNumber('bem')->name('imovel');
+                Route::patch('imovel/{bem}', [$imoveis, 'salvar'])->whereNumber('bem')->name('imovel.salvar');
+                Route::get('catalogo/{id}', 'catalogo')->whereNumber('id')->middleware($tempo)->name('catalogo');
                 Route::post('caso/{id}/vinculo', 'vinculo')->whereNumber('id')->name('vinculo');
                 Route::put('caso/{id}', 'salvar')->whereNumber('id')->name('salvar');
+                Route::patch('caso/{id}', 'gerir')->whereNumber('id')->name('gerir');
             });
 
         Route::get('/', [$ctrl, 'index'])->name('index');
@@ -1086,12 +1150,13 @@ Route::middleware([
         // Leitura pura do acervo: devolve o mesmo painel de acompanhamento do card de
         // `/app/consultas`, para o drawer não deixar o nó parecendo que nada aconteceu.
         Route::get('/{id}/pedidos', [$ctrl, 'pedidos'])->whereNumber('id')->name('pedidos');
-        // 🔴 O DOSSIÊ. `dossie` COBRA (grátis só no plano de topo) e despacha para a fila — 39
-        // páginas e o pacote não cabem numa requisição. `dossieStatus` é o polling da tela e
-        // `dossieBaixar` entrega o arquivo, que também fica em Meus Arquivos.
+        // 🔴 O Dossiê do Caso. `dossie` COBRA (grátis só no plano de topo) e despacha para a
+        // fila; `dossieRevisar` devolve à fila o pedido com a leitura por IA revisada; o pacote
+        // também fica em Meus Arquivos.
+        Route::get('/{id}/dossie', [$ctrl, 'dossieTela'])->whereNumber('id')->name('dossie.tela');
         Route::post('/{id}/dossie', [$ctrl, 'dossie'])->whereNumber('id')->name('dossie');
-        Route::get('/{id}/dossie/{pedido}', [$ctrl, 'dossieStatus'])
-            ->whereNumber('id')->whereNumber('pedido')->name('dossie.status');
+        Route::post('/{id}/dossie/{pedido}/revisar', [$ctrl, 'dossieRevisar'])
+            ->whereNumber('id')->whereNumber('pedido')->name('dossie.revisar');
         Route::get('/{id}/dossie/{pedido}/baixar', [$ctrl, 'dossieBaixar'])
             ->whereNumber('id')->whereNumber('pedido')->name('dossie.baixar');
         // Catálogo completo dentro do canvas: ler o que existe e ligar no painel do nó o que este
@@ -1166,6 +1231,8 @@ Route::middleware([
         ->name('app.vigilancia.status');
     // Trocar de cadência é rota PRÓPRIA, não cancelar+reassinar: reassinar cobraria um ciclo novo
     // na hora e perderia a linha de base do acervo — quem quer pagar menos pagaria mais.
+    Route::get('app/vigilancia/{id}', [\App\Http\Controllers\Dashboard\VigilanciaController::class, 'detalhe'])
+        ->whereNumber('id')->name('app.vigilancia.detalhe');
     Route::patch('app/vigilancia/{id}/cadencia', [\App\Http\Controllers\Dashboard\VigilanciaController::class, 'cadencia'])
         ->whereNumber('id')->name('app.vigilancia.cadencia');
     Route::delete('app/vigilancia/{id}', [\App\Http\Controllers\Dashboard\VigilanciaController::class, 'cancelar'])
@@ -1174,6 +1241,7 @@ Route::middleware([
     Route::get('app/oab', [\App\Http\Controllers\Dashboard\OabController::class, 'index'])->name('app.oab.index');
     Route::post('app/oab', [\App\Http\Controllers\Dashboard\OabController::class, 'store'])->name('app.oab.store');
     Route::post('app/oab/extra', [\App\Http\Controllers\Dashboard\OabController::class, 'comprarExtra'])->name('app.oab.extra');
+    Route::get('app/oab/{id}', [\App\Http\Controllers\Dashboard\OabController::class, 'detalhe'])->whereNumber('id')->name('app.oab.detalhe');
     Route::patch('app/oab/{id}/estados', [\App\Http\Controllers\Dashboard\OabController::class, 'estados'])->whereNumber('id')->name('app.oab.estados');
     Route::get('app/oab/{id}/progresso', [\App\Http\Controllers\Dashboard\OabController::class, 'progresso'])->whereNumber('id')->name('app.oab.progresso');
     Route::delete('app/oab/{id}', [\App\Http\Controllers\Dashboard\OabController::class, 'destroy'])->whereNumber('id')->name('app.oab.destroy');
@@ -1226,7 +1294,15 @@ Route::middleware([
 
     // Suporte
     Route::get('/app/suporte', [SupportController::class, 'index'])->name('app.suporte.index');
-    Route::post('/app/suporte', [SupportController::class, 'store'])->name('app.suporte.store');
+    Route::post('/app/suporte', [SupportController::class, 'store'])->middleware('throttle:10,1,suporte-abrir')->name('app.suporte.store');
+    Route::prefix('app/suporte/atendimentos')->name('app.atendimentos.')->controller(AtendimentoController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'abrir')->middleware('throttle:10,1,suporte-abrir')->name('abrir');
+        Route::get('/{atendimento}', 'show')->whereNumber('atendimento')->name('show');
+        Route::post('/{atendimento}/respostas', 'responder')->whereNumber('atendimento')->middleware('throttle:20,1,suporte-responder')->name('responder');
+        Route::post('/{atendimento}/resolver', 'resolver')->whereNumber('atendimento')->name('resolver');
+        Route::get('/{atendimento}/anexos/{mensagem}', 'anexo')->whereNumber(['atendimento', 'mensagem'])->name('anexo');
+    });
 
     // Inbox de WhatsApp (Evolution) — chat ao vivo, admin/marketing por padrão (docs/plataforma/whatsapp.md)
     Route::prefix('app/whatsapp')->name('app.whatsapp.')
@@ -1285,19 +1361,58 @@ Route::middleware([
     // Painel admin — analytics + usuários (read-only, somente operador OficialData)
     Route::prefix('app/admin')->name('app.admin.')
         ->middleware(\App\Http\Middleware\EnsureAdmin::class)->group(function () {
-            Route::get('/', [\App\Http\Controllers\Dashboard\AdminAnalyticsController::class, 'index'])->name('index');
-            Route::get('/analytics', [\App\Http\Controllers\Dashboard\AdminAnalyticsController::class, 'executivo'])->name('analytics');
-            Route::get('/operacao', [\App\Http\Controllers\Dashboard\AdminConsoleController::class, 'operacao'])->name('operacao');
-            Route::get('/sistema', [\App\Http\Controllers\Dashboard\AdminConsoleController::class, 'sistema'])->name('sistema');
-            Route::get('/busca', [\App\Http\Controllers\Dashboard\AdminConsoleController::class, 'busca'])->name('busca');
-            Route::get('/contexto/{tipo}/{id}', [\App\Http\Controllers\Dashboard\AdminConsoleController::class, 'contexto'])->whereNumber('id')->name('contexto');
-            Route::get('/usuarios', [\App\Http\Controllers\Dashboard\AdminUsuariosController::class, 'index'])->name('usuarios.index');
+            Route::get('/', \App\Http\Controllers\Admin\HojeController::class)->name('index');
+            Route::prefix('atendimentos')->name('atendimentos.')->controller(AtendimentoController::class)->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('/{atendimento}', 'show')->whereNumber('atendimento')->name('show');
+                Route::post('/{atendimento}/respostas', 'responder')->whereNumber('atendimento')->middleware('throttle:30,1,suporte-equipe')->name('responder');
+                Route::post('/{atendimento}/resolver', 'resolver')->whereNumber('atendimento')->name('resolver');
+                Route::get('/{atendimento}/anexos/{mensagem}', 'anexo')->whereNumber(['atendimento', 'mensagem'])->name('anexo');
+            });
+            Route::get('/central', fn () => RedirecionamentoLegado::para('app.admin.dinheiro', array_replace(request()->query(), ['gaveta' => 'receita'])))->name('central');
+            // Clientes do admin novo: contas com busca, recortes e o funil da semana.
+            Route::get('/clientes', \App\Http\Controllers\Admin\ClientesController::class)->name('clientes');
+            // Ficha do cliente, pelo id do usuário DONO (a linha de accounts só nasce no 1º acesso).
+            Route::get('/clientes/{user}', \App\Http\Controllers\Admin\ClienteController::class)->name('cliente')->whereNumber('user');
+            Route::get('/analytics', fn () => RedirecionamentoLegado::para('app.admin.dinheiro', array_replace(request()->query(), ['gaveta' => 'analytics'])))->name('analytics');
+            Route::get('/operacao', function (\Illuminate\Http\Request $request) {
+                $item = $request->query('item');
+                $tipo = is_string($item) ? str($item)->before(':')->toString() : $request->query('fila');
+                $destino = is_string($tipo) ? (\App\Services\Admin\ConsoleOperacao::TIPOS[$tipo][1] ?? null) : null;
+
+                $request->session()->reflash();
+
+                return $destino ? redirect($destino) : redirect()->route('app.admin.index');
+            })->name('operacao');
+            Route::get('/sistema', \App\Http\Controllers\Admin\SistemaController::class)->name('sistema');
+            Route::get('/sistema/visao-geral', fn () => RedirecionamentoLegado::para('app.admin.sistema', request()->query()))->name('sistema.visao');
+            // Ofertas do admin novo (entrega 3): planos, comparativo, kits, perguntas e pautas, parâmetros e materiais.
+            Route::get('/ofertas', \App\Http\Controllers\Admin\OfertasController::class)->name('ofertas');
+            Route::get('/busca', \App\Http\Controllers\Admin\BuscaController::class)->name('busca');
+            // Favoritos do contexto antigo seguem a mesma resolução de titular da ficha.
+            Route::get('/contexto/{tipo}/{id}', function (string $tipo, int $id) {
+                $user = $tipo === 'conta' ? \App\Models\Account::findOrFail($id)->owner_user_id : $id;
+
+                return RedirecionamentoLegado::para('app.admin.cliente', $user);
+            })->whereIn('tipo', ['conta', 'pessoa'])->whereNumber('id')->name('contexto');
+            Route::get('/usuarios', function (\Illuminate\Http\Request $request) {
+                $pessoa = $request->integer('pessoa');
+                $conta = $request->integer('conta');
+                if ($pessoa > 0) {
+                    return RedirecionamentoLegado::para('app.admin.cliente', $pessoa);
+                }
+                if ($conta > 0) {
+                    return RedirecionamentoLegado::para('app.admin.cliente', \App\Models\Account::findOrFail($conta)->owner_user_id);
+                }
+
+                return RedirecionamentoLegado::para('app.admin.clientes', $request->only(['q', 'page', 'segmento']));
+            })->name('usuarios.index');
             // Prévia do comparativo de economia por plano (2026-10-08): só admin, antes de ir ao cliente.
-            Route::get('/comparativo-planos', \App\Http\Controllers\Dashboard\AdminComparativoPlanosController::class)->name('comparativo-planos');
-            Route::get('/usuarios/novo', [\App\Http\Controllers\Dashboard\AdminUsuariosController::class, 'create'])->name('usuarios.create');
+            Route::get('/comparativo-planos', fn () => RedirecionamentoLegado::para('app.admin.ofertas', array_replace(request()->query(), ['gaveta' => 'comparativo'])))->name('comparativo-planos');
+            Route::get('/usuarios/novo', fn () => RedirecionamentoLegado::para('app.admin.clientes', array_replace(request()->query(), ['gaveta' => 'criar-conta'])))->name('usuarios.create');
             Route::post('/usuarios', [\App\Http\Controllers\Dashboard\AdminUsuariosController::class, 'store'])->name('usuarios.store');
-            Route::get('/usuarios/{id}', [\App\Http\Controllers\Dashboard\AdminUsuariosController::class, 'show'])->name('usuarios.show')->where('id', '[0-9]+');
-            Route::get('/usuarios/{id}/editar', [\App\Http\Controllers\Dashboard\AdminUsuariosController::class, 'edit'])->name('usuarios.edit')->where('id', '[0-9]+');
+            Route::get('/usuarios/{id}', fn (string $id) => RedirecionamentoLegado::para('app.admin.cliente', array_replace(request()->query(), ['user' => $id])))->name('usuarios.show')->where('id', '[0-9]+');
+            Route::get('/usuarios/{id}/editar', fn (string $id) => RedirecionamentoLegado::para('app.admin.cliente', array_replace(request()->query(), ['user' => $id, 'editar' => $id])))->name('usuarios.edit')->where('id', '[0-9]+');
             Route::put('/usuarios/{id}', [\App\Http\Controllers\Dashboard\AdminUsuariosController::class, 'update'])->name('usuarios.update')->where('id', '[0-9]+');
             Route::delete('/usuarios/{id}', [\App\Http\Controllers\Dashboard\AdminUsuariosController::class, 'destroy'])->name('usuarios.destroy')->where('id', '[0-9]+');
             Route::post('/usuarios/{id}/creditar', [\App\Http\Controllers\Dashboard\AdminUsuarioAcaoController::class, 'creditar'])->name('usuarios.creditar')->where('id', '[0-9]+');
@@ -1313,11 +1428,11 @@ Route::middleware([
             Route::post('/usuarios/{id}/fontes-sensiveis', [\App\Http\Controllers\Dashboard\AdminUsuarioAcaoController::class, 'fontesSensiveis'])->name('usuarios.fontes-sensiveis')->where('id', '[0-9]+');
             Route::post('/usuarios/{id}/trial', [\App\Http\Controllers\Dashboard\AdminUsuarioAcaoController::class, 'trial'])->name('usuarios.trial')->where('id', '[0-9]+');
             Route::post('/usuarios/{id}/impersonar', [\App\Http\Controllers\Dashboard\AdminUsuarioAcaoController::class, 'impersonar'])->name('usuarios.impersonar')->where('id', '[0-9]+');
-            Route::get('/auditoria', [\App\Http\Controllers\Dashboard\AdminUsuarioAcaoController::class, 'auditoria'])->name('auditoria');
+            Route::get('/auditoria', fn () => RedirecionamentoLegado::para('app.admin.sistema', array_replace(request()->query(), ['gaveta' => 'auditoria'])))->name('auditoria');
 
             // Cadastro: funil por etapa (agregado, sem identificador) + vocabulário do formulário
             // público, que sobrepõe config/cadastro.php sem deploy.
-            Route::get('/cadastro', [\App\Http\Controllers\Dashboard\AdminCadastroController::class, 'index'])->name('cadastro.index');
+            Route::get('/cadastro', fn () => RedirecionamentoLegado::para('app.admin.sistema', array_replace(request()->query(), ['gaveta' => 'cadastro'])))->name('cadastro.index');
             Route::post('/cadastro/importar-padrao', [\App\Http\Controllers\Dashboard\AdminCadastroController::class, 'importarPadrao'])->name('cadastro.importar');
             Route::post('/cadastro/opcoes', [\App\Http\Controllers\Dashboard\AdminCadastroController::class, 'store'])->name('cadastro.store');
             Route::put('/cadastro/opcoes/{opcao}', [\App\Http\Controllers\Dashboard\AdminCadastroController::class, 'update'])->name('cadastro.update')->where('opcao', '[0-9]+');
@@ -1326,17 +1441,17 @@ Route::middleware([
             // Gasto no Google Maps (prévia de endereço do canvas). Tela SEPARADA de
             // /app/admin/provedores porque o modelo é oposto: lá é saldo pré-pago que se consome,
             // aqui é fatura pós-paga com franquia — não há saldo a ler, há conta a evitar.
-            Route::get('/mapas', [\App\Http\Controllers\Dashboard\AdminMapasController::class, 'index'])
+            Route::get('/mapas', fn () => RedirecionamentoLegado::para('app.admin.sistema', array_replace(request()->query(), ['gaveta' => 'mapas'])))
                 ->name('mapas.index');
             Route::post('/mapas/teto', [\App\Http\Controllers\Dashboard\AdminMapasController::class, 'salvarTeto'])
                 ->name('mapas.teto');
 
             // Saúde física da VPS + quota lógica das contas (somente leitura)
-            Route::get('/armazenamento', [\App\Http\Controllers\Dashboard\AdminArmazenamentoController::class, 'index'])
+            Route::get('/armazenamento', fn () => RedirecionamentoLegado::para('app.admin.sistema', array_replace(request()->query(), ['gaveta' => 'armazenamento'])))
                 ->name('armazenamento.index');
 
             // Pendências/notas operacionais do operador OficialData
-            Route::get('/pendencias', [\App\Http\Controllers\Dashboard\AdminPendenciaController::class, 'index'])->name('pendencias.index');
+            Route::get('/pendencias', fn () => RedirecionamentoLegado::para('app.admin.index', array_replace(request()->query(), ['fila' => 'pendencias', 'detalhes' => 1])))->name('pendencias.index');
             Route::patch('/pendencias/{pendencia}', [\App\Http\Controllers\Dashboard\AdminPendenciaController::class, 'update'])->name('pendencias.update')->where('pendencia', '[0-9]+');
             Route::post('/pendencias', [\App\Http\Controllers\Dashboard\AdminPendenciaController::class, 'store'])->name('pendencias.store');
             Route::post('/pendencias/{pendencia}/resolver', [\App\Http\Controllers\Dashboard\AdminPendenciaController::class, 'resolver'])->name('pendencias.resolver')->where('pendencia', '[0-9]+');
@@ -1344,13 +1459,13 @@ Route::middleware([
             Route::delete('/pendencias/{pendencia}', [\App\Http\Controllers\Dashboard\AdminPendenciaController::class, 'destroy'])->name('pendencias.destroy')->where('pendencia', '[0-9]+');
 
             // Console da saúde das integrações: status manual + breaker automático (docs/plataforma/camada-consultas/saude-fontes.md)
-            Route::get('/integracoes', [\App\Http\Controllers\Dashboard\AdminIntegracaoController::class, 'index'])->name('integracoes.index');
+            Route::get('/integracoes', fn () => RedirecionamentoLegado::para('app.admin.sistema', array_replace(request()->query(), ['gaveta' => 'saude-fontes'])))->name('integracoes.index');
             Route::put('/integracoes/{integracao}', [\App\Http\Controllers\Dashboard\AdminIntegracaoController::class, 'update'])->name('integracoes.update')->where('integracao', '[0-9]+');
             Route::post('/integracoes/{integracao}/automatizar', [\App\Http\Controllers\Dashboard\AdminIntegracaoController::class, 'automatizar'])->name('integracoes.automatizar')->where('integracao', '[0-9]+');
             Route::put('/integracoes/{integracao}/limiares', [\App\Http\Controllers\Dashboard\AdminIntegracaoController::class, 'limiares'])->name('integracoes.limiares')->where('integracao', '[0-9]+');
 
             // Fila das consultas penduradas por indisponibilidade da origem (docs/plataforma/camada-consultas/saude-fontes.md)
-            Route::get('/pendencias-fontes', [\App\Http\Controllers\Dashboard\AdminPendenciaFonteController::class, 'index'])->name('pendencias-fontes.index');
+            Route::get('/pendencias-fontes', fn () => RedirecionamentoLegado::para('app.admin.index', array_replace(request()->query(), ['fila' => 'pendencias-fontes', 'detalhes' => 1])))->name('pendencias-fontes.index');
             Route::post('/pendencias-fontes/massa', [\App\Http\Controllers\Dashboard\AdminPendenciaFonteController::class, 'emMassa'])->name('pendencias-fontes.massa');
             Route::post('/pendencias-fontes/{pendencia}/retestar', [\App\Http\Controllers\Dashboard\AdminPendenciaFonteController::class, 'retestar'])->name('pendencias-fontes.retestar')->where('pendencia', '[0-9]+');
             Route::post('/pendencias-fontes/{pendencia}/liberar', [\App\Http\Controllers\Dashboard\AdminPendenciaFonteController::class, 'liberar'])->name('pendencias-fontes.liberar')->where('pendencia', '[0-9]+');
@@ -1360,7 +1475,7 @@ Route::middleware([
     // Painel admin — novidades do produto (o que o foguete da topbar anuncia)
     Route::prefix('app/admin/novidades')->name('app.admin.novidades.')
         ->middleware(\App\Http\Middleware\EnsureAdmin::class)->group(function () {
-            Route::get('/', [\App\Http\Controllers\Dashboard\AdminNovidadesController::class, 'index'])->name('index');
+            Route::get('/', fn () => RedirecionamentoLegado::para('app.admin.sistema', array_replace(request()->query(), ['gaveta' => 'novidades'])))->name('index');
             Route::post('/', [\App\Http\Controllers\Dashboard\AdminNovidadesController::class, 'store'])->name('store');
             Route::put('/{novidade}', [\App\Http\Controllers\Dashboard\AdminNovidadesController::class, 'update'])->name('update')->whereNumber('novidade');
             Route::post('/{novidade}/publicar', [\App\Http\Controllers\Dashboard\AdminNovidadesController::class, 'publicar'])->name('publicar')->whereNumber('novidade');
@@ -1370,7 +1485,7 @@ Route::middleware([
     // Painel admin — parâmetros comerciais (§6.1, somente operador OficialData)
     Route::prefix('app/admin/comercial')->name('app.admin.comercial.')
         ->middleware(\App\Http\Middleware\EnsureAdmin::class)->group(function () {
-            Route::get('/', [\App\Http\Controllers\Dashboard\AdminComercialController::class, 'index'])->name('index');
+            Route::get('/', fn () => RedirecionamentoLegado::para('app.admin.ofertas', array_replace(request()->query(), [])))->name('index');
             Route::post('/orfaos/{chave}', [\App\Http\Controllers\Dashboard\AdminComercialController::class, 'limparOrfao'])->name('orfaos.limpar');
             Route::post('/{chave}', [\App\Http\Controllers\Dashboard\AdminComercialController::class, 'update'])->name('update');
             Route::post('/{chave}/reset', [\App\Http\Controllers\Dashboard\AdminComercialController::class, 'reset'])->name('reset');
@@ -1379,8 +1494,8 @@ Route::middleware([
     // Painel admin — CRUD dos planos de assinatura (subscription_plans, somente operador OficialData)
     Route::prefix('app/admin/planos')->name('app.admin.planos.')
         ->middleware(\App\Http\Middleware\EnsureAdmin::class)->group(function () {
-            Route::get('/', [\App\Http\Controllers\Dashboard\AdminPlanosController::class, 'index'])->name('index');
-            Route::get('/{id}/editar', [\App\Http\Controllers\Dashboard\AdminPlanosController::class, 'edit'])->name('edit')->where('id', '[0-9]+');
+            Route::get('/', fn () => RedirecionamentoLegado::para('app.admin.ofertas', request()->query()))->name('index');
+            Route::get('/{id}/editar', fn (string $id) => RedirecionamentoLegado::para('app.admin.ofertas', array_replace(request()->query(), ['plano' => $id])))->name('edit')->where('id', '[0-9]+');
             Route::post('/{id}', [\App\Http\Controllers\Dashboard\AdminPlanosController::class, 'update'])->name('update')->where('id', '[0-9]+');
         });
 
@@ -1389,15 +1504,15 @@ Route::middleware([
     // único caminho que valida e registra na trilha administrativa.
     Route::prefix('app/admin/acordos')->name('app.admin.acordos.')
         ->middleware(\App\Http\Middleware\EnsureAdmin::class)->group(function () {
-            Route::get('/', [\App\Http\Controllers\Dashboard\AdminAcordosController::class, 'index'])->name('index');
-            Route::get('/{id}/editar', [\App\Http\Controllers\Dashboard\AdminAcordosController::class, 'edit'])->name('edit')->where('id', '[0-9]+');
+            Route::get('/', fn () => RedirecionamentoLegado::para('app.admin.clientes', array_replace(request()->query(), ['segmento' => 'acordo'])))->name('index');
+            Route::get('/{id}/editar', fn (string $id) => RedirecionamentoLegado::para('app.admin.cliente', array_replace(request()->query(), ['user' => $id, 'acordo' => 1])))->name('edit')->where('id', '[0-9]+');
         });
 
     // Painel admin — fila do bônus de qualificação (docs/produtos/bonus-qualificacao.md).
     // Escrita só pelo BonusQualificacaoService.
     Route::prefix('app/admin/qualificacoes')->name('app.admin.qualificacoes.')
         ->middleware(\App\Http\Middleware\EnsureAdmin::class)->group(function () {
-            Route::get('/', [\App\Http\Controllers\Dashboard\AdminQualificacoesController::class, 'index'])->name('index');
+            Route::get('/', fn () => RedirecionamentoLegado::para('app.admin.index', array_replace(request()->query(), ['fila' => 'qualificacoes', 'detalhes' => 1])))->name('index');
             Route::post('/{qualificacao}/triar', [\App\Http\Controllers\Dashboard\AdminQualificacoesController::class, 'triar'])->name('triar')->where('qualificacao', '[0-9]+');
             Route::post('/{qualificacao}/concluir', [\App\Http\Controllers\Dashboard\AdminQualificacoesController::class, 'concluir'])->name('concluir')->where('qualificacao', '[0-9]+');
         });
@@ -1406,27 +1521,27 @@ Route::middleware([
     // Nunca envia mensagem ao cliente (docs/plataforma/analista-de-uso.md).
     Route::prefix('app/admin/analista')->name('app.admin.analista.')
         ->middleware(\App\Http\Middleware\EnsureAdmin::class)->group(function () {
-            Route::get('/', [\App\Http\Controllers\Dashboard\AdminAnalistaController::class, 'index'])->name('index');
-            Route::get('/{user}', [\App\Http\Controllers\Dashboard\AdminAnalistaController::class, 'ficha'])->name('ficha')->where('user', '[0-9]+');
+            Route::get('/', fn () => RedirecionamentoLegado::para('app.admin.clientes', ['gaveta' => 'analista']))->name('index');
+            Route::get('/{user}', fn (string $user) => RedirecionamentoLegado::para('app.admin.cliente', ['user' => $user, 'parecer' => $user]))->name('ficha')->where('user', '[0-9]+');
             Route::post('/{parecer}/decidir', [\App\Http\Controllers\Dashboard\AdminAnalistaController::class, 'decidir'])->name('decidir')->where('parecer', '[0-9]+');
         });
 
     // Painel admin — corpus de pedidos do assistente: o que as pessoas pedem e onde o assistente travou.
-    Route::get('app/admin/assistente/pedidos', [\App\Http\Controllers\Dashboard\Admin\AssistentePedidosController::class, 'index'])
+    Route::get('app/admin/assistente/pedidos', fn () => RedirecionamentoLegado::para('app.admin.sistema', array_replace(request()->query(), ['gaveta' => 'clara-pedidos'])))
         ->middleware(\App\Http\Middleware\EnsureAdmin::class)->name('app.admin.assistente.pedidos');
     // Painel admin — conversas do assistente: pergunta, resposta, cartões, tokens e custo por turno. Abrir grava trilha.
-    Route::get('app/admin/assistente/conversas', [\App\Http\Controllers\Dashboard\Admin\AssistenteConversasController::class, 'index'])
+    Route::get('app/admin/assistente/conversas', fn () => RedirecionamentoLegado::para('app.admin.sistema', array_replace(request()->query(), ['gaveta' => 'clara'])))
         ->middleware(\App\Http\Middleware\EnsureAdmin::class)->name('app.admin.assistente.conversas');
-    Route::get('app/admin/assistente/conversas/{conversa}', [\App\Http\Controllers\Dashboard\Admin\AssistenteConversasController::class, 'show'])
+    Route::get('app/admin/assistente/conversas/{conversa}', fn (string $conversa) => RedirecionamentoLegado::para('app.admin.sistema', array_replace(request()->query(), ['conversa' => $conversa])))
         ->middleware(\App\Http\Middleware\EnsureAdmin::class)->whereNumber('conversa')->name('app.admin.assistente.conversas.show');
 
     // Painel admin — CRUD dos kits da consulta avulsa por fontes (consulta_kits, vertical advocacia)
     Route::prefix('app/admin/kits')->name('app.admin.kits.')
         ->middleware(\App\Http\Middleware\EnsureAdmin::class)->group(function () {
-            Route::get('/', [\App\Http\Controllers\Dashboard\AdminKitsController::class, 'index'])->name('index');
-            Route::get('/novo', [\App\Http\Controllers\Dashboard\AdminKitsController::class, 'edit'])->name('novo');
+            Route::get('/', fn () => RedirecionamentoLegado::para('app.admin.ofertas', array_replace(request()->query(), ['gaveta' => 'kits'])))->name('index');
+            Route::get('/novo', fn () => RedirecionamentoLegado::para('app.admin.ofertas', array_replace(request()->query(), ['kit' => 'novo'])))->name('novo');
             Route::post('/', [\App\Http\Controllers\Dashboard\AdminKitsController::class, 'save'])->name('store');
-            Route::get('/{id}/editar', [\App\Http\Controllers\Dashboard\AdminKitsController::class, 'edit'])->name('edit')->where('id', '[0-9]+');
+            Route::get('/{id}/editar', fn (string $id) => RedirecionamentoLegado::para('app.admin.ofertas', array_replace(request()->query(), ['kit' => $id])))->name('edit')->where('id', '[0-9]+');
             Route::post('/{id}', [\App\Http\Controllers\Dashboard\AdminKitsController::class, 'save'])->name('update')->where('id', '[0-9]+');
             Route::post('/{id}/excluir', [\App\Http\Controllers\Dashboard\AdminKitsController::class, 'destroy'])->name('destroy')->where('id', '[0-9]+');
         });
@@ -1436,15 +1551,15 @@ Route::middleware([
     Route::prefix('app/admin/perguntas')->name('app.admin.perguntas.')
         ->middleware(\App\Http\Middleware\EnsureAdmin::class)->group(function () {
             $c = \App\Http\Controllers\Dashboard\AdminPerguntasController::class;
-            Route::get('/', [$c, 'index'])->name('index');
-            Route::get('/novo', [$c, 'edit'])->name('novo');
+            Route::get('/', fn () => RedirecionamentoLegado::para('app.admin.ofertas', array_replace(request()->query(), ['gaveta' => 'perguntas'])))->name('index');
+            Route::get('/novo', fn () => RedirecionamentoLegado::para('app.admin.ofertas', array_replace(request()->query(), ['pergunta' => 'novo'])))->name('novo');
             Route::post('/', [$c, 'save'])->name('store');
-            Route::get('/pautas/nova', [$c, 'editPauta'])->name('pautas.nova');
+            Route::get('/pautas/nova', fn () => RedirecionamentoLegado::para('app.admin.ofertas', array_replace(request()->query(), ['pauta' => 'nova'])))->name('pautas.nova');
             Route::post('/pautas', [$c, 'savePauta'])->name('pautas.store');
-            Route::get('/pautas/{id}/editar', [$c, 'editPauta'])->name('pautas.edit')->where('id', '[0-9]+');
+            Route::get('/pautas/{id}/editar', fn (string $id) => RedirecionamentoLegado::para('app.admin.ofertas', array_replace(request()->query(), ['pauta' => $id])))->name('pautas.edit')->where('id', '[0-9]+');
             Route::post('/pautas/{id}', [$c, 'savePauta'])->name('pautas.update')->where('id', '[0-9]+');
             Route::post('/pautas/{id}/excluir', [$c, 'destroyPauta'])->name('pautas.destroy')->where('id', '[0-9]+');
-            Route::get('/{id}/editar', [$c, 'edit'])->name('edit')->where('id', '[0-9]+');
+            Route::get('/{id}/editar', fn (string $id) => RedirecionamentoLegado::para('app.admin.ofertas', array_replace(request()->query(), ['pergunta' => $id])))->name('edit')->where('id', '[0-9]+');
             Route::post('/{id}', [$c, 'save'])->name('update')->where('id', '[0-9]+');
             Route::post('/{id}/excluir', [$c, 'destroy'])->name('destroy')->where('id', '[0-9]+');
         });
@@ -1452,7 +1567,7 @@ Route::middleware([
     // Painel admin — pedidos LGPD de sócio na consulta pública de CNPJ (docs/produtos/consulta-publica).
     Route::prefix('app/admin/remocoes-lgpd')->name('app.admin.remocoes-lgpd.')
         ->middleware(\App\Http\Middleware\EnsureAdmin::class)->group(function () {
-            Route::get('/', [\App\Http\Controllers\Dashboard\AdminRemocoesLgpdController::class, 'index'])->name('index');
+            Route::get('/', fn () => RedirecionamentoLegado::para('app.admin.index', array_replace(request()->query(), ['fila' => 'lgpd', 'detalhes' => 1])))->name('index');
             Route::post('/{id}/aceitar', [\App\Http\Controllers\Dashboard\AdminRemocoesLgpdController::class, 'aceitar'])->name('aceitar')->where('id', '[0-9]+');
             Route::post('/{id}/recusar', [\App\Http\Controllers\Dashboard\AdminRemocoesLgpdController::class, 'recusar'])->name('recusar')->where('id', '[0-9]+');
             Route::post('/lote', [\App\Http\Controllers\Dashboard\AdminRemocoesLgpdController::class, 'ocultarLote'])->name('lote');
@@ -1461,7 +1576,7 @@ Route::middleware([
     // Painel admin — quarentena das certidões por e-mail (fase 4 advocacia, somente operador)
     Route::prefix('app/admin/certidoes-quarentena')->name('app.admin.certidoes-quarentena.')
         ->middleware(\App\Http\Middleware\EnsureAdmin::class)->group(function () {
-            Route::get('/', [\App\Http\Controllers\Dashboard\AdminCertidaoQuarentenaController::class, 'index'])->name('index');
+            Route::get('/', fn () => RedirecionamentoLegado::para('app.admin.index', array_replace(request()->query(), ['fila' => 'certidoes-quarentena', 'detalhes' => 1])))->name('index');
             Route::get('/{item}/anexo', [\App\Http\Controllers\Dashboard\AdminCertidaoQuarentenaController::class, 'anexo'])->name('anexo')->where('item', '[0-9]+');
             Route::post('/descartar-sem-anexo', [\App\Http\Controllers\Dashboard\AdminCertidaoQuarentenaController::class, 'descartarSemAnexo'])->name('descartar-sem-anexo');
             Route::post('/{item}/casar', [\App\Http\Controllers\Dashboard\AdminCertidaoQuarentenaController::class, 'casar'])->name('casar')->where('item', '[0-9]+');
@@ -1473,7 +1588,7 @@ Route::middleware([
     // sabe que a fonte é manual — para o cliente ela é igual às outras.
     Route::prefix('app/admin/atendimento-assistido')->name('app.admin.atendimento-assistido.')
         ->middleware(\App\Http\Middleware\EnsureAdmin::class)->group(function () {
-            Route::get('/', [\App\Http\Controllers\Dashboard\AdminAtendimentoAssistidoController::class, 'index'])->name('index');
+            Route::get('/', fn () => RedirecionamentoLegado::para('app.admin.index', array_replace(request()->query(), ['fila' => 'assistido', 'detalhes' => 1])))->name('index');
             Route::post('/{pedido}/protocolar', [\App\Http\Controllers\Dashboard\AdminAtendimentoAssistidoController::class, 'protocolar'])->name('protocolar')->where('pedido', '[0-9]+');
             Route::post('/{pedido}/entregar', [\App\Http\Controllers\Dashboard\AdminAtendimentoAssistidoController::class, 'entregar'])->name('entregar')->where('pedido', '[0-9]+');
             // Reenvia o aviso a quem a equipe escolher — o automático já saiu na compra, e este é
@@ -1485,28 +1600,35 @@ Route::middleware([
     // (integracao_statuses) na mesma linha. Absorveu /app/admin/integracoes em 2026-08-10.
     Route::prefix('app/admin/fontes')->name('app.admin.fontes.')
         ->middleware(\App\Http\Middleware\EnsureAdmin::class)->group(function () {
-            Route::get('/', [\App\Http\Controllers\Dashboard\AdminFontesController::class, 'index'])->name('index');
+            Route::get('/catalogo', fn () => RedirecionamentoLegado::para('app.admin.fontes', request()->query()))->name('index');
             // Quanto cada fonte demora (chamada à origem e entrega de duas etapas). Antes do
             // `/{chave}` para o literal não ser lido como chave de fonte.
-            Route::get('/tempos', \App\Http\Controllers\Dashboard\AdminTemposFontesController::class)->name('tempos');
+            Route::get('/tempos', fn () => RedirecionamentoLegado::para('app.admin.fontes', array_replace(request()->query(), ['ver' => 'tempos'])))->name('tempos');
             // Painel de edição sob demanda: o índice só traz inline o form da fonte com problema.
-            Route::get('/{chave}/edicao', [\App\Http\Controllers\Dashboard\AdminFontesController::class, 'edicao'])
+            Route::get('/{chave}/edicao', fn (string $chave) => RedirecionamentoLegado::para('app.admin.fontes', array_replace(request()->query(), ['fonte' => $chave])))
                 ->name('edicao')->where('chave', '[a-z0-9_\-]+');
             Route::post('/{chave}', [\App\Http\Controllers\Dashboard\AdminFontesController::class, 'salvar'])
                 ->name('salvar')->where('chave', '[a-z0-9_\-]+');
         });
 
+    Route::get('/app/admin/fontes', \App\Http\Controllers\Admin\FontesController::class)
+        ->middleware(\App\Http\Middleware\EnsureAdmin::class)->name('app.admin.fontes');
+    Route::get('/app/admin/dinheiro', \App\Http\Controllers\Admin\DinheiroController::class)
+        ->middleware(\App\Http\Middleware\EnsureAdmin::class)->name('app.admin.dinheiro');
+
     // Painel admin — trilha global das consultas, uma linha por FONTE. Read-only: o suporte
     // responde "a CND Estadual voltou 620" sem impersonar (a tela do cliente não mostra código).
-    Route::get('/app/admin/consultas', [\App\Http\Controllers\Dashboard\AdminTrilhaConsultasController::class, 'index'])
+    Route::get('/app/admin/consultas', \App\Http\Controllers\Admin\ConsultasController::class)
         ->middleware(\App\Http\Middleware\EnsureAdmin::class)->name('app.admin.consultas');
+    Route::get('/app/admin/consultas/trilha', fn () => RedirecionamentoLegado::para('app.admin.consultas', array_replace(request()->query(), ['gaveta' => 'trilha'])))
+        ->middleware(\App\Http\Middleware\EnsureAdmin::class)->name('app.admin.consultas.trilha');
 
     // Painel admin — o CAIXA da OficialData nos provedores externos: saldo, consumo e margem real
     // por fonte. Vizinho da fila de crédito e distinto dela: lá é o que ficou represado esperando
     // depósito, aqui é quanto ainda temos e para onde o dinheiro está indo.
     Route::prefix('app/admin/provedores')->name('app.admin.provedores')
         ->middleware(\App\Http\Middleware\EnsureAdmin::class)->group(function () {
-            Route::get('/', [\App\Http\Controllers\Dashboard\AdminProvedoresController::class, 'index'])->name('');
+            Route::get('/', fn () => RedirecionamentoLegado::para('app.admin.dinheiro', array_replace(request()->query(), ['gaveta' => 'custos'])))->name('');
             Route::post('/saldo', [\App\Http\Controllers\Dashboard\AdminProvedoresController::class, 'registrarSaldo'])
                 ->name('.saldo');
             // POST porque LER o saldo do ONR dispara uma corrida de browser no portal. Em GET, um
@@ -1530,18 +1652,20 @@ Route::middleware([
     // scheduler (`bases:atender-pedidos`), porque a carga não cabe no request nem no worker.
     Route::prefix('app/admin/bases-locais')->name('app.admin.bases-locais.')
         ->middleware(\App\Http\Middleware\EnsureAdmin::class)->group(function () {
-            Route::get('/', [\App\Http\Controllers\Dashboard\AdminBasesLocaisController::class, 'index'])->name('index');
+            Route::get('/', fn () => RedirecionamentoLegado::para('app.admin.sistema', request()->query()))->name('index');
             Route::post('/{base}/atualizar', [\App\Http\Controllers\Dashboard\AdminBasesLocaisController::class, 'atualizar'])
                 ->where('base', implode('|', array_keys(\App\Services\BasesLocais\PainelBasesLocais::BASES)))->name('atualizar');
         });
 
     // Painel admin — sessões logadas, keep-alives, atendentes e Chromes do RPA (só leitura).
     // docs/plataforma/rpa/sessoes-logadas.md
-    Route::get('app/admin/sessoes', [\App\Http\Controllers\Dashboard\AdminSessoesController::class, 'index'])
+    Route::get('app/admin/sessoes', fn () => RedirecionamentoLegado::para('app.admin.fontes', array_replace(request()->query(), ['ver' => 'inventario'])))
         ->middleware(\App\Http\Middleware\EnsureAdmin::class)->name('app.admin.sessoes.index');
     // Aba "Todas as fontes": prova de vida de cada fonte própria (só leitura).
     // docs/plataforma/camada-consultas/monitor-fontes-proprias.md
-    Route::get('app/admin/sessoes/fontes', [\App\Http\Controllers\Dashboard\AdminSessoesController::class, 'fontes'])
+    Route::get('app/admin/sessoes/fontes', fn (\Illuminate\Http\Request $request) => RedirecionamentoLegado::para(
+        'app.admin.fontes', ['ver' => $request->boolean('todas') ? 'proprias' : 'atencao'],
+    ))
         ->middleware(\App\Http\Middleware\EnsureAdmin::class)->name('app.admin.sessoes.fontes');
     // Botão "Verificar agora": enfileira um teste que já existe, sem navegador, até R$ 0,10.
     Route::post('app/admin/sessoes/fontes/{fonte}/verificar', [\App\Http\Controllers\Dashboard\AdminSessoesController::class, 'verificar'])
@@ -1552,7 +1676,7 @@ Route::middleware([
     // hoje, InfoSimples depois). Botão manual: a etapa que falta é depositar, e isso não é código.
     Route::prefix('app/admin/fila-credito')->name('app.admin.fila-credito.')
         ->middleware(\App\Http\Middleware\EnsureAdmin::class)->group(function () {
-            Route::get('/', [\App\Http\Controllers\Dashboard\AdminFilaCreditoController::class, 'index'])->name('index');
+            Route::get('/', fn () => RedirecionamentoLegado::para('app.admin.index', array_replace(request()->query(), ['fila' => 'credito', 'detalhes' => 1])))->name('index');
             Route::post('/{provedor}/processar', [\App\Http\Controllers\Dashboard\AdminFilaCreditoController::class, 'processar'])
                 ->name('processar')->where('provedor', '[a-z0-9_\-]+');
             // Consulta o saldo na origem AGORA. POST porque custa ~R$ 0,20 por clique — GET viraria
@@ -1567,7 +1691,7 @@ Route::middleware([
     // janela de vigência é ESTIMADA — só um humano decide que o cartório já liberou.
     Route::prefix('app/admin/bloqueios-cartorio')->name('app.admin.bloqueios-cartorio.')
         ->middleware(\App\Http\Middleware\EnsureAdmin::class)->group(function () {
-            Route::get('/', [\App\Http\Controllers\Dashboard\AdminBloqueiosCartorioController::class, 'index'])->name('index');
+            Route::get('/', fn () => RedirecionamentoLegado::para('app.admin.index', array_replace(request()->query(), ['fila' => 'cartorio', 'detalhes' => 1])))->name('index');
             Route::post('/{id}/liberar', [\App\Http\Controllers\Dashboard\AdminBloqueiosCartorioController::class, 'liberar'])
                 ->whereNumber('id')->name('liberar');
         });
@@ -1576,8 +1700,8 @@ Route::middleware([
     // aprovado. As notas moram no Asaas; nada aqui emite sozinho. docs/produtos/admin/notas-fiscais.md
     Route::prefix('app/admin/notas-fiscais')->name('app.admin.notas-fiscais.')
         ->middleware(\App\Http\Middleware\EnsureAdmin::class)->group(function () {
-            Route::get('/', [\App\Http\Controllers\Dashboard\AdminNotasFiscaisController::class, 'index'])->name('index');
-            Route::get('/emitir/{pagamento}', [\App\Http\Controllers\Dashboard\AdminNotasFiscaisController::class, 'emitir'])
+            Route::get('/', fn () => RedirecionamentoLegado::para('app.admin.dinheiro', array_replace(request()->query(), ['gaveta' => 'notas-fiscais'])))->name('index');
+            Route::get('/emitir/{pagamento}', fn (string $pagamento) => RedirecionamentoLegado::para('app.admin.dinheiro', array_replace(request()->query(), ['nota' => $pagamento])))
                 ->whereNumber('pagamento')->name('emitir');
             Route::post('/emitir/{pagamento}', [\App\Http\Controllers\Dashboard\AdminNotasFiscaisController::class, 'confirmar'])
                 ->whereNumber('pagamento')->name('confirmar');
@@ -1590,7 +1714,7 @@ Route::middleware([
     // tribunal novo SEM deploy — docs/produtos/monitoramento-processos/filtro-movimentacoes.md
     Route::prefix('app/admin/movimentacao-rotulos')->name('app.admin.movimentacao-rotulos.')
         ->middleware(\App\Http\Middleware\EnsureAdmin::class)->group(function () {
-            Route::get('/', [\App\Http\Controllers\Dashboard\AdminMovimentacaoRotulosController::class, 'index'])->name('index');
+            Route::get('/', fn () => RedirecionamentoLegado::para('app.admin.sistema', array_replace(request()->query(), ['gaveta' => 'rotulos'])))->name('index');
             Route::post('/classificar', [\App\Http\Controllers\Dashboard\AdminMovimentacaoRotulosController::class, 'classificar'])->name('classificar');
             Route::post('/resetar', [\App\Http\Controllers\Dashboard\AdminMovimentacaoRotulosController::class, 'resetar'])->name('resetar');
         });
@@ -1733,6 +1857,14 @@ Route::middleware([
     // Lista grande chega em vários lotes de 20, em série: 60/min cobre 1.200 CNPJs por minuto.
     Route::post('app/consultas/alvos/carteira', [\App\Http\Controllers\Dashboard\ConsultaAlvosController::class, 'guardarNaCarteira'])
         ->middleware('throttle:60,1,consulta-alvos-carteira')->name('app.consulta.alvos.carteira');
+    // KYC de empresa (Checagem de Empresa no Estúdio): lista de CNPJ, um KYC por CNPJ. Só admin enquanto o kit estiver inativo.
+    Route::controller(\App\Http\Controllers\Dashboard\ConsultaKycEmpresaController::class)
+        ->prefix('app/consultas/kyc-empresa')->name('app.consulta.kyc')->group(function () {
+            Route::get('/', 'index');
+            Route::post('cotar', 'cotar')->middleware('throttle:60,1,consulta-kyc-cotar')->name('.cotar');
+            Route::post('executar', 'executar')->middleware('throttle:10,1,consulta-kyc-executar')->name('.executar');
+            Route::get('{lote}', 'resultado')->whereNumber('lote')->name('.resultado');
+        });
     // Matriz e filiais pelo radical do CNPJ (25/11/2026). docs/produtos/consulta-cnpj/filiais.md
     Route::get('app/consultas/filiais', [\App\Http\Controllers\Dashboard\ConsultaFiliaisController::class, 'index'])
         ->middleware('throttle:30,1,consulta-filiais')->name('app.consulta.filiais');
@@ -1833,7 +1965,7 @@ Route::middleware([
         // Preview de preço dispara a cada checkbox marcado e pode cotar por alvo — mesmo teto dos
         // GETs de cartório, pelo mesmo motivo (cada miss é raspagem no portal do ONR).
         Route::post('/nova/fontes/calcular-custo', [ConsultaController::class, 'calcularCustoFontes'])
-            ->middleware('throttle:60,1,fontes-custo')->name('nova.fontes.calcular-custo');
+            ->middleware([\App\Http\Middleware\TempoNoServidor::class, 'throttle:60,1,fontes-custo'])->name('nova.fontes.calcular-custo');
         Route::post('/nova/fontes/executar', [ConsultaController::class, 'executarFontes'])->name('nova.fontes.executar');
         // Busca Processual Nacional avulsa (produto próprio, gated admin/user 1). Desacoplada do
         // `fontes[]` (é orquestração multi-tribunal, preço único); reusa `DispararBuscaNacionalWeb`.
@@ -1941,6 +2073,7 @@ Route::middleware([
 
         // Download de lote
         Route::get('/lote/{id}/baixar', [ConsultaController::class, 'baixarLote'])->name('lote.baixar');
+        Route::get('/lote/{id}/baixar/situacao', [ConsultaController::class, 'situacaoLote'])->name('lote.baixar.situacao');
 
         // Status do lote (polling fallback para SSE)
         Route::get('/lote/{id}/status', [ConsultaController::class, 'statusLote'])->name('lote.status');

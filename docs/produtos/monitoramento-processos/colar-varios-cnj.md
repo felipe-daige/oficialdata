@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-10-27
+atualizado: 2026-12-22
 owner: Felipe
 tags: [produtos, monitoramento-processos, cnj, lote, pasta]
 ---
@@ -159,6 +159,10 @@ Um **nome livre** que agrupa processos no acervo, por exemplo "Carteira escritó
   confere saldo com o preço sem fonte (`precoMonitoramentoDe($user)`), enquanto o `ativar` usa o
   preço por fonte: o total exibido e o conferido precisam bater.
 
+## Entrada pelo Estúdio
+
+- [x] 21/12/2026 | A [gaveta de Adicionar Alvo](../investigacao/README.md#adicionar-alvo) confere um CNJ em `POST /app/investigacao/estudio/alvos`. A confirmação usa o mesmo `POST /app/processos/lote-cnj` da colagem com `texto`, `pasta_nome` e `preco_confirmado`. Se o preço mudar, o Estúdio faz outra prévia e aguarda novo clique.
+
 ## Como ficou (2026-10-21, revisão final em 2026-10-23)
 
 Entregue em `main` (commits `aeb80b0b`..`664a8fe6`; revisão final na rodada de correção de
@@ -187,8 +191,7 @@ exceção ao "nunca ligar pela metade" desta spec, aceita na revisão porque o c
   scheduler e reaproveitado; `VarrerLoteMonitoradoJob` ganhou o modo pré-pago (`prepago: true`) e o
   helper `marcarPrepago(Processo, float, bool)`, que grava `processos.prepago_valor` e
   `prepago_mensalidade` (ver "Dinheiro").
-- Pasta: tabelas `processo_pastas` e `processo_pasta_itens` (delta `prepararPastasProcessos()` na
-  migration `2026_07_31_000003`, ver `schema.md`); models `ProcessoPasta` / `Processo::pastas()`.
+- Pasta: tabelas `processo_pastas` e `processo_pasta_itens` na [migration de processos](../../plataforma/schema.md#monitoramento-processual); models `ProcessoPasta` / `Processo::pastas()`.
   Unique `(user_id, nome)`; um processo pode estar em várias pastas; excluir pasta só solta os itens.
 
 **Front**
@@ -227,8 +230,7 @@ exceção ao "nunca ligar pela metade" desta spec, aceita na revisão porque o c
 - **Pré-pago no BANCO** (revisão de 2026-10-21; antes era uma marca de cache que a cobrança não lia,
   e um `cache:clear` ou a reserva vencida fazia o scheduler cobrar de novo). Cada processo pago leva
   `processos.prepago_valor` (o valor cobrado; zero na franquia, que ainda precisa ser lido) e
-  `prepago_mensalidade`, gravados por `marcarPrepago` (delta `prepararPrepagoProcessos()` na migration
-  `2026_07_31_000003`, aplicado em prod à mão).
+  `prepago_mensalidade`, gravados por `marcarPrepago`. A migration de processos cria os dois campos.
   - **Quem lê consome.** `cobrarProcesso` confere o pré-pago sob o lock que já existia, ANTES do teste
     da reserva de 15 min (a própria confirmação a deixou gravada): zera as colunas, reserva e devolve
     `COBRADO` sem debitar. Vale para o job do lote, o scheduler e o `VarrerProcessosJob` — quem chegar

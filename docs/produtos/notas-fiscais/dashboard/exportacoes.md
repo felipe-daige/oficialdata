@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-07-08
+atualizado: 2026-12-22
 owner: OficialData
 tags: [produtos, notas-fiscais, dashboard, exportacoes]
 ---
@@ -24,9 +24,9 @@ PDFs/planilhas não têm**. Não é "mais um relatório do BI".
 |---|---|
 | `reports/bi-executivo` (BI Fiscal) | Faturamento mensal, tributos, CFOP (valor), UF, catálogo, devoluções, contrapartes+score, riscos, dossiês |
 | `reports/resumo-fiscal` (Fechamento) | **1 competência**, apuração ICMS, apuração PIS/COFINS, retenções, a recolher, cruzamentos, alertas fiscais |
-| `reports/clientes-listagem` / `participantes-listagem` | Cadastro + regularidade |
+| [Planilhas cadastrais](../../cadastros/participantes-lista.md) | Cadastro e regularidade em XLSX ou CSV |
 | `reports/alertas` (Central) | Alertas de contraparte (certidão, score) |
-| `reports/consulta-lote`, `dossie` | Consulta CNPJ por participante |
+| `reports/consulta-lote` | Consulta CNPJ por participante |
 
 ## Seções EXCLUSIVAS deste export (delta)
 

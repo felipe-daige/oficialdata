@@ -1,0 +1,1228 @@
+/* Ficha investigativa v4 */
+#pfV4 * {
+    box-sizing: border-box;
+}
+#pfV4 {
+    --p: var(--paper);
+    --t: var(--ink);
+    --m: var(--sub);
+    --b: var(--edge);
+    --a: var(--blue);
+    --soft: var(--pale);
+    --green: #00765e;
+    --mint: #ddf7ef;
+    margin: 0;
+    background: var(--bg);
+    color: var(--t);
+    font:
+        16px/1.48 Archivo,
+        sans-serif;
+    letter-spacing: -0.025em;
+}
+body.dark #pfV4 {
+    color-scheme: dark;
+    --green: #69e2be;
+    --mint: #133d39;
+}
+#pfV4 button:where(:not(.odBotao, .odPilula, .odAba, .odLink, .odAcoes *)),
+#pfV4 select,
+#pfV4 textarea,
+#pfV4 input {
+    font: inherit;
+    font-size: 14px;
+    color: inherit;
+    letter-spacing: -0.015em;
+    background: var(--p);
+    border: 1px solid var(--b);
+    border-radius: 8px;
+    padding: 9px 12px;
+}
+#pfV4 button:where(:not(.odBotao, .odPilula, .odAba, .odLink, .odAcoes *)),
+#pfV4 select {
+    cursor: pointer;
+    font-weight: 600;
+}
+#pfV4 button:where(:not(.odBotao, .odPilula, .odAba, .odLink, .odAcoes *)),
+#pfV4 .vFlex,
+#pfV4 nav,
+#pfV4 .pfLabel,
+#pfV4 .pfTools {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
+#pfV4 button:where(:not(.odBotao, .odPilula, .odAba, .odLink, .odAcoes *)) {
+    justify-content: center;
+    color: var(--a);
+    white-space: nowrap;
+}
+#pfV4 button:where(:not(.odBotao, .odPilula, .odAba, .odLink, .odAcoes *)):hover,
+#pfV4 select:hover {
+    background: var(--icone-fundo);
+    border-color: var(--line);
+}
+#pfV4 :focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+}
+#pfV4 svg:where(:not([data-icone-ficha], .odCategoriaTraco, .odAcoes *)) {
+    height: 19px;
+    width: 19px;
+    flex: none;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.75;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+#pfV4 small:where(:not(.odAcoes *)),
+#pfV4 .muted,
+#pfV4 summary:where(:not(.odBotao)) {
+    color: var(--m);
+    font-size: 14px;
+    display: block;
+}
+#pfV4 small:where(:not(.odAcoes *)) {
+    margin-top: 3px;
+    letter-spacing: -0.01em;
+}
+#pfV4 .vMain {
+    width: 92%;
+    max-width: 1280px;
+    margin: 26px auto 80px;
+}
+#pfV4 article{
+    background: var(--p);
+    border: 1px solid var(--b);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+}
+#pfV4 .vAvatar svg {
+    width: 56%;
+    height: 56%;
+}
+#pfV4 .vDocument {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    font-size: 16px;
+    color: var(--tinta, var(--t));
+}
+#pfV4 .vDocument b {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    white-space: nowrap;
+}
+#pfV4 .vDocument small {
+    font-size: inherit;
+    margin: 0;
+}
+#pfV4 .vDocument button {
+    padding: 0;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    color: var(--icone);
+}
+#pfV4 .vDocument svg {
+    width: 16px;
+    height: 16px;
+}
+#pfV4 .pfPill {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    max-width: 100%;
+    padding: 4px 12px;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.35;
+    background: var(--icone-fundo);
+    color: var(--tinta-suave, var(--m));
+    white-space: normal;
+    overflow-wrap: anywhere;
+    border: 1px solid transparent;
+    border-radius: 8px;
+}
+/* O que falta na ficha: contorno e lupa. O que já se sabe tem fundo. */
+#pfV4 .pfPill[data-falta] {
+    gap: 6px;
+    background: none;
+    border-color: var(--b);
+}
+#pfV4 .pfPill[data-falta] svg {
+    width: 16px;
+    height: 16px;
+    color: var(--link, var(--blue));
+}
+#pfV4 .pfPill[data-tone="green"] {
+    color: var(--ok, var(--green));
+    background: var(--ok-fundo, var(--mint));
+}
+#pfV4 .pfPill[data-tone="orange"] {
+    color: var(--pingo-texto, var(--gold));
+    background: var(--pingo-fundo, var(--sand));
+}
+#pfV4 button.pfPill:is(:hover, :focus-visible) {
+    border-color: var(--line);
+}
+
+#pfV4 :is(.vHero, .pfOffers) {
+    border-radius: 16px;
+}
+#pfV4 .symbol {
+    display: grid;
+    place-items: center;
+    color: var(--icone-bloco);
+    background: var(--icone-bloco-fundo);
+    font-size: 22px;
+    font-weight: 600;
+    flex: none;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+}
+#pfV4 h1,
+#pfV4 h2,
+#pfV4 h3,
+#pfV4 p {
+    margin: 0;
+}
+#pfV4 h1 {
+    font-size: 28px;
+    letter-spacing: -0.02em;
+    font-weight: 700;
+}
+#pfV4 h2 {
+    font-size: 22px;
+    letter-spacing: -0.7px;
+}
+#pfV4 h3 {
+    font-size: 18px;
+}
+#pfV4 b,
+#pfV4 strong {
+    font-weight: 600;
+}
+#pfV4 .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--mint);
+    color: var(--green);
+    padding: 4px 9px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+}
+#pfV4 .tag svg {
+    width: 16px;
+    height: 16px;
+}
+#pfV4 .warn {
+    background: var(--sand);
+    color: var(--gold);
+}
+
+#pfV4 .vFind svg{
+    color: var(--icone);
+}
+
+#pfV4 .pfCaso :is(label, span) { margin: 0; }
+#pfV4 .pfCaso select {
+    width: auto;
+    max-width: 100%;
+}
+#pfV4 .vSheet {
+    padding: 0 26px 8px;
+}
+#pfV4 .vHeading {
+    padding: 23px 0 15px;
+    border-bottom: 1px solid var(--b);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+#pfV4 .pfRow {
+    display: grid;
+    grid-template-columns: 150px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 16px;
+    padding: 17px 0;
+}
+#pfV4 .pfRow + .pfRow {
+    border-top: 1px solid var(--b);
+}
+#pfV4 .pfLabel {
+    font-size: 16px;
+    gap: 10px;
+    font-weight: 600;
+    color: var(--tinta-suave, var(--m));
+}
+#pfV4 .pfData {
+    overflow-wrap: anywhere;
+}
+#pfV4 .pfData > b {
+    font-size: 16px;
+    font-weight: 600;
+}
+#pfV4 .primary {
+    background: var(--soft);
+    border-color: transparent;
+}
+#pfV4 .primary {
+    background: var(--acao);
+    color: #fff;
+}
+#pfV4 .primary:hover {
+    background: var(--acao-hover, #1147ab);
+}
+#pfV4 .plain,
+#pfV4 nav:not(.odAbas) button {
+    border: 0;
+    background: none;
+    padding: 6px;
+}
+#pfV4 .plain:hover,
+#pfV4 nav:not(.odAbas) button:hover {
+    background: var(--icone-fundo);
+}
+#pfV4 .vSheet + .vSheet{
+    margin-top: 18px;
+}
+#pfV4 textarea {
+    width: 100%;
+    resize: vertical;
+    min-height: 90px;
+}
+#pfV4 .box {
+    padding: 17px;
+    background: var(--bg);
+    border-radius: 12px;
+}
+#pfV4 .box b {
+    display: block;
+    margin: 6px 0;
+}
+#pfV4 .box small {
+    margin-bottom: 8px;
+}
+#pfV4 .vGraph {
+    background-image: radial-gradient(var(--b) 1px, transparent 1px);
+    background-size: 18px 18px;
+    padding: 32px 6%;
+    text-align: center;
+    margin-top: 20px;
+}
+#pfV4 .vGraph .vNode {
+    margin: auto;
+    width: fit-content;
+    max-width: 100%;
+    background: var(--p);
+    padding: 18px;
+    border: 1px solid var(--b);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+}
+#pfV4 .vGraph .center {
+    background: var(--acao);
+    color: white;
+}
+#pfV4 .stem {
+    height: 32px;
+    width: 2px;
+    background: var(--a);
+    margin: auto;
+}
+#pfV4 .branches {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    position: relative;
+}
+#pfV4 .branches:before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 16.66%;
+    right: 16.66%;
+    height: 2px;
+    background: var(--a);
+}
+#pfV4 .vGraph .symbol,
+#pfV4 .vGraph .nodeAvatar {
+    display: grid;
+    margin: 0 auto 9px;
+}
+#pfV4 .vGraph button {
+    margin: 12px auto 0;
+}
+#pfV4 .vGraph .warn {
+    margin-top: 22px;
+}
+@media (max-width: 1180px) {
+    #pfV4 .pfRow {
+        grid-template-columns: 140px minmax(0, 1fr) auto;
+        gap: 10px;
+    }
+    #pfV4 .vSheet {
+        padding: 0 17px 6px;
+    }
+}
+@media (max-width: 960px) {
+    #pfV4 .branches {
+        display: block;
+    }
+    #pfV4 .branches:before {
+        display: none;
+    }
+}
+@media (max-width: 760px) {
+    #pfV4 .vMain {
+        width: 94%;
+        margin: 13px auto;
+    }
+    #pfV4 h1 {
+        font-size: 18px;
+        letter-spacing: -0.6px;
+    }
+    #pfV4 .tag {
+        padding: 3px 6px;
+    }
+    #pfV4 .vSheet {
+        padding: 0 14px 5px;
+    }
+    #pfV4 .pfRow {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 7px 6px;
+        padding: 14px 0;
+    }
+    #pfV4 .pfLabel {
+        grid-column: 1/-1;
+    }
+    #pfV4 .symbol {
+        height: 27px;
+        width: 27px;
+    }
+    #pfV4 .symbol svg {
+        width: 17px;
+    }
+    #pfV4 .vHeading {
+        padding: 16px 0 12px;
+    }
+    #pfV4 h2 {
+        font-size: 18px;
+    }
+    #pfV4 .vHeading button {
+        padding: 5px;
+    }
+    #pfV4 .pfData > b {
+        font-size: 16px;
+    }
+    #pfV4 .vGraph {
+        padding: 20px 10px;
+    }
+}
+#pfV4 button:where(:not(.odBotao, .odPilula, .odAba, .odLink, .odAcoes *)):disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+#pfV4 .notebook {
+    margin-top: 20px;
+    padding-bottom: 24px;
+}
+#pfV4 .notebook textarea {
+    min-height: 235px;
+}
+#pfV4 .notebook p,
+#pfV4 .notebook button {
+    margin-top: 16px;
+}
+#pfV4 .notebook p {
+    margin-bottom: 16px;
+}
+
+@media (max-width: 960px), (max-height: 645px) {
+    #pfV4 .vSheet {
+        scroll-margin-top: 60px;
+    }
+}
+@media (max-width: 760px) {
+
+    #pfV4 .notebook {
+        padding-bottom: 15px;
+    }
+}
+#pfV4 .boardBar,
+#pfV4 .boardBar a,
+#pfV4 .evidence {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+#pfV4 .boardBar,
+#pfV4 .evidence {
+    justify-content: space-between;
+}
+#pfV4 .boardBar {
+    margin: 22px 0 0;
+    flex-wrap: wrap;
+}
+#pfV4 .boardBar a {
+    font-size: 14px;
+    color: var(--a);
+}
+#pfV4 .more {
+    margin-top: 18px;
+}
+#pfV4 .evidence {
+    padding: 10px 0;
+}
+#pfV4 .evidence + .evidence {
+    border-top: 1px dashed var(--b);
+}
+#pfV4 .proofData {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+#pfV4 .proofData > small {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+@media (max-width: 760px) {
+    #pfV4 .boardBar {
+        justify-content: center;
+    }
+    #pfV4 .boardBar button {
+        width: 100%;
+    }
+    #pfV4 .boardBar h2 {
+        order: -1;
+    }
+}
+#pfV4 [hidden]{
+    display: none !important;
+}
+#pfV4 .vBar,
+#pfV4 .vFind {
+    display: flex;
+    align-items: center;
+}
+#pfV4 .vBar {
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    z-index: 3;
+    padding: 16px 0;
+    gap: 12px;
+}
+#pfV4 .vFind {
+    gap: 2px;
+}
+
+#pfV4 .vFind {
+    margin-left: auto;
+}
+#pfV4 .vFind input {
+    width: 216px;
+}
+#pfV4 .vSheet {
+    scroll-margin-top: 80px;
+}
+#pfV4 .tag.warn {
+    border: 1px solid transparent;
+}
+#pfV4 .tag.warn:hover {
+    background: var(--sand);
+    border-color: currentColor;
+}
+@media (max-width: 960px), (max-height: 645px) {
+    #pfV4 .vFind {
+        flex: 1;
+        min-width: 0;
+    }
+    #pfV4 .vFind input {
+        min-width: 0;
+        width: 100%;
+    }
+}
+@media (max-width: 760px) {
+    #pfV4 .vBar {
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 8px 0;
+    }
+    #pfV4 .vSheet {
+        scroll-margin-top: 116px;
+    }
+}
+@media (max-width: 760px) {
+    #pfV4 .pfRow:has(.pfTools) .pfLabel {
+        min-height: 36px;
+    }
+}
+@media (max-width: 380px) {
+    #pfV4 .pfLabel {
+        gap: 4px;
+        font-size: 14px;
+    }
+}
+
+@media screen {
+    body:has(#pfV4) #content {
+        background: var(--bg);
+    }
+    body.dark:has(#pfV4) #content {
+        background: var(--bg);
+    }
+}
+#pfV4 {
+    min-height: 100%;
+}
+#pfV4 .vMain {
+    padding: 0;
+}
+#pfV4 .profile {
+    width: auto;
+    padding: 0;
+    max-width: none;
+}
+#pfV4 .pfPaper {
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+}
+#pfV4 .pfSection {
+    margin-top: 0;
+    padding-inline: 0;
+    padding-bottom: 0;
+}
+#pfV4 .pfSection .pfRow {
+    padding-inline: 26px;
+}
+#pfV4 .pfRow {
+    border-bottom: 0;
+    position: relative;
+}
+#pfV4 .pfData {
+    grid-column: 2/-1;
+}
+/* Onde Encontrar. Os campos e as fontes pertencem ao mesmo contato. */
+#pfV4 .pfRow:has(.pfContact, [data-check="quod"]) {
+    padding-block: 18px;
+}
+#pfV4 .pfContact {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 16px;
+}
+#pfV4 .pfContactData {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+}
+#pfV4 .pfFields {
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1.4fr);
+    gap: 8px 18px;
+    margin: 16px 0;
+}
+#pfV4 .pfFields > :only-child { grid-column: 1 / -1; }
+#pfV4 .pfFields dt {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--tinta-fraca, var(--m));
+}
+#pfV4 .pfFields dd {
+    margin: 1px 0 0;
+    font-size: 16px;
+    font-weight: 600;
+}
+#pfV4 .pfCredits,
+#pfV4 .pfOriginLine {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    min-width: 0;
+    color: var(--tinta-fraca, var(--m));
+    font-size: 14px;
+}
+#pfV4 .pfOriginLine .stamp {
+    width: 34px;
+    height: 24px;
+}
+#pfV4 .pfOriginLine .stamp svg {
+    width: 16px;
+    height: 16px;
+}
+#pfV4 .pfOriginLine .seenDate {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 24px;
+    padding: 0 9px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 600;
+    background: var(--icone-fundo);
+    color: var(--tinta-fraca, var(--m));
+    box-shadow: none;
+}
+#pfV4 .pfOriginLine .seenDate svg {
+    width: 13px;
+    height: 13px;
+    color: var(--icone);
+}
+#pfV4 .pfContact .pfState:empty { display: none; }
+#pfV4 .pfPistas {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    min-width: 0;
+}
+#pfV4 .pfPistas a {
+    max-width: 100%;
+    padding: 0;
+    border: 0;
+}
+#pfV4 .pfPistas summary {
+    width: fit-content;
+    padding: 4px 0;
+    color: var(--link, var(--blue));
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+#pfV4 .pfPistas details[open] > summary { display: none; }
+#pfV4 .pfHint {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 28px;
+    padding: 3px 10px;
+    border-radius: 8px;
+    background: var(--pingo-fundo, var(--sand));
+    color: var(--pingo-texto, var(--gold));
+    font-size: 14px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+#pfV4 .pfHint svg {
+    width: 15px;
+    height: 15px;
+}
+#pfV4 a:is(:hover, :focus-visible) .pfHint {
+    outline: 1px solid var(--pingo-borda, currentColor);
+}
+#pfV4 .pfRowActions :is(.seloConsumo, .seloPar) { margin-left: 12px; }
+#pfV4 .pfItem:has(.pfContact) + :is(.pfRowActions, .pfMore) {
+    margin-top: 10px;
+}
+#pfV4 .pfValue {
+    font-weight: 600;
+    font-size: 16px;
+}
+#pfV4 .pfContact .pfTools {
+    position: static;
+    align-items: flex-start;
+    gap: 8px;
+    width: auto;
+    margin: 0;
+    background: none;
+    border: 0;
+}
+#pfV4 .pfTools button {
+    flex: none;
+    gap: 7px;
+    padding: 0 12px;
+    min-height: var(--od-altura);
+    height: auto;
+    width: auto;
+    border: 1.5px solid var(--edge);
+    border-radius: 12px;
+    background: var(--folha, var(--p));
+    color: var(--tinta, var(--t));
+    font-size: 14px;
+    font-weight: 600;
+}
+#pfV4 .pfTools button svg { color: var(--icone); }
+#pfV4 .pfTools button[data-copy] {
+    width: var(--od-altura);
+    padding: 0;
+}
+#pfV4 .pfTools [data-copy] span { display: none; }
+#pfV4 .pfTools [data-register] span { display: inline; }
+#pfV4 .pfTools button:is(:hover, :focus-visible),
+#pfV4 .vDocument button:is(:hover, :focus-visible) {
+    border-color: var(--line);
+    background: var(--icone-fundo);
+}
+#pfV4 .pfTools button:is(:hover, :focus-visible) svg { color: inherit; }
+#pfV4 .vDocument button.copied,
+#pfV4 .pfTools button.copied svg {
+    color: var(--ok, var(--green));
+}
+/* Completar a categoria: azul suave. O azul cheio é só de Completar Ficha. */
+#pfV4 .vHeading h2 { margin-right: auto; }
+#pfV4 .pfMore,
+#pfV4 .pfUndo {
+    border: none;
+    background: none;
+    padding: 0;
+    color: var(--link, var(--blue));
+    font-size: 14px;
+    font-weight: 600;
+}
+@container (max-width: 810px) {
+    #pfV4 .pfFields {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        margin: 4px 0;
+    }
+}
+@container (max-width: 680px) {
+    #pfV4 .pfRow:has(.pfContact, [data-check="quod"]) {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+        padding-block: 14px;
+    }
+    #pfV4 .pfRow:has(.pfContact, [data-check="quod"]) > * { grid-column: 1 / -1; }
+    #pfV4 .pfContact {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+    }
+    #pfV4 .pfContact .pfTools { justify-self: start; }
+    #pfV4 .pfRow .pfLabel { margin: 0; }
+}
+@container (min-width: 330px) and (max-width: 680px) {
+    #pfV4 .pfRow:has(.pfContact) .pfLabel {
+        min-height: 44px;
+        padding-right: 174px;
+    }
+    #pfV4 .pfItem:nth-child(1 of .pfItem:not([hidden])) .pfTools {
+        position: absolute;
+        top: 14px;
+        right: 14px;
+    }
+}
+@media (max-width: 820px) {
+    #pfV4 .vDocument { gap: 4px 8px; }
+    #pfV4 .pfRowActions :is(.seloConsumo, .seloPar) { margin-left: 2px; }
+    #pfV4 .pfRow .pfMore { min-height: 44px; }
+    #pfV4 .pfPistas summary { padding-block: 12px; }
+    #pfV4 .vDocument button,
+    #pfV4 .pfContact .pfTools button {
+        min-height: 44px;
+        min-width: 44px;
+    }
+    #pfV4 button.pfPill { min-height: 44px; }
+    #pfV4 .pfFields dt,
+    #pfV4 .pfOriginLine .seenDate,
+    #pfV4 .pfOriginLine,
+    #pfV4 .pfHint { font-size: 14px; }
+    #pfV4 .pfFields dd { font-size: 16px; }
+
+}
+#pfV4 .pfContact .pfTools button svg {
+    width: 18px;
+    height: 18px;
+}
+/* Marcas de fontes na ficha, inclusive as de formato horizontal. */
+#pfV4 {
+    --pf-mark-width: 40px;
+    --pf-mark-gap: 8px;
+}
+#pfV4 .stamp {
+    width: var(--pf-mark-width);
+    height: 32px;
+    border-radius: 8px;
+}
+#pfV4 .pfMarks {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: none;
+}
+#pfV4 :is(.pfOffer, .pfOrigin, .evidence) > :is(.stamp, .pfMarks) {
+    align-self: flex-start;
+}
+#pfV4 .pfRelation {
+    padding: 0;
+    min-height: 0;
+}
+#pfV4 .pfOffer {
+    padding: 10px;
+    display: flex;
+}
+#pfV4 summary {
+    cursor: pointer;
+    list-style: none;
+}
+#pfV4 .vGraph .vNode {
+    position: static;
+    transform: none;
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+#pfV4 .pfEntry {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--b);
+    overflow-wrap: anywhere;
+}
+
+/* A abertura usa a tipografia e a grade da própria ficha. */
+.es-abertura:not([data-esqueleto]) .es-ficha :is(.es-barra, .es-caixa) {
+    visibility: hidden;
+}
+#pfV4.es-ficha .vAvatar { background: none; }
+#pfV4.es-ficha .pfName h1 { max-width: 100%; }
+#pfV4.es-ficha .vDocument { min-height: 32px; }
+#pfV4.es-ficha :is(button, input) { cursor: default; }
+#pfV4 .es-assunto {
+    min-height: 64px;
+    padding: 10px 12px;
+    border: 1px solid var(--b);
+    border-radius: 12px;
+}
+#pfV4 .es-assunto :last-child { margin-left: auto; }
+@media (max-width: 820px) {
+    #pfV4.es-ficha :is(.vDocument, .pfTools) .es-caixa { min-width: 44px; min-height: 44px; }
+}
+
+
+/* A ficha divide o cabeçalho, a lista e o índice. O Estúdio fornece os controles. */
+#pfV4 .pfActions { display: flex; margin-left: auto; align-self: flex-start; gap: 10px; }
+#pfV4 .pfActions[hidden], #pfV4 [hidden] { display: none; }
+#pfV4 .pfActions svg { width: 20px; height: 20px; }
+#pfV4 .pfActions .odBotaoPreco { padding: 4px 8px; border-radius: 12px; margin: 0; background: #ffffff26; border: 0; }
+#pfV4 .pfFilters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+#pfV4 .pfFilters .odPilulas { min-width: 0; align-items: center; flex-wrap: wrap; }
+#pfV4 .pfFilters .vFind { min-width: 0; flex: 0 1 260px; }
+#pfV4 .pfFilters input { min-width: 0; }
+#pfV4 .vHeading h2 { flex: 1; min-width: 0; font-size: 18px; }
+#pfV4 .pfCategoria:disabled { visibility: hidden; }
+#pfV4 .pfRow { padding-block: 14px; }
+#pfV4 .pfRow .pfLabel, #pfV4 .pfFields dt, #pfV4 small { color: var(--m); font-size: 14px; font-weight: 400; }
+#pfV4 .pfRow .pfValue, #pfV4 .pfFields dd { font-size: 16px; font-weight: 600; }
+#pfV4 .pfRow .odLogo { --logo: 40px; }
+#pfV4 .odLogo .stamp { width: 100%; height: 100%; border: 0; border-radius: 4px; padding: 0; }
+#pfV4 .pfOffline summary { display: flex; align-items: center; gap: 12px; padding: 16px 0; }
+#pfV4 .pfOffline summary span { display: grid; flex: 1; }
+#pfV4 .pfOffline[open] summary > svg:last-child { transform: rotate(90deg); }
+#pfV4 .pfOffline .pfRow { border-top: 1px solid var(--b); }
+@media (max-width: 960px) {
+    #pfV4 .pfActions { margin-left: 0; }
+}
+@media (max-width: 760px) {
+    #pfV4 .vMain { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+    #pfV4 .pfFilters { position: static; gap: 10px; }
+    #pfV4 .pfFilters .odPilulasRotulo { display: none; }
+    #pfV4 .pfFilters .odPilulas { width: 100%; flex-wrap: nowrap; overflow-x: auto; gap: 4px; }
+    #pfV4 .odPilula { font-size: 14px; padding-inline: 8px; gap: 4px; flex: 1 0 auto; white-space: nowrap; }
+    #pfV4 .pfFilters .vFind { flex: 1; margin: 0; }
+    #pfV4 .pfActions .principal { min-width: 0; }
+    #pfV4 .pfActions .odBotaoPreco { padding: 2px 4px; }
+    #pfV4 .odBarraCelular { flex-direction: row-reverse; align-items: center; }
+    #pfV4 #pfCompletar { flex: 1 1 auto; min-width: 0; max-width: 100%; order: 0; flex-wrap: wrap; white-space: normal; gap: 4px; }
+    #pfV4 .odBarraCelular { width: auto; max-width: 100vw; }
+    #pfV4 .pfActions:not([hidden]) { margin-inline: 0; }
+}
+
+
+/* Por Justiça e Por Assunto: um quadro só, com células do mesmo tamanho. */
+#pfV4 .pfJudicial { display: block; padding-block: 14px; }
+#pfV4 .pfJudicial .pfLabel { min-height: 0; margin-bottom: 8px; }
+#pfV4 .pfGrade { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; overflow: hidden; border: 1px solid var(--edge); border-radius: 12px; background: var(--edge); }
+#pfV4 .pfGrade button { display: flex; align-items: center; justify-content: flex-start; gap: 10px; min-width: 0; height: 60px; padding: 0 12px; border: 0; border-radius: 0; background: var(--paper); color: var(--ink); font-size: 16px; font-weight: 600; line-height: 1.2; text-align: left; }
+#pfV4 .pfGrade .grow { white-space: normal; }
+#pfV4 .pfGrade button:enabled:hover { background: var(--icone-fundo); }
+#pfV4 .pfGrade button:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+#pfV4 .pfGrade button:disabled { background: var(--icone-fundo); color: var(--sub); opacity: 1; }
+#pfV4 .pfGrade :is(.symbol, .odLogo) { --logo: 36px; flex: none; width: 36px; height: 36px; border-radius: 9px; }
+#pfV4 .pfGrade .odLogo { grid: minmax(0, 1fr) / minmax(0, 1fr); }
+#pfV4 .pfGrade .symbol { background: var(--icone-bloco-fundo); color: var(--icone-bloco); }
+#pfV4 .pfGrade .symbol svg { width: 20px; height: 20px; color: inherit; }
+#pfV4 .pfGrade button > svg { flex: none; width: 16px; height: 16px; color: var(--icone); }
+/* O logo do TSE traz o nome ao lado: na miniatura fica só o símbolo. */
+#pfV4 .pfGrade img[data-recorte] { object-fit: cover; object-position: left; }
+@container (max-width: 680px) {
+    #pfV4 .pfGrade { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (max-width: 440px) {
+    #pfV4 .pfJudicial:last-child .pfGrade { grid-template-columns: minmax(0, 1fr); }
+    /* Duas colunas em 320 px: a seta sai para o nome da Justiça caber inteiro. */
+    #pfV4 .pfJudicial:not(:last-child) .pfGrade button { gap: 8px; padding: 0 8px; }
+    #pfV4 .pfJudicial:not(:last-child) .pfGrade button > svg { display: none; }
+}
+
+
+/* Em coluna estreita o resultado ocupa a linha inteira e a ação fica embaixo. */
+
+/* No tablet os filtros ocupam uma linha; busca e Nova Consulta dividem a seguinte. */
+@media (min-width: 761px) and (max-width: 960px) {
+    #pfV4 .pfFilters .odPilulas { width: 100%; }
+    #pfV4 .pfFilters .vFind { flex: 1 1 0; }
+}
+
+/* Cabeçalho: o ícone tem a altura do nome, a situação vem logo abaixo e a origem fecha. */
+#pfV4 .vHero { padding: 24px 24px 0; }
+#pfV4 .vHero > .vFlex { align-items: stretch; gap: 18px; }
+#pfV4 .vAvatar { align-self: flex-start; }
+#pfV4 .pfIdentity { min-width: 0; }
+#pfV4 .pfSelos { display: none; }
+#pfV4 .pfSituacao { display: flex; margin: 18px 0 12px; border: 1px solid var(--b); border-radius: 16px; overflow: hidden; }
+#pfV4 .pfCelula { display: flex; align-items: center; justify-content: flex-start; gap: 12px; flex: 1 1 0; min-width: 0; min-height: 76px; padding: 10px 16px; border: 0; border-radius: 0; background: none; color: var(--t); text-align: left; }
+#pfV4 .pfCelula + .pfCelula { border-left: 1px solid var(--b); }
+#pfV4 button.pfCelula:hover { background: var(--icone-fundo); }
+#pfV4 :is(.pfCelula, .pfSelos):focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+#pfV4 .pfCelulaIcone { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--icone-fundo); color: var(--m); }
+#pfV4 .pfCelulaIcone svg { width: 18px; height: 18px; stroke-width: 2.4; }
+#pfV4 [data-tom=ok] > .pfCelulaIcone { background: var(--ok-fundo); color: var(--ok); }
+#pfV4 [data-tom=at] > .pfCelulaIcone { background: var(--atencao-fundo); color: var(--atencao); }
+#pfV4 [data-tom=falta] > .pfCelulaIcone { background: var(--icone-bloco-fundo); color: var(--a); }
+#pfV4 .pfCelulaTexto { display: grid; min-width: 0; }
+#pfV4 .pfCelula small { margin: 0; white-space: nowrap; }
+#pfV4 .pfCelula b { font-size: 16px; font-weight: 700; letter-spacing: -.02em; white-space: nowrap; }
+#pfV4 .pfCelula[data-tom=falta] b { color: var(--a); }
+#pfV4 .pfCelula[data-tom=nada] b { color: var(--m); font-weight: 600; }
+#pfV4 .pfMeter { display: grid; flex: 1.5 1 0; align-content: center; justify-content: stretch; gap: 4px; }
+#pfV4 .pfMeter .pfCelulaTexto { display: flex; align-items: baseline; justify-content: space-between; }
+#pfV4 .pfMeter progress { width: 100%; height: 8px; border: 0; border-radius: 8px; background: var(--b); accent-color: var(--blue); overflow: hidden; }
+#pfV4 .pfMeter progress::-webkit-progress-bar { background: var(--b); }
+#pfV4 .pfMeter progress::-webkit-progress-value { background: var(--blue); border-radius: 8px; }
+#pfV4 .pfProcedencia { margin: 0 0 16px; padding: 12px 16px; border-radius: 16px; background: var(--soft); color: var(--t); }
+#pfV4 .pfProcedencia header, #pfV4 .pfProcedencia h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -.01em; }
+#pfV4 .pfProcedencia h2 svg { width: 18px; height: 18px; color: var(--a); }
+#pfV4 .pfProcedencia .odLink { min-height: 0; padding: 0; color: var(--a); font-size: 14px; text-align: left; white-space: normal; }
+#pfV4 .pfProcedencia header .odLink { min-height: 44px; margin: -11px 0 -11px auto; }
+#pfV4 .pfProcedencia dl { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 6px 24px; margin: 6px 0 0; }
+#pfV4 .pfProcedencia dt { font-size: 14px; color: var(--m); }
+#pfV4 .pfProcedencia dd { margin: 0; overflow-wrap: anywhere; font-size: 16px; font-weight: 600; }
+#pfV4 .pfProcedencia dd .odLink { display: inline; font-size: inherit; }
+/* As abas e, com mais de um caso, qual deles a aba Resumo abre. */
+#pfV4 .pfAbas { margin: 0 -24px; border-top: 1px solid var(--b); }
+#pfV4 .odAbas { max-width: none; padding: 0 14px; border: 0; }
+#pfV4 .pfCaso { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 24px; border-top: 1px solid var(--b); font-size: 14px; color: var(--m); }
+@media (min-width: 1281px) {
+    #pfV4 .pfAbas { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+    #pfV4 .pfCaso { flex: none; border: 0; }
+}
+
+/* As nove categorias: um bloco cada, com a faixa do título e o conteúdo embaixo. */
+#pfV4 .pfCategorias { --cat-altura: 68px; --cat-vao: 12px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+#pfV4 .pfSection { scroll-margin-top: 84px; }
+/* O fundo é da faixa, que contém também o Completar: a linha acende inteira. */
+#pfV4 .pfCategorias .odCatCab { transition: background-color var(--mov-rapido); }
+#pfV4 .pfCategorias .odCatCab:hover { background: var(--icone-fundo); }
+#pfV4 .pfCategorias [data-aberta] .odCatCab { background: var(--pale); }
+#pfV4 .pfCategorias [data-aberta] .odCatCab:hover { background: color-mix(in srgb, var(--pale) 93%, var(--ink)); }
+/* Ícone, nome, selo, lugar do Completar e seta: as mesmas colunas em toda linha, com ou sem botão. */
+#pfV4 .pfCategorias .odCatAbre { display: grid; grid-template-columns: 40px minmax(0, 1fr) 168px 112px 20px; gap: 0 16px; align-content: center; background: none; }
+#pfV4 .pfCategorias .odCatAbre > .odCategoria { grid-area: 1 / 1 / 3; margin: 0 0 4px; }
+#pfV4 .pfCategorias .odCatNome { grid-area: 1 / 2; align-self: end; line-height: 1.25; }
+#pfV4 .pfCategorias .pfSectionCount { grid-area: 2 / 2; align-self: start; color: var(--sub); font-size: 14px; font-weight: 400; line-height: 1.4; }
+#pfV4 .pfCategorias .pfSectionCount:empty { display: none; }
+#pfV4 .pfCategorias .odCatNome:not(:has(~ .pfSectionCount:not(:empty))) { grid-row: 1 / 3; align-self: center; }
+#pfV4 .pfCategorias .odCatValor { grid-area: 1 / 3 / 3; place-self: center; min-width: 0; text-align: center; }
+#pfV4 .pfCategorias .odCatAbre > svg { grid-area: 1 / 5 / 3; align-self: center; margin: 0; }
+/* Completar fica ao lado do botão que abre a linha: um botão não pode conter outro. */
+#pfV4 .pfCategorias .pfCategoria { position: absolute; top: 50%; right: calc(var(--cat-margem, 24px) + 92px); translate: 50% -50%; }
+/* Toque de 44 px sem crescer o desenho. */
+#pfV4 .pfCategorias .pfCategoria::after { content: ""; position: absolute; inset: -7px 0; }
+#pfV4 .pfCategorias .pfCategoria.pfEspera { width: 108px; padding: 0; background: none; }
+#pfV4 [data-aberta] .pfRow:first-child { border-top: 1px solid var(--b); }
+#pfV4 .pfCatNada { padding: 16px 24px; color: var(--m); }
+#pfV4 .pfSection .pfRow { padding-block: 12px; }
+#pfV4 .pfSection .pfItem + .pfItem:not([hidden]) .pfContact { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--b); }
+#pfV4 .pfSection .pfFields { margin: 0; gap: 6px 16px; }
+#pfV4 .pfSection .pfRowActions { margin-top: 8px; }
+#pfV4 .pfOffline, #pfV4 .pfOffers { margin-top: 18px; }
+@media (min-width: 1281px) {
+    #pfV4 .pfContactData { display: grid; grid-template-columns: minmax(0, 1fr) 270px; align-items: center; gap: 8px 24px; }
+    #pfV4 .pfContactData > * { grid-column: 1; }
+    #pfV4 .pfContactData > .pfFields { grid-row: 1; grid-template-columns: minmax(0, 2.1fr) minmax(0, 1.2fr) minmax(0, 1.4fr) 90px; }
+    #pfV4 .pfContactData > .pfCredits { grid-column: 2; grid-row: 1; }
+}
+@media (min-width: 761px) and (max-width: 1280px) {
+    #pfV4 .vHero h1 { font-size: 22px; }
+    #pfV4 .pfCelula { padding-inline: 12px; gap: 9px; }
+    #pfV4 .pfCelula .pfSoLargo { display: none; }
+}
+@media (min-width: 961px) and (max-width: 1280px) {
+    #pfV4 .pfFilters { flex-wrap: nowrap; }
+    #pfV4 .pfFilters .odPilulas { flex: none; flex-wrap: nowrap; }
+    #pfV4 .pfFilters .vFind { flex: 1 1 0; }
+    #pfV4 .pfFilters > .odBotao { flex: none; }
+}
+@media (min-width: 761px) and (max-width: 960px) {
+    #pfV4 .pfSituacao { flex-wrap: wrap; }
+    #pfV4 .pfCelula { min-height: 64px; }
+    #pfV4 .pfMeter { flex-basis: 100%; border-top: 1px solid var(--b); }
+    #pfV4 .pfCelula + .pfMeter { border-left: 0; }
+    #pfV4 .pfProcedencia dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #pfV4 .pfCelulaIcone { width: 28px; height: 28px; }
+}
+@media (min-width: 761px) { #pfV4 .pfSoCelular { display: none; } }
+/* Celular: ícone, nome, documento e uma linha de selos. O resto abre no toque. */
+@media (max-width: 760px) {
+    #pfV4 .vHero { display: flex; flex-direction: column; padding: 14px 14px 0; }
+    #pfV4 .vHero > .vFlex { gap: 12px; }
+    #pfV4 .vAvatar { width: 40px; height: 40px; font-size: 14px; }
+    #pfV4 .pfIdentity { flex: 1; }
+    #pfV4 .pfKicker, #pfV4 .vHero .vDocument small, #pfV4 .pfSoLargo, #pfV4 .pfCelulaIcone, #pfV4 .pfMeter { display: none; }
+    #pfV4 .vHero h1 { font-size: 22px; line-height: 1.2; letter-spacing: -.025em; text-wrap: balance; }
+    #pfV4 .vHero .vDocument { flex-wrap: nowrap; gap: 0; min-height: 0; color: var(--m); }
+    #pfV4 .vHero .vDocument b { font-weight: 400; }
+    #pfV4 .vHero .vDocument :is(button, .es-caixa) { margin: -11px 0; border: 0; background: none; }
+    #pfV4 .pfSelos { display: flex; gap: 6px; min-height: 52px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--m); }
+    #pfV4 .pfSelos:hover { background: none; }
+    #pfV4 .pfSelos > svg { margin-left: auto; transform: rotate(90deg); transition: transform var(--mov-medio) var(--mov-curva); }
+    #pfV4 .pfSelos[aria-expanded=true] > svg { transform: rotate(-90deg); }
+    #pfV4 .pfSelo { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 9px 0 7px; border-radius: 999px; background: var(--icone-fundo); color: var(--t); font-size: 14px; font-weight: 600; white-space: nowrap; }
+    #pfV4 .pfSelo svg { width: 15px; height: 15px; stroke-width: 2.6; }
+    #pfV4 .pfSelo[data-tom=ok] { background: var(--ok-fundo); color: var(--ok); }
+    #pfV4 .pfSelo[data-tom=at] { background: var(--atencao-fundo); color: var(--atencao); }
+    #pfV4 .pfSelo[data-tom=falta] { background: var(--icone-bloco-fundo); color: var(--a); }
+    #pfV4 .pfSelo i { width: 14px; height: 14px; border-radius: 50%; background: conic-gradient(var(--a) var(--feito), var(--dot) 0); mask: radial-gradient(circle, #0000 3.5px, #000 4px); }
+    #pfV4 .vHero:not([data-aberto]) :is(.pfMais, .pfCaso) { display: none; }
+    #pfV4 .pfMais { padding-bottom: 8px; }
+    #pfV4 .pfSituacao { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; margin: 0 0 8px; border: 0; border-radius: 0; }
+    #pfV4 .pfCelula, #pfV4 .pfCelula + .pfCelula { min-height: 48px; padding: 2px 0; border: 0; }
+    #pfV4 .pfCelula[data-tom=ok] b { color: var(--ok); }
+    #pfV4 .pfCelula[data-tom=at] b { color: var(--atencao); }
+    #pfV4 .pfProcedencia { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; border-radius: 0; background: none; }
+    /* "Achada em" já diz a origem. Nos outros tipos só o título conta de onde a pessoa veio. */
+    #pfV4 [data-tipo=origem] { flex-direction: column-reverse; gap: 0; }
+    #pfV4 [data-tipo=origem] h2 { display: none; }
+    #pfV4 .pfProcedencia header .odLink { margin: 0; }
+    #pfV4 .pfProcedencia dl { grid-template-columns: 1fr 1fr; gap: 10px 14px; margin: 0; }
+    #pfV4 #pfNameSources { gap: 4px; margin-top: 8px; }
+    /* O caso abre com o resto, acima das abas. */
+    #pfV4 .pfAbas { display: contents; }
+    #pfV4 .pfCaso { order: 1; padding: 8px 0; border: 0; }
+    #pfV4 .odAbas { order: 2; display: flex; justify-content: space-between; margin: 0 -14px; padding: 0 8px; border-top: 1px solid var(--b); }
+    #pfV4 .odAba { flex: 0 1 auto; min-width: 0; padding: 0 6px; font-size: 14px; }
+    #pfV4 .odAba svg { display: none; }
+    #pfV4.es-ficha .pfActions { display: none; }
+    /* Nome em cima; embaixo, o selo à esquerda e o Completar à direita. */
+    #pfV4 .pfCategorias { --cat-altura: 76px; --cat-margem: 14px; }
+    #pfV4 .pfCategorias .odCatAbre { grid-template-columns: 40px minmax(0, 1fr) 20px; gap: 4px 12px; }
+    #pfV4 .pfCategorias .pfSectionCount { display: none; }
+    #pfV4 .pfCategorias .odCatNome { grid-row: 1; align-self: end; }
+    #pfV4 .pfCategorias .odCatNome:not(:has(~ .odCatValor)) { grid-row: 1 / 3; align-self: center; }
+    #pfV4 .pfCategorias .odCatValor { grid-area: 2 / 2; place-self: start; }
+    #pfV4 .pfCategorias .odCatAbre > svg { grid-area: 1 / 3 / 3; }
+    #pfV4 .pfCategorias .pfCategoria { top: auto; bottom: 10px; right: calc(var(--cat-margem) + 32px); translate: none; }
+    #pfV4 .pfCategorias .pfCategoria svg { display: none; }
+    #pfV4 .pfCategorias .pfCategoria.pfEspera { width: 87px; }
+    #pfV4 .pfCategorias :is(.pfRow, .pfCatNada) { padding-inline: 14px; }
+}
+@media (max-width: 380px) {
+    #pfV4 .odCatNome { font-size: 16px; }
+    #pfV4 .pfCategorias { --cat-margem: 12px; }
+    #pfV4 .pfCategorias .odCatAbre { column-gap: 8px; }
+    #pfV4 .pfCategorias .pfCategoria { right: calc(var(--cat-margem) + 26px); padding-inline: 8px; }
+    #pfV4 .odAba { padding-inline: 3px; }
+}
+
+/* Uma linha por fonte, com as mesmas colunas em toda categoria. */
+#pfV4 :is(.pfLinha, .pfTitulos) { display: grid; grid-template-columns: 44px minmax(0, 1fr) 168px 348px 20px; gap: 0 12px; align-items: center; padding-inline: 24px; }
+#pfV4 .pfTitulos { height: 40px; border-top: 1px solid var(--b); color: var(--sub); font-size: 14px; font-weight: 600; text-align: center; }
+#pfV4 .pfTitulos > :first-child { grid-column: 1 / 3; text-align: left; }
+/* O título fica sobre o custo, a parte da barra que sobra do botão. */
+#pfV4 .pfTitulos > :last-child { width: 200px; margin-left: 36px; }
+#pfV4 .pfSection .pfLinha, #pfV4 .pfLinha { box-sizing: border-box; height: 72px; padding-block: 0; border-top: 1px solid var(--b); transition: background-color var(--mov-rapido); }
+#pfV4 :is(.pfLinha, .pfTitulos, .pfAnteriores)[hidden], #pfV4 .pfLinha[hidden] + .pfProximo { display: none; }
+#pfV4 .pfLinha:hover { background: var(--icone-fundo); }
+#pfV4 .pfLinha:hover > .odSelo[data-estado=nao] { background: var(--paper); }
+/* O resultado abre pela linha inteira; só o botão fica por cima. */
+#pfV4 .pfLinha > .pfResult { position: absolute; inset: 0; }
+#pfV4 .pfLinha > .pfResult:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+#pfV4 .pfLinha > :not(.pfResult) { position: relative; pointer-events: none; }
+#pfV4 .pfLinha .pfAvailability > * { pointer-events: auto; }
+#pfV4 .pfLinha > :is(.odLogo, .symbol) { --logo: 44px; width: 44px; height: 44px; border-radius: 10px; }
+#pfV4 .pfLinha > .symbol { display: grid; place-items: center; background: var(--icone-bloco-fundo); color: var(--icone-bloco); }
+#pfV4 .pfLinha > .symbol svg { width: 22px; height: 22px; color: inherit; }
+#pfV4 .pfLinhaTexto { display: grid; gap: 3px; min-width: 0; }
+#pfV4 .pfLinhaTexto b { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 16px; font-weight: 600; line-height: 1.25; text-wrap: pretty; }
+#pfV4 .pfLinhaTexto small { overflow: hidden; margin: 0; color: var(--sub); font-size: 14px; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
+#pfV4 .pfEstreita { display: none; }
+#pfV4 .pfLinha > :is(.odSelo, .es-caixa:nth-child(3)) { justify-self: center; }
+#pfV4 .pfLinha > svg { grid-column: 5; width: 20px; height: 20px; color: var(--sub); }
+/* Custo e botão numa barra só. O custo não tem cor de fundo: cor cheia é do resultado. */
+#pfV4 .pfAvailability { display: grid; box-sizing: border-box; grid-column: 4; grid-template-columns: minmax(0, 1fr) 112px; overflow: hidden; height: 36px; margin-left: 36px; border: 1px solid var(--edge); border-radius: 10px; background: var(--paper); color: var(--sub); font-size: 14px; }
+#pfV4 .pfAvailability[data-parada] { grid-template-columns: minmax(0, 1fr); border-style: dashed; background: none; }
+#pfV4 .pfAvailability > :is(.seloConsumo, .seloPar, .pfCusto, .pfParada, .es-caixa:first-of-type) { place-self: center; }
+#pfV4 .pfAvailability .seloConsumo { height: auto; padding: 0; gap: 7px; background: none; box-shadow: none; color: var(--ink); }
+#pfV4 .pfAvailability .seloConsumo > svg { color: var(--blue); }
+#pfV4 .pfAvailability .seloPago > svg { color: var(--icone); }
+#pfV4 .pfAvailability .seloFim, #pfV4 .pfAvailability .seloFim > svg { color: var(--atencao); }
+#pfV4 .pfAvailability .seloAcabou, #pfV4 .pfAvailability .seloAcabou > svg { color: var(--sub); }
+/* Cota no fim: o relógio diz que acabou e o preço ao lado diz quanto passa a custar. */
+#pfV4 .pfAvailability .seloPar { flex-wrap: nowrap; gap: 7px; }
+#pfV4 .pfAvailability .seloPar .seloAcabou > :not(svg), #pfV4 .pfAvailability .seloPar .seloPago > svg { display: none; }
+#pfV4 .pfCusto { font-weight: 500; }
+#pfV4 .pfParada { display: flex; align-items: center; gap: 6px; font-weight: 500; white-space: nowrap; }
+#pfV4 .pfParada svg { flex: none; width: 16px; height: 16px; }
+#pfV4 .offerPrice { box-sizing: border-box; gap: 6px; width: 100%; min-width: 0; height: 100%; min-height: 0; padding: 0; border: 0; border-radius: 0; font-size: 14px; }
+#pfV4 .offerPrice:not(.principal) { border-left: 1px solid var(--edge); }
+#pfV4 .offerPrice:focus-visible { outline-offset: -3px; }
+#pfV4 .offerPrice svg { width: 18px; height: 18px; }
+/* Consulta restrita: o selo no lugar do custo e Pedir Acesso no lugar do botão. */
+#pfV4 .pfLinha .odAcessoRestrito { display: contents; }
+#pfV4 .pfLinha .odAcessoRestrito > .odChip { place-self: center; padding: 0; background: none; font-weight: 500; }
+#pfV4 .pfLinha .odAcessoRestrito > a { min-width: 0; min-height: 0; height: 100%; padding: 0; border: 0; border-left: 1px solid var(--edge); border-radius: 0; color: var(--ink); font-size: 14px; }
+#pfV4 .pfLinha .odAcessoRestrito > a > span { display: inline; }
+#pfV4 .pfLinha .odAcessoRestrito > a > svg { display: none; }
+#pfV4 .pfLinha .odAcessoRestrito > a:focus-visible { outline-offset: -3px; }
+#pfV4 .pfAnteriores { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 56px; padding: 0; border: 0; border-top: 1px solid var(--b); border-radius: 0; background: none; color: var(--a); font-size: 16px; font-weight: 600; }
+#pfV4 .pfAnteriores:hover { background: var(--icone-fundo); }
+#pfV4 .pfAnteriores[aria-expanded=true] small { display: none; }
+#pfV4 .pfAnteriores svg { width: 18px; height: 18px; }
+#pfV4 .pfSection .pfLinha + .pfProximo { margin: 0 24px 16px; }
+#pfV4 .pfOffline .pfLinha { padding-inline: 0; }
+/* Ainda em uma linha, mas sem espaço para a data por extenso. */
+@container (min-width: 861px) and (max-width: 1060px) {
+    #pfV4 .pfLarga { display: none; }
+    #pfV4 .pfEstreita { display: inline; }
+}
+/* Coluna estreita: a barra desce para baixo do nome e ocupa a linha toda. */
+@container (max-width: 860px) {
+    #pfV4 .pfTitulos { display: none; }
+    #pfV4 .pfSection .pfLinha, #pfV4 .pfLinha { grid-template-columns: 44px minmax(0, 1fr) auto 20px; grid-template-rows: 62px 46px; align-content: center; gap: 8px 12px; height: 142px; padding-inline: 24px; }
+    #pfV4 .pfLinha > svg { grid-area: 1 / 4; }
+    #pfV4 .pfAvailability { grid-area: 2 / 1 / 3 / -1; grid-template-columns: minmax(0, 1fr) 126px; height: 46px; margin: 0; border-radius: 12px; }
+    #pfV4 .pfLinha .odAcessoRestrito > a > svg { display: block; }
+}
+/* No celular o nome fica sozinho em cima, e a data divide o meio com o resultado. */
+@container (max-width: 620px) {
+    #pfV4 .pfSection .pfLinha, #pfV4 .pfLinha { grid-template-columns: 44px minmax(0, 1fr) 20px; grid-template-rows: 44px 28px 46px; gap: 12px; height: 184px; padding-inline: 16px; }
+    #pfV4 .pfOffline .pfLinha { padding-inline: 0; }
+    #pfV4 .pfLinhaTexto { display: contents; }
+    #pfV4 .pfLinhaTexto b { grid-area: 1 / 2; align-self: center; }
+    #pfV4 .pfLinhaTexto small { grid-area: 2 / 1 / 3 / -1; align-self: center; margin-right: 168px; }
+    #pfV4 .pfLinha > :is(.odSelo, .es-caixa:nth-child(3)) { grid-area: 2 / 1 / 3 / -1; justify-self: end; justify-content: center; width: 160px; }
+    #pfV4 .pfLinha > svg { grid-area: 1 / 3; }
+    #pfV4 .pfAvailability { grid-row: 3; }
+    #pfV4 .pfLarga { display: none; }
+    #pfV4 .pfEstreita { display: inline; }
+    #pfV4 .pfSection .pfLinha + .pfProximo { margin-inline: 14px; }
+}
+/* Em 320 px a barra guarda a cota com o período; saem o anel e o ícone do botão. O selo cede espaço à data. */
+@container (max-width: 345px) {
+    #pfV4 .pfSection .pfLinha { padding-inline: 12px; }
+    #pfV4 .pfLinha > :is(.odSelo, .es-caixa:nth-child(3)) { width: 140px; }
+    #pfV4 .pfLinha > .odSelo > svg { display: none; }
+    #pfV4 .pfLinhaTexto small { margin-right: 146px; line-height: 1.1; white-space: normal; }
+    #pfV4 .odCatValor .odSelo > svg { display: none; }
+    #pfV4 .pfAvailability:not([data-parada]) { grid-template-columns: minmax(0, 1fr) 92px; }
+    #pfV4 .pfAvailability .seloConsumo:not(.seloPago, .seloAcabou) > svg, #pfV4 .offerPrice svg, #pfV4 .pfLinha .odAcessoRestrito > a > svg { display: none; }
+}

@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Dashboard;
 
-use App\Http\Controllers\Concerns\RespondeAjax;
 use App\Http\Controllers\Controller;
 use App\Services\Admin\AdminArmazenamentoService;
 use Illuminate\Http\Request;
@@ -14,15 +13,11 @@ use Illuminate\Pagination\LengthAwarePaginator;
  */
 class AdminArmazenamentoController extends Controller
 {
-    use RespondeAjax;
-
-    private const AUTH_LAYOUT_VIEW = 'autenticado.layouts.app';
-
     public function __construct(private AdminArmazenamentoService $armazenamento) {}
 
-    public function index(Request $request)
+    /** Disco, resumo e contas da página, também lidos pela gaveta "Armazenamento" do Sistema novo. */
+    public function dados(Request $request): array
     {
-        $view = 'autenticado.admin.armazenamento.index';
         $busca = trim((string) $request->query('q', ''));
         $ordenar = (string) $request->query('ordenar', 'uso_desc');
         if (! in_array($ordenar, ['uso_desc', 'percentual_desc', 'nome_asc'], true)) {
@@ -43,18 +38,13 @@ class AdminArmazenamentoController extends Controller
             $pagina,
             ['path' => $request->url(), 'query' => $request->query()],
         );
-        $data = [
+
+        return [
             'disco' => $painel['disco'],
             'resumoArmazenamento' => $painel['resumo'],
             'contas' => $contas,
             'buscaArmazenamento' => $busca,
             'ordemArmazenamento' => $ordenar,
         ];
-
-        if ($this->isAjaxRequest($request)) {
-            return response(view($view, $data)->render())->header('Content-Type', 'text/html');
-        }
-
-        return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => $view], $data));
     }
 }

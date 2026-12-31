@@ -55,7 +55,7 @@
     }
 </style>
 
-<x-modal-painel id="modal-alvo-assoc" data-modal-linha largura="960px" :z="50"
+<x-modal-painel id="modal-alvo-assoc" data-modal-linha tamanho="grande" :z="50"
                 fechar-id="alvo-assoc-fechar" fundo="confirma" :esc-externo="true">
     <x-slot:titulo>
         <span id="alvo-assoc-titulo">Novo alvo de consulta</span>

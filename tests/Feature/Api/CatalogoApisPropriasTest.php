@@ -186,6 +186,8 @@ it('as APIs abertas são exatamente as provadas; gate fechado e sondagem reprova
         'certidao-tjmg-criminal',
         // Aberta em 10/11: o doc dizia "aberta desde 16/10" e o código era `somenteAdmin()`.
         'cndt',
+        // Aberta em 23/12/2026: robô da Receita (atendente do CIB), 2 provas R$ 0 no CNPJ da casa.
+        'cnd-federal',
         // Cobertura de UM município (Piumhi/MG), derivada de `CndMunicipalDiretaFonte`: fora dela a
         // consulta é recusada na entrada, sem cobrar.
         'cnd-municipal-direta',
@@ -237,6 +239,8 @@ it('as APIs abertas são exatamente as provadas; gate fechado e sondagem reprova
         'avcb-imovel-sp',
         // 07/12/2026: situação fiscal do imóvel em Itapecerica, provada R$ 0 (IPTU em aberto; inscrição inválida).
         'situacao-fiscal-imovel',
+        // 22/12/2026: CIB do imóvel pelo atendente da Receita, provado R$ 0 (Rio por CIB, Dourados por inscrição).
+        'cib-imovel',
         // Abertas em 21/11/2026 pela medição de produção (60 dias) + smoke R$ 0 no CNPJ da casa.
         'siam-processos-mg',
         'car-imovel',

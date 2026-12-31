@@ -16,11 +16,11 @@ import { spawn } from 'node:child_process';
 
 export const ENTRADA_TO = 'https://www.sefaz.to.gov.br/cnd/com.cnd.hecwbcnd01';
 export const IMPRESSAO_TO = 'https://www.sefaz.to.gov.br/cnd/com.cnd.hecwbimp';
+const PDF_TO = 'https://www.sefaz.to.gov.br/cnd/com.cnd.arecrpcnd';
 export const SITEKEY_TO = '6LdVbykTAAAAAHKqhQKW5pIB0ipX5PH2A8ewgg_e';
 const MESES = ['janeiro', 'fevereiro', 'marco', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 
 const sha = b => createHash('sha256').update(b).digest('hex');
-const falha = (codigo, extra = {}) => ({ estado: 'FALHA', codigo, recuperavel: false, ...extra });
 const semAcento = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '');
 
 export function cnpjValidoTo(d) {
@@ -81,7 +81,78 @@ export function lerTextoPdfTo(bytes, { teto = 30000 } = {}) {
   });
 }
 
-export function criarAtendimentoTo({ base, emitir = false, autorizacao, token, comChrome, lerTexto = lerTextoPdfTo, tetoNavegacaoMs = 45000, tetoPdfMs = 30000 } = {}) {
+const statusHttp = n => Number.isInteger(n) && n >= 100 && n <= 599 ? n : null;
+const rotaPdf = url => url.split(/[?#]/, 1)[0] === PDF_TO;
+// Conservar o primeiro desvio HTTP mesmo se um redirecionamento terminar em HTML 200.
+const guardarStatus = (anterior, atual) => anterior && anterior !== 200 ? anterior : statusHttp(atual) ?? anterior;
+
+// O botão dispara um POST em hecwbimp. Só depois vem a resposta do relatório em arecrpcnd.
+// A sonda de 10/12 viu o PDF na página original. Observar a aba filha sem repetir o download.
+async function imprimirTo(page, cdp, dados, tetoPdfMs) {
+  let pdf = null;
+  const abas = new Set();
+  const observarResposta = r => {
+    const url = r.url();
+    if (url.split('?')[0] === IMPRESSAO_TO && r.request().method() === 'POST') {
+      dados.http_impressao = guardarStatus(dados.http_impressao, r.status());
+    } else if (rotaPdf(url)) {
+      // A sessão do Puppeteer pode ver uma resposta que a sessão de Fetch não pausou.
+      dados.http_pdf = guardarStatus(dados.http_pdf, r.status());
+    }
+  };
+  const observarRespostaAba = r => {
+    if (!rotaPdf(r.url())) return;
+    dados.pdf_na_aba = true;
+    dados.http_pdf_aba = guardarStatus(dados.http_pdf_aba, r.status());
+  };
+  const observarAba = aba => {
+    dados.nova_aba = true;
+    // O primeiro response pode preceder o evento popup. Nesse caso só sabemos o destino.
+    if (rotaPdf(aba.url())) dados.pdf_na_aba = true;
+    abas.add(aba);
+    aba.on('response', observarRespostaAba);
+  };
+  const lerResposta = async ev => {
+    const { requestId } = ev;
+    try {
+      const status = statusHttp(ev.responseStatusCode);
+      dados.fetch_pdf = true;
+      if (ev.responseErrorReason) dados.falha_rede = true;
+      dados.http_pdf = guardarStatus(dados.http_pdf, status);
+      if (status === 200 && !pdf) {
+        const c = await cdp.send('Fetch.getResponseBody', { requestId });
+        pdf = Buffer.from(c.body, c.base64Encoded ? 'base64' : 'utf8');
+      }
+    } catch { dados.falha_leitura = true; }
+    finally { await cdp.send('Fetch.continueRequest', { requestId }).catch(() => {}); }
+  };
+  page.on('response', observarResposta);
+  page.on('popup', observarAba);
+  cdp.on('Fetch.requestPaused', lerResposta);
+  try {
+    await cdp.send('Fetch.enable', { patterns: [{ urlPattern: '*com.cnd.arecrpcnd*', requestStage: 'Response' }] });
+    dados.clicou = await page.evaluate(() => {
+      const b = [...document.querySelectorAll('input[type=button],input[type=submit],button')].find(x => /Imprimir CND/i.test(x.value || x.innerText || ''));
+      b?.click();return !!b;
+    }) === true;
+    for (const fim = Date.now() + tetoPdfMs; dados.clicou && !pdf && Date.now() < fim;) await new Promise(r => setTimeout(r, 500));
+    dados.bytes = pdf?.length ?? 0;
+    return pdf;
+  } finally {
+    await cdp.send('Fetch.disable').catch(() => {});
+    cdp.off('Fetch.requestPaused', lerResposta);
+    page.off('response', observarResposta);
+    page.off('popup', observarAba);
+    for (const aba of abas) aba.off('response', observarRespostaAba);
+  }
+}
+
+export function criarAtendimentoTo({ base, emitir = false, autorizacao, token, comChrome, lerTexto = lerTextoPdfTo,
+  registrar = evento => console.warn(JSON.stringify(evento)), tetoNavegacaoMs = 45000, tetoPdfMs = 30000 } = {}) {
+  const falha = (etapa, codigo, dados = {}) => {
+    registrar({ evento: 'SEFAZ_TO_FALHA', etapa, codigo, ...dados });
+    return { estado: 'FALHA', codigo, recuperavel: false };
+  };
   const pasta = id => join(base, sha('TO:' + id));
   async function lerResultado(dir) {
     const meta = JSON.parse(await readFile(join(dir, 'resultado.json'), 'utf8'));
@@ -90,23 +161,28 @@ export function criarAtendimentoTo({ base, emitir = false, autorizacao, token, c
     return { ...meta, pdf_base64: pdf.toString('base64') };
   }
   const recuperar = async corpo => {
-    let p;try { p = conferirIntencaoTo(corpo); } catch { return falha('INTENCAO_TO_INVALIDA'); }
+    let p;try { p = conferirIntencaoTo(corpo); } catch { return falha('RECUPERACAO', 'INTENCAO_TO_INVALIDA'); }
     try { return { ...await lerResultado(pasta(p.pedido_id)), emissao_nova: false, recuperacao: 'RESULTADO_GRAVADO' }; }
-    catch { return falha('TO_SEM_RESULTADO_GRAVADO'); }
+    catch { return falha('RECUPERACAO', 'TO_SEM_RESULTADO_GRAVADO'); }
   };
   return { recuperar, async consultar(corpo) {
-    let p;try { p = conferirIntencaoTo(corpo); } catch { return falha('INTENCAO_TO_INVALIDA'); }
-    if (!isAbsolute(base ?? '')) return falha('BASE_TO_INVALIDA');
+    let p;try { p = conferirIntencaoTo(corpo); } catch { return falha('RESERVA', 'INTENCAO_TO_INVALIDA'); }
+    if (!isAbsolute(base ?? '')) return falha('RESERVA', 'BASE_TO_INVALIDA');
     const dir = pasta(p.pedido_id);
     // Pedido já reservado: só recupera; nunca abre outro navegador nem outro envio.
-    try { await readFile(join(dir, 'reserva.json'));return recuperar(corpo); } catch (e) { if (e.code !== 'ENOENT') return falha('RESERVA_TO_ILEGIVEL'); }
+    try { await readFile(join(dir, 'reserva.json'));return recuperar(corpo); } catch (e) { if (e.code !== 'ENOENT') return falha('RESERVA', 'RESERVA_TO_ILEGIVEL'); }
     let aut;
-    try { aut = typeof autorizacao === 'function' ? await autorizacao(p) : autorizacao; } catch { return falha('TO_AUTORIZACAO_INDISPONIVEL_SEM_ATO'); }
-    if (!emitir || !aut || aut.pedido_id !== p.pedido_id || aut.documento !== p.documento || typeof token !== 'function') return falha('TO_SEM_AUTORIZACAO_OU_TOKEN');
-    await mkdir(base, { recursive: true, mode: 0o700 });
-    try { await mkdir(dir, { mode: 0o700 }); } catch { return falha('INTENCAO_TO_CONFLITANTE'); }
-    await gravar(dir, 'reserva.json', JSON.stringify({ ...p, uf: 'TO', reservado_em: new Date().toISOString() }));
-    let etapa = 'NAVEGADOR';
+    try { aut = typeof autorizacao === 'function' ? await autorizacao(p) : autorizacao; } catch { return falha('AUTORIZACAO', 'TO_AUTORIZACAO_INDISPONIVEL_SEM_ATO'); }
+    if (!emitir || !aut || aut.pedido_id !== p.pedido_id || aut.documento !== p.documento || typeof token !== 'function') return falha('AUTORIZACAO', 'TO_SEM_AUTORIZACAO_OU_TOKEN');
+    try {
+      await mkdir(base, { recursive: true, mode: 0o700 });
+      try { await mkdir(dir, { mode: 0o700 }); } catch { return falha('RESERVA', 'INTENCAO_TO_CONFLITANTE'); }
+      await gravar(dir, 'reserva.json', JSON.stringify({ ...p, uf: 'TO', reservado_em: new Date().toISOString() }));
+    } catch (erro) {
+      falha('RESERVA', 'ATENDIMENTO_INTERROMPIDO');
+      throw erro;
+    }
+    let etapa = 'NAVEGADOR', impressao;
     try {
       return await comChrome('sefaz-to-certidao', async page => {
         page.on('dialog', d => d.dismiss().catch(() => {}));
@@ -119,7 +195,7 @@ export function criarAtendimentoTo({ base, emitir = false, autorizacao, token, c
         const sitekey = await page.evaluate(() => {
           try { return JSON.parse(document.querySelector('[name="GXState"]')?.value || '{}').GPXRECAPTCHA1_Sitekey ?? null; } catch { return null; }
         });
-        if (sitekey !== SITEKEY_TO) return falha('TO_FORMULARIO_DIVERGENTE_SEM_ENVIO', { sitekey_lida: !!sitekey });
+        if (sitekey !== SITEKEY_TO) return { ...falha(etapa, 'TO_FORMULARIO_DIVERGENTE_SEM_ENVIO'), sitekey_lida: !!sitekey };
         // Digitar mandava os dígitos ao CPF (foco do GeneXus): o valor vai direto no campo, com os eventos do GX.
         const campos = await page.evaluate((campo, doc) => {
           const ids = ['vNUM_CPF', 'vNUM_CNPJ', 'vNUM_INSC'];
@@ -131,11 +207,11 @@ export function criarAtendimentoTo({ base, emitir = false, autorizacao, token, c
           return Object.fromEntries(ids.map(id => [id, document.getElementById(id).value]));
         }, p.campo, p.documento);
         if (!campos || campos[p.campo].replace(/\D/g, '') !== p.documento
-          || Object.entries(campos).some(([k, v]) => k !== p.campo && v.replace(/\D/g, '').replace(/^0+$/, ''))) return falha('DOCUMENTO_TO_DIVERGENTE');
+          || Object.entries(campos).some(([k, v]) => k !== p.campo && v.replace(/\D/g, '').replace(/^0+$/, ''))) return falha(etapa, 'DOCUMENTO_TO_DIVERGENTE');
         etapa = 'TOKEN';
         const solucao = await token({ url: ENTRADA_TO, sitekey });
         await gravar(dir, 'captcha.json', JSON.stringify({ estado: solucao?.estado ?? null, custo_usd: solucao?.custo_usd ?? null, token: !!solucao?.token }));
-        if (typeof solucao?.token !== 'string' || solucao.token.length < 20) return falha('TO_TOKEN_SEM_SOLUCAO_SEM_ENVIO');
+        if (typeof solucao?.token !== 'string' || solucao.token.length < 20) return falha(etapa, 'TO_TOKEN_SEM_SOLUCAO_SEM_ENVIO');
         const injetado = await page.evaluate(t => {
           const areas = document.querySelectorAll('textarea[name="g-recaptcha-response"]');
           for (const el of areas) { el.value = t;el.innerHTML = t; }
@@ -143,54 +219,41 @@ export function criarAtendimentoTo({ base, emitir = false, autorizacao, token, c
           const cb = achar(window.___grecaptcha_cfg?.clients?.[0]);if (cb) cb(t);
           return areas.length > 0 && !!cb;
         }, solucao.token);
-        if (!injetado) return falha('TO_TOKEN_NAO_INJETADO_SEM_ENVIO');
-        etapa = 'ENVIO';
+        if (!injetado) return falha(etapa, 'TO_TOKEN_NAO_INJETADO_SEM_ENVIO');
+        etapa = 'CONFIRMAR';
         // Marcador antes do único "Confirmar": daqui em diante o pedido nunca é reenviado.
         await gravar(dir, 'envio.json', JSON.stringify({ ...p, iniciado_em: new Date().toISOString() }));
         await page.click('#BUTTON3');
         const chegou = await page.waitForFunction(u => location.href.split('?')[0] === u, { timeout: tetoNavegacaoMs }, IMPRESSAO_TO).then(() => true).catch(() => false);
         if (!chegou) {
-          const trecho = await page.evaluate(() => (document.body?.innerText ?? '').replace(/\s+/g, ' ').slice(0, 300)).catch(() => '');
-          await gravar(dir, 'recusa.json', JSON.stringify({ etapa: 'CONFIRMAR', url: page.url().split('?')[0], trecho }));
-          return falha('TO_CONFIRMAR_SEM_CERTIDAO_SEM_REENVIO');
+          await gravar(dir, 'recusa.json', JSON.stringify({ etapa }));
+          return falha(etapa, 'TO_CONFIRMAR_SEM_CERTIDAO_SEM_REENVIO');
         }
-        etapa = 'IMPRESSAO';
-        let pdf = null;
-        await cdp.send('Fetch.enable', { patterns: [{ urlPattern: '*com.cnd.arecrpcnd*', requestStage: 'Response' }] });
-        cdp.on('Fetch.requestPaused', async ev => {
-          try {
-            if (ev.responseStatusCode === 200 && !pdf) {
-              const c = await cdp.send('Fetch.getResponseBody', { requestId: ev.requestId });
-              pdf = c.base64Encoded ? Buffer.from(c.body, 'base64') : Buffer.from(c.body, 'utf8');
-            }
-          } catch { /* liberar a requisição importa mais que o corpo */ }
-          try { await cdp.send('Fetch.continueRequest', { requestId: ev.requestId }); } catch { /* já seguiu */ }
-        });
-        const clicou = await page.evaluate(() => {
-          const b = [...document.querySelectorAll('input[type=button],input[type=submit],button')].find(x => /Imprimir CND/i.test(x.value || x.innerText || ''));
-          b?.click();return !!b;
-        });
-        for (const fim = Date.now() + tetoPdfMs; clicou && !pdf && Date.now() < fim;) await new Promise(r => setTimeout(r, 500));
-        await cdp.send('Fetch.disable').catch(() => {});
+        etapa = 'IMPRIMIR';
+        impressao = { clicou: false, bytes: 0, http_impressao: null, http_pdf: null, fetch_pdf: false,
+          nova_aba: false, pdf_na_aba: false, http_pdf_aba: null, falha_rede: false, falha_leitura: false };
+        const pdf = await imprimirTo(page, cdp, impressao, tetoPdfMs);
         if (!pdf || pdf.subarray(0, 5).toString() !== '%PDF-' || pdf.length > 5 * 1024 * 1024) {
-          await gravar(dir, 'recusa.json', JSON.stringify({ etapa: 'IMPRIMIR', clicou, bytes: pdf?.length ?? 0 }));
-          return falha('TO_PDF_NAO_CAPTURADO_SEM_REENVIO');
+          await gravar(dir, 'recusa.json', JSON.stringify({ etapa, ...impressao }));
+          return falha(etapa, 'TO_PDF_NAO_CAPTURADO_SEM_REENVIO', impressao);
         }
         etapa = 'CONFERENCIA';
         await gravar(dir, 'original.pdf', pdf);
         const r = lerCertidaoTo(await lerTexto(pdf), p.documento);
         if (!r.confere || r.situacao !== 'NEGATIVA' || !r.numero || !r.emitida) {
           await gravar(dir, 'recusa.json', JSON.stringify({ etapa: 'CONFERENCIA', situacao: r.situacao, confere: r.confere, numero: !!r.numero, emitida: !!r.emitida }));
-          return falha('TO_CERTIDAO_NAO_CONFERIDA_SEM_REENVIO', { situacao: r.situacao });
+          return { ...falha(etapa, 'TO_CERTIDAO_NAO_CONFERIDA_SEM_REENVIO'), situacao: r.situacao };
         }
         await gravar(dir, 'resultado.json', JSON.stringify({ estado: 'SUCESSO', situacao: r.situacao, certidao_numero: r.numero,
           validador: r.validador, documento_origem: r.documento, emitida_em_origem: r.emitida, pessoa: r.pessoa, finalidade: 'CADASTRO',
           sha256: sha(pdf), formato_original: 'PDF', pdf_tipo: 'ORIGINAL', custo_usd: solucao.custo_usd ?? null, concluido_em: new Date().toISOString() }));
         return { ...await lerResultado(dir), emissao_nova: true, recuperacao: null };
       });
-    } catch (e) {
-      await gravar(dir, `falha-${Date.now()}.json`, JSON.stringify({ etapa, mensagem: String(e?.message ?? e).slice(0, 200) })).catch(() => {});
-      return falha('TO_ATO_INDETERMINADO_CONFERIR_RESERVA');
+    } catch {
+      const codigo = 'TO_ATO_INDETERMINADO_CONFERIR_RESERVA';
+      const dados = etapa === 'IMPRIMIR' ? impressao : {};
+      await gravar(dir, `falha-${Date.now()}.json`, JSON.stringify({ etapa, codigo, ...dados })).catch(() => {});
+      return falha(etapa, codigo, dados);
     }
   } };
 }

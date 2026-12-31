@@ -270,6 +270,9 @@
     .pf-cab__estado { display: none; }
     .pf-cab__botoes { flex: 1 1 auto; flex-wrap: nowrap; min-width: 0; }
     .pf-cab__botoes > * { flex: 1 1 0; min-width: 0; }
+    /* Selo de consumo embaixo do "Consultar Agora": no celular fica só "Grátis" e a página reserva a linha a mais. */
+    .pf-cab__botoes .seloIlimitado > .seloDivisor, .pf-cab__botoes .seloIlimitado > .seloApoio { display: none; }
+    .pf-pagina:has(.pf-cab__botoes .seloConsumo) { padding-bottom: calc(116px + env(safe-area-inset-bottom)); }
     .pf-cab__tribunal { flex: 0 0 44px; justify-content: center; height: 44px; border: 1px solid var(--ui-border); border-radius: 8px; background-color: var(--ui-surface); }
     .pf-cab__tribunal svg { width: 18px; height: 18px; }
     .pf-cab__tribunal-texto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

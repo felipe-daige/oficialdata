@@ -2,10 +2,13 @@
 
 namespace App\Services\Relatorios;
 
+use App\Jobs\Relatorios\GerarRelatorioJob;
 use App\Models\ConsultaLote;
 use App\Models\ConsultaResultado;
 use App\Models\ProvedorCusto;
 use App\Models\RelatorioPedido;
+use App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte;
+use App\Services\Relatorios\Conhecer\ComposicaoConhecer;
 use App\Support\Documento;
 use Illuminate\Support\Facades\DB;
 
@@ -31,6 +34,10 @@ class CoberturaRelatorio
         } elseif ($tipo === 'inquilino') {
             $c = app(ComposicaoInquilino::class);
             $entradas[] = [$this->mesclar($c->principal($pessoa, $ufs), $c->processos($pessoa, $ufs)), $documento, ''];
+        } elseif (($opcoes['modelo'] ?? null) === 'conhecer') {
+            $c = app(ComposicaoConhecer::class);
+            // A base local (PEP, União Europeia, Reino Unido) fica fora: não entra nos lotes que `avaliar` lê.
+            $entradas[] = [['' => array_merge($c->principal($pessoa, (bool) ($opcoes['credito'] ?? false)), $c->processos(null, $pessoa, (int) ($opcoes['user_id'] ?? 0)))], $documento, ''];
         } else {
             $c = app(ComposicaoEssencial::class);
             $mapa = $c->principal($pessoa, $base ?? ($ufs[0] ?? 'SP'), $ufs, $tipo);
@@ -50,7 +57,7 @@ class CoberturaRelatorio
                     if (str_starts_with($fonte, 'credito_') || in_array($fonte, ['renda_presumida', 'cheque_sem_fundo', 'restricoes_socios_pj', 'cadastro_quod'], true)) {
                         $grupo = 'credito';
                     }
-                    if ($grupo === 'processos' && str_starts_with($fonte, 'trf')) {
+                    if ($grupo === 'processos' && self::federal($fonte)) {
                         $grupo = 'judicial_federal';
                     } elseif (str_starts_with($grupo, 'tj_') || $grupo === 'processos') {
                         $grupo = 'judicial_estadual';
@@ -122,7 +129,7 @@ class CoberturaRelatorio
             $ausentes = count(array_filter($cobertura['blocos'], fn ($b) => ! $b['entregue']));
             $preco = (array) ($comp['preco'] ?? []);
             $cartorio = (float) ($preco['imoveis_total'] ?? $preco['emolumento'] ?? 0);
-            $servico = max(0, (float) $linha->preco_cobrado - $cartorio - (float) data_get($preco, 'aprofundamento.total', 0));
+            $servico = max(0, (float) $linha->preco_cobrado - $cartorio - (float) data_get($preco, 'aprofundamento.total', 0) - (float) ($preco['credito_completo'] ?? 0));
             $jaDevolvido = array_sum(array_filter((array) ($comp['estornos_parciais'] ?? []),
                 fn ($chave) => ! str_starts_with((string) $chave, 'cartorio_reembolso_'), ARRAY_FILTER_USE_KEY));
             $custosPagos = (float) ProvedorCusto::whereIn('consulta_lote_id', $linha->todosLotes())->where('billable', true)
@@ -145,10 +152,50 @@ class CoberturaRelatorio
                 RelatorioPedidoService::devolver($linha, $valor, 'Compensação por '.$ausentes.' bloco(s) ausente(s): relatório #'.$linha->id);
                 $comp['estornos_parciais']['cobertura'] = $valor;
             }
+            // Na mesma transação e sob a mesma trava: `concluida_em` impede a segunda devolução.
+            $credito = $this->creditoNaoEntregue($linha, $cobertura['blocos'], $valor, $ausentes);
+            if ($credito > 0) {
+                RelatorioPedidoService::devolver($linha, $credito, 'Crédito sem resposta: relatório #'.$linha->id);
+                $comp['estornos_parciais']['credito'] = $credito;
+            }
             $comp['compensacao_cobertura'] = ['valor' => $valor, 'blocos_ausentes' => $ausentes, 'custos_externos_preservados' => $custosPagos,
                 'concluida_em' => now()->toIso8601String()];
             $linha->update(['composicao' => $comp]);
         });
+    }
+
+    /**
+     * Conhecer com crédito e sem resposta do score: o que foi pago pelo crédito, depois do desconto do
+     * plano, menos o que a cobertura já devolveu pelo bloco dele, e nunca além do que ainda não voltou.
+     * O score que chegou conta como resposta mesmo com as negativações inconclusivas.
+     */
+    private function creditoNaoEntregue(RelatorioPedido $linha, array $blocos, float $cobertura, int $ausentes): float
+    {
+        $adicional = (float) data_get($linha->composicao, 'preco.credito_completo', 0);
+        $bruto = (float) data_get($linha->composicao, 'preco.bruto', 0) - $adicional;
+        if (! $linha->conhecer() || ! data_get($linha->composicao, 'opcoes.credito') || $bruto <= 0) {
+            return 0.0;
+        }
+        $leitor = app(LeitorResultados::class);
+        $chave = $linha->tipo_pessoa === 'PF' ? 'credito_score_pf' : 'credito_score_pj';
+        $dados = GerarRelatorioJob::dadosDosLotes($linha->todosLotes());
+        if (isset($leitor->bloco($dados, $chave)['score'])
+            || in_array($leitor->situacao($dados, $chave), [LeitorResultados::NEGATIVA, LeitorResultados::POSITIVA], true)) {
+            return 0.0;
+        }
+        $cobrado = (float) $linha->preco_cobrado;
+        // Pedido de antes de o valor ficar gravado: vale o preço da config.
+        $doCredito = (float) (data_get($linha->composicao, 'preco.credito') ?? config('relatorios.conhecer.precos.credito', 15.00));
+        $pago = ($cobrado - $adicional) * min(1, $doCredito / $bruto);
+        $doBloco = array_filter($blocos, fn (array $b) => ! $b['entregue'] && in_array($chave, $b['fontes'], true)) !== [] ? $cobertura / $ausentes : 0;
+
+        return max(0.0, round(min($pago - $doBloco, $cobrado - $linha->devolvido() - $cobertura), 2));
+    }
+
+    /** Processo da Justiça Federal: a fonte do TRF ou o PDPJ filtrado por um TRF (`pdpj_processos_trf1_g2`). */
+    private static function federal(string $fonte): bool
+    {
+        return str_starts_with($fonte, 'trf') || str_starts_with($fonte, PdpjProcessosFonte::PREFIXO.'trf');
     }
 
     private function mesclar(array $a, array $b): array

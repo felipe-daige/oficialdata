@@ -15,7 +15,7 @@
      Estadual · Federal · Trabalho. Tudo sai pintado do servidor; o JS só troca qual painel aparece.
      Desde 20/11/2026 o miolo (mapa + painel) é `partials/cobertura-busca-nacional-mapa`, o MESMO
      da documentação da API, que só acrescenta a tabela completa embaixo. --}}
-<x-modal-painel id="cobertura-nacional-modal" titulo="Onde a busca processual pesquisa" largura="46rem" :z="80"
+<x-modal-painel id="cobertura-nacional-modal" titulo="Onde a busca processual pesquisa" tamanho="media" :z="80"
                 :fundo="false" fechar="window.fecharCoberturaNacional && window.fecharCoberturaNacional()"
                 onclick="event.stopPropagation(); if (event.target === event.currentTarget) { window.fecharCoberturaNacional && window.fecharCoberturaNacional() }">
     <x-slot:subtitulo>Escolha o estado do seu cliente para ver os tribunais incluídos</x-slot:subtitulo>

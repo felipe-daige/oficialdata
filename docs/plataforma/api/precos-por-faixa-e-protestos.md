@@ -1,11 +1,11 @@
 ---
 status: em-andamento
-atualizado: 2026-11-09
+atualizado: 2026-12-21
 owner: Felipe
 tags: [api, preco, protestos, documento, design]
 ---
 
-# Preço por faixa na API própria + as duas APIs de protestos
+# Preço por faixa na API própria e protestos nacionais com data
 
 > **Design aprovado em 08/11/2026** na conversa com o Felipe. Decisões dele estão marcadas como
 > decisão; o que foi minha escolha está marcado **(minha call)**. Preço e posicionamento foram
@@ -19,7 +19,7 @@ Um integrador real pediu a API (LM Corretora, conta 115, dono `user 656`) e list
 registro de imóveis, TJGO e as 2 do CAR). Duas das seis — protestos — a gente tem com margem
 grande e o concorrente de catálogo cobra 2 a 4× mais. Isso virou duas frentes:
 
-1. **Vender protestos pela API**, em duas portas (sem data e com data).
+1. **Vender protestos pela API** com a data de cada título.
 2. **Arrumar o preço da API inteira**, que hoje é um piso único de R$ 0,30 (`api.preco_consulta`)
    mais exceção manual por fonte — estrutura que não distingue o que nos custa R$ 0,015 do que nos
    custa R$ 0,26, e por isso ou deixa dinheiro na mesa ou vende abaixo do custo.
@@ -50,13 +50,13 @@ matriz e filiais no CNPJ.
 
 **Goals**
 
-- Duas APIs de protestos abertas a cliente, com payload completo.
+- Consulta nacional de protestos com dados de cada título.
 - Uma estrutura de preço por **faixa** que se explique em uma frase e proteja o caixa.
 - Documento oficial como **parâmetro** pago, nas fontes em que ele existe.
 
 **Non-goals**
 
-- Cascata (resumo → com data) no servidor da API. Fica só nos relatórios, como está.
+- Consultas adicionais automáticas a partir de um resultado de protesto.
 - Mexer na cobrança da tela/área logada. Este design é do canal API.
 - Histórico/retenção de documento não pedido.
 
@@ -68,47 +68,27 @@ matriz e filiais no CNPJ.
 
 ## 3. Decisões
 
-### 3.1 Cascata de protestos: fica no sistema, não entra na API — decisão
+### 3.1 Composição dos relatórios
 
-🔴 **Superado em 11/11/2026 do lado do sistema: a cascata está DORMENTE e o R1/R4 rodam a de datas
-direto.** A Sollos desativou as consultas de resumo (#39 PF e #40 PJ) no nosso contrato, então
-`relatorios.composicao.protestos` passou a ser a cadeia `protestos` → `protestos_resumo` →
-`cenprot_sp_protestos`: a primeira disponível entra, e hoje é a COM data (R$ 1,80 de custo). O código
-da cascata continua em `GerarRelatorioJob` (linhas ~468–477) guardado por
-`algumLoteTem('protestos_resumo')` — ele volta a valer sozinho se a Sollos religar os ids. A decisão
-abaixo, de **não** encadear na API, segue valendo.
+Desde 21/12/2026 R1 e R4 usam somente `protestos` (Sollos #217). Quando a fonte está
+indisponível, os relatórios indicam a lacuna. Consultas antigas, estaduais ou sem data,
+continuam acessíveis no histórico e não geram nova cobrança.
 
-Como era até 10/11: o R1/Essencial e o Inquilino rodavam `protestos_resumo` na etapa principal e
-**só** acrescentavam a irmã `protestos` quando o resumo dava `POSITIVA`, via
-`Composicao*::protestosComDatas()` (chave em `relatorios.composicao.protestos_datas`). O motivo está
-medido no docblock de `ProtestosResumoFonte`: **a Sollos cobra o nada consta**, então rodar a de
-R$ 1,80 à toa era dinheiro fora — R$ 1,52 por alvo limpo, que hoje se paga para não entregar laudo
-sem o tema.
-
-Na API não se repete isso: **quem decide gastar é o integrador**. Encadear por dentro transformaria
-uma chamada de R$ 1,49 em R$ 5,98 sem pedido, e ele perderia a capacidade de orçar. A documentação
-pública explica o padrão ("chame a resumo; se vier positivo, chame a com data") e para aí.
-
-Não extrair framework de pipeline: a decisão é 3 linhas e tem um consumidor. Se aparecer o segundo,
-vira helper de ~10 linhas. **(minha call)**
-
-### 3.2 Duas `EspecificacaoApi` novas — decisão
+### 3.2 API nacional
 
 | Slug da API | Fonte | Custo | **Preço** | `integravel()` |
 |---|---|---|---|---|
-| `protestos-resumo` | `protestos_resumo` (Sollos #39 PF / #40 PJ) | R$ 0,28 | **R$ 1,49** | 🔴 `false` desde 11/11/2026 — a Sollos desativou #39/#40 no nosso contrato (`400 "Esta consulta está desativada."`, lote #1110). Card publicado, endpoint fechado; o preço fica escrito para o dia em que voltar |
 | `protestos` | `protestos` (Sollos #217) | R$ 1,80 | **R$ 4,49** | `true` |
 
 - Payload **completo** — somos provedor de dados: quantidade, valor total, títulos com valor,
-  cartórios com nome/endereço/telefone/cidade/UF e, na segunda, `data_protesto` por título.
-- **Nenhuma das duas tem documento**: as duas implementam `FonteSemComprovanteDaOrigem` (a Sollos
+  cartórios com nome/endereço/telefone/cidade/UF e `data_protesto` por título.
+- A fonte implementa `FonteSemComprovanteDaOrigem` (a Sollos
   devolve só dados). O comprovante nosso continua saindo incluso e **sem taxa**. Não chamar de
   "oficial" em lugar nenhum — a certidão de protesto se pede no cartório indicado.
 - `data_vencimento` volta igual a `data_protesto` na origem (medido): não publicar as duas.
 - Nenhuma variante informa credor/apresentante (campos vazios, medido): não prometer "quem
   protestou".
-- As duas estão em `advocacia.fontes_exigem_deposito`. **Isso continua valendo no canal API**
-  **(minha call)** — é a mesma conta PJ e o mesmo risco de inadimplência que motivou a regra.
+- A consulta está em `advocacia.fontes_exigem_deposito`. A regra também vale na API.
 
 ### 3.3 Preço por faixa — decisão
 
@@ -118,8 +98,8 @@ Preço único é impossível por aritmética: a R$ 0,25 flat, fonte de revenda d
 | Faixa | **Preço** | + documento oficial | Quem entra |
 |---|---|---|---|
 | **Própria** | **R$ 0,19** | R$ 0,29 | caminho 100% nosso, etapa única: eproc (TJMG, TRF6), certidões dos nossos robôs, PGFN base própria, CNDT robô, processos, **CAR** |
-| **Revenda** | **R$ 0,39** | R$ 0,49 | o que sai por provedor pago: CND estadual/municipal nas UFs sem robô, Cenprot, **CAFIR** |
-| **Preço próprio** | 1,49 / 4,49 | — | `protestos-resumo` / `protestos` |
+| **Revenda** | **R$ 0,39** | R$ 0,49 | o que sai por provedor pago: CND estadual/municipal nas UFs sem robô, **CAFIR** |
+| **Preço próprio** | 4,49 | — | `protestos` |
 | **Emolumento** | repasse + margem | incluso (é o produto) | as 3 do registro de imóveis |
 
 Racional, para quem for mexer depois:
@@ -220,7 +200,7 @@ Do [`padrao-de-implementacao.md`](padrao-de-implementacao.md) e do `CLAUDE.md` �
 - Chaves de config das faixas (própria/revenda) — faixa pode ser derivada do provider da fonte ou
   declarada; quem implementa escolhe, desde que **uma fonte nova não nasça na faixa errada em
   silêncio**.
-- Texto da doc pública das duas APIs de protestos, incluindo o padrão de cascata do cliente.
+- Documentação da consulta de protestos com datas.
 - Ordem de entrega sugerida: faixas + guarda primeiro (mexe no que já vende), protestos depois.
 
 ## 6. Pendência externa, sem bloqueio

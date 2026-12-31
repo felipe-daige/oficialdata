@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Dashboard;
 
-use App\Http\Controllers\Concerns\RespondeAjax;
 use App\Http\Controllers\Controller;
 use App\Models\Novidade;
 use Illuminate\Http\Request;
@@ -19,14 +18,10 @@ use Illuminate\Http\Request;
  */
 class AdminNovidadesController extends Controller
 {
-    use RespondeAjax;
-
-    private const AUTH_LAYOUT_VIEW = 'autenticado.layouts.app';
-
-    public function index(Request $request)
+    /** Lista e tipos, também lidos pela gaveta "Novidades" do Sistema novo. */
+    public function dados(): array
     {
-        $view = 'autenticado.admin.novidades.index';
-        $data = [
+        return [
             'novidades' => Novidade::with('criadoPor')
                 ->withCount('leitores')
                 ->orderByRaw('publicado_em IS NULL DESC')
@@ -36,12 +31,6 @@ class AdminNovidadesController extends Controller
                 ->get(),
             'tipos' => Novidade::TIPOS,
         ];
-
-        if ($this->isAjaxRequest($request)) {
-            return response(view($view, $data)->render())->header('Content-Type', 'text/html');
-        }
-
-        return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => $view], $data));
     }
 
     public function store(Request $request)
@@ -52,7 +41,7 @@ class AdminNovidadesController extends Controller
 
         Novidade::create($dados);
 
-        return redirect()->route('app.admin.novidades.index')
+        return $this->voltar($request, redirect()->route('app.admin.novidades.index'))
             ->with('ok', $dados['publicado_em'] ? 'Novidade publicada.' : 'Rascunho salvo.');
     }
 
@@ -60,23 +49,31 @@ class AdminNovidadesController extends Controller
     {
         $novidade->update($this->validar($request));
 
-        return back()->with('ok', 'Novidade atualizada.');
+        return $this->voltar($request, back())->with('ok', 'Novidade atualizada.');
     }
 
     /** Liga/desliga a publicação. Despublicar tira do painel sem apagar o texto. */
-    public function publicar(Novidade $novidade)
+    public function publicar(Request $request, Novidade $novidade)
     {
         $publicando = ! $novidade->publicada;
         $novidade->update(['publicado_em' => $publicando ? now() : null]);
 
-        return back()->with('ok', $publicando ? 'Novidade publicada.' : 'Novidade despublicada.');
+        return $this->voltar($request, back())->with('ok', $publicando ? 'Novidade publicada.' : 'Novidade despublicada.');
     }
 
-    public function destroy(Novidade $novidade)
+    public function destroy(Request $request, Novidade $novidade)
     {
         $novidade->delete();
 
-        return back()->with('ok', 'Novidade excluída.');
+        return $this->voltar($request, back())->with('ok', 'Novidade excluída.');
+    }
+
+    /** Formulário das gavetas do Sistema novo (`_gaveta`) volta para a lista de novidades de lá. */
+    private function voltar(Request $request, \Illuminate\Http\RedirectResponse $padrao): \Illuminate\Http\RedirectResponse
+    {
+        return in_array($request->input('_gaveta'), ['novidade', 'novidades'], true)
+            ? redirect()->route('app.admin.sistema', ['gaveta' => 'novidades'])
+            : $padrao;
     }
 
     /** @return array<string, mixed> */

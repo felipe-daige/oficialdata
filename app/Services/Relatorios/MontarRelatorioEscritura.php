@@ -199,9 +199,10 @@ class MontarRelatorioEscritura
             }
             $ufDom = strtoupper(trim((string) data_get($opcoes, 'vendedores.'.((int) ($p['indice'] ?? 0)).'.uf', '')));
             if ($ufDom !== '' && $ufDom !== $ufImovel && ! array_key_exists($ufDom, (array) ($p['fontes'] ?? []))) {
-                $linhas[] = ['chave' => 'tj_domicilio', 'documento' => "Certidão cível do Tribunal de Justiça de {$ufDom} (domicílio)",
-                    'orgao' => "Tribunal de Justiça de {$ufDom}", 'pessoa' => $nome, 'emissao' => null, 'resultado' => 'Não incluída',
-                    'emitida' => false, 'orientacao' => "Peça no Tribunal de Justiça de {$ufDom}.", 'path' => null];
+                $tribunal = self::tribunalDe($ufDom);
+                $linhas[] = ['chave' => 'tj_domicilio', 'documento' => "Certidão cível do {$tribunal} (domicílio)",
+                    'orgao' => $tribunal, 'pessoa' => $nome, 'emissao' => null, 'resultado' => 'Não incluída',
+                    'emitida' => false, 'orientacao' => "Peça no {$tribunal}.", 'path' => null];
             }
         }
 
@@ -280,8 +281,14 @@ class MontarRelatorioEscritura
             'cndt' => [$rotulos['cndt'], 'Tribunal Superior do Trabalho'],
             'protestos' => [$rotulos['protestos'], 'Base nacional de protestos'],
             'cnd_federal' => [NomeFonte::de($chave), 'Receita Federal e PGFN'],
-            default => [NomeFonte::de($chave), "Tribunal de Justiça de {$uf}"],
+            default => [NomeFonte::de($chave), self::tribunalDe($uf)],
         };
+    }
+
+    /** O TJ da UF como a capa escreve. O do DF tem nome próprio (Distrito Federal e Territórios). */
+    private static function tribunalDe(string $uf): string
+    {
+        return strtoupper($uf) === 'DF' ? 'Tribunal de Justiça do Distrito Federal e dos Territórios' : "Tribunal de Justiça de {$uf}";
     }
 
     /** A data como a capa mostra: dd/mm/aaaa no fuso de São Paulo; formato que não é data passa como veio. */

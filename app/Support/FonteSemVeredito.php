@@ -22,6 +22,8 @@ class FonteSemVeredito
 {
     /** @var list<string> */
     public const CHAVES = [
+        'ambiental_documento',
+        'mapa_propriedade',
         // Achar o CPF de quem se procura é o produto, não uma pendência. `CertidaoBadge` lê
         // `status: "Positiva"` como irregularidade e carimbaria **Atenção em vermelho** sobre o
         // documento que o cliente pagou para descobrir — e, na ausência, pintaria "Regular" verde
@@ -37,6 +39,7 @@ class FonteSemVeredito
         // carimbaria **"Irregular" em vermelho** sobre o falecimento — e, na outra ponta, pintaria
         // "Regular" verde sobre "não consta óbito", que é a base revendida atestando que a pessoa
         // está viva. Ela não pode atestar isso. Sem badge é melhor que badge invertido.
+        'garantia_safra',
         'obito',
         // Idem, e ainda somando o motivo do `vinculos_societarios`: parente e sociedade são
         // RELAÇÃO, não regularidade. Ter doze parentes não torna ninguém irregular.
@@ -49,6 +52,8 @@ class FonteSemVeredito
         // certidão, ou não existe e o pedido volta como não localizado. Um badge
         // "Regular/Irregular" aqui inventaria um juízo que o cartório não emitiu.
         'certidao_obito',
+        // Ter ou ter tido cargo público não é irregularidade de ninguém, e o achado ainda é indício.
+        'pep_cgu',
         'participacao_societaria',
         // Cadastro em bureau (Quod): achar o cadastro é o produto, não irregularidade de ninguém.
         'cadastro_quod',

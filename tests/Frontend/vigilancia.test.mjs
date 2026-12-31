@@ -2,16 +2,16 @@
 // HTML real renderizado no banco de teste (fixtures/vigilancia.php, transação revertida); toda
 // rota de escrita é interceptada — nenhuma assinatura, cobrança, cancelamento ou consulta real.
 // Uso: node tests/Frontend/vigilancia.test.mjs
-import {chromium} from '../../video/node_modules/playwright/index.mjs';
-import {readFileSync, mkdirSync, writeFileSync} from 'node:fs';
+import { evidencias, phpTeste, publico } from './support/caminhos.mjs';
+import {chromium} from '../Browser/Admin/playwright.mjs';
+import {readFileSync, writeFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import assert from 'node:assert/strict';
 
 const fixture = JSON.parse(execFileSync('docker', ['exec', '-i', '-e', 'APP_ENV=testing', '-e', 'DB_DATABASE=oficialdata_test', '-e', 'CACHE_STORE=array',
-    '-e', 'QUEUE_CONNECTION=sync', '-e', 'SESSION_DRIVER=array', 'oficialdata-app-test-1', 'php'],
+    '-e', 'QUEUE_CONNECTION=sync', '-e', 'SESSION_DRIVER=array', ...phpTeste],
     {input: readFileSync(new URL('./fixtures/vigilancia.php', import.meta.url)), maxBuffer: 24 * 1024 * 1024}));
-const out = process.env.VIGILANCIA_CAPTURAS || '/var/www/html/oficialdata/assets-privados/vigilancia-revisao-final-20261016';
-mkdirSync(out, {recursive: true});
+const out = evidencias('vigilancia-revisao-final-20261016', process.env.VIGILANCIA_CAPTURAS);
 const tipos = {js: 'application/javascript', css: 'text/css', woff2: 'font/woff2', png: 'image/png', svg: 'image/svg+xml', jpg: 'image/jpeg', webp: 'image/webp'};
 
 // Revisão com todos os estados: a real do servidor + uma linha incluída e uma recusada (sintéticas).
@@ -26,7 +26,7 @@ try {
     // 1366×640 é a janela útil de um notebook comum: a contratação inteira cabe sem rolar a página.
     for (const [largura, altura] of [[1440, 960], [1366, 640], [1024, 768], [390, 844], [320, 640]]) for (const tema of ['light', 'dark']) {
         const page = await browser.newPage({viewport: {width: largura, height: altura}, reducedMotion: 'reduce'});
-        const erros = [], chamadas = [];
+        const erros = [], chamadas = [], ausentes = [];
         // Em 320 px a rodada termina sem parte apta (ex.: cobrança recusada): o cartão não pode dizer sucesso.
         const modo = {previa: 'ok', lote: 'ok', recibo: 'ok', cenario: 'cheia', status: largura === 320 ? 'vazio' : 'ok'};
         page.on('pageerror', (e) => erros.push(e.message));
@@ -36,7 +36,7 @@ try {
             const req = route.request(), u = new URL(req.url()), p = u.pathname;
             chamadas.push([req.method(), p]);
             if (/^\/(build|js|css|images|binary_files)\//.test(p)) {
-                try { return route.fulfill({body: readFileSync('/var/www/html/oficialdata/public' + p), contentType: tipos[p.split('.').pop()] || 'application/octet-stream'}); } catch { return route.fulfill({status: 404, body: ''}); }
+                try { return route.fulfill({body: publico(p), contentType: tipos[p.split('.').pop()] || 'application/octet-stream'}); } catch { ausentes.push(p); return route.fulfill({status: 404, body: ''}); }
             }
             if (p === '/app/vigilancia' && req.method() === 'GET') {
                 return route.fulfill({contentType: 'text/html', body: req.headers()['x-requested-with'] ? fixture.fragmento : fixture[modo.cenario]});
@@ -90,6 +90,8 @@ try {
         await page.goto('https://processos.test/app/vigilancia');
         await page.locator('#vigilancia-page').waitFor();
         await page.evaluate(() => document.fonts.ready);
+        // Sem o CSS do build a tela perde as cores e o erro aparecia como contraste ruim.
+        assert.deepEqual(ausentes.filter((a) => a.startsWith('/build/')), [], 'public/build desta worktree ausente ou de outro build (copie, não link)');
         await page.mouse.move(largura - 5, 5);
         assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), tema);
 
@@ -225,7 +227,8 @@ try {
         assert.equal(await page.locator('label:has([data-vig-destino-opcao][value="8.26|1"])').getAttribute('data-ja'), 'parcial');
         // O bug de 27/10/2026: semanal mostrava o preço da tabela e a revisão dizia R$ 0,00. Com vaga
         // na cota e destino elegível, o cartão já diz R$ 0 — e o diário, que não usa cota, não.
-        assert.ok((await page.locator('[data-vig-faixa="7"]').innerText()).startsWith('Na cota'));
+        assert.equal(await page.locator('[data-vig-faixa="7"] .seloConsumo .seloPalavra').textContent(), 'Na Cota');
+        assert.equal(await page.locator('[data-vig-faixa="1"] .seloConsumo').count(), 0);
         assert.ok(!(await page.locator('[data-vig-faixa="1"]').innerText()).toLowerCase().includes('na cota'));
         // O preço fora da cota não some: fica na dica do cartão.
         assert.ok((await page.locator('[data-cadencia-opcao="7"]').getAttribute('title')).includes('fora dela'));
@@ -264,7 +267,9 @@ try {
         assert.equal(await aceite.isChecked(), false);
         assert.equal(await avancar.isDisabled(), true);
         const textoRevisao = await page.locator('[data-vig-revisao]').innerText();
-        for (const trecho of ['na cota', 'já vigiada', 'Ainda não atendemos']) assert.ok(textoRevisao.includes(trecho), trecho);
+        for (const trecho of ['já vigiada', 'Ainda não atendemos']) assert.ok(textoRevisao.includes(trecho), trecho);
+        // A linha coberta leva o selo da plataforma com as vagas usadas sobre o total (24/12/2026).
+        assert.equal(await page.locator('[data-vig-revisao] .vig-pilula--cota .seloConsumo .seloPalavra').first().textContent(), 'Na Cota');
         assert.ok((await page.locator('[data-vig-rev-linhas]').innerText()).includes('na cota do plano'));
         assert.ok((await page.locator('[data-vig-rev-total]').innerText()).startsWith('R$'));
         assert.ok((await page.locator('[data-vig-etapa="revisao"]').innerText()).includes('Acompanhar movimentações é uma contratação separada'));

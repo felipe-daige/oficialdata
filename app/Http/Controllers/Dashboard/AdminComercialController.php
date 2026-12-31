@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Dashboard;
 
-use App\Http\Controllers\Concerns\RespondeAjax;
 use App\Http\Controllers\Controller;
 use App\Services\Admin\ComercialParametroService;
 use Illuminate\Http\Request;
@@ -16,20 +15,20 @@ use Illuminate\Support\Facades\Log;
  */
 class AdminComercialController extends Controller
 {
-    use RespondeAjax;
-
-    private const AUTH_LAYOUT_VIEW = 'autenticado.layouts.app';
-
     public function __construct(private ComercialParametroService $comercial) {}
 
-    public function index(Request $request)
+    /**
+     * Parâmetros desta tela e da gaveta de Ofertas (admin novo). Os de cartório saem da lista
+     * genérica: são três peças da MESMA fórmula e só fazem sentido lidos juntos, com a prévia do
+     * preço ao lado. Os de grupo externo (teto do Maps) moram em outra tela.
+     *
+     * @return array<string, mixed>
+     */
+    public function dados(): array
     {
-        $view = 'autenticado.admin.comercial';
         $todos = $this->comercial->efetivos();
 
-        // Os parâmetros de cartório saem da lista genérica: são três peças da MESMA fórmula e só
-        // fazem sentido lidos juntos, com a prévia do preço ao lado.
-        $data = [
+        return [
             'parametros' => array_filter($todos, fn ($p) => ($p['grupo'] ?? null) === null),
             'parametrosCartorio' => array_filter(
                 $todos,
@@ -38,12 +37,6 @@ class AdminComercialController extends Controller
             'previaCartorio' => $this->comercial->previaPrecoCartorio(),
             'orfaos' => $this->comercial->orfaos(),
         ];
-
-        if ($this->isAjaxRequest($request)) {
-            return response(view($view, $data)->render())->header('Content-Type', 'text/html');
-        }
-
-        return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => $view], $data));
     }
 
     public function update(Request $request, string $chave)

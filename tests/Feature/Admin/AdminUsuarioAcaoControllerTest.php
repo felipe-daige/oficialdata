@@ -20,12 +20,13 @@ it('não-admin recebe 403', function () {
         ->assertForbidden();
 });
 
-it('admin credita e gera flash + audit', function () {
+it('confirma o ajuste de saldo mesmo ao voltar por um endereço antigo', function () {
     actingAs($this->admin)
-        ->from('/app/admin/usuarios')
-        ->post("/app/admin/usuarios/{$this->alvo->id}/creditar", ['valor' => 8, 'motivo' => 'cortesia'])
-        ->assertRedirect('/app/admin/usuarios')
-        ->assertSessionHas('status');
+        ->from(route('app.admin.usuarios.show', $this->alvo))
+        ->followingRedirects()
+        ->post(route('app.admin.usuarios.creditar', $this->alvo), ['valor' => 8, 'motivo' => 'cortesia'])
+        ->assertOk()
+        ->assertSee('Saldo ajustado.');
 
     expect($this->alvo->fresh()->credits)->toBe(18.0); // 10 + R$ 8
 });
@@ -37,7 +38,11 @@ it('motivo vazio é rejeitado', function () {
 });
 
 it('admin bloqueia e promove', function () {
-    actingAs($this->admin)->post("/app/admin/usuarios/{$this->alvo->id}/bloquear", ['motivo' => 'fraude']);
+    actingAs($this->admin)
+        ->followingRedirects()
+        ->post(route('app.admin.usuarios.bloquear', $this->alvo), ['motivo' => 'fraude'])
+        ->assertOk()
+        ->assertSee('Status de acesso atualizado.');
     expect($this->alvo->fresh()->bloqueado_em)->not->toBeNull();
 
     actingAs($this->admin)->post("/app/admin/usuarios/{$this->alvo->id}/admin", ['motivo' => 'operador']);

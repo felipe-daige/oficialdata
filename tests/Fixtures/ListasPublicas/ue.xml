@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<export xmlns="http://eu.europa.ec/fpi/fsd/export" generationDate="2026-12-16T17:36:34.526+01:00" globalFileId="1">
+    <sanctionEntity designationDetails="" unitedNationId="" euReferenceNumber="EU.900.1" logicalId="13">
+        <remark>FICTICIO</remark>
+        <regulation regulationType="regulation" publicationDate="2003-07-08" numberTitle="1210/2003 (OJ L169)" programme="IRQ" logicalId="348">
+            <publicationUrl>http://exemplo.invalid/a</publicationUrl>
+        </regulation>
+        <subjectType code="person" classificationCode="P"/>
+        <nameAlias wholeName="Fulano Inventado" logicalId="19">
+            <regulationSummary publicationDate="2020-01-01"/>
+        </nameAlias>
+        <nameAlias wholeName="Fulan Invente" logicalId="20"/>
+        <nameAlias wholeName="Fulano de Tal Imaginario" logicalId="21"/>
+    </sanctionEntity>
+    <sanctionEntity euReferenceNumber="EU.900.2" logicalId="14">
+        <regulation publicationDate="2022-03-15" programme="UKR" logicalId="349"/>
+        <regulation publicationDate="2024-05-20" programme="OUTRO" logicalId="350"/>
+        <subjectType code="enterprise" classificationCode="E"/>
+        <nameAlias wholeName="" logicalId="22"/>
+        <nameAlias wholeName="Вымышленная Компания" logicalId="23"/>
+        <nameAlias wholeName="شركة خيالية" logicalId="24"/>
+        <nameAlias wholeName="Empresa Imaginaria Ltd" logicalId="25"/>
+        <nameAlias wholeName="Empresa Imaginaria Ltd" logicalId="26"/>
+    </sanctionEntity>
+    <sanctionEntity euReferenceNumber="EU.900.3" logicalId="15">
+        <regulation publicationDate="2022-03-15" programme="UKR" logicalId="351"/>
+        <subjectType code="person" classificationCode="P"/>
+        <nameAlias wholeName="Только Кириллица" logicalId="27"/>
+        <nameAlias wholeName="  " logicalId="28"/>
+    </sanctionEntity>
+</export>

@@ -8,6 +8,10 @@ use App\Services\Arquivos\ArquivoUsuarioService;
 use App\Services\Consultas\Cartorio\MatriculaCopiaLeitura;
 use App\Services\Consultas\ComprovanteArquivador;
 use App\Services\Consultas\ComprovantePrevia;
+use App\Services\Investigacao\FichaPessoa;
+use App\Support\Documento;
+use App\Support\FonteSensivel;
+use App\Support\Pdf\Comprovante;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -25,10 +29,13 @@ class ConsultaComprovanteController extends Controller
         $resultado->loadMissing('lote');
         abort_unless((int) $resultado->lote?->user_id === (int) Auth::id(), 404);
 
+        abort_unless(FonteSensivel::liberada('serasa') || $fonte !== 'serasa', 404);
+        $creditoCompleto = in_array($fonte, ['serasa', 'quod_restritivo_acoes'], true) && FonteSensivel::liberada('serasa');
+
         $bloco = data_get($resultado->resultado_dados, $fonte);
         abort_unless(is_array($bloco), 404, 'Comprovante não encontrado para esta fonte.');
 
-        // Lista completa da Pesquisa Prévia: a tela e o PDF mostram só as primeiras matrículas.
+        // A planilha continua disponível também para buscas cujo PDF antigo limitava as matrículas.
         if ($request->boolean('planilha')) {
             abort_unless($fonte === 'pesquisa_previa_bens' && ! empty($bloco['imoveis']), 404);
 
@@ -43,7 +50,32 @@ class ConsultaComprovanteController extends Controller
             || strtoupper((string) ($bloco['status_consulta'] ?? '')) === 'EM_EMISSAO'), 422,
             'O documento final precisa estar disponível para gerar a cópia de leitura.');
 
+        if ($creditoCompleto && ! $request->boolean('miniatura')) {
+            abort_if(! empty($bloco['comprovante_excluido_em']), 404);
+            $alvo = $resultado->alvoContexto();
+            $documento = Documento::normalizar($resultado->alvo_documento ?: ($alvo['documento'] ?? ''));
+            $lote = $resultado->lote;
+            $alvo['documento'] = $documento;
+            $alvo['consultado_em'] = $resultado->consultado_em?->toIso8601String();
+            $contexto = app(ComprovanteArquivador::class)->contexto($lote->user_id, $fonte, $bloco, $alvo);
+            $credito = app(FichaPessoa::class)->creditoDoResultado($resultado, $documento);
+            $pdf = app(Comprovante::class)->gerar($lote->user_id, $fonte, $contexto + $credito);
+            $disposicao = $request->boolean('preview') ? 'inline' : 'attachment';
+
+            return response($pdf, 200, [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => $disposicao.'; filename="comprovante-credito-completo.pdf"',
+                'Cache-Control' => 'private, no-store',
+            ]);
+        }
+
         $path = $bloco['comprovante_arquivo'] ?? null;
+        $comAnexo = $bloco['comprovante_consulta_arquivo'] ?? null;
+        if (! $copiaLeitura && empty($bloco['comprovante_excluido_em'])
+            && $this->pathDoUsuario($path) && $this->pathDoUsuario($comAnexo)
+            && Storage::disk('local')->exists($comAnexo)) {
+            $path = $comAnexo;
+        }
         if ($request->boolean('miniatura')) {
             // Comprovante NOSSO (nada consta, sem emissão) também tem prévia: é o mesmo papel que o
             // botão ao lado abre, e ele próprio diz que não é a certidão do órgão. Restringir à

@@ -20,7 +20,6 @@ use App\Support\Bem;
 use App\Support\BuscaBens;
 use App\Support\Documento;
 use App\Support\FichaCadastralAlvo;
-use App\Support\PdfReport;
 use App\Support\Telegram\ComandoSkynet;
 use App\Support\Uf;
 use Illuminate\Http\Request;
@@ -71,10 +70,10 @@ class BuscaBensController extends Controller
             return $erro;
         }
 
-        $dados = $this->relatorioAcervo->porPeriodo($user, $request->query('de'), $request->query('ate'));
-
-        return PdfReport::render('reports.acervo.periodo', $dados)
-            ->download('acervo-'.now()->format('Ymd').'.pdf');
+        return response($this->relatorioAcervo->pdf($user, $request->query('de'), $request->query('ate')), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="acervo-'.now()->format('Ymd').'.pdf"',
+        ]);
     }
 
     /** O mesmo período em CSV — prestação de contas costuma virar planilha. */
@@ -86,9 +85,7 @@ class BuscaBensController extends Controller
             return $erro;
         }
 
-        $dados = $this->relatorioAcervo->porPeriodo($user, $request->query('de'), $request->query('ate'));
-
-        return response($this->relatorioAcervo->csv($dados), 200, [
+        return response($this->relatorioAcervo->csv($user, $request->query('de'), $request->query('ate')), 200, [
             'Content-Type' => 'text/csv; charset=UTF-8',
             'Content-Disposition' => 'attachment; filename="acervo-'.now()->format('Ymd').'.csv"',
         ]);
@@ -97,7 +94,7 @@ class BuscaBensController extends Controller
     /**
      * A ficha completa de UM alvo, sem precisar montar investigação.
      *
-     * Reusa `DossieDoNo` sem tetos e o mesmo parcial do dossiê: é o Caderno B sozinho.
+     * Linha do tempo do que a conta guardou sobre o documento: consultas, bens, certidões e processos.
      */
     public function relatorioAlvo(string $tipo, int $id)
     {
@@ -118,8 +115,10 @@ class BuscaBensController extends Controller
         $documento = Documento::normalizar((string) ($alvo->documento ?? '')) ?? '';
         $nome = $alvo->razao_social ?: ($alvo->nome ?? null) ?: $documento;
 
-        return PdfReport::render('reports.acervo.alvo', $this->relatorioAcervo->porAlvo($user, $documento, $nome))
-            ->download('ficha-'.$documento.'.pdf');
+        return response($this->relatorioAcervo->pdfDoAlvo($user, $documento, $nome), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="ficha-'.$documento.'.pdf"',
+        ]);
     }
 
     /** @return array{0:?\App\Models\User,1:mixed} */

@@ -1,11 +1,12 @@
 <?php
 
 use App\Services\Consultas\Providers\RfbCertidoesProvider;
-use App\Services\Rpa\RpaClient;
+use App\Services\Consultas\Rfb\CertidoesFila;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * O provider que fala com o contêiner de RPA para emitir a CND Federal direto na Receita.
+ * O provider que fala com o atendente das certidões (fila do Chrome do CIB) para emitir a CND Federal
+ * direto na Receita.
  *
  * 🔴 **Estes testes protegem três invariantes de dinheiro e reputação**, na ordem em que doem:
  *
@@ -20,17 +21,14 @@ use Illuminate\Support\Facades\Cache;
  *
  * Contrato medido: docs/provedores/receita-federal/cnd-federal.md
  */
-/** Cliente de RPA que devolve uma resposta fixa, sem sair para a rede. */
-function rpaCndFederalFake(array $resposta): RpaClient
+/** Fila do atendente que devolve uma resposta fixa, sem tocar o disco. */
+function rpaCndFederalFake(array $resposta): CertidoesFila
 {
-    return new class($resposta) extends RpaClient
+    return new class($resposta) extends CertidoesFila
     {
-        public function __construct(private array $resposta)
-        {
-            parent::__construct();
-        }
+        public function __construct(private array $resposta) {}
 
-        public function cndFederalEmitir(string $ni, string $tipo = 'PJ', ?string $nascimento = null, int $teto = 40, ?string $afericao = null): array
+        public function emitir(string $ni, string $tipo = 'PJ', ?string $nascimento = null, ?string $afericao = null, ?int $esperaSegundos = null): array
         {
             return $this->resposta;
         }
@@ -172,14 +170,11 @@ it('🔴 alvo que já falhou encerra na hora, sem chamar o robô de novo', funct
     Cache::flush();
 
     $chamadas = 0;
-    $rpa = new class($chamadas) extends RpaClient
+    $rpa = new class($chamadas) extends CertidoesFila
     {
-        public function __construct(public int &$chamadas)
-        {
-            parent::__construct();
-        }
+        public function __construct(public int &$chamadas) {}
 
-        public function cndFederalEmitir(string $ni, string $tipo = 'PJ', ?string $nascimento = null, int $teto = 40, ?string $afericao = null): array
+        public function emitir(string $ni, string $tipo = 'PJ', ?string $nascimento = null, ?string $afericao = null, ?int $esperaSegundos = null): array
         {
             $this->chamadas++;
 
@@ -196,4 +191,63 @@ it('🔴 alvo que já falhou encerra na hora, sem chamar o robô de novo', funct
     expect($rpa->chamadas)->toBe(1)
         ->and($r->status)->toBe('retry')
         ->and($r->raw['_codigo'])->toBe('COOLDOWN');
+});
+
+/**
+ * 🔴 A emissão nova devolve o PDF sem tipo (medido em 22/12/2026). Se a reconsulta do robô também falhou,
+ * o tipo sai do texto do PDF; sem ele, a fonte diz INDETERMINADO. Nunca "Negativa" por suposição: uma
+ * "Positiva com efeitos de negativa" sairia como certidão limpa.
+ */
+it('🔴 emissão sem tipo na resposta: o tipo, o código e a validade saem do texto do PDF', function () {
+    app()->instance(App\Support\PdfTexto::class, new class extends App\Support\PdfTexto
+    {
+        public function extrair(string $pdf): string
+        {
+            return "CERTIDÃO POSITIVA COM EFEITOS DE NEGATIVA DE DÉBITOS RELATIVOS\nVálida até 20/06/2027.\n"
+                .'Código de controle da certidão: 7275.214B.6E48.DE9F';
+        }
+    });
+
+    $r = (new RfbCertidoesProvider(rpaCndFederalFake([
+        'estado' => 'SUCESSO', 'pdf' => base64_encode('%PDF-1.4 emitida'), 'via' => 'emissao', 'certidao' => null,
+    ])))->consultar('receita-federal/certidoes', ['ni' => '63112970000107', 'tipo' => 'PJ']);
+
+    expect($r->status)->toBe('sucesso')
+        ->and($r->raw['tipo'])->toBe('Positiva com efeitos de negativa')
+        ->and($r->raw['certidao_codigo'])->toBe('7275.214B.6E48.DE9F')
+        ->and($r->raw['data_validade'])->toBe('2027-06-20');
+
+    expect((new App\Services\Consultas\Fontes\CndFederalDiretaFonte)->normalizar($r->raw)['cnd_federal_direta']['status'])
+        ->toBe('Positiva com efeitos de negativa');
+});
+
+it('🔴 PDF sem tipo legível entrega o documento como INDETERMINADO, nunca como Negativa', function () {
+    app()->instance(App\Support\PdfTexto::class, new class extends App\Support\PdfTexto
+    {
+        public function extrair(string $pdf): string
+        {
+            return '';
+        }
+    });
+
+    $r = (new RfbCertidoesProvider(rpaCndFederalFake([
+        'estado' => 'SUCESSO', 'pdf' => base64_encode('%PDF-1.4 emitida'), 'via' => 'emissao',
+    ])))->consultar('receita-federal/certidoes', ['ni' => '63112970000107', 'tipo' => 'PJ']);
+
+    $bloco = (new App\Services\Consultas\Fontes\CndFederalDiretaFonte)->normalizar($r->raw)['cnd_federal_direta'];
+
+    expect($r->status)->toBe('sucesso')
+        ->and($r->raw['tipo'])->toBeNull()
+        ->and($bloco['status'])->toBe('INDETERMINADO')
+        ->and($bloco['comprovante_bytes_base64'])->not->toBeNull();
+});
+
+it('nascimento que não confere com o CPF é dado recusado pela origem, sem retry e sem veredito', function () {
+    $r = (new RfbCertidoesProvider(rpaCndFederalFake([
+        'estado' => 'FALHA', 'codigo' => 'DataNascimentoDiferente', 'mensagem' => '',
+    ])))->consultar('receita-federal/certidoes', ['ni' => '11144477735', 'tipo' => 'PF', 'nascimento' => '1990-02-28']);
+
+    expect($r->status)->toBe('erro_participante')
+        ->and($r->billable)->toBeFalse()
+        ->and($r->raw['mensagem'])->toContain('data de nascimento');
 });

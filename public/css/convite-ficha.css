@@ -1,4 +1,4 @@
-/* Convite contextual para a Ficha do Imóvel. A ficha de Maria é um papel claro nos dois temas. */
+/* Convite contextual para a Ficha do Imóvel. */
 .od-indicacao {
     --convite-fundo: #f0f8f5;
     --convite-borda: #c9e2d8;
@@ -24,7 +24,7 @@
     overflow-wrap: anywhere;
     letter-spacing: normal;
 }
-[data-theme="dark"] .od-indicacao:not(.od-indicacao--caso) {
+[data-theme="dark"] .od-indicacao {
     --convite-fundo: #0e2926;
     --convite-borda: #28554e;
     --convite-titulo: #ebfff9;
@@ -71,8 +71,6 @@
 .od-indicacao .od-indicacao__link svg, .od-indicacao .od-indicacao__fechar svg { flex: none; width: 18px; height: 18px; color: inherit; }
 .od-indicacao .od-indicacao__icone svg { width: 24px; height: 24px; color: inherit; }
 .od-indicacao--caso, .od-indicacao--area { padding: 14px; gap: 10px 14px; margin-top: 12px; border-radius: 10px; }
-.od-indicacao--caso { display: none; }
-.fecho--caso:has(.caso-pino--imoveis input:checked) .od-indicacao--caso { display: flex; }
 .od-indicacao--caso .od-indicacao__icone, .od-indicacao--area .od-indicacao__icone { display: none; }
 .od-indicacao--caso .od-indicacao__texto { flex-basis: 240px; }
 .od-indicacao--area { padding-right: 50px; }
@@ -85,4 +83,4 @@
     .od-indicacao .od-indicacao__link { flex: auto; }
     .od-indicacao--area .od-indicacao__texto strong { padding-right: 32px; }
 }
-@media print { .od-indicacao, .fecho--caso .od-indicacao--caso { display: none !important; } }
+@media print { .od-indicacao { display: none !important; } }

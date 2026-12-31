@@ -39,13 +39,22 @@ class LoteRelatorio
         private PersistenciaCnpj $persistencia,
     ) {}
 
-    /** @param list<string> $fontes */
-    public function abrir(RelatorioPedido $pedido, array $alvo, array $fontes, string $etapa): ConsultaLote
+    /**
+     * @param  list<string>  $fontes
+     * @param  array<string, mixed>  $resumo
+     */
+    public function abrir(RelatorioPedido $pedido, array $alvo, array $fontes, string $etapa, bool $fatiado = false, ?string $fila = null, array $resumo = []): ConsultaLote
     {
         return $this->abrirLote((int) $pedido->user_id, (string) ($alvo['tipo_pessoa'] ?? $pedido->tipo_pessoa), $pedido->finalidade, $alvo, $fontes,
-            'relatorio-'.$pedido->id.'-'.$etapa, ConsultaLote::ORIGEM_RELATORIO, [], $pedido->tipo === 'bens',
+            'relatorio-'.$pedido->id.'-'.$etapa, ConsultaLote::ORIGEM_RELATORIO,
+            $resumo + ($pedido->filaParceiro() ? ['relatorio_parceiro' => true] : []), $pedido->tipo === 'bens',
             antesDoJob: fn (ConsultaLote $lote) => $this->registrar($pedido, $etapa, $lote->id),
-            nomeBatch: "relatorio-{$pedido->id}-{$etapa}", log: ['pedido' => $pedido->id, 'etapa' => $etapa]);
+            nomeBatch: "relatorio-{$pedido->id}-{$etapa}", log: ['pedido' => $pedido->id, 'etapa' => $etapa],
+            fatiado: $fatiado, fila: $fila ?? $pedido->filaParceiro(),
+            conferidas: isset($pedido->composicao['preco']['credito_por_alvo'])
+                ? array_values(array_filter(array_intersect($fontes, CreditoRelatorio::fontes((string) ($alvo['tipo_pessoa'] ?? $pedido->tipo_pessoa))),
+                    fn (string $chave) => CreditoRelatorio::fonteDisponivel($chave, (string) ($alvo['tipo_pessoa'] ?? $pedido->tipo_pessoa))))
+                : []);
     }
 
     /**
@@ -107,6 +116,22 @@ class LoteRelatorio
             $alvo['referencia_id'] = $lote->id;
         }
 
+        if (isset($resumo['espera_teto'])) {
+            $resumo['espera_teto']['dados'] = encrypt([$alvo, $tipoPessoa]);
+            $lote->update(['resultado_resumo' => $resumo, 'status' => ConsultaLote::STATUS_PENDENTE]);
+
+            return $lote;
+        }
+
+        return $this->despacharLote($lote, $alvo, $tipoPessoa, $nomeBatch, $log, $fatiado, $fila);
+    }
+
+    public function despacharLote(ConsultaLote $lote, array $alvo, string $tipoPessoa, ?string $nomeBatch = null, array $log = [], bool $fatiado = false, ?string $fila = null): ConsultaLote
+    {
+        $userId = $lote->user_id;
+        $tabId = $lote->tab_id;
+        $origem = $lote->origem;
+        $aplicaveis = $lote->fontes_selecionadas;
         $job = new ProcessarConsultaJob(
             loteId: $lote->id,
             alvoTipo: (string) $alvo['tipo'],
@@ -118,6 +143,7 @@ class LoteRelatorio
             etapas: $this->catalogo->etapasDe($aplicaveis, $tipoPessoa),
             somenteFontes: $this->catalogo->fontesExecutaveisPara($aplicaveis, $tipoPessoa),
             precosVenda: array_fill_keys($aplicaveis, 0.0),
+            serasaDoPedido: in_array('serasa', $aplicaveis, true),
         );
 
         $loteId = $lote->id;
@@ -141,6 +167,10 @@ class LoteRelatorio
         $pendente = Bus::batch($jobs)
             ->name(($nomeBatch ?? $tabId).'-'.$loteId)
             ->then(fn () => app(FecharLoteService::class)->fechar($loteId, resumo: ['engine' => 'laravel', 'modo' => $origem]));
+        if ($fatiado) {
+            // Um elo que falha de vez cancela a cadeia e o `then()` nunca roda: fecha na hora com o que já respondeu.
+            $pendente->catch(fn () => app(FecharLoteService::class)->fechar($loteId, resumo: ['engine' => 'laravel', 'modo' => $origem, 'origem' => 'cadeia_falhou']));
+        }
         if ($fila !== null) {
             $pendente->onQueue($fila);
         }
@@ -175,6 +205,7 @@ class LoteRelatorio
                 'paginas_concluidas' => 0,
                 'preco_pagina' => 0,
                 'relatorio_pedido_id' => $pedido->id,
+                'relatorio_parceiro' => $pedido->filaParceiro() !== null,
             ],
         ]);
 
@@ -187,7 +218,7 @@ class LoteRelatorio
             paginas: $paginas,
             userId: (int) $pedido->user_id,
             precoPagina: 0.0,
-        );
+        )->onQueue($pedido->filaParceiro() ?? 'expansao');
 
         return $lote;
     }
@@ -215,15 +246,24 @@ class LoteRelatorio
 
         // Também cobre o intervalo entre gravar a resposta de protocolo e registrar o acompanhamento.
         foreach (ConsultaResultado::whereIn('consulta_lote_id', $ids)->get(['resultado_dados']) as $resultado) {
-            foreach ((array) $resultado->resultado_dados as $chave => $bloco) {
-                if (! str_starts_with((string) $chave, '_') && is_array($bloco)
-                    && (($bloco['status_consulta'] ?? null) === 'EM_EMISSAO' || ! empty($bloco['comprovante_pendente']))) {
-                    return false;
-                }
+            if (self::aguardaComprovante((array) $resultado->resultado_dados)) {
+                return false;
             }
         }
 
         return true;
+    }
+
+    public static function aguardaComprovante(array $dados): bool
+    {
+        foreach ($dados as $chave => $bloco) {
+            if (! str_starts_with((string) $chave, '_') && is_array($bloco)
+                && (($bloco['status_consulta'] ?? null) === 'EM_EMISSAO' || ! empty($bloco['comprovante_pendente']))) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function registrar(RelatorioPedido $pedido, string $etapa, int $loteId): void

@@ -8,12 +8,7 @@ use App\Support\Documento;
 use App\Support\HoraBr;
 use Illuminate\Support\Carbon;
 
-/**
- * Monta o panorama tabular ("de uma folha") da carteira de clientes para o PDF de listagem.
- * Reaproveita a mesma dedup EFD+XML da grade (`DashboardController::clientes`) e a regularidade
- * canônica (`ParticipanteFiscalResumoService::mapaRegularidadeCliente`) para que o volume
- * movimentado e o status batam com a tela. Escopo sempre por `user_id` (nunca vaza cross-user).
- */
+/** Seleção de clientes da conta para as exportações CSV e XLSX. */
 final class ClienteListagemBuilder
 {
     private const REGULARIDADE_LABEL = [

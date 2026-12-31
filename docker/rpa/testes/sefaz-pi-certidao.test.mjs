@@ -161,6 +161,40 @@ test('livro reserva três tokens por intenção e recusa ao atingir o teto mensa
     await assert.rejects(() => autorizar(pedido));
 });
 
+test('livro devolve a sobra da reserva pelo custo real e libera mais pedidos no mês', async () => {
+    let livro = '';
+    const autorizar = criarAutorizacaoAutonomaPi({ livro: '/livro', tetoUsd: 0.13, ler: async () => livro,
+        anexar: async (_arquivo, linha) => { livro += linha; } });
+    assert.equal(await autorizar(pedido), true);
+    assert.equal(await autorizar.conciliar(pedido, 0.031), true);
+    assert.equal(await autorizar(pedido), true);
+    assert.equal(await autorizar.conciliar(pedido, 0.031), true);
+    // Sem a conciliação seriam 0,18 > 0,13; com ela, 0,062 + 0,06 cabe.
+    assert.equal(await autorizar(pedido), true);
+    assert.equal(await autorizar.conciliar(pedido, 0.06), false, 'custo igual à reserva não grava');
+    assert.equal(await autorizar.conciliar(pedido, 0.09), false, 'nunca cobra acima da reserva');
+    assert.equal(await autorizar.conciliar(pedido, -1), false);
+    const ajustes = livro.trim().split('\n').map(l => JSON.parse(l)).filter(l => 'ajuste_usd' in l);
+    assert.deepEqual(ajustes.map(l => l.ajuste_usd), [-0.029, -0.029]);
+    livro += JSON.stringify({ mes: '2026-12', pedido_id: pedido.pedido_id, ajuste_usd: 0.5 }) + '\n';
+    await assert.rejects(() => autorizar(pedido), /LIVRO_PI_INVALIDO/);
+});
+
+test('atendimento concilia o livro com o custo real ao terminar', async t => {
+    const conciliados = [];
+    const autorizar = Object.assign(async () => true, { conciliar: async (_p, custo) => { conciliados.push(custo); } });
+    const { a } = await fixture(t, { autorizar });
+    assert.equal((await a.consultar(pedido)).estado, 'SUCESSO');
+    assert.equal(conciliados.length, 1);
+    assert.ok(conciliados[0] > 0 && conciliados[0] < 0.06, String(conciliados[0]));
+
+    const semReserva = [];
+    const negado = Object.assign(async () => false, { conciliar: async (_p, custo) => { semReserva.push(custo); } });
+    const f2 = await fixture(t, { autorizar: negado });
+    assert.equal((await f2.a.consultar(pedido)).codigo, 'PI_TETO_CAPTCHA_ATINGIDO');
+    assert.deepEqual(semReserva, [], 'sem reserva não há o que conciliar');
+});
+
 test('2Captcha inicia uma tarefa v2 para a URL exata e consulta a mesma tarefa', async () => {
     const chamadas = [];
     const resolver = criarCaptchaPi({ chave: 'k'.repeat(32), dormir: async () => {},

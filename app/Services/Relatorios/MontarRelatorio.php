@@ -4,6 +4,8 @@ namespace App\Services\Relatorios;
 
 use App\Jobs\Relatorios\GerarRelatorioJob;
 use App\Models\RelatorioPedido;
+use App\Models\User;
+use App\Notifications\RelatorioProntoNotification;
 use App\Services\Consultas\Contracts\FontePaginada;
 use App\Services\Consultas\FonteRegistry;
 use App\Support\CertidaoBadge;
@@ -12,6 +14,7 @@ use App\Support\NomeFonte;
 use App\Support\PdfReport;
 use App\Support\Reports\AnexosPdf;
 use App\Support\Reports\ParecerPdf;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -30,6 +33,8 @@ class MontarRelatorio
 
     private const PROCESSOS_MAIOR_VALOR = 10;
 
+    private const SEM_LEITURA = ['texto' => '', 'origem' => 'regra', 'medicao' => ['solicitada' => false, 'custo_reais' => 0.0]];
+
     public function __construct(
         private LeitorResultados $leitor,
         private Semaforo $semaforo,
@@ -40,9 +45,14 @@ class MontarRelatorio
     public function gerar(RelatorioPedido $pedido): void
     {
         $inicioMedicao = MedicaoRelatorio::iniciar();
-        $dados = $this->dados($pedido);
-        $dados['coberturaEntrega'] = app(CoberturaRelatorio::class)->avaliar($pedido);
-        $pdf = $this->renderComAnexos($dados);
+        app(CreditoRelatorio::class)->estornar($pedido);
+        $dados = $pedido->conhecer() ? $this->dadosDoConhecer($pedido) : $this->dados($pedido);
+        if ($pedido->conhecer()) {
+            $pdf = app(Conhecer\PdfConhecer::class)->gerar($pedido);
+        } else {
+            $dados['coberturaEntrega'] = app(CoberturaRelatorio::class)->avaliar($pedido);
+            $pdf = $this->renderComAnexos($dados);
+        }
 
         $nome = Str::slug('relatorio-'.($dados['alvo']['nome'] ?: $pedido->documento).'-'.$pedido->id).'-'.now()->format('Ymd-His');
         $path = "arquivos/{$pedido->user_id}/{$nome}.pdf";
@@ -62,8 +72,65 @@ class MontarRelatorio
         MedicaoRelatorio::registrar($pedido, $inicioMedicao, $dados['leitura']);
         app(RetencaoRelatorio::class)->registrar($pedido);
         app(CoberturaRelatorio::class)->compensar($pedido);
+        $this->dizerODevolvido($pedido, $path);
+        $this->avisarQuemPediu($pedido);
 
         Log::info('relatorio: pronto', ['pedido' => $pedido->id, 'semaforo' => $dados['semaforo']['cor'], 'path' => $path]);
+    }
+
+    /** O que fica gravado do Conhecer: o veredito é o da regra dele. A leitura por IA não existe nele. */
+    private function dadosDoConhecer(RelatorioPedido $pedido): array
+    {
+        $resposta = app(Conhecer\ResultadoConhecer::class)->resposta($pedido);
+
+        return [
+            'alvo' => ['nome' => (string) (data_get($pedido->dados_identificacao, 'nome') ?? $pedido->nome_informado ?? '')],
+            'semaforo' => ['cor' => $resposta['semaforo']],
+            'achados' => ['resposta' => $resposta['codigo'], 'rotulo' => $resposta['rotulo'], 'motivos' => $resposta['motivos']],
+            'leitura' => self::SEM_LEITURA,
+            'hash' => PdfReport::hashDocumento('relatorio', $pedido->id, $pedido->documento),
+        ];
+    }
+
+    /**
+     * O Conhecer leva até uma hora e ninguém espera na tela. O e-mail que falhar não desfaz o relatório. Quem pediu
+     * para várias fichas recebe um só, quando a última termina.
+     */
+    public function avisarQuemPediu(RelatorioPedido $pedido): void
+    {
+        if (! $pedido->conhecer() || $pedido->filaParceiro() !== null) {
+            return;
+        }
+        rescue(function () use ($pedido) {
+            $prontos = $falhas = 0;
+            if (($grupo = $pedido->composicao['grupo'] ?? null) !== null) {
+                $status = RelatorioPedido::where('user_id', $pedido->user_id)->where('composicao->grupo', $grupo)->pluck('status');
+                if ($status->intersect(RelatorioPedido::ABERTOS)->isNotEmpty() || ! Cache::add('relatorios:grupo_avisado:'.$grupo, true, now()->addDays(30))) {
+                    return;
+                }
+                $falhas = $status->filter(fn ($s) => $s === RelatorioPedido::STATUS_FALHOU)->count();
+                $prontos = $status->count() - $falhas;
+            }
+            User::find($pedido->ator_user_id ?? $pedido->user_id)?->notify(new RelatorioProntoNotification($pedido, $prontos, $falhas));
+        });
+    }
+
+    /**
+     * O que o Conhecer não entregou só volta para o saldo depois de o pedido ficar pronto. Aí o PDF é refeito no
+     * mesmo arquivo, para dizer o que voltou. Se falhar, vale o primeiro, que não promete devolução nenhuma.
+     */
+    private function dizerODevolvido(RelatorioPedido $pedido, string $path): void
+    {
+        if (! $pedido->conhecer() || Conhecer\PdfConhecer::devolvido($pedido->refresh()) === null) {
+            return;
+        }
+        try {
+            $pdf = app(Conhecer\PdfConhecer::class)->gerar($pedido);
+            Storage::disk('local')->put($path, $pdf);
+            $pedido->update(['paginas' => AnexosPdf::contar($pdf) ?: null]);
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 
     /** O payload completo do PDF. Público para teste e para pré-visualização. */
@@ -87,7 +154,7 @@ class MontarRelatorio
                 'status_texto' => $this->leitor->statusTexto($resultados, $chave),
                 'bloco' => $this->leitor->bloco($resultados, $chave) ?? [],
                 'comprovante' => $this->leitor->comprovante($resultados, $chave) !== null,
-                'motivo_exclusao' => $this->motivoExclusao($resultados, $chave),
+                'motivo_exclusao' => $this->leitor->motivoExclusao($resultados, $chave),
                 'em' => $this->leitor->metaDe($resultados, $chave)['em'] ?? null,
             ];
         }
@@ -137,8 +204,10 @@ class MontarRelatorio
             $achados = ["Nenhum apontamento nas {$respondidas} fontes da diligência que responderam."];
         }
 
-        $credito = $pedido->tipo === 'completo' ? app(CreditoRelatorio::class)->ler($resultados, $pedido->tipo_pessoa) : null;
-        if ($credito !== null) {
+        $credito = $pedido->tipo === 'completo' ? app(CreditoRelatorio::class)->ler($resultados, $pedido->tipo_pessoa, isset($comp['preco']['credito_por_alvo']) ? CreditoRelatorio::fontes($pedido->tipo_pessoa) : []) : null;
+        if (isset($credito['reunido'])) {
+            $achados[] = 'Crédito Completo. '.CreditoRelatorio::frase($credito['reunido']);
+        } elseif ($credito !== null) {
             $achados[] = 'Crédito (base privada): '.$credito['score']['negativacoes'].'. Score: '.($credito['score']['score'] ?? 'não informado').'. Não altera a classificação oficial.';
         }
 
@@ -200,7 +269,12 @@ class MontarRelatorio
                 }
             }
         }
-        $dados['leitura'] = ! $incluirEmpresas ? ['texto' => '', 'origem' => 'regra'] : $this->leitura->escrever($this->fatosParaLeitura($dados));
+        $dados['leitura'] = match (true) {
+            ! $incluirEmpresas => ['texto' => '', 'origem' => 'regra'],
+            // O Conhecer responde por regra: não há leitura por IA para pedir nem para medir.
+            $pedido->conhecer() => self::SEM_LEITURA,
+            default => $this->leitura->escrever($this->fatosParaLeitura($dados)),
+        };
 
         return $dados;
     }
@@ -293,7 +367,7 @@ class MontarRelatorio
     /**
      * A regra global de marca d'água (`AppServiceProvider::TIERS_COM_MARCA_DAGUA` + isenção do
      * trial), lida do DONO do pedido: o PDF nasce no worker, onde não há sessão, e o composer do
-     * `reports.layout` não alcança esta view. Mesmo critério do `DossieExport::marcaDagua`.
+     * `reports.layout` não alcança esta view. Mesmo critério do `RelatorioAcervo::marcaDagua`.
      */
     private function marcaDagua(RelatorioPedido $pedido): bool
     {
@@ -317,15 +391,17 @@ class MontarRelatorio
 
         return [
             'tipo' => $dados['pedido']->tipo,
-            'credito' => $dados['credito'] === null ? null : [
-                'score' => $dados['credito']['score']['score'] ?? null,
-                'faixa' => $dados['credito']['score']['score_faixa'] ?? null,
-                'negativacoes' => $dados['credito']['score']['negativacoes'],
-                'quantidade' => $dados['credito']['score']['total_registros'] ?? null,
-                'total' => $dados['credito']['score']['valor_total'] ?? null,
-                'renda' => $dados['credito']['renda']['renda_presumida'] ?? null,
-                'renda_familiar' => $dados['credito']['renda']['renda_familiar'] ?? null,
-            ],
+            'credito' => isset($dados['credito']['reunido'])
+                ? array_intersect_key($dados['credito']['reunido'], array_flip(['bases', 'total', 'quantidade', 'parcial', 'protestos', 'consulta_protestos', 'nada']))
+                : ($dados['credito'] === null ? null : [
+                    'score' => $dados['credito']['score']['score'] ?? null,
+                    'faixa' => $dados['credito']['score']['score_faixa'] ?? null,
+                    'negativacoes' => $dados['credito']['score']['negativacoes'],
+                    'quantidade' => $dados['credito']['score']['total_registros'] ?? null,
+                    'total' => $dados['credito']['score']['valor_total'] ?? null,
+                    'renda' => $dados['credito']['renda']['renda_presumida'] ?? null,
+                    'renda_familiar' => $dados['credito']['renda']['renda_familiar'] ?? null,
+                ]),
             'alvo' => ['nome' => $dados['alvo']['nome'], 'tipo' => $dados['alvo']['tipo_pessoa'] === 'PF' ? 'pessoa física' : 'empresa', 'ufs' => $dados['alvo']['ufs']],
             'semaforo' => ['cor' => $dados['semaforo']['cor'], 'rotulo' => $dados['semaforo']['rotulo'], 'gatilhos' => array_map(fn ($g) => ['texto' => $g['texto']], $dados['semaforo']['gatilhos'])],
             'certidoes' => $resumo($dados['certidoes']),
@@ -370,45 +446,18 @@ class MontarRelatorio
         return $saida;
     }
 
-    private function motivoExclusao(array $dados, string $chave): ?string
-    {
-        foreach ([$chave, \App\Services\Consultas\CaminhoDiretoResolver::CAMINHOS_DIRETOS[$chave] ?? null] as $k) {
-            if ($k !== null && isset($dados['_fontes_excluidas'][$k])) {
-                return (string) ($dados['_fontes_excluidas'][$k]['detalhe'] ?? 'Não se aplica a este alvo.');
-            }
-        }
-
-        return null;
-    }
-
     private function blocoProcessos(array $linha, array $resultados, array $paginacao): array
     {
         $chave = $linha['chave'];
         $registros = $this->leitor->registros($resultados, $chave);
         $bloco = $linha['bloco'];
 
-        $pag = $paginacao[$chave] ?? $paginacao[\App\Services\Consultas\CaminhoDiretoResolver::CAMINHOS_DIRETOS[$chave] ?? ''] ?? null;
+        $pag = $this->leitor->paginacaoDe($chave, $paginacao);
         $porPagina = ($f = $this->registry->get($chave)) instanceof FontePaginada ? $f->paginasPorChamada() : null;
 
-        // O que de fato chegou, não o que foi pedido: no pedido #3 (2026-10-07) a expansão morreu
-        // na página 2 e o PDF afirmava "buscou as 20 primeiras" com 50 de 632 processos.
-        $coletadas = count(array_unique(array_filter(array_map('intval', array_merge(
-            [(int) ($bloco['pagina_atual'] ?? 1)],
-            (array) ($bloco['paginas_coletadas'] ?? []),
-        )))));
-
-        $aviso = null;
-        if ($pag !== null && (int) ($pag['total_paginas'] ?? 0) > $coletadas) {
-            $totalPaginas = (int) $pag['total_paginas'];
-            $faltam = $totalPaginas - $coletadas;
-            $estimativa = $porPagina ? ' (cerca de '.number_format($faltam * $porPagina, 0, ',', '.').' processos)' : '';
-            $naoChegaram = max(0, (int) ($pag['buscadas_ate'] ?? 0) - $coletadas);
-            $aviso = "O relatório leu {$coletadas} de {$totalPaginas} páginas desta origem; faltam {$faltam}{$estimativa}. "
-                .($naoChegaram > 0 ? "{$naoChegaram} ".($naoChegaram === 1 ? 'página pedida não respondeu' : 'páginas pedidas não responderam').' a tempo. ' : '')
-                .'Mostra os mais recentes e os de maior valor; o restante pode ser buscado à parte em Consultas.';
-        } elseif (! empty($bloco['relacao_limitada']) || ! empty($bloco['tem_mais_paginas'])) {
-            $aviso = 'A origem limitou a relação devolvida; pode haver mais processos além dos listados.';
-        }
+        $parcial = $this->leitor->parcial($chave, $bloco, $paginacao, $porPagina);
+        $aviso = $parcial === null ? null : $parcial['texto'].($parcial['faltam'] > 0
+            ? ' Mostra os mais recentes e os de maior valor; o restante pode ser buscado à parte em Consultas.' : '');
 
         $total = count($registros);
 

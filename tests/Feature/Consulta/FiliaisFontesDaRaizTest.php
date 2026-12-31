@@ -17,7 +17,7 @@ function raizAlvo(int $id, int $ordem, string $raiz = '33000167'): array
     return ['tipo' => 'participante', 'id' => $id, 'documento' => Cnpj::daOrdem($raiz, $ordem), 'tipo_pessoa' => 'PJ'];
 }
 
-function raizMatriz(array $fontes, array $alvos): Matriz
+function raizMatriz(array $fontes, array $alvos, bool $umaVezPorRaiz = true): Matriz
 {
     $catalogo = Mockery::mock(CatalogoFontesAvulsas::class);
     $catalogo->shouldReceive('chavesDisponiveis')->andReturn($fontes);
@@ -26,7 +26,7 @@ function raizMatriz(array $fontes, array $alvos): Matriz
     $catalogo->shouldReceive('fontesSemPrecoPara', 'fontesComVendaBloqueada')->andReturn([]);
     $catalogo->shouldIgnoreMissing();
 
-    return (new AplicabilidadeMatriz($catalogo))->montar($fontes, $alvos);
+    return (new AplicabilidadeMatriz($catalogo))->montar($fontes, $alvos, umaVezPorRaiz: $umaVezPorRaiz);
 }
 
 it('a fonte da raiz fica só na matriz; a de estabelecimento roda em todos', function () {
@@ -38,6 +38,15 @@ it('a fonte da raiz fica só na matriz; a de estabelecimento roda em todos', fun
         ->and($m->fontesDe($alvos[2]))->toBe(['crf_fgts'])
         ->and($m->exclusoesDe($alvos[0])['cnd_federal']['motivo'])->toBe(Matriz::COBERTA_PELA_RAIZ)
         ->and($m->exclusoesDe($alvos[0])['cnd_federal']['detalhe'])->toContain(Cnpj::formatar(Cnpj::daOrdem('33000167', 1)));
+});
+
+it('sem a regra da raiz (KYC de empresa), matriz e filial levam a fonte da raiz', function () {
+    $alvos = [raizAlvo(1, 1), raizAlvo(2, 2)];
+    $m = raizMatriz(['cndt', 'crf_fgts'], $alvos, umaVezPorRaiz: false);
+
+    expect($m->fontesDe($alvos[0]))->toBe(['cndt', 'crf_fgts'])
+        ->and($m->fontesDe($alvos[1]))->toBe(['cndt', 'crf_fgts'])
+        ->and($m->exclusoesDe($alvos[1]))->toBe([]);
 });
 
 it('sem a matriz no pedido, a primeira filial representa a empresa', function () {

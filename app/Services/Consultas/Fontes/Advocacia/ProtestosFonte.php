@@ -9,11 +9,6 @@ use App\Services\Consultas\Fontes\FonteSollosBase;
  * Protestos em cartório, base NACIONAL, **COM a data de cada protesto** — Sollos #217
  * ("Protesto Nacional Completo + Data", R$ 1,80).
  *
- * Irmã SEM data: `protestos_resumo` (`ProtestosResumoFonte`, Sollos #39/#40, R$ 0,28). As duas
- * respondem o mesmo conjunto de títulos — medido no smoke de 2026-10-07: 7 títulos e R$ 72.273,71
- * nas duas — e a diferença que se vende é UMA: **esta traz a data, aquela não**. O nome e a
- * descrição da vitrine dizem isso com todas as letras.
- *
  * 🔴 **Trocou de provedor em 2026-10-07, mantendo a chave `protestos`** (já tinha trocado em
  * 2026-08-27, da InfoSimples para a Direct Data). Motivo: a Direct Data custava R$ 3,50 e ficou
  * desligada; a Sollos entrega o mesmo IEPTB-nacional a R$ 1,80 e com mais detalhe por cartório

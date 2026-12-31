@@ -41,13 +41,13 @@ class ConferirMonitoresCommand extends Command
                     $quando = $c['reconciliar_em'] ?? $c['confirmado_em'] ?? null;
                     if (! ($c['mr_conferencia_humana'] ?? false) && $quando !== null
                         && Carbon::parse($quando)->addMinutes(($c['mr_fase'] ?? '') === 'preparacao' ? 30 : 0)->isPast()) {
-                        AndarMonitorRegistralJob::dispatch($p->id, 'reconciliar');
+                        AndarMonitorRegistralJob::dispatch($p->id, 'reconciliar')->onQueue($p->filaParceiro() ?? 'rpa');
                     }
 
                     return;
                 }
                 if ($p->proxima_verificacao_em === null || $p->proxima_verificacao_em->isPast()) {
-                    AndarMonitorRegistralJob::dispatch($p->id, 'acompanhar');
+                    AndarMonitorRegistralJob::dispatch($p->id, 'acompanhar')->onQueue($p->filaParceiro() ?? 'rpa');
                 }
             });
 

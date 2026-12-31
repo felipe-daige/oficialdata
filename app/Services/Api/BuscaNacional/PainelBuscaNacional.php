@@ -56,12 +56,19 @@ class PainelBuscaNacional
     {
         $dados = ConsultaResultado::where('consulta_lote_id', $lote->id)->get(['id', 'resultado_dados'])
             ->reduce(fn (array $d, $r) => $d + (array) $r->resultado_dados, []);
+
+        return $this->andamento($lote, $dados, $this->projecao->projetar($lote, $dados, null)['tribunais']);
+    }
+
+    /** Permite compartilhar o mesmo retrato entre progresso e resultado durante a consulta. */
+    public function andamento(ConsultaLote $lote, array $dados, array $tribunais): array
+    {
         $terminal = $lote->isFinalizado() || $lote->isErro();
         $semDesfecho = $terminal ? [] : $this->projecao->semDesfecho($lote, $dados);
         $agora = $terminal ? null : (Cache::get("progresso:{$lote->user_id}:{$lote->tab_id}")['fonte_chave'] ?? null);
 
         return array_values(array_map(fn (array $t) => $this->pesquisa($t, $semDesfecho, $agora),
-            array_filter($this->projecao->projetar($lote, $dados, null)['tribunais'] ?? [], fn (array $t) => $t['estado'] !== 'nao_executado')));
+            array_filter($tribunais, fn (array $t) => $t['estado'] !== 'nao_executado')));
     }
 
     /** @return array<string, mixed> */

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-13
+atualizado: 2026-12-22
 owner: OficialData
 tags: [provedor, trf4, smokes]
 ---
@@ -92,3 +92,25 @@ era de amostragem.
 precisa excluí-la.
 
 Método (13/11/2026, autorização do Felipe): parte PF de processo publicado no **DJEN do CNJ** por órgão de **2º grau** (câmara, turma ou gabinete de desembargador) e no **sistema** desta fonte (lido do host do `link`), classe cível; nome raro resolvido em CPF pela nossa `busca_cpf_por_nome` e busca pelo CPF com `consulta:conferir-tribunal`. Nome e CPF ficam em `assets-privados/varredura-pf-20261113/`; aqui só o CNJ.
+
+## 2026-12-21/22 — o IP da VPS leva `500` vazio; pela ISP responde
+
+Desde **21/12/2026 17:31** todo pedido a `consulta.trf4.jus.br/trf4/controlador.php` que sai do IP da
+VPS volta **HTTP `500` com corpo vazio**, inclusive `acao=principal`. Nós do check-host no Brasil
+recebem `302` normal. O canário `http_trf4_consulta` leu `ERRO_REDE` e o disjuntor tirou as duas
+fontes da venda (origem automática): Justiça Federal do PR, SC e RS fora dos relatórios e do Vigia.
+
+| chamada (sem captcha resolvido, sem documento) | saída | resposta | custo |
+|---|---|---|---|
+| `GET consulta.trf4.jus.br …?acao=principal` | VPS direto | `500`, corpo vazio | R$ 0 |
+| `GET consulta.trf4.jus.br …?acao=consulta_processual_valida_pesquisa` | VPS direto | `500`, corpo vazio | R$ 0 |
+| o mesmo `valida_pesquisa` | ISP (`Saida::por('trf4_consulta', 'isp')`) | `200`, `frmValidaPesquisa` com `hdnInfraCaptcha` e Turnstile | R$ 0 |
+| `GET consulta.trf4.jus.br …?acao=principal&` | ISP | `302` para `https://www.trf4.jus.br/trf4/controlador.php?acao=principal&` | R$ 0 |
+| `GET www.trf4.jus.br …?acao=principal&` | VPS direto | `200` | R$ 0 |
+| `GET www.trf4.jus.br …?acao=consulta_processual_valida_pesquisa` | VPS direto | redireciona de volta a `consulta.` | R$ 0 |
+
+Conclusão: o endereço da busca continua `consulta.trf4.jus.br` (o `www` devolve o `valida_pesquisa`
+para lá); o que mudou foi a borda recusar o IP da VPS. Correção: toda requisição do provider e o
+canário saem pela ISP (ponto `trf4_consulta`), e sem ela a fonte recusa. Falta, depois do deploy, a
+prova da busca inteira pela ISP (Turnstile resolvido sem proxy e POST pela ISP).
+

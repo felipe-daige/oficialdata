@@ -85,7 +85,7 @@ abstract class PjeLegadoPorNumeroProvider implements ConsultaProvider
             return $this->resposta('retry', "O PJe do {$this->sigla()} não confirmou o número consultado. Tente novamente.");
         }
 
-        // A ficha pagina a trilha (15 por página) em requisições próprias: três tentativas, como a busca.
+        // A ficha pagina a trilha (15 por página) em requisições próprias: mesmo limite de tentativas da busca.
         $ficha = $this->tentar(fn () => $this->comFicha($instancia, $processo));
         if ($ficha === null) {
             return $this->resposta('retry', "O PJe do {$this->sigla()} não abriu a ficha do processo. Tente novamente.");
@@ -170,11 +170,12 @@ abstract class PjeLegadoPorNumeroProvider implements ConsultaProvider
     /** @return array<string, mixed>|null */
     protected function tentar(\Closure $busca): ?array
     {
-        for ($t = 1; $t <= 3; $t++) {
+        $tentativas = max(1, min(3, (int) config('consultas.providers.'.$this->chaveConfig().'.tentativas_numero_ficha', 3)));
+        for ($t = 1; $t <= $tentativas; $t++) {
             try {
                 return $busca();
             } catch (\Throwable) {
-                if ($t < 3) {
+                if ($t < $tentativas) {
                     usleep(1000 * $t * max(0, (int) config('consultas.providers.'.$this->chaveConfig().'.pausa_retentativa_ms', 3000)));
                 }
             }

@@ -6,6 +6,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!app) return;
 
     const isAuthenticatedPath = (path) => path === '/consultas' || path.startsWith('/app/');
+    const caminhoAdmin = (path) => /^\/app\/admin(?:\/|$)/.test(path);
     const linkNavegavel = (link, event = null) => {
         if (!link?.href || (event && (event.defaultPrevented || event.button !== 0
             || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey))) return false;
@@ -674,7 +675,7 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (e) {
             return;
         }
-        if (abs.origin !== window.location.origin || !isAuthenticatedPath(abs.pathname)) return;
+        if (abs.origin !== window.location.origin || !isAuthenticatedPath(abs.pathname) || caminhoAdmin(abs.pathname)) return;
         // Abrir um assunto marca os avisos como lidos: buscar no clique, sem cache de hover.
         if (abs.pathname === '/app/mensagens' || abs.pathname.startsWith('/app/mensagens/')) return;
         if (abs.pathname === '/app/tarefas' || abs.pathname.startsWith('/app/tarefas/')) return;
@@ -762,6 +763,11 @@ document.addEventListener('DOMContentLoaded', () => {
             window.location.href = targetUrl.toString();
             return;
         }
+        // O admin tem documento e assets próprios.
+        if (caminhoAdmin(targetUrl.pathname)) {
+            window.location.href = targetUrl.toString();
+            return;
+        }
         let browserUrl = `${targetUrl.pathname}${targetUrl.search}${targetUrl.hash}`;
 
         try {
@@ -796,10 +802,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            // A sidebar fica fora de #app. Console e Comunicação compartilham a árvore
-            // AdminNav do ator; cruzar para o produto exige carregar o layout completo.
+            // A sidebar fica fora de #app. Entre áreas com menus distintos, carregue
+            // o layout inteiro para atualizar a navegação.
             // As permissões continuam sendo verificadas nas rotas.
-            const cascaDoCaminho = (path) => /^\/app\/(admin|marketing|whatsapp)(?:\/|$)/.test(path)
+            const cascaDoCaminho = (path) => /^\/app\/(marketing|whatsapp)(?:\/|$)/.test(path)
                 ? 'console' : 'cliente';
             const mesmaCasca = (origem, destino) => cascaDoCaminho(origem) === cascaDoCaminho(destino);
 
@@ -901,6 +907,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 redirected: resposta.redirected
             });
             
+            // O admin pode recusar o GET AJAX mesmo quando o redirect é válido.
+            if (resposta.redirected && resposta.url) {
+                const destino = new URL(resposta.url);
+                if (destino.origin === window.location.origin && caminhoAdmin(destino.pathname)) {
+                    destino.hash ||= targetUrl.hash;
+                    window.location.href = destino.toString();
+                    return;
+                }
+            }
+
             // Verificar se é erro de autenticação (sessão expirada)
             if (resposta.status === 401 || resposta.status === 419) {
                 // A página já pode estar indo embora (F5, clique num link): redirecionar daqui
@@ -930,6 +946,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 const isApiRoute = urlPath.startsWith('/api/');
                 
                 if (data.redirect && !isApiRoute) {
+                    // Uma rota com fragmento precisa chegar inteira ao roteador da página.
+                    if (data.redirect.includes('#')) {
+                        window.location.href = data.redirect;
+                        return;
+                    }
                     // Se a mensagem indica mudança de contexto (login/logout), recarregar página completa
                     // para garantir que o header seja trocado corretamente
                     if (data.message && (data.message.includes('logado') || data.message.includes('logout') || data.message.includes('não está logado'))) {

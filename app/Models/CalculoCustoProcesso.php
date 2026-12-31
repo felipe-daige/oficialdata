@@ -34,6 +34,8 @@ class CalculoCustoProcesso extends Model
     protected $casts = [
         'rascunho' => 'array',
         'revisao' => 'integer',
+        // Fora do fillable: sobe sozinha quando um cálculo já concluído muda de conta (PDF "Versão N").
+        'versao' => 'integer',
         'duracao_meses' => 'integer',
         'dias_uteis_mes' => 'integer',
         'semanas_mes' => 'float',

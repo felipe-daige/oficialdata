@@ -34,6 +34,16 @@ class VigilanciaController extends Controller
 
     private const AUTH_LAYOUT_VIEW = 'autenticado.layouts.app';
 
+    /** Por que uma vigilância parou, dito do mesmo jeito na tela e na gaveta do Estúdio. */
+    public const MOTIVO_PAUSA = [
+        'saldo' => 'Pausada por saldo insuficiente, sem verificação até a recarga.',
+        'cobertura' => 'Tribunal indisponível no momento, verificação suspensa até a origem voltar.',
+        'documento' => 'Documento inválido para consulta, corrija o cadastro da parte.',
+        'cota_plano' => 'Fora da cota do plano, verificação suspensa.',
+    ];
+
+    public const FORA_DA_COBERTURA = 'Fora da cobertura atual, não há verificação neste tribunal e grau.';
+
     public function __construct(
         private VigilanciaPartes $vigilancias,
         private TribunalRouter $router,
@@ -359,6 +369,48 @@ class VigilanciaController extends Controller
             // dizer isso, senão a troca parece uma cobrança nova que não aconteceu.
             'vigente_ate' => $vigilancia->cobrado_ate?->toIso8601String(),
         ]);
+    }
+
+    /** Uma vigilância aberta na gaveta do Estúdio, com o preço de cada frequência antes da troca. */
+    public function detalhe(int $id)
+    {
+        $user = Auth::user();
+        $v = VigilanciaParte::where('user_id', $user->id)->where('status', '!=', VigilanciaParte::STATUS_CANCELADA)
+            ->with(['participante', 'cliente'])->findOrFail($id);
+        if (\Illuminate\Support\Facades\Schema::hasTable('vigilancia_execucoes')) {
+            $v->load('ultimaExecucaoTjsp');
+        }
+        $tjsp = app(\App\Services\Monitoramento\EstadoVigilanciaTjsp::class)->apresentar($v);
+        $coberta = $this->router->cobreDestinoPorDocumento($v->tribunal, (int) $v->grau);
+        $pausada = $v->pausada_motivo !== null || $v->status === VigilanciaParte::STATUS_PAUSADA;
+        $documento = (string) $v->documento();
+        $destino = $v->tribunal.'|'.$v->grau;
+        $precos = $this->precosAssinatura(collect([$v]), [$destino => $this->vigilancias->precos($user, $v->tribunal, (int) $v->grau)])[$v->id] ?? [];
+
+        return response()->json([
+            'id' => $v->id,
+            'parte' => $v->nomeDaParte(),
+            'documento' => $documento === '' ? null : Documento::formatar($documento),
+            'pessoa' => Documento::ehCpf($documento) ? 'PF' : 'PJ',
+            'destino' => \App\Support\Monitoramento\TribunalCnj::sigla($v->tribunal).', '.$v->grau.'º Grau',
+            'situacao' => match (true) {
+                $pausada => 'Pausada', ! $coberta => 'Sem Cobertura', default => 'Ativa',
+            },
+            'aviso' => match (true) {
+                $pausada => self::MOTIVO_PAUSA[$v->pausada_motivo] ?? 'Pausada, sem verificação no momento.',
+                ! $coberta => self::FORA_DA_COBERTURA,
+                default => $tjsp['aviso'] ?? null,
+            },
+            'acervos' => array_map(fn ($a) => ['nome' => $a['rotulo'], 'texto' => $a['texto']], $tjsp['acervos'] ?? []),
+            'ultima' => $v->ultima_varredura_em?->toIso8601String(),
+            'frequencia_dias' => (int) $v->frequencia_dias,
+            'inclusa' => (bool) $v->inclusa_plano,
+            'por_verificacao' => (bool) $v->cobranca_por_verificacao,
+            'frequencias' => array_map(fn ($dias, $preco) => [
+                'dias' => $dias, 'nome' => $this->vigilancias->rotuloCadencia($dias),
+                'verificacoes' => $this->vigilancias->verificacoesNoMes($dias), 'preco' => $preco,
+            ], array_keys($precos), $precos),
+        ])->header('Cache-Control', 'private, no-store');
     }
 
     public function cancelar(Request $request, int $id)

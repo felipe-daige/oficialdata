@@ -148,7 +148,7 @@ return [
         // Prova 21/11/2026: Petrobras 952 (0000108-93.1979.4.01.3300, 4.01); CNPJ da casa vazio.
         // TRF1 por grau desde 01/12/2026 (Felipe): uma API por grau, cada uma cobrada.
         ['familia' => 'avulsa', 'tribunal' => 'trf1', 'grau' => 1, 'uf' => 'DF', 'estado' => 'da 1ª Região', 'site' => 'https://www.trf1.jus.br/', 'chave_fonte' => 'trf1_pje_primeiro_grau', 'slug' => 'processos-trf1-primeiro-grau', 'aberta' => true,
-            'notas' => [['titulo' => 'A relação pode vir partida', 'nivel' => 'critico', 'paragrafos' => ['O PJe do TRF1 devolve no máximo 30 processos por busca. Acima disso a relação é montada por partes da data de autuação e pode vir parcial: leia `relacao_parcial` antes de concluir.']]],
+            'notas' => [['titulo' => 'A relação pode vir partida', 'nivel' => 'critico', 'paragrafos' => ['O PJe do TRF1 devolve até 300 processos por período de autuação. A consulta divide os períodos e reúne os resultados. Confira `relacao_parcial` para saber se algum período ficou pendente.']]],
             'campos' => [
                 ['caminho' => 'status', 'tipo' => 'string', 'descricao' => '`Positiva`, `Negativa` ou `INDETERMINADO`.'],
                 ['caminho' => 'nada_consta', 'tipo' => 'boolean', 'descricao' => '`true` quando a relação veio vazia.'],
@@ -164,7 +164,7 @@ return [
                 ['caminho' => 'registros[].total_movimentacoes', 'tipo' => 'string', 'descricao' => 'Quantos andamentos a ficha lista.'],
             ]],
         ['familia' => 'avulsa', 'tribunal' => 'trf1', 'grau' => 2, 'uf' => 'DF', 'estado' => 'da 1ª Região', 'site' => 'https://www.trf1.jus.br/', 'chave_fonte' => 'trf1_pje_segundo_grau', 'slug' => 'processos-trf1-segundo-grau', 'aberta' => true,
-            'notas' => [['titulo' => 'A relação pode vir partida', 'nivel' => 'critico', 'paragrafos' => ['O PJe do TRF1 devolve no máximo 30 processos por busca. Acima disso a relação é montada por partes da data de autuação e pode vir parcial: leia `relacao_parcial` antes de concluir.']]],
+            'notas' => [['titulo' => 'A relação pode vir partida', 'nivel' => 'critico', 'paragrafos' => ['O PJe do TRF1 devolve até 300 processos por período de autuação. A consulta divide os períodos e reúne os resultados. Confira `relacao_parcial` para saber se algum período ficou pendente.']]],
             'campos' => [
                 ['caminho' => 'status', 'tipo' => 'string', 'descricao' => '`Positiva`, `Negativa` ou `INDETERMINADO`.'],
                 ['caminho' => 'nada_consta', 'tipo' => 'boolean', 'descricao' => '`true` quando a relação veio vazia.'],

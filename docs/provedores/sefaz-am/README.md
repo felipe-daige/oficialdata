@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-15
+atualizado: 2026-12-17
 owner: OficialData
 tags: [provedor, sefaz-am, cnd-estadual, descoberta]
 ---
@@ -41,6 +41,19 @@ guarda. Identificação do alvo, cookies e mensagens de exceção ficam fora des
 
 Log 15/12/2026. Corrigido o observador da máscara no preenchimento e registrada a etapa de
 falha no journal. Evidência da sonda no [ledger](smokes.md#diagnóstico-do-lote-1528-em-15122026).
+
+## Retentativa antes do POST
+
+Com zero POSTs registrados pela guarda, o atendente bloqueia callbacks tardios,
+encerra o Chrome e libera as reservas do atendente e da rota. O retorno
+`AM_NADA_ENVIADO` com `posts: 0` vira `retry` sem cobrança no Laravel.
+Uma nova chamada explícita pode usar o mesmo pedido. Com POST registrado,
+a reserva é preservada e a falha de execução retorna
+`ATO_AM_A_CONFERIR_SEM_REPETICAO`.
+
+Log 17/12/2026. Duas tentativas com o mesmo pedido cobertas offline. A segunda
+é admitida após falha antes do POST, e uma terceira é bloqueada após o envio
+simulado. [Validação offline](smokes.md#validação-offline-da-retentativa-em-17122026).
 
 ## Contrato parcial —02/11,22h
 

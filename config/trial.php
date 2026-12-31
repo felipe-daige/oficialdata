@@ -13,5 +13,7 @@ return [
     'validade_dias' => 3,
     'aprovacao_manual' => true,
     'aviso_admin_whatsapp' => '5567999844366',
-    'limite_consultas_gratuito' => (int) env('TRIAL_LIMITE_GRATUITO', 5),
+    // Consultas grátis por dia (dia de São Paulo) de quem não assina, com ou sem depósito (24/12/2026).
+    // Assinante, acordo vigente, trial e admin não têm limite. `PricingCatalogService::gratuitoCapStatus`.
+    'limite_gratuitas_dia' => 15,
 ];

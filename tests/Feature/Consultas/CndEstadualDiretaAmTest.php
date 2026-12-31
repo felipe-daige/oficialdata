@@ -65,3 +65,28 @@ it('AM confere impressão Chromium real por segunda leitura quando texto nativo 
         ->and(Storage::disk('local')->get($r->raw['certidao_pdf_arquivo']))->toBe($pdf);
     Http::assertSentCount(1);
 });
+
+it('AM distingue falha antes do envio de ato que exige conferência', function (
+    string $codigo,
+    int $posts,
+    bool $semRetentativa,
+    string $mensagem,
+) {
+    Http::fake(['rpa-am.test/sefaz-am/certidao' => Http::response([
+        'estado' => 'FALHA', 'codigo' => $codigo, 'posts' => $posts,
+    ])]);
+
+    $r = app(SefazAmCertidaoProvider::class)->consultar('', ['documento' => '63112970000107',
+        'pedido_id' => (string) Str::uuid(), 'responsavel_api_id' => '42']);
+
+    expect($r->status)->toBe('retry')
+        ->and($r->billable)->toBeFalse()
+        ->and($r->price)->toBe(0.0)
+        ->and($r->semRetentativa)->toBe($semRetentativa)
+        ->and($r->mensagem)->toContain($mensagem);
+    Http::assertSentCount(1);
+})->with([
+    'sem envio' => ['AM_NADA_ENVIADO', 0, false, 'Nenhum pedido foi enviado'],
+    'após envio' => ['ATO_AM_A_CONFERIR_SEM_REPETICAO', 1, true, 'confira o pedido anterior'],
+    'contagem divergente' => ['AM_NADA_ENVIADO', 1, true, 'confira o pedido anterior'],
+]);

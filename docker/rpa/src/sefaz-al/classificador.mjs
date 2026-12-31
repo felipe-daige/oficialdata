@@ -10,8 +10,12 @@ export function criarClassificadorAl({ chave, fetchImpl = fetch, dormir = ms => 
     if (!['CoordinatesTask', 'GridTask'].includes(tipo) || typeof imagem !== 'string' || Buffer.from(imagem, 'base64').length > 600 * 1024
       || typeof instrucao !== 'string' || instrucao.length > 2000) throw Error('IMAGEM_AL_INVALIDA');
     // Na prova04/11 o trabalhador selecionou laços abertos para o enunciado 'fechados'.
+    // 21/12/2026: duas respostas erradas no enunciado das rodas com o texto só em português.
     const comentario = /la[çc]os fechados/i.test(instrucao)
-      ? instrucao + ' Select only CLOSED loops, with no gap. Do NOT select open shapes. Click inside each closed loop.' : instrucao;
+      ? instrucao + ' Select only CLOSED loops, with no gap. Do NOT select open shapes. Click inside each closed loop.'
+      : /mesmo n[úu]mero de rodas que o exemplo/i.test(instrucao)
+        ? instrucao + ' / English: look at the EXAMPLE image (imgInstructions) and count its wheels. Select ONLY the tiles whose vehicle has EXACTLY that same number of wheels. Leave every other tile unselected.'
+        : instrucao;
     const task = { type: tipo, body: imagem, comment: comentario,
       ...(tipo === 'GridTask' ? { rows: linhas ?? 3, columns: colunas ?? 3, ...(referencia ? { imgInstructions: referencia } : {}) } : { minClicks: 1, ...(/[íi]cone que [ée] diferente/i.test(instrucao) || maximo_cliques === 1 ? { maxClicks: 1 } : {}) }) };
     await registrar('CLASSIFICACAO_PEDIDO', { tipo, instrucao: comentario, min_cliques: task.minClicks ?? null, max_cliques: task.maxClicks ?? null });

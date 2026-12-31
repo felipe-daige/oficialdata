@@ -7,6 +7,7 @@ use App\Models\ConsultaResultado;
 use App\Models\User;
 use App\Services\Investigacao\RelatorioAcervo;
 use App\Support\Bem;
+use Symfony\Component\Process\Process;
 
 uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
 
@@ -66,6 +67,12 @@ function execucaoDe(User $user, Cliente $cliente, string $quando, float $credito
     ]);
 }
 
+/** O texto do PDF, com espaços e quebras reduzidos a um espaço. */
+function textoAcervo(string $pdf): string
+{
+    return (string) preg_replace('/\s+/u', ' ', (new Process(['pdftotext', '-raw', '-', '-']))->setInput($pdf)->mustRun()->getOutput());
+}
+
 it('conta só o que está dentro da janela', function () {
     $user = contaComAcervo();
     $cliente = clienteComBem($user, '01073199185', 'FULANO', '2026-08-10 10:00:00');
@@ -74,14 +81,12 @@ it('conta só o que está dentro da janela', function () {
     execucaoDe($user, $cliente, '2026-08-10 10:00:00', 3.60);
     execucaoDe($user, $cliente, '2026-01-05 10:00:00', 99.00);
 
-    $dados = app(RelatorioAcervo::class)->porPeriodo($user, '2026-08-01', '2026-08-31');
+    $texto = textoAcervo(app(RelatorioAcervo::class)->pdf($user, '2026-08-01', '2026-08-31'));
 
-    expect($dados['totais']['bens'])->toBe(1)
-        ->and($dados['totais']['alvos'])->toBe(1)
-        ->and($dados['totais']['execucoes'])->toBe(1)
-        // 🔴 O gasto do topo tem de sair da MESMA folha que a página lista. Somar fora da janela
-        // faria a capa afirmar um número que a folha não sustenta.
-        ->and($dados['totais']['gasto'])->toBe(3.60);
+    // 🔴 O gasto do topo tem de sair da MESMA folha que a página lista. Somar fora da janela
+    // faria o resumo afirmar um número que a folha não sustenta.
+    expect($texto)->toContain('2 Registros', 'R$ 3,60 gastos em 1 consulta', 'Titular 010.731.991-85')
+        ->and($texto)->not->toContain('26.407.350/0001-60', '99,00');
 });
 
 // ⚠️ O custo mora em `consulta_lotes.creditos_cobrados` e o lote pode cobrir vários alvos. Atribuir
@@ -92,10 +97,9 @@ it('rateia o custo do lote que cobriu mais de um alvo, e declara o rateio', func
 
     execucaoDe($user, $cliente, '2026-08-11 10:00:00', 10.00, participantes: 4);
 
-    $dados = app(RelatorioAcervo::class)->porPeriodo($user, '2026-08-01', '2026-08-31');
+    $texto = textoAcervo(app(RelatorioAcervo::class)->pdf($user, '2026-08-01', '2026-08-31'));
 
-    expect($dados['totais']['gasto'])->toBe(2.50)
-        ->and($dados['execucoes'][0]['rateado'])->toBeTrue();
+    expect($texto)->toContain('R$ 2,50 gastos em 1 consulta', '2,50*', 'Valor com * é o rateio');
 });
 
 it('nunca mistura o acervo de outra conta', function () {
@@ -108,33 +112,20 @@ it('nunca mistura o acervo de outra conta', function () {
     execucaoDe($user, $cliente, '2026-08-10 10:00:00', 3.60);
     execucaoDe($outro, $doOutro, '2026-08-10 10:00:00', 50.00);
 
-    $dados = app(RelatorioAcervo::class)->porPeriodo($user, '2026-08-01', '2026-08-31');
+    $texto = textoAcervo(app(RelatorioAcervo::class)->pdf($user, '2026-08-01', '2026-08-31'));
 
-    expect($dados['totais']['bens'])->toBe(1)
-        ->and($dados['totais']['execucoes'])->toBe(1)
-        ->and($dados['totais']['gasto'])->toBe(3.60);
+    expect($texto)->toContain('2 Registros', 'R$ 3,60 gastos em 1 consulta')
+        ->and($texto)->not->toContain('787.387.331-53', '50,00');
 });
 
-it('devolve a ficha de um alvo com a proveniência junto', function () {
+it('devolve a linha do tempo de um alvo com a proveniência junto', function () {
     $user = contaComAcervo();
     $cliente = clienteComBem($user, '01073199185', 'FULANO', '2026-08-10 10:00:00');
     execucaoDe($user, $cliente, '2026-08-10 10:00:00', 3.60);
 
-    $dados = app(RelatorioAcervo::class)->porAlvo($user, '010.731.991-85', 'FULANO');
+    $texto = textoAcervo(app(RelatorioAcervo::class)->pdfDoAlvo($user, '010.731.991-85', 'FULANO'));
 
-    expect($dados['ficha']['documento'])->toBe('01073199185')
-        ->and($dados['ficha']['bens'])->toHaveCount(1)
-        // 🔴 Ficha que lista bem sem dizer que consulta o trouxe é o despejo de painel que o
-        // produto inteiro existe para não ser.
-        ->and($dados['ficha']['proveniencia'])->toHaveCount(1)
-        ->and($dados['hashDoc'])->not->toBeEmpty();
-});
-
-// A marca d'água é regra comercial global, e este relatório também pode nascer sem sessão.
-it('estampa a marca d’água do tier de entrada sem depender da sessão', function () {
-    $user = contaComAcervo();
-
-    $dados = app(RelatorioAcervo::class)->porPeriodo($user, '2026-08-01', '2026-08-31');
-
-    expect($dados['marcaDagua'])->toBeTrue();
+    // 🔴 Bem listado sem dizer que consulta o trouxe é o despejo de painel que o produto inteiro
+    // existe para não ser: a execução entra na mesma linha do tempo.
+    expect($texto)->toContain('Ficha do Alvo', 'FULANO', '010.731.991-85', 'Matrícula 74922', 'Consultou', 'AC-');
 });

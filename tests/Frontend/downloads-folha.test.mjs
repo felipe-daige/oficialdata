@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { after, before, test } from 'node:test';
-import { chromium } from '/var/www/html/oficialdata/video/node_modules/playwright/index.mjs';
+import { chromium } from '../Browser/Admin/playwright.mjs';
 
 // A janela de espera dos downloads da OficialData usa a folha animada (x-arquivo-andamento) que o layout deixa num
 // <template>: baixar no download, enviar quando uma tela a pede para um envio. Sem o modelo, fica a roda de antes.
@@ -13,6 +13,10 @@ ${comModelo ? '<template data-arquivo-andamento-modelo><span class="arquivo-anda
 let servidor, navegador, base, comModelo = true;
 before(async () => {
     servidor = createServer((req, res) => {
+        if (req.url.startsWith('/fila')) {
+            res.writeHead(202, { 'Content-Type': 'text/html; charset=utf-8' });
+            return res.end('<p data-aviso-download>O PDF deste lote está sendo montado.</p>');
+        }
         const js = req.url.startsWith('/downloads.js');
         res.writeHead(200, { 'Content-Type': js ? 'application/javascript' : 'text/html; charset=utf-8' });
         res.end(js ? readFileSync(new URL('../../resources/js/downloads.js', import.meta.url)) : pagina(comModelo));
@@ -45,5 +49,19 @@ test('sem o modelo na página, a roda de sempre', async () => {
     await p.goto(base);
     await p.evaluate(() => window.Downloads.begin(null));
     assert.equal(await p.locator('dialog.download-progress .download-progress-spinner').count(), 1);
+    await p.close();
+});
+
+test('arquivo que foi para a fila fecha a espera com aviso, não com erro', async () => {
+    const p = await navegador.newPage();
+    await p.goto(base);
+    await p.evaluate(() => {
+        window.toasts = [];
+        window.showToast = (texto, tipo) => window.toasts.push([texto, tipo]);
+        window.Downloads.download('/fila');
+    });
+    await p.waitForFunction(() => window.toasts.length > 0);
+    assert.deepEqual(await p.evaluate(() => window.toasts), [['O PDF deste lote está sendo montado.', 'info']]);
+    assert.equal(await p.locator('dialog.download-progress').count(), 0);
     await p.close();
 });

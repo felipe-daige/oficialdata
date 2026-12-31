@@ -7,12 +7,16 @@ use App\Models\ConsultaResultado;
 use App\Models\Participante;
 use App\Services\Consultas\Contracts\FontePaginada;
 use App\Services\Consultas\Fontes\Advocacia\CertidaoTrfDiretaFonteBase;
+use App\Services\Consultas\Fontes\Advocacia\FonteSancaoNominal;
+use App\Services\Consultas\Fontes\Advocacia\GarantiaSafraFonte;
+use App\Services\Consultas\Fontes\Advocacia\PepCguFonte;
 use App\Services\Consultas\ValoresReceber\TelaSvr;
 use App\Services\Investigacao\AlvosDoCadastro;
 use App\Services\Investigacao\Cruzamento\EnderecoMaisProvavel;
 use App\Services\Rfb\NomeCanonico;
 use App\Support\CertidaoBadge;
 use App\Support\Cnpj;
+use App\Support\Consultas\FontesRetiradas;
 use App\Support\Consultas\MetadadosFonte;
 use App\Support\Consultas\MotivoCepim;
 use App\Support\Cpf;
@@ -259,10 +263,10 @@ class ResultadoDetalhePresenter
         'credito_score_pf',
         'credito_score_pj',
         'cadastro_quod',
+        'quod_restritivo_acoes',
         'renda_presumida',
-        // Serasa (AppConsultaAi, 21/11/2026), fora de venda: card genérico da família, ver
-        // `blocoAppConsultaAi()`.
         'serasa',
+        'ambiental_documento',
         'ibama_embargos',
         'ibama_debitos',
         'ibama_regularidade',
@@ -336,6 +340,7 @@ class ResultadoDetalhePresenter
         // Caminho DIRETO dela (eProcesso da SIT pela aba logada): mesmo produto, ao lado.
         'mte_certidao_debitos_direta',
         'sit_trabalho_escravo',
+        'rfb_representacao_penal',
         // Integridade (Portal da Transparência + TCE-SP), 2026-07-29/30.
         'cepim',
         'leniencia',
@@ -355,6 +360,9 @@ class ResultadoDetalhePresenter
         'cnj_seeu_processos',
         'ofac_sancoes',
         'onu_sancoes',
+        'ue_sancoes',
+        'uk_sancoes',
+        'pep_cgu',
         'icij_offshore_leaks',
         'receita_situacao_fiscal',
         // Processuais (relação de processos por parte).
@@ -577,10 +585,16 @@ class ResultadoDetalhePresenter
         'trt_processos',
         // Vertical imóvel/rural — fontes de DADO, sem veredito de regularidade.
         'pref_sp_valor_referencia',
+        'mapa_propriedade',
         'car_imovel',
+        'cib_imovel',
         'cafir_imovel',
         'nirf_imovel',
+        // Caminho DIRETO dela (robô da Receita): mesmo produto, ao lado.
+        'nirf_imovel_direta',
         'sncr_ccir',
+        'sncr_ccir_direta',
+        'garantia_safra',
         // Societária, licenças e autorizações — fontes de DADO (2026-07-29/30).
         'jucesp_ficha',
         'jucesp_completa',
@@ -690,6 +704,7 @@ class ResultadoDetalhePresenter
         'sivisa_sp' => 'SIVISA',
         'car_demonstrativo' => 'CAR-DEM',
         'onr_mapa_registro' => 'RI',
+        'ambiental_documento' => 'AMB-DOC',
         'spu_dados_imoveis' => 'SPU',
         'sigef_detalhes_parcela' => 'SIGEF-REG',
         'vinculos_societarios' => 'SOCIET',
@@ -699,6 +714,8 @@ class ResultadoDetalhePresenter
         // **"Irregular" em vermelho** sobre um falecimento — pessoa morta não é irregular.
         'obito' => 'ÓBITO',
         'obito_parentescos' => 'ÓBITO-FAM',
+        // Cargo público é FATO sobre a pessoa, não regularidade: mesmo motivo do óbito acima.
+        'pep_cgu' => 'PEP',
         'pesquisa_previa_bens' => 'IMÓVEL',
         'pref_sp_ccm' => 'CCM',
         'receita_situacao_fiscal' => 'SIT-FISCAL',
@@ -727,9 +744,13 @@ class ResultadoDetalhePresenter
         // lote 275. `TodaFonteRenderizavelTest` não pegava porque só cobria a ORDEM.
         'trt_processos' => 'TRT-PROC',
         'pref_sp_valor_referencia' => 'VVR',
+        'mapa_propriedade' => 'MAPA-RURAL',
         'car_imovel' => 'CAR',
+        'cib_imovel' => 'CIB',
         'cafir_imovel' => 'CAFIR',
         'sncr_ccir' => 'CCIR',
+        'sncr_ccir_direta' => 'CCIR',
+        'garantia_safra' => 'SAFRA',
         // Sigla por extenso: 'MATRIC' lia como abreviação cortada no chip da tabela. Cabe — o
         // strip já carrega siglas maiores ('JUCESP-HIST', 'TJRJ-EPROC').
         'registradores_matricula' => 'MATRÍCULA',
@@ -943,6 +964,7 @@ class ResultadoDetalhePresenter
         'credito_score_pf' => 'SCORE-PF',
         'credito_score_pj' => 'SCORE-PJ',
         'cadastro_quod' => 'QUOD',
+        'quod_restritivo_acoes' => 'COBR',
         'renda_presumida' => 'RENDA',
         'ibama_embargos' => 'IBAMA-EMB',
         'ibama_debitos' => 'IBAMA-DEB',
@@ -971,6 +993,7 @@ class ResultadoDetalhePresenter
         'mte_certidao_debitos' => 'MTE',
         'mte_certidao_debitos_direta' => 'MTE',
         'sit_trabalho_escravo' => 'SIT',
+        'rfb_representacao_penal' => 'RFFP',
         'pref_sp_divida_ativa' => 'DA-SP',
         'pref_sp_cadin' => 'CADIN',
         'mp_sp_inquerito_civil' => 'MP-SP',
@@ -983,6 +1006,8 @@ class ResultadoDetalhePresenter
         'cnj_seeu_processos' => 'SEEU',
         'ofac_sancoes' => 'OFAC',
         'onu_sancoes' => 'ONU',
+        'ue_sancoes' => 'UE',
+        'uk_sancoes' => 'UK',
         'icij_offshore_leaks' => 'ICIJ',
         'tjsp_primeiro_grau' => 'TJSP-1',
         'tjsp_esaj_primeiro_grau' => 'TJSP-1',
@@ -1189,6 +1214,7 @@ class ResultadoDetalhePresenter
         // `quitacao_eleitoral` já ocupa 'TSE' — esta é a busca de PROCESSOS no TSE, outra fonte.
         'tse_processos' => 'TSE-PROC',
         'nirf_imovel' => 'NIRF',
+        'nirf_imovel_direta' => 'NIRF',
         // Certidão da SPU: documento com código de controle, não ficha (a ficha é `spu_dados_imoveis`).
         'spu_certidao_imoveis' => 'SPU-CERT',
     ];
@@ -1357,6 +1383,7 @@ class ResultadoDetalhePresenter
         'protestos_resumo' => 'A base nacional de protestos (cartórios de protesto)',
         // Quem registra óbito é o CARTÓRIO de registro civil — a base consultada é revendida, mas
         // o aviso de "origem fora do ar" tem de nomear quem detém o registro, não o revendedor.
+        'garantia_safra' => 'O Portal da Transparência da CGU',
         'obito' => 'O cartório de registro civil (base nacional de óbitos)',
         'obito_parentescos' => 'A base cadastral de pessoas físicas e o registro civil',
         'falencias' => 'O Tribunal Superior do Trabalho (TST)',
@@ -1366,7 +1393,10 @@ class ResultadoDetalhePresenter
         'credito_score_pf' => 'O bureau de crédito (base privada)',
         'credito_score_pj' => 'O bureau de crédito (base privada)',
         'cadastro_quod' => 'O bureau de crédito Quod (base privada)',
+        'quod_restritivo_acoes' => 'O bureau de crédito Quod (base privada)',
         'renda_presumida' => 'O bureau de crédito (base privada)',
+        'mapa_propriedade' => 'SICAR, Ibama, ICMBio, Incra, MMA, Funai, INPE, IBGE e Banco Central (via MapBiomas)',
+        'ambiental_documento' => 'O Ibama e o ICMBio',
         'ibama_embargos' => 'O Instituto Brasileiro do Meio Ambiente (IBAMA)',
         'ibama_debitos' => 'O Instituto Brasileiro do Meio Ambiente (IBAMA)',
         'ibama_regularidade' => 'O Instituto Brasileiro do Meio Ambiente (IBAMA)',
@@ -1437,6 +1467,7 @@ class ResultadoDetalhePresenter
         'mte_certidao_debitos' => 'O Ministério do Trabalho e Emprego (MTE)',
         'mte_certidao_debitos_direta' => 'O Ministério do Trabalho e Emprego (MTE)',
         'sit_trabalho_escravo' => 'A Secretaria de Inspeção do Trabalho (SIT/MTE)',
+        'rfb_representacao_penal' => 'A Receita Federal',
         'pref_sp_ccm' => 'A Prefeitura de São Paulo',
         'pref_sp_divida_ativa' => 'A Prefeitura de São Paulo',
         'pref_sp_cadin' => 'A Prefeitura de São Paulo',
@@ -1451,6 +1482,9 @@ class ResultadoDetalhePresenter
         'cnj_seeu_processos' => 'O Sistema Eletrônico de Execução Unificado (SEEU/CNJ)',
         'ofac_sancoes' => 'O serviço de sanções do Tesouro dos Estados Unidos (OFAC)',
         'onu_sancoes' => 'O Conselho de Segurança das Nações Unidas (ONU)',
+        'ue_sancoes' => 'A lista de sanções da União Europeia',
+        'uk_sancoes' => 'A lista de sanções do Reino Unido',
+        'pep_cgu' => 'A Controladoria-Geral da União (CGU)',
         'icij_offshore_leaks' => 'A base Offshore Leaks do ICIJ',
         'tjsp_primeiro_grau' => 'O Tribunal de Justiça de São Paulo (TJSP)',
         'tjsp_esaj_primeiro_grau' => 'O Tribunal de Justiça de São Paulo (TJSP)',
@@ -1551,6 +1585,8 @@ class ResultadoDetalhePresenter
         // chip é teal nos dois desfechos e quem separa é o texto — a mesma regra que os ambientais
         // já usam. Verde sobre "1 óbito registrado" seria o sinal invertido do lote 401 ao avesso.
         'obito' => ['total_registros', 'óbito registrado', 'óbitos registrados'],
+        'garantia_safra' => ['total_registros', 'pagamento', 'pagamentos'],
+        'pep_cgu' => ['total_registros', 'possível cargo', 'possíveis cargos'],
     ];
 
     /**
@@ -1611,7 +1647,7 @@ class ResultadoDetalhePresenter
     private const SEM_VEREDITO = FonteSemVeredito::CHAVES;
 
     /** Fontes de bureau de crédito (Sollos, 2026-10-07): o card diz o fato, não o código Positiva/Negativa. */
-    private const CREDITO_BUREAU = ['credito_score_pf', 'credito_score_pj', 'cadastro_quod', 'renda_presumida'];
+    private const CREDITO_BUREAU = ['credito_score_pf', 'credito_score_pj', 'serasa', 'cadastro_quod', 'quod_restritivo_acoes', 'renda_presumida'];
 
     /**
      * Chave VENDIDA → chave do caminho de execução DIRETO (portal do órgão, sem provedor).
@@ -1699,7 +1735,8 @@ class ResultadoDetalhePresenter
      */
     public function esperadasTodas(?array $restringirA = null): array
     {
-        $todas = self::ordem();
+        // A ordem de leitura mantém o histórico. Só fontes atuais recebem oferta na tela.
+        $todas = FontesRetiradas::filtrar(self::ordem());
 
         return $restringirA === null
             ? $todas
@@ -2200,7 +2237,7 @@ class ResultadoDetalhePresenter
                 'titular_email' => $this->blocoTitularEmail($dados[$chave], $resultado->getKey()),
                 'investigativa_cpf' => $this->blocoInvestigativaCpf($dados[$chave], $resultado->getKey(), $resultado),
                 'confirmacao_veicular' => $this->blocoConfirmacaoVeicular($dados[$chave], $resultado->getKey()),
-                'serasa',
+                'serasa' => $this->blocoConsultaPublica($chave, $dados[$chave], $resultado->getKey()),
                 'veicular_base_nacional',
                 'veicular_buskar_total',
                 'veicular_recall',
@@ -2221,9 +2258,12 @@ class ResultadoDetalhePresenter
                 'mandado_prisao' => $this->blocoMandadoPrisao($dados[$chave]),
                 'pref_sp_ccm',
                 'pref_sp_valor_referencia',
+                'mapa_propriedade',
                 'car_imovel',
+                'cib_imovel',
                 'cafir_imovel',
                 'sncr_ccir',
+                'sncr_ccir_direta',
                 'jucesp_ficha',
                 'jucesp_completa',
                 'jucesp_simplificada',
@@ -2240,6 +2280,7 @@ class ResultadoDetalhePresenter
                 'sivisa_sp',
                 'car_demonstrativo',
                 'onr_mapa_registro',
+                'ambiental_documento',
                 'spu_dados_imoveis',
                 'registradores_matricula',
                 'registradores_certidao',
@@ -2326,6 +2367,7 @@ class ResultadoDetalhePresenter
                 'bcb_valores_receber',
                 // Óbito: fato booleano, como o `bcb_valores_receber` logo acima. No `default`
                 // cairia em `blocoCertidao`, que fala o vocabulário de regularidade.
+                'garantia_safra',
                 'obito',
                 // `registros[]` é a união achatada de parentes e sociedades. No `default` a
                 // relação inteira seria DESCARTADA — e a relação é o que se comprou.
@@ -2340,6 +2382,8 @@ class ResultadoDetalhePresenter
                 // descarta os registros e mostraria um card sem as matrículas pagas.
                 'pesquisa_previa_bens',
                 'sit_trabalho_escravo',
+                // Representações fiscais para fins penais: a relação de processos enviados ao MPF é o produto.
+                'rfb_representacao_penal',
                 // Fontes de LISTA de 2026-07-29/30. Sem estarem aqui caem no `default`
                 // (`blocoCertidao`), que renderiza badge + situação e DESCARTA `registros` — o card
                 // saía sem os apontamentos que o cliente pagou para ver (lote 275).
@@ -2370,6 +2414,7 @@ class ResultadoDetalhePresenter
                 'credito_score_pf',
                 'credito_score_pj',
                 'cadastro_quod',
+                'quod_restritivo_acoes',
                 'renda_presumida',
                 'tjmg_processos',
                 'sefaz_mg_cadin',
@@ -2386,6 +2431,9 @@ class ResultadoDetalhePresenter
                 'cnj_seeu_processos',
                 'ofac_sancoes',
                 'onu_sancoes',
+                'ue_sancoes',
+                'uk_sancoes',
+                'pep_cgu',
                 'tse_processos',
                 'trf2_processos',
                 'trf5_processos',
@@ -3173,14 +3221,16 @@ class ResultadoDetalhePresenter
             if (isset(self::CONTAGEM_STRIP[$chave]) && in_array($situacao, ['SUCESSO', 'NAO_ENCONTRADO'], true)) {
                 [$campo, $singular, $plural] = self::CONTAGEM_STRIP[$chave];
                 $total = (int) ($d[$campo] ?? 0);
+                $rotulo = $total > 0 ? $total.' '.($total === 1 ? $singular : $plural) : 'Nenhum registro';
+                if ($chave === 'garantia_safra' && ! empty($d['relacao_parcial'])) {
+                    $rotulo .= ' na lista parcial';
+                }
 
                 $strip[] = [
                     'chave' => $chave,
                     'sigla' => $sigla,
                     'titulo' => $this->nomeFonte($chave),
-                    'label' => $total > 0
-                        ? $total.' '.($total === 1 ? $singular : $plural)
-                        : 'Nenhum registro',
+                    'label' => $rotulo,
                     'hex' => '#0f766e',
                     'estado' => 'neutro',
                     'motivo' => null,
@@ -4162,6 +4212,14 @@ class ResultadoDetalhePresenter
         return $alvo['nome'].' ('.$papel.')';
     }
 
+    private function empregador(array $dados): array
+    {
+        $nome = $this->textoRegistro($dados['empregador'] ?? null);
+        $tipo = (string) (($dados['documento'] ?? null) ?: 'PJ');
+
+        return $this->item('Empregador', TextoOficial::nomeEntidade($nome, $tipo));
+    }
+
     private function item(string $label, mixed $valor, ?string $tooltip = null): array
     {
         return ['label' => $label, 'valor' => \App\Support\RegistroImoveisApresentacao::texto($this->texto($valor)), 'tooltip' => $this->limpar($tooltip)];
@@ -4733,14 +4791,13 @@ class ResultadoDetalhePresenter
      * venda" na cabeça de quem lê, e ela não é isso — é o teto da posse do dono atual.
      */
     /**
-     * Família AppConsultaAi (21/11/2026): Serasa e as 13 veiculares por placa. Estão FORA de venda e
+     * Família AppConsultaAi (21/11/2026): as 13 veiculares por placa. Estão FORA de venda e
      * ganharam card em 06/12/2026 (decisão do Felipe) para nenhuma fonte registrada rodar sem
      * aparecer no detalhe, o defeito do lote 275.
      *
      * Cada fonte devolve um resumo próprio, então o card é genérico e não descarta nada: escalar vira
      * item, mapa vira itens com o rótulo do pai e lista vira lista em campos. Sem badge e com sigla
-     * neutra (`SIGLAS_DADOS`): no Serasa "Positiva" é ter restrição, e o selo certo fica para quando a
-     * fonte entrar em venda e ganhar card próprio, como o bureau da Sollos.
+     * neutra (`SIGLAS_DADOS`): o selo certo fica para quando a fonte entrar em venda.
      */
     private function blocoAppConsultaAi(string $chave, array $d, int|string|null $resultadoId = null): array
     {
@@ -5342,10 +5399,14 @@ class ResultadoDetalhePresenter
             // em que a base viu cada um. `praca`, e não `cidade`, porque o valor é "SCPC SAO PAULO".
             'informante' => 'Informante',
             'data_debito' => 'Débito em',
+            'natureza' => 'Natureza',
             'data_disponibilizacao' => 'Incluído em',
             'praca' => 'Base',
             'contato' => 'Contato',
             'visto_em' => 'Visto pela base em',
+            // Cobranças no Quod: uma linha por relação (negativações, ações, falências, cheques).
+            'relacao' => 'Relação',
+            'ocorrencias' => 'Ocorrências',
             // Histórico Veicular (Direct Data): a linha é o VEÍCULO. Sem estes rótulos o presenter
             // descartava os quatro campos e imprimia "Registro retornado pela fonte." três vezes —
             // o cliente pagou, a origem devolveu placa e chassi, e a tela não mostrou nenhum dos
@@ -5376,11 +5437,34 @@ class ResultadoDetalhePresenter
             // TCU, contas irregulares para fins eleitorais: até quando o julgamento produz efeito
             // eleitoral (`dataFinalFinsEleitorais` da lista pública).
             'efeito_eleitoral_ate' => 'Efeito eleitoral até',
+            // Representações fiscais para fins penais (RFFP da Receita).
+            'unidade_receita' => 'Unidade da Receita',
+            'encaminhamento' => 'Encaminhamento',
+            'data_encaminhamento' => 'Encaminhada em',
+            'responsaveis' => 'Responsáveis',
+            'tipificacao' => 'Tipificação',
+            'ilicito' => 'Ilícito',
         ];
-        $linhas = array_map(function ($registro) use ($rotulos): string {
+
+        $rotulos = match ($chave) {
+            'garantia_safra' => GarantiaSafraFonte::COLUNAS,
+            'ue_sancoes', 'uk_sancoes' => FonteSancaoNominal::COLUNAS_BASE_PROPRIA,
+            'pep_cgu' => PepCguFonte::COLUNAS,
+            default => $rotulos,
+        };
+
+        $linhas = array_map(function ($registro) use ($rotulos, $chave): string {
             $partes = [];
             foreach ($rotulos as $campo => $rotulo) {
-                $valor = $this->textoRegistro(((array) $registro)[$campo] ?? null);
+                $bruto = ((array) $registro)[$campo] ?? null;
+                $valor = $chave === 'garantia_safra' && $campo === 'valor'
+                    ? $this->valorMonetario($bruto)
+                    : $this->textoRegistro($bruto);
+
+                // Sem data a pessoa fica na lista; o card diz que o prazo é desconhecido, não omite.
+                if ($chave === 'pep_cgu' && $campo === 'fim_carencia') {
+                    $valor ??= 'não informado pela CGU';
+                }
 
                 // O grau também é normalizado na LEITURA, e não só quando a fonte grava: resultado
                 // já pago antes de 2026-08-29 tem `Irmão(A)` no jsonb, e regravar consulta paga
@@ -5394,8 +5478,15 @@ class ResultadoDetalhePresenter
                 // nenhuma minúscula, então campo que já vem bem escrito passa intacto e a regra é
                 // idempotente — por isso é seguro num mapa compartilhado por dezenas de fontes.
                 // Normaliza na LEITURA, como o grau acima: o lote 557 já foi pago com o valor cru.
-                if ($valor !== null && in_array($campo, self::CAMPOS_NOME_PROPRIO, true)) {
-                    $valor = TextoOficial::nomeProprio($valor) ?? $valor;
+                // Na PEP o órgão é "CIDADE-UF", que a regra escreveria "Cidade-Uf": fica como a CGU publica.
+                if ($valor !== null && $chave !== 'pep_cgu' && in_array($campo, self::CAMPOS_NOME_PROPRIO, true)) {
+                    $tipo = match ($campo) {
+                        'razao_social', 'empresas' => 'PJ',
+                        'empregador' => data_get($registro, 'documento') ?: 'PJ',
+                        'nome_informado', 'cadastro_receita', 'nome_beneficiario', 'detentor', 'titular' => data_get($registro, 'documento') ?? data_get($registro, 'cnpj') ?? data_get($registro, 'cpf'),
+                        default => null,
+                    };
+                    $valor = TextoOficial::nomeEntidade($valor, is_string($tipo) ? $tipo : null) ?? $valor;
                 }
 
                 // Vocabulário FECHADO do CEPIM (21 valores medidos): a tabela devolve o que o campo
@@ -5453,18 +5544,25 @@ class ResultadoDetalhePresenter
         if ($badge !== null && $this->ehPesquisaProcessual($chave)) {
             $badge['label'] = $this->rotuloPesquisaProcessual($d, $badge) ?? $badge['label'];
         }
+        $recorteSafra = $chave === 'garantia_safra' && ! empty($d['relacao_parcial'])
+            ? " nos {$d['total_registros']} primeiros"
+            : '';
         $itens = [
             // No BCB o `status` é o par Positiva/Negativa gravado para o motor, e "Positiva" solta
             // na tela se lê como certidão positiva. A linha "Possui valores a receber" já diz o fato.
             // Bureau de crédito (2026-10-07) pela mesma razão: no score "Positiva" é TER negativação, e no
             // Quod e na renda é só "achou". O fato vai na linha "Negativações" e nos dados do próprio card.
-            $this->item('Situação informada', in_array($chave, ['bcb_valores_receber', ...self::CREDITO_BUREAU], true) ? null : ($d['status'] ?? null)),
-            $this->item('Negativações', in_array($chave, ['credito_score_pf', 'credito_score_pj'], true) && isset($d['total_registros'])
+            $this->item('Situação informada', in_array($chave, ['bcb_valores_receber', 'garantia_safra', 'pep_cgu', ...self::CREDITO_BUREAU], true) ? null : ($d['status'] ?? null)),
+            $this->item('Negativações', in_array($chave, ['credito_score_pf', 'credito_score_pj', 'serasa'], true) && isset($d['total_registros'])
                 ? ((int) $d['total_registros'] > 0 ? (string) $d['total_registros'] : 'Nenhuma')
                 : null),
             // Bureau de crédito: o score é estimativa da origem, e o rótulo diz isso.
             $this->item('Score de crédito (estimativa da origem)', $d['score'] ?? null),
             $this->item('Faixa do score', $d['score_faixa'] ?? null),
+            $this->item('Motivo do score', $chave === 'serasa' ? ($d['score_motivo'] ?? null) : null),
+            $this->item('Probabilidade de inadimplência', $chave === 'serasa' ? ($d['probabilidade'] ?? null) : null),
+            $this->item('Protestos informados', $chave === 'serasa' ? ($d['protestos_informados'] ?? null) : null),
+            $this->item('Cheques sem fundo', $chave === 'serasa' ? ($d['cheques_sem_fundo'] ?? null) : null),
             $this->item('Nome', $d['nome'] ?? $d['interessado'] ?? null),
             $this->item('Nome fantasia', $d['nome_fantasia'] ?? null),
             $this->item('Data de abertura', $d['data_abertura'] ?? null),
@@ -5476,12 +5574,13 @@ class ResultadoDetalhePresenter
             $this->item('Fonte de renda', $d['fonte_renda'] ?? null),
             $this->item('Profissão', $d['profissao'] ?? null),
             $this->item('Documento', $d['documento'] ?? $d['cpf_cnpj'] ?? $d['numero_documento'] ?? null),
-            $this->item('Empregador', $d['empregador'] ?? null),
+            $this->empregador($d),
             $this->item('Placa', $d['placa'] ?? null),
             $this->item('Certidão nº', $d['certidao_codigo'] ?? null),
             $this->item('Emissão', $d['emissao_data'] ?? null),
             $this->item('Validade', $d['data_validade'] ?? null),
-            $this->item('Total de registros', $this->totalRegistrosComPaginas($d)),
+            $this->item('Recebeu o Garantia-Safra', $chave === 'garantia_safra' && isset($d['recebeu']) ? $this->simNao($d['recebeu']) : null),
+            $this->item($chave === 'garantia_safra' ? 'Pagamentos'.$recorteSafra : 'Total de registros', $this->totalRegistrosComPaginas($d)),
             $this->item('Total de pendências', $d['total_pendencias'] ?? null),
             // CENPROT-SP: cartórios envolvidos e se a origem devolveu a relação completa.
             $this->item('Cartórios', $d['total_cartorios'] ?? null),
@@ -5492,7 +5591,7 @@ class ResultadoDetalhePresenter
             $this->item('Protocolo da consulta', $d['protocolo_consulta'] ?? null),
             // Dinheiro sempre formatado: as fontes gravam float (CENPROT: 30304.86) e o card exibia
             // o número cru. `valorMonetario` deixa passar string já formatada em pt-BR.
-            $this->item('Valor total', $this->valorMonetario($d['valor_total'] ?? $d['valor_infracoes'] ?? $d['total_divida'] ?? null)),
+            $this->item('Valor total'.$recorteSafra, $this->valorMonetario($d['valor_total'] ?? $d['valor_infracoes'] ?? $d['total_divida'] ?? null)),
             $this->item('Valor ajuizado', $this->valorMonetario($d['valor_ajuizado'] ?? null)),
             $this->item('Valor das dívidas', $this->valorMonetario($d['valor_dividas'] ?? null)),
             $this->item('Valor dos encargos', $this->valorMonetario($d['valor_encargos'] ?? null)),
@@ -5507,6 +5606,7 @@ class ResultadoDetalhePresenter
             ),
             $this->item('Resumo oficial', $d['resumo_url'] ?? null),
             $this->item('Site de origem', $d['site_origem'] ?? null),
+            $this->item('Competência da lista', $chave === 'pep_cgu' ? $this->competenciaBr($d['competencia'] ?? null) : null),
             $this->item(
                 'Possui valores a receber',
                 array_key_exists('possui_valores_receber', $d)
@@ -7472,6 +7572,21 @@ class ResultadoDetalhePresenter
             }
         }
 
+        $fonteComFicha = match ($chave) {
+            'ambiental_documento' => new \App\Services\Consultas\Fontes\Advocacia\AmbientalDocumentoFonte,
+            'cib_imovel' => new \App\Services\Consultas\Fontes\Advocacia\CibImovelFonte,
+            'mapa_propriedade' => new \App\Services\Consultas\Fontes\Advocacia\MapaPropriedadeFonte,
+            default => null,
+        };
+        foreach ($fonteComFicha?->fichasComprovante($d) ?? [] as $secao) {
+            foreach ($secao['itens'] as $item) {
+                $itens[] = $this->item($item['rotulo'], $item['valor'], $item['nota'] ?? null);
+            }
+            foreach ($secao['listas'] as $lista) {
+                $listas[] = $this->lista($secao['titulo'], $lista['linhas'] ?: [$secao['meta']]);
+            }
+        }
+
         $bloco = $this->bloco(
             $chave,
             $this->nomeFonte($chave),
@@ -7556,6 +7671,7 @@ class ResultadoDetalhePresenter
             // que foi pedido), mas as de origem PRÓPRIA trazem — e é o que confirma, olhando o
             // card, que o documento emitido é do alvo certo e não de um homônimo.
             $this->item('Contribuinte', $d['contribuinte'] ?? null),
+            $this->empregador($d),
             // Certidão de OBRA: o sujeito certificado é a obra, não quem consultou. Sem estas duas
             // linhas o card não diria DE QUAL obra ele fala — e quem consultou três no mesmo lote
             // não teria como distinguir os documentos. Só a `cnd_obra` traz os campos; nas demais

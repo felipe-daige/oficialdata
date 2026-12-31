@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\Account;
 use App\Models\RelatorioPedido;
+use App\Services\Api\AndamentosParceiro;
 use App\Services\Api\RelatoriosApi;
 use App\Services\Api\SaudeRelatoriosApi;
 use App\Services\Consultas\Fontes\Advocacia\CndImovelMunicipalFonte;
@@ -39,6 +40,10 @@ class RelatoriosApiController extends Controller
             return $negado;
         }
         $dados = $this->validar($request, $tipo, false);
+        // Fora do try: a recusa por conta é 403, e o catch de RuntimeException a viraria 422 sem motivo.
+        if ($dados['credito_completo'] ?? false) {
+            \App\Services\Relatorios\CreditoRelatorio::autorizar(null, (int) $this->conta()->id);
+        }
 
         try {
             return RespostaApi::sucessoSemCobranca([$this->relatorios->orcar($this->conta(), $tipo, $dados)], $request);
@@ -53,6 +58,9 @@ class RelatoriosApiController extends Controller
             return $negado;
         }
         $dados = $this->validar($request, $tipo, true);
+        if ($dados['credito_completo'] ?? false) {
+            \App\Services\Relatorios\CreditoRelatorio::autorizar(null, (int) $this->conta()->id);
+        }
         $marca = $dados['marca'] ?? null;
         if ($marca !== null && ! in_array((int) $this->conta()->id, (array) config('api.relatorios.marca_ficha', []), true)) {
             return RespostaApi::erroTransporte(422, 'Marca não liberada.', ['Esta conta não pode pedir o relatório com esta marca.'], $request);
@@ -81,6 +89,26 @@ class RelatoriosApiController extends Controller
 
         return RespostaApi::json(202, RespostaApi::envelope(code: 202, codeMessage: 'Pedido aceito.', data: [self::projetar($p)],
             billable: $cobrou, price: $cobrou ? (float) $p->preco_cobrado : 0.0, request: $request), $request);
+    }
+
+    public function andamentos(Request $request, AndamentosParceiro $andamentos): JsonResponse
+    {
+        if ($erro = $this->porta($request)) {
+            return $erro;
+        }
+        $listas = $request->validate([
+            'relatorios' => ['sometimes', 'array', 'list', 'max:200'],
+            'documentos' => ['sometimes', 'array', 'list', 'max:200'],
+        ]);
+        if (count($listas['relatorios'] ?? []) + count($listas['documentos'] ?? []) > 200) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['documentos' => 'Informe até 200 IDs no total.']);
+        }
+        $request->validate([
+            'relatorios.*' => ['required', 'integer', 'min:1'],
+            'documentos.*' => ['required', 'integer', 'min:1'],
+        ]);
+
+        return RespostaApi::sucessoSemCobranca([$andamentos->consultar($this->conta(), $listas['relatorios'] ?? [], $listas['documentos'] ?? [])], $request);
     }
 
     public function acompanhar(Request $request, string $protocolo): JsonResponse
@@ -177,7 +205,8 @@ class RelatoriosApiController extends Controller
         return [
             'protocolo' => (string) $p->id,
             'referencia' => data_get($p->composicao, 'referencia_parceiro'),
-            'status' => $p->status,
+            'espera' => isset($p->composicao['espera_teto']) ? 'cartorio' : null,
+            'status' => AndamentosParceiro::statusRelatorio($p),
             'etapa' => $p->etapa,
             // Aberto: cada consulta com o estado dela, para o parceiro mostrar ao vivo. Problema aqui não derruba o acompanhamento.
             'andamento' => rescue(fn () => app(\App\Services\Api\AndamentoApi::class)->relatorio($p), null, report: true),
@@ -220,6 +249,9 @@ class RelatoriosApiController extends Controller
                 'bens' => $p->tipo === 'bens' ? data_get($p->achados, 'bens') : null,
                 'fontes' => $p->tipo === 'bens' ? data_get($p->achados, 'fontes') : null,
                 'iptu_negativa' => data_get($p->achados, 'iptu_negativa'),
+                // CIB × matrícula (22/12/2026): o cadastro da prefeitura e cada conferência com onde ir e o que levar.
+                'cib' => data_get($p->achados, 'cib'),
+                'conferencia_cib' => data_get($p->achados, 'conferencia_cib'),
                 // Kit da escritura: o checklist da capa. O caminho do arquivo no disco nunca sai daqui.
                 'documentos' => data_get($p->composicao, 'opcoes.modo') === 'escritura'
                     ? array_values(array_map(fn ($d) => array_diff_key((array) $d, ['path' => true]), (array) data_get($p->achados, 'documentos', []))) : null,
@@ -229,8 +261,9 @@ class RelatoriosApiController extends Controller
                 // Posso alugar? (15/12/2026): o inquilino e o fiador, no mesmo formato.
                 'pessoas' => self::compra($p) || $p->tipo === 'inquilino' ? \App\Services\Relatorios\LeitorResultados::comTema(data_get($p->achados, 'pessoas')) : null,
                 'processos_onus' => self::compra($p) ? data_get($p->achados, 'processos_onus') : null,
+                'credito' => data_get($p->achados, 'credito'),
                 'paginas' => $p->paginas,
-            ], fn ($v) => $v !== null) : null,
+            ], fn ($v) => $v !== null) + (array) data_get($p->achados, 'terra', []) : null,
         ];
     }
 
@@ -238,7 +271,7 @@ class RelatoriosApiController extends Controller
     {
         // Posso comprar?, Pronto para anunciar e Kit da escritura (14/12/2026) devolvem quem a matrícula mostra;
         // o vigia tem bloco próprio (`vigia`).
-        return $p->tipo === 'imovel' && in_array((string) data_get($p->composicao, 'opcoes.modo', 'compra'), ['compra', 'anunciar', 'escritura'], true);
+        return $p->tipo === 'imovel' && in_array((string) data_get($p->composicao, 'opcoes.modo', 'compra'), ['compra', 'anunciar', 'escritura', 'regular', ...ComposicaoImovel::MODOS_RURAIS], true);
     }
 
     /** O vigia sem a base nem os vistos (que guardam número de processo por vendedor): só agenda, rodadas e avisos. */
@@ -304,6 +337,7 @@ class RelatoriosApiController extends Controller
                 'documento' => ['required', 'string', 'max:20'],
                 'nome' => ['nullable', 'string', 'max:200'],
                 'uf' => ['required', Rule::in(ComposicaoEssencial::UFS)],
+                'credito_completo' => ['sometimes', 'boolean'],
                 'aluguel' => ['required', 'numeric', 'min:1', 'max:1000000'],
                 'aceite' => $pedido ? ['accepted'] : ['sometimes'],
                 'finalidade' => ['nullable', 'string', 'min:'.(int) config('advocacia.sensivel.finalidade_min', 10), 'max:500'],
@@ -318,6 +352,12 @@ class RelatoriosApiController extends Controller
             ]);
         }
 
+        $proprietarios = $tipo === 'imovel' && in_array($request->input('modo'), ComposicaoImovel::MODOS_COM_PROPRIETARIOS, true);
+        $pessoas = $proprietarios ? 'proprietarios' : 'vendedores';
+        [$codigo, $uf, $municipio] = $proprietarios
+            ? ['codigo', 'uf', 'municipio']
+            : ['codigo_imovel', 'uf_sede', 'municipio_sede'];
+
         return $request->validate($comum + ($tipo === 'bens' ? [
             'documento' => ['required', 'string', 'max:20'],
             'nome' => ['required', 'string', 'min:3', 'max:200'],
@@ -325,19 +365,30 @@ class RelatoriosApiController extends Controller
             'ufs' => ['required', 'array', 'min:1', 'max:27'],
             'ufs.*' => ['required', Rule::in(ComposicaoEssencial::UFS)],
         ] : [
+            'credito_completo' => ['sometimes', 'boolean'],
             'modo' => ['required', Rule::in(ComposicaoImovel::MODOS)],
             'imovel.matricula' => ['required', 'string', 'max:30'],
             'imovel.cartorio' => ['required', 'string', 'max:10'],
             'imovel.municipio' => ['required', 'string', 'max:100'],
             'imovel.uf' => ['required', Rule::in(ComposicaoEssencial::UFS)],
-            'vendedores' => ['required', 'array', 'min:1', 'max:4'],
-            'vendedores.*.documento' => ['required', 'string', 'max:20'],
-            'vendedores.*.nome' => ['required', 'string', 'min:3', 'max:200'],
-            'vendedores.*.nascimento' => ['nullable', 'date_format:Y-m-d', 'before:today'],
+            $pessoas => ['required', 'array', 'min:1', 'max:4'],
+            $pessoas.'.*.documento' => ['required', 'string', 'max:20'],
+            $pessoas.'.*.nome' => ['required', 'string', 'min:3', 'max:200'],
+            $pessoas.'.*.nascimento' => ['nullable', 'date_format:Y-m-d', 'before:today'],
             // Kit da escritura: UF do domicílio, quando difere da do imóvel (certidão cível do TJ de lá).
-            'vendedores.*.uf' => ['nullable', Rule::in(ComposicaoEssencial::UFS)],
+            $pessoas.'.*.uf' => ['nullable', Rule::in(ComposicaoEssencial::UFS)],
+            'car' => [$proprietarios ? 'required' : 'nullable', 'string', 'max:60'],
+            'nirf' => ['nullable', 'string', 'size:8'],
+            'ccir' => ['nullable', "array:{$codigo},{$uf},{$municipio}"],
+            'ccir.'.$codigo => ['required_with:ccir', 'string', 'max:30'],
+            'ccir.'.$uf => ['required_with:ccir', Rule::in(ComposicaoEssencial::UFS)],
+            'ccir.'.$municipio => ['required_with:ccir', 'string', 'max:100'],
             'iptu_prefeitura' => ['nullable', 'string', 'max:60'],
             'iptu_inscricao' => ['nullable', 'string', 'max:40'],
+            // CIB do imóvel (22/12/2026): o código, ou a inscrição na cidade da matrícula (sem ela, vale a do IPTU).
+            // Obrigatório no `regular` ("Meu imóvel está regular?"), conferido no domínio.
+            'cib' => ['nullable', 'string', 'max:12'],
+            'cib_inscricao' => ['nullable', 'string', 'max:40'],
             // Vigia até a escritura: a data (AAAA-MM-DD, janela conferida no domínio) e o celular do aviso.
             'escritura_em' => ['required_if:modo,vigia', 'nullable', 'date_format:Y-m-d'],
             'aviso' => ['nullable', 'array'],

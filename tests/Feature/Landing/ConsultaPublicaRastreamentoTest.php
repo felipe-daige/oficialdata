@@ -99,16 +99,14 @@ it('deixa o googlebot verificado passar do limite por ip', function () {
 
 it('limita o impostor por ip como qualquer visitante', function () {
     dnsFalso('host.provedor-qualquer.com', ['198.51.100.7']);
-    $status = [];
 
     foreach (range(1, 31) as $i) {
-        $status[] = $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.7'])
+        $resposta = $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.7'])
             ->withHeader('User-Agent', UA_GOOGLEBOT)
-            ->get('/consulta/'.CNPJ_RASTREIO)
-            ->getStatusCode();
+            ->get('/consulta/'.CNPJ_RASTREIO);
     }
 
-    expect(end($status))->toBe(429);
+    $resposta->assertStatus(429)->assertDontSee('wa.me');
 });
 
 it('segura robo em 503 quando o orcamento de chamadas a origem acaba', function () {

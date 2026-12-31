@@ -19,7 +19,7 @@
     <meta name="robots" content="noindex,nofollow">
     
     <!-- Favicon -->
-    <link rel="icon" type="image/png" href="{{ asset('binary_files/logo/oficialdata-icon-256.png') }}">
+    <x-favicon />
 
     <!-- Open Graph (WhatsApp, Facebook) -->
     <meta property="og:type" content="website">
@@ -62,6 +62,8 @@
          o ApexCharts faz em `carregarBiblioteca()` (`public/js/layout.js`).
          Medições: docs/plataforma/carregamento.md --}}
     <script src="{{ asset('js/layout.js') }}?v={{ filemtime(public_path('js/layout.js')) }}"></script>
+    <link rel="stylesheet" href="{{ asset('css/confirmar.css') }}?v={{ filemtime(public_path('css/confirmar.css')) }}">
+    <script src="{{ asset('js/confirmar.js') }}?v={{ filemtime(public_path('js/confirmar.js')) }}"></script>
     <script src="{{ asset('js/toast.js') }}?v={{ filemtime(public_path('js/toast.js')) }}"></script>
     {{-- Spinner + dim padrão das telas que recarregam via AJAX (componente status-carregando).
          Mora aqui porque no SPA o script inline da view roda antes de um <script src> da própria
@@ -162,7 +164,7 @@
          Não é só um aviso: quem clica no tour está pedindo para ser ensinado, então a caixa já
          entrega o caminho até o suporte — WhatsApp direto, com o texto pronto. --}}
     <x-modal-painel id="modal-tour-breve" titulo="Tour guiado"
-                    subtitulo="Função em desenvolvimento" largura="30rem" :z="60">
+                    subtitulo="Função em desenvolvimento" tamanho="pequena" :z="60">
         <p class="text-sm text-gray-700 leading-relaxed">
             O tour guiado da plataforma ainda está em desenvolvimento. Se precisar de
             <strong>treinamento</strong> ou quiser <strong>tirar dúvidas</strong>, fale com o
@@ -212,13 +214,8 @@
     <script>
         window.topbarRegistro = @json(\App\Support\Breadcrumb::registro());
         window.topbarHome = @json(isset($accountContext) ? $accountContext->rotaInicial() : '/app/dashboard');
-        @if(auth()->user()?->is_admin)
-            {{-- Telas do console para a trilha do SPA nomear a tela do admin sem uma segunda
-                 cópia da árvore no JS. Fonte: App\Support\AdminNav. --}}
-            window.topbarConsole = @json(\App\Support\AdminNav::telasParaTrilha());
-        @endif
     </script>
-    <x-modal-painel id="modal-colaboracao" titulo="Criar tarefa" largura="46rem" fechar="fecharColaboracao()" fundo="confirma" :z="80">
+    <x-modal-painel id="modal-colaboracao" titulo="Criar tarefa" tamanho="media" fechar="fecharColaboracao()" fundo="confirma" :z="80">
         <div id="colaboracao-modal-corpo" aria-live="polite"></div>
         <x-slot:rodape>
             <div class="colab colab-modal-footer colab-actions">
@@ -240,8 +237,8 @@
     <script src="{{ asset('js/tour-guiado.js') }}?v={{ filemtime(public_path('js/tour-guiado.js')) }}"></script>
     <script src="{{ asset('js/command-palette.js') }}?v={{ filemtime(public_path('js/command-palette.js')) }}"></script>
     <link rel="stylesheet" href="{{ asset('css/admin-console.css') }}?v={{ filemtime(public_path('css/admin-console.css')) }}">
+    <script>window.topbarConsole = @json(array_reverse(\App\Support\Admin\MenuAdmin::destinos(), true));</script>
     <script>window.adminBuscaUrl = @json(($actorUser ?? auth()->user())?->is_admin ? '/app/admin/busca' : null);</script>
-    <script src="{{ asset('js/admin-console.js') }}?v={{ filemtime(public_path('js/admin-console.js')) }}"></script>
     <script src="{{ asset('js/error-inline.js') }}?v={{ filemtime(public_path('js/error-inline.js')) }}"></script>
     <script src="{{ asset('js/mobile-filters.js') }}?v={{ is_file(public_path('js/mobile-filters.js')) ? filemtime(public_path('js/mobile-filters.js')) : 1 }}"></script>
     <link rel="stylesheet" href="{{ asset('css/filtros-auto.css') }}?v={{ filemtime(public_path('css/filtros-auto.css')) }}">

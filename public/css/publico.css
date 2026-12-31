@@ -107,7 +107,7 @@
 .publico .pub-cat__cab { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 32px; }
 .publico .pub-cat__olho { margin: 0; color: #8fbcff; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 .publico .pub-cat h2 { margin: 8px 0 0; color: #fff; font-size: clamp(28px, 3vw, 40px); line-height: 1.12; letter-spacing: -.025em; }
-.publico .pub-cat__todas { flex: none; min-height: 48px; padding: 0 24px; border: 0; border-radius: 12px; background: #fff; color: #0d1c30; font: 700 16px/1 Inter, sans-serif; cursor: pointer; }
+.publico .pub-cat__todas { flex: none; min-height: 48px; padding: 0 24px; border: 0; border-radius: 12px; background: #fff; color: #0d1c30; font: 700 16px/1 Archivo, sans-serif; cursor: pointer; }
 .publico .pub-cat__todas:hover { background: #e6eef9; }
 .publico .pub-cat__grade { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
 .publico .pub-bloco { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 22px; border-radius: 20px; background: #122139; border: 1px solid #22375a; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: border-color .15s, transform .15s; }

@@ -6,8 +6,8 @@ use App\Support\CertidaoBadge;
 use App\Support\Marca;
 
 /**
- * Tokens de identidade visual dos relatórios (PDF + XLSX).
- * Fonte única de cores/marca — alinhada ao design system DANFE e ao CertidaoBadge.
+ * Cores de estado das planilhas (XLSX), das telas que herdaram a mesma régua e do PDF antigo que a
+ * Ficha ainda usa (`reports.consulta-lote`). Os PDFs novos seguem as cores de `docs/plataforma/pdf.md`.
  */
 final class ReportTheme
 {
@@ -21,12 +21,7 @@ final class ReportTheme
 
     public const NEUTRO = '#9ca3af';
 
-    public const NAO_ENCONTRADA = '#6b7280';
-
     public const OUTRO = '#374151';
-
-    /** Caminho do ícone embutido no header dos relatórios. */
-    private const LOGO_PATH = 'binary_files/logo/oficialdata-icon-512.png';
 
     public static function brandName(): string
     {
@@ -76,23 +71,5 @@ final class ReportTheme
             str_contains($r, 'NÃO INFORMADO') || str_contains($r, 'NAO INFORMADO') => '#6b7280',
             default => '#6b7280',
         };
-    }
-
-    /** Logo como data-URI base64 para embed no dompdf (isRemoteEnabled=false). */
-    public static function logoBase64(): ?string
-    {
-        $path = public_path(self::LOGO_PATH);
-
-        if (! is_file($path)) {
-            return null;
-        }
-
-        $bin = @file_get_contents($path);
-
-        if ($bin === false) {
-            return null;
-        }
-
-        return 'data:image/png;base64,'.base64_encode($bin);
     }
 }

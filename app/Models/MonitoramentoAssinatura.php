@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Consultas\FontesRetiradas;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -26,6 +27,9 @@ class MonitoramentoAssinatura extends Model
      * preservados pra reativação quando houver folga/upgrade.
      */
     public const MOTIVO_DOWNGRADE = 'downgrade_auto';
+
+    /** Hora (UTC) da varredura recorrente em `routes/console.php`. A tela diz quando ela roda. */
+    public const HORA_VARREDURA_RECORRENTE = '04:00';
 
     /** Agenda por `frequencia_dias` — tudo o que existia antes de 2026-10-14. */
     public const MODO_FREQUENCIA = 'frequencia';
@@ -111,6 +115,7 @@ class MonitoramentoAssinatura extends Model
      */
     public function usaAlaCarte(): bool
     {
+        // O modo vem da seleção original. Retirar a última fonte não contrata um plano.
         return ! empty($this->fontes);
     }
 
@@ -121,7 +126,12 @@ class MonitoramentoAssinatura extends Model
      */
     public function fontesSelecionadas(): array
     {
-        return array_values(array_filter((array) $this->fontes));
+        return FontesRetiradas::filtrar(array_filter((array) $this->fontes));
+    }
+
+    public function temFonteRetirada(): bool
+    {
+        return array_intersect((array) $this->fontes, FontesRetiradas::CHAVES) !== [];
     }
 
     /**
@@ -138,7 +148,10 @@ class MonitoramentoAssinatura extends Model
      */
     public function fontesDoCiclo(): array
     {
-        $fontes = $this->fontesSelecionadas();
+        $fontes = \App\Support\Monitoramento\LeituraProcessos::durante(fn () => array_values(array_filter(
+            $this->fontesSelecionadas(), fn (string $chave) => ! \App\Support\FonteSensivel::exigeLiberacao($chave)
+                || \App\Support\FonteSensivel::liberadaPara($this->user, $chave),
+        )));
 
         if ($fontes === [] || $this->finalidadeSensivelVigente() !== null) {
             return $fontes;
@@ -225,22 +238,32 @@ class MonitoramentoAssinatura extends Model
      */
     public function custoCiclo(): float
     {
-        // À la carte: custo unitário = total da seleção precificada (com kit/preset do dono),
-        // fonte única de verdade que o disparo e o estorno também usam. Legado: custo do plano,
-        // com o MESMO desconto do plano de assinatura que o à la carte já levava (2026-08-22) —
-        // sem isso quem assina um tier pago ficava preso pagando cheio pra sempre numa assinatura
-        // de monitoramento aberta antes da migração à la carte.
-        $unit = $this->usaAlaCarte()
-            ? (float) app(\App\Services\Advocacia\CatalogoFontesAvulsas::class)
-                ->precificar($this->fontesDoCiclo(), (int) $this->user_id)['total']
-            : app(\App\Services\Entitlements\EntitlementService::class)
-                ->comDesconto($this->user, (float) ($this->plano->custo_creditos ?? 0));
+        $unit = $this->custoUnitarioCiclo();
 
         if ($this->grupo_id) {
             return round($this->membrosDoGrupo()->count() * $unit, 2);
         }
 
         return round($unit, 2);
+    }
+
+    /** Preço de um alvo, compartilhado pelo executor e pela projeção da carteira. */
+    public function custoUnitarioCiclo(?\App\Services\Advocacia\CatalogoFontesAvulsas $catalogo = null): float
+    {
+        // À la carte: custo unitário = total da seleção precificada (com kit/preset do dono),
+        // fonte única de verdade que o disparo e o estorno também usam. Legado: custo do plano,
+        // com o MESMO desconto do plano de assinatura que o à la carte já levava (2026-08-22) —
+        // sem isso quem assina um tier pago ficava preso pagando cheio pra sempre numa assinatura
+        // de monitoramento aberta antes da migração à la carte.
+        if (! $this->usaAlaCarte()) {
+            return app(\App\Services\Entitlements\EntitlementService::class)
+                ->comDesconto($this->user, (float) ($this->plano->custo_creditos ?? 0));
+        }
+
+        $fontes = $this->fontesDoCiclo();
+
+        return $fontes === [] ? 0.0 : (float) ($catalogo ?? app(\App\Services\Advocacia\CatalogoFontesAvulsas::class))
+            ->precificar($fontes, (int) $this->user_id)['total'];
     }
 
     /**

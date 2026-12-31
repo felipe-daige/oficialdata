@@ -402,3 +402,21 @@ it('re-falha no reteste não reinicia a escada nem estica o prazo', function () 
         ->and($p->expira_em->equalTo($expira))->toBeTrue()
         ->and($p->ultima_mensagem)->toBe('nova');
 });
+
+it('manda o reteste inteiro do parceiro à fila e ignora uma entrega duplicada', function () {
+    Illuminate\Support\Facades\Queue::fake([App\Jobs\ReprocessarPendenciasParceiroJob::class]);
+    $this->lote->update(['origem' => ConsultaLote::ORIGEM_PARCEIRO]);
+    $fake = providerFake(new RespostaProvider('retry', 615, [], 'ainda fora', billable: false));
+    $p = pendenciaDe($this->user, $this->lote, $this->participante);
+    $p->update(['proximo_reteste_em' => now()->subMinute()]);
+    $this->artisan('consultas:reprocessar-pendencias')->assertSuccessful();
+    expect($fake->chamadas)->toBeEmpty()->and($p->fresh()->tentativas)->toBe(0);
+
+    Illuminate\Support\Facades\Queue::assertPushedOn('parceiro', App\Jobs\ReprocessarPendenciasParceiroJob::class);
+    $job = Illuminate\Support\Facades\Queue::pushed(App\Jobs\ReprocessarPendenciasParceiroJob::class)->sole();
+    app()->call([$job, 'handle']);
+    expect($fake->chamadas)->not->toBeEmpty()->and($p->fresh()->tentativas)->toBe(1);
+    $n = count($fake->chamadas);
+    app()->call([$job, 'handle']);
+    expect($fake->chamadas)->toHaveCount($n);
+});

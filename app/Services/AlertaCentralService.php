@@ -1348,20 +1348,6 @@ class AlertaCentralService
         $userId = $payload['user_id'];
         $consultaId = $payload['monitoramento_consulta_id'] ?? null;
 
-        // `dedup_extra` distingue alertas do MESMO tipo e do MESMO alvo que são, ainda assim,
-        // ocorrências independentes. Sem ele, dois processos do mesmo participante colidiam num
-        // hash só: o segundo sobrescrevia o primeiro, `notificarSeRelevante` via `notificado_em`
-        // já preenchido e engolia o e-mail — perda SILENCIOSA de prazo, que é o modo de falha que
-        // o monitoramento existe para evitar. Opcional: quem não passa mantém o hash de antes.
-        $hash = hash('sha256', implode(':', [
-            $userId,
-            $payload['tipo'],
-            $payload['participante_id'] ?? '',
-            $payload['cliente_id'] ?? '',
-            $consultaId ?? '',
-            $payload['dedup_extra'] ?? '',
-        ]));
-
         $data = [
             'tipo' => $payload['tipo'],
             'categoria' => 'monitoramento',
@@ -1379,6 +1365,24 @@ class AlertaCentralService
             ), fn ($v) => $v !== null) ?: null,
         ];
 
-        return $this->upsertAlerta($userId, $hash, $data);
+        return $this->upsertAlerta($userId, self::hashMonitoramento($payload), $data);
+    }
+
+    /** Permite identificar a fonte dos alertas antigos que guardaram só o identificador do ciclo. */
+    public static function hashMonitoramento(array $payload): string
+    {
+        // `dedup_extra` distingue alertas do MESMO tipo e do MESMO alvo que são, ainda assim,
+        // ocorrências independentes. Sem ele, dois processos do mesmo participante colidiam num
+        // hash só: o segundo sobrescrevia o primeiro, `notificarSeRelevante` via `notificado_em`
+        // já preenchido e engolia o e-mail — perda SILENCIOSA de prazo, que é o modo de falha que
+        // o monitoramento existe para evitar. Opcional: quem não passa mantém o hash de antes.
+        return hash('sha256', implode(':', [
+            $payload['user_id'],
+            $payload['tipo'],
+            $payload['participante_id'] ?? '',
+            $payload['cliente_id'] ?? '',
+            $payload['monitoramento_consulta_id'] ?? '',
+            $payload['dedup_extra'] ?? '',
+        ]));
     }
 }

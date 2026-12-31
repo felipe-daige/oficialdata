@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-15
+atualizado: 2026-12-21
 owner: Felipe
 tags: [produtos, relatorios, inquilino, locacao, credito, imobiliaria, design]
 ---
@@ -119,8 +119,8 @@ Uma versão. `relatorio_pedidos.tipo = 'inquilino'`.
 
 | Alvo | Preço Gratuito | Custo estimado | Inclui |
 |---|---:|---:|---|
-| **CPF** | **R$ 29,00** | R$ 2,30 (R$ 4,10 com protesto positivo) | 1 UF (a do imóvel) |
-| **CNPJ** (locação comercial) | **R$ 39,00** | R$ 4,50 (R$ 6,30 com protesto positivo) | 1 UF |
+| **CPF** | **R$ 29,00** | Consultar a composição atual de CPF em `ComposicaoInquilino` | 1 UF (a do imóvel) |
+| **CNPJ** (locação comercial) | **R$ 39,00** | Consultar a composição atual de CNPJ em `ComposicaoInquilino` | 1 UF |
 | UF extra | R$ 9,90 | — | TJ de outra UF (onde o pretendente morou/operou) |
 
 - Planos pagos: mesmo desconto percentual do R1 (`margem_avulsa`), piso no custo.
@@ -143,8 +143,7 @@ Uma versão. `relatorio_pedidos.tipo = 'inquilino'`.
 5. **Finalidade pré-preenchida** ("Análise cadastral e de crédito para locação de imóvel"), editável,
    e um aceite obrigatório: "Declaro que o pretendente autorizou esta análise para fins de locação".
    Base legal: proteção do crédito e procedimentos preliminares de contrato (LGPD art. 7º, X e V).
-6. **Protesto como no R1:** a consulta COM datas direto (11/11/2026). O resumo saiu do contrato da
-   Sollos; a cadeia de reserva está em `relatorios.composicao.protestos`.
+6. **Protesto como no R1.** A única consulta de cartório é a nacional com datas. Na indisponibilidade, o relatório indica a lacuna. Resultados antigos continuam legíveis.
 
 ## 4. Conteúdo
 

@@ -18,7 +18,8 @@ use App\Support\AccountContext;
 use App\Support\BuscaAlvos;
 use App\Support\Documento;
 use App\Support\HoraBr;
-use App\Support\LimiteMemoria;
+use App\Support\Pdf\Exportacao;
+use App\Support\Reports\SenhaPdf;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -317,17 +318,8 @@ class DashboardController extends Controller
             ->orderBy('uf')
             ->pluck('uf');
 
-        // Dropdown do modal de dossiê em lote: lista leve, mesmo shape do filtro do BI.
-        $clientesDossie = Cliente::where('user_id', $userId)
-            ->where('ativo', true)
-            ->select('id', 'nome', 'documento', 'is_empresa_propria')
-            ->orderByDesc('is_empresa_propria')
-            ->orderBy('nome')
-            ->get();
-
         $data = [
             'clientes' => $clientes,
-            'clientesDossie' => $clientesDossie,
             'totalAtivos' => $totalAtivos,
             'totalInativos' => $totalInativos,
             'totalPJ' => $totalPJ,
@@ -532,54 +524,14 @@ class DashboardController extends Controller
         ], $viewData));
     }
 
-    /**
-     * Gera e baixa o dossiê completo do cliente em PDF.
-     */
-    public function clienteDossiePdf(Request $request, int $id)
+    public function clienteXlsx(Request $request, int $id)
     {
-        if (! Auth::check()) {
-            return redirect('/login');
-        }
-
-        $cliente = Cliente::where('id', $id)
-            ->where('user_id', Auth::id())
-            ->firstOrFail();
-
-        $arquivo = 'dossie_'.Documento::normalizar((string) $cliente->documento).'.pdf';
-
-        // ?top=10|20|50 → inclui os top N participantes por volume EFD junto no PDF
-        // (via pipeline do dossiê em lote com 1 cliente). Sem/0 → só o cliente.
-        $top = (int) $request->query('top', 0);
-        if (in_array($top, \App\Services\Clientes\DossieLoteBuilder::TOPS_VALIDOS, true)) {
-            $dados = app(\App\Services\Clientes\DossieLoteBuilder::class)
-                ->montar((int) Auth::id(), [$cliente->id], $top);
-            $dados['gerado_em'] = HoraBr::agora();
-
-            // Dossiês multiplicam páginas/tabelas no dompdf — mesmos tetos do lote/BI.
-            LimiteMemoria::garantir('1024M');
-            set_time_limit(240);
-
-            return $this->comTokenDownload(
-                \App\Support\PdfReport::render('reports.dossie.lote', $dados, 'portrait')
-                    ->download($arquivo),
-                $request
-            );
-        }
-
+        $cliente = Cliente::where('user_id', Auth::id())->findOrFail($id);
         $dados = app(\App\Services\Clientes\DossieClienteBuilder::class)->montar($cliente);
-
-        // ?formato=xlsx → planilha no modelo de design aprovado (mesma fonte do PDF)
-        if ($request->query('formato') === 'xlsx') {
-            return $this->comTokenDownload(
-                app(\App\Services\Dossie\DossieXlsxBuilder::class)
-                    ->download($dados, $cliente, str_replace('.pdf', '.xlsx', $arquivo)),
-                $request
-            );
-        }
+        $arquivo = 'dossie_'.Documento::normalizar((string) $cliente->documento).'.xlsx';
 
         return $this->comTokenDownload(
-            \App\Support\PdfReport::render('reports.dossie.cliente', $dados, 'portrait')
-                ->download($arquivo),
+            app(\App\Services\Dossie\DossieXlsxBuilder::class)->download($dados, $cliente, $arquivo),
             $request
         );
     }
@@ -849,35 +801,49 @@ class DashboardController extends Controller
             return redirect('/login');
         }
 
-        $clienteParam = $request->query('cliente_id');
-        $clienteId = ($clienteParam !== null && ctype_digit((string) $clienteParam)) ? (int) $clienteParam : null;
+        $grupos = $this->alertasGruposParaExport($request);
+        $clienteId = ctype_digit((string) $request->query('cliente_id')) ? (int) $request->query('cliente_id') : null;
+        $alertas = collect($grupos)->flatMap(fn ($g) => $g['alertas']->map(fn ($a) => [$g, $a]))
+            ->sortByDesc(fn ($par) => $par[1]->created_at?->getTimestamp() ?? 0)->values();
 
-        $grupos = $this->alertaCentralService->alertasAtivosAgrupados(Auth::id(), null, $clienteId);
+        $icones = ['processos' => 'balanca', 'monitoramento' => 'olho', 'compliance' => 'escudo', 'fornecedores' => 'predio',
+            'conta' => 'dinheiro', 'rede' => 'pessoas'];
+        $severidades = ['alta' => 'Severidade Alta', 'media' => 'Severidade Média', 'baixa' => 'Severidade Baixa'];
+        $linha = fn (array $par) => Exportacao::quando($par[1]->created_at) + [
+            'quem' => $par[1]->cliente?->razao_social ?? $par[1]->participante?->razao_social ?? '-',
+            'icone' => $icones[$par[0]['key']] ?? 'alerta',
+            'acao' => (string) $par[1]->titulo,
+            'descricao' => implode('. ', array_filter([trim((string) $par[1]->descricao, ' .'),
+                $severidades[$par[1]->severidade] ?? null, $par[1]->total_afetados ? number_format((int) $par[1]->total_afetados, 0, ',', '.').' afetados' : null])),
+            'origem' => $par[1]->vence_em?->format('d/m/Y') ?? '-',
+        ];
+        $altas = $alertas->filter(fn ($par) => $par[1]->severidade === 'alta');
+        $escopo = $clienteId === null ? 'Toda a Carteira'
+            : (string) (Cliente::where('user_id', Auth::id())->whereKey($clienteId)->value('razao_social') ?? 'Cliente #'.$clienteId);
+        $total = $alertas->count();
 
-        $total = array_sum(array_map(fn ($g) => $g['alertas']->count(), $grupos));
-
-        abort_if($total === 0, 404, 'Nenhum alerta ativo para exportar.');
-
-        // Materialidade do recorte exportado (soma o valor em risco dos alertas incluídos).
-        $valorRiscoTotal = array_sum(array_map(
-            fn ($g) => (float) $g['alertas']->sum('valor_risco'),
-            $grupos
-        ));
-
-        $arquivo = 'alertas-'.now()->format('Y-m-d').'.pdf';
-
-        $pdf = \App\Support\PdfReport::render('reports.alertas', [
-            'grupos' => $grupos,
-            'total' => $total,
-            'valorRiscoTotal' => round($valorRiscoTotal, 2),
-            'geradoEm' => now(),
-            'hashDoc' => \App\Support\PdfReport::hashDocumento(Auth::id(), 'alertas', $total),
-        ], 'portrait');
-
-        $pdf = \App\Support\Reports\SenhaPdf::aplicar($pdf, $request);
+        $pdf = Exportacao::pdf([
+            'titulo' => 'Alertas Ativos',
+            'prefixo' => 'AL',
+            'chave' => 'alertas|'.Auth::id().'|'.$clienteId,
+            'recorte' => ['Escopo' => $escopo, 'Situação' => 'Ativos', 'Classes' => count($grupos) === 1 ? $grupos[0]['label'] : count($grupos).' Classes'],
+            'lembrete' => ['Escopo' => $escopo, 'Emitido' => HoraBr::agora('d/m/Y')],
+            'unidade' => ['Alerta', 'Alertas'],
+            'rotuloTotal' => 'Alertas Ativos',
+            'complemento' => $altas->isEmpty() ? '' : number_format($altas->count(), 0, ',', '.').' de severidade alta',
+            'colunas' => ['hora' => 'Hora', 'quem' => 'Cliente', 'acao' => 'Alerta', 'origem' => 'Vence em'],
+            'porTipo' => array_map(fn ($g) => ['icone' => $icones[$g['key']] ?? 'alerta', 'rotulo' => $g['label'], 'n' => $g['alertas']->count()], $grupos),
+            'atencao' => ['rotulo' => ['Alerta de Severidade Alta', 'Alertas de Severidade Alta'], 'total' => $altas->count(),
+                'linhas' => $altas->take(5)->map(fn ($par) => ['quando' => HoraBr::de($par[1]->created_at, 'd/m/Y H:i') ?? '-'] + $linha($par))->all()],
+            'restante' => 'estão na planilha desta tela',
+            'procedencia' => ['Gerado por' => trim(Auth::user()->name.' '.Auth::user()->sobrenome), 'Escopo' => $escopo],
+        ], $alertas->map($linha), $total, senha: $request->boolean('senha') ? SenhaPdf::documento() : null);
 
         // Cookie de download p/ o spinner do <x-download-button> saber que o arquivo chegou.
-        return $this->comTokenDownload($pdf->download($arquivo), $request);
+        return $this->comTokenDownload(response($pdf, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="alertas-'.now()->format('Y-m-d').'.pdf"',
+        ]), $request);
     }
 
     /**
@@ -1374,14 +1340,18 @@ class DashboardController extends Controller
         $user = Auth::user();
         $planos = \App\Models\SubscriptionPlan::allActive();
         $planoAtual = (new \App\Services\Entitlements\EntitlementService)->planFor($user);
-        $assinatura = $user->subscription()->with('plan')->first();
 
         if ($request->boolean('estudio')) {
             app(EstudioController::class)->conta();
 
             return response()->view('autenticado.investigacao.planos', [
-                'ofertas' => \App\Support\Planos\MatrizPlanos::colunas($planos, $planoAtual->codigo),
+                'colunas' => \App\Support\Planos\MatrizPlanos::colunas($planos, $planoAtual->codigo),
                 'plano' => \App\Support\Planos\NomePlano::de($user, $planoAtual),
+                'planoAtual' => $planoAtual,
+                'assinatura' => $user->subscription()->with('plan', 'cartaoSalvo')->first(),
+                'cota' => \App\Support\Consultas\FranquiaConsumo::paraUsuario($user->id),
+                'cartao' => app(\App\Services\Pagamentos\CarteiraCartoes::class)->ativo($user),
+                'pedirDocumento' => ! $user->cpf && ! $user->cnpj,
             ])->header('Cache-Control', 'private, no-store');
         }
 
@@ -1391,7 +1361,7 @@ class DashboardController extends Controller
             'planoAtualCodigo' => $planoAtual->codigo,
             'planoAtualOrdem' => (int) $planoAtual->ordem,
             'planoAtualCategoria' => $planoAtual->categoria(),
-            'assinaturaAtual' => $assinatura,
+            'assinaturaAtual' => $user->subscription()->with('plan')->first(),
             // Assinatura pelo Asaas: fatura com boleto, Pix ou cartão, sem teto de valor.
             'pedirDocumento' => ! $user->cpf && ! $user->cnpj,
             // Checkout assistido de assinatura é VENDA, não defeito: canal comercial.

@@ -270,3 +270,24 @@ it('o balde de uma conta não esvazia o de outra', function () {
     Auth::forgetGuards();
     $this->withHeader('Authorization', "Bearer {$b}")->getJson('/v1/token')->assertOk();
 });
+
+it('a exceção de uma conta vale para o token e para a soma de tokens, sem atingir a vizinha', function () {
+    [$conta, $owner, $a] = contaApiIsolamento();
+    $b = app(TokenApiService::class)->emitir($conta, $owner, 'Segundo', ['consultas:pesquisa-previa-bens'])['texto'];
+    [, , $outra] = contaApiIsolamento();
+    config(['api.rate_limit.contas' => [$conta->id => 62], 'api.rate_limit.por_minuto' => 60, 'api.rate_limit.por_conta_minuto' => 120]);
+    $this->freezeTime();
+    $token = function ($texto) {
+        Auth::forgetGuards();
+
+        return $this->withHeader('Authorization', 'Bearer '.$texto)->getJson('/v1/token');
+    };
+    foreach (range(1, 60) as $_) {
+        $token($a)->assertOk();
+        $token($outra)->assertOk();
+    }
+    $token($outra)->assertStatus(429);
+    $token($a)->assertOk();
+    $token($b)->assertOk();
+    $token($b)->assertStatus(429);
+});

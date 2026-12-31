@@ -53,6 +53,7 @@ it('põe as fontes de registro num grupo que não promete propriedade rural', fu
         'spu_dados_imoveis',
         'spu_certidao_imoveis',
         'pref_sp_valor_referencia',
+        'cib_imovel',
         // Certidão de IPTU do imóvel (30/11/2026): a pergunta é a mesma, o que pesa sobre ESTE imóvel.
         'cnd_imovel_municipal',
         'situacao_fiscal_imovel',
@@ -75,7 +76,7 @@ it('põe as fontes de registro num grupo que não promete propriedade rural', fu
     ]);
 });
 
-it('mantém no grupo rural só o que exige identificador de imóvel rural', function () use ($fontesDoGrupo) {
+it('reúne os cadastros de imóveis rurais e o benefício do agricultor familiar', function () use ($fontesDoGrupo) {
     expect(config('advocacia.grupos.imoveis_rural.label'))->toBe('Imóvel rural');
 
     // `onr_mapa_registro` é do ONR como as três de registro, mas só aceita `car`
@@ -86,11 +87,13 @@ it('mantém no grupo rural só o que exige identificador de imóvel rural', func
         // Detalhe de UMA parcela do SIGEF: entra pelo código da parcela, identificador rural.
         'sigef_detalhes_parcela',
         'car_imovel',
+        'mapa_propriedade',
         'car_demonstrativo',
         'onr_mapa_registro',
         'cafir_imovel',
         'nirf_imovel',
         'sncr_ccir',
+        'garantia_safra',
     ]);
 });
 

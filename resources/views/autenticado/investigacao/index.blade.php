@@ -19,7 +19,7 @@
     $sugestoes = $sugestoes ?? [];
     $precoPlanoLabel = function (array $dados): string {
         if (isset($dados['cota']['rotulo'])) {
-            return view('components.consultas.selo-cota', ['cota' => $dados['cota']])->render();
+            return \Illuminate\Support\Facades\Blade::render('<x-selo-consumo :cota="$cota" />', ['cota' => $dados['cota']]);
         }
         $preco = (float) ($dados['preco'] ?? 0);
         $cheio = (float) ($dados['preco_cheio'] ?? $preco);
@@ -139,7 +139,7 @@
    Topo e ações ficam presos; quem rola é o meio. `dvh` acompanha a barra do navegador móvel. */
 .invl-modal-nome-cartao {
     display: flex; flex-direction: column; max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px);
-    width: 100%; max-width: 34rem; background: var(--ui-surface); overflow: hidden;
+    width: 100%; max-width: 480px; background: var(--ui-surface); overflow: hidden;
     border: 1px solid var(--ui-border); border-radius: 12px;
     box-shadow: 0 20px 46px rgba(15,23,42,.24);
     animation: invl-modal-entra .14s ease-out;
@@ -734,7 +734,7 @@
    Peça própria (o design system não tem modal destrutivo) com os tokens dele:
    #b91c1c destrutivo, #b45309/#fffbeb âmbar de atenção, cor SEMPRE em hex. */
 .invl-modal-cartao {
-    width: 100%; max-width: 34rem; background: var(--ui-surface);
+    width: 100%; max-width: 480px; background: var(--ui-surface);
     border: 1px solid var(--ui-border); border-radius: 12px; overflow: hidden;
     box-shadow: 0 18px 40px rgba(15,23,42,.22);
     animation: invl-modal-entra .14s ease-out;
@@ -838,7 +838,7 @@
    uma linha de status que diz se foi entendido, um resumo de duas linhas, a finalidade e, no
    rodapé, preço ao lado da ação. O único ornamento é a placa Mercosul, e ela informa o formato.
    Fica no FIM do <style> de propósito: vence as regras antigas sem precisar de especificidade. */
-.invl-modal-nome-cartao { border-radius: 14px; max-width: 32rem; }
+.invl-modal-nome-cartao { border-radius: 14px; max-width: 480px; }
 .invl-modal-nome-topo {
     align-items: center; gap: 12px; padding: 18px 20px 14px;
     background: var(--ui-surface); border-bottom: 0;
@@ -1068,9 +1068,9 @@
 .invl-abrir .invl-comece .invl-porta-rotulo { font-size: 14px; font-weight: 650; white-space: nowrap; }
 .invl-abrir .invl-comece .invl-porta-preco { color: var(--ui-text-muted); font-size: 14px; white-space: nowrap; }
 .invl-abrir .invl-comece .invl-porta-preco .line-through { font-size: 14px; }
-.invl-preco-selo:has(.od-cota) { background: none; padding: 0; }
-.invl-descoberta button:has(.od-cota) { flex-wrap: wrap; }
-.invl-abrir .invl-comece .invl-porta-preco:has(.od-cota) { white-space: normal; margin-top: 3px; }
+.invl-preco-selo:has(.seloConsumo) { background: none; padding: 0; }
+.invl-descoberta button:has(.seloConsumo) { flex-wrap: wrap; }
+.invl-abrir .invl-comece .invl-porta-preco:has(.seloConsumo) { white-space: normal; margin-top: 3px; }
 .invl-abrir .invl-comece .invl-porta:hover { border-color: var(--ui-tint-action-text); }
 .invl-abrir .invl-comece .invl-porta[aria-checked="true"] {
     background: var(--ui-tint-action-bg); border-color: var(--ui-tint-action-text);
@@ -1239,6 +1239,13 @@
                         $trancada = $porta !== null && ! ($porta['disponivel'] ?? false);
                         $inicial = $chave === 'documento';
                     @endphp
+                    @if(($porta['estado'] ?? null) === 'restrita')
+                        <div class="invl-porta odLinhaRestrita">
+                            <span class="invl-porta-rotulo">{{ $rotulo }}</span>
+                            <x-acesso-restrito :nome="$porta['nome']" :oferta="$porta" />
+                        </div>
+                        @continue
+                    @endif
                     <button type="button" class="invl-porta" role="radio" data-inv-porta="{{ $chave }}"
                             aria-checked="{{ $inicial ? 'true' : 'false' }}" tabindex="{{ $inicial ? '0' : '-1' }}"
                             @if($trancada) data-bloqueada="1" aria-disabled="true" @endif>
@@ -1260,6 +1267,8 @@
                             <span class="invl-porta-preco">
                                 @if($trancada)
                                     Indisponível agora
+                                @elseif(($precoPorta['estado'] ?? null) === 'restrita')
+                                    CPF Restrito
                                 @elseif($precoPorta === null)
                                     <strong style="color: var(--ui-tint-green-text)">Grátis</strong>
                                 @elseif(isset($precoPorta['cota']['rotulo']))
@@ -1272,6 +1281,9 @@
                             </span>
                         </span>
                     </button>
+                    @if($chave === 'nome' && ($buscaCpfPorNome['estado'] ?? null) === 'restrita')
+                        <x-acesso-restrito :nome="$buscaCpfPorNome['nome']" :oferta="$buscaCpfPorNome" />
+                    @endif
                 @endforeach
             </div>
         </div>
@@ -2070,4 +2082,5 @@
 @php $investigacaoIndexJsVersion = @filemtime(public_path('js/investigacao.js')) ?: time(); @endphp
 {{-- O arquivo se auto-inicializa e expõe `window.initInvestigacao`, que é o nome que o SPA deriva
      do slug `/app/investigacao` — é o que religa a tela na 2ª visita sem tocar em `spa.js`. --}}
+<script src="/js/estudio-navegacao.js?v={{ filemtime(public_path('js/estudio-navegacao.js')) }}"></script>
 <script src="/js/investigacao.js?v={{ $investigacaoIndexJsVersion }}"></script>

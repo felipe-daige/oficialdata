@@ -5,21 +5,24 @@ namespace App\Services\Identidades;
 use App\Models\Cliente;
 use App\Support\Documento;
 use Illuminate\Support\Facades\DB;
-use RuntimeException;
+use Illuminate\Support\Facades\File;
 
 class IdentidadeClienteParticipanteService
 {
     public function instalarEConsolidar(): void
     {
-        $arquivo = database_path('sql/identidade_cliente_participante.sql');
-        $sql = file_get_contents($arquivo);
+        DB::transaction(static function (): void {
+            DB::unprepared(File::get(database_path('sql/identidade_cliente_participante.sql')));
 
-        if ($sql === false) {
-            throw new RuntimeException("Não foi possível ler {$arquivo}.");
-        }
-
-        DB::transaction(static function () use ($sql): void {
-            DB::unprepared($sql);
+            // Em uma base existente, consolida primeiro os participantes mais antigos de cada usuário.
+            DB::statement(<<<'SQL'
+                SELECT oficialdata_consolidar_participante_cliente(p.id, c.id)
+                FROM participantes AS p
+                JOIN clientes AS c ON c.user_id = p.user_id
+                    AND oficialdata_documento_normalizado(c.documento) = oficialdata_documento_normalizado(p.documento)
+                WHERE oficialdata_documento_normalizado(p.documento) <> ''
+                ORDER BY p.user_id, p.id
+                SQL);
         });
     }
 
@@ -44,13 +47,7 @@ class IdentidadeClienteParticipanteService
         return $this->clienteDoDocumento($userId, $documento) !== null;
     }
 
-    /**
-     * Conta só DUPLICATA DE CADASTRO: participante que casa um cliente por documento E não tem
-     * nenhuma nota vinculada. Participante COM nota é movimento legítimo (dois clientes do mesmo
-     * usuário que negociam entre si) e coexiste com o cliente — mesma regra do trigger de
-     * consolidação. Sem esse filtro o comando `identidades:consolidar-cliente-participante`
-     * nunca convergiria para zero.
-     */
+    /** Conta os documentos presentes nos dois cadastros do mesmo usuário. */
     public function totalDuplicidades(): int
     {
         return DB::table('participantes as p')

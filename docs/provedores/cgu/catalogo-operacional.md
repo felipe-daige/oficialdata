@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-12-28
 owner: OficialData
 tags: [provedor, catalogo, cgu]
 ---
@@ -23,6 +23,8 @@ Preços, custo de captcha e reservas não são inferidos: autoridade em catálog
 | [cepim](../../../app/Services/Consultas/Fontes/Advocacia/CepimFonte.php) | `portal_transparencia` | Próprio | sim | fora da vitrine / sim | — |
 | [leniencia](../../../app/Services/Consultas/Fontes/Advocacia/LenienciaFonte.php) | `portal_transparencia` | Próprio | sim | fora da vitrine / sim | — |
 | [ceaf](../../../app/Services/Consultas/Fontes/Advocacia/CeafFonte.php) | `portal_transparencia` | Próprio | sim | sim / fora da vitrine | — |
+| [garantia_safra](../../../app/Services/Consultas/Fontes/Advocacia/GarantiaSafraFonte.php) | `portal_transparencia` | Próprio | não | fechada até a prova real / fora da vitrine | [Contrato](README.md#garantia-safra) |
+| [pep_cgu](../../../app/Services/Consultas/Fontes/Advocacia/PepCguFonte.php) | `listas_publicas` | Base própria (28/12/2026) | não (exige lista carregada e liberação ao público) | fechada ao público | não há |
 
 ## Evidência e regras compartilhadas
 

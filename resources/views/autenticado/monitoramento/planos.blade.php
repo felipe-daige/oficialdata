@@ -39,7 +39,7 @@
     // (pool único de consultas antes da 1ª compra) — não há bloqueio/"em breve" por plano aqui.
     $firstPurchaseLockedProducts = [];
     $planosEmBreve = [];
-    $tetoTeste = (int) config('trial.limite_consultas_gratuito', 3);
+    $gratisDia = (int) config('trial.limite_gratuitas_dia', 15);
     $planosDetalhados = [];
     foreach ($planos->where('is_active', true) as $p) {
         $meta = $planoMeta[$p->codigo] ?? ['cor' => 'gray', 'icone' => 'M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z', 'casos_uso' => []];
@@ -104,12 +104,10 @@
                 <p class="text-sm text-gray-700">
                     Cada plano define o conjunto de consultas executadas por CNPJ. O custo é calculado por participante consultado e pela frequência de uso. O objetivo desta tela é facilitar a escolha do nível de cobertura mais adequado ao seu fluxo operacional.
                 </p>
-                @if(! $hasMadeFirstPurchase)
-                    <p class="text-sm text-gray-600 mt-2">
-                        <span class="font-semibold text-gray-800">Período de teste:</span>
-                        você tem até <strong>{{ $tetoTeste }} consultas gratuitas</strong> no plano Gratuito; depois, é só adicionar saldo para continuar consultando.
-                    </p>
-                @endif
+                <p class="text-sm text-gray-600 mt-2">
+                    <span class="font-semibold text-gray-800">Plano Gratuito:</span>
+                    até <strong>{{ $gratisDia }} consultas grátis por dia</strong>, que voltam no dia seguinte. As consultas pagas usam o saldo; quem assina não tem limite nas grátis.
+                </p>
             </div>
         </div>
 
@@ -126,10 +124,10 @@
                     <thead>
                         <tr class="border-b border-gray-300">
                             <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50 whitespace-nowrap">Plano</th>
-                            <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50 whitespace-nowrap">Custo / CNPJ</th>
-                            <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Cobertura</th>
-                            <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Quando usar</th>
-                            <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50 whitespace-nowrap">Status</th>
+                            <th class="px-4 py-3 text-center text-sm font-semibold text-gray-600 bg-gray-50 whitespace-nowrap">Custo / CNPJ</th>
+                            <th class="px-4 py-3 text-center text-sm font-semibold text-gray-600 bg-gray-50">Cobertura</th>
+                            <th class="px-4 py-3 text-center text-sm font-semibold text-gray-600 bg-gray-50">Quando usar</th>
+                            <th class="px-4 py-3 text-center text-sm font-semibold text-gray-600 bg-gray-50 whitespace-nowrap">Status</th>
                             <th class="px-4 py-3 text-right text-sm font-semibold text-gray-600 bg-gray-50 whitespace-nowrap">Ação</th>
                         </tr>
                     </thead>
@@ -167,7 +165,7 @@
                                         <p class="text-sm text-gray-500 mt-1">Disponível após adicionar saldo.</p>
                                     @endif
                                 </td>
-                                <td class="px-3 py-3 text-sm text-gray-700">
+                                <td class="text-center px-3 py-3 text-sm text-gray-700">
                                     @if($plano['coming_soon'])
                                         <span class="text-gray-500 whitespace-nowrap">-</span>
                                     @elseif($plano['gratuito'])
@@ -179,9 +177,9 @@
                                         <span class="inline-flex items-center px-2 py-0.5 rounded text-sm font-semibold text-white whitespace-nowrap" style="background-color: #374151">@brl($plano['valor_reais'])</span>
                                     @endif
                                 </td>
-                                <td class="px-3 py-3 align-top">
+                                <td class="text-center px-3 py-3 align-top">
                                     @if(count($plano['consultas']))
-                                        <div class="flex flex-wrap gap-1">
+                                        <div class="flex justify-center flex-wrap gap-1">
                                             @foreach($plano['consultas'] as $consulta)
                                                 @php
                                                     $consultaEmBreve = in_array($consulta, $plano['consultas_em_breve'] ?? [], true);
@@ -202,9 +200,9 @@
                                         <span class="text-sm text-gray-500">Cobertura em definição</span>
                                     @endif
                                 </td>
-                                <td class="px-3 py-3 align-top">
+                                <td class="text-center px-3 py-3 align-top">
                                     @if(count($plano['casos_uso']))
-                                        <div class="flex flex-wrap gap-1">
+                                        <div class="flex justify-center flex-wrap gap-1">
                                             @foreach($plano['casos_uso'] as $caso)
                                                 <span class="inline-flex items-center px-2 py-0.5 rounded text-sm font-medium" style="background-color: var(--ui-tint-purple-bg); color: var(--ui-tint-purple-text)">{{ $caso }}</span>
                                             @endforeach
@@ -213,7 +211,7 @@
                                         <span class="text-sm text-gray-500">Uso futuro</span>
                                     @endif
                                 </td>
-                                <td class="px-3 py-3">
+                                <td class="text-center px-3 py-3">
                                     <span class="inline-flex items-center px-2 py-0.5 rounded text-sm font-semibold text-white whitespace-nowrap" style="background-color: {{ $statusHex }}">{{ $statusLabel }}</span>
                                 </td>
                                 <td class="px-3 py-3 text-right">

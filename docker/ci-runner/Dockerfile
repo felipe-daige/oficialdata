@@ -21,11 +21,11 @@ ARG NODE_VERSION=22.23.2
 ENV DEBIAN_FRONTEND=noninteractive \
     TZ=America/Sao_Paulo
 
-# Sistema + libs das extensões PHP (as mesmas do Dockerfile de produção) + poppler (PDF).
+# Sistema + libs das extensões PHP (as mesmas do Dockerfile de produção) + poppler e qpdf (PDF).
 RUN apt-get update && apt-get install -y --no-install-recommends \
         ca-certificates curl gnupg git unzip xz-utils jq tzdata \
         libicu-dev libzip-dev libpng-dev libjpeg-dev libfreetype6-dev libpq-dev \
-        poppler-utils locales \
+        poppler-utils qpdf locales \
     && sed -i 's/^# *en_US.UTF-8 UTF-8/en_US.UTF-8 UTF-8/' /etc/locale.gen && locale-gen \
     && rm -rf /var/lib/apt/lists/*
 # Collation do banco de prod é en_US.utf8: com C.UTF-8 o ORDER BY de texto sairia diferente.

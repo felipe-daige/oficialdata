@@ -486,9 +486,82 @@ it('cliente vê os cinco produtos selecionáveis quando os gates comerciais est�
         ->assertSee('id="rel-form"', false)
         ->assertSee('Escolher Essencial')->assertSee('Escolher Completo')
         ->assertSee('Escolher Busca de bens')->assertSee('Escolher Inquilino')
-        ->assertSee('id="rel-judicial-titulo"', false)
-        ->assertSee('>Em breve</span>', false)
+        // O Dossiê Judicial saiu da tela com o redesenho dos PDFs (0e955d2db).
+        ->assertDontSee('id="rel-judicial-titulo"', false)
         ->assertDontSee('Escolher Judicial');
     expect(App\Services\Relatorios\PedidoRelatorioImovel::liberadoPara(auth()->user()))->toBeTrue();
     expect(App\Services\Relatorios\RelatorioPedidoService::bensLiberado(null))->toBeFalse();
+});
+
+/** A página do Estúdio com todos os produtos abertos e o portão do Conhecer escolhido. */
+function relTelaEstudio(string $portao): User
+{
+    foreach (['completo.liberado_para', 'bens.liberado_para', 'inquilino.liberado_para', 'imovel.liberado_para'] as $chave) {
+        config()->set('relatorios.'.$chave, 'todos');
+    }
+    config()->set('relatorios.conhecer.liberado_para', $portao);
+    $user = relTelaUser(true);
+    app(App\Services\Accounts\AccountService::class)->ensureForOwner($user);
+
+    return $user;
+}
+
+it('portão admin: Relatórios mostra os quatro produtos na ordem, com o preço da config, e as situações', function () {
+    $pagina = $this->actingAs(relTelaEstudio('admin'))->get('/app/relatorios/historico?estudio=1')->assertOk()
+        ->assertSeeInOrder(['data-conhecer="PJ"', 'Conhecer Empresa', 'data-conhecer="PF"', 'Conhecer Pessoa', 'Encontrar Bens', 'Conhecer Imóvel',
+            'Para Cada Situação', 'Contratar Fornecedor', 'Aprovar Inquilino', 'Cobrar Devedor', 'Em Breve', 'O Que Você Recebe', 'id="pedidos"'], false)
+        ->assertSee('data-checagem', false)
+        ->assertSee('data-relacao="fornecedor"', false)
+        ->assertSee('data-relacao="devedor"', false)
+        ->assertSee('estudio-conhecer.js', false)->assertSee('data-conhecer-folha', false)
+        ->assertSee('id="conFichas"', false)->assertSee('estudio-fichas.js', false)->assertDontSee('conFiltro', false)
+        ->assertDontSee('Essencial')->assertDontSee('Completo')
+        ->assertDontSee('R$ 9,90</b>', false)->assertDontSee('axa de');
+    foreach (['bens' => 'relatorios.bens.precos.base', 'imovel' => 'relatorios.imovel.precos.base'] as $tipo => $preco) {
+        expect($pagina->viewData('conhecer')['cartoes'][$tipo]['preco'])->toBe((float) config($preco));
+        $pagina->assertSee(e(route('app.relatorios.index', ['tipo' => $tipo, 'estudio' => 1])), false);
+    }
+    expect($pagina->viewData('conhecer')['cartoes']['PJ']['preco'])->toBe(39.0)
+        ->and(array_keys($pagina->viewData('conhecer')['cartoes']))->toBe(['PJ', 'PF', 'bens', 'imovel']);
+});
+
+it('portão ninguem: Relatórios continua a página de antes', function () {
+    $this->actingAs(relTelaEstudio('ninguem'))->get('/app/relatorios/historico?estudio=1')->assertOk()
+        ->assertSeeInOrder(['Checagem de Empresa', 'data-checagem', 'Essencial', 'Completo', 'Busca de Bens', 'Compra de Imóvel', 'Inquilino', 'id="pedidos"'], false)
+        ->assertDontSee('data-conhecer', false)->assertDontSee('estudio-conhecer', false)->assertDontSee('Para Cada Situação');
+});
+
+it('Meus Pedidos lista o Conhecer com a resposta dele e o endereço do resultado', function (string $codigo, string $rotulo, string $tom) {
+    $user = relTelaEstudio('admin');
+    $pedido = (new RelatorioPedido)->forceFill([
+        'user_id' => $user->id, 'documento' => '00000000000191', 'tipo_pessoa' => 'PJ', 'tipo' => 'essencial', 'ufs' => ['SP'],
+        'finalidade' => 'Cadastro Novo', 'status' => 'pronto', 'semaforo' => ['parar' => 'vermelho', 'nada' => 'verde'][$codigo] ?? 'amarelo',
+        'preco_cobrado' => 39, 'nome_informado' => 'Horizonte Alimentos',
+        'achados' => ['resposta' => $codigo, 'rotulo' => $rotulo, 'motivos' => [['texto' => 'Motivo guardado']]],
+        'composicao' => ['opcoes' => ['modelo' => 'conhecer', 'relacao' => 'cliente', 'credito' => false]],
+    ]);
+    $pedido->save();
+    $url = '/app/relatorios/historico?estudio=1';
+
+    $linha = $this->actingAs($user)->get($url)->assertOk()->assertDontSee('Motivo guardado')->viewData('pedidos')[0];
+    expect($linha)->toMatchArray(['tipo' => 'Conhecer Empresa', 'selo' => $rotulo, 'tom' => $tom, 'href' => "/app/relatorios/{$pedido->id}/resultado?estudio=1"]);
+
+    config()->set('relatorios.conhecer.liberado_para', 'ninguem');
+    // Quem pagou continua abrindo o resultado com o portão fechado.
+    expect($this->get($url)->viewData('pedidos')[0]['href'])->toBe("/app/relatorios/{$pedido->id}/resultado?estudio=1");
+})->with([
+    ['parar', 'Restrição Encontrada', 'rs'], ['conferir', 'Pontos de Atenção', 'at'],
+    ['falta', 'Falta Resposta', 'nao'], ['nada', 'Nada Contra', 'ok'],
+]);
+
+it('o filtro Essencial do histórico não traz o Conhecer', function () {
+    $user = relTelaEstudio('admin');
+    foreach ([null, ['opcoes' => ['modelo' => 'conhecer', 'relacao' => 'cliente', 'credito' => false]]] as $composicao) {
+        $pedidos[] = RelatorioPedido::create(['user_id' => $user->id, 'documento' => '00000000000191', 'tipo_pessoa' => 'PJ', 'tipo' => 'essencial',
+            'ufs' => ['SP'], 'finalidade' => 'Análise de risco.', 'status' => 'pronto', 'preco_cobrado' => 39, 'composicao' => $composicao]);
+    }
+
+    $this->actingAs($user)->get('/app/relatorios/historico?tipo=essencial')->assertOk()
+        ->assertViewHas('historico', fn ($h) => array_column($h, 'id') === [$pedidos[0]->id]);
+    $this->get('/app/relatorios/historico')->assertViewHas('historico', fn ($h) => count($h) === 2);
 });

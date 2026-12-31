@@ -51,7 +51,11 @@ it('aceita inscrição municipal em alvo CPF e recusa inscrição estadual', fun
 
 it('com a IM cadastrada, a CND de Ribeirão Preto passa a ser aplicável ao CPF', function () {
     config()->set('advocacia.fontes_pf_liberadas', ['cnd_municipal']);
-    config()->set('consultas.cnd_municipal.slugs_pf', ['pref/sp/ribeirao-preto/cnd']);
+    config([
+        'consultas.cnd_municipal.infosimples_ativo' => true,
+        'consultas.cnd_municipal.slugs_indisponiveis' => [],
+        'consultas.cnd_municipal.slugs_pf' => ['pref/sp/ribeirao-preto/cnd'],
+    ]);
 
     $user = User::factory()->create();
     $fonte = new CndMunicipalFonte;

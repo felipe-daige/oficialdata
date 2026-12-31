@@ -178,6 +178,31 @@
             el.replaceChildren(titulo, texto, botao);
         }
         var avisoSaldo = document.getElementById('fontes-saldo-aviso');
+        var capGratis = document.getElementById('fontes-cap-gratis');
+        var avisoCap = document.getElementById('fontes-cap-aviso');
+
+        /**
+         * Grátis do dia na revisão, com o número do servidor (`cap_gratuito` da cotação): lote só
+         * grátis conta todos os alvos, lote misto conta os alvos com fonte grátis. Passou do limite:
+         * aviso âmbar e o envio trava, em vez do 402 depois do clique. Sem limite (assinante): nada.
+         */
+        function pintarCapGratuito(cap) {
+            var conta = !!(cap && !cap.ilimitado && Number(cap.limite) > 0);
+            var bloqueado = conta && !!cap.bloqueado;
+            if (capGratis) {
+                capGratis.classList.toggle('hidden', !conta || bloqueado);
+                capGratis.innerHTML = conta && !bloqueado
+                    ? window.seloConsumo({ tipo: 'gratis', usado: Number(cap.limite) - Number(cap.sobram), limite: Number(cap.limite) })
+                        + '<span>Depois Desta Consulta</span>'
+                    : '';
+            }
+            if (avisoCap) {
+                avisoCap.querySelector('[data-mensagem]').textContent = bloqueado ? (cap.mensagem || '') : '';
+                avisoCap.classList.toggle('hidden', !bloqueado);
+            }
+
+            return bloqueado;
+        }
 
         // ===== Janela de dados do alvo (híbrida com o card da lista) =====
         // A janela NÃO tem formulário próprio: `renderSelecionados` move para dentro dela o card
@@ -319,7 +344,7 @@
         // telefone, e-mail, placa), que segue sem sair da memória da página (decisão LGPD do
         // rascunho, docs/produtos/consulta-cnpj/fluxo-por-alvo.md). Refazer matrícula, cartório e
         // município a cada F5 era o custo; o cartório vai por ORDINAL e errar ali custa emolumento.
-        var CAMPOS_RASCUNHO = ['imovel_matricula', 'imovel_cartorio', 'imovel_municipio', 'imovel_uf',
+        var CAMPOS_RASCUNHO = ['cnpj_abrangencia', 'imovel_matricula', 'imovel_cartorio', 'imovel_municipio', 'imovel_uf',
             'municipio', 'uf', 'comarca', 'municipio_sede', 'uf_sede', 'nire', 'cno', 'car', 'cib',
             'nirf', 'codigo_imovel', 'sql', 'parcela_codigo', 'imovel_prefeitura', 'inscricao_imobiliaria',
             'imovel_logradouro', 'imovel_numero', 'imovel_cidade'];
@@ -1437,6 +1462,36 @@
             return fontesComDocumentoPendente(alvo).length === 0;
         }
 
+        function ambientalPJ(alvo) {
+            return alvo.tipoPessoa === 'PJ' && fontesMarcadas().some(function (cb) {
+                return cb.value === 'ambiental_documento';
+            });
+        }
+
+        function abrangenciaAmbiental(alvo) {
+            return alvo.dadosPf && alvo.dadosPf.cnpj_abrangencia === 'estabelecimento' ? 'estabelecimento' : 'raiz';
+        }
+
+        function seletorAmbiental(alvo) {
+            var label = document.createElement('label');
+            label.className = 'mt-2 block text-sm font-medium';
+            label.textContent = 'Embargos e autuações ambientais';
+            var select = document.createElement('select');
+            select.className = 'mt-1 block w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-base focus:ring-2';
+            select.dataset.campo = 'cnpj_abrangencia';
+            select.add(new Option('Todos os estabelecimentos', 'raiz'));
+            select.add(new Option('Só este CNPJ', 'estabelecimento'));
+            select.value = abrangenciaAmbiental(alvo);
+            select.addEventListener('change', function () {
+                alvo.dadosPf.cnpj_abrangencia = select.value;
+                guardarDadosDoPiloto();
+                atualizarResumo();
+            });
+            label.appendChild(select);
+
+            return label;
+        }
+
         /**
          * Campos de "onde consultar" que as fontes marcadas honram, para ESTE alvo.
          *
@@ -1771,15 +1826,17 @@
                 fontesMantidasSemAlvo = [];
             }
 
-            container.querySelectorAll('label.fonte-opt').forEach(function (label) {
+            container.querySelectorAll('#fontes-grid .fonte-opt').forEach(function (label) {
                 var cb = label.querySelector('input[name="fontes[]"]');
-                if (!cb) return;
-
                 var operacionais = jsonData(label, 'tiposPessoa', []);
                 var planejados = jsonData(label, 'tiposPlanejados', operacionais);
                 var atendePlanejado = tipos.length === 0 || tipos.some(function (tipo) {
                     return planejados.indexOf(tipo) !== -1;
                 });
+                if (!cb) {
+                    label.classList.toggle('hidden', !atendePlanejado);
+                    return;
+                }
                 var selecionavelBase = label.dataset.selecionavelBase === '1';
                 var atendidos = nAlvos === 0 ? 0 : alvosAtendidosPor(operacionais);
 
@@ -2343,14 +2400,21 @@
                         + brl(cb.dataset.preco) + '/alvo';
                     if (!(cartorio && cobertos >= rodaEm)) preco.appendChild(valor);
                     if (cobertos > 0) {
-                        var selo = document.createElement('strong');
-                        selo.className = 'ml-2 whitespace-nowrap font-semibold';
-                        selo.style.color = 'var(--ui-tint-green-text)';
-                        selo.textContent = cartorio
-                            ? (cobertos >= rodaEm ? 'na cota · só emolumentos'
-                                : 'na cota em ' + cobertos + ' de ' + rodaEm)
-                            : (cobertos >= rodaEm ? 'incluída no plano'
-                                : 'incluída em ' + cobertos + ' de ' + rodaEm);
+                        // O selo da plataforma, com as usadas da cota desta fonte (número do servidor).
+                        var d = cb.dataset;
+                        var selo = document.createElement('span');
+                        selo.className = 'ml-2 inline-flex flex-wrap items-center gap-2';
+                        selo.innerHTML = window.seloConsumo({ tipo: cartorio ? 'cartorio' : 'cota',
+                            usado: d.cotaUsado, limite: d.cotaLimite, diaria: d.cotaDiaria === '1' });
+                        var resto = cartorio
+                            ? (cobertos >= rodaEm ? 'Só emolumentos' : 'Em ' + cobertos + ' de ' + rodaEm + ' alvos')
+                            : (cobertos >= rodaEm ? '' : 'Em ' + cobertos + ' de ' + rodaEm + ' alvos');
+                        if (resto) {
+                            var nota = document.createElement('span');
+                            nota.className = 'whitespace-nowrap text-gray-500';
+                            nota.textContent = resto;
+                            selo.appendChild(nota);
+                        }
                         preco.appendChild(selo);
                     }
                     linha.appendChild(preco);
@@ -2521,7 +2585,7 @@
         function rotuloPrecoLocal(p) {
             if (p.atos > 0 && p.atos === p.total) return { valor: 'só emolumentos', sufixo: '' };
             if (p.aCotar) return { valor: 'Sob consulta', sufixo: 'na revisão' };
-            if (p.naCota > 0 && p.preco === 0) return { valor: 'na cota do plano', sufixo: '' };
+            if (p.naCota > 0 && p.preco === 0) return { valor: 'Na Cota do Plano', sufixo: '' };
             return { valor: brl(p.preco), sufixo: 'por alvo' + (p.naCota > 0 ? ', mais ' + p.naCota + ' na cota' : '') };
         }
 
@@ -3037,6 +3101,7 @@
                     cin_expedicao: (a.dadosPf && a.dadosPf.cin_expedicao) || ''
                 };
                 payload.preconsulta_token = (a.dadosPf && a.dadosPf.preconsulta_token) || '';
+                if (ambientalPJ(a)) payload.cnpj_abrangencia = abrangenciaAmbiental(a);
                 if (cndMultiAtiva(a) && Array.isArray(a.dadosPf.cnd_estadual_ufs)) {
                     payload.cnd_estadual_ufs = a.dadosPf.cnd_estadual_ufs.slice();
                 }
@@ -3515,6 +3580,7 @@
             atualizarRecorrencia();
 
             avisoSaldo.classList.add('hidden');
+            pintarCapGratuito(null);
             document.getElementById('fontes-resumo-desconto-linha').classList.add('hidden');
 
             // 🔴 O gate da TRILHA reavalia aqui, e não só no `sincronizar`. Os campos que soltam a
@@ -3729,10 +3795,12 @@
                     avisoSaldo.classList.remove('hidden');
                     btnExecutar.disabled = true;
                 }
+                var capBloqueado = pintarCapGratuito(data.cap_gratuito);
+                if (capBloqueado) btnExecutar.disabled = true;
                 if (fluxoPorAlvo) {
                     var valorValido = data.custo_total_reais != null && Number.isFinite(Number(data.custo_total_reais));
                     cotacaoPiloto = {
-                        estado: !valorValido ? 'erro' : (data.saldo_suficiente && !data.preco_estimado ? 'confirmada' : 'bloqueada'),
+                        estado: !valorValido ? 'erro' : (data.saldo_suficiente && !data.preco_estimado && !capBloqueado ? 'confirmada' : 'bloqueada'),
                         total: valorValido ? Number(data.custo_total_reais) : null,
                         totalLote: valorValido ? Number(data.total_lote_reais ?? data.custo_total_reais) : null,
                         // Sem saldo o total aparece assim mesmo (Luan, 08/12/2026): conferir não cobra.
@@ -3741,8 +3809,9 @@
                         saldo: data.saldo_disponivel_reais != null ? Number(data.saldo_disponivel_reais) : null,
                         fontesResumo: data.fontes_resumo || [],
                         // Pix da primeira consulta: o servidor diz quanto (ou null = recarga normal).
-                        pix: !data.saldo_suficiente && data.pix_primeira_consulta_reais != null ? Number(data.pix_primeira_consulta_reais) : null,
+                        pix: !capBloqueado && !data.saldo_suficiente && data.pix_primeira_consulta_reais != null ? Number(data.pix_primeira_consulta_reais) : null,
                         mensagem: !valorValido ? 'Não foi possível confirmar o valor. Tente novamente.'
+                            : capBloqueado ? (data.cap_gratuito.mensagem || '')
                             : (!data.saldo_suficiente && data.pix_primeira_consulta_reais != null
                                 ? mensagemPixPrimeiraConsulta(Number(data.pix_primeira_consulta_reais), Number(data.custo_total_reais), Number(data.saldo_disponivel_reais || 0))
                             : !data.saldo_suficiente ? 'Faltam ' + brl(Math.max(0, Number(data.custo_total_reais) - Math.max(0, Number(data.saldo_disponivel_reais) || 0)))
@@ -4112,6 +4181,10 @@
             // que o usuário confere que está consultando quem pensa que está.
             linha(a.tipoPessoa === 'PF' ? 'CPF' : 'CNPJ', formatarDoc(a.documento), [], true);
 
+            if (ambientalPJ(a)) {
+                linha('Busca ambiental', abrangenciaAmbiental(a) === 'raiz' ? 'Todos os estabelecimentos' : 'Só este CNPJ', [], false);
+            }
+
             ordenarCampos(requisitosDoAlvo(a)).forEach(function (campo) {
                 linha(
                     rotuloCampo(campo),
@@ -4398,6 +4471,7 @@
                 var corpo = document.createElement('div');
                 if (!aberto) corpo.className = 'hidden';
                 chip.appendChild(corpo);
+                if (ambientalPJ(a)) corpo.appendChild(seletorAmbiental(a));
                 if (cndMultiAtiva(a)) corpo.appendChild(montarCndUfs(a, chave, noModal));
 
                 // Campos que identificam o OBJETO da consulta (ano-base, imóvel urbano ou rural),
@@ -6800,16 +6874,19 @@
                     }
                     if (tipoPessoa === 'PF' && res.data.status === 'oferecer_consulta') {
                         var oferta = res.data.consulta_cpf || {};
-                        if (oferta.disponivel && mAssocDescobrirCpf) {
+                        if (oferta.estado === 'restrita') {
+                            assocStatus('Buscar Nome pelo CPF');
+                            (mAssocPrefillTexto || mAssocPrefillStatus)?.insertAdjacentHTML('beforeend', window.acessoRestrito(oferta));
+                        } else if (oferta.disponivel && mAssocDescobrirCpf) {
                             var preco = Number(oferta.preco_reais || 0);
                             mAssocDescobrirCpfBtn.dataset.preco = String(preco);
                             mAssocDescobrirCpfAjuda.textContent = 'Trazemos o nome e os dados básicos a partir do CPF.';
                             if (oferta.cota) {
-                                mAssocDescobrirCpfAjuda.insertAdjacentHTML('afterbegin', window.seloCotaHtml(oferta.cota, { precoNoBotao: preco }) + ' ');
+                                mAssocDescobrirCpfAjuda.insertAdjacentHTML('afterbegin', window.seloCota(oferta.cota, { precoNoBotao: preco }) + ' ');
                             }
                             mAssocDescobrirCpfBtn.textContent = oferta.incluso_no_plano
-                                ? 'Buscar pelo CPF · ' + (oferta.cota ? 'usar cota' : 'incluído')
-                                : 'Buscar pelo CPF · ' + brl(preco);
+                                ? 'Buscar pelo CPF, ' + (oferta.cota ? 'Usar Cota' : 'Incluído')
+                                : 'Buscar pelo CPF, ' + brl(preco);
                             mAssocDescobrirCpf.classList.remove('hidden');
                             assocStatus('Informe o nome ou use a busca opcional abaixo.');
                         } else {
@@ -7543,7 +7620,7 @@
             var motivos = [];
             resumoCndUfs.forEach(function (r) { motivos.push({ tipo: 'cnd_ufs', uf: r.uf,
                 texto: (r.uf === 'outras' ? 'Demais fontes' : 'CND ' + r.uf) + ': '
-                    + (!r.executa ? 'indisponível, sem cobrança. ' + r.exclusoes.join(' ') : brl(r.total) + (r.cota ? ' · ' + r.cota + ' na cota' : ''))
+                    + (!r.executa ? 'indisponível, sem cobrança. ' + r.exclusoes.join(' ') : brl(r.total) + (r.cota ? ', ' + r.cota + ' na cota' : ''))
             }); });
             var total = Number(cotacaoPiloto.total) || 0;
             var saldo = cotacaoPiloto.saldo;

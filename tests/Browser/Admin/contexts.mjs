@@ -1,8 +1,9 @@
+import { evidenciasAdmin } from '../../Frontend/support/caminhos.mjs';
 import {chromium} from './playwright.mjs';
 import {login} from './auth.mjs';
 import {readFile,writeFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
-const out='assets-privados/admin-redesign-validacao/20261018',base=process.env.ADMIN_E2E_URL;
+const out=evidenciasAdmin(),base=process.env.ADMIN_E2E_URL;
 assert.match(base||'',/^http:\/\/(127\.0\.0\.1|172\.\d+\.\d+\.\d+):8918$/);
 const fixture=JSON.parse(await readFile(out+'/fixture-manifest.json')),credentials=JSON.parse(await readFile(out+'/credentials.json'));
 const browser=await chromium.launch({args:['--no-sandbox']}),results=[];

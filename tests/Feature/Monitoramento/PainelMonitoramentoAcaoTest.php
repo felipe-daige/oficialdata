@@ -22,7 +22,7 @@ uses(RefreshDatabase::class);
  * assinaturas com a data da próxima execução: o cliente pagava o ciclo, o protesto aparecia, e o
  * painel dizia "ativo · próxima 15/09".
  *
- * `cenprot_sp_protestos` é usada de propósito por estar FORA de `CERTIDOES_BADGE`: se a piora
+ * `protestos` é usada de propósito por estar FORA de `CERTIDOES_BADGE`: se a piora
  * aparecer, apareceu pelo diff por fonte, não pelo resumo do ciclo.
  */
 function alvoDoPainel(User $user, string $razao = 'ACME', string $doc = '11222333000181'): Participante
@@ -37,7 +37,7 @@ function assinaturaDoPainel(User $user, Participante $p, array $overrides = []):
 {
     return MonitoramentoAssinatura::create(array_merge([
         'user_id' => $user->id, 'participante_id' => $p->id, 'plano_id' => null,
-        'fontes' => ['cenprot_sp_protestos'], 'status' => 'ativo', 'frequencia_dias' => 30,
+        'fontes' => ['protestos'], 'status' => 'ativo', 'frequencia_dias' => 30,
         'proxima_execucao_em' => now()->addDays(30),
     ], $overrides));
 }
@@ -71,8 +71,8 @@ it('mostra a fonte que piorou entre os dois últimos ciclos, nomeada', function 
     $p = alvoDoPainel($user, 'PROTESTADA LTDA');
     $a = assinaturaDoPainel($user, $p);
 
-    cicloDoPainel($user, $p, $a, ['cenprot_sp_protestos' => ['status' => 'Negativa']]);
-    cicloDoPainel($user, $p, $a, ['cenprot_sp_protestos' => ['status' => 'Positiva', 'registros' => [['numero' => '1']]]]);
+    cicloDoPainel($user, $p, $a, ['protestos' => ['status' => 'Negativa']]);
+    cicloDoPainel($user, $p, $a, ['protestos' => ['status' => 'Positiva', 'registros' => [['numero' => '1']]]]);
 
     $resp = actingAs($user)->get('/app/monitoramento')->assertOk();
 
@@ -93,8 +93,8 @@ it('não trata melhora como ação — só piora entra no bloco', function () {
     $p = alvoDoPainel($user);
     $a = assinaturaDoPainel($user, $p);
 
-    cicloDoPainel($user, $p, $a, ['cenprot_sp_protestos' => ['status' => 'Positiva']]);
-    cicloDoPainel($user, $p, $a, ['cenprot_sp_protestos' => ['status' => 'Negativa']]);
+    cicloDoPainel($user, $p, $a, ['protestos' => ['status' => 'Positiva']]);
+    cicloDoPainel($user, $p, $a, ['protestos' => ['status' => 'Negativa']]);
 
     actingAs($user)->get('/app/monitoramento')->assertOk()
         ->assertViewHas('precisaDeVoce', fn (array $pv) => $pv['pioras'] === [] && $pv['tem_acao'] === false)
@@ -106,8 +106,8 @@ it('ignora piora de ciclo velho — isso é estado do alvo, não fila de trabalh
     $p = alvoDoPainel($user);
     $a = assinaturaDoPainel($user, $p);
 
-    cicloDoPainel($user, $p, $a, ['cenprot_sp_protestos' => ['status' => 'Negativa']], ['executado_em' => now()->subDays(120)]);
-    cicloDoPainel($user, $p, $a, ['cenprot_sp_protestos' => ['status' => 'Positiva']], ['executado_em' => now()->subDays(90)]);
+    cicloDoPainel($user, $p, $a, ['protestos' => ['status' => 'Negativa']], ['executado_em' => now()->subDays(120)]);
+    cicloDoPainel($user, $p, $a, ['protestos' => ['status' => 'Positiva']], ['executado_em' => now()->subDays(90)]);
 
     // Uma piora de três meses atrás já gerou alerta e já foi lida. Repeti-la todo dia no topo do
     // painel é o que ensina o usuário a ignorar o bloco inteiro.
@@ -120,13 +120,13 @@ it('lista a certidão a vencer dentro da janela do alerta e ignora a de longe', 
 
     $perto = alvoDoPainel($user, 'VENCE PERTO', '11222333000181');
     $aPerto = assinaturaDoPainel($user, $perto);
-    cicloDoPainel($user, $perto, $aPerto, ['cenprot_sp_protestos' => ['status' => 'Negativa']], [
+    cicloDoPainel($user, $perto, $aPerto, ['protestos' => ['status' => 'Negativa']], [
         'proxima_validade' => now()->addDays(9),
     ]);
 
     $longe = alvoDoPainel($user, 'VENCE LONGE', '11444777000161');
     $aLonge = assinaturaDoPainel($user, $longe);
-    cicloDoPainel($user, $longe, $aLonge, ['cenprot_sp_protestos' => ['status' => 'Negativa']], [
+    cicloDoPainel($user, $longe, $aLonge, ['protestos' => ['status' => 'Negativa']], [
         'proxima_validade' => now()->addDays(120),
     ]);
 
@@ -174,8 +174,8 @@ it('a lista de monitorados abre na mesma ordem dos blocos', function () {
     // o usuário a procurar o que a tela acabou de apontar.
     $alfa = alvoDoPainel($user, 'ALFA PIOROU', '11222333000181');
     $aAlfa = assinaturaDoPainel($user, $alfa);
-    cicloDoPainel($user, $alfa, $aAlfa, ['cenprot_sp_protestos' => ['status' => 'Negativa']]);
-    cicloDoPainel($user, $alfa, $aAlfa, ['cenprot_sp_protestos' => ['status' => 'Positiva']]);
+    cicloDoPainel($user, $alfa, $aAlfa, ['protestos' => ['status' => 'Negativa']]);
+    cicloDoPainel($user, $alfa, $aAlfa, ['protestos' => ['status' => 'Positiva']]);
 
     $quieto = alvoDoPainel($user, 'BETA QUIETA', '11444777000161');
     assinaturaDoPainel($user, $quieto);
@@ -208,8 +208,8 @@ it('não mostra a piora de outro usuário', function () {
     $dono = User::factory()->create();
     $p = alvoDoPainel($dono, 'DO VIZINHO');
     $a = assinaturaDoPainel($dono, $p);
-    cicloDoPainel($dono, $p, $a, ['cenprot_sp_protestos' => ['status' => 'Negativa']]);
-    cicloDoPainel($dono, $p, $a, ['cenprot_sp_protestos' => ['status' => 'Positiva']]);
+    cicloDoPainel($dono, $p, $a, ['protestos' => ['status' => 'Negativa']]);
+    cicloDoPainel($dono, $p, $a, ['protestos' => ['status' => 'Positiva']]);
 
     actingAs(User::factory()->create())->get('/app/monitoramento')->assertOk()
         ->assertDontSee('DO VIZINHO')

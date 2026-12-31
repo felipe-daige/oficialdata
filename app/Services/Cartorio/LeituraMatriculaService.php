@@ -67,7 +67,9 @@ class LeituraMatriculaService
      */
     public static function documentoDoResultado(ConsultaResultado $resultado): ?array
     {
-        foreach (self::FONTES as $fonte) {
+        // Alguns lotes guardaram a visualização pela chave executada. Não trocar o
+        // documento de resultados antigos que já tinham uma das fontes comerciais.
+        foreach ([...self::FONTES, 'registradores_matricula_direta'] as $fonte) {
             $bloco = data_get($resultado->resultado_dados, $fonte);
             $path = is_array($bloco) ? (string) ($bloco['comprovante_arquivo'] ?? '') : '';
             // Em emissão o documento vendido ainda não existe: o arquivo do bloco é provisório
@@ -193,7 +195,7 @@ class LeituraMatriculaService
             return $leitura->refresh();
         }
 
-        LerMatriculaJob::dispatch($leitura->id);
+        LerMatriculaJob::dispatch($leitura->id)->onQueue($origem === 'documento' ? config('api.relatorios.fila') : null);
 
         return $leitura;
     }
@@ -229,9 +231,13 @@ class LeituraMatriculaService
         }
 
         $m = (array) $saida['medicao'];
+        $leituraConcluida = $saida['leitura'];
+        if ($saida['status'] === LeituraMatricula::STATUS_CONCLUIDA) {
+            $leituraConcluida['lida_em'] = now()->toISOString();
+        }
         $linha->update([
             'status' => $saida['status'],
-            'leitura' => $saida['leitura'],
+            'leitura' => $leituraConcluida,
             'alertas' => $saida['leitura'] !== null ? $this->leitor->alertas($saida['leitura']) : null,
             'recusados' => (int) $saida['recusados'],
             'motivo' => $saida['motivo'],
@@ -254,6 +260,18 @@ class LeituraMatriculaService
             } catch (\Throwable $e) {
                 report($e);
             }
+
+            try {
+                $dono = $linha->account?->owner;
+                if ($dono?->is_admin && self::liberadoPara($linha->ator)) {
+                    $resultado = $linha->resultado;
+                    if ($resultado === null || (int) $resultado->lote?->user_id === $dono->id) {
+                        app(\App\Services\Investigacao\MatriculaExplicada::class)->registrar($dono->id, $resultado, $linha);
+                    }
+                }
+            } catch (\Throwable $e) {
+                report($e);
+            }
         }
     }
 
@@ -263,9 +281,9 @@ class LeituraMatriculaService
      * ficam como estão, e o custo da IA vai ao ledger de provedores como o da leitura do relatório. A
      * releitura que não sai concluída não apaga nada: a leitura antiga continua valendo.
      */
-    public function atualizarEsquema(MatriculaLeitura $leitura, bool $relatorioViaApi = false): MatriculaLeitura
+    public function atualizarEsquema(MatriculaLeitura $leitura, bool $relatorioViaApi = false, int $minimo = LeituraMatricula::VERSAO_ESQUEMA): MatriculaLeitura
     {
-        if (! $leitura->concluida() || (int) data_get($leitura->leitura, 'versao_esquema', 1) >= LeituraMatricula::VERSAO_ESQUEMA) {
+        if (! $leitura->concluida() || (int) data_get($leitura->leitura, 'versao_esquema', 1) >= $minimo) {
             return $leitura;
         }
 
@@ -283,7 +301,7 @@ class LeituraMatriculaService
         }
 
         $leitura->update([
-            'leitura' => $saida['leitura'],
+            'leitura' => array_intersect_key($leitura->leitura, ['lida_em' => true]) + $saida['leitura'],
             'alertas' => $this->leitor->alertas($saida['leitura']),
             'recusados' => (int) $saida['recusados'],
         ]);

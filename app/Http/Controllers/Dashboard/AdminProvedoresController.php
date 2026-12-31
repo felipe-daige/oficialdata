@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ProvedorCusto;
 use App\Services\Provedores\MargemFonteService;
 use App\Services\Provedores\SaldoProvedorService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -30,29 +31,15 @@ class AdminProvedoresController extends Controller
         private \App\Services\Provedores\PosPagoProvedorService $posPago,
     ) {}
 
-    public function index(Request $request)
+    public function dados(Request $request, bool $lerOrigem = false): array
     {
         [$de, $ate] = $this->periodo($request);
-
-        $provedores = [];
-        foreach ($this->saldos->provedoresComCaixa() as $chave) {
-            // Sem `lerOrigem`: abrir a tela não dispara corrida de browser no portal do ONR. O
-            // número fresco vem do botão "Ler saldo agora".
-            $situacao = $this->saldos->situacao($chave);
-            $situacao['rotulo'] = (string) config("provedores.rotulos.{$chave}", $chave);
-            $situacao['gasto_periodo'] = $this->gastoNoPeriodo($chave, $de, $ate);
-            $situacao['precisa_conferir'] = $this->precisaConferir($situacao);
-            $provedores[] = $situacao;
+        $caixa = $this->caixa($lerOrigem);
+        foreach ($caixa['provedores'] as $i => $provedor) {
+            $caixa['provedores'][$i]['gasto_periodo'] = $this->gastoNoPeriodo($provedor['provedor'], $de, $ate);
         }
 
-        $dados = [
-            'provedores' => $provedores,
-            // Outro eixo de caixa: provedor cobrado por mês não tem saldo a derivar — tem data de
-            // corte. Ver `MensalidadeProvedorService`.
-            'mensalidades' => $this->mensalidades->situacoes(),
-            // Terceiro eixo: pós-pago (Sollos). Lê o faturamento da origem com cache de 15 min — é um
-            // GET grátis e rápido, e sem ele a tela mostraria só o nosso registro.
-            'posPago' => $this->posPago->situacoes(lerOrigem: true),
+        return $caixa + [
             // Por onde a CEAT de cada TRT sai agora: caminho próprio ou revenda paga.
             'caminhosCeat' => \App\Support\Consultas\CaminhosCeat::tabela(),
             'margens' => $this->margens->porFonte($de, $ate),
@@ -60,20 +47,39 @@ class AdminProvedoresController extends Controller
             'maioresGastos' => $this->maioresGastos($de, $ate),
             'gastosPorProvedor' => $this->gastosPorProvedor($de, $ate),
             'ultimosCustos' => $this->ultimosCustos($de, $ate),
-            'provedoresOpcoes' => $this->provedoresDisponiveis(),
             'de' => $de,
             'ate' => $ate,
             'dias' => max(1, min(365, $request->integer('dias', 30))),
         ];
+    }
 
-        // Fragmento para o SPA; página inteira para quem abre o endereço direto (favorito, link
-        // de e-mail do fechamento do pós-pago). Antes devolvia sempre o fragmento: aberta direto,
-        // a tela saía sem layout nem CSS.
-        if ($request->ajax() || $request->wantsJson()) {
-            return response(view('autenticado.admin.provedores.index', $dados)->render())->header('Content-Type', 'text/html');
+    public function caixa(bool $lerOrigem = false): array
+    {
+        $provedores = [];
+        foreach ($this->saldos->provedoresComCaixa() as $chave) {
+            // Sem `lerOrigem`: abrir a tela não dispara corrida de browser no portal do ONR. O
+            // número fresco vem do botão "Ler saldo agora".
+            $situacao = $this->saldos->situacao($chave);
+            $situacao['rotulo'] = (string) config("provedores.rotulos.{$chave}", $chave);
+            $situacao['precisa_conferir'] = $this->precisaConferir($situacao);
+            $provedores[] = $situacao;
         }
 
-        return view('autenticado.layouts.app', array_merge(['initialView' => 'autenticado.admin.provedores.index'], $dados));
+        return [
+            'provedores' => $provedores,
+            // Outro eixo de caixa: provedor cobrado por mês não tem saldo a derivar — tem data de
+            // corte. Ver `MensalidadeProvedorService`.
+            'mensalidades' => $this->mensalidades->situacoes(lerOrigem: $lerOrigem),
+            // Terceiro eixo: pós-pago (Sollos). Lê o faturamento da origem com cache de 15 min — é um
+            // GET grátis e rápido, e sem ele a tela mostraria só o nosso registro.
+            'posPago' => $this->posPago->situacoes(lerOrigem: $lerOrigem),
+            'provedoresOpcoes' => $this->provedoresDisponiveis(),
+        ];
+    }
+
+    private function voltar(Request $request): RedirectResponse
+    {
+        return redirect()->route($request->boolean('_dinheiro') ? 'app.admin.dinheiro' : 'app.admin.provedores');
     }
 
     /** Registra um marco: recarreguei, ou fui conferir quanto tem. */
@@ -104,7 +110,7 @@ class AdminProvedoresController extends Controller
             )
             : 'Saldo registrado.';
 
-        return redirect()->route('app.admin.provedores')->with('status', $aviso);
+        return $this->voltar($request)->with('status', $aviso);
     }
 
     /**
@@ -131,7 +137,7 @@ class AdminProvedoresController extends Controller
             $dados['observacao'] ?? null,
         );
 
-        return redirect()->route('app.admin.provedores')->with('status', sprintf(
+        return $this->voltar($request)->with('status', sprintf(
             'Mensalidade registrada. As fontes deste provedor voltaram à venda e o próximo vencimento é %s.',
             $linha->valido_ate?->format('d/m/Y') ?? '-',
         ));
@@ -157,7 +163,7 @@ class AdminProvedoresController extends Controller
             $dados['observacao'] ?? null,
         );
 
-        return redirect()->route('app.admin.provedores')->with('status', sprintf(
+        return $this->voltar($request)->with('status', sprintf(
             'Pagamento de %s registrado: R$ %s.',
             $dados['competencia'],
             number_format((float) $dados['valor_reais'], 2, ',', '.'),
@@ -175,7 +181,7 @@ class AdminProvedoresController extends Controller
             ? 'Não foi possível ler o saldo no portal agora. O número da tela continua sendo a estimativa.'
             : 'Saldo lido no portal: R$ '.number_format($situacao['saldo'], 2, ',', '.');
 
-        return redirect()->route('app.admin.provedores')->with('status', $msg);
+        return $this->voltar($request)->with('status', $msg);
     }
 
     /** @return array{0: \Illuminate\Support\Carbon, 1: \Illuminate\Support\Carbon} */
@@ -187,6 +193,12 @@ class AdminProvedoresController extends Controller
             now('America/Sao_Paulo')->subDays($dias)->startOfDay()->utc(),
             now('America/Sao_Paulo')->endOfDay()->utc(),
         ];
+    }
+
+    public function totalDespesas(\DateTimeInterface $de, \DateTimeInterface $ate): float
+    {
+        return (float) $this->despesas()->where('created_at', '>=', $de)
+            ->where('created_at', '<', $ate)->sum('custo_reais');
     }
 
     private function gastoNoPeriodo(string $provedor, \DateTimeInterface $de, \DateTimeInterface $ate): float
@@ -289,7 +301,7 @@ class AdminProvedoresController extends Controller
 
         $rotulo = config("provedores.rotulos.{$dados['provedor']}", $dados['provedor']);
 
-        return redirect()->route('app.admin.provedores')->with('status', sprintf(
+        return $this->voltar($request)->with('status', sprintf(
             'Custo manual de R$ %s registrado para %s.',
             number_format((float) $dados['custo_reais'], 2, ',', '.'),
             $rotulo,

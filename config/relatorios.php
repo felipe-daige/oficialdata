@@ -20,6 +20,23 @@ return [
     // Preencher após apurar tokens/tarifa, infraestrutura e retenção; acordos antigos preservados.
     'reserva_operacional' => [],
 
+    'credito_completo' => ['fontes' => ['serasa', 'quod_restritivo_acoes', 'protestos']],
+
+    'terra' => [
+        'contas' => array_values(array_filter(array_map('intval', explode(',', (string) env('RELATORIO_TERRA_CONTAS', ''))), fn (int $id) => $id > 0)),
+        'adicional' => (float) env('RELATORIO_TERRA_ADICIONAL', 0),
+    ],
+
+    'arrendar' => [
+        'contas' => array_values(array_filter(array_map('intval', explode(',', (string) env('RELATORIO_ARRENDAR_CONTAS', ''))), fn (int $id) => $id > 0)),
+        'adicional' => (float) env('RELATORIO_ARRENDAR_ADICIONAL', 0),
+    ],
+
+    'garantia' => [
+        'contas' => array_values(array_filter(array_map('intval', explode(',', (string) env('RELATORIO_GARANTIA_CONTAS', ''))), fn (int $id) => $id > 0)),
+        'adicional' => (float) env('RELATORIO_GARANTIA_ADICIONAL', 0),
+    ],
+
     // Cada produto tem gate independente; lançamento restrito aos administradores.
     'liberado_para' => env('RELATORIOS_LIBERADO_PARA', 'admin'),
 
@@ -30,6 +47,25 @@ return [
             'identificacao' => ['PF' => ['cadastro_quod'], 'PJ' => ['cadastro_quod']],
             'credito' => ['PF' => ['credito_score_pf', 'renda_presumida'], 'PJ' => ['credito_score_pj']],
         ],
+    ],
+
+    /*
+    | Conhecer Empresa e Conhecer Pessoa: modelo do R1 (pedido `essencial` com
+    | `composicao.opcoes.modelo = conhecer`). Portão próprio: `ninguem`, `admin`, `estudio`
+    | (quem abre o Estúdio, padrão) ou `todos`.
+    */
+    'conhecer' => [
+        'liberado_para' => env('RELATORIOS_CONHECER_LIBERADO_PARA', 'estudio'),
+        'precos' => ['base' => 39.00, 'credito' => 15.00],
+        'credito' => ['PF' => ['credito_score_pf', 'renda_presumida'], 'PJ' => ['credito_score_pj']],
+        // Processos no Brasil todo: R$ que um relatório pode gastar neles, pedidos que procuram ao mesmo tempo e
+        // páginas lidas por tribunal (só nos que não cobram por página).
+        'teto_tribunais' => (float) env('RELATORIOS_CONHECER_TETO_TRIBUNAIS', 3.00),
+        'ao_mesmo_tempo' => (int) env('RELATORIOS_CONHECER_AO_MESMO_TEMPO', 2),
+        'paginas_por_tribunal' => 5,
+        // Vários alvos num pedido: quantos cabem, e quantos relatórios de grupo andam ao mesmo tempo no sistema.
+        'max_alvos' => 50,
+        'grupo_em_andamento' => (int) env('RELATORIOS_CONHECER_GRUPO_EM_ANDAMENTO', 4),
     ],
 
     'aprofundamento' => ['preco_empresa' => 9.90, 'max_empresas' => 5],
@@ -99,6 +135,8 @@ return [
             // do início e a da véspera, só o cartório.
             'vigia' => (float) env('RELATORIOS_IMOVEL_VIGIA_PRECO', 49.00),
             'vigia_vendedor_extra' => (float) env('RELATORIOS_IMOVEL_VIGIA_VENDEDOR_EXTRA', 19.00),
+            // Meu imóvel está regular? (Felipe, 22/12/2026): R$ 59 + a matrícula, só o cartório.
+            'regular' => (float) env('RELATORIOS_IMOVEL_REGULAR_PRECO', 59.00),
         ],
         // Vigia: data da escritura de hoje + `dias_min` a hoje + `dias_max` (São Paulo); rodada a cada
         // `intervalo_dias`, pulada se cair a menos de `folga_vespera_dias` da véspera (que já faz a final);
@@ -111,6 +149,43 @@ return [
             'folga_vespera_dias' => 3,
             'hora_vespera' => 7,
             'repeticoes_falha' => 2,
+            // Processos do Vigia ALÉM de `relatorios.tj.{UF}.processos` e `relatorios.trf_processos` (20/12/2026).
+            // 🔴 Mapa separado porque aqueles dois são escopo e preço de R1 a R4: acrescentar fonte lá mudaria os
+            // quatro sem ninguém pedir. Lido só por `ComposicaoImovel::processosVigia`, a mesma conta da execução,
+            // do orçamento, da cobertura prometida e do mapa da Ficha (`mapaVigia`).
+            // Regras: 1º e 2º grau sempre em consultas separadas; fonte própria do tribunal sem prova para o tipo
+            // de pessoa (`varredura_judicial.fontes.{chave}.pessoas`) fica fora para esse tipo; o PDPJ desta lista é
+            // reserva e entra só no grau que nenhuma fonte própria cobre (`advocacia.pdpj_ao_lado_da_propria` à
+            // parte: lá entra sempre). Ex.: TJRN para empresa pelo PJe, para CPF pelo PDPJ (o PJe mascara o CPF).
+            // Fora daqui, e por quê: `tjro_pje_primeiro_grau` e `trf5_pje_primeiro_grau` só abrem por número;
+            // `trf1_pje_segundo_grau` está em `advocacia.fontes_em_manutencao` (403 ao nosso servidor).
+            'processos' => [
+                'AL' => ['pdpj_processos_tjal_g1', 'pdpj_processos_tjal_g2'],
+                'AP' => ['tjap_pje_primeiro_grau', 'tjap_pje_segundo_grau'],
+                'ES' => ['pdpj_processos_tjes_g1', 'pdpj_processos_tjes_g2'],
+                'MA' => ['tjma_pje_primeiro_grau', 'tjma_pje_segundo_grau'],
+                // Por grau, como na tela e na API; a combinada `tjmt_processos` é só da busca nacional.
+                'MT' => ['tjmt_processos_primeiro_grau', 'tjmt_processos_segundo_grau'],
+                'PA' => ['tjpa_processos_primeiro_grau', 'pdpj_processos_tjpa_g1', 'pdpj_processos_tjpa_g2'],
+                'PB' => ['tjpb_pje_primeiro_grau', 'pdpj_processos_tjpb_g1', 'pdpj_processos_tjpb_g2'],
+                'PE' => ['tjpe_pje_primeiro_grau', 'tjpe_pje_segundo_grau'],
+                'PI' => ['pdpj_processos_tjpi_g1', 'pdpj_processos_tjpi_g2'],
+                'RN' => ['tjrn_pje_primeiro_grau', 'tjrn_pje_segundo_grau', 'pdpj_processos_tjrn_g1', 'pdpj_processos_tjrn_g2'],
+                'RO' => ['pdpj_processos_tjro_g1', 'tjro_pje_segundo_grau'],
+                'RR' => ['tjrr_projudi_primeiro_grau', 'pdpj_processos_tjrr_g1', 'pdpj_processos_tjrr_g2'],
+                'RS' => ['pdpj_processos_tjrs_g1', 'pdpj_processos_tjrs_g2'],
+            ],
+            // Justiça Federal da região onde `relatorios.trf_processos` não chega (lá: TRF4 no PR, SC e RS; TRF6 em MG).
+            'trf_processos' => array_merge(
+                array_fill_keys(['AC', 'AM', 'AP', 'BA', 'DF', 'GO', 'MA', 'MT', 'PA', 'PI', 'RO', 'RR', 'TO'],
+                    ['trf1_pje_primeiro_grau', 'pdpj_processos_trf1_g2']),
+                [
+                    'RJ' => ['trf2_eproc_rj_primeiro_grau', 'trf2_eproc_segundo_grau', 'pdpj_processos_trf2_g1', 'pdpj_processos_trf2_g2'],
+                    'ES' => ['trf2_eproc_es_primeiro_grau', 'trf2_eproc_segundo_grau', 'pdpj_processos_trf2_g1', 'pdpj_processos_trf2_g2'],
+                ],
+                array_fill_keys(['SP', 'MS'], ['trf3_pje_primeiro_grau', 'trf3_pje_segundo_grau', 'pdpj_processos_trf3_g1', 'pdpj_processos_trf3_g2']),
+                array_fill_keys(['AL', 'CE', 'PB', 'PE', 'RN', 'SE'], ['pdpj_processos_trf5_g1', 'trf5_pje_segundo_grau']),
+            ),
         ],
         // Kit da escritura: o inteiro teor leva ~4 h úteis no portal. Enquanto estiver em emissão, o
         // pedido espera até este teto antes de ir para a conferência.
@@ -120,6 +195,15 @@ return [
             // sem pagar, custo pago fora do teto da compensação e conferência). Sem esta chave, o kit
             // passaria a vender o ônus sozinho no dia em que o catálogo o liberasse.
             'onus' => false,
+            // Cíveis do TJ que só o Kit soma à de `tj.{UF}.certidoes.civel` (UF => chaves), declaradas à mão
+            // porque `tj.*` é a composição de R1, R3 e R4: entrar lá mudaria escopo e preço deles. Passam pelo
+            // catálogo e, no CPF, por `ComposicaoImovel::saiComNomeENascimento` (20/12/2026).
+            // MT: as duas do SEC (1º e 2º grau) pedem só CPF e nascimento. DF: a cível do NUCER, que no CPF
+            // pede o nome; acesa desde a prova real da PF (22/12/2026, `advocacia.fontes_pf_liberadas`).
+            'civel' => [
+                'MT' => ['certidao_tjmt_civel', 'certidao_tjmt_civel_2g'],
+                'DF' => ['certidao_tjdft_civel'],
+            ],
         ],
         'vendedores_extra_max' => 3,
         // Posso comprar? (14/12/2026, opção A do Felipe): co-dono e cônjuge que a matrícula mostra entram no
@@ -139,6 +223,8 @@ return [
         'finalidade_anunciar' => 'Análise para anunciar imóvel à venda',
         'finalidade_escritura' => 'Documentos para a escritura de compra e venda de imóvel',
         'finalidade_vigia' => 'Acompanhamento do vendedor até a escritura de compra e venda de imóvel',
+        // Modo `regular`: quem pede é o dono (ou autorizado) conferindo o próprio imóvel.
+        'finalidade_regular' => 'Conferência da regularidade cadastral e registral do imóvel',
         // Certidões que a escritura e o banco pedem do vendedor e que a composição do R1 Essencial
         // só traz para PJ: estadual (dívida ativa do estado alcança a venda, CTN art. 185),
         // criminal federal e CEAT do TRT da UF do imóvel. Rodam no lote da UF do imóvel.
@@ -209,18 +295,8 @@ return [
             'PJ' => ['cnd_estadual', 'cnd_municipal'],
             'PF' => [],
         ],
-        // Protesto nacional pela Sollos. 🔴 **A consulta COM datas (R$ 1,80) entra DIRETO desde
-        // 2026-11-11** (decisão do Felipe). Até ali rodava o RESUMO sem datas (R$ 0,28) e só se ele
-        // desse positivo vinha a de datas (`protestos_datas`) na etapa de processos — economia de
-        // R$ 1,52 por alvo limpo. A Sollos tirou as duas consultas de resumo do nosso contrato
-        // (#39 PF e #40 PJ: `400 "Esta consulta está desativada."`, lote #1110), e com o resumo
-        // fora a cascata não acionava nada: o laudo deixava de verificar protesto sem cobrar e sem
-        // declarar. Caro é melhor que cego, e o laudo ganha a data de cada título.
-        //
-        // A lista é CADEIA DE RESERVA, e a primeira disponível entra: datas → resumo nacional
-        // (se a Sollos religar) → a de SP, que é só São Paulo e fica por último de propósito.
-        'protestos' => ['protestos', 'protestos_resumo', 'cenprot_sp_protestos'],
-        'protestos_datas' => 'protestos',
+        // Os relatórios usam somente a consulta nacional com datas.
+        'protestos' => ['protestos'],
         // CADIN Nacional (Sollos, R$ 0,19) ao lado da lista da PGFN: os dados abertos não publicam
         // dívida negociada, o CADIN publica (Fase A, 2026-10-07 — docs/provedores/sollos/novas-fontes.md).
         'dividas' => [
@@ -301,71 +377,12 @@ return [
     ],
 
     /*
-     * Certidões que o DOSSIÊ JUDICIAL oferece ALÉM das de `tj.{UF}.certidoes` — bloco próprio, lido
-     * só por `DossieJudicial`.
-     *
-     * 🔴 Por que não entram em `tj.*.certidoes`: aquela lista é a composição dos CINCO relatórios
-     * (`ComposicaoEssencial` lê a mesma chave). Acrescentar fonte lá mudaria escopo e PREÇO de R1,
-     * R3 e R4 sem ninguém ter pedido. O dossiê lê os dois blocos; os cinco relatórios, só o primeiro.
-     *
-     * A UF é declarada à MÃO, porque quem emite é o tribunal daquele estado — nunca derivada do nome
-     * da chave. Quem atende CPF ou CNPJ continua sendo decisão do catálogo (`chavesDisponiveis`),
-     * não desta lista: aqui não há natureza, e marcar a chave aqui não libera tipo de pessoa.
-     *
-     * Ficam DE FORA por não serem certidão judicial, mesmo disponíveis no catálogo:
-     * `certidao_florestal_mg` (ambiental, IEF-MG), `certidao_obito` (cartório de registro civil) e
-     * `certidao_tcu` (controle externo: inidôneos e inabilitados, não acervo de tribunal).
+     * Certidões de `tj.*.certidoes` que a fonte passou a emitir para CPF, mas que os relatórios (R1,
+     * Posso comprar?, R4 e a cível avulsa da pessoa na Ficha) seguem pedindo só para CNPJ: a PF mudaria
+     * o escopo deles sem ninguém ter pedido. O Kit da escritura as recebe por `imovel.escritura.civel`, e
+     * a avulsa pelo catálogo. Tirar a chave daqui leva a PF aos relatórios (20/12/2026).
      */
-    /*
-     * Limite por CHAVE, consultado antes do limite por UF. Existe porque `certidoes_dossie` passou a
-     * carregar fonte que NÃO é certidão de tribunal (relação do Ministério Público estadual), e o
-     * texto genérico por UF — "Certidão do tribunal estadual, modelo e prazo próprios" — seria falso
-     * ali. Quem entra aqui declara o próprio alcance.
-     */
-    'limites_dossie_por_chave' => [
-        'mp_sp_inquerito_civil' => 'Relação de inquéritos civis do Ministério Público do ESTADO de São Paulo, '
-            .'não é certidão de tribunal. Não alcança MP de outro estado, MPF nem MPT, e procedimento '
-            .'sigiloso não aparece.',
-    ],
-
-    'certidoes_dossie' => [
-        // ES — as três do TJES (2026-11-05). A de 1ª instância cobre cinco naturezas numa emissão;
-        // o 2º grau são duas certidões, porque o portal não tem "todas" lá.
-        'ES' => ['certidao_tjes', 'certidao_tjes_civel_2g', 'certidao_tjes_criminal_2g'],
-        'SP' => ['certidao_tjsp', 'certidao_tjsp_civel_2grau', 'certidao_tjsp_criminal_eproc', 'certidao_tjsp_execucao_penal',
-            'certidao_tjsp_inventarios', 'certidao_mpsp_civel', 'certidao_mpsp_criminal',
-            // Não é certidão de tribunal: é a relação de inquéritos civis do MP estadual, vendida na
-            // avulsa para PF e PJ e invisível no dossiê até 02/11/2026. Limite próprio abaixo, porque
-            // o texto genérico de certidão estadual seria falso aqui.
-            'mp_sp_inquerito_civil'],
-        'RS' => ['certidao_tjrs_familia', 'certidao_tjrs_orfanologica', 'certidao_tjrs_insolvencia', 'certidao_tjrs_execucao_patrimonial',
-            'certidao_tjrs_execucao_fiscal', 'certidao_tjrs_folha_corrida', 'certidao_tjrs_inelegibilidade_civel',
-            'certidao_tjrs_inelegibilidade_criminal'],
-        'BA' => ['certidao_tjba_criminal_2g', 'certidao_tjba_juizado_civel', 'certidao_tjba_juizado_criminal',
-            'certidao_tjba_inventario', 'certidao_tjba_interdicao', 'certidao_tjba_eleitoral_2g'],
-        // Seis certidões online do SEC homologadas na frente MT (S2a). As de custas continuam fora.
-        'MT' => ['certidao_tjmt_civel', 'certidao_tjmt_criminal', 'certidao_tjmt_civel_2g', 'certidao_tjmt_criminal_2g',
-            'certidao_tjmt_eleitoral_1g', 'certidao_tjmt_eleitoral_2g'],
-        'MS' => ['certidao_tjms_crime_militar', 'certidao_tjms_inventarios'],
-        'RJ' => ['certidao_tjrj_fazendaria'],
-        'DF' => ['certidao_tjdft_especial'],
-        // A criminal PJ de 2º grau existe na avulsa e ficou fora do R1 de propósito (ver `observacoes_tj.GO`).
-        'GO' => ['certidao_tjgo_criminal_2g_pj'],
-    ],
-
-    /*
-     * Certidão da Justiça Federal cuja emissão cobre uma REGIÃO: uma chamada vale para todas as UFs
-     * da lista, nunca uma por estado. `DossieJudicial::compor()` já cobra a chave uma vez só; o que
-     * esta lista faz é pintar o mapa nas UFs certas e declarar a esfera.
-     */
-    'certidoes_dossie_regionais' => [
-        'certidao_trf3' => ['ufs' => ['SP', 'MS'], 'esfera' => 'federal'],
-        'certidao_trf3_criminal' => ['ufs' => ['SP', 'MS'], 'esfera' => 'federal'],
-        'certidao_trf3_eleitoral' => ['ufs' => ['SP', 'MS'], 'esfera' => 'federal'],
-        'certidao_trf6_civel' => ['ufs' => ['MG'], 'esfera' => 'federal'],
-        'certidao_trf6_criminal' => ['ufs' => ['MG'], 'esfera' => 'federal'],
-        'certidao_trf6_eleitoral' => ['ufs' => ['MG'], 'esfera' => 'federal'],
-    ],
+    'tj_certidoes_so_pj' => ['certidao_tjdft_civel'],
 
     'observacoes_tj' => [
         'ES' => 'ES · TJES: o tribunal só emite a NEGATIVA, e recusa a emissão em caso de homonímia, recusa não é positiva. A de 1ª instância (Fóruns) sai numa emissão cobrindo cível, criminal, auditoria militar, execuções fiscais e recuperação judicial, sobre E-Jud, SIEP, PROJUDI e PJe-1G; o Tribunal (2ª instância) tem certidões próprias, cível e criminal. Execução penal (SEEU) e família ficam fora. Validade de 30 dias. A consulta processual pública do ES não é do tribunal: ela foi transferida para a base nacional do CNJ (PDPJ/JUSBR), com login gov.br.',

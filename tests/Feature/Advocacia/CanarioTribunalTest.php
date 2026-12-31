@@ -398,8 +398,8 @@ it('agenda: TJSP de hora em hora, os demais tribunais a cada 6 h', function () {
         ->mapWithKeys(fn ($e) => [trim(substr($e->command, strpos($e->command, 'consulta:canario-tribunal'))) => $e->expression]);
 
     expect($eventos->all())->toBe([
-        'consulta:canario-tribunal --tribunal=tjsp' => '0 * * * *',
-        'consulta:canario-tribunal --exceto=tjsp' => '0 */6 * * *',
+        'consulta:canario-tribunal --tribunal=tjsp' => '27 * * * *',
+        'consulta:canario-tribunal --exceto=tjsp' => '44 */6 * * *',
     ]);
 });
 

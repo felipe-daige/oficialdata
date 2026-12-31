@@ -19,7 +19,6 @@ class ExecutarRelatorioInquilino
         private ComposicaoInquilino $composicao,
         private LoteRelatorio $lotes,
         private AlvoRelatorio $alvos,
-        private LeitorResultados $leitor,
         private FonteRegistry $registry,
         private ExecutarFiadorLocacao $fiador,
     ) {}
@@ -39,6 +38,8 @@ class ExecutarRelatorioInquilino
         $comp = (array) ($pedido->composicao ?? []);
         if (! array_key_exists('principal', $comp)) {
             $comp['principal'] = $this->composicao->principal($pedido->tipo_pessoa, (array) $pedido->ufs);
+            $comp['principal'] = CreditoRelatorio::acrescentarFontes($comp['principal'],
+                (array) data_get($comp, 'preco.credito_por_alvo.0', []), (string) ($pedido->ufs[0] ?? 'SP'));
             $comp['indisponiveis'] = $this->composicao->indisponiveis();
             $comp['ufs_sem_cobertura'] = $this->composicao->ufsSemCobertura((array) $pedido->ufs, $pedido->tipo_pessoa);
             $pedido->update(['composicao' => $comp]);
@@ -66,13 +67,6 @@ class ExecutarRelatorioInquilino
             $mapa = $this->composicao->processos($pedido->tipo_pessoa, (array) $pedido->ufs);
             // O R4 consulta processos em toda UF do pedido, sem depender de certidão (spec R4).
             $motivo = array_map(fn (string $uf) => ['uf' => $uf, 'tipo' => 'sempre'], array_keys($mapa));
-            $dados = GerarRelatorioJob::dadosDosLotes($pedido->lotesDa(RelatorioPedido::ETAPA_PRINCIPAL));
-            if ($this->leitor->situacao($dados, 'protestos_resumo') === LeitorResultados::POSITIVA
-                && ($datas = $this->composicao->protestosComDatas($pedido->tipo_pessoa)) !== null) {
-                $uf = array_key_first($mapa) ?? (string) ((array) $pedido->ufs)[0];
-                $mapa[$uf] = array_values(array_unique(array_merge($mapa[$uf] ?? [], [$datas])));
-                $motivo[] = ['uf' => $uf, 'tipo' => 'protestos', 'fontes' => ['protestos_resumo'], 'situacoes' => [LeitorResultados::POSITIVA]];
-            }
             $comp['processos'] = $mapa;
             $comp['processos_motivo'] = $motivo;
             $pedido->update(['composicao' => $comp]);
@@ -121,12 +115,12 @@ class ExecutarRelatorioInquilino
 
     private function esperar(RelatorioPedido $pedido): void
     {
-        GerarRelatorioJob::dispatch($pedido->id)->delay(now()->addSeconds(max(1, (int) config('relatorios.espera_segundos', 15))));
+        GerarRelatorioJob::despachar($pedido)->delay(now()->addSeconds(max(1, (int) config('relatorios.espera_segundos', 15))));
     }
 
     private function avancar(RelatorioPedido $pedido, string $etapa): void
     {
         $pedido->update(['etapa' => $etapa, 'etapa_iniciada_em' => now(), 'erro' => null]);
-        GerarRelatorioJob::dispatch($pedido->id);
+        GerarRelatorioJob::despachar($pedido);
     }
 }

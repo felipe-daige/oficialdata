@@ -373,7 +373,7 @@ it('renderiza os atalhos no modal e envia o token somente pelo payload do alvo',
         ->toContain('alvo-assoc-descobrir-cpf-btn')
         ->and($js)
         ->toContain('/app/consulta/nova/alvo/prefill')
-        ->toContain('window.seloCotaHtml(oferta.cota, { precoNoBotao: preco })')
+        ->toContain('window.seloCota(oferta.cota, { precoNoBotao: preco })')
         ->toContain('/app/consulta/nova/alvo/descobrir-cpf')
         ->toContain('payload.preconsulta_token')
         ->toContain('assocCpfEmVoo')

@@ -76,7 +76,7 @@ it('os exemplos de fonte só trazem o que entrega para aquele tipo de alvo, cada
     $exemplos = collect($r['perguntas'])->flatMap(fn ($p) => $p['fontes']);
 
     // O pedido real de 09/11/2026 era um CPF, e saíam `cadastro` (cadastral de CNPJ),
-    // `credito_score_pj`, `certidao_tcu` (não existe para PF) e `cenprot_sp_protestos` (parada).
+    // `credito_score_pj`, `certidao_tcu` (não existe para PF) e `cenprot_sp_protestos` (retirada).
     expect($exemplos)->not->toBeEmpty()
         ->and($exemplos->pluck('chave')->all())->not->toContain('cadastro')
         ->and($exemplos->pluck('chave')->all())->not->toContain('credito_score_pj')

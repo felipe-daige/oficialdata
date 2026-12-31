@@ -113,3 +113,16 @@ it('job do assistente parado além do limite avisa o operador, com o worker cert
 it('o assunto do aviso da fila api continua o de sempre', function () {
     expect((new ApiFilaParadaAdmin(1, 15, 'api'))->toMail($this->admin)->subject)->toBe('[OficialData] Fila da API parada há 15 min');
 });
+
+it('avisa por parceiro com o prazo próprio e suprime novo aviso da mesma fila', function () {
+    jobNaFila('parceiro', 11);
+    config(['api.relatorios.sonda_idade_maxima_minutos' => 12]);
+    $this->artisan('api:sonda-fila')->assertSuccessful();
+    Notification::assertNothingSent();
+
+    config(['api.relatorios.sonda_idade_maxima_minutos' => 10]);
+    $this->artisan('api:sonda-fila')->assertExitCode(1);
+    $this->artisan('api:sonda-fila')->assertExitCode(1);
+    Notification::assertSentTo($this->admin, ApiFilaParadaAdmin::class, fn ($n) => $n->fila === 'parceiro' && $n->idadeMinutos === 11);
+    Notification::assertSentTimes(ApiFilaParadaAdmin::class, 1);
+});

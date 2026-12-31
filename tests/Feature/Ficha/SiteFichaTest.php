@@ -154,7 +154,9 @@ it('indexa quando o lançamento liga', function () {
 });
 
 it('a home da OficialData segue igual', function () {
-    $this->get('https://oficialdata.com.br/')->assertOk()->assertDontSee('Ficha do Imóvel');
+    // Desde 20/12/2026 ela convida para a Ficha (`x-convite-ficha`), mas não serve o site da Ficha.
+    $this->get('https://oficialdata.com.br/')->assertOk()
+        ->assertDontSee('id="fichas"', false)->assertDontSee('id="documentos"', false);
 });
 
 it('carrega CSS, fonte e tema do próprio host, mesmo com ASSET_URL da OficialData', function () {

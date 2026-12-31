@@ -42,10 +42,22 @@ class DocumentosApi
 {
     /** Documento da rota => chave da fonte. */
     public const DOCS = ['pesquisa-previa' => 'pesquisa_previa_bens', 'matricula' => 'registradores_matricula', 'inteiro-teor' => 'registradores_certidao',
-        'certidao-iptu' => self::IPTU];
+        'certidao-iptu' => self::IPTU, 'cib' => self::CIB, 'mapa-propriedade' => self::MAPA, 'ccir' => self::CCIR];
 
     /** Certidão de débitos do imóvel na prefeitura: sem cartório, preço fechado e falha sempre devolvida. */
     public const IPTU = 'cnd_imovel_municipal';
+
+    /** Cadastro Imobiliário Brasileiro (CIB) na Receita: sem cartório, preço fechado e falha sempre devolvida, como o IPTU. */
+    public const CIB = 'cib_imovel';
+
+    /** Mapa da propriedade rural pelo CAR (24/12/2026): bases públicas, sem cartório, como o CIB. */
+    public const MAPA = 'mapa_propriedade';
+
+    /** CCIR do Incra (25/12/2026): pelo código do imóvel no SNCR, sede e titular; robô próprio, sem cartório. */
+    public const CCIR = 'sncr_ccir';
+
+    /** Documentos sem cartório: preço fechado, emolumento zero e falha devolvida inteira, sem conferência. */
+    private const SEM_CARTORIO = [self::IPTU, self::CIB, self::MAPA, self::CCIR];
 
     /** Pesquisa prévia no Brasil inteiro (09/12/2026): um protocolo que junta um lote de prévia por estado. */
     public const NACIONAL = 'pesquisa-nacional';
@@ -63,12 +75,14 @@ class DocumentosApi
 
     private const FINALIDADE_IPTU = 'Proprietário do imóvel da certidão de IPTU';
 
+    private const FINALIDADE_CCIR = 'Titular declarante do imóvel rural do CCIR';
+
     public function __construct(
         private FonteRegistry $fontes,
         private CatalogoFontesAvulsas $catalogo,
         private ComercialParametroService $comercial,
         private RelatoriosApi $relatorios,
-        private CartorioIsentoHoje $hoje,
+        private TetoCartorioParceiro $teto,
         private AlvoRelatorio $alvos,
         private LoteRelatorio $lotes,
         private CertidaoRiTipoPedido $tipos,
@@ -122,10 +136,6 @@ class DocumentosApi
                     return ['lote' => null, 'status' => 'cotando'];
                 }
                 if ($p->estado === EProtocolo::COTADA && ! $this->eprotocolo->vencida($p)) {
-                    $emolumento = round((float) $p->alvo_contexto['preco']['emolumento'], 2);
-                    if (round($this->hoje->valor($conta) + $emolumento, 2) > (float) config('api.relatorios.isentas_teto_dia')) {
-                        throw new RuntimeException('O limite diário de cartório desta conta foi atingido.');
-                    }
                     $p = $this->semValidacao(fn () => $this->eprotocolo->confirmarParceiro($p, $conta, (string) $p->correlacao['versao'], $referencia, $emolumentoMax, $solicitante));
 
                     return ['lote' => ConsultaLote::find($p->consulta_lote_id), 'status' => 'processando'];
@@ -186,10 +196,6 @@ class DocumentosApi
                     return ['lote' => null, 'status' => 'cotando'];
                 }
                 if ($p->estado === MonitorRegistral::COTADA && ! $this->monitor->vencida($p)) {
-                    $emolumento = round((float) $p->alvo_contexto['preco']['emolumento'], 2);
-                    if (round($this->hoje->valor($conta) + $emolumento, 2) > (float) config('api.relatorios.isentas_teto_dia')) {
-                        throw new RuntimeException('O limite diário de cartório desta conta foi atingido.');
-                    }
                     $p = $this->semValidacao(fn () => $this->monitor->confirmarParceiro($p, $conta, (string) $p->correlacao['versao'], $referencia, $emolumentoMax, $solicitante));
 
                     return ['lote' => ConsultaLote::find($p->consulta_lote_id), 'status' => 'processando'];
@@ -252,10 +258,6 @@ class DocumentosApi
                     return ['lote' => null, 'status' => 'cotando'];
                 }
                 if ($p->estado === PesquisaQualificada::COTADA && ! $this->qualificada->vencida($p)) {
-                    $emolumento = round((float) $p->alvo_contexto['preco']['emolumento'], 2);
-                    if (round($this->hoje->valor($conta) + $emolumento, 2) > (float) config('api.relatorios.isentas_teto_dia')) {
-                        throw new RuntimeException('O limite diário de cartório desta conta foi atingido.');
-                    }
                     $p = $this->semValidacao(fn () => $this->qualificada->confirmarParceiro($p, $conta, (string) $p->correlacao['versao'], $referencia, $emolumentoMax));
 
                     return ['lote' => ConsultaLote::find($p->consulta_lote_id), 'status' => 'processando'];
@@ -306,10 +308,6 @@ class DocumentosApi
         return Cache::lock('relatorios-api:'.$conta->id, 60)->block(20, function () use ($conta, $lote, $versao, $emolumentoMax) {
             $p = CertidaoPedido::where('consulta_lote_id', $lote->id)->where('tipo', \App\Services\Consultas\Fontes\Advocacia\RegistradoresCadeiaDominialFonte::CHAVE)->first()
                 ?? throw new RuntimeException('Este pedido não tem orçamento para aprovar.');
-            $emolumento = round((float) ($p->correlacao['orcamento']['emolumento'] ?? 0), 2);
-            if (! isset($p->correlacao['aprovado_em']) && round($this->hoje->valor($conta) + $emolumento, 2) > (float) config('api.relatorios.isentas_teto_dia')) {
-                throw new RuntimeException('O limite diário de cartório desta conta foi atingido.');
-            }
             $this->semValidacao(fn () => $this->cadeia->aprovarParceiro($p, $conta, $versao, $emolumentoMax));
 
             return $lote->fresh();
@@ -372,10 +370,6 @@ class DocumentosApi
                     return ['lote' => null, 'status' => 'cotando'];
                 }
                 if ($p->estado === CertidaoRiTipoPedido::COTADA && ! $this->tipos->vencida($p)) {
-                    $emolumento = round((float) $p->alvo_contexto['preco']['emolumento'], 2);
-                    if (round($this->hoje->valor($conta) + $emolumento, 2) > (float) config('api.relatorios.isentas_teto_dia')) {
-                        throw new RuntimeException('O limite diário de cartório desta conta foi atingido.');
-                    }
                     $p = $this->semValidacao(fn () => $this->tipos->confirmarParceiro($p, $conta, (string) $p->correlacao['versao'], $referencia, $emolumentoMax, $solicitante));
 
                     return ['lote' => ConsultaLote::find($p->consulta_lote_id), 'status' => 'processando'];
@@ -473,7 +467,6 @@ class DocumentosApi
         }
         $taxa = round((float) $ctx['preco']['taxa_servico'], 2);
         $emolumento = round((float) $ctx['preco']['emolumento'], 2);
-        $teto = round($this->hoje->valor($conta) + $emolumento, 2) > (float) config('api.relatorios.isentas_teto_dia');
 
         return array_merge($saida, [
             'taxa' => $taxa, 'execucao' => 0.0, 'nosso' => $taxa, 'emolumento' => $emolumento, 'total' => round((float) $ctx['preco']['total'], 2),
@@ -490,7 +483,7 @@ class DocumentosApi
                     ? 'de '.$ctx['cotacao']['inicio'].' a '.$ctx['cotacao']['termino'] : 'por 30 dias',
                 default => CertidaoRiTipoPedido::prazoTexto((string) ($ctx['cotacao']['prazo'] ?? '')),
             },
-            'liberado' => $status === 'cotada' && ! $teto, 'motivo' => $teto ? 'O limite diário de cartório desta conta foi atingido.' : null,
+            'liberado' => $status === 'cotada', 'motivo' => null,
         ], $qualificada ? ['cartorios' => (array) ($ctx['cotacao']['cartorios'] ?? [])] : []);
     }
 
@@ -555,43 +548,72 @@ class DocumentosApi
     public function pedir(Account $conta, string $doc, array $dados, string $referencia, float $emolumentoMax): ConsultaLote
     {
         // O mesmo lock dos relatórios: o teto do dia é um só para os dois.
-        return Cache::lock('relatorios-api:'.$conta->id, 60)->block(20, function () use ($conta, $doc, $dados, $referencia, $emolumentoMax) {
-            if (($existente = $this->daReferencia($conta, $referencia)) !== null) {
-                return $existente;
-            }
-            $chave = $this->chave($doc);
-            $alvo = $this->alvo($conta, $doc, $dados);
-            $emolumento = $this->emolumento($chave, $alvo) ?? throw new RuntimeException(self::SEM_COTACAO);
-            $motivo = $emolumento > round($emolumentoMax, 2)
-                ? 'O valor do cartório subiu: era '.round($emolumentoMax, 2).', agora é '.$emolumento.'.'
-                : $this->bloqueio($conta, $chave, $alvo, $emolumento);
-            if ($motivo !== null) {
-                throw new RuntimeException($motivo);
-            }
-            $preco = $this->preco($chave, $emolumento);
+        return Cache::lock('relatorios-api:'.$conta->id, 60)->block(20, fn () => \Illuminate\Support\Facades\DB::transaction(
+            fn () => $this->abrirDocumento($conta, $doc, $dados, $referencia, $emolumentoMax)
+        ));
+    }
 
-            $previa = $chave === 'pesquisa_previa_bens';
-            // IPTU: a pessoa do lote é o proprietário, que algumas prefeituras pedem junto da inscrição.
-            $iptu = $chave === self::IPTU;
-            $pessoa = $previa ? ['documento' => $alvo['documento'], 'nome' => $alvo['nome']] : (array) ($dados[$iptu ? 'proprietario' : 'solicitante'] ?? []);
-            $documento = Documento::normalizar((string) ($pessoa['documento'] ?? ''));
-            if (! Documento::valido($documento)) {
-                throw new RuntimeException($iptu ? 'Confira o CPF ou CNPJ do proprietário do imóvel.' : 'Confira o CPF ou CNPJ de quem pede o documento.');
-            }
-            $tipoPessoa = strlen($documento) === 11 ? 'PF' : 'PJ';
-            $finalidade = $previa ? (string) $dados['finalidade'] : ($iptu ? self::FINALIDADE_IPTU : self::FINALIDADE_SOLICITANTE);
-            $nome = trim((string) ($pessoa['nome'] ?? ''));
-            $ref = $this->alvos->resolver($conta->owner, $documento, $tipoPessoa, $nome !== '' ? $nome : null, $finalidade);
-            $uf = $previa ? $alvo['uf'] : ($iptu ? $alvo['uf_imovel'] : $alvo['imovel_uf']);
+    private function abrirDocumento(Account $conta, string $doc, array $dados, string $referencia, float $emolumentoMax, bool $nacional = false): ConsultaLote
+    {
+        if (($existente = $this->daReferencia($conta, $referencia)) !== null) {
+            return $existente;
+        }
+        $chave = $this->chave($doc);
+        $alvo = $this->alvo($conta, $doc, $dados);
+        $emolumento = $this->emolumento($chave, $alvo) ?? throw new RuntimeException(self::SEM_COTACAO);
+        $motivo = $emolumento > round($emolumentoMax, 2)
+            ? 'O valor do cartório subiu: era '.round($emolumentoMax, 2).', agora é '.$emolumento.'.'
+            : $this->bloqueio($conta, $chave, $alvo, $emolumento);
+        if ($motivo !== null) {
+            throw new RuntimeException($motivo);
+        }
+        $preco = $this->preco($chave, $emolumento);
 
-            return $this->lotes->abrirLote((int) $conta->owner_user_id, $tipoPessoa, $finalidade,
-                array_merge($this->alvoPessoa($ref, $documento, $tipoPessoa, $nome, $uf), $alvo), [$chave], 'doc-'.$referencia,
-                ConsultaLote::ORIGEM_PARCEIRO,
-                ['documento_parceiro' => ['referencia' => $referencia, 'doc' => $doc, 'chave' => $chave,
-                    'preco' => array_intersect_key($preco, array_flip(['taxa', 'execucao', 'emolumento', 'total']))]
-                    + (($dados['leitura'] ?? false) && in_array($doc, LeituraDocumentoApi::DOCS, true) ? ['leitura' => true] : [])],
-                referenciaNoAlvo: $previa, log: ['documento' => $doc, 'referencia' => $referencia]);
-        });
+        $previa = $chave === 'pesquisa_previa_bens';
+        // IPTU: a pessoa do lote é o proprietário, que algumas prefeituras pedem junto da inscrição.
+        $iptu = $chave === self::IPTU;
+        // CCIR: a pessoa do lote é o titular declarante, que o Incra confere contra o cadastro do imóvel.
+        $ccir = $chave === self::CCIR;
+        $pessoa = $previa ? ['documento' => $alvo['documento'], 'nome' => $alvo['nome']] : (array) ($dados[$iptu ? 'proprietario' : ($ccir ? 'titular' : 'solicitante')] ?? []);
+        $documento = Documento::normalizar((string) ($pessoa['documento'] ?? ''));
+        // A Receita recebe apenas o imóvel. Sem solicitante, vincula o lote à conta sem
+        // atribuir a ela o nome (eventualmente avulso) que veio no pedido.
+        if (in_array($chave, [self::CIB, self::MAPA], true) && ! Documento::valido($documento)) {
+            $pessoa = [];
+            foreach ([$conta->owner->cpf, $conta->owner->cnpj, config('api.relatorios.cib_documento_padrao')] as $candidato) {
+                $documento = Documento::normalizar((string) $candidato);
+                if (Documento::valido($documento)) {
+                    break;
+                }
+            }
+        }
+        if (! Documento::valido($documento)) {
+            throw new RuntimeException(match (true) {
+                $iptu => 'Confira o CPF ou CNPJ do proprietário do imóvel.',
+                $ccir => 'Confira o CPF ou CNPJ do titular do imóvel no Incra.',
+                default => 'Confira o CPF ou CNPJ de quem pede o documento.',
+            });
+        }
+        $tipoPessoa = strlen($documento) === 11 ? 'PF' : 'PJ';
+        $finalidade = $previa ? (string) $dados['finalidade'] : ($iptu ? self::FINALIDADE_IPTU : ($ccir ? self::FINALIDADE_CCIR : self::FINALIDADE_SOLICITANTE));
+        $nome = trim((string) ($pessoa['nome'] ?? ''));
+        $ref = $this->alvos->resolver($conta->owner, $documento, $tipoPessoa, $nome !== '' ? $nome : null, $finalidade);
+        $uf = $previa ? $alvo['uf'] : ($iptu ? $alvo['uf_imovel'] : $alvo['imovel_uf']);
+
+        $reserva = $nacional ? [] : $this->teto->reservar($conta, $emolumento);
+        $lote = $this->lotes->abrirLote((int) $conta->owner_user_id, $tipoPessoa, $finalidade,
+            array_merge($this->alvoPessoa($ref, $documento, $tipoPessoa, $nome, $uf), $alvo), [$chave], 'doc-'.$referencia,
+            ConsultaLote::ORIGEM_PARCEIRO,
+            $reserva + ['documento_parceiro' => ['referencia' => $referencia, 'doc' => $doc, 'chave' => $chave,
+                'preco' => array_intersect_key($preco, array_flip(['taxa', 'execucao', 'emolumento', 'total']))]
+                + (($dados['leitura'] ?? false) && in_array($doc, LeituraDocumentoApi::DOCS, true) ? ['leitura' => true] : [])],
+            referenciaNoAlvo: $previa, log: ['documento' => $doc, 'referencia' => $referencia],
+            fila: config('api.relatorios.fila'));
+        if (! $nacional && $emolumento > 0) {
+            $this->teto->avisar($conta);
+        }
+
+        return $lote;
     }
 
     /**
@@ -620,7 +642,7 @@ class DocumentosApi
      */
     public function pedirNacional(Account $conta, array $dados, string $referencia, float $emolumentoMax): ConsultaLote
     {
-        $mae = Cache::lock('relatorios-api:'.$conta->id, 60)->block(20, function () use ($conta, $dados, $referencia, $emolumentoMax) {
+        return Cache::lock('relatorios-api:'.$conta->id, 60)->block(20, fn () => \Illuminate\Support\Facades\DB::transaction(function () use ($conta, $dados, $referencia, $emolumentoMax) {
             if (($existente = $this->daReferencia($conta, $referencia)) !== null) {
                 return $existente;
             }
@@ -634,22 +656,37 @@ class DocumentosApi
             }
             $preco = $this->preco('pesquisa_previa_bens', $soma);
 
-            return ConsultaLote::create([
+            $reserva = $this->teto->reservar($conta, $soma);
+            if ($reserva) {
+                $reserva['espera_teto']['dados'] = encrypt($dados);
+            }
+            $mae = ConsultaLote::create([
                 'user_id' => $conta->owner_user_id, 'status' => ConsultaLote::STATUS_CONCLUIDO, 'processado_em' => now(), 'total_participantes' => 1,
                 'creditos_cobrados' => 0, 'tab_id' => 'doc-'.$referencia, 'fontes_selecionadas' => ['pesquisa_previa_bens'], 'origem' => ConsultaLote::ORIGEM_PARCEIRO,
-                'resultado_resumo' => ['documento_parceiro' => ['referencia' => $referencia, 'doc' => self::NACIONAL, 'chave' => 'pesquisa_previa_bens',
+                'resultado_resumo' => $reserva + ['documento_parceiro' => ['referencia' => $referencia, 'doc' => self::NACIONAL, 'chave' => 'pesquisa_previa_bens',
                     'preco' => array_intersect_key($preco, array_flip(['taxa', 'execucao', 'emolumento', 'total'])),
                     'nacional' => ['ufs' => $ufs, 'lotes' => [], 'falhas' => []]]],
             ]);
-        });
-        // Fora da trava: a prévia de cada estado pega a mesma trava da conta.
+            if (! $reserva) {
+                $this->abrirEstados($conta, $mae, $dados);
+            }
+            $this->teto->avisar($conta);
+
+            return $mae->fresh();
+        }));
+    }
+
+    /** A trava da conta cobre a soma de todas as UFs. */
+    public function abrirEstados(Account $conta, ConsultaLote $mae, array $dados): ConsultaLote
+    {
+        $referencia = $mae->resultado_resumo['documento_parceiro']['referencia'];
         $nacional = (array) data_get($mae->resultado_resumo, 'documento_parceiro.nacional');
         foreach ((array) $nacional['ufs'] as $uf => $emolumento) {
             if (isset($nacional['lotes'][$uf]) || isset($nacional['falhas'][$uf])) {
                 continue;
             }
             try {
-                $nacional['lotes'][$uf] = $this->pedir($conta, 'pesquisa-previa', ['uf' => $uf] + $dados, $referencia.'-'.$uf, (float) $emolumento)->id;
+                $nacional['lotes'][$uf] = $this->abrirDocumento($conta, 'pesquisa-previa', ['uf' => $uf] + $dados, $referencia.'-'.$uf, (float) $emolumento, nacional: true)->id;
             } catch (RuntimeException $e) {
                 $nacional['falhas'][$uf] = $e->getMessage();
             }
@@ -686,14 +723,11 @@ class DocumentosApi
         return $valores;
     }
 
-    /** Por que não vende agora: a pesquisa nacional fechada, o teto do dia com todos os estados e a trava de cada estado. */
+    /** Por que não vende agora: a pesquisa nacional fechada ou a trava de cada estado. */
     private function bloqueioNacional(Account $conta, array $dados, array $ufs, float $soma): ?string
     {
         if (! \App\Services\Consultas\Cartorio\PesquisaNacional::habilitadaPara($conta->owner)) {
             return 'Este documento não está à venda agora.';
-        }
-        if (round($this->hoje->valor($conta) + $soma, 2) > (float) config('api.relatorios.isentas_teto_dia')) {
-            return 'O limite diário de cartório desta conta foi atingido.';
         }
         foreach (array_keys($ufs) as $uf) {
             if (($motivo = $this->bloqueio($conta, 'pesquisa_previa_bens', $this->alvo($conta, 'pesquisa-previa', ['uf' => $uf] + $dados), 0.0)) !== null) {
@@ -711,7 +745,7 @@ class DocumentosApi
      * @param  array<string, mixed>  $saida
      * @return array<string, mixed>
      */
-    private function situacaoNacional(ConsultaLote $mae, array $saida): array
+    private function situacaoNacional(ConsultaLote $mae, array $saida, ?AndamentosParceiro $grupo): array
     {
         $n = (array) data_get($mae->resultado_resumo, 'documento_parceiro.nacional');
         $prontos = [];
@@ -720,7 +754,7 @@ class DocumentosApi
         $pendente = false;
         foreach ((array) $n['ufs'] as $uf => $emolumento) {
             $id = $n['lotes'][$uf] ?? null;
-            $filho = $id === null ? null : ConsultaLote::find((int) $id);
+            $filho = $id === null ? null : ($grupo ? $grupo->filho((int) $id) : ConsultaLote::find((int) $id));
             if ($filho === null) {
                 if (isset($n['falhas'][$uf]) || $mae->created_at->lte(now()->subMinutes(self::NACIONAL_SEM_LOTE_MINUTOS))) {
                     $devolver += (float) $emolumento;
@@ -730,7 +764,7 @@ class DocumentosApi
 
                 continue;
             }
-            $s = $this->situacao($filho);
+            $s = $this->situacao($filho, $grupo);
             match ($s['status']) {
                 'pronto' => $prontos[$uf] = (string) $s['arquivo'],
                 'falhou' => $s['em_conferencia'] ? $conferencia = true : $devolver += (float) $emolumento,
@@ -787,8 +821,14 @@ class DocumentosApi
     /** Só lote aberto por esta API e da própria conta. */
     public function doProtocolo(Account $conta, string $protocolo): ?ConsultaLote
     {
-        return ConsultaLote::whereKey((int) $protocolo)->where('user_id', (int) $conta->owner_user_id)
+        $lote = ConsultaLote::whereKey((int) $protocolo)->where('user_id', (int) $conta->owner_user_id)
             ->where('origem', ConsultaLote::ORIGEM_PARCEIRO)->first();
+        if (data_get($lote?->resultado_resumo, 'documento_parceiro.doc') === DocumentosPessoaApi::CREDITO_COMPLETO
+            && ! \App\Services\Relatorios\CreditoRelatorio::contaParceiraLiberada((int) $conta->id)) {
+            return null;
+        }
+
+        return $lote;
     }
 
     /**
@@ -798,16 +838,16 @@ class DocumentosApi
      *
      * @return array{status: string, motivo: ?string, em_conferencia: bool, devolvido: float, preco: float, prazo: ?string, arquivo: ?string, fonte: ?string}
      */
-    public function situacao(ConsultaLote $lote): array
+    public function situacao(ConsultaLote $lote, ?AndamentosParceiro $grupo = null): array
     {
         // Consulta avulsa de pessoa: várias fontes num lote, com devolução por fonte.
         if (data_get($lote->resultado_resumo, 'documento_parceiro.pessoa') === true) {
-            return $this->pessoa->situacao($lote);
+            return $this->pessoa->situacao($lote, $grupo);
         }
         $chave = (string) (data_get($lote->resultado_resumo, 'documento_parceiro.chave') ?? ((array) $lote->fontes_selecionadas)[0] ?? '');
         $preco = round((float) data_get($lote->resultado_resumo, 'documento_parceiro.preco.total', 0), 2);
         $chaves = $chave === '' ? [] : ChavesDaFonte::de($chave);
-        $dados = (array) (ConsultaResultado::where('consulta_lote_id', $lote->id)->value('resultado_dados') ?? []);
+        $dados = $grupo?->dados($lote->id) ?? (array) (ConsultaResultado::where('consulta_lote_id', $lote->id)->value('resultado_dados') ?? []);
         [$fonte, $bloco] = [null, []];
         foreach ($chaves as $c) {
             if (is_array($dados[$c] ?? null) && $dados[$c] !== []) {
@@ -820,30 +860,36 @@ class DocumentosApi
             'prazo' => $chave === 'registradores_certidao' ? 'Até 4 horas úteis, conforme o cartório.' : null, 'arquivo' => null, 'fonte' => $fonte,
             'orcamento' => null];
 
+        if (isset($lote->resultado_resumo['espera_teto'])) {
+            return $saida;
+        }
+
         // Brasil inteiro: o protocolo junta os estados (cada um é um lote de prévia).
         if (data_get($lote->resultado_resumo, 'documento_parceiro.nacional') !== null) {
-            return $this->situacaoNacional($lote, $saida);
+            return $this->situacaoNacional($lote, $saida, $grupo);
         }
 
         $arquivo = $bloco['comprovante_arquivo'] ?? null;
         if (is_string($arquivo) && str_starts_with($arquivo, "comprovantes/{$lote->user_id}/") && ! str_contains($arquivo, '..')
             && Storage::disk('local')->exists($arquivo)) {
             // Leitura inclusa: o documento não espera por ela, e problema nela não tira o PDF do cliente.
-            $leitura = data_get($lote->resultado_resumo, 'documento_parceiro.leitura') === true
+            $leitura = ! $grupo && data_get($lote->resultado_resumo, 'documento_parceiro.leitura') === true
                 ? rescue(fn () => app(LeituraDocumentoApi::class)->de($lote->user, $arquivo), ['estado' => 'indisponivel'], report: true) : null;
 
             return array_merge($saida, ['status' => 'pronto', 'prazo' => null, 'arquivo' => $arquivo, 'leitura' => $leitura]);
         }
 
+        $pedidos = $grupo?->certidoes($lote->id) ?? CertidaoPedido::where('consulta_lote_id', $lote->id)->get();
+
         // Cadeia dominial: orçamento do cartório antes de qualquer pagamento.
-        $cadeia = CertidaoPedido::where('consulta_lote_id', $lote->id)->where('tipo', \App\Services\Consultas\Fontes\Advocacia\RegistradoresCadeiaDominialFonte::CHAVE)->first();
+        $cadeia = $pedidos->where('tipo', \App\Services\Consultas\Fontes\Advocacia\RegistradoresCadeiaDominialFonte::CHAVE)->first();
         if ($cadeia !== null) {
             return $this->situacaoCadeia($saida, $cadeia, $preco, (array) data_get($lote->resultado_resumo, 'documento_parceiro.preco', []));
         }
 
         // Monitor registral: o lote nasce concluído e quem diz o andamento é o pedido. Não há arquivo: `monitorando`
         // durante o período e `concluido` no fim, com o motivo (mudança na matrícula ou fim do prazo).
-        $mon = CertidaoPedido::where('consulta_lote_id', $lote->id)->where('tipo', MonitorRegistral::TIPO)->first();
+        $mon = $pedidos->where('tipo', MonitorRegistral::TIPO)->first();
         if ($mon !== null) {
             $c = (array) $mon->correlacao;
             $cot = (array) (((array) $mon->alvo_contexto)['cotacao'] ?? []);
@@ -864,7 +910,7 @@ class DocumentosApi
 
         // e-Protocolo: o lote nasce concluído e quem diz o andamento é o pedido. Sem arquivo: `protocolado` com a situação no
         // cartório e `concluido` no registro ou no cancelamento da prenotação.
-        $ep = CertidaoPedido::where('consulta_lote_id', $lote->id)->where('tipo', EProtocolo::TIPO)->first();
+        $ep = $pedidos->where('tipo', EProtocolo::TIPO)->first();
         if ($ep !== null) {
             $c = (array) $ep->correlacao;
             $situacao = EProtocolo::situacao($c['status_onr'] ?? null);
@@ -884,7 +930,7 @@ class DocumentosApi
 
         // Pesquisa qualificada: o lote nasce concluído e quem diz o andamento é o pedido. A resposta dos cartórios
         // ainda não é lida pelo sistema (Felipe, 04/12/2026: decide-se no 1º pedido real); até lá, processando.
-        $qual = CertidaoPedido::where('consulta_lote_id', $lote->id)->where('tipo', PesquisaQualificada::TIPO)->first();
+        $qual = $pedidos->where('tipo', PesquisaQualificada::TIPO)->first();
         if ($qual !== null) {
             if (! in_array($qual->estado, [CertidaoPedido::FALHOU, PesquisaQualificada::CANCELADA], true)) {
                 return array_merge($saida, ['prazo' => 'Os cartórios respondem em até '.PesquisaQualificada::PRAZO_DIAS_UTEIS.' dias úteis.']);
@@ -896,7 +942,7 @@ class DocumentosApi
         }
 
         // Certidão por tipo: o lote nasce concluído e quem diz o andamento é o pedido da certidão.
-        $cert = CertidaoPedido::where('consulta_lote_id', $lote->id)->whereIn('tipo', CertidaoRiTipoPedido::tipos())->first();
+        $cert = $pedidos->whereIn('tipo', CertidaoRiTipoPedido::tipos())->first();
         if ($cert !== null) {
             $prazo = ucfirst(CertidaoRiTipoPedido::prazoTexto((string) (((array) $cert->alvo_contexto)['cotacao']['prazo'] ?? ''))).', conforme o cartório.';
             if (! in_array($cert->estado, [CertidaoPedido::FALHOU, CertidaoRiTipoPedido::CANCELADA], true)) {
@@ -909,22 +955,28 @@ class DocumentosApi
         }
 
         $fechado = in_array($lote->status, [ConsultaLote::STATUS_CONCLUIDO, ConsultaLote::STATUS_ERRO, ConsultaLote::STATUS_FINALIZADO], true)
-            && $this->lotes->fechados([$lote->id]);
+            && ($grupo?->fechado($lote->id) ?? $this->lotes->fechados([$lote->id]));
         // O comprovante da prévia é impresso depois do fechamento: entregue sem arquivo ainda é caminho. O PDF da
-        // prefeitura é arquivado no próprio job: IPTU fechado sem arquivo não emitiu.
-        $iptu = $chave === self::IPTU;
+        // prefeitura (e o comprovante nosso do CIB) é arquivado no próprio job: fechado sem arquivo não saiu.
+        $semCartorio = in_array($chave, self::SEM_CARTORIO, true);
         $aCaminho = ! $fechado || ($bloco['status_consulta'] ?? null) === 'EM_EMISSAO' || ! empty($bloco['comprovante_pendente'])
-            || (! $iptu && $bloco !== [] && ($meta['status'] ?? null) === 'sucesso');
+            || (! $semCartorio && $bloco !== [] && ($meta['status'] ?? null) === 'sucesso');
         if ($aCaminho) {
             return $saida;
         }
 
-        // A prefeitura não cobra: IPTU que não saiu volta inteiro, sem conferência.
-        $conferir = ! $iptu && $this->cartorioPodeTerCobrado($lote, $chaves, $bloco, $meta);
+        // Prefeitura e Receita não cobram: documento sem cartório que não saiu volta inteiro, sem conferência.
+        $conferir = ! $grupo && ! $semCartorio && $this->cartorioPodeTerCobrado($lote, $chaves, $bloco, $meta);
         $motivo = trim((string) ($bloco['mensagem'] ?? ''));
 
         return array_merge($saida, ['status' => 'falhou', 'prazo' => null, 'em_conferencia' => $conferir, 'devolvido' => $conferir ? 0.0 : $preco,
-            'motivo' => $motivo !== '' ? $motivo : ($iptu ? 'A prefeitura não emitiu a certidão.' : 'O cartório não entregou o documento.')]);
+            'motivo' => $motivo !== '' ? $motivo : match ($chave) {
+                self::IPTU => 'A prefeitura não emitiu a certidão.',
+                self::CIB => 'A Receita não respondeu à consulta do CIB.',
+                self::MAPA => 'Os órgãos públicos não responderam ao mapa da propriedade.',
+                self::CCIR => 'O Incra não emitiu o CCIR.',
+                default => 'O cartório não entregou o documento.',
+            }]);
     }
 
     /**
@@ -988,6 +1040,35 @@ class DocumentosApi
                 'nome' => (string) ($dados['nome'] ?? ''), 'uf' => strtoupper((string) ($dados['uf'] ?? ''))];
         }
         $imovel = (array) ($dados['imovel'] ?? []);
+        if ($this->chave($doc) === self::CIB) {
+            // O CIB, quando vem, manda: a fonte ignora cidade e inscrição. Sem ele, a inscrição é exata (nunca prefixo).
+            return $base + ['cib' => strtoupper((string) preg_replace('/[^0-9A-Za-z]/', '', (string) ($imovel['cib'] ?? ''))),
+                'imovel_municipio' => trim((string) preg_replace('/\s+/', ' ', (string) ($imovel['municipio'] ?? ''))),
+                'imovel_uf' => strtoupper(trim((string) ($imovel['uf'] ?? ''))),
+                'inscricao_imobiliaria' => trim((string) ($imovel['inscricao'] ?? ''))];
+        }
+        if ($this->chave($doc) === self::MAPA) {
+            // O CAR já chega normalizado (validação do controller); a UF do lote é a do próprio CAR.
+            $car = (string) (\App\Services\Consultas\Providers\SicarWfsProvider::normalizarCar((string) ($imovel['car'] ?? '')) ?? '');
+
+            return $base + ['car' => $car, 'imovel_uf' => substr($car, 0, 2)];
+        }
+        if ($this->chave($doc) === self::CCIR) {
+            // O titular vai no alvo: o Incra só emite com o documento e, se PJ, a natureza jurídica da Receita, que
+            // sai do cadastro público quando o parceiro não manda (o rótulo da RFB é o mesmo do select do SNCR).
+            $titular = Documento::normalizar((string) data_get($dados, 'titular.documento', ''));
+            $pj = strlen($titular) === 14;
+            $natureza = trim((string) data_get($dados, 'titular.natureza', ''));
+            if ($pj && $natureza === '' && Documento::valido($titular)) {
+                $natureza = (string) (rescue(fn () => app(\App\Services\Publico\ConsultaCnpjPublicaService::class)->consultar($titular), [], report: false)['dados']['natureza_juridica'] ?? '');
+            }
+
+            return $base + ['codigo_imovel' => (string) preg_replace('/\D/', '', (string) ($imovel['codigo'] ?? '')),
+                'uf_sede' => strtoupper(trim((string) ($imovel['uf'] ?? ''))), 'imovel_uf' => strtoupper(trim((string) ($imovel['uf'] ?? ''))),
+                'municipio_sede' => trim((string) preg_replace('/\s+/', ' ', (string) ($imovel['municipio'] ?? ''))),
+                'documento' => $titular, 'tipo_pessoa' => $pj ? 'PJ' : 'PF', 'cpf' => $pj ? null : $titular, 'cnpj' => $pj ? $titular : null]
+                + ($pj && $natureza !== '' ? ['natureza_juridica' => $natureza] : []);
+        }
         if ($this->chave($doc) === self::IPTU) {
             // A cidade é a chave do mapa das prefeituras (`es:vila-velha`), escolhida na lista publicada.
             $prefeitura = strtolower(trim((string) ($imovel['prefeitura'] ?? '')));
@@ -1008,8 +1089,13 @@ class DocumentosApi
     /** @return array{taxa: float, execucao: float, nosso: float, emolumento: float, total: float, desconto_sobre: float, piso: float} */
     public function preco(string $chave, float $emolumento): array
     {
-        if ($chave === self::IPTU) {
-            $taxa = round((float) config('api.relatorios.preco_certidao_iptu', 7.90), 2);
+        if (in_array($chave, self::SEM_CARTORIO, true)) {
+            $taxa = round((float) match ($chave) {
+                self::CIB => config('api.relatorios.preco_cib', 4.90),
+                self::MAPA => config('api.relatorios.preco_mapa_propriedade', 4.90),
+                self::CCIR => config('api.relatorios.preco_ccir', 4.90),
+                default => config('api.relatorios.preco_certidao_iptu', 7.90),
+            }, 2);
 
             return ['taxa' => $taxa, 'execucao' => 0.0, 'nosso' => $taxa, 'emolumento' => 0.0, 'total' => $taxa, 'desconto_sobre' => 0.0, 'piso' => $taxa];
         }
@@ -1037,7 +1123,7 @@ class DocumentosApi
     /** Cartório deste alvo; `null` quando não deu para cotar (desconhecido nunca é grátis). */
     private function emolumento(string $chave, array $alvo): ?float
     {
-        if ($chave === self::IPTU) {
+        if (in_array($chave, self::SEM_CARTORIO, true)) {
             return 0.0;
         }
         $valor = $chave === 'pesquisa_previa_bens'
@@ -1051,9 +1137,6 @@ class DocumentosApi
     /** Por que não vende agora. Antes do Pix do cliente do parceiro: depois, o cartório não devolve. */
     private function bloqueio(Account $conta, string $chave, array $alvo, float $emolumento): ?string
     {
-        if (round($this->hoje->valor($conta) + $emolumento, 2) > (float) config('api.relatorios.isentas_teto_dia')) {
-            return 'O limite diário de cartório desta conta foi atingido.';
-        }
         $fonte = $this->fontes->get($chave);
         if (! in_array($chave, $this->catalogo->chavesDisponiveis(), true)) {
             return 'Este documento não está à venda agora.';
@@ -1061,8 +1144,11 @@ class DocumentosApi
         if ($fonte instanceof \App\Services\Consultas\Contracts\FonteVendaBloqueada) {
             return $fonte->motivoVendaBloqueada($alvo);
         }
-        // IPTU: sem caixa de cartório; vende quando a prefeitura atende e a inscrição serve para ela.
-        if ($chave === self::IPTU && $fonte instanceof \App\Services\Consultas\Contracts\Fonte) {
+        // IPTU, CIB, mapa e CCIR: sem caixa de cartório; vende quando a origem atende e o imóvel informado serve para ela.
+        // Quem atende é o caminho que o job vai rodar (o CCIR sai pelo robô próprio, não pela revenda vendida).
+        if (in_array($chave, self::SEM_CARTORIO, true) && $fonte instanceof \App\Services\Consultas\Contracts\Fonte) {
+            $fonte = app(\App\Services\Consultas\CaminhoDiretoResolver::class)->efetiva($fonte, $alvo);
+
             return $fonte->pronta() && $fonte->aplicavelPara($alvo) ? null : $fonte->motivoIndisponivel($alvo);
         }
 

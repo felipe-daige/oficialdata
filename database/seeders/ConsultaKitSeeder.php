@@ -105,7 +105,7 @@ class ConsultaKitSeeder extends Seeder
             // CPF/CNPJ do vendedor — não na matrícula.
             //
             // 🔴 **KIT NACIONAL NÃO CARREGA FONTE DE SP.** As fontes paulistas
-            // (`tjsp_*`, `pge_sp_*`, `pref_sp_cadin`, `cenprot_sp_protestos`) **não sobrescrevem
+            // (`tjsp_*`, `pge_sp_*`, `pref_sp_cadin`) **não sobrescrevem
             // `aplicavelPara()`** — herdam `true` da base e RODAM E COBRAM para alvo de qualquer UF,
             // devolvendo "nada consta" porque o alvo simplesmente não litiga em São Paulo. Vender
             // isso num kit nacional é falso negativo a preço cheio, o defeito que tirou o
@@ -153,10 +153,7 @@ class ConsultaKitSeeder extends Seeder
                     .'situação cadastral. Cobertura nacional.',
                 // 🔴 `antecedentes_pf` e `mandado_prisao` NÃO entram: antecedente criminal não tem
                 // base legal para triagem de inquilino. Vender isso é passivo, não feature.
-                // ⚠️ Kit propositalmente ENXUTO. O sinal que mais importa em locação é o PROTESTO, e
-                // a fonte nacional (`protestos`, IEPTB) está PAUSADA na origem — a de SP existe, mas
-                // é regional e por isso vive no complemento. Enquanto o IEPTB não voltar, este kit
-                // não é "análise de locação completa"; não vender como se fosse.
+                // A consulta nacional de protestos permanece avulsa neste fluxo de triagem.
                 'fontes' => ['cadastro_pf', 'cnd_federal', 'cndt', 'pgfn_devedores'],
                 'desconto_percentual' => 10,
                 'ordem' => 22,
@@ -164,15 +161,13 @@ class ConsultaKitSeeder extends Seeder
             [
                 'slug' => 'complemento-sao-paulo',
                 'nome' => 'Complemento São Paulo',
-                'descricao' => 'Acrescenta a camada paulista a qualquer diligência: processos no TJSP (1º e 2º '
-                    .'grau), dívida ativa estadual e municipal e protestos em cartório de SP. Só faz sentido '
-                    .'quando o alvo litiga, deve ou protesta em São Paulo.',
+                'descricao' => 'Acrescenta processos no TJSP (1º e 2º grau) e dívida ativa estadual e municipal de São Paulo.',
                 // Transversal aos verticais: serve imobiliária, advogado e contador. Fica FORA dos
                 // kits nacionais de propósito — ver o comentário acima.
                 'fontes' => [
-                    'tjsp_primeiro_grau', 'tjsp_segundo_grau',
+                    'tjsp_esaj_primeiro_grau', 'tjsp_esaj_segundo_grau',
                     'pge_sp_divida_ativa', 'pge_sp_cndt',
-                    'pref_sp_cadin', 'cenprot_sp_protestos',
+                    'pref_sp_cadin',
                 ],
                 'desconto_percentual' => 10,
                 'ordem' => 23,

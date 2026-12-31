@@ -78,7 +78,17 @@ class LeituraMatricula
      * Versão do formato da leitura, gravada em `leitura.versao_esquema`. A 2 (14/12/2026) trouxe estado civil,
      * regime de bens e cônjuge de cada dono atual; leitura sem a chave é da versão 1.
      */
+    /** O mínimo que os relatórios aceitam sem reler (o cônjuge entrou na 2). Subir aqui relê, com IA, toda leitura antiga. */
     public const VERSAO_ESQUEMA = 2;
+
+    /**
+     * O esquema que as leituras novas gravam. A 3 (22/12/2026) trouxe área do terreno, área construída e tipo, que só
+     * o "Meu imóvel está regular?" exige: ele relê a leitura antiga, os outros a usam como está.
+     */
+    public const VERSAO_ATUAL = 3;
+
+    /** Tipo do imóvel na matrícula (esquema 3, 22/12/2026): o que a conferência com o CIB compara. */
+    public const TIPOS_IMOVEL = ['terreno', 'casa', 'apartamento', 'sala', 'loja', 'galpao', 'rural', 'vaga', 'outro'];
 
     /** Abaixo disso o número é ordinal ou data curta, não documento nem valor (mesma régua do dossiê). */
     private const DIGITOS_MINIMOS = 4;
@@ -253,9 +263,36 @@ class LeituraMatricula
         $ultimo = EmissaoMatricula::ultimoAto($leitura);
         $leitura['documento'] = $texto !== '' ? EmissaoMatricula::extrair($texto, $ultimo)
             : EmissaoMatricula::doEscaneado(array_column($validas, 'bruto'), $ultimo);
-        $leitura['versao_esquema'] = self::VERSAO_ESQUEMA;
+        $leitura['versao_esquema'] = self::VERSAO_ATUAL;
 
         return $this->saida(self::STATUS_CONCLUIDA, $leitura, $recusados, null, $medicao);
+    }
+
+    /** Preserva o par que gerou o alerta, mesmo quando o identificador do ato se repete. */
+    public static function transmissoesAposConstricao(array $leitura): \Generator
+    {
+        $cadeia = (array) ($leitura['cadeia'] ?? []);
+        $vigentes = (array) ($leitura['onus_vigentes'] ?? []);
+        $cancelados = (array) ($leitura['onus_cancelados'] ?? []);
+
+        // Venda depois de penhora/indisponibilidade que ainda valia na data da venda.
+        foreach (array_merge($vigentes, $cancelados) as $onus) {
+            if (! in_array($onus['tipo'] ?? '', ['penhora', 'indisponibilidade', 'arresto', 'sequestro'], true)) {
+                continue;
+            }
+            $inicio = self::data($onus['data'] ?? null);
+            if ($inicio === null) {
+                continue;
+            }
+            $fim = self::data($onus['data_cancelamento'] ?? null);
+
+            foreach ($cadeia as $t) {
+                $quando = self::data($t['data'] ?? null);
+                if ($quando !== null && $quando->greaterThan($inicio) && ($fim === null || $quando->lessThan($fim))) {
+                    yield [$onus, $t];
+                }
+            }
+        }
     }
 
     /**
@@ -272,28 +309,13 @@ class LeituraMatricula
         $cancelados = (array) ($leitura['onus_cancelados'] ?? []);
         $donos = (array) ($leitura['proprietarios_atuais'] ?? []);
 
-        // Venda depois de penhora/indisponibilidade que ainda valia na data da venda.
-        foreach (array_merge($vigentes, $cancelados) as $onus) {
-            if (! in_array($onus['tipo'] ?? '', ['penhora', 'indisponibilidade', 'arresto', 'sequestro'], true)) {
-                continue;
-            }
-            $inicio = self::data($onus['data'] ?? null);
-            if ($inicio === null) {
-                continue;
-            }
-            $fim = self::data($onus['data_cancelamento'] ?? null);
-
-            foreach ($cadeia as $t) {
-                $quando = self::data($t['data'] ?? null);
-                if ($quando !== null && $quando->greaterThan($inicio) && ($fim === null || $quando->lessThan($fim))) {
-                    $alertas[] = [
-                        'codigo' => 'venda_apos_constricao',
-                        'nivel' => 'vermelho',
-                        'texto' => 'Transmissão registrada ('.$t['ato'].') depois de '.mb_strtolower(self::TIPOS_ONUS[$onus['tipo']]).' ('.$onus['ato'].') que ainda valia na data.',
-                        'atos' => [$onus['ato'], $t['ato']],
-                    ];
-                }
-            }
+        foreach (self::transmissoesAposConstricao($leitura) as [$onus, $t]) {
+            $alertas[] = [
+                'codigo' => 'venda_apos_constricao',
+                'nivel' => 'vermelho',
+                'texto' => 'Transmissão registrada ('.$t['ato'].') depois de '.mb_strtolower(self::TIPOS_ONUS[$onus['tipo']]).' ('.$onus['ato'].') que ainda valia na data.',
+                'atos' => [$onus['ato'], $t['ato']],
+            ];
         }
 
         foreach ($donos as $dono) {
@@ -1026,7 +1048,9 @@ class LeituraMatricula
         $semAto = 0;
         $this->indexarTrechos($bruto);
 
-        $imovel = $this->so((array) $bruto['imovel'], ['matricula', 'cartorio', 'descricao', 'area', 'endereco', 'alteracoes']);
+        $imovel = $this->so((array) $bruto['imovel'], ['matricula', 'cartorio', 'descricao', 'area', 'area_terreno', 'area_construida', 'tipo', 'endereco', 'alteracoes', 'trecho_construcao']);
+        // Tipo fora da lista não vira palpite: some (a conferência com o CIB fica "não comparável").
+        $imovel['tipo'] = in_array($imovel['tipo'], self::TIPOS_IMOVEL, true) ? $imovel['tipo'] : null;
         // A descrição do imóvel é a parte mais longa da abertura: trecho próprio, maior.
         $imovel['trecho'] = mb_substr(trim((string) ($bruto['imovel']['trecho'] ?? '')), 0, self::TRECHO_IMOVEL_MAX) ?: null;
         // O número da matrícula aparece em todo ato ("R.03/98.244"), não necessariamente no trecho
@@ -1039,7 +1063,17 @@ class LeituraMatricula
         // O imóvel é descrito na abertura e alterado por averbações (área construída, numeração):
         // os números dele conferem contra o conjunto dos trechos copiados do documento.
         $imovel['trecho'] = trim(($imovel['trecho'] ?? '').' '.implode(' ', $this->trechosPorAto));
-        $imovel = $this->travar($imovel, $recusados, ['matricula']);
+        // As áreas (esquema 3) conferem contra os trechos MAIS o da averbação da construção, que costuma
+        // ficar fora da abertura. Área que não confere some sem contar como recusa: ela só alimenta a
+        // conferência com o CIB, que fica "não comparável", e não pode acender o aviso de toda leitura.
+        $trechoConstrucao = mb_substr((string) ($imovel['trecho_construcao'] ?? ''), 0, self::TRECHO_MAX);
+        unset($imovel['trecho_construcao']);
+        $areas = array_intersect_key($imovel, array_flip(['area_terreno', 'area_construida']));
+        $imovel = $this->travar($imovel, $recusados, ['matricula', 'area_terreno', 'area_construida']);
+        $semContar = 0;
+        $areas = $this->travar($areas + ['trecho' => trim($imovel['trecho'].' '.$trechoConstrucao)], $semContar);
+        $imovel['area_terreno'] = $areas['area_terreno'];
+        $imovel['area_construida'] = $areas['area_construida'];
         $imovel['trecho'] = mb_substr((string) ($bruto['imovel']['trecho'] ?? ''), 0, self::TRECHO_IMOVEL_MAX) ?: null;
         if (is_string($matricula) && $this->numerosConferem($matricula, ...$this->numerosDoTrecho($todosTrechos))) {
             $imovel['matricula'] = $matricula;
@@ -1476,6 +1510,12 @@ class LeituraMatricula
         CAMPOS:
         - imovel: número da matrícula, cartório, descrição resumida (1 a 3 linhas), área, endereço,
           alterações (mudança de numeração, desmembramento, unificação, construção averbada),
+          area_terreno (a área do terreno ou da fração ideal, copiada como está no ato, ex.: "300,00 m²"),
+          area_construida (a área construída VIGENTE: a da última averbação de construção, ampliação ou
+          demolição; da unidade, quando for apartamento ou sala; null se nenhuma construção foi averbada),
+          tipo (um de: terreno, casa, apartamento, sala, loja, galpao, rural, vaga, outro; "terreno" quando
+          a matrícula só descreve o lote, sem construção averbada), trecho_construcao (até 300 caracteres
+          literais do ato que averbou a área construída vigente, com o número da área; null sem averbação),
           trecho (até 600 caracteres literais da abertura, incluindo a frase da ÁREA e a do
           endereço/rua).
         - proprietarios_atuais: nome, documento, fração (ex.: "50%", "1/2"), forma de aquisição,
@@ -1538,6 +1578,10 @@ class LeituraMatricula
                         'cartorio' => $texto,
                         'descricao' => $texto,
                         'area' => $texto,
+                        'area_terreno' => $texto,
+                        'area_construida' => $texto,
+                        'tipo' => $texto,
+                        'trecho_construcao' => $texto,
                         'endereco' => $texto,
                         'alteracoes' => $texto,
                         'trecho' => $texto,

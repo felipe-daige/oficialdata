@@ -179,11 +179,11 @@ test('o botão de monitorar diz quantas vagas da cota sobraram', function () {
         processoDe($user, '0000001112026826'.str_pad((string) (310 + $i), 4, '0', STR_PAD_LEFT));
     }
 
-    // Escritório inclui 40: o processo cabe na cota, e o botão tem de dizer quantas vagas restam —
-    // "grátis" sozinho esconde o momento em que o próximo passa a pagar (Felipe, 2026-10-31).
+    // Escritório inclui 40: o processo cabe na cota, e o botão diz quantas já foram usadas —
+    // "grátis" sozinho esconde o momento em que o próximo passa a pagar (Felipe, 2026-10-31 e 24/12/2026).
     $this->actingAs($user)->get("/app/processos/{$processo->id}")
         ->assertOk()
-        ->assertSee('Monitorar grátis · 37 de 40');
+        ->assertSee('Monitorar Grátis, 3 de 40 Usadas');
 });
 
 test('cota cheia troca o contador pelo preço, e o Gratuito não ganha contador', function () {
@@ -199,7 +199,7 @@ test('cota cheia troca o contador pelo preço, e o Gratuito não ganha contador'
     $this->actingAs($user)->get("/app/processos/{$alvo->id}")
         ->assertOk()
         ->assertSee('R$ 1,05/mês · cota cheia')
-        ->assertDontSee('Monitorar grátis');
+        ->assertDontSee('Monitorar Grátis');
 
     // Gratuito não declara cota: ausência de capability não pode virar "restam 0 de 0".
     $gratis = User::factory()->create();

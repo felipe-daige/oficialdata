@@ -1,9 +1,9 @@
-import {chromium} from '../../video/node_modules/playwright/index.mjs';
+import { evidencias } from './support/caminhos.mjs';
+import {chromium} from '../Browser/Admin/playwright.mjs';
 import assert from 'node:assert/strict';
-import {mkdirSync, writeFileSync} from 'node:fs';
+import {writeFileSync} from 'node:fs';
 
-const out = new URL('../../assets-privados/criativos/landing-home-2026-10/planos-cards-qa/', import.meta.url).pathname;
-mkdirSync(out, {recursive: true});
+const out = evidencias('criativos/landing-home-2026-10/planos-cards-qa') + '/';
 const browser = await chromium.launch({args: ['--no-sandbox']});
 const report = [];
 

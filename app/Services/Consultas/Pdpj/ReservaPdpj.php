@@ -5,6 +5,7 @@ namespace App\Services\Consultas\Pdpj;
 use App\Services\Consultas\Contracts\Fonte;
 use App\Services\Consultas\Contracts\FonteProcessual;
 use App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte;
+use App\Support\Documento;
 
 /**
  * PDPJ de reserva NA EXECUÇÃO (18/11/2026, item 2 da frente de cobertura).
@@ -22,7 +23,7 @@ class ReservaPdpj
 {
     /**
      * @param  array<string, mixed>  $alvo
-     * @param  list<Fonte>  $jaNoPlano  fontes que o job vai rodar; PDPJ do mesmo tribunal ali = nada a trocar
+     * @param  list<Fonte>  $jaNoPlano  fontes que o job vai rodar, inclusive reservas já escolhidas
      */
     public function para(Fonte $fonte, array $alvo, array $jaNoPlano = []): ?PdpjProcessosFonte
     {
@@ -37,14 +38,16 @@ class ReservaPdpj
         if ($sigla === false) {
             return null;
         }
+        $graus = array_values(array_unique(array_map('intval', $fonte->grausAtendidos())));
+        sort($graus);
+        // A reserva do outro grau pode estar no plano desde a compra. A combinada cobre ambos.
         foreach ($jaNoPlano as $outra) {
-            if ($outra instanceof PdpjProcessosFonte && $outra->segmento() === $segmentos[0]) {
+            if ($outra instanceof PdpjProcessosFonte && $outra->segmento() === $segmentos[0]
+                && array_intersect($graus, $outra->grausAtendidos()) !== []) {
                 return null;
             }
         }
 
-        $graus = array_values(array_unique(array_map('intval', $fonte->grausAtendidos())));
-        sort($graus);
         $reserva = match (true) {
             $graus === [1, 2] => new PdpjProcessosFonte($sigla),
             count($graus) === 1 && in_array($graus[0], [1, 2], true)
@@ -52,7 +55,18 @@ class ReservaPdpj
             default => null,
         };
 
-        if ($reserva === null || ! $reserva->pronta() || ! $reserva->aplicavelPara($alvo)) {
+        if ($reserva === null || ! $reserva->aplicavelPara($alvo)) {
+            return null;
+        }
+
+        // A fonte vendida pode ter cobertura menor que o PDPJ. Por exemplo, o catálogo do
+        // TJPB de 1º grau só admite PJ, embora a classe compartilhada aceite CPF e CNPJ.
+        $tipo = Documento::ehCpf($reserva->params($alvo)['documento']) ? 'PF' : 'PJ';
+        $tiposVendidos = config("advocacia.catalogo_fontes.{$fonte->chave()}.tipos_pessoa", $fonte->aceitaPessoa());
+        if (strtoupper((string) ($alvo['tipo_pessoa'] ?? $tipo)) !== $tipo
+            || ! in_array($tipo, $fonte->aceitaPessoa(), true)
+            || ! in_array($tipo, (array) $tiposVendidos, true)
+            || ! $reserva->pronta()) {
             return null;
         }
 

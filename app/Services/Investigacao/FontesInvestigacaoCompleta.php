@@ -29,7 +29,7 @@ class FontesInvestigacaoCompleta
      *
      * @return list<array{chave: string, titulo: string, preco: float, cota: ?array, incluso_no_plano: bool, sensivel: bool}>
      */
-    public function para(User $user, string $tipoPessoa): array
+    public function para(User $user, string $tipoPessoa, bool $comRestritas = false): array
     {
         $permitidas = $this->allowlist($tipoPessoa);
 
@@ -44,7 +44,7 @@ class FontesInvestigacaoCompleta
         foreach ($permitidas as $chave) {
             $fonte = $disponiveis->get($chave);
 
-            if (! is_array($fonte) || ($fonte['selecionavel'] ?? false) !== true) {
+            if (! is_array($fonte) || (! ($fonte['selecionavel'] ?? false) && ! ($comRestritas && ($fonte['estado'] ?? null) === 'restrita'))) {
                 continue;
             }
 
@@ -63,7 +63,7 @@ class FontesInvestigacaoCompleta
      *
      * @return list<array{chave: string, titulo: string, preco: float, cota: ?array, incluso_no_plano: bool, sensivel: bool}>
      */
-    public function opcionais(User $user, string $tipoPessoa): array
+    public function opcionais(User $user, string $tipoPessoa, bool $comRestritas = false): array
     {
         // Curadoria: a lista e a ORDEM vêm da allowlist `raio_x_opcionais` (fail-closed). Sem isto,
         // `opcionais()` devolvia TODO o catálogo blast-safe (116 fontes) — um despejo. O filtro
@@ -80,7 +80,7 @@ class FontesInvestigacaoCompleta
         foreach ($curadas as $chave) {
             $fonte = $disponiveis->get($chave);
 
-            if (! is_array($fonte) || ($fonte['selecionavel'] ?? false) !== true) {
+            if (! is_array($fonte) || (! ($fonte['selecionavel'] ?? false) && ! ($comRestritas && ($fonte['estado'] ?? null) === 'restrita'))) {
                 continue;
             }
 
@@ -105,6 +105,28 @@ class FontesInvestigacaoCompleta
      *
      * @return array{chave: string, titulo: string, descricao: string, preco: float, cota: ?array, incluso_no_plano: bool, sensivel: bool, especial: true}
      */
+    public function ofertaBuscaNacional(User $dono): ?array
+    {
+        $ator = \App\Support\FonteSensivel::ator();
+        if ($ator === null) {
+            return null;
+        }
+        $chave = \App\Support\FonteSensivel::BUSCA_NACIONAL;
+        if (! \App\Support\FonteSensivel::restrita($chave)) {
+            return $this->itemBuscaNacional($dono);
+        }
+        $conta = $dono->ownedAccount?->id;
+        if (isset(\App\Support\Api\CortesiaBuscaNacional::mapa()[$conta])) {
+            return null;
+        }
+
+        return \App\Support\FonteSensivel::ofertaRestrita('Busca Processual Nacional') + [
+            'chave' => $chave, 'titulo' => 'Busca Processual Nacional',
+            'descricao' => 'Processos em todos os tribunais pelo CPF ou CNPJ.',
+            'tipos_pessoa' => ['PF', 'PJ'], 'selecionavel' => false,
+        ];
+    }
+
     public function itemBuscaNacional(User $dono): array
     {
         $cotacao = PrecoBuscaNacional::cotar($dono, [PrecoBuscaNacional::CHAVE_COTA]);
@@ -146,6 +168,11 @@ class FontesInvestigacaoCompleta
      */
     private function mapa(string $chave, array $fonte): array
     {
+        if (($fonte['estado'] ?? null) === 'restrita') {
+            return array_intersect_key($fonte, array_flip(['chave', 'estado', 'estado_label', 'pedir_acesso_url']))
+                + ['titulo' => $fonte['nome']];
+        }
+
         return [
             'chave' => $chave,
             'titulo' => (string) ($fonte['nome'] ?? $chave),

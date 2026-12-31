@@ -263,7 +263,18 @@ class FonteRegistry
             return false;
         }
 
-        return ! app(Saude\FonteSaudeService::class)->disponivel($chave);
+        $saude = app(Saude\FonteSaudeService::class);
+        if ($saude->disponivel($chave)) {
+            return false;
+        }
+
+        // 🔴 Breaker da REVENDA aberto, caminho próprio que cobre a vendida inteira de pé: a venda
+        // continua pelo nosso caminho. Caso real: a InfoSimples devolveu `603` para a CND Federal em
+        // 02/12/2026 e o breaker tirou a `cnd_federal` de tudo (tela, relatórios, Ficha), com o robô
+        // próprio pronto atrás. A direta tem breaker e linha próprios: se ELA cair, a vendida cai junto.
+        $direta = CaminhoDiretoResolver::CAMINHOS_DIRETOS[$chave] ?? null;
+
+        return ! ($direta !== null && CaminhoDiretoResolver::diretaBastaSozinha($chave) && $saude->disponivel($direta));
     }
 
     /**

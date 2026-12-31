@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-16
+atualizado: 2026-12-28
 owner: OficialData
 tags: [provedor, origem, cgu]
 ---
@@ -24,7 +24,15 @@ não substitui parâmetros, autenticação, escopo ou desfechos medidos. O provi
 ser revenda, caminho próprio ou serviço assistido. Confira as substituições por alvo antes de
 concluir quem executa a consulta.
 
-Providers declarados no registry: `infosimples`, `portal_transparencia`.
+Providers declarados no registry: `infosimples`, `portal_transparencia`, `listas_publicas`.
+
+## Pessoas Expostas Politicamente (lista mensal)
+
+`pep_cgu` (slug `cgu/pep`) roda só na base própria, sobre o zip mensal do Portal da Transparência
+(`/download-de-dados/pep/{AAAAMM}`), sem a APIKey, a R$ 0. O CPF vem mascarado: o achado exige os 6
+dígitos visíveis e o nome, e é indício. A lista não traz parentes nem colaboradores e sai com meses
+de atraso (em 28/12/2026, o último mês era 10/2026). **Fechada ao público.** Contrato, medidas,
+licença e bloqueios: [listas públicas](../../plataforma/camada-consultas/listas-publicas.md).
 
 ## Próximos passos e manutenção
 
@@ -33,6 +41,12 @@ Providers declarados no registry: `infosimples`, `portal_transparencia`.
 - [ ] Consolidar eventuais parâmetros ainda dispersos na implementação, somente após medição.
 
 ## Log
+
+- 2026-12-28 | `pep_cgu` na base própria, fechada ao público; nada em produção.
+
+- 2026-12-24 | Garantia-Safra confirma pagamentos até o teto, identifica totais parciais e distingue CPF de NIS na resposta vazia.
+
+- 2026-12-24 | Garantia-Safra registrado para PF e fechado até a prova real do fluxo completo. [Medição por NIS](smokes.md#garantia-safra).
 
 - 2026-10-07 — Organização institucional baseada no registry e catálogo reais; sem consulta externa ou mudança de gates.
 
@@ -59,3 +73,20 @@ APIKey usada apenas no header sobre HTTPS, sem seguir redirects; ausente ou URL 
 81 testes/449 asserções aprovados (canário, vigia e regressão GeoSampa); Pint em cinco arquivos aprovado. Ensaios cobrem APIKey/header/TLS, POST sem processo, métodos do catálogo, schema por endpoint, timeout/falha parcial, isolamento, limite de ciclo, retomada dos adiados, agrupamento/deduplicação e recuperação, com HTTP/notificações simulados. Evidências sanitizadas: `assets-privados/saude-canarios-apis-20261016/`.
 
 Log16/10/2026: cinco endpoints próprios incluídos no monitor periódico compartilhado; rotação manual e consulta integral continuam com seus limites.
+
+## Garantia-Safra
+
+- [x] Consulta federal de pagamentos por pessoa física, custo de origem R$ 0,00. A chave comercial é `garantia_safra` e o slug é `portal-transparencia/garantia-safra`.
+- [ ] Provar o fluxo completo por CPF antes de liberar. A listagem municipal e a leitura por NIS validam a amostra de teste. A fonte continua fora de `advocacia.fontes_publicas_liberadas`.
+
+Contrato do [Swagger da CGU](https://api.portaldatransparencia.gov.br/swagger-ui/index.html), conferido em 24/12/2026 no [OpenAPI](https://api.portaldatransparencia.gov.br/v3/api-docs). GET sob `/api-de-dados`, com `chave-api-dados` somente no header.
+
+| Consulta | Caminho | Query obrigatória |
+|---|---|---|
+| PF | `safra-codigo-por-cpf-ou-nis` | `codigo` (CPF ou NIS, 11 dígitos), `pagina` (desde 1) |
+| Beneficiários do município | `safra-beneficiario-por-municipio` | `mesAno` (AAAAMM), `codigoIbge`, `pagina` |
+| Total municipal | `safra-por-municipio` | `mesAno` (AAAAMM), `codigoIbge`, `pagina` |
+
+A fonte usa só a consulta individual. Se o alvo trouxer NIS, ele tem preferência. Cada item de `SafraDTO` precisa corresponder ao alvo pelo NIS ou pelo CPF publicado em `beneficiarioSafra`. Com o CPF mascarado, a conferência cobre os seis dígitos visíveis. O bloco guarda mês e ano de `dataMesReferencia`, `municipio.nomeIBGE`, `municipio.uf.sigla` e `valor`. A contagem corresponde aos registros de pagamento e a soma é feita em centavos. O ano é o de referência do pagamento. A origem omite a safra agrícola e o estado de saque. A indicação de pagamento registrado deriva da presença na lista.
+
+Somente HTTP 200 com `[]` na primeira página confirma ausência. Falha da API, limite de taxa persistente, resposta inválida ou falha em página posterior gera nova tentativa. Ao atingir o teto com pagamentos válidos, o bloco confirma o recebimento com `relacao_parcial: true`. A contagem e o valor total cobrem apenas os primeiros registros exibidos. A mensagem de ausência identifica o documento consultado (CPF ou NIS). A consulta dispensa o robô de comprovantes de sanções e o canário sem documento. Na publicação, reiniciar os workers pelo fluxo de deploy para carregar a nova fonte.

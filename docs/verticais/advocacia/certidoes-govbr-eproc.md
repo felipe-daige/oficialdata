@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-24
+atualizado: 2026-12-21
 owner: OficialData
 tags: [advocacia, certidoes, tjsp, tjsc, govbr, eproc, caminho-direto]
 ---
@@ -9,7 +9,11 @@ tags: [advocacia, certidoes, tjsp, tjsc, govbr, eproc, caminho-direto]
 
 # As certidões atrás do GOV.BR — eproc do TJSP e TJSC
 
-> **O que é:** a última frente do TJSP que ainda sai pela revenda, mais o TJSC inteiro. Quatro fontes,
+> **Operação vigente em 21/12/2026.** O [§6](#6-estado-para-quem-pega) descreve a conferência
+> pública do TJSP e o vigia de sessão do TJSP, TJSC e TJMS. O histórico abaixo registra
+> a implantação por etapas.
+
+> **Contexto de 12/09/2026.** A última frente do TJSP que ainda saía pela revenda, mais o TJSC inteiro. Quatro fontes,
 > R$ 2,00 a R$ 0,66 cada, todas presas atrás de **uma** porta: conta GOV.BR nível **prata ou ouro**.
 >
 > **Handoff escrito em 2026-09-12**, depois de o SAJ do TJSP fechar (7 de 10 fontes do TJSP passaram a
@@ -19,7 +23,7 @@ tags: [advocacia, certidoes, tjsp, tjsc, govbr, eproc, caminho-direto]
 > TJSP ter morrido por um bug de `runInBackground()` (corrigido) e de o import do TJSC ter achado
 > um marcador de login específico demais do TJSP (também corrigido, imagem nova em produção).
 > Script reusável (`docker/rpa/ferramentas/login-humano-vnc.sh`) elimina a fricção manual pra
-> próximo tenant. O protocolo próprio continua pendente — ver §6.
+> próximo tenant. O protocolo próprio do TJSP foi ligado em 29/09/2026 (§4.2.4).
 
 > 🟢 **2026-09-18 — METADE DA FRENTE CAIU, e não era a metade que este doc esperava.** A **etapa 2
 > das 3 do TJSP é NOSSA**: `certidoes.tjsp.jus.br/certidao/download` entrega o PDF a quem tem o
@@ -195,9 +199,9 @@ da emissão. O eproc não declara vigência, e `validadeDias()` é nulo de prop�
 | Fixtures | `tests/Fixtures/EprocCertidoes/` (os 3 PDFs reais) |
 | Testes | `EprocCertidaoDocumentoTest` (9) + `EprocCertidaoDiretaFonteTest` (13) |
 
-🔴 **A assimetria é o desenho, não uma etapa faltando:** `protocoloPronto()` é `false` **cravado**
-nas três. `CaminhoDiretoResolver::efetiva()` nunca troca a instância do protocolo; só
-`conferenteDaEtapa2()` age. Um `true` ali faria o pedido do cliente morrer sem chegar ao tribunal.
+Em 18/09/2026, só `conferenteDaEtapa2()` usava o caminho direto. Desde 29/09/2026,
+`protocoloPronto()` também permite o protocolo do TJSP com a configuração habilitada e a sessão
+viva. A conferência continua independente da sessão (§6).
 
 **Saída de emergência:** tirar as 3 chaves `*_direta` de `advocacia.fontes_publicas_liberadas` e
 rodar `config:cache` em app + 3 workers + scheduler devolve a conferência à revenda, sem deploy.
@@ -620,30 +624,21 @@ janela é de 4 h); só o número muda.
 - [x] `docker/rpa/src/tjsp-eproc/login.js` e `extrair-cookies.mjs`, com rotas
   `POST /tjsp-eproc/sessao/importar` e `POST /tjsp-eproc/sessao/manter`. Reutilizam `sessao.js`
   com `familia = 'tjsp-eproc'`. Importam `cookies` (array Puppeteer/CDP) OU `porta` CDP local;
-  `tribunal` aceita `tjsp` (padrão) ou `tjsc`. O extrator original foi portado; os arquivos
-  antigos da medição não são consumidos automaticamente.
-- [x] Comandos Laravel de importação/manutenção, batida **a cada 20 minutos**. O ONR está
-  efetivamente agendado de hora em hora em `routes/console.php`, não a cada 90 minutos.
-- O login continua sendo **humano, uma vez** (VNC/depuração remota) — não há caminho de
-   automatizar o gov.br sem esbarrar no captcha do §3.3.
-   **Superado em 19/11/2026:** relogin automático pelo certificado, com o desafio classificado pelo
-   solver sob freio, no Chrome `govbr-recuperacao`. Ferramenta:
-   `docker/rpa/ferramentas/eproc-certidoes-relogar.mjs` (`--uma tjsp` / `--vigiar`). Runbook em
-   `docs/plataforma/rpa/sessoes-logadas.md` (Log de 19/11).
-- Cookies capturados hoje (`/estado/tjsp-eproc/felipe-cookies.json`, `felipe.cookie`) já estão
-   MORTOS — não reusar; servem só de referência de formato.
+  `tribunal` aceita `tjsp` (padrão), `tjsc` e, desde 21/11/2026, `tjms`.
+- [x] O Laravel chama `tjsp-eproc:sessao-manter` a cada 20 minutos em `routes/console.php`.
+  O TJMS tem chamada própria nos minutos 10, 30 e 50.
+- [x] Desde 19/11/2026 o vigia `docker/rpa/ferramentas/eproc-certidoes-relogar.mjs`
+  (`--uma tjsp` ou `--vigiar`) pode recuperar a sessão pelo certificado, com o freio de
+  gasto do solver, no Chrome `govbr-recuperacao`. Ver [sessões logadas](../../plataforma/rpa/sessoes-logadas.md)
+  e o [§6](#6-estado-para-quem-pega). Os cookies das medições de setembro expiraram.
 
-**Contrato do módulo:** valida a sessão por GET na raiz do portal antes de salvar (link de pedido
-`/pedidoCertidao` presente e login ausente), atualiza todos os `Set-Cookie` e usa `Max-Age`, ou
-`Expires` na ausência dele, para a validade de `certidao_session`. Sem validade declarada, falha.
-HTTP não segue redirects para o SSO. Importação/manutenção são serializadas por tribunal, fora
-da fila de navegador. Erro de rede/layout preserva o jar; sessão expirada exige novo login humano.
-O jar fica em `/estado/tjsp-eproc/tjsp.json` ou `tjsc.json`, modo `0600`; valores não saem na resposta.
-
-**TJSC tem sessão própria:** mesmo sistema não significa cookie compartilhado. É preciso chegar
-autenticado ao portal catarinense pelo fluxo humano e importar os cookies dele. O código suporta os
-dois hosts, mas login/renovação autenticada do TJSC ainda não foram provados ao vivo. A medição de
-30 batidas é do TJSP. O protocolo próprio das quatro fontes permanece fora desta entrega.
+**Contrato do módulo em 21/12/2026.** Antes de salvar, o módulo faz GET na raiz do portal
+sem seguir redirecionamentos para o SSO. Exige o link `/logout` e ausência de pedido de login.
+Renova os cookies recebidos por `Set-Cookie` e exige a validade declarada em `Max-Age` ou
+`Expires` para `certidao_session` no TJSP e TJSC ou `certidoes_session` no TJMS.
+Importação e manutenção são serializadas por tribunal. Erro técnico preserva o arquivo.
+Os três tribunais usam arquivos separados em `/estado/tjsp-eproc/` (`tjsp.json`, `tjsc.json`
+e `tjms.json`, modo `0600`). A resposta omite os valores dos cookies.
 
 **Testes:** `docker/rpa/testes/tjsp-eproc-sessao.test.js`, cenários no Node 22 do container,
 sem rede externa nem cookie real: TTL, rotação, isolamento, falhas, concorrência, expiração e
@@ -1124,14 +1119,48 @@ existe.
 
 ## 6. Estado para quem pega
 
-> 🟢 **2026-09-29: protocolo direto LIGADO EM PRODUÇÃO** (`EPROC_CERTIDOES_PROTOCOLO_DIRETO=true`,
-> §4.2.3 e §4.2.4). Só age com a sessão gov.br viva; sessão caída, a revenda protocola. O texto
-> abaixo é o histórico da sessão persistida — continua valendo.
+### Entrada e recuperação das certidões em 21/12/2026
 
-📌 **Se achar `SESSAO_EXPIRADA`, não é bug — é esperado acontecer.** A janela de 1h é frágil a
-restart de `scheduler-1`/`app-1`/`rpa-1` por QUALQUER motivo, mesmo alheio a esta frente. Memory
-[[feedback-sessao-eproc-govbr-fragil-a-restart]] tem o histórico completo e as 3 defesas em
-camada já construídas. Só relogar (`login-humano-vnc.sh`) resolve.
+- [x] **Conferência pública.** Os dois GETs do TJSP (`/download` e `/certidao/download`) usam
+  `EsajProvider::AGENTE_EPROC`. O TJMS conserva o agente anterior. Em exceção, `pegar()` avisa
+  somente tribunal, caminho e classe da falha. O formulário continua opcional. Sem resposta
+  ao download, a etapa 2 retorna `retry`.
+- [x] **Sessão do protocolo.** `eproc-certidoes-relogar.mjs` abre uma aba própria. No TJSP,
+  `cdp-browser-ws.mjs` ativa `Fetch` nessa sessão antes de navegar. Cada requisição para
+  `https://certidoes.tjsp.jus.br/*` recebe `User-Agent: GuzzleHttp/7`, inclusive na volta do SSO.
+  Os demais cabeçalhos seguem intactos. Gov.br, captcha e outras abas mantêm o agente nativo.
+  TJMS e TJSC não ativam `Fetch`. A falha na interceptação encerra a tentativa e identifica
+  a operação. Ao fechar a aba, o cliente aguarda as liberações pendentes e desativa o filtro.
+- [x] **Diagnóstico.** O vigia observa a navegação principal e reconhece a resposta do gov.br
+  mesmo em redirecionamento imediato. Uma conexão cortada aparece como
+  `certidoes.tjsp.jus.br: net::ERR_EMPTY_RESPONSE`. As URLs de autenticação contêm `state` e
+  `nonce`. Não registrar a query nem a mensagem bruta do navegador.
+- [x] **Cadência.** Após três falhas seguidas antes do gov.br, o vigia espera pelo menos
+  30 minutos para abrir outra aba daquele tribunal. O log indica `proximaTentativa`.
+  A contagem fica em memória e zera ao chegar ao gov.br, recuperar a sessão ou encontrar
+  a sessão viva. A manutenção de cada tribunal e a gravação de `status.json` seguem em
+  cada ciclo de cinco minutos mais o tempo de execução. Durante a pausa, a sessão caída
+  continua `CAIDA`. O freio de gasto de `criarReloginComFreio` permanece independente.
+- [ ] **Operação após o deploy.** O lançador `eproc-certidoes-relogar.sh` só copia os módulos
+  para `/estado/eproc-relogin` quando o vigia está ausente. Encerrar com `SIGTERM` apenas
+  o processo `node /estado/eproc-relogin/eproc-certidoes-relogar.mjs --vigiar`, esperar a saída,
+  executar o lançador atualizado e conferir PID único e novo batimento. Preservar o contêiner
+  e o Chrome compartilhado. [A prova gratuita](../../provedores/tjsp/smokes.md#2026-12-21--entrada-das-certidões-eproc-r-0)
+  chegou ao formulário de login. A sessão autenticada e a entrega aguardam observação em uso normal.
+
+Para diagnosticar a sessão após a publicação, conferir a agenda e o batimento antes de
+intervir. O comando de manutenção renova o jar quando válido. Em caso de `SESSAO_EXPIRADA`,
+verificar o motivo informado pelo vigia antes de recorrer à importação manual do §3.4.
+
+```bash
+docker exec oficialdata-scheduler-1 php artisan schedule:list | grep tjsp-eproc
+docker exec oficialdata-app-1 php artisan tjsp-eproc:sessao-manter
+```
+
+### Histórico de setembro de 2026
+
+O protocolo direto do TJSP foi ligado em produção em 29/09/2026 (§4.2.3 e §4.2.4).
+Depende de `EPROC_CERTIDOES_PROTOCOLO_DIRETO=true`, da chave liberada e da sessão viva.
 
 Conferência própria do TJSP entregue (§2.1); mecanismo de sessão persistida construído e provado
 em produção (§3.4) — **funcionou perfeito por 2 dias e 8h contínuos** (dezenas de renovações no log
@@ -1162,25 +1191,11 @@ sessão é ponto cego — nunca usar sem garantir log de conclusão por outro ca
 o menu por JavaScript. Trocado pra `/logout` (presente nos dois tenants), commit `20084dc`,
 imagem `rpa-20260922-20084dc-amd64` já em produção. **TJSP e TJSC confirmados vivos e renovando
 depois do rebuild.** Script `docker/rpa/ferramentas/login-humano-vnc.sh` elimina a reconstrução
-manual do acesso VNC pro próximo tenant (TJMS é o candidato natural — mesmo sistema, só falta
-cadastrar em `PORTAIS` no `login.js`).
-
-A conta é a pessoal do dono, já usada na revenda. **O que resta desta frente é só o PROTOCOLO**
-(§4, contrato já reconhecido — sem captcha, ver seção acima). As quatro continuam protocolando
-pela InfoSimples — trocar o caminho não muda nada pro cliente, só quem recebe os R$ 2,00.
-
-**Se pegar este doc depois de um tempo, primeiro confira se a sessão ainda está viva** (o cron pode
-ter parado, ou o TJSP pode ter mudado algo):
-
-```bash
-docker exec oficialdata-app-1 php artisan tjsp-eproc:sessao-manter
-docker exec oficialdata-scheduler-1 php artisan schedule:list | grep tjsp-eproc
-```
-
-Se devolver `SESSAO_EXPIRADA`, é só repetir o §"Operação: importar uma sessão NOVA e manter" — a
-infra toda já existe, o login humano é a única parte que não se automatiza.
+manual do acesso VNC. O TJMS entrou posteriormente no vigia, com entrada em `/login`.
 
 ## Log de progresso
+
+- 2026-12-21 — Conferência e entrada do TJSP com agente por host, diagnóstico do Chrome e intervalo por tribunal em caso de falhas consecutivas antes do gov.br.
 
 - 2026-09-29 (tarde) — **Ligado em produção.** Lote 801: criminal Negativa em 2 s; cíveis em
   análise manual ("até 5 dias úteis"). Janela de conferência 10→14, aviso de próxima conferência no

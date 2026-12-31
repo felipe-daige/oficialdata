@@ -41,7 +41,7 @@ function rotuloComMovimentacoes(User $dono, string $rotulo, string $tier, int $q
 
 test('a fila exige admin', function () {
     $this->actingAs($this->comum)->get('/app/admin/movimentacao-rotulos')->assertForbidden();
-    $this->actingAs($this->admin)->get('/app/admin/movimentacao-rotulos')->assertOk();
+    $this->actingAs($this->admin)->get(route('app.admin.sistema', ['gaveta' => 'rotulos']))->assertOk();
 });
 
 test('a fila mostra os desconhecidos primeiro e o exemplo que permite decidir', function () {
@@ -55,7 +55,7 @@ test('a fila mostra os desconhecidos primeiro e o exemplo que permite decidir', 
         'exemplo_texto' => 'Homologada a Autocomposição entre as partes, extinto o feito',
     ]);
 
-    $r = $this->actingAs($this->admin)->get('/app/admin/movimentacao-rotulos')->assertOk();
+    $r = $this->actingAs($this->admin)->get(route('app.admin.sistema', ['gaveta' => 'rotulos']))->assertOk();
 
     // Pendente vem antes mesmo com contagem muito menor: é a ordem do que precisa de decisão.
     expect(strpos($r->getContent(), 'homologada a autocomposicao'))
@@ -66,8 +66,8 @@ test('a fila mostra os desconhecidos primeiro e o exemplo que permite decidir', 
         // A tela chama de "frase", não de "rótulo": o operador não precisa do jargão interno.
         ->assertSee('frase aguarda classificação')
         // E explica o mecanismo — sem isso a tela mostra frases soltas e três níveis sem contexto.
-        ->assertSee('Como funciona')
-        ->assertSee('E-mail no mesmo dia', false);
+        ->assertSee('Como Funciona')
+        ->assertSee('e-mail no mesmo dia', false);
 });
 
 test('classificar grava o override E reclassifica o historico', function () {

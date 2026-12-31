@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-15
+atualizado: 2026-12-21
 owner: OficialData
 tags: [produtos, consulta-publica, landing, seo, aquisicao]
 ---
@@ -18,7 +18,8 @@ tags: [produtos, consulta-publica, landing, seo, aquisicao]
 | Rota | Papel |
 |---|---|
 | `/consulta` | Formulário. `?cnpj=` válido redireciona para a URL canônica |
-| `/consulta/{cnpj}` | Resultado. `{cnpj}` restrito a 14 dígitos; throttle `30,1` por IP |
+| `/consulta/{cnpj}` | Resultado. Aceita 14 dígitos. O limite `consulta-publica` é de 30 por minuto por IP, exceto buscador verificado |
+| `/consulta/{cnpj}/remocao` | Formulário e envio de pedido de remoção de nome do quadro societário |
 | `/consulta/{cnpj}/export/{pdf\|csv\|json}` | Download livre; throttle `10,1` por IP |
 | `/consulta-cnpj`, `/consulta-cnpj/{cnpj}` | `301` para as novas — a URL nasceu assim e viveu algumas horas |
 
@@ -31,9 +32,32 @@ nesta página — a `/precos` passou a incluir o mesmo modal, e inline aqui rend
 estilo que não abria) +
 `resources/views/reports/consulta-cnpj-publica.blade.php` (PDF).
 
-Entradas: item **Consulta CNPJ** no header (desktop e mobile), formulários no bloco de consultas
-avulsas da home (o hero de `/solucoes/consultas` saiu em 10/12/2026: a URL redireciona para a home), atalho no rodapé e `/consulta` no `sitemap.xml`. Os formulários
-enviam `GET /consulta?cnpj=`, que valida e redireciona para a URL canônica do resultado.
+O topo da home, o menu Plataforma e o rodapé levam a `/consulta`. O formulário da consulta
+envia `GET /consulta?cnpj=`, que valida e redireciona para a URL canônica do resultado.
+
+### Contato da empresa consultada
+
+- [x] O cartão compacto coloca o telefone ao lado do rótulo quando há espaço. Em telas estreitas, cada campo do endereço ocupa uma linha com o valor ao lado, sem truncar o complemento.
+- [x] **Contato** (`#contato`) abre o primeiro cartão do dossiê, antes do cadastro e do resumo
+  no celular. **Localização** (`#localizacao`) leva ao endereço do mesmo cartão. Ícones com
+  rótulos identificam telefone, e-mail e endereço. Os números permitem ligar tanto no topo
+  quanto no cartão, uma vez por número em cada área. A página formata o CEP de oito dígitos
+  com hífen e avisa quando o cadastro não tem endereço.
+- [x] Em **Endereço**, a ficha separa tipo, logradouro, número, complemento, bairro, município,
+  UF e CEP. `ConsultaCnpjPublicaController::camposEndereco` omite campos vazios e preserva o zero.
+  “SN” e “S/N” aparecem como “Sem número”. O município usa a grafia da lista local do IBGE
+  quando a UF e o nome conferem. Grupos repetidos de torre e sala ganham linhas próprias no
+  complemento, mantendo os códigos. O botão **Copiar** leva só o endereço à área de transferência
+  quando o navegador oferece essa função. O dado da fonte e os arquivos exportados ficam intactos.
+- [x] O topo da ficha identifica os telefones do cadastro e explica o papel da OficialData.
+  `ConsultaCnpjPublicaController::telefonesDoCadastro` valida os dois campos com a regra
+  `TelefoneBr` antes de formatar. O número com DDI identifica cada link `tel:` e elimina
+  duplicatas. Sem número utilizável, a ficha orienta a procurar o site oficial da empresa.
+  O e-mail cadastral continua fora da página e dos arquivos.
+- [x] `NavegacaoPublica::emConsultaCnpj()` separa os [canais da plataforma](../../plataforma/canais-de-contato.md)
+  dos dados pesquisados. A busca, a ficha e a remoção dispensam o WhatsApp, o e-mail, o
+  CNPJ institucional no rodapé, o atalho de agendamento e `systemSupportConfig`. As telas
+  de erro desses caminhos também omitem o WhatsApp. Privacidade e remoção continuam acessíveis.
 
 ## 2. A origem é a mesma do produto pago
 
@@ -67,7 +91,8 @@ busca de bens já pagou uma vez para aprender.
   filiais do mesmo CNPJ raiz (a base aberta é por estabelecimento), não traz CPF de sócio, não tem
   inscrição estadual nem municipal.
 - **CNPJ inexistente responde `404` + `noindex`.** São 60 milhões de URLs possíveis; só as que
-  existem de fato merecem ser rastreadas. O sitemap lista só `/consulta`.
+  existem de fato merecem ser rastreadas. O sitemap principal lista `/consulta` e o índice
+  `/sitemap-empresas.xml` reúne uma seleção de fichas.
 - **Export livre, sem cadastro** (PDF, CSV, JSON). É o que separa esta página de um cartão CNPJ que
   só se lê na tela. O directd gata o Excel atrás de conta; aqui não.
 - **CSS autocontido nos blades**, como header e footer. `public-site.css` passa pelo build do Vite e
@@ -129,9 +154,9 @@ O dossiê foi desenhado em 1440px e no celular tinha três problemas de layout, 
 - **A barra ficava por cima do rodapé.** `sticky` gruda até o fim do bloco que contém o elemento, e
   ela era irmã direta do `<body>`. Envolvida num wrapper que termina com o dossiê, sai de cena
   quando as seções acabam.
-- **`scroll-padding-top` SOMA com `scroll-margin-top`.** O header mobile declara o primeiro; com os
-  dois cheios a âncora parava ~90px abaixo das barras. Abaixo de 768px a margem cobre só a barra de
-  seções.
+- **`scroll-padding-top` soma com `scroll-margin-top`.** Até 1023 px, `navegacao-publica.css` já
+  reserva a altura do cabeçalho em `html`. A margem das âncoras desconta esse espaço com
+  `--altura-cabecalho` para evitar contar o cabeçalho duas vezes no celular e no tablet.
 
 **Decisões que não devem ser refeitas:**
 
@@ -139,25 +164,26 @@ O dossiê foi desenhado em 1440px e no celular tinha três problemas de layout, 
   estética: com 212 sócios (44.230.464/0001-60) a página media **61.113px — 72 telas — e 91,5%
   disso era essa seção**. Tudo que vem depois (download do dossiê, CTA de certidões, rodapé) estava
   fora de alcance na prática. Com o corte, 8.391px. No desktop a tabela continua inteira.
-- **O cartão "Resumo" sobe para o topo no celular.** A coluna lateral desempilha por último, então
+- **O cartão "Resumo" vem logo após o contato no celular.** A coluna lateral desempilha por último, então
   ele caía a 97,5% da página — resumo no fim da página não é resumo. Feito com `display: contents`
   no `<aside>` + `order`, sem duplicar markup e sem tocar o desktop, onde a lateral segue `sticky`.
 - **O quadro societário vira cartão empilhado abaixo de 768px**, com o cabeçalho da coluna virando
   rótulo (`data-rotulo`). Quatro colunas mediam 503px dentro de um cartão de 308px. Custo aceito: o
   cartão é mais alto que a linha, e foi por isso que o corte em 10 virou obrigatório junto.
-- **A barra de seções quebra em duas linhas no celular**, com `--od-nav-h` acompanhando. As sete
-  seções medem 627px; em 390px as duas últimas ("Localização", "Origem do dado") ficavam fora da
-  borda, e ninguém rola uma barra de navegação para descobrir que ela rola.
+- **A barra mostra todos os atalhos sem rolagem lateral.** Com as oito seções, usa duas linhas
+  a 390 px e três a 320 px. O `ResizeObserver` mede a barra para ajustar `--od-nav-h` ao mudar
+  fonte ou orientação. As âncoras nativas continuam funcionando com as margens do CSS sem JS.
 - **Estilo de tabela em classe, não em `style=` inline.** Declaração inline vence media query, e a
   versão celular precisa sobrepor padding e alinhamento das células.
 
 ## 6. SEO
 
-`title` e `meta description` montados do dado real de cada empresa. JSON-LD `Organization` +
-`BreadcrumbList` + `FAQPage`, com o FAQ respondido a partir do dado daquele CNPJ — FAQ genérico é
-uma página só para o buscador e nenhuma para quem lê. Breadcrumb visível: Início › Consulta CNPJ ›
-UF › razão social. A home linka três CNPJs de exemplo (Banco do Brasil, Petrobras, Magazine Luiza),
-o que também dá ao rastreador três amostras do padrão `/consulta/{cnpj}`.
+O título, a descrição e o FAQ usam os dados do CNPJ. O JSON-LD da ficha tem uma única
+`Organization`, a empresa consultada, com `mainEntityOfPage` apontando para a URL canônica e
+`telephone` apenas se houver telefone válido. O layout omite `identidade-schema` nessas rotas
+para evitar um segundo cadastro com o `contactPoint` da OficialData. O `llms.txt` institucional
+contém contatos da plataforma e deixa de ser indicado como versão alternativa da consulta.
+A ficha mantém `BreadcrumbList` e `FAQPage`. A trilha visível segue Início › Consulta CNPJ › UF › razão social.
 
 ## 7. Achados do code review (2026-08-16) — corrigidos
 
@@ -188,9 +214,9 @@ no caminho. É da sessão do cadastro; ver `routes/web.php` e `AuthController::s
 
 0. ✅ ~~Sitemap de CNPJs bloqueado por origem~~ — resolvido em 2026-09-28, ver §9.
 
-1. ~~Testes automatizados~~ — **feitos**: `tests/Feature/Landing/ConsultaPublicaTest.php`, 16 casos
-   (37 asserções), sem banco, com a origem mockada. Prendem os dois achados do review, o CPF de
-   sócio fora do HTML e do JSON, os três formatos de export e o 301 com query string.
+1. ~~Testes automatizados~~ — `tests/Feature/Landing/ConsultaPublicaTest.php` usa a origem simulada
+   e cobre também o isolamento dos contatos, HTML completo e parcial, JSON-LD, privacidade,
+   os três formatos de exportação e o 301 com query string.
 2. **Medir peso da página.** O modal embute 85 cartões inline (~163 KB de HTML). Vale medir se
    compensa carregar o catálogo sob demanda.
 3. **Reversa CPF → empresas e lista de filiais.** São as duas coisas que a minhareceita não faz por
@@ -250,6 +276,11 @@ duas frentes, nenhuma delas nesta view:
   ≥1024px — ver [`docs/comercial/landing/header-desktop-menu-mobile.md`].
 
 ## Log de progresso
+
+- 2026-12-21 — Cartão de contato mais baixo no computador e no celular, com áreas de toque de 44 px para ligar e copiar.
+- 2026-12-21 — Endereço organizado por campo, com complemento em linhas, município na grafia do IBGE e cópia do endereço completo.
+- 2026-12-21 — Contato e Localização abrem a barra de seções e levam ao primeiro cartão, com ícones, telefones clicáveis e endereço do cadastro.
+- 2026-12-21 — Telefones do cadastro no topo, orientação quando faltam e retirada dos contatos da OficialData da consulta pública e dos metadados. Campo de busca com contraste ajustado nos dois temas.
 
 - 15/12/2026: o ExaSearchBot varreu `/consulta/{cnpj}` a ~2 pedidos por segundo, de muitos IPs (o limite `consulta-publica` é por IP), e derrubou a produção com a CPU limitada pela Hostinger. Bloqueado no Traefik com 403 (serviço `bloqueio-robos` do compose; sobe à mão com `docker run` igual) e no `robots.txt` (grupo próprio, rota e cópia estática). Depois do deploy, a cópia estática só aparece no app com `docker compose up -d --no-deps --force-recreate app`.
 - **2026-11-29**: Página e modal do catálogo passam a seguir o tema escuro. Antes os cartões ficavam brancos (cor inline) com o resto do site escuro, e o que não tinha cor própria herdava o texto claro do tema: a tabela "Forma de tributação por ano" ficava branco sobre branco (contraste 1,19). Agora a página vive em `.od-consulta`, e um `<style>` no fim da view troca, só sob `[data-theme="dark"]`, cada cor inline pelo token do tema (seletor pelo valor, `[style*="color:#111827;"]`). Cor nova em `style=` dentro da página precisa de linha nesse mapa. O modal (`partials/modal-catalogo`, também usado em `/precos`) ganhou as mesmas cores escuras da vitrine da home, no próprio parcial para não depender de build. Selo "principal" do CNAE foi de 4,25 para acima de 4,5 no claro. Varredura de contraste nos dois temas, desktop e celular: zero textos abaixo de 4,5.

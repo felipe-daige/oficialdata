@@ -1,17 +1,185 @@
 ---
 status: em-andamento
-atualizado: 2026-12-20
+atualizado: 2026-12-30
 owner: OficialData
 tags: [backlog]
 ---
 
-- [x] 20/12/2026 — [Acesso com Google](plataforma/login-google.md) preparado na OficialData, desligado até configurar o cliente web e validar o retorno real.
+- [ ] 30/12/2026 | [Acesso com Google](plataforma/login-google.md): código pronto e desligado; faltam a coluna em produção, as credenciais do Google e a prova real.
+- [x] 30/12/2026 | [Controle de fontes restritas e Pedir Acesso na área autenticada](produtos/investigacao/README.md#log-de-progresso).
+- [x] 30/12/2026 | [Busca, Completar Ficha e ações dos cartões em Pessoas](produtos/investigacao/README.md#pessoas).
+- [x] 30/12/2026 | [Ícone da pasta fixo ao abrir a lista de casos em Pessoas](produtos/investigacao/README.md#pessoas).
+- [x] 30/12/2026 | [Crédito Completo nos relatórios administrativos e na integração privada da Ficha](plataforma/api/relatorios.md#crédito-completo-para-a-ficha).
+- [x] 30/12/2026 | Crédito Completo, passo 3, integrado na [Ficha, no Quadro e nos PDFs](produtos/investigacao/README.md#ficha-da-pessoa).
+- [x] 30/12/2026 | [Conhecer para várias fichas e lista de fichas única em Consultas e Relatórios](produtos/relatorios/r1-pessoa-empresa.md#conhecer-empresa-e-conhecer-pessoa-modelo-novo-só-admin).
+- [x] 29/12/2026 | [Crédito Completo para administradores no Estúdio](produtos/investigacao/README.md#gaveta-de-consultas).
+- [x] 29/12/2026 | [Tarefas, Equipe, Histórico, Perfil e Dados do processo no Estúdio](produtos/investigacao/README.md#log-de-progresso).
+- [x] 29/12/2026 | [Iniciais, datas, avatar e textos de botão iguais em todo o Estúdio](plataforma/design-system/README.md#avisos-listas-vazias-e-valores).
+- [x] 29/12/2026 | [Selo único de resultado no Estúdio, no Monitoramento e no Admin](plataforma/design-system/README.md#avisos-listas-vazias-e-valores).
+- [x] 29/12/2026 | [Lista única de ícones e escala única de tamanhos no Estúdio](plataforma/design-system/README.md#avisos-listas-vazias-e-valores).
+- [x] 28/12/2026 | [Avisos, estados vazios e valores em reais no Estúdio](plataforma/design-system/README.md#avisos-listas-vazias-e-valores).
+- [ ] 28/12/2026 | [PEP, União Europeia e Reino Unido na base própria](plataforma/camada-consultas/listas-publicas.md#pep-união-europeia-e-reino-unido-28122026): fontes fechadas; homônimo medido; carga em produção feita em 29/12; faltam os [bloqueios](plataforma/camada-consultas/listas-publicas.md#bloqueios-antes-de-relatório-monitoramento-ou-venda) antes de abrir, com a licença dos arquivos da UE e do Reino Unido.
+- [x] 28/12/2026 | [Plenário e pilha de tribunais em Consultando Processos](produtos/investigacao/README.md#gaveta-de-consultas).
+- [x] 28/12/2026 | [Resultado da consulta por categoria na gaveta](produtos/investigacao/README.md#log-de-progresso).
+- [x] 28/12/2026 | [Filtro por largura e tema nos testes de navegador do Estúdio](plataforma/design-system/README.md#padrão-do-sistema-no-estúdio).
+- [x] 28/12/2026 | [Nome do caso no topo do Quadro e lista de casos em Pessoas](plataforma/sidebar.md#navegação-do-estúdio).
+- [x] 28/12/2026 | [Topo do Estúdio sem trilha no celular](plataforma/sidebar.md#navegação-do-estúdio).
+- [ ] 28/12/2026 | [Categorias únicas no Estúdio](produtos/investigacao/README.md#log-de-progresso): ficha e Mais Ações prontas; faltam as outras gavetas, o quadro, o catálogo e o nome Contatos no PDF.
+- [x] 28/12/2026 | [Pessoas agrupadas por quem trouxe e origem no topo da Ficha](produtos/investigacao/README.md#pessoas).
+- [x] 27/12/2026 | [Atendimentos no Suporte e no admin](produtos/investigacao/README.md#minha-conta).
+- [x] 27/12/2026 | [Saldo e depósito em gaveta no Estúdio](produtos/payments.md#saldo-no-estúdio).
+- [x] 27/12/2026 | [Perfil e abas da conta no Estúdio](produtos/investigacao/README.md#minha-conta).
+- [x] 27/12/2026 | [Padrão de controles nas telas do Estúdio e do Admin novo](plataforma/design-system/README.md#padrão-do-sistema-no-estúdio).
+- [x] 27/12/2026 | [Componentes compartilhados e Suporte no topo do Estúdio](plataforma/design-system/README.md#padrão-do-sistema-no-estúdio).
+- [x] 27/12/2026 | [Textos inteiros e estados do Resumo do Caso](produtos/investigacao/README.md#log-de-progresso).
+- [x] 27/12/2026 | [Ajuste de alinhamento e valores no Resumo do Caso](produtos/investigacao/README.md#log-de-progresso).
+- [x] 27/12/2026 | [Legibilidade do Resumo do Caso](produtos/investigacao/README.md#log-de-progresso), com conteúdo principal integral, selos e prova do layout em seis cenários.
+- [x] 27/12/2026 | [Layout uniforme do Resumo do Caso](produtos/investigacao/README.md#log-de-progresso), com medidas fixas, textos compactos, gaveta e validação visual dos dois temas.
+
+- [x] 26/12/2026 | [Correções do Resumo do Caso](produtos/investigacao/README.md#log-de-progresso), com horário, autoria da rede, privacidade, leitura de matrícula e regressão de paginação.
+- [x] 26/12/2026 | [Segunda rodada do Resumo do Caso](produtos/investigacao/README.md#log-de-progresso), com Rastro, pistas, fontes sem resposta, nomes, avatares e ajustes na Ficha e no PDF.
+- [x] 25/12/2026 | [Consultando canônico do Estúdio](produtos/investigacao/README.md#gaveta-de-consultas), com sequência por família e jornada da Matrícula.
+- [x] 25/12/2026 | [Resumo do Caso ao vivo](produtos/investigacao/README.md#log-de-progresso): leitura no servidor, tela nova, gaveta da pergunta e portas em Casos, Ficha, Pessoas e Quadro.
+- [x] 25/12/2026 | [Cartão clicável no histórico de Consultas do Estúdio](produtos/investigacao/README.md#log-de-progresso), com os atalhos preservados.
+- [x] 25/12/2026 | [CCIR por robô próprio](provedores/incra/ccir.md): `sncr_ccir_direta` liberada, tela pública do SNCR, PDF oficial; a revenda está desligada.
+- [ ] 26/12/2026 | [Admin novo, entrega 4](produtos/admin/README.md#admin-novo-do-zero) migra a cobertura, os favoritos e os avisos e recupera a anonimização na ficha. [PR #856](https://github.com/felipe-daige/oficialdata/pull/856).
+- [ ] 27/12/2026 | [Revisão da entrega 4](produtos/admin/README.md#validação-da-entrega-4) corrige as confirmações após ações e a navegação de Comunicação para o Admin.
+- [ ] 25/12/2026 | [Admin novo do zero, entregas 2 a 4](produtos/admin/README.md#admin-novo-do-zero): Consultas, Dinheiro e Fontes na main; Ofertas e Sistema com revisão das gavetas no [PR #854](https://github.com/felipe-daige/oficialdata/pull/854); falta apagar o admin antigo com redirecionamentos.
+- [ ] 25/12/2026 | [Admin novo do zero, entregas 2 a 4](produtos/admin/README.md#admin-novo-do-zero): Consultas, Dinheiro e Fontes; Ofertas e Sistema; apagar o admin antigo com redirecionamentos.
+- [ ] 25/12/2026 | [Arrendamento](produtos/relatorios/arrendar.md) e [garantia rural](produtos/relatorios/garantia-rural.md): motor, API e PDF implementados, com portas fechadas. Faltam smoke pago da AppConsultaAI e preço na Ficha.
+- [ ] 25/12/2026 | [Posso comprar esta terra?](produtos/relatorios/terra-comprar.md) com motor, API e PDF na OficialData. Vitrine, pedido e tela seguem no PR da Ficha.
+- [x] 25/12/2026 | [Cartório da parcela do SIGEF pelo CNS](provedores/cnj/README.md#serventia-por-cns-justiça-aberta-público--25122026), pela API pública do Justiça Aberta, para o "Pedir" da matrícula na Ficha.
+- [x] 25/12/2026 | [Mapa da propriedade com contorno, manchas e temas na API de documentos](plataforma/api/relatorios.md#log), para a tela nova da Ficha.
+- [x] 25/12/2026 | [Marca Pingo do i nas telas](plataforma/design-system/README.md#marca-pingo-do-i-archivo-e-cores-2026-12-25): Archivo, cores claro e grafite, símbolo novo e favicon.
+- [x] 24/12/2026 | [Prévia do catálogo, ajustes da revisão](produtos/investigacao/README.md#log-de-progresso): ficha de outro tipo, variantes `pj` testadas, dados fictícios, SE e ME, exemplos das fontes rurais.
+- [ ] 24/12/2026 | Pessoa ficha única, etapas 4 e 5 (na 4 os escritores gravam só a pessoa e os gatilhos de [`pessoas`](plataforma/schema.md#investigação) saem, e corrigir documento move as linhas do cadastro para a ficha nova (operação explícita); na 5 saem Clientes, Participantes e o código antigo): esperam o Estúdio aberto a todos.
+- [x] 24/12/2026 | [Mapa da propriedade na API de documentos](plataforma/api/relatorios.md): `mapa-propriedade` pelo CAR, R$ 4,90 fechado, para a Ficha.
+- [x] 24/12/2026 | [Crédito rural no mapa](provedores/geo-publico/README.md#mapa-da-propriedade): operações do Sicor pelo Monitor do MapBiomas (banco, valor, vencimento, fonte do recurso, CIB), só glebas dentro do imóvel.
+- [x] 24/12/2026 | [Mapa rural v2](provedores/geo-publico/README.md#mapa-da-propriedade): polígono pela cópia do CAR no Ibama quando o SICAR cai, parcelas do SIGEF com matrícula, UCs das três esferas, assentamentos, quilombolas e supressão. Fonte segue fechada.
+- [x] 24/12/2026 | [Pessoas com embargo ou auto dentro do imóvel](provedores/geo-publico/README.md#pessoas-com-embargo-ou-auto-dentro-do-imóvel) no mapa rural: nome, CNPJ pela raiz ou CPF mascarado, contagens, data e valor dos autos. Fonte segue fechada.
+- [x] 24/12/2026 | [Ajustes no mapa rural após a prova real](provedores/geo-publico/README.md#mapa-da-propriedade) com recortes pelo ano PRODES e indicação da resolução de sobreposição.
+- [x] 24/12/2026 | [Mapa da propriedade rural pelo CAR](provedores/geo-publico/README.md#mapa-da-propriedade) com cruzamentos ambientais, áreas estimadas e fonte fechada até a prova real.
+- [x] 24/12/2026 | [Mapas públicos e consulta ambiental por documento](provedores/geo-publico/README.md) com abrangência por raiz ou estabelecimento e fonte fechada até a prova real.
+- [x] 24/12/2026 | [Garantia-Safra](provedores/cgu/README.md#garantia-safra) por CPF ou NIS na CGU, com totais parciais identificados e ausência por tipo de documento. Fonte fechada até a prova real por CPF.
+- [x] 24/12/2026 | [Início sem partículas na faixa](produtos/investigacao/README.md#início): título e barra centrados; a busca que acende os atalhos fica.
+- [x] 24/12/2026 | [Início novo no Estúdio](produtos/investigacao/README.md#início): busca, 12 atalhos com o selo, Continuar de Onde Parou e O Que Mudou, sem rolar a 1440x900. A Rede de Descobertas saiu.
+- [x] 24/12/2026 | [Acompanhar Pessoa ou Empresa no Estúdio](produtos/consulta-cnpj/README.md#monitoramento-no-estúdio): a gaveta única ganha o modo acompanhar, com CPF ou CNPJ também em conta sem empresa própria, preço por mês no rodapé canônico, Mudar na gaveta de detalhes e a linha nova na lista sem recarregar.
+- [x] 24/12/2026 | Testes da main verdes de novo no Estúdio, em Consultas, em Planos e na concorrência de [Adicionar Alvo](produtos/investigacao/README.md#adicionar-alvo): massa e amostras acompanham as regras novas; trilho a 390 px e campo com teclado corrigidos.
+- [x] 23/12/2026 | [Ficha do alvo ligada na criação do caso](produtos/investigacao/README.md#piloto-administrativo): Investigação, Estúdio e promoção de alvo por nome gravam a raiz em `investigacao_pessoa`; a cotação do cartório sai depois do commit. Backfill de 120 casos no PR.
+- [x] 23/12/2026 | [Gaveta de tamanho único no Estúdio](produtos/investigacao/README.md#gaveta-de-consultas): as versões menor e média tinham a altura do conteúdo e abriam como cartão curto; agora toda gaveta tem 560 px e a altura da tela, como a da Ficha.
+- [x] 23/12/2026 | [Completar Ficha no Estúdio](produtos/investigacao/README.md#gaveta-de-consultas): o botão da ficha marca tudo que falta, com atalhos de marcação, cartório à parte e Próximo Passo das matrículas.
+- [x] 23/12/2026 | [Gaveta na hora no Estúdio](produtos/investigacao/README.md#abertura-do-acervo): esqueleto no clique, leituras juntas e guardadas por pessoa, preço por último e `Server-Timing` nas leituras da gaveta e na cotação.
+- [x] 23/12/2026 | [Teto de cartório do parceiro](plataforma/api/relatorios.md#teto-de-cartório) com espera, liberação diária e avisos.
+- [x] 23/12/2026 | [PDFs, limpeza final](plataforma/pdf.md#o-que-ficou-em-reports): apagado o que perdeu chamador, capa do pacote de certidões na base nova; troca de topo e fecho do material comercial adiada.
+- [x] 23/12/2026 | [Andamentos em lote](plataforma/api/relatorios.md#andamentos-em-lote) de até 200 relatórios e documentos em uma chamada.
+- [x] 23/12/2026 | [Peça Jurídica](plataforma/pdf.md#peça-jurídica): memória de cálculo e custo do processo no desenho novo, com versão do cálculo salvo e bens à penhora do caso.
+- [x] 23/12/2026 | [Resultado da Consulta](plataforma/pdf.md#resultado-da-consulta) no botão Baixar do lote e da Busca Nacional: resultado por fonte com comprovantes anexados, grade do lote e ZIP com fila acima de 10 documentos.
+- [x] 23/12/2026 | [Exportação em PDF](plataforma/pdf.md#exportação): trilha, consentimento LGPD, alertas (sem texto fiscal), acervo e processos num esqueleto só, 1.500 linhas em até 60 s de CPU. CSV e XLSX preservados.
+- [x] 23/12/2026 | [Fila de parceiros](plataforma/api/relatorios.md#fila-e-requisições-por-conta) com sonda, limite por conta e CIB sem solicitante que libera o worker após 20 s sem resposta.
+- [x] 23/12/2026 | [API `cnd-federal`](provedores/receita-federal/cnd-federal.md): endpoint público da CND Federal pelo robô da Receita, sem revenda, PDF incluso.
+- [x] 22/12/2026 | [Preço nas gavetas do Estúdio](produtos/investigacao/README.md#gaveta-de-consultas) com o total na ação, avisos, relógio de renovação e [consumo no menu](plataforma/sidebar.md#navegação-do-estúdio).
+- [x] 23/12/2026 | [CND Federal: mouse da tela](provedores/receita-federal/cnd-federal.md): trajeto, rodinha e clique da porta saem pelo X11 (como o clique humano), com volta ao clique do Chrome se o ponteiro não estiver no ponto.
+- [x] 23/12/2026 | [CND Federal: mouse de gente na porta](provedores/receita-federal/cnd-federal.md): o robô levava `023` por saltar o ponteiro direto ao botão; agora anda em curva e rola a página antes.
+- [x] 22/12/2026 | [CIB com o nome oficial](provedores/receita-federal/cib.md): telas, relatório e API dizem "Cadastro Imobiliário Brasileiro (CIB)", não mais "CPF do imóvel" (a busca ainda acha pelo apelido).
+- [x] 22/12/2026 | [Monitoramento no Estúdio](produtos/consulta-cnpj/README.md#monitoramento-no-estúdio) com limite mensal, avisos por usuário, carteira pesquisável e gaveta de resultados, histórico, pausa e retomada.
+- [x] 22/12/2026 | [CND Federal de volta à venda](provedores/receita-federal/cnd-federal.md): InfoSimples com `603` desde 02/12 não derruba mais a venda com o robô de pé; todo caminho próprio condicional se desliga por `.env` e devolve o alvo à vendida.
+- [x] 22/12/2026 | [CND Federal direta religada](provedores/receita-federal/cnd-federal.md) para PF e PJ pelo atendente do CIB (portal novo, porta aberta na sessão do e-CNPJ, R$ 0 de captcha); PDF sem tipo vira indeterminado.
+- [x] 22/12/2026 | [Ponte de Pessoas no Estúdio](produtos/investigacao/README.md#pessoa-e-registro-da-consulta) liga Consultas e Relatórios à ficha e preserva os resultados no caso.
+- [x] 22/12/2026 | [Textos do Estúdio](produtos/investigacao/README.md#piloto-administrativo) e [Processos](produtos/monitoramento-processos/README.md#estúdio-de-processos) usam linhas ou vírgulas, com máscaras preservadas. O título de imóveis acompanha a ficha. A [instalação limpa](plataforma/schema.md#instalação-limpa) dispensa seis comandos antigos.
+- [x] 22/12/2026 | [Comprovante de Consulta](plataforma/pdf.md#comprovante-de-consulta) unifica evidência, imóveis e participações, com resultado por fonte, lista completa em partes e anexo do órgão.
+- [x] 22/12/2026 | [PDFs, base nova e limpeza](plataforma/pdf.md) com A4, QR em pontos, marca, anexos e geração em partes. Removidos os PDFs dos cadastros, o detalhamento de score no lote e o comando de medição. CSV e XLSX preservados.
+- [x] 22/12/2026 | [Próximo Passo na gaveta](produtos/investigacao/README.md#gaveta-de-consultas) sugere processos de outro titular, aviso de documento rural, ficha de sócio em comum e contatos a partir da renda informada.
+- [x] 22/12/2026 | [Imóveis na gaveta do Estúdio](produtos/investigacao/README.md#gaveta-de-consultas) com PDF da matrícula, leitura confirmada, titulares e ônus vigentes e consulta rural com parcelas do SIGEF, mapa do CAR e acompanhamento do CCIR.
+- [x] 22/12/2026 | [Migrations por domínio](plataforma/schema.md#instalação-limpa) — 83 arquivos reduzidos a 9 nomes já registrados, 131 tabelas e comparação reproduzível dos catálogos.
+- [x] 22/12/2026 | [Processos no Estúdio](produtos/monitoramento-processos/README.md#estúdio-de-processos) usa a gaveta compartilhada nos formulários, nas confirmações e no painel do Quadro.
+- [x] 22/12/2026 | [Próximo Passo no Estúdio](produtos/investigacao/README.md#gaveta-de-consultas) usa os achados, o histórico e a cotação. O texto da cobrança se adapta à ficha. A gaveta acompanha as famílias, retoma os lotes e mostra o resumo com acesso a cada resultado.
+- [x] 22/12/2026 | [Motivo primeiro no Estúdio](produtos/investigacao/README.md#gaveta-de-consultas). Nova Consulta monta o pacote, exclui famílias já consultadas e usa o motivo do caso com troca local.
+
+- [x] 22/12/2026 | [Modos da gaveta do Estúdio](produtos/investigacao/README.md#gaveta-de-consultas) com índice da ficha, fontes, registro de contato, Documentos, Monitoramento, busca no Quadro, registros do Caso e Nova Investigação. Emolumentos permite tentar novamente na mesma gaveta.
+
+- [x] 22/12/2026 | [Estados da gaveta do Estúdio](produtos/investigacao/README.md#gaveta-de-consultas) cobrem fontes na fila, resposta parcial, emissão de cartório, ausência confirmada e uma pílula para várias consultas.
+
+- [x] 22/12/2026 | [Outros Alvos](produtos/investigacao/README.md#adicionar-alvo) guarda placa, telefone, e-mail, imóvel ou nome por conta e exibe o alvo em Pessoas e no caso.
+
+- [x] 22/12/2026 | [Gavetas do Estúdio](produtos/investigacao/README.md#adicionar-alvo) com Adicionar Alvo em 560 px e [cota, saldo, Pix e requisitos em Escolher](produtos/investigacao/README.md#gaveta-de-consultas).
+
+- [x] 22/12/2026 | [Lista de Casos do Estúdio](produtos/investigacao/README.md#lista-de-casos) com situação calculada, achados por família, próximo passo, navegação por teclado e cartões no celular.
+
+- [x] 21/12/2026 | [Processos](produtos/monitoramento-processos/README.md) exibe o aviso de sessão expirada no celular. No [Estúdio](produtos/investigacao/README.md#gaveta-de-consultas), o teste de Famílias aguarda o fechamento e o quadro identifica celular e fixo.
+
+- [x] 22/12/2026 | [Gaveta do Estúdio](produtos/investigacao/README.md#gaveta-de-consultas) com Vínculos e Crédito e Renda nas etapas Consultando e Resultado.
+
+- [x] 22/12/2026 | A [gaveta do Estúdio](produtos/investigacao/README.md#gaveta-de-consultas) recebe Certidões, Dívidas e Protestos e Bens do próprio lote.
+
+- [x] 21/12/2026 | [Estúdio](produtos/investigacao/README.md#abertura-do-acervo) com esqueleto por tela, espera acessível e testes de altura, busca curta em Consultas e textos das prévias do menu.
+
+- [x] 21/12/2026 | [Quadro do Estúdio](produtos/investigacao/README.md#piloto-administrativo) com cartões por assunto, pistas e consultas por pessoa.
+
+- [x] 22/12/2026 | [Desfazer no caso](produtos/investigacao/README.md#adicionar-alvo) retira do quadro a ficha recém-criada, desde que ela permaneça sem uso e apenas no caso de origem.
+
+- [x] 21/12/2026 | [Adicionar Alvo](produtos/investigacao/README.md#adicionar-alvo) no quadro, na busca e no Resumo do caso e no formulário de [Relatórios do Estúdio](produtos/relatorios/README.md#relatórios-no-estúdio).
+
+- [x] 22/12/2026 | [CIB do imóvel](provedores/receita-federal/cib.md): atendente (#707, #714 a #722), fonte `cib_imovel`, API `cib-imovel` e documento `cib` abertos depois da prova real (Rio, Dourados, R$ 0); avulsa da Ficha no ar (fichadoimovel#48). Relatório "Meu imóvel está regular?" (modo `regular`, R$ 59 + cartório) e CIB nos relatórios do imóvel no PR claude/cib-regular; falta a tela na Ficha.
+- [ ] 21/12/2026 | [AL](provedores/sefaz-al/smokes.md) com duas respostas recusadas no enunciado das rodas: instrução em inglês, diagnóstico `difere` e teto de 6 tarefas. Falta a prova.
+
+- [x] 21/12/2026 | [DF](provedores/sefaz-df/certidao-debitos.md#turnstile-pago-21122026) com Turnstile pago após falha nativa (600010). Publicado no CJF em `f5788f8a-91a7bb25717a`; prova única emitiu negativa por US$ 0,0075.
+
+- [x] 21/12/2026 | [DF](provedores/sefaz-df/smokes.md#21122026--publicação-do-pr-689-no-cjf) publicado no CJF em `ce8fa0e7-69e11f3e4d7a`. Manifesto, `ExecStop`, revisão e journal conferidos sem emissão.
+
+- [x] 21/12/2026 | [DF](provedores/sefaz-df/smokes.md#21122026--turnstile-no-cjf-sem-emissão) com erro `600010` sem token em 90 s. Sondagem sem emissão e diagnóstico do Turnstile testado offline.
+
+- [x] 21/12/2026 | [AL](provedores/sefaz-al/smokes.md) publicado no CJF em `4f468a61-5122bb4edb2c`. A prova única do [DF](provedores/sefaz-df/smokes.md) confirmou `DF_NADA_ENVIADO` e liberação da reserva, sem repetição.
+
+- [x] 21/12/2026 | [DF](provedores/sefaz-df/smokes.md) publicado no CJF em `58380bf6-e692b997f086`. [AL](provedores/sefaz-al/smokes.md) com exemplo confirmado nas três grades e recarga gratuita testada quando falta referência válida.
+
+- [x] 21/12/2026 | [AL](provedores/sefaz-al/smokes.md) com duas sessões sem solução na prova única. [DF](provedores/sefaz-df/certidao-debitos.md) libera o pedido com zero envios confirmados e registra a recusa HTTP em testes locais.
+
+- [x] 21/12/2026 | PR #680 publicado no CJF para [AL](provedores/sefaz-al/README.md) e [DF](provedores/sefaz-df/README.md) em `66c4caff-07ef12f60c34`. Revisão, journal e `ExecStop` conferidos sem emissão.
+
+- [x] 21/12/2026 | [SEFAZ-AL](provedores/sefaz-al/README.md) · Registro cifrado, relatório e quatro enunciados de três sessões testados. Preservada a classificação de grades genéricas. Arrastes sem custo. Outras 14 sessões sem texto recuperado.
+
+- [x] 21/12/2026 | Registro de falhas das CNDs de [TO](provedores/sefaz-to/README.md) e [DF](provedores/sefaz-df/README.md) com etapa, código e diagnóstico da impressão de TO. Publicado no CJF em `90e7e043-d7759f755325` e conferido sem emissão.
+
+- [x] 21/12/2026 | CND estadual do [RS](provedores/sefaz-rs/certidao-situacao-fiscal.md) com observação no topo e data curta, e do [DF](provedores/sefaz-df/certidao-debitos.md) com ressalva cadastral opcional.
+
+- [x] 21/12/2026 — [Contato e Localização](produtos/consulta-publica/README.md#contato-da-empresa-consultada) no início da barra da consulta de CNPJ, com telefone e endereço em destaque no primeiro cartão.
+- [x] 21/12/2026 — [Cartão de contato](produtos/consulta-publica/README.md#contato-da-empresa-consultada) compacto no celular e no computador, com endereço completo.
+- [x] 21/12/2026 — [Endereço da empresa](produtos/consulta-publica/README.md#contato-da-empresa-consultada) separado por campo, com complemento legível e botão para copiar na consulta de CNPJ.
+- [x] 21/12/2026 — [Consulta pública de CNPJ](produtos/consulta-publica/README.md#contato-da-empresa-consultada) mostra os telefones cadastrados da empresa e retira os canais da OficialData da ficha, dos metadados e dos erros.
+
+- [x] 21/12/2026 | [Adicionar Alvo](produtos/investigacao/README.md#adicionar-alvo) identifica CPF e celular pela pontuação, mantém CPFs ambíguos no lote com aviso e permite desfazer por 15 minutos.
+
+- [x] 21/12/2026 | [Adicionar Alvo no Estúdio](produtos/investigacao/README.md#adicionar-alvo) na busca do topo, no Início, em Pessoas, Consultas, Processos e resultados, com cadastro avulso ou em lote, sócios, CNJ com preço e desfazer.
+
+- [x] 21/12/2026 | [Estúdio](produtos/investigacao/README.md#piloto-administrativo) com ícones por função nos dois temas e ficha com contatos por campo, fontes, datas e pistas de compartilhamento.
+
+- [x] 21/12/2026 | [Ficha e quadro do Estúdio](produtos/investigacao/README.md#gaveta-de-consultas) abrem a gaveta com a pessoa selecionada e consultam lotes salvos. A ficha atualiza os contadores sem perder a rolagem.
+
+- [x] 21/12/2026 | [Gaveta de Consultas no Estúdio](produtos/investigacao/README.md#gaveta-de-consultas) com cotação, identificação do alvo, reconexão, retomada pela pílula e vereditos por fonte. O total exige quantidades explícitas de todas as fontes.
+
+- [x] 21/12/2026 | Leitura da [gaveta do Estúdio](produtos/investigacao/README.md#gaveta-de-consultas) com quantidades por fonte, catálogo por tipo de pessoa e contatos e processos do próprio lote.
+
+- [x] 21/12/2026 | [Início do Estúdio](produtos/investigacao/README.md#gaveta-de-consultas) com pesquisa menor, seleção por família, atualização opcional do histórico e cadastro só ao confirmar.
+
+- [x] 21/12/2026 | [Resultados do Estúdio](produtos/investigacao/README.md#gaveta-de-consultas) com contatos por data, andamento da Busca Nacional, falhas separadas e expansão de processos.
+
+- [x] 21/12/2026 — [CENPROT-SP](provedores/cenprot/README.md) retirada da venda, dos kits, do monitoramento e da API da Ficha. Só a consulta nacional com datas segue disponível para novos pedidos de protestos de cartório.
+
+- [x] 20/12/2026 — A [saúde da Ficha](plataforma/api/relatorios.md#saúde-das-fontes) omite avisos de incidentes encerrados nas fontes que voltaram a operar sob controle automático.
+
+- [x] 20/12/2026 — [Consulta de saúde da Ficha](plataforma/api/relatorios.md#saúde-das-fontes) lê só os estados das fontes relevantes e dispensa o cálculo comercial dos cards.
+
+- [x] 20/12/2026 — [Saúde da Ficha](plataforma/api/relatorios.md#saúde-das-fontes) distingue as falhas com reserva por produto das que ainda exigem atenção.
+
+- [x] 20/12/2026 · [Ficha no topo da home](produtos/landing.md#o-que-a-home-mostra-hoje) com cinco resultados expansíveis, PDF de exemplo e convite no detalhe de Imóveis.
 
 - [x] 20/12/2026 — [Navegação da API](plataforma/api/README.md) com a fonte Inter e os scripts servidos pelo domínio da documentação.
 
 - [x] 20/12/2026 — [Indicação da Ficha do Imóvel](produtos/landing.md#indicação-da-ficha-do-imóvel) nas vitrines e nos resultados, com retorno ao formulário da OficialData após login ou cadastro.
 
 - [x] 20/12/2026 — [Navegação pública](produtos/landing.md) com cabeçalho compartilhado com a documentação da API, menus ilustrados e rodapé por grupos.
+
+- [x] 20/12/2026 — [Protestos nacionais](provedores/sollos/README.md) sem data retirados de compra, API, reservas e reconsultas. Preservados a consulta com datas, a reserva paulista e os históricos.
 
 - [x] 20/12/2026 — [Home](produtos/landing.md) com botão para o catálogo geral e convite final compacto com ilustração da investigação.
 
@@ -23,7 +191,13 @@ tags: [backlog]
 
 - [x] 20/12/2026 — [Home de investigação](produtos/landing.md) com fontes junto ao CTA, ficha de Maria após a abertura, perguntas ilustradas e convite final.
 
+- [x] 20/12/2026 — [TRF1 em segundo grau](provedores/trf1/README.md) com conferência por tramitação no PDPJ, cobertura parcial explícita na busca de processos e no PDF da Ficha.
+
+- [x] 20/12/2026 — [TJPB](provedores/tjpb/README.md) abriu o formulário, mas recusou o POST. A busca nacional da Ficha consulta os dois graus pelo PDPJ quando a reserva está operacional e o PJe degradado.
+
 - [x] 20/12/2026 — [Imagem do RPA](plataforma/rpa/rebuild-rpa-1.md#4-o-build) com recorte corrigido, proxy e PJe preservados para a próxima recriação autorizada.
+
+- [x] 20/12/2026 — [Reserva PDPJ por grau](provedores/cnj/README.md) cobre a queda de uma fonte própria após a compra mesmo com o outro grau no plano, preservando chave, preço e origem.
 
 - [x] 20/12/2026 — [OAB e alertas no Estúdio](produtos/monitoramento-processos/README.md#estúdio-de-processos) com cartões no celular, tabela no desktop, preferências de avisos no topo e acesso à carteira por inscrição ou vigilância.
 
@@ -33,12 +207,17 @@ tags: [backlog]
 
 - [x] 20/12/2026 — [Consultas do Estúdio](produtos/investigacao/README.md#piloto-administrativo) com cota em selo compacto e fontes indisponíveis no fim da lista, inclusive nas buscas e nos filtros.
 
+- [x] 20/12/2026 — [Pessoas no Estúdio](produtos/investigacao/README.md#piloto-administrativo) mostra as fichas salvas durante a atualização e pula blocos do histórico que já foram importados e continuam iguais.
+
 - [x] 20/12/2026 — [Documentos no Estúdio](produtos/arquivos/README.md#documentos-no-estúdio) abre sem ler o conteúdo de cada arquivo e ativa os cartões ao abrir o painel.
+
+- [x] 20/12/2026 — [Seis painéis do Estúdio](plataforma/sidebar.md#desempenho-dos-painéis-do-estúdio) com navegação própria, monitoramentos em lote, consumo de cota agrupado e leituras reduzidas de documentos, pedidos, tarefas, equipe e planos.
 
 - [x] 20/12/2026 — [Resumo do plano no Estúdio](plataforma/sidebar.md#navegação-do-estúdio) com uma linha por cota, período e saldo disponível em tons neutros.
 
 - [x] 20/12/2026 — [Meu perfil e Sair no Estúdio](plataforma/sidebar.md#navegação-do-estúdio) com áreas de toque separadas e foco visível no rodapé.
 
+- [x] 20/12/2026 — [Abertura do acervo](produtos/investigacao/README.md#abertura-do-acervo) com casos paginados, resumo leve, vínculos em lote, Pessoas e módulos de perfil e quadro sob demanda.
 - [x] 20/12/2026 — [Estúdio no celular](produtos/investigacao/README.md#piloto-administrativo) com cadastro adaptado ao teclado, filtros legíveis e [navegação por toque](plataforma/sidebar.md#navegação-do-estúdio) em paisagem.
 
 - [x] 20/12/2026 — [TJAP PJe de 1º grau](provedores/tjap/smokes.md#2026-12-20-retomada-do-primeiro-grau) voltou ao estado operacional após consulta pública por CNPJ a R$ 0,00.
@@ -47,6 +226,7 @@ tags: [backlog]
 
 - [x] 20/12/2026 — [Caminho de navegação à esquerda](plataforma/sidebar.md#navegação-do-estúdio) e [cadastro de pessoa ou empresa](produtos/investigacao/README.md#piloto-administrativo) sem abrir caso ou executar consulta.
 
+- [x] 20/12/2026 — [Processos no Estúdio](produtos/monitoramento-processos/README.md#leitura-paginada-de-processos) com Visão geral leve, leituras por página e seleção por ID.
 - [x] 20/12/2026 — [Menu do Estúdio](plataforma/sidebar.md#navegação-do-estúdio) com saldo de consultas especiais e indicação do ciclo mensal ou do período de teste.
 
 - [x] 20/12/2026 — [Cabeçalho do Estúdio](plataforma/sidebar.md#navegação-do-estúdio) reúne título, ação principal, retorno nos detalhes e tema em desktop e celular.
@@ -54,6 +234,7 @@ tags: [backlog]
 - [x] 20/12/2026 — [Carteira OAB do TJBA](provedores/tjba/sistemas.md#carteira-oab-no-pje-2x) no Jurídico e no monitoramento, com confirmação na ficha e trava de captcha no comando.
 
 - [x] 20/12/2026 — [Histórico do Estúdio](produtos/investigacao/README.md) com botão destacado e rótulo simplificado.
+- [x] 20/12/2026 — [Consultas e histórico do Estúdio](produtos/investigacao/README.md#abertura-de-consultas-e-histórico) com prévias leves, catálogo sob demanda e verificação de isolamento na vitrine.
 
 - [x] 20/12/2026 — [Landing](produtos/landing.md) com dois imóveis, pino dos tribunais e troca de produtos sem sobreposição azul.
 - [x] 20/12/2026 — [Landing](produtos/landing.md) com exemplos de busca processual, acompanhamento, vigilância, publicações por OAB e agenda de prazos.
@@ -160,6 +341,11 @@ tags: [backlog]
 - [ ] 18/12/2026: Ficha, Endereço mais recente: 1º pedido pago e confirmação da Sollos sobre a revenda da Quod, depois `FICHA_ENDERECO_RECENTE=todos` ([detalhe](produtos/ficha-do-imovel.md)).
 - [ ] 18/12/2026: Ficha, localizar pessoa: no ar, fontes liberadas na conta 161 e tela de fontes com o estado real; falta o 1º pedido pago ([detalhe](produtos/ficha-do-imovel.md)).
 - [x] 18/12/2026: localizar pessoa mais cara (R$ 19,90, R$ 9,90 e R$ 24,90) e três consultas novas na Ficha para conta liberada.
+- [x] 18/12/2026: Skynet respondeu à consulta por placa sem registro, conforme ledger do provedor.
+- [x] 18/12/2026: AppConsultaAi confirmou indisponibilidade das três bases veiculares por ID de consulta.
+- [ ] 18/12/2026: AppConsultaAi precisa reconhecer HTTP 200 com status pending minúsculo e distinguir NO_RECORD de falha técnica.
+- [x] 18/12/2026: [AppConsultaAi](provedores/appconsultaai/smokes.md) devolveu HTTP 502 na Base Nacional após recarga.
+- [x] 18/12/2026: Testadas três consultas por placa na Direct Data, sem retorno veicular. Ver [smokes](provedores/directdata/smokes.md).
 - [x] 18/12/2026: Ficha ganha a consulta avulsa Endereço mais recente, só com a Quod, atrás do portão.
 - [x] 18/12/2026 — Ficha apresenta a certidão unificada da Justiça Federal como nacional, sem seletor de UF.
 - [x] 18/12/2026 — Animações de Posso comprar e Pronto para anunciar na Ficha.
@@ -207,9 +393,10 @@ tags: [backlog]
 - [ ] 15/12/2026. [CRF própria de PE](provedores/sefaz-pe/README.md) integrada com gate fechado. Falta conferir o PDF de uma emissão real.
 - [ ] 15/12/2026. [PJe TJBA 2.x](provedores/tjba/sistemas.md#divisão-por-data-provada-na-origem-15122026): divisão por data provada no 1º grau; faltam o 2º grau, a busca por CNJ e a ficha na origem real.
 
-- [ ] PI: livro de captcha concilia gasto real (hoje só reserva US$ 0,06; teto efetivo ~50/mês).
+- [x] 21/12/2026. PI: livro de captcha concilia o gasto real (ajuste pela sobra da reserva; teto efetivo ~96/mês).
 - [x] 15/12/2026. [CND estadual própria do PI](provedores/sefaz-pi/README.md) implementada e testada; gate fechado.
 - [ ] 16/12/2026. [CND estadual MT própria](provedores/sefaz-mt/README.md): PDF negativo confirmado na prova direta com dois POSTs. Ativação aguarda o deploy PHP.
+- [x] 17/12/2026. [CND estadual AM própria](provedores/sefaz-am/README.md#retentativa-antes-do-post) libera a reserva após falha com zero POSTs. Teste do MA acompanha o gate aberto.
 - [ ] 15/12/2026. [CND estadual AM própria](provedores/sefaz-am/README.md): máscara e log de falhas corrigidos em código, com release e emissão de prova pendentes.
 - [x] 15/12/2026. [Ficha do Imóvel](produtos/ficha-do-imovel.md#log): ordem única das logos em todas as fichas.
 - [x] 15/12/2026. [Ficha do Imóvel](produtos/ficha-do-imovel.md#log): ONR primeiro na faixa de logos de toda ficha que consulta cartório.
@@ -1781,6 +1968,7 @@ tags: [backlog]
 
 ## Em andamento
 
+- [ ] 2026-12-24: Checagem de Empresa no Estúdio (card em Relatórios, gaveta da lista de CNPJ e resultado do lote), só admin; falta o primeiro lote real com OK do Felipe ([produto](produtos/kyc-empresa.md)).
 - [x] 2026-10-16 — Monitoramento por número acompanha o processo entre os graus (recurso e volta) — [produto](produtos/monitoramento-processos/README.md)
 - [ ] 2026-10-15 — MT integral: S1 TJMT ✅; S2a SEC ✅; S2b estacionado; S3 TRT23 ✅; S4 TRF1 ✅ à venda (16/10); S5 TRE-MT limite (TSE recusa automação); monitoramento entre graus ✅; resta S2b — [ficha TRF1](provedores/trf1/README.md)
 
@@ -1824,7 +2012,7 @@ tags: [backlog]
 | TJSP 2º grau sai da InfoSimples | ✅ 2026-09-06: `tjsp_esaj_segundo_grau` assume o card. A regra `aceitaBuscaPorDocumento() === false` vinha de uma medição certa com conclusão errada — o alvo testado não tinha acervo em 2ª instância. O `cposg` indexa: **493 processos** contra os 125 da paga, R$ 0,00 contra R$ 0,20/página. O que não lia era o `ProcessoParser` (exigia `processo.foro`, que 2ª instância não tem). De quebra, `totalDaRelacao()` passou a ler o total do 2º grau — TJAL/TJCE/TJAC/TJAM/TJMS anunciavam **1 página** sobre acervos de centenas | [produtos/monitoramento-processos/esaj-direto](produtos/monitoramento-processos/esaj-direto.md) |
 | Paginação nas fontes e-SAJ + preço da página pelo plano | ✅ 2026-09-06: a família e-SAJ virou `FontePaginada` — a troca da fonte paga tinha deixado o cliente preso à página 1 de 20. Medido: páginas 1/2/3 do `cposg` trazem 25 processos cada, sobreposição zero. `total_registros` segue sendo o total da ORIGEM e quem cresce é `total_detalhados`. Junto, o preço da página adicional saiu do número fixo `paginacao.preco_pagina_adicional` e passou a ser `precoDe` no plano do usuário — o mesmo preço da página 1, porque é a mesma chamada | [produtos/monitoramento-processos/esaj-direto](produtos/monitoramento-processos/esaj-direto.md) |
 | Fonte processual GRATUITA — e-SAJ direto | ✅ 2026-09-01: TJSP 1º grau e TJAL 1º grau lidos direto do portal público por HTTP, **R$ 0,00** no lugar de R$ 0,20/varredura. Não é troca de fonte boa por barata: contra a resposta PAGA do MESMO processo, a gratuita entrega **105 movimentações contra 5**, com o teor dos atos. Não é RPA (sem chromium, sem fila, sem captcha); proxy BR só nos tribunais que barram IP estrangeiro. TJAL abre cobertura NOVA — Alagoas não existe no catálogo pago. De quebra, `TribunalCnj` fechou os 27 estados com o mapa sigla↔`J.TR` DERIVADO do DJEN, não lembrado | [produtos/monitoramento-processos/esaj-direto](produtos/monitoramento-processos/esaj-direto.md) |
-| CND Federal por robô próprio (RFB/PGFN) | 🔴 **DESLIGADO desde 2026-09-04** (remedido 2026-09-29: gate comentado, `023` no egresso, a paga atende tudo). Registro original: ✅ NO AR 2026-09-04 (`cnd_federal_direta`, R$ 0 de provedor, PJ e PF, 8/10 medido). A parede era o **binário**: o hCaptcha recusa o chromium arm64 em 120/120 e aceita o Chrome amd64 em 8/10 — perfil, egresso, marca, GPU, histórico e o disfarce inteiro caíram por medição antes disso. Sai por um nó amd64 separado (túnel SSH), com fallback para a paga nas 2 de 10. Custou R$ 0 de provedor do começo ao fim | [plataforma/rpa/cnd-federal](provedores/receita-federal/cnd-federal.md) |
+| CND Federal por robô próprio (RFB/PGFN) | 🟢 **RELIGADO 22/12/2026** para PF e PJ pelo atendente do CIB (portal novo, sessão do e-CNPJ). Antes: 🔴 **DESLIGADO desde 2026-09-04** (remedido 2026-09-29: gate comentado, `023` no egresso, a paga atende tudo). Registro original: ✅ NO AR 2026-09-04 (`cnd_federal_direta`, R$ 0 de provedor, PJ e PF, 8/10 medido). A parede era o **binário**: o hCaptcha recusa o chromium arm64 em 120/120 e aceita o Chrome amd64 em 8/10 — perfil, egresso, marca, GPU, histórico e o disfarce inteiro caíram por medição antes disso. Sai por um nó amd64 separado (túnel SSH), com fallback para a paga nas 2 de 10. Custou R$ 0 de provedor do começo ao fim | [plataforma/rpa/cnd-federal](provedores/receita-federal/cnd-federal.md) |
 | CNDT — origem trocou de stack, fonte saiu do RPA | 🔴 **2026-09-05: quebrada em produção desde 2026-09-04 17:06, consertada.** O TST trocou JSF 1.2 + RichFaces por API JSON stateless: o seletor da landing sumiu e 10 consultas falharam (`FORMA_INESPERADA`) até o disjuntor degradar a fonte. Descoberta pelo **lote #568 de cliente pagando**, não pelo canário (agendado, mas `dailyAt 07:20` — janela de 24 h). Emissão virou 2 chamadas HTTP (`CndtOrigem`), veredito sai do PDF (`CndtPdf`), `docker/rpa/src/cndt/` + 4 rotas removidos. Junto: **bug de veredito** — a grafia "COM EFEITOS DE NEGATIVA" (plural) não existe no PDF, e alvo REGULAR era acusado de "consta". Canário migrado, 9 checagens, R$ 0. Smoke real: NEGATIVA nº 74662617/2026 em 10,1 s. ✅ **Cadência subida** (`everyTenMinutes`). ✅ **2026-09-07: o canário passou a separar ACESSO de FORMA** — de 10 em 10 min, um nó ruim de proxy virava `FORMA_INESPERADA`, abria o disjuntor na 1ª (fonte fora do catálogo por 10 min) e mandava e-mail dizendo que o portal tinha mudado, com o TST intacto. Ver §4.6 | [plataforma/rpa/cndt-tst](provedores/tst/cndt-tst.md) |
 | CNDT própria (TST) por robô próprio | **F1–F4 ENTREGUES. ATIVA EM PRODUÇÃO desde 2026-09-01.** F1: container/seletores/canário; F2: provider/OCR/smoke real; F3: flip `CONSULTAS_CNDT_PROVIDER=rpa_cndt` + gate desacoplado da InfoSimples; **F4 (2026-09-01): `CndtResultadoV1` tipado + `FonteComercial`/`ManifestoFonte` — 1ª fonte do contrato comercial** + card de API própria (`EspecificacaoCndt`, `integravel()`=false) + smoke real pelo caminho novo (`NEGATIVA` nº 73893848/2026). Sem regressão. Residual: fixtures `positiva-efeito`/`positiva`, `latenciaP95` e ligar o endpoint `/v1/consultas/cndt` (passo irreversível). Fallback InfoSimples por toggle. **Tudo sem commit** (ver `handoff-cndt-commit-pendente.md` §2) | [plataforma/rpa/cndt-tst](provedores/tst/cndt-tst.md) |
 | CNJ improbidade — provider nativo | **F1–F11 ENTREGUES (2026-09-03).** HTTP + reCAPTCHA v2 (2Captcha), emite Certidão oficial do CNJ. Flip `CONSULTAS_IMPROBIDADE_PROVIDER=cnj_improbidade` (default `infosimples`), fallback para InfoSimples se `CONSULTAS_IMPROBIDADE_FALLBACK=true`. Smokes pagos: alvo CPF/CNPJ limpo (NEGATIVA) + busca por nome (shape positivo). Pendente: smoke real de positivo por documento + `queue:restart` ao ligar flip. Spec: `docs/superpowers/`. Contrato operacional: [`provedores/cnj-improbidade/README.md`](provedores/cnj/improbidade.md). | [plataforma/rpa/cnj-improbidade](provedores/cnj/cnj-improbidade.md) |
@@ -2629,3 +2817,25 @@ tags: [backlog]
 - [x] 15/12/2026: página Pessoas da Ficha (lista da conta, ficha da pessoa com os 5 temas, guarda por plano) e retenção do pedido que passa a apagar `pessoas[]` e `processos_onus[]`; detalhe em [Ficha](produtos/ficha-do-imovel.md).
 - [x] 15/12/2026. Ficha do Imóvel: selo “Admin” mais compacto nas telas de clientes. [Registro](produtos/ficha-do-imovel.md#log).
 - [x] 17/12/2026. Endereço mais provável no resultado do CPF, convite entre bureau e localização e kit "Endereço atualizado". [Registro](produtos/investigacao/README.md#endereço-mais-provável-e-convite-entre-bureau-e-localização--17122026).
+- [x] 22/12/2026. Sonda diária do PDF oficial do CIB (e-CIB) no atendente da Receita, com aviso no resumo diário quando voltar. [Registro](provedores/receita-federal/cib.md#log).
+- [x] 22/12/2026. Recon grátis dos serviços públicos da Receita (Imóveis e Certidões e Validações): CND do portal novo com obra e ITR, RFFP sem captcha. [Registro](provedores/receita-federal/README.md#portal-de-serviços-o-que-serve-para-consultar-terceiros-recon-de-22122026-r-0).
+- [x] 22/12/2026. Representações fiscais para fins penais da Receita (`rfb_representacao_penal`), fonte grátis sem captcha, com o PDF da Receita no achado. [Registro](provedores/receita-federal/rffp.md).
+- [x] 23/12/2026. PDF da Ficha da Pessoa e da Empresa no Estúdio, com comprovantes anexados, no lugar da impressão da tela. [Registro](plataforma/pdf.md#ficha-da-pessoa-e-da-empresa).
+- [x] 23/12/2026. PDFs, PR 5: Dossiê do Caso com revisão da leitura com IA e ZIP com manifesto; saíram o dossiê antigo e o Dossiê Judicial. [Registro](plataforma/pdf.md#dossiê-do-caso).
+- [x] 23/12/2026. Agendador mais leve depois do limite de CPU da Hostinger: `despachar-avisos` e a vigia do Skynet só sobem processo com algo a fazer; certidões a cada 1 min (era 30 s), rede da pesquisa prévia a cada 2 min, expiração de acordos a cada 15 min. [Registro](../routes/console.php).
+- [x] 23/12/2026. Agendador espalhado no relógio: o que roda de 5, 10, 15 e 30 min e de hora em hora saiu do :00 (pior minuto do dia de 44 para 15 comandos), duas tarefas de 2 em 2 min foram para os minutos ímpares e a vigia da caixa do ONR roda em segundo plano (uma passada de 3 min prendia a rodada). O `SchedulerBatimentoTest` acusa minuto com mais de 15. [Registro](../routes/console.php).
+- [x] 23/12/2026. Canário do WebCidadão (CND municipal de Piumhi) sem fonte desde 17/12: a CND municipal direta passou a falar com `prefeitura_municipal` e o vigia pulava a porta em silêncio; agora casa pelo slug. E o `ATENDIMENTO_PE_OCUPADO` da SEFAZ-PE entrou nos códigos de ocupado: o segundo pedido simultâneo espera a vez em vez de falhar. [Canários](../app/Services/Rpa/CanariosHttpPublicos.php).
+- [x] 23/12/2026. "Gerar relatório" com modal canônico nas 6 telas (lote, Alertas, trilha da Equipe, Clientes, Participantes, Privacidade): capa em miniatura, formatos em cartões, senha por interruptor que lembra a escolha e mostra o CNPJ com "Copiar", estados de gerando, fila, pronto e erro dentro do modal, e o ZIP do lote contando "Gerando 4 de 11" no botão da tela. [Design system](plataforma/design-system/README.md#gerar-relatório-botão-único--modal-canônico).
+- [x] 24/12/2026. Grátis com limite de 15 por dia para quem não assina (a prévia do CNPJ no Estúdio conta) e selo de consumo canônico no Estúdio. [Registro](plataforma/camada-consultas/cota-diaria.md#grátis-com-limite-15-por-dia-para-quem-não-assina).
+- [x] 24/12/2026. Selo de consumo com contador usadas/total em toda a plataforma (Topo, barra do Estúdio, Saldo, Consultas, Processos, Clara, Relatórios), barra da cota no rodapé das gavetas e linha compacta no Estúdio. [Registro](plataforma/camada-consultas/cota-diaria.md#selo-de-consumo-com-contador-24122026).
+- [x] 24/12/2026. Ficha automática da carteira em todo vínculo: consulta, vínculo manual (`vincularParte`), carteira da OAB e monitorar por número, pelos eventos do `Processo`. [Processos](produtos/monitoramento-processos/README.md#estúdio-de-processos).
+- [ ] 23/12/2026. [KYC de empresa](produtos/kyc-empresa.md): abrir depois do smoke pago e de decidir a fila própria; módulos sócios e protestos.
+- [x] 25/12/2026 · SIGEF pelo proxy ISP: Chrome `:92` e CIB com `"proxy": "isp"` no manifesto, relançamento sobe a ponte sozinho ([incra](provedores/incra/smokes.md)).
+- [x] 25/12/2026 · Rural avulso por pessoa na API (ambiental, trabalho escravo, terras do SIGEF) e certidão do ITR do relatório da terra pelo produto ([relatorios](plataforma/api/relatorios.md#consultas-avulsas-de-pessoa-11122026)).
+- [x] 25/12/2026 · CIB de imóvel rural pelo atendente da Receita: cadastro com área, situação e código do CCIR, sem captcha ([cib](provedores/receita-federal/cib.md)).
+
+- [x] 26/12/2026. Resultado da consulta na gaveta do Estúdio, com visão do lote, recorte por pessoa, cobertura e atualização de fontes pendentes. [Registro](produtos/investigacao/README.md#log-de-progresso).
+
+- [x] 27/12/2026 | Estúdio. Ficha da Pessoa no Padrão do Sistema.
+
+- [x] 27/12/2026 | Estúdio. Pessoas com a faixa Sua Empresa e o filtro de novidades.

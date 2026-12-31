@@ -1,101 +1,113 @@
-@extends('autenticado.investigacao._painel-estudio', ['titulo' => 'Relatórios', 'descricao' => 'Escolha um relatório e confira o valor final antes de confirmar a compra.'])
+@extends('autenticado.investigacao._painel-estudio', ['titulo' => 'Relatórios', 'comFichas' => (bool) $conhecer, 'descricao' => $conhecer ? null : 'Relatórios prontos de uma pessoa, empresa ou imóvel. O valor aparece antes de confirmar.'])
+
+@push('painel-head')
+    <script type="module" src="/js/estudio-checagem.js?v={{ filemtime(public_path('js/estudio-checagem.js')) }}"></script>
+    @if($conhecer)
+        <link rel="stylesheet" href="/css/estudio-conhecer.css?v={{ filemtime(public_path('css/estudio-conhecer.css')) }}">
+        <script src="/js/ficha-mascaras.js?v={{ filemtime(public_path('js/ficha-mascaras.js')) }}" defer></script>
+        <script src="/js/estudio-fichas.js?v={{ filemtime(public_path('js/estudio-fichas.js')) }}" defer></script>
+        <script type="module" src="/js/estudio-conhecer.js?v={{ filemtime(public_path('js/estudio-conhecer.js')) }}"></script>
+    @endif
+@endpush
 
 @section('acao')
-    <a href="#pedidos" class="secondary" aria-label="Meus Pedidos ({{ $paginacao->total() }})">Pedidos ({{ $paginacao->total() }})</a>
+    <a href="#pedidos" id="meusPedidos" class="odBotao" aria-label="Meus Pedidos ({{ $paginacao->total() }})" title="Meus Pedidos"><span class="studioWide">Meus Pedidos ({{ $paginacao->total() }})</span><span class="studioShort">Pedidos</span></a>
 @endsection
 
 @section('painel')
     @php
-        $descricoes = [
-            'essencial' => 'Cadastro, certidões, processos e restrições de um CPF ou CNPJ em um estado.',
-            'completo' => 'Tudo do Essencial, mais score, negativações e renda estimada para CPF.',
-            'bens' => 'Indícios de patrimônio e vínculos com até cinco empresas. Cartórios são cobrados à parte.',
-            'imovel' => 'Matrícula, vendedor e riscos da compra de um imóvel. A taxa do cartório é cobrada à parte.',
-            'inquilino' => 'Crédito, processos de locação e parecer de risco para alugar a uma pessoa ou empresa.',
-        ];
+        // Os nomes de iconeEstudio. O quadrado azul suave abre o pedido, o cinza só identifica a linha.
+        $icones = ['checagem' => 'checagem', 'completo' => 'report', 'bens' => 'banco', 'imovel' => 'home', 'inquilino' => 'chave'];
+        $reais = \App\Support\Dinheiro::brl(...);
+        $filtro = fn (?string $valor) => route('app.relatorios.historico', array_filter(['estudio' => 1, 'busca' => $busca, 'situacao' => $valor])).'#pedidos';
     @endphp
-    <section class="reportOffers" aria-label="Comprar relatório">
-        @foreach($ofertas as $tipo => $preco)
-            <article>
-                <h2 data-titulo-estudio>{{ $tipos[$tipo] }}</h2>
-                <p>{{ $descricoes[$tipo] }}</p>
-                <div class="offerPrice">
-                    A partir de
-                    @include('autenticado.relatorios._preco', ['precoOriginal' => $preco])
-                </div>
-                <a class="primary" data-titulo-estudio href="{{ route('app.relatorios.index', ['tipo' => $tipo]) }}">
-                    Escolher {{ $tipos[$tipo] }}
-                </a>
-            </article>
-        @endforeach
-        @if($precoJudicial !== null)
-            <article>
-                <h2>Judicial</h2>
-                <p>Certidões e processos de um CPF ou CNPJ. As fontes são cobradas conforme o orçamento.</p>
-                <div class="offerPrice">
-                    Serviço a partir de
-                    <strong>R$ {{ number_format($precoJudicial, 2, ',', '.') }}</strong>
-                </div>
-                <a class="primary" href="{{ route('app.relatorios.judicial') }}">Escolher Judicial</a>
-            </article>
-        @endif
-    </section>
-    <h2 id="pedidos">Meus Pedidos</h2>
-    <form class="reportFilters" method="get" action="{{ route('app.relatorios.historico') }}#pedidos">
-        <input type="hidden" name="estudio" value="1">
-        <label class="search">
-            <span data-icon="busca"></span>
-            <input type="search" name="busca" aria-label="Nome, CPF ou CNPJ" placeholder="Nome, CPF ou CNPJ" maxlength="100" value="{{ $filtros['busca'] ?? '' }}">
-        </label>
-        <select name="tipo" aria-label="Tipo de Relatório">
-            <option value="">Todos os relatórios</option>
-            @foreach($tipos as $tipo => $nome)
-                <option data-titulo-estudio value="{{ $tipo }}" @selected(($filtros['tipo'] ?? '') === $tipo)>{{ $nome }}</option>
-            @endforeach
-        </select>
-        <select name="status" aria-label="Situação">
-            <option value="">Todas as situações</option>
-            @foreach(['fila' => 'Na fila', 'processando' => 'Processando', 'aguardando_dados' => 'Aguardando dados', 'vigiando' => 'Em acompanhamento', 'pronto' => 'Pronto', 'falhou' => 'Falhou'] as $status => $nome)
-                <option value="{{ $status }}" @selected(($filtros['status'] ?? '') === $status)>{{ $nome }}</option>
-            @endforeach
-        </select>
-        <label>De <input type="date" name="data_inicio" value="{{ $filtros['data_inicio'] ?? '' }}"></label>
-        <label>Até <input type="date" name="data_fim" value="{{ $filtros['data_fim'] ?? '' }}"></label>
-        <div class="flex">
-            <button class="primary">Filtrar</button>
-            @if(array_filter($filtros))
-                <a href="{{ route('app.relatorios.historico', ['estudio' => 1]) }}#pedidos">Limpar</a>
-            @endif
-        </div>
-    </form>
-    <div class="reportList">
-        @forelse($historico as $pedido)
-            <article>
-                <div class="reportTarget">
-                    <span class="ico" data-icon="doc"></span>
-                    <div>
-                        <h2 data-titulo-estudio>{{ $pedido['nome'] ?: $pedido['documento'] }}</h2>
-                        <small><span data-titulo-estudio>{{ $pedido['tipo_rotulo'] }}</span> @if($pedido['nome']) · {{ $pedido['documento'] }} @endif</small>
+    @if($conhecer)
+        @include('autenticado.investigacao._relatorios-conhecer')
+    @else
+    <section class="relPedir" aria-labelledby="relPedirTitulo">
+        <h2 id="relPedirTitulo">Pedir um Relatório</h2>
+        <div class="relCards">
+            @foreach($cartoes as $cartao)
+                <article class="relCard" data-tipo="{{ $cartao['tipo'] }}" @if(($cartao['estado'] ?? null) === 'restrita') data-estado="restrita" @endif>
+                    <span class="relIco" data-icon="{{ $icones[$cartao['tipo']] ?? 'doc' }}"></span>
+                    <div class="relNome">
+                        <p class="rot" @if($cartao['curto']) data-curto="{{ $cartao['curto'] }}" @endif><span>{{ $cartao['para'] }}</span></p>
+                        <h3>{{ $cartao['nome'] }}</h3>
                     </div>
-                </div>
-                <div>
-                    <b>{{ $pedido['arquivo_expirado'] ? 'PDF expirado' : $pedido['rotulo'] }}</b>
-                    <small>{{ $pedido['pedido_em'] }} · {{ $pedido['preco_label'] }}</small>
-                    @if($pedido['estornado'])<small>Valor devolvido</small>@endif
-                    @if($pedido['cobertura_parcial'])<small>Entrega parcial</small>@endif
-                </div>
-                <div class="reportActions">
-                    <a href="{{ route('app.relatorios.index', ['pedido' => $pedido['id']]) }}">{{ $pedido['aberto'] ? 'Acompanhar' : 'Ver pedido' }}</a>
-                    @if($pedido['download_url'])
-                        <a class="secondary" href="{{ $pedido['download_url'] }}" target="_blank" rel="noopener"><span data-icon="download"></span>Baixar PDF</a>
-                    @endif
-                </div>
-            </article>
-        @empty
-            <div class="empty">
-                <h2>{{ array_filter($filtros) ? 'Nenhum relatório encontrado' : 'Você ainda não pediu relatórios' }}</h2>
-            </div>
-        @endforelse
-    </div>
-    <x-estudio.paginacao :lista="$paginacao" />
+                    @if($cartao['tipo'] === 'checagem' && empty($cartao['pedir_acesso_url']))<span class="selo and relNovo">Novo</span>@endif
+                    <p class="relDesc" title="{{ $cartao['descricao'] }}">{{ $cartao['descricao'] }}</p>
+                    <div class="relPe">
+                        @if(($cartao['estado'] ?? null) === 'restrita')
+                            <x-acesso-restrito :nome="$cartao['nome']" :oferta="$cartao" />
+                        @else
+                        <div class="relPreco">
+                            <p class="rot">{{ $cartao['rotulo'] }}</p>
+                            <p class="dado">{{ $reais($cartao['preco']) }}@if($cartao['original']) <s>{{ $reais($cartao['original']) }}</s>@endif</p>
+                        </div>
+                        @if($cartao['tipo'] === 'checagem')
+                            <div class="relPrazo"><p class="rot">Pronto em</p><p class="dado">Até 5 Min</p></div>
+                        @endif
+                        <a class="odBotao relBotao" href="{{ $cartao['href'] }}" aria-label="Pedir {{ $cartao['nome'] }}"
+                            @if($cartao['tipo'] === 'checagem') data-checagem data-tribunais="{{ count(\App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::chaves()) }}" aria-haspopup="dialog" @endif>Pedir</a>
+                        <span class="relSeta" data-icon="arrow"></span>
+                        @endif
+                    </div>
+                </article>
+            @endforeach
+        </div>
+    </section>
+    @endif
+
+    <section id="pedidos" class="relMeus" aria-labelledby="relMeusTitulo">
+        <div class="relMeusTopo">
+            <h2 id="relMeusTitulo">Meus Pedidos</h2>
+            <form class="relBusca" method="get" action="{{ route('app.relatorios.historico') }}#pedidos" role="search">
+                <input type="hidden" name="estudio" value="1">
+                @if($situacao)<input type="hidden" name="situacao" value="{{ $situacao }}">@endif
+                <label class="search">
+                    <span data-icon="busca"></span>
+                    <input type="search" name="busca" aria-label="Nome, CPF ou CNPJ" placeholder="Nome, CPF ou CNPJ" maxlength="100" value="{{ $busca }}">
+                </label>
+            </form>
+        </div>
+        <nav class="odPilulas" aria-label="Filtrar Meus Pedidos">
+            @foreach(['' => 'Todos'] + $situacoes as $valor => $rotulo)
+                <a class="odPilula" href="{{ $filtro($valor ?: null) }}" @if(($situacao ?? '') === $valor) aria-current="true" @endif>{{ $rotulo }}</a>
+            @endforeach
+        </nav>
+        <div class="relPedidos" @if(collect($pedidos)->contains(fn ($p) => str_contains($p['href'] ?? '', '/resultado'))) data-folha-resultado="/css/estudio-conhecer.css?v={{ filemtime(public_path('css/estudio-conhecer.css')) }}" @endif>
+            @if($pedidos)
+                <div class="relCabeca" aria-hidden="true"><span>Pedido</span><span>Estado</span><span>Pedido em</span><span>Valor</span></div>
+            @endif
+            @forelse($pedidos as $pedido)
+                <a class="relPedido" href="{{ $pedido['href'] }}">
+                    <span class="relIco cinza" data-icon="{{ $icones[$pedido['icone']] ?? 'doc' }}"></span>
+                    <span class="relQuem">
+                        <span class="dado" title="{{ $pedido['nome'] }}">{{ $pedido['nome'] }}</span>
+                        <span class="rot">{{ $pedido['tipo'] }}</span>
+                    </span>
+                    <span class="relEstado"><x-estudio.selo :estado="$pedido['tom']" :texto="$pedido['selo']" /></span>
+                    <span class="relQuando">{{ $pedido['quando'] }}</span>
+                    <span class="relValor">
+                        <span class="dado">{{ $pedido['valor'] }}</span>
+                        @if($pedido['devolvido'])<span class="rot">{{ $pedido['devolvido'] }}</span>@endif
+                    </span>
+                    <span class="relSeta" data-icon="arrow"></span>
+                </a>
+            @empty
+                @if($busca !== '' || $situacao)
+                    <od-vazio class="odVazio" data-icone="busca" data-titulo="Nenhum Pedido Encontrado"
+                        data-frase="Veja todos os pedidos para começar outra busca.">
+                        <a class="odBotao" href="{{ route('app.relatorios.historico', ['estudio' => 1]) }}#pedidos">Limpar Filtros</a>
+                    </od-vazio>
+                @else
+                    <od-vazio class="odVazio" data-icone="certidoes" data-titulo="Nenhum Relatório Ainda"
+                        data-frase="Escolha um relatório para fazer o primeiro pedido.">
+                        <a class="odBotao principal" href="#relPedirTitulo">Ver Relatórios</a>
+                    </od-vazio>
+                @endif
+            @endforelse
+        </div>
+        <x-estudio.paginacao :lista="$paginacao" />
+    </section>
 @endsection

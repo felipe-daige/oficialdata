@@ -33,9 +33,3 @@ it('colore regime tributario como dado cadastral informativo', function () {
     expect(ReportTheme::regimeHex('Lucro Real'))->toBe('#374151');
     expect(ReportTheme::regimeHex('Não consultado'))->toBe('#9ca3af');
 });
-
-it('logoBase64 devolve data-uri quando o arquivo existe', function () {
-    $b64 = ReportTheme::logoBase64();
-    expect($b64)->toBeString();
-    expect($b64)->toStartWith('data:image/png;base64,');
-});

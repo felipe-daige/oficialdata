@@ -139,7 +139,7 @@ class ExpandirPaginasJob implements ShouldQueue
                 userId: $this->userId,
                 precoPagina: $this->precoPagina,
                 falhas: $falhas,
-            );
+            )->onQueue($this->queue);
 
             return;
         }

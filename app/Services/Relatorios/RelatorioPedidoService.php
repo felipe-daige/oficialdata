@@ -6,6 +6,7 @@ use App\Jobs\Relatorios\GerarRelatorioJob;
 use App\Models\RelatorioPedido;
 use App\Models\User;
 use App\Services\Entitlements\EntitlementService;
+use App\Services\Relatorios\Conhecer\PrecoMudou;
 use App\Services\SaldoService;
 use App\Support\Consultas\AcordoComercial;
 use App\Support\Consultas\CustoFonte;
@@ -28,6 +29,8 @@ class RelatorioPedidoService
     public const TIPO_LANCAMENTO = 'relatorio';
 
     public const TIPO_ESTORNO = 'relatorio_refund';
+
+    public const CREDITO_INDISPONIVEL = 'Crédito indisponível agora. Peça o relatório sem crédito ou tente mais tarde.';
 
     public function __construct(
         private SaldoService $saldo,
@@ -66,6 +69,29 @@ class RelatorioPedidoService
         return $ator !== null && (config('relatorios.completo.liberado_para', 'admin') === 'todos' || (bool) $ator->is_admin || \App\Support\Planos\EscadaPlanos::ativa($ator));
     }
 
+    /** Portão próprio do Conhecer, além do gate do R1: `ninguem`, `admin`, `estudio` (quem abre o Estúdio, padrão) ou `todos`. */
+    public static function conhecerLiberado(?User $ator): bool
+    {
+        if ($ator === null) {
+            return false;
+        }
+
+        return match (config('relatorios.conhecer.liberado_para', 'ninguem')) {
+            'todos' => true,
+            'estudio' => $ator->podeAcessarEstudio(),
+            'admin' => (bool) $ator->is_admin,
+            default => false,
+        };
+    }
+
+    /** As fontes de crédito do Conhecer exigem o primeiro depósito: recusa no orçamento e no pedido. */
+    public function validarDepositoConhecer(User $owner, string $tipoPessoa): void
+    {
+        if (\App\Support\Consultas\ExigeDeposito::algumaBloqueada((array) config('relatorios.conhecer.credito.'.$tipoPessoa, []), (int) $owner->id)) {
+            throw new \RuntimeException(\App\Support\Consultas\ExigeDeposito::MOTIVO);
+        }
+    }
+
     public function validarCompleto(User $owner, string $tipoPessoa): void
     {
         if (! $this->composicao->scoreDisponivel($tipoPessoa)) {
@@ -81,13 +107,77 @@ class RelatorioPedidoService
     }
 
     /**
+     * Desconto do plano sobre a tabela, piso no custo, Corporativo e escada: a regra é a mesma no R1
+     * e no Conhecer. `$custo` sai somado da reserva operacional quando a conta está na escada.
+     *
+     * @return array{total: float, desconto_pct: float|null, reserva_operacional: array<string, mixed>, custo_estimado: float, regra: string}
+     */
+    public function aplicarPlano(User $owner, float $bruto, float $custo, string $tipo): array
+    {
+        $regra = 'tabela';
+        $descontoPct = null;
+        $total = $bruto;
+
+        if (AcordoComercial::corporativoAssinado((int) $owner->id)) {
+            $regra = 'custo';
+            $total = $custo;
+        } elseif (($margem = $this->entitlements->margemRelatorios($owner)) !== null) {
+            if ($margem['tipo'] === 'desconto') {
+                $regra = 'desconto';
+                $descontoPct = (float) $margem['valor'];
+                $total = $bruto * (1 - $descontoPct / 100);
+            } elseif ($margem['tipo'] === 'pct') {
+                $regra = 'custo_mais';
+                $total = min($bruto, $custo * (1 + (float) $margem['valor'] / 100));
+            }
+        }
+
+        $total = round(max($total, $custo), 2);
+        $reservaOperacional = ReservaOperacionalRelatorio::estimar($tipo);
+        $escada = \App\Support\Planos\EscadaPlanos::ativa($owner);
+        if ($escada) {
+            $custo += $reservaOperacional['total'];
+            $descontoPct = (float) (\App\Support\Planos\EscadaPlanos::caps($owner)['desconto_relatorios_pct'] ?? 0);
+            $total = max(round($bruto * (1 - $descontoPct / 100), 2), \App\Support\Planos\EscadaPlanos::comImpostos($custo));
+            $regra = 'desconto_com_piso';
+        }
+
+        return [
+            'total' => $total,
+            'desconto_pct' => $descontoPct,
+            'reserva_operacional' => $reservaOperacional + ['aplicada' => $escada],
+            'custo_estimado' => $custo,
+            'regra' => $regra,
+        ];
+    }
+
+    /**
      * @param  list<string>  $ufs
      * @return array{bruto: float, total: float, desconto_pct: float|null, custo_estimado: float, regra: string, ufs: int}
      */
-    /** `$fiador`/`$emolumentoFiador`: só no R4 ({@see FiadorLocacao::normalizar()} e o emolumento cotado). */
-    public function precificar(User $owner, string $tipoPessoa, array $ufs, ?string $ufBase = null, string $tipo = 'essencial', int $extras = 0, int $empresas = 0, bool $conservador = false, ?array $fiador = null, float $emolumentoFiador = 0.0): array
+    /**
+     * `$fiador`/`$emolumentoFiador`: só no R4 ({@see FiadorLocacao::normalizar()} e o emolumento cotado).
+     * `$conhecer`: modelo Conhecer, com preço próprio ({@see PrecoConhecer}).
+     */
+    public function precificar(User $owner, string $tipoPessoa, array $ufs, ?string $ufBase = null, string $tipo = 'essencial', int $extras = 0, int $empresas = 0, bool $conservador = false, ?array $fiador = null, float $emolumentoFiador = 0.0, ?array $conhecer = null, bool $creditoCompleto = false, bool $isento = false): array
     {
-        abort_if(str_starts_with($tipo, 'judicial_'), 403);
+        if ($creditoCompleto || ($conhecer['credito_completo'] ?? false)) {
+            if ($conhecer === null && ! in_array($tipo, ['completo', 'inquilino'], true)) {
+                throw new \RuntimeException('Crédito Completo indisponível para este relatório.');
+            }
+            $baseConhecer = $conhecer === null ? null : array_diff_key($conhecer, ['credito_completo' => true]);
+            $preco = $this->precificar($owner, $tipoPessoa, $ufs, $ufBase, $tipo, $extras, $empresas, $conservador, $fiador, $emolumentoFiador, $baseConhecer);
+            $previstas = match (true) {
+                $conhecer !== null => app(Conhecer\ComposicaoConhecer::class)->principal($tipoPessoa, (bool) ($conhecer['credito'] ?? false)),
+                $tipo === 'inquilino' => array_merge(...array_values(app(ComposicaoInquilino::class)->principal($tipoPessoa, $ufs))),
+                default => $this->composicao->todasDoPedido($tipoPessoa, $ufBase ?? ($ufs[0] ?? 'SP'), $ufs ?: [$ufBase ?? 'SP'], $tipo),
+            };
+
+            return CreditoRelatorio::acrescentarPreco($preco, [CreditoRelatorio::cotar($owner, $tipoPessoa, $previstas, $isento)]);
+        }
+        if ($conhecer !== null) {
+            return app(PrecoConhecer::class)->precificar($owner, $tipoPessoa, (bool) ($conhecer['credito'] ?? false));
+        }
         if ($empresas < 0 || $empresas > (int) config('relatorios.aprofundamento.max_empresas', 5)
             || ($empresas > 0 && ! in_array($tipo, ['essencial', 'completo'], true))) {
             throw new \RuntimeException('Aprofundamento permitido somente no Essencial e Completo, de 1 a 5 empresas.');
@@ -112,7 +202,7 @@ class RelatorioPedidoService
         $fontes = $this->composicao->todasDoPedido($tipoPessoa, $ufBase ?? ($ufs[0] ?? 'SP'), $ufs ?: [$ufBase ?? 'SP'], $tipo);
         $custo = CustoRelatorio::somar($fontes);
 
-        // Completo: orçamento conservador inclui páginas, protesto condicional e identificação.
+        // Completo: orçamento conservador inclui páginas e identificação.
         // É estimativa reservada no preço, não declaração de consumo efetivo do provedor.
         if ($tipo === 'completo' || $conservador || \App\Support\Planos\EscadaPlanos::ativa($owner)) {
             $chamadas = array_fill_keys($fontes, 1);
@@ -130,9 +220,6 @@ class RelatorioPedidoService
                 $paginas = $fonte instanceof \App\Services\Consultas\Contracts\FontePaginada
                     ? min(max(1, (int) config('relatorios.paginas_max_por_tribunal', 20)), $fonte->paginaMaximaConsultavel() ?? PHP_INT_MAX) : 1;
                 $chamadas[$f] = $vezes * $paginas;
-            }
-            if (in_array('protestos_resumo', $fontes, true) && ($datas = $this->composicao->protestosComDatas($tipoPessoa)) !== null) {
-                $chamadas[$datas] = 1;
             }
             if ($tipoPessoa === 'PF' && ($nome = $this->composicao->buscaPorNome()) !== null) {
                 $chamadas[$nome] = 1;
@@ -152,38 +239,16 @@ class RelatorioPedidoService
         $bruto += $precoEmpresas['bruto'] ?? 0;
         $custo += $precoEmpresas['custo_estimado'] ?? 0;
 
-        $regra = 'tabela';
-        $descontoPct = null;
-        $total = $bruto;
-
-        if (AcordoComercial::corporativoAssinado((int) $owner->id)) {
-            $regra = 'custo';
-            $total = $custo;
-        } elseif (($margem = $this->entitlements->margemRelatorios($owner)) !== null) {
-            if ($margem['tipo'] === 'desconto') {
-                $regra = 'desconto';
-                $descontoPct = (float) $margem['valor'];
-                $total = $bruto * (1 - $descontoPct / 100);
-            } elseif ($margem['tipo'] === 'pct') {
-                $regra = 'custo_mais';
-                $total = min($bruto, $custo * (1 + (float) $margem['valor'] / 100));
-            }
-        }
-
-        $baseTotal = round(max($total, $custo), 2);
+        $custoFontes = $custo;
+        ['total' => $baseTotal, 'desconto_pct' => $descontoPct, 'reserva_operacional' => $reservaOperacional,
+            'custo_estimado' => $custo, 'regra' => $regra] = $this->aplicarPlano($owner, $bruto, $custo, $tipo);
         if ($precoEmpresas !== null && ! \App\Support\Planos\EscadaPlanos::ativa($owner)) {
             $base = $this->precificar($owner, $tipoPessoa, $ufs, $ufBase, $tipo, $extras);
             $baseTotal = round($base['total'] + $precoEmpresas['total'], 2);
         }
 
-        $reservaOperacional = ReservaOperacionalRelatorio::estimar($tipo);
         $cortesia = false;
         if (\App\Support\Planos\EscadaPlanos::ativa($owner)) {
-            $custoFontes = $custo;
-            $custo += $reservaOperacional['total'];
-            $descontoPct = (float) (\App\Support\Planos\EscadaPlanos::caps($owner)['desconto_relatorios_pct'] ?? 0);
-            $baseTotal = max(round($bruto * (1 - $descontoPct / 100), 2), \App\Support\Planos\EscadaPlanos::comImpostos($custo));
-            $regra = 'desconto_com_piso';
             $cortesia = app(FranquiaRelatorios::class)->cobre($owner, $tipo, $qtd, $extras, $empresas, $custoFontes);
             if ($cortesia) {
                 $baseTotal = 0.0;
@@ -197,7 +262,7 @@ class RelatorioPedidoService
             'bruto' => $bruto,
             'total' => $baseTotal,
             'desconto_pct' => $descontoPct,
-            'reserva_operacional' => $reservaOperacional + ['aplicada' => \App\Support\Planos\EscadaPlanos::ativa($owner)],
+            'reserva_operacional' => $reservaOperacional,
             'custo_estimado' => $custo,
             'regra' => $regra,
             'ufs' => $qtd,
@@ -238,16 +303,31 @@ class RelatorioPedidoService
     }
 
     /** `$isento` e `$referencia`: ver {@see PedidoRelatorioImovel::abrir()}. */
-    public function abrir(User $owner, User $ator, array $dados, bool $isento = false, ?string $referencia = null): RelatorioPedido
+    public function abrir(User $owner, User $ator, array $dados, bool $isento = false, ?string $referencia = null, bool $segurar = false): RelatorioPedido
     {
         $tipo = (string) ($dados['tipo'] ?? 'essencial');
-        // Compra judicial só pela oferta congelada e pelo gate próprio, nunca pelo formulário geral.
-        abort_if(str_starts_with($tipo, 'judicial_'), 403);
         if (! array_key_exists($tipo, RelatorioPedido::TIPOS) || ($tipo === 'bens' && ! self::bensLiberado($ator))
             || ($tipo === 'inquilino' && ! self::inquilinoLiberado($ator))
             || ($tipo === 'completo' && ! self::completoLiberado($ator))
             || ! self::liberadoPara($ator)) {
             abort(403);
+        }
+        $conhecer = $dados['conhecer'] ?? null;
+        $creditoCompleto = (bool) ($dados['credito_completo'] ?? $conhecer['credito_completo'] ?? false);
+        if ($creditoCompleto) {
+            CreditoRelatorio::autorizar($ator, $referencia !== null ? (int) $owner->ownedAccount()->value('id') : null);
+        }
+        if ($conhecer !== null) {
+            if ($tipo !== 'essencial' || ! self::conhecerLiberado($ator)) {
+                abort(403);
+            }
+            if (! array_key_exists((string) ($conhecer['relacao'] ?? ''), RelatorioPedido::RELACOES)) {
+                throw new \RuntimeException('Informe a relação com quem você quer conhecer.');
+            }
+            $conhecer = ['relacao' => (string) $conhecer['relacao'], 'credito' => (bool) ($conhecer['credito'] ?? false)];
+            // Procura no Brasil todo, então não há estado a escolher, e não tem os extras do R1.
+            $dados['ufs'] = [];
+            unset($dados['empresas_extras'], $dados['aprofundar_empresas'], $dados['socio_anexo']);
         }
         if ($tipo === 'completo' && mb_strlen(trim((string) ($dados['finalidade'] ?? ''))) < (int) config('advocacia.sensivel.finalidade_min', 10)) {
             throw new \RuntimeException('Informe a finalidade declarada para o Relatório Completo.');
@@ -257,24 +337,31 @@ class RelatorioPedidoService
 
         // 🔴 Guarda de ESTADO, não lock: o segundo clique pode chegar depois do primeiro terminar.
         // Pedido aberto do mesmo documento na conta = o mesmo pedido, sem segunda cobrança.
-        $aberto = $referencia !== null ? self::daReferencia($owner, $referencia) : RelatorioPedido::where('user_id', $owner->id)
-            ->where('documento', $documento)
-            ->where('tipo', $tipo)
-            ->whereIn('status', RelatorioPedido::ABERTOS)
-            ->latest('id')
-            ->first();
+        $aberto = $referencia !== null ? self::daReferencia($owner, $referencia) : self::emAberto($owner, $documento, $tipo, $conhecer !== null);
         if ($aberto !== null) {
             return $aberto;
         }
 
         $dadosTjms = app(DadosCertidoesTjms::class);
-        $dados['dados_tjms'] = $dadosTjms->validar((array) ($dados['dados_tjms'] ?? []), $dadosTjms->campos($tipo, (string) $dados['tipo_pessoa'], $ufs));
+        $dados['dados_tjms'] = $dadosTjms->validar((array) ($dados['dados_tjms'] ?? []), $conhecer !== null ? [] : $dadosTjms->campos($tipo, (string) $dados['tipo_pessoa'], $ufs));
 
         // R4 com fiador: entrada, portão e cotação do cartório recusam ANTES de cobrar.
         $fiador = $tipo === 'inquilino' ? app(FiadorLocacao::class)->normalizar((array) ($dados['fiador'] ?? []), $documento, $ator) : null;
         $emolumentoFiador = $fiador !== null ? app(FiadorLocacao::class)->emolumento($fiador) : 0.0;
 
-        $preco = $this->precificar($owner, (string) $dados['tipo_pessoa'], $ufs, $dados['uf_base'] ?? null, $tipo, (int) ($dados['empresas_extras'] ?? 0), (int) ($dados['aprofundar_empresas'] ?? 0), fiador: $fiador, emolumentoFiador: $emolumentoFiador);
+        $preco = $this->precificar($owner, (string) $dados['tipo_pessoa'], $ufs, $dados['uf_base'] ?? null, $tipo, (int) ($dados['empresas_extras'] ?? 0), (int) ($dados['aprofundar_empresas'] ?? 0), fiador: $fiador, emolumentoFiador: $emolumentoFiador, conhecer: $conhecer, creditoCompleto: $creditoCompleto, isento: $isento);
+
+        // Antes do saldo e de novo dentro da transação, onde a escada recalcula: vale o total que será cobrado.
+        $conferirPreco = function (array $preco) use ($dados, $conhecer, $creditoCompleto): void {
+            if (($conhecer !== null || $creditoCompleto) && isset($dados['preco_confirmado']) && abs((float) $preco['total'] - (float) $dados['preco_confirmado']) >= 0.005) {
+                throw new PrecoMudou((float) $preco['total'], $preco['credito_completo'] ?? null);
+            }
+        };
+        $conferirPreco($preco);
+
+        if ($conhecer !== null && $conhecer['credito'] && ! $isento) {
+            $this->validarDepositoConhecer($owner, (string) $dados['tipo_pessoa']);
+        }
 
         if ($tipo === 'bens' && $ufs !== []) {
             if (! $isento && \App\Support\Consultas\ExigeDeposito::bloqueada('pesquisa_previa_bens', (int) $owner->id)) {
@@ -306,19 +393,19 @@ class RelatorioPedidoService
             throw new \RuntimeException('saldo_insuficiente');
         }
 
-        $pedido = DB::transaction(function () use ($owner, $ator, $dados, $documento, $ufs, $preco, $tipo, $isento, $referencia, $fiador, $emolumentoFiador) {
+        $pedido = DB::transaction(function () use ($owner, $ator, $dados, $documento, $ufs, $preco, $tipo, $isento, $referencia, $fiador, $emolumentoFiador, $conhecer, $conferirPreco, $creditoCompleto) {
             // R4 com fiador paga cartório, como o `bens`: o clique concorrente não pode pedir a matrícula duas vezes.
-            if (in_array($tipo, ['completo', 'bens'], true) || $fiador !== null || (int) ($dados['aprofundar_empresas'] ?? 0) > 0 || \App\Support\Planos\EscadaPlanos::ativa($owner)) {
+            if ($creditoCompleto || $conhecer !== null || in_array($tipo, ['completo', 'bens'], true) || $fiador !== null || (int) ($dados['aprofundar_empresas'] ?? 0) > 0 || \App\Support\Planos\EscadaPlanos::ativa($owner)) {
                 // Serializa cliques concorrentes da conta antes de criar pedido ou debitar.
                 User::whereKey($owner->id)->lockForUpdate()->firstOrFail();
-                $existente = $referencia !== null ? self::daReferencia($owner, $referencia) : RelatorioPedido::where('user_id', $owner->id)->where('documento', $documento)
-                    ->where('tipo', $tipo)->whereIn('status', RelatorioPedido::ABERTOS)->latest('id')->first();
+                $existente = $referencia !== null ? self::daReferencia($owner, $referencia) : self::emAberto($owner, $documento, $tipo, $conhecer !== null);
                 if ($existente !== null) {
                     return $existente;
                 }
             }
             if (\App\Support\Planos\EscadaPlanos::ativa($owner)) {
-                $preco = $this->precificar($owner, (string) $dados['tipo_pessoa'], $ufs, $dados['uf_base'] ?? null, $tipo, (int) ($dados['empresas_extras'] ?? 0), (int) ($dados['aprofundar_empresas'] ?? 0), fiador: $fiador, emolumentoFiador: $emolumentoFiador);
+                $preco = $this->precificar($owner, (string) $dados['tipo_pessoa'], $ufs, $dados['uf_base'] ?? null, $tipo, (int) ($dados['empresas_extras'] ?? 0), (int) ($dados['aprofundar_empresas'] ?? 0), fiador: $fiador, emolumentoFiador: $emolumentoFiador, conhecer: $conhecer, creditoCompleto: $creditoCompleto, isento: $isento);
+                $conferirPreco($preco);
             }
             $pedido = RelatorioPedido::create([
                 'user_id' => $owner->id,
@@ -338,10 +425,11 @@ class RelatorioPedidoService
                     'municipio' => $dados['municipio_base'] ?? null,
                     'nome' => filled($dados['nome'] ?? null) ? trim((string) $dados['nome']) : null,
                 ]), $dados['dados_tjms']),
-                'composicao' => array_filter(['socio_anexo' => $dados['socio_anexo'] ?? null, 'cobertura_prometida' => app(CoberturaRelatorio::class)->planejar($tipo, (string) $dados['tipo_pessoa'], $ufs, $dados['uf_base'] ?? null, $documento), 'preco' => $preco, 'opcoes' => $tipo === 'inquilino'
+                'composicao' => array_filter(['grupo' => $dados['grupo'] ?? null, 'socio_anexo' => $dados['socio_anexo'] ?? null, 'cobertura_prometida' => app(CoberturaRelatorio::class)->planejar($tipo, (string) $dados['tipo_pessoa'], $ufs, $dados['uf_base'] ?? null, $documento, $conhecer !== null ? ['modelo' => 'conhecer', 'user_id' => (int) $owner->id] + $conhecer : []), 'preco' => $preco, 'opcoes' => $tipo === 'inquilino'
                     ? ['aluguel' => round((float) ($dados['aluguel'] ?? 0), 2), 'aceite_autorizacao' => true, 'aceite_em' => now()->toIso8601String(), 'aceite_ator_id' => $ator->id]
                         + ($fiador !== null ? ['fiador' => $fiador + ['emolumento' => $emolumentoFiador]] : [])
-                    : ['ufs_imoveis' => $ufs, 'empresas_extras' => (int) ($dados['empresas_extras'] ?? 0), 'aprofundar_empresas' => (int) ($dados['aprofundar_empresas'] ?? 0)]], fn ($v) => $v !== null),
+                    : ($conhecer !== null ? ['modelo' => 'conhecer'] + $conhecer
+                        : ['ufs_imoveis' => $ufs, 'empresas_extras' => (int) ($dados['empresas_extras'] ?? 0), 'aprofundar_empresas' => (int) ($dados['aprofundar_empresas'] ?? 0)])], fn ($v) => $v !== null),
             ]);
 
             if (($marcas = self::marcasParceiro($isento, $referencia)) !== []) {
@@ -351,8 +439,9 @@ class RelatorioPedidoService
                 $owner,
                 $preco['total'],
                 self::TIPO_LANCAMENTO,
-                'Relatório '.(RelatorioPedido::TIPOS[$tipo] ?? 'Essencial').' · '.$pedido->documentoFormatado().' · '.count($ufs).' UF(s)'
-                .($fiador !== null ? ' · fiador, matrícula '.$fiador['imovel']['matricula'].', inclui emolumento R$ '.number_format($emolumentoFiador, 2, ',', '.') : ''),
+                $pedido->conhecer() ? $pedido->rotuloTipo().', '.$pedido->documentoFormatado()
+                    : 'Relatório '.(RelatorioPedido::TIPOS[$tipo] ?? 'Essencial').' · '.$pedido->documentoFormatado().' · '.count($ufs).' UF(s)'
+                    .($fiador !== null ? ' · fiador, matrícula '.$fiador['imovel']['matricula'].', inclui emolumento R$ '.number_format($emolumentoFiador, 2, ',', '.') : ''),
                 // 🔴 Crédito de campanha (o do plano da Ficha) nunca paga o cartório da busca de bens.
                 parcelaSemCortesia: (float) ($preco['emolumentos'] ?? 0),
             );
@@ -376,11 +465,82 @@ class RelatorioPedidoService
             return $pedido;
         });
 
-        if ($pedido->wasRecentlyCreated) {
-            GerarRelatorioJob::dispatch($pedido->id)->afterCommit();
+        if (! $segurar && $pedido->wasRecentlyCreated) {
+            GerarRelatorioJob::despachar($pedido)->afterCommit();
         }
 
         return $pedido;
+    }
+
+    /**
+     * Um Conhecer por alvo, cobrados juntos: ou abre todos, ou nenhum. Repetir o mesmo `$grupo` devolve os pedidos
+     * que ele já abriu. Quem já tem pedido aberto fica fora da conta.
+     *
+     * @param  list<array{documento: string, tipo_pessoa: string, nome?: ?string, uf_base?: ?string, municipio_base?: ?string}>  $alvos
+     * @param  array{finalidade: string, conhecer: array{relacao: string, credito: bool}}  $comum
+     * @return array{pedidos: list<RelatorioPedido>, ja_abertos: list<RelatorioPedido>}
+     *
+     * @throws PrecoMudou|\RuntimeException
+     */
+    public function abrirVarios(User $owner, User $ator, array $alvos, array $comum, string $grupo, float $totalConfirmado): array
+    {
+        if ($comum['conhecer']['credito_completo'] ?? false) {
+            CreditoRelatorio::autorizar($ator);
+        }
+
+        return DB::transaction(function () use ($owner, $ator, $alvos, $comum, $grupo, $totalConfirmado) {
+            User::whereKey($owner->id)->lockForUpdate()->firstOrFail();
+            $feitos = RelatorioPedido::where('user_id', $owner->id)->where('composicao->grupo', $grupo)->orderBy('id')->get();
+            if ($feitos->isNotEmpty()) {
+                return ['pedidos' => $feitos->all(), 'ja_abertos' => []];
+            }
+
+            $abertos = self::conhecerAbertos($owner, array_column($alvos, 'documento'));
+            $novos = array_values(array_filter($alvos, fn (array $a) => ! $abertos->has($a['documento'])));
+            $precos = [];
+            foreach (array_unique(array_column($novos, 'tipo_pessoa')) as $tipo) {
+                $precos[$tipo] = (float) $this->precificar($owner, $tipo, [], conhecer: $comum['conhecer'])['total'];
+            }
+            $total = round(array_sum(array_map(fn (array $a) => $precos[$a['tipo_pessoa']], $novos)), 2);
+            if (abs($total - $totalConfirmado) >= 0.005) {
+                throw new PrecoMudou($total);
+            }
+            if (! $this->saldo->hasEnough($owner, $total)) {
+                throw new \RuntimeException('saldo_insuficiente');
+            }
+
+            return [
+                'pedidos' => array_map(fn (array $a) => $this->abrir($owner, $ator, $a + $comum
+                    + ['ufs' => [], 'grupo' => $grupo, 'preco_confirmado' => $precos[$a['tipo_pessoa']]]), $novos),
+                'ja_abertos' => $abertos->values()->all(),
+            ];
+        });
+    }
+
+    /**
+     * Os Conhecer abertos da conta para estes documentos.
+     *
+     * @param  list<string>  $documentos
+     * @return \Illuminate\Support\Collection<string, RelatorioPedido>
+     */
+    public static function conhecerAbertos(User $owner, array $documentos): \Illuminate\Support\Collection
+    {
+        return RelatorioPedido::where('user_id', $owner->id)->whereIn('documento', $documentos)
+            ->where('composicao->opcoes->modelo', 'conhecer')->whereIn('status', RelatorioPedido::ABERTOS)
+            ->orderBy('id')->get()->keyBy('documento');
+    }
+
+    /** Pedido aberto do mesmo documento, tipo e modelo: o Conhecer e o R1 não se confundem. */
+    private static function emAberto(User $owner, string $documento, string $tipo, bool $conhecer): ?RelatorioPedido
+    {
+        return RelatorioPedido::where('user_id', $owner->id)
+            ->where('documento', $documento)
+            ->where('tipo', $tipo)
+            ->when($conhecer, fn ($q) => $q->where('composicao->opcoes->modelo', 'conhecer'),
+                fn ($q) => $q->whereNull('composicao->opcoes->modelo'))
+            ->whereIn('status', RelatorioPedido::ABERTOS)
+            ->latest('id')
+            ->first();
     }
 
     /** Devolve o valor inteiro, uma vez só (`estornado_em` é a trava). */
@@ -415,10 +575,6 @@ class RelatorioPedidoService
             $valor = max(0, (float) $linha->preco_cobrado - array_sum((array) data_get($linha->composicao, 'estornos_ufs', [])) - array_sum((array) data_get($linha->composicao, 'estornos_parciais', [])));
             self::devolver($linha, $valor, 'Estorno de R$ '.number_format($valor, 2, ',', '.').', relatório #'.$linha->id.': '.$motivo);
 
-            // Dossiê judicial com preço único (10/11/2026): a cota reservada volta junto.
-            if (($ids = (array) data_get($linha->composicao, 'judicial.franquia_ids', [])) !== []) {
-                \App\Models\FranquiaConsumoRegistro::whereIn('id', $ids)->whereNull('estornado_em')->update(['estornado_em' => now()]);
-            }
             $linha->update(['estornado_em' => now()]);
             $pedido->estornado_em = $linha->estornado_em;
 
@@ -451,6 +607,26 @@ class RelatorioPedidoService
         });
     }
 
+    /** A listagem não reconcilia matrícula nem procura certidões posteriores por pedido. */
+    public function resumoParaTela(RelatorioPedido $pedido): array
+    {
+        return [
+            'id' => $pedido->id,
+            'documento' => $pedido->documentoFormatado(),
+            'nome' => (string) (($pedido->dados_identificacao ?? [])['nome'] ?? $pedido->nome_informado ?? ''),
+            'tipo_rotulo' => $pedido->rotuloTipo(),
+            'rotulo' => $pedido->tipo === 'imovel' && $pedido->aberto() && $pedido->etapa === RelatorioPedido::ETAPA_IDENTIFICACAO
+                ? 'Aguardando matrícula do cartório' : $pedido->rotuloStatus(),
+            'aberto' => $pedido->aberto(),
+            'preco_label' => 'R$ '.number_format((float) $pedido->preco_cobrado, 2, ',', '.'),
+            'estornado' => $pedido->estornado_em !== null,
+            'cobertura_parcial' => (bool) data_get($pedido->composicao, 'cobertura_entregue.parcial', false),
+            'pedido_em' => $pedido->created_at?->setTimezone('America/Sao_Paulo')->format('d/m/Y H:i'),
+            'arquivo_expirado' => data_get($pedido->composicao, 'retencao.excluido_em') !== null,
+            'download_url' => $pedido->pronto() && $pedido->arquivo_path ? route('app.relatorios.baixar', ['id' => $pedido->id]) : null,
+        ];
+    }
+
     /** O que a tela mostra sobre um pedido — sem caminho de arquivo. */
     public function paraTela(RelatorioPedido $pedido): array
     {
@@ -471,27 +647,20 @@ class RelatorioPedidoService
             ];
         }
 
-        return [
-            'id' => $pedido->id,
+        return $this->resumoParaTela($pedido) + [
             'socio_anexo_origem_id' => data_get($pedido->composicao, 'socio_anexo.pedido_origem_id'),
             'socios_url' => $pedido->tipo === 'bens' && $pedido->tipo_pessoa === 'PJ' && $pedido->status === RelatorioPedido::STATUS_PRONTO
                 ? route('app.relatorios.socios.index', ['id' => $pedido->id]) : null,
-            'documento' => $pedido->documentoFormatado(),
-            'nome' => (string) (($pedido->dados_identificacao ?? [])['nome'] ?? $pedido->nome_informado ?? ''),
             'tipo' => $pedido->tipo,
-            'tipo_rotulo' => $pedido->rotuloTipo(),
             'tipo_pessoa' => $pedido->tipo_pessoa,
             'ufs' => $pedido->ufs ?? [],
             'status' => $pedido->status,
-            'rotulo' => $pedido->tipo === 'imovel' && $pedido->aberto() && $pedido->etapa === RelatorioPedido::ETAPA_IDENTIFICACAO
-                ? 'Aguardando matrícula do cartório' : $pedido->rotuloStatus(),
             'mensagem_andamento' => $pedido->tipo === 'imovel' && $pedido->aberto() && $pedido->etapa === RelatorioPedido::ETAPA_IDENTIFICACAO
                 ? (data_get($pedido->composicao, 'documento_reconciliacao')
                     ? 'A matrícula ainda não foi entregue. Estamos acompanhando o pedido e conferindo a situação no cartório, sem repetir a compra. O prazo de emissão depende da origem.'
                     : 'Aguardando a matrícula. O prazo de emissão depende do cartório e pode ultrapassar o tempo de processamento do relatório.') : null,
             'etapa' => $pedido->etapa,
             'etapas' => $etapas,
-            'aberto' => $pedido->aberto(),
             'pronto' => $pedido->pronto(),
             'aguardando_dados' => $pedido->status === RelatorioPedido::STATUS_AGUARDANDO_DADOS,
             'semaforo' => $pedido->semaforo,
@@ -503,16 +672,10 @@ class RelatorioPedidoService
             },
             'semaforo_hex' => Semaforo::hex($pedido->semaforo),
             'preco' => (float) $pedido->preco_cobrado,
-            'preco_label' => 'R$ '.number_format((float) $pedido->preco_cobrado, 2, ',', '.'),
-            'estornado' => $pedido->estornado_em !== null,
-            'cobertura_parcial' => (bool) data_get($pedido->composicao, 'cobertura_entregue.parcial', false),
             'compensacao_cobertura' => (float) data_get($pedido->composicao, 'compensacao_cobertura.valor', 0),
             'erro' => $pedido->erro,
             'paginas' => $pedido->paginas,
-            'pedido_em' => $pedido->created_at?->setTimezone('America/Sao_Paulo')->format('d/m/Y H:i'),
-            'arquivo_expirado' => data_get($pedido->composicao, 'retencao.excluido_em') !== null,
             'retencao_expira_em' => data_get($pedido->composicao, 'retencao.expira_em'),
-            'download_url' => $pedido->pronto() && $pedido->arquivo_path ? route('app.relatorios.baixar', ['id' => $pedido->id]) : null,
             'preview_url' => $pedido->pronto() && $pedido->arquivo_path ? route('app.relatorios.visualizar', ['id' => $pedido->id]) : null,
             'certidoes_posteriores' => \App\Models\CertidaoPedido::query()
                 ->where('user_id', $pedido->user_id)

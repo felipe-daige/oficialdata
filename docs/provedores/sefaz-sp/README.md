@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-15
+atualizado: 2026-12-21
 owner: OficialData
 tags: [provedor, origem, sefaz-sp, cnd-estadual, govbr]
 ---
@@ -2555,4 +2555,7 @@ download para CPF foi suposto igual ao CPF inteiro; confirmado na emissão do CP
 **Aviso ao admin (09/12/2026):** `AvisarFalhaSefazSpAdminJob` manda WhatsApp ao número administrativo
 (`trial.aviso_admin_whatsapp`) quando o relogin falha, o atendente não responde ou aparece trava de
 ato a conferir, no máximo um aviso por motivo por hora. `sefaz-sp:vigiar` roda de hora em hora
-(07h–21h) e só lê `GET /sefaz-sp/estado`: sessão caída é normal e não avisa.
+(07h–21h) e só lê `GET /sefaz-sp/estado`: sessão caída é normal e não avisa. Desde 21/12/2026 há
+também o aviso **único** `CPEN_PRIMEIRA`: no primeiro pedido real de positiva com efeito de negativa
+(com PDF, sem PDF ou com falha de conferência), o admin recebe uma mensagem para conferir a entrega.
+O download desse PDF só foi provado em teste; a marca fica no cache por anos e o aviso não se repete.

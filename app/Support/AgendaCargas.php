@@ -36,6 +36,10 @@ final class AgendaCargas
         'lista_onu' => '20 6 * * *',
         'lista_mte_escravo' => '30 6 * * *',
         'lista_icij' => '40 6 * * 0',
+        // UE e Reino Unido mudam sem data fixa; a PEP é mensal e sai com meses de atraso.
+        'lista_ue' => '50 6 * * *',
+        'lista_uk' => '0 7 * * *',
+        'lista_pep' => '10 7 * * 1',
     ];
 
     public static function cron(string $base): string

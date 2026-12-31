@@ -61,7 +61,7 @@
     @if ($casoMaria)
       <div class="passo-ficha">
         <span>Dados fictícios</span>
-        <a href="#fechamento">Explorar a ficha de Maria <span aria-hidden="true">↑</span></a>
+        <a href="#topo">Explorar a ficha de Maria <span aria-hidden="true">↑</span></a>
       </div>
     @endif
   </div>

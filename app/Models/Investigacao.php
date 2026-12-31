@@ -28,6 +28,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class Investigacao extends Model
 {
+    protected static function booted(): void
+    {
+        static::created(fn (self $caso) => \App\Support\TrilhaConta::registrarCaso(
+            (int) $caso->user_id, (int) $caso->id, \App\Support\TrilhaConta::CASO_CRIADO,
+        ));
+    }
+
     public const ALVO_DOCUMENTO = 'documento';
 
     public const ALVO_CPF_MASCARADO = 'cpf_mascarado';
@@ -115,6 +122,15 @@ class Investigacao extends Model
     public function scopeDoUsuario($query, int $userId)
     {
         return $query->where('user_id', $userId);
+    }
+
+    /** Arquivar só tira o caso da lista padrão: a marca mora no layout do painel e nada é apagado. */
+    public function scopeNaoArquivados($query)
+    {
+        return $query->whereNotExists(fn ($q) => $q->from('investigacao_painel as arquivo')
+            ->whereColumn('arquivo.investigacao_id', 'investigacoes.id')
+            ->whereColumn('arquivo.user_id', 'investigacoes.user_id')
+            ->whereRaw("jsonb_exists(arquivo.layout, 'arquivado')"));
     }
 
     /** O alvo é uma identidade provisória publicada pela RFB, nunca um cadastro de pessoa. */

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-08-27
+atualizado: 2026-12-21
 owner: Claude
 tags: [provedor, directdata, contrato, openapi]
 ---
@@ -239,6 +239,10 @@ de data nem de status. Sem isso `Bem.vinculo` não tem como ser resolvido e tudo
 
 **Pendência de smoke:** periodicidade da base. A irmã `Frotas` admite ser **anual**.
 
+### ConsultaVeicular — nacional por PLACA
+
+OpenAPI verificado em 18/12/2026. O [teste por placa](smokes.md#2026-12-18--consultas-por-placa) falhou também na estadual e na FIPE. Não interpretar falha como ausência de registro.
+
 ### `GET /api/ConsultaVeicularEstadual` — `PLACA` — R$ 1,90 — ✅ fecha
 
 ```
@@ -386,9 +390,8 @@ vazia de novo, a fonte cara não tem produto e a barata cobre o caso inteiro.
 
 ### `GET /api/ProtestosOnline` — `CPF` | `CNPJ` — R$ 3,50 — ✅ fecha · **IMPLEMENTADA 2026-08-27**
 
-Protestos de cartório em base **nacional** do IEPTB. Slug irmão: `/api/ProtestosSP` (só São Paulo,
-schema `ProtestosIEPTBRetorno`) — **não usamos**, porque `cenprot_sp_protestos` (InfoSimples) já
-entrega SP com o detalhe do cartório (endereço, telefone, comarca) que este não traz.
+Protestos de cartório em base **nacional** do IEPTB. A OficialData não usa o serviço
+estadual `/api/ProtestosSP`. A consulta comercial é a [nacional com datas](../cenprot/README.md).
 
 ```
 documentoConsultado · constamProtestos · numeroTotalProtestos · valorTotalProtestos · observacoes

@@ -53,6 +53,10 @@ done
 cat > "$G/compose-teste.yml" <<EOF
 services:
   app-test:
+    # Fatia dos testes: 4 GB somados com os navegadores, sem swap (scripts/agente/testes.slice).
+    cgroup_parent: testes.slice
+    mem_limit: 2g
+    memswap_limit: 2g
     environment:
       DB_DATABASE: $DB
     volumes:
@@ -78,6 +82,25 @@ services:
       - $G/phpunit.xml:/var/www/html/phpunit.xml:ro
       - $G/phpunit-api.xml:/var/www/html/phpunit-api.xml:ro
 EOF
+
+# Duas suítes por vez na máquina (28/12/2026: testes demais juntos esgotaram a memória e derrubaram a
+# VPS). A trava fica no descritor herdado pelo docker compose e cai com ele. Pint e artisan não esperam.
+if [[ " $* " == *"/bin/pest "* || " $* " == *"/bin/phpunit "* ]]; then
+    # Uma por worktree: duas no mesmo banco se atropelam no migrate e falham à toa.
+    exec 7> "$G/pest.lock"
+    flock -n 7 || { echo "esperando a outra suíte desta worktree" >&2; flock 7; }
+    mkdir -p /run/lock/oficialdata-pest
+    avisou=0
+    while :; do
+        for i in 1 2; do
+            exec 8> "/run/lock/oficialdata-pest/$i"
+            flock -n 8 && break 2
+        done
+        [ $avisou = 1 ] || echo "esperando vaga: já há 2 suítes rodando na máquina" >&2
+        avisou=1
+        sleep 2
+    done
+fi
 
 TTY=()
 { [ -t 0 ] && [ -t 1 ]; } || TTY=(-T)

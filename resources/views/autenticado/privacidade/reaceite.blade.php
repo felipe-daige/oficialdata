@@ -6,7 +6,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     @include('partials.theme-head')
     <title>Atualizamos nossos termos | {{ \App\Support\Marca::nome() }}</title>
-    <link rel="icon" type="image/png" href="{{ asset('binary_files/logo/oficialdata-icon-256.png') }}">
+    <x-favicon />
     @vite(['resources/css/app.css'])
 </head>
 <body class="auth-ui bg-gray-100">

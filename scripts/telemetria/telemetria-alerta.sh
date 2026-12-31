@@ -76,6 +76,9 @@ usr_gb=$(awk '{printf "%.2f",$1/1073741824}' /sys/fs/cgroup/user.slice/user-0.sl
 usr_max_hits=$(awk '/^max /{print $2}' /sys/fs/cgroup/user.slice/user-0.slice/memory.events 2>/dev/null || echo 0)
 usr_oom_kills=$(awk '/^oom_kill /{print $2}' /sys/fs/cgroup/user.slice/user-0.slice/memory.events 2>/dev/null || echo 0)
 oom_global_kills=$(awk '$1=="oom_kill"{print $2}' /proc/vmstat 2>/dev/null || echo 0)
+# Teste que passa do teto morre dentro da testes.slice, de propósito: não é falta de memória da VPS.
+testes_oom_kills=$(awk '/^oom_kill /{print $2}' /sys/fs/cgroup/testes.slice/memory.events 2>/dev/null)
+oom_global_kills=$(( oom_global_kills - ${testes_oom_kills:-0} ))
 
 caidos=""
 docker_disponivel=true

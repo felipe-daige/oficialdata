@@ -1,7 +1,7 @@
 /*
  * Consulta pelo alvo · etapa 1 (resources/views/autenticado/consulta/alvos.blade.php).
  * Tudo prefixado em `.ca`: a tela entra no #app por SPA e não pode vazar regra para as vizinhas.
- * Fonte herdada do layout (Inter). Piso de 14px em todo texto — regra do DS.
+ * Fonte herdada do layout (Archivo). Piso de 14px em todo texto — regra do DS.
  * Tema escuro pelo mesmo gatilho do app: `[data-theme="dark"]` no <html>.
  */
 .ca {

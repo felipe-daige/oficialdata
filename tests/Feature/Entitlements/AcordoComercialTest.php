@@ -134,8 +134,8 @@ it('rejeita fonte desconhecida, preço fixo vazio e término anterior ao início
 
 it('usuário comum não altera acordo e admin encontra os controles', function () {
     $this->actingAs($this->donoAcordo)->post($this->urlAcordo, $this->payloadAcordo)->assertForbidden();
-    $this->actingAs($this->adminAcordo)->get('/app/admin/usuarios/'.$this->donoAcordo->id)
-        ->assertOk()->assertSee('Exceções de cobrança por fonte')->assertSee('Benefícios e limites da conta');
+    $this->actingAs($this->adminAcordo)->get(route('app.admin.cliente', ['user' => $this->donoAcordo->id, 'acordo' => 1]))
+        ->assertOk()->assertSee('Exceções de Cobrança por Fonte')->assertSee('Benefícios e Limites da Conta');
 });
 
 it('acordo novo sem condições explícitas não concede cortesia', function () {

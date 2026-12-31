@@ -326,8 +326,8 @@ test('🖥️ a fila do operador renderiza, e mostra o pedido expirado com formu
     app(CertidaoPedidoService::class)->verificar($pedido);
 
     $this->actingAs($admin)
-        ->get(route('app.admin.atendimento-assistido.index'))
+        ->get(route('app.admin.index', ['fila' => 'assistido', 'detalhes' => 1]))
         ->assertOk()
-        ->assertSee('Prazo vencido')
-        ->assertSee('Entregar documento');
+        ->assertSee('Prazo Vencido')
+        ->assertSee('Entregar Documento');
 });

@@ -90,20 +90,28 @@ class MargemDiariaService
         $total['consumo'] = round($total['consumo'], 2);
         $total['margem'] = round($total['consumo'] - $total['custo'], 2);
 
+        return ['data' => $dia->format('d/m/Y'), 'linhas' => $linhas, 'total' => $total]
+            + $this->entradas($dia->startOfDay(), $dia->startOfDay()->addDay());
+    }
+
+    /** @return array{planos:float,depositos:float} Período local com fim exclusivo. */
+    public function entradas(CarbonImmutable $inicio, CarbonImmutable $fim): array
+    {
+        $de = $inicio->utc();
+        $ate = $fim->utc();
         // Uma cobrança pode ficar pendente de um dia para o outro. O Asaas informa a
         // data local do pagamento e os depósitos têm o instante em que o saldo entrou.
         $dataAsaas = "case when p.gateway = 'asaas' then coalesce(nullif(p.payload->>'paymentDate', ''), nullif(p.payload->'cobranca'->>'paymentDate', '')) end";
         $entradas = $this->auditoria->pagamentosAprovados()
             ->whereNotIn('p.user_id', $this->auditoria->usuariosInternos())
             ->whereIn('p.tipo', ['subscription', 'avulso', 'recarga', 'recarga_ativacao', 'auto_topup'])
-            ->where(fn ($q) => $q->whereRaw("$dataAsaas = ?", [$dia->toDateString()])
+            ->where(fn ($q) => $q->whereRaw("$dataAsaas >= ? and $dataAsaas < ?", [$inicio->toDateString(), $fim->toDateString()])
                 ->orWhere(fn ($q) => $q->whereRaw("$dataAsaas is null")
                     ->whereRaw('coalesce(p.credited_at, p.created_at) >= ? and coalesce(p.credited_at, p.created_at) < ?', [$de, $ate])))
             ->selectRaw("coalesce(sum(p.valor) filter (where p.tipo = 'subscription'), 0) as planos,
                 coalesce(sum(p.valor) filter (where p.tipo <> 'subscription'), 0) as depositos")->first();
 
-        return ['data' => $dia->format('d/m/Y'), 'linhas' => $linhas, 'total' => $total,
-            'planos' => (float) $entradas->planos, 'depositos' => (float) $entradas->depositos];
+        return ['planos' => (float) $entradas->planos, 'depositos' => (float) $entradas->depositos];
     }
 
     private function consumo(CarbonImmutable $de, CarbonImmutable $ate): Builder

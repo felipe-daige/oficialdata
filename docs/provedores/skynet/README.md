@@ -142,7 +142,7 @@ caminhos** (`SkynetProvider` e `SkynetService`), tira da venda as fontes com `pr
 `VERIFICACAO_PENDENTE`. Robô **não** resolve o captcha: quem resolve é gente, no app do Telegram da
 conta da ponte.
 
-**Liberação automática:** `skynet:verificacao vigiar` roda a cada minuto e, com trava, lê o histórico
+**Liberação automática:** `skynet:verificacao vigiar` roda a cada minuto, só com a trava (sem ela o agendador nem sobe o processo, desde 23/12/2026), e lê o histórico
 do chat (grátis, não envia mensagem). Sinal medido em 13/11: o bot **apaga** a mensagem do desafio
 resolvido e mantém a do desafio que só expirou. Libera quando um desafio vigiado some, ou quando o bot
 volta a responder normalmente a uma mensagem nossa posterior à trava. Manual:

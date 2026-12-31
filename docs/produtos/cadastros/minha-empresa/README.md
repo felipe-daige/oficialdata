@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-10-02
+atualizado: 2026-12-22
 owner: Felipe + Claude
 tags: [produtos, cadastros, minha-empresa]
 ---
@@ -92,7 +92,11 @@ tags: [produtos, cadastros, minha-empresa]
 - `is_empresa_propria` é definido apenas pela criação automática da conta; cockpit e CRUD de clientes não podem reatribuí-lo.
 - Nenhuma migration nova; zero mudança de schema.
 
+- [x] O cabeçalho oferece a consulta e o histórico da empresa própria.
+
 ## Log de progresso
+
+- 22/12/2026 | Retirado o atalho “Baixar Dossiê” com a remoção do [PDF de cadastro](../perfil-cliente-participante/README.md#exportação-do-perfil).
 
 - 2026-07-05 — composição visual refeita para eliminar espaços reservados por cards de alturas diferentes; breakpoint das colunas principais movido para `xl`; Blade, Vite e suíte `MinhaEmpresaTest` validados (20 testes, 53 asserções; 1 skip preexistente por configuração de sessão).
 - 2026-07-15 — removidos “Alterar empresa”, tela/endpoint de seleção e mutação de `is_empresa_propria` pelo CRUD de clientes; ver [`remover-alteracao-empresa-propria.md`](remover-alteracao-empresa-propria.md).

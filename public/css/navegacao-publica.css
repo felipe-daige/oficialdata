@@ -6,28 +6,30 @@
 }
 .lp-header {
   --menu-bg: #fff;
-  --menu-tile: #f5f8fd;
-  --menu-border: #dae4f1;
-  --menu-text: #12243e;
-  --menu-muted: #50637e;
-  --menu-hover: #e9f1ff;
-  --menu-accent: #1855b8;
+  --menu-tile: #f4f6f9;
+  --menu-border: #dce2ea;
+  --menu-text: #0e1a2b;
+  --menu-muted: #45536a;
+  --menu-hover: #e8effd;
+  --menu-accent: #1a4fd0;
   position: sticky;
   top: 0;
   z-index: 50;
   color: #fff;
   font: 550 15px/1.4 var(--font-sans);
-  background: #0b172b;
-  border-bottom: 1px solid #253852;
+  background: #0e1a2b;
+  border-bottom: 1px solid #1b2940;
 }
 [data-theme="dark"] .lp-header {
-  --menu-bg: #0f1e33;
-  --menu-tile: #162842;
-  --menu-border: #2b425e;
-  --menu-text: #f4f8ff;
-  --menu-muted: #b6c9e1;
-  --menu-hover: #1d3658;
-  --menu-accent: #97c4ff;
+  --menu-bg: #121821;
+  --menu-tile: #19212d;
+  --menu-border: #27313f;
+  --menu-text: #e9eef5;
+  --menu-muted: #b4c0cf;
+  --menu-hover: #172446;
+  --menu-accent: #8db0ff;
+  background: #06090e;
+  border-bottom-color: #19212d;
 }
 .lp-header :is(a, summary, button) {
   cursor: pointer;

@@ -72,8 +72,8 @@ it('a edição do usuário mostra a chave do plantão', function () {
     $operador = User::factory()->create(['is_admin' => true]);
     $socio = User::factory()->create(['is_admin' => true]);
 
-    $this->actingAs($operador)->get(route('app.admin.usuarios.edit', $socio->id))
+    $this->actingAs($operador)->get(route('app.admin.cliente', ['user' => $socio->id, 'editar' => $socio->id]))
         ->assertOk()
-        ->assertSee('E-mails de aviso do admin (plantão)')
+        ->assertSee('E-mails de Aviso do Admin (Plantão)')
         ->assertSee('name="avisos_admin_email"', false);
 });

@@ -4,6 +4,9 @@ namespace App\Services\Relatorios;
 
 use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Services\Cartorio\LeituraMatricula;
+use App\Services\Consultas\Contracts\FonteProcessual;
+use App\Services\Consultas\FonteRegistry;
+use App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte;
 use Carbon\CarbonImmutable;
 
 /**
@@ -20,7 +23,28 @@ class ComposicaoImovel
      * `compra` = R2 "Posso comprar?"; `anunciar` = "Pronto para anunciar", a versão leve: o dono leva
      * só processos e não há donos anteriores (Felipe, 01/12/2026).
      */
-    public const MODOS = ['compra', 'anunciar', 'escritura', 'vigia'];
+    // `regular` = "Meu imóvel está regular?" (Felipe, 22/12/2026): matrícula lida, IPTU e CIB, sem certidão de pessoa.
+    public const MODOS_RURAIS = ['terra', 'arrendar', 'garantia'];
+
+    public const MODOS_COM_PROPRIETARIOS = ['arrendar', 'garantia'];
+
+    public const MODOS = ['compra', 'anunciar', 'escritura', 'vigia', 'regular', ...self::MODOS_RURAIS];
+
+    public const MAPA_TERRA = 'mapa_propriedade';
+
+    // Certidão do ITR pelo PRODUTO (25/12/2026): o `CaminhoDiretoResolver` usa o robô próprio quando liberado e vivo, a
+    // revenda no resto. Pela chave do robô, com ele fechado, a pergunta dos papéis saía sempre sem resposta.
+    public const CAFIR = 'nirf_imovel';
+
+    public const CCIR = 'sncr_ccir';
+
+    public const VINCULOS_RURAIS = 'vinculos_imovel_rural';
+
+    public const CPR = 'cpr_cedulas';
+
+    public const PROPRIETARIO_GARANTIA = ['sit_trabalho_escravo', 'ambiental_documento'];
+
+    public const VENDEDOR_TERRA = ['ambiental_documento', 'ibama_debitos', 'sit_trabalho_escravo'];
 
     /** Kit da escritura: documentos do imóvel (o ônus só quando o catálogo o libera). */
     public const ESCRITURA_IMOVEL = ['registradores_certidao', 'registradores_certidao_onus'];
@@ -28,6 +52,9 @@ class ComposicaoImovel
     public const MATRICULA = 'registradores_matricula';
 
     public const IPTU = 'cnd_imovel_municipal';
+
+    /** Cadastro Imobiliário Brasileiro (CIB, 22/12/2026): cadastro da prefeitura pela Receita. */
+    public const CIB = 'cib_imovel';
 
     public const PROTESTOS_VIGIA = 'protestos';
 
@@ -64,11 +91,31 @@ class ComposicaoImovel
         if ($modo === 'escritura') {
             return $this->vendedorEscritura($tipoPessoa, $ufImovel, $ufDomicilio);
         }
+        // Meu imóvel está regular?: o dono só é conferido com a matrícula, sem certidão.
+        if ($modo === 'regular') {
+            return [];
+        }
         if ($modo === 'vigia') {
             return $this->vendedorVigia($tipoPessoa, $ufImovel);
         }
-        if ($modo !== 'anunciar') {
-            return $this->vendedor($tipoPessoa, $ufImovel, $ufDomicilio);
+        if ($modo === 'garantia') {
+            $fontes = $this->filtrar(self::PROPRIETARIO_GARANTIA, $tipoPessoa);
+            if (app(FonteRegistry::class)->get(self::CPR) !== null) {
+                $fontes[] = self::CPR;
+            }
+
+            return array_filter([strtoupper($ufImovel) => $fontes]);
+        }
+        if (! in_array($modo, ['anunciar', 'arrendar'], true)) {
+            $mapa = $this->vendedor($tipoPessoa, $ufImovel, $ufDomicilio);
+            if ($modo === 'terra') {
+                $uf = strtoupper($ufImovel);
+                $mapa[$uf] = array_values(array_unique([
+                    ...($mapa[$uf] ?? []), ...$this->filtrar(self::VENDEDOR_TERRA, $tipoPessoa),
+                ]));
+            }
+
+            return array_filter($mapa);
         }
 
         return array_filter([strtoupper($ufImovel) => $this->donoAnterior($tipoPessoa, $ufImovel)]);
@@ -135,8 +182,8 @@ class ComposicaoImovel
         $uf = strtoupper($ufImovel);
 
         return array_filter([$uf => $this->filtrar(array_merge(
-            $this->essencial->processosDaUf($uf, $tipoPessoa),
-            $this->essencial->processosFederais($uf, $tipoPessoa),
+            $this->processosVigia($uf, $tipoPessoa),
+            $this->processosVigia($uf, $tipoPessoa, federal: true),
             [self::PROTESTOS_VIGIA],
         ), $tipoPessoa)]);
     }
@@ -147,8 +194,79 @@ class ComposicaoImovel
         $uf = strtoupper($uf);
 
         return $this->filtrar([self::MATRICULA], 'PJ', aceitarQualquerTipo: true) !== []
-            && $this->filtrar($this->essencial->processosDaUf($uf, 'PF'), 'PF') !== []
+            && $this->filtrar($this->processosVigia($uf, 'PF'), 'PF') !== []
             && $this->filtrar([self::PROTESTOS_VIGIA], 'PF') !== [];
+    }
+
+    /**
+     * Processos do vigia na UF, do TJ ou (`$federal`) da Justiça Federal: o mapa compartilhado com R1 a R4 mais o
+     * próprio do vigia (`relatorios.imovel.vigia.processos` e `trf_processos`). No próprio, fonte sem prova para o
+     * tipo de pessoa fica fora, e o PDPJ entra só no grau que nenhuma fonte própria cobre (regra da busca nacional,
+     * {@see \App\Services\Monitoramento\ComposicaoVarreduraJudicial}). O compartilhado segue como R1 a R4 o leem.
+     *
+     * @return list<string>
+     */
+    public function processosVigia(string $uf, string $tipoPessoa, bool $federal = false): array
+    {
+        $uf = strtoupper($uf);
+        $compartilhado = $federal ? $this->essencial->processosFederais($uf, $tipoPessoa) : $this->essencial->processosDaUf($uf, $tipoPessoa);
+        $proprio = $this->essencial->processosPorDocumento(array_values(array_filter(
+            (array) config('relatorios.imovel.vigia.'.($federal ? 'trf_processos' : 'processos').'.'.$uf, []),
+            fn (string $chave) => self::provadaPara($chave, $tipoPessoa),
+        )), $tipoPessoa);
+        $todas = array_values(array_unique(array_merge($compartilhado, $proprio)));
+
+        // PDPJ do mapa próprio que é reserva: fora dos tribunais em que ele corre ao lado da fonte própria.
+        $aoLado = array_map(fn (string $s) => PdpjProcessosFonte::TRIBUNAIS[$s][0] ?? '', (array) config('advocacia.pdpj_ao_lado_da_propria', []));
+        $reservas = [];
+        foreach ($proprio as $chave) {
+            $fonte = $this->catalogo->fonteDe($chave);
+            if ($fonte instanceof PdpjProcessosFonte && ! in_array($fonte->segmento(), $aoLado, true)) {
+                $reservas[$chave] = $fonte;
+            }
+        }
+        if ($reservas === []) {
+            return $todas;
+        }
+
+        $grausProprios = [];
+        foreach ($todas as $chave) {
+            $fonte = $this->catalogo->fonteDe($chave);
+            if ($fonte instanceof FonteProcessual && ! $fonte instanceof PdpjProcessosFonte) {
+                foreach ($fonte->tribunaisAtendidos() as $segmento) {
+                    $grausProprios[$segmento] = array_merge($grausProprios[$segmento] ?? [], array_map('intval', $fonte->grausAtendidos()));
+                }
+            }
+        }
+
+        return array_values(array_filter($todas, fn (string $chave) => ! isset($reservas[$chave])
+            || array_diff($reservas[$chave]->grausAtendidos(), $grausProprios[$reservas[$chave]->segmento()] ?? []) !== []));
+    }
+
+    /** A busca nacional tem prova desta fonte para o tipo de pessoa? Sem registro de prova, decide o catálogo. */
+    private static function provadaPara(string $chave, string $tipoPessoa): bool
+    {
+        $prova = config("varredura_judicial.fontes.{$chave}");
+
+        return ! is_array($prova) || in_array(strtoupper($tipoPessoa), (array) ($prova['pessoas'] ?? []), true);
+    }
+
+    /**
+     * Toda chave do mapa próprio do vigia, para quem classifica fonte por grupo e UF (`LeitorResultados::grupoDe`,
+     * `TrilhaRelatorio`): ali elas são processos, como as do mapa compartilhado.
+     *
+     * @return list<string>
+     */
+    public static function chavesProcessosVigia(): array
+    {
+        $chaves = [];
+        foreach (['processos', 'trf_processos'] as $mapa) {
+            foreach ((array) config("relatorios.imovel.vigia.{$mapa}", []) as $lista) {
+                array_push($chaves, ...array_map('strval', (array) $lista));
+            }
+        }
+
+        return array_values(array_unique($chaves));
     }
 
     /** @return array<string, array{acesa: bool}> */
@@ -225,17 +343,21 @@ class ComposicaoImovel
         return $saida;
     }
 
-    /** @return list<string> */
     /**
      * Certidões cíveis do TJ da UF que saem com o que o kit pede do vendedor (nome, CPF e nascimento).
      * A do TJSP, por exemplo, exige gênero e RG ou CIN: sem esses campos no pedido a origem recusa, e
      * a recusa é cobrada. Fica fora, e o estado só acende quando o formulário pedir esses dados.
+     * Soma as cíveis só do Kit (`relatorios.imovel.escritura.civel`), que não mexem em R1, R3 e R4.
      *
      * @return list<string>
      */
     private function civelEscritura(string $uf, string $tipoPessoa): array
     {
-        $civel = $this->essencial->certidoesTj($uf, $tipoPessoa)['civel'] ?? [];
+        $uf = strtoupper($uf);
+        $civel = array_values(array_unique(array_merge(
+            $this->essencial->certidoesTj($uf, $tipoPessoa)['civel'] ?? [],
+            $this->filtrar((array) config("relatorios.imovel.escritura.civel.{$uf}", []), $tipoPessoa),
+        )));
         if ($tipoPessoa !== 'PF') {
             return $civel;
         }
@@ -304,6 +426,54 @@ class ComposicaoImovel
         }
 
         return $this->filtrar([self::IPTU], 'PJ', aceitarQualquerTipo: true);
+    }
+
+    /**
+     * CIB quando o pedido trouxe o código ou a inscrição (`opcoes.cib`). Fonte fora do ar some sem quebrar.
+     *
+     * @return list<string>
+     */
+    public function cib(array $opcoes): array
+    {
+        $cib = (array) ($opcoes['cib'] ?? []);
+        if (trim((string) ($cib['cib'] ?? '')) === '' && trim((string) ($cib['inscricao'] ?? '')) === '') {
+            return [];
+        }
+
+        return $this->filtrar([self::CIB], 'PJ', aceitarQualquerTipo: true);
+    }
+
+    /** O alvo do `cib_imovel`: o código, ou a cidade, a UF e a inscrição (`CibImovelFonte::params`). */
+    public static function alvoCib(array $cib): array
+    {
+        $codigo = trim((string) ($cib['cib'] ?? ''));
+
+        return $codigo !== '' ? ['cib' => $codigo]
+            : ['imovel_municipio' => (string) ($cib['municipio'] ?? ''), 'imovel_uf' => (string) ($cib['uf'] ?? ''), 'inscricao_imobiliaria' => (string) ($cib['inscricao'] ?? '')];
+    }
+
+    /** Um alvo por cadastro rural. A matriz do lote aplica as travas de cada fonte. */
+    public function alvosTerra(array $opcoes, string $tipoPessoa): array
+    {
+        $modo = $opcoes['modo'] ?? null;
+        if (! in_array($modo, self::MODOS_RURAIS, true)) {
+            return [];
+        }
+
+        $alvos = [self::MAPA_TERRA => ['fontes' => [self::MAPA_TERRA], 'campos' => ['car' => $opcoes['car']]]];
+        if ($modo === 'arrendar' && app(FonteRegistry::class)->get(self::VINCULOS_RURAIS) !== null) {
+            $alvos[self::VINCULOS_RURAIS] = ['fontes' => [self::VINCULOS_RURAIS], 'campos' => ['car' => $opcoes['car']]];
+        }
+        if ($modo === 'terra' && ! empty($opcoes['nirf'])) {
+            $alvos[self::CAFIR] = ['fontes' => [self::CAFIR], 'campos' => ['nirf' => $opcoes['nirf']]];
+        }
+        if (! empty($opcoes['ccir'])) {
+            // Para CNPJ, o lote enriquece o alvo com a natureza jurídica do cadastro da Receita.
+            $fontes = $tipoPessoa === 'PJ' ? ['cadastro', self::CCIR] : [self::CCIR];
+            $alvos[self::CCIR] = ['fontes' => $fontes, 'campos' => $opcoes['ccir']];
+        }
+
+        return $alvos;
     }
 
     public static function ehSaoPauloCapital(?string $municipio): bool
@@ -383,12 +553,15 @@ class ComposicaoImovel
             }
         }
         // Pronto para anunciar e Kit da escritura não consultam donos anteriores.
-        $max = in_array($modo, ['anunciar', 'escritura'], true) ? 0 : (int) config('relatorios.imovel.donos_anteriores_max', 2);
+        $max = in_array($modo, ['anunciar', 'escritura', 'regular', ...self::MODOS_COM_PROPRIETARIOS], true) ? 0 : (int) config('relatorios.imovel.donos_anteriores_max', 2);
         for ($i = 0; $i < $max; $i++) {
             $todas = array_merge($todas, $this->donoAnterior('PF', $ufImovel));
         }
         if ($comPrefeitura) {
             $todas = array_merge($todas, $this->filtrar((array) config('relatorios.imovel.prefeitura_sp', []), 'PJ', true));
+        }
+        if ($modo === 'regular') {
+            $todas = array_merge($todas, $this->filtrar([self::CIB, self::IPTU], 'PJ', true));
         }
 
         return $todas;

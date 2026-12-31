@@ -2,6 +2,8 @@
 
 // tests/Feature/Marketing/ChapeuNavegacaoTest.php
 use App\Models\User;
+use App\Support\Admin\MenuAdmin;
+use App\Support\NavegacaoComunicacao;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 use function Pest\Laravel\actingAs;
@@ -40,17 +42,10 @@ it('a rota que gravava o chapéu não existe mais', function () {
     expect(\Illuminate\Support\Facades\Route::has('app.chapeu.salvar'))->toBeFalse();
 });
 
-it('no console a sidebar vira o console e some com o menu de cliente', function () {
-    $html = actingAs($this->admin)->get('/app/admin')->assertOk()->getContent();
-
-    foreach (['Central', 'Fontes e provedores', 'Comercial', 'Operação', 'Sistema'] as $grupo) {
-        expect($html)->toContain($grupo);
-    }
-
-    expect($html)->toContain('popovertarget="sidebar-grupo-comercial"')
-        ->toContain('href="/app/admin/acordos"')
-        ->not->toContain('>Meus Arquivos<')
-        ->and($html)->not->toContain('Status dos serviços');
+it('o painel administrativo exibe suas abas e separa os destinos de cliente', function () {
+    $html = actingAs($this->admin)->get('/app/admin/dinheiro?gaveta=analytics')->assertOk()->getContent();
+    expect($html)->toContain('class="adm-rail"', 'Clientes', 'Dinheiro', 'Fontes', 'Ofertas', 'Sistema')
+        ->not->toContain('>Meus Arquivos<', 'Status dos serviços');
 });
 
 it('o mesmo admin volta ao menu do produto ao sair do console', function () {
@@ -71,36 +66,27 @@ it('produto, console e marketing dispensam a troca de visão', function () {
     expect(actingAs($this->admin)->get('/app/dashboard')->getContent())
         ->not->toContain('aria-label="Visão da navegação"');
 
-    expect(actingAs($this->admin)->get('/app/admin')->getContent())
+    expect(actingAs($this->admin)->get('/app/admin/dinheiro')->assertOk()->getContent())
         ->not->toContain('aria-label="Visão da navegação"');
 
     expect(actingAs($this->marketing)->get('/app/marketing')->getContent())
         ->not->toContain('aria-label="Visão da navegação"');
 });
 
-it('o console não repete os 6 grupos dentro da página', function () {
-    $html = actingAs($this->admin)->get('/app/admin/fontes')->assertOk()->getContent();
-
-    // A faixa de 1º nível saiu: quem lista os grupos é a sidebar. O 2º nível (telas do grupo) fica.
-    expect($html)->not->toContain('aria-label="Seções do console administrativo"')
-        ->and($html)->toContain('aria-label="Telas de Fontes e provedores"');
+it('o catálogo antigo abre a aba Fontes', function () {
+    actingAs($this->admin)->get('/app/admin/fontes/catalogo')->assertRedirect(route('app.admin.fontes'));
 });
 
-it('os grupos do console vêm da mesma fonte das abas da página', function () {
-    expect(array_keys(\App\Support\AdminNav::grupos()))
-        ->toBe(['visao', 'analytics', 'usuarios', 'trilha-consultas', 'operacao', 'comercial', 'fontes', 'sessoes', 'mensageria', 'assistente', 'sistema'])
-        ->and(\App\Support\AdminNav::grupoDoCaminho('/app/admin/analytics?periodo=7'))->toBe('analytics')
-        ->and(\App\Support\AdminNav::grupoAtivo('kits'))->toBe('comercial')
-        ->and(\App\Support\AdminNav::grupoAtivo('integracoes'))->toBe('fontes')
-        ->and(\App\Support\AdminNav::grupoDoCaminho('app/admin/usuarios/571'))->toBe('usuarios')
-        ->and(\App\Support\AdminNav::grupoDoCaminho('app/admin/consultas'))->toBe('trilha-consultas')
-        ->and(\App\Support\AdminNav::grupoDoCaminho('app/admin'))->toBe('visao')
-        ->and(\App\Support\AdminNav::grupoDoCaminho('app/dashboard'))->toBeNull();
+it('as abas de celular e desktop compartilham destinos e rótulos', function () {
+    $this->actingAs($this->admin);
+    foreach (MenuAdmin::itens('sistema') as $item) {
+        expect(MenuAdmin::destinos()[$item['href']])->toBe($item['rotulo']);
+    }
 });
 
 it('o console e o marketing oferecem saída para o produto', function () {
-    $noConsole = actingAs($this->admin)->get('/app/admin')->assertOk()->getContent();
-    expect($noConsole)->toContain('Voltar ao painel');
+    $noConsole = actingAs($this->admin)->get('/app/admin/dinheiro')->assertOk()->getContent();
+    expect($noConsole)->toContain('Voltar ao Estúdio', route('app.investigacao.estudio.index'));
 
     $noMarketing = actingAs($this->marketing)->get('/app/marketing')->assertOk()->getContent();
     expect($noMarketing)->toContain('Voltar ao painel');
@@ -123,21 +109,25 @@ it('o menu do produto não ganha botão de voltar', function () {
         ->not->toContain('Voltar ao painel');
 });
 
-it('admin mantém os mesmos destinos na sidebar de admin e marketing', function () {
-    foreach (['/app/admin', '/app/marketing', '/app/marketing/funil'] as $rota) {
+it('admin alcança as sete abas no painel e Comunicação pelo menu de marketing', function () {
+    $painel = actingAs($this->admin)->get('/app/admin/dinheiro')->assertOk();
+    foreach (MenuAdmin::destinos() as $href => $rotulo) {
+        $painel->assertSee($href, false);
+    }
+    $painel->assertSee('href="/app/whatsapp"', false);
+    foreach (['/app/marketing', '/app/marketing/funil'] as $rota) {
         $html = actingAs($this->admin)->get($rota)->assertOk()->getContent();
         preg_match('/<aside\b.*?<\/aside>/s', $html, $matches);
-        expect($matches[0])->not->toContain('data-admin-local-nav')
-            ->and($matches[0])->toMatch('/<a href="\/app\/admin\/analytics" data-link data-sidebar-link/');
-        foreach (\App\Support\AdminNav::gruposPara($this->admin) as $grupo) {
-            expect($matches[0])->toContain('href="'.$grupo['href'].'"');
+        expect($matches[0])->toContain('href="/app/admin"');
+        foreach (NavegacaoComunicacao::itens($this->admin) as [$rotulo, $href]) {
+            expect($matches[0])->toContain('href="'.$href.'"');
         }
     }
 });
 
 it('marketing não recebe destinos administrativos e não acessa URLs administrativas', function () {
-    expect(array_keys(\App\Support\AdminNav::gruposPara($this->marketing)))
-        ->toBe(['mensageria']);
+    expect(array_keys(NavegacaoComunicacao::itens($this->marketing)))
+        ->toBe(['whatsapp', 'clientes', 'funil', 'materiais']);
     $html = actingAs($this->marketing)->get('/app/marketing')->assertOk()->getContent();
     preg_match('/<aside\b.*?<\/aside>/s', $html, $matches);
     expect($matches[0])->not->toContain('href="/app/admin');
@@ -147,7 +137,7 @@ it('marketing não recebe destinos administrativos e não acessa URLs administra
 
 it('revogar WhatsApp oculta o destino e bloqueia leitura e envio', function () {
     \App\Models\WhatsappAgente::create(['user_id' => $this->marketing->id, 'ativo' => false]);
-    expect(array_keys(\App\Support\AdminNav::gruposPara($this->marketing)['mensageria']['filhos']))->toBe(['marketing', 'funil', 'materiais']);
+    expect(array_keys(NavegacaoComunicacao::itens($this->marketing)))->toBe(['clientes', 'funil', 'materiais']);
     $html = actingAs($this->marketing)->get('/app/marketing')->assertOk()->getContent();
     expect($html)->not->toContain('href="/app/whatsapp"');
     actingAs($this->marketing)->get('/app/whatsapp')->assertForbidden();
@@ -157,19 +147,20 @@ it('revogar WhatsApp oculta o destino e bloqueia leitura e envio', function () {
 });
 
 it('cliente e visitante não recebem grupos do console', function () {
-    expect(\App\Support\AdminNav::gruposPara($this->cliente))->toBe([])
-        ->and(\App\Support\AdminNav::gruposPara(null))->toBe([]);
+    expect(NavegacaoComunicacao::itens($this->cliente))->toBe([])
+        ->and(NavegacaoComunicacao::itens(null))->toBe([]);
     actingAs($this->cliente)->get('/app/marketing')->assertForbidden();
     actingAs($this->cliente)->get('/app/admin')->assertForbidden();
     actingAs($this->cliente)->get('/app/whatsapp')->assertForbidden();
 });
 
-it('as quatro abas entregam a estrutura compartilhada também por SPA', function () {
+it('as abas de comunicação entregam a estrutura compartilhada também por SPA', function () {
+    actingAs($this->admin)->get('/app/admin/novidades', ['X-Requested-With' => 'XMLHttpRequest'])
+        ->assertRedirect(route('app.admin.sistema', ['gaveta' => 'novidades']));
     foreach ([
         '/app/whatsapp' => 'whatsapp',
         '/app/marketing' => 'clientes',
         '/app/marketing/funil' => 'funil',
-        '/app/admin/novidades' => 'novidades',
     ] as $url => $tab) {
         $response = actingAs($this->admin)->get($url, ['X-Requested-With' => 'XMLHttpRequest']);
         $response->assertOk()

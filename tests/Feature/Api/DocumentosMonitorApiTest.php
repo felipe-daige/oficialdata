@@ -105,7 +105,7 @@ it('pede com a cotação mostrada: lote a R$ 0, sem débito, e a mesma referênc
         ->and((float) $lote->creditos_cobrados)->toBe(0.0)->and(data_get($lote->resultado_resumo, 'documento_parceiro.preco.total'))->toEqual(110.3)
         ->and(app(App\Services\SaldoService::class)->getBalance($owner->fresh()))->toEqual(0.0)
         ->and(ConsultaLote::count())->toBe(1);
-    Queue::assertPushed(AndarMonitorRegistralJob::class, fn ($j) => $j->passo === 'enviar' && $j->pedidoId === $p->id);
+    Queue::assertPushed(AndarMonitorRegistralJob::class, fn ($j) => $j->passo === 'enviar' && $j->pedidoId === $p->id && $j->queue === 'parceiro');
 });
 
 it('cartório subiu depois do Pix, ou fora da lista: recusa sem abrir nada', function () {
@@ -125,7 +125,11 @@ it('acompanha: processando no envio, monitorando com o protocolo e o período, c
     [$p, $protocolo] = monApiPedido($this, $t);
     $this->getJson("/v1/documentos/{$protocolo}", monApiH($t))->assertOk()->assertJsonPath('data.0.status', 'processando');
 
+    $this->travel(10)->seconds();
     app(M::class)->registrarProtocolo($p->fresh(), 'MR123456');
+    $this->postJson('/v1/andamentos', ['documentos' => [(int) $protocolo]], monApiH($t))->assertOk()
+        ->assertJsonPath("data.0.documentos.{$protocolo}.status", 'monitorando')
+        ->assertJsonPath("data.0.documentos.{$protocolo}.atualizado_em", $p->fresh()->updated_at->toIso8601String());
     $this->getJson("/v1/documentos/{$protocolo}", monApiH($t))->assertOk()
         ->assertJsonPath('data.0.status', 'monitorando')->assertJsonPath('data.0.monitor.protocolo_onr', 'MR123456')
         ->assertJsonPath('data.0.monitor.inicio', '09/12/2026')->assertJsonPath('data.0.monitor.termino', '08/01/2027')

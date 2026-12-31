@@ -43,10 +43,21 @@ class AlcanceBuscaNacional
     {
         $rodou = array_values(array_filter((array) ($lote->resultado_resumo['busca_nacional']['fontes'] ?? $lote->fontes_selecionadas ?? []), 'is_string'));
         $documento = preg_replace('/\D/', '', (string) ($lote->resultado_resumo['busca_nacional']['documento'] ?? ''));
-        $tipo = strlen((string) $documento) === 11 ? 'PF' : 'PJ';
+
+        return $this->lacunasDe($rodou, strlen((string) $documento) === 11 ? 'PF' : 'PJ', (int) $lote->user_id);
+    }
+
+    /**
+     * O mesmo, para quem sabe as fontes e não tem o lote da busca nacional.
+     *
+     * @param  list<string>  $rodou
+     * @return list<array{sigla: string, sistema: string, grau: ?int, graus: list<int>, motivo: string, codigo: string, cnj: bool}>
+     */
+    public function lacunasDe(array $rodou, string $tipo, int $userId): array
+    {
         $fora = (array) config('api.busca_nacional.fontes_fora', []);
 
-        $composicao = $this->composicao->paraPessoa($tipo, (int) $lote->user_id, $fora);
+        $composicao = $this->composicao->paraPessoa($tipo, $userId, $fora);
         $candidatas = [];
         foreach ((array) ($composicao['pendencias'] ?? []) as $p) {
             $candidatas[(string) $p['chave']] ??= (string) $p['motivo'];

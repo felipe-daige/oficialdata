@@ -233,3 +233,17 @@ it('a venda não é mais recusada na admissão; com a espera desligada é, e o a
     Queue::assertPushed(AvisarPortaAdminJob::class, 1);
     Queue::assertPushed(AvisarPortaAdminJob::class, fn ($j) => str_contains(serialize($j), 'venda de cartório recusada'));
 });
+
+it('a retomada de caixa respeita o canal do lote', function (string $origem, array $resumo, ?string $fila) {
+    caixaOnrCurto();
+    App\Models\ConsultaLote::whereKey($this->lote)->update(['origem' => $origem, 'resultado_resumo' => $resumo]);
+    app(MatriculaOnrPedidoService::class)->pedir($this->alvoVm);
+    $this->travel(16)->minutes();
+    $this->artisan('onr:retomar-espera-caixa')->assertSuccessful();
+    Queue::assertPushed(RetomarPedidoOnrJob::class, fn ($job) => $job->queue === $fila);
+    Http::assertNothingSent();
+})->with([
+    ['parceiro', [], 'parceiro'],
+    ['relatorio', ['relatorio_parceiro' => true], 'parceiro'],
+    ['relatorio', [], null],
+]);

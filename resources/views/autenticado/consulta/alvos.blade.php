@@ -1,3 +1,5 @@
+<link rel="stylesheet" href="/css/acesso-restrito.css?v={{ filemtime(public_path('css/acesso-restrito.css')) }}">
+<script src="/js/estudio-navegacao.js?v={{ filemtime(public_path('js/estudio-navegacao.js')) }}"></script>
 {{-- Consulta pelo alvo · etapa 1 "Quem você vai consultar?" (piloto, só admin — ConsultaPorAlvo).
      A tela só MONTA a relação: quem cria alvo, casa lista colada e cobra continua sendo o
      ConsultaController de sempre, e o que sai daqui é só `/app/consultas?alvo=cliente:1,…`.
@@ -44,7 +46,13 @@
     </header>
 
     <section class="ca-console" aria-label="Adicionar alvo">
-        <div class="ca-busca-intro"><p class="ca-sobretitulo">Seleção de alvos</p><h1>Quem você vai consultar?</h1><p>Adicione pessoas e empresas ou escolha na sua carteira.</p></div>
+        <div class="ca-busca-intro"><p class="ca-sobretitulo">Seleção de alvos</p><h1>Quem você vai consultar?</h1><p>Adicione pessoas e empresas ou escolha na sua carteira.</p>
+            @if($kycLiberado ?? false)
+                <p><a href="{{ route('app.relatorios.historico', ['estudio' => 1]) }}#checagem" class="ca-link">Checagem de empresa: cole uma lista de CNPJ</a></p>
+            @else
+                <div>Checagem de Empresa <x-acesso-restrito nome="Checagem de Empresa" /></div>
+            @endif
+        </div>
         <div class="ca-entradas">
             <div class="ca-entradas-cabecalho">
                 <p class="ca-rotulo">Outras formas de consultar</p>
@@ -53,21 +61,18 @@
             <div class="ca-entradas-opcoes" role="group" aria-label="Tipo de busca">
                 <button type="button" class="ca-btn" data-entrada="pessoa" aria-pressed="true">Pessoa ou empresa</button>
                 <button type="button" class="ca-btn" data-entrada="imovel" aria-pressed="false">Imóvel · matrícula</button>
-                {{-- Telefone e placa aparecem para TODOS, mas só a conta habilitada usa
-                     (`entradasBloqueadas`, do FonteSensivel): o chip trancado explica o
-                     caminho em vez de sumir. --}}
+
                 @foreach(['nome' => 'CPF pelo nome', 'telefone' => 'Telefone ou celular', 'placa' => 'Veículo · placa'] as $entradaChave => $entradaRotulo)
-                    @php($entradaTrancada = in_array($entradaChave, $entradasBloqueadas ?? [], true))
-                    <button type="button" class="ca-btn" data-entrada="{{ $entradaChave }}" aria-pressed="false"
-                            @if($entradaTrancada) data-bloqueada="1" aria-disabled="true" aria-describedby="ca-entrada-bloqueio" @endif>
-                        @if($entradaTrancada)
-                            <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path stroke-linecap="round" d="M8 11V8a4 4 0 118 0v3"/></svg>
-                        @endif
-                        {{ $entradaRotulo }}
-                    </button>
+                    @if($oferta = $entradasBloqueadas[$entradaChave] ?? null)
+                        <div class="ca-btn odLinhaRestrita">
+                            <span>{{ $entradaRotulo }}</span>
+                            <x-acesso-restrito :nome="$oferta['nome']" :oferta="$oferta" />
+                        </div>
+                    @else
+                        <button type="button" class="ca-btn" data-entrada="{{ $entradaChave }}" aria-pressed="false">{{ $entradaRotulo }}</button>
+                    @endif
                 @endforeach
             </div>
-            <p class="ca-aviso ca-entrada-bloqueio" id="ca-entrada-bloqueio" role="status" hidden></p>
 
         </div>
 

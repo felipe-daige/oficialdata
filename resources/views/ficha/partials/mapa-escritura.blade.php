@@ -66,7 +66,7 @@
     ];
     $ufInicial = ($ufInicial ?? '') !== '' && ($mapa[$ufInicial]['acesa'] ?? false) ? $ufInicial : '';
 @endphp
-<svg class="a-mapa" viewBox="0 0 600 510" role="radiogroup" aria-label="Estado do imóvel" data-escritura="{{ json_encode($mapa) }}" xmlns="http://www.w3.org/2000/svg">
+<svg class="a-mapa" width="560" height="476" viewBox="0 0 600 510" role="radiogroup" aria-label="Estado do imóvel" data-escritura="{{ json_encode($mapa) }}" xmlns="http://www.w3.org/2000/svg">
     @foreach ($contornos as $uf => $partes)
         @php($acesa = (bool) ($mapa[$uf]['acesa'] ?? false))
         <g class="a-mapa__estado" data-mapa-uf="{{ $uf }}" data-acesa="{{ $acesa ? '1' : '0' }}" role="radio" aria-label="{{ $uf }}{{ $acesa ? '' : ', em breve' }}"

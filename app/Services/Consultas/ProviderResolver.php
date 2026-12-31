@@ -91,6 +91,7 @@ class ProviderResolver
         // CAR pelo WFS público do GeoServer do SICAR — mesma família (público, gratuito, HTTP
         // direto, sem captcha). Caminho próprio da `car_imovel`, trocado por
         // `consultas.car_imovel_provider`; sem fallback pago.
+        'geo_publico' => \App\Services\Consultas\Providers\GeoPublicoProvider::class,
         'sicar_wfs' => \App\Services\Consultas\Providers\SicarWfsProvider::class,
         // Demonstrativo do CAR pela consulta pública do car.gov.br — HTTP + reCAPTCHA v2 comprado
         // (custo nosso). Caminho próprio da `car_demonstrativo`, trocado por
@@ -160,6 +161,11 @@ class ProviderResolver
         // MTE, certidão de débitos trabalhistas pelo eProcesso da SIT, emitida na aba logada do
         // login humano (atendente em arquivo, como o CCC). R$ 0,00. Caminho direto da `mte_certidao_debitos`.
         'mte_sit' => \App\Services\Consultas\Providers\MteCertidoesProvider::class,
+        // CIB do imóvel pelo atendente da tela da Receita no rpa-1 (docs/provedores/receita-federal/cib.md).
+        'receita_cib' => \App\Services\Consultas\Providers\CibImovelProvider::class,
+        'incra_ccir' => \App\Services\Consultas\Providers\IncraCcirProvider::class,
+        // Representações fiscais para fins penais, portal público da Receita (docs/provedores/receita-federal/rffp.md).
+        'rfb_rffp' => \App\Services\Consultas\Providers\RfbRffpProvider::class,
         // MPT, certidão negativa de feitos no site da PRT: HTTP + reCAPTCHA v2 comprado
         // (~R$ 0,01–0,02). Caminho direto da `certidao_mpt`.
         'mpt_certidoes' => \App\Services\Consultas\Providers\MptCertidoesProvider::class,
@@ -261,8 +267,9 @@ class ProviderResolver
         // Mesma natureza do `rfb_dump`: dados abertos da PGFN (dívida ativa) carregados no banco
         // `rfb`. Só é alcançado quando `consultas.pgfn_devedores_provider` vira.
         'pgfn_dados_abertos' => \App\Services\Consultas\Providers\PgfnDadosAbertosProvider::class,
-        // OFAC, ONU, ICIJ e lista suja do MTE carregadas no `rfb` por `listas:sync`. Só é
-        // alcançado quando `consultas.<chave>_provider` da fonte vira `listas_publicas`.
+        // Sete listas carregadas no `rfb` por `listas:sync`. OFAC, ONU, ICIJ e lista suja do MTE só
+        // chegam aqui quando `consultas.<chave>_provider` vira `listas_publicas`; PEP, União Europeia
+        // e Reino Unido são fixas na base própria.
         'listas_publicas' => \App\Services\Consultas\Providers\ListasPublicasProvider::class,
         // Bot de Telegram de terceiro, alcançado pela ponte MTProto — sem API, sem envelope
         // e sem contrato. Entra aqui pelo mesmo motivo da CETESB: herdar job, progresso,

@@ -27,10 +27,7 @@
         .topbar__contexto { display: grid; gap: 4px; flex: 1; min-width: 0; padding: 8px 0; }
         .topbar__plano-resumo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font-size: 14px; color: var(--ui-text-soft); }
         .topbar__plano-nome { color: var(--ui-text); font-weight: 600; }
-        .topbar__plano-cotas { display: flex; flex-wrap: wrap; gap: 4px 12px; }
-        .topbar__plano-cota-curta { display: none; }
-        @media (max-width: 380px) { .topbar__plano-cota-completa { display: none; } .topbar__plano-cota-curta { display: inline; } }
-        .topbar__plano-cota strong { color: var(--ui-action); font-variant-numeric: tabular-nums; }
+        .topbar__plano-cotas { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
         /* Faixa móvel em UMA linha (2026-10-26): as ações dividem a linha com o menu. Em 320 px
            elas não cabem e quebram para a segunda linha (`flex-wrap`). O tour "em breve" sai do
            celular (`.topbar__icone--em-breve` some no app.css); no desktop continua. */
@@ -46,7 +43,6 @@
         }
         @media (min-width: 480px) { .topbar__acoes--compacto { justify-content: flex-end; gap: 8px; } }
         @media (max-width: 767px) {
-            .topbar__plano-cotas { gap: 2px 8px; }
             .topbar__acoes--compacto .topbar__painel { top: 4.75rem; max-height: calc(100dvh - var(--topbar-painel-top, 4.75rem) - 12px); overflow-y: auto; }
         }
     </style>

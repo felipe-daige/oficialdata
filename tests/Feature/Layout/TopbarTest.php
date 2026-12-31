@@ -65,8 +65,8 @@ it('não repete o grupo no rótulo da tela', function () {
     actingAs($admin);
 
     // Catálogo tem "Admin — Novidades"; a trilha não pode virar "Admin › Admin — Novidades".
-    expect(collect(Breadcrumb::trilha('/app/admin/novidades'))->pluck('rotulo')->all())
-        ->toBe(['Home', 'Admin', 'Novidades']);
+    expect(collect(Breadcrumb::trilha('/app/admin/sistema'))->pluck('rotulo')->all())
+        ->toBe(['Home', 'Admin', 'Sistema']);
 });
 
 it('a trilha nunca deixa o último item clicável', function () {
@@ -131,8 +131,10 @@ it('busca as cotas atuais do plano sem cache compartilhado', function () {
         ->assertOk()
         ->assertSee('Plano Trial')
         // Trial do Escritório (09/12/2026) na cota diária: 75 por dia, sem "ordinárias".
-        ->assertSee('75/75')
-        ->assertSee('consultas livres hoje')
+        // Selo de consumo (24/12/2026): as usadas sobre o total, com o nome do eixo.
+        ->assertSee('0/75')
+        ->assertSee('0 de 75 Usadas Hoje')
+        ->assertSee('data-palavra="Consultas"', false)
         ->assertDontSee('ordinárias')
         ->assertHeader('Cache-Control', 'max-age=0, no-cache, no-store, private');
 });
@@ -154,8 +156,8 @@ it('permite ao leitor ver o plano do dono sem oferecer acesso à cobrança', fun
         ->assertOk()
         ->assertSee('Plano Trial')
         // Trial do Escritório (09/12/2026) na cota diária: 75 por dia, sem "ordinárias".
-        ->assertSee('75/75')
-        ->assertSee('consultas livres hoje')
+        ->assertSee('0/75')
+        ->assertSee('0 de 75 Usadas Hoje')
         ->assertDontSee('ordinárias')
         ->assertDontSee('href="'.route('app.saldo').'"', false);
 });
@@ -179,8 +181,9 @@ it('🔴 acordo vigente vence o trial no nome e só a cota de consultas vira ord
         ->assertOk()
         ->assertSee('Plano Empresarial')
         ->assertDontSee('Plano Trial')
-        ->assertSee('480/480')
-        ->assertSee('consultas ordinárias livres')
+        // Selo de consumo (24/12/2026): o nome do eixo e as usadas; o período do acordo vai na dica.
+        ->assertSee('0/480')
+        ->assertSee('0 de 480 Usadas no Mês')
         ->assertDontSee('consultas e certidões livres');
 });
 
@@ -229,34 +232,21 @@ it('painel de novidades devolve só o publicado, do mais novo pro mais velho', f
         ->and($itens[0]['nao_lida'])->toBeTrue();
 });
 
-it('no console a trilha nomeia a TELA, não a Visão Geral', function () {
+it('a trilha do admin acompanha a aba canônica inclusive na ficha', function () {
     actingAs(User::factory()->create(['is_admin' => true]));
 
-    // O prefixo mais longo que casa /app/admin/pendencias é /app/admin, cujo rótulo no catálogo é
-    // "Admin — Visão Geral". Sem o caso do console, a trilha dizia que Pendências fica DENTRO da
-    // Visão Geral.
-    expect(collect(\App\Support\Breadcrumb::trilha('/app/admin/pendencias'))->pluck('rotulo')->all())
-        ->toBe(['Home', 'Admin', 'Pendências']);
-
-    expect(collect(\App\Support\Breadcrumb::trilha('/app/admin/certidoes-quarentena'))->pluck('rotulo')->all())
-        ->toBe(['Home', 'Admin', 'Certidões por e-mail']);
-
-    // Tela de detalhe: o id não é rótulo, e o grupo resolve para a folha certa.
-    expect(collect(\App\Support\Breadcrumb::trilha('/app/admin/usuarios/571'))->pluck('rotulo')->all())
-        ->toBe(['Home', 'Admin', 'Contas']);
-
-    // A raiz do console é a Central.
-    expect(collect(\App\Support\Breadcrumb::trilha('/app/admin'))->pluck('rotulo')->all())
-        ->toBe(['Home', 'Admin', 'Central']);
+    expect(array_column(Breadcrumb::trilha('/app/admin/clientes/571'), 'rotulo'))
+        ->toBe(['Home', 'Admin', 'Clientes'])
+        ->and(array_column(Breadcrumb::trilha('/app/admin'), 'rotulo'))->toBe(['Home', 'Admin', 'Hoje'])
+        ->and(array_column(Breadcrumb::trilha('/app/admin/consultas'), 'rotulo'))->toBe(['Home', 'Admin', 'Consultas']);
 });
 
-it('o JS da trilha recebe as telas do console, do mais longo ao mais curto', function () {
-    $telas = \App\Support\AdminNav::telasParaTrilha();
-    $tamanhos = array_map('strlen', array_keys($telas));
-
-    expect($telas['/app/admin/usuarios'])->toBe('Contas')
-        ->and($telas['/app/admin'])->toBe('Central')
-        ->and($tamanhos)->toBe(collect($tamanhos)->sortDesc()->values()->all());
+it('a topbar recebe os destinos do menu administrativo em ordem de precedência', function () {
+    $usuario = User::factory()->create(['is_admin' => true]);
+    $html = actingAs($usuario)->get('/app/clientes')->assertOk()->getContent();
+    $destinos = array_reverse(\App\Support\Admin\MenuAdmin::destinos(), true);
+    expect(array_values($destinos))->toBe(['Sistema', 'Ofertas', 'Fontes', 'Dinheiro', 'Consultas', 'Clientes', 'Hoje'])
+        ->and($html)->toContain('window.topbarConsole = '.json_encode($destinos));
 });
 
 it('também remove a trilha do header do console de marketing', function () {
@@ -317,7 +307,7 @@ it('no celular o plano sai da faixa do topo e mora no topo do menu lateral', fun
 });
 
 it('o console administrativo nao ganha plano no menu do celular', function () {
-    $html = actingAs(User::factory()->create(['is_admin' => true]))->get('/app/admin')->assertOk()->getContent();
+    $html = actingAs(User::factory()->create(['is_admin' => true]))->get(route('app.admin.dinheiro', ['gaveta' => 'analytics']))->assertOk()->getContent();
 
     expect($html)->not->toContain('sidebar__plano-movel');
 });

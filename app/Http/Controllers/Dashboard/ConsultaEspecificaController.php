@@ -30,12 +30,13 @@ class ConsultaEspecificaController extends Controller
     {
         abort_unless(ConsultaPorAlvo::liberada(), 403);
         $dados = $request->validate([
-            'fonte' => 'required|in:titular_telefone,confirmacao_veicular,registradores_matricula,registradores_certidao',
-            'alvo_ref' => ['required_unless:fonte,titular_telefone', 'nullable', 'string', 'regex:/^(cliente|participante):[1-9][0-9]*$/'],
+            'fonte' => 'required|in:titular_telefone,titular_email,confirmacao_veicular,registradores_matricula,registradores_certidao',
+            'alvo_ref' => ['required_unless:fonte,titular_telefone,titular_email', 'nullable', 'string', 'regex:/^(cliente|participante):[1-9][0-9]*$/'],
             'dados' => 'required|array', 'finalidade_sensivel' => 'nullable|string|max:2000',
         ]);
-        $telefoneDireto = $dados['fonte'] === 'titular_telefone';
-        if ($telefoneDireto) {
+        // Telefone e e-mail são a própria pergunta: não dependem de um alvo escolhido.
+        $campoDireto = ['titular_telefone' => 'telefone', 'titular_email' => 'email', 'confirmacao_veicular' => 'placa'][$dados['fonte']] ?? null;
+        if (in_array($campoDireto, ['telefone', 'email'], true)) {
             // Referência de execução provisória do motor; não é associação escolhida pelo usuário.
             $propria = Auth::user()->empresaPropria();
             abort_unless($propria, 422, 'Não foi possível preparar a solicitação.');
@@ -52,15 +53,15 @@ class ConsultaEspecificaController extends Controller
             'dados.imovel_cartorio' => ['required', 'string', 'regex:/^[1-9]\d{0,2}$/'],
         ] : [
             'finalidade_sensivel' => 'required|string|min:'.(int) config('advocacia.sensivel.finalidade_min', 10).'|max:2000',
-            'dados.'.($dados['fonte'] === 'titular_telefone' ? 'telefone' : 'placa') => $dados['fonte'] === 'titular_telefone'
-                ? ['required', 'string', 'max:13', 'regex:/^(?:55)?[1-9]\d{9,10}$/']
-                : ['required', 'string', 'max:8', 'regex:/^[A-Z]{3}\d[A-Z0-9]\d{2}$/'],
+            'dados.'.$campoDireto => match ($campoDireto) {
+                'telefone' => ['required', 'string', 'max:13', 'regex:/^(?:55)?[1-9]\d{9,10}$/'],
+                // O mesmo limite e a mesma regra do motor para `dados_pf.*.email`.
+                'email' => ['required', 'string', 'max:120', 'email:rfc'],
+                default => ['required', 'string', 'max:8', 'regex:/^[A-Z]{3}\d[A-Z0-9]\d{2}$/'],
+            },
         ];
         $request->validate($regras);
-        $campos = match ($dados['fonte']) {
-            'titular_telefone' => ['telefone'], 'confirmacao_veicular' => ['placa'],
-            default => ['imovel_matricula', 'imovel_cartorio', 'imovel_municipio', 'imovel_uf'],
-        };
+        $campos = $campoDireto ? [$campoDireto] : ['imovel_matricula', 'imovel_cartorio', 'imovel_municipio', 'imovel_uf'];
         $contexto = array_intersect_key($dados['dados'], array_flip($campos));
         foreach ($campos as $campo) {
             abort_unless(is_string($contexto[$campo] ?? null) && trim($contexto[$campo]) !== '', 422, 'Preencha todos os dados do serviço.');

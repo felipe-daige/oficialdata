@@ -133,7 +133,7 @@
     }
 
     /* Console admin: `Home > Admin > <tela>`, igual ao Breadcrumb do servidor. Os rótulos vêm de
-       `window.topbarConsole` (App\Support\AdminNav) — sem isso o JS precisaria de uma cópia da
+       `window.topbarConsole` (App\Support\Admin\MenuAdmin) — sem isso o JS precisaria de uma cópia da
        árvore do console, e ela divergiria na primeira tela nova. Pelo catálogo comum o crumb do
        meio saía "Visão Geral" em toda tela do console, porque o prefixo que casa é `/app/admin`. */
     function trilhaDoConsole(caminho) {

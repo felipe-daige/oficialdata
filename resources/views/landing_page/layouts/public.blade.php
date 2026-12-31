@@ -10,6 +10,7 @@
     @include('partials.captura-origem')
     @php
         $brandName = \App\Support\Marca::nome();
+        $navegacao = \App\Support\Landing\NavegacaoPublica::site();
         $ogImage = $seo['og_image'] ?? asset('images/og/oficialdata-plataforma-20261018-hq.png');
         $ogImageAlt = $seo['og_image_alt'] ?? 'OficialData, Sua análise no centro de tudo. Consultas, certidões e processos em um só lugar.';
         $pageScript = match (true) {
@@ -31,10 +32,12 @@
     <link rel="canonical" href="{{ $seo['canonical'] ?? url()->current() }}">
     <meta name="robots" content="{{ $seo['robots'] ?? 'index,follow,max-image-preview:large' }}">
 
-    <link rel="alternate" type="text/plain" href="{{ \App\Support\Marca::url('/llms.txt') }}" title="Referência da OficialData para IAs">
+    @unless($navegacao['consultaCnpj'])
+        <link rel="alternate" type="text/plain" href="{{ \App\Support\Marca::url('/llms.txt') }}" title="Referência da OficialData para IAs">
+    @endunless
 
     <!-- Favicon -->
-    <link rel="icon" type="image/png" sizes="256x256" href="{{ asset('binary_files/logo/oficialdata-icon-256.png') }}">
+    <x-favicon />
     <link rel="apple-touch-icon" sizes="512x512" href="{{ asset('binary_files/logo/oficialdata-icon-512.png') }}">
 
     <!-- Open Graph (WhatsApp, Facebook) -->
@@ -87,7 +90,6 @@
     @endif
     @if(($initialView ?? '') === 'paginas.inicio')
         <link rel="stylesheet" href="{{ asset('css/home-processos.css') }}?v={{ filemtime(public_path('css/home-processos.css')) }}">
-        <link rel="stylesheet" href="{{ asset('css/home-caso.css') }}?v={{ filemtime(public_path('css/home-caso.css')) }}">
         <link rel="stylesheet" href="{{ asset('css/home-duvidas.css') }}?v={{ filemtime(public_path('css/home-duvidas.css')) }}">
     @elseif(($initialView ?? '') === 'paginas.publico')
         <link rel="stylesheet" href="{{ asset('css/publico.css') }}?v={{ filemtime(public_path('css/publico.css')) }}">
@@ -98,12 +100,14 @@
         <link rel="stylesheet" href="{{ asset('css/convite-ficha.css') }}?v={{ filemtime(public_path('css/convite-ficha.css')) }}">
     @endif
     <!-- Configuração e scripts carregados somente quando a página usa o recurso. -->
-    <script>
-        window.systemSupportConfig = @json([
-            'whatsappUrl' => config('support.comercial_whatsapp_url'),
-            'contactLabel' => config('support.comercial_label'),
-        ]);
-    </script>
+    @unless($navegacao['consultaCnpj'])
+        <script>
+            window.systemSupportConfig = @json([
+                'whatsappUrl' => config('support.comercial_whatsapp_url'),
+                'contactLabel' => config('support.comercial_label'),
+            ]);
+        </script>
+    @endunless
     @if($usesInputMasks)
         <script src="https://code.jquery.com/jquery-3.6.0.min.js" defer></script>
         <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery.mask/1.14.16/jquery.mask.min.js" defer></script>
@@ -117,7 +121,6 @@
 <body id="inicio-pagina" class="public-site {{ $themeClass ?? 'bg-surface text-slate-900 font-sans antialiased' }}">
     {{-- Progresso de navegação. Cobre o clique que resolve antes do esqueleto aparecer. --}}
     <div id="motion-progresso" class="motion-progresso" aria-hidden="true"></div>
-    @php($navegacao = \App\Support\Landing\NavegacaoPublica::site())
     @include('landing_page.partials.home.icones-assuntos')
     @include('landing_page.partials.header')
 
@@ -139,7 +142,10 @@
     @include('landing_page.partials.cookie-consent')
     @include('partials.tracking-events')
 
-    @include('landing_page.partials.identidade-schema')
+    {{-- O dossiê publica a própria Organization. A institucional traria os contatos da plataforma. --}}
+    @unless($navegacao['consultaCnpj'])
+        @include('landing_page.partials.identidade-schema')
+    @endunless
     @stack('structured-data')
 </body>
 </html>

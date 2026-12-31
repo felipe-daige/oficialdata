@@ -225,8 +225,7 @@ it('pendência resolvida avisa o assento que consultou', function () {
     ]);
 
     Notification::fake();
-    $metodo = new ReflectionMethod(App\Console\Commands\ReprocessarPendenciasCommand::class, 'notificar');
-    $metodo->invoke(app(App\Console\Commands\ReprocessarPendenciasCommand::class), collect([$pendencia]));
+    app(App\Services\Consultas\Saude\ReprocessarPendencias::class)->notificar(collect([$pendencia]));
 
     Notification::assertSentTo($assento, ConsultaPendenteResolvida::class);
     Notification::assertNotSentTo($dono, ConsultaPendenteResolvida::class);

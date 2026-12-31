@@ -26,7 +26,6 @@ it('apresenta as seções da home de investigação na ordem', function () {
     expect($titulos)->toBe([
         'Quem você quer investigar?',
         'Direto da fonte oficial',
-        'O que o CPF de Maria revela?',
         'Do documento ao comprovante.',
         'O que você descobre',
         'Encontre processos. Acompanhe o que muda.',

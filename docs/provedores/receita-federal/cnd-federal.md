@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-07
+atualizado: 2026-12-24
 owner: OficialData
 tags: [plataforma, rpa, cnd, receita-federal, pgfn, captcha, hcaptcha, serpro]
 ---
@@ -9,7 +9,116 @@ tags: [plataforma, rpa, cnd, receita-federal, pgfn, captcha, hcaptcha, serpro]
 
 ---
 
-# 🔴 ESTADO — DESLIGADO; a InfoSimples atende toda CND Federal (remedido 2026-09-29)
+# 🟢 ESTADO (22/12/2026): LIGADO para PF e PJ, pelo atendente do CIB
+
+**O que mudou.** A porta da tela de certidões (`api/consulta/validar-contribuinte`, hCaptcha
+`4a65992d-58fc-4812-8b87-789f7e7c4c4b`) recusa Chrome limpo com `023`, como desde 09/2026, e **abre sem
+desafio no Chrome do atendente do CIB** (rpa-1, `:98`, perfil `/estado/chromes/cib/perfil`), logado no
+portal da Receita com o e-CNPJ. Controle no mesmo dia: o robô antigo (`/app/src/cnd-federal/emissao.js`,
+Chrome novo) ainda deu `023`. A condição de reabertura de 07/11 ("a porta do certificado destravar") é
+esta. Não exige nó novo nem egresso novo: o atendente já existe e se reloga sozinho.
+
+**Caminho.** `CndFederalDiretaFonte` (gate `cnd_federal_direta` em `advocacia.fontes_publicas_liberadas`)
+→ `RfbCertidoesProvider` → `App\Services\Consultas\Rfb\CertidoesFila` (arquivo em
+`storage/app/private/rpa/rfb-certidoes/pedidos`, espera `rpa.rfb_certidoes.espera` = 170 s) →
+`docker/rpa/ferramentas/cib-atendente.mjs` (segunda fila, aba própria) → `rfb-certidoes.mjs`.
+`pronta()` = gate + batimento do atendente em `rpa/rfb-certidoes/status.json` com até 90 s. Atendente
+parado: a fonte some e a `cnd_federal` da InfoSimples atende. `cnd_obra` usa o mesmo transporte e segue
+com o gate fechado (sem CNO próprio para provar). ITR/CIB rural: `NirfImovelDiretaFonte` (24/12/2026),
+caminho direto da `nirf_imovel` pelo tipo `ITR` (8 caracteres), gate fechado até a prova com certidão
+real; liberar tira a `nirf_imovel` da revenda (R$ 0,26 na InfoSimples).
+
+**Contrato do portal novo** (`https://servicos.receitafederal.gov.br/servico/certidoes/`, lido do bundle):
+
+| Tipo | Rota da tela | `tipoContribuinteEnum` | Campos | Piso da consulta |
+|---|---|---|---|---|
+| PJ | `#/home/cnpj` | `CNPJ` | `niContribuinte` | 01/09/2005 |
+| PF | `#/home/cpf` | `CPF` | `niContribuinte`, `dataNascimento` (DD/MM/AAAA) | 01/09/2005 |
+| Obra | `#/home/cno` | `CNO` | `niContribuinte`, `afericao` (3 dígitos) | 01/06/2021 |
+| Imóvel rural | `#/home/cib` | `CIB` | `niContribuinte` (CIB, 8) | 22/01/2018 |
+
+1. **Consultar** (botão "Consultar Certidão"): `validar-contribuinte` com `X-Captcha-Token`, que a própria
+   tela resolve, devolve `idConsulta`. Depois `POST api/consulta` (`tipoPesquisa: DATA_EMISSAO`, período de
+   12 meses) lista as certidões e `GET api/consulta/seg-via/{idCertidao}` traz o PDF. Certidão Válida no
+   período = 2ª via, sem emitir.
+2. **Emitir** (botão "Emitir Certidão"): `POST api/Emissao/verificar`. `{"status":"Emitida"}` = já existe
+   válida (modal "Certidão Válida Encontrada"). Senão `POST api/Emissao` a cada 5 s enquanto
+   `EmProcessamento`. Sucesso traz só `pdf`; tipo, número e validade vêm da reconsulta, ou do texto do PDF
+   (`CertidaoPdf`) se a reconsulta falhar. Sem nenhum dos dois: INDETERMINADO, nunca "Negativa".
+3. `statusEmissao`: `SemDireitoCertidao` e `SituacaoCadastralImpeditiva` = INDETERMINADO;
+   `NaoCadastrado`, `AfericaoCancelada` e `DataNascimentoDiferente` = dado recusado (`erro_participante`).
+   `023`/`DESAFIO` = relogin forçado uma vez e nova volta. `105`, `FREIO`, `SEM_SESSAO`, `EMITIDA`,
+   `EXPIRADO`, `SEM_RESPOSTA_ATENDENTE` e `ATENDENTE_PARADO` = retry sem cobrança.
+
+**Armadilhas da tela (custaram corridas).** Máscara de CPF/CNPJ/data só aceita tecla real
+(`Input.dispatchKeyEvent`, `digitarTexto` do `cdp-browser-ws`); valor posto por script chega cru e a tela
+diz "CNPJ inválido". A aba precisa de `bringToFront` + foco. A página rola com animação: ler a posição do
+botão até estabilizar. O SPA chama `api/...` com URL RELATIVA: filtro do espião casa `(^|/)api/`.
+
+**Mouse de gente (23/12/2026).** De 00:25 a 00:46 UTC a porta devolveu `023` seis vezes seguidas ao
+robô (inclusive no nosso CNPJ, Negativa às 22:41), enquanto o Felipe, no MESMO Chrome por VNC, rolando a
+página e levando o mouse ao botão, passou na primeira. O hCaptcha passivo pontua o movimento, e o robô
+"teletransportava" o ponteiro (`clicarPonto`: um `mouseMoved` só, no destino). Agora cada clique da tela
+vem depois de um trajeto em curva (`cdp-browser-ws` `moverPara`) e o formulário é rolado (`rolar`) antes
+de preenchido. `clicarPonto` não mudou para os outros robôs.
+
+**Mouse da tela (23/12/2026, mesma noite).** Só o trajeto pelo Chrome não bastou: a tela passou a ficar em
+"Carregando" sem chamar a porta. O clique da pessoa entrou pelo X11 (XTEST, o caminho do x11vnc), e o do
+robô, pelo CDP. Agora o atendente abre o X11 do perfil a cada pedido (`x11-toque`: `mover`, `clicar`,
+`rolar`) e trajeto, rodinha e clique saem pela tela. Antes de clicar, o `:hover` da página confirma que o
+ponteiro está no ponto; se não estiver, ou se o X11 não responder, o clique volta a ser o do Chrome e o
+motivo vai ao log do atendente. 🔴 x11vnc aberto no `:98` deixa o X11 mudo: fechar antes de reiniciar.
+
+**Travamento em "Carregando" (23/12/2026, madrugada).** Depois de 2 sucessos (02:03 e 02:05 UTC), três
+falhas `SEM_RESPOSTA` (03:52, 04:29, 04:39) com os cliques já pela tela, uma delas com a aba parada 35 min.
+O log da falha (#756) mostrou o hCaptcha SEM desafio aberto (`challenge` escondido em `y=-10152`), aba
+visível e em foco: o `execute()` do captcha não devolve. Máquina com carga 35 a 65 (testes de várias
+sessões em 4 núcleos). Hipóteses em aberto: CPU (prova de trabalho do hCaptcha) ou reputação do IP depois
+de muitas tentativas na mesma noite. A conferência do ponteiro aceita rótulo sobre o campo (#757).
+
+**Medido na aba travada (23/12/2026, ~06h UTC), sem chamar a Receita.** Linha do tempo da falha das 04:49:
+quadros do hCaptcha 10,6 s para carregar, `checksiteconfig` 04:49:01 e `getcaptcha` só 04:49:44 (43 s de
+prova de trabalho; normal 1 a 2 s), robô já desistido. Steal de 71% na VPS (limite de CPU da Hostinger de
+volta) e o Chrome do `:98` 10 a 14 vezes mais lento que o normal. Sinais de robô à vista da página: o espião
+injetado deixava `fetch` e `XMLHttpRequest` NÃO nativos (o zone.js do Angular disfarça só as funções que
+ele mesmo reescreve) e as globais `__rfbCert*`; o teclado era o do CDP; WebGL "SwiftShader" (o humano
+passou com ele também). `navigator.webdriver` falso, fuso de São Paulo, pt-BR.
+
+**Correção (23/12/2026).** Sem espião: as respostas das portas são lidas pelo Chrome
+(`cdp-browser-ws` `observarRespostas`, domínio Network; a página não ganha função nem global). Teclado
+pela tela (`x11-toque` `digitar`, XTEST com Ctrl+A antes; valor que não confere ou X11 mudo volta ao
+teclado do Chrome, com o motivo no log). Espera da porta 30 → 75 s e do `verificar` 30 → 60 s, para
+caber a conta lenta. A aba de certidões é estacionada em `about:blank` depois de cada pedido (o
+"Carregando" girando custa CPU de renderização por software). Fora do código: `rpa-1` com
+`--cpu-shares 4096` ao vivo (OK do Felipe), que não está no compose.
+
+**API pública `cnd-federal` (23/12/2026).** `POST /v1/consultas/cnd-federal` (escopo
+`consultas:cnd-federal`), spec `EspecificacaoCndFederal` sobre a chave `cnd_federal_direta`: só o robô,
+nunca a revenda. `cpf_cnpj` + `birthdate` (AAAA-MM-DD, obrigatória para CPF). Faixa própria
+(`rfb_certidoes` em `api.provedores_proprios`). PDF incluso: a fonte não é `FonteDocumentoOficialDaOrigem`,
+então `documento_url` sai sempre que há documento. Robô parado = `602` sem cobrar. Aberta com as duas provas
+R$ 0 de 23/12 no CNPJ da casa.
+
+**Limites.** Freio de 30 emissões por hora no atendente (`CERTIDOES_HORA`). Um pedido por vez,
+dividindo o atendente com o CIB; pedido com mais de 160 s é descartado. O relogin com captcha (2Captcha,
+~R$ 0,04) é custo do atendente e não entra em `provedor_custos`. Ledger: o provider declara
+`price 0.0` e `billable false` em todo desfecho (teste em `RfbCertidoesProviderTest`); as 3 linhas de
+R$ 0,30 de 2026-09-04 (ids 866 a 868) vieram do código antigo.
+
+**InfoSimples morta, robô de pé (22/12/2026).** A InfoSimples devolve `603` (endpoint indisponível na
+conta) para a CND Federal desde 02/12/2026, e o breaker tirou a `cnd_federal` de toda venda: tela,
+relatórios, Ficha. Agora a `cnd_federal` é par INTEGRAL (`CaminhoDiretoResolver::diretaBastaSozinha`):
+com o robô pronto, sem bloqueio humano e com o breaker PRÓPRIO (`cnd_federal_direta`) fechado, o breaker
+da revenda não derruba a venda (`FonteRegistry::indisponivel`). Desligar o robô sem deploy, devolvendo
+o alvo à InfoSimples: `cnd_federal_direta` em `CONSULTAS_FONTES_PAUSADAS`, ou
+`CONSULTAS_PROVEDOR_RFB_CERTIDOES_ATIVO=false`, ou fechar a linha à mão no console. Vale para toda troca
+condicional do resolver (`ligada()`).
+
+**Provas (22/12/2026, R$ 0, sem solver):** ver [smokes](smokes.md#22122026--cnd-federal-pelo-atendente-do-cib).
+
+---
+
+# (Histórico) ESTADO até 21/12/2026: DESLIGADO; a InfoSimples atendia toda CND Federal (remedido 2026-09-29)
 
 > **Decisão reafirmada 2026-09-30 (Felipe):** fica na InfoSimples por ora, junto com `cadastro_pf` —
 > mesma raiz (a Receita recusa nosso egresso automatizado) e sem proxy `.gov`-capaz com boa reputação.

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-08
+atualizado: 2026-12-18
 owner: Felipe
 tags: [provedor, directdata, smoke, ledger]
 ---
@@ -128,3 +128,7 @@ Fatos observados:
 **Pergunta nº 6 segue aberta no valor**, mas deixou de ser bloqueio: o catálogo V5.8 (30/10/2026)
 não cita comprovante em 3.965 linhas, e a InfoSimples entrega `site_receipts[]` incluso. Para
 precificar a nossa API, o comparável é o **total** da chamada com documento, não a linha do PDF.
+
+## 2026-12-18 — Consultas por placa
+
+Uma tentativa por serviço via DirectDataProvider, mesma placa. ConsultaVeicularEstadual ficou sem resposta HTTP em 60 s. ConsultaVeicularFipe e ConsultaVeicular responderam HTTP 500 com “Falha Ao Realizar Consulta”. Nenhum dado veicular confirmado. Cobrança não verificada. Falhas inconclusivas para cobertura por UF.

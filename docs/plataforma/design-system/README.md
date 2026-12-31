@@ -1,13 +1,154 @@
 ---
 status: em-andamento
-atualizado: 2026-12-20
+atualizado: 2026-12-30
 owner: OficialData
 tags: [plataforma, design-system]
 ---
 
+## Janelas e confirmação do sistema
+
+- [x] 28/12/2026 | Uma medida por tipo de janela em todas as telas, variando só pelo aparelho.
+
+| Janela | Medida |
+|---|---|
+| Pequena: aviso, confirmação, formulário curto | 480 px. `<x-modal>`, `<x-modal-painel>` (padrão) e `.mc-caixa--centro` |
+| Média: formulário, cobertura, escolha | 720 px. `<x-modal-painel tamanho="media">` |
+| Grande: tabela, documento, comparação | 1200 px. `<x-modal-painel tamanho="grande">` |
+| Gaveta lateral | 560 px no Estúdio, no Admin e em Processos. A `.larga` do Admin segue em 760 px |
+
+No celular o `x-modal-painel` é folha na largura toda. O componente só aceita os três tamanhos: não há largura livre.
+
+**Confirmação:** `public/js/confirmar.js` no lugar do `confirm()` do navegador. Em script, `await confirmarAcao("Pergunta? Consequência.", "Nome da Ação")`. Na tela, `data-confirmar="Pergunta? Consequência."` no formulário ou no botão, com `data-confirmar-acao` quando o texto do botão não basta e `{campo}` para mostrar o valor preenchido. O botão repete a ação e fica vermelho quando ela apaga ou encerra algo; nesse caso o foco começa em Cancelar. `tests/Frontend/confirmar.test.mjs` recusa `confirm()` novo.
+
+## Padrão do Sistema no Estúdio
+
+- [x] 28/12/2026 | Filtros de largura e tema nos testes de navegador do Estúdio.
+
+Para rodar só o Quadro de 390 px no escuro, use `ESTUDIO_LARGURA=390 ESTUDIO_TEMA=escuro node tests/Browser/estudio-quadro.mjs`. As duas variáveis são opcionais e aceitam listas, como `390,1440` e `claro,escuro`. Também valem `light` e `dark`. Sem filtros, os testes seguem a ordem original. Cenários fixos e sequências que dependem da troca de tema rodam por inteiro. O teste avisa quando ignora um filtro sem laço aplicável e falha com os valores disponíveis quando o filtro elimina todos os cenários do laço em todo o arquivo.
+
+- [x] 27/12/2026 | Componentes em `public/css/estudio-base.css`. Amostra local interativa da folha e prova dos dois temas em `tests/Browser/estudio-padrao.mjs`.
+- [x] 28/12/2026 | Filtros de Monitoramento, Documentos, Relatórios e Quadro do Caso e abas de Movimentações e do detalhe do processo usam `.odPilulas` e `.odAbas`. O efeito do mouse mora só no padrão.
+- [x] 28/12/2026 | Campo, cor e efeito únicos em todo o Estúdio. As sete paletas locais (Pessoas, Consultas, Ficha, Processos, Quadro e gavetas de alvo) foram apagadas e tudo herda `estudio-base.css`; o escuro é grafite em todas as telas.
+- [x] 30/12/2026 | Ícone de Consultar: `consultar` (lupa sobre a base) no botão com a fonte já definida, da linha ao rodapé do pedido (`rodapePedidoEstudio`). `busca` (lupa simples) no menu e em toda referência a Consultas, como Nova Consulta e Ver Consultas. `buscaMais` saiu.
+- [x] 30/12/2026 | Selo em lista fica no meio da coluna, em tela e em PDF, com o título da coluna também no meio. Tabela usa `text-center` no `th` e no `td`. Linha do Admin usa `.adm-selo` (coluna de largura fixa). Linha do Estúdio usa grade com coluna fixa e `justify-self: center`. Etiqueta colada ao nome (Grupo, Trial, Dono) faz parte do nome e não vira coluna.
+- [x] 30/12/2026 | O selo do cabeçalho e as linhas internas de toda gaveta usam `categoriasEstudio.icone`. `EstudioGaveta.abrir({ selo })` recebe o nome da categoria (nomes antigos valem por apelido) ou um nó pronto (avatar, logo de órgão). No Blade, `data-relevo="nome"`. Traço fino fica só em ação (setas, fechar, menu) e em aviso com cor de severidade.
+- [x] 28/12/2026 | Ícone de categoria: `categoriasEstudio.icone(chave)` (`.odCategoria`, 40 px, "Pingo em 3D") é o único pacote. Menu de três pontos: `acoesEstudio.montar(nome, itens)` (`.odAcoes`), que já fecha sozinho, lista ao lado do botão no computador e folha no celular.
+
+| Uso | Contrato |
+|---|---|
+| Ações | `.odBotao` secundário, `.principal` para a ação principal, `.perigo` para remoção confirmada, `.icone` com nome acessível e `.odLink` com seta. Preço em `.odBotaoPreco` após o texto. Altura mínima 44 px, 48 px até 720 px, raio 12 px, borda 1,5 px. |
+| Troca de vista | `nav.odAbas > a.odAba` com ícone e `aria-current="page"` na atual. Traço de 3 px. Em um tablist use `aria-selected`; em botões que trocam a vista, `aria-pressed`. Ao passar o mouse, texto e ícone azuis e traço cinza. No celular, ícones à esquerda e rolagem horizontal. A Ficha usa `.odAbas.colunas` com colunas iguais, ícones acima e contador no canto. |
+| Filtro ou valor | `.odPilulas > button.odPilula`, seleção por `aria-pressed`, com `.odPilulasRotulo` para Mostrar. Ícone para tipos e número em texto simples. Em links, `aria-current="true"`. No celular quebram linha, sem filtro escondido. Ao passar o mouse, fundo cinza; a escolhida não muda. |
+| Escolha e entrada | `.odOpcao` com role radio em radiogroup e `button.odChave` com role switch usam `aria-checked`. `.odCampo` aceita `aria-invalid`. O controlador da tela atualiza os atributos e trata o teclado. |
+| Campo | Regra única em `estudio-identidade.css`, a folha que também chega ao Shadow DOM de Consultas. Vale para todo `input`, `select` e `textarea` sem classe nenhuma: 44 px (48 no celular), raio 12, borda 1,5 px em `--campo-borda`, letra 16, seta própria no `select`. Com ícone, envolva em `.lookup`, `.field` ou `.qbox`. Não redefina campo na tela. Só o campo grande, ação principal da tela, usa `.campoGrande` e estilo próprio. |
+| Encaixe de canto | Botão ou ícone encostado no canto de uma caixa arredondada acompanha a curva: raio de dentro = raio de fora menos a folga, com a mesma folga em cima, embaixo e no lado. Caixa de raio 16 usa folga 4 e botão de raio 12 (campo grande, aviso da tela, faixa dos Casos). Com folga de 10 px ou mais as curvas não se comparam e valem os raios padrão. |
+| Efeito do mouse | Fundo `--icone-fundo` e borda `--line`; a cor do texto não muda. Botão principal vai a `--acao-hover`, link recebe sublinhado, campo só troca a borda. Azul suave é do item escolhido, que não muda com o mouse. |
+| Foco e toque | Contorno `2px solid var(--blue)`; no campo, borda azul com halo `--pale`. Ao apertar, botão recua para 97%. |
+| Destaque de linha | Ao passar o mouse, a linha inteira recebe `--icone-fundo`, com o botão ou atalho vizinho dentro. Declare o `:hover` na linha e deixe o link principal transparente, porque o `a:hover` e o `button:hover` de `estudio-base.css` pintariam só um pedaço. A ação vizinha mantém um realce próprio. Azul suave fica para o item escolhido. |
+| Estado e origem | `.odChip` com `ok`, `atencao`, `erro` ou `neutro`. `.odContador` indica novidade. Use `.odLogo` com `--logo` (32 px por padrão) para a marca oficial em branco nos dois temas. Reaproveite a marca da fonte em `orgaos.por_fonte`, com miniatura quando disponível. |
+| Celular | `.odBarraCelular` fixa com a ação principal e Mais Ações. Reserve espaço ao fim do conteúdo. Mais Ações é sempre `acoesEstudio.montar(nome, itens)`: caixa no computador, folha no celular. Escape, toque fora, o X ou arraste de 48 px para baixo pelo título fecham a folha. Dentro da gaveta a caixa abre para cima e o Escape fecha só o menu. Entrada em `--mov-medio` (caixa) e `--mov-lento` (folha), saída em `--mov-saida`. |
+| Letras | Archivo. Tela `--studio-title` 28/22, `--od-numero` 32/28, `--od-bloco` 18, `--od-dado` e `--od-texto` 16, `--od-apoio` 14 px. Pesos 400, 600 e 700, com 500 na aba e pílula em repouso e 600 nas escolhidas. |
+| Movimento | `--mov-rapido` 120 ms para toque, `--mov-medio` 200 ms para seleção, `--mov-lento` 280 ms para entrada, `--mov-saida` 180 ms e `--mov-curva`. Durações zeradas com movimento reduzido. |
+
+- [x] 27/12/2026 | Início, Casos, Resumo, Consultas, Processos, gavetas e Admin novo adotam a família od nos controles de ação e seleção.
+- [x] 28/12/2026 | Topo dos painéis no celular: o principal com `.principalEmbaixo` (Monitoramento e Planos) desce para a barra fixa de baixo, a busca sai do topo, o título fica inteiro e o painel reserva o espaço do botão no fim. O esqueleto repete as medidas da tela pronta: título do serviço de Consultas com 16 px e o círculo de concluir do Início com as classes do botão real (`odBotao icone`).
+
+### Acesso a consultas restritas
+
+`acessoRestrito(oferta)` no Estúdio e `<x-acesso-restrito>` no Blade recebem o estado e o link de `FonteSensivel`. O selo neutro leva cadeado e a ação secundária **Pedir Acesso** leva o WhatsApp. A ação abre em outra aba, tem nome acessível com o nome da consulta e área de toque de 44 px, ou 48 px no celular. A oferta aparece na mesma lista com um contêiner de leitura, com o link de acesso no lugar do preço.
+
+### Avisos, listas vazias e valores
+
+- [x] 28/12/2026 | `avisoEstudio` informa conclusão, falha ou andamento. O aviso fica no rodapé no computador e abaixo do topo no celular. Conclusão expira em cinco segundos, ou sete com Desfazer. Falha usa `role="alert"` e oferece Fechar. Andamento permanece até a resposta.
+- [x] 28/12/2026 | `vazioEstudio` e `<od-vazio>` usam o mesmo conteúdo e a classe `.odVazio`. Filtro sem resultados oferece Limpar Filtros. Falha oferece Tentar de Novo com a mesma busca. O ícone vem de `categoriasEstudio`.
+- [x] 28/12/2026 | `moedaEstudio.formatarReais` e `moedaEstudio.formatarCentavos` usam a mesma formatação. O espaço após R$ não permite quebra. Preço zero é Grátis, e saldo ou gasto zero continua em moeda. Preço mínimo usa A Partir de e mensalidade usa por Mês.
+- [x] 29/12/2026 | `identidadeEstudio.iniciais` dá o primeiro e o último nome da pessoa e as duas primeiras palavras da empresa. `identidadeEstudio.letras` monta o avatar com elas, ou com o ícone quando falta o nome.
+- [x] 29/12/2026 | `.odAvatar` é o único avatar: redondo na pessoa, canto arredondado na empresa. Três tamanhos: 24 px (`mini`), 40 px e 64 px (`grande`). A tela decide só a posição.
+- [x] 29/12/2026 | `dataEstudio.quando` escreve data de lista (Hoje, Ontem, 26/12 às 14:30). `dataEstudio.dia` escreve data de documento e prova (26/12/2026). As duas usam o fuso de São Paulo.
+- [x] 29/12/2026 | Botão leva maiúscula em cada palavra principal: Tentar de Novo, Limpar Filtros, Novo Compromisso. Lista vazia dentro de cartão usa `vazioEstudio` sem frase, que fica curta.
+- [x] 30/12/2026 | Lista de fichas: `fichasEstudio` (`estudio-fichas.js`) guarda a lista de Pessoas e Empresas, a busca, a gaveta de escolher e Colar Lista. A marcação é `<x-estudio.fichas />` e a folha é `estudio-catalogo.css`, dentro de um Shadow DOM. Consultas e Relatórios usam a mesma peça; cada tela só diz a linha de apoio da ficha (`apoio`) e o que fazer quando a escolha muda (`aoMudar`). Tela nova que escolhe fichas usa esta, não faz outra.
+- [x] 29/12/2026 | Selo único de resultado: `SeloResultado` (PHP) decide estado, número, palavra e ícone. `seloResultado` (JS) e `<x-estudio.selo>` (Blade) desenham `.odSelo`. Verde nada consta, azul achou, âmbar pede atenção, cinza sem resposta, girando consultando, tracejado falta consultar. Vermelho (`rs`) só no Admin, para falha, e em Restrição Encontrada, nos Relatórios.
+- [x] 29/12/2026 | Ícones: `iconeEstudio(nome)` (`estudio-navegacao.js`) é a lista única, com apelidos para os nomes do servidor. Tela não traz desenho próprio.
+- [x] 29/12/2026 | Escala: letras 14, 16, 18, 22, 28 e 32 px; pesos 400, 500, 600 e 700; cantos 4, 8, 12, 16 e 999 px; sombra de cartão `--shadow`; larguras 380, 480, 620, 760, 820, 960, 1180 e 1280 px. Cor fixa só em arte, logo e gráfico. Exceção: a resposta do Conhecer, com 44 px no computador, e as cores do palco dela, que têm nome num bloco só de `estudio-conhecer.css`.
+
+## Minha Conta no Estúdio
+
+As cinco abas usam a navegação do Padrão do Sistema e mostram o ícone ao lado do rótulo, em uma linha que rola no celular. Os dados pessoais, a equipe e o saldo usam cartões de linhas com rótulo acima do valor. A edição usa a gaveta menor, com os campos e botões compartilhados.
+
+As etapas de depósito usam pílulas para os valores prontos, opções em cartão para a forma de pagamento e barra fixa no celular.
+
+- [x] 28/12/2026 | Perfil: selos do topo com a primeira palavra no celular (o resto fica para o leitor de tela), chip de estado na linha ("Travado", "Confirmado", "Verificado") antes do botão no computador e embaixo do dado no celular, onde a linha perde o ícone e o nome da empresa corta com reticências. O selo "CPF Conferido na Receita" só repete conferência gravada (resultado `cadastro_pf` da própria conta, mesmo CPF e nome, situação regular); nunca consulta. Sem data gravada, a senha não mostra "Trocada em". Aparelhos com resumo na linha ("Este Chrome no Windows e um iPhone").
+- [x] 28/12/2026 | Saldo: gaveta de depósito com a trilha de 3 barras (Valor, Pagamento, Pronto; a atual e as anteriores azuis) e rodapé fixo com Cancelar ou Voltar mais o principal ("Pagar R$ 100,00"); toda gaveta do Saldo tem Cancelar. Cota com o relógio do Estúdio (`od-relogio-cota`); plano com "Fora da Cota" (`MatrizPlanos::cobrancaConsultas`) e "Renova em" (`FranquiaConsumo::renova_em`); cartão com bandeira e final, sem validade (o Asaas não a devolve e o contrato proíbe guardá-la); extrato com o meio do depósito e as linhas cobertas pela cota ("Cota do Dia"), que no celular perdem o ícone e põem a data embaixo.
+
+A conversa de suporte usa os mesmos campos, botões e chips de estado nas gavetas do Estúdio e do admin. As vistas Abertos e Resolvidos usam pílulas.
+
+### Ficha da Pessoa
+
+O cartão de identificação termina em abas de vista. As pílulas com o rótulo **Mostrar** ficam junto à busca e filtram o conteúdo da aba Ficha. **Completar Ficha** usa o botão principal, com a estimativa de cota em `.odBotaoPreco`. A cotação na gaveta confirma o consumo. No celular, o mesmo botão vai para a barra fixa e **Nova Consulta** passa para **Mais Ações**. Fonte fora do ar sem resposta anterior aparece uma vez só, no bloco fechado **Fora do Ar**, e nunca se repete no Histórico. A fonte fora do ar que não tem linha própria na ficha entra no bloco como link, e não quebra mais a ficha.
+
+### Pessoas
+
+O campo único (60 px, 56 no celular) busca nas fichas. Um CPF ou CNPJ novo vira o cartão tracejado com **Investigar**, o único principal da tela, e Enter abre a ficha que já existe. A faixa **Sua Empresa** vem antes da grade, com Na Receita, Certidões, Processos e Acompanhando; ela conta e filtra como as outras fichas. A grade usa colunas de 340 px no mínimo, e todo cartão tem a mesma largura e altura: nome em uma linha, duas linhas de achados reservadas e rodapé fixo com data, casos e Abrir Ficha. Um selo só por cartão (Novidades vence Descoberta). Achado de um órgão leva `.odLogo` de 24 px; o que junta fontes (Processos, Certidões, Nada Consta) leva ícone. O servidor manda o texto curto (`ListaCasosEstudio::cartoesPessoas`), sem número inventado. No celular o achado é texto com ícone, só o alerta tem fundo âmbar, e a novidade vira número no avatar. As pílulas de tipo têm ícone; Investigadas, não (`tests/Browser/estudio-pessoas.mjs`).
+
+- [x] 28/12/2026 | **Investigadas** abre com quem foi consultado, cadastrado, incluído manualmente, escolhido como alvo, tem processo, acompanhamento ativo ou é Sua Empresa. Uma descoberta no quadro, sozinha, fica em **Só Ligadas**. A busca troca a primeira pílula por **Todas** e alcança os dois grupos. Os filtros de tipo e novidades contam no universo da primeira pílula. Só Ligadas aparece quando há resultado.
+- Com vínculos, **Ver Ligados** ocupa 44 px de altura e substitui Abrir Ficha no rodapé, inclusive em Sua Empresa. A data fica sem hora e o espaço de Sem caso desaparece. O restante do cartão abre a ficha. `LigadosDaPessoa` orienta o texto do vínculo. A empresa encontrada pelo sócio exibe “João é Sócio”.
+- A gaveta larga abre com o nome de quem trouxe as pessoas. Cada linha de 72 px abre uma ficha. Família, Sociedade, Bens e Contatos e Outros Vínculos recebem cada pessoa uma vez, nessa ordem de preferência. Até 20, todos os grupos abrem com duas linhas e **Ver os N**. Acima disso, há busca, o maior grupo abre com três linhas e **Ver Mais 20** amplia a lista.
+- Na Ficha, a procedência vem entre a identificação e o resumo. As datas seguem o horário de São Paulo. O atalho abre **Origens** na própria ficha. Sua Empresa dispensa o bloco.
+
+Desde 28/12/2026, a dívida ativa leva o total que a própria fonte gravou (`valor_total` ou `total_divida`), compacto: "R$ 48 mil em Dívida Ativa"; sem total, só "Dívida Ativa". Ficha só com o cadastro, ou sem leitura, mostra o chip azul forte **Completar Ficha** entre os achados, por cima do link do cartão, e abre o Completar Ficha daquela pessoa (com o caso, quando ela está em um só). **Ver Exemplo** fica ao lado do texto do campo só com a lista vazia (ou só Sua Empresa): preenche um CPF de exemplo, mostra o convite com "Exemplo." e o Investigar desligado. As novidades por ficha ficam um minuto em cache por quem vê, refeitas quando a carteira ou as leituras mudam (`MonitoramentoEstudio::porDocumento`).
+
+Em 320 px o topo fica como no desenho do celular: a busca global e a ação secundária (`.studioOpcional`, Todos os pedidos) saem, e o Voltar não fica coberto. No celular, os separadores do menu lateral têm 4 px, e a lista cabe sem rolar em 390 × 844. Esperas com a altura do conteúdo real: o seletor de Estado da Pesquisa Prévia tem 44 px fixos e o cartão do Histórico reserva a borda de 1 px do link do resultado.
+
+## Linhas de Dado, Cartões e Chips do Estúdio
+
+- [x] Em 27/12/2026, o Resumo do Caso passou a usar os três formatos de `public/css/estudio-base.css`.
+
+| Formato | Acima de 720 px | Até 720 px |
+|---|---|---|
+| Linha de dado (`.odLinha`) | 72 px de altura. Ícone de 32 px, rótulo de 220 px, fato e detalhe em duas linhas, meta de 240 px em duas linhas e seta de 18 px. A Conclusão e o Rastro empilham título e detalhe. Quando o espaço útil é de até 760 px, a pergunta também fica acima do fato. | 72 px para título, detalhe e meta. Perguntas com quatro linhas de rótulo, fato, detalhe e meta medem 96 px. A meta começa pelos selos. |
+| Cartão lado a lado (`.odCartao`) | Números com 88 px e valores em dinheiro com R$ e centavos. Na linha do tempo, os cartões compartilham as faixas de data, título e fonte. Colunas de mesma largura. | A Linha do Tempo passa para uma coluna e usa 72 px por fato, com uma linha para o título. |
+| Chip (`.odChip`, `.odGradeChips`) | 44 px de altura em colunas iguais de pelo menos 220 px (270 px no Resumo com o selo Novo), limitadas à largura disponível. | Uma coluna quando só cabe um chip. |
+
+- [x] Em 27/12/2026, o Resumo do Caso adotou a regra **sem reticência e sem bolinha dentro do card, com texto escrito para caber**. A regra inclui os chips e a gaveta.
+
+Escreva a prévia em Title Case com informações completas. Use até 30 caracteres para o fato e o título da Conclusão, 38 para o detalhe, 22 para a origem e 32 para o título da Linha do Tempo em até duas linhas. No Rastro, use primeiro nome e sobrenome quando couberem em 16 caracteres. No celular o título da Linha do Tempo ocupa uma linha. Confira os limites em pixels com a fonte carregada.
+
+Monte o detalhe com informações completas e pare antes da primeira que exceda o limite. Preserve datas, valores e identificadores como unidades. O endereço mostra bairro e cidade/UF. Mantenha o original nos campos com sufixo `_completo` ou `_completa`, na gaveta ou no editor. A classe `.odReticencias` serve de proteção para um dado imprevisto. Reserve a faixa somente quando algum registro do bloco a usa.
+
+Exiba até dois selos com fundo e intervalo de 6 px, pela ordem Novo, Sem Resposta, Indício e Busca Parcial. Com fonte e data no celular, exiba um selo e agrupe os demais em `+N`, com texto inteiro no `title` e na gaveta. Nos chips de 44 px, reserve pelo menos 270 px por coluna quando houver espaço. Use a pílula Novo e conserve o alerta âmbar de Sem Resposta com texto acessível.
+A Linha do Tempo indica o tom pela borda esquerda de 3 px em `var(--t-ponto)` nos dois temas. Os cartões compartilham as alturas das faixas de título e fonte.
+As linhas de bens, respostas e fontes da gaveta medem 72 px, com duas linhas reservadas para texto.
+
+## Nomes de Pessoas e Empresas
+
+- [x] Em 25/12/2026, o Estúdio e os PDFs de investigação passaram a aplicar Capital Case aos nomes de pessoas físicas. Razões sociais conservam a caixa, os acentos e a pontuação publicados pela origem, com os espaços normalizados.
+- Passe o documento, o tipo ou a chave do nó a `nomeEstudio()` no navegador e a `TextoOficial::nomeEntidade()` no PHP. Inclua o CNPJ alfanumérico. Títulos, órgãos, fontes e demais rótulos seguem sua formatação habitual.
+
+## Rodapé de preço do Estúdio
+
+- [x] O total aparece na ação. A faixa acima dela aceita até dois campos ou um aviso âmbar. O valor zero aparece como **Na Cota**. O Estúdio conserva o botão original e seus eventos.
+
+Carregue `public/js/estudio-rodape-preco.js` e `public/css/estudio-gaveta.css` também no catálogo isolado. `window.rodapePrecoEstudio(estado)` devolve o elemento pronto para `gaveta.pe`. Quem chama calcula o preço, define textos, valida a ação e trata os cliques. Exemplo para Acompanhar com os valores já formatados pelo chamador.
+
+```js
+gaveta.pe(rodapePrecoEstudio({
+  campos: [{ rotulo: "Saldo Depois", valor: saldoDepois }, { rotulo: "Prazo", valor: prazo }],
+  principal: confirmar,
+  secundaria: cancelar,
+}));
+```
+
+`principal` e `secundaria` recebem botões ou links. O segundo é opcional. Um campo pode trazer `incluido: true` para o estado verde e `cota: { livres, limite, uso }` para a barra. `uso` conta as unidades deste pedido. Com movimento reduzido, a marca fica estática. `aviso: { titulo, detalhe }` substitui os campos e aceita texto ou nó no detalhe. Passe textos simples, sem HTML.
+
+`public/js/estudio-pedido.js` adapta os orçamentos de consulta à apresentação. `custo` e `saldo` são centavos. Omitir o custo indica que a cotação ainda depende de dados. `previa` identifica ações de navegação que ainda levam à revisão. O servidor sempre decide se o envio pode prosseguir.
+
 ## Identificação de fichas no Estúdio
 
-- [x] 20/12/2026 — Perfis e miniaturas de pessoa física usam uma silhueta azul em círculo. Empresas usam um prédio verde em quadrado arredondado. O desenho e a forma diferenciam os tipos também nos temas claro e escuro.
+- [x] 21/12/2026 | As miniaturas de pessoa física usam a silhueta em círculo e as de empresa usam o prédio em quadrado arredondado. As duas usam o mesmo azul suave.
+
+No topo da ficha, o avatar grande usa as iniciais do nome da pessoa ou o prédio da empresa. Se faltam letras para identificar a pessoa, a silhueta continua disponível. O CPF ou CNPJ permanece em texto, com um botão de cópia identificado para leitores de tela.
+
+`estudio-base.css` fornece `--icone-bloco` e `--icone-bloco-fundo` para avatares, categorias e seções. `--icone` e `--icone-fundo` destacam menos os detalhes das linhas, fontes, chips e botões secundários. Ações, foco e seleção conservam o azul forte. Verde, âmbar e vermelho indicam estados. Ilustrações e selos das gavetas conservam suas cores.
 
 Use `identidadeEstudio.tipo(tipo, documento)` e `identidadeEstudio.avatar(tipo)` de `public/js/estudio-identidade.js`. O documento da ficha tem prioridade sobre o tipo de um nó provisório. A identificação aceita CPF e CNPJ, inclusive alfanumérico, sem gravar o documento no ícone. Nomes e sufixos isolados não determinam o tipo. Um grupo conserva o símbolo coletivo e uma busca sem identificação conserva o marcador de busca.
 
@@ -34,9 +175,11 @@ em `tests/Frontend/estudio-titulos.test.mjs` e de navegação em `tests/Browser/
 
 ## Selo de cota por fonte
 
-- [x] O selo mostra **uso/limite** e o período. Um anel indica o uso da conta. Quando a consulta exige pagamento, o selo fica âmbar e exibe o preço ao lado. A descrição acessível mantém o tipo de cota e as condições completas.
+- [x] 24/12/2026: o selo de consumo é uma peça só em toda tela logada: Topo, barra do Estúdio, Saldo, Consultas, Processos, Clara e Relatórios. Pílula de 32 px, texto de 14 px, ícone à esquerda, a palavra e, depois de um divisor, o contador **usadas/total** da cota daquela linha ("Na Cota | 18/75", "Grátis | 3/15", "Cartório | 1/3"). O texto inteiro ("18 de 75 Usadas Hoje", o peso por alvo, o bloco de tribunais) vai no `title` e no `aria-label`. Sem limite: "Grátis | Ilimitado". Preço pago não leva contador.
+- [x] Cores: azul abaixo de 80% usado, âmbar a partir de 80%, cinza com relógio quando acaba ("Cota do Dia Acabou", "Grátis Volta Amanhã"); aí a linha mostra o preço ao lado. O anel enche com a fração **usada**. Sem verde. Claro e escuro por `light-dark()`; a barra do Estúdio, azul-escura nos dois temas, usa a paleta escura.
+- [x] Os números vêm só do servidor (`ContadorCota`, `FranquiaConsumo`, cotação). Sem limite conhecido, o selo mostra só a palavra, sem contador inventado. Kit só leva contador quando todas as fontes dele usam a mesma cota.
 
-Use `<x-consultas.selo-cota :cota="$cota" />` no Blade e `window.seloCotaHtml(cota)` ao montar uma oferta em JavaScript. O catálogo geral usa `<x-consultas.contador-cota>` para incluir também a dica com renovação e regras de consumo. A folha `public/css/consulta-cota.css` atende o layout autenticado, o Estúdio e a árvore isolada do catálogo. Nos botões estreitos do Estúdio, use `{ compacto: true }`. Se o botão ao lado já informa o preço da busca por CPF, passe `{ precoNoBotao: valor }` para evitar a repetição. Condições especiais e valores diferentes continuam visíveis.
+Use `<x-selo-consumo :cota="$cota" />` no Blade (`tipo` cota, cartorio, gratis, ilimitado ou pago; `palavra` troca o rótulo, como "Consultas" no Topo) e `window.seloConsumo({ tipo, usado, limite, diaria, trial })` ou `window.seloCota(cota)` em JavaScript. `seloCota` junta o preço quando a cota acabou; `{ precoNoBotao: valor }` evita repetir o preço do botão vizinho e `{ curto: true }` tira "Ilimitado" e o período nos botões estreitos. O JS está em `public/js/consulta-cota.js` e o CSS em `public/css/consulta-cota.css`, carregados no layout logado, nas páginas próprias do Estúdio e na árvore isolada do catálogo. O catálogo geral usa `<x-consultas.contador-cota>`, que acrescenta a dica de renovação e regras.
 
 Para decidir quando exibir preço, emolumentos ou limite do teste, siga o [consumo nas telas](../camada-consultas/cota-diaria.md#consumo-nas-telas). O resumo do pedido usa o valor da cotação.
 
@@ -82,13 +225,14 @@ Ficha renderizados da branch, 1440/390, claro/escuro.
 
 ## Miniaturas de logos de órgão — 16/11/2026
 
+- **TST e CNDT (30/12/2026):** `tst.png` tinha 48 px e o símbolo fora do centro. Foi refeito do vetor oficial (`justica-trabalho.svg`) em 512 px, centralizado, com miniatura e versão de PDF.
 - [x] Logo exibido a ≤ 64 px passa por `App\Support\LogoMiniatura::caminho()`, que serve
   `public/images/orgaos/mini/<mesmo caminho>.webp` (lado maior ≥ 128 px, altura ≥ 80 px, nunca
   ampliado) e cai no original quando não há miniatura. Usado em `x-icone-fonte`, `x-logo-tribunal`,
   catálogo de consultas, cards de CND por UF e índice da documentação da API. Página de contrato e
   PDF seguem com o original.
 - Medido: 134 logos de 31,6 MB → 1,4 MB; imagens do `/documentacao` 11,1 MB → 382 KB.
-- **Logo em PDF (25/11/2026):** `App\Support\LogoPdf::dataUri($sigla)` + `reports.partials._logo-tribunal`. Usa
+- **Logo em PDF (25/11/2026):** `App\Support\LogoPdf::doArquivo` (o `dataUri($sigla)` e o `_logo-tribunal` saíram com o PDF antigo da busca nacional em 23/12/2026). Usa
   `public/images/orgaos/pdf/<arquivo>.jpg` (128 px, fundo da marca achatado, mesmo recorte do `simbolo_largura`),
   porque o GD da imagem não lê WEBP. Gerar com Pillow no host; SVG passa antes pelo `chromium --headless` do host.
   Sem arquivo, a seção sai sem logo; `LogoTribunalNoPdfTest` acusa tribunal da busca nacional que ficou sem.
@@ -128,6 +272,8 @@ Ficha renderizados da branch, 1440/390, claro/escuro.
 
 Log 31/10/2026 — Lista única extraída para reutilização, preservando o padrão visual aprovado;
 catálogo completo e evidências registrados na [API](../api/README.md#proposta-consultei-e-taxas-avulsas--31102026).
+Log 23/12/2026 | O partial ficou sem chamador desde o Guia das APIs (28/11), que lista os órgãos com
+`api_docs.partials.guia._orgao-linha`, e foi apagado na limpeza dos PDFs ([pdf.md](../pdf.md#o-que-ficou-em-reports)).
 
 ## Acompanhamento processual canônico — 25/10/2026
 
@@ -192,15 +338,18 @@ Todas as views da área autenticada (`resources/views/autenticado/`) seguem o pa
 
 As views em `resources/views/errors/` continuam independentes do Vite, de layouts e de componentes Blade. CSS e controle de tema são autocontidos; a preferência usa `oficialdata-theme` e respeita o sistema quando não há escolha salva. 500/503 renderizam sem banco, autenticação ou sessão, confirmado com serviços indisponíveis no render. 403 preserva mensagem do gate, destinos autorizados e saída por logout quando não há contexto; 404 preserva o retorno por conta/visitante. 429/503 mantêm `Retry-After` quando informado.
 
-## Família tipográfica — Inter (2026-10-03)
+## Marca Pingo do i: Archivo e cores (2026-12-25)
 
-- [x] Inter aprovada e aplicada como família padrão da interface web.
-- [x] A página pública `/precos` e o rodapé compartilhado usam Inter também em preços, nomes de planos e rótulos; a home herda `--font-sans`.
+- [x] Archivo substitui a Inter em toda a interface web (era Inter desde 2026-10-03). É a letra do logo.
+- [x] Cores do design system da marca nos tokens antigos: `--ui-*` (`resources/css/dark-theme.css`), variáveis do Estúdio (`public/css/estudio-base.css`), menu lateral (`--sb-cor-*` e `#rail`), cabeçalho e home públicos. Claro: fundo #F4F6F9, tinta #0E1A2B, ação #1A4FD0. Escuro grafite: fundo #0A0E14, folha #121821, ação #2F5FE0, link #8DB0FF. Âmbar (#BD7B00 / #FFB61E) só no pingo e em destaque.
+- [x] Logo: símbolo do pingo (bloco com o i vazado e pingo âmbar) em SVG embutido no `x-brand-lockup`, com o bloco em `currentColor` (tinta no claro, #E9EEF5 sobre fundo escuro) e o pingo em `--marca-pingo-cor`; nome em Archivo 800. Favicon e `oficialdata-icon-*.png` refeitos; `oficialdata-symbol-white.png` é o bloco claro para fundo escuro.
+- Fonte do design system da marca: `/var/www/trabalho/_referencias/design-system-oficialdata/` (local).
 
-A fonte canônica é **Inter**, declarada em `--font-sans` em `resources/css/app.css`.
+A fonte canônica é **Archivo**, declarada em `--font-sans` em `resources/css/app.css`.
 Telas novas herdam a família; CSS específico usa `var(--font-sans)`, sem cravar outra sans.
-Arquivos variáveis normal e itálico ficam em `public/css/fonts/`, com licença SIL OFL;
-`public/css/tipografia.css` declara os dois, com `font-display: swap`, e entra no bundle Vite.
+O arquivo variável (100 a 900, latin e latin-ext) fica em `public/css/fonts/`, com licença SIL OFL;
+`public/css/tipografia.css` declara as duas faixas, com `font-display: swap`, e entra no bundle Vite.
+`estudio-base.css` declara as mesmas faces para as telas do Estúdio.
 As telas de erro carregam essa folha diretamente, sem depender do manifest nem de banco.
 
 Pesos: 400 para leitura, 500 para ações, 600 para destaques e 700 para títulos.
@@ -213,7 +362,7 @@ pública de API, monoespaçadas em código e identificadores técnicos, e tipogr
 PDFs e e-mails mantêm famílias compatíveis com seus renderizadores (DejaVu / fontes de sistema).
 Nos PDFs compartilhados, a escala de impressão usa corpo de 11 pt, tabelas de 10 pt e apoio de
 9 pt; CPF/CNPJ usam máscara canônica e não quebram. Contrato: `docs/produtos/relatorios-pdf/pdf-executivo-redesign.md`.
-Gráficos herdam a família da tela; textos do mapa de investigação usam Inter.
+Gráficos herdam a família da tela; textos do mapa de investigação usam Archivo.
 
 ## Piso de legibilidade — 14 px em todo texto de leitura (2026-09-05)
 
@@ -595,7 +744,7 @@ saía da tela sem jeito de alcançar.
 
 | Peça | Componente |
 |---|---|
-| Esqueleto do modal | `<x-modal-painel id titulo subtitulo largura z fechar fechar-id fundo :esc-externo>` (slots `titulo`, `subtitulo`, `chip`, `corpo`, `rodape`); `fundo` = `true` (padrão) · `"confirma"` · `false` |
+| Esqueleto do modal | `<x-modal-painel id titulo subtitulo tamanho z fechar fechar-id fundo :esc-externo>` (slots `titulo`, `subtitulo`, `chip`, `corpo`, `rodape`); `fundo` = `true` (padrão) · `"confirma"` · `false` |
 | Botão do rodapé | `<x-botao-modal variante="principal\|saida\|perigo\|perigo-saida" tipo href>` |
 | Fileira do rodapé | `<x-acoes-modal fechar\|fechar-id rotulo-cancelar>` |
 | Botão na faixa navy | `<x-botao-faixa variante="principal\|secundaria" href>` |
@@ -1088,52 +1237,48 @@ variantes foram medidas no mesmo dia e esticavam os chips curtos de estado (`EFD
 | Link de navegação | `text-gray-600 hover:text-gray-900 hover:underline` |
 | Expand button | `text-gray-400 hover:text-gray-700 transition-colors` |
 
-## Exportação — botão único "Exportar" + modal de formato
+## Gerar relatório: botão único + modal canônico
 
-**Padrão canônico (desde 2026-07-08).** Toda tela com export usa **um** botão `Exportar` que abre um
-**modal de formato**; nunca 3 botões inline soltos. Substituiu o antigo `<x-export-btn>` (removido) e os
-pares "PDF + Planilha". Spec: `docs/superpowers/specs/2026-07-08-exportar-botao-unico-modal-design.md`.
+**Padrão canônico (desde 2026-07-08; modal novo em 2026-12-23).** Toda tela com export usa **um** botão
+`Gerar relatório` que abre um `x-modal-painel` (faixa azul, folha de baixo no celular). Nunca botões de
+formato soltos. Telas: resultado do lote, Alertas, trilha da Equipe (atividade e membro), Clientes,
+Participantes e Privacidade.
 
-**Fluxo:** `Exportar` → modal lista os formatos → ao escolher: (a) se o formato precisa de opções, abre um
-**2º modal** encadeado; (b) senão baixa direto → em ambos, mostra o **overlay de carregamento** até o
-arquivo chegar.
+**Fluxo:** o modal mostra a miniatura do arquivo (capa do relatório ou planilha) com um selo do que sai
+("1 PDF", "ZIP com 11 PDFs", "Planilha Excel"), os formatos como cartões de escolha e, quando vale, o
+interruptor **Proteger com senha**. Quem baixa é o botão do rodapé. Os estados moram no próprio modal:
+`escolha` → `gerando` (download direto) → `pronto` (fecha sozinho) · `fila` (resposta 202, arquivo grande)
+→ `pronto em Meus Arquivos` · `erro` (com "Tentar de novo"). Animações param com `prefers-reduced-motion`.
 
 ### Componentes
 
 | Componente | Papel |
 |---|---|
-| `<x-export-menu id titulo descricao overlay>` | Botão único + `<x-modal>` de formato. Usa sempre o tamanho canônico `.auth-control`. |
-| `<x-export-grupo label>` | Legenda de grupo dentro do modal: **`Documento`** (PDF) e **`Planilhas`** (XLSX/CSV). |
-| `<x-export-option format …>` | Uma linha do modal. `format` = `pdf`\|`xlsx`\|`csv`. Três modos (abaixo). |
-| `<x-download-overlay id texto>` | Spinner de carregamento (fullscreen), togglado pelo option. |
+| `<x-export-menu id titulo descricao senha>` | Botão `.auth-control` + `x-modal-painel`. `titulo` é o objeto ("Clientes"), `descricao` vira o subtítulo curto. `senha` liga o interruptor (some se o cartão marcado não aceita senha). Estado em `window.ExportMenu` (script inline, `@once`). |
+| `<x-export-option format …>` | Um cartão. `format` = `pdf`\|`xlsx`\|`csv`\|`json`. `descricao` = uma frase curta do que vem dentro. `chip`, `acao`, `acao-pronta` trocam os rótulos padrão; `senha` aceita a senha do modal; `bloqueado` mostra o cartão tracejado que leva a Planos (formato fora do plano: item que explica vira caminho de upgrade); `situacao` = URL JSON do arquivo montado na fila. |
 
-### Três modos do `<x-export-option>` (mutuamente exclusivos)
+Com um cartão só (lote), a lista some e fica a ilustração.
+
+### Dois modos de download do `<x-export-option>`
 
 | Modo | Props | Quando |
 |---|---|---|
-| **GET** (iframe) | `path`, `query`, `extras`, `cliente-select` | Escopo vem de filtros na URL/selects (BI, Catálogo, Resumo, Alertas). |
+| **GET** (iframe) | `path`, `query`, `extras`, `cliente-select` | Escopo vem dos filtros da tela (Alertas, trilha, lote, Privacidade). |
 | **POST `ids[]`** | `post-path`, `ids-fn`, `vazio-msg` | Escopo é a **seleção** da grade. `ids-fn` = nome de `window.<fn>()` que devolve os ids. |
-| **Encadeia 2º modal** | `opens-modal` | O formato precisa de opções extras (ex.: PDF do BI → escopo + dossiês). |
 
-- Todos os modos: limpam o cookie `bi_download`, mostram o overlay e fazem **poll da PRESENÇA** do cookie
-  (o valor é criptografado pelo Laravel) para fechá-lo. O controller anexa o cookie via
-  `SetsDownloadToken::comTokenDownload($resp, $request)` quando recebe `download_token`.
-- **POST com overlay:** o form vai num `<iframe name>` (`fm.target`) — a página não navega e o cookie
-  chega igual ao GET. É assim que Clientes/Participantes (POST `ids[]`) ganham o spinner.
-- Cache-robusto: **onclick inline, sem JS-file** (imune ao cache de 1h dos `public/js/*`). Mesmo racional
-  do `<x-modal>`/`<x-download-overlay>`.
-
-### Copy e ícones (obrigatório)
-
-- **XLSX e CSV são planilhas** — rótulos **"Planilha Excel (.xlsx)"** e **"Planilha CSV (.csv)"**, sob a
-  legenda `Planilhas`; o PDF fica sob `Documento`.
-- Cada option tem **2 linhas**: `descricao` = o que vem **dentro** do arquivo (específico da tela, ex.
-  "uma linha por cliente…"); `diferenca` = o que o **formato** é (default no componente, sobrescrevível).
-  Diferença padrão: PDF = documento pronto p/ ler/imprimir; XLSX = formatado, abas, números (soma/pivota);
-  CSV = texto puro, 1 tabela, universal. **Exceção:** onde o CSV é ZIP multi-seção (BI), sobrescrever a
-  `diferenca` (a frase "uma tabela só" seria falsa).
-- **Ícone e tinta por formato** (hex inline — regra de badges vale aqui): PDF folha `#b91c1c` · XLSX grade
-  `#047857` · CSV linhas `#1d4ed8`. Nunca o mesmo ícone genérico para os três.
+- Os dois passam por `window.Downloads` (`resources/js/downloads.js`) com `janela: false`: a trava e o
+  cookie `od_download_<token>` (middleware `SinalizarDownload`) continuam, e o andamento aparece no modal
+  em vez da janela global. `onAviso` recebe a resposta da fila e `onErro` o motivo, no lugar do toast.
+- **Senha:** o interruptor lembra a escolha (`localStorage['od-export-senha']`), mostra o documento da
+  empresa própria (`SenhaPdf::documento()`) com "Copiar", e sem CNPJ fica desligado com o aviso "Sem CNPJ
+  da empresa, sai sem senha." e o atalho "Cadastrar".
+- **ZIP do lote:** `Resultado::agendar` grava `relatorio.feitos/total` a cada PDF; a rota
+  `GET /app/consulta/lote/{id}/baixar/situacao` devolve `{status, feitos, total, senha}`. O modal e o
+  botão da tela contam "Gerando 4 de 11" e viram "Baixar ZIP" quando fica pronto, inclusive depois de
+  navegar e voltar.
+- Interação por onclick inline e `window.ExportMenu` inline: imune ao cache de 1 h dos `public/js/*`.
+- **Ícone e tinta por formato** (hex inline): PDF folha `#b91c1c`, XLSX grade `#047857`, CSV linhas
+  `#1d4ed8`, JSON chaves `#6d28d9`. Rótulos curtos: PDF, Excel, CSV, JSON.
 
 > **Armadilha Blade (design system de componentes):** nunca escrever uma tag `<x-algo>` **literal** em
 > comentário (`//`, `{{-- --}}`, dentro de `@php`/`<script>`) — o Blade a compila como componente real e
@@ -1196,6 +1341,14 @@ Não há uma frente ampla de conversão aberta. A dívida visual autenticada foi
 2026-04-15; novas entradas aqui exigem regressão específica reproduzida, não uma varredura genérica.
 
 ## Log de progresso
+
+- 2026-12-28 | Pessoas agrupa vínculos por partida e a Ficha apresenta a origem abaixo da identidade.
+
+- 2026-12-28: Quadro, painéis e telas da investigação usam os botões `od*`; no celular, Histórico e Todos os pedidos viram botão só de ícone para o título da tela não cortar.
+- 2026-12-25: Favicon legível em aba escura. `x-favicon` (SVG que acompanha o tema do navegador + PNG de 32 px) em todas as telas; haste do i preenchida nos `oficialdata-icon-*.png`, que era vazada e sumia no escuro; ícones da raiz trocados para o Pingo do i.
+- 2026-12-25: Marca Pingo do i nas telas. Archivo no lugar da Inter, cores do design system da marca nos tokens antigos (claro e escuro grafite), símbolo novo no lockup, favicon e menus. PDFs seguem com suas famílias.
+
+- 22/12/2026 | Componente de preço compartilhado nas gavetas, com botões, aviso e barra da cota.
 
 - 20/12/2026 — Compartilhado o selo de cota nas listas e ofertas de consulta, com leitura em claro e escuro.
 

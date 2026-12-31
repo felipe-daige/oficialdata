@@ -1,7 +1,7 @@
 <?php
 
 use App\Models\User;
-use App\Support\AdminNav;
+use App\Support\NavegacaoComunicacao;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 
@@ -114,15 +114,15 @@ it('só admin exclui', function () {
 });
 
 it('a aba aparece na Comunicação de admin e marketing', function () {
-    expect(AdminNav::gruposPara($this->marketing)['mensageria']['filhos'])->toHaveKey('materiais')
-        ->and(AdminNav::gruposPara($this->admin)['mensageria']['filhos'])->toHaveKey('materiais')
-        ->and(AdminNav::gruposPara($this->cliente))->toBe([]);
+    expect(NavegacaoComunicacao::itens($this->marketing))->toHaveKey('materiais')
+        ->and(NavegacaoComunicacao::itens($this->admin))->toHaveKey('materiais')
+        ->and(NavegacaoComunicacao::itens($this->cliente))->toBe([]);
 });
 
-it('a Central do admin tem o atalho para os PDFs', function () {
-    actingAs($this->admin)->get('/app/admin')
+it('Ofertas tem o atalho para os PDFs', function () {
+    actingAs($this->admin)->get(route('app.admin.ofertas'))
         ->assertOk()
-        ->assertSee('href="/app/marketing/materiais"', false);
+        ->assertSee('href="'.route('app.marketing.materiais').'"', false);
 });
 
 it('mostra só a versão atual de cada material; as outras ficam em versões anteriores', function () {

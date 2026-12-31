@@ -7,6 +7,8 @@ use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\Dto\RespostaProvider;
 use App\Services\Consultas\Eproc\ParteConsultada;
 use App\Services\Consultas\Trf4\Trf4Parser;
+use App\Support\Egresso\Egresso;
+use App\Support\Egresso\Saida;
 use App\Support\Oab;
 use GuzzleHttp\Cookie\CookieJar;
 use Illuminate\Http\Client\Response;
@@ -20,8 +22,13 @@ use Illuminate\Support\Facades\Http;
  * (`NU`), POR ORIGEM (`TRF`, `PR`, `RS`, `SC`). Medido em 2026-10-01 —
  * docs/provedores/trf4/consulta.md.
  *
- * - **Turnstile** (`0x4AAAAAAAz9OO6niUx_NsLp`), resolvido SEM proxy e aceito do nosso IP. Um token
- *   por busca; as fichas da MESMA sessão abrem sem token novo (medido).
+ * - **Saída** (21/12/2026): o IP da VPS leva `500` com corpo vazio em todo pedido, até
+ *   `acao=principal`; pela ISP BR o formulário volta `200`. Toda requisição sai por
+ *   `Egresso::para('trf4_consulta')`, a mesma saída (e sessão) da busca às fichas; sem ela, `retry`.
+ * - **Turnstile** (`0x4AAAAAAAz9OO6niUx_NsLp`), resolvido SEM proxy pelo CapSolver, aceito em
+ *   2026-10-01 quando o pedido saía do nosso IP. Agora o POST sai pela ISP com o token resolvido
+ *   noutro IP; se a origem passar a recusar o token por IP, o caminho é resolver COM o proxy da
+ *   saída (`Saida::campos()`). Um token por busca; as fichas da MESMA sessão abrem sem token novo.
  * - **"CPF/CNPJ não cadastrado"** é RESPOSTA sobre o dado, não falha: vira `nao_encontrado`.
  *   Qualquer outra validação ou HTML desconhecido é `retry` — nunca "nada consta".
  * - **1º grau por documento** = uma busca por seção (PR, RS e SC); o resultado só é "nada consta"
@@ -35,6 +42,11 @@ class Trf4ConsultaProvider implements ConsultaProvider
 
     /** Prefixo do código de origem CNJ (OOOO) → seção. Medido nos números da relação. */
     private const SECAO_POR_ORIGEM = ['70' => 'PR', '71' => 'RS', '72' => 'SC'];
+
+    public const PONTO_EGRESSO = 'trf4_consulta';
+
+    /** A saída desta consulta: resolvida uma vez, usada da busca às fichas. */
+    private ?Saida $saida = null;
 
     public function __construct(
         private Trf4Parser $parser = new Trf4Parser,
@@ -77,6 +89,12 @@ class Trf4ConsultaProvider implements ConsultaProvider
     {
         if (! (bool) config('consultas.providers.trf4_consulta.habilitado', false)) {
             return $this->falha('A consulta ao TRF4 ainda não está habilitada.');
+        }
+
+        $this->saida = Egresso::para(self::PONTO_EGRESSO, 'trf4'.bin2hex(random_bytes(4)));
+
+        if ($this->saida->recusa()) {
+            return $this->falha('A saída de rede usada para o TRF4 está indisponível.');
         }
 
         $grau = str_ends_with($slug, 'segundo-grau') ? 2 : 1;
@@ -368,7 +386,9 @@ class Trf4ConsultaProvider implements ConsultaProvider
 
     private function cliente(CookieJar $jar, ?int $timeout = null)
     {
-        return Http::withOptions(['cookies' => $jar, 'allow_redirects' => true])
+        $http = Http::withOptions(['cookies' => $jar, 'allow_redirects' => true]);
+
+        return ($this->saida ??= Egresso::para(self::PONTO_EGRESSO))->aplicar($http)
             ->timeout($timeout ?? (int) config('consultas.providers.trf4_consulta.timeout', 40))
             ->withHeaders(['User-Agent' => (string) config('consultas.providers.eproc.user_agent')]);
     }

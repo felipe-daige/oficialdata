@@ -3,9 +3,11 @@
 namespace App\Services\Rpa;
 
 use App\Services\Consultas\FonteRegistry;
+use App\Services\Consultas\Geo\LeitorWmsPonto;
 use App\Services\Consultas\PortalTransparencia\EndpointCgu;
 use App\Services\Consultas\Providers\GeoSampaProvider;
 use App\Services\Consultas\Providers\MptCertidoesProvider;
+use App\Support\Egresso\CadeiaIncompleta;
 use App\Support\Egresso\Egresso;
 use App\Support\Egresso\Saida;
 use App\Support\Monitoramento\TribunalCnj;
@@ -156,8 +158,10 @@ class CanariosHttpPublicos
                 'query' => ['comarca' => 'Capital'], 'form_id' => 'myForm1', 'tipo' => 'formulario', 'campos' => ['TipoModelo'],
                 'regex' => '/^(?=.*value="CVCapital")(?=.*value="CRCapital")(?=.*value="AFCapital")(?=.*value="FCCapital")/s'],
             // Número zerado, nunca documento: a origem devolve o formulário do Turnstile, que não é resolvido.
+            // Pela mesma saída da fonte (ISP desde 21/12/2026: o IP da VPS leva `500` vazio).
             'http_trf4_consulta' => ['rotulo' => 'TRF4 · consulta processual (Turnstile)', 'provider' => 'trf4_consulta',
                 'config' => 'consultas.providers.trf4_consulta.url', 'caminho' => '/controlador.php',
+                'ponto_egresso' => 'trf4_consulta',
                 'habilitado_config' => 'consultas.providers.trf4_consulta.habilitado',
                 'query' => ['acao' => 'consulta_processual_valida_pesquisa', 'txtOrigemPesquisa' => 1, 'selOrigem' => 'TRF',
                     'selForma' => 'NU', 'txtValor' => '00000000000000000000', 'chkMostrarBaixados' => 'S', 'txtDataFase' => '01/01/1970'],
@@ -171,7 +175,10 @@ class CanariosHttpPublicos
                 'regex' => '/^(?=.*id="tokenProcedimento" name="[0-9a-f]{32}")(?=.*data-sitekey="'.MptCertidoesProvider::SITEKEY.'")/s'],
             // O município entra na sessão pelo `codAux` (302) e a tela vem depois. Ids do JSF mudam a cada
             // deploy: o contrato é o que o provider lê (classe `cpfOuCnpj`, ViewState, botão, sitekey).
-            'http_webcidadao' => ['rotulo' => 'WebCidadão · certidão de débitos (Piumhi)', 'provider' => 'webcidadao',
+            // Desde 17/12/2026 a CND municipal direta fala com `prefeitura_municipal`, que escolhe WebCidadão ou o
+            // DUC de São Paulo por município; o slug separa a porta do WebCidadão.
+            'http_webcidadao' => ['rotulo' => 'WebCidadão · certidão de débitos (Piumhi)', 'provider' => 'prefeitura_municipal',
+                'slugs' => ['webcidadao/certidao-debitos'],
                 'config' => 'consultas.providers.webcidadao.base_url', 'preparar_http' => [302],
                 'preparar_caminho' => '/login?'.http_build_query(['pagina' => 'CERTIDAO_DEBITO',
                     'codAux' => config('consultas.cnd_municipal_direta.municipios.mg:piumhi.cod_aux', '9CHJUT')]),
@@ -235,6 +242,11 @@ class CanariosHttpPublicos
         }
 
         foreach (EndpointCgu::cases() as $endpoint) {
+            // A consulta de benefício exige CPF ou NIS. A sonda de sanções só envia a página.
+            if ($endpoint === EndpointCgu::GARANTIA_SAFRA) {
+                continue;
+            }
+
             $campos = match ($endpoint->familia()) {
                 'ceis_cnep' => ['pessoa.cpfFormatado' => 'string', 'pessoa.cnpjFormatado' => 'string',
                     'tipoSancao.descricaoPortal' => 'string', 'orgaoSancionador.nome' => 'string'],
@@ -254,11 +266,29 @@ class CanariosHttpPublicos
                 'caminho' => '/api_publica_'.$alias.'/_search', 'tipo' => 'datajud', 'metodo' => 'POST'];
         }
 
+        // Uma camada por servidor. Só Ibama e INDE alimentam a consulta por documento.
+        foreach (['ibama_embargos', 'icmbio_embargos', 'prodes_legal_amz', 'funai_tis', 'incra_sigef', 'ibge_quilombolas', 'mapbiomas_credito'] as $id) {
+            $camada = config('camadas_geo.'.$id);
+            $alvo = [
+                'rotulo' => $camada['rotulo'].' ('.$camada['servidor'].')',
+                'provider' => 'geo_publico', 'config' => 'camadas_geo.'.$id.'.url',
+                'tipo' => $camada['tipo'], 'camada' => $camada['camada'], 'campos' => $camada['campos'],
+            ];
+            $alvo['slugs'] = isset($camada['documento']) ? ['ambiental/documento', 'ambiental/mapa'] : ['ambiental/mapa'];
+            if ($camada['tipo'] === 'arcgis') {
+                $alvo['query'] = ['f' => 'json', 'where' => '1=0', 'outFields' => implode(',', $camada['campos']), 'returnGeometry' => 'false'];
+            } elseif ($camada['tipo'] === 'wms_ponto') {
+                $alvo['query'] = LeitorWmsPonto::parametros($camada['camada'], -53.2, -11.5);
+            }
+            $alvos['http_geo_'.$camada['servidor']] = $alvo;
+        }
+
         // Falha confirmada tira as fontes do alvo da venda (`PortaDeVenda`, decisão de 20/10/2026).
         // DataJud fica de fora: os 58 índices alimentam as mesmas fontes, e um índice ruim
         // derrubaria a consulta de todos os tribunais.
         foreach ($alvos as $id => $spec) {
-            $alvos[$id]['derruba_venda'] = $spec['tipo'] !== 'datajud';
+            // A consulta ambiental precisa avaliar os achados das bases que responderam.
+            $alvos[$id]['derruba_venda'] = $spec['tipo'] !== 'datajud' && $spec['provider'] !== 'geo_publico';
         }
 
         return $alvos;
@@ -268,7 +298,7 @@ class CanariosHttpPublicos
      * A execução de revenda/desligada não mantém expectativa artificial de relato próprio.
      *
      * O veredito só vale para a saída usada pelo produto. Alvos sem ponto próprio medem pela
-     * saída direta. O PJe 2.x do TJBA permite também o ISP do produto. A saída residencial,
+     * saída direta. O PJe 2.x do TJBA e o TRF4 permitem também o ISP do produto. A saída residencial,
      * cobrada por GB, fica restrita à verificação manual.
      */
     public static function fontesPorAlvo(FonteRegistry $registry): array
@@ -321,6 +351,11 @@ class CanariosHttpPublicos
                 // `user_agent`, nunca `cabecalhos`: `withHeaders` soma ao UA e manda os dois (Cloudflare 403).
                 ->withUserAgent($spec['user_agent'] ?? 'Mozilla/5.0')
                 ->withOptions(['allow_redirects' => false, 'stream' => true, 'read_timeout' => 5]);
+            if ($spec['tipo'] === 'wms_ponto'
+                && parse_url($base, PHP_URL_HOST) === 'geoserver.funai.gov.br'
+                && ($bundle = CadeiaIncompleta::bundle('funai')) !== null) {
+                $http->withOptions(['verify' => $bundle]);
+            }
             if (isset($spec['ponto_egresso'])) {
                 $saida = Egresso::para($spec['ponto_egresso']);
                 if ($saida->recusa() || ! in_array($saida->tipo, [Saida::DIRETO, 'isp'], true)) {
@@ -473,7 +508,20 @@ class CanariosHttpPublicos
 
             return $base + ['estado' => 'VIVO'];
         }
-        if ($spec['tipo'] === 'wfs') {
+        if ($spec['tipo'] === 'arcgis') {
+            $dados = json_decode($corpo);
+            $campos = is_array($dados->fields ?? null) ? array_column($dados->fields, 'name') : [];
+            if (isset($dados->error) || ($dados->features ?? null) !== []) {
+                return $base + ['estado' => 'CONTRATO_ALTERADO'];
+            }
+        } elseif ($spec['tipo'] === 'wms_ponto') {
+            $dados = json_decode($corpo);
+            $feicao = $dados->features[0] ?? null;
+            if (($dados->type ?? null) !== 'FeatureCollection' || ! isset($feicao->id, $feicao->geometry->coordinates)) {
+                return $base + ['estado' => 'CONTRATO_ALTERADO'];
+            }
+            $campos = array_keys((array) ($feicao->properties ?? []));
+        } elseif ($spec['tipo'] === 'wfs') {
             $dados = json_decode($corpo, true);
             $tipos = is_array($dados['featureTypes'] ?? null) ? $dados['featureTypes'] : [];
             $tipo = count($tipos) === 1 && is_array($tipos[0] ?? null) ? $tipos[0] : [];

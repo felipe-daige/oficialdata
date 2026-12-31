@@ -28,7 +28,7 @@ class RelatorioImovelController extends Controller
         $dados = $this->validar($request, aceite: false);
 
         try {
-            $orc = $this->pedidos->orcar($this->owner(), $dados);
+            $orc = $this->pedidos->orcar($this->owner(), $dados, $this->ator());
         } catch (\RuntimeException $e) {
             return response()->json(['success' => false, 'error' => $e->getMessage()], 422);
         }
@@ -41,7 +41,7 @@ class RelatorioImovelController extends Controller
             'preco' => $p,
             'cobertura_prometida' => $orc['cobertura_prometida'],
             'preco_label' => $brl($p['total']),
-            'nosso_label' => $brl($p['nosso']),
+            'nosso_label' => $brl($p['nosso'] - ($p['credito_completo'] ?? 0)),
             'emolumento_label' => $p['emolumento'] > 0 ? $brl($p['emolumento']) : null,
             'acervo' => $orc['acervo'] !== null,
             'prefeitura' => $orc['prefeitura'],
@@ -55,6 +55,8 @@ class RelatorioImovelController extends Controller
 
         try {
             $pedido = $this->pedidos->abrir($this->owner(), $this->ator(), $dados);
+        } catch (\App\Services\Relatorios\Conhecer\PrecoMudou $e) {
+            return response()->json(['success' => false, 'error' => $e->getMessage(), 'recalcular' => true], 422);
         } catch (\RuntimeException $e) {
             $saldo = $e->getMessage() === 'saldo_insuficiente';
 
@@ -74,6 +76,8 @@ class RelatorioImovelController extends Controller
         $max = 1 + (int) config('relatorios.imovel.vendedores_extra_max', 3);
 
         return $request->validate([
+            'credito_completo' => 'nullable|boolean',
+            'preco_confirmado' => 'required_if:credito_completo,true,1|nullable|numeric|min:0',
             'acervo_resultado_id' => 'nullable|integer',
             'imovel' => 'nullable|array',
             'imovel.matricula' => 'nullable|string|max:30',
@@ -84,6 +88,9 @@ class RelatorioImovelController extends Controller
             // Certidão de IPTU do imóvel: cidade só da lista das abertas; inscrição como no carnê.
             'iptu_prefeitura' => ['nullable', 'string', 'max:60', \Illuminate\Validation\Rule::in(array_column(\App\Services\Consultas\Fontes\Advocacia\CndImovelMunicipalFonte::opcoesPrefeitura(), 'valor'))],
             'iptu_inscricao' => 'nullable|string|max:40',
+            // CIB do imóvel (22/12/2026): o código, ou a inscrição; obrigatório no "Meu imóvel está regular?".
+            'cib' => 'nullable|string|max:12',
+            'cib_inscricao' => 'nullable|string|max:40',
             'vendedores' => "required|array|min:1|max:{$max}",
             'vendedores.*.documento' => 'required|string|max:20',
             'vendedores.*.nome' => 'required|string|min:3|max:200',

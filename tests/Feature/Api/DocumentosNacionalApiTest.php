@@ -115,6 +115,9 @@ it('pede: um protocolo só, um lote de prévia por estado, a R$ 0; a mesma refer
         // O teto do dia conta o cartório uma vez: os estados, não o protocolo que os junta.
         ->and(app(CartorioIsentoHoje::class)->valor($conta))->toBe(24.52);
     Bus::assertBatchCount(2);
+    $this->postJson('/v1/andamentos', ['documentos' => [$protocolo]], nacH($t))->assertOk()
+        ->assertJsonPath("data.0.documentos.{$protocolo}.status", 'processando')
+        ->assertJsonCount(1, 'data.0.documentos');
 });
 
 it('recusa se o cartório subiu depois do Pix, sem abrir nada', function () {
@@ -183,4 +186,17 @@ it('fechada a pesquisa nacional, o parceiro também não pede', function () {
     $this->postJson('/v1/orcamento/documento/pesquisa-nacional', nacCorpo(), nacH($t))->assertOk()->assertJsonPath('data.0.liberado', false);
     $this->postJson('/v1/documentos/pesquisa-nacional', nacCorpo(['referencia' => 'ficha-9', 'emolumento_max' => 24.52]), nacH($t))->assertStatus(422);
     expect(ConsultaLote::count())->toBe(0);
+});
+
+it('o teto segura a pesquisa nacional inteira e retoma as UFs uma vez', function () {
+    [$conta, , $t] = nacContaParceira();
+    config(['api.relatorios.isentas_teto_dia' => 20]);
+    $corpo = nacCorpo(['referencia' => 'ficha-9', 'emolumento_max' => 24.52]);
+    $this->postJson('/v1/documentos/pesquisa-nacional', $corpo, nacH($t))->assertStatus(202)
+        ->assertJsonPath('data.0.espera', 'cartorio');
+    Bus::assertNothingBatched();
+    $this->artisan('parceiro:liberar-teto 10')->assertSuccessful();
+    $this->artisan('parceiro:retomar-teto')->assertSuccessful();
+    Bus::assertBatchCount(2);
+    expect(app(CartorioIsentoHoje::class)->valor($conta))->toBe(24.52);
 });

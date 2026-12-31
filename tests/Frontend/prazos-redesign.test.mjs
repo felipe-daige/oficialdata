@@ -1,9 +1,9 @@
-import {chromium} from '../../video/node_modules/playwright/index.mjs';
-import {readFileSync, mkdirSync, writeFileSync} from 'node:fs';
+import { evidencias, pastaFixtures, publico } from './support/caminhos.mjs';
+import {chromium} from '../Browser/Admin/playwright.mjs';
+import {readFileSync, writeFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
-const fixture = JSON.parse(readFileSync(process.env.PRAZOS_FIXTURE || '/tmp/prazos-fixture.json'));
-const out = process.env.PRAZOS_CAPTURAS || '/var/www/html/oficialdata/assets-privados/prazos-redesign-20261015';
-mkdirSync(out, {recursive:true});
+const fixture = JSON.parse(readFileSync(process.env.PRAZOS_FIXTURE || pastaFixtures + '/prazos-fixture.json'));
+const out = evidencias('prazos-redesign-20261015', process.env.PRAZOS_CAPTURAS);
 const browser = await chromium.launch({args:['--no-sandbox']});
 const report = [];
 async function open(width, theme, key='page') {
@@ -17,7 +17,7 @@ async function open(width, theme, key='page') {
         const req=route.request(), u=new URL(req.url()), path=u.pathname;
         calls.push({method:req.method(),path,payload:req.postDataJSON?.()});
         if (/^\/(build|js|css|images|binary_files)\//.test(path)) {
-            try { return route.fulfill({body:readFileSync('/var/www/html/oficialdata/public'+path),contentType:path.endsWith('.js')?'application/javascript':path.endsWith('.css')?'text/css':path.endsWith('.woff2')?'font/woff2':path.endsWith('.png')?'image/png':'image/svg+xml'}); }
+            try { return route.fulfill({body:publico(path),contentType:path.endsWith('.js')?'application/javascript':path.endsWith('.css')?'text/css':path.endsWith('.woff2')?'font/woff2':path.endsWith('.png')?'image/png':'image/svg+xml'}); }
             catch { return route.fulfill({status:404,body:''}); }
         }
         if(path==='/app/prazos/token') {

@@ -71,9 +71,11 @@ try {
         const cartaoCatalogo = page.locator('[data-conversa] > .assistente__resultado--fontes').first();
         await cartaoCatalogo.waitFor();
         const linhas = cartaoCatalogo.locator('.assistente__fonte');
-        assert.equal(await linhas.first().locator('.quotaBadge').textContent(), '12/75 hoje');
-        assert.equal(await linhas.nth(1).locator('.fullQuota').textContent(), '20/20 no mês');
-        assert.match(await linhas.nth(1).locator('.quotaNote').textContent(), /R\$\s0,40/);
+        // O selo da plataforma: usadas sobre o total; cheia, o cinza e o preço que a linha paga.
+        assert.equal(await linhas.first().locator('.seloConsumo').textContent(), 'Na Cota12/75');
+        assert.equal(await linhas.first().locator('.seloConsumo').getAttribute('title'), '12 de 75 Usadas Hoje');
+        assert.equal(await linhas.nth(1).locator('.seloAcabou').textContent(), 'Cota do Mês Acabou');
+        assert.match(await linhas.nth(1).locator('.seloPago').textContent(), /R\$\s0,40/);
         assert.equal(await linhas.last().locator('input').isDisabled(), true);
         await linhas.first().locator('input').focus();
         await linhas.first().hover();

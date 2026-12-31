@@ -8,6 +8,7 @@ use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Services\Consultas\Cartorio\CotacaoRiDigital;
 use App\Support\Bem;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 /**
  * O próximo passo vendável a partir de um bem já localizado — a mesma resposta para as duas telas
@@ -185,7 +186,9 @@ class OfertasPatrimonio
                 ->values()
                 ->all();
 
-            $itens[] = $meta + [
+            $restrita = ($fontes[$chave]['estado'] ?? null) === 'restrita';
+            $acesso = $restrita ? array_intersect_key($fontes[$chave], array_flip(['estado', 'estado_label', 'pedir_acesso_url', 'nome'])) : [];
+            $itens[] = $acesso + $meta + [
                 'chave' => $chave,
                 // 🔴 A oferta que executa em linha PRECISA saber se a fonte está liberada, senão a
                 // tela desenha um botão que só devolve erro. As ofertas de link viviam sem isto
@@ -193,8 +196,8 @@ class OfertasPatrimonio
                 'disponivel' => (bool) ($fontes[$chave]['selecionavel'] ?? false),
                 'cota' => $fontes[$chave]['cota'] ?? $fontes[$chave]['cota_cartorio'] ?? null,
                 'sensivel' => in_array($chave, $this->catalogo->chavesSensiveis(), true),
-                'preco' => $this->catalogo->precoDe($chave, ['documento' => $documento], $userId),
-                'url' => '/app/consultas?fonte='.$chave.'&documento='.$documento,
+                'preco' => $restrita ? null : $this->catalogo->precoDe($chave, ['documento' => $documento], $userId),
+                'url' => $restrita ? null : '/app/consultas?fonte='.$chave.'&documento='.$documento,
                 'orgao_nome' => $marca['nome'],
                 'orgao_logo' => $marca['logo'],
                 'orgao_logo_fundo' => $marca['logo_fundo'],
@@ -243,6 +246,12 @@ class OfertasPatrimonio
             $exigeDetalhe = $oferta['exige_detalhe'] ?? null;
 
             if ($exigeDetalhe !== null && trim((string) ($detalhes[$exigeDetalhe] ?? '')) === '') {
+                continue;
+            }
+
+            if (($oferta['estado'] ?? null) === 'restrita') {
+                $saida[] = $oferta;
+
                 continue;
             }
 
@@ -325,6 +334,20 @@ class OfertasPatrimonio
     }
 
     /**
+     * A trava do job único mora no cache do Postgres. Pedida dentro da transação de quem monta o
+     * quadro, uma trava já tomada abortava a transação inteira e a abertura do caso respondia 500
+     * (caso 6 do Estúdio, 22/12/2026). Fora de transação, o pedido sai na hora.
+     *
+     * @param  array{uf: string, nome?: string, municipio?: string, numero?: int}  $local
+     */
+    private function cotar(array $local): void
+    {
+        DB::afterCommit(function () use ($local) {
+            CotarCartoriosRiJob::dispatch([$local]);
+        });
+    }
+
+    /**
      * Troca o piso nacional pelo preço REAL do cartório deste bem, quando dá para saber qual é.
      *
      * 🔴 Até 2026-09-24 as três telas que vendem visualização e inteiro teor (dossiê, canvas,
@@ -350,7 +373,7 @@ class OfertasPatrimonio
         if ($uf === '' || $municipio === '' || $numero <= 0) {
             $local = app(CartorioDaPrevia::class)->resolver($uf, (string) ($registro['cartorio'] ?? ''));
             if ($local['estado'] === CartorioDaPrevia::PENDENTE) {
-                CotarCartoriosRiJob::dispatch([['uf' => $uf, 'nome' => (string) ($registro['cartorio'] ?? '')]]);
+                $this->cotar(['uf' => $uf, 'nome' => (string) ($registro['cartorio'] ?? '')]);
             }
             if ($local['estado'] !== CartorioDaPrevia::RESOLVIDO) {
                 return $oferta;
@@ -365,7 +388,7 @@ class OfertasPatrimonio
 
         $servico = CartorioDaPrevia::servicos()[$chave];
         if (! app(CotacaoRiDigital::class)->jaCotado($uf, $municipio, $numero, $servico['servico'], $servico['tipo'])) {
-            CotarCartoriosRiJob::dispatch([['uf' => $uf, 'municipio' => $municipio, 'numero' => $numero]]);
+            $this->cotar(['uf' => $uf, 'municipio' => $municipio, 'numero' => $numero]);
 
             return $oferta;
         }

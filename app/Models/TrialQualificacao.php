@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -42,6 +43,23 @@ class TrialQualificacao extends Model
             'reuniao_em' => 'datetime',
             'concluido_em' => 'datetime',
         ];
+    }
+
+    /** Pedidos que ainda esperam o admin: respondidos e os que estão em atendimento. */
+    public function scopeAguardando(Builder $q): Builder
+    {
+        return $q->whereIn('status', [self::RESPONDIDO, ...self::EM_ATENDIMENTO]);
+    }
+
+    public function rotuloStatus(): string
+    {
+        return match ($this->status) {
+            self::RESPONDIDO => 'Em análise',
+            self::REUNIAO => 'Reunião',
+            self::WHATSAPP => 'WhatsApp',
+            self::CONCLUIDO => \App\Support\TrialOferta::ehManual($this->user?->trial_source) ? 'Trial aprovado' : 'Atendimento concluído',
+            default => 'Negado',
+        };
     }
 
     public function user(): BelongsTo

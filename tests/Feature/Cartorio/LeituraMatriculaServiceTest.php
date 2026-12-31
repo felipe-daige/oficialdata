@@ -187,10 +187,21 @@ it('rota: admin pede, recebe o card e baixa o PDF da leitura concluída', functi
     lmsLeitor('concluida');
     $dono = lmsAdmin();
     $resultado = lmsResultado($dono);
+    $resultado->update(['alvo_documento' => '529.982.247-25']);
 
-    $resp = $this->actingAs($dono)->postJson('/app/matricula/leituras', ['consulta_resultado_id' => $resultado->id])
+    $this->actingAs($dono);
+    $caso = $this->postJson('/app/investigacao/estudio/novo', ['documento' => '52998224725', 'finalidade' => 'Avaliação patrimonial'])->assertOk()->json('id');
+    $resp = $this->postJson('/app/matricula/leituras', ['consulta_resultado_id' => $resultado->id, 'caso_id' => $caso])
         ->assertOk()->assertJsonPath('success', true);
     $id = $resp->json('leitura.id');
+    $this->assertDatabaseHas('pessoa_origens', ['investigacao_id' => $caso, 'tipo' => 'resultado', 'referencia' => (string) $resultado->id]);
+
+    // Matrícula de quem não está no caso não vira origem de ninguém (nem da raiz).
+    $alheio = lmsResultado($dono, 'PDF-B');
+    $alheio->update(['alvo_documento' => '11144477735']);
+    $this->postJson('/app/matricula/leituras', ['consulta_resultado_id' => $alheio->id, 'caso_id' => $caso])->assertOk();
+    $this->assertDatabaseMissing('pessoa_origens', ['investigacao_id' => $caso, 'referencia' => (string) $alheio->id]);
+    expect(MatriculaLeitura::findOrFail($id)->leitura['lida_em'])->toMatch('/^\d{4}-\d\d-\d\dT/u');
 
     $this->actingAs($dono)->getJson("/app/matricula/leituras/{$id}")
         ->assertOk()->assertJsonPath('leitura.status', 'concluida');

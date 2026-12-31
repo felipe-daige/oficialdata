@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Consultas\FontesRetiradas;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -54,13 +55,7 @@ class IntegracaoStatus extends Model
     public static function aplicarPausaPorEnv(\Illuminate\Support\Collection $linhas): \Illuminate\Support\Collection
     {
         $pausadas = (array) config('consultas.fontes_pausadas', []);
-        $tecnicasMapa = (array) config('onr_mapa.observacoes.onr_mapa', []);
-        $mapaPausado = [];
-        foreach ($tecnicasMapa as $item) {
-            if (! config('onr_mapa.ativo', false) || ! $item['habilitada']) {
-                $mapaPausado[] = $item['chave'];
-            }
-        }
+        $mapaPausado = self::mapaPausado();
         if ($pausadas === [] && $mapaPausado === []) {
             return $linhas;
         }
@@ -88,6 +83,29 @@ class IntegracaoStatus extends Model
         }
 
         return $linhas;
+    }
+
+    /**
+     * A fonte está sob o overlay de `aplicarPausaPorEnv`. Escrever status ou devolver ao automático
+     * nela converteria a pausa temporária numa decisão manual que o automático nunca reabre.
+     */
+    public static function pausadaPorEnv(string $chave): bool
+    {
+        return in_array($chave, (array) config('consultas.fontes_pausadas', []), true)
+            || in_array($chave, self::mapaPausado(), true);
+    }
+
+    /** @return list<string> técnicas do mapa ONR fechadas na config */
+    private static function mapaPausado(): array
+    {
+        $chaves = [];
+        foreach ((array) config('onr_mapa.observacoes.onr_mapa', []) as $item) {
+            if (! config('onr_mapa.ativo', false) || ! $item['habilitada']) {
+                $chaves[] = $item['chave'];
+            }
+        }
+
+        return $chaves;
     }
 
     /**
@@ -193,7 +211,7 @@ class IntegracaoStatus extends Model
         ];
     }
 
-    public const CACHE_KEY_PROBLEMAS = 'integracao_status:problemas_count';
+    public const CACHE_KEY_PROBLEMAS = 'integracao_status:problemas_count:v2';
 
     /** Cacheado: a sidebar renderiza em todo full-load. Bust em saved/deleted. */
     public static function problemasCount(): int
@@ -230,9 +248,15 @@ class IntegracaoStatus extends Model
         return $q->where('grupo', $grupo);
     }
 
+    /** O histórico continua disponível para auditoria, fora do painel operacional. */
+    public function scopeAtuais(Builder $q): Builder
+    {
+        return $q->whereNotIn('chave', FontesRetiradas::CHAVES);
+    }
+
     public function scopeProblemas(Builder $q): Builder
     {
-        return $q->where('status', '!=', self::STATUS_OPERACIONAL);
+        return $q->atuais()->where('status', '!=', self::STATUS_OPERACIONAL);
     }
 
     public function scopeOrdenado(Builder $q): Builder

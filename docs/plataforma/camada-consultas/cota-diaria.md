@@ -1,17 +1,78 @@
 ---
 status: concluido
-atualizado: 2026-12-20
+atualizado: 2026-12-24
 owner: Felipe / Claude
 tags: [consultas, planos, cota, franquia, preco, cartorio]
 ---
 
 # Cota diária de consultas
 
+## Grátis com limite: 15 por dia para quem não assina
+
+Decisão do Felipe em 24/12/2026. Quem está no Plano Gratuito, com ou sem depósito, tem **15 consultas
+grátis por dia**. O dia é o de São Paulo: a janela começa em `FranquiaCota::inicioDoDia()` (meia-noite
+de São Paulo convertida para UTC, 03:00 UTC), nunca no `now()` do banco. Os membros somam na conta do
+dono. Assinante, acordo vigente, teste e administrador não têm limite. A chave é
+`trial.limite_gratuitas_dia` (15); a antiga `trial.limite_consultas_gratuito` (5 na vida, até a primeira
+compra) saiu, e a linha `TRIAL_LIMITE_GRATUITO` do `.env` fica sem uso.
+
+- O que conta: o que `ConsultaLote::scopeGratuitos` conta (lote sem custo, por alvo), que já cobre
+  **Empresa e Sócios** (`participacao_societaria`) e **Situação Cadastral e Regime Tributário**
+  (`cadastro`) pelo executor comum. Desde 24/12/2026 o lote misto também conta: cada alvo que leva ao
+  menos uma fonte grátis (R$ 0 na tabela, fora da cota e da ficha já paga no modal) conta 1, e a fonte
+  paga segue cobrada pelo saldo. `ExecutarLoteAvulsoService` confere o limite antes do débito e grava o
+  número em `resultado_resumo.gratis_no_dia` (preservado no fechamento), que `ConsultaLote::ALVOS_GRATIS`
+  soma. Sem migration. Só pedido grátis passa a marca `cap_gratuito_verificado` às UFs da CND
+  multi-UF; no pago, o cadastro em `outras` conta no executor. Busca nacional e KYC têm preço fechado e
+  não têm fonte grátis. A cotação (`POST consulta/nova/fontes/calcular-custo`) devolve `cap_gratuito`
+  também no lote misto, contando os alvos pela mesma regra (`ExecutarLoteAvulsoService::temFonteGratis`):
+  a revisão da Nova Consulta mostra o selo "Grátis 14/15 Hoje, Depois Desta Consulta" e, se passar do
+  limite, o aviso âmbar com Ver Planos e o envio travado; o Estúdio já lia o mesmo campo.
+- A prévia da gaveta Adicionar do Estúdio (`POST estudio/alvos/previa`) lê a ficha pública do CNPJ fora
+  de `ConsultaLote`. Ela conta 1 por CNPJ buscado na origem, por conta e por dia; a resposta do cache de
+  12 h não conta. Criar a ficha (`ComplementarCnpjEstudio`) lê o mesmo cache e não conta de novo. Sem
+  cache, criar busca na origem e conta 1, uma vez por CNPJ no dia. O contador fica no cache
+  (`gratuitas:estudio:{dono}:{dia}`), com validade até a meia-noite de São Paulo, sem migration.
+- Esgotou: a consulta grátis é recusada antes de qualquer débito, com
+  "As 15 Consultas Grátis de Hoje Acabaram. Voltam Amanhã, ou Assine para Ilimitado." (402 na tela,
+  título próprio na API). Na gaveta Adicionar a prévia não busca e a ficha entra pelo documento digitado,
+  sem nome. O cartório não entra nas 15.
+- Telas: `PricingCatalogService::gratuitoCapStatus` devolve `limite`, `usados`, `restantes`, `sobram`
+  (já com o que está escolhido) e `ilimitado`. O Estúdio lê o mesmo número na barra lateral
+  (`data-gratis-livres` e `data-gratis-limite` em `.studioPlan`, renovado por `?modo=consumo`).
+
+## Selo de consumo com contador (24/12/2026)
+
+O [selo de consumo](../design-system/README.md#selo-de-cota-por-fonte) é o mesmo em toda tela
+(`<x-selo-consumo>` e `window.seloConsumo`). Cada linha leva a cota do próprio eixo: usadas sobre o total.
+
+| Estado | Selo |
+| --- | --- |
+| Grátis com limite (Gratuito) | anel, Grátis, 3/15 |
+| Grátis ilimitado (assinante) | infinito, Grátis, Ilimitado |
+| Na Cota | anel, Na Cota, 18/75 |
+| Cartório na cota (Escritório, Comercial) | anel, Cartório, 1/3, ao lado do preço quando a cotação é exata |
+| A partir de 80% usado | o mesmo, em âmbar |
+| Acabou | cinza com relógio, Cota do Dia Acabou ou Grátis Volta Amanhã, e o preço ao lado |
+| Fora da cota ou pago | contorno, moeda, preço (A Partir de R$ X antes de saber o cartório) |
+
+Nas gavetas do Estúdio a faixa do topo saiu. No rodapé, acima de Consultas e Gasto Agora, uma barra
+fina mostra a cota principal da escolha depois do pedido: "Consultas Depois Desta, 19 de 75 Usadas"
+(no Gratuito, "Grátis Depois Desta, 4 de 15 Usadas"), âmbar a partir de 80% (`consumoDepoisEstudio` e
+`barraConsumoEstudio`). A cota é a da cotação do servidor; sem ela, a de Consultas da barra lateral.
+Cartório escolhido: o rodapé mantém "O Valor Inclui o que o Cartório Cobra". A palavra taxa não aparece.
+
+Linha compacta no desktop e no celular: caixa de marcar, nome e subtítulo, selo à direita, sem o
+quadrado do ícone. No celular o subtítulo encurta (duas primeiras fontes, "Cartório de Campinas"),
+o selo par mostra só o preço e o nome longo leva o selo para a linha de baixo.
+
 ## Consumo nas telas
+
+- [x] No Estúdio, `ContadorCota::relogioEstudio` fornece três instantes Unix em segundos. O servidor informa a hora atual, a próxima meia-noite de São Paulo e o fim do ciclo ou teste usado por `volta_em`. `estudio-relogio-cota.js` desconta o tempo decorrido com `performance.now()`. O horário do computador não entra no cálculo. A contagem diária muda a cada segundo, ou a cada minuto com movimento reduzido. Mês e teste mostram os dias restantes e a data em São Paulo. Retirar o elemento da gaveta cancela a atualização.
 
 - [x] O [selo por fonte](../design-system/README.md#selo-de-cota-por-fonte) usa os dados de `ContadorCota`. Com vaga, preserva o peso por alvo e a indicação **Só emolumentos** para o ato sem taxa. Se a cota for insuficiente para a fonte, o preço fica visível. Ao atingir o teto financeiro das especiais, **Limite do teste** substitui o contador.
 
-- [x] Os cartões de Consultas, do Estúdio e de Investigação mostram as unidades **usadas** pela conta titular, o limite e o período. O cabeçalho e o menu mostram as **disponíveis**. Exemplo do Comercial após 12 consultas, 3 atos e 27 especiais no ciclo em curso.
+- [x] Os cartões de Consultas, do Estúdio e de Investigação mostram as unidades **usadas** pela conta titular, o limite e o período. O Topo e as linhas da barra do Estúdio também mostram usadas sobre o total desde 24/12/2026; só o resumo da barra (anel e Livres no Plano) mostra as **disponíveis**. Exemplo do Comercial após 12 consultas, 3 atos e 27 especiais no ciclo em curso.
 
 | Cota | Usadas | Disponíveis | Renovação |
 | --- | --- | --- | --- |
@@ -146,7 +207,10 @@ docker exec -u www-data oficialdata-app-1 php artisan planos:semear investigacao
   fora dela, a taxa do degrau (`EscadaPlanos::taxasPorDegrau()`, que acrescenta o degrau do
   Comercial). A faixa de volume do cartório vale só pela API: na tela o desconto é o plano.
 - **Medidor**. `FranquiaConsumo::paraUsuario()` inclui as consultas, os atos e as especiais
-  quando o plano oferece cada cota.
+  quando o plano oferece cada cota. A leitura dos seis eixos da franquia usa uma soma por eixo em
+  uma única consulta à conta titular. Cada eixo mantém a janela do seu plano, a partir da
+  meia-noite em São Paulo ou do início do ciclo. Os estornos ficam de fora e as especiais
+  continuam com a sua própria medição.
 - **Contas de mês** (economia do plano, valor da unidade): `EscadaPlanos::cotaMensalEquivalente()` =
   dia × 30, um teto. Por isso a economia anunciada é a de quem usa a cota todo dia, e a unidade
   vale pouco: na busca nacional pela cota, R$ 49 ÷ 300 não cobre a reserva de R$ 0,95 dos outros
@@ -192,6 +256,12 @@ nenhum: só o Escritório da conta 542 e o Comercial da conta 1, os dois fora do
 
 ## Log
 
+- 24/12/2026 | Selo de consumo com contador usadas/total em toda a plataforma, barra da cota no rodapé das gavetas e linha compacta no Estúdio.
+- 24/12/2026 | Grátis com limite de 15 por dia para quem não assina, contando a prévia do CNPJ no Estúdio, e selo de consumo canônico no Estúdio.
+- 22/12/2026 | Relógio do Estúdio com testes da meia-noite local, ciclo, teste e mudança do relógio do navegador.
+
+- [x] 20/12/2026 — Conferidos os totais agrupados de `FranquiaCota::usadosPorEixo` para contas distintas, ciclos, janelas diárias e estornos. As reservas e a autorização continuam nas rotinas de cobrança.
+
 - 20/12/2026 — Unificada a apresentação do uso por fonte, inclusive nas mensagens da Clara com dados resumidos. A seleção continua separada do consumo efetivo.
 
 - 20/12/2026 — Conferidos consumo por eixo, blocos, estorno, última unidade e excedente nas telas. O CPF por nome usa a mesma reserva quando o plano cobre a busca.
@@ -211,3 +281,4 @@ nenhum: só o Escritório da conta 542 e o Comercial da conta 1, os dois fora do
 - 17/12/2026: Investigação 50 usa a mesma regra de excedente dos outros dois planos.
 - 17/12/2026: taxas ONR dos investigativos voltam à tabela do Gratuito. A prévia por estado mantém a cobertura de localização.
 - 18/12/2026: kit, selo do card e soma da tela passam a mostrar a cota (Investigação 15 via R$ 12,89 no kit "Endereço atualizado", R$ 6,45 no rodapé e R$ 0,00 na revisão).
+- 24/12/2026: a cotação avisa o limite das grátis antes do envio também no lote misto (selo e aviso na revisão da Nova Consulta).

@@ -187,3 +187,33 @@ it('arquivo local ausente redireciona para a URL original da certidão', functio
         ->get(route('app.consulta.comprovante', [$resultado, 'cnd_federal']))
         ->assertRedirect($original);
 });
+
+it('baixa a composição da conta e mantém o original acessível se a composição for excluída', function () {
+    $dono = User::factory()->create();
+    $original = "comprovantes/{$dono->id}/2026/12/original.pdf";
+    $comAnexo = "comprovantes/{$dono->id}/2026/12/consulta.pdf";
+    Storage::disk('local')->put($original, '%PDF-1.4 original');
+    Storage::disk('local')->put($comAnexo, '%PDF-1.4 consulta com anexo');
+    $resultado = resultadoParaPrevia($dono, $original, ['comprovante_consulta_arquivo' => $comAnexo]);
+    $url = route('app.consulta.comprovante', [$resultado, 'cnd_federal']);
+    $this->mock(\App\Support\Pdf\Comprovante::class)->shouldNotReceive('gerar');
+    expect($this->actingAs($dono)->get($url)->assertOk()->streamedContent())->toBe('%PDF-1.4 consulta com anexo');
+
+    $central = app(\App\Services\Arquivos\ArquivoUsuarioService::class);
+    $item = $central->listar($dono)->keyBy('path')[$comAnexo];
+    expect($item['origem_lote_id'])->toBe($resultado->consulta_lote_id);
+    expect($central->excluir($dono, $item['id'], $dono))->toBeTrue();
+    expect($resultado->fresh()->resultado_dados['cnd_federal'])->not->toHaveKey('comprovante_consulta_arquivo');
+    expect($this->actingAs($dono)->get($url)->assertOk()->streamedContent())->toBe('%PDF-1.4 original');
+});
+
+it('ignora o caminho da composição de outra conta', function () {
+    $user = User::factory()->create();
+    $original = "comprovantes/{$user->id}/original.pdf";
+    $outra = 'comprovantes/999999/consulta.pdf';
+    Storage::disk('local')->put($original, '%PDF-da-conta');
+    Storage::disk('local')->put($outra, '%PDF-de-outro');
+    $resultado = resultadoParaPrevia($user, $original, ['comprovante_consulta_arquivo' => $outra]);
+    $download = $this->actingAs($user)->get(route('app.consulta.comprovante', [$resultado, 'cnd_federal']));
+    expect($download->assertOk()->streamedContent())->toBe('%PDF-da-conta');
+});

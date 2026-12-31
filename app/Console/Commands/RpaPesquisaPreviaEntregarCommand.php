@@ -67,7 +67,7 @@ class RpaPesquisaPreviaEntregarCommand extends Command
 
             // Um job por pedido: um nó lento não segura os outros. Duplicata não nasce — o job é
             // único por pedido (`ShouldBeUnique`).
-            EntregarPesquisaPreviaJob::dispatch($pedido->id, $linha->id)->onQueue('rpa');
+            EntregarPesquisaPreviaJob::dispatch($pedido->id, $linha->id)->onQueue($pedido->fila());
             $despachados++;
         }
 

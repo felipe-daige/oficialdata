@@ -35,7 +35,7 @@ final class FiadorTeste
     public static function catalogo(array $sem = []): void
     {
         $disponiveis = ['registradores_matricula', 'cadastro', 'cadastro_pf', 'cadastro_quod', 'credito_score_pf', 'credito_score_pj', 'renda_presumida',
-            'protestos_resumo', 'protestos', 'cadin_nacional', 'pgfn_devedores', 'cndt', 'investigativa_cpf', 'participacao_societaria',
+            'protestos', 'cadin_nacional', 'pgfn_devedores', 'cndt', 'investigativa_cpf', 'participacao_societaria',
             'certidao_tjsp_civel', 'certidao_tjsp_falencias', 'tjsp_esaj_primeiro_grau', 'tjsp_esaj_segundo_grau',
             'certidao_tjms_falencia', 'tjms_esaj_primeiro_grau', 'tjms_esaj_segundo_grau'];
         $soPf = ['cadastro_pf', 'credito_score_pf', 'renda_presumida', 'investigativa_cpf'];

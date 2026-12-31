@@ -118,7 +118,7 @@
         <div id="ck-success-overlay" role="dialog" aria-modal="true" aria-labelledby="ck-comprovante-titulo" tabindex="-1"
              class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
              onclick="if (event.target === this) { document.getElementById('ck-comprovante-fechar').click() }">
-            <div class="bg-white mc-caixa mc-caixa--centro max-w-sm w-full ck-scale-in">
+            <div class="bg-white mc-caixa mc-caixa--centro w-full ck-scale-in">
                 <x-modal-cabecalho titulo="Pagamento confirmado" :alca="false" fecharId="ck-comprovante-fechar" />
                 <div class="p-6 sm:p-8 text-center">
                 <div class="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4" style="background-color: var(--ui-tint-green-bg)">

@@ -1,5 +1,6 @@
-import { chromium } from '../../video/node_modules/playwright/index.mjs';
-import { readFileSync, mkdirSync } from 'node:fs';
+import { evidencias, phpTeste, publico } from './support/caminhos.mjs';
+import { chromium } from '../Browser/Admin/playwright.mjs';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 
@@ -27,8 +28,8 @@ php = php.replace('    echo json_encode($fixtures,', `
     App\\Models\\ConsultaResultado::create(['consulta_lote_id' => $historico->id, 'alvo_tipo' => 'participante', 'participante_id' => $p1->id, 'alvo_documento' => $p1->documento, 'status' => 'sucesso', 'consultado_em' => now()->subDays(2), 'resultado_dados' => ['_fontes_meta' => ['cadastro' => ['status' => 'sucesso']], 'razao_social' => 'Empresa Exemplo Ltda.', 'situacao_cadastral' => 'ATIVA', 'porte' => 'Empresa de pequeno porte']]);
     $fixtures['salvoHtml'] = $controller->showLote($app['request'], $lote->id)->render();
     echo json_encode($fixtures,`);
-const fixture = JSON.parse(execFileSync('docker', ['exec', '-i', '-e', `DB_DATABASE=${database}`, '-e', 'CACHE_STORE=array', 'oficialdata-app-test-1', 'php'], {input: php, maxBuffer: 20 * 1024 * 1024}));
-const evidence = '/tmp/rede-multiuf-validacao'; mkdirSync(evidence, {recursive: true});
+const fixture = JSON.parse(execFileSync('docker', ['exec', '-i', '-e', `DB_DATABASE=${database}`, '-e', 'CACHE_STORE=array', ...phpTeste], {input: php, maxBuffer: 20 * 1024 * 1024}));
+const evidence = evidencias('rede-multiuf-validacao');
 const browser = await chromium.launch({headless: true, executablePath: '/root/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome', args: ['--no-sandbox']});
 try {
     for (const width of [1440, 390]) for (const theme of ['light', 'dark']) {
@@ -42,7 +43,7 @@ try {
         await page.route('**/*', async route => {
             const url = new URL(route.request().url());
             if (/^\/(build|css|js|images|binary_files)\//.test(url.pathname)) {
-                try { return route.fulfill({body: readFileSync('/var/www/html/oficialdata/public' + url.pathname), contentType: url.pathname.endsWith('.js') ? 'application/javascript' : url.pathname.endsWith('.css') ? 'text/css' : url.pathname.endsWith('.svg') ? 'image/svg+xml' : url.pathname.endsWith('.woff2') ? 'font/woff2' : 'image/png'}); }
+                try { return route.fulfill({body: publico(url.pathname), contentType: url.pathname.endsWith('.js') ? 'application/javascript' : url.pathname.endsWith('.css') ? 'text/css' : url.pathname.endsWith('.svg') ? 'image/svg+xml' : url.pathname.endsWith('.woff2') ? 'font/woff2' : 'image/png'}); }
                 catch { return route.fulfill({status: 404, body: ''}); }
             }
             if (route.request().resourceType() === 'script') return route.fulfill({contentType: 'application/javascript', body: ''});

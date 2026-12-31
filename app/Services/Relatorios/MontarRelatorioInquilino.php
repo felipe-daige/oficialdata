@@ -45,6 +45,7 @@ class MontarRelatorioInquilino
     public function gerar(RelatorioPedido $pedido): void
     {
         $inicioMedicao = MedicaoRelatorio::iniciar();
+        app(CreditoRelatorio::class)->estornar($pedido);
         [$bytes, $dados, $comAnexo] = $this->pdf($pedido);
         $path = "arquivos/{$pedido->user_id}/relatorio-inquilino-{$pedido->id}.pdf";
         if (! Storage::disk('local')->put($path, $bytes)) {
@@ -55,7 +56,7 @@ class MontarRelatorioInquilino
             'status' => RelatorioPedido::STATUS_PRONTO,
             'semaforo' => $dados['parecer']['cor'],
             // O inquilino e o fiador, no formato do Posso comprar? (página Pessoas da Ficha, 15/12/2026).
-            'achados' => ['parecer' => $dados['parecer'], 'aluguel' => $dados['aluguel'], 'pessoas' => $dados['pessoasCartoes'], 'conta' => self::conta($dados)] + ($dados['fiador'] !== null ? [
+            'achados' => ['parecer' => $dados['parecer'], 'aluguel' => $dados['aluguel'], 'pessoas' => $dados['pessoasCartoes'], 'conta' => self::conta($dados)] + (isset($dados['creditoReunido']) ? ['credito' => $dados['creditoReunido']] : []) + ($dados['fiador'] !== null ? [
                 'fiador' => array_intersect_key($dados['fiador']['parecer'], array_flip(['cor', 'rotulo', 'gatilhos']))
                     // Cônjuge, outros donos e processos dos ônus (14/12/2026): só quando o fiador os planejou.
                     + ($dados['fiador']['planejou'] ? [
@@ -143,6 +144,8 @@ class MontarRelatorioInquilino
         $resultados = GerarRelatorioJob::dadosDosLotes(array_merge($pedido->todosLotes()), $pedido);
         $nome = (string) ($ident['nome'] ?? $resultados['razao_social'] ?? $pedido->nome_informado ?? '');
 
+        $creditoReunido = isset($comp['preco']['credito_por_alvo'])
+            ? app(CreditoRelatorio::class)->reunir($resultados, $pedido->tipo_pessoa, CreditoRelatorio::fontes($pedido->tipo_pessoa)) : null;
         $fatos = $this->fatosPessoa($resultados, [(array) ($comp['principal'] ?? []), (array) ($comp['processos'] ?? [])], (string) $pedido->tipo_pessoa, $nome);
         ['linhas' => $linhas, 'credito' => $credito, 'renda' => $renda, 'locacao' => $locacao, 'processos' => $processos] = $fatos;
 
@@ -154,6 +157,9 @@ class MontarRelatorioInquilino
         $irregular = ! empty($ident['falecido']) ? 'óbito registrado na Receita'
             : ($this->leitor->situacaoCadastralIrregular($situacaoCad) ? mb_strtolower($situacaoCad) : null);
 
+        if ($creditoReunido !== null) {
+            $fatos['credito_reunido'] = $creditoReunido;
+        }
         $parecer = $this->parecer->avaliar($this->fatosParecer($fatos, (string) $pedido->tipo_pessoa, $aluguel, $irregular));
 
         $naoConsultadas = [];
@@ -178,6 +184,7 @@ class MontarRelatorioInquilino
             'fiador' => $fiador = $this->fiador($pedido, $comp, $aluguel),
             'garantia' => SugestaoGarantia::texto($parecer['cor'], $fiador['parecer']['cor'] ?? null),
             'credito' => $credito,
+            'creditoReunido' => $creditoReunido,
             'renda' => $renda,
             'ccf' => $linhas['cheque_sem_fundo'] ?? null,
             'restricoesSocios' => $linhas['restricoes_socios_pj'] ?? null,
@@ -233,6 +240,7 @@ class MontarRelatorioInquilino
                         'chave' => $chave, 'rotulo' => NomeFonte::de($chave), 'uf' => (string) $uf ?: null,
                         'grupo' => $this->leitor->grupoDe($chave), 'situacao' => $this->leitor->situacao($resultados, $chave),
                         'status_texto' => $this->leitor->statusTexto($resultados, $chave),
+                        'detalhe' => $this->leitor->detalhe($resultados, $chave),
                         'bloco' => $this->leitor->bloco($resultados, $chave) ?? [],
                     ];
                 }
@@ -297,6 +305,7 @@ class MontarRelatorioInquilino
     private function fatosParecer(array $fatos, string $tipoPessoa, float $aluguel, ?string $irregular): array
     {
         $linhas = $fatos['linhas'];
+        $fontesCredito = isset($fatos['credito_reunido']) ? [...self::CREDITO, 'serasa', 'quod_restritivo_acoes'] : self::CREDITO;
 
         return [
             'tipo_pessoa' => $tipoPessoa,
@@ -308,8 +317,8 @@ class MontarRelatorioInquilino
             'renda' => $fatos['renda'],
             'locacao' => ['reu' => count($fatos['locacao']['reu']), 'sem_polo' => count($fatos['locacao']['sem_polo'])],
             'outros_reu' => $fatos['outrosReu'],
-            'itens' => array_values(array_filter($linhas, fn ($l) => ! in_array($l['chave'], self::CREDITO, true))),
-        ];
+            'itens' => array_values(array_filter($linhas, fn ($l) => ! in_array($l['chave'], $fontesCredito, true))),
+        ] + array_intersect_key($fatos, ['credito_reunido' => true]);
     }
 
     /**

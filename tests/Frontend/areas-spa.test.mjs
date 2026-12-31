@@ -1,12 +1,12 @@
-import { chromium } from '../../video/node_modules/playwright/index.mjs';
-import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { evidencias, pastaFixtures, publico } from './support/caminhos.mjs';
+import { chromium } from '../Browser/Admin/playwright.mjs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
 // Blade/layout reais, fixtures isolados; toda a rede é interceptada, inclusive escritas.
-const read = name => JSON.parse(readFileSync('/tmp/spa-fluidez-' + name + '.json'));
+const read = name => JSON.parse(readFileSync(pastaFixtures + '/spa-fluidez-' + name + '.json'));
 const prazos = read('prazos'), vigilancia = read('vigilancia'), relatorios = read('relatorios'), colaboracao = read('colaboracao');
-const out = process.env.AREAS_SPA_CAPTURAS || '/var/www/html/oficialdata/assets-privados/areas-spa-20261018';
-mkdirSync(out, { recursive: true });
+const out = evidencias('areas-spa-20261018', process.env.AREAS_SPA_CAPTURAS);
 const browser = await chromium.launch({ args: ['--no-sandbox'] }), report = [];
 try {
     for (const width of [1440, 390]) for (const theme of ['light', 'dark']) {
@@ -19,12 +19,14 @@ try {
         await page.addInitScript(t => { localStorage.setItem('oficialdata-theme', t); localStorage.setItem('od_prazos_visao', 'lista'); }, theme);
         await page.route('**/*', async route => {
             const req = route.request(), u = new URL(req.url()), path = u.pathname;
+            // Desliga só o coletor. Toda escrita iniciada pela tela continua sob verificação.
+            if (req.method() === 'GET' && path === '/js/analista-eventos.js') return route.fulfill({ contentType: 'application/javascript', body: '' });
             calls.push([req.method(), path, u.search]);
             if (req.resourceType() === 'document') documents.push(path);
             const fulfill = value => route.fulfill(value).catch(() => {});
             if (/^\/(build|js|css|images|binary_files)\//.test(path)) {
                 const ext = path.split('.').pop(), types = { js: 'application/javascript', css: 'text/css', woff2: 'font/woff2', svg: 'image/svg+xml', png: 'image/png', webp: 'image/webp' };
-                try { return fulfill({ body: readFileSync('/var/www/html/oficialdata/public' + path), contentType: types[ext] || 'application/octet-stream' }); }
+                try { return fulfill({ body: publico(path), contentType: types[ext] || 'application/octet-stream' }); }
                 catch { return fulfill({ status: 404, body: '' }); }
             }
             if (path === '/app/prazos') return fulfill({ body: req.resourceType() === 'document' ? prazos.page : prazos.fragment, contentType: 'text/html' });

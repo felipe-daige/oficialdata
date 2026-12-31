@@ -1,26 +1,343 @@
 import { readFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
+import assert from "node:assert/strict";
+import { saidaPhp } from "../Frontend/support/saida-php.mjs";
+
+// Resolva a cor no próprio componente, inclusive na árvore isolada de Consultas.
+export async function conferirCor(elemento, referencia, propriedade = "color") {
+    const [atual, esperada] = await elemento.evaluate(async (el, [cor, campo]) => {
+        // Botões podem estar no meio da transição de tema ou de foco.
+        for (let atual = el; atual; atual = atual.parentElement) {
+            await Promise.allSettled(atual.getAnimations()
+                .filter(a => a.transitionProperty?.includes("color"))
+                .map(a => a.finished));
+        }
+        const amostra = document.createElement("span");
+        amostra.style.color = cor;
+        el.parentElement.append(amostra);
+        const valor = getComputedStyle(amostra).color;
+        amostra.remove();
+        return [getComputedStyle(el)[campo], valor];
+    }, [referencia, propriedade]);
+    assert.equal(atual, esperada, `${elemento} deve usar ${referencia} em ${propriedade}`);
+}
+
+// O destaque é da linha: vale com o ponteiro no link principal e na ação vizinha.
+export async function conferirDestaque(linha, principal, vizinho) {
+    for (const alvo of [principal, vizinho]) {
+        await linha.locator(alvo).hover();
+        await conferirCor(linha, "var(--icone-fundo)", "backgroundColor");
+        await conferirCor(linha.locator(principal), "transparent", "backgroundColor");
+    }
+}
+
+// Os mapas chave → família e chave → categoria são os do servidor, lidos uma vez por processo.
+// ESTUDIO_FAMILIAS e ESTUDIO_CATEGORIAS aceitam o JSON exportado, para várias suítes dividirem a leitura.
+const mapas = {};
+function atributo(metodo, exportado) {
+    mapas[metodo] ||= exportado ? readFileSync(exportado, "utf8") : saidaPhp(
+        ["php", "artisan", "tinker",
+            `--execute=echo 'MAPA '.json_encode(\\App\\Support\\Estudio\\FamiliaEstudio::${metodo}()).PHP_EOL;`],
+        log => log.match(/^MAPA (.*)$/m)[1]);
+    return mapas[metodo].trim().replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+}
+const atributoFamilias = () => atributo("mapa", process.env.ESTUDIO_FAMILIAS);
+const atributoCategorias = () => atributo("categorias", process.env.ESTUDIO_CATEGORIAS);
+
+// Para as páginas de teste montadas sem o Blade do Estúdio.
+export const assetsConsultas = () => `<div id="consultasAssets" data-campos="" data-familias="${atributoFamilias()}" data-categorias="${atributoCategorias()}"></div>`;
 
 // Fixtures sem sessão. O Pest valida permissões, cotas reais, rotas e CSRF.
-export function componentes(html) {
+export function componentes(html, consumo) {
     const view = (name) => readFileSync("resources/views/components/estudio/" + name + ".blade.php", "utf8");
     const sidebar = view("sidebar")
         .replace(/@if .*|@endif|@csrf/g, "")
-        .replace(/{{ .*NomePlano.* }}/, "Comercial")
-        .replace(/<x-franquia-consumo .*\/>/, `
-            <svg class="studioMeter" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 15v-3m4 3V8m4 7v-5"/></svg>
-            <span class="studioAvailable">Livres</span>
-            <span class="studioQuota" data-franquia="consultas">
-                <span>Consultas <span class="studioPeriod">hoje</span></span>
-                <span class="studioAmount"><b>105</b><span class="studioOf"> de </span>175</span>
-            </span>
-            <span class="studioQuota" data-franquia="cartorio">
-                <span>Cartório sem taxa <span class="studioPeriod">hoje</span></span>
-                <span class="studioAmount"><b>3</b><span class="studioOf"> de </span>8</span>
-            </span>
-            <span class="studioQuota" data-franquia="especiais">
-                <span>Especiais <span class="studioPeriod">no mês</span></span>
-                <span class="studioAmount"><b>120</b><span class="studioOf"> de </span>150</span>
-            </span>`);
-    return html.replace("<x-estudio.sidebar />", sidebar)
+        .replace(/<x-franquia-consumo .*\/>/, consumo ?? `
+            <section class="studioPlan" data-saldo="150">
+                <a class="studioPlanLink" href="/app/saldo">
+                    <svg class="studioRing" viewBox="0 0 44 44"><circle cx="22" cy="22" r="19"/>
+                        <circle class="studioRingValue" cx="22" cy="22" r="19" pathLength="100" transform="rotate(-90 22 22)"/>
+                        <text x="22" y="22" text-anchor="middle" dominant-baseline="central"></text></svg>
+                    <span class="studioPlanName">Plano Comercial</span><svg class="studioPlanArrow"></svg>
+                </a>
+                <div class="studioSummary">
+                    <span class="studioAvailable">Livres no Plano</span>
+                    <div class="studioTotal"><b></b> de <span></span></div><div class="studioTrack"><i></i></div>
+                    <div class="studioLimit" hidden><span></span></div><div class="studioBalance">Saldo <b>R$ 150,00</b></div>
+                </div>
+                <button id="studioTypes" aria-expanded="false" aria-controls="studioDetails"><span>Ver por Tipo</span><svg></svg></button>
+                <section id="studioDetails" hidden>
+                    ${[["consultas", "Consultas Hoje", 105, 175], ["cartorio", "Cartório Hoje", 3, 8],
+                        ["especiais", "Especiais no Mês", 120, 150]].map(([eixo, rotulo, livres, limite]) =>
+                        `<div class="studioQuota" data-franquia="${eixo}" data-livres="${livres}" data-limite="${limite}" ${eixo === "especiais" ? "" : "data-diaria"}>
+                            <span class="studioQuotaLabel">${rotulo}</span>
+                            <span class="seloConsumo"><span class="seloPalavra">Na Cota</span><span class="seloDivisor"></span><span class="seloApoio">${limite - livres}/${limite}</span></span>
+                        </div>`).join("")}
+                    <a href="/app/saldo">Ver Plano e Saldo</a>
+                </section>
+            </section>`);
+    const relogio = {
+        agora: Date.parse("2026-12-22T19:47:39-03:00") / 1000,
+        diaria: Date.parse("2026-12-23T00:00:00-03:00") / 1000,
+        ciclo: Date.parse("2027-01-01T00:00:00-03:00") / 1000,
+        trial: false,
+    };
+    // Os atalhos de motivo e o último motivo usado, como o partial do Blade os entrega.
+    const motivos = { min: 10, ultimo: null, usado: "Cobrança extrajudicial do contrato de locação",
+        atalhos: [{ rotulo: "Citação", texto: "Localização da parte para citação no processo nº " }] };
+    return html.replace("{{ json_encode(\\App\\Support\\Estudio\\FamiliaEstudio::mapa()) }}", atributoFamilias)
+        .replace("{{ json_encode(\\App\\Support\\Estudio\\FamiliaEstudio::categorias()) }}", atributoCategorias)
+        .replace("<x-estudio.sidebar />", sidebar)
+        .replace("<x-estudio.fichas />", view("fichas"))
+        .replace("@include('partials.motivo-atalhos')",
+            `<script type="application/json" id="motivo-atalhos-dados">${JSON.stringify(motivos)}</script>`)
+        .replace(/data-relogio-cota="{{.*?}}"/, `data-relogio-cota='${JSON.stringify(relogio)}'`)
         .replace("<x-estudio.header />", view("header").replace(/{{ .*? }}/g, ""));
+}
+
+// Simula a resposta paginada da API, incluindo as contagens antes do filtro. Como ListaCasosEstudio:
+// a busca também acha pelo que foi achado (`achados_busca`), o arquivado só aparece em Arquivados e
+// Meus Casos só existe quando os casos trazem Responsável (conta com outro membro; o titular é o 1).
+export function paginaCasos(casos, parametros) {
+    const normalizar = s => String(s ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+    const busca = normalizar(parametros.get("q"));
+    const chave = busca.replace(/[.()/\s-]/g, "");
+    const casou = c => !busca || (busca.startsWith("#")
+        ? String(c.id) === busca.slice(1)
+        : [c.nome, c.nome_ficha, c.alvo_nome].some(v => normalizar(v).includes(busca)) ||
+            chave && [c.alvo_documento, c.placa, c.telefone].some(v => normalizar(v).includes(chave)));
+    const encontrados = casos.map(c => {
+        if (casou(c)) return { ...c, achado_busca: null };
+        const achado = busca.length >= 3 && (c.achados_busca || []).find(a => normalizar(a.valor).includes(busca));
+        return achado ? { ...c, achado_busca: achado } : null;
+    }).filter(Boolean);
+    const equipe = casos.some(c => c.responsavel);
+    const meu = c => !c.arquivado && c.responsavel?.id === 1;
+    const contagens = { todos: 0, novidade: 0, consultando: 0, parado: 0, concluido: 0, arquivados: 0, ...(equipe ? { meus: 0 } : {}) };
+    for (const c of encontrados) {
+        contagens[c.arquivado ? "arquivados" : "todos"]++;
+        if (!c.arquivado && Object.hasOwn(contagens, c.situacao)) contagens[c.situacao]++;
+        if (equipe && meu(c)) contagens.meus++;
+    }
+    const filtro = parametros.get("situacao") || "todos";
+    const lista = encontrados.filter(c => filtro === "arquivados" ? c.arquivado : filtro === "meus" ? meu(c) :
+        !c.arquivado && (filtro === "todos" || c.situacao === filtro));
+    if (parametros.get("ordem") === "recentes") lista.sort((a, b) =>
+        Date.parse(b.ultima_atividade || b.updated_at) - Date.parse(a.ultima_atividade || a.updated_at));
+    const inicio = (Number(parametros.get("page") || 1) - 1) * 20;
+    return {
+        casos: lista.slice(inicio, inicio + 20), paginas: Math.ceil(lista.length / 20) || 1,
+        total: lista.length, contagens,
+    };
+}
+
+// As telas curtas não têm etapas. Todas têm o mesmo tamanho, para a gaveta não
+// encolher entre um passo e outro, e o pé fica fora da área rolável.
+export async function conferirGaveta(page, titulo, acao, tamanho = "menor") {
+    const painel = page.locator("dialog.gaveta[open]");
+    await painel.locator("h2").first().waitFor();
+    assert.equal(await page.locator("dialog[open]").count(), 1);
+    assert.equal(await painel.getAttribute("data-tamanho"), tamanho);
+    assert.equal(await painel.locator(".gt h2").innerText(), titulo);
+    assert.equal(await painel.getAttribute("aria-labelledby"), await painel.locator(".gt h2").getAttribute("id"));
+    assert.equal(await painel.locator(".etapas").isVisible(), tamanho === "largo");
+    if (acao) assert.equal(await painel.locator(".pe").innerText(), acao);
+    const medidas = await painel.evaluate(async el => {
+        await Promise.allSettled(el.getAnimations().map(a => a.finished));
+        const corpo = el.querySelector(".corpo"), pe = el.querySelector(".pe");
+        const rect = el.getBoundingClientRect();
+        return {
+            largura: Math.round(rect.width), altura: Math.round(rect.height), fim: Math.round(rect.bottom),
+            excesso: corpo.scrollWidth - corpo.clientWidth,
+            fixo: pe.hidden || Math.abs(pe.getBoundingClientRect().bottom - rect.bottom) <= 2,
+        };
+    });
+    const { width, height } = page.viewportSize();
+    assert.ok(medidas.excesso <= 1 && medidas.fixo, JSON.stringify({ titulo, width, medidas }));
+    if (width <= 760) {
+        assert.equal(medidas.fim, height);
+        assert.equal(medidas.largura, width);
+        assert.equal(medidas.altura, Math.round(height * .92), JSON.stringify({ titulo, medidas }));
+        assert.ok(await painel.locator(".alca").isVisible());
+    } else if (await painel.getAttribute("data-modo") === "flutuante") {
+        assert.equal(medidas.largura, Math.min(560, width - 24), JSON.stringify({ titulo, medidas }));
+        assert.equal(medidas.altura, height - 24, JSON.stringify({ titulo, medidas }));
+    }
+    return painel;
+}
+
+export async function escaparGaveta(page, origem) {
+    await page.keyboard.press("Escape");
+    await page.locator("dialog[open]").waitFor({ state: "detached" });
+    await origem.evaluate(el => {
+        if (document.activeElement !== el) throw Error("A gaveta não devolveu o foco a " + el.outerHTML.slice(0, 120));
+    });
+}
+
+// Consultas monta a lista em uma shadow root. O innerText do body não cobre essa árvore
+// nem os separadores que o CSS insere antes ou depois de uma informação.
+// As categorias da ficha nascem fechadas. Quem confere o conteúdo abre todas antes.
+export async function abrirCategorias(page) {
+    await page.locator(".pfIdentity:not(.es-identidade)").waitFor();
+    // No celular a situação e a origem também abrem no toque.
+    if (await page.locator('.pfSelos[aria-expanded="false"]').isVisible()) await page.click(".pfSelos");
+    await page.locator('.odCatAbre[aria-expanded="false"]').evaluateAll(botoes => botoes.forEach(b => b.click()));
+    await page.waitForFunction(() => [...document.querySelectorAll(".odCatCorpo")].every(corpo => !corpo.getAnimations().length));
+}
+export async function separadoresVisiveis(page, tela) {
+    const trechos = await page.locator("body, body *").evaluateAll(elementos => {
+        const achados = new Set();
+        const conferir = texto => {
+            for (const linha of (texto || "").split("\n"))
+                if (/[·—]|\s•\s/.test(linha)) achados.add(linha.trim());
+        };
+        conferir(document.title);
+        for (const el of elementos) {
+            if (!el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
+            if (el === document.body || el.parentNode instanceof ShadowRoot) conferir(el.innerText);
+            conferir(el.getAttribute("title"));
+            conferir(el.getAttribute("aria-label"));
+            for (const pseudo of ["::before", "::after"])
+                conferir(getComputedStyle(el, pseudo).content);
+        }
+        return [...achados].slice(0, 5);
+    });
+    return trechos.map(t => tela + " | " + t);
+}
+
+// Entrar por estas rotas testa o texto renderizado, sem confundir máscaras e
+// dados de entrada das fontes com a pontuação que o Estúdio mostra.
+async function testarTextos() {
+    const { chromium } = await import("./Admin/playwright.mjs");
+    const { amostras } = await import("./estudio-amostras.mjs");
+    const { path, resource, summary } = await import("./estudio-processos-fixture.mjs");
+    const dados = amostras(), pessoa = dados.busca.pessoas[0], lote = dados.lotes.bens;
+    const base = "/app/investigacao/estudio", origem = "http://localhost";
+    const html = nome => componentes(readFileSync("resources/views/autenticado/" + nome + "/estudio.blade.php", "utf8"))
+        .replace(/{{.*?}}/g, "test");
+    const raiz = { id: "alvo", rotulo: pessoa.nome, documento: pessoa.documento, tipo_pessoa: "PF", estado: "raiz" };
+    const caso = {
+        id: 1, nome: pessoa.nome, pessoas: { alvo: pessoa.id }, layout: {}, revisao: 0, historico: [], pistas: [],
+        rede: { raiz: raiz.id, nos: [raiz, { id: "tel", rotulo: "Telefone", sub: "(11) 90000-0000", tipo_informacao: "telefone" }],
+            arestas: [{ id: "e1", de: raiz.id, para: "tel", rotulo: "Telefone", vinculo: "telefone", fonte: "cadastro_quod" }] },
+    };
+    const respostas = {
+        "/lista": dados.lista, "/sincronizar": dados.sincronizar, "/caso/1": caso,
+        "/inicio": { casos: [], voltar: [], mudancas: [], atalhos: {} },
+        ["/ficha/" + pessoa.id]: dados.ficha[pessoa.id], ["/catalogo/" + pessoa.id]: dados.catalogoFicha,
+        ["/perfil/" + pessoa.id]: caso, "/consultas": { itens: dados.catalogo.PF, minimo: 10 },
+        "/consultas/fichas": { pessoas: [{ ...pessoa, historico: [] }], paginas: 1 },
+        ["/consultas/lote/" + lote.final.consulta_lote_id]: lote.resultado,
+    };
+    const navegador = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+    try {
+        const page = await navegador.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+        const erros = [], encontrados = [];
+        page.on("pageerror", e => erros.push(e.message));
+        await page.route("**/*", r => {
+            const req = r.request(), url = new URL(req.url()), p = url.pathname;
+            if (url.origin !== origem || p === "/favicon.ico") return r.abort();
+            if (p === "/images/orgaos/ausente.png") return r.fulfill({ status: 404 });
+            if (/^\/(js|css|images|binary_files)\//.test(p)) return r.fulfill({ path: "public" + p });
+            if (p === base) return r.fulfill({ contentType: "text/html", body: html("investigacao") });
+            if (p === path) return r.fulfill({ contentType: "text/html", body: html("processos").replace(/{!!.*?!!}/, JSON.stringify(summary)) });
+            if (p === lote.pagina + "/status") return r.fulfill({ json: lote.final });
+            // A gaveta pode mostrar o preço da matrícula junto aos imóveis encontrados.
+            if (p === "/app/consulta/nova/fontes/preco-cartorio" && url.searchParams.get("fonte") === "registradores_matricula") {
+                const uf = url.searchParams.get("uf"), cartorio = url.searchParams.get("cartorio");
+                if ((uf === "SP" && cartorio === "2") || (uf === "PR" && cartorio === "1"))
+                    return r.fulfill({ json: dados.onr[uf].preco });
+            }
+            const json = p.startsWith(path + "/") ? resource(url, req)
+                : url.searchParams.get("modo") === "atalhos" ? dados.atalhos
+                : respostas[p.slice(base.length)];
+            if (json) return r.fulfill({ json });
+            erros.push(p);
+            return r.abort();
+        });
+        const conferir = async (nome, seletor) => {
+            await page.locator(seletor).first().waitFor();
+            encontrados.push(...await separadoresVisiveis(page, nome));
+            console.log(nome, "conferido");
+        };
+        for (const [nome, rota, seletor] of [
+            ["Início", base + "#inicio", ".goals"],
+            ["Pessoas", base + "#pessoas", "#results [data-row]"],
+            ["Ficha", base + "#perfil/" + pessoa.id, ".pfIdentity"],
+            ["Quadro", base + "#caso/1", "#world [data-person]"],
+            ["Processos", path + "#processos", ".casePages .headlineBtn"],
+            ["OAB e Alertas", path + "#alertas", ".sourceTable tbody tr"],
+            ["Consultas", base + "#consultas", "#list .service"],
+        ]) {
+            await page.goto(origem + rota);
+            await conferir(nome, seletor);
+        }
+        const homem = dados.lista.pessoas.find(p => p.nome === "Pedro Lima");
+        const empresa = dados.lista.pessoas.find(p => p.documento.length === 14);
+        for (const [alvo, sexo, titulo] of [
+            [pessoa, "Feminino", "Imóveis em Nome Dela"],
+            [homem, "M", "Imóveis em Nome Dele"],
+            [empresa, null, "Imóveis da Empresa"],
+            [pessoa, null, "Imóveis em Nome de Marina"],
+        ]) {
+            const ficha = structuredClone(dados.ficha[alvo.id]);
+            ficha.dados.identidade = sexo ? [{ label: "Sexo", valor: sexo }] : [];
+            respostas["/ficha/" + alvo.id] = ficha;
+            Object.assign(lote.final.rede.alvos[0], { documento: alvo.documento, nome: alvo.nome });
+            await page.evaluate(info => sessionStorage.setItem("estudio:lote:test:" + info.id,
+                JSON.stringify({ ...info, inicio: Date.now() - 2500 })), {
+                id: lote.final.consulta_lote_id, pessoaId: alvo.id, familia: "bens", fixa: true,
+                titulo: "Bens", simbolo: "home", fontes: lote.final.rede.alvos[0].fontes.map(f => f.nome),
+            });
+            await page.goto(origem + base + "?resultado=" + alvo.id + "#inicio");
+            await page.locator(".pilulas .pil").click();
+            await conferir("Gaveta de resultado", "dialog.gaveta[open] .listaImoveis");
+            await page.locator(".listaImoveis").getByRole("heading", { name: titulo, exact: true }).waitFor({ timeout: 6000 });
+            assert.equal(await page.locator(".listaEmpresas h4").innerText(), "Participações Societárias");
+        }
+        assert.deepEqual(erros, []);
+        assert.deepEqual(encontrados, [], "Separadores visíveis no Estúdio");
+    } finally {
+        await navegador.close();
+    }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await testarTextos();
+
+// Capital Case nas telas: títulos, rótulos, selos e botões. Frase com ponto final fica de fora.
+// Devolve os textos visíveis que a regra do Estúdio (tituloEstudio) escreveria de outro jeito.
+export async function conferirCaixa(raiz, seletor = "h3, h4, dt, button, [data-total], .estadoCertidao, .chip, .cabResultado .apoio") {
+    return raiz.evaluate((el, alvo) => [...el.querySelectorAll(alvo)]
+        // Razão social do credor fica como o bureau registrou.
+        .filter(n => n.getClientRects().length && !n.matches(".creditoAbrirCredor"))
+        .map(n => n.innerText.replace(/\s+/g, " ").trim())
+        .filter(t => t && !t.endsWith(".") && globalThis.tituloEstudio(t) !== t), seletor);
+}
+
+// A leitura do Resumo (contrato de `resumo/{id}?leitura=1`) com o mínimo para a tela inteira.
+export function leituraMinima(pessoa) {
+    const pergunta = {
+        familia: "processos", pergunta: "Há processos contra ele?", icone: "balanca", respondida: true,
+        fato: "1 execução ativa", detalhe: "no TJSP", selo: "Achou", tom: "alerta", fonte: "Busca Nacional",
+        consultado_em: "24/12/2026", indicio: false, novo: true, alcance: null, prova: null,
+        consultas: [{ fonte: "busca_processual_nacional", nome: "Busca Nacional", estado: "Achou", data: "24/12/2026", prova: null }],
+    };
+    return {
+        motivo: "Cobrança de Dívida", motivo_livre: null, papel: "Devedor",
+        raiz: { nome: pessoa.nome, documento: pessoa.documento, documento_formatado: pessoa.documento, tipo: pessoa.documento.length === 14 ? "PJ" : "PF" },
+        pessoas: 1, ultima_consulta: "24/12/2026 10:00", consultas: 1, valor_divida: null,
+        conclusao: { tipo: "cobrar", titulo: "O Que Dá Para Cobrar", numeros: [], itens: [] },
+        perguntas: [pergunta], mais_perguntas: [], linha: { eventos: [], total: 0 }, esperando: [],
+        bens: { em_nome: [], saiu: [], outros: [] }, sisbajud: true,
+    };
+}
+
+// Escolher, Continuar e o motivo em Justificar. Quem já está em Justificar só troca o motivo.
+export async function justificar(gaveta, motivo = "Cobrança de Dívida") {
+    if (!await gaveta.locator("#justificar").isVisible()) {
+        const continuar = gaveta.locator("#sendOrder:enabled", { hasText: "Continuar" });
+        await continuar.click();
+    }
+    assert.equal(await gaveta.locator('[aria-current="step"]').innerText(), "Justificar");
+    await gaveta.locator(`.motivosConsulta [data-motivo="${motivo}"]`).click();
 }

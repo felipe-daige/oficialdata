@@ -1,12 +1,5 @@
--- Invariável de identidade OficialData:
---
---   Participante que duplica um cliente do mesmo usuário é consolidado no cliente — cliente
---   prevalece. Era o caso da HIDRATOP: a mesma empresa aparecia duas vezes nas telas.
---
---   Até 10/12/2026 o participante com nota fiscal vinculada sobrevivia (movimento real). A área
---   fiscal foi apagada nesse dia, e com ela as tabelas de notas: a regra de movimento saiu.
---
--- Este script é idempotente: consolida colisões preexistentes.
+-- Participantes e clientes do mesmo usuário compartilham uma identidade por documento.
+-- A consolidação de dados existentes é responsabilidade do comando de identidades.
 
 CREATE OR REPLACE FUNCTION oficialdata_documento_normalizado(valor TEXT)
 RETURNS TEXT
@@ -407,46 +400,20 @@ BEGIN
 END
 $$;
 
-DROP TRIGGER IF EXISTS participantes_identidade_exclusiva_guard ON participantes;
-CREATE TRIGGER participantes_identidade_exclusiva_guard
+CREATE OR REPLACE TRIGGER participantes_identidade_exclusiva_guard
 BEFORE INSERT OR UPDATE OF user_id, documento
 ON participantes
 FOR EACH ROW
 EXECUTE FUNCTION oficialdata_guardar_participante_exclusivo();
 
-DROP TRIGGER IF EXISTS clientes_identidade_exclusiva_lock ON clientes;
-CREATE TRIGGER clientes_identidade_exclusiva_lock
+CREATE OR REPLACE TRIGGER clientes_identidade_exclusiva_lock
 BEFORE INSERT OR UPDATE OF user_id, documento
 ON clientes
 FOR EACH ROW
 EXECUTE FUNCTION oficialdata_travar_cliente_exclusivo();
 
-DROP TRIGGER IF EXISTS clientes_identidade_exclusiva_merge ON clientes;
-CREATE TRIGGER clientes_identidade_exclusiva_merge
+CREATE OR REPLACE TRIGGER clientes_identidade_exclusiva_merge
 AFTER INSERT OR UPDATE OF user_id, documento
 ON clientes
 FOR EACH ROW
 EXECUTE FUNCTION oficialdata_consolidar_cliente_exclusivo();
-
--- Backfill idempotente das colisões existentes.
-DO $$
-DECLARE
-    colisao RECORD;
-BEGIN
-    FOR colisao IN
-        SELECT p.id AS participante_id, c.id AS cliente_id
-          FROM participantes AS p
-          JOIN clientes AS c
-            ON c.user_id = p.user_id
-           AND oficialdata_documento_normalizado(c.documento)
-               = oficialdata_documento_normalizado(p.documento)
-         WHERE oficialdata_documento_normalizado(p.documento) <> ''
-         ORDER BY p.user_id, p.id
-    LOOP
-        PERFORM oficialdata_consolidar_participante_cliente(
-            colisao.participante_id,
-            colisao.cliente_id
-        );
-    END LOOP;
-END
-$$;

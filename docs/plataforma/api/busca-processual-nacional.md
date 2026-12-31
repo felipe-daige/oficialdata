@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-09
+atualizado: 2026-12-23
 owner: Felipe
 tags: [api, processos, busca-por-documento, preco, cota, fase-b]
 ---
@@ -64,6 +64,11 @@ do lote antes de cair na dedução por fonte. A dedução por fonte continua par
 ## Desenho
 
 ### 1. Especificação
+
+Na [Paraíba](../../provedores/tjpb/fontes.md), a degradação do PJe de 1º grau já permite
+selecionar a combinada dos dois graus se o PDPJ estiver operacional, elegível e com sonda aprovada.
+Na busca por CNPJ isso evita consultar o mesmo tribunal duas vezes e mantém a cobertura
+informada no orçamento e no resultado. Para CPF a combinada já era a opção habitual.
 
 `EspecificacaoBuscaProcessualNacional extends EspecificacaoApiBase`:
 
@@ -710,6 +715,7 @@ Rodar com `./vendor/bin/pest -c phpunit-api.xml`, flag de preço único ligada p
 
 ## Log
 
+- [x] 2026-12-20 — A composição nacional confirma a cobertura do TJPB pelo PDPJ e identifica consultas parciais por tribunal e grau.
 - 2026-12-09 — Busca fora da cota DIÁRIA: na escada ela sai pelo preço (R$ 3,90), porque a unidade do dia (≈ R$ 0,16) não paga o TJBA PJe. Acordo de cota mensal segue gastando 1 unidade ([cota diária](../camada-consultas/cota-diaria.md)).
 - 2026-12-03 — TJRJ, TJCE e TJAL também passam a ter a PDPJ combinada ao lado da própria (medições nos READMEs de cada tribunal).
 - 2026-12-03 — TJMG passa a ter também a PDPJ combinada (`advocacia.pdpj_ao_lado_da_propria`): o eproc não tem o PJe não migrado. O total do tribunal não soma o que a base nacional repete ([TJMG](../../provedores/tjmg/README.md#log)).
@@ -858,12 +864,12 @@ Protótipo aprovado pelo Felipe. Terminada a busca, a mesma tela (`/app/consulta
 - **Estado** = TJ + TRT de um estado só; TRT de dois estados, TRF e superiores ficam fora do mapa, ditos por nome. `nao_listados` = o que o tribunal contou e não listou (página 1), somado e dito à parte.
 - **BNDT:** a certidão do TRT traz uma seção do Banco Nacional de Devedores Trabalhistas, que era lida como vara (#1170: TRT4 saía com 53, tem 1). `CeatDigitalTrtDiretaFonte` separa em `bndt`; também nas certidões negativas. Bloco antigo é entendido na leitura.
 - **Mapa:** `App\Support\MapaBrasil` + `resources/data/mapa-brasil.json` (malha do IBGE). Rótulos medidos de 1 a 6 dígitos; abaixo de 760 px de área, grade de quadrados com forma curta (`88k`) a partir de 10.000. Mexer na posição exige medir de novo.
-- **PDF:** `RelatorioBuscaNacional::pdf()`, `reports.busca-nacional`, pelo mesmo `/lote/{id}/baixar`. Texto em vez de tabela na lista: #1170 foi de 309 páginas, 98 s e 342 MB para 34 páginas, 2,8 s e 64 MB. Teto de 4.000 processos e 2.000 com detalhe (pior caso 160 MB); acima, o PDF diz que a lista inteira está na planilha.
+- **PDF (23/12/2026):** o [Resultado da Consulta](../pdf.md#resultado-da-consulta), pelo mesmo `/lote/{id}/baixar`: um documento só, com o mapa das UFs na página 1 e o comprovante de cada tribunal atrás (até 84 processos por tribunal no papel). A lista inteira fica na planilha. O PDF próprio da busca (`RelatorioBuscaNacional::pdf`, `reports.busca-nacional`, CEATs anexadas por `AnexosCeatBuscaNacional`) foi apagado.
 - **Lista e planilha:** `busca-nacional/processos` (100 por vez, ao abrir o tribunal) e `busca-nacional/planilha` (CSV, todos). A página caiu de 995 KB para 93 KB.
 - **Completar a lista:** dia isolado que o tribunal já contou não é mais vendido (`ComplementoPeriodosService::orcamento`): um dia não se divide e o cliente pagaria R$ 2,00 à toa. Nenhum tinha sido vendido.
 - **Testes:** `ResultadoBuscaNacionalTest`, `MapaBrasilTest`, `BuscaNacionalPainelTest`, `BuscaNacionalCeatDigitalTest`, `ComplementoPeriodosTest`. Tela medida em 60 combinações (claro/escuro, 320 a 1400 px, caso real a 6 dígitos e vazio) e 15 passos de comportamento no Chromium.
 - **Limite:** dos 1.564 do #1170, 943 só têm o número; a origem não lista classe nem vara.
-- **"Não achou", nunca "não há" (Felipe, 25/11/2026):** sistema antigo ou em migração, lido só por número (TJMG PJe, TJRJ DCP, eproc do TJAL e do TJRS, Projudi do TJPR, e-SAJ de 1º grau do TJMS para CNPJ), fica fora da busca por documento. A tela diz "a busca não achou processo", agrupa em "Nada encontrado" e lista "Fora do alcance" com as mesmas linhas do quadro do PDF (`AlcanceBuscaNacional::lacunas`, ~1 s frio, cache de 10 min por lote em `PainelBuscaNacional`). O PDF anexa as CEATs (106 páginas no #1170, 9,9 MB, 7,8 s, pico 102 MB; pior caso 40.000 processos 162 MB).
+- **"Não achou", nunca "não há" (Felipe, 25/11/2026):** sistema antigo ou em migração, lido só por número (TJMG PJe, TJRJ DCP, eproc do TJAL e do TJRS, Projudi do TJPR, e-SAJ de 1º grau do TJMS para CNPJ), fica fora da busca por documento. A tela diz "a busca não achou processo", agrupa em "Nada encontrado" e lista "Fora do alcance" com as mesmas linhas do quadro do PDF (`AlcanceBuscaNacional::lacunas`, ~1 s frio, cache de 10 min por lote em `PainelBuscaNacional`). Desde 23/12/2026 a CEAT entra como o comprovante do TRT no Resultado, com o PDF do órgão atrás.
 - **Cabeçalho do tribunal no PDF:** o dompdf ignora `page-break-after:avoid` e parte o `.meta` flutuante, então o nome sai num bloco `page-break-inside:avoid` com o primeiro processo (`_bn-processo`). 🔴 Este template usa `@php(...)` de uma linha; um bloco `@php ... @endphp` no mesmo arquivo não compila (500 de 1 min em 25/11, 03:36).
 
 ## Cobertura na documentação (12/11/2026; mapa trocado em 20/11)

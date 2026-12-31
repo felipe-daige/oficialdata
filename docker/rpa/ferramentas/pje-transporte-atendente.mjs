@@ -1,5 +1,5 @@
 /**
- * Ponte de leitura do PJe por navegador honesto (15/11/2026) — hoje só o TRF3.
+ * Ponte de leitura do PJe por navegador honesto (TRF3, TJRN e TJPB).
  *
  * O TRF3 serve a consulta pública atrás de um Akamai que segura o TLS de qualquer cliente que não
  * seja navegador: curl e Guzzle ficam em timeout sem byte, direto e pelo residencial. O Chrome honesto
@@ -47,6 +47,7 @@ export const PORTAIS = {
  // entrada, a ponte devolve os parâmetros do desafio ao Laravel, que resolve e manda o token (TOKEN).
  'consultapublica.tjpb.jus.br': {
   entrada: 'https://consultapublica.tjpb.jus.br/pje/ConsultaPublica/listView.seam',
+  formularioNaAba: true,
   caminho: /^\/pje\/ConsultaPublica\/(DetalheProcessoConsultaPublica\/)?listView\.seam(;jsessionid2?=[A-Za-z0-9._-]+)?$/,
   post: true,
   desafio: true,
@@ -130,6 +131,51 @@ export function paginaPronta(w = globalThis) {
  return Boolean(w && w.A4J && typeof w.executarPesquisa === 'function');
 }
 
+const ehFormularioTjpb = url => {
+ const u = new URL(url);
+ const portal = PORTAIS[u.hostname];
+ return portal?.formularioNaAba === true && u.protocol === 'https:' && !u.port && !u.username && !u.password
+  && portal.caminho.test(u.pathname) && ehPesquisa(url);
+};
+
+// O Puppeteer serializa esta função para a aba. A4J sozinho também aparece no HTML incompleto.
+const formularioPronto = (w = globalThis) => Boolean(w.A4J && typeof w.executarPesquisa === 'function'
+ && w.document.querySelector('#fPP [name="fPP:searchProcessos"]'));
+
+/**
+ * O TJPB já navega para a consulta pública ao autorizar a entrada. Outro goto interrompe essa
+ * navegação e pode expirar sem o formulário. Guarde só o documento principal desta aba e devolva
+ * ao Laravel o HTML original, que ele ainda valida antes de autorizar o POST.
+ */
+export function observarFormularioTjpb(page) {
+ let documento = null;
+ page.on('response', r => {
+  if (r.request().isNavigationRequest() && r.frame() === page.mainFrame()) documento = r;
+ });
+ const ler = async () => {
+  const pronta = await page.waitForFunction(formularioPronto, {timeout: 75000, polling: 500});
+  await pronta.dispose();
+  const r = documento;
+  if (!r || r.status() !== 200 || !ehFormularioTjpb(r.url()) || !ehFormularioTjpb(page.url()) || ehDesafio(await page.title())) {
+   throw Error('consulta pública do TJPB não confirmada');
+  }
+  const corpo = await r.text();
+  if (r !== documento || !ehFormularioTjpb(page.url())) throw Error('página do TJPB mudou durante a leitura');
+  return {http: r.status(), corpo, urlFinal: page.url()};
+ };
+ // O prazo também cobre a leitura de um corpo que a origem possa deixar pela metade.
+ return async () => {
+  let timer;
+  try {
+   return await Promise.race([ler(), new Promise((_, reject) => {
+    timer = setTimeout(() => reject(Error('formulário do TJPB não carregou em 75 s')), 75000);
+   })]);
+  } finally {
+   clearTimeout(timer);
+  }
+ };
+}
+
 /** Roda na página: põe os valores nos campos de texto/escondidos/seleção do `fPP` (rádio e checkbox ficam como estão). */
 const preencherFormulario = campos => {
  const form = document.getElementById('fPP');
@@ -168,6 +214,7 @@ export async function executar(raiz = '/dados/app/private/rpa/pje-transporte') {
    page.setDefaultTimeout(45000);
    if (PORTAIS[new URL(p.url).hostname]?.desafio) await page.evaluateOnNewDocument(ganchoTurnstile);
    s = {...chrome, page, origem: null, usada: Date.now()};
+   if (ehFormularioTjpb(p.url)) s.lerFormulario = observarFormularioTjpb(page);
    sessoes.set(p.sessao, s);
   }
   s.usada = Date.now();
@@ -176,7 +223,7 @@ export async function executar(raiz = '/dados/app/private/rpa/pje-transporte') {
   let res;
   if (p.metodo === 'GET' && PORTAIS[u.hostname].post) {
    // 1º grau: GET é navegação de verdade (formulário novo a cada fatia, ficha aberta como aba).
-   const r = await page.goto(p.url, {waitUntil: 'domcontentloaded', timeout: 45000});
+   const r = await page.goto(p.url, {waitUntil: 'domcontentloaded', timeout: ehFormularioTjpb(p.url) ? 60000 : 45000});
    if (!r) throw Error('navegação sem resposta');
    if (PORTAIS[u.hostname].desafio && ehDesafio(await page.title().catch(() => ''))) {
     // Desafio do Cloudflare: devolve os parâmetros ao Laravel e segura a aba para o TOKEN.
@@ -194,9 +241,13 @@ export async function executar(raiz = '/dados/app/private/rpa/pje-transporte') {
    let liberou = false;
    for (let i = 0; i < 30 && !liberou; i++) { await dormir(1000); liberou = !ehDesafio(await page.title().catch(() => 'Um momento')); }
    if (!liberou) throw Error('o desafio não liberou com o token');
-   const r = await page.goto(p.url, {waitUntil: 'domcontentloaded', timeout: 45000});
-   if (!r || ehDesafio(await page.title().catch(() => ''))) throw Error('desafio voltou depois do token');
-   res = {http: r.status(), corpo: await r.text(), urlFinal: page.url()};
+   if (ehFormularioTjpb(p.url)) {
+    res = await s.lerFormulario();
+   } else {
+    const r = await page.goto(p.url, {waitUntil: 'domcontentloaded', timeout: 45000});
+    if (!r || ehDesafio(await page.title().catch(() => ''))) throw Error('desafio voltou depois do token');
+    res = {http: r.status(), corpo: await r.text(), urlFinal: page.url()};
+   }
   } else if (p.metodo === 'POST' && ehPesquisa(p.url)) {
    // Pesquisa: campos na página e clique de mouse no botão, como um usuário. `fetch` em rajada
    // levou o Akamai a recusar a aba depois de ~3 pesquisas (15/11/2026).

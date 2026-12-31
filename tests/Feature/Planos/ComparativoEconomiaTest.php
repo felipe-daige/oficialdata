@@ -20,6 +20,7 @@ function loteComparativo(User $user, array $fontes, int $alvos): void
 }
 
 it('reprecifica o uso real pelo Gratuito e por plano, com cota e desconto', function () {
+    cndFederalPelaRevenda();
     $user = User::factory()->create();
     // 120 certidões (cnd_federal, R$ 4,90 no Gratuito). Com as cotas do repasse de 2026-10-08,
     // 60 já não bastavam para um plano sair mais barato que o Gratuito.
@@ -66,6 +67,6 @@ it('a prévia é só de admin', function () {
     $this->actingAs($cliente)->get('/app/admin/comparativo-planos')->assertStatus(403);
 
     $admin = User::factory()->create(['is_admin' => true]);
-    $this->actingAs($admin)->get('/app/admin/comparativo-planos?user='.$cliente->id)
-        ->assertOk()->assertSee('Como o cliente veria')->assertSee('Economia de');
+    $this->actingAs($admin)->get(route('app.admin.ofertas', ['gaveta' => 'comparativo', 'user' => $cliente->id]))
+        ->assertOk()->assertSee('O cartão é o que o cliente veria.')->assertSee('Economia de');
 });

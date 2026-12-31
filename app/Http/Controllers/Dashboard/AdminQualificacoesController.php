@@ -2,16 +2,13 @@
 
 namespace App\Http\Controllers\Dashboard;
 
-use App\Http\Controllers\Concerns\RespondeAjax;
 use App\Http\Controllers\Controller;
 use App\Models\TrialQualificacao;
-use App\Models\User;
 use App\Services\Comercial\BonusQualificacaoRecusado;
 use App\Services\Comercial\BonusQualificacaoService;
 use App\Support\HoraBr;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 
 /**
@@ -21,24 +18,18 @@ use Illuminate\Validation\Rule;
  */
 class AdminQualificacoesController extends Controller
 {
-    use RespondeAjax;
-
     /** 🔴 View PARCIAL envolvida pelo layout autenticado — ver AdminAtendimentoAssistidoController. */
-    private const AUTH_LAYOUT_VIEW = 'autenticado.layouts.app';
-
-    private const VIEW = 'autenticado.admin.qualificacoes.index';
-
     private const FILTROS = ['pendentes', 'respondido', 'reuniao', 'whatsapp', 'concluido', 'negado', 'todos'];
 
     public function __construct(private BonusQualificacaoService $bonus) {}
 
-    public function index(Request $request)
+    public function dados(Request $request): array
     {
         $status = in_array($request->query('status'), self::FILTROS, true) ? $request->query('status') : 'pendentes';
 
         $query = TrialQualificacao::with('user:id,name,sobrenome,email,telefone,empresa,cnpj,cpf,persona,objetivo_inicial,volume_consultas_mes');
         match ($status) {
-            'pendentes' => $query->whereIn('status', [TrialQualificacao::RESPONDIDO, ...TrialQualificacao::EM_ATENDIMENTO]),
+            'pendentes' => $query->aguardando(),
             'todos' => null,
             default => $query->where('status', $status),
         };
@@ -52,23 +43,17 @@ class AdminQualificacoesController extends Controller
             ->orderBy('created_at')
             ->orderBy('id')->paginate(20)->withQueryString();
 
-        $data = [
+        return [
             'linhas' => $linhas,
             'selecionada' => $request->integer('pedido') > 0 ? TrialQualificacao::with('user')->findOrFail($request->integer('pedido')) : null,
             'status' => $status,
             'filtros' => self::FILTROS,
-            'pendentes' => TrialQualificacao::whereIn('status', [TrialQualificacao::RESPONDIDO, ...TrialQualificacao::EM_ATENDIMENTO])->count(),
+            'pendentes' => TrialQualificacao::aguardando()->count(),
             'perguntas' => (array) config('bonus_qualificacao.perguntas'),
             'legado' => (array) config('bonus_qualificacao.legado_disponibilidade'),
             'teto' => (float) config('bonus_qualificacao.teto_atendimento'),
-            'duplicados' => fn (TrialQualificacao $q) => $this->duplicados($q->user),
+            'duplicados' => fn (TrialQualificacao $q) => $this->bonus->duplicados($q->user),
         ];
-
-        if ($this->isAjaxRequest($request)) {
-            return response(view(self::VIEW, $data)->render())->header('Content-Type', 'text/html');
-        }
-
-        return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => self::VIEW], $data));
     }
 
     public function triar(Request $request, TrialQualificacao $qualificacao)
@@ -109,28 +94,5 @@ class AdminQualificacoesController extends Controller
         }
 
         return back()->with('status', 'Trial do '.\App\Support\TrialOferta::planoNomeDe($tipo).' aprovado por '.\App\Support\TrialOferta::diasDe($tipo).' dias, sem bônus de saldo.');
-    }
-
-    /** Outros cadastros com o mesmo telefone, CPF ou documento. Só informa — nunca bloqueia. */
-    private function duplicados(?User $u): Collection
-    {
-        $chaves = $u === null ? [] : array_filter([
-            'telefone' => $u->telefone,
-            'cpf' => $u->cpf,
-            'cnpj' => $u->cnpj,
-        ], fn ($v) => filled($v));
-
-        if ($chaves === []) {
-            return collect();
-        }
-
-        return User::where('id', '!=', $u->id)
-            ->where(function ($q) use ($chaves) {
-                foreach ($chaves as $coluna => $valor) {
-                    $q->orWhere($coluna, $valor);
-                }
-            })
-            ->limit(10)
-            ->get(['id', 'name', 'email', 'trial_used']);
     }
 }

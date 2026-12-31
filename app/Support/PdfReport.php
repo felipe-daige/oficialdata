@@ -8,10 +8,8 @@ use Illuminate\Support\Facades\File;
 
 final class PdfReport
 {
-    /**
-     * O parametro $orientacao fica por compatibilidade; a regra atual e todo PDF em A4 retrato.
-     */
-    public static function render(string $view, array $dados = [], string $orientacao = 'portrait'): DomPDF
+    /** Todo PDF em A4 retrato. */
+    public static function render(string $view, array $dados = []): DomPDF
     {
         return self::comFontes(Pdf::loadView($view, $dados)
             ->setPaper('a4', 'portrait')
@@ -19,26 +17,6 @@ final class PdfReport
                 'isPhpEnabled' => true,          // habilita o script de numeração de página
                 'isHtml5ParserEnabled' => true,
                 'isRemoteEnabled' => false,      // logo é base64, sem remoto
-                'defaultFont' => 'DejaVu Sans',
-            ]));
-    }
-
-    /**
-     * A exceção da regra acima: A4 DEITADO.
-     *
-     * Existe para a apresentação do dossiê, que é a única peça do sistema feita para ser projetada
-     * e não lida na mão — slide em retrato desperdiça metade da tela e obriga a diminuir o corpo
-     * exatamente onde ele precisa ser grande. Relatório continua retrato; quem quiser deitar um
-     * relatório está resolvendo o problema errado.
-     */
-    public static function renderPaisagem(string $view, array $dados = []): DomPDF
-    {
-        return self::comFontes(Pdf::loadView($view, $dados)
-            ->setPaper('a4', 'landscape')
-            ->setOptions([
-                'isPhpEnabled' => true,
-                'isHtml5ParserEnabled' => true,
-                'isRemoteEnabled' => false,
                 'defaultFont' => 'DejaVu Sans',
             ]));
     }
@@ -67,32 +45,6 @@ final class PdfReport
         // Inter-Regular) e só os seguintes saíam certos — medido em 2026-10-07.
         $dom = $pdf->getDomPDF();
         $dom->setFontMetrics(new \Dompdf\FontMetrics($dom->getCanvas(), $opcoes));
-
-        return $pdf;
-    }
-
-    /**
-     * Protege o PDF com senha de abertura (padrão do dompdf: RC4 do PDF 1.4).
-     *
-     * ⚠️ **Ordem importa.** O `setEncryption` do CPDF só afeta objetos escritos DEPOIS dele, então
-     * é preciso `render()` antes e `output()` depois — nesta ordem. Chamar antes do render devolve
-     * um PDF que abre sem senha nenhuma, silenciosamente.
-     *
-     * A senha de DONO é aleatória e descartada: quem recebe consegue abrir e imprimir com a senha
-     * de usuário, mas não remover a proteção nem alterar permissões. Guardar uma senha de dono fixa
-     * só criaria um segredo a mais para vazar, sem ganho — a proteção que importa é a de abertura.
-     *
-     * Não é sigilo forte (o RC4 do PDF 1.4 é quebrável com força bruta offline): serve para o
-     * relatório não abrir sozinho num e-mail encaminhado por engano, não para resistir a ataque.
-     */
-    public static function protegerComSenha(DomPDF $pdf, string $senha): DomPDF
-    {
-        $pdf->render();
-        $pdf->getDomPDF()->getCanvas()->get_cpdf()->setEncryption(
-            $senha,
-            'dono-'.bin2hex(random_bytes(16)),
-            ['print'],
-        );
 
         return $pdf;
     }

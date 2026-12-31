@@ -1,19 +1,17 @@
-import {chromium} from '../../video/node_modules/playwright/index.mjs';
-import {readFileSync, mkdirSync} from 'node:fs';
+import { evidencias, phpTeste, publico } from './support/caminhos.mjs';
+import {chromium} from '../Browser/Admin/playwright.mjs';
 import {execFileSync} from 'node:child_process';
 import assert from 'node:assert/strict';
 
 // A conversa nova entra na gaveta assim que o pedido é aceito (20/11/2026): antes, ela só aparecia
 // depois de recarregar a página, e a conversa antiga continuava marcada como a aberta. Rede simulada.
 const tela = execFileSync('docker', ['exec', '-e', 'SESSION_DRIVER=array', '-e', 'CACHE_STORE=array',
-    'oficialdata-app-test-1', 'php', 'tests/Frontend/fixtures/assistente-gaveta.php'], {encoding: 'utf8', maxBuffer: 16 * 1024 * 1024});
+    ...phpTeste, 'tests/Frontend/fixtures/assistente-gaveta.php'], {encoding: 'utf8', maxBuffer: 16 * 1024 * 1024});
 // CSS compilado de verdade (manifest do Vite): sem ele o modal oculto aparece e o tema escuro não pega.
-const css = JSON.parse(readFileSync('/var/www/html/oficialdata/public/build/manifest.json', 'utf8'))['resources/css/app.css'].file;
+const css = JSON.parse(publico('/build/manifest.json', 'utf8'))['resources/css/app.css'].file;
 const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="csrf-token" content="t">
 <link rel="stylesheet" href="/build/${css}"></head><body>${tela}</body></html>`;
-const publico = '/var/www/html/oficialdata/public';
-const out = '/var/www/html/oficialdata/storage/app/evidencias-frontend/assistente-gaveta-nova-20261120';
-mkdirSync(out, {recursive: true});
+const out = evidencias('assistente-gaveta-nova-20261120');
 const ontem = new Date(Date.now() - 86400000).toISOString();
 
 async function abrir(browser, width, theme) {
@@ -36,7 +34,7 @@ async function abrir(browser, width, theme) {
         const path = url.pathname;
         if (/^\/(build|js|css|images|binary_files)\//.test(path)) {
             try {
-                return route.fulfill({body: readFileSync(publico + path), contentType: path.endsWith('.js') ? 'application/javascript' : path.endsWith('.css') ? 'text/css' : 'application/octet-stream'});
+                return route.fulfill({body: publico(path), contentType: path.endsWith('.js') ? 'application/javascript' : path.endsWith('.css') ? 'text/css' : 'application/octet-stream'});
             } catch { return route.fulfill({status: 404, body: ''}); }
         }
         if (path === '/app/assistente') return route.fulfill({body: html, contentType: 'text/html'});

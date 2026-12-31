@@ -6,8 +6,17 @@ use App\Models\Processo;
 use App\Models\ProcessoMovimentacao;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Symfony\Component\Process\Process;
 
 uses(RefreshDatabase::class);
+
+/** Texto do PDF baixado: o relatório é um documento só, conferido pelo que de fato sai impresso. */
+function textoRelatorioProcesso($resposta): string
+{
+    $resposta->assertOk();
+
+    return (string) preg_replace('/\s+/u', ' ', (new Process(['pdftotext', '-raw', '-', '-']))->setInput($resposta->getContent())->mustRun()->getOutput());
+}
 
 /**
  * Relatório PDF do processo — o entregável que o escritório repassa ao cliente final.
@@ -97,30 +106,17 @@ test('o recorte por tipo aplicado na tela e o que sai no relatorio', function ()
     movimentacaoDoRelatorio($processo, ['texto' => 'Ato ordinatório praticado', 'tier' => 'RUIDO']);
     movimentacaoDoRelatorio($processo, ['texto' => 'Prazo para manifestação', 'tier' => 'CRITICO']);
 
-    $eventos = app(\App\Services\Monitoramento\LinhaDoTempoProcesso::class)->montar($processo->fresh(['movimentacoes']));
-    $soPrazos = $eventos->where('grupo', 'prazo');
-
-    // O corpo do relatório é uma view: dá para conferir o CONTEÚDO do recorte sem abrir o binário.
-    $html = view('reports.processo._processo', [
-        'processo' => $processo,
-        'eventos' => $soPrazos->values(),
-        'previaValor' => null,
-        'recorte' => ['grupo' => 'prazo', 'dias' => null, 'rotulo' => 'Prazos e decisões'],
-    ])->render();
+    $html = textoRelatorioProcesso($this->actingAs($this->user)->get('/app/processos/'.$processo->id.'/relatorio.pdf?grupo=prazo'));
 
     expect($html)->toContain('Prazo para manifestação')
+        ->and($html)->toContain('Prazos e decisões')
         ->and($html)->not->toContain('Ato ordinatório praticado');
 });
 
 test('o corpo do relatorio traz identificacao, partes e onde tramita', function () {
     $processo = processoParaRelatorio($this->user->id);
 
-    $html = view('reports.processo._processo', [
-        'processo' => $processo,
-        'eventos' => collect(),
-        'previaValor' => null,
-        'recorte' => ['grupo' => null, 'dias' => null, 'rotulo' => 'Trilha completa'],
-    ])->render();
+    $html = textoRelatorioProcesso($this->actingAs($this->user)->get('/app/processos/'.$processo->id.'/relatorio.pdf?grupo=audiencia'));
 
     expect($html)->toContain('0041913-62.2006.8.26.0224')
         ->and($html)->toContain('Execução Fiscal')
@@ -128,7 +124,7 @@ test('o corpo do relatorio traz identificacao, partes e onde tramita', function 
         ->and($html)->toContain('1ª Vara de Execuções Fiscais')
         // Número de controle é o que casa a tela com o ofício em papel.
         ->and($html)->toContain('2025/023962')
-        ->and($html)->toContain('Nenhum evento no recorte selecionado');
+        ->and($html)->toContain('Nenhum Evento no Recorte');
 });
 
 test('teor longo nao estoura o layout — o texto vai inteiro para a celula', function () {
@@ -136,31 +132,18 @@ test('teor longo nao estoura o layout — o texto vai inteiro para a celula', fu
     $teor = str_repeat('Vistos e examinados os autos deste processo. ', 40);
     movimentacaoDoRelatorio($processo, ['texto' => $teor]);
 
-    $eventos = app(\App\Services\Monitoramento\LinhaDoTempoProcesso::class)->montar($processo->fresh(['movimentacoes']));
+    $html = textoRelatorioProcesso($this->actingAs($this->user)->get('/app/processos/'.$processo->id.'/relatorio.pdf'));
 
-    $html = view('reports.processo._processo', [
-        'processo' => $processo,
-        'eventos' => $eventos,
-        'previaValor' => null,
-        'recorte' => ['grupo' => null, 'dias' => null, 'rotulo' => 'Trilha completa'],
-    ])->render();
-
-    // O título é cortado em 120 caracteres pelo LinhaDoTempoProcesso; o teor completo desce para
-    // a linha de baixo, dentro de uma célula que quebra (`overflow-wrap:anywhere` no layout).
+    // O título é cortado em 120 caracteres pelo LinhaDoTempoProcesso; o resto do teor desce em linhas
+    // de detalhe, e uma linha da tabela nunca passa de uma página.
     expect($html)->toContain('Vistos e examinados os autos deste processo.')
-        ->and(mb_strlen($html))->toBeGreaterThan(mb_strlen($teor));
+        ->and(mb_strlen(preg_replace('/\s+/u', '', $html)))->toBeGreaterThan(mb_strlen(preg_replace('/\s+/u', '', $teor)));
 });
 
-test('a ressalva viaja no rodape de todas as paginas', function () {
+test('a ressalva viaja no documento', function () {
     $processo = processoParaRelatorio($this->user->id);
 
-    $html = view('reports.processo.individual', [
-        'processo' => $processo,
-        'eventos' => collect(),
-        'previaValor' => null,
-        'recorte' => ['grupo' => null, 'dias' => null, 'rotulo' => 'Trilha completa'],
-        'geradoEm' => now(),
-    ])->render();
+    $html = textoRelatorioProcesso($this->actingAs($this->user)->get('/app/processos/'.$processo->id.'/relatorio.pdf'));
 
     // Fora do produto o PDF circula sozinho: quem recebe nunca viu a tela onde o aviso estava.
     expect($html)->toContain('não constitui aviso oficial de prazo');
@@ -187,12 +170,11 @@ test('o relatorio em lote traz todos os processos da parte', function () {
         'numero_formatado' => '0008040-08.2024.8.26.0041',
     ]);
 
-    $resposta = $this->actingAs($this->user)
-        ->get('/app/processos/relatorio-lote.pdf?alvo=participante:'.$participante->id);
+    $html = textoRelatorioProcesso($this->actingAs($this->user)
+        ->get('/app/processos/relatorio-lote.pdf?alvo=participante:'.$participante->id));
 
-    $resposta->assertOk();
-    expect($resposta->headers->get('content-type'))->toContain('application/pdf')
-        ->and(strlen($resposta->getContent()))->toBeGreaterThan(1000);
+    expect($html)->toContain('0041913-62.2006.8.26.0224', '1001894-29.2019.8.26.0357', 'Acme Comércio')
+        ->and($html)->not->toContain('0008040-08.2024.8.26.0041');
 });
 
 test('o lote tambem funciona pela chave de cliente', function () {
@@ -280,24 +262,18 @@ test('a capa mostra o debito apurado quando ha calculo salvo do processo', funct
     $calculo = calculoSalvoDoRelatorio($this->user->id, '0041913-62.2006.8.26.0224');
 
     $memoria = app(\App\Services\Correcao\MemoriaAtualizacao::class)->deModelo($calculo->load('lancamentos'));
-
-    $html = view('reports.processo._processo', [
-        'processo' => $processo,
-        'eventos' => collect(),
-        'previaValor' => null,
-        'calculoSalvo' => ['calculo' => $calculo, 'memoria' => $memoria],
-        'recorte' => ['grupo' => null, 'dias' => null, 'rotulo' => 'Trilha completa'],
-    ])->render();
+    $html = textoRelatorioProcesso($this->actingAs($this->user)->get('/app/processos/'.$processo->id.'/relatorio.pdf'));
+    $brl = fn ($cents) => 'R$ '.number_format($cents / 100, 2, ',', '.');
 
     // IPCA 100 → 150 sobre R$ 10.000,00: principal corrigido de R$ 15.000,00, mais juros.
-    expect($html)->toContain('Débito atualizado')
+    expect($html)->toContain('Débito Atualizado '.$brl($memoria['total_geral_cents']))
         ->and($html)->toContain('Execução do título')
-        ->and($html)->toContain('Principal atualizado')
-        ->and($html)->toContain('Juros')
-        ->and($html)->toContain('Multa')
+        ->and($html)->toContain('principal '.$brl($memoria['principal_atualizado_cents']))
+        ->and($html)->toContain('juros '.$brl($memoria['juros_total_cents']))
+        ->and($html)->toContain('multa '.$brl($memoria['multa_cents']))
         // Honorário tem credor e momento próprios: entra declarado e FORA do total do débito.
-        ->and($html)->toContain('Honorários sucumbenciais')
-        ->and($html)->toContain('Honorários não entram no total do débito')
+        ->and($html)->toContain('Honorários, fora do Débito')
+        ->and($html)->toContain('sucumbenciais '.$brl($memoria['sucumbenciais_cents']))
         ->and($html)->toContain('atualizado até 15/12/2024');
 
     expect($memoria['total_geral_cents'])
@@ -307,15 +283,9 @@ test('a capa mostra o debito apurado quando ha calculo salvo do processo', funct
 test('sem calculo salvo a capa segue com a previa, sem bloco de debito', function () {
     $processo = processoParaRelatorio($this->user->id);
 
-    $html = view('reports.processo._processo', [
-        'processo' => $processo,
-        'eventos' => collect(),
-        'previaValor' => null,
-        'calculoSalvo' => null,
-        'recorte' => ['grupo' => null, 'dias' => null, 'rotulo' => 'Trilha completa'],
-    ])->render();
+    $html = textoRelatorioProcesso($this->actingAs($this->user)->get('/app/processos/'.$processo->id.'/relatorio.pdf'));
 
-    expect($html)->not->toContain('Débito atualizado');
+    expect($html)->not->toContain('Débito Atualizado');
 });
 
 test('o relatorio pega o calculo do PROPRIO processo e do proprio dono', function () {
@@ -345,11 +315,10 @@ test('o PDF sai inteiro mesmo com calculo salvo — o bloco entra no documento r
         ->and(strlen($resposta->getContent()))->toBeGreaterThan(1000);
 });
 
-test('o PDF do processo sai para plano SEM export — e o Free recebe com marca dagua', function () {
+test('o PDF do processo sai para plano SEM export', function () {
     // O doc listava "sem entitlement, 403". O gate `RequiresEntitlement:export` SEM formato passa
-    // de propósito: PDF é universal e o Free recebe com marca d'água (regra global), virando canal
-    // de aquisição em vez de parede. Este teste crava o comportamento REAL — um 403 aqui seria a
-    // regressão, não o contrário.
+    // de propósito: PDF é universal, canal de aquisição em vez de parede. Este teste crava o
+    // comportamento REAL — um 403 aqui seria a regressão, não o contrário.
     $processo = processoParaRelatorio($this->user->id);
 
     $this->actingAs($this->user)
@@ -442,16 +411,7 @@ test('a TRAVA nao vai para o PDF — o entregavel do escritorio nao carrega upse
         ->montar($processo->fresh(['movimentacoes']));
     expect($naTela->firstWhere('tipo', 'trava'))->not->toBeNull();
 
-    $resposta = $this->actingAs($this->user)->get('/app/processos/'.$processo->id.'/relatorio.pdf');
-    $resposta->assertOk();
-
-    // O PDF é binário: confere o corpo pela view, com a MESMA coleção que o controller monta.
-    $html = view('reports.processo._processo', [
-        'processo' => $processo,
-        'eventos' => $naTela->reject(fn ($e) => ($e['tipo'] ?? null) === 'trava')->values(),
-        'previaValor' => null,
-        'recorte' => ['grupo' => null, 'dias' => null, 'rotulo' => 'Trilha completa'],
-    ])->render();
+    $html = textoRelatorioProcesso($this->actingAs($this->user)->get('/app/processos/'.$processo->id.'/relatorio.pdf'));
 
     expect($html)->not->toContain('A trilha para aqui')
         ->and($html)->not->toContain('Ative o monitoramento')
@@ -487,19 +447,7 @@ test('o card TRAVADO tambem nao vai para o PDF — foi a segunda fuga pelo mesmo
     // Precondição: na TELA o cartão existe — é lá que ele vende.
     expect($eventos->firstWhere('tipo', 'travado'))->not->toBeNull();
 
-    $resposta = $this->actingAs($this->user)->get('/app/processos/'.$processo->id.'/relatorio.pdf');
-    $resposta->assertOk();
-
-    $html = view('reports.processo._processo', [
-        'processo' => $processo,
-        'eventos' => $eventos->reject(fn ($e) => in_array(
-            $e['tipo'] ?? null,
-            \App\Services\Monitoramento\LinhaDoTempoProcesso::TIPOS_COMERCIAIS,
-            true,
-        ))->values(),
-        'previaValor' => null,
-        'recorte' => ['grupo' => null, 'dias' => null, 'rotulo' => 'Trilha completa'],
-    ])->render();
+    $html = textoRelatorioProcesso($this->actingAs($this->user)->get('/app/processos/'.$processo->id.'/relatorio.pdf'));
 
     expect($html)->not->toContain('Assine para ver')
         ->and($html)->not->toContain('A trilha para aqui');

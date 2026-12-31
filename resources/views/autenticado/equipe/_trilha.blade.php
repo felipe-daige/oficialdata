@@ -42,8 +42,8 @@
 
                 {{-- `whitespace-nowrap` só no desktop: verbo longo ("Emitiu token de API", 154px)
                      no celular tem de poder quebrar, senão come a linha inteira do cabeçalho. --}}
-                <span class="shrink-0 px-2 py-0.5 rounded text-sm font-semibold text-white sm:mt-0.5 sm:whitespace-nowrap"
-                      style="background-color:{{ $negado ? '#b91c1c' : $hex }}">{{ $verbo }}</span>
+                <span class="shrink-0 sm:mt-0.5 sm:w-48 sm:text-center"><span class="inline-block px-2 py-0.5 rounded text-sm font-semibold text-white sm:whitespace-nowrap"
+                      style="background-color:{{ $negado ? '#b91c1c' : $hex }}">{{ $verbo }}</span></span>
 
                 @if($valor !== null)
                     {{-- No celular fecha o cabeçalho pela direita (`ml-auto`); no desktop volta à

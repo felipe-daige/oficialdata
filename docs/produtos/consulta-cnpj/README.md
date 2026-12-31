@@ -1,33 +1,48 @@
 ---
 status: em-andamento
-atualizado: 2026-12-20
+atualizado: 2026-12-24
 owner: OficialData
 tags: [produtos, consulta-cnpj]
 ---
 
 # Compliance / Consulta CNPJ
 
+- [x] 22/12/2026 | O [histórico por identificador](historico-por-identificador.md) aceita o e-mail completo de Outros Alvos no Estúdio.
+
 - [x] 20/12/2026 — Os cartões e as buscas de identidade, inclusive ao associar um CPF novo, mostram uso, limite e período no selo de [cota da fonte](../../plataforma/camada-consultas/cota-diaria.md#consumo-nas-telas). A revisão separa as unidades previstas por cota e o valor a pagar. Para uma busca por nome, o retorno atualiza o uso antes de outra consulta.
 
 ## Monitoramento no Estúdio
 
-- [x] 20/12/2026 — A lista e o detalhe usam a mesma [identificação de fichas](../../plataforma/design-system/README.md#identificação-de-fichas-no-estúdio) para pessoas e empresas.
+- [x] 22/12/2026 | Em `/app/monitoramento?estudio=1`, o titular administrador vê a carteira, os avisos por ocorrência e o limite editável. Acompanhando conta as fichas ativas e pausadas. Por Mês soma as ativas com 30, 4, 2 ou 1 verificações para a cadência diária, semanal, quinzenal ou mensal. A renovação segue a validade. O saldo previsto é a diferença para o limite. O freio de consumo continua considerando o gasto efetivo do ciclo.
+- [x] A lista usa ícones com o nome de cada fonte, busca por nome ou documento, inclusive CNPJ alfanumérico, e filtros com contagem. Pausados ficam sem custo e sem próxima data. A ação **Acompanhar Pessoa ou Empresa** fica fixa embaixo no celular e abre a gaveta na mesma página.
 
-Log 20/12/2026 — A classificação usa `Documento` para distinguir CPF de CNPJ, inclusive alfanumérico. Grupos mantêm o símbolo coletivo.
+**O Que Mudou** reúne os alertas da Central pelo ciclo, o vencimento na janela de `AvaliarMudancaSituacao` e novos títulos em `protestos.registros`, inclusive com a situação ainda positiva. A primeira resposta serve de referência. Falhas não apagam a referência. A data é exclusivamente `data_protesto`. Quando ausente ou inválida, aparece **Data Não Informada pela Fonte**. O horário de detecção usa São Paulo.
 
-- [x] 20/12/2026 — O titular segue o [padrão do Estúdio](../../plataforma/design-system/README.md#nomes-e-documentos-no-estúdio) em alertas, lista e detalhes do monitoramento.
+**Marcar como Visto** usa `POST /app/monitoramento/assinatura/{id}/visto/{mudanca}` com assinatura relativa, autorização da conta e registro idempotente em [`monitoramento_leituras`](../../plataforma/schema.md). A leitura pertence ao usuário e preserva a ocorrência no histórico. Como a reemissão atualiza a mesma linha em `certidoes`, a leitura de um vencimento de renovação também guarda a fonte, a situação, a validade e o instante encontrados pelo servidor. O estado da Central continua independente.
 
-Log 20/12/2026 — Conferidos o filtro sem acentos e a identificação do diálogo pelo nome visível do titular.
+- [x] 22/12/2026 | A gaveta menor abre pela linha da carteira ou pelo cartão da ocorrência. O cabeçalho identifica o alvo. As duas colunas mostram situação, frequência, próxima e última verificação e custo mensal. As datas das verificações seguem o horário de São Paulo. **O Que Verificamos** usa a resposta disponível por fonte, distinguindo a primeira leitura, a falta de resposta e a validade da certidão. No **Histórico**, o aviso aberto fica destacado e a data do protesto acompanha o valor.
+- [x] **Pausar** e **Retomar** usam as rotas da assinatura. Para várias renovações no mesmo alvo, a escolha da certidão determina a assinatura. A gaveta bloqueia novo envio até a resposta, inclusive depois de fechar e reabrir.
+- [x] 24/12/2026 | **Acompanhar Pessoa ou Empresa** abre a gaveta única de Adicionar no modo acompanhar, com as etapas Adicionar, Escolher e Pronto. O campo reconhece CPF e CNPJ como na gaveta e lista as Pessoas da conta. A resolução pela `PontePessoaEstudio` acontece só na confirmação. Uma conta sem empresa própria também acompanha, e o CPF novo pede o motivo no mesmo cartão da gaveta, já com o último motivo usado. A ficha da pessoa leva direto ao Escolher.
+- [x] **Escolher** mostra a cadência, as fontes monitoráveis para o documento e a projeção por mês no rodapé canônico. O servidor recalcula o preço do conjunto e o limite com a carteira atual. **Alterar Limite** usa o mesmo formulário do painel e volta para a seleção. Recusas de fonte aparecem na gaveta com o motivo.
+- [x] **Salvar Mudanças** usa `alterarFrequencia` para manter o histórico da assinatura individual. O **Mudar o Que Acompanhar** da gaveta de detalhes abre o Escolher sem as etapas. Grupos e renovações continuam com suas ações na carteira. A contratação usa `criarAssinatura`, trava a conta durante a confirmação e agenda a primeira verificação para a próxima varredura das 04:00 UTC (01:00 de São Paulo). Até ela rodar, a linha fica **Verificando**. A contratação antiga, com a primeira verificação depois de um ciclo, continua **Ativo**. **Pronto** mostra a agenda prevista e **Ver na Lista** localiza o acompanhamento sem navegação. A rotina cobra por verificação conforme o contrato vigente.
 
-- [x] 20/12/2026 — **Novo monitoramento** fica no cabeçalho. A estimativa mensal aparece antes da busca e dos filtros da carteira.
+- [x] 20/12/2026 | A lista e o detalhe usam a [identificação de fichas](../../plataforma/design-system/README.md#identificação-de-fichas-no-estúdio) por CPF ou CNPJ. Grupos mantêm o símbolo coletivo. Somente CNPJs entram no custo do grupo.
 
-Log de 20/12/2026 — Conferidos acesso à contratação e cabeçalho nos dois temas, inclusive em 320 px.
+- [x] 24/12/2026 | O painel lê só os ciclos dos últimos 90 dias (`monitoramento.estudio.janela_dias`, sem env). Antes da janela entra apenas o último ciclo de cada assinatura, como base da comparação de títulos e da última leitura de cada fonte, sem voltar ao histórico. Histórico e avisos não vistos mais velhos saem da tela. Quando há ciclos anteriores, o fim do **Histórico** mostra **Mostrando os Últimos 90 Dias**. Com 50 assinaturas e 2 anos de ciclos diários, a abertura caiu de 405 consultas ao banco e 19 s para 86 consultas e 2 s.
 
-- [x] Em `/app/monitoramento?estudio=1`, a carteira mostra a quantidade de itens filtrados. No painel de cada assinatura, o seletor exibe a estimativa mensal da opção selecionada. A lista identifica até três marcas distintas do catálogo por linha. O painel detalha as verificações com a marca de cada fonte ou um ícone quando não há logo. A alteração só é enviada ao salvar. Pausa e retomada continuam independentes da frequência.
+A carteira busca a última execução datada de cada assinatura em lote, inclusive erros. A fila de atenção original compara os dois ciclos de sucesso mais recentes e mantém a janela de 45 dias. Renovações usam alvo, produto e conta. [Medições dos seis painéis](../../plataforma/sidebar.md#desempenho-dos-painéis-do-estúdio).
 
-Log de 20/12/2026 — Revisão da carteira e dos controles do painel sem mudanças nas regras de cobrança ou de cadência.
+Log de 22/12/2026 | Carteira, prévia de carregamento, alteração do limite e baixa individual dos avisos em `EstudioMonitoramentoTest` e `estudio-monitoramento.mjs`.
+
+Log de 22/12/2026 | Detalhes com histórico por ocorrência, pausa e retomada em `estudio-monitoramento.mjs`. Controle de reenvio e erros em `estudio-paineis.mjs`.
+
+Log de 24/12/2026 | Janela de 90 dias em `EstudioMonitoramentoTest`: o título de 91 dias sai, o de 89 fica e o recorte aparece no Histórico.
+
+Log de 24/12/2026 | CPF e CNPJ na gaveta única, motivo, orçamento mensal, acima do limite, recusa, duplo clique, edição e lista atualizada em `EstudioMonitoramentoTest` e `estudio-monitoramento.mjs`, nos dois temas a 1440 e 390.
 
 ## Atalhos de certidões do Estúdio
+
+- [x] 22/12/2026 | A [ponte do Estúdio](../investigacao/README.md#pessoa-e-registro-da-consulta) usa a mesma regra de identidade da consulta avulsa e liga as fichas só ao confirmar o pedido.
 
 - [x] 20/12/2026 — Para um alvo e uma CND, a seleção explícita do [Estúdio](../investigacao/README.md) preenche a UF da estadual ou UF e município da municipal na revisão. O usuário pode alterar a escolha antes de executar.
 
@@ -101,6 +116,10 @@ nunca esteve errado: `calcularCustoFontes` já aplicava a cota com a MESMA leitu
 fontes foram cobertas — ela devolvia só `franquia_celulas_cobertas`, uma contagem, e o
 `consulta-fontes.js` a ignorava inteira (o próprio comentário admitia "sem consumidor na tela").
 
+- [x] Para um único alvo com cotação exata, `calcular-custo` inclui `precos_por_fonte_reais`.
+  O mapa reúne os valores finais por chave após cota e descontos. A Busca Nacional aparece
+  no mesmo mapa. No pedido misto, a soma corresponde a `custo_total_reais` e o lote comum
+  continua validando só `total_lote_reais`. A CND estadual em várias UFs conserva o resumo por UF.
 - [x] Resposta de `POST /app/consulta/nova/fontes/calcular-custo` ganha `franquia_por_fonte`
   (`chave`, `alvos`, `onr`) e `franquia_valor_coberto_reais`. O valor é **medido** (total antes ×
   depois da cota), nunca reconstruído de preço de tabela: cartório coberto segue pagando emolumento
@@ -899,9 +918,10 @@ Regularidade fiscal de pessoa jurídica. Estado medido em **2026-08-15**.
 
 - [x] 2026-09-28 — Tipo de entrada substitui o campo principal; associação CPF/CNPJ fica recolhida nos modos imóvel, telefone e placa.
 
-A exportação PDF inclui documentos da origem e, desde 16/10/2026, o comprovante privado da
-`investigativa_cpf`, com identificação explícita da OficialData e natureza de descoberta.
-Os demais comprovantes sintéticos continuam fora dos anexos; documentos excluídos não voltam.
+Desde 23/12/2026 a exportação do lote é o [Resultado da Consulta](../../plataforma/pdf.md#resultado-da-consulta):
+página 1 com o resultado por fonte e, atrás, o comprovante de cada fonte seguido do documento do órgão. Lote com
+mais de 10 documentos sai em ZIP pela fila, em Meus Arquivos. "Proteger com senha" cifra cada PDF com o documento
+da empresa própria.
 
 ## Resultado da consulta — interface (2026-09-07)
 
@@ -1591,6 +1611,15 @@ Rodada ampliada identificou 13 falhas anteriores à integração: 12 expectativa
 confirmou essas falhas; mantidas fora do escopo.
 
 ### Log de progresso
+
+- 23/12/2026 | Baixar do lote entrega o Resultado da Consulta com comprovantes anexados; acima de 10 documentos, ZIP pela fila.
+- 23/12/2026 | Senha de volta no Baixar do lote (cifra pelo `qpdf` depois da junção, inclusive nos PDFs do ZIP).
+
+- 22/12/2026 | O Estúdio resolve uma ou várias pessoas e preserva a identidade do pedido ao repetir o envio.
+
+- 22/12/2026 | A busca exata por e-mail admite até 254 caracteres, sem consultar um endereço truncado.
+
+- 22/12/2026 | A cotação de uma ficha informa o preço por fonte para o pacote do Estúdio.
 
 - 20/12/2026 — O catálogo põe as indisponíveis no fim antes da paginação. A opção explícita de ver o que vem em breve mantém essas fontes no topo.
 - 20/12/2026 — Validadas a última unidade entre duas fichas, a soma por tipo de cota, a cobrança de emolumentos e a cotação de várias UFs. A simulação não reserva unidades.

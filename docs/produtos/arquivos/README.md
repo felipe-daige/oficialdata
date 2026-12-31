@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-12-20
+atualizado: 2026-12-23
 owner: Codex
 tags: [produtos, arquivos]
 ---
@@ -8,6 +8,12 @@ tags: [produtos, arquivos]
 # Meus Arquivos e gestão de armazenamento
 
 ## Documentos no Estúdio
+
+- [x] 20/12/2026 — Uploads dispensam a busca de origem. O agrupamento por lote usa só os metadados de pedidos com PDF ou lotes e mantém a contagem física para a cota.
+
+- [x] 22/12/2026 | A central vincula à consulta tanto o original (`comprovante_arquivo`) quanto a cópia com abertura e anexo (`comprovante_consulta_arquivo`). Os dois entram na ocupação. Excluir a cópia preserva o original para download e para a API.
+
+Log de 20/12/2026 — Cabeçalho e cartões do painel lateral são ativados juntos na primeira abertura. Prévia, reabertura e envio conferidos com arquivos sintéticos.
 
 - [x] 20/12/2026 — Títulos de comprovantes e titulares seguem o [padrão do Estúdio](../../plataforma/design-system/README.md#nomes-e-documentos-no-estúdio) também nos cartões abertos sob demanda.
 
@@ -52,6 +58,8 @@ Log de 20/12/2026 — Revisão no Chromium com arquivos fictícios em celular e 
 Log 14/11/2026 — Regressões de arquivos/importações e busca com acento aprovadas; revisão desktop/celular claro/escuro com fixtures. [Contrato e evidências](../../plataforma/spa.md#filtros-automáticos-de-listagens--14112026).
 
 ## Dossiê Judicial administrativo — 02/11/2026
+
+> 🔴 **Removido em 23/12/2026**: o Dossiê Judicial saiu da plataforma, e com ele o gate administrativo da central (`judiciaisRestritos`). O que segue é história.
 
 - [x] PDF consolidado judicial restrito ao ator administrador, inclusive nas rotas diretas de download/prévia/exclusão. Agrupamento judicial oculto para equipe comum mesmo com dono admin. Arquivos restritos permanecem na quota; arquivos comuns e comprovantes originais conservam as regras existentes.
 

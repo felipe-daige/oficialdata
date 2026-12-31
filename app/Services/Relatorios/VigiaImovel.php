@@ -406,7 +406,7 @@ class VigiaImovel
         $pedido->update(['composicao' => $comp]);
         if ($processos !== []) {
             // Com atraso: o job grava na composição; assim o resto deste passo já gravou o que tinha.
-            ConsultarProcessosOnusJob::dispatch($pedido->id, 'vigia.aberta.processos_onus')->delay(now()->addSeconds(30));
+            ConsultarProcessosOnusJob::dispatch($pedido->id, 'vigia.aberta.processos_onus')->onQueue($pedido->filaParceiro())->delay(now()->addSeconds(30));
         }
         $this->esperar($pedido, 60);
     }
@@ -555,7 +555,7 @@ class VigiaImovel
 
     private function esperar(RelatorioPedido $pedido, int $segundos): void
     {
-        GerarRelatorioJob::dispatch($pedido->id)->delay(now()->addSeconds($segundos));
+        GerarRelatorioJob::despachar($pedido)->delay(now()->addSeconds($segundos));
     }
 
     /**

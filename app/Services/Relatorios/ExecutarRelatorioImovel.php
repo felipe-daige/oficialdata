@@ -8,6 +8,7 @@ use App\Models\ConsultaResultado;
 use App\Models\MatriculaLeitura;
 use App\Models\RelatorioPedido;
 use App\Models\User;
+use App\Services\Cartorio\LeituraMatricula;
 use App\Services\Cartorio\LeituraMatriculaService;
 use Illuminate\Support\Facades\Log;
 
@@ -190,9 +191,11 @@ class ExecutarRelatorioImovel
         // (co-dono, cônjuge) e leem o processo da penhora. Leitura do acervo de antes do cônjuge é relida,
         // sem cobrar de novo.
         $plano = null;
-        if (in_array($modo, ['compra', 'anunciar', 'escritura', 'vigia'], true) && $leitura?->concluida()) {
-            $leitura = app(LeituraMatriculaService::class)->atualizarEsquema($leitura, isset($comp['referencia_parceiro']));
-            $plano = app(PessoasDaMatricula::class)->planejar((array) $leitura->leitura, $vendedores, $modo);
+        if ($leitura?->concluida()) {
+            // Meu imóvel está regular? relê a leitura antiga também (as áreas do esquema 3), mas não consulta ninguém.
+            $leitura = app(LeituraMatriculaService::class)->atualizarEsquema($leitura, isset($comp['referencia_parceiro']),
+                $modo === 'regular' ? LeituraMatricula::VERSAO_ATUAL : LeituraMatricula::VERSAO_ESQUEMA);
+            $plano = $modo === 'regular' ? null : app(PessoasDaMatricula::class)->planejar((array) $leitura->leitura, $vendedores, $modo);
         }
         $dadosLeitura = $leitura?->concluida() ? (array) $leitura->leitura : [];
 
@@ -200,13 +203,19 @@ class ExecutarRelatorioImovel
         // Quem já é consultado como vendedor, co-dono ou cônjuge não entra de novo como dono anterior.
         $jaConsultados = array_merge(array_column($vendedores, 'documento'), array_column((array) ($plano['pessoas'] ?? []), 'documento'));
         // Pronto para anunciar, o kit e o vigia não consultam donos anteriores (o kit já abriu as pessoas).
-        $donos = in_array($modo, ['anunciar', 'escritura', 'vigia'], true) ? ['consultar' => [], 'sem_documento' => []]
+        $donos = in_array($modo, ['anunciar', 'escritura', 'vigia', 'regular', ...ComposicaoImovel::MODOS_COM_PROPRIETARIOS], true) ? ['consultar' => [], 'sem_documento' => []]
             : $this->composicao->donosAnteriores($dadosLeitura, $jaConsultados);
 
         if ($modo !== 'escritura') {
-            $this->abrirPessoas($pedido, $modo, $donos, $plano);
+            if (! in_array($modo, ComposicaoImovel::MODOS_RURAIS, true) || ! array_key_exists('pessoas', (array) $pedido->composicao)) {
+                $this->abrirPessoas($pedido, $modo, $donos, $plano);
+            }
         } elseif ($plano !== null) {
             $this->abrirAchadosDoKit($pedido, $plano, $uf);
+        }
+        $this->abrirCib($pedido);
+        if (in_array($modo, ComposicaoImovel::MODOS_RURAIS, true)) {
+            $this->abrirRural($pedido, $opcoes, $vendedores[0], $uf);
         }
 
         $comp = (array) $pedido->fresh()->composicao;
@@ -215,7 +224,7 @@ class ExecutarRelatorioImovel
 
         // Depois da última gravação da composição aqui: o job grava nela também.
         if (($comp['processos_onus_status'] ?? null) === 'pendente') {
-            ConsultarProcessosOnusJob::dispatch($pedido->id);
+            ConsultarProcessosOnusJob::dispatch($pedido->id)->onQueue($pedido->filaParceiro());
         }
 
         $this->avancar($pedido, RelatorioPedido::ETAPA_PROCESSOS);
@@ -276,6 +285,7 @@ class ExecutarRelatorioImovel
         $pessoas = [];
         foreach ($vendedores as $i => $v) {
             $mapa = $this->composicao->pessoa($modo, $v['tipo_pessoa'], $uf, $v['uf'] ?? null);
+            $mapa = CreditoRelatorio::acrescentarFontes($mapa, (array) data_get($pedido->composicao, "preco.credito_por_alvo.{$i}", []), $uf);
             $lotes = [];
             foreach ($mapa as $ufLote => $fontes) {
                 $lotes[] = $this->lotes->abrir($pedido, $this->pedidos->alvoPessoa($pedido, $v, (string) $ufLote), $fontes, RelatorioPedido::ETAPA_PROCESSOS)->id;
@@ -284,7 +294,7 @@ class ExecutarRelatorioImovel
             $pessoas[] = ['papel' => 'vendedor', 'origem' => 'informado', 'indice' => $i, 'documento' => $v['documento'], 'nome' => $v['nome'], 'tipo_pessoa' => $v['tipo_pessoa'], 'fontes' => $mapa, 'lotes' => $lotes];
         }
         // Vigia e anunciar: o pacote do próprio modo (o vigia repete no começo e na véspera).
-        $pessoas = array_merge($pessoas, $this->pessoasDoPlano($pedido, in_array($modo, ['vigia', 'anunciar'], true) ? $modo : 'compra', (array) ($plano['pessoas'] ?? []), $uf));
+        $pessoas = array_merge($pessoas, $this->pessoasDoPlano($pedido, in_array($modo, ['vigia', 'anunciar', ...ComposicaoImovel::MODOS_RURAIS], true) ? $modo : 'compra', (array) ($plano['pessoas'] ?? []), $uf));
         foreach ($donos['consultar'] as $d) {
             $fontes = $this->composicao->donoAnterior($d['tipo_pessoa'], $uf);
             $lotes = $fontes === [] ? [] : [$this->lotes->abrir($pedido, $this->pedidos->alvoPessoa($pedido, $d, $uf), $fontes, RelatorioPedido::ETAPA_PROCESSOS)->id];
@@ -320,6 +330,48 @@ class ExecutarRelatorioImovel
             [$comp['processos_onus'], $comp['processos_onus_status']] = PessoasDaMatricula::processosParaGravar($plano);
         }
         $pedido->update(['composicao' => $comp]);
+    }
+
+    /**
+     * CIB do imóvel num lote próprio (22/12/2026): o alvo dele (código, ou cidade e inscrição) não se mistura
+     * com o da prefeitura, que usa a inscrição do IPTU no formato da cidade.
+     */
+    private function abrirCib(RelatorioPedido $pedido): void
+    {
+        $comp = (array) $pedido->composicao;
+        $opcoes = (array) ($comp['opcoes'] ?? []);
+        if (! empty($comp['cib_lotes']['lotes']) || ($fontes = $this->composicao->cib($opcoes)) === []) {
+            return;
+        }
+        $vendedores = (array) ($opcoes['vendedores'] ?? []);
+        $alvo = $this->pedidos->alvoPessoa($pedido, $vendedores[0], (string) data_get($opcoes, 'imovel.uf'), ComposicaoImovel::alvoCib((array) $opcoes['cib']));
+        $lote = $this->lotes->abrir($pedido, $alvo, $fontes, RelatorioPedido::ETAPA_PROCESSOS);
+        $pedido->refresh();
+        $comp = (array) $pedido->composicao;
+        $comp['cib_lotes'] = ['fontes' => $fontes, 'lotes' => [$lote->id]];
+        $pedido->update(['composicao' => $comp]);
+    }
+
+    private function abrirRural(RelatorioPedido $pedido, array $opcoes, array $vendedor, string $uf): void
+    {
+        foreach ($this->composicao->alvosTerra($opcoes, $vendedor['tipo_pessoa']) as $chave => $consulta) {
+            $pedido->refresh();
+            if (data_get($pedido->composicao, 'terra_lotes.'.$chave) !== null) {
+                continue;
+            }
+
+            \Illuminate\Support\Facades\DB::transaction(function () use ($pedido, $vendedor, $uf, $chave, $consulta) {
+                $campos = $consulta['campos'];
+                if ($chave === ComposicaoImovel::CCIR && data_get($pedido->composicao, 'opcoes.modo') !== 'terra') {
+                    $campos['imovel_uf'] = $campos['uf_sede'];
+                }
+                $alvo = $this->pedidos->alvoPessoa($pedido, $vendedor, $uf, $campos);
+                $lote = $this->lotes->abrir($pedido, $alvo, $consulta['fontes'], RelatorioPedido::ETAPA_PROCESSOS);
+                $comp = (array) $pedido->fresh()->composicao;
+                $comp['terra_lotes'][$chave] = $lote->id;
+                $pedido->update(['composicao' => $comp]);
+            });
+        }
     }
 
     // ── 4.4 a 4.6 Espera ───────────────────────────────────────────────────────────────────────
@@ -359,12 +411,12 @@ class ExecutarRelatorioImovel
 
     private function esperar(RelatorioPedido $pedido, ?int $segundos = null): void
     {
-        GerarRelatorioJob::dispatch($pedido->id)->delay(now()->addSeconds($segundos ?? max(1, (int) config('relatorios.espera_segundos', 15))));
+        GerarRelatorioJob::despachar($pedido)->delay(now()->addSeconds($segundos ?? max(1, (int) config('relatorios.espera_segundos', 15))));
     }
 
     private function avancar(RelatorioPedido $pedido, string $etapa): void
     {
         $pedido->update(['etapa' => $etapa, 'etapa_iniciada_em' => now(), 'erro' => null]);
-        GerarRelatorioJob::dispatch($pedido->id);
+        GerarRelatorioJob::despachar($pedido);
     }
 }

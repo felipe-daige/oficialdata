@@ -223,7 +223,7 @@
         // ORIGEM, mas o valor de quem não tem uma é `000` — que o backend completa. Exigi-la aqui
         // deixaria a fonte indisponível para quem só tem o CNO, que é o caso comum de quem compra.
         { chave: 'afericao', label: 'Aferição da obra (opcional)', inputMode: 'numeric', maxLength: 3, placeholder: '000', mascara: 'digitos', largura: 'sm:col-span-1' },
-        { chave: 'cib', label: 'CIB do imóvel rural', maxLength: 30, mascara: 'codigo' },
+        { chave: 'cib', label: 'CIB do imóvel', maxLength: 30, mascara: 'codigo' },
         { chave: 'nirf', label: 'NIRF do imóvel rural', maxLength: 30, mascara: 'codigo' },
         { chave: 'car', label: 'Nº do CAR', maxLength: 60, placeholder: 'UF-0000000-XXXX...', mascara: 'codigo' },
         { chave: 'codigo_imovel', label: 'Código do imóvel no SNCR', maxLength: 30, mascara: 'codigo' },

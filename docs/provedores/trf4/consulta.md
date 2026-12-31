@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-11-01
+atualizado: 2026-12-22
 owner: OficialData
 tags: [provedor, trf4, eproc, processos, justica-federal]
 ---
@@ -27,7 +27,7 @@ antigos.
 | formas | `NU` número · `CP` CPF/CNPJ · `OA` OAB · `NO` nome · `NC` com chave · `NP` originário · `CD`/`PA` CDA |
 | origem | `TRF` (2º grau) · `PR` · `RS` · `SC` (1º grau por seção) — busca por documento é POR origem |
 | captcha | Cloudflare Turnstile `0x4AAAAAAAz9OO6niUx_NsLp`; POST em `?acao=consulta_processual_valida_pesquisa` com os hidden do `frmValidaPesquisa` + `cf-turnstile-response` + `hdnInfraCaptcha=1` + `sbmContinuar`. Token resolvido SEM proxy foi aceito do nosso IP |
-| saída | datacenter direto (`200`) |
+| saída | datacenter direto (`200`) até 21/12/2026; desde então o IP da VPS leva `500` vazio e a consulta sai pela **ISP BR** (ponto `trf4_consulta`, flag `proxy_isp`; sem ela, recusa). [Ledger](consulta-smokes.md#20261221-22--o-ip-da-vps-leva-500-vazio-pela-isp-responde) |
 | recusa por dado | `txaInfraValidacao`: "CPF/CNPJ não cadastrado…" — é RESPOSTA (o documento não é parte cadastrada), não falha de captcha |
 | relação | uma página só, agrupada por cidade → vara; cada linha `CLASSE - NÚMERO (Processo Eletrônico - E-Proc V2 - RS)` com link da ficha (`selForma=NU`) |
 | ficha | capa (autuação, juiz, órgão, situação, valor, competência, assuntos), partes + advogados, eventos `SEQ · DATA · MOVIMENTO` com **`Prazo: N dias Data final: …`** escrito no evento |

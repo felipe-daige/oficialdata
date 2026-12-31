@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Dashboard;
 
-use App\Http\Controllers\Concerns\RespondeAjax;
 use App\Http\Controllers\Controller;
 use App\Models\ConsultaLote;
 use App\Models\User;
@@ -16,10 +15,6 @@ use Illuminate\Http\Request;
  */
 class AdminComparativoPlanosController extends Controller
 {
-    use RespondeAjax;
-
-    private const AUTH_LAYOUT_VIEW = 'autenticado.layouts.app';
-
     public const PERIODOS = [30, 60, 90];
 
     /** Economia mínima para o card aparecer ao cliente: em reais E em proporção do gasto. */
@@ -29,9 +24,13 @@ class AdminComparativoPlanosController extends Controller
 
     public function __construct(private ComparativoEconomia $comparativo) {}
 
-    public function __invoke(Request $request)
+    /**
+     * Clientes do período por economia possível e o selecionado: esta tela e a gaveta de Ofertas.
+     *
+     * @return array<string, mixed>
+     */
+    public function dados(Request $request): array
     {
-        $view = 'autenticado.admin.comparativo-planos';
         $dias = (int) $request->query('dias', 30);
         $dias = in_array($dias, self::PERIODOS, true) ? $dias : 30;
 
@@ -54,7 +53,7 @@ class AdminComparativoPlanosController extends Controller
             $selecionado = $r ? ['user' => $user, 'r' => $r, 'mostraria' => self::mostraria($r)] : null;
         }
 
-        $data = [
+        return [
             'dias' => $dias,
             'periodos' => self::PERIODOS,
             'clientes' => $clientes,
@@ -62,12 +61,6 @@ class AdminComparativoPlanosController extends Controller
             'minimoReais' => self::MINIMO_REAIS,
             'minimoPct' => self::MINIMO_PCT,
         ];
-
-        if ($this->isAjaxRequest($request)) {
-            return response(view($view, $data)->render())->header('Content-Type', 'text/html');
-        }
-
-        return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => $view], $data));
     }
 
     /** O card só aparece para quem não assina e economizaria de verdade. */

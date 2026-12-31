@@ -159,8 +159,7 @@ return [
             'site' => 'https://www.pesquisaprotesto.com.br/',
             // Símbolo do Protesto (o "V" de visto). Trocado em 2026-08-27 pelo arquivo de 240×240
             // fornecido pelo Felipe: o anterior tinha 522 bytes e chegava borrado no slot de 44px,
-            // que é o tamanho em que a marca de fato aparece no card. Serve as DUAS fontes de
-            // protesto (`protestos` nacional e `cenprot_sp_protestos`), que apontam para cá.
+            // que é o tamanho em que a marca aparece no cartão da consulta nacional.
             'logo' => 'images/orgaos/cenprot.png',
             'referencia_url' => 'https://www.pesquisaprotesto.com.br/',
         ],
@@ -755,6 +754,16 @@ return [
     | exemplo CND estadual/municipal) ficam deliberadamente sem mapeamento e usam
     | o monograma da categoria, para não atribuir o produto ao órgão errado.
     */
+    'estudio' => [
+        'credito_score_pf' => ['nome' => 'Boa Vista', 'logo' => 'images/orgaos/boavista.svg', 'logo_fundo' => '#ffffff'],
+        'credito_score_pj' => ['nome' => 'Boa Vista', 'logo' => 'images/orgaos/boavista.svg', 'logo_fundo' => '#ffffff'],
+        'serasa' => ['nome' => 'Serasa', 'logo' => 'images/orgaos/serasa.svg', 'logo_fundo' => '#ffffff'],
+        'serasa-nome' => ['nome' => 'Serasa', 'logo' => 'images/orgaos/serasa-nome.svg', 'logo_fundo' => '#ffffff'],
+        'protestos' => ['nome' => 'Cenprot', 'logo' => 'images/orgaos/cenprot.png', 'logo_fundo' => '#ffffff'],
+        'quod_restritivo_acoes' => ['nome' => 'Quod', 'logo' => 'images/orgaos/quod-estudio.png', 'logo_fundo' => '#ffffff'],
+        'cadastro_quod' => ['nome' => 'Quod', 'logo' => 'images/orgaos/quod-estudio.png', 'logo_fundo' => '#ffffff'],
+    ],
+
     'por_fonte' => [
         'cadastro_pf' => 'receita_federal',
         'sintegra' => 'sintegra',
@@ -894,6 +903,7 @@ return [
         'cade_processos' => 'cade',
         'carf_processo' => 'carf',
         'comprot_processo' => 'ministerio_fazenda',
+        'mapa_propriedade' => 'sicar',
         'car_imovel' => 'sicar',
         'car_demonstrativo' => 'sicar',
         'sivisa_sp' => 'ses_sp',
@@ -918,11 +928,14 @@ return [
         'cepim' => 'cgu',
         'leniencia' => 'cgu',
         'ceaf' => 'cgu',
+        'pep_cgu' => 'cgu',
+        'garantia_safra' => 'cgu',
         'tce_sp_apenados' => 'tce_sp',
         'ofac_sancoes' => 'ofac',
         'onu_sancoes' => 'onu',
         'icij_offshore_leaks' => 'icij',
 
+        'ambiental_documento' => 'ibama',
         'ibama_embargos' => 'ibama',
         'ibama_debitos' => 'ibama',
         'ibama_regularidade' => 'ibama',
@@ -935,8 +948,12 @@ return [
         'spu_dados_imoveis' => 'spu',
         'spu_certidao_imoveis' => 'spu',
         'cafir_imovel' => 'receita_federal',
+        'cib_imovel' => 'receita_federal',
+        'rfb_representacao_penal' => 'receita_federal',
         'nirf_imovel' => 'receita_federal',
+        'nirf_imovel_direta' => 'receita_federal',
         'sncr_ccir' => 'incra',
+        'sncr_ccir_direta' => 'incra',
         'onr_mapa_registro' => 'onr',
         'registradores_matricula' => 'onr',
         'registradores_certidao' => 'onr',
@@ -987,10 +1004,7 @@ return [
         'cnj_seeu_processos' => 'cnj',
 
         'pgfn_devedores' => 'pgfn',
-        'cenprot_sp_protestos' => 'cenprot',
-        // Base nacional do IEPTB, servida pelo mesmo CENPROT da consulta de SP.
         'protestos' => 'cenprot',
-        'protestos_resumo' => 'cenprot',
         // Base agregada pela Sollos; a maior parte do que ela traz é dívida ativa da União (SIDA).
         'cadin_nacional' => 'pgfn',
         // Banco Nacional de Falências e Recuperações: a origem é o TST (`tribunal/tst/
@@ -1259,8 +1273,13 @@ return [
         // do `historico_veicular`. A sigla separa PF de PJ: as duas convivem no catálogo inteiro.
         'credito_score_pf' => 'SCPF',
         'credito_score_pj' => 'SCPJ',
+        'serasa' => 'SERASA',
         'cadastro_quod' => 'QUOD',
         'renda_presumida' => 'RENDA',
+
+        // Ainda sem marca local: a placa separa as duas listas internacionais.
+        'ue_sancoes' => 'UE',
+        'uk_sancoes' => 'UK',
 
         'vinculos_societarios' => 'SOC',
         'sigef_detalhes_parcela' => 'SIGEF',

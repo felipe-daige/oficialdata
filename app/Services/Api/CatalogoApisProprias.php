@@ -58,6 +58,8 @@ class CatalogoApisProprias
         EspecificacaoCertidaoTjmgCivel::class,
         EspecificacaoCertidaoTjmgCriminal::class,
         EspecificacaoCndt::class,
+        // CND Federal pelo robô da Receita (23/12/2026), nunca pela revenda.
+        EspecificacaoCndFederal::class,
         EspecificacaoCndMunicipalDireta::class,
         // Certidão de IPTU do imóvel (28/11/2026): a GERAL, canônica da chave. Os endpoints por
         // cidade saem do mapa de cidades em `especificacoes()`.
@@ -109,7 +111,12 @@ class CatalogoApisProprias
         EspecificacaoAvcbImovel::class,
         // Situação fiscal do imóvel (07/12/2026): fechada até a prova real.
         EspecificacaoSituacaoFiscalImovel::class,
+        // CIB do imóvel (22/12/2026): aberta depois da prova real do atendente.
+        EspecificacaoCibImovel::class,
         EspecificacaoSiamProcessos::class,
+
+        // KYC de empresa (23/12/2026): multi-fonte, só admin até o smoke pago.
+        EspecificacaoKycEmpresa::class,
 
         // Rural: SICAR lido por nós (2026-10-20). `integravel()` de cada uma segue o provider da
         // fonte — voltar à revenda fecha a porta.
@@ -136,10 +143,6 @@ class CatalogoApisProprias
         EspecificacaoProcessosTrf6PrimeiroGrau::class,
         EspecificacaoBuscaProcessualNacional::class,
 
-        // Protestos: as duas são irmãs e respondem o mesmo conjunto de títulos — a diferença que se
-        // vende é a DATA. A cascata (chamar a de resumo e só aprofundar no positivo) é do CLIENTE:
-        // encadear no servidor gastaria dinheiro que ele não pediu. Ver `EspecificacaoProtestosResumo`.
-        EspecificacaoProtestosResumo::class,
         EspecificacaoProtestos::class,
 
         // Base nossa, sem origem externa no caminho da chamada: as duas respondem de dado que já

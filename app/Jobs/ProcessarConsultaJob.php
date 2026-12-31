@@ -5,9 +5,12 @@ namespace App\Jobs;
 use App\Services\Consultas\ComprovanteArquivador;
 use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\Contracts\Fonte;
+use App\Services\Consultas\DesfechoLoteResolver;
 use App\Services\Consultas\Dto\RespostaProvider;
 use App\Services\Consultas\Dto\ResultadoFonte;
 use App\Services\Consultas\FonteRegistry;
+use App\Services\Consultas\Fontes\Advocacia\CibImovelFonte;
+use App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte;
 use App\Services\Consultas\Fontes\Advocacia\PrefSpCcmFonte;
 use App\Services\Consultas\Fontes\CndFederalFonte;
 use App\Services\Consultas\Fontes\CndMunicipalFonte;
@@ -16,7 +19,9 @@ use App\Services\Consultas\PausaProvedor;
 use App\Services\Consultas\Persistencia\PersistenciaCnpj;
 use App\Services\Consultas\ThrottleProvider;
 use App\Support\Consultas\MetadadosFonte;
+use App\Support\Consultas\PrazoDoAlvo;
 use App\Support\Documento;
+use App\Support\Pdf\OrigemComprovante;
 use Illuminate\Bus\Batchable;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -39,6 +44,8 @@ class ProcessarConsultaJob implements ShouldQueue
     private ?\DateTimeInterface $filaSigefAte = null;
 
     private ?int $tentativaSigef = null;
+
+    private ?int $tentativaAposCib = null;
 
     /**
      * Orçamento de tempo DESTE job, calculado no construtor a partir das fontes pedidas.
@@ -76,6 +83,9 @@ class ProcessarConsultaJob implements ShouldQueue
     public bool $esperaVagaApi = false;
 
     public int $posicaoEsperaApi = 0;
+
+    /** Prazo deste alvo (`resultado_resumo.prazo_segundos` do lote); só existe durante o `handle()`. */
+    private ?PrazoDoAlvo $prazo = null;
 
     public function __construct(
         public int $loteId,
@@ -143,8 +153,15 @@ class ProcessarConsultaJob implements ShouldQueue
         // cadeia do alvo. Várias fatias do mesmo alvo no mesmo lote precisam de chave de estorno
         // própria — a chave por alvo é sobrescrita (`Cache::put`). Null = um job por alvo, como sempre.
         public ?int $fatia = null,
+        public ?int $atorSerasaId = null,
+        // Relatório, pedido da Ficha e reconsulta: a permissão foi conferida quando o pedido foi aceito,
+        // e aqui não há mais administrador na sessão. Vem do lote gravado, nunca do payload.
+        public bool $serasaDoPedido = false,
     ) {
         $this->timeout = $this->orcamentoSegundos();
+        if ($this->usaCib()) {
+            $this->maxExceptions = 3;
+        }
         if ($this->usaSigefProprio()) {
             // Esperar o lock não é uma tentativa na origem. Prazo fixo no payload,
             // sem renovar a janela a cada release, e teto de exceções preservado.
@@ -153,8 +170,34 @@ class ProcessarConsultaJob implements ShouldQueue
         }
     }
 
+    private function usaCib(): bool
+    {
+        // O reteste de pendência é síncrono e já tem sua própria escada de tentativas.
+        return ! $this->retesteDePendencia && in_array('cib_imovel',
+            $this->somenteFontes ?? array_merge(array_keys($this->consultasIncluidas), array_values($this->consultasIncluidas)), true);
+    }
+
+    /** Erro explícito do atendente segue o teto do auto-retry, usando o mesmo ID e prazo. */
+    private function retentarCib(string $id): bool
+    {
+        $max = (int) config('consultas.retry.auto.por_fonte.cib_imovel', config('consultas.retry.auto.max_tentativas', 1));
+        $chave = 'cib:'.$id.':erros';
+        Cache::add($chave, 0, 21600);
+
+        return Cache::increment($chave) <= $max;
+    }
+
     public function retryUntil(): ?\DateTimeInterface
     {
+        if ($this->usaCib()) {
+            // Laravel grava esta data no payload original. Cada release preserva o limite de
+            // exceções, sem gastar as três tentativas só de esperar a vez do atendente.
+            $janela = $this->esperaVagaApi ? DesfechoLoteResolver::janelaEsperaApi($this->posicaoEsperaApi)
+                : max(1, (int) config('consultas.lote.stale_minutos', 20));
+
+            return now()->addMinutes($janela + DesfechoLoteResolver::folgaCib())->toImmutable();
+        }
+
         if ($this->filaSigefAte !== null) {
             return $this->filaSigefAte;
         }
@@ -192,7 +235,7 @@ class ProcessarConsultaJob implements ShouldQueue
 
     public function attempts()
     {
-        return $this->tentativaSigef ?? $this->tentativasDaFila();
+        return $this->tentativaAposCib ?? $this->tentativaSigef ?? $this->tentativasDaFila();
     }
 
     private function usaSigefProprio(): bool
@@ -365,6 +408,11 @@ class ProcessarConsultaJob implements ShouldQueue
             ?->id;
     }
 
+    private function loteDaApi(): bool
+    {
+        return \App\Models\ConsultaLote::whereKey($this->loteId)->value('origem') === 'api';
+    }
+
     public function handle(
         FonteRegistry $registry,
         ThrottleProvider $throttle,
@@ -461,7 +509,15 @@ class ProcessarConsultaJob implements ShouldQueue
         $forasDoAr = array_values(array_filter($forasDoAr, fn ($f) => $f->provider() !== 'derivado'));
         // Busca nacional: `consultasIncluidas` é a UNIÃO das fatias. A fatia 0 não pode carimbar
         // INDISPONÍVEL num tribunal da fatia 3 — ele pode voltar antes de a fatia dele rodar.
+        $pdpjEmOutrasFatias = [];
         if ($this->fatiaDoJob() !== null && $this->somenteFontes !== null) {
+            // Na busca nacional de um alvo, a combinada (ex. TJCE) roda na fatia do PDPJ.
+            // Conta como cobertura para a reserva, mas continua executando só na sua fatia.
+            // Em lote multi-alvo a união pode incluir chaves compradas para outra pessoa.
+            if ($this->totalAlvos === 1) {
+                $pdpjEmOutrasFatias = array_filter($fontes, fn ($f) => $f instanceof PdpjProcessosFonte
+                    && ! in_array($f->chave(), $this->somenteFontes, true));
+            }
             $forasDoAr = array_values(array_filter($forasDoAr, fn ($f) => in_array($f->chave(), $this->somenteFontes, true)));
             $semFonte = array_values(array_intersect($semFonte, $this->somenteFontes));
         }
@@ -508,7 +564,7 @@ class ProcessarConsultaJob implements ShouldQueue
         // de INDISPONÍVEL e estorno. Sem reserva pronta, nada muda. Ver `App\Services\Consultas\Pdpj\ReservaPdpj`.
         $reservaPdpj = app(\App\Services\Consultas\Pdpj\ReservaPdpj::class);
         foreach ($forasDoAr as $i => $fora) {
-            $substituta = $reservaPdpj->para($fora, $alvo, $fontes);
+            $substituta = $reservaPdpj->para($fora, $alvo, [...$fontes, ...$pdpjEmOutrasFatias]);
             if ($substituta !== null) {
                 $fontes[] = $substituta;
                 unset($forasDoAr[$i]);
@@ -525,6 +581,33 @@ class ProcessarConsultaJob implements ShouldQueue
         $persistencia->comPrecosVenda($this->precosVenda);
         $jaPersistidas = $persistencia->chavesPersistidas($this->loteId, $this->alvoTipo, $this->alvoId);
 
+        // Antes de qualquer outra fonte: voltar à fila não pode repetir um ato nem descartar
+        // estornos acumulados. Só a resposta terminal passa pela normalização e pelo comprovante.
+        $respostaCib = null;
+        if ($this->usaCib() && ! in_array('cib_imovel', $jaPersistidas, true)) {
+            foreach ($fontes as $fonte) {
+                if (! $fonte instanceof CibImovelFonte || ! $fonte->aplicavelPara($alvo) || PausaProvedor::ativa($fonte->provider())) {
+                    continue;
+                }
+
+                $idCib = $fonte->pedidoId($this->loteId, $this->alvoTipo, $this->alvoId);
+                $respostaCib = $this->consultarProvider($fonte, $alvo, $this->resolverProvider($fonte->provider()), $throttle, $idCib);
+                if ($respostaCib->status === 'aguardando' || ($respostaCib->status === 'retry' && $this->retentarCib($idCib))) {
+                    $this->release(max(1, (int) config('consultas.cib.release_segundos', 30)));
+
+                    return;
+                }
+
+                // A proteção dos atos não idempotentes distingue espera de reexecução real.
+                if ($uuid = $this->job?->uuid()) {
+                    $marca = 'consulta:cib:execucoes:'.$uuid;
+                    Cache::add($marca, 0, 21600);
+                    $this->tentativaAposCib = (int) Cache::increment($marca);
+                }
+                break;
+            }
+        }
+
         $totalFontes = count($fontes);
         // Quem decide entre o provedor e o caminho DIRETO (municipal, estadual MG, federal) —
         // um gate por fonte, cada um com razão econômica própria, documentados na classe.
@@ -535,6 +618,11 @@ class ProcessarConsultaJob implements ShouldQueue
         $caminhoDireto = app(\App\Services\Consultas\CaminhoDiretoResolver::class);
 
         $loteRede = \App\Models\ConsultaLote::find($this->loteId);
+        // Reteste de pendência fica de fora: quem é dona do valor retido é a pendência.
+        $prazoSegundos = (int) ($loteRede?->resultado_resumo['prazo_segundos'] ?? 0);
+        $this->prazo = $prazoSegundos > 0 && ! $this->retesteDePendencia ? PrazoDoAlvo::iniciar($prazoSegundos) : null;
+        $kycLote = isset($loteRede?->resultado_resumo['kyc']) && ! $this->retesteDePendencia && $this->precosVenda !== null;
+
         $redeExecucao = [
             'tab_id' => $this->tabId,
             'iniciado_em' => $loteRede?->updated_at?->toIso8601String(),
@@ -750,6 +838,19 @@ class ProcessarConsultaJob implements ShouldQueue
                 continue;
             }
 
+            // Prazo do alvo estourado: a fonte nem começa e o que foi cobrado por ela volta.
+            if ($this->prazo?->estourou()) {
+                $persistencia->marcarErroFonte(
+                    $this->loteId, $this->alvoTipo, $this->alvoId, $fonte->chave(), 'integracao', 'nao_consultado',
+                    mensagem: 'Não consultado dentro do prazo de '.intdiv($prazoSegundos, 60)
+                        .' minutos. O valor desta parte foi devolvido.',
+                );
+                $creditosFalhos += $this->valorEstornavel($fonte->chave(), 0.0);
+                $fontesFalhas[$this->chaveVendida($fonte->chave())] = true;
+
+                continue;
+            }
+
             // CND Municipal: injeta a inscrição municipal (IM) no alvo ANTES do aplicavelPara.
             // Prefeituras que exigem IM (ex.: Ribeirão Preto/SP) só consultam com esse número; o
             // aplicavelPara abaixo usa a IM já resolvida pra decidir se pula (sem IM → INDISPONIVEL,
@@ -767,8 +868,16 @@ class ProcessarConsultaJob implements ShouldQueue
             // município que exige IM sem IM no perfil) → pula sem chamar nem cobrar; persiste como
             // INDISPONIVEL com o MOTIVO (não é falha estornável).
             $pausado = PausaProvedor::ativa($fonte->provider());
-            if ($pausado || ! $fonte->aplicavelPara($alvo)) {
-                $motivo = $pausado ? PausaProvedor::MOTIVO : $fonte->motivoIndisponivel($alvo);
+            $serasaBloqueada = $fonte->chave() === 'serasa' && ! $this->serasaDoPedido
+                && ! \App\Support\FonteSensivel::liberadaPara(
+                    $this->atorSerasaId !== null ? \App\Models\User::find($this->atorSerasaId) : null, 'serasa',
+                );
+            if ($serasaBloqueada || $pausado || ! $fonte->aplicavelPara($alvo)) {
+                $motivo = match (true) {
+                    $serasaBloqueada => 'Consulta disponível apenas para administradores.',
+                    $pausado => PausaProvedor::MOTIVO,
+                    default => $fonte->motivoIndisponivel($alvo),
+                };
                 $persistencia->gravar($this->loteId, $this->alvoTipo, $this->alvoId, new ResultadoFonte(
                     $fonte->chave(),
                     $fonte->normalizar(['_motivo' => $motivo], 'nao_aplicavel'),
@@ -821,8 +930,9 @@ class ProcessarConsultaJob implements ShouldQueue
 
             // Relógio da fonte: o `gravar` desta chamada fecha a marca em `_fontes_meta.<chave>`
             // (`inicio` + `duracao_ms`, com throttle e retry dentro).
-            $persistencia->iniciarFonte($this->loteId, $this->alvoTipo, $this->alvoId, $fonte->chave());
-            $resultado = $this->consultarFonte($fonte, $alvo, $throttle, $persistencia, $comprovanteArquivador);
+            $persistencia->iniciarFonte($this->loteId, $this->alvoTipo, $this->alvoId, $fonte->chave(), $fonte->provider());
+            $resultado = $this->consultarFonte($fonte, $alvo, $throttle, $persistencia, $comprovanteArquivador,
+                $fonte instanceof CibImovelFonte ? $respostaCib : null);
 
             // 🔴 `null` = exceção NOSSA no processamento (já marcada `interno`). Defeito nosso é
             // `fatal` e estorna: sem isto a fonte paga que estoura não entrava em estorno nenhum, e
@@ -892,6 +1002,7 @@ class ProcessarConsultaJob implements ShouldQueue
             // saldo do portal estava R$ 0,12 abaixo do preço e nenhuma tentativa protocolou.
             // Reteste de pedido de cartório é decisão humana: a origem cobra por tentativa, não
             // devolve, e sem rota de listagem (`certid/lista` não existe) ninguém reconcilia.
+            // O CIB antecipado já repetiu na fila, com o mesmo identificador do pedido.
             if ($resultado?->status === 'retry' && $resultado->retestavel && $fonte->chave() !== 'cadastro') {
                 $retentaveis[] = ['fonte' => $fonte, 'falhouEm' => microtime(true)];
             }
@@ -937,6 +1048,16 @@ class ProcessarConsultaJob implements ShouldQueue
         // O que não conseguir ser pendurado volta pro estorno, para o cliente nunca ficar sem o
         // dado E sem o dinheiro.
         $creditosFalhos += $this->pendurarFontes($penduraveis, $alvo, $fontesFalhas);
+
+        // KYC de empresa: a parte que a resposta mostra como `nao_consultado` (INDETERMINADO, bloco sem
+        // "consta" nem "nada consta") volta ao saldo como a que falhou, que é o que o contrato publica. O
+        // alvo nunca recebe mais do que pagou. Lote sem `kyc` não passa aqui.
+        if ($kycLote) {
+            $creditosFalhos = min(
+                $creditosFalhos + $this->estornoKycSemResposta($fontesFalhas),
+                round(array_sum($this->precosVenda), 2),
+            );
+        }
 
         // Estorno preciso: total por participante (overwrite = idempotente em retry do job).
         // Somado por FecharLoteService ao fechar o lote. Ver project_camada_consultas_laravel.
@@ -1080,6 +1201,7 @@ class ProcessarConsultaJob implements ShouldQueue
         ThrottleProvider $throttle,
         PersistenciaCnpj $persistencia,
         ComprovanteArquivador $comprovanteArquivador,
+        ?RespostaProvider $antecipada = null,
     ): ?ResultadoFonte {
         try {
             // 🔴 REEXECUÇÃO DO JOB não pode reprotocolar ato de cartório.
@@ -1101,7 +1223,7 @@ class ProcessarConsultaJob implements ShouldQueue
             }
 
             $provider = $this->resolverProvider($fonte->provider());
-            $resp = $this->consultarProvider($fonte, $alvo, $provider, $throttle);
+            $resp = $antecipada ?? $this->consultarProvider($fonte, $alvo, $provider, $throttle);
             $resp = $this->aguardarEsperaCurta($fonte, $provider, $resp);
 
             $dados = $fonte->normalizar($resp->raw, $resp->status);
@@ -1235,7 +1357,7 @@ class ProcessarConsultaJob implements ShouldQueue
                         // números da origem — o alcance da busca é o que dá valor a "nada consta",
                         // e contá-lo por conta própria era pedir para o cliente confiar em nós.
                         $arquivo = $comprovanteArquivador->arquivarPesquisaPrevia(
-                            $this->userId, $rotulo, $bloco + ['origem' => $origem],
+                            $this->userId, $rotulo, $bloco + ['origem' => $origem, 'consultado_em' => $bloco['data_pesquisa'] ?? now()->toIso8601String()],
                         );
 
                         if ($arquivo !== null) {
@@ -1270,6 +1392,7 @@ class ProcessarConsultaJob implements ShouldQueue
                         $rotulo,
                         $bloco,
                         [
+                            'consultado_em' => $bloco['consultado_em'] ?? now()->toIso8601String(),
                             'documento' => $documento,
                             'alvo_nome' => (string) ($alvo['nome'] ?? $alvo['razao_social'] ?? ''),
                         ],
@@ -1312,12 +1435,14 @@ class ProcessarConsultaJob implements ShouldQueue
                         $dados[$fonte->chave()]['origem_paginas'] = $procedencia;
                     }
 
-                    $localizacoes = $this->localizacoesDoComprovante($fonte, $bloco);
+                    $comercial = OrigemComprovante::comercial($fonte->chave(), $bloco);
+                    $localizacoes = $comercial ? [] : $this->localizacoesDoComprovante($fonte, $bloco);
                     $arquivo = $comprovanteArquivador->arquivarEvidenciaNadaConsta(
                         $this->userId,
                         $fonte->chave(),
                         $rotulo,
                         [
+                            'bloco' => $bloco,
                             'documento' => $documento,
                             'alvo_nome' => (string) ($alvo['nome'] ?? $alvo['razao_social'] ?? ''),
                             'mensagem' => (string) ($bloco['mensagem'] ?? ''),
@@ -1353,17 +1478,16 @@ class ProcessarConsultaJob implements ShouldQueue
                             ));
                         }
 
-                        // O print da tela vai POR FORA, como o comprovante oficial do ONR: subir o
-                        // chromium leva segundos e prenderia o worker com o cliente parado na tela.
-                        // O PDF já saiu completo sem a imagem; ela troca o arquivo no mesmo card
-                        // depois. Falhar aqui não tira nada de quem pagou.
-                        $this->despacharCapturaDeTela(
-                            $procedencia,
-                            $fonte->chave(),
-                            $rotulo,
-                            $documento,
-                            (string) ($alvo['nome'] ?? $alvo['razao_social'] ?? ''),
-                        );
+                        // A tela da origem oficial é acrescentada fora do caminho crítico.
+                        if (! $comercial) {
+                            $this->despacharCapturaDeTela(
+                                $procedencia,
+                                $fonte->chave(),
+                                $rotulo,
+                                $documento,
+                                (string) ($alvo['nome'] ?? $alvo['razao_social'] ?? ''),
+                            );
+                        }
                     }
                 }
 
@@ -1381,10 +1505,11 @@ class ProcessarConsultaJob implements ShouldQueue
                         $fonte->chave(),
                         $rotulo,
                         [
+                            'bloco' => $bloco,
                             'documento' => $documento,
                             'alvo_nome' => (string) ($alvo['nome'] ?? $alvo['razao_social'] ?? ''),
                             'mensagem' => (string) ($bloco['mensagem'] ?? ''),
-                            'consultado_em' => $bloco['consultado_em'] ?? null,
+                            'consultado_em' => $bloco['consultado_em'] ?? now()->toIso8601String(),
                             'codigo' => $resp->httpCode ?: null,
                         ],
                     );
@@ -1751,6 +1876,18 @@ class ProcessarConsultaJob implements ShouldQueue
                         report($e);
                     }
                 }
+            } elseif ($statusFonte === 'sucesso' && empty($bloco['comprovante_arquivo'])
+                && ! empty($dados[$fonte->chave()]['comprovante_arquivo']) && empty($dados[$fonte->chave()]['comprovante_sintetico'])
+                && ! $this->loteDaApi()) {
+                // Só depois da decisão de entrega da API e da leitura do original pela fonte.
+                // A cópia composta é da tela: a API entrega o original e ninguém abriria a cópia,
+                // que ainda contaria no armazenamento do cliente.
+                $comprovante = $comprovanteArquivador->arquivarComDocumento(
+                    $this->userId, $fonte->chave(), $dados[$fonte->chave()], $alvo,
+                );
+                if ($comprovante !== null) {
+                    $dados[$fonte->chave()]['comprovante_consulta_arquivo'] = $comprovante;
+                }
             }
 
             // O PDF OFICIAL não veio junto do veredito (TJBA): o job insiste fora do caminho crítico,
@@ -1779,7 +1916,8 @@ class ProcessarConsultaJob implements ShouldQueue
                 // `billable` + código decidem se a falha é pendurada (retém e retesta) ou estornada
                 // na hora — ver ResultadoFonte::ehPenduravel().
                 $resp->billable, $resp->httpCode,
-                retestavel: ! $naoIdempotente && ! $resp->semRetentativa,
+                // O CIB antecipado já esgotou as tentativas dentro do prazo do pedido.
+                retestavel: $fonte->chave() !== 'serasa' && ! $naoIdempotente && ! $resp->semRetentativa && $antecipada === null,
             );
             $persistencia->gravar($this->loteId, $this->alvoTipo, $this->alvoId, $resultado);
 
@@ -2326,7 +2464,7 @@ class ProcessarConsultaJob implements ShouldQueue
             && ! \App\Models\ConsultaResultado::where('consulta_lote_id', $this->loteId)->exists();
     }
 
-    private function consultarProvider(Fonte $fonte, array $alvo, ConsultaProvider $provider, ThrottleProvider $throttle): RespostaProvider
+    private function consultarProvider(Fonte $fonte, array $alvo, ConsultaProvider $provider, ThrottleProvider $throttle, ?string $pedidoCib = null): RespostaProvider
     {
         $this->replayDeTentativaAnterior = false;
 
@@ -2354,6 +2492,9 @@ class ProcessarConsultaJob implements ShouldQueue
 
         $slug = $fonte->slugPara($alvo);
         $params = $fonte->params($alvo);
+        if ($pedidoCib !== null) {
+            $params['pedido_id'] = $pedidoCib;
+        }
         // Mesma intenção de negócio conserva UUID entre entregas duplicadas do job/cache perdido.
         // O documento fica fora do UUID: mudar o alvo no mesmo pedido deve conflitar no RPA.
         if ($fonte instanceof \App\Services\Consultas\Fontes\CndEstadualApiFonte
@@ -2527,6 +2668,12 @@ class ProcessarConsultaJob implements ShouldQueue
                 // Backoff crescente: a espera-alvo cresce com o nº da tentativa (15s, 30s, ...);
                 // desconta o tempo já decorrido desde a falha (fontes seguintes já "gastaram" parte).
                 $espera = ($cooldown * $t) - (microtime(true) - $r['falhouEm']);
+                // Nova tentativa que não cabe no prazo do alvo não começa.
+                if ($this->prazo && ($this->prazo->estourou() || $this->prazo->restante() < max($cooldown, $espera))) {
+                    $aindaFalhando[] = $r;
+
+                    continue;
+                }
                 if ($espera > 0) {
                     usleep((int) ($espera * 1_000_000));
                 }
@@ -2542,7 +2689,7 @@ class ProcessarConsultaJob implements ShouldQueue
                 );
 
                 $persistencia->incrementarTentativaFonte($this->loteId, $this->alvoTipo, $this->alvoId, $fonte->chave());
-                $persistencia->iniciarFonte($this->loteId, $this->alvoTipo, $this->alvoId, $fonte->chave());
+                $persistencia->iniciarFonte($this->loteId, $this->alvoTipo, $this->alvoId, $fonte->chave(), $fonte->provider());
                 $resultado = $this->consultarFonte(
                     $fonte,
                     $alvo,
@@ -2605,7 +2752,8 @@ class ProcessarConsultaJob implements ShouldQueue
         // `estornado: true` com o valor RETIDO, e o resultado mudava depois do `200` quando a
         // pendência entregava (amostra #1128, Felipe 11/11/2026: "corrija o tribunal que fica
         // esperando nova tentativa"). Quem quer o tribunal de novo repete a busca.
-        if ($this->fatiaDoJob() !== null) {
+        // Alvo com prazo, a mesma conduta: quem prometeu resposta em minutos devolve na hora.
+        if ($this->fatiaDoJob() !== null || $this->prazo !== null) {
             $valor = 0.0;
             foreach ($penduraveis as $chave => $item) {
                 $valor += $item['valor'];
@@ -2660,6 +2808,31 @@ class ProcessarConsultaJob implements ShouldQueue
             ->whereIn('tipo', array_unique([$chaveFonte, $this->chaveVendida($chaveFonte)]))
             ->where($this->alvoTipo === 'cliente' ? 'cliente_id' : 'participante_id', $this->alvoId)
             ->exists();
+    }
+
+    /**
+     * Parte paga do KYC que respondeu sem veredito ({@see \App\Services\Api\Kyc\ResultadoKycEmpresa::semResposta()}):
+     * devolve o preço dela, como a fonte que falhou. A que já entrou no estorno fica de fora.
+     *
+     * @param  array<string, true>  $fontesFalhas
+     */
+    private function estornoKycSemResposta(array &$fontesFalhas): float
+    {
+        $escopo = $this->alvoTipo === 'cliente' ? 'cliente_id' : 'participante_id';
+        $dados = (array) (\App\Models\ConsultaResultado::where('consulta_lote_id', $this->loteId)
+            ->where($escopo, $this->alvoId)->first(['resultado_dados'])?->resultado_dados ?? []);
+
+        $valor = 0.0;
+        foreach ((array) $this->precosVenda as $chave => $preco) {
+            if ((float) $preco <= 0 || isset($fontesFalhas[$chave])
+                || ! \App\Services\Api\Kyc\ResultadoKycEmpresa::semResposta($dados, (string) $chave)) {
+                continue;
+            }
+            $valor += (float) $preco;
+            $fontesFalhas[$chave] = true;
+        }
+
+        return $valor;
     }
 
     /** @return array{float, array<string, true>} */

@@ -218,7 +218,7 @@
                     <thead>
                         <tr class="border-b border-gray-300">
                             <th class="px-4 py-2.5 text-left text-sm font-semibold text-gray-600 bg-gray-50">Nome</th>
-                            <th class="px-3 py-2.5 text-left text-sm font-semibold text-gray-600 bg-gray-50">Tipo</th>
+                            <th class="px-3 py-2.5 text-center text-sm font-semibold text-gray-600 bg-gray-50">Tipo</th>
                             <th class="px-3 py-2.5 text-left text-sm font-semibold text-gray-600 bg-gray-50">Processo</th>
                             <th class="px-3 py-2.5 text-left text-sm font-semibold text-gray-600 bg-gray-50">Cliente</th>
                             <th class="px-3 py-2.5 text-left text-sm font-semibold text-gray-600 bg-gray-50">Atualizado</th>
@@ -256,7 +256,7 @@
                                         @endif
                                     </div>
                                 </td>
-                                <td class="px-3 py-3 align-top" data-label="Tipo">
+                                <td class="text-center px-3 py-3 align-top" data-label="Tipo">
                                     <span class="inline-block px-2 py-0.5 rounded text-sm font-semibold text-white whitespace-nowrap"
                                           style="background-color: {{ $meta['cor'] }};"
                                           title="{{ $meta['titulo'] }}">{{ $meta['label'] }}</span>
@@ -303,7 +303,7 @@
 
 @include('autenticado.partials.modal-novo-calculo')
 
-<x-modal-painel id="modal-excluir-calculo" titulo="Excluir cálculo?" largura="30rem"
+<x-modal-painel id="modal-excluir-calculo" titulo="Excluir cálculo?" tamanho="pequena"
     fechar="window.fecharExclusaoCalculo()" aria-describedby="calculo-excluir-aviso">
     <style>
         #modal-excluir-calculo .ce-intro { display:flex; gap:12px; align-items:flex-start; margin-bottom:20px; }

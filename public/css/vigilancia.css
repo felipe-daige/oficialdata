@@ -216,7 +216,6 @@
 .vig-frequencia__nome { grid-area: nome; min-width: 0; overflow: hidden; font-size: 15px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .vig-frequencia__vezes { grid-area: vezes; font-size: 14px; color: var(--ui-text-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .vig-frequencia__preco { grid-area: preco; min-width: 0; overflow: hidden; font-size: 14px; font-weight: 600; color: var(--ui-text-soft); text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.vig-frequencia__preco--cota { color: var(--ui-tint-green-text); }
 .vig-tribunais__acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .vig-busca--mini { width: 220px; }
 .vig-busca--mini svg { left: 10px; }
@@ -296,8 +295,8 @@
 .vig-rev-parte ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .vig-pilula { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 2px 10px; border: 1px solid var(--ui-border); border-radius: 999px; background: var(--ui-surface); color: var(--ui-text-soft); font-size: 14px; white-space: nowrap; transition: opacity .15s; }
 .vig-pilula b { color: var(--ui-text); font-weight: 600; white-space: nowrap; }
-.vig-pilula--cota { border-color: var(--ui-tint-green-border); background: var(--ui-tint-green-bg); color: var(--ui-tint-green-text); }
-.vig-pilula--cota b { color: inherit; }
+/* Linha na cota: o selo de consumo dentro da pílula, sem a borda dela. */
+.vig-pilula--cota { padding: 0 0 0 10px; border-color: transparent; background: none; }
 .vig-pilula--ja { border-style: dashed; background: var(--ui-surface-muted); color: var(--ui-text-muted); }
 .vig-pilula--ja b { color: var(--ui-text-soft); }
 .vig-pilula--recusada { border-color: var(--ui-tint-red-border); border-radius: var(--vig-raio-controle); background: var(--ui-tint-red-bg); color: var(--ui-tint-red-text); white-space: normal; }

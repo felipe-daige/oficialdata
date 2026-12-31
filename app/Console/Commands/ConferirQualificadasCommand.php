@@ -40,7 +40,7 @@ class ConferirQualificadasCommand extends Command
                     // Situação no ONR (07/12/2026). Reagenda já ao despachar: com a fila cheia, a mesma leitura não sai duas vezes.
                     if (! ($c['qualif_final'] ?? false) && ($p->proxima_verificacao_em === null || $p->proxima_verificacao_em->isPast())) {
                         $p->update(['proxima_verificacao_em' => now()->addMinutes(30)]);
-                        AndarPesquisaQualificadaJob::dispatch($p->id, 'acompanhar');
+                        AndarPesquisaQualificadaJob::dispatch($p->id, 'acompanhar')->onQueue($p->filaParceiro() ?? 'rpa');
                     }
 
                     return;
@@ -59,7 +59,7 @@ class ConferirQualificadasCommand extends Command
                 if (! ($c['qualif_conferencia_humana'] ?? false) && isset($c['reconciliar_em'])
                     && now()->gte(Carbon::parse($c['reconciliar_em']))
                     && Cache::add(PesquisaQualificadaRobo::chaveVarredura($p->id), 1, now()->addMinutes(10))) {
-                    AndarPesquisaQualificadaJob::dispatch($p->id, 'reconciliar');
+                    AndarPesquisaQualificadaJob::dispatch($p->id, 'reconciliar')->onQueue($p->filaParceiro() ?? 'rpa');
                 }
             });
 

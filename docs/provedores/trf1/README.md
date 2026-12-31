@@ -1,11 +1,38 @@
 ---
 status: em-andamento
-atualizado: 2026-12-03
+atualizado: 2026-12-20
 owner: OficialData
 tags: [judicial, tribunal, trf1, pje]
 ---
 
 # TRF1 — memória de cobertura
+
+## Segundo grau por documento em 20/12/2026
+
+- [x] A [busca nacional de processos](../../plataforma/api/relatorios.md) pode consultar o segundo grau
+  pela reserva `pdpj_processos_trf1_g2` do [CNJ](../cnj/README.md). Com o PJe de primeiro grau no plano,
+  a reserva só pesquisa o segundo. O pedido mantém o mesmo preço e a mesma referência.
+- [x] No [controle institucional](smokes.md#2026-12-20--segundo-grau-na-busca-nacional), a amostra
+  de 200 linhas confirmou 35 CNJs distintos no segundo grau. A relação é **parcial**.
+- [ ] O acesso público direto segue em manutenção. O GET de configuração do PJe de segundo grau
+  recebeu um desafio do Cloudflare (`403`). A API avulsa `processos-trf1-segundo-grau` continua
+  recusando com código `602`, sem pedido nem cobrança. O retorno da origem exige nova prova pela API pública.
+
+A API própria do PJe permite até 300 processos por janela de autuação e pode reunir mais de uma janela.
+No retorno da API avulsa, `relacao_parcial` avisa que algum período não foi verificado. Esse teto da
+origem é independente dos limites de detalhamento na Ficha.
+
+A reserva exige sessão válida. O filtro `401` seleciona o tribunal e a tramitação precisa identificar
+explicitamente `TRF1` e grau `2`. O provedor guarda a capa e o último ato, sem a sequência de movimentos.
+O recurso mantém o CNJ de origem. A reserva atende CPF e CNPJ e não monitora um número de processo.
+A certidão unificada da Justiça Federal é [outro serviço](../cjf/README.md).
+
+A consulta percorre até 20 páginas de 100 linhas. Um negativo exige o vazio oficial da primeira
+página ou a leitura integral da relação, com grau verificável e total coerente. Sem confirmação e com
+lacuna, a fonte responde `retry`, sem cobrança. Com positivos, o resultado preserva os CNJs distintos
+e sinaliza `relacao_parcial` e `relacao_limitada`. A reserva detalha até 100. Na Ficha, o cartão lista
+até 30 por fonte, indica a quantidade encontrada e o laudo identifica a origem e eventuais lacunas.
+Continua valendo a exposição comercial de cada canal. A reserva não abre uma API avulsa do PDPJ.
 
 ## Separado por grau — 02/12/2026
 
@@ -22,7 +49,7 @@ tags: [judicial, tribunal, trf1, pje]
   nosso servidor (GET direto) e a consulta do provider voltou `retry`, R$ 0. Sai da vitrine, do modal de busca e da busca
   nacional, onde o PDPJ de reserva (`pdpj_processos_trf1_g2`) cobre o grau; a API responde `602`, sem cobrar. O 1º grau segue.
 - [x] 03/12/2026, 12h: remedido pelo nosso servidor. 1º grau `200` na API; 2º grau `403` com página de desafio do Cloudflare ("Just a moment..."), na raiz e na API. Não contornar; segue em manutenção.
-- [ ] Remedir o 2º grau quando houver sinal de volta; com `200`, tirar a linha da manutenção. A saída residencial não foi testada.
+- [x] Remedição em 20/12/2026 registrada acima. A manutenção continua.
 - [x] 03/12/2026: o **1º grau também estava fora** desde 30/11: o canário do 2º grau (`http_trf1_2g`, 403) cobria as duas
   fontes por grau. Cada alvo passa a cobrir só o seu grau (`slugs`), e a `PortaDeVenda` devolve a fonte derrubada por um
   alvo que deixou de cobri-la no VIVO de quem a cobre. O 1º grau volta sozinho na primeira rodada verde depois do deploy.
@@ -162,6 +189,12 @@ OAB: o filtro responde (ver contrato), ainda não implementada.
 
 ## Canário de entrada
 
+Os alvos de primeiro e segundo grau em [CanariosHttpPublicos](../../../app/Services/Rpa/CanariosHttpPublicos.php)
+verificam separadamente o JSON de `/consultapublica/api/v1/processos` com o número de controle zerado.
+A validação exige `status=ok`, `result=[]` e `pageInfo.count=0`.
+
+### Contrato antigo do PJe 1.x até outubro de 2026
+
 Alvos `http_trf1_1g` e `http_trf1_2g` no vigia compartilhado (`rpa:canario-publico` +
 `JuntasSessaoVigia`, a cada 10 min; alvo saudável relido a cada 6 h). Só o GET IPv4 de
 `ConsultaPublica/listView.seam` em cada grau, sem POST, alvo ou solver: exige `form#fPP`, o campo de
@@ -175,6 +208,8 @@ A origem não fecha a conexão depois do `</html>`: a leitura espera o `read_tim
 e aprova pelo que chegou. Até `cdcd2acc` isso virava `INDEFINIDO` falso (16/10, 14:47–21:40 UTC).
 
 ## Log
+
+- [x] 20/12/2026 — Confirmada a reserva do CNJ para o segundo grau na busca por documento. A API, o cartão e o PDF identificam resultados parciais.
 
 - [x] 2026-11-02 — Consulta pública migrada para SPA Angular: `listView.seam` em 404 nos dois graus, raiz 200 com `base href`. Disjuntor automático correto; religar à mão não resolve. Só GET de porta, R$ 0.
 - [x] 2026-10-25 — Leitor compartilhado reconhece `ativo/passivo` do PJe e separa advogados/documentos; ficha destaca logo, localização e portal do grau salvo. Contrato em [pje-consulta-publica.md](pje-consulta-publica.md); conferência local no [ledger](smokes.md), sem reconsulta.

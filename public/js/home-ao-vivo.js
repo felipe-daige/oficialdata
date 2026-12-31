@@ -80,6 +80,24 @@
                 });
             });
         }
+
+        // Sem o acordeão, o resumo e o PDF continuam disponíveis.
+        const linhas = [...home.querySelectorAll('[data-rede-card]')].map(botao => ({
+            botao,
+            painel: document.getElementById(botao.getAttribute('aria-controls')),
+        }));
+        linhas.forEach(({botao}) => {
+            botao.disabled = false;
+            on(botao, 'click', () => {
+                const abrir = botao.getAttribute('aria-expanded') === 'false';
+                linhas.forEach(({botao: linha, painel}) => {
+                    const expandida = abrir && linha === botao;
+                    linha.setAttribute('aria-expanded', String(expandida));
+                    painel.hidden = !expandida;
+                });
+            });
+        });
+
         // "O que você descobre" (09/12/2026): seletor no estilo stories. Passa sozinho a cada 5 s
         // enquanto as abas estão na tela e ninguém tocou numa aba; com movimento reduzido, não gira.
         const descobre=home.querySelector('[data-descobre]');
@@ -107,7 +125,7 @@
                 on(a,'click',()=>{parar();mostrar(i);});
                 on(a,'keydown',e=>{const d={ArrowRight:1,ArrowLeft:-1,Home:-atual,End:abas.length-1-atual}[e.key];if(d!==undefined){e.preventDefault();parar();mostrar((atual+d+abas.length)%abas.length,true);}});
             });
-            // Ativa o painel antes da navegação nativa, inclusive ao repetir a mesma âncora.
+            // Links diretos para #cat-* continuam abrindo o assunto correspondente.
             const abrirAssunto = hash => {
                 const i = paineis.findIndex(p => '#' + p.id === hash);
                 if (i < 0) return;
@@ -115,12 +133,6 @@
                 mostrar(i);
                 return paineis[i];
             };
-            home.querySelectorAll('[data-rede-card]').forEach(link => {
-                on(link, 'click', evento => {
-                    if (evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.altKey) return;
-                    abrirAssunto(link.hash);
-                });
-            });
             const porHash = () => {
                 const painel = abrirAssunto(location.hash);
                 if (painel && painel !== document.activeElement) {

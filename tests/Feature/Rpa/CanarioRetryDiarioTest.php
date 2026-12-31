@@ -164,7 +164,7 @@ it('a CNDT não ganhou repescagem — ela já roda de dez em dez minutos', funct
         ->filter(fn ($e) => str_contains($e->command ?? '', 'rpa:canario --alvo=cndt'));
 
     expect($cndt)->toHaveCount(1)
-        ->and($cndt->first()->expression)->toBe('*/10 * * * *');
+        ->and($cndt->first()->expression)->toBe('9-59/10 * * * *');
 });
 
 it('corrida verde deixa a prova de vida da fonte do alvo', function () {

@@ -155,8 +155,8 @@
             } finally { delete link.dataset.salvando; }
         });
         repetir?.addEventListener('click', flush);
-        reabrir?.addEventListener('click', () => {
-            if (!confirm('Carregar a versão da conta? As alterações ainda não salvas neste navegador serão descartadas.')) return;
+        reabrir?.addEventListener('click', async () => {
+            if (!await window.confirmarAcao('Carregar a versão da conta? As alterações ainda não salvas neste navegador serão descartadas.', 'Carregar Versão')) return;
             try { localStorage.removeItem(storageKey); } catch (_) { /* opcional */ }
             location.reload();
         });

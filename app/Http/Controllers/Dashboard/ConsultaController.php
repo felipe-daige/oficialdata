@@ -16,24 +16,27 @@ use App\Models\Participante;
 use App\Models\ParticipanteGrupo;
 use App\Models\ParticipanteScore;
 use App\Models\SaldoTransacao;
-use App\Services\ConsultaReportService;
+use App\Services\Consultas\CadastroAlvoConsulta;
 use App\Services\Consultas\DesfechoLoteResolver;
 use App\Services\Consultas\DocumentosNomeados;
 use App\Services\Consultas\HistoricoConsultaPresenter;
+use App\Services\Investigacao\ResultadoPorPessoa;
 use App\Services\ParecerFiscalService;
 use App\Services\PricingCatalogService;
 use App\Services\RiskScoreService;
 use App\Services\SaldoService;
+use App\Support\AccountContext;
 use App\Support\BuscaAlvos;
 use App\Support\CertidaoBadge;
 use App\Support\CndFederal;
 use App\Support\Cnpj;
+use App\Support\Consultas\FichaAlvoDescoberto;
 use App\Support\Cpf;
 use App\Support\DataBr;
 use App\Support\Dinheiro;
 use App\Support\Documento;
 use App\Support\PapelParticipante;
-use App\Support\Reports\RelatorioPresetRegistry;
+use App\Support\Pdf\Resultado;
 use App\Support\Reports\SenhaPdf;
 use App\Support\Uf;
 use App\Support\VinculoParticipante;
@@ -45,6 +48,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\Response;
 
 class ConsultaController extends Controller
@@ -129,7 +133,6 @@ class ConsultaController extends Controller
 
     public function __construct(
         protected SaldoService $saldoService,
-        protected ConsultaReportService $reportService,
         protected PricingCatalogService $pricingCatalogService,
         protected \App\Services\Entitlements\EntitlementService $entitlements,
         protected RiskScoreService $riskScore,
@@ -137,6 +140,7 @@ class ConsultaController extends Controller
         protected DesfechoLoteResolver $desfechoLote,
         protected AtualizarNomeAlvoPf $atualizarNomeAlvoPf,
         protected CorrigirDocumentoAlvoPf $corrigirDocumentoAlvoPf,
+        private readonly CadastroAlvoConsulta $cadastroAlvo,
     ) {}
 
     private function getViewPrefix(): string
@@ -728,7 +732,7 @@ class ConsultaController extends Controller
             if ($cap['bloqueado']) {
                 return response()->json([
                     'success' => false,
-                    'error' => "Limite de {$cap['limite']} consultas gratuitas atingido. Adicione saldo para continuar.",
+                    'error' => PricingCatalogService::mensagemGratisEsgotado($cap['limite']),
                     'trial_cap_atingido' => true,
                     'trial_cap' => $cap,
                     'produto_codigo' => $plano->codigo,
@@ -849,7 +853,7 @@ class ConsultaController extends Controller
             if ($cap['bloqueado']) {
                 return response()->json([
                     'success' => false,
-                    'error' => "Limite de {$cap['limite']} consultas gratuitas atingido. Adicione saldo para continuar.",
+                    'error' => PricingCatalogService::mensagemGratisEsgotado($cap['limite']),
                     'trial_cap_atingido' => true,
                     'trial_cap' => $cap,
                     'produto_codigo' => $plano->codigo,
@@ -1498,9 +1502,7 @@ class ConsultaController extends Controller
                 ->unique()->values()->all(),
             // Busca Processual Nacional (produto próprio) no catálogo — só admin/user 1. Item à
             // parte do `fontes[]` (orquestração multi-tribunal, preço único); `null` esconde.
-            'buscaNacional' => $user->podeBuscaNacional()
-                ? app(\App\Services\Investigacao\FontesInvestigacaoCompleta::class)->itemBuscaNacional($user->accountOwner())
-                : null,
+            'buscaNacional' => app(\App\Services\Investigacao\FontesInvestigacaoCompleta::class)->ofertaBuscaNacional($user->accountOwner()),
         ];
 
         if ($this->isAjaxRequest($request)) {
@@ -1530,7 +1532,7 @@ class ConsultaController extends Controller
         ]);
 
         ['documento' => $documento, 'tipo_pessoa' => $tipoPessoa, 'motivo' => $motivoInvalido]
-            = $this->classificarDocumentoAlvo($validated['cpf_cnpj']);
+            = $this->cadastroAlvo->classificar($validated['cpf_cnpj']);
 
         if ($motivoInvalido !== null) {
             return response()->json(['success' => false, 'error' => 'Informe um CPF ou CNPJ válido.'], Response::HTTP_UNPROCESSABLE_ENTITY);
@@ -1785,6 +1787,7 @@ class ConsultaController extends Controller
 
             return response()->json([
                 'success' => true, 'custo_total_reais' => $custoBusca,
+                ...($quantidade === 1 ? ['precos_por_fonte_reais' => [$chaveBusca => $custoBusca]] : []),
                 'preco_por_alvo_reais' => $precoBusca, 'preco_bruto_por_alvo_reais' => $precoBusca,
                 'desconto_por_alvo_reais' => 0, 'desconto_total_reais' => 0, 'kit' => null,
                 'preco_estimado' => false, 'preco_uniforme' => $custoBusca === round($precoBusca * $quantidade, 2), 'fontes_resumo' => [], 'alvos_sem_fonte' => 0,
@@ -1818,6 +1821,9 @@ class ConsultaController extends Controller
         // A busca nacional é executada em separado. O executor do lote valida apenas a sua parte.
         $dados['total_lote_reais'] = (float) $dados['custo_total_reais'];
         $dados['custo_total_reais'] = round($dados['total_lote_reais'] + $custoBusca, 2);
+        if (isset($dados['precos_por_fonte_reais'])) {
+            $dados['precos_por_fonte_reais'][$chaveBusca] = $custoBusca;
+        }
         foreach (['preco_por_alvo_reais', 'preco_bruto_por_alvo_reais'] as $campo) {
             if (isset($dados[$campo])) {
                 $dados[$campo] = round((float) $dados[$campo] + $precoBusca, 2);
@@ -1918,7 +1924,8 @@ class ConsultaController extends Controller
         ]);
 
         \App\Support\Consultas\CndEstadualAdministrativa::validarEntrada($request, $validated['fontes']);
-        $invalidas = array_diff($validated['fontes'], $catalogo->chavesDisponiveis(userId: Auth::id()));
+        $conferidas = $this->fontesAvulsasEstudio($request, $catalogo, $validated['fontes']);
+        $invalidas = array_diff($validated['fontes'], $catalogo->chavesDisponiveis(userId: Auth::id()), $conferidas);
         if ($invalidas !== []) {
             return response()->json([
                 'success' => false,
@@ -1977,7 +1984,7 @@ class ConsultaController extends Controller
         )->values()->map(fn (array $alvo, int $i) => $alvo + ['tipo' => 'preview', 'id' => $i]);
 
         $matriz = app(\App\Services\Consultas\Aplicabilidade\AplicabilidadeMatriz::class)
-            ->montar($validated['fontes'], $alvosPreview, \App\Services\Consultas\Aplicabilidade\Modo::PREVIEW);
+            ->montar($validated['fontes'], $alvosPreview, \App\Services\Consultas\Aplicabilidade\Modo::PREVIEW, $conferidas);
 
         if ($matriz->vazia() && ! \App\Services\Consultas\CndEstadualMultiUf::solicitada($validated['fontes'], $contextos->all())) {
             return response()->json([
@@ -2033,6 +2040,7 @@ class ConsultaController extends Controller
             $descontoTotal = round($preco['desconto_reais'] * $validated['quantidade'], 2);
             $abatimentoPreconsultas = 0.0;
             $estimado = $catalogo->temPrecoDinamico($fontesPreview);
+            $alvosGratis = \App\Services\Consultas\ExecutarLoteAvulsoService::temFonteGratis($preco) ? (int) $validated['quantidade'] : 0;
         } else {
             // SOMA por alvo, como `executarFontes` debita: dois imóveis em municípios diferentes
             // têm emolumentos diferentes, e multiplicar o primeiro por N cobraria o cartório errado.
@@ -2051,6 +2059,9 @@ class ConsultaController extends Controller
                 (string) ($validated['tab_id'] ?? ''),
             ));
             $pisoBuscaAplicado = $porAlvo->contains(fn ($p) => (bool) ($p['piso_busca_aplicado'] ?? false));
+            // Lote misto: os alvos com fonte grátis contam nas grátis do dia, como no executor. Lido
+            // antes da cota, que também zera a célula.
+            $alvosGratis = $porAlvo->filter(\App\Services\Consultas\ExecutarLoteAvulsoService::temFonteGratis(...))->count();
 
             // Cota do plano (fix #1, 2026-09-30): a MESMA leitura do débito
             // (`ExecutarLoteAvulsoService::aplicarFranquia`, que só LÊ a cota via
@@ -2175,6 +2186,8 @@ class ConsultaController extends Controller
         return response()->json([
             'success' => true,
             'preco_por_alvo_reais' => $preco['total'],
+            // A ficha soma as famílias a partir do rateio final, inclusive UF, descontos e cota.
+            ...($contextos->count() === 1 && ! $estimado ? ['precos_por_fonte_reais' => $preco['precos']] : []),
             'preco_bruto_por_alvo_reais' => $preco['bruto'],
             'desconto_por_alvo_reais' => $preco['desconto_reais'],
             'desconto_total_reais' => $descontoTotal,
@@ -2217,11 +2230,14 @@ class ConsultaController extends Controller
             // valor"). Recarga mínima e quem pode recarregar: só o dono põe saldo na conta.
             'recarga_minima_reais' => $this->pricingCatalogService->getMinimumDeposit(),
             'pode_recarregar' => $user->accountOwner()->id === $user->id,
-            // Seleção sem custo passa pelo cap de gratuitas, não pelo saldo — devolvido aqui pra
-            // a tela avisar ANTES do submit, em vez de o usuário levar 402 ao executar.
-            'cap_gratuito' => $custoTotal <= 0 && $abatimentoPreconsultas <= 0
-                ? $this->pricingCatalogService->gratuitoCapStatus($user, (int) $validated['quantidade'])
-                : null,
+            // Grátis do dia, devolvido aqui para a tela avisar ANTES do envio, em vez de o usuário
+            // levar 402 ao executar. Seleção sem custo conta todos os alvos; lote misto conta os
+            // alvos com fonte grátis, a mesma conta do `ExecutarLoteAvulsoService`.
+            'cap_gratuito' => match (true) {
+                $custoTotal <= 0 && $abatimentoPreconsultas <= 0 => $this->pricingCatalogService->gratuitoCapStatus($user, (int) $validated['quantidade']),
+                $custoTotal > 0 && $alvosGratis > 0 => $this->pricingCatalogService->gratuitoCapStatus($user, $alvosGratis),
+                default => null,
+            },
             // O segundo número da etapa 3: "hoje R$ X · depois R$ Y a cada N dias".
             'monitoravel' => [
                 'custo_ciclo_reais' => round($cicloTotal, 2),
@@ -2449,7 +2465,7 @@ class ConsultaController extends Controller
         ]);
 
         ['documento' => $documento, 'tipo_pessoa' => $tipoPessoa, 'motivo' => $motivo]
-            = $this->classificarDocumentoAlvo($validated['documento']);
+            = $this->cadastroAlvo->classificar($validated['documento']);
 
         if ($motivo !== null) {
             return response()->json([
@@ -2509,6 +2525,18 @@ class ConsultaController extends Controller
         }
 
         $catalogo = app(\App\Services\Advocacia\CatalogoFontesAvulsas::class);
+        if (\App\Support\FonteSensivel::restrita('investigativa_cpf')) {
+            $fontes = $catalogo->gruposPorChave((int) Auth::id(), ['investigativa_cpf']);
+            $fonte = collect($fontes)->pluck('fontes')->flatten(1)->first();
+
+            return response()->json([
+                'success' => true,
+                'status' => 'oferecer_consulta',
+                'tipo_pessoa' => 'PF',
+                'consulta_cpf' => ['disponivel' => false]
+                    + array_intersect_key($fonte ?? [], array_flip(['estado', 'pedir_acesso_url', 'nome'])),
+            ]);
+        }
         $disponivel = in_array('investigativa_cpf', $catalogo->chavesDisponiveis(userId: Auth::id()), true);
         $dono = Auth::user()->accountOwner();
         $oferta = app(\App\Services\Consultas\CotaNaInvestigacao::class)->oferta(
@@ -2662,7 +2690,7 @@ class ConsultaController extends Controller
         ]);
 
         ['documento' => $documento, 'tipo_pessoa' => $tipoPessoa, 'motivo' => $motivoInvalido]
-            = $this->classificarDocumentoAlvo($validated['documento']);
+            = $this->cadastroAlvo->classificar($validated['documento']);
 
         if ($motivoInvalido !== null) {
             // CNPJ mascarado (prefixo 00000 + DV inválido, contraparte sem certificado) nunca vira
@@ -2691,55 +2719,21 @@ class ConsultaController extends Controller
             }
         }
 
-        $ehAlvoPrincipal = false;
-        $clienteRaizInvestigacao = null;
-
-        if ($investigacao) {
-            $documentoRaiz = $investigacao->alvoEhCpfMascarado()
-                ? ''
-                : (Documento::normalizar((string) $investigacao->alvo_documento) ?? '');
-            $ehAlvoPrincipal = $documentoRaiz !== '' && $documento === $documentoRaiz;
-
-            $clienteRaizInvestigacao = $investigacao->alvo_cliente_id
-                ? Cliente::where('user_id', $user->id)->whereKey($investigacao->alvo_cliente_id)->first()
-                : null;
-
-            // Compatibilidade com investigação criada antes da FK: se a raiz já era Cliente da
-            // conta, ligar é idempotente e não cria/reclassifica entidade nenhuma.
-            if (! $clienteRaizInvestigacao && $documentoRaiz !== '') {
-                $clienteRaizInvestigacao = Cliente::where('user_id', $user->id)
-                    ->where('documento', $documentoRaiz)
-                    ->first();
-
-                if ($clienteRaizInvestigacao) {
-                    $investigacao->forceFill(['alvo_cliente_id' => $clienteRaizInvestigacao->id])->save();
-                }
-            }
-        }
-
-        // Fluxo B — já existe (invariante: no mesmo usuário 1 documento é participante OU cliente).
-        $associacao = $investigacao
-            ? ($ehAlvoPrincipal ? VinculoParticipante::NOVO_CLIENTE : VinculoParticipante::CLIENTE)
-            : ($validated['associacao'] ?? null);
+        [$existente, $associacao, $clienteRaizInvestigacao] = $this->cadastroAlvo->identificar(
+            $user, $documento, $investigacao, $validated['associacao'] ?? null,
+        );
         // F5 — LGPD: criar cadastro de PF (dado pessoal) exige declaração de finalidade.
         // Vinda do canvas, ela é a da DILIGÊNCIA e é lida do banco, nunca do payload: o texto que
         // vai para a trilha tem de ser o mesmo que o usuário declarou ao abrir a investigação.
         $finalidade = $investigacao
             ? (string) $investigacao->finalidadeDeclarada()
             : trim((string) ($validated['finalidade'] ?? ''));
-        $participante = Participante::where('user_id', $user->id)->where('documento', $documento)->first();
-        $cliente = Cliente::where('user_id', $user->id)->where('documento', $documento)->first();
-
-        // Já é cliente: consultável como está — "tornar cliente" seria no-op.
-        if ($cliente) {
-            if ($investigacao && $ehAlvoPrincipal && $investigacao->alvo_cliente_id !== $cliente->id) {
-                $investigacao->forceFill(['alvo_cliente_id' => $cliente->id])->save();
-            }
-
-            return $this->respostaAlvoExistente($cliente, 'cliente', $documento, $tipoPessoa);
+        if ($existente instanceof Cliente) {
+            return $this->respostaAlvoExistente($existente, 'cliente', $documento, $tipoPessoa);
         }
 
-        if ($participante) {
+        if ($existente instanceof Participante) {
+            $participante = $existente;
             // F4 — promover participante existente a Cliente (só sob pedido explícito). A invariante
             // roda nos triggers ao inserir o cliente e consolida o participante no cliente.
             // docs/plataforma/camada-consultas/criar-alvo-avulso.md F4.
@@ -2748,7 +2742,7 @@ class ConsultaController extends Controller
                 // (a PF entrou pelo fluxo de criação, que já exigiu finalidade) — não re-pede finalidade.
                 $nome = trim((string) ($validated['nome'] ?? '')) ?: (trim((string) $participante->razao_social) ?: null);
 
-                $novoCliente = $this->criarClienteAlvo($user, $tipoPessoa, $documento, $nome, $finalidade, $investigacao);
+                $novoCliente = $this->cadastroAlvo->criarCliente($user, $tipoPessoa, $documento, $nome, $finalidade, $investigacao);
 
                 return response()->json([
                     'success' => true,
@@ -2784,7 +2778,7 @@ class ConsultaController extends Controller
             return $this->respostaAlvoExistente($participante, 'participante', $documento, $tipoPessoa);
         }
 
-        if ($investigacao && ! $ehAlvoPrincipal && ! $clienteRaizInvestigacao) {
+        if ($investigacao && $associacao !== VinculoParticipante::NOVO_CLIENTE && ! $clienteRaizInvestigacao) {
             return response()->json([
                 'success' => false,
                 'error' => 'Guarde primeiro o alvo principal como Cliente antes de salvar entidades relacionadas.',
@@ -2844,7 +2838,7 @@ class ConsultaController extends Controller
 
         // (c) Tornar Cliente (empresa/pessoa gerida na carteira). Vale PF e PJ.
         if ($associacao === VinculoParticipante::NOVO_CLIENTE) {
-            $novoCliente = $this->criarClienteAlvo($user, $tipoPessoa, $documento, $nome, $finalidade, $investigacao);
+            $novoCliente = $this->cadastroAlvo->criarCliente($user, $tipoPessoa, $documento, $nome, $finalidade, $investigacao);
 
             return response()->json([
                 'success' => true,
@@ -2876,7 +2870,7 @@ class ConsultaController extends Controller
             }
         }
 
-        $novoParticipante = $this->criarParticipanteAlvo(
+        $novoParticipante = FichaAlvoDescoberto::criarParticipante(
             $user,
             $tipoPessoa,
             $documento,
@@ -2941,7 +2935,7 @@ class ConsultaController extends Controller
             }
             $vistos[$token] = true;
 
-            $motivo = $this->classificarDocumentoAlvo($token)['motivo'];
+            $motivo = $this->cadastroAlvo->classificar($token)['motivo'];
             if ($motivo !== null) {
                 $invalidos[] = ['documento' => $token, 'motivo' => $motivo];
 
@@ -2958,104 +2952,7 @@ class ConsultaController extends Controller
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
-        // Match em batch (2 queries de alvos + 1 de perfis PF), não N. Cliente vence participante.
-        $clientes = $docsValidos === [] ? collect() : Cliente::where('user_id', $user->id)
-            ->whereIn('documento', $docsValidos)->get()->keyBy('documento');
-        $participantes = $docsValidos === [] ? collect() : Participante::where('user_id', $user->id)
-            ->whereIn('documento', $docsValidos)->get()->keyBy('documento');
-        $perfisPf = app(\App\Services\PrivCpfDataService::class)->identidadesConhecidas(
-            array_values(array_filter($docsValidos, fn (string $doc) => strlen($doc) === 11)),
-        );
-
-        $encontrados = [];
-        $naoEncontrados = [];
-
-        foreach ($docsValidos as $doc) {
-            $tipoPessoa = strlen($doc) === 11 ? 'PF' : 'PJ';
-            $perfilPf = $perfisPf[$doc] ?? [];
-
-            if ($cliente = $clientes->get($doc)) {
-                $encontrados[] = $this->itemAlvoLote($cliente, 'cliente', $doc, $tipoPessoa, $perfilPf);
-            } elseif ($participante = $participantes->get($doc)) {
-                $encontrados[] = $this->itemAlvoLote($participante, 'participante', $doc, $tipoPessoa, $perfilPf);
-            } else {
-                $naoEncontrados[] = ['documento' => $doc, 'tipo_pessoa' => $tipoPessoa];
-            }
-        }
-
-        return response()->json([
-            'success' => true,
-            'encontrados' => $encontrados,
-            'nao_encontrados' => $naoEncontrados,
-            'invalidos' => $invalidos,
-            'resumo' => [
-                'encontrados' => count($encontrados),
-                'nao_encontrados' => count($naoEncontrados),
-                'invalidos' => count($invalidos),
-            ],
-        ]);
-    }
-
-    /** Item de alvo casado no lote — mesmo shape do "add chip" do front (espelha respostaAlvoExistente). */
-    private function itemAlvoLote(
-        \Illuminate\Database\Eloquent\Model $alvo,
-        string $tipo,
-        string $documento,
-        string $tipoPessoa,
-        array $perfilPf = [],
-    ): array {
-        $nome = trim((string) ($alvo->razao_social ?? '')) ?: (trim((string) ($alvo->nome ?? '')) ?: null);
-
-        $item = [
-            'tipo' => $tipo,
-            'id' => $alvo->id,
-            'documento' => $documento,
-            'tipo_pessoa' => $tipoPessoa,
-            'nome' => $nome,
-            // Escopo territorial do cadastro — o default de "onde consultar" no card do alvo.
-            'uf' => trim((string) ($alvo->uf ?? '')) ?: null,
-            'municipio' => trim((string) ($alvo->municipio ?? '')) ?: null,
-            'is_empresa_propria' => $tipo === 'cliente' ? (bool) ($alvo->is_empresa_propria ?? false) : false,
-        ];
-
-        if ($tipoPessoa === 'PF') {
-            $item['dados_pf'] = (object) ($perfilPf['dados_pf'] ?? []);
-            $item['nome_oficial_conhecido'] = (bool) ($perfilPf['nome_oficial_conhecido'] ?? false);
-        }
-
-        return $item;
-    }
-
-    /**
-     * Classifica um documento digitado como alvo: normaliza dígitos, deriva o tipo e valida DV +
-     * máscara. A MÁSCARA é checada ANTES do DV — a contraparte mascarada (prefixo 00000) tem DV
-     * inválido de propósito, então `Cnpj::valido` a rejeitaria como "inválido" e o motivo real se
-     * perderia. Fonte única de `resolverAlvo` (1-a-1) e `resolverAlvosEmLote` (massa).
-     *
-     * @return array{documento: ?string, tipo_pessoa: ?string, motivo: ?string}
-     */
-    private function classificarDocumentoAlvo(string $bruto): array
-    {
-        $doc = Documento::normalizar($bruto);
-        $len = strlen($doc);
-
-        if ($len === 11) {
-            return Cpf::valido($doc)
-                ? ['documento' => $doc, 'tipo_pessoa' => 'PF', 'motivo' => null]
-                : ['documento' => null, 'tipo_pessoa' => null, 'motivo' => 'CPF inválido'];
-        }
-
-        if ($len === 14) {
-            if (app(\App\Services\Clearance\CnpjMascaradoResolver::class)->estaMascarado($doc)) {
-                return ['documento' => null, 'tipo_pessoa' => null, 'motivo' => 'Documento mascarado'];
-            }
-
-            return Cnpj::valido($doc)
-                ? ['documento' => $doc, 'tipo_pessoa' => 'PJ', 'motivo' => null]
-                : ['documento' => null, 'tipo_pessoa' => null, 'motivo' => 'CNPJ inválido'];
-        }
-
-        return ['documento' => null, 'tipo_pessoa' => null, 'motivo' => 'Nem CPF (11) nem CNPJ (14 dígitos)'];
+        return response()->json($this->cadastroAlvo->localizarLote($user, $docsValidos, $invalidos));
     }
 
     /** Resposta padrão para alvo que já existe (participante ou cliente) — Fluxo B. */
@@ -3086,16 +2983,10 @@ class ConsultaController extends Controller
      */
     private function guardFinalidadePf(string $tipoPessoa, string $finalidade): ?JsonResponse
     {
-        if ($tipoPessoa !== 'PF') {
-            return null;
-        }
-
-        $min = (int) config('advocacia.sensivel.finalidade_min', 10);
-        if (mb_strlen($finalidade) < $min) {
+        if ($erro = $this->cadastroAlvo->erroFinalidade($tipoPessoa, $finalidade)) {
             return response()->json([
                 'success' => false,
-                'error' => "Cadastrar uma pessoa física exige declaração de finalidade (mínimo {$min} caracteres), "
-                    .'base legal LGPD para o tratamento do dado pessoal.',
+                'error' => $erro,
                 'requer_finalidade_pf' => true,
                 'base_legal' => config('advocacia.sensivel.base_legal'),
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
@@ -3187,7 +3078,7 @@ class ConsultaController extends Controller
         }
 
         ['documento' => $documento, 'tipo_pessoa' => $tipoPessoa, 'motivo' => $motivoInvalido]
-            = $this->classificarDocumentoAlvo($validated['documento']);
+            = $this->cadastroAlvo->classificar($validated['documento']);
 
         if ($motivoInvalido !== null) {
             return response()->json([
@@ -3230,7 +3121,7 @@ class ConsultaController extends Controller
         }
 
         if ($validated['associacao'] === VinculoParticipante::NOVO_CLIENTE) {
-            $novoCliente = $this->criarClienteAlvo($user, $tipoPessoa, $documento, $nome, $finalidade);
+            $novoCliente = $this->cadastroAlvo->criarCliente($user, $tipoPessoa, $documento, $nome, $finalidade);
             $this->aplicarFichaDescoberta($novoCliente, (array) $linha->resultado_dados, $documento, (int) $linha->id);
 
             return response()->json([
@@ -3260,7 +3151,7 @@ class ConsultaController extends Controller
             }
         }
 
-        $novoParticipante = $this->criarParticipanteAlvo(
+        $novoParticipante = FichaAlvoDescoberto::criarParticipante(
             $user,
             $tipoPessoa,
             $documento,
@@ -3294,77 +3185,7 @@ class ConsultaController extends Controller
      */
     private function aplicarFichaDescoberta(Cliente|Participante $ficha, array $dados, string $documento, int $resultadoId): void
     {
-        \App\Support\Consultas\FichaAlvoDescoberto::aplicarFicha($ficha, $dados, $documento, $resultadoId);
-    }
-
-    /**
-     * Cria o Cliente de um alvo — a ÚNICA porta de criação de cliente por decisão do usuário.
-     *
-     * 🔴 Existe como peça única porque três chamadores (promover participante existente, documento
-     * novo no picker, CPF descoberto numa consulta) precisam do MESMO conjunto: `origem_ref` com a
-     * trilha LGPD, `razao_social` só em PJ e o religamento da raiz da investigação. Cada cópia era
-     * uma chance de um cadastro nascer sem a finalidade declarada — que é justamente o campo que
-     * torna o tratamento do dado pessoal defensável.
-     */
-    private function criarClienteAlvo(
-        \App\Models\User $user,
-        string $tipoPessoa,
-        string $documento,
-        ?string $nome,
-        string $finalidade,
-        ?Investigacao $investigacao = null,
-    ): Cliente {
-        return \Illuminate\Support\Facades\DB::transaction(function () use (
-            $user,
-            $tipoPessoa,
-            $documento,
-            $nome,
-            $finalidade,
-            $investigacao,
-        ) {
-            $clienteCriado = Cliente::create([
-                'user_id' => $user->id,
-                'tipo_pessoa' => $tipoPessoa,
-                'documento' => $documento,
-                'nome' => $nome,
-                'razao_social' => $tipoPessoa === 'PJ' ? $nome : null,
-                'origem_tipo' => $investigacao ? 'INVESTIGACAO' : 'MANUAL',
-                'origem_ref' => $this->origemRefAlvo($tipoPessoa, $finalidade, $investigacao),
-                'ativo' => true,
-            ]);
-
-            if ($investigacao) {
-                $investigacao->forceFill(['alvo_cliente_id' => $clienteCriado->id])->save();
-            }
-
-            return $clienteCriado;
-        });
-    }
-
-    /**
-     * Cria o Participante de um alvo. Gêmeo de {@see criarClienteAlvo()}, e pelo mesmo motivo.
-     *
-     * PF guarda o nome civil em `razao_social`; PJ guarda a razão social digitada, que o
-     * `CadastroFonte` enriquece de graça na primeira consulta.
-     */
-    private function criarParticipanteAlvo(
-        \App\Models\User $user,
-        string $tipoPessoa,
-        string $documento,
-        ?string $nome,
-        int $clienteId,
-        string $finalidade,
-        string $papel,
-        ?Investigacao $investigacao = null,
-    ): Participante {
-        // Porta única: o titular automático do job cria pelo mesmo caminho.
-        return \App\Support\Consultas\FichaAlvoDescoberto::criarParticipante($user, $tipoPessoa, $documento, $nome, $clienteId, $finalidade, $papel, $investigacao);
-    }
-
-    /** origem_ref do alvo criado; em PF grava a trilha LGPD (finalidade declarada + base legal). */
-    private function origemRefAlvo(string $tipoPessoa, string $finalidade, ?Investigacao $investigacao = null): array
-    {
-        return \App\Support\Consultas\FichaAlvoDescoberto::origemRef($tipoPessoa, $finalidade, $investigacao);
+        FichaAlvoDescoberto::aplicarFicha($ficha, $dados, $documento, $resultadoId);
     }
 
     /**
@@ -3511,6 +3332,16 @@ class ConsultaController extends Controller
         ]);
     }
 
+    /** A Quod avulsa só vale no pedido de crédito do Estúdio, para quem pode comprá-la. */
+    private function fontesAvulsasEstudio(Request $request, \App\Services\Advocacia\CatalogoFontesAvulsas $catalogo, array $fontes): array
+    {
+        return in_array('quod_restritivo_acoes', $fontes, true)
+            && $request->boolean('credito_estudio')
+            && $request->input('frequencia', 'uma_vez') === 'uma_vez'
+            && ($catalogo->quodAvulsaEstudio((int) Auth::id())['selecionavel'] ?? false)
+            ? ['quod_restritivo_acoes'] : [];
+    }
+
     /**
      * Executa lote AVULSO por fontes (à la carte, vertical advocacia): sem plano — a seleção
      * explícita de fontes define escopo, etapas (dinâmicas por grupo) e preço (R$ por fonte,
@@ -3652,7 +3483,7 @@ class ConsultaController extends Controller
         $falhas = [];
         foreach ($alvos as $alvo) {
             ['documento' => $documento, 'tipo_pessoa' => $tipoPessoa, 'motivo' => $motivo]
-                = $this->classificarDocumentoAlvo($alvo['documento']);
+                = $this->cadastroAlvo->classificar($alvo['documento']);
             if ($motivo !== null) {
                 $falhas[] = 'documento inválido';
 
@@ -3797,6 +3628,7 @@ class ConsultaController extends Controller
             // (`App\Support\Cno`) antes de qualquer corrida de robô. Aqui só a FORMA — 16 cabe a
             // máscara `00.000.00000/00`. A aferição é opcional e tem padrão `000`.
             'dados_pf.*.cno' => 'nullable|string|max:16',
+            'dados_pf.*.cnpj_abrangencia' => ['nullable', 'string'],
             'dados_pf.*.afericao' => ['nullable', 'string', 'max:3', 'regex:/^\d{1,3}$/'],
             // Identificadores de imóvel RURAL: CIB/NIRF (Receita Federal) e CAR (ambiental).
             // Formato fechado: alfanumérico com separadores. A máscara da tela já entrega assim, mas
@@ -3840,7 +3672,8 @@ class ConsultaController extends Controller
 
         $fontesSelecionadas = array_values(array_unique($validated['fontes']));
         \App\Support\Consultas\CndEstadualAdministrativa::validarEntrada($request, $fontesSelecionadas);
-        $invalidas = array_diff($fontesSelecionadas, $catalogo->chavesDisponiveis(userId: Auth::id()));
+        $conferidas = $this->fontesAvulsasEstudio($request, $catalogo, $fontesSelecionadas);
+        $invalidas = array_diff($fontesSelecionadas, $catalogo->chavesDisponiveis(userId: Auth::id()), $conferidas);
         if ($invalidas !== []) {
             return response()->json([
                 'success' => false,
@@ -4107,6 +3940,9 @@ class ConsultaController extends Controller
                 // grafia no contexto persistido: com máscara e sem máscara são a mesma obra, e a
                 // reconsulta compara texto.
                 'cno' => \App\Support\Cno::normalizar($dadosPf['cno'] ?? null),
+                ...($tipoPessoa === 'PJ' && isset($dadosPf['cnpj_abrangencia'])
+                    ? ['cnpj_abrangencia' => $dadosPf['cnpj_abrangencia'] === 'estabelecimento' ? 'estabelecimento' : 'raiz']
+                    : []),
                 'afericao' => trim((string) ($dadosPf['afericao'] ?? '')) !== ''
                     ? \App\Support\Cno::afericao($dadosPf['afericao'])
                     : '',
@@ -4212,7 +4048,7 @@ class ConsultaController extends Controller
         // valendo integralmente; mudou só o escopo, que passou de lote para par.
         // Ver App\Services\Consultas\Aplicabilidade\Matriz.
         $matriz = app(\App\Services\Consultas\Aplicabilidade\AplicabilidadeMatriz::class)
-            ->montar($fontesSelecionadas, $alvos);
+            ->montar($fontesSelecionadas, $alvos, conferidas: $conferidas);
 
         if ($matriz->vazia() && ! \App\Services\Consultas\CndEstadualMultiUf::solicitada($fontesSelecionadas, $alvos->all())) {
             return response()->json([
@@ -4263,6 +4099,7 @@ class ConsultaController extends Controller
                     'telefone_direto' => $fontesSelecionadas === ['titular_telefone'] && $alvos->count() === 1 && $frequenciaDias === null,
                     'frequencia_dias' => $frequenciaDias,
                     'origem' => \App\Support\TelaOrigemConsulta::daRequisicao($request),
+                    'credito_estudio' => $conferidas !== [],
                 ],
             );
         } catch (\Illuminate\Validation\ValidationException $e) {
@@ -4270,8 +4107,7 @@ class ConsultaController extends Controller
         } catch (\App\Services\Consultas\Exceptions\CapGratuitoAtingido $e) {
             return response()->json([
                 'success' => false,
-                'error' => "Limite de {$e->cap['limite']} consultas gratuitas atingido"
-                    .', adicione saldo para continuar consultando.',
+                'error' => PricingCatalogService::mensagemGratisEsgotado($e->cap['limite']),
                 'cap_gratuito' => $e->cap,
             ], Response::HTTP_PAYMENT_REQUIRED);
         } catch (\App\Services\Consultas\Exceptions\UsoJustoAtingido $e) {
@@ -4948,10 +4784,8 @@ class ConsultaController extends Controller
     }
 
     /**
-     * Download do relatório de um lote — só PDF. Planilha (CSV/XLSX) saiu em 2026-09-29:
-     * ninguém além do contador usava, e mesmo ele pouco.
-     *
-     * Gera o relatório on-demand a partir dos dados em consulta_resultados.
+     * O Resultado do lote em PDF ({@see Resultado}), montado a partir de consulta_resultados. O que passa
+     * do tempo da requisição vai para a fila e para Meus Arquivos; o mesmo botão entrega o arquivo pronto.
      *
      * @return \Symfony\Component\HttpFoundation\Response
      */
@@ -4961,16 +4795,13 @@ class ConsultaController extends Controller
             return redirect()->route('login');
         }
 
-        $user = Auth::user();
-
-        $lote = ConsultaLote::where('id', $id)
-            ->where('user_id', $user->id)
-            ->with(['plano', 'resultados.participante'])
-            ->first();
+        $lote = ConsultaLote::where('id', $id)->where('user_id', Auth::id())->first();
 
         if (! $lote) {
             abort(404, 'Lote não encontrado.');
         }
+
+        abort_unless(\App\Support\FonteSensivel::podeVerLote($lote), 404);
 
         if (! $lote->isFinalizado()) {
             abort(400, 'Lote ainda não foi processado.');
@@ -4985,19 +4816,61 @@ class ConsultaController extends Controller
                 ->with('export_erro', 'Este lote não possui resultados para exportar.');
         }
 
-        // A busca nacional tem relatório próprio: o genérico dava 309 páginas e estourava a memória (lote 1170).
-        if (\App\Services\Api\BuscaNacional\PainelBuscaNacional::ehBuscaNacional($lote)) {
-            $pdf = SenhaPdf::aplicar(app(\App\Services\Api\BuscaNacional\RelatorioBuscaNacional::class)->pdf($lote), $request);
-
-            return $this->comTokenDownload($pdf->download("busca_nacional_{$lote->id}.pdf"), $request);
+        // Senha de abertura: o documento da empresa própria, anunciado na tela antes do download (SenhaPdf).
+        $senha = $request->boolean('senha') ? SenhaPdf::documento() : null;
+        if ($request->has('pessoa')) {
+            abort_unless(app(AccountContext::class)->actor()->podeAcessarEstudio(), 403);
+            $chave = $request->query('pessoa');
+            abort_unless(is_string($chave), 404);
+            $grupo = app(ResultadoPorPessoa::class)->agrupar($lote)[$chave] ?? abort(404);
+            // A fila e o arquivo em cache são do lote inteiro. A gaveta exporta só as linhas desta pessoa.
+            $documentos = Resultado::documentos($lote, $grupo->modelKeys());
+            $plano = compact('documentos', 'senha') + ['zip' => false, 'fila' => false];
+        } else {
+            $plano = Resultado::plano($lote, $senha);
+        }
+        if (! $plano['fila']) {
+            return $this->comTokenDownload(response(app(Resultado::class)->pdf($lote, $plano), 200, [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => 'attachment; filename="resultado_lote_'.$lote->id.'.pdf"',
+            ]), $request);
         }
 
-        // O relatório acompanha o perfil ativo, sem perguntar nem aceitar override pela URL.
-        $presetSlug = RelatorioPresetRegistry::padraoParaUsuario($user);
+        $relatorio = (array) ($lote->resultado_resumo['relatorio'] ?? []);
+        $mesmaVersao = ($relatorio['versao'] ?? null) === Resultado::versao($lote, $plano['senha']);
+        if ($mesmaVersao && ($relatorio['status'] ?? null) === 'pronto' && Storage::disk('local')->exists((string) ($relatorio['caminho'] ?? ''))) {
+            return $this->comTokenDownload(Storage::disk('local')->download($relatorio['caminho']), $request);
+        }
+        $montando = $mesmaVersao && ($relatorio['status'] ?? null) === 'gerando'
+            && Carbon::parse($relatorio['pedido_em'] ?? '2000-01-01')->gt(now()->subMinutes(30));
+        if (! $montando) {
+            Resultado::agendar($lote, $plano);
+        }
 
-        $pdf = SenhaPdf::aplicar($this->reportService->gerarPdf($lote, $presetSlug), $request);
+        // O downloads.js lê o aviso no lugar do erro; aberto direto, o texto basta.
+        return response('<p data-aviso-download>'.e('O PDF deste lote está sendo montado. Ele fica em Meus Arquivos em alguns minutos, e este botão também o entrega quando estiver pronto.').'</p>', 202);
+    }
 
-        return $this->comTokenDownload($pdf->download("consulta_lote_{$lote->id}.pdf"), $request);
+    /**
+     * Em que pé está o arquivo do lote montado na fila: o modal "Gerar relatório" e o botão da tela contam
+     * "Gerando 4 de 11" por aqui. Pedido parado há mais de 30 minutos não conta como em curso (o baixarLote
+     * o pede de novo).
+     */
+    public function situacaoLote(int $id): JsonResponse
+    {
+        $lote = ConsultaLote::where('id', $id)->where('user_id', Auth::id())->firstOrFail();
+        $relatorio = (array) ($lote->resultado_resumo['relatorio'] ?? []);
+        $status = $relatorio['status'] ?? null;
+        if ($status === 'gerando' && Carbon::parse($relatorio['pedido_em'] ?? '2000-01-01')->lte(now()->subMinutes(30))) {
+            $status = null;
+        }
+
+        return response()->json([
+            'status' => $status,
+            'feitos' => (int) ($relatorio['feitos'] ?? 0),
+            'total' => (int) ($relatorio['total'] ?? 0),
+            'senha' => str_ends_with((string) ($relatorio['versao'] ?? ''), ':senha'),
+        ]);
     }
 
     /**
@@ -5641,6 +5514,19 @@ class ConsultaController extends Controller
             abort(404);
         }
 
+        abort_unless(\App\Support\FonteSensivel::podeVerLote($lote), 404);
+
+        // `?antiga=1` e `?visao=completa` (Ver cada pesquisa) ficam na página de sempre.
+        if (! $request->boolean('antiga') && $request->query('visao') !== 'completa' && EstudioController::liberado()) {
+            $fonte = $request->query('fonte');
+            $detalhe = is_string($fonte) && preg_match('/^\w+(?::[A-Z]{2})?$/D', $fonte) ? '/'.$fonte : '';
+            $destino = route('app.investigacao.estudio.index').'#consulta/'.$lote->id.$detalhe;
+
+            return $request->ajax() || $request->expectsJson()
+                ? response()->json(['redirect' => $destino])->header('Cache-Control', 'private, no-store')
+                : redirect()->to($destino);
+        }
+
         // Busca processual nacional (20/11/2026): ~97 pesquisas viravam ~97 cards. A tela própria é
         // um mapa por estado; `?visao=completa` mantém a tela de sempre (reconsulta, exportação).
         if (\App\Services\Api\BuscaNacional\PainelBuscaNacional::ehBuscaNacional($lote) && $request->query('visao') !== 'completa') {
@@ -6117,11 +6003,13 @@ class ConsultaController extends Controller
     public function respostaRede(Request $request, int $id, int $resultado): JsonResponse
     {
         $lote = ConsultaLote::where('user_id', Auth::id())->findOrFail($id);
+        $fonte = (string) $request->query('fonte', '');
+        abort_if(\App\Support\FonteSensivel::somenteAdmin($fonte) && ! \App\Support\FonteSensivel::liberada($fonte), 404);
+
         $row = $lote->resultados()->with([
             'participante' => fn ($q) => $q->where('user_id', $lote->user_id),
             'cliente' => fn ($q) => $q->where('user_id', $lote->user_id),
         ])->findOrFail($resultado);
-        $fonte = (string) $request->query('fonte', '');
         $snapshot = app(\App\Services\Consultas\RedeOficialPresenter::class)->snapshotDoLote($lote);
         $alvo = collect($snapshot['alvos'])->firstWhere('resultado_id', $row->id);
         $item = collect($alvo['fontes'] ?? [])->firstWhere('chave', $fonte);
@@ -6150,6 +6038,8 @@ class ConsultaController extends Controller
         if (! $lote) {
             return response()->json(['success' => false], 404);
         }
+
+        abort_unless(\App\Support\FonteSensivel::podeVerLote($lote), 404);
 
         if ($request->boolean('cnd_multiuf')) {
             $cndUfs = app(\App\Services\Consultas\CndEstadualMultiUfPresenter::class)->snapshot($lote);
@@ -6257,6 +6147,8 @@ class ConsultaController extends Controller
         if (! $lote) {
             return response()->json(['success' => false], 404);
         }
+
+        abort_unless(\App\Support\FonteSensivel::podeVerLote($lote), 404);
 
         $resultados = $lote->resultados()
             ->with('participante:id,documento,razao_social,uf,crt,regime_tributario')

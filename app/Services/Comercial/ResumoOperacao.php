@@ -10,6 +10,7 @@ use App\Support\NomeFonte;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Resumo diário e semanal da operação para o WhatsApp do admin (2026-10-16).
@@ -74,7 +75,8 @@ class ResumoOperacao
         // Recomendações do analista: só no diário, e um dia parado com recomendação ainda manda o aviso.
         $recomendacoes = $tipo === self::DIARIO ? (config('analista.aviso_ativo') ? app(AvisoAnalista::class)->paraOResumo() : collect()) : collect();
 
-        if ($tipo === self::DIARIO && ! $dados['movimento'] && $recomendacoes->isEmpty()) {
+        // "Atenção" pede ação mesmo num dia parado (pedido de cartório pendurado, e-CIB de volta).
+        if ($tipo === self::DIARIO && ! $dados['movimento'] && $recomendacoes->isEmpty() && $dados['atencao'] === []) {
             return null;
         }
         $this->citados = $recomendacoes;
@@ -244,7 +246,28 @@ class ResumoOperacao
             $itens[] = "Pedido de cartório #{$p->id} (lote {$p->consulta_lote_id}) sem confirmação desde {$desde}";
         }
 
+        if ($ecib = $this->ecibVoltou()) {
+            $itens[] = $ecib;
+        }
+
         return $itens;
+    }
+
+    /**
+     * O PDF oficial do CIB (e-CIB) dava 500 na Receita em 22/12/2026. O atendente do CIB tenta um por dia e grava o
+     * resultado no batimento (`ecib`); quando vier PDF, entregar o documento da fonte vira trabalho a fazer.
+     */
+    private function ecibVoltou(): ?string
+    {
+        $disco = Storage::disk('local');
+        $arquivo = 'rpa/cib/status.json';
+        $ecib = $disco->exists($arquivo) ? (((array) json_decode((string) $disco->get($arquivo), true))['ecib'] ?? null) : null;
+        if (! is_array($ecib) || ($ecib['ok'] ?? false) !== true) {
+            return null;
+        }
+        $quando = isset($ecib['ts']) ? ' em '.CarbonImmutable::parse((string) $ecib['ts'])->setTimezone(self::FUSO)->format('d/m') : '';
+
+        return "A Receita voltou a entregar o PDF oficial do CIB (e-CIB){$quando}: dá para pôr o documento da fonte no relatório";
     }
 
     private function montar(string $tipo, CarbonImmutable $ini, CarbonImmutable $fim, array $d, ?array $antes): string
@@ -260,10 +283,10 @@ class ResumoOperacao
 
         $recomendacoes = $this->citados ?? collect();
         if (! $semanal && ! $d['movimento']) {
-            // Só chega aqui com recomendação (o diário parado sem ela nem é montado): sem o corpo zerado.
+            // Só chega aqui com recomendação ou "Atenção" (o diário parado sem elas nem é montado): sem o corpo zerado.
             $l[] = 'Sem consultas nem movimento de saldo no dia.';
 
-            return implode("\n", [...$l, ...$this->blocoAnalista($recomendacoes)]);
+            return implode("\n", [...$l, ...$this->blocoAtencao($d['atencao']), ...$this->blocoAnalista($recomendacoes)]);
         }
 
         $internas = $d['consultas_internas'] === 1 ? '1 interna' : "{$d['consultas_internas']} internas";
@@ -303,13 +326,7 @@ class ResumoOperacao
             $l[] = '*Falhas estornadas:* '.implode(' · ', array_map(fn ($f, $n) => "{$f} {$n}", array_keys($d['falhas']), $d['falhas']));
         }
 
-        if ($d['atencao'] !== []) {
-            $l[] = '';
-            $l[] = '*Atenção*';
-            foreach ($d['atencao'] as $item) {
-                $l[] = "• {$item}";
-            }
-        }
+        $l = [...$l, ...$this->blocoAtencao($d['atencao'])];
 
         $novos = array_filter([
             $d['novos_cadastros'] > 0 ? "{$d['novos_cadastros']} ".($d['novos_cadastros'] === 1 ? 'cadastro' : 'cadastros') : null,
@@ -325,6 +342,12 @@ class ResumoOperacao
         $l = [...$l, ...$this->blocoAnalista($recomendacoes)];
 
         return implode("\n", $l);
+    }
+
+    /** @param list<string> $itens @return list<string> */
+    private function blocoAtencao(array $itens): array
+    {
+        return $itens === [] ? [] : ['', '*Atenção*', ...array_map(fn (string $item) => "• {$item}", $itens)];
     }
 
     /** @return list<string> */

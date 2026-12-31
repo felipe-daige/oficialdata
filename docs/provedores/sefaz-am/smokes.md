@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-15
+atualizado: 2026-12-17
 owner: OficialData
 tags: [provedor, sefaz-am, cnd-estadual, descoberta]
 ---
@@ -179,3 +179,12 @@ Os hashes dos arquivos privados arquivados no Laravel coincidiram com os do RPA.
   `bbf31edee1841f6e1c4aaca07924e55862c04300bd44332d8b0784b24343a54a`.
 - PDF de impressão derivada `impressao.pdf`, 96.899 bytes, SHA256
   `52e76a2605db4ebdf946c43c8e9b9ea20c0485707e766f7784ab3b5b9147c61b`.
+
+## Validação offline da retentativa em 17/12/2026
+
+O teste da rota local simulou falha no acionamento do desafio antes de qualquer
+POST. Um callback tardio foi bloqueado e as duas reservas foram liberadas.
+A segunda chamada com o mesmo pedido chegou ao POST simulado e falhou em seguida.
+O marcador de envio permaneceu e a terceira chamada foi recusada. Os testes
+Laravel confirmaram `retry` sem cobrança e a distinção entre zero POSTs e ato
+a conferir. A validação usou somente fixtures e transportes simulados.

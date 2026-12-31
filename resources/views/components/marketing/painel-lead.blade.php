@@ -217,7 +217,7 @@
                          meio) não teria como ser desfeito num clique errado. --}}
                     @if($ator?->is_admin || (int) $contato->autor_id === (int) $ator?->id)
                         <form method="POST" action="{{ route('app.marketing.clientes.contatos.destroy', [$cliente->id, $contato->id]) }}"
-                              onsubmit="return confirm('Remover este registro de contato?');">
+                              data-confirmar="Remover este registro de contato?">
                             @csrf
                             @method('DELETE')
                             <input type="hidden" name="origem" value="{{ $origem }}">

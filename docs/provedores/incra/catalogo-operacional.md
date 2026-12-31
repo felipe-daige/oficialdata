@@ -16,7 +16,8 @@ Preços, custo de captcha e reservas não são inferidos: autoridade em catálog
 
 | Chave / implementação | Provider declarado | Natureza do caminho | `pronta()` | Selecionável PF / PJ | Caminho direto relacionado |
 |---|---|---|---|---|---|
-| [sncr_ccir](../../../app/Services/Consultas/Fontes/Advocacia/SncrCcirFonte.php) | `infosimples` | Terceiro | sim | não / sim | — |
+| [sncr_ccir](../../../app/Services/Consultas/Fontes/Advocacia/SncrCcirFonte.php) | `infosimples` | Terceiro | sim | não / sim | `sncr_ccir_direta` |
+| [sncr_ccir_direta](../../../app/Services/Consultas/Fontes/Advocacia/SncrCcirDiretaFonte.php) | `incra_ccir` | Próprio (25/12/2026, [ccir](ccir.md)) | liberada + atendente vivo | via `sncr_ccir` | — |
 | [sigef_parcelas](../../../app/Services/Consultas/Fontes/Advocacia/SigefParcelasFonte.php) | `rpa_sigef_parcelas` | Próprio | sim | sim / sim | — |
 | [sigef_detalhes_parcela](../../../app/Services/Consultas/Fontes/Advocacia/SigefDetalhesParcelaFonte.php) | `rpa_sigef_detalhes` | Próprio | sim | sim / sim | — |
 

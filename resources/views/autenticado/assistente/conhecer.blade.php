@@ -2,7 +2,7 @@
 <div class="assistente-apresentacao">
     <a href="/app/dashboard" data-link class="assistente-apresentacao__voltar">← Voltar ao início</a>
     <section class="inicio-assistente" aria-labelledby="conhecer-assistente-titulo">
-        <div class="inicio-assistente__identidade"><span>Clara · Assistente IA</span><span class="inicio-assistente__selo" style="background-color:var(--ui-surface-raised)">Em breve</span></div>
+        <div class="inicio-assistente__identidade"><span>Clara, Assistente IA</span><span class="inicio-assistente__selo" style="background-color:var(--ui-surface-raised)">Em breve</span></div>
         <h1 id="conhecer-assistente-titulo">Comece pela pergunta.<br>Encontre o próximo passo.</h1>
         <p class="inicio-assistente__descricao">Conheça a Clara, a assistente de IA da OficialData. Conte o que precisa e ela ajuda você a encontrar fontes, preparar consultas e acompanhar seu acervo. Mais clareza para decidir, com você no comando.</p>
         <div class="inicio-assistente__exemplos"><p>“Quero avaliar uma empresa antes de contratar.”</p><p>“Quais processos tiveram movimentações nesta semana?”</p></div>

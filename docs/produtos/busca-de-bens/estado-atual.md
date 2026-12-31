@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-20
+atualizado: 2026-12-21
 owner: OficialData
 tags: [produtos, busca-de-bens, estado-atual]
 ---
@@ -733,8 +733,8 @@ assertions** (eram 425 — 4 testes novos, incluindo o caso 20-de-1022 e a separ
 
 ### 11.3 Contexto de execução — não é bem, decide se vale penhorar
 
-`cenprot_sp_protestos` · `pgfn_devedores` · `pge_sp_divida_ativa` · `tjsp_primeiro_grau` ·
-`tjsp_segundo_grau` — todas ✅ no ar. `ProcessosJudiciaisSimplificada` (Direct Data, R$ 1,50 custo,
+Para complementar a análise, consultar o catálogo de `protestos` (nacional com datas),
+`pgfn_devedores`, `pge_sp_divida_ativa`, `tjsp_esaj_primeiro_grau` e `tjsp_esaj_segundo_grau`. `ProcessosJudiciaisSimplificada` (Direct Data, R$ 1,50 custo,
 traz `valorAcao` e `partes[].polo`: alvo como **autor** é crédito penhorável) — ❌ não escrita.
 
 ### 11.4 As duas vias da participação societária, e por que a JUCESP sai

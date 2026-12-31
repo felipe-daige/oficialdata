@@ -24,7 +24,7 @@
 </div>
 
 <style>
-    .cookie-consent-mobile { position: fixed; inset: auto 0 0; z-index: 50; padding: 1rem 1rem max(1rem, env(safe-area-inset-bottom)); font-family: var(--font-sans, Inter, sans-serif); }
+    .cookie-consent-mobile { position: fixed; inset: auto 0 0; z-index: 50; padding: 1rem 1rem max(1rem, env(safe-area-inset-bottom)); font-family: var(--font-sans, Archivo, sans-serif); }
     .cookie-consent-mobile.hidden { display: none; }
     .cookie-consent-panel { display: flex; align-items: center; gap: 1.25rem; max-width: 1050px; margin: auto; padding: .875rem 1.25rem; background: #fff; color: #0b1f3a; border: 1px solid #dce4ed; border-top: 3px solid #facc15; border-radius: 12px; box-shadow: 0 18px 60px rgba(7, 17, 31, .22), 0 3px 12px rgba(7, 17, 31, .08); }
     .cookie-consent-copy { flex: 1; min-width: 0; }

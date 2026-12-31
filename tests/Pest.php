@@ -21,6 +21,11 @@ pest()->extend(Tests\TestCase::class)
 pest()->beforeEach(fn () => config()->set('consultas.fontes_pausadas', []))
     ->in('Feature', 'Unit/Advocacia', 'Unit/Consultas');
 
+// A revenda da CND municipal se desliga pelo `.env` de produção, que o app-test também lê. Baseline =
+// revenda ligada; quem testa o desligamento sobrescreve no próprio corpo.
+pest()->beforeEach(fn () => config()->set('consultas.cnd_municipal.infosimples_ativo', true))
+    ->in('Feature', 'Unit/Advocacia', 'Unit/Consultas');
+
 // `advocacia.fontes_exigem_deposito` é gate COMERCIAL (1º depósito): o usuário de factory nunca
 // depositou e toda suíte de cartório/protesto cairia nele. Baseline = gate desligado; quem testa o
 // gate (`ExigeDepositoTest`, `AcordoComercialTest`) liga a lista no próprio corpo.
@@ -249,6 +254,20 @@ function ligarRevendasTeste(): void
     config()->set('consultas.providers.sollos.token', 'token-falso-da-suite');
     config()->set('consultas.infosimples_ativo', true);
     config()->set('consultas.providers.infosimples.token', 'token-falso-da-suite');
+}
+
+/**
+ * A CND Federal tem caminho próprio liberado na config versionada desde 22/12/2026 (#740) e, por
+ * ele, custa R$ 0 e é ordinária. Teste que usa a CND Federal como exemplo de REVENDA tira a direta
+ * da lista e confere que ela voltou a ser extraordinária.
+ */
+function cndFederalPelaRevenda(): void
+{
+    config()->set('advocacia.fontes_publicas_liberadas', array_values(array_diff(
+        (array) config('advocacia.fontes_publicas_liberadas', []),
+        ['cnd_federal_direta'],
+    )));
+    expect(\App\Support\Planos\EscadaPlanos::ordinaria('cnd_federal'))->toBeFalse();
 }
 
 function usuarioNoPlano(string $codigo): \App\Models\User

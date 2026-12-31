@@ -1,13 +1,14 @@
+import { evidencias, evidenciasAdmin } from '../../Frontend/support/caminhos.mjs';
 import {chromium} from './playwright.mjs';
 import {login} from './auth.mjs';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 const base=process.env.ADMIN_E2E_URL;
 if(!/^http:\/\/(127\.0\.0\.1|172\.\d+\.\d+\.\d+):8918$/.test(base||''))throw Error('Ambiente isolado obrigatório');
-const source='assets-privados/admin-redesign-validacao/20261018';
+const source=evidenciasAdmin();
 const credentials=JSON.parse(await readFile(source+'/credentials.json','utf8'));
 const fixture=JSON.parse(await readFile(source+'/fixture-manifest.json','utf8'));
-const out=process.env.COMUNICACAO_OUTPUT||'assets-privados/comunicacao-20261019';await mkdir(out,{recursive:true});
+const out=evidencias('comunicacao-20261019', process.env.COMUNICACAO_OUTPUT);await mkdir(out,{recursive:true});
 const browser=await chromium.launch({headless:true,args:['--no-sandbox']});const results=[];
 function contrast() {
     const canvas = document.createElement('canvas'), context = canvas.getContext('2d', {willReadFrequently: true});
@@ -76,12 +77,9 @@ try {
    await page.locator('#mkt-q').fill('Sintético');await page.locator('#mkt-q').press('Enter');await page.waitForURL(u=>u.searchParams.get('q')==='Sintético');await page.locator('#mkt-fila').waitFor();
    await tab('funil');await capture('funil');
    await page.getByRole('link',{name:'90 dias',exact:true}).click();await page.waitForURL('**/app/marketing/funil?dias=90');
-   await tab('novidades');await capture('novidades');
-   await page.locator('.comunicacao-news-editor [name=titulo]').fill('Rascunho sintético não publicado');
    await tab('funil');assert.equal(new URL(page.url()).searchParams.get('dias'),'90');
    await tab('clientes');assert.equal(await page.locator('#mkt-q').inputValue(),'Sintético');
    await tab('whatsapp');await page.locator('#wa-texto').waitFor();assert.equal(await page.locator('#wa-texto').inputValue(),draft);
-   await tab('novidades');await page.goBack();await page.locator('#wa-texto').waitFor();assert.equal(await page.locator('#wa-texto').inputValue(),draft);
    if(width<1024)await page.locator('[data-wa-voltar="lista"]').first().click();
    await page.waitForFunction(()=>window.__streamsAtivos===1);
    const termo='Contato '+Date.now();

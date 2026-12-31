@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-11-14
+atualizado: 2026-12-22
 owner: OficialData
 tags: [produtos, cadastros, participantes-lista]
 ---
@@ -22,9 +22,12 @@ Log 14/11/2026 — Regressões de busca e revisão desktop/celular claro/escuro 
 - [x] Advogado/imobiliária: identidade, contato, localização, consultas e ações. Contador conserva movimentação, regime e contexto fiscal (origem em participantes; quantidade de participantes em clientes).
 - [x] Consultas recolhidas por padrão, consolidadas por fonte com `App\Services\Cadastros\ConsultaResumo`, classificação canônica, datas e vencimentos do registro de certidões. A fonte recente não apaga outras fontes do histórico.
 - [x] Últimos cadastrados primeiro por padrão (criação + ID decrescentes); nome e movimentação continuam como opções.
-- [x] Navegação pelo nome ou menu de ações nas duas telas, sem clique genérico na linha que intercepte detalhes. CPF continua bloqueado para seleção em lote; filtros, dossiê e `return_to` preservados.
+- [x] Navegação pelo nome ou menu de ações nas duas telas, sem clique genérico na linha que intercepte detalhes. CPF continua bloqueado para seleção em lote; filtros e `return_to` preservados.
+- [x] “Gerar relatório” oferece XLSX e CSV nas duas listas. Cada opção envia `ids[]` por POST para `/app/clientes/exportar-{xlsx,csv}` ou `/app/participantes/exportar-{xlsx,csv}` e respeita a seleção e as permissões da conta.
 
 ## Log de progresso
+
+- 22/12/2026 | Retirados os dossiês em lote e as listagens em PDF. Mantidas as planilhas das listas e dos [perfis](perfil-cliente-participante/README.md#exportação-do-perfil). Ver [base de PDFs](../../plataforma/pdf.md).
 
 - 2026-10-07 — Busca por nome das duas listas (e do "selecionar todos") passa por `BuscaAlvos::filtrarLista`, a mesma do seletor da consulta: termos em qualquer ordem, sem acento, nome fantasia, CNPJ com ou sem máscara, fallback com erro de digitação e relevância antes da ordem da tela. Em `/app/clientes` a busca de texto fazia `documento LIKE '%%'` e não filtrava ninguém. Teste: `tests/Feature/Clientes/BuscaPorNomeListasTest.php`.
 
@@ -142,17 +145,3 @@ Decisões aplicadas:
 
 Cobertura: `tests/Feature/CadastrosListasEstruturaTest.php` valida o shell compartilhado e a ordem das
 colunas; as suítes funcionais de clientes e participantes continuam cobrindo dados, filtros e ações.
-
-## Dossiê em lote de participantes (2026-07-03)
-
-Paridade de botões com `/app/clientes`: header (`btn-dossie-lote-header`, no lugar do "Voltar") e barra
-de ações em lote (`btn-dossie-lote`, entre Exportar e Consultar) abrem o `modal-dossie-lote` —
-"Participantes selecionados (N)" (default quando há seleção) ou "Todos os participantes (filtros
-atuais)" via `/app/participantes/todos-ids`. Submit é form POST (download) para
-`POST /app/participantes/dossie-lote` (`ParticipanteController::dossieLote`): reusa
-`DossieParticipanteBuilder::montar` por participante, **ordena por volume EFD desc** e corta no mesmo
-teto do lote de clientes (`DossieLoteBuilder::TETO_ITENS = 50`, os maiores entram primeiro; flag
-`truncado` avisa no PDF). View nova `reports/dossie/participantes-lote.blade.php` (capa/índice +
-`_bloco` por participante — mesma fonte única dos dossiês standalone). Diferença pro lote de clientes:
-sem select "top N por cliente" (aqui o alvo já é o participante). Testes na suíte
-`ParticipantesListaMovimentacaoTest` (PDF real + ownership + presença dos botões).

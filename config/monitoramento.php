@@ -29,4 +29,17 @@ return [
     'gate' => [
         'excecoes' => array_values(array_filter(array_map('trim', explode(',', (string) env('MONITORAMENTO_GATE_EXCECOES', ''))))),
     ],
+
+    /*
+    | Janela do painel de Monitoramento do Estúdio (MudancasEstudio::carteira, 24/12/2026).
+    |
+    | O Que Mudou, o Histórico da gaveta e os indicadores leem só os ciclos destes últimos dias.
+    | Antes da janela entra apenas o último ciclo de cada assinatura, como base da comparação e da
+    | última leitura de cada fonte. O que é mais velho sai da tela, e o Histórico avisa o recorte.
+    | Medido com 50 assinaturas e 2 anos de ciclos diários: sem janela, 405 consultas ao banco e
+    | 19 s por abertura; com 90 dias, 86 consultas e 2 s. Sem env, de propósito.
+    */
+    'estudio' => [
+        'janela_dias' => 90,
+    ],
 ];

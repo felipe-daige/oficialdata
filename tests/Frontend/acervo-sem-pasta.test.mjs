@@ -1,13 +1,13 @@
-import { chromium } from '../../video/node_modules/playwright/index.mjs';
-import { readFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { caminhoPublico, evidencias, pastaFixtures } from './support/caminhos.mjs';
+import { chromium } from '../Browser/Admin/playwright.mjs';
+import { readFileSync, existsSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
 // Sem pasta (27/10/2026): pôr na pasta um a um (botão da linha), os marcados (barra) e o recorte
 // inteiro (faixa), com o mesmo seletor; Desfazer no aviso. HTML Blade real da fixture
 // `fixtures/acervo-hibrido.php`, rede interceptada: nada é gravado.
-const fx = JSON.parse(readFileSync(process.env.ACERVO_FIXTURE || '/tmp/acervo-visoes-fixture.json', 'utf8'));
-const out = process.env.ACERVO_EVIDENCIAS || '/var/www/html/oficialdata/assets-privados/acervo-sem-pasta-20261027';
-mkdirSync(out, { recursive: true });
+const fx = JSON.parse(readFileSync(process.env.ACERVO_FIXTURE || pastaFixtures + '/acervo-visoes-fixture.json', 'utf8'));
+const out = evidencias('acervo-sem-pasta-20261027', process.env.ACERVO_EVIDENCIAS);
 const browser = await chromium.launch({ args: ['--no-sandbox'] });
 const report = [];
 try {
@@ -20,7 +20,7 @@ try {
         await page.route('**/*', async route => {
             const req = route.request(), url = new URL(req.url());
             if (/^\/(css|js|build|images|binary_files)\//.test(url.pathname)) {
-                const path = '/var/www/html/oficialdata/public' + url.pathname;
+                const path = caminhoPublico(url.pathname);
                 return existsSync(path) ? route.fulfill({ path }) : route.fulfill({ status: 404, body: '' });
             }
             if (url.pathname === '/app/processos/acervo') {

@@ -72,6 +72,11 @@ export async function vigiarAm(page, plano, { reservarDesafio, marcarPost, regis
     pendentes.add(tarefa);tarefa.finally(() => pendentes.delete(tarefa));
   });
   await cdp.send('Fetch.enable', { patterns: [{ urlPattern: '*', requestStage: 'Request' }, { urlPattern: ORIGEM + '/*', requestStage: 'Response' }] });
+  const drenar = () => Promise.allSettled([...pendentes]);
+  const parar = async () => {
+    interrompido = true;
+    await drenar();
+  };
   return {
     estado: () => ({ desafio_iniciado: desafio, posts }), resultado: promessa,
     async iniciarDesafio(acionarNativo) {
@@ -81,7 +86,7 @@ export async function vigiarAm(page, plano, { reservarDesafio, marcarPost, regis
       reservaConfirmada = true;
       await acionarNativo();
     },
-    async drenar() { await Promise.allSettled([...pendentes]); },
-    async fechar() { await Promise.allSettled([...pendentes]);await cdp.send('Fetch.disable');await cdp.detach(); },
+    drenar, parar,
+    async fechar() { await parar();await cdp.send('Fetch.disable');await cdp.detach(); },
   };
 }

@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-07-04
+atualizado: 2026-12-23
 owner: OficialData
 tags: [produtos, score-risco, alertas]
 ---
@@ -29,6 +29,11 @@ scheduler `alertas:recalcular` (diário, 06:00, todos os usuários). Persiste em
 
 Classes (abas) da Central espelham `AlertaCentralService::CLASSES` (fonte única, também consumida pela
 exportação PDF e pelo `tabTipos` de `central.blade.php`).
+
+O PDF (`DashboardController::alertasExportarPdf`) usa a Exportação de [`plataforma/pdf.md`](../../../plataforma/pdf.md#exportação)
+desde 23/12/2026: um alerta por linha agrupado pelo dia em que nasceu, com cliente, classe por ícone e vencimento,
+os de severidade alta em "Pedem Atenção" e sem o valor fiscal em risco. `?senha=1` protege o arquivo como antes.
+CSV e XLSX seguem com o valor em risco para quem soma na planilha.
 
 ## Catálogo de detectores
 

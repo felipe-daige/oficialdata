@@ -3,6 +3,7 @@
 namespace App\Services\Admin;
 
 use App\Models\CertidaoPedido;
+use App\Models\ConsultaLote;
 use App\Models\PesquisaPreviaPedido;
 use App\Services\Consultas\CaminhoDiretoResolver;
 use App\Services\Consultas\Contracts\FonteAtendimentoAssistido;
@@ -141,14 +142,17 @@ class TrilhaConsultasService
             ORDER BY max(r.consultado_em) DESC NULLS LAST, l.id DESC", $bind);
 
         $loteIds = array_map(fn ($r) => (int) $r->id, $registros);
-        $desfechos = $this->desfechosPorLote($filtros, $loteIds);
+        // "Com falha" escolhe QUAIS pedidos aparecem, não o que se conta dentro deles: com o filtro
+        // nos desfechos, o pedido de 10 fontes com 1 falha leria "Falhou" em vez de falha parcial.
+        $desfechos = $this->desfechosPorLote(array_diff_key($filtros, ['falha' => true]), $loteIds);
         $custos = $this->custoDoProvedor($loteIds);
         $estornos = $this->estornosPorLote($loteIds);
         $bonus = $this->bonusPorLote($loteIds);
         $internos = array_flip($this->lotesInternos($loteIds));
         $nacionais = $this->nacionais($registros);
         // Filtro de LINHA aberto: o que sobrou dentro do pedido não é o pedido inteiro.
-        $recortado = array_filter(array_intersect_key($filtros, array_flip(['fonte', 'status', 'codigo'])), 'filled') !== [];
+        $recortado = array_filter(array_intersect_key($filtros, array_flip(['fonte', 'status', 'codigo'])), 'filled') !== []
+            || ! empty($filtros['falha']);
 
         $itens = collect($registros)->map(fn ($r) => $this->montarCabecalho(
             $r,
@@ -264,8 +268,8 @@ class TrilhaConsultasService
                     'inicio' => $inicio,
                     'etapas' => [
                         $etapa('Pedido', $inicio, $protocolo, 'aguardando protocolo', ! $resultadoRecebido),
-                        $etapa('Resultado', $protocolo, $recebido, $resultadoRecebido ? 'recebido · tempo não medido' : 'aguardando pedido', ! $resultadoRecebido),
-                        $etapa('Repasse', $recebido, $disponivel, $resultadoRecebido ? 'disponibilizando · tempo não medido' : 'aguardando resultado'),
+                        $etapa('Resultado', $protocolo, $recebido, $resultadoRecebido ? 'recebido, tempo não medido' : 'aguardando pedido', ! $resultadoRecebido),
+                        $etapa('Repasse', $recebido, $disponivel, $resultadoRecebido ? 'disponibilizando, tempo não medido' : 'aguardando resultado'),
                     ],
                 ];
             })->groupBy('lote_id');
@@ -502,7 +506,7 @@ class TrilhaConsultasService
             'status' => $r->status,
             // Cadeia dominial: o lote nasce concluído e o estado é do pedido (orçamento, aprovação, pagamento).
             'status_label' => TrilhaCadeiaDominial::rotulo($r->cadeia_estado ?? null)
-                ?? (((bool) $r->aguardando_emissao || ($desfechos['em_emissao'] ?? 0) > 0) ? 'Aguardando emissão' : $r->status),
+                ?? (((bool) $r->aguardando_emissao || ($desfechos['em_emissao'] ?? 0) > 0) ? 'Aguardando Emissão' : $r->status),
             'origem' => $r->origem,
             'tela' => $this->telaDe($r),
             // O que foi pedido, quando tem nome: o produto (busca nacional) ou a única fonte do
@@ -845,6 +849,11 @@ class TrilhaConsultasService
             $bind['lote'] = (int) $filtros['lote'];
         }
 
+        if (($filtros['origem'] ?? null) === ConsultaLote::ORIGEM_API) {
+            $where[] = 'l.origem = :origem';
+            $bind['origem'] = ConsultaLote::ORIGEM_API;
+        }
+
         $filtro = implode(' AND ', $where);
 
         $registros = DB::select("
@@ -1005,15 +1014,14 @@ class TrilhaConsultasService
     {
         $tipo = DB::getPdo()->quote(\App\Models\ConsultaLote::class);
 
+        $trilha = \App\Models\AccountActivityLog::autoriaDasConsultas()
+            ->selectRaw('a.subject_id AS lote_id, a.actor_user_id')->toRawSql();
+
         return "SELECT t.source_id AS lote_id, t.actor_user_id
             FROM credit_transactions t JOIN consulta_lotes origem ON origem.id = t.source_id AND origem.user_id = t.user_id
             WHERE t.source_type = {$tipo} AND t.actor_user_id IS NOT NULL
             UNION
-            SELECT a.subject_id AS lote_id, a.actor_user_id
-            FROM account_activity_logs a
-            JOIN accounts conta ON conta.id = a.account_id
-            JOIN consulta_lotes origem ON origem.id = a.subject_id AND origem.user_id = conta.owner_user_id
-            WHERE a.subject_type = {$tipo} AND a.acao = 'consulta_criada' AND a.actor_user_id IS NOT NULL
+            {$trilha}
             UNION
             {$this->autoriaPeloRedirectSql()}";
     }
@@ -1146,6 +1154,21 @@ class TrilhaConsultasService
             $where[] = 'x.codigo = :codigo';
             $bind['codigo'] = (int) $filtros['codigo'];
         }
+        if (($filtros['origem'] ?? null) === ConsultaLote::ORIGEM_API) {
+            $where[] = 'l.origem = :origem';
+            $bind['origem'] = ConsultaLote::ORIGEM_API;
+        }
+        // Recortes do admin novo (Hoje, 7 dias): instante UTC já calculado no PHP pelo dia de
+        // São Paulo, comparado com a criação do pedido, a mesma régua da contagem dos chips.
+        if (filled($filtros['desde'] ?? null)) {
+            $where[] = 'l.created_at >= :desde';
+            $bind['desde'] = (string) $filtros['desde'];
+        }
+        // "Com falha": só as fontes que falharam, temporária, permanente ou recusada.
+        if (! empty($filtros['falha'])) {
+            $where[] = "x.status IN ('fatal', 'retry', 'erro_participante')";
+        }
+
         if (filled($filtros['status'] ?? null)) {
             $where[] = 'x.status = :status';
             $bind['status'] = (string) $filtros['status'];
@@ -1168,8 +1191,9 @@ class TrilhaConsultasService
         if (filled($filtros['q'] ?? null)) {
             // Documento OU nome do alvo OU e-mail do dono. O documento é comparado só por dígito: o
             // operador cola o CNPJ formatado que o cliente mandou por e-mail, e o banco guarda cru.
-            $where[] = '(x.alvo_documento LIKE :qdoc OR x.alvo_nome ILIKE :qnome OR u.email ILIKE :qnome)';
-            $bind['qdoc'] = '%'.Documento::normalizar((string) $filtros['q']).'%';
+            $where[] = '(x.alvo_documento LIKE :qdoc OR x.alvo_nome ILIKE :qnome OR u.email ILIKE :qnome OR u.name ILIKE :qnome)';
+            $documento = Documento::normalizar((string) $filtros['q']);
+            $bind['qdoc'] = $documento === '' ? null : '%'.$documento.'%';
             $bind['qnome'] = '%'.$filtros['q'].'%';
         }
 

@@ -89,7 +89,7 @@ it('aprova a versão cotada uma vez, congela preço e entrega pelo atendimento e
     expect((float) $u->fresh()->credits)->toBe(10.0)->and(SaldoTransacao::where('amount', '<', 0)->count())->toBe(1)
         ->and(ConsultaLote::count())->toBe(1)->and($p->fresh()->alvo_contexto['preco']['total'])->toEqual(90);
     $admin = User::factory()->create(['is_admin' => true]);
-    $this->actingAs($admin)->get(route('app.admin.atendimento-assistido.index'))->assertOk()->assertSee('Escopo aprovado');
+    $this->actingAs($admin)->get(route('app.admin.index', ['fila' => 'assistido', 'detalhes' => 1]))->assertOk()->assertSee('Escopo aprovado');
     $pdf = file_get_contents(base_path('tests/Fixtures/TjgoCertidoes/criminal_2g_pj.pdf'));
     $this->post(route('app.admin.atendimento-assistido.entregar', $p), [
         'status' => 'Emitida', 'certidao_codigo' => 'SINTETICO', 'conferencia_tjgo' => 1,
@@ -141,7 +141,7 @@ it('mostra cotação na fila, não permite protocolar antes de aprovar e respeit
     $u = User::factory()->create();
     $p = pedidoTjgoAtendimento($u);
     $admin = User::factory()->create(['is_admin' => true]);
-    $this->actingAs($admin)->get(route('app.admin.atendimento-assistido.index'))->assertOk()->assertSee('Precisa de orçamento');
+    $this->actingAs($admin)->get(route('app.admin.index', ['fila' => 'assistido', 'detalhes' => 1]))->assertOk()->assertSee('Precisa de Orçamento');
     $this->post(route('app.admin.atendimento-assistido.protocolar', $p), ['protocolo' => 'TESTE'])->assertStatus(422);
     config()->set('advocacia.fontes_em_manutencao', [$p->tipo]);
     $a = alvoTjgoAtendimento($u, '63112970000107');
@@ -183,8 +183,8 @@ it('renderiza orçamento pendente e aprovado, catálogo e fila com os controles 
     ])->render();
     expect($catalogo)->toContain('Solicitar orçamento')->toContain('Sob consulta');
     $admin = User::factory()->create(['is_admin' => true]);
-    $fila = $this->actingAs($admin)->get(route('app.admin.atendimento-assistido.index'))
-        ->assertOk()->assertSee('Enviar orçamento para aprovação');
+    $fila = $this->actingAs($admin)->get(route('app.admin.index', ['fila' => 'assistido', 'detalhes' => 1]))
+        ->assertOk()->assertSee('Enviar Orçamento para Aprovação');
     $this->actingAs($u)->post(route('app.consulta.tjgo-assistidas.aprovar', $p), [
         'versao' => $o['versao'], 'aceite' => 1,
     ])->assertSessionHasNoErrors();

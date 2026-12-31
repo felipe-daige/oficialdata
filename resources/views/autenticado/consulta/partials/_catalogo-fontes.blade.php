@@ -380,8 +380,8 @@
                  Sem kit nem plano salvo não há o que alternar: a aba não aparece e a etapa abre
                  direto no catálogo, como antes. --}}
             @php
-                $totalCatalogo = collect($gruposFontes)->sum(fn ($g) => count($g['fontes']))
-                    + ((($fluxoPorAlvo ?? false) && ! ($modoMonitoramento ?? false) && !empty($buscaNacional)) ? 1 : 0);
+                $totalCatalogo = collect($gruposFontes)->sum(fn ($g) => collect($g['fontes'])->where('estado', '!=', 'restrita')->count())
+                    + ((($fluxoPorAlvo ?? false) && ! ($modoMonitoramento ?? false) && !empty($buscaNacional) && ($buscaNacional['estado'] ?? null) !== 'restrita') ? 1 : 0);
                 $totalKits = count($kits ?? []) + count($meusPlanos ?? []);
                 // Chave → nome, para o card do kit dizer QUAIS consultas ele traz. Sai da mesma
                 // lista que a grade desenha, então kit e catálogo nunca chamam a mesma fonte de
@@ -395,6 +395,17 @@
                 $listaNomes = fn (array $chaves) => array_values(array_filter(
                     array_map(fn ($c) => $nomeDaFonte[$c] ?? null, $chaves)
                 ));
+                // O selo do kit na cota conta as usadas do eixo das fontes dele, com o número do
+                // servidor. Kit com fontes de eixos diferentes leva o selo sem contador.
+                $cotaDaFonte = collect($gruposFontes)->flatMap(fn (array $g) => $g['fontes'])
+                    ->pluck('cota', 'chave')->filter()->all();
+                $cotaDoKit = function (array $chaves) use ($cotaDaFonte) {
+                    $cotas = array_values(array_filter(array_map(fn ($c) => $cotaDaFonte[$c] ?? null, $chaves)));
+
+                    return $cotas !== [] && count(array_unique(array_column($cotas, 'eixo'))) === 1
+                        ? \Illuminate\Support\Arr::only($cotas[0], ['usado', 'limite', 'diaria', 'trial'])
+                        : null;
+                };
                 // Quantos nomes cabem no card antes do "+N". Quatro: os nomes são longos ("PGE-SP —
                 // Certidão Negativa de Débitos Tributários"), então cada chip tende a uma linha, e
                 // um kit de 16 consultas faria um card de meio metro ao lado de um de uma linha. O
@@ -453,16 +464,16 @@
                                     $kitBarradas = $kit['barradas'] ?? [];
                                     $kitBloqueado = (bool) ($kit['bloqueado'] ?? false);
                                     $kitTitulo = ($kit['descricao'] ?: $kit['nome'])
-                                        .' · '.count($kit['fontes']).($kitNoKit > count($kit['fontes']) ? ' de '.$kitNoKit : '')
+                                        ."\n".count($kit['fontes']).($kitNoKit > count($kit['fontes']) ? ' de '.$kitNoKit : '')
                                         .' '.(count($kit['fontes']) === 1 ? 'consulta' : 'consultas')
-                                        .' · '.match (true) {
+                                        .', '.match (true) {
                                             isset($kit['preco_comprador']) && ($kit['na_cota'] ?? 0) > 0 && $kit['na_cota'] === count($kit['fontes']) => 'na cota do plano',
                                             isset($kit['preco_comprador']) && ($kit['na_cota'] ?? 0) > 0 => \App\Support\Dinheiro::brl($kit['preco_fora_da_cota']).' por alvo, mais '.$kit['na_cota'].' na cota',
                                             isset($kit['preco_comprador']) => $kit['preco_comprador'] <= 0 ? 'incluso' : \App\Support\Dinheiro::brl($kit['preco_comprador']).' por alvo',
                                             default => $kit['preco_total'] <= 0 ? 'incluso' : \App\Support\Dinheiro::brl($kit['preco_total']).' por alvo',
                                         };
                                     $kitNomes = $listaNomes($kit['fontes']);
-                                    $kitTitulo .= "\n\n".implode("\n", array_map(fn ($n) => '· '.$n, $kitNomes));
+                                    $kitTitulo .= "\n\n".implode("\n", $kitNomes);
                                     foreach ($kitBarradas as $b) {
                                         $kitTitulo .= "\nFora: ".$b['nome'].' - '.$b['motivo'];
                                     }
@@ -536,14 +547,16 @@
                                             $kitComprador = isset($kit['preco_comprador']);
                                             $kitNaCota = (int) ($kit['na_cota'] ?? 0);
                                             $kitTodoNaCota = $kitComprador && $kitNaCota > 0 && $kitNaCota === count($kit['fontes']);
+                                            $kitCota = $kitNaCota > 0 ? $cotaDoKit($kit['fontes']) : null;
                                         @endphp
                                         <span class="kit-preco">
                                             @if($kitTodoNaCota)
                                                 <span class="font-mono text-sm text-gray-500 line-through">{{ \App\Support\Dinheiro::brl($kit['preco_comprador']) }}</span>
-                                                <strong class="text-[15px] font-bold" style="color:var(--ui-tint-green-text)">Na cota do plano</strong>
+                                                <x-selo-consumo tipo="cota" :cota="$kitCota" />
                                             @elseif($kitComprador && $kitNaCota > 0)
                                                 <strong class="font-mono text-[15px] font-bold text-gray-900">{{ \App\Support\Dinheiro::brl($kit['preco_fora_da_cota']) }}</strong><span class="text-sm text-gray-500">/alvo</span>
-                                                <span class="text-sm font-semibold" style="color:var(--ui-tint-green-text)">+ {{ $kitNaCota }} na cota</span>
+                                                <span class="text-sm text-gray-500">+ {{ $kitNaCota }}</span>
+                                                <x-selo-consumo tipo="cota" :cota="$kitCota" />
                                             @elseif($kitComprador && $kit['preco_comprador'] <= 0)
                                                 <strong class="text-[15px] font-bold" style="color:var(--ui-tint-green-text)">Incluso</strong>
                                             @elseif($kitComprador && abs($kit['preco_comprador'] - $kit['preco_total']) >= 0.01)
@@ -718,7 +731,7 @@
                         </button>
                     </div>
                     @php
-                        $totalCatalogo = collect($gruposFontes)->sum(fn ($g) => count($g['fontes']));
+                        $totalCatalogo = collect($gruposFontes)->sum(fn ($g) => collect($g['fontes'])->where('estado', '!=', 'restrita')->count());
                         $porEsfera = collect($gruposFontes)
                             ->flatMap(fn (array $g) => $g['fontes'])
                             ->groupBy(fn (array $f) => (string) ($f['esfera'] ?? ''))
@@ -840,7 +853,10 @@
                         // dispara pelo motor próprio (`ConsultaController::executarFontes`), multi-tribunal
                         // com preço único por alvo. Não roda em monitoramento (não é fonte recorrente).
                         if (($fluxoPorAlvo ?? false) && ! ($modoMonitoramento ?? false) && ! empty($buscaNacional)) {
-                            $fontesOrdenadas->prepend([
+                            $fontesOrdenadas->prepend(($buscaNacional['estado'] ?? null) === 'restrita' ? $buscaNacional + [
+                                'nome' => $buscaNacional['titulo'], '_grupo' => 'processual',
+                                '_grupo_label' => $gruposFontes['processual']['label'] ?? 'Processos judiciais',
+                            ] : [
                                 'chave' => $buscaNacional['chave'],
                                 'nome' => $buscaNacional['titulo'],
                                 'descricao' => $buscaNacional['descricao'],
@@ -905,6 +921,18 @@
                     <div id="fontes-grid" class="fontes-grid grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                         @forelse($fontesOrdenadas as $fonte)
                                     @php $chaveGrupo = $fonte['_grupo']; $grupo = ['label' => $fonte['_grupo_label']]; @endphp
+                                        @if(($fonte['estado'] ?? null) === 'restrita')
+                                            <div class="fonte-opt odLinhaRestrita relative flex flex-col rounded-lg border px-3.5 py-3"
+                                                 data-grupo="{{ $chaveGrupo }}" data-estado="restrita" data-esfera="{{ $fonte['esfera'] ?? '' }}"
+                                                 data-busca="{{ $fonte['nome'] }} {{ $fonte['chave'] }}"
+                                                 data-tipos-pessoa='@json($fonte['tipos_pessoa'] ?? ["PF", "PJ"])'
+                                                 style="min-height:256px;padding:16px">
+                                                <strong class="fonte-opt-nome">{{ $fonte['nome'] }}</strong>
+                                                <span class="fonte-opt-descricao">{{ $fonte['descricao'] ?? '' }}</span>
+                                                <div class="mt-auto"><x-acesso-restrito :nome="$fonte['nome']" :oferta="$fonte" /></div>
+                                            </div>
+                                            @continue
+                                        @endif
                                         @php
                                             $documentosLabel = $fonte['documentos_aceitos_label'];
                                             $selecionavel = (bool) ($fonte['selecionavel'] ?? false);
@@ -959,13 +987,15 @@
                                             $cotaItem = $fonte['cota'] ?? $fonte['cota_cartorio'] ?? null;
                                             $seloCota = match (true) {
                                                 ! empty($cotaItem['cheia']) => 'Excedente',
-                                                ! empty($fonte['cartorio_na_localizacao']) && ! ($modoMonitoramento ?? false) => 'Na localização',
-                                                $cotaItem !== null => 'Na cota',
+                                                ! empty($fonte['cartorio_na_localizacao']) && ! ($modoMonitoramento ?? false) => 'Na Localização',
+                                                $cotaItem !== null => 'Na Cota',
                                                 ! empty($fonte['incluso_no_plano']) => 'Incluso',
                                                 $selecionavel && isset($fonte['preco']) && (float) $fonte['preco'] === 0.0
                                                     && empty($fonte['preco_sob_consulta']) && empty($fonte['solicita_orcamento']) => 'Grátis',
-                                                default => 'À parte',
+                                                default => 'À Parte',
                                             };
+                                            // Cota e grátis vão no selo de consumo do rodapé, com o contador.
+                                            $classificacaoVisivel = ! in_array($seloCota, ['Excedente', 'Na Cota', 'Grátis'], true);
                                             $tituloCota = $cotaItem['rotulo'] ?? match ($seloCota) {
                                                 'Incluso' => 'Incluída no plano sem consumir cota',
                                                 'Grátis' => 'Consulta gratuita',
@@ -973,7 +1003,7 @@
                                             };
                                             $tooltipNome = collect([
                                                 $fonte['descricao'] ?? null,
-                                                'Aceita: '.$documentosLabel.' · '.$tituloCota,
+                                                'Aceita: '.$documentosLabel.'. '.$tituloCota,
                                                 $chipsComuns->isNotEmpty()
                                                     ? "Observações:\n".$chipsComuns->map(fn ($c) => '· '.$c['rotulo'].($c['texto'] !== '' ? ' - '.$c['texto'] : ''))->implode("\n")
                                                     : null,
@@ -1081,8 +1111,10 @@
                                                 </span>
                                                 <span style="display:flex;min-width:0;flex-direction:column;align-items:flex-end;gap:6px">
                                                     <span class="fonte-opt-selos">
-                                                        <span class="fonte-opt-classificacao" style="background-color:var(--ui-surface-muted)"
-                                                              title="{{ $tituloCota }}">{{ $seloCota }}</span>
+                                                        @if($classificacaoVisivel)
+                                                            <span class="fonte-opt-classificacao" style="background-color:var(--ui-surface-muted)"
+                                                                  title="{{ $tituloCota }}">{{ $seloCota }}</span>
+                                                        @endif
                                                         @if(\App\Support\Consultas\AcordoComercial::ehRepasse($fonte['chave']))
                                                             <span class="fonte-opt-repasse" style="background-color:var(--ui-surface-muted)">Emolumentos</span>
                                                         @endif
@@ -1190,6 +1222,7 @@
                                                                 o peso. A tela aloca como a revisão (`FranquiaCota::alocar`). --}}
                                                            @if($cotaItem !== null)
                                                                data-cota-eixo="{{ $cotaItem['eixo'] }}" data-cota-restante="{{ $cotaItem['restante'] }}" data-cota-peso="{{ $cotaItem['peso'] }}"
+                                                               data-cota-usado="{{ $cotaItem['usado'] }}" data-cota-limite="{{ $cotaItem['limite'] }}"
                                                                data-cota-rotulo="{{ $cotaItem['rotulo'] }}" data-cota-bloco="{{ $cotaItem['tamanho_bloco'] }}"
                                                                data-cota-cartorio="{{ (int) $cotaItem['cartorio'] }}" data-cota-diaria="{{ (int) $cotaItem['diaria'] }}"
                                                            @endif
@@ -1262,9 +1295,14 @@
                                                             <strong>Sob consulta</strong>
                                                         @endif
                                                     @elseif(! empty($fonte['cota_cartorio']) && ! ($modoMonitoramento ?? false))
-                                                        <x-consultas.selo-cota :cota="$fonte['cota_cartorio']" />
+                                                        <x-selo-consumo :cota="$fonte['cota_cartorio']" />
                                                     @elseif(! empty($fonte['cota']))
                                                         <x-consultas.contador-cota :cota="$fonte['cota']" />
+                                                    @elseif($capFonte = $fonte['cap_gratuito'] ?? null)
+                                                        {{-- Grátis do dia, contadas no servidor. Voltam amanhã; quem assina não tem limite. --}}
+                                                        <x-selo-consumo tipo="gratis" :cota="['usado' => $capFonte['limite'] - $capFonte['restantes'], 'limite' => $capFonte['limite']]" />
+                                                    @elseif($seloCota === 'Grátis')
+                                                        <x-selo-consumo tipo="ilimitado" />
                                                     @else
                                                         @if(($fonte['cartorio_na_localizacao'] ?? false) && !($modoMonitoramento ?? false))
                                                             <span style="color:var(--ui-text-muted)">Preço avulso</span><br>
@@ -1272,13 +1310,6 @@
                                                         {!! $precoLabel($fonte['preco'], (bool) ($fonte['preco_a_partir_de'] ?? false), $fonte['preco_cheio'] ?? null, (float) ($fonte['desconto_plano_percentual'] ?? 0), (bool) ($fonte['incluso_no_plano'] ?? false)) !!}
                                                     @endif
                                                 </span>
-                                            @if($capFonte = $fonte['cap_gratuito'] ?? null)
-                                                <span class="fonte-opt-cota text-sm leading-snug"
-                                                      style="display:inline-flex;align-self:flex-start;align-items:center;padding:3px 9px;border-radius:999px;font-weight:600;flex-shrink:0;background-color:{{ $capFonte['restantes'] > 0 ? '#eff6ff' : '#fffbeb' }};color:{{ $capFonte['restantes'] > 0 ? '#1e40af' : '#92400e' }};border:1px solid {{ $capFonte['restantes'] > 0 ? '#bfdbfe' : '#fde68a' }}"
-                                                      title="{{ $capFonte['restantes'] }} consultas restantes. Cota compartilhada entre as consultas gratuitas até o primeiro depósito confirmado.">
-                                                    {{ $capFonte['usados'] }} de {{ $capFonte['limite'] }} usadas{{ $capFonte['restantes'] > 0 ? '' : ' · limite atingido' }}
-                                                </span>
-                                            @endif
                                                 </span>
                                                 @if($origem)
                                                     <span class="fonte-opt-origem flex flex-shrink-0 cursor-default items-center whitespace-nowrap"

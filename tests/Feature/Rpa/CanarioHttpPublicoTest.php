@@ -106,7 +106,9 @@ it('todo alvo tem fonte real e cada camada geosampa tem identidade independente'
     // -3 em 23/11/2026: TJMS cível, falência e inventários saíram do e-SAJ para o portal eproc.
     // 91 conferido em 05/12/2026, depois da separação por grau de 01/12 (TJMT processos: geral, 1º e 2º grau).
     // +1 em 07/12/2026: `avcb_imovel`, irmã por endereço digitado, no mesmo alvo do Bombeiros SP.
-    expect(count($fontes))->toBe(92);
+    expect($fontes)->toHaveKey('ambiental_documento');
+    expect($fontes)->toHaveKey('mapa_propriedade');
+    expect(count($fontes))->toBe(94);
 });
 
 it('aprovação de outra camada não mascara falha ou silêncio do alvo', function () {
@@ -190,7 +192,7 @@ it('cadência do canário é 10min com trava curta, independente do vigia', func
     $eventos = array_values(array_filter(app(\Illuminate\Console\Scheduling\Schedule::class)->events(),
         fn ($e) => str_contains($e->command ?? '', 'rpa:canario-publico')));
     expect($eventos)->toHaveCount(1)
-        ->and($eventos[0]->expression)->toBe('*/10 * * * *')
+        ->and($eventos[0]->expression)->toBe('5-59/10 * * * *')
         ->and($eventos[0]->expiresAt)->toBe(8);
 });
 
@@ -477,7 +479,7 @@ it('porta quebrada em duas rodadas tira a fonte do formulário da venda e avisa 
 
 it('só o DataJud fica fora da regra de tirar da venda — 58 índices alimentam as mesmas fontes', function () {
     foreach (CanariosHttpPublicos::catalogo() as $id => $spec) {
-        expect($spec['derruba_venda'])->toBe($spec['tipo'] !== 'datajud', $id);
+        expect($spec['derruba_venda'])->toBe($spec['tipo'] !== 'datajud' && $spec['provider'] !== 'geo_publico', $id);
     }
 });
 
@@ -752,6 +754,31 @@ it('canário do PJe TJBA 2º grau mede apenas a configuração do captcha pelo I
 
     expect(CanariosHttpPublicos::fontesPorAlvo(app(FonteRegistry::class))['http_tjba_pje_2g'])->toBe(['tjba_pje_segundo_grau'])
         ->and(app(CanariosHttpPublicos::class)->medir($spec)['estado'])->toBe('VIVO');
+    Http::assertSentCount(1);
+});
+
+it('canário do TRF4 mede pela mesma saída ISP da fonte e, sem ela, não sai', function () {
+    Http::preventStrayRequests();
+    config(['consultas.providers.trf4_consulta.habilitado' => true, 'consultas.providers.trf4_consulta.proxy_isp' => true,
+        'consultas.providers.trf4_consulta.url' => 'https://consulta.trf4.test/trf4', 'egresso.sobrepor' => '',
+        'rpa.proxy_isp' => ['ativo' => true, 'host' => 'isp.example', 'porta' => 8080]]);
+    $spec = CanariosHttpPublicos::catalogo()['http_trf4_consulta'];
+    Http::fake(function ($request, $options) {
+        expect($request->url())->toStartWith('https://consulta.trf4.test/trf4/controlador.php?acao=consulta_processual_valida_pesquisa')
+            ->and($options['proxy'])->toBe('http://isp.example:8080');
+
+        return Http::response(formularioDePorta('frmValidaPesquisa', ['selForma', 'selOrigem', 'txtValor', 'hdnInfraCaptcha', 'sbmContinuar'],
+            '<div class="cf-turnstile" data-sitekey="0x4AAA"></div>'));
+    });
+
+    expect($spec['ponto_egresso'])->toBe('trf4_consulta')
+        ->and(app(CanariosHttpPublicos::class)->medir($spec)['estado'])->toBe('VIVO')
+        ->and(CanariosHttpPublicos::fontesPorAlvo(app(FonteRegistry::class))['http_trf4_consulta'])
+        ->toEqualCanonicalizing(['trf4_processos_primeiro_grau', 'trf4_processos_segundo_grau']);
+    Http::assertSentCount(1);
+
+    config(['rpa.proxy_isp.host' => '']);
+    expect(app(CanariosHttpPublicos::class)->medir($spec)['estado'])->toBe('CONFIGURACAO_INVALIDA');
     Http::assertSentCount(1);
 });
 

@@ -68,6 +68,10 @@ it('vários PDFs viram um pacote identificado e igual nos dois canais sem altera
         ->and(AnexosPdf::contar($mail->rawAttachments[0]['data']))->toBe(3)
         ->and(Storage::disk('local')->get($a->detalhes['arquivo_path']))->toBe($original)
         ->and($whats->texto)->toContain('2 comprovantes da fonte em um PDF anexo.');
+    // A capa sai da base nova e o rodapé dela conta as páginas dos documentos anexados.
+    $capa = (new Symfony\Component\Process\Process(['pdftotext', '-l', '1', '-raw', '-', '-']))
+        ->setInput($mail->rawAttachments[0]['data'])->mustRun()->getOutput();
+    expect($capa)->toContain('Comprovantes de Certidões', 'ACME LTDA', 'CNDT', 'Positiva', 'Negativa', 'Página 1 de 3');
 });
 
 it('não duplica um mesmo arquivo dentro do pacote', function () {
@@ -167,7 +171,7 @@ it('falha ao montar o pacote mantém o resumo sem anunciar anexo', function () {
     $u = User::factory()->create();
     $a = ranAlerta($u);
     $b = ranAlerta($u, 'regularizada', 'Negativa', 'segunda.pdf');
-    Pdf::shouldReceive('loadView')->andThrow(new RuntimeException('Renderizador indisponível'));
+    Illuminate\Support\Facades\View::composer('pdf.comprovante.pacote', fn () => throw new RuntimeException('Renderizador indisponível'));
     $n = new MonitoramentoDigestNotification([$a, $b]);
     expect($n->toMail($u)->rawAttachments)->toHaveCount(0)
         ->and($n->toWhatsapp($u)->arquivoPath)->toBeNull()

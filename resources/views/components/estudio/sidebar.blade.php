@@ -1,8 +1,8 @@
 <button type="button" id="menu" aria-label="Abrir menu" aria-controls="rail" aria-expanded="false"></button>
 <button type="button" id="railShade" aria-label="Fechar menu" tabindex="-1"></button>
-<aside id="rail" aria-label="OficialData">
+<aside id="rail" data-alertas="{{ app(\App\Services\Estudio\AlertasEstudio::class)->contagens(auth()->id(), app(\App\Support\AccountContext::class))['tudo'] }}" aria-label="OficialData" {{ \App\Services\Relatorios\RelatorioPedidoService::conhecerLiberado(auth()->user()) ? new \Illuminate\Support\HtmlString('data-conhecer-folha="/css/estudio-conhecer.css?v='.filemtime(public_path('css/estudio-conhecer.css')).'"') : '' }}>
     <button id="brand" title="Expandir menu">
-        <img src="/binary_files/logo/oficialdata-symbol-white.png" alt="OficialData">
+        <img src="/binary_files/logo/oficialdata-simbolo-escuro.svg" alt="OficialData">
         <strong>OficialData</strong>
     </button>
     <button type="button" id="railPin" aria-label="Fixar menu" aria-pressed="false">
@@ -24,9 +24,9 @@
                 </a>
             @endif
             @if (!isset($accountContext) || $accountContext->isOwner())
-                <a href="/app/planos?estudio=1" title="Planos e preços">
+                <a href="/app/planos?estudio=1" title="Planos e Preços">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/></svg>
-                    <span>Planos e preços</span>
+                    <span>Planos e Preços</span>
                 </a>
             @endif
             <a href="/app/dashboard" title="Versão atual" id="back"></a>
@@ -34,12 +34,9 @@
     </div>
     <footer>
         @if (!isset($accountContext) || $accountContext->isOwner())
-            <a class="studioPlan" href="/app/saldo" title="Plano, cotas e saldo">
-                <span class="studioPlanName">Plano {{ \App\Support\Planos\NomePlano::de(auth()->user()->accountOwner()) }}</span>
-                <x-franquia-consumo variante="estudio" :usuario="auth()->user()->accountOwner()" />
-            </a>
+            <x-franquia-consumo variante="estudio" :usuario="auth()->user()->accountOwner()" />
         @endif
-        <a class="studioProfile" href="/app/perfil" aria-label="Meu perfil" title="Meu perfil">
+        <a class="studioProfile" href="/app/investigacao/estudio#conta" aria-label="Meu perfil" title="Meu perfil">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="3.75"/><path d="M4.5 20a7.5 5 0 0 1 15 0"/></svg>
             <span>Meu perfil</span>
         </a>

@@ -23,6 +23,18 @@ class PrecoRelatorioImovel
      */
     public function precificar(User $owner, array $vendedores, string $ufImovel, bool $comPrefeitura, float $emolumento, string $modo = 'compra', int $rodadas = 1): array
     {
+        if (in_array($modo, ComposicaoImovel::MODOS_RURAIS, true)) {
+            $preco = $this->precificar($owner, $vendedores, $ufImovel, $comPrefeitura, $emolumento);
+            $adicional = round(max(0, (float) config("relatorios.{$modo}.adicional", 0)), 2);
+
+            return array_replace($preco, [
+                'adicional_'.$modo => $adicional,
+                'bruto' => round($preco['bruto'] + $adicional, 2),
+                'nosso' => round($preco['nosso'] + $adicional, 2),
+                'total' => round($preco['total'] + $adicional, 2),
+            ]);
+        }
+
         $qtd = max(1, count($vendedores));
         $extras = (float) config('relatorios.imovel.precos.vendedor_extra', 29.00) * ($qtd - 1);
         $bruto = match ($modo) {
@@ -30,6 +42,8 @@ class PrecoRelatorioImovel
             'vigia' => round((float) config('relatorios.imovel.precos.vigia', 49.00)
                 + (float) config('relatorios.imovel.precos.vigia_vendedor_extra', 19.00) * ($qtd - 1), 2),
             'anunciar' => round((float) config('relatorios.imovel.precos.anunciar', 59.00), 2),
+            // Meu imóvel está regular? (Felipe, 22/12/2026): R$ 59 + cartório, sem extra por dono.
+            'regular' => round((float) config('relatorios.imovel.precos.regular', 59.00), 2),
             // Kit da escritura (Felipe, 07/12/2026): R$ 99 + R$ 29 por vendedor extra, mais o cartório.
             'escritura' => round((float) config('relatorios.imovel.precos.escritura', 99.00) + $extras, 2),
             // Posso comprar? (Felipe, 14/12/2026): as pessoas a mais entram no preço, até o teto.

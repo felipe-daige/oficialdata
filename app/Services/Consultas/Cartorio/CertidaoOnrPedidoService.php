@@ -186,7 +186,7 @@ class CertidaoOnrPedidoService
         $c['certidao_reconciliar_em'] = now()->addMinutes(2)->toIso8601String();
         $pedido->update(['correlacao' => $c, 'proxima_verificacao_em' => now()->addMinutes(2)]); // durável ANTES do ato
         $this->avisar($pedido, 'tentativa');
-        AcompanharCertidaoOnrJob::dispatch($pedido->id)->delay(now()->addMinutes(2));
+        AcompanharCertidaoOnrJob::dispatch($pedido->id)->onQueue($pedido->filaParceiro())->delay(now()->addMinutes(2));
         try {
             $r = $this->rpa->riCertidaoPedido($imovel + ['finalidade' => (string) $params['finalidade'],
                 'chave_idempotencia' => $c['chave_idempotencia'], 'emolumento' => $emolumento]);
@@ -223,7 +223,7 @@ class CertidaoOnrPedidoService
         // Esperando crédito no ONR ainda não há ato: fica fora da etapa 2 até o protocolo sair.
         if ($pedido->estado === self::PREPARANDO && ! EsperaCaixaOnr::aguardando($pedido)) {
             $pedido->update(['estado' => CertidaoPedido::SOLICITADA, 'proxima_verificacao_em' => now()->addSeconds(30)]);
-            \App\Jobs\VerificarCertidaoPedidoJob::dispatch($pedido->id)->delay($pedido->proxima_verificacao_em);
+            \App\Jobs\VerificarCertidaoPedidoJob::dispatch($pedido->id)->onQueue($pedido->filaParceiro())->delay($pedido->proxima_verificacao_em);
         }
 
         return $pedido;

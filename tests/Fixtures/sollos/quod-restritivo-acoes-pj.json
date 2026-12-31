@@ -1,0 +1,196 @@
+{
+  "status": "completed",
+  "success": true,
+  "id": 34,
+  "resultados": {
+    "quodVerifiqPJ": {
+      "VerifiQPJResponseEx": {
+        "Response": {
+          "Header": {
+            "Status": 0
+          },
+          "Records": {
+            "QdpjVerifiQPJOutput": [
+              {
+                "Restrictive": {
+                  "Negative": {
+                    "Apontamentos": {
+                      "Apontamento": [
+                        {
+                          "DateReference": {
+                            "Year": "2026",
+                            "Month": "12",
+                            "Day": "23"
+                          },
+                          "CountApontamento": "2",
+                          "AmountTotal": "13653.68",
+                          "Situation": "Consta",
+                          "ApontamentoDetails": {
+                            "ApontamentoDetail": [
+                              {
+                                "EntityType": "J",
+                                "CompanyName": "CREDOR DE TESTE 0",
+                                "Nature": "EC",
+                                "Amount": "12917.93",
+                                "DateOccurred": {
+                                  "Year": "2025",
+                                  "Month": "05",
+                                  "Day": "31"
+                                },
+                                "ParticipantType": "A",
+                                "ApontamentoStatus": "A",
+                                "DateIncluded": {
+                                  "Year": "2025",
+                                  "Month": "06",
+                                  "Day": "29"
+                                }
+                              },
+                              {
+                                "EntityType": "J",
+                                "CompanyName": "CREDOR DE TESTE 1",
+                                "Nature": "OOT",
+                                "Amount": "735.75",
+                                "DateOccurred": {
+                                  "Year": "2022",
+                                  "Month": "01",
+                                  "Day": "25"
+                                },
+                                "ParticipantType": "P",
+                                "ApontamentoStatus": "A",
+                                "DateIncluded": {
+                                  "Year": "2024",
+                                  "Month": "01",
+                                  "Day": "08"
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    "LawSuitLevelsApontamentos": {
+                      "LawSuitLevelsApontamento": [
+                        {
+                          "DateReference": {
+                            "Year": "2026",
+                            "Month": "12",
+                            "Day": "23"
+                          },
+                          "CountLawsuits": "3",
+                          "AmountLawsuitTotal": "11410.28",
+                          "Situation": "Consta",
+                          "LawSuitDetails": {
+                            "LawSuitDetail": [
+                              {
+                                "ProcessNumber": "0000003-00.2026.8.00.0000",
+                                "Comarca": "BRASILIA",
+                                "Forum": "FORO DESEMBARGADOR MILTON SEBASTIAO BARBOSA",
+                                "Vara": "16 VARA CIVEL DE BRASILIA",
+                                "DateDistribution": {
+                                  "Year": "2026",
+                                  "Month": "08",
+                                  "Day": "14"
+                                },
+                                "ProcessType": "ACAO MONITORIA",
+                                "ProcessAuthor": "AUTOR DE TESTE 0",
+                                "City": "BRASILIA",
+                                "State": "DF",
+                                "JusticeType": "ESTADUAL"
+                              },
+                              {
+                                "ProcessNumber": "0000004-00.2026.8.00.0000",
+                                "Comarca": "FORTALEZA",
+                                "Forum": "FORO CLOVIS BEVILAQUA",
+                                "Vara": "9 VARA CIVEL DA COMARCA DE FORTALEZA | CIVEL",
+                                "DateDistribution": {
+                                  "Year": "2026",
+                                  "Month": "08",
+                                  "Day": "05"
+                                },
+                                "ProcessType": "EXECUCAO DE TITULO EXTRAJUDICIAL",
+                                "ProcessAuthor": "AUTOR DE TESTE 1",
+                                "City": "FORTALEZA",
+                                "State": "CE",
+                                "JusticeType": "ESTADUAL"
+                              },
+                              {
+                                "ProcessNumber": "0000005-00.2026.8.00.0000",
+                                "Comarca": "SANTA CRUZ",
+                                "Forum": "FORO DA CAPITAL",
+                                "Vara": "JUIZO DA 1 VARA CIVEL DA REGIONAL DE SANTA CRUZ",
+                                "DateDistribution": {
+                                  "Year": "2026",
+                                  "Month": "08",
+                                  "Day": "05"
+                                },
+                                "ProcessType": "EXECUCAO DE TITULO EXTRAJUDICIAL",
+                                "AmountLawsuit": "11410.28",
+                                "ProcessAuthor": "AUTOR DE TESTE 2",
+                                "City": "SANTA CRUZ",
+                                "State": "RJ",
+                                "JusticeType": "ESTADUAL"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    "LawSuitBankruptApontamentos": {
+                      "LawSuitBankruptApontamento": [
+                        {
+                          "DateReference": {
+                            "Year": "2026",
+                            "Month": "12",
+                            "Day": "23"
+                          },
+                          "CountLawsuits": "1",
+                          "AmountLawsuitTotal": "219893.50",
+                          "Situation": "Consta",
+                          "LawSuitDetails": {
+                            "LawSuitDetail": [
+                              {
+                                "ProcessNumber": "0000006-00.2026.8.00.0000",
+                                "Comarca": "RIO DE JANEIRO",
+                                "Forum": "FORO DA CAPITAL",
+                                "Vara": "JUIZO DA 5 VARA EMPRESARIAL DA COMARCA DA CAPITAL",
+                                "DateDistribution": {
+                                  "Year": "2026",
+                                  "Month": "02",
+                                  "Day": "25"
+                                },
+                                "ProcessType": "FALENCIA",
+                                "CurrentStatus": "REQUERIDA",
+                                "AmountLawsuit": "219893.50",
+                                "ProcessAuthor": "AUTOR DE TESTE 0",
+                                "City": "RIO DE JANEIRO",
+                                "State": "RJ",
+                                "JusticeType": "ESTADUAL"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    "CCFApontamentos": {
+                      "CCFApontamento": [
+                        {
+                          "DateReference": {
+                            "Year": "2026",
+                            "Month": "12",
+                            "Day": "23"
+                          },
+                          "CountBounceTotal": "0",
+                          "Situation": "Nada Consta"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-17
+atualizado: 2026-12-22
 owner: Felipe + Claude
 tags: [produtos, consulta-cnpj, fluxo-por-alvo, historico]
 ---
@@ -64,6 +64,9 @@ Função pura, espelhada no JS (rótulo do bloco) e no PHP (autoridade da busca)
 
 `GET /app/consultas/alvos/ja-consultados?termo=…` → `ConsultaAlvosController::jaConsultados`,
 mesma guarda de acesso das outras rotas da etapa Alvos. Rota nova exige `route:cache`.
+A busca pelo e-mail de Outros Alvos usa o endereço inteiro, até 254 caracteres. Acima desse
+limite a resposta vem vazia para evitar coincidências com outro endereço. Os demais termos
+mantêm o limite de 80 caracteres.
 
 Serviço `App\Services\Consultas\HistoricoPorIdentificador`:
 

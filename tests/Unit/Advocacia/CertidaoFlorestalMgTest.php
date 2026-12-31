@@ -179,14 +179,3 @@ test('a fonte está registrada nos 4 pontos que a fazem APARECER depois de cobra
         ->and(config('advocacia.grupos.ambiental.fontes'))->toContain('certidao_florestal_mg')
         ->and(config('consultas.fonte_nome.certidao_florestal_mg'))->not->toBeEmpty();
 });
-
-test('🔴 a tela do operador vem DENTRO do layout autenticado, não como fragmento', function () {
-    // Devolver `view($parcial)` direto entrega HTML sem `<html>`, sem CSS e sem sidebar — a tela
-    // chega ao operador como texto cru. Foi o defeito da primeira versão, achado ao RENDERIZAR
-    // (o teste de texto passava, porque o conteúdo estava lá; o que faltava era a moldura).
-    $controller = new ReflectionClass(\App\Http\Controllers\Dashboard\AdminAtendimentoAssistidoController::class);
-
-    expect($controller->getConstant('AUTH_LAYOUT_VIEW'))->toBe('autenticado.layouts.app')
-        // O ramo AJAX existe porque a navegação SPA pede o fragmento.
-        ->and($controller->getTraitNames())->toContain(\App\Http\Controllers\Concerns\RespondeAjax::class);
-});

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-20
+atualizado: 2026-12-30
 owner: OficialData
 tags: [auth, google, cadastro]
 ---
@@ -29,6 +29,7 @@ O símbolo do botão vem do [kit oficial do Google](https://developers.google.co
 
 ## Log
 
-- 20/12/2026 — Testes do convite imobiliário no acesso já vinculado e no novo cadastro. A conta da Ficha continua independente e a solicitação da OficialData mantém a aprovação manual.
+- 30/12/2026 | Código junto com a main atual, ainda desligado. Em produção falta a coluna, o cliente OAuth e a prova real.
+- 20/12/2026 | Testes do convite imobiliário no acesso já vinculado e no novo cadastro. A conta da Ficha continua independente e a solicitação da OficialData mantém a aprovação manual.
 
-- 20/12/2026 — Rotas e vínculo preparados na worktree, desativados por padrão. Cobertura simulada em `tests/Feature/Auth/LoginGoogleTest.php`. Credenciais reais e implantação pendentes.
+- 20/12/2026 | Rotas e vínculo preparados na worktree, desativados por padrão. Cobertura simulada em `tests/Feature/Auth/LoginGoogleTest.php`. Credenciais reais e implantação pendentes.

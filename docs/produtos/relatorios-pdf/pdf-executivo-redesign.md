@@ -1,11 +1,20 @@
 ---
 status: concluido
-atualizado: 2026-12-18
+atualizado: 2026-12-23
 owner: OficialData
 tags: [produtos, relatorios-pdf, pdf-executivo-redesign]
 ---
 
 # Redesign do PDF executivo (padrão compartilhado) — 2026-06-23
+
+## Transição para a base A4
+
+- [x] O [guia dos novos PDFs](../../plataforma/pdf.md) acompanha o estado por tipo. Os registros abaixo descrevem a evolução do layout anterior.
+
+**Log de progresso**
+
+- 23/12/2026 | Limpeza final do redesenho: `PdfReport::protegerComSenha`, `SenhaPdf::aplicar` e as parciais sem chamador saíram. O que ficou no layout anterior, e por quê, está no [guia dos novos PDFs](../../plataforma/pdf.md#o-que-ficou-em-reports).
+- 22/12/2026 | Saíram os dossiês e as listas em PDF de clientes e participantes, além do bloco de detalhamento de score no lote. Continuam disponíveis a conferência de documentos emitidos e as planilhas dos cadastros.
 
 ## Relatório de consulta por quadro de fontes — 13/11/2026
 
@@ -28,7 +37,7 @@ Pedido do Felipe a partir do `consulta_lote_1135` (31 pesquisas processuais, 30 
   processo, busca nacional, proposta, guia e catálogo de APIs, relatório de investigação) mudaram sem
   editar nenhuma. Conferido em consulta, dossiê com risco, processo e proposta (selo + 6 linhas).
 - [x] Capa (`partials/_capa-parecer`, compartilhada): metadados em ficha de uma coluna, rótulo à esquerda e valor inteiro à direita, no lugar das 3 colunas em que o rótulo quebrava, o valor era cortado e a 2ª linha descia sobre o rodapé. Rodapé da capa com endereço de conferência em uma linha. No lote: Protocolo primeiro, Contratação sem o prefixo "À la carte". Revisão visual só na capa do lote; dossiê, processo e R1 herdam e passaram nos testes.
-- [x] Comprovante arquivado (`reports/consulta-evidencia`): cabeçalho com nome de catálogo da fonte (era o nome do arquivo), alvo e documento rotulados, código/consulta/emissão à direita; campos em grade de três; ressalva de cada campo vira nota numerada ao pé da seção; restrição em destaque no topo; CPF/CNPJ e telefone formatados; listas rotuladas em tabela; ressalva e QR num bloco indivisível (`fecho_proprio` no layout). Busca por telefone/placa/e-mail/nome abre pelo termo e por quem foi encontrado (`busca` no contexto, vindo do `ProcessarConsultaJob`), e a hora da consulta deixa de sair "Não informada". Vale para comprovantes NOVOS; os arquivados não são regerados.
+- [x] 22/12/2026 | [Comprovante de Consulta](../../plataforma/pdf.md#comprovante-de-consulta) com fonte, alvo, resultado e evidência em `pdf.comprovante.index`.
 - [x] Lotes pesados conferidos (997: 27 fontes; 1030 e 763: 4 documentos; 1133: 31 fontes): destaque com muitos apontamentos quebra entre páginas em vez de pular inteiro; assuntos novos (Meio ambiente, Patrimônio e participações, Imóveis) e certidões de tribunal fora do mapa saem de "Outras consultas"; campos curtos do detalhamento em três colunas.
 - [x] Dossiê (participante, cliente e lotes): mesmo cabeçalho estruturado, três números, destaques e quadro de fontes do relatório de consulta (`consulta-lote/_quadro` e `_estilos`, agora compartilhados); detalhamento pelos mesmos cartões, só para fonte com conteúdo. Saíram a síntese em parágrafo, a ficha de identificação repetida e a lista de selos. Data da última consulta em horário de Brasília.
 - [x] Valor a receber no Banco Central deixa de contar como apontamento no PDF: destaque próprio "Achados a favor do consultado", em verde-azulado (`QuadroFontesPdf::ACHADOS_A_FAVOR`). Tela e classificação do presenter intactas.
@@ -54,8 +63,8 @@ Log 16/10/2026 — Rodapé refinado, 10 testes/145 asserções aprovados e prév
 
 Log 16/10/2026 — Ajuste somente no cabeçalho e nova prévia privada `pesquisa-previa-cabecalho.pdf`, com duas páginas; sem consulta paga ou mensagem ao Nelson.
 
-- [x] `reports/pesquisa-previa-onr` usa abertura navy/dourada, CPF/CNPJ formatado, resultado e ressalva de titularidade imediatos, indicadores de alcance e tabela de matrículas antes da identificação detalhada. Cabeçalho da tabela repete em páginas seguintes; linhas não são cortadas. Estilos restritos em `partials/_pesquisa-previa-estilos`.
-- [x] Cobertura, finalidade, protocolo, solicitante, situação, recibo e mensagem integral continuam presentes. Negativo não comprova ausência de bens; provisório/leitura parcial têm aviso na abertura. Apoio mínimo 9 pt e tabelas 10 pt. PDF permanece claro, independente do tema da interface; nenhuma tela web foi alterada.
+- [x] 22/12/2026 | A Pesquisa Prévia usa o mesmo comprovante, com matrículas agrupadas por cartório e omissão do requerente.
+- [x] A abertura preserva a ressalva de titularidade e sinaliza resultados provisórios ou parciais. A ficha inclui os dados disponíveis de cobertura, finalidade, protocolo, situação e recibo.
 - [x] Quatro testes dedicados renderizam o PDF e conferem texto/páginas, CPF/CNPJ, todas as 45 matrículas, recibo e ressalvas. Suíte combinada: 36 testes/856 asserções; Pint aprovado. Inspeção visual de seis cenários: positivo, negativo, provisório, extenso, nome longo e dados já persistidos do lote 985. Amostra real passou de três para duas páginas, matrícula na primeira. Documentos extensos têm paginação variável.
 - [x] Novo modelo vale para próximas gerações sintéticas, pela tela e API. Não reescreve PDFs já arquivados nem documentos oficiais da origem. Arquivo original do lote 985 conserva SHA-256 `562461f5097dbf1d13c32e0368ec765e692ce0f561eea9bb55fec10dbba8e765`. Amostras privadas em `assets-privados/nelson-api-pesquisa-previa-20261016/`; sem nova consulta paga.
 
@@ -92,20 +101,19 @@ O motor é Dompdf por `PdfReport`/`ParecerPdf`, salvo indicação explícita.
 | Relatórios vendáveis | `reports/relatorio/{essencial,bens,imovel,inquilino}` (Essencial e Completo) | `MontarRelatorio`, `MontarRelatorioBens`, `MontarRelatorioImovel`, `MontarRelatorioInquilino` |
 | Consulta privada | `reports/consulta-lote` | `ConsultaReportService::gerarPdf` |
 | Consulta pública | `reports/consulta-cnpj-publica` | `Landing/ConsultaCnpjPublicaController` |
-| Evidência de consulta | `reports/consulta-evidencia` | `ComprovanteArquivador::arquivarEvidenciaNadaConsta` |
-| Pesquisa prévia | `reports/pesquisa-previa-onr` | `ComprovanteArquivador` |
+| Evidência de consulta | `pdf/comprovante/index` | `ComprovanteArquivador::arquivarEvidenciaNadaConsta` |
+| Pesquisa prévia | `pdf/comprovante/index` | `ComprovanteArquivador` |
 | Participação societária | `reports/participacao-societaria` | `ComprovanteArquivador` |
-| Dossiês fiscais | `reports/dossie/{cliente,participante,lote,participantes-lote}` | `DashboardController`, `ClienteController`, `ParticipanteController`; também anexados pelo BI/Clearance |
-| Listas cadastrais | `reports/{clientes-listagem,participantes-listagem}` | `ClienteController`, `ParticipanteController` |
-| Fiscal/BI | `reports/{bi-executivo,bi-cruzamentos,resumo-fiscal,notas-dashboard,catalogo,risk-score,alertas}` | Controllers respectivos; builders de export mantêm filtros e limites existentes |
+| Fiscal/BI | `reports/{bi-executivo,bi-cruzamentos,resumo-fiscal,notas-dashboard,catalogo,risk-score}` | Controllers respectivos; builders de export mantêm filtros e limites existentes |
+| Alertas | `pdf/exportacao` (desde 23/12/2026) | `DashboardController::alertasExportarPdf` |
 | Catálogo de itens | `autenticado/bi/catalogo-itens-pdf` | `BiCatalogoItensController` |
 | Clearance | `reports/{clearance-dashboard,clearance-busca-avulsa}`, `autenticado/clearance/pdf/relatorio` | `ClearanceController` |
-| Processo judicial | `reports/processo/{individual,lote}` | `ProcessosController`; corpo único `_processo` |
-| Cálculos | `autenticado/{atualizacao-judicial,custo-processo}/pdf/memoria` | `AtualizacaoJudicialController`, `CustoProcessoController`; simples/completo no mesmo template |
-| Investigação | `reports/dossie-investigacao/{relatorio,apresentacao}` | `GerarDossieInvestigacaoJob`, `DossiePacote`; apresentação A4 paisagem permanece exceção |
-| Acervo | `reports/acervo/{periodo,alvo}` | `BuscaBensController`, `RelatorioAcervo` |
+| Processo judicial | `pdf/exportacao` (desde 23/12/2026) | `ProcessosController::pdfDeProcessos` |
+| Cálculos | `pdf/calculo/{memoria,custo}` (desde 23/12/2026, `App\Support\Pdf\Calculo`) | `AtualizacaoJudicialController`, `CustoProcessoController`; simples/completo no mesmo template |
+| Investigação | `pdf/dossie` desde 23/12/2026 ([Dossiê do Caso](../../plataforma/pdf.md#dossiê-do-caso)) | `GerarDossieInvestigacaoJob`, `DossieCaso`; a apresentação em paisagem foi apagada |
+| Acervo | `pdf/exportacao` (desde 23/12/2026) | `BuscaBensController`, `RelatorioAcervo` |
 | Leitura da matrícula | `reports/matricula/leitura` | `MatriculaLeituraController` |
-| Auditoria da conta | `reports/trilha-atividade`, `reports/lgpd-trilha-consentimento` | `TrilhaExportBuilder`, `PrivacidadeController` |
+| Auditoria da conta | `pdf/exportacao` (desde 23/12/2026) | `TrilhaExportBuilder`, `PrivacidadeController` |
 | Requerimento | `requerimentos/tjsp-criminal-2g` | `RequerimentoTjspCriminal2g`; preservar formulário e campos exigidos |
 | Preços da API | `api_docs/precos-pdf` | `Api/DocsController` |
 | Catálogo comercial | `reports/catalogo-comercial` | `CatalogoPdfCommand` + `catalogo-comercial-imprimir.js`, **Chromium** |

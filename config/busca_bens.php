@@ -24,9 +24,8 @@ return [
     // investigação.
     'acervo_publico' => env('BUSCA_BENS_ACERVO_PUBLICO', false),
 
-    // O DOSSIÊ da investigação (gerar/baixar o PDF). Continua FECHADO (2026-08-30): ele cobra,
-    // despacha para a fila e monta 39 páginas com imagens — é a peça mais cara e a menos rodada.
-    // 🔴 O selo na tela não é o gate: as três rotas (`dossie`, `dossie.status`, `dossie.baixar`)
-    // recusam no servidor, senão bastaria adivinhar a URL.
+    // O DOSSIÊ DO CASO (tela, gerar, revisar a leitura com IA e baixar). Continua FECHADO: ele
+    // cobra e despacha para a fila. 🔴 O selo na tela não é o gate: as quatro rotas (`dossie.tela`,
+    // `dossie`, `dossie.revisar`, `dossie.baixar`) recusam no servidor, senão bastaria adivinhar a URL.
     'dossie_publico' => env('BUSCA_BENS_DOSSIE_PUBLICO', false),
 ];

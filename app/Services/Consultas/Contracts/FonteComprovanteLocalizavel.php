@@ -3,7 +3,7 @@
 namespace App\Services\Consultas\Contracts;
 
 /**
- * Fonte cujo resultado traz ENDEREÇO, e cujo comprovante ganha satélite e fachada dele.
+ * Fonte que informa endereços geocodificáveis. O comprovante de fonte comercial omite fotos.
  *
  * 🔴 **A imagem não é ilustração — é filtro de diligência.** Numa execução, o endereço é o que
  * separa "sei quem é" de "sei onde citar", e ele é a informação que mais apodrece: base agregada
@@ -16,7 +16,7 @@ namespace App\Services\Consultas\Contracts;
  * endereço na data da captura, e nada além: não prova residência, posse nem vínculo do consultado
  * com o local. Sem a ressalva, uma foto de porta ao lado de um nome, dentro de um PDF carimbado,
  * é lida por quem recebe como "a plataforma afirma que ele mora aqui". A legenda vive na blade
- * (`reports/consulta-evidencia`) e não é opcional.
+ * (`reports/consulta-lote/_localizacoes`) e acompanha as imagens.
  *
  * Custo por endereço: satélite US$ 0,002 + fachada US$ 0,007, sob o teto de `ConsumoMapasService`
  * que já freia o canvas. Teto batido, o comprovante sai sem a seção — nunca sem o comprovante.

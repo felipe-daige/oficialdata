@@ -55,9 +55,14 @@ class RelatorioPedido extends Model
         'bens' => 'Busca de bens',
         'inquilino' => 'Inquilino',
         'imovel' => 'Compra de imóvel',
-        'judicial_certidoes' => 'Judicial · Certidões',
-        'judicial_varredura' => 'Judicial · Varredura processual',
-        'judicial_aprofundado' => 'Judicial · Dossiê aprofundado',
+    ];
+
+    /** Para que o cliente quer conhecer o alvo (modelo Conhecer): a pergunta que o relatório responde. */
+    public const RELACOES = [
+        'cliente' => 'Posso Aceitar Este Cliente?',
+        'fornecedor' => 'Posso Contratar Este Fornecedor?',
+        'parceiro' => 'Posso Fechar com Este Parceiro?',
+        'devedor' => 'Vale a Pena Cobrar?',
     ];
 
     /** Nome das etapas por tipo: a máquina é a mesma, o que cada etapa faz muda. */
@@ -109,9 +114,29 @@ class RelatorioPedido extends Model
         'tipo' => 'essencial',
     ];
 
+    /** Projeção de leitura usada por Relatórios e Documentos. Só os ramos usados pelos rótulos. */
+    public function scopeParaListagem(\Illuminate\Database\Eloquent\Builder $query): void
+    {
+        $query->select(['id', 'tipo', 'documento', 'tipo_pessoa', 'nome_informado', 'status', 'etapa', 'arquivo_path'])
+            ->selectRaw("jsonb_build_object('nome', dados_identificacao->'nome') as dados_identificacao,
+                jsonb_build_object(
+                    'opcoes', jsonb_build_object('modo', composicao #> '{opcoes,modo}',
+                        'modelo', composicao #> '{opcoes,modelo}', 'relacao', composicao #> '{opcoes,relacao}'),
+                    'socio_anexo', jsonb_build_object('pedido_origem_id', composicao #> '{socio_anexo,pedido_origem_id}'),
+                    'cobertura_entregue', jsonb_build_object('parcial', composicao #> '{cobertura_entregue,parcial}'),
+                    'retencao', jsonb_build_object('excluido_em', composicao #> '{retencao,excluido_em}')
+                ) as composicao");
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** A mesma conta pode pedir pela tela. Só a API grava a referência idempotente. */
+    public function filaParceiro(): ?string
+    {
+        return isset($this->composicao['referencia_parceiro']) ? config('api.relatorios.fila') : null;
     }
 
     public function aberto(): bool
@@ -165,8 +190,27 @@ class RelatorioPedido extends Model
         if (data_get($this->composicao, 'socio_anexo.pedido_origem_id') !== null) {
             return 'Anexo de sócio · Busca de bens';
         }
+        if ($this->conhecer()) {
+            return $this->tipo_pessoa === 'PJ' ? 'Conhecer Empresa' : 'Conhecer Pessoa';
+        }
 
         return self::TIPOS[$this->tipo] ?? 'Essencial';
+    }
+
+    /** Modelo Conhecer: a linha guarda `tipo = essencial`, quem distingue é a composição. */
+    public function conhecer(): bool
+    {
+        return data_get($this->composicao, 'opcoes.modelo') === 'conhecer';
+    }
+
+    public function relacao(): string
+    {
+        return (string) data_get($this->composicao, 'opcoes.relacao', '');
+    }
+
+    public function pergunta(): string
+    {
+        return self::RELACOES[$this->relacao()] ?? '';
     }
 
     public function rotuloStatus(): string

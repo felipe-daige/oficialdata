@@ -1,6 +1,6 @@
 ---
-status: pendente
-atualizado: 2026-10-14
+status: em-andamento
+atualizado: 2026-12-23
 owner: Felipe
 tags: [provedor, sollos, smoke, ledger]
 ---
@@ -299,3 +299,37 @@ Regressão local em `EstudioTest` com lote sintético sem lista de fontes e com 
 ## 2026-12-20 — Situação do CPF
 
 Teste local com dados sintéticos em `CardInvestigativaCpfTest` e `FichaPessoaTest`. A consulta privada não classifica o CPF. Sem chamada externa ou cobrança.
+
+## 20/12/2026 — Retirada definitiva dos IDs 39 e 40
+
+Validação **local**, com HTTP simulado e banco de teste. Os dois IDs e os slugs antigos
+foram recusados sem envio nem cobrança. A consulta #217 preservou `cpfCnpj`, datas, valor e
+cartório na resposta de teste. Pedidos R1 e R4 com resumo positivo gravado não abriram outra
+consulta. O titular manteve acesso ao comprovante do lote histórico e outra conta recebeu 404.
+Nenhuma consulta real, custo R$ 0,00. Esta verificação não mede disponibilidade da origem.
+
+## 20/12/2026 — Leitura de saúde dos protestos nacionais com data
+
+O GET gratuito de saúde da Ficha mostrou `protestos` operacional sob controle automático, com
+aviso de erro HTTP 500 de 11/11 e `desde` de 12/11. Os registros existentes indicavam retorno de
+manutenção para operacional em 07/12 e sucesso em 18/12. O [contrato de saúde](../../plataforma/api/relatorios.md#saúde-das-fontes)
+passa a omitir os campos do incidente encerrado. A verificação usou a leitura já disponível
+e testes locais. Nenhuma nova chamada à Sollos ou emissão. Custo adicional de R$ 0,00.
+
+## 21/12/2026 — Nacional com datas como única opção
+
+Testes locais de composição, saúde da API e históricos confirmaram que R1 e R4 dependem da #217 para protestos e não recorrem à [consulta paulista](../cenprot/smokes.md). Nenhuma chamada ao fornecedor ou emissão. Custo R$ 0,00.
+
+## 23/12/2026: processos PF (#19) e Quod Restritivo + Ações PJ (#34)
+
+Chamadas autorizadas pelo Felipe, para o KYC de empresa. Custo total R$ 5,09.
+
+| Data | Consulta (#/id) | Alvo | HTTP / status | Tempo | Custo | Fato observado | Dump |
+|---|---|---|---|---|---|---|---|
+| 2026-12-23 | #19 Processos Judiciais Completo PF | CPF com 1 processo no TJCE | 200 / success | 1,3 s | R$ 1,40 | resposta com totais e listas de processos ativos e passivos | `assets-privados/sollos-processos-pf-20261223/` |
+| 2026-12-23 | #19 Processos Judiciais Completo PF | CPF com 2 processos no TJSP | 200 / success | 0,8 s | R$ 1,40 | **a Sollos não trouxe os 2 processos conhecidos** | `assets-privados/sollos-processos-pf-20261223/` |
+| 2026-12-23 | #19 Processos Judiciais Completo PF | CPF do dono | 200 / success | 0,7 s | R$ 1,40 | resposta no mesmo formato | `assets-privados/sollos-processos-pf-20261223/` |
+| 2026-12-23 | #34 Quod Restritivo + Ações PJ | CNPJ do Banco do Brasil | 200 / success | 24,3 s | R$ 0,89 | 970 ações, 3 falências, 9 negativações (R$ 558 mil) e bloco CCF (nada consta); 520 KB | `assets-privados/sollos-processos-pf-20261223/` |
+| 29/12/2026 | #128 Serasa PF | CPF do dono | 200 / success | 9,1 s | R$ 4,90 | Nada consta, score 585 | `_referencias/sollos-serasa-spc-20261229/` |
+| 29/12/2026 | #149 Serasa PJ | CNPJ sem restrição | 200 / success | 9 s | R$ 5,49 | Sem restrições, score 363 | `_referencias/sollos-serasa-spc-20261229/` |
+| 29/12/2026 | #149 Serasa PJ | CNPJ com dívida conhecida | 200 / success | 8,8 s | R$ 5,49 | Score 2, 2 REFIN e 4 protestos, valores arredondados. Ficaram de fora 2 dívidas vistas apenas na Boa Vista. Cobertura do SPC não comprovada. | `_referencias/sollos-serasa-spc-20261229/` |

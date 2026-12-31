@@ -44,6 +44,15 @@ final class CatalogoSessoes
                 // 19/11/2026: display :93, relançado no MESMO perfil; o atendente sobe por `docker/rpa/ferramentas/mte-atendente.sh` e o Permitir é clicado pela máquina.
                 'abrir' => 'Relançar no MESMO perfil no display :93 (mesmas flags do :90) e rodar `docker/rpa/ferramentas/mte-atendente.sh`. Login gov.br por certificado e-CNPJ só pede captcha (dispositivo confiável).',
             ],
+            // 22/12/2026: Chrome próprio do CIB (Receita, Sinter). Separado do :93 para um robô não derrubar o outro.
+            'cib' => [
+                'rotulo' => 'cib',
+                'container' => 'oficialdata-rpa-1',
+                'perfil' => '/estado/chromes/cib/perfil',
+                'cdp' => 'websocket_consentido',
+                'conta' => 'e-CNPJ F D D SERVICOS (CIB do imóvel)',
+                'abrir' => 'Relançar no MESMO perfil no display :98 (mesmas flags do :90) e rodar `docker/rpa/ferramentas/cib-atendente.sh`. O login do portal e o do gov.br são feitos pelo atendente quando chega pedido (hCaptcha pelo 2Captcha, certificado e-CNPJ).',
+            ],
             // 🔴 Acrescentado em 03/11/2026, e o motivo é uma divergência que custava passo errado:
             // o keep-alive das juntas e do PDPJ (`govbr-manter.mjs`) roda com
             // `--perfil /estado/chromes/govbr-recuperacao/perfil`, NÃO no Chrome do eproc, embora
@@ -158,6 +167,17 @@ final class CatalogoSessoes
                     'processo_parado' => 'Atendente parado: o religador do host sobe `docker/rpa/ferramentas/mte-atendente.sh` em até 10 min; à mão, o mesmo script.',
                     'caiu' => 'Sessão do eProcesso expirou: login gov.br pelo e-CNPJ no VNC do Chrome do e-CNPJ; o atendente percebe em até 60 s.',
                     '*' => 'Conferir `/estado/mte-atendente/status.json` e o log do atendente; não reiniciar o Chrome do e-CNPJ.',
+                ],
+            ],
+            'cib' => [
+                'nome' => 'Receita · CIB do imóvel (Sinter)', 'conta' => 'e-CNPJ', 'chrome' => 'cib', 'modo' => 'aba_fixa',
+                'sinais' => ['cib_atendente'],
+                'mantem' => '`cib-atendente` (batimento 30 s); sessão do portal de 1 h, refeita quando chega pedido (hCaptcha pelo 2Captcha + certificado)', 'teto' => 'sessão do portal de 1 h',
+                'religa_sozinho' => true, 'experimental' => false,
+                'recuperar' => [
+                    'processo_parado' => 'Atendente parado: o religador do host sobe `docker/rpa/ferramentas/cib-atendente.sh` em até 10 min; à mão, o mesmo script.',
+                    'sem_chrome' => 'Relançar o Chrome do CIB no display :98 (`docker/rpa/ferramentas/chrome-perfil.sh /estado/chromes/cib/perfil`) e conferir o Permitir órfão.',
+                    '*' => 'Conferir `/estado/cib-atendente/atendente.log` e o livro do 2Captcha em `/estado/cib-atendente/relogin-livro.jsonl`; sessão expirada é normal (o atendente reloga no próximo pedido).',
                 ],
             ],
             'jus_postulandi' => [

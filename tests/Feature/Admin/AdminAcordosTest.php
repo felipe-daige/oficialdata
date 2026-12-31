@@ -19,18 +19,17 @@ beforeEach(function () {
     $this->planoId = SubscriptionPlan::where('codigo', SubscriptionPlan::CODIGO_PERSONALIZADO)->value('id');
 });
 
-it('lista os acordos e abre o formulário de concessão', function () {
+it('encaminha a lista e a concessão antigas de acordos para Clientes', function () {
     $this->actingAs($this->admin)->get('/app/admin/acordos')
-        ->assertOk()
-        ->assertSee('Acordos personalizados')
-        ->assertSee('Nenhuma conta tem acordo personalizado hoje')
-        ->assertSee('Escritório Piloto');
+        ->assertRedirect(route('app.admin.clientes', ['segmento' => 'acordo']));
+    $this->get('/app/admin/acordos/'.$this->dono->id.'/editar')
+        ->assertRedirect(route('app.admin.cliente', ['user' => $this->dono->id, 'acordo' => 1]));
 
-    $this->actingAs($this->admin)->get('/app/admin/acordos/'.$this->dono->id.'/editar')
-        ->assertOk()
-        ->assertSee('Conceder acordo')
-        ->assertSee('Nome do acordo')
-        ->assertSee('Exceções de cobrança por fonte');
+    $this->get(route('app.admin.clientes', ['segmento' => 'acordo']))
+        ->assertOk()->assertDontSee('Escritório Piloto');
+    $this->get(route('app.admin.cliente', ['user' => $this->dono->id, 'acordo' => 1]))
+        ->assertOk()->assertSee('Escritório Piloto')->assertSee('Sem Acordo Personalizado')
+        ->assertSee('Nome do Acordo')->assertSee('Exceções de Cobrança por Fonte');
 });
 
 it('grava o acordo pela tela e ele aparece na lista com o nome negociado', function () {
@@ -52,16 +51,14 @@ it('grava o acordo pela tela e ele aparece na lista com o nome negociado', funct
         ->and($sub->acordo_personalizado['modo_consultas'])->toBe('cortesia')
         ->and(app(EntitlementService::class)->planFor($this->dono->fresh())->nome)->toBe('Brasil Salomão');
 
-    $this->actingAs($this->admin)->get('/app/admin/acordos')
-        ->assertOk()
-        ->assertSee('Brasil Salomão')
-        ->assertSee('Cortesia')
-        ->assertSee('Vigente');
+    $this->get(route('app.admin.clientes', ['segmento' => 'acordo']))
+        ->assertOk()->assertSee('Brasil Salomão');
 
     // Reabrir a edição traz o que foi gravado, e salvar de novo não perde o nome.
-    $this->actingAs($this->admin)->get('/app/admin/acordos/'.$this->dono->id.'/editar')
+    $this->get(route('app.admin.cliente', ['user' => $this->dono->id, 'acordo' => 1]))
         ->assertOk()
-        ->assertSee('Editar acordo')
+        ->assertSee('Editar acordo')->assertSee('Vigente')
+        ->assertSee('value="cortesia" selected', false)
         ->assertSee('Brasil Salomão', false);
 });
 
@@ -75,7 +72,9 @@ it('manda o membro para a conta responsável, que é onde o acordo mora', functi
     ]);
 
     $this->actingAs($this->admin)->get('/app/admin/acordos/'.$membro->id.'/editar')
-        ->assertRedirect('/app/admin/acordos/'.$this->dono->id.'/editar');
+        ->assertRedirect(route('app.admin.cliente', ['user' => $membro->id, 'acordo' => 1]));
+    $this->get(route('app.admin.cliente', ['user' => $membro->id, 'acordo' => 1]))
+        ->assertRedirect(route('app.admin.cliente', ['user' => $this->dono->id, 'acordo' => 1]).'#equipe');
 });
 
 it('é tela de operador — usuário comum não entra', function () {

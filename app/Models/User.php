@@ -430,9 +430,13 @@ class User extends Authenticatable implements MustVerifyEmail
 
     public const PERFIL_MARKETING = 'marketing';
 
+    /** Usa só o Estúdio, sem ser admin: entra nele no login e as telas antigas levam a ele. */
+    public const PERFIL_ESTUDIO = 'estudio';
+
     public const PERFIS = [
         self::PERFIL_CLIENTE => 'Cliente',
         self::PERFIL_MARKETING => 'Marketing',
+        self::PERFIL_ESTUDIO => 'Estúdio',
     ];
 
     /**
@@ -469,6 +473,17 @@ class User extends Authenticatable implements MustVerifyEmail
         }
 
         return 'cliente';
+    }
+
+    public function soEstudio(): bool
+    {
+        return $this->perfil === self::PERFIL_ESTUDIO && ! $this->is_admin;
+    }
+
+    /** Quem abre o Estúdio enquanto ele não abre a clientes. */
+    public function podeAcessarEstudio(): bool
+    {
+        return $this->is_admin || $this->perfil === self::PERFIL_ESTUDIO;
     }
 
     public function ehMarketing(): bool

@@ -1,9 +1,13 @@
 ---
 status: concluido
-atualizado: 2026-10-07
+atualizado: 2026-12-23
 owner: Felipe
 tags: [provedor, sollos, catalogo, preco]
 ---
+
+**Uso na OficialData em 20/12/2026.** A única consulta nacional de protestos é a #217 com datas.
+Os IDs #39 e #40 foram retirados definitivamente. As listagens históricas abaixo reproduzem
+o catálogo do fornecedor na data da coleta e não habilitam consultas no sistema.
 
 > **Contrato técnico (auth, execução, códigos): [`README.md`](README.md).** Este arquivo é material
 > de VENDA: serve para *localizar* a consulta e saber o **preço**. Não tem campo de resposta.
@@ -53,7 +57,7 @@ cadastral licenciado e veículos para os relatórios. A proposta da Consultei fi
 | 41 | SCPC Básico PF (SCPC Net) | R$ 0,20 |
 | 39 | Protesto Nacional Provedor 01 PF | R$ 0,28 |
 | 142 | Protesto Nacional New PF | R$ 0,49 |
-| 32 | Consulta Quod PF | R$ 0,69 |
+| 32 | Consulta Quod PF (Restritivo + Ações; fonte interna `quod_restritivo_acoes`) | R$ 0,69 |
 | 53 | Protesto Nacional + Informações PF | R$ 0,79 |
 | 35 | Protesto Nacional Provedor 02 PF | R$ 0,79 |
 | 49 | SCPC Net + Protesto + Score PF — **no ar como `credito_score_pf`** | R$ 0,89 |
@@ -79,7 +83,7 @@ cadastral licenciado e veículos para os relatórios. A proposta da Consultei fi
 | 60 | Protesto Nacional + Informações PJ | R$ 0,79 |
 | 143 | Protesto Nacional New PJ | R$ 0,79 |
 | 36 | Protesto Nacional Provedor 02 PJ | R$ 0,79 |
-| 34 | Quod Restritivo PJ | R$ 0,89 |
+| 34 | Quod Restritivo PJ (Restritivo + Ações; fonte interna `quod_restritivo_acoes`) | R$ 0,89 |
 | 58 | SCPC Net + Protesto PJ | R$ 0,89 |
 | 88 | Define Risco Positivo + Score PJ — **no ar como `credito_score_pj`** | R$ 1,29 |
 | 78 | Boa Vista + Quod + Ações PJ — **INATIVA** na tabela | R$ 1,75 |
@@ -122,7 +126,7 @@ cadastral licenciado e veículos para os relatórios. A proposta da Consultei fi
 
 | Prioridade | Consultas | Lacuna que fecha |
 |---|---|---|
-| 1 | Protesto Nacional Provedor 01 (#39/#40) | protesto no R1, Inquilino e R2 (IEPTB pausada, Cenprot SP não liberada) |
+| 1 | Protesto Nacional Completo + Data (#217) | Única consulta de protestos de cartório no R1, no Inquilino e na consulta avulsa de pessoa. |
 | 2 | CADIN Nacional (#52/#59) | dívidas no R1 |
 | 3 | Quod Cadastral PF (#118) | identificação licenciada no lugar da Skynet — ✅ avulsa `cadastro_quod` desde 2026-10-07 |
 | 4 | Localiza Bens Móveis (#139) | veículos no R3 |

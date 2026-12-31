@@ -82,7 +82,7 @@ it('está agendado a cada 10 minutos sem sobrepor', function () {
         ->first(fn ($e) => str_contains($e->command ?? '', 'pje:anubis-renovar'));
 
     expect($evento)->not->toBeNull()
-        ->and($evento->expression)->toBe('*/10 * * * *')
+        ->and($evento->expression)->toBe('3-59/10 * * * *')
         ->and($evento->withoutOverlapping)->toBeTrue()
         ->and($evento->runInBackground)->toBeTrue();
 });

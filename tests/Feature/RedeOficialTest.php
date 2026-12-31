@@ -239,3 +239,15 @@ it('expõe veredito e o bloco do documento arquivado sem inventar nos que não t
     expect($fontes[0])->toMatchArray(['veredito' => 'irregular', 'documento' => 'cnd_federal_direta'])
         ->and($fontes[1])->toMatchArray(['veredito' => null, 'documento' => null]);
 });
+
+it('marca a familia do Estudio em cada fonte da rede', function () {
+    [$lote] = loteRedeTeste(User::factory()->create(), ['_rede_execucao' => ['ativa' => 'protestos', 'fontes' => [
+        ['chave' => 'protestos', 'executada' => 'protestos', 'nome' => 'Protestos', 'atributos' => ['protestos']],
+        ['chave' => 'cnd_federal', 'executada' => 'cnd_federal_direta', 'nome' => 'CND Federal', 'atributos' => ['cnd_federal_direta']],
+    ]]]);
+    $lote->update(['fontes_selecionadas' => ['protestos', 'cnd_federal']]);
+
+    $fontes = app(RedeOficialPresenter::class)->snapshot($lote)['alvos'][0]['fontes'];
+
+    expect(array_column($fontes, 'familia', 'chave'))->toBe(['protestos' => 'dividas', 'cnd_federal' => 'certidoes']);
+});

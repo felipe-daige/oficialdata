@@ -10,7 +10,7 @@
      Uso: qualquer elemento com [data-abrir-novo-calculo] abre.
      Ver public/js/novo-calculo-modal.js. --}}
 <x-modal-painel id="modal-novo-calculo" titulo="Novo cálculo" subtitulo="Qual conta você quer fazer?"
-                largura="32rem" fechar="window.fecharNovoCalculo && window.fecharNovoCalculo()">
+                tamanho="pequena" fechar="window.fecharNovoCalculo && window.fecharNovoCalculo()">
     <div class="space-y-2">
         {{-- A MESMA calculadora (atualização de débito) com duas portas em etapas — o nome que o
              advogado procura. O editor completo continua em /novo sem fluxo, como "modo avançado".

@@ -1,13 +1,15 @@
+import { evidencias, evidenciasAdmin } from '../../Frontend/support/caminhos.mjs';
 import {chromium} from './playwright.mjs';
 import {readFile, writeFile, mkdir} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {login} from './auth.mjs';
 
 const base = process.env.ADMIN_E2E_URL;
-const out = process.env.ADMIN_E2E_OUTPUT || 'assets-privados/marketing-refino-20261018';
+const out = evidencias('marketing-refino-20261018', process.env.ADMIN_E2E_OUTPUT);
 if (!/^http:\/\/(127\.0\.0\.1|172\.\d+\.\d+\.\d+):8918$/.test(base || '')) throw Error('Ambiente isolado obrigatório');
-const credentials = JSON.parse(await readFile(out + '/credentials.json', 'utf8'));
-const fixture = JSON.parse(await readFile(out + '/fixture-manifest.json', 'utf8'));
+const fixtures = evidenciasAdmin(process.env.ADMIN_E2E_OUTPUT);
+const credentials = JSON.parse(await readFile(fixtures + '/credentials.json', 'utf8'));
+const fixture = JSON.parse(await readFile(fixtures + '/fixture-manifest.json', 'utf8'));
 await mkdir(out, {recursive: true});
 const browser = await chromium.launch({headless: true, args: ['--no-sandbox']});
 const results = [];

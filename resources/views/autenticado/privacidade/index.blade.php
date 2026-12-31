@@ -343,22 +343,11 @@
                     <div class="p-4">
                         <p class="text-sm text-gray-500">Portabilidade e acesso (art. 18, LGPD). Download imediato, sem pedido por e-mail.</p>
 
-                        <x-export-menu id="modal-exportar-privacidade" label="Exportar meus dados" titulo="Exportar meus dados" class="w-full mt-4 font-semibold" descricao="JSON reúne os dados do titular. PDF e CSV apresentam os consentimentos; escolha o formato abaixo.">
-                            @foreach([
-                                ['PDF', 'Comprovante de consentimento', 'Situação, trilha e hash de integridade', route('app.privacidade.exportar-pdf')],
-                                ['JSON', 'Dados completos do titular', 'Cadastro, saldo e trilha, legível por máquina', route('app.privacidade.exportar')],
-                                ['CSV', 'Trilha em planilha', 'Um evento por linha, para abrir no Excel', route('app.privacidade.exportar-csv')],
-                            ] as [$formato, $titulo, $descricao, $url])
-                                {{-- download de arquivo: sem data-link, senão o SPA injeta o binário no #app --}}
-                                <a href="{{ $url }}" onclick="document.getElementById('modal-exportar-privacidade').classList.add('hidden')" class="cursor-pointer flex items-start gap-3 p-3 rounded border border-gray-300 hover:bg-gray-50">
-                                    <span class="shrink-0 w-11 text-center px-1 py-0.5 rounded text-sm font-bold tracking-wide text-white" style="background-color: {{ ['PDF' => '#b91c1c', 'JSON' => '#374151', 'CSV' => '#1d4ed8'][$formato] }}">{{ $formato }}</span>
-                                    <span class="min-w-0 flex-1">
-                                        <span class="block text-base font-semibold text-gray-900 leading-tight">{{ $titulo }}</span>
-                                        <span class="block text-sm text-gray-600 mt-1 leading-relaxed">{{ $descricao }}</span>
-                                    </span>
-                                    <svg class="w-3.5 h-3.5 shrink-0 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
-                                </a>
-                            @endforeach
+                        <x-export-menu id="modal-exportar-privacidade" label="Exportar meus dados" titulo="Meus dados" class="w-full mt-4 font-semibold"
+                                       descricao="Portabilidade e acesso, art. 18 da LGPD">
+                            <x-export-option format="pdf" :path="route('app.privacidade.exportar-pdf', [], false)" descricao="Comprovante de consentimento" />
+                            <x-export-option format="json" :path="route('app.privacidade.exportar', [], false)" descricao="Dados completos do titular" />
+                            <x-export-option format="csv" :path="route('app.privacidade.exportar-csv', [], false)" descricao="Trilha de consentimentos em planilha" />
                         </x-export-menu>
                     </div>
                 </div>

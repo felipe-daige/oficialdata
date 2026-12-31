@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-17
+atualizado: 2026-12-28
 owner: OficialData
 tags: [provedor, catalogo, inventario]
 ---
@@ -27,18 +27,19 @@ comprovada; disponíveis no sistema e na API às contas elegíveis. A declaraç�
 | `cade_processos` | [cade](cade/catalogo-operacional.md) | `infosimples` | fora da vitrine |
 | `crf_fgts` | [caixa](caixa/catalogo-operacional.md) | `rpa_crf_fgts` | PF, PJ |
 | `carf_processo` | [carf](carf/catalogo-operacional.md) | `infosimples` | PF, PJ |
-| `cenprot_sp_protestos` | [cenprot](cenprot/catalogo-operacional.md) | `infosimples` | PF, PJ |
 | `protestos` | [cenprot](cenprot/catalogo-operacional.md) | `sollos` | PF, PJ |
 | `cetesb_areas_contaminadas` | [cetesb](cetesb/catalogo-operacional.md) | `datageo` | PF, PJ |
 | `cetesb_cnd` | [cetesb](cetesb/catalogo-operacional.md) | `assistido` | PF, PJ |
 | `cetesb_licenciamento` | [cetesb](cetesb/catalogo-operacional.md) | `cetesb` | PJ |
 | `ceaf` | [cgu](cgu/catalogo-operacional.md) | `portal_transparencia` | PF |
+| `garantia_safra` | [cgu](cgu/catalogo-operacional.md) | `portal_transparencia` | PF (fechada até a prova real) |
 | `ceis` | [cgu](cgu/catalogo-operacional.md) | `portal_transparencia` | PF, PJ |
 | `cepim` | [cgu](cgu/catalogo-operacional.md) | `portal_transparencia` | PJ |
 | `cgu_cnc` | [cgu](cgu/catalogo-operacional.md) | `infosimples` | PF, PJ |
 | `cgu_cnc_agente_publico` | [cgu](cgu/catalogo-operacional.md) | `infosimples` | PF |
 | `cnep` | [cgu](cgu/catalogo-operacional.md) | `portal_transparencia` | PF, PJ |
 | `leniencia` | [cgu](cgu/catalogo-operacional.md) | `portal_transparencia` | PJ |
+| `pep_cgu` | [cgu](cgu/catalogo-operacional.md) | `listas_publicas` | PF (fechada ao público) |
 | `certidao_trf` | [cjf](cjf/catalogo-operacional.md) | `infosimples` | PF, PJ |
 | `certidao_trf_criminal` | [cjf](cjf/catalogo-operacional.md) | `infosimples` | PF, PJ |
 | `certidao_trf_criminal_direta` | [cjf](cjf/catalogo-operacional.md) | `rpa_cjf` | fora da vitrine |
@@ -53,6 +54,7 @@ comprovada; disponíveis no sistema e na API às contas elegíveis. A declaraç�
 | `obito` | [directdata](directdata/catalogo-operacional.md) | `directdata` | fora da vitrine |
 | `obito_parentescos` | [directdata](directdata/catalogo-operacional.md) | `directdata` | fora da vitrine |
 | `vinculos_societarios` | [directdata](directdata/catalogo-operacional.md) | `directdata` | fora da vitrine |
+| `ambiental_documento` | [Ibama e ICMBio](geo-publico/catalogo.md) | `geo_publico` | PF, PJ |
 | `ibama_autuacoes` | [ibama](ibama/catalogo-operacional.md) | `infosimples` | PF, PJ |
 | `ibama_debitos` | [ibama](ibama/catalogo-operacional.md) | `infosimples` | PF, PJ |
 | `ibama_embargos` | [ibama](ibama/catalogo-operacional.md) | `infosimples` | PF, PJ |
@@ -60,7 +62,7 @@ comprovada; disponíveis no sistema e na API às contas elegíveis. A declaraç�
 | `icij_offshore_leaks` | [icij](icij/catalogo-operacional.md) | `listas_publicas` (base própria desde 14/12/2026; `infosimples` por `.env`) | PF, PJ |
 | `sigef_detalhes_parcela` | [incra](incra/catalogo-operacional.md) | `rpa_sigef_detalhes` | PF, PJ |
 | `sigef_parcelas` | [incra](incra/catalogo-operacional.md) | `rpa_sigef_parcelas` | PF, PJ |
-| `sncr_ccir` | [incra](incra/catalogo-operacional.md) | `infosimples` | PF, PJ |
+| `sncr_ccir` | [incra](incra/catalogo-operacional.md) | `infosimples`; caminho direto `incra_ccir` (`sncr_ccir_direta`, 25/12/2026) | PF, PJ |
 | `inpi_marcas_titular` | [inpi](inpi/catalogo-operacional.md) | `inpi_pepi` | PF, PJ |
 | `jucesp_completa` | [jucesp](jucesp/catalogo-operacional.md) | `infosimples` | PJ |
 | `jucesp_documento` | [jucesp](jucesp/catalogo-operacional.md) | `infosimples` | PJ |
@@ -95,6 +97,8 @@ comprovada; disponíveis no sistema e na API às contas elegíveis. A declaraç�
 | `registradores_cadeia_dominial` | [onr](onr/cadeia-dominial.md) | `rpa_ridigital_certidao` | PF, PJ; sob orçamento, BETA, no ar 24/11/2026 |
 | `registradores_matricula` | [onr](onr/catalogo-operacional.md) | `infosimples` | PF, PJ |
 | `onu_sancoes` | [onu](onu/catalogo-operacional.md) | `listas_publicas` (base própria desde 14/12/2026; `infosimples` por `.env`) | PF, PJ |
+| `ue_sancoes` | [ue](ue/catalogo-operacional.md) | `listas_publicas` | PF, PJ (fechada ao público) |
+| `uk_sancoes` | [reino-unido](reino-unido/catalogo-operacional.md) | `listas_publicas` | PF, PJ (fechada ao público) |
 | `pge_sp_cndt` | [pge-sp](pge-sp/catalogo-operacional.md) | `infosimples` | PF, PJ |
 | `pge_sp_divida_ativa` | [pge-sp](pge-sp/catalogo-operacional.md) | `pge_sp` | PF, PJ |
 | `pgfn_devedores` | [pgfn](pgfn/catalogo-operacional.md) | `pgfn_dados_abertos` | PF, PJ |
@@ -122,10 +126,13 @@ comprovada; disponíveis no sistema e na API às contas elegíveis. A declaraç�
 | `cadastro` | [receita-federal](receita-federal/catalogo-operacional.md) | `minhareceita` | PJ |
 | `cadastro_pf` | [receita-federal](receita-federal/catalogo-operacional.md) | `infosimples` | PF |
 | `cafir_imovel` | [receita-federal](receita-federal/catalogo-operacional.md) | `infosimples` | PF, PJ |
+| `cib_imovel` | [receita-federal](receita-federal/cib.md) | `receita_cib` | fechada até a prova real |
+| `rfb_representacao_penal` | [receita-federal](receita-federal/rffp.md) | `rfb_rffp` | aberta (22/12/2026) |
 | `cnd_federal` | [receita-federal](receita-federal/catalogo-operacional.md) | `infosimples` | PF, PJ |
 | `cnd_federal_direta` | [receita-federal](receita-federal/catalogo-operacional.md) | `rfb_certidoes` | fora da vitrine |
 | `cnd_obra` | [receita-federal](receita-federal/catalogo-operacional.md) | `rfb_certidoes` | PF, PJ |
 | `nirf_imovel` | [receita-federal](receita-federal/catalogo-operacional.md) | `infosimples` | PF, PJ |
+| `nirf_imovel_direta` | [receita-federal](receita-federal/catalogo-operacional.md) | `rfb_certidoes` | fora da vitrine, fechada até a prova real |
 | `participacao_societaria` | [receita-federal](receita-federal/catalogo-operacional.md) | `rfb_dump` | PF, PJ |
 | `receita_situacao_fiscal` | [receita-federal](receita-federal/catalogo-operacional.md) | `infosimples` | PF, PJ |
 | `certidao_obito` | [registro-civil](registro-civil/catalogo-operacional.md) | `assistido` | PF — desligada em 12/11/2026 |
@@ -142,6 +149,7 @@ comprovada; disponíveis no sistema e na API às contas elegíveis. A declaraç�
 | `siam_processos` | [semad-mg](semad-mg/catalogo-operacional.md) | `siam` | PF, PJ |
 | `sivisa_sp` | [ses-sp](ses-sp/catalogo-operacional.md) | `infosimples` | PF, PJ |
 | `car_demonstrativo` | [sicar](sicar/catalogo-operacional.md) | `sicar_demonstrativo` | PF, PJ |
+| `mapa_propriedade` | [SICAR e camadas ambientais](geo-publico/catalogo.md) | `geo_publico` | PF, PJ com CAR (fechada) |
 | `car_imovel` | [sicar](sicar/catalogo-operacional.md) | `sicar_wfs` | PF, PJ |
 | `busca_cpf_por_nome` | [skynet](skynet/catalogo-operacional.md) | `skynet` | PF, PJ |
 | `confirmacao_veicular` | [skynet](skynet/catalogo-operacional.md) | `skynet` | PF, PJ |
@@ -364,5 +372,6 @@ comprovada; disponíveis no sistema e na API às contas elegíveis. A declaraç�
 | `falencias` | [tst](tst/catalogo-operacional.md) | `infosimples` | PJ |
 | `credito_score_pf` | [sollos](sollos/README.md) (bureau de crédito, base privada) | `sollos` | PF |
 | `credito_score_pj` | [sollos](sollos/README.md) (bureau de crédito, base privada) | `sollos` | PJ |
-| `cadastro_quod` | [sollos](sollos/README.md) (bureau Quod, base privada) | `sollos` | PF, PJ |
+| `cadastro_quod` | [sollos](sollos/README.md) (bureau Quod, base privada, KYC e avulsa no Estúdio administrativo) | `sollos` | PF, PJ |
+| `quod_restritivo_acoes` | [sollos](sollos/README.md) (bureau Quod, base privada, KYC e avulsa no Estúdio administrativo) | `sollos` | PF, PJ |
 | `renda_presumida` | [sollos](sollos/README.md) (bureau de crédito, base privada) | `sollos` | PF |

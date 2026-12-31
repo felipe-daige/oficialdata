@@ -4,6 +4,12 @@
 // validados em smoke real. São públicas por padrão; o admin ainda pode ocultá-las em
 // `fonte_precos.ativo=false`, e o gate global InfoSimples continua obrigatório.
 $fontesPublicasValidadas = [
+    // Mapa da propriedade rural: provada em produção em 24/12/2026, R$ 0 (docs/provedores/geo-publico/smokes.md).
+    'mapa_propriedade',
+    // Embargos e autos ambientais: provada em produção em 24/12/2026, R$ 0 (docs/provedores/geo-publico/smokes.md).
+    'ambiental_documento',
+    // Garantia-Safra: provada em produção em 24/12/2026, R$ 0 (docs/provedores/cgu/smokes.md).
+    'garantia_safra',
     'certidao_tjgo_civel_1g_pf',
     'certidao_tjgo_criminal_1g_pf',
 
@@ -30,9 +36,6 @@ $fontesPublicasValidadas = [
     'certidao_tjto_civel_2g',
     'certidao_tjto_criminal_2g',
     'certidao_tjto_geral_2g',
-    // Protestos nacionais pela Sollos (2026-10-07): resumo sem datas. A irmã com datas (`protestos`)
-    // já está liberada pelo CSV do .env.
-    'protestos_resumo',
     // CADIN Nacional pela Sollos (2026-10-07): dívida ativa da União, FGTS, Previdência, BB, Bacen e
     // ANM, com inscrição e situação. Fase A aprovou (docs/provedores/sollos/novas-fontes.md).
     'cadin_nacional',
@@ -41,9 +44,12 @@ $fontesPublicasValidadas = [
     // de fora (docs/provedores/sollos/credito-avulsas.md).
     'credito_score_pf',
     'credito_score_pj',
+    'serasa',
     'cadastro_quod',
     // Renda presumida (#83): entrou depois de 3 smokes — a base cobre parte dos CPFs (1 de 3 com dado).
     'renda_presumida',
+    // Cobranças no Quod (#32/#34), do KYC de empresa e da venda avulsa administrativa no Estúdio.
+    'quod_restritivo_acoes',
     // TCU — contas julgadas irregulares (PF/PJ) e o recorte eleitoral (só CPF), fontes NOVAS sem
     // par na revenda. Portal público do TCU, R$ 0 de provedor, medido ao vivo em 2026-09-29
     // (negativas no nosso CNPJ/CPF, positiva na SISTAL, que consta da lista pública).
@@ -789,69 +795,30 @@ $fontesPublicasValidadas = [
      | baixo, e a chave `consultas.cnd_federal_direta.fallback_pago` citada aqui não existe mais
      | (conferido 2026-09-10). O desfecho é honesto — sem certidão e sem cobrança.
      |
-     | ⚠️ Depende de **Google Chrome em amd64**: o Google não publica Chrome para Linux arm64, e com
-     | o chromium de lá o placar é 0/120. Isso exigiu um nó de RPA separado enquanto a VPS era
-     | `aarch64`; desde 2026-09-06 a produção é `x86_64` e o contêiner padrão já traz o binário.
-     | `CndFederalDiretaFonte::pronta()` também exige `RpaClient::configurado()`, então sem robô de
-     | pé a fonte não se anuncia — e, sem fallback, ela simplesmente não é oferecida.
+     | Desde 22/12/2026 o robô é o atendente do CIB no rpa-1 (`docker/rpa/ferramentas/rfb-certidoes.mjs`,
+     | fila `rpa/rfb-certidoes`), no Chrome logado no portal da Receita com o e-CNPJ.
+     | `CndFederalDiretaFonte::pronta()` exige o batimento dele (até 90 s): atendente parado, a fonte
+     | não se anuncia e a `cnd_federal` do provedor atende como sempre.
      |
      | Entra aqui, na lista VERSIONADA, e não no `ADVOCACIA_FONTES_PUBLICAS_LIBERADAS` do `.env`
      | como as outras diretas: a liberação nasceu de uma medição publicada
      | (`docs/provedores/receita-federal/cnd-federal.md`) e vale ser auditável no git, não estado de ambiente.
      */
-    // 🔴 DESLIGADA de novo em 2026-09-04 (2ª vez no mesmo dia), e desta vez por DOIS motivos que se
-    // somam. Ligar de volta é descomentar a linha — mas só depois de os dois caírem.
-    //
-    //  1. **A porta da Receita fechou.** O `023` voltou por volta das 05:47 UTC. Placar desde
-    //     então: 24/24 da sonda num nó amd64 novo e 10/10 do `rpa-cnd` em produção, todas
-    //     `400 "codigo":"023"`. Última entrega do robô foi 05:46 UTC (lote 554). Não é origem fora
-    //     do ar: a InfoSimples entregou o mesmo produto às 07:10, 08:34 e 08:46 — é recusa a NÓS.
-    //
-    //  2. **O fallback pago não existe mais.** Ele foi removido horas antes, por decisão de
-    //     produto (ver cabeçalho de `RfbCertidoesProvider`). Enquanto existia, robô barrado só
-    //     custava alguns segundos e a paga entregava. Sem ele, a troca de instância feita pelo
-    //     `CaminhoDiretoResolver` trocava uma fonte que ENTREGA em ~5 s por uma que entrega 0%.
-    //
-    // Sozinho, nenhum dos dois exigiria desligar. Juntos, significam que cada CND pedida sai sem
-    // certidão — e é a troca de instância, aqui, o único ponto que reverte isso sem tocar no
-    // provider. Fora da lista, `pronta()` devolve false, o resolver não troca nada e a
-    // `CndFederalFonte` do provedor volta a atender como sempre atendeu.
-    //
-    // ⚠️ Religar só faz sentido com o `023` reaberto E com um nó que caiba no orçamento de 20 s do
-    // cliente (`rpa.cnd_federal.timeout`): o free tier gasta 165–218 s por volta. Medições em
-    // docs/provedores/receita-federal/cnd-federal.md §"Medição 2026-09-04".
-    //
-    // Histórico do 1º desligamento (lote 555, o `retry` que fazia o motor retentar o robô em
-    // ciclos de ~10 min): docs/provedores/receita-federal/cnd-federal.md §"POR QUE FOI DESLIGADA".
-    // 🔴 DESLIGADA — mas por um motivo DIFERENTE do que se pensava, e a diferença importa para
-    // quem for religar.
-    //
-    // O `023` NÃO é (só) recusa permanente da Receita, e também NÃO é (só) máquina. Medido em
-    // 2026-09-04, receita de produção num nó E4.Flex (2 OCPU / 16 GB, sa-saopaulo-1):
-    //
-    //   20:24–20:26 → captcha passou em 4 de 4. Três PDFs pela 2ª via: 9,3 s · 10,9 s · 69,8 s.
-    //                 (a quarta deu `020` — a Receita recusando emitir para AQUELE CNPJ, não
-    //                 captcha.)
-    //   20:44–20:50 → 0 de 17, todas `023`.
-    //
-    // O mesmo padrão no nó free tier: entregou 04:00–05:46 e depois deu `023` o dia inteiro.
-    // Duas máquinas, dois IPs, a mesma forma — uma janela que funciona e depois horas fechada.
-    // A leitura que sobra é COTA POR IP: um punhado de voltas passa, o resto é recusado. No dia
-    // do teste foram ~49 voltas nesse IP; produção faz ~1 consulta por dia.
-    //
-    // ⚠️ Isso muda o que precisa ser medido antes de religar. Não é "a máquina aguenta?" — é
-    // "quantas voltas por dia esse IP tem, e em quanto tempo a cota volta?". Sem essa resposta,
-    // religar entrega nas primeiras consultas do dia e nada nas seguintes — o pior desfecho
-    // possível, porque parece funcionar.
-    //
-    // ⚠️ E religar exige revisar `rpa.cnd_federal.timeout` (hoje 45 s, casado com um nó sadio: no
-    // free tier a volta custa 165–218 s e nenhuma cabe).
-    //
-    // Correção de rota registrada: a sonda que mediu 24/24 `023` era instrumento ruim — replicava
-    // só o `validar-contribuinte`, não a receita inteira do `emissao.js`. Foi ela que produziu o
-    // diagnóstico errado de "parede permanente". Medir com o código de PRODUÇÃO é o que separou
-    // máquina, origem e cota.
-    // 'cnd_federal_direta',
+    // 🟢 RELIGADA em 22/12/2026, PF e PJ. Desligada desde 2026-09-04 porque a porta da tela
+    // (`validar-contribuinte`) recusava o Chrome limpo do rpa-1 com `023`, sem fallback pago por trás.
+    // Medido em 22/12: no Chrome do atendente do CIB, logado no portal com o e-CNPJ, a mesma porta abre
+    // sem desafio (R$ 0 de captcha). Provas: PJ 2ª via 13 s, PF 2ª via 15 s, PJ emissão nova 29 s, os
+    // três com PDF oficial. O robô do rpa-1 limpo ainda dá `023` (controle do mesmo dia).
+    // Obra (`cnd_obra`) segue fora: sem CNO próprio para provar.
+    // Imóvel rural (`nirf_imovel_direta`, 24/12/2026): o tipo ITR da mesma tela, caminho direto da
+    // `nirf_imovel`. Fica FORA até a prova com certidão real de um NIRF/CIB conhecido
+    // (`consulta:smoke-fonte nirf_imovel_direta`); entrar aqui tira a `nirf_imovel` da revenda.
+    // Histórico das duas quedas de 2026-09-04 e da cota por IP:
+    // docs/provedores/receita-federal/cnd-federal.md §"POR QUE FOI DESLIGADA" e §"Medição 2026-09-04".
+    'cnd_federal_direta',
+    // CCIR do Incra por robô próprio (25/12/2026): tela pública do SNCR, Chrome honesto novo por pedido, hCaptcha
+    // liberado sem desafio. Prova: CCIR real com PDF e titular divergente recusado (docs/provedores/incra/ccir.md).
+    'sncr_ccir_direta',
 
     // Justiça Federal pelo robô próprio no portal do CJF (2026-09-27), caminho direto das
     // `certidao_trf` / `certidao_trf_criminal`. PROVADA em PJ (docs/provedores/cjf/cjf-certidao-unificada.md),
@@ -1036,6 +1003,13 @@ $fontesPublicasValidadas = [
     // Situação fiscal do imóvel (07/12/2026), provada em produção pelo caminho completo da fonte:
     // Itapecerica da Serra, IPTU 2026 em aberto e inscrição inválida, R$ 0. docs/provedores/prefeituras/smokes.md
     'situacao_fiscal_imovel',
+    // CIB do imóvel (22/12/2026), provado em produção pelo atendente do rpa-1: CIB do Rio
+    // (VQ9GCFQ-1), inscrição de Dourados/MS, inscrição sem CIB e CIB inexistente, R$ 0.
+    // docs/provedores/receita-federal/smokes.md
+    'cib_imovel',
+    // Representações fiscais para fins penais da Receita (22/12/2026), portal público sem captcha,
+    // provado contra a origem real com R$ 0 (nada consta e relatório em PDF). docs/provedores/receita-federal/rffp.md
+    'rfb_representacao_penal',
 ];
 
 // PESQUISA processual: relação de processos por parte + espelho da tela do tribunal. NÃO é
@@ -1323,6 +1297,9 @@ $fontesPesquisaProcessual = [
 // tribunal, então é esta linha que faz aquele produto existir pela primeira vez.
 // Evidência: `assets-privados/smokes/2026-09-12-tjsp-sco-pf/`.
 $fontesPfValidadas = [
+    // CCIR do Incra (25/12/2026): o robô próprio emite para titular PF (CPF, natureza "Produtor Rural"). Medido com
+    // CPF que não é do imóvel: o Incra recebeu e recusou com "dados divergentes", R$ 0. Produtor rural é quase sempre PF.
+    'sncr_ccir',
     // PF TJMS: criminal homologada em 12/10/2026 (664117, sem SEEU). Cível, falência e inventários
     // pelo portal eproc em 23/11/2026 (pedidos 13763, 13765 e 13767, PDF aberto, CPF do dono).
     'certidao_tjms_direta',
@@ -1357,6 +1334,10 @@ $fontesPfValidadas = [
     'certidao_tjrj_criminal',
     'certidao_tjrj_falencia',
     'certidao_tjrj_fazendaria',
+
+    // PF TJDFT, só a cível (NUCER): CPF do dono em 22/12/2026, nome conferido pelo tribunal, certidão
+    // NEGATIVA com selo `2026.CTD.B4Q0.CS37.J8NW.TUV3.31IH` e o CPF impresso. R$ 0 (API pública + ALTCHA).
+    'certidao_tjdft_civel',
 
     'certidao_tjsp_falencias_direta',
     'certidao_tjsp_inventarios_direta',
@@ -1423,8 +1404,7 @@ return [
         'tjba_pje_segundo_grau',
         // Provedor Direct Data, custo real R$1,84 — R$0,40 nela seria vender abaixo do custo.
         'vinculos_societarios',
-        // Idem: `protestos` migrou para a Direct Data em 2026-08-27 e custa R$3,50 de tabela. No
-        // preço fixo do plano (piso R$0,40) cada consulta daria ~R$3,10 de prejuízo.
+        // A nacional com datas custa R$ 1,80 na Sollos #217 e exige preço próprio.
         'protestos',
         // Idem: `historico_veicular` é Direct Data e custa R$ 1,80 de tabela. No piso de
         // R$ 0,40 do preço fixo por plano, cada consulta daria R$ 1,40 de prejuízo.
@@ -1467,7 +1447,7 @@ return [
     'precos_sem_desconto' => [
         'investigativa_cpf', 'busca_cpf_por_nome', 'titular_telefone', 'titular_email',
         // O `precoDe()` já devolve o preço do plano (desconto percentual); não descontar de novo.
-        'tjba_pje_primeiro_grau', 'tjba_pje_segundo_grau',
+        'tjba_pje_primeiro_grau', 'tjba_pje_segundo_grau', 'quod_restritivo_acoes',
     ],
 
     // Expansão de páginas sob demanda (fontes `FontePaginada` — hoje só o TJSP, 25 por página).
@@ -1612,7 +1592,7 @@ return [
 
     'fontes_publicas_liberadas' => array_values(array_unique(array_merge(
         $fontesPublicasValidadas,
-        $fontesPublicasAdicionais,
+        \App\Support\Consultas\FontesRetiradas::filtrar($fontesPublicasAdicionais),
     ))),
 
     // Regionais trabalhistas com `200` PROVADO na consulta unificada `tribunal/trt/processo`.
@@ -1644,6 +1624,9 @@ return [
     // junto a exigência de finalidade dela, que é controle de LGPD e não tem relação com origem.
     //
     // Entrar aqui é decisão de produto. Fonte de agregador sem contrato nasce nesta lista.
+    'fontes_somente_admin' => ['serasa'],
+    'fontes_credito_estudio' => ['serasa', 'quod_restritivo_acoes'],
+
     'fontes_liberacao_por_conta' => array_values(array_filter(array_map(
         'trim',
         explode(',', (string) env('ADVOCACIA_FONTES_LIBERACAO_POR_CONTA',
@@ -1684,6 +1667,7 @@ return [
         'credito_score_pf' => true,
         'credito_score_pj' => true,
         'cadastro_quod' => true,
+        'quod_restritivo_acoes' => true,
         'renda_presumida' => true,
         'serasa' => true,
         // Placa: revela proprietário. Fora de `fontes_publicas_liberadas` (preço pendente).
@@ -1816,6 +1800,10 @@ return [
         'certidao_tjba_interdicao' => ['nome', 'rg', 'orgao_expedidor', 'nacionalidade', 'estado_civil', 'nome_mae'],
         'certidao_tjba_eleitoral_2g' => ['nome', 'rg', 'orgao_expedidor', 'nacionalidade', 'estado_civil', 'nome_mae'],
         'certidao_tjba_juizado_criminal' => ['nome', 'rg', 'orgao_expedidor', 'nacionalidade', 'estado_civil', 'nome_mae'],
+        // TJDFT (NUCER, 20/12/2026): só a cível tem ramo PF. O tribunal confere o PRIMEIRO nome na Receita,
+        // então o nome é obrigatório; filiação só nas criminal e especial, que seguem só PJ. Provada em
+        // 22/12/2026 (`$fontesPfValidadas`).
+        'certidao_tjdft_civel' => ['nome'],
         // TJMT (SEC, 2026-10-15): CPF + data de nascimento; o nome vem do próprio cadastro do tribunal.
         'certidao_tjmt_civel' => ['birthdate'],
         'certidao_tjmt_criminal' => ['birthdate'],
@@ -1896,6 +1884,16 @@ return [
      *
      * Fonte sem entrada aqui não ganha exigência nenhuma (comportamento idêntico a antes).
      */
+    /*
+     * OU entre grupos de campos do BEM, que `requisitos_alvo` (uma lista só, E) não expressa. Com um
+     * grupo completo, `requisitos_alvo` da fonte fica satisfeito; sem nenhum, vale a lista normal (é
+     * ela que a tela pede). Lido por `AplicabilidadeMatriz::camposFaltantes()`.
+     */
+    'requisitos_alvo_alternativos' => [
+        // CIB do imóvel: o próprio CIB, OU cidade + UF + inscrição do IPTU (a API de documentos manda os três).
+        'cib_imovel' => [['cib'], ['imovel_municipio', 'imovel_uf', 'inscricao_imobiliaria']],
+    ],
+
     'requisitos_pf_alternativos' => [
         // TJSP distribuição: RG sozinho, OU a declaração de que o alvo tem CIN (o número dela É o
         // CPF — `TjspDistribuicaoFonteBase::identidade()` já lê os dois exatamente assim).
@@ -2060,7 +2058,11 @@ return [
         // Vertical rural: o alvo continua sendo o CPF/CNPJ do consulente, e o IMÓVEL entra pelo
         // seu próprio identificador.
         'cafir_imovel' => ['cib'],
+        // CIB urbano pela tela da Receita: na tela de consulta entra só pelo CIB. Cidade + inscrição
+        // do IPTU chegam pela API de documentos (`DocumentosApi`), que monta o alvo inteiro.
+        'cib_imovel' => ['cib'],
         'nirf_imovel' => ['nirf'],
+        'mapa_propriedade' => ['car'],
         'car_imovel' => ['car'],
         // Demonstrativo e ONR entram pelo MESMO número do CAR — campo já existe na tela.
         'car_demonstrativo' => ['car'],
@@ -2068,6 +2070,7 @@ return [
         // O CCIR endereça o imóvel, não o titular: a doc pública diz "todos opcionais", mas o
         // smoke de 2026-07-28 provou 606 FATURADO sem este trio.
         'sncr_ccir' => ['codigo_imovel', 'uf_sede', 'municipio_sede'],
+        'sncr_ccir_direta' => ['codigo_imovel', 'uf_sede', 'municipio_sede'],
         // Drill-down da parcela certificada: o alvo do lote segue sendo o CPF/CNPJ investigado, e
         // quem endereça a consulta é o CÓDIGO DA PARCELA — que vem por prefill do bem descoberto
         // pela `sigef_parcelas`, nunca da cabeça do usuário. Mesmo desenho da `confirmacao_veicular`
@@ -2147,7 +2150,8 @@ return [
         'imovel_cidade' => 'Município do imóvel (SP)',
         'cno' => 'CNO da obra',
         'afericao' => 'Aferição da obra',
-        'cib' => 'CIB do imóvel rural',
+        // O CIB unificou o código rural (CAFIR) e o urbano (Sinter): o mesmo campo serve aos dois.
+        'cib' => 'CIB do imóvel',
         'nirf' => 'NIRF do imóvel rural',
         'car' => 'Nº do CAR',
         'codigo_imovel' => 'Código do imóvel no SNCR',
@@ -2572,6 +2576,8 @@ return [
         'cepim' => 'federal',
         'leniencia' => 'federal',
         'ceaf' => 'federal',
+        'pep_cgu' => 'federal',
+        'garantia_safra' => 'federal',
         'tce_sp_apenados' => 'estadual',
         'sit_trabalho_escravo' => 'federal',
         // OFAC é do Tesouro dos EUA, ONU é organismo multilateral e o ICIJ é um consórcio de
@@ -2579,9 +2585,12 @@ return [
         // uma certidão oficial que essas fontes não são.
         'ofac_sancoes' => 'internacional',
         'onu_sancoes' => 'internacional',
+        'ue_sancoes' => 'internacional',
+        'uk_sancoes' => 'internacional',
         'icij_offshore_leaks' => 'internacional',
 
         // Ambiental — IBAMA é autarquia federal.
+        'ambiental_documento' => 'federal',
         'ibama_embargos' => 'federal',
         'ibama_debitos' => 'federal',
         'ibama_regularidade' => 'federal',
@@ -2598,10 +2607,15 @@ return [
         // extrajudicial (cartório), e a prefeitura responde pelo imóvel urbano.
         'sigef_parcelas' => 'federal',
         'sigef_detalhes_parcela' => 'federal',
+        'mapa_propriedade' => 'federal',
         'car_imovel' => 'federal',
         'cafir_imovel' => 'federal',
+        'cib_imovel' => 'federal',
+        'rfb_representacao_penal' => 'federal',
         'nirf_imovel' => 'federal',
+        'nirf_imovel_direta' => 'federal',
         'sncr_ccir' => 'federal',
+        'sncr_ccir_direta' => 'federal',
         'car_demonstrativo' => 'federal',
         'onr_mapa_registro' => 'cartorio',
         'registradores_matricula' => 'cartorio',
@@ -2651,13 +2665,13 @@ return [
         // Passivo e insolvência
         'pgfn_devedores' => 'federal',
         'protestos' => 'cartorio',
-        'protestos_resumo' => 'cartorio',
         'cadin_nacional' => 'federal',
         'credito_score_pf' => 'privada',
         'credito_score_pj' => 'privada',
+        'serasa' => 'privada',
         'cadastro_quod' => 'privada',
+        'quod_restritivo_acoes' => 'privada',
         'renda_presumida' => 'privada',
-        'cenprot_sp_protestos' => 'cartorio',
         // Marcada "Base Federal" no catálogo Direct Data. Não é o RENAVAM ao vivo (é base
         // revendida), mas o ALCANCE declarado é nacional — e é o alcance que a esfera diz.
         'historico_veicular' => 'federal',
@@ -2794,7 +2808,7 @@ return [
      */
     // Bureau de crédito (2026-10-07): mesmo critério do protesto — dinheiro de terceiro sai da nossa
     // conta e o dado é sensível.
-    'fontes_exigem_deposito' => ['protestos', 'protestos_resumo', 'credito_score_pf', 'credito_score_pj', 'cadastro_quod', 'serasa', 'renda_presumida', 'pesquisa_previa_bens', 'registradores_matricula', 'registradores_certidao', 'registradores_cadeia_dominial', 'registradores_pesquisa_qualificada',
+    'fontes_exigem_deposito' => ['protestos', 'credito_score_pf', 'credito_score_pj', 'cadastro_quod', 'quod_restritivo_acoes', 'serasa', 'renda_presumida', 'pesquisa_previa_bens', 'registradores_matricula', 'registradores_certidao', 'registradores_cadeia_dominial', 'registradores_pesquisa_qualificada',
         // Certidões por tipo do RI Digital (01/12/2026): emolumento da nossa conta PJ, como as irmãs.
         'registradores_certidao_onus', 'registradores_certidao_vintenaria', 'registradores_certidao_transcricao', 'registradores_documento_arquivado',
         'registradores_certidao_propriedade', 'registradores_certidao_pacto', 'registradores_certidao_condominio', 'registradores_certidao_livro3_garantias',
@@ -3724,6 +3738,10 @@ return [
             'descricao' => 'Acordos de leniência firmados com a CGU. Não é sanção, mas é fato relevante de '
                 .'integridade.',
         ],
+        'garantia_safra' => [
+            'tipos_pessoa' => ['PF'],
+            'descricao' => 'Pagamentos do Garantia-Safra por CPF ou NIS, com mês de referência, município, UF e valor.',
+        ],
         'ceaf' => [
             'tipos_pessoa' => ['PF'],
             'descricao' => 'Expulsões da administração federal: demissão, cassação de aposentadoria e '
@@ -3815,6 +3833,15 @@ return [
                 .'não as execuções da CNDT.',
             'tipos_pessoa' => ['PF', 'PJ'],
             'requer_autenticacao' => true,
+        ],
+        'rfb_representacao_penal' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Representações da Receita Federal ao Ministério Público Federal por crime tributário ou '
+                .'previdenciário: processo, data do envio, responsáveis e o crime apontado.',
+            'especificidades' => [[
+                'rotulo' => 'Desde 2018',
+                'texto' => 'A Receita publica as representações enviadas desde 14/11/2018. Empresa é pesquisada pela raiz do CNPJ, com matriz e filiais.',
+            ]],
         ],
         'sit_trabalho_escravo' => [
             'tipos_pessoa' => ['PF', 'PJ'],
@@ -3930,6 +3957,24 @@ return [
             'descricao' => 'Pesquisa nominal na lista consolidada do Conselho de Segurança da ONU.',
             'especificidades' => [['rotulo' => 'Busca nominal', 'texto' => 'Busca nominal com search_score; resultado exige revisão humana.']],
         ],
+        'ue_sancoes' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Pesquisa nominal na lista consolidada de sanções financeiras da União Europeia.',
+            'especificidades' => [['rotulo' => 'Busca nominal', 'texto' => 'Busca nominal com score de semelhança; resultado exige revisão humana.']],
+        ],
+        'uk_sancoes' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Pesquisa nominal na lista de sanções do Reino Unido.',
+            'especificidades' => [['rotulo' => 'Busca nominal', 'texto' => 'Busca nominal com score de semelhança; resultado exige revisão humana.']],
+        ],
+        'pep_cgu' => [
+            'tipos_pessoa' => ['PF'],
+            'descricao' => 'Cargos públicos na lista mensal de pessoas expostas politicamente da CGU.',
+            'especificidades' => [[
+                'rotulo' => 'CPF parcial e nome',
+                'texto' => 'A CGU publica só parte do CPF: o achado é indício e deve ser confirmado com a pessoa. A lista não traz parentes nem colaboradores.',
+            ]],
+        ],
         'icij_offshore_leaks' => [
             'tipos_pessoa' => ['PF', 'PJ'],
             'descricao' => 'Pesquisa nominal na base Offshore Leaks; uma ocorrência é vínculo potencial.',
@@ -3947,18 +3992,6 @@ return [
                 'texto' => 'O CCM é a inscrição municipal de quem presta serviço na cidade de São '
                     .'Paulo. Empresa de outro município não tem CCM, tem a inscrição da prefeitura '
                     .'dela, que esta consulta não enxerga.',
-            ]],
-        ],
-        // CENPROT-SP: irmã da `protestos` (IEPTB nacional), que está PAUSADA na origem. Origens
-        // distintas — esta cobre só SP, mas está de pé. Não são substitutas.
-        'cenprot_sp_protestos' => [
-            'tipos_pessoa' => ['PF', 'PJ'],
-            'descricao' => 'Protestos registrados nos cartórios de protesto do estado de São Paulo.',
-            'especificidades' => [[
-                'rotulo' => 'Só São Paulo',
-                'peso' => 3,
-                'texto' => 'Consulta os cartórios paulistas. Protesto em cartório de outro estado '
-                    .'não aparece aqui.',
             ]],
         ],
         'anvisa_empresa' => [
@@ -4388,6 +4421,7 @@ return [
         // F9 — dados societários da JUCESP: somente catálogo até confirmar contrato/login.
 
         // Ambiental.
+        'ambiental_documento' => ['tipos_pessoa' => ['PF', 'PJ'], 'descricao' => 'Embargos e autos de infração nas bases abertas do Ibama e do ICMBio.'],
         'ibama_embargos' => [
             'tipos_pessoa' => ['PF', 'PJ'],
             'descricao' => 'Certidão de nada consta de embargos ambientais aplicados pelo IBAMA.',
@@ -4775,6 +4809,7 @@ return [
         ],
         // Vertical rural — classes escritas em 2026-07-28 a partir da doc PÚBLICA da InfoSimples.
         // Seguem gated até o smoke com identificador real de cada uma.
+        'mapa_propriedade' => ['tipos_pessoa' => ['PF', 'PJ'], 'documentos_label' => 'CPF/CNPJ + CAR', 'descricao' => 'Cruza o polígono do CAR com embargos, autuações, parcelas do SIGEF com matrícula, áreas protegidas, assentamentos, quilombolas, desmatamento, autorizações de supressão e outros CARs.'],
         'car_imovel' => [
             'tipos_pessoa' => ['PF', 'PJ'],
             'documentos_label' => 'CPF/CNPJ + CAR',
@@ -4785,6 +4820,12 @@ return [
             'tipos_pessoa' => ['PF', 'PJ'],
             'documentos_label' => 'CPF/CNPJ + CIB',
             'descricao' => 'Ficha do imóvel rural no CAFIR da Receita Federal, incluindo titular e área.',
+        ],
+        'cib_imovel' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'documentos_label' => 'Cidade + inscrição do IPTU ou CIB',
+            'descricao' => 'Cadastro do imóvel no Cadastro Imobiliário Brasileiro (CIB): situação, áreas, tipo e endereço. Não mostra o dono.',
+            'especificidades' => [['rotulo' => 'Sem dono', 'texto' => 'O CIB não mostra o dono. Para saber quem é o dono, peça a matrícula.']],
         ],
         'nirf_imovel' => [
             'tipos_pessoa' => ['PF', 'PJ'],
@@ -5055,20 +5096,10 @@ return [
             'tipos_pessoa' => ['PF', 'PJ'],
             'requer_autenticacao' => true,
         ],
-        // `requer_autenticacao` caiu para `false` em 2026-08-27 junto com a troca de provedor: a
-        // exigência de credencial era da InfoSimples (login GOV.BR do solicitante em cada chamada),
-        // não da origem. A Direct Data lê o mesmo IEPTB sem login, e manter a flag pintaria na
-        // vitrine um selo "Certificado digital" que já não existe.
+        // A nacional da Sollos #217 aceita CPF ou CNPJ sem login do solicitante.
         'protestos' => [
             'descricao' => 'Títulos protestados em cartórios do país inteiro, COM a data de cada protesto, '
                 .'o valor e o cartório. Não informa quem protestou e não é certidão de cartório.',
-            'tipos_pessoa' => ['PF', 'PJ'],
-            'requer_autenticacao' => false,
-        ],
-        'protestos_resumo' => [
-            'descricao' => 'Quantidade, valor total e cartórios dos títulos protestados no país inteiro. '
-                .'SEM a data dos protestos, para ver as datas, use "Protestos Nacionais, com a data de '
-                .'cada protesto". Não informa quem protestou e não é certidão de cartório.',
             'tipos_pessoa' => ['PF', 'PJ'],
             'requer_autenticacao' => false,
         ],
@@ -5089,6 +5120,11 @@ return [
             'descricao' => 'Score de crédito do CNPJ (estimativa da origem) e as negativações em bureau: credor, '
                 .'data, valor e base. Não informa protestos, para isso, use Protestos Nacionais. Informação de bureau de crédito (base privada). Não é certidão e não substitui a consulta formal ao SPC/Serasa/Boa Vista.',
             'tipos_pessoa' => ['PJ'],
+            'requer_autenticacao' => false,
+        ],
+        'serasa' => [
+            'descricao' => 'Score, negativações, protestos e cheques sem fundo da Serasa para CPF ou CNPJ.',
+            'tipos_pessoa' => ['PF', 'PJ'],
             'requer_autenticacao' => false,
         ],
         'cadastro_quod' => [
@@ -6100,8 +6136,9 @@ return [
             'descricao' => 'Certidão de Distribuição Cível do TJDFT ("Nada Consta"), emitida na hora pelo NUCER, '
                 .'cobrindo a 1ª e a 2ª instâncias de todo o Distrito Federal, com selo digital e validade de 30 dias.',
             'uf_escopo' => ['DF'],
-            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos no Distrito Federal, vale para empresa de qualquer estado.',
-            'tipos_pessoa' => ['PJ'],
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos no Distrito Federal, vale para pessoa ou empresa de qualquer estado.',
+            // PF provada em 22/12/2026 (`$fontesPfValidadas`): CPF com o nome, que o tribunal confere.
+            'tipos_pessoa' => ['PF', 'PJ'],
             'especificidades' => [[
                 'rotulo' => 'Só o polo passivo',
                 'leitura' => 'Só o polo passivo: a certidão não mostra as ações em que a parte é autora.',
@@ -6122,6 +6159,10 @@ return [
                 'rotulo' => 'Pode ir para análise',
                 'peso' => 3,
                 'texto' => '⚠️ Quando o tribunal encontra partes que precisam de triagem humana, ele não emite na hora: encaminha o pedido ao NUCER, que responde por e-mail. Nesse caso a consulta volta INDISPONÍVEL e nada é cobrado, e isso NÃO é veredito, porque a triagem existe justamente para separar o consultado de homônimos.',
+            ], [
+                'rotulo' => 'CPF pede o nome',
+                'peso' => 2,
+                'texto' => 'Para pessoa física, o TJDFT confere o primeiro nome informado com o cadastro da Receita Federal antes de emitir. Se o nome não conferir, a consulta volta INDISPONÍVEL e nada é cobrado.',
             ]],
         ],
         'certidao_tjdft_falencia' => [
@@ -7289,11 +7330,9 @@ return [
     // custo ÷ (1 − este %), que é o ponto de equilíbrio: o líquido da venda paga o fornecedor e mais
     // nada. Sem a marca, o custo puro perde este percentual em cada consulta paga.
     'custo_impostos_taxas_pct' => (float) env('ADVOCACIA_CUSTO_IMPOSTOS_TAXAS_PCT', 15),
-    // Cesta "Protesto e dívida ativa" dos planos (repasse da escada 2026-10, 2026-10-08): 3ª cota,
-    // fora das consultas e certidões, 1 unidade por fonte. Só fonte BARATA e não sensível da Sollos
-    // (pior caso R$ 0,28/unidade). O protesto COM datas (R$ 1,80) fica fora de propósito: é a venda
-    // adicional quando o resumo dá positivo. Fonte nova aqui muda o pior caso de todos os planos.
-    'cesta_protesto_divida' => ['protestos_resumo', 'cadin_nacional'],
+    // Cota dos planos antigos. Só CADIN Nacional permanece na cesta. A consulta com datas
+    // conserva a regra própria e nunca substitui automaticamente uma escolha anterior.
+    'cesta_protesto_divida' => ['cadin_nacional'],
     'custo_maximo' => [
         // CEAT em ciclo: custo medido de solver; não confundir com preço do produto.
         'ceat_trt_direta' => 0.015,
@@ -7344,7 +7383,7 @@ return [
         // plano Gratuito.
         'cadastro' => 0.00,
         // PJe TJBA: preço da categoria processos (`preco_gratuito_por_categoria`), desde 2026-10-06.
-        // Gratuita na plataforma; PricingCatalogService limita antes da primeira compra.
+        // Gratuita na plataforma; PricingCatalogService limita a 15 grátis por dia para quem não assina.
         'participacao_societaria' => 0.00,
         // Chave LEGADA (2026-09-03): a Análise Fiscal virou parte do cadastro grátis e saiu da
         // vitrine. Preço 0 aqui porque 5 lotes, 3 kits e os presets ainda carregam a chave — sem
@@ -7475,11 +7514,8 @@ return [
         'cgu_cnc' => 2.00,
         'cgu_cnc_agente_publico' => 2.00,
 
-        // Protestos nacionais pela Sollos: COM datas (#217, custo R$ 1,80) a R$ 9,90 desde
-        // 2026-10-08 (mercado R$ 11,90–29,90) e o resumo SEM datas (#39/#40, custo R$ 0,28) a
-        // R$ 2,99. Preço CHEIO (Gratuito); os planos levam o desconto percentual.
+        // Protestos nacionais com datas (Sollos #217), preço cheio do Gratuito.
         'protestos' => 9.90,
-        'protestos_resumo' => 2.99,
         // CADIN Nacional pela Sollos (#52/#59, custo R$ 0,19), 2026-10-07.
         'cadin_nacional' => 2.99,
         // Bureau de crédito pela Sollos: score PF/PJ (custo 0,89 / 1,29) a R$ 9,90 desde 2026-10-08
@@ -7488,6 +7524,8 @@ return [
         // (Felipe; era R$ 2,99). Preço CHEIO (Gratuito).
         'credito_score_pf' => 9.90,
         'credito_score_pj' => 9.90,
+        'quod_restritivo_acoes' => 2.99, // venda avulsa no Estúdio
+        'serasa' => 9.90, // provisório, preço em aberto
         'cadastro_quod' => 9.90,
         'renda_presumida' => 2.99,
 
@@ -7570,11 +7608,14 @@ return [
         'cade_processos' => 0.24, // 2 chamada(s) paga(s)
         'cafir_imovel' => 0.26, // 1 chamada(s) paga(s)
         'car_demonstrativo' => 0.24, // 1 chamada(s) paga(s)
+        'mapa_propriedade' => 0.0,
         'car_imovel' => 0.20, // 1 chamada(s) paga(s)
+        'cib_imovel' => 0.04, // captcha do login do portal, rateado (atendente próprio)
+        'rfb_representacao_penal' => 0.00, // portal público da Receita, sem captcha
         'carf_processo' => 0.20, // 3 chamada(s) paga(s)
+        'garantia_safra' => 0.00,
         'ceaf' => 0.24, // 1 chamada(s) paga(s)
         'ceis' => 0.24, // 5 chamada(s) paga(s)
-        'cenprot_sp_protestos' => 0.30, // 6 chamada(s) paga(s)
         'cepim' => 0.24, // 1 chamada(s) paga(s)
         // 🟢 Caminho direto medido em 2026-09-28 (`certidao_mpf_direta`, robô no portal do MPF):
         // R$ 0,00 de provedor. Ledger da revenda até ali: 26 chamadas, média R$ 0,252, máx R$ 0,26.
@@ -7609,6 +7650,7 @@ return [
         'cvm_processo_administrativo' => 0.20, // 4 chamada(s) paga(s)
         'ibama_autuacoes' => 0.26, // 4 chamada(s) paga(s)
         'ibama_debitos' => 0.28, // 4 chamada(s) paga(s)
+        'ambiental_documento' => 0.0,
         'ibama_embargos' => 0.26, // 5 chamada(s) paga(s)
         'ibama_regularidade' => 0.20, // 4 chamada(s) paga(s)
         'icij_offshore_leaks' => 0.24, // 2 chamada(s) paga(s)
@@ -7833,13 +7875,13 @@ return [
     | daria à tabela de custo o poder de zerar fonte por engano de digitação.
     */
     'custo_provedor_tabela' => [
-        // Sollos (2026-10-07): protestos com datas (#217) e resumo sem datas (#39/#40).
+        // Protestos nacionais com datas (Sollos #217).
         'protestos' => 1.80,
-        'protestos_resumo' => 0.28,
         'cadin_nacional' => 0.19,
         // Bureau de crédito (Sollos, 2026-10-07). Quod: o maior dos dois ids (#119 PJ; o #118 PF é 0,59).
         'credito_score_pf' => 0.89,
         'credito_score_pj' => 1.29,
+        'serasa' => 5.49,
         'cadastro_quod' => 0.79,
         'renda_presumida' => 0.12,
         // Direct Data — as três restantes. Custo de tabela citado nas escadas de `precos_por_plano`.
@@ -9668,11 +9710,15 @@ return [
         'spu_certidao_imoveis' => 'terreno de marinha uniao foro laudemio certidao imovel publico',
 
         // Rural.
+        'garantia_safra' => 'garantia safra seca semiarido agricultor familiar beneficio',
         'sigef_parcelas' => 'fazenda sitio chacara terra rural gleba incra georreferenciamento area rural',
         'sigef_detalhes_parcela' => 'fazenda terra rural gleba incra georreferenciamento matricula rural',
+        'mapa_propriedade' => 'mapa propriedade rural sobreposicao terra indigena unidade conservacao desmatamento prodes embargo car sigef matricula assentamento quilombola supressao',
         'car_imovel' => 'cadastro ambiental rural fazenda sitio area rural poligono reserva legal',
         'car_demonstrativo' => 'reserva legal app area de preservacao fazenda rural ambiental',
         'cafir_imovel' => 'itr terra nua fazenda imovel rural receita',
+        'cib_imovel' => 'cib cpf do imovel cadastro imobiliario brasileiro sinter inscricao iptu',
+        'rfb_representacao_penal' => 'rffp representacao fiscal fins penais crime tributario sonegacao ministerio publico receita',
         'nirf_imovel' => 'itr nirf cib fazenda imovel rural receita certidao rural',
         'sncr_ccir' => 'ccir incra fazenda imovel rural certificado cadastro rural',
 
@@ -9686,6 +9732,7 @@ return [
         'certidao_mpsp_criminal' => 'certidao criminal ministerio publico sao paulo noticia de fato procedimento investigatorio mpsp caocrim',
         'certidao_tjsp_criminal_2grau' => 'certidao criminal segundo grau segunda instancia distribuicao tribunal de justica sao paulo tjsp depro recursal antecedentes',
         'certidao_tjsp_criminal_eproc' => 'certidao criminal primeiro grau distribuicao eproc tribunal de justica sao paulo tjsp comarcas turmas recursais antecedentes acoes criminais',
+        'ambiental_documento' => 'meio ambiente embargo ambiental multa ambiental auto infracao ibama icmbio desmatamento',
         'ibama_embargos' => 'meio ambiente embargo area embargada multa ambiental desmatamento',
         'ibama_debitos' => 'meio ambiente multa ambiental debito ambiental',
         'ibama_regularidade' => 'meio ambiente ctf cadastro tecnico federal regularidade ambiental',
@@ -9718,13 +9765,11 @@ return [
 
         // Protesto e dívida.
         'protestos' => 'titulo protestado cartorio de protesto divida protestada ieptb nacional data do protesto',
-        'protestos_resumo' => 'titulo protestado cartorio de protesto divida protestada nacional resumo quantidade valor',
         'cadin_nacional' => 'cadin divida ativa uniao pgfn fgts previdencia inscricao parcelamento sispar devedor inadimplente',
         'credito_score_pf' => 'credito score serasa spc scpc boa vista negativacao nome sujo inadimplente devedor restricao cpf',
         'credito_score_pj' => 'credito score serasa spc scpc boa vista negativacao inadimplente risco restricao empresa cnpj',
         'cadastro_quod' => 'credito bureau quod cadastro endereco telefone localizar pessoa empresa',
         'renda_presumida' => 'renda salario classe economica faixa de renda profissao capacidade de pagamento inquilino fiador',
-        'cenprot_sp_protestos' => 'titulo protestado cartorio de protesto divida protestada sao paulo',
         'pgfn_devedores' => 'divida ativa devedor inadimplente lista de devedores uniao',
         'pge_sp_divida_ativa' => 'divida ativa devedor inadimplente estado sao paulo',
         'sefaz_mg_cadin' => 'cadin inadimplente divida estadual minas gerais',
@@ -9945,7 +9990,7 @@ return [
             'texto' => 'Há processos administrativos, inquéritos ou execuções penais contra este alvo?',
             'fontes' => [
                 'carf_processo', 'cade_processos', 'cvm_processo_administrativo', 'comprot_processo',
-                'mp_sp_inquerito_civil', 'cnj_seeu_processos', 'tse_processos',
+                'mp_sp_inquerito_civil', 'cnj_seeu_processos', 'tse_processos', 'rfb_representacao_penal',
             ],
         ],
         'sancoes_impedimentos' => [
@@ -10002,7 +10047,7 @@ return [
                 'certidao_tcu', 'tcu_cnp', 'tcu_cni_inidoneo', 'tcu_cni_inabilitado',
                 'tcu_contas_irregulares', 'tcu_contas_irregulares_eleitoral',
                 'improbidade', 'cgu_cnc', 'cgu_cnc_agente_publico', 'ceis', 'cnep', 'cepim',
-                'leniencia', 'ceaf', 'tce_sp_apenados', 'sit_trabalho_escravo',
+                'leniencia', 'ceaf', 'tce_sp_apenados', 'sit_trabalho_escravo', 'rfb_representacao_penal',
                 'ofac_sancoes', 'onu_sancoes', 'icij_offshore_leaks',
             ],
         ],
@@ -10019,7 +10064,7 @@ return [
                 // requerente tem de ser PESSOA FÍSICA, o que descarta conta de sistema PJ por
                 // construção. É a única CERTIDÃO da CETESB — as duas abaixo são fonte de DADO.
                 'cetesb_cnd',
-                'ibama_embargos', 'ibama_debitos', 'ibama_regularidade', 'ibama_autuacoes',
+                'ambiental_documento', 'ibama_embargos', 'ibama_debitos', 'ibama_regularidade', 'ibama_autuacoes',
                 // Os dois ESTADUAIS do grupo, um por estado: SP (CETESB) e MG (SIAM). O resto é
                 // federal — deixar isso implícito faria o grupo parecer cobertura nacional.
                 'cetesb_licenciamento', 'cetesb_areas_contaminadas', 'siam_processos',
@@ -10081,6 +10126,8 @@ return [
                 // próprio para duas fontes cada seria fatiar a vitrine em baldes de um item.
                 'spu_dados_imoveis', 'spu_certidao_imoveis',
                 'pref_sp_valor_referencia',
+                // Cadastro Imobiliário Brasileiro (CIB): cadastro da prefeitura no Sinter. Mesma razão das três acima.
+                'cib_imovel',
                 // Certidão de débitos de IPTU do imóvel, pela inscrição, nas cidades da lista.
                 'cnd_imovel_municipal',
                 // Situação fiscal do imóvel (sem fé pública), mesma entrada, cobertura própria.
@@ -10118,13 +10165,14 @@ return [
                 // ausência aqui deixava a oferta "Onde a fazenda está registrada" com
                 // `disponivel: false` no dossiê — botão que a tela desenha e nunca executa.
                 'sigef_detalhes_parcela',
-                'car_imovel', 'car_demonstrativo',
+                'car_imovel', 'mapa_propriedade', 'car_demonstrativo',
                 // Do ONR como as três de registro, e AINDA ASSIM rural: `params()` só manda `car`
                 // (`OnrMapaRegistroImoveisFonte`), e CAR é Cadastro Ambiental RURAL. Quem decide o
                 // grupo é a entrada aceita, não o operador que responde.
                 'onr_mapa_registro',
                 'cafir_imovel', 'nirf_imovel',
                 'sncr_ccir',
+                'garantia_safra',
             ],
         ],
         // 🔴 Categoria SEPARADA das certidões de propósito, e o rótulo diz o verbo, não o
@@ -10140,12 +10188,11 @@ return [
         'passivo' => [
             'label' => 'Passivo e insolvência',
             'fontes' => [
-                // Protesto da FAZENDA de MG (PTA), não de cartório — passivo diferente do
-                // `cenprot_sp_protestos`, e o alvo pode estar limpo num e não no outro.
+                // O protesto de dívida ativa de MG tem escopo próprio, distinto dos cartórios nacionais.
                 'sefaz_mg_protesto',
                 'sefaz_mg_cadin',
                 'sefaz_sp_cadin',
-                'pgfn_devedores', 'cadin_nacional', 'protestos', 'protestos_resumo', 'cenprot_sp_protestos', 'falencias', 'mte_certidao_debitos',
+                'pgfn_devedores', 'cadin_nacional', 'protestos', 'falencias', 'mte_certidao_debitos',
                 'pge_sp_divida_ativa', 'pge_sp_cndt',
                 // Vieram do grupo de imóveis em 2026-08-26. São dívida do CONTRIBUINTE cobrada pela
                 // prefeitura de São Paulo (IPTU incluso), não dado do imóvel — e `consultas.fonte_etapa`
@@ -10162,7 +10209,7 @@ return [
         // privada, não registro oficial, e o card diz isso.
         'credito' => [
             'label' => 'Crédito e restrições',
-            'fontes' => ['credito_score_pf', 'credito_score_pj', 'cadastro_quod', 'renda_presumida'],
+            'fontes' => ['credito_score_pf', 'credito_score_pj', 'serasa', 'cadastro_quod', 'renda_presumida'],
         ],
         'fiscal' => [
             'label' => 'Cadastro e certidões fiscais',

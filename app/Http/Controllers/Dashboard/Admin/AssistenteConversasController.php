@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Dashboard\Admin;
 
-use App\Http\Controllers\Concerns\RespondeAjax;
 use App\Http\Controllers\Controller;
 use App\Models\AssistenteConversa;
 use App\Models\User;
@@ -23,16 +22,13 @@ use Illuminate\Support\Facades\DB;
  */
 class AssistenteConversasController extends Controller
 {
-    use RespondeAjax;
-
-    private const AUTH_LAYOUT_VIEW = 'autenticado.layouts.app';
-
     private const JANELAS = [7, 30, 90];
 
     /** Payload de cartão maior que isto aparece cortado: é para auditar, não para baixar o acervo. */
     private const PAYLOAD_MAX = 20000;
 
-    public function index(Request $request)
+    /** Lista e totais da janela, também lidos pela gaveta "Uso da Clara" do Sistema novo. */
+    public function dados(Request $request): array
     {
         $dias = in_array((int) $request->query('dias'), self::JANELAS, true) ? (int) $request->query('dias') : 30;
         $busca = trim((string) $request->query('busca', ''));
@@ -76,7 +72,8 @@ class AssistenteConversasController extends Controller
             ->orderByDesc('a.ultima')->paginate(25)->withQueryString();
 
         $turnos = (int) ($totais->turnos ?? 0);
-        $data = [
+
+        return [
             'dias' => $dias,
             'janelas' => self::JANELAS,
             'busca' => $busca,
@@ -92,11 +89,13 @@ class AssistenteConversasController extends Controller
                 'custo' => $totais->custo !== null ? (float) $totais->custo : null,
             ],
         ];
-
-        return $this->renderizar($request, 'autenticado.admin.assistente-conversas.index', $data);
     }
 
-    public function show(Request $request, int $conversa, AdminAcaoService $acoes)
+    /**
+     * Abre a transcrição e GRAVA a leitura na trilha. Único caminho de abertura: a tela antiga e a
+     * gaveta `?conversa=` do Sistema novo passam por aqui, então a auditoria é sempre a mesma.
+     */
+    public function abrir(int $conversa, AdminAcaoService $acoes): array
     {
         $c = AssistenteConversa::findOrFail($conversa);
         $ator = User::find($c->ator_id);
@@ -108,7 +107,8 @@ class AssistenteConversasController extends Controller
             ['conversa_id' => $c->id, 'dono_id' => $c->user_id]);
 
         $assistente = $mensagens->where('papel', 'assistente');
-        $data = [
+
+        return [
             'conversa' => $c,
             'ator' => $ator,
             'dono' => $dono,
@@ -122,16 +122,5 @@ class AssistenteConversasController extends Controller
                 'sem_medicao' => $assistente->whereNull('custo_reais')->count(),
             ],
         ];
-
-        return $this->renderizar($request, 'autenticado.admin.assistente-conversas.show', $data);
-    }
-
-    private function renderizar(Request $request, string $view, array $data)
-    {
-        if ($this->isAjaxRequest($request)) {
-            return response(view($view, $data)->render())->header('Content-Type', 'text/html');
-        }
-
-        return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => $view], $data));
     }
 }

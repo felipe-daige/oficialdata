@@ -43,7 +43,7 @@
      🔴 `:fundo="false"` + `onclick` PRÓPRIO: este painel abre POR CIMA de outro modal (a vitrine e
      o card da fonte), e sem `stopPropagation` no nó raiz um clique aqui dentro fecharia os dois —
      no card da fonte ele ainda MARCARIA a consulta, porque o clique nasce dentro do `<label>`. --}}
-<x-modal-painel id="cobertura-cnd-municipal-modal" titulo="Cobertura da CND Municipal" largura="42rem" :z="80"
+<x-modal-painel id="cobertura-cnd-municipal-modal" titulo="Cobertura da CND Municipal" tamanho="media" :z="80"
                 :fundo="false" fechar="window.fecharCoberturaCndMunicipal && window.fecharCoberturaCndMunicipal()"
                 onclick="event.stopPropagation(); if (event.target === event.currentTarget) { window.fecharCoberturaCndMunicipal && window.fecharCoberturaCndMunicipal() }">
     <x-slot:subtitulo><span id="cobertura-cnd-municipal-contador" class="font-semibold">{{ $cndResumo['municipios'] }}</span>

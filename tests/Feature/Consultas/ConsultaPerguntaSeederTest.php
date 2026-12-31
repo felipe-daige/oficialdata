@@ -99,7 +99,7 @@ it('tem integridade: chaves existem no catálogo, padrão está nas fontes e nun
         expect(array_diff($p->padrao, $p->fontes))->toBe([], "{$p->chave}: padrao fora de fontes");
     }
 
-    $indisponiveis = ['antecedentes_sp', 'mte_certidao_debitos', 'cenprot_sp_protestos', 'historico_veicular',
+    $indisponiveis = ['antecedentes_sp', 'mte_certidao_debitos', 'historico_veicular',
         'inpi_marcas_titular', 'cnd_obra', 'sigef_parcelas', 'geosampa_areas_contaminadas', 'geosampa_tca',
         'geosampa_vegetacao_significativa', 'falencias'];
     foreach (ConsultaPergunta::all() as $p) {

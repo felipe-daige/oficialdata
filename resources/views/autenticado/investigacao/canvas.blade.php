@@ -1221,13 +1221,13 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
 .inv-acao-titulo { min-width: 0; font-size: 14px; font-weight: 700; line-height: 1.3; color: var(--ui-text); overflow-wrap: anywhere; }
 .inv-acao-preco { flex: 0 0 auto; font-size: 14px; font-weight: 700; color: var(--ui-text); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .inv-acao-preco.is-gratis { color: var(--ui-tint-green-text); }
-.inv-acao-linha:has(.od-cota) { flex-wrap: wrap; gap: 3px 10px; }
-.inv-acao-preco:has(.od-cota), .inv-catalogo-preco:has(.od-cota) { white-space: normal; min-width: 0; }
+.inv-acao-linha:has(.seloConsumo) { flex-wrap: wrap; gap: 3px 10px; }
+.inv-acao-preco:has(.seloConsumo), .inv-catalogo-preco:has(.seloConsumo) { white-space: normal; min-width: 0; }
 .inv-completa-item .inv-acao-preco { max-width: 44%; white-space: normal; text-align: right; }
-.inv-completa-item:has(.od-cota) { flex-wrap: wrap; row-gap: 4px; }
-.inv-completa-item:has(.od-cota) .inv-completa-rotulo { flex-basis: 9rem; }
-.inv-completa-item .inv-acao-preco:has(.od-cota) { max-width: 100%; margin-left: auto; }
-.inv-completa-item .od-cota { justify-content: flex-end; }
+.inv-completa-item:has(.seloConsumo) { flex-wrap: wrap; row-gap: 4px; }
+.inv-completa-item:has(.seloConsumo) .inv-completa-rotulo { flex-basis: 9rem; }
+.inv-completa-item .inv-acao-preco:has(.seloConsumo) { max-width: 100%; margin-left: auto; }
+.inv-completa-item .seloPar { justify-content: flex-end; }
 /* Investigação completa (Raio-X): card de entrada destacado no topo do drawer. */
 .inv-completa-cta { display: flex; flex-direction: column; gap: 9px; padding: 14px; margin-bottom: 14px; border: 1px solid var(--ui-tint-action-border); border-radius: 11px; background: var(--ui-tint-action-bg); }
 .inv-completa-cta-head { display: flex; align-items: center; gap: 10px; }
@@ -1287,10 +1287,8 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
 .inv-btn:hover { background: var(--ui-surface-muted); border-color: var(--ui-border-strong); }
 .inv-btn-primario { color: #fff; background: var(--ui-action-solido); border-color: var(--ui-action); }
 .inv-btn-primario:hover { background: var(--ui-action-hover); }
-.inv-btn-primario:has(.od-cota) { flex-wrap: wrap; gap: 5px; }
-.inv-btn-primario .od-cota { justify-content: center; }
-.inv-btn-primario .quotaBadge { background-color: var(--ui-surface) !important; }
-.inv-btn-primario .quotaNote { color: inherit; }
+.inv-btn-primario:has(.seloConsumo) { flex-wrap: wrap; gap: 5px; }
+.inv-btn-primario .seloPar { justify-content: center; }
 .inv-acao-btn {
     width: 100%; min-height: 38px; margin-top: 8px; color: #fff; background: var(--ui-action-solido);
     border-color: var(--ui-action); text-decoration: none;
@@ -1873,49 +1871,13 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
                 <button type="button" id="inv-exportar" class="inv-tool" data-label="Baixar imagem PNG" aria-label="Gerar relatório do quadro como PNG">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 18v2h14v-2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </button>
-                {{-- 🔴 O PNG ao lado exporta o QUADRO; este exporta o CASO. São coisas diferentes e
-                     ficam juntas de propósito: quem termina de arrumar a rede é quem quer o
-                     relatório. O preço vai no rótulo porque este é o único botão pago da barra. --}}
-                @php
-                    // 🔴 O dossiê tem gate PRÓPRIO: o canvas abriu ao público em 2026-08-30 e ele
-                    // não. A barra mostra somente ferramentas disponíveis; o anúncio de "breve"
-                    // permanece nas superfícies existentes. Gates e fluxo do dossiê preservados.
-                    // Pode CLICAR (o admin pode, mesmo com a janela fechada).
-                    $dossieAberto = \App\Support\BuscaBens::dossieLiberado();
-                    // A JANELA está aberta para a base? É o que o selo anuncia — ele descreve o
-                    // estado do produto, não o privilégio de quem olha, então o admin também o vê.
-                    $dossieJanelaAberta = \App\Support\BuscaBens::janelaDossiePublica();
-                @endphp
-                @if($dossieJanelaAberta && $dossieAberto)
-                <button type="button" id="inv-dossie" class="inv-tool @unless($dossieAberto) is-breve @endunless"
-                        data-label="{{ $dossieAberto
-                            ? ($dossiePreco > 0 ? 'Gerar dossiê ('.\App\Support\Dinheiro::brl($dossiePreco).')' : 'Gerar dossiê (incluso no plano)')
-                            : 'Gerar dossiê, em breve' }}"
-                        @if($dossieAberto)
-                        data-preco="{{ $dossiePreco }}"
-                        data-url="{{ route('app.investigacao.dossie', ['id' => $investigacao['id']]) }}"
-                        data-status-url="{{ route('app.investigacao.dossie.status', ['id' => $investigacao['id'], 'pedido' => 0]) }}"
-                        @if(!empty($dossiePedido)) data-pedido="{{ json_encode($dossiePedido) }}" @endif
-                        aria-label="Gerar o dossiê completo desta investigação"
-                        @else
-                        {{-- `aria-disabled` e não `disabled`: o botão precisa continuar focável para
-                             o leitor de tela anunciar POR QUE ele não age. `disabled` o tira da
-                             ordem de tabulação e o silencia. Mesmo padrão do tour da topbar. --}}
-                        aria-disabled="true"
-                        aria-label="Gerar o dossiê completo desta investigação, em breve"
-                        @endif
-                        >
+                {{-- O PNG ao lado exporta o QUADRO; este abre a tela do Dossiê do Caso, onde se escolhe a
+                     leitura com IA e se confere o preço antes de pedir. Gate próprio do dossiê. --}}
+                @if(\App\Support\BuscaBens::janelaDossiePublica() && \App\Support\BuscaBens::dossieLiberado())
+                <a id="inv-dossie" class="inv-tool" href="{{ route('app.investigacao.dossie.tela', ['id' => $investigacao['id']]) }}"
+                   data-label="Dossiê do Caso" aria-label="Abrir o Dossiê do Caso">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M6 3h8l4 4v14H6z" stroke-width="1.7" stroke-linejoin="round"/><path d="M14 3v4h4M9 12h6M9 16h6" stroke-width="1.7" stroke-linecap="round"/></svg>
-                    @if($dossieAberto)
-                        <span id="inv-dossie-badge" class="inv-tool-badge" style="background-color:#0f766e" hidden></span>
-                    @endif
-                    @unless($dossieJanelaAberta)
-                        {{-- Convive com o badge de status acima quando o admin tem um pedido em
-                             curso: são coisas diferentes — um é o andamento, o outro é o estado do
-                             produto para a base. --}}
-                        <span class="inv-tool-badge" style="background-color:#b45309">breve</span>
-                    @endunless
-                </button>
+                </a>
                 @endif
                 </div>
             </nav>
@@ -2263,4 +2225,6 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
 {{-- Mesmo arquivo da lista: ele decide o que inicializar pelo DOM presente. `window.initInvestigacao`
      é o nome que o SPA deriva do slug `/app/investigacao` — sem ele a 2ª visita abriria o canvas
      morto (o <script src> não roda de novo depois de carregado). --}}
+<link rel="stylesheet" href="/css/acesso-restrito.css?v={{ filemtime(public_path('css/acesso-restrito.css')) }}">
+<script src="/js/estudio-navegacao.js?v={{ filemtime(public_path('js/estudio-navegacao.js')) }}"></script>
 <script src="/js/investigacao.js?v={{ $investigacaoJsVersion }}"></script>

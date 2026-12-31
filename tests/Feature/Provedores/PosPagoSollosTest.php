@@ -124,8 +124,8 @@ it('o painel mostra o card e o admin registra o pagamento', function () {
     posPagoFaturamento(5.40);
     $admin = posPagoAdmin();
 
-    $this->actingAs($admin)->get('/app/admin/provedores')
-        ->assertOk()->assertSee('Sollos Consultas · pós-pago')->assertSee('a pagar')->assertSee('5,40');
+    $this->actingAs($admin)->get(route('app.admin.dinheiro', ['gaveta' => 'custos']))
+        ->assertOk()->assertSee('Sollos Consultas')->assertSee('Pós-pago')->assertSee('a pagar')->assertSee('5,40');
 
     $this->actingAs($admin)->post('/app/admin/provedores/pos-pago', [
         'provedor' => 'sollos', 'competencia' => '2026-10', 'valor_reais' => '5.40', 'pago_em' => '2026-11-01', 'observacao' => 'Pix',

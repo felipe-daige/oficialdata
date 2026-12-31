@@ -46,7 +46,7 @@ class AvisarPedidoTrialAdminJob implements ShouldBeUnique, ShouldQueue
         $texto = 'Novo pedido de trial do '.\App\Support\TrialOferta::plano().': '.$pedido->user->name.'.'
             ."\nE-mail: ".$pedido->user->email
             ."\nTelefone: ".($pedido->user->telefone ?: 'não informado')
-            ."\nAprovar ou negar: ".url('/app/admin/qualificacoes').'#pedido-'.$pedido->id
+            ."\nAprovar ou negar: ".route('app.admin.index', ['fila' => 'qualificacoes', 'detalhes' => 1, 'pedido' => $pedido->id])
             ."\nTrial de ".config('trial.validade_dias').' dias. Nenhum saldo ou trial foi liberado automaticamente.';
         $whatsapp->enviarTexto($telefone, $texto);
         $pedido->respostas = array_replace((array) $pedido->respostas, ['_aviso_admin_em' => now()->toIso8601String()]);

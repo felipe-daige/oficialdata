@@ -55,7 +55,7 @@ use Illuminate\Support\Facades\Log;
  */
 class EprocCertidoesProvider implements ConsultaProvider
 {
-    /** Navegador declarado — mesma razão do `SajCertidoesProvider`: a origem espera cliente comum. */
+    /** O TJMS aceita Chrome. O TJSP corta a conexão com esse agente também nas certidões. */
     private const UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36';
 
     public function nome(): string
@@ -79,7 +79,7 @@ class EprocCertidoesProvider implements ConsultaProvider
             return $this->pedido($m[1], $params);
         }
 
-        return $this->obter($base, $params);
+        return $this->obter($m[1], $base, $params);
     }
 
     /**
@@ -179,7 +179,7 @@ class EprocCertidoesProvider implements ConsultaProvider
      * Etapa 2: baixa a certidão do pedido. Idempotente — a origem entrega o mesmo PDF sempre, e
      * baixar não consome nada do tribunal nem cria ato.
      */
-    private function obter(string $base, array $params): RespostaProvider
+    private function obter(string $tribunal, string $base, array $params): RespostaProvider
     {
         $numero = trim((string) ($params['numero_pedido'] ?? ''));
         $documento = Documento::normalizar((string) ($params['cpf'] ?? $params['cnpj'] ?? $params['documento'] ?? ''));
@@ -193,9 +193,9 @@ class EprocCertidoesProvider implements ConsultaProvider
 
         // A tela é visitada primeiro pelo cookie de sessão que ela emite — e porque é o caminho que
         // um humano percorre. Ela não é obrigatória para o download, mas custa uma requisição.
-        $this->pegar($formulario, $jar);
+        $this->pegar($tribunal, $formulario, $jar);
 
-        $resposta = $this->pegar($base.'/certidao/download?'.http_build_query([
+        $resposta = $this->pegar($tribunal, $base.'/certidao/download?'.http_build_query([
             'numero' => $numero,
             // 🔴 A RAIZ também é aceita, e a tela diz isso ("Raiz ou completo, conforme o pedido da
             // certidão"). Vai o que o pedido usou, que é o que temos do alvo.
@@ -254,23 +254,30 @@ class EprocCertidoesProvider implements ConsultaProvider
         return (string) config('consultas.providers.eproc_certidoes.turnstile_token', 'nao-verificado');
     }
 
-    private function pegar(string $url, CookieJar $jar, ?string $referer = null): ?Response
+    private function pegar(string $tribunal, string $url, CookieJar $jar, ?string $referer = null): ?Response
     {
         try {
-            $cliente = $this->cliente($jar);
+            $cliente = $this->cliente($tribunal, $jar);
 
             return ($referer === null ? $cliente : $cliente->withHeaders(['Referer' => $referer]))->get($url);
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            // A mensagem do cliente HTTP pode conter a URL com o pedido e o documento.
+            Log::warning('eproc: falha ao buscar certidão', [
+                'tribunal' => $tribunal,
+                'caminho' => parse_url($url, PHP_URL_PATH),
+                'falha' => $e::class,
+            ]);
+
             return null;
         } finally {
             $this->respirar();
         }
     }
 
-    private function cliente(CookieJar $jar): PendingRequest
+    private function cliente(string $tribunal, CookieJar $jar): PendingRequest
     {
         return Http::withHeaders([
-            'User-Agent' => self::UA,
+            'User-Agent' => $tribunal === 'tjsp' ? EsajProvider::AGENTE_EPROC : self::UA,
             'Accept' => 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
             'Accept-Language' => 'pt-BR,pt;q=0.9',
         ])

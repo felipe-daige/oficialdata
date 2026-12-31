@@ -74,8 +74,13 @@ class DesfechoLoteResolver
             return false;
         }
 
-        return $lote->created_at !== null
-            && $lote->created_at->lt(now()->subMinutes($this->janelaMinutosDe($lote)));
+        if (isset($lote->resultado_resumo['espera_teto'])) {
+            return false;
+        }
+        $liberado = data_get($lote->resultado_resumo, 'documento_parceiro.liberado_em');
+        $inicio = $liberado ? \Illuminate\Support\Carbon::parse($liberado) : $lote->created_at;
+
+        return $inicio !== null && $inicio->lt(now()->subMinutes($this->janelaMinutosDe($lote)));
     }
 
     /**
@@ -107,11 +112,18 @@ class DesfechoLoteResolver
         // Lote da API que esperou a vez da conta (`VagaApiConta`): a janela conta da chegada, então
         // cresce com quem estava na frente. Sem isto, quem espera seria devolvido por esperar.
         $espera = $lote->resultado_resumo['api_espera'] ?? null;
-        if (is_array($espera)) {
-            return max($this->janelaMinutos(), self::janelaEsperaApi((int) ($espera['posicao'] ?? 1)));
-        }
+        $janela = is_array($espera) ? self::janelaEsperaApi((int) ($espera['posicao'] ?? 1)) : $this->janelaMinutos();
 
-        return $this->janelaMinutos();
+        // A fila até a primeira execução e o fechamento precisam caber além dos 30 min do CIB.
+        return in_array('cib_imovel', (array) $lote->fontes_selecionadas, true)
+            ? $janela + self::folgaCib()
+            : $janela;
+    }
+
+    public static function folgaCib(): int
+    {
+        return max(1, (int) config('consultas.cib.espera_total_minutos', 30))
+            + (int) ceil(max(1, (int) config('consultas.cib.release_segundos', 30)) / 60);
     }
 
     /**

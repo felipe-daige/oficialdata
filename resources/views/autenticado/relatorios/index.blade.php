@@ -21,6 +21,23 @@
      data-descoberta='@json($descoberta ?? [])'
      data-finalidade-min="{{ $finalidadeMin }}"
      data-inquilino-finalidade="{{ $inquilinoFinalidade ?? '' }}">
+    @if($liberado && request()->query('estudio') === '1' && $atorRelatorios?->podeAcessarEstudio() && $atorRelatorios->id === auth()->id()
+        && (!isset($accountContext) || ($accountContext->isOwner() && $accountContext->permits('consultas'))))
+        <link rel="stylesheet" href="/css/estudio-gaveta.css?v={{ filemtime(public_path('css/estudio-gaveta.css')) }}">
+        <link rel="stylesheet" data-estudio-alvos
+              data-estudio-saldo="{{ app(\App\Services\SaldoService::class)->getBalance($atorRelatorios) }}"
+              data-relogio-cota="{{ json_encode(\App\Support\Consultas\ContadorCota::relogioEstudio(auth()->user())) }}"
+              href="/css/estudio-adicionar-alvo.css?v={{ filemtime(public_path('css/estudio-adicionar-alvo.css')) }}">
+        <script src="/js/estudio-titulos.js?v={{ filemtime(public_path('js/estudio-titulos.js')) }}" defer></script>
+        <script src="/js/estudio-identidade.js?v={{ filemtime(public_path('js/estudio-identidade.js')) }}" defer></script>
+        <script src="/js/estudio-navegacao.js?v={{ filemtime(public_path('js/estudio-navegacao.js')) }}" defer></script>
+        <script src="/js/estudio-relogio-cota.js?v={{ filemtime(public_path('js/estudio-relogio-cota.js')) }}"></script>
+        <script src="/js/estudio-rodape-preco.js?v={{ filemtime(public_path('js/estudio-rodape-preco.js')) }}"></script>
+        <script src="/js/estudio-pedido.js?v={{ filemtime(public_path('js/estudio-pedido.js')) }}"></script>
+        <script src="/js/estudio-consumo.js?v={{ filemtime(public_path('js/estudio-consumo.js')) }}" defer></script>
+        <script src="/js/estudio-gaveta.js?v={{ filemtime(public_path('js/estudio-gaveta.js')) }}" defer></script>
+        <script type="module" src="/js/estudio-adicionar-alvo.js?v={{ filemtime(public_path('js/estudio-adicionar-alvo.js')) }}"></script>
+    @endif
     <script type="application/json" data-relatorios-iniciais>@json(['historico' => $historico, 'pedidoSelecionado' => $pedidoSelecionado ?? null])</script>
     <div class="rel-wrap">
         <header class="rel-hero" data-rel-inicial>
@@ -89,8 +106,8 @@
                     <div class="rel-produto__identidade"><span class="rel-produto-icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="9" r="5"/><path d="m12 12 9 9m-5-5 3-3m-6 0 3-3"/><circle cx="7" cy="8" r="1"/></svg></span><div><h3 class="rel-card__nome" id="rel-inquilino-titulo">Inquilino</h3><p class="rel-card__descricao">Crédito, processos de locação e parecer de risco do pretendente.</p><div class="rel-produto__inclui"><span class="rel-produto__rotulo">Inclui</span><span class="rel-produto__item">1 inquilino (CPF ou CNPJ)</span><span class="rel-produto__item">1 estado</span></div>@unless($inquilinoLiberado ?? false)<span class="rel-selo" style="background-color: {{ $breve['bg'] }}; color: {{ $breve['fg'] }}">Em breve</span>@endunless</div></div>
                     <div class="rel-produto__oferta">
 <div class="rel-produto__precos-duplos">
-<div class="rel-card__preco"><span>Pessoa física · CPF</span>@include('autenticado.relatorios._preco', ['precoOriginal' => (float) ($inquilinoPrecos['PF'] ?? 29)])</div>
-<div class="rel-card__preco"><span>Empresa · CNPJ</span>@include('autenticado.relatorios._preco', ['precoOriginal' => (float) ($inquilinoPrecos['PJ'] ?? 39)])</div>
+<div class="rel-card__preco"><span>Pessoa física, CPF</span>@include('autenticado.relatorios._preco', ['precoOriginal' => (float) ($inquilinoPrecos['PF'] ?? 29)])</div>
+<div class="rel-card__preco"><span>Empresa, CNPJ</span>@include('autenticado.relatorios._preco', ['precoOriginal' => (float) ($inquilinoPrecos['PJ'] ?? 39)])</div>
 </div>
 <dl class="rel-produto__adicionais"><div><dt>Estado adicional</dt><dd>+ {{ $brl((float) ($inquilinoPrecos['uf_extra'] ?? 9.90)) }}</dd></div></dl>
 </div>
@@ -102,7 +119,6 @@
 @include('autenticado.relatorios._conteudo-card', ['tipoConteudo' => 'inquilino'])
 </section>
 
-                @include('autenticado.relatorios._judicial-card')
                 @include('autenticado.relatorios._imovel', ['parte' => 'card'])
             </div>
 
@@ -259,7 +275,7 @@
                                             <label for="rel-empresas-extras">Limite total de empresas</label>
                                             <select id="rel-empresas-extras" aria-describedby="rel-empresas-ajuda rel-empresas-preco-ajuda">
                                                 @for($extras = 0; $extras <= $empresasMaxBens - $empresasInclusasBens; $extras++)
-                                                    <option value="{{ $extras }}">Até {{ $empresasInclusasBens + $extras }} empresas{{ $extras === 0 ? ' · incluídas' : '' }}</option>
+                                                    <option value="{{ $extras }}">Até {{ $empresasInclusasBens + $extras }} empresas{{ $extras === 0 ? ', incluídas' : '' }}</option>
                                                 @endfor
                                             </select>
                                             <p class="rel-ajuda" id="rel-empresas-preco-ajuda">Acima de {{ $empresasInclusasBens }}: R$ {{ number_format((float) config('relatorios.bens.precos.empresa_extra', 9.90), 2, ',', '.') }} por empresa, antes do desconto do plano. O total é recalculado no orçamento.</p>
@@ -286,7 +302,7 @@
                                 @if($fiadorLiberado ?? false)
                                 {{-- Fiador opcional (r4-inquilino.md, "Fiador"): imóvel conferido pela matrícula. --}}
                                 <details id="rel-fiador" class="rel-fiador">
-                                    <summary>Fiador (opcional) · + {{ $brl((float) ($inquilinoPrecos['fiador'] ?? 39)) }} + cartório</summary>
+                                    <summary>Fiador (opcional), + {{ $brl((float) ($inquilinoPrecos['fiador'] ?? 39)) }} + cartório</summary>
                                     <p class="rel-ajuda">Conferimos na matrícula se o fiador é dono do imóvel e se há ônus, e consultamos crédito e processos dele. O valor do cartório é o da matrícula do imóvel do fiador.</p>
                                     <div class="rel-fiador__grade">
                                         <div class="rel-campo"><label for="rel-fiador-documento">CPF ou CNPJ do fiador</label><input id="rel-fiador-documento" inputmode="numeric" autocomplete="off" maxlength="20"></div>
@@ -311,11 +327,25 @@
                                     <span class="rel-ajuda" id="rel-finalidade-ajuda">Descreva para que você precisa destes dados.</span>
                                     <textarea id="rel-finalidade" name="finalidade" rows="2" maxlength="2000" aria-describedby="rel-finalidade-ajuda" placeholder="Escreva ou use um atalho abaixo"></textarea>
                                 </div>
+                            @if(! \App\Support\FonteSensivel::restrita(\App\Support\FonteSensivel::CREDITO_COMPLETO))
+                                <label class="rel-credito-opcao" id="rel-credito-opcao" hidden>
+                                    <span><strong>Incluir Crédito Completo</strong><span>Boa Vista, Serasa e Quod, sem Repetir</span></span>
+                                    <input id="rel-credito-completo" type="checkbox" role="switch">
+                                </label>
+                            @else
+                                <div class="rel-credito-opcao odLinhaRestrita" id="rel-credito-opcao" hidden>
+                                    <strong>Incluir Crédito Completo</strong><x-acesso-restrito nome="Crédito Completo" />
+                                </div>
+                            @endif
                             <div class="rel-preco">
                                 <div>
                                     <span class="rel-ajuda">Total do relatório</span>
                                     <div class="rel-preco__valor" id="rel-preco" aria-live="polite">-</div>
                                     <div class="rel-preco__det" id="rel-preco-det"></div>
+                                    <dl id="rel-preco-credito" class="rel-preco-bens" hidden>
+                                        <div><dt>Relatório</dt><dd id="rel-preco-sem-credito"></dd></div>
+                                        <div><dt>Crédito Completo</dt><dd id="rel-preco-adicional-credito"></dd></div>
+                                    </dl>
                                     <dl id="rel-preco-bens" class="rel-preco-bens" hidden>
                                         <div><dt>Relatório e empresas</dt><dd id="rel-preco-base-bens"></dd></div>
                                         <div><dt>Emolumentos dos cartórios</dt><dd id="rel-preco-emolumentos"></dd></div>

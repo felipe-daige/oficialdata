@@ -15,9 +15,18 @@ class SemaforoImovel
 {
     public const TEXTO_VERDE = 'Não encontramos impedimento nas bases consultadas e na leitura da matrícula. Confira o checklist antes de assinar.';
 
+    /** Meu imóvel está regular? (22/12/2026): o verde diz o que foi comparado, nunca "imóvel regular". */
+    public const TEXTO_VERDE_REGULAR = 'O CIB, a matrícula e a prefeitura consultados não mostraram pendência. Guarde este relatório com os documentos do imóvel.';
+
     public const ONUS_VERMELHO = ['penhora', 'arresto', 'sequestro', 'indisponibilidade', 'inalienabilidade', 'compromisso_compra_venda'];
 
     public const ONUS_AMARELO = ['hipoteca', 'alienacao_fiduciaria', 'usufruto'];
+
+    public const ALERTAS_LEITURA = [
+        'venda_apos_constricao' => RelatorioPedido::SEMAFORO_VERMELHO,
+        'titular_falecido' => RelatorioPedido::SEMAFORO_VERMELHO,
+        'consolidacao_fiduciaria' => RelatorioPedido::SEMAFORO_AMARELO,
+    ];
 
     private const PREFEITURA_VERMELHO = ['geosampa_tombamento', 'geosampa_desapropriacao'];
 
@@ -40,26 +49,36 @@ class SemaforoImovel
      *   processos_onus?: list<array<string,mixed>>,
      *   donos_acao_anterior?: list<array{nome: string}>,
      *   prefeitura?: list<array{chave: string, rotulo?: string, situacao: string}>,
+     *   cib?: list<array{cor: string, texto: string}>,
      *   sem_resposta?: list<string>,
      * }  $f
      * @return array{cor: string, gatilhos: list<array{cor: string, texto: string}>, texto: ?string}
      */
     public function avaliar(array $f): array
     {
+        if (in_array($f['modo'] ?? null, ComposicaoImovel::MODOS_RURAIS, true)) {
+            $base = $this->avaliar(['modo' => 'compra'] + $f);
+
+            return (new ParecerRural)->avaliar($f, $base);
+        }
+
         $v = RelatorioPedido::SEMAFORO_VERMELHO;
         $a = RelatorioPedido::SEMAFORO_AMARELO;
         $g = [];
+        // Meu imóvel está regular?: quem pede é o dono, não há vendedor.
+        $regular = ($f['modo'] ?? null) === 'regular';
+        $quem = $regular ? 'o dono informado' : 'o vendedor';
 
         foreach ((array) data_get($f, 'conferencia.vendedores', []) as $vend) {
             if (($vend['resultado'] ?? null) === ConferenciaVendedor::NAO_CONFERE) {
-                $g[] = [$v, 'O vendedor '.($vend['nome'] ?: 'informado').' não confere com o dono atual da matrícula.'];
+                $g[] = [$v, ucfirst($quem).' '.($vend['nome'] ?: 'informado').' não confere com o dono atual da matrícula.'];
             } elseif (($vend['resultado'] ?? null) === ConferenciaVendedor::NAO_VERIFICAVEL) {
-                $g[] = [$a, 'Não foi possível conferir o vendedor '.($vend['nome'] ?: 'informado').' com a matrícula.'];
+                $g[] = [$a, 'Não foi possível conferir '.$quem.' '.($vend['nome'] ?: 'informado').' com a matrícula.'];
             }
         }
         $consultados = (array) ($f['consultados_matricula'] ?? []);
         foreach ((array) data_get($f, 'conferencia.nao_informados', []) as $dono) {
-            $g[] = [$a, ($dono['nome'] ?: 'Um proprietário atual').' consta como dono na matrícula e não foi informado como vendedor.'
+            $g[] = [$a, ($dono['nome'] ?: 'Um proprietário atual').' consta como dono na matrícula e não foi informado '.($regular ? 'no pedido.' : 'como vendedor.')
                 .(in_array($dono['documento'] ?? null, $consultados, true)
                     // Pronto para anunciar não tira certidão de ninguém: só processos.
                     ? (($f['modo'] ?? 'compra') === 'anunciar' ? ' Consultamos os processos dele mesmo assim.' : ' Consultamos as certidões e os processos dele mesmo assim.')
@@ -106,6 +125,11 @@ class SemaforoImovel
             }
         }
 
+        // CIB × matrícula (ConferenciaCib): passos de regularização, sempre amarelos.
+        foreach ((array) ($f['cib'] ?? []) as $c) {
+            $g[] = [$c['cor'], (string) $c['texto']];
+        }
+
         foreach ((array) ($f['vendedores_cor'] ?? []) as $vc) {
             if (in_array($vc['cor'] ?? null, [$v, $a], true)) {
                 $quem = match ($vc['papel'] ?? 'vendedor') {
@@ -119,11 +143,10 @@ class SemaforoImovel
 
         // Alertas da leitura que mudam a compra (os demais já viraram gatilho pelos ônus acima).
         foreach ((array) ($f['alertas_leitura'] ?? []) as $al) {
-            match ($al['codigo'] ?? null) {
-                'venda_apos_constricao', 'titular_falecido' => $g[] = [$v, (string) $al['texto']],
-                'consolidacao_fiduciaria' => $g[] = [$a, (string) $al['texto']],
-                default => null,
-            };
+            $cor = self::ALERTAS_LEITURA[$al['codigo'] ?? ''] ?? null;
+            if ($cor !== null) {
+                $g[] = [$cor, (string) $al['texto']];
+            }
         }
 
         foreach ((array) ($f['donos_acao_anterior'] ?? []) as $d) {
@@ -147,13 +170,26 @@ class SemaforoImovel
         $cores = array_column($gatilhos, 'cor');
         $cor = in_array($v, $cores, true) ? $v : ($cores !== [] ? $a : RelatorioPedido::SEMAFORO_VERDE);
 
-        return ['cor' => $cor, 'gatilhos' => $gatilhos, 'texto' => $cor === RelatorioPedido::SEMAFORO_VERDE ? self::TEXTO_VERDE : null];
+        return ['cor' => $cor, 'gatilhos' => $gatilhos, 'texto' => $cor === RelatorioPedido::SEMAFORO_VERDE ? ($regular ? self::TEXTO_VERDE_REGULAR : self::TEXTO_VERDE) : null];
     }
 
-    public static function rotulo(?string $cor): string
+    public static function rotulo(?string $cor, string $modo = 'compra'): string
     {
+        if ($modo === 'regular') {
+            return match ($cor) {
+                RelatorioPedido::SEMAFORO_VERMELHO => 'Tem pendência grave',
+                RelatorioPedido::SEMAFORO_AMARELO => 'Regular, com acertos',
+                RelatorioPedido::SEMAFORO_VERDE => 'Em ordem nas bases consultadas',
+                default => '-',
+            };
+        }
+
         return match ($cor) {
-            RelatorioPedido::SEMAFORO_VERMELHO => 'Não compre sem resolver',
+            RelatorioPedido::SEMAFORO_VERMELHO => match ($modo) {
+                'arrendar' => 'Resolva as pendências antes de arrendar',
+                'garantia' => 'Há impedimentos ou riscos para a garantia',
+                default => 'Não compre sem resolver',
+            },
             RelatorioPedido::SEMAFORO_AMARELO => 'Atenção',
             RelatorioPedido::SEMAFORO_VERDE => 'Sem impedimento encontrado',
             default => '-',

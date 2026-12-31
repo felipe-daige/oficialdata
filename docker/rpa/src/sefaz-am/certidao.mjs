@@ -1,5 +1,5 @@
 /** Uma intenção AM, um desafio e um POST; recuperação só de bytes locais. */
-import { readFile, open, unlink } from 'node:fs/promises';
+import { readFile, open, unlink, rm } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { log } from '../log.js';
@@ -118,7 +118,9 @@ export async function criarAtendimentoAm({ base, token, comChrome, registrarFalh
               timer = setTimeout(() => resolve(falha('RESULTADO_AM_NAO_CONFERIDO_SEM_REPETICAO')), 45000);
             })]);
             if (r.estado !== 'HTML_OFICIAL_CAPTURADO_NAO_HOMOLOGADO') {
-              return falhaConsulta(r.codigo ?? 'FORMATO_AM_NAO_HOMOLOGADO');
+              const codigo = r.codigo ?? 'FORMATO_AM_NAO_HOMOLOGADO';
+              if (guarda.estado().posts === 0) throw new FalhaAm(codigo);
+              return falhaConsulta(codigo);
             }
 
             etapa = 'original';
@@ -138,13 +140,26 @@ export async function criarAtendimentoAm({ base, token, comChrome, registrarFalh
             return await entregaAm(dir, plano);
           } finally {
             clearTimeout(timer);
-            await guarda.fechar();
+            // O callback do captcha pode chegar durante o encerramento. Bloqueie-o e
+            // mantenha a interceptação até fechar a aba emissora.
+            await guarda.parar();
+            await page.close();
           }
         });
       } catch (e) {
         let codigo = 'ERRO_AM_NA_ETAPA';
         if (e instanceof FalhaAm) codigo = e.message;
         else if (e?.name === 'TimeoutError') codigo = 'TEMPO_LIMITE_AM';
+        if ((guarda?.estado().posts ?? 0) === 0) {
+          try {
+            await rm(dir, { recursive: true });
+            const pai = await open(base, 'r');
+            try { await pai.sync(); } finally { await pai.close(); }
+          } catch {
+            return falhaConsulta('RESERVA_AM_NAO_LIBERADA', 'ATO_AM_A_CONFERIR_SEM_REPETICAO');
+          }
+          return { ...falhaConsulta(codigo, 'AM_NADA_ENVIADO'), posts: 0, recuperavel: true };
+        }
         return falhaConsulta(codigo, 'ATO_AM_A_CONFERIR_SEM_REPETICAO');
       }
     },

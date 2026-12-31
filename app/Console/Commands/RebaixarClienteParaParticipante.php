@@ -277,6 +277,11 @@ class RebaixarClienteParaParticipante extends Command
 
     private function transferirVinculos(int $clienteId, int $participanteId, int $userId): void
     {
+        // A ficha do Estúdio continua a mesma pessoa, agora ligada ao participante. Sem isto o
+        // ON DELETE SET NULL soltava o vínculo e a pessoa ficava sem cadastro.
+        DB::table('pessoas')->where(['user_id' => $userId, 'cliente_id' => $clienteId])
+            ->update(['cliente_id' => null, 'participante_id' => $participanteId]);
+
         // `alertas`, `processos` e `whatsapp_conversas` não têm unique que envolva a parte: troca direta.
         DB::table('alertas')->where('cliente_id', $clienteId)
             ->update(['cliente_id' => null, 'participante_id' => $participanteId]);

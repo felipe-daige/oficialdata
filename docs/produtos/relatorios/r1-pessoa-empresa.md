@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-14
+atualizado: 2026-12-30
 owner: Felipe
 tags: [produtos, relatorios, dossie, due-diligence, design]
 ---
@@ -98,13 +98,10 @@ Sem data confirmável: pedido vai para `aguardando_dados` e a tela pede a data.
 | Dívidas | `pgfn_devedores` (base própria), `cadin_nacional`, `protestos` (COM data, direto desde 11/11/2026) | mesmas fontes |
 | Sanções | `ceis`, `cnep`, `improbidade`, `sit_trabalho_escravo`, `ofac_sancoes`, `onu_sancoes` | `ceis`, `cnep`, `improbidade`, `ofac_sancoes`, `onu_sancoes` |
 
-**Contrato atual (11/11/2026):** `protestos` (COM a data de cada título, R$ 1,80 de custo) entra
-DIRETO na etapa principal, em CPF e CNPJ, e o PDF mostra uma linha só. A cascata de 07/10 — resumo
-sempre, irmã com datas só no positivo — está DORMENTE: a Sollos desativou as consultas de resumo
-(#39 PF e #40 PJ) no nosso contrato, e com elas fora o laúdo deixava de verificar protesto sem
-cobrar e sem declarar. `relatorios.composicao.protestos` é a cadeia de reserva
-(`protestos` → `protestos_resumo` → `cenprot_sp_protestos`), e a cascata volta a valer sozinha se a
-Sollos religar os ids.
+**Contrato de 21/12/2026.** A etapa principal usa somente `protestos` com a data de cada título
+(custo de R$ 1,80) para CPF e CNPJ. Na indisponibilidade, registra a lacuna de cobertura.
+Relatórios antigos preservam os resultados sem repetir a consulta.
+
 `cadin_nacional` acompanha a PGFN. `falencias` está pausada e sai da composição; a evidência vem
 da certidão do TJ. A trava de depósito vigente é `ExigeDeposito`; não presumir que o débito do
 relatório é o mesmo que uma compra confirmada de saldo. Detalhes de implementação em §14.
@@ -507,7 +504,7 @@ Medido no smoke real do Banco do Brasil/SP: 24 → 16 páginas, ~1,5 s de render
 
 ## 13. Em aberto (não bloqueia o plano)
 
-- Fonte de protestos já resolvida: Sollos resumo → datas condicional (§4.2/§14).
+- A consulta de protestos com datas integra o lote principal (§4.2/§14).
 - Bens leves (SPU, SIGEF, INPI, BCB) no R1 ou só no R3.
 - Monitoramento mensal como adicional.
 
@@ -533,11 +530,7 @@ ComposicaoEssencial, CreditoRelatorio, AlvoRelatorio, LoteRelatorio, LeitorResul
 
 - **Chaves vendidas**, não as `_direta`: `certidao_trf`, `certidao_stj`, `certidao_mpf`, `ceat_trt`. O
   `CaminhoDiretoResolver` troca pelo robô e a leitura acha o bloco pelas duas chaves.
-- **Protestos (atualizado 2026-11-11):** Sollos. O Essencial roda `protestos` (com a data de cada
-  protesto, R$ 1,80) DIRETO na etapa principal; o PDF mostra uma linha só. Até 10/11 rodava
-  `protestos_resumo` (sem datas, R$ 0,28) e só aprofundava no positivo — a Sollos desativou #39/#40
-  no nosso contrato e a cascata ficou sem primeiro degrau. Contrato:
-  `docs/provedores/sollos/README.md` §7.
+- **Protestos** seguem a [composição da Sollos](../../provedores/sollos/README.md) e aparecem uma vez no PDF.
 - **CADIN Nacional (2026-10-07):** `cadin_nacional` (Sollos #52/#59, +R$ 0,19) ao lado de `pgfn_devedores` em dívidas; PDF mostra total por origem e avisa quando a PGFN diz Negativa e o CADIN traz SIDA.
   **`falencias`** sai (pausada): falência vem da certidão de falência do TJ de cada UF.
 - **Fonte indisponível no momento do pedido** (pausada, despublicada) vira "não consultada" e **não** acende o
@@ -612,3 +605,113 @@ Código: `RelatorioNoHistorico`, `AgrupadorRelatorios`; testes `RelatorioAgrupad
 - 2026-10-08 — Usuário aprovou R$ 69 como preço base do Completo após comparação de concorrentes; decisão registrada em §4.4. Implementação permanece pendente para o próximo prompt.
 
 - 2026-10-11 — Contrato atualizado para compensação por bloco prometido ausente, reserva única por PDF, reconciliação local e retenção aprovada; regras compartilhadas e evidências em [Relatórios](README.md#salvaguardas-em-implementação--11102026). Sem nova chamada paga. Decisão sobre reserva provisória de R$ 1 ainda pendente.
+
+## Conhecer Empresa e Conhecer Pessoa (modelo novo, quem abre o Estúdio)
+
+É um modelo dentro do R1: o pedido continua `tipo = essencial`, marcado por
+`composicao.opcoes = {modelo: conhecer, relacao, credito}`. Sem migration.
+
+- **Portão:** `relatorios.conhecer.liberado_para` (`RELATORIOS_CONHECER_LIBERADO_PARA`), `estudio` por
+  padrão desde 30/12/2026 (admin e perfil Estúdio, `User::podeAcessarEstudio`), `admin`, `ninguem` ou `todos`. Vale junto com o gate do R1.
+- **Preço:** R$ 39, mais R$ 15 com crédito, com o desconto do plano e o piso de custo do R1
+  (`PrecoConhecer`). Os processos do Brasil todo estão no preço, sem adicional; o relatório incluso do plano não cobre. Crédito exige o primeiro depósito e a fonte de score disponível: senão orçamento e pedido recusam, sem cobrar.
+- **Pôr no ar:** deploy sem relatório em andamento, reiniciar os workers logo depois e conferir os PIDs novos.
+  Mudar o portão exige a variável no `.env`, `config:cache` e novo restart dos workers. Antes de abrir a clientes: um pedido real
+  de empresa e um de pessoa, com OK do Felipe, medindo a etapa final.
+- **Pedido aberto:** procurado por documento, tipo e modelo; o Conhecer e o Essencial não se confundem.
+- **Várias fichas (30/12/2026):** `POST /app/relatorios/varios/orcamento` e `POST /app/relatorios/varios`, até
+  `conhecer.max_alvos` (50) por pedido. Cada ficha vira um pedido comum, com o mesmo uuid em `composicao.grupo`, sem
+  migration. `RelatorioPedidoService::abrirVarios` cobra a soma numa transação: abre todos ou nenhum, e repetir o mesmo
+  `grupo` devolve os pedidos já feitos sem cobrar. Quem já tem Conhecer aberto e CNPJ que a Receita não conhece ficam
+  fora do total. Só `conhecer.grupo_em_andamento` (4) pedidos de grupo andam por vez, no sistema inteiro; o avulso não
+  espera. Sai um e-mail só, quando o último termina ou falha, com quantos ficaram prontos e quantos voltaram ao saldo.
+- **Página de Relatórios (30/12/2026):** a lista de fichas é a de Consultas (`estudio-fichas.js`, ver design system).
+  Conhecer Empresa e Conhecer Pessoa marcam o que cada ficha recebe; a gaveta mantém as três etapas e aceita uma ou
+  várias. Sem ficha escolhida, Contratar Fornecedor e Cobrar Devedor pedem o CPF ou CNPJ na própria gaveta.
+- **O que consulta** (`Conhecer\ComposicaoConhecer`): a identificação do R1; PGFN, CADIN, CNDT, as sanções
+  nacionais e internacionais (CEIS, CNEP, improbidade, TCU, trabalho escravo, OFAC, ONU, offshore; CEPIM
+  e leniência no CNPJ, CEAF e inabilitados no CPF); processos no Brasil todo
+  (abaixo); crédito só quando pedido. Sem protesto e sem certidão além da CNDT.
+- **Processos no Brasil todo (29/12/2026):** a mesma lista da busca nacional da API
+  (`EspecificacaoBuscaProcessualNacional::fontesPara`), sem escolha de estado. A UF da sede ou do endereço só põe
+  os tribunais dela na frente. São dois lotes fatiados (`cadeia_fatias`) na fila `api-busca`, divididos por sistema
+  para nenhuma origem receber duas perguntas ao mesmo tempo; um elo que falha fecha o lote com o que já respondeu.
+  - `composicao`: `processos.BR` (a lista), `processos_lotes` (as partes) e `fora_do_alcance` (as notas de
+    `AlcanceBuscaNacional`, mais PR e SC no TRF4). Pedido de antes traz a UF no lugar de `BR` e termina como começou.
+  - **Teto de gasto:** `conhecer.teto_tribunais` (R$ 3) por lote, em `resultado_resumo.teto_custo`, lido por
+    `OrcamentoCustoConsulta` para o PJe do TJBA. Página extra só em fonte sem custo, até `paginas_por_tribunal` (5).
+  - **Vaga:** `conhecer.ao_mesmo_tempo` (2) pedidos procuram processos por vez; os outros esperam sem lote aberto,
+    porque o prazo do lote conta da abertura.
+  - **Tempo:** 16 a 53 minutos nas buscas nacionais medidas (uma chegou a 84). Quase toda busca termina com algum
+    tribunal sem resposta, então Falta Resposta é o fim comum de quem não tem achado.
+  - **Resposta:** acima de dois tribunais, os motivos viram um só (`processos` ou `tribunais`), com as fontes em
+    `fontes`. Sem nada: "Nenhum Processo Encontrado", nunca que não existe processo.
+  - **Prévia:** `GET .../resultado?previa=1` traz o que já saiu com o pedido ainda em espera: "Ainda Procurando
+    Processos" no lugar de Nada Contra e Falta Resposta, sem PDF e sem comprovante. Restrição e achado aparecem na hora.
+  - **Aviso:** `RelatorioProntoNotification` por e-mail a quem pediu, sem dizer o que foi encontrado.
+  - **PDF:** os tribunais são uma grade de siglas; só quem trouxe processo entra na lista de fontes e nos originais.
+- **Carregamento da tela (29/12/2026):** `conhecer.blade.php` já traz o esqueleto da espera, do resultado ou do recado,
+  para quem chega pelo e-mail; por Meus Pedidos quem desenha é `resultadoConhecer` (`estudio-esqueleto-paineis.js`), com as mesmas
+  medidas. O logo da fonte vai por endereço (`DesenhoConhecer::endereco`, com a miniatura) e só é pedido perto da vista;
+  o PDF segue com ele embutido. Fontes, sócios e mudanças usam `content-visibility`. Mudou o topo da tela, mude os dois esqueletos.
+- **Base local** (`Conhecer\ListasConhecer`): PEP (só CPF), União Europeia e Reino Unido lidos direto das
+  listas, com as fontes fechadas no catálogo. Sócios são procurados em PEP (máscara do CPF e nome), OFAC,
+  ONU, UE e Reino Unido (só nome). Cada lista responde por si: a não carregada ou com falha e o sócio sem
+  nome pesquisável ou sem CPF para a PEP são devolvidos à parte e nunca saem como limpos. PEP é indício (nome e
+  6 dígitos do CPF): o resultado diz "falta confirmar", nunca que a pessoa exerce o cargo.
+- **Piso de custo e cobertura:** o custo estimado soma identificação (com a busca por nome no CPF) e os
+  processos do Brasil todo. A cobertura promete só o que vai em lote: a base local fica fora.
+- **Execução** (`Conhecer\ExecutarRelatorioConhecer`): depois da identificação comum, um lote principal; a base local, a
+  cadeia de sócios e os sócios nas listas; e dois lotes de processos. A base local vem antes porque os tribunais levam muito mais. Cada busca é gravada uma vez em `composicao` (`listas`, `listas_versoes`, `cadeia`,
+  `listas_socios`); a que falha fica gravada como falha, nunca como limpa. CPF que a Receita não confirma
+  segue, sem `aguardando_dados`.
+- **Dados do resultado** (`Conhecer\ResultadoConhecer::montar`), os mesmos para a tela e o PDF: `pergunta`,
+  `alvo`, `resposta`, `partes` (sempre 6), `tarefas` (até 5), `achados`, `fontes` (pendências primeiro),
+  `cadeia` (empresa) ou `empresas` (pessoa), `linha_do_tempo`, `credito`, `totais`. O tom da parte
+  sai dos motivos de `RespostaConhecer`. Cada tarefa traz em `texto` o que achamos e em `acao` só o que depende de
+  quem lê (nulo quando nada depende); a página fica por conta do PDF, pelas chaves de `achados`. Os achados saem de `Conhecer\AchadosConhecer`. Em `fontes`, a lista
+  traz o pior entre o alvo e os sócios, e `do_alvo` só o alvo; `nomes` diz o que cada lista respondeu de cada um.
+  Busca dos sócios que falhou é linha em `fontes` e conta em `totais`. Semáforo e `achados` gravados no pedido também; não há leitura por IA.
+- **Processos:** o lado vem do que o tribunal escreveu (`LaudoPessoa::papel`); sem lado legível não conta como
+  contra. Falência: pela classe, com o alvo cobrado ou sem lado legível. Recuperação judicial: de qualquer lado,
+  porque quem pede é a própria empresa. Lista lida em parte (`LeitorResultados::parcial`, a mesma conta do R1,
+  mais `relacao_parcial`, `indice_truncado` e `varredura_cortada`) diz "Pelo Menos N Processos"; sem nenhum processo
+  sai Sem Conclusão. Origem que declara mais processos do que a lista traz também é parcial e diz os dois números
+  ("1.962 Processos, 100 Lidos"), a não ser que todas as páginas tenham sido lidas: aí a diferença é repetição.
+  `varredura_cortada` é a marca da lista por grau do PDPJ que parou no limite de páginas; só o Conhecer a lê.
+  Exceção: a marca que o TRF4 põe em toda busca por documento no 1º grau só pesa no PR e em SC, onde a busca não
+  alcança o eproc, e para CPF, porque a cobertura do RS só foi provada com CNPJ. Empresa no RS fica com o aviso na
+  fonte, sem pesar; no Brasil todo a marca não pesa para ninguém, e o limite é dito no que a busca não alcança. Isso vale a não ser que falte página ou processo, haja outra marca ou o tribunal tenha listado processo de
+  numeração antiga.
+- **Data de nascimento:** com a Receita fora do ar, a fonte diz que estava fora do ar; "Falta a data" só quando não
+  há data. Recusa da Receita (não encontrado ou `608`) sai como "Não Confirmado", nunca como CPF que não existe.
+- **Dívida no crédito:** o que seria Nada Contra ou Falta Resposta vira Pontos de Atenção; nunca manda parar, e com outro
+  motivo de conferir ou parar não acrescenta nada. A parte das dívidas sai em tom de conferir: "Nada Público, Veja o
+  Crédito", ou "Falta 1 Resposta" se uma fonte pública não respondeu. Score ruim sem dívida não muda nada.
+- **Crédito pedido e score sem resposta:** `CoberturaRelatorio::compensar` devolve o que foi pago por ele,
+  depois do desconto do plano, menos o que a cobertura já devolveu pelo bloco, em `estornos_parciais.credito`.
+  O valor do crédito fica em `composicao.preco.credito`; pedido sem ele usa o preço da config.
+- **PDF** (`Conhecer\PdfConhecer`, view `reports/relatorio/conhecer`, motor `Pdf\Documento`): página 1 com a resposta,
+  a figura, as 6 perguntas e os Próximos Passos, cada um com a página do detalhe; 2 com situação, quem manda, listas e
+  nome a confirmar; 3 com processos e fontes com a página da prova; depois o detalhe (até 10 processos, dizendo quantos
+  ficaram de fora) e a relação de nomes que não coube, só quando existem. No fim, o Registro da Busca (uma tabela com
+  uma linha por lista e outra com cada nome uma vez) e os originais. O alvo só entra no registro da lista que
+  procuramos na nossa base, pelo `provedor` gravado com a hora em `_fontes_meta` (pedido antigo, sem ele: a
+  configuração de hoje); os sócios, sempre. Fonte sem arquivo diz "Sem Comprovante". Nome curto de fonte: `NomeFonte::curto`.
+- **Figura:** `public/images/relatorios/{empresa,pessoa}/<parte>-<tom>.png`, montada por `DesenhoConhecer` numa imagem só.
+- **Valor devolvido:** o acerto vem depois de o pedido ficar pronto; aí o mesmo arquivo é refeito para dizer quanto
+  voltou. Pedido isento nunca diz que voltou.
+- **Tela** (`Conhecer\TelaConhecer`, view `investigacao/conhecer`, `estudio-conhecer-resultado.js`):
+  `GET /app/relatorios/{id}/resultado` serve a página e, em JSON, o mesmo dado para o andamento. Estados: espera,
+  data de nascimento, pronto e falhou. A espera sai da trilha e da composição, e conta tribunais (um só conta quando todos os sistemas dele responderam); a pergunta só fica pronta com a última
+  resposta dela, e nenhum avanço é inventado. O total da
+  espera é `ResultadoConhecer::previstas()`, a mesma lista do resultado. Cada pergunta desiste em 25 s e tenta de novo.
+  Cada empresa da `cadeia` guarda o próprio `caminho`; a indireta sem ele (pedido antigo) sai à parte, sem ligação. As fatias da figura, os achados, as fontes e os sócios abrem os campos na
+  gaveta. Não há decisão registrada: a ação é "Próximos Passos" e "Baixar PDF".
+- **Comprovante:** `GET /app/relatorios/{id}/comprovante/{fonte}`, só de fonte do pedido, sem os dados de quem pediu,
+  achado pela mesma busca do PDF (`PdfConhecer::anexo`). Fonte sem arquivo diz "Sem Comprovante".
+- **Acesso:** as duas rotas respondem 404 a outra conta e a pedido de outro modelo. Não olham o portão: quem pagou abre
+  o resultado mesmo com o portão fechado, que só barra pedido novo.
+- **Totais:** lista que só achou um sócio, sem responder sobre o alvo, não conta em `totais.responderam`.
+- **Pôr a tela no ar:** as rotas novas exigem `route:cache`. Pede quem abre o Estúdio; a página antiga segue para os demais.
+

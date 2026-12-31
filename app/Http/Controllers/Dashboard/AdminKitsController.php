@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Dashboard;
 
-use App\Http\Controllers\Concerns\RespondeAjax;
 use App\Http\Controllers\Controller;
 use App\Models\AdminActionLog;
 use App\Models\ConsultaKit;
@@ -22,34 +21,16 @@ use Illuminate\Support\Str;
  */
 class AdminKitsController extends Controller
 {
-    use RespondeAjax;
-
-    private const AUTH_LAYOUT_VIEW = 'autenticado.layouts.app';
-
     public function __construct(private CatalogoFontesAvulsas $catalogo) {}
 
-    public function index(Request $request)
+    /**
+     * O que o formulário do kit precisa: esta tela e a gaveta de Ofertas (admin novo) usam o mesmo.
+     *
+     * @return array<string, mixed>
+     */
+    public function dadosEditor(?ConsultaKit $kit): array
     {
-        $view = 'autenticado.admin.kits';
-        $data = [
-            'kits' => ConsultaKit::globais()->orderBy('ordem')->get(),
-            'catalogoPrecos' => $this->catalogo,
-        ];
-
-        if ($this->isAjaxRequest($request)) {
-            return response(view($view, $data)->render())->header('Content-Type', 'text/html');
-        }
-
-        return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => $view], $data));
-    }
-
-    public function edit(Request $request, ?int $id = null)
-    {
-        $view = 'autenticado.admin.kits-editar';
-        $kit = $id !== null ? ConsultaKit::globais()->findOrFail($id) : null;
-        $data = [
-            // `globais()`: o admin cura a vitrine, nunca o preset PESSOAL de um usuário (user_id
-            // preenchido) — sem o escopo, um id qualquer abriria o "meu plano" de um cliente.
+        return [
             'kit' => $kit,
             'gruposFontes' => $this->catalogo->grupos(),
             'pautas' => $this->pautasParaTela($kit),
@@ -57,12 +38,6 @@ class AdminKitsController extends Controller
             'usuarios' => \App\Models\User::orderBy('name')->get(['id', 'name', 'email']),
             'usuariosSelecionados' => $kit !== null ? $kit->usuarios()->pluck('users.id')->all() : [],
         ];
-
-        if ($this->isAjaxRequest($request)) {
-            return response(view($view, $data)->render())->header('Content-Type', 'text/html');
-        }
-
-        return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => $view], $data));
     }
 
     /**
@@ -213,7 +188,7 @@ class AdminKitsController extends Controller
             'created_at' => now(),
         ]);
 
-        return redirect()->route('app.admin.kits.index')->with('status', "Kit \"{$kit->nome}\" salvo.");
+        return $this->voltar($request)->with('status', "Kit \"{$kit->nome}\" salvo.");
     }
 
     public function destroy(Request $request, int $id)
@@ -224,7 +199,7 @@ class AdminKitsController extends Controller
         // tela de consulta e o ConsultaKitSeeder usa firstOrCreate por slug, então só voltaria
         // rodando seeder em produção. Para tirar da vitrine, desative (`ativo=false`) na edição.
         if ($kit->sistema) {
-            return redirect()->route('app.admin.kits.index')
+            return $this->voltar($request)
                 ->with('error', "\"{$kit->nome}\" é um plano do sistema e não pode ser excluído, desative-o na edição para tirá-lo da vitrine.");
         }
 
@@ -240,7 +215,15 @@ class AdminKitsController extends Controller
             'created_at' => now(),
         ]);
 
-        return redirect()->route('app.admin.kits.index')->with('status', "Kit \"{$kit->nome}\" excluído.");
+        return $this->voltar($request)->with('status', "Kit \"{$kit->nome}\" excluído.");
+    }
+
+    /** A gaveta do kit em Ofertas (admin novo) volta para a lista de kits de lá; a tela antiga, para a lista antiga. */
+    private function voltar(Request $request): \Illuminate\Http\RedirectResponse
+    {
+        return $request->input('_gaveta') === 'editar-kit'
+            ? redirect()->route('app.admin.ofertas', ['gaveta' => 'kits'])
+            : redirect()->route('app.admin.kits.index');
     }
 
     private function slugDisponivel(string $nome): string

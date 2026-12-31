@@ -107,10 +107,10 @@ it('a tela do admin abre e mostra o consumo', function () {
     app(ConsumoMapasService::class)->registrar(ConsumoMapasService::SATELITE);
 
     $this->actingAs(adminDeMapas())
-        ->get('/app/admin/mapas')
+        ->get(route('app.admin.sistema', ['gaveta' => 'mapas']))
         ->assertOk()
         ->assertSee('Mapas e geolocalização', false)
-        ->assertSee('Teto de gasto mensal', false);
+        ->assertSee('Teto de Gasto Mensal', false);
 });
 
 it('avisa que sem a chave de servidor nenhuma fachada aparece', function () {
@@ -119,7 +119,7 @@ it('avisa que sem a chave de servidor nenhuma fachada aparece', function () {
     // Sem este aviso, "0 fachadas" é indistinguível de "ninguém usou" — e a causa real (o geocode
     // cai no centro do CEP, precisão que barra a foto) fica invisível no contador.
     $this->actingAs(adminDeMapas())
-        ->get('/app/admin/mapas')
+        ->get(route('app.admin.sistema', ['gaveta' => 'mapas']))
         ->assertOk()
         ->assertSee('Sem chave de servidor', false);
 });

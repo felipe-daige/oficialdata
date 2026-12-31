@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-01
+atualizado: 2026-12-22
 owner: OficialData
 tags: [judicial, tribunal, tjdft]
 ---
@@ -8,6 +8,21 @@ tags: [judicial, tribunal, tjdft]
 > **Catálogo e execução (07/10/2026):** [inventário operacional](catalogo-operacional.md), com chaves comerciais e caminhos próprios/revenda. [Todas as origens](../origens.md).
 
 # TJDFT — memória de cobertura
+
+## Cível NUCER para CPF (Kit da escritura) · provada em 22/12/2026
+
+🔴 **ALTCHA no passo 1 desde dez/2026**: sem o header `X-Altcha` a origem responde `400
+CaptchaInvalido`, para CPF e CNPJ. É prova de trabalho (PBKDF2), resolvida no provider sem custo; detalhe
+no [ledger](smokes.md#2026-12-22--cível-para-cpf-prova-real-aprovada-altcha-novo-no-passo-1).
+
+`certidao_tjdft_civel` ganhou o ramo PF (`TjdftCivelFonte::atendePf()`); falência, criminal e
+especial seguem só PJ. O nome informado vai no passo 1 (`GET /api/ext/pessoas/{cpf}?nome=`, em
+maiúsculas e sem acento), e o catálogo exige `nome` (`advocacia.requisitos_pf`). No pedido vai o
+`nome_receita` que a origem devolver; sem ele, o nome que ela conferiu. A certidão em nome de outro
+documento continua INDETERMINADO. **PF provada em 22/12/2026** (CPF do dono, negativa com o CPF
+impresso, R$ 0): a chave está em `$fontesPfValidadas`, e o DF acende no Kit da escritura
+(`relatorios.imovel.escritura.civel`). R1, Posso comprar?, R4 e a cível avulsa de pessoa da Ficha
+seguem só PJ (`relatorios.tj_certidoes_so_pj`).
 
 ## CPF liberado no PJe de 1º grau — 02/11/2026
 
@@ -36,6 +51,7 @@ PJ, Distrito Federal, 1ª/2ª instâncias, **somente polo passivo**. Certidão n
 ausência de ações em que a empresa é autora. Validação compara natureza/documento; distingue
 negativa, positiva e positiva com efeitos de negativa. PF não está habilitada neste recorte.
 Preço e gates permanecem por fonte/conta. Revisão e provas históricas no [ledger](smokes.md).
+Desde 22/12/2026 a cível atende CPF, provada (seção do topo).
 
 ### Contrato do recorte CNPJ para o kit — 01/11/2026
 

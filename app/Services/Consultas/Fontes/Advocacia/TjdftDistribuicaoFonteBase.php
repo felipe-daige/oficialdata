@@ -35,9 +35,12 @@ use Carbon\Carbon;
  * vermelho** sobre uma certidão que não impede nada. A frase do tribunal fica na mensagem, onde é
  * citação, não classificação.
  *
- * ⚠️ **PF existe na origem e NÃO foi exercida.** O formulário atende pessoa física (primeiro nome
- * conferido contra a Receita, e filiação obrigatória nas certidões criminal e especial).
- * `aceitaPessoa()` devolver só PJ é recorte NOSSO —
+ * ⚠️ **PF: só a CÍVEL.** O formulário atende pessoa física (primeiro nome conferido contra a Receita,
+ * e filiação obrigatória nas certidões criminal e especial). A cível tem o ramo PF (`atendePf()`):
+ * manda o nome informado para a origem conferir e exige o requisito `nome` no catálogo. Ela só aceita
+ * CPF com a chave em `advocacia.fontes_pf_liberadas`, onde entrou pela prova real de 22/12/2026
+ * (CPF do dono, certidão negativa com o CPF impresso). Falência é de empresa;
+ * criminal e especial pedem filiação e seguem fora. O recorte é NOSSO —
  * [[feedback-aceitapessoa-mais-estreito-que-a-origem]] —, declarado em `foraDeCobertura()` para o
  * cliente ler antes do débito.
  */
@@ -51,6 +54,15 @@ abstract class TjdftDistribuicaoFonteBase implements Fonte, FonteCoberturaAlvo, 
 
     /** Como o card fala do que esta certidão pesquisa, em português. */
     abstract protected function objeto(): string;
+
+    /**
+     * A certidão tem o ramo PF construído? Só a cível: o NUCER emite para CPF conferindo o primeiro
+     * nome na Receita, sem filiação. Vender ainda depende de `advocacia.fontes_pf_liberadas`.
+     */
+    protected function atendePf(): bool
+    {
+        return false;
+    }
 
     public function fornece(): array
     {
@@ -79,7 +91,7 @@ abstract class TjdftDistribuicaoFonteBase implements Fonte, FonteCoberturaAlvo, 
 
     public function aceitaPessoa(): array
     {
-        return ['PJ'];
+        return $this->pfLiberada() ? ['PF', 'PJ'] : ['PJ'];
     }
 
     public function pronta(): bool
@@ -90,34 +102,51 @@ abstract class TjdftDistribuicaoFonteBase implements Fonte, FonteCoberturaAlvo, 
 
     public function aplicavelPara(array $alvo): bool
     {
-        return ! $this->ehPf($alvo) && $this->documento($alvo) !== '';
+        if ($this->documento($alvo) === '') {
+            return false;
+        }
+
+        return ! $this->ehPf($alvo) || ($this->pfLiberada() && $this->nome($alvo) !== '');
     }
 
     public function motivoIndisponivel(array $alvo): string
     {
-        if ($this->ehPf($alvo)) {
+        if ($this->ehPf($alvo) && ! $this->pfLiberada()) {
             return 'A certidão do TJDFT ainda não foi provada para pessoa física: o tribunal atende '
                 .'CPF, mas o fluxo exige conferir o primeiro nome na Receita e não foi exercido aqui.';
+        }
+
+        if ($this->ehPf($alvo) && $this->documento($alvo) !== '') {
+            return 'Para CPF, o TJDFT confere o primeiro nome da pessoa na Receita antes de emitir: '
+                .'informe o nome completo.';
         }
 
         return 'O TJDFT identifica o consultado pelo CPF/CNPJ, indisponível neste alvo.';
     }
 
     /**
-     * Estadual e sem mapa de comarca: para PJ não há o que declarar antes do débito. PF fica de
-     * fora enquanto o ramo não for exercido, e isso o cliente lê ANTES de pagar, não no resultado.
+     * Estadual e sem mapa de comarca: para PJ (e para PF na cível liberada) não há o que declarar
+     * antes do débito. O nome do CPF NÃO é julgado aqui: o alvo do orçamento não carrega `nome`, e a
+     * porta dele é o requisito `nome` do catálogo (`advocacia.requisitos_pf`), conferido antes de
+     * cobrar. PF fora do recorte o cliente lê ANTES de pagar, não no resultado.
      */
     public function foraDeCobertura(array $alvo): ?string
     {
-        return $this->ehPf($alvo) ? $this->motivoIndisponivel($alvo) : null;
+        return $this->ehPf($alvo) && ! $this->pfLiberada() ? $this->motivoIndisponivel($alvo) : null;
     }
 
+    /**
+     * PJ manda só o documento: o tribunal resolve a razão social na Receita. PF leva também o nome
+     * informado, que a origem confere (primeiro nome) contra a Receita antes de emitir.
+     */
     public function params(array $alvo): array
     {
-        return [
+        $params = [
             'tipo_certidao' => $this->tipoCertidao(),
             'documento' => $this->documento($alvo),
         ];
+
+        return $this->ehPf($alvo) ? $params + ['nome' => $this->nome($alvo)] : $params;
     }
 
     public function normalizar(array $raw, string $status = 'sucesso'): array
@@ -292,6 +321,19 @@ abstract class TjdftDistribuicaoFonteBase implements Fonte, FonteCoberturaAlvo, 
         return $naCertidao !== '' && $consultado !== '' && $naCertidao !== $consultado
             ? 'O TJDFT devolveu uma certidão em nome de outro documento. Ela não é apresentada como resultado.'
             : null;
+    }
+
+    /** Ramo PF construído E provado (chave em `advocacia.fontes_pf_liberadas`). */
+    private function pfLiberada(): bool
+    {
+        return $this->atendePf()
+            && in_array($this->chave(), (array) config('advocacia.fontes_pf_liberadas', []), true);
+    }
+
+    /** O nome da pessoa como o pedido trouxe; quem confere contra a Receita é o tribunal. */
+    private function nome(array $alvo): string
+    {
+        return trim((string) preg_replace('/\s+/u', ' ', (string) ($alvo['nome'] ?? '')));
     }
 
     private function ehPf(array $alvo): bool

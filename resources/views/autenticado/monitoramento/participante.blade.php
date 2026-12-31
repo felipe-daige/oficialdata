@@ -48,7 +48,6 @@
     :executivo="$executivo"
     :perfil="$perfilCnpj"
     :entidade="$participante"
-    export-id="modal-exportar-participante"
     data-spa-init="initMonitoramentoParticipante"
     data-participante-id="{{ $participante->id }}"
     data-assinatura-ativa="{{ $assinaturaAtiva ? 'true' : 'false' }}"
@@ -74,9 +73,6 @@
             </p>
         @endif
     </x-slot:resumo>
-
-
-    <x-download-overlay id="download-overlay-participante-show" texto="Gerando arquivo…" />
 
     <x-aviso-nome-oficial :ficha="$participante" :pf="$participante->tipo_documento === 'PF'" />
 
@@ -124,22 +120,6 @@
             </button>
         @endif
 
-        {{-- Botão único Exportar → modal de formato (design system). --}}
-        <x-export-menu id="modal-exportar-participante" label="Exportar"
-                       titulo="Exportar dossiê" class="w-full whitespace-nowrap xl:w-auto"
-                       descricao="Dossiê de {{ $participante->razao_social ?? $participante->cnpj_formatado }}. Escolha o formato.">
-            <x-export-grupo label="Documento" />
-            <x-export-option format="pdf" modal-id="modal-exportar-participante"
-                             overlay="download-overlay-participante-show"
-                             path="/app/participante/{{ $participante->id }}/dossie"
-                             descricao="Dossiê completo (cadastro, movimentação, certidões e score)." />
-            <x-export-grupo label="Planilha" />
-            <x-export-option format="xlsx" modal-id="modal-exportar-participante"
-                             overlay="download-overlay-participante-show"
-                             path="/app/participante/{{ $participante->id }}/dossie" query="formato=xlsx"
-                             descricao="Mesmos dados do PDF em planilha." />
-        </x-export-menu>
-
         <a href="{{ $returnToUrl }}" data-link
            class="auth-control inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded border border-gray-300 bg-white font-medium text-gray-700 transition-colors hover:bg-gray-50 xl:w-auto">
             <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -148,7 +128,6 @@
             <span>Voltar</span>
         </a>
     </x-proximos-passos>
-
 
     @if($assinaturaAtiva)
         <x-cockpit.secao titulo="Gestão do Monitoramento" subtitulo="Configuração operacional deste participante.">
@@ -176,7 +155,7 @@
 </x-perfil.layout>
 
 {{-- Modal Criar Assinatura --}}
-<x-modal-painel id="modal-criar-assinatura" titulo="Criar assinatura" largura="28rem"
+<x-modal-painel id="modal-criar-assinatura" titulo="Criar assinatura" tamanho="pequena"
                 subtitulo="{{ $participante->razao_social ?? $participante->cnpj_formatado }}">
     <x-slot:corpo>
         <form id="form-criar-assinatura" class="px-4 sm:px-5 py-4 space-y-4">
@@ -219,7 +198,6 @@
         </x-acoes-modal>
     </x-slot:rodape>
 </x-modal-painel>
-
 
 <script>
 (function() {
@@ -315,7 +293,7 @@
         // Pausar assinatura
         document.querySelectorAll('.btn-pausar-assinatura').forEach(function(btn) {
             btn.addEventListener('click', async function() {
-                if (!confirm('Deseja pausar esta assinatura?')) return;
+                if (!await window.confirmarAcao('Pausar esta assinatura?', 'Pausar')) return;
 
                 const assinaturaId = this.dataset.assinaturaId;
                 try {
@@ -379,7 +357,7 @@
         // Cancelar assinatura
         document.querySelectorAll('.btn-cancelar-assinatura').forEach(function(btn) {
             btn.addEventListener('click', async function() {
-                if (!confirm('Tem certeza que deseja cancelar esta assinatura? Esta ação não pode ser desfeita.')) return;
+                if (!await window.confirmarAcao('Cancelar esta assinatura? Esta ação não pode ser desfeita.', 'Cancelar Assinatura')) return;
 
                 const assinaturaId = this.dataset.assinaturaId;
                 try {

@@ -74,7 +74,7 @@ test('mesmo numero em outra conta aparece na ficha e nao bloqueia', function () 
     $a->forceFill(['telefone_verificado_em' => now(), 'exige_celular_em' => now()])->save();
     $b->forceFill(['telefone_verificado_em' => now(), 'exige_celular_em' => now()])->save();
 
-    $this->actingAs($this->admin)->get("/app/admin/usuarios/{$a->id}")
+    $this->actingAs($this->admin)->get(route('app.admin.cliente', $a))
         ->assertOk()
         ->assertSee('Também confirmado em')
         ->assertSee($b->email);
@@ -89,10 +89,10 @@ test('ficha mostra o selo do whatsapp no topo e na conta', function () {
     $suspeito = User::factory()->celularNaoConfirmado()->create();
     $suspeito->forceFill(['suspeita_em' => now(), 'suspeita_motivo' => 'teste'])->save();
 
-    $this->actingAs($this->admin)->get("/app/admin/usuarios/{$ok->id}")
-        ->assertSee('WhatsApp confirmado')->assertSee('data-selo-whatsapp', false);
-    $this->actingAs($this->admin)->get("/app/admin/usuarios/{$nao->id}")
-        ->assertSee('WhatsApp não confirmado');
-    $this->actingAs($this->admin)->get("/app/admin/usuarios/{$suspeito->id}")
+    $this->actingAs($this->admin)->get(route('app.admin.cliente', $ok))
+        ->assertSee('WhatsApp Confirmado')->assertSee('data-selo-whatsapp', false);
+    $this->actingAs($this->admin)->get(route('app.admin.cliente', $nao))
+        ->assertSee('WhatsApp Não Confirmado');
+    $this->actingAs($this->admin)->get(route('app.admin.cliente', $suspeito))
         ->assertSee('Suspeita');
 });

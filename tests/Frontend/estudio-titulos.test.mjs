@@ -22,6 +22,14 @@ for (const [entrada, esperado] of [
     ['OAB/MS 027481A · diário do TJMS', 'OAB/MS 027481A · Diário do TJMS'],
     ['MARIA DO CARMO × BANCO DO BRASIL S.A.', 'Maria do Carmo × Banco do Brasil S.A.'],
     ['Consulta #12 · cpf', 'Consulta #12 · CPF'],
+    // SE e ME também são palavras: só ficam em maiúsculas quando vieram assim, fecham o texto ou vêm depois da barra.
+    ['confira se a matrícula', 'Confira se a Matrícula'],
+    ['se o imóvel tiver dívida', 'Se o Imóvel Tiver Dívida'],
+    ['avise-me quando sair', 'Avise-me Quando Sair'],
+    ['padaria do zé ME', 'Padaria do Zé ME'],
+    ['aracaju/se', 'Aracaju/SE'],
+    ['CONFIRA SE A MATRÍCULA', 'Confira se a Matrícula'],
+    ['PADARIA DO ZÉ ME', 'Padaria do Zé ME'],
     [null, ''],
 ]) {
     test('Estúdio exibe ' + esperado, () => {

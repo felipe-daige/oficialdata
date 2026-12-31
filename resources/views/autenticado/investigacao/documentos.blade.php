@@ -1,48 +1,51 @@
-@extends('autenticado.investigacao._painel-estudio', ['titulo'=>'Documentos'])
+@extends('autenticado.investigacao._painel-estudio', ['titulo' => 'Documentos', 'comPainelLateral' => true])
 
 @section('acao')
-    <button type="button" class="primary" id="add" data-open="enviar" aria-label="Enviar arquivos" aria-haspopup="dialog"><span data-icon="upload"></span>Enviar<span class="studioWide">arquivos</span></button>
+    <button type="button" class="odBotao principal" id="add" data-open="enviar" aria-label="Enviar arquivos" aria-haspopup="dialog"><span data-icon="upload"></span>Enviar<span class="studioWide">arquivos</span></button>
 @endsection
 
 @section('resumo')
-    <div class="line"><span>Armazenamento</span><a href="{{ route('app.arquivos.index') }}" aria-label="Gerenciar armazenamento">Gerenciar</a></div>
+    <div class="line"><span>Armazenamento</span></div>
     <div><b>{{ $resumoArquivos['usado_formatado'] }}</b> usados @if($resumoArquivos['quota_bytes'] !== null) de {{ $resumoArquivos['quota_formatada'] }} @else · Ilimitado @endif</div>
     @if($resumoArquivos['quota_bytes'] !== null)
         <div class="track"><i style="width:{{ min(100,(float) $resumoArquivos['percentual']) }}%"></i></div>
     @endif
 @endsection
 @section('painel')
-    <dialog id="enviar" aria-label="Enviar arquivos">
-        <div class="line"><h2>Enviar arquivos</h2><button data-close aria-label="Fechar"></button></div>
+    <template id="enviar" data-selo="upload" data-titulo="Enviar Arquivos">
         <form method="post" enctype="multipart/form-data" action="{{ route('app.arquivos.store',['estudio'=>1]) }}">
             @csrf
-            <label>Até {{ $uploadMaximoPorLote }} arquivos de {{ $uploadMaximoMb }} MB cada
+            <p>Até {{ $uploadMaximoPorLote }} arquivos de {{ $uploadMaximoMb }} MB cada</p>
+            <label class="escolherArquivo">
+                <span data-icon="folder"></span>Selecionar Arquivos
                 <input required type="file" name="arquivos[]" multiple accept=".{{ implode(',.',$extensoesArquivos) }}">
             </label>
+            <p data-selecao aria-live="polite"></p>
             <small>{{ strtoupper(implode(', ',$extensoesArquivos)) }}</small>
-            <button class="primary" type="submit">Enviar arquivos</button>
+            <button class="grande bp" type="submit">Enviar Arquivos</button>
         </form>
-    </dialog>
+    </template>
     @php $filtrado = $buscaArquivos !== '' || $origemArquivos !== 'todos'; @endphp
     <form id="bar" class="flex" method="get">
         <input type="hidden" name="estudio" value="1">
         <input type="hidden" name="origem" value="{{ $origemArquivos }}">
         <div class="search">
+            <span data-icon="busca"></span>
             <input type="search" id="q" name="q" aria-label="Consulta, Arquivo, Nome, CPF ou CNPJ" placeholder="Buscar documentos" value="{{ $buscaArquivos }}">
-            <button type="submit" aria-label="Buscar"><span data-icon="busca"></span><span class="pc">Buscar</span></button>
+            <button type="submit" class="odBotao">Buscar</button>
         </div>
-        <div class="flex" id="chips" role="group" aria-label="Filtrar por origem">
+        <div class="odPilulas" id="chips" role="group" aria-label="Filtrar por origem">
             @foreach(['todos'=>'Todos','comprovante'=>'Comprovantes','relatorio'=>'Relatórios','upload'=>'Enviados'] as $key=>$label)
-                <button type="button" data-origin="{{ $key }}" aria-pressed="{{ $origemArquivos===$key?'true':'false' }}">
+                <button type="button" class="odPilula" data-origin="{{ $key }}" aria-pressed="{{ $origemArquivos===$key?'true':'false' }}">
                     <span data-icon="{{ ['todos'=>'folder','comprovante'=>'certificate','relatorio'=>'list','upload'=>'upload'][$key] }}"></span>
-                    {{ $label }} <strong>{{ $key==='todos'?$totalAgrupados:$contagens->get($key,0) }}</strong></button>
+                    {{ $label }} <span>{{ $key==='todos'?$totalAgrupados:$contagens->get($key,0) }}</span></button>
             @endforeach
         </div>
     </form>
     <div class="line results">
         @if($filtrado)
             <span>{{ $arquivos->total() }} {{ $arquivos->total() === 1 ? 'resultado' : 'resultados' }}@if($buscaArquivos !== '') para “{{ $buscaArquivos }}”@endif</span>
-            <a href="?estudio=1">Limpar filtros</a>
+            <a href="?estudio=1">Limpar Filtros</a>
         @elseif($arquivos->total())
             <span>{{ $arquivos->firstItem() }}–{{ $arquivos->lastItem() }} de {{ $arquivos->total() }} itens</span>
             <span>Mais recentes primeiro</span>
@@ -81,7 +84,7 @@
                     @if(!empty($logoLista['logo']))
                         <img class="file-brand" src="{{ $logoLista['logo'] }}" alt="" style="background-color:{{ $logoLista['fundo'] ?: '#fff' }}">
                     @else
-                        <span class="ico" data-icon="{{ $icon }}"></span>
+                        <span class="ico" data-relevo="{{ $icon }}"></span>
                     @endif
                     <span class="file-name">
                         <b @if($a['origem'] !== 'upload') data-titulo-estudio @endif>{{ $a['nome'] }}</b>
@@ -105,20 +108,11 @@
                     <button class="down" data-open="{{ $dialogId }}" aria-label="Ver arquivos de {{ $referencia }}"><span data-icon="folder"></span><span class="pc">Abrir</span></button>
                 @endif
             </div>
-            <dialog class="documents" id="{{ $dialogId }}" aria-labelledby="{{ $dialogId }}-title" style="--c:var(--{{ $color }})">
-                <div class="line">
-                    <span class="ico" data-icon="{{ $icon }}"></span>
-                    <div class="grow">
-                        <h2 id="{{ $dialogId }}-title">{{ $consulta ? $referencia : $tipo }}</h2>
-                        <small>{{ $quantidade }} · {{ $a['modificado_em']->format('d/m/Y') }}</small>
-                    </div>
-                    <button data-close aria-label="Fechar"></button>
-                </div>
+            <template data-documentos id="{{ $dialogId }}" data-selo="{{ $icon }}" data-titulo="{{ $consulta ? $referencia : $tipo }}"
+                data-apoio="{{ $quantidade }}, {{ $a['modificado_em']->format('d/m/Y') }}" style="--c:var(--{{ $color }})">
                 @if($mesmoServico)
                     <h3 class="service-title" data-titulo-estudio>{{ $a['servicos'][0] }}</h3>
                 @endif
-                {{-- O navegador só ativa os cartões e suas ações quando o painel abre. --}}
-                <template data-documentos>
                 @foreach($itens as $item)
                     @php
                         $marca = $item['origem'] === 'comprovante' ? ($marcas[$item['fonte'] ?? ''] ?? null) : null;
@@ -145,7 +139,7 @@
                                     @elseif(!$categoria)
                                         <small data-titulo-estudio>{{ $item['nome'] }}</small>
                                     @endif
-                                    <small>{{ $item['extensao'] }} · {{ $item['tamanho_formatado'] }} · {{ $item['modificado_em']->format('d/m/Y') }}</small>
+                                    <small>{{ $item['extensao'] }}, {{ $item['tamanho_formatado'] }}, {{ $item['modificado_em']->format('d/m/Y') }}</small>
                                 @elseif($categoria)
                                     <small data-titulo-estudio>{{ $categoria }}</small>
                                 @elseif($item['nome'] !== $rotulo)
@@ -170,21 +164,18 @@
                             </dl>
                             <div class="file-actions">
                                 @if($item['baixavel'])
-                                    <a class="primary" href="{{ route('app.arquivos.download',$item['id']) }}"><span data-icon="download"></span>Baixar arquivo</a>
+                                    <a class="odBotao" data-baixar href="{{ route('app.arquivos.download',$item['id']) }}"><span data-icon="download"></span>Baixar Arquivo</a>
                                 @endif
                                 @if($item['historico_url'] ?? null)
-                                    <a class="secondary" href="{{ $item['historico_url'] }}">{{ $consulta ? 'Ver consulta' : ($item['origem_ref'] ?? 'Ver origem') }}<span data-icon="arrow"></span></a>
+                                    <a class="odBotao" href="{{ $item['historico_url'] }}">{{ $consulta ? 'Ver Consulta' : ($item['origem_ref'] ?? 'Ver Origem') }}<span data-icon="arrow"></span></a>
                                 @endif
                             </div>
                             @if($item['previewavel'])
                                 <div class="line preview-title">
                                     <h3>Prévia</h3>
-                                    <a class="link" href="{{ route('app.arquivos.preview',$item['id']) }}" target="_blank" rel="noopener">Abrir em outra aba</a>
+                                    <a class="link" href="{{ route('app.arquivos.preview',$item['id']) }}" target="_blank" rel="noopener">Abrir em Outra Aba</a>
                                 </div>
-                                <div class="file-preview">
-                                    @if($item['extensao'] === 'PDF')
-                                        <div class="pdf-loading" role="status">Carregando PDF…</div>
-                                    @endif
+                                <div class="file-preview" data-previa="{{ $item['extensao'] === 'PDF' ? 'PDF' : 'Arquivo' }}">
                                     <template>
                                         <iframe title="Visualizar {{ $item['nome'] }}" src="{{ route('app.arquivos.preview',$item['id']) }}"></iframe>
                                     </template>
@@ -204,28 +195,26 @@
                                     <form method="post" action="{{ route('app.arquivos.destroy',['arquivo'=>$item['id'],'estudio'=>1]) }}">
                                         @csrf
                                         @method('DELETE')
-                                        <button class="warn">Excluir definitivamente</button>
+                                        <button class="warn">Excluir Definitivamente</button>
                                     </form>
                                 </details>
                             @endif
                         </div>
                     </details>
                 @endforeach
-                </template>
-            </dialog>
+            </template>
         @empty
-            <div class="empty">
-                <span data-icon="folder"></span>
-                @if($filtrado)
-                    <h2>Nenhum documento encontrado</h2>
-                    <p>Tente outro nome, CPF ou CNPJ ou mude a origem.</p>
-                @elseif($totalAgrupados)
-                    <a href="?estudio=1">Voltar à primeira página</a>
-                @else
-                    <h2>Você ainda não tem documentos</h2>
-                    <p>Os comprovantes e relatórios das suas consultas aparecerão aqui.</p>
-                @endif
-            </div>
+            @if($filtrado || $totalAgrupados)
+                <od-vazio class="odVazio" data-icone="busca" data-titulo="Nenhum Documento Encontrado"
+                    data-frase="Tente outro nome, CPF ou CNPJ ou mude a origem.">
+                    <a class="odBotao" href="?estudio=1">{{ $filtrado ? 'Limpar Filtros' : 'Voltar à Primeira Página' }}</a>
+                </od-vazio>
+            @else
+                <od-vazio class="odVazio" data-icone="certidoes" data-titulo="Nenhum Documento Ainda"
+                    data-frase="Aqui ficam os comprovantes e relatórios das suas consultas.">
+                    <button type="button" class="odBotao principal" data-open="enviar">Enviar Arquivo</button>
+                </od-vazio>
+            @endif
         @endforelse
     </div>
     <x-estudio.paginacao :lista="$arquivos" />

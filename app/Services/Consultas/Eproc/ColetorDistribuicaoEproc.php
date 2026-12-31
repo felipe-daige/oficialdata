@@ -66,7 +66,7 @@ class ColetorDistribuicaoEproc
         $resumo = ['status' => 'falha', 'grau' => $grau, 'base' => $base, 'dia' => $dia->toDateString(),
             'linhas' => 0, 'partes' => 0, 'total_declarado' => null, 'mensagem' => null];
         if ($base !== '' && ! Schema::hasColumn('eproc_distribuicoes', 'base')) {
-            return ['mensagem' => 'Delta da base de distribuição não instalado (prepararBaseEprocDistribuicao).'] + $resumo;
+            return ['mensagem' => 'A coleta por base requer a coluna eproc_distribuicoes.base.'] + $resumo;
         }
         // O collector existente pode operar antes do delta: nesse caso não afirma calendário
         // completo. Após instalação, uma falha jamais deixa o dia com status de coleta completa.

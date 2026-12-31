@@ -63,7 +63,7 @@ beforeEach(function () {
         '*/v3/payments/pay_f/pixQrCode' => Http::response(['success' => true, 'encodedImage' => 'QkFT', 'payload' => '00020101PIX']),
     ]);
     $cat = Mockery::mock(CatalogoFontesAvulsas::class);
-    $cat->shouldReceive('chavesDisponiveis')->andReturn(['cnd_federal', 'cndt', 'protestos_resumo']);
+    $cat->shouldReceive('chavesDisponiveis')->andReturn(['cnd_federal', 'cndt', 'protestos']);
     $cat->shouldReceive('aceitaTipo')->andReturn(true);
     $cat->shouldReceive('fonteDe')->andReturn(null);
     app()->instance(CatalogoFontesAvulsas::class, $cat);
@@ -223,7 +223,7 @@ function fichaBensPronto(): void
     config(['rpa.onr.cobertura_por_uf.SP.valor' => 7.62, 'rpa.onr.cobertura_por_uf.MG.valor' => 14.16,
         'relatorios.bens.liberado_para' => 'todos', 'relatorios.liberado_para' => 'todos']);
     $cat = Mockery::mock(CatalogoFontesAvulsas::class);
-    $cat->shouldReceive('chavesDisponiveis')->andReturn(['pesquisa_previa_bens', 'spu_dados_imoveis', 'sigef_parcelas', 'cnd_federal', 'cndt', 'protestos_resumo']);
+    $cat->shouldReceive('chavesDisponiveis')->andReturn(['pesquisa_previa_bens', 'spu_dados_imoveis', 'sigef_parcelas', 'cnd_federal', 'cndt', 'protestos']);
     $cat->shouldReceive('aceitaTipo')->andReturn(true);
     $cat->shouldReceive('fonteDe')->andReturn(null);
     $cat->shouldReceive('precificar')->andReturnUsing(fn () => ['precos' => [], 'total' => 0.0, 'bruto' => 0.0, 'desconto_reais' => 0.0, 'kit' => null]);

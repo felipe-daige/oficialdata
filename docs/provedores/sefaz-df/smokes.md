@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-03
+atualizado: 2026-12-21
 owner: OficialData
 tags: [provedor, sefaz-df, cnd-estadual, descoberta]
 ---
@@ -128,3 +128,141 @@ Provas, manifesto e batimentos: `assets-privados/sefaz-estaduais-sequencia0347-2
 - 09/12/2026, ~08h — Emissão pelo caminho completo (provider, CNPJ da casa) logo após a abertura (#308),
   release `16d4fcf8b59bb709`: negativa em 21 s, válida até 09/03/2027. R$ 0. A unit não tinha `ExecStop`
   e o atendente antigo (PPID 0) segurava a porta 3020: encerrado com SIGTERM e `ExecStop` acrescentado.
+
+## 21/12/2026 · Releitura local da negativa de 16/12
+
+Na investigação do lote 1592, o texto do original arquivado tinha “NAO CADASTRADO” em
+outros campos e omitia a ressalva específica do CNPJ. Com o CNPJ da casa substituindo o
+alvo no texto, o leitor aceitou a negativa até 16/03/2027, sem aviso cadastral, e recusou
+outro alvo. O teste usa texto anonimizado. Sem nova emissão, alteração do lote ou custo externo.
+
+## 21/12/2026 · Pedido sem marcador em 16/12
+
+No lote 1592, `b1dbd591` durou 37,833 s no robô, das 19h58min42s às 19h59min19s de
+São Paulo. O diretório do ato ficou vazio. A guarda exige `post-iniciado.json` antes de
+liberar o POST. A release `16d4fcf8-b59bb7095212` persistia `CONFERIR_RESULTADO` sem
+código, o journal só tinha início e fim e o provider devolveu `retry` com código 0.
+Não há como distinguir falha no formulário, na verificação nativa ou na guarda.
+
+Às 19h59min04s o kernel matou um processo Chrome no limite de 2 GiB do `rpa-cjf`.
+Havia outras operações no mesmo contêiner e falta o vínculo entre o processo e a aba do DF.
+O original da releitura acima pertence ao pedido seguinte, `ba78e67f`. Diagnóstico sem
+Chrome, emissão, liberação de reserva ou gasto adicional.
+
+## 21/12/2026 · Publicação do registro de falhas
+
+No CJF, `oficialdata-sefaz-df` passou de `16d4fcf8-b59bb7095212` para
+`90e7e043-d7759f755325` (PR #677). Manifesto de 410 arquivos conferido e 11 testes
+locais aprovados. GET autenticado de `/estado` na porta 3020 devolveu HTTP 200 e a
+nova revisão. PID renovado, início confirmado no journal sem erro ou reinício automático.
+A unidade instalada preservou o `ExecStop` de 09/12, agora também no modelo versionado.
+Onze pastas de atos antes e depois.
+Sem abrir navegador, emitir ou alterar reservas.
+
+## 21/12/2026 · Publicação do PR #680 no CJF
+
+`oficialdata-sefaz-df` passou de `90e7e043-d7759f755325` para `66c4caff-07ef12f60c34`.
+Conferidos os 413 arquivos do manifesto e aprovados 11 testes locais do DF no CJF.
+A troca ocorreu com a porta livre. O journal confirmou a parada do atendente anterior
+e a partida às 15h21min45s de São Paulo, sem erro. O systemd carregou o `ExecStop`
+do modelo versionado, apontando para `parar.mjs` da nova revisão. GET autenticado de
+`/estado` na porta 3020 com HTTP 200 e a nova revisão. PID renovado, zero reinícios
+automáticos e 11 pastas de atos antes e depois. Sem Chrome ou emissão.
+
+## 21/12/2026 · Reserva e recusa HTTP em testes locais
+
+O journal do CJF em `66c4caff-07ef12f60c34` registrou `VERIFICACAO_NATIVA_NAO_CONCLUIDA`
+com zero POSTs e `ORIGEM_DF_RECUSOU_PEDIDO` com um POST. A revisão não registrava o status
+exato nem o corpo. Não há evidência para atribuir a segunda falha a um motivo específico.
+
+Na rota HTTP local com CDP simulado, a verificação sem envio liberou a pasta vazia e o
+UUID. O mesmo pedido recebeu uma recusa 403 após um POST. O marcador e a reserva em
+`CONFERIR_RESULTADO` permaneceram e a terceira chamada foi bloqueada antes do navegador.
+Testes adicionais cobrem POST tardio, encerramento incerto, pasta não vazia, JSON,
+HTML, texto, base64, corpo ilegível e omissão de dados privados. O Laravel distinguiu
+zero envios confirmados de resposta antiga, incompleta ou contraditória.
+
+As regressões falharam antes da correção e passaram depois. Sem navegador real, emissão
+do DF, gasto externo, alteração de reservas existentes ou publicação.
+
+## 21/12/2026 · Publicação do PR #686 no CJF
+
+Às 16h43min12s de São Paulo, `oficialdata-sefaz-df` passou de `66c4caff-07ef12f60c34`
+para `58380bf6-e692b997f086`, gerada do merge `58380bf63`. Os 414 arquivos do manifesto
+`e692b997f086ae21ff8d8939ebb6353b01e6ba1296faa94590b436561a42cf8a` conferiram antes
+e depois da troca. Os 34 testes locais do DF e da reserva estadual passaram no CJF.
+
+Porta 3020 sem requisições na troca. `ExecStop` aponta para o `parar.mjs` da nova pasta.
+O PID do atendente mudou de 1635903 para 1640266. GET autenticado de `/estado` com
+HTTP 200 e a revisão esperada. O journal confirmou a parada e uma partida sem erro.
+Zero reinícios automáticos. As 13 pastas de atos permaneceram inalteradas. Sem Chrome,
+emissão ou reinício do contêiner.
+
+## 21/12/2026 · Prova única sem envio
+
+Um pedido autorizado por Felipe via provider Laravel na revisão `58380bf6-e692b997f086`,
+das 17h15min37s às 17h16min14s de São Paulo. Carga de um minuto em 4,07, porta 3020
+livre e nenhum Chrome de prova. Apenas o navegador fixo do servidor estava ativo e ocioso.
+
+O journal registrou a etapa `VERIFICACAO_NATIVA` e o código
+`VERIFICACAO_NATIVA_NAO_CONCLUIDA`, com zero POSTs emissores e zero relatórios.
+Sem recusa HTTP ou trecho de resposta. O robô retornou `DF_NADA_ENVIADO`. O Laravel
+devolveu `retry` com `semRetentativa=false` e custo zero. Reserva liberada, 13 pastas
+de atos inalteradas. Sem certidão, veredito fiscal ou segunda tentativa.
+
+## 21/12/2026 · Turnstile no CJF sem emissão
+
+Uma sondagem às 17h26 de São Paulo com `comChromeHonesto` e `prepararDf` da revisão
+`58380bf6-e692b997f086`. Carga de um minuto em 6,96, navegador fixo ocioso e nenhum
+Chrome de prova. A sonda bloqueou emissão e relatório antes da navegação. Entrada HTTP 200.
+O iframe apareceu 3,75 s após o início da navegação e ficou visível com 300 × 65 px.
+O robô conferiu o formulário preenchido aos 9,13 s. A sonda completou os 90 s de espera
+na mesma página, incluindo os 20 s do robô. Nenhum token ou pedido de clique observado.
+O widget registrou `600010`. Houve uma requisição do widget com falha de transporte,
+sem causa determinada. As respostas HTTP observadas do widget foram 19 de status 200 e uma 302.
+
+Sem clique em Gerar PDF, tentativa de emissão, POST emissor, relatório ou solver. Custo
+R$ 0. Um único print salvo em `/estado` com modo `0600`, lido e apagado. Após a saída,
+confirmadas a ausência do arquivo e do Chrome de prova e as mesmas 13 reservas e 13 pastas de atos.
+
+### Comparação com 10/12
+
+| Item | 10/12 | 21/12 |
+|---|---|---|
+| Revisão conferida pelo manifesto | `16d4fcf8-b59bb7095212` | `58380bf6-e692b997f086` |
+| Chrome | 153.0.8010.36 pelo binário instalado | 153.0.8010.36 medido no navegador |
+| Inicialização | Janela 1920 × 1040, pt-BR, display `:99`, sem headless | Mesmas flags efetivas e mesmo modo |
+| Imagem do CJF | `rpa-20260929-cjf-j-amd64` | Mesma imagem e mesmo contêiner desde 09/11 em São Paulo |
+| Egresso | Direto, sem proxy do DF | Direto, sem proxy do DF |
+
+Os arquivos do navegador e do DF nas duas releases conferem com os commits. O novo
+parâmetro opcional do navegador manteve o padrão usado pelo DF. O binário do Chrome
+é anterior às duas datas. O IPv4 do controle direto de hoje coincide com o configurado
+no host e com o [controle de novembro](../../plataforma/egresso-e-proxies.md). Falta uma
+medição do IP público da sessão de 10/12.
+
+O Laravel registrou quatro sucessos em 10/12 e nenhum posterior até a sondagem.
+Em 16/12 às 19h59 o pedido seguinte ao que ficou sem marcador teve um POST e um
+relatório HTTP 200, com hash do PDF conferido. O provider retornou `retry` na época
+da [exigência da ressalva cadastral](#21122026--releitura-local-da-negativa-de-1612).
+
+A [Cloudflare](https://developers.cloudflare.com/turnstile/troubleshooting/client-side-errors/error-codes/)
+associa a família `600*` à detecção de automação. A sondagem não identifica bloqueio do IP
+nem sustenta aumentar a espera. A alteração proposta mantém 20 s e acrescenta
+[sinais internos da falha](certidao-debitos.md#diagnóstico-de-falhas). Os 24 testes do DF
+passaram também na imagem do CJF, sem rede externa ou navegador.
+
+## 21/12/2026 · Publicação do PR #689 no CJF
+
+Às 18h11min49s de São Paulo, a unidade `oficialdata-sefaz-df` passou de
+`58380bf6-e692b997f086` para `ce8fa0e7-69e11f3e4d7a`, gerada do merge `ce8fa0e7d`.
+Os 414 arquivos do manifesto
+`69e11f3e4d7ac4b9404cb6bae64d02958c8de15e78d55ecfa13177e3902d5ac6`
+conferiram antes e depois da troca. Os 38 testes offline do DF e da reserva estadual
+passaram na nova pasta do CJF.
+
+Porta 3020 sem requisições em andamento na troca. `ExecStop` conferido na nova pasta.
+O PID do atendente mudou de 1640266 para 1644576. GET `/estado` retornou HTTP 200
+com a revisão esperada e HTTP 401 sem credencial. O journal confirmou a parada e
+uma partida sem erros. Zero reinícios automáticos. Mantidos os 13 registros de pedidos
+e as 13 pastas de atos. Sem abrir Chrome, reiniciar o contêiner ou emitir. Custo zero.

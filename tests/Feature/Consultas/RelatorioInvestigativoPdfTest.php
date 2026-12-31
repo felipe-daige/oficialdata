@@ -123,7 +123,7 @@ it('o comprovante inclui todos os endereços únicos e declara indisponibilidade
 
     expect($saida)->toHaveCount(6)->and($saida[2]['aviso'])->toContain('Imagem indisponível')
         ->and($saida[5]['imagens'])->not->toBeEmpty();
-    $html = view('reports.consulta-evidencia._imagens', ['localizacoes' => $saida, 'capturas' => []])->render();
+    $html = view('reports.consulta-lote._localizacoes', ['localizacoes' => $saida])->render();
     expect($html)->toContain($enderecos[2], 'Imagem indisponível', $enderecos[5]);
 });
 

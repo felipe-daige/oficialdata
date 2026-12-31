@@ -57,7 +57,7 @@ class AcompanharMatriculaOnrJob implements ShouldQueue
         }
         // Estado pago/protocolo nunca regride por ausência ou sessão caída.
         if ($this->tentativa < 24) {
-            self::dispatch($p->id, $this->tentativa + 1)->delay(now()->addMinutes($this->tentativa < 5 ? 2 : 30));
+            self::dispatch($p->id, $this->tentativa + 1)->onQueue($p->filaParceiro())->delay(now()->addMinutes($this->tentativa < 5 ? 2 : 30));
         } else {
             Log::error('Matrícula ONR exige reconciliação humana; ato nunca repetido', ['pedido_id' => $p->id, 'protocolo' => $protocolo]);
         }

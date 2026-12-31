@@ -97,12 +97,8 @@ it('fonte indisponível sai do pedido e é listada', function () {
 it('protesto roda a consulta COM datas direto, em CPF e CNPJ', function () {
     $c = relComposicaoCom(todasAsChavesDoR1());
 
-    expect($c->principal('PF', 'SP', ['SP'])['SP'])->toContain('protestos')->not->toContain('protestos_resumo')
-        ->and($c->principal('PJ', 'SP', ['SP'])['SP'])->toContain('protestos')->not->toContain('protestos_resumo')
-        // A cascata continua apontada para a mesma chave: ela só dispara quando o lote principal
-        // levou o RESUMO (`GerarRelatorioJob::algumLoteTem('protestos_resumo')`), que agora não é o
-        // caso — por isso ninguém paga a de datas duas vezes.
-        ->and($c->protestosComDatas('PF'))->toBe('protestos');
+    expect($c->principal('PF', 'SP', ['SP'])['SP'])->toContain('protestos')->not->toContain('protestos_resumo', 'cenprot_sp_protestos')
+        ->and($c->principal('PJ', 'SP', ['SP'])['SP'])->toContain('protestos')->not->toContain('protestos_resumo', 'cenprot_sp_protestos');
 });
 
 it('dívidas levam a lista da PGFN e o CADIN Nacional, em CPF e CNPJ', function () {
@@ -112,27 +108,16 @@ it('dívidas levam a lista da PGFN e o CADIN Nacional, em CPF e CNPJ', function 
         ->and($c->principal('PF', 'AL', ['AL'])['AL'])->toContain('pgfn_devedores', 'cadin_nacional');
 });
 
-/*
- * A reserva é uma CADEIA, não um par: datas → resumo nacional → SP. O resumo fica na lista mesmo
- * desligado hoje porque, se a Sollos o religar e a de datas cair no breaker, perder a cobertura
- * NACIONAL para cair numa fonte só de São Paulo seria rebaixamento silencioso.
- */
-it('protesto usa a primeira fonte disponível da cadeia de reserva', function () {
+it('declara a nacional indisponível mesmo se um catálogo antigo ainda oferecer Cenprot SP', function (string $tipo) {
     $semDatas = array_values(array_diff(todasAsChavesDoR1(), ['protestos']));
-    $semNacional = array_values(array_diff(todasAsChavesDoR1(), ['protestos', 'protestos_resumo']));
+    $composicao = relComposicaoCom($semDatas);
+    expect(config('relatorios.composicao.protestos'))->toBe(['protestos'])
+        ->and($composicao->principal($tipo, 'SP', ['SP'])['SP'])
+        ->not->toContain('protestos', 'cenprot_sp_protestos', 'protestos_resumo')
+        ->and($composicao->indisponiveis())->toContain('protestos');
+})->with(['PF', 'PJ']);
 
-    expect(relComposicaoCom($semDatas)->principal('PF', 'SP', ['SP'])['SP'])
-        ->toContain('protestos_resumo')->not->toContain('cenprot_sp_protestos')
-        ->and(relComposicaoCom($semNacional)->principal('PF', 'SP', ['SP'])['SP'])
-        ->toContain('cenprot_sp_protestos');
-});
-
-/*
- * 🔴 Nenhuma de pé: o PDF tem de DIZER que protesto não foi consultado. Era o buraco de 11/11 —
- * com o resumo em manutenção e a lista começando nele, `indisponiveis()` acusava o resumo e o tema
- * saía do laudo; agora quem é acusada é a fonte que a gente de fato tentaria usar.
- */
-it('sem nenhuma fonte de protesto, a cortada declarada é a primeira da cadeia', function () {
+it('sem protestos disponíveis, o laudo registra a falta da nacional', function () {
     $sem = array_values(array_diff(todasAsChavesDoR1(), ['protestos', 'protestos_resumo', 'cenprot_sp_protestos']));
     $c = relComposicaoCom($sem);
     $lotes = $c->principal('PF', 'SP', ['SP']);

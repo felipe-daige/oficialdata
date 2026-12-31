@@ -17,14 +17,14 @@ use Illuminate\Support\Facades\DB;
 class ConsoleOperacao
 {
     public const TIPOS = [
-        'consulta' => ['Consultas penduradas', '/app/admin/pendencias-fontes'],
-        'documento' => ['Certidões por e-mail', '/app/admin/certidoes-quarentena'],
-        'assistido' => ['Atendimento assistido', '/app/admin/atendimento-assistido'],
-        'credito' => ['Fila de crédito', '/app/admin/fila-credito'],
-        'tarefa' => ['Pendências', '/app/admin/pendencias'],
-        'cartorio' => ['Bloqueios de cartório', '/app/admin/bloqueios-cartorio'],
-        'lgpd' => ['Remoções LGPD', '/app/admin/remocoes-lgpd'],
-        'rotulo' => ['Rótulos processuais', '/app/admin/movimentacao-rotulos'],
+        'consulta' => ['Consultas Penduradas', '/app/admin?fila=pendencias-fontes&detalhes=1'],
+        'documento' => ['Certidões por E-mail', '/app/admin?fila=certidoes-quarentena&detalhes=1'],
+        'assistido' => ['Atendimento Assistido', '/app/admin?fila=assistido&detalhes=1'],
+        'credito' => ['Fila de Crédito', '/app/admin?fila=credito&detalhes=1'],
+        'tarefa' => ['Pendências', '/app/admin?fila=pendencias&detalhes=1'],
+        'cartorio' => ['Bloqueios de Cartório', '/app/admin?fila=cartorio&detalhes=1'],
+        'lgpd' => ['Remoções LGPD', '/app/admin?fila=lgpd&detalhes=1'],
+        'rotulo' => ['Rótulos Processuais', '/app/admin/sistema?gaveta=rotulos'],
     ];
 
     public function bases(): array
@@ -89,7 +89,7 @@ class ConsoleOperacao
         };
         $registro = $model::findOrFail($item->id);
         $eventos = [];
-        foreach (['created_at' => 'Registro criado', 'recebido_em' => 'Documento recebido', 'solicitado_em' => 'Pedido solicitado', 'observado_em' => 'Bloqueio observado', 'primeiro_visto_em' => 'Rótulo observado', 'proximo_reteste_em' => 'Próximo reteste agendado', 'encerrada_em' => 'Encerramento registrado', 'processado_em' => 'Processamento registrado', 'resolvido_em' => 'Resolução registrada', 'concluido_em' => 'Conclusão registrada'] as $campo => $rotulo) {
+        foreach (['created_at' => 'Registro Criado', 'recebido_em' => 'Documento Recebido', 'solicitado_em' => 'Pedido Solicitado', 'observado_em' => 'Bloqueio Observado', 'primeiro_visto_em' => 'Rótulo Observado', 'proximo_reteste_em' => 'Próximo Reteste Agendado', 'encerrada_em' => 'Encerramento Registrado', 'processado_em' => 'Processamento Registrado', 'resolvido_em' => 'Resolução Registrada', 'concluido_em' => 'Conclusão Registrada'] as $campo => $rotulo) {
             if ($registro->getAttribute($campo)) {
                 $eventos[] = ['rotulo' => $rotulo, 'data' => $registro->getAttribute($campo)];
             }

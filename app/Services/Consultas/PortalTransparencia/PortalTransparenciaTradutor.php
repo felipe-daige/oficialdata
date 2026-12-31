@@ -28,6 +28,15 @@ class PortalTransparenciaTradutor
             return ['data' => [], 'data_count' => 0, 'nome' => null, '_relacao_completa' => true];
         }
 
+        if ($endpoint === EndpointCgu::GARANTIA_SAFRA) {
+            return [
+                'data' => array_map($this->pagamento(...), $itens),
+                'data_count' => count($itens),
+                'nome' => null,
+                '_relacao_completa' => ! $truncado,
+            ];
+        }
+
         $dtos = match ($endpoint->familia()) {
             'ceis_cnep' => array_map(fn ($i) => SancaoCguV1::deCeisCnep($i), array_values($itens)),
             'cepim' => array_map(fn ($i) => SancaoCguV1::deCepim($i), array_values($itens)),
@@ -45,6 +54,35 @@ class PortalTransparenciaTradutor
             // serve CEPIM/leniência, cujo `mapearRelacaoTopo` nativo (Task 6) lê `$raw['data'][0]['cadastro_receita']`.
             'nome' => $dtos[0]->cadastroReceita ?? null,
             '_relacao_completa' => ! $truncado,
+        ];
+    }
+
+    public function pagamentoValido(mixed $item): bool
+    {
+        $data = $item['dataMesReferencia'] ?? null;
+        $beneficiario = $item['beneficiarioSafra'] ?? null;
+
+        return is_array($beneficiario)
+            && is_string($beneficiario['cpfFormatado'] ?? '')
+            && is_string($beneficiario['nis'] ?? '')
+            && is_string($item['municipio']['nomeIBGE'] ?? '')
+            && is_string($item['municipio']['uf']['sigla'] ?? '')
+            && is_string($data)
+            && preg_match('/^\d{4}-(0[1-9]|1[0-2])-\d{2}$/D', $data)
+            && is_numeric($item['valor'] ?? null);
+    }
+
+    private function pagamento(array $item): array
+    {
+        $municipio = $item['municipio'] ?? [];
+
+        return [
+            'mes_referencia' => substr($item['dataMesReferencia'], 0, 7),
+            'ano' => (int) substr($item['dataMesReferencia'], 0, 4),
+            'municipio' => $municipio['nomeIBGE'],
+            'uf' => $municipio['uf']['sigla'],
+            'valor' => (float) $item['valor'],
+            'situacao' => 'Pagamento registrado no Portal da Transparência',
         ];
     }
 }

@@ -95,8 +95,8 @@ test('o medidor mostra a localização do dia', function () {
         ->and($f['localizacao']['usado'])->toBe(2);
 
     $this->actingAs($u)->get('/app/saldo')->assertOk()
-        ->assertSeeText('48 de 50 restantes')
-        ->assertSee('localizações hoje', false)
+        ->assertSeeTextInOrder(['Localizações Hoje', 'Na Cota', '2/50'])
+        ->assertSee('title="2 de 50 Usadas Hoje"', false)
         ->assertDontSee('localizações hoje (uso justo)', false);
 });
 

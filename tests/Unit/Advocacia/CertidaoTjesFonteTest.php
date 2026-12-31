@@ -118,9 +118,6 @@ test('as três chaves saem no catálogo com UF ES, preço único e custo zero', 
             ->and(config("advocacia.esferas.$chave"))->toBe('estadual')
             ->and(config("advocacia.requisitos_pf.$chave"))->toBe(['nome', 'nome_mae']);
     }
-
-    expect(config('relatorios.certidoes_dossie.ES'))
-        ->toBe(['certidao_tjes', 'certidao_tjes_civel_2g', 'certidao_tjes_criminal_2g']);
 });
 
 test('🔴 impedimento COM contagem é Positiva, sem PDF e sem vigência', function () {

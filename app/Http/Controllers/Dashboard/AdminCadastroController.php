@@ -24,14 +24,13 @@ use Illuminate\Validation\Rule;
  */
 class AdminCadastroController extends Controller
 {
-    private const AUTH_LAYOUT_VIEW = 'autenticado.layouts.app';
-
     public function __construct(
         private readonly CadastroOpcoesService $opcoes,
         private readonly AdminAcaoService $acoes,
     ) {}
 
-    public function index(Request $request)
+    /** Funil e opções, também lidos pela gaveta "Cadastro" do Sistema novo. */
+    public function dados(Request $request): array
     {
         $dias = (int) $request->integer('dias', 14) ?: 14;
         $dias = max(1, min($dias, 90));
@@ -64,7 +63,7 @@ class AdminCadastroController extends Controller
             ->where(fn ($q) => $q->whereNotNull('objetivo_inicial')->orWhereNotNull('origem_cadastro'))
             ->count();
 
-        $data = [
+        return [
             'dias' => $dias,
             'desde' => $desde,
             'porEtapa' => $porEtapa,
@@ -86,14 +85,6 @@ class AdminCadastroController extends Controller
             'faturamentoOrfaos' => $this->opcoes->faturamentoPersonasOrfas(),
             'tipos' => CadastroOpcao::TIPOS,
         ];
-
-        $view = 'autenticado.admin.cadastro';
-
-        if ($request->ajax()) {
-            return response(view($view, $data)->render())->header('Content-Type', 'text/html');
-        }
-
-        return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => $view], $data));
     }
 
     /**
@@ -142,7 +133,7 @@ class AdminCadastroController extends Controller
         $this->opcoes->esquecer();
         $this->acoes->registrar($request->user(), null, 'cadastro_opcoes_importar', 'importação do padrão do código', ['criados' => $criados]);
 
-        return redirect()->route('app.admin.cadastro.index')->with('success', "{$criados} opções importadas do padrão. A partir de agora vale o que estiver aqui.");
+        return $this->voltar($request)->with('success', "{$criados} opções importadas do padrão. A partir de agora vale o que estiver aqui.");
     }
 
     public function store(Request $request)
@@ -154,7 +145,7 @@ class AdminCadastroController extends Controller
         $this->opcoes->esquecer();
         $this->acoes->registrar($request->user(), null, 'cadastro_opcao_criar', $request->string('motivo')->toString() ?: 'inclusão de opção do cadastro', $opcao->only(['tipo', 'persona', 'slug']));
 
-        return redirect()->route('app.admin.cadastro.index')->with('success', 'Opção criada.');
+        return $this->voltar($request)->with('success', 'Opção criada.');
     }
 
     public function update(Request $request, CadastroOpcao $opcao)
@@ -169,7 +160,7 @@ class AdminCadastroController extends Controller
             'id' => $opcao->id, 'antes' => $antes, 'depois' => $opcao->only(array_keys($antes)),
         ]);
 
-        return redirect()->route('app.admin.cadastro.index')->with('success', 'Opção atualizada.');
+        return $this->voltar($request)->with('success', 'Opção atualizada.');
     }
 
     /**
@@ -186,7 +177,15 @@ class AdminCadastroController extends Controller
         $this->opcoes->esquecer();
         $this->acoes->registrar($request->user(), null, 'cadastro_opcao_desativar', $request->string('motivo')->toString() ?: 'desativação de opção do cadastro', $opcao->only(['tipo', 'persona', 'slug']));
 
-        return redirect()->route('app.admin.cadastro.index')->with('success', 'Opção desativada, quem já respondeu continua com o rótulo.');
+        return $this->voltar($request)->with('success', 'Opção desativada, quem já respondeu continua com o rótulo.');
+    }
+
+    /** A gaveta do Sistema novo manda `_gaveta=cadastro` e volta para ela; a tela antiga, para si. */
+    private function voltar(Request $request): \Illuminate\Http\RedirectResponse
+    {
+        return $request->input('_gaveta') === 'cadastro'
+            ? redirect()->route('app.admin.sistema', ['gaveta' => 'cadastro'])
+            : redirect()->route('app.admin.cadastro.index');
     }
 
     /** @return array<string, mixed> */

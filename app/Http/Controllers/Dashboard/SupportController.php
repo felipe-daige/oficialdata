@@ -4,12 +4,8 @@ namespace App\Http\Controllers\Dashboard;
 
 use App\Http\Controllers\Concerns\RespondeAjax;
 use App\Http\Controllers\Controller;
-use App\Mail\SupportTicket;
-use App\Support\Marca;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 
 class SupportController extends Controller
@@ -44,27 +40,10 @@ class SupportController extends Controller
             'contexto' => 'nullable|string|max:120',
             'url_origem' => 'nullable|string|max:500',
             'mensagem_erro' => 'nullable|string|max:500',
+            'anexo' => AtendimentoController::ANEXO,
         ]);
 
-        $user = Auth::user();
-
-        // Via `Marca`, não `config()` cru: sem override no `.env` a config é nula de propósito,
-        // e quem deriva o endereço a partir do domínio (já sem `www.`) é a fonte única.
-        Mail::to(Marca::emailSuporte())
-            ->send(new SupportTicket(
-                user: $user,
-                payload: [
-                    'categoria' => $validated['categoria'],
-                    'assunto' => Str::of($validated['assunto'])->trim()->toString(),
-                    'mensagem' => Str::of($validated['mensagem'])->trim()->toString(),
-                    'contexto' => $validated['contexto'] ?? null,
-                    'url_origem' => $validated['url_origem'] ?? null,
-                    'mensagem_erro' => $validated['mensagem_erro'] ?? null,
-                    'user_agent' => Str::limit((string) $request->userAgent(), 500, ''),
-                    'ip' => $request->ip(),
-                    'enviado_em' => now(),
-                ],
-            ));
+        $atendimento = app(AtendimentoController::class)->criar($request, $validated);
 
         $successMessage = 'Solicitação enviada ao suporte com sucesso.';
 
@@ -72,6 +51,7 @@ class SupportController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => $successMessage,
+                'atendimento' => $atendimento->id,
             ]);
         }
 

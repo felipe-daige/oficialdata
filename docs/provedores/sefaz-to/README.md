@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-14
+atualizado: 2026-12-21
 owner: OficialData
 tags: [provedor, sefaz-to, cnd-estadual]
 ---
@@ -8,6 +8,25 @@ tags: [provedor, sefaz-to, cnd-estadual]
 # SEFAZ-TO: CND estadual própria (robô com reCAPTCHA pago), aberta em 14/12/2026
 
 [Origens](../origens.md) · [Frente estadual](../sefaz-estaduais/caminho-proprio.md)
+
+## Diagnóstico de impressão
+
+- [x] 21/12/2026 · `SEFAZ_TO_FALHA` com etapa e código publicado no CJF na revisão
+  `90e7e043-d7759f755325`. [Diagnóstico e partida sem emissão](smokes.md).
+
+Na etapa `IMPRIMIR`, o journal e a recusa distinguem o POST do botão (`http_impressao`)
+do relatório na página (`http_pdf`). Os campos HTTP preservam o primeiro status diferente
+de 200. Se a página viu o relatório, mas `fetch_pdf` é falso, o Fetch não pausou a resposta.
+`nova_aba` indica que a página abriu outra aba. `pdf_na_aba` indica que o destino observado
+foi o relatório oficial. `http_pdf_aba` pode ser nulo se a resposta preceder o evento de
+abertura. Status nulo significa que o observador não viu o status. `falha_rede` e
+`falha_leitura` separam erro de rede de erro ao ler o corpo pelo CDP. Nenhuma URL, texto
+da página, credencial ou mensagem bruta de exceção entra nesses registros.
+
+A captura continua na página de origem. Se a telemetria confirmar o PDF em uma aba filha,
+armar a interceptação antes do clique, vinculada à página que abriu a aba, e ler o corpo
+do primeiro PDF válido na própria resposta. Manter um único clique, sem refazer a requisição,
+e conferir a identidade no original.
 
 ## Estado vigente: 14/12/2026
 

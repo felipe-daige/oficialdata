@@ -1,5 +1,5 @@
 /** Reserva durável por pedido; um replay nunca inicia outra emissão ou devolve PDF de outro alvo. */
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import { join, isAbsolute } from 'node:path';
 import { createHash } from 'node:crypto';
 
@@ -26,8 +26,13 @@ export function criarRegistroPedidos(diretorio, { cpfPe = false } = {}) {
         return falha('PEDIDO_JA_RECEBIDO_CONFERIR_RESULTADO');
       } catch { return falha('REGISTRO_PEDIDO_A_CONFERIR'); }
     }
-    // Reserva nunca expira sozinha. Até falha antes do submit requer um novo pedido explícito.
+    // AM e DF só confirmam zero envios após encerrar a sessão e liberar o próprio diretório.
     const resultado = await executar();
+    if (['AM', 'DF'].includes(uf) && resultado?.estado === 'FALHA'
+      && resultado.codigo === uf + '_NADA_ENVIADO' && resultado.posts === 0) {
+      await unlink(arquivo);
+      return resultado;
+    }
     await writeFile(arquivo, JSON.stringify({ ...dados, concluido_em: new Date().toISOString(),
       estado: ['SUCESSO', 'POSITIVA', 'POSITIVA_COM_EFEITO_NEGATIVA', 'IRREGULARIDADES_SEM_PDF'].includes(resultado?.estado) ? 'CONCLUIDO' : 'CONFERIR_RESULTADO',
       sha256: /^[a-f0-9]{64}$/.test(resultado?.sha256 ?? '') ? resultado.sha256 : null,

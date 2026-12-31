@@ -167,12 +167,12 @@ class AppServiceProvider extends ServiceProvider
             new \App\Services\Consultas\Fontes\Advocacia\CertidaoMpfDiretaFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CertidaoTcuFonte,
             new \App\Services\Consultas\Fontes\Advocacia\ProtestosFonte,
-            new \App\Services\Consultas\Fontes\Advocacia\ProtestosResumoFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CadinNacionalFonte,
             // Bureau de crédito pela Sollos (2026-10-07): score PF #49, score PJ #88, cadastro Quod #118/#119.
             new \App\Services\Consultas\Fontes\Advocacia\CreditoScorePfFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CreditoScorePjFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CadastroQuodFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\QuodRestritivoAcoesFonte,
             new \App\Services\Consultas\Fontes\Veicular\ConsultaVeicularNacionalFonte,
             new \App\Services\Consultas\Fontes\Veicular\BuskarTotalFonte,
             new \App\Services\Consultas\Fontes\Veicular\RecallFonte,
@@ -188,7 +188,6 @@ class AppServiceProvider extends ServiceProvider
             new \App\Services\Consultas\Fontes\Veicular\LeilaoScoreFonte,
             new \App\Services\Consultas\Fontes\Credito\SerasaFonte,
             new \App\Services\Consultas\Fontes\Advocacia\RendaPresumidaFonte,
-            new \App\Services\Consultas\Fontes\Advocacia\CenprotSpProtestosFonte,
             new \App\Services\Consultas\Fontes\Advocacia\FalenciasFonte,
             new \App\Services\Consultas\Fontes\Advocacia\ImprobidadeFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CeisFonte,
@@ -198,6 +197,7 @@ class AppServiceProvider extends ServiceProvider
             new \App\Services\Consultas\Fontes\Advocacia\CepimFonte,
             new \App\Services\Consultas\Fontes\Advocacia\LenienciaFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CeafFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\GarantiaSafraFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TceSpApenadosFonte,
             // Expansão pública: código pronto, mas `pronta()` exige validação/smoke por chave.
             // Enquanto não liberadas, aparecem na vitrine e no admin como "Em manutenção".
@@ -213,6 +213,7 @@ class AppServiceProvider extends ServiceProvider
             // Pesquisa Prévia do ONR: acha imóvel pelo CPF/CNPJ. Custa emolumento por UF e vive
             // atrás da trava `rpa.onr.permitir_protocolo` — ver PesquisaPreviaBensFonte.
             new \App\Services\Consultas\Fontes\Advocacia\PesquisaPreviaBensFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\AmbientalDocumentoFonte,
             new \App\Services\Consultas\Fontes\Advocacia\IbamaEmbargosFonte,
             new \App\Services\Consultas\Fontes\Advocacia\IbamaDebitosFonte,
             new \App\Services\Consultas\Fontes\Advocacia\IbamaRegularidadeFonte,
@@ -232,6 +233,7 @@ class AppServiceProvider extends ServiceProvider
             new \App\Services\Consultas\Fontes\Advocacia\CafirImovelFonte,
             new \App\Services\Consultas\Fontes\Advocacia\NirfImovelFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CarImovelFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\MapaPropriedadeFonte,
             new \App\Services\Consultas\Fontes\Advocacia\PrefSpDividaAtivaFonte,
             new \App\Services\Consultas\Fontes\Advocacia\PrefSpCadinFonte,
             new \App\Services\Consultas\Fontes\Advocacia\MpSpInqueritoCivilFonte,
@@ -244,6 +246,9 @@ class AppServiceProvider extends ServiceProvider
             new \App\Services\Consultas\Fontes\Advocacia\CnjSeeuProcessosFonte,
             new \App\Services\Consultas\Fontes\Advocacia\OfacSancoesFonte,
             new \App\Services\Consultas\Fontes\Advocacia\OnuSancoesFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\UeSancoesFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\UkSancoesFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\PepCguFonte,
             new \App\Services\Consultas\Fontes\Advocacia\IcijOffshoreLeaksFonte,
             // GOV.BR (login do solicitante obrigatório) — credencial de sistema na fase de validação.
             new \App\Services\Consultas\Fontes\Advocacia\SigefParcelasFonte,
@@ -315,6 +320,10 @@ class AppServiceProvider extends ServiceProvider
                 'O protocolo eletrônico é pedido pela tela própria, com a prenotação antes da cobrança.'),
             new \App\Services\Consultas\Fontes\Advocacia\SpuDadosImoveisFonte,
             new \App\Services\Consultas\Fontes\Advocacia\SpuCertidaoImoveisFonte,
+            // Cadastro Imobiliário Brasileiro (CIB), fechado até a prova real.
+            new \App\Services\Consultas\Fontes\Advocacia\CibImovelFonte,
+            // Representações fiscais para fins penais (RFFP) da Receita, portal público sem captcha.
+            new \App\Services\Consultas\Fontes\Advocacia\RffpRepresentacaoPenalFonte,
             // Pessoa física: cadastro/situação cadastral + quitação eleitoral. As duas fontes
             // sensíveis ficam registradas, mas `pronta()` exige flag LGPD explícita.
             new \App\Services\Consultas\Fontes\Advocacia\CadastroPfFonte,
@@ -433,6 +442,9 @@ class AppServiceProvider extends ServiceProvider
             // tem gêmea paga em provedor nenhum, então fora da vitrine ela não existe para quem
             // compra. Gated em `advocacia.fontes_publicas_liberadas` até o smoke com um CNO real.
             new \App\Services\Consultas\Fontes\CndObraFonte,
+            new \App\Services\Consultas\Fontes\NirfImovelDiretaFonte,
+            // CCIR do Incra por robô próprio (25/12/2026): caminho direto da `sncr_ccir`.
+            new \App\Services\Consultas\Fontes\Advocacia\SncrCcirDiretaFonte,
 
             // As 5 certidões de DISTRIBUIÇÃO do TJSP (família `pedido-certidao` → `obter-certidao`,
             // sem GOV.BR). Gated em `advocacia.fontes_publicas_liberadas` até o smoke pago: as 5
@@ -1018,17 +1030,18 @@ class AppServiceProvider extends ServiceProvider
                 $headers,
             );
 
+            $contaId = $token?->tokenable_id;
+            $porConta = config('api.rate_limit.contas', [])[$contaId] ?? null;
             $limites = [
-                Limit::perMinute((int) config('api.rate_limit.por_minuto', 60))
+                Limit::perMinute($porConta ?? (int) config('api.rate_limit.por_minuto', 60))
                     ->by($token?->id ? 'api-token:'.$token->id : 'api-ip:'.$request->ip())
                     ->response($recusa),
             ];
 
             // §9.4: o balde da CONTA, por cima do do token. O tokenable é a `Account`, então o id
             // dela é a chave — 20 tokens da mesma conta dividem este balde, e não somam 20 baldes.
-            $contaId = $token?->tokenable_id;
             if ($contaId !== null) {
-                $limites[] = Limit::perMinute((int) config('api.rate_limit.por_conta_minuto', 120))
+                $limites[] = Limit::perMinute($porConta ?? (int) config('api.rate_limit.por_conta_minuto', 120))
                     ->by('api-conta:'.$contaId)
                     ->response($recusa);
             }
@@ -1044,9 +1057,10 @@ class AppServiceProvider extends ServiceProvider
             TopbarComposer::class
         );
 
-        // Todos os PDFs gerados pela OficialData estendem reports.layout. A marca d'água depende
-        // exclusivamente do tier: os de ENTRADA sempre recebem; trial e assinaturas de Pro para
-        // cima recebem o documento limpo. O header executivo segue a capability.
+        // O layout antigo dos PDFs (`reports.layout`), que só o material comercial e o PDF da consulta
+        // entregue pela API ainda estendem; os novos saem por `App\Support\Pdf\Documento`. A marca
+        // d'água depende exclusivamente do tier: os de ENTRADA sempre recebem; trial e assinaturas
+        // de Pro para cima recebem o documento limpo. O header executivo segue a capability.
         View::composer('reports.layout', function ($view) {
             $user = auth()->user();
             $ent = app(\App\Services\Entitlements\EntitlementService::class);

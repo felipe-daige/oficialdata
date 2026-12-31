@@ -9,13 +9,12 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * Monta o XLSX da Central de Alertas (Resumo por classe · Alertas) a partir dos
- * grupos de AlertaCentralService::alertasAtivosAgrupados(). Espelha as colunas do
- * PDF (reports.alertas): severidade colorida + valor fiscal em risco como número
- * real (o contador soma/filtra/pivota).
+ * grupos de AlertaCentralService::alertasAtivosAgrupados(), com severidade colorida
+ * e o valor em risco como número real (a planilha soma, filtra e pivota).
  */
 final class AlertaXlsxBuilder
 {
-    /** Severidade → hex (mesmo mapa do reports.alertas). */
+    /** Severidade → hex. */
     private const SEV_HEX = [
         'alta' => ReportTheme::IRREGULAR,
         'media' => ReportTheme::ALERTA,

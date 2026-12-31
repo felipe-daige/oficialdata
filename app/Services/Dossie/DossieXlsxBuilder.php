@@ -7,12 +7,7 @@ use App\Support\Reports\ReportTheme;
 use App\Support\Reports\XlsxReport;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
-/**
- * Workbook do dossiê (cliente OU participante — payloads idênticos de
- * DossieClienteBuilder/DossieParticipanteBuilder, mudando só o dono).
- * Espelha o PDF reports.dossie.* e segue o modelo de design aprovado no BI
- * (docs/produtos/bi/export-planilhas.md).
- */
+/** Planilha do perfil de um cliente ou participante. */
 class DossieXlsxBuilder
 {
     /**

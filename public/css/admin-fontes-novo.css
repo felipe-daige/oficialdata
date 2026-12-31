@@ -1,0 +1,83 @@
+.adm .fontes-busca {
+    width: 100%;
+}
+.adm .fontes-catalogo .dd,
+.adm .fontes-sessao,
+.adm .fontes-editor {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.adm .fontes-editor .af-colunas,
+.adm .fontes-editor .af-acoes {
+    display: grid;
+    gap: 12px;
+}
+.adm .fontes-editor .af-acoes {
+    margin-block: 14px;
+}
+.adm .fontes-editor h3 {
+    margin-block: 0 12px;
+    font-size: 17px;
+}
+.adm .fontes-editor :is(small, .af-ajuda, .af-sub, .ac-note) {
+    display: block;
+    font-size: 14px;
+    font-weight: 450;
+    color: var(--sub);
+}
+.adm .fontes-editor :is(.af-input, .af-select) {
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 12px;
+    background: var(--paper);
+    color: var(--ink);
+    border: 1px solid var(--edge);
+    border-radius: 9px;
+}
+.adm .fontes-editor :is(.af-campo, .af-switch, .af-sub-det summary) {
+    min-height: 44px;
+    align-content: center;
+}
+.adm .fontes-editor .af-switch input {
+    width: 22px;
+    height: 22px;
+    accent-color: var(--blue);
+    vertical-align: middle;
+}
+.adm .fontes-editor .af-btn {
+    cursor: pointer;
+    background: var(--blue);
+    color: white;
+}
+.adm .fontes-editor .af-btn--sec {
+    background: var(--paper);
+    color: var(--blue);
+}
+.dark .adm .fontes-editor .af-btn--primario {
+    color: #0c1728;
+}
+.adm .fontes-editor .af-btn:hover {
+    background: var(--pale);
+    color: var(--blue);
+}
+.adm .fontes-editor .af-rolagem {
+    overflow-x: auto;
+}
+.adm .fontes-editor .af-trilha :is(td, th) {
+    text-align: left;
+    padding: 8px;
+    border-bottom: 1px solid var(--edge);
+}
+@media (min-width: 680px) {
+    .adm .fontes-editor .af-colunas--duas {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.adm .fontes-editor .af-chevron {
+    display: none;
+}
+.adm .fontes-editor table {
+    width: 100%;
+    font-size: 14px;
+}

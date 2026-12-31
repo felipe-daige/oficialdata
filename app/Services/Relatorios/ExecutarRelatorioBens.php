@@ -47,7 +47,7 @@ class ExecutarRelatorioBens
             }
         }
         if ($pendente && $pedido->estornado_em === null) {
-            GerarRelatorioJob::dispatch($pedido->id)->delay(now()->addSeconds($pedido->created_at->lt(now()->subDay()) ? 3600 : 300));
+            GerarRelatorioJob::despachar($pedido)->delay(now()->addSeconds($pedido->created_at->lt(now()->subDay()) ? 3600 : 300));
         }
     }
 
@@ -179,12 +179,12 @@ class ExecutarRelatorioBens
 
     private function esperar(RelatorioPedido $pedido): void
     {
-        GerarRelatorioJob::dispatch($pedido->id)->delay(now()->addSeconds((int) config('relatorios.espera_segundos', 15)));
+        GerarRelatorioJob::despachar($pedido)->delay(now()->addSeconds((int) config('relatorios.espera_segundos', 15)));
     }
 
     private function avancar(RelatorioPedido $pedido, string $etapa): void
     {
         $pedido->update(['etapa' => $etapa, 'etapa_iniciada_em' => now()]);
-        GerarRelatorioJob::dispatch($pedido->id);
+        GerarRelatorioJob::despachar($pedido);
     }
 }

@@ -1,5 +1,5 @@
-import {chromium} from '../../video/node_modules/playwright/index.mjs';
-import {readFileSync, mkdirSync} from 'node:fs';
+import { evidencias, phpTeste, publico } from './support/caminhos.mjs';
+import {chromium} from '../Browser/Admin/playwright.mjs';
 import {execFileSync} from 'node:child_process';
 import assert from 'node:assert/strict';
 
@@ -8,15 +8,13 @@ import assert from 'node:assert/strict';
 // ("Este pedido não foi confirmado"), mesmo com o pedido vivo. Agora a situação do pedido devolve o token
 // enquanto ele vale, e o cartão volta com o botão; expirado, ganha o caminho da tela de Consultas.
 const tela = execFileSync('docker', ['exec', '-e', 'SESSION_DRIVER=array', '-e', 'CACHE_STORE=array',
-    'oficialdata-app-test-1', 'php', 'tests/Frontend/fixtures/assistente-gaveta.php'], {encoding: 'utf8', maxBuffer: 16 * 1024 * 1024});
-const css = JSON.parse(readFileSync('/var/www/html/oficialdata/public/build/manifest.json', 'utf8'))['resources/css/app.css'].file;
+    ...phpTeste, 'tests/Frontend/fixtures/assistente-gaveta.php'], {encoding: 'utf8', maxBuffer: 16 * 1024 * 1024});
+const css = JSON.parse(publico('/build/manifest.json', 'utf8'))['resources/css/app.css'].file;
 // A fixture é a conversa VAZIA; com histórico o servidor tira `assistente--vazia` e esconde a intro.
 const comHistorico = tela.replace(' assistente--vazia ', ' ').replace('data-intro >', 'data-intro hidden>').replace('data-intro>', 'data-intro hidden>');
 const pagina = historico => `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="csrf-token" content="t">
 <link rel="stylesheet" href="/build/${css}"></head><body>${comHistorico.replace('data-historico>[]<', `data-historico>${JSON.stringify(historico)}<`)}</body></html>`;
-const publico = '/var/www/html/oficialdata/public';
-const out = '/var/www/html/oficialdata/storage/app/evidencias-frontend/assistente-cartao-retomado-20261120';
-mkdirSync(out, {recursive: true});
+const out = evidencias('assistente-cartao-retomado-20261120');
 
 const TOKEN = 'k'.repeat(48);
 const cartao = pedido => ({tipo: 'cesta_consulta', estado: 'pronta', pedido, faixa: 2, exige_finalidade: false, finalidade_min: 10,
@@ -43,7 +41,7 @@ async function abrir(browser, width, theme, pedido) {
         const path = new URL(req.url()).pathname;
         if (/^\/(build|js|css|images|binary_files)\//.test(path)) {
             try {
-                return route.fulfill({body: readFileSync(publico + path), contentType: path.endsWith('.js') ? 'application/javascript' : path.endsWith('.css') ? 'text/css' : 'application/octet-stream'});
+                return route.fulfill({body: publico(path), contentType: path.endsWith('.js') ? 'application/javascript' : path.endsWith('.css') ? 'text/css' : 'application/octet-stream'});
             } catch { return route.fulfill({status: 404, body: ''}); }
         }
         if (path === '/app/assistente') return route.fulfill({body: pagina(historico(pedido)), contentType: 'text/html'});

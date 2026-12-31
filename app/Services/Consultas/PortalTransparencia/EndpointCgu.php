@@ -18,6 +18,7 @@ enum EndpointCgu: string
     // e shape confirmados no OpenAPI oficial + recon SEM filtro (nunca com CPF de terceiro):
     // `docs/plataforma/camada-consultas/fontes-sancao-caminho-proprio.md` §6.
     case CEAF = 'portal-transparencia/ceaf';
+    case GARANTIA_SAFRA = 'portal-transparencia/garantia-safra';
 
     public static function deSlug(string $slug): ?self
     {
@@ -33,6 +34,7 @@ enum EndpointCgu: string
             self::CEPIM => 'cepim',
             self::LENIENCIA => 'acordos-leniencia',
             self::CEAF => 'ceaf',
+            self::GARANTIA_SAFRA => 'safra-codigo-por-cpf-ou-nis',
         };
     }
 
@@ -43,13 +45,14 @@ enum EndpointCgu: string
             self::CEIS, self::CNEP => 'codigoSancionado',
             self::CEPIM, self::LENIENCIA => 'cnpjSancionado',
             self::CEAF => 'cpfSancionado',
+            self::GARANTIA_SAFRA => 'codigo',
         };
     }
 
-    /** CEIS/CNEP indexam por CPF e CNPJ; CEPIM/leniência são CNPJ-only; CEAF é CPF-only. */
+    /** CEAF e Garantia-Safra consultam apenas pessoas físicas. */
     public function aceitaCpf(): bool
     {
-        return $this === self::CEIS || $this === self::CNEP || $this === self::CEAF;
+        return $this === self::CEIS || $this === self::CNEP || $this->apenasCpf();
     }
 
     /**
@@ -59,10 +62,10 @@ enum EndpointCgu: string
      */
     public function apenasCpf(): bool
     {
-        return $this === self::CEAF;
+        return $this === self::CEAF || $this === self::GARANTIA_SAFRA;
     }
 
-    /** @return 'ceis_cnep'|'cepim'|'leniencia'|'ceaf' */
+    /** @return 'ceis_cnep'|'cepim'|'leniencia'|'ceaf'|'garantia_safra' */
     public function familia(): string
     {
         return match ($this) {
@@ -70,6 +73,7 @@ enum EndpointCgu: string
             self::CEPIM => 'cepim',
             self::LENIENCIA => 'leniencia',
             self::CEAF => 'ceaf',
+            self::GARANTIA_SAFRA => 'garantia_safra',
         };
     }
 
@@ -82,6 +86,7 @@ enum EndpointCgu: string
             self::CEPIM => 'cepim',
             self::LENIENCIA => 'leniencia',
             self::CEAF => 'ceaf',
+            self::GARANTIA_SAFRA => 'garantia_safra',
         };
     }
 }

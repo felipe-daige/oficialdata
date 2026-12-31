@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-16
+atualizado: 2026-12-22
 owner: OficialData
 tags: [provedor, evidencias, semad-mg]
 ---
@@ -46,3 +46,7 @@ Prova direta em16/10/2026 04:02:49–04:02:51 UTC: 24 alvos HTTP200/VIVO (21 sch
 Custo novo de origem/solver/custas R$0. Sem emissão, CPF/CNPJ de alvo, consulta a imóvel, envio externo de teste ou reinício de browser/container. Canário público integrado ao mesmo `JuntasSessaoVigia`: GET sem alvo, solver ou emissão; aprovado a cada6h, falha retestada a cada10min, silêncio após6h20min. Forma/autenticação/configuração recusadas têm motivo próprio; rede/bloqueio sem aprovação por20min gera aviso. Mesmo e-mail/Telegram, lembrete6h e recuperação. Não altera oferta, preço, gate ou status comercial; sessão/manutenção de login não se aplicam. A prova não é consulta integral de alvo. Evidências sanitizadas em `assets-privados/saude-canarios-publicos-20261016/`; não são nova homologação de todos os fluxos.
 
 Comprovação do agendamento16/10/2026: ciclo real iniciado10:10:16 UTC e concluído10:10:22 UTC;24 medições HTTP200/VIVO, sem forçar execução manual. Ciclos seguintes registraram zero medições enquanto o sinal estava dentro das6h. Logs sanitizados no diretório privado de evidências desta etapa.
+
+## 22/12/2026 | Verificação local do comprovante
+
+A evidência do SIAM passou a usar `pdf.comprovante.index`. A paginação por partes substitui o corte de 400 registros no comprovante. Cobertura do renderizador em `ComprovanteTest`. Teste com dados fictícios, sem acesso ao provedor, execução de robô ou cobrança. O contrato externo permanece igual.

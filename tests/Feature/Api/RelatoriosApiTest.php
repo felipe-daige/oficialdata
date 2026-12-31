@@ -77,7 +77,7 @@ beforeEach(function () {
     config(['relatorios.imovel.liberado_para' => 'todos', 'relatorios.bens.liberado_para' => 'todos', 'relatorios.liberado_para' => 'todos',
         'rpa.onr.cobertura_por_uf.SP.valor' => 7.62, 'api.relatorios.contas' => [], 'api.relatorios.isentas' => [], 'api.relatorios.marca_ficha' => []]);
     $cat = Mockery::mock(CatalogoFontesAvulsas::class)->makePartial();
-    $cat->shouldReceive('chavesDisponiveis')->andReturn(['pesquisa_previa_bens', 'cnd_federal', 'cndt', 'protestos_resumo']);
+    $cat->shouldReceive('chavesDisponiveis')->andReturn(['pesquisa_previa_bens', 'cnd_federal', 'cndt', 'protestos']);
     $cat->shouldReceive('aceitaTipo')->andReturn(true);
     $cat->shouldReceive('fonteDe')->andReturn(null);
     $cat->shouldReceive('precificar')->andReturnUsing(fn () => ['precos' => [], 'total' => 0.0, 'bruto' => 0.0, 'desconto_reais' => 0.0, 'kit' => null]);
@@ -144,6 +144,7 @@ it('conta isenta abre sem saldo, com a marca da Ficha; a mesma referência não 
     expect($p->isento())->toBeTrue()->and(data_get($p->composicao, 'marca'))->toBe('ficha')->and(data_get($p->composicao, 'ficha_pedido'))->toBe(1)
         ->and(app(SaldoService::class)->getBalance($owner->fresh()))->toEqual(0.0);
     Bus::assertDispatchedTimes(GerarRelatorioJob::class, 2);
+    Bus::assertDispatched(GerarRelatorioJob::class, fn ($job) => $job->pedidoId === $p->id && $job->queue === 'parceiro');
 
     $this->postJson('/v1/relatorios/relatorio-bens', corpoBens(['marca' => 'ficha']), hRelatorios($t))->assertStatus(202);
 });
@@ -166,9 +167,13 @@ it('a conta isenta tem teto diário de cartório, no orçamento e no pedido', fu
     [, , $t] = contaRelatorios();
     $this->postJson('/v1/relatorios/relatorio-imovel', corpoImovel(), hRelatorios($t))->assertStatus(202);
 
-    $this->postJson('/v1/orcamento/relatorio-imovel', corpoImovel(['referencia' => 'ficha-2']), hRelatorios($t))->assertJsonPath('data.0.liberado', false);
-    $this->postJson('/v1/relatorios/relatorio-imovel', corpoImovel(['referencia' => 'ficha-2']), hRelatorios($t))->assertStatus(422);
-    expect(RelatorioPedido::count())->toBe(1);
+    $this->postJson('/v1/orcamento/relatorio-imovel', corpoImovel(['referencia' => 'ficha-2']), hRelatorios($t))->assertJsonPath('data.0.liberado', true);
+    $id = $this->postJson('/v1/relatorios/relatorio-imovel', corpoImovel(['referencia' => 'ficha-2']), hRelatorios($t))->assertStatus(202)->json('data.0.protocolo');
+    $this->getJson("/v1/relatorios/{$id}", hRelatorios($t))->assertJsonPath('data.0.espera', 'cartorio');
+    Bus::assertDispatchedTimes(GerarRelatorioJob::class, 1);
+    $this->artisan('parceiro:liberar-teto 200')->assertSuccessful();
+    Bus::assertDispatchedTimes(GerarRelatorioJob::class, 2);
+    Bus::assertDispatched(GerarRelatorioJob::class, fn ($job) => $job->pedidoId === (int) $id && $job->queue === 'parceiro');
 });
 
 it('acompanha, mostra o que voltou e entrega o PDF só para a própria conta', function () {
@@ -671,3 +676,219 @@ it('relatório com marca: só para a conta da Ficha e só relatório da Ficha pr
     $this->postJson('/v1/relatorios/'.$p->id.'/marca', $corpo, hRelatorios($t))->assertStatus(409);
     $this->postJson('/v1/relatorios/999999/marca', $corpo, hRelatorios($t))->assertNotFound();
 });
+
+it('Meu imóvel está regular? pela API: R$ 59 mais o cartório com o CIB; sem CIB nem inscrição, recusa sem abrir', function () {
+    [, , $t] = contaRelatorios(isenta: false, saldo: 500);
+
+    $this->postJson('/v1/orcamento/relatorio-imovel', corpoImovel(['modo' => 'regular', 'cib' => 'VQ9GCFQ-1']), hRelatorios($t))->assertOk()
+        ->assertJsonPath('data.0.nosso', 59.0)->assertJsonPath('data.0.emolumento', 44.1)->assertJsonPath('data.0.total', 103.1);
+    $this->postJson('/v1/relatorios/relatorio-imovel', corpoImovel(['modo' => 'regular']), hRelatorios($t))->assertStatus(422)
+        ->assertSee('Informe o CIB ou a inscrição do IPTU do imóvel.');
+    expect(RelatorioPedido::count())->toBe(0);
+});
+
+it('andamentos compara os GETs e mantém o mesmo número de consultas para um e muitos protocolos', function () {
+    [$conta, $owner, $t] = contaRelatorios();
+    $h = hRelatorios($t);
+    $relatorios = $documentos = [];
+    foreach (range(1, 3) as $i) {
+        $relatorios[] = (int) $this->postJson('/v1/relatorios/relatorio-imovel', corpoImovel(['referencia' => 'ficha-'.$i]), $h)
+            ->assertStatus(202)->json('data.0.protocolo');
+    }
+    $criar = fn ($user, $status) => App\Models\ConsultaLote::create(['user_id' => $user, 'origem' => App\Models\ConsultaLote::ORIGEM_PARCEIRO,
+        'total_participantes' => 1, 'creditos_cobrados' => 0, 'status' => $status, 'tab_id' => 'doc-'.uniqid(),
+        'resultado_resumo' => ['documento_parceiro' => ['chave' => 'registradores_matricula', 'referencia' => 'ficha-doc']]])->id;
+    $documentos[] = $criar($owner->id, 'processando');
+    $documentos[] = $criar($owner->id, 'concluido');
+    app('auth')->forgetGuards();
+    [, $outro, $token] = contaRelatorios();
+    $alheio = $criar($outro->id, 'processando');
+    $externo = $this->postJson('/v1/relatorios/relatorio-imovel', corpoImovel(), hRelatorios($token))->assertStatus(202)->json('data.0.protocolo');
+    app('auth')->forgetGuards();
+    config(['api.relatorios.isentas' => [$conta->id]]);
+    $ler = function ($rels, $docs) use ($h) {
+        \DB::flushQueryLog();
+        \DB::enableQueryLog();
+        $r = $this->postJson('/v1/andamentos', ['relatorios' => $rels, 'documentos' => $docs], $h);
+        $n = count(\DB::getQueryLog());
+        \DB::disableQueryLog();
+
+        return [$n, $r->assertOk()->assertJsonPath('header.billable', false)->json('data.0')];
+    };
+    $ler([$relatorios[0]], [$documentos[0]]);
+    [$um] = $ler([$relatorios[0]], [$documentos[1]]);
+    [$muitos, $dados] = $ler([...$relatorios, (int) $externo, 9999999], [...$documentos, $alheio, 9999999]);
+    expect($muitos)->toBe($um);
+    $extras = array_map(fn () => $criar($owner->id, 'concluido'), range(1, 195));
+    [$limite, $todos] = $ler($relatorios, [...$documentos, ...$extras]);
+    expect($limite)->toBe($um)->and($todos['documentos'])->toHaveCount(197);
+    foreach (compact('relatorios', 'documentos') as $tipo => $ids) {
+        expect($dados[$tipo])->toHaveCount(count($ids));
+        foreach ($ids as $id) {
+            $get = $this->getJson("/v1/{$tipo}/{$id}", $h)->assertOk()->json('data.0');
+            expect($dados[$tipo][$id]['status'])->toBe($get['status'])
+                ->and($dados[$tipo][$id]['espera'])->toBeNull()
+                ->and($dados[$tipo][$id]['atualizado_em'])->toBeString();
+        }
+    }
+    Http::assertNothingSent();
+});
+
+it('andamentos valida o total combinado e exige acesso aos relatórios', function () {
+    [, , $fora] = contaRelatorios(listada: false);
+    $this->postJson('/v1/andamentos', [], hRelatorios($fora))->assertForbidden();
+    app('auth')->forgetGuards();
+    [, , $t] = contaRelatorios();
+    $this->postJson('/v1/andamentos', ['relatorios' => range(1, 100), 'documentos' => range(1, 101)], hRelatorios($t))->assertStatus(422);
+    $this->postJson('/v1/andamentos', ['documentos' => range(1, 200)], hRelatorios($t))->assertOk();
+    $this->postJson('/v1/andamentos', ['relatorios' => ['abc']], hRelatorios($t))->assertStatus(422);
+    $this->postJson('/v1/andamentos', [], hRelatorios($t))->assertOk()->assertSee('"relatorios":{}', false)->assertSee('"documentos":{}', false);
+});
+
+it('recusa orçamento e pedido de terra para conta fora da lista', function () {
+    [, , $t] = contaRelatorios();
+    config(['relatorios.terra.contas' => []]);
+    foreach (['orcamento', 'relatorios'] as $rota) {
+        $this->postJson("/v1/{$rota}/relatorio-imovel", corpoImovel([
+            'modo' => 'terra', 'car' => 'MS-5002704-0123456789ABCDEF0123456789ABCDEF',
+        ]), hRelatorios($t))->assertUnprocessable()->assertJsonPath('errors.0', 'modo indisponível');
+    }
+    expect(RelatorioPedido::count())->toBe(0);
+    Http::assertNothingSent();
+});
+
+it('orça, abre e entrega o relatório de terra com referência idempotente e sem cobrar a conta isenta', function () {
+    [$conta, $owner, $t] = contaRelatorios();
+    config(['relatorios.terra.contas' => [$conta->id], 'relatorios.terra.adicional' => 20.0]);
+    $car = 'MS-5002704-0123456789ABCDEF0123456789ABCDEF';
+    $corpo = corpoImovel(['modo' => 'terra', 'car' => $car, 'nirf' => '01234567', 'emolumento_max' => 44.1]);
+    $this->postJson('/v1/orcamento/relatorio-imovel', $corpo, hRelatorios($t))->assertOk()
+        ->assertJsonPath('data.0.nosso', 149.0)->assertJsonPath('data.0.desconto_sobre', 129.0)
+        ->assertJsonPath('data.0.emolumento', 44.1)->assertJsonPath('data.0.total', 193.1)
+        ->assertJsonPath('data.0.liberado', true);
+    $id = $this->postJson('/v1/relatorios/relatorio-imovel', $corpo, hRelatorios($t))
+        ->assertAccepted()->assertJsonPath('header.billable', false)->json('data.0.protocolo');
+    $this->postJson('/v1/relatorios/relatorio-imovel', $corpo, hRelatorios($t))
+        ->assertAccepted()->assertJsonPath('data.0.protocolo', $id);
+    $pedido = RelatorioPedido::findOrFail($id);
+    expect($pedido->saldo_transacao_id)->toBeNull()
+        ->and(app(SaldoService::class)->getBalance($owner))->toEqual(0.0)
+        ->and(data_get($pedido->composicao, 'opcoes.car'))->toBe($car);
+
+    $lote = \App\Models\ConsultaLote::create(['user_id' => $owner->id, 'status' => 'concluido',
+        'total_participantes' => 1, 'creditos_cobrados' => 0, 'tab_id' => 'terra-falsa', 'fontes_selecionadas' => ['mapa_propriedade', 'nirf_imovel']]);
+    \App\Models\ConsultaResultado::create(['consulta_lote_id' => $lote->id, 'status' => \App\Models\ConsultaResultado::STATUS_SUCESSO,
+        'resultado_dados' => ['mapa_propriedade' => ['imovel' => ['car' => $car, 'municipio' => 'Campo Grande', 'situacao_car' => 'CA'], 'temas' => []],
+            'nirf_imovel' => ['status' => 'Negativa']], 'consultado_em' => now()]);
+    $pedido->update(['composicao' => $pedido->composicao + ['leitura_guardada' => '', 'terra_lotes' => ['mapa_propriedade' => $lote->id]]]);
+    app(\App\Services\Relatorios\MontarRelatorioImovel::class)->gerar($pedido);
+
+    $this->getJson("/v1/relatorios/{$id}", hRelatorios($t))->assertOk()
+        ->assertJsonPath('data.0.resultado.mapa.car', $car)
+        ->assertJsonPath('data.0.resultado.papeis.cafir.situacao', 'localizado')
+        ->assertJsonPath('data.0.resultado.papeis.cafir.texto', 'Negativa')
+        ->assertJsonPath('data.0.resultado.papeis.cafir.informado', true)
+        ->assertJsonPath('data.0.resultado.papeis.ccir.informado', false)
+        ->assertJsonCount(7, 'data.0.resultado.perguntas')->assertJsonPath('data.0.resultado.perguntas.4.cor', 'amarelo')
+        ->assertJsonPath('data.0.resultado.semaforo', 'amarelo')
+        ->assertJsonFragment(['cor' => 'amarelo', 'texto' => 'Não deu para confirmar: A terra tem ônus ou bloqueio?'])
+        ->assertJsonCount(7, 'data.0.resultado.antes_de_assinar')
+        ->assertJsonPath('data.0.resultado.pessoas', [])
+        ->assertJsonPath('data.0.resultado.processos_onus', []);
+    Http::assertNothingSent();
+});
+
+it('mantém os modos novos fechados para uma conta com acesso à API de relatórios', function (string $modo) {
+    Http::fake();
+    [, , $t] = contaRelatorios();
+    expect(config("relatorios.{$modo}.contas"))->toBe([]);
+    $corpo = corpoImovel(['modo' => $modo, 'car' => 'MS-5002704-0123456789ABCDEF0123456789ABCDEF']);
+    $corpo['proprietarios'] = $corpo['vendedores'];
+    unset($corpo['vendedores']);
+    foreach (['orcamento', 'relatorios'] as $rota) {
+        $this->postJson("/v1/{$rota}/relatorio-imovel", $corpo, hRelatorios($t))
+            ->assertUnprocessable()->assertJsonPath('errors.0', 'modo indisponível');
+    }
+    expect(RelatorioPedido::count())->toBe(0);
+    Http::assertNothingSent();
+})->with(['arrendar', 'garantia']);
+
+it('orça, abre e entrega um relatório rural com as perguntas do modo na ordem', function (string $modo, array $perguntas, string $titulo) {
+    Http::fake();
+    [$conta, $owner, $t] = contaRelatorios();
+    config(["relatorios.{$modo}.contas" => [$conta->id], "relatorios.{$modo}.adicional" => 17.50]);
+    $car = 'MS-5002704-0123456789ABCDEF0123456789ABCDEF';
+    $corpo = corpoImovel(['modo' => $modo, 'car' => $car, 'emolumento_max' => 44.1,
+        'ccir' => ['codigo' => '123.456.789.012-3', 'uf' => 'MS', 'municipio' => 'Campo Grande']]);
+    $corpo['proprietarios'] = $corpo['vendedores'];
+    unset($corpo['vendedores']);
+    $this->postJson('/v1/orcamento/relatorio-imovel', $corpo, hRelatorios($t))->assertOk()
+        ->assertJsonPath('data.0.nosso', 146.5)->assertJsonPath('data.0.desconto_sobre', 129.0)
+        ->assertJsonPath('data.0.emolumento', 44.1)->assertJsonPath('data.0.total', 190.6)
+        ->assertJsonPath('data.0.liberado', true);
+    $id = $this->postJson('/v1/relatorios/relatorio-imovel', $corpo, hRelatorios($t))
+        ->assertAccepted()->assertJsonPath('header.billable', false)->json('data.0.protocolo');
+    $this->postJson('/v1/relatorios/relatorio-imovel', $corpo, hRelatorios($t))
+        ->assertAccepted()->assertJsonPath('data.0.protocolo', $id);
+    $pedido = RelatorioPedido::findOrFail($id);
+    expect(data_get($pedido->composicao, 'opcoes.ccir.codigo_imovel'))->toBe('1234567890123')
+        ->and(data_get($pedido->composicao, 'opcoes.vendedores.0.documento'))->toBe('11144477735')
+        ->and(RelatorioPedido::count())->toBe(1);
+
+    $lote = \App\Models\ConsultaLote::create(['user_id' => $owner->id, 'status' => 'concluido',
+        'total_participantes' => 1, 'creditos_cobrados' => 0, 'tab_id' => $modo.'-falso', 'fontes_selecionadas' => ['mapa_propriedade', 'sncr_ccir']]);
+    \App\Models\ConsultaResultado::create(['consulta_lote_id' => $lote->id, 'status' => \App\Models\ConsultaResultado::STATUS_SUCESSO,
+        'resultado_dados' => ['mapa_propriedade' => ['imovel' => ['car' => $car, 'situacao_car' => 'AT'], 'temas' => []],
+            'sncr_ccir' => ['status_consulta' => 'SUCESSO', 'dados' => ['situacao_pagamento' => 'Quitado']]], 'consultado_em' => now()]);
+    $pedido->update(['composicao' => $pedido->composicao + ['leitura_guardada' => '', 'terra_lotes' => ['mapa_propriedade' => $lote->id]]]);
+    app(\App\Services\Relatorios\MontarRelatorioImovel::class)->gerar($pedido);
+
+    $resposta = $this->getJson("/v1/relatorios/{$id}", hRelatorios($t))->assertOk()
+        ->assertJsonPath('data.0.resultado.mapa.car', $car)
+        ->assertJsonPath('data.0.resultado.papeis.ccir.texto', 'Quitado')
+        ->assertJsonMissingPath('data.0.resultado.ccir_resultado')
+        ->assertJsonStructure(['data' => [['resultado' => ['antes_de_assinar', 'perguntas', 'pessoas', 'processos_onus']]]]);
+    expect(array_column($resposta->json('data.0.resultado.perguntas'), 'chave'))->toBe($perguntas);
+    $arquivo = Storage::disk('local')->path($pedido->fresh()->arquivo_path);
+    $texto = (string) shell_exec('pdftotext '.escapeshellarg($arquivo).' - 2>/dev/null');
+    expect($texto)->toContain($titulo, 'Perguntas sobre o imóvel', 'Antes de assinar');
+    Http::assertNothingSent();
+})->with([
+    ['arrendar', ['dono', 'bloqueio', 'car', 'onus', 'processos', 'divisa'], 'Posso arrendar?'],
+    ['garantia', ['dono', 'onus', 'outra_cpr', 'impedimentos', 'indisponibilidade', 'ccir'], 'A garantia rural está limpa?'],
+]);
+
+it('exige CAR, proprietários e o trio completo do CCIR rural informado', function (string $modo) {
+    Http::fake();
+    [$conta, , $t] = contaRelatorios();
+    config(["relatorios.{$modo}.contas" => [$conta->id]]);
+    $corpo = corpoImovel(['modo' => $modo]);
+    $this->postJson('/v1/orcamento/relatorio-imovel', $corpo, hRelatorios($t))
+        ->assertUnprocessable()->assertJsonValidationErrors(['car', 'proprietarios']);
+    $corpo['car'] = 'MS-5002704-0123456789ABCDEF0123456789ABCDEF';
+    $corpo['proprietarios'] = $corpo['vendedores'];
+    $corpo['ccir'] = ['codigo' => '123', 'uf' => 'MS'];
+    $this->postJson('/v1/orcamento/relatorio-imovel', $corpo, hRelatorios($t))
+        ->assertUnprocessable()->assertJsonValidationErrors(['ccir.municipio']);
+    $corpo['ccir']['municipio'] = 'Campo Grande';
+    $this->postJson('/v1/orcamento/relatorio-imovel', $corpo, hRelatorios($t))
+        ->assertUnprocessable()->assertJsonPath('errors.0', 'Informe o código do imóvel no Incra com 13 dígitos.');
+    unset($corpo['ccir']);
+    $this->postJson('/v1/orcamento/relatorio-imovel', $corpo, hRelatorios($t))->assertOk()
+        ->assertJsonPath('data.0.nosso', 129.0);
+    Http::assertNothingSent();
+})->with(['arrendar', 'garantia']);
+
+it('recusa o adicional de crédito no orçamento e no pedido de compra e locação para outro parceiro', function (bool $compra) {
+    [, , $token] = contaRelatorios();
+    config(['api.relatorios.credito_completo_contas' => []]);
+    $corpo = $compra ? corpoImovel() : [
+        'documento' => '11144477735', 'nome' => 'Maria da Silva', 'uf' => 'MS',
+        'aluguel' => 2000, 'aceite' => true, 'referencia' => 'ficha-loc-1',
+    ];
+    $slug = $compra ? 'relatorio-imovel' : 'relatorio-inquilino';
+
+    $this->postJson('/v1/orcamento/'.$slug, $corpo + ['credito_completo' => true], hRelatorios($token))->assertForbidden();
+    $this->postJson('/v1/relatorios/'.$slug, $corpo + ['credito_completo' => true], hRelatorios($token))->assertForbidden();
+    expect(\App\Models\RelatorioPedido::count())->toBe(0);
+})->with([true, false]);

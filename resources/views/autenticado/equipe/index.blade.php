@@ -123,7 +123,7 @@
                                             <div class="team-member-body">
                                             @if($canManageMember)
                                                 <form method="POST" action="{{ route('app.equipe.membros.remover', $member->id) }}" class="shrink-0"
-                                                      onsubmit="return confirm('Remover este acesso? Os dados da conta serão preservados.')">
+                                                      data-confirmar-acao="Remover Acesso" data-confirmar="Remover este acesso? Os dados da conta serão preservados.">
                                                     @csrf @method('DELETE')
                                                     <button class="text-sm font-medium hover:underline" style="color:var(--ui-tint-red-text)">Remover</button>
                                                 </form>
@@ -311,7 +311,7 @@
 </div>
 
 @if($assentoAddon['is_owner'] && $assentoAddon['tem_assinatura'])
-    <x-modal-painel id="modal-assentos" titulo="Confirmar contratação" largura="28rem"
+    <x-modal-painel id="modal-assentos" titulo="Confirmar contratação" tamanho="pequena"
                     fechar="fecharModalAssentos()">
         <div class="space-y-3 text-sm">
             <div class="flex items-center justify-between">

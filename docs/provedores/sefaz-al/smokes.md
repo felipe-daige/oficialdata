@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-12-09
+atualizado: 2026-12-21
 owner: OficialData
 tags: [provedor, sefaz-al, cnd-estadual, piloto]
 ---
@@ -181,3 +181,132 @@ Captcha total: 9 tarefas × US$ 0,006 = US$ 0,054. Emissão R$ 0. Todas pelo `Rp
 Depois disso: `RPA_SEFAZ_AL_BASE_URL=http://rpa-cjf:3027` no `.env`, caches e workers refeitos, unit
 `oficialdata-sefaz-al` habilitada no boot. Captcha do dia: 13 rodadas, US$ 0,078.
 
+## 21/12/2026 · Conferência das recusas sem classificação
+
+Em 14 pedidos de 09 a 21/12, 25 resumos cifrados e duas falhas técnicas. O relatório
+local leu os 25 resumos. Em 17 sessões de seis pedidos, `SESSAO_ANTES` foi seguido
+diretamente por `CLASSIFICACAO_SESSAO` com `ENUNCIADO_NAO_TRATAVEL`, zero tarefas e
+custo zero. Os cinco campos guardados eram sessão, estado, tarefas e os dois custos.
+Os marcadores de desafio só traziam o início. Sem texto ou imagem da recusa.
+
+| Horário de São Paulo | Sessões | Evidência da forma |
+|---|---:|---|
+| 09/12, 13h17 a 13h19 | 2 | `82707bb6` verificava canvas na entrada. Forma final indeterminada. |
+| 09/12, 14h08 a 14h10 | 3 | `e6b78ced` verificava canvas na entrada. Ver retificação dos encerramentos abaixo. |
+| 10/12, 09h25 a 14h24 | 12 | `a9d2ddc6` verificava a forma a cada leitura. Esse estado só ocorria em canvas. |
+
+O journal disponível no nó começa em 15/12. As 22 imagens auxiliares conferiram por hash
+com arquivos de sessões pagas. As 17 reservas pagas (16 grades e um canvas) pertencem
+a outras sessões. Esses arquivos, isoladamente, não identificam os textos das recusas.
+
+## 21/12/2026 · Retificação das três sessões de 09/12 às 14h08, horário de São Paulo
+
+O operador recuperou um trecho do journal de 14h08min48s a 14h10min25s, com 21 eventos
+`NAO_TRATAVEL` e três `GIROS_ESGOTADOS`. A forma de interação foi informada pelo
+operador. A anotação de 09/12 atribuiu canvas ao final das três sessões com base na
+forma inicial. As duas primeiras terminaram em rodas e a terceira em desporto.
+Na versão daquele horário, a sequência podia passar por grades sem parar.
+`a9d2ddc6` já interrompe a sequência ao encontrar a grade.
+
+| Enunciado | Forma informada | Leituras | Sessões distintas | Última leitura da sessão |
+|---|---|---:|---:|---:|
+| Selecione o item relacionado com desporto e jogos | Grade | 8 | 3 | 1 |
+| Por favor, arraste a nave espacial até à estrela | Arrastar | 7 | 3 | 0 |
+| Toque nos itens com o mesmo número de rodas que o exemplo | Grade | 5 | 3 | 2 |
+| Arraste o cano para ajudar o coelho a chegar ao outro lado | Arrastar | 4 | 2 | 0 |
+
+As 14 sessões restantes não têm texto recuperado. As 16 grades de outras sessões
+continham exemplo e pediam comparação de rodas, 11 com “Toque nos itens” e cinco com
+“Encontre todos os objetos”. Não foram somadas às recusas.
+
+Testes locais com os textos e as sequências do journal, imagens e respostas simuladas.
+Sem imagens originais dessas três sessões para medir acerto. Sem Chrome, emissão,
+tarefa paga ou publicação.
+
+## 21/12/2026 · Regressão de grade genérica no PR #680
+
+O teste de “Selecione todas as imagens com um barco” passou na `main` (`b303cb24c`),
+falhou em `29adf545c` antes da classificação simulada e passou com a correção.
+O teste original de “Toque nas motos” também voltou a passar. O barco aceita dois itens sem exemplo em
+grade e é recusado sem tarefa em canvas. Arrastes e rodas sem exemplo seguem
+sem reserva. Verificação local sem Chrome, emissão, custo externo ou deploy.
+
+## 21/12/2026 · Publicação do PR #680 no CJF
+
+`oficialdata-sefaz-al` passou de `a9d2ddc6-9b3b76d7c5b6` para `66c4caff-07ef12f60c34`.
+Conferidos os 413 arquivos do manifesto e aprovados 59 testes locais de AL no CJF.
+Às 15h20min51s de São Paulo, o journal registrou a partida na porta 3027 sem erro.
+O GET autenticado de `/estado` retornou HTTP 200 e a nova revisão. PID renovado,
+zero reinícios automáticos e 20 pastas de atos antes e depois. Sem Chrome ou emissão.
+
+## 21/12/2026 · Prova única no CJF
+
+Um pedido autorizado por Felipe na revisão `66c4caff-07ef12f60c34`, das 15h36min35s
+às 15h39min06s de São Paulo. Carga de um minuto em 3,66, uma vaga livre, Chrome fixo
+ocioso e nenhuma outra prova em execução. Nenhum processo existente foi encerrado.
+
+Nas três tarefas apareceu “Selecione os veículos com o mesmo número de rodas que o
+exemplo”, em grade com referência. As duas sessões terminaram em
+`CLASSIFICACAO_SEM_SOLUCAO`. Nenhuma recusa por enunciado.
+
+| Sessão | Tarefas | Retornos do classificador | Custo informado |
+|---|---:|---|---|
+| 1 | 2 | Uma resposta e um `ERROR_CAPTCHA_UNSOLVABLE` | US$ 0,006 na primeira, sem preço na segunda |
+| 2 | 1 | `ERROR_CAPTCHA_UNSOLVABLE` | Sem preço |
+
+A janela de 150 s para iniciar outra sessão se esgotou. Zero POSTs emissores, sem
+certidão nem número. O provider retornou `fatal`, sem cobrança ao cliente. O livro
+interno reservou o teto de US$ 0,024. O custo líquido esperado é US$ 0,006, pois
+o [2Captcha informa estorno automático](https://2captcha.com/api-docs/error-codes)
+para as duas tarefas sem solução. O extrato não foi conferido.
+
+## 21/12/2026 · Referência das três grades de rodas
+
+Na revisão `66c4caff-07ef12f60c34`, as três reservas cifradas da prova traziam
+“Selecione os veículos com o mesmo número de rodas que o exemplo”. Cada uma tinha
+uma grade 380 × 380 e um exemplo PNG 90 × 90. O exemplo tinha 19.188, 19.188 e
+17.344 bytes, na ordem das tarefas, dentro do [limite de 100 kB da GridTask](https://2captcha.com/api-docs/grid).
+
+O classificador da revisão ativa serializou a referência de cada reserva em
+`task.imgInstructions`, byte a byte, com o transporte substituído por uma função
+local. Os registros confirmam a criação das três tarefas. A segunda e a terceira
+terminaram em `ERROR_CAPTCHA_UNSOLVABLE`. A reprodução confirma como o pedido é montado.
+Não comprova o que foi exibido aos classificadores nem a causa das duas falhas.
+
+A frase “Selecione os veículos” ainda era tratada como grade genérica. Os testes
+passaram a exigir o exemplo também nessa variante. Sem referência utilizável, a
+recarga precede a reserva e respeita o limite compartilhado com o canvas. Conferidos
+o limite de tamanho, a falha de recarga e o descarte da resposta se o exemplo mudar.
+Cinco testes falharam antes da correção. Depois, 97 testes de AL, DF e reservas
+estaduais passaram. Sem Chrome, chamada ao classificador externo, emissão ou deploy de AL.
+
+## 21/12/2026 · Publicação do PR #687 no CJF
+
+Às 17h13min34s de São Paulo, `oficialdata-sefaz-al` passou de `66c4caff-07ef12f60c34`
+para `4f468a61-5122bb4edb2c`, gerada do merge `4f468a61e`. Os 414 arquivos do manifesto
+`5122bb4edb2cde96695b4d8bb1de9c008c2186ed8c87707bd1706a5ac2e5f1fc` conferiram antes
+e depois da troca. Os 63 testes locais de AL passaram no CJF.
+
+Porta 3027 sem requisições na troca. O systemd carregou o `ExecStop` da nova pasta.
+O PID do atendente mudou de 1635735 para 1641495. GET autenticado de `/estado` com
+HTTP 200 e revisão conferida. O journal confirmou a parada e uma partida sem erro.
+Zero reinícios automáticos. As 21 pastas de atos permaneceram inalteradas. Sem abrir
+Chrome, emitir, iniciar tarefa paga ou reiniciar o contêiner.
+
+## 21/12/2026 · Segunda prova única (Claude, revisão 4f468a61)
+
+Uma prova autorizada por Felipe no CNPJ da casa, 19h32 de São Paulo, carga 4,2 e nenhum
+Chrome de prova. Três sessões e quatro tarefas `GridTask` (teto), US$ 0,024. Todas no
+enunciado "Selecione os veículos com o mesmo número de rodas que o exemplo", com
+`imgInstructions`. Zero POST emissor, sem certidão, provider `fatal` sem cobrança.
+
+| Sessão | Tarefas | Desfecho |
+|---|---:|---|
+| 1 | 1 | `IMAGEM_MUDOU_SEM_RESPOSTA` com assinatura e caixa iguais |
+| 2 | 2 | 1ª resposta aplicada e recusada ("Por favor, tente novamente"); 2ª `IMAGEM_MUDOU_SEM_RESPOSTA` |
+| 3 | 1 | resposta aplicada e recusada; teto esgotado |
+
+O driver registra a recusa como `OUTRA_RODADA`, mas o texto do desafio mostra que o
+hCaptcha rejeitou as duas respostas aplicadas. Ajustes seguintes: instrução em inglês para
+esse enunciado, `difere` no `PAREAMENTO_ANTES_RESPOSTA` (qual parte mudou) e teto de 6
+tarefas por pedido (reserva US$ 0,036).

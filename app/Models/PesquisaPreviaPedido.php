@@ -19,12 +19,14 @@ class PesquisaPreviaPedido extends Model
 {
     use HasFactory;
 
-    /** Aceito por nós e na fila serial da conta — nada aconteceu no portal ainda. */
+    /** Aceito por nós e na fila serial da conta. */
     public const ENFILEIRADO = 'enfileirado';
 
     public const CRIADO = 'criado';
 
     public const PAGO = 'pago';
+
+    public const ABERTOS = [self::ENFILEIRADO, self::CRIADO, self::PAGO];
 
     public const RESPONDIDO = 'respondido';
 
@@ -58,6 +60,17 @@ class PesquisaPreviaPedido extends Model
         'conferido_em' => 'datetime',
     ];
 
+    /** A próxima prévia da conta ONR pode ser de outro canal. */
+    public function fila(): string
+    {
+        $id = $this->consulta_lote_id ?? ($this->referencia_tipo === 'consulta_lote' ? $this->referencia_id : null);
+        if ($id !== null) {
+            return ConsultaLote::find($id, ['id', 'origem', 'resultado_resumo'])?->filaParceiro() ?? 'rpa';
+        }
+
+        return 'rpa';
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
@@ -72,7 +85,7 @@ class PesquisaPreviaPedido extends Model
     /** Pago e sem resposta ainda — o poll pode ter estourado, a origem continua trabalhando. */
     public function scopeEmAberto(Builder $q): Builder
     {
-        return $q->whereIn('estado', [self::ENFILEIRADO, self::CRIADO, self::PAGO]);
+        return $q->whereIn('estado', self::ABERTOS);
     }
 
     /**
