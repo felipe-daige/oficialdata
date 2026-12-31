@@ -763,7 +763,7 @@ export function createProfile({
         const situacao = celula(status ? situacaoRegular ? "ok" : "at" : "falta", status ? situacaoRegular ? "check" : "alerta" : "busca",
             docType, status ? esc(tituloEstudio(status)) : "Consultar", 'data-check="cadastro" aria-haspopup="dialog"')
             + (!pj && d.obito ? celula(obito ? "at" : "ok", obito ? "alerta" : "check",
-                "Óbito", esc(tituloEstudio(d.obito.replace(/^óbito /i, ""))), 'data-check="obito" aria-haspopup="dialog"') : "")
+                "Óbito", esc(tituloEstudio(d.obito.replace(/^óbito | de óbito$/gi, ""))), 'data-check="obito" aria-haspopup="dialog"') : "")
             + medidor(lastCount, Math.max(1, totalPrevisto), lastCount + " de " + totalPrevisto);
         const monitor = "/app/monitoramento?estudio=1#acompanhar/" + Number(p.id);
         const originLogo = (edge) =>

@@ -1771,7 +1771,7 @@ try {
         await withHistory([], [{ label: "Nome", valor: "Marina Andrade", fontes: [privateName] }]);
         assert.equal(await nameSources.count(), 0);
         const divergent = personal.locator(".pfFact").filter({ hasText: "Marina Andrade" });
-        assert.match(await divergent.innerText(), /Divergência/);
+        assert.match(await divergent.textContent(), /Divergência/);
         assert.equal(await divergent.locator('a[href="/nome-unico"]').count(), 1);
         await withHistory([alert("cadastro_quod", "regular")]);
         assert.equal(await nameSources.count(), 0);

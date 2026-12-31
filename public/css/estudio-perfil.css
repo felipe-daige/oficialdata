@@ -987,10 +987,16 @@ body.dark #pfV4 {
     #pfV4 .vHero .vDocument b { font-weight: 400; }
     #pfV4 .vHero .vDocument :is(button, .es-caixa) { margin: -11px 0; border: 0; background: none; }
     #pfV4 .pfSituacao { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; margin: 0 0 8px; border: 0; border-radius: 0; }
+    #pfV4 .pfSituacao:has(> :nth-child(3)) { grid-template-columns: minmax(0, auto) auto minmax(0, 1fr); column-gap: 12px; }
+    #pfV4 .pfCelula b { overflow: hidden; text-overflow: ellipsis; }
     #pfV4 .pfCelula, #pfV4 .pfCelula + .pfCelula { min-height: 48px; padding: 2px 0; border: 0; }
     #pfV4 .pfCelula[data-tom=ok] b { color: var(--ok); }
     #pfV4 .pfCelula[data-tom=at] b { color: var(--atencao); }
-        #pfV4 #pfNameSources { gap: 4px; margin-top: 8px; }
+    #pfV4 .pfName { display: flex; flex-wrap: nowrap; align-items: center; gap: 0 4px; }
+    #pfV4 .pfName h1 { min-width: 0; }
+    #pfV4 #pfNameSources { flex: none; margin: -10px 0; padding-inline: 6px; border: 0; background: none; color: var(--a); }
+    #pfV4 .vHero .vDocument :is(b, small) { white-space: nowrap; }
+    #pfV4 .vHero .vDocument small { margin-left: auto; }
 }
 @media (max-width: 380px) {
     #pfV4 .odCatNome { font-size: 16px; }
@@ -1225,6 +1231,8 @@ body.dark #pfV4 {
 }
 @media (max-width: 350px) {
     #pfV4 > .vMain { --pf-selo: 134px; }
+    #pfV4 .vHero .vDocument :is(b, small) { font-size: 14px; }
+    #pfV4 .vHero .vDocument :is(button, .es-caixa) { margin-inline: -6px; }
     #pfV4 :is(.pfCompacta, .pfLinha) > .odSelo > svg { display: none; }
     #pfV4 .pfActions #pfCompletar { gap: 5px; padding-inline: 6px; font-size: 15px; }
     #pfV4 #pfCompletar > svg { display: none; }
