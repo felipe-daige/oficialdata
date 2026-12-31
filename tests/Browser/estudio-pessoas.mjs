@@ -499,11 +499,11 @@ try {
             s.list = params => {
                 const achados = params.q ? itens.filter(a => a.valor === params.q) : itens;
                 return { json: { pessoas: params.q ? [] : [person(1, "Marina Teles")], paginas: 1,
-                    sem_cpf: params.q ? [] : [semCpf], outros_alvos: params.outros_alvos ? { itens: achados, mais: !params.q } : undefined } };
+                    total_pessoas: params.q ? 0 : 2, sem_cpf: params.q ? [] : [semCpf], outros_alvos: params.outros_alvos ? { itens: achados, mais: !params.q } : undefined } };
             };
             await page.route("**/estudio/consultas?modo=atalhos", route =>
                 route.fulfill({ json: { itens: [{ chave: "confirmacao_veicular", disponivel: true, valor: 3.9 }] } }));
-            await page.route("**/estudio/alvos/guardados?antes=1&sem_dono=1", route =>
+            await page.route("**/estudio/alvos/guardados?antes=2&sem_dono=1", route =>
                 route.fulfill({ json: { itens: [{ id: 6, tipo: "email", valor: "outro@example.org" }], mais: false } }));
             await start();
             const secao = page.locator("#outrosAlvos");
@@ -539,7 +539,7 @@ try {
             await g.waitFor({ state: "hidden" });
             await secao.getByRole("button", { name: "Ver Mais Alvos" }).click();
             await secao.getByText("outro@example.org").waitFor();
-            assert.equal(await linhas.count(), 6);
+            assert.equal(await linhas.count(), 5);
             await page.fill("#search", "marina@example.org");
             await page.waitForFunction(() => document.querySelectorAll("#outrosAlvos [data-alvo]").length === 1);
             assert.match(await linhas.innerText(), /marina@example.org/);

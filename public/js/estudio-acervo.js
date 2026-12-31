@@ -506,8 +506,13 @@ window.estudioAcervo = function ({
                         ? "Exemplo. Digite o CPF ou CNPJ de quem você quer investigar." : "Ainda não está nas suas fichas."}</span></div>
                     <button type="button" class="odBotao principal" ${exemplo ? "disabled" : `data-investigar="${esc(documento)}"`}>${icon("busca")}Investigar</button>
                 </article>` : "";
-                const cartoes = [...r.pessoas.map(p => [p.ultima, cartaoPessoa(p)]), ...semCpf.map(f => [f.ultima, cartaoSemCpf(f)])]
-                    .sort((a, b) => Date.parse(b[0]) - Date.parse(a[0]) || 0).map(c => c[1]).join("");
+                // A ordem das pessoas é a do servidor: a ficha sem CPF só entra no lugar da data dela.
+                const semLugar = [...semCpf];
+                const cartoes = r.pessoas.map(p => {
+                    const antes = [];
+                    while (semLugar.length && !(Date.parse(p.ultima) > Date.parse(semLugar[0].ultima))) antes.push(cartaoSemCpf(semLugar.shift()));
+                    return antes.join("") + cartaoPessoa(p);
+                }).join("") + semLugar.map(cartaoSemCpf).join("");
                 const paginas = paginacaoEstudio(peoplePage, r.paginas);
                 const grade = paginas && cartoes ? '<div class="pessoasGrade">' + cartoes + '</div>' : cartoes;
                 box.innerHTML = convite + (grade || (secao.hidden && !novo ? nenhumaPessoa() : "")) + paginas;

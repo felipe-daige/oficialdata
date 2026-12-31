@@ -614,7 +614,7 @@ try {
             await inicio.locator(".motivoCaso").waitFor();
             // O caso nasce com o nome do alvo: sem nome de caso, tarefa nem seletor de caso.
             assert.equal(await inicio.locator("#casoDestino, [name=nome], [name=tarefa]").count(), 0);
-            assert.equal(await inicio.locator(".pe .alvoPrincipal").innerText(), "Guardar Só o Nome e Abrir Caso");
+            assert.equal(await inicio.locator(".pe .alvoPrincipal").innerText(), "Criar Ficha sem CPF e Abrir Caso");
             await conferirGaveta(p, "Novo Caso", null, "medio");
             await escaparGaveta(p, newCase);
             await newCase.blur();
