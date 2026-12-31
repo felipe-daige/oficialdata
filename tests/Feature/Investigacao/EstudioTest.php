@@ -1139,3 +1139,47 @@ it('agrupa fontes por prioridade e mantém o rótulo da participação em busca 
     $this->getJson(CARTOES_ESTUDIO.'&q=Atlas&tipo=PF')->assertJsonCount(0, 'pessoas')->assertJsonPath('contagens.todas', 1)
         ->assertJsonPath('contagens.PJ', 1)->assertJsonPath('contagens.PF', 0);
 });
+
+it('cruza respostas guardadas da conta sem tratar o titular do telefone como identidade do alvo', function () {
+    $cpf = '52998224725';
+    $titular = User::factory()->create(['is_admin' => false, 'perfil' => User::PERFIL_ESTUDIO]);
+    $this->actingAs($titular);
+    $id = DB::table('pessoas')->insertGetId(['user_id' => $titular->id, 'documento' => $cpf, 'nome' => 'Marina Prado']);
+    $guardar = function (User $conta, string $fonte, array $bloco) use ($cpf) {
+        $lote = ConsultaLote::create([
+            'user_id' => $conta->id, 'status' => 'concluido', 'total_participantes' => 1, 'fontes_selecionadas' => [$fonte],
+        ]);
+        ConsultaResultado::create([
+            'consulta_lote_id' => $lote->id, 'alvo_documento' => $cpf, 'status' => ConsultaResultado::STATUS_SUCESSO,
+            'consultado_em' => now(), 'resultado_dados' => [$fonte => $bloco],
+        ]);
+    };
+    $guardar($titular, 'investigativa_cpf', ['nome' => 'Marina Prado', 'telefones' => [
+        ['numero' => '11987654321'], ['numero' => '(11) 98765-4321'],
+    ]]);
+    $guardar($titular, 'cadastro_quod', ['nome' => 'Marina Prado', 'registros' => [
+        ['tipo' => 'Telefone', 'contato' => '(11) 98765-4321'],
+    ]]);
+    $guardar($titular, 'titular_telefone', [
+        'telefone' => '+55 (11) 98765-4321', 'titular_nome' => 'João Silva', 'endereco' => 'Rua das Flores, 17',
+    ]);
+    $guardar($this->admin, 'investigativa_cpf', ['nome' => 'Ana Teste']);
+
+    $url = ESTUDIO.'/ficha/'.$id;
+    $this->getJson($url)->assertOk()
+        ->assertJsonCount(1, 'dados.cruzamentos.multi')
+        ->assertJsonPath('dados.cruzamentos.multi.0.ocorrencias', 3)
+        ->assertJsonCount(1, 'dados.cruzamentos.identidade')
+        ->assertJsonPath('dados.cruzamentos.identidade.0.divergencia', false)
+        ->assertJsonPath('dados.cruzamentos.identidade.0.valores.0.valor', 'Marina Prado')
+        ->assertJsonCount(2, 'dados.cruzamentos.identidade.0.valores.0.fontes');
+
+    // Exercita o mesmo gate da ficha com uma fonte que o extrator reconhece.
+    config(['advocacia.fontes_credito_estudio' => ['cadastro_quod']]);
+    $this->getJson($url)->assertOk()
+        ->assertJsonPath('dados.cruzamentos.identidade', [])
+        ->assertJsonPath('dados.cruzamentos.multi.0.ocorrencias', 2)
+        ->assertJsonMissing(['fontes' => ['cadastro_quod']]);
+    $this->actingAs($this->admin)->getJson($url)->assertNotFound();
+    Http::assertNothingSent();
+});

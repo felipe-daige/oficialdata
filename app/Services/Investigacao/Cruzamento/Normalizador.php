@@ -12,7 +12,7 @@ class Normalizador
     public function chave(AtomoFonte $a): string
     {
         return match ($a->tipo) {
-            'telefone' => $this->digitos($a->valor),
+            'telefone' => preg_replace('/^55(?=\d{10,11}$)/', '', $this->digitos($a->valor)),
             'endereco' => $this->endereco($a),
             'nome' => $this->texto($a->valor),
             'nascimento' => $this->data($a->valor),

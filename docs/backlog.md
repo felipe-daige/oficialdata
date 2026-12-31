@@ -2119,6 +2119,8 @@ tags: [backlog]
 
 ## Concluído (referência rápida)
 
+- [x] 31/12/2026. Ficha leve do Estúdio com navegação por categoria, busca, cruzamentos e vista preservada. [Ficha da Pessoa](produtos/investigacao/README.md#ficha-da-pessoa)
+
 > Só data + título. O detalhe de cada entrega está no `README.md` da feature ou, quando ainda não
 > migrado, no [backlog arquivado](_arquivo/snapshots/backlog-detalhado-2026-08-15.md).
 
