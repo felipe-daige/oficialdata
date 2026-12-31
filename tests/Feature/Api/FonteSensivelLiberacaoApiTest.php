@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\ConsultaLote;
+use App\Models\User;
+use App\Services\Admin\ComercialParametroService;
 use App\Support\FonteSensivel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
@@ -65,9 +67,11 @@ function cabecalhosSensivel(string $texto): array
     ];
 }
 
-it('recusa a consulta por API quando a conta não tem a fonte sensível liberada', function () {
-    config()->set('advocacia.fontes_liberacao_por_conta', ['pesquisa_previa_bens']);
+it('recusa pela API uma fonte tornada restrita pelo admin até a conta ser liberada', function () {
+    config()->set('advocacia.fontes_liberacao_por_conta', []);
     [$conta, $owner, $texto] = contaApiSensivel();
+    $admin = User::factory()->create(['is_admin' => true]);
+    app(ComercialParametroService::class)->definirFonteRestrita('pesquisa_previa_bens', true, $admin->id);
 
     $r = $this->withHeaders(cabecalhosSensivel($texto))->postJson('/v1/consultas/pesquisa-previa-bens', [
         'cpf_cnpj' => '11222333000181',
@@ -76,6 +80,15 @@ it('recusa a consulta por API quando a conta não tem a fonte sensível liberada
 
     expect($r->status())->toBe(403)
         ->and(ConsultaLote::count())->toBe(0);
+
+    $conta->forceFill(['fontes_sensiveis_liberadas' => [
+        'pesquisa_previa_bens' => ['em' => now()->toIso8601String(), 'por' => $admin->id],
+    ]])->save();
+
+    $this->withHeaders(cabecalhosSensivel($texto))->postJson('/v1/consultas/pesquisa-previa-bens', [
+        'cpf_cnpj' => '11222333000181',
+        'uf' => 'SP',
+    ])->assertStatus(202);
 });
 
 it('deixa passar depois da liberação da conta', function () {

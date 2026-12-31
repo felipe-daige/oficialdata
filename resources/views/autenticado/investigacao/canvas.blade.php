@@ -2225,4 +2225,6 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
 {{-- Mesmo arquivo da lista: ele decide o que inicializar pelo DOM presente. `window.initInvestigacao`
      é o nome que o SPA deriva do slug `/app/investigacao` — sem ele a 2ª visita abriria o canvas
      morto (o <script src> não roda de novo depois de carregado). --}}
+<link rel="stylesheet" href="/css/acesso-restrito.css?v={{ filemtime(public_path('css/acesso-restrito.css')) }}">
+<script src="/js/estudio-navegacao.js?v={{ filemtime(public_path('js/estudio-navegacao.js')) }}"></script>
 <script src="/js/investigacao.js?v={{ $investigacaoJsVersion }}"></script>

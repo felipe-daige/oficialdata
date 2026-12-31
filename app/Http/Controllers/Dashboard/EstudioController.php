@@ -151,7 +151,9 @@ class EstudioController
         $fontes = [];
         foreach ($catalogo->gruposPorChave($conta, array_values(array_unique(self::FONTES_DOS_ATALHOS))) as $grupo) {
             foreach ($grupo['fontes'] as $f) {
-                if ($f['selecionavel'] && FonteSensivel::liberada($f['chave'])) {
+                if ($f['estado'] === 'restrita') {
+                    $fontes[$f['chave']] = $this->camposRestricao($f);
+                } elseif ($f['selecionavel']) {
                     $fontes[$f['chave']] = $consumo($f);
                 }
             }
@@ -159,11 +161,13 @@ class EstudioController
         $atalhos = array_map(fn (string $chave) => $fontes[$chave] ?? null, self::FONTES_DOS_ATALHOS);
         $ator = auth()->user();
         $dono = $ator->accountOwner();
-        $atalhos['processos'] = $ator->podeBuscaNacional() ? $consumo(app(FontesInvestigacaoCompleta::class)->itemBuscaNacional($dono)
-            + ['preco_sob_consulta' => false, 'preco_a_partir_de' => false]) : null;
-        // Sem a Checagem liberada, o atalho não aparece.
-        $atalhos['checagem'] = $dono->ownedAccount !== null && ConsultaKycEmpresaController::liberada($ator)
-            ? ['valor' => app(PrecoKyc::class)->cotar($dono->ownedAccount), 'minimo' => false, 'cota' => null] : null;
+        $busca = app(FontesInvestigacaoCompleta::class)->ofertaBuscaNacional($dono);
+        $atalhos['processos'] = $busca === null ? null : (($busca['estado'] ?? null) === 'restrita'
+            ? $busca + ['nome' => $busca['titulo']]
+            : $consumo($busca + ['preco_sob_consulta' => false, 'preco_a_partir_de' => false]));
+        $atalhos['checagem'] = FonteSensivel::restrita(FonteSensivel::CHECAGEM_EMPRESA)
+            ? FonteSensivel::ofertaRestrita('Checagem de Empresa') + ['nome' => 'Checagem de Empresa']
+            : ($dono->ownedAccount ? ['valor' => app(PrecoKyc::class)->cotar($dono->ownedAccount), 'minimo' => false, 'cota' => null] : null);
 
         return $atalhos;
     }
@@ -463,7 +467,7 @@ class EstudioController
     private function indiceConsultas(CatalogoFontesAvulsas $catalogo, \App\Models\User $usuario, bool $detalhar): array
     {
         $indice = $catalogo->indiceHistorico($usuario, $detalhar);
-        if (FonteSensivel::liberada('serasa')) {
+        if (FonteSensivel::visivelNoEstudio('quod_restritivo_acoes')) {
             $indice['quod_restritivo_acoes'] = $detalhar ? [
                 'chave' => 'quod_restritivo_acoes',
                 'nome' => \App\Support\NomeFonte::de('quod_restritivo_acoes'),
@@ -496,7 +500,7 @@ class EstudioController
         foreach ($grupos as $grupo) {
             foreach ($grupo['fontes'] as $f) {
                 $chave = $f['chave'];
-                $ativa = $f['selecionavel'] && FonteSensivel::liberada($chave)
+                $ativa = $f['selecionavel']
                     && ($chave !== 'busca_cpf_por_nome' || $nome['disponivel']);
                 $item = $this->camposEscolher($f) + [
                     'chave' => $chave, 'nome' => $f['nome'], 'grupo' => $grupo['label'],
@@ -505,13 +509,23 @@ class EstudioController
                     'cap_gratuito' => $ativa ? ($f['cap_gratuito'] ?? null) : null,
                     'estado' => $ativa ? 'disponivel' : ($f['selecionavel'] ? 'indisponivel' : $f['estado']),
                     'esfera' => $f['esfera_label'],
-                    'disponivel' => $ativa, 'preco' => $ativa ? $this->precoVitrine($f) : ($f['selecionavel'] ? 'Restrita' : $f['estado_label']),
+                    'disponivel' => $ativa, 'preco' => $ativa ? $this->precoVitrine($f) : ($f['selecionavel'] ? 'Indisponível' : $f['estado_label']),
                 ];
                 if ($modo === 'lista') {
                     unset($item['cap_gratuito'], $item['disponivel'], $item['marca']['fundo']);
                     $item = array_filter($item, static fn ($v) => $v !== null && $v !== [] && $v !== false);
                 }
                 $itens[] = $item;
+            }
+        }
+        if ($modo !== 'atalhos') {
+            $itens = [...$this->ofertasEspeciais($itens), ...$itens];
+            $busca = app(FontesInvestigacaoCompleta::class)->ofertaBuscaNacional(FonteSensivel::ator()->accountOwner());
+            if (($busca['estado'] ?? null) === 'restrita') {
+                $itens[] = $busca + [
+                    'nome' => $busca['titulo'], 'grupo' => 'Processos', 'esfera' => 'Nacional',
+                    'marca' => $this->marcaFonte($catalogo, $busca['chave']), 'tipos' => ['PF', 'PJ'],
+                ];
             }
         }
         if ($modo === 'lista') {
@@ -523,8 +537,8 @@ class EstudioController
         return response()->json([
             'itens' => $itens,
             'referencia' => $propria ? 'cliente:'.$propria->id : null,
-            'precoNome' => $nome['preco'] ?? null,
-            'cotaNome' => $nome['cota'] ?? null,
+            'precoNome' => FonteSensivel::restrita('busca_cpf_por_nome') ? null : ($nome['preco'] ?? null),
+            'cotaNome' => FonteSensivel::restrita('busca_cpf_por_nome') ? null : ($nome['cota'] ?? null),
             'minimo' => (int) config('advocacia.sensivel.finalidade_min', 10),
         ])->header('Cache-Control', 'private, no-store');
     }
@@ -1335,6 +1349,9 @@ class EstudioController
     private function precoVitrine(array $fonte): string
     {
         $cota = $fonte['cota'] ?? $fonte['cota_cartorio'] ?? null;
+        if (($fonte['estado'] ?? null) === 'restrita') {
+            return $fonte['estado_label'];
+        }
         if ($cota !== null) {
             return $cota['rotulo'];
         }
@@ -1360,9 +1377,33 @@ class EstudioController
         return $valor;
     }
 
+    private function camposRestricao(array $fonte): array
+    {
+        return ($fonte['estado'] ?? null) === 'restrita'
+            ? array_intersect_key($fonte, array_flip(['estado', 'estado_label', 'pedir_acesso_url', 'nome']))
+            : [];
+    }
+
+    private function ofertasEspeciais(array $itens): array
+    {
+        $ofertas = [];
+        $credito = [
+            'chave' => FonteSensivel::CREDITO_COMPLETO, 'nome' => 'Crédito Completo', 'grupo' => 'Crédito e restrições',
+            'categoria' => 'credito', 'marca' => [], 'tipos' => ['PF', 'PJ'], 'descricao' => 'Dívidas e Score, sem Repetir',
+        ];
+        $serasa = collect($itens)->firstWhere('chave', 'serasa');
+        if (FonteSensivel::restrita(FonteSensivel::CREDITO_COMPLETO) && ($serasa['estado'] ?? null) === 'restrita') {
+            $ofertas[] = $credito + FonteSensivel::ofertaRestrita($credito['nome']) + ['disponivel' => false];
+        } elseif (($serasa['estado'] ?? null) === 'disponivel') {
+            $ofertas[] = $credito + ['estado' => 'disponivel', 'disponivel' => true];
+        }
+
+        return $ofertas;
+    }
+
     private function camposEscolher(array $f): array
     {
-        return [
+        return array_diff_key($this->camposRestricao($f), ['nome' => true]) + [
             'descricao' => match ($f['chave'] ?? null) {
                 'credito_score_pf', 'credito_score_pj' => 'Score e negativações da Boa Vista.',
                 'serasa' => 'Dívidas, score e motivo.',
@@ -1375,7 +1416,7 @@ class EstudioController
             'minimo' => (bool) $f['preco_a_partir_de'],
             'requisitos' => $f['requisitos_alvo'] ?? [],
             'pf' => $f['requisitos_pf'] ?? [],
-            'tipos' => $f['tipos_pessoa'] ?: $f['tipos_pessoa_planejados'],
+            'tipos' => $f['tipos_pessoa'] ?: ($f['tipos_pessoa_planejados'] ?? []),
         ];
     }
 
@@ -1397,7 +1438,7 @@ class EstudioController
                 $chave = $f['chave'];
                 // Só o Início tem uma linha desabilitada para Veículos em manutenção.
                 $pausada = $familias && $chave === 'historico_veicular' && $f['estado'] === 'manutencao';
-                if ((! $f['selecionavel'] && ! $pausada) || ! FonteSensivel::liberada($chave)) {
+                if (! $f['selecionavel'] && ! $pausada && $f['estado'] !== 'restrita') {
                     continue;
                 }
                 $fonte = $registry->get($chave);
@@ -1406,25 +1447,27 @@ class EstudioController
                     'grupo' => $grupo['label'], 'categoria' => $categoria, 'chave' => $chave, 'estado' => $f['estado'],
                     'cota' => $f['cota'] ?? $f['cota_cartorio'] ?? null,
                     'marca' => $this->marcaFonte($catalogo, $chave), 'esfera' => $f['esfera_label'],
-                    'ufs' => EscopoUfFonte::ufsDe($chave), 'url' => $pausada ? null : $url($chave),
+                    'ufs' => EscopoUfFonte::ufsDe($chave), 'url' => $f['selecionavel'] ? $url($chave) : null,
                     'graus' => $fonte instanceof FonteProcessual && $fonte->aceitaBuscaPorDocumento() ? $fonte->grausAtendidos() : null,
                 ];
             }
         }
-        $ator = auth()->user();
-        if ($ator->podeBuscaNacional()) {
-            $busca = app(FontesInvestigacaoCompleta::class)->itemBuscaNacional($ator->accountOwner()) + [
+        $ator = FonteSensivel::ator();
+        $busca = app(FontesInvestigacaoCompleta::class)->ofertaBuscaNacional($ator->accountOwner());
+        if ($busca !== null) {
+            $busca += [
+                'estado' => 'disponivel',
                 'preco_sob_consulta' => false, 'preco_a_partir_de' => false, 'tipos_pessoa' => ['PF', 'PJ'],
             ];
             $itens[] = $this->camposEscolher($busca) + [
                 'nome' => $busca['titulo'], 'preco_label' => $this->precoVitrine($busca),
-                'grupo' => 'Processos', 'categoria' => 'processos', 'chave' => $busca['chave'], 'estado' => 'disponivel',
-                'cota' => $busca['cota'], 'marca' => $this->marcaFonte($catalogo, $busca['chave']),
-                'esfera' => 'Nacional', 'ufs' => null, 'url' => $url($busca['chave']), 'graus' => null,
+                'grupo' => 'Processos', 'categoria' => 'processos', 'chave' => $busca['chave'], 'estado' => $busca['estado'],
+                'cota' => $busca['cota'] ?? null, 'marca' => $this->marcaFonte($catalogo, $busca['chave']),
+                'esfera' => 'Nacional', 'ufs' => null, 'url' => $busca['estado'] === 'restrita' ? null : $url($busca['chave']), 'graus' => null,
             ];
         }
 
-        return response()->json($itens)->header('Cache-Control', 'private, no-store');
+        return response()->json([...$this->ofertasEspeciais($itens), ...$itens])->header('Cache-Control', 'private, no-store');
     }
 
     public function consultaLote(int $id, LoteEstudio $leitura)

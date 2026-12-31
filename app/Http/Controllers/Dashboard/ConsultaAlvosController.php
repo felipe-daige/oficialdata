@@ -55,15 +55,9 @@ class ConsultaAlvosController extends Controller
                 ->except(['documento', 'matricula', 'alvo', 'fluxo', 'clientes', 'participantes', 'filiais', 'entrada', 'placa', 'busca'])
                 ->filter(fn ($v) => is_string($v) && $v !== '')
                 ->all()),
-            // Chips de entrada que a conta ainda não pode usar. O chip continua VISÍVEL para todos
-            // (mostra que dá para começar por telefone ou placa), mas trancado: a fonte de cada um
-            // só roda na conta habilitada (FonteSensivel). É UX — a trava de verdade segue no
-            // catálogo e no /executar.
-            'entradasBloqueadas' => array_keys(array_filter([
-                'nome' => ! \App\Support\FonteSensivel::liberada('busca_cpf_por_nome'),
-                'telefone' => ! \App\Support\FonteSensivel::liberada('titular_telefone'),
-                'placa' => ! \App\Support\FonteSensivel::liberada('confirmacao_veicular'),
-            ])),
+            // Entrada restrita continua visível, com Pedir Acesso. A trava de verdade é o /executar.
+            'entradasBloqueadas' => array_map(fn ($fonte) => $fonte['estado'] === 'restrita' ? $fonte : null,
+                $this->ofertasDasEntradas((int) Auth::id())),
             // Matrícula, telefone ou placa sem ninguém selecionado vão direto, associados à empresa
             // própria da conta (EnsureEmpresaPropriaExists garante que ela existe). A associação só
             // organiza o lote: não afirma quem é o titular do bem ou da linha.
@@ -84,6 +78,15 @@ class ConsultaAlvosController extends Controller
         }
 
         return view(self::AUTH_LAYOUT_VIEW, ['initialView' => $view] + $dados);
+    }
+
+    private function ofertasDasEntradas(int $usuario): array
+    {
+        $entradas = ['nome' => 'busca_cpf_por_nome', 'telefone' => 'titular_telefone', 'placa' => 'confirmacao_veicular'];
+        $grupos = app(\App\Services\Advocacia\CatalogoFontesAvulsas::class)->gruposPorChave($usuario, array_values($entradas));
+        $fontes = collect($grupos)->pluck('fontes')->flatten(1)->keyBy('chave');
+
+        return array_filter(array_map(fn ($chave) => $fontes->get($chave), $entradas));
     }
 
     private function ofertaBuscaNome(): array

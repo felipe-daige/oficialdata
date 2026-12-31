@@ -99,7 +99,7 @@ window.estudioConsultas = function ({
     const alvos = encontrados.map(({ tipo, id, documento, tipo_pessoa }) => ({ tipo, id, documento, tipo_pessoa }));
     const serve = (f, a) => !f.soTipo || f.soTipo === a.tipo_pessoa;
     const itens = fontes.map(f => ({
-      ...f, disponivel: f.estado !== "manutencao" && f.disponivel !== false,
+      ...f, disponivel: f.estado !== "restrita" && f.estado !== "manutencao" && f.disponivel !== false,
       campos: alvos.map(a => !serve(f, a) ? [] : [...(f.requisitos || []), ...(a.tipo_pessoa === "PF" ? f.pf || [] : [])]),
     }));
     function identificadores() {

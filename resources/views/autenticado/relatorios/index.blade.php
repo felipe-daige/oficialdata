@@ -327,11 +327,15 @@
                                     <span class="rel-ajuda" id="rel-finalidade-ajuda">Descreva para que você precisa destes dados.</span>
                                     <textarea id="rel-finalidade" name="finalidade" rows="2" maxlength="2000" aria-describedby="rel-finalidade-ajuda" placeholder="Escreva ou use um atalho abaixo"></textarea>
                                 </div>
-                            @if(\App\Support\FonteSensivel::liberada('serasa'))
+                            @if(! \App\Support\FonteSensivel::restrita(\App\Support\FonteSensivel::CREDITO_COMPLETO))
                                 <label class="rel-credito-opcao" id="rel-credito-opcao" hidden>
                                     <span><strong>Incluir Crédito Completo</strong><span>Boa Vista, Serasa e Quod, sem Repetir</span></span>
                                     <input id="rel-credito-completo" type="checkbox" role="switch">
                                 </label>
+                            @else
+                                <div class="rel-credito-opcao odLinhaRestrita" id="rel-credito-opcao" hidden>
+                                    <strong>Incluir Crédito Completo</strong><x-acesso-restrito nome="Crédito Completo" />
+                                </div>
                             @endif
                             <div class="rel-preco">
                                 <div>

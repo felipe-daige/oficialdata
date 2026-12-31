@@ -88,7 +88,7 @@ final class EstudioAlvoController
         }
         if ($tipo === 'cpf') {
             $resposta['identidade'] = BuscaBens::liberada() && DescobrirIdentidadePorCpf::ligada()
-                ? ['disponivel' => true] + $identidade->previa($request->user(), $alvo['valor'])
+                ? $identidade->previa($request->user(), $alvo['valor']) + ['disponivel' => true]
                 : ['disponivel' => false];
         } elseif ($tipo === 'cnpj') {
             // A ficha pública roda fora de `ConsultaLote`: a ida à origem conta nas grátis do dia, o

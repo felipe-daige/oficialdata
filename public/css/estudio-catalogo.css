@@ -2004,6 +2004,14 @@ button.peek:hover,
 .svc .service {
   padding-right: 98px;
 }
+.svc .service.odLinhaRestrita {
+  display: flex;
+  align-items: center;
+  padding-right: 16px;
+}
+.svc .service.odLinhaRestrita .mark {
+  align-self: center;
+}
 .actions {
   flex-wrap: wrap;
   gap: 6px;

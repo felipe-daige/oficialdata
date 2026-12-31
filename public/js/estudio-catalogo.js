@@ -72,9 +72,10 @@ window.estudioCatalogo = function ({
       g: categoriasEstudio.titulo(x.chave === "credito_completo" ? "credito" : categoriasEstudio.daFonte(x.chave)),
       assunto: x.grupo,
       s: x.estado,
-      o: agencies[h] || x.marca.nome || x.grupo,
-      org: x.marca.nome || agencies[h] || x.grupo,
-      l: logos[h] ? "/images/orgaos/" + logos[h] : x.marca.logo,
+      acesso: x.pedir_acesso_url,
+      o: agencies[h] || x.marca?.nome || x.grupo,
+      org: x.marca?.nome || agencies[h] || x.grupo,
+      l: logos[h] ? "/images/orgaos/" + logos[h] : x.marca?.logo,
       d: x.descricao || "",
       e: x.esfera || "Outras",
       v: x.valor == null ? null : Math.round(Number(x.valor) * 100),
@@ -93,12 +94,8 @@ window.estudioCatalogo = function ({
     credito_score_pf: "Boa Vista", credito_score_pj: "Boa Vista", serasa: "Dívidas, score e motivo",
     quod_restritivo_acoes: "Dívidas e cobranças", renda_presumida: "Só Pessoa Física", protestos: "Cartórios do Brasil",
   };
-  const completa = data.itens.some(x => x.chave === "serasa" && x.estado === "disponivel");
-  const ofertas = completa ? [{
-    chave: chaveCompleta, nome: "Crédito Completo", grupo: "Crédito e restrições", marca: {},
-    estado: "disponivel", tipos: ["PF", "PJ"], descricao: descricoesCredito[chaveCompleta],
-  }, ...data.itens] : data.itens;
-  const db = ofertas.map(x => normalizeSource(completa && fontesCredito.includes(x.chave)
+  const completa = data.itens.some(x => x.chave === chaveCompleta && x.estado === "disponivel");
+  const db = data.itens.map(x => normalizeSource(completa && fontesCredito.includes(x.chave)
     ? { ...x, descricao: descricoesCredito[x.chave] } : x))
     .sort((x, y) => (x.h < 0 ? 100 : x.h) - (y.h < 0 ? 100 : y.h));
   const describe = (x) => [
@@ -245,7 +242,9 @@ window.estudioCatalogo = function ({
       "peek",
     );
   }
+  const totalCatalogo = () => db.filter(x => x.s !== "restrita").length;
   const statusText = {
+    restrita: "Restrita",
     disponivel: "Disponível",
     indisponivel: "Indisponível",
     orcamento: "Orçamento",
@@ -342,6 +341,10 @@ window.estudioCatalogo = function ({
       on = sel.includes(i),
       allowed = !lista.who.length || lista.who.some((j) => fits(i, j)),
       found = lista.who.filter((j) => saved(j, i).length);
+    if (x.s === "restrita") return `<div class="svc"><div class="service odLinhaRestrita">
+      ${mark(i)}<span class="grow name"><b>${esc(s[0])}</b><small>${esc(x.o)}, ${accepted(x)}</small></span>
+      ${window.acessoRestrito({ estado: x.s, pedir_acesso_url: x.acesso }, x.n)}
+    </div></div>`;
     const last = found.length ? saved(found[0], i)[0] : null;
     if (completa && fontesCredito.includes(x.k) && !last) {
       const conjunto = x.k === chaveCompleta;
@@ -419,7 +422,7 @@ window.estudioCatalogo = function ({
       : '<div class="between matches"><div><b>' +
         esc(title) +
         " (" +
-        list.length +
+        list.filter(i => db[i].s !== "restrita").length +
         ")</b>" +
         (tags.length ? "<small>" + tags.join(", ") + "</small>" : "") +
         "</div>" +
@@ -478,7 +481,7 @@ window.estudioCatalogo = function ({
   }
   function setup() {
     atalhos();
-    $("search").placeholder = "Buscar em " + db.length + " consultas";
+    $("search").placeholder = "Buscar em " + totalCatalogo() + " consultas";
     $("search").oninput = () => {
       cat = 1;
       renderList();
@@ -490,7 +493,7 @@ window.estudioCatalogo = function ({
   function setSelection(next) {
     const previous = sel;
     sel = next;
-    for (const button of $("list").querySelectorAll(".service")) {
+    for (const button of $("list").querySelectorAll("button.service[data-a]")) {
       const i = Number(button.dataset.a.split(":")[1]);
       const on = sel.includes(i);
       if (button.classList.contains("selected") === on) continue;
@@ -656,7 +659,7 @@ window.estudioCatalogo = function ({
     return "Para " + (!nome || nome === "Sem nome" || nome === "Novo Documento" ? documento : nome);
   }
   const panels = {
-    "Filtrar consultas": ["filter", "Catálogo, " + db.length + " consultas"],
+    "Filtrar consultas": ["filter", "Catálogo, " + totalCatalogo() + " consultas"],
     "Adicionar documentos": ["clip", "Pessoas e Empresas"],
     "Consultas escolhidas": ["layers", "Seu Pedido"],
     "Escolher Consultas": ["ticket", "Confirmar pedido"],
@@ -919,7 +922,7 @@ window.estudioCatalogo = function ({
         groupNames
           .map((g, i) => [
             i,
-            i === 1 ? "Todas as categorias" : g + " (" + db.filter((x) => x.g === g).length + ")",
+            i === 1 ? "Todas as categorias" : g + " (" + db.filter((x) => x.g === g && x.s !== "restrita").length + ")",
           ])
           .slice(1),
         cat || 1,
@@ -1467,7 +1470,7 @@ window.estudioCatalogo = function ({
   }
   function inlineFilters(normal, has) {
     $("filters").innerHTML =
-      btn("group:1", "Todas <span>" + db.length + "</span>", "odPilula", 'aria-pressed="' + (normal && cat === 1) + '"') +
+      btn("group:1", "Todas <span>" + totalCatalogo() + "</span>", "odPilula", 'aria-pressed="' + (normal && cat === 1) + '"') +
       btn("group:0", "Destaques", "odPilula", 'aria-pressed="' + (normal && cat === 0) + '"') +
       '<select id="byGroup" aria-label="Categoria"><option value="1">Categoria</option>' +
       groups
@@ -1508,7 +1511,9 @@ window.estudioCatalogo = function ({
       x.oferta = item.preco;
       x.v = item.valor == null ? null : Math.round(item.valor * 100);
       x.s = item.estado;
+      x.acesso = item.pedir_acesso_url;
     }
+    sel = sel.filter(i => db[i].s !== "restrita");
     renderList(true);
     renderTotals();
   });

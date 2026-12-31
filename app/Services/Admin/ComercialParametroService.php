@@ -15,6 +15,8 @@ use Illuminate\Support\Facades\DB;
  */
 class ComercialParametroService
 {
+    public const PREFIXO_FONTE_RESTRITA = 'fonte_restrita:';
+
     /**
      * Grupo dos parâmetros que compõem o preço de documento de cartório. A tela os separa do resto
      * porque não são valores soltos: os três entram na MESMA fórmula, e mexer num sem ver os outros
@@ -164,6 +166,47 @@ class ComercialParametroService
         $this->cache = null;
     }
 
+    public function definicoesFontesRestritas(): array
+    {
+        $definicoes = [];
+        foreach ($this->overrides() as $chave => $valor) {
+            if (str_starts_with($chave, self::PREFIXO_FONTE_RESTRITA)) {
+                $definicoes[substr($chave, strlen(self::PREFIXO_FONTE_RESTRITA))] = (string) $valor === '1';
+            }
+        }
+
+        return $definicoes;
+    }
+
+    /** Retorna o estado anterior para a auditoria, ou null se a decisão não mudou. */
+    public function definirFonteRestrita(string $chave, bool $restrita, int $admin): ?bool
+    {
+        return DB::transaction(fn () => $this->gravarFonteRestrita($chave, $restrita, $admin));
+    }
+
+    private function gravarFonteRestrita(string $chave, bool $restrita, int $admin): ?bool
+    {
+        $parametro = self::PREFIXO_FONTE_RESTRITA.$chave;
+        DB::select('select pg_advisory_xact_lock(hashtextextended(?, 0))', [$parametro]);
+        $valor = DB::table('comercial_parametros')->where('chave', $parametro)->value('valor');
+        $antes = $valor === null ? \App\Support\FonteSensivel::restritaNoConfig($chave) : (string) $valor === '1';
+        if ($antes === $restrita) {
+            return null;
+        }
+
+        DB::table('comercial_parametros')->upsert([[
+            'chave' => $parametro,
+            'valor' => $restrita ? '1' : '0',
+            'updated_by' => $admin,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]], ['chave'], ['valor', 'updated_by', 'updated_at']);
+
+        $this->cache = null;
+
+        return $antes;
+    }
+
     public function resetar(string $chave): void
     {
         DB::table('comercial_parametros')->where('chave', $chave)->delete();
@@ -250,13 +293,14 @@ class ComercialParametroService
      */
     public function orfaos(): array
     {
-        return array_diff_key($this->overrides(), self::DEFAULTS);
+        return array_filter(array_diff_key($this->overrides(), self::DEFAULTS),
+            fn (string $chave) => ! str_starts_with($chave, self::PREFIXO_FONTE_RESTRITA), ARRAY_FILTER_USE_KEY);
     }
 
     /** Remove um override órfão. Recusa chave que ainda existe (essa se reseta pelo caminho normal). */
     public function removerOrfao(string $chave): void
     {
-        if (array_key_exists($chave, self::DEFAULTS)) {
+        if (array_key_exists($chave, self::DEFAULTS) || str_starts_with($chave, self::PREFIXO_FONTE_RESTRITA)) {
             throw new \InvalidArgumentException("Parâmetro ativo não é órfão: {$chave}");
         }
 

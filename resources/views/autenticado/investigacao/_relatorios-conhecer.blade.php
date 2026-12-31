@@ -9,12 +9,13 @@
         'bens' => ['Encontrar Bens', 'O que tem para pagar?', 'Até '.(int) config('relatorios.bens.empresas_inclusas', 5).' empresas', 'bens'],
         'imovel' => ['Conhecer Imóvel', 'Posso comprar?', '+ cartório', 'imovel'],
     ];
+    $checagemRestrita = ($conhecer['checagem']['estado'] ?? null) === 'restrita';
     $botao = 'button type="button" aria-haspopup="dialog" ';
     $linhas = array_filter([
         ['Contratar Fornecedor', 'Está tudo em dia?', $botao.'data-relacao="fornecedor"'],
         $conhecer['inquilino'] ? ['Aprovar Inquilino', 'Vai pagar o aluguel?', 'a href="'.e($conhecer['inquilino']['href']).'"'] : null,
         ['Cobrar Devedor', 'Vale a pena cobrar?', $botao.'data-relacao="devedor"'],
-        $conhecer['checagem'] ? ['Checagem de Empresa', 'Tem uma lista de CNPJs?',
+        $conhecer['checagem'] && ! $checagemRestrita ? ['Checagem de Empresa', 'Tem uma lista de CNPJs?',
             $botao.'data-checagem data-tribunais="'.count(\App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::chaves()).'"'] : null,
     ]);
     $logo = fn (string $arquivo) => '<span class="conLogo"><img src="/images/orgaos/'.$arquivo.'" alt="" width="18" height="18" decoding="async"></span>';
@@ -22,6 +23,7 @@
         'perguntas' => array_map('array_values', \App\Services\Relatorios\Conhecer\ResultadoConhecer::PERGUNTAS),
         'relacoes' => \App\Models\RelatorioPedido::RELACOES,
         'precos' => array_intersect_key($conhecer['cartoes'], ['PJ' => 0, 'PF' => 0]),
+        'creditoRestrito' => $conhecer['credito_restrito'] ?? null,
         'cenas' => '/images/relatorios/cenas.svg?v='.filemtime(public_path('images/relatorios/cenas.svg')),
     ];
 @endphp
@@ -51,6 +53,12 @@
                         {!! $seta !!}
                     </{{ str_starts_with($acao, 'a ') ? 'a' : 'button' }}>
                 @endforeach
+                @if($checagemRestrita)
+                    <div class="conLinha odLinhaRestrita">
+                        <span class="conTexto"><b class="conNome">Checagem de Empresa</b><span class="conPergunta">Tem uma lista de CNPJs?</span></span>
+                        <x-acesso-restrito nome="Checagem de Empresa" :oferta="$conhecer['checagem']" />
+                    </div>
+                @endif
             </div>
         </section>
     </div>

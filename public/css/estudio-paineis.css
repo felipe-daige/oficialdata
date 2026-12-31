@@ -1251,6 +1251,15 @@ body {
     .relNome .rot[data-curto]::before { content: attr(data-curto); }
     .relDesc, .relPrazo, .relPedir .relCard .relNovo { display: none; }
     .relPe { display: contents; }
+    .relCard[data-estado="restrita"] {
+        grid-template-columns: 40px minmax(0, 1fr) 48px;
+        grid-template-areas: "ico nome pedir" "ico selo pedir";
+        row-gap: 2px;
+    }
+    .relCard[data-estado="restrita"] :is(.relNome .rot, .odAcessoRestrito > a > span) { display: none; }
+    .relCard[data-estado="restrita"] .odAcessoRestrito { display: contents; }
+    .relCard[data-estado="restrita"] .odAcessoRestrito > .odChip { grid-area: selo; justify-self: start; }
+    .relCard[data-estado="restrita"] .odAcessoRestrito > a { grid-area: pedir; width: 48px; min-height: 48px; }
     .relPreco { grid-area: preco; text-align: right; }
     .relPreco .dado { font-size: 16px; }
     .relPreco s { display: none; }
