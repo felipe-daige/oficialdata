@@ -256,7 +256,7 @@ class RelatoriosController extends Controller
     {
         $ator = $this->ator();
         $ofertas = [
-            'checagem' => ['Uma Empresa ou Uma Lista', 'Checagem de Empresa', 'Dívidas, cobranças, trabalhista e processos',
+            'checagem' => ['Uma Empresa ou Uma Lista', 'KYC e KYB', 'Dívidas, cobranças, trabalhista e processos',
                 $checagem ? app(PrecoKyc::class)->cotar($this->owner()->ownedAccount) : null],
             'conhecer_empresa' => FonteSensivel::restrita(FonteSensivel::CONHECER)
                 ? ['Empresa', 'Conhecer Empresa', 'Cadastro, certidões, processos e restrições', null] : null,
@@ -425,8 +425,8 @@ class RelatoriosController extends Controller
 
         return [
             'icone' => 'checagem',
-            'nome' => $quantidade === 1 && $contagem['nome'] ? $contagem['nome'] : 'Checagem de '.$quantidade.($quantidade === 1 ? ' Empresa' : ' Empresas'),
-            'tipo' => 'Checagem de Empresa',
+            'nome' => $quantidade === 1 && $contagem['nome'] ? $contagem['nome'] : 'KYC e KYB de '.$quantidade.($quantidade === 1 ? ' Empresa' : ' Empresas'),
+            'tipo' => 'KYC e KYB',
             'selo' => $selo, 'tom' => $tom,
             'quando' => ChecagemDoLote::quando($lote->created_at),
             'valor' => 'R$ '.number_format((float) $lote->creditos_cobrados, 2, ',', '.'),

@@ -15,7 +15,7 @@
 
     // O que cada consulta fechada entrega: [título, ícone, frase, o que vem]. Quem ainda não tem acesso lê antes de pedir.
     const ofertas = {
-        checagem: ["Checagem de Empresa", "integridade", "Descubra se uma empresa é confiável antes de fechar negócio. Vale para um CNPJ ou uma lista.",
+        checagem: ["KYC e KYB", "integridade", "KYC é conhecer o cliente. KYB é conhecer a empresa. Veja se ela é confiável antes de fechar negócio, por um CNPJ ou uma lista.",
             [["cadastro", "Cadastro na Receita Federal"], ["dividas", "Dívida Ativa da União"], ["cobrancas", "Cobranças e Negativações"],
                 ["trabalhista", "Débito Trabalhista"], ["processos", "Processos nos Tribunais"]]],
         conhecer_empresa: ["Conhecer Empresa", "PJ", "Um relatório pronto que responde se a empresa é confiável.",

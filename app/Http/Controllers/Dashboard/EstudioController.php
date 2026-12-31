@@ -172,7 +172,7 @@ class EstudioController
             ? $busca + ['nome' => $busca['titulo']]
             : $consumo($busca + ['preco_sob_consulta' => false, 'preco_a_partir_de' => false]));
         $atalhos['checagem'] = FonteSensivel::restrita(FonteSensivel::CHECAGEM_EMPRESA)
-            ? FonteSensivel::ofertaRestrita('Checagem de Empresa') + ['nome' => 'Checagem de Empresa']
+            ? FonteSensivel::ofertaRestrita('KYC e KYB') + ['nome' => 'KYC e KYB']
             : ($dono->ownedAccount ? ['valor' => app(PrecoKyc::class)->cotar($dono->ownedAccount), 'minimo' => false, 'cota' => null] : null);
 
         return $atalhos;
