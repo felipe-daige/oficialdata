@@ -201,7 +201,8 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
   function camposDosAlvos(form, contexto, marcadas) {
     const alvos = [...form.querySelectorAll("[data-campos]")];
     // São os dados que executarFontes envia a PrivCpfDataService::lembrarIdentidade.
-    const persistidos = new Set(["nome", "birthdate", "nome_mae", "nome_pai", "uf_nascimento", "uf", "titulo_eleitoral"]);
+    const persistidos = new Set(["nome", "birthdate", "nome_mae", "nome_pai", "uf_nascimento", "uf", "titulo_eleitoral",
+      "rg", "rg_digito", "rg_expedicao", "orgao_expedidor", "uf_rg", "cin_expedicao", "genero", "estado_civil", "nacionalidade"]);
     const grupos = alvos.map((grupo, pos) => {
       const campos = [];
       const titulo = document.createElement("h3");

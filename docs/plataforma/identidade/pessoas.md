@@ -27,6 +27,16 @@ A lista recolhe alvos de consultas bem-sucedidas em páginas, além de parentes 
 
 O cruzamento considera a última rede materializada de cada caso. Reabrir atualiza as pistas. Uma leitura truncada não encerra relações ausentes. Excluir fisicamente o caso remove seus registros dependentes por cascata. A ficha e as origens independentes continuam disponíveis. Antes da migração geral, definir retenção para exclusões e reconciliar as 34 chaves legadas.
 
+## Dados do documento guardados na pessoa
+
+Decisão do Felipe de 31/12/2026: RG, dígito, órgão, UF e expedição do RG, expedição da CIN, filiação, gênero, estado civil, nacionalidade, UF de nascimento e título ficam na pessoa para ninguém redigitar. `IdentificacaoDaPessoa` grava em `pessoas.identificacao`, cifrado e por conta. `priv_cpf_cadastro` é comum a todas as contas e não recebe RG.
+
+- O digitado entra ao preencher a ficha do alvo ou ao executar a consulta. O mais novo vence, vazio preserva.
+- `cadastro_pf` e `investigativa_cpf` preenchem só lacunas, em grupo separado. Servem ao preenchimento da próxima consulta.
+- `GET` da ficha no Estúdio devolve `dados.informados` só com o digitado. Dado de fonte sensível aparece pela própria consulta.
+- Pedidos do Kit da escritura pela API continuam apagando esses dados ao fim: quem os guarda é a conta na Ficha do Imóvel.
+- Antes de publicar: `database/sql/pessoa_identificacao.sql`.
+
 ## O que o investigador vê
 
 Ao buscar um documento completo, **Abrir ficha** encontra ou cria a pessoa em uma ação. O usuário pode começar sem criar um caso. A busca parcial apenas filtra. Nenhuma tela pede para escolher cliente, participante ou empresa própria.

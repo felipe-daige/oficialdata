@@ -2850,3 +2850,5 @@ tags: [backlog]
 - [x] 27/12/2026 | Estúdio. Ficha da Pessoa no Padrão do Sistema.
 
 - [x] 27/12/2026 | Estúdio. Pessoas com a faixa Sua Empresa e o filtro de novidades.
+
+- [x] 31/12/2026 | Pessoas. RG, filiação e estado civil salvos por conta na ficha e já preenchidos na próxima consulta. Falta a tela Identidade mostrar `dados.informados`.
