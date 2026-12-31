@@ -204,6 +204,8 @@ async function testar(width, tema) {
             return nome.left - marca.right >= 8 && (!previa || previa.left >= marca.right);
         })), "Prévia ou nome em cima do logo no catálogo");
         await foto("catalogo");
+        // O menu lateral aberto pelo ponteiro cobre o botão.
+        await p.mouse.move(p.viewportSize().width - 8, 8);
         await p.getByRole("button", { name: "Combinações" }).click();
         const combinacao = g.getByRole("button", { name: /Crédito Completo.*Boa Vista, Serasa, Quod, Protestos/ });
         await combinacao.waitFor();
