@@ -2,7 +2,7 @@ import { larguras, temas } from "./cenarios.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
-import { abrirCategoriaFicha, abrirFaltasFicha, abrirOfertasFicha, componentes, conferirGaveta, escaparGaveta, justificar } from "./estudio-componentes.mjs";
+import { abrirCategoriaFicha, abrirFaltasFicha, abrirOfertasFicha, componentes, conferirGaveta, escaparGaveta, justificar, voltarAsCategorias } from "./estudio-componentes.mjs";
 import { amostras } from "./estudio-amostras.mjs";
 
 // As amostras são da worktree. Nenhuma rota, nem mesmo a de execução, sai do Playwright.
@@ -265,6 +265,7 @@ async function cenario(width) {
         assert.equal(await page.locator("body").evaluate(b => b.classList.contains("dark")), tema === "escuro");
         await abrirCategoriaFicha(page, "localizar");
         pista[tema] = await cores(page.locator(".pfHint").first());
+        await voltarAsCategorias(page);
         await page.locator("#content").evaluate(el => el.scrollTop = 0);
         if (await page.locator("#pfSummaryConsult").isHidden()) await page.click(".odAcoes summary");
         await page.click("#pfSummaryConsult");
@@ -459,10 +460,12 @@ async function cenario(width) {
     assert.equal(cotacoes.length, cotadas);
     await fechar();
 
+    await voltarAsCategorias(page);
     await page.click("[data-view='3']");
     await page.fill("#pfNote", "Rascunho sem salvar");
     await page.click("[data-view='0']");
-    assert.ok(await page.locator('.pfSection[data-categoria="localizar"][data-aberta]').isVisible());
+    if (width > 860) assert.ok(await page.locator('.pfSection[data-categoria="localizar"][data-aberta]').isVisible());
+    else await abrirCategoriaFicha(page, "localizar");
     await page.click('[data-check="quod"]');
     await conferir(pf, [quod], "Cadastro Quod");
     sim.valor = 7.25;
@@ -656,6 +659,7 @@ async function cenario(width) {
         await fechar();
         // Nova Consulta espera na mesma largura e com o mesmo cabeçalho em que chega.
         await voltarDeOutraAba();
+        await voltarAsCategorias(page);
         if (await page.locator("#pfSummaryConsult").isHidden()) await page.click(".odAcoes summary");
         await page.click("#pfSummaryConsult");
         await esqueleto.waitFor();

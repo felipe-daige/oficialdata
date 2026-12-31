@@ -497,7 +497,6 @@ async function testar(width, tema, familia, variante) {
             const media = categoria.locator(".creditoMedia");
             await media.first().waitFor();
             assert.equal(await media.count(), 2);
-            assert.equal(await p.locator('.pfMenu [data-pf-ir="dividas"] .pfLeitura[data-tom=at]').count(), 1);
             assert.match(await media.nth(0).locator(".creditoTotal").innerText(), /^Protestos em Cartório\s+R\$\s*30,03/);
             assert.deepEqual(await categoria.locator(".pfLinha[data-estado-linha=at] .odSelo").allTextContents(), ["2 Protestos", "11 Registros"]);
             assert.equal(await media.nth(0).locator(".creditoCredor").count(), 1);

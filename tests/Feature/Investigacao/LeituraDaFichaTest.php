@@ -82,6 +82,15 @@ it('separa o alerta do score da negativação e dá o valor negativado em reais'
     expect($credito['atencao'])->toBeFalse()->and($credito['negativacoes'])->toBe(1)->and((float) $credito['negativado'])->toBe(1250.0);
 });
 
+it('não pinta de regular a certidão que a origem não conseguiu emitir', function (string $status, string $estado, ?string $rotulo = null) {
+    $id = pessoaParaLeitura($this->titular);
+    Certidao::create(['user_id' => $this->titular->id, 'alvo_tipo' => 'participante', 'alvo_documento' => '52998224725',
+        'tipo' => 'cnd_federal', 'status' => $status, 'emitida_em' => today(), 'valida_ate' => today()->addDays(90)]);
+
+    $this->getJson('/app/investigacao/estudio/ficha/'.$id)->assertOk()->assertJsonPath('dados.leitura.certidoes.0.estado', $estado)
+        ->assertJsonPath('dados.leitura.certidoes.0.rotulo', $rotulo ?? $status);
+})->with([['INDETERMINADO', 'nao', 'Indeterminada'], ['Positiva', 'at'], ['Negativa', 'ok'], ['Positiva com Efeitos de Negativa', 'ok'], ['Nada Consta', 'ok']]);
+
 it('deduplica números CNJ, mantém o polo publicado e agrupa pela UF do tribunal', function () {
     $id = pessoaParaLeitura($this->titular);
     foreach (['tjsp_esaj_primeiro_grau' => '1001000-11.2026.8.26.0001', 'tjsp_eproc_primeiro_grau' => '10010001120268260001'] as $fonte => $cnj) {

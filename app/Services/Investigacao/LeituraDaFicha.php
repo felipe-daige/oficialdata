@@ -693,8 +693,9 @@ final class LeituraDaFicha
             $prazo = $certidao->emitida_em && $certidao->valida_ate
                 ? (int) $certidao->emitida_em->diffInDays($certidao->valida_ate, false) : null;
             $rotulo = $certidao->status ?: 'Emitida';
-            $irregular = CertidaoBadge::classificar($rotulo)['hex'] === CertidaoBadge::HEX_IRREGULAR;
-            $estado = $irregular || ($dias !== null && $dias <= 15) ? 'at' : 'ok';
+            $estado = $this->estadoCertidao($rotulo);
+            $rotulo = $estado === 'nao' ? Str::title(CertidaoBadge::classificar($rotulo)['label']) : $rotulo;
+            $estado = $estado === 'ok' && $dias !== null && $dias <= 15 ? 'at' : $estado;
             $path = (string) $certidao->arquivo_path;
             $pdf = filled($path) && str_starts_with($path, 'comprovantes/'.$conta.'/') && ! str_contains($path, '..')
                 ? route('app.arquivos.download', $this->arquivos->identificador($path)) : null;
@@ -714,7 +715,7 @@ final class LeituraDaFicha
             $rotulo = $estado === 'vai' ? 'Em Emissão' : 'Sem Resposta';
             if ($this->respondeu($l) && ($l['resultado_rotulo'] ?? null)) {
                 $rotulo = $l['resultado_rotulo'];
-                $estado = ($l['indicador']['estado'] ?? null) === 'irregular' ? 'at' : 'ok';
+                $estado = ($l['indicador']['estado'] ?? null) === 'irregular' ? 'at' : $this->estadoCertidao($rotulo);
             }
             $certidoes[$chave] = ['id' => $chave, 'titulo' => $l['titulo'], 'orgao' => $l['origem'], 'emitida_em' => null,
                 'valida_ate' => null, 'dias' => null, 'prazo' => null, 'pdf' => null, 'url' => $l['detalhes_url']] + compact('estado', 'rotulo', 'chave');
@@ -723,6 +724,16 @@ final class LeituraDaFicha
         usort($certidoes, fn ($a, $b) => [$ordem[$a['estado']], $a['dias'] ?? PHP_INT_MAX] <=> [$ordem[$b['estado']], $b['dias'] ?? PHP_INT_MAX]);
 
         return $certidoes ?: null;
+    }
+
+    /** A certidão que a origem não conseguiu emitir não acusa nem libera ninguém. */
+    private function estadoCertidao(string $rotulo): string
+    {
+        return match (CertidaoBadge::classificar($rotulo)['hex']) {
+            CertidaoBadge::HEX_IRREGULAR => 'at',
+            CertidaoBadge::HEX_INDETERMINADO, CertidaoBadge::HEX_NEUTRO, CertidaoBadge::HEX_NAO_ENCONTRADA => 'nao',
+            default => 'ok',
+        };
     }
 
     private function integridade(array $linhas, array $empresas): ?array
