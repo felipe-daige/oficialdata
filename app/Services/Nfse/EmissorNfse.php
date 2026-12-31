@@ -29,6 +29,8 @@ class EmissorNfse
 
     private const TETO_LEITURA = 500;
 
+    public const TRIBUTOS_VENCIDOS = 'Os impostos da nota mudaram em 01/03/2027 e ainda não foram atualizados no sistema. Nenhuma nota foi enviada.';
+
     private AsaasClient $asaas;
 
     public function __construct(private AdminAcaoService $log, ?AsaasClient $asaas = null)
@@ -114,6 +116,12 @@ class EmissorNfse
         ];
     }
 
+    /** A nota sairia com imposto que não vale mais? (`nfse.tributos_ate`, no dia de Brasília) */
+    public function tributosVencidos(): bool
+    {
+        return now('America/Sao_Paulo')->toDateString() > (string) config('nfse.tributos_ate');
+    }
+
     /**
      * Agenda e autoriza a nota do pagamento.
      *
@@ -128,6 +136,10 @@ class EmissorNfse
         $valor = round((float) $dados['valor'], 2);
         if ($valor <= 0 || $valor > (float) $p->valor) {
             throw new EmissaoRecusada('O valor da nota precisa ser maior que zero e até o valor pago.');
+        }
+
+        if ($this->tributosVencidos()) {
+            throw new EmissaoRecusada(self::TRIBUTOS_VENCIDOS);
         }
 
         // Dois envios ao mesmo tempo (duplo clique, aba duplicada) passariam os dois pela checagem de

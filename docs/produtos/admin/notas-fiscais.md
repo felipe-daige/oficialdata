@@ -86,5 +86,6 @@ próprio cliente, retenções federais acima do limite.
 
 ## Log
 
+- 31/12/2026 — Trava `nfse.tributos_ate` (28/02/2027). PIS e COFINS acabam e a CBS começa em 01/03/2027 ([comunicado RFB/CGIBS de 24/12](https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/comunicado-conjunto-receita-federal-do-brasil-2013-rfb-e-comite-gestor-do-ibs-2013-cgibs)). Dessa data em diante o emissor recusa até `config/nfse.php` ser atualizado. Falta confirmar no Asaas os campos novos de PIS/COFINS.
 - 08/12/2026 — Tela implementada (PR claude/notas-fiscais-admin): lista de pagamentos com a nota, emissão com conferência do tomador, notas emitidas com PDF/XML e cancelamento.
 - 08/12/2026 — Desenho aprovado pelo Felipe (opção A: só emitir). Nota nº 1 emitida à mão para um cliente (matriz), Asaas `inv_000025344157`.

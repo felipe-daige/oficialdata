@@ -184,6 +184,20 @@ it('emite para o próprio pagador sem criar cliente', function () {
     Http::assertNotSent(fn ($r) => $r->method() === 'POST' && str_ends_with(parse_url($r->url(), PHP_URL_PATH), '/v3/customers'));
 });
 
+it('emite até 28/02/2027 e recusa a partir de 01/03, quando os impostos mudam', function () {
+    $p = pagamentoNfse();
+    $admin = User::factory()->create(['is_admin' => true]);
+    fakeAsaasNfse();
+
+    $this->travelTo(\Illuminate\Support\Carbon::parse('2027-03-01 00:00', 'America/Sao_Paulo'));
+    expect(fn () => app(EmissorNfse::class)->emitir($p, dadosEmissao(), $admin))->toThrow(EmissaoRecusada::class, 'impostos da nota mudaram');
+    Http::assertNothingSent();
+
+    // 23h59 de 28/02 em Brasília já é 01/03 em UTC.
+    $this->travelTo(\Illuminate\Support\Carbon::parse('2027-02-28 23:59', 'America/Sao_Paulo'));
+    expect(app(EmissorNfse::class)->emitir($p, dadosEmissao(), $admin)['status'])->toBe('SYNCHRONIZED');
+});
+
 it('recusa segunda nota para o mesmo pagamento', function () {
     $p = pagamentoNfse();
     fakeAsaasNfse(['deposito:'.$p->id => [['id' => 'inv_velha', 'status' => 'AUTHORIZED', 'number' => '1', 'externalReference' => 'deposito:'.$p->id]]]);
