@@ -677,6 +677,37 @@ it('grava e apaga o valor da dívida, recusa negativo e texto', function () {
     expect(marcasDoCaso($id))->not->toHaveKey('valor_divida')->toHaveKey('arquivado');
 });
 
+it('põe no Rastro quem arquivou, desarquivou, trocou o responsável e mudou o valor da dívida', function () {
+    $this->admin->forceFill(['name' => 'ANA', 'sobrenome' => 'SOUZA'])->save();
+    $membro = membroCasoEstudio($this->admin);
+    $id = casoEstudio($this->admin->id, '52998224725', 'Cobrança');
+    $url = CASOS_ESTUDIO.'/caso/'.$id;
+    $gestao = fn () => collect($this->getJson(CASOS_ESTUDIO."/resumo/$id?leitura=1")->assertOk()->json('leitura.rastro'))
+        ->whereIn('tipo', ['arquivo', 'responsavel', 'valor'])->values();
+
+    // Escolher quem já é o responsável, desarquivar o que não está arquivado e apagar valor inexistente não mudam nada.
+    foreach ([['responsavel' => $this->admin->id], ['arquivado' => false], ['valor_divida' => null]] as $igual) {
+        $this->patchJson($url, $igual)->assertOk();
+    }
+    expect($gestao())->toBeEmpty();
+
+    foreach ([['arquivado' => true], ['arquivado' => true], ['arquivado' => false], ['responsavel' => $membro->id],
+        ['responsavel' => $membro->id], ['valor_divida' => 5200000], ['valor_divida' => 5200000], ['valor_divida' => null]] as $mudanca) {
+        $this->travel(1)->minutes();
+        $this->patchJson($url, $mudanca)->assertOk();
+    }
+    $registros = $gestao();
+    expect($registros->pluck('titulo')->all())->toBe(['Valor da Dívida Removido', 'Valor da Dívida Alterado',
+        'Responsável Definido', 'Caso Desarquivado', 'Caso Arquivado'])
+        ->and($registros->pluck('quem')->unique()->all())->toBe(['Ana Souza'])
+        ->and($registros[1]['meta'])->toBe(App\Support\Dinheiro::brl(52000))
+        ->and($registros[2]['detalhe'])->toBe('Bruna Costa');
+
+    // Quem saiu da conta deixa de ter o nome exibido, e o registro continua.
+    App\Models\AccountMember::where('user_id', $membro->id)->delete();
+    expect($gestao()[2])->toMatchArray(['titulo' => 'Responsável Definido', 'detalhe' => null]);
+});
+
 it('não lê nem grava o caso de outra conta', function () {
     $outra = User::factory()->create();
     $id = casoEstudio($outra->id, '52998224725', 'Alheio');

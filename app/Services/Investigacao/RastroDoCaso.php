@@ -6,6 +6,7 @@ use App\Models\AccountActivityLog;
 use App\Models\DossiePedido;
 use App\Models\Investigacao;
 use App\Models\MatriculaLeitura;
+use App\Support\Dinheiro;
 use App\Support\HoraBr;
 use App\Support\NomeFonte;
 use App\Support\Pdf\OrigemComprovante;
@@ -67,6 +68,20 @@ final class RastroDoCaso
                     break;
                 case TrilhaConta::CASO_ANOTACAO_CRIADA:
                     $registros[] = $this->registro('anotacao', $titulo, null, $quem, $linha->em);
+                    break;
+                case TrilhaConta::CASO_ARQUIVADO:
+                case TrilhaConta::CASO_DESARQUIVADO:
+                    $registros[] = $this->registro('arquivo', $titulo, null, $quem, $linha->em);
+                    break;
+                case TrilhaConta::CASO_RESPONSAVEL:
+                    $nome = $dados['responsavel'] ?? null;
+                    $registros[] = $this->registro('responsavel', $titulo, null, $quem, $linha->em)
+                        + ['detalhe' => $nome ? TextoOficial::nomeEntidade($nome, 'PF') : null];
+                    break;
+                case TrilhaConta::CASO_VALOR_DIVIDA:
+                    $centavos = $dados['centavos'] ?? null;
+                    $registros[] = $this->registro('valor', $centavos === null ? 'Valor da Dívida Removido' : $titulo,
+                        $centavos === null ? null : Dinheiro::brl($centavos / 100), $quem, $linha->em);
                     break;
             }
         }
@@ -132,11 +147,16 @@ final class RastroDoCaso
             ->leftJoin('pessoas as ficha', fn ($j) => $j->on('ficha.user_id', '=', 'conta.owner_user_id')
                 ->whereRaw("ficha.id = case when (a.detalhes->>'pessoa_id') ~ '^[0-9]{1,18}$'
                     then (a.detalhes->>'pessoa_id')::bigint end"))
+            ->leftJoin('account_members as escolhido', fn ($j) => $j->on('escolhido.account_id', '=', 'a.account_id')
+                ->whereRaw("escolhido.user_id = case when (a.detalhes->>'responsavel_id') ~ '^[0-9]{1,18}$'
+                    then (a.detalhes->>'responsavel_id')::bigint end"))
+            ->leftJoin('users as responsavel', 'responsavel.id', '=', 'escolhido.user_id')
             ->where('conta.owner_user_id', $caso->user_id)->where('a.subject_type', Investigacao::class)
             ->where('a.subject_id', $caso->id)->whereIn('a.acao', array_keys(TrilhaConta::ACOES_DO_CASO))
             ->selectRaw("a.acao as tipo, a.id as ref, a.created_at as em, $nome as ator,
                 coalesce(a.detalhes, '{}'::jsonb) || jsonb_build_object('ficha', case when ficha.id is not null
-                    then jsonb_build_object('nome', ficha.nome, 'documento', ficha.documento) end) as dados");
+                    then jsonb_build_object('nome', ficha.nome, 'documento', ficha.documento) end,
+                    'responsavel', nullif(trim(concat_ws(' ', responsavel.name, responsavel.sobrenome)), '')) as dados");
         $autores = $comAutor(AccountActivityLog::autoriaDasConsultas())
             ->where('origem.user_id', $caso->user_id)->whereIn('a.subject_id', $lotes)
             ->selectRaw("'consulta' as tipo, a.subject_id as ref, a.created_at as em, $nome as ator, null::jsonb as dados");
