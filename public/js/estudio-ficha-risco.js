@@ -365,18 +365,34 @@ const falta = {
     html(ctx) {
         if (!ctx.faltas?.length) return `<div class="fr">${vazio("Não há consulta pendente nesta ficha.")}</div>`;
         const { esc } = ctx.pecas, marca = marcadas(ctx);
-        const grupo = (titulo, itens) => itens.length ? `<section class="frGrupo"><h3>${titulo}</h3>${itens.map(f => `<label class="frFalta"><input type="checkbox" data-fr-falta="${esc(f.chave)}" ${marca.has(f.chave) ? "checked" : ""}>
-            ${window.categoriasEstudio.icone(f.categoria)}<span><b>${esc(f.pergunta)}</b><small>${esc(f.fonte)}</small></span>${seloCusto(ctx, f.custo)}</label>`).join("")}</section>` : "";
+        // Dentro da categoria vem primeiro o que pode mudar a conclusão (a lista já chega nessa ordem).
+        const grupo = (chave, itens) => itens.length ? `<section class="frGrupo"><label class="frFalta frCabeca"><input type="checkbox" class="odMarca" data-fr-grupo="${chave}">
+            ${window.categoriasEstudio.icone(chave)}<span><h3>${window.categoriasEstudio.titulo(chave)}</h3><small data-fr-quantas></small></span></label>${itens.map(f => `<label class="frFalta"><input type="checkbox" class="odMarca" data-fr-falta="${esc(f.chave)}" ${marca.has(f.chave) ? "checked" : ""}>
+            <span><b>${esc(f.pergunta)}</b><small>${esc(f.fonte)}</small></span>${seloCusto(ctx, f.custo)}</label>`).join("")}</section>` : "";
         return `<div class="fr"><div class="frEscolher"><div class="frFiltros" role="group" aria-label="Seleção rápida">${Object.entries(ATALHOS).map(([k, [t]]) => `<button type="button" class="odPilula" data-fr-atalho="${k}">${t}</button>`).join("")}</div>
             <div class="frConta" aria-live="polite">${contaFaltas(ctx)}</div></div>
-            ${grupo("Podem Mudar a Conclusão", ctx.faltas.filter(f => f.prioridade))}${grupo("Completam a Ficha", ctx.faltas.filter(f => !f.prioridade))}</div>`;
+            ${window.categoriasEstudio.ordem.map(chave => grupo(chave, ctx.faltas.filter(f => f.categoria === chave))).join("")}</div>`;
     },
     ligar(el, ctx) {
         if (!ctx.faltas?.length) return () => {};
+        const doGrupo = chave => ctx.faltas.filter(f => f.categoria === chave).map(f => f.chave);
+        // O pingo sai do que foi tocado e cai no Consultar que está à vista: o da tela ou o da barra do celular.
+        const mudar = (origem, escolha) => {
+            const antes = marcadas(ctx).size;
+            escolhas(ctx).faltas = new Set(escolha);
+            conta();
+            window.pingoEstudio(origem, [el.querySelector("[data-fr-consultar]"), ctx.botaoPrincipal()].find(b => b?.checkVisibility()), marcadas(ctx).size - antes);
+        };
         const conta = () => {
             const marca = marcadas(ctx);
             el.querySelector(".frConta").innerHTML = contaFaltas(ctx);
             for (const caixa of el.querySelectorAll("[data-fr-falta]")) caixa.checked = marca.has(caixa.dataset.frFalta);
+            for (const todas of el.querySelectorAll("[data-fr-grupo]")) {
+                const itens = doGrupo(todas.dataset.frGrupo), n = itens.filter(k => marca.has(k)).length;
+                todas.checked = n === itens.length;
+                todas.indeterminate = n > 0 && !todas.checked;
+                todas.parentElement.querySelector("[data-fr-quantas]").textContent = `${n} de ${itens.length} ${itens.length === 1 ? "Marcada" : "Marcadas"}`;
+            }
             // Sem consulta de um tipo, dois atalhos dão a mesma escolha: só o primeiro acende.
             const igual = k => { const alvo = doAtalho(ctx, k); return alvo.length === marca.size && alvo.every(c => marca.has(c)); };
             ctx.aoEscolher();
@@ -387,13 +403,14 @@ const falta = {
         return ouvir(el, ctx, {
             click(evento) {
                 const atalho = evento.target.closest("[data-fr-atalho]"), consultar = evento.target.closest("[data-fr-consultar]");
-                if (atalho) { escolhas(ctx).faltas = new Set(doAtalho(ctx, atalho.dataset.frAtalho)); conta(); }
+                if (atalho) mudar(atalho, doAtalho(ctx, atalho.dataset.frAtalho));
                 else if (consultar) ctx.consultarVarias([...marcadas(ctx)], consultar);
             },
             change({ target }) {
-                if (!target.dataset.frFalta) return;
-                marcadas(ctx)[target.checked ? "add" : "delete"](target.dataset.frFalta);
-                conta();
+                const chaves = target.dataset.frGrupo ? doGrupo(target.dataset.frGrupo) : target.dataset.frFalta ? [target.dataset.frFalta] : [];
+                if (!chaves.length) return;
+                const resto = [...marcadas(ctx)].filter(k => !chaves.includes(k));
+                mudar(target, target.checked ? [...resto, ...chaves] : resto);
             },
         });
     },

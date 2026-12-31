@@ -44,6 +44,7 @@ use App\Support\FonteSensivel;
 use App\Support\Kyc\ComposicaoKycEmpresa;
 use App\Support\Kyc\PrecoKyc;
 use App\Support\LogoMiniatura;
+use App\Support\Mapas\PreviaLocalizacao;
 use App\Support\Pdf\Ficha;
 use App\Support\RegistroImoveisApresentacao;
 use App\Support\TrilhaConta;
@@ -1242,6 +1243,15 @@ class EstudioController
         $estado = json_decode($pessoa->perfil);
 
         return response()->json($dados + ['estado' => $estado, 'visita' => $estado->{'visita_'.auth()->id()} ?? null, 'revisao' => $pessoa->perfil_revisao])->header('Cache-Control', 'private, no-store');
+    }
+
+    /** Satélite do endereço da ficha. A fachada é outra imagem paga: só vem quando a pessoa abre o endereço. */
+    public function localizacao(Request $request, int $id, string $token, PreviaLocalizacao $previas)
+    {
+        abort_unless(DB::table('pessoas')->where(['user_id' => $this->conta(), 'id' => $id])->exists(), 404);
+        abort_if(($previa = $previas->resolverPorToken($token, $request->boolean('fachada'))) === null, 404);
+
+        return response()->json($previa)->header('Cache-Control', 'private, no-store');
     }
 
     private function locaisCnd(array $rede, string $documento, int $conta): array

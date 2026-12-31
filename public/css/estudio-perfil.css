@@ -65,7 +65,7 @@ body.dark #pfV4 {
     outline: 2px solid var(--blue);
     outline-offset: 2px;
 }
-#pfV4 svg:where(:not([data-icone-ficha], .odCategoriaTraco, .odAcoes *, .fr *, .fpRede > *, .fpMaquete *)) {
+#pfV4 svg:where(:not([data-icone-ficha], .odCategoriaTraco, .odAcoes *, .fr *, .fpFeixe *, .fpMaquete *)) {
     height: 19px;
     width: 19px;
     flex: none;
@@ -1252,22 +1252,17 @@ body.dark #pfV4 {
     #pfV4 .pfMesa { grid-template-rows: minmax(0, 1fr); }
     #pfV4 .pfMenu { grid-template-rows: repeat(11, minmax(0, 1fr)); height: min(100%, 496px); }
     #pfV4 .pfMenu .odAba { height: 100%; min-height: 0; }
-    #pfV4 .pfMenu .odCategoria { width: 30px; height: min(30px, 100%); }
+    #pfV4 #pfMenu .odCategoria { width: 30px; height: 28px; margin: 0 0 3px; }
 }
 @media (min-width: 861px) {
     #pfV4 .pfContact .pfFields { grid-template-columns: minmax(136px, 1.6fr) minmax(72px, 1fr) minmax(0, 1.4fr); }
 }
 
-/* Ficha por dentro: o menu diz o que há em cada categoria e o título traz a resposta. */
-#pfV4 .pfMenu .odAba > span:has(> small) { display: grid; min-width: 0; line-height: 1.2; }
-#pfV4 .pfMenu .odAba small { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.2; }
-#pfV4 small.pfLeitura[data-tom=at] { color: var(--atencao); font-weight: 600; }
-#pfV4 .odCatAbre .pfLeitura { margin: 0 0 0 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#pfV4 .pfCategorias .odCatAbre:has(.pfLeitura) > svg { margin-left: 0; }
+/* Ficha por dentro: o menu marca o que pede atenção e o título da categoria traz a resposta. */
 #pfV4 .pfTituloCategoria[data-leitura] { justify-content: flex-start; gap: 12px; padding: 10px 16px; }
 #pfV4 .pfTituloCategoria[data-leitura] > div { flex: 1; min-width: 0; }
-#pfV4 .pfTituloCategoria[data-leitura] h2 { font-size: 14px; font-weight: 500; letter-spacing: 0; color: var(--sub); }
-#pfV4 .pfResposta { font-size: 18px; font-weight: 600; line-height: 1.25; text-wrap: pretty; }
+#pfV4 .pfTituloCategoria[data-leitura] h2 { font-size: 20px; line-height: 1.2; }
+#pfV4 .pfResposta { color: var(--sub); font-size: 16px; line-height: 1.3; text-wrap: pretty; }
 #pfV4 .pfTituloCategoria[data-leitura] > .odBotao { flex: none; }
 #pfV4 .pfTituloCategoria[data-leitura] > .odBotao:disabled { visibility: hidden; }
 #pfV4 .pfTela:has(> .fpTela) { padding: 0 16px 12px; }
@@ -1280,10 +1275,6 @@ body.dark #pfV4 {
 #pfV4 button.pfSigla:hover { border-color: var(--blue); color: var(--blue); }
 #pfV4 #pfFaltas:has(> .pfGrupo > [data-pf-grupo="falta-todas"]) { padding: 0; }
 #pfV4 .pfObjetivos { display: grid; }
-#pfV4 .pfEsperaConclusao { margin-bottom: 12px; }
-#pfV4 .pfEsperaConclusao > p { padding: 14px 16px; }
-#pfV4 .pfEsperaConclusao > div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--edge); }
-#pfV4 .pfEsperaConclusao span { display: grid; gap: 6px; padding: 10px 16px; }
 
 /* Histórico: a linha do tempo, a anotação da ficha e, por último, as origens. */
 #pfV4 .pfHistorico { padding-top: 0; }
@@ -1314,101 +1305,162 @@ body.dark #pfV4 {
     #pfV4 .pfTituloCategoria[data-leitura] > .pfCategoria { border: 1px solid var(--edge); }
     /* No celular, Completar Ficha fica na barra de baixo em todas as abas. */
     #studioActions > #pfConsult { display: none; }
-    #pfV4 .pfResposta { font-size: 17px; }
     #pfV4 .pfTela:has(> .fpTela) { padding-inline: 10px; }
     #pfV4 .pfRodape { padding-inline: 12px; }
     #pfV4 .pfRodape .odLink, #pfV4 button.pfSigla { min-width: 44px; min-height: 44px; }
-    #pfV4 .pfEsperaConclusao > div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 420px) {
-    #pfV4 .pfTituloCategoria[data-leitura] { flex-wrap: wrap; }
-    #pfV4 .pfTituloCategoria[data-leitura] > div { display: contents; }
-    #pfV4 .pfTituloCategoria[data-leitura] h2 { flex: 1; min-width: 0; }
-    #pfV4 .pfTituloCategoria[data-leitura] .pfResposta { order: 1; flex: 1 1 100%; }
     #pfV4 #pfTempo li { grid-template-columns: 34px minmax(0, 1fr); gap: 2px 12px; }
     #pfV4 #pfTempo li > .odCategoria { grid-row: 1 / 3; }
     #pfV4 #pfTempo li > small { grid-column: 2; }
 }
 
-/* Ficha no celular: o topo do Estúdio traz o nome, a fila troca de categoria e a barra de baixo age na tela aberta. */
-#pfV4 .pfMenu .pfSoCelular { display: none; }
-#pfV4 .pfResto { font: inherit; }
+/* A capa: o anel de nove partes, um fato só e os atalhos para falar com a pessoa. */
+#pfV4 :is(.pfAnel, .pfDestaque, .pfFalar) { min-width: 0; }
+#pfV4[data-leitura] .vHero > .vFlex { --capa: #102642; --capa-sub: #b9c9e0; --ink: #fff; --m: var(--capa-sub); display: grid; background: var(--capa); color: #fff; }
+.dark #pfV4[data-leitura] .vHero > .vFlex { --capa: #13233a; }
+#pfV4[data-leitura] .vHero h1 { color: #fff; }
+#pfV4[data-leitura] .vHero .vDocument :is(b, small, button, svg) { color: var(--capa-sub); font-weight: 500; }
+#pfV4[data-leitura] .vHero .vDocument button { border: 0; background: none; }
+#pfV4[data-leitura] .vHero .vDocument b { word-spacing: .15em; }
+#pfV4 .pfAnel { position: relative; display: grid; place-items: center; grid-area: anel; width: var(--anel); height: var(--anel); }
+#pfV4 .pfAnel > .vAvatar { width: auto; height: auto; border: 0; background: none; box-shadow: none; color: #fff; font-size: calc(var(--anel) * .27); font-weight: 700; }
+#pfV4 .pfAnel > .vAvatar svg { width: calc(var(--anel) * .32); height: calc(var(--anel) * .32); }
+#pfV4 .pfAnel > div { position: absolute; inset: 0; }
+#pfV4 .pfAnel > div > svg { display: block; width: 100%; height: 100%; fill: none; stroke-width: 6; stroke-linecap: round; }
+#pfV4 .pfAnel circle { transform-origin: 50% 50%; rotate: calc(var(--n) * 40deg - 88deg); stroke: #ffffff30; stroke-dasharray: var(--d) 283; animation: pf-anel .5s cubic-bezier(.3, .8, .3, 1) calc(var(--n) * 65ms) backwards; }
+#pfV4 .pfAnel circle[data-tom=ok] { stroke: #7ea8ff; }
+#pfV4 .pfAnel circle[data-tom=at] { stroke: #ffc62e; }
+@keyframes pf-anel { from { stroke-dasharray: 0 283; opacity: 0; } }
+#pfV4[data-leitura] .pfIdentity { grid-area: nome; }
+#pfV4 .pfDestaque { grid-area: fato; display: grid; justify-items: start; gap: 4px; }
+#pfV4 .pfFalar { grid-area: falar; display: flex; gap: 8px; }
+#pfV4 .pfFalar:empty { display: none; }
+#pfV4[data-leitura] .pfSituacao { grid-area: situacao; }
+#pfV4[data-leitura] .pfActions { grid-area: acoes; }
+#pfV4 :is(.pfFato, .pfMais) { display: block; max-width: 100%; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; color: #fff; text-align: left; }
+#pfV4 .pfFato { line-height: 1.25; }
+#pfV4 .pfFato > strong { display: inline; padding-bottom: 3px; background: linear-gradient(var(--tom), var(--tom)) 0 100% / 100% 4px no-repeat; font-size: 30px; font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; animation: pf-traco .6s cubic-bezier(.3, .8, .3, 1) .45s backwards; }
+@keyframes pf-traco { from { background-size: 0 4px; } }
+#pfV4 .pfFato > strong > svg { width: 26px; height: 26px; margin-right: 6px; vertical-align: -4px; stroke-width: 3; }
+#pfV4 .pfFato > span { display: block; margin-top: 7px; color: #fff; font-size: 16px; font-weight: 500; }
+#pfV4 .pfFato[data-tom=at] { --tom: #ffc62e; }
+#pfV4 .pfFato[data-tom=ok] { --tom: #5fd498; }
+#pfV4 .pfFato[data-tom=falta] > strong { font-size: 24px; }
+#pfV4 .pfFato[data-tom=falta] { --tom: transparent; }
+#pfV4 .pfMais { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; color: var(--capa-sub); font-size: 15px; }
+#pfV4 .pfMais > svg { width: 16px; height: 16px; }
+#pfV4 button:is(.pfFato, .pfMais):hover { color: #ffe39a; }
+#pfV4 .vHero :is(.pfFato, .pfMais, .pfFalar a, .pfActions *):focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+#pfV4 .pfPergunta { margin: 0; font-size: 22px; font-weight: 700; line-height: 1.25; text-wrap: balance; }
+#pfV4 .pfFalar > .odBotao { flex: 1; min-height: 44px; gap: 8px; border-color: #ffffff2e; background: #ffffff17; color: #fff; font-size: 16px; }
+#pfV4 .pfFalar > .odBotao:hover { background: #ffffff2b; }
+#pfV4 .pfFalar > .odBotao svg { width: 20px; height: 20px; color: #fff; }
+/* A situação só entra quando diz algo que a pessoa precisa ver: irregular, por consultar ou óbito. */
+#pfV4[data-leitura] .pfSituacao > :is(.pfMeter, [data-tom=ok]), #pfV4[data-leitura] .pfSituacao:not(:has(> :not(.pfMeter, [data-tom=ok]))) { display: none; }
+#pfV4[data-leitura] .pfSituacao { --sub: var(--capa-sub); }
+#pfV4[data-leitura] .pfSituacao .pfCelula :is(b, small) { color: #fff; }
+#pfV4 .pfMenu [data-vazia] .odCategoria { filter: grayscale(1); opacity: .5; }
+#pfV4 .pfMenu [data-vazia] { color: var(--sub); }
+.odPingo { position: fixed; inset: auto; width: 16px; height: 16px; margin: -8px; padding: 0; border: 0; border-radius: 50%; background: #ffc62e; pointer-events: none; }
+#pfV4 .pfSoCelular, #pfV4 .pfMenu .odAba.pfSoCelular { display: none; }
+#pfV4 .pfMenu[popover] { position: static; inset: auto; width: auto; margin: 0; padding: 0; color: inherit; }
+
 @media (min-width: 861px) {
     :is(#pfMenuConsulta, #pfMenuQuadro, #pfMenuCaso, #pfMenuCopiar, #pfMenuSistema).odAcao { display: none; }
+    #pfV4[data-leitura] .pfCabecalho { overflow: clip; }
+    #pfV4[data-leitura] .vHero > .vFlex { --anel: 56px; grid-template: "anel nome situacao acoes" auto / auto minmax(0, 1fr) auto auto; gap: 4px 18px; padding: 10px 16px; border: 0; }
+    #pfV4[data-leitura] :is(.pfDestaque, .pfFalar) { display: none; }
+    #pfV4[data-leitura][data-vista=resumo][data-tela="0"] .vHero > .vFlex { --anel: 96px; box-sizing: border-box; height: 134px; grid-template: "anel nome fato situacao acoes" 1fr "anel falar fato situacao acoes" 1fr / auto minmax(200px, 1fr) minmax(220px, 1.1fr) auto auto; }
+    #pfV4[data-leitura][data-vista=resumo][data-tela="0"] .pfIdentity { align-self: end; }
+    #pfV4[data-leitura][data-vista=resumo][data-tela="0"] .pfFalar:not(:empty) { display: flex; align-self: start; max-width: 260px; }
+    #pfV4[data-leitura][data-vista=resumo][data-tela="0"] .pfDestaque { display: grid; }
+    #pfV4[data-leitura] .pfActions .odAcoes > summary, #pfV4[data-leitura] .pfActions .odAcoes > summary svg { border-color: #ffffff40; background: #ffffff17; color: #fff; }
+    #pfV4[data-leitura] .pfActions .odAcoes > summary svg { background: none; }
+    #pfV4[data-leitura] .pfActions .odAcoesLista { --ink: light-dark(#0e1a2b, #e9eef5); color: var(--ink); }
 }
+@media (min-width: 861px) and (max-width: 1150px) {
+    #pfV4[data-leitura][data-vista=resumo][data-tela="0"] .vHero > .vFlex { --anel: 76px; column-gap: 14px; }
+    #pfV4 .pfFato > strong { font-size: 24px; }
+}
+
+/* Ficha no celular: a capa abre o Resumo, o topo leva o nome às outras telas e a barra de baixo age na tela aberta. */
 @media (max-width: 860px) {
     body:has(#pfV4[data-leitura]) :is(#menu, #buscarNoEstudio, #studioSuporte, #theme) { display: none; }
     body:has(#pfV4[data-leitura]) .studioBar { padding-inline: 4px; gap: 4px; }
     body:has(#pfV4[data-leitura]) #studioHeader:has(.odAcoes[open]) { z-index: 999; }
-    body:has(#pfV4[data-leitura]) #studioHeader { border-bottom-color: transparent; }
     body:has(#pfV4[data-leitura]) #studioHeading { gap: 2px; }
     body:has(#pfV4[data-leitura]) #studioHeading > .studioTitle { font-size: 17px; line-height: 1.2; }
     #studioHeading > .studioTitle > small { display: block; overflow: hidden; color: var(--sub); font: 400 14px/1.25 var(--font-sans); text-overflow: ellipsis; }
     body:has(#pfV4[data-leitura]) #studioActions { gap: 0; }
-    body:has(#pfV4[data-leitura]) #studioActions .odBotao.icone { color: var(--ink); width: 44px; min-height: 44px; padding: 0; border-color: transparent; background: none; }
-    #pfV4[data-leitura] :is(.pfCabecalho, .pfCabecalho > .vHero, .pfCabecalho > .vHero > .vFlex, .pfMesa, [data-page="0"]:not([hidden])) { display: contents; }
-    #pfV4[data-leitura] :is(.vHero .vAvatar, .pfIdentity, .pfSituacao, .pfAbas, .odCatCab, .pfTituloCategoria > :is(.odCategoria, .pfContagem, .pfCategoria)) { display: none; }
-    #pfV4[data-leitura] .pfTituloCategoria h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-    #pfV4[data-leitura] .pfTituloCategoria { flex-wrap: nowrap; min-height: 0; padding: 0 4px 12px; }
+    body:has(#pfV4[data-leitura]) #studioActions .odBotao.icone { width: 44px; min-height: 44px; padding: 0; border-color: transparent; background: none; color: inherit; }
     body:has(#pfV4[data-leitura]) #studioActions .odBotao.icone svg { color: inherit; }
     body:has(#pfV4[data-leitura]) #studioActions .odAcoes > summary svg { width: 24px; height: 24px; stroke-width: 3; }
-    #pfV4[data-leitura] .pfTituloCategoria:not(:has(.pfResposta)) { padding: 0; }
-    #pfV4[data-leitura] .pfResposta { font-size: 20px; font-weight: 700; line-height: 1.2; }
-    /* O óbito, a situação sem consulta e a troca de caso continuam à mão no Resumo. */
-    #pfV4[data-leitura][data-vista=resumo][data-tela="0"] .pfSituacao:has(> :nth-child(3), [data-check]) { display: flex; margin-top: 12px; }
-    #pfV4[data-leitura][data-vista=resumo][data-tela="0"] .pfAbas:has(.pfCaso) { display: block; margin-top: 12px; border: 0; }
+    body:has(#pfV4[data-leitura][data-vista=resumo][data-tela="0"]) #studioHeader { border-color: transparent; background: #102642; color: #fff; }
+    body.dark:has(#pfV4[data-leitura][data-vista=resumo][data-tela="0"]) #studioHeader { background: #13233a; }
+    body:has(#pfV4[data-leitura][data-vista=resumo][data-tela="0"]) #studioHeader :is(.studioTitle, .studioBack, svg) { color: #fff; }
+    body:has(#pfV4[data-leitura][data-vista=resumo][data-tela="0"]) #studioHeader .odAcoesLista :is(svg, .odCategoria) { color: revert-layer; }
+
+    #pfV4[data-leitura] > .vMain { padding-top: 0; }
+    #pfV4[data-leitura] .pfCabecalho > .vHero { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+    #pfV4[data-leitura] .pfCabecalho > .vHero > .vFlex { display: block; padding: 0; background: none; }
+    #pfV4[data-leitura] .vFlex > :not(.pfActions), #pfV4[data-leitura] .pfAbas { display: none; }
+    #pfV4[data-leitura][data-vista=resumo][data-tela="0"] .pfCabecalho > .vHero > .vFlex { --anel: 88px; display: grid; grid-template: "anel nome" auto "fato fato" auto "falar falar" auto "situacao situacao" auto / auto minmax(0, 1fr); gap: 14px; margin: 0 -8px; padding: 6px 16px 38px; background: var(--capa); }
+    #pfV4[data-leitura][data-vista=resumo][data-tela="0"] .vFlex > :is(.pfAnel, .pfDestaque) { display: grid; }
+    #pfV4[data-leitura][data-vista=resumo][data-tela="0"] .vFlex > .pfIdentity { display: block; align-self: center; }
+    #pfV4[data-leitura][data-vista=resumo][data-tela="0"] .vFlex > .pfFalar:not(:empty) { display: flex; }
+    #pfV4[data-leitura][data-vista=resumo][data-tela="0"] .vFlex > .pfSituacao:has(> :not(.pfMeter, [data-tom=ok])) { display: flex; }
+    #pfV4[data-leitura] .vHero h1 { font-size: 23px; }
+    #pfV4[data-leitura] .vHero .vDocument small { margin-left: 4px; }
+    #pfV4 .pfFato > strong { font-size: clamp(30px, 10vw, 40px); }
+    #pfV4 .pfFato[data-tom=falta] > strong { font-size: 26px; }
+    #pfV4 .pfMais { min-height: 32px; }
+    #pfV4 .pfFalar > .odBotao { min-height: 48px; }
+    #pfV4[data-leitura][data-vista=resumo][data-tela="0"] .pfAbas:has(.pfCaso) { display: block; margin: -22px -8px 0; padding: 10px 8px 26px; border: 0; border-radius: 22px 22px 0 0; background: var(--bg); position: relative; }
     #pfV4[data-leitura] .pfAbas > .odAbas { display: none; }
     #pfV4[data-leitura] .pfAbas .pfCaso { border: 0; }
     #pfV4[data-leitura] #pfNav { display: none; }
-    #pfV4[data-leitura][data-busca] #pfNav:not([hidden]) { display: flex; }
-    #pfV4[data-leitura] .pfMenu {
-        position: sticky;
-        top: 0;
-        z-index: 5;
-        order: -1;
-        align-self: stretch;
-        display: flex;
-        gap: 2px;
-        height: auto;
-        margin: 0 -8px 12px;
-        padding: 2px 8px 6px;
-        overflow: auto hidden;
-        border: 0;
-        border-bottom: 1px solid var(--edge);
-        border-radius: 0;
-        scrollbar-width: none;
-    }
-    #pfV4[data-leitura] > .vMain { display: flex; flex-direction: column; padding-top: 0; }
-    #pfV4[data-leitura] > .vMain > * { flex: none; }
-    #pfV4[data-leitura] .pfQuadro { width: 100%; }
-    #pfV4[data-leitura] .pfMenu .odAba { position: relative; flex: none; flex-direction: column; justify-content: center; gap: 3px; width: auto; min-width: 70px; min-height: 60px; padding: 5px 7px; border: 0; border-radius: 12px; color: var(--sub); font-size: 14px; }
-    #pfV4[data-leitura] .pfMenu .odAba[aria-current=page] { box-shadow: none; color: var(--ink); }
-    #pfV4[data-leitura] .pfMenu .pfSoCelular { display: flex; }
-    #pfV4[data-leitura] .pfMenu [data-pf-ir=resumo] { order: -2; }
-    #pfV4[data-leitura] .pfMenu [data-pf-ir=falta] { order: -1; }
-    #pfV4[data-leitura] .pfMenu .odAba > span:not([class]) { display: block; }
-    #pfV4[data-leitura] .pfMenu :is(.odCategoria, .pfContagem) { width: 32px; height: 32px; margin: 0; }
-    #pfV4[data-leitura] .pfMenu .pfResto { display: none; }
-    #pfV4[data-leitura] .pfMenu .pfLeitura { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-    #pfV4[data-leitura] .pfMenu .odAba:has(.pfLeitura[data-tom=at])::before { content: ""; position: absolute; z-index: 1; top: 2px; left: calc(50% + 9px); width: 12px; height: 12px; border: 2px solid var(--paper); border-radius: 50%; background: light-dark(#e09a1a, #d99a2b); }
+    #pfV4[data-leitura][data-busca] #pfNav:not([hidden]) { display: flex; margin-top: 10px; }
+    #pfV4[data-leitura][data-vista=resumo][data-tela="0"] .pfMesa { position: relative; margin: -22px -8px 0; padding: 16px 8px 0; border-radius: 22px 22px 0 0; background: var(--bg); }
+    #pfV4[data-leitura][data-vista=resumo][data-busca] .pfMesa { margin-top: 0; }
+
+    #pfV4[data-leitura] .pfMenu:popover-open { position: fixed; inset: auto 0 0; display: block; box-sizing: border-box; width: 100%; max-width: none; max-height: 88dvh; padding: 8px 12px calc(12px + env(safe-area-inset-bottom)); overflow: auto; overscroll-behavior: contain; border: 0; border-radius: 22px 22px 0 0; color: var(--ink); animation: pf-folha .3s cubic-bezier(.2, .9, .3, 1); }
+    #pfV4 .pfMenu::backdrop { background: #0a1424a6; animation: pf-surge .25s; }
+    #pfV4 .pfMenu > header.pfSoCelular { display: flex; align-items: center; justify-content: space-between; padding: 2px 0 4px 6px; }
+    #pfV4 .pfMenu > header .odBotao { width: 44px; padding: 0; border-color: transparent; background: none; }
+    #pfV4 .pfMenu h2 { margin: 0; font-size: 20px; }
+    #pfV4 .pfMenu .odAba { min-height: 50px; gap: 12px; padding-inline: 8px; border-radius: 10px; font-size: 17px; }
+    #pfV4 .pfMenu .pfSoCelular.odAba { display: flex; }
+    #pfV4 .pfMenu .odAba + .odAba { border-top: 0; }
+    @keyframes pf-folha { from { transform: translateY(100%); } }
+
+    #pfV4[data-leitura] .pfActions { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px; padding-inline: 8px; }
+    #pfV4[data-leitura] .pfActions > .pfSoCelular { display: grid; place-items: center; gap: 1px; min-height: 48px; padding: 2px 6px; border: 0; background: none; box-shadow: none; color: var(--sub); font-size: 14px; font-weight: 500; line-height: 1.1; }
+    #pfV4[data-leitura] .pfActions > .pfSoCelular svg { color: var(--blue); }
+    #pfV4[data-leitura] .pfActions { --sub: light-dark(#45536a, #b4c0cf); --ink: light-dark(#0e1a2b, #e9eef5); }
+    #pfV4[data-leitura] .pfActions > #pfCompletar { min-height: 48px; }
+    #pfV4[data-leitura] .pfActions > #pfCompletar .odBotaoPreco[hidden], #pfV4 .pfActions > .pfMaisEspera { display: none; }
+    #pfV4[data-leitura][data-tela="3"] .pfActions { display: none; }
+
+    #pfV4[data-leitura] .pfTituloCategoria { flex-wrap: wrap; justify-content: flex-start; padding: 0 4px 12px; }
+    #pfV4[data-leitura] .pfTituloCategoria > .pfCategoria { display: none; }
+    #pfV4[data-leitura] .pfTituloCategoria[data-leitura] h2 { font-size: 22px; }
+    #pfV4[data-leitura] :is(.odCatCab, .pfTituloCategoria:not([data-leitura])) { display: none; }
     #pfV4[data-leitura] .pfCategorias > .pfSection { border: 0; border-radius: 0; background: none; overflow: visible; }
     #pfV4[data-leitura] .pfTela:has(> .fpTela) { padding: 0; }
     #pfV4[data-leitura] :is(.pfTela, .pfGrupo:has(> [data-pf-grupo$="-todas"])) > .fr, #pfV4[data-leitura] .pfGrupo:has(> [data-pf-grupo$="-todas"]) { border: 1px solid var(--edge); border-radius: 14px; background: var(--paper); overflow: hidden; }
     #pfV4[data-leitura] .pfFalta { margin: 0; border: 0; border-radius: 0; background: none; overflow: visible; }
     #pfV4[data-leitura] #pfTelaFalta > .fr { border: 1px solid var(--edge); border-radius: 14px; background: var(--paper); overflow: hidden; margin-bottom: 12px; }
-    #pfV4.es-ficha :is(.pfMenu small, .pfActions > .pfCompletar + *) { display: none; }
-    #pfV4 .pfEsperaConclusao div > span { grid-template-columns: 96px minmax(0, 1fr); }
-    #pfV4 .pfEsperaConclusao div > span > :last-child { grid-column: 2; }
-    #profileWait .pfQuadro { display: flex; flex-direction: column; gap: 12px; }
-    #profileWait :is(.pfEsperaConclusao, .pfResumo) { display: contents; }
-    #pfV4 .pfEsperaConclusao > p { order: -2; margin: 0; padding: 0 4px; font-size: 20px; }
-    #profileWait .pfResumo > :first-child { order: -1; }
-    #pfV4 .pfEsperaConclusao > div { grid-template-columns: minmax(0, 1fr); border: 1px solid var(--edge); border-radius: 12px; background: var(--paper); }
     #pfV4[data-leitura] .pfRodape { padding-inline: 4px; border: 0; background: none; }
-    #pfV4[data-leitura] .pfActions > #pfCompletar { min-height: 48px; }
-    #pfV4[data-leitura] .pfActions > #pfCompletar .odBotaoPreco[hidden] { display: none; }
-    #pfV4[data-leitura][data-tela="3"] .pfActions { display: none; }
     #pfV4[data-leitura] #pfAnotar { position: fixed; z-index: 6; right: 0; bottom: 0; left: 0; margin: 0; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); border-top: 1px solid var(--edge); background: var(--paper); }
     #pfV4[data-leitura] #pfTempo li { grid-template-columns: 34px minmax(0, 1fr) auto; }
     #pfV4[data-leitura] #pfTempo li > small { grid-column: 3; grid-row: 1; }
+}
+@media (max-width: 350px) {
+    #pfV4[data-leitura] .pfActions > .pfSoCelular { padding-inline: 2px; }
+    #pfV4 .pfFato > strong { font-size: 28px; }
+}
+@keyframes pf-surge { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+    #pfV4 :is(.pfAnel circle, .pfFato > strong, .pfMenu, .pfMenu::backdrop) { animation: none; }
 }

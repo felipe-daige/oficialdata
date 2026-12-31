@@ -1,7 +1,7 @@
 const tiposContato = {
     telefone: { titulo: "Telefone", icone: "telefone", respostas: ["Atendeu", "Não Atendeu", "Número Errado"] },
     email: { titulo: "E-mail", icone: "email", respostas: ["Respondeu", "Não Respondeu", "Voltou"] },
-    home: { titulo: "Endereço", icone: "localizar", respostas: ["Mora Aqui", "Ninguém Atendeu", "Não Mora Mais"] },
+    home: { titulo: "Endereço", icone: "pin", respostas: ["Mora Aqui", "Ninguém Atendeu", "Não Mora Mais"] },
 };
 const marcasContato = {
     confirmado: ["ok", "Você confirmou"],
@@ -25,34 +25,85 @@ const urlResultado = url => typeof url === "string" && /^(?:#[\w/]|\/(?![/\\])|h
 const botao = (conteudo, atributos) => `<button type="button" class="odBotao" ${atributos}>${conteudo}</button>`;
 const nomeDivergente = campo => campo.diverge && ["nome", "razao_social"].includes(campo.chave);
 
+// O fato mais grave primeiro. Cada número é o que a categoria já mostra: nada é somado aqui.
+function fatosDaFicha({ leitura, pj, feminino, pecas: { dinheiro } }) {
+    const { dividas: d, credito: c, integridade: i, processos: p, certidoes, identidade: id } = leitura ?? {};
+    const abertas = (d?.itens ?? []).filter(x => x.fora !== "pago").length;
+    const listas = (i?.listas ?? []).filter(l => l.estado === "at").length;
+    const pedem = (certidoes ?? []).filter(x => x.estado === "at").length;
+    const divergem = (id?.grupos ?? []).flatMap(g => g.campos ?? []).filter(x => x.diverge).length;
+    const re = pj ? "Parte Ré" : feminino === true ? "Ré" : feminino === false ? "Réu" : "Parte Ré";
+    return [
+        d?.total > 0 ? ["dividas", dinheiro(d.total), d.total === d.uniao ? "Dívida com a União" : "Em Dívidas Registradas"]
+            : abertas && ["dividas", abertas, abertas === 1 ? "Registro de Dívida" : "Registros de Dívida"],
+        c?.negativado > 0 ? ["credito", dinheiro(c.negativado), "Em Negativações"]
+            : c?.negativacoes > 0 && ["credito", c.negativacoes, c.negativacoes === 1 ? "Negativação" : "Negativações"],
+        listas && ["integridade", listas, listas === 1 ? "Lista com Apontamento" : "Listas com Apontamento"],
+        p?.re > 0 && ["processos", p.re, (p.re === 1 ? "Processo como " : "Processos como ") + re],
+        pedem && ["certidoes", pedem, pedem === 1 ? "Certidão Pede Atenção" : "Certidões Pedem Atenção"],
+        c?.atencao && c.score != null && ["credito", c.score, "Score de Crédito"],
+        divergem && ["identidade", divergem, divergem === 1 ? "Dado Diverge entre as Fontes" : "Dados Divergem entre as Fontes"],
+    ].filter(Boolean);
+}
+
+const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+
+// A capa: o anel de nove partes, um fato só e o contato. O resto fica nas categorias.
+const capa = {
+    anel(ctx) {
+        const respondidas = ctx.categorias.filter(c => c.respostas).length, pedem = ctx.categorias.filter(c => c.atencao).length;
+        const arco = (n, tom, d) => `<circle cx="50" cy="50" r="45" style="--n:${n};--d:${d}" data-tom="${tom}"/>`;
+        return `<svg viewBox="0 0 100 100" role="img" aria-label="${respondidas} de ${ctx.categorias.length} categorias com resposta, ${pedem} pedem atenção">${ctx.categorias.map((c, n) =>
+            arco(n, "falta", 24) + (c.respostas ? arco(n, c.atencao ? "at" : "ok", Math.max(5, 24 * c.respostas / (c.respostas + c.falta)).toFixed(1)) : "")).join("")}</svg>`;
+    },
+    destaque(ctx) {
+        const { esc, icon } = ctx.pecas, { ok, ler, sem, atencao } = ctx.conta, fatos = fatosDaFicha(ctx);
+        const respostas = ok + ler + atencao;
+        const frase = (tom, titulo, apoio, ir) => `<${ir ? `button type="button" data-pf-ir="${ir}"` : "div"} class="pfFato" data-tom="${tom}">
+            <strong>${titulo}</strong><span>${apoio}</span></${ir ? "button" : "div"}>`;
+        const mais = (texto, ir) => `<button type="button" class="pfMais" ${ir}>${texto}${icon("arrow")}</button>`;
+        if (!respostas) return `<p class="pfPergunta">O que você quer saber sobre ${esc(ctx.nome.split(" ")[0])}?</p>`;
+        if (fatos.length || atencao) {
+            const [chave, valor, apoio] = fatos[0] ?? ["", atencao, atencao === 1 ? "Resultado Pede Atenção" : "Resultados Pedem Atenção"];
+            const resto = fatos.length - 1;
+            return frase("at", esc(valor), esc(apoio), chave) + (resto > 0 ? mais(`E mais ${plural(resto, "ponto", "pontos")} de atenção`, "data-pf-atencao") : "");
+        }
+        if (respostas < 5) return frase("falta", "Ainda Sem Conclusão", `${plural(respostas, "resposta", "respostas")} até agora. Complete a ficha para saber mais.`, "falta");
+        const resta = [ler && ler + " para ler", sem && sem + " sem resposta"].filter(Boolean).join(" e ");
+        return ok ? frase("ok", icon("check") + "Nada Consta", `Sem registro em ${plural(ok, "consulta", "consultas")}.`) + (resta ? mais(resta, 'data-pf-ir="falta"') : "")
+            : frase("falta", "Ainda Sem Conclusão", resta + ".", "falta");
+    },
+    // Falar com a pessoa a um toque. Sem telefone, o e-mail.
+    falar(ctx) {
+        const { esc, icon } = ctx.pecas, marcas = ctx.estado?.marcas ?? {};
+        const servem = ordenarContatos(contatosDaFicha(ctx), marcas).filter(c => marcas[c.chave] !== "descartado").map(c => [c, linksDoContato(c)]);
+        const [contato, links] = servem.find(([c, l]) => c.tipo === "telefone" && l.length) ?? servem.find(([c, l]) => c.tipo === "email" && l.length) ?? [];
+        return contato ? links.map(([rotulo, glyph, url]) => `<a class="odBotao" href="${esc(url)}" data-pf-falar="${esc(contato.chave)}" ${externo(url)}>${simboloContato(glyph, icon)}${rotulo}</a>`).join("") : "";
+    },
+    // Depois da ligação, a linha do contato já está aberta perguntando como foi.
+    aoFalar(ctx, chave, el) {
+        tentados.add(chaveTentativa(ctx, chave));
+        const item = [...el.querySelectorAll("[data-fp-contato]")].find(c => c.dataset.fpContato === chave);
+        if (!item || item.dataset.fpMarca in marcasContato) return;
+        item.setAttribute("data-fp-tentado", "");
+        item.querySelector("[data-fp-abre]").setAttribute("aria-expanded", "true");
+        item.querySelector(".fpDetalhe").hidden = false;
+        item.scrollIntoView({ block: "center" });
+    },
+    totais: ctx => ({ localizar: contatosDaFicha(ctx).length, vinculos: elosVinculos(ctx).length }),
+};
+
 const resumo = {
     html(ctx) {
-        const { esc, compacta } = ctx.pecas;
-        const gestores = ctx.pj ? dadosVinculos(ctx).filter(n => n.gestao) : [];
-        const gestor = gestores[0];
-        const perguntas = [
-            ["quem", "identidade", "Quem É?"],
-            ["onde", ctx.pj ? "vinculos" : "localizar", ctx.pj ? "Quem Manda?" : "Onde Achar?"],
-            ["tem", "bens", "O Que Tem?"],
-            ["deve", "dividas", "O Que Deve?"],
-        ];
+        const { compacta } = ctx.pecas;
         const passos = (ctx.leitura?.passos ?? []).slice(0, 3);
-        return tela(`<div class="fpCaixa fpAbertura"><p class="fpConclusao">${esc(ctx.leitura?.respostas?.resumo ?? "Não Informado")}</p>
-            <div class="fpPerguntas">${perguntas.map(([chave, destino, rotulo]) => {
-                const resposta = ctx.pj && chave === "onde"
-                    ? gestor && {
-                        valor: gestor.nome,
-                        apoio: [gestor.relacao, gestores.length > 1 && "Mais " + (gestores.length - 1)].filter(Boolean).join(", "),
-                    }
-                    : ctx.leitura?.perguntas?.[chave];
-                return botao(`<small>${rotulo}</small><b>${esc(resposta?.valor ?? "Não Informado")}</b>
-                    ${resposta?.apoio ? `<small>${esc(resposta.apoio)}</small>` : ""}`, `data-fp-categoria="${destino}"`);
-            }).join("")}</div></div>
-            <div class="fpResumoColunas">${secao("Pede Atenção", ctx.blocos?.atencao || semDados)}
-                ${secao("Cruzamentos", ctx.blocos?.cruzamentos || '<p class="fpVazio">Nenhum dado em comum até agora.</p>')}</div>
+        return tela(`<div class="fpResumoColunas" ${ctx.blocos?.cruzamentos ? "" : "data-uma"}><div data-fp-atencao>${secao("Pede Atenção", ctx.blocos?.atencao || semDados)}</div>
+                ${ctx.blocos?.cruzamentos ? secao("Cruzamentos", ctx.blocos.cruzamentos) : ""}</div>
+            <section class="fpCaixa fpIndice"><h3>Nesta Ficha</h3>${ctx.categorias.map(c => compacta({ titulo: c.titulo, detalhe: c.resposta || "Ainda Não Consultado",
+                simbolo: categoria(c.chave), selo: c.atencao ? selo(ctx, "at", "Atenção") : "", atributos: `data-fp-categoria="${c.chave}"${c.respostas ? "" : " data-vazia"}` })).join("")}</section>
             ${passos.length ? secao("Próximos Passos", `<ol class="fpPassos">${passos.map((passo, i) =>
                 `<li>${compacta({ titulo: passo.titulo, detalhe: passo.apoio, simbolo: categoria(passo.categoria),
-                    atributos: `data-fp-passo="${esc(i)}"` })}</li>`).join("")}</ol>`) : ""}`);
+                    atributos: `data-fp-passo="${i}"` })}</li>`).join("")}</ol>`) : ""}`);
     },
     ligar(el, ctx) {
         return ouvir(el, "click", evento => {
@@ -177,7 +228,8 @@ function contatosDaFicha(ctx) {
             if (chave == null || !valor.trim()) continue;
             const normal = tipo === "telefone" ? valor.replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "") : busca(valor.trim());
             const id = normal && !/[*•]/.test(valor) ? normal : String(chave);
-            const item = unicos.get(id) ?? { chave, tipo, valor, apoio: contato.apoio, fontes: new Map(), data: "" };
+            const item = unicos.get(id) ?? { chave, tipo, valor, apoio: contato.apoio, fontes: new Map(), data: "", previa: n?.previa,
+                comuns: n ? (ctx.compartilhados?.(n) ?? []).map(o => o.rotulo).filter(Boolean) : [] };
             if (ctx.estado?.marcas?.[chave] && !ctx.estado?.marcas?.[item.chave]) Object.assign(item, { chave, valor });
             for (const fonte of contato.fontes ?? [e?.fonte, ...(e?.fontes ?? [])]) {
                 const original = typeof fonte === "string" ? fonte : fonte?.chave;
@@ -191,122 +243,182 @@ function contatosDaFicha(ctx) {
         }
         itens.push(...unicos.values());
     }
+    itens.forEach((c, i) => { c.indice = i; });
     return itens;
 }
 
 // O contato tentado continua perguntando como foi mesmo depois de a ficha se atualizar.
 const tentados = new Set();
 const chaveTentativa = (ctx, chave) => (ctx.pessoa?.id ?? ctx.nome) + ":" + chave;
-function cartaoContato(c, ctx, marcas, destaque) {
-    const { esc, icon, marca } = ctx.pecas;
-    const tipo = tiposContato[c.tipo];
-    const status = marcas[c.chave];
-    const opcoes = Object.keys(marcasContato);
-    const nacional = c.valor.replace(/\D/g, "").replace(/^55(?=\d{11}$)/, "");
-    const celular = c.tipo === "telefone" && /^(?:\+55)?[\d ().-]+$/.test(c.valor) && /^[1-9]\d9\d{8}$/.test(nacional);
-    // No celular o contato abre num toque, e só depois a ficha pergunta como foi.
-    const falar = [
-        c.tipo === "telefone" && /^[1-9]\d{9,10}$/.test(nacional.replace(/^55(?=\d{10}$)/, "")) && ["Ligar", "telefone", "tel:+55" + nacional.replace(/^55(?=\d{10}$)/, "")],
-        celular && ["WhatsApp", "telefone", "https://wa.me/55" + nacional],
-        c.tipo === "email" && /^[^\s<>@?]+@[^\s<>@?]+$/.test(c.valor) && ["Escrever", "email", "mailto:" + encodeURIComponent(c.valor).replace("%40", "@")],
-        c.tipo === "home" && ["Ver no Mapa", "pin", "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(c.valor)],
-    ].filter(Boolean);
-    const link = c.tipo === "home" ? ["Ver no Mapa", "mapa", "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(c.valor)]
-        : celular ? ["Abrir no WhatsApp", "telefone", "https://wa.me/55" + nacional]
-        : c.tipo === "email" && /^[^\s<>@?]+@[^\s<>@?]+$/.test(c.valor) ? ["Escrever E-mail", "email", "mailto:" + encodeURIComponent(c.valor).replace("%40", "@")] : null;
-    return `<article class="fpContato" data-fp-contato="${esc(c.chave)}" data-fp-marca="${esc(status)}" ${tentados.has(chaveTentativa(ctx, c.chave)) && !status ? "data-fp-tentado" : ""}>
-        ${categoria(tipo.icone)}<div><small>${tipo.titulo}</small><b>${esc(c.valor)}</b>
-        ${c.apoio ? `<small>${esc(c.apoio)}</small>` : ""}
-        ${c.fontes.size || c.data ? `<small>${esc([c.fontes.size ? c.fontes.size + (c.fontes.size === 1 ? " Fonte" : " Fontes") : "", c.data].filter(Boolean).join(", "))}</small>` : ""}
-        <div class="fpMarcas">${[...c.fontes].map(([chave, f]) => {
-            const branding = f.marca ?? ctx.marcas?.[chave];
-            return branding ? marca(branding) : "";
-        }).join("")}${Object.hasOwn(marcasContato, status) ? selo(ctx, ...marcasContato[status]) : ""}</div></div>
-        <div class="fpAcoes">${status === "descartado" ? botao("Limpar", 'data-fp-limpar') :
-            `${falar.map(([rotulo, glyph, url]) => `<a class="odBotao fpFalar${destaque && c.tipo === "telefone" && rotulo === "Ligar" ? " principal" : ""}" href="${esc(url)}" data-fp-falar ${/^https/.test(url) ? 'target="_blank" rel="noopener noreferrer"' : ""}>${rotulo === "WhatsApp" ? globalThis.iconeWhatsapp : icon(glyph)}${rotulo}</a>`).join("")}
-            <div class="fpFoi" role="group" aria-label="Como Foi o Contato com ${esc(c.valor)}?"><b>Como Foi?</b>${opcoes.map((opcao, i) => botao(tipo.respostas[i], `data-fp-foi="${opcao}"`)).join("")}</div>
-            <select class="odCampo" data-fp-como aria-label="Como Foi o Contato com ${esc(c.valor)}?">
-                <option value="" ${status ? "" : "selected"}>Como Foi?</option>
-                ${opcoes.map((opcao, i) => `<option value="${opcao}" ${status === opcao ? "selected" : ""}>${tipo.respostas[i]}</option>`).join("")}
-            </select>
-            ${botao(icon("copiar"), 'data-fp-copiar title="Copiar" aria-label="Copiar"')}
-            ${destaque && link ? `<a class="odBotao fpAtalho" href="${esc(link[2])}" title="${link[0]}" aria-label="${link[0]}" ${celular ? "data-fp-whatsapp" : ""} ${c.tipo === "email" ? "" : 'target="_blank" rel="noopener noreferrer"'}>${icon(link[1])}</a>` : ""}
-            ${status ? botao("Limpar", "data-fp-limpar") : ""}`}</div></article>`;
+const externo = url => /^https/.test(url) ? 'target="_blank" rel="noopener noreferrer"' : "";
+const simboloContato = (glyph, icon) => glyph === "whatsapp" ? globalThis.iconeWhatsapp : icon(glyph);
+
+function linksDoContato(c) {
+    const nacional = c.valor.replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "");
+    if (c.tipo === "telefone") {
+        if (!/^(?:\+55)?[\d ().-]+$/.test(c.valor) || !/^[1-9]\d{9,10}$/.test(nacional)) return [];
+        return [["Ligar", "telefone", "tel:+55" + nacional], /^[1-9]\d9\d{8}$/.test(nacional) && ["WhatsApp", "whatsapp", "https://wa.me/55" + nacional]].filter(Boolean);
+    }
+    if (c.tipo === "email") return /^[^\s<>@?]+@[^\s<>@?]+$/.test(c.valor) ? [["E-mail", "email", "mailto:" + encodeURIComponent(c.valor).replace("%40", "@")]] : [];
+    return [["Rota", "mapa", "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(c.valor)]];
 }
 
+// Confirmado primeiro, descartado por último. Entre os outros vale o que mais fontes trazem e o mais novo.
+function ordenarContatos(contatos, marcas) {
+    const peso = { confirmado: 0, descartado: 2 };
+    return [...contatos].sort((a, b) => (peso[marcas[a.chave]] ?? 1) - (peso[marcas[b.chave]] ?? 1)
+        || b.fontes.size - a.fontes.size || (b.ordemData || "").localeCompare(a.ordemData || ""));
+}
+
+function apoioContato(c, status, esc) {
+    if (Object.hasOwn(marcasContato, status)) return `<small data-tom="${marcasContato[status][0]}">${marcasContato[status][1]}</small>`;
+    if (c.comuns.length) return `<small data-tom="at">Também de ${esc(texto(c.comuns[0]))}${c.comuns.length > 1 ? ` e mais ${c.comuns.length - 1}` : ""}</small>`;
+    const apoio = [c.fontes.size > 0 && plural(c.fontes.size, "Fonte", "Fontes"), c.data].filter(Boolean).join(", ") || c.apoio;
+    return apoio ? `<small>${esc(apoio)}</small>` : "";
+}
+
+// O contato tentado abre sozinho a pergunta. Nos outros, um toque no contato mostra as opções.
+function detalheContato(c, ctx, status, aberto) {
+    const { esc, icon, marca } = ctx.pecas, tipo = tiposContato[c.tipo];
+    const selos = [...c.fontes].map(([chave, f]) => f.marca ?? ctx.marcas?.[chave]).filter(Boolean).map(marca).join("");
+    return `<div class="fpDetalhe" id="fpContato-${esc(c.indice)}" ${aberto ? "" : "hidden"}>
+        <div class="fpFoi" role="group" aria-label="Como Foi o Contato com ${esc(c.valor)}?"><b>Como Foi?</b>${Object.keys(marcasContato).map((opcao, i) =>
+            botao(tipo.respostas[i], `data-fp-foi="${opcao}" aria-pressed="${status === opcao}"`)).join("")}</div>
+        <div class="fpAcoes">${selos ? `<span class="fpMarcas">${selos}</span>` : ""}${botao(icon("copiar") + "Copiar", "data-fp-copiar")}
+            ${status ? botao("Limpar", "data-fp-limpar") : ""}</div></div>`;
+}
+
+function linhaContato(c, ctx, marcas) {
+    const { esc, icon } = ctx.pecas, status = marcas[c.chave], tentado = tentados.has(chaveTentativa(ctx, c.chave)) && !status;
+    return `<li class="fpContato" data-fp-contato="${esc(c.chave)}" data-fp-marca="${esc(status)}" ${tentado ? "data-fp-tentado" : ""}>
+        <button type="button" class="fpAbre" data-fp-abre aria-expanded="${tentado}" aria-controls="fpContato-${esc(c.indice)}"><b>${esc(c.valor)}</b>${apoioContato(c, status, esc)}</button>
+        ${linksDoContato(c).reverse().map(([rotulo, glyph, url]) => `<a class="fpRedondo" href="${esc(url)}" data-fp-falar="${glyph}" ${externo(url)}
+            aria-label="${{ Ligar: "Ligar para", WhatsApp: "WhatsApp para", "E-mail": "Escrever para" }[rotulo]} ${esc(c.valor)}">${simboloContato(glyph, icon)}</a>`).join("")}
+        ${detalheContato(c, ctx, status, tentado)}</li>`;
+}
+
+// O satélite vem sozinho só nos dois primeiros endereços: cada imagem é paga.
+function cartaoEndereco(c, ctx, marcas, posicao) {
+    const { esc, icon } = ctx.pecas, status = marcas[c.chave], tentado = tentados.has(chaveTentativa(ctx, c.chave)) && !status;
+    const [rua, ...resto] = c.valor.split(/,\s*(?!\d)/);
+    return `<li class="fpContato fpEndereco" data-fp-contato="${esc(c.chave)}" data-fp-marca="${esc(status)}" ${tentado ? "data-fp-tentado" : ""}>
+        ${c.previa?.token ? `<button type="button" class="fpMapa" data-fp-mapa="${esc(c.previa.token)}" ${posicao < 2 ? "data-fp-ja" : ""} aria-haspopup="dialog"
+            aria-label="Ver ${esc(rua)} do Alto e da Rua"><span>${icon("pin")}${posicao < 2 ? "" : "Ver Imagem"}</span></button>` : ""}
+        <button type="button" class="fpAbre" data-fp-abre aria-expanded="${tentado}" aria-controls="fpContato-${esc(c.indice)}"><b>${esc(rua)}</b>
+            ${resto.length ? `<small>${esc(resto.join(", "))}</small>` : ""}${apoioContato(c, status, esc)}</button>
+        ${linksDoContato(c).map(([rotulo, glyph, url]) => `<a class="odBotao" href="${esc(url)}" data-fp-falar ${externo(url)}>${icon(glyph)}${rotulo}</a>`).join("")}
+        ${detalheContato(c, ctx, status, tentado)}</li>`;
+}
+
+const VISIVEIS = 6;
 function listaContatos(contatos, ctx, marcas) {
-    const melhores = Object.keys(tiposContato).map(tipo => contatos.filter(c => c.tipo === tipo && marcas[c.chave] !== "descartado")
-        .sort((a, b) => Number(marcas[b.chave] === "confirmado") - Number(marcas[a.chave] === "confirmado")
-            || b.fontes.size - a.fontes.size || (b.ordemData || "").localeCompare(a.ordemData || ""))[0]);
-    const outros = contatos.filter(c => !melhores.includes(c));
-    return `<div class="fpMelhores">${Object.entries(tiposContato).map(([tipo, info], i) => melhores[i]
-        ? cartaoContato(melhores[i], ctx, marcas, true)
-        : `<article class="fpContato">${categoria(info.icone)}<div><small>${info.titulo}</small>
-            <b>${contatos.some(c => c.tipo === tipo) ? "Todos Descartados" : "Não Informado"}</b></div></article>`).join("")}</div>
-        ${outros.length ? secao("Outros Contatos", outros.map(c => cartaoContato(c, ctx, marcas, false)).join("")) : ""}`;
+    const grupo = (tipo, um, varios, linha, max = VISIVEIS) => {
+        const itens = ordenarContatos(contatos.filter(c => c.tipo === tipo), marcas).map((c, i) => linha(c, ctx, marcas, i));
+        return itens.length ? `<section class="fpGrupo" data-fp-tipo="${tipo}"><h3>${itens.length === 1 ? um : varios}</h3><ul class="fpCaixa">${itens.slice(0, max).join("")}</ul>
+            ${itens.length > max ? `<details><summary class="odBotao">Ver Mais ${itens.length - max}</summary><ul class="fpCaixa">${itens.slice(max).join("")}</ul></details>` : ""}</section>` : "";
+    };
+    const falar = grupo("telefone", "Telefone", "Telefones", linhaContato) + grupo("email", "E-mail", "E-mails", linhaContato);
+    const lugares = grupo("home", "Endereço", "Endereços", cartaoEndereco, 2);
+    return `${falar ? `<div>${falar}</div>` : ""}${lugares ? `<div>${lugares}</div>` : ""}`;
+}
+
+// O endereço de perto: satélite e, pedida só agora, a fachada com a data da foto.
+async function abrirEndereco(c, ctx, origem) {
+    const { esc } = ctx.pecas, corpo = document.createElement("div");
+    corpo.className = "modoEstudio fpLugar";
+    corpo.innerHTML = `<p>${esc(c.valor)}</p><p role="status">Buscando a Imagem</p>`;
+    globalThis.EstudioGaveta.abrir({ titulo: "Endereço", corpo, origem });
+    const previa = await ctx.previaLocal(c.previa.token, true).catch(() => null);
+    const figura = (imagem, legenda) => `<figure><img src="${esc(imagem)}" alt="" width="640" height="320"><figcaption>${esc(legenda)}</figcaption></figure>`;
+    const ausente = { sem_cobertura: "O Google não tem foto desta rua.", endereco_impreciso: "Falta o número exato para mostrar a fachada." };
+    corpo.lastElementChild.outerHTML = !previa ? '<p role="status">Imagem Indisponível</p>'
+        : (previa.fachada ? figura(previa.fachada.preview, previa.fachada.capturada_em_rotulo ? "Vista da Rua, foto de " + previa.fachada.capturada_em_rotulo : "Vista da Rua, data da foto não informada")
+            : ausente[previa.fachada_ausente] ? `<p>${ausente[previa.fachada_ausente]}</p>` : "")
+        + figura(previa.satelite.preview, previa.ponto?.precisao === "aproximada" ? "Vista do Alto, centro da região" : "Vista do Alto");
 }
 
 const localizar = {
     html(ctx) {
-        return tela(`<div class="fpContatos" data-fp-contatos>${listaContatos(contatosDaFicha(ctx), ctx, ctx.estado?.marcas ?? {})}</div>
-            <p class="fpRetorno" role="status" data-fp-retorno hidden></p>`);
+        const contatos = contatosDaFicha(ctx);
+        return tela(contatos.length ? `<div class="fpContatos" data-fp-contatos>${listaContatos(contatos, ctx, ctx.estado?.marcas ?? {})}</div>
+            <p class="fpRetorno" role="status" data-fp-retorno hidden></p>` : semDados);
     },
     ligar(el, ctx) {
+        const lista = el.querySelector("[data-fp-contatos]");
+        if (!lista) return () => {};
         const contatos = contatosDaFicha(ctx);
         const marcas = { ...ctx.estado?.marcas };
-        const lista = el.querySelector("[data-fp-contatos]");
         const retorno = el.querySelector("[data-fp-retorno]");
+        const imagens = new Map();
         let gravando = false;
         let ativo = true;
         const informar = frase => { if (ativo) { retorno.hidden = false; retorno.textContent = frase; } };
-        const botoes = "[data-fp-como], [data-fp-foi], [data-fp-limpar]";
-        const agir = async evento => {
-            const b = evento.target.closest(evento.type === "change" ? "[data-fp-como]" : "[data-fp-copiar], [data-fp-limpar], [data-fp-falar], [data-fp-foi]");
+        const pintar = () => {
+            lista.innerHTML = listaContatos(contatos, ctx, marcas);
+            mostrarImagens();
+        };
+        const mostrarImagens = () => lista.querySelectorAll("[data-fp-mapa]").forEach(async b => {
+            const token = b.dataset.fpMapa;
+            if (!imagens.has(token)) {
+                if (!b.hasAttribute("data-fp-ja")) return;
+                imagens.set(token, ctx.previaLocal(token).catch(() => null));
+            }
+            const satelite = (await imagens.get(token))?.satelite;
+            if (!ativo || !b.isConnected) return;
+            // Sem imagem, o cartão fica só com o endereço.
+            if (!satelite) return b.remove();
+            const imagem = new Image(640, 320);
+            imagem.alt = "";
+            imagem.src = satelite.preview;
+            imagem.onload = () => b.replaceChildren(imagem);
+            imagem.onerror = () => b.remove();
+        });
+        const abrir = (item, aberto) => {
+            item.querySelector("[data-fp-abre]").setAttribute("aria-expanded", String(aberto));
+            item.querySelector(".fpDetalhe").hidden = !aberto;
+        };
+        const tirarClique = ouvir(el, "click", async evento => {
+            const b = evento.target.closest("[data-fp-abre], [data-fp-mapa], [data-fp-copiar], [data-fp-limpar], [data-fp-falar], [data-fp-foi]");
             if (!b) return;
-            const cartao = b.closest("[data-fp-contato]"), chave = cartao.dataset.fpContato;
+            const item = b.closest("[data-fp-contato]"), chave = item.dataset.fpContato, contato = contatos.find(c => String(c.chave) === chave);
+            if (b.hasAttribute("data-fp-mapa")) return abrirEndereco(contato, ctx, b);
+            if (b.hasAttribute("data-fp-abre")) return abrir(item, b.getAttribute("aria-expanded") !== "true");
             if (b.hasAttribute("data-fp-falar")) {
                 tentados.add(chaveTentativa(ctx, chave));
-                if (!marcas[chave]) cartao.setAttribute("data-fp-tentado", "");
+                if (!marcas[chave]) { item.setAttribute("data-fp-tentado", ""); abrir(item, true); }
                 return;
             }
             if (b.hasAttribute("data-fp-copiar")) {
                 try {
-                    await navigator.clipboard.writeText(contatos.find(c => String(c.chave) === chave).valor);
+                    await navigator.clipboard.writeText(contato.valor);
                     informar("Copiado");
                 } catch { informar("Não Foi Possível Copiar"); }
                 return;
             }
             if (gravando) return;
-            const status = b.dataset.fpFoi || b.value || null;
-            if (evento.type === "change" && !status) {
-                b.value = marcas[chave] ?? "";
-                return;
-            }
+            const status = b.dataset.fpFoi || null;
+            const botoes = lista.querySelectorAll("[data-fp-foi], [data-fp-limpar]");
             gravando = true;
             retorno.hidden = true;
-            lista.querySelectorAll(botoes).forEach(controle => { controle.disabled = true; });
+            botoes.forEach(controle => { controle.disabled = true; });
             try {
                 if (await ctx.marcarContato(chave, status) === false) throw Error();
                 if (status) marcas[chave] = status;
                 else delete marcas[chave];
                 tentados.delete(chaveTentativa(ctx, chave));
                 if (!ativo) return;
-                lista.innerHTML = listaContatos(contatos, ctx, marcas);
-                const contato = [...lista.querySelectorAll("[data-fp-contato]")].find(c => c.dataset.fpContato === chave);
-                contato?.querySelector(botoes)?.focus();
+                pintar();
+                [...lista.querySelectorAll("[data-fp-contato]")].find(c => c.dataset.fpContato === chave)?.querySelector("[data-fp-abre]").focus();
                 informar(status ? marcasContato[status][1] : "Marcação Removida");
             } catch {
-                if (!ativo) return;
-                if (evento.type === "change") b.value = marcas[chave] ?? "";
                 informar("Não Foi Possível Guardar a Marcação");
             } finally {
                 gravando = false;
-                if (ativo) lista.querySelectorAll(botoes).forEach(controle => { controle.disabled = false; });
+                botoes.forEach(controle => { controle.disabled = false; });
             }
-        };
-        const tirarClique = ouvir(el, "click", agir);
-        const tirarMudanca = ouvir(el, "change", agir);
-        return () => { ativo = false; tirarClique(); tirarMudanca(); };
+        });
+        mostrarImagens();
+        return () => { ativo = false; tirarClique(); };
     },
 };
 
@@ -337,173 +449,124 @@ function dadosVinculos(ctx) {
 const percentual = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 4 });
 const rotuloParte = parte => percentual.format(parte) + "%";
 
-function noVinculo(no, ctx) {
-    const { esc } = ctx.pecas;
-    const apoio = [no.relacao, no.desde && "Desde " + no.desde, no.situacao, no.parte != null && rotuloParte(no.parte)].filter(Boolean);
-    return botao(`<span class="fpAvatar" aria-hidden="true">${esc(no.iniciais)}</span><span><b>${esc(no.nome)}</b>
-        ${apoio.length ? `<small>${esc(apoio.join(", "))}</small>` : ""}</span>`,
-        `${no.hipotese ? "data-fp-indicio " : ""}data-fp-no="${esc(no.id)}" aria-pressed="false"`);
+const pontes = { telefone: ["telefone", "Mesmo Telefone"], email: ["email", "Mesmo E-mail"], home: ["pin", "Mesmo Endereço"] };
+
+/**
+ * Cada motivo é um fio entre a pessoa e o vínculo. Fio cheio: consta em documento. Tracejado: pista
+ * para conferir. Quem só divide um contato com a pessoa entra como pista, sem ligação direta.
+ */
+function elosVinculos(ctx) {
+    const elos = new Map(dadosVinculos(ctx).map(no => [no.id, { ...no, motivos: [[no.hipotese ? "rede" : no.familia ? "identidade" : "empresa",
+        no.parte != null ? `${no.relacao || "Sociedade"}, ${rotuloParte(no.parte)}` : no.relacao || "Vínculo", !no.hipotese]] }]));
+    for (const [tipo, [glyph, rotulo]] of Object.entries(pontes)) for (const { n } of ctx.grupos?.[tipo] ?? []) for (const outro of ctx.compartilhados?.(n) ?? []) {
+        const id = String(outro.id), nome = outro.rotulo;
+        if (!nome) continue;
+        if (!elos.has(id)) elos.set(id, { id, nome, iniciais: globalThis.identidadeEstudio.iniciais(nome, outro.tipo_pessoa), hipotese: true, relacao: "",
+            perfil: ctx.perfis?.[id], documento: outro.documento || (/^(?:pf|pj)_/.test(id) ? id.split("_")[1] : ""), motivos: [] });
+        const { motivos } = elos.get(id);
+        if (!motivos.some(m => m[1] === rotulo)) motivos.push([glyph, rotulo, false]);
+    }
+    return [...elos.values()].sort((a, b) => b.motivos.length - a.motivos.length);
 }
 
-function painelVinculo(no, nos, ligados, ctx) {
-    const { esc } = ctx.pecas;
+function fiosVinculo(no, ctx) {
+    const { esc, icon } = ctx.pecas, n = no.motivos.length, altura = Math.max(76, n * 46);
+    const y = k => altura / 2 + (k - (n - 1) / 2) * 44;
+    const fio = (k, classe) => `<path class="${classe}" style="--n:${k}" pathLength="1" d="M0 ${altura / 2}C40 ${altura / 2} 36 ${y(k)} 72 ${y(k)}H148C184 ${y(k)} 180 ${altura / 2} 220 ${altura / 2}"/>`;
+    return `<div class="fpFios" style="height:${altura}px"><span class="fpAvatar" aria-hidden="true">${esc(ctx.iniciais || "")}</span>
+        <div class="fpFeixe"><svg viewBox="0 0 220 ${altura}" preserveAspectRatio="none" aria-hidden="true">${no.motivos.map(([, , registro], k) =>
+            fio(k, registro ? "fpFio" : "fpFio fpPista") + fio(k, "fpLuz")).join("")}</svg>
+            <ul>${no.motivos.map(([glyph, rotulo], k) => `<li style="top:${y(k)}px">${icon(glyph)}${esc(rotulo)}</li>`).join("")}</ul></div>
+        <span class="fpAvatar" aria-hidden="true">${esc(no.iniciais)}</span></div>`;
+}
+
+function linhaVinculo(no, nos, ligados, ctx) {
+    const { esc } = ctx.pecas, id = `fpVinculo-${ctx.elos.indexOf(no)}`;
+    const apoio = [...new Set(no.motivos.map(m => m[1]))].slice(0, 2).join(", ") + (no.motivos.length > 2 ? ` e mais ${no.motivos.length - 2}` : "");
     const relacoes = ligados.filter(l => String(l.de) === no.id || String(l.para) === no.id).map(l => {
         const outro = nos.find(n => n.id === String(String(l.de) === no.id ? l.para : l.de));
-        if (!outro) return "";
-        return `<li>${esc(outro.nome)}${l.motivo ? ", " + esc(l.motivo) : ""}</li>`;
-    }).filter(Boolean);
-    return `<div><h3>${esc([no.nome, no.relacao].filter(Boolean).join(", "))}</h3>
-        <p>${esc(no.motivo || "Motivo Não Informado")}</p>
-        ${relacoes.length ? `<ul class="fpLigados" aria-label="Ligados entre Si">${relacoes.join("")}</ul>` : ""}</div>
-        ${idPositivo(no.perfil) ? `<a class="odBotao" href="#perfil/${esc(no.perfil)}" data-fp-perfil>Abrir Ficha</a>`
-            : globalThis.EstudioAlvos?.botaoAchado(no.documento, no.nome, "Vínculo de " + ctx.nome) || ""}`;
+        return outro ? `<li>Também se liga a ${esc(outro.nome)}.${l.motivo ? " " + esc(texto(l.motivo)) : ""}</li>` : "";
+    }).join("");
+    const fatos = [no.motivo, no.desde && "Desde " + no.desde, no.situacao && "Situação " + no.situacao].filter(Boolean).map(f => texto(f).replace(/\.$/, "") + ".").join(" ");
+    return `<li class="fpElo" data-fp-no="${esc(no.id)}">
+        <button type="button" class="fpAbre" data-fp-elo aria-expanded="false" aria-controls="${id}"><span class="fpAvatar" ${no.motivos.some(m => m[2]) ? "" : "data-pista"} aria-hidden="true">${esc(no.iniciais)}</span>
+            <span><b>${esc(no.nome)}</b><small>${esc(texto(apoio))}</small></span><span class="fpMotivos" ${no.motivos.length > 1 ? "data-varios" : ""}>${plural(no.motivos.length, "Motivo", "Motivos")}</span></button>
+        <div class="fpDetalhe" id="${id}" hidden>${fiosVinculo(no, ctx)}
+            ${fatos ? `<p>${esc(fatos)}</p>` : ""}${relacoes ? `<ul class="fpLigados">${relacoes}</ul>` : ""}
+            <div class="fpAcoes">${idPositivo(no.perfil) ? `<a class="odBotao principal" href="#perfil/${esc(no.perfil)}" data-fp-perfil>Abrir Ficha</a>`
+                : globalThis.EstudioAlvos?.botaoAchado(no.documento, no.nome, "Vínculo de " + ctx.nome) || ""}
+                ${ctx.abrirQuadro ? botao("Ver no Quadro", "data-fp-quadro") : ""}</div></div></li>`;
 }
 
 const vinculos = {
     html(ctx) {
         const { esc, icon } = ctx.pecas;
-        // No celular a lista se lê melhor. O desenho fica a um toque.
-        const emLista = matchMedia("(max-width: 860px)").matches;
-        const nos = dadosVinculos(ctx);
+        const nos = ctx.elos = elosVinculos(ctx);
         if (!nos.length) return tela(semDados);
+        const ligados = ctx.leitura?.vinculos?.ligados ?? [];
         const socios = ctx.pj ? nos.filter(n => n.sociedade) : [];
         const total = socios.reduce((soma, n) => soma + (n.parte ?? 0), 0);
         const barra = socios.every(n => n.parte != null) && total > 0 && total <= 100
             ? `<div class="fpParticipacao"><h3>Participação dos Sócios</h3><div class="fpBarra" aria-hidden="true">
                 ${socios.map(n => `<span style="flex-basis:${esc(n.parte)}%"></span>`).join("")}</div>
                 <ul>${socios.map(n => `<li>${esc(n.nome)}, <b>${esc(rotuloParte(n.parte))}</b></li>`).join("")}</ul></div>` : "";
-        const lados = [
-            ["Família", nos.filter(n => n.familia)],
-            [ctx.pj ? "Sócios e Outros" : "Empresas e Outros", nos.filter(n => !n.familia)],
-        ].filter(([, lado]) => lado.length);
-        return tela(`${barra}<div class="odAbas fpAbas" aria-label="Formato dos Vínculos">
-            <button type="button" class="odAba" data-fp-vista="rede" aria-pressed="${!emLista}">Ver Desenho</button>
-            <button type="button" class="odAba" data-fp-vista="lista" aria-pressed="${emLista}">Ver Lista</button></div>
-            <div data-fp-vista-rede ${emLista ? "hidden" : ""}><div class="fpRede" data-fp-lados="${esc(lados.length)}"><svg aria-hidden="true"></svg>
-                <div class="fpRaiz"><span class="fpAvatar">${ctx.iniciais ? esc(ctx.iniciais) : categoria(ctx.pj ? "empresa" : "identidade")}</span><b>${esc(ctx.nome)}</b></div>
-                ${lados.map(([titulo, lado], i) => `<section class="fpLado" data-fp-lado="${esc(i)}"><h3>${titulo}</h3>
-                    ${lado.slice(0, 3).map(n => noVinculo(n, ctx)).join("")}
-                    ${lado.length > 3 ? botao("Mais " + esc(lado.length - 3), 'data-fp-vista="lista"') : ""}</section>`).join("")}</div>
-                <ul class="fpLegenda"><li>Registro</li><li>Indício</li><li>Ligados entre Si</li></ul>
-                ${ctx.abrirQuadro ? botao("Abrir no Quadro", "data-fp-quadro") : ""}</div>
-            <div data-fp-vista-lista ${emLista ? "" : "hidden"}>
-                <label class="fpBusca">${icon("busca")}<input type="search" class="odCampo" data-fp-busca aria-label="Buscar nas Ligações" placeholder="Buscar nome ou relação"></label>
-                <div class="fpListaVinculos">${lados.map(([titulo, lado]) => `<section><h3>${titulo}</h3>${lado.map(n => noVinculo(n, ctx)).join("")}</section>`).join("")}</div>
-                <p class="fpVazio" data-fp-sem-busca hidden>Ninguém com Esse Nome ou Relação</p></div>
-            <div class="fpPainel fpMotivo" data-fp-motivo></div>`);
+        const registro = n => n.motivos.some(m => m[2]);
+        const bloco = (titulo, apoio, lado) => lado.length ? `<section class="fpGrupo"><h3>${titulo}</h3><small>${apoio}</small>
+            <ul class="fpCaixa">${lado.map(n => linhaVinculo(n, nos, ligados, ctx)).join("")}</ul></section>` : "";
+        const tipos = [["Família", nos.some(n => n.familia)], ["Empresas e Sócios", nos.some(n => registro(n) && !n.familia)], ["Contato em Comum", nos.some(n => n.motivos.some(m => m[1].startsWith("Mesmo")))]].filter(t => t[1]);
+        return tela(`${barra}${nos.length > 6 ? `<label class="fpBusca">${icon("busca")}<input type="search" class="odCampo" data-fp-busca aria-label="Buscar nos Vínculos" placeholder="Buscar nome ou relação"></label>` : ""}
+            ${tipos.length > 1 ? `<div class="odPilulas" role="group" aria-label="Filtrar os Vínculos">${[["Todos"], ...tipos].map(([t], i) => `<button type="button" class="odPilula" data-fp-filtro="${i ? t : ""}" aria-pressed="${!i}">${t}</button>`).join("")}</div>` : ""}
+            <div class="fpListaVinculos">${bloco("Consta em Documento", "Cadastro, quadro societário ou registro", nos.filter(registro))}
+                ${bloco("Pistas para Conferir", "Dado em comum não prova ligação", nos.filter(n => !registro(n)))}</div>
+            <p class="fpVazio" data-fp-sem-busca hidden>Ninguém com Esse Nome ou Relação</p>`);
     },
     ligar(el, ctx) {
-        const rede = el.querySelector(".fpRede");
-        if (!rede) return () => {};
-        const { esc } = ctx.pecas;
-        const nos = dadosVinculos(ctx);
-        const porId = new Map(nos.map(n => [n.id, n]));
-        const ligados = ctx.leitura?.vinculos?.ligados ?? [];
-        const desenho = el.querySelector("[data-fp-vista-rede]");
-        const lista = el.querySelector("[data-fp-vista-lista]");
-        const buscaEl = lista.querySelector("[data-fp-busca]");
-        const painel = el.querySelector("[data-fp-motivo]");
-        const svg = rede.querySelector("svg");
-        const lados = Number(rede.dataset.fpLados);
-        const nosRede = new Map([...rede.querySelectorAll("[data-fp-no]")].map(n => [n.dataset.fpNo, n]));
-        const botoes = el.querySelectorAll("[data-fp-no]");
-        let selecionado;
-
-        function desenharLinhas() {
-            if (desenho.hidden || !rede.clientWidth) return;
-            const caixa = rede.getBoundingClientRect();
-            const ponto = no => {
-                const { left, top, width, height } = no.getBoundingClientRect();
-                return [left - caixa.left + width / 2, top - caixa.top + height / 2];
-            };
-            const raiz = ponto(rede.querySelector(".fpRaiz .fpAvatar"));
-            const linha = ([x1, y1], [x2, y2], classe = "") =>
-                `<line x1="${esc(x1)}" y1="${esc(y1)}" x2="${esc(x2)}" y2="${esc(y2)}" class="${classe}"/>`;
-            const ligacao = ligados.map(({ de, para }) => {
-                const a = nosRede.get(String(de)), b = nosRede.get(String(para));
-                if (!a || !b) return "";
-                const lado = a.closest(".fpLado");
-                if (lado !== b.closest(".fpLado")) return linha(ponto(a), ponto(b), "fpLinhaLigada");
-                // Do mesmo lado, a ligação contorna os cartões por fora em vez de passar atrás deles.
-                const fora = lados > 1 && lado.dataset.fpLado === "0" ? -1 : 1;
-                const { left, right } = lado.getBoundingClientRect();
-                const x = (fora < 0 ? left : right) - caixa.left, [, y1] = ponto(a), [, y2] = ponto(b);
-                return `<path d="M${esc(x)} ${esc(y1)}h${7 * fora}V${esc(y2)}h${-7 * fora}" class="fpLinhaLigada"/>`;
-            }).join("");
-            // Com a pessoa em cima, um tronco desce entre as colunas e entra em cada cartão. Numa coluna só, chega ao primeiro.
-            const empilhada = rede.querySelector(".fpLado").getBoundingClientRect().top - caixa.top > raiz[1];
-            const tracos = [...nosRede].map(([id, no], i) => {
-                const classe = porId.get(id).hipotese ? "fpLinhaIndicio" : "", [x, y] = ponto(no), { width, height } = no.getBoundingClientRect();
-                const borda = x + (x < raiz[0] ? width : -width) / 2;
-                if (!empilhada) return linha(raiz, [borda, y], classe);
-                if (lados === 1) return i ? "" : linha(raiz, [raiz[0], y - height / 2], classe);
-                return `<path d="M${esc(raiz[0])} ${esc(raiz[1])}V${esc(y)}H${esc(borda)}" class="${classe}"/>`;
-            }).join("");
-            svg.innerHTML = tracos + ligacao;
-        }
-
-        function selecionar(no) {
-            selecionado = no;
-            const vizinhos = new Set(ligados.flatMap(l => String(l.de) === no.id ? [String(l.para)] : String(l.para) === no.id ? [String(l.de)] : []));
-            for (const b of botoes) {
-                b.setAttribute("aria-pressed", String(b.dataset.fpNo === no.id));
-                b.toggleAttribute("data-fp-ligado", vizinhos.has(b.dataset.fpNo));
+        const linhas = [...el.querySelectorAll("[data-fp-no]")];
+        if (!linhas.length) return () => {};
+        const porId = new Map(ctx.elos.map(n => [n.id, n]));
+        const campo = el.querySelector("[data-fp-busca]");
+        let filtro = "";
+        const abrir = (linha, aberto) => {
+            linha.querySelector("[data-fp-elo]").setAttribute("aria-expanded", String(aberto));
+            linha.querySelector(".fpDetalhe").hidden = !aberto;
+        };
+        const casa = no => !filtro || (filtro === "Família" ? no.familia : filtro === "Contato em Comum" ? no.motivos.some(m => m[1].startsWith("Mesmo")) : !no.familia && no.motivos.some(m => m[2]));
+        const filtrar = () => {
+            const termo = busca(campo?.value).trim();
+            for (const linha of linhas) {
+                const no = porId.get(linha.dataset.fpNo);
+                linha.hidden = !casa(no) || !busca([no.nome, no.situacao, ...no.motivos.map(m => m[1])].filter(Boolean).join(" ")).includes(termo);
             }
-            painel.innerHTML = painelVinculo(no, nos, ligados, ctx);
-            painel.hidden = false;
-        }
-
-        selecionar(nos[0]);
-        const observador = new ResizeObserver(desenharLinhas);
-        observador.observe(rede);
-        desenharLinhas();
+            for (const grupo of el.querySelectorAll(".fpGrupo")) grupo.hidden = !grupo.querySelector("[data-fp-no]:not([hidden])");
+            el.querySelector("[data-fp-sem-busca]").hidden = linhas.some(l => !l.hidden);
+        };
+        abrir(linhas[0], true);
         const tirarClique = ouvir(el, "click", evento => {
-            const b = evento.target.closest("[data-fp-vista], [data-fp-no], [data-fp-perfil], [data-achado], [data-fp-quadro]");
+            const b = evento.target.closest("[data-fp-elo], [data-fp-filtro], [data-fp-perfil], [data-achado], [data-fp-quadro]");
             if (!b) return;
+            const linha = b.closest("[data-fp-no]");
             if (b.hasAttribute("data-fp-quadro")) return ctx.abrirQuadro(b);
-            if (b.hasAttribute("data-fp-no")) {
-                selecionar(porId.get(b.dataset.fpNo));
-                return painel.scrollIntoView({ block: "nearest" });
+            if (b.hasAttribute("data-fp-elo")) {
+                const aberto = b.getAttribute("aria-expanded") !== "true";
+                linhas.forEach(l => abrir(l, l === linha && aberto));
+                return linha.scrollIntoView({ block: "nearest" });
+            }
+            if (b.hasAttribute("data-fp-filtro")) {
+                filtro = b.dataset.fpFiltro;
+                el.querySelectorAll("[data-fp-filtro]").forEach(p => p.setAttribute("aria-pressed", String(p === b)));
+                return filtrar();
             }
             if (b.hasAttribute("data-achado")) {
                 evento.stopPropagation();
                 return globalThis.EstudioAlvos.abrirAchado(b);
             }
-            if (b.hasAttribute("data-fp-perfil")) {
-                if (evento.metaKey || evento.ctrlKey || evento.shiftKey || evento.altKey) return;
-                evento.preventDefault();
-                evento.stopPropagation();
-                return ctx.abrirPerfil(selecionado.perfil);
-            }
-            desenho.hidden = b.dataset.fpVista !== "rede";
-            lista.hidden = !desenho.hidden;
-            el.querySelectorAll(".odAba[data-fp-vista]").forEach(aba =>
-                aba.setAttribute("aria-pressed", String(aba.dataset.fpVista === b.dataset.fpVista)));
-            if (lista.hidden) {
-                painel.hidden = false;
-                desenharLinhas();
-            } else {
-                if (matchMedia("(hover: hover)").matches) buscaEl.focus();
-                painel.hidden = ![...lista.querySelectorAll("[data-fp-no]:not([hidden])")].some(o => o.dataset.fpNo === selecionado.id);
-            }
+            if (evento.metaKey || evento.ctrlKey || evento.shiftKey || evento.altKey) return;
+            evento.preventDefault();
+            evento.stopPropagation();
+            ctx.abrirPerfil(porId.get(linha.dataset.fpNo).perfil);
         });
-        const tirarBusca = ouvir(buscaEl, "input", () => {
-            const termo = busca(buscaEl.value).trim();
-            let total = 0;
-            for (const grupo of lista.querySelectorAll(".fpListaVinculos section")) {
-                let visiveis = 0;
-                grupo.querySelectorAll("[data-fp-no]").forEach(b => {
-                    const no = porId.get(b.dataset.fpNo);
-                    b.hidden = !busca([no.nome, no.relacao, no.situacao].filter(Boolean).join(" ")).includes(termo);
-                    if (!b.hidden) visiveis++;
-                });
-                grupo.hidden = !visiveis;
-                total += visiveis;
-            }
-            lista.querySelector("[data-fp-sem-busca]").hidden = total > 0;
-            painel.hidden = ![...lista.querySelectorAll("[data-fp-no]:not([hidden])")].some(b => b.dataset.fpNo === selecionado.id);
-        });
-        return () => { observador.disconnect(); tirarClique(); tirarBusca(); };
+        const tirarBusca = campo ? ouvir(campo, "input", filtrar) : () => {};
+        return () => { tirarClique(); tirarBusca(); };
     },
 };
 
@@ -553,4 +616,4 @@ const bens = {
     },
 };
 
-export const fichaPessoa = { resumo, identidade, localizar, vinculos, bens };
+export const fichaPessoa = { capa, resumo, identidade, localizar, vinculos, bens };

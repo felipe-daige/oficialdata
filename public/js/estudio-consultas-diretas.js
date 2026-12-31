@@ -828,6 +828,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         } else btn.ariaPressed = String(btn.ariaPressed !== "true");
         contexto.aoMarcar?.(btn, opcoes[j], botoes);
         atualizar();
+        if (btn.ariaPressed === "true") window.pingoEstudio(btn.querySelector(".ck"), botao);
       };
     });
     const escolhas = [...f.querySelectorAll(".motivosConsulta button")];
