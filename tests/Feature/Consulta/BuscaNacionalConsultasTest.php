@@ -59,6 +59,26 @@ it('card comum: executar exige finalidade e barra a busca restrita', function ()
     $this->postJson('/app/consulta/nova/fontes/executar', $payload)->assertStatus(403);
 });
 
+it('card comum: só empresas dispensam o motivo; um CPF no pedido volta a exigir', function () {
+    User::factory()->create();
+    $admin = User::factory()->create(['is_admin' => true]);
+    $criar = fn (string $tipo, string $doc) => App\Models\Cliente::create(['user_id' => $admin->id, 'tipo_pessoa' => $tipo, 'documento' => $doc, 'nome' => 'Alvo'])->id;
+    $empresa = $criar('PJ', '11222333000181');
+    $pessoa = $criar('PF', '11144477735');
+    $lote = ConsultaLote::create(['user_id' => $admin->id, 'status' => 'processando', 'total_participantes' => 1]);
+    $fake = Mockery::mock(DispararBuscaNacionalWeb::class);
+    $fake->shouldReceive('disparar')->once()->andReturn($lote);
+    app()->instance(DispararBuscaNacionalWeb::class, $fake);
+    $pedir = fn (array $ids, array $fontes = ['busca_processual_nacional']) => $this->actingAs($admin)->postJson('/app/consulta/nova/fontes/executar', [
+        'fontes' => $fontes, 'cliente_ids' => $ids, 'tab_id' => 'aba-1', 'fluxo' => 'alvos', 'frequencia' => 'uma_vez',
+    ]);
+
+    $pedir([$empresa, $pessoa])->assertStatus(422)->assertJsonPath('requer_finalidade_sensivel', true);
+    // Fonte sensível junto: o lote comum recusa antes de a busca sair.
+    $pedir([$empresa], ['busca_processual_nacional', 'credito_score_pj'])->assertStatus(422);
+    $pedir([$empresa])->assertOk()->assertJsonPath('consulta_lote_id', $lote->id);
+});
+
 it('card comum: cotação soma o preço único por alvo', function () {
     User::factory()->create();
     $admin = User::factory()->create(['is_admin' => true]);

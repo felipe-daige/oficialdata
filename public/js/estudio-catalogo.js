@@ -85,6 +85,8 @@ window.estudioCatalogo = function ({
       t: x.tipos || [],
       pf: x.pf || [],
       r: x.requisitos || [],
+      // A lista só traz o campo quando a fonte pede.
+      motivo: !!x.motivo,
     };
   }
   const chaveCompleta = "credito_completo";
@@ -852,7 +854,7 @@ window.estudioCatalogo = function ({
       const contexto = contextoPedido(fontes.map(i => ({
         chave: db[i].k, nome: processos ? db[i].n : services[i][0], descricao: db[i].org, marca: { logo: db[i].l },
         requisitos: db[i].r, pf: db[i].pf, soTipo: services[i][5],
-        valor: db[i].v == null ? null : db[i].v / 100, minimo: db[i].flex, cota: db[i].cota,
+        valor: db[i].v == null ? null : db[i].v / 100, minimo: db[i].flex, cota: db[i].cota, motivo: db[i].motivo,
       })), encontrados);
       // Fontes de uma família só abrem a tela dela, a mesma da Prévia.
       const familias = new Set(fontes.flatMap(i => fichas.map(j => familiaDoCatalogo(db[i].k, people[j][2]))));

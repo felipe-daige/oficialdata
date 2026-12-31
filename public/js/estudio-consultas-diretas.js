@@ -393,8 +393,11 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       return escolha === "Outro" ? cleanSpaces($("why").value) : escolha || "";
     };
     // Sem motivo respondido, Escolher só confere os dados. A cotação e o envio ficam em Justificar.
-    const precisaMotivo = () => pedirMotivo && (!motivoCaso || motivoCaso.hidden);
     const justificando = () => f.dataset.etapa === "justificar";
+    // Sem nada marcado vale a lista inteira, para a barra de etapas não mudar à toa.
+    const dispensado = (lista = marcadas()) => pedirMotivo && !justificando() &&
+      !!contexto.dispensaMotivo?.(lista.length ? lista : contexto.itens);
+    const precisaMotivo = lista => pedirMotivo && !dispensado(lista) && (!motivoCaso || motivoCaso.hidden);
     const continua = () => precisaMotivo() && !justificando();
     let versao = 0, timer, confirmado;
     // Preço do cartório que veio do resultado. Vale até a pessoa mudar os dados.
@@ -459,7 +462,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         }
       }
     }
-    const motivoValido = () => motivoAceito(motivo());
+    const motivoValido = () => dispensado() || motivoAceito(motivo());
     function nomeValido() {
       return !cadastrar || (cleanSpaces(cadastrar.value).length >= 2 && /\p{L}/u.test(cadastrar.value));
     }
@@ -759,6 +762,8 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       botao.disabled = true;
       aviso();
       const dados = validarDados();
+      // A escolha das consultas decide se Justificar entra na barra.
+      if (!justificando()) gaveta.justificar(precisaMotivo());
       const valido = dados && !continua() && motivoValido();
       pendente = valido;
       totais();
@@ -896,7 +901,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       }
       mostrarDescoberta();
       descobrir.onclick = async () => {
-        if (precisaMotivo()) return justificarPedido(true);
+        if (precisaMotivo([item])) return justificarPedido(true);
         if (!motivoValido() || !nomeValido() || enviando || descobrir.disabled) return;
         clearTimeout(timer);
         const atual = ++versao;

@@ -110,6 +110,8 @@ window.estudioConsultas = function ({
     }
     return {
       itens, encontrados, alvos,
+      // CNPJ em fonte pública não pede motivo. O servidor diz quais fontes pedem.
+      dispensaMotivo: lista => alvos.every(a => a.tipo_pessoa === "PJ") && lista.every(f => f.motivo === false),
       celulas: lista => alvos.flatMap((a, alvo) => lista.filter(x => serve(x, a)).map(x => ({
         alvo, chave: x.chave, valor: x.valor == null ? null : Math.round(x.valor * 100), cota: x.cota,
       }))),
