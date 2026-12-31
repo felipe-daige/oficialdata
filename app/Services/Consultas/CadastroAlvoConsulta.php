@@ -135,6 +135,7 @@ final class CadastroAlvoConsulta
             ->whereIn('documento', $docsValidos)->get()->keyBy('documento');
         $perfisPf = app(PrivCpfDataService::class)->identidadesConhecidas(
             array_values(array_filter($docsValidos, fn (string $doc) => strlen($doc) === 11)),
+            (int) $user->accountOwner()->id,
         );
 
         $encontrados = [];

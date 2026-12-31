@@ -1359,6 +1359,8 @@ class EstudioController
 
         $dados['bens'] = $imoveis->cartoes($u, $p->documento);
         $dados['leitura'] = app(LeituraDaFicha::class)->montar($u, $p, $f, $dados['bens'], $origens);
+        // Só na ficha aberta por quem está logado na conta: não vai ao PDF nem à lista.
+        $dados['informados'] = app(\App\Services\Investigacao\IdentificacaoDaPessoa::class)->daFicha($u, $p->documento);
 
         $marcas = collect($dados['historico'])->pluck('chave')->merge($origens->pluck('fonte'))
             ->filter(fn ($chave) => is_string($chave) && preg_match('/^[a-z0-9_]+$/D', $chave))
