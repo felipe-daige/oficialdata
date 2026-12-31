@@ -64,13 +64,35 @@ export async function pessoas(q) {
 export const encontrar = (lista, valor) => lista.find(
   p => String(p.documento || "").replace(/[.\s/-]/g, "").toUpperCase() === valor,
 );
-export function passosAcompanhamento(ui, etapa) {
-  const passos = ["Adicionar", "Escolher", "Pronto"];
-  const lista = document.createElement("ol");
-  lista.className = "monPassos";
-  lista.setAttribute("aria-label", "Etapas do Acompanhamento");
-  lista.innerHTML = passos.map((passo, i) => `<li ${i === etapa ? 'aria-current="step"' : i < etapa ? 'data-feito' : ''}>${passo}</li>`).join("");
-  ui.g.el.querySelector(".corpo").before(lista);
+// Os motivos da gaveta de Consultas, com os mesmos símbolos.
+const motivosConsulta = [["Cobrança de Dívida", "dividas"], ["Localizar Parte de Processo", "localizar"],
+  ["Análise de Risco", "integridade"], ["Outro", "papel"]];
+
+// O corpo da etapa Justificar. `aoMudar` recebe o motivo a cada toque ou letra; em Outro, o texto escrito.
+export function escolherMotivo(caixa, { motivo = "", pergunta = "Para que é esta consulta?", minimo = 10, aoMudar }) {
+  const pronto = motivosConsulta.some(([m]) => m === motivo && m !== "Outro");
+  caixa.innerHTML = `<h3 id="perguntaMotivo">${esc(pergunta)}</h3>
+    <div class="motivosConsulta" role="group" aria-labelledby="perguntaMotivo">${motivosConsulta.map(([m, simbolo]) =>
+      `<button type="button" class="odOpcao" data-motivo="${esc(m)}" aria-pressed="${pronto ? m === motivo : !!motivo && m === "Outro"}">
+        <span class="odOpcaoIcone">${categoriasEstudio.icone(simbolo)}</span><span><b>${esc(m)}</b></span></button>`).join("")}</div>
+    <div class="motivoOutro" ${motivo && !pronto ? "" : "hidden"}><label class="rot" for="motivoOutro">Motivo da Consulta</label>
+      <textarea id="motivoOutro" class="inp" name="finalidade" rows="2" maxlength="2000" data-finalidade-min="${minimo}"
+        placeholder="Explique por que precisa destes dados">${esc(pronto ? "" : motivo)}</textarea></div>`;
+  const outro = caixa.querySelector(".motivoOutro"), campo = outro.querySelector("textarea");
+  const botoes = [...caixa.querySelectorAll("[data-motivo]")];
+  for (const botao of botoes) botao.onclick = () => {
+    botoes.forEach(b => b.setAttribute("aria-pressed", String(b === botao)));
+    outro.hidden = botao.dataset.motivo !== "Outro";
+    if (!outro.hidden) campo.focus();
+    aoMudar(outro.hidden ? botao.dataset.motivo : campo.value.trim());
+  };
+  campo.oninput = () => aoMudar(campo.value.trim());
+}
+
+// O motivo já respondido, numa linha com Trocar.
+export function linhaMotivo(motivo, rotulo = "Motivo da Consulta") {
+  return `<div class="motivoCaso">${categoriasEstudio.icone("balanca")}<span class="pessoaDados"><span class="apoio">${esc(rotulo)}</span>
+    <b class="motivoCurto" title="${esc(motivo)}">${esc(motivo)}</b></span><button type="button" class="odLink acaoFicha" data-trocar-motivo>Trocar</button></div>`;
 }
 
 export function abrirFicha(id) {

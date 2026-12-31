@@ -101,6 +101,8 @@ async function cenario(browser, width, tema) {
             if (pathname === base + "/catalogo/" + p.id) await ofertas.promise;
             if (pathname === base + "/catalogo/" + p.id) return json(p === pf ? catalogo : []);
             if (pathname === base + "/perfil/" + p.id && req.postDataJSON().somente_locais) return json(dados.comEndereco);
+            if (pathname === base + "/perfil/" + p.id) return json({ pessoas: {}, rede: { raiz: "outra", arestas: [],
+                nos: [{ id: "outra", rotulo: p.nome, documento: p.documento, tipo_pessoa: "PF" }] } });
         }
         if (pathname === base + "/consultas/alvos") return json({ encontrados: [{
             ...dados.alvos.encontrados[0], pessoa_id: pf.id, documento: pf.documento, nome: pf.nome, tipo_pessoa: "PF", uf: "SP",
@@ -521,6 +523,41 @@ async function cenario(browser, width, tema) {
             await page.setViewportSize({ width, height });
             await page.waitForFunction(() => !document.querySelector("#world > svg path"));
             assert.equal(await page.locator(".qHint").evaluate(el => el.previousElementSibling.dataset.categoria), "localizar");
+        }
+        // A ficha solta abre por cima do quadro montado e não mexe nele, nem quando o caso recarrega.
+        const gravadas = gravacoes.length;
+        await page.evaluate(detail => document.dispatchEvent(new CustomEvent("estudio:ver-ficha", { detail })), { ...mae, casoId: 1 });
+        const solta = drawer.locator(".qDetails.solta .qPersonTopics");
+        await solta.waitFor();
+        assert.equal(await drawer.locator("h2").innerText(), mae.nome);
+        await shot("ficha-solta");
+        const recarga = page.waitForResponse(r => r.url().endsWith("/caso/1"));
+        await page.evaluate(() => document.dispatchEvent(new CustomEvent("estudio:alvo-desfeito", { detail: { caso: { id: 1 } } })));
+        await recarga;
+        await page.waitForTimeout(200);
+        assert.equal(await solta.count(), 1);
+        assert.equal(await drawer.locator("h2").innerText(), mae.nome);
+        assert.doesNotMatch(await drawer.innerText(), /Falta Consultar|Já no Quadro/);
+        await close();
+        assert.equal(gravacoes.length, gravadas, "A ficha solta não salva posição");
+        await page.click('[data-person="alvo"]');
+        await drawer.locator("[data-note]").waitFor();
+        assert.equal(await drawer.locator("h2").innerText(), pf.nome);
+        await close();
+        await page.locator(".qOffer.missing").first().click();
+        await drawer.locator("#direct").waitFor();
+        assert.equal(await drawer.locator(".pessoaEscolhida").getByText(pf.nome).count(), 1);
+        await close();
+        if (width > 760) {
+            const rect = await page.locator('[data-categoria="localizar"]').boundingBox();
+            const saved = salvo();
+            await page.mouse.move(rect.x + 28, rect.y + 20);
+            await page.mouse.down();
+            await page.mouse.move(rect.x + 60, rect.y + 40, { steps: 4 });
+            await page.mouse.up();
+            assert.equal((await saved).status(), 200);
+            assert.ok(gravacoes.at(-1).layout.posicoes["alvo:localizar"]);
+            assert.equal(gravacoes.at(-1).layout.nota, "Rever matrícula");
         }
         assert.deepEqual(erros, []);
         console.log(`Quadro ${width} ${tema} OK`);

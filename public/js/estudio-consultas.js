@@ -279,11 +279,11 @@ window.estudioConsultas = function ({
     return r.preco?.total;
   }
 
-  async function pedirMatriculas(origem, imoveis, pessoaId, indice = 0) {
+  async function pedirMatriculas(origem, imoveis, pessoaId, indice = 0, fichaNaGaveta) {
     const imovel = imoveis[indice];
     try {
-      await open(0, origem, { ...imovel.pedido, pessoaId, valor: String(imovel.matricula), precoMatricula,
-        tentar: () => pedirMatriculas(origem, imoveis, pessoaId, indice) });
+      await open(0, origem, { ...imovel.pedido, pessoaId, fichaNaGaveta, valor: String(imovel.matricula), precoMatricula,
+        tentar: () => pedirMatriculas(origem, imoveis, pessoaId, indice, fichaNaGaveta) });
     } catch (erro) {
       if (origem.isConnected) toast(erro.message, { estado: "falhou" });
       return;
@@ -309,7 +309,7 @@ window.estudioConsultas = function ({
       const aviso = document.createElement("small");
       aviso.className = "apoio";
       aviso.textContent = "Confira e confirme cada matrícula separadamente.";
-      seletor.onchange = () => pedirMatriculas(seletor, imoveis, pessoaId, Number(seletor.value));
+      seletor.onchange = () => pedirMatriculas(seletor, imoveis, pessoaId, Number(seletor.value), fichaNaGaveta);
       bloco.append(label, seletor, aviso);
       form.prepend(bloco);
     }

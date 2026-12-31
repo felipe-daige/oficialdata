@@ -610,7 +610,8 @@ try {
             assert.ok(await inicio.locator(".pe button").isDisabled());
             assert.match(await inicio.locator(".rec").innerText(), /dígito final do CPF/);
             await buscaInicial.fill("Marina Teles");
-            await inicio.locator(".motivo").waitFor();
+            await inicio.locator(".pe .alvoPrincipal:enabled", { hasText: "Continuar" }).click();
+            await inicio.locator(".motivoCaso").waitFor();
             // O caso nasce com o nome do alvo: sem nome de caso, tarefa nem seletor de caso.
             assert.equal(await inicio.locator("#casoDestino, [name=nome], [name=tarefa]").count(), 0);
             assert.equal(await inicio.locator(".pe .alvoPrincipal").innerText(), "Guardar Só o Nome e Abrir Caso");
@@ -968,6 +969,7 @@ try {
         // O Novo Caso do Início é um atalho. No celular ele está nos quatro de Ver Mais.
         await p.click('.inicioAtalho[data-act="new"]');
         await p.fill(".gaveta #alvoValor", root.documento);
+        await comecar.locator(".pe .alvoPrincipal:enabled", { hasText: "Continuar" }).click();
         await p.fill('.gaveta [data-campo="nome"]', "Marina Teles Andrade");
         await comecar.locator(".pe .alvoPrincipal:enabled").click();
         await comecar.getByRole("button", { name: "Abrir o Caso", exact: true }).click();

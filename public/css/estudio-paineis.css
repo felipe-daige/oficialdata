@@ -1338,20 +1338,6 @@ body {
 .dossieForm .botoes button { min-height: 44px; }
 
 /* Acompanhamento por pessoa ou empresa */
-.monPassos {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-    padding: 10px 16px;
-    margin: 0;
-    border-bottom: 1px solid var(--edge);
-    list-style: none;
-    color: var(--sub);
-    font-size: 14px;
-}
-.monPassos li { padding-top: 5px; border-top: 4px solid var(--edge); }
-.monPassos :is([aria-current], [data-feito]) { border-top-color: var(--blue); }
-.monPassos [aria-current] { color: var(--ink); font-weight: 700; }
 .monPessoas .monPessoasLista { overflow: hidden; border: 1px solid var(--edge); border-radius: 12px; }
 .monPessoas .monPessoasLista .linha { width: 100%; margin: 0; border: 0; border-radius: 0; text-align: left; }
 .monPessoas .monPessoasLista .linha + .linha { border-top: 1px solid var(--edge); }
@@ -1388,7 +1374,7 @@ body {
     text-overflow: ellipsis;
 }
 .alvoTela .monAlvo b { font-size: 16px; }
-.alvoTela :is(.monAlvo, .monOpcaoTexto, .monMotivoTexto, .monPronto) small, .monPronto dt { color: var(--sub); font-size: 14px; }
+.alvoTela :is(.monAlvo, .monOpcaoTexto, .monPronto) small, .monPronto dt { color: var(--sub); font-size: 14px; }
 .monLink {
     display: inline-flex;
     align-items: center;
@@ -1443,25 +1429,6 @@ body {
 .monOpcao input { margin: 0; width: 20px; height: 20px; accent-color: var(--blue); cursor: pointer; }
 .monOpcao b { font-size: 16px; line-height: 1.2; }
 .monOpcao strong { font-size: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.monMotivoLinha {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 10px;
-    padding: 6px 6px 6px 12px;
-    border: 1px solid var(--edge);
-    border-radius: 12px;
-}
-.monMotivoLinha.vazio { border-style: dashed; }
-.monMotivoTexto :is(small, b) { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-#monMotivoCampo { margin-top: 8px; }
-#monMotivoCampo[hidden] { display: none; }
-.monMotivo textarea {
-    width: 100%;
-    min-height: 64px;
-    height: 64px;
-    resize: vertical;
-}
 .monRecusas { list-style: none; margin: 7px 0 0; padding: 0; font-size: 14px; }
 .monRecusas li { padding: 6px 0; border-bottom: 1px solid var(--edge); }
 .monRecusas :is(b, span) { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

@@ -94,6 +94,15 @@ async function cenario(width, tema) {
   });
   const g = p.locator("dialog.gaveta[open]");
   const campo = g.locator("#alvoValor");
+  // O alvo que chega pronto, com o motivo lembrado, já abre em Conferir. Quem mostra de onde ele veio.
+  const conferirOrigem = async origem => {
+    await g.locator('.etapas [aria-current="step"]').filter({ hasText: "Conferir" }).waitFor();
+    assert.match(await g.locator(".kick").innerText(), /^Para /);
+    await g.locator('[data-a="back"]').click();
+    assert.match(await g.locator(".kick").innerText(), origem);
+    await g.getByRole("button", { name: "Continuar", exact: true }).click();
+    await g.locator(".motivoCaso").waitFor();
+  };
   const fechar = async () => {
     await p.keyboard.press("Escape");
     await g.waitFor({ state: "detached" });
@@ -129,7 +138,7 @@ async function cenario(width, tema) {
   await busca.fill("11144477735");
   await selecionado.filter({ hasText: "Adicionar CPF 111.444.777-35" }).waitFor();
   await capturar("04-busca");
-  // Consultar Direto saiu: Completar Ficha, depois de criar, faz o mesmo papel.
+  // Consultar Direto saiu: Ver Ficha, depois de criar, faz o mesmo papel.
   assert.equal(await p.locator('[role="option"]').filter({ hasText: "Consultar Direto" }).count(), 0);
   await busca.press("Enter");
   assert.equal(await campo.inputValue(), "111.444.777-35");
@@ -187,7 +196,7 @@ async function cenario(width, tema) {
   assert.equal(await p.locator("#pfV4 [data-achado]").count(), 2);
   await p.locator('#pfV4 [data-valor="111.444.777-35"]').click();
   assert.equal(await g.locator('[data-campo="nome"]').inputValue(), "Helena Teles");
-  assert.match(await g.locator(".kick").innerText(), /Achado em.*Parentes/s);
+  await conferirOrigem(/Achado em.*Parentes/s);
   await g.locator(".alvoPrincipal:enabled").waitFor();
   await capturar("02-parente");
   await fechar();
@@ -207,8 +216,7 @@ async function cenario(width, tema) {
   await p.reload();
   await p.click('.pil[data-final="true"]');
   await g.locator("[data-consultar-telefone]").first().click();
-  await g.locator(".alvoPrincipal:enabled").waitFor();
-  assert.match(await g.locator(".kick").innerText(), /Contatos/);
+  await conferirOrigem(/Contatos/);
   await capturar("02-telefone");
   await fechar();
   await p.goto("http://localhost" + processos + "#processos");
