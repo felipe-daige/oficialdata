@@ -268,6 +268,7 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
     card.querySelector(".rotuloProximo").prepend(icone("back"));
     const botao = card.querySelector("button");
     botao.textContent = previa.acao;
+    if (previa.acao === "Consultar") botao.prepend(icone("consultar"));
     if (item.vinculo) {
       // A mesma abertura da lista de sócios. O cadastro só acontece no clique.
       botao.dataset.abrirFicha = item.vinculo.documento;

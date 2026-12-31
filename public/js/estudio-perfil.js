@@ -41,7 +41,7 @@ export function createProfile({
     const { barra, caixa, linha, repetir, aguardar } = esqueletoEstudio;
     // Sem caso, sem a aba Resumo. Com dois ou mais, o seletor diz qual deles ela abre.
     const completarIcone = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8l5 5v4"/><path d="M14 3v5h5"/><path d="M8 13h5M8 17h3"/><path d="M18 15v6M15 18h6"/></svg>';
-    const novaConsultaNaBarra = icon("plus") + "Nova Consulta";
+    const novaConsultaNaBarra = icon("busca") + "Nova Consulta";
     const abas = (casos = [], caso) => {
         const botoes = ["Ficha", "Quadro", "Origens", "Anotações"].map((t, i) => `<button class="odAba ${i ? "" : "on"}" ${i ? "" : 'aria-current="page"'} data-view="${i}" aria-pressed="${!i}">${icon(["list", "rede", "doc", "note"][i])}${t}</button>`);
         if (caso) botoes.splice(1, 0, `<a class="odAba" id="pfResumo" href="#resumo/${Number(caso.id)}">${icon("report")}Resumo</a>`);
@@ -452,7 +452,7 @@ export function createProfile({
             presets.add(key);
             const previous = completed.has(key);
             const pending = results.get(key)?.estado === "Consulta em andamento";
-            const action = `<div class="pfRowActions"><button type="button" class="plain" data-check="quod" data-preset="${key}" ${previous ? "data-completed" : ""} aria-haspopup="dialog">${icon(pending ? "clock" : previous ? "doc" : "busca")}${pending ? "Quod em Andamento" : previous ? "Ver Consulta Quod" : "Consultar Quod"}</button></div>`;
+            const action = `<div class="pfRowActions"><button type="button" class="plain" data-check="quod" data-preset="${key}" ${previous ? "data-completed" : ""} aria-haspopup="dialog">${icon(pending ? "clock" : previous ? "doc" : "consultar")}${pending ? "Quod em Andamento" : previous ? "Ver Consulta Quod" : "Consultar Quod"}</button></div>`;
             return row(k, title, values, 1, action);
         };
         const relatedRow = (k, title, ic, footer = "") =>
@@ -1023,7 +1023,7 @@ export function createProfile({
             else footer.append(nova);
             nova.className = mobile.matches ? "odAcao" : "odBotao";
             nova.innerHTML = mobile.matches
-                ? acoesEstudio.miolo({ icone: "buscaMais", titulo: "Nova Consulta", apoio: "Escolher o que consultar agora" })
+                ? acoesEstudio.miolo({ icone: "busca", titulo: "Nova Consulta", apoio: "Escolher o que consultar agora" })
                 : novaConsultaNaBarra;
             // No celular o nome divide a linha só com o ícone. As fontes dele ficam no resto do cabeçalho.
             if (nomeBotao) (mobile.matches ? $("#pfMais") : $(".pfName")).append(nomeBotao);
@@ -1459,7 +1459,7 @@ export function createProfile({
             const indisponivel = `<button type="button" disabled class="offerPrice odBotao" title="Indisponível para nova consulta">${icon("indisponivel")}Indisponível</button>`;
             const botaoConsultar = (c, nome, lugar = "") => {
                 const label = esc(c.preco_label || "Consultar");
-                return `<button class="offerPrice odBotao" type="button" data-consultar="${esc(c.chave)}" ${lugar} aria-haspopup="dialog" title="${label}" aria-label="Consultar, ${esc(nome)}, ${label}">${icon("busca")}Consultar<span class="odBotaoPreco">${offerAmount(c, "", true)}</span></button>`;
+                return `<button class="offerPrice odBotao" type="button" data-consultar="${esc(c.chave)}" ${lugar} aria-haspopup="dialog" title="${label}" aria-label="Consultar, ${esc(nome)}, ${label}">${icon("consultar")}Consultar<span class="odBotaoPreco">${offerAmount(c, "", true)}</span></button>`;
             };
             if (catalog) updateSummary(byKey);
             for (const button of el.querySelectorAll("[data-judicial]")) {

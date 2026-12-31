@@ -240,7 +240,7 @@
             ${campo("Visto em", "c.data")}${campo("Fonte", "c.origem")}
           </dl>
           <button type="button" class="copiarContato" data-copiar aria-label="Copiar ${rotulo}">${icon("copiar")}</button>
-          ${tipo === "telefone" ? '<button type="button" class="alvoAchado" data-consultar-telefone="{{c.origem}}">Consultar Telefone</button>' : ""}
+          ${tipo === "telefone" ? '<button type="button" class="alvoAchado" data-consultar-telefone="{{c.origem}}">' + icon("consultar") + 'Consultar Telefone</button>' : ""}
           <small class="apoio" role="status"></small>
         </article>
       </sc-for>
@@ -1174,7 +1174,7 @@
         </section>
       </sc-if>
       <sc-if value="{{mais}}"><p class="apoio">O SIGEF tem mais parcelas. Esta consulta trouxe parte da lista.</p></sc-if>
-      <sc-if value="{{codigo}}"><button type="button" class="odBotao grande" data-pedir-parcela="{{codigo}}">Consultar Detalhes no SIGEF</button></sc-if>
+      <sc-if value="{{codigo}}"><button type="button" class="odBotao grande" data-pedir-parcela="{{codigo}}">${icon("consultar")}Consultar Detalhes no SIGEF</button></sc-if>
       <sc-for list="{{avisos}}" as="a"><p class="notaResultado aviso">{{a.nome}}, {{a.texto}}</p></sc-for>
     </div>`;
     valores() {

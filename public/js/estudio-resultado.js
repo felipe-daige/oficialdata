@@ -1019,7 +1019,7 @@
       molde.innerHTML = acoesEstudio.montar(pessoa ? nomeDe(pessoa) : "Consulta nº " + numero(estado.id), [
         !estado.lugar.pagina && { icone: "expandir", titulo: "Abrir em Tela Cheia", apoio: "Ver com mais espaço",
           href: "#resultado/" + estado.id + (pessoa?.chave.startsWith("p:") && estado.dados.pessoas.length > 1 ? "/" + pessoa.chave : "") },
-        novaConsulta && pessoa && { icone: "buscaMais", titulo: "Nova Consulta", apoio: "Escolher o que consultar agora", acao: "nova-do-resultado" },
+        novaConsulta && pessoa && { icone: "busca", titulo: "Nova Consulta", apoio: "Escolher o que consultar agora", acao: "nova-do-resultado" },
         temFicha(pessoa) && { icone: "baixarFicha", titulo: "Gerar PDF da Ficha", apoio: "Arquivo para salvar ou enviar",
           href: "/app/investigacao/estudio/ficha/" + pessoa.pessoa_id + "/pdf" },
       ]);

@@ -150,7 +150,7 @@ window.imovelEstudio = (() => {
             const temAlvo = c.fontes?.length && id(d.pessoa?.id);
             let acao = "";
             if (c.estado === "pronta") acao = link("Abrir", abrir);
-            if (c.estado === "consultar" && temAlvo) acao = botao("Consultar", "consulta", i, "principal");
+            if (c.estado === "consultar" && temAlvo) acao = botao(iconeEstudio("consultar") + "Consultar", "consulta", i, "principal");
             if (c.estado === "falta" && c.falta) {
                 const informar = "Informar " + esc(c.falta.rotulo);
                 if (camposEditaveis.has(c.falta.campo)) acao = botao(informar, "campo", i);

@@ -60,6 +60,8 @@ window.rodapePedidoEstudio = function ({
   botao.hidden = principal !== botao;
   if (botao.hidden || impedimento || !quantidade) botao.disabled = true;
   botao.textContent = impedimento || rotulo + (custo > 0 && quantidade ? ", " + formatarCentavos(custo) : "");
+  // Aqui a fonte já está escolhida: o botão leva a lupa sobre a base.
+  if (!impedimento && quantidade && acao.startsWith("Consultar")) botao.insertAdjacentHTML("afterbegin", window.iconeEstudio?.("consultar") || "");
   const pe = rodapePrecoEstudio({ campos, aviso, principal, secundaria, consumo });
   if (nota && !aviso && quantidade) {
     principal.before(Object.assign(document.createElement("p"), { className: "precoNota", textContent: nota }));

@@ -38,6 +38,7 @@
   font-size: 14px;
   font-weight: 700;
 }
+:is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .proximoPasso > button > svg { width: 18px; height: 18px; margin-right: 6px; vertical-align: -4px; }
 :is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .proximoPasso > button:is(:hover, :focus-visible) { box-shadow: inset 0 0 0 1.5px currentColor; }
 :is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .proximoPasso > button:disabled { opacity: .65; cursor: wait; }
 .gaveta .detalheProximo, .gaveta .detalheProximo dl { display: grid; gap: 14px; }
