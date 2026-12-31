@@ -87,9 +87,8 @@ async function medirCategoria(page) {
     const painel = page.locator('[data-descobre-painel]:visible');
     assert.equal(await painel.count(), 1);
     assert.equal(await painel.locator('[data-descobre-linha]:visible').count(), 6);
-    const marca = painel.locator('.descobre__marca img:visible');
-    assert.equal(await marca.getAttribute('src'), new URL('/binary_files/logo/oficialdata-symbol-white.png', base).href);
-    await marca.evaluate(img => img.decode());
+    // Desde 25/12/2026 o símbolo da marca é SVG embutido (`x-brand-lockup`).
+    assert.equal(await painel.locator('.descobre__marca .brand-lockup__mark svg:visible').count(), 1);
   }
   assert.equal(new Set(alturas).size, 1, `Alturas por categoria: ${alturas}`);
   return alturas;
