@@ -77,6 +77,19 @@ export function createProfile({
         <div class="pfMais" id="pfMais"><section class="pfSituacao" aria-label="Situação e consultas">${situacao}</section>${origem}</div>
         <div class="pfAbas">${vistas}</div></article>`;
     const esperaCaso = () => `<div class="pfCaso" aria-hidden="true">${barra(38)}${caixa("min(14em, 60%)", 44, 8)}${barra(96)}</div>`;
+    // Em toda categoria cada fonte é uma linha: órgão, nome, resultado, custo e ação nas mesmas colunas.
+    const esperaFontes = () => `<div class="pfRow pfLinha" aria-hidden="true">${caixa(44, 44, 10)}<span class="pfLinhaTexto"><b>${barra(130)}</b><small>${barra(120)}</small></span>
+        ${caixa(120, 28, 8)}<div class="pfAvailability">${esperaOferta()}</div></div>`.repeat(2);
+    const esperaOferta = () => caixa("62%", 14, 7) + caixa("100%", "100%", 0);
+    const ORGAO = /\s*\(?\b(TJ[A-Z]{2,4}|TRF\d|TRT\d{1,2}|STJ|STF|TSE|TST)\)?$/;
+    // No celular o órgão comprido cede lugar à data.
+    const ORGAO_CURTO = { "Receita Federal": "Receita", "Ministério do Trabalho": "MTE", "CADIN Nacional": "CADIN" };
+    // "Certidão de Falência (TJBA)" vira "Falência" e o tribunal desce para a linha da data. Nome que ficaria vazio não muda.
+    function nomeDaLinha(valor) {
+        const titulo = tituloEstudio(valor);
+        const nome = titulo.replace(ORGAO, "").replace(/[\s:,]+$/, "").replace(/^Certidão (?:d[aeo]s? )?(?=\p{Lu}\p{Ll})/u, "");
+        return !nome || nome === "Certidão" ? [titulo, ""] : [nome, titulo.match(ORGAO)?.[1] || ""];
+    }
     const esperaLinhas = () => `<div class="pfRow"><div class="pfLabel"><span class="symbol">${caixa(20, 20, 6)}</span>${barra(110)}</div><div class="pfData">${barra("60%")}</div></div>`.repeat(2);
     function opening(el, casos = []) {
         const espera = barra(72);
@@ -95,7 +108,8 @@ export function createProfile({
                 vistas: abas() + (casos.length > 1 ? esperaCaso() : ""),
             })}
             <div id="profileWait">${filtros()}
-                <div class="pfPaper">${listaCategorias(ordem.map(chave => linhaCategoria(chave, { resumo: `<span class="pfSectionCount">${barra(150)}</span><span class="odCatValor">${caixa(124, 28, 8)}</span>`, acao: `<span class="pfCategoria pfEspera">${caixa("100%", 30, 8)}</span>`, corpo: ["credito", "dividas"].includes(chave) ? creditoEstudio.esqueleto(2, chave === "credito") : esperaLinhas() })))}</div>
+                <div class="pfPaper">${listaCategorias(ordem.map(chave => linhaCategoria(chave, { resumo: `<span class="pfSectionCount">${barra(150)}</span><span class="odCatValor">${caixa(124, 28, 8)}</span>`, acao: `<span class="pfCategoria pfEspera">${caixa("100%", 30, 8)}</span>`, corpo: ["credito", "dividas"].includes(chave) ? creditoEstudio.esqueleto(2, chave === "credito")
+                    : ["certidoes", "integridade"].includes(chave) ? esperaFontes() : esperaLinhas() })))}</div>
             </div>
         </div></div>`;
         el.querySelectorAll("button, input").forEach(c => c.inert = true);
@@ -122,6 +136,9 @@ export function createProfile({
     let totalAssuntos = 6;
     // As categorias que a pessoa fechou. A busca abre as que têm resultado sem mudar esta escolha.
     let fechadas = new Set();
+    // No celular a categoria sem nada consultado entra fechada, até a pessoa abrir.
+    let abertas = new Set(), vazias = new Set();
+    const fechada = chave => fechadas.has(chave) || (vazias.has(chave) && !abertas.has(chave));
     const mostrarCategoria = window.categoriasEstudio.abrir;
 
     function filterProfile() {
@@ -132,7 +149,14 @@ export function createProfile({
         const mode = $(".pfFilters [aria-pressed=true]").dataset.mode;
         for (const section of all(".pfSection")) {
             const title = section.querySelector(".odCatNome").textContent;
+            const antigas = section.querySelector(".pfAnteriores");
             for (const row of section.querySelectorAll(".pfRow")) {
+                if (row.matches(".pfLinha")) {
+                    const oferta = row.hasAttribute("data-offer");
+                    row.hidden = mode === (oferta ? "results" : "new") || !compact(title + " " + row.textContent + " " + row.dataset.busca).includes(q)
+                        || (!q && row.hasAttribute("data-antiga") && antigas.getAttribute("aria-expanded") !== "true");
+                    continue;
+                }
                 const group =
                     title + " " + row.querySelector(".pfLabel").textContent;
                 if (row.hasAttribute("data-offer")) {
@@ -164,8 +188,11 @@ export function createProfile({
                     !row.querySelector('.pfItem:not([hidden]), .pfRowActions [data-check]:not([hidden])');
             }
             const visivel = !!section.querySelector(".pfRow:not([hidden])");
+            const titulos = section.querySelector(".pfTitulos");
+            if (titulos) titulos.hidden = !section.querySelector(".pfLinha:not([hidden])");
+            if (antigas) antigas.hidden = !!q || mode === "new";
             section.hidden = !visivel && (mode !== "all" || !!q);
-            mostrarCategoria(section, q ? visivel : !fechadas.has(section.dataset.categoria));
+            mostrarCategoria(section, q ? visivel : !fechada(section.dataset.categoria));
         }
         const offline = $(".pfOffline");
         if (offline) {
@@ -282,6 +309,8 @@ export function createProfile({
             { p, dados: d } = f;
         const restore = position || (profileTrail.at(-1)?.from === location.hash ? profileTrail.pop() : null);
         fechadas = new Set(restore?.fechadas);
+        abertas = new Set(restore?.abertas);
+        vazias = new Set();
         const consultarPessoa = opcoes => abrirConsulta({
             pessoaId: p.id, casoId: caso, motivoCaso: caso ? data.finalidade_lgpd?.trim() : null, ...opcoes,
         });
@@ -357,19 +386,28 @@ export function createProfile({
         // Completar abre a gaveta só com o que falta na categoria. O espaço fica
         // reservado e o botão aparece quando o catálogo confirma as fontes.
         const faltas = new Map();
+        const celular = matchMedia("(max-width: 760px)").matches;
+        const titulosLinhas = `<div class="pfTitulos" aria-hidden="true"><span>Consulta</span><span>Resultado</span><span>Custo de Consultar</span></div>`;
         const secao = (chave, { dados = "", atalhos = "", linhas = [], fontes = [] }) => {
             const faltam = fontes.filter(([fonte]) => !["Consulta em andamento", "Consulta indisponível"].includes(results.get(fonte)?.estado)
                 && (chave === "credito" && reunido ? !completed.has(fonte) : !window.consultaRecenteEstudio(completed.get(fonte)?.consultado_em)));
             if (faltam.length) faltas.set(chave, faltam);
             const [feitas, novas] = [true, false].map(feita => linhas.filter(([fonte]) => completed.has(fonte) === feita));
+            if (celular && faltam.length && !valorCategoria(chave)[0]) vazias.add(chave);
             const html = lista => lista.map(([, linha]) => linha).join("");
+            // As três consultas mais recentes ficam à vista. As outras abrem no fim da lista.
+            const historico = historyRows(chave), recentes = historico.slice(0, 3), antigas = historico.slice(3);
             return linhaCategoria(chave, {
-                aberta: !fechadas.has(chave),
+                aberta: !fechada(chave),
                 resumo: resumoCategoria(chave, faltam.length),
                 acao: faltam.length
                     ? `<button type="button" class="pfCategoria" data-completar="${chave}" aria-label="Completar ${tituloCategoria(chave)}" aria-haspopup="dialog" disabled>${icon("plus")}Completar</button>` : "",
                 // Primeiro o que já se sabe, depois o que falta consultar.
-                corpo: dados + html(feitas) + historyRows(chave) + html(novas) + atalhos,
+                corpo: dados + (linhas.length || historico.length ? titulosLinhas : "")
+                    + html(feitas) + recentes.map(h => linhaResultado(h)).join("") + html(novas)
+                    + antigas.map(h => linhaResultado(h, "data-antiga hidden")).join("")
+                    + (antigas.length ? `<button type="button" class="pfAnteriores" aria-expanded="false">${icon("clock")}<span>Ver Consultas Anteriores</span><small>${antigas.length}</small></button>` : "")
+                    + atalhos,
             });
         };
         const sharedWith = (n) =>
@@ -541,7 +579,7 @@ export function createProfile({
             || /^(nada consta|sem protestos|consulta negativa|negativa)$/i.test(h.indicador?.label || h.resumo || "")) : h.divida?.nada === true;
         // Um selo só para a conclusão, na faixa da categoria e na linha da consulta.
         const sinalDaConsulta = h => h.divida === null ? seloValor("nao", "Sem Resposta")
-            : nadaConsta(h) ? seloValor("ok", "Nada Consta") : h.divida ? seloValor("at", "Consta") : resultBadge(h);
+            : nadaConsta(h) ? seloValor("ok", "Nada Consta") : h.divida ? seloValor("at", h.divida.registros?.length ? contar(h.divida.registros.length, "Registro", "Registros") : "Consta") : resultBadge(h);
         const situacaoRegular = /^(regular|ativa)$/i.test(status || "");
         const contar = (n, um, varios) => n + " " + (n === 1 ? um : varios);
         // O valor à direita da linha: [texto, tom]. "at" também conta em Com Registro.
@@ -594,16 +632,29 @@ export function createProfile({
             return `<span class="pfSectionCount"></span>` + (valor ? `<span class="odCatValor" data-tom="${tom}">${tom ? seloValor(tom, valor) : valor}</span>`
                 : faltam ? `<span class="odCatValor" data-falta>${seloResultado({ estado: "falta", texto: "Falta Consultar" })}</span>` : "");
         }
-        const resultLink = (h, title = tituloEstudio(h.origem)) => {
-            const marca = brandFor(h.chave);
-            const logo = marca?.logo ? `<span class="odLogo">${mark(marca)}</span>` : mark(marca);
-            const value = h.divida === null ? "Sem Resposta"
-                : h.resumo || tituloEstudio((nadaConsta(h) ? "Nada Consta" : h.indicador?.label) || h.estado);
-            return `<a class="pfRelation pfResult" data-fonte="${esc(h.chave)}" href="${escapeHtml(h.detalhes_url)}">
-                ${logo}<div class="grow"><small>${esc(title)}</small>${info(value)}</div>
-                <span class="pfResultMeta"><small>${esc(String(h.consultado_em || "").replace(" (Brasília)", ""))}</small>${sinalDaConsulta(h)}<span class="pfVer">Ver ${icon("arrow")}</span></span>
-            </a>`;
-        };
+        function linhaFonte({ chave, titulo, origem = "", glyph = "doc", marca = brandFor(chave), h, ver = false, atributos = "" }) {
+            const [nome, sigla] = nomeDaLinha(titulo);
+            const dia = String(h?.consultado_em || "").split(" ")[0];
+            const orgao = sigla || origem;
+            const estado = { "Consulta em andamento": "em andamento", "Consulta indisponível": "sem resposta" }[h?.estado];
+            const situacao = estado || (h ? "consultada" + (dia ? " em " + dia : "") : "nunca consultada");
+            const duas = (larga, estreita) => larga === estreita ? esc(larga) : `<span class="pfLarga">${esc(larga)}</span><span class="pfEstreita">${esc(estreita)}</span>`;
+            const quando = orgao
+                ? duas(orgao + ", " + situacao, h ? (ORGAO_CURTO[orgao] || orgao) + ", " + (dia || situacao) : orgao)
+                : duas(situacao[0].toUpperCase() + situacao.slice(1), dia ? "Em " + dia : situacao[0].toUpperCase() + situacao.slice(1));
+            // Cortado, "Positiva com Efeitos de Negativa" diria o contrário. O texto inteiro fica na dica.
+            const selo = h?.estado === "Consultado" ? sinalDaConsulta(h).replace(/Positiva com Efeitos? de Negativa/i, "Efeito de Negativa")
+                .replace("<span ", `<span title="${esc(tituloEstudio(h.indicador?.label || h.resumo || ""))}" `)
+                : estado ? resultBadge({ estado: h.estado })
+                : seloResultado({ estado: "falta", texto: "Falta Consultar" });
+            const simbolo = marca?.logo ? `<span class="odLogo">${mark(marca)}</span>` : `<span class="symbol">${icon(glyph)}</span>`;
+            const busca = [tituloEstudio(titulo), origem, h?.resumo].filter(Boolean).join(" ");
+            return `<div class="pfRow pfLinha" data-linha="${esc(chave)}" data-busca="${esc(busca)}" ${atributos}>
+                ${ver ? `<a class="pfResult" data-fonte="${esc(chave)}" href="${escapeHtml(h.detalhes_url)}" aria-label="Ver ${esc(tituloEstudio(titulo))}"></a>` : ""}
+                ${simbolo}<span class="pfLinhaTexto"><b title="${esc(tituloEstudio(titulo))}">${esc(nome)}</b><small ${h?.consultado_em ? `title="${esc(h.consultado_em)}"` : ""}>${quando}</small></span>
+                ${selo}<div class="pfAvailability"></div>${ver ? icon("arrow") : ""}</div>`;
+        }
+        const linhaResultado = (h, atributos = "") => linhaFonte({ chave: h.chave, titulo: h.origem, h, ver: true, atributos });
         // O Próximo Passo das matrículas fica abaixo dos imóveis achados na linha de Bens. Sem bens
         // no quadro, fica abaixo do resultado da pesquisa no cartório.
         const pesquisaBens = completed.get("pesquisa_previa_bens");
@@ -614,19 +665,14 @@ export function createProfile({
         function preset(key, title, glyph, source) {
             presets.add(key);
             const previous = completed.get(key);
-            const marca = brandFor(key);
-            const symbol = marca?.logo ? `<span class="odLogo">${mark(marca)}</span>` : `<span class="symbol">${icon(glyph)}</span>`;
-            const label = `<div class="pfLabel">${symbol}<div><small>${title}</small><span class="pfValue">${esc(source)}</span></div></div>`;
-            const proximo = key === "pesquisa_previa_bens" && !proximoEmBens ? lugarProximo : "";
-            if (previous)
-                return `<div class="pfRow pfAnswered" data-kind="${glyph}" data-preset="${key}" data-completed data-limit="1">${label}<div class="pfData"><div class="pfItem">${resultLink(previous, title)}<small class="pfAvailability"></small></div>${proximo}</div></div>`;
-            return `<div class="pfRow offerLine" data-kind="${glyph}" data-preset="${key}" data-offer>${label}<span class="offerInfo" hidden></span><span class="pfAvailability"></span></div>`;
+            const proximo = key === "pesquisa_previa_bens" && previous && !proximoEmBens ? lugarProximo : "";
+            return linhaFonte({ chave: key, titulo: title, origem: ["cnd_federal", "cndt"].includes(key) ? "" : source, glyph, h: previous || results.get(key), ver: !!previous,
+                atributos: `data-kind="${glyph}" data-preset="${key}" ${previous ? "data-completed" : "data-offer"}` }) + proximo;
         }
         function linhaLocal({ chave, uf, municipio, nome, marca }, title) {
             const lugar = nome || (municipio ? municipio + "/" + uf : uf);
-            return `<div class="pfRow offerLine" data-kind="doc" data-local="${esc(chave)}" data-uf="${esc(uf)}" data-municipio="${esc(municipio)}" data-offer>
-                <div class="pfLabel">${marca?.logo ? `<span class="odLogo">${mark(marca)}</span>` : `<span class="symbol">${icon("mapa")}</span>`}<div><small>${title}</small><span class="pfValue">${esc(lugar)}</span></div></div>
-                <span class="pfAvailability"></span></div>`;
+            return linhaFonte({ chave, titulo: title, origem: lugar, glyph: "mapa", marca,
+                atributos: `data-lugar="${esc(lugar)}" data-kind="doc" data-local="${esc(chave)}" data-uf="${esc(uf)}" data-municipio="${esc(municipio)}" data-offer` });
         }
         const familyHistory = !pj && groups.family.length > 0 && completed.has("investigativa_cpf");
         if (familyHistory) presets.add("investigativa_cpf");
@@ -722,31 +768,31 @@ export function createProfile({
         const camposAusentes = complements.length
             ? shortcuts("Campos Ausentes", "identidade", `<button type="button" data-check="complemento" aria-haspopup="dialog">${icon("busca")}Complementar Dados Pessoais</button>`) : "";
         const debts = [
-            ["pgfn_devedores", "PGFN", "Lista de devedores da União"],
-            ["cadin_nacional", "CADIN Nacional", "Dívida ativa da União, FGTS e Previdência"],
-            ["protestos", "Protestos", "Protestos nacionais"],
+            ["pgfn_devedores", "Devedores da União", "PGFN"],
+            ["cadin_nacional", "Pendências Federais", "CADIN Nacional"],
+            ["protestos", "Protestos em Cartório", "Cenprot Nacional"],
         ];
         const fiscal = [
             ["cnd_federal", "CND Federal", "Receita Federal e PGFN"],
             ["cndt", "CNDT", "Justiça do Trabalho"],
-            ["mte_certidao_debitos", "Débitos no MTE", "Ministério do Trabalho e Emprego"],
-            ["cnd_estadual", "CND Estadual", "Selecione o estado"],
-            ["cnd_municipal", "CND Municipal", "Selecione a UF e o município"],
+            ["mte_certidao_debitos", "Débitos Trabalhistas", "Ministério do Trabalho"],
+            ["cnd_estadual", "CND Estadual", "Por Estado"],
+            ["cnd_municipal", "CND Municipal", "Por Município"],
         ];
         const assets = [
-            ["sigef_parcelas", "SIGEF", "Parcelas rurais por titular"],
-            ["inpi_marcas_titular", "Marcas", "INPI, Marcas por titular"],
-            ["pesquisa_previa_bens", "Imóveis", "Pesquisa de matrículas por UF"],
+            ["sigef_parcelas", "Parcelas Rurais", "INCRA"],
+            ["inpi_marcas_titular", "Marcas Registradas", "INPI"],
+            ["pesquisa_previa_bens", "Imóveis por Estado", "Registro de Imóveis"],
         ];
         const integrity = [
-            ["improbidade", "Improbidade", "CNJ"],
-            ["ceis", "CEIS", "Inidôneos e suspensos"],
-            ["cnep", "CNEP", "Empresas punidas"],
-            ["tcu_contas_irregulares", "TCU", "Contas irregulares"],
+            ["improbidade", "Condenações por Improbidade", "CNJ"],
+            ["ceis", "Empresas e Pessoas Inidôneas", "CEIS"],
+            ["cnep", "Punições da Lei Anticorrupção", "CNEP"],
+            ["tcu_contas_irregulares", "Contas Julgadas Irregulares", "TCU"],
         ];
-        const privada = ["investigativa_cpf", "Contatos e Parentes", "Contatos, endereços e parentes pelo CPF"];
-        const societaria = ["participacao_societaria", "Empresas", "Participação societária na base nacional da Receita"];
-        const renda = ["renda_presumida", "Renda Presumida", "Renda Presumida e classe econômica"];
+        const privada = ["investigativa_cpf", "Contatos, Endereços e Parentes", "Fonte Privada"];
+        const societaria = ["participacao_societaria", "Participação em Empresas", "Receita Federal"];
+        const renda = ["renda_presumida", "Renda Presumida e Classe Econômica", "Fonte Privada"];
         // Registre todos os atalhos antes de desenhar: o Histórico não repete a fonte que já tem linha.
         const linhasDe = (glyph, ...entries) => entries.map(([key, title, source]) => [key, preset(key, title, glyph, source)]);
         // Cada lugar dos endereços da ficha é uma linha de CND; a escolha livre vem depois, como Outro.
@@ -757,13 +803,12 @@ export function createProfile({
         });
         // Fonte fora do ar sem resposta anterior fica só no bloco Fora do Ar, nunca repetida no Histórico.
         const indisponiveis = [...results.values()].filter(h => h.estado === "Consulta indisponível" && !completed.has(h.chave));
-        const historyRows = chave => row("doc", "Histórico", [...results.values()]
+        const historyRows = chave => [...results.values()]
             .filter(h => categoriaDaFonte(h.chave) === chave && !indisponiveis.includes(h)
                 && !(chave === "credito" && reunido && basesCreditoEstudio.base(h.chave))
-                && (!presets.has(h.chave) || completed.get(h.chave) !== h))
-            .map(h => resultLink(h)));
-        const cadastral = pj ? ["cadastro", "CNPJ e Sócios", "Cadastro e quadro societário"] : ["cadastro_pf", "Situação do CPF", "Receita Federal"];
-        const score = [pj ? "credito_score_pj" : "credito_score_pf", "Crédito", "Score e negativações"];
+                && (!presets.has(h.chave) || completed.get(h.chave) !== h));
+        const cadastral = pj ? ["cadastro", "CNPJ e Sócios", "Receita Federal"] : ["cadastro_pf", "Situação do CPF", "Receita Federal"];
+        const score = [pj ? "credito_score_pj" : "credito_score_pf", "Score e Negativações", "Boa Vista"];
         const consultaCredito = reunido && [...results.values()].find(h =>
             ["serasa", "quod_restritivo_acoes"].includes(h.chave) && h.estado === "Consultado");
         const acoesCredito = consultaCredito ? `<div class="creditoAcoes">
@@ -802,7 +847,7 @@ export function createProfile({
             },
             processos: {
                 dados: relatedRow("law", "Processos", "processo"),
-                linhas: linhasDe("processo", ["tjsp_eproc_distribuicao_primeiro_grau", "TJSP", "eproc, Distribuição de 1º grau"]),
+                linhas: linhasDe("processo", ["tjsp_eproc_distribuicao_primeiro_grau", "Distribuição de 1º Grau", "TJSP"]),
                 atalhos: quadroJudicial("Por Justiça", justicas) + quadroJudicial("Por Assunto", assuntos),
                 fontes: [["busca_processual_nacional", "Busca Nacional", "Uma consulta nos tribunais de todo o Brasil"]],
             },
@@ -948,6 +993,7 @@ export function createProfile({
             section.querySelector(".odCatAbre").onclick = () => {
                 const abrir = !section.hasAttribute("data-aberta");
                 fechadas[abrir ? "delete" : "add"](chave);
+                abertas[abrir ? "add" : "delete"](chave);
                 mostrarCategoria(section, abrir);
                 if (abrir && chave === "credito") creditoEstudio.animar(section.querySelector("[data-leitura-perfil]"));
             };
@@ -962,16 +1008,19 @@ export function createProfile({
         }
         for (const h of indisponiveis) {
             if (offlineRows.has(h.chave)) continue;
-            const line = document.createElement("div");
-            line.className = "pfRow";
-            line.innerHTML = resultLink(h);
             offlineRows.add(h.chave);
-            offline.querySelector("div").append(line);
+            offline.querySelector("div").insertAdjacentHTML("beforeend", linhaResultado(h));
         }
         for (const section of all(".pfSection")) {
             if (!section.querySelector(".pfRow, [data-leitura-perfil]"))
                 section.querySelector(".odCatCorpo > div").innerHTML = '<p class="pfCatNada">As fontes daqui estão fora do ar agora.</p>';
         }
+        for (const button of all(".pfAnteriores")) button.onclick = () => {
+            const abrir = button.getAttribute("aria-expanded") !== "true";
+            button.setAttribute("aria-expanded", String(abrir));
+            button.querySelector("span").textContent = abrir ? "Mostrar Menos" : "Ver Consultas Anteriores";
+            filterProfile();
+        };
         for (const leitura of all("[data-leitura-perfil]")) creditoEstudio.montar(leitura, leituras[leitura.dataset.leituraPerfil]);
         const counts = { all: presets.size, results: progress, new: remaining };
         for (const button of all(".pfFilters [data-mode]"))
@@ -1039,7 +1088,7 @@ export function createProfile({
         for (const button of all("[data-situacao]")) button.onclick = () => {
             view(0);
             find.value = "";
-            if (button.dataset.situacao === "registros") registradas.forEach(chave => fechadas.delete(chave));
+            if (button.dataset.situacao === "registros") registradas.forEach(chave => fechadas.delete(chave) || abertas.add(chave));
             apply(button.dataset.situacao === "registros" ? "all" : "results");
             const alvo = button.dataset.situacao === "registros" ? $(`[data-categoria="${registradas[0]}"]`) : $("#pfNav");
             alvo.scrollIntoView({ block: "start" });
@@ -1108,7 +1157,7 @@ export function createProfile({
             revision,
             term: find.value,
             mode: $(".pfFilters [aria-pressed=true]").dataset.mode,
-            fechadas: [...fechadas],
+            fechadas: [...fechadas], abertas: [...abertas],
             cabecalho: $(".vHero").hasAttribute("data-aberto"),
             expanded: all(".pfMore").map(b => b.getAttribute("aria-expanded") === "true"),
         });
@@ -1342,7 +1391,7 @@ export function createProfile({
             stock = aguardar(offers, api("/catalogo/" + p.id), {
                 nome: "Catálogo",
                 desenhar() {
-                    for (const item of actions) item.insertAdjacentHTML("beforeend", caixa("100%", "var(--action-height)"));
+                    for (const item of actions) item.insertAdjacentHTML("beforeend", esperaOferta());
                     return repetir(totalAssuntos, i => linha(caixa(40, 42, 11) + barra(102 + i % 4 * 20) + barra(22), "es-assunto"));
                 },
                 pronto(catalog) {
@@ -1465,11 +1514,37 @@ export function createProfile({
         function updatePresets(catalog) {
             const byKey = new Map(catalog?.map((c) => [c.chave, c]));
             updateCategorias(byKey);
-            const indisponivel = `<button type="button" disabled class="offerPrice odBotao" title="Indisponível para nova consulta">${icon("indisponivel")}Indisponível</button>`;
-            const botaoConsultar = (c, nome, lugar = "") => {
-                const label = esc(c.preco_label || "Consultar");
-                return `<button class="offerPrice odBotao" type="button" data-consultar="${esc(c.chave)}" ${lugar} aria-haspopup="dialog" title="${label}" aria-label="Consultar, ${esc(nome)}, ${label}">${icon("busca")}Consultar<span class="odBotaoPreco">${offerAmount(c, "", true)}</span></button>`;
+            const parada = (texto, glyph = "pausa") => `<span class="pfParada">${icon(glyph)}${texto}</span>`;
+            const custo = (c) => {
+                if (c.cota) return offerAmount(c);
+                const [, minimo, valor] = String(c.preco_label || "").match(/^(A partir de )?R\$\s?([\d.]+,\d{2})$/) || [];
+                return valor ? window.seloConsumo({ tipo: "pago", a_partir: !!minimo, valor: Number(valor.replaceAll(".", "").replace(",", ".")) })
+                    : `<span class="pfCusto">${esc(tituloEstudio(c.preco_label || "Preço no Pedido"))}</span>`;
             };
+            for (const item of el.querySelectorAll(".pfLinha")) {
+                const { linha: key, local, uf, municipio } = item.dataset;
+                const c = byKey.get(key), lugar = item.querySelector(".pfAvailability");
+                const pendente = !local && results.get(key)?.estado === "Consulta em andamento";
+                const pausa = item.closest(".pfOffline") ? parada("Fora do Ar") : pendente ? parada("Em Andamento", "clock")
+                    : !catalog ? parada("Catálogo Não Carregado") : !c ? parada("Fonte em Pausa") : "";
+                lugar.removeAttribute("aria-busy");
+                lugar.toggleAttribute("data-parada", !!pausa);
+                if (pausa) {
+                    lugar.innerHTML = pausa;
+                    continue;
+                }
+                const symbol = item.querySelector(":scope > .symbol");
+                if (symbol && c.marca?.logo) symbol.outerHTML = `<span class="odLogo">${mark(c.marca)}</span>`;
+                item.dataset.busca += " " + tituloEstudio(c.nome);
+                if (c.estado === "restrita") {
+                    lugar.innerHTML = window.acessoRestrito(c);
+                    continue;
+                }
+                const feita = !item.hasAttribute("data-offer"), acao = feita ? "Atualizar" : "Consultar";
+                const nome = item.querySelector("b").title + (local ? ", " + item.dataset.lugar : "");
+                const label = esc(c.preco_label || acao);
+                lugar.innerHTML = custo(c) + `<button class="offerPrice odBotao${feita ? "" : " principal"}" type="button" data-consultar="${esc(key)}" ${local ? `data-uf="${esc(uf)}" data-municipio="${esc(municipio)}"` : ""} aria-haspopup="dialog" title="${label}" aria-label="${acao}, ${esc(nome)}, ${label}">${icon(feita ? "renovar" : "busca")}${acao}</button>`;
+            }
             if (catalog) updateSummary(byKey);
             for (const button of el.querySelectorAll("[data-judicial]")) {
                 const index = button.dataset.judicial;
@@ -1482,16 +1557,6 @@ export function createProfile({
                     button.insertAdjacentHTML("beforeend", icon("indisponivel"));
                 }
             }
-            for (const item of el.querySelectorAll("[data-local]")) {
-                const { local, uf, municipio } = item.dataset;
-                const state = item.querySelector(".pfAvailability");
-                const c = byKey.get(local);
-                if (!catalog) state.textContent = "Catálogo não carregado";
-                else if (!c) state.outerHTML = indisponivel;
-                else if (c.estado === "restrita") state.innerHTML = window.acessoRestrito(c);
-                else state.outerHTML = botaoConsultar(c, item.querySelector(".pfLabel small").textContent + ", " + item.querySelector(".pfValue").textContent,
-                    `data-uf="${esc(uf)}" data-municipio="${esc(municipio)}"`);
-            }
             const quod = el.querySelector('[data-check="quod"]');
             if (quod && !completed.has("cadastro_quod") && results.get("cadastro_quod")?.estado !== "Consulta em andamento") {
                 const source = byKey.get("cadastro_quod");
@@ -1503,42 +1568,6 @@ export function createProfile({
                 } else {
                     quod.disabled = true;
                     quod.innerHTML = icon("indisponivel") + (catalog ? "Quod Indisponível" : "Catálogo não carregado");
-                }
-            }
-            for (const item of el.querySelectorAll(".pfRow[data-preset]")) {
-                const key = item.dataset.preset;
-                const c = byKey.get(key);
-                if (item.closest(".pfOffline")) {
-                    item.querySelector(".pfAvailability").textContent = "Fora do Ar";
-                    continue;
-                }
-                const state = item.querySelector(".pfAvailability");
-                if (results.get(key)?.estado === "Consulta em andamento") {
-                    state.textContent = "Em andamento";
-                } else if (!catalog) {
-                    state.textContent = "Catálogo não carregado";
-                } else if (!c) {
-                    state.outerHTML = indisponivel;
-                } else if (c.estado === "restrita") {
-                    state.innerHTML = window.acessoRestrito(c);
-                } else if (completed.has(key)) {
-                    const price = offerAmount(c, "Reconsultar", true);
-                    const label = esc(c.preco_label || "Reconsultar");
-                    state.outerHTML = `<button class="offerPrice odBotao" type="button" data-consultar="${esc(key)}" aria-haspopup="dialog" title="Consultar Novamente, ${label}" aria-label="Consultar Novamente, ${esc(tituloEstudio(c.nome))}, ${label}">${icon("renovar")}<span class="odBotaoPreco">${price}</span></button>`;
-                } else {
-                    const name = item.querySelector(".offerInfo");
-                    if (c.marca?.logo) {
-                        const symbol = item.querySelector(".pfLabel .symbol");
-                        if (symbol) symbol.outerHTML = `<span class="odLogo">${mark(c.marca)}</span>`;
-                    }
-                    name.title = tituloEstudio(c.nome);
-                    name.textContent = tituloEstudio(c.nome);
-                    // Título, órgão e marca da linha já identificam a fonte. O nome fica só para a busca da ficha.
-                    name.hidden = true;
-                    const escolha = el.querySelector(`[data-local="${key}"]`) && (key === "cnd_estadual" ? "Escolher Estado" : "Escolher Município");
-                    state.outerHTML = escolha
-                        ? `<button class="offerPrice odBotao" type="button" data-consultar="${esc(key)}" aria-haspopup="dialog">${escolha}${icon("arrow")}</button>`
-                        : botaoConsultar(c, tituloEstudio(c.nome));
                 }
             }
             if (!catalog) {

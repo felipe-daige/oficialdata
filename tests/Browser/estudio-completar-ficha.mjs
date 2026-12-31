@@ -30,7 +30,7 @@ function cartorioNaFila() {
     return status;
 }
 
-async function cenario(width) {
+async function cenario(width, parte = "completar") {
     const height = width === 390 ? 844 : 900;
     const page = await browser.newPage({ viewport: { width, height }, hasTouch: width === 390, reducedMotion: "reduce" });
     page.setDefaultTimeout(20000);
@@ -53,7 +53,7 @@ async function cenario(width) {
         const body = req.postDataJSON();
         if (pathname === base + "/ficha/" + pf.id) {
             const ficha = structuredClone(d.ficha[pf.id]);
-            ficha.dados.historico = d.jaTem.dados.historico;
+            ficha.dados.historico = sim.historico || d.jaTem.dados.historico;
             return json(ficha);
         }
         if (pathname === base + "/perfil/" + pf.id && req.method() === "POST") {
@@ -63,7 +63,7 @@ async function cenario(width) {
             return json({ rede: { raiz: raiz.id, nos: [raiz], arestas: [] }, pessoas: { alvo: pf.id }, estado: {}, revisao: 0,
                 caso: sim.caso, finalidade_lgpd: sim.caso ? "Cobrança de Dívida" : null });
         }
-        if (pathname === base + "/catalogo/" + pf.id) return json(d.catalogosPacote.plano);
+        if (pathname === base + "/catalogo/" + pf.id) return json(sim.catalogo || d.catalogosPacote.plano);
         if (pathname === base + "/consultas/alvos") return json(body.previa ? d.alvos : d.confirmada);
         if (pathname === "/app/consulta/nova/fontes/calcular-custo") {
             cotacoes.push(body);
@@ -143,10 +143,15 @@ async function cenario(width) {
     try {
         await page.goto("http://localhost" + base + "#perfil/" + pf.id);
         await page.locator(".pfOffers[data-loaded]").waitFor({ state: "attached" });
+        if (parte === "linhas") {
+            await conferirFontes(page, sim);
+            assert.deepEqual(erros, []);
+            return console.log("Linhas das consultas OK");
+        }
         const botao = page.locator("#pfCompletar");
         assert.match(await botao.innerText(), /^Completar Ficha\s+3 na Cota$/);
         assert.equal(await botao.locator("svg").count(), 1);
-        assert.equal(await page.locator("#pfV4 .odBotao.principal:visible").count(), 1);
+        assert.equal(await page.locator("#pfV4 .odBotao.principal:not(.offerPrice):visible").count(), 1);
         const barra = page.locator(".pfActions");
         assert.equal(await barra.evaluate(e => getComputedStyle(e).position === "fixed"), width === 390);
         assert.equal(await botao.evaluate(e => e.offsetHeight), width === 390 ? 48 : 44);
@@ -336,8 +341,11 @@ async function cenario(width) {
         assert.equal(pedidos.length, 1);
 
         // Com o motivo do caso, a gaveta cota sem pedir o motivo. Trocar volta aos atalhos.
+        // Ao fechar, a ficha relê o perfil. A troca de caso espera essa leitura.
+        const releitura = page.waitForResponse(r => r.url().endsWith(base + "/perfil/" + pf.id));
         await g.locator('[data-a="close"]').click();
         await g.waitFor({ state: "detached" });
+        await releitura;
         sim.caso = 7;
         await page.evaluate(caso => history.replaceState({ caso }, ""), sim.caso);
         await page.reload();
@@ -411,8 +419,113 @@ async function conferirLinhas(page) {
     await page.mouse.move(0, 0);
 }
 
+// As linhas das consultas: nome sem o tribunal, resultado no centro, a própria cota ao lado do botão e o resto recolhido.
+async function conferirFontes(page, sim) {
+    const lido = (chave, origem, label, estado, dia) => ({ chave, origem, estado: "Consultado", consultado_em: dia + "/12/2026 10:00 (Brasília)",
+        detalhes_url: "/app/consulta/lote/31?fonte=" + chave, indicador: { estado, label, hex: "#64748b" } });
+    const diaria = usado => ({ usado, limite: 175, diaria: true, valor: 0.5, rotulo: "Na Cota" });
+    const fonte = (chave, nome, extra) => ({ chave, nome, grupo: "Certidões", categoria: "certidoes", esfera: "Estadual", estado: "disponivel", ...extra });
+    sim.caso = null;
+    sim.historico = [
+        lido("cnd_federal", "CND Federal", "Indeterminada", "atencao", "16"), lido("cndt", "CNDT", "Regular", "regular", "15"),
+        lido("certidao_tjrs_execucao_patrimonial", "Certidão de Execuções Patrimoniais (TJRS)", "Regular", "regular", "14"),
+        lido("certidao_tjba_falencia", "Certidão de Recuperação Judicial, Falência e Concordata (TJBA)", "Positiva com Efeitos de Negativa", "documento", "13"),
+        lido("certidao_stj", "Certidão STJ", "Nada Consta", "nao_encontrado", "12"), lido("certidao_tjsc", "Certidão TJSC", "Sem resposta", "", "11"),
+        lido("certidao_tjto_geral_1g", "Certidão Geral: 1º grau, eproc (TJTO)", "Irregular", "irregular", "10"),
+    ];
+    sim.catalogo = [
+        fonte("cndt", "CNDT", { cota: diaria(12), preco_label: "Na Cota" }),
+        fonte("certidao_tjrs_execucao_patrimonial", "Execuções Patrimoniais", { valor: 2.9, preco_label: "R$ 2,90" }),
+        fonte("certidao_tjba_falencia", "Falência", { cota: { usado: 42, limite: 50, valor: 0.5, rotulo: "Na Cota" }, preco_label: "Na Cota" }),
+        fonte("certidao_stj", "STJ", { cota: { ...diaria(175), cheia: true }, preco_label: "Cota do Dia Acabou" }),
+        fonte("mte_certidao_debitos", "Débitos", { valor: 29.9, preco_label: "A partir de R$ 29,90" }),
+        fonte("cnd_municipal", "CND Municipal", { cota: diaria(12), preco_label: "Na Cota" }),
+        fonte("cnd_estadual", "CND Estadual", { estado: "restrita", pedir_acesso_url: "/pedir-acesso" }),
+    ];
+    const tela = page.viewportSize();
+    await page.evaluate(() => history.replaceState({}, ""));
+    await page.reload();
+    await page.locator(".pfOffers[data-loaded]").waitFor({ state: "attached" });
+    const secao = page.locator(".pfSection[data-categoria=certidoes]");
+    const linha = chave => secao.locator(`[data-linha=${chave}]`).first();
+    const texto = async chave => (await linha(chave).locator(".pfLinhaTexto").innerText()).split("\n").map(t => t.trim()).filter(Boolean);
+    assert.deepEqual(await texto("certidao_tjrs_execucao_patrimonial"), ["Execuções Patrimoniais", "TJRS, consultada em 14/12/2026"]);
+    assert.deepEqual(await texto("cndt"), ["CNDT", "Consultada em 15/12/2026"]);
+    assert.deepEqual(await texto("certidao_stj"), ["Certidão STJ", "Consultada em 12/12/2026"]);
+    assert.deepEqual(await secao.locator(".pfTitulos span").allTextContents(), ["Consulta", "Resultado", "Custo de Consultar"]);
+    assert.match(await linha("cnd_federal").locator(".pfAvailability").innerText(), /^Fonte em Pausa$/);
+    assert.equal(await linha("cnd_federal").locator("button").count(), 0);
+    assert.equal(await linha("cndt").locator("button").innerText(), "Atualizar");
+    assert.equal(await linha("mte_certidao_debitos").locator("button").innerText(), "Consultar");
+    assert.equal(await linha("mte_certidao_debitos").locator("a").count(), 0);
+    assert.match(await linha("cnd_estadual").locator(".pfAvailability").innerText(), /^Restrita\s+Pedir Acesso$/);
+    assert.equal(await linha("cnd_estadual").locator("a").getAttribute("href"), "/pedir-acesso");
+    assert.equal(await linha("cndt").locator(".seloConsumo").innerText().then(t => t.replace(/\s+/g, " ")), "Na Cota 12/175 Hoje");
+    assert.ok(await linha("certidao_tjba_falencia").locator(".seloFim").isVisible());
+    assert.match(await linha("certidao_stj").locator(".seloPago").innerText(), /R\$\s0,50/);
+    assert.equal(await linha("certidao_tjba_falencia").locator(".odSelo").innerText(), "Efeito de Negativa");
+    assert.equal(await linha("certidao_tjba_falencia").locator(".odSelo").getAttribute("title"), "Positiva com Efeitos de Negativa");
+    // As três mais recentes ficam à vista; as outras abrem e fecham no fim.
+    const anteriores = secao.locator(".pfAnteriores"), antiga = linha("certidao_tjsc");
+    assert.match(await anteriores.innerText(), /Ver Consultas Anteriores\s*2/);
+    assert.ok(await antiga.isHidden());
+    await anteriores.click();
+    assert.ok(await antiga.isVisible());
+    assert.match(await anteriores.innerText(), /Mostrar Menos/);
+    // A busca acha pelo nome inteiro e pelo tribunal, inclusive o que estava recolhido.
+    await anteriores.click();
+    await page.fill("#pfFind", "certidão geral");
+    assert.ok(await linha("certidao_tjto_geral_1g").isVisible());
+    await page.fill("#pfFind", "");
+    assert.ok(await linha("certidao_tjto_geral_1g").isHidden());
+    await anteriores.click();
+    for (const width of [1440, 1024, 768, 390, 360, 320]) {
+        await page.setViewportSize({ width, height: tela.height });
+        for (const tema of ["claro", "escuro"]) {
+            const medidas = await secao.locator(".pfLinha:visible").evaluateAll(lista => lista.map(el => {
+                const caixa = e => { const r = e?.getBoundingClientRect(); return r?.width ? { x: r.left, y: r.top, r: r.right, b: r.bottom, meio: r.left + r.width / 2 } : null; };
+                const q = s => el.querySelector(s);
+                const corta = ["b", "small", ".odSelo > span", ".seloConsumo", "button", ".odChip", ".odBotao", ".pfAvailability"].filter(s => [...el.querySelectorAll(s)].some(e => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1));
+                return { nome: q("b").textContent, altura: el.offsetHeight, linha: caixa(el), logo: caixa(q(".odLogo, .symbol")), titulo: caixa(q("b")), data: caixa(q("small")),
+                    selo: caixa(q(".odSelo")), custo: caixa(q(".seloPar, .seloConsumo, .pfCusto, .odChip")), botao: caixa(q(".odBotao")), seta: caixa(el.querySelector(":scope > svg")), corta };
+            }));
+            const erro = width + " " + tema + " " + JSON.stringify(medidas);
+            const iguais = valores => valores.every(v => Math.abs(v - valores[0]) <= 1);
+            const junto = (a, b) => a && b && a.x < b.r - .5 && b.x < a.r - .5 && a.y < b.b - .5 && b.y < a.b - .5;
+            assert.ok(medidas.length >= 9 && medidas.every(m => m.altura === (width >= 1000 ? 72 : width >= 700 ? 142 : 184)), erro);
+            if (width !== 768) assert.ok(iguais(medidas.map(m => m.selo.meio)), "selos " + erro);
+            assert.ok(iguais(medidas.filter(m => m.botao).map(m => m.botao.meio)), "botões " + erro);
+            for (const m of medidas) {
+                assert.deepEqual(m.corta, [], m.nome + " " + erro);
+                const pecas = [m.logo, m.titulo, m.data, m.selo, m.custo, m.botao, m.seta].filter(Boolean);
+                pecas.forEach((a, i) => pecas.slice(i + 1).forEach(b => assert.ok(!junto(a, b), "sobreposição em " + m.nome + " " + erro)));
+                assert.ok(pecas.every(a => a.x >= m.linha.x && a.r <= m.linha.r && a.y >= m.linha.y && a.b <= m.linha.b), "fora da linha " + m.nome + " " + erro);
+            }
+            assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), erro);
+            if (process.env.ESTUDIO_CAPTURAS) await secao.screenshot({ path: `${process.env.ESTUDIO_CAPTURAS}/08-linhas-${width}-${tema}.png`, animations: "disabled" });
+            await page.evaluate(() => document.getElementById("theme").click());
+        }
+    }
+    assert.deepEqual(await texto("certidao_tjrs_execucao_patrimonial"), ["Execuções Patrimoniais", "TJRS, 14/12/2026"]);
+    await page.setViewportSize(tela);
+    // A linha inteira reage e abre o resultado; o botão abre a consulta.
+    const alvo = linha("cndt"), fundo = async () => { await page.waitForTimeout(250); return alvo.evaluate(el => getComputedStyle(el).backgroundColor); };
+    await page.mouse.move(0, 0);
+    const parado = await fundo();
+    await alvo.hover({ position: { x: 300, y: 12 } });
+    assert.notEqual(await fundo(), parado);
+    assert.equal(await alvo.evaluate(el => { const r = el.getBoundingClientRect(); return document.elementFromPoint(r.left + 300, r.top + 12).className; }), "pfResult");
+    await alvo.locator("button").click();
+    const g = page.locator("dialog.gaveta[open]");
+    await g.waitFor();
+    await g.locator('[data-a="close"]').click();
+    await g.waitFor({ state: "detached" });
+}
+
 try {
-    for (const width of larguras([1440, 390])) await cenario(width);
+    const parte = process.env.ESTUDIO_PARTE;
+    if (parte !== "linhas") for (const width of larguras([1440, 390])) await cenario(width);
+    if (parte !== "completar") await cenario(1440, "linhas");
 } finally {
     await browser.close();
 }
