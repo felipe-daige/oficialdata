@@ -280,17 +280,6 @@
         });
         $$('[data-entrada]').forEach(function (botao) {
             botao.addEventListener('click', function () {
-                // Chip trancado (conta sem a fonte habilitada): explica o caminho e não abre o
-                // campo. Quem decide é o servidor (`entradasBloqueadas`); o catálogo recusa igual.
-                var bloqueio = $('#ca-entrada-bloqueio');
-                if (botao.dataset.bloqueada) {
-                    var nome = botao.dataset.entrada === 'nome' ? 'nome completo' : (botao.dataset.entrada === 'placa' ? 'placa de veículo' : 'telefone');
-                    bloqueio.innerHTML = 'A consulta por ' + nome + ' fica disponível para contas habilitadas. '
-                        + '<a href="/app/suporte?contexto=' + encodeURIComponent('Liberar consulta por ' + nome) + '" data-link>Fale com o suporte para liberar.</a>';
-                    bloqueio.hidden = false;
-                    return;
-                }
-                bloqueio.hidden = true;
                 if (botao.dataset.entrada === 'nome') { abrirBuscaNome(campo.value); return; }
                 if (entradas[botao.dataset.entrada]) { especifica.abrir(botao.dataset.entrada); return; }
                 if (entrada === botao.dataset.entrada) return;
@@ -828,6 +817,11 @@
                 if (!form.isConnected || !r.success) return;
                 if (r.status === 'preenchido' && r.nome) { preencher(r.nome, 'Nome já conhecido nesta conta, sem custo.'); return; }
                 var oferta = r.consulta_cpf || {};
+                if (oferta.estado === 'restrita') {
+                    aviso('Buscar Nome pelo CPF');
+                    status.insertAdjacentHTML('beforeend', window.acessoRestrito(oferta));
+                    return;
+                }
                 if (r.status !== 'oferecer_consulta' || !oferta.disponivel) return;
                 btn.dataset.preco = String(oferta.preco_reais);
                 btn.textContent = oferta.incluso_no_plano
@@ -1614,7 +1608,7 @@
             var chipPlaca = $('[data-entrada="placa"]');
             if (chipPlaca) {
                 chipPlaca.click();
-                if (!chipPlaca.dataset.bloqueada && raiz.dataset.placaInicial) {
+                if (raiz.dataset.placaInicial) {
                     $('#ca-entrada-valor').value = raiz.dataset.placaInicial;
                     $('#ca-entrada-valor').dispatchEvent(new Event('input', { bubbles: true }));
                 }

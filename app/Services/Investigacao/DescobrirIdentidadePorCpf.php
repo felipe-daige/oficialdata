@@ -65,6 +65,12 @@ class DescobrirIdentidadePorCpf
         }
 
         $dono = $user->accountOwner();
+        if (\App\Support\FonteSensivel::restrita('investigativa_cpf')) {
+            $grupos = $this->catalogo->gruposPorChave($dono->id, ['investigativa_cpf']);
+            $fonte = collect($grupos)->pluck('fontes')->flatten(1)->first();
+
+            return ['disponivel' => false] + array_intersect_key($fonte ?? [], array_flip(['estado', 'pedir_acesso_url']));
+        }
         $oferta = $this->cota->oferta($dono, 'investigativa_cpf', round($this->catalogo->precoDe('investigativa_cpf', [], $dono->id), 2));
         $preco = round((float) $oferta['preco'], 2);
 
@@ -137,6 +143,10 @@ class DescobrirIdentidadePorCpf
             // Reconsultar o perfil aqui fecha a janela de dupla cobrança sem depender do browser.
             if (($resultadoConhecido = $this->resultadoConhecido($cpf)) !== null) {
                 return $resultadoConhecido;
+            }
+
+            if (! \App\Support\FonteSensivel::liberadaPara(\App\Support\FonteSensivel::ator() ?? $user, 'investigativa_cpf')) {
+                throw new RuntimeException('Esta consulta está indisponível para a conta.');
             }
 
             // Cota do plano primeiro (spec 2026-10-14): dentro dela a busca sai a R$ 0. Só disputa a

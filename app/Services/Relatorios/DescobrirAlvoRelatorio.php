@@ -48,6 +48,13 @@ class DescobrirAlvoRelatorio
     public function ofertaNome(User $owner, int $userId): array
     {
         $oferta = $this->opcoes($owner)['PF'];
+        if ($oferta['disponivel'] && \App\Support\FonteSensivel::restrita('busca_cpf_por_nome')) {
+            $grupos = $this->catalogo->gruposPorChave($userId, ['busca_cpf_por_nome']);
+            $fonte = collect($grupos)->pluck('fontes')->flatten(1)->first();
+            if (($fonte['estado'] ?? null) === 'restrita') {
+                return \App\Support\FonteSensivel::ofertaRestrita($fonte['nome']) + ['disponivel' => false];
+            }
+        }
         $oferta['disponivel'] = $oferta['disponivel']
             && in_array('busca_cpf_por_nome', $this->catalogo->chavesDisponiveis(userId: $userId), true);
 
@@ -85,6 +92,9 @@ class DescobrirAlvoRelatorio
                 }
 
                 return $anterior['resultado'] + ['oferta' => $this->opcoes($owner)[$tipo]];
+            }
+            if ($tipo === 'PF' && ! \App\Support\FonteSensivel::liberadaPara($ator, 'busca_cpf_por_nome')) {
+                $this->falhar('Esta consulta está indisponível para a conta.');
             }
             $opcao = $this->opcoes($owner)[$tipo];
             if (! $opcao['disponivel']) {

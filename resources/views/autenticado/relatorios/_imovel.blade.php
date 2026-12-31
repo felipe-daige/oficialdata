@@ -78,11 +78,13 @@
         <p class="rel-ajuda">O prazo de emissão da matrícula depende do cartório. Acompanhamos o mesmo pedido, sem repetir a compra. Se a entrega falhar, o pagamento na origem precisa ser conferido antes do estorno. Cada bloco de análise dos vendedores precisa de ao menos uma resposta útil; bloco inteiro ausente gera entrega parcial e compensação proporcional do serviço, com peso igual por bloco e preservação dos custos externos comprovadamente pagos.</p>
         <label class="rel-aceite" for="rel-imovel-aceite"><input type="checkbox" id="rel-imovel-aceite"> <span>Declaro ter legítimo interesse na compra deste imóvel.</span></label>
 
-        @if(\App\Support\FonteSensivel::liberada('serasa'))
+        @if(! \App\Support\FonteSensivel::restrita(\App\Support\FonteSensivel::CREDITO_COMPLETO))
             <label class="rel-credito-opcao">
                 <span><strong>Incluir Crédito Completo</strong><span>Boa Vista, Serasa e Quod, sem Repetir, para os Vendedores Informados</span></span>
                 <input id="rel-imovel-credito-completo" type="checkbox" role="switch">
             </label>
+        @else
+            <div class="rel-credito-opcao odLinhaRestrita"><strong>Incluir Crédito Completo</strong><x-acesso-restrito nome="Crédito Completo" /></div>
         @endif
         <div class="rel-preco">
             <div>

@@ -380,8 +380,8 @@
                  Sem kit nem plano salvo não há o que alternar: a aba não aparece e a etapa abre
                  direto no catálogo, como antes. --}}
             @php
-                $totalCatalogo = collect($gruposFontes)->sum(fn ($g) => count($g['fontes']))
-                    + ((($fluxoPorAlvo ?? false) && ! ($modoMonitoramento ?? false) && !empty($buscaNacional)) ? 1 : 0);
+                $totalCatalogo = collect($gruposFontes)->sum(fn ($g) => collect($g['fontes'])->where('estado', '!=', 'restrita')->count())
+                    + ((($fluxoPorAlvo ?? false) && ! ($modoMonitoramento ?? false) && !empty($buscaNacional) && ($buscaNacional['estado'] ?? null) !== 'restrita') ? 1 : 0);
                 $totalKits = count($kits ?? []) + count($meusPlanos ?? []);
                 // Chave → nome, para o card do kit dizer QUAIS consultas ele traz. Sai da mesma
                 // lista que a grade desenha, então kit e catálogo nunca chamam a mesma fonte de
@@ -731,7 +731,7 @@
                         </button>
                     </div>
                     @php
-                        $totalCatalogo = collect($gruposFontes)->sum(fn ($g) => count($g['fontes']));
+                        $totalCatalogo = collect($gruposFontes)->sum(fn ($g) => collect($g['fontes'])->where('estado', '!=', 'restrita')->count());
                         $porEsfera = collect($gruposFontes)
                             ->flatMap(fn (array $g) => $g['fontes'])
                             ->groupBy(fn (array $f) => (string) ($f['esfera'] ?? ''))
@@ -853,7 +853,10 @@
                         // dispara pelo motor próprio (`ConsultaController::executarFontes`), multi-tribunal
                         // com preço único por alvo. Não roda em monitoramento (não é fonte recorrente).
                         if (($fluxoPorAlvo ?? false) && ! ($modoMonitoramento ?? false) && ! empty($buscaNacional)) {
-                            $fontesOrdenadas->prepend([
+                            $fontesOrdenadas->prepend(($buscaNacional['estado'] ?? null) === 'restrita' ? $buscaNacional + [
+                                'nome' => $buscaNacional['titulo'], '_grupo' => 'processual',
+                                '_grupo_label' => $gruposFontes['processual']['label'] ?? 'Processos judiciais',
+                            ] : [
                                 'chave' => $buscaNacional['chave'],
                                 'nome' => $buscaNacional['titulo'],
                                 'descricao' => $buscaNacional['descricao'],
@@ -918,6 +921,18 @@
                     <div id="fontes-grid" class="fontes-grid grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                         @forelse($fontesOrdenadas as $fonte)
                                     @php $chaveGrupo = $fonte['_grupo']; $grupo = ['label' => $fonte['_grupo_label']]; @endphp
+                                        @if(($fonte['estado'] ?? null) === 'restrita')
+                                            <div class="fonte-opt odLinhaRestrita relative flex flex-col rounded-lg border px-3.5 py-3"
+                                                 data-grupo="{{ $chaveGrupo }}" data-estado="restrita" data-esfera="{{ $fonte['esfera'] ?? '' }}"
+                                                 data-busca="{{ $fonte['nome'] }} {{ $fonte['chave'] }}"
+                                                 data-tipos-pessoa='@json($fonte['tipos_pessoa'] ?? ["PF", "PJ"])'
+                                                 style="min-height:256px;padding:16px">
+                                                <strong class="fonte-opt-nome">{{ $fonte['nome'] }}</strong>
+                                                <span class="fonte-opt-descricao">{{ $fonte['descricao'] ?? '' }}</span>
+                                                <div class="mt-auto"><x-acesso-restrito :nome="$fonte['nome']" :oferta="$fonte" /></div>
+                                            </div>
+                                            @continue
+                                        @endif
                                         @php
                                             $documentosLabel = $fonte['documentos_aceitos_label'];
                                             $selecionavel = (bool) ($fonte['selecionavel'] ?? false);

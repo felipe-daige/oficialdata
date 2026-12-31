@@ -1826,15 +1826,17 @@
                 fontesMantidasSemAlvo = [];
             }
 
-            container.querySelectorAll('label.fonte-opt').forEach(function (label) {
+            container.querySelectorAll('#fontes-grid .fonte-opt').forEach(function (label) {
                 var cb = label.querySelector('input[name="fontes[]"]');
-                if (!cb) return;
-
                 var operacionais = jsonData(label, 'tiposPessoa', []);
                 var planejados = jsonData(label, 'tiposPlanejados', operacionais);
                 var atendePlanejado = tipos.length === 0 || tipos.some(function (tipo) {
                     return planejados.indexOf(tipo) !== -1;
                 });
+                if (!cb) {
+                    label.classList.toggle('hidden', !atendePlanejado);
+                    return;
+                }
                 var selecionavelBase = label.dataset.selecionavelBase === '1';
                 var atendidos = nAlvos === 0 ? 0 : alvosAtendidosPor(operacionais);
 
@@ -6872,7 +6874,10 @@
                     }
                     if (tipoPessoa === 'PF' && res.data.status === 'oferecer_consulta') {
                         var oferta = res.data.consulta_cpf || {};
-                        if (oferta.disponivel && mAssocDescobrirCpf) {
+                        if (oferta.estado === 'restrita') {
+                            assocStatus('Buscar Nome pelo CPF');
+                            (mAssocPrefillTexto || mAssocPrefillStatus)?.insertAdjacentHTML('beforeend', window.acessoRestrito(oferta));
+                        } else if (oferta.disponivel && mAssocDescobrirCpf) {
                             var preco = Number(oferta.preco_reais || 0);
                             mAssocDescobrirCpfBtn.dataset.preco = String(preco);
                             mAssocDescobrirCpfAjuda.textContent = 'Trazemos o nome e os dados básicos a partir do CPF.';

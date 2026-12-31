@@ -440,6 +440,7 @@ async function conferirFontes(page, sim) {
         fonte("certidao_stj", "STJ", { cota: { ...diaria(175), cheia: true }, preco_label: "Cota do Dia Acabou" }),
         fonte("mte_certidao_debitos", "Débitos", { valor: 29.9, preco_label: "A partir de R$ 29,90" }),
         fonte("cnd_municipal", "CND Municipal", { cota: diaria(12), preco_label: "Na Cota" }),
+        fonte("cnd_estadual", "CND Estadual", { estado: "restrita", pedir_acesso_url: "/pedir-acesso" }),
     ];
     const tela = page.viewportSize();
     await page.evaluate(() => history.replaceState({}, ""));
@@ -457,6 +458,8 @@ async function conferirFontes(page, sim) {
     assert.equal(await linha("cndt").locator("button").innerText(), "Atualizar");
     assert.equal(await linha("mte_certidao_debitos").locator("button").innerText(), "Consultar");
     assert.equal(await linha("mte_certidao_debitos").locator("a").count(), 0);
+    assert.match(await linha("cnd_estadual").locator(".pfAvailability").innerText(), /^Restrita\s+Pedir Acesso$/);
+    assert.equal(await linha("cnd_estadual").locator("a").getAttribute("href"), "/pedir-acesso");
     assert.equal(await linha("cndt").locator(".seloConsumo").innerText().then(t => t.replace(/\s+/g, " ")), "Na Cota 12/175 Hoje");
     assert.ok(await linha("certidao_tjba_falencia").locator(".seloFim").isVisible());
     assert.match(await linha("certidao_stj").locator(".seloPago").innerText(), /R\$\s0,50/);
@@ -482,9 +485,9 @@ async function conferirFontes(page, sim) {
             const medidas = await secao.locator(".pfLinha:visible").evaluateAll(lista => lista.map(el => {
                 const caixa = e => { const r = e?.getBoundingClientRect(); return r?.width ? { x: r.left, y: r.top, r: r.right, b: r.bottom, meio: r.left + r.width / 2 } : null; };
                 const q = s => el.querySelector(s);
-                const corta = ["b", "small", ".odSelo > span", ".seloConsumo", "button", ".pfAvailability"].filter(s => [...el.querySelectorAll(s)].some(e => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1));
+                const corta = ["b", "small", ".odSelo > span", ".seloConsumo", "button", ".odChip", ".odBotao", ".pfAvailability"].filter(s => [...el.querySelectorAll(s)].some(e => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1));
                 return { nome: q("b").textContent, altura: el.offsetHeight, linha: caixa(el), logo: caixa(q(".odLogo, .symbol")), titulo: caixa(q("b")), data: caixa(q("small")),
-                    selo: caixa(q(".odSelo")), custo: caixa(q(".seloPar, .seloConsumo, .pfCusto")), botao: caixa(q("button")), seta: caixa(el.querySelector(":scope > svg")), corta };
+                    selo: caixa(q(".odSelo")), custo: caixa(q(".seloPar, .seloConsumo, .pfCusto, .odChip")), botao: caixa(q(".odBotao")), seta: caixa(el.querySelector(":scope > svg")), corta };
             }));
             const erro = width + " " + tema + " " + JSON.stringify(medidas);
             const iguais = valores => valores.every(v => Math.abs(v - valores[0]) <= 1);

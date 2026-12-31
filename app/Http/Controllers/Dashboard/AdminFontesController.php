@@ -7,11 +7,14 @@ use App\Models\AdminActionLog;
 use App\Models\FontePreco;
 use App\Models\FonteSaudeEvento;
 use App\Models\IntegracaoStatus;
+use App\Services\Admin\ComercialParametroService;
 use App\Services\Admin\IntegracaoStatusEditor;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Services\Consultas\FonteRegistry;
+use App\Support\FonteSensivel;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 /**
@@ -48,6 +51,7 @@ class AdminFontesController extends Controller
         'problema' => 'Com problema',
         'publicada' => 'Publicadas',
         'sem-medicao' => 'Sem medição',
+        'restrita' => 'Restritas',
     ];
 
     public function dados(Request $request): array
@@ -74,6 +78,7 @@ class AdminFontesController extends Controller
         $filtradas = $fontes->filter(function ($f) use ($request, $busca) {
             return ($busca === '' || str_contains(mb_strtolower($f['nome'].' '.$f['chave'].' '.($f['provider'] ?? '')), $busca))
                 && match ($request->query('estado')) {
+                    'restrita' => $f['restrita'],
                     'problema' => $f['tem_problema'],
                     'publicada' => $f['no_catalogo_comercial'] && $f['publicada'],
                     'sem-medicao' => $f['sem_saude'], 'pausada' => $f['pausada'],
@@ -129,6 +134,7 @@ class AdminFontesController extends Controller
             'acao' => ['nullable', Rule::in(['salvar', 'automatizar'])],
             'preco' => ['nullable', 'numeric', 'min:0', 'max:9999.99'],
             'ativo' => ['nullable'],
+            'restrita' => ['sometimes', 'boolean'],
             'status' => ['nullable', Rule::in(IntegracaoStatus::statusesValidos())],
             'mensagem' => ['nullable', 'string', 'max:500'],
             // Data vencida é aceita para que um prazo editorial antigo não bloqueie a edição de
@@ -168,7 +174,13 @@ class AdminFontesController extends Controller
             return back()->withInput()->withErrors(['preco' => $erro]);
         }
 
-        $this->salvarComercial($chave, $dados, $request);
+        if (! array_key_exists('restrita', $dados) || $request->hasAny(['ativo', 'preco'])) {
+            $this->salvarComercial($chave, $dados, $request);
+        }
+        if (array_key_exists('restrita', $dados) && in_array($chave, $this->chavesCatalogo(), true)
+            && ! FonteSensivel::somenteAdmin($chave)) {
+            $this->salvarRestricao($chave, (bool) $dados['restrita'], $request);
+        }
         $integracao = $this->salvarPrevisao($integracao, $chave, $dados);
 
         if ($integracao !== null && ! $pausadaPorEnv && ! empty($dados['status'])) {
@@ -184,6 +196,27 @@ class AdminFontesController extends Controller
 
         return $this->redirecionarDepoisDeSalvar($request, $chave)
             ->with('status', \App\Support\NomeFonte::de($chave).' atualizada.');
+    }
+
+    private function salvarRestricao(string $chave, bool $restrita, Request $request): void
+    {
+        DB::transaction(function () use ($chave, $restrita, $request) {
+            $admin = (int) Auth::id();
+            $antes = app(ComercialParametroService::class)->definirFonteRestrita($chave, $restrita, $admin);
+            if ($antes === null) {
+                return;
+            }
+
+            AdminActionLog::create([
+                'admin_user_id' => $admin,
+                'target_user_id' => null,
+                'acao' => 'fonte_restrita_editar',
+                'motivo' => 'Edição da liberação da fonte',
+                'detalhe' => ['chave' => $chave, 'antes' => $antes, 'depois' => $restrita],
+                'ip' => $request->ip(),
+                'created_at' => now(),
+            ]);
+        });
     }
 
     private function redirecionarDepoisDeSalvar(Request $request, string $chave): \Illuminate\Http\RedirectResponse
@@ -249,7 +282,7 @@ class AdminFontesController extends Controller
 
     private function familiaDaChave(string $chave): string
     {
-        foreach ((array) config('advocacia.grupos', []) as $familia => $grupo) {
+        foreach ($this->gruposDoCatalogo() as $familia => $grupo) {
             if (in_array($chave, (array) ($grupo['fontes'] ?? []), true)) {
                 return (string) $familia;
             }
@@ -327,11 +360,21 @@ class AdminFontesController extends Controller
             .'). Ajuste o preço ou tire a consulta do catálogo.';
     }
 
-    /** Chaves de fonte do catálogo comercial (todos os grupos de `advocacia.grupos`). */
+    private function gruposDoCatalogo(): array
+    {
+        $grupos = (array) config('advocacia.grupos', []);
+        if (isset($grupos['credito'])) {
+            $grupos['credito']['fontes'][] = CatalogoFontesAvulsas::QUOD_AVULSA_ESTUDIO;
+        }
+
+        return $grupos;
+    }
+
+    /** Chaves de fonte do catálogo comercial. */
     private function chavesCatalogo(): array
     {
         $chaves = [];
-        foreach ((array) config('advocacia.grupos', []) as $grupo) {
+        foreach ($this->gruposDoCatalogo() as $grupo) {
             foreach ((array) ($grupo['fontes'] ?? []) as $chave) {
                 $chaves[$chave] = true;
             }
@@ -354,7 +397,7 @@ class AdminFontesController extends Controller
         $vistos = [];
         $grupos = [];
 
-        foreach ((array) config('advocacia.grupos', []) as $chaveGrupo => $grupo) {
+        foreach ($this->gruposDoCatalogo() as $chaveGrupo => $grupo) {
             $fontes = [];
             foreach ((array) ($grupo['fontes'] ?? []) as $chave) {
                 $vistos[$chave] = true;
@@ -440,6 +483,9 @@ class AdminFontesController extends Controller
                 ? (string) config("consultas.fonte_nome.{$chave}", $status->nome)
                 : \App\Support\NomeFonte::de($chave),
             'no_catalogo_comercial' => $noCatalogoComercial,
+            'restrita' => $noCatalogoComercial && FonteSensivel::exigeLiberacao($chave),
+            'restrita_no_config' => FonteSensivel::restritaNoConfig($chave),
+            'somente_admin' => FonteSensivel::somenteAdmin($chave),
             'preco' => $noCatalogoComercial ? $this->catalogo->precoDe($chave) : null,
             'tem_override' => $override !== null,
             'custo_sigef' => in_array($chave, ['sigef_parcelas', 'sigef_detalhes_parcela'], true)

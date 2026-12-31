@@ -1176,6 +1176,13 @@ body.dark #pfV4 {
 #pfV4 .offerPrice:not(.principal) { border-left: 1px solid var(--edge); }
 #pfV4 .offerPrice:focus-visible { outline-offset: -3px; }
 #pfV4 .offerPrice svg { width: 18px; height: 18px; }
+/* Consulta restrita: o selo no lugar do custo e Pedir Acesso no lugar do botão. */
+#pfV4 .pfLinha .odAcessoRestrito { display: contents; }
+#pfV4 .pfLinha .odAcessoRestrito > .odChip { place-self: center; padding: 0; background: none; font-weight: 500; }
+#pfV4 .pfLinha .odAcessoRestrito > a { min-width: 0; min-height: 0; height: 100%; padding: 0; border: 0; border-left: 1px solid var(--edge); border-radius: 0; color: var(--ink); font-size: 14px; }
+#pfV4 .pfLinha .odAcessoRestrito > a > span { display: inline; }
+#pfV4 .pfLinha .odAcessoRestrito > a > svg { display: none; }
+#pfV4 .pfLinha .odAcessoRestrito > a:focus-visible { outline-offset: -3px; }
 #pfV4 .pfAnteriores { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 56px; padding: 0; border: 0; border-top: 1px solid var(--b); border-radius: 0; background: none; color: var(--a); font-size: 16px; font-weight: 600; }
 #pfV4 .pfAnteriores:hover { background: var(--icone-fundo); }
 #pfV4 .pfAnteriores[aria-expanded=true] small { display: none; }
@@ -1193,6 +1200,7 @@ body.dark #pfV4 {
     #pfV4 .pfSection .pfLinha, #pfV4 .pfLinha { grid-template-columns: 44px minmax(0, 1fr) auto 20px; grid-template-rows: 62px 46px; align-content: center; gap: 8px 12px; height: 142px; padding-inline: 24px; }
     #pfV4 .pfLinha > svg { grid-area: 1 / 4; }
     #pfV4 .pfAvailability { grid-area: 2 / 1 / 3 / -1; grid-template-columns: minmax(0, 1fr) 126px; height: 46px; margin: 0; border-radius: 12px; }
+    #pfV4 .pfLinha .odAcessoRestrito > a > svg { display: block; }
 }
 /* No celular o nome fica sozinho em cima, e a data divide o meio com o resultado. */
 @container (max-width: 620px) {
@@ -1216,5 +1224,5 @@ body.dark #pfV4 {
     #pfV4 .pfLinhaTexto small { margin-right: 146px; line-height: 1.1; white-space: normal; }
     #pfV4 .odCatValor .odSelo > svg { display: none; }
     #pfV4 .pfAvailability:not([data-parada]) { grid-template-columns: minmax(0, 1fr) 92px; }
-    #pfV4 .pfAvailability .seloConsumo:not(.seloPago, .seloAcabou) > svg, #pfV4 .offerPrice svg { display: none; }
+    #pfV4 .pfAvailability .seloConsumo:not(.seloPago, .seloAcabou) > svg, #pfV4 .offerPrice svg, #pfV4 .pfLinha .odAcessoRestrito > a > svg { display: none; }
 }

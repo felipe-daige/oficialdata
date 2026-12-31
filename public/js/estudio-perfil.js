@@ -1489,7 +1489,17 @@ export function createProfile({
         function updateSummary(byKey) {
             const missing = [...presets].filter(key => !completed.has(key)
                 && !["Consulta em andamento", "Consulta indisponível"].includes(results.get(key)?.estado));
-            const pending = missing.map(key => byKey.get(key)).filter(Boolean);
+            const totalRestritas = [...presets].filter(key => byKey.get(key)?.estado === "restrita").length;
+            const feitas = [...presets].filter(key => completed.has(key) && byKey.get(key)?.estado !== "restrita").length;
+            const total = presets.size - totalRestritas;
+            const faltam = total - feitas;
+            const progressBar = $(".pfMeter progress");
+            progressBar.max = Math.max(1, total);
+            progressBar.value = feitas;
+            $(".pfMeter b").textContent = feitas + " de " + total;
+            for (const button of all(".pfFilters [data-mode]"))
+                button.querySelector("span").textContent = { all: total, results: feitas, new: faltam }[button.dataset.mode];
+            const pending = missing.map(key => byKey.get(key)).filter(c => c && c.estado !== "restrita");
             const estimation = window.estimarCotaConsultas?.(pending.map(source => ({
                 alvo: 0, cota: source.cota, valor: source.valor == null ? null : Math.round(source.valor * 100),
             })));
@@ -1497,10 +1507,9 @@ export function createProfile({
             const price = $("#pfCompletar .odBotaoPreco");
             price.hidden = !covered;
             price.textContent = covered ? covered + " na Cota" : "";
-            if (remaining) {
-                $("#pfMissing").textContent = (remaining === 1 ? "Falta 1" : "Faltam " + remaining)
-                    + (covered ? ", " + covered + " na Cota de Hoje" : "");
-            }
+            $("#pfMissing").textContent = faltam
+                ? (faltam === 1 ? "Falta 1" : "Faltam " + faltam) + (covered ? ", " + covered + " na Cota de Hoje" : "")
+                : "Tudo Consultado";
         }
         function updatePresets(catalog) {
             const byKey = new Map(catalog?.map((c) => [c.chave, c]));
@@ -1527,6 +1536,10 @@ export function createProfile({
                 const symbol = item.querySelector(":scope > .symbol");
                 if (symbol && c.marca?.logo) symbol.outerHTML = `<span class="odLogo">${mark(c.marca)}</span>`;
                 item.dataset.busca += " " + tituloEstudio(c.nome);
+                if (c.estado === "restrita") {
+                    lugar.innerHTML = window.acessoRestrito(c);
+                    continue;
+                }
                 const feita = !item.hasAttribute("data-offer"), acao = feita ? "Atualizar" : "Consultar";
                 const nome = item.querySelector("b").title + (local ? ", " + item.dataset.lugar : "");
                 const label = esc(c.preco_label || acao);
@@ -1547,7 +1560,9 @@ export function createProfile({
             const quod = el.querySelector('[data-check="quod"]');
             if (quod && !completed.has("cadastro_quod") && results.get("cadastro_quod")?.estado !== "Consulta em andamento") {
                 const source = byKey.get("cadastro_quod");
-                if (source) {
+                if (source?.estado === "restrita") {
+                    quod.outerHTML = `<span class="odLinhaRestrita">${esc(source.nome)} ${window.acessoRestrito(source)}</span>`;
+                } else if (source) {
                     // O selo compartilhado conserva o período, a descrição acessível e qualquer excedente.
                     if (source.cota) quod.insertAdjacentHTML("beforeend", offerAmount(source));
                 } else {
@@ -1577,8 +1592,10 @@ export function createProfile({
             totalAssuntos = topics.size;
             $(".pfOffers").dataset.loaded = "1";
             offers.innerHTML = [...topics].sort(([a], [b]) => ordem.indexOf(a) - ordem.indexOf(b)).map(([title, items]) => {
-                const links = items.map((c) =>
-                    `<button type="button" class="pfOffer" title="${esc(tituloEstudio(c.nome))}" data-consultar="${esc(c.chave)}" data-assunto="${esc(c.grupo || "")}" aria-haspopup="dialog">${mark(c.marca)}<span class="grow">${info(tituloEstudio(c.nome), c.marca?.nome || c.esfera)}${c.preco_label ? `<small class="offerAmount">${offerAmount(c)}</small>` : ""}</span>${icon("arrow")}</button>`
+                const links = items.map((c) => c.estado === "restrita"
+                    ? `<div class="pfOffer odLinhaRestrita" data-assunto="${esc(c.grupo || "")}">${mark(c.marca)}
+                      <span class="grow">${esc(tituloEstudio(c.nome))}</span>${window.acessoRestrito(c)}</div>`
+                    : `<button type="button" class="pfOffer" title="${esc(tituloEstudio(c.nome))}" data-consultar="${esc(c.chave)}" data-assunto="${esc(c.grupo || "")}" aria-haspopup="dialog">${mark(c.marca)}<span class="grow">${info(tituloEstudio(c.nome), c.marca?.nome || c.esfera)}${c.preco_label ? `<small class="offerAmount">${offerAmount(c)}</small>` : ""}</span>${icon("arrow")}</button>`
                 ).join("");
                 return `<details class="pfTopic"><summary>${iconeCategoria(title)}<strong>${tituloCategoria(title)}</strong><b></b>${icon("arrow")}</summary>${links}<button class="plain" type="button"></button></details>`;
             }).join("");

@@ -180,7 +180,7 @@ class CatalogoFontesAvulsas
     {
         return $this->kitsAtivosMemo[$userId] ??= \App\Models\ConsultaKit::globais()->ativos()
             ->paraUsuario($userId)->get()
-            ->reject(fn ($kit) => in_array('serasa', (array) $kit->fontes, true));
+            ->reject(fn ($kit) => array_filter((array) $kit->fontes, \App\Support\FonteSensivel::somenteAdmin(...)) !== []);
     }
 
     /**
@@ -583,19 +583,17 @@ class CatalogoFontesAvulsas
         );
     }
 
+    public const QUOD_AVULSA_ESTUDIO = 'quod_restritivo_acoes';
+
     public function quodAvulsaEstudio(int $conta, ?string $tipo = null): ?array
     {
-        if (! \App\Support\FonteSensivel::liberada('serasa')) {
-            return null;
-        }
-
         return \App\Support\Monitoramento\LeituraProcessos::durante(fn () => $this->montarGrupos(
-            $tipo, $conta, false, ['quod_restritivo_acoes' => true], quodEstudio: true,
+            $tipo, $conta, false, [self::QUOD_AVULSA_ESTUDIO => true], quodEstudio: true,
         )['credito']['fontes'][0] ?? null);
     }
 
     /** Só os critérios de presença na vitrine. A autorização para comprar continua em montarGrupos. */
-    private function fontesVisiveis(array $chavesGrupo, ?\App\Models\User $usuario, ?array $apenas = null, bool $comReservas = false): \Generator
+    private function fontesVisiveis(array $chavesGrupo, ?\App\Models\User $usuario, ?array $apenas = null, bool $comReservas = false, bool $vitrineLogada = false): \Generator
     {
         foreach (FontesRetiradas::filtrar($chavesGrupo) as $chave) {
             if ($apenas !== null && ! isset($apenas[$chave])) {
@@ -605,7 +603,7 @@ class CatalogoFontesAvulsas
                 && ! \App\Support\Consultas\CndEstadualAdministrativa::permitida()) {
                 continue;
             }
-            if (\App\Support\FonteSensivel::somenteAdmin($chave)
+            if (! $vitrineLogada && \App\Support\FonteSensivel::somenteAdmin($chave)
                 && ((! $usuario && ! $comReservas) || ! \App\Support\FonteSensivel::liberada($chave))) {
                 continue;
             }
@@ -677,6 +675,7 @@ class CatalogoFontesAvulsas
         $descontoPlano = $userId !== null ? $this->descontoPlanoPara($userId) : 0.0;
         $fatorPlano = (100.0 - $descontoPlano) / 100;
         $usuario = $userId !== null ? \App\Support\Monitoramento\LeituraProcessos::usuario($userId) : null;
+        $vitrineLogada = $usuario !== null && ! $comReservas && \App\Support\FonteSensivel::ator() !== null;
         $caps = $this->capsPara($userId);
         $ordinarias = ($caps['escada_ordinarias'] ?? false) === true;
         $investigativo = ($caps['categoria'] ?? null) === \App\Models\SubscriptionPlan::CATEGORIA_INVESTIGATIVO;
@@ -692,7 +691,7 @@ class CatalogoFontesAvulsas
             $fontes = [];
             $chavesGrupo = (array) ($grupo['fontes'] ?? []);
             if ($quodEstudio && $chaveGrupo === 'credito') {
-                $chavesGrupo[] = 'quod_restritivo_acoes';
+                $chavesGrupo[] = self::QUOD_AVULSA_ESTUDIO;
             }
             if ($comReservas && $chaveGrupo === 'processual') {
                 $chavesGrupo = [
@@ -703,7 +702,7 @@ class CatalogoFontesAvulsas
                     ...(array) config('advocacia.fontes_internas_busca_nacional', []),
                 ];
             }
-            foreach ($this->fontesVisiveis($chavesGrupo, $usuario, $apenas, $comReservas) as $chave => $fonte) {
+            foreach ($this->fontesVisiveis($chavesGrupo, $usuario, $apenas, $comReservas, $vitrineLogada) as $chave => $fonte) {
                 $meta = (array) config("advocacia.catalogo_fontes.{$chave}", []);
                 $tiposOperacionais = $fonte
                     ? array_values(array_unique(array_map('strtoupper', $fonte->aceitaPessoa())))
@@ -739,7 +738,9 @@ class CatalogoFontesAvulsas
                 // nomeia quem responde pela consulta de dado pessoal de terceiro. O card também
                 // continua aparecendo — anunciar o produto e conceder o acesso são coisas
                 // diferentes. Ver `App\Support\FonteSensivel`.
-                $semLiberacao = ! \App\Support\FonteSensivel::liberada($chave);
+                $semLiberacao = $userId === null && ! $comReservas
+                    ? ! \App\Support\FonteSensivel::liberadaNaVitrinePublica($chave)
+                    : \App\Support\FonteSensivel::restrita($chave);
                 $selecionavel = $pronta
                     // Cadeia dominial e certidões por tipo: pedidas pela tela própria, nunca pelo carrinho genérico.
                     && ! $fonte instanceof \App\Services\Consultas\Fontes\Advocacia\RegistradoresCadeiaDominialFonte
@@ -758,7 +759,12 @@ class CatalogoFontesAvulsas
                 $nome = \App\Support\NomeFonte::de($chave);
                 // Uma restrição da conta não é um defeito da fonte.
                 $soFaltaLiberarConta = $pronta && ! $emJanela && $semLiberacao;
-                $motivo = $orcamento ? null : ($semDeposito
+                $restrita = $vitrineLogada && $soFaltaLiberarConta
+                    && ($tipoPessoa === null || in_array($tipoPessoa, $tiposOperacionais, true))
+                    && ! $fonte instanceof \App\Services\Consultas\Contracts\FonteDaTelaPropria;
+                $ofertaRestrita = $restrita ? \App\Support\FonteSensivel::ofertaRestrita($nome) : [];
+                $estado = $ofertaRestrita['estado'] ?? $estado;
+                $motivo = $orcamento || $restrita ? null : ($semDeposito
                     ? \App\Support\Consultas\ExigeDeposito::MOTIVO
                     : $this->motivoManutencao($chave, $integrada, $meta, $pausada));
                 if ($somenteEstados) {
@@ -783,18 +789,18 @@ class CatalogoFontesAvulsas
                 // `preco_cheio` é sempre o preço de TABELA (sem userId) — é o que o card risca.
                 // `precoDe($chave, [], $userId)` já embute o piso do plano quando a fonte é
                 // elegível (2026-08-22); sem isso o card mostraria o preço cheio duas vezes.
-                $precoCheio = $this->precoDe($chave);
+                $precoCheio = $restrita ? 0.0 : $this->precoDe($chave);
                 // Inclusa ≠ grátis: `cadastro` é R$ 0 para todo mundo, esta é R$ 0 porque o PLANO
                 // paga. A inclusão explícita é a primeira precedência comercial: vence inclusive
                 // uma fonte de preço absoluto (`precos_sem_desconto`), como as Skynet no
                 // Corporativo desde 2026-09-01.
-                $inclusaNoPlano = $this->inclusaNoPlano($chave, $userId);
+                $inclusaNoPlano = ! $restrita && $this->inclusaNoPlano($chave, $userId);
                 // `precoJaEDoPlano` cobre as DUAS formas de preço por tier: o piso fixo da
                 // categoria InfoSimples e a escada própria da fonte cara. Enquanto aqui só olhava a
                 // primeira, `protestos` caía no ramo do percentual abaixo e o card anunciava
                 // R$ 4,43 (5,90 × 0,75) onde a escada diz R$ 4,00.
                 $elegivelPrecoFixo = $userId !== null && $this->precoJaEDoPlano($chave);
-                if ($inclusaNoPlano) {
+                if ($restrita || $inclusaNoPlano) {
                     $precoAnunciado = 0.0;
                 } elseif ($this->precoSemDesconto($chave)) {
                     $precoAnunciado = $precoCheio;
@@ -816,9 +822,11 @@ class CatalogoFontesAvulsas
                 } else {
                     $precoAnunciado = $precoCheio;
                 }
-                $precoAnunciado = $this->regraComercial($chave, $userId)['modo'] !== 'normal'
-                    ? $this->precoDe($chave, [], $userId)
-                    : \App\Support\Consultas\AcordoComercial::piso($chave, $precoAnunciado, $userId);
+                if (! $restrita) {
+                    $precoAnunciado = $this->regraComercial($chave, $userId)['modo'] !== 'normal'
+                        ? $this->precoDe($chave, [], $userId)
+                        : \App\Support\Consultas\AcordoComercial::piso($chave, $precoAnunciado, $userId);
+                }
                 $temDescontoPlano = ! ($fonte instanceof FontePrecoDinamico) && $precoAnunciado < $precoCheio;
                 // 🔴 R$ 0 por PREÇO AO CUSTO conta como incluso no plano (2026-09-06). O ramo
                 // `planos_ao_custo` zera a fonte cujo provedor de hoje não cobra (robô próprio,
@@ -839,7 +847,7 @@ class CatalogoFontesAvulsas
                 // tela própria e orçamento seguem com preço; incluída no plano e grátis para todos, com "Incluso".
                 $porBloco = $eixo === \App\Support\Consultas\EixoFranquia::CONSULTAS
                     && \App\Support\Consultas\BuscaProcessual::abrange($chave);
-                $cota = $usuario === null || $eixo === null || $fonte === null || $inclusoNoCard || $precoCheio <= 0.0
+                $cota = $restrita || $usuario === null || $eixo === null || $fonte === null || $inclusoNoCard || $precoCheio <= 0.0
                     || $fonte instanceof FontePrecoDinamico || $fonte instanceof \App\Services\Consultas\Contracts\FonteDaTelaPropria
                     || ($meta['solicita_orcamento'] ?? false)
                     ? null
@@ -856,40 +864,41 @@ class CatalogoFontesAvulsas
                     ? \App\Support\Consultas\ContadorCota::de($usuario, $eixo, $pesoCota, $precoAnunciado,
                         restante: $cotasRestantes[$eixo] ??= app(\App\Services\Consultas\FranquiaCota::class)->restante($usuario, $eixo), cartorio: true)
                     : null;
-                $fontes[] = [
+                $fontes[] = $ofertaRestrita + [
                     'chave' => $chave,
                     'ordinaria' => \App\Support\Planos\EscadaPlanos::ordinaria($chave),
                     // Selo "Na cota" / "À parte" (18/12/2026): segue o contador do card. Quando o
                     // plano de quem vê tem cota para a fonte (localização e crédito no investigativo,
                     // especiais na escada), o selo diz "Na cota"; antes ele lia só a regra da cota
                     // diária da escada e dizia "À parte" em cima de um contador "0/15 hoje".
-                    'na_cota_diaria' => $cota !== null || $cotaCartorio !== null,
+                    'na_cota_diaria' => ! $restrita && ($cota !== null || $cotaCartorio !== null),
                     'selo_cota_titulo' => match (true) {
+                        $restrita => null,
                         $cotaCartorio !== null => 'A cota cobre a taxa. Os emolumentos continuam devidos.',
                         $cota === null => null,
                         (bool) $cota['diaria'] => 'Consulta da cota do dia',
                         $cota['eixo'] === \App\Support\Consultas\EixoFranquia::ESPECIAIS => 'Consulta da cota especial do mês',
                         default => 'Consulta da cota do plano',
                     },
-                    'incluso_na_cota' => $inclusoNaCota,
+                    'incluso_na_cota' => ! $restrita && $inclusoNaCota,
                     // A tela soma a seleção antes de cotar no servidor (rodapé e faixa da etapa 2).
                     // Com o eixo, o que sobra dele e o peso, ela aloca a cota como `FranquiaCota::alocar`
                     // e não anuncia "R$ 6,45 por alvo" para o que a revisão vai dar R$ 0,00.
-                    'cota_eixo' => $inclusoNaCota ? $eixo : null,
-                    'cota_restante' => $inclusoNaCota ? (int) $cotasRestantes[$eixo] : null,
+                    'cota_eixo' => ! $restrita && $inclusoNaCota ? $eixo : null,
+                    'cota_restante' => ! $restrita && $inclusoNaCota ? (int) $cotasRestantes[$eixo] : null,
                     'cartorio_na_localizacao' => $eixo === \App\Support\Consultas\EixoFranquia::LOCALIZACAO
                         && in_array($chave, (array) config('planos.cartorio_na_localizacao', []), true),
-                    'cota' => $cota,
-                    'cota_cartorio' => $cotaCartorio,
-                    'incluso_no_plano' => $inclusoNoCard,
-                    'cap_gratuito' => $precoAnunciado <= 0.0 && ! ($meta['solicita_orcamento'] ?? false) ? $capGratuito : null,
+                    'cota' => $restrita ? null : $cota,
+                    'cota_cartorio' => $restrita ? null : $cotaCartorio,
+                    'incluso_no_plano' => ! $restrita && $inclusoNoCard,
+                    'cap_gratuito' => ! $restrita && $precoAnunciado <= 0.0 && ! ($meta['solicita_orcamento'] ?? false) ? $capGratuito : null,
                     'nome' => $nome,
                     // Preço que o card ANUNCIA: já com o desconto do plano do usuário logado (ou o
                     // piso fixo do plano, para fonte elegível), para não prometer R$ 1,00 na vitrine
                     // e cobrar R$ 0,88 só no resumo da etapa 3 (2026-08-22). `preco_cheio` fica para
                     // o card riscar o valor de tabela.
-                    'preco' => $precoAnunciado,
-                    'preco_cheio' => $precoCheio,
+                    'preco' => $restrita ? null : $precoAnunciado,
+                    'preco_cheio' => $restrita ? null : $precoCheio,
                     // Quanto esta fonte consome da FRANQUIA do plano (2026-09-14, D18). Aparece no
                     // card, ANTES do clique: certidão que gasta 3 sem avisar é a mesma pegadinha
                     // que a franquia veio evitar, só que com outro nome.
@@ -905,7 +914,7 @@ class CatalogoFontesAvulsas
                     // fonte elegível ao preço fixo pode ter economia diferente do `desconto_pct` do
                     // tier (ex. R$0,40/R$1,00 = 60% no Corporativo, contra 25% de `desconto_pct`) —
                     // o tooltip da vitrine tem que bater com o número real cobrado.
-                    'desconto_plano_percentual' => $temDescontoPlano && $precoCheio > 0
+                    'desconto_plano_percentual' => ! $restrita && $temDescontoPlano && $precoCheio > 0
                         ? round((1 - $precoAnunciado / $precoCheio) * 100, 2)
                         : 0.0,
                     // Fonte de repasse não tem preço fixo: o valor acima é o PISO (cartório mais
@@ -972,7 +981,7 @@ class CatalogoFontesAvulsas
                 // Nosso preço no card do RI Digital (Felipe, 02/12/2026): a TAXA, com o valor do cartório à
                 // parte e informado depois do pedido. Vale para o em breve e para a certidão por tipo aberta
                 // (que vai à tela própria, nunca ao carrinho). `preco` guarda o "a partir de" com o cartório.
-                if (! $selecionavel && ($fonte === null || $fonte instanceof \App\Services\Consultas\Contracts\FonteDaTelaPropria)
+                if (! $restrita && ! $selecionavel && ($fonte === null || $fonte instanceof \App\Services\Consultas\Contracts\FonteDaTelaPropria)
                     && ($previsto = \App\Support\Onr\PrecoPrevistoOnr::paraVitrine($chave, $userId, $fonte !== null, $condicoesOnr)) !== null) {
                     $fontes[array_key_last($fontes)] = [
                         ...$fontes[array_key_last($fontes)],
@@ -1039,6 +1048,7 @@ class CatalogoFontesAvulsas
      */
     public const ESTADO_LABEL = [
         'disponivel' => 'Disponível',
+        'restrita' => 'Restrita',
         'indisponivel' => 'Indisponível',
         'manutencao' => 'Em manutenção',
         'em_breve' => 'Em breve',
@@ -1922,7 +1932,7 @@ class CatalogoFontesAvulsas
         $ator = \App\Support\Consultas\CndEstadualAdministrativa::ator();
         $memo = ($tipoPessoa !== null ? strtoupper($tipoPessoa) : 'TODOS').'|'.($userId ?? 'publico')
             .'|'.($ator?->id ?? 'sem-ator').'|'.(int) ($ator?->is_admin ?? false);
-        if (isset($this->chavesDisponiveisMemo[$memo])) {
+        if ($ator !== null && isset($this->chavesDisponiveisMemo[$memo])) {
             return $this->chavesDisponiveisMemo[$memo];
         }
 
@@ -2363,7 +2373,7 @@ class CatalogoFontesAvulsas
 
         $out = [];
         foreach (\App\Models\ConsultaKit::doUsuario($userId)->ativos()->get() as $preset) {
-            $fontes = array_values(array_diff(array_intersect((array) $preset->fontes, $disponiveis), ['serasa']));
+            $fontes = array_values(array_diff(array_intersect((array) $preset->fontes, $disponiveis), array_filter($disponiveis, \App\Support\FonteSensivel::somenteAdmin(...))));
             if ($fontes === []) {
                 continue;
             }
