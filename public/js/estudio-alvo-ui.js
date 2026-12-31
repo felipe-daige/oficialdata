@@ -101,20 +101,21 @@ export function seloCota(cota) {
   return window.seloConsumo(c ? { ...c, tipo: "cota" } : { tipo: "cota" });
 }
 
-// Preencher a ficha com um clique. Conta sem a busca vê o mesmo bloco, com o WhatsApp no lugar.
+// Quem não sabe o dado pede para a gente achar. O texto diz que é uma busca, não um campo a preencher.
+// Conta sem a busca vê o mesmo bloco, com o WhatsApp no lugar.
 export const preencher = {
-  nome: ["Preencher CPF e Nascimento", "Preencher pelo Nome"],
-  cpf: ["Preencher Nome e Nascimento", "Preencher pelo CPF"],
+  nome: ["Não Sabe o CPF?", "Achamos CPF e nascimento pelo nome."],
+  cpf: ["Só Tem o CPF?", "Achamos nome e nascimento pelo CPF."],
 };
 export function blocoBusca(tipo, oferta, buscando) {
-  const [titulo, acao] = preencher[tipo];
+  const [titulo, apoio] = preencher[tipo];
   const restrita = oferta.estado === "restrita";
   const selo = restrita ? `<span class="chipR">${window.iconeEstudio("cadeado")}Restrita</span>`
     : oferta.na_cota && Number(oferta.preco) <= 0 ? seloCota() : window.seloConsumo({ tipo: "pago", valor: Number(oferta.preco) || 0 });
   return `<section class="buscaFicha${restrita ? " fechada" : ""}">
-    <div class="topoB"><b>${titulo}</b>${selo}</div>
+    <div class="topoB"><b>${titulo}</b>${selo}<small>${apoio}</small></div>
     ${restrita ? `<a class="agir zap" href="${esc(oferta.pedir_acesso_url)}" target="_blank" rel="noopener" aria-label="Pedir Acesso pelo WhatsApp">${window.iconeWhatsapp}<span>Pedir Acesso<i> pelo WhatsApp</i></span></a>`
-      : `<button type="button" class="agir" data-atalho ${buscando ? "disabled" : ""}>${buscando ? '<span class="gira" aria-hidden="true"></span>' : icone("consultar")}<span>${buscando ? "Buscando Agora" : acao}</span></button>`}
+      : `<button type="button" class="agir" data-atalho ${buscando ? "disabled" : ""}>${buscando ? '<span class="gira" aria-hidden="true"></span>' : icone("consultar")}<span>${buscando ? "Buscando Agora" : "Encontrar Dados"}</span></button>`}
   </section>`;
 }
 

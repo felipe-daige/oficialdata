@@ -8,6 +8,7 @@ import { casoDoAlvo, painelCaso, rota } from "./estudio-alvo-guardar.js";
 export const seloSemCpf = () => window.seloResultado({ estado: "at", texto: "Sem CPF" });
 const mascara = valor => valor.replace(/\D/g, "").slice(0, 11)
   .replace(/^(\d{3})(\d)/, "$1.$2").replace(/^(\d{3}\.\d{3})(\d)/, "$1.$2").replace(/^(\d{3}\.\d{3}\.\d{3})(\d)/, "$1-$2");
+const mascaraData = valor => valor.replace(/\D/g, "").slice(0, 8).replace(/^(\d{2})(\d)/, "$1/$2").replace(/^(\d{2}\/\d{2})(\d)/, "$1/$2");
 const etiquetas = ficha => `${seloSemCpf()}${ficha.caso_id
   ? `<a class="fnCaso" href="${base}#resumo/${Number(ficha.caso_id)}">${icone("folder")}<span>${esc(nome(ficha.caso_nome) || "Caso " + ficha.caso_id)}</span></a>` : ""}`;
 const faltas = () => `<div class="dados fnFaltas">${categoriasEstudio.ordem.filter(c => c !== "identidade").map(c =>
@@ -15,7 +16,9 @@ const faltas = () => `<div class="dados fnFaltas">${categoriasEstudio.ordem.filt
 
 // A busca pelo nome e o CPF digitado. `aoEscolha` avisa quando há pessoas para escolher.
 function identidade(raiz, ficha, { vigente, pronta, recarregar, aoEscolha = () => {} }) {
-  const e = { buscando: false, gravando: false, erro: "", cand: null, token: null, cpf: "" };
+  const e = { buscando: false, gravando: false, erro: "", cand: null, token: null, cpf: "",
+    // O nascimento digitado ao criar já vem preenchido.
+    nasc: /^\d{2}\/\d{2}\/\d{4}$/.test(ficha.apelido || "") ? ficha.apelido : "" };
   const nenhuma = () => {
     e.cand = null;
     pintar();
@@ -25,8 +28,9 @@ function identidade(raiz, ficha, { vigente, pronta, recarregar, aoEscolha = () =
     const podeBuscar = oferta?.disponivel || oferta?.estado === "restrita";
     raiz.innerHTML = e.cand ? listaCandidatos(e.cand) + '<p class="apoio nota">Ao escolher, o CPF e o nascimento entram na ficha.</p>'
       : `${podeBuscar ? blocoBusca("nome", oferta, e.buscando) : ""}
-        <form class="fnCpf" novalidate><label for="fnCpf">${podeBuscar ? "Já Sabe o CPF?" : "Informe o CPF"}</label>
-          <div><input class="inp" id="fnCpf" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="000.000.000-00" value="${esc(e.cpf)}">
+        <form class="fnCpf" novalidate><b>${podeBuscar ? "Já Sabe o CPF?" : "Informe o CPF"}</b>
+          <div><label>CPF<input class="inp" id="fnCpf" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="000.000.000-00" value="${esc(e.cpf)}"></label>
+          <label>Nascimento, se souber<input class="inp" id="fnNasc" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="dd/mm/aaaa" value="${esc(e.nasc)}"></label>
           <button class="odBotao">Confirmar</button></div></form>`;
     if (e.erro) raiz.insertAdjacentHTML("beforeend", aviso(e.erro));
     raiz.querySelectorAll("button, input").forEach(c => c.disabled ||= e.buscando || e.gravando);
@@ -37,18 +41,20 @@ function identidade(raiz, ficha, { vigente, pronta, recarregar, aoEscolha = () =
     if (e.gravando) return;
     e.gravando = true;
     e.erro = "";
+    let foco = "#fnCpf";
     pintar();
     try {
-      const pessoa = await pedir(`${rota}/${ficha.id}/cpf`, { cpf, ...(token && { selecao_token: token }) });
+      const pessoa = await pedir(`${rota}/${ficha.id}/cpf`, { cpf, ...(token ? { selecao_token: token } : e.nasc && { nascimento: e.nasc }) });
       window.estudioAcervo?.alvos?.alterou();
       document.dispatchEvent(new CustomEvent("estudio:outros-alvos", { detail: { casos: [pessoa.caso_id].filter(Boolean) } }));
       window.avisoEstudio?.(pessoa.criada ? "CPF Confirmado" : "Este CPF já tinha ficha. As duas viraram uma.");
       if (vigente()) pronta(pessoa);
     } catch (erro) {
       e.erro = erro.message;
+      if (erro.campos?.nascimento) foco = "#fnNasc";
     }
     e.gravando = false;
-    if (vigente()) pintar(e.erro && !e.cand ? "#fnCpf" : "");
+    if (vigente()) pintar(e.erro && !e.cand ? foco : "");
   }
   async function buscar() {
     e.buscando = true;
@@ -60,8 +66,8 @@ function identidade(raiz, ficha, { vigente, pronta, recarregar, aoEscolha = () =
       });
       if (Number(r.preco) > 0) window.consumoEstudio?.recarregar?.();
       const todos = r.candidatos || [];
-      // O nascimento digitado ao criar separa os homônimos.
-      const nasc = dataBr(ficha.apelido);
+      // O nascimento separa os homônimos.
+      const nasc = e.nasc;
       const iguais = nasc ? todos.filter(c => dataBr(c.nascimento) === nasc) : [];
       const achados = iguais.length ? iguais : todos;
       e.token = r.selecao_token;
@@ -77,6 +83,7 @@ function identidade(raiz, ficha, { vigente, pronta, recarregar, aoEscolha = () =
   }
   raiz.oninput = ({ target }) => {
     if (target.id === "fnCpf") e.cpf = target.value = mascara(target.value);
+    if (target.id === "fnNasc") e.nasc = target.value = mascaraData(target.value);
   };
   raiz.onsubmit = evento => {
     evento.preventDefault();

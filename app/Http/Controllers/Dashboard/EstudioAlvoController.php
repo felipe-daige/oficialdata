@@ -288,7 +288,7 @@ final class EstudioAlvoController
     public function confirmarCpf(Request $request, AlvosSemDocumento $alvos, int $alvo): JsonResponse
     {
         $conta = $this->estudio->conta();
-        $dados = $request->validate(['cpf' => 'required|string|max:20', 'selecao_token' => 'nullable|string|size:48|alpha_num']);
+        $dados = $request->validate(['cpf' => 'required|string|max:20', 'nascimento' => 'nullable|string|max:10', 'selecao_token' => 'nullable|string|size:48|alpha_num']);
         $cpf = Cpf::digitos($dados['cpf']);
         if (! Cpf::valido($cpf)) {
             throw ValidationException::withMessages(['cpf' => 'Confira o CPF. Os números não batem.']);

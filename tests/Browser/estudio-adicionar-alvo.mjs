@@ -218,7 +218,7 @@ async function cenario(width, tema) {
   const blocoBaixo = async bloco => {
     const { altura, sobra } = await bloco.evaluate(el => ({ altura: el.offsetHeight,
       sobra: [el, ...el.querySelectorAll("*")].some(x => x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).display !== "inline") }));
-    assert.ok(altura <= (width === 390 ? 125 : 100) && !sobra, `Bloco com ${altura} px`);
+    assert.ok(altura <= (width === 390 ? 142 : 100) && !sobra, `Bloco com ${altura} px`);
   };
   // Telas desta gaveta: texto de 14 px ou mais e rótulo, título e botão sem quebrar linha.
   const legivel = new Set(["01-vazio", "02-cpf-na-cota", "03-pronto", "04-cpf-com-preco", "06-ja-cadastrado", "07-placa-no-caso",
@@ -396,8 +396,8 @@ async function cenario(width, tema) {
   await continuar();
   const descobrir = g.locator("[data-atalho]");
   await descobrir.waitFor();
-  assert.equal(await descobrir.innerText(), "Preencher pelo CPF");
-  assert.match(await g.locator(".buscaFicha").innerText(), /Preencher Nome e Nascimento[\s\S]*R\$\s2,50[\s\S]*Preencher pelo CPF/);
+  assert.equal(await descobrir.innerText(), "Encontrar Dados");
+  assert.match(await g.locator(".buscaFicha").innerText(), /Só Tem o CPF\?[\s\S]*R\$\s2,50[\s\S]*Achamos nome e nascimento pelo CPF\.[\s\S]*Encontrar Dados/);
   assert.ok((await descobrir.boundingBox()).height >= 48, "O botão de preencher tem altura de toque");
   assert.equal(pedidos("/app/investigacao/identidade").length, 1);
   assert.equal(await principal.innerText(), "Criar Ficha no Caso");
@@ -426,7 +426,7 @@ async function cenario(width, tema) {
     assert.equal(await zap.getAttribute("href"), restrita.pedir_acesso_url);
     assert.ok((await zap.boundingBox()).height >= 48);
     await blocoBaixo(bloco);
-    assert.match(await bloco.innerText(), tipo === "cpf" ? /Preencher Nome e Nascimento/ : /Preencher CPF e Nascimento/);
+    assert.match(await bloco.innerText(), tipo === "cpf" ? /Só Tem o CPF\?/ : /Não Sabe o CPF\?/);
     assert.doesNotMatch(await bloco.innerText(), /R\$/);
     assert.equal(await g.locator("[data-atalho]").count(), 0);
     assert.equal(await zap.locator("path").first().evaluate(el => getComputedStyle(el).strokeWidth), "1.3px");
@@ -445,7 +445,7 @@ async function cenario(width, tema) {
   await etapa("Quem");
   await continuar();
   await g.locator("[data-atalho]").waitFor();
-  assert.match(await g.locator(".buscaFicha").innerText(), /Preencher CPF e Nascimento[\s\S]*R\$\s2,50[\s\S]*Preencher pelo Nome/);
+  assert.match(await g.locator(".buscaFicha").innerText(), /Não Sabe o CPF\?[\s\S]*R\$\s2,50[\s\S]*Achamos CPF e nascimento pelo nome\.[\s\S]*Encontrar Dados/);
   await blocoBaixo(g.locator(".buscaFicha"));
   await foto("04-nome-com-preco");
   await g.locator("[data-atalho]").click();
@@ -480,12 +480,14 @@ async function cenario(width, tema) {
   await principal.click();
   const areaNome = g.locator(".fichaNome");
   await areaNome.locator("#fnCpf").waitFor();
-  assert.match(await areaNome.innerText(), /Sem CPF[\s\S]*Identidade[\s\S]*Preencher CPF e Nascimento[\s\S]*Já Sabe o CPF\?[\s\S]*Falta Consultar/);
+  assert.match(await areaNome.innerText(), /Sem CPF[\s\S]*Identidade[\s\S]*Não Sabe o CPF\?[\s\S]*Já Sabe o CPF\?[\s\S]*Falta Consultar/);
   assert.equal(await areaNome.locator(".fnFaltas .dado").count(), 8);
   await blocoBaixo(areaNome.locator(".buscaFicha"));
   const alinhado = async raiz => {
-    const [a, b] = await Promise.all([raiz.locator("#fnCpf"), raiz.locator(".fnCpf button")].map(x => x.boundingBox()));
-    assert.ok(Math.abs(a.y - b.y) < 1 && Math.abs(a.height - b.height) < 1, "Campo e Confirmar desalinhados");
+    const [a, n, b] = await Promise.all([raiz.locator("#fnCpf"), raiz.locator("#fnNasc"), raiz.locator(".fnCpf button")].map(x => x.boundingBox()));
+    const juntos = width === 390 ? [a, n] : [a, n, b];
+    assert.ok(juntos.every(x => Math.abs(x.y - a.y) < 1 && Math.abs(x.height - a.height) < 1), "Desalinhados " + JSON.stringify(juntos));
+    assert.ok(Math.abs(a.width - n.width) < 1 && Math.abs(b.height - a.height) < 1);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   };
   await alinhado(areaNome);
@@ -495,6 +497,14 @@ async function cenario(width, tema) {
   assert.equal(await areaNome.locator("#fnCpf").inputValue(), "529.982.247-26");
   await areaNome.locator(".fnCpf button").click();
   await areaNome.getByText("Os números não batem").waitFor();
+  // O nascimento separa os homônimos sem ninguém escolher entre dois.
+  await areaNome.locator("#fnNasc").fill("03021975");
+  assert.equal(await areaNome.locator("#fnNasc").inputValue(), "03/02/1975");
+  await areaNome.locator("[data-atalho]").click();
+  await areaNome.locator(".cand").first().waitFor();
+  assert.equal(await areaNome.locator(".cand").count(), 1);
+  await principal.click();
+  await areaNome.locator("#fnNasc").fill("");
   await areaNome.locator("[data-atalho]").click();
   await areaNome.locator(".cand").first().waitFor();
   assert.equal(await areaNome.locator(".cand").count(), 2);
@@ -530,9 +540,11 @@ async function cenario(width, tema) {
   assert.equal(pedidos(rotaNome).at(-1).outra, true);
   await principal.click();
   await areaNome.locator("#fnCpf").fill(cpf);
+  await areaNome.locator("#fnNasc").fill("22071988");
   assert.deepEqual(await verFicha(() => areaNome.locator(".fnCpf button").click()),
     { id: marina.id, nome: "Marina Teles", documento: cpf, casoId: null });
   assert.equal(pedidos(rotaNome + "/" + ultimo + "/cpf").at(-1).cpf, "529.982.247-25");
+  assert.equal(pedidos(rotaNome + "/" + ultimo + "/cpf").at(-1).nascimento, "22/07/1988");
   mesmoNome = [];
   await page.evaluate(() => { EstudioGaveta.fechar(); location.hash = "#inicio"; });
   await g.waitFor({ state: "detached" });

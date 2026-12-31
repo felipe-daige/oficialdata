@@ -236,8 +236,11 @@ it('confirma o CPF no mesmo caso, guarda o motivo e junta com a ficha que já ex
     $dados = ['tipo' => 'nome', 'valor' => 'Maria Teles', 'finalidade' => 'Cobrança de Dívida'];
     $id = $this->postJson(GUARDADOS, $dados + ['caso_id' => $this->caso])->assertCreated()->json('id');
     $this->postJson(GUARDADOS."/$id/cpf", ['cpf' => '529.982.247-26'])->assertUnprocessable()->assertJsonValidationErrors('cpf');
-    $ficha = $this->postJson(GUARDADOS."/$id/cpf", ['cpf' => '529.982.247-25'])->assertOk()
+    $this->postJson(GUARDADOS."/$id/cpf", ['cpf' => '529.982.247-25', 'nascimento' => '31/02/1988'])->assertJsonValidationErrors('nascimento');
+    $this->assertDatabaseCount('pessoas', 0);
+    $ficha = $this->postJson(GUARDADOS."/$id/cpf", ['cpf' => '529.982.247-25', 'nascimento' => '22/07/1988'])->assertOk()
         ->assertJsonPath('criada', true)->assertJsonPath('documento', '52998224725')->assertJsonPath('nome', 'Maria Teles')->json('id');
+    expect(app(\App\Services\PrivCpfDataService::class)->identidadeConhecida('52998224725')['birthdate'])->toBe('1988-07-22');
     $this->assertDatabaseHas('investigacao_pessoa', ['investigacao_id' => $this->caso, 'pessoa_id' => $ficha]);
     $this->assertDatabaseHas('alvos', ['id' => $id, 'pessoa_id' => $ficha, 'finalidade' => 'Localizar Parte de Processo']);
     $this->postJson(GUARDADOS."/$id/cpf", ['cpf' => '529.982.247-25'])->assertConflict();
