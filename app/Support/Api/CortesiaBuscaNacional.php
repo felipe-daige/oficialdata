@@ -9,9 +9,8 @@ use App\Models\User;
  * Cortesia da busca processual nacional por CONTA, com teto de buscas.
  *
  * Felipe, 23/11/2026: piloto pela plataforma, "o teto pra ele são 2 buscas". Enquanto sobra
- * cortesia, a conta enxerga a busca ({@see User::podeBuscaNacional()}) e a cotação sai R$ 0 sem
- * gastar a cota do plano ({@see PrecoBuscaNacional::cotar()}); esgotado o teto, volta ao portão e ao
- * preço normais. Acordo personalizado não serve: por decisão, ele não muda o preço da busca.
+ * cortesia, a cotação sai R$ 0 sem gastar a cota do plano ({@see PrecoBuscaNacional::cotar()});
+ * esgotado o teto, volta ao preço normal. Acordo personalizado não serve: por decisão, ele não muda o preço da busca.
  *
  * Conta o que a conta JÁ pediu de busca nacional, menos lote em `erro` (nada entregue, nada gasto).
  * Lista em `config('api.busca_nacional.cortesia')` (`conta:buscas`), para abrir e fechar sem deploy.

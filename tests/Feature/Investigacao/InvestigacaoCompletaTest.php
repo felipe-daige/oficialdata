@@ -100,8 +100,8 @@ it('não exige finalidade quando ela já foi declarada no quadro', function () {
         ->assertJsonPath('finalidade_declarada', true);
 });
 
-it('injeta a Busca processual nacional no topo das opcionais para admin', function () {
-    $admin = App\Models\User::factory()->create(['is_admin' => true]);
+it('injeta a Busca processual nacional no topo das opcionais para conta comum', function () {
+    $admin = App\Models\User::factory()->create(['is_admin' => false]);
     $inv = Investigacao::create(['user_id' => $admin->id, 'nome' => 'Alvo PF', 'alvo_documento' => '11144477735']);
 
     $esperado = App\Support\Api\PrecoBuscaNacional::cotar($admin->accountOwner(), [App\Support\Api\PrecoBuscaNacional::CHAVE_COTA]);
@@ -115,9 +115,9 @@ it('injeta a Busca processual nacional no topo das opcionais para admin', functi
         ->assertJsonPath('fontes_opcionais.0.preco', $esperado['coberta'] ? 0 : $esperado['total']);
 });
 
-it('mostra a Busca Processual Nacional como restrita para usuário comum', function () {
-    $comum = App\Models\User::factory()->create(['is_admin' => false]); // id != 1 no RefreshDatabase
-    expect($comum->id)->not->toBe(1);
+it('mostra a Busca Processual Nacional como restrita quando fechada na config', function () {
+    config(['advocacia.fontes_liberacao_por_conta' => ['busca_processual_nacional']]);
+    $comum = App\Models\User::factory()->create(['is_admin' => false]);
     $inv = Investigacao::create(['user_id' => $comum->id, 'nome' => 'Alvo PF', 'alvo_documento' => '11144477735']);
 
     $r = $this->actingAs($comum)->getJson("/app/investigacao/{$inv->id}/completa")->assertOk();

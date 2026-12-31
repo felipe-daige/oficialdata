@@ -89,9 +89,11 @@ return new class extends Migration
             $table->timestamp('suspeita_em')->precision(null)->nullable();
             $table->string('suspeita_motivo', 500)->nullable();
             $table->bigInteger('suspeita_por')->nullable();
+            $table->string('google_sub')->nullable();
 
             $table->unique('agenda_token');
             $table->unique('email');
+            $table->unique('google_sub');
             $table->index('perfil');
         });
 

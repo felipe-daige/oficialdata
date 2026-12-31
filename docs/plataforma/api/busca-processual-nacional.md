@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-23
+atualizado: 2026-12-30
 owner: Felipe
 tags: [api, processos, busca-por-documento, preco, cota, fase-b]
 ---
@@ -677,7 +677,7 @@ Relatório: <https://claude.ai/artifact/6fXaA9vMrtbtLY9okT6DRB> (privado do Feli
 - **Propostos:** `latencia_p50_s` 1.400 (publicado hoje 1.044: **8 das 20 amostras são de 11–13/11, com 24–57 pesquisas**), `p95_s` 1.900 (hoje 1.729); `teto_hora` 2/conta; `timeout_maximo_s` 5.400 (rever após alvo pesado); `em_voo` 1/conta e 2 global **contando a plataforma**; 2 réplicas do `worker-api-busca`.
 - **Fatias em paralelo:** não agora. Estimativa (LPT sobre as fatias medidas, sem contenção entre robôs): 2 cadeias −50% (R9 1.666 → ~835 s), 3 −66%; a R10 mostrou contenção (CEAT física, PJe TJAP) e dobra os pedidos ao PDPJ.
 - **Melhorias, em ordem:** (1) busca real com alvo pesado depois da correção da #1170 + limite de custo no TJBA PJe; (2) estorno de lote sem linha de resultado (`FecharLoteService::$nadaEntregue` exige `isNotEmpty()`; lote 1167, R$ 69,58); (3) PDPJ: limite de pedidos, pausa e alerta; (4) plataforma em fila própria e no `em_voo`; (5) CEAT TRT12/TRT15; (6) aba estática à frente após relogin da JUCEMG; (7) reaproveitar por tribunal e grau.
-- **Falta para abrir:** API = 1, 2, 3 + limite de custo + latência com a composição atual + portão por conta. Plataforma = os mesmos + 4.
+- **Falta para abrir** (a plataforma abriu em 30/12/2026, ver Log): API = 1, 2, 3 + limite de custo + latência com a composição atual + portão por conta. Plataforma = os mesmos + 4.
 
 ## Riscos conhecidos
 
@@ -715,6 +715,7 @@ Rodar com `./vendor/bin/pest -c phpunit-api.xml`, flag de preço único ligada p
 
 ## Log
 
+- [x] 2026-12-30 — **Aberta a todas as contas na tela** (Felipe). O gate `podeBuscaNacional()` virou o mesmo das fontes restritas: para fechar, `busca_processual_nacional` entra em `ADVOCACIA_FONTES_LIBERACAO_POR_CONTA` + `config:cache` (app e workers). A tela agora respeita `em_voo.global` (2) somando todas as contas, com fila e sem recusa (`DispararBuscaNacionalWeb::naFrente`); quem espera vê "Na fila". Motivo obrigatório em toda porta, e saldo insuficiente responde 402 com os valores. A cortesia por conta virou só preço: esgotada, a conta segue com a busca pelo preço normal. A **API continua só para admin**.
 - [x] 2026-12-20 — A composição nacional confirma a cobertura do TJPB pelo PDPJ e identifica consultas parciais por tribunal e grau.
 - 2026-12-09 — Busca fora da cota DIÁRIA: na escada ela sai pelo preço (R$ 3,90), porque a unidade do dia (≈ R$ 0,16) não paga o TJBA PJe. Acordo de cota mensal segue gastando 1 unidade ([cota diária](../camada-consultas/cota-diaria.md)).
 - 2026-12-03 — TJRJ, TJCE e TJAL também passam a ter a PDPJ combinada ao lado da própria (medições nos READMEs de cada tribunal).

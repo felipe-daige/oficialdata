@@ -88,6 +88,7 @@ class User extends Authenticatable implements MustVerifyEmail
     protected $hidden = [
         'password',
         'remember_token',
+        'google_sub',
     ];
 
     /**
@@ -98,6 +99,10 @@ class User extends Authenticatable implements MustVerifyEmail
     protected static function booted(): void
     {
         static::saving(function (User $user) {
+            if ($user->exists && $user->isDirty('email') && $user->getRawOriginal('google_sub') !== null) {
+                $user->google_sub = null;
+            }
+
             if ($user->exists && $user->isDirty('telefone') && ! $user->isDirty('telefone_verificado_em')
                 && \App\Support\TelefoneBr::canonico($user->getOriginal('telefone')) !== \App\Support\TelefoneBr::canonico($user->telefone)) {
                 $user->telefone_verificado_em = null;
@@ -497,22 +502,13 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
-     * Gate da Busca Processual Nacional no canvas e nas Consultas (piloto, 17/11/2026): só admin ou
-     * o user 1. É a MESMA porta usada no resolvedor que injeta o item, no endpoint que dispara e no
-     * catálogo de Consultas — fail-closed, para que esconder na tela nunca seja a única defesa.
+     * Gate da Busca Processual Nacional na tela, aberta a todas as contas desde 30/12/2026 (Felipe).
+     * É a MESMA porta no resolvedor que injeta o item, no endpoint que dispara e no catálogo. Para
+     * fechar, a chave entra em `advocacia.fontes_liberacao_por_conta`, como qualquer fonte restrita.
      */
     public function podeBuscaNacional(): bool
     {
-        // Conta em cortesia (piloto com teto de buscas) entra enquanto sobrar cortesia.
-        return $this->buscasNacionaisPermitidas() !== 0;
-    }
-
-    /** Quantas buscas nacionais a conta pode pedir agora: `null` = sem teto; cortesia = o que sobra dela. */
-    public function buscasNacionaisPermitidas(): ?int
-    {
-        return $this->is_admin || $this->getKey() === 1
-            ? null
-            : \App\Support\Api\CortesiaBuscaNacional::restantes($this);
+        return \App\Support\FonteSensivel::liberadaPara($this, \App\Support\FonteSensivel::BUSCA_NACIONAL);
     }
 
     /**

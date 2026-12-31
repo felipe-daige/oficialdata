@@ -100,7 +100,7 @@ class FontesInvestigacaoCompleta
 
     /**
      * Item SINTÉTICO "Busca processual nacional" para o grupo "Adicionar mais". Não vem do catálogo
-     * por-fonte (é multi-tribunal, preço único); o gate (admin/user 1) é aplicado por quem chama,
+     * por-fonte (é multi-tribunal, preço único); o gate é aplicado por quem chama,
      * sobre o ATOR — aqui só o preço, que é da CONTA (`$dono`), via {@see PrecoBuscaNacional}.
      *
      * @return array{chave: string, titulo: string, descricao: string, preco: float, cota: ?array, incluso_no_plano: bool, sensivel: bool, especial: true}
@@ -114,10 +114,6 @@ class FontesInvestigacaoCompleta
         $chave = \App\Support\FonteSensivel::BUSCA_NACIONAL;
         if (! \App\Support\FonteSensivel::restrita($chave)) {
             return $this->itemBuscaNacional($dono);
-        }
-        $conta = $dono->ownedAccount?->id;
-        if (isset(\App\Support\Api\CortesiaBuscaNacional::mapa()[$conta])) {
-            return null;
         }
 
         return \App\Support\FonteSensivel::ofertaRestrita('Busca Processual Nacional') + [

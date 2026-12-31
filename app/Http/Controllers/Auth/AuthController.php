@@ -9,6 +9,7 @@ use App\Models\LandingLead;
 use App\Models\User;
 use App\Notifications\BoasVindasNotification;
 use App\Services\Accounts\AccountService;
+use App\Services\Auth\LoginGoogle;
 use App\Services\Lgpd\ConsentLogService;
 use App\Services\SaldoService;
 use App\Support\Documento;
@@ -213,6 +214,45 @@ class AuthController extends Controller
         ]);
     }
 
+    public function iniciarGoogle(Request $request, LoginGoogle $google)
+    {
+        abort_unless(LoginGoogle::ativo() && Auth::guest(), 404);
+
+        return redirect()->away($google->iniciar($request))->header('Cache-Control', 'no-store');
+    }
+
+    public function retornarGoogle(Request $request, LoginGoogle $google)
+    {
+        abort_unless(LoginGoogle::ativo() && Auth::guest(), 404);
+
+        $perfil = $google->identificar($request);
+        $falha = fn () => redirect()->route('login')->withErrors([
+            'email' => 'Não foi possível entrar com o Google. Tente novamente ou use sua senha.',
+        ]);
+        if (! $perfil) {
+            return $falha();
+        }
+
+        $user = User::where('google_sub', $perfil['sub'])->first();
+        if ($user) {
+            if (mb_strtolower($user->email) !== $perfil['email'] || $user->bloqueado_em !== null) {
+                return $falha();
+            }
+            Auth::login($user);
+
+            return $this->concluirLogin($request);
+        }
+
+        $conta = User::whereRaw('lower(email) = ?', [$perfil['email']])->first();
+        if ($conta && ($conta->google_sub !== null || $conta->bloqueado_em !== null || $conta->password_change_required)) {
+            return $falha();
+        }
+
+        $google->proporVinculo($request, $perfil);
+
+        return redirect()->route($conta ? 'login' : 'signup')->withInput(['email' => $conta?->email ?? $perfil['email']]);
+    }
+
     public function login(Request $request)
     {
         try {
@@ -252,6 +292,11 @@ class AuthController extends Controller
             return back()->withErrors(['email' => 'Email ou senha inválidos'])->withInput();
         }
 
+        return $this->concluirLogin($request);
+    }
+
+    private function concluirLogin(Request $request)
+    {
         // Conta suspensa: não autentica (defesa junto com EnsureNaoBloqueado).
         if (Auth::user()?->bloqueado_em !== null) {
             Auth::logout();
@@ -270,6 +315,10 @@ class AuthController extends Controller
             }
 
             return back()->withErrors(['email' => $mensagemContaSuspensa])->withInput();
+        }
+
+        if ($request->isMethod('post')) {
+            app(LoginGoogle::class)->vincular($request, Auth::user());
         }
 
         // Anti session-fixation: novo ID de sessão após autenticar.
@@ -779,6 +828,8 @@ class AuthController extends Controller
             LandingLead::markConvertedByEmail($validated['email']);
 
             DB::commit();
+
+            app(LoginGoogle::class)->vincular($request, $user);
 
             // Quem veio da Ficha pode ter escolhido criar conta nessa mesma tela de login.
             // Uma consulta digitada pelo visitante continua tendo prioridade.

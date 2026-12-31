@@ -57,7 +57,7 @@
             <div class="bnp-prog__topo">
                 <p class="bnp-prog__titulo">
                     <strong>{{ $p['feitas'] }} de {{ $p['previstas'] }}</strong> pesquisas
-                    <span class="bnp-pilula" @if ($p['terminal']) data-fim @endif>{{ $p['terminal'] ? 'Concluída' : 'Em andamento' }}</span>
+                    <span class="bnp-pilula" @if ($p['terminal']) data-fim @endif>{{ $p['terminal'] ? 'Concluída' : ($p['esperando'] ? 'Na fila' : 'Em andamento') }}</span>
                 </p>
                 <span class="bnp-meta">{{ $duracao }}</span>
             </div>
@@ -74,7 +74,7 @@
             @else
                 <p class="bnp-prog__texto">
                     @if ($agora !== '') Pesquisando agora: {{ $agora }}. @endif
-                    <span class="bnp-meta">Costuma levar até 30 min. Pode sair desta tela: o resultado fica no Histórico.</span>
+                    <span class="bnp-meta">{{ $p['esperando'] ? 'Há outra busca na frente. A sua começa sozinha.' : 'Costuma levar até 30 min.' }} Pode sair desta tela: o resultado fica no Histórico.</span>
                 </p>
             @endif
         </div>

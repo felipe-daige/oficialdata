@@ -10,13 +10,12 @@ uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
 
 /**
  * Cortesia da busca nacional por CONTA, com teto de buscas (Felipe, 23/11/2026: piloto pela
- * plataforma, "o teto pra ele são 2 buscas"). Abre o portão só enquanto sobra cortesia, e a cotação
+ * plataforma, "o teto pra ele são 2 buscas"). Enquanto sobra cortesia, a cotação
  * sai R$ 0 sem gastar a cota do plano. Acordo personalizado não serve aqui: por decisão, ele não muda
  * o preço da busca ({@see PrecoBuscaNacional}).
  */
 function contaComCortesiaBusca(int $buscas): array
 {
-    User::factory()->create(); // ocupa o id 1, que tem a busca liberada por outro motivo
     $dono = User::factory()->create(['is_admin' => false]);
     $conta = Account::create(['owner_user_id' => $dono->id, 'nome' => 'Conta piloto']);
     config(['api.busca_nacional.cortesia' => $conta->id.':'.$buscas]);
@@ -40,10 +39,8 @@ it('lê a lista do env no formato conta:buscas', function () {
     expect(CortesiaBuscaNacional::mapa())->toBe([140 => 2, 99 => 5]);
 });
 
-it('conta em cortesia vê a busca e a cotação sai R$ 0, sem gastar a cota do plano', function () {
+it('conta em cortesia tem a cotação em R$ 0, sem gastar a cota do plano', function () {
     [$dono] = contaComCortesiaBusca(2);
-
-    expect($dono->podeBuscaNacional())->toBeTrue();
 
     $cotacao = PrecoBuscaNacional::cotar($dono, ['trt1', 'trt2']);
     expect($cotacao['total'])->toBe(0.0)
@@ -52,13 +49,13 @@ it('conta em cortesia vê a busca e a cotação sai R$ 0, sem gastar a cota do p
         ->and($cotacao['precos'])->toBe(['trt1' => 0.0, 'trt2' => 0.0]);
 });
 
-it('esgotado o teto, a conta perde a busca e volta ao preço normal', function () {
+it('esgotado o teto, a conta volta ao preço normal e continua com a busca', function () {
     [$dono] = contaComCortesiaBusca(2);
     buscaNacionalDaConta($dono);
     buscaNacionalDaConta($dono);
 
     expect(CortesiaBuscaNacional::restantes($dono))->toBe(0)
-        ->and($dono->podeBuscaNacional())->toBeFalse()
+        ->and($dono->podeBuscaNacional())->toBeTrue()
         ->and(PrecoBuscaNacional::cotar($dono, ['trt1'])['motivo'])->not->toBe('cortesia');
 });
 
@@ -67,15 +64,14 @@ it('busca que deu erro inteiro e lote que não é busca nacional não gastam a c
     buscaNacionalDaConta($dono, 'erro');
     buscaNacionalDaConta($dono, 'concluido', buscaNacional: false);
 
-    expect(CortesiaBuscaNacional::restantes($dono))->toBe(1)
-        ->and($dono->podeBuscaNacional())->toBeTrue();
+    expect(CortesiaBuscaNacional::restantes($dono))->toBe(1);
 });
 
-it('conta fora da lista segue sem a busca', function () {
+it('conta fora da lista tem a busca, sem cortesia', function () {
     contaComCortesiaBusca(2);
     $outro = User::factory()->create(['is_admin' => false]);
     Account::create(['owner_user_id' => $outro->id, 'nome' => 'Outra']);
 
-    expect($outro->podeBuscaNacional())->toBeFalse()
+    expect($outro->podeBuscaNacional())->toBeTrue()
         ->and(CortesiaBuscaNacional::restantes($outro))->toBe(0);
 });

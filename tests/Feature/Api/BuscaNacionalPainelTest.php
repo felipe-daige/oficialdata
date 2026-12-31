@@ -164,6 +164,22 @@ it('o polling recebe só o corpo do painel', function () {
 });
 
 // 24/11/2026: este endereço foi parar numa mensagem a cliente. Aberto no navegador, mostrava o corpo sem layout.
+it('busca com outra na frente diz que está na fila, até a da frente fechar', function () {
+    $owner = User::factory()->create();
+    $frente = lotePainelBusca(User::factory()->create(), ConsultaLote::STATUS_PROCESSANDO, []);
+    $lote = lotePainelBusca($owner, ConsultaLote::STATUS_PROCESSANDO, []);
+    $resumo = $lote->resultado_resumo;
+    $resumo['busca_nacional']['aguarda_lote'] = $frente->id;
+    $lote->update(['resultado_resumo' => $resumo]);
+    $url = "/app/consulta/lote/{$lote->id}/busca-nacional";
+
+    $this->actingAs($owner)->get($url, ['X-Requested-With' => 'XMLHttpRequest'])->assertOk()
+        ->assertSee('Na fila')->assertSee('A sua começa sozinha')->assertDontSee('Costuma levar');
+    $frente->update(['status' => ConsultaLote::STATUS_CONCLUIDO]);
+    $this->get($url, ['X-Requested-With' => 'XMLHttpRequest'])->assertOk()
+        ->assertSee('Em andamento')->assertSee('Costuma levar até 30 min.');
+});
+
 it('aberto como página, o endereço do polling leva à tela da busca', function () {
     $owner = User::factory()->create();
     $lote = lotePainelBusca($owner, ConsultaLote::STATUS_PROCESSANDO, dadosPainelPositivoSp());

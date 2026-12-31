@@ -42,7 +42,7 @@ it('publica a mesma oferta restrita nas leituras autenticadas e mantém a seleç
     foreach (["$base/consultas", "$base/consultas?modo=lista", "$base/consultas?modo=familias&tipo_pessoa=PF", "$base/catalogo/$pessoa"] as $rota) {
         $dados = $this->getJson($rota)->assertOk()->json();
         $itens = collect($dados['itens'] ?? $dados)->keyBy('chave');
-        foreach (['investigativa_cpf', 'serasa', 'quod_restritivo_acoes', 'credito_completo', 'busca_processual_nacional'] as $chave) {
+        foreach (['investigativa_cpf', 'serasa', 'quod_restritivo_acoes', 'credito_completo'] as $chave) {
             $oferta = $itens->get($chave);
             expect($oferta)->not->toBeNull("$rota / $chave")
                 ->and($oferta['estado'])->toBe('restrita')
@@ -57,7 +57,8 @@ it('publica a mesma oferta restrita nas leituras autenticadas e mantém a seleç
     foreach (['busca_cpf_por_nome', 'titular_telefone', 'titular_email', 'confirmacao_veicular'] as $chave) {
         expect(collect($atalhos)->firstWhere('chave', $chave))->toMatchArray(['estado' => 'restrita', 'disponivel' => false]);
     }
-    $this->getJson("$base/inicio")->assertOk()->assertJsonPath('atalhos.checagem.estado', 'restrita');
+    $this->getJson("$base/inicio")->assertOk()->assertJsonPath('atalhos.checagem.estado', 'restrita')
+        ->assertJsonPath('atalhos.processos.valor', 3.9)->assertJsonMissingPath('atalhos.processos.estado');
     $this->get('/app/relatorios/historico?estudio=1')->assertOk()
         ->assertSee('Pedir Acesso a Checagem de Empresa')->assertSee('Pedir Acesso a Conhecer Pessoa');
     Http::assertNothingSent();

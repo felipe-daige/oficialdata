@@ -46,14 +46,17 @@ function svcBuscaNacional(array &$capturado, ConsultaLote $lote): DispararBuscaN
     return new DispararBuscaNacionalWeb($catalogo, $matriz, $executor, $resolvedor);
 }
 
-it('recusa fora do gate (usuário comum)', function () {
-    User::factory()->create(); // ocupa id 1
+it('recusa quando a busca volta a ser restrita, e exige o motivo em toda porta', function () {
     $comum = User::factory()->create(['is_admin' => false]);
     $cap = [];
     $svc = svcBuscaNacional($cap, ConsultaLote::create(['user_id' => $comum->id, 'status' => 'processando', 'total_participantes' => 1]));
 
-    expect(fn () => $svc->disparar($comum, Request::create('/', 'POST'), '11144477735', 'PF', null))
-        ->toThrow(Symfony\Component\HttpKernel\Exception\HttpException::class);
+    $pedir = fn (?string $motivo) => $svc->disparar($comum, Request::create('/', 'POST'), '11144477735', 'PF', null, $motivo);
+
+    expect(fn () => $pedir(null))->toThrow(Symfony\Component\HttpKernel\Exception\HttpException::class, 'Informe o motivo');
+    config(['advocacia.fontes_liberacao_por_conta' => ['busca_processual_nacional']]);
+    expect(fn () => $pedir('Diligência de localização.'))->toThrow(Symfony\Component\HttpKernel\Exception\HttpException::class, 'indisponível');
+    expect($cap)->toBe([]);
 });
 
 it('entrega ao executor com busca_nacional, fatias, finalidade e origem', function () {
