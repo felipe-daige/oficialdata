@@ -560,6 +560,8 @@ dialog.alvoBusca::backdrop { background: rgb(8 18 32 / 26%); }
 .alvoUnica .bs { flex: none; min-height: 40px; padding: 0 14px; border: 1.5px solid var(--blue); border-radius: 12px; background: none; color: var(--blue); font-size: 14px; font-weight: 700; white-space: nowrap; }
 .alvoUnica .bs:hover { background: var(--icone-fundo); }
 .alvoUnica .sel { width: 100%; min-height: 46px; padding: 0 12px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--paper); color: var(--ink); font: 500 16px/1.3 Archivo, sans-serif; }
+.alvoUnica .vincularCaso { display: flex; align-items: center; gap: 12px; min-height: 48px; margin-top: 12px; color: var(--ink); font-size: 16px; font-weight: 500; line-height: 1.35; cursor: pointer; }
+.alvoUnica .vincularCaso input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--blue); }
 .alvoUnica .centro { text-align: center; padding-top: 4px; }
 .alvoTela .alvoUnica .centro h3 { margin-top: 0; font-size: 22px; }
 .alvoTela .alvoUnica .nomeP { margin: 4px 0 0; color: var(--ink); font-size: 18px; font-weight: 600; }

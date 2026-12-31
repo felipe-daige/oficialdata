@@ -1,10 +1,11 @@
 ---
 status: em-andamento
-atualizado: 2026-12-30
+atualizado: 2026-12-31
 owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 31/12/2026 | [Vínculo opcional a um caso em Adicionar Alvo e contador do motivo fora dos atalhos](produtos/investigacao/README.md#log-de-progresso).
 - [x] 30/12/2026 | [Bloco grande de preencher a ficha em Adicionar Alvo e novo botão de Pedir Acesso](produtos/investigacao/README.md#log-de-progresso).
 - [x] 30/12/2026 | [Busca Processual Nacional aberta a todas as contas na tela, com fila de duas por vez](plataforma/api/busca-processual-nacional.md#log).
 - [ ] 30/12/2026 | [Acesso com Google](plataforma/login-google.md): código pronto e desligado; faltam a coluna em produção, as credenciais do Google e a prova real.

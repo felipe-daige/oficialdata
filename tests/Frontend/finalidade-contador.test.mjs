@@ -93,6 +93,10 @@ try {
         assert.equal(await page.evaluate(() => window.__inputs), 1);
         assert.deepEqual((await atalhos(page, '#a')).marcados, ['Parte contrária']);
         assert.equal((await contador(page, '#a')).ok, '1');
+        // O texto pronto já cumpre o mínimo: o contador some, e volta quando a pessoa edita.
+        const contadorA = page.locator('#a + [data-contador-finalidade]');
+        assert.ok(await contadorA.isHidden());
+        assert.equal(await contadorA.textContent(), '');
         // Outro atalho troca o texto do primeiro; texto escrito pela pessoa, nunca.
         await atalho(page, '#a', 'Compliance').click();
         assert.equal(await page.locator('#a').inputValue(), COMPLIANCE);
@@ -100,6 +104,7 @@ try {
         await page.keyboard.type('0005291-91.2026');
         assert.equal(await page.locator('#a').inputValue(), PARTE + '0005291-91.2026');
         assert.deepEqual((await atalhos(page, '#a')).marcados, []);
+        assert.ok(await contadorA.isVisible());
         await atalho(page, '#a', 'Compliance').click();
         assert.equal(await page.locator('#a').inputValue(), PARTE + '0005291-91.2026', 'o clique não apaga o que a pessoa escreveu');
         // O último motivo entra inteiro, não o rótulo cortado.
