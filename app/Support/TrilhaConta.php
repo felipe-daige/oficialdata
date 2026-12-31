@@ -50,12 +50,24 @@ class TrilhaConta
 
     public const CASO_DOSSIE_PEDIDO = 'caso_dossie_pedido';
 
+    public const CASO_ARQUIVADO = 'caso_arquivado';
+
+    public const CASO_DESARQUIVADO = 'caso_desarquivado';
+
+    public const CASO_RESPONSAVEL = 'caso_responsavel';
+
+    public const CASO_VALOR_DIVIDA = 'caso_valor_divida';
+
     public const ACOES_DO_CASO = [
         self::CASO_CRIADO => 'Caso Criado',
         self::CASO_PESSOA_ENTROU => 'Entrou no Caso',
         self::CASO_PESSOA_SAIU => 'Saiu do Caso',
         self::CASO_ANOTACAO_CRIADA => 'Anotação Criada',
         self::CASO_DOSSIE_PEDIDO => 'Dossiê Pedido',
+        self::CASO_ARQUIVADO => 'Caso Arquivado',
+        self::CASO_DESARQUIVADO => 'Caso Desarquivado',
+        self::CASO_RESPONSAVEL => 'Responsável Definido',
+        self::CASO_VALOR_DIVIDA => 'Valor da Dívida Alterado',
     ];
 
     public static function registrarCaso(int $conta, int $casoId, string $acao, array $detalhes = []): void

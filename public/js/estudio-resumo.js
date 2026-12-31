@@ -492,7 +492,8 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
     }
 
     const iconeRastro = { consulta: "busca", pessoa_entrou: "rede", pessoa_saiu: "rede",
-        anotacao: "note", dossie: "documento", matricula_lida: "documento", caso_criado: "pasta" };
+        anotacao: "note", dossie: "documento", matricula_lida: "documento", caso_criado: "pasta",
+        arquivo: "arquivo", responsavel: "users", valor: "dinheiro" };
 
     function rastro(l) {
         return l.rastro || [];
@@ -526,8 +527,8 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
         return junte(dataHora, "por " + autor);
     }
 
-    function rodape(c, l) {
-        const todos = l ? rastro(l) : [];
+    function secaoRastro(l) {
+        const todos = rastro(l);
         const visiveis = aberto.rastro ? todos : todos.slice(0, 3);
         const linhas = visiveis.map((q, i) => {
             const estados = estadosVisiveis(q);
@@ -542,12 +543,16 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
         const registros = linhasDeDados(linhas).map((html) => `<li>${html}</li>`).join("");
         const inteiro = todos.length > 3
             ? `<button type="button" class="odLink rsmRastroTodos" data-rsm="rastro" aria-expanded="${!!aberto.rastro}">${aberto.rastro ? "Ver Menos" : "Ver Rastro Inteiro, " + quantos(todos.length, "registro", "registros")}</button>` : "";
+        return dobra("Rastro", "relogio", "Rastro do Caso", todos.length,
+            registros ? `<ol class="rsmRastro">${registros}</ol>${inteiro}` : '<p class="rsmVazio">Nenhum registro datado no caso ainda.</p>');
+    }
+
+    function rodape(c, l) {
         const nota = c.layout.nota;
         const pistas = c.rede ? c.pistas.length + c.pistas.reduce((n, p) => n + (p.outros_casos?.length || 0), 0) : "";
         return `${l ? dobra("Pistas", "link", "Pistas", pistas, `<div class="rsmPistas" id="caseLinks" aria-live="polite">${conteudoPistas(c)}</div>`) : ""}
             <div class="rsmRodape">
-            ${l ? dobra("Rastro", "relogio", "Rastro do Caso", todos.length,
-                registros ? `<ol class="rsmRastro">${registros}</ol>${inteiro}` : '<p class="rsmVazio">Nenhum registro datado no caso ainda.</p>') : ""}
+            ${l ? secaoRastro(l) : ""}
             ${dobra("Notas", "lapis", "Anotações", nota ? 1 : 0, linhasDeDados([{ classe: "rsmNota", tag: "button",
                 atributos: ' data-act="note" aria-haspopup="dialog"', simbolo: `<span class="rsmIco">${ico("note")}</span>`,
                 rotulo: "Anotação do Caso", detalhe: esc(nota ? previa(nota, 32) || "Ver Anotação" : "Registre o Que Já Foi Verificado"),
@@ -698,6 +703,17 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
     // O acervo troca o caso por uma cópia quando as pessoas mudam: leia o atual a cada passo, pelo id.
     const casoAtual = (id) => (atual()?.id === id ? atual() : null);
 
+    // Depois de arquivar, trocar o responsável ou o valor: a mudança já foi salva, então a falha aqui só deixa
+    // o registro novo para a próxima abertura. Troca só a seção, sem mexer no foco nem no que está sendo digitado.
+    async function atualizarRastro(id) {
+        const { leitura } = await api("/resumo/" + id + "?leitura=1").catch(() => ({}));
+        const c = casoAtual(id);
+        if (!leitura || !c?.leitura) return;
+        c.leitura.rastro = leitura.rastro;
+        const secao = montado() === c && area.querySelector('.rsmDobra[aria-label="Rastro do Caso"]');
+        if (secao) secao.outerHTML = secaoRastro(c.leitura);
+    }
+
     async function enviar(e) {
         if (e.target.dataset.rsmForm !== "valor") return;
         e.preventDefault();
@@ -713,6 +729,7 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
             const n = l.conclusao.numeros.find((x) => x.acao === "valor_divida");
             if (n) n.valor = r.valor_divida ? formatarCentavos(r.valor_divida.centavos) : "Informar";
             if (montado() === c) fecharValor();
+            atualizarRastro(id);
         } catch (err) {
             form.inert = false;
             form.querySelector(".rsmErro").textContent = err.message;
@@ -801,5 +818,5 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
         }
     }
 
-    return { abertura, desenhar, atualizarLigacoes, compararFontes };
+    return { abertura, desenhar, atualizarLigacoes, atualizarRastro, compararFontes };
 };

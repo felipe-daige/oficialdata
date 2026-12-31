@@ -40,6 +40,9 @@ leitura.rastro = [
     { tipo: "consulta", titulo: "Busca Nacional de Processos", meta: marina.nome, quem: "Ana Souza", quando: "24/12/2026 10:00",
         selo: { texto: "1 Execução", estado: "Consta" }, prova: "42:busca_processual_nacional" },
     { tipo: "pessoa_entrou", titulo: "Bia Entrou no Caso", meta: "Cônjuge de Marina", quem: "Bruno Lima", quando: "23/12/2026 09:02" },
+    { tipo: "arquivo", titulo: "Caso Arquivado", quem: "Ana Souza", quando: "22/12/2026 16:00" },
+    { tipo: "responsavel", titulo: "Responsável Definido", detalhe: "Bruno Lima", quem: "Ana Souza", quando: "22/12/2026 15:00" },
+    { tipo: "valor", titulo: "Valor da Dívida Alterado", meta: "R$ 52.000,00", quem: "Ana Souza", quando: "22/12/2026 14:00" },
     { tipo: "matricula_lida", titulo: "Matrícula Lida por IA", meta: "Matrícula 48.213", quando: "21/12/2026 09:00" },
     { tipo: "caso_criado", titulo: "Caso Criado", quando: "20/12/2026 08:00" },
 ];
@@ -81,6 +84,12 @@ async function cenario(width, tema) {
             return json({ rede: { raiz: "raiz", nos: [raiz, outro, meio], arestas },
                 pistas: [{ meio: meio.id, pessoas: [raiz.id, outro.id], tipo: "telefone", indicio: true, outros_casos: [] }],
                 pessoas: { raiz: marina.id, [outro.id]: pessoas[2].id }, fichas: [marina, pessoas[2]] });
+        if (r.request().method() === "PATCH" && path === "/caso/1") {
+            const { arquivado } = r.request().postDataJSON();
+            leitura.rastro = [{ tipo: "arquivo", titulo: arquivado ? "Caso Arquivado" : "Caso Desarquivado", quem: "Ana Souza",
+                quando: "24/12/2026 11:00" }, ...leitura.rastro];
+            return json({ arquivado: arquivado ? "2026-12-24T14:00:00Z" : null });
+        }
         if (/^\/caso\/\d+$/.test(path))
             return json({ id: 1, nome: listaCasos[0].nome, rede: { raiz: "raiz", nos: [raiz], arestas: [] },
                 pessoas: { raiz: marina.id }, pistas: [], historico: [], layout: {}, revisao: 1 });
@@ -159,12 +168,23 @@ async function cenario(width, tema) {
     await p.locator(".rsmPista .rsmSelo").getByText("Indício", { exact: true }).first().waitFor();
     assert.equal(await p.locator(".rsmRastroItem").count(), 3);
     await p.locator(".rsmRastroTodos").click();
-    assert.equal(await p.locator(".rsmRastroItem").count(), 4);
+    assert.equal(await p.locator(".rsmRastroItem").count(), leitura.rastro.length);
     assert.match(await p.innerText(".rsmRastro"), /por Ana Souza/);
     await p.locator(".rsmPista").first().evaluate(e => e.scrollIntoView({ block: "start" }));
     await print("pistas-rastro");
     await p.locator(".rsmRastro").evaluate(e => e.scrollIntoView({ block: "center" }));
     await print("rastro");
+    // Arquivar põe o registro no Rastro sem recarregar. Desfazer devolve o caso e registra também.
+    const antes = leitura.rastro;
+    const gestao = async (botao, titulo) => {
+        await botao.click();
+        await p.locator(".rsmRastroItem").first().filter({ hasText: titulo }).waitFor();
+    };
+    await p.locator(".rsmTopo summary").click();
+    await gestao(p.locator('[data-act="arquivar"]:visible'), "Caso Arquivado");
+    assert.equal(await p.locator(".rsmRastroItem").count(), antes.length + 1);
+    await gestao(p.getByRole("button", { name: "Desfazer" }), "Caso Desarquivado");
+    leitura.rastro = antes;
     await comparar.click();
     await gaveta.getByRole("heading", { name: "Comparar Fontes" }).waitFor();
     assert.equal(await gaveta.locator("[data-apoio]").count(), 2);

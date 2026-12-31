@@ -634,6 +634,7 @@ window.estudioAcervo = function ({
         c.arquivado = r.arquivado;
         if (caseData !== c || activeRoute !== "resumo") return;
         resumo.desenhar();
+        resumo.atualizarRastro(c.id);
         $(".rsmTopo summary").focus({ preventScroll: true });
         if (!desfazendo) toast(arquivado ? "Caso arquivado" : "Caso desarquivado", { desfazer: () => arquivarCaso(!arquivado, c, true).catch((e) => toast(e.message, { estado: "falhou" })) });
     }
@@ -667,6 +668,7 @@ window.estudioAcervo = function ({
             Object.assign(c, { responsavel: r.responsavel, membros: r.membros });
             if (d === dialogState) closePanel();
             resumo.desenhar();
+            resumo.atualizarRastro(c.id);
             toast("Responsável: " + r.responsavel.nome);
         } finally {
             corpo.inert = false;

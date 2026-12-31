@@ -45,6 +45,7 @@ use App\Support\Kyc\PrecoKyc;
 use App\Support\LogoMiniatura;
 use App\Support\Pdf\Ficha;
 use App\Support\RegistroImoveisApresentacao;
+use App\Support\TrilhaConta;
 use App\Support\Uf;
 use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
@@ -1112,16 +1113,41 @@ class EstudioController
             $dados['valor_divida'] === null ? $sai[] = 'valor_divida'
                 : $novo['valor_divida'] = ['centavos' => (int) $dados['valor_divida']] + $marca;
         }
-        DB::statement('
-            insert into investigacao_painel (user_id, investigacao_id, layout)
-            values (?, ?, ?::jsonb)
-            on conflict (user_id, investigacao_id) do update
-                set layout = (investigacao_painel.layout - ?::text[]) || excluded.layout
-        ', [$u, $id, json_encode((object) $novo, JSON_THROW_ON_ERROR), '{'.implode(',', $sai).'}']);
-        $layout = json_decode(DB::table('investigacao_painel')->where(['user_id' => $u, 'investigacao_id' => $id])->value('layout'), true);
+        [$antes, $layout] = DB::transaction(function () use ($u, $id, $novo, $sai) {
+            // A trava põe em fila duas gestões do mesmo caso, para o Rastro comparar com o valor certo.
+            Investigacao::where('user_id', $u)->lockForUpdate()->findOrFail($id, ['id']);
+            $ler = fn () => json_decode(DB::table('investigacao_painel')->where(['user_id' => $u, 'investigacao_id' => $id])->value('layout') ?? '{}', true);
+            $antes = $ler();
+            DB::statement('
+                insert into investigacao_painel (user_id, investigacao_id, layout)
+                values (?, ?, ?::jsonb)
+                on conflict (user_id, investigacao_id) do update
+                    set layout = (investigacao_painel.layout - ?::text[]) || excluded.layout
+            ', [$u, $id, json_encode((object) $novo, JSON_THROW_ON_ERROR), '{'.implode(',', $sai).'}']);
+
+            return [$antes, $ler()];
+        });
+        $this->rastrearGestao($u, $id, $antes, $layout);
 
         return response()->json(['arquivado' => $layout['arquivado']['em'] ?? null, 'valor_divida' => $layout['valor_divida'] ?? null]
             + $this->equipeDoCaso($u, isset($layout['responsavel']['id']) ? (string) $layout['responsavel']['id'] : null));
+    }
+
+    /** Só o que mudou de fato entra no Rastro: repetir o mesmo valor não gera registro. */
+    private function rastrearGestao(int $u, int $id, array $antes, array $depois): void
+    {
+        if (isset($antes['arquivado']) !== isset($depois['arquivado'])) {
+            TrilhaConta::registrarCaso($u, $id, isset($depois['arquivado']) ? TrilhaConta::CASO_ARQUIVADO : TrilhaConta::CASO_DESARQUIVADO);
+        }
+        $responsavel = $depois['responsavel']['id'] ?? null;
+        // Sem escolha gravada, o responsável é o dono da conta.
+        if ($responsavel !== null && (int) $responsavel !== (int) ($antes['responsavel']['id'] ?? $u)) {
+            TrilhaConta::registrarCaso($u, $id, TrilhaConta::CASO_RESPONSAVEL, ['responsavel_id' => (int) $responsavel]);
+        }
+        $centavos = $depois['valor_divida']['centavos'] ?? null;
+        if ($centavos !== ($antes['valor_divida']['centavos'] ?? null)) {
+            TrilhaConta::registrarCaso($u, $id, TrilhaConta::CASO_VALOR_DIVIDA, ['centavos' => $centavos]);
+        }
     }
 
     private function fichasDoCaso(int $u, int $id)
@@ -1525,7 +1551,7 @@ class EstudioController
             abort_if(strlen($json) > 100000, 422);
             abort_unless($query->where('revisao', $dados['revisao'])->update(['layout' => $json, 'revisao' => $dados['revisao'] + 1]), 409, 'Este caso mudou em outra janela. Reabra antes de editar.');
             if (filled($layout['nota'] ?? null) && blank($anterior['nota'] ?? null)) {
-                \App\Support\TrilhaConta::registrarCaso($u, $id, \App\Support\TrilhaConta::CASO_ANOTACAO_CRIADA);
+                TrilhaConta::registrarCaso($u, $id, TrilhaConta::CASO_ANOTACAO_CRIADA);
             }
             $caso->touch();
         });
