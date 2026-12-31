@@ -817,7 +817,7 @@
             )
         )
             profileTrail.length = 0;
-        const section = ["perfil", "imovel"].includes(name) ? "pessoas" : ["caso", "resumo"].includes(name) ? "casos" : ["resultado", "matricula"].includes(name) ? "consultas" : name;
+        const section = ["perfil", "imovel", "nome"].includes(name) ? "pessoas" : ["caso", "resumo"].includes(name) ? "casos" : ["resultado", "matricula"].includes(name) ? "consultas" : name;
         all("#routes a").forEach((a) => {
             const selected = a.hash === "#" + section;
             a.classList.toggle("selected", selected);
@@ -826,7 +826,7 @@
         });
         const el = $("#content");
         const legacy = ["perfil", "caso"].includes(name) && /^\d+$/.test(id);
-        document.body.classList.toggle("acervo", !legacy && !["alertas", "conta", "resultado", "matricula", "imovel"].includes(name));
+        document.body.classList.toggle("acervo", !legacy && !["alertas", "conta", "resultado", "matricula", "imovel", "nome"].includes(name));
         railOpen(false);
         const saving = board?.leave();
         workspace.leave();
@@ -847,6 +847,15 @@
             return window.estudioConta(el, escapeHtml, () => turn === ticket, id, objective);
         }
         if (name === "resultado") return abrirResultadoEmPagina(el, Number(id), objective, () => turn === ticket);
+        // Ficha só com o nome: a mesma aparência da ficha, com a Identidade por completar.
+        if (name === "nome") {
+            setHeader("Ficha", { back: { label: "Pessoas", href: "#pessoas" } });
+            el.innerHTML = "<div></div>";
+            el.scrollTop = 0;
+            await Promise.all([features("perfil"), window.EstudioAlvos || new Promise(pronto => window.addEventListener("DOMContentLoaded", pronto, { once: true }))]);
+            if (turn === ticket) window.EstudioAlvos.paginaFichaNome(el.firstElementChild, Number(id), () => turn === ticket);
+            return;
+        }
         if (["matricula", "imovel"].includes(name)) {
             el.innerHTML = "<div></div>";
             el.scrollTop = 0;

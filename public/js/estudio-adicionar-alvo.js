@@ -2,11 +2,12 @@ import { reconhecer } from "./estudio-alvo.js";
 import { instalarBusca } from "./estudio-busca-alvo.js";
 import { colarVarios } from "./estudio-adicionar-lote.js";
 import {
-  abrirFicha, aviso, avisarInclusao, base, casoAtual, esc, escolherMotivo, formatar, icone, linhaMotivo, montar, nome, pedir,
-  permitirDesfazer, pessoas, reais, tipos,
+  abrirFicha, aviso, avisarInclusao, base, blocoBusca, casoAtual, chaveUnica, dataBr, esc, escolherMotivo, formatar, icone, idade, linhaMotivo,
+  listaCandidatos, montar, nome, pedir, permitirDesfazer, pessoas, preencher, reais, seloCota, tipos,
 } from "./estudio-alvo-ui.js";
 import { abrirConsulta, imovelParaRelatorio, processo, ufs } from "./estudio-alvo-consultas.js";
 import { abrirGuardado, listarGuardados } from "./estudio-alvo-guardar.js";
+import { abrirFichaNome, paginaFichaNome } from "./estudio-ficha-nome.js";
 
 // Gaveta única de Adicionar (Felipe, 23/12/2026): Novo Caso, Buscar, Adicionar Alvo e No Caso
 // abrem esta mesma tela. O dado que falta é preenchido sozinho quando sai sem custo e, quando
@@ -54,17 +55,7 @@ const mascarado = tipo => !!tipo && !["nome", "processo", "imovel"].includes(tip
 const docSocio = ({ documento: d }) => /^\*{3}\d{6}\*{2}$/.test(d || "") ? "CPF " + d.replace(/^(\*{3})(\d{3})(\d{3})(\*{2})$/, "$1.$2.$3-$4") :
   d ? "CNPJ " + formatar({ tipo: "cnpj", valor: d }) : "";
 const alterou = () => window.estudioAcervo?.alvos?.alterou();
-const chaveUnica = () => crypto.randomUUID?.() || Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 14);
-const dataBr = valor => /^\d{4}-\d{2}-\d{2}/.test(valor || "") ? valor.slice(0, 10).split("-").reverse().join("/") : valor || "";
 const plural = (n, um, varios) => n === 1 ? "1 " + um : n + " " + varios;
-function idade(valor) {
-  const [d, m, a] = dataBr(valor).split("/").map(Number);
-  if (!a) return "";
-  const hoje = new Date();
-  const anos = hoje.getFullYear() - a - (hoje.getMonth() + 1 < m || (hoje.getMonth() + 1 === m && hoje.getDate() < d) ? 1 : 0);
-  return anos > 0 && anos < 130 ? anos + " anos" : "";
-}
-
 // O último motivo que a pessoa usou, lembrado entre uma gaveta e outra.
 let ultimoMotivo;
 function motivos() {
@@ -180,6 +171,8 @@ function abrir({
   // Aviso de caso repetido: o mesmo documento, placa ou telefone já tem um caso aberto na conta.
   // Nunca bloqueia. Criar Mesmo Assim segue o caminho de sempre e avisa o servidor para não reabrir.
   const casoRepetido = () => abreCaso() && !atual.repetido ? atual.previa?.caso_aberto : null;
+  // Só o nome não diz quem é: a ficha com o mesmo nome aparece antes, e o homônimo segue com um clique.
+  const mesmoNome = () => atual.tipo === "nome" && !aoUsar && !abreCaso() && !atual.outra && atual.previa?.mesmo_nome?.length ? atual.previa.mesmo_nome : null;
   // Saiu do caso da tela: o pronto oferece abrir o caso escolhido.
   const outroCaso = r => modo === "caso" && !!r.caso && String(r.caso.id) !== String(caso.id);
   const nomeFicha = () => atual.d.nome || atual.d.razao || atual.dig.nome?.trim() ||
@@ -253,7 +246,7 @@ function abrir({
   // Sai de Quem. A ficha ou o caso que já existe só se sabe com a prévia: o clique espera por ela.
   function continuar() {
     atual.avancar = comPrevia() && !atual.previa;
-    if (atual.avancar) return rodape();
+    if (atual.avancar || mesmoNome()) return rodape();
     ir(motivoValido() ? "conferir" : "justificar");
   }
 
@@ -308,7 +301,7 @@ function abrir({
     const avancar = atual.avancar;
     atual.avancar = false;
     pintar();
-    if (avancar && comEtapas() && !casoRepetido()) continuar();
+    if (avancar && comEtapas() && !casoRepetido() && !mesmoNome()) continuar();
     else automatica();
   }
 
@@ -472,11 +465,6 @@ function abrir({
     return def().campos.filter(([k]) => !atual.d[k] && !(atual.dig[k] || "").trim()).length;
   }
 
-  // O consumo vai no selo da plataforma, com as usadas da cota (public/js/consulta-cota.js).
-  function seloCota(cota) {
-    const c = cota || window.cotaEstudio();
-    return window.seloConsumo(c ? { ...c, tipo: "cota" } : { tipo: "cota" });
-  }
   function botaoAtalho(titulo, apoio, preco, cota) {
     const buscando = !!atual.busca;
     const selo = cota ? seloCota(typeof cota === "object" ? cota : null)
@@ -493,39 +481,22 @@ function abrir({
     return window.seloConsumo(g.ilimitado ? { tipo: "ilimitado" } : { tipo: "gratis", usado: g.limite - g.restantes, limite: g.limite });
   }
 
-  // Preencher a ficha com um clique. Conta sem a busca vê o mesmo bloco, com o WhatsApp no lugar.
-  const preencher = {
-    nome: ["Preencher CPF e Nascimento", "Preencher pelo Nome"],
-    cpf: ["Preencher Nome e Nascimento", "Preencher pelo CPF"],
-  };
-  function blocoBusca(oferta) {
-    const [titulo, acao] = preencher[atual.tipo];
-    const restrita = oferta.estado === "restrita";
-    const selo = restrita ? `<span class="chipR">${window.iconeEstudio("cadeado")}Restrita</span>`
-      : oferta.na_cota && Number(oferta.preco) <= 0 ? seloCota() : window.seloConsumo({ tipo: "pago", valor: Number(oferta.preco) || 0 });
-    return `<section class="buscaFicha${restrita ? " fechada" : ""}">
-      <div class="topoB"><b>${titulo}</b>${selo}</div>
-      ${restrita ? `<a class="agir zap" href="${esc(oferta.pedir_acesso_url)}" target="_blank" rel="noopener" aria-label="Pedir Acesso pelo WhatsApp">${window.iconeWhatsapp}<span>Pedir Acesso<i> pelo WhatsApp</i></span></a>`
-        : `<button type="button" class="agir" data-atalho ${atual.busca ? "disabled" : ""}>${atual.busca ? '<span class="gira" aria-hidden="true"></span>' : icone("consultar")}<span>${atual.busca ? "Buscando Agora" : acao}</span></button>`}
-    </section>`;
-  }
-
   // O atalho só aparece onde a busca existe para a conta e ainda falta o dado.
   function atalho() {
     const { tipo, previa: p } = atual;
     if (tipo === "cpf") {
       const id = p?.identidade;
       if (atual.d.nome) return "";
-      if (id?.estado === "restrita") return blocoBusca(id);
+      if (id?.estado === "restrita") return blocoBusca(tipo, id, !!atual.busca);
       if (!id?.disponivel) return "";
       // Busca sem custo não pede clique: ela já roda sozinha.
       if (id.automatica && (!atual.tentou || atual.busca || !atual.erroBusca)) return "";
-      return blocoBusca(id);
+      return blocoBusca(tipo, id, !!atual.busca);
     }
     if (tipo === "nome") {
       const b = p?.busca;
       if (atual.cand || atual.escolhido || atual.buscouNome) return "";
-      return b?.estado === "restrita" || b?.disponivel ? blocoBusca(b) : "";
+      return b?.estado === "restrita" || b?.disponivel ? blocoBusca(tipo, b, !!atual.busca) : "";
     }
     const consulta = def()?.consulta;
     if (!consulta || !atual.consulta) return "";
@@ -670,6 +641,17 @@ function abrir({
       ${modo === "caso" ? seletorCaso() : ""}`;
   }
 
+  function avisoMesmoNome(fichas) {
+    const onde = f => (f.documento ? "CPF " + formatar({ tipo: "cpf", valor: f.documento }) : "Sem CPF") + (f.caso_nome ? ", no caso " + nome(f.caso_nome) : "");
+    const nota = '<p class="apoio nota">Pode ser a mesma pessoa ou um homônimo.</p>';
+    if (fichas.length === 1) return `<div class="para"><span class="ic ok">${categoriasEstudio.icone("identidade")}</span>
+        <span class="tx"><small>Já Existe uma Ficha com Este Nome</small><b>${esc(nome(fichas[0].nome))}</b><small class="num">${esc(onde(fichas[0]))}</small></span></div>${nota}`;
+    return `<p class="rot topo">${fichas.length} Fichas com Este Nome</p><div class="dados lista">${fichas.map((f, i) =>
+      `<div class="cand">${identidadeEstudio.letras(f.nome, "PF")}<span class="tx"><b>${esc(nome(f.nome))}</b><small class="num">${esc(onde(f))}</small></span>
+        <button type="button" class="odBotao" data-mesmo="${i}">Ver Ficha</button></div>`).join("")}</div>${nota}`;
+  }
+  const verMesmoNome = f => f.alvo ? abrirFichaNome({ id: f.alvo, valor: f.nome }) : verFicha(f);
+
   function vazio() {
     // O Novo Caso não nasce de um imóvel: ali a grade fica com as seis de antes.
     const lista = grade.filter(([t]) => aoUsar ? ["cpf", "cnpj", "nome"].includes(t) : t !== "imovel" || modo !== "novo");
@@ -746,11 +728,7 @@ function abrir({
         `<p class="apoio">${bloco ? "Ou digite você mesmo." : "Preencha o que souber. O resto, descubra."}</p>`}
       ${bloco ? "" : atalho()}
       ${atual.erroBusca ? aviso(atual.erroBusca, "atencao") : ""}
-      ${cand.length ? `<p class="rot topo">${cand.length} Pessoas com Este Nome. Qual É?</p>
-        <div class="dados lista">${cand.map((c, i) => `<div class="cand">${identidadeEstudio.letras(c.nome, c.tipo_pessoa)}
-          <span class="tx"><b title="${esc(nome(c.nome))}">${esc(nome(c.nome))}</b><small class="num">CPF ${esc(c.documento_formatado || formatar({ tipo: "cpf", valor: c.documento }))}</small>
-          ${idade(c.nascimento) ? `<small>${idade(c.nascimento)}</small>` : ""}</span>
-          <button type="button" class="odBotao" data-escolher="${i}">É Esta</button></div>`).join("")}</div>` : ""}
+      ${cand.length ? listaCandidatos(cand) : ""}
       <div class="dados">${linhas.join("")}</div>
       ${blocoSocios()}
       ${seletorCaso()}`;
@@ -800,6 +778,7 @@ function abrir({
     const repetido = !alvo.vazio && !alvo.ambiguo && casoRepetido();
     resto.innerHTML = (repetido ? avisoRepetido(repetido) : "") +
       (alvo.vazio ? vazio() : alvo.ambiguo ? duvida() : existente ? jaCadastrado(existente) :
+        estado.etapa === "quem" && mesmoNome() ? avisoMesmoNome(mesmoNome()) :
         estado.etapa === "conferir" ? linhaMotivo(estado.motivo.trim()) + formulario() : def() && !comEtapas() ? formulario() : "");
     const novo = seletor && resto.querySelector(seletor);
     if (novo) {
@@ -832,7 +811,7 @@ function abrir({
     if (aoUsar) return tipo === "nome" && !cpfDoNome() ? "Descubra ou Digite o CPF" : "Usar no Relatório";
     const semCpf = tipo === "nome" && !cpfDoNome();
     const sufixo = abreCaso() ? " e Abrir Caso" : casoEscolhido() ? " no Caso" : "";
-    return (semCpf ? "Guardar Só o Nome" : def().cria) + sufixo;
+    return (semCpf ? "Criar Ficha sem CPF" : def().cria) + sufixo;
   }
 
   function rodape() {
@@ -844,8 +823,16 @@ function abrir({
       (!existente && faltaCaso());
     const seguir = existente ? () => usarExistente(existente) : quem ? async () => continuar() : criar;
     const repetido = casoRepetido();
+    const iguais = quem && mesmoNome();
     let principal;
-    if (repetido) {
+    if (iguais) {
+      const outra = () => {
+        atual.outra = true;
+        continuar();
+      };
+      principal = iguais.length > 1 ? ui.pe("É Outra Pessoa", async () => outra())
+        : ui.pe("Ver Ficha", async () => verMesmoNome(iguais[0]), secundario("É Outra Pessoa", outra));
+    } else if (repetido) {
       const mesmoAssim = secundario("Criar Mesmo Assim", () => ui.executar(() => {
         atual.repetido = true;
         return seguir().catch(e => {
@@ -960,7 +947,8 @@ function abrir({
       const socios = Array.isArray(r.socios) && r.socios.length ? r.socios.length : atual.previa?.socios?.total || 0;
       return pronto({ tipo: tipoDoc, id: r.id, desfazer: r.desfazer, documento: doc, nome: nomeDado, caso: destino, dadosCaso, socios });
     }
-    const apelido = def().campos.filter(([k]) => k !== "cpf" && k !== "nasc").map(([k]) => (atual.dig[k] || "").trim())
+    // Do nome, o que se guarda à parte é o nascimento digitado: ele entra na ficha quando o CPF chegar.
+    const apelido = tipo === "nome" ? atual.dig.nasc?.trim() || undefined : def().campos.filter(([k]) => k !== "cpf" && k !== "nasc").map(([k]) => (atual.dig[k] || "").trim())
       .filter(Boolean).join(", ").slice(0, 120) || undefined;
     let salvo, dadosCaso = null, destino = casoEscolhido();
     if (abreCaso()) {
@@ -969,7 +957,7 @@ function abrir({
     } else {
       const l = estado.imovel;
       const valor = tipo === "imovel" ? { uf: l.uf, municipio: l.municipio, cartorio: Number(l.cartorio), valor: alvo.valor } : alvo.valor;
-      salvo = await pedir("/alvos/guardados", { tipo, valor, apelido, caso_id: destino?.id, finalidade: motivo });
+      salvo = await pedir("/alvos/guardados", { tipo, valor, apelido, caso_id: destino?.id, finalidade: motivo, outra: atual.outra });
     }
     alterou();
     document.dispatchEvent(new CustomEvent("estudio:outros-alvos", { detail: { casos: [destino?.id].filter(Boolean) } }));
@@ -991,14 +979,14 @@ function abrir({
     g.voltarPara(voltar);
     if (ilus) ilus.hidden = false;
     const d = definicoes[r.tipo];
-    const titulo = r.semDocumento && r.tipo === "nome" ? "Nome Guardado" : d.pronto;
+    const titulo = r.tipo === "nome" && r.salvo?.criado === false ? "Já Está nas Suas Pessoas" : d.pronto;
     // O imóvel guardado volta do servidor com estado, cidade e cartório já normalizados.
     const imovel = r.tipo === "imovel" ? r.salvo?.valor || {} : null;
     const sub = imovel ? `${imovel.cartorio}º RI de ${nome(imovel.municipio)}, ${imovel.uf}` :
-      r.tipo === "nome" ? "Sem CPF por agora" : r.semDocumento ? tipos[r.tipo][3] + " " + formatar(atual.alvo) :
+      r.tipo === "nome" ? "Sem CPF" : r.semDocumento ? tipos[r.tipo][3] + " " + formatar(atual.alvo) :
         tipos[r.tipo][3] + " " + formatar({ tipo: r.tipo, valor: r.documento });
     const casoTexto = r.caso ? (r.caso.novo ? "Caso Novo, Já Aberto" : "Caso " + (nome(r.caso.nome) || r.caso.id)) : "";
-    const lugares = r.semDocumento ? [["list", "Pessoas, Outros Alvos"]] : [["users", "Pessoas"], ["busca", "Busca do Início"]];
+    const lugares = r.tipo === "nome" ? [["users", "Pessoas"]] : r.semDocumento ? [["list", "Pessoas, Outros Alvos"]] : [["users", "Pessoas"], ["busca", "Busca do Início"]];
     if (r.socios) lugares.push(["rede", plural(r.socios, "Sócio", "Sócios") + " na Ficha"]);
     if (casoTexto) lugares.push(["folder", casoTexto]);
     if (modo === "caso" && r.caso) {
@@ -1028,14 +1016,14 @@ function abrir({
       permitirDesfazer(ui, r.salvo, "/alvos/guardados", () => {
         alterou();
         document.dispatchEvent(new CustomEvent("estudio:outros-alvos", { detail: { casos: [r.caso?.id].filter(Boolean) } }));
-      }, "O alvo foi retirado de Outros Alvos.");
+      }, r.tipo === "nome" ? "A ficha foi retirada das suas Pessoas." : "O alvo foi retirado de Outros Alvos.");
     }
     g.el.querySelector("h2").focus({ preventScroll: true });
     const abrirOCaso = () => irParaCaso(r.dadosCaso || r.caso, r.documento);
     const temCaso = (r.dadosCaso && modo !== "caso") || outroCaso(r);
     if (!r.semDocumento) ui.pe("Ver Ficha", () => verFicha(r, r.caso?.id), temCaso ? secundario("Abrir o Caso", abrirOCaso) : undefined);
     else if (temCaso) ui.pe("Abrir o Caso", abrirOCaso);
-    else ui.pe(r.tipo === "nome" ? "Ver o Nome Guardado" : d.ver, () => abrirGuardado(r.salvo, { caso: r.caso }));
+    else ui.pe(r.tipo === "nome" ? "Ver Ficha" : d.ver, () => abrirGuardado(r.salvo, { caso: r.caso }));
   }
 
   // Digitar no valor reconhece de novo. Digitar num dado só conta o que falta.
@@ -1108,6 +1096,7 @@ function abrir({
       pintar();
     }
     else if (botao.matches("[data-trocar-motivo]")) ir("justificar", estado.etapa === "quem" ? () => ir("quem") : null);
+    else if (botao.dataset.mesmo) verMesmoNome(mesmoNome()[Number(botao.dataset.mesmo)]);
     else if (botao.dataset.escolher) escolher(atual.cand[Number(botao.dataset.escolher)]);
     else if (botao.matches("[data-atalho]")) {
       if (atual.tipo === "cpf") descobrirIdentidade(Number(atual.previa.identidade.preco) || 0);
@@ -1175,7 +1164,7 @@ function abrirAchado(botao) {
   abrir({ valor, nome: rotulo, achado, foco: botao });
 }
 
-window.EstudioAlvos = { abrir, listarGuardados, reconhecer, botaoAchado, abrirAchado };
+window.EstudioAlvos = { abrir, abrirFichaNome, paginaFichaNome, listarGuardados, reconhecer, botaoAchado, abrirAchado };
 instalarBusca(abrir);
 
 // O mesmo cabeçalho serve também Processos e os painéis do Estúdio.

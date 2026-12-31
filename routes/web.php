@@ -1066,6 +1066,8 @@ Route::middleware([
                         Route::prefix('guardados')->name('guardados.')->middleware('throttle:30,1,estudio-alvo')->group(function () {
                             Route::get('/', 'guardados')->name('index');
                             Route::post('/', 'guardar')->name('store');
+                            Route::get('{alvo}', 'fichaNome')->whereNumber('alvo')->name('show');
+                            Route::post('{alvo}/cpf', 'confirmarCpf')->whereNumber('alvo')->name('cpf');
                             Route::patch('{alvo}/caso', 'ligar')->whereNumber('alvo')->name('caso');
                             Route::delete('{alvo}', 'desfazerGuardado')->whereNumber('alvo')->name('desfazer');
                         });

@@ -16,6 +16,7 @@ use App\Services\Relatorios\DescobrirAlvoRelatorio;
 use App\Support\BuscaBens;
 use App\Support\Cnpj;
 use App\Support\ConsultaPorAlvo;
+use App\Support\Cpf;
 use App\Support\DataInformada;
 use App\Support\Investigacao\ReconhecerAlvo;
 use Illuminate\Http\JsonResponse;
@@ -111,6 +112,7 @@ final class EstudioAlvoController
             $resposta['busca'] = ConsultaPorAlvo::liberada()
                 ? $descoberta->ofertaNome($request->user()->accountOwner(), (int) $request->user()->id)
                 : ['disponivel' => false];
+            $resposta['mesmo_nome'] = AlvosSemDocumento::mesmoNome($conta, $alvo['valor']);
         }
 
         return $this->json($resposta);
@@ -251,6 +253,7 @@ final class EstudioAlvoController
             'apelido' => 'nullable|string|max:120',
             'finalidade' => 'nullable|string|max:2000',
             'pessoa_id' => 'prohibited',
+            'outra' => 'sometimes|boolean',
         ] + ($request->input('tipo') === 'imovel' ? [
             'valor' => 'required|array:uf,municipio,cartorio,valor',
             'valor.uf' => 'required|string|size:2',
@@ -270,6 +273,33 @@ final class EstudioAlvoController
         $dados = $request->validate(['q' => 'nullable|string|max:100', 'antes' => 'nullable|integer|min:1', 'sem_dono' => 'nullable|boolean']);
 
         return $this->json(AlvosSemDocumento::listar($conta, $caso, $dados['q'] ?? '', $dados['antes'] ?? null, (bool) ($dados['sem_dono'] ?? false)));
+    }
+
+    /** A ficha só com o nome e a oferta da busca que descobre o CPF. Não cobra nem chama fonte. */
+    public function fichaNome(Request $request, AlvosSemDocumento $alvos, DescobrirAlvoRelatorio $descoberta, int $alvo): JsonResponse
+    {
+        $ficha = $alvos->ficha($this->estudio->conta(), $alvo);
+        $busca = ConsultaPorAlvo::liberada()
+            ? $descoberta->ofertaNome($request->user()->accountOwner(), (int) $request->user()->id) : ['disponivel' => false];
+
+        return $this->json($ficha + ['busca' => $busca]);
+    }
+
+    public function confirmarCpf(Request $request, AlvosSemDocumento $alvos, int $alvo): JsonResponse
+    {
+        $conta = $this->estudio->conta();
+        $dados = $request->validate(['cpf' => 'required|string|max:20', 'selecao_token' => 'nullable|string|size:48|alpha_num']);
+        $cpf = Cpf::digitos($dados['cpf']);
+        if (! Cpf::valido($cpf)) {
+            throw ValidationException::withMessages(['cpf' => 'Confira o CPF. Os números não batem.']);
+        }
+        $identidade = $this->identidade($request, $conta, $cpf, $dados);
+        $ficha = $alvos->confirmarCpf($conta, $alvo, $cpf, $identidade['nome'] ?? null);
+        if ($identidade) {
+            app(PrivCpfDataService::class)->lembrarIdentidade($cpf, $identidade);
+        }
+
+        return $this->json($ficha);
     }
 
     public function ligar(Request $request, AlvosSemDocumento $alvos, int $alvo): JsonResponse
