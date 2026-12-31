@@ -202,6 +202,12 @@ async function cenario(width, tema) {
     await g.locator('[data-a="close"]').click();
     await g.waitFor({ state: "detached" });
   };
+  // Destacado sem ocupar a tela: uma linha no computador, duas no celular, título e botão sem quebrar.
+  const blocoBaixo = async bloco => {
+    const { altura, sobra } = await bloco.evaluate(el => ({ altura: el.offsetHeight,
+      sobra: [el, ...el.querySelectorAll("*")].some(x => x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).display !== "inline") }));
+    assert.ok(altura <= (width === 390 ? 125 : 100) && !sobra, `Bloco com ${altura} px`);
+  };
   // Telas desta gaveta: texto de 14 px ou mais e rótulo, título e botão sem quebrar linha.
   const legivel = new Set(["01-vazio", "02-cpf-na-cota", "03-pronto", "04-cpf-com-preco", "06-ja-cadastrado", "07-placa-no-caso",
     "08-tipos-no-caso", "09-imovel", "10-imovel-guardado", "11-cnpj-socios", "12-cnpj-socios-todos", "13-cnpj-pronto",
@@ -379,10 +385,11 @@ async function cenario(width, tema) {
   const descobrir = g.locator("[data-atalho]");
   await descobrir.waitFor();
   assert.equal(await descobrir.innerText(), "Preencher pelo CPF");
-  assert.match(await g.locator(".buscaFicha").innerText(), /Preencher Nome e Nascimento[\s\S]*Pelo CPF[\s\S]*R\$\s2,50/);
-  assert.ok((await descobrir.boundingBox()).height >= 56, "O botão de preencher é grande");
+  assert.match(await g.locator(".buscaFicha").innerText(), /Preencher Nome e Nascimento[\s\S]*R\$\s2,50[\s\S]*Preencher pelo CPF/);
+  assert.ok((await descobrir.boundingBox()).height >= 48, "O botão de preencher tem altura de toque");
   assert.equal(pedidos("/app/investigacao/identidade").length, 1);
   assert.equal(await principal.innerText(), "Criar Ficha no Caso");
+  await blocoBaixo(g.locator(".buscaFicha"));
   await foto("04-cpf-com-preco");
   await descobrir.click();
   await g.locator(".auto.ok").waitFor();
@@ -405,7 +412,8 @@ async function cenario(width, tema) {
     const bloco = g.locator(".buscaFicha.fechada"), zap = bloco.getByRole("link", { name: "Pedir Acesso pelo WhatsApp" });
     await zap.waitFor();
     assert.equal(await zap.getAttribute("href"), restrita.pedir_acesso_url);
-    assert.ok((await zap.boundingBox()).height >= 56, "O botão do WhatsApp é grande");
+    assert.ok((await zap.boundingBox()).height >= 48);
+    await blocoBaixo(bloco);
     assert.match(await bloco.innerText(), tipo === "cpf" ? /Preencher Nome e Nascimento/ : /Preencher CPF e Nascimento/);
     assert.doesNotMatch(await bloco.innerText(), /R\$/);
     assert.equal(await g.locator("[data-atalho]").count(), 0);
@@ -425,7 +433,8 @@ async function cenario(width, tema) {
   await etapa("Quem");
   await continuar();
   await g.locator("[data-atalho]").waitFor();
-  assert.match(await g.locator(".buscaFicha").innerText(), /Preencher CPF e Nascimento[\s\S]*Pelo Nome Completo[\s\S]*Preencher pelo Nome[\s\S]*R\$\s2,50/);
+  assert.match(await g.locator(".buscaFicha").innerText(), /Preencher CPF e Nascimento[\s\S]*R\$\s2,50[\s\S]*Preencher pelo Nome/);
+  await blocoBaixo(g.locator(".buscaFicha"));
   await foto("04-nome-com-preco");
   await g.locator("[data-atalho]").click();
   await g.locator(".cand").first().waitFor();
