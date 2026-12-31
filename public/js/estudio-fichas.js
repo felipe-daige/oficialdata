@@ -513,6 +513,10 @@ window.fichasEstudio = function ({
       case "close":
         gaveta.fechar();
         return true;
+      // "Voltar à Seleção", na prévia aberta pelo catálogo.
+      case "back":
+        goBack();
+        return true;
     }
     return false;
   }

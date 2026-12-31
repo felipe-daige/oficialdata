@@ -105,7 +105,9 @@ async function pessoaNovaVoltaEscolhida() {
         window.EstudioAlvos = { abrir: opcoes => { window.pedido = opcoes; } };
         const vazia = { pessoas: [], paginas: 1 };
         window.estudioCatalogo({ shadow, data: { itens: [{ chave: "a", nome: "a", grupo: "Teste", estado: "disponivel", marca: { nome: "Teste" },
-            valor: 2, tipos: ["PF", "PJ"], pf: [], requisitos: [] }] }, firstPage: Promise.resolve({ value: vazia }), api: async () => vazia,
+            valor: 2, tipos: ["PF", "PJ"], pf: [], requisitos: [] }] }, firstPage: Promise.resolve({ value: vazia }),
+            api: async url => String(url).includes("11222333000181") ? { paginas: 1, pessoas: [{ id: 8, nome: "Atlas Ltda",
+                documento: "11222333000181", historico: [{ chave: "a", quando: "30/12/2026", resumo: "Nada consta" }] }] } : vazia,
             familiaDoCatalogo: () => undefined, resolverPessoas: async () => ({ encontrados: [], nao_encontrados: [] }),
             contextoPedido: itens => ({ itens }), open: () => {} });
     });
@@ -127,6 +129,10 @@ async function pessoaNovaVoltaEscolhida() {
     // Da gaveta de escolher, Voltar devolve à lista. Colar Lista tem uma seta só, a do topo.
     await page.locator('#pickLinks [data-a="people"]').click();
     assert.equal(await page.locator("#matches .person").count(), 2);
+    // A prévia de um resultado recente volta à lista de escolher.
+    await page.locator('#matches [data-a^="peek:"]').first().click();
+    await page.getByRole("button", { name: "Voltar à Seleção" }).click();
+    await page.locator("#matches").waitFor();
     await page.locator('#drawer [data-a="batch"]').click();
     await page.locator("#docs").waitFor();
     assert.equal(await page.locator("#drawer").getByRole("button", { name: /Voltar/ }).count(), 1);
