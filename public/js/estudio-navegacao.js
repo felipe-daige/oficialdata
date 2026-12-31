@@ -13,6 +13,45 @@
         </span>`;
     };
 
+    // O que cada consulta fechada entrega: [título, ícone, frase, o que vem]. Quem ainda não tem acesso lê antes de pedir.
+    const ofertas = {
+        checagem: ["Checagem de Empresa", "integridade", "Descubra se uma empresa é confiável antes de fechar negócio. Vale para um CNPJ ou uma lista.",
+            [["cadastro", "Cadastro na Receita Federal"], ["dividas", "Dívida Ativa da União"], ["cobrancas", "Cobranças e Negativações"],
+                ["trabalhista", "Débito Trabalhista"], ["processos", "Processos nos Tribunais"]]],
+        conhecer_empresa: ["Conhecer Empresa", "PJ", "Um relatório pronto que responde se a empresa é confiável.",
+            [["cadastro", "Cadastro na Receita Federal"], ["certidoes", "Certidões"], ["processos", "Processos"], ["integridade", "Restrições"]]],
+        conhecer_pessoa: ["Conhecer Pessoa", "PF", "Um relatório pronto que responde se dá para confiar na pessoa.",
+            [["identidade", "Cadastro"], ["certidoes", "Certidões"], ["processos", "Processos"], ["integridade", "Restrições"]]],
+        matricula: ["Ver Matrícula", "matricula", "A matrícula conta a história do imóvel no cartório. Você recebe a imagem do registro.",
+            [["identidade", "Quem É o Dono"], ["dividas", "Hipoteca e Financiamento"], ["processos", "Penhora e Bloqueio"], ["vinculos", "Compras e Vendas Anteriores"]]],
+        previa: ["Pesquisa Prévia", "bens", "Ache os imóveis ligados a um CPF ou CNPJ no Estado que você escolher.",
+            [["matricula", "Número das Matrículas"], ["localizar", "Cartório de Cada Imóvel"]]],
+    };
+    // A gaveta da consulta fechada. Restrita pede acesso pelo WhatsApp; a de cartório abre com o primeiro depósito.
+    window.conhecerConsulta = (chave, oferta, { gaveta = window.EstudioGaveta, origem } = {}) => {
+        const [titulo, selo, frase, itens] = ofertas[chave];
+        const deposito = oferta.estado === "deposito";
+        const titular = document.body.dataset.titular !== "0";
+        const molde = document.createElement("template");
+        molde.innerHTML = `<div class="passo ofertaConsulta"><p>${frase}</p>
+            <h3>O Que Você Recebe</h3>
+            <ul>${itens.map(([icone, texto]) => `<li>${categoriasEstudio.icone(icone)}<span>${texto}</span></li>`).join("")}</ul>
+            <div class="ofertaFechada">${window.iconeEstudio("cadeado")}<span><b>${deposito ? "Abre com o Primeiro Depósito" : "Consulta Restrita"}</b>
+                <span>${deposito ? "O cartório cobra na hora e não devolve. Por isso, saldo de cortesia não paga este pedido."
+                    : "Fale com a nossa equipe para liberar na sua conta."}</span></span></div></div>
+            ${!deposito ? `<a class="agir zap" href="${escaparAcesso(oferta.pedir_acesso_url)}" target="_blank" rel="noopener"
+                aria-label="Pedir Acesso a ${titulo}">${window.iconeWhatsapp}<span>Pedir Acesso</span></a>`
+                : titular ? '<a class="odBotao principal grande" href="/app/investigacao/estudio#conta/saldo/depositar">Fazer um Depósito</a>'
+                    : '<p class="ofertaMembro">Peça ao titular da conta para depositar.</p>'}`;
+        const [corpo, pe] = molde.content.children;
+        gaveta.abrir({ titulo, selo, apoio: deposito ? "Cartório" : "Restrita", tamanho: "menor", corpo, pe, origem });
+    };
+    // Cartões do servidor: <button data-consulta-fechada="checagem" data-acesso="link do WhatsApp">.
+    document.addEventListener("click", e => {
+        const gatilho = e.target.closest("[data-consulta-fechada]");
+        if (gatilho) window.conhecerConsulta(gatilho.dataset.consultaFechada, { pedir_acesso_url: gatilho.dataset.acesso }, { origem: gatilho });
+    });
+
     const iconesAviso = {
         feito: "m5 12.5 4.5 4.5L19 7.5",
         falhou: "M12 7.5v5.5M12 16.5h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z",
