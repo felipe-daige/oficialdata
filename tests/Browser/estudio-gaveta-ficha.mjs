@@ -201,10 +201,13 @@ async function cenario(width) {
             assert.deepEqual(await ativas.evaluateAll(btns => btns.map(b => b.dataset.fonte)), marcadas);
             assert.equal(await g.locator(".op[aria-pressed=true]:is(:disabled,[hidden])").count(), 0);
             assert.equal(await g.locator("#justificar").isVisible(), false);
+            // CNPJ em fonte pública não tem a etapa Justificar. Basta uma fonte que peça para ela voltar.
+            const pede = tipo(p) === "PF" || catalogo(p).some(f => marcadas.includes(f.chave) && f.motivo !== false);
+            assert.equal((await g.locator(".etapas li").allInnerTexts()).includes("Justificar"), pede);
         }
     };
-    const cotar = async () => {
-        await justificar(g, "Análise de Risco");
+    const cotar = async (comMotivo = true) => {
+        if (comMotivo) await justificar(g, "Análise de Risco");
         await g.locator("#sendOrder:enabled").waitFor();
         assert.equal(await g.locator("#erroPedido").isVisible(), false);
         return cotacoes.at(-1);
@@ -219,6 +222,7 @@ async function cenario(width) {
     const protestos = lote => lote.pagina + "?fonte=protestos";
     const resultado = g.locator(".resultadoFamilia.resultadoDividas");
     const sugestaoSP = g.locator(".pe .proximoPasso").getByText("Processos nos Tribunais de SP");
+    let cotadas = 0;
     async function conferirDividas(lote) {
         await resultado.waitFor();
         assert.equal(await abertas.count(), 1);
@@ -230,7 +234,7 @@ async function cenario(width) {
         assert.equal(await ficha.getAttribute("href"), "#perfil/" + pf.id);
         assert.equal(await page.locator(".pil").count(), 0);
         assert.equal(pedidos.length, 0);
-        assert.equal(cotacoes.length, 2);
+        assert.equal(cotacoes.length, cotadas, "abrir um resultado não cota de novo");
     }
     await abrir(pf);
     if (process.env.ESTUDIO_CAPTURAS) {
@@ -351,7 +355,9 @@ async function cenario(width) {
         await conferir(pj, [fonte], "Certidões");
         assert.equal(await g.locator("#alvo-0-uf").inputValue(), "RJ");
         if (fonte === "cnd_municipal") assert.equal(await g.locator("#alvo-0-municipio").inputValue(), "Rio de Janeiro");
-        const cotacao = await cotar();
+        const cotacao = await cotar(false);
+        assert.match(await g.locator("#sendOrder").innerText(), /^Consultar/);
+        assert.equal(cotacao.finalidade_sensivel, "");
         assert.deepEqual(cotacao.fontes, [fonte]);
         assert.equal(cotacao.dados_pf[0].documento, pj.documento);
         assert.equal(cotacao.dados_pf[0].uf, "RJ");
@@ -395,6 +401,7 @@ async function cenario(width) {
 
     // O catálogo abre o lote salvo e volta ao histórico na mesma gaveta.
     await abrirOfertasFicha(page);
+    cotadas = cotacoes.length;
     await page.click("#allSources");
     const historico = g.locator('[data-mode="past"]');
     await historico.click();
@@ -444,7 +451,7 @@ async function cenario(width) {
     await page.locator("[data-check=quod]").click();
     await conferir(pf, [quod], "Cadastro Quod");
     assert.equal(pedidos.length, 0);
-    assert.equal(cotacoes.length, 2);
+    assert.equal(cotacoes.length, cotadas);
     await fechar();
 
     await page.click("[data-view='3']");
@@ -497,7 +504,7 @@ async function cenario(width) {
     await sugestaoSP.waitFor();
     assert.deepEqual(detalhes, [dividas.final.consulta_lote_id, idQuod, idQuod]);
     assert.equal(pedidos.length, 1);
-    assert.equal(cotacoes.length, 3);
+    assert.equal(cotacoes.length, cotadas + 1);
     // O resultado salvo ganha o endereço da fonte; fechar devolve a ficha, que relê o histórico.
     assert.equal(page.url(), "http://localhost" + base + "#consulta/" + idQuod + "/cadastro_quod");
     const atual = await page.locator("#pfV4").elementHandle();
@@ -577,7 +584,7 @@ async function cenario(width) {
         assert.deepEqual(previa.fontes.toSorted(), tjsp);
         assert.equal(previa.dados_pf[0].documento, pf.documento);
     }
-    assert.equal(cotacoes.length, 3);
+    assert.equal(cotacoes.length, cotadas + 1);
     assert.equal(pedidos.length, 1);
     assert.deepEqual(erros, []);
     console.log("Quadro, pista, histórico e seleção de outra pessoa no mesmo caso", width, "OK");

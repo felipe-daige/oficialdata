@@ -1740,9 +1740,12 @@ try {
         await federal.scrollIntoViewIfNeeded();
         await federal.getByText("Catálogo não carregado").waitFor();
         assert.equal(await progress(), esperado);
-        await p.route("**/estudio/catalogo/1", (r) => r.fulfill({ json: catalog }), { times: 1 });
+        // Abrir as ofertas já tenta de novo. O botão fica quando essa tentativa também falha.
         await abrirOfertasFicha(p);
-        await p.locator("#pfOptions").getByRole("button", { name: "Tentar de Novo" }).click();
+        const tentar = p.locator("#pfOptions").getByRole("button", { name: "Tentar de Novo" });
+        await tentar.waitFor();
+        await p.route("**/estudio/catalogo/1", (r) => r.fulfill({ json: catalog }), { times: 1 });
+        await tentar.click();
         await abrirCategoriaFicha(p, "certidoes", "falta");
         await federal.locator('button[data-consultar=cnd_federal]').waitFor();
         assert.equal(await progress(), esperado);
@@ -1798,7 +1801,7 @@ try {
         await profileIcons("PJ");
         assert.ok(await p.locator(".vDocument button").evaluate(el => el.getBoundingClientRect().right <= innerWidth));
         assert.equal(await p.locator("[data-check=obito], [data-check=complemento]").count(), 0);
-        assert.equal(await p.locator(".pfSection[data-categoria=localizar] .pfRow").count(), 1);
+        assert.equal(await p.locator(".pfSection[data-categoria=localizar] .pfRow:not(.pfLinha)").count(), 1);
         assert.ok(await p.locator("[data-check=quod]").isDisabled());
         await abrirOfertasFicha(p);
         await p.waitForSelector("#pfExtraEmpty");

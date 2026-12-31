@@ -42,9 +42,10 @@ class DispararBuscaNacionalWeb
     {
         abort_unless($ator->podeBuscaNacional(), 403, 'Busca processual nacional indisponível para esta conta.');
 
-        // Dado judicial de terceiro: a finalidade vale em toda porta, não só no formulário.
+        // Dado judicial de pessoa: a finalidade vale em toda porta, não só no formulário. CNPJ não pede.
+        $finalidade = trim((string) $finalidade) ?: null;
         $min = (int) config('advocacia.sensivel.finalidade_min', 10);
-        abort_if(mb_strlen(trim((string) $finalidade)) < $min, 422, "Informe o motivo da consulta (mínimo {$min} caracteres).");
+        abort_if($tipoPessoa !== 'PJ' && mb_strlen((string) $finalidade) < $min, 422, "Informe o motivo da consulta (mínimo {$min} caracteres).");
 
         $dono = $ator->accountOwner();
 

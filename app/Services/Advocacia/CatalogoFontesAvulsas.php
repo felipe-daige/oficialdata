@@ -1832,6 +1832,16 @@ class CatalogoFontesAvulsas
     }
 
     /**
+     * A fonte pede o motivo da consulta mesmo sobre CNPJ? Dado sensível e ato de cartório pedem. Nas
+     * demais, só o CPF pede: dado público de empresa não precisa de finalidade declarada (31/12/2026).
+     */
+    public function pedeMotivoDeEmpresa(string $chave): bool
+    {
+        return in_array($chave, $this->chavesSensiveis(), true)
+            || $chave === 'pesquisa_previa_bens' || str_starts_with($chave, 'registradores_');
+    }
+
+    /**
      * A fonte aceita este tipo de pessoa como alvo? (PF | PJ). Fonte inexistente/não registrada
      * => false. Autoridade única do gate PF x PJ, lida pela validação do lote avulso e pela tela.
      */

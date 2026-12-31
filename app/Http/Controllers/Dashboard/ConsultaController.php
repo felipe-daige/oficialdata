@@ -3423,18 +3423,6 @@ class ConsultaController extends Controller
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
-        $finalidade = trim((string) ($validated['finalidade_sensivel'] ?? ''));
-        $min = (int) config('advocacia.sensivel.finalidade_min', 10);
-        if (mb_strlen($finalidade) < $min) {
-            return response()->json([
-                'success' => false,
-                'error' => "Consulta a dado sensível exige declaração de finalidade (mínimo {$min} caracteres) "
-                    .'para o exercício regular de direitos (LGPD art. 11).',
-                'requer_finalidade_sensivel' => true,
-                'base_legal' => config('advocacia.sensivel.base_legal'),
-            ], Response::HTTP_UNPROCESSABLE_ENTITY);
-        }
-
         // Alvos da busca: os MESMOS do lote, lidos do banco do usuário (nunca do payload).
         $alvos = Participante::where('user_id', $user->id)
             ->whereIn('id', array_values(array_unique($validated['participante_ids'] ?? [])))
@@ -3446,6 +3434,22 @@ class ConsultaController extends Controller
                 ->map(fn ($c) => ['documento' => (string) $c->documento, 'cliente_id' => (int) $c->id]))
             ->filter(fn (array $a) => trim($a['documento']) !== '')
             ->values();
+
+        // Processo de empresa é dado público: só o CPF pede o motivo. Fonte sensível junto no pedido
+        // continua cobrando o motivo no lote comum, que roda antes da busca.
+        $soEmpresas = $alvos->isNotEmpty()
+            && $alvos->every(fn (array $a) => $this->cadastroAlvo->classificar($a['documento'])['tipo_pessoa'] === 'PJ');
+        $finalidade = trim((string) ($validated['finalidade_sensivel'] ?? ''));
+        $min = (int) config('advocacia.sensivel.finalidade_min', 10);
+        if (! $soEmpresas && mb_strlen($finalidade) < $min) {
+            return response()->json([
+                'success' => false,
+                'error' => "Consulta a dado sensível exige declaração de finalidade (mínimo {$min} caracteres) "
+                    .'para o exercício regular de direitos (LGPD art. 11).',
+                'requer_finalidade_sensivel' => true,
+                'base_legal' => config('advocacia.sensivel.base_legal'),
+            ], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
 
         if ($alvos->isEmpty()) {
             return response()->json([

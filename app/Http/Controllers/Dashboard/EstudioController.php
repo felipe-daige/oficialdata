@@ -57,6 +57,8 @@ use Illuminate\Validation\ValidationException;
 
 class EstudioController
 {
+    private ?CatalogoFontesAvulsas $catalogoDoMotivo = null;
+
     /** A fonte que a gaveta de cada atalho marca primeiro dá o consumo do atalho. */
     private const FONTES_DOS_ATALHOS = [
         'localizar' => 'cadastro_quod', 'bens' => 'pesquisa_previa_bens', 'dividas' => 'protestos',
@@ -1427,6 +1429,12 @@ class EstudioController
         return $ofertas;
     }
 
+    /** Uma instância por requisição: `camposEscolher()` roda em cada fonte do catálogo. */
+    private function catalogoDoMotivo(): CatalogoFontesAvulsas
+    {
+        return $this->catalogoDoMotivo ??= app(CatalogoFontesAvulsas::class);
+    }
+
     private function camposEscolher(array $f): array
     {
         return array_diff_key($this->camposRestricao($f), ['nome' => true]) + [
@@ -1440,6 +1448,7 @@ class EstudioController
             },
             'valor' => $f['preco_sob_consulta'] ? null : ($f['preco'] ?? null),
             'minimo' => (bool) $f['preco_a_partir_de'],
+            'motivo' => $this->catalogoDoMotivo()->pedeMotivoDeEmpresa($f['chave'] ?? ''),
             'requisitos' => $f['requisitos_alvo'] ?? [],
             'pf' => $f['requisitos_pf'] ?? [],
             'tipos' => $f['tipos_pessoa'] ?: ($f['tipos_pessoa_planejados'] ?? []),
