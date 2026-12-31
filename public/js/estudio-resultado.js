@@ -463,11 +463,26 @@
     const temFicha = p => Number.isSafeInteger(p?.pessoa_id) && p.pessoa_id > 0;
     const fonteDe = (p, chave) => p.assuntos.flatMap(a => a.fontes).find(f => f.chave === chave);
     const pessoaDe = (estado, chave) => estado.dados.pessoas.find(p => p.chave === chave);
-    gaveta.el.addEventListener("gaveta:fechada", () => {
+    function soltar() {
       parar(ativo);
       ativo = null;
       vez++;
-    });
+    }
+    gaveta.el.addEventListener("gaveta:fechada", soltar);
+    // A ficha na gaveta toma o lugar do resultado sem fechar.
+    document.addEventListener("estudio:ver-ficha", soltar);
+    // Só a pessoa da ficha de onde a consulta saiu volta para ela.
+    const fichaDe = (estado, pessoa) => temFicha(pessoa) && Number(estado.fichaNaGaveta?.id) === pessoa.pessoa_id ? estado.fichaNaGaveta : undefined;
+    function linkFicha(estado, pessoa) {
+      const ficha = fichaDe(estado, pessoa);
+      const a = link(ficha ? "Voltar à Ficha" : "Abrir na Ficha", "#perfil/" + pessoa.pessoa_id, "odBotao principal grande");
+      a.onclick = e => {
+        if (!ficha) return gaveta.fechar();
+        e.preventDefault();
+        familias.voltarAFicha(ficha);
+      };
+      return a;
+    }
 
     function valido(d, id) {
       return d?.lote?.id === id && typeof d.lote.manchete === "string" && Array.isArray(d.pessoas) && d.pessoas.length > 0 &&
@@ -510,7 +525,7 @@
         if (dados?.lote?.id === id && dados.lote.final === false && opcoes.emAndamento) return opcoes.emAndamento();
         if (!valido(dados, id)) throw Error("Resultado inválido");
         const casoId = Number.isSafeInteger(opcoes.casoId) && opcoes.casoId > 0 ? opcoes.casoId : undefined;
-        const estado = { id, dados, voltar: opcoes.voltar, casoId, ...memoria(), lugar: lugarGaveta };
+        const estado = { id, dados, voltar: opcoes.voltar, casoId, fichaNaGaveta: opcoes.fichaNaGaveta, ...memoria(), lugar: lugarGaveta };
         const pessoa = pessoaDe(estado, opcoes.pessoa) ||
           (opcoes.fonte && dados.pessoas.find(p => fonteDe(p, opcoes.fonte))) || dados.pessoas[0];
         mostrar(estado, pessoa.chave, { lote: dados.pessoas.length >= 7 && !opcoes.fonte && !opcoes.pessoa });
@@ -935,14 +950,14 @@
       const lembrar = { rolagem: gaveta.el.querySelector(".corpo")?.scrollTop || 0, foco: foco || (origem ? `.rpFonte[data-fonte="${CSS.escape(chave)}"]` : null) };
       voltar ||= () => estado.lugar.mostrar(estado, pessoa.chave, lembrar);
       const info = { id: estado.id, pessoa: pessoa.chave, fonte: chave, unicaPessoa: estado.dados.pessoas.length === 1, voltar,
-        pj: !!pessoa.pj, pessoaId: temFicha(pessoa) ? pessoa.pessoa_id : undefined, casoId: estado.casoId,
-        folha: fonte ? (outro = voltar) => folha(fonte, pessoa, outro, achado) : null };
+        pj: !!pessoa.pj, pessoaId: temFicha(pessoa) ? pessoa.pessoa_id : undefined, casoId: estado.casoId, fichaNaGaveta: fichaDe(estado, pessoa),
+        folha: fonte ? (outro = voltar) => folha(estado, fonte, pessoa, outro, achado) : null };
       if (abrirFonte) abrirFonte(info);
       else info.folha();
     }
     const tocarItem = (estado, pessoa, item, foco, voltar) => item && tocar(estado, pessoa, item.fonte, null, { achado: item.achado, foco, voltar });
 
-    function folha(fonte, pessoa, voltar, achado) {
+    function folha(estado, fonte, pessoa, voltar, achado) {
       const campos = [
         achado?.onde && { icone: "pin", rotulo: "Onde", valor: achado.onde },
         achado?.ref && { icone: "doc", rotulo: "Referência", valor: achado.ref },
@@ -959,11 +974,7 @@
         pdf.rel = "noopener";
         acoes.append(pdf);
       }
-      if (temFicha(pessoa)) {
-        const ficha = link("Abrir na Ficha", "#perfil/" + pessoa.pessoa_id, "odBotao principal grande");
-        ficha.onclick = () => gaveta.fechar();
-        acoes.append(ficha);
-      }
+      if (temFicha(pessoa)) acoes.append(linkFicha(estado, pessoa));
       const retorno = elemento("button", "rpRetorno", "Voltar para " + (palavras(pessoa.nome)[0] || "o Resultado"));
       retorno.prepend(icone("back"));
       retorno.onclick = voltar;
@@ -1025,7 +1036,7 @@
       ]);
       const mais = molde.content.firstElementChild;
       const nova = mais.querySelector('[data-act="nova-do-resultado"]'), pdf = mais.querySelector('a[href$="/pdf"]');
-      if (nova) nova.onclick = () => novaConsulta(pessoa);
+      if (nova) nova.onclick = () => novaConsulta(pessoa, fichaDe(estado, pessoa));
       if (pdf) baixavel(pdf, { inicio: "Gerando o PDF da ficha.", falha: "Não foi possível gerar o PDF da ficha. Tente novamente.", nome: "ficha.pdf" });
 
       const botoes = elemento("div", "rpBotoes");
@@ -1049,11 +1060,7 @@
         sem.disabled = true;
         botoes.append(sem);
       }
-      if (temFicha(pessoa)) {
-        const ficha = link("Abrir na Ficha", "#perfil/" + pessoa.pessoa_id, "odBotao principal grande");
-        ficha.onclick = () => gaveta.fechar();
-        botoes.append(ficha);
-      }
+      if (temFicha(pessoa)) botoes.append(linkFicha(estado, pessoa));
       botoes.append(mais);
       caixa.append(botoes);
       return caixa;
@@ -1094,7 +1101,7 @@
             if (ficha?.p?.id !== id || !ficha.p.documento) return;
             if (pessoa.documento && doc(ficha.p.documento) !== doc(pessoa.documento)) return;
             // O passo pedido daqui entra no caso de onde a consulta saiu, como no resultado do lote.
-            return estado.casoId ? { ...ficha, p: { ...ficha.p, casoId: estado.casoId } } : ficha;
+            return { ...ficha, p: { ...ficha.p, casoId: estado.casoId, fichaNaGaveta: fichaDe(estado, pessoa) } };
           },
           sair() { /* O resultado continua no lote. O Voltar da próxima tela o reabre. */ },
           voltar: () => estado.lugar.mostrar(estado, pessoa.chave),
@@ -1107,6 +1114,6 @@
       parar(naPagina);
       naPagina = null;
     };
-    return { abrir, folha, pagina, sairDaPagina };
+    return { abrir, pagina, sairDaPagina };
   };
 })();

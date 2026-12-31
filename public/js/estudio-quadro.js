@@ -12,7 +12,7 @@ export function createBoard({
     const nodes = new Map(), byNode = new Map(), paths = new Map(), cards = new Map();
     const topics = new Map(), sizes = new Map(), connections = new Map();
     const consultarPessoa = opcoes => abrirConsulta({
-        pessoaId: active.pessoas[focusId], casoId: active.id, ...opcoes,
+        pessoaId: active.pessoas[focusId], casoId: active.id || active.solta?.casoId, fichaNaGaveta: active.solta, ...opcoes,
     });
     const nodeBy = (id) => nodes.get(id);
     const edges = (id) => byNode.get(id) || [];
@@ -274,7 +274,7 @@ export function createBoard({
             draw();
             if (addedId) reveal(cards.get(Object.keys(a.pessoas).find(id => a.pessoas[id] === addedId)));
             loadOffers();
-            if ($("#sheet .qPersonTopics")) personPanel();
+            if (naFolha(".qPersonTopics")) personPanel();
         } catch (err) {
             if (request === refreshId && err.name !== "AbortError") toast("Não foi possível atualizar o quadro. " + err.message, { estado: "falhou" });
         }
@@ -320,11 +320,13 @@ export function createBoard({
             <span class="grow"><strong>${o.titulo}</strong>${(o.done && leituraCurta(o, resultLabel(o))) || `<small>${esc(o.done ? resultLabel(o) : o.resumo)}</small>`}</span>
             ${o.done ? icon("arrow") : `<span class="qPrice">${o.busy ? "Consultando" : esc(o.menor.rotulo)}</span>`}</button>${acessos(o)}`;
     }
+    // A ficha solta pode estar na gaveta por cima do quadro. Cada um só mexe na própria folha.
+    const naFolha = seletor => $(`#sheet${active.solta ? ".solta" : ":not(.solta)"} ${seletor}`);
     function updatePersonOffers() {
-        const area = $("#sheet .qOffers");
+        const area = naFolha(".qOffers");
         if (!area) return;
         const visible = familyCards(), missing = visible.filter(o => !o.done);
-        const rows = $("#sheet .qPersonTopics");
+        const rows = naFolha(".qPersonTopics");
         rows.innerHTML = Object.keys(definitions).filter(k => topics.has(k)).map(k => topicRow(topics.get(k))).join("") +
             visible.filter(o => o.done).map(offerRow).join("") || '<p class="quiet">Sem registros vinculados a esta pessoa.</p>';
         area.innerHTML = missing.length ? `<h3>Falta Consultar</h3><p>Escolha as fontes e confira o valor antes de consultar.</p>
@@ -337,7 +339,7 @@ export function createBoard({
         if (o.reunido && !o.busy) {
             const painel = panel({ title: o.titulo, subtitle: valueOf(nodeBy(focusId)), glyph: o.simbolo, card: topicId(key),
                 body: '<div data-quadro-credito></div>',
-                footer: `<a class="odBotao principal" href="#perfil/${active.pessoas[focusId]}">Abrir Ficha da Pessoa</a>` });
+                footer: active.solta ? personFooter() : `<a class="odBotao principal" href="#perfil/${active.pessoas[focusId]}">Abrir Ficha da Pessoa</a>` });
             return creditoEstudio.montar(painel.querySelector("[data-quadro-credito]"), creditoEstudio.html(null, { tamanho: "media", reunido: o.reunido }));
         }
         if (o.job || o.resultados.length === 1) {
@@ -1020,7 +1022,10 @@ export function createBoard({
         const pid = active.pessoas[id];
         return pid ? `<a class="odBotao principal profileLink" href="#perfil/${Number(pid)}">Abrir a Ficha</a>` : "";
     }
-    const personFooter = () => active.solta ? profileLink() : `<button class="odBotao" data-note>${icon("note")}Anotar</button>${profileLink()}`;
+    const personFooter = () => active.solta
+        ? `<a class="odBotao profileLink" data-ficha-completa data-caso="${Number(active.solta.casoId) || ""}" href="#perfil/${Number(active.solta.id)}">Ficha Completa</a>
+            <button type="button" class="odBotao principal" data-completar>Completar Ficha</button>`
+        : `<button class="odBotao" data-note>${icon("note")}Anotar</button>${profileLink()}`;
     function failure(sheet, error, retry) {
         if (!sheet.isConnected || error.name === "AbortError") return;
         sheet.innerHTML = `<p class="notice" role="alert">${esc(error.message)}</p><button class="link">Tentar de Novo</button>`;
@@ -1420,8 +1425,10 @@ export function createBoard({
     }
     function handlePanel(e) {
         const b = e.target.closest("button");
+        if (e.target.closest("[data-ficha-completa]")) return drawer.fechar();
         if (!b) return abrirResultado(e, consultarPessoa);
         const data = b.dataset;
+        if ("completar" in data) return consultarPessoa({ completar: true });
         if ("register" in data) {
             const register = b.closest(".qActions").querySelector(".qRegister");
             register.hidden = !register.hidden;
@@ -1462,11 +1469,12 @@ export function createBoard({
         return saveChain;
     }
     // A mesma gaveta da pessoa fora de um caso: lê a ficha inteira, sem desenhar o quadro nem gravar nada.
-    async function abrirFicha({ id, nome, documento, origem }) {
-        const base = { id: null, solta: true, origem, pistas: [], layout: {} };
+    // Roda em instância própria (estudio.js): o quadro montado por baixo não perde o índice nem o foco.
+    // `solta` acompanha a consulta como fichaNaGaveta e traz de volta para cá.
+    async function abrirFicha({ id, nome, documento, casoId, origem }) {
+        const base = { id: null, solta: { id, nome, documento, casoId }, origem, pistas: [], layout: {} };
         const abrir = dados => {
             active = { ...base, rede: dados.rede, pessoas: { ...dados.pessoas, [dados.rede.raiz]: id } };
-            jobs.clear();
             indexNetwork(active);
             focusId = dados.rede.raiz;
         };
@@ -1481,7 +1489,7 @@ export function createBoard({
             focusOn(focusId);
             personPanel();
         } catch (erro) {
-            failure(sheet, erro, () => abrirFicha({ id, nome, documento, origem }));
+            failure(sheet, erro, () => abrirFicha({ id, nome, documento, casoId, origem }));
         }
     }
     return {

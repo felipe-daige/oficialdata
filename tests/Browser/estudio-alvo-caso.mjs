@@ -105,6 +105,8 @@ async function cenario(browser, width, tema) {
     const req = route.request(), method = req.method();
     const { hostname, pathname: path, searchParams: params } = new URL(req.url());
     const json = obj => route.fulfill({ json: obj });
+    // A fonte da marca vem com o endereço do site. O arquivo é o do build local.
+    if (hostname === "oficialdata.com.br" && path.startsWith("/build/assets/")) return route.fulfill({ path: "public" + path });
     if (hostname !== "localhost") {
       erros.push("Acesso externo " + hostname + path);
       return route.abort();
@@ -236,6 +238,7 @@ async function cenario(browser, width, tema) {
   const g = p.locator("dialog.gaveta[open]");
   const campo = g.locator("#alvoValor");
   const principal = g.locator(".alvoPrincipal");
+  const continuar = () => g.getByRole("button", { name: "Continuar", exact: true }).click();
   const fechar = async () => {
     await g.locator('[data-a="close"]').click();
     await g.waitFor({ state: "hidden" });
@@ -260,6 +263,7 @@ async function cenario(browser, width, tema) {
     await adicionar.click();
     assert.equal(await g.locator(".kick").innerText(), "Cobrança Atlas");
     await campo.fill(cpf);
+    await continuar();
     await g.locator('[data-campo="nome"]').fill("Laura Martins");
     assert.equal(await principal.innerText(), "Criar Ficha no Caso");
     await foto("caso");
@@ -351,6 +355,7 @@ async function cenario(browser, width, tema) {
     const adicionarNoResumo = p.locator("#rsmPessoas").getByRole("button", { name: "Adicionar ao Caso" });
     await adicionarNoResumo.click();
     await campo.fill("abc-1234");
+    await continuar();
     await g.locator("[data-atalho]").filter({ hasText: "Descobrir Dono e Modelo" }).waitFor();
     await g.locator('[data-campo="modelo"]').fill("Veículo de Entrega");
     await g.getByRole("button", { name: "Guardar Veículo no Caso", exact: true }).click();
@@ -362,6 +367,7 @@ async function cenario(browser, width, tema) {
     await fechar();
     await adicionarNoResumo.click();
     await campo.fill("ABC1234");
+    await continuar();
     await g.locator('[data-campo="modelo"]').fill("Veículo de Entrega");
     await g.getByRole("button", { name: "Guardar Veículo no Caso", exact: true }).click();
     await linhaAlvo.waitFor();
@@ -374,6 +380,7 @@ async function cenario(browser, width, tema) {
     await fechar();
     await adicionarNoResumo.click();
     await campo.fill("11144477735");
+    await continuar();
     await g.locator('[data-campo="nome"]').fill("Caio Prado");
     await principal.click();
     await p.locator("#casePeople").getByText("Caio Prado").waitFor();
@@ -429,6 +436,10 @@ async function cenario(browser, width, tema) {
     await novo.waitFor();
     assert.ok(await p.locator("#rel-abrir-descoberta").isHidden());
     await novo.click();
+    // Relatórios não traz o último motivo: o nome novo começa em Justificar.
+    await g.getByRole("button", { name: "Análise de Risco", exact: true }).click();
+    await foto("relatorio-motivo");
+    await continuar();
     assert.equal(await campo.inputValue(), "Lucas Alves");
     assert.equal(await principal.innerText(), "Descubra ou Digite o CPF");
     await g.locator('[data-campo="cpf"]').fill("390.533.447-05");

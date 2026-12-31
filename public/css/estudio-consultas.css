@@ -35,11 +35,7 @@
 .gaveta .alvo .actions { display: flex; flex-wrap: wrap; }
 /* Justificar: o mesmo formulário em duas vistas. Os dados, a cotação e o envio continuam nele. */
 .gaveta #justificar, .gaveta #direct[data-etapa="justificar"] > :not(#justificar, .notaCartorio, #nota.caixaPedido) { display: none; }
-.gaveta #direct[data-etapa="justificar"] > #justificar, .gaveta .motivosConsulta { display: grid; gap: 10px; }
-.gaveta .motivosConsulta { grid-auto-rows: 1fr; }
-.gaveta .motivosConsulta .odOpcao { width: 100%; text-align: left; }
-.gaveta .motivosConsulta .odOpcao[aria-pressed="true"] { background: var(--acao-suave, var(--pale)); }
-.gaveta .motivosConsulta b { display: block; font-size: 16px; font-weight: 600; }
+.gaveta #direct[data-etapa="justificar"] > #justificar { display: grid; gap: 10px; }
 .gaveta #direct [data-campos] label {
   display: flex;
   flex-direction: column;
@@ -205,17 +201,6 @@
   .gaveta #direct.motivoPrimeiro:not([data-estado]) .op .pr { white-space: normal; max-width: 86px; text-align: end; }
 }
 
-.gaveta :is(.motivoCaso, .resumoEscolha) {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: var(--bg);
-}
-.gaveta :is(.motivoCaso, .resumoEscolha) > svg { flex: none; color: var(--blue); }
-.gaveta .motivoCaso .pessoaDados b { font-size: 16px; white-space: pre-wrap; }
-.gaveta :is(.motivoCaso, .resumoEscolha) .acaoFicha { flex: none; min-height: 40px; }
 .gaveta #direct:has(.motivoCaso) { padding: 14px 16px 16px; gap: 10px; }
 .gaveta #direct:has(.motivoCaso) h3 { font-size: 16px; }
 .gaveta #direct:has(.motivoCaso):not([data-estado]) .op { gap: 10px; padding: 8px 12px; }

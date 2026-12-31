@@ -142,7 +142,8 @@ async function cenario(width) {
         const lote = dados.lotes.localizar;
         if (pathname === "/app/consulta/nova/fontes/executar") {
             pedidos.push(body);
-            return json({ success: true, consulta_lote_id: lote.final.consulta_lote_id, redirect_url: lote.pagina });
+            const enviado = sim.envio || lote;
+            return json({ success: true, consulta_lote_id: enviado.final.consulta_lote_id, redirect_url: enviado.pagina });
         }
         if (pathname === lote.pagina + "/status") {
             if (sim.pendente) return json(lote.emCurso);
@@ -153,7 +154,10 @@ async function cenario(width) {
             if (sim.falha) return json({ success: false }, 503);
             return json(semProtestos.final);
         }
-        if (pathname === dividas.pagina + "/status") return json(dividas.final);
+        if (pathname === dividas.pagina + "/status") {
+            if (sim.envio) sim.historico = [{ chave: "protestos", origem: "Protestos", estado: "Consultado", detalhes_url: protestos(dividas) }];
+            return json(dividas.final);
+        }
         if (pathname === creditoNegativado.pagina + "/status") return json(creditoNegativado.final);
         if (pathname === base + "/consultas/lote/" + creditoNegativado.final.consulta_lote_id)
             return json({ ...creditoNegativado.resultado, credito: creditoSalvo });
@@ -233,6 +237,7 @@ async function cenario(width) {
         assert.ok(await pe.getByRole("button", { name: "Nova Consulta", exact: true }).isVisible());
         const ficha = pe.getByRole("link", { name: "Abrir na Ficha", exact: true });
         assert.equal(await ficha.getAttribute("href"), "#perfil/" + pf.id);
+        assert.equal(await pe.getByText("Voltar à Ficha").count(), 0);
         assert.equal(await page.locator(".pil").count(), 0);
         assert.equal(pedidos.length, 0);
         assert.equal(cotacoes.length, cotadas, "abrir um resultado não cota de novo");
@@ -672,7 +677,8 @@ async function cenario(width) {
         assert.match(texto, /CPF 529\.982\.247-25\s*42 anos/);
         assert.match(texto, /Já na Ficha/);
         assert.doesNotMatch(texto, /Caso|Anotar|Pista/);
-        assert.equal(await ficha.locator(".profileLink").getAttribute("href"), "#perfil/" + pf.id);
+        assert.equal(await ficha.getByRole("link", { name: "Ficha Completa" }).getAttribute("href"), "#perfil/" + pf.id);
+        assert.equal(await ficha.getByRole("button", { name: "Completar Ficha" }).count(), 1);
         await captura("12-consultas-ficha", tema);
         await ficha.locator('.qPersonTopics [data-open="telefones"]').click();
         await ficha.locator(".qRecord", { hasText: "(11) 90000-0001" }).waitFor();
@@ -712,6 +718,86 @@ async function cenario(width) {
     assert.equal(await g.locator(".creditoCredor").count(), 3);
     assert.equal(pedidos.length, 1);
     assert.deepEqual(erros, []);
+
+    // Da tela Pronto, a ficha entra na gaveta aberta. Consultar e voltar acontecem sem sair dela.
+    for (const tema of temas(["claro", "escuro"])) {
+        Object.assign(sim, { historico: [], envio: dividas });
+        await page.goto("http://localhost" + base + "#inicio");
+        await page.evaluate(t => localStorage.setItem("od-estudio-tema", t), tema === "escuro" ? "dark" : "light");
+        await page.reload();
+        await page.evaluate(detail => {
+            window.fechadas = 0;
+            EstudioGaveta.el.addEventListener("gaveta:fechada", () => window.fechadas++);
+            EstudioGaveta.abrir({ tamanho: "medio", titulo: "Novo Caso", corpo: "Ficha Criada" });
+            document.dispatchEvent(new CustomEvent("estudio:ver-ficha", { detail }));
+        }, { id: pf.id, nome: pf.nome, documento: pf.documento, casoId: 42 });
+        const jaTem = g.locator('.qPersonTopics [data-offer="dividas"]'), falta = g.locator('.qOffers [data-offer="dividas"]');
+        const naFicha = async () => {
+            await g.locator(".qDetails.solta .qOffers .qRow").first().waitFor();
+            assert.equal(await g.locator("h2").innerText(), pf.nome);
+            assert.equal(await page.locator("dialog[open]").count(), 1);
+        };
+        await naFicha();
+        assert.equal(await falta.count(), 1);
+        assert.equal(await jaTem.count(), 0);
+        await captura("13-ficha-na-gaveta", tema);
+
+        await g.getByRole("button", { name: "Completar Ficha" }).click();
+        await g.locator("#direct.completarFicha").waitFor();
+        assert.equal(await g.locator("h2").innerText(), "Completar Ficha");
+        assert.equal(ponte.at(-1).caso_id, 42);
+        await g.locator('[data-a="back"]').click();
+        await naFicha();
+
+        // O catálogo e a oferta também voltam para a ficha.
+        await g.locator("[data-catalog]").click();
+        await g.locator(".sourceOpen[data-fonte=cndt]").click();
+        await g.locator("#direct").waitFor();
+        await g.locator('[data-a="back"]').click();
+        await naFicha();
+        await falta.click();
+        await g.locator("#direct").waitFor();
+        assert.equal(await g.locator("h2").innerText(), "Dívidas e Protestos");
+        await g.locator('[data-a="back"]').click();
+        await naFicha();
+
+        const enviados = pedidos.length;
+        await falta.click();
+        await g.locator("#direct").waitFor();
+        await cotar();
+        await g.locator("#sendOrder").click();
+        await resultado.waitFor();
+        assert.equal(pedidos.length, enviados + 1);
+        const pe = g.locator(".pe");
+        assert.ok(await pe.getByRole("button", { name: "Nova Consulta", exact: true }).isVisible());
+        assert.equal(await pe.getByText("Abrir na Ficha").count(), 0);
+        await captura("14-voltar-a-ficha", tema);
+        await pe.getByRole("link", { name: "Voltar à Ficha" }).click();
+        await naFicha();
+        assert.equal(await jaTem.count(), 1, "O resultado novo entra em Já na Ficha");
+        assert.equal(await falta.count(), 0);
+        assert.equal(await page.locator(".pil").count(), 0);
+        await captura("15-ficha-atualizada", tema);
+
+        // O resultado já salvo volta pelo botão e pela seta.
+        await jaTem.click();
+        await resultado.waitFor();
+        await pe.getByRole("link", { name: "Voltar à Ficha" }).click();
+        await naFicha();
+        await jaTem.click();
+        await resultado.waitFor();
+        await g.locator('[data-a="back"]').click();
+        await naFicha();
+        assert.equal(await page.evaluate(() => window.fechadas), 0, "A gaveta não fecha no caminho");
+
+        await g.getByRole("link", { name: "Ficha Completa" }).click();
+        await page.locator(".pfIdentity h1", { hasText: pf.nome.split(" ")[0] }).waitFor();
+        await g.waitFor({ state: "detached" });
+        assert.equal(page.url(), "http://localhost" + base + "#perfil/" + pf.id);
+        assert.equal(await page.evaluate(() => history.state?.caso), 42);
+        assert.deepEqual(erros, []);
+    }
+    console.log("Ficha na gaveta, consulta e volta", width, "OK");
     await page.close();
     console.log("Gaveta na hora, leituras juntas e guardadas, preço por último", width, "OK");
 }

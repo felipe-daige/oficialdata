@@ -9,7 +9,9 @@ import { reconhecer, reconhecerLista } from "../../public/js/estudio-alvo.js";
 const dados = amostras();
 const base = "/app/investigacao/estudio";
 const html = componentes(readFileSync("resources/views/autenticado/investigacao/estudio.blade.php", "utf8"))
-  .replace(/{{.*?}}/g, "test").replace('data-saldo="test"', 'data-saldo="150"');
+  .replace(/{{.*?}}/g, "test").replace('data-saldo="test"', 'data-saldo="150"')
+  // Conta sem motivo usado: a primeira ficha passa por Justificar. As seguintes lembram o que foi escolhido.
+  .replace(/"usado":"[^"]*"/, '"usado":null');
 const cpf = "52998224725", cnpj = "11222333000181", cnj = "00000018820248260019";
 // As grátis do dia como o servidor devolve na prévia do CNPJ: com sobra e esgotadas.
 const cnpjEsgotado = "04252011000110";
@@ -183,6 +185,19 @@ async function cenario(width, tema) {
   const principal = g.locator(".alvoPrincipal");
   const botao = name => g.getByRole("button", { name, exact: true });
   const abrir = (valor = "", opcoes = {}) => page.evaluate(op => EstudioAlvos.abrir(op), { valor, caso, ...opcoes });
+  const continuar = () => botao("Continuar").click();
+  const voltar = () => g.locator('[data-a="back"]').click();
+  const etapa = nome => g.locator('.etapas:visible [aria-current="step"]').filter({ hasText: nome }).waitFor();
+  const semEtapas = async () => assert.ok(await g.locator(".etapas").isHidden());
+  // Prende o evento de Ver Ficha: aqui só interessa o que a gaveta manda para a ficha.
+  const verFicha = async () => {
+    await page.evaluate(() => document.addEventListener("estudio:ver-ficha", e => {
+      e.stopImmediatePropagation();
+      window.fichaVista = JSON.stringify(e.detail);
+    }, { capture: true, once: true }));
+    await botao("Ver Ficha").click();
+    return JSON.parse(await page.evaluate(() => window.fichaVista));
+  };
   const fechar = async () => {
     await g.locator('[data-a="close"]').click();
     await g.waitFor({ state: "detached" });
@@ -190,7 +205,8 @@ async function cenario(width, tema) {
   // Telas desta gaveta: texto de 14 px ou mais e rótulo, título e botão sem quebrar linha.
   const legivel = new Set(["01-vazio", "02-cpf-na-cota", "03-pronto", "04-cpf-com-preco", "06-ja-cadastrado", "07-placa-no-caso",
     "08-tipos-no-caso", "09-imovel", "10-imovel-guardado", "11-cnpj-socios", "12-cnpj-socios-todos", "13-cnpj-pronto",
-    "14-email-titular", "15-email-consulta", "16-caso-linha", "17-trocar-caso", "18-outro-caso-pronto", "19-cnpj-esgotou"]);
+    "14-email-titular", "15-email-consulta", "16-caso-linha", "17-trocar-caso", "18-outro-caso-pronto", "19-cnpj-esgotou",
+    "20-quem", "21-justificar"]);
   const problemasDeTexto = painel => painel.evaluate(d => {
     const ruins = [];
     const textos = el => {
@@ -206,7 +222,7 @@ async function cenario(width, tema) {
       if (tamanho < 14) ruins.push(tamanho + " px: " + n.textContent.trim().slice(0, 40));
     }
     const umaLinha = ".tipo, .rot, h2, h3, .onde .tx, .alvoPrincipal, .alvoSecundario, .cand b, .cand small, .linha b, " +
-      ".linha small, .atalho b, .dado small, .auto span, .maisSocios, .alvoCels b, .alvoCels small, .lnk, .nomeP, .motivo b, .centro .apoio";
+      ".linha small, .atalho b, .dado small, .auto span, .maisSocios, .alvoCels b, .alvoCels small, .lnk, .nomeP, .etapas li, .motivosConsulta b, .motivoCaso button, .centro .apoio";
     for (const el of d.querySelectorAll(umaLinha)) {
       if (!el.checkVisibility()) continue;
       const topos = new Set();
@@ -247,9 +263,27 @@ async function cenario(width, tema) {
   };
   await page.goto("http://localhost" + base + "#inicio");
   await page.waitForSelector(".goals");
-  if (tema === "escuro") await page.click("#theme");
   await page.waitForFunction(() => window.EstudioAlvos !== undefined);
   const pedidos = rota => posts(rota).map(c => c.body);
+
+  // Já cadastrada e sem motivo: o clique leva a Justificar, e o Continuar de lá abre o caso.
+  existe = true;
+  await page.evaluate(() => EstudioAlvos.abrir({ origem: "novo", abrirCaso: d => { window.casoAberto = d.id; } }));
+  await campo.fill(cpf);
+  await botao("Abrir Caso com Esta Ficha").click();
+  await etapa("Justificar");
+  assert.equal(await g.locator(".etapas li").count(), 2);
+  assert.equal(posts(base + "/novo").length, 0);
+  await botao("Localizar Parte de Processo").click();
+  await continuar();
+  await g.waitFor({ state: "detached" });
+  assert.equal(await page.evaluate(() => window.casoAberto), 61);
+  assert.deepEqual(pedidos(base + "/novo"), [{ documento: cpf, finalidade: "Localizar Parte de Processo" }]);
+  existe = false;
+  await page.reload();
+  await page.waitForSelector(".goals");
+  await page.waitForFunction(() => window.EstudioAlvos !== undefined);
+  if (tema === "escuro") await page.click("#theme");
 
   // Novo Caso: vazio, CPF que a cota cobre, ficha criada e caso aberto.
   await page.evaluate(() => EstudioAlvos.abrir({ origem: "novo" }));
@@ -265,29 +299,83 @@ async function cenario(width, tema) {
   assert.match(await g.locator(".rec").innerText(), /Faltam 2 Números para o CPF/);
   await campo.fill("529.982.247-26");
   await g.locator(".rec.erro").waitFor();
+  await semEtapas();
   await campo.fill(cpf);
+  await etapa("Quem");
+  assert.deepEqual(await g.locator(".etapas li").allInnerTexts(), ["Quem", "Justificar", "Conferir"]);
+  assert.equal(await g.locator(".motivoCaso, [data-campo], .alvoCels").count(), 0);
+  await foto("20-quem");
+  // Enter aciona o botão da etapa. Sem motivo, nada é buscado.
+  await campo.press("Enter");
+  await etapa("Justificar");
+  assert.equal(await g.locator(".kick").innerText(), "Para 529.982.247-25");
+  assert.ok(await campo.isHidden());
+  assert.ok(await g.locator(".alvoIlus").isHidden());
+  assert.ok(await principal.isDisabled());
+  // Outro só avança com o texto mínimo, e voltar preserva o CPF e o que foi escrito.
+  await botao("Outro").click();
+  const outroMotivo = g.locator("#motivoOutro");
+  await outroMotivo.fill("Curto");
+  assert.ok(await principal.isDisabled());
+  await voltar();
+  await etapa("Quem");
+  assert.equal(await campo.inputValue(), "529.982.247-25");
+  assert.equal(await g.locator(".kick").innerText(), "Comece por uma Pessoa ou Alvo");
+  await continuar();
+  assert.equal(await outroMotivo.inputValue(), "Curto");
+  await outroMotivo.fill("Conferir os dados do contrato");
+  assert.ok(await principal.isEnabled());
+  await botao("Cobrança de Dívida").click();
+  assert.ok(await outroMotivo.isHidden());
+  assert.equal(posts("/app/investigacao/identidade").length, 0);
+  await foto("21-justificar");
+  await continuar();
+  await etapa("Conferir");
   await g.locator(".auto.ok").waitFor();
+  assert.match(await g.locator(".motivoCaso").innerText(), /Cobrança de Dívida[\s\S]*Trocar/);
   assert.deepEqual(pedidos("/app/investigacao/identidade").map(b => b.preco_confirmado), [0]);
-  assert.equal(pedidos("/app/investigacao/identidade")[0].finalidade.length >= 10, true);
+  assert.equal(pedidos("/app/investigacao/identidade")[0].finalidade, "Cobrança de Dívida");
   assert.match(await g.innerText(), /Marina Teles Andrade[\s\S]*22\/07\/1988/);
   assert.equal(await principal.innerText(), "Criar Ficha e Abrir Caso");
   assert.match(await g.locator(".alvoCels").innerText(), /Pronta para Criar[\s\S]*R\$\s0,00/);
   await foto("02-cpf-na-cota");
+  // Trocar o motivo e ir até Quem não refaz a busca nem perde o que foi achado.
+  await g.locator("[data-trocar-motivo]").click();
+  await botao("Análise de Risco").click();
+  await continuar();
+  await etapa("Conferir");
+  await voltar();
+  await etapa("Justificar");
+  await voltar();
+  await etapa("Quem");
+  await continuar();
+  await etapa("Conferir");
+  assert.match(await g.innerText(), /Análise de Risco[\s\S]*Marina Teles Andrade/);
+  assert.equal(posts("/app/investigacao/identidade").length, 1);
   await principal.click();
   await g.locator(".ondeAparece").waitFor();
   // O nome segue como a fonte devolveu; a tela o mostra em Title Case.
   assert.deepEqual(pedidos(base + "/novo").at(-1), { documento: cpf, nome_pessoa: "MARINA TELES ANDRADE",
-    finalidade: pedidos("/app/investigacao/identidade")[0].finalidade });
+    finalidade: "Análise de Risco" });
   assert.equal(pedidos(base + "/alvos").at(-1).nome, "MARINA TELES ANDRADE");
   assert.match(await g.locator(".ondeAparece").innerText(), /Pessoas[\s\S]*Busca do Início[\s\S]*Caso Novo, Já Aberto/);
-  assert.equal(await g.locator(".pe").innerText(), "Completar Ficha\nAbrir o Caso");
+  assert.equal(await g.locator(".pe").innerText(), "Abrir o Caso\nVer Ficha");
+  await semEtapas();
   await foto("03-pronto");
+  assert.deepEqual(await verFicha(), { id: marina.id, nome: "Marina Teles Andrade", documento: cpf, casoId: 61 });
   await fechar();
 
   // Sem cota: o preço aparece no botão e nada sai sem clique.
   identidade = { disponivel: true, conhecida: false, automatica: false, preco: 2.5, na_cota: false };
   await abrir();
   await campo.fill("111.444.777-35");
+  // O motivo lembrado pula Justificar, e a seta volta direto para Quem.
+  await continuar();
+  await etapa("Conferir");
+  assert.equal(await g.locator(".etapas li.feito").count(), 2);
+  await voltar();
+  await etapa("Quem");
+  await continuar();
   const descobrir = g.locator("[data-atalho]");
   await descobrir.waitFor();
   assert.equal(await descobrir.innerText(), "Preencher pelo CPF");
@@ -309,10 +397,11 @@ async function cenario(width, tema) {
   assert.equal(await g.locator("[data-atalho]").count(), 0);
   await fechar();
 
-  // Conta sem a busca: o mesmo bloco, com o WhatsApp no lugar do botão, antes do motivo. O preço não aparece.
+  // Conta sem a busca: o mesmo bloco, com o WhatsApp no lugar do botão, em Conferir. O preço não aparece.
   const pedirAcesso = async (tipo, texto) => {
     await page.evaluate(() => EstudioAlvos.abrir({ origem: "alvo" }));
     await campo.fill(texto);
+    await continuar();
     const bloco = g.locator(".buscaFicha.fechada"), zap = bloco.getByRole("link", { name: "Pedir Acesso pelo WhatsApp" });
     await zap.waitFor();
     assert.equal(await zap.getAttribute("href"), restrita.pedir_acesso_url);
@@ -321,8 +410,6 @@ async function cenario(width, tema) {
     assert.doesNotMatch(await bloco.innerText(), /R\$/);
     assert.equal(await g.locator("[data-atalho]").count(), 0);
     assert.equal(await zap.locator("path").first().evaluate(el => getComputedStyle(el).strokeWidth), "1.3px");
-    assert.ok(await bloco.evaluate(el => !!(el.compareDocumentPosition(document.querySelector(".gaveta .motivo") ||
-      document.querySelector(".gaveta .motivoCampo")) & Node.DOCUMENT_POSITION_FOLLOWING)), "O bloco restrito vem antes do motivo");
     await foto("04-restrita-" + tipo);
     await fechar();
   };
@@ -335,6 +422,8 @@ async function cenario(width, tema) {
   // Nome: homônimos, É Esta e o nome completo da busca.
   await page.evaluate(() => EstudioAlvos.abrir({ origem: "alvo" }));
   await campo.fill("Marina Teles");
+  await etapa("Quem");
+  await continuar();
   await g.locator("[data-atalho]").waitFor();
   assert.match(await g.locator(".buscaFicha").innerText(), /Preencher CPF e Nascimento[\s\S]*Pelo Nome Completo[\s\S]*Preencher pelo Nome[\s\S]*R\$\s2,50/);
   await foto("04-nome-com-preco");
@@ -357,14 +446,17 @@ async function cenario(width, tema) {
   await g.locator(".para").waitFor();
   assert.match(await g.locator(".rec").innerText(), /CPF que já está nas suas Pessoas/);
   assert.match(await g.innerText(), /Em 2 Casos/);
-  assert.equal(await g.locator(".pe").innerText(), "Abrir Ficha\nPôr no Caso");
+  assert.equal(await g.locator(".pe").innerText(), "Ver Ficha\nPôr no Caso");
+  await semEtapas();
   await foto("06-ja-cadastrado");
+  assert.deepEqual(await verFicha(), { id: marina.id, nome: "Marina Teles Andrade", documento: cpf });
   await fechar();
   existe = false;
 
   // Placa no caso: dados digitados viram o apelido do alvo guardado.
   await abrir("abc1d23");
   await g.locator("[data-campo=modelo]").fill("Onix Prata");
+  await etapa("Conferir");
   assert.equal(await principal.innerText(), "Guardar Veículo no Caso");
   await principal.click();
   await g.locator(".ondeAparece").waitFor();
@@ -390,6 +482,8 @@ async function cenario(width, tema) {
   assert.match(await g.locator(".rec").innerText(), /Digite a Matrícula\./);
   await campo.pressSequentially("45.210", { delay: 5 });
   assert.match(await g.locator(".rec").innerText(), /Reconhecido: Matrícula/);
+  await continuar();
+  assert.equal(await g.locator(".kick").innerText(), "Para Matrícula 45.210");
   assert.match(await g.innerText(), /Onde Está Registrado/);
   assert.ok(await principal.isDisabled());
   assert.equal(await principal.innerText(), "Guardar Imóvel no Caso");
@@ -422,6 +516,7 @@ async function cenario(width, tema) {
   // Uma cidade com um cartório só já vem com ele.
   await abrir("", { tipo: "imovel" });
   await campo.fill("1.234");
+  await continuar();
   await g.locator("#imUf").selectOption("ES");
   await g.locator('#imCidade option[value="VITÓRIA"]').waitFor({ state: "attached" });
   await g.locator("#imCidade").selectOption("VITÓRIA");
@@ -433,6 +528,8 @@ async function cenario(width, tema) {
   // CNPJ: os sócios da ficha pública aparecem na hora e vêm junto, sem custo.
   await abrir(cnpj);
   await g.locator(".socios").waitFor();
+  await semEtapas();
+  assert.equal(await g.locator(".motivoCaso").count(), 0);
   // O selo leva as grátis usadas sobre o total; a barra do rodapé, as usadas depois desta (24/12/2026).
   const selo = l => l.locator(".seloConsumo").evaluate(s => [...s.querySelectorAll(".seloPalavra, .seloApoio")].map(c => c.textContent).join(" "));
   assert.equal(await g.locator(".socios + .auto > span:not(.seloConsumo)").innerText(), "Vêm Junto para a Ficha");
@@ -498,7 +595,7 @@ async function cenario(width, tema) {
   assert.deepEqual((await linhaCaso.innerText()).split("\n").map(t => t.trim()).filter(Boolean),
     ["Cobrança Atlas", "O alvo entra neste caso", "Trocar"]);
   assert.equal(await g.locator("h2").innerText(), "Adicionar ao Caso");
-  assert.equal(await g.locator(".kick").innerText(), "Cobrança Atlas");
+  assert.equal(await g.locator(".kick").innerText(), "Para (11) 91234-5678");
   await foto("16-caso-linha");
   await linhaCaso.click();
   const seletor = g.locator("#casoDestino");
@@ -509,7 +606,6 @@ async function cenario(width, tema) {
     ["Abrir um Caso Novo", "Cobrança Atlas", "Contrato Lima", "Busca Patrimonial Souza"]);
   assert.equal(await seletor.inputValue(), "48");
   await seletor.selectOption("52");
-  assert.equal(await g.locator(".kick").innerText(), "Contrato Lima");
   assert.equal(await principal.innerText(), "Guardar Telefone no Caso");
   await foto("17-trocar-caso");
   await seletor.selectOption("novo");

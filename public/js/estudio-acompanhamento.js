@@ -1,4 +1,4 @@
-import { aviso, esc, icone, montar, nome, passosAcompanhamento, pedir, reais } from "./estudio-alvo-ui.js";
+import { aviso, esc, escolherMotivo, icone, linhaMotivo, montar, nome, pedir, reais } from "./estudio-alvo-ui.js";
 
 const cta = document.getElementById("add");
 const rota = "/monitoramento";
@@ -6,7 +6,7 @@ const ritmos = { diario: "Diário", semanal: "Semanal", quinzenal: "Quinzenal", 
 const destaques = ["cadastro", "protestos", "pgfn_devedores", "cndt", "cadin_nacional", "cnd_federal", "cnd_estadual", "crf_fgts", "tcu_contas_irregulares"];
 const carteira = () => window.estudioCarteiraMonitoramento;
 const cotar = dados => pedir(rota + "/cotar", dados);
-// O mesmo cartão de motivo da gaveta de Adicionar: começa com o último motivo usado.
+// Os mesmos motivos da gaveta de Adicionar: começa com o último usado.
 function motivos() {
   try {
     return JSON.parse(document.getElementById("motivo-atalhos-dados")?.textContent || "{}");
@@ -15,6 +15,8 @@ function motivos() {
   }
 }
 const minimo = () => Number(document.querySelector('meta[name="finalidade-min"]')?.content) || 10;
+const motivoValido = texto => texto.trim().length >= minimo();
+const marcar = (ui, etapas, atual) => { if (etapas) ui.g.etapasDe(etapas, etapas.indexOf(atual)); };
 const porMes = total => total === 0 ? "Grátis" : reais(total) + " por Mês";
 let ultimoMotivo;
 
@@ -33,27 +35,37 @@ function escolher(inicial, origem, mensagem = "", passos = true) {
   const visiveis = new Set([...fontes.slice(0, 7).map(f => f.chave), ...inicial.selecionadas]);
   const selecionadas = new Set(inicial.selecionadas);
   let frequencia = inicial.frequencia;
-  let orcamento = inicial, versao = 0, timer, inteira = false, salvando = false, motivoAberto = false, faltaMotivo = false;
+  let orcamento = inicial, versao = 0, timer, inteira = false, salvando = false, naEscolha = false;
   let finalidade = ultimoMotivo ??= motivos().usado || motivos().ultimo || "";
-  const motivoValido = () => finalidade.trim().length >= minimo();
+  const etapas = passos && ["Adicionar", ...(alvo.exige_finalidade ? ["Justificar"] : []), "Escolher", "Pronto"];
+  const titulo = passos ? "O Que Acompanhar" : "Mudar o Que Acompanhar";
   let ui;
 
-  function montarEscolha() {
-    ui = montar({ titulo: passos ? "O Que Acompanhar" : "Mudar o Que Acompanhar", apoio: "Acompanhar", arte: "bell", origem });
-    if (passos) passosAcompanhamento(ui, 1);
+  // O motivo só vale no Continuar. Quem veio de Trocar volta para a escolha como ela estava.
+  function justificar() {
+    const voltar = naEscolha ? () => montarEscolha() : passos ? () => adicionar(alvo.documento) : undefined;
+    ui = montar({ titulo, apoio: "Acompanhar", arte: "bell", voltar, origem });
+    marcar(ui, etapas, "Justificar");
+    ui.corpo.innerHTML = '<div class="alvoUnica"></div>';
+    const mudar = texto => ui.pe("Continuar", motivoValido(texto) ? () => {
+      finalidade = ultimoMotivo = texto.trim();
+      montarEscolha();
+    } : null);
+    escolherMotivo(ui.corpo.firstElementChild, { motivo: finalidade, pergunta: "Para que é este acompanhamento?", minimo: minimo(), aoMudar: mudar });
+    mudar(finalidade);
+  }
+
+  function montarEscolha(mensagem = "") {
+    naEscolha = true;
+    ui = montar({ titulo, apoio: "Acompanhar", arte: "bell", origem });
+    marcar(ui, etapas, "Escolher");
     ui.corpo.classList.add("monEscolher");
     ui.corpo.innerHTML = `<div class="monAlvo">
       <span class="ic">${categoriasEstudio.icone(alvo.tipo === "PF" ? "pessoa" : "empresa")}</span>
       <span><b title="${esc(alvoTexto)}">${esc(alvoTexto)}</b><small>${esc(identificacao)}</small></span>
       <button type="button" class="monLink" data-trocar>Trocar</button>
     </div>
-    ${alvo.exige_finalidade ? `<section class="monMotivo">
-      <div class="monMotivoLinha"><span class="ic">${categoriasEstudio.icone("balanca")}</span>
-        <span class="monMotivoTexto"><small>Motivo do Acompanhamento</small><b></b></span>
-        <button type="button" class="monLink" data-motivo aria-controls="monMotivoCampo"></button></div>
-      <div id="monMotivoCampo"><textarea id="monFinalidade" name="finalidade" rows="2" maxlength="2000"
-        aria-label="Para que você precisa acompanhar?" placeholder="Ex. Acompanhar a regularidade de um fornecedor"></textarea></div>
-    </section>` : ""}
+    ${alvo.exige_finalidade ? linhaMotivo(finalidade, "Motivo do Acompanhamento") : ""}
     <section aria-labelledby="monRotuloRitmos">
       <h3 id="monRotuloRitmos">De Quanto em Quanto Tempo</h3>
       <div class="monRitmos" role="group" aria-labelledby="monRotuloRitmos">
@@ -69,18 +81,7 @@ function escolher(inicial, origem, mensagem = "", passos = true) {
       </div>
     </section>`;
     ui.$("[data-trocar]").onclick = () => adicionar();
-    const motivo = ui.$("#monFinalidade");
-    if (motivo) {
-      motivo.value = finalidade;
-      motivo.oninput = () => {
-        finalidade = motivo.value;
-        if (motivoValido()) ultimoMotivo = finalidade.trim();
-        if (motivoValido() && faltaMotivo) recusa("");
-        mostrarMotivo();
-      };
-      ui.$("[data-motivo]").onclick = () => abrirMotivo(!motivoAberto);
-      mostrarMotivo();
-    }
+    ui.$("[data-trocar-motivo]")?.addEventListener("click", justificar);
     ui.corpo.addEventListener("click", e => {
       const ritmo = e.target.closest("[data-ritmo]");
       if (ritmo && frequencia !== ritmo.dataset.ritmo) {
@@ -101,25 +102,9 @@ function escolher(inicial, origem, mensagem = "", passos = true) {
     };
     listar();
     rodape();
-  }
-
-  function mostrarMotivo() {
-    const caixa = ui.$(".monMotivo");
-    if (!caixa) return;
-    const valido = motivoValido();
-    const atalho = (motivos().atalhos || []).find(a => a.texto.trim().toLowerCase() === finalidade.trim().toLowerCase());
-    caixa.querySelector(".monMotivoLinha").classList.toggle("vazio", !valido);
-    caixa.querySelector("b").textContent = valido ? atalho?.rotulo || finalidade.trim() : "Escolha o Motivo";
-    const botao = caixa.querySelector("[data-motivo]");
-    botao.textContent = valido ? "Trocar" : "Escolher";
-    botao.setAttribute("aria-expanded", String(motivoAberto));
-    caixa.querySelector("#monMotivoCampo").hidden = !motivoAberto;
-  }
-
-  function abrirMotivo(aberto) {
-    motivoAberto = aberto;
-    mostrarMotivo();
-    if (aberto) ui.$("#monFinalidade").focus();
+    // Quem saiu no meio do cálculo recebe o preço de novo.
+    if (!orcamento) atualizarPreco(mensagem);
+    else if (mensagem || orcamento.fontes_barradas.length) recusa(mensagem || "Revise as fontes selecionadas.", orcamento.fontes_barradas);
   }
 
   function listar() {
@@ -150,8 +135,7 @@ function escolher(inicial, origem, mensagem = "", passos = true) {
     }
   }
 
-  function recusa(mensagem, barradas = [], motivo = false) {
-    faltaMotivo = motivo;
+  function recusa(mensagem, barradas = []) {
     const area = ui.$("[data-recusa]");
     area.innerHTML = mensagem ? aviso(mensagem) : "";
     const fontes = Object.values(barradas);
@@ -231,20 +215,16 @@ function escolher(inicial, origem, mensagem = "", passos = true) {
 
   async function confirmar() {
     if (salvando || !orcamento) return;
-    if (alvo.exige_finalidade && !motivoValido()) {
-      abrirMotivo(true);
-      recusa("Escreva o motivo, com pelo menos " + minimo() + " caracteres.", [], true);
-      return;
-    }
+    if (alvo.exige_finalidade && !motivoValido(finalidade)) return justificar();
     salvando = true;
     recusa("");
     const tela = ui;
     try {
       const resultado = await pedir(rota + "/assinatura", {
-        ...pedido(), finalidade: alvo.exige_finalidade ? finalidade.trim() : undefined, preco_confirmado: orcamento.total,
+        ...pedido(), finalidade: alvo.exige_finalidade ? finalidade : undefined, preco_confirmado: orcamento.total,
       });
       const atualizar = carteira().atualizar();
-      if (tela.vigente()) pronto(resultado, alvoTexto, identificacao, origem, atualizar, passos);
+      if (tela.vigente()) pronto(resultado, alvoTexto, identificacao, origem, atualizar, etapas);
       else await atualizar;
     } catch (erro) {
       if (!tela.vigente()) return;
@@ -260,13 +240,13 @@ function escolher(inicial, origem, mensagem = "", passos = true) {
     }
   }
 
-  montarEscolha();
-  if (inicial.fontes_barradas.length || mensagem) recusa(mensagem || "Revise as fontes selecionadas.", inicial.fontes_barradas);
+  if (alvo.exige_finalidade && !motivoValido(finalidade)) justificar();
+  else montarEscolha(mensagem);
 }
 
-function pronto(resultado, alvo, identificacao, origem, atualizar, passos) {
+function pronto(resultado, alvo, identificacao, origem, atualizar, etapas) {
   const ui = montar({ titulo: resultado.mudou ? "Mudar o Que Acompanhar" : "O Que Acompanhar", apoio: "Acompanhar", arte: "bell", origem });
-  if (passos) passosAcompanhamento(ui, 2);
+  marcar(ui, etapas, "Pronto");
   ui.corpo.classList.add("monPronto");
   ui.corpo.innerHTML = `<header>
     <span class="ic">${icone("check")}</span>

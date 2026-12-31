@@ -2,8 +2,8 @@ import { reconhecer } from "./estudio-alvo.js";
 import { instalarBusca } from "./estudio-busca-alvo.js";
 import { colarVarios } from "./estudio-adicionar-lote.js";
 import {
-  abrirFicha, aviso, avisarInclusao, base, casoAtual, esc, formatar, icone, montar, nome, pedir, permitirDesfazer,
-  passosAcompanhamento, pessoas, reais, tipos,
+  abrirFicha, aviso, avisarInclusao, base, casoAtual, esc, escolherMotivo, formatar, icone, linhaMotivo, montar, nome, pedir,
+  permitirDesfazer, pessoas, reais, tipos,
 } from "./estudio-alvo-ui.js";
 import { abrirConsulta, imovelParaRelatorio, processo, ufs } from "./estudio-alvo-consultas.js";
 import { abrirGuardado, listarGuardados } from "./estudio-alvo-guardar.js";
@@ -44,6 +44,8 @@ const definicoes = {
   },
   imovel: { cria: "Guardar Imóvel", pronto: "Imóvel Guardado", ver: "Ver o Imóvel", campos: [["apelido", "Apelido", "Como você chama, se quiser", "note"]] },
 };
+// Quem pede motivo passa por três etapas. CNPJ e processo ficam numa tela só.
+const etapas = ["Quem", "Justificar", "Conferir"];
 const documento = tipo => tipo === "cpf" || tipo === "cnpj";
 // O que ganha máscara no campo. Nome, processo e matrícula ficam como foram digitados.
 const mascarado = tipo => !!tipo && !["nome", "processo", "imovel"].includes(tipo);
@@ -75,7 +77,7 @@ const minimo = () => Number(document.body.dataset.minimo || motivos().min ||
 
 function abrir({
   valor = "", tipo, caso = casoAtual(), achado, nome: sugestao = "", origem, foco, aoUsar, voltar, gaveta, abrirCaso, copiar = false,
-  focarNome = false, aoAcompanhar,
+  aoAcompanhar,
 } = {}) {
   if (aoUsar && tipo === "imovel") {
     const ui = montar({ titulo: "Adicionar Imóvel", arte: "imovel", origem: foco || origem, gaveta });
@@ -92,7 +94,7 @@ function abrir({
   ultimoMotivo ??= dadosMotivo.usado || dadosMotivo.ultimo || "";
   const estado = {
     escolhido: tipo, destino: modo === "novo" ? "novo" : casoInicial ? String(casoInicial.id) : "sem", casos: null, trocarCaso: false,
-    motivo: ultimoMotivo, motivoInicial: ultimoMotivo, motivoAberto: false, gasto: 0,
+    motivo: ultimoMotivo, etapa: "quem", justificou: false, depois: null, gasto: 0,
     imovel: { uf: "", municipio: "", cartorio: "", municipios: null, cartorios: null, carregando: "", erro: "", seq: 0 },
   };
   let atual = {}, versao = 0, timer;
@@ -102,17 +104,17 @@ function abrir({
   });
   const { corpo, $, g } = ui;
   const particulas = !acompanhando && window.EstudioParticulas;
-  if (acompanhando) passosAcompanhamento(ui, 0);
+  if (acompanhando) g.etapasDe(["Adicionar", "Escolher", "Pronto"], 0);
   corpo.innerHTML = `${particulas ? `<div class="alvoIlus"><canvas role="img"
       aria-label="As partículas acompanham o que você digita e mostram o tipo reconhecido"></canvas></div>` : ""}
     <div class="alvoUnica" data-conteudo>
-      <label class="rot" for="alvoValor">${aoUsar || acompanhando ? "CPF, CNPJ ou Nome" : rotuloEntrada}</label>
+      <div data-entrada><label class="rot" for="alvoValor">${aoUsar || acompanhando ? "CPF, CNPJ ou Nome" : rotuloEntrada}</label>
       <div class="campo campoGrande"><span class="tico" data-tico></span>
         <input id="alvoValor" type="text" autocomplete="off" maxlength="255" spellcheck="false" autocorrect="off"
           placeholder="Cole ou digite aqui">
         <button type="button" class="colar" data-colar hidden>${icone("colar")}Colar</button>
         <button type="button" class="limpar" data-limpar aria-label="Limpar" hidden>${icone("cross")}</button></div>
-      <p class="rec" data-rec aria-live="polite"></p>
+      <p class="rec" data-rec aria-live="polite"></p></div>
       <div data-resto></div>
     </div>`;
   const entrada = $("#alvoValor");
@@ -145,6 +147,8 @@ function abrir({
     return (atual.tipo || estado.escolhido) === "processo" && modo !== "novo" ? "Adicionar Processo" : origens[modo][0];
   }
   function apoioTopo() {
+    if (["justificar", "conferir"].includes(estado.etapa))
+      return "Para " + (atual.tipo === "imovel" ? "Matrícula " + atual.alvo.valor : formatar(atual.alvo));
     if (achado) return "Achado em " + nome(achado);
     if (modo === "caso") {
       const c = casoEscolhido();
@@ -159,6 +163,8 @@ function abrir({
   }
   const vigente = v => ui.vigente() && v === versao;
   const def = () => definicoes[atual.tipo];
+  const comEtapas = () => !acompanhando && !!def() && atual.tipo !== "cnpj" && !atual.previa?.existente && estado.etapa !== "pronto";
+  const comPrevia = () => ["cpf", "cnpj", "nome"].includes(atual.tipo) || (!aoUsar && ["placa", "telefone"].includes(atual.tipo));
   const motivoValido = () => estado.motivo.trim().length >= minimo();
   const cpfDoNome = () => {
     if (atual.tipo !== "nome") return null;
@@ -210,8 +216,46 @@ function abrir({
       timer = setTimeout(buscarPessoas, texto ? 220 : 0, versao, texto);
       return;
     }
-    if (["cpf", "cnpj", "nome"].includes(alvo.tipo) || (!aoUsar && ["placa", "telefone"].includes(alvo.tipo)))
-      timer = setTimeout(previa, 250, versao);
+    if (comPrevia()) timer = setTimeout(previa, 250, versao);
+  }
+
+  // A barra só é refeita quando muda. Ficha que já existe não tem o que conferir: justifica e conclui.
+  let trilhoAtual = "";
+  function trilho() {
+    const nomes = comEtapas() ? etapas : estado.etapa === "justificar" ? etapas.slice(0, 2) : [];
+    const n = ["quem", "justificar", "conferir"].indexOf(estado.etapa);
+    const chave = nomes.length + "," + n;
+    if (chave === trilhoAtual) return;
+    trilhoAtual = chave;
+    if (nomes.length) g.etapasDe(nomes, n);
+    else g.etapa(null);
+  }
+
+  // `depois` é o que o Continuar de Justificar conclui. Sem ele, segue para Conferir.
+  function ir(etapa, depois = null) {
+    if (mascarado(atual.tipo)) entrada.value = formatar(atual.alvo);
+    g.el.querySelector("h2").focus({ preventScroll: true });
+    estado.etapa = etapa;
+    estado.depois = depois;
+    if (etapa === "justificar") estado.justificou = true;
+    if (etapa === "quem") atual.repetido = false;
+    g.voltarPara(etapa === "quem" ? voltar : () => ir(etapa === "conferir" && estado.justificou ? "justificar" : "quem"));
+    resto.replaceChildren();
+    pintar();
+    g.el.querySelector(".corpo").scrollTop = 0;
+    automatica();
+  }
+
+  // Sai de Quem. A ficha ou o caso que já existe só se sabe com a prévia: o clique espera por ela.
+  function continuar() {
+    atual.avancar = comPrevia() && !atual.previa;
+    if (atual.avancar) return rodape();
+    ir(motivoValido() ? "conferir" : "justificar");
+  }
+
+  function concluirMotivo() {
+    ultimoMotivo = estado.motivo.trim();
+    return estado.depois ? estado.depois() : ir("conferir");
   }
 
   async function buscarPessoas(v, texto) {
@@ -257,20 +301,17 @@ function abrir({
       if (!vigente(v)) return;
       atual.previa = { falhou: true };
     }
+    const avancar = atual.avancar;
+    atual.avancar = false;
     pintar();
-    automatica();
-    // Nova Pessoa já vem com o CPF: o cursor vai para o nome, se ninguém o pôs em outro lugar.
-    const campoNome = $('[data-campo="nome"]');
-    if (focarNome && campoNome && !atual.focou && !document.activeElement?.matches?.("[data-campo]")) {
-      atual.focou = true;
-      campoNome.focus();
-    }
+    if (avancar && comEtapas() && !casoRepetido()) continuar();
+    else automatica();
   }
 
   // Decisão do Felipe: sozinho só quando não toca o saldo.
   function automatica() {
     const id = atual.previa?.identidade;
-    if (atual.tipo !== "cpf" || !id?.disponivel || !id.automatica || atual.tentou || atual.busca || atual.d.nome || !motivoValido()) return;
+    if (estado.etapa !== "conferir" || atual.tipo !== "cpf" || !id?.disponivel || !id.automatica || atual.tentou || atual.busca || atual.d.nome) return;
     atual.tentou = true;
     descobrirIdentidade(0);
   }
@@ -291,7 +332,6 @@ function abrir({
       atual.achou = r.do_cache ? "conhecido" : Number(r.preco) > 0 ? "pago" : "cota";
       estado.gasto += Number(r.preco) || 0;
       if (Number(r.preco) > 0) window.consumoEstudio?.recarregar?.();
-      ultimoMotivo = estado.motivo.trim();
     } catch (e) {
       if (!vigente(v)) return;
       // A cota acabou entre a prévia e a busca: nada foi cobrado, e o preço passa a aparecer no botão.
@@ -322,7 +362,6 @@ function abrir({
       if (!vigente(v)) return;
       estado.gasto += Number(r.preco) || 0;
       if (Number(r.preco) > 0) window.consumoEstudio?.recarregar?.();
-      ultimoMotivo = estado.motivo.trim();
       atual.token = r.selecao_token;
       atual.buscouNome = true;
       const nasc = dataBr(atual.dig.nasc?.trim());
@@ -429,19 +468,6 @@ function abrir({
     return def().campos.filter(([k]) => !atual.d[k] && !(atual.dig[k] || "").trim()).length;
   }
 
-  function cartaoMotivo() {
-    const texto = estado.motivo.trim();
-    const valido = motivoValido();
-    const atalho = (motivos().atalhos || []).find(a => a.texto.trim().toLowerCase() === texto.toLowerCase());
-    return `<div class="motivo${valido ? "" : " vazio"}"><span class="ic cinza">${categoriasEstudio.icone("balanca")}</span>
-        <span class="tx"><small>Motivo da Consulta</small><b>${esc(valido ? atalho?.rotulo || texto : "Escolha o Motivo")}</b>
-        <em>${valido ? texto === estado.motivoInicial.trim() ? "O último que você usou" : "Escolhido agora" : "Pedido antes de buscar dados da pessoa"}</em></span>
-        <button type="button" class="lnk" data-motivo aria-expanded="${estado.motivoAberto}" aria-controls="motivoGaveta">${valido ? "Trocar" : "Escolher"}</button></div>
-      <div class="motivoCampo" ${estado.motivoAberto ? "" : "hidden"}><label class="rot" for="motivoGaveta">Para que você precisa destes dados?</label>
-        <textarea id="motivoGaveta" class="inp" name="finalidade" rows="2" maxlength="2000" data-finalidade-min="${minimo()}"
-          placeholder="Ex. Localizar a parte contrária para citação">${esc(estado.motivo)}</textarea></div>`;
-  }
-
   // O consumo vai no selo da plataforma, com as usadas da cota (public/js/consulta-cota.js).
   function seloCota(cota) {
     const c = cota || window.cotaEstudio();
@@ -473,8 +499,7 @@ function abrir({
     const restrita = oferta.estado === "restrita";
     const selo = restrita ? `<span class="chipR">${window.iconeEstudio("cadeado")}Restrita</span>`
       : oferta.na_cota && Number(oferta.preco) <= 0 ? seloCota() : window.seloConsumo({ tipo: "pago", valor: Number(oferta.preco) || 0 });
-    const nota = restrita ? "Abre a conversa pronta" : !motivoValido() ? "O motivo é pedido antes de buscar"
-      : oferta.automatica ? "Não usa o saldo" : "Só desconta com o seu clique";
+    const nota = restrita ? "Abre a conversa pronta" : oferta.automatica ? "Não usa o saldo" : "Só desconta com o seu clique";
     return `<section class="buscaFicha${restrita ? " fechada" : ""}">
       <div class="topoB"><span class="ic">${icone(restrita ? tipos[atual.tipo][2] : "brilho")}</span><span class="tx"><b>${titulo}</b><em>${apoio}</em></span></div>
       <p>${restrita ? "Sua conta ainda não tem esta busca. Peça a liberação para a nossa equipe." : texto}</p>
@@ -491,8 +516,8 @@ function abrir({
       if (atual.d.nome) return "";
       if (id?.estado === "restrita") return blocoBusca(id);
       if (!id?.disponivel) return "";
-      // Busca sem custo com motivo pronto não pede clique: ela já roda sozinha.
-      if (id.automatica && motivoValido() && (!atual.tentou || atual.busca || !atual.erroBusca)) return "";
+      // Busca sem custo não pede clique: ela já roda sozinha.
+      if (id.automatica && (!atual.tentou || atual.busca || !atual.erroBusca)) return "";
       return blocoBusca(id);
     }
     if (tipo === "nome") {
@@ -632,7 +657,7 @@ function abrir({
           <b>${p.casos ? "Em " + plural(p.casos, "Caso", "Casos") : "Em Nenhum Caso"}</b></span></div>
       </div>
       <p class="apoio nota">Nada é criado de novo. A mesma ficha entra onde você estiver.</p>`}
-      ${(modo === "novo" || abreCaso()) && atual.tipo === "cpf" ? cartaoMotivo() : ""}
+      ${(modo === "novo" || abreCaso()) && atual.tipo === "cpf" && motivoValido() ? linhaMotivo(estado.motivo.trim()) : ""}
       ${modo === "caso" ? seletorCaso() : ""}`;
   }
 
@@ -673,8 +698,7 @@ function abrir({
     const lista = (id, rotulo, simbolo, html, desligado) => `<div class="dado"><span class="ic cinza">${categoriasEstudio.icone(simbolo)}</span>
       <span class="tx"><small>${rotulo}</small><select id="${id}" class="inp" aria-label="${rotulo}"${desligado ? " disabled" : ""}>${html}</select></span></div>`;
     const carregando = parte => l.carregando === parte ? "Carregando" : "";
-    return `${cartaoMotivo()}
-      <h3>Onde Está Registrado</h3>
+    return `<h3>Onde Está Registrado</h3>
       <p class="apoio">Cada cartório tem a sua numeração.</p>
       ${l.erro ? aviso(l.erro, "atencao") : ""}
       <div class="dados">
@@ -705,10 +729,8 @@ function abrir({
     if (tipo === "cpf" && atual.d.mae) linhas.push(linhaDado("mae", "Mãe", "", "users"));
     if (tipo === "nome" && atual.escolhido) linhas.unshift(linhaDado("nome", "Nome Completo", "", "nome"));
     const cand = atual.cand || [];
-    // O bloco restrito vem antes do motivo, que não serve a quem não pode buscar. O liberado, depois.
     const bloco = preencher[tipo] ? atalho() : "";
-    const fechada = bloco && (atual.previa.busca || atual.previa.identidade).estado === "restrita";
-    return `${fechada ? bloco : ""}${tipo === "cnpj" ? "" : cartaoMotivo()}${fechada ? "" : bloco}
+    return `${bloco}
       <h3>Dados Básicos da Ficha</h3>
       ${auto ? `<p class="auto${girando ? "" : " ok"}">${girando ? '<span class="gira" aria-hidden="true"></span>' : icone("check")}<span>${esc(auto)}</span>${seloAuto}</p>` :
         esgotou ? `${aviso(esgotou, "atencao")}<div class="faixaConsumo">${window.seloConsumo({ tipo: "gratis", usado: atual.previa.gratis.limite, limite: atual.previa.gratis.limite })}<a href="/app/planos?estudio=1">Assinar para Ilimitado</a></div>` :
@@ -730,6 +752,8 @@ function abrir({
     reconhecerEntrada();
     rec();
     campoTopo();
+    $("[data-entrada]").hidden = estado.etapa !== "quem";
+    if (ilus) ilus.hidden = estado.etapa === "justificar";
     ui.erro();
     if (acompanhando) {
       resto.innerHTML = seletorPessoas();
@@ -737,6 +761,16 @@ function abrir({
       ui.pe(documento(atual.tipo) ? "Continuar" : "Escolha uma Pessoa ou Digite o Documento",
         documento(atual.tipo) ? () => aoAcompanhar(p || { documento: atual.alvo.valor }) : null);
       return;
+    }
+    trilho();
+    // Resposta que chega durante a escolha não apaga o que a pessoa escreve em Outro.
+    if (estado.etapa === "justificar") {
+      if (!$(".motivosConsulta")) escolherMotivo(resto, { motivo: estado.motivo.trim(), minimo: minimo(), aoMudar: motivo => {
+        estado.motivo = motivo;
+        ui.erro();
+        rodape();
+      } });
+      return rodape();
     }
     const { tipo, alvo } = atual;
     const existente = atual.previa?.existente;
@@ -756,7 +790,8 @@ function abrir({
     const posicao = ativo?.selectionStart;
     const repetido = !alvo.vazio && !alvo.ambiguo && casoRepetido();
     resto.innerHTML = (repetido ? avisoRepetido(repetido) : "") +
-      (alvo.vazio ? vazio() : alvo.ambiguo ? duvida() : existente ? jaCadastrado(existente) : def() ? formulario() : "");
+      (alvo.vazio ? vazio() : alvo.ambiguo ? duvida() : existente ? jaCadastrado(existente) :
+        estado.etapa === "conferir" ? linhaMotivo(estado.motivo.trim()) + formulario() : def() && !comEtapas() ? formulario() : "");
     const novo = seletor && resto.querySelector(seletor);
     if (novo) {
       novo.focus({ preventScroll: true });
@@ -780,8 +815,9 @@ function abrir({
     const { tipo } = atual;
     if (atual.previa?.existente) {
       if (aoUsar) return "Usar no Relatório";
-      return modo === "novo" || (modo === "caso" && abreCaso()) ? "Abrir Caso com Esta Ficha" : modo === "caso" ? "Pôr no Caso" : "Abrir a Ficha";
+      return modo === "novo" || (modo === "caso" && abreCaso()) ? "Abrir Caso com Esta Ficha" : modo === "caso" ? "Pôr no Caso" : "Ver Ficha";
     }
+    if (comEtapas() && estado.etapa === "quem") return "Continuar";
     if (!def()) return "Digite ou Cole o Dado";
     if (aoUsar) return tipo === "nome" && !cpfDoNome() ? "Descubra ou Digite o CPF" : "Usar no Relatório";
     const semCpf = tipo === "nome" && !cpfDoNome();
@@ -790,10 +826,12 @@ function abrir({
   }
 
   function rodape() {
+    if (estado.etapa === "justificar") return ui.pe("Continuar", motivoValido() ? concluirMotivo : null);
     const existente = atual.previa?.existente;
-    const parado = !(existente || def()) || !!atual.busca || !!atual.cand || (documento(atual.tipo) && !atual.previa) ||
+    const quem = comEtapas() && estado.etapa === "quem";
+    const parado = quem ? !!atual.avancar : !(existente || def()) || !!atual.busca || !!atual.cand || (documento(atual.tipo) && !atual.previa) ||
       (aoUsar && atual.tipo === "nome" && !cpfDoNome()) || (atual.tipo === "imovel" && faltam() > 0);
-    const seguir = existente ? () => usarExistente(existente) : criar;
+    const seguir = existente ? () => usarExistente(existente) : quem ? async () => continuar() : criar;
     const repetido = casoRepetido();
     let principal;
     if (repetido) {
@@ -808,10 +846,10 @@ function abrir({
       mesmoAssim.dataset.repetido = "";
       principal = ui.pe("Abrir Caso", () => abrirRepetido(repetido), mesmoAssim);
     } else principal = ui.pe(textoBotao(), parado ? null : seguir,
-      existente && ["novo", "caso"].includes(modo) && !aoUsar ? secundario("Abrir Ficha", () => abrirFicha(existente.id)) : undefined);
+      existente && ["novo", "caso"].includes(modo) && !aoUsar ? secundario("Ver Ficha", () => verFicha(existente)) : undefined);
     const caixa = document.createElement("div");
     caixa.className = "alvoRodape";
-    if (def() && !existente) {
+    if (def() && !existente && !quem) {
       const n = faltam();
       const imovel = atual.tipo === "imovel";
       caixa.innerHTML = `<div class="alvoCels"><div><small>${imovel ? "Imóvel" : "Ficha"}</small>
@@ -838,12 +876,19 @@ function abrir({
     return b;
   }
 
-  function exigirMotivo() {
-    if (motivoValido()) return;
-    estado.motivoAberto = true;
-    pintar();
-    $("#motivoGaveta")?.focus();
-    throw Error(`Escreva o motivo da consulta, com pelo menos ${minimo()} caracteres.`);
+  // Sem o motivo, a ação espera Justificar e o Continuar de lá a conclui.
+  function exigirMotivo(depois) {
+    if (motivoValido()) return true;
+    ir("justificar", depois);
+    return false;
+  }
+
+  // Na própria gaveta. Fora do Estúdio, a ficha é outra página.
+  function verFicha(p, casoId) {
+    if (location.pathname !== base) return abrirFicha(p.id);
+    document.dispatchEvent(new CustomEvent("estudio:ver-ficha", {
+      detail: { id: p.id, nome: nome(p.nome, p.documento) || formatar({ tipo: p.documento.length === 11 ? "cpf" : "cnpj", valor: p.documento }), documento: p.documento, casoId },
+    }));
   }
 
   async function usarExistente(p) {
@@ -853,7 +898,7 @@ function abrir({
       return aoUsar({ ...atual.alvo, ...ficha, documento_formatado: formatar(atual.alvo), origem: tipos[atual.tipo][0] });
     }
     if (modo === "caso" && abreCaso()) {
-      if (atual.tipo === "cpf") exigirMotivo();
+      if (atual.tipo === "cpf" && !exigirMotivo(() => usarExistente(p))) return;
       const dadosCaso = await pedir("/novo", { documento: p.documento, finalidade: estado.motivo.trim() || undefined, repetido: atual.repetido || undefined });
       alterou();
       return pronto({ tipo: atual.tipo, id: p.id, documento: p.documento, nome: p.nome, dadosCaso,
@@ -867,12 +912,12 @@ function abrir({
       return pronto({ tipo: atual.tipo, id: p.id, documento: p.documento, nome: p.nome, caso: destino });
     }
     if (modo === "novo") {
-      if (atual.tipo === "cpf") exigirMotivo();
+      if (atual.tipo === "cpf" && !exigirMotivo(() => usarExistente(p))) return;
       const dadosCaso = await pedir("/novo", { documento: p.documento, finalidade: estado.motivo.trim() || undefined, repetido: atual.repetido || undefined });
       alterou();
       return irParaCaso(dadosCaso, p.documento);
     }
-    abrirFicha(p.id);
+    verFicha(p);
   }
 
   async function criar() {
@@ -881,7 +926,6 @@ function abrir({
     const doc = documento(tipo) ? alvo.valor : cpfDoNome();
     if (doc) {
       const tipoDoc = doc.length === 11 ? "cpf" : "cnpj";
-      if (abreCaso() && tipoDoc === "cpf") exigirMotivo();
       const nomeDado = nomeFicha();
       const r = await pedir("/alvos", {
         valor: doc, tipo: tipoDoc, nome: nomeDado || undefined,
@@ -905,7 +949,6 @@ function abrir({
       const socios = Array.isArray(r.socios) && r.socios.length ? r.socios.length : atual.previa?.socios?.total || 0;
       return pronto({ tipo: tipoDoc, id: r.id, desfazer: r.desfazer, documento: doc, nome: nomeDado, caso: destino, dadosCaso, socios });
     }
-    exigirMotivo();
     const apelido = def().campos.filter(([k]) => k !== "cpf" && k !== "nasc").map(([k]) => (atual.dig[k] || "").trim())
       .filter(Boolean).join(", ").slice(0, 120) || undefined;
     let salvo, dadosCaso = null, destino = casoEscolhido();
@@ -917,7 +960,6 @@ function abrir({
       const valor = tipo === "imovel" ? { uf: l.uf, municipio: l.municipio, cartorio: Number(l.cartorio), valor: alvo.valor } : alvo.valor;
       salvo = await pedir("/alvos/guardados", { tipo, valor, apelido, caso_id: destino?.id, finalidade: motivo });
     }
-    ultimoMotivo = motivo;
     alterou();
     document.dispatchEvent(new CustomEvent("estudio:outros-alvos", { detail: { casos: [destino?.id].filter(Boolean) } }));
     pronto({ tipo, semDocumento: true, salvo, nome: tipo === "nome" ? nome(alvo.valor) : "", caso: destino, dadosCaso });
@@ -933,6 +975,10 @@ function abrir({
   function pronto(r) {
     versao++;
     clearTimeout(timer);
+    estado.etapa = "pronto";
+    trilho();
+    g.voltarPara(voltar);
+    if (ilus) ilus.hidden = false;
     const d = definicoes[r.tipo];
     const titulo = r.semDocumento && r.tipo === "nome" ? "Nome Guardado" : d.pronto;
     // O imóvel guardado volta do servidor com estado, cidade e cartório já normalizados.
@@ -973,22 +1019,12 @@ function abrir({
         document.dispatchEvent(new CustomEvent("estudio:outros-alvos", { detail: { casos: [r.caso?.id].filter(Boolean) } }));
       }, "O alvo foi retirado de Outros Alvos.");
     }
-    const principal = (r.dadosCaso && modo !== "caso") || outroCaso(r) ? ui.pe("Abrir o Caso", () => irParaCaso(r.dadosCaso || r.caso, r.documento)) :
-      r.semDocumento ? ui.pe(r.tipo === "nome" ? "Ver o Nome Guardado" : d.ver, () => abrirGuardado(r.salvo, { caso: r.caso })) :
-        ui.pe("Abrir a Ficha", () => abrirFicha(r.id));
-    if (r.semDocumento) return;
-    // Completar Ficha abre a gaveta de objetivos da ficha nova (#766).
-    const caixa = document.createElement("div");
-    caixa.className = "alvoAcoes";
-    caixa.append(secundario("Completar Ficha", () => {
-      const acoes = window.estudioAcervo?.alvos;
-      if (!acoes) {
-        location.href = base + "#perfil/" + Number(r.id);
-        return;
-      }
-      acoes.consultarPessoa({ pessoaId: r.id, casoId: r.caso?.id, completar: true });
-    }), principal);
-    g.pe(caixa);
+    g.el.querySelector("h2").focus({ preventScroll: true });
+    const abrirOCaso = () => irParaCaso(r.dadosCaso || r.caso, r.documento);
+    const temCaso = (r.dadosCaso && modo !== "caso") || outroCaso(r);
+    if (!r.semDocumento) ui.pe("Ver Ficha", () => verFicha(r, r.caso?.id), temCaso ? secundario("Abrir o Caso", abrirOCaso) : undefined);
+    else if (temCaso) ui.pe("Abrir o Caso", abrirOCaso);
+    else ui.pe(r.tipo === "nome" ? "Ver o Nome Guardado" : d.ver, () => abrirGuardado(r.salvo, { caso: r.caso }));
   }
 
   // Digitar no valor reconhece de novo. Digitar num dado só conta o que falta.
@@ -1060,17 +1096,9 @@ function abrir({
       atual.todosSocios = true;
       pintar();
     }
-    else if (botao.matches("[data-motivo]")) {
-      estado.motivoAberto = !estado.motivoAberto;
-      pintar();
-      if (estado.motivoAberto) $("#motivoGaveta")?.focus();
-    } else if (botao.dataset.escolher) escolher(atual.cand[Number(botao.dataset.escolher)]);
+    else if (botao.matches("[data-trocar-motivo]")) ir("justificar", estado.etapa === "quem" ? () => ir("quem") : null);
+    else if (botao.dataset.escolher) escolher(atual.cand[Number(botao.dataset.escolher)]);
     else if (botao.matches("[data-atalho]")) {
-      try {
-        exigirMotivo();
-      } catch (erro) {
-        return ui.erro(erro.message);
-      }
       if (atual.tipo === "cpf") descobrirIdentidade(Number(atual.previa.identidade.preco) || 0);
       else if (atual.tipo === "nome") descobrirNome();
       else abrirConsulta(def().consulta[0], botao, { valor: atual.alvo.valor });
@@ -1084,11 +1112,6 @@ function abrir({
   };
   resto.oninput = e => {
     const campo = e.target;
-    if (campo.id === "motivoGaveta") {
-      estado.motivo = campo.value;
-      if (motivoValido()) ultimoMotivo = campo.value.trim();
-      return;
-    }
     if (!campo.dataset.campo) return;
     if (campo.dataset.campo === "nasc" && e.inputType !== "deleteContentBackward") {
       const n = campo.value.replace(/\D/g, "").slice(0, 8);
@@ -1103,22 +1126,13 @@ function abrir({
       // O topo, o botão e o motivo acompanham o caso escolhido.
       return pintar();
     }
-    if (camposImovel[e.target.id]) return escolherLocal(camposImovel[e.target.id], e.target.value);
-    if (e.target.id !== "motivoGaveta") return;
-    // Só troca o texto do cartão: repintar aqui engoliria o clique que tirou o foco do campo.
-    const cartao = $(".motivo");
-    if (cartao && motivoValido()) {
-      const atalhoUsado = (motivos().atalhos || []).find(a => a.texto.trim().toLowerCase() === estado.motivo.trim().toLowerCase());
-      cartao.classList.remove("vazio");
-      cartao.querySelector("b").textContent = atalhoUsado?.rotulo || estado.motivo.trim();
-      cartao.querySelector("em").textContent = "Escolhido agora";
-      cartao.querySelector("[data-motivo]").textContent = "Trocar";
-    }
-    if (atual.tipo === "cpf" && atual.previa) automatica();
+    if (camposImovel[e.target.id]) escolherLocal(camposImovel[e.target.id], e.target.value);
   };
   pintar();
   // O valor que chega pronto já aparece com a máscara.
   if (mascarado(atual.tipo)) entrada.value = formatar(atual.alvo);
+  // O alvo que já vem pronto começa em Justificar, ou em Conferir com o motivo lembrado.
+  if (comEtapas() && !copiar) continuar();
   if (copiar) {
     entrada.focus();
     entrada.select();
