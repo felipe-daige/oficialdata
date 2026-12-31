@@ -254,13 +254,6 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
           if (!objetivo && (!q || (pessoas.length && !usar))) return;
           nova.hidden = false;
           nova.replaceChildren();
-          if (objetivo && usar && !window.EstudioAlvos.reconhecer(q).ambiguo) {
-            const p = { documento: doc };
-            nova.innerHTML = `<div class="linhaFicha">${pessoa(p)}</div>
-              <p class="apoio">A ficha será criada grátis quando você consultar.</p>
-              <button type="button" class="odBotao principal grande">Usar Este ${doc.length === 11 ? "CPF" : "CNPJ"}</button>`;
-            nova.querySelector("button").onclick = () => escolher({ chave, p, q, destaque });
-          }
           const adicionar = document.createElement("button");
           adicionar.type = "button";
           adicionar.className = "linhaFicha adicionarAlvo";
@@ -268,7 +261,13 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
           adicionar.innerHTML = `${icon("plus")}<span class="pessoaDados"><b>Adicionar Alvo</b>
             <span class="apoio">${invalido ? "Confira os dígitos do documento." :
               q ? "Abrir com o dado informado." : "Escolha o tipo ou cole o número."}</span></span>${icon("arrow")}`;
-          adicionar.onclick = () => window.EstudioAlvos.abrir({ valor: q });
+          adicionar.onclick = () => window.EstudioAlvos.abrir(objetivo ? {
+            valor: q, usar: "Usar na Consulta", voltar: () => buscar(chave, q, destaque, { creditoCompleto }),
+            aoUsar({ id, documento, nome, finalidade }) {
+              invalidar();
+              escolher({ chave, p: { id, documento, nome }, q, destaque, creditoCompleto, motivo: finalidade });
+            },
+          } : { valor: q });
           nova.append(adicionar);
         }, lista, !objetivo).finally(() => { if (atual()) lista.inert = false; });
       }, atraso);

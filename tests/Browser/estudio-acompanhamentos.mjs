@@ -44,6 +44,8 @@ try {
             if (/^\/(js|css|images|binary_files)\//.test(url.pathname)) return r.fulfill({ path: "public" + url.pathname });
             if (url.pathname === path) return r.fulfill({ contentType: "text/html", body: html });
             if (metodo !== "GET") {
+                if (url.pathname.endsWith("/alvos/previa")) return r.fulfill({ json: { tipo: "cpf", existente: null, identidade: { pode: false } } });
+                if (url.pathname.endsWith("/estudio/alvos")) return r.fulfill({ json: { id: 7, criada: true } });
                 envios.push([metodo, url.pathname, r.request().postDataJSON()]);
                 if (recusar) { const json = recusar; recusar = null; return r.fulfill({ status: 422, json }); }
                 if (url.pathname === "/app/vigilancia/previa") return r.fulfill({ json: previa });
@@ -127,10 +129,19 @@ try {
         await botao("Conferir Valores").click();
         assert.equal(await g.getByRole("alert").innerText(), "Marque pelo menos um tribunal.");
         await g.locator("[name=parte]").fill("000.000.002-72");
-        await g.locator("[name=motivo]").fill("Defesa em processo judicial");
-        await botao("Incluir Este CPF").click();
+        await botao("Adicionar Alvo").click();
+        // A pessoa nova passa pelas etapas do Novo Caso, e o motivo dado nelas segue com ela.
+        const nova = p.locator("dialog[open]:has(#alvoValor)"), seguir = nome => nova.getByRole("button", { name: nome, exact: true }).click();
+        await nova.getByRole("button", { name: "Usar na Vigilância", exact: true }).waitFor();
+        assert.equal(await p.locator("dialog[open]").count(), 1);
+        await seguir("Trocar");
+        await nova.locator('[data-motivo="Outro"]').click();
+        await nova.locator("#motivoOutro").fill("Defesa em processo judicial");
+        await foto("06-motivo");
+        await seguir("Continuar");
+        await seguir("Usar na Vigilância");
         await g.locator("[data-partes] .odOpcao[value='participante:90']").waitFor();
-        assert.deepEqual(envios.pop()[2], { previa: false, pessoas: [{ documento: "00000000272" }], finalidade: "Defesa em processo judicial" });
+        assert.deepEqual(envios.pop()[2], { previa: false, pessoas: [{ id: 7, documento: "00000000272" }], finalidade: "Defesa em processo judicial" });
         for (const grau of [1, 2]) await g.getByRole("button", { name: `TJSP · ${grau}º grau` }).click();
         await foto("06-adicionar");
         await botao("Conferir Valores").click();

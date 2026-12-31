@@ -69,7 +69,7 @@ const minimo = () => Number(document.body.dataset.minimo || motivos().min ||
   document.querySelector('meta[name="finalidade-min"]')?.content) || 10;
 
 function abrir({
-  valor = "", tipo, caso = casoAtual(), achado, nome: sugestao = "", origem, foco, aoUsar, voltar, gaveta, abrirCaso, copiar = false,
+  valor = "", tipo, caso = casoAtual(), achado, nome: sugestao = "", origem, foco, aoUsar, usar = "Usar no Relatório", pedeMotivo, voltar, gaveta, abrirCaso, copiar = false,
   aoAcompanhar,
 } = {}) {
   if (aoUsar && tipo === "imovel") {
@@ -147,7 +147,7 @@ function abrir({
       const c = casoEscolhido();
       return c ? nome(c.nome) || "Caso " + c.id : "Num Caso Novo";
     }
-    return origens[modo][1];
+    return aoUsar ? "Pessoa ou Empresa" : origens[modo][1];
   }
   function casoEscolhido() {
     if (aoUsar || !/^\d+$/.test(estado.destino)) return null;
@@ -199,7 +199,7 @@ function abrir({
     if (alvo.ambiguo && ["cpf", "telefone"].includes(estado.escolhido))
       alvo = alvo.candidatos.find(c => c.tipo === estado.escolhido) || alvo;
     if (aoUsar && alvo.tipo && !["cpf", "cnpj", "nome"].includes(alvo.tipo))
-      alvo = { erro: "Informe um CPF, CNPJ ou nome para o relatório." };
+      alvo = { erro: "Informe um CPF, CNPJ ou nome." };
     if (acompanhando && alvo.ambiguo) alvo = alvo.candidatos.find(c => c.tipo === "cpf") || alvo;
     if (acompanhando && alvo.tipo && !["cpf", "cnpj", "nome"].includes(alvo.tipo))
       alvo = { erro: "Informe um CPF, CNPJ ou nome das suas Pessoas." };
@@ -802,13 +802,13 @@ function abrir({
   function textoBotao() {
     const { tipo } = atual;
     if (atual.previa?.existente) {
-      if (aoUsar) return "Usar no Relatório";
+      if (aoUsar) return usar;
       return modo === "novo" || (modo === "caso" && abreCaso()) ? "Abrir Caso com Esta Ficha" : modo === "caso" ? "Pôr no Caso" : "Ver Ficha";
     }
     if (comEtapas() && estado.etapa === "quem") return "Continuar";
     if (!def()) return "Digite ou Cole o Dado";
     if (faltaCaso()) return "Escolha o Caso";
-    if (aoUsar) return tipo === "nome" && !cpfDoNome() ? "Descubra ou Digite o CPF" : "Usar no Relatório";
+    if (aoUsar) return tipo === "nome" && !cpfDoNome() ? "Descubra ou Digite o CPF" : usar;
     const semCpf = tipo === "nome" && !cpfDoNome();
     const sufixo = abreCaso() ? " e Abrir Caso" : casoEscolhido() ? " no Caso" : "";
     return (semCpf ? "Criar Ficha sem CPF" : def().cria) + sufixo;
@@ -892,8 +892,9 @@ function abrir({
   async function usarExistente(p) {
     const ficha = { id: p.id, documento: p.documento, nome: p.nome };
     if (aoUsar) {
+      if (pedeMotivo && atual.tipo === "cpf" && !exigirMotivo(() => usarExistente(p))) return;
       ui.g.dispensar();
-      return aoUsar({ ...atual.alvo, ...ficha, documento_formatado: formatar(atual.alvo), origem: tipos[atual.tipo][0] });
+      return aoUsar({ ...atual.alvo, ...ficha, finalidade: estado.motivo.trim(), documento_formatado: formatar(atual.alvo), origem: tipos[atual.tipo][0] });
     }
     if (modo === "caso" && abreCaso()) {
       if (atual.tipo === "cpf" && !exigirMotivo(() => usarExistente(p))) return;
@@ -934,7 +935,7 @@ function abrir({
       const ficha = { id: r.id, documento: doc, nome: nomeDado };
       if (aoUsar) {
         ui.g.dispensar();
-        return aoUsar({ tipo: tipoDoc, valor: doc, ...ficha, documento_formatado: formatar({ tipo: tipoDoc, valor: doc }), origem: tipos[tipoDoc][0] });
+        return aoUsar({ tipo: tipoDoc, valor: doc, ...ficha, finalidade: motivo, documento_formatado: formatar({ tipo: tipoDoc, valor: doc }), origem: tipos[tipoDoc][0] });
       }
       let destino = casoEscolhido(), dadosCaso = null;
       if (r.criada || destino) avisarInclusao(ficha, destino, !!r.criada);

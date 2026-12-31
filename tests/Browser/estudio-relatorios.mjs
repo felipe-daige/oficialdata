@@ -4,7 +4,7 @@ import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 import { chromium } from "./Admin/playwright.mjs";
 import { caminhoPublico, evidencias } from "../Frontend/support/caminhos.mjs";
-import { separadoresVisiveis } from "./estudio-componentes.mjs";
+import { separadoresVisiveis, usarAlvo } from "./estudio-componentes.mjs";
 
 // O Laravel da worktree recebe os cliques. A fixture recusa qualquer outra rota.
 const servidor = spawn("scripts/agente/container", [
@@ -202,7 +202,10 @@ async function abrirConhecer(browser, width, tema, { portao = "admin", segurar }
         const { pathname, search } = new URL(req.url());
         if (/^\/(css|js|images|binary_files|fonts)\//.test(pathname)) return route.fulfill({ path: caminhoPublico(pathname) });
         if (/^\/app\/relatorios\/\d+\/resultado$/.test(pathname)) return route.fulfill({ contentType: "text/html", body: "<title>resultado</title>" });
-        if (pathname === "/app/investigacao/estudio/alvos/previa") return route.fulfill({ json: { existente: { id: 1, nome: "MARINA TELES ANDRADE" } } });
+        if (pathname === "/app/investigacao/estudio/alvos/previa") {
+            const documento = req.postDataJSON().valor.replace(/\D/g, "");
+            return route.fulfill({ json: { existente: { id: 1, nome: "MARINA TELES ANDRADE", documento } } });
+        }
         const daLista = /^\/app\/investigacao\/estudio\/consultas\/(fichas|alvos)$/.test(pathname);
         if (!pathname.startsWith("/app/relatorios") && !daLista) return route.abort();
         const html = req.method() === "GET" && !daLista;
@@ -312,7 +315,9 @@ async function testarPaginaConhecer(browser, width, tema) {
 
     for (const [nome, relacao] of [["Contratar Fornecedor", "fornecedor"], ["Cobrar Devedor", "devedor"]]) {
         await linhas.filter({ hasText: nome }).click();
-        await gaveta.getByText("Quem É para Você?").waitFor();
+        // Da segunda vez a empresa já está escolhida na lista.
+        if (relacao === "fornecedor") await usarAlvo(page, "11444777000161", "Usar no Relatório");
+        await gaveta.getByText("Quem É Esta Empresa para Você?").waitFor();
         assert.equal(await gaveta.locator("[name=conRelacao]:checked").inputValue(), relacao);
         await page.keyboard.press("Escape");
         await page.waitForFunction(() => !document.querySelector("dialog[open]"));
@@ -336,6 +341,9 @@ async function testarPaginaConhecer(browser, width, tema) {
         const alvo = el.querySelector("." + c), r = alvo.getBoundingClientRect(), topo = el.getBoundingClientRect().top;
         return [c, el.querySelectorAll("." + c).length, Math.round(r.width), Math.round(r.height), Math.round(r.top - topo)].slice(0, c === "relMeus" ? 3 : 5);
     }));
+    // Sem ninguém escolhido, como a página chega.
+    await page.reload();
+    await page.waitForFunction(() => document.querySelector("#conFichas")?.shadowRoot?.querySelectorAll("#people .person").length > 5);
     const pronta = await caixas(page.locator(".workspace .wrap"));
     await page.evaluate(() => {
         window.scrollTo(0, 0);
@@ -375,6 +383,7 @@ async function testarGavetaConhecer(browser, width, tema) {
     const cnpj = documentos[width + tema];
     const abrir = () => page.locator(".conLinha").filter({ hasText: "Contratar Fornecedor" }).click();
     await abrir();
+    await usarAlvo(page, cnpj, "Usar no Relatório");
     await passo(gaveta, "Etapa 1, Escolher");
     if (width === 1440) assert.equal(await gaveta.evaluate(el => Math.round(el.getBoundingClientRect().width)), 560);
     assert.equal(await gaveta.locator("[name=conRelacao]:checked").inputValue(), "fornecedor");
@@ -383,30 +392,17 @@ async function testarGavetaConhecer(browser, width, tema) {
     assert.equal(medidas, 1);
 
     // Erros no próprio campo, com o foco nele.
-    const campo = gaveta.locator("#conDocumento");
     const erro = async (id, texto) => {
         await page.waitForFunction(([id, texto]) => document.querySelector(`#${id}Erro`).textContent === texto && document.activeElement.id === id, [id, texto]);
         assert.equal(await gaveta.locator("#" + id).getAttribute("aria-invalid"), "true");
     };
-    await acao(gaveta).click();
-    await erro("conDocumento", "Digite o CPF ou CNPJ.");
-    await campo.fill("11222333000180");
-    await campo.press("Enter");
-    await erro("conDocumento", "CNPJ inválido. Confira os dígitos.");
+    // Procura no Brasil todo: nada além da ficha é pedido.
     assert.equal(orcamentos.length, 0);
-    await conferir("gaveta-erro");
-    await campo.fill("07526557000100");
-    await erro("conDocumento", "A Receita Federal não conhece este CNPJ.");
-    // Procura no Brasil todo: só o documento é pedido.
-    assert.equal(await gaveta.locator("select").count(), 0);
-    await campo.fill(cnpj);
-    await gaveta.getByText("Encontrada").waitFor();
-    assert.match(await campo.inputValue(), /^\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}$/);
+    assert.equal(await gaveta.locator("select, input[type=text]").count(), 0);
     // As relações respondem ao teclado.
     await gaveta.locator('[name=conRelacao][value="cliente"]').focus();
     await page.keyboard.press("ArrowRight");
     assert.equal(await gaveta.locator("[name=conRelacao]:checked").inputValue(), "fornecedor");
-    assert.ok(await campo.evaluate(el => el.scrollWidth <= el.clientWidth), "o CNPJ cabe inteiro no campo");
     await conferir("gaveta-escolher");
     await acao(gaveta).click();
 
@@ -449,7 +445,7 @@ async function testarGavetaConhecer(browser, width, tema) {
     await gaveta.getByRole("button", { name: "Voltar", exact: true }).last().click();
     await passo(gaveta, "Etapa 1, Escolher");
     assert.equal(await gaveta.locator("[name=conRelacao]:checked").inputValue(), "fornecedor");
-    assert.equal((await campo.inputValue()).replace(/\D/g, ""), cnpj);
+    assert.equal(await gaveta.locator("[data-tirar]").getAttribute("data-tirar"), cnpj);
     assert.match(await valor.innerText(), /^R\$\s71,69$/);
     await acao(gaveta).click();
     await passo(gaveta, "Etapa 2, Conferir");
@@ -482,8 +478,7 @@ async function testarGavetaConhecer(browser, width, tema) {
     // O mesmo documento por outra relação: a gaveta avisa e leva ao pedido que já existe.
     await page.goto(url);
     await abrir();
-    await campo.fill(cnpj);
-    await gaveta.getByText("Encontrada").waitFor();
+    await usarAlvo(page, cnpj, "Usar no Relatório");
     await acao(gaveta).click();
     await passo(gaveta, "Etapa 2, Conferir");
     await acao(gaveta).click();
@@ -500,7 +495,7 @@ async function testarGavetaConhecer(browser, width, tema) {
     assert.match(await page.locator(".relPedido").first().innerText(), /Horizonte/);
     const pessoa = page.locator(".conLinha").filter({ hasText: "Cobrar Devedor" });
     await pessoa.click();
-    await campo.fill("52998224725");
+    await usarAlvo(page, "52998224725", "Usar no Relatório");
     await gaveta.getByText("Marina Teles Andrade").waitFor();
     await conferir("gaveta-pessoa-escolher");
     await acao(gaveta).click();
@@ -518,8 +513,7 @@ async function testarGavetaConhecer(browser, width, tema) {
         // Crédito fora do ar: quem diz é o servidor, e o botão fica desligado com o motivo.
         const sem = await abrirConhecer(browser, width, tema, { portao: "sem-credito" });
         await sem.page.locator(".conLinha").filter({ hasText: "Contratar Fornecedor" }).click();
-        await sem.gaveta.locator("#conDocumento").fill("11444777000161");
-        await sem.gaveta.getByText("Encontrada").waitFor();
+        await usarAlvo(sem.page, "11444777000161", "Usar no Relatório");
         await acao(sem.gaveta).click();
         const desligada = sem.gaveta.getByRole("switch");
         await desligada.click({ force: true });
@@ -551,8 +545,7 @@ async function testarPrecoMudado(browser, width, tema, cnpj) {
         segurar: pathname => pathname === "/app/relatorios" && segurar ? new Promise(f => { soltar = f; }) : null,
     });
     await page.locator(".conLinha").filter({ hasText: "Contratar Fornecedor" }).click();
-    await gaveta.locator("#conDocumento").fill(cnpj);
-    await gaveta.getByText("Encontrada").waitFor();
+    await usarAlvo(page, cnpj, "Usar no Relatório");
     // Limite de pedidos: o texto genérico do framework vira português, o do servidor fica.
     for (const [message, esperado] of [["Too Many Attempts.", "Muitos pedidos seguidos. Espere um minuto e tente de novo."], ["Espere até amanhã.", "Espere até amanhã."]]) {
         await page.route("**/app/relatorios/orcamento", route => route.fulfill({ status: 429, json: { message } }), { times: 1 });

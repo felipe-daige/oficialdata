@@ -2,7 +2,7 @@ import { larguras, temas } from "./cenarios.mjs";
 import assert from "node:assert/strict";
 import { mkdirSync, readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
-import { componentes, conferirCaixa, conferirCor, justificar } from "./estudio-componentes.mjs";
+import { componentes, conferirCaixa, conferirCor, justificar, usarAlvo } from "./estudio-componentes.mjs";
 import { amostras } from "./estudio-amostras.mjs";
 
 const dados = amostras();
@@ -247,8 +247,10 @@ async function cenario(width) {
         }
         if (path === base + "/sincronizar") return json({ mais: false, apos: 0, alterado: false });
         const id = Number(path.split("/").at(-1));
-        if (path.startsWith(base + "/ficha/")) return json(sim.historico ? dados.jaTem : dados.ficha[id]);
-        if (path.startsWith(base + "/perfil/")) return json(sim.uf ? dados.comEndereco : dados.perfil[id]);
+        // A ficha que nasce em Adicionar Alvo, ainda sem nome.
+        const novata = { id: 990, documento: dados.resolver.documento, nome: "" };
+        if (path.startsWith(base + "/ficha/")) return json(sim.historico ? dados.jaTem : id === novata.id ? { p: novata } : dados.ficha[id]);
+        if (path.startsWith(base + "/perfil/")) return json(id === novata.id ? {} : sim.uf ? dados.comEndereco : dados.perfil[id]);
         if (path.startsWith(base + "/catalogo/") || path === base + "/consultas") {
             const tipo = params.get("tipo_pessoa") || (id === pj.id ? "PJ" : "PF");
             const catalogo = id === marina.id ? dados.catalogoFicha : dados.catalogo[tipo];
@@ -269,6 +271,7 @@ async function cenario(width) {
             });
             return json(documento === marina.documento ? dados.alvos : documento === dados.resolver.documento ? dados.previaNova : dados.semAlvos);
         }
+        if (path === base + "/alvos/previa") return json({ tipo: "cpf", existente: novata });
         if (path === base + "/pessoas") return json(dados.novo, 201);
         if (path.endsWith("/fontes/calcular-custo")) {
             cotacoes.push(body);
@@ -426,7 +429,8 @@ async function cenario(width) {
     const gravacoes = () => calls.filter(c => c.path === base + "/pessoas" || (c.path === base + "/consultas/alvos" && !c.body.previa));
     await p.click('[data-goal="processos"]');
     await gaveta.locator("#findPerson").fill(dados.resolver.documento);
-    await gaveta.getByText("Usar Este CPF").click();
+    await gaveta.getByText("Abrir com o dado informado.").click();
+    await usarAlvo(p, "", "Usar na Consulta");
     await gaveta.locator("#nomeCadastro").fill("Ana Lima");
     await gaveta.locator("#manual").click();
     await gaveta.getByText("Tribunais Avulsos").waitFor();
@@ -437,12 +441,12 @@ async function cenario(width) {
     const campo = gaveta.locator("#findPerson");
     await campo.fill("11144477736");
     await gaveta.getByText("Confira os dígitos do documento.").waitFor();
-    assert.equal(await gaveta.getByText("Usar Este CPF").count(), 0);
-    await campo.fill("04252011000110");
-    await gaveta.getByText("Usar Este CNPJ").waitFor();
     await campo.fill(dados.resolver.documento);
-    await gaveta.getByText("Usar Este CPF").click();
+    await gaveta.getByText("Abrir com o dado informado.").click();
+    await usarAlvo(p, "", "Usar na Consulta");
     await gaveta.locator("#nomeCadastro").fill("Ana Lima");
+    // O motivo já veio de Adicionar Alvo ou do último pedido: dá para trocar antes de pagar.
+    await gaveta.getByRole("button", { name: "Trocar", exact: true }).last().click();
     await motivo();
     await gaveta.locator("#sendOrder:enabled").waitFor();
     const cotacao = cotacoes.at(-1);
@@ -459,7 +463,7 @@ async function cenario(width) {
     assert.equal(pedidos[1].dados_pf[0].id, dados.resolver.id);
     assert.equal(pedidos[1].dados_pf[0].tipo, "participante");
     assert.deepEqual(gravacoes().map(c => c.body), [{
-        previa: false, pessoas: [{ documento: dados.resolver.documento, nome: "Ana Lima" }], finalidade: "Cobrança de Dívida",
+        previa: false, pessoas: [{ id: 990, documento: dados.resolver.documento, nome: "Ana Lima" }], finalidade: "Cobrança de Dívida",
     }]);
     await sair();
 
