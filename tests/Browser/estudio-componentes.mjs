@@ -140,7 +140,9 @@ export async function conferirGaveta(page, titulo, acao, tamanho = "menor") {
     assert.equal(await painel.getAttribute("data-tamanho"), tamanho);
     assert.equal(await painel.locator(".gt h2").innerText(), titulo);
     assert.equal(await painel.getAttribute("aria-labelledby"), await painel.locator(".gt h2").getAttribute("id"));
-    assert.equal(await painel.locator(".etapas").isVisible(), tamanho === "largo");
+    // A gaveta média só mostra a barra quando a tela traz etapas próprias, como Quem, Justificar e Conferir.
+    const etapas = painel.locator(".etapas");
+    assert.equal(await etapas.isVisible(), tamanho === "largo" || await etapas.getAttribute("data-proprias") !== null);
     if (acao) assert.equal(await painel.locator(".pe").innerText(), acao);
     const medidas = await painel.evaluate(async el => {
         await Promise.allSettled(el.getAnimations().map(a => a.finished));

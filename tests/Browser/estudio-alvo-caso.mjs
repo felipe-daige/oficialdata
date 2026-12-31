@@ -105,6 +105,8 @@ async function cenario(browser, width, tema) {
     const req = route.request(), method = req.method();
     const { hostname, pathname: path, searchParams: params } = new URL(req.url());
     const json = obj => route.fulfill({ json: obj });
+    // A fonte da marca vem com o endereço do site. O arquivo é o do build local.
+    if (hostname === "oficialdata.com.br" && path.startsWith("/build/assets/")) return route.fulfill({ path: "public" + path });
     if (hostname !== "localhost") {
       erros.push("Acesso externo " + hostname + path);
       return route.abort();
