@@ -1743,6 +1743,7 @@
       </section>`;
     },
     montar(el, html) {
+      if (html?.startsWith('<section class="sancaoPeca')) return sancaoEstudio.montar(el, html);
       if (!el) return;
       if (montagensCredito.get(el) !== html) {
         montagensCredito.set(el, html);
@@ -1873,54 +1874,158 @@
     },
   };
 
-  // Sanções, condenações e listas de Integridade: a mesma linha por credor, com o órgão no lugar dele.
+  // Sanções, acordos e listas de Integridade. O servidor diz como cada linha aparece (LinhaSancao).
   const ordemData = d => String(d || "").split("/").reverse().join("");
-  const pesoSelo = g => g.registros.some(r => r.selo?.[0] === "at") ? 2 : g.registros.some(r => !r.selo) ? 1 : 0;
+  const classesSancao = { inidoneidade: "Inidoneidade", impedimento: "Impedimento", suspensao: "Suspensão" };
+  const ordemClasse = Object.keys(classesSancao);
+  const iconeCampo = { "Início": "agenda", "Término": "agenda", "Processo": "numero", "Estado": "pin", "Município": "pin",
+    "Nome Informado pelo Órgão": "identidade", "Nome": "identidade", "Fundamentação Legal": "livro", "Valor da Multa": "dinheiro" };
+  const linhasPorFolha = matchMedia("(max-width: 760px)");
+  let folhaSancao;
+  // Uma linha por ato: registros com o mesmo processo e período ficam juntos.
   function agruparSancoes(registros) {
     const grupos = new Map();
-    for (const r of registros) {
-      const chave = r.titulo.toLocaleLowerCase("pt-BR");
-      if (!grupos.has(chave)) grupos.set(chave, { titulo: r.titulo, ultima: "", registros: [] });
-      const g = grupos.get(chave);
-      g.registros.push(r);
-      if (ordemData(r.data) > g.ultima) g.ultima = ordemData(r.data);
-    }
-    return [...grupos.values()].sort((a, b) => pesoSelo(b) - pesoSelo(a) || b.ultima.localeCompare(a.ultima));
+    registros.forEach((r, i) => {
+      const chave = r.linha.junta || "#" + i;
+      if (!grupos.has(chave)) grupos.set(chave, { registros: [] });
+      grupos.get(chave).registros.push(r);
+    });
+    const peso = g => (g.linha.tom === "fora" ? 100 : 0) + (g.linha.classe ? ordemClasse.indexOf(g.linha.classe) : 9) - (g.linha.fim[0] === "Sem Prazo" ? .5 : 0);
+    return [...grupos.values()].map(g => {
+      g.registros.sort((a, b) => (b.linha.centavos || 0) - (a.linha.centavos || 0));
+      g.linha = { ...g.registros[0].linha };
+      if (g.linha.centavos && g.registros.some(r => /^Publica/.test(r.linha.meio[0]))) g.linha.meio = [g.linha.meio[0], "E publicação da decisão"];
+      return g;
+    }).sort((a, b) => peso(a) - peso(b) || (b.linha.parte != null && a.linha.classe == null && /%$/.test(b.linha.fim[0]) ? b.linha.parte - a.linha.parte : 0)
+      || ordemData(b.registros[0].data).localeCompare(ordemData(a.registros[0].data)));
   }
-  function linhaSancao(g, oculto) {
-    const [primeiro] = g.registros, um = g.registros.length === 1;
-    const vigentes = g.registros.filter(r => r.selo?.[1] === "Vigente").length;
-    const apoio = um ? [primeiro.tipo, primeiro.periodo].filter(Boolean) : [porExtenso(g.registros.length, "Registro"), vigentes && porExtenso(vigentes, "Vigente")].filter(Boolean);
-    const selo = g.registros.find(r => r.selo?.[0] === "at")?.selo || (g.registros.every(r => r.selo) ? primeiro.selo : null);
-    const campo = c => `<div${c.valor.length > 60 ? " data-longo" : ""}><dt>${escCredito(c.rotulo)}</dt><dd>${escCredito(c.valor)}</dd></div>`;
-    return `<li class="creditoCredor"${oculto ? " hidden" : ""}>
-      <button type="button" class="creditoAbrirCredor" aria-expanded="false">
-        <span class="creditoNomeCredor"><b title="${escCredito(g.titulo)}">${escCredito(g.titulo)}</b>${apoio.map(a => `<small title="${escCredito(a)}">${escCredito(a)}</small>`).join("")}</span>
-        <span class="creditoValorCredor">${selo ? seloValor(...selo) : ""}</span>
+  const barraSancao = l => l.parte == null ? "" : `<span class="sancaoBarra" aria-hidden="true"><i style="width:${Number(l.parte)}%"></i></span>`;
+  function camposSancao(r) {
+    return `<dl>${r.campos.filter(c => c.rotulo !== "Tipo" || !r.linha.classe).map(c => {
+      let valor = escCredito(c.valor);
+      const lei = c.rotulo === "Fundamentação Legal" && c.valor.match(/^LEI\s+([\d.]+)\s*-\s*(ART\.[^-]*?)\s*-\s*(.+)$/is);
+      if (lei) valor = `<b>Lei ${escCredito(lei[1].replace(/^(\d+)(\d{3})$/, "$1.$2"))}, ${escCredito(lei[2].replace(/^ART/i, "Art"))}</b>${
+        escCredito(lei[3] === lei[3].toUpperCase() ? lei[3][0] + lei[3].slice(1).toLowerCase().replace(/\b[ivx]+(?= ?-)/g, n => n.toUpperCase()) : lei[3])}`;
+      const copiar = c.rotulo === "Processo" ? `<button type="button" class="sancaoCopiar" data-copiar="${escCredito(c.valor)}" aria-label="Copiar o Número do Processo">${icon("copiar")}</button>` : "";
+      return `<div${c.valor.length > 40 || c.rotulo === "Processo" ? " data-longo" : ""}><dt>${icon(iconeCampo[c.rotulo] || "folha")}${escCredito(c.rotulo)}</dt><dd>${valor}</dd>${copiar}</div>`;
+    }).join("")}</dl>`;
+  }
+  function linhaSancao(g, classe) {
+    const l = g.linha, [a, b] = l.meio, [c, d] = l.fim;
+    // No celular cabem dois dados por linha: o prazo ou, sem barra, o do meio e o do fim.
+    const curto = l.parte != null ? [c, d] : [a || b, c];
+    return `<li class="sancaoLinha" data-classe="${escCredito(l.classe || "")}" data-tom="${escCredito(l.tom)}"${classe}>
+      <button type="button" class="sancaoAbrir" aria-expanded="false">
+        <span class="sancaoIcone">${icon(l.icone)}</span>
+        <span class="sancaoNome"><b>${escCredito(l.nome)}</b>${l.apoio || g.registros.length > 1 ? `<small>${escCredito([l.apoio, g.registros.length > 1 && !l.centavos ? porExtenso(g.registros.length, "registro") : ""].filter(Boolean).join(", "))}</small>` : ""}</span>
+        <span class="sancaoMeio"><b>${escCredito(a)}</b>${b ? `<small>${escCredito(b)}</small>` : ""}</span>
+        <span class="sancaoFim"><span><b>${escCredito(c)}</b><small>${escCredito(d)}</small></span>${barraSancao(l)}</span>
+        <span class="sancaoCurto"><span><b>${escCredito(curto[0])}</b><small>${escCredito(curto[1])}</small></span>${barraSancao(l)}</span>
         ${icon("arrow")}
       </button>
-      <div class="creditoRegistros" hidden>${g.registros.map(r => `<dl>${r.campos.map(campo).join("")}</dl>`).join("")}</div>
+      <div class="sancaoRegistros" hidden>${g.registros.map(camposSancao).join("")}</div>
     </li>`;
   }
+  // No celular o registro abre na folha de baixo, com a sanção anterior e a próxima.
+  function abrirFolha(linha) {
+    folhaSancao ||= EstudioGaveta.criar();
+    const peca = linha.closest(".sancaoPeca"), lista = [...peca.querySelectorAll(".sancaoLinha:not([data-fora])")], n = lista.indexOf(linha);
+    const corpo = document.createElement("div"), pe = document.createElement("div");
+    corpo.className = "sancaoPeca sancaoFolha";
+    corpo.dataset.tom = linha.dataset.tom;
+    const meio = linha.querySelector(".sancaoMeio"), prazo = linha.querySelector(".sancaoFim");
+    corpo.innerHTML = `<div class="sancaoResumo">${meio.innerHTML}</div>${prazo.querySelector(".sancaoBarra") ? `<div class="sancaoFim">${prazo.innerHTML}</div>` : ""}
+      <div class="sancaoRegistros">${linha.querySelector(".sancaoRegistros").innerHTML}</div>`;
+    corpo.onclick = copiarProcesso;
+    pe.className = "sancaoPassos";
+    for (const [rotulo, alvo] of [["Anterior", lista[n - 1]], ["Próxima", lista[n + 1]]]) {
+      const botao = document.createElement("button");
+      botao.type = "button";
+      botao.className = "odBotao grande";
+      botao.textContent = rotulo;
+      botao.disabled = !alvo;
+      botao.onclick = () => abrirFolha(alvo);
+      pe.append(botao);
+    }
+    const selo = document.createElement("span");
+    selo.className = "sancaoIcone";
+    selo.dataset.tom = linha.dataset.tom;
+    selo.innerHTML = linha.querySelector(".sancaoIcone").innerHTML;
+    folhaSancao.abrir({ titulo: linha.querySelector(".sancaoNome b").textContent, apoio: peca.dataset.nome, selo, corpo, pe: lista.length > 1 ? pe : null,
+      aoLado: null, modo: "flutuante", origem: linha.querySelector("button") });
+  }
+  function copiarProcesso(e) {
+    const botao = e.target.closest("[data-copiar]");
+    if (!botao) return false;
+    const avisar = (ok) => { botao.innerHTML = icon(ok ? "feito" : "atencao"); botao.setAttribute("aria-label", ok ? "Copiado" : "Não Foi Possível Copiar"); };
+    if (!navigator.clipboard) avisar(false);
+    else navigator.clipboard.writeText(botao.dataset.copiar).then(() => avisar(true), () => avisar(false));
+    return true;
+  }
+  // O filtro e os limites decidem o que aparece. Sem filtro, a lista curta mostra as primeiras de cada tipo.
+  function mostrarSancoes(peca) {
+    const filtro = peca.dataset.filtro || "", todas = peca.hasAttribute("data-todas") || !!filtro;
+    for (const b of peca.querySelectorAll("[data-filtrar]")) b.setAttribute("aria-pressed", String(b.dataset.filtrar === filtro));
+    for (const el of peca.querySelectorAll("[data-classe]")) {
+      el.toggleAttribute("data-fora", !!filtro && el.dataset.classe !== filtro);
+      el.toggleAttribute("data-guardada", !todas && el.hasAttribute("data-resto"));
+    }
+    for (const b of peca.querySelectorAll("[data-ver-classe], [data-ver-todas]")) b.hidden = todas;
+  }
   globalThis.sancaoEstudio = {
-    montar: creditoEstudio.montar,
-    // fontes: [{ chave, nome, logo, resultado, sancao }], só as que têm registro.
-    html(fontes, { tamanho = "completa", separar = fontes.length > 1, comSelo = tamanho !== "media" } = {}) {
-      fontes = fontes.filter(f => f.sancao?.registros.length);
-      if (!fontes.length) return "";
-      const media = tamanho === "media", limite = media ? 2 : 4;
-      return fontes.map(f => {
-        const { registros, total, vigentes, por_orgao: porOrgao } = f.sancao, grupos = agruparSancoes(registros);
-        const bases = registros.every(r => r.selo) && !vigentes && !porOrgao && !registros.some(r => r.data);
-        const formato = porOrgao ? { singular: "Órgão", plural: "Órgãos" } : bases ? { singular: "Base", plural: "Bases" } : { singular: "Registro", plural: "Registros" };
-        const contagem = [porOrgao && porExtenso(grupos.length, "Órgão", "Órgãos"), vigentes && porExtenso(vigentes, "Vigente")].filter(Boolean).join(", ");
-        const semResposta = registros.some(r => r.selo?.[1] === "Sem Resposta");
-        const montante = bases ? porExtenso(registros.length, "Base Consultada", "Bases Consultadas") : porExtenso(total, "Registro");
-        const selo = !comSelo ? "" : total ? seloValor("at", "Consta") : semResposta ? seloValor("nao", "Incompleta") : seloValor("ok", "Nada Consta");
-        return `<section class="creditoPeca sancaoPeca ${media ? "creditoMedia" : "creditoCompleta"}">
-          ${totalCredores(separar || media ? escCredito(f.nome) : bases ? "Bases da Certidão" : "Registros Encontrados", selo, montante, contagem)}
-          <ul class="creditoCredores" aria-label="${formato.plural}">${(media ? grupos.slice(0, limite) : grupos).map((g, i) => linhaSancao(g, i >= limite)).join("")}</ul>
-          ${verCredores(grupos.length, formato, limite, media, f.resultado, f.chave)}
+    montar(el, html) {
+      if (!el || montagensCredito.get(el) === html) return;
+      montagensCredito.set(el, html);
+      el.innerHTML = html;
+      for (const logo of el.querySelectorAll("[data-logo]")) EstudioTela.logoOrgao(logo, icon("registro"));
+      el.onclick = e => {
+        if (copiarProcesso(e)) return;
+        const peca = e.target.closest(".sancaoPeca"), abrir = e.target.closest(".sancaoAbrir");
+        if (abrir && linhasPorFolha.matches) return abrirFolha(abrir.parentElement);
+        if (abrir) {
+          const oculto = abrir.nextElementSibling.toggleAttribute("hidden");
+          abrir.setAttribute("aria-expanded", String(!oculto));
+        }
+        const filtrar = e.target.closest("[data-filtrar]"), classe = e.target.closest("[data-ver-classe]");
+        if (filtrar) peca.dataset.filtro = peca.dataset.filtro === filtrar.dataset.filtrar ? "" : filtrar.dataset.filtrar;
+        else if (classe) peca.dataset.filtro = classe.dataset.verClasse;
+        else if (e.target.closest("[data-ver-todas]")) peca.setAttribute("data-todas", "");
+        else return;
+        const guardada = peca.querySelector("[data-guardada]");
+        mostrarSancoes(peca);
+        if (!filtrar) (classe ? peca.querySelector(`[data-filtrar="${classe.dataset.verClasse}"]`) : guardada?.querySelector("button"))?.focus();
+      };
+    },
+    // fontes: [{ chave, nome, logo, sancao }], só as que têm registro.
+    html(fontes, { comTopo = true } = {}) {
+      return fontes.filter(f => f.sancao?.registros.length).map(f => {
+        const { registros, total, descricao, colunas, selo, aviso } = f.sancao, grupos = agruparSancoes(registros);
+        const porClasse = ordemClasse.map(c => [c, grupos.filter(g => g.linha.classe === c)]).filter(([, g]) => g.length);
+        const outras = grupos.filter(g => !g.linha.classe);
+        const separar = grupos.length > 6 && porClasse.length > 1;
+        const cabe = separar ? { inidoneidade: 3, impedimento: 2, suspensao: 1 } : {};
+        const limite = separar ? 0 : 6;
+        const item = (g, i, max) => linhaSancao(g, i >= max ? " data-resto data-guardada" : "");
+        const cabeca = (c, lista) => {
+          const { icone, tom } = lista[0].linha, vale = new Set(lista.map(g => g.linha.meio[1]));
+          return `<li class="sancaoGrupo" data-classe="${c}" data-tom="${tom === "fora" ? "" : tom}"><span class="sancaoIcone">${icon(icone)}</span>
+            <span><b>${classesSancao[c]}</b>${vale.size === 1 && [...vale][0] ? `<small>${escCredito([...vale][0])}</small>` : ""}</span><b>${lista.length}</b></li>`;
+        };
+        const linhas = separar
+          ? porClasse.map(([c, lista]) => cabeca(c, lista) + lista.map((g, i) => item(g, i, cabe[c])).join("")
+            + (lista.length > cabe[c] ? `<li class="sancaoVerClasse" data-classe="${c}"><button type="button" class="creditoVer" data-ver-classe="${c}">Ver as ${lista.length}</button></li>` : "")).join("")
+            + outras.map(g => item(g, 0, 1)).join("")
+          : grupos.map((g, i) => item(g, i, limite)).join("");
+        const resto = separar ? porClasse.some(([c, l]) => l.length > cabe[c]) : grupos.length > limite;
+        const filtro = (chave, rotulo, n, icone) => `<button type="button" data-filtrar="${chave}" aria-pressed="${!chave}"><span>${icon(icone)}<b>${n}</b></span><small>${rotulo}</small></button>`;
+        return `<section class="sancaoPeca" data-nome="${escCredito(f.nome)}">
+          ${comTopo ? `<header class="sancaoTopo"><span class="marcaFonte" data-logo="${escCredito(f.logo || "")}"></span>
+            <div><h4>${escCredito(f.nome)}</h4>${descricao ? `<small>${escCredito(descricao)}</small>` : ""}</div>${seloValor(...selo)}</header>` : ""}
+          ${aviso ? `<p class="sancaoAviso" data-tom="${escCredito(aviso.tom)}">${icon(aviso.icone)}<span><b>${escCredito(aviso.forte)}</b> ${escCredito(aviso.texto)}</span></p>` : ""}
+          ${separar ? `<div class="sancaoFiltros" role="group" aria-label="Filtrar por Tipo">${filtro("", "Todas", grupos.length, "list")}${porClasse.map(([c, l]) => filtro(c, classesSancao[c], l.length, l[0].linha.icone)).join("")}</div>` : ""}
+          <div class="sancaoColunas" aria-hidden="true">${colunas.map(c => `<span>${escCredito(c)}</span>`).join("")}</div>
+          <ul class="sancaoLista" aria-label="${escCredito(f.nome)}">${linhas}</ul>
+          ${resto ? `<button type="button" class="creditoVer${separar ? " sancaoVerTodas" : ""}" data-ver-todas>Ver Todas as ${grupos.length}</button>` : ""}
           ${total > registros.length ? `<p class="creditoNota">A fonte informou ${porExtenso(total, "registro")} e detalhou ${registros.length}.</p>` : ""}
         </section>`;
       }).join("");

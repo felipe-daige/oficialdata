@@ -1005,10 +1005,6 @@ body.dark .creditoPeca { --ambar: #f5b04e; }
 }
 .creditoOrigem strong { margin-inline-start: auto; }
 [data-leitura-perfil] > .creditoMedia + .creditoMedia { margin-top: 16px; }
-.sancaoPeca + .sancaoPeca { margin-top: 24px; }
-.sancaoPeca .creditoRegistros dl > div { grid-column: auto; }
-.sancaoPeca .creditoRegistros dl > [data-longo] { grid-column: 1 / -1; }
-.creditoRegistros [data-longo] dd { font-weight: 400; line-height: 1.4; }
 .creditoCredores { padding: 0; list-style: none; }
 .creditoPeca [hidden] { display: none; }
 :is(#pfV4, .gaveta, .rpPagina) .creditoPeca .creditoAbrirCredor {
@@ -1047,6 +1043,111 @@ body.dark .creditoPeca { --ambar: #f5b04e; }
 .creditoCurto > small { font-size: 14px; }
 .creditoCurto > .odSelo { margin-top: 2px; }
 .gaveta .resultadoCredito [data-credito-conteudo]:empty, [data-credito-passo]:empty { display: none; }
+
+/* Integridade: uma peça por fonte, na ficha, na gaveta e na página. A largura da própria peça decide o formato. */
+.sancaoPeca { container-type: inline-size; color: var(--ink); font-size: 14px; line-height: 1.35; min-width: 0; }
+.sancaoPeca + .sancaoPeca { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--edge); }
+.sancaoPeca :is([hidden], [data-guardada], [data-fora]) { display: none !important; }
+:is(#pfV4, .gaveta, .rpPagina) .sancaoPeca small { display: block; color: var(--sub); font-size: 14px; font-weight: 400; line-height: 1.35; }
+.sancaoPeca b { font-size: 16px; font-weight: 600; line-height: 1.3; }
+:is(#pfV4, .gaveta, .rpPagina) .sancaoPeca :is(b, .sancaoAviso span) { color: inherit; }
+:is(#pfV4, .gaveta, .rpPagina) .sancaoFiltros :is(b, small) { margin: 0; line-height: 1.3; }
+.sancaoPeca svg { width: 18px; height: 18px; flex: none; }
+.sancaoPeca :is(p, dl, dd, h4) { margin: 0; }
+.sancaoTopo { display: flex; align-items: center; gap: 12px; padding-bottom: 14px; }
+.sancaoTopo > div { flex: 1; min-width: 0; }
+.sancaoTopo h4 { font-size: 18px; line-height: 1.25; letter-spacing: -.02em; }
+.sancaoPeca .sancaoTopo .marcaFonte { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border: 1px solid var(--edge); border-radius: 10px; }
+.sancaoPeca .marcaFonte:has(img) { background: #fff; }
+.sancaoPeca .marcaFonte img { width: 34px; height: 34px; object-fit: contain; }
+:is(#pfV4, .gaveta, .rpPagina) .sancaoPeca .sancaoAviso { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; padding: 12px 14px; border-radius: 12px; background: var(--icone-bloco-fundo); font-size: 16px; line-height: 1.4; }
+.sancaoAviso > svg { color: var(--icone-bloco); }
+:is(#pfV4, .gaveta, .rpPagina) .sancaoPeca .sancaoAviso[data-tom="at"], .sancaoAviso[data-tom="at"] > svg { color: var(--atencao); }
+:is(#pfV4, .gaveta, .rpPagina) .sancaoPeca .sancaoAviso[data-tom="at"] { background: var(--atencao-fundo); }
+.sancaoFiltros { display: flex; gap: 8px; padding-bottom: 14px; }
+:is(#pfV4, .gaveta, .rpPagina) .sancaoFiltros button {
+  display: flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 16px;
+  border: 1.5px solid var(--edge); border-radius: 99px; background: var(--paper); color: var(--ink);
+}
+.sancaoFiltros button > span { display: contents; }
+.sancaoFiltros b { order: 2; }
+.sancaoFiltros small { order: 1; }
+:is(#pfV4, .gaveta, .rpPagina) .sancaoPeca .sancaoFiltros small { color: inherit; font-size: 16px; font-weight: 500; }
+:is(#pfV4, .gaveta, .rpPagina) .sancaoFiltros button:hover { border-color: var(--line); }
+:is(#pfV4, .gaveta, .rpPagina) .sancaoFiltros button[aria-pressed="true"] { border-color: var(--blue); background: var(--icone-bloco-fundo); color: var(--blue); }
+.sancaoLista { margin: 0; padding: 0; list-style: none; }
+.sancaoColunas, :is(#pfV4, .gaveta, .rpPagina) .sancaoPeca .sancaoAbrir {
+  display: grid; grid-template-columns: 40px minmax(0, 1fr) minmax(0, 210px) minmax(0, 220px) 18px; column-gap: 16px; align-items: center;
+}
+.sancaoColunas { padding-bottom: 8px; color: var(--sub); }
+.sancaoColunas > :first-child { grid-column: 1 / 3; }
+:is(#pfV4, .gaveta, .rpPagina) .sancaoPeca .sancaoAbrir {
+  width: 100%; min-height: 72px; padding: 10px 0; border: 0; border-top: 1px solid var(--edge); border-radius: 0;
+  background: none; color: inherit; text-align: left; white-space: normal; font-weight: 400;
+}
+:is(#pfV4, .gaveta, .rpPagina) .sancaoPeca .sancaoAbrir:is(:hover, :focus-visible, [aria-expanded="true"]) { background: var(--icone-fundo); box-shadow: -10px 0 0 var(--icone-fundo), 10px 0 0 var(--icone-fundo); }
+.sancaoAbrir > svg { color: var(--sub); transform: rotate(90deg); transition: transform var(--mov-medio) var(--mov-curva); }
+.sancaoAbrir[aria-expanded="true"] > svg { transform: rotate(-90deg); }
+.sancaoIcone { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--icone-bloco-fundo); color: var(--icone-bloco); }
+.sancaoIcone svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+:is([data-tom="at"] .sancaoIcone, .sancaoIcone[data-tom="at"]) { background: var(--atencao-fundo); color: var(--atencao); }
+:is([data-tom="ok"] .sancaoIcone, .sancaoIcone[data-tom="ok"]) { background: var(--ok-fundo); color: var(--ok); }
+:is([data-tom="fora"] .sancaoIcone, .sancaoIcone[data-tom="fora"]) { background: var(--icone-fundo); color: var(--sub); }
+:is(.sancaoNome, .sancaoMeio, .sancaoFim) { min-width: 0; overflow-wrap: anywhere; }
+.sancaoNome b, .sancaoMeio b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.sancaoFim > span:first-child, .sancaoCurto > span:first-child { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.sancaoPeca :is(.sancaoFim, .sancaoCurto):has(.sancaoBarra) b { font-size: 14px; white-space: nowrap; }
+:is(#pfV4, .gaveta, .rpPagina) .sancaoPeca :is(.sancaoFim, .sancaoCurto) small { white-space: nowrap; }
+.sancaoBarra { display: block; height: 5px; margin-top: 6px; border-radius: 9px; background: var(--edge); overflow: hidden; }
+.sancaoBarra i { display: block; height: 100%; border-radius: inherit; background: var(--icone-bloco); }
+[data-tom="at"] .sancaoBarra i { background: var(--atencao); }
+[data-tom="fora"] .sancaoBarra i { background: var(--line); }
+.sancaoPeca :is(.sancaoCurto, .sancaoGrupo, .sancaoVerClasse) { display: none; }
+:is(#pfV4, .gaveta, .rpPagina) .sancaoPeca .creditoVer { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; margin: 0; border: 0; border-top: 1px solid var(--edge); border-radius: 0; background: none; color: var(--blue); font-size: 16px; font-weight: 600; }
+:is(#pfV4, .gaveta, .rpPagina) .sancaoPeca .creditoVer[hidden] { display: none; }
+.sancaoRegistros { display: grid; gap: 8px; padding: 4px 0 16px; }
+.sancaoRegistros dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 20px; padding: 16px; border: 1px solid var(--edge); border-radius: 12px; }
+.sancaoRegistros dl > div { position: relative; min-width: 0; }
+.sancaoRegistros dl > [data-longo] { grid-column: 1 / -1; }
+.sancaoRegistros dt { display: flex; align-items: center; gap: 6px; color: var(--sub); font-size: 14px; }
+.sancaoRegistros dt svg { width: 14px; height: 14px; }
+.sancaoRegistros dd { font-size: 16px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.sancaoRegistros [data-longo] dd:has(b), .sancaoRegistros [data-longo]:not(:has(.sancaoCopiar)) dd { font-weight: 400; }
+.sancaoRegistros dd b { display: block; }
+.sancaoRegistros div:has(> .sancaoCopiar) { padding-right: 52px; }
+:is(#pfV4, .gaveta, .rpPagina) .sancaoPeca .sancaoCopiar {
+  position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
+  border: 1.5px solid var(--edge); border-radius: 12px; background: var(--paper); color: var(--sub);
+}
+.sancaoFolha { padding-inline: 16px; }
+.sancaoFolha .sancaoResumo { padding-bottom: 14px; }
+.sancaoFolha .sancaoFim { padding-bottom: 16px; }
+.sancaoFolha .sancaoBarra { height: 8px; }
+.sancaoPassos { display: flex; gap: 8px; width: 100%; }
+.sancaoPassos button { flex: 1; min-height: 48px; }
+@container (max-width: 700px) {
+  :is(#pfV4, .gaveta, .rpPagina) .sancaoPeca .sancaoAviso { align-items: flex-start; }
+  .sancaoTopo { flex-wrap: wrap; }
+  .sancaoTopo > div { flex: 1 1 150px; }
+  .sancaoFiltros { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  .sancaoNome b { display: block; }
+  :is(#pfV4, .gaveta, .rpPagina) .sancaoFiltros button { flex-direction: column; gap: 3px; height: 64px; padding: 0; border-radius: 12px; }
+  :is(#pfV4, .gaveta, .rpPagina) .sancaoFiltros button[data-filtrar=""] { display: none; }
+  .sancaoFiltros button > span { display: flex; align-items: center; gap: 6px; }
+  :is(#pfV4, .gaveta, .rpPagina) .sancaoPeca .sancaoFiltros small { font-size: 14px; }
+  .sancaoFiltros b { font-size: 18px; }
+  .sancaoColunas, .sancaoPeca .sancaoAbrir > :is(.sancaoIcone, .sancaoMeio, .sancaoFim), :is(#pfV4, .gaveta, .rpPagina) .sancaoPeca :is(.sancaoNome small, .sancaoVerTodas) { display: none; }
+  :is(#pfV4, .gaveta, .rpPagina) .sancaoPeca .sancaoAbrir { grid-template-columns: minmax(0, 1fr) 18px; row-gap: 6px; min-height: 76px; padding: 12px 0; }
+  .sancaoPeca .sancaoAbrir > .sancaoCurto { display: block; grid-area: 2 / 1; min-width: 0; }
+  .sancaoPeca .sancaoAbrir > svg { grid-area: 1 / 2 / 3 / 3; }
+  .sancaoCurto b { font-size: 14px; font-weight: 500; }
+  .sancaoPeca .sancaoGrupo { display: flex; align-items: center; gap: 12px; padding: 12px 10px; border-top: 1px solid var(--edge); background: var(--icone-fundo); }
+  .sancaoGrupo > span:nth-child(2) { flex: 1; min-width: 0; }
+  .sancaoPeca .sancaoVerClasse { display: block; }
+  .sancaoRegistros dl { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 14px; }
+}
+@media (max-width: 760px) { .sancaoAbrir > svg, .sancaoAbrir[aria-expanded="true"] > svg { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .sancaoAbrir > svg { transition: none; } }
 
 /* Matrícula. A capa é a prévia autenticada do PDF. A folha que se move é ilustrativa. */
 .gaveta .passo:has(.resultadoMatricula) { padding-block: 6px 12px; }
