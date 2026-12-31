@@ -11,11 +11,16 @@ class Pessoa extends Model
 
     public $timestamps = false;
 
+    /** Cifrado no banco e fora de qualquer resposta: quem mostra é a ficha. */
+    protected $hidden = ['identificacao'];
+
     protected function casts(): array
     {
         return [
             'perfil' => 'array',
             'cadastro' => 'array',
+            // RG, filiação e estado civil, cifrados: ver App\Services\Investigacao\IdentificacaoDaPessoa.
+            'identificacao' => 'encrypted:array',
             'propria' => 'boolean',
         ];
     }

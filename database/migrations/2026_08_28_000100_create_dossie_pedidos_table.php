@@ -116,6 +116,7 @@ return new class extends Migration
                 created_at timestamp NOT NULL DEFAULT now(),
                 perfil jsonb NOT NULL DEFAULT '{}'::jsonb,
                 perfil_revisao integer NOT NULL DEFAULT 0,
+                identificacao text,
                 CONSTRAINT pessoas_documento_check CHECK (documento ~ '^([0-9]{11}|[A-Z0-9]{12}[0-9]{2})$'),
                 CONSTRAINT pessoas_user_id_documento_key UNIQUE (user_id, documento),
                 CONSTRAINT pessoas_user_id_id_key UNIQUE (user_id, id),

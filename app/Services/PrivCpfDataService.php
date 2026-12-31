@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\PrivCpfCadastro;
 use App\Models\PrivCpfOperacao;
 use App\Models\PrivCpfRelacionamento;
+use App\Services\Investigacao\IdentificacaoDaPessoa;
 use App\Support\DataInformada;
 use App\Support\Documento;
 use Illuminate\Support\Facades\DB;
@@ -101,11 +102,15 @@ class PrivCpfDataService
      * comportamento esperado de um campo editável. A promessa antiga continua de pé: vazio já vira
      * `null` acima e o `COALESCE` devolve o valor guardado.
      */
-    public function lembrarIdentidade(string $cpf, array $dados): void
+    public function lembrarIdentidade(string $cpf, array $dados, ?int $conta = null): void
     {
         $cpf = preg_replace('/\D/', '', $cpf);
         if (strlen($cpf) !== 11) {
             return;
+        }
+        // RG, estado civil e os outros dados do documento ficam só na conta de quem digitou.
+        if ($conta !== null) {
+            app(IdentificacaoDaPessoa::class)->lembrar($conta, $cpf, $dados);
         }
 
         // A regex antiga (`^\d{4}-\d{2}-\d{2}$`) só olhava a FORMA: `0002-04-08` e `2002-02-31`
@@ -181,10 +186,13 @@ class PrivCpfDataService
      * Carrega identidades de vários CPFs em uma única consulta, para evitar N requests/queries
      * quando a seleção de alvos é feita em lote.
      *
+     * Com `$conta`, soma a identificação que a conta guardou na ficha: o digitado nela vence, e o que veio de fonte
+     * só preenche o que falta.
+     *
      * @param  array<int, string>  $cpfs
      * @return array<string, array{dados_pf: array<string, string>, nome_oficial_conhecido: bool}>
      */
-    public function identidadesConhecidas(array $cpfs): array
+    public function identidadesConhecidas(array $cpfs, ?int $conta = null): array
     {
         $normalizados = collect($cpfs)
             ->map(fn ($cpf) => preg_replace('/\D/', '', (string) $cpf))
@@ -203,11 +211,14 @@ class PrivCpfDataService
             ])
             ->keyBy('cpf');
 
-        return $normalizados->mapWithKeys(function (string $cpf) use ($linhas): array {
+        $daConta = $conta === null ? [] : app(IdentificacaoDaPessoa::class)->conhecidas($conta, $normalizados->all());
+
+        return $normalizados->mapWithKeys(function (string $cpf) use ($linhas, $daConta): array {
             $linha = $linhas->get($cpf);
+            $grupos = $daConta[$cpf] ?? ['informado' => [], 'fonte' => []];
 
             return [$cpf => [
-                'dados_pf' => $linha ? $this->identidadeDaLinha($linha) : [],
+                'dados_pf' => $grupos['informado'] + ($linha ? $this->identidadeDaLinha($linha) : []) + $grupos['fonte'],
                 'nome_oficial_conhecido' => $linha !== null
                     && trim((string) ($linha->nome_oficial ?? '')) !== '',
             ]];

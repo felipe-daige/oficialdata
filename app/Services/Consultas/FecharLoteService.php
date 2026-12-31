@@ -49,6 +49,13 @@ class FecharLoteService
         ],
     ];
 
+    /** O que cada fonte devolve do próprio alvo para a ficha da conta. A Receita primeiro. */
+    private const IDENTIFICACAO_POR_FONTE = [
+        'cadastro_pf' => ['nome_mae' => 'nome_mae', 'nome_pai' => 'nome_pai'],
+        'investigativa_cpf' => ['nome_mae' => 'mae', 'nome_pai' => 'pai', 'genero' => 'sexo', 'estado_civil' => 'estado_civil',
+            'nacionalidade' => 'nacionalidade', 'titulo_eleitoral' => 'titulo_eleitoral'],
+    ];
+
     public function __construct(
         private SaldoService $saldoService,
         private RiskScoreService $riskScoreService,
@@ -382,6 +389,17 @@ class FecharLoteService
         // PJ não tem identidade PF, e alvo sem documento (avulso não resolvido) não tem onde gravar.
         if (strlen($documento) !== 11) {
             return;
+        }
+
+        // Na ficha da conta: o que a fonte devolveu fica no grupo dela e nunca passa por cima do digitado.
+        $daFonte = [];
+        foreach (self::IDENTIFICACAO_POR_FONTE as $chaveFonte => $mapa) {
+            foreach ($mapa as $campo => $chaveBloco) {
+                $daFonte[$campo] ??= $dados[$chaveFonte][$chaveBloco] ?? null;
+            }
+        }
+        if (array_filter($daFonte) !== [] && ($dono = \App\Models\User::find($resultado->lote?->user_id)) !== null) {
+            app(\App\Services\Investigacao\IdentificacaoDaPessoa::class)->aprender((int) $dono->accountOwner()->id, $documento, $daFonte);
         }
 
         $conhecida = $this->identidadesPf->identidadeConhecida($documento);
